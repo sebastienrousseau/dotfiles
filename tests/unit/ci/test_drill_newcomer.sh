@@ -129,4 +129,33 @@ test_start "judge_passes_at_the_budget"
 judge 300 "$CLEAN"
 assert_equals "0" "$rc" "exactly the budget passes"
 
+# --await URL: on a published release the drill starts at once, while the
+# installer is uploaded by the packaging workflow about 20 s later (v0.2.555:
+# drill 404 at 18:57:10, asset at 18:57:29). It waits for the asset.
+# A curl stub answers 404 for the first $AVAILABLE_AFTER calls, then 200.
+mkdir -p "$WORK/bin"
+cat >"$WORK/bin/curl" <<'EOF'
+#!/usr/bin/env bash
+n=$(($(cat "$CALLS" 2>/dev/null || echo 0) + 1))
+echo "$n" >"$CALLS"
+((n > AVAILABLE_AFTER))
+EOF
+chmod +x "$WORK/bin/curl"
+await() {
+  rc=0
+  : >"$WORK/calls"
+  out="$(PATH="$WORK/bin:$PATH" CALLS="$WORK/calls" AVAILABLE_AFTER="$1" \
+    DRILL_AWAIT_TRIES=5 DRILL_AWAIT_INTERVAL=0 bash "$DRILL" --await https://x/i.sh 2>&1)" || rc=$?
+}
+
+test_start "await_waits_for_an_installer_uploaded_after_the_release"
+await 2
+assert_equals "0|3" "$rc|$(cat "$WORK/calls")" "two 404s, then found on the third try"
+assert_contains "https://x/i.sh is published" "$out" "and says so"
+
+test_start "await_gives_up_after_its_tries"
+await 99
+assert_equals "1|5" "$rc|$(cat "$WORK/calls")" "five tries, then a failure"
+assert_contains "https://x/i.sh is still not published" "$out" "naming the missing installer"
+
 echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"

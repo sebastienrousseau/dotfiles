@@ -12,6 +12,7 @@
 #   tools/ci/drill-newcomer.sh            # run the drill (changes $HOME)
 #   tools/ci/drill-newcomer.sh --print    # print the commands it would run
 #   tools/ci/drill-newcomer.sh --judge ELAPSED <report.json   # the verdict
+#   tools/ci/drill-newcomer.sh --await URL  # wait for a release's installer
 #
 # Run it only on a disposable machine (a CI runner): the README's
 # installer applies the dotfiles to $HOME.
@@ -84,7 +85,28 @@ for r in json.load(sys.stdin).get("results", []):
   echo "drill: passed"
 }
 
+# await URL: succeed once URL answers, trying DRILL_AWAIT_TRIES times
+# (default 30) DRILL_AWAIT_INTERVAL seconds apart (default 10). A published
+# release starts the drill at once, while the packaging workflow uploads the
+# installer about 20 s later.
+await() {
+  local url="$1" tries="${DRILL_AWAIT_TRIES:-30}" interval="${DRILL_AWAIT_INTERVAL:-10}" i
+  for ((i = 1; i <= tries; i++)); do
+    if curl -fsIL -o /dev/null "$url"; then
+      echo "drill: $url is published"
+      return 0
+    fi
+    ((i < tries)) && sleep "$interval"
+  done
+  echo "drill: $url is still not published after $tries tries ${interval}s apart" >&2
+  return 1
+}
+
 case "${1:-}" in
+  --await)
+    await "${2:?usage: drill-newcomer.sh --await URL}"
+    exit
+    ;;
   --print)
     drill_script
     exit
