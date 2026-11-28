@@ -12,6 +12,7 @@ This file documents all notable changes to this project.
 ### Fixed
 
 - Drill A1 failed on `main` after every release pull request merged: the README then pins an installer that is published only with the release, and the workflow used the branch's own `install.sh` on pull requests alone. It now does so on any run where the pinned installer is not published yet.
+- Drill A1 failed on every published release: the release starts it at once, while the packaging workflow uploads the installer about 20 s later, so its download returned 404 (v0.2.555: drill at 18:57:10, installer at 18:57:29). On a release the drill now waits for the published installer, up to 5 minutes, and still never substitutes the branch's own.
 - The test suite ran mise's shims instead of the installed tools when the shims directory came first on PATH, as in a non-interactive shell. A shim run under a test's temporary HOME found no installs there and, with `auto_install` on, downloaded the tool into it: about 2.4 GB of Python per test, enough to fill the disk during a pre-push run. The test framework now replaces the shims directory with the install directories `mise bin-paths` reports and turns mise's auto-install off.
 
 ## v0.2.555 (2026-11-26)

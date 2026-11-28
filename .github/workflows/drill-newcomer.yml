@@ -62,7 +62,13 @@ jobs:
       # Every event, not only pull requests: after a release pull request
       # merges, main's README pins the installer of a release that is not
       # published until its signed tag is, and the push run would 404.
+      # A published release is the exception: this run must test the
+      # published installer, which the packaging workflow uploads about
+      # 20 s after the release starts this drill, so it waits for it (up to
+      # 5 minutes) and never falls back.
       - name: Use this branch's installer if the pinned one is unpublished
+        env:
+          EVENT: ${{ github.event_name }}
         run: |
           set -euo pipefail
           url="$(bash tools/ci/drill-newcomer.sh --print |
@@ -71,7 +77,9 @@ jobs:
             echo "::error::the README's Install block names no installer to download"
             exit 1
           fi
-          if ! curl -fsIL -o /dev/null "$url"; then
+          if [[ "$EVENT" == release ]]; then
+            bash tools/ci/drill-newcomer.sh --await "$url"
+          elif ! curl -fsIL -o /dev/null "$url"; then
             echo "::notice::$url is not published yet (a release not yet cut); running this branch's install.sh, checked against the README's digest, on this branch's source"
             echo "DRILL_INSTALLER=$GITHUB_WORKSPACE/install.sh" >>"$GITHUB_ENV"
             # The installer clones the signed release tag, which does not
