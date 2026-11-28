@@ -6,6 +6,7 @@ This file documents all notable changes to this project.
 
 ### Changed
 
+- A fresh macOS `install.sh --provision` no longer installs the 33 GUI apps in `Brewfile.cask` (terminals, editors, utilities, mactex): their downloads took 6 to 17 minutes, and on a slow day the README's drill ran past its time limit. They are behind the `gui_apps` feature flag (off by default; set it under `[data.features]` in `~/.config/chezmoi/chezmoi.toml`). `Brewfile.cli` is still installed. Apps already installed stay.
 - The shared `AGENTS.md` (installed as `~/Code/AGENTS.md`) follows standards 0.0.16: section 11 keeps dependencies to the strict minimum and section 12 states the four principles, with pointers from `GEMINI.md` and `REPO-STANDARD.md`. mise installs `standards-sync` 0.0.16.
 
 ### Fixed
