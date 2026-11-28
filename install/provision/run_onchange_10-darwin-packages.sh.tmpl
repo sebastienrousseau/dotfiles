@@ -35,12 +35,16 @@ else
   log_error "Brewfile.cli not found."
 fi
 
+{{- if .features.gui_apps }}
 if [ -f "$HOME/.config/shell/Brewfile.cask" ]; then
   log_info "Installing GUI packages from Brewfile.cask..."
   brew bundle --file="$HOME/.config/shell/Brewfile.cask"
 else
   log_error "Brewfile.cask not found."
 fi
+{{- else }}
+log_info "GUI apps (Brewfile.cask) are off: set gui_apps = true under [data.features] in ~/.config/chezmoi/chezmoi.toml to install them."
+{{- end }}
 
 log_info " macOS: Setup complete."
 {{- end -}}
