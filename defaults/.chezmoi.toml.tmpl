@@ -78,6 +78,13 @@ git_signingformat = "{{ if $tty }}{{ promptString "git_signingformat" "ssh" }}{{
 {{ $k }} = {{ . | toString | quote }}
 {{-   end }}
 {{- end }}
+{{- /* Where the standards clone lives, relative to $HOME (the default is in
+       .chezmoidata.toml); never prompted for. CHEZMOI_STANDARDS_REPO wins,
+       else the stored value is carried over, so a re-init keeps ~/Code's
+       links into a clone outside ~/Code/Public/Other/standards. */}}
+{{- with coalesce (env "CHEZMOI_STANDARDS_REPO") (get $ "standards_repo") }}
+standards_repo = {{ . | toString | quote }}
+{{- end }}
 
 # Expose age variables in data section for use in other templates
 # Variable scope: $age_identity and $age_recipient defined at file top are accessible here
