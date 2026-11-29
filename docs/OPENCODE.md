@@ -50,7 +50,7 @@ Files that are templates (use Go template syntax like `{{ .variable }}`):
 - `defaults/dot_config/zsh/dot_zshrc.tmpl`: main zsh config
 - `defaults/dot_config/zsh/rc.d/*.tmpl`: templated zsh startup modules
 - `defaults/dot_gitconfig.tmpl`: git configuration
-- `defaults/private_dot_ssh/config.tmpl`: SSH configuration
+- `defaults/private_dot_ssh/private_config.tmpl`: SSH configuration
 - `defaults/private_dot_netrc.tmpl`: netrc credentials
 
 `defaults/modify_private_dot_npmrc` is not a template: it is a chezmoi `modify_` script that edits `~/.npmrc` in place, so `npm login` tokens are kept.

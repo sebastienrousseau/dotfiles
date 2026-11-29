@@ -243,8 +243,8 @@ fi
 # ═══════════════════════════════════════════════════════════════
 
 test_start "template_ssh_config_has_balanced_braces"
-open=$(grep -o '{{' "$REPO_ROOT/defaults/private_dot_ssh/config.tmpl" | wc -l | tr -d ' ')
-close=$(grep -o '}}' "$REPO_ROOT/defaults/private_dot_ssh/config.tmpl" | wc -l | tr -d ' ')
+open=$(grep -o '{{' "$REPO_ROOT/defaults/private_dot_ssh/private_config.tmpl" | wc -l | tr -d ' ')
+close=$(grep -o '}}' "$REPO_ROOT/defaults/private_dot_ssh/private_config.tmpl" | wc -l | tr -d ' ')
 assert_equals "$open" "$close" "ssh config template braces must be balanced ($open open, $close close)"
 
 test_start "template_fish_init_has_balanced_braces"
@@ -507,15 +507,38 @@ assert_equals "0" "$email_count" "non-template shell scripts must not contain ha
 test_start "ssh_config_has_host_wildcard"
 if ! command -v ssh >/dev/null 2>&1; then
   ep_skip "ssh not installed"
-elif ! ep_render "$REPO_ROOT/defaults/private_dot_ssh/config.tmpl" "$EP_WORK/ssh_config"; then
+elif ! ep_render "$REPO_ROOT/defaults/private_dot_ssh/private_config.tmpl" "$EP_WORK/ssh_config"; then
   ep_skip "chezmoi not installed"
 else
   EP_SSH="$(ssh -G -F "$EP_WORK/ssh_config" any-host.example.invalid 2>/dev/null || true)"
   assert_contains "serveraliveinterval 60" "$EP_SSH" "Host * defaults apply to any host"
+  # The config removes weak families from this ssh's own defaults rather
+  # than naming algorithms: a name an older OpenSSH does not know (mlkem
+  # before 9.9) is a fatal "Bad SSH2 KexAlgorithms" there.
+  EP_KEX="$(sed -n 's/^kexalgorithms //p' <<<"$EP_SSH")"
+  EP_KEX_DEFAULT="$(ssh -G -F /dev/null any-host.example.invalid 2>/dev/null | sed -n 's/^kexalgorithms //p')"
   test_start "ssh_config_has_kex_algorithms"
-  assert_true 'grep -qE "^kexalgorithms curve25519-sha256" <<<"$EP_SSH"' "ssh negotiates curve25519 key exchange first"
+  assert_true '[[ -n "$EP_KEX" ]]' "ssh accepts the rendered KexAlgorithms"
   test_start "ssh_config_has_kex_algorithms_2"
-  assert_false 'grep -qiE "^kexalgorithms.*(diffie-hellman-group1|group14-sha1)" <<<"$EP_SSH"' "no legacy key exchange offered"
+  assert_false 'grep -qE "(^|,)(ecdh-sha2-|diffie-hellman-)" <<<"$EP_KEX"' "no NIST ECDH or finite-field DH key exchange offered"
+  test_start "ssh_config_kex_prefers_post_quantum"
+  if [[ "${EP_KEX_DEFAULT%%,*}" == mlkem* || "${EP_KEX_DEFAULT%%,*}" == sntrup* ]]; then
+    assert_true '[[ "${EP_KEX%%,*}" == mlkem* || "${EP_KEX%%,*}" == sntrup* ]]' \
+      "a hybrid post-quantum key exchange comes first (got ${EP_KEX%%,*})"
+  else
+    ep_skip "this ssh ($(ssh -V 2>&1)) does not default to a post-quantum key exchange"
+  fi
+  # The FIDO2 key is rendered only where it exists: OpenSSH prints
+  # "no such identity" on every connection for a missing IdentityFile.
+  test_start "ssh_config_skips_absent_hardware_key"
+  EP_IDS="$(sed -n 's/^identityfile //p' <<<"$EP_SSH" | tr '\n' ' ')"
+  assert_equals "~/.ssh/id_ed25519 " "$EP_IDS" "no FIDO2 key on this host: only the file key"
+  test_start "ssh_config_offers_present_hardware_key_first"
+  mkdir -p "$EP_WORK/home/.ssh" && : >"$EP_WORK/home/.ssh/id_ed25519_sk"
+  ep_render "$REPO_ROOT/defaults/private_dot_ssh/private_config.tmpl" "$EP_WORK/ssh_config_sk"
+  rm -f "$EP_WORK/home/.ssh/id_ed25519_sk"
+  EP_IDS="$(ssh -G -F "$EP_WORK/ssh_config_sk" any-host.example.invalid 2>/dev/null | sed -n 's/^identityfile //p' | tr '\n' ' ')"
+  assert_equals "~/.ssh/id_ed25519_sk ~/.ssh/id_ed25519 " "$EP_IDS" "a FIDO2 key that exists is tried first"
 fi
 
 # ═══════════════════════════════════════════════════════════════

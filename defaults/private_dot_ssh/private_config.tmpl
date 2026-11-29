@@ -7,14 +7,20 @@
 {{-     end -}}
 {{-   end -}}
 {{- end }}
+{{- if ne .chezmoi.os "windows" }}
+# colima adds this exact line unless it is there; a missing file is skipped.
+Include {{ .chezmoi.homeDir }}/.config/colima/ssh_config
+{{- end }}
 # Include site-specific overrides
 Include ~/.ssh/config.d/*.conf
 
 Host *
-  # SSH multiplexing
+{{- if ne .chezmoi.os "windows" }}
+  # SSH multiplexing (Win32-OpenSSH has no Unix-socket multiplexing)
   ControlMaster auto
   ControlPersist 10m
   ControlPath ~/.ssh/cm/%r@%h:%p
+{{- end }}
   ServerAliveInterval 60
   ServerAliveCountMax 3
   HashKnownHosts yes
@@ -22,7 +28,14 @@ Host *
   IdentitiesOnly yes
   AddKeysToAgent yes
 {{- if eq .chezmoi.os "darwin" }}
+  # Homebrew's OpenSSH (needed for FIDO2 keys on macOS) rejects UseKeychain.
+  IgnoreUnknown UseKeychain
   UseKeychain yes
+{{- end }}
+{{- if stat (joinPath .chezmoi.homeDir ".ssh" "id_ed25519_sk") }}
+  # FIDO2 hardware key first. Rendered only where it exists: OpenSSH warns
+  # "no such identity" on every connection otherwise. Re-apply after creating it.
+  IdentityFile ~/.ssh/id_ed25519_sk
 {{- end }}
   IdentityFile ~/.ssh/id_ed25519
   KbdInteractiveAuthentication no
@@ -30,7 +43,11 @@ Host *
   PreferredAuthentications publickey
   PubkeyAuthentication yes
   Ciphers chacha20-poly1305@openssh.com,aes256-gcm@openssh.com,aes128-gcm@openssh.com
-  KexAlgorithms curve25519-sha256,curve25519-sha256@libssh.org
+  # Remove weak families from this OpenSSH's own defaults instead of naming
+  # algorithms: each version then keeps its strongest exchange (hybrid
+  # post-quantum mlkem768x25519 or sntrup761x25519 first from 9.0), and an
+  # older ssh never sees a name it would reject as a fatal error.
+  KexAlgorithms -ecdh-sha2-*,diffie-hellman-*
   HostKeyAlgorithms ssh-ed25519,ssh-ed25519-cert-v01@openssh.com,rsa-sha2-512,rsa-sha2-256
 
 # Example Jump Host (override in ~/.ssh/config.d/*.conf)
