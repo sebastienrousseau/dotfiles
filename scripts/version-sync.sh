@@ -639,15 +639,12 @@ _vs_finish() {
   fi
 }
 
-# _vs_require_digest <version>: refuse to write when the README's installer
-# digest cannot be known. A shallow clone without the v<version> tag cannot
-# tell install.sh at the tag from install.sh in the tree, and the README
-# would keep the previous release's digest.
-_vs_require_digest() {
-  [[ "$(dot_installer_source "$PROJECT_ROOT" "$1")" == unknown ]] || return 0
-  log_error "a shallow clone without the v$1 tag cannot compute the README's installer digest"
-  log_error "run 'git fetch --unshallow --tags' and sync again; nothing was written"
-  exit 1
+# _vs_prepare_write: before a real write (main's locals), refuse when the
+# README's installer digest cannot be known, then back up if requested.
+_vs_prepare_write() {
+  [[ "$dry_run" == "false" ]] || return 0
+  dot_installer_digest_known "$PROJECT_ROOT" "$target_version" || exit 1
+  [[ "$create_backup_flag" != "true" ]] || create_backup "${version_files[@]}"
 }
 
 main() {
@@ -685,12 +682,7 @@ main() {
     exit 1
   fi
 
-  [[ "$dry_run" == "true" ]] || _vs_require_digest "$target_version"
-
-  # Create backup if requested and not dry run
-  if [[ "$create_backup_flag" == "true" && "$dry_run" == "false" ]]; then
-    create_backup "${version_files[@]}"
-  fi
+  _vs_prepare_write
 
   _vs_sync_manifest "$target_version" "$dry_run"
   _vs_sync_package "$target_version" "$dry_run"

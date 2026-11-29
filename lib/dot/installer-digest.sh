@@ -50,3 +50,14 @@ dot_installer_digest() {
     tree) [[ ! -f "$1/install.sh" ]] || _dot_sha256 <"$1/install.sh" ;;
   esac
 }
+
+# dot_installer_digest_known <root> <version>: fail, saying why and what to
+# run, when the v<version> installer digest cannot be known. version-sync.sh
+# calls it before writing, so a shallow clone never leaves the previous
+# release's digest in the README.
+dot_installer_digest_known() {
+  [[ "$(dot_installer_source "$1" "$2")" == unknown ]] || return 0
+  echo "a shallow clone without the v$2 tag cannot compute the README's installer digest;" >&2
+  echo "run 'git fetch --unshallow --tags' and sync again. Nothing was written." >&2
+  return 1
+}
