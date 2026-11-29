@@ -639,6 +639,14 @@ _vs_finish() {
   fi
 }
 
+# _vs_prepare_write: before a real write (main's locals), refuse when the
+# README's installer digest cannot be known, then back up if requested.
+_vs_prepare_write() {
+  [[ "$dry_run" == "false" ]] || return 0
+  dot_installer_digest_known "$PROJECT_ROOT" "$target_version" || exit 1
+  [[ "$create_backup_flag" != "true" ]] || create_backup "${version_files[@]}"
+}
+
 main() {
   local target_version=""
   local dry_run="false"
@@ -674,10 +682,7 @@ main() {
     exit 1
   fi
 
-  # Create backup if requested and not dry run
-  if [[ "$create_backup_flag" == "true" && "$dry_run" == "false" ]]; then
-    create_backup "${version_files[@]}"
-  fi
+  _vs_prepare_write
 
   _vs_sync_manifest "$target_version" "$dry_run"
   _vs_sync_package "$target_version" "$dry_run"

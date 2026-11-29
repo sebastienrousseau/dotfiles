@@ -2,7 +2,7 @@
 
 This file documents all notable changes to this project.
 
-## Unreleased
+## v0.2.556 (2026-11-29)
 
 ### Changed
 
@@ -11,6 +11,7 @@ This file documents all notable changes to this project.
 
 ### Fixed
 
+- `scripts/version-sync.sh` run in a shallow clone left the previous release's installer digest in the README without a word, since a shallow clone without the new tag cannot compute it; CI's Sync Versions then had to correct the v0.2.555 and v0.2.556 release commits. It now refuses to write and says to run `git fetch --unshallow --tags`.
 - Two tests failed on Linux distributions that package rustup or mise in `/usr/bin` (Arch and CachyOS do): `test_runner_hermetic.sh` hid rustup by dropping every PATH directory holding one, which dropped `/usr/bin` and with it bash and cat, and `test_provision_ai_tools_order.sh` found `/usr/bin/mise` in its without-mise case. Both now build their PATH with the framework's `path_without`, which leaves out only the named command.
 - A re-init (`chezmoi init`, `dot config init`) keeps `standards_repo` instead of dropping it from `chezmoi.toml`: `.chezmoi.toml.tmpl` carries the stored value over, or takes `CHEZMOI_STANDARDS_REPO`, so `~/Code` stays linked into a standards clone outside `~/Code/Public/Other/standards` rather than reverting to stale copies.
 - Drill A1 failed on `main` after every release pull request merged: the README then pins an installer that is published only with the release, and the workflow used the branch's own `install.sh` on pull requests alone. It now does so on any run where the pinned installer is not published yet.
