@@ -4,8 +4,13 @@ This file documents all notable changes to this project.
 
 ## Unreleased
 
+### Changed
+
+- `Brewfile` and `Brewfile.cask` no longer install Ice (`jordanbaird-ice`), so `Brewfile.cask` has 32 casks. An existing install is left alone.
+
 ### Fixed
 
+- `test_vibe_delegate_run.sh` failed on a host that signs commits (`commit.gpgsign = true`), and so blocked every push there: its fixture commit read the user's global git config and asked for the signing key. The fixture now commits with signing off, as the other fixtures do.
 - `dot-ai-proxy status`, `stop` and `start` also find an AI gateway that a release from before the state move started, which keeps its pid in `~/.local/state/dotfiles/ai-serve/serve.pid` until it stops. Before, status said it was not running and stop did nothing, while the state migration and `dot doctor` waited for it to stop and told the user to run `dot-ai-proxy stop`, so the move could never finish. A pid file holding anything but a number above 1 no longer counts as a running gateway (`kill -0 -1` and `kill -0 0` succeed), and `stop` refuses to signal such a pid even if that check slips, since `kill -1` signals every process the user owns.
 - The mutation gate (`tools/ci/mutation-test.py`) runs each test in its own PID namespace and refuses to run where it cannot start one (`DOT_MUTATION_UNSANDBOXED=1` overrides that on a throwaway machine). A mutant that dropped the anchor of the pid check above turned `stop` into `kill -9 -1`: run locally it ended the desktop session, and in CI it killed the runner agent, so `Test / Mutation` hung until its timeout. The CI job allows the unprivileged user namespace that Ubuntu 24.04 blocks.
 - A re-init (`chezmoi init`, `dot config init`) dropped every per-host override set by hand in `~/.config/chezmoi/chezmoi.toml`: `machine`, `[data.features]` (so `gui_apps = true`, as v0.2.556 says to set it, was lost), `[data.ollama]`, `[data.aliases.buckets]`, `[data.secrets.policy]` and the rest. `.chezmoi.toml.tmpl` wrote only the keys it prompts for and a few carried over by name; it now carries over every stored key it does not write itself, scalars inside `[data]` and tables at the end, and the result is one valid TOML document.

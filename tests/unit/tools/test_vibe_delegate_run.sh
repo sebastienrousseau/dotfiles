@@ -44,7 +44,8 @@ new_project() {
   local p="$WORK/$1"
   mkdir -p "$p"
   git -C "$p" init -q
-  git -C "$p" -c user.name=T -c user.email=t@example.com commit -q --allow-empty -m init
+  git -C "$p" -c user.name=T -c user.email=t@example.com -c commit.gpgsign=false \
+    commit -q --allow-empty -m init
   printf '%s\n' "$p"
 }
 
