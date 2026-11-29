@@ -50,13 +50,25 @@ echo "RESULTS:1:1:0"
 EOF
 fixture nested "" "perl -e 'alarm 30; exec @ARGV' bash $WORK/nested/tests/framework/test_runner.sh hloop_*"
 
-# PATH without any directory holding a real rustup, so the absent-tool case
-# is the same on every machine.
-no_rustup_path=""
+# PATH without rustup, so the absent-tool case is the same on every
+# machine. Dropping each directory that holds a rustup dropped /usr/bin
+# (and with it bash and cat) where the distribution packages rustup.
+# An outer run's guards get a mirror of their own, ahead of the system's:
+# in one mirror the first `curl` linked would be the guard, and a guard
+# skips guards when it looks for the real tool.
+guard_dirs="" plain_dirs=""
 IFS=: read -r -a dirs <<<"$PATH"
 for d in "${dirs[@]}"; do
-  [[ -x "$d/rustup" ]] || no_rustup_path="${no_rustup_path:+$no_rustup_path:}$d"
+  if grep -qs '^# Hermetic guard written by tests/framework/test_runner.sh' \
+    "$d/curl" "$d/wget" "$d/cargo" "$d/rustup" "$d/go"; then
+    guard_dirs="${guard_dirs:+$guard_dirs:}$d"
+  else
+    plain_dirs="${plain_dirs:+$plain_dirs:}$d"
+  fi
 done
+no_rustup_path="$(PATH="$plain_dirs" path_without "$WORK/sys" rustup)"
+[[ -z "$guard_dirs" ]] ||
+  no_rustup_path="$(PATH="$guard_dirs" path_without "$WORK/guards" rustup):$no_rustup_path"
 
 PATH="$WORK/fake:$no_rustup_path" bash "$WORK/tests/framework/test_runner.sh" 'hfixture_*' >"$WORK/runner.log" 2>&1
 
