@@ -36,6 +36,10 @@ if [ ! -x "$WORK/path/mise" ]; then
 fi
 EOF
 
+# The system's commands without mise: a distribution may package mise in
+# /usr/bin, and then the without-mise case found it there.
+sys_path="$(PATH=/usr/bin:/bin path_without "$WORK/sys" mise)"
+
 # run <with_mise>: the rendered script with only the stubs and the system.
 run() {
   rm -f "$WORK/calls" "$WORK/path/mise"
@@ -43,7 +47,7 @@ run() {
     printf '#!/bin/sh\necho "mise $*" >>"%s/calls"\n' "$WORK" >"$WORK/path/mise"
     chmod +x "$WORK/path/mise"
   fi
-  env -i HOME="$WORK/home" PATH="$WORK/path:/usr/bin:/bin" DOTFILES_SOURCE_DIR="$WORK/src" \
+  env -i HOME="$WORK/home" PATH="$WORK/path:$sys_path" DOTFILES_SOURCE_DIR="$WORK/src" \
     bash "$WORK/run.sh" >/dev/null 2>&1
   paste -sd '|' "$WORK/calls"
 }
