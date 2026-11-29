@@ -98,10 +98,15 @@ assert_contains "Stopped proxy (pid $OLDSRV)" "$PX_OUT" "stop stops it"
 assert_false "kill -0 $OLDSRV 2>/dev/null" "and it is gone"
 assert_false "[[ -e '$LEGACY/serve.pid' ]]" "with its pid file, so the migration can move the rest"
 wait "$OLDSRV" 2>/dev/null || true
-# Not a pid: `kill -0 -1` would succeed, so it must not count as a server.
-printf -- '-1\n' >"$LEGACY/serve.pid"
-px_run stop
-assert_contains "Proxy not running" "$PX_OUT" "a pid file that is not a pid is no server"
+# Not a server's pid: `kill -0 -1` and `kill -0 0` succeed, so neither may
+# count as a server. Checked with status, which only probes: a stop that
+# took them for a server would signal every process the user owns.
+for notpid in -1 0; do
+  printf -- '%s\n' "$notpid" >"$LEGACY/serve.pid"
+  px_run status
+  assert_contains "process: not running" "$PX_OUT" "pid file '$notpid' is no server"
+done
+rm -f "$LEGACY/serve.pid"
 
 # ── 4. status reports what it can reach ────────────────────────────────────
 test_start "ai_proxy_status_reports_an_unreachable_health_endpoint"

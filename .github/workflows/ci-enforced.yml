@@ -394,6 +394,19 @@ jobs:
       - name: Install ripgrep
         run: bash tools/ci/install-tools.sh ripgrep:rg
 
+      # Each mutant's tests run in a PID namespace (tools/ci/mutation_sandbox.py),
+      # so a mutant that turns `kill "$pid"` into `kill -1` cannot kill the
+      # runner agent and hang the job (#1470). Ubuntu 24.04 blocks the
+      # unprivileged user namespace that needs; the engine refuses to run
+      # without it.
+      - name: Allow unprivileged user namespaces
+        run: |
+          set -euo pipefail
+          knob=/proc/sys/kernel/apparmor_restrict_unprivileged_userns
+          if [[ -e "$knob" ]]; then
+            sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+          fi
+
       - name: Mutation score on changed lines (>= 80%)
         run: |
           set -euo pipefail
