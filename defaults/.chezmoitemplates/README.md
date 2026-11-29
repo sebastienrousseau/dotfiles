@@ -5,7 +5,7 @@
   align="right"
 />
 
-# Chezmoi Templates (v0.2.555)
+# Chezmoi Templates (v0.2.556)
 
 Modular shell configuration managed by Chezmoi
 

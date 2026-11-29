@@ -2,7 +2,7 @@
 
 This file documents all notable changes to this project.
 
-## Unreleased
+## v0.2.556 (2026-11-29)
 
 ### Changed
 
