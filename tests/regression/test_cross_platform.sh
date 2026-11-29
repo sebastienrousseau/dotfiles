@@ -352,8 +352,12 @@ if [[ $_xp_cz_ok -eq 1 ]]; then
   xp_zsh_darwin="$(_xp_render darwin dot_config/zsh/dot_zshrc.tmpl)"
   xp_zsh_linux="$(_xp_render linux dot_config/zsh/dot_zshrc.tmpl)"
   xp_zsh_windows="$(_xp_render windows dot_config/zsh/dot_zshrc.tmpl)"
-  xp_ssh_darwin="$(_xp_render darwin private_dot_ssh/config.tmpl)"
-  xp_ssh_linux="$(_xp_render linux private_dot_ssh/config.tmpl)"
+  xp_ssh_darwin="$(_xp_render darwin private_dot_ssh/private_config.tmpl)"
+  xp_ssh_linux="$(_xp_render linux private_dot_ssh/private_config.tmpl)"
+  xp_ssh_windows="$(_xp_render windows private_dot_ssh/private_config.tmpl)"
+  xp_ignore_darwin="$(_xp_render darwin .chezmoiignore.tmpl)"
+  xp_ignore_linux="$(_xp_render linux .chezmoiignore.tmpl)"
+  xp_ignore_windows="$(_xp_render windows .chezmoiignore.tmpl)"
 fi
 
 test_start "platform_gitconfig_os_conditional"
@@ -381,6 +385,40 @@ test_start "platform_ssh_config_os_conditional"
 if [[ $_xp_cz_ok -eq 1 ]]; then
   assert_true '[[ "$xp_ssh_linux" == *"IdentitiesOnly yes"* && "$xp_ssh_linux" != *UseKeychain* ]]' \
     "Linux ssh config renders without UseKeychain (Linux OpenSSH rejects it)"
+else _xp_skip "$_xp_cz_skip"; fi
+
+# Win32-OpenSSH has no Unix-socket multiplexing: a ControlMaster line
+# there breaks every connection.
+test_start "platform_ssh_config_windows_no_multiplexing"
+if [[ $_xp_cz_ok -eq 1 ]]; then
+  assert_true '[[ "$xp_ssh_windows" == *"IdentitiesOnly yes"* && "$xp_ssh_windows" != *Control* ]]' \
+    "Windows ssh config renders without ControlMaster/ControlPath"
+  test_start "platform_ssh_config_unix_multiplexing"
+  assert_true '_xp_has_line "$xp_ssh_linux" "  ControlMaster auto" && _xp_has_line "$xp_ssh_darwin" "  ControlMaster auto"' \
+    "Linux and macOS keep SSH multiplexing"
+else _xp_skip "$_xp_cz_skip"; fi
+
+# chezmoi deploys ~/.ssh/config on every OS; per-host files stay in config.d.
+for xp_os in darwin linux windows; do
+  xp_ign_var="xp_ignore_$xp_os"
+  test_start "platform_ssh_config_is_managed_$xp_os"
+  if [[ $_xp_cz_ok -eq 1 ]]; then
+    assert_false '_xp_has_line "${!xp_ign_var}" ".ssh/config"' "$xp_os: .ssh/config is deployed"
+  else _xp_skip "$_xp_cz_skip"; fi
+  test_start "platform_ssh_config_d_per_host_$xp_os"
+  if [[ $_xp_cz_ok -eq 1 ]]; then
+    assert_true '_xp_has_line "${!xp_ign_var}" ".ssh/config.d"' "$xp_os: .ssh/config.d stays per host"
+  else _xp_skip "$_xp_cz_skip"; fi
+done
+
+# colima adds "Include <home>/.config/colima/ssh_config" unless the exact
+# line is there; carrying it stops colima and chezmoi rewriting each other.
+test_start "platform_ssh_config_carries_colima_include"
+if [[ $_xp_cz_ok -eq 1 ]]; then
+  assert_true '_xp_has_line "$xp_ssh_darwin" "Include $HOME/.config/colima/ssh_config"' \
+    "the colima Include line is rendered at its exact path"
+  test_start "platform_ssh_config_windows_no_colima_include"
+  assert_true '[[ "$xp_ssh_windows" != *colima* ]]' "Windows has no colima Include"
 else _xp_skip "$_xp_cz_skip"; fi
 
 # ═══════════════════════════════════════════════════════════════
