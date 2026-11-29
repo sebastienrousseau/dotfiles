@@ -58,12 +58,23 @@ rustc-wrapper = "sccache"
 {{- end }}
 
 {{- if eq .chezmoi.os "linux" }}
-# Linux: Use mold or lld for faster linking
+# Linux: clang drives the link. On its own it picks GNU ld (bfd), which
+# needs ~0.5 GB per link; with `jobs = -1` a workspace with many test and
+# example binaries runs a dozen of those at once and systemd-oomd kills
+# the whole terminal scope. lld links the same build in under 7 GB peak
+# at full parallelism, and faster. Templated on presence, like sccache:
+# `-fuse-ld=lld` without lld installed fails every link.
 [target.x86_64-unknown-linux-gnu]
 linker = "clang"
+{{- if lookPath "ld.lld" }}
+rustflags = ["-C", "link-arg=-fuse-ld=lld"]
+{{- end }}
 
 [target.aarch64-unknown-linux-gnu]
 linker = "clang"
+{{- if lookPath "ld.lld" }}
+rustflags = ["-C", "link-arg=-fuse-ld=lld"]
+{{- end }}
 {{- end }}
 
 [net]
