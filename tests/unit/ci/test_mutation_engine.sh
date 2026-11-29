@@ -72,8 +72,10 @@ fixture() {
   printf '%s' "$d"
 }
 
+# The fixtures signal nothing, so they may run where no PID namespace can
+# start; the sandbox cases below drop this override.
 run_engine() {
-  python3 "$ENGINE" --root "$1" --full --jobs 2 --timeout 30 --json "$1/report.json" "${@:2}" >"$1/out" 2>&1
+  DOT_MUTATION_UNSANDBOXED=1 python3 "$ENGINE" --root "$1" --full --jobs 2 --timeout 30 --json "$1/report.json" "${@:2}" >"$1/out" 2>&1
 }
 
 status_of() { # status_of <dir> <line>
@@ -200,6 +202,39 @@ print(verdict, "fast" if secs < 10 else f"slow({secs:.0f}s)", alive)
 EOF
 )"
 assert_equals "timeout fast gone" "$OUT" "verdict timeout, within the limit, and the child is gone"
+
+# Each test runs in its own PID namespace, where a mutant's `kill -1`
+# reaches only that test's processes.
+sed "s|@NSLOG@|$WORK/ns.log|" >"$WORK/lib/test_ns.sh" <<'EOF'
+#!/usr/bin/env bash
+readlink /proc/self/ns/pid >>"@NSLOG@"
+source "$REPO_ROOT/scripts/check.sh" >/dev/null
+valid_name abc || exit 1
+valid_name 'a;b' && exit 1
+valid_name 'x1' && exit 1
+exit 0
+EOF
+if unshare --user --map-current-user --pid --fork --mount-proc true 2>/dev/null; then
+  test_start "mutation_tests_run_in_their_own_pid_namespace"
+  d="$(fixture ns test_ns.sh)"
+  python3 "$ENGINE" --root "$d" --full --jobs 2 --timeout 30 >"$d/out" 2>&1
+  assert_equals "0" "$?" "the sandboxed run passes"
+  assert_not_empty "$(cat "$WORK/ns.log" 2>/dev/null)" "the test ran and recorded its namespace"
+  assert_false "grep -qxF '$(readlink /proc/self/ns/pid)' '$WORK/ns.log'" \
+    "no test ran in the caller's PID namespace"
+else
+  echo "  (skip mutation_tests_run_in_their_own_pid_namespace: no user namespaces here)"
+fi
+
+test_start "mutation_refuses_to_run_without_a_sandbox"
+# A PATH with no unshare: the engine must stop before running any test.
+mkdir -p "$WORK/nounshare"
+for tool in python3 git bash; do ln -sf "$(command -v "$tool")" "$WORK/nounshare/$tool"; done
+d="$(fixture nosandbox test_strong.sh)"
+rc=0
+PATH="$WORK/nounshare" python3 "$ENGINE" --root "$d" --full --jobs 1 --timeout 30 >"$d/out" 2>&1 || rc=$?
+assert_equals "1" "$rc" "no sandbox, no run"
+assert_contains "cannot start a PID namespace" "$(cat "$d/out")" "and it says why"
 
 test_start "mutation_noop_or_true_is_not_mutated"
 out="$(

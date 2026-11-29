@@ -82,6 +82,32 @@ assert_false "kill -0 $STUBBORN 2>/dev/null" \
   "the stubborn process must actually be gone"
 wait "$STUBBORN" 2>/dev/null || true
 
+# ── 3b. a server an older release started is still found ──────────────────
+# Its pid is in the state dir before ADR-020 N12, and the state migration
+# waits for it to stop, so status and stop must both see it there.
+test_start "ai_proxy_finds_a_server_started_from_the_old_state_dir"
+LEGACY="$WORK/home/.local/state/dotfiles/ai-serve"
+mkdir -p "$LEGACY"
+sleep 30 &
+OLDSRV=$!
+printf '%s\n' "$OLDSRV" >"$LEGACY/serve.pid"
+px_run status
+assert_contains "process: running (pid $OLDSRV)" "$PX_OUT" "status sees it"
+px_run stop
+assert_contains "Stopped proxy (pid $OLDSRV)" "$PX_OUT" "stop stops it"
+assert_false "kill -0 $OLDSRV 2>/dev/null" "and it is gone"
+assert_false "[[ -e '$LEGACY/serve.pid' ]]" "with its pid file, so the migration can move the rest"
+wait "$OLDSRV" 2>/dev/null || true
+# Not a server's pid: `kill -0 -1` and `kill -0 0` succeed, so neither may
+# count as a server. Checked with status, which only probes: a stop that
+# took them for a server would signal every process the user owns.
+for notpid in -1 0; do
+  printf -- '%s\n' "$notpid" >"$LEGACY/serve.pid"
+  px_run status
+  assert_contains "process: not running" "$PX_OUT" "pid file '$notpid' is no server"
+done
+rm -f "$LEGACY/serve.pid"
+
 # ── 4. status reports what it can reach ────────────────────────────────────
 test_start "ai_proxy_status_reports_an_unreachable_health_endpoint"
 printf '#!/bin/sh\nexit 7\n' >"$WORK/stubs/curl"

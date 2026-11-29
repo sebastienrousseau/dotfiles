@@ -89,6 +89,18 @@ OPERATORS: list[tuple[str, re.Pattern[str], str, str]] = [
     ),
 ]
 
+# The argv prefix every test runs under; Pool sets it before any test runs.
+SANDBOX: list[str] = []
+
+
+def _sandbox_prefix() -> list[str]:
+    """mutation_sandbox.prefix(), imported from beside this file."""
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    import mutation_sandbox
+
+    return mutation_sandbox.prefix()
+
+
 IGNORE_RE = re.compile(r"#\s*mutation:\s*ignore\b(.*)$")
 HEREDOC_RE = re.compile(r"<<-?\s*(['\"]?)([A-Za-z_][A-Za-z0-9_]*)\1")
 SHEBANG_RE = re.compile(r"^#!.*\b(ba)?sh\b")
@@ -457,7 +469,7 @@ def run_test(repo: Path, test: str, timeout: int) -> tuple[str, float]:
     # a hung mutant's children would otherwise outlive the run, holding the
     # output pipes open and the CPU busy.
     p = subprocess.Popen(
-        ["bash", str(repo / test)],
+        [*SANDBOX, "bash", str(repo / test)],
         cwd=repo,
         env=env,
         stdin=subprocess.DEVNULL,
@@ -486,6 +498,8 @@ class Pool:
     """N private copies of the repo, handed out one per running mutant."""
 
     def __init__(self, root: Path, n: int, workdir: Path):
+        # On the main thread, so a missing sandbox stops the run here.
+        SANDBOX[:] = _sandbox_prefix()
         self.free: list[Path] = []
         self.lock = threading.Lock()
         self.cv = threading.Condition(self.lock)
