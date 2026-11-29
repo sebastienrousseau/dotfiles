@@ -3,7 +3,7 @@
 # Copyright (c) 2015-2026 Sebastien Rousseau
 # shellcheck disable=SC1090,SC1091,SC2016
 # install/provision/run_onchange_10-darwin-packages.sh.tmpl installs
-# Brewfile.cli always and Brewfile.cask's 33 GUI apps only with
+# Brewfile.cli always and Brewfile.cask's 32 GUI apps only with
 # features.gui_apps. The casks (mactex alone is about 5 GB) took 6 to 17
 # minutes of a fresh install, and on a slow day drill A1 on macOS ran past
 # the job's 30-minute limit.
