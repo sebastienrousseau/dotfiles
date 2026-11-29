@@ -2,6 +2,12 @@
 
 This file documents all notable changes to this project.
 
+## Unreleased
+
+### Fixed
+
+- A re-init (`chezmoi init`, `dot config init`) dropped every per-host override set by hand in `~/.config/chezmoi/chezmoi.toml`: `machine`, `[data.features]` (so `gui_apps = true`, as v0.2.556 says to set it, was lost), `[data.ollama]`, `[data.aliases.buckets]`, `[data.secrets.policy]` and the rest. `.chezmoi.toml.tmpl` wrote only the keys it prompts for and a few carried over by name; it now carries over every stored key it does not write itself, scalars inside `[data]` and tables at the end, and the result is one valid TOML document.
+
 ## v0.2.556 (2026-11-29)
 
 ### Changed

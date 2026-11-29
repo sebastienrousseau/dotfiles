@@ -85,6 +85,21 @@ git_signingformat = "{{ if $tty }}{{ promptString "git_signingformat" "ssh" }}{{
 {{- with coalesce (env "CHEZMOI_STANDARDS_REPO") (get $ "standards_repo") }}
 standards_repo = {{ . | toString | quote }}
 {{- end }}
+{{- /* Every other stored key is a per-host override set by hand (machine,
+       [data.features], [data.ollama], [data.aliases.buckets],
+       [data.secrets.policy], ...): carry it over unchanged. Scalars and
+       lists go here, inside [data]; tables go at the end of the file. */}}
+{{- $handled := list "chezmoi" "profile" "theme" "git_name" "git_email" "git_signingkey" "git_signingformat" "theme_family" "theme_mode" "standards_repo" "age_identity" "age_recipient" }}
+{{- $tables := dict }}
+{{- range $k, $v := . }}
+{{-   if not (or (has $k $handled) (hasPrefix "draft_site_" $k)) }}
+{{-     if or (kindIs "map" $v) (and (kindIs "slice" $v) $v (kindIs "map" (first $v))) }}
+{{-       $_ := set $tables $k $v }}
+{{-     else }}
+{{ $k | toJson }} = {{ $v | toJson }}
+{{-     end }}
+{{-   end }}
+{{- end }}
 
 # Expose age variables in data section for use in other templates
 # Variable scope: $age_identity and $age_recipient defined at file top are accessible here
@@ -92,3 +107,7 @@ standards_repo = {{ . | toString | quote }}
 # This creates a bridge between template variables and chezmoi data
 age_identity = "{{ $age_identity }}"
 age_recipient = "{{ $age_recipient }}"
+{{- if $tables }}
+
+{{ regexReplaceAll "(?m)^(\\s*)\\[(\\[?)" (toToml $tables) "${1}[${2}data." }}
+{{- end }}
