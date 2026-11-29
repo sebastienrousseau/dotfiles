@@ -57,23 +57,37 @@ print(json.dumps(eval(sys.argv[2])))' "$_ri_tmp/out.toml" "$1"
 test_start "reinit_output_is_valid_toml"
 assert_equals '"laptop"' "$(_ri_get 'd["profile"]')" "the regenerated config parses, prompted keys intact"
 
-test_start "reinit_keeps_feature_flags"
+test_start "reinit_keeps_gui_apps"
 assert_equals 'true' "$(_ri_get 'd["features"]["gui_apps"]')" "gui_apps = true survives"
+
+test_start "reinit_keeps_a_false_flag"
 assert_equals 'false' "$(_ri_get 'd["features"]["rust_dev_tools"]')" "a false flag survives as false"
+
+test_start "reinit_keeps_a_nested_feature_table"
 assert_equals 'true' "$(_ri_get 'd["features"]["ai_theme_providers"]["ollama"]')" "a nested table survives"
 
-test_start "reinit_keeps_other_host_tables"
+test_start "reinit_keeps_ollama"
 assert_equals '16' "$(_ri_get 'd["ollama"]["memory_gb"]')" "[data.ollama] survives, a number as a number"
+
+test_start "reinit_keeps_alias_buckets"
 assert_equals 'true' "$(_ri_get 'd["aliases"]["buckets"]["k8s"]')" "[data.aliases.buckets] survives"
+
+test_start "reinit_keeps_secrets_policy"
 assert_equals '"op"' "$(_ri_get 'd["secrets"]["policy"]["provider"]')" "[data.secrets.policy] survives"
 
-test_start "reinit_keeps_other_host_scalars"
+test_start "reinit_keeps_machine"
 assert_equals '"m3"' "$(_ri_get 'd["machine"]')" "machine survives"
+
+test_start "reinit_keeps_a_list"
 assert_equals '["a", "b \"q\""]' "$(_ri_get 'd["editor_extra"]')" "a list survives, quotes and all"
 
-test_start "reinit_writes_handled_keys_once"
+test_start "reinit_writes_standards_repo_once"
 assert_equals '"Code/x/standards"' "$(_ri_get 'd["standards_repo"]')" "standards_repo, carried by name"
+
+test_start "reinit_writes_theme_mode_once"
 assert_equals '"dark"' "$(_ri_get 'd["theme_mode"]')" "theme_mode, carried by name"
+
+test_start "reinit_drops_chezmoi_own_data"
 assert_equals 'false' "$(_ri_get '"chezmoi" in d')" "chezmoi's own data is not written back"
 
 echo ""
