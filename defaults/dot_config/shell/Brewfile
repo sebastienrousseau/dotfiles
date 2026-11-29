@@ -154,7 +154,6 @@ if OS.mac?
 
   # System Utilities
   cask "karabiner-elements"
-  cask "jordanbaird-ice"
   cask "aldente"
   cask "topnotch"
   cask "little-snitch"
