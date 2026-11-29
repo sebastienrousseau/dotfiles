@@ -123,23 +123,36 @@ run_bench() {
   fi
 }
 
+# shell_bin NAME: the binary NAME runs. A mise shim re-executes mise before
+# the shell (nu: 121 ms against 20 ms direct), and the shims come first on
+# PATH outside an activated shell (a script, cron), so time what mise runs.
+shell_bin() {
+  local bin
+  bin="$(command -v "$1")"
+  if [[ "$bin" == */mise/shims/* ]] && command -v mise >/dev/null 2>&1; then
+    mise which "$1" 2>/dev/null || printf '%s\n' "$bin"
+  else
+    printf '%s\n' "$bin"
+  fi
+}
+
 if command -v zsh >/dev/null 2>&1; then
-  run_bench "zsh -i -c exit" "zsh" "$THRESHOLD_MS_ZSH"
+  run_bench "$(shell_bin zsh) -i -c exit" "zsh" "$THRESHOLD_MS_ZSH"
 fi
 
 if command -v fish >/dev/null 2>&1; then
   # -i so fish actually loads config.fish/conf.d (a fresh terminal is
   # interactive); `fish -c exit` skips all of it and is not representative.
-  run_bench "fish -i -c exit" "fish" "$THRESHOLD_MS_FISH"
+  run_bench "$(shell_bin fish) -i -c exit" "fish" "$THRESHOLD_MS_FISH"
 fi
 
 if command -v bash >/dev/null 2>&1; then
-  run_bench "bash -i -c exit" "bash" "$THRESHOLD_MS_BASH"
+  run_bench "$(shell_bin bash) -i -c exit" "bash" "$THRESHOLD_MS_BASH"
 fi
 
 if command -v nu >/dev/null 2>&1; then
   # nushell loads env.nu/config.nu on `-c`; there is no separate -i flag.
-  run_bench "nu -c exit" "nu" "$THRESHOLD_MS_NU"
+  run_bench "$(shell_bin nu) -c exit" "nu" "$THRESHOLD_MS_NU"
 fi
 
 [[ $UNMEASURED -eq 0 ]] || exit 2
