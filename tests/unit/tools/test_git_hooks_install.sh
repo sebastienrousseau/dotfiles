@@ -57,4 +57,29 @@ rc=0
 (cd "$FX" && "${BASH:-bash}" scripts/git-hooks/install.sh >/dev/null 2>&1) || rc=$?
 assert_equals "0" "$rc" "re-running over existing hooks should still exit 0"
 
+# The coverage sweep ran this installer with --help, no argument and an
+# invalid flag, from the checkout: it ignored its arguments and rewrote the
+# live .git/hooks on every suite run (every pre-push), replacing a
+# `pre-commit install` and with it the pre-commit framework's hooks.
+plant() { printf '#!/bin/sh\n# MARKER\n' >"$FX/.git/hooks/pre-commit"; }
+planted() { grep -q MARKER "$FX/.git/hooks/pre-commit" && echo kept || echo overwritten; }
+
+test_start "git_hooks_install_help_writes_nothing"
+plant
+rc=0
+out="$(cd "$FX" && "${BASH:-bash}" scripts/git-hooks/install.sh --help 2>&1)" || rc=$?
+assert_equals "0|kept" "$rc|$(planted)" "--help prints usage and installs nothing"
+assert_contains "Usage" "$out" "and shows the usage"
+
+test_start "git_hooks_install_rejects_an_unknown_argument"
+plant
+rc=0
+(cd "$FX" && "${BASH:-bash}" scripts/git-hooks/install.sh --bogus >/dev/null 2>&1) || rc=$?
+assert_equals "2|kept" "$rc|$(planted)" "an unknown argument fails and installs nothing"
+
+test_start "git_hooks_install_is_never_exercised_by_the_coverage_sweep"
+plant
+cov_exercise_script "$FX/scripts/git-hooks/install.sh" >/dev/null 2>&1
+assert_equals "kept" "$(planted)" "the sweep leaves the hooks alone"
+
 print_summary

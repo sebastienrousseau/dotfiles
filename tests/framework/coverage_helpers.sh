@@ -369,6 +369,12 @@ cov_exercise_script() {
   local script="$1"
   [[ -r "$script" ]] || return 0
 
+  # scripts/git-hooks/install.sh with no argument installs into the
+  # checkout's live .git/hooks, found from its own path, so no working
+  # directory contains it: every sweep replaced the developer's hooks.
+  # test_git_hooks_install.sh runs it from a fixture instead.
+  [[ "$script" != */scripts/git-hooks/install.sh ]] || return 0
+
   local label
   label="$(basename "$script" .sh)"
 
