@@ -29,6 +29,7 @@ trap 'rm -rf "$WORK"' EXIT
 cat >"$WORK/hyperfine" <<'SHIM'
 #!/usr/bin/env bash
 [[ -n "${BENCH_HF_FAIL:-}" ]] && exit 1
+[[ -z "${BENCH_HF_LOG:-}" ]] || printf '%s\n' "$*" >>"$BENCH_HF_LOG"
 out=""
 while [[ $# -gt 0 ]]; do
   case "$1" in
@@ -95,6 +96,27 @@ test_start "over_threshold_exits_1"
 res="$(run_bench "$FULL" BENCH_HF_MIN=9.000)"
 assert_equals 1 "${res%%|*}" "9000ms breaches the bash threshold"
 assert_contains "9000ms" "${res#*|}" "and reports the reading"
+
+# A shell that resolves to a mise shim is timed as the binary mise runs:
+# timing the shim measured mise re-executing itself (nu: 121 ms against
+# 20 ms direct), so `dot doctor` from a script or cron, where the shims come
+# first on PATH, warned of a latency the shell does not have.
+test_start "a_mise_shim_is_timed_as_its_binary"
+mkdir -p "$WORK/shimcase/mise/shims" "$WORK/real"
+printf '#!/bin/sh\n' >"$WORK/shimcase/mise/shims/nu"
+printf '#!/bin/sh\n' >"$WORK/real/nu"
+cat >"$WORK/shimcase/mise-bin" <<'EOF'
+#!/bin/sh
+[ "$1" = which ] && [ "$2" = nu ] && echo "$BENCH_REAL_NU"
+EOF
+chmod +x "$WORK/shimcase/mise/shims/nu" "$WORK/real/nu" "$WORK/shimcase/mise-bin"
+SHIMBIN="$(make_path shimbin hyperfine jq)"
+ln -s "$WORK/shimcase/mise-bin" "$SHIMBIN/mise"
+: >"$WORK/hf.log"
+res="$(run_bench "$WORK/shimcase/mise/shims:$SHIMBIN" BENCH_HF_MIN=0.010 BENCH_HF_LOG="$WORK/hf.log" BENCH_REAL_NU="$WORK/real/nu")"
+assert_equals 0 "${res%%|*}" "the run passes"
+assert_contains "$WORK/real/nu -c exit" "$(cat "$WORK/hf.log")" "nu is timed as the binary mise runs"
+assert_equals "" "$(grep -E '(^| )nu -c exit' "$WORK/hf.log" || true)" "not as whatever nu PATH finds first"
 
 printf 'RESULTS:%s:%s:%s\n' "$TESTS_RUN" "$TESTS_PASSED" "$TESTS_FAILED"
 [[ "$TESTS_FAILED" -eq 0 ]]
