@@ -2,6 +2,7 @@
 # SPDX-License-Identifier: Apache-2.0 OR MIT
 # Copyright (c) 2015-2026 Sebastien Rousseau
 # shellcheck disable=SC1090,SC1091
+# Regression for: GH-1469
 # Regression: a re-init (`chezmoi init`, `dot config init`) regenerates
 # ~/.config/chezmoi/chezmoi.toml from .chezmoi.toml.tmpl, which wrote only
 # the keys it prompts for and a few carried over by name. Every per-host
