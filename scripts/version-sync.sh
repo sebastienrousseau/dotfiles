@@ -639,6 +639,17 @@ _vs_finish() {
   fi
 }
 
+# _vs_require_digest <version>: refuse to write when the README's installer
+# digest cannot be known. A shallow clone without the v<version> tag cannot
+# tell install.sh at the tag from install.sh in the tree, and the README
+# would keep the previous release's digest.
+_vs_require_digest() {
+  [[ "$(dot_installer_source "$PROJECT_ROOT" "$1")" == unknown ]] || return 0
+  log_error "a shallow clone without the v$1 tag cannot compute the README's installer digest"
+  log_error "run 'git fetch --unshallow --tags' and sync again; nothing was written"
+  exit 1
+}
+
 main() {
   local target_version=""
   local dry_run="false"
@@ -673,6 +684,8 @@ main() {
     verify_version_consistency "$target_version" "${version_files[@]}" && exit 0
     exit 1
   fi
+
+  [[ "$dry_run" == "true" ]] || _vs_require_digest "$target_version"
 
   # Create backup if requested and not dry run
   if [[ "$create_backup_flag" == "true" && "$dry_run" == "false" ]]; then

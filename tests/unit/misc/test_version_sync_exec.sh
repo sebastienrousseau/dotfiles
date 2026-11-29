@@ -250,6 +250,27 @@ assert_output_not_contains "$tree_ihash" "cat '$SANDBOX/README.md'"
 rm -rf "${SANDBOX:?}/.git"
 cp "$REPO_ROOT/install.sh" "$SANDBOX/install.sh"
 
+# 8c. A shallow clone without the tag cannot know the installer digest, and
+# version-sync used to leave the old one in the README without a word: the
+# v0.2.556 release commit, made in a shallow clone, documented v0.2.555's
+# installer, and CI's Sync Versions had to correct it. It now refuses to
+# write anything and says how to get a clone that can.
+build_sandbox "9.9.9" "1.0.0" "9.9.9"
+test_start "version_sync_exec_refuses_a_shallow_clone"
+real_git() { PATH="$REAL_GIT_PATH" git -C "$SANDBOX" "$@"; }
+real_git init -q -b main &&
+  real_git add -A &&
+  real_git -c user.name=t -c user.email=t@example.invalid -c commit.gpgsign=false \
+    -c core.hooksPath=/dev/null commit -q -m base &&
+  real_git rev-parse HEAD >"$SANDBOX/.git/shallow"
+readme_before="$(cat "$SANDBOX/README.md")"
+VS_OUT="$(cd "$SANDBOX" && PATH="$REAL_GIT_PATH" DOTFILES_ALLOW_COVERAGE_WRITES=1 \
+  bash scripts/version-sync.sh --force --no-backup 9.9.9 2>&1)" && VS_RC=0 || VS_RC=$?
+assert_equals "1" "$VS_RC" "a shallow clone without the tag fails"
+assert_contains "git fetch --unshallow --tags" "$VS_OUT" "and names the fix"
+assert_equals "$readme_before" "$(cat "$SANDBOX/README.md")" "the README is left as it was"
+rm -rf "${SANDBOX:?}/.git"
+
 # 9. Coverage-visible fallback discovery: remove rg/jq from PATH so
 # find_version_files takes the portable find/grep path.
 build_sandbox "7.7.7" "0.0.1" "0.0.1"
