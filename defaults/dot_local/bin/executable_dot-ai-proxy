@@ -32,6 +32,10 @@ STATE_DIR="${XDG_STATE_HOME:-$HOME/.local/state}/dot/ai/serve"
 PID_FILE="$STATE_DIR/serve.pid"
 TOKEN_FILE="$STATE_DIR/gateway.token" # shared with dot-ai-serve
 LOG_FILE="$STATE_DIR/serve.log"
+# A server an older release started keeps its pid in the state dir before
+# ADR-020 N12 until it stops, and the state migration waits for that, so
+# status and stop look there too.
+LEGACY_PID_FILE="${XDG_STATE_HOME:-$HOME/.local/state}/dotfiles/ai-serve/serve.pid"
 
 CONFIG_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/dotfiles"
 ENV_SH="$CONFIG_DIR/ai-local.env"
@@ -85,14 +89,20 @@ _need_serve() {
 
 # Echo the live PID when the server is running, nothing otherwise.
 _running_pid() {
-  [[ -f "$PID_FILE" ]] || return 0
-  local pid
-  pid="$(cat "$PID_FILE" 2>/dev/null || true)"
-  [[ -n "$pid" ]] || return 0
+  local file pid
   # A dead pid prints nothing and still returns 0: callers capture the
   # output under `set -e`, so a 1 here aborted `stop` before it could say
-  # "Proxy not running" and clear the stale pid file.
-  if kill -0 "$pid" 2>/dev/null; then printf '%s\n' "$pid"; fi
+  # "Proxy not running" and clear the stale pid file. Only a number above
+  # 1 is a server's pid: `kill -0 -1` and `kill -0 0` succeed, and `stop`
+  # would then signal every process the user owns, or its own group.
+  for file in "$PID_FILE" "$LEGACY_PID_FILE"; do
+    pid="$(cat "$file" 2>/dev/null || true)"
+    [[ "$pid" =~ ^[1-9][0-9]*$ ]] || continue
+    if kill -0 "$pid" 2>/dev/null; then
+      printf '%s\n' "$pid"
+      return 0
+    fi
+  done
   return 0
 }
 
@@ -178,8 +188,14 @@ proxy_stop() {
   pid="$(_running_pid)"
   if [[ -z "$pid" ]]; then
     info "Proxy not running"
-    rm -f "$PID_FILE"
+    rm -f "$PID_FILE" "$LEGACY_PID_FILE"
     return 0
+  fi
+  # A second fence at the signal itself: if the check above ever slips,
+  # `kill -1` would end the user's whole session.
+  if ((pid <= 1)); then
+    err "Refusing to signal pid $pid"
+    return 1 # mutation: ignore unreachable while _running_pid returns only pids above 1
   fi
   kill "$pid" 2>/dev/null || true
   local i
@@ -188,7 +204,7 @@ proxy_stop() {
     sleep 0.3
   done
   kill -0 "$pid" 2>/dev/null && kill -9 "$pid" 2>/dev/null || true
-  rm -f "$PID_FILE"
+  rm -f "$PID_FILE" "$LEGACY_PID_FILE"
   ok "Stopped proxy (pid $pid)"
 }
 
