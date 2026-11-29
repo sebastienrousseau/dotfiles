@@ -6,7 +6,8 @@ This file documents all notable changes to this project.
 
 ### Changed
 
-- `Brewfile` and `Brewfile.cask` no longer install Ice (`jordanbaird-ice`), so `Brewfile.cask` has 32 casks. An existing install is left alone.
+- `Brewfile` and `Brewfile.cask` no longer install Ice (`jordanbaird-ice`). An existing install is left alone.
+- `Brewfile` and `Brewfile.cask` no longer install Ghostty (`ghostty`), so `Brewfile.cask` has 31 casks. An existing install is left alone, and the Ghostty config and theme sync stay for hosts that install it another way.
 
 ### Fixed
 

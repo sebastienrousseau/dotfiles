@@ -82,7 +82,7 @@ Requires: Zellij installed (or the Linux provisioning step).
 
 ### `gui_apps`: macOS GUI Apps
 
-When `true`, `install.sh --provision` (and the next `chezmoi apply`) on macOS also runs `brew bundle` on `~/.config/shell/Brewfile.cask`: 32 casks, among them terminals, editors, utilities and mactex (about 5 GB). The downloads took 6 to 17 minutes on a CI runner, so a fresh install leaves them out. `Brewfile.cli` is installed either way. Turning the flag on changes the provisioning script, so the next apply runs it; turning it off removes nothing.
+When `true`, `install.sh --provision` (and the next `chezmoi apply`) on macOS also runs `brew bundle` on `~/.config/shell/Brewfile.cask`: 31 casks, among them terminals, editors, utilities and mactex (about 5 GB). The downloads took 6 to 17 minutes on a CI runner, so a fresh install leaves them out. `Brewfile.cli` is installed either way. Turning the flag on changes the provisioning script, so the next apply runs it; turning it off removes nothing.
 
 Requires: macOS and Homebrew, which `--provision` installs.
 
