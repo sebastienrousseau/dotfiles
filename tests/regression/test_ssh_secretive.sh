@@ -3,6 +3,7 @@
 # Copyright (c) 2015-2026 Sebastien Rousseau
 # shellcheck disable=SC1090,SC1091,SC2016
 # Regression: a Secretive (Secure Enclave) SSH key on macOS.
+# Regression for: 65063507
 # Why: once ~/.ssh/secretive.pub exists, ssh, the shells and git signing
 # must all reach Secretive's agent; until it exists nothing may change.
 
@@ -36,11 +37,16 @@ ss_skip() {
   printf '%b\n' "  ${GREEN}✓${NC} $CURRENT_TEST (skipped: $1)"
 }
 # ss_key on|off: create or remove the Secretive public key and agent socket.
+# ss_key on|off|sock|pub: both, neither, only the agent socket, only the key.
 ss_key() {
   rm -f "$H/.ssh/secretive.pub" "$SOCK"
-  [[ "$1" == on ]] || return 0
-  printf 'ecdsa-sha2-nistp256 AAAAE2VjZHNhLXNoYTItbmlzdHAyNTYAAAAIbmlzdHAyNTY= fixture\n' >"$H/.ssh/secretive.pub"
-  python3 -c 'import socket,sys; socket.socket(socket.AF_UNIX).bind(sys.argv[1])' "$SOCK"
+  if [[ "$1" == on || "$1" == pub ]]; then
+    printf 'ecdsa-sha2-nistp256 AAAAE2VjZHNhLXNoYTItbmlzdHAyNTYAAAAIbmlzdHAyNTY= fixture\n' >"$H/.ssh/secretive.pub"
+  fi
+  if [[ "$1" == on || "$1" == sock ]]; then
+    python3 -c 'import socket,sys; socket.socket(socket.AF_UNIX).bind(sys.argv[1])' "$SOCK"
+  fi
+  return 0
 }
 ss_sshcfg() { ssh -G -F "$1" any-host.example.invalid 2>/dev/null; }
 ss_gitkey() { GIT_CONFIG_GLOBAL=/dev/null git config -f "$1" --get user.signingkey 2>/dev/null || true; }
@@ -112,6 +118,16 @@ for ss_sh in zsh bash; do
     assert_equals "/private/tmp/launchd-agent/Listeners" "$(ss_shell_sock "$ss_sh" "$ss_rc")" \
       "$ss_sh leaves SSH_AUTH_SOCK alone without a Secretive key"
   fi
+  # Both are required: Secretive running without a key set up, or a key
+  # file left behind without the agent, must not move SSH_AUTH_SOCK.
+  for ss_half in sock pub; do
+    ss_key "$ss_half"
+    test_start "${ss_sh}_${ss_half}_only_keeps_agent"
+    if ! command -v "$ss_sh" >/dev/null 2>&1; then ss_skip "$ss_sh not installed"; else
+      assert_equals "/private/tmp/launchd-agent/Listeners" "$(ss_shell_sock "$ss_sh" "$ss_rc")" \
+        "$ss_sh keeps SSH_AUTH_SOCK with only the $ss_half present"
+    fi
+  done
   ss_key on
   test_start "${ss_sh}_with_secretive_uses_its_agent"
   if ! command -v "$ss_sh" >/dev/null 2>&1; then ss_skip "$ss_sh not installed"; else
@@ -120,17 +136,28 @@ for ss_sh in zsh bash; do
   fi
 done
 
+# ss_fish_sock: SSH_AUTH_SOCK after sourcing the rendered fish config.
+ss_fish_sock() {
+  env -i HOME="$H" PATH="/usr/bin:/bin:$(dirname "$(command -v fish)")" \
+    SSH_AUTH_SOCK=/private/tmp/launchd-agent/Listeners \
+    fish --no-config -c "source $SW/config.fish >/dev/null 2>&1; printf '%s' \$SSH_AUTH_SOCK"
+}
+SS_FISH=0
+if command -v fish >/dev/null 2>&1 && ss_render "$REPO_ROOT/defaults/dot_config/fish/config.fish.tmpl" "$SW/config.fish"; then
+  SS_FISH=1
+fi
+for ss_half in sock pub; do
+  ss_key "$ss_half"
+  test_start "fish_${ss_half}_only_keeps_agent"
+  if [[ $SS_FISH -eq 0 ]]; then ss_skip "fish or chezmoi not installed"; else
+    assert_equals "/private/tmp/launchd-agent/Listeners" "$(ss_fish_sock)" \
+      "fish keeps SSH_AUTH_SOCK with only the $ss_half present"
+  fi
+done
 ss_key on
 test_start "fish_with_secretive_uses_its_agent"
-if ! command -v fish >/dev/null 2>&1; then
-  ss_skip "fish not installed"
-elif ! ss_render "$REPO_ROOT/defaults/dot_config/fish/config.fish.tmpl" "$SW/config.fish"; then
-  ss_skip "chezmoi not installed"
-else
-  assert_equals "$SOCK" "$(env -i HOME="$H" PATH="/usr/bin:/bin:$(dirname "$(command -v fish)")" \
-    SSH_AUTH_SOCK=/private/tmp/launchd-agent/Listeners \
-    fish --no-config -c "source $SW/config.fish >/dev/null 2>&1; printf '%s' \$SSH_AUTH_SOCK")" \
-    "fish points SSH_AUTH_SOCK at Secretive"
+if [[ $SS_FISH -eq 0 ]]; then ss_skip "fish or chezmoi not installed"; else
+  assert_equals "$SOCK" "$(ss_fish_sock)" "fish points SSH_AUTH_SOCK at Secretive"
 fi
 
 echo ""
