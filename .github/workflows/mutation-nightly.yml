@@ -38,6 +38,17 @@ jobs:
         with:
           persist-credentials: false
 
+      # Ubuntu 24.04 images restrict unprivileged user namespaces through
+      # AppArmor, so mutation_sandbox.py's `unshare --user --pid` fails and
+      # the run stops before testing a mutant. Same step as ci-enforced.yml.
+      - name: Allow unprivileged user namespaces
+        run: |
+          set -euo pipefail
+          knob=/proc/sys/kernel/apparmor_restrict_unprivileged_userns
+          if [[ -e "$knob" ]]; then
+            sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+          fi
+
       - name: Mutation score on the core scripts (floor 90%)
         env:
           MAX_MUTANTS: ${{ inputs.max_mutants || '120' }}
