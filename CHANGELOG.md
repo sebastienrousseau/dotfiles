@@ -2,7 +2,7 @@
 
 This file documents all notable changes to this project.
 
-## Unreleased
+## v0.2.557 (2026-11-30)
 
 ### Changed
 
@@ -10,6 +10,8 @@ This file documents all notable changes to this project.
 - The SSH config prefers hybrid post-quantum key exchange (`mlkem768x25519`, `sntrup761x25519`) wherever the local OpenSSH supports it, so recorded sessions can't be decrypted later by a quantum computer. It used to pin classical `curve25519` only. It now removes the weak families (`ecdh-sha2-*`, `diffie-hellman-*`) from each OpenSSH's own defaults instead of naming algorithms, because naming `mlkem768x25519-sha256` is a fatal `Bad SSH2 KexAlgorithms` on OpenSSH before 9.9 (Ubuntu 22.04 and 24.04). Checked on OpenSSH 8.0, 8.9, 9.6, 9.9 and 10.5.
 - A FIDO2 key at `~/.ssh/id_ed25519_sk` is tried before `~/.ssh/id_ed25519`. It is rendered only where the file exists, because OpenSSH prints `no such identity` on every connection otherwise; re-run `chezmoi apply` after creating one.
 - `Brewfile` and `Brewfile.cask` no longer install Ice (`jordanbaird-ice`), so `Brewfile.cask` has 32 casks. An existing install is left alone.
+- `allowed_signers` trusts the Secretive (Secure Enclave) signing key of rousseau-mb-neo (`ecdsa-sha2-nistp256`, `rousseau-mb-neo-secretive`), so `merge.verifySignatures` accepts the commits it signs. The machine's older ed25519 key stays trusted for past commits.
+- Dependencies: the GitHub Actions minor and patch group (11 updates, #1474), `github.com/charmbracelet/x/ansi` 0.11.10 in dot-ai-tui (#1477), the `oss-fuzz-base/base-builder-go` image for ClusterFuzzLite (#1476), and the lazy.nvim lockfile (copilot.lua, gitsigns.nvim, indent-blankline.nvim, nvim-lspconfig, nvim-scrollbar, nvim-tree.lua, nvim-treesitter, tokyonight; #1478).
 
 ### Fixed
 
@@ -20,6 +22,8 @@ This file documents all notable changes to this project.
 - A re-init (`chezmoi init`, `dot config init`) dropped every per-host override set by hand in `~/.config/chezmoi/chezmoi.toml`: `machine`, `[data.features]` (so `gui_apps = true`, as v0.2.556 says to set it, was lost), `[data.ollama]`, `[data.aliases.buckets]`, `[data.secrets.policy]` and the rest. `.chezmoi.toml.tmpl` wrote only the keys it prompts for and a few carried over by name; it now carries over every stored key it does not write itself, scalars inside `[data]` and tables at the end, and the result is one valid TOML document.
 - `dot doctor` warned of a startup latency over threshold when run where mise's shims come first on `PATH` (a script, cron, a non-interactive shell): `benches/bench.sh` timed the shim, which re-executes mise before the shell (nu: 121 ms against 20 ms direct, over its 60 ms gate). It now times the binary mise runs.
 - Every run of the test suite, and so every pre-push, rewrote the checkout's `.git/hooks/pre-commit`, `pre-push` and `prepare-commit-msg`: the coverage sweep ran `scripts/git-hooks/install.sh` with `--help`, no argument and an invalid flag, and the installer ignored its arguments and installed into the live checkout. A `pre-commit install` as `CONTRIBUTING.md` describes was undone each time. The sweep no longer runs the installer, and the installer prints its usage on `--help` and refuses any other argument, writing nothing.
+- The nightly mutation run (`mutation-nightly.yml`) stopped before testing any mutant: Ubuntu 24.04 runners block the unprivileged user namespace its sandbox needs. It now allows it, as the pull-request mutation job already did.
+- `test_perf_gate_calibration.sh` failed one flake-detector run in five on macOS: a load spike slowed the gated command 3.6x while the calibration read 2.1x. The slow-runner scenario keeps the first pass of up to three attempts, like the minimum-of-three baseline; the regression and cap scenarios stay single-shot.
 
 ## v0.2.556 (2026-11-29)
 
