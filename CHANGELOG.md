@@ -2,6 +2,12 @@
 
 This file documents all notable changes to this project.
 
+## Unreleased
+
+### Changed
+
+- A Secretive key (Secure Enclave, Touch ID for each use) is used on macOS once `~/.ssh/secretive.pub` exists. ssh goes through Secretive's agent and offers that key first, with the file key as a fallback. zsh, bash and fish point `SSH_AUTH_SOCK` at the agent, so git commit signing reaches the key; fish does this before its interactive-only check. git signs with `~/.ssh/secretive.pub` unless `chezmoi.toml` names a key other than the default `id_ed25519`. `Brewfile.cask` installs Secretive (33 casks). Machines without the file are unchanged.
+
 ## v0.2.557 (2026-11-30)
 
 ### Changed

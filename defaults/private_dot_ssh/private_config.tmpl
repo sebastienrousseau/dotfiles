@@ -32,6 +32,13 @@ Host *
   IgnoreUnknown UseKeychain
   UseKeychain yes
 {{- end }}
+{{- if stat (joinPath .chezmoi.homeDir ".ssh" "secretive.pub") }}
+  # Secretive (macOS Secure Enclave): its agent holds the key, which never
+  # leaves the chip; each use asks for Touch ID. The file key below stays a
+  # fallback that ssh reads itself.
+  IdentityAgent ~/Library/Containers/com.maxgoedjen.Secretive.SecretAgent/Data/socket.ssh
+  IdentityFile ~/.ssh/secretive.pub
+{{- end }}
 {{- if stat (joinPath .chezmoi.homeDir ".ssh" "id_ed25519_sk") }}
   # FIDO2 hardware key first. Rendered only where it exists: OpenSSH warns
   # "no such identity" on every connection otherwise. Re-apply after creating it.

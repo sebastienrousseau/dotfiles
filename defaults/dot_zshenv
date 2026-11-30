@@ -32,6 +32,15 @@ export NANORC="${XDG_CONFIG_HOME}/nano/nanorc"
 # Use single quotes to prevent shell expansion (Vim will expand $XDG_CONFIG_HOME)
 # export VIMINIT='source $XDG_CONFIG_HOME/vim/vimrc'
 
+# Secretive (macOS Secure Enclave key): once its public key is in place, use
+# its agent so ssh and git commit signing reach the key. Until then, leave
+# the launchd agent alone.
+_dotfiles_secretive_sock="$HOME/Library/Containers/com.maxgoedjen.Secretive.SecretAgent/Data/socket.ssh"
+if [[ -S "$_dotfiles_secretive_sock" && -f "$HOME/.ssh/secretive.pub" ]]; then
+  export SSH_AUTH_SOCK="$_dotfiles_secretive_sock"
+fi
+unset _dotfiles_secretive_sock
+
 # SSH agent — point shells at the systemd user agent socket when available.
 # Linux only; macOS uses its own keychain integration via ssh-add --apple-use-keychain.
 if [[ -z "${SSH_AUTH_SOCK:-}" ]] && [[ -n "${XDG_RUNTIME_DIR:-}" ]] \

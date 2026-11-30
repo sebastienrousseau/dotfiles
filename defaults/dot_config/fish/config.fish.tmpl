@@ -5,6 +5,14 @@
 # Copyright (c) 2015-2026 Sebastien Rousseau
 # License: Apache-2.0 OR MIT
 
+# Secretive (macOS Secure Enclave key): once its public key is in place, use
+# its agent so ssh and git commit signing reach the key. Before the
+# interactive check: non-interactive fish runs git too.
+set -l _dotfiles_secretive_sock "$HOME/Library/Containers/com.maxgoedjen.Secretive.SecretAgent/Data/socket.ssh"
+if test -S "$_dotfiles_secretive_sock"; and test -f "$HOME/.ssh/secretive.pub"
+    set -gx SSH_AUTH_SOCK "$_dotfiles_secretive_sock"
+end
+
 # Performance optimization - skip if not interactive
 status is-interactive; or return
 

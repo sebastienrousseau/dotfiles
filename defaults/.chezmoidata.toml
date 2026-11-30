@@ -57,7 +57,7 @@ zellij = false
 #   rust_dev_tools = true
 rust_dev_tools = false
 
-# GUI apps from Brewfile.cask (macOS): 32 casks, mactex alone about 5 GB,
+# GUI apps from Brewfile.cask (macOS): 33 casks, mactex alone about 5 GB,
 # 6 to 17 minutes of --provision. Brewfile.cli is always installed. Enable
 # per host in ~/.config/chezmoi/chezmoi.toml:
 #   [data.features]

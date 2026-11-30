@@ -25,6 +25,15 @@ export XDG_CACHE_HOME="${XDG_CACHE_HOME:-$HOME/.cache}"
 export XDG_DATA_HOME="${XDG_DATA_HOME:-$HOME/.local/share}"
 export XDG_STATE_HOME="${XDG_STATE_HOME:-$HOME/.local/state}"
 
+# Secretive (macOS Secure Enclave key): once its public key is in place, use
+# its agent so ssh and git commit signing reach the key. Until then, leave
+# the launchd agent alone.
+_dotfiles_secretive_sock="$HOME/Library/Containers/com.maxgoedjen.Secretive.SecretAgent/Data/socket.ssh"
+if [[ -S "$_dotfiles_secretive_sock" && -f "$HOME/.ssh/secretive.pub" ]]; then
+  export SSH_AUTH_SOCK="$_dotfiles_secretive_sock"
+fi
+unset _dotfiles_secretive_sock
+
 # SSH agent — point shells at the systemd user agent socket when available.
 if [[ -z "${SSH_AUTH_SOCK:-}" ]] && [[ -n "${XDG_RUNTIME_DIR:-}" ]] \
   && [[ -S "${XDG_RUNTIME_DIR}/ssh-agent.socket" ]]; then
