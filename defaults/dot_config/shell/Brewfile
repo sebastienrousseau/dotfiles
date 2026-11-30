@@ -131,7 +131,6 @@ if OS.mac?
   # -------------------------------------------------------------------------
 
   # Terminals
-  cask "ghostty"
   cask "warp"
   cask "iterm2"
 

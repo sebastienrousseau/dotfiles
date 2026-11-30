@@ -6,7 +6,8 @@ This file documents all notable changes to this project.
 
 ### Changed
 
-- A Secretive key (Secure Enclave, Touch ID for each use) is used on macOS once `~/.ssh/secretive.pub` exists. ssh goes through Secretive's agent and offers that key first, with the file key as a fallback. zsh, bash and fish point `SSH_AUTH_SOCK` at the agent, so git commit signing reaches the key; fish does this before its interactive-only check. git signs with `~/.ssh/secretive.pub` unless `chezmoi.toml` names a key other than the default `id_ed25519`. `Brewfile.cask` installs Secretive (33 casks). Machines without the file are unchanged.
+- A Secretive key (Secure Enclave, Touch ID for each use) is used on macOS once `~/.ssh/secretive.pub` exists. ssh goes through Secretive's agent and offers that key first, with the file key as a fallback. zsh, bash and fish point `SSH_AUTH_SOCK` at the agent, so git commit signing reaches the key; fish does this before its interactive-only check. git signs with `~/.ssh/secretive.pub` unless `chezmoi.toml` names a key other than the default `id_ed25519`. `Brewfile.cask` installs Secretive (32 casks). Machines without the file are unchanged.
+- `Brewfile` and `Brewfile.cask` no longer install Ghostty (`ghostty`). An existing install is left alone, and the Ghostty config and theme sync stay for hosts that install it another way.
 
 ## v0.2.557 (2026-11-30)
 
