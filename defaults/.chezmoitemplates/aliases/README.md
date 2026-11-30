@@ -5,7 +5,7 @@
   align="right"
 />
 
-# Dotfiles Aliases (v0.2.556)
+# Dotfiles Aliases (v0.2.557)
 
 Modular alias definitions managed by Chezmoi
 

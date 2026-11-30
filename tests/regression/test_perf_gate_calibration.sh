@@ -136,10 +136,22 @@ _check_baseline() {
 
 # ---------------------------------------------------------------------------
 # 1. A slow runner fails the uncalibrated budget but passes the gate.
+#
+# Up to three attempts, keeping the first pass. The gate times the
+# calibration workload and the gated command one after the other, so a load
+# spike can land on one and not the other: on a busy macos-latest runner the
+# command slowed 3.6x while the calibration read 2.1x, and the gate failed
+# unchanged code (flake detector, 2026-11-30, 1 run in 5). Load only adds
+# time, so one passing attempt is the reading load did not skew, which is
+# the same reasoning as the minimum-of-three baseline. The regression
+# scenario stays single-shot: a retry there could only hide a failure.
 # ---------------------------------------------------------------------------
 _check_slow_runner() {
-  local slow_ms
-  _bench slow_runner "${slow[@]}"
+  local slow_ms attempt
+  for attempt in 1 2 3; do
+    _bench slow_runner "${slow[@]}"
+    [[ "$(_rc slow_runner)" -eq 0 ]] && break
+  done
   slow_ms="$(_probe_median slow_runner)"
 
   test_start "slow_runner_breaks_the_uncalibrated_budget"
