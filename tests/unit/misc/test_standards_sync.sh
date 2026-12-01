@@ -41,7 +41,10 @@ done
 
 # 2. mise installs it from PyPI at an exact version, never "latest"
 test_start "standards_sync_pinned_in_mise"
-pin="$(sed -n 's/^"pipx:standards-sync" = "\([^"]*\)".*/\1/p' "$MISE_CONF")"
+# Either form: "x.y.z", or { version = "x.y.z", ... } when it carries a
+# per-tool setting such as minimum_release_age.
+pin="$(sed -n -e 's/^"pipx:standards-sync" = "\([^"]*\)".*/\1/p' \
+  -e 's/^"pipx:standards-sync" = { *version = "\([^"]*\)".*/\1/p' "$MISE_CONF")"
 if [[ "$pin" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
   ((TESTS_PASSED++))
   printf '%b\n' "  ${GREEN}✓${NC} $CURRENT_TEST: pipx:standards-sync pinned to $pin"

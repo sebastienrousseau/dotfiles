@@ -8,6 +8,10 @@ This file documents all notable changes to this project.
 
 - mise installs euxis 0.0.19, and chezmoi fetches the `data/` tree it reads at run time (playbooks, router, branding) into `~/.euxis/data` from the source archive of the same tag; the release archive ships only the binary, so without it every `euxis check` stopped at "Invalid Manifest". The external reads the version from the mise pin, so the binary and its data cannot drift, and is not `exact`, so the state euxis writes under `data/runtime` survives an apply.
 
+### Fixed
+
+- `mise upgrade` printed "No solution found when resolving dependencies" for `pipx:standards-sync` during its first week on PyPI: the global 7-day `minimum_release_age` became uv's `exclude-newer` and hid the pinned 0.0.16. It is first-party, so it is now exempt (`minimum_release_age = "0s"`), as the `github:sebastienrousseau/*` pins already were.
+
 ## v0.2.559 (2026-12-01)
 
 ### Fixed
