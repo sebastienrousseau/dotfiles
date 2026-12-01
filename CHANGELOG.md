@@ -2,6 +2,12 @@
 
 This file documents all notable changes to this project.
 
+## Unreleased
+
+### Security
+
+- `dot-mcp`'s Node servers resolve `cross-spawn` 7.1.2, and `package.json` pins it in `overrides` so no affected version can resolve. 7.0.6 was open to command injection on Windows when spawning batch files (GHSA-ghv9-86vm-4v8m, critical, fixed in 7.1.0).
+
 ## v0.2.558 (2026-11-30)
 
 ### Changed
