@@ -92,6 +92,21 @@ assert_not_empty "$embedded" "install.sh embeds allowed signers"
 assert_equals "$(awk '!/^#/ && NF' "$REPO_ROOT/KEYS.asc")" "$embedded" \
   "the embedded signers are exactly KEYS.asc's key lines"
 
+# A maintainer machine that signs with a Secretive (Secure Enclave) key must
+# also be a release signer: v0.2.558 was tagged with one that KEYS.asc did
+# not list, and every install of it stopped at verify_release_tag.
+test_start "secretive_signing_keys_are_release_signers"
+secretive="$(awk '/-secretive$/ {print $2, $3}' "$REPO_ROOT/defaults/dot_config/git/allowed_signers.tmpl")"
+assert_not_empty "$secretive" "allowed_signers lists Secretive keys"
+while read -r type key; do
+  [[ -n "$key" ]] || continue
+  if grep -qF -- "$type $key" <<<"$embedded"; then
+    assert_true true "release signer: ${key:0:40}"
+  else
+    assert_true false "Secretive key ${key:0:40}... is not an embedded release signer"
+  fi
+done <<<"$secretive"
+
 # ── verify_release_tag against real git ─────────────────────────────────
 
 if ! command -v ssh-keygen >/dev/null 2>&1; then

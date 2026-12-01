@@ -12,6 +12,12 @@ This file documents all notable changes to this project.
 
 - `dot-mcp`'s Node servers resolve `cross-spawn` 7.1.2, and `package.json` pins it in `overrides` so no affected version can resolve. 7.0.6 was open to command injection on Windows when spawning batch files (GHSA-ghv9-86vm-4v8m, critical, fixed in 7.1.0).
 
+## v0.2.559 (2026-12-01)
+
+### Fixed
+
+- `install.sh` could not install v0.2.558: the tag was signed with a Secretive (Secure Enclave) key, which the release signers in `KEYS.asc` and embedded in `install.sh` did not list, so every install stopped at the signature check and nothing was installed. Both Macs' Secretive keys (rousseau-mb-neo, rousseau-mbp-m1) are now release signers, and a test requires every Secretive key in `allowed_signers` to be one. Install v0.2.559 or later; v0.2.558's own installer still rejects its tag.
+
 ## v0.2.558 (2026-11-30)
 
 ### Changed
