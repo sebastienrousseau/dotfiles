@@ -231,7 +231,7 @@ show_help() {
 Usage: install.sh [version] [options]
 
 Arguments:
-  version       The version (tag or branch) to install (default: v0.2.558)
+  version       The version (tag or branch) to install (default: v0.2.559)
 
 Options:
   --help        Show this help message
@@ -418,7 +418,7 @@ parse_install_args() {
 set_version_arg() {
   [[ $version_set -eq 0 ]] || error "Multiple versions specified: $version and $1"
   if [[ ! "$1" =~ ^v?[0-9]+\.[0-9]+\.[0-9]+([-+][a-zA-Z0-9.-]+)?$ ]]; then
-    error "Unrecognized positional argument '$1' — expected a semver version (e.g. v0.2.558)."
+    error "Unrecognized positional argument '$1' — expected a semver version (e.g. v0.2.559)."
   fi
   version="$1"
   version_set=1
@@ -429,7 +429,9 @@ set_version_arg() {
 # tampered clone carries a matching KEYS.asc). test_install_verify_tag.sh: equal.
 DOTFILES_ALLOWED_SIGNERS='sebastienrousseau@users.noreply.github.com namespaces="git" ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIDjGRQyeM79nAb4GHcpGzXMKq7HE3xyEOev4gVsnBN1e sebastienrousseau@users.noreply.github.com
 sebastienrousseau@users.noreply.github.com namespaces="git" ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAII32YuD6LxBOeFb5kG4Fqbm62kn9OkcHNPJtktO8iYVF sebastienrousseau@users.noreply.github.com
-sebastienrousseau@users.noreply.github.com namespaces="git" ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIDpyzi+T8b2k/LF5b5F4LpczG41nhKAa+DksbII8NDEq sebastienrousseau@users.noreply.github.com'
+sebastienrousseau@users.noreply.github.com namespaces="git" ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIDpyzi+T8b2k/LF5b5F4LpczG41nhKAa+DksbII8NDEq sebastienrousseau@users.noreply.github.com
+sebastienrousseau@users.noreply.github.com namespaces="git" ecdsa-sha2-nistp256 AAAAE2VjZHNhLXNoYTItbmlzdHAyNTYAAAAIbmlzdHAyNTYAAABBBPreWyAFLkagDnH3b494TeKWSaFWAhpZEvF5QZKxBZygMT1vbfbfLf4HPRwnmAp0lODna8RLaO7uG5D0c885V6M= sebastienrousseau@users.noreply.github.com
+sebastienrousseau@users.noreply.github.com namespaces="git" ecdsa-sha2-nistp256 AAAAE2VjZHNhLXNoYTItbmlzdHAyNTYAAAAIbmlzdHAyNTYAAABBBNgIce/UP/A2RFoKtywReEHblXrq5/KAwQJcwQKXwzRROkp7BxQcAw1BvsMef+vtKzKR6843aHpwQBkuevgGQjk= sebastienrousseau@users.noreply.github.com'
 
 # verify_release_tag <repo_dir> <tag> [allowed_signers]: <tag> has a good signature
 # from an allowed signer (default: embedded) and HEAD is exactly its commit.
@@ -557,7 +559,7 @@ backup_existing() {
 }
 
 main() {
-  local version="v0.2.558" version_set=0 minimal=0 want_minimal=0
+  local version="v0.2.559" version_set=0 minimal=0 want_minimal=0
   local provision="${DOTFILES_PROVISION:-0}" provision_all=""
   parse_install_args "$@"
 
