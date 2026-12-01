@@ -87,6 +87,16 @@ Linking a folder into iCloud does exactly what it says, and that has consequence
 
 **Eviction.** macOS may evict a synced file's contents to reclaim disk space, leaving a placeholder behind. Reading it downloads it again — so a script that walks one of these folders can block on the network where it used to return instantly.
 
+**Photos libraries stay out.** Photos will not open a library stored in iCloud Drive: it says the library "needs to be moved to a folder on your Mac to open", and a library opened by two Macs through a synced folder can be corrupted. Once `~/Pictures` is linked, the default `~/Pictures/Photos Library.photoslibrary` is inside iCloud Drive, so keep the library in a local folder such as `~/Photos` instead. To share photos between Macs, turn on iCloud Photos (Photos -> Settings -> iCloud) on each Mac, each with its own local library set as the System Photo Library, and choose **Optimize Mac Storage** to keep only small versions on disk. To move an existing library out, quit Photos and run:
+
+```bash
+mkdir -p ~/Photos
+mv ~/Pictures/"Photos Library.photoslibrary" ~/Photos/
+open ~/Photos/"Photos Library.photoslibrary"
+```
+
+Photos may then spend a while restoring the library; leave it to finish. Moving it out of iCloud Drive also removes the iCloud Drive copy from your other Macs, so wait for iCloud Photos to finish uploading before setting up the next Mac.
+
 **Two things in this repository write into these folders.** Neither runs during `chezmoi apply`; both are commands you invoke deliberately:
 
 | What | Where | Why it matters after linking |
