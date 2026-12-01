@@ -357,7 +357,7 @@ printf '✓ [SYNC] repo-one\n✓ [SYNC] repo-two\n' >"$CORRAL_OUTPUT"
 rm -f "$LOG"
 corral
 assert_equals 0 "$RC" "rc"
-called "corralctl sebastienrousseau -c 8"
+called "corralctl sebastienrousseau -c 8 --include-forks=false"
 assert_file_contains "$LOG" "corralctl sync started" "run logged"
 assert_file_contains "$LOG" "exit=0 synced=2 errors=0" "counts recorded"
 assert_true "! grep -q osascript '$CALLS'" "no notification on success"
