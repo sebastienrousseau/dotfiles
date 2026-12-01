@@ -22,9 +22,9 @@ runs:
         # SHA-256 from the release's SHASUMS256.txt. Published 2026-11-12.
         # The same release as MISE_TAG in defaults/dot_config/dotfiles/
         # versions.env, the mise users get (tests/unit/ci/test_mise_pin_parity.sh).
-        MISE_VERSION: "2026.11.7"
-        MISE_SHA256_LINUX_X64: 3198a5ed5716ca8c17ecfc54521e2769d6cacbf2d13f24f0c2f9706620ec0024
-        MISE_SHA256_MACOS_ARM64: 92f1b9f68b6031a9f77938a0ff8dfd7a77fe9cd918c5b09d0ed434f06ebbd3f2
+        MISE_VERSION: "2026.11.14"
+        MISE_SHA256_LINUX_X64: 42a3ff51c24b4315d679a07bbc598e299dda12fea0dfc0d6f90a543495834831
+        MISE_SHA256_MACOS_ARM64: 76ff289e5ef2ffdeec54ad75275795d3e05699cb74b9f2f656652d3d1ddd7d11
       run: |
         set -euo pipefail
         case "${RUNNER_OS}-${RUNNER_ARCH}" in
