@@ -17,6 +17,11 @@
 {{- $git_email := coalesce (index . "git_email") (index . "email") "" -}}
 {{- $git_signingkey := coalesce (index . "git_signingkey") (index . "signingkey") "" -}}
 {{- $git_signingformat := coalesce (index . "git_signingformat") "ssh" -}}
+{{- /* A Secretive (Secure Enclave) key replaces the default file key for signing;
+       a key chosen explicitly in chezmoi.toml always wins. */ -}}
+{{- if and (stat (joinPath .chezmoi.homeDir ".ssh" "secretive.pub")) (has $git_signingkey (list "" "~/.ssh/id_ed25519" "~/.ssh/id_ed25519.pub")) -}}
+{{-   $git_signingkey = "~/.ssh/secretive.pub" -}}
+{{- end -}}
 
 {{- /* Resolve active theme for delta syntax highlighting */ -}}
 {{- $themes := (includeTemplate "theme-subset" (dict "theme" $.theme) | fromToml).themes -}}

@@ -2,6 +2,18 @@
 
 This file documents all notable changes to this project.
 
+## v0.2.558 (2026-11-30)
+
+### Changed
+
+- A Secretive key (Secure Enclave, Touch ID for each use) is used on macOS once `~/.ssh/secretive.pub` exists. ssh goes through Secretive's agent and offers that key first, with the file key as a fallback. zsh, bash and fish point `SSH_AUTH_SOCK` at the agent, so git commit signing reaches the key; fish does this before its interactive-only check. git signs with `~/.ssh/secretive.pub` unless `chezmoi.toml` names a key other than the default `id_ed25519`. `Brewfile.cask` installs Secretive (32 casks). Machines without the file are unchanged.
+- `Brewfile` and `Brewfile.cask` no longer install Ghostty (`ghostty`). An existing install is left alone, and the Ghostty config and theme sync stay for hosts that install it another way.
+
+### Fixed
+
+- Parallel Rust test builds on Linux no longer get killed for running out of memory: cargo links with `lld` when `ld.lld` is installed. GNU `ld` takes about 0.5 GB per link, so `jobs = -1` ran 12 or more links at once and systemd-oomd killed the terminal. Full parallelism is kept, and macOS is unchanged.
+- `test_ssh_secretive.sh` covers a Secretive agent socket without `~/.ssh/secretive.pub` and the reverse, so the mutation gate catches a broken `&&` in the zsh, bash and fish checks. It also carries the `Regression for:` header the traceability hook requires.
+
 ## v0.2.557 (2026-11-30)
 
 ### Changed
