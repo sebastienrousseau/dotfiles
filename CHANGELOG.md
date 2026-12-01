@@ -12,6 +12,7 @@ This file documents all notable changes to this project.
 
 - `mise upgrade` printed "No solution found when resolving dependencies" for `pipx:standards-sync` during its first week on PyPI: the global 7-day `minimum_release_age` became uv's `exclude-newer` and hid the pinned 0.0.16. It is first-party, so it is now exempt (`minimum_release_age = "0s"`), as the `github:sebastienrousseau/*` pins already were.
 - mise moves from 2026.11.7 to 2026.11.14 for both the installer and CI (one pin). Run for real, 2026.11.7's `mise install` of the deployed config failed on Linux: eza, zoxide, starship, fzf, lazygit and gum stopped with "lockfile entry … locks <url>" before downloading anything.
+- CI's toolchain job installs with mise's lockfile off. On a fresh runner mise recorded linux-x64 checksums that did not match the release assets, a different set of tools each run, so the job failed whenever it ran; the per-tool checksum and signature checks still run.
 
 ## v0.2.559 (2026-12-01)
 

@@ -62,6 +62,16 @@ runs:
         GH_TOKEN: ${{ inputs.github-token }}
         GITHUB_TOKEN: ${{ inputs.github-token }}
         MISE_YES: "1"
+        # No lockfile in CI. This runner starts empty, so mise would write a
+        # fresh lockfile for every platform and then check each download
+        # against it, which adds no trust over the per-tool checks (aqua
+        # checksum files, cosign, minisign, attestations) that still run.
+        # And it fails: on mise 2026.11.7 and 2026.11.14 it records linux-x64
+        # checksums that do not match the release assets (which match their
+        # GitHub digests), a different set of tools on each run, e.g. eza,
+        # zoxide, starship, fzf, lazygit and gum on main (run 46652918910).
+        # Users' machines are unaffected; this applies to this step only.
+        MISE_LOCKFILE: "false"
       run: |
         set -euo pipefail
         mise install --jobs 4
