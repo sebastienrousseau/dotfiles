@@ -4,6 +4,10 @@ This file documents all notable changes to this project.
 
 ## Unreleased
 
+### Changed
+
+- The nightly `corralctl-sync.sh` run no longer clones forks (`--include-forks=false`). Every run re-cloned all 16 forks into `~/Code/Forks`, about 11 GB, even after they had been deleted on purpose. Forks already on disk are left alone; clone one by hand when it is needed.
+
 ### Security
 
 - `dot-mcp`'s Node servers resolve `cross-spawn` 7.1.2, and `package.json` pins it in `overrides` so no affected version can resolve. 7.0.6 was open to command injection on Windows when spawning batch files (GHSA-ghv9-86vm-4v8m, critical, fixed in 7.1.0).
