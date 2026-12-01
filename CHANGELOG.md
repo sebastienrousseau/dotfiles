@@ -2,6 +2,12 @@
 
 This file documents all notable changes to this project.
 
+## v0.2.560 (2026-12-01)
+
+### Added
+
+- mise installs euxis 0.0.19, and chezmoi fetches the `data/` tree it reads at run time (playbooks, router, branding) into `~/.euxis/data` from the source archive of the same tag; the release archive ships only the binary, so without it every `euxis check` stopped at "Invalid Manifest". The external reads the version from the mise pin, so the binary and its data cannot drift, and is not `exact`, so the state euxis writes under `data/runtime` survives an apply.
+
 ## v0.2.559 (2026-12-01)
 
 ### Fixed
