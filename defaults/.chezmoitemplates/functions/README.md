@@ -5,7 +5,7 @@
   align="right"
 />
 
-# Dotfiles Functions (v0.2.559)
+# Dotfiles Functions (v0.2.560)
 
 > Modular shell utilities managed by Chezmoi
 

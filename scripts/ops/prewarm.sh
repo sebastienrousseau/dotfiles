@@ -10,6 +10,11 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 source "$SCRIPT_DIR/../lib/dot/ui.sh"
 # shellcheck disable=SC1091
 source "$SCRIPT_DIR/../lib/dot/log.sh"
+# shellcheck disable=SC1091
+source "$SCRIPT_DIR/../lib/dot/probe.sh" # dot_probe
+# Every host tool below runs under this wall-clock limit (seconds): one that
+# never answers is skipped instead of stalling `chezmoi apply` or a test.
+PREWARM_TIMEOUT="${DOTFILES_PREWARM_TIMEOUT:-30}"
 export DOT_COMMAND="prewarm"
 
 CACHE_DIR="${XDG_CACHE_HOME:-$HOME/.cache}"
@@ -61,7 +66,7 @@ warm_tool() {
   local tmp_file="${cache_file}.tmp.$$"
 
   if command -v "$tool" >/dev/null 2>&1; then
-    if eval "$cmd" >"$tmp_file" 2>/dev/null && [ -s "$tmp_file" ]; then
+    if dot_probe "$PREWARM_TIMEOUT" bash -c "$cmd" >"$tmp_file" && [ -s "$tmp_file" ]; then
       mv "$tmp_file" "$cache_file"
       ui_ok "$tool" "Cached for $shell"
     else
@@ -90,7 +95,7 @@ _warm_mise() {
   local shell="$1"
   shift
   command -v mise >/dev/null 2>&1 && command -v "$shell" >/dev/null 2>&1 || return 0
-  "$@" </dev/null >/dev/null 2>&1 || true
+  dot_probe "$PREWARM_TIMEOUT" "$@" >/dev/null || true
   if [ -s "$CACHE_DIR/$shell/mise-init.$shell" ]; then
     ui_ok "mise" "Cached for $shell"
   else
@@ -125,7 +130,7 @@ _warm_nu() {
   local tmp
   command -v "$1" >/dev/null 2>&1 || return 0
   tmp="$CACHE_DIR/nushell/$3.tmp.$$"
-  if eval "$2" >"$tmp" 2>/dev/null && [ -s "$tmp" ]; then
+  if dot_probe "$PREWARM_TIMEOUT" bash -c "$2" >"$tmp" && [ -s "$tmp" ]; then
     mv "$tmp" "$CACHE_DIR/nushell/$3"
     ui_ok "$1" "Cached for nushell"
   else
@@ -145,9 +150,14 @@ mkdir -p "$ZSH_COMP_DIR"
 _prewarm_completion() {
   local name="$1" cmd="$2"
   shift 2
+  local out="${ZSH_COMP_DIR}/_${name}"
   if command -v "$cmd" >/dev/null 2>&1; then
-    if "$cmd" "$@" >"${ZSH_COMP_DIR}/_${name}" 2>/dev/null; then
+    # Replaced only by complete output: a hung or failed run keeps the old file.
+    if dot_probe "$PREWARM_TIMEOUT" "$cmd" "$@" >"$out.tmp.$$" && [ -s "$out.tmp.$$" ]; then
+      mv "$out.tmp.$$" "$out"
       ui_ok "$name" "completion generated"
+    else
+      rm -f "$out.tmp.$$"
     fi
   fi
 }

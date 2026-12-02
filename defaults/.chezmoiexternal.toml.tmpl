@@ -1,0 +1,15 @@
+{{- /* euxis's release archive carries only the binary (installed by mise from
+       conf.d/00-dotfiles.toml). At run time it reads ~/.euxis/data: playbooks,
+       router, branding. Without it every `euxis check` stops at "Invalid
+       Manifest". The data comes from the source archive of the same tag, so
+       the version is read from the mise pin rather than written twice.
+       Not `exact`: euxis writes its own state under data/runtime, which
+       an exact external would delete on every apply. */ -}}
+{{- $tools := (include "dot_config/mise/conf.d/00-dotfiles.toml" | fromToml).tools -}}
+{{- $euxis := index $tools "github:sebastienrousseau/euxis" -}}
+{{- $version := $euxis.version }}
+[".euxis/data"]
+    type = "archive"
+    url = "https://github.com/sebastienrousseau/euxis/archive/refs/tags/v{{ $version }}.tar.gz"
+    stripComponents = 2
+    include = ["*/data", "*/data/**"]

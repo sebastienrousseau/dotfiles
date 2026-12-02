@@ -231,7 +231,7 @@ show_help() {
 Usage: install.sh [version] [options]
 
 Arguments:
-  version       The version (tag or branch) to install (default: v0.2.559)
+  version       The version (tag or branch) to install (default: v0.2.560)
 
 Options:
   --help        Show this help message
@@ -418,7 +418,7 @@ parse_install_args() {
 set_version_arg() {
   [[ $version_set -eq 0 ]] || error "Multiple versions specified: $version and $1"
   if [[ ! "$1" =~ ^v?[0-9]+\.[0-9]+\.[0-9]+([-+][a-zA-Z0-9.-]+)?$ ]]; then
-    error "Unrecognized positional argument '$1' — expected a semver version (e.g. v0.2.559)."
+    error "Unrecognized positional argument '$1' — expected a semver version (e.g. v0.2.560)."
   fi
   version="$1"
   version_set=1
@@ -559,7 +559,7 @@ backup_existing() {
 }
 
 main() {
-  local version="v0.2.559" version_set=0 minimal=0 want_minimal=0
+  local version="v0.2.560" version_set=0 minimal=0 want_minimal=0
   local provision="${DOTFILES_PROVISION:-0}" provision_all=""
   parse_install_args "$@"
 

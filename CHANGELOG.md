@@ -2,11 +2,21 @@
 
 This file documents all notable changes to this project.
 
-## Unreleased
+## v0.2.560 (2026-12-01)
+
+### Added
+
+- mise installs euxis 0.0.19, and chezmoi fetches the `data/` tree it reads at run time (playbooks, router, branding) into `~/.euxis/data` from the source archive of the same tag; the release archive ships only the binary, so without it every `euxis check` stopped at "Invalid Manifest". The external reads the version from the mise pin, so the binary and its data cannot drift, and is not `exact`, so the state euxis writes under `data/runtime` survives an apply.
 
 ### Changed
 
 - The nightly `corralctl-sync.sh` run no longer clones forks (`--include-forks=false`). Every run re-cloned all 16 forks into `~/Code/Forks`, about 11 GB, even after they had been deleted on purpose. Forks already on disk are left alone; clone one by hand when it is needed.
+
+### Fixed
+
+- `mise upgrade` printed "No solution found when resolving dependencies" for `pipx:standards-sync` during its first week on PyPI: the global 7-day `minimum_release_age` became uv's `exclude-newer` and hid the pinned 0.0.16. It is first-party, so it is now exempt (`minimum_release_age = "0s"`), as the `github:sebastienrousseau/*` pins already were.
+- CI's toolchain job installs with mise's lockfile off. On a fresh runner mise recorded linux-x64 checksums that did not match the release assets, a different set of tools each run, so the job failed whenever it ran; the per-tool checksum and signature checks still run.
+- Tests no longer read the developer's zsh config or hang on a stuck host tool. The test framework drops an inherited `ZDOTDIR`, as it already did the XDG directories, so the `zsh -i` that `prewarm.sh` starts under a sandboxed HOME stopped loading the real `~/.config/zsh`. `prewarm.sh` runs each host tool (shell init, mise's warm-up, completions) under `dot_probe` with a 30-second limit (`DOTFILES_PREWARM_TIMEOUT`): one that never answers is skipped instead of stalling `chezmoi apply` or a test, and a completion file is replaced only by complete, non-empty output.
 
 ### Security
 
