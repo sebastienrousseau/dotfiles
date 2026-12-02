@@ -2,6 +2,12 @@
 
 This file documents all notable changes to this project.
 
+## v0.2.561 (2026-12-02)
+
+### Fixed
+
+- chezmoi deploys `~/.config/karabiner` as `0700`. Karabiner-Elements 17 makes the directory private when it installs or starts, so after the upgrade every Mac reported "chezmoi state drifted", and `chezmoi apply` loosened it to `0755` until Karabiner tightened it again. `karabiner.json` stays `0644`.
+
 ## v0.2.560 (2026-12-01)
 
 ### Added
