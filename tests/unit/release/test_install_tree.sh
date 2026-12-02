@@ -78,7 +78,9 @@ assert_equals "2" "$rc" "a prefix that does not exist"
 
 test_start "install_smoke_passes_on_a_release_archive"
 # The archive as release-package-dot.yml builds it: dot-<version>/ in a tarball.
-version="$(sed -n 's/^dotfiles_version = "\(.*\)"/\1/p' "$REPO_ROOT/defaults/.chezmoidata.toml")"
+DOT_CLI="$REPO_ROOT/bin/dot"
+version="$(bash "$DOT_CLI" --version)"
+version="${version#dot }"
 bash "$REPO_ROOT/tools/release/stage-dot.sh" "$WORK/pkg/dot-$version" >/dev/null 2>&1
 tar -czf "$WORK/dot-$version.tar.gz" -C "$WORK/pkg" "dot-$version"
 SMOKE="$REPO_ROOT/tools/ci/install-smoke.sh"
@@ -94,6 +96,20 @@ assert_not_equals "0" "$rc" "a fixture one page short fails the smoke"
 rc=0
 bash "$SMOKE" "$WORK/missing.tar.gz" "$version" >/dev/null 2>&1 || rc=$?
 assert_equals "2" "$rc" "no archive: usage error"
+
+test_start "a_file_uninstall_leaves_behind_fails_the_smoke"
+# WP-B3.5 (F22): an archive whose uninstall rule forgets the fish completion.
+mkdir -p "$WORK/leaky"
+cp -R "$WORK/pkg/dot-$version" "$WORK/leaky/dot-$version"
+cat >"$WORK/leak.sed" <<'SED'
+/^[[:space:]]*rm -f .*FISHCOMPDIR/ s| "$(DESTDIR)$(FISHCOMPDIR)/dot.fish"||
+SED
+sed -f "$WORK/leak.sed" "$WORK/pkg/dot-$version/Makefile" >"$WORK/leaky/dot-$version/Makefile"
+tar -czf "$WORK/leaky.tar.gz" -C "$WORK/leaky" "dot-$version"
+rc=0
+bash "$SMOKE" "$WORK/leaky.tar.gz" "$version" >"$WORK/out" 2>&1 || rc=$?
+assert_equals "1" "$rc" "uninstall leaving a file fails the smoke"
+assert_contains "left after uninstall: share/fish/vendor_completions.d/dot.fish" "$(cat "$WORK/out")" "and names it"
 
 test_start "the_fixture_lists_one_page_per_domain"
 want="$( (echo dot.1; awk -F'|' '$1 == "dom" {print "dot-" $2 ".1"}' "$REPO_ROOT/lib/dot/data/commands.txt") | LC_ALL=C sort)"

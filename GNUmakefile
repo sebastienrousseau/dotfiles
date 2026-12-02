@@ -70,11 +70,8 @@ install: ## Install into $(DESTDIR)$(PREFIX) (FHS layout)
 	bash ./tools/release/stage-dot.sh "$(BUILDDIR)/stage/dot"
 	$(MAKE) -C "$(BUILDDIR)/stage/dot" -f Makefile install $(DIST_VARS)
 
-uninstall: ## Remove everything `make install` placed
-	rm -f "$(DESTDIR)$(BINDIR)/dot"
-	rm -f "$(DESTDIR)$(MANDIR)/man1/dot.1" "$(DESTDIR)$(MANDIR)"/man1/dot-*.1
-	rm -f "$(DESTDIR)$(BASHCOMPDIR)/dot" "$(DESTDIR)$(ZSHCOMPDIR)/_dot" "$(DESTDIR)$(FISHCOMPDIR)/dot.fish"
-	rm -rf "$(DESTDIR)$(DOCDIR)" "$(DESTDIR)$(LIBEXECDIR)"
+uninstall: ## Remove everything `make install` placed (the archive Makefile's list)
+	$(MAKE) -f tools/release/Makefile.dist uninstall $(DIST_VARS)
 
 installcheck: ## Prove the installed tree works with no source checkout
 	@set -e; \

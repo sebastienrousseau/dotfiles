@@ -8,7 +8,8 @@
 # its `make smoke`, `make install` into an empty DESTDIR with PREFIX
 # /usr/local, check the installed tree is exactly the fixture's
 # (check-install-tree.sh, default tests/fixtures/install-tree.txt), run the
-# installed dot, then `make uninstall` and check the program is gone.
+# installed dot, then `make uninstall` and check that no file or symlink is
+# left in the staging tree (WP-B3.5).
 # release-install-smoke.yml runs it on Ubuntu, macOS and Alpine.
 # =============================================================================
 
@@ -42,6 +43,9 @@ CHEZMOI_SOURCE_DIR="$prefix/lib/dotfiles" DOTFILES_NONINTERACTIVE=1 NO_COLOR=1 \
   "$installed" cli list --available --help >/dev/null
 
 make -C "$package" uninstall PREFIX=/usr/local DESTDIR="$root"
-[[ ! -e "$installed" ]]
-[[ ! -e "$prefix/lib/dotfiles" ]]
+left="$(cd "$prefix" && find . \( -type f -o -type l \) | sed 's|^\./||' | LC_ALL=C sort)"
+if [[ -n "$left" ]]; then
+  while IFS= read -r path; do printf 'left after uninstall: %s\n' "$path"; done <<<"$left"
+  exit 1
+fi
 echo "install smoke: OK (dot ${version})"

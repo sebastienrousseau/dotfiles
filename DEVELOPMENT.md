@@ -475,8 +475,8 @@ sigstore bundle, and attaches SLSA build provenance;
 `release-install-smoke.yml` proves a clean install on Ubuntu, macOS and
 Alpine, and that `make install` placed exactly the paths in
 [`tests/fixtures/install-tree.txt`](tests/fixtures/install-tree.txt)
-(`tools/ci/install-smoke.sh`, `tools/ci/check-install-tree.sh`); a
-checkout's `make install` runs the same archive Makefile, so both trees
-match.
+(`tools/ci/install-smoke.sh`, `tools/ci/check-install-tree.sh`), and
+that `make uninstall` leaves no file behind; a checkout's `make install`
+and `make uninstall` run the same archive Makefile, so both trees match.
 Full diagram: [`docs/operations/RELEASE_PIPELINE.md`](docs/operations/RELEASE_PIPELINE.md).
 Consumer-side verification: [`pkg/VERIFY.md`](pkg/VERIFY.md).
