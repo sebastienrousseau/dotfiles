@@ -81,7 +81,7 @@ and every pin is committed:
 | Development toolchain (node, go, rust, and ~20 CLI tools) | `mise.toml` + `mise.lock` | mise is the package manager; the lock carries checksums |
 | Contract checks (Python) | `requirements-contracts.txt` | Hash-pinned (`--require-hashes`-compatible), compiled from `requirements-contracts.in`. The docs build (`tools/docs/build-site.sh`) uses the standard library only. |
 | Node tooling | `package.json` | Dev-only |
-| Nix | `flake.lock`, `nix/flake.lock` | Root flake provides the dev shell; `nix/flake.nix` provides `packages.default` |
+| Nix | `flake.lock`, `nix/flake.lock` | Root flake provides the dev shell and `packages.dot` (the CLI); `nix/flake.nix` provides `packages.default` (the tools) |
 | GitHub Actions | Same-commit paths for local reusable workflows; 40-hex SHA for external `uses:` | Enforced by `tools/ci/lint-reusable-pins.sh` and OpenSSF Scorecard |
 | Container bases | `FROM image:tag@sha256:<digest>` | Policy in [`security/CI_PINNING.md`](security/CI_PINNING.md) |
 | Binaries fetched during CI | `sha256sum -c` against a committed manifest | `security/remote-installers.sha256` |
@@ -215,7 +215,7 @@ not as a reproducible-builds certification.
 | Homebrew | `pkg/brew/dot.rb` | `release-distribute-homebrew.yml` rewrites `url` + `sha256`, opens a PR on `sebastienrousseau/homebrew-tap` |
 | Scoop | `pkg/scoop/dot.json` | `release-distribute-scoop.yml` rewrites version + hashes via `jq`, opens a PR on `sebastienrousseau/scoop-bucket` |
 | AUR | `pkg/aur/PKGBUILD` | `release-distribute-aur.yml` rewrites `pkgver` + `sha256sums`, regenerates `.SRCINFO`, pushes to the AUR |
-| Nix | `pkg/nix/` → `nix/flake.nix` | `packages.default` in `nix/flake.nix` |
+| Nix | `pkg/nix/` → `nix/flake.nix` | `packages.dot` in the root `flake.nix`; the tools are `packages.default` in `nix/flake.nix` |
 | deb / rpm | *not yet provided* | Contributions welcome; `make install` already produces a correct `DESTDIR` tree, so a recipe is thin |
 
 If you are packaging for a distribution not listed here, please open

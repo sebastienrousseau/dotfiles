@@ -271,6 +271,11 @@ does not exist.
 | `govulncheck.yml` | govulncheck / ${{ matrix.dir }} | `govulncheck ./... in each Go module` | unrestricted | — |
 | `install-fuzz.yml` | Fuzz / install.sh | `bash fuzz/install/fuzz_install.sh` | unrestricted | — |
 | `install-fuzz.yml` | Open tracking issue on schedule failure | none: opens an issue when the scheduled run fails | unrestricted | — |
+| `install-routes.yml` | Install routes / archive | `bash tools/release/stage-dot.sh dot-<version>, then tar and zip it` | unrestricted | — |
+| `install-routes.yml` | Install routes / Homebrew | `bash tests/unit/release/test_install_routes.sh` (the render and version-check helpers) | unrestricted | — |
+| `install-routes.yml` | Install routes / Scoop | `bash tests/unit/release/test_install_routes.sh` (the render and version-check helpers) | unrestricted | — |
+| `install-routes.yml` | Install routes / Nix | `nix build .#dot && ./result/bin/dot --version` | unrestricted | — |
+| `install-routes.yml` | Install routes / npm | `npm pack, then npm install -g --prefix <scratch> on the tarball` | unrestricted | — |
 | `manual-publish.yml` | Validate Manual (fast — pandoc only) | `bash tools/docs/check-manual.sh && bash tools/docs/build-manual.sh` | unrestricted | — |
 | `manual-publish.yml` | Build Manual (9 formats) | `bash tools/docs/check-manual.sh && bash tools/docs/build-manual.sh` | unrestricted | — |
 | `manual-publish.yml` | Attach to Release | none: attaches the manual to a release | unrestricted | — |

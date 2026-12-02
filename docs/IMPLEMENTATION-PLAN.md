@@ -57,7 +57,7 @@ instructions only in the rendered artifact, never in the repository copy.
 
 ### Status on 2026-12-02
 
-**Update, later on 2026-12-02 (plan v4.4):** \#1489 (`feat/v0.2.562`, draft) now carries the part of milestone M3 that can be built and proved without CI: WP-B3.2 (completions generated, which fixed F78), WP-B3.4 and WP-B3.5 (the install smoke checks the exact tree and that uninstall leaves nothing, Alpine added), WP-V1 (the version-sync keep marker; its sweep found F79), WP-I1 (with `~/Drop` and `~/Safe` managed again, decision D25), and WP-D1 (this plan is now `docs/IMPLEMENTATION-PLAN.md`, checked by Doc Drift). GitHub Actions had an outage when the work was finished, so their CI has not run yet. WP-B3.6 and WP-Q6.11 need CI to prove; WP-R1.5 and WP-E1 wait on D2 and D4.
+**Update, later on 2026-12-02 (plan v4.4):** \#1489 (`feat/v0.2.562`, draft) now carries the part of milestone M3 that can be built and proved without CI: WP-B3.2 (completions generated, which fixed F78), WP-B3.4 and WP-B3.5 (the install smoke checks the exact tree and that uninstall leaves nothing, Alpine added), WP-V1 (the version-sync keep marker; its sweep found F79), WP-I1 (with `~/Drop` and `~/Safe` managed again, decision D25), and WP-D1 (this plan is now `docs/IMPLEMENTATION-PLAN.md`, checked by Doc Drift). GitHub Actions had an outage when the work was finished, so their CI has not run yet. WP-B3.6 and WP-Q6.11 are on it too, waiting on that CI; WP-R1.5 and WP-E1 wait on D2 and D4.
 
 Five releases shipped since plan v4, none of them plan work: v0.2.557 (2026-11-30, \#1481), v0.2.558 (published 2026-12-01, \#1482) and v0.2.559 (2026-12-01, \#1484) hardened SSH and moved both Macs to Secure Enclave keys; v0.2.560 (2026-12-02, \#1486) made the tests hermetic and bumped euxis; v0.2.561 (2026-12-02, \#1488) retired the commit and PR branding and fixed Karabiner drift. Wave 3 has not started, so every milestone slides five releases: M3 is now v0.2.562. The plan's own measures did not move: Scorecard, mutation, coverage, complexity, README and man-page counts are what they were on 2026-11-29. Hygiene is clean: no open alerts, issues or PRs, all 23 workflows green on `main` at `58688eb2`, all 12 v0.2.561 release workflows green (Drill A1 after one rerun, F75).
 
@@ -98,7 +98,7 @@ Five releases shipped since plan v4, none of them plan work: v0.2.557 (2026-11-3
 | WP-L4.8 signed tags checked at release | IN REVIEW | \#1489: `tools/ci/verify-release-tag.sh` runs the installer's check; `release.sh` deletes a failing tag before pushing; `verify-tag-signature.yml` runs it on every tag; rejects v0.2.558 with its own signers | ships in v0.2.562 |
 | WP-G8.6 branch and release rules | NEXT | F47 recurred: \#1470, \#1472, \#1473, \#1474, \#1485, \#1487 merged straight to `main` | the Compliance Guard check |
 | WP-SP2 benchmark history | NEXT | F70: `Perf / Baseline` failed on 5 of the last 12 runs, unchanged code spanning 60 to 97 ms | gate on instruction counts, not wall time |
-| Wave 3 (install UX) | STARTED | `feat/v0.2.562` open as \#1489 (draft); WP-B3.1 done there | milestone M3: B3.6 and Q6.11 (need CI), R1.5 (D2), E1 (D4) |
+| Wave 3 (install UX) | STARTED | `feat/v0.2.562` open as \#1489 (draft); WP-B3.1 done there | milestone M3: R1.5 (D2), E1 (D4) |
 | WP-B3.1 man pages generated | IN REVIEW | \#1489: the 18 pages deleted from git and ignored; chezmoi generates them on apply (F77 fixed); `Makefile.dist` installs every page; doc-drift lints them with groff | ships in v0.2.562 |
 | WP-B3.2 completions generated | IN REVIEW | \#1489: 0 tracked completion files; chezmoi generates bash, zsh, fish and nushell on apply, the PowerShell profile regenerates its copy when the command table changes; zsh `dot <Tab>` fixed on chezmoi installs (F78) | ships in v0.2.562 |
 | WP-B3.4 install smoke checks the exact tree | IN REVIEW | \#1489: `tools/ci/check-install-tree.sh` against a 36-path fixture; new Alpine job; a checkout install no longer leaves the archive's Makefile and licences in the program tree | ships in v0.2.562 |
@@ -106,6 +106,7 @@ Five releases shipped since plan v4, none of them plan work: v0.2.557 (2026-11-3
 | WP-V1 version-sync keep marker | IN REVIEW | \#1489: 33 marked lines in 14 files replace 22 single-file exclusions; `--verify` covers 66 files (was 48); F79 fixed | ships in v0.2.562 |
 | WP-I1 iCloud links | IN REVIEW | \#1489: `~/Drop` and `~/Safe` managed again (F9, D25), counted summary, 256 KiB log cap, opt-outs write nothing, candidate list derived both ways, `dot system icloud status\|apply`, a doctor row (F10, F11, F12) | CI on \#1489 |
 | WP-D1 plan in the repository | IN REVIEW | \#1489: `docs/IMPLEMENTATION-PLAN.md`; `tools/ci/check-implementation-plan.py` in Doc Drift fails a missing plan or a past review date | the artifact renders the file from now on |
+| WP-B3.6 every install route tested | IN REVIEW | \#1489: `install-routes.yml` installs through Homebrew (a local tap), Scoop, the root flake's new `packages.dot` and `npm pack`, and fails unless each reports the release version (F23); Nix and npm proved locally | CI on \#1489 for Homebrew and Scoop |
 | WP-Q6.11 suite failures kept | IN REVIEW | \#1489: the two nightly legs fail when the suite fails; the flake detector records each run's exit code; `tools/ci/check-suite-exit-codes.py` in Compliance Guard bans `test_runner.sh \|\| true` (F7) | CI on \#1489; F80 |
 | WP-UX1 fresh machine in 5 minutes | OPEN | F75: the release-time Drill A1 macOS limit (1,200 s) failed at 1,261 s on v0.2.561 and passed at 920 s on rerun | shorten the drill, then tighten the limit; until then a rerun is the documented response |
 
@@ -122,9 +123,9 @@ Five releases shipped since plan v4, none of them plan work: v0.2.557 (2026-11-3
 
 1. WP-H1: done (dot-top \#9 merged, Checksums applied, F73 on \#1489).
 2. F69 into WP-L4.8: on \#1489, the installer's own check runs before the tag is pushed and on every pushed tag, whatever the key is named.
-3. Milestone M3: WP-B3.1, B3.2, B3.4, B3.5, V1, D1 and I1 are on \#1489; WP-B3.6 and WP-Q6.11 next; then M4 to M6 at their new versions; M7 and M8 in parallel; D1 to D4 still open.
+3. Milestone M3: WP-B3.1, B3.2, B3.4, B3.5, V1, D1, I1, B3.6 and Q6.11 are on \#1489; then M4 to M6 at their new versions; M7 and M8 in parallel; D1 to D4 still open.
 
-**Next:** push the M3 commits to \#1489 and get its CI green once GitHub Actions is back; then WP-B3.6 and WP-Q6.11 on the same branch; v0.2.562 releases M3.
+**Next:** push the M3 commits to \#1489 and get its CI green once GitHub Actions is back; v0.2.562 releases M3.
 
 ### Status on 2026-11-29
 
@@ -293,7 +294,7 @@ Branch-audit findings of 2026-08-30 keep their original number with the prefix `
 | F20 | MEDIUM | C3 | Go helpers are compiled from source at apply time on every machine | `run_onchange_24` to `27`; `defaults/dot_local/share/{dot-ui,dot-ai-tui,dot-mcp,dot-policy}` | READ | WP-B3.3 |
 | F21 | MEDIUM | C3 | The install smoke has no expected-tree check | `release-install-smoke.yml` | CLAIMED | FIXED on \#1489 (WP-B3.4) |
 | F22 | LOW | C3 | `make uninstall` is not proved to leave nothing | plan v3 | CLAIMED | FIXED on \#1489 (WP-B3.5) |
-| F23 | LOW | C3 | npm, nix, Homebrew and Scoop install routes are not installed in CI | plan v3 | CLAIMED | WP-B3.6 |
+| F23 | LOW | C3 | npm, nix, Homebrew and Scoop install routes are not installed in CI | plan v3 | VERIFIED | FIXED on \#1489 (WP-B3.6) |
 | F24 | MEDIUM | C4 | CHANGELOG headings are not Keep a Changelog form | `CHANGELOG.md:13` `## v0.2.556 (2026-11-29)` | VERIFIED | WP-L4.1 |
 | F25 | HIGH | C4 | No pre-built binaries for the five Go helpers or the WASM verifier; no musl matrix | v0.2.556 asset list (28 assets) | VERIFIED | WP-L4.2 |
 | F26 | MEDIUM | C4 | New archives would lack per-archive provenance and embedded dependency lists | plan v3 L4.3 | INFERRED | WP-L4.3 |
@@ -624,7 +625,7 @@ Ships the REPO-STANDARD install phase plus the open branch-audit fixes. No calle
 
 #### WP-B3.6. Every native install route tested
 
-- **State:** NEXT (F23)
+- **State:** IN REVIEW (#1489: F23 fixed; Homebrew and Scoop wait on CI)
 - **Problem:** F23: npm, nix, Homebrew and Scoop routes are not installed in CI.
 - **Change:** CI installs through `npm pack` plus `npm install -g`, `nix build`, the Homebrew formula and Scoop, then runs `dot --version`.
 - **Files:** a new install-routes workflow; `pkg/brew`, `pkg/nix`, `pkg/scoop`, `package.json`.
@@ -1681,7 +1682,7 @@ dot ai audit export --since <date>
 | per family release | M9 | P3.1, P3.2, P3.3 | Yes (paths, with migrations) | C16 | after M6, subject to D4 |
 | demand-driven | M10 | A1, A2, A3, N1 to N5, T4 | Per item | C14 | each with a user story |
 
-**This week:** \#1489 green with M3 (WP-B3.1 to B3.5, V1, I1, D1); then WP-B3.6 and WP-Q6.11 on `feat/v0.2.562`; decide D3 so WP-T1 can tag dot-top.
+**This week:** \#1489 green with M3 (WP-B3.1 to B3.6, Q6.11, V1, I1, D1); decide D3 so WP-T1 can tag dot-top.
 
 ## 12. Risks
 

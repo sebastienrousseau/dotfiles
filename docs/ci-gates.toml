@@ -136,6 +136,12 @@ local = "govulncheck ./... in each Go module"
 local = "bash fuzz/install/fuzz_install.sh"
 jobs.report-failure = "none: opens an issue when the scheduled run fails"
 
+[workflows."install-routes.yml"]
+local = "bash tests/unit/release/test_install_routes.sh (the render and version-check helpers)"
+jobs.archive = "bash tools/release/stage-dot.sh dot-<version>, then tar and zip it"
+jobs.nix = "nix build .#dot && ./result/bin/dot --version"
+jobs.npm = "npm pack, then npm install -g --prefix <scratch> on the tarball"
+
 [workflows."manual-publish.yml"]
 local = "bash tools/docs/check-manual.sh && bash tools/docs/build-manual.sh"
 jobs.attach-release = "none: attaches the manual to a release"

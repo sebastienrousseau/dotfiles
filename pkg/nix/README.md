@@ -19,10 +19,15 @@ nix build ./nix#default
 nix develop ./nix
 ```
 
-The **root** `flake.nix` intentionally provides only `devShells.default`
-(the `direnv` shell); it has no `packages` output, so `nix build` at
-the repository root does nothing. Use `./nix#` as above.
+The **root** `flake.nix` provides `devShells.default` (the `direnv`
+shell) and `packages.dot`, the `dot` CLI installed by the repository's own
+`make install`:
 
-Not yet in nixpkgs. A derivation there would be a straightforward
-`stdenv.mkDerivation` over the release tarball with
-`makeFlags = [ "PREFIX=$(out)" ]` — see [`../../docs/packaging.md`](../../docs/packaging.md).
+```sh
+nix build .#dot && ./result/bin/dot --version
+nix profile install github:sebastienrousseau/dotfiles#dot
+```
+
+`install-routes.yml` builds it on every release-branch PR and checks the
+version it reports. Not yet in nixpkgs; see
+[`../../docs/packaging.md`](../../docs/packaging.md).
