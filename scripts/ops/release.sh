@@ -103,6 +103,52 @@ bump_version() {
   echo "${major}.${minor}.${patch}"
 }
 
+# commit_and_tag <version>: the signed release commit and tag. The installer
+# trusts only the signers embedded in install.sh, so a tag signed with any
+# other key installs nowhere (as one release did): check it before pushing;
+# on failure the gate deletes the tag and set -e stops the release.
+commit_and_tag() {
+  local version="$1"
+  log_step "Create signed commit and tag"
+  git add -A
+  git commit -S -m "chore(release): v${version}"
+  git tag -s "v${version}" -m "Release v${version}"
+  "$SCRIPT_DIR/../../tools/ci/verify-release-tag.sh" --delete-on-failure "v${version}" "$PROJECT_ROOT"
+  log_success "Committed and tagged v${version}"
+}
+
+# push_release <version> <branch>: push the branch and its tag, once confirmed.
+push_release() {
+  local version="$1" branch="$2" response
+  log_step "Push to origin"
+  read -rp "Push v${version} to origin/$branch? [y/N] " response
+  if [[ "$response" =~ ^[Yy]$ ]]; then
+    git push origin "$branch" --follow-tags
+    log_success "Pushed v${version} to origin"
+  else
+    log_warn "Skipped push. Run manually:"
+    echo "  git push origin $branch --follow-tags"
+  fi
+}
+
+# acquire_release_lock: one release at a time (flock on fd 9 where available);
+# a second run exits 0.
+acquire_release_lock() {
+  local lock_dir
+  lock_dir="${XDG_RUNTIME_DIR:-${TMPDIR:-/tmp}}"
+  if [[ ! -d "$lock_dir" || ! -w "$lock_dir" ]]; then
+    lock_dir="${TMPDIR:-/tmp}"
+  fi
+  LOCK_FILE="$lock_dir/dotfiles-release.lock"
+  if command -v flock >/dev/null 2>&1; then
+    exec 9>"$LOCK_FILE"
+    if ! flock -n 9; then
+      ui_warn "Already running" "Another release is in progress"
+      exit 0
+    fi
+  fi
+}
+
 main() {
   local bump_type="patch"
   local dry_run=0
@@ -130,20 +176,7 @@ main() {
     esac
   done
 
-  # Concurrency guard
-  local lock_dir
-  lock_dir="${XDG_RUNTIME_DIR:-${TMPDIR:-/tmp}}"
-  if [[ ! -d "$lock_dir" || ! -w "$lock_dir" ]]; then
-    lock_dir="${TMPDIR:-/tmp}"
-  fi
-  LOCK_FILE="$lock_dir/dotfiles-release.lock"
-  if command -v flock >/dev/null 2>&1; then
-    exec 9>"$LOCK_FILE"
-    if ! flock -n 9; then
-      ui_warn "Already running" "Another release is in progress"
-      exit 0
-    fi
-  fi
+  acquire_release_lock
 
   cd "$PROJECT_ROOT"
   dot_log info "release_start" "bump_type=$bump_type"
@@ -252,30 +285,17 @@ main() {
   log_success "Release identity is unique and consistent"
 
   # ── Step 5: Commit and tag ────────────────────────────────────
-  log_step "Create signed commit and tag"
-  git add -A
-  git commit -S -m "chore(release): v${new_version}"
-  git tag -s "v${new_version}" -m "Release v${new_version}"
-  # The installer trusts only the signers embedded in install.sh: a tag
-  # signed with any other key installs nowhere (v0.2.558). Check before
-  # anything is pushed; on failure the gate deletes the tag and set -e stops.
-  "$SCRIPT_DIR/../../tools/ci/verify-release-tag.sh" --delete-on-failure "v${new_version}" "$PROJECT_ROOT"
-  log_success "Committed and tagged v${new_version}"
+  commit_and_tag "$new_version"
 
   # ── Step 6: Push ──────────────────────────────────────────────
-  log_step "Push to origin"
-  read -rp "Push v${new_version} to origin/$branch? [y/N] " response
-  if [[ "$response" =~ ^[Yy]$ ]]; then
-    git push origin "$branch" --follow-tags
-    log_success "Pushed v${new_version} to origin"
-  else
-    log_warn "Skipped push. Run manually:"
-    echo "  git push origin $branch --follow-tags"
-  fi
+  push_release "$new_version" "$branch"
 
   echo ""
   dot_log info "release_end" "version=$new_version"
   log_success "Release v${new_version} complete"
 }
 
-main "$@"
+# Run main when executed; tests source the file to drive its steps.
+if [[ "${BASH_SOURCE[0]}" == "${0}" ]]; then
+  main "$@"
+fi
