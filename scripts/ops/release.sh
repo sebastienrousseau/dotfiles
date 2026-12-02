@@ -256,6 +256,10 @@ main() {
   git add -A
   git commit -S -m "chore(release): v${new_version}"
   git tag -s "v${new_version}" -m "Release v${new_version}"
+  # The installer trusts only the signers embedded in install.sh: a tag
+  # signed with any other key installs nowhere (v0.2.558). Check before
+  # anything is pushed; on failure the gate deletes the tag and set -e stops.
+  "$SCRIPT_DIR/../../tools/ci/verify-release-tag.sh" --delete-on-failure "v${new_version}" "$PROJECT_ROOT"
   log_success "Committed and tagged v${new_version}"
 
   # ── Step 6: Push ──────────────────────────────────────────────

@@ -51,3 +51,14 @@ jobs:
             echo "::error::$tag is annotated but NOT signed; recreate it with git tag -s ${tag}"
             exit 1
           fi
+
+      # A tag signed with a key install.sh does not embed installs nowhere
+      # (v0.2.558): run the installer's own check on the pushed tag.
+      - name: Ensure a release signer signed the tag
+        run: |
+          set -euo pipefail
+          tag="${GITHUB_REF#refs/tags/}"
+          if ! tools/ci/verify-release-tag.sh "$tag" .; then
+            echo "::error::$tag is not signed by a release signer embedded in install.sh; every install of it would fail"
+            exit 1
+          fi
