@@ -1,0 +1,45 @@
+# SPDX-License-Identifier: Apache-2.0 OR MIT
+# Copyright (c) 2015-2026 Sebastien Rousseau
+#
+# What `make install` places under $(DESTDIR)$(PREFIX), relative to the
+# prefix: every file and symlink outside the program tree, and the program
+# tree's top-level entries (directories end in /). Checked by
+# tools/ci/check-install-tree.sh in tests/unit/release/test_install_tree.sh
+# and the release install smoke (WP-B3.4). A new domain adds its
+# share/man/man1/dot-<domain>.1 line here.
+bin/dot
+lib/dotfiles/.chezmoiroot
+lib/dotfiles/benches/
+lib/dotfiles/bin/
+lib/dotfiles/defaults/
+lib/dotfiles/docs/
+lib/dotfiles/lib/
+lib/dotfiles/plugins/
+lib/dotfiles/scripts/
+lib/dotfiles/security/
+lib/dotfiles/share/
+share/bash-completion/completions/dot
+share/doc/dotfiles/CHANGELOG.md
+share/doc/dotfiles/LICENSE-APACHE
+share/doc/dotfiles/LICENSE-MIT
+share/doc/dotfiles/README.md
+share/fish/vendor_completions.d/dot.fish
+share/man/man1/dot-agent.1
+share/man/man1/dot-ai.1
+share/man/man1/dot-attest.1
+share/man/man1/dot-cli.1
+share/man/man1/dot-config.1
+share/man/man1/dot-doctor.1
+share/man/man1/dot-fleet.1
+share/man/man1/dot-mcp.1
+share/man/man1/dot-secret.1
+share/man/man1/dot-security.1
+share/man/man1/dot-session.1
+share/man/man1/dot-shell.1
+share/man/man1/dot-system.1
+share/man/man1/dot-theme.1
+share/man/man1/dot-tool.1
+share/man/man1/dot-top.1
+share/man/man1/dot-ui.1
+share/man/man1/dot.1
+share/zsh/site-functions/_dot

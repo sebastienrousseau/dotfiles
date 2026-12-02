@@ -301,7 +301,8 @@ does not exist.
 | `release-distribute-aur.yml` | Distribute AUR Package | none: publishes to the AUR on release | allow-listed | `AUR_SSH_KEY` |
 | `release-distribute-homebrew.yml` | Distribute Homebrew Formula | none: opens the tap pull request on release | allow-listed | `TAP_PUSH_TOKEN` |
 | `release-distribute-scoop.yml` | Distribute Scoop Manifest | none: updates the bucket on release | allow-listed | `TAP_PUSH_TOKEN` |
-| `release-install-smoke.yml` | Clean install / ${{ matrix.os }} | `make DESTDIR=/tmp/stage install installcheck uninstall` | unrestricted | — |
+| `release-install-smoke.yml` | Clean install / ${{ matrix.os }} | `bash tests/unit/release/test_install_tree.sh` (stages an archive, runs tools/ci/install-smoke.sh) | unrestricted | — |
+| `release-install-smoke.yml` | Clean install / alpine-3.22 | `bash tests/unit/release/test_install_tree.sh` (stages an archive, runs tools/ci/install-smoke.sh) | unrestricted | — |
 | `release-package-dot.yml` | Package dot CLI tarball + zip | none: builds and signs release archives (workflow_dispatch with dry_run builds without publishing) | unrestricted | — |
 | `reliability-gate.yml` | Reliability / ${{ matrix.os }} | `bash scripts/qa/reliability-audit.sh --with-integration` | unrestricted | — |
 | `reliability-gate.yml` | Examples Contract | `make examples` | unrestricted | — |
@@ -471,6 +472,11 @@ sigstore bundle, and attaches SLSA build provenance;
 `security-release.yml` adds the SPDX SBOM, the signed unified
 `ALL_SHA256SUMS` manifest and SLSA provenance;
 `release-distribute-*.yml` bump Homebrew, Scoop and AUR;
-`release-install-smoke.yml` proves a clean install on Linux and macOS.
+`release-install-smoke.yml` proves a clean install on Ubuntu, macOS and
+Alpine, and that `make install` placed exactly the paths in
+[`tests/fixtures/install-tree.txt`](tests/fixtures/install-tree.txt)
+(`tools/ci/install-smoke.sh`, `tools/ci/check-install-tree.sh`); a
+checkout's `make install` runs the same archive Makefile, so both trees
+match.
 Full diagram: [`docs/operations/RELEASE_PIPELINE.md`](docs/operations/RELEASE_PIPELINE.md).
 Consumer-side verification: [`pkg/VERIFY.md`](pkg/VERIFY.md).

@@ -188,7 +188,7 @@ local = "none: opens the tap pull request on release"
 local = "none: updates the bucket on release"
 
 [workflows."release-install-smoke.yml"]
-local = "make DESTDIR=/tmp/stage install installcheck uninstall"
+local = "bash tests/unit/release/test_install_tree.sh (stages an archive, runs tools/ci/install-smoke.sh)"
 
 [workflows."release-package-dot.yml"]
 local = "none: builds and signs release archives (workflow_dispatch with dry_run builds without publishing)"
