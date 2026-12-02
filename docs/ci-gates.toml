@@ -103,7 +103,7 @@ local = "none: scheduled devcontainer image build"
 
 [workflows."doc-drift.yml"]
 local = "make check-drift (with jsonschema installed)"
-jobs.readme-template = "python3 tools/ci/check-readme-template.py --enforce && python3 tools/docs/gen_ecosystem.py --check && python3 tools/docs/gen_ci_gates.py --check"
+jobs.readme-template = "python3 tools/ci/check-readme-template.py --enforce && python3 tools/docs/gen_ecosystem.py --check && python3 tools/docs/gen_ci_gates.py --check && python3 tools/ci/check-implementation-plan.py"
 jobs.version-consistency = "bash scripts/verify-release-versions && python3 tools/ci/check-readme-toolchain.py"
 
 [workflows."docs-link-check.yml"]

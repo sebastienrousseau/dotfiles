@@ -34,6 +34,10 @@ name: Doc Drift / Generators
 #       Verifies the README's toolchain floors match
 #       docs/MINIMUM-TOOLCHAIN.md and CI's chezmoi pin.
 #
+#   - tools/ci/check-implementation-plan.py
+#       Verifies docs/IMPLEMENTATION-PLAN.md exists, carries the template's
+#       title and dates, and is not past its next-review date.
+#
 # Adding a third generator is just adding a new step below — keep
 # this workflow flat and easy to extend.
 
@@ -63,6 +67,8 @@ on:
       - 'DEVELOPMENT.md'
       - 'docs/ci-gates.toml'
       - 'tools/docs/gen_ci_gates.py'
+      - 'docs/IMPLEMENTATION-PLAN.md'
+      - 'tools/ci/check-implementation-plan.py'
       - '.github/workflows/*.yml'
       - 'Makefile'
       - 'docs/MINIMUM-TOOLCHAIN.md'
@@ -158,6 +164,9 @@ jobs:
       # the local command from docs/ci-gates.toml.
       - name: Check DEVELOPMENT.md against docs/ci-gates.toml and the workflows
         run: python3 tools/docs/gen_ci_gates.py --check
+      # The plan's source of truth: present, and not past its review date.
+      - name: Check docs/IMPLEMENTATION-PLAN.md is present and in date
+        run: python3 tools/ci/check-implementation-plan.py
 
   version-consistency:
     name: Generators / version-consistency

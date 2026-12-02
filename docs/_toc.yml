@@ -57,6 +57,7 @@ sections:
 
   - group: "Operations"
     files:
+      - IMPLEMENTATION-PLAN.md
       - operations/ARCHITECTURE_ROADMAP.md
       - operations/ATTESTATION.md
       - operations/CI_CADENCE.md

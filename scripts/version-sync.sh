@@ -22,13 +22,15 @@ EXCLUDE_FILES=(
   # once stamped the 0.2.530 release number over all of them.
   "defaults/Code/*"
 
-  # History throughout: articles, archived docs, operations narratives, and
-  # the two logs that grow a dated row per event.
+  # History throughout: articles, archived docs, operations narratives, the
+  # two logs that grow a dated row per event, and the implementation plan
+  # (every version in it is the release something happened in).
   "docs/articles/*"
   "docs/archive/*"
   "docs/operations/*"
   "CHANGELOG.md"
   "docs/security/SCORECARD.md"
+  "docs/IMPLEMENTATION-PLAN.md"
 
   # A single historical line elsewhere (a version something shipped in, a
   # third-party tool's version, a pinned example tag) carries a trailing

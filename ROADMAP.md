@@ -4,6 +4,9 @@ This is the canonical roadmap for the dotfiles project. Other roadmap files in
 `docs/operations/` and `docs/archive/` are kept only as compatibility stubs and
 must link back here rather than carrying separate active plans.
 
+The work that delivers it, item by item with its tests, gates and current
+state, is in the [implementation plan](docs/IMPLEMENTATION-PLAN.md).
+
 Concrete work is tracked in
 [GitHub Issues](https://github.com/sebastienrousseau/dotfiles/issues) and
 [Milestones](https://github.com/sebastienrousseau/dotfiles/milestones). Shipped
