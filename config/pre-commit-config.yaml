@@ -129,6 +129,9 @@ repos:
     hooks:
       - id: markdownlint-cli2
         args: ['--config', 'config/markdownlint-cli2.jsonc']
+        # pre-commit ignores a node under $HOME (mise), so nodeenv fetches
+        # "latest", which can be a pre-release it cannot parse ("0-alpha").
+        language_version: lts
 
   # Lua linting (luacheck) — pinned to match the version installed by
   # `.github/workflows/reusable-lua-lint.yml`. Reads config/luacheckrc.
