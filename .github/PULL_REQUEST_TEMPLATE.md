@@ -52,11 +52,3 @@ SHA-256 of the artifacts produced by `{{BUILD_COMMAND}}` on this branch:
 ```
 
 **Full Changelog**: {{COMPARE_URL}}
-
-<!--
-The signature block below is REQUIRED by .github/workflows/pr-signature.yml.
-Do not remove. If you are a contributor, leave it as-is: the workflow
-verifies the lines exist verbatim.
--->
-THE ARCHITECT ᛫ Sebastien Rousseau ᛫ https://sebastienrousseau.com
-THE ENGINE ᛞ EUXIS ᛫ Enterprise Unified Execution Intelligence System ᛫ https://github.com/sebastienrousseau/euxis

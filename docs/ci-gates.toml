@@ -169,9 +169,6 @@ local = "none: packages policy bundles on release (bash tools/release/package-po
 [workflows."policy-test.yml"]
 local = "cd defaults/dot_local/share/dot-policy && go test ./... && go vet ./..."
 
-[workflows."pr-signature.yml"]
-local = "none: checks the pull request description on GitHub"
-
 [workflows."pre-commit.yml"]
 local = "pre-commit run --all-files --config config/pre-commit-config.yaml"
 

@@ -13,7 +13,6 @@ WORKFLOW="$REPO_ROOT/.github/workflows/docs-link-check.yml"
 README="$REPO_ROOT/README.md"
 AUDIT="$REPO_ROOT/scripts/git-hooks/pre-commit-audit.sh"
 PR_TEMPLATE="$REPO_ROOT/.github/PULL_REQUEST_TEMPLATE.md"
-PR_SIGNATURE="$REPO_ROOT/.github/workflows/pr-signature.yml"
 
 test_start "link_tracker_opens_on_failure"
 assert_file_contains "$WORKFLOW" 'if: steps.lychee.outputs.exit_code != 0' \
@@ -24,7 +23,7 @@ assert_file_contains "$WORKFLOW" 'if: steps.lychee.outputs.exit_code == 0' \
   "clean online checks close the open tracking issue"
 
 test_start "link_tracker_records_clean_run"
-assert_file_contains "$WORKFLOW" 'Resolved by a clean external-link run: $RUN_URL' \
+assert_file_contains "$WORKFLOW" "Resolved by a clean external-link run: \$RUN_URL" \
   "closure records the validating workflow run"
 
 test_start "readme_avoids_unreachable_endpoints"
@@ -40,17 +39,7 @@ assert_file_contains "$README" "$expected" "README points to the healthy officia
 test_start "audit_engine_link_matches_readme"
 assert_file_contains "$AUDIT" "$expected" "the signature guard enforces the same healthy destination"
 
-test_start "pr_template_uses_official_euxis_repository"
-signature='THE ENGINE ᛞ EUXIS ᛫ Enterprise Unified Execution Intelligence System ᛫ https://github.com/sebastienrousseau/euxis'
-assert_file_contains "$PR_TEMPLATE" "$signature" \
-  "new PR descriptions use the healthy official EUXIS repository"
-
-test_start "pr_signature_policy_matches_template"
-assert_file_contains "$PR_SIGNATURE" "$signature" \
-  "the PR signature gate requires the same healthy destination"
-
 test_start "github_policy_avoids_unreachable_euxis_endpoint"
-assert_output_not_contains "https://euxis.co" \
-  "cat '$PR_TEMPLATE' '$PR_SIGNATURE'"
+assert_output_not_contains "https://euxis.co" "cat '$PR_TEMPLATE'"
 
 echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"

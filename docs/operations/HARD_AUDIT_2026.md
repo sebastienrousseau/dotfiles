@@ -69,7 +69,7 @@ The goal stated by the maintainer: become the de facto workstation provisioning 
 
 | Capability | Closest competitor | Where the moat sits |
 |---|---|---|
-| Signed + attested supply chain on a *dotfiles* framework | mise (signs its binaries, but not user environments) | `security-release.yml` + `sbom-diff.yml` + `scorecard.yml` + `pr-signature.yml` is unique combination. |
+| Signed + attested supply chain on a *dotfiles* framework | mise (signs its binaries, but not user environments) | `security-release.yml` + `sbom-diff.yml` + `scorecard.yml` is unique combination. |
 | Drift detection on a schedule | home-manager (prevents drift via Nix; doesn't *detect*) | `.github/workflows/drift-detection.yml` + `dot doctor`. |
 | First-class `dot` CLI dispatcher | none — competitors expose the engine (chezmoi/yadm/nix) | Typed subcommand surface gives the project a brand. |
 | Wallpaper-driven theming | none | `executable_dot-theme-sync` — consumer-grade polish. |

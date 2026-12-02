@@ -295,7 +295,6 @@ does not exist.
 | `policy-bundle-release.yml` | Policy Bundle Release Summary | none: packages policy bundles on release (bash tools/release/package-policy-bundles.sh builds them) | unrestricted | — |
 | `policy-test.yml` | Policy / Test + Coverage (go ${{ matrix.go }}) | `cd defaults/dot_local/share/dot-policy && go test ./... && go vet ./...` | unrestricted | — |
 | `policy-test.yml` | Policy / staticcheck + golangci-lint | `cd defaults/dot_local/share/dot-policy && go test ./... && go vet ./...` | unrestricted | — |
-| `pr-signature.yml` | Verify PR description signature | none: checks the pull request description on GitHub | allow-listed | — |
 | `pre-commit.yml` | Pre-Commit | `pre-commit run --all-files --config config/pre-commit-config.yaml` | unrestricted | — |
 | `regression-trace-audit.yml` | audit | `bash tools/ci/check-regression-traceability.sh` | unrestricted | — |
 | `release-attestation-check.yml` | Verify last release has full attestation bundle | none: checks a published release's attestations | unrestricted | — |

@@ -25,7 +25,6 @@ GitHub matches a check by its job `name:`, not its job id.
 | `Reliability Summary` | `reliability-gate.yml` | `reliability-summary` | Reliability audit on Ubuntu and two macOS runners, plus the examples, feature-matrix, WSL and PowerShell contracts |
 | `Pre-Commit` | `pre-commit.yml` | `pre-commit` | The repository's pre-commit hooks that run deterministically in one runner (YAML, Markdown, spelling, GitHub Actions lint) |
 | `Check sign-off` | `dco.yml` | `dco` | Every PR commit carries a `Signed-off-by:` trailer |
-| `Verify PR description signature` | `pr-signature.yml` | `check-signature` | The PR body carries the two required signature lines (skipped for Dependabot and `github-actions[bot]` PRs) |
 
 `Merge Gate` runs with `if: always()` so that a failed dependency fails
 the gate instead of skipping it (GitHub counts a skipped required check
