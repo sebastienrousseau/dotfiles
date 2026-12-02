@@ -28,7 +28,9 @@ ts() { date '+%Y-%m-%d %H:%M:%S'; }
 {
   echo "===== corralctl sync started $(ts) ====="
   set +e
-  out="$(corralctl "$OWNER" -c 8 2>&1)"
+  # Forks are left out: a nightly re-clone of every fork brought back ~11 GB
+  # that had been deleted on purpose. Clone a fork by hand when it is needed.
+  out="$(corralctl "$OWNER" -c 8 --include-forks=false 2>&1)"
   code=$?
   set -e
   printf '%s\n' "$out"

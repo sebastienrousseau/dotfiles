@@ -9,6 +9,7 @@
   "overrides": {
     "ip-address": "10.7.4",
     "zod": "4.6.6",
-    "hono": "4.13.18"
+    "hono": "4.13.18",
+    "cross-spawn": "7.1.2"
   }
 }

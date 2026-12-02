@@ -8,10 +8,18 @@ This file documents all notable changes to this project.
 
 - mise installs euxis 0.0.19, and chezmoi fetches the `data/` tree it reads at run time (playbooks, router, branding) into `~/.euxis/data` from the source archive of the same tag; the release archive ships only the binary, so without it every `euxis check` stopped at "Invalid Manifest". The external reads the version from the mise pin, so the binary and its data cannot drift, and is not `exact`, so the state euxis writes under `data/runtime` survives an apply.
 
+### Changed
+
+- The nightly `corralctl-sync.sh` run no longer clones forks (`--include-forks=false`). Every run re-cloned all 16 forks into `~/Code/Forks`, about 11 GB, even after they had been deleted on purpose. Forks already on disk are left alone; clone one by hand when it is needed.
+
 ### Fixed
 
 - `mise upgrade` printed "No solution found when resolving dependencies" for `pipx:standards-sync` during its first week on PyPI: the global 7-day `minimum_release_age` became uv's `exclude-newer` and hid the pinned 0.0.16. It is first-party, so it is now exempt (`minimum_release_age = "0s"`), as the `github:sebastienrousseau/*` pins already were.
 - CI's toolchain job installs with mise's lockfile off. On a fresh runner mise recorded linux-x64 checksums that did not match the release assets, a different set of tools each run, so the job failed whenever it ran; the per-tool checksum and signature checks still run.
+
+### Security
+
+- `dot-mcp`'s Node servers resolve `cross-spawn` 7.1.2, and `package.json` pins it in `overrides` so no affected version can resolve. 7.0.6 was open to command injection on Windows when spawning batch files (GHSA-ghv9-86vm-4v8m, critical, fixed in 7.1.0).
 
 ## v0.2.559 (2026-12-01)
 
