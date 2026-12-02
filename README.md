@@ -108,7 +108,7 @@ satellites that ship inside it and version with it. The version
 number in `defaults/.chezmoidata.toml` is the compatibility contract:
 CI's `Generators / version-consistency` job checks it against every
 human-visible version surface (among them `package.json`, `bin/dot`,
-the man page, the `bento` banner, this README's badge, `CLAUDE.md`
+the `bento` banner, this README's badge, `CLAUDE.md`
 and [`AGENTS.md`](AGENTS.md)) on every push to `main`.
 
 | Component | What it is | Use case |
@@ -314,7 +314,7 @@ and [`benches/`](benches/).
 | **Themes** | 296 wallpaper-derived themes, dark and light paired; `dot theme`, `dot theme toggle`, `dot theme family`, `dot theme sync` with the OS appearance; `dot theme wallpaper set rotate` and `dot theme wallpaper set sync`. See [Wallpaper-driven themes](docs/manual/01-concepts/03-theme-engine.md#wallpaper-driven-themes). |
 | **Fleet and remote** | `dot fleet` status, drift, events, namespace, RBAC enforce mode; `dot fleet apply` runs `dot sync` (or a custom `--cmd`) on every host in `fleet.toml`; `dot fleet push` deploys the environment to a fresh host over SSH; `dot config export` builds an offline archive. |
 | **Diagnostics** | `dot doctor` (deep audit, `--ai` analysis), `dot doctor status` dashboard, `dot doctor score`, `dot security score show`, `dot fleet drift`, `dot doctor snapshot new`, `dot doctor metric list` (JSONL observability), `dot shell history list`, `dot tool list --packages`. |
-| **Distribution** | Release archives with a `PREFIX` / `DESTDIR` Makefile, man page (`share/man/man1/dot.1`), generated completions, Homebrew tap, Scoop bucket, AUR, npm, Nix; `dot config uninstall` removes the managed environment. |
+| **Distribution** | Release archives with a `PREFIX` / `DESTDIR` Makefile, man pages generated at build and install time (`dot.1` and one `dot-<domain>.1` per domain), generated completions, Homebrew tap, Scoop bucket, AUR, npm, Nix; `dot config uninstall` removes the managed environment. |
 
 ---
 
@@ -574,8 +574,8 @@ corpus lives beside the harnesses under
   ([`cross-platform-test.yml`](.github/workflows/cross-platform-test.yml)).
 - **Generators cannot drift:** the command index is regenerated
   from the plugin manifests (through the command table) and diffed;
-  every version surface (among them `package.json`, `bin/dot`, the
-  man page, `lib/dot/bento.sh`, this README's badge, `CLAUDE.md` and
+  every version surface (among them `package.json`, `bin/dot`,
+  `lib/dot/bento.sh`, this README's badge, `CLAUDE.md` and
   [`AGENTS.md`](AGENTS.md)) is checked against
   `.chezmoidata.toml`; `.chezmoidata.toml` itself is validated
   against its JSON Schema. `dot agent context check` does the same for the

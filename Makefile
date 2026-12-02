@@ -99,7 +99,7 @@ lint-spdx: ## Every SPDX header declares the project's licence grant
 	bash ./tools/ci/normalize-spdx-headers.sh --check
 
 # ── Generated artefacts ────────────────────────────────────────────────
-man: ## Generate share/man/man1/dot.1 from the command registry
+man: ## Generate share/man/man1/dot*.1 (build products, not committed)
 	bash ./tools/docs/generate-manpage.sh
 
 completions: ## Regenerate committed zsh/bash completions from the registry
@@ -119,7 +119,6 @@ check-drift: ## Fail if any generated artefact is stale (what doc-drift.yml runs
 	python3 ./tools/docs/gen_cmdlets.py --check
 	bash ./tools/docs/generate-command-index.sh --check
 	bash ./tools/docs/generate-command-reference.sh --check
-	bash ./tools/docs/generate-manpage.sh --check
 	bash ./tools/docs/generate-completions.sh --check
 	python3 ./tools/docs/gen_ecosystem.py --check
 	python3 ./tools/docs/gen_ci_gates.py --check

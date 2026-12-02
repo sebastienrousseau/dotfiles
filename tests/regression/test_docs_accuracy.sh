@@ -14,6 +14,12 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="${REPO_ROOT:-$(cd "$SCRIPT_DIR/../.." && pwd)}"
 source "$SCRIPT_DIR/../framework/assertions.sh"
 
+# The man pages are build products (WP-B3.1): generate dot(1) to read it.
+MAN_WORK="$(mktemp -d "${TMPDIR:-/tmp}/dot-docs-man.XXXXXX")"
+trap 'rm -rf "$MAN_WORK"' EXIT
+python3 "$REPO_ROOT/tools/docs/gen_manpages.py" --root "$REPO_ROOT" --outdir "$MAN_WORK" >/dev/null 2>&1 || true
+DOT1="$MAN_WORK/dot.1"
+
 # ═══════════════════════════════════════════════════════════════
 # 1. README.md — claims must match reality
 # ═══════════════════════════════════════════════════════════════
@@ -24,7 +30,7 @@ assert_file_contains "$REPO_ROOT/README.md" "releases/download/v" "README instal
 
 test_start "readme_install_sha256_verified"
 # The checksum check gates the run: `... -c - && bash "$installer_dir/..."`.
-assert_file_contains "$REPO_ROOT/README.md" '-c - && bash "$installer_dir/dotfiles-install.sh"' "README install path must verify SHA256 before it runs"
+assert_file_contains "$REPO_ROOT/README.md" "-c - && bash \"\$installer_dir/dotfiles-install.sh\"" "README install path must verify SHA256 before it runs"
 
 test_start "readme_install_does_not_execute_main"
 assert_output_not_contains "dotfiles/main/install.sh" "cat '$REPO_ROOT/README.md'"
@@ -238,17 +244,17 @@ assert_file_contains "$REPO_ROOT/CLAUDE.md" "SC1091" "CLAUDE.md must document sh
 # ═══════════════════════════════════════════════════════════════
 
 test_start "manpage_exists"
-assert_file_exists "$REPO_ROOT/share/man/man1/dot.1" "dot.1 man page must exist"
+assert_file_exists "$DOT1" "dot.1 is generated"
 
 test_start "manpage_documents_ai"
-assert_file_contains "$REPO_ROOT/share/man/man1/dot.1" "autohand" "man page must document new AI CLIs"
+assert_file_contains "$DOT1" "autohand" "man page must document new AI CLIs"
 
 test_start "manpage_documents_extensions"
-assert_file_contains "$REPO_ROOT/share/man/man1/dot.1" "modules.d" "man page must document user extension points"
+assert_file_contains "$DOT1" "modules.d" "man page must document user extension points"
 
 test_start "manpage_no_cline"
 # Man page must not reference removed Cline CLI
-assert_output_not_contains "cline" "cat '$REPO_ROOT/share/man/man1/dot.1'"
+assert_output_not_contains "cline" "cat '$DOT1'"
 
 # ═══════════════════════════════════════════════════════════════
 # 13. DOCS SUBDIRECTORIES — each must have at least one file
@@ -473,16 +479,16 @@ assert_equals "0" "$broken_imgs" "no broken image references in README"
 # ═══════════════════════════════════════════════════════════════
 
 test_start "manpage_documents_apply"
-assert_file_contains "$REPO_ROOT/share/man/man1/dot.1" "apply" "man page must document apply"
+assert_file_contains "$DOT1" "apply" "man page must document apply"
 
 test_start "manpage_documents_doctor"
-assert_file_contains "$REPO_ROOT/share/man/man1/dot.1" "doctor" "man page must document doctor"
+assert_file_contains "$DOT1" "doctor" "man page must document doctor"
 
 test_start "manpage_documents_heal"
-assert_file_contains "$REPO_ROOT/share/man/man1/dot.1" "heal" "man page must document heal"
+assert_file_contains "$DOT1" "heal" "man page must document heal"
 
 test_start "manpage_documents_secrets"
-assert_file_contains "$REPO_ROOT/share/man/man1/dot.1" "secrets" "man page must document secrets"
+assert_file_contains "$DOT1" "secrets" "man page must document secrets"
 
 echo ""
 echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"

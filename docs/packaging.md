@@ -23,8 +23,9 @@ A shell framework, not a compiled program. The shipped artefact is:
 
 - `bin/dot` — the CLI dispatcher (bash)
 - `lib/dot/`, `scripts/` — sourced bash libraries and subcommands
-- `share/man/man1/dot.1` — the man page, **generated** from the CLI's
-  command registry at build time
+- `share/man/man1/dot.1` and one `dot-<domain>.1` per domain — the man
+  pages, **generated** from the CLI's command registry at build time
+  (not committed)
 - `share/{bash-completion,zsh,fish}/…` — completions, also generated
 - `defaults/` — the chezmoi source tree the CLI applies to `$HOME`
 
@@ -113,7 +114,7 @@ to FHS paths:
 ```
 $(DESTDIR)$(PREFIX)/bin/dot                                  -> symlink into libexec
 $(DESTDIR)$(PREFIX)/lib/dotfiles/                            program tree
-$(DESTDIR)$(PREFIX)/share/man/man1/dot.1
+$(DESTDIR)$(PREFIX)/share/man/man1/dot.1, dot-<domain>.1
 $(DESTDIR)$(PREFIX)/share/bash-completion/completions/dot
 $(DESTDIR)$(PREFIX)/share/zsh/site-functions/_dot
 $(DESTDIR)$(PREFIX)/share/fish/vendor_completions.d/dot.fish

@@ -69,7 +69,7 @@ See [`CONTRIBUTING.md`](CONTRIBUTING.md#pre-commit-hooks) for what the
 The hook set mirrors CI: shellcheck, shfmt, hadolint, gitleaks,
 detect-secrets, checkov, conventional-commits, typos, actionlint,
 yamllint, markdownlint-cli2, luacheck, stylua, plus the repo-local
-drift gates (command index, man page, completions, version surfaces).
+drift gates (command index, completions, version surfaces).
 
 ---
 
@@ -396,7 +396,6 @@ gated against drift. Never hand-edit the outputs:
 | `lib/dot/data/commands.txt`, `lib/dot/data/commands.json`, `plugins/<domain>/commands.txt` | `tools/ci/cli_command_table.py` | `core-contracts.yml` (`tools/ci/check-cli-contract.py`) |
 | `docs/manual/command-index.md` | `tools/docs/generate-command-index.sh` | `doc-drift.yml` |
 | `examples/command-reference.txt` | `tools/docs/generate-command-reference.sh` | `doc-drift.yml` |
-| `share/man/man1/dot.1` and one `dot-<domain>.1` per domain | `tools/docs/generate-manpage.sh` (prose in `tools/docs/man/dot.1.in`) | `doc-drift.yml` |
 | `share/powershell/DotCommands.psm1` | `tools/docs/gen_cmdlets.py` | `doc-drift.yml` |
 | `share/completions/zsh/_dot`, `defaults/dot_local/share/bash-completion/completions/dot` | `tools/docs/generate-completions.sh` → `dot cli completion show <shell>` | `doc-drift.yml` |
 | `AGENTS.md` and the per-harness stubs | `dot agent context apply` (from `CLAUDE.md`) | `dot agent context check` |
@@ -406,9 +405,17 @@ make generate     # regenerate everything
 make check-drift  # fail if anything is stale (what CI does)
 ```
 
-The release tarball generates the man page and all three completions
-at build time (`tools/release/stage-dot.sh`), so a packaged install can
-never ship a page that drifted from the CLI.
+The man pages, `dot.1` and one `dot-<domain>.1` per domain, are build
+products and are not committed (`share/man/man1/*.1` is ignored).
+`tools/docs/generate-manpage.sh` writes them from the command table
+(prose in `tools/docs/man/dot.1.in`): `make man` into `share/man/man1`,
+`make -f GNUmakefile` into `build/`, the release tarball
+(`tools/release/stage-dot.sh`) into the archive, and `chezmoi apply`
+into `~/.local/share/man/man1`
+(`defaults/run_onchange_after_36-dot-manpages.sh.tmpl`, rerun when an
+input changes). `doc-drift.yml` generates them and fails on a groff
+warning. The release tarball also generates all three completions, so a
+packaged install can never ship a page that drifted from the CLI.
 
 ---
 

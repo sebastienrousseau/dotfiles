@@ -244,15 +244,6 @@ repos:
         pass_filenames: false
         stages: [pre-commit]
 
-      - id: manpage-drift
-        name: share/man/man1 pages match the plugin manifests
-        entry: tools/docs/generate-manpage.sh
-        args: ['--check']
-        language: script
-        pass_filenames: false
-        stages: [pre-commit]
-        files: '^(plugins/.*|lib/dot/data/commands\.txt|schemas/cli/flags\.json|tools/docs/man/dot\.1\.in|tools/docs/gen_manpages\.py|tools/docs/generate-manpage\.sh|share/man/man1/dot.*\.1)$'
-
       - id: completions-drift
         name: Committed completions match the plugin manifests
         entry: tools/docs/generate-completions.sh

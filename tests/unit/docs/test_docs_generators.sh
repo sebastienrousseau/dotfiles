@@ -85,10 +85,11 @@ rc=0
 bash "$REPO_ROOT/tools/docs/generate-command-index.sh" --check >"$WORK/out" 2>&1 || rc=$?
 assert_equals "0" "$rc" "committed command index is what the generator writes"
 
-test_start "manpage_matches_the_registry"
+test_start "manpage_generates_from_the_registry"
 rc=0
-bash "$REPO_ROOT/tools/docs/generate-manpage.sh" --check >"$WORK/out" 2>&1 || rc=$?
-assert_equals "0" "$rc" "committed man page is what the generator writes"
+bash "$REPO_ROOT/tools/docs/generate-manpage.sh" --output "$WORK/man1/dot.1" >"$WORK/out" 2>&1 || rc=$?
+assert_equals "0" "$rc" "the man pages are generated, not committed"
+assert_file_contains "$WORK/man1/dot.1" ".TH DOT 1" "dot(1) is written"
 
 echo ""
 echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"

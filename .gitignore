@@ -38,6 +38,8 @@ Desktop.ini
 logs/
 
 # Build/Dist
+# Man pages are build products (tools/docs/gen_manpages.py, WP-B3.1)
+/share/man/man1/*.1
 dist/
 build/
 debug/

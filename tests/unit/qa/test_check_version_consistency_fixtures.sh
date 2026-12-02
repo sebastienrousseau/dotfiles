@@ -54,15 +54,14 @@ _refute_contains() { # <needle> <haystack> <msg>
 # which resolves trace paths after the sandbox is gone.
 _fixture() { # <name> <version>
   local root="$DOTFILES_COV_TMPDIR/fx-$1" v="$2"
-  mkdir -p "$root/scripts/qa" "$root/defaults" "$root/bin" "$root/share/man/man1" "$root/lib/dot"
+  mkdir -p "$root/scripts/qa" "$root/defaults" "$root/bin" "$root/lib/dot"
   printf 'dotfiles_version = "%s"\n' "$v" >"$root/defaults/.chezmoidata.toml"
   printf '{\n  "name": "dotfiles",\n  "version": "%s"\n}\n' "$v" >"$root/package.json"
   printf '#!/usr/bin/env bash\n# Dotfiles CLI Entry Point - v%s\nVERSION="%s"\n' "$v" "$v" >"$root/bin/dot"
-  printf '.TH DOT 1 "2026" "dotfiles v%s" "User Commands"\n' "$v" >"$root/share/man/man1/dot.1"
   printf 'banner="D O T F I L E S [v%s]"\n' "$v" >"$root/lib/dot/bento.sh"
   printf '# Dotfiles\n\n![Version](https://img.shields.io/badge/Version-v%s-blue)\n' "$v" >"$root/README.md"
-  printf 'Chezmoi-managed dotfiles. Version `%s`.\n' "$v" >"$root/CLAUDE.md"
-  printf 'Chezmoi-managed dotfiles. Version `%s`.\n' "$v" >"$root/AGENTS.md"
+  printf 'Chezmoi-managed dotfiles. Version %s.\n' "\`$v\`" >"$root/CLAUDE.md"
+  printf 'Chezmoi-managed dotfiles. Version %s.\n' "\`$v\`" >"$root/AGENTS.md"
   # Surfaces added when the checker became scripts/verify-release-versions:
   # the tag-pinned install snippet, install.sh's default version, the two
   # machine-readable discovery cards, llms.txt, the CHANGELOG heading and
@@ -76,8 +75,8 @@ _fixture() { # <name> <version>
   else
     fixture_hash="$(shasum -a 256 "$root/install.sh" | awk '{print $1}')"
   fi
-  printf 'echo "%s  $installer_dir/dotfiles-install.sh" | shasum -a 256 -c -\n' \
-    "$fixture_hash" >>"$root/README.md"
+  printf 'echo "%s  %s" | shasum -a 256 -c -\n' \
+    "$fixture_hash" "\$installer_dir/dotfiles-install.sh" >>"$root/README.md"
   mkdir -p "$root/.well-known/mcp"
   printf '{\n  "version": "%s"\n}\n' "$v" >"$root/.well-known/agent-card.json"
   mkdir -p "$root/defaults/dot_config/dotfiles"
@@ -114,7 +113,7 @@ _out="$(_check "$_root")"
 _rc=$?
 assert_equals 0 "$_rc" "matching tree exits 0"
 assert_contains "canonical: 1.2.3" "$_out" "canonical version logged"
-assert_contains "all 18 live version surfaces match 1.2.3" "$_out" "success summary printed"
+assert_contains "all 17 live version surfaces match 1.2.3" "$_out" "success summary printed"
 
 test_start "a_plugin_manifest_version_drift_is_caught"
 _root="$(_fixture plugin 1.2.3)"

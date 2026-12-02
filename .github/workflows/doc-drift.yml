@@ -12,8 +12,9 @@ name: Doc Drift / Generators
 #       snippets, badges, man page, agent/MCP cards, llms.txt,
 #       CHANGELOG heading) matches defaults/.chezmoidata.toml.
 #
-#   - tools/docs/generate-manpage.sh --check
-#       Verifies the share/man/man1 pages match the plugin manifests.
+#   - tools/docs/generate-manpage.sh --output
+#       The man pages are build products, not committed: generates them,
+#       one per domain plus dot(1), and fails on any groff warning.
 #
 #   - tools/docs/generate-completions.sh --check
 #       Verifies the five committed completions match the manifests.
@@ -93,7 +94,6 @@ on:
       - 'CLAUDE.md'
       - 'AGENTS.md'
       - 'package.json'
-      - 'share/man/man1/**'
       - 'lib/dot/bento.sh'
   workflow_dispatch:
 
@@ -218,8 +218,26 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Verify the share/man/man1 pages match the plugin manifests
-        run: bash tools/docs/generate-manpage.sh --check
+      - name: Generate the man pages and lint them
+        run: |
+          set -euo pipefail
+          out="$RUNNER_TEMP/man1"
+          bash tools/docs/generate-manpage.sh --output "$out/dot.1"
+          domains=$(grep -c '^dom|' lib/dot/data/commands.txt)
+          pages=$(find "$out" -name '*.1' | wc -l)
+          if [ "$pages" -ne $((domains + 1)) ]; then
+            echo "::error::$pages pages for $domains domains; want dot.1 and one per domain"
+            exit 1
+          fi
+          fail=0
+          for page in "$out"/*.1; do
+            warn=$(groff -man -ww -z "$page" 2>&1)
+            if [ -n "$warn" ]; then
+              echo "::error::$(basename "$page"): $warn"
+              fail=1
+            fi
+          done
+          exit "$fail"
 
   completions:
     name: Generators / completions

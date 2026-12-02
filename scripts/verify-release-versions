@@ -83,7 +83,6 @@ specs=(
   "package.json|\"version\"|\"version\": \"${canonical}\""
   "bin/dot|^VERSION=|VERSION=\"${canonical}\""
   "bin/dot|^# Dotfiles CLI Entry Point - v|# Dotfiles CLI Entry Point - v${canonical}"
-  "share/man/man1/dot.1|^.TH DOT 1|dotfiles v${canonical}"
   "lib/dot/bento.sh|D O T F I L E S|[v${canonical}]"
   "README.md|img.shields.io/badge/Version|Version-v${canonical}-blue"
   "CLAUDE.md|^Chezmoi-managed dotfiles|Version \`${canonical}\`"
@@ -171,7 +170,7 @@ check_installer_digest() {
   fi
   installer_hash="$(dot_installer_digest . "$canonical")"
   documented_hashes="$(
-    grep -F '  $installer_dir/dotfiles-install.sh' README.md |
+    grep -F "  \$installer_dir/dotfiles-install.sh" README.md |
       grep -oE '[0-9a-f]{64}' |
       sort -u || true
   )"
