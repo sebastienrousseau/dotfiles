@@ -4,18 +4,24 @@ set -euo pipefail
 # ── Repository hook first ─────────────────────────────────────────────
 # The global core.hooksPath hides the repository's own .git/hooks, so run
 # its commit-msg (conventional commits, …) first. A rejection aborts the
-# commit before the branding and attribution below touch the message.
+# commit before the attribution below touches the message.
 chain="$(dirname "${BASH_SOURCE[0]}")/_chain"
 if [[ -x "$chain" ]]; then
   "$chain" commit-msg "$@"
 fi
 
-# ── AI Attribution (Linux kernel coding-assistants standard) ──────────
-# Appends "Assisted-by:" trailer to commit messages when authored during
-# an AI coding assistant session. Detects the active tool automatically.
+# ── AI attribution (house convention) ─────────────────────────────────
+# Appends an "Assisted-by:" trailer to commit messages written during an
+# AI coding assistant session, detecting the tool from the environment.
 #
-# Reference: https://github.com/torvalds/linux/blob/master/Documentation/process/coding-assistants.rst
-# Format:    Assisted-by: AGENT_NAME:MODEL_VERSION [TOOL1] [TOOL2]
+# Format: Assisted-by: AGENT_NAME:MODEL_VERSION [TOOL1] [TOOL2]
+#
+# This is the owner's own convention, kept for auditability (which model
+# produced which change). The format comes from the Linux kernel's
+# coding-assistants.rst of January 2026; the kernel cut it to
+# "Assisted-by: LLM" in July 2026 and removed it on 2026-10-14 (commit
+# 1e035297ffda), so it is not cited as a kernel standard here. Agents
+# never add Signed-off-by: that certification is the human's.
 
 # Attribution comes only from the environment of the process running the
 # commit: each agent exports a session variable to the commands it runs.
@@ -71,15 +77,21 @@ detect_ai_agent() {
   done
 }
 
-# ── Branding only in the owner's repositories ─────────────────────────
-# The signature is personal branding: a commit to someone else's project
-# (or a fork that has an upstream remote) must not carry it. A repository
-# counts as owned when it has at least one remote and every remote's URL
-# names the owner. The owner is euxis.brandingOwner in git config,
+# ── Only in the owner's own repositories ──────────────────────────────
+# Assisted-by is a house convention, not every project's: Go and
+# Kubernetes forbid AI trailers, and the kernel wants disclosure in the
+# cover letter. A commit is attributed only in a repository the owner
+# owns: at least one remote, every remote's URL naming the owner (a fork
+# that also tracks its upstream does not count), and not under
+# ~/Code/Forks, whose branches go upstream. The owner is
+# attribution.owner in git config (euxis.brandingOwner is still read),
 # defaulting to sebastienrousseau.
 repo_is_owned() {
-  local owner remote url found=0
-  owner="$(git config --get euxis.brandingOwner 2>/dev/null || echo sebastienrousseau)"
+  local owner remote url top found=0
+  top="$(git rev-parse --show-toplevel 2>/dev/null)" || return 1
+  [[ "$top" == "${HOME}/Code/Forks/"* ]] && return 1
+  owner="$(git config --get attribution.owner 2>/dev/null ||
+    git config --get euxis.brandingOwner 2>/dev/null || echo sebastienrousseau)"
   owner="$(printf '%s' "$owner" | tr '[:upper:]' '[:lower:]')"
   for remote in $(git remote 2>/dev/null); do
     url="$(git remote get-url "$remote" 2>/dev/null | tr '[:upper:]' '[:lower:]')"
@@ -89,8 +101,6 @@ repo_is_owned() {
   [[ "$found" == 1 ]]
 }
 
-# ── Branding Signature ────────────────────────────────────────────────
-sig_file="${HOME}/.euxis/data/config/branding/signature.txt"
 msg_file="${1:-}"
 
 [[ -n "$msg_file" && -f "$msg_file" ]] || exit 0
@@ -102,6 +112,10 @@ if [[ "$first_line" =~ ^Merge\ |^fixup!\ |^squash!\  ]]; then
 fi
 
 # ── Inject AI attribution if not already present ──────────────────────
+# No branding signature is added: the "THE ARCHITECT / THE ENGINE" footer
+# was retired on 2026-12-02. It carried no per-commit information, and
+# its leading "---" line made `git am` drop every trailer after it.
+#
 # add_attribution <msg-file>: append the Assisted-by trailer for the
 # current agent session, if any. Line-anchored: a literal mention of
 # `Assisted-by:` inside the commit body (e.g. when the commit message
@@ -116,45 +130,5 @@ add_attribution() {
   git interpret-trailers --in-place --trailer "Assisted-by: $ai_agent" "$1" 2>/dev/null ||
     printf '\nAssisted-by: %s\n' "$ai_agent" >>"$1"
 }
-add_attribution "$msg_file"
-
-# ── Inject branding signature if not already present ──────────────────
-[[ -f "$sig_file" ]] || exit 0
 repo_is_owned || exit 0
-
-first_sig_line="$(sed -n '1p' "$sig_file")"
-[[ -n "$first_sig_line" ]] || exit 0
-grep -Fqx -- "$first_sig_line" "$msg_file" && exit 0
-
-# Git reads trailers (Signed-off-by, Assisted-by, …) from the LAST
-# paragraph only. Appending the signature after them used to push the
-# trailer block into the body, so DCO checks and `%(trailers:...)` no
-# longer saw the sign-off. Insert the signature BEFORE a trailing
-# trailer block when there is one; otherwise append as before. Comment
-# lines at the end (an editor's template) are kept, after everything.
-tmp_msg="$(mktemp)"
-trap 'rm -f "$tmp_msg"' EXIT
-EUXIS_SIG="$(cat "$sig_file")" awk '
-  { lines[NR] = $0 }
-  END {
-    n = NR
-    while (n > 0 && (lines[n] ~ /^[[:space:]]*$/ || lines[n] ~ /^#/)) n--
-    start = n
-    while (start > 0 && lines[start] !~ /^[[:space:]]*$/) start--
-    start++
-    trailers = (n >= start)
-    for (i = start; i <= n; i++) if (lines[i] !~ /^[A-Za-z][A-Za-z-]*: /) trailers = 0
-    if (trailers && start > 1) {
-      for (i = 1; i < start - 1; i++) print lines[i]
-      print ""; print ENVIRON["EUXIS_SIG"]; print ""
-      for (i = start; i <= n; i++) print lines[i]
-    } else {
-      for (i = 1; i <= n; i++) print lines[i]
-      if (n > 0) print ""
-      print ENVIRON["EUXIS_SIG"]
-    }
-    tail = 0
-    for (i = n + 1; i <= NR; i++) if (lines[i] ~ /^#/) { if (!tail) print ""; tail = 1; print lines[i] }
-  }' "$msg_file" >"$tmp_msg"
-cat "$tmp_msg" >"$msg_file"
-printf '\n' >>"$msg_file"
+add_attribution "$msg_file"
