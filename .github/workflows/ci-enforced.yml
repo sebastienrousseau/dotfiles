@@ -438,8 +438,8 @@ jobs:
   # security-enhanced.yml, because Merge Gate is the only required check that
   # aggregates jobs, and it aggregates only this workflow. A copy in
   # security-enhanced.yml ran but could not block a merge: branch protection
-  # requires Merge Gate, Reliability Summary, Pre-Commit, Check sign-off and
-  # Verify PR description signature — not Security Summary. A gate that runs
+  # requires Merge Gate, Reliability Summary, Pre-Commit and Check sign-off,
+  # not Security Summary. A gate that runs
   # and cannot fail the merge is the defect this script was fixed for.
   # ----------------------------------------------------------------------------
   security-policy-script:

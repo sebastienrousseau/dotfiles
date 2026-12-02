@@ -62,7 +62,6 @@ trigger is path-filtered.
 | `pages.yml` | push `main` (paths), dispatch | — | Deploys the docs site when its sources change. |
 | `perf-baseline.yml` | schedule, push `feat/**` (paths), dispatch | Sun 03:00 (weekly) | Weekly run records the baseline; per-commit runs on feature branches catch startup regressions early. |
 | `policy-bundle-release.yml` | dispatch | — | Manual only: packages a policy bundle at a given version. |
-| `pr-signature.yml` | PR | — | Verifies PR description has the branding signature. |
 | `pre-commit.yml` | PR, push `main`, merge queue | — | The pre-commit hooks, in CI. |
 | `regression-trace-audit.yml` | schedule + dispatch | Mon 05:00 (weekly) | Checks every `# Regression for: GH-NNN` reference still resolves to a real issue; runs after Dependabot. |
 | `release-attestation-check.yml` | schedule + dispatch | Mon 07:00 (weekly) | Checks the latest Release still carries its attestation bundle. |

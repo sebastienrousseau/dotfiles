@@ -39,7 +39,6 @@ and `release-assets.githubusercontent.com:443`).
 | `docs-link-check.yml` |
 | `reusable-security-baseline.yml` |
 | `verify-tag-signature.yml` |
-| `pr-signature.yml` (no checkout; declares no extra endpoints) |
 
 ### Release and version-sync jobs in `block` mode
 

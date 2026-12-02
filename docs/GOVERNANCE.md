@@ -27,8 +27,6 @@ exist.
 3. **PR** with description following the template:
    - Summary (1–3 bullets)
    - Test plan (checklist)
-   - Trailing Euxis signature block (required by
-     `pr-signature.yml`)
 4. **CI** must pass before merge. Pre-commit hooks must not be
    bypassed (`--no-verify` is rejected by the pre-push hook).
 5. **Review** by the maintainer. Squash-merge is the project

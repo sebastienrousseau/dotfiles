@@ -2,6 +2,20 @@
 
 This file documents all notable changes to this project.
 
+## v0.2.561 (2026-12-02)
+
+### Changed
+
+- The global `commit-msg` hook adds `Assisted-by: <agent>:<model>` only in the owner's own repositories: never under `~/Code/Forks` or in a repository with any remote that is not the owner's, so it no longer reaches upstream projects, some of which (Go, Kubernetes) forbid AI trailers. The owner is read from `attribution.owner` (the old `euxis.brandingOwner` still works). The hook describes the trailer as the owner's own convention: the Linux kernel, whose January 2026 format it follows, removed the trailer on 2026-10-14.
+
+### Removed
+
+- The EUXIS branding footer ("THE ARCHITECT ... / THE ENGINE ...") is no longer added to commit messages or required in pull request descriptions. It was the same on every commit, so it carried no information about any one of them and proved nothing anyone could not type. Its leading `---` line made `git format-patch` and `git am` drop every trailer after it, `Signed-off-by` included, and when the hook fell back to appending it after the trailers, git no longer parsed them: 97 commits across the owner's repositories already had an unparsable sign-off. The global `commit-msg` hook no longer inserts it, the repository's own `prepare-commit-msg` that appended it is gone (`scripts/git-hooks/install.sh` removes an installed copy, and only that one), and the `pr-signature.yml` workflow and its required check go with the PR template's signature block. Existing commits are not rewritten. The README credit stays: the brand belongs there, not in commit history.
+
+### Fixed
+
+- chezmoi deploys `~/.config/karabiner` as `0700`. Karabiner-Elements 17 makes the directory private when it installs or starts, so after the upgrade every Mac reported "chezmoi state drifted", and `chezmoi apply` loosened it to `0755` until Karabiner tightened it again. `karabiner.json` stays `0644`.
+
 ## v0.2.560 (2026-12-01)
 
 ### Added

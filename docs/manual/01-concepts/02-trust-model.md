@@ -159,7 +159,7 @@ See [Fleet Architecture](04-fleet.md) for the full model.
 
 ## CI-Level Gates
 
-The required status checks on `main` are Merge Gate (`ci-enforced.yml`), Reliability Summary (`reliability-gate.yml`), Pre-Commit (`pre-commit.yml`), Check sign-off (`dco.yml`) and the PR description signature (`pr-signature.yml`). Merge Gate fails when any job it depends on fails.
+The required status checks on `main` are Merge Gate (`ci-enforced.yml`), Reliability Summary (`reliability-gate.yml`), Pre-Commit (`pre-commit.yml`) and Check sign-off (`dco.yml`). Merge Gate fails when any job it depends on fails.
 
 | Gate | Workflow | Blocks Merge |
 |:---|:---|:---|

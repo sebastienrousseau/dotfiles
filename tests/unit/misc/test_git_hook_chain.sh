@@ -26,6 +26,8 @@ for src in "$SRC_HOOKS"/*; do
   chmod +x "$dest"
 done
 
+# The retired branding signature's file, as a machine may still have it:
+# the global commit-msg must ignore it.
 mkdir -p "$WORK/home/.euxis/data/config/branding"
 printf 'SIG LINE ONE\nSIG LINE TWO\n' >"$WORK/home/.euxis/data/config/branding/signature.txt"
 
@@ -50,7 +52,7 @@ new_repo() {
   run_in "$repo" git init -q
   run_in "$repo" git config commit.gpgsign false
   run_in "$repo" git config core.hooksPath "$HOOKS"
-  # The branding signature is only added in the owner's repositories.
+  # Assisted-by is only added in the owner's repositories.
   run_in "$repo" git remote add origin "https://github.com/sebastienrousseau/$1.git"
   printf '%s\n' "$1" >"$repo/file"
   run_in "$repo" git add file
@@ -71,7 +73,10 @@ HOOK
   chmod +x "$1/.git/hooks/$2"
 }
 
-commit() { RUN_IN_LIMIT=30 run_in "$1" git commit -q -m 'feat: thing' >/dev/null 2>&1; }
+# commit <repo>: commit as an agent session would, so the global
+# commit-msg's Assisted-by trailer shows that it ran.
+commit() { RUN_IN_LIMIT=30 run_in "$1" env CLAUDECODE=1 CLAUDE_MODEL=chain-test git commit -q -m 'feat: thing' >/dev/null 2>&1; }
+ATTRIBUTION='Assisted-by: Claude:chain-test'
 last_msg() { run_in "$1" git log -1 --format=%B; }
 
 test_start "rejecting_repo_pre_commit_blocks_the_commit"
@@ -81,29 +86,30 @@ commit "$repo"
 assert_equals 1 "$?" "git commit fails when the repository's pre-commit exits 1"
 assert_false "run_in '$repo' git rev-parse -q --verify HEAD >/dev/null" "no commit was made"
 
-test_start "passing_repo_pre_commit_runs_and_signature_is_added"
+test_start "passing_repo_pre_commit_runs_and_attribution_is_added"
 repo="$(new_repo pass)"
 local_hook "$repo" pre-commit 0
 commit "$repo"
 assert_equals 0 "$?" "git commit succeeds when the repository's pre-commit exits 0"
 assert_contains 'pre-commit' "$(cat "$repo/hook.log" 2>/dev/null)" "the repository's pre-commit ran"
-assert_contains 'SIG LINE ONE' "$(last_msg "$repo")" "the global commit-msg still adds the signature"
+assert_contains "$ATTRIBUTION" "$(last_msg "$repo")" "the global commit-msg still adds Assisted-by"
+assert_false "last_msg '$repo' | grep -q 'SIG LINE'" "and no branding signature"
 
-test_start "rejecting_repo_commit_msg_blocks_before_branding"
+test_start "rejecting_repo_commit_msg_blocks_before_attribution"
 repo="$(new_repo msgreject)"
 local_hook "$repo" commit-msg 1
 commit "$repo"
 assert_equals 1 "$?" "git commit fails when the repository's commit-msg exits 1"
 assert_contains '.git/COMMIT_EDITMSG' "$(cat "$repo/hook.log" 2>/dev/null)" "the repository's commit-msg got the message file"
-assert_false "grep -q 'SIG LINE ONE' '$repo/.git/COMMIT_EDITMSG'" "no signature added after a rejection"
+assert_false "grep -q '^Assisted-by:' '$repo/.git/COMMIT_EDITMSG'" "no trailer added after a rejection"
 
-test_start "passing_repo_commit_msg_then_signature"
+test_start "passing_repo_commit_msg_then_attribution"
 repo="$(new_repo msgpass)"
 local_hook "$repo" commit-msg 0
 commit "$repo"
 assert_equals 0 "$?" "git commit succeeds when the repository's commit-msg exits 0"
 assert_contains 'commit-msg' "$(cat "$repo/hook.log" 2>/dev/null)" "the repository's commit-msg ran"
-assert_contains 'SIG LINE ONE' "$(last_msg "$repo")" "signature added after the repository hook passed"
+assert_contains "$ATTRIBUTION" "$(last_msg "$repo")" "Assisted-by added after the repository hook passed"
 
 test_start "non_executable_repo_hook_is_ignored"
 repo="$(new_repo noexec)"
@@ -117,7 +123,7 @@ repo="$(new_repo nohooks)"
 rm -rf "$repo/.git/hooks"
 commit "$repo"
 assert_equals 0 "$?" "git commit succeeds with no .git/hooks at all"
-assert_contains 'SIG LINE ONE' "$(last_msg "$repo")" "signature added"
+assert_contains "$ATTRIBUTION" "$(last_msg "$repo")" "Assisted-by added"
 
 test_start "hooks_dir_that_is_the_global_dir_does_not_loop"
 repo="$(new_repo loop)"
@@ -125,7 +131,7 @@ rm -rf "$repo/.git/hooks"
 ln -s "$HOOKS" "$repo/.git/hooks"
 commit "$repo"
 assert_equals 0 "$?" "git commit finishes (no recursion, no timeout)"
-assert_equals 1 "$(last_msg "$repo" | grep -c 'SIG LINE ONE')" "signature added exactly once"
+assert_equals 1 "$(last_msg "$repo" | grep -c '^Assisted-by:')" "Assisted-by added exactly once"
 
 test_start "wrappers_chain_their_own_name_args_and_stdin"
 repo="$(new_repo wrappers)"

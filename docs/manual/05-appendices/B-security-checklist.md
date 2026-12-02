@@ -73,7 +73,6 @@ The `main` branch ruleset requires these checks on every PR:
 - [x] **Reliability Summary** (`reliability-gate.yml`): reliability tests on macOS and Ubuntu
 - [x] **Pre-Commit** (`pre-commit.yml`)
 - [x] **Check sign-off** (`dco.yml`): every commit carries `Signed-off-by`
-- [x] **Verify PR description signature** (`pr-signature.yml`)
 - [ ] 100% measured line and branch coverage (current ratchet is documented in `docs/operations/COVERAGE.md`)
 
 Other workflows (TruffleHog in `ci.yml`, version sync in `sync-versions.yml`)
