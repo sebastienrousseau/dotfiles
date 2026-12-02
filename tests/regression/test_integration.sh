@@ -24,6 +24,8 @@ source "$SCRIPT_DIR/../framework/mocks.sh"
 DOT_CLI="$REPO_ROOT/bin/dot"
 IT_WORK="$(mktemp -d "${TMPDIR:-/tmp}/integration.XXXXXX")"
 trap 'rm -rf "$IT_WORK"' EXIT
+# The completions are generated, not committed (WP-B3.2).
+python3 "$REPO_ROOT/tools/docs/gen_completions.py" --root "$REPO_ROOT" --outdir "$IT_WORK/completions" >/dev/null 2>&1 || true
 IT_CHEZMOI="$(command -v chezmoi 2>/dev/null || true)"
 if [[ -n "$IT_CHEZMOI" ]] && ! "$IT_CHEZMOI" --version >/dev/null 2>&1; then
   IT_CHEZMOI=""
@@ -334,10 +336,10 @@ assert_file_exists "$IT_S/home/.cache/zsh/starship-init.zsh" "apply pre-warms th
 # ═══════════════════════════════════════════════════════════════
 
 test_start "integration_zsh_completion_exists"
-assert_file_exists "$REPO_ROOT/share/completions/zsh/_dot" "zsh completion must exist"
+assert_file_exists "$IT_WORK/completions/_dot" "zsh completion is generated"
 
 test_start "integration_fish_completion_exists"
-assert_file_exists "$REPO_ROOT/defaults/dot_config/fish/completions/dot.fish" "fish completion must exist"
+assert_file_exists "$IT_WORK/completions/dot.fish" "fish completion is generated"
 
 # Run _dot at the command position with compsys stubbed: _describe prints
 # the candidates it was given.
@@ -345,7 +347,7 @@ test_start "integration_completions_include_ai"
 if ! command -v zsh >/dev/null 2>&1; then it_skip "zsh not installed"; else
   it_out="$(zsh -f -c 'source "$1"; _describe() { print -rl -- "${(@P)4}"; }
     words=(dot ai run ""); CURRENT=4; PREFIX=""; compadd() { shift; print -rl -- "$@"; }; _dot' \
-    _ "$REPO_ROOT/share/completions/zsh/_dot" 2>&1)"
+    _ "$IT_WORK/completions/_dot" 2>&1)"
   assert_contains $'\nagy\n' $'\n'"$it_out"$'\n' "zsh completion offers the AI agents for dot ai run"
 fi
 

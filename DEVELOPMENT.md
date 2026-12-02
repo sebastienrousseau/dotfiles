@@ -69,7 +69,7 @@ See [`CONTRIBUTING.md`](CONTRIBUTING.md#pre-commit-hooks) for what the
 The hook set mirrors CI: shellcheck, shfmt, hadolint, gitleaks,
 detect-secrets, checkov, conventional-commits, typos, actionlint,
 yamllint, markdownlint-cli2, luacheck, stylua, plus the repo-local
-drift gates (command index, completions, version surfaces).
+drift gates (command index, version surfaces).
 
 ---
 
@@ -397,7 +397,6 @@ gated against drift. Never hand-edit the outputs:
 | `docs/manual/command-index.md` | `tools/docs/generate-command-index.sh` | `doc-drift.yml` |
 | `examples/command-reference.txt` | `tools/docs/generate-command-reference.sh` | `doc-drift.yml` |
 | `share/powershell/DotCommands.psm1` | `tools/docs/gen_cmdlets.py` | `doc-drift.yml` |
-| `share/completions/zsh/_dot`, `defaults/dot_local/share/bash-completion/completions/dot` | `tools/docs/generate-completions.sh` → `dot cli completion show <shell>` | `doc-drift.yml` |
 | `AGENTS.md` and the per-harness stubs | `dot agent context apply` (from `CLAUDE.md`) | `dot agent context check` |
 
 ```bash
@@ -414,8 +413,22 @@ products and are not committed (`share/man/man1/*.1` is ignored).
 into `~/.local/share/man/man1`
 (`defaults/run_onchange_after_36-dot-manpages.sh.tmpl`, rerun when an
 input changes). `doc-drift.yml` generates them and fails on a groff
-warning. The release tarball also generates all three completions, so a
-packaged install can never ship a page that drifted from the CLI.
+warning.
+
+The shell completions for bash, zsh, fish, nushell and PowerShell are
+build products too (`share/completions/` is ignored).
+`tools/docs/generate-completions.sh` writes all five from the command
+table: `make completions` into `share/completions/<shell>/`, the release
+tarball into the archive (and the bash, zsh and fish ones where an FHS
+install puts them), and `chezmoi apply` where each shell looks
+(`defaults/run_onchange_after_37-dot-completions.sh.tmpl`, rerun when an
+input changes). PowerShell's profile regenerates its own copy when the
+command table is newer (`scripts/dot/powershell/DotCompletion.ps1`), which
+is also how Windows gets it. `dot cli completion show <shell>` generates
+in a checkout and prints the staged copy in a packaged tree.
+`doc-drift.yml` generates all five and checks the bash, zsh and
+PowerShell ones parse. A packaged install can never ship a page or a
+completion that drifted from the CLI.
 
 ---
 

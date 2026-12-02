@@ -12,7 +12,6 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="${REPO_ROOT:-$(cd "$SCRIPT_DIR/../../.." && pwd)}"
 source "$SCRIPT_DIR/../../framework/assertions.sh"
 
-TARGET="$REPO_ROOT/defaults/dot_config/fish/completions/dot.fish"
 FISH_BIN="$(command -v fish || true)"
 
 if [[ -z "$FISH_BIN" ]]; then
@@ -24,6 +23,9 @@ fi
 
 SB="$(cd "$(mktemp -d "${TMPDIR:-/tmp}/fish-compl.XXXXXX")" && pwd)"
 trap 'rm -rf "$SB"' EXIT
+# Generated, not committed (WP-B3.2).
+python3 "$REPO_ROOT/tools/docs/gen_completions.py" --root "$REPO_ROOT" --shell fish --outdir "$SB/gen" >/dev/null
+TARGET="$SB/gen/dot.fish"
 
 test_start "fish_dot_completion_parses"
 rc=0
@@ -31,9 +33,14 @@ rc=0
 assert_equals "0" "$rc" "the completion parses"
 
 # completes <command line>: the candidates fish offers, space-separated.
+cat >"$SB/complete.fish" <<'FISH'
+function dot; end
+source $argv[1]
+complete -C $argv[2]
+FISH
 completes() {
-  env -i HOME="$SB" PATH="/usr/bin:/bin:$(dirname "$FISH_BIN")" "$FISH_BIN" --no-config -c \
-    'function dot; end; source $argv[1]; complete -C $argv[2]' "$TARGET" "$1" 2>/dev/null |
+  env -i HOME="$SB" PATH="/usr/bin:/bin:$(dirname "$FISH_BIN")" "$FISH_BIN" --no-config \
+    "$SB/complete.fish" "$TARGET" "$1" 2>/dev/null |
     cut -f1 | tr '\n' ' '
 }
 

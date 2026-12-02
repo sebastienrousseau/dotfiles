@@ -16,8 +16,9 @@ name: Doc Drift / Generators
 #       The man pages are build products, not committed: generates them,
 #       one per domain plus dot(1), and fails on any groff warning.
 #
-#   - tools/docs/generate-completions.sh --check
-#       Verifies the five committed completions match the manifests.
+#   - tools/docs/generate-completions.sh --outdir
+#       The completions are build products, not committed: generates all
+#       five and checks the bash, zsh and PowerShell ones parse.
 #
 #   - tools/docs/gen_roster.py --check
 #       Verifies every AI tool list matches plugins/ai/roster.toml.
@@ -80,10 +81,6 @@ on:
       - 'share/powershell/**'
       - 'lib/dot/data/commands.txt'
       - 'plugins/**'
-      - 'share/completions/**'
-      - 'defaults/dot_local/share/bash-completion/completions/dot'
-      - 'defaults/dot_config/fish/completions/dot.fish'
-      - 'defaults/dot_config/nushell/completions.nu'
       - 'llms.txt'
       - 'CHANGELOG.md'
       - '.well-known/**'
@@ -261,8 +258,23 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Verify committed shell completions match the command registry
-        run: bash tools/docs/generate-completions.sh --check
+      - name: Generate the shell completions and check they parse
+        run: |
+          set -euo pipefail
+          out="$RUNNER_TEMP/completions"
+          bash tools/docs/generate-completions.sh --outdir "$out"
+          for f in dot _dot dot.fish completions.nu dot.ps1; do
+            [ -s "$out/$f" ] || { echo "::error::$f was not generated"; exit 1; }
+          done
+          bash -n "$out/dot"
+          if command -v zsh >/dev/null 2>&1; then zsh -n "$out/_dot"; fi
+          cat >"$RUNNER_TEMP/parse.ps1" <<'PS'
+          param([string]$File)
+          $errors = $null
+          [void][System.Management.Automation.Language.Parser]::ParseFile($File, [ref]$null, [ref]$errors)
+          if ($errors) { $errors | ForEach-Object { Write-Output "::error::dot.ps1: $_" }; exit 1 }
+          PS
+          pwsh -NoProfile -File "$RUNNER_TEMP/parse.ps1" -File "$out/dot.ps1"
       - name: Verify the PowerShell cmdlets match the plugin manifests
         run: python3 tools/docs/gen_cmdlets.py --check
       - name: Verify every AI tool list matches the roster

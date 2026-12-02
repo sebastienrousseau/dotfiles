@@ -6,20 +6,19 @@
 lib/dot/data/commands.txt, itself generated from plugins/*/dot-plugin.toml,
 is the only input: every domain, object, verb, shortcut, flag and argument
 hint comes from a manifest, so no completion list is written by hand. One
-file per shell; each holds static data plus a few lines of lookup:
+file per shell; each holds static data plus a few lines of lookup. The files
+are build products, not committed (WP-B3.2): make, the release archive and
+chezmoi apply generate them, and `dot cli completion show <shell>` prints one.
 
-  bash        defaults/dot_local/share/bash-completion/completions/dot
-  zsh         share/completions/zsh/_dot
-  fish        defaults/dot_config/fish/completions/dot.fish
-  nushell     defaults/dot_config/nushell/completions.nu
-  powershell  share/completions/powershell/dot.ps1
+  bash        dot
+  zsh         _dot
+  fish        dot.fish
+  nushell     completions.nu
+  powershell  dot.ps1
 
-`dot cli completion show <shell>` prints the committed file, so a shell
-needs nothing but the file.
-
-    tools/docs/gen_completions.py            # rewrite all five
-    tools/docs/gen_completions.py --check    # exit 1 when one is stale
-    tools/docs/gen_completions.py --outdir DIR   # write them under DIR
+    tools/docs/gen_completions.py                      # write share/completions/<shell>/ (ignored)
+    tools/docs/gen_completions.py --outdir DIR         # write them under DIR by basename
+    tools/docs/gen_completions.py --shell zsh --stdout # print one
 """
 
 from __future__ import annotations
@@ -428,17 +427,16 @@ Register-ArgumentCompleter -Native -CommandName dot -ScriptBlock {
 
 
 TARGETS = {
-    "bash": (pathlib.Path("defaults/dot_local/share/bash-completion/completions/dot"), gen_bash),
+    "bash": (pathlib.Path("share/completions/bash/dot"), gen_bash),
     "zsh": (pathlib.Path("share/completions/zsh/_dot"), gen_zsh),
-    "fish": (pathlib.Path("defaults/dot_config/fish/completions/dot.fish"), gen_fish),
-    "nu": (pathlib.Path("defaults/dot_config/nushell/completions.nu"), gen_nu),
+    "fish": (pathlib.Path("share/completions/fish/dot.fish"), gen_fish),
+    "nu": (pathlib.Path("share/completions/nushell/completions.nu"), gen_nu),
     "pwsh": (pathlib.Path("share/completions/powershell/dot.ps1"), gen_pwsh),
 }
 
 
 def write(path: pathlib.Path, text: str) -> None:
-    """Write with LF line ends; git checks .ps1 files out as CRLF (.gitattributes),
-    and --check reads with universal newlines, so either compares equal."""
+    """Write with LF line ends, on every platform."""
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(text, newline="\n")
 
@@ -446,23 +444,24 @@ def write(path: pathlib.Path, text: str) -> None:
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--root", type=pathlib.Path, default=ROOT)
-    parser.add_argument("--check", action="store_true", help="fail when a committed file is stale")
     parser.add_argument("--outdir", type=pathlib.Path, help="write each file under DIR by its basename")
+    parser.add_argument("--shell", choices=sorted(TARGETS), help="only this shell's script")
+    parser.add_argument("--stdout", action="store_true", help="print the script (needs --shell)")
     args = parser.parse_args(argv)
-    model, stale = load(args.root), []
-    for path, generate in TARGETS.values():
+    if args.stdout and not args.shell:
+        parser.error("--stdout needs --shell")
+    model = load(args.root)
+    for name, (path, generate) in TARGETS.items():
+        if args.shell and name != args.shell:
+            continue
         text = generate(model)
-        if args.outdir:
+        if args.stdout:
+            sys.stdout.write(text)
+        elif args.outdir:
             write(args.outdir / path.name, text)
-        elif args.check:
-            target = args.root / path
-            if not target.is_file() or target.read_text() != text:
-                stale.append(str(path))
         else:
             write(args.root / path, text)
-    for path in stale:
-        print(f"FAIL: {path} is stale; run tools/docs/gen_completions.py", file=sys.stderr)
-    return 1 if stale else 0
+    return 0
 
 
 if __name__ == "__main__":

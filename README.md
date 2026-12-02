@@ -778,7 +778,8 @@ and rebuilds on every change from [`docs/manual/`](docs/manual/).
   to `v1`. Generated artefacts that other tools consume
   (`themes.toml`, shell completions, [`AGENTS.md`](AGENTS.md) and the harness
   stubs, the command index) are produced by generators whose output
-  is diffed in CI; a behavioural change to what a generator emits is
+  is diffed in CI (the shell completions and man pages are generated at
+  build and install time and checked in CI); a behavioural change to what a generator emits is
   treated as breaking and recorded in the changelog even when no
   command-line flag moves. The human-facing text of `dot --help`,
   `version`, `doctor`, `perf`, and `health` is pinned by golden

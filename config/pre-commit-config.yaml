@@ -234,7 +234,7 @@ repos:
         language: script
         pass_filenames: false
         stages: [pre-commit]
-        files: '^(defaults/\.chezmoidata\.toml|README\.md|CLAUDE\.md|AGENTS\.md|package\.json|share/man/man1/dot\.1|lib/dot/bento\.sh|llms\.txt|CHANGELOG\.md|install\.sh|\.well-known/.*\.json|scripts/(verify-release-versions|release-preflight))$'
+        files: '^(defaults/\.chezmoidata\.toml|README\.md|CLAUDE\.md|AGENTS\.md|package\.json|lib/dot/bento\.sh|llms\.txt|CHANGELOG\.md|install\.sh|\.well-known/.*\.json|scripts/(verify-release-versions|release-preflight))$'
 
       - id: spdx-grant
         name: SPDX headers declare the project's licence grant
@@ -243,15 +243,6 @@ repos:
         language: script
         pass_filenames: false
         stages: [pre-commit]
-
-      - id: completions-drift
-        name: Committed completions match the plugin manifests
-        entry: tools/docs/generate-completions.sh
-        args: ['--check']
-        language: script
-        pass_filenames: false
-        stages: [pre-commit]
-        files: '^(plugins/.*|lib/dot/data/commands\.txt|tools/docs/gen_completions\.py|tools/docs/generate-completions\.sh|share/completions/.*|defaults/dot_local/share/bash-completion/completions/dot|defaults/dot_config/fish/completions/dot\.fish|defaults/dot_config/nushell/completions\.nu)$'
 
       - id: roster-drift
         name: AI tool lists match plugins/ai/roster.toml

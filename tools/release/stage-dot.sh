@@ -52,22 +52,31 @@ stage_tree() {
   cp -R "$1/defaults/dot_config/dotfiles" "$2/defaults/dot_config/"
 }
 stage_tree "$repo_root" "$dest"
+# stage_completions SRC SHARE: generate the five completions under
+# SHARE/completions/<shell>/ and copy bash, zsh and fish where their shells
+# look on an FHS install.
+stage_completions() {
+  local comp="$2/completions"
+  mkdir -p "$comp"/{bash,zsh,fish,nushell,powershell}
+  python3 "$1/tools/docs/gen_completions.py" --root "$1" --outdir "$comp" >/dev/null
+  mv "$comp/dot" "$comp/bash/dot"
+  mv "$comp/_dot" "$comp/zsh/_dot"
+  mv "$comp/dot.fish" "$comp/fish/dot.fish"
+  mv "$comp/completions.nu" "$comp/nushell/completions.nu"
+  mv "$comp/dot.ps1" "$comp/powershell/dot.ps1"
+  cp "$comp/zsh/_dot" "$2/zsh/site-functions/_dot"
+  cp "$comp/bash/dot" "$2/bash-completion/completions/dot"
+  cp "$comp/fish/dot.fish" "$2/fish/vendor_completions.d/dot.fish"
+}
 
-# The man page is a BUILD PRODUCT of the command registry in bin/dot,
-# generated here so a staged tree never ships a page that drifted from
-# the CLI it wraps. The completions are generated from the plugin
-# manifests and committed (CI fails when one is stale), so the staged
-# tree takes the committed files through `dot cli completion show`.
+# The man pages and completions are BUILD PRODUCTS of the command
+# registry, generated here so a staged tree never ships one that drifted
+# from the CLI it wraps; neither is committed (WP-B3.1, WP-B3.2). Each
+# completion goes where its shell looks, and all five under
+# share/completions/<shell>/, which `dot cli completion show` prints in a
+# tree without the generator.
 bash "$repo_root/tools/docs/generate-manpage.sh" --output "$dest/share/man/man1/dot.1" >/dev/null
-for shell in zsh bash fish; do
-  case "$shell" in
-    zsh) target="$dest/share/zsh/site-functions/_dot" ;;
-    bash) target="$dest/share/bash-completion/completions/dot" ;;
-    fish) target="$dest/share/fish/vendor_completions.d/dot.fish" ;;
-  esac
-  CHEZMOI_SOURCE_DIR="$repo_root" DOTFILES_NONINTERACTIVE=1 NO_COLOR=1 \
-    bash "$repo_root/bin/dot" cli completion show "$shell" >"$target"
-done
+stage_completions "$repo_root" "$dest/share"
 
 chmod 0755 "$dest/bin/dot" "$dest"/bin/dot-* "$dest/scripts/uninstall.sh"
 

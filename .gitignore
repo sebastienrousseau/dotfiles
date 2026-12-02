@@ -40,6 +40,8 @@ logs/
 # Build/Dist
 # Man pages are build products (tools/docs/gen_manpages.py, WP-B3.1)
 /share/man/man1/*.1
+# Shell completions are build products (tools/docs/gen_completions.py, WP-B3.2)
+/share/completions/
 dist/
 build/
 debug/

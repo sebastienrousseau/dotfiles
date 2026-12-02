@@ -3,9 +3,9 @@
 # Copyright (c) 2015-2026 Sebastien Rousseau
 # shellcheck disable=SC1090,SC1091,SC2016 # the quoted scripts run in another shell
 # Shell completion for dot (ADR-020, N0.4). The five scripts are generated
-# from the plugin manifests by tools/docs/gen_completions.py; these cases
-# check the committed files are current, that `dot cli completion show
-# <shell>` prints them, and that each shell completes the same names: the
+# from the plugin manifests by tools/docs/gen_completions.py and are not
+# committed (WP-B3.2); these cases generate them, check that `dot cli
+# completion show <shell>` prints them, and that each shell completes the same names: the
 # domains and shortcuts first, then objects and verbs, then a command's flags
 # and argument values. Each shell's own completion engine (or its completer
 # functions) answers the queries; a shell that is not installed is skipped.
@@ -15,14 +15,16 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="${REPO_ROOT:-$(cd "$SCRIPT_DIR/../../.." && pwd)}"
 source "$SCRIPT_DIR/../../framework/assertions.sh"
 
-BASH_FILE="$REPO_ROOT/defaults/dot_local/share/bash-completion/completions/dot"
-ZSH_FILE="$REPO_ROOT/share/completions/zsh/_dot"
-FISH_FILE="$REPO_ROOT/defaults/dot_config/fish/completions/dot.fish"
-NU_FILE="$REPO_ROOT/defaults/dot_config/nushell/completions.nu"
-PS_FILE="$REPO_ROOT/share/completions/powershell/dot.ps1"
 BASH_BIN="$(command -v bash)"
 WORK="$(mktemp -d "${TMPDIR:-/tmp}/dot-completion.XXXXXX")"
 trap 'rm -rf "$WORK"' EXIT
+GEN_DIR="$WORK/generated"
+python3 "$REPO_ROOT/tools/docs/gen_completions.py" --root "$REPO_ROOT" --outdir "$GEN_DIR" >/dev/null 2>&1
+BASH_FILE="$GEN_DIR/dot"
+ZSH_FILE="$GEN_DIR/_dot"
+FISH_FILE="$GEN_DIR/dot.fish"
+NU_FILE="$GEN_DIR/completions.nu"
+PS_FILE="$GEN_DIR/dot.ps1"
 
 # One AI pattern, so `--style` has something to offer.
 export XDG_CONFIG_HOME="$WORK/config"
@@ -64,15 +66,16 @@ missing() {
   printf '%s' "$out"
 }
 
-test_start "committed_scripts_match_the_manifests"
+test_start "generator_writes_all_five"
+assert_equals "_dot completions.nu dot dot.fish dot.ps1" "$(cd "$GEN_DIR" && printf '%s\n' * | LC_ALL=C sort | paste -sd " " -)" "gen_completions.py --outdir"
 rc=0
-python3 "$REPO_ROOT/tools/docs/gen_completions.py" --root "$REPO_ROOT" --check >"$WORK/check" 2>&1 || rc=$?
-assert_equals "0" "$rc" "gen_completions.py --check: $(cat "$WORK/check")"
+python3 "$REPO_ROOT/tools/docs/gen_completions.py" --root "$REPO_ROOT" --stdout >/dev/null 2>"$WORK/err" || rc=$?
+assert_equals "2" "$rc" "--stdout needs --shell"
 
-test_start "show_prints_each_committed_script"
+test_start "show_prints_each_generated_script"
 for pair in "bash:$BASH_FILE" "zsh:$ZSH_FILE" "fish:$FISH_FILE" "nu:$NU_FILE" "pwsh:$PS_FILE"; do
   HOME="$WORK" "$BASH_BIN" "$REPO_ROOT/bin/dot" cli completion show "${pair%%:*}" >"$WORK/out" 2>/dev/null
-  assert_true "cmp -s '$WORK/out' '${pair#*:}'" "dot cli completion show ${pair%%:*} prints its file"
+  assert_true "cmp -s '$WORK/out' '${pair#*:}'" "dot cli completion show ${pair%%:*} prints the generated script"
 done
 rc=0
 HOME="$WORK" "$BASH_BIN" "$REPO_ROOT/bin/dot" cli completion show tcsh >/dev/null 2>"$WORK/err" || rc=$?
@@ -103,24 +106,21 @@ assert_equals "2" "$rc" "an unknown flag exits 2"
 rc=0
 "$BASH_BIN" "$GEN" --outdir "$WORK/gen" >/dev/null 2>&1 || rc=$?
 assert_equals "0" "$rc" "--outdir writes"
-assert_equals "_dot completions.nu dot dot.fish dot.ps1" "$(ls "$WORK/gen" | LC_ALL=C sort | paste -sd " " -)" "all five scripts"
-rc=0
-"$BASH_BIN" "$GEN" --check >"$WORK/out" 2>&1 || rc=$?
-assert_equals "0" "$rc" "--check passes on the repository"
+assert_equals "_dot completions.nu dot dot.fish dot.ps1" "$(cd "$WORK/gen" && printf '%s\n' * | LC_ALL=C sort | paste -sd " " -)" "all five scripts"
 
-test_start "a_stale_script_fails_the_check"
-# A copy of the generator's inputs and outputs, with one output edited.
-for rel in lib/dot/data/commands.txt schemas/cli/domains.json \
-  "${BASH_FILE#"$REPO_ROOT"/}" "${ZSH_FILE#"$REPO_ROOT"/}" "${FISH_FILE#"$REPO_ROOT"/}" \
-  "${NU_FILE#"$REPO_ROOT"/}" "${PS_FILE#"$REPO_ROOT"/}"; do
-  mkdir -p "$WORK/tree/$(dirname "$rel")"
-  cp "$REPO_ROOT/$rel" "$WORK/tree/$rel"
-done
-printf '# edited by hand\n' >>"$WORK/tree/${FISH_FILE#"$REPO_ROOT"/}"
+test_start "a_packaged_tree_prints_its_staged_copy"
+# A tree without the generator (a release archive) prints share/completions.
+PKG="$WORK/pkg"
+mkdir -p "$PKG/plugins/cli/libexec" "$PKG/lib/dot" "$PKG/share/completions/zsh"
+cp -R "$REPO_ROOT/lib/dot/." "$PKG/lib/dot/"
+cp "$REPO_ROOT/plugins/cli/libexec/completion.sh" "$PKG/plugins/cli/libexec/"
+printf '#compdef dot\n# staged\n' >"$PKG/share/completions/zsh/_dot"
+out="$(HOME="$WORK" "$BASH_BIN" "$PKG/plugins/cli/libexec/completion.sh" completion zsh 2>&1)"
+assert_equals "$(printf '#compdef dot\n# staged')" "$out" "the staged zsh script"
 rc=0
-python3 "$REPO_ROOT/tools/docs/gen_completions.py" --root "$WORK/tree" --check 2>"$WORK/err" || rc=$?
-assert_equals "1" "$rc" "an edited script fails --check"
-assert_file_contains "$WORK/err" "dot.fish is stale" "and is named"
+HOME="$WORK" "$BASH_BIN" "$PKG/plugins/cli/libexec/completion.sh" completion fish >/dev/null 2>"$WORK/err" || rc=$?
+assert_equals "1" "$rc" "nothing staged for fish: an error"
+assert_file_contains "$WORK/err" "no generator" "that says why"
 
 test_start "bash_completes_the_command_tree"
 top="$(bash_q '')"

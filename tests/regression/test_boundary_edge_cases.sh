@@ -406,11 +406,16 @@ assert_file_exists "$REPO_ROOT/defaults/dot_config/fish/functions/_cached_eval.f
 # 19. NUSHELL — completions have valid structure
 # ═══════════════════════════════════════════════════════════════
 
+# The completions are generated, not committed (WP-B3.2).
+COMP_DIR="$(mktemp -d "${TMPDIR:-/tmp}/dot-comp.XXXXXX")"
+python3 "$REPO_ROOT/tools/docs/gen_completions.py" --root "$REPO_ROOT" --outdir "$COMP_DIR" >/dev/null 2>&1 || true
+trap 'rm -rf "$COMP_DIR"' EXIT
+
 test_start "edge_nushell_completions_exist"
-assert_file_exists "$REPO_ROOT/defaults/dot_config/nushell/completions.nu" "nushell completions must exist"
+assert_file_exists "$COMP_DIR/completions.nu" "nushell completions are generated"
 
 test_start "edge_nushell_completions_has_commands"
-assert_file_contains "$REPO_ROOT/defaults/dot_config/nushell/completions.nu" "export extern \"dot\"" "nushell completions must declare dot"
+assert_file_contains "$COMP_DIR/completions.nu" "export extern \"dot\"" "nushell completions must declare dot"
 
 test_start "edge_nushell_config_exists"
 assert_file_exists "$REPO_ROOT/defaults/dot_config/nushell/config.nu.tmpl" "nushell config must exist"
@@ -420,15 +425,15 @@ assert_file_exists "$REPO_ROOT/defaults/dot_config/nushell/config.nu.tmpl" "nush
 # ═══════════════════════════════════════════════════════════════
 
 test_start "edge_bash_completion_exists"
-assert_file_exists "$REPO_ROOT/defaults/dot_local/share/bash-completion/completions/dot" "bash completion for dot must exist"
+assert_file_exists "$COMP_DIR/dot" "bash completion for dot is generated"
 
 test_start "edge_bash_completion_valid_syntax"
 bash_comp_result=0
-bash -n "$REPO_ROOT/defaults/dot_local/share/bash-completion/completions/dot" >/dev/null 2>&1 || bash_comp_result=1
+bash -n "$COMP_DIR/dot" >/dev/null 2>&1 || bash_comp_result=1
 assert_equals "0" "$bash_comp_result" "bash completion must pass syntax check"
 
 test_start "edge_bash_completion_has_function"
-assert_file_contains "$REPO_ROOT/defaults/dot_local/share/bash-completion/completions/dot" "complete -F _dot dot" "bash completion must register _dot for dot"
+assert_file_contains "$COMP_DIR/dot" "complete -F _dot dot" "bash completion must register _dot for dot"
 
 # ═══════════════════════════════════════════════════════════════
 # 21. PROVISION SCRIPTS — OS-gated

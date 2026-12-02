@@ -26,7 +26,8 @@ A shell framework, not a compiled program. The shipped artefact is:
 - `share/man/man1/dot.1` and one `dot-<domain>.1` per domain — the man
   pages, **generated** from the CLI's command registry at build time
   (not committed)
-- `share/{bash-completion,zsh,fish}/…` — completions, also generated
+- `share/{bash-completion,zsh,fish}/…` and `share/completions/<shell>/` —
+  the completions for five shells, also generated (not committed)
 - `defaults/` — the chezmoi source tree the CLI applies to `$HOME`
 
 There is nothing to compile and no architecture-specific output. The
