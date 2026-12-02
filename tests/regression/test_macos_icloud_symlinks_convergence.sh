@@ -69,12 +69,12 @@ sandbox
 mkdir -p "$ICLOUD/Music" "$ICLOUD/Movies" "$HOME/Movies"
 touch "$HOME/Movies/clip.mov"
 out="$(bash "$RENDERED" 2>&1)"
-assert_contains "SUMMARY: 1 linked, 0 already linked, 1 kept (not empty or not ours), 5 waiting for iCloud, 0 synced by macOS, 0 errors" "$out" "one line with every outcome counted"
+assert_contains "SUMMARY: 1 linked, 0 already linked, 1 kept (not empty or not ours), 7 waiting for iCloud, 0 synced by macOS, 0 errors" "$out" "one line with every outcome counted"
 mkdir -p "$HOME/Documents"
 ln -s "$HOME/Documents" "$ICLOUD/Documents"
 out="$(bash "$RENDERED" 2>&1)"
 test_start "the_summary_counts_native_sync_apart"
-assert_contains "SUMMARY: 0 linked, 1 already linked, 1 kept (not empty or not ours), 4 waiting for iCloud, 1 synced by macOS, 0 errors" "$out" "macOS-native sync counted apart"
+assert_contains "SUMMARY: 0 linked, 1 already linked, 1 kept (not empty or not ours), 6 waiting for iCloud, 1 synced by macOS, 0 errors" "$out" "macOS-native sync counted apart"
 
 test_start "dry_run_summary_counts_would_link"
 sandbox

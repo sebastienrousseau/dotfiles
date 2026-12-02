@@ -58,7 +58,8 @@ CANDIDATES="$(env -i PATH="$PATH" HOME="$_probe" XDG_STATE_HOME="$_probe/state" 
 rm -rf "$_probe"
 test_start "the_hook_names_its_candidates"
 # Without them every scenario below would check nothing and still pass.
-assert_equals "1" "$([[ $(printf '%s' "$CANDIDATES" | wc -w) -ge 7 ]] && echo 1 || echo 0)" "at least seven folders: $CANDIDATES"
+N_CANDIDATES="$(printf '%s' "$CANDIDATES" | wc -w | tr -d ' ')"
+assert_equals "1" "$([[ $(printf '%s' "$CANDIDATES" | wc -w) -ge 9 ]] && echo 1 || echo 0)" "at least nine folders: $CANDIDATES"
 
 # Same fallback order as lib/dot/verified-download.sh.
 if command -v sha256sum >/dev/null 2>&1; then
@@ -178,8 +179,8 @@ _assert_unchanged "$CURRENT_TEST" "$BEFORE" "$AFTER"
 
 test_start "icloud_manifest_refusal_is_reported_for_every_candidate"
 REFUSALS="$(grep -c 'refusing (user data protection)' "$HOOK_OUT" 2>/dev/null || printf '0')"
-assert_equals "7" "$(printf '%s' "$REFUSALS" | tr -d ' ')" \
-  "each of the seven candidates should say why it was left alone"
+assert_equals "$N_CANDIDATES" "$(printf '%s' "$REFUSALS" | tr -d ' ')" \
+  "each candidate should say why it was left alone"
 rm -rf "$H"
 
 # ---------------------------------------------------------------------------
@@ -244,7 +245,7 @@ _assert_unchanged "$CURRENT_TEST" "$BEFORE" "$AFTER"
 
 test_start "icloud_manifest_recognises_every_existing_link"
 OKS="$(grep -c 'already symlinked to iCloud' "$HOOK_OUT" 2>/dev/null || printf '0')"
-assert_equals "7" "$(printf '%s' "$OKS" | tr -d ' ')" \
+assert_equals "$N_CANDIDATES" "$(printf '%s' "$OKS" | tr -d ' ')" \
   "an already-correct link should be recognised, not re-made"
 rm -rf "$H"
 

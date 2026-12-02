@@ -4,7 +4,7 @@ render_with_liquid: false
 
 # macOS iCloud Drive Symlinks
 
-On macOS, this dotfiles setup can (safely) symlink personal directories into iCloud Drive so `~/Desktop`, `~/Documents`, `~/Downloads`, `~/Movies`, `~/Music`, `~/Pictures`, and `~/Public` all live in iCloud and back up automatically.
+On macOS, this dotfiles setup can (safely) symlink personal directories into iCloud Drive so `~/Desktop`, `~/Documents`, `~/Downloads`, `~/Drop`, `~/Movies`, `~/Music`, `~/Pictures`, `~/Public` and `~/Safe` all live in iCloud and back up automatically.
 
 The mechanism is `defaults/run_before_macos-icloud-symlinks.sh.tmpl`, which chezmoi runs before **every** `apply` — not once, and not only when the script changes. That is deliberate: a run-once script gets a single attempt, and on a fresh Mac that attempt lands while iCloud Drive is still syncing the folder tree down, so every candidate would skip and the one chance would be spent. Running each time lets it link whatever has become safe to link since the last apply. Repeat runs are no-ops that cost a few milliseconds.
 
@@ -28,7 +28,7 @@ defaults read com.apple.finder FXICloudDriveDocuments  # 1 = Documents sync on
 
 Do **not** apply the manual migration recipe below to `~/Desktop` or `~/Documents` while native sync is on: you would be moving data into a symlink that points back at its own source, fighting a feature macOS is already managing. Turn native sync off first if you genuinely want the symlink approach — but for these two folders the native feature is the better mechanism, since Finder, Migration Assistant, and iOS all understand it.
 
-The symlink approach in this guide is for the folders macOS does *not* cover natively: `~/Downloads`, `~/Movies`, `~/Music`, `~/Pictures`, `~/Public`.
+The symlink approach in this guide is for the folders macOS does *not* cover natively: `~/Downloads`, `~/Drop`, `~/Movies`, `~/Music`, `~/Pictures`, `~/Public`, `~/Safe`.
 
 ## Safety guarantees
 
@@ -71,7 +71,7 @@ Both run the hook itself (`status` as a dry run whose log goes to a throwaway di
 
 ## Rescue: how to link a directory that has content
 
-If one of the non-native folders (`~/Downloads`, `~/Movies`, `~/Music`, `~/Pictures`, `~/Public`) already has content and you want it in iCloud — the example uses `Documents`, which applies only if you have turned native Desktop & Documents sync **off**:
+If one of the non-native folders (`~/Downloads`, `~/Drop`, `~/Movies`, `~/Music`, `~/Pictures`, `~/Public`, `~/Safe`) already has content and you want it in iCloud — the example uses `Documents`, which applies only if you have turned native Desktop & Documents sync **off**:
 
 ```bash
 dest="$HOME/Library/Mobile Documents/com~apple~CloudDocs/Documents"
@@ -116,7 +116,7 @@ Photos may then spend a while restoring the library; leave it to finish. Moving 
 | `scripts/theme/merge-wallpaper.sh` | `~/Pictures/Wallpapers` (override with `DOTFILES_WALLPAPER_DIR`) | Merges a light/dark pair into one `.heic` and then **deletes both source files**. After linking, that pair is consumed from iCloud. Point `DOTFILES_WALLPAPER_DIR` at a local directory to keep the library off iCloud. |
 | `defaults/dot_config/mpv/mpv.conf` | `~/Pictures/Screenshots` | `screenshot-directory` is set here, so mpv screenshots land in iCloud. |
 
-Nothing else in this repository writes into the seven folders, and chezmoi itself never touches them: they are listed in the Darwin block of `.chezmoiignore.tmpl`, and `chezmoi managed` reports none of them among the paths it controls.
+Nothing else in this repository writes into the nine folders, and chezmoi itself never touches them: they are listed in the Darwin block of `.chezmoiignore.tmpl`, and `chezmoi managed` reports none of them among the paths it controls.
 
 ## Log
 

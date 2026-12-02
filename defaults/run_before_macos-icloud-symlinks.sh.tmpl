@@ -63,8 +63,7 @@
 #
 # --- REFUSAL MATRIX ---
 #
-# For each candidate directory (~/Desktop, ~/Documents, ~/Downloads,
-# ~/Movies, ~/Music, ~/Pictures, ~/Public), the script decides:
+# For each candidate directory (CANDIDATES, section 3), the script decides:
 #
 #   State of $HOME/$name           | Action taken
 #   -------------------------------|----------------------------------------
@@ -191,10 +190,12 @@ CANDIDATES=(
   Desktop
   Documents
   Downloads
+  Drop
   Movies
   Music
   Pictures
   Public
+  Safe
 )
 
 # --- 4. Per-candidate decision --------------------------------------------

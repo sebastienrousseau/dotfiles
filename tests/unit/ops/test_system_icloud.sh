@@ -64,7 +64,7 @@ assert_contains "Music" "$OUT" "a linked folder is listed"
 assert_equals "1" "$(printf '%s\n' "$OUT" | grep -cE '^Pictures +unlinked')" "Pictures can be linked"
 assert_equals "1" "$(printf '%s\n' "$OUT" | grep -cE '^Movies +kept')" "Movies holds a file"
 assert_equals "1" "$(printf '%s\n' "$OUT" | grep -cE '^Documents +synced by macOS')" "Documents is macOS's"
-assert_contains "1 linked, 1 unlinked, 1 kept, 3 waiting for iCloud, 1 synced by macOS" "$OUT" "the counts"
+assert_contains "1 linked, 1 unlinked, 1 kept, 5 waiting for iCloud, 1 synced by macOS" "$OUT" "the counts"
 assert_contains "dot system icloud apply" "$OUT" "the unlinked folder says how to link it"
 
 test_start "status_changes_nothing"
@@ -77,7 +77,7 @@ test_start "status_json"
 sandbox
 dot_system icloud status --json
 assert_equals "0" "$RC" "status --json exits 0"
-assert_equals "ok" "$(printf '%s' "$OUT" | python3 -c 'import json,sys; d=json.load(sys.stdin); print("ok" if d["schema"] == "system/icloud.v1" and len(d["folders"]) == 7 else d)')" "valid, versioned, seven folders"
+assert_equals "ok" "$(printf '%s' "$OUT" | python3 -c 'import json,sys; d=json.load(sys.stdin); print("ok" if d["schema"] == "system/icloud.v1" and len(d["folders"]) == 9 else d)')" "valid, versioned, nine folders"
 assert_equals "unlinked 1 1" "$(printf '%s' "$OUT" | python3 -c 'import json,sys; d=json.load(sys.stdin); p=[f for f in d["folders"] if f["name"] == "Pictures"][0]; print(p["state"], d["counts"]["linked"], d["counts"]["native"])')" "Pictures unlinked; counts present"
 
 test_start "status_json_matches_its_schema"
