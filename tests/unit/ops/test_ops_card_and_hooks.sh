@@ -2,11 +2,10 @@
 # SPDX-License-Identifier: Apache-2.0 OR MIT
 # Copyright (c) 2015-2026 Sebastien Rousseau
 # shellcheck disable=SC1090,SC1091,SC2034
-# Behavioural coverage for three small entry points, driven inside the
+# Behavioural coverage for two small entry points, driven inside the
 # coverage sandbox so nothing on the host is rendered or committed:
 #
 #   lib/dot/bento.sh                       — the intelligence card
-#   scripts/git-hooks/prepare-commit-msg   — commit-message branding hook
 #   scripts/ci/check-copyright-headers.sh  — compat shim for the moved script
 #
 # Split from test_ops_small_entrypoints.sh so both files stay inside the
@@ -24,7 +23,6 @@ PREWARM="$REPO_ROOT/scripts/ops/prewarm.sh"
 TELEPORT="$REPO_ROOT/scripts/ops/teleport.sh"
 AI_SETUP="$REPO_ROOT/scripts/ops/ai-setup.sh"
 BENTO="$REPO_ROOT/lib/dot/bento.sh"
-HOOK="$REPO_ROOT/scripts/git-hooks/prepare-commit-msg"
 COPYRIGHT_SHIM="$REPO_ROOT/scripts/ci/check-copyright-headers.sh"
 REAL_BASH="$(command -v bash)"
 
@@ -80,39 +78,6 @@ elif grep -qiE '(microsoft|wsl)' /proc/sys/kernel/osrelease 2>/dev/null; then
 else
   out_has "Linux" "Linux detected"
 fi
-
-# ── prepare-commit-msg ──────────────────────────────────────────────────
-MSG="$DOTFILES_COV_TMPDIR/COMMIT_EDITMSG"
-SIGNATURE="$HOME/.euxis/data/config/branding/signature.txt"
-
-test_start "hook_is_a_no_op_without_a_message_file"
-run bash "$HOOK"
-assert_equals 0 "$RC" "rc"
-run bash "$HOOK" "$DOTFILES_COV_TMPDIR/absent-msg"
-assert_equals 0 "$RC" "rc"
-
-test_start "hook_skips_merge_and_squash_commits"
-printf 'feat: something\n' >"$MSG"
-run bash "$HOOK" "$MSG" merge
-assert_equals 0 "$RC" "rc"
-assert_true "! grep -q ARCHITECT '$MSG'" "message untouched"
-run bash "$HOOK" "$MSG" squash
-assert_equals 0 "$RC" "rc"
-
-test_start "hook_is_a_no_op_without_a_signature_file"
-run bash "$HOOK" "$MSG"
-assert_equals 0 "$RC" "rc"
-assert_equals "1" "$(wc -l <"$MSG" | tr -d ' ')" "message unchanged"
-
-test_start "hook_appends_the_signature_once"
-mkdir -p "$(dirname "$SIGNATURE")"
-printf -- '-- THE ARCHITECT --\n' >"$SIGNATURE"
-run bash "$HOOK" "$MSG"
-assert_equals 0 "$RC" "rc"
-assert_file_contains "$MSG" "THE ARCHITECT" "signature appended"
-run bash "$HOOK" "$MSG"
-assert_equals 0 "$RC" "rc"
-assert_equals "1" "$(grep -c 'THE ARCHITECT' "$MSG")" "not appended twice"
 
 # ── copyright-header compat shim ────────────────────────────────────────
 test_start "the_ci_shim_delegates_to_the_moved_validator"

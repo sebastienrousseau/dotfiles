@@ -26,7 +26,7 @@ FX="${FX%/}/dot-cov-fixtures/git-hooks-install"
 rm -rf "$FX"
 mkdir -p "$FX/scripts/git-hooks" "$FX/.git/hooks"
 ln -s "$INSTALLER" "$FX/scripts/git-hooks/install.sh"
-for hook in pre-commit pre-push prepare-commit-msg; do
+for hook in pre-commit pre-push; do
   printf '#!/bin/sh\n# fixture %s hook\nexit 0\n' "$hook" >"$FX/scripts/git-hooks/$hook"
 done
 
@@ -39,14 +39,23 @@ out="$(cd "$FX" && "${BASH:-bash}" scripts/git-hooks/install.sh 2>&1)" || rc=$?
 assert_equals "0" "$rc" "installing into a clean repository should exit 0"
 assert_file_exists "$FX/.git/hooks/pre-commit" "pre-commit should be installed"
 assert_file_exists "$FX/.git/hooks/pre-push" "pre-push should be installed"
-assert_file_exists "$FX/.git/hooks/prepare-commit-msg" \
-  "prepare-commit-msg should be installed"
 
 test_start "git_hooks_install_reports_what_it_installed"
 assert_contains "Installed pre-commit hook" "$out" "pre-commit should be reported"
 assert_contains "Installed pre-push hook" "$out" "pre-push should be reported"
-assert_contains "Installed prepare-commit-msg hook" "$out" \
-  "prepare-commit-msg should be reported"
+
+test_start "git_hooks_install_removes_the_retired_branding_hook"
+printf '#!/usr/bin/env bash\n# Appends the EUXIS branding signature to every commit message.\n' \
+  >"$FX/.git/hooks/prepare-commit-msg"
+out="$(cd "$FX" && "${BASH:-bash}" scripts/git-hooks/install.sh 2>&1)"
+assert_file_not_exists "$FX/.git/hooks/prepare-commit-msg" "the old branding hook is removed"
+assert_contains "Removed the retired branding prepare-commit-msg hook" "$out" "and the removal is reported"
+
+test_start "git_hooks_install_keeps_any_other_prepare_commit_msg"
+printf '#!/bin/sh\n# a hook of my own\nexit 0\n' >"$FX/.git/hooks/prepare-commit-msg"
+(cd "$FX" && "${BASH:-bash}" scripts/git-hooks/install.sh >/dev/null 2>&1)
+assert_file_exists "$FX/.git/hooks/prepare-commit-msg" "a hook the installer did not write is left alone"
+rm -f "$FX/.git/hooks/prepare-commit-msg"
 
 test_start "git_hooks_install_makes_the_hooks_executable"
 assert_true "[[ -x '$FX/.git/hooks/pre-commit' ]]" \

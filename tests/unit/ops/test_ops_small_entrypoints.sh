@@ -12,7 +12,6 @@
 #   scripts/ops/teleport.sh                — ephemeral remote deploy
 #   scripts/ops/ai-setup.sh                — AI CLI authentication sweep
 #   lib/dot/bento.sh                       — the intelligence card
-#   scripts/git-hooks/prepare-commit-msg   — commit-message branding hook
 #   scripts/ci/check-copyright-headers.sh  — compat shim for the moved script
 set -uo pipefail
 
@@ -27,7 +26,6 @@ PREWARM="$REPO_ROOT/scripts/ops/prewarm.sh"
 TELEPORT="$REPO_ROOT/scripts/ops/teleport.sh"
 AI_SETUP="$REPO_ROOT/scripts/ops/ai-setup.sh"
 BENTO="$REPO_ROOT/lib/dot/bento.sh"
-HOOK="$REPO_ROOT/scripts/git-hooks/prepare-commit-msg"
 COPYRIGHT_SHIM="$REPO_ROOT/scripts/ci/check-copyright-headers.sh"
 REAL_BASH="$(command -v bash)"
 
