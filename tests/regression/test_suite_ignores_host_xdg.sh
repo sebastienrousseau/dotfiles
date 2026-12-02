@@ -23,18 +23,22 @@ REPO_ROOT="${REPO_ROOT:-$(cd "$SCRIPT_DIR/../.." && pwd)}"
 
 CANARY="$(mktemp -d)"
 trap 'rm -rf "$CANARY"' EXIT
-mkdir -p "$CANARY"/{cache,data,config,state,run}
+mkdir -p "$CANARY"/{cache,data,config,state,run,zdot}
+# ZDOTDIR too: prewarm.sh runs `zsh -i`, which with the developer's ZDOTDIR
+# loaded their whole interactive zsh config inside the test's sandbox.
 canary_env=(
   XDG_CACHE_HOME="$CANARY/cache" XDG_DATA_HOME="$CANARY/data"
   XDG_CONFIG_HOME="$CANARY/config" XDG_STATE_HOME="$CANARY/state"
-  XDG_RUNTIME_DIR="$CANARY/run"
+  XDG_RUNTIME_DIR="$CANARY/run" ZDOTDIR="$CANARY/zdot"
 )
 
 # Captured before this file sources the framework, which clears them.
-left="$(env "${canary_env[@]}" bash -c '
-  source "$1/tests/framework/assertions.sh"
-  env | grep -E "^XDG_(CACHE|DATA|CONFIG|STATE)_HOME=|^XDG_RUNTIME_DIR=" | cut -d= -f1 | sort | tr "\n" " "
-' _ "$REPO_ROOT")"
+left="$(
+  env "${canary_env[@]}" bash -s "$REPO_ROOT" <<'PROBE'
+source "$1/tests/framework/assertions.sh"
+env | grep -E "^XDG_(CACHE|DATA|CONFIG|STATE)_HOME=|^XDG_RUNTIME_DIR=|^ZDOTDIR=" | cut -d= -f1 | sort | tr "\n" " "
+PROBE
+)"
 
 env "${canary_env[@]}" bash "$REPO_ROOT/tests/unit/security/test_security_fixes.sh" >/dev/null 2>&1
 written="$(find "$CANARY" -type f | sed "s|^$CANARY/||" | sort | head -5 | tr '\n' ' ')"
@@ -42,7 +46,7 @@ written="$(find "$CANARY" -type f | sed "s|^$CANARY/||" | sort | head -5 | tr '\
 source "$SCRIPT_DIR/../framework/assertions.sh"
 
 test_start "framework_drops_inherited_xdg_dirs"
-assert_equals "" "$left" "no XDG base directory survives sourcing assertions.sh"
+assert_equals "" "$left" "no XDG base directory or ZDOTDIR survives sourcing assertions.sh"
 
 test_start "security_fixes_test_leaves_host_xdg_alone"
 assert_equals "" "$written" "running test_security_fixes.sh writes nothing into the inherited XDG dirs"

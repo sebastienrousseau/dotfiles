@@ -32,6 +32,9 @@ unset DOTFILES_AI DOTFILES_DIR
 # these unset, code resolves them from the HOME the test sets, as on CI
 # runners, which export none; a test that needs one sets it after sourcing.
 unset XDG_CACHE_HOME XDG_DATA_HOME XDG_CONFIG_HOME XDG_STATE_HOME XDG_RUNTIME_DIR
+# ZDOTDIR the same way: with it inherited, a `zsh -i` under a sandboxed HOME
+# (prewarm.sh starts one) loaded the developer's whole interactive config.
+unset ZDOTDIR
 # A test run from a hook in a linked worktree must not write into the real
 # repository; see git_env.sh.
 # shellcheck source=git_env.sh disable=SC1091

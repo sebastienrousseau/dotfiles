@@ -16,6 +16,7 @@ This file documents all notable changes to this project.
 
 - `mise upgrade` printed "No solution found when resolving dependencies" for `pipx:standards-sync` during its first week on PyPI: the global 7-day `minimum_release_age` became uv's `exclude-newer` and hid the pinned 0.0.16. It is first-party, so it is now exempt (`minimum_release_age = "0s"`), as the `github:sebastienrousseau/*` pins already were.
 - CI's toolchain job installs with mise's lockfile off. On a fresh runner mise recorded linux-x64 checksums that did not match the release assets, a different set of tools each run, so the job failed whenever it ran; the per-tool checksum and signature checks still run.
+- Tests no longer read the developer's zsh config or hang on a stuck host tool. The test framework drops an inherited `ZDOTDIR`, as it already did the XDG directories, so the `zsh -i` that `prewarm.sh` starts under a sandboxed HOME stopped loading the real `~/.config/zsh`. `prewarm.sh` runs each host tool (shell init, mise's warm-up, completions) under `dot_probe` with a 30-second limit (`DOTFILES_PREWARM_TIMEOUT`): one that never answers is skipped instead of stalling `chezmoi apply` or a test, and a completion file is replaced only by complete, non-empty output.
 
 ### Security
 
