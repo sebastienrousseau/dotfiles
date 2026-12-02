@@ -589,9 +589,9 @@ test_start "every_candidate_is_in_chezmoiignore_darwin_block"
 IGNORE="$REPO_ROOT/defaults/.chezmoiignore.tmpl"
 darwin_block="$(awk '/if eq .chezmoi.os "darwin"/,/^{{- end/' "$IGNORE")"
 missing=()
-for name in Desktop Documents Downloads Movies Music Pictures Public; do
+while IFS= read -r name; do
   echo "$darwin_block" | grep -qE "^${name}$" || missing+=("$name")
-done
+done < <(awk '/^CANDIDATES=\(/ { on = 1; next } on && /^\)/ { exit } on { print $1 }' "$TEMPLATE")
 if [[ ${#missing[@]} -eq 0 ]]; then
   ((TESTS_PASSED++)) || true
   printf '  \033[0;32m✓\033[0m %s\n' "$CURRENT_TEST"

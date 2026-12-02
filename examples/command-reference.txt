@@ -157,6 +157,8 @@ dot — one command for this machine. Built commands, by domain:
   dot system schedule set — Set the maintenance schedule
   dot system schedule run — Run scheduled maintenance now
   dot system settings apply — Apply the managed OS settings
+  dot system icloud status — Which home folders link to iCloud Drive, and why not
+  dot system icloud apply — Link every home folder that is safe to link now
 
 [theme] one palette for every app
   dot theme show — Current theme and palette

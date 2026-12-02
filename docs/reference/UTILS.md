@@ -244,6 +244,8 @@ Updates, cleanup, scheduled maintenance.
 | `dot system schedule set` | Set the maintenance schedule |  |
 | `dot system schedule run` | Run scheduled maintenance now |  |
 | `dot system settings apply` | Apply the managed OS settings | `dot tune` |
+| `dot system icloud status` | Which home folders link to iCloud Drive, and why not |  |
+| `dot system icloud apply` | Link every home folder that is safe to link now |  |
 
 ### dot theme
 

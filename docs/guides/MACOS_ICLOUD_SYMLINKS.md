@@ -53,9 +53,21 @@ The script has **two kill-switches**:
 - `touch ~/.dotfiles.icloud-skip` — permanent per-machine opt-out
 - `DOTFILES_ICLOUD_SYMLINKS=0` — env var, one run only
 
+An opted-out run writes nothing: no log, no state directory.
+
 And a **dry-run mode**:
 
 - `DOTFILES_ICLOUD_DRY_RUN=1` — log every decision, take no action
+
+## Checking and converging from `dot`
+
+```bash
+dot system icloud status          # each folder: linked, unlinked, waiting, synced by macOS, kept
+dot system icloud status --json   # the same, as system/icloud.v1
+dot system icloud apply           # link whatever is safe to link now, without a full chezmoi apply
+```
+
+Both run the hook itself (`status` as a dry run whose log goes to a throwaway directory), so they report exactly what the next `chezmoi apply` would do. `dot doctor` shows the counts on one row, and warns when a folder could be linked but is not.
 
 ## Rescue: how to link a directory that has content
 
@@ -108,7 +120,13 @@ Nothing else in this repository writes into the seven folders, and chezmoi itsel
 
 ## Log
 
-Every run appends to `$XDG_STATE_HOME/dot/system/icloud-symlinks.log` (default: `~/.local/state/dot/system/icloud-symlinks.log`). Grep for `SKIP` to see why a candidate wasn't linked, or `LINK` to see what was created.
+Every run appends to `$XDG_STATE_HOME/dot/system/icloud-symlinks.log` (default: `~/.local/state/dot/system/icloud-symlinks.log`) and ends with one counted line, also printed during `chezmoi apply`:
+
+```text
+SUMMARY: 0 linked, 5 already linked, 0 kept (not empty or not ours), 0 waiting for iCloud, 2 synced by macOS, 0 errors
+```
+
+Grep for `SKIP` to see why a candidate wasn't linked, or `LINK` to see what was created. Past 256 KiB the oldest half of the log is dropped, so it stays bounded.
 
 ## Belt-and-braces protection
 
@@ -116,11 +134,13 @@ The same directory names are listed in `defaults/.chezmoiignore.tmpl`'s Darwin b
 
 ## Tests
 
-Three suites, 52 assertions, all of them run under `/bin/bash` 3.2 as well as bash 5:
+Five suites, 71 assertions, all of them run under `/bin/bash` 3.2 as well as bash 5:
 
 - `tests/unit/misc/test_macos_icloud_symlinks.sh` — 29 assertions covering every branch of the refusal matrix.
 - `tests/regression/test_macos_icloud_symlinks_safety.sh` — 12 assertions on the data-loss invariants, checking that named canary files survive.
-- `tests/regression/test_macos_icloud_symlinks_manifest.sh` — 11 assertions that hash the *whole* sandbox tree before and after, so a file lost in a path nobody named still shows up. Verified to drop from 11/11 to 4/11 against a deliberately reintroduced #1018.
+- `tests/regression/test_macos_icloud_symlinks_convergence.sh` — 14 assertions: a folder skipped on one run links on a later one, the counted summary, the log cap, and opt-outs that write nothing.
+- `tests/unit/misc/test_macos_icloud_candidates.sh` — 4 assertions: the candidate list checked both ways against `.chezmoiignore.tmpl`, read from both files, never restated in a test.
+- `tests/regression/test_macos_icloud_symlinks_manifest.sh` — 12 assertions that hash the *whole* sandbox tree before and after, so a file lost in a path nobody named still shows up; the folder list comes from running the hook. Verified, before that first check was added, to drop from 11/11 to 4/11 against a deliberately reintroduced #1018.
 
 `tests/regression/test_gate_integrity.sh` adds 10 more asserting those gates fail when they should. If any of them regress, CI blocks the merge.
 
@@ -132,4 +152,4 @@ If you never want the automation:
 touch ~/.dotfiles.icloud-skip
 ```
 
-The script sees this file in the first 5 lines of execution and exits 0 immediately, without touching the filesystem.
+The script checks this file before it writes anything and exits 0, without touching the filesystem.

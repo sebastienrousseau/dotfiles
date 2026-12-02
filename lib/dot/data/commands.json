@@ -2125,6 +2125,11 @@
      "name": "settings",
      "summary": "OS settings dot manages",
      "default": "show"
+    },
+    {
+     "name": "icloud",
+     "summary": "iCloud Drive links for the macOS home folders",
+     "default": "status"
     }
    ],
    "commands": [
@@ -2213,6 +2218,25 @@
      "spelling": "system settings apply",
      "effect": "write",
      "summary": "Apply the managed OS settings",
+     "built": true
+    },
+    {
+     "spelling": "system icloud status",
+     "effect": "read",
+     "summary": "Which home folders link to iCloud Drive, and why not",
+     "built": true,
+     "flags": [
+      {
+       "long": "json",
+       "summary": "Print the result as JSON with a versioned schema"
+      }
+     ],
+     "output": "system/icloud.v1"
+    },
+    {
+     "spelling": "system icloud apply",
+     "effect": "write",
+     "summary": "Link every home folder that is safe to link now",
      "built": true
     }
    ],

@@ -229,3 +229,32 @@ _doctor_os_specific_detection() {
     _doctor_check_wsl
   fi
 }
+
+# _doctor_icloud_links: on macOS, the counts `dot system icloud status`
+# reports (WP-I1). A folder that could be linked, or one the hook failed on,
+# is a warning; one holding files, or still syncing down, is not.
+# Without a chezmoi source (status exits 3) there is no row.
+# DOT_DOCTOR_OS and DOT_DOCTOR_ICLOUD stand in for uname and the script.
+_doctor_icloud_links() {
+  local script out last rc=0
+  [[ "${DOT_DOCTOR_OS:-$(uname -s)}" == Darwin ]] || return 0
+  script="${DOT_DOCTOR_ICLOUD:-$(dirname "${BASH_SOURCE[0]}")/../../../plugins/system/libexec/system/icloud.sh}"
+  [[ -f "$script" ]] || return 0
+  out="$(bash "$script" status 2>&1)" || rc=$?
+  # 3: no chezmoi source yet, so no links to report; chezmoi's own rows say so.
+  [[ "$rc" != 3 ]] || return 0
+  if [[ "$rc" != 0 ]]; then
+    _warn "iCloud links" "dot system icloud status failed: $(printf '%s\n' "$out" | tail -n 1)"
+    return 0
+  fi
+  last="$(printf '%s\n' "$out" | tail -n 1)"
+  case "$last" in
+    "iCloud links: "*) _ok "iCloud links" "${last#iCloud links: }" ;;
+    *" errors") _warn "iCloud links" "$last; see ~/.local/state/dot/system/icloud-symlinks.log" ;;
+    *" 0 unlinked,"*)
+      [[ "$last" == *" 0 synced by macOS"* ]] || last="$last (its Desktop & Documents sync owns them)"
+      _ok "iCloud links" "$last"
+      ;;
+    *) _warn "iCloud links" "$last; link it: dot system icloud apply" ;;
+  esac
+}

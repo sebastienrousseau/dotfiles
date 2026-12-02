@@ -126,7 +126,7 @@ test_start "bash_completes_the_command_tree"
 top="$(bash_q '')"
 assert_equals "" "$(missing "$top" system doctor config ai update apply cd help version)" "domains, shortcuts and built-ins"
 assert_equals " upgrade" "$(missing "$top" upgrade)" "a deprecated name is not offered"
-assert_equals "clean schedule settings show status update" "$(bash_q system '')" "a domain's objects and verbs"
+assert_equals "clean icloud schedule settings show status update" "$(bash_q system '')" "a domain's objects and verbs"
 assert_equals "list run set" "$(bash_q system schedule '')" "an object's verbs"
 
 test_start "bash_completes_flags_and_values"
