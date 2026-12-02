@@ -106,6 +106,7 @@ Five releases shipped since plan v4, none of them plan work: v0.2.557 (2026-11-3
 | WP-V1 version-sync keep marker | IN REVIEW | \#1489: 33 marked lines in 14 files replace 22 single-file exclusions; `--verify` covers 66 files (was 48); F79 fixed | ships in v0.2.562 |
 | WP-I1 iCloud links | IN REVIEW | \#1489: `~/Drop` and `~/Safe` managed again (F9, D25), counted summary, 256 KiB log cap, opt-outs write nothing, candidate list derived both ways, `dot system icloud status\|apply`, a doctor row (F10, F11, F12) | CI on \#1489 |
 | WP-D1 plan in the repository | IN REVIEW | \#1489: `docs/IMPLEMENTATION-PLAN.md`; `tools/ci/check-implementation-plan.py` in Doc Drift fails a missing plan or a past review date | the artifact renders the file from now on |
+| WP-Q6.11 suite failures kept | IN REVIEW | \#1489: the two nightly legs fail when the suite fails; the flake detector records each run's exit code; `tools/ci/check-suite-exit-codes.py` in Compliance Guard bans `test_runner.sh \|\| true` (F7) | CI on \#1489; F80 |
 | WP-UX1 fresh machine in 5 minutes | OPEN | F75: the release-time Drill A1 macOS limit (1,200 s) failed at 1,261 s on v0.2.561 and passed at 920 s on rerun | shorten the drill, then tighten the limit; until then a rerun is the documented response |
 
 ### What is left
@@ -276,7 +277,7 @@ Branch-audit findings of 2026-08-30 keep their original number with the prefix `
 | F4 | HIGH | C13 | No cross-OS differential job; toolchain floors never exercised | no differential workflow among 61 files in `.github/workflows` | READ | WP-Q6.1 |
 | F5 | MEDIUM | C6 | No breakage check of manifests, `--json` schemas or Go APIs against the last release | no apidiff, gorelease or manifest diff job | READ | WP-Q6.7 |
 | F6 | MEDIUM | C6 | 297 functions over the complexity ceilings, shrinking by 1 in two releases against a target of 10 per release | `tools/ci/complexity-baseline.txt` 175, `-go.txt` 105, `-python.txt` 17 lines | VERIFIED | WP-Q6.9 |
-| F7 | MEDIUM | C6 | Two CI legs discard the suite's exit code (BA-F10, open since 2026-08-30) | `.github/workflows/ci-enforced.yml:614,620` `./tests/framework/test_runner.sh \|\| true` | VERIFIED | WP-Q6.11 |
+| F7 | MEDIUM | C6 | Two CI legs discard the suite's exit code (BA-F10, open since 2026-08-30) | `.github/workflows/ci-enforced.yml:614,620` `./tests/framework/test_runner.sh \|\| true` | VERIFIED | FIXED on \#1489 (WP-Q6.11) |
 | F8 | LOW | C11 | The framework-invariant test re-runs every regression suite, about 147 s per pass (BA-F17) | `tests/regression/test_test_framework_invariants.sh:26`; 147 s measured 2026-08-30 | READ | WP-Q6.12 |
 | F9 | HIGH | C1 | `~/Drop` and `~/Safe` are no longer managed by the iCloud links (BA-F5) | `defaults/run_before_macos-icloud-symlinks.sh.tmpl:141-149` lists 7 of the old 9 | READ | FIXED on \#1489 (WP-I1, D25) |
 | F10 | MEDIUM | C6 | The iCloud drift tests hard-code the candidate list instead of deriving it (BA-F7) | `tests/regression/test_macos_icloud_symlinks_safety.sh:244`; `..._manifest.sh:37` | READ | FIXED on \#1489 (WP-I1) |
@@ -349,6 +350,7 @@ Branch-audit findings of 2026-08-30 keep their original number with the prefix `
 | F77 | HIGH | C2 | `man dot` is broken on every chezmoi install: the deployed page is a `.so` stub naming `defaults/share/man/man1/dot.1`, which never existed under `.chezmoiroot`, so man prints only "See the file ..."; no `dot-<domain>` page is installed | rousseau-mbp-m1, `man dot`, 2026-12-02 | VERIFIED | FIXED on \#1489 (WP-B3.1) |
 | F78 | MEDIUM | C2 | zsh `dot <Tab>` completes nothing on chezmoi installs: the deployed `_dot` stub reads the completion from `.chezmoi.sourceDir`, which `.chezmoiroot` puts under `defaults/`, where the file never existed | rousseau-mbp-m1, 2026-12-02 | VERIFIED | FIXED on \#1489 (WP-B3.2) |
 | F79 | LOW | C2 | Docs a whole-file version-sync exclusion hid: the install tutorial downloads v0.2.561 but verifies and unpacks `dot-0.2.554.tar.gz`, so its commands fail; the agent-card section says the card names 0.2.501 and pre-ADR-020 entrypoints; two "adjust me" tags sat at v0.2.521 and v0.2.539 | `docs/manual/02-tutorials/07-install-methods.md:20`, `docs/manual/03-reference/02-config-files.md:309`, 2026-12-02 | VERIFIED | FIXED on \#1489 (WP-V1) |
+| F80 | LOW | C6 | The nightly `beta-testing` and `extended-tests` legs export `USE_BETA_VERSIONS` and `RUN_EXTENDED`, which nothing reads, so both rerun the plain suite | `git grep` finds the two names only where `ci-enforced.yml` sets them | VERIFIED | none yet (found by WP-Q6.11) |
 
 ### Evidence kept from plan v2: why 20 bugs escaped (2026-09-23)
 
@@ -670,7 +672,7 @@ dot system icloud link               # write, converges now
 
 #### WP-Q6.11. Stop discarding suite failures in CI
 
-- **State:** NEXT (F7)
+- **State:** IN REVIEW (#1489: F7 fixed; found F80)
 - **Problem:** F7: `ci-enforced.yml:614,620` run the suite with `|| true`.
 - **Change:** remove `|| true`; if a leg is known red, mark the job `continue-on-error: true` so the state shows in the UI.
 - **Files:** `.github/workflows/ci-enforced.yml`.
