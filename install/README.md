@@ -66,7 +66,7 @@ the per-channel template, and publish.
 
 See `docs/operations/RELEASE_PIPELINE.md` for the full pipeline.
 
-### Publication checklist (per channel, v0.2.503+)
+### Publication checklist (per channel, v0.2.503+) <!-- version-sync:keep -->
 
 The pipeline runs automatically once the Release exists. Each
 workflow also takes `workflow_dispatch` with a `release_tag` input if

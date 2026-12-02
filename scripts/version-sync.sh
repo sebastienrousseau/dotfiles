@@ -22,54 +22,18 @@ EXCLUDE_FILES=(
   # once stamped the 0.2.530 release number over all of them.
   "defaults/Code/*"
 
+  # History throughout: articles, archived docs, operations narratives, and
+  # the two logs that grow a dated row per event.
   "docs/articles/*"
   "docs/archive/*"
-  "CHANGELOG.md"
-  "CONTRIBUTING.md"
-  "docs/security/COMPLIANCE.md"
-  "docs/reference/FONTS.md"
-  "ROADMAP.md"
-
-  # Operations narratives and historical specs
   "docs/operations/*"
-  "docs/reference/ALIASES_DEPRECATIONS.md"
-
-  # Security docs — INSTALL_VERIFICATION + CI_PINNING + SCORECARD
-  # carry per-release hash tables / closed-cycle logs. The "current"
-  # version inside these is tracked by hand, not by version-sync.
-  "docs/security/CI_PINNING.md"
-  # Same reason: supply-chain/README.md pins the SLSA generator at its
-  # required tag (v2.1.0). That is a third-party version, not ours.
-  "supply-chain/README.md"
-  "docs/security/INSTALL_VERIFICATION.md"
+  "CHANGELOG.md"
   "docs/security/SCORECARD.md"
 
-  # Release-verification recipes use an example pinned tag
-  # that intentionally stays at a known-published release.
-  "docs/security/VERIFY_RELEASE.md"
-  # Same category: pkg/VERIFY.md's "coverage by release" table names
-  # the release each attestation first appeared in, which is history.
-  "pkg/VERIFY.md"
-
-  # Example bundles — version refs in README'd examples are illustrative.
-  "examples/mise-plugin-dot/README.md"
-
-  # ADR + architecture + manual narratives — every version reference
-  # inside is dated context, not a "current version" claim.
-  "docs/adr/ADR-007-multi-shell-parity.md"
-  "docs/architecture/REPO_LAYOUT.md"
-  "docs/manual/01-concepts/04-fleet.md"
-  "docs/manual/01-concepts/05-self-healing.md"
-  "docs/manual/02-tutorials/05-deploy-fleet.md"
-  "docs/manual/05-appendices/D-bibliography.md"
-
-  # Release-process / structural docs that reference historical dotfiles
-  # versions. Bumping these each release would corrupt accurate history.
-  "docs/STRUCTURE.md"
-  "install/migrate/README.md"
-  "install/README.md"
-  "tools/README.md"
-  "defaults/README.md"
+  # A single historical line elsewhere (a version something shipped in, a
+  # third-party tool's version, a pinned example tag) carries a trailing
+  # version-sync:keep comment instead (WP-V1), so the rest of its file
+  # still follows the release.
 )
 
 # shellcheck source=../lib/dot/ui.sh
@@ -286,9 +250,25 @@ _vs_rewrite() {
         -e "s#@VSYNC<($SED_VERSION_PATTERN)>@([[:alnum:]_])#v\\1\\2#g" \
         -e "s#@VSYNC<$SED_VERSION_PATTERN>@#v$target_version#g" \
         -e "/MILESTONE/!s|dotfiles:v?$SED_VERSION_PATTERN|dotfiles:$target_version|g" \
-        -e "/MILESTONE/!s|notes — v$SED_VERSION_PATTERN|notes — v$target_version|g"
+        -e "/MILESTONE/!s|notes — v$SED_VERSION_PATTERN|notes — v$target_version|g" \
+        -e "/MILESTONE/!s|dot-$SED_VERSION_PATTERN|dot-$target_version|g"
       ;;
   esac
+}
+
+# _vs_restore_kept <file> <copy>: put back, in <copy>, every line of <file>
+# carrying a version-sync:keep marker. The marker tags a historical
+# reference inside a file whose other references track the release (WP-V1).
+# _vs_rewrite edits line by line, so line N of the copy is line N of the file.
+_vs_restore_kept() {
+  local file="$1" temp_file="$2" merged
+  grep -q 'version-sync:keep' "$file" || return 0
+  merged=$(umask 077 && mktemp)
+  awk 'NR == FNR { orig[FNR] = $0; next }
+    orig[FNR] ~ /version-sync:keep/ { print orig[FNR]; next }
+    { print }' "$file" "$temp_file" >"$merged"
+  cat "$merged" >"$temp_file"
+  rm -f "$merged"
 }
 
 # _vs_update_one <file> <version> <dry_run>: rewrite one file; sets
@@ -298,6 +278,7 @@ _vs_update_one() {
   temp_file=$(umask 077 && mktemp)
   cp "$file" "$temp_file"
   _vs_rewrite "$file" "$temp_file" "$target_version"
+  _vs_restore_kept "$file" "$temp_file"
   _vs_changed=0
   if ! cmp -s "$file" "$temp_file"; then
     _vs_changed=1
@@ -369,7 +350,8 @@ _is_historical_record() {
 }
 
 # _vs_versions_in <file>: every dotfiles-targeted version reference in it,
-# one per line (unrelated tool versions and MILESTONE lines are ignored).
+# one per line (unrelated tool versions, MILESTONE lines and lines marked
+# version-sync:keep are ignored).
 # rg and grep take the same patterns except the word-boundary one: grep -E
 # has no portable \b.
 _vs_versions_in() {
@@ -392,11 +374,12 @@ _vs_versions_in() {
     -e "$boundary"
     -e "dotfiles:v?$VERSION_PATTERN"
     -e "notes — v$VERSION_PATTERN"
+    -e "dot-$VERSION_PATTERN"
   )
   if [[ "$tool" == rg ]]; then
-    { rg -v "MILESTONE" "$file" 2>/dev/null | rg -o "${pats[@]}" | rg -o "v?$VERSION_PATTERN"; } || true
+    { rg -v "MILESTONE|version-sync:keep" "$file" 2>/dev/null | rg -o "${pats[@]}" | rg -o "v?$VERSION_PATTERN"; } || true
   else
-    { grep -Ev "MILESTONE" "$file" 2>/dev/null | grep -Eo "${pats[@]}" | grep -Eo "v?$VERSION_PATTERN"; } || true
+    { grep -Ev "MILESTONE|version-sync:keep" "$file" 2>/dev/null | grep -Eo "${pats[@]}" | grep -Eo "v?$VERSION_PATTERN"; } || true
   fi
 }
 

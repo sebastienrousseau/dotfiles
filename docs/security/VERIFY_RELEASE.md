@@ -16,18 +16,18 @@ different class of attack.
 | **SLSA provenance** (`.intoto.jsonl`) | in-toto v1 / SLSA L3 | `slsa-verifier` | "what build process produced this?", workflow ID, source ref, builder identity |
 | **Unified manifest** (`ALL_SHA256SUMS` + `.sig` + `.pem`) | text + sigstore keyless | `cosign verify-blob` then `sha256sum -c` | "is every other asset on this release the one our CI produced?", one signed line per asset |
 
-All four are attached to every GitHub Release as assets, from v0.2.503 forward.
-Releases v0.2.500 through v0.2.502 carry the SBOM bundle only: the unified
-manifest landed in v0.2.503 and is forward-only (re-tagging earlier releases
+All four are attached to every GitHub Release as assets, from v0.2.503 forward. <!-- version-sync:keep -->
+Releases v0.2.500 through v0.2.502 carry the SBOM bundle only: the unified <!-- version-sync:keep -->
+manifest landed in v0.2.503 and is forward-only (re-tagging earlier releases <!-- version-sync:keep -->
 would break consumer pins on existing SHAs).
 
 ---
 
-## TL;DR — verify v0.2.503+ end-to-end
+## TL;DR — verify v0.2.503+ end-to-end <!-- version-sync:keep -->
 
 ```sh
 # 0. Pick the release to verify
-TAG=v0.2.503
+TAG=v0.2.503 # version-sync:keep
 REPO=sebastienrousseau/dotfiles
 
 # 1. Download every attestation artefact
@@ -170,7 +170,7 @@ Usage:
 
 ```sh
 verify-dot-release             # verify latest
-verify-dot-release v0.2.502    # verify specific tag
+verify-dot-release v0.2.502    # verify specific tag # version-sync:keep
 ```
 
 ---

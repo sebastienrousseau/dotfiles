@@ -182,7 +182,7 @@ for running the repo itself (see [`../../tools/README.md`](https://github.com/se
 
 | Path                                  | Purpose                                                                    |
 |---------------------------------------|----------------------------------------------------------------------------|
-| `docs/manual/`                        | GNU-Stow-style reference manual (the v0.2.501 feature)                     |
+| `docs/manual/`                        | GNU-Stow-style reference manual (the v0.2.501 feature) <!-- version-sync:keep --> |
 | `docs/architecture/`                  | This file + INTEROP, fleet, walkthrough, theme contracts and AI cost docs (`ARCHITECTURE.md` here points to `docs/ARCHITECTURE.md`) |
 | `docs/operations/`                    | Runbooks, traceability matrix, migration notes                             |
 | `docs/reference/`                     | Command/config reference material                                           |

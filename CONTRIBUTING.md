@@ -66,8 +66,8 @@ Hooks in this config (shellcheck, shfmt, hadolint, gitleaks,
 detect-secrets, checkov, conventional-commit linter, typos-cli,
 actionlint, **luacheck**, **stylua**, plus repo-local custom hooks)
 run on commit by default. The `luacheck` hook is pinned to the version
-CI uses (v1.2.0), and the `stylua` hook to the one `ci.yml` and
-`ci-enforced.yml` pass (`stylua_version`, v2.4.1).
+CI uses (v1.2.0), and the `stylua` hook to the one `ci.yml` and <!-- version-sync:keep -->
+`ci-enforced.yml` pass (`stylua_version`, v2.4.1). <!-- version-sync:keep -->
 Keep the pins in step when you bump one (see [`config/pre-commit-config.yaml`](config/pre-commit-config.yaml)
 and [`.github/workflows/reusable-lua-lint.yml`](.github/workflows/reusable-lua-lint.yml)).
 

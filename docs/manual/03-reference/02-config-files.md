@@ -306,7 +306,7 @@ Agent Card (A2A). An excerpt of `defaults/dot_config/dotfiles/agent-card.json` a
 }
 ```
 
-The shipped card's `version` field lags the release (it still names 0.2.501), and several `entrypoints` (`dot agent conformance`, `dot agent a2a-card`) use pre-ADR-020 spellings; `dot agent card show` and `dot agent card check` are the declared ones.
+The card's `version` field follows the release (version-sync updates it), and its `entrypoints` name the ADR-020 commands: `dot agent card show --json` prints the card and `dot agent card check --strict --json` checks it.
 
 ## Log Files
 

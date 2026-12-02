@@ -440,6 +440,15 @@ source of truth: `dotfiles_version` in `defaults/.chezmoidata.toml`.
 Every human-visible version surface is checked against it by
 `scripts/verify-release-versions` on every push to `main`.
 
+`scripts/version-sync.sh` moves every reference to the release in the
+docs and scripts it scans. A line that names an older release on purpose
+(the version something shipped in, a pinned example tag, a third-party
+tool's version) ends in a `version-sync:keep` comment
+(`<!-- version-sync:keep -->` in Markdown prose, `# version-sync:keep` in
+a shell block): the sync leaves that line alone and `--verify` does not
+count it. Whole files are excluded only when they are history throughout
+(`CHANGELOG.md`, the scorecard log, `docs/operations/`).
+
 The stability axis and deprecation window are stated in the README;
 the short version is that the `dot` CLI's *output* is part of the
 contract, not just its flags.

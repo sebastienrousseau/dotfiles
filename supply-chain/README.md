@@ -32,7 +32,7 @@ than a lapse: the SLSA generic generator
 (`slsa-framework/slsa-github-generator`) refuses to run when invoked
 by commit SHA — it validates that its caller reference is a
 `refs/tags/vX.Y.Z` — so it is pinned to the exact release tag
-`v2.1.0`. OpenSSF Scorecard exempts it for the same reason. Rationale
+`v2.1.0`. OpenSSF Scorecard exempts it for the same reason. Rationale <!-- version-sync:keep -->
 and the verification step before any tag bump:
 [`../docs/security/CI_PINNING.md`](../docs/security/CI_PINNING.md).
 
