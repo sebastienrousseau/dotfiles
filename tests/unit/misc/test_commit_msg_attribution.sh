@@ -97,5 +97,13 @@ git -C "$REPO" config --unset attribution.owner
 git -C "$REPO" config euxis.brandingOwner someone-else
 assert_contains 'Assisted-by:' "$(hook 'fix: thing\n' "${AGENT[@]}")" "the old euxis.brandingOwner key still works"
 
+test_start "assisted_by_skipped_outside_a_working_tree"
+# A bare repository has no top level: the hook cannot tell whether it is
+# under ~/Code/Forks, so it adds nothing, even with the owner's remote.
+REPO="$WORK/bare-owned.git"
+git init -q --bare "$REPO"
+git -C "$REPO" remote add origin git@github.com:sebastienrousseau/project.git
+assert_equals 'fix: thing' "$(hook 'fix: thing\n' "${AGENT[@]}")" "no trailer without a working tree"
+
 printf 'RESULTS:%s:%s:%s\n' "$TESTS_RUN" "$TESTS_PASSED" "$TESTS_FAILED"
 [[ "$TESTS_FAILED" -eq 0 ]]
