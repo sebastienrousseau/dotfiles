@@ -85,6 +85,12 @@
           nativeBuildInputs = with pkgs; [ bash gnumake python3 ];
           dontConfigure = true;
           dontBuild = true;
+          # The build sandbox has no /usr/bin/env, and `make install` runs
+          # bin/dot to stage the tree: point every script at the store's
+          # interpreters first.
+          postPatch = ''
+            patchShebangs .
+          '';
           installPhase = ''
             runHook preInstall
             make install PREFIX="$out"
