@@ -57,7 +57,7 @@ instructions only in the rendered artifact, never in the repository copy.
 
 ### Status on 2026-12-02
 
-**Update, later on 2026-12-02 (plan v4.4):** \#1489 (`feat/v0.2.562`, draft) now carries the part of milestone M3 that can be built and proved without CI: WP-B3.2 (completions generated, which fixed F78), WP-B3.4 and WP-B3.5 (the install smoke checks the exact tree and that uninstall leaves nothing, Alpine added), WP-V1 (the version-sync keep marker; its sweep found F79), WP-I1 (with `~/Drop` and `~/Safe` managed again, decision D25), and WP-D1 (this plan is now `docs/IMPLEMENTATION-PLAN.md`, checked by Doc Drift). GitHub Actions had an outage when the work was finished, so their CI has not run yet. WP-B3.6 and WP-Q6.11 are on it too, waiting on that CI; WP-R1.5 and WP-E1 wait on D2 and D4.
+**Update, later on 2026-12-02 (plan v4.4):** \#1489 (`feat/v0.2.562`, draft) now carries the part of milestone M3 that can be built and proved without CI: WP-B3.2 (completions generated, which fixed F78), WP-B3.4 and WP-B3.5 (the install smoke checks the exact tree and that uninstall leaves nothing, Alpine added), WP-V1 (the version-sync keep marker; its sweep found F79), WP-I1 (with `~/Drop` and `~/Safe` managed again, decision D32), and WP-D1 (this plan is now `docs/IMPLEMENTATION-PLAN.md`, checked by Doc Drift). GitHub Actions had an outage when the work was finished, so their CI has not run yet. WP-B3.6 and WP-Q6.11 are on it too, waiting on that CI; WP-R1.5 and WP-E1 wait on D2 and D4.
 
 Five releases shipped since plan v4, none of them plan work: v0.2.557 (2026-11-30, \#1481), v0.2.558 (published 2026-12-01, \#1482) and v0.2.559 (2026-12-01, \#1484) hardened SSH and moved both Macs to Secure Enclave keys; v0.2.560 (2026-12-02, \#1486) made the tests hermetic and bumped euxis; v0.2.561 (2026-12-02, \#1488) retired the commit and PR branding and fixed Karabiner drift. Wave 3 has not started, so every milestone slides five releases: M3 is now v0.2.562. The plan's own measures did not move: Scorecard, mutation, coverage, complexity, README and man-page counts are what they were on 2026-11-29. Hygiene is clean: no open alerts, issues or PRs, all 23 workflows green on `main` at `58688eb2`, all 12 v0.2.561 release workflows green (Drill A1 after one rerun, F75).
 
@@ -104,7 +104,7 @@ Five releases shipped since plan v4, none of them plan work: v0.2.557 (2026-11-3
 | WP-B3.4 install smoke checks the exact tree | IN REVIEW | \#1489: `tools/ci/check-install-tree.sh` against a 36-path fixture; new Alpine job; a checkout install no longer leaves the archive's Makefile and licences in the program tree | ships in v0.2.562 |
 | WP-B3.5 uninstall leaves nothing | IN REVIEW | \#1489: the smoke names and fails on any file left after `make uninstall` (Ubuntu, macOS, Alpine; Alpine run locally) | ships in v0.2.562 |
 | WP-V1 version-sync keep marker | IN REVIEW | \#1489: 33 marked lines in 14 files replace 22 single-file exclusions; `--verify` covers 66 files (was 48); F79 fixed | ships in v0.2.562 |
-| WP-I1 iCloud links | IN REVIEW | \#1489: `~/Drop` and `~/Safe` managed again (F9, D25), counted summary, 256 KiB log cap, opt-outs write nothing, candidate list derived both ways, `dot system icloud status\|apply`, a doctor row (F10, F11, F12) | CI on \#1489 |
+| WP-I1 iCloud links | IN REVIEW | \#1489: `~/Drop` and `~/Safe` managed again (F9, D32), counted summary, 256 KiB log cap, opt-outs write nothing, candidate list derived both ways, `dot system icloud status\|apply`, a doctor row (F10, F11, F12) | CI on \#1489 |
 | WP-D1 plan in the repository | IN REVIEW | \#1489: `docs/IMPLEMENTATION-PLAN.md`; `tools/ci/check-implementation-plan.py` in Doc Drift fails a missing plan or a past review date | the artifact renders the file from now on |
 | WP-B3.6 every install route tested | IN REVIEW | \#1489: `install-routes.yml` installs through Homebrew (a local tap), Scoop, the root flake's new `packages.dot` and `npm pack`, and fails unless each reports the release version (F23); Nix and npm proved locally | CI on \#1489 for Homebrew and Scoop |
 | WP-Q6.11 suite failures kept | IN REVIEW | \#1489: the two nightly legs fail when the suite fails; the flake detector records each run's exit code; `tools/ci/check-suite-exit-codes.py` in Compliance Guard bans `test_runner.sh \|\| true` (F7) | CI on \#1489; F80 |
@@ -213,7 +213,6 @@ Waves 1 and 2 of the plan to 10 are released: v0.2.554 (2026-11-25, \#1459), v0.
 | D22 | Retention: recordings 14 days, cost and audit logs 90 days, dot logs 30 days; metadata only, local only | 2026-10-18 | WP-X1 |
 | D23 | Deprecated command names work for one family release, then exit 127 with a hint | 2026-10-18 | Applies to every rename |
 | D24 | One maintainer: Scorecard Code-Review, Contributors and Branch-Protection stay at their ceiling (about 8.6 overall) | 2026-11-25 | Section 8 |
-| D25 | `~/Drop` and `~/Safe` are iCloud link candidates again (was D5, option A) | 2026-12-02 | Completes WP-I1; fixes F9 |
 | D25 | Licence headers are Apache-2.0 OR MIT, holder Sebastien Rousseau | 2026-11-25 | WP-S7.1 done in v0.2.554 |
 | D26 | AI policy is enforced at each agent's pre-tool hook (ADR-025) | 2026-11-09 | herdr plan P1.1 done |
 | D27 | The local gateway runs its engine on an Anthropic API key by default (ADR-012 update, v0.2.548) | 2026-11-20 | Retires the "keyless gateway" claim (F54) |
@@ -221,6 +220,7 @@ Waves 1 and 2 of the plan to 10 are released: v0.2.554 (2026-11-25, \#1459), v0.
 | D29 | Release tags may be signed with either Mac's Secretive key; every such key in `allowed_signers` must also be a release signer | 2026-12-01 | v0.2.559; F69 extends the check to every key that may sign a tag |
 | D30 | SSH key exchange removes the weak families from each OpenSSH's defaults instead of naming algorithms, so post-quantum exchanges are used where supported and older OpenSSH still parses the config | 2026-11-29 | v0.2.557 |
 | D31 | Commits and PRs carry no branding: no footer, no PR signature block or check; `Assisted-by: <agent>:<model>` is added only in the owner's own repositories, never under `~/Code/Forks` or with another owner's remote; `Signed-off-by` names only the owner | 2026-12-02 | v0.2.561; required check "Verify PR description signature" removed from `main`'s protection; existing commits not rewritten |
+| D32 | `~/Drop` and `~/Safe` are iCloud link candidates again (was D5, option A) | 2026-12-02 | Completes WP-I1; fixes F9 |
 
 ## 3. Summary
 
@@ -280,7 +280,7 @@ Branch-audit findings of 2026-08-30 keep their original number with the prefix `
 | F6 | MEDIUM | C6 | 297 functions over the complexity ceilings, shrinking by 1 in two releases against a target of 10 per release | `tools/ci/complexity-baseline.txt` 175, `-go.txt` 105, `-python.txt` 17 lines | VERIFIED | WP-Q6.9 |
 | F7 | MEDIUM | C6 | Two CI legs discard the suite's exit code (BA-F10, open since 2026-08-30) | `.github/workflows/ci-enforced.yml:614,620` `./tests/framework/test_runner.sh \|\| true` | VERIFIED | FIXED on \#1489 (WP-Q6.11) |
 | F8 | LOW | C11 | The framework-invariant test re-runs every regression suite, about 147 s per pass (BA-F17) | `tests/regression/test_test_framework_invariants.sh:26`; 147 s measured 2026-08-30 | READ | WP-Q6.12 |
-| F9 | HIGH | C1 | `~/Drop` and `~/Safe` are no longer managed by the iCloud links (BA-F5) | `defaults/run_before_macos-icloud-symlinks.sh.tmpl:141-149` lists 7 of the old 9 | READ | FIXED on \#1489 (WP-I1, D25) |
+| F9 | HIGH | C1 | `~/Drop` and `~/Safe` are no longer managed by the iCloud links (BA-F5) | `defaults/run_before_macos-icloud-symlinks.sh.tmpl:141-149` lists 7 of the old 9 | READ | FIXED on \#1489 (WP-I1, D32) |
 | F10 | MEDIUM | C6 | The iCloud drift tests hard-code the candidate list instead of deriving it (BA-F7) | `tests/regression/test_macos_icloud_symlinks_safety.sh:244`; `..._manifest.sh:37` | READ | FIXED on \#1489 (WP-I1) |
 | F11 | MEDIUM | C15 | No `dot` surface or doctor check reports which iCloud folders are linked (BA-F8) | no `icloud` match in `plugins/` or `scripts/diagnostics/` | READ | FIXED on \#1489 (WP-I1) |
 | F12 | LOW | C15 | The iCloud script promises a summary it never prints, never caps its log, and creates its state directory before the opt-outs (BA-F13, F14, F15) | template lines 59, 96, 255 | READ | FIXED on \#1489 (WP-I1) |
@@ -653,7 +653,7 @@ Ships the REPO-STANDARD install phase plus the open branch-audit fixes. No calle
 
 #### WP-I1. iCloud links converge, report and cover all nine folders
 
-- **State:** IN REVIEW (#1489: F9, F10, F11 and F12 fixed; Drop and Safe per D25)
+- **State:** IN REVIEW (#1489: F9, F10, F11 and F12 fixed; Drop and Safe per D32)
 - **Problem:** F9: `Drop` and `Safe` missing (`defaults/run_before_macos-icloud-symlinks.sh.tmpl:141-149`); F10: drift tests hard-code the list (`test_macos_icloud_symlinks_safety.sh:244`, `test_macos_icloud_symlinks_manifest.sh:37`); F11: no `dot` surface; F12: no tally, unbounded log, `mkdir -p "$LOG_DIR"` at line 96 before the opt-outs.
 - **Change:** first derive both tests' lists by parsing `CANDIDATES` from the template and asserting set inclusion both ways against the rendered `.chezmoiignore` Darwin block; then add `Drop` and `Safe` (D5); add `dot system icloud status` and `link` (or the closest ADR-020 verb) plus a `doctor-check` row reporting linked, skipped and unlinked counts, explaining native Desktop and Documents sync; print a counted summary; cap the log at a size; move `mkdir` below the opt-outs.
 - **Files:** the template, the two regression tests, `tests/unit/misc/test_macos_icloud_symlinks.sh`, `plugins/system/dot-plugin.toml`, `plugins/doctor/`.
@@ -669,7 +669,7 @@ dot system icloud link               # write, converges now
 - **Gate:** Reliability Gate (regression suites).
 - **Breaking:** none; two more folders become symlinks only when empty or absent, as the safety matrix already enforces.
 - **Rollback:** remove the two names; existing symlinks stay and point at iCloud.
-- **Effort:** M · **Depends on:** D25 (made) · **Owner:** Sebastien Rousseau
+- **Effort:** M · **Depends on:** D32 (made) · **Owner:** Sebastien Rousseau
 
 #### WP-Q6.11. Stop discarding suite failures in CI
 
