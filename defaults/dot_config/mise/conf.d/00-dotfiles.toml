@@ -170,13 +170,9 @@ uv = "0.13.7"
 # uv builds aider's environment on 3.12 regardless of the default Python.
 "pipx:aider-chat" = { version = "0.86.2", uvx_args = "--python 3.12" }
 
-# Rust tools
-# ssg (Static Site Generator) builds the static websites: each site's
-# `make build` runs it, and a site built with a stale copy differs from what
-# its repository commits. Pinned here so every machine builds with the same
-# release, not in config.toml, which only one machine sees. `cargo:` builds it
-# from crates.io with rustup's toolchain; an exact pin installs whatever its age.
-"cargo:ssg" = "0.0.77"
+# Rust tools: none here. A `cargo:` tool compiles from source on every fresh
+# install (ssg took 8 minutes of the README drill's 20); ssg lives in
+# 10-static-sites.toml, deployed with features.static_sites.
 
 # AI tools
 # "npm:@anthropic-ai/claude-code" = "latest"  # disabled 2026-06-04: npm 11 skips the platform-native optionalDependency on global installs, breaking the binary. Use Anthropic's native installer instead (~/.local/bin/claude, self-updating).

@@ -114,6 +114,9 @@ lib/**
 .config/zellij
 .config/zellij/**
 {{- end }}
+{{- if not .features.static_sites }}
+.config/mise/conf.d/10-static-sites.toml
+{{- end }}
 
 {{- if eq .chezmoi.os "darwin" }}
 # DO NOT let chezmoi manage these macOS home folders. The former symlink_*.tmpl

@@ -18,6 +18,7 @@ This file documents all notable changes to this project.
 - `version-sync.sh` keeps a line marked `version-sync:keep` instead of excluding whole files, so the 22 files once skipped follow the release everywhere else.
 - `~/Drop` and `~/Safe` link to iCloud Drive again.
 - No workflow discards the test suite's exit code; Compliance Guard refuses `|| true` on a suite run.
+- ssg is pinned in its own mise file, `~/.config/mise/conf.d/10-static-sites.toml`, deployed only with the new `features.static_sites` flag: mise compiles it from source, about 8 minutes, which put the README drill over its budget. A host that builds the static websites sets `static_sites = true` under `[data.features]` before applying, or `ssg` drops off its PATH.
 
 ### Fixed
 

@@ -57,6 +57,12 @@ zellij = false
 #   rust_dev_tools = true
 rust_dev_tools = false
 
+# The static-site toolchain (ssg, compiled from source by mise: about 8
+# minutes), for the hosts that build the static websites. Enable per host
+# under [data.features] in that host's chezmoi config, as above:
+#   static_sites = true
+static_sites = false
+
 # GUI apps from Brewfile.cask (macOS): 32 casks, mactex alone about 5 GB,
 # 6 to 17 minutes of --provision. Brewfile.cli is always installed. Enable
 # per host in ~/.config/chezmoi/chezmoi.toml:
