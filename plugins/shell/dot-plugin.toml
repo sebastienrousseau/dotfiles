@@ -6,7 +6,7 @@
 schema = "cli/manifest.v1"
 name = "shell"
 domain = "shell"
-version = "0.2.561"
+version = "0.2.562"
 summary = "aliases, history, startup caches"
 default = "status"
 

@@ -16,10 +16,10 @@ directory. The archive
 carries SLSA build provenance (keyless, via Fulcio + Rekor):
 
 ```bash
-gh release download v0.2.561 --repo sebastienrousseau/dotfiles --pattern 'dot-*.tar.gz'
-gh attestation verify dot-0.2.561.tar.gz --repo sebastienrousseau/dotfiles
-tar -xzf dot-0.2.561.tar.gz
-make -C dot-0.2.561 install PREFIX=/usr/local
+gh release download v0.2.562 --repo sebastienrousseau/dotfiles --pattern 'dot-*.tar.gz'
+gh attestation verify dot-0.2.562.tar.gz --repo sebastienrousseau/dotfiles
+tar -xzf dot-0.2.562.tar.gz
+make -C dot-0.2.562 install PREFIX=/usr/local
 ```
 
 [`release-install-smoke.yml`](../../../.github/workflows/release-install-smoke.yml)
