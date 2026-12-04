@@ -53,7 +53,11 @@ assert_contains ", exit 0" "$("$DOT" system status)" "and exited 0"
 sed 's/^/    /' "$STATE/last-run.log" 2>/dev/null || true
 
 test_start "off_removes_the_job"
-"$DOT" system schedule set off >/dev/null
+# last-run is the job's last write, but the job holds the system lock until
+# its process exits: `set off` waits for it rather than meeting "busy".
+rc=0
+DOT_LOCK_WAIT=60 "$DOT" system schedule set off >/dev/null || rc=$?
+assert_equals "0" "$rc" "set off succeeds once the run lets go of the lock"
 assert_contains "not loaded" "$("$DOT" system schedule list)" "the scheduler no longer has it"
 
 echo ""
