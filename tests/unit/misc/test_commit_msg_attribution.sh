@@ -14,10 +14,10 @@ HOOK="${COMMIT_MSG_HOOK:-$REPO_ROOT/defaults/dot_config/git/hooks/executable_com
 # which resolves symlinks such as macOS's /var, with $HOME.
 WORK="$(cd "$(mktemp -d "${TMPDIR:-/tmp}/commit-msg-attr.XXXXXX")" && pwd -P)"
 trap 'rm -rf "$WORK"' EXIT
-# The retired footer's file, present as on a machine that still has it:
-# the hook must ignore it.
+# The retired footer's file, present as on a machine that still has it,
+# with the "---" line the real one opens with: the hook must ignore it.
 mkdir -p "$WORK/home/.euxis/data/config/branding" "$WORK/home/Code/Forks"
-printf 'SIG LINE ONE\nSIG LINE TWO\n' >"$WORK/home/.euxis/data/config/branding/signature.txt"
+printf -- '---\nSIG LINE ONE\nSIG LINE TWO\n' >"$WORK/home/.euxis/data/config/branding/signature.txt"
 
 # repo_with <dir> <url...>: a fresh repository at <dir> with one remote per
 # URL; prints it.
