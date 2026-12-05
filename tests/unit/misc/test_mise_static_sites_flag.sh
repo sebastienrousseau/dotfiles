@@ -16,11 +16,18 @@ source "$SCRIPT_DIR/../../framework/assertions.sh"
 BASE="$REPO_ROOT/defaults/dot_config/mise/conf.d/00-dotfiles.toml"
 SITES="$REPO_ROOT/defaults/dot_config/mise/conf.d/10-static-sites.toml"
 
+# tools FILE: the [tools] table as mise reads it, one `name=version` a line.
+tools() {
+  python3 -c 'import sys, tomllib
+for k, v in tomllib.load(open(sys.argv[1], "rb")).get("tools", {}).items():
+    print(f"{k}={v}")' "$1"
+}
+
 test_start "base_mise_config_compiles_nothing"
-assert_equals "0" "$(grep -cE '^"cargo:' "$BASE" || true)" "no cargo: tool in the base config"
+assert_equals "" "$(tools "$BASE" | awk -F= '$1 ~ /^cargo:/ {print $1}')" "no cargo: tool in the base config"
 
 test_start "ssg_is_pinned_in_the_static_sites_file"
-assert_file_contains "$SITES" '"cargo:ssg" = "0.0.77"' "ssg keeps its pin"
+assert_equals "cargo:ssg=0.0.77" "$(tools "$SITES" | awk '/^cargo:ssg=/')" "ssg keeps its pin"
 
 WORK="$(mktemp -d "${TMPDIR:-/tmp}/dot-static-sites.XXXXXX")"
 trap 'rm -rf "$WORK"' EXIT
