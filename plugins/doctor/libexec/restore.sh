@@ -151,7 +151,7 @@ create_backup() {
     if [[ -e "$f" ]]; then
       rel_path="${f#"$HOME"/}"
       mkdir -p "$backup_path/$(dirname "$rel_path")"
-      cp -r "$f" "$backup_path/$rel_path" 2>/dev/null || true
+      cp -R "$f" "$backup_path/$rel_path" 2>/dev/null || true
     fi
   done
 
@@ -182,7 +182,7 @@ restore_latest() {
     rel_path="${item#"$backup_path"/}"
     target="$HOME/$rel_path"
     mkdir -p "$(dirname "$target")"
-    cp -r "$item" "$target"
+    cp -R "$item" "$target"
     log_success "Restored: $rel_path"
   done < <(find "$backup_path" -mindepth 1 -maxdepth 1 -print0)
 }

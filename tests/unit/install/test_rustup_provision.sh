@@ -57,8 +57,10 @@ env -i HOME="$WORK/cz" PATH="$STUBS:$PATH" chezmoi --config "$WORK/cz/chezmoi.to
 
 # run [VAR=value...]: a fresh HOME, then the rendered script. Sets RC and OUT.
 run() {
-  local home="$WORK/home.$RANDOM"
-  mkdir -p "$home"
+  # mktemp, not $RANDOM: a reused home keeps the rustup an earlier run
+  # installed, and the run takes the update path instead.
+  local home
+  home="$(mktemp -d "$WORK/home.XXXXXX")"
   [[ -n "${STANDALONE:-}" ]] && mkdir -p "$home/.cargo/bin" && cp "$WORK/rustup.stub" "$home/.cargo/bin/rustup"
   : >"$CALLS"
   RC=0

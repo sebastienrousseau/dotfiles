@@ -13,7 +13,7 @@ for script in "$bin_dir"/executable_*; do
   [[ -e "$script" ]] || continue
   [[ -d "$script" ]] && continue
   # Skip non-shell files
-  head -1 "$script" | grep -q 'bash\|sh' || continue
+  grep -q 'bash\|sh' < <(head -1 "$script") || continue
   bash -n "$script" || {
     printf 'FAIL: %s\n' "$script" >&2
     exit 1

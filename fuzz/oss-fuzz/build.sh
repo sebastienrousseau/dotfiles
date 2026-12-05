@@ -118,6 +118,6 @@ compile_native_go_fuzzer \
 # the binary. OSS-Fuzz picks them up automatically.
 for corpus in *_seed_corpus; do
   if [[ -d "$corpus" ]]; then
-    cp -r "$corpus" "$OUT/"
+    cp -R "$corpus" "$OUT/"
   fi
 done

@@ -136,12 +136,15 @@ else
 fi
 
 # --- 🏛️ 5. Signature Guard ---
-if echo "$STAGED_FILES" | grep -q "^README.md$"; then
+# check_readme_signature: when README.md is staged, make sure it ends with
+# the signature lines, adding them if they are missing.
+check_readme_signature() {
+  grep -qxF README.md <<<"$STAGED_FILES" || return 0
   echo -n "   🏛️  Checking README signature... "
   EXPECTED_ARCHITECT='**THE ARCHITECT** ᛫ [Sebastien Rousseau](https://sebastienrousseau.com)'
   EXPECTED_ENGINE='**THE ENGINE** ᛞ [EUXIS](https://github.com/sebastienrousseau/euxis) ᛫ Enterprise Unified Execution Intelligence System'
   README_CONTENT=$(git show :README.md 2>/dev/null || cat README.md)
-  if echo "$README_CONTENT" | grep -qF "$EXPECTED_ARCHITECT" && echo "$README_CONTENT" | grep -qF "$EXPECTED_ENGINE"; then
+  if grep -qF "$EXPECTED_ARCHITECT" <<<"$README_CONTENT" && grep -qF "$EXPECTED_ENGINE" <<<"$README_CONTENT"; then
     printf '%b\\n' "${GREEN}PASSED${NC}"
   else
     # Auto-add the signature footer before ## License (or at EOF)
@@ -169,7 +172,8 @@ if echo "$STAGED_FILES" | grep -q "^README.md$"; then
     git add README.md
     printf '%b\\n' "${GREEN}FIXED${NC} (auto-added)"
   fi
-fi
+}
+check_readme_signature
 
 echo ""
 if [[ $FAILED -eq 1 ]]; then
@@ -177,6 +181,6 @@ if [[ $FAILED -eq 1 ]]; then
   printf '%b\\n' "   (Use --no-verify to bypass if absolutely necessary)"
   exit 1
 else
-  printf '%b\n' "${GREEN}${BOLD}✅ Audit passed.${NC} v0.2.562 standards maintained."
+  printf '%b\n' "${GREEN}${BOLD}✅ Audit passed.${NC} v0.2.563 standards maintained."
   exit 0
 fi

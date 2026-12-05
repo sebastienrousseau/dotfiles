@@ -171,13 +171,15 @@ jobs:
           persist-credentials: false
       # The npm package is the bootstrap installer (dotfiles-install), not
       # dot itself: the leg checks the package's version and that the
-      # installer runs.
+      # installer runs. The package has no dependencies, so installing the
+      # tarball packed here fetches nothing; --offline makes npm fail rather
+      # than reach the registry if that ever changes (docs/security/SCORECARD.md).
       - name: Pack and install globally into a scratch prefix
         run: |
           set -euo pipefail
           prefix="$RUNNER_TEMP/npm"
           npm pack --pack-destination "$RUNNER_TEMP"
-          npm install -g --prefix "$prefix" "$RUNNER_TEMP"/sebastienrousseau-dotfiles-"$VERSION".tgz
+          npm install -g --offline --prefix "$prefix" "$RUNNER_TEMP"/sebastienrousseau-dotfiles-"$VERSION".tgz
           "$prefix/bin/dotfiles-install" --help >/dev/null
           echo "NPM_PREFIX=$prefix" >>"$GITHUB_ENV"
       - name: Check the installed version

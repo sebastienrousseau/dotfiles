@@ -137,7 +137,7 @@ apply_catppuccin_theme() {
   gsettings set org.gnome.desktop.interface cursor-theme "$cursor_theme"
 
   # Apply color scheme (GNOME 42+)
-  if gsettings list-keys org.gnome.desktop.interface | grep -q "color-scheme"; then
+  if grep -q "color-scheme" < <(gsettings list-keys org.gnome.desktop.interface); then
     log "Setting color scheme to: $color_scheme"
     gsettings set org.gnome.desktop.interface color-scheme "$color_scheme"
   fi
@@ -150,7 +150,7 @@ apply_catppuccin_theme() {
   if [ -n "$shell_theme" ]; then
     # Check if user-theme extension is enabled
     if command -v gnome-extensions &>/dev/null; then
-      if gnome-extensions list --enabled | grep -q "user-theme"; then
+      if grep -q "user-theme" < <(gnome-extensions list --enabled); then
         log "Setting GNOME Shell theme to: $shell_theme"
         gsettings set org.gnome.shell.extensions.user-theme name "$shell_theme"
       else
@@ -291,7 +291,7 @@ show_current_theme() {
   echo "  Icon Theme: $(gsettings get org.gnome.desktop.interface icon-theme)"
   echo "  Cursor Theme: $(gsettings get org.gnome.desktop.interface cursor-theme)"
   echo "  Shell Theme: $(gsettings get org.gnome.shell.extensions.user-theme name 2>/dev/null || echo "'Not set or extension not available'")"
-  if gsettings list-keys org.gnome.desktop.interface | grep -q "color-scheme"; then
+  if grep -q "color-scheme" < <(gsettings list-keys org.gnome.desktop.interface); then
     echo "  Color Scheme: $(gsettings get org.gnome.desktop.interface color-scheme)"
   fi
 }

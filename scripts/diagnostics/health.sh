@@ -398,7 +398,7 @@ _health_check_signing() {
 
   if [[ "$signing_format" == "ssh" ]] && [[ -n "$signing_key" ]] && [[ -f "${signing_key/#\~/$HOME}" ]] && [[ -f "${allowed_signers/#\~/$HOME}" ]]; then
     check "Git signing" "pass" "ssh"
-  elif gpg --list-secret-keys 2>/dev/null | grep -q sec; then
+  elif grep -q sec < <(gpg --list-secret-keys 2>/dev/null); then
     check "GPG keys" "pass"
   else
     check "GPG keys" "warn" "No secret keys"
