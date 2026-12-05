@@ -7,7 +7,7 @@ purpose. Skim it once and you should be able to answer:
 - **Where are the `dot_*` files?** → under `defaults/`. `.chezmoiroot` points chezmoi at `defaults/`, so a `defaults/dot_X` source file deploys to `~/.X` on apply. Same for `executable_*` (gains `+x`), `private_*` (`0600`), `run_onchange_*` (re-runs when source changes).
 - **What's the framework vs. the maintainer's personal config?** → Everything under `bin/`, `plugins/`, `scripts/`, `install/`, `tools/`, `lib/`, and `defaults/.chezmoitemplates/` is framework code. Everything under `defaults/dot_config/`, `defaults/dot_warp/`, `defaults/private_dot_ssh/` is user-facing default configuration.
 
-The Debian/aws-cli-style root layout shipped in **v0.2.503**:
+The Debian/aws-cli-style root layout shipped in **v0.2.503**: <!-- version-sync:keep -->
 `bin/` (dispatcher), `lib/` (shared bash libs), `defaults/`
 (all chezmoi-tracked source files, rebased via
 `.chezmoiroot`). Repo root now hosts only project/CI/docs paths.
@@ -103,4 +103,4 @@ stale state in `~/.config/chezmoi/`.
 - `scripts/README.md` — map of the `scripts/` subtree.
 - `CONTRIBUTING.md` — code-style + commit-message + signing requirements.
 - `CLAUDE.md` — AI-assistant guidelines (the canonical source for `dot agent context apply`).
-- `docs/operations/ROADMAP_V0_2_503.md`: the v0.2.503 reorganisation plan (a historical record).
+- `docs/operations/ROADMAP_V0_2_503.md`: the v0.2.503 reorganisation plan (a historical record). <!-- version-sync:keep -->

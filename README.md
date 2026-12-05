@@ -14,7 +14,7 @@
 
 <p align="center">
   <a href="https://github.com/sebastienrousseau/dotfiles/actions"><img src="https://img.shields.io/github/actions/workflow/status/sebastienrousseau/dotfiles/ci.yml?style=for-the-badge&logo=githubactions&logoColor=white" alt="Build" /></a>
-  <a href="https://github.com/sebastienrousseau/dotfiles/releases/latest"><img src="https://img.shields.io/badge/Version-v0.2.561-blue?style=for-the-badge&logo=semanticrelease&logoColor=white" alt="Version" /></a>
+  <a href="https://github.com/sebastienrousseau/dotfiles/releases/latest"><img src="https://img.shields.io/badge/Version-v0.2.562-blue?style=for-the-badge&logo=semanticrelease&logoColor=white" alt="Version" /></a>
   <a href="https://www.npmjs.com/package/@sebastienrousseau/dotfiles"><img src="https://img.shields.io/npm/v/@sebastienrousseau/dotfiles?style=for-the-badge&logo=npm&logoColor=white&label=npm" alt="npm" /></a>
   <a href="https://doc.dotfiles.io/"><img src="https://img.shields.io/badge/Manual-doc.dotfiles.io-66c2a5?style=for-the-badge&labelColor=555555" alt="Manual" /></a>
   <a href="https://github.com/sebastienrousseau/dotfiles/releases"><img src="https://img.shields.io/github/downloads/sebastienrousseau/dotfiles/total?style=for-the-badge&logo=github&logoColor=white" alt="Downloads" /></a>
@@ -45,8 +45,8 @@ The installer is pinned to a release and does not run unless its SHA-256
 matches the one below ([why](docs/security/INSTALL_VERIFICATION.md)):
 
 ```bash
-installer_dir="$(mktemp -d)" && curl -fsSLo "$installer_dir/dotfiles-install.sh" https://github.com/sebastienrousseau/dotfiles/releases/download/v0.2.561/dotfiles-install-0.2.561.sh
-echo "0075e0c3a416659e05a10e618bdaf0fe83822b0fbe3499eede9215d743edd100  $installer_dir/dotfiles-install.sh" | $(command -v sha256sum || echo shasum -a 256) -c - && bash "$installer_dir/dotfiles-install.sh" --provision
+installer_dir="$(mktemp -d)" && curl -fsSLo "$installer_dir/dotfiles-install.sh" https://github.com/sebastienrousseau/dotfiles/releases/download/v0.2.562/dotfiles-install-0.2.562.sh
+echo "045c438306703c33b4ac41f532802ac4e1e759e25e5ff248d455b3b5e35d0b33  $installer_dir/dotfiles-install.sh" | $(command -v sha256sum || echo shasum -a 256) -c - && bash "$installer_dir/dotfiles-install.sh" --provision
 ```
 
 It needs `git` and `curl`, clones the release to `~/.dotfiles`, applies
@@ -108,7 +108,7 @@ satellites that ship inside it and version with it. The version
 number in `defaults/.chezmoidata.toml` is the compatibility contract:
 CI's `Generators / version-consistency` job checks it against every
 human-visible version surface (among them `package.json`, `bin/dot`,
-the man page, the `bento` banner, this README's badge, `CLAUDE.md`
+the `bento` banner, this README's badge, `CLAUDE.md`
 and [`AGENTS.md`](AGENTS.md)) on every push to `main`.
 
 | Component | What it is | Use case |
@@ -128,7 +128,7 @@ and [`AGENTS.md`](AGENTS.md)) on every push to `main`.
 bash "$installer_dir/dotfiles-install.sh"  # after the verified download above
 
 # Only the dot CLI, from the attested release archive
-gh release download v0.2.561 --repo sebastienrousseau/dotfiles --pattern 'dot-*.tar.gz'
+gh release download v0.2.562 --repo sebastienrousseau/dotfiles --pattern 'dot-*.tar.gz'
 
 # The Go satellites are (re)built on apply by
 #   defaults/run_onchange_24-build-dot-ui.sh.tmpl
@@ -314,7 +314,7 @@ and [`benches/`](benches/).
 | **Themes** | 296 wallpaper-derived themes, dark and light paired; `dot theme`, `dot theme toggle`, `dot theme family`, `dot theme sync` with the OS appearance; `dot theme wallpaper set rotate` and `dot theme wallpaper set sync`. See [Wallpaper-driven themes](docs/manual/01-concepts/03-theme-engine.md#wallpaper-driven-themes). |
 | **Fleet and remote** | `dot fleet` status, drift, events, namespace, RBAC enforce mode; `dot fleet apply` runs `dot sync` (or a custom `--cmd`) on every host in `fleet.toml`; `dot fleet push` deploys the environment to a fresh host over SSH; `dot config export` builds an offline archive. |
 | **Diagnostics** | `dot doctor` (deep audit, `--ai` analysis), `dot doctor status` dashboard, `dot doctor score`, `dot security score show`, `dot fleet drift`, `dot doctor snapshot new`, `dot doctor metric list` (JSONL observability), `dot shell history list`, `dot tool list --packages`. |
-| **Distribution** | Release archives with a `PREFIX` / `DESTDIR` Makefile, man page (`share/man/man1/dot.1`), generated completions, Homebrew tap, Scoop bucket, AUR, npm, Nix; `dot config uninstall` removes the managed environment. |
+| **Distribution** | Release archives with a `PREFIX` / `DESTDIR` Makefile, man pages generated at build and install time (`dot.1` and one `dot-<domain>.1` per domain), generated completions, Homebrew tap, Scoop bucket, AUR, npm, Nix; `dot config uninstall` removes the managed environment. |
 
 ---
 
@@ -325,7 +325,7 @@ and [`benches/`](benches/).
 
 ```toml
 # defaults/.chezmoidata.toml — repo-wide defaults, schema-checked in CI
-dotfiles_version = "0.2.561"
+dotfiles_version = "0.2.562"
 
 [features]
 alias_wrapper = false   # confirm destructive aliases
@@ -574,8 +574,8 @@ corpus lives beside the harnesses under
   ([`cross-platform-test.yml`](.github/workflows/cross-platform-test.yml)).
 - **Generators cannot drift:** the command index is regenerated
   from the plugin manifests (through the command table) and diffed;
-  every version surface (among them `package.json`, `bin/dot`, the
-  man page, `lib/dot/bento.sh`, this README's badge, `CLAUDE.md` and
+  every version surface (among them `package.json`, `bin/dot`,
+  `lib/dot/bento.sh`, this README's badge, `CLAUDE.md` and
   [`AGENTS.md`](AGENTS.md)) is checked against
   `.chezmoidata.toml`; `.chezmoidata.toml` itself is validated
   against its JSON Schema. `dot agent context check` does the same for the
@@ -778,7 +778,8 @@ and rebuilds on every change from [`docs/manual/`](docs/manual/).
   to `v1`. Generated artefacts that other tools consume
   (`themes.toml`, shell completions, [`AGENTS.md`](AGENTS.md) and the harness
   stubs, the command index) are produced by generators whose output
-  is diffed in CI; a behavioural change to what a generator emits is
+  is diffed in CI (the shell completions and man pages are generated at
+  build and install time and checked in CI); a behavioural change to what a generator emits is
   treated as breaking and recorded in the changelog even when no
   command-line flag moves. The human-facing text of `dot --help`,
   `version`, `doctor`, `perf`, and `health` is pinned by golden

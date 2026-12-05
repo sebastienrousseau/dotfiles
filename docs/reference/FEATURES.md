@@ -17,6 +17,7 @@ These flags control shell behavior and terminal tools.
 | `zellij` | `false` | Deploy the Zellij multiplexer config (`~/.config/zellij`) |
 | `gui_apps` | `false` | Install the GUI apps in `Brewfile.cask` on macOS `--provision`: 32 casks (terminals, editors, utilities, mactex), 6 to 17 minutes of downloads. `Brewfile.cli` is always installed. |
 | `rust_dev_tools` | `false` | Build the Rust development tools on `--provision`: cargo-edit, cargo-watch, cargo-audit, cargo-outdated, cargo-expand, cargo-nextest and cargo-deny, compiled from source (about 16 minutes). stylua and cargo-update are always installed. |
+| `static_sites` | `false` | Deploy the static-site toolchain (ssg, pinned in `~/.config/mise/conf.d/10-static-sites.toml`) for the hosts that build the static websites. mise compiles ssg from source, about 8 minutes. |
 | `ai_theme_sync` | `true` | Let `dot-theme-sync` update AI CLI appearance settings to match the theme |
 
 Each AI CLI can be opted out on its own under `[features.ai_theme_providers]`: `codex`, `claude`, `gemini`, `agy`, `qwen`, `opencode` (all `true` by default).

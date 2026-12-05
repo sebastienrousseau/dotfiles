@@ -8,6 +8,6 @@ This file mirrors `scripts/dot/data/alias-deprecations.tsv`, the record `dot she
 
 | Alias | Replacement | Remove In | Note |
 |-------|-------------|-----------|------|
-| `dlogsf` | `dklf` | `v0.2.487` | Removed duplicate logs-follow alias. The alias itself is already gone from the alias sources; only the record remains. |
+| `dlogsf` | `dklf` | `v0.2.487` | Removed duplicate logs-follow alias. The alias itself is already gone from the alias sources; only the record remains. <!-- version-sync:keep --> |
 
 No other alias is currently kept for backwards compatibility.

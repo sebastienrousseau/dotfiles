@@ -35,6 +35,12 @@ unset XDG_CACHE_HOME XDG_DATA_HOME XDG_CONFIG_HOME XDG_STATE_HOME XDG_RUNTIME_DI
 # ZDOTDIR the same way: with it inherited, a `zsh -i` under a sandboxed HOME
 # (prewarm.sh starts one) loaded the developer's whole interactive config.
 unset ZDOTDIR
+# And the developer's SSH agent. Theirs may be Secretive, which signs only
+# after a Touch ID prompt, and their git config signs every commit: a test's
+# fixture commit then waited on a prompt nobody saw until its timeout (the
+# push script exports that socket). CI runners have no agent; a test that
+# needs one starts or names its own.
+unset SSH_AUTH_SOCK
 # A test run from a hook in a linked worktree must not write into the real
 # repository; see git_env.sh.
 # shellcheck source=git_env.sh disable=SC1091

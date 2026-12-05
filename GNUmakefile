@@ -57,23 +57,21 @@ $(BUILDDIR)/man/man1/dot.1: lib/dot/data/commands.txt schemas/cli/flags.json too
 $(BUILDDIR)/completions/_dot: lib/dot/data/commands.txt tools/docs/gen_completions.py tools/docs/generate-completions.sh
 	bash ./tools/docs/generate-completions.sh --outdir "$(BUILDDIR)/completions"
 
-install: all ## Install into $(DESTDIR)$(PREFIX) (FHS layout)
-	bash ./tools/release/stage-dot.sh "$(DESTDIR)$(LIBEXECDIR)"
-	$(INSTALL) -d "$(DESTDIR)$(BINDIR)" "$(DESTDIR)$(MANDIR)/man1" "$(DESTDIR)$(DOCDIR)" \
-	  "$(DESTDIR)$(BASHCOMPDIR)" "$(DESTDIR)$(ZSHCOMPDIR)" "$(DESTDIR)$(FISHCOMPDIR)"
-	ln -sfn "$(DOT_LINK)" "$(DESTDIR)$(BINDIR)/dot"
-	@test -x "$(DESTDIR)$(BINDIR)/dot" || { echo "error: $(DESTDIR)$(BINDIR)/dot -> $(DOT_LINK) does not resolve; set DOT_LINK" >&2; exit 1; }
-	$(INSTALL_DATA) "$(BUILDDIR)"/man/man1/dot*.1 "$(DESTDIR)$(MANDIR)/man1/"
-	$(INSTALL_DATA) "$(BUILDDIR)/completions/dot" "$(DESTDIR)$(BASHCOMPDIR)/dot"
-	$(INSTALL_DATA) "$(BUILDDIR)/completions/_dot" "$(DESTDIR)$(ZSHCOMPDIR)/_dot"
-	$(INSTALL_DATA) "$(BUILDDIR)/completions/dot.fish" "$(DESTDIR)$(FISHCOMPDIR)/dot.fish"
-	$(INSTALL_DATA) LICENSE-APACHE LICENSE-MIT README.md CHANGELOG.md "$(DESTDIR)$(DOCDIR)/"
+# install delegates to the release archive's own Makefile
+# (tools/release/Makefile.dist) on a freshly staged tree, so a checkout
+# install and an archive install place the same files
+# (tests/fixtures/install-tree.txt, WP-B3.4).
+DIST_VARS = PREFIX="$(PREFIX)" DESTDIR="$(DESTDIR)" BINDIR="$(BINDIR)" DATADIR="$(DATADIR)" \
+  MANDIR="$(MANDIR)" DOCDIR="$(DOCDIR)" LIBEXECDIR="$(LIBEXECDIR)" BASHCOMPDIR="$(BASHCOMPDIR)" \
+  ZSHCOMPDIR="$(ZSHCOMPDIR)" FISHCOMPDIR="$(FISHCOMPDIR)" INSTALL="$(INSTALL)" DOT_LINK="$(DOT_LINK)"
 
-uninstall: ## Remove everything `make install` placed
-	rm -f "$(DESTDIR)$(BINDIR)/dot"
-	rm -f "$(DESTDIR)$(MANDIR)/man1/dot.1" "$(DESTDIR)$(MANDIR)"/man1/dot-*.1
-	rm -f "$(DESTDIR)$(BASHCOMPDIR)/dot" "$(DESTDIR)$(ZSHCOMPDIR)/_dot" "$(DESTDIR)$(FISHCOMPDIR)/dot.fish"
-	rm -rf "$(DESTDIR)$(DOCDIR)" "$(DESTDIR)$(LIBEXECDIR)"
+install: ## Install into $(DESTDIR)$(PREFIX) (FHS layout)
+	rm -rf "$(BUILDDIR)/stage"
+	bash ./tools/release/stage-dot.sh "$(BUILDDIR)/stage/dot"
+	$(MAKE) -C "$(BUILDDIR)/stage/dot" -f Makefile install $(DIST_VARS)
+
+uninstall: ## Remove everything `make install` placed (the archive Makefile's list)
+	$(MAKE) -f tools/release/Makefile.dist uninstall $(DIST_VARS)
 
 installcheck: ## Prove the installed tree works with no source checkout
 	@set -e; \

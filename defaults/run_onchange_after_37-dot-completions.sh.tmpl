@@ -1,0 +1,46 @@
+#!/usr/bin/env bash
+# run_onchange_after_37-dot-completions.sh.tmpl
+# Generates the dot shell completions from the checkout's command table and
+# puts each where its shell looks, so `dot <Tab>` completes in bash, zsh,
+# fish and nushell. The scripts are build products and are not committed
+# (WP-B3.2); this is how a chezmoi install gets them. PowerShell's profile
+# generates its own (Microsoft.PowerShell_profile.ps1), on Windows too.
+{{- if ne .chezmoi.os "windows" }}
+{{- $tree := .chezmoi.workingTree }}
+
+set -euo pipefail
+
+# Input hashes baked in at render time, so an edit to any of them changes
+# this script and chezmoi runs it again.
+{{- range list "lib/dot/data/commands.txt" "schemas/cli/domains.json" "tools/docs/gen_completions.py" }}
+# {{ . }}: {{ include (joinPath $tree .) | sha256sum }}
+{{- end }}
+# Without python3 the script skips (exit 0) and chezmoi records it as run;
+# this line changes once python3 is installed, so the next apply generates.
+# python3: {{ if lookPath "python3" }}present{{ else }}absent{{ end }}
+
+DOTFILES_DIR={{ template "dotfiles-dir" . }}
+DATA="${XDG_DATA_HOME:-$HOME/.local/share}"
+CONFIG="${XDG_CONFIG_HOME:-$HOME/.config}"
+
+if ! command -v python3 >/dev/null 2>&1; then
+  echo "dot completions: python3 not found, skipping; dot <Tab> completes once it is installed."
+  exit 0
+fi
+
+tmp="$(mktemp -d)"
+trap 'rm -rf "$tmp"' EXIT
+python3 "$DOTFILES_DIR/tools/docs/gen_completions.py" --root "$DOTFILES_DIR" --outdir "$tmp"
+
+# place FILE DIR: move a generated script into DIR.
+place() {
+  mkdir -p "$2"
+  mv "$tmp/$1" "$2/$1"
+}
+place dot "$DATA/bash-completion/completions"
+place _dot "$DATA/zsh/completions"
+# A compiled copy of an older _dot (the stub this replaces) would shadow it.
+rm -f "$DATA/zsh/completions/_dot.zwc"
+place dot.fish "$CONFIG/fish/completions"
+place completions.nu "$CONFIG/nushell"
+{{- end }}

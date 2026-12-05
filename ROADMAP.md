@@ -4,6 +4,9 @@ This is the canonical roadmap for the dotfiles project. Other roadmap files in
 `docs/operations/` and `docs/archive/` are kept only as compatibility stubs and
 must link back here rather than carrying separate active plans.
 
+The work that delivers it, item by item with its tests, gates and current
+state, is in the [implementation plan](docs/IMPLEMENTATION-PLAN.md).
+
 Concrete work is tracked in
 [GitHub Issues](https://github.com/sebastienrousseau/dotfiles/issues) and
 [Milestones](https://github.com/sebastienrousseau/dotfiles/milestones). Shipped
@@ -93,7 +96,7 @@ These paths are retained for old links only:
 | `docs/operations/ROADMAP.md` | Redirects here |
 | `docs/operations/ROADMAP_2026.md` | Historical 2026 audit plan; redirected here |
 | `docs/operations/ARCHITECTURE_ROADMAP.md` | Historical architecture plan; redirected here |
-| `docs/operations/ROADMAP_V0_2_503.md` | Frozen v0.2.512 plan; redirected here |
+| `docs/operations/ROADMAP_V0_2_503.md` | Frozen v0.2.512 plan; redirected here <!-- version-sync:keep --> |
 | `docs/archive/LEGACY_ROADMAP.md` | Legacy archive; redirected here |
 
 ## How To Influence The Roadmap

@@ -83,28 +83,77 @@ jobs:
             sleep 10
           done
 
-      - name: Install, execute, and uninstall from an empty prefix
+      # The checker and the expected tree, at the released tag.
+      - name: Checkout the release's checker
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ steps.release.outputs.tag }}
+          path: src
+          persist-credentials: false
+
+      - name: Install, check the exact tree, execute, and uninstall
         env:
+          VERSION: ${{ steps.release.outputs.version }}
+        run: bash src/tools/ci/install-smoke.sh "dot-${VERSION}.tar.gz" "$VERSION"
+
+  # musl and BusyBox userland: the archive must install and run there too.
+  # Harden-Runner does not run inside a container job; this one only
+  # downloads the release, verifies its provenance and installs it into a
+  # temporary prefix.
+  clean-install-alpine:
+    name: Clean install / alpine-3.22
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    container: alpine:3.22@sha256:49340b346798875b5592e5d420241f2f9cfba5f47e62ebb1446a1b34734e898f
+    steps:
+      - name: Install the tools the smoke needs
+        shell: sh
+        run: apk add --no-cache bash make tar coreutils findutils grep sed git github-cli
+
+      - name: Resolve release
+        id: release
+        shell: bash
+        env:
+          EVENT_TAG: ${{ github.event.release.tag_name }}
+          INPUT_TAG: ${{ inputs.release_tag }}
+        run: |
+          set -euo pipefail
+          tag="${EVENT_TAG:-$INPUT_TAG}"
+          [[ "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          echo "version=${tag#v}" >> "$GITHUB_OUTPUT"
+
+      - name: Download published archive and verify its provenance
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ github.repository }}
+          TAG: ${{ steps.release.outputs.tag }}
           VERSION: ${{ steps.release.outputs.version }}
         run: |
           set -euo pipefail
-          tar -xzf "dot-${VERSION}.tar.gz"
-          package="$PWD/dot-${VERSION}"
-          root="$(mktemp -d)"
-          trap 'rm -rf "$root"' EXIT
+          asset="dot-${VERSION}.tar.gz"
+          for attempt in $(seq 1 30); do
+            if gh release download "$TAG" --repo "$REPOSITORY" --pattern "$asset" --clobber &&
+              gh attestation verify "$asset" --repo "$REPOSITORY"; then
+              exit 0
+            fi
+            if [[ "$attempt" -eq 30 ]]; then
+              echo "::error::$asset or its provenance was not available within five minutes"
+              exit 1
+            fi
+            sleep 10
+          done
 
-          make -C "$package" smoke
-          make -C "$package" install PREFIX=/usr/local DESTDIR="$root"
+      - name: Checkout the release's checker
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ steps.release.outputs.tag }}
+          path: src
+          persist-credentials: false
 
-          installed="$root/usr/local/bin/dot"
-          [[ -L "$installed" ]]
-          CHEZMOI_SOURCE_DIR="$root/usr/local/lib/dotfiles" \
-            DOTFILES_NONINTERACTIVE=1 NO_COLOR=1 \
-            "$installed" version | grep -F ".dotfiles ${VERSION}"
-          CHEZMOI_SOURCE_DIR="$root/usr/local/lib/dotfiles" \
-            DOTFILES_NONINTERACTIVE=1 NO_COLOR=1 \
-            "$installed" cli list --available --help >/dev/null
-
-          make -C "$package" uninstall PREFIX=/usr/local DESTDIR="$root"
-          [[ ! -e "$installed" ]]
-          [[ ! -e "$root/usr/local/lib/dotfiles" ]]
+      - name: Install, check the exact tree, execute, and uninstall
+        shell: bash
+        env:
+          VERSION: ${{ steps.release.outputs.version }}
+        run: bash src/tools/ci/install-smoke.sh "dot-${VERSION}.tar.gz" "$VERSION"

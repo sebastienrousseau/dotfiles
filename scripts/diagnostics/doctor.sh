@@ -575,6 +575,7 @@ _doctor_main() {
   _doctor_git_signing
   _doctor_update_tooling
   _doctor_symlinks
+  _doctor_icloud_links
   _doctor_portability
   _doctor_performance
   _doctor_summary

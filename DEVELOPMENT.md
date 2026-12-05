@@ -69,7 +69,7 @@ See [`CONTRIBUTING.md`](CONTRIBUTING.md#pre-commit-hooks) for what the
 The hook set mirrors CI: shellcheck, shfmt, hadolint, gitleaks,
 detect-secrets, checkov, conventional-commits, typos, actionlint,
 yamllint, markdownlint-cli2, luacheck, stylua, plus the repo-local
-drift gates (command index, man page, completions, version surfaces).
+drift gates (command index, version surfaces).
 
 ---
 
@@ -250,7 +250,7 @@ does not exist.
 | `deps-dev-validation.yml` | deps.dev / direct deps | `bash tools/ci/check-deps-dev.sh` | unrestricted | — |
 | `devcontainer-prebuild.yml` | Build Devcontainer Image | none: scheduled devcontainer image build | unrestricted | — |
 | `doc-drift.yml` | Generators / command-index | `make check-drift` (with jsonschema installed) | allow-listed | — |
-| `doc-drift.yml` | Generators / README template | `python3 tools/ci/check-readme-template.py --enforce && python3 tools/docs/gen_ecosystem.py --check && python3 tools/docs/gen_ci_gates.py --check` | allow-listed | — |
+| `doc-drift.yml` | Generators / README template | `python3 tools/ci/check-readme-template.py --enforce && python3 tools/docs/gen_ecosystem.py --check && python3 tools/docs/gen_ci_gates.py --check && python3 tools/ci/check-implementation-plan.py` | allow-listed | — |
 | `doc-drift.yml` | Generators / version-consistency | `bash scripts/verify-release-versions && python3 tools/ci/check-readme-toolchain.py` | allow-listed | — |
 | `doc-drift.yml` | Generators / man page | `make check-drift` (with jsonschema installed) | allow-listed | — |
 | `doc-drift.yml` | Generators / completions | `make check-drift` (with jsonschema installed) | allow-listed | — |
@@ -271,6 +271,11 @@ does not exist.
 | `govulncheck.yml` | govulncheck / ${{ matrix.dir }} | `govulncheck ./... in each Go module` | unrestricted | — |
 | `install-fuzz.yml` | Fuzz / install.sh | `bash fuzz/install/fuzz_install.sh` | unrestricted | — |
 | `install-fuzz.yml` | Open tracking issue on schedule failure | none: opens an issue when the scheduled run fails | unrestricted | — |
+| `install-routes.yml` | Install routes / archive | `bash tools/release/stage-dot.sh dot-<version>, then tar and zip it` | unrestricted | — |
+| `install-routes.yml` | Install routes / Homebrew | `bash tests/unit/release/test_install_routes.sh` (the render and version-check helpers) | unrestricted | — |
+| `install-routes.yml` | Install routes / Scoop | `bash tests/unit/release/test_install_routes.sh` (the render and version-check helpers) | unrestricted | — |
+| `install-routes.yml` | Install routes / Nix | `nix build .#dot && ./result/bin/dot --version` | unrestricted | — |
+| `install-routes.yml` | Install routes / npm | `npm pack, then npm install -g --prefix <scratch> on the tarball` | unrestricted | — |
 | `manual-publish.yml` | Validate Manual (fast — pandoc only) | `bash tools/docs/check-manual.sh && bash tools/docs/build-manual.sh` | unrestricted | — |
 | `manual-publish.yml` | Build Manual (9 formats) | `bash tools/docs/check-manual.sh && bash tools/docs/build-manual.sh` | unrestricted | — |
 | `manual-publish.yml` | Attach to Release | none: attaches the manual to a release | unrestricted | — |
@@ -301,7 +306,8 @@ does not exist.
 | `release-distribute-aur.yml` | Distribute AUR Package | none: publishes to the AUR on release | allow-listed | `AUR_SSH_KEY` |
 | `release-distribute-homebrew.yml` | Distribute Homebrew Formula | none: opens the tap pull request on release | allow-listed | `TAP_PUSH_TOKEN` |
 | `release-distribute-scoop.yml` | Distribute Scoop Manifest | none: updates the bucket on release | allow-listed | `TAP_PUSH_TOKEN` |
-| `release-install-smoke.yml` | Clean install / ${{ matrix.os }} | `make DESTDIR=/tmp/stage install installcheck uninstall` | unrestricted | — |
+| `release-install-smoke.yml` | Clean install / ${{ matrix.os }} | `bash tests/unit/release/test_install_tree.sh` (stages an archive, runs tools/ci/install-smoke.sh) | unrestricted | — |
+| `release-install-smoke.yml` | Clean install / alpine-3.22 | `bash tests/unit/release/test_install_tree.sh` (stages an archive, runs tools/ci/install-smoke.sh) | unrestricted | — |
 | `release-package-dot.yml` | Package dot CLI tarball + zip | none: builds and signs release archives (workflow_dispatch with dry_run builds without publishing) | unrestricted | — |
 | `reliability-gate.yml` | Reliability / ${{ matrix.os }} | `bash scripts/qa/reliability-audit.sh --with-integration` | unrestricted | — |
 | `reliability-gate.yml` | Examples Contract | `make examples` | unrestricted | — |
@@ -396,9 +402,7 @@ gated against drift. Never hand-edit the outputs:
 | `lib/dot/data/commands.txt`, `lib/dot/data/commands.json`, `plugins/<domain>/commands.txt` | `tools/ci/cli_command_table.py` | `core-contracts.yml` (`tools/ci/check-cli-contract.py`) |
 | `docs/manual/command-index.md` | `tools/docs/generate-command-index.sh` | `doc-drift.yml` |
 | `examples/command-reference.txt` | `tools/docs/generate-command-reference.sh` | `doc-drift.yml` |
-| `share/man/man1/dot.1` and one `dot-<domain>.1` per domain | `tools/docs/generate-manpage.sh` (prose in `tools/docs/man/dot.1.in`) | `doc-drift.yml` |
 | `share/powershell/DotCommands.psm1` | `tools/docs/gen_cmdlets.py` | `doc-drift.yml` |
-| `share/completions/zsh/_dot`, `defaults/dot_local/share/bash-completion/completions/dot` | `tools/docs/generate-completions.sh` → `dot cli completion show <shell>` | `doc-drift.yml` |
 | `AGENTS.md` and the per-harness stubs | `dot agent context apply` (from `CLAUDE.md`) | `dot agent context check` |
 
 ```bash
@@ -406,9 +410,31 @@ make generate     # regenerate everything
 make check-drift  # fail if anything is stale (what CI does)
 ```
 
-The release tarball generates the man page and all three completions
-at build time (`tools/release/stage-dot.sh`), so a packaged install can
-never ship a page that drifted from the CLI.
+The man pages, `dot.1` and one `dot-<domain>.1` per domain, are build
+products and are not committed (`share/man/man1/*.1` is ignored).
+`tools/docs/generate-manpage.sh` writes them from the command table
+(prose in `tools/docs/man/dot.1.in`): `make man` into `share/man/man1`,
+`make -f GNUmakefile` into `build/`, the release tarball
+(`tools/release/stage-dot.sh`) into the archive, and `chezmoi apply`
+into `~/.local/share/man/man1`
+(`defaults/run_onchange_after_36-dot-manpages.sh.tmpl`, rerun when an
+input changes). `doc-drift.yml` generates them and fails on a groff
+warning.
+
+The shell completions for bash, zsh, fish, nushell and PowerShell are
+build products too (`share/completions/` is ignored).
+`tools/docs/generate-completions.sh` writes all five from the command
+table: `make completions` into `share/completions/<shell>/`, the release
+tarball into the archive (and the bash, zsh and fish ones where an FHS
+install puts them), and `chezmoi apply` where each shell looks
+(`defaults/run_onchange_after_37-dot-completions.sh.tmpl`, rerun when an
+input changes). PowerShell's profile regenerates its own copy when the
+command table is newer (`scripts/dot/powershell/DotCompletion.ps1`), which
+is also how Windows gets it. `dot cli completion show <shell>` generates
+in a checkout and prints the staged copy in a packaged tree.
+`doc-drift.yml` generates all five and checks the bash, zsh and
+PowerShell ones parse. A packaged install can never ship a page or a
+completion that drifted from the CLI.
 
 ---
 
@@ -418,6 +444,15 @@ Versioning is SemVer-shaped (`0.2.PATCH` during 0.x), with a single
 source of truth: `dotfiles_version` in `defaults/.chezmoidata.toml`.
 Every human-visible version surface is checked against it by
 `scripts/verify-release-versions` on every push to `main`.
+
+`scripts/version-sync.sh` moves every reference to the release in the
+docs and scripts it scans. A line that names an older release on purpose
+(the version something shipped in, a pinned example tag, a third-party
+tool's version) ends in a `version-sync:keep` comment
+(`<!-- version-sync:keep -->` in Markdown prose, `# version-sync:keep` in
+a shell block): the sync leaves that line alone and `--verify` does not
+count it. Whole files are excluded only when they are history throughout
+(`CHANGELOG.md`, the scorecard log, `docs/operations/`).
 
 The stability axis and deprecation window are stated in the README;
 the short version is that the `dot` CLI's *output* is part of the
@@ -451,6 +486,11 @@ sigstore bundle, and attaches SLSA build provenance;
 `security-release.yml` adds the SPDX SBOM, the signed unified
 `ALL_SHA256SUMS` manifest and SLSA provenance;
 `release-distribute-*.yml` bump Homebrew, Scoop and AUR;
-`release-install-smoke.yml` proves a clean install on Linux and macOS.
+`release-install-smoke.yml` proves a clean install on Ubuntu, macOS and
+Alpine, and that `make install` placed exactly the paths in
+[`tests/fixtures/install-tree.txt`](tests/fixtures/install-tree.txt)
+(`tools/ci/install-smoke.sh`, `tools/ci/check-install-tree.sh`), and
+that `make uninstall` leaves no file behind; a checkout's `make install`
+and `make uninstall` run the same archive Makefile, so both trees match.
 Full diagram: [`docs/operations/RELEASE_PIPELINE.md`](docs/operations/RELEASE_PIPELINE.md).
 Consumer-side verification: [`pkg/VERIFY.md`](pkg/VERIFY.md).

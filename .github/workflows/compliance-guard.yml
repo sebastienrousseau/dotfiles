@@ -18,6 +18,8 @@ on:
       - '**.tmpl'
       - 'Dockerfile*'
       - '.gitattributes'
+      - '.github/workflows/**'
+      - 'tools/ci/check-suite-exit-codes.py'
 
 permissions:
   contents: read
@@ -207,6 +209,11 @@ jobs:
           fi
 
           echo "No insecure TLS patterns found"
+
+      # WP-Q6.11 (F7): a suite run ending in `|| true` is green whatever
+      # fails. Record the exit code or use continue-on-error instead.
+      - name: Check no workflow discards the test suite's exit code
+        run: python3 tools/ci/check-suite-exit-codes.py
 
       - name: Check for hardcoded credentials patterns
         run: |

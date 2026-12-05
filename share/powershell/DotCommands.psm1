@@ -709,6 +709,18 @@ function Get-DotShellHistory {
     dot shell history list @Arguments
 }
 
+function Get-DotSystemIcloudStatus {
+    <#
+    .SYNOPSIS
+    Which home folders link to iCloud Drive, and why not
+    .DESCRIPTION
+    Runs `dot system icloud status`: Which home folders link to iCloud Drive, and why not. Effect: read; arguments pass through.
+    #>
+    [CmdletBinding()]
+    param([Parameter(ValueFromRemainingArguments = $true)] [string[]] $Arguments = @())
+    dot system icloud status @Arguments
+}
+
 function Get-DotSystemSchedule {
     <#
     .SYNOPSIS
@@ -1309,6 +1321,18 @@ function Set-DotSecurityUsb {
     dot security usb apply @Arguments
 }
 
+function Set-DotSystemIcloud {
+    <#
+    .SYNOPSIS
+    Link every home folder that is safe to link now
+    .DESCRIPTION
+    Runs `dot system icloud apply`: Link every home folder that is safe to link now. Effect: write; arguments pass through.
+    #>
+    [CmdletBinding()]
+    param([Parameter(ValueFromRemainingArguments = $true)] [string[]] $Arguments = @())
+    dot system icloud apply @Arguments
+}
+
 function Set-DotSystemSchedule {
     <#
     .SYNOPSIS
@@ -1717,6 +1741,7 @@ Export-ModuleMember -Function @(
     'Get-DotShellAlias'
     'Get-DotShellAliasStatus'
     'Get-DotShellHistory'
+    'Get-DotSystemIcloudStatus'
     'Get-DotSystemSchedule'
     'Get-DotSystemStatus'
     'Get-DotTheme'
@@ -1767,6 +1792,7 @@ Export-ModuleMember -Function @(
     'Set-DotSecurityLock'
     'Set-DotSecurityTelemetry'
     'Set-DotSecurityUsb'
+    'Set-DotSystemIcloud'
     'Set-DotSystemSchedule'
     'Set-DotSystemSettings'
     'Set-DotTheme'

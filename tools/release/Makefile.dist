@@ -39,7 +39,7 @@ install:
 	cp .chezmoiroot "$(DESTDIR)$(LIBEXECDIR)/"
 	ln -sfn "$(DOT_LINK)" "$(DESTDIR)$(BINDIR)/dot"
 	@test -x "$(DESTDIR)$(BINDIR)/dot" || { echo "error: $(DESTDIR)$(BINDIR)/dot -> $(DOT_LINK) does not resolve; set DOT_LINK" >&2; exit 1; }
-	$(INSTALL_DATA) share/man/man1/dot.1 "$(DESTDIR)$(MANDIR)/man1/dot.1"
+	$(INSTALL_DATA) share/man/man1/dot*.1 "$(DESTDIR)$(MANDIR)/man1/"
 	$(INSTALL_DATA) share/bash-completion/completions/dot "$(DESTDIR)$(BASHCOMPDIR)/dot"
 	$(INSTALL_DATA) share/zsh/site-functions/_dot "$(DESTDIR)$(ZSHCOMPDIR)/_dot"
 	$(INSTALL_DATA) share/fish/vendor_completions.d/dot.fish "$(DESTDIR)$(FISHCOMPDIR)/dot.fish"
@@ -49,7 +49,7 @@ install:
 
 uninstall:
 	rm -f "$(DESTDIR)$(BINDIR)/dot"
-	rm -f "$(DESTDIR)$(MANDIR)/man1/dot.1"
+	rm -f "$(DESTDIR)$(MANDIR)/man1/dot.1" "$(DESTDIR)$(MANDIR)"/man1/dot-*.1
 	rm -f "$(DESTDIR)$(BASHCOMPDIR)/dot" "$(DESTDIR)$(ZSHCOMPDIR)/_dot" "$(DESTDIR)$(FISHCOMPDIR)/dot.fish"
 	rm -rf "$(DESTDIR)$(DOCDIR)" "$(DESTDIR)$(LIBEXECDIR)"
 

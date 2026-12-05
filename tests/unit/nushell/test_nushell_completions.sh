@@ -7,7 +7,11 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="${REPO_ROOT:-$(cd "$SCRIPT_DIR/../../.." && pwd)}"
 source "$SCRIPT_DIR/../../framework/assertions.sh"
 
-TARGET="$REPO_ROOT/defaults/dot_config/nushell/completions.nu"
+# Generated, not committed (WP-B3.2).
+NU_GEN="$(mktemp -d "${TMPDIR:-/tmp}/dot-nu-comp.XXXXXX")"
+trap 'rm -rf "$NU_GEN"' EXIT
+python3 "$REPO_ROOT/tools/docs/gen_completions.py" --root "$REPO_ROOT" --shell nu --outdir "$NU_GEN" >/dev/null
+TARGET="$NU_GEN/completions.nu"
 
 test_start "nushell_completions_exists"
 assert_file_exists "$TARGET" "completions.nu should exist"

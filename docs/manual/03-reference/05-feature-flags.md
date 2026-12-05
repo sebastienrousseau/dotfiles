@@ -15,6 +15,7 @@ alias_wrapper = false
 dms = true
 zellij = false
 rust_dev_tools = false
+static_sites = false
 gui_apps = false
 ai_theme_sync = true
 linux_desktop = false
@@ -92,6 +93,12 @@ When `true`, `install.sh --provision` (and the next `chezmoi apply`) also builds
 
 Requires: rustup, which `--provision` installs.
 
+### `static_sites`: Static-Site Toolchain
+
+When `true`, chezmoi deploys `~/.config/mise/conf.d/10-static-sites.toml`, which pins ssg (the Static Site Generator) for the hosts that build the static websites; the next `mise install` builds it from crates.io, about 8 minutes, so a fresh install leaves it out. Turning the flag off stops deploying the file; mise keeps an ssg it already installed.
+
+Requires: rustup, which `--provision` installs.
+
 ### `fuzzel`, `foot`, `kanshi`: Wayland Tools
 
 When `true`, deploys `~/.config/fuzzel/`, `~/.config/foot/` or `~/.config/kanshi/` respectively. The Fuzzel and Foot configs take their colours from the active theme. No effect on macOS.
@@ -141,6 +148,7 @@ linux_desktop = false
 mako = false
 niri = false
 rust_dev_tools = false
+static_sites = false
 surface = false
 t2 = false
 touch = false

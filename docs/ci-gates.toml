@@ -103,7 +103,7 @@ local = "none: scheduled devcontainer image build"
 
 [workflows."doc-drift.yml"]
 local = "make check-drift (with jsonschema installed)"
-jobs.readme-template = "python3 tools/ci/check-readme-template.py --enforce && python3 tools/docs/gen_ecosystem.py --check && python3 tools/docs/gen_ci_gates.py --check"
+jobs.readme-template = "python3 tools/ci/check-readme-template.py --enforce && python3 tools/docs/gen_ecosystem.py --check && python3 tools/docs/gen_ci_gates.py --check && python3 tools/ci/check-implementation-plan.py"
 jobs.version-consistency = "bash scripts/verify-release-versions && python3 tools/ci/check-readme-toolchain.py"
 
 [workflows."docs-link-check.yml"]
@@ -135,6 +135,12 @@ local = "govulncheck ./... in each Go module"
 [workflows."install-fuzz.yml"]
 local = "bash fuzz/install/fuzz_install.sh"
 jobs.report-failure = "none: opens an issue when the scheduled run fails"
+
+[workflows."install-routes.yml"]
+local = "bash tests/unit/release/test_install_routes.sh (the render and version-check helpers)"
+jobs.archive = "bash tools/release/stage-dot.sh dot-<version>, then tar and zip it"
+jobs.nix = "nix build .#dot && ./result/bin/dot --version"
+jobs.npm = "npm pack, then npm install -g --prefix <scratch> on the tarball"
 
 [workflows."manual-publish.yml"]
 local = "bash tools/docs/check-manual.sh && bash tools/docs/build-manual.sh"
@@ -188,7 +194,7 @@ local = "none: opens the tap pull request on release"
 local = "none: updates the bucket on release"
 
 [workflows."release-install-smoke.yml"]
-local = "make DESTDIR=/tmp/stage install installcheck uninstall"
+local = "bash tests/unit/release/test_install_tree.sh (stages an archive, runs tools/ci/install-smoke.sh)"
 
 [workflows."release-package-dot.yml"]
 local = "none: builds and signs release archives (workflow_dispatch with dry_run builds without publishing)"

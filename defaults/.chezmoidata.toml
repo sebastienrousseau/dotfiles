@@ -1,6 +1,6 @@
 # Active profile - change this to switch configurations
-dotfiles_version = "0.2.561"
-previous_dotfiles_version = "0.2.560"
+dotfiles_version = "0.2.562"
+previous_dotfiles_version = "0.2.561"
 profile = "laptop"
 
 # Machine preset — set per-host in ~/.config/chezmoi/chezmoi.toml:
@@ -56,6 +56,12 @@ zellij = false
 #   [data.features]
 #   rust_dev_tools = true
 rust_dev_tools = false
+
+# The static-site toolchain (ssg, compiled from source by mise: about 8
+# minutes), for the hosts that build the static websites. Enable per host
+# under [data.features] in that host's chezmoi config, as above:
+#   static_sites = true
+static_sites = false
 
 # GUI apps from Brewfile.cask (macOS): 32 casks, mactex alone about 5 GB,
 # 6 to 17 minutes of --provision. Brewfile.cli is always installed. Enable

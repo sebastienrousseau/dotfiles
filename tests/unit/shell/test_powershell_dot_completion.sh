@@ -1,0 +1,74 @@
+#!/usr/bin/env bash
+# SPDX-License-Identifier: Apache-2.0 OR MIT
+# Copyright (c) 2015-2026 Sebastien Rousseau
+# shellcheck disable=SC1091,SC2016 # the quoted scripts run in pwsh
+# PowerShell's dot completion is generated, not committed (WP-B3.2).
+# scripts/dot/powershell/DotCompletion.ps1, dot-sourced by the profile,
+# generates ~/.local/share/dot/completions/dot.ps1 from the checkout when it
+# is missing or older than the command table, then loads it. Windows runs
+# no chezmoi .sh script, so this is how it gets the completion too.
+set -uo pipefail
+
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+REPO_ROOT="${REPO_ROOT:-$(cd "$SCRIPT_DIR/../../.." && pwd)}"
+source "$SCRIPT_DIR/../../framework/assertions.sh"
+
+if ! command -v pwsh >/dev/null 2>&1 || ! command -v python3 >/dev/null 2>&1; then
+  echo "SKIP: pwsh or python3 not installed"
+  echo "RESULTS:0:0:0"
+  exit 0
+fi
+
+WORK="$(mktemp -d -t dot-pwsh-completion.XXXXXX)"
+trap 'rm -rf "$WORK"' EXIT
+TREE="$WORK/tree"
+for f in lib/dot/data/commands.txt schemas/cli/domains.json tools/docs/gen_completions.py \
+  scripts/dot/powershell/DotCompletion.ps1; do
+  mkdir -p "$TREE/$(dirname "$f")"
+  cp "$REPO_ROOT/$f" "$TREE/$f"
+done
+CACHE="$WORK/cache"
+OUT="$CACHE/dot.ps1"
+PWSH="$(command -v pwsh)"
+mkdir -p "$WORK/nopy"
+ln -s "$PWSH" "$WORK/nopy/pwsh"
+
+cat >"$WORK/run.ps1" <<'PS'
+param([string]$Loader, [string]$Root, [string]$CacheDir)
+. $Loader -Root $Root -CacheDir $CacheDir
+(TabExpansion2 -inputScript "dot sys" -cursorColumn 7).CompletionMatches.CompletionText
+PS
+# load [PATH]: dot-source the loader as the profile does, then complete `dot sys`.
+load() {
+  PATH="${1:-$PATH}" "$PWSH" -NoProfile -File "$WORK/run.ps1" \
+    -Loader "$TREE/scripts/dot/powershell/DotCompletion.ps1" -Root "$TREE" -CacheDir "$CACHE" 2>&1
+}
+mtime() { python3 -c 'import os,sys; print(os.stat(sys.argv[1]).st_mtime_ns)' "$1"; }
+
+test_start "without_python_it_loads_nothing_and_does_not_fail"
+rc=0
+out="$(load "$WORK/nopy")" || rc=$?
+assert_equals "0" "$rc" "no python: the profile still loads ($out)"
+assert_false "[[ -e '$OUT' ]]" "and nothing is written"
+
+test_start "first_load_generates_and_completes"
+out="$(load)"
+assert_file_contains "$OUT" "Register-ArgumentCompleter" "dot.ps1 is generated into the cache"
+assert_contains "system" "$out" "dot sys<Tab> offers system"
+
+test_start "an_up_to_date_copy_is_not_regenerated"
+python3 -c 'import os,sys,time; t=time.time()+60; os.utime(sys.argv[1],(t,t))' "$OUT"
+before="$(mtime "$OUT")"
+load >/dev/null
+assert_equals "$before" "$(mtime "$OUT")" "a later copy than the table is reused"
+
+test_start "a_newer_command_table_regenerates"
+python3 -c 'import os,sys,time; t=time.time()+120; os.utime(sys.argv[1],(t,t))' "$TREE/lib/dot/data/commands.txt"
+load >/dev/null
+assert_not_equals "$before" "$(mtime "$OUT")" "the table changed, so the copy is rewritten"
+
+test_start "profile_dot_sources_the_loader"
+PROFILE="$REPO_ROOT/defaults/dot_config/powershell/Microsoft.PowerShell_profile.ps1.tmpl"
+assert_true "grep -q 'scripts/dot/powershell/DotCompletion.ps1' '$PROFILE'" "the profile loads completion through it"
+
+echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"

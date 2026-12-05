@@ -168,6 +168,8 @@ file is stale. `dot help <command>` shows one command and its flags.
 | `dot system schedule run` | Run scheduled maintenance now |
 | `dot system settings show` | Current OS settings *(planned)* |
 | `dot system settings apply` | Apply the managed OS settings |
+| `dot system icloud status` | Which home folders link to iCloud Drive, and why not |
+| `dot system icloud apply` | Link every home folder that is safe to link now |
 | `dot theme show` | Current theme and palette |
 | `dot theme list` | Available themes |
 | `dot theme set` | Switch theme everywhere |

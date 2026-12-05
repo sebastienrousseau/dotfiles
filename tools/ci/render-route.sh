@@ -1,0 +1,55 @@
+#!/usr/bin/env bash
+# SPDX-License-Identifier: Apache-2.0 OR MIT
+# Copyright (c) 2015-2026 Sebastien Rousseau
+# =============================================================================
+# render-route.sh <brew|scoop> <template> <archive> <url>
+#
+# Print the Homebrew formula (pkg/brew/dot.rb) or Scoop manifest
+# (pkg/scoop/dot.json) pointed at <archive>, served from <url>, the way the
+# release distribution workflows rewrite them for a tag: the url, the
+# archive's sha256 and, for Scoop, the version and folder. The version is
+# read from the archive's name, dot-X.Y.Z.tar.gz or dot-X.Y.Z.zip.
+# install-routes.yml (WP-B3.6) installs what it prints.
+# =============================================================================
+
+set -euo pipefail
+
+usage() {
+  echo "usage: render-route.sh <brew|scoop> <template> <archive> <url>" >&2
+  exit 2
+}
+
+[[ $# -eq 4 ]] || usage
+route="$1" template="$2" archive="$3" url="$4"
+[[ "$route" == brew || "$route" == scoop ]] || usage
+[[ -f "$template" && -f "$archive" ]] || usage
+name="$(basename "$archive")"
+[[ "$name" =~ ^dot-([0-9]+\.[0-9]+\.[0-9]+)\.(tar\.gz|zip)$ ]] || usage
+version="${BASH_REMATCH[1]}"
+sha="$(python3 -c 'import hashlib,sys; print(hashlib.sha256(open(sys.argv[1],"rb").read()).hexdigest())' "$archive")"
+
+# _brew: the formula with its url and sha256 lines replaced; both must exist.
+_brew() {
+  if ! grep -qE '^  url "[^"]*"$' "$template" || ! grep -qE '^  sha256 "[^"]*"$' "$template"; then
+    echo "render-route.sh: $template has no url or sha256 line to rewrite" >&2
+    exit 1
+  fi
+  sed -E -e "s|^  url \"[^\"]*\"$|  url \"$url\"|" -e "s|^  sha256 \"[^\"]*\"$|  sha256 \"$sha\"|" "$template"
+}
+
+# _scoop: the manifest with version, url, hash and folder set for both
+# architectures, as release-distribute-scoop.yml sets them.
+_scoop() {
+  python3 - "$template" "$version" "$url" "$sha" <<'PY'
+import json, sys
+template, version, url, sha = sys.argv[1:]
+with open(template, encoding="utf-8") as f:
+    manifest = json.load(f)
+manifest["version"] = version
+for arch in ("64bit", "arm64"):
+    manifest["architecture"][arch].update(url=url, hash=f"sha256:{sha}", extract_dir=f"dot-{version}")
+print(json.dumps(manifest, indent=2))
+PY
+}
+
+"_$route"

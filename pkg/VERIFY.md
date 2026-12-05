@@ -12,7 +12,7 @@ class of attack) and you do not need all of them. If you only run one
 command, run the first.
 
 ```sh
-TAG=v0.2.539
+TAG=v0.2.539 # version-sync:keep
 REPO=sebastienrousseau/dotfiles
 VERSION="${TAG#v}"
 ```
@@ -159,11 +159,11 @@ report it privately per [`../SECURITY.md`](../SECURITY.md).
 
 | Attestation | Since |
 |---|---|
-| SPDX SBOM + cosign signature | v0.2.500 |
-| Signed `ALL_SHA256SUMS` manifest | v0.2.503 |
-| SLSA build provenance (`gh attestation verify`) | v0.2.503 |
-| `dot-<version>.SHA256SUMS`, CycloneDX SBOM, standalone sigstore bundles for the archives | v0.2.520 |
-| Standalone installer `dotfiles-install-<version>.sh` with `.sha256` and sigstore bundle | v0.2.521 |
+| SPDX SBOM + cosign signature | v0.2.500 <!-- version-sync:keep --> |
+| Signed `ALL_SHA256SUMS` manifest | v0.2.503 <!-- version-sync:keep --> |
+| SLSA build provenance (`gh attestation verify`) | v0.2.503 <!-- version-sync:keep --> |
+| `dot-<version>.SHA256SUMS`, CycloneDX SBOM, standalone sigstore bundles for the archives | v0.2.520 <!-- version-sync:keep --> |
+| Standalone installer `dotfiles-install-<version>.sh` with `.sha256` and sigstore bundle | v0.2.521 <!-- version-sync:keep --> |
 
 Earlier releases carry only what the table says; the additions are
 forward-only, because re-tagging would break consumers pinned to

@@ -6,7 +6,7 @@
 schema = "cli/manifest.v1"
 name = "system"
 domain = "system"
-version = "0.2.561"
+version = "0.2.562"
 summary = "updates, cleanup, scheduled maintenance"
 default = "status"
 
@@ -26,6 +26,11 @@ fallback = true
 name = "settings"
 summary = "OS settings dot manages"
 default = "show"
+
+[[objects]]
+name = "icloud"
+summary = "iCloud Drive links for the macOS home folders"
+default = "status"
 
 [[commands]]
 verb = "status"
@@ -103,6 +108,23 @@ object = "settings"
 verb = "apply"
 effect = "write"
 summary = "Apply the managed OS settings"
+
+[[commands]]
+object = "icloud"
+verb = "status"
+effect = "read"
+output = "system/icloud.v1"
+summary = "Which home folders link to iCloud Drive, and why not"
+
+[[commands.flags]]
+long = "json"
+summary = "Print the result as JSON with a versioned schema"
+
+[[commands]]
+object = "icloud"
+verb = "apply"
+effect = "write"
+summary = "Link every home folder that is safe to link now"
 
 [[aliases]]
 name = "update"

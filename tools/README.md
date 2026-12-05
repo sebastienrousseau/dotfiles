@@ -5,7 +5,7 @@ release tooling, documentation generators, maintenance jobs. Nothing
 here ships to end users; the `dot` CLI doesn't dispatch to anything
 under `tools/`.
 
-Per the v0.2.503 reorg (`docs/operations/RFC_v0_2_503_reorganization.md`
+Per the v0.2.503 reorg (`docs/operations/RFC_v0_2_503_reorganization.md` <!-- version-sync:keep -->
 Phase 5), this directory holds what used to live under
 `scripts/{ci,release,maintenance,docs}/`. The split clarifies which
 scripts a downstream distro packager needs to ship (`bin/`, `lib/`,

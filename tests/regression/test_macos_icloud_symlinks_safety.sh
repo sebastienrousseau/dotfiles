@@ -241,11 +241,11 @@ test_start "icloud_candidates_are_in_chezmoiignore_darwin_block"
 IGNORE="$REPO_ROOT/defaults/.chezmoiignore.tmpl"
 darwin_block=$(awk '/if eq .chezmoi.os "darwin"/,/^{{- end/' "$IGNORE")
 missing_from_ignore=()
-for name in Desktop Documents Downloads Movies Music Pictures Public; do
+while IFS= read -r name; do
   if ! echo "$darwin_block" | grep -qE "^${name}$"; then
     missing_from_ignore=("${missing_from_ignore[@]}" "$name")
   fi
-done
+done < <(awk '/^CANDIDATES=\(/ { on = 1; next } on && /^\)/ { exit } on { print $1 }' "$TEMPLATE")
 if [[ ${#missing_from_ignore[@]} -eq 0 ]]; then
   TESTS_PASSED=$((TESTS_PASSED + 1))
   printf '  \033[0;32m✓\033[0m %s\n' "$CURRENT_TEST"

@@ -68,7 +68,11 @@ jobs:
           mkdir -p flake-logs
           for run in $(seq 1 "$RUNS"); do
             echo "::group::Run $run of $RUNS"
-            ./tests/framework/test_runner.sh --jobs auto >"flake-logs/run-$run.log" 2>&1 || true
+            # A failing run is what this job looks for: keep its exit code in
+            # the log for flake-report.py instead of failing the loop.
+            rc=0
+            ./tests/framework/test_runner.sh --jobs auto >"flake-logs/run-$run.log" 2>&1 || rc=$?
+            echo "exit=$rc" >>"flake-logs/run-$run.log"
             grep -a -E 'Total (tests run|failed)' "flake-logs/run-$run.log" || true
             echo "::endgroup::"
           done

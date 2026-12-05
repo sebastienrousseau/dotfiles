@@ -1,7 +1,7 @@
 # Migration
 
 This directory holds one-time migrations: the per-domain state move
-(below) and the v0.2.503 repository reorganisation. You should never
+(below) and the v0.2.503 repository reorganisation. You should never <!-- version-sync:keep -->
 need to read it unless something goes wrong.
 
 ## State in per-domain directories
@@ -78,11 +78,11 @@ without one, chezmoi installs plain copies as before.
 `defaults/run_onchange_after_35-link-standards.sh.tmpl` runs it after
 `chezmoi apply` when the script changes or the clone appears.
 
-## The v0.2.503 reorganisation
+## The v0.2.503 reorganisation <!-- version-sync:keep -->
 
 ### How it works
 
-When you upgrade to v0.2.503 or later (the v0.2.503 repository
+When you upgrade to v0.2.503 or later (the v0.2.503 repository <!-- version-sync:keep -->
 reorganisation per
 `docs/operations/RFC_v0_2_503_reorganization.md`), two paths run the
 migration:
@@ -108,7 +108,7 @@ it again).
 
 ### What the migration does
 
-`v0.2.503` moves chezmoi-managed source paths:
+`v0.2.503` moves chezmoi-managed source paths: <!-- version-sync:keep -->
 
 | Phase | From | To |
 |---|---|---|
@@ -162,21 +162,20 @@ To go back to a pre-0.2.503 release by hand:
 ```sh
 cd ~/.dotfiles
 git fetch --tags origin
-git checkout v0.2.502
+git checkout v0.2.502 # version-sync:keep
 chezmoi apply
 ```
 
 ### What if the migration script isn't present?
 
-Your checkout predates v0.2.503, so it has no
+Your checkout predates v0.2.503, so it has no <!-- version-sync:keep -->
 `install/migrate/` directory. Two recovery paths:
 
 1. Manually fetch + run the script:
 
    ```sh
-   curl -fsSL \
-     https://raw.githubusercontent.com/sebastienrousseau/dotfiles/v0.2.504/install/migrate/migrate-v0_2-to-v0_2_503.sh \
-     | bash
+   url=https://raw.githubusercontent.com/sebastienrousseau/dotfiles/v0.2.504/install/migrate/migrate-v0_2-to-v0_2_503.sh # version-sync:keep
+   curl -fsSL "$url" | bash
    ```
 
 2. Or update the checkout first (`git -C ~/.dotfiles pull`), then

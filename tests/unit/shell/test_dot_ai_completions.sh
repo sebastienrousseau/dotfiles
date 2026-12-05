@@ -12,9 +12,13 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="${REPO_ROOT:-$(cd "$SCRIPT_DIR/../../.." && pwd)}"
 source "$SCRIPT_DIR/../../framework/assertions.sh"
 
-ZSH="$REPO_ROOT/share/completions/zsh/_dot"
-BASH="$REPO_ROOT/defaults/dot_local/share/bash-completion/completions/dot"
-FISH="$REPO_ROOT/defaults/dot_config/fish/completions/dot.fish"
+# Generated, not committed (WP-B3.2).
+COMP_DIR="$(mktemp -d "${TMPDIR:-/tmp}/dot-ai-comp.XXXXXX")"
+trap 'rm -rf "$COMP_DIR"' EXIT
+python3 "$REPO_ROOT/tools/docs/gen_completions.py" --root "$REPO_ROOT" --outdir "$COMP_DIR" >/dev/null
+ZSH="$COMP_DIR/_dot"
+BASH="$COMP_DIR/dot"
+FISH="$COMP_DIR/dot.fish"
 
 # The ai objects and verbs, from the manifest.
 WANT="$(python3 -c '

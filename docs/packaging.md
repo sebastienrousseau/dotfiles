@@ -23,9 +23,11 @@ A shell framework, not a compiled program. The shipped artefact is:
 
 - `bin/dot` — the CLI dispatcher (bash)
 - `lib/dot/`, `scripts/` — sourced bash libraries and subcommands
-- `share/man/man1/dot.1` — the man page, **generated** from the CLI's
-  command registry at build time
-- `share/{bash-completion,zsh,fish}/…` — completions, also generated
+- `share/man/man1/dot.1` and one `dot-<domain>.1` per domain — the man
+  pages, **generated** from the CLI's command registry at build time
+  (not committed)
+- `share/{bash-completion,zsh,fish}/…` and `share/completions/<shell>/` —
+  the completions for five shells, also generated (not committed)
 - `defaults/` — the chezmoi source tree the CLI applies to `$HOME`
 
 There is nothing to compile and no architecture-specific output. The
@@ -79,7 +81,7 @@ and every pin is committed:
 | Development toolchain (node, go, rust, and ~20 CLI tools) | `mise.toml` + `mise.lock` | mise is the package manager; the lock carries checksums |
 | Contract checks (Python) | `requirements-contracts.txt` | Hash-pinned (`--require-hashes`-compatible), compiled from `requirements-contracts.in`. The docs build (`tools/docs/build-site.sh`) uses the standard library only. |
 | Node tooling | `package.json` | Dev-only |
-| Nix | `flake.lock`, `nix/flake.lock` | Root flake provides the dev shell; `nix/flake.nix` provides `packages.default` |
+| Nix | `flake.lock`, `nix/flake.lock` | Root flake provides the dev shell and `packages.dot` (the CLI); `nix/flake.nix` provides `packages.default` (the tools) |
 | GitHub Actions | Same-commit paths for local reusable workflows; 40-hex SHA for external `uses:` | Enforced by `tools/ci/lint-reusable-pins.sh` and OpenSSF Scorecard |
 | Container bases | `FROM image:tag@sha256:<digest>` | Policy in [`security/CI_PINNING.md`](security/CI_PINNING.md) |
 | Binaries fetched during CI | `sha256sum -c` against a committed manifest | `security/remote-installers.sha256` |
@@ -113,7 +115,7 @@ to FHS paths:
 ```
 $(DESTDIR)$(PREFIX)/bin/dot                                  -> symlink into libexec
 $(DESTDIR)$(PREFIX)/lib/dotfiles/                            program tree
-$(DESTDIR)$(PREFIX)/share/man/man1/dot.1
+$(DESTDIR)$(PREFIX)/share/man/man1/dot.1, dot-<domain>.1
 $(DESTDIR)$(PREFIX)/share/bash-completion/completions/dot
 $(DESTDIR)$(PREFIX)/share/zsh/site-functions/_dot
 $(DESTDIR)$(PREFIX)/share/fish/vendor_completions.d/dot.fish
@@ -166,7 +168,7 @@ and [`security/VERIFY_RELEASE.md`](security/VERIFY_RELEASE.md).
 Minimum a packager should do:
 
 ```sh
-TAG=v0.2.561
+TAG=v0.2.562
 REPO=sebastienrousseau/dotfiles
 
 # SLSA build provenance on the tarball itself
@@ -188,7 +190,7 @@ Tags are signed with an SSH ed25519 key published in
 which is itself a `git allowed_signers` file:
 
 ```sh
-git -c gpg.ssh.allowedSignersFile=KEYS.asc tag -v v0.2.561
+git -c gpg.ssh.allowedSignersFile=KEYS.asc tag -v v0.2.562
 ```
 
 An SBOM ships with every release in both CycloneDX and SPDX JSON.
@@ -213,7 +215,7 @@ not as a reproducible-builds certification.
 | Homebrew | `pkg/brew/dot.rb` | `release-distribute-homebrew.yml` rewrites `url` + `sha256`, opens a PR on `sebastienrousseau/homebrew-tap` |
 | Scoop | `pkg/scoop/dot.json` | `release-distribute-scoop.yml` rewrites version + hashes via `jq`, opens a PR on `sebastienrousseau/scoop-bucket` |
 | AUR | `pkg/aur/PKGBUILD` | `release-distribute-aur.yml` rewrites `pkgver` + `sha256sums`, regenerates `.SRCINFO`, pushes to the AUR |
-| Nix | `pkg/nix/` → `nix/flake.nix` | `packages.default` in `nix/flake.nix` |
+| Nix | `pkg/nix/` → `nix/flake.nix` | `packages.dot` in the root `flake.nix`; the tools are `packages.default` in `nix/flake.nix` |
 | deb / rpm | *not yet provided* | Contributions welcome; `make install` already produces a correct `DESTDIR` tree, so a recipe is thin |
 
 If you are packaging for a distribution not listed here, please open

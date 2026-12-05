@@ -23,7 +23,7 @@ url: "https://doc.dotfiles.io/"
 license:
   - Apache-2.0
   - MIT
-version: 0.2.561
+version: 0.2.562
 date-released: "2026-09-10"
 keywords:
   - dotfiles

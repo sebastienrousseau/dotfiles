@@ -1,0 +1,44 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://dotfiles.io/schemas/cli/system-icloud.v1.schema.json",
+  "title": "dot system icloud status v1",
+  "description": "Printed by `dot system icloud status --json`: what the chezmoi iCloud links hook would do for each macOS home folder now, from a dry run of the hook itself. Off macOS only schema and supported (false) are present.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "supported"],
+  "properties": {
+    "schema": { "const": "system/icloud.v1" },
+    "supported": { "type": "boolean", "description": "false off macOS, where the hook does nothing" },
+    "opted_out": { "type": "boolean", "description": "~/.dotfiles.icloud-skip or DOTFILES_ICLOUD_SYMLINKS=0 turns the hook off" },
+    "skipped": { "type": "string", "description": "Why the hook skipped every folder (opted out, iCloud Drive not set up); empty when it did not" },
+    "folders": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["name", "state", "detail"],
+        "properties": {
+          "name": { "type": "string", "minLength": 1, "description": "The folder under $HOME (Downloads)" },
+          "state": {
+            "enum": ["linked", "unlinked", "waiting", "native", "kept", "error"],
+            "description": "linked: a symlink to iCloud Drive; unlinked: safe to link (dot system icloud apply); waiting: not in iCloud Drive yet; native: macOS Desktop & Documents sync owns it; kept: holds files or is not ours, never touched; error: the hook failed on it"
+          },
+          "detail": { "type": "string" }
+        }
+      }
+    },
+    "counts": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["linked", "unlinked", "kept", "waiting", "native", "error"],
+      "properties": {
+        "linked": { "type": "integer", "minimum": 0 },
+        "unlinked": { "type": "integer", "minimum": 0 },
+        "kept": { "type": "integer", "minimum": 0 },
+        "waiting": { "type": "integer", "minimum": 0 },
+        "native": { "type": "integer", "minimum": 0 },
+        "error": { "type": "integer", "minimum": 0 }
+      }
+    }
+  }
+}

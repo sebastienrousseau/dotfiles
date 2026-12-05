@@ -14,6 +14,24 @@ log_info() { printf "${GREEN}[INFO]${NC} %s\n" "$*"; }
 log_warn() { printf "${YELLOW}[WARN]${NC} %s\n" "$*"; }
 log_error() { printf "${RED}[ERROR]${NC} %s\n" "$*" >&2; }
 
+# remove_generated: the completions and man pages chezmoi apply generates
+# (so chezmoi does not track them). nushell's completions.nu stays: config.nu
+# sources it, and nushell does not start without it. Of the dot-*.1 pages,
+# only those carrying this project's version stamp go.
+remove_generated() {
+  local data="${XDG_DATA_HOME:-$HOME/.local/share}" man1="$HOME/.local/share/man/man1" page
+  log_info "Removing shell completions and man pages..."
+  rm -f "$data/zsh/completions/_dot" "$data/bash-completion/completions/dot"
+  rm -f "${XDG_CONFIG_HOME:-$HOME/.config}/fish/completions/dot.fish"
+  rm -rf "$data/dot/completions"
+  rm -f "$man1/dot.1"
+  for page in "$man1"/dot-*.1; do
+    if [[ -f "$page" ]] && grep -q '"dotfiles v' "$page"; then
+      rm -f "$page"
+    fi
+  done
+}
+
 # remove_tree <dir>: rm -rf, retried once. On macOS Finder or a sync client
 # can drop a .DS_Store into a directory while rm -rf empties it, failing
 # "Directory not empty".
@@ -99,10 +117,8 @@ log_info "Removing state and logs..."
 rm -rf "${XDG_STATE_HOME:-$HOME/.local/state}/dot" "${XDG_STATE_HOME:-$HOME/.local/state}/dotfiles"
 rm -f "${XDG_DATA_HOME:-$HOME/.local/share}/dotfiles.log"
 
-# 7. Remove completions
-log_info "Removing shell completions..."
-rm -f "${XDG_DATA_HOME:-$HOME/.local/share}/zsh/completions/_dot"
-rm -f "${XDG_DATA_HOME:-$HOME/.local/share}/bash-completion/completions/dot"
+# 7. Remove completions and man pages
+remove_generated
 
 if [[ -n "$src_dir" && -d "$src_dir" ]]; then
   log_warn "Left in place: $src_dir (chezmoi's source directory; delete it yourself if you no longer need it)"

@@ -1,0 +1,186 @@
+name: Install Routes
+
+# Every native install route, installed from this commit (WP-B3.6, F23):
+# Homebrew and Scoop from the formula and manifest the release rewrites,
+# pointed at an archive built here; Nix from the flake's `dot` package; npm
+# from `npm pack`. Each leg fails unless the installed command reports the
+# version in defaults/.chezmoidata.toml (tools/ci/check-route-version.sh).
+#
+# The release branches (feat/v*) run it on their PRs; any PR can run it by
+# hand. A skipped job counts as passed, so it can be a required check.
+
+on:
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: install-routes-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  archive:
+    name: Install routes / archive
+    if: github.event_name == 'workflow_dispatch' || startsWith(github.head_ref, 'feat/v')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      version: ${{ steps.ver.outputs.version }}
+    steps:
+      - name: Harden runner (audit mode)
+        uses: step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c # v2.23.0
+        with:
+          egress-policy: audit
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Read the release version
+        id: ver
+        run: |
+          set -euo pipefail
+          version="$(sed -n 's/^dotfiles_version = "\([0-9.]*\)"$/\1/p' defaults/.chezmoidata.toml)"
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          echo "version=$version" >>"$GITHUB_OUTPUT"
+      # The same layout, tarball and zip release-package-dot.yml publishes.
+      - name: Build dot-<version>.tar.gz and .zip
+        env:
+          VERSION: ${{ steps.ver.outputs.version }}
+        run: |
+          set -euo pipefail
+          stage="dot-${VERSION}"
+          bash tools/release/stage-dot.sh "$stage"
+          {
+            printf '@echo off\r\n'
+            printf 'powershell -ExecutionPolicy Bypass -NoProfile -File "%%~dp0dot.ps1" %%*\r\n'
+          } >"$stage/bin/dot.cmd"
+          mkdir -p dist
+          tar -czf "dist/dot-${VERSION}.tar.gz" "$stage"
+          find "$stage" -type f -print | LC_ALL=C sort | zip -X -D "dist/dot-${VERSION}.zip" -@
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: archives
+          path: dist/
+          retention-days: 1
+
+  homebrew:
+    name: Install routes / Homebrew
+    needs: archive
+    runs-on: macos-latest
+    timeout-minutes: 20
+    env:
+      VERSION: ${{ needs.archive.outputs.version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: archives
+          path: dist
+      # Homebrew installs formulae from a tap only: a local one holds the
+      # rendered formula. Its `test do` block checks the version too.
+      - name: Install the formula from a local tap
+        run: |
+          set -euo pipefail
+          archive="$PWD/dist/dot-${VERSION}.tar.gz"
+          brew tap-new --no-git local/routes
+          tap="$(brew --repository local/routes)"
+          bash tools/ci/render-route.sh brew pkg/brew/dot.rb "$archive" "file://$archive" >"$tap/Formula/dot.rb"
+          export HOMEBREW_NO_INSTALL_FROM_API=1 HOMEBREW_NO_AUTO_UPDATE=1
+          brew install --build-from-source local/routes/dot
+          brew test local/routes/dot
+      - name: Check the installed version
+        run: bash tools/ci/check-route-version.sh homebrew "$VERSION" "$(brew --prefix)/bin/dot" --version
+
+  scoop:
+    name: Install routes / Scoop
+    needs: archive
+    runs-on: windows-latest
+    timeout-minutes: 20
+    env:
+      VERSION: ${{ needs.archive.outputs.version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: archives
+          path: dist
+      - name: Render the manifest for an archive served on localhost
+        shell: bash
+        run: bash tools/ci/render-route.sh scoop pkg/scoop/dot.json "dist/dot-${VERSION}.zip" "http://127.0.0.1:8765/dot-${VERSION}.zip" >dot.json
+      - name: Install the manifest
+        shell: pwsh
+        run: |
+          $server = Start-Process python -ArgumentList '-m', 'http.server', '8765', '--bind', '127.0.0.1', '--directory', 'dist' -PassThru
+          try {
+            if (-not (Get-Command scoop -ErrorAction SilentlyContinue)) {
+              Set-ExecutionPolicy -ExecutionPolicy RemoteSigned -Scope CurrentUser
+              Invoke-Expression "& {$(Invoke-RestMethod get.scoop.sh)} -RunAsAdmin"
+            }
+            Start-Sleep -Seconds 2
+            scoop install .\dot.json
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          } finally {
+            Stop-Process -Id $server.Id -ErrorAction SilentlyContinue
+          }
+          Add-Content -Path $env:GITHUB_PATH -Value "$env:USERPROFILE\scoop\shims"
+      - name: Check the installed version
+        shell: bash
+        run: bash tools/ci/check-route-version.sh scoop "$VERSION" pwsh -NoProfile -Command 'dot --version'
+
+  nix:
+    name: Install routes / Nix
+    needs: archive
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      VERSION: ${{ needs.archive.outputs.version }}
+    steps:
+      - name: Harden runner (audit mode)
+        uses: step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c # v2.23.0
+        with:
+          egress-policy: audit
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: DeterminateSystems/nix-installer-action@3138316df39ed29be04236d7ffc686fa525866aa # v23
+      - name: Build the flake's dot package
+        run: nix build .#dot --print-build-logs
+      - name: Check the installed version
+        run: bash tools/ci/check-route-version.sh nix "$VERSION" ./result/bin/dot --version
+
+  npm:
+    name: Install routes / npm
+    needs: archive
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      VERSION: ${{ needs.archive.outputs.version }}
+    steps:
+      - name: Harden runner (audit mode)
+        uses: step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c # v2.23.0
+        with:
+          egress-policy: audit
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # The npm package is the bootstrap installer (dotfiles-install), not
+      # dot itself: the leg checks the package's version and that the
+      # installer runs.
+      - name: Pack and install globally into a scratch prefix
+        run: |
+          set -euo pipefail
+          prefix="$RUNNER_TEMP/npm"
+          npm pack --pack-destination "$RUNNER_TEMP"
+          npm install -g --prefix "$prefix" "$RUNNER_TEMP"/sebastienrousseau-dotfiles-"$VERSION".tgz
+          "$prefix/bin/dotfiles-install" --help >/dev/null
+          echo "NPM_PREFIX=$prefix" >>"$GITHUB_ENV"
+      - name: Check the installed version
+        run: |
+          bash tools/ci/check-route-version.sh npm "$VERSION" \
+            node -p "require(process.env.NPM_PREFIX + '/lib/node_modules/@sebastienrousseau/dotfiles/package.json').version"

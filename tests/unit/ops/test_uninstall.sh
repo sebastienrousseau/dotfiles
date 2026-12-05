@@ -27,8 +27,13 @@ MANAGED=(
   .cache/dotfiles/x .cache/zsh/x .cache/bash/x
   .local/state/dotfiles/x .local/state/dot/cli/x .local/share/dotfiles.log
   .local/share/zsh/completions/_dot .local/share/bash-completion/completions/dot
+  .config/fish/completions/dot.fish .local/share/dot/completions/dot.ps1
+  .local/share/man/man1/dot.1 .local/share/man/man1/dot-doctor.1
 )
-KEPT=(.config/keep/me.conf .local/bin/not-ours .cache/other/x)
+# nushell's completions.nu stays: config.nu sources it, and nushell does not
+# start when a sourced file is missing. dot-other.1 is someone else's page.
+KEPT=(.config/keep/me.conf .local/bin/not-ours .cache/other/x
+  .config/nushell/completions.nu .local/share/man/man1/dot-other.1)
 
 # uninstall <home> <stdin> [args…] — run the script with HOME=<home>, a
 # recording chezmoi stub first on PATH, and <stdin> as the answer to its
@@ -61,6 +66,9 @@ fresh_home() {
     mkdir -p "$home/$(dirname "$f")"
     printf 'planted\n' >"$home/$f"
   done
+  # A generated domain page carries the project's version stamp.
+  printf '.TH DOT-DOCTOR 1 "2026-12-02" "dotfiles v0.2.562" "User Commands"\n' \
+    >"$home/.local/share/man/man1/dot-doctor.1"
   printf '%s\n' "$home"
 }
 
@@ -68,7 +76,9 @@ fresh_home() {
 mkdir -p "$WORK/bin"
 {
   printf '#!/usr/bin/env bash\nprintf "%%s\\n" "$*" >>"%s/chezmoi.calls"\n' "$WORK"
-  printf '%s\n' '[[ "$1" != source-path ]] || cat "${0%/*}/source" 2>/dev/null'
+  cat <<'STUB'
+[[ "$1" != source-path ]] || cat "${0%/*}/source" 2>/dev/null
+STUB
 } >"$WORK/bin/chezmoi"
 chmod +x "$WORK/bin/chezmoi"
 

@@ -2,6 +2,33 @@
 
 This file documents all notable changes to this project.
 
+## v0.2.562 (2026-12-04)
+
+### Added
+
+- `dot system icloud status` and `dot system icloud apply`: which macOS home folders link to iCloud Drive and why the others do not, and linking whatever is safe now. Both run the chezmoi hook itself (`status` as a dry run), so they cannot disagree with it; `dot doctor` shows the counts. The hook ends each run with a counted summary, caps its log at 256 KiB and writes nothing when opted out.
+- `install-routes.yml` installs `dot` through Homebrew, Scoop, Nix (a new `packages.dot` in the root flake) and npm from the release PR's commit, and fails unless each reports the release version.
+- `tools/ci/verify-release-tag.sh` and `verify-release-tag.yml`: a release tag is checked against the signers `install.sh` embeds, right after `scripts/ops/release.sh` creates it (a tag that fails is deleted before it is pushed) and again on every pushed tag. v0.2.558 shipped uninstallable this way.
+- `docs/IMPLEMENTATION-PLAN.md`, the implementation plan, checked by Doc Drift for its title, dates and review date.
+
+### Changed
+
+- The man pages and shell completions are generated, not committed: `make`, the release archive and `chezmoi apply` produce `dot.1` and the 17 `dot-<domain>.1` pages, and chezmoi generates the bash, zsh, fish and nushell completions where each shell looks (PowerShell's profile regenerates its own). The 18 committed pages and five committed completion scripts are gone.
+- The archive's `make install` installs every man page, not only `dot.1`, and the checkout install runs the same archive Makefile. The install smoke checks the exact installed tree against `tests/fixtures/install-tree.txt`, now on Alpine too, and fails when `make uninstall` leaves a file behind.
+- `version-sync.sh` keeps a line marked `version-sync:keep` instead of excluding whole files, so the 22 files once skipped follow the release everywhere else.
+- `~/Drop` and `~/Safe` link to iCloud Drive again.
+- No workflow discards the test suite's exit code; Compliance Guard refuses `|| true` on a suite run.
+- ssg is pinned in its own mise file, `~/.config/mise/conf.d/10-static-sites.toml`, deployed only with the new `features.static_sites` flag: mise compiles it from source, about 8 minutes, which put the README drill over its budget. A host that builds the static websites sets `static_sites = true` under `[data.features]` before applying, or `ssg` drops off its PATH.
+
+### Fixed
+
+- `man dot` after `chezmoi apply` printed only "See the file ...": the deployed page was a `.so` stub pointing at a path that never existed.
+- `dot <Tab>` in zsh after `chezmoi apply` completed nothing: the deployed `_dot` sourced a path that never existed.
+- The install tutorial downloaded one release and verified another's archive.
+- markdownlint runs in local commits again: the pre-commit hook installs Node from the LTS line, not "latest", which nodeenv could not parse.
+- The flake's `dot` package builds in the Nix sandbox, which has no `/usr/bin/env`.
+- The test framework drops the developer's SSH agent, so a fixture commit no longer waits on a Touch ID prompt nobody sees; the live schedule test waits for the maintenance run's lock before turning the schedule off.
+
 ## v0.2.561 (2026-12-02)
 
 ### Changed

@@ -81,12 +81,12 @@ test_start "version_consistency_gate_detects_drift"
 sandbox="$(mktemp -d)"
 trap 'rm -rf "$sandbox"' EXIT
 # Copy the repo state that the script inspects into the sandbox
-mkdir -p "$sandbox/defaults" "$sandbox/scripts/qa" "$sandbox/share/man/man1"
+mkdir -p "$sandbox/defaults" "$sandbox/scripts/qa"
 cp "$REPO_ROOT/defaults/.chezmoidata.toml" "$sandbox/defaults/"
 cp "$REPO_ROOT/scripts/qa/check-version-consistency.sh" "$sandbox/scripts/qa/"
-cp "$REPO_ROOT/share/man/man1/dot.1" "$sandbox/share/man/man1/"
+cp "$REPO_ROOT/package.json" "$sandbox/"
 # Introduce drift: bump the .chezmoidata.toml canonical to a
-# version we KNOW the man page doesn't match.
+# version we KNOW package.json doesn't match.
 sed -i.bak 's/^dotfiles_version = .*/dotfiles_version = "99.99.99"/' \
   "$sandbox/defaults/.chezmoidata.toml"
 rm -f "$sandbox/defaults/.chezmoidata.toml.bak"

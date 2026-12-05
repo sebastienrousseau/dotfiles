@@ -16,6 +16,9 @@ system_module() {
   exec bash "$_SYSTEM_DIR/libexec/system.sh" "$@"
 }
 
+# dot system icloud status|apply: its own script (WP-I1).
+[[ "${1:-}" != icloud ]] || exec bash "$_SYSTEM_DIR/libexec/system/icloud.sh" "${@:2}"
+
 case "${1:-} ${2:-}" in
   "clean --logs") system_module log-rotate "${@:3}" ;;
   "settings apply") system_module tune "${@:3}" ;;

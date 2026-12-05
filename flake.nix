@@ -75,6 +75,29 @@
         ];
       in
       {
+        # The dot CLI, installed by the repository's own `make install`
+        # (the release archive's Makefile), as Homebrew does. install-routes.yml
+        # builds it and checks `dot --version` (WP-B3.6).
+        packages.dot = pkgs.stdenv.mkDerivation {
+          pname = "dot";
+          version = (builtins.fromTOML (builtins.readFile ./defaults/.chezmoidata.toml)).dotfiles_version;
+          src = self;
+          nativeBuildInputs = with pkgs; [ bash gnumake python3 ];
+          dontConfigure = true;
+          dontBuild = true;
+          # The build sandbox has no /usr/bin/env, and `make install` runs
+          # bin/dot to stage the tree: point every script at the store's
+          # interpreters first.
+          postPatch = ''
+            patchShebangs .
+          '';
+          installPhase = ''
+            runHook preInstall
+            make install PREFIX="$out"
+            runHook postInstall
+          '';
+        };
+
         devShells.default = pkgs.mkShell {
           buildInputs =
             commonBuildInputs

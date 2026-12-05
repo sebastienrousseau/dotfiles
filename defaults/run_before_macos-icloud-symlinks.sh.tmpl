@@ -48,21 +48,22 @@
 #      the script silently skips — no error, no partial state.
 #
 #   5. It writes a persistent log to $XDG_STATE_HOME/dot/system/icloud-
-#      symlinks.log with a decision per candidate. Every run appends;
-#      nothing is ever silently overwritten.
+#      symlinks.log with a decision per candidate. Every run appends; past
+#      256 KiB the oldest half is dropped, so the log stays bounded.
 #
 #   6. It has an override: touch $HOME/.dotfiles.icloud-skip to short-
 #      circuit the whole script permanently. Useful for CI, VMs, or
-#      Macs where iCloud symlinks are actively unwanted.
+#      Macs where iCloud symlinks are actively unwanted. An opted-out run
+#      writes nothing: not the log, not the state directory.
 #
-#   7. It reports what it did to stdout so `chezmoi apply` shows a
-#      summary of "linked / already linked / skipped-because-non-empty /
-#      skipped-because-iCloud-source-missing / skipped-because-override".
+#   7. It reports what it did to stdout so `chezmoi apply` shows it, and
+#      ends with one counted line: linked, already linked, kept (not empty
+#      or not ours), waiting for iCloud, synced by macOS, errors.
+#      `dot system icloud status` shows the same decisions per folder.
 #
 # --- REFUSAL MATRIX ---
 #
-# For each candidate directory (~/Desktop, ~/Documents, ~/Downloads,
-# ~/Movies, ~/Music, ~/Pictures, ~/Public), the script decides:
+# For each candidate directory (CANDIDATES, section 3), the script decides:
 #
 #   State of $HOME/$name           | Action taken
 #   -------------------------------|----------------------------------------
@@ -89,12 +90,6 @@
 
 set -euo pipefail
 
-# --- 0. Log destination -------------------------------------------------------
-XDG_STATE_HOME="${XDG_STATE_HOME:-$HOME/.local/state}"
-LOG_DIR="$XDG_STATE_HOME/dot/system"
-LOG_FILE="$LOG_DIR/icloud-symlinks.log"
-mkdir -p "$LOG_DIR"
-
 # One timestamp per run, not one per line. Every line in a run shares the
 # same second anyway, so per-line `date` calls bought nothing but ~13
 # subprocess spawns — a third of this script's runtime. Measured 92ms ->
@@ -102,24 +97,77 @@ mkdir -p "$LOG_DIR"
 # (stock macOS), so printf '%(%s)T' is not available.
 _RUN_TS="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
 
+# --- 1. Kill-switches ---------------------------------------------------------
+# Checked before anything is written: an opted-out Mac gets no log and no
+# state directory, only this line in the chezmoi apply output.
+if [[ -f "$HOME/.dotfiles.icloud-skip" ]]; then
+  printf '[icloud-symlinks] %s\n' "SKIP-ALL: found kill-switch file ~/.dotfiles.icloud-skip"
+  exit 0
+fi
+
+if [[ "${DOTFILES_ICLOUD_SYMLINKS:-1}" == "0" ]]; then
+  printf '[icloud-symlinks] %s\n' "SKIP-ALL: DOTFILES_ICLOUD_SYMLINKS=0"
+  exit 0
+fi
+
+# --- Log destination, capped --------------------------------------------------
+XDG_STATE_HOME="${XDG_STATE_HOME:-$HOME/.local/state}"
+LOG_DIR="$XDG_STATE_HOME/dot/system"
+LOG_FILE="$LOG_DIR/icloud-symlinks.log"
+LOG_MAX_BYTES=262144
+mkdir -p "$LOG_DIR"
+# Past the cap, keep the newest half (from the first whole line in it),
+# rewritten in place: this script never moves or removes a file.
+if [[ -f "$LOG_FILE" ]] && (($(wc -c <"$LOG_FILE") > LOG_MAX_BYTES)); then
+  _kept="$(tail -c $((LOG_MAX_BYTES / 2)) "$LOG_FILE" | sed '1d')"
+  printf '%s\n' "$_kept" >"$LOG_FILE"
+  unset _kept
+fi
+
+# One outcome per candidate, counted for the summary line. A file, because
+# each candidate runs in its own subshell; emptied at the start of each run.
+_TALLY="$LOG_DIR/icloud-symlinks.tally"
+: >"$_TALLY"
+
+# _tally <msg>: record the outcome a decision line reports, if it is one.
+_tally() {
+  local outcome
+  case "$1" in
+    "LINK "*) outcome=linked ;;
+    "OK   "*) outcome=already ;;
+    "DRY  "*) outcome=would ;;
+    "ERR  "*) outcome=error ;;
+    "SKIP "*"does not exist yet"*) outcome=waiting ;;
+    "SKIP "*"is itself a symlink"*) outcome=native ;;
+    "SKIP "*) outcome=kept ;;
+    *) return 0 ;;
+  esac
+  printf '%s\n' "$outcome" >>"$_TALLY"
+}
+
 _log() {
   # Always both stdout (visible in chezmoi apply output) and the log file.
   local msg="$1"
   printf '[icloud-symlinks] %s\n' "$msg"
   printf '%s [icloud-symlinks] %s\n' "$_RUN_TS" "$msg" \
     >> "$LOG_FILE"
+  _tally "$msg"
 }
 
-# --- 1. Kill-switches ---------------------------------------------------------
-if [[ -f "$HOME/.dotfiles.icloud-skip" ]]; then
-  _log "SKIP-ALL: found kill-switch file ~/.dotfiles.icloud-skip"
-  exit 0
-fi
-
-if [[ "${DOTFILES_ICLOUD_SYMLINKS:-1}" == "0" ]]; then
-  _log "SKIP-ALL: DOTFILES_ICLOUD_SYMLINKS=0"
-  exit 0
-fi
+# _summary: the run's one counted line. Counted in bash, with no process
+# started: this script runs on every chezmoi apply.
+_summary() {
+  local o linked=0 already=0 would=0 kept=0 waiting=0 native=0 error=0 rest
+  while IFS= read -r o; do
+    printf -v "$o" '%d' "$((${!o} + 1))"
+  done <"$_TALLY"
+  rest="$already already linked, $kept kept (not empty or not ours), $waiting waiting for iCloud, $native synced by macOS, $error errors"
+  if [[ "$DRY_RUN" == "1" ]]; then
+    _log "SUMMARY (dry run): $would would link, $rest"
+  else
+    _log "SUMMARY: $linked linked, $rest"
+  fi
+}
 
 DRY_RUN=0
 if [[ "${DOTFILES_ICLOUD_DRY_RUN:-0}" == "1" ]]; then
@@ -142,10 +190,12 @@ CANDIDATES=(
   Desktop
   Documents
   Downloads
+  Drop
   Movies
   Music
   Pictures
   Public
+  Safe
 )
 
 # --- 4. Per-candidate decision --------------------------------------------
@@ -252,5 +302,6 @@ _log "== BEGIN run — user=$(whoami) host=$(hostname) =="
 for name in "${CANDIDATES[@]}"; do
   ( _link_if_safe "$name" ) || _log "ERR  '$name': subshell failed (see above)"
 done
+_summary
 _log "== END run =="
 {{- end -}}

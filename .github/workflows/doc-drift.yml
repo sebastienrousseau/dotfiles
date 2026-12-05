@@ -12,11 +12,13 @@ name: Doc Drift / Generators
 #       snippets, badges, man page, agent/MCP cards, llms.txt,
 #       CHANGELOG heading) matches defaults/.chezmoidata.toml.
 #
-#   - tools/docs/generate-manpage.sh --check
-#       Verifies the share/man/man1 pages match the plugin manifests.
+#   - tools/docs/generate-manpage.sh --output
+#       The man pages are build products, not committed: generates them,
+#       one per domain plus dot(1), and fails on any groff warning.
 #
-#   - tools/docs/generate-completions.sh --check
-#       Verifies the five committed completions match the manifests.
+#   - tools/docs/generate-completions.sh --outdir
+#       The completions are build products, not committed: generates all
+#       five and checks the bash, zsh and PowerShell ones parse.
 #
 #   - tools/docs/gen_roster.py --check
 #       Verifies every AI tool list matches plugins/ai/roster.toml.
@@ -31,6 +33,10 @@ name: Doc Drift / Generators
 #   - tools/ci/check-readme-toolchain.py
 #       Verifies the README's toolchain floors match
 #       docs/MINIMUM-TOOLCHAIN.md and CI's chezmoi pin.
+#
+#   - tools/ci/check-implementation-plan.py
+#       Verifies docs/IMPLEMENTATION-PLAN.md exists, carries the template's
+#       title and dates, and is not past its next-review date.
 #
 # Adding a third generator is just adding a new step below — keep
 # this workflow flat and easy to extend.
@@ -61,6 +67,8 @@ on:
       - 'DEVELOPMENT.md'
       - 'docs/ci-gates.toml'
       - 'tools/docs/gen_ci_gates.py'
+      - 'docs/IMPLEMENTATION-PLAN.md'
+      - 'tools/ci/check-implementation-plan.py'
       - '.github/workflows/*.yml'
       - 'Makefile'
       - 'docs/MINIMUM-TOOLCHAIN.md'
@@ -79,10 +87,6 @@ on:
       - 'share/powershell/**'
       - 'lib/dot/data/commands.txt'
       - 'plugins/**'
-      - 'share/completions/**'
-      - 'defaults/dot_local/share/bash-completion/completions/dot'
-      - 'defaults/dot_config/fish/completions/dot.fish'
-      - 'defaults/dot_config/nushell/completions.nu'
       - 'llms.txt'
       - 'CHANGELOG.md'
       - '.well-known/**'
@@ -93,7 +97,6 @@ on:
       - 'CLAUDE.md'
       - 'AGENTS.md'
       - 'package.json'
-      - 'share/man/man1/**'
       - 'lib/dot/bento.sh'
   workflow_dispatch:
 
@@ -161,6 +164,9 @@ jobs:
       # the local command from docs/ci-gates.toml.
       - name: Check DEVELOPMENT.md against docs/ci-gates.toml and the workflows
         run: python3 tools/docs/gen_ci_gates.py --check
+      # The plan's source of truth: present, and not past its review date.
+      - name: Check docs/IMPLEMENTATION-PLAN.md is present and in date
+        run: python3 tools/ci/check-implementation-plan.py
 
   version-consistency:
     name: Generators / version-consistency
@@ -218,8 +224,26 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Verify the share/man/man1 pages match the plugin manifests
-        run: bash tools/docs/generate-manpage.sh --check
+      - name: Generate the man pages and lint them
+        run: |
+          set -euo pipefail
+          out="$RUNNER_TEMP/man1"
+          bash tools/docs/generate-manpage.sh --output "$out/dot.1"
+          domains=$(grep -c '^dom|' lib/dot/data/commands.txt)
+          pages=$(find "$out" -name '*.1' | wc -l)
+          if [ "$pages" -ne $((domains + 1)) ]; then
+            echo "::error::$pages pages for $domains domains; want dot.1 and one per domain"
+            exit 1
+          fi
+          fail=0
+          for page in "$out"/*.1; do
+            warn=$(groff -man -ww -z "$page" 2>&1)
+            if [ -n "$warn" ]; then
+              echo "::error::$(basename "$page"): $warn"
+              fail=1
+            fi
+          done
+          exit "$fail"
 
   completions:
     name: Generators / completions
@@ -243,8 +267,23 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Verify committed shell completions match the command registry
-        run: bash tools/docs/generate-completions.sh --check
+      - name: Generate the shell completions and check they parse
+        run: |
+          set -euo pipefail
+          out="$RUNNER_TEMP/completions"
+          bash tools/docs/generate-completions.sh --outdir "$out"
+          for f in dot _dot dot.fish completions.nu dot.ps1; do
+            [ -s "$out/$f" ] || { echo "::error::$f was not generated"; exit 1; }
+          done
+          bash -n "$out/dot"
+          if command -v zsh >/dev/null 2>&1; then zsh -n "$out/_dot"; fi
+          cat >"$RUNNER_TEMP/parse.ps1" <<'PS'
+          param([string]$File)
+          $errors = $null
+          [void][System.Management.Automation.Language.Parser]::ParseFile($File, [ref]$null, [ref]$errors)
+          if ($errors) { $errors | ForEach-Object { Write-Output "::error::dot.ps1: $_" }; exit 1 }
+          PS
+          pwsh -NoProfile -File "$RUNNER_TEMP/parse.ps1" -File "$out/dot.ps1"
       - name: Verify the PowerShell cmdlets match the plugin manifests
         run: python3 tools/docs/gen_cmdlets.py --check
       - name: Verify every AI tool list matches the roster

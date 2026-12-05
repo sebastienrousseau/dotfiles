@@ -14,6 +14,9 @@ extend-ignore-re = [
   # reads the tail after `]` as its own word, "corrects" `rror` -> `error`
   # and rewrites the pattern into the nonsensical `[Ee]error`.
   "\\[[A-Za-z]{2,}\\][a-z]+",
+  # Finding IDs from the v0.2.520 branch audit (BA-F7, and the bare BA-
+  # prefix), quoted in docs/IMPLEMENTATION-PLAN.md: not a typo for "by".
+  "\\bBA-(F[0-9]+)?",
 ]
 
 [default.extend-words]

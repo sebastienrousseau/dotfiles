@@ -213,6 +213,7 @@ cmd|shell alias export|@shell alias export|read|Write the alias cheatsheet
 dom|system|status|@system|updates, cleanup, scheduled maintenance
 obj|system schedule|list|@system|scheduled maintenance jobs
 obj|system settings|show||OS settings dot manages
+obj|system icloud|status||iCloud Drive links for the macOS home folders
 cmd|system status|@system status|read|OS, disk, schedule and last run
 cmd|system update|@system update|write|Update everything, asking first
 cmd|system clean|@system clean|write|Reclaim space, asking first
@@ -222,6 +223,8 @@ cmd|system schedule set|@system schedule set|write|Set the maintenance schedule
 cmd|system schedule run|@system schedule run|write|Run scheduled maintenance now
 cmd|system settings show||read|Current OS settings
 cmd|system settings apply|@system settings apply|write|Apply the managed OS settings
+cmd|system icloud status|@system icloud status|read|Which home folders link to iCloud Drive, and why not
+cmd|system icloud apply|@system icloud apply|write|Link every home folder that is safe to link now
 dom|theme|select|@theme|one palette for every app
 obj|theme wallpaper|show||the current wallpaper
 obj|theme font|list||installed fonts
@@ -327,6 +330,7 @@ flag|system clean|caches|||Prune the Go, pip and uv build caches (the default)
 flag|system clean|logs|||Rotate the logs instead
 flag|system clean|yes|y||Prune without asking
 arg|system schedule set|weekly daily off||
+flag|system icloud status|json|||Print the result as JSON with a versioned schema
 flag|tool list|json|j||Print the toolchains as JSON
 arg|tool new|python go node packer molecule||
 alias|mode|removed|agent mode|0.2.538

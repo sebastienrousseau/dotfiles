@@ -1,0 +1,45 @@
+#!/usr/bin/env bash
+# run_onchange_after_36-dot-manpages.sh.tmpl
+# Generates dot(1) and one dot-<domain>(1) per domain into
+# ~/.local/share/man/man1 from the checkout's command table, so `man dot`
+# and `man dot-<domain>` work. The pages are build products and are not
+# committed (WP-B3.1); this is how a chezmoi install gets them. man finds
+# ~/.local/share/man through ~/.local/bin on PATH.
+{{- if ne .chezmoi.os "windows" }}
+{{- $tree := .chezmoi.workingTree }}
+
+set -euo pipefail
+
+# Input hashes baked in at render time, so an edit to any of them changes
+# this script and chezmoi runs it again.
+{{- range list "lib/dot/data/commands.txt" "schemas/cli/flags.json" "tools/docs/man/dot.1.in" "tools/docs/gen_manpages.py" }}
+# {{ . }}: {{ include (joinPath $tree .) | sha256sum }}
+{{- end }}
+# version: {{ .dotfiles_version }}
+# Without python3 the script skips (exit 0) and chezmoi records it as run;
+# this line changes once python3 is installed, so the next apply generates.
+# python3: {{ if lookPath "python3" }}present{{ else }}absent{{ end }}
+
+DOTFILES_DIR={{ template "dotfiles-dir" . }}
+MAN_DIR="$HOME/.local/share/man/man1"
+
+if ! command -v python3 >/dev/null 2>&1; then
+  echo "dot man pages: python3 not found, skipping; man dot is unavailable until it is installed."
+  exit 0
+fi
+
+tmp="$(mktemp -d)"
+trap 'rm -rf "$tmp"' EXIT
+python3 "$DOTFILES_DIR/tools/docs/gen_manpages.py" --root "$DOTFILES_DIR" --outdir "$tmp"
+
+mkdir -p "$MAN_DIR"
+# Replace the pages this project wrote before (a domain may be gone), and
+# the old `.so` stub; leave any other dot-*.1 alone.
+for page in "$MAN_DIR"/dot.1 "$MAN_DIR"/dot-*.1; do
+  [[ -f "$page" ]] || continue
+  if [[ "${page##*/}" == dot.1 ]] || grep -q '"dotfiles v' "$page"; then
+    rm -f "$page"
+  fi
+done
+mv "$tmp"/*.1 "$MAN_DIR"/
+{{- end }}
