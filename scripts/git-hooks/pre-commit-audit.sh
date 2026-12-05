@@ -136,7 +136,10 @@ else
 fi
 
 # --- 🏛️ 5. Signature Guard ---
-if grep -q "^README.md$" <<<"$STAGED_FILES"; then
+# check_readme_signature: when README.md is staged, make sure it ends with
+# the signature lines, adding them if they are missing.
+check_readme_signature() {
+  grep -qxF README.md <<<"$STAGED_FILES" || return 0
   echo -n "   🏛️  Checking README signature... "
   EXPECTED_ARCHITECT='**THE ARCHITECT** ᛫ [Sebastien Rousseau](https://sebastienrousseau.com)'
   EXPECTED_ENGINE='**THE ENGINE** ᛞ [EUXIS](https://github.com/sebastienrousseau/euxis) ᛫ Enterprise Unified Execution Intelligence System'
@@ -169,7 +172,8 @@ if grep -q "^README.md$" <<<"$STAGED_FILES"; then
     git add README.md
     printf '%b\\n' "${GREEN}FIXED${NC} (auto-added)"
   fi
-fi
+}
+check_readme_signature
 
 echo ""
 if [[ $FAILED -eq 1 ]]; then
