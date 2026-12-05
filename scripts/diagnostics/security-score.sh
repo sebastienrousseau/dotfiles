@@ -62,6 +62,10 @@ RED="${RED:-}"
 GREEN="${GREEN:-}"
 YELLOW="${YELLOW:-}"
 
+# Where the Linux checks read sysfs (dm-0, the DMI product name); tests
+# point it at a fixture.
+SYSFS="${DOT_SYSFS:-/sys}"
+
 # Scoring
 TOTAL_POINTS=0
 MAX_POINTS=0
@@ -312,7 +316,7 @@ check_system() {
   else
     local encryption_found=false
     # Check LUKS
-    if _out_has crypt lsblk || [[ -d /sys/block/dm-0 ]]; then
+    if _out_has crypt lsblk || [[ -d "$SYSFS/block/dm-0" ]]; then
       encryption_found=true
       add_points "system" 10 10 "Disk encryption (LUKS)"
     # Check Apple T2 chip (hardware SSD encryption)
@@ -324,7 +328,7 @@ check_system() {
       encryption_found=true
       add_points "system" 10 10 "Home encryption (ecryptfs)"
     # Check if running in encrypted VM/container
-    elif [[ -f /sys/class/dmi/id/product_name ]] && grep -qiE "virtual|vmware|kvm|qemu" /sys/class/dmi/id/product_name 2>/dev/null; then
+    elif [[ -f "$SYSFS/class/dmi/id/product_name" ]] && grep -qiE "virtual|vmware|kvm|qemu" "$SYSFS/class/dmi/id/product_name" 2>/dev/null; then
       encryption_found=true
       add_points "system" 10 10 "Virtualized (host encryption)"
     fi

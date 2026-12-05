@@ -29,7 +29,7 @@ probe() {
 }
 
 # fresh: a new stub dir that reports Linux with systemd's ufw unit down,
-# and an empty global git config.
+# an empty global git config and an empty sysfs.
 fresh() {
   STUBS="$(mktemp -d "$WORK/stubs.XXXXXX")"
   probe uname Linux
@@ -42,13 +42,16 @@ EOF
   chmod +x "$STUBS/systemctl" "$STUBS/sudo"
   GITCONFIG="$STUBS/gitconfig"
   : >"$GITCONFIG"
+  SYSFS="$(mktemp -d "$WORK/sys.XXXXXX")"
 }
 
-# score: run the script; OUT holds what it printed.
+# score: run the script; OUT holds what it printed. DOT_SYSFS points at
+# $SYSFS, empty unless a case adds to it: the runner's own /sys (a dm-0
+# device, a VM's DMI name) would decide the disk encryption line.
 score() {
   local home
   home="$(mktemp -d "$WORK/home.XXXXXX")"
-  OUT="$(env -i HOME="$home" PATH="$STUBS:$WORK/base" GIT_CONFIG_GLOBAL="$GITCONFIG" \
+  OUT="$(env -i HOME="$home" PATH="$STUBS:$WORK/base" GIT_CONFIG_GLOBAL="$GITCONFIG" DOT_SYSFS="$SYSFS" \
     bash "$SCORE" 2>&1)" || true
 }
 
@@ -101,12 +104,31 @@ probe lsblk "sda2 8:2 0 100G 0 part
 score
 assert_contains "Disk encryption (LUKS) (10/10 pts)" "$OUT" "lsblk shows a crypt device"
 
+test_start "a_device_mapper_device_is_luks"
+fresh
+probe lsblk "sda2 8:2 0 100G 0 part /"
+mkdir -p "$SYSFS/block/dm-0"
+score
+assert_contains "Disk encryption (LUKS) (10/10 pts)" "$OUT" "a dm-0 device, no crypt line"
+
 test_start "an_ecryptfs_mount_is_home_encryption"
 fresh
 probe lsblk "sda2 8:2 0 100G 0 part /"
 probe mount "/home/.ecryptfs/u/.Private on /home/u type ecryptfs (rw)"
 score
 assert_contains "Home encryption (ecryptfs) (10/10 pts)" "$OUT" "mount shows ecryptfs"
+
+test_start "a_virtual_machine_counts_on_its_host_encryption"
+fresh
+mkdir -p "$SYSFS/class/dmi/id"
+printf 'Virtual Machine\n' >"$SYSFS/class/dmi/id/product_name"
+score
+assert_contains "Virtualized (host encryption) (10/10 pts)" "$OUT" "a VM's DMI product name"
+fresh
+mkdir -p "$SYSFS/class/dmi/id"
+printf 'ThinkPad X1 Carbon\n' >"$SYSFS/class/dmi/id/product_name"
+score
+assert_contains "Disk encryption (0/10 pts)" "$OUT" "a laptop's: no encryption found"
 
 test_start "unsigned_commits_are_a_recommendation"
 fresh
