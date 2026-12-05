@@ -19,7 +19,7 @@ case "$(dot_platform_id)" in
     if command -v fdesetup >/dev/null; then
       status=$(fdesetup status || true)
       echo "$status"
-      echo "$status" | grep -qi "FileVault is On" && {
+      grep -qi "FileVault is On" <<<"$status" && {
         ui_ok "FileVault" "On"
         exit 0
       }

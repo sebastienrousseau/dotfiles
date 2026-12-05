@@ -97,7 +97,7 @@ prune_gone() {
   for dir in "$MIRROR"/*/*/*/; do
     [[ -d "$dir.git" ]] || continue
     name="$(basename "$dir")"
-    cut -f1 "$LIST" | grep -qxF "$name" && continue
+    grep -qxF "$name" < <(cut -f1 "$LIST") && continue
     rm -rf -- "$dir" && echo "GONE  $name (not on GitHub; mirror entry removed, gitea copy kept)"
   done
 }

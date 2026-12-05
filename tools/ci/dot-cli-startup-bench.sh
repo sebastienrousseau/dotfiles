@@ -79,7 +79,7 @@ _now_ms() {
   if [[ -n "${EPOCHREALTIME:-}" ]]; then
     # zsh / bash 5+: floating-point seconds.
     awk -v t="$EPOCHREALTIME" 'BEGIN{printf "%d\n", t*1000}'
-  elif date +%s%N 2>/dev/null | grep -qE '^[0-9]+$'; then
+  elif grep -qE '^[0-9]+$' < <(date +%s%N 2>/dev/null); then
     # GNU date: nanoseconds.
     echo $(($(date +%s%N) / 1000000))
   elif command -v python3 >/dev/null 2>&1; then

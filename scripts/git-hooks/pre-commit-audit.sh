@@ -136,12 +136,12 @@ else
 fi
 
 # --- 🏛️ 5. Signature Guard ---
-if echo "$STAGED_FILES" | grep -q "^README.md$"; then
+if grep -q "^README.md$" <<<"$STAGED_FILES"; then
   echo -n "   🏛️  Checking README signature... "
   EXPECTED_ARCHITECT='**THE ARCHITECT** ᛫ [Sebastien Rousseau](https://sebastienrousseau.com)'
   EXPECTED_ENGINE='**THE ENGINE** ᛞ [EUXIS](https://github.com/sebastienrousseau/euxis) ᛫ Enterprise Unified Execution Intelligence System'
   README_CONTENT=$(git show :README.md 2>/dev/null || cat README.md)
-  if echo "$README_CONTENT" | grep -qF "$EXPECTED_ARCHITECT" && echo "$README_CONTENT" | grep -qF "$EXPECTED_ENGINE"; then
+  if grep -qF "$EXPECTED_ARCHITECT" <<<"$README_CONTENT" && grep -qF "$EXPECTED_ENGINE" <<<"$README_CONTENT"; then
     printf '%b\\n' "${GREEN}PASSED${NC}"
   else
     # Auto-add the signature footer before ## License (or at EOF)

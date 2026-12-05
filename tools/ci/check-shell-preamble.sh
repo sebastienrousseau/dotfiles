@@ -37,7 +37,7 @@ check_one() {
   esac
 
   # Skip files declaring themselves as sourced libraries or opting out.
-  if head -15 "$f" | grep -Eq '^# *(Sourced by |preamble:skip|shellcheck source-only)'; then
+  if grep -Eq '^# *(Sourced by |preamble:skip|shellcheck source-only)' < <(head -15 "$f"); then
     return 0
   fi
 
@@ -75,7 +75,7 @@ check_one() {
       ;;
   esac
 
-  if ! head -50 "$f" | grep -Eq "$preamble_re"; then
+  if ! grep -Eq "$preamble_re" < <(head -50 "$f"); then
     echo "MISSING preamble: $f"
     return 1
   fi

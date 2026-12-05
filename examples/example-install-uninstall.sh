@@ -15,7 +15,7 @@ bash -n "$repo_root/install.sh" || { printf 'FAIL: install.sh\n' >&2; exit 1; }
 bash -n "$repo_root/scripts/uninstall.sh" || { printf 'FAIL: uninstall.sh\n' >&2; exit 1; }
 
 # Verify installer has help
-if bash "$repo_root/install.sh" --help 2>&1 | grep -q 'Usage'; then
+if grep -q 'Usage' < <(bash "$repo_root/install.sh" --help 2>&1); then
   printf 'Installer --help: OK\n'
 else
   printf 'Installer --help: MISSING\n' >&2

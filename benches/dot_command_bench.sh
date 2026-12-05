@@ -219,7 +219,7 @@ fi
 _now_ms() {
   if [[ -n "${EPOCHREALTIME:-}" ]]; then
     awk -v t="$EPOCHREALTIME" 'BEGIN{printf "%d\n", t*1000}'
-  elif date +%s%N 2>/dev/null | grep -qE '^[0-9]+$'; then
+  elif grep -qE '^[0-9]+$' < <(date +%s%N 2>/dev/null); then
     echo $(($(date +%s%N) / 1000000))
   else
     python3 -c 'import time; print(int(time.time()*1000))'

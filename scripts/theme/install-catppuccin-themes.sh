@@ -91,7 +91,7 @@ install_gtk_themes() {
 
       log "Installing $theme_name..."
       if [ -d "themes/$theme_name" ]; then
-        cp -r "themes/$theme_name" "$THEME_DIR/"
+        cp -R "themes/$theme_name" "$THEME_DIR/"
         success "Installed $theme_name"
       else
         warn "Theme $theme_name not found in repository"
@@ -118,7 +118,7 @@ install_papirus_icons() {
   for variant in Papirus Papirus-Dark Papirus-Light; do
     if [ -d "$variant" ]; then
       log "Installing $variant icons..."
-      cp -r "$variant" "$ICON_DIR/"
+      cp -R "$variant" "$ICON_DIR/"
       success "Installed $variant"
     fi
   done
@@ -142,7 +142,7 @@ install_catppuccin_cursors() {
   for variant in Catppuccin-Latte-* Catppuccin-Frappe-* Catppuccin-Macchiato-* Catppuccin-Mocha-*; do
     if [ -d "cursors/$variant" ]; then
       log "Installing cursor theme $variant..."
-      cp -r "cursors/$variant" "$ICON_DIR/"
+      cp -R "cursors/$variant" "$ICON_DIR/"
       success "Installed cursor theme $variant"
     fi
   done
@@ -154,7 +154,7 @@ install_shell_themes() {
 
   # Check if user-themes extension is available
   if command -v gnome-extensions &>/dev/null; then
-    if ! gnome-extensions list | grep -q "user-theme"; then
+    if ! grep -q "user-theme" < <(gnome-extensions list); then
       warn "User Themes extension not found. Install it from GNOME Extensions."
       warn "Run: gnome-extensions install user-theme@gnome-shell-extensions.gcampax.github.com"
     fi
@@ -175,7 +175,7 @@ install_shell_themes() {
     theme_name="Catppuccin-${variant}"
     if [ -d "themes/$theme_name" ]; then
       log "Installing GNOME Shell theme $theme_name..."
-      cp -r "themes/$theme_name" "$THEME_DIR/"
+      cp -R "themes/$theme_name" "$THEME_DIR/"
       success "Installed GNOME Shell theme $theme_name"
     fi
   done

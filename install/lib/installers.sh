@@ -107,7 +107,7 @@ archive_paths_are_safe() {
     case "$entry" in
       /* | .. | ../* | */../* | */.. | *//* | */./* | */. | *\\* | *:*) die "Archive contains unsafe path: $entry" ;;
     esac
-    if printf '%s' "$entry" | LC_ALL=C grep -q '[^ -~]'; then
+    if LC_ALL=C grep -q '[^ -~]' <<<"$entry"; then
       die "Archive contains control characters."
     fi
   done <<<"$listing"

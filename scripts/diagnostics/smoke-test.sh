@@ -37,7 +37,7 @@ verify_cmd() {
     local output
     # shellcheck disable=SC2015
     output=$($cmd --version 2>&1 || $cmd version 2>&1 || true)
-    if echo "$output" | grep -q "$expected_output"; then
+    if grep -q "$expected_output" <<<"$output"; then
       ui_ok "$cmd"
       passed+=1
     else

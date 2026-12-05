@@ -329,7 +329,7 @@ git_reset() {
     local stash_msg
     stash_msg="dot-rollback $(date +%Y%m%d_%H%M%S)"
     if ! git stash push --include-untracked -m "$stash_msg" ||
-      ! git stash list -n 1 | grep -qF "$stash_msg" ||
+      ! grep -qF "$stash_msg" < <(git stash list -n 1) ||
       [[ -n "$(git status --porcelain)" ]]; then
       log_error "Aborting: could not stash all changes"
       return 1

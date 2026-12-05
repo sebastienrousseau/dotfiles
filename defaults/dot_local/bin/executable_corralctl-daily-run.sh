@@ -37,7 +37,7 @@ else
 fi
 
 echo "=== [$(date -Iseconds)] Running corralctl in rousseau-agent container ==="
-if command -v podman >/dev/null 2>&1 && podman ps --format "{{.Names}}" | grep -qx "rousseau-agent"; then
+if command -v podman >/dev/null 2>&1 && grep -qx "rousseau-agent" < <(podman ps --format "{{.Names}}"); then
   podman exec rousseau-agent /workspace/bin/corralctl --version
   podman exec rousseau-agent /workspace/bin/corralctl status /workspace/repos
 else

@@ -177,7 +177,7 @@ check_encryption() {
   signing_format="$(git config --global gpg.format 2>/dev/null || true)"
   signing_key="$(git config --global user.signingkey 2>/dev/null || true)"
   signing_key="${signing_key/#\~/$HOME}"
-  if command -v gpg >/dev/null 2>&1 && gpg --list-secret-keys 2>/dev/null | grep -q sec; then
+  if command -v gpg >/dev/null 2>&1 && grep -q sec < <(gpg --list-secret-keys 2>/dev/null); then
     add_points "encryption" 10 10 "Signing key configured (GPG)"
   elif [[ "$signing_format" == "ssh" && -n "$signing_key" && -f "$signing_key" ]]; then
     add_points "encryption" 10 10 "Signing key configured (SSH)"
@@ -238,7 +238,7 @@ check_git() {
   fi
 
   # Commit signing
-  if git config --global commit.gpgsign 2>/dev/null | grep -q true; then
+  if grep -q true < <(git config --global commit.gpgsign 2>/dev/null); then
     add_points "git" 10 10 "Commit signing enabled"
   else
     add_points "git" 0 10 "Commit signing enabled"
@@ -264,7 +264,7 @@ check_system() {
 
   # Firewall (macOS or Linux)
   if [[ "$(uname)" == "Darwin" ]]; then
-    if /usr/libexec/ApplicationFirewall/socketfilterfw --getglobalstate 2>/dev/null | grep -q enabled; then
+    if grep -q enabled < <(/usr/libexec/ApplicationFirewall/socketfilterfw --getglobalstate 2>/dev/null); then
       add_points "system" 5 5 "Firewall enabled"
     elif pgrep -x "Little Snitch" >/dev/null 2>&1 || [[ -d "/Applications/Little Snitch.app" ]]; then
       add_points "system" 5 5 "Firewall enabled (Little Snitch)"
@@ -276,9 +276,9 @@ check_system() {
     local fw_enabled=false
     if systemctl is-active --quiet ufw 2>/dev/null; then
       fw_enabled=true
-    elif command -v ufw >/dev/null 2>&1 && sudo -n ufw status 2>/dev/null | grep -q "Status: active"; then
+    elif command -v ufw >/dev/null 2>&1 && grep -q "Status: active" < <(sudo -n ufw status 2>/dev/null); then
       fw_enabled=true
-    elif command -v firewall-cmd >/dev/null 2>&1 && firewall-cmd --state 2>/dev/null | grep -q running; then
+    elif command -v firewall-cmd >/dev/null 2>&1 && grep -q running < <(firewall-cmd --state 2>/dev/null); then
       fw_enabled=true
     fi
 
@@ -291,9 +291,9 @@ check_system() {
 
   # Disk encryption (LUKS, FileVault, or ecryptfs)
   if [[ "$(uname)" == "Darwin" ]]; then
-    if fdesetup status 2>/dev/null | grep -q "FileVault is On"; then
+    if grep -q "FileVault is On" < <(fdesetup status 2>/dev/null); then
       add_points "system" 10 10 "Disk encryption (FileVault)"
-    elif diskutil apfs list 2>/dev/null | grep -q "FileVault:[[:space:]]*Yes"; then
+    elif grep -q "FileVault:[[:space:]]*Yes" < <(diskutil apfs list 2>/dev/null); then
       add_points "system" 10 10 "Disk encryption (APFS FileVault)"
     else
       add_points "system" 0 10 "Disk encryption (FileVault)"
@@ -301,15 +301,15 @@ check_system() {
   else
     local encryption_found=false
     # Check LUKS
-    if lsblk 2>/dev/null | grep -q crypt || [[ -d /sys/block/dm-0 ]]; then
+    if grep -q crypt < <(lsblk 2>/dev/null) || [[ -d /sys/block/dm-0 ]]; then
       encryption_found=true
       add_points "system" 10 10 "Disk encryption (LUKS)"
     # Check Apple T2 chip (hardware SSD encryption)
-    elif lspci 2>/dev/null | grep -qi "T2.*Secure Enclave"; then
+    elif grep -qi "T2.*Secure Enclave" < <(lspci 2>/dev/null); then
       encryption_found=true
       add_points "system" 10 10 "Hardware encryption (Apple T2)"
     # Check ecryptfs (encrypted home)
-    elif mount 2>/dev/null | grep -q ecryptfs || [[ -d "$HOME/.ecryptfs" ]]; then
+    elif grep -q ecryptfs < <(mount 2>/dev/null) || [[ -d "$HOME/.ecryptfs" ]]; then
       encryption_found=true
       add_points "system" 10 10 "Home encryption (ecryptfs)"
     # Check if running in encrypted VM/container
@@ -417,7 +417,7 @@ print_summary() {
     if ! command -v sops >/dev/null 2>&1; then
       ui_bullet "Install SOPS for secrets: brew install sops"
     fi
-    if ! git config --global commit.gpgsign 2>/dev/null | grep -q true; then
+    if ! grep -q true < <(git config --global commit.gpgsign 2>/dev/null); then
       ui_bullet "Enable commit signing: git config --global commit.gpgsign true"
     fi
     if [[ ! -f "${HOME}/.ssh/id_ed25519" ]]; then
