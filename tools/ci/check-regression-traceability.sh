@@ -33,7 +33,7 @@ check_one() {
     *) return 0 ;;
   esac
 
-  if ! head -15 "$f" | grep -Eq "$PATTERN"; then
+  if ! grep -Eq "$PATTERN" < <(head -15 "$f"); then
     echo "MISSING trace header: $f"
     return 1
   fi

@@ -36,7 +36,9 @@ set -euo pipefail
 # shellcheck source-path=SCRIPTDIR source=../lib/dot/probe.sh
 source "$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/lib/dot/probe.sh" # dot_bounded
 
+# pragma: allowlist nextline secret
 readonly ZSH_BENCH_COMMIT="28b1b1bc888159f0a2cf50f9d29381758341aba1"
+# pragma: allowlist nextline secret
 readonly ZSH_BENCH_SHA256="cf6889c98513e2ced811102b2ca4ff0937466b6b8cf650967c17ab1228caf1c7"
 readonly GATED_METRICS="first_prompt_lag_ms first_command_lag_ms"
 readonly REPORTED_METRICS="first_prompt_lag_ms first_command_lag_ms command_lag_ms input_lag_ms exit_time_ms"
@@ -157,7 +159,7 @@ _probe_pty() {
     sleep 3
     printf 'print -r -- ZB-PROBE-""ALIVE\nexit\n'
     sleep 10
-  } | if script -V 2>/dev/null | grep -q util-linux; then
+  } | if grep -q util-linux < <(script -V 2>/dev/null); then
     SHELL="$zsh_bin" ${DEADLINE[@]+"${DEADLINE[@]}"} script -qfec "$zsh_bin -li" "$ts"
   else
     SHELL="$zsh_bin" ${DEADLINE[@]+"${DEADLINE[@]}"} script -q "$ts" "$zsh_bin" -li

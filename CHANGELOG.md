@@ -2,6 +2,20 @@
 
 This file documents all notable changes to this project.
 
+## v0.2.563 (2026-12-05)
+
+### Changed
+
+- The npm install route in `install-routes.yml` installs the tarball it packs with `npm install -g --offline`: the package has no dependencies, so nothing is fetched, and a dependency added later fails the step instead of reaching the registry. `docs/security/SCORECARD.md` records Scorecard's Pinned-Dependencies alert on that line as a false positive.
+- `pre-commit-audit.sh` checks the README signature in its own function, `check_readme_signature`, which keeps the hook's top level under its complexity limit.
+- The complexity baseline records this release's decreases (`check_system`, `check_encryption`, `print_summary`, the audit hook's top level) and earlier ones that were never recorded; no value goes up.
+
+### Fixed
+
+- 33 `cmd | grep -q` tests in 20 scripts could read a match as no match under `pipefail`: `grep -q` exits at the first match and the writer dies of SIGPIPE. grep now reads a here-string or a process substitution (shellcheck 0.12.0's SC2337), and `cp -r` is `cp -R` (SC2336). The pre-push suite's portability check failed on any host with shellcheck 0.12.0.
+- `dot security score` counted a stopped firewalld as a working firewall: `firewall-cmd --state` prints "not running", which contains "running".
+- `test_rustup_provision` named its fixture homes with `$RANDOM`; a repeated number reused a home holding an earlier run's rustup and failed the download check.
+
 ## v0.2.562 (2026-12-04)
 
 ### Added

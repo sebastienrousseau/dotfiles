@@ -105,6 +105,7 @@ release on purpose or are false positives in Scorecard's regex.
 |---|---|---|
 | `defaults/.chezmoitemplates/aliases/legal/legal.aliases.sh:64` | **Won't fix** | User-facing `gen-notice` alias runs `go install github.com/google/go-licenses@latest` in a throwaway container to build a NOTICE file. Pinning by SHA would require users to update the alias manually on every upstream change. Intentional. |
 | `plugins/tool/libexec/tool.sh:112` | **False positive** | `npm install --package-lock-only --ignore-scripts --silent` generates a lockfile and does NOT fetch packages. Scorecard's regex matches `npm install` blindly; this invocation has no supply-chain surface. |
+| `.github/workflows/install-routes.yml:182` | **False positive** | The npm install route installs the tarball `npm pack` built in the same job, `npm install -g --offline`: the package declares no dependencies, so nothing is fetched, and `--offline` fails the step instead of reaching the registry if one is ever added. Hash-pinning has nothing to pin; the leg must run the command users run. |
 | `install/provision/run_onchange_10-linux-packages.sh.tmpl:383` | **Won't fix** | Already exact-version-pins `aider-chat==0.86.2`. Scorecard wants sha256-hash pinning, which would require a ~2,700-line lockfile covering all 108 transitive deps and re-generated on every aider release — disproportionate maintenance for a single optional provisioning install. |
 
 ### Bucket 2 — Architectural (1 item)

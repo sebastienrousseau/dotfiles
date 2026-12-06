@@ -6,7 +6,7 @@
 schema = "cli/manifest.v1"
 name = "fleet"
 domain = "fleet"
-version = "0.2.562"
+version = "0.2.563"
 summary = "many hosts"
 default = "status"
 
