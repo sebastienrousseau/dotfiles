@@ -64,6 +64,23 @@ captured in.
 - Editor: Neovim with lazy.nvim
 - Dotfiles: chezmoi-managed
 
+## Images
+
+All images and photos (logos, favicons, banners, OG cards,
+screenshots) MUST be served only from cloudcdn.pro, in every site and
+project: never from the site's own origin or another host. A new asset,
+such as a project logo, is added to cloudcdn.pro first
+(`<project>/v1/logos/<project>.svg`). cloudcdn.pro MUST stay reachable
+by automated fetchers (crates.io, docs.rs, GitHub's image proxy): never
+put bot challenges on it.
+
+## Websites
+
+Every website MUST be hosted on Cloudflare Workers static assets, as
+`WEBSITE-STANDARD.md` section 1 says: `wrangler.jsonc` with a workers.dev
+preview and a production route on the domain, deployed by CI. Not GitHub
+Pages.
+
 ## Hygiene first
 
 The first step in any repository, before the task I asked for: check its
