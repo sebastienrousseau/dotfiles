@@ -4,6 +4,8 @@ README template. Global rules: see ~/Code/AGENTS.md and ~/Code/REPO-STANDARD.md.
 Releases adhere strictly to https://github.com/sebastienrousseau/passmcp/releases/tag/v0.0.5
 Every image (logo, demo) uses an absolute https URL so it renders on PyPI,
 crates.io, npm and other registries, which do not resolve relative paths.
+The Glama badge is for MCP server repositories only (MCP-SERVER-STANDARD.md
+section 2), always last in the badge row; other repositories delete that line.
 -->
 
 <p align="center">
@@ -23,6 +25,7 @@ crates.io, npm and other registries, which do not resolve relative paths.
   <a href="https://scorecard.dev/viewer/?uri={{REPO_DOMAIN_AND_PATH}}"><img src="https://img.shields.io/ossf-scorecard/{{REPO_DOMAIN_AND_PATH}}?style=for-the-badge&label=OpenSSF%20Scorecard&logo=openssf" alt="OpenSSF Scorecard" height="28" /></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-{{LICENSE_URL_ENCODED}}-blue.svg?style=for-the-badge" alt="License: {{LICENSE_SPDX}}" height="28" /></a>
   <a href="{{REPO_URL}}/blob/main/docs/POLICIES.md"><img src="https://img.shields.io/badge/{{MIN_TOOLCHAIN_BADGE_LABEL}}-93450a.svg?style=for-the-badge&logo={{ECOSYSTEM_LOGO}}" alt="{{MIN_TOOLCHAIN_TEXT}}" height="28" /></a>
+  <a href="https://glama.ai/mcp/servers/{{GLAMA_SLUG}}"><img src="https://glama.ai/mcp/servers/{{GLAMA_SLUG}}/badges/score.svg" alt="Glama MCP server score" height="28" /></a>
 </p>
 
 <p align="center">

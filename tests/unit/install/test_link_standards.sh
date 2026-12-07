@@ -14,7 +14,16 @@ LINK="$REPO_ROOT/install/migrate/link-standards.sh"
 WORK="$(mktemp -d)"
 trap 'rm -rf "$WORK"' EXIT
 N=0
-FILES=(AGENTS.md GEMINI.md PR-TEMPLATE.md README-TEMPLATE.md REPO-STANDARD.md)
+FILES=(
+  AGENTS.md
+  GEMINI.md
+  IMPLEMENTATION-PLAN-TEMPLATE.md
+  MCP-SERVER-STANDARD.md
+  PR-TEMPLATE.md
+  README-TEMPLATE.md
+  REPO-STANDARD.md
+  WEBSITE-STANDARD.md
+)
 
 # fresh: a clone with the five files and an empty ~/Code.
 fresh() {
@@ -103,5 +112,26 @@ run
 assert_equals "0" "$RC" "exits 0"
 if [[ -e "$CODE/GEMINI.md" || -L "$CODE/GEMINI.md" ]]; then made=yes; else made=no; fi
 assert_equals "no" "$made" "no dangling link is made"
+
+test_start "gemini_and_agy_global_rules_link_to_code_gemini"
+fresh
+HOME_SANDBOX="$WORK/c$N/home"
+mkdir -p "$HOME_SANDBOX/.gemini/config"
+RC=0
+OUT="$(bash "$LINK" "$CLONE" "$CODE" "$HOME_SANDBOX" 2>&1)" || RC=$?
+assert_equals "0" "$RC" "exits 0"
+assert_equals "$CODE/GEMINI.md" "$(readlink "$HOME_SANDBOX/.gemini/GEMINI.md" 2>/dev/null || echo file)" "Gemini CLI global GEMINI.md links to ~/Code/GEMINI.md"
+assert_equals "$CODE/GEMINI.md" "$(readlink "$HOME_SANDBOX/.gemini/config/GEMINI.md" 2>/dev/null || echo file)" "Antigravity global GEMINI.md links to ~/Code/GEMINI.md"
+
+test_start "edited_agy_global_rule_is_kept"
+fresh
+HOME_SANDBOX="$WORK/c$N/home"
+mkdir -p "$HOME_SANDBOX/.gemini/config"
+printf 'custom rule\n' >"$HOME_SANDBOX/.gemini/config/GEMINI.md"
+RC=0
+OUT="$(bash "$LINK" "$CLONE" "$CODE" "$HOME_SANDBOX" 2>&1)" || RC=$?
+assert_equals "0" "$RC" "exits 0"
+assert_equals "custom rule" "$(cat "$HOME_SANDBOX/.gemini/config/GEMINI.md")" "edited global rule is not clobbered"
+assert_contains "kept ${HOME_SANDBOX}/.gemini/config/GEMINI.md" "$OUT" "names the kept global rule"
 
 echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"

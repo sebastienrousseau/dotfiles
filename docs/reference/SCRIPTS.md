@@ -27,6 +27,7 @@ Catalog of the executables chezmoi installs into `~/.local/bin/` from `defaults/
 |---------|-------------|
 | `ai-update` | Update AI-related CLIs, runtimes, and supporting tools |
 | `ai_core` | Local AI runtime wrapper and provider fallback core |
+| `dot-agent-session` | Run interactive AI agents inside a repository-named tmux session |
 | `dot-ai-serve` | Local proxy that serves the Anthropic and OpenAI APIs through the installed `claude` CLI |
 | `dot-ai-proxy` | Start, stop and route AI CLIs through `dot-ai-serve` |
 | `dot-ai-log` | Record an AI run in `~/.local/share/dotfiles-ai.db` |

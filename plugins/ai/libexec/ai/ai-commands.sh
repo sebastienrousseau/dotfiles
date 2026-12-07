@@ -138,15 +138,25 @@ cmd_ai_chat() {
     return
   fi
   local tool="$1" bin
+  shift
   bin="$(ai_roster_bin "$tool")" || bin="$tool"
   if ! has_command "$bin"; then
     ui_err "$tool" "not installed — run 'dot ai tools' to install"
     return 1
   fi
   if [[ "$bin" == "ollama" ]]; then
-    exec ollama run "${DOTFILES_OLLAMA_MODEL:-qwen3.5:4b}"
+    exec ollama run "${DOTFILES_OLLAMA_MODEL:-qwen3.5:4b}" "$@"
   fi
-  exec "$bin"
+  case "$bin" in
+    agy | claude | codex | gemini)
+      local session_helper
+      session_helper="$(command -v dot-agent-session 2>/dev/null || printf '%s/defaults/dot_local/bin/executable_dot-agent-session' "$(resolve_source_dir)")"
+      if [[ -x "$session_helper" ]]; then
+        exec "$session_helper" "$bin" "$@"
+      fi
+      ;;
+  esac
+  exec "$bin" "$@"
 }
 
 # cmd_ai_doctor [--on <host>] — health-check the roster + gateway in one

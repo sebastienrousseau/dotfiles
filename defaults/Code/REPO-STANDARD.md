@@ -1,4 +1,4 @@
-# Repository Gold Standard — the 10/10 template
+# Repository Gold Standard: the 10/10 template
 
 A language-agnostic checklist and phase recipe for bringing any repository
 to top marks in structure, documentation, distribution, and trust.
@@ -13,7 +13,7 @@ sphinx) · `{{BIN}}` the CLI binary name, if any.
 **How to use:** score every category 1–10 against its checklist, put the
 scores in a gap table, then run the six phases in order. Each phase is
 independently mergeable and ends with acceptance criteria checkable
-without reading diffs. Nothing ships unless CI enforces it — a standard
+without reading diffs. Nothing ships unless CI enforces it: a standard
 that isn't a CI gate decays.
 
 ---
@@ -29,17 +29,17 @@ this order (the template adds optional ones between them):
 - [ ] Logo/name, one-sentence value proposition, badge row (build,
       registry version, API docs, license, security scorecard)
 - [ ] Contents / navigation block
-- [ ] **Install** — every method, most frictionless first: pre-built
+- [ ] **Install**: every method, most frictionless first: pre-built
       binary one-liner, `{{BUILD}} install`, `make install`, distro
       packages
 - [ ] Requirements (minimum toolchain version, stated + CI-enforced)
-- [ ] **Quick start** — real, runnable code within one screen of the top
-- [ ] When *not* to use this project (honesty section — builds trust)
+- [ ] **Quick start**: real, runnable code within one screen of the top
+- [ ] When *not* to use this project (honesty section; it builds trust)
 - [ ] **Security & hardening section** leading with the private
       reporting pointer, then the architectural posture (memory
       safety, resource-exhaustion limits) and the fuzzing story
       (targets, per-push regression replay, OSS-Fuzz status)
-- [ ] **Documentation** — the same four links everywhere: User Manual ·
+- [ ] **Documentation**: the same four links everywhere: User Manual ·
       API reference ({{API_DOCS}}) · Developer docs (DEVELOPMENT.md) ·
       ecosystem/family map
 - [ ] **Stability guarantees section**: the SemVer breaking axis
@@ -51,7 +51,7 @@ this order (the template adds optional ones between them):
 - [ ] **Minimum-toolchain POLICY**, not just the number: when it may
       raise, on which version axis, and where the reason is recorded.
       Never claim distro-LTS compatibility without a table mapping
-      current distro toolchains to the floor — an aspirational claim
+      current distro toolchains to the floor; an aspirational claim
       here is worse than none
 - [ ] No stale content: versions in install snippets are CI-checked
       against the manifest (a `verify-release-versions` script)
@@ -60,12 +60,12 @@ this order (the template adds optional ones between them):
 
 - [ ] `docs/` (never `doc/`) as the single documentation root
 - [ ] A **rendered User Manual** (mdBook / Docusaurus / MkDocs) built
-      from Markdown that lives in-repo, deployed to Pages on release —
+      from Markdown that lives in-repo, deployed to Pages on release;
       chapters are *moves of existing files*, not rewrites
 - [ ] Root `DEVELOPMENT.md`: toolchain setup, local reproduction of
-      every CI gate, test layout, release model — the single dev entry
+      every CI gate, test layout, release model: the single dev entry
       point
-- [ ] `docs/ARCHITECTURE.md` — how it works, for contributors
+- [ ] `docs/ARCHITECTURE.md`: how it works, for contributors
 - [ ] ADRs (`docs/adr/`) for decisions that will be questioned later
 - [ ] Migration guides for every competitor users might come from
 - [ ] Link check in CI (broken intra-docs links fail the build)
@@ -73,14 +73,14 @@ this order (the template adds optional ones between them):
 ### 3. Build and install UX
 
 - [ ] `{{BUILD}}`'s native flow works: build, test, install
-- [ ] A `Makefile` for dev tasks (test, lint, docs, sbom, clean) —
+- [ ] A `Makefile` for dev tasks (test, lint, docs, sbom, clean),
       the task runner contributors discover by convention
 - [ ] For anything shipping a binary: `GNUmakefile` with the Unix
-      contract — `make`, `make test`, `make install` / `make uninstall`
+      contract: `make`, `make test`, `make install` / `make uninstall`
       honoring `PREFIX` (default `/usr/local`) and `DESTDIR`, installing
       to FHS paths (bin, `share/man/man1`, completions dirs)
 - [ ] Manpages **generated from the CLI definitions** at build time
-      (clap_mangen / help2man / argparse-manpage) — never hand-written
+      (clap_mangen / help2man / argparse-manpage), never hand-written
       `.1` files that drift from `--help`
 - [ ] Shell completions (bash/zsh/fish/powershell) generated, not
       committed
@@ -96,7 +96,7 @@ this order (the template adds optional ones between them):
       use of new machinery
 - [ ] Pre-built binaries for every release across a target matrix:
       linux gnu + **musl static** (the runs-anywhere artifact) ×
-      x86_64/aarch64, macOS both arches, Windows — archives contain the
+      x86_64/aarch64, macOS both arches, Windows; archives contain the
       binary, manpages, completions, licenses
 - [ ] Binaries carry provenance: checksums (SHA256SUMS), sigstore
       bundle, SLSA attestation, dependency list embedded where the
@@ -113,7 +113,7 @@ this order (the template adds optional ones between them):
          - In `.goreleaser.yaml`, `release.name_template` must be explicitly defined as `"{{ .ProjectName }} {{ .Version }}"` so default tag templates (`v<VERSION>`) are never produced by automation.
       3. **Tone of Voice & Character Prohibitions**:
          - Direct, human, concrete, friendly.
-         - Zero em dashes (`—`) anywhere in release titles or bodies; use commas, colons, parentheses, or spaced hyphens.
+         - Zero em dashes (U+2014) anywhere in release titles or bodies; use commas, colons, parentheses, or spaced hyphens.
       4. **Exact Section Hierarchy**:
          - `## Highlights ⭐️`: 2 to 4 bullets (`* **<Headline>**: <plain sentence>`).
          - `## What's Changed`: `* <PR title> by @<author> in <PR URL>` (generated via GitHub API).
@@ -151,7 +151,8 @@ this order (the template adds optional ones between them):
       (a threshold chosen once and defended beats chasing 100%)
 - [ ] Every feature/flag/config combination built at least singly per
       push (each-feature), pairwise on a schedule (powerset)
-- [ ] Where input parsing exists: fuzz targets, a committed seed +
+- [ ] Where input parsing exists: fuzz targets run by ClusterFuzzLite on
+      every pull request (`AGENTS.md` section 6.1), a committed seed +
       **fixed-bug regression corpus replayed per push**, and (for the
       ambitious) differential fuzzing against reference implementations
 - [ ] Examples and README snippets executed in CI (docs that run)
@@ -163,7 +164,7 @@ this order (the template adds optional ones between them):
 
 - [ ] `SECURITY.md` with a private reporting channel and response SLA
 - [ ] Dependency review + advisory audit in CI (cargo-deny/audit,
-      osv-scanner, npm audit — whatever the ecosystem has)
+      osv-scanner, npm audit: whatever the ecosystem has)
 - [ ] Dependency **provenance** policy: cargo-vet or equivalent, with
       exemptions regenerated on every dep change
 - [ ] Dependencies at the strict minimum (`AGENTS.md` §11): a committed
@@ -183,7 +184,7 @@ this order (the template adds optional ones between them):
 - [ ] CODE_OF_CONDUCT.md, CONTRIBUTING.md, GOVERNANCE.md, SUPPORT.md
 - [ ] Issue templates + PR template, consistent across the family
 - [ ] `CITATION.cff` for anything citable
-- [ ] `AGENTS.md` — the repo's invariants for AI-assisted contributors
+- [ ] `AGENTS.md`: the repo's invariants for AI-assisted contributors
       (versioning policy, signing rules, CI-green expectations)
 - [ ] `.editorconfig`, pre-commit config, markdownlint + codespell in a
       cheap docs-lint CI job
@@ -225,12 +226,15 @@ this order (the template adds optional ones between them):
 Rules that make the phases stick: one phase per release; CI green at
 every merge, in the same session the red appears; every "done when" is
 a CI job, not a promise; and never couple a structure cleanup to code
-changes — that is how cleanups die.
+changes: that is how cleanups die.
 
 ## Scoring rubric
 
-For each category: **1–3** = absent or tribal knowledge only ·
+For each category: **0** = nothing exists, not even tribal knowledge ·
+**1–3** = tribal knowledge only, or a stub ·
 **4–6** = exists but manual, partial, or not CI-enforced ·
 **7–8** = solid, minor gaps, enforced · **9** = enforced and documented
 with rationale · **10** = a newcomer, a packager, and a security auditor
-each get what they need without asking anyone.
+each get what they need without asking anyone. A category that does not
+apply is marked n/a with the reason and left out of the average, never
+scored 0.

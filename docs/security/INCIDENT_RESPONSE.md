@@ -582,7 +582,7 @@ Conduct a review within 5 business days of resolution. Copy the template below i
 
 ## References
 
-- [NIST SP 800-61 Rev. 2 — Computer Security Incident Handling Guide](https://csrc.nist.gov/publications/detail/sp/800-61/rev-2/final)
+- [NIST SP 800-61 Rev. 2 — Computer Security Incident Handling Guide](https://csrc.nist.gov/pubs/sp/800/61/r2/final)
 - [COMPLIANCE.md — Vulnerability Response SLA](COMPLIANCE.md)
 - [THREAT_MODEL.md — Attack Surfaces and Mitigations](THREAT_MODEL.md)
 - [SECURITY.md — Security Controls and Hardening](SECURITY.md)

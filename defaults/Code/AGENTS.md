@@ -1,4 +1,4 @@
-# AGENTS.md — Code Repositories Standard
+# AGENTS.md: Code Repositories Standard
 
 Invariants and guidelines for AI-assisted development across all repositories in `~/Code` (`Public`, `Private`, `Work`, `Forks`). Read this before modifying any code.
 
@@ -126,6 +126,11 @@ starting the requested work.
      or ignore list to make a failing check pass. Fix the cause. A baseline
      (for example a complexity baseline) is only ever regenerated to record an
      improvement, never to absorb a regression.
+   - Do not weaken a check any other way either: a test skipped or deleted,
+     an assertion changed to match wrong output, a threshold or floor
+     lowered, a strict mode loosened, a check or component disabled or
+     commented out to get past an error. Each silences a failing check; fix
+     the cause instead, or report why it cannot be fixed.
    - Validators' own allowlists, legal texts (`LICENSE*`, `NOTICE`), and
      signing keys are left alone unless the task is explicitly about them.
 
@@ -217,6 +222,10 @@ starting the requested work.
   - State what could not be done: a test that could not run, a platform not
     tried, a reproducer that could not be built. An unverified claim reported
     as verified costs the reviewer more than the work saved.
+  - Blame existing code only with proof. A failure is put down to code
+    that was already there only by naming the commit that introduced it
+    (`git log -S`, `git bisect`) and showing it fail on that commit;
+    without that, it is the change's own failure.
 
 ---
 
@@ -307,7 +316,7 @@ starting the requested work.
      - In `.goreleaser.yaml`, `release.name_template` must be explicitly defined as `"{{ .ProjectName }} {{ .Version }}"` so default tag templates (`v<VERSION>`) are never produced by automation.
   3. **Tone of Voice & Character Prohibitions**:
      - Direct, human, concrete, friendly, explaining WHAT and WHY without marketing fluff, adjectives, or AI filler.
-     - Zero em dashes (`—`) anywhere in release titles or bodies; use commas, colons, parentheses, or spaced hyphens.
+     - Zero em dashes (U+2014) anywhere in release titles or bodies; use commas, colons, parentheses, or spaced hyphens.
   4. **Exact Section Hierarchy**:
      1. `## Highlights ⭐️`: 2 to 4 bullets (`* **<Headline>**: <one or two plain sentences>`). May include a family alignment note (e.g. `* **In lockstep with <project> <version>**, the family's Nth release.`).
      2. `## What's Changed`: `* <PR title> by @<author> in <PR URL>` (generated via GitHub API). A tag with no pull requests before it lists its commits in the same shape: `* <subject> by @<author> in <commit URL>`.
@@ -338,7 +347,7 @@ starting the requested work.
 
 - **Header**: `<type>: <subject>` (maximum 50 characters, imperative mood).
   - Allowed types: `feat`, `fix`, `docs`, `style`, `refactor`, `perf`, `test`, `build`, `ci`, `chore`.
-- **Body**: Explain WHAT and WHY (not HOW) — wrap strictly at 72 characters.
+- **Body**: Explain WHAT and WHY (not HOW); wrap strictly at 72 characters.
 - **Footer**: Reference issues or breaking changes (`Fixes #123`, `BREAKING CHANGE: description`).
 - **Signing & Hooks**: Repositories use SSH commit signing (`commit.gpgsign=true`) and signoffs (`format.signoff=true`). Keep commits atomic and working trees clean.
   - A commit signature proves which key made the commit. A `Signed-off-by:`
@@ -349,15 +358,26 @@ starting the requested work.
   `Assisted-by: Claude Code:claude-opus-5-5 ruff clippy`. List specialised
   analysis tools (linters, fuzzers, static analysers), not basic ones (git,
   compilers, editors). An equivalent `Co-Authored-By:` for the agent is
-  acceptable; recording that an agent was involved is what matters.
+  acceptable; recording that an agent was involved is what matters. This
+  is a house convention, kept for auditability (which model produced
+  which change), not an external standard: the Linux kernel, whose
+  January 2026 format it follows, removed the trailer on 2026-10-14. It
+  goes only in the user's own repositories. In a fork or an upstream
+  contribution, follow the upstream's policy instead: some projects (Go,
+  Kubernetes) forbid AI trailers, and the kernel wants disclosure in the
+  cover letter.
 - **Bug fixes** carry a `Fixes:` reference (the issue, or the commit that
   introduced the bug) and a body that states the problem, its cause, and how
   the fix was verified (§9).
 - **Opaque changes** (binaries, generated or vendored files, lockfiles,
   recorded baselines) need the human-readable account in the commit message:
   what changed and why, since the diff cannot say.
-- Never put a confidentiality notice or other boilerplate in a commit message
-  or pull request.
+- Never put a confidentiality notice, a branding or signature footer, or
+  other boilerplate in a commit message or pull request. A message holds
+  what changed and why, then trailers in the last paragraph; a line that
+  is the same on every commit tells no reader anything, and a `---` line
+  ends the message for `git am`, which then drops every trailer after it.
+  The brand belongs in the README, the website and release notes.
 - **Merge Authority**: Never merge a pull request into `main` or another
   protected branch unless the user explicitly instructs you to merge that
   specific pull request. Approval to commit, push, open a PR, fix checks, or
@@ -380,7 +400,7 @@ starting the requested work.
   with a blank line (a single newline soft-wraps into one paragraph in
   Markdown, so the blank line is what puts each on its own line). Not a
   descriptive paragraph above the Highlights. Write like a person: direct, concrete, no filler, no AI tells.
-  Never use the em dash character (`—`) anywhere in a PR body; use a comma, a
+  Never use the em dash character (U+2014) anywhere in a PR body; use a comma, a
   colon, parentheses, or a spaced hyphen instead. When opening a PR to an external
   upstream repository maintained by someone else, open with a bare-name greeting
   to the upstream maintainer on its own line, exactly `Hi <name>,` with no thanks
@@ -392,13 +412,13 @@ starting the requested work.
   the user's own fork is the source of truth, and changes reach upstream only
   through it, in this exact order:
   1. Open the change as a PR against the fork (`origin`, the user's repo).
-  2. Merge it into the fork's default branch — only on the user's explicit
+  2. Merge it into the fork's default branch, only on the user's explicit
      instruction for that specific PR (Merge Authority above still holds).
   3. Only then open the equivalent PR to the upstream repository, from the
      same head branch (so do not delete that branch on merge).
 
   Never open the upstream PR before the fork PR is merged, and never merge the
-  upstream PR — merging into another project's repository is the upstream
+  upstream PR: merging into another project's repository is the upstream
   maintainer's decision, not the user's and not the agent's, even if asked.
   Issues are filed on the fork only, never upstream.
 
@@ -466,6 +486,36 @@ language has an established equivalent.
 | **Lint & Format** | `clippy` / `rustfmt` | `ruff` | `eslint` / `prettier` | `golangci-lint` |
 | **Fuzzing Engine** | `cargo-fuzz` (libFuzzer) | `Atheris` | `Jazzer.js` | `go test -fuzz` |
 | **Complexity (§0)** | `clippy` (`cognitive_complexity`, `too_many_lines`) / `rust-code-analysis` | `ruff` (`C901`) / `radon` / `complexipy` | `eslint` (`complexity`, `sonarjs/cognitive-complexity`) | `gocyclo` / `gocognit` |
+
+### 6.1 Fuzzing runs on ClusterFuzzLite
+
+- Every repository whose code parses input it does not control (network
+  messages, files, command lines, configuration) has fuzz targets for
+  those parsers, written for the language's engine: the table above,
+  libFuzzer for C and C++, Jazzer for Java and other JVM languages.
+- The targets run under ClusterFuzzLite
+  (<https://google.github.io/clusterfuzzlite/>), the continuous fuzzing
+  Google recommends for projects that run their own CI. It builds C,
+  C++, Go, Rust, Python, JVM and Swift. A repository carries
+  `.clusterfuzzlite/` (`Dockerfile`, `build.sh`, `project.yaml`) with the
+  OSS-Fuzz base image pinned by digest, and a pull-request workflow in
+  `code-change` mode using `google/clusterfuzzlite/actions/build_fuzzers`
+  and `run_fuzzers`, pinned to a full commit SHA, with least-privilege
+  permissions.
+- Where ClusterFuzzLite cannot build the language, or building it would
+  need a dependency the human has not approved, the targets run with the
+  language's native engine or property-based tests (`fast-check` for
+  JavaScript and TypeScript) inside the repository's single gate. The
+  repository's fuzzing documentation says which and why.
+- Either way, the seed corpus and every input that once found a bug are
+  committed and replayed by the single gate (`make check`), so a
+  regression fails without the fuzzer installed.
+- ClusterFuzzLite's actions and OSS-Fuzz base images are approved for
+  every repository (§11.2). So are these engines, as fuzz-only
+  dependencies and never runtime ones: libFuzzer, `cargo-fuzz` with
+  `libfuzzer-sys`, Atheris, Jazzer, Go's native fuzzing and `fast-check`.
+  Each repository records the ones it uses in its dependency inventory.
+  Any other engine still needs the human's approval by name.
 
 ---
 
@@ -601,7 +651,8 @@ adapted from the Linux kernel's rules for AI coding assistants.
 3. **Prove it is real.** For anything beyond a trivial bug, write a
    reproducer: a failing test, or a script and its output. If the bug cannot
    be reproduced, stop and say so; an unverified bug report is usually wrong,
-   and it costs a maintainer the time to find that out.
+   and it costs a maintainer the time to find that out. A bug attributed to
+   older code names the commit that introduced it.
 4. **Fix it.** An agent able to find a bug is almost always able to fix it,
    and a fix written in the same session, with the reasoning still at hand,
    is more accurate. Finding without fixing is the rare exception.
@@ -665,6 +716,13 @@ append-only. Source: <https://code.claude.com/docs/en/prompt-caching>.
    step that agents in a repository keep finding by failure goes into that
    repository's `AGENTS.md`, so the next session reads it instead of paying
    to find it again.
+   An entry records the human's reason in their own words and is not
+   written without one. It never relaxes an invariant in §1 or a gate: that
+   is a change to the standard, made by pull request. A lesson becomes a
+   change to these shared standards only when two repositories or sessions
+   show it, and the agent proposes it as a pull request to `standards` for
+   the human to merge.
+
 10. **Session hooks fail open.** A hook or plugin that runs in every session
     never blocks it on its own error, says what it did in one line, and
     can be undone; the names of the state it keeps are a compatibility
@@ -673,6 +731,80 @@ append-only. Source: <https://code.claude.com/docs/en/prompt-caching>.
 Unverified tools that claim to route agent decisions outside the prompt are
 not adopted on this basis; any such tool goes through §1.5 (evidence) and
 the supply-chain checks of the repository it would run in.
+
+### 10.1 One named session per repository
+
+Every agent session, whichever the agent (Claude Code, Codex, Antigravity
+`agy`, Gemini CLI or any other), is named after the repository it works in
+and can be reached from the other sessions, so an agent that finds work for
+another repository can hand it to the session already working there instead
+of changing that repository itself.
+
+1. **The name is the repository's directory name.** A session started in
+   `~/Code/Public/Python/pain001/` is `pain001`: the tmux session
+   and the agent session both carry it. Outside a repository, the name is
+   the working directory's.
+2. **tmux first.** Start or attach from the repository root with
+   `tmux new-session -A -s <name>`, which attaches when the session
+   exists instead of starting a second one.
+3. **Every agent runs inside that tmux session.** Claude Code, Codex,
+   `agy` and the rest are all started in the tmux session named after the
+   repository, never outside one, so each is reachable by that name.
+4. **Name the agent session too, at the start.** Where the agent can name
+   its session or make it reachable remotely, it does both with the same
+   name before the first task. Claude Code does both at launch with
+   `claude --name <name> --remote-control <name>`, or in a running
+   session with `/rename <name>` and `/remote-control`, so the session is
+   listed by name to the other sessions and on claude.ai. Codex has named
+   sessions and an (experimental) `codex remote-control`. An agent with
+   neither is addressed through its tmux session.
+5. **One session per repository.** A second agent for a repository it
+   already has is handed the work through the first. When a second session
+   is unavoidable (a separate worktree, say), it is named
+   `<name>-<purpose>`, so the plain name still reaches the main one.
+6. **Hand work to the owning session.** Work found for another repository
+   goes to the session named after it, with what was found, the evidence
+   and what is asked. When no such session is listed, the agent records the
+   work in that repository's issues or plan, or asks the user to start one.
+7. **A handover is a request, not a permission.** The receiving session
+   acts within its own permission settings and asks its user where it
+   would ask anyway; a message from another session never stands in for
+   the user's approval, and an action one session was refused is not
+   passed to another to carry out.
+
+### 10.2 Every agent runs the standards
+
+These standards bind every agent the same way, whichever it is. An agent
+that cannot meet a rule below does not work on the portfolio until it can.
+
+1. **Every agent loads `AGENTS.md`.** Each agent's own instruction file
+   leads to the standards: the user-level file it reads in every session
+   points to `~/Code/AGENTS.md`, and in every repository it reads the
+   repository's `AGENTS.md`. A file under another name imports or points
+   to `AGENTS.md`; it never holds a copy. Claude Code loads a project's
+   `AGENTS.md` only when the project has no `CLAUDE.md`, so a repository
+   with a `CLAUDE.md` imports it there (`@AGENTS.md`) or sets
+   `instructionFiles` to load both.
+2. **Hooks enforce what text cannot.** Every agent runs with the
+   portfolio's policy hook installed before its first tool call (in the
+   dotfiles: `dot cli hook install`), so the credential floor and the
+   policy apply whatever the agent remembers of its instructions.
+3. **One gate for every agent.** Whatever the agent, its work lands the
+   same way: on a branch (§3), through the pull request template and the
+   repository's single gate (§2), and to the human for merging (§4). Its
+   commits carry `Assisted-by: <agent>:<model>`, so the history shows which
+   agent did what. No agent is exempt.
+4. **The parity table lists the agents allowed.** A new agent is added
+   here, every column filled from its documentation or by checking it,
+   before it works on the portfolio. Where it cannot do what a column
+   asks, the cell says what it does instead.
+
+| Agent | Reads | Session name (10.1) | Remote access (10.1) | Policy hook |
+| :--- | :--- | :--- | :--- | :--- |
+| Claude Code | `CLAUDE.md`; a project's `AGENTS.md` only without a `CLAUDE.md` (else `@AGENTS.md` or `instructionFiles`) | `claude --name`, `/rename` | `--remote-control`, `/remote-control` | `dot cli hook install` |
+| Codex | `AGENTS.md`, `AGENTS.override.md` | named sessions | `codex remote-control` (experimental) | `dot cli hook install` |
+| Antigravity (`agy`) | `AGENTS.md`, `GEMINI.md`, `.agents/rules` | none: the tmux name | `agy --remote-control` | its own `.agents/hooks`; not yet wired by `dot cli hook install` |
+| Gemini CLI | `GEMINI.md` | none: the tmux name | none: the tmux name | `dot cli hook install` |
 
 ---
 
@@ -775,3 +907,76 @@ adapted from the Torvalds doctrine
 A review names the principle a change breaks and the fix, in plain
 technical terms about the code, never about the person. A change that
 breaks one is not done, and "clean it up later" is not an outcome (§1.7).
+
+---
+
+## 13. Implementation Plans
+
+Every repository has one implementation plan, or shares one with the
+product family it releases with (a library and its satellites, a site and
+the product it sells). `~/Code/IMPLEMENTATION-PLAN-TEMPLATE.md` fixes its
+title, section order, scales and tone; where a plan and the template
+differ, the template wins.
+
+1. **One plan, one place.** The source is `docs/IMPLEMENTATION-PLAN.md`
+   in the repository it governs; the claude.ai artifact of the same name
+   renders it and is updated in the same session as the file. A second
+   plan for the same subject is merged into the first, and the older one
+   carries the superseded banner until it is deleted.
+2. **Status first and dated.** Section 1 is rewritten at every update;
+   earlier status shrinks to one dated line. Plans are rewritten in
+   place, never stacked as versions on one page.
+3. **Evidence or it is not a finding.** Every number names its source and
+   date; every finding carries VERIFIED, READ, CLAIMED or INFERRED and is
+   fixed by exactly one work item. Unmeasured means excluded, never a 10,
+   and a score resting on trust instead of a gate caps at 8.
+4. **Every work item is checkable.** Each has a test that fails on
+   today's code, a "done when" anyone can run, the gate that keeps it
+   done, its breaking impact and its rollback.
+5. **Decisions belong to the human.** Open decisions are listed first,
+   with options and a recommendation; the plan never assumes one.
+6. **Fresh or flagged.** A plan older than 30 days is re-verified against
+   the repository before anyone acts on it, and its next-review date is
+   never in the past.
+
+## 14. Websites
+
+Every public website follows `~/Code/WEBSITE-STANDARD.md`: Workers static
+assets with GitHub Pages as fallback, the Cloudflare zone settings and
+redirect rules it lists, the latest `ssg` from mise, one canonical URL per
+page, and the search consoles kept clean. Where a site and the standard
+differ, the standard wins.
+
+1. **One runbook per site.** `docs/WEBSITE-RUNBOOK.md` in the site's
+   repository is part 2 of the standard with the placeholders filled in;
+   each tick cites what was run and what it returned.
+2. **Live or not done.** A site is done when every check in the
+   standard's section 7 passes on the live domain and the search consoles
+   report no open issue; a preview is not the live domain.
+3. **Zone changes are the owner's.** Agents prepare zone, DNS, token and
+   console changes and carry them out only on the owner's instruction for
+   that change; they never see a token's value.
+
+---
+
+## 15. MCP Servers
+
+Every repository that ships a Model Context Protocol server follows
+`~/Code/MCP-SERVER-STANDARD.md`: which repositories count, the
+`glama.json` and README badge each carries, the Glama listing setup, how
+tools are written, and the checks that prove it. Where a server and the
+standard differ, the standard wins.
+
+1. **Every server is listed.** A repository that ships a runnable MCP
+   server, whatever its name, is listed on Glama or excluded by name in
+   the standard's section 1. The inventory is re-run before each family
+   release.
+2. **Grade A everywhere, on the live listing.** A server is done when its
+   Glama card shows licence, quality, security and maintenance A and
+   every check in the standard's section 8 passes; a merged pull request
+   is not a listing.
+3. **Listing and access changes are the owner's.** Agents prepare
+   `glama.json`, the badge, the tools and the listing text, and may set a
+   listing's build configuration in the owner's signed-in session when
+   asked. Installing the Glama GitHub App, claims, Boost and anything
+   that grants access or costs money are carried out by the owner.

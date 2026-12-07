@@ -14,6 +14,6 @@ set -euo pipefail
 
 script={{ joinPath .chezmoi.sourceDir ".." "install" "migrate" "link-standards.sh" | quote }}
 [[ -f "$script" ]] || exit 0
-bash "$script" {{ $clone | quote }} {{ joinPath .chezmoi.homeDir "Code" | quote }} || true
+bash "$script" {{ $clone | quote }} {{ joinPath .chezmoi.homeDir "Code" | quote }} {{ .chezmoi.homeDir | quote }} || true
 exit 0
 {{- end }}
