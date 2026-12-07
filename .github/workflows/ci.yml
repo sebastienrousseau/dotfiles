@@ -90,7 +90,11 @@ jobs:
               - 'nix/**'
               - '**.nix'
             config:
-              - 'dot_*/**'
+              # The chezmoi source lives under defaults/ (.chezmoiroot); a
+              # bare 'dot_*/**' matched nothing, so these jobs ran only on
+              # the schedule.
+              - 'defaults/dot_*/**'
+              - 'tests/unit/nushell/**'
             workflows:
               - '.github/workflows/**'
               - 'tools/ci/lint-reusable-pins.sh'

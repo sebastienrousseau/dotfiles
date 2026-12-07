@@ -14,6 +14,10 @@ REPO_ROOT="${REPO_ROOT:-$(cd "$SCRIPT_DIR/../../.." && pwd)}"
 source "$SCRIPT_DIR/../../framework/assertions.sh"
 
 NU_DIR="$REPO_ROOT/defaults/dot_config/nushell"
+# Scratch space for rendered templates and the login home; both nu tests
+# use it, and either may be skipped.
+rendered="$(mktemp -d)"
+trap 'rm -rf -- "$rendered"' EXIT
 
 test_start "nushell_no_removed_get_ignore_errors_flag"
 hits="$(grep -n -E '\bget[[:space:]]+(-i|--ignore-errors)\b' "$NU_DIR"/*.nu "$NU_DIR"/*.nu.tmpl 2>/dev/null || true)"
@@ -33,8 +37,6 @@ else
   files=("$NU_DIR"/*.nu)
   # Templates parse once chezmoi renders them; skip them without chezmoi
   # or when rendering needs data this machine lacks.
-  rendered="$(mktemp -d)"
-  trap 'rm -rf -- "$rendered"' EXIT
   # env.nu loads ~/.config/nushell/cached_eval.nu: point ~ at this repo's
   # copies, not the machine's applied ones.
   mkdir -p "$rendered/home/.config/nushell"
