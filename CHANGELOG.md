@@ -2,6 +2,16 @@
 
 This file documents all notable changes to this project.
 
+## v0.2.566 (2026-12-07)
+
+### Changed
+
+- Synchronized the lockstep `0.2.566` release across `dotfiles`, `dot-top`, and `dotfiles.github.io` (ADR-021).
+
+### Fixed
+
+- Resolved roster aliases through `ai_roster_bin` in `_ai_install_todo` (`plugins/ai/libexec/ai/ai-commands.sh`) so `dot ai install hc` and `dot ai install cl` map to `herdr-core` and `claude` instead of reporting no installer, and `dot ai install continue` maps to `cn` instead of matching bash's `continue` builtin.
+
 ## v0.2.565 (2026-12-07)
 
 ### Changed
