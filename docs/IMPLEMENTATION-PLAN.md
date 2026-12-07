@@ -45,15 +45,71 @@ instructions only in the rendered artifact, never in the repository copy.
 | Field | Value |
 | --- | --- |
 | Status | Accepted |
-| As of | 2026-12-02 |
-| Baseline | `sebastienrousseau/dotfiles` at `58688eb2`, release v0.2.561; v0.2.562 in progress (#1489) |
+| As of | 2026-12-07 |
+| Baseline | `sebastienrousseau/dotfiles` at `cc005844`, release v0.2.565; v0.2.566 in progress (#1500) |
 | Scope | The dotfiles monorepo (the `dot` CLI and the configuration distro) and the planned `dot-*` family it splits into, including the already-created `dot-top` repository |
 | Owner | Sebastien Rousseau |
-| Next review | 2026-12-29, or at v0.2.562, whichever comes first |
-| Plan version | 4.4 (history in section 15) |
+| Next review | 2027-01-04, or at v0.2.567, whichever comes first |
+| Plan version | 4.5 (history in section 15) |
 | View | <https://claude.ai/artifact/WVwNAkwxEmacD7eXV9cqvY> |
 
 ## 1. Status
+
+### Status on 2026-12-07
+
+**Plan v4.5.** Milestone M3 shipped in v0.2.562 (2026-12-05, \#1489): man pages and completions generated (F18, F19, F77, F78), the exact install tree and a clean uninstall checked on Ubuntu, macOS and Alpine (F21, F22), every install route tested (F23), the version-sync keep marker (F58, F79), the iCloud links (F9 to F12), no suite exit code discarded (F7), the tag signer check (F69, F31) and this file (F48). Three maintenance releases followed: v0.2.563 (2026-12-06, \#1491: shellcheck 0.12.0 SIGPIPE fixes in 33 tests, a firewalld false positive), v0.2.564 (2026-12-07, \#1498: tmux sessions for interactive agents, the eight `standards` files synced, `serde_json` 1.0.157 for RUSTSEC-2026-0649 and -0650) and v0.2.565 (2026-12-07, \#1499: `standards-sync` 0.0.18, the herdr installer hash). dot-top published its first release, v0.2.565, at the family version, which settles D3.
+
+**F29 recurred:** v0.2.562 and v0.2.563 shipped without `## Checksums`, and the 2026-12-02 correction of v0.2.555 to v0.2.561 put the section after the Full Changelog line (F81). Nothing automated caught either, so v0.2.566 (\#1500) carries WP-L4.6: `tools/ci/check-release-notes.py` and a nightly `release-notes-audit.yml` that checks the latest five releases and rebuilds a missing or stale Checksums section from GitHub's own asset digests. It also carries the F80 fix and the four mise pins the maintainer's machines already run.
+
+| Measure | Value | Change since 2026-12-02 | How it was measured |
+|----|----|----|----|
+| Release | v0.2.565 (2026-12-07); v0.2.566 open as \#1500 | +4 releases | `gh release list -L 6`, 2026-12-07 |
+| REPO-STANDARD / product average | 7.1 / 6.0 | not re-scored; M3 lifts C3 (section 7) | section 7 (2026-11-25 scores) |
+| Nightly core mutation score | 91.7% | same | `mutation-nightly.yml` run 47742433597, 2026-12-07 |
+| OpenSSF Scorecard | 8.3 (Code-Review 0, Contributors 0, Branch-Protection 3, CII 5, Pinned 9, SAST 9) | same | api.securityscorecards.dev, scan of 2026-12-07T13:34Z |
+| Open alerts (Dependabot, code scanning, secret scanning) | 0, 0, 0 | same | `gh api .../alerts?state=open`, 2026-12-07 |
+| Open issues / open PRs | 0 / 2 (\#1500 release v0.2.566, \#1501 docs) | \#1489, \#1491, \#1498, \#1499 merged | `gh issue list`, `gh pr list`, 2026-12-07 |
+| Default-branch CI on `cc005844` | 23 of 23 workflows green | same | `gh run list -b main`, 2026-12-07 |
+| Source-grep / complexity baselines | 51 / 175, 105, 17 lines | same | `wc -l` on `origin/main`, 2026-12-07 |
+| Tracked man pages / completion scripts | 0 / 0 (one fish completion template for a helper, one `.keep`) | was 18 / 5 | `git ls-tree -r origin/main`, 2026-12-07 |
+| Files calling `cov_exercise_*` / README | 333 / 827 lines | -1 / +1 | `git grep`, `wc -l` on `origin/main`, 2026-12-07 |
+| Release assets | 26 on v0.2.562 to v0.2.565 | same | `gh release view --json assets`, 2026-12-07 |
+| Releases whose notes fail the audit | 8 of the last 11: v0.2.562 and v0.2.563 lack Checksums; v0.2.555 to v0.2.561 end with Checksums after the Full Changelog line | F29 recurred; F81 | `tools/ci/check-release-notes.py <tag>`, 2026-12-07 |
+| `Perf / Baseline` | 12 of the last 12 runs green | was 5 failures in 12 (F70) | `gh run list -w perf-baseline.yml -L 12`, 2026-12-07 |
+| Drill A1 | 8 of the last 8 runs green, release tags included | F75 not seen again | `gh run list -w drill-newcomer.yml -L 8`, 2026-12-07 |
+| Immutable Releases / rulesets / AUR `SKIP` | off / 1 / 1 | same | `gh api`, `grep -c SKIP pkg/aur/PKGBUILD`, 2026-12-07 |
+| Topic PRs merged straight to `main` | 2 (\#1490, \#1492) | F47 recurred | `git log --first-parent 58688eb2..origin/main`, 2026-12-07 |
+| Stars | 85 | +1 | `gh api repos/sebastienrousseau/dotfiles`, 2026-12-07 |
+
+#### Plan items whose state changed
+
+| Item | State | Evidence | What is left |
+|----|----|----|----|
+| Milestone M3 (WP-B3.1, B3.2, B3.4, B3.5, B3.6, I1, Q6.11, V1, D1) | DONE | v0.2.562 (\#1489), all release workflows green | WP-R1.5 (D2) and WP-E1 (D4) move to M6 |
+| WP-L4.8 signed tags checked at release | DONE | v0.2.562: `verify-release-tag.sh` in `release.sh` and `verify-tag-signature.yml`; v0.2.563 to v0.2.565 tags passed | Nothing |
+| WP-L4.6 post-publish audit | IN REVIEW | \#1500: the checker, 9 cases in `tests/unit/docs/test_release_notes_audit.sh`, the nightly workflow; run read-only on v0.2.555 to v0.2.565 | merge \#1500; the first nightly run corrects the eight releases' notes |
+| F80 nightly legs | IN REVIEW | \#1500: one `full-suite` leg replaces the two that ran the same suite | ships in v0.2.566 |
+| D3 dot-top's first version | DONE (option A) | dot-top v0.2.565, 2026-12-07, 14 assets for linux, darwin and windows | WP-T1 continues at the family version |
+| WP-SP2 / F70 | OPEN | 12 of 12 green since 2026-12-02 with no code change: the variance is still there, only unseen | gate on instruction counts, as planned |
+| WP-UX1 / F75 | OPEN | 8 of 8 drills green; the 1,200 s macOS limit still has about 10% margin | shorten the drill |
+| WP-G8.6 branch and release rules | NEXT | F47 recurred: \#1490, \#1492 merged straight to `main` | the Compliance Guard check |
+
+### What is left
+
+**Owner actions outside the plan** (each needs you, not an agent), kept from 2026-12-02 and not re-checked:
+
+- Delete the `seb@rousseau-mb-neo` authentication key on GitHub; keep its signing key `rousseau-mb-neo`.
+- CachyOS PC: run `cachyos-fido2-login.sh` and add its two FIDO2 keys on GitHub as signing keys; if it will ever sign release tags, add them to `KEYS.asc` and `install.sh` in the same change.
+- Confirm the first Secretive-signed commit on rousseau-mbp-m1 shows `G`.
+- CleanMyMac: turn off Moonlock real-time protection (its menu item is already off).
+
+**Plan work, in order:**
+
+1. v0.2.566 (\#1500): WP-L4.6 and F80 with the release; after it publishes, the audit's first run corrects v0.2.555 to v0.2.563.
+2. Milestone M4 at v0.2.567 to v0.2.568: WP-L4.1, L4.2, L4.3, L4.4, L4.5, L4.7, B3.3 and S7.6.
+3. Then M5 and M6 at their new versions; M7 and M8 in parallel; D1, D2 and D4 still open.
+
+**Next:** merge \#1500 and release v0.2.566; then WP-L4.1 (Keep a Changelog) opens M4 on `feat/v0.2.567`.
 
 ### Status on 2026-12-02
 
@@ -110,7 +166,9 @@ Five releases shipped since plan v4, none of them plan work: v0.2.557 (2026-11-3
 | WP-Q6.11 suite failures kept | IN REVIEW | \#1489: the two nightly legs fail when the suite fails; the flake detector records each run's exit code; `tools/ci/check-suite-exit-codes.py` in Compliance Guard bans `test_runner.sh \|\| true` (F7) | CI on \#1489; F80 |
 | WP-UX1 fresh machine in 5 minutes | OPEN | F75: the release-time Drill A1 macOS limit (1,200 s) failed at 1,261 s on v0.2.561 and passed at 920 s on rerun | shorten the drill, then tighten the limit; until then a rerun is the documented response |
 
-### What is left
+#### What was left on 2026-12-02
+
+*Kept as recorded; superseded by the status on 2026-12-07.*
 
 **Owner actions outside the plan** (each needs you, not an agent):
 
@@ -191,7 +249,6 @@ Waves 1 and 2 of the plan to 10 are released: v0.2.554 (2026-11-25, \#1459), v0.
 |----|----|----|----|----|
 | D1 | Does the family stay strictly FOSS with no paid tier, or does a hosted team control plane (herdr plan Phase 2) become the product? | A: strictly FOSS, as decided 2026-09-23; B: free local tool plus a hosted team service; C: defer, build only seams that are useful without a paid tier | A for now: it is the recorded decision, keeps the project outside EU CRA manufacturer duties, and Phase 2's signed audit log (WP-A1) is useful without a paid tier; revisit only with a named buyer | WP-A1, WP-A2, milestone M10 |
 | D2 | What is the PowerShell floor after \#1150 closed unmerged? | A: 7.5; B: 7.4 LTS; C: no Windows floor until tier 2 runs per PR | A, matching the tier 2 platform decision of 2026-10-18 | WP-R1.5 |
-| D3 | At what version does `dot-top` publish its first release? | A: the family version (ADR-021, D7 of 2026-10-18); B: 0.0.1, as its merged `feat/v0.0.1` branch (#7) implies | A: ADR-021 is accepted, and a 0.0.1 tag would contradict it; rename the release line before the first tag | WP-T1 |
 | D4 | Does extraction (P3) start after W6 even though it multiplies release toil by about 16 repos for one maintainer? | A: yes, after the release driver (WP-R0) passes its dry run; B: extract wave 1 only, then reassess; C: stay a monorepo with plugin boundaries | B: the research made wave 1 conditional on the driver and template working | WP-P3.1 to WP-P3.3 |
 
 ### Made
@@ -221,6 +278,7 @@ Waves 1 and 2 of the plan to 10 are released: v0.2.554 (2026-11-25, \#1459), v0.
 | D30 | SSH key exchange removes the weak families from each OpenSSH's defaults instead of naming algorithms, so post-quantum exchanges are used where supported and older OpenSSH still parses the config | 2026-11-29 | v0.2.557 |
 | D31 | Commits and PRs carry no branding: no footer, no PR signature block or check; `Assisted-by: <agent>:<model>` is added only in the owner's own repositories, never under `~/Code/Forks` or with another owner's remote; `Signed-off-by` names only the owner | 2026-12-02 | v0.2.561; required check "Verify PR description signature" removed from `main`'s protection; existing commits not rewritten |
 | D32 | `~/Drop` and `~/Safe` are iCloud link candidates again (was D5, option A) | 2026-12-02 | Completes WP-I1; fixes F9 |
+| D3 | `dot-top` releases at the family version (option A, ADR-021) | 2026-12-07 | dot-top v0.2.565 is its first release; F50's `feat/v0.0.1` concern is closed |
 
 ## 3. Summary
 
@@ -300,7 +358,7 @@ Branch-audit findings of 2026-08-30 keep their original number with the prefix `
 | F26 | MEDIUM | C4 | New archives would lack per-archive provenance and embedded dependency lists | plan v3 L4.3 | INFERRED | WP-L4.3 |
 | F27 | MEDIUM | C4 | Immutable Releases is off, and post-publish uploads would break if it were on | `gh api .../immutable-releases`; `security-release.yml`, `manual-publish.yml` | VERIFIED | WP-L4.4 |
 | F28 | LOW | C4 | Release-workflow PRs need no linked dry run | plan v3 L4.5 | CLAIMED | WP-L4.5 |
-| F29 | HIGH | C4 | v0.2.555 and v0.2.556 release notes lack `## Checksums`, breaking the release-format invariant | `gh release view --json body` | VERIFIED | FIXED 2026-12-02 for v0.2.555 to v0.2.561; WP-L4.6 keeps it fixed |
+| F29 | HIGH | C4 | v0.2.555 and v0.2.556 release notes lack `## Checksums`, breaking the release-format invariant | `gh release view --json body` | VERIFIED | FIXED 2026-12-02 for v0.2.555 to v0.2.561; recurred in v0.2.562 and v0.2.563 (2026-12-07); WP-L4.6 on \#1500 checks and corrects it nightly |
 | F30 | LOW | C4 | npm publishing is not proved to use OIDC only | plan v3 L4.7 | CLAIMED | WP-L4.7 |
 | F31 | LOW | C4 | The release job does not refuse an unsigned or misnamed tag | plan v3 L4.8 | CLAIMED | WP-L4.8 |
 | F32 | HIGH | C5 | No deb or rpm packages | v0.2.556 asset list | VERIFIED | WP-P5.1 |
@@ -351,7 +409,8 @@ Branch-audit findings of 2026-08-30 keep their original number with the prefix `
 | F77 | HIGH | C2 | `man dot` is broken on every chezmoi install: the deployed page is a `.so` stub naming `defaults/share/man/man1/dot.1`, which never existed under `.chezmoiroot`, so man prints only "See the file ..."; no `dot-<domain>` page is installed | rousseau-mbp-m1, `man dot`, 2026-12-02 | VERIFIED | FIXED on \#1489 (WP-B3.1) |
 | F78 | MEDIUM | C2 | zsh `dot <Tab>` completes nothing on chezmoi installs: the deployed `_dot` stub reads the completion from `.chezmoi.sourceDir`, which `.chezmoiroot` puts under `defaults/`, where the file never existed | rousseau-mbp-m1, 2026-12-02 | VERIFIED | FIXED on \#1489 (WP-B3.2) |
 | F79 | LOW | C2 | Docs a whole-file version-sync exclusion hid: the install tutorial downloads v0.2.561 but verifies and unpacks `dot-0.2.554.tar.gz`, so its commands fail; the agent-card section says the card names 0.2.501 and pre-ADR-020 entrypoints; two "adjust me" tags sat at v0.2.521 and v0.2.539 | `docs/manual/02-tutorials/07-install-methods.md:20`, `docs/manual/03-reference/02-config-files.md:309`, 2026-12-02 | VERIFIED | FIXED on \#1489 (WP-V1) |
-| F80 | LOW | C6 | The nightly `beta-testing` and `extended-tests` legs export `USE_BETA_VERSIONS` and `RUN_EXTENDED`, which nothing reads, so both rerun the plain suite | `git grep` finds the two names only where `ci-enforced.yml` sets them | VERIFIED | none yet (found by WP-Q6.11) |
+| F80 | LOW | C6 | The nightly `beta-testing` and `extended-tests` legs export `USE_BETA_VERSIONS` and `RUN_EXTENDED`, which nothing reads, so both rerun the plain suite | `git grep` finds the two names only where `ci-enforced.yml` sets them | VERIFIED | FIXED on \#1500 (one `full-suite` leg) |
+| F81 | LOW | C4 | The 2026-12-02 correction appended `## Checksums` after the Full Changelog line on v0.2.555 to v0.2.561, so seven releases end out of the published order | `tools/ci/check-release-notes.py v0.2.561`, 2026-12-07 | VERIFIED | WP-L4.6 (`--fix` moves the line last) |
 
 ### Evidence kept from plan v2: why 20 bugs escaped (2026-09-23)
 
@@ -549,13 +608,13 @@ This is the architecture M7 to M9 build (READ from the ecosystem plan v3, the re
 - **Budgets per package (targets, 2026-10-18):** distro shell first prompt at most 50 ms, command lag at most 10 ms; per-plugin shell component lazy, eager at most 2 ms, 0 `dot-*` execs per prompt; `dot` host `--version` at most 10 ms p50, dispatch at most 5 ms, RSS at most 15 MB; SDK sourcing at most 3 ms; event emit at most 10 ms p95 with a 50 ms timeout; dot-top at most 1.0% of a core at 1 s with 600 processes, at most 20 MiB, first frame at most 80 ms, at most 50 allocations per frame, at most 4 KiB per idle frame, recordings at most 30 MB per day; dot-session pick first line at most 100 ms; dot-attest verify at most 100 ms; dot-ui start at most 10 ms. On shared runners, gate on instruction count (plus or minus 5%) and peak RSS; wall-clock SLOs need pinned runners.
 - **Measured baselines behind the budgets (2026-10-18, one loaded A18 Pro laptop, macOS):** `zsh -i -c exit` 90.6 ms; `zsh -f` 8.1 ms; fish 45.0 ms; `dot --help` 45.7 ms via wrapper, 24.6 ms direct; sourcing `utils.sh` about 7 ms more than `ui.sh`; Go hello-world 3.59 ms and 4.03 MB, Rust 2.65 ms and 1.43 MB; libproc collector 0.454% CPU and 9.3 MiB against gopsutil 1.465% and 13.7 MiB; Lip Gloss frame 1.8 to 2.6 ms and about 17.9k allocations. No Linux number was measured.
 
-### Milestone M3 (v0.2.562, was v0.2.557): hygiene and install UX (wave 3)
+### Milestone M3 (shipped in v0.2.562, 2026-12-05): hygiene and install UX (wave 3)
 
 Ships the REPO-STANDARD install phase plus the open branch-audit fixes. No caller breaks: man pages and completions are generated, not removed from installs.
 
 #### WP-H1. Hygiene gate for the family
 
-- **State:** PARTIAL (2026-12-02: \#1470 shipped in v0.2.557 through `main`; dot-top \#9 open; F29 now covers v0.2.555 to v0.2.559)
+- **State:** DONE (2026-12-02; F29 recurred in v0.2.562 and v0.2.563, now WP-L4.6)
 - **Problem:** the hygiene gate requires open PRs folded in and the release format met; \#1470 bypasses the release branch (F47), dot-top has an open Dependabot PR (F50), v0.2.555 and v0.2.556 notes lack Checksums (F29).
 - **Change:** open `feat/v0.2.557`; fold \#1470 into it; prepare corrected notes for v0.2.555 and v0.2.556 with the checksums block for the owner to apply with `gh release edit`; merge dot-top \#9 into a dot-top release branch.
 - **Files:** release notes for v0.2.555 and v0.2.556; dot-top `.github/workflows/*`.
@@ -569,7 +628,7 @@ Ships the REPO-STANDARD install phase plus the open branch-audit fixes. No calle
 
 #### WP-B3.1. Man pages generated, not committed
 
-- **State:** IN REVIEW (#1489: 0 tracked `.1` files; chezmoi generates the pages on apply, fixing F77)
+- **State:** DONE (v0.2.562: 0 tracked `.1` files; chezmoi generates the pages on apply, fixing F77)
 - **Problem:** F18: man pages are committed; `make man` and the drift gate only keep them honest.
 - **Change:** generate man pages from `plugins/*/dot-plugin.toml` at `make`, `make install` and release time; ship them in release archives; delete the tracked copies; chezmoi installs them from the archive or generates them in a `run_onchange_` script.
 - **Files:** `Makefile`, `GNUmakefile`, `tools/docs/gen_man.*`, `share/man/man1/*.1` (deleted), release workflow.
@@ -583,7 +642,7 @@ Ships the REPO-STANDARD install phase plus the open branch-audit fixes. No calle
 
 #### WP-B3.2. Completions generated for 5 shells, not committed
 
-- **State:** IN REVIEW (#1489: 0 tracked completion files; F19 and F78 fixed)
+- **State:** DONE (v0.2.562: 0 tracked completion files; F19 and F78 fixed)
 - **Problem:** F19: completion files are tracked and hand-shaped.
 - **Change:** generate bash, zsh, fish, nushell and PowerShell completions from the manifests at the same three points as WP-B3.1; generate once per version and cache, never per shell start.
 - **Files:** completion generator under `tools/`, tracked completion files (deleted), `defaults/dot_local/share/bash-completion`, `defaults/dot_local/share/zsh`.
@@ -597,7 +656,7 @@ Ships the REPO-STANDARD install phase plus the open branch-audit fixes. No calle
 
 #### WP-B3.4. Install smoke checks the exact tree
 
-- **State:** IN REVIEW (#1489: exact-tree check, Alpine job)
+- **State:** DONE (v0.2.562: exact-tree check, Alpine job)
 - **Problem:** F21: an extra or missing installed file passes the smoke today.
 - **Change:** `release-install-smoke.yml` runs `make DESTDIR=/tmp/stage PREFIX=/usr install` on Ubuntu, macOS and Alpine and diffs the tree against `tests/fixtures/install-tree.txt` (bin, `share/man/man1`, completion directories, licences).
 - **Files:** `.github/workflows/release-install-smoke.yml`, `tests/fixtures/install-tree.txt`, `GNUmakefile`.
@@ -611,7 +670,7 @@ Ships the REPO-STANDARD install phase plus the open branch-audit fixes. No calle
 
 #### WP-B3.5. `make uninstall` leaves nothing
 
-- **State:** IN REVIEW (#1489: 0 files left on Ubuntu, macOS and Alpine)
+- **State:** DONE (v0.2.562: 0 files left on Ubuntu, macOS and Alpine)
 - **Problem:** F22: uninstall is not checked.
 - **Change:** after WP-B3.4's install, run `make DESTDIR=... uninstall` and assert an empty staging tree.
 - **Files:** `GNUmakefile`, `release-install-smoke.yml`.
@@ -625,7 +684,7 @@ Ships the REPO-STANDARD install phase plus the open branch-audit fixes. No calle
 
 #### WP-B3.6. Every native install route tested
 
-- **State:** IN REVIEW (#1489: F23 fixed; Homebrew and Scoop wait on CI)
+- **State:** DONE (v0.2.562: F23 fixed; all four routes green)
 - **Problem:** F23: npm, nix, Homebrew and Scoop routes are not installed in CI.
 - **Change:** CI installs through `npm pack` plus `npm install -g`, `nix build`, the Homebrew formula and Scoop, then runs `dot --version`.
 - **Files:** a new install-routes workflow; `pkg/brew`, `pkg/nix`, `pkg/scoop`, `package.json`.
@@ -653,7 +712,7 @@ Ships the REPO-STANDARD install phase plus the open branch-audit fixes. No calle
 
 #### WP-I1. iCloud links converge, report and cover all nine folders
 
-- **State:** IN REVIEW (#1489: F9, F10, F11 and F12 fixed; Drop and Safe per D32)
+- **State:** DONE (v0.2.562: F9, F10, F11 and F12 fixed; Drop and Safe per D32)
 - **Problem:** F9: `Drop` and `Safe` missing (`defaults/run_before_macos-icloud-symlinks.sh.tmpl:141-149`); F10: drift tests hard-code the list (`test_macos_icloud_symlinks_safety.sh:244`, `test_macos_icloud_symlinks_manifest.sh:37`); F11: no `dot` surface; F12: no tally, unbounded log, `mkdir -p "$LOG_DIR"` at line 96 before the opt-outs.
 - **Change:** first derive both tests' lists by parsing `CANDIDATES` from the template and asserting set inclusion both ways against the rendered `.chezmoiignore` Darwin block; then add `Drop` and `Safe` (D5); add `dot system icloud status` and `link` (or the closest ADR-020 verb) plus a `doctor-check` row reporting linked, skipped and unlinked counts, explaining native Desktop and Documents sync; print a counted summary; cap the log at a size; move `mkdir` below the opt-outs.
 - **Files:** the template, the two regression tests, `tests/unit/misc/test_macos_icloud_symlinks.sh`, `plugins/system/dot-plugin.toml`, `plugins/doctor/`.
@@ -673,7 +732,7 @@ dot system icloud link               # write, converges now
 
 #### WP-Q6.11. Stop discarding suite failures in CI
 
-- **State:** IN REVIEW (#1489: F7 fixed; found F80)
+- **State:** DONE (v0.2.562: F7 fixed; F80 fixed on \#1500)
 - **Problem:** F7: `ci-enforced.yml:614,620` run the suite with `|| true`.
 - **Change:** remove `|| true`; if a leg is known red, mark the job `continue-on-error: true` so the state shows in the UI.
 - **Files:** `.github/workflows/ci-enforced.yml`.
@@ -687,7 +746,7 @@ dot system icloud link               # write, converges now
 
 #### WP-V1. Line-level keep marker for version-sync
 
-- **State:** IN REVIEW (#1489: F58 and F79 fixed)
+- **State:** DONE (v0.2.562: F58 and F79 fixed)
 - **Problem:** F58: historical references inside synced files are protected only by whole-file exclusion (`scripts/version-sync.sh:337`).
 - **Change:** a trailing `version-sync:keep` marker leaves a line alone; sweep `grep -rnE 'v0\.2\.5[0-9]{2}'` and classify each hit as surface or history; a fixture test with one surface and one marked line.
 - **Files:** `scripts/version-sync.sh`, `tests/unit/*/test_version_sync*.sh`.
@@ -701,7 +760,7 @@ dot system icloud link               # write, converges now
 
 #### WP-D1. Plan source of truth in the repository
 
-- **State:** IN REVIEW (#1489: F48 fixed)
+- **State:** DONE (v0.2.562: F48 fixed)
 - **Problem:** F48: no `docs/IMPLEMENTATION-PLAN.md`; the plan lives only in this artifact.
 - **Change:** commit this plan as `docs/IMPLEMENTATION-PLAN.md` with the template's instruction comment; the artifact renders it.
 - **Files:** `docs/IMPLEMENTATION-PLAN.md`.
@@ -727,7 +786,7 @@ dot system icloud link               # write, converges now
 - **Rollback:** revert.
 - **Effort:** S · **Depends on:** D4 · **Owner:** Sebastien Rousseau
 
-### Milestone M4 (v0.2.563 to v0.2.564, was v0.2.558 to v0.2.559): release binaries and the trust path (wave 4)
+### Milestone M4 (v0.2.567 to v0.2.568; L4.6 and L4.8 earlier): release binaries and the trust path (wave 4)
 
 Pre-built, signed binaries replace building Go at apply, and every download path verifies fail-closed. Users without Go gain an install path; `--insecure` becomes explicit.
 
@@ -803,7 +862,7 @@ Pre-built, signed binaries replace building Go at apply, and every download path
 
 #### WP-L4.6. Post-publish audit, automated
 
-- **State:** NEXT (F29, now five releases; F72)
+- **State:** IN REVIEW (\#1500: F29 recurred in v0.2.562 and v0.2.563; F81)
 - **Problem:** F29: two releases shipped without Checksums and nothing caught it.
 - **Change:** after publish, a job reads `gh release view --json name,body`, checks title `dotfiles <VER>`, section order, the checksums block, the Full Changelog line and no em dash, and corrects with `gh release edit`.
 - **Files:** a post-publish workflow and its checker script.
@@ -831,7 +890,7 @@ Pre-built, signed binaries replace building Go at apply, and every download path
 
 #### WP-L4.8. Signed tags checked at release
 
-- **State:** NEXT (F31, F69: v0.2.558 was tagged with a key `install.sh` did not trust)
+- **State:** DONE (v0.2.562: F31 and F69 fixed)
 - **Problem:** F31.
 - **Change:** the release job refuses a tag that is not a signed annotated tag whose message is `dotfiles v<VERSION>`.
 - **Files:** release preflight script.
@@ -877,7 +936,7 @@ dot cli verify <plugin>
 - **Rollback:** `--insecure` per call; revert for all.
 - **Effort:** L · **Depends on:** D16 (done) · **Owner:** Sebastien Rousseau
 
-### Milestone M5 (about v0.2.565 to v0.2.566): distro packaging and supply chain (wave 5)
+### Milestone M5 (about v0.2.569 to v0.2.570): distro packaging and supply chain (wave 5)
 
 Packages for distro maintainers, tested in containers; supply-chain state becomes real.
 
@@ -1021,7 +1080,7 @@ Packages for distro maintainers, tested in containers; supply-chain state become
 - **Rollback:** revert.
 - **Effort:** S · **Depends on:** none · **Owner:** Sebastien Rousseau
 
-### Milestone M6 (about v0.2.567 to v0.2.569): polish and P1 closed (wave 6)
+### Milestone M6 (about v0.2.571 to v0.2.573, with WP-R1.5 and WP-E1 from M3): polish and P1 closed (wave 6)
 
 Closes the test-trust programme and the remaining REPO-STANDARD gaps. Q6.9 runs through every wave.
 
@@ -1673,16 +1732,18 @@ dot ai audit export --since <date>
 | Release | Milestone | Work packages | Breaking | Categories lifted | Target |
 |----|----|----|----|----|----|
 | 0.2.557 to 0.2.561 | none (unplanned) | SSH hardening, Secretive keys, release signers, hermetic tests, branding retired, fixes | No (v0.2.558 uninstallable, F69) | none measured | shipped 2026-11-30 to 2026-12-02 |
-| 0.2.562 | M3 | H1, B3.1, B3.2, B3.4, B3.5, B3.6, R1.5, I1, Q6.11, V1, D1, E1 | No | C3, C2, C6 | next |
-| 0.2.563 to 0.2.564 | M4 | L4.1 to L4.8, B3.3, S7.6 | Yes (unsigned installs fail without `--insecure`) | C4, C14, C3 | 2027-01 |
-| 0.2.565 to 0.2.566 | M5 | P5.1 to P5.8, S7.2, S7.3 | No | C5, C7 | 2027-01 to 2027-02 |
-| 0.2.567 to 0.2.569 | M6 | Q6.1 to Q6.5, Q6.7 to Q6.10, Q6.12, R1.1, R2.4 to R2.6, S7.4, S7.7, S7.8, G8.4, G8.6, SP1, SP2, UX1 | Possibly (floors, flags) | C6, C9 to C15, C1, C2, C8 | 2027-01 to 2027-02 |
+| 0.2.562 | M3 | H1, B3.1, B3.2, B3.4, B3.5, B3.6, I1, Q6.11, V1, D1, L4.8 (R1.5 and E1 moved to M6) | No | C3, C2, C6 | shipped 2026-12-05 |
+| 0.2.563 to 0.2.565 | none (maintenance) | shellcheck 0.12.0 fixes, agent tmux sessions, standards sync, serde_json advisories | No | none measured | shipped 2026-12-06 to 2026-12-07 |
+| 0.2.566 | part of M4 | L4.6, F80 | No | C4, C6 | \#1500, this week |
+| 0.2.567 to 0.2.568 | M4 | L4.1 to L4.5, L4.7, B3.3, S7.6 | Yes (unsigned installs fail without `--insecure`) | C4, C14, C3 | 2027-01 |
+| 0.2.569 to 0.2.570 | M5 | P5.1 to P5.8, S7.2, S7.3 | No | C5, C7 | 2027-01 to 2027-02 |
+| 0.2.571 to 0.2.573 | M6 | R1.5, E1, Q6.1 to Q6.5, Q6.7 to Q6.10, Q6.12, R1.1, R2.4 to R2.6, S7.4, S7.7, S7.8, G8.4, G8.6, SP1, SP2, UX1 | Possibly (floors, flags) | C6, C9 to C15, C1, C2, C8 | 2027-01 to 2027-02 |
 | parallel | M7 | G8.3, P2T, R0, S0, X1, X2, X3 | No | C8, C16 | 2027-01 to 2027-02 |
 | parallel | M8 | T1, T2, T3 | Yes at T2 (cockpit name, one-release alias) | C17, C11 | T1 2026-12, T2 2027-01 |
 | per family release | M9 | P3.1, P3.2, P3.3 | Yes (paths, with migrations) | C16 | after M6, subject to D4 |
 | demand-driven | M10 | A1, A2, A3, N1 to N5, T4 | Per item | C14 | each with a user story |
 
-**This week:** \#1489 green with M3 (WP-B3.1 to B3.6, Q6.11, V1, I1, D1); decide D3 so WP-T1 can tag dot-top.
+**This week:** release v0.2.566 (\#1500) with WP-L4.6 and F80; open `feat/v0.2.567` for M4, starting with WP-L4.1.
 
 ## 12. Risks
 
@@ -1746,3 +1807,4 @@ The plan is complete when:
 | 4.2 | 2026-12-02 | v0.2.560 and v0.2.561 shipped (hermetic tests; branding retired, Karabiner drift fixed); milestones M3 to M6 moved one more release; findings F75, F76; decision D31 |
 | 4.3 | 2026-12-02 | WP-H1 done (dot-top \#9 merged, Checksums on seven releases); \#1489 opened for v0.2.562 with F69, F73 and WP-B3.1; F29 fixed, F72 not reproduced; finding F77 |
 | 4.4 | 2026-12-02 | WP-B3.2, B3.4, B3.5, V1, D1 and most of I1 on \#1489 while GitHub Actions was down; findings F78, F79; this plan committed as `docs/IMPLEMENTATION-PLAN.md` |
+| 4.5 | 2026-12-07 | M3 shipped in v0.2.562; v0.2.563 to v0.2.565 maintenance; D3 settled by dot-top v0.2.565; F29 recurred and F81 found, so WP-L4.6 and the F80 fix ride v0.2.566 (\#1500); M4 to M6 moved four releases later |

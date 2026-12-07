@@ -4,6 +4,10 @@ This file documents all notable changes to this project.
 
 ## v0.2.566 (2026-12-07)
 
+### Added
+
+- `tools/ci/check-release-notes.py` and the nightly `release-notes-audit.yml` (WP-L4.6): each of the latest five releases is checked for its `dotfiles <version>` title, the Highlights, What's Changed and Checksums sections in that order, a Checksums block that matches GitHub's own SHA-256 digest of every asset, a closing Full Changelog link and no em dash. A missing or stale Checksums section, or a Full Changelog line that is not last, is corrected with `gh release edit`; anything else fails the job. v0.2.562 and v0.2.563 shipped without Checksums, as v0.2.555 and v0.2.556 had (F29).
+
 ### Changed
 
 - Synchronized the lockstep `0.2.566` release across `dotfiles`, `dot-top`, and `dotfiles.github.io` (ADR-021).
@@ -11,6 +15,7 @@ This file documents all notable changes to this project.
 
 ### Fixed
 
+- The nightly `beta-testing` and `extended-tests` legs of `ci-enforced.yml` exported `USE_BETA_VERSIONS` and `RUN_EXTENDED`, which nothing reads, so both ran the same suite; they are one `full-suite` leg (F80).
 - Resolved roster aliases through `ai_roster_bin` in `_ai_install_todo` (`plugins/ai/libexec/ai/ai-commands.sh`) so `dot ai install hc` and `dot ai install cl` map to `herdr-core` and `claude` instead of reporting no installer, and `dot ai install continue` maps to `cn` instead of matching bash's `continue` builtin.
 
 ## v0.2.565 (2026-12-07)
