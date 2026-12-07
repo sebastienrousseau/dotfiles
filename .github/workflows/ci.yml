@@ -166,9 +166,12 @@ jobs:
           persist-credentials: false
       - uses: DeterminateSystems/nix-installer-action@3138316df39ed29be04236d7ffc686fa525866aa # v23
       - name: Run Nu Check
+        # Parses every Nushell file (templates rendered by chezmoi) and
+        # starts nu from them in a scratch home. nixpkgs' nu is current,
+        # so a flag Nushell removes fails here first; the pre-push suite
+        # runs the same test under the pinned nu.
         run: |
-          nix shell nixpkgs#nushell -c nu -c "print 'Checking Nushell Syntax...'"
-          # Template variables prevent true `nu --ide-check`, so we do a basic syntax check if possible.
+          nix shell nixpkgs#nushell nixpkgs#chezmoi -c bash tests/unit/nushell/test_nushell_parses.sh
 
   lint-copyright:
     name: Lint / Copyright
