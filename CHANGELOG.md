@@ -7,6 +7,7 @@ This file documents all notable changes to this project.
 ### Changed
 
 - Synchronized the lockstep `0.2.566` release across `dotfiles`, `dot-top`, and `dotfiles.github.io` (ADR-021).
+- Bumped mise pins in `defaults/dot_config/mise/conf.d/00-dotfiles.toml` to the versions in use on the maintainer's machine, each past the seven-day release age: `govulncheck` `1.9.0` to `1.10.0`, `uv` `0.13.7` to `0.13.9`, `npm:eslint_d` `15.1.0` to `15.1.1` and `npm:typescript-language-server` `6.0.3` to `6.1.0`. `golangci-lint` stays at CI's `2.13.2`: `2.15.0` scores five baselined Go functions higher on cognitive complexity, which fails the Go ratchet. `opencode` stays on its pinned `1.x` line: the `2.x` tags in its repository are a separate product.
 
 ### Fixed
 
