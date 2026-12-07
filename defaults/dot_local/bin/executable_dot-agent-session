@@ -1,0 +1,184 @@
+#!/usr/bin/env bash
+# SPDX-License-Identifier: Apache-2.0 OR MIT
+# Copyright (c) 2015-2026 Sebastien Rousseau
+# dot-agent-session — run interactive portfolio AI agents (AGENTS.md 10.1 & 10.2)
+# inside a tmux session named after the active git repository (or cwd).
+
+set -euo pipefail
+
+SESSION_DIR=""
+SESSION_NAME=""
+EXTRA_FLAGS=()
+
+usage() {
+  printf 'Usage: dot-agent-session <agent> [args...]\n'
+}
+
+resolve_agent_bin() {
+  type -P "$1" 2>/dev/null || {
+    printf 'dot-agent-session: %s: command not found\n' "$1" >&2
+    return 127
+  }
+}
+
+compute_repo_session() {
+  local raw
+  SESSION_DIR="$(git -C "$1" rev-parse --show-toplevel 2>/dev/null || printf '%s' "$1")"
+  raw="$(basename "$SESSION_DIR")"
+  raw="${raw#.}"
+  SESSION_NAME="$(printf '%s' "$raw" | tr '.:' '__' | tr -cd '[:alnum:]_-' | head -c 32)"
+  [[ -n "$SESSION_NAME" ]] || SESSION_NAME="workspace"
+}
+
+has_non_interactive_flag() {
+  local arg
+  for arg in "$@"; do
+    case "$arg" in
+      -h | --help | -v | -V | --version | -p | --print | --prompt | --bg | --background)
+        return 0
+        ;;
+    esac
+  done
+  return 1
+}
+
+is_non_tui_subcommand() {
+  local agent="$1" sub="${2:-}"
+  [[ -n "$sub" && "$sub" != -* ]] || return 1
+  case "$agent:$sub" in
+    agy:acp | agy:agent | agy:agents | agy:changelog | agy:conversations | agy:help | agy:info | agy:install | agy:mcp | agy:mic-serve | agy:models | agy:plugin | agy:plugins | agy:remote-control | agy:update | agy:usage)
+      return 0
+      ;;
+    claude:accept-program | claude:agents | claude:attach | claude:auth | claude:auto-mode | claude:doctor | claude:gateway | claude:help | claude:import | claude:install | claude:kill | claude:logs | claude:mcp | claude:plugin | claude:plugins | claude:purge | claude:respawn | claude:rm | claude:setup-token | claude:stop | claude:ultrareview | claude:update | claude:upgrade)
+      return 0
+      ;;
+    codex:a | codex:app | codex:app-server | codex:apply | codex:archive | codex:cloud | codex:completion | codex:debug | codex:delete | codex:doctor | codex:e | codex:exec | codex:exec-server | codex:features | codex:help | codex:login | codex:logout | codex:mcp | codex:migrate-nfs-db | codex:migrate-rollouts | codex:plugin | codex:queue | codex:remote-control | codex:review | codex:sandbox | codex:unarchive | codex:update)
+      return 0
+      ;;
+    gemini:help | gemini:mcp | gemini:update | gemini:version)
+      return 0
+      ;;
+  esac
+  return 1
+}
+
+is_passthrough() {
+  local agent="$1"
+  shift
+  [[ "${DOT_AGENT_NO_TMUX:-0}" == "1" ]] && return 0
+  [[ "${DOT_AGENT_FORCE_TTY:-0}" != "1" && (! -t 0 || ! -t 1) ]] && return 0
+  command -v "${DOT_TMUX:-tmux}" >/dev/null 2>&1 || return 0
+  has_non_interactive_flag "$@" && return 0
+  is_non_tui_subcommand "$agent" "${1:-}" && return 0
+  return 1
+}
+
+has_flag() {
+  local needle="$1" arg
+  shift
+  for arg in "$@"; do
+    [[ "$arg" == "$needle" || "$arg" == "$needle="* ]] && return 0
+  done
+  return 1
+}
+
+agent_default_flags() {
+  local agent="$1" name="$2"
+  shift 2
+  EXTRA_FLAGS=()
+  case "$agent" in
+    agy)
+      has_flag "--remote-control" "$@" || EXTRA_FLAGS+=("--remote-control")
+      ;;
+    claude)
+      if ! has_flag "--name" "$@" && ! has_flag "-n" "$@"; then
+        EXTRA_FLAGS+=("--name" "$name")
+      fi
+      has_flag "--remote-control" "$@" || EXTRA_FLAGS+=("--remote-control" "$name")
+      ;;
+  esac
+}
+
+quote_cmd() {
+  local out="" word quoted
+  for word in "$@"; do
+    printf -v quoted '%q' "$word"
+    out="${out:+${out} }${quoted}"
+  done
+  printf '%s' "$out"
+}
+
+# On a cold server start, tmux-continuum sleeps 1s and runs tmux-resurrect's
+# restore.sh, which calls `tmux switch-client` to the last saved session.
+# Waiting while detached lets restore finish before this client attaches.
+wait_for_continuum_restore() {
+  local tmux_bin="$1" wait_s="${DOT_AGENT_CONTINUUM_WAIT:-1.3}" deadline
+  [[ -z "${TMUX:-}" ]] || return 0
+  [[ "$("$tmux_bin" show-option -gqv @continuum-restore 2>/dev/null || true)" == "on" ]] || return 0
+  [[ "$wait_s" != "0" ]] || return 0
+  sleep "$wait_s"
+  command -v pgrep >/dev/null 2>&1 || return 0
+  deadline=$((SECONDS + 6))
+  while pgrep -f "[t]mux-(continuum|resurrect)/scripts/(continuum_)?restore\.sh" >/dev/null 2>&1; do
+    ((SECONDS < deadline)) || break
+    sleep 0.2
+  done
+}
+
+attach_or_switch() {
+  local tmux_bin="$1" target="=$2:"
+  if [[ -n "${TMUX:-}" ]]; then
+    exec "$tmux_bin" switch-client -t "$target"
+  fi
+  exec "$tmux_bin" attach-session -t "$target"
+}
+
+ensure_repo_session() {
+  local tmux_bin="$1" bin="$2" server_up=1
+  shift 2
+  "$tmux_bin" list-sessions >/dev/null 2>&1 || server_up=0
+  if ! "$tmux_bin" has-session -t "=$SESSION_NAME:" 2>/dev/null; then
+    "$tmux_bin" new-session -d -s "$SESSION_NAME" -c "$SESSION_DIR"
+    "$tmux_bin" send-keys -t "=$SESSION_NAME:" "$(quote_cmd "$bin" ${EXTRA_FLAGS[@]+"${EXTRA_FLAGS[@]}"} "$@")" C-m
+  fi
+  [[ "$server_up" -eq 1 ]] || wait_for_continuum_restore "$tmux_bin"
+}
+
+in_target_tmux_session() {
+  local tmux_bin="$1"
+  [[ -n "${TMUX:-}" ]] || return 1
+  [[ "$("$tmux_bin" display-message -p '#{session_name}' 2>/dev/null || true)" == "$SESSION_NAME" ]]
+}
+
+main() {
+  case "${1:-}" in
+    -h | --help)
+      usage
+      return 0
+      ;;
+    "")
+      usage >&2
+      return 2
+      ;;
+  esac
+
+  local agent="$1" bin tmux_bin="${DOT_TMUX:-tmux}"
+  shift
+  bin="$(resolve_agent_bin "$agent")" || return $?
+
+  if is_passthrough "$agent" "$@"; then
+    exec "$bin" "$@"
+  fi
+
+  compute_repo_session "$PWD"
+  agent_default_flags "$agent" "$SESSION_NAME" "$@"
+
+  if in_target_tmux_session "$tmux_bin"; then
+    exec "$bin" ${EXTRA_FLAGS[@]+"${EXTRA_FLAGS[@]}"} "$@"
+  fi
+
+  ensure_repo_session "$tmux_bin" "$bin" "$@"
+  attach_or_switch "$tmux_bin" "$SESSION_NAME"
+}
+
+main "$@"
