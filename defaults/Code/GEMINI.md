@@ -5,9 +5,12 @@ Mandatory across all repositories from `https://github.com/sebastienrousseau` an
 The authoritative sources of truth are:
 
 - [`~/Code/AGENTS.md`](AGENTS.md): Code Repositories Standard
+- [`~/Code/IMPLEMENTATION-PLAN-TEMPLATE.md`](IMPLEMENTATION-PLAN-TEMPLATE.md): Implementation Plan Standard
+- [`~/Code/MCP-SERVER-STANDARD.md`](MCP-SERVER-STANDARD.md): MCP Server Standard
 - [`~/Code/PR-TEMPLATE.md`](PR-TEMPLATE.md): Pull Request Specification
 - [`~/Code/README-TEMPLATE.md`](README-TEMPLATE.md): Canonical README Standard
 - [`~/Code/REPO-STANDARD.md`](REPO-STANDARD.md): Repository Gold Standard
+- [`~/Code/WEBSITE-STANDARD.md`](WEBSITE-STANDARD.md): Website Standard
 
 Agents MUST read the nearest repository `AGENTS.md` and consult these master files before modifying any code.
 

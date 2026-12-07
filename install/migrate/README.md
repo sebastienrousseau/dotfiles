@@ -65,16 +65,18 @@ installer is gone too, `mise install` fails on it.
 ## ~/Code standards linked to their clone
 
 The standards repository is the canonical source of `AGENTS.md`,
-`GEMINI.md`, `PR-TEMPLATE.md`, `README-TEMPLATE.md` and
-`REPO-STANDARD.md`. With a clone at `standards_repo`
+`GEMINI.md`, `IMPLEMENTATION-PLAN-TEMPLATE.md`, `MCP-SERVER-STANDARD.md`,
+`PR-TEMPLATE.md`, `README-TEMPLATE.md`, `REPO-STANDARD.md` and
+`WEBSITE-STANDARD.md`. With a clone at `standards_repo`
 (`~/Code/Public/Other/standards` by default, in `.chezmoidata.toml`),
-`link-standards.sh` makes each `~/Code` copy a symlink into it, so an edit
-in `~/Code` is a change in the clone that git shows, and nothing can copy
-over it. A missing file, a copy identical to the clone's, or a link
-elsewhere becomes the link; a file that differs, edited in place, is kept
-and named, and `standards-sync --pull` adopts it into the clone.
-`.chezmoiignore` leaves the five files to it while the clone exists;
-without one, chezmoi installs plain copies as before.
+`link-standards.sh` makes each `~/Code` copy a symlink into it, and links
+`~/.gemini/GEMINI.md` and `~/.gemini/config/GEMINI.md` (when those
+directories exist) to `~/Code/GEMINI.md`, so an edit in `~/Code` is a change
+in the clone that git shows, and nothing can copy over it. A missing file, a
+copy identical to the clone's, or a link elsewhere becomes the link; a file
+that differs, edited in place, is kept and named, and `standards-sync --pull`
+adopts it into the clone. `.chezmoiignore` leaves the eight files to it while
+the clone exists; without one, chezmoi installs plain copies as before.
 `defaults/run_onchange_after_35-link-standards.sh.tmpl` runs it after
 `chezmoi apply` when the script changes or the clone appears.
 
