@@ -2,6 +2,23 @@
 
 This file documents all notable changes to this project.
 
+## v0.2.566 (2026-12-07)
+
+### Added
+
+- `defaults/dot_claude/CLAUDE.md` gains Images and Websites rules: every image and photo is served only from cloudcdn.pro, which stays reachable by crates.io, docs.rs and GitHub's image proxy (no bot challenges), and every website is hosted on Cloudflare Workers static assets as `WEBSITE-STANDARD.md` section 1 says, not GitHub Pages (from #1501).
+- `tools/ci/check-release-notes.py` and the nightly `release-notes-audit.yml` (WP-L4.6): each of the latest five releases is checked for its `dotfiles <version>` title, the Highlights, What's Changed and Checksums sections in that order, a Checksums block that matches GitHub's own SHA-256 digest of every asset, a closing Full Changelog link and no em dash. A missing or stale Checksums section, or a Full Changelog line that is not last, is corrected with `gh release edit`; anything else fails the job. v0.2.562 and v0.2.563 shipped without Checksums, as v0.2.555 and v0.2.556 had (F29).
+
+### Changed
+
+- Synchronized the lockstep `0.2.566` release across `dotfiles`, `dot-top`, and `dotfiles.github.io` (ADR-021).
+- Bumped mise pins in `defaults/dot_config/mise/conf.d/00-dotfiles.toml` to the versions in use on the maintainer's machine, each past the seven-day release age: `govulncheck` `1.9.0` to `1.10.0`, `uv` `0.13.7` to `0.13.9`, `npm:eslint_d` `15.1.0` to `15.1.1` and `npm:typescript-language-server` `6.0.3` to `6.1.0`. `golangci-lint` stays at CI's `2.13.2`: `2.15.0` scores five baselined Go functions higher on cognitive complexity, which fails the Go ratchet. `opencode` stays on its pinned `1.x` line: the `2.x` tags in its repository are a separate product.
+
+### Fixed
+
+- The nightly `beta-testing` and `extended-tests` legs of `ci-enforced.yml` exported `USE_BETA_VERSIONS` and `RUN_EXTENDED`, which nothing reads, so both ran the same suite; they are one `full-suite` leg (F80).
+- Resolved roster aliases through `ai_roster_bin` in `_ai_install_todo` (`plugins/ai/libexec/ai/ai-commands.sh`) so `dot ai install hc` and `dot ai install cl` map to `herdr-core` and `claude` instead of reporting no installer, and `dot ai install continue` maps to `cn` instead of matching bash's `continue` builtin.
+
 ## v0.2.565 (2026-12-07)
 
 ### Changed

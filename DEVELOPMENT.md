@@ -308,6 +308,7 @@ does not exist.
 | `release-distribute-scoop.yml` | Distribute Scoop Manifest | none: updates the bucket on release | allow-listed | `TAP_PUSH_TOKEN` |
 | `release-install-smoke.yml` | Clean install / ${{ matrix.os }} | `bash tests/unit/release/test_install_tree.sh` (stages an archive, runs tools/ci/install-smoke.sh) | unrestricted | — |
 | `release-install-smoke.yml` | Clean install / alpine-3.22 | `bash tests/unit/release/test_install_tree.sh` (stages an archive, runs tools/ci/install-smoke.sh) | unrestricted | — |
+| `release-notes-audit.yml` | Release notes | `python3 tools/ci/check-release-notes.py <tag>` (add --fix to correct the Checksums section) | allow-listed | — |
 | `release-package-dot.yml` | Package dot CLI tarball + zip | none: builds and signs release archives (workflow_dispatch with dry_run builds without publishing) | unrestricted | — |
 | `reliability-gate.yml` | Reliability / ${{ matrix.os }} | `bash scripts/qa/reliability-audit.sh --with-integration` | unrestricted | — |
 | `reliability-gate.yml` | Examples Contract | `make examples` | unrestricted | — |

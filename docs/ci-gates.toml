@@ -196,6 +196,9 @@ local = "none: updates the bucket on release"
 [workflows."release-install-smoke.yml"]
 local = "bash tests/unit/release/test_install_tree.sh (stages an archive, runs tools/ci/install-smoke.sh)"
 
+[workflows."release-notes-audit.yml"]
+local = "python3 tools/ci/check-release-notes.py <tag> (add --fix to correct the Checksums section)"
+
 [workflows."release-package-dot.yml"]
 local = "none: builds and signs release archives (workflow_dispatch with dry_run builds without publishing)"
 

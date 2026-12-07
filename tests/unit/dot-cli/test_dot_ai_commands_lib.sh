@@ -264,6 +264,38 @@ ai_min cmd_ai_install codex
 assert_equals 0 "$RC" "rc"
 out_has "already installed" "no-op"
 
+test_start "installing_an_already_present_tool_by_roster_alias_is_a_no_op"
+stub herdr-core
+ai_min cmd_ai_install hc
+assert_equals 0 "$RC" "hc resolves to installed herdr-core"
+out_has "already installed" "hc reports already installed"
+ai_min cmd_ai_install cl
+assert_equals 0 "$RC" "cl resolves to installed claude"
+out_has "already installed" "cl reports already installed"
+rm -f "$BIN/herdr-core"
+
+test_start "installing_a_missing_tool_by_roster_alias_resolves_its_installer"
+rm -f "$BIN/cn"
+ai_min cmd_ai_install continue
+assert_equals 0 "$RC" "continue resolves to cn and installs via mise"
+called "mise use -g npm:@continuedev/cli@1.5.47"
+out_has "installed" "continue reports installed"
+stub cn
+rm -f "$BIN/herdr-core"
+_test_install_hc_alias() {
+  # shellcheck disable=SC2317
+  install_hc_native() {
+    printf 'install_hc_native %s\n' "$*" >>"$AI_CALLS"
+    stub herdr-core
+  }
+  cmd_ai_install hc
+}
+ai_min _test_install_hc_alias
+assert_equals 0 "$RC" "hc invokes install_hc_native for herdr-core"
+called "install_hc_native herdr-core"
+out_has "installed" "hc reports installed"
+rm -f "$BIN/herdr-core"
+
 test_start "a_missing_tool_is_installed_through_mise"
 rm -f "$BIN/opencode"
 ai_min cmd_ai_install opencode

@@ -604,7 +604,7 @@ jobs:
     if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
     strategy:
       matrix:
-        check: [dependency-updates, beta-testing, extended-tests]
+        check: [dependency-updates, full-suite]
     steps:
       - name: Harden runner (audit mode)
         uses: step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c # v2.23.0
@@ -619,15 +619,9 @@ jobs:
         run: |
           echo "::notice::Checking for available dependency updates"
           ./tools/maintenance/check-updates.sh || true
-      - name: Beta/Nightly Testing
-        if: matrix.check == 'beta-testing'
-        run: |
-          echo "::notice::Testing with beta/nightly versions"
-          export USE_BETA_VERSIONS=1
-          ./tests/framework/test_runner.sh
-      - name: Extended Test Suite
-        if: matrix.check == 'extended-tests'
-        run: |
-          echo "::notice::Running extended test suite"
-          export RUN_EXTENDED=1
-          ./tests/framework/test_runner.sh
+      # One leg runs the whole suite. It was two legs, "beta-testing" and
+      # "extended-tests", exporting USE_BETA_VERSIONS and RUN_EXTENDED, which
+      # nothing reads, so both ran this same suite (F80).
+      - name: Full Test Suite
+        if: matrix.check == 'full-suite'
+        run: ./tests/framework/test_runner.sh
