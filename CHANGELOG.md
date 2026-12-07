@@ -6,6 +6,7 @@ This file documents all notable changes to this project.
 
 ### Added
 
+- `defaults/dot_claude/CLAUDE.md` gains Images and Websites rules: every image and photo is served only from cloudcdn.pro, which stays reachable by crates.io, docs.rs and GitHub's image proxy (no bot challenges), and every website is hosted on Cloudflare Workers static assets as `WEBSITE-STANDARD.md` section 1 says, not GitHub Pages (from #1501).
 - `tools/ci/check-release-notes.py` and the nightly `release-notes-audit.yml` (WP-L4.6): each of the latest five releases is checked for its `dotfiles <version>` title, the Highlights, What's Changed and Checksums sections in that order, a Checksums block that matches GitHub's own SHA-256 digest of every asset, a closing Full Changelog link and no em dash. A missing or stale Checksums section, or a Full Changelog line that is not last, is corrected with `gh release edit`; anything else fails the job. v0.2.562 and v0.2.563 shipped without Checksums, as v0.2.555 and v0.2.556 had (F29).
 
 ### Changed
