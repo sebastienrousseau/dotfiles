@@ -6,7 +6,7 @@
 schema = "cli/manifest.v1"
 name = "tool"
 domain = "tool"
-version = "0.2.564"
+version = "0.2.565"
 summary = "toolchains, packages, project templates"
 default = "list"
 
