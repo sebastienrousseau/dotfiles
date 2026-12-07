@@ -2,6 +2,21 @@
 
 This file documents all notable changes to this project.
 
+## v0.2.564 (2026-12-07)
+
+### Added
+
+- `dot-agent-session` (`defaults/dot_local/bin/executable_dot-agent-session`), interactive zsh wrappers in `defaults/dot_config/zsh/rc.d/46-agent-session.zsh`, and `dot ai chat` routing so interactive `agy`, `claude`, `codex`, and `gemini` launches run inside a `tmux` session named after the active repository (`AGENTS.md` sections 10.1 and 10.2), with exact `=<name>:` session targeting and a detached wait when `@continuum-restore` runs on a cold `tmux` server start.
+
+### Changed
+
+- Synced all eight `standards` `v0.0.17`/`v0.0.18` files into `defaults/Code/` (adding `IMPLEMENTATION-PLAN-TEMPLATE.md`, `MCP-SERVER-STANDARD.md`, and `WEBSITE-STANDARD.md`), bumped `pipx:standards-sync` to `0.0.17`, updated `.chezmoiignore.tmpl` and `install/migrate/link-standards.sh` to cover all eight files, and linked `~/.gemini/GEMINI.md` and `~/.gemini/config/GEMINI.md` to `~/Code/GEMINI.md`.
+- Updated GitHub Actions, ClusterFuzzLite Go builder image, `dot-ai-tui`/`dot-ui` Go modules, Neovim plugin lockfile, and `dot-sys` transitive dev-dependency `serde_json` to `1.0.157` (`RUSTSEC-2026-0649`, `RUSTSEC-2026-0650`).
+
+### Fixed
+
+- Replaced the legacy redirected NIST SP 800-61 Rev. 2 URL in `docs/security/INCIDENT_RESPONSE.md` with its direct `/pubs/sp/800/61/r2/final` URL (#1493).
+
 ## v0.2.563 (2026-12-05)
 
 ### Changed

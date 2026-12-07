@@ -6,7 +6,7 @@
 schema = "cli/manifest.v1"
 name = "cli"
 domain = "cli"
-version = "0.2.563"
+version = "0.2.564"
 summary = "plugins, updates, completions"
 default = "list"
 
