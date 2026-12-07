@@ -2,6 +2,16 @@
 
 This file documents all notable changes to this project.
 
+## v0.2.565 (2026-12-07)
+
+### Changed
+
+- Bumped `pipx:standards-sync` in `defaults/dot_config/mise/conf.d/00-dotfiles.toml` from `0.0.17` to `0.0.18` to align with `standards` `v0.0.18`.
+
+### Fixed
+
+- Audited `https://releases.herdr.dev/core/install.sh` (127-line POSIX `sh` installer with `latest.json` tarball SHA-256 verification and macOS Apple `codesign` Team ID `2W9652Q7QR` verification) and updated its pinned SHA-256 in `security/remote-installers.sha256` so `dot ai install herdr-core` installs `hc` `0.1.23` cleanly.
+
 ## v0.2.564 (2026-12-07)
 
 ### Added
