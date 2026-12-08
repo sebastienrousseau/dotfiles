@@ -44,11 +44,12 @@ sourceDir = "{{ .chezmoi.homeDir }}/.dotfiles"
 
 [data]
 # User profile data with promptString fallback chains.
-# Interactive path: prompt with the shown default; stored for next run.
-# Non-interactive path (CI, drift detection, container builds): never
-# prompt. Take CHEZMOI_<KEY> from the environment, else the value already
-# stored in this config, else the default, so a re-init without a TTY no
-# longer resets a configured identity to placeholders. git_name and
+# Each key resolves to CHEZMOI_<KEY> from the environment, else the value
+# already stored in this config, else the default. Interactive path: that
+# value is the prompt's default, so Enter keeps it. Non-interactive path
+# (CI, drift detection, container builds): it is used without a prompt.
+# Either way a re-init no longer resets a configured identity to
+# placeholders. git_name and
 # git_email default to empty, not "Your Name"/"you@example.com": the
 # gitconfig template then falls back to name/email (seeded by install.sh)
 # or omits [user], and git refuses to commit rather than committing as a
@@ -59,12 +60,23 @@ sourceDir = "{{ .chezmoi.homeDir }}/.dotfiles"
 {{-   $v := get $ $k | toString }}
 {{-   if and (ne $v "<nil>") (ne $v "Your Name") (ne $v "you@example.com") }}{{ $_ := set $stored $k $v }}{{ end }}
 {{- end }}
-profile           = "{{ if $tty }}{{ promptString "profile" "laptop" }}{{ else }}{{ coalesce (env "CHEZMOI_PROFILE") (get $stored "profile") "laptop" }}{{ end }}"
-theme             = "{{ if $tty }}{{ promptString "theme" "maui-dark" }}{{ else }}{{ coalesce (env "CHEZMOI_THEME") (get $stored "theme") "maui-dark" }}{{ end }}"
-git_name          = "{{ if $tty }}{{ promptString "git_name" "Your Name" }}{{ else }}{{ coalesce (env "CHEZMOI_GIT_NAME") (get $stored "git_name") | default "" }}{{ end }}"
-git_email         = "{{ if $tty }}{{ promptString "git_email" "you@example.com" }}{{ else }}{{ coalesce (env "CHEZMOI_GIT_EMAIL") (get $stored "git_email") | default "" }}{{ end }}"
-git_signingkey    = "{{ if $tty }}{{ promptString "git_signingkey" "~/.ssh/id_ed25519" }}{{ else }}{{ coalesce (env "CHEZMOI_GIT_SIGNINGKEY") (get $stored "git_signingkey") "~/.ssh/id_ed25519" }}{{ end }}"
-git_signingformat = "{{ if $tty }}{{ promptString "git_signingformat" "ssh" }}{{ else }}{{ coalesce (env "CHEZMOI_GIT_SIGNINGFORMAT") (get $stored "git_signingformat") "ssh" }}{{ end }}"
+{{- /* One value per key for both paths: CHEZMOI_<KEY>, else stored, else
+       the fallback. A terminal offers it as the prompt's default, so Enter
+       keeps what is configured; it used to offer the fallback, and Enter
+       replaced a configured identity with "Your Name"/"you@example.com". */}}
+{{- $fallback := dict "profile" "laptop" "theme" "maui-dark" "git_name" "" "git_email" "" "git_signingkey" "~/.ssh/id_ed25519" "git_signingformat" "ssh" }}
+{{- $answer := dict }}
+{{- range $k := list "profile" "theme" "git_name" "git_email" "git_signingkey" "git_signingformat" }}
+{{-   $v := coalesce (env (printf "CHEZMOI_%s" (upper $k))) (get $stored $k) | default (get $fallback $k) }}
+{{-   if $tty }}{{ $v = promptString $k $v }}{{ end }}
+{{-   $_ := set $answer $k $v }}
+{{- end }}
+profile           = "{{ get $answer "profile" }}"
+theme             = "{{ get $answer "theme" }}"
+git_name          = "{{ get $answer "git_name" }}"
+git_email         = "{{ get $answer "git_email" }}"
+git_signingkey    = "{{ get $answer "git_signingkey" }}"
+git_signingformat = "{{ get $answer "git_signingformat" }}"
 {{- /* draft's publisher identity is set by hand, never prompted for: carry
        every draft_site_* key over as stored, so a re-init keeps it. */}}
 {{- range $k, $v := . }}
