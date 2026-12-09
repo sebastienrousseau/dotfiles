@@ -225,11 +225,20 @@ Library/**
 
 # draft's publisher identity is per person: manage ~/.config/draft/config.toml
 # only where chezmoi data sets a draft_site_* key, and leave anyone else's
-# hand-written file alone (an empty render would delete it).
+# hand-written file alone (an empty render would delete it). The house style
+# likewise, from draft_style_* keys; either kind renders the config, which
+# names the style file.
 {{- $draftSite := false }}
-{{- range $k, $_ := . }}{{ if hasPrefix "draft_site_" $k }}{{ $draftSite = true }}{{ end }}{{ end }}
-{{- if not $draftSite }}
+{{- $draftStyle := false }}
+{{- range $k, $_ := . }}
+{{-   if hasPrefix "draft_site_" $k }}{{ $draftSite = true }}{{ end }}
+{{-   if hasPrefix "draft_style_" $k }}{{ $draftStyle = true }}{{ end }}
+{{- end }}
+{{- if not (or $draftSite $draftStyle) }}
 .config/draft/config.toml
+{{- end }}
+{{- if not $draftStyle }}
+.config/draft/house-style.json
 {{- end }}
 
 # ══ Repo-internal sources that must not reach $HOME ══════════════════

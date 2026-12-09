@@ -74,6 +74,43 @@ assert_contains 'draft_site_name = "Ada Example"' "$_dp_init" "chezmoi init keep
 test_start "draft_identity_reinit_keeps_every_key"
 assert_contains 'draft_site_copyright_from = "2025"' "$_dp_init" "and every other draft_site_* key"
 
+# House style: the word band is the publication's choice too, so it comes
+# from draft_style_* data and is absent on a host that sets none.
+_dp_style_data='"draft_style_max_words":3500'
+_dp_style() { _dp_render "$_dp_src/dot_config/draft/house-style.json.tmpl" "$1"; }
+_dp_style_ignored() {
+  _dp_render "$_dp_src/.chezmoiignore.tmpl" "$1" | grep -qx '.config/draft/house-style.json' && echo ignored || echo managed
+}
+
+test_start "draft_style_renders_the_word_band"
+_dp_out="$(_dp_style "$_dp_style_data")"
+assert_contains '"max_words": 3500' "$_dp_out" "max_words from draft_style_max_words"
+
+test_start "draft_style_is_valid_json"
+assert_equals "3500" "$(printf '%s' "$_dp_out" | python3 -c 'import json,sys; print(json.load(sys.stdin)["max_words"])' 2>&1)" "draft rejects a malformed style"
+
+test_start "draft_style_writes_only_the_keys_set"
+assert_output_not_contains "min_words" _dp_style "'$_dp_style_data'"
+
+test_start "draft_style_is_unmanaged_without_keys"
+assert_equals "ignored" "$(_dp_style_ignored "$_dp_with")" "no draft_style_* keys, no style file"
+
+test_start "draft_style_is_managed_when_set"
+assert_equals "managed" "$(_dp_style_ignored "$_dp_style_data")" "a host with draft_style_* keys gets the file"
+
+test_start "draft_config_points_at_the_style_when_set"
+assert_contains 'style          = "~/.config/draft/house-style.json"' "$(_dp_config "$_dp_with,$_dp_style_data")" "config names the style file"
+
+test_start "draft_config_has_no_style_without_keys"
+assert_output_not_contains "house-style" _dp_config "'$_dp_with'"
+
+test_start "draft_config_is_managed_for_style_alone"
+assert_equals "managed" "$(_dp_ignored "$_dp_style_data")" "a style key alone still renders the config that names it"
+
+_dp_init="$(CHEZMOI_GIT_NAME=x CHEZMOI_GIT_EMAIL=x@example.com _dp_render "$_dp_src/.chezmoi.toml.tmpl" "$_dp_with,$_dp_style_data" --init)"
+test_start "draft_style_reinit_keeps_the_band"
+assert_contains '"draft_style_max_words" = 3500' "$_dp_init" "chezmoi init keeps draft_style_max_words"
+
 echo ""
 echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"
 [[ $TESTS_FAILED -eq 0 ]]
