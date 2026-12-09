@@ -9,6 +9,15 @@ EXAMPLES_DIR="$REPO_ROOT/examples"
 # shellcheck source-path=SCRIPTDIR source=../../lib/dot/probe.sh
 source "$REPO_ROOT/lib/dot/probe.sh" # dot_bounded
 
+# Examples redirect HOME into a throwaway directory, as tests do. A mise shim
+# resolves its tool from HOME, so under that HOME it found no installs and
+# downloaded python on every run, overrunning the per-example budget. Run the
+# tools mise installed, with auto-install off, exactly as the test framework.
+if [ -f "$REPO_ROOT/tests/framework/mise_env.sh" ]; then
+  # shellcheck source-path=SCRIPTDIR source=../../tests/framework/mise_env.sh
+  source "$REPO_ROOT/tests/framework/mise_env.sh"
+fi
+
 # Per-example wall-clock budget. Bounding each example individually means one
 # slow or hanging example is reported by name instead of silently consuming the
 # whole script's budget and surfacing as an opaque rc=124 from the caller.
