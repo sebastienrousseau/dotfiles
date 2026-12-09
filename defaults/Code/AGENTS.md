@@ -539,8 +539,22 @@ language has an established equivalent.
 ### 7.1.1 Visual demo
 
 - Every primary README shows a visual demo directly under the badge row,
-  in the template's demo block: `.github/demo.gif`, with alt text that
-  says what the demo shows.
+  in the template's demo block, with alt text that says what the demo
+  shows. Like every image in a README (the logo is
+  `https://cloudcdn.pro/<project>/v1/logos/<project>.svg`), it is served
+  only from cloudcdn.pro,
+  `https://cloudcdn.pro/<project>/v1/images/demo-<version>.gif`, never
+  from `raw.githubusercontent.com` or a path in the repository.
+- `.github/demo.gif` is the demo's source. A release that changes it
+  publishes it to cloudcdn.pro as
+  `clients/<project>/v1/images/demo-<version>.gif` in
+  `sebastienrousseau/cloudcdn.pro`, where `<project>` is the project's
+  folder there (normally the repository name) and `<version>` is that
+  release's version, and the README moves to the new name.
+- A published image is immutable. cloudcdn.pro caches it for up to a
+  year, so a file published under a name is never replaced: a changed
+  logo, demo or screenshot gets a new name carrying the version of the
+  release that ships it.
 - The demo is rendered from a committed recipe, never recorded by hand:
   a VHS tape (`.github/demo.tape`, <https://github.com/charmbracelet/vhs>)
   behind a `make demo` target (or the ecosystem's task-runner
@@ -912,30 +926,46 @@ breaks one is not done, and "clean it up later" is not an outcome (§1.7).
 
 ## 13. Implementation Plans
 
-Every repository has one implementation plan, or shares one with the
-product family it releases with (a library and its satellites, a site and
-the product it sells). `~/Code/IMPLEMENTATION-PLAN-TEMPLATE.md` fixes its
-title, section order, scales and tone; where a plan and the template
-differ, the template wins.
+Every product family has exactly one implementation plan: a library and
+its satellites (`sdk-*`, `-cli`, `-lsp`, `-mcp`, `-wasm`, loaders,
+writers), a site and the product it sells, the `*-config` packages.
+`~/Code/IMPLEMENTATION-PLAN-TEMPLATE.md` fixes its title, section order,
+scorecards, labels and tone, and `docs/templates/implementation-plan.html`
+in the standards repository fixes how it renders; where a plan and the
+template differ, the template wins.
 
-1. **One plan, one place.** The source is `docs/IMPLEMENTATION-PLAN.md`
-   in the repository it governs; the claude.ai artifact of the same name
-   renders it and is updated in the same session as the file. A second
-   plan for the same subject is merged into the first, and the older one
-   carries the superseded banner until it is deleted.
-2. **Status first and dated.** Section 1 is rewritten at every update;
+1. **One plan, one place, one name.** The source is
+   `docs/IMPLEMENTATION-PLAN.md` in the family's lead repository; every
+   other member links to it from its README. Its title is exactly
+   `<repo> - Plan`, the lead repository's name as GitHub spells it. The
+   claude.ai artifact of the same title renders it from the HTML template
+   and is updated in the same session as the file. A second plan for the
+   same family is merged into the first, and the older one carries the
+   superseded banner until the owner deletes it.
+2. **One index, sorted.** `docs/PLANS.md` in the standards repository
+   lists every plan and every public repository, alphabetically, each
+   repository once, with the plan that covers it or "No plan".
+3. **Two scorecards, one scale.** The header shows the Engineering
+   Scorecard as bars: Architecture and Features, Performance and
+   Resources, Security and Supply Chain, Verification and Reliability,
+   Product, DX and Observability, in that order. Section 5 adds the eight
+   `REPO-STANDARD.md` categories. Each is a whole number from 0 to 10 and
+   says who scored it and when; unmeasured is excluded, never a 10, and a
+   score resting on trust instead of a gate caps at 8.
+4. **Status first and dated.** Section 1 is rewritten at every update;
    earlier status shrinks to one dated line. Plans are rewritten in
    place, never stacked as versions on one page.
-3. **Evidence or it is not a finding.** Every number names its source and
-   date; every finding carries VERIFIED, READ, CLAIMED or INFERRED and is
-   fixed by exactly one work item. Unmeasured means excluded, never a 10,
-   and a score resting on trust instead of a gate caps at 8.
-4. **Every work item is checkable.** Each has a test that fails on
+5. **Evidence or it is not a finding.** Every number names its source and
+   date; every finding carries Verified, Read, Claimed, Inferred or
+   Unverified and is fixed by exactly one plan item. Every item is marked
+   Kept, Modified, Added or Cut against the previous plan and carries a
+   state: Done, Partial, Next, Open, Blocked or Dropped.
+6. **Every item is checkable.** Each open item has a test that fails on
    today's code, a "done when" anyone can run, the gate that keeps it
    done, its breaking impact and its rollback.
-5. **Decisions belong to the human.** Open decisions are listed first,
+7. **Decisions belong to the human.** Open decisions are listed first,
    with options and a recommendation; the plan never assumes one.
-6. **Fresh or flagged.** A plan older than 30 days is re-verified against
+8. **Fresh or flagged.** A plan older than 30 days is re-verified against
    the repository before anyone acts on it, and its next-review date is
    never in the past.
 
