@@ -6,20 +6,20 @@
 # (every local branch and tag there, nothing else). Working clones are the
 # wrong source for that: they lag origin, hold local-only branches, and lack
 # remote-only ones. So this keeps a dedicated mirror tree whose refs/heads
-# and refs/tags are a forced, pruned copy of GitHub's, and syncs that.
+# and refs/tags are a forced, pruned copy of GitHub's, and syncs that with
+# `corralctl sync --exact --verify`: corralctl forces what differs (naming
+# every overwritten ref as old...new), points each Gitea default branch at
+# the mirror's, and fails any repository whose refs it did not see match.
 #
-# corralctl creates missing repositories and pushes, but it never forces and
-# Gitea refuses to delete a repository's default branch, so on its own it
-# cannot converge a Gitea copy that has drifted. sync therefore also points
-# each Gitea default branch at GitHub's, force-pushes what still differs
-# (logging every overwritten ref), and succeeds only on exact parity.
+# Each mirror clone records what corralctl reads: GitHub's visibility in
+# .git/corral-state.json (no record means private, and a public Gitea copy
+# is then refused) and GitHub's default branch as origin/HEAD.
 #
 # Layout matches corralctl's: <mirror>/<visibility>/<language>/<repo>.
-# corralctl reads a repository's visibility from the <visibility> segment.
 #
 # Usage: corralctl-gitea-mirror.sh refresh|sync|verify
 #   refresh  clone/fetch every GitHub repo of $OWNER into the mirror tree
-#   sync     refresh, then converge gitea on the mirror (retried)
+#   sync     refresh, then corralctl sync --exact --verify to gitea (retried)
 #   verify   compare every branch and tag hash, mirror vs gitea
 set -euo pipefail
 
@@ -51,7 +51,7 @@ repo_dir() { # name -> its mirror clone, if any
 gitea_url() { printf '%s%s/%s.git\n' "$GITEA_GIT_BASE" "$GITEA_OWNER" "$1"; }
 
 mirror_one() {
-  local name="$1" vis="$2" lang="$3" dest old
+  local name="$1" vis="$2" lang="$3" default="$4" dest old
   dest="$MIRROR/$vis/$lang/$name"
   # Visibility or primary language changed on GitHub: move, don't re-clone.
   for old in "$MIRROR"/*/*/"$name"; do
@@ -71,7 +71,35 @@ mirror_one() {
       echo "FAIL  $name (fetch)"
       return 0
     }
-  echo "OK    $name"
+  if record_one "$dest" "$vis" "$default"; then
+    echo "OK    $name"
+  else
+    echo "FAIL  $name (record)"
+  fi
+}
+
+# Write what corralctl sync reads from a clone: the forge's visibility in
+# the state sidecar `corralctl clone` keeps (other fields are preserved),
+# and the forge's default branch as origin/HEAD and HEAD, which fetch never
+# moves: a HEAD left on a branch renamed away upstream dangles once the
+# fetch prunes it.
+# A directory squatting on the record's path is a failure, not a place to
+# move the record into (BSD mv has no -T to say so).
+record_one() { # dest visibility default-branch
+  local state="$1/.git/corral-state.json"
+  case "$2" in
+    public | private)
+      if [[ -s "$state" ]]; then
+        jq --arg v "$2" '.visibility = $v' "$state" >"$state.tmp"
+      else
+        jq -n --arg v "$2" '{visibility: $v}' >"$state.tmp"
+      fi && [[ ! -d "$state" ]] && mv -f "$state.tmp" "$state" || return 1
+      ;;
+  esac
+  [[ -z "$3" ]] || {
+    git -C "$1" symbolic-ref refs/remotes/origin/HEAD "refs/remotes/origin/$3" &&
+      git -C "$1" symbolic-ref HEAD "refs/heads/$3"
+  }
 }
 
 cmd_refresh() {
@@ -83,8 +111,8 @@ cmd_refresh() {
     return 1
   }
   printf '%s\n' "$list" >"$LIST"
-  cut -f1-3 "$LIST" | tr '\t\n' '\0\0' |
-    xargs -0 -r -n3 -P "$JOBS" bash "$SELF" __mirror_one |
+  tr '\t\n' '\0\0' <"$LIST" |
+    xargs -0 -r -n4 -P "$JOBS" bash "$SELF" __mirror_one |
     grep -v '^OK ' || true
   prune_gone
   echo "refresh: $(wc -l <"$LIST") GitHub repositories"
@@ -102,60 +130,14 @@ prune_gone() {
   done
 }
 
-gitea_api() { # method path [json-body]
-  local -a body=()
-  [[ $# -lt 3 ]] || body=(-H 'Content-Type: application/json' --data "$3")
-  # The token goes in through a header file, never argv (visible in ps).
-  curl -q -sSf --max-time 30 -X "$1" "${body[@]}" \
-    -H @<(printf 'Authorization: token %s\n' "$GITEA_TOKEN") \
-    "$GITEA_URL/api/v1/repos/$GITEA_OWNER/$2"
-}
-
-# Point the Gitea default branch at GitHub's, pushing it first if Gitea lacks
-# it: Gitea will not delete a default branch, so a stale one blocks parity.
-align_one() {
-  local name="$1" want="$2" dir cur
-  [[ -n "$want" ]] || return 0
-  dir="$(repo_dir "$name")"
-  [[ -n "$dir" ]] || return 0
-  cur="$(gitea_api GET "$name" 2>/dev/null | grep -o '"default_branch":"[^"]*"' | cut -d'"' -f4)" || return 0
-  [[ -n "$cur" && "$cur" != "$want" ]] || return 0
-  git -C "$dir" push -q "$(gitea_url "$name")" "refs/heads/$want:refs/heads/$want" 2>/dev/null || true
-  if gitea_api PATCH "$name" "{\"default_branch\":\"$want\"}" >/dev/null; then
-    echo "DEFAULT $name $cur -> $want"
-  else
-    echo "FAIL  $name (default branch $cur -> $want)"
-  fi
-}
-
 mirror_refs() { git -C "$1" for-each-ref --format='%(objectname) %(refname)' refs/heads refs/tags | sort; }
 
 # Gitea's refs for a repo. Fails, rather than answering "no refs", when the
-# NAS cannot be read: an empty answer would let force_one push blind and
-# leave the old hashes unrecorded.
+# NAS cannot be read, so an unreachable copy is never counted as identical.
 gitea_refs() {
   local raw
   raw="$(git ls-remote --refs --heads --tags "$(gitea_url "$1")" 2>/dev/null)" || return 1
   [[ -z "$raw" ]] || tr '\t' ' ' <<<"$raw" | sort
-}
-
-# Force the Gitea copy to the mirror's refs. Every overwritten or removed
-# ref is logged with its old hash, so the journal is the recovery record.
-force_one() {
-  local name="$1" dir mine theirs out
-  dir="$(repo_dir "$name")"
-  [[ -n "$dir" ]] || return 0
-  mine="$(mirror_refs "$dir")"
-  [[ -n "$mine" ]] || return 0
-  theirs="$(gitea_refs "$name")" || {
-    echo "FAIL  $name (cannot read gitea refs; not forcing)"
-    return 0
-  }
-  [[ "$mine" == "$theirs" ]] && return 0
-  comm -13 <(printf '%s\n' "$mine") <(printf '%s\n' "$theirs") | sed "s/^/FORCE $name was /"
-  out="$(git -C "$dir" push -q --force --prune --atomic "$(gitea_url "$name")" \
-    '+refs/heads/*:refs/heads/*' '+refs/tags/*:refs/tags/*' 2>&1)" ||
-    printf 'FAIL  %s: %s\n' "$name" "${out//$'\n'/ | }"
 }
 
 verify_one() {
@@ -170,20 +152,17 @@ verify_one() {
 
 # The NAS sshd resets connections under load, so gitea-facing steps run with
 # less parallelism than the GitHub refresh.
-each_repo() { # fn [with-default-branch]
-  local fn="$1" cols=1 n=1
-  [[ "${2:-}" == default ]] && cols=1,4 && n=2
-  cut -f"$cols" "$LIST" | tr '\t\n' '\0\0' |
-    xargs -0 -r -n"$n" -P "$GITEA_JOBS" bash "$SELF" "__$fn"
+each_repo() { # fn
+  cut -f1 "$LIST" | tr '\n' '\0' |
+    xargs -0 -r -n1 -P "$GITEA_JOBS" bash "$SELF" "__$1"
 }
 
-# corralctl creates missing repositories and pushes what it can; a stale
-# default branch makes its atomic push fail, which the next two steps undo.
+# corralctl does the converging and exits non-zero on any repository it
+# could not bring to verified parity; the hash comparison after it is an
+# independent check of the same claim.
 converge() {
-  corralctl sync "$MIRROR" --to "gitea@$GITEA_URL" || true
-  each_repo align_one default
-  each_repo force_one
-  cmd_verify
+  corralctl sync "$MIRROR" --to "gitea@$GITEA_URL" --exact --verify \
+    --concurrency "$GITEA_JOBS" && cmd_verify
 }
 
 cmd_sync() {
@@ -220,7 +199,7 @@ case "${1:-}" in
   # A parallel worker: xargs re-enters this file rather than calling exported
   # functions, which run with no source file, so no error or coverage trace
   # could name their lines. Options are reset to what a `bash -c` child had.
-  __mirror_one | __align_one | __force_one | __verify_one)
+  __mirror_one | __verify_one)
     set +eu +o pipefail
     "${1#__}" "${@:2}"
     ;;
