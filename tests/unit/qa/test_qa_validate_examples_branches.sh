@@ -184,4 +184,33 @@ VE_TIMEOUT=0 ve_run "$proj" "$stubs"
 assert_equals "0" "$VE_RC" \
   "EXAMPLE_TIMEOUT=0 should skip the wrapper, so the 124 stub is never reached"
 
+# ── 5. Examples run the tools mise installed, never its shims ─────────────
+#
+# Examples redirect HOME into a throwaway directory. A mise shim resolves its
+# tool from HOME, so under that HOME it found no installs and, with
+# auto_install on, downloaded python on every run: the completion example
+# overran its 60s budget in the pre-push hook. The script loads the same
+# unshimming as the test framework (tests/framework/mise_env.sh).
+test_start "validate_examples_runs_installed_tools_not_mise_shims"
+proj="$(ve_project unshim)"
+mkdir -p "$proj/tests/framework"
+ln -s "$REPO_ROOT/tests/framework/mise_env.sh" "$proj/tests/framework/mise_env.sh"
+shims="$WORK/unshim/data/mise/shims"
+install="$WORK/unshim/data/mise/installs/python/3.14/bin"
+tools="$WORK/unshim/tools"
+mkdir -p "$shims" "$install" "$tools"
+printf '#!/bin/sh\necho shim\n' >"$shims/python3"
+printf '#!/bin/sh\necho real\n' >"$install/python3"
+# shellcheck disable=SC2016 # $1 is the fake mise's argument, not ours
+printf '#!/bin/sh\n[ "$1" = bin-paths ] && echo "%s"\n' "$install" >"$tools/mise"
+chmod +x "$shims/python3" "$install/python3" "$tools/mise"
+# shellcheck disable=SC2016 # expanded by the example, not here
+printf '#!/usr/bin/env bash\necho "python3=$(python3) auto=${MISE_AUTO_INSTALL-unset}"\n' \
+  >"$proj/examples/alpha.sh"
+MISE_AUTO_INSTALL=true ve_run "$proj" "$shims:$tools"
+assert_equals "0" "$VE_RC" "the example should pass"
+assert_contains "python3=real" "$VE_OUT" \
+  "python3 should be the installed binary, not the shim"
+assert_contains "auto=false" "$VE_OUT" "examples should run with auto-install off"
+
 print_summary

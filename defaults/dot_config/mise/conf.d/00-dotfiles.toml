@@ -105,7 +105,7 @@ codex = "0.170.0"
 "github:sebastienrousseau/passmcp-graph" = { version = "0.0.10", minimum_release_age = "0s" }
 "github:sebastienrousseau/passmcp-lsp" = { version = "0.0.10", minimum_release_age = "0s" }
 "github:sebastienrousseau/passmcp-server" = { version = "0.0.10", minimum_release_age = "0s" }
-"github:sebastienrousseau/draft" = { version = "0.0.50", minimum_release_age = "0s" }
+"github:sebastienrousseau/draft" = { version = "0.0.58", minimum_release_age = "0s" }
 eza = "latest"
 gping = "latest"
 # pandoc builds the HTML/PDF/EPUB manual. Without it tools/docs/build-manual.sh
@@ -233,3 +233,6 @@ PIP_CACHE_DIR = "{{ env.DOT_BUILD_ROOT }}/pip-cache"
 UV_CACHE_DIR = "{{ env.DOT_BUILD_ROOT }}/uv-cache"
 ZIG_LOCAL_CACHE_DIR = "{{ env.DOT_BUILD_ROOT }}/zig-cache"
 ZIG_GLOBAL_CACHE_DIR = "{{ env.DOT_BUILD_ROOT }}/zig-global-cache"
+# draft (github:sebastienrousseau/draft): local Ollama model for --second-gate
+# and the offline fallback. Its default, gemma3:4b, is not pulled here.
+DRAFT_MODEL = "qwen3.5:4b"
