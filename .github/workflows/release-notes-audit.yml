@@ -1,0 +1,64 @@
+name: Release Notes Audit
+
+# Release notes are written by hand; v0.2.555, v0.2.556, v0.2.562 and
+# v0.2.563 shipped without their Checksums section and nothing caught it
+# (F29). Every night, and on demand, check the latest releases' title,
+# section order, Checksums block (against GitHub's own asset digests), the
+# closing Full Changelog line and em dashes. A missing or stale Checksums
+# section, or a misplaced Full Changelog line, is corrected in place; any
+# other deviation fails the job for a person to fix (WP-L4.6).
+
+on:
+  schedule:
+    - cron: "17 5 * * *"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag to audit (default: the latest five releases)"
+        required: false
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-notes-audit
+  cancel-in-progress: false
+
+jobs:
+  audit:
+    name: Release notes
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write # gh release edit, to correct the Checksums section
+    steps:
+      - name: Harden runner (block mode)
+        uses: step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c # v2.23.0
+        with:
+          egress-policy: block
+          allowed-endpoints: >
+            github.com:443
+            api.github.com:443
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Audit and correct the release notes
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          TAG: ${{ inputs.tag }}
+        run: |
+          set -euo pipefail
+          if [ -n "${TAG:-}" ]; then
+            tags="$TAG"
+          else
+            tags="$(gh release list -R "$REPO" -L 5 --exclude-drafts --json tagName -q '.[].tagName')"
+          fi
+          failed=0
+          for tag in $tags; do
+            python3 tools/ci/check-release-notes.py "$tag" --repo "$REPO" --fix || failed=1
+          done
+          exit "$failed"

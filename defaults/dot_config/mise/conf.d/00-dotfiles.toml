@@ -56,7 +56,7 @@ go = "latest"
 # Go repository, and gopls's run_govulncheck uses it too. Without it the
 # audit fails with "command not found" on any machine where nobody has run
 # `go install` by hand.
-"go:golang.org/x/vuln/cmd/govulncheck" = "1.9.0"
+"go:golang.org/x/vuln/cmd/govulncheck" = "1.10.0"
 # golangci-lint, the linter behind the Go complexity ratchet (§0). A
 # `go install` copy sits in one Go version's bin directory, so the next
 # `go = "latest"` upgrade drops it off PATH; as a mise tool it stays. The
@@ -164,7 +164,7 @@ starship = "latest"
 # 0.0.16 for its first week and every `mise upgrade` printed
 # "No solution found when resolving dependencies".
 "pipx:standards-sync" = { version = "0.0.18", minimum_release_age = "0s" }
-uv = "0.13.7"
+uv = "0.13.9"
 # aider supports Python 3.9-3.12. On 3.13+ it crashes at import: pydub
 # (aider's voice support) needs the stdlib audioop module, removed in 3.13.
 # uv builds aider's environment on 3.12 regardless of the default Python.
@@ -200,10 +200,10 @@ opencode = "1.19.6"
 # directory, so `npm install -g` ones vanished on every Node switch; as mise
 # tools they survive it. prettierd is the daemon conform.nvim calls (the old
 # prettier_d package is deprecated and shipped another binary).
-"npm:eslint_d" = "15.1.0"
+"npm:eslint_d" = "15.1.1"
 "npm:@fsouza/prettierd" = "0.29.0"
 "npm:typescript" = "7.0.2"
-"npm:typescript-language-server" = "6.0.3"
+"npm:typescript-language-server" = "6.1.0"
 
 # Task runners
 task = "latest"

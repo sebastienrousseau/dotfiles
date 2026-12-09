@@ -241,11 +241,12 @@ cmd_ai_install() {
 _ai_install_todo() {
   local b
   if [[ "$1" != all ]]; then
-    has_command "$1" && {
-      ui_ok "$1" "already installed"
+    b="$(ai_roster_bin "$1")" || b="$1"
+    has_command "$b" && {
+      ui_ok "$b" "already installed"
       return 1
     }
-    todo=("$1")
+    todo=("$b")
     return 0
   fi
   for b in "${AI_ROSTER_BINS[@]}"; do
