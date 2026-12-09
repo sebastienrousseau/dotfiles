@@ -49,6 +49,7 @@ sections:
       - AI.md
       - OPENCODE.md
       - ECOSYSTEM.md
+      - COMPARISON.md
 
   - group: "Themes"
     files:
@@ -72,6 +73,7 @@ sections:
       - operations/OPERATIONS.md
       - operations/PERFORMANCE.md
       - operations/PERFORMANCE_BUDGETS.md
+      - BENCHMARKS.md
       - operations/REGISTRY.md
       - operations/RELEASE_PIPELINE.md
       - operations/RELIABILITY.md
@@ -84,11 +86,13 @@ sections:
       - operations/TRUSTED_AGENT_WORKSTATION.md
       - operations/VERSION_SYNC.md
       - packaging.md
+      - POLICIES.md
       - MINIMUM-TOOLCHAIN.md
 
   - group: "Security"
     files:
       - security/README.md
+      - ASSURANCE.md
       - security/AI_ACT_COMPLIANCE.md
       - security/AUDIT_BYPASS.md
       - security/AUTOMATION_SECRETS.md

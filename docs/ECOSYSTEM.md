@@ -246,3 +246,30 @@ The claims above are checkable rather than aspirational:
 
 If this page and the repository disagree, the repository wins and this
 page is the bug.
+
+## Installing the pieces
+
+```bash
+# The framework (everything, chezmoi-managed)
+bash "$installer_dir/dotfiles-install.sh"  # after the verified download in the README
+
+# Only the dot CLI, from the attested release archive
+gh release download --repo sebastienrousseau/dotfiles --pattern 'dot-*.tar.gz'  # the latest release
+
+# The Go satellites are (re)built on apply by
+#   defaults/run_onchange_24-build-dot-ui.sh.tmpl
+#   defaults/run_onchange_25-build-dot-ai-tui.sh.tmpl
+#   defaults/run_onchange_26-build-dot-mcp.sh.tmpl
+
+# A registry module
+dot cli list --available && dot cli install <module> --yes
+```
+
+## Per-host quick links
+
+| If you use… | Drop-in config |
+|---|---|
+| **Claude Code** | the shipped [`dotfiles-bootstrap` skill](https://github.com/sebastienrousseau/dotfiles/blob/main/defaults/dot_claude/skills/dotfiles-bootstrap/SKILL.md) — `/skills` discovers it and runs `dot config init` with profile-aware safety defaults |
+| **Cursor / Codex / Windsurf / Zed / Roo / Cline / Aider / Continue / Jules / Antigravity** | `dot agent context apply` regenerates every harness stub from [`CLAUDE.md`](https://github.com/sebastienrousseau/dotfiles/blob/main/CLAUDE.md); `dot agent context check` fails when they drift |
+| **A2A-capable agents** | the agent card at [`.well-known/agent.json`](https://github.com/sebastienrousseau/dotfiles/blob/main/.well-known/agent.json), shown by `dot agent card show` and checked by `dot agent card check` ([`docs/interop/A2A.md`](interop/A2A.md)) |
+| **Ghostty / Alacritty / Kitty / WezTerm / Warp / iTerm2 / tmux / Neovim / VS Code** | themed on every `dot theme` switch — see [Wallpaper-driven themes](manual/01-concepts/03-theme-engine.md#wallpaper-driven-themes) |

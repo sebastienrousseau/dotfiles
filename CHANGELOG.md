@@ -2,6 +2,31 @@
 
 This file documents all notable changes to this project.
 
+## v0.2.567 (2026-12-09)
+
+### Added
+
+- A README demo (`AGENTS.md` section 7.1.1): `.github/demo.tape` and `make demo` render `.github/demo.gif` with VHS, running the real `dot help`, `dot theme show`, `dot theme list` and `dot agent mode` from this checkout in a scratch home under `build/demo`, with no network service. The README shows it from cloudcdn.pro.
+- `docs/COMPARISON.md` (the full comparison matrix and its evidence), `docs/BENCHMARKS.md` (the benchmark methodology and results, moved from the README), `docs/POLICIES.md` (versioning, minimum toolchain and deprecation policy) and `docs/ASSURANCE.md` (the quality evidence and the security controls by surface, moved from the README), each in the site's table of contents.
+- `tests/unit/nushell/test_nushell_parses.sh` parses every `.nu` file with templates rendered and starts nu as a login shell from the repository's files in a scratch home; `Lint / Nushell` runs it instead of printing a line.
+- `tests/regression/test_reinit_prompt_keeps_identity.sh` renders `.chezmoi.toml.tmpl` under a pseudo-terminal with every prompt answered by Enter.
+
+### Changed
+
+- The README follows `README-TEMPLATE.md` throughout: the template's badge row (build, registry, docs, Scorecard, license, minimum toolchain), the demo, the grouped contents block, the template's table layouts for the ecosystem, capabilities, comparison and benchmarks, and the closing `SECURITY.md` pointer. Subsections the template does not have moved out whole: installing the pieces and the per-host links to `docs/ECOSYSTEM.md`, fuzzing, the hardening gates and the workflow table to `DEVELOPMENT.md`, the evidence and security controls to `docs/ASSURANCE.md`. The Version, Downloads, Codespaces and Best Practices badges are gone from the row (Best Practices is cited under Security), so `scripts/verify-release-versions` no longer checks a badge; the pinned install snippet still ties the README to the release.
+- `corralctl-gitea-mirror.sh` converges the NAS Gitea mirror with `corralctl sync --exact --verify` instead of its own Gitea API calls and forced pushes, and no longer swallows corralctl's exit code (#1503). Each mirror clone records GitHub's visibility in `.git/corral-state.json` and GitHub's default branch as `HEAD` and `origin/HEAD`.
+- Pinned corralctl `0.0.58` to `0.0.66` in `.chezmoidata.toml`, `mcp-registry.json` and the mise config: `sync` no longer skips a clone whose `HEAD` names a branch renamed upstream, and `sync --dry-run` reads each destination.
+- Pinned draft `0.0.50` to `0.0.58` and set `DRAFT_MODEL = "qwen3.5:4b"`: the default `gemma3:4b` is not pulled on this workstation, so `--second-gate` failed on every call (#1506).
+
+### Fixed
+
+- Nushell starts under the pinned nu 0.117.0 again: `cached_eval.nu` used the removed `get -i`, `env.nu` read the dropped `sys host` `arch`, and the bash alias bridge was quoted so its own single quotes broke it. Aliases named after a Nushell built-in get `^`, `$NAME` becomes `$env.NAME`, and aliases to `source` are skipped; 852 aliases bridge.
+- `ci.yml`'s `config` path filter matched `dot_*/**`, which no longer exists since the source moved under `defaults/`, so Lint / Nushell, Lint / Fish, Lint / Chezmoidata Schema, Test / Linux and Quality / Nix ran only on the schedule. It matches `defaults/dot_*/**` and the Nushell tests.
+- An interactive `chezmoi init` re-run keeps the stored identity: each prompt offers the stored value as its default instead of a placeholder, so pressing Enter no longer writes "Your Name" into `~/.gitconfig`.
+- `validate-examples.sh` runs the examples with mise's installed tools rather than its shims, which under the examples' throwaway `HOME` downloaded python on every call (#1505).
+- The mirror script refuses a directory at the visibility record's path (on btrfs, `mv -f` moved the record into it and reported success) and stays portable to BSD `mv` and `wc` on macOS.
+- CI survives the runner images of 2026-12-07. On windows-2025, Git Bash has no `unzip`, so `install-chezmoi-verified.sh` stopped before installing chezmoi and PowerShell Contract failed: the checksummed zip is now extracted with Windows' own `tar.exe` when `unzip` is missing. On ubuntu-26.04, apt could not locate `minisign`, which failed Security / Dependency Audit: it now installs through `tools/ci/install-tools.sh`, which falls back to minisign 0.12's release, pinned by SHA-256 and taking the x86_64 binary by its path in the archive.
+
 ## v0.2.566 (2026-12-07)
 
 ### Added

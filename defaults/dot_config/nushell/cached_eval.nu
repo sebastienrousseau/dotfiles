@@ -15,7 +15,7 @@
 # Path resolution helpers — Nushell's parse-time evaluator means we
 # can't compute these at import time as cleanly as fish/zsh do.
 export def --env _cached_eval_cache_dir [] {
-    let xdg = ($env | get -i XDG_CACHE_HOME)
+    let xdg = ($env | get -o XDG_CACHE_HOME)
     if $xdg != null and ($xdg | str length) > 0 {
         $"($xdg)/nushell"
     } else {
@@ -37,14 +37,14 @@ export def _cached_eval [tool: string, ...args: string] {
     let cache_file = $"($cache_dir)/($label).nu"
 
     # Check binary mtime against cache mtime for invalidation.
-    let tool_path = (which $tool | get -i 0.path)
+    let tool_path = (which $tool | get -o 0.path)
     if $tool_path == null {
         return ""
     }
 
     let fresh = if ($cache_file | path exists) {
-        let tool_mtime = (ls $tool_path | get -i 0.modified)
-        let cache_mtime = (ls $cache_file | get -i 0.modified)
+        let tool_mtime = (ls $tool_path | get -o 0.modified)
+        let cache_mtime = (ls $cache_file | get -o 0.modified)
         if $tool_mtime != null and $cache_mtime != null {
             $cache_mtime > $tool_mtime
         } else {

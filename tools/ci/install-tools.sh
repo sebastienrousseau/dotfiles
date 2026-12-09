@@ -31,8 +31,10 @@
 # GitHub release instead, checked against its SHA-256 before anything is
 # installed. On 2026-11-11 security.ubuntu.com stopped resolving on the
 # runners for hours; both packages are served from that pocket, so every
-# shell-lint job failed and #1405 could not merge. Only those two have pins,
-# only for Linux x86_64: any other tool keeps the apt error.
+# shell-lint job failed and #1405 could not merge. minisign has one too: the
+# ubuntu-26.04 image of 2026-12-07 could not locate the package at all, which
+# failed Security / Dependency Audit. Only those three have pins, only for
+# Linux x86_64: any other tool keeps the apt error.
 #
 # Sourcing the script defines its functions and runs nothing (the tests do).
 set -euo pipefail
@@ -82,10 +84,12 @@ apt_install_missing() {
   sudo timeout 120 apt-get install -y -qq --no-install-recommends "${missing[@]}"
 }
 
-# fallback_spec PKG: print "URL SHA256 BINARY" for PKG's pinned release, or
-# fail when PKG has none on this platform. Bump a pin together with its sum.
+# fallback_spec PKG: print "URL SHA256 BINARY [MEMBER]" for PKG's pinned
+# release, or fail when PKG has none on this platform. MEMBER is the binary's
+# path inside an archive holding more than one file of that name. Bump a pin
+# together with its sum.
 fallback_spec() {
-  local url sum bin
+  local url sum bin member=""
   [[ "$(uname -s)-$(uname -m)" == "Linux-x86_64" ]] || return 1
   case "$1" in
     ripgrep)
@@ -98,9 +102,17 @@ fallback_spec() {
       sum="fb096c5d1ac6beabbdbaa2874d025badb03ee07929f0c9ff67563ce8c75398b1" # pragma: allowlist secret
       bin=shfmt
       ;;
+    minisign)
+      # 0.12, not 2.0.1 (released 2026-12-08): too new to pin. The archive's
+      # signature was checked with jedisct1's published key before pinning.
+      url="https://github.com/jedisct1/minisign/releases/download/0.12/minisign-0.12-linux.tar.gz"
+      sum="9a599b48ba6eb7b1e80f12f36b94ceca7c00b7a5173c95c3efc88d9822957e73" # pragma: allowlist secret
+      bin=minisign
+      member=minisign-linux/x86_64/minisign
+      ;;
     *) return 1 ;;
   esac
-  printf '%s %s %s\n' "$url" "$sum" "$bin"
+  printf '%s %s %s %s\n' "$url" "$sum" "$bin" "$member"
 }
 
 # sha256_ok SUM FILE: FILE's SHA-256 is SUM.
@@ -110,11 +122,11 @@ sha256_ok() {
   printf '%s  %s\n' "$1" "$2" | "${tool[@]}" -c - >/dev/null 2>&1
 }
 
-# install_pinned URL SUM BINARY: download URL, refuse it unless its SHA-256
-# is SUM, and install BINARY (the file itself, or found in a .tar.gz) into
-# $INSTALL_TOOLS_BIN_DIR.
+# install_pinned URL SUM BINARY [MEMBER]: download URL, refuse it unless its
+# SHA-256 is SUM, and install BINARY (the file itself, or MEMBER or the file
+# named BINARY in a .tar.gz) into $INSTALL_TOOLS_BIN_DIR.
 install_pinned() {
-  local url="$1" sum="$2" bin="$3" tmp src
+  local url="$1" sum="$2" bin="$3" member="${4:-}" tmp src
   tmp="$(mktemp -d "${TMPDIR:-/tmp}/install-tools.XXXXXX")"
   curl -fsSL --retry 2 --max-time 120 -o "$tmp/download" "$url" || return 1
   if ! sha256_ok "$sum" "$tmp/download"; then
@@ -124,8 +136,12 @@ install_pinned() {
   src="$tmp/download"
   if [[ "$url" == *.tar.gz ]]; then
     tar -xzf "$src" -C "$tmp"
-    src="$(find "$tmp" -type f -name "$bin" | head -n 1)"
-    [[ -n "$src" ]] || return 1
+    if [[ -n "$member" ]]; then
+      src="$tmp/$member"
+    else
+      src="$(find "$tmp" -type f -name "$bin" | head -n 1)"
+    fi
+    [[ -n "$src" && -f "$src" ]] || return 1
   fi
   sudo install -m 0755 "$src" "$INSTALL_TOOLS_BIN_DIR/$bin"
 }
@@ -133,12 +149,14 @@ install_pinned() {
 # install_fallbacks: install each tool still missing from its pinned
 # release; fail, installing no further, at the first without a pin.
 install_fallbacks() {
-  local i url sum bin
+  local i spec url sum bin member
   for i in "${!missing[@]}"; do
     command -v "${missing_bins[$i]}" >/dev/null 2>&1 && continue
-    read -r url sum bin <<<"$(fallback_spec "${missing[$i]}")" || return 1
-    [[ -n "$url" ]] || return 1
-    install_pinned "$url" "$sum" "$bin" || return 1
+    # Not `read <<<"$(fallback_spec ...)" || return 1`: read succeeds on the
+    # empty line a failed substitution leaves, so that check never fired.
+    spec="$(fallback_spec "${missing[$i]}")" || return 1
+    read -r url sum bin member <<<"$spec"
+    install_pinned "$url" "$sum" "$bin" "$member" || return 1
     printf 'Installed %s from its pinned release: %s\n' "${missing[$i]}" "$url"
   done
 }

@@ -59,7 +59,7 @@ _fixture() { # <name> <version>
   printf '{\n  "name": "dotfiles",\n  "version": "%s"\n}\n' "$v" >"$root/package.json"
   printf '#!/usr/bin/env bash\n# Dotfiles CLI Entry Point - v%s\nVERSION="%s"\n' "$v" "$v" >"$root/bin/dot"
   printf 'banner="D O T F I L E S [v%s]"\n' "$v" >"$root/lib/dot/bento.sh"
-  printf '# Dotfiles\n\n![Version](https://img.shields.io/badge/Version-v%s-blue)\n' "$v" >"$root/README.md"
+  printf '# Dotfiles\n\n' >"$root/README.md"
   printf 'Chezmoi-managed dotfiles. Version %s.\n' "\`$v\`" >"$root/CLAUDE.md"
   printf 'Chezmoi-managed dotfiles. Version %s.\n' "\`$v\`" >"$root/AGENTS.md"
   # Surfaces added when the checker became scripts/verify-release-versions:
@@ -113,7 +113,7 @@ _out="$(_check "$_root")"
 _rc=$?
 assert_equals 0 "$_rc" "matching tree exits 0"
 assert_contains "canonical: 1.2.3" "$_out" "canonical version logged"
-assert_contains "all 17 live version surfaces match 1.2.3" "$_out" "success summary printed"
+assert_contains "all 16 live version surfaces match 1.2.3" "$_out" "success summary printed"
 
 test_start "a_plugin_manifest_version_drift_is_caught"
 _root="$(_fixture plugin 1.2.3)"
@@ -151,11 +151,11 @@ assert_contains "Tip: rerun with --fix" "$_out" "fix tip printed"
 
 test_start "missing_pattern_is_drift"
 _root="$(_fixture nopattern 1.2.3)"
-printf '# Dotfiles\n\nno badge here\n' >"$_root/README.md"
+printf '# Dotfiles\n\nno install snippet here\n' >"$_root/README.md"
 _out="$(_check "$_root")"
 _rc=$?
 assert_equals 1 "$_rc" "missing pattern exits 1"
-assert_contains "PATTERN NOT FOUND: 'img.shields.io/badge/Version' in README.md" "$_out" "pattern named"
+assert_contains "PATTERN NOT FOUND: 'github.com/sebastienrousseau/dotfiles/releases/download/v' in README.md" "$_out" "pattern named"
 
 test_start "drifted_surface_reported_then_fixed"
 _root="$(_fixture drift 1.2.3)"

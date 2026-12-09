@@ -1,0 +1,66 @@
+---
+render_with_liquid: false
+---
+
+<!-- SPDX-License-Identifier: Apache-2.0 OR MIT -->
+<!-- Copyright (c) 2015-2026 Sebastien Rousseau -->
+
+# Benchmarks
+
+Two budgets are enforced in CI, and both state their method.
+
+**`dot` cold start** — `tools/ci/dot-cli-startup-bench.sh` runs
+`dot version` eleven times under a clean `env -i` shell and takes
+the median. [`dot-cli-bench.yml`](https://github.com/sebastienrousseau/dotfiles/blob/main/.github/workflows/dot-cli-bench.yml)
+fails the build above the budget on every push and PR touching
+`bin/dot` or `scripts/dot/`; a median more than 15% over the previous
+baseline is a warning.
+
+| Runner | Budget (median of 11) | Observed |
+|---|---:|---:|
+| Linux (`ubuntu-latest`) | 150 ms | within budget on every green run |
+| macOS | 200 ms | within budget on every green run |
+| Local macOS, bash 5.x | — | **~47 ms** (recorded in the workflow header and `CHANGELOG.md`) |
+
+**Interactive shell startup** — `dot doctor perf show` (backed by
+`scripts/diagnostics/perf.sh`, `hyperfine`-style warm-up plus three
+runs, mean) measures every installed shell against a per-shell
+target, compares with a recorded baseline in
+`~/.cache/dotfiles/perf-baseline.json`, and flags any shell more
+than 10% slower. [`perf-baseline.yml`](https://github.com/sebastienrousseau/dotfiles/blob/main/.github/workflows/perf-baseline.yml)
+records the reference weekly on Ubuntu and measures every push to a
+`feat/**` branch that touches shell code.
+
+| Shell | Target (mean) | Override |
+|---|---:|---|
+| zsh | 250 ms | `DOTFILES_PERF_TARGET_ZSH_MS` |
+| bash | 60 ms | `DOTFILES_PERF_TARGET_BASH_MS` |
+| fish | 200 ms | `DOTFILES_PERF_TARGET_FISH_MS` |
+| nushell | 500 ms | `DOTFILES_PERF_TARGET_NU_MS` |
+| PowerShell | 600 ms | `DOTFILES_PERF_TARGET_PWSH_MS` |
+
+Measured deltas that shipped with their method in `CHANGELOG.md`:
+fish startup **217 ms → 119 ms** by emitting the alias bridge as
+`abbr` instead of `alias` (#963); ~140 ms saved per fish start by
+shadowing Homebrew's eager `direnv` / `mise` `vendor_conf.d` hooks;
+20–50 ms saved per tool by `_cached_eval`
+([`docs/ARCHITECTURE.md`](ARCHITECTURE.md)).
+The original threshold and the `hyperfine --warmup 3 --runs 10
+"zsh -i -c exit"` recipe are in
+[ADR-002](adr/ADR-002-shell-performance.md).
+
+Numbers on your own machine:
+
+```bash
+dot doctor perf show              # every installed shell vs its target
+dot doctor perf show --baseline   # record this machine's known-good point
+dot doctor perf measure           # per-component startup profile
+dot doctor perf --ready           # time to heavy-layer readiness
+```
+
+Budgets, baseline lifecycle, and the regression-issue pipeline are
+documented in
+[`docs/operations/PERFORMANCE.md`](operations/PERFORMANCE.md);
+the harnesses are
+[`tools/ci/dot-cli-startup-bench.sh`](https://github.com/sebastienrousseau/dotfiles/blob/main/tools/ci/dot-cli-startup-bench.sh)
+and [`benches/`](https://github.com/sebastienrousseau/dotfiles/tree/main/benches/).

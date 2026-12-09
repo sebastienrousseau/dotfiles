@@ -112,7 +112,9 @@ jobs:
       # this install.
       - name: Install minisign for the registry signature check
         if: hashFiles('security/registry.pub') != ''
-        run: sudo apt-get update -qq && sudo apt-get install -y -qq minisign
+        # Through install-tools.sh: apt first, then a pinned, checksummed
+        # release when apt cannot locate the package (ubuntu-26.04, 2026-12-07).
+        run: bash tools/ci/install-tools.sh minisign
       # The scanner needs ripgrep. Without it the old inline rg checks here
       # failed with "command not found", which `if` read as "no match".
       - name: Install ripgrep

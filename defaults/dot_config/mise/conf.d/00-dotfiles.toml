@@ -96,7 +96,7 @@ bat = "latest"
 codex = "0.170.0"
 # corralctl, passmcp, and draft — the AI Ecosystem & Governance Suite,
 # managed and updated globally via mise (`github:sebastienrousseau/...`).
-"github:sebastienrousseau/corralctl" = { version = "0.0.58", minimum_release_age = "0s" }
+"github:sebastienrousseau/corralctl" = { version = "0.0.66", minimum_release_age = "0s" }
 # euxis verifies a repository before its PR is signed. Its release ships only
 # the binary; the data/ tree it reads from ~/.euxis comes from the same tag
 # through defaults/.chezmoiexternal.toml.tmpl, which reads this version.
