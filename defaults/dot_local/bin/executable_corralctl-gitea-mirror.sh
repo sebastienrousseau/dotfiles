@@ -83,8 +83,8 @@ mirror_one() {
 # and the forge's default branch as origin/HEAD and HEAD, which fetch never
 # moves: a HEAD left on a branch renamed away upstream dangles once the
 # fetch prunes it.
-# mv -T: a directory squatting on the record's path is a failure, not a
-# place to move the record into.
+# A directory squatting on the record's path is a failure, not a place to
+# move the record into (BSD mv has no -T to say so).
 record_one() { # dest visibility default-branch
   local state="$1/.git/corral-state.json"
   case "$2" in
@@ -93,7 +93,7 @@ record_one() { # dest visibility default-branch
         jq --arg v "$2" '.visibility = $v' "$state" >"$state.tmp"
       else
         jq -n --arg v "$2" '{visibility: $v}' >"$state.tmp"
-      fi && mv -fT "$state.tmp" "$state" || return 1
+      fi && [[ ! -d "$state" ]] && mv -f "$state.tmp" "$state" || return 1
       ;;
   esac
   [[ -z "$3" ]] || {

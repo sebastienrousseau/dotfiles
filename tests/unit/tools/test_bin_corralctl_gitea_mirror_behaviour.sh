@@ -183,7 +183,7 @@ test_start "mirror_sync_is_idempotent"
 : >"$WORK/corralctl.log"
 _run sync >/dev/null
 assert_equals "0" "$?" "a second sync succeeds"
-assert_equals "1" "$(wc -l <"$WORK/corralctl.log")" "with one corralctl run"
+assert_equals "1" "$(grep -c "" "$WORK/corralctl.log")" "with one corralctl run"
 
 test_start "mirror_verify_reports_parity"
 : >"$WORK/corralctl.log"
@@ -199,7 +199,7 @@ out="$(_run sync)"
 rc=$?
 rm -f "$WORK/corral-fails"
 assert_equals "1" "$rc" "a corralctl failure fails the sync; it is no longer swallowed"
-assert_equals "3" "$(wc -l <"$WORK/corralctl.log")" "after three attempts"
+assert_equals "3" "$(grep -c "" "$WORK/corralctl.log")" "after three attempts"
 assert_contains "NOTICE: attempt 2 left gitea short of GitHub" "$out" "each retry is announced"
 
 test_start "mirror_sync_fails_when_corralctl_claims_parity_falsely"
