@@ -161,4 +161,64 @@ else
   assert_exit_code 0 "true"
 fi
 
+# 5. Windows without unzip. The windows-2025 runner image of 2026-12-07 ships
+#    Git Bash with no unzip, and PowerShell Contract failed with "unzip:
+#    command not found". The zip must still install, through Windows' own
+#    bsdtar (WINDOWS_TAR, C:\Windows\System32\tar.exe on a runner), and a
+#    machine with neither must fail naming both.
+win_mirror="$tmp/win-mirror"
+mkdir -p "$win_mirror" "$tmp/winbin"
+python3 - "$win_mirror/chezmoi_999.999.999_windows_amd64.zip" <<'PY'
+import sys, zipfile
+with zipfile.ZipFile(sys.argv[1], "w") as z:
+    z.writestr("chezmoi.exe", "#!/bin/sh\necho fake-chezmoi\n")
+    z.writestr("README.md", "not installed\n")
+PY
+win_sha=$(sha256_of "$win_mirror/chezmoi_999.999.999_windows_amd64.zip")
+# Only the tools the installer needs, and no unzip.
+for tool in bash env tr cp cat sha256sum shasum awk mktemp rm mkdir install; do
+  path="$(command -v "$tool" 2>/dev/null)" && ln -sf "$path" "$tmp/winbin/$tool"
+done
+cp "$curl_shim" "$tmp/winbin/curl"
+cat >"$tmp/winbin/uname" <<'SH'
+#!/usr/bin/env bash
+case "${1:-}" in
+  -s) echo "MINGW64_NT-10.0-26100" ;;
+  -m) echo "x86_64" ;;
+  *)  echo "MINGW64_NT-10.0-26100 x86_64" ;;
+esac
+SH
+chmod +x "$tmp/winbin/uname"
+# Stands in for C:\Windows\System32\tar.exe, which reads zip archives.
+cat >"$tmp/windows-tar" <<'SH'
+#!/usr/bin/env bash
+exec "$REAL_BSDTAR" "$@"
+SH
+chmod +x "$tmp/windows-tar"
+
+if real_bsdtar="$(command -v bsdtar)" && command -v python3 >/dev/null 2>&1; then
+  test_start "windows_zip_installs_without_unzip_through_windows_tar"
+  set +e
+  MIRROR_DIR="$win_mirror" CHEZMOI_SHA256="$win_sha" REAL_BSDTAR="$real_bsdtar" \
+    WINDOWS_TAR="$tmp/windows-tar" PATH="$tmp/winbin" \
+    "$tmp/winbin/bash" "$INSTALLER" "999.999.999" "$tmp/win-target" >"$tmp/log_win.out" 2>&1 </dev/null
+  rc=$?
+  set -e
+  assert_equals "0" "$rc" "the installer succeeds without unzip: $(tr '\n' ' ' <"$tmp/log_win.out")"
+  assert_equals "fake-chezmoi" "$("$tmp/win-target/chezmoi.exe" 2>/dev/null || true)" "chezmoi.exe is installed from the zip"
+
+  test_start "windows_zip_without_any_extractor_fails_naming_both"
+  set +e
+  MIRROR_DIR="$win_mirror" CHEZMOI_SHA256="$win_sha" \
+    WINDOWS_TAR="$tmp/no-such-tar.exe" PATH="$tmp/winbin" \
+    "$tmp/winbin/bash" "$INSTALLER" "999.999.999" "$tmp/win-none" >"$tmp/log_none.out" 2>&1 </dev/null
+  rc=$?
+  set -e
+  assert_equals "1" "$rc" "the installer fails"
+  assert_contains "neither unzip nor" "$(cat "$tmp/log_none.out")" "and says which extractors it looked for"
+  assert_equals "absent" "$([[ -e "$tmp/win-none/chezmoi.exe" ]] && echo present || echo absent)" "nothing is installed"
+else
+  echo "::warning::bsdtar or python3 missing; skipping the Windows zip tests" >&2
+fi
+
 echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"

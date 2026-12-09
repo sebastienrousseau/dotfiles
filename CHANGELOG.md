@@ -25,6 +25,7 @@ This file documents all notable changes to this project.
 - An interactive `chezmoi init` re-run keeps the stored identity: each prompt offers the stored value as its default instead of a placeholder, so pressing Enter no longer writes "Your Name" into `~/.gitconfig`.
 - `validate-examples.sh` runs the examples with mise's installed tools rather than its shims, which under the examples' throwaway `HOME` downloaded python on every call (#1505).
 - The mirror script refuses a directory at the visibility record's path (on btrfs, `mv -f` moved the record into it and reported success) and stays portable to BSD `mv` and `wc` on macOS.
+- CI survives the runner images of 2026-12-07. On windows-2025, Git Bash has no `unzip`, so `install-chezmoi-verified.sh` stopped before installing chezmoi and PowerShell Contract failed: the checksummed zip is now extracted with Windows' own `tar.exe` when `unzip` is missing. On ubuntu-26.04, apt could not locate `minisign`, which failed Security / Dependency Audit: it now installs through `tools/ci/install-tools.sh`, which falls back to minisign 0.12's release, pinned by SHA-256 and taking the x86_64 binary by its path in the archive.
 
 ## v0.2.566 (2026-12-07)
 

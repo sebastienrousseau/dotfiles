@@ -79,11 +79,28 @@ cross_check() {
   fi
 }
 
+# extract_zip <zip> <member> <dir>: unzip when there is one. The windows-2025
+# runner image of 2026-12-07 ships Git Bash without it, so fall back to
+# Windows' own bsdtar, which reads zip archives. It is named by path because
+# Git Bash's `tar` is GNU tar, which does not. The archive's SHA-256 has been
+# checked before this runs, whichever tool extracts it.
+WINDOWS_TAR="${WINDOWS_TAR:-/c/Windows/System32/tar.exe}"
+extract_zip() {
+  if command -v unzip >/dev/null 2>&1; then
+    unzip -q -o "$1" "$2" -d "$3"
+  elif [[ -x "$WINDOWS_TAR" ]]; then
+    "$WINDOWS_TAR" -xf "$1" -C "$3" "$2"
+  else
+    echo "Cannot extract $1: neither unzip nor $WINDOWS_TAR is available" >&2
+    return 1
+  fi
+}
+
 # install_binary <dir> <asset>: extract chezmoi (or chezmoi.exe) into BIN_DIR.
 install_binary() {
   mkdir -p "$BIN_DIR"
   if [[ "$2" == *.zip ]]; then
-    unzip -q -o "$1/$2" chezmoi.exe -d "$1"
+    extract_zip "$1/$2" chezmoi.exe "$1"
     install -m 755 "$1/chezmoi.exe" "$BIN_DIR/chezmoi.exe"
   else
     tar -xzf "$1/$2" -C "$1" chezmoi

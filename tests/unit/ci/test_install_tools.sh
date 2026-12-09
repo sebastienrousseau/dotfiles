@@ -49,8 +49,14 @@ mkdir -p "$WORK/fx/pkg-1.0" "$WORK/bin"
 printf '#!/bin/sh\necho plain-tool\n' >"$WORK/fx/plain"
 printf '#!/bin/sh\necho packed-tool\n' >"$WORK/fx/pkg-1.0/packed"
 tar -czf "$WORK/fx/pkg.tar.gz" -C "$WORK/fx" pkg-1.0
+# A release holding one binary name per architecture, as minisign's does.
+mkdir -p "$WORK/fx/multi/aarch64" "$WORK/fx/multi/x86_64"
+printf '#!/bin/sh\necho arm-tool\n' >"$WORK/fx/multi/aarch64/multi"
+printf '#!/bin/sh\necho x86-tool\n' >"$WORK/fx/multi/x86_64/multi"
+tar -czf "$WORK/fx/multi.tar.gz" -C "$WORK/fx" multi
 PLAIN_SUM="$(sha256_of "$WORK/fx/plain")"
 TAR_SUM="$(sha256_of "$WORK/fx/pkg.tar.gz")"
+MULTI_SUM="$(sha256_of "$WORK/fx/multi.tar.gz")"
 BAD_SUM="0000000000000000000000000000000000000000000000000000000000000000"
 
 test_start "sourcing_the_installer_runs_nothing"
@@ -65,19 +71,26 @@ test_start "a_pinned_tarball_is_unpacked_for_its_binary"
 in_installer "install_pinned 'file://$WORK/fx/pkg.tar.gz' '$TAR_SUM' packed" >/dev/null 2>&1
 assert_equals "packed-tool" "$("$WORK/bin/packed" 2>/dev/null)" "the binary inside the tarball is installed"
 
+test_start "a_named_archive_member_is_installed_not_the_first_match"
+in_installer "install_pinned 'file://$WORK/fx/multi.tar.gz' '$MULTI_SUM' multi multi/x86_64/multi" >/dev/null 2>&1
+assert_equals "x86-tool" "$("$WORK/bin/multi" 2>/dev/null)" "the x86_64 binary is installed, not the aarch64 one"
+
 test_start "a_checksum_mismatch_installs_nothing"
 rc=0
 in_installer "install_pinned 'file://$WORK/fx/plain' '$BAD_SUM' tampered" >/dev/null 2>&1 || rc=$?
 assert_equals "1" "$rc" "install_pinned fails"
 assert_equals "absent" "$([[ -e "$WORK/bin/tampered" ]] && echo present || echo absent)" "nothing is installed"
 
-test_start "only_ripgrep_and_shfmt_have_pins_and_only_on_linux_x86_64"
+test_start "only_ripgrep_shfmt_and_minisign_have_pins_and_only_on_linux_x86_64"
 linux='uname() { case "$1" in -s) echo Linux ;; -m) echo x86_64 ;; esac; }'
 spec="$(in_installer "$linux; fallback_spec ripgrep")"
 assert_contains "https://github.com/BurntSushi/ripgrep/releases/download/" "$spec" "ripgrep is pinned to a GitHub release"
 assert_contains " rg" "$spec" "and provides rg"
 spec="$(in_installer "$linux; fallback_spec shfmt")"
 assert_contains "https://github.com/mvdan/sh/releases/download/" "$spec" "shfmt is pinned to a GitHub release"
+spec="$(in_installer "$linux; fallback_spec minisign")"
+assert_contains "https://github.com/jedisct1/minisign/releases/download/" "$spec" "minisign is pinned to a GitHub release"
+assert_contains " minisign minisign-linux/x86_64/minisign" "$spec" "and names its x86_64 member"
 rc=0
 in_installer "$linux; fallback_spec yq" >/dev/null 2>&1 || rc=$?
 assert_equals "1" "$rc" "yq has no pin: it stays on the package manager"
