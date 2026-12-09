@@ -2,6 +2,7 @@
 # SPDX-License-Identifier: Apache-2.0 OR MIT
 # Copyright (c) 2015-2026 Sebastien Rousseau
 # shellcheck disable=SC1090,SC1091
+# Regression for: d081ad73 (GH-1469 fixed only the non-interactive path)
 # Regression: an interactive re-init (`chezmoi init` on a terminal) offered
 # hard-coded defaults, "Your Name" and "you@example.com" among them, rather
 # than the values already stored, so pressing Enter replaced a configured
