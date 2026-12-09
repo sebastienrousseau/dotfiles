@@ -43,7 +43,7 @@ README_FLOORS = {
     "chezmoi": [
         r"^\| chezmoi \| (\d[\d.]*)\+",
         r"chezmoi%20(\d[\d.]*)-",
-        r"chezmoi (\d[\d.]*)\" /",
+        r"chezmoi (\d[\d.]*)\"",
     ],
 }
 PLATFORM = re.compile(

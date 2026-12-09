@@ -439,6 +439,105 @@ completion that drifted from the CLI.
 
 ---
 
+## Fuzzing
+
+Native Go fuzz harnesses ship under
+[`fuzz/`](fuzz/) for the
+user-input surfaces that were ported out of the shell so they could
+be fuzzed at all, among them `FuzzValidateName` (the name validator
+behind `lib/dot/utils.sh`) and `FuzzInitURLResolver` (the URL
+resolver behind `dot config init`); the three Go satellites carry
+their own in-module harnesses. A shell harness,
+[`fuzz/install/fuzz_install.sh`](fuzz/install/fuzz_install.sh), drives
+`install.sh` itself with unknown flags, garbage positionals, symlink
+loops in `$HOME`, an empty `PATH`, 4 KB arguments, and NUL bytes in
+the environment, and asserts every case exits cleanly or fails fast
+but never hangs. It has already found two real bugs (a missing `-h`
+alias; unknown positionals triggering a 30 s network fetch).
+
+- [`fuzz.yml`](.github/workflows/fuzz.yml) runs each Go harness for
+  60 s on every push to `main` and on every PR touching the parsing
+  surfaces. Go replays the committed seed corpus under
+  `testdata/fuzz/` before exploring, so a fixed crash cannot
+  silently return.
+- [`cflite_pr.yml`](.github/workflows/cflite_pr.yml) builds the
+  ClusterFuzzLite fuzzers (AddressSanitizer) on PRs touching the
+  harnesses or [`.clusterfuzzlite/`](.clusterfuzzlite/build.sh), so the
+  build OSS-Fuzz runs cannot break unseen; the fuzzing itself runs in
+  `fuzz.yml`.
+- [`install-fuzz.yml`](.github/workflows/install-fuzz.yml) runs the
+  `install.sh` harness weekly on Ubuntu and macOS, and on every PR
+  touching `install.sh`; a scheduled failure opens a tracking issue.
+- **OSS-Fuzz:** the project definition is ready in
+  [`fuzz/oss-fuzz/`](fuzz/oss-fuzz/project.yaml)
+  (libFuzzer, ASan + UBSan, x86_64); the upstream submission to
+  `google/oss-fuzz` has not been filed yet.
+
+```bash
+cd fuzz
+go test -run TestNothing -fuzz='^FuzzValidateName$' -fuzztime=60s ./...
+go test -run TestNothing -fuzz='^FuzzInitURLResolver$' -fuzztime=60s ./...
+```
+
+The harness layout and the OSS-Fuzz submission steps are in
+[`docs/security/FUZZING.md`](docs/security/FUZZING.md); the shared
+corpus lives beside the harnesses under
+[`fuzz/testdata/`](fuzz/testdata/).
+
+## Hardening gates
+
+- **ShellCheck at severity `error` is a hard gate** on every push
+  (`reusable-shell-lint.yml`, `fail_on_shellcheck: true`), with
+  `shfmt` formatting checked alongside; the same hooks run in
+  pre-commit. Fish and Nushell configs have their own lint jobs.
+- **Coverage by `xtrace`, not kcov.** `tools/ci/run-coverage.sh`
+  turns on `set -x` through `BASH_ENV` in every bash process the
+  suite spawns and aggregates the lines that executed. The floor is
+  **98%** (96% for behavioural tests alone); the measured history is in the
+  workflow file. A separate 100% *module-mapping* floor
+  (`tests/framework/module_coverage.sh`) fails the build when an
+  executable module has no test file at all.
+- **Reliability Gate** runs the audit on `ubuntu-latest`,
+  `macos-latest`, and `macos-15` (both Apple Silicon), then the
+  examples contract, the WSL contract, and the PowerShell contract
+  ([`docs/operations/RELIABILITY.md`](docs/operations/RELIABILITY.md)).
+- **Cross-platform portability scan** rejects GNU-only `sed`,
+  `grep`, and `date` idioms and runs the critical scripts on each OS
+  ([`cross-platform-test.yml`](.github/workflows/cross-platform-test.yml)).
+- **Generators cannot drift:** the command index is regenerated
+  from the plugin manifests (through the command table) and diffed;
+  every version surface (among them `package.json`, `bin/dot`,
+  `lib/dot/bento.sh`, the README's install snippet, `CLAUDE.md` and
+  [`AGENTS.md`](AGENTS.md)) is checked against
+  `.chezmoidata.toml`; `.chezmoidata.toml` itself is validated
+  against its JSON Schema. `dot agent context check` does the same for the
+  AI-harness stubs locally.
+- **Golden snapshots** pin the user-facing text of `dot --help`,
+  `dot version`, `dot doctor`, `dot doctor perf show`, and `dot doctor status` after
+  scrubbing paths, timings, and colours.
+
+## CI workflows
+
+| Workflow | Trigger | Purpose |
+| :--- | :--- | :--- |
+| `ci.yml` | push, PR, schedule | Shell / Lua / Fish / Nushell / copyright lint, chezmoidata schema, secrets scan, dependency audit, TruffleHog, SBOM + Grype, link check, tests on Linux, macOS, Windows, Docker |
+| `ci-enforced.yml` | push, PR | The stricter enforced gate reusing the shared lint and test-suite workflows |
+| `reliability-gate.yml` | push, PR | Reliability audit on three runners + examples, WSL, PowerShell contracts |
+| `coverage.yml` | push, PR | xtrace line coverage with the 98% floor and delta gate |
+| `cross-platform-test.yml` | push, PR | Portability scan and runtime checks per OS |
+| `dot-cli-bench.yml` / `perf-baseline.yml` | push, PR / weekly + `feat/**` | Cold-start budget; shell-startup baseline and regression issues |
+| `fuzz.yml` / `cflite_pr.yml` / `install-fuzz.yml` | push, PR / PR / weekly + PR | Go harnesses; ClusterFuzzLite; `install.sh` fuzz |
+| `doc-drift.yml` | push, PR | Command index and version-consistency generators |
+| `dco.yml` / `verify-tag-signature.yml` | PR / tag | DCO trailer, signed annotated tags |
+| `scorecard.yml` / `codeql.yml` / `dependency-review.yml` / `security-enhanced.yml` / `deps-dev-validation.yml` | weekly / push, PR | OpenSSF Scorecard, CodeQL, dependency review (`fail-on-severity: high`), Checkov, deps.dev validation |
+| `release-package-dot.yml` / `security-release.yml` | release | `dot-<v>.tar.gz` + `.zip` with SLSA provenance; SPDX SBOM, Cosign signature, unified `ALL_SHA256SUMS` manifest |
+| `release-install-smoke.yml` / `release-distribute-*.yml` | release | Clean-install smoke on Ubuntu + macOS; Homebrew, Scoop, AUR fan-out |
+| `npm-publish.yml` / `manual-publish.yml` / `pages.yml` | release, push | npm via OIDC trusted publishing; the manual in nine formats; the site |
+
+The cadence and the composite actions are documented in
+[`docs/operations/CI_CADENCE.md`](docs/operations/CI_CADENCE.md) and
+[`docs/operations/CI_COMPOSITES.md`](docs/operations/CI_COMPOSITES.md).
+
 ## The release model
 
 Versioning is SemVer-shaped (`0.2.PATCH` during 0.x), with a single

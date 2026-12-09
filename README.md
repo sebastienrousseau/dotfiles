@@ -1,68 +1,77 @@
 <!-- SPDX-License-Identifier: Apache-2.0 OR MIT -->
 <p align="center">
-  <img src="https://cloudcdn.pro/dotfiles/v2/images/logos/dotfiles.svg" alt="Dotfiles logo" width="128" />
+  <img src="https://cloudcdn.pro/dotfiles/v2/images/logos/dotfiles.svg" alt=".dotfiles logo" width="128" />
 </p>
 
 <h1 align="center">.dotfiles</h1>
 
 <p align="center">
-  Declarative dotfiles for macOS, Linux, WSL, and Windows-native
-  PowerShell 7.5+. Multi-shell by default. Sub-100ms
-  <code>dot</code> cold-start. Wallpaper-driven themes. Signed and
-  attested releases. Fleet apply over SSH.
+  Declarative dotfiles for macOS, Linux, WSL, and Windows-native PowerShell 7.5+. Multi-shell by default. Sub-100ms <code>dot</code> cold-start. Wallpaper-driven themes. Signed and attested releases. Fleet apply over SSH.
 </p>
 
 <p align="center">
-  <a href="https://github.com/sebastienrousseau/dotfiles/actions"><img src="https://img.shields.io/github/actions/workflow/status/sebastienrousseau/dotfiles/ci.yml?style=for-the-badge&logo=githubactions&logoColor=white" alt="Build" /></a>
-  <a href="https://github.com/sebastienrousseau/dotfiles/releases/latest"><img src="https://img.shields.io/badge/Version-v0.2.566-blue?style=for-the-badge&logo=semanticrelease&logoColor=white" alt="Version" /></a>
-  <a href="https://www.npmjs.com/package/@sebastienrousseau/dotfiles"><img src="https://img.shields.io/npm/v/@sebastienrousseau/dotfiles?style=for-the-badge&logo=npm&logoColor=white&label=npm" alt="npm" /></a>
-  <a href="https://doc.dotfiles.io/"><img src="https://img.shields.io/badge/Manual-doc.dotfiles.io-66c2a5?style=for-the-badge&labelColor=555555" alt="Manual" /></a>
-  <a href="https://github.com/sebastienrousseau/dotfiles/releases"><img src="https://img.shields.io/github/downloads/sebastienrousseau/dotfiles/total?style=for-the-badge&logo=github&logoColor=white" alt="Downloads" /></a>
-  <a href="https://codespaces.new/sebastienrousseau/dotfiles"><img src="https://img.shields.io/badge/Open%20in-Codespaces-blue?style=for-the-badge&logo=github&logoColor=white" alt="Open in GitHub Codespaces" /></a>
-  <a href="https://scorecard.dev/viewer/?uri=github.com/sebastienrousseau/dotfiles"><img src="https://img.shields.io/ossf-scorecard/github.com/sebastienrousseau/dotfiles?style=for-the-badge&logo=linuxfoundation&logoColor=white&label=OpenSSF%20Scorecard" alt="OpenSSF Scorecard" /></a>
-  <a href="https://www.bestpractices.dev/projects/12840"><img src="https://img.shields.io/cii/level/12840?style=for-the-badge&logo=linuxfoundation&logoColor=white&label=OpenSSF%20Best%20Practices" alt="OpenSSF Best Practices" /></a>
-  <a href="#license"><img src="https://img.shields.io/badge/License-Apache--2.0%20OR%20MIT-green?style=for-the-badge&logo=opensourceinitiative&logoColor=white" alt="License: Apache-2.0 OR MIT" /></a>
-  <a href="#requirements"><img src="https://img.shields.io/badge/toolchain-bash%205.0%20%C2%B7%20chezmoi%202.74.1-93450a?style=for-the-badge&logo=gnubash&logoColor=white" alt="Minimum toolchain: bash 5.0, chezmoi 2.74.1" /></a>
+  <a href="https://github.com/sebastienrousseau/dotfiles/actions"><img src="https://img.shields.io/github/actions/workflow/status/sebastienrousseau/dotfiles/ci.yml?style=for-the-badge&logo=github" alt="Build" height="28" /></a>
+  <a href="https://www.npmjs.com/package/@sebastienrousseau/dotfiles"><img src="https://img.shields.io/npm/v/@sebastienrousseau/dotfiles?style=for-the-badge&color=fc8d62&logo=npm" alt="Registry" height="28" /></a>
+  <a href="https://doc.dotfiles.io/"><img src="https://img.shields.io/badge/docs-manual-blue?style=for-the-badge&labelColor=555555&logo=readthedocs" alt="Docs" height="28" /></a>
+  <a href="https://scorecard.dev/viewer/?uri=github.com/sebastienrousseau/dotfiles"><img src="https://img.shields.io/ossf-scorecard/github.com/sebastienrousseau/dotfiles?style=for-the-badge&label=OpenSSF%20Scorecard&logo=openssf" alt="OpenSSF Scorecard" height="28" /></a>
+  <a href="#license"><img src="https://img.shields.io/badge/license-Apache--2.0%20OR%20MIT-blue.svg?style=for-the-badge" alt="License: Apache-2.0 OR MIT" height="28" /></a>
+  <a href="https://github.com/sebastienrousseau/dotfiles/blob/main/docs/POLICIES.md"><img src="https://img.shields.io/badge/toolchain-bash%205.0%20%C2%B7%20chezmoi%202.74.1-93450a.svg?style=for-the-badge&logo=gnubash" alt="Minimum toolchain: bash 5.0, chezmoi 2.74.1" height="28" /></a>
+</p>
+
+<p align="center">
+  <img src="https://cloudcdn.pro/dotfiles/v2/images/demo-0.2.567.gif" alt="dot run from a checkout in a scratch home: dot help lists the command domains, dot theme show and dot theme list show the current wallpaper theme and the first themes, and dot agent mode lists the four agent profiles" width="100%" />
 </p>
 
 ---
 
 ## Contents
 
-**Getting started:** [Install](#install) · [Requirements](#requirements) · [Quick Start](#quick-start)
+<!-- markdownlint-disable MD051 -->
 
-**The .dotfiles ecosystem:** [`dot`, its satellites and the module registry](#the-dotfiles-ecosystem)
+**Getting started**
 
-**Reference:** [Capabilities at a glance](#capabilities-at-a-glance) · [Ecosystem comparison](#ecosystem-comparison) · [Benchmarks](#benchmarks) · [Features](#features) · [Configuration](#configuration) · [Examples](#examples)
+- [Install](#install): the pinned installer, Homebrew, AUR, Scoop, Nix, npm, from source
+- [Requirements](#requirements): toolchain floor, platforms
+- [Quick Start](#quick-start): `dot doctor`, themes and `dot sync` on a fresh install
 
-**Operational:** [When not to use .dotfiles](#when-not-to-use-dotfiles) · [Development](#development) · [Security](#security) · [Documentation](#documentation) · [Stability guarantees](#stability-guarantees) · [License](#license)
+**The .dotfiles ecosystem**
+
+- [The .dotfiles ecosystem](#the-dotfiles-ecosystem): `dot`, its satellites and the module registry
+
+**Library reference**
+
+- [Capabilities at a glance](#capabilities-at-a-glance): the current surface by theme
+- [Ecosystem comparison](#ecosystem-comparison): short matrix; full table at [`docs/COMPARISON.md`](docs/COMPARISON.md)
+- [Benchmarks](#benchmarks): headline numbers; full table at [`docs/BENCHMARKS.md`](docs/BENCHMARKS.md)
+- [Features](#features): module-level capability list
+- [Configuration](#configuration): core options
+- [Examples](#examples): runnable example index
+
+**Operational**
+
+- [When not to use .dotfiles](#when-not-to-use-dotfiles): limitations
+- [Development](#development): make targets, fuzzing, CI
+- [Security](#security): guarantees and compliance
+- [Documentation](#documentation): all reference docs
+- [Stability guarantees](#stability-guarantees): SemVer axis, output stability, minimum toolchain discipline
+- [License](#license)
+
+<!-- markdownlint-enable MD051 -->
 
 ---
 
 ## Install
 
-The installer is pinned to a release and does not run unless its SHA-256
-matches the one below ([why](docs/security/INSTALL_VERIFICATION.md)):
+### As a Bash library
+
+Not published on its own: `lib/dot`, the Bash library behind `dot`, is the SDK its plugins source. Install the framework with the installer, pinned to a release and refused unless its SHA-256 matches ([why](docs/security/INSTALL_VERIFICATION.md)):
 
 ```bash
-installer_dir="$(mktemp -d)" && curl -fsSLo "$installer_dir/dotfiles-install.sh" https://github.com/sebastienrousseau/dotfiles/releases/download/v0.2.566/dotfiles-install-0.2.566.sh
-echo "c43070f1a1fa1bf69a2014e849ff90b31f8ccdb9b237cebb9e4004c586cd29dd  $installer_dir/dotfiles-install.sh" | $(command -v sha256sum || echo shasum -a 256) -c - && bash "$installer_dir/dotfiles-install.sh" --provision
+installer_dir="$(mktemp -d)" && curl -fsSLo "$installer_dir/dotfiles-install.sh" https://github.com/sebastienrousseau/dotfiles/releases/download/v0.2.567/dotfiles-install-0.2.567.sh
+echo "b2e9d6f4c29f6b4ee802f2c8cb808cd8c17cf51a915cb40b02a1d336d26e55aa  $installer_dir/dotfiles-install.sh" | $(command -v sha256sum || echo shasum -a 256) -c - && bash "$installer_dir/dotfiles-install.sh" --provision
 ```
 
-It needs `git` and `curl`, clones the release to `~/.dotfiles`, applies
-it, and puts `dot` in `~/.local/bin`. `--provision` also installs the
-toolchain (packages, fonts, the tools `dot doctor` checks); leave it off
-for the configuration alone. Other ways in, each with its section in the
-manual's [install methods](docs/manual/02-tutorials/07-install-methods.md):
-
-| Method | Command |
-| :--- | :--- |
-| [Homebrew](docs/manual/02-tutorials/07-install-methods.md#package-managers) | `brew install sebastienrousseau/tap/dot` |
-| [AUR](docs/manual/02-tutorials/07-install-methods.md#package-managers) | `paru -S dot-cli-git` |
-| [Scoop](docs/manual/02-tutorials/07-install-methods.md#package-managers) | `scoop bucket add sebastienrousseau https://github.com/sebastienrousseau/scoop-bucket && scoop install dot` |
-| [Nix](docs/manual/02-tutorials/07-install-methods.md#package-managers) | `nix profile install ~/.dotfiles/nix#dot-utils` after cloning |
-| [npm](docs/manual/02-tutorials/07-install-methods.md#package-managers) | `npx -p @sebastienrousseau/dotfiles dotfiles-install` |
-| [From source](docs/manual/02-tutorials/07-install-methods.md#build-from-source) | `git clone https://github.com/sebastienrousseau/dotfiles.git ~/.dotfiles && ~/.dotfiles/install.sh` |
+It needs `git` and `curl`, clones the release to `~/.dotfiles`, applies it and puts `dot` in `~/.local/bin`; `--provision` also installs the toolchain (packages, fonts, the tools `dot doctor` checks). Homebrew (`brew install sebastienrousseau/tap/dot`), AUR (`paru -S dot-cli-git`), Scoop, Nix, npm (`npx -p @sebastienrousseau/dotfiles dotfiles-install`) and from-source installs each have a section in the manual's [install methods](docs/manual/02-tutorials/07-install-methods.md).
 
 ---
 
@@ -72,13 +81,9 @@ manual's [install methods](docs/manual/02-tutorials/07-install-methods.md):
 | :--- | :--- |
 | Shells | bash 5.0+ and zsh 5.8+ (Tier 1); fish, nushell and PowerShell 7.5+ at lower tiers |
 | chezmoi | 2.74.1+ (the installer fetches it, checksum-verified) |
-| git | 2.34+ |
-| curl | any current release |
-| Platforms | macOS 15+, Ubuntu 22.04+, Debian 12+, WSL2; Fedora and Arch community-supported |
-| Windows | PowerShell 7.5+ runs the native `dot.ps1` for the daily workflow |
-
-Each floor is what CI runs, and it rises only in a release whose changelog
-says why: [`docs/MINIMUM-TOOLCHAIN.md`](docs/MINIMUM-TOOLCHAIN.md).
+| git | 2.34+ (and any current `curl`) |
+| Policy | Each floor is what CI runs, and it rises only in a release whose changelog says why: [`docs/MINIMUM-TOOLCHAIN.md`](docs/MINIMUM-TOOLCHAIN.md) |
+| Platforms | macOS 15+, Ubuntu 22.04+, Debian 12+, WSL2; Fedora and Arch community-supported; Windows through the native `dot.ps1` on PowerShell 7.5+ for the daily workflow |
 
 ---
 
@@ -111,8 +116,8 @@ human-visible version surface (among them `package.json`, `bin/dot`,
 the `bento` banner, this README's badge, `CLAUDE.md`
 and [`AGENTS.md`](AGENTS.md)) on every push to `main`.
 
-| Component | What it is | Use case |
-|---|---|---|
+| Component | Purpose | Use case |
+| :--- | :--- | :--- |
 | **`dot`** ([`bin/dot`](bin/dot) + [`lib/dot`](lib/dot/README.md)) | Bash dispatcher and shared library — lifecycle, diagnostics, themes, secrets, fleet, agents | Everything below; also shipped alone as the release archive. |
 | **`dot-ui`** ([`defaults/dot_local/share/dot-ui`](defaults/dot_local/share/dot-ui)) | Go renderer for tables, pickers, and progress used by `dot` | Consistent terminal UI across every subcommand; built on apply by a `run_onchange` hook. |
 | **`dot-ai-tui`** ([`defaults/dot_local/share/dot-ai-tui`](defaults/dot_local/share/dot-ai-tui)) | Go Bubble Tea cockpit behind `dot ai` | Install, run, chat with, and meter Claude, Codex, Copilot, Aider, OpenCode and friends from one screen. |
@@ -121,104 +126,29 @@ and [`AGENTS.md`](AGENTS.md)) on every push to `main`.
 | **`dot-sys`** ([`lib/wasm-tools`](lib/wasm-tools/README.md)) | Rust crate built for `wasm32-wasip1` and run under `wasmtime` | `dot attest verify`: check a workstation evidence record in a sandbox with no filesystem, network or environment, so the verdict does not depend on the machine being reviewed. |
 | **Module registry** ([`docs/operations/REGISTRY.md`](docs/operations/REGISTRY.md)) | JSON index of reusable dotfile modules, schema at [`docs/schema/dot-registry-v1.json`](docs/schema/dot-registry-v1.json) | `dot cli list --available` and `dot cli install` with SHA-256-verified archives and a chezmoi preview before apply. The published index carries this repository's own modules (`ai-policy-pack`, `claude-statusline`), and `--available` lists the whole index (a search term is ignored). |
 
-### Install the pieces
-
-```bash
-# The framework (everything, chezmoi-managed)
-bash "$installer_dir/dotfiles-install.sh"  # after the verified download above
-
-# Only the dot CLI, from the attested release archive
-gh release download v0.2.566 --repo sebastienrousseau/dotfiles --pattern 'dot-*.tar.gz'
-
-# The Go satellites are (re)built on apply by
-#   defaults/run_onchange_24-build-dot-ui.sh.tmpl
-#   defaults/run_onchange_25-build-dot-ai-tui.sh.tmpl
-#   defaults/run_onchange_26-build-dot-mcp.sh.tmpl
-
-# A registry module
-dot cli list --available && dot cli install <module> --yes
-```
-
-### Per-host quick links
-
-| If you use… | Drop-in config |
-|---|---|
-| **Claude Code** | the shipped [`dotfiles-bootstrap` skill](defaults/dot_claude/skills/dotfiles-bootstrap/SKILL.md) — `/skills` discovers it and runs `dot config init` with profile-aware safety defaults |
-| **Cursor / Codex / Windsurf / Zed / Roo / Cline / Aider / Continue / Jules / Antigravity** | `dot agent context apply` regenerates every harness stub from [`CLAUDE.md`](CLAUDE.md); `dot agent context check` fails when they drift |
-| **A2A-capable agents** | the agent card at [`.well-known/agent.json`](.well-known/agent.json), shown by `dot agent card show` and checked by `dot agent card check` ([`docs/interop/A2A.md`](docs/interop/A2A.md)) |
-| **Ghostty / Alacritty / Kitty / WezTerm / Warp / iTerm2 / tmux / Neovim / VS Code** | themed on every `dot theme` switch — see [Wallpaper-driven themes](docs/manual/01-concepts/03-theme-engine.md#wallpaper-driven-themes) |
-
-### How good is this, really?
-
-The rating is a set of programs, and each one prints the command
-next to the number.
-
-```sh
-dot doctor score             # system health and security scorecard
-dot security score show -j   # workstation security posture, JSON
-dot doctor --score           # tools, paths, portability, AI analysis
-make test                    # the reliability audit CI runs
-```
-
-What the repository can show today:
-
-- **OpenSSF Scorecard 8.3 / 10** at the last recorded snapshot
-  (2026-10-29), written into
-  [`docs/security/SCORECARD.md`](docs/security/SCORECARD.md) with
-  the per-check breakdown by `scripts/qa/scorecard-snapshot.sh`, run
-  by hand. `scorecard.yml` runs the analysis weekly, and the badge
-  above is live.
-- **OpenSSF Best Practices: passing (100%)**, project
-  [12840](https://www.bestpractices.dev/projects/12840).
-- **Unit, integration, and regression suites**, a golden-snapshot suite for `dot --help` / `version` /
-  `doctor` / `perf` / `health`, and an `install.sh` fuzz harness —
-  see [`tests/README.md`](tests/README.md).
-- **Bash line coverage floor 98%** (96% for behavioural tests
-  alone) measured by pure `xtrace`, no kcov, ratcheted up slice by
-  slice with the history recorded in
-  [`coverage.yml`](.github/workflows/coverage.yml).
-- **Every third-party action SHA-pinned**, and Harden Runner in
-  every workflow except `branch-drift-guard.yml`.
-
-The gaps, so nobody has to find them:
-
-- Scorecard's `Code-Review` check scores **0**: one maintainer,
-  merges gated by CI rather than by a second reviewer.
-- OSS-Fuzz onboarding is prepared under
-  [`fuzz/oss-fuzz/`](fuzz/oss-fuzz/project.yaml) but
-  **not yet submitted**; ClusterFuzzLite runs in the meantime.
-- Repology tracks one packaging (AUR `dot-cli-git`); Homebrew and
-  Scoop go through this project's own tap and bucket.
-- Nushell sits at Tier 3 with under 5% feature parity
-  ([ADR-011](docs/adr/ADR-011-nushell-tier3-keep.md)).
-
-Each number above names the command or the file that produced it.
-The Scorecard breakdown is
-[`docs/security/SCORECARD.md`](docs/security/SCORECARD.md), the
-coverage history is in
-[`coverage.yml`](.github/workflows/coverage.yml), and
-[`docs/STRUCTURE.md`](docs/STRUCTURE.md) maps every top-level path
-to the component that owns it. The rest of this README covers the
-**framework** surface.
+Installing each piece on its own and the drop-in configuration per agent
+host and terminal are in [`docs/ECOSYSTEM.md`](docs/ECOSYSTEM.md); what
+the repository can show about its own quality, each claim next to the
+command that produced it, is in [`docs/ASSURANCE.md`](docs/ASSURANCE.md).
 
 ---
 
 ## Capabilities at a glance
 
-| Theme | Headline deliverables |
-| :--- | :--- |
-| Wallpaper-driven themes | K-Means clustering in CIELAB extracts terminal palettes from any wallpaper; WCAG AAA enforced; Apple-compatible dynamic HEIC dark/light; 296 generated themes; `dot theme rebuild` |
-| AI and MCP native | Agent profiles (`dot agent mode`), MCP policy and registry audit (`dot mcp`), agent card, checkpoints and conformance (`dot agent`), AI commit messages (`dot config save`), the `dot ai` cockpit and local gateway |
-| Cryptographic attestation | Signed commits and tags, machine-readable workstation evidence (`dot attest`), policy-bundle releases, the signing check in `dot doctor`, `dot secret check` |
-| Fleet management | Multi-node status, drift, events, namespaces and RBAC enforcement mode (`dot fleet`); `dot fleet apply` over SSH; `dot fleet push` to bring up a remote host |
-| Self-healing | `dot doctor fix`, `dot doctor rollback`, `dot config export`; chezmoi drift, broken symlinks, missing files, checksum-verified tool recovery |
-| Sub-second startup | Lazy loading, `_cached_eval`, mtime-based cache invalidation, realpath sidecar pins; `dot doctor perf show`, `dot doctor perf measure`, `dot doctor status` |
-| Multi-shell parity | Tier 1 (full): zsh, bash. Tier 2 (bridged): fish. Tier 3 (compatible): nushell. PowerShell as a contract-tested parity target ([`tests/integration/test_shell_parity.sh`](tests/integration/test_shell_parity.sh)) |
-| Private build caches | Go, pip, uv, and Zig caches live under `~/.cache/dot/builds` via `mise [env]`; Cargo keeps a per-project `./target` (no shared lock), with sccache sharing dependencies and `rust-target-tmp` moving `./target` out of the repository |
-| Encrypted secrets | age and SOPS at rest; macOS Keychain, `pass`, or age-encrypted store selected by policy; `dot secret`, `dot secret check`, `dot secret key new`, `dot secret cert` |
-| Portable runtimes | mise for managed toolchains with a cross-platform `mise.lock`; Nix flake for strict reproducibility; `dot tool`, `dot system update` |
-| Schema-validated config | `.chezmoidata.toml` checked against a JSON Schema in CI; `dot tool export` writes a v1-schema environment manifest; the registry index has its own schema |
-| Supply chain | SHA-pinned actions, Harden Runner, SLSA L3 provenance, Cosign keyless signing, SPDX SBOM, OpenSSF Scorecard and Best Practices, gitleaks + detect-secrets + TruffleHog, dependency review, CodeQL, Checkov |
+| Area | Capability | Status |
+| :--- | :--- | :--- |
+| Wallpaper-driven themes | K-Means clustering in CIELAB extracts terminal palettes from any wallpaper; WCAG AAA enforced; Apple-compatible dynamic HEIC dark/light; 296 generated themes; `dot theme rebuild` | Stable |
+| AI and MCP native | Agent profiles (`dot agent mode`), MCP policy and registry audit (`dot mcp`), agent card, checkpoints and conformance (`dot agent`), AI commit messages (`dot config save`), the `dot ai` cockpit and local gateway | Stable |
+| Cryptographic attestation | Signed commits and tags, machine-readable workstation evidence (`dot attest`), policy-bundle releases, the signing check in `dot doctor`, `dot secret check` | Stable |
+| Fleet management | Multi-node status, drift, events, namespaces and RBAC enforcement mode (`dot fleet`); `dot fleet apply` over SSH; `dot fleet push` to bring up a remote host | Stable |
+| Self-healing | `dot doctor fix`, `dot doctor rollback`, `dot config export`; chezmoi drift, broken symlinks, missing files, checksum-verified tool recovery | Stable |
+| Sub-second startup | Lazy loading, `_cached_eval`, mtime-based cache invalidation, realpath sidecar pins; `dot doctor perf show`, `dot doctor perf measure`, `dot doctor status` | Stable |
+| Multi-shell parity | Tier 1 (full): zsh, bash. Tier 2 (bridged): fish. Tier 3 (compatible): nushell. PowerShell as a contract-tested parity target ([`tests/integration/test_shell_parity.sh`](tests/integration/test_shell_parity.sh)) | Tier 1 and 2 stable; nushell Tier 3 |
+| Private build caches | Go, pip, uv, and Zig caches live under `~/.cache/dot/builds` via `mise [env]`; Cargo keeps a per-project `./target` (no shared lock), with sccache sharing dependencies and `rust-target-tmp` moving `./target` out of the repository | Stable |
+| Encrypted secrets | age and SOPS at rest; macOS Keychain, `pass`, or age-encrypted store selected by policy; `dot secret`, `dot secret check`, `dot secret key new`, `dot secret cert` | Stable |
+| Portable runtimes | mise for managed toolchains with a cross-platform `mise.lock`; Nix flake for strict reproducibility; `dot tool`, `dot system update` | Stable |
+| Schema-validated config | `.chezmoidata.toml` checked against a JSON Schema in CI; `dot tool export` writes a v1-schema environment manifest; the registry index has its own schema | Stable |
+| Supply chain | SHA-pinned actions, Harden Runner, SLSA L3 provenance, Cosign keyless signing, SPDX SBOM, OpenSSF Scorecard and Best Practices, gitleaks + detect-secrets + TruffleHog, dependency review, CodeQL, Checkov | Stable |
 
 ---
 
@@ -228,78 +158,34 @@ to the component that owns it. The rest of this README covers the
 chezmoi source tree, and the only one in this comparison with these
 pieces:
 
-| | This repo | chezmoi | holman/dotfiles | nikitabobko/dotfiles |
-|:---|:---:|:---:|:---:|:---:|
-| Multi-shell parity (zsh/fish/nu/pwsh) | ✓ | — | bash only | zsh only |
-| Wallpaper-driven themes (K-Means) | ✓ | — | — | — |
-| Cryptographic attestation | ✓ | — | — | — |
-| Self-healing CLI | ✓ | — | — | — |
-| Fleet management | ✓ | — | — | — |
+| Project | Multi-shell parity | Wallpaper-driven themes | Cryptographic attestation |
+| :--- | :---: | :---: | :---: |
+| **.dotfiles** | zsh, bash, fish, nushell, PowerShell | yes | yes |
+| chezmoi | not applicable: an engine | no | no |
+| holman/dotfiles | bash only | no | no |
+| nikitabobko/dotfiles | zsh only | no | no |
 
-The full matrix is the manual's
-[Appendix F](docs/manual/05-appendices/F-comparison.md).
+See [`docs/COMPARISON.md`](docs/COMPARISON.md) for the evidence and complete matrix.
 
 ---
 
 ## Benchmarks
 
-Two budgets are enforced in CI, and both state their method.
+Two budgets are enforced in CI, each with its method: the `dot` cold
+start (`tools/ci/dot-cli-startup-bench.sh`, median of eleven `dot version`
+runs under a clean `env -i` shell, gated by `dot-cli-bench.yml`) and
+interactive shell startup (`dot doctor perf show`, recorded weekly by
+`perf-baseline.yml`).
 
-**`dot` cold start** — `tools/ci/dot-cli-startup-bench.sh` runs
-`dot version` eleven times under a clean `env -i` shell and takes
-the median. [`dot-cli-bench.yml`](.github/workflows/dot-cli-bench.yml)
-fails the build above the budget on every push and PR touching
-`bin/dot` or `scripts/dot/`; a median more than 15% over the previous
-baseline is a warning.
+| Scenario | Result | Environment |
+| :--- | ---: | :--- |
+| `dot version` cold start, median of 11 | ≤ 150 ms budget, met on every green run | Linux, `ubuntu-latest` |
+| `dot version` cold start, median of 11 | ≤ 200 ms budget, met on every green run | macOS CI runner |
+| `dot version` cold start, median of 11 | ~47 ms | local macOS, bash 5.x |
+| zsh interactive startup, mean | ≤ 250 ms target | `dot doctor perf show` |
+| bash interactive startup, mean | ≤ 60 ms target | `dot doctor perf show` |
 
-| Runner | Budget (median of 11) | Observed |
-|---|---:|---:|
-| Linux (`ubuntu-latest`) | 150 ms | within budget on every green run |
-| macOS | 200 ms | within budget on every green run |
-| Local macOS, bash 5.x | — | **~47 ms** (recorded in the workflow header and `CHANGELOG.md`) |
-
-**Interactive shell startup** — `dot doctor perf show` (backed by
-`scripts/diagnostics/perf.sh`, `hyperfine`-style warm-up plus three
-runs, mean) measures every installed shell against a per-shell
-target, compares with a recorded baseline in
-`~/.cache/dotfiles/perf-baseline.json`, and flags any shell more
-than 10% slower. [`perf-baseline.yml`](.github/workflows/perf-baseline.yml)
-records the reference weekly on Ubuntu and measures every push to a
-`feat/**` branch that touches shell code.
-
-| Shell | Target (mean) | Override |
-|---|---:|---|
-| zsh | 250 ms | `DOTFILES_PERF_TARGET_ZSH_MS` |
-| bash | 60 ms | `DOTFILES_PERF_TARGET_BASH_MS` |
-| fish | 200 ms | `DOTFILES_PERF_TARGET_FISH_MS` |
-| nushell | 500 ms | `DOTFILES_PERF_TARGET_NU_MS` |
-| PowerShell | 600 ms | `DOTFILES_PERF_TARGET_PWSH_MS` |
-
-Measured deltas that shipped with their method in `CHANGELOG.md`:
-fish startup **217 ms → 119 ms** by emitting the alias bridge as
-`abbr` instead of `alias` (#963); ~140 ms saved per fish start by
-shadowing Homebrew's eager `direnv` / `mise` `vendor_conf.d` hooks;
-20–50 ms saved per tool by `_cached_eval`
-([`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)).
-The original threshold and the `hyperfine --warmup 3 --runs 10
-"zsh -i -c exit"` recipe are in
-[ADR-002](docs/adr/ADR-002-shell-performance.md).
-
-Numbers on your own machine:
-
-```bash
-dot doctor perf show              # every installed shell vs its target
-dot doctor perf show --baseline   # record this machine's known-good point
-dot doctor perf measure           # per-component startup profile
-dot doctor perf --ready           # time to heavy-layer readiness
-```
-
-Budgets, baseline lifecycle, and the regression-issue pipeline are
-documented in
-[`docs/operations/PERFORMANCE.md`](docs/operations/PERFORMANCE.md);
-the harnesses are
-[`tools/ci/dot-cli-startup-bench.sh`](tools/ci/dot-cli-startup-bench.sh)
-and [`benches/`](benches/).
+See [`docs/BENCHMARKS.md`](docs/BENCHMARKS.md) for methodology and full results.
 
 ---
 
@@ -325,7 +211,7 @@ and [`benches/`](benches/).
 
 ```toml
 # defaults/.chezmoidata.toml — repo-wide defaults, schema-checked in CI
-dotfiles_version = "0.2.566"
+dotfiles_version = "0.2.567"
 
 [features]
 alias_wrapper = false   # confirm destructive aliases
@@ -507,104 +393,9 @@ are in [`CONTRIBUTING.md`](CONTRIBUTING.md). A
 [devcontainer](.devcontainer/devcontainer.json) boots to a working
 `make` for Codespaces.
 
-### Fuzzing
-
-Native Go fuzz harnesses ship under
-[`fuzz/`](fuzz/) for the
-user-input surfaces that were ported out of the shell so they could
-be fuzzed at all, among them `FuzzValidateName` (the name validator
-behind `lib/dot/utils.sh`) and `FuzzInitURLResolver` (the URL
-resolver behind `dot config init`); the three Go satellites carry
-their own in-module harnesses. A shell harness,
-[`fuzz/install/fuzz_install.sh`](fuzz/install/fuzz_install.sh), drives
-`install.sh` itself with unknown flags, garbage positionals, symlink
-loops in `$HOME`, an empty `PATH`, 4 KB arguments, and NUL bytes in
-the environment, and asserts every case exits cleanly or fails fast
-but never hangs. It has already found two real bugs (a missing `-h`
-alias; unknown positionals triggering a 30 s network fetch).
-
-- [`fuzz.yml`](.github/workflows/fuzz.yml) runs each Go harness for
-  60 s on every push to `main` and on every PR touching the parsing
-  surfaces. Go replays the committed seed corpus under
-  `testdata/fuzz/` before exploring, so a fixed crash cannot
-  silently return.
-- [`cflite_pr.yml`](.github/workflows/cflite_pr.yml) builds the
-  ClusterFuzzLite fuzzers (AddressSanitizer) on PRs touching the
-  harnesses or [`.clusterfuzzlite/`](.clusterfuzzlite/build.sh), so the
-  build OSS-Fuzz runs cannot break unseen; the fuzzing itself runs in
-  `fuzz.yml`.
-- [`install-fuzz.yml`](.github/workflows/install-fuzz.yml) runs the
-  `install.sh` harness weekly on Ubuntu and macOS, and on every PR
-  touching `install.sh`; a scheduled failure opens a tracking issue.
-- **OSS-Fuzz:** the project definition is ready in
-  [`fuzz/oss-fuzz/`](fuzz/oss-fuzz/project.yaml)
-  (libFuzzer, ASan + UBSan, x86_64); the upstream submission to
-  `google/oss-fuzz` has not been filed yet.
-
-```bash
-cd fuzz
-go test -run TestNothing -fuzz='^FuzzValidateName$' -fuzztime=60s ./...
-go test -run TestNothing -fuzz='^FuzzInitURLResolver$' -fuzztime=60s ./...
-```
-
-The harness layout and the OSS-Fuzz submission steps are in
-[`docs/security/FUZZING.md`](docs/security/FUZZING.md); the shared
-corpus lives beside the harnesses under
-[`fuzz/testdata/`](fuzz/testdata/).
-
-### Hardening gates in place of Miri
-
-- **ShellCheck at severity `error` is a hard gate** on every push
-  (`reusable-shell-lint.yml`, `fail_on_shellcheck: true`), with
-  `shfmt` formatting checked alongside; the same hooks run in
-  pre-commit. Fish and Nushell configs have their own lint jobs.
-- **Coverage by `xtrace`, not kcov.** `tools/ci/run-coverage.sh`
-  turns on `set -x` through `BASH_ENV` in every bash process the
-  suite spawns and aggregates the lines that executed. The floor is
-  **98%** (96% for behavioural tests alone); the measured history is in the
-  workflow file. A separate 100% *module-mapping* floor
-  (`tests/framework/module_coverage.sh`) fails the build when an
-  executable module has no test file at all.
-- **Reliability Gate** runs the audit on `ubuntu-latest`,
-  `macos-latest`, and `macos-15` (both Apple Silicon), then the
-  examples contract, the WSL contract, and the PowerShell contract
-  ([`docs/operations/RELIABILITY.md`](docs/operations/RELIABILITY.md)).
-- **Cross-platform portability scan** rejects GNU-only `sed`,
-  `grep`, and `date` idioms and runs the critical scripts on each OS
-  ([`cross-platform-test.yml`](.github/workflows/cross-platform-test.yml)).
-- **Generators cannot drift:** the command index is regenerated
-  from the plugin manifests (through the command table) and diffed;
-  every version surface (among them `package.json`, `bin/dot`,
-  `lib/dot/bento.sh`, this README's badge, `CLAUDE.md` and
-  [`AGENTS.md`](AGENTS.md)) is checked against
-  `.chezmoidata.toml`; `.chezmoidata.toml` itself is validated
-  against its JSON Schema. `dot agent context check` does the same for the
-  AI-harness stubs locally.
-- **Golden snapshots** pin the user-facing text of `dot --help`,
-  `dot version`, `dot doctor`, `dot doctor perf show`, and `dot doctor status` after
-  scrubbing paths, timings, and colours.
-
-### CI
-
-| Workflow | Trigger | Purpose |
-| :--- | :--- | :--- |
-| `ci.yml` | push, PR, schedule | Shell / Lua / Fish / Nushell / copyright lint, chezmoidata schema, secrets scan, dependency audit, TruffleHog, SBOM + Grype, link check, tests on Linux, macOS, Windows, Docker |
-| `ci-enforced.yml` | push, PR | The stricter enforced gate reusing the shared lint and test-suite workflows |
-| `reliability-gate.yml` | push, PR | Reliability audit on three runners + examples, WSL, PowerShell contracts |
-| `coverage.yml` | push, PR | xtrace line coverage with the 98% floor and delta gate |
-| `cross-platform-test.yml` | push, PR | Portability scan and runtime checks per OS |
-| `dot-cli-bench.yml` / `perf-baseline.yml` | push, PR / weekly + `feat/**` | Cold-start budget; shell-startup baseline and regression issues |
-| `fuzz.yml` / `cflite_pr.yml` / `install-fuzz.yml` | push, PR / PR / weekly + PR | Go harnesses; ClusterFuzzLite; `install.sh` fuzz |
-| `doc-drift.yml` | push, PR | Command index and version-consistency generators |
-| `dco.yml` / `verify-tag-signature.yml` | PR / tag | DCO trailer, signed annotated tags |
-| `scorecard.yml` / `codeql.yml` / `dependency-review.yml` / `security-enhanced.yml` / `deps-dev-validation.yml` | weekly / push, PR | OpenSSF Scorecard, CodeQL, dependency review (`fail-on-severity: high`), Checkov, deps.dev validation |
-| `release-package-dot.yml` / `security-release.yml` | release | `dot-<v>.tar.gz` + `.zip` with SLSA provenance; SPDX SBOM, Cosign signature, unified `ALL_SHA256SUMS` manifest |
-| `release-install-smoke.yml` / `release-distribute-*.yml` | release | Clean-install smoke on Ubuntu + macOS; Homebrew, Scoop, AUR fan-out |
-| `npm-publish.yml` / `manual-publish.yml` / `pages.yml` | release, push | npm via OIDC trusted publishing; the manual in nine formats; the site |
-
-The cadence and the composite actions are documented in
-[`docs/operations/CI_CADENCE.md`](docs/operations/CI_CADENCE.md) and
-[`docs/operations/CI_COMPOSITES.md`](docs/operations/CI_COMPOSITES.md).
+Fuzzing (the Go harnesses, ClusterFuzzLite and the `install.sh` harness),
+the hardening gates that stand in for Miri, and every workflow with its
+trigger are described in [`DEVELOPMENT.md`](DEVELOPMENT.md).
 
 ---
 
@@ -625,100 +416,14 @@ every machine you own. The posture below closes the vectors that
 matter for that shape — remote script execution, secrets at rest,
 agents with shell access, and the pipeline that ships it — at the
 architectural level, not behind opt-in flags. The full analysis is
-[`docs/security/THREAT_MODEL.md`](docs/security/THREAT_MODEL.md).
+[`docs/security/THREAT_MODEL.md`](docs/security/THREAT_MODEL.md), and the controls by surface
+(installer, secrets, agents and MCP, supply chain) are in
+[`docs/ASSURANCE.md`](docs/ASSURANCE.md).
 
-### Installer and remote-execution controls
+The project holds the
+[OpenSSF Best Practices passing badge](https://www.bestpractices.dev/projects/12840).
 
-- **No unverified download runs.** Where `chezmoi` is missing,
-  `install.sh` installs it with Homebrew when `brew` is present;
-  otherwise it fetches the release tarball through
-  `tools/ci/install-chezmoi-verified.sh`, or, when that helper is not
-  beside it, an embedded verifier that checks the tarball against a
-  pinned SHA-256 (and the upstream checksum file when it can fetch
-  it). Either refuses on mismatch and never falls back to a remote
-  script.
-- **Every third-party installer the framework can execute is
-  allowlisted by SHA-256** in
-  [`security/remote-installers.sha256`](security/remote-installers.sha256)
-  (Claude, Kimi, Goose, Antigravity, xAI, and the rest). CI rejects
-  any `curl | sh` that bypasses the verifier.
-- **Size and structure limits.** `lib/dot/verified-download.sh` caps
-  scripts at 512 KiB and archives at 100 MiB by default, caps
-  checksum manifests at 2 MiB, and fails closed on empty files;
-  registry archives are rejected when they contain path traversal
-  or link entries. Fonts, distro signing keys, and binary archives
-  go through the same path.
-- **`dot config init` is HTTPS-only**, refuses to overwrite an existing
-  source directory without `--force`, and prints the source URL it
-  is about to run scripts from.
-- **Self-healing never fetches mutable URLs.** Tool recovery uses
-  exact mise / aqua pins with checksums.
-
-### Secrets
-
-- `dot secret` selects a provider by policy — macOS Keychain,
-  `pass`, or an age-encrypted local store — and loads buckets into
-  the environment on demand (`eval "$(dot secret export ai)"`), so
-  keys are never in plaintext files or shell history.
-- age and SOPS encrypt chezmoi-managed secret files at rest;
-  `dot secret init` bootstraps the key, `dot secret key new` encrypts an
-  SSH key locally, `dot secret cert` manages short-lived certificates.
-- `dot secret check` audits hygiene and leakage surface on the
-  workstation; gitleaks, detect-secrets, and TruffleHog run on every
-  push and in pre-commit; the history-filtering procedure is written
-  down in
-  [`docs/security/HISTORY_FILTERING.md`](docs/security/HISTORY_FILTERING.md).
-
-### Agents and MCP
-
-- Every agent runs under a bounded profile (`ask` / `plan` /
-  `apply` / `audit`) with checkpoints and a session audit log;
-  `dot fleet policy set strict` turns the profile RBAC from advisory
-  into enforced.
-- MCP servers must appear in `mcp-policy.json` and pass
-  `dot mcp check` (policy, supply chain, config) before use.
-- `dot attest` records the workstation state with the policy hash so
-  an audit can check what an agent was allowed to do when it ran.
-
-### Supply chain
-
-- **Every third-party GitHub Action is pinned to a commit SHA**, and
-  the pins are linted (`Lint / Reusable Workflow Pins`). The one
-  tag reference is the SLSA generator reusable workflow, which its
-  maintainers require to be referenced by release tag
-  ([`docs/security/CI_PINNING.md`](docs/security/CI_PINNING.md)).
-- **Harden Runner in every workflow** except
-  `branch-drift-guard.yml`, with the jobs proven local-only in
-  egress-block mode and an explicit endpoint list
-  ([`docs/security/CI_EGRESS_ALLOWLIST.md`](docs/security/CI_EGRESS_ALLOWLIST.md)).
-- **Releases carry provenance:** SLSA L3 build attestation on the
-  `dot` archive (`gh attestation verify`), an SPDX SBOM signed with
-  Cosign keyless (Fulcio + Rekor), and one signed `ALL_SHA256SUMS`
-  manifest covering every asset; the verification recipe is
-  [`docs/security/VERIFY_RELEASE.md`](docs/security/VERIFY_RELEASE.md).
-- **Signed everything:** SSH ed25519 commit signatures enforced on
-  `main`, signed annotated tags verified by workflow, DCO and PR
-  signature checks required, GPG key published over WKD and checked
-  weekly (`verify-gpg-wkd.yml`).
-- **npm via OIDC trusted publishing** with provenance attached, no
-  long-lived token.
-- **Scans on every push:** dependency review (`fail-on-severity:
-  high`), CodeQL, Checkov, Grype against the SBOM, Dependabot with
-  grouped updates; OpenSSF Scorecard weekly, with the snapshot in
-  [`docs/security/SCORECARD.md`](docs/security/SCORECARD.md)
-  refreshed by hand (`scripts/qa/scorecard-snapshot.sh`).
-- **SPDX headers** on source files, checked by the copyright lint
-  job.
-
-### Notes
-
-- Template injection is a real surface for a chezmoi tree: `.tmpl`
-  files render with chezmoi data before deployment, so
-  `.chezmoidata.toml` is schema-validated and the trust boundary is
-  documented per surface in the threat model.
-- `_cached_eval` output files under `~/.cache/shell/` are sourced on
-  startup; the cache key includes the tool binary's mtime and
-  realpath so a swapped binary invalidates its cache.
+Report vulnerabilities according to [`SECURITY.md`](SECURITY.md).
 
 ---
 
@@ -739,7 +444,7 @@ HTML, PDF, EPUB, ASCII text, compressed variants, Markdown source)
 and rebuilds on every change from [`docs/manual/`](docs/manual/).
 
 | Document | Covers |
-|---|---|
+| :--- | :--- |
 | [`docs/STRUCTURE.md`](docs/STRUCTURE.md) | Every top-level path, the chezmoi naming contract, where to make which change. |
 | [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) | Startup strategies, `_cached_eval`, lazy hydration, artifact and ultra-fast modes. |
 | [`docs/adr/`](docs/adr/README.md) | Decision records, from CI/CD, shell performance, the CLI architecture and multi-shell parity to plugin trust, read-only MCP isolation, the command naming system and the family's version lockstep. |
@@ -747,6 +452,9 @@ and rebuilds on every change from [`docs/manual/`](docs/manual/).
 | [`docs/security/`](docs/security/README.md) | Threat model, install verification, fuzzing, secrets, encryption, MCP policy, commit signing, CI pinning, egress allowlist, key rotation, release verification, Scorecard, compliance, incident response. |
 | [`docs/operations/`](docs/operations/OPERATIONS.md) | Release pipeline, version sync, performance, reliability, coverage, drift, registry, attestation, CI cadence, migration between versions. |
 | [`docs/guides/`](docs/guides/INSTALL.md) | Install, theming, Neovim IDE, troubleshooting, WSL2 + Nix. |
+| [`docs/ASSURANCE.md`](docs/ASSURANCE.md) | The quality evidence and the security controls by surface. |
+| [`docs/COMPARISON.md`](docs/COMPARISON.md) · [`docs/BENCHMARKS.md`](docs/BENCHMARKS.md) | The full comparison matrix; benchmark methodology and results. |
+| [`docs/POLICIES.md`](docs/POLICIES.md) | Versioning, minimum toolchain and deprecation policy. |
 | [`docs/packaging.md`](docs/packaging.md) | For distro maintainers: licence grant, toolchain floors, dependency pin model, offline build/test, signature verification. |
 | [`SECURITY.md`](SECURITY.md) · [`GOVERNANCE.md`](GOVERNANCE.md) · [`CONTRIBUTING.md`](CONTRIBUTING.md) · [`CODE_OF_CONDUCT.md`](CODE_OF_CONDUCT.md) | Reporting, decision model, contribution workflow, community expectations. |
 | [`CHANGELOG.md`](CHANGELOG.md) | Per-release notes. **The complete record** — every release appears here. |
@@ -813,15 +521,20 @@ and rebuilds on every change from [`docs/manual/`](docs/manual/).
 
 ---
 
-## License
-
-Dual-licensed under [Apache 2.0](https://www.apache.org/licenses/LICENSE-2.0) or [MIT](https://opensource.org/licenses/MIT), at your option. See [`LICENSE-APACHE`](LICENSE-APACHE) and [`LICENSE-MIT`](LICENSE-MIT).
-
-See [CHANGELOG.md](CHANGELOG.md) for release history.
-
 ---
 
 **THE ARCHITECT** ᛫ [Sebastien Rousseau](https://sebastienrousseau.com)
 **THE ENGINE** ᛞ [EUXIS](https://github.com/sebastienrousseau/euxis) ᛫ Enterprise Unified Execution Intelligence System
 
-<p align="right"><a href="#contents">Back to Top</a></p>
+---
+
+## License
+
+Dual-licensed under either:
+
+- Apache License, Version 2.0 ([LICENSE-APACHE](LICENSE-APACHE) or <https://www.apache.org/licenses/LICENSE-2.0>)
+- MIT License ([LICENSE-MIT](LICENSE-MIT) or <https://spdx.org/licenses/MIT.html>)
+
+at your option.
+
+Copyright &copy; 2015-2026 <a href="https://sebastienrousseau.com/" rel="author">Sebastien Rousseau</a>.

@@ -14,7 +14,7 @@ FUZZTIME ?=
 
 .DEFAULT_GOAL := help
 
-.PHONY: help test test-unit test-integration test-quick examples \
+.PHONY: help demo test test-unit test-integration test-quick examples \
         lint lint-shell lint-shell-all lint-docs lint-pins lint-copyright \
         lint-workflows lint-links lint-reuse lint-spdx \
         docs docs-serve manual-site manual-site-serve man completions generate check-drift verify-versions \
@@ -38,6 +38,9 @@ test-quick: ## Fast subset for pre-commit loops
 
 examples: ## Execute every example under examples/ (docs that run)
 	bash ./scripts/qa/validate-examples.sh
+
+demo: ## Re-render .github/demo.gif from .github/demo.tape (needs vhs)
+	vhs .github/demo.tape
 
 audit-palettes: ## Audit truecolor, xterm-256, contrast, and color-vision contracts
 	python3 ./scripts/theme/audit-palettes.py

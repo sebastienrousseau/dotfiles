@@ -41,8 +41,8 @@ assert_file_contains "$REPO_ROOT/README.md" "dot doctor" "README must reference 
 test_start "readme_dot_learn_exists"
 assert_file_contains "$REPO_ROOT/README.md" "dot help tour" "README must reference dot help tour"
 
-test_start "readme_version_badge_present"
-assert_file_contains "$REPO_ROOT/README.md" "Version-v" "README must have version badge"
+test_start "readme_install_snippet_pinned"
+assert_file_contains "$REPO_ROOT/README.md" "/releases/download/v" "README install snippet must be pinned to a release"
 
 test_start "readme_quick_start_section"
 assert_file_contains "$REPO_ROOT/README.md" "## Quick Start" "README must have a Quick Start section"
