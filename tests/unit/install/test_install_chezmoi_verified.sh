@@ -217,6 +217,22 @@ if real_bsdtar="$(command -v bsdtar)" && command -v python3 >/dev/null 2>&1; the
   assert_equals "1" "$rc" "the installer fails"
   assert_contains "neither unzip nor" "$(cat "$tmp/log_none.out")" "and says which extractors it looked for"
   assert_equals "absent" "$([[ -e "$tmp/win-none/chezmoi.exe" ]] && echo present || echo absent)" "nothing is installed"
+
+  test_start "extract_zip_reports_failure_itself_when_no_extractor_exists"
+  rc=0
+  PATH="$tmp/winbin" WINDOWS_TAR="$tmp/no-such-tar.exe" "$tmp/winbin/bash" -c \
+    "source \"\$1\" && extract_zip \"\$2\" chezmoi.exe \"\$3\"" _ \
+    "$INSTALLER" "$win_mirror/chezmoi_999.999.999_windows_amd64.zip" "$tmp/x" \
+    >/dev/null 2>&1 || rc=$?
+  assert_equals "1" "$rc" "extract_zip returns 1, not only the install after it"
+
+  test_start "sourcing_the_installer_runs_nothing"
+  out="$( (
+    set --
+    source "$INSTALLER"
+    echo sourced
+  ) 2>&1)"
+  assert_equals "sourced" "$out" "sourcing defines the functions and installs nothing"
 else
   echo "::warning::bsdtar or python3 missing; skipping the Windows zip tests" >&2
 fi

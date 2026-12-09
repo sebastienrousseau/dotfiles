@@ -75,6 +75,13 @@ test_start "a_named_archive_member_is_installed_not_the_first_match"
 in_installer "install_pinned 'file://$WORK/fx/multi.tar.gz' '$MULTI_SUM' multi multi/x86_64/multi" >/dev/null 2>&1
 assert_equals "x86-tool" "$("$WORK/bin/multi" 2>/dev/null)" "the x86_64 binary is installed, not the aarch64 one"
 
+test_start "a_named_member_missing_from_the_archive_fails_before_sudo"
+rc=0
+out="$(in_installer "sudo() { echo SUDO-CALLED; \"\$@\"; }
+  install_pinned 'file://$WORK/fx/multi.tar.gz' '$MULTI_SUM' gone multi/riscv64/multi" 2>&1)" || rc=$?
+assert_equals "1" "$rc" "install_pinned fails"
+assert_equals "absent" "$([[ "$out" == *SUDO-CALLED* ]] && echo present || echo absent)" "without asking sudo to install a missing file"
+
 test_start "a_checksum_mismatch_installs_nothing"
 rc=0
 in_installer "install_pinned 'file://$WORK/fx/plain' '$BAD_SUM' tampered" >/dev/null 2>&1 || rc=$?
@@ -114,6 +121,15 @@ out="$(in_installer 'apt_install_missing() { return 1; }; sleep() { :; }
 rc=$?
 assert_equals "1" "$rc" "the install fails"
 assert_contains "Failed to install after 3 attempts: no-pin-pkg" "$out" "with the apt error"
+
+test_start "when_apt_fails_and_the_pinned_release_is_tampered_the_install_fails"
+out="$(in_installer "apt_install_missing() { return 1; }; sleep() { :; }
+  fallback_spec() { printf '%s %s %s\\n' 'file://$WORK/fx/plain' '$BAD_SUM' tampered-tool; }
+  main tampered-pkg:tampered-tool" 2>&1)"
+rc=$?
+assert_equals "1" "$rc" "the install fails"
+assert_contains "Failed to install after 3 attempts: tampered-pkg" "$out" "with the apt error"
+assert_equals "absent" "$([[ "$out" == *"Installed tampered-pkg"* ]] && echo present || echo absent)" "and never reports the tampered release as installed"
 
 test_start "a_tool_already_present_skips_apt_and_the_fallback"
 out="$(in_installer 'apt_install_missing() { echo APT-RAN; }; main sh' 2>&1)"

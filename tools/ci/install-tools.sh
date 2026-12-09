@@ -149,11 +149,13 @@ install_pinned() {
 # install_fallbacks: install each tool still missing from its pinned
 # release; fail, installing no further, at the first without a pin.
 install_fallbacks() {
-  local i url sum bin member
+  local i spec url sum bin member
   for i in "${!missing[@]}"; do
     command -v "${missing_bins[$i]}" >/dev/null 2>&1 && continue
-    read -r url sum bin member <<<"$(fallback_spec "${missing[$i]}")" || return 1
-    [[ -n "$url" ]] || return 1
+    # Not `read <<<"$(fallback_spec ...)" || return 1`: read succeeds on the
+    # empty line a failed substitution leaves, so that check never fired.
+    spec="$(fallback_spec "${missing[$i]}")" || return 1
+    read -r url sum bin member <<<"$spec"
     install_pinned "$url" "$sum" "$bin" "$member" || return 1
     printf 'Installed %s from its pinned release: %s\n' "${missing[$i]}" "$url"
   done

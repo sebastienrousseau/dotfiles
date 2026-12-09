@@ -135,4 +135,7 @@ main() {
   install_binary "$TMP_DIR" "$asset"
 }
 
-main
+# Sourcing defines the functions and runs nothing (the tests do).
+if [[ "${BASH_SOURCE[0]}" == "$0" ]]; then
+  main
+fi
