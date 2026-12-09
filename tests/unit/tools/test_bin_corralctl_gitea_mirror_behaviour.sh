@@ -96,6 +96,8 @@ _list "alpha|public|python|trunk" "beta|private|rust|main"
 _run refresh >/dev/null
 assert_equals "refs/remotes/origin/trunk" "$(git -C "$MIRROR/public/python/alpha" symbolic-ref refs/remotes/origin/HEAD)" \
   "origin/HEAD follows GitHub's new default, which fetch alone never moves"
+assert_equals "refs/heads/trunk" "$(git -C "$MIRROR/public/python/alpha" symbolic-ref HEAD)" \
+  "so does HEAD, which would otherwise dangle once the old default is pruned"
 assert_equals '{"last_synced_at":"2026-01-01T00:00:00Z","visibility":"public"}' \
   "$(jq -cS . "$MIRROR/public/python/alpha/.git/corral-state.json")" "fields corralctl wrote are kept"
 _git -C "$SRC/alpha.git" branch -D trunk >/dev/null

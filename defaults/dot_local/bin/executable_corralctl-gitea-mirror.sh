@@ -80,7 +80,9 @@ mirror_one() {
 
 # Write what corralctl sync reads from a clone: the forge's visibility in
 # the state sidecar `corralctl clone` keeps (other fields are preserved),
-# and the forge's default branch as origin/HEAD, which fetch never moves.
+# and the forge's default branch as origin/HEAD and HEAD, which fetch never
+# moves: a HEAD left on a branch renamed away upstream dangles once the
+# fetch prunes it.
 # mv -T: a directory squatting on the record's path is a failure, not a
 # place to move the record into.
 record_one() { # dest visibility default-branch
@@ -94,7 +96,10 @@ record_one() { # dest visibility default-branch
       fi && mv -fT "$state.tmp" "$state" || return 1
       ;;
   esac
-  [[ -z "$3" ]] || git -C "$1" symbolic-ref refs/remotes/origin/HEAD "refs/remotes/origin/$3"
+  [[ -z "$3" ]] || {
+    git -C "$1" symbolic-ref refs/remotes/origin/HEAD "refs/remotes/origin/$3" &&
+      git -C "$1" symbolic-ref HEAD "refs/heads/$3"
+  }
 }
 
 cmd_refresh() {
