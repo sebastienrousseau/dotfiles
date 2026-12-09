@@ -71,16 +71,18 @@ mirror_one() {
       echo "FAIL  $name (fetch)"
       return 0
     }
-  record_one "$dest" "$vis" "$default" || {
+  if record_one "$dest" "$vis" "$default"; then
+    echo "OK    $name"
+  else
     echo "FAIL  $name (record)"
-    return 0
-  }
-  echo "OK    $name"
+  fi
 }
 
 # Write what corralctl sync reads from a clone: the forge's visibility in
 # the state sidecar `corralctl clone` keeps (other fields are preserved),
 # and the forge's default branch as origin/HEAD, which fetch never moves.
+# mv -T: a directory squatting on the record's path is a failure, not a
+# place to move the record into.
 record_one() { # dest visibility default-branch
   local state="$1/.git/corral-state.json"
   case "$2" in
@@ -89,7 +91,7 @@ record_one() { # dest visibility default-branch
         jq --arg v "$2" '.visibility = $v' "$state" >"$state.tmp"
       else
         jq -n --arg v "$2" '{visibility: $v}' >"$state.tmp"
-      fi && mv -f "$state.tmp" "$state" || return 1
+      fi && mv -fT "$state.tmp" "$state" || return 1
       ;;
   esac
   [[ -z "$3" ]] || git -C "$1" symbolic-ref refs/remotes/origin/HEAD "refs/remotes/origin/$3"

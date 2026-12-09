@@ -101,6 +101,19 @@ assert_equals '{"last_synced_at":"2026-01-01T00:00:00Z","visibility":"public"}' 
 _git -C "$SRC/alpha.git" branch -D trunk >/dev/null
 _list "alpha|public|python|main" "beta|private|rust|main"
 
+test_start "mirror_refresh_reports_a_record_it_cannot_write"
+out="$(_run refresh)"
+assert_false 'grep -q "(record)" <<<"$out"' "a written record is not reported as a failure"
+mv "$MIRROR/private/rust/beta/.git/corral-state.json" "$WORK/state-saved"
+mkdir "$MIRROR/private/rust/beta/.git/corral-state.json"
+out="$(_run refresh)"
+rc=$?
+rmdir "$MIRROR/private/rust/beta/.git/corral-state.json"
+mv "$WORK/state-saved" "$MIRROR/private/rust/beta/.git/corral-state.json"
+assert_equals "0" "$rc" "one unwritable record does not fail the refresh"
+assert_contains "FAIL  beta (record)" "$out" "the clone whose record failed is named"
+assert_false 'grep -q "alpha (record)" <<<"$out"' "and only that one"
+
 test_start "mirror_refresh_prunes_and_forces"
 _git -C "$SRC/alpha.git" branch -D pr-1 >/dev/null
 moved="$(_git -C "$SRC/alpha.git" commit-tree -m c2 -p main 'main^{tree}')"
