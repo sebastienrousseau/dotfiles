@@ -30,7 +30,7 @@
       "processes": [
         "codex"
       ],
-      "package": "npm:@openai/codex",
+      "package": "codex",
       "native": "",
       "chat": true
     },

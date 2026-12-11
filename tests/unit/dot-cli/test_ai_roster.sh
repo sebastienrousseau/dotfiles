@@ -139,7 +139,7 @@ methods="$(bash -c '
     printf "%s=%s\n" "$b" "$(ai_install_method "$b" || echo none)"
   done' _ "$REPO_ROOT")"
 assert_contains "claude=native:install_claude_native" "$methods" "claude uses its native installer"
-assert_contains "codex=mise:npm:@openai/codex" "$methods" "codex installs through mise"
+assert_contains "codex=mise:codex" "$methods" "codex installs through mise"
 assert_contains "opencode=mise:opencode" "$methods" "opencode installs through mise's own registry"
 assert_contains "kimi=native:install_kimi_native" "$methods" "kimi uses its native installer"
 assert_contains "passmcp-graph=mise:github:sebastienrousseau/passmcp-graph" "$methods" "passmcp companions install through mise"

@@ -317,7 +317,7 @@ out_has "native:install_claude_native" "claude uses its native installer"
 ai_min ai_install_method kimi
 out_has "native:install_kimi_native" "kimi uses its native installer"
 ai_min ai_install_method codex
-out_has "mise:npm:@openai/codex" "codex installs through mise"
+out_has "mise:codex" "codex installs through mise"
 
 test_start "a_bulk_install_asks_first_and_installs_nothing_unattended"
 rm -f "$BIN/claude" "$BIN/goose"

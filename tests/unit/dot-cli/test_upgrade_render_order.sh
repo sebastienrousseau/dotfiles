@@ -23,7 +23,7 @@ for tool in mise mas; do
   printf '#!/bin/sh\nexit 0\n' >"$WORK/bin/$tool"
   chmod +x "$WORK/bin/$tool"
 done
-printf 'npm:@openai/codex 0.162.1 -> 0.163.0\n' >"$WORK/bumps.txt"
+printf 'codex 0.162.1 -> 0.163.0\n' >"$WORK/bumps.txt"
 cat >"$WORK/bin/dot" <<EOF
 #!/bin/sh
 [ "\$*" = "ai update --check" ] || exit 2
@@ -71,7 +71,7 @@ test_start "pin_bumps_are_a_step"
 assert_contains "STEP pins ok 1 newer release" "$out" "the check runs as a step that counts the bumps"
 
 test_start "pin_bumps_are_listed_after_the_render"
-assert_contains "INFO Pin bump npm:@openai/codex 0.162.1 -> 0.163.0" "$(after "$out")" "each bump is listed once the renderer is done"
+assert_contains "INFO Pin bump codex 0.162.1 -> 0.163.0" "$(after "$out")" "each bump is listed once the renderer is done"
 assert_contains "[ai_tools]" "$(after "$out")" "and says where the pins are edited"
 
 test_start "no_bump_no_list"

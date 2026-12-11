@@ -23,14 +23,14 @@ cat >"$WORK/bin/mise" <<'EOF'
 #!/bin/sh
 [ "$1" = latest ] || exit 0
 case "$2" in
-  npm:@openai/codex@0) echo 9.9.9 ;;
+  codex@0) echo 9.9.9 ;;
   *) echo 1.0.0 ;;
 esac
 EOF
 chmod +x "$WORK/bin/mise"
 cat >"$WORK/pins.toml" <<'TOML'
 [ai_tools]
-"npm:@openai/codex" = "0.162.1"
+"codex" = "0.162.1"
 "example-cli" = "1.0.0"
 TOML
 
@@ -52,7 +52,7 @@ update() {
 test_start "check_lists_the_newer_releases"
 update --check
 assert_equals "0" "$RC" "the check succeeds"
-assert_equals "npm:@openai/codex 0.162.1 -> 9.9.9" "$OUT" \
+assert_equals "codex 0.162.1 -> 9.9.9" "$OUT" \
   "one line per pin behind its latest release, nothing else on stdout"
 assert_file_not_exists "$WORK/updater.log" "and the updater does not run"
 
@@ -78,7 +78,7 @@ assert_equals "updater ran: --yes" "$(cat "$WORK/updater.log" 2>/dev/null)" \
 cat >"$WORK/bin/fake-dot" <<EOF
 #!/bin/sh
 echo "\$*" >>"$WORK/dot.log"
-[ "\$*" = "ai update --check" ] && echo "npm:@openai/codex 0.162.1 -> 9.9.9"
+[ "\$*" = "ai update --check" ] && echo "codex 0.162.1 -> 9.9.9"
 EOF
 chmod +x "$WORK/bin/fake-dot"
 
@@ -100,7 +100,7 @@ assert_equals "0" "$RC" "the pin step succeeds"
 assert_equals "1 newer release(s), listed below" "$OUT" \
   "counts the bumps, without loading the AI installer"
 assert_equals "ai update --check" "$(cat "$WORK/dot.log" 2>/dev/null)" "by running dot ai update --check"
-assert_equals "npm:@openai/codex 0.162.1 -> 9.9.9" "$(cat "$WORK/pins.list" 2>/dev/null)" \
+assert_equals "codex 0.162.1 -> 9.9.9" "$(cat "$WORK/pins.list" 2>/dev/null)" \
   "and keeps its lines for the report"
 
 test_start "update_pin_step_fails_when_the_check_does"

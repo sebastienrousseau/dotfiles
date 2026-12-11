@@ -46,7 +46,7 @@ title = "Codex CLI"
 summary = "OpenAI's autonomous coding agent"
 group = "agents"
 role = "agent"
-package = "npm:@openai/codex"
+package = "codex"
 
 [[tool]]
 name = "copilot"

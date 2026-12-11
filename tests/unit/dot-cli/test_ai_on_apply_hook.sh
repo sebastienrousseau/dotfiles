@@ -78,7 +78,7 @@ test_start "a_pick_installs_only_the_picked_tools"
 hook DOT_HOOK_INTERACTIVE=1 GUM_CHOICE="Choose which to install" GUM_PICK="Codex CLI,,Qwen Code"
 assert_equals "0" "$RC" "the hook exits 0"
 assert_equals "2" "$(grep -c '^mise use -g' "$WORK/calls")" "two installs, the blank pick ignored"
-assert_contains "npm:@openai/codex@" "$(cat "$WORK/calls")" "codex"
+assert_contains "codex@" "$(cat "$WORK/calls")" "codex"
 assert_contains "npm:@qwen-code/qwen-code@" "$(cat "$WORK/calls")" "and qwen"
 
 test_start "without_mise_it_explains_and_succeeds"

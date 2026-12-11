@@ -5,8 +5,9 @@
 # test-kind: structural
 # One tool version, everywhere it is written. defaults/dot_config/mise/conf.d/
 # 00-dotfiles.toml is the source; every other pin must agree with it:
-#   - [ai_tools] in defaults/.chezmoidata.toml (exactly; a tool conf.d
-#     installs under another name is matched through the roster's binary);
+#   - [ai_tools] in defaults/.chezmoidata.toml (exactly, under the same key);
+#   - plugins/ai/roster.toml: a package dot ai installs is the key conf.d
+#     declares it under, never a second name for a tool conf.d already pins;
 #   - the repository's own mise.toml (exactly, or inside a fuzzy conf.d
 #     version such as node "26");
 #   - what scripts/ops/heal-tools.sh installs (_mise_tool_specs, run);
@@ -59,12 +60,16 @@ def check(source, name, got, exact=False):
         want = version(conf[name]) if name in conf else "absent"
         print(f"{source}: {name} {got} != conf.d {want}")
 
-by_bin = {t["bin"]: t.get("package") for t in roster}
-pkg_to_conf = {pkg: b for b, pkg in by_bin.items() if pkg}
 for pkg, pin in data.items():
-    name = pkg if pkg in conf else pkg_to_conf.get(pkg)
-    if name in conf:
-        check("[ai_tools]", name, pin, exact=True)
+    if pkg in conf:
+        check("[ai_tools]", pkg, pin, exact=True)
+# dot ai installs a roster package by that exact name: conf.d declaring the
+# same tool under another key (codex vs npm:@openai/codex) makes it install a
+# second copy with `mise use -g`, while the deployed one never moves.
+for tool in roster:
+    pkg = tool.get("package", "").split("[")[0]
+    if pkg and pkg not in conf and tool["bin"] in conf:
+        print(f"roster: {tool['bin']} installs {pkg}, conf.d declares {tool['bin']}")
 for name, spec in root.items():
     check("mise.toml", name, version(spec))
 for line in pathlib.Path(heal_file).read_text().split():
@@ -99,13 +104,14 @@ wasmtime = "50.0.2"
 codex = "1.0.0"
 "github:me/tool" = { version = "0.0.2", minimum_release_age = "0s" }
 TOML
-printf '[ai_tools]\n"npm:codex" = "0.9.0"\n"github:me/tool" = "0.0.2"\n"npm:other" = "1.0.0"\n' >"$FX/defaults/.chezmoidata.toml"
-printf '[[tool]]\nname = "codex"\nbin = "codex"\npackage = "npm:codex"\n' >"$FX/plugins/ai/roster.toml"
+printf '[ai_tools]\n"codex" = "0.9.0"\n"github:me/tool" = "0.0.2"\n"npm:other" = "1.0.0"\n' >"$FX/defaults/.chezmoidata.toml"
+printf '[[tool]]\nname = "codex"\nbin = "codex"\npackage = "codex"\n[[tool]]\nname = "node"\nbin = "node"\npackage = "npm:node[x=1]"\n[[tool]]\nname = "other"\nbin = "other"\npackage = "npm:other"\n' >"$FX/plugins/ai/roster.toml"
 printf '[tools]\nnode = "24.14.0"\ngo = "1.26.11"\nwasmtime = "50.0.2"\nyazi = "1.0.0"\n' >"$FX/mise.toml"
 printf 'tool: wasmtime@47.0.3\n' >"$FX/.github/workflows/rust.yml"
 printf 'stable + wasmtime 50.0.2\n' >"$FX/lib/wasm-tools/README.md"
 printf 'wasmtime@49.0.0\nnode@26.1.0\n' >"$FX/heal.txt"
 assert_equals "[ai_tools]: codex 0.9.0 != conf.d 1.0.0
+roster: node installs npm:node, conf.d declares node
 mise.toml: node 24.14.0 != conf.d 26
 mise.toml: yazi 1.0.0 != conf.d absent
 heal-tools: wasmtime 49.0.0 != conf.d 50.0.2
