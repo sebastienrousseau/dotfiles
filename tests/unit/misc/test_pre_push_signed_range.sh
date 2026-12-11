@@ -91,6 +91,18 @@ git switch -q feat-ok
 assert_equals "0|" "$(hook "$(git rev-parse HEAD)" 1111111111111111111111111111111111111111)" \
   "an unfetched remote tip falls back to the commits no remote-tracking ref has"
 
+test_start "known_remote_tip_checks_its_range_without_tracking_refs"
+# A push to a URL, or a clone with no remote-tracking refs: the remote tip is
+# known locally, so only the commits after it are checked, not all history.
+git clone -q "$WORK/origin.git" "$WORK/bare-refs"
+cd "$WORK/bare-refs" || exit 1
+git for-each-ref --format='%(refname)' refs/remotes | while read -r r; do git update-ref -d "$r"; done
+tip="$(git rev-parse HEAD)"
+commit signed more
+assert_equals "0|" "$(hook "$(git rev-parse HEAD)" "$tip")" \
+  "the unsigned commit below the remote tip is not this push's"
+cd "$WORK/repo" || exit 1
+
 echo ""
 echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"
 [[ "$TESTS_FAILED" -eq 0 ]]
