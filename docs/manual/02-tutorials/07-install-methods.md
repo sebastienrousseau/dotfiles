@@ -6,10 +6,30 @@ render_with_liquid: false
 
 # Install methods
 
-## Pre-built release archive (`dot` CLI only)
+## With mise
+
+mise installs the release archive (below) and checks its GitHub
+attestation; since v0.2.568 the archive is the whole chezmoi source,
+with `install.sh` inside, so it is applied where mise put it. The pin
+lives in mise's global config, and `dot system update` moves it to the
+newest release and applies that, with no git involved:
+
+```bash
+mise use -g --pin 'github:sebastienrousseau/dotfiles[asset_pattern=dot-*.tar.gz,minimum_release_age=0s]@0.2.568'
+SOURCE_DIR="$(mise where github:sebastienrousseau/dotfiles)"
+bash "$SOURCE_DIR/install.sh"
+```
+
+Add `--provision` to the last line for the toolchain. A checkout at
+`~/.dotfiles` is left alone: it stays a development tree, and what this
+machine runs no longer follows its branch. To try uncommitted work
+there, apply it explicitly: `dot config apply --source ~/.dotfiles`.
+
+## Pre-built release archive
 
 Every tag publishes `dot-<version>.tar.gz` and `.zip` with the
 dispatcher, `lib/dot`, the bundled plugins and runtime scripts, the
+whole chezmoi source (`defaults/`) with `install.sh`, the
 man page, zsh / bash / fish completions,
 and a `Makefile` honouring the usual install prefix and staging
 directory. The archive

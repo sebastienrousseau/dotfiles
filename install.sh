@@ -475,11 +475,11 @@ clone_verified_source() {
   echo "   Verified the signed release tag $tag."
 }
 
-# deploy_source <want_minimal>: apply from the local source, the legacy
-# location, or a fresh, signature-verified clone of release $VERSION.
+# deploy_source <want_minimal>: apply from the local source (a checkout or mise's
+# install), the legacy location, or a signature-verified clone of release $VERSION.
 deploy_source() {
   local tag
-  if [[ -d "$SOURCE_DIR/.git" ]]; then
+  if [[ -d "$SOURCE_DIR/.git" || -f "$SOURCE_DIR/.chezmoiroot" ]]; then
     echo "   Applying from local source: $SOURCE_DIR"
   elif [[ -d "$LEGACY_SOURCE_DIR/.git" ]]; then
     echo "   Migrating from legacy source: $LEGACY_SOURCE_DIR"
@@ -550,7 +550,7 @@ bootstrap_tools() {
 backup_existing() {
   step "Backing up existing dotfiles..."
   BACKUP_DIR="$HOME/.dotfiles.bak.$(date +"%Y%m%d_%H%M%S")"
-  if [[ -d "$SOURCE_DIR/.git" ]]; then
+  if [[ -d "$SOURCE_DIR/.git" || -f "$SOURCE_DIR/.chezmoiroot" ]]; then
     ensure_chezmoi_source "$SOURCE_DIR"
   elif [[ -d "$LEGACY_SOURCE_DIR/.git" ]]; then
     ensure_chezmoi_source "$LEGACY_SOURCE_DIR"
