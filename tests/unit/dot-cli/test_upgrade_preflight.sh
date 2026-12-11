@@ -34,6 +34,7 @@ set -euo pipefail
 source "$1/lib/dot/ui.sh"
 source "$1/lib/dot/preflight.sh"
 source "$1/plugins/system/libexec/system/upgrade.sh"
+source "$1/lib/dot/mise-source.sh"
 require_source_dir() { printf '%s\n' "$UPGRADE_FIXTURE"; }
 has_command() { return 1; }
 chezmoi() {

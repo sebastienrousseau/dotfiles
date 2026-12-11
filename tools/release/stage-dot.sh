@@ -35,21 +35,30 @@ for file in "$repo_root"/bin/dot-*; do
 done
 cp "$repo_root/bin/dot.ps1" "$dest/bin/"
 cp "$repo_root/tools/release/Makefile.dist" "$dest/Makefile"
+# stage_source SRC DEST: the whole chezmoi source (defaults/, which
+# .chezmoiroot names) and the installer with its provisioning scripts, so a
+# release unpacked by mise (github:sebastienrousseau/dotfiles) is a source
+# chezmoi applies from. A checkout copies its tracked files only (no
+# .DS_Store or build output); any other tree is copied whole.
+stage_source() {
+  if git -C "$1" rev-parse --is-inside-work-tree >/dev/null 2>&1; then
+    (cd "$1" && git ls-files -z -- defaults install install.sh | tar --null -T - -cf -) |
+      tar -xf - -C "$2"
+  else
+    cp -R "$1/defaults" "$1/install" "$1/install.sh" "$2/"
+  fi
+}
+
 # stage_tree SRC DEST: the licences and readme, the libraries, scripts,
 # bundled plugins (P2.1), security data, docs, the startup bench dot doctor
-# runs, and the defaults the CLI reads at run time;
-# .chezmoiroot points the readers at defaults/, as in a checkout, and
-# defaults/dot_config/dotfiles keeps its name, which every reader expects.
+# runs, and the chezmoi source (stage_source).
 stage_tree() {
   cp -R "$1/lib/dot" "$2/lib/"
   cp -R "$1/scripts" "$1/plugins" "$1/security" "$1/docs" "$2/"
   mkdir -p "$2/benches"
   cp "$1/benches/bench.sh" "$2/benches/"
-  mkdir -p "$2/defaults/dot_config"
   cp "$1/.chezmoiroot" "$1/LICENSE-APACHE" "$1/LICENSE-MIT" "$1/README.md" "$1/CHANGELOG.md" "$2/"
-  cp "$1/defaults/.chezmoidata.toml" "$2/defaults/"
-  cp -R "$1/defaults/.chezmoidata" "$1/defaults/.chezmoitemplates" "$1/defaults/dot_claude" "$2/defaults/"
-  cp -R "$1/defaults/dot_config/dotfiles" "$2/defaults/dot_config/"
+  stage_source "$1" "$2"
 }
 stage_tree "$repo_root" "$dest"
 # stage_completions SRC SHARE: generate the five completions under
