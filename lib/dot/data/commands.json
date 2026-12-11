@@ -278,12 +278,17 @@
     {
      "spelling": "ai update",
      "effect": "write",
-     "summary": "Upgrade agent CLIs",
+     "summary": "Move AI tool pins to their newest releases and install them",
      "built": true,
      "flags": [
       {
        "long": "check",
        "summary": "List the pins with a newer release; change nothing"
+      },
+      {
+       "long": "yes",
+       "short": "y",
+       "summary": "Update every installed AI tool without asking"
       }
      ]
     },
@@ -320,12 +325,10 @@
        "cline",
        "kimi",
        "agy",
-       "sgpt",
        "ollama",
        "opencode",
        "aider",
        "autohand",
-       "vibe",
        "qwen"
       ]
      },
@@ -356,12 +359,10 @@
        "cline",
        "kimi",
        "agy",
-       "sgpt",
        "ollama",
        "opencode",
        "aider",
        "autohand",
-       "vibe",
        "qwen"
       ]
      },

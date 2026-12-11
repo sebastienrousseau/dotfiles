@@ -54,7 +54,7 @@ Install, route and run coding agents.
 |---------|-------------|-----|
 | `dot ai list` | Installed agents | `dot ai tools` |
 | `dot ai install` | Install agents |  |
-| `dot ai update` | Upgrade agent CLIs |  |
+| `dot ai update` | Move AI tool pins to their newest releases and install them |  |
 | `dot ai start` | Start an agent | `dot ai chat` |
 | `dot ai send` | Give a background agent text and submit it |  |
 | `dot ai wait` | Wait until a background agent stops working |  |

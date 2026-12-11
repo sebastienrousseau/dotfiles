@@ -53,8 +53,8 @@ done
 test_start "installed_missing_and_uninstallable_tools_are_told_apart"
 assert_contains "✓ Claude Code" "$(tr -s ' ' <<<"$OUT")" "claude, on PATH, is installed"
 assert_contains "Codex CLI not installed" "$(tr -s ' ' <<<"$OUT")" "codex is missing"
-assert_contains "Mistral Vibe not installed (no installer for this platform)" "$(tr -s ' ' <<<"$OUT")" \
-  "vibe has no installer, so it is not offered"
+assert_not_contains "no installer for this platform" "$(tr -s ' ' <<<"$OUT")" \
+  "every roster tool has an installer (sgpt and vibe, which had none, left the roster)"
 
 test_start "without_gum_it_prints_how_to_install"
 assert_contains "dot ai install" "$OUT" "the tip names the installing command"

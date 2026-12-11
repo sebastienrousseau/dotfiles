@@ -36,7 +36,7 @@ file is stale. `dot help <command>` shows one command and its flags.
 | `dot agent card check` | Check the card against the A2A spec |
 | `dot ai list` | Installed agents |
 | `dot ai install` | Install agents |
-| `dot ai update` | Upgrade agent CLIs |
+| `dot ai update` | Move AI tool pins to their newest releases and install them |
 | `dot ai start` | Start an agent |
 | `dot ai run` | Run an agent once |
 | `dot ai gateway serve` | Run the gateway in the foreground |

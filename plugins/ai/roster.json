@@ -157,21 +157,6 @@
       "chat": true
     },
     {
-      "name": "sgpt",
-      "bin": "sgpt",
-      "aliases": [],
-      "title": "Shell-GPT",
-      "summary": "ChatGPT for the shell",
-      "group": "general",
-      "role": "agent",
-      "processes": [
-        "sgpt"
-      ],
-      "package": "",
-      "native": "",
-      "chat": true
-    },
-    {
       "name": "ollama",
       "bin": "ollama",
       "aliases": [],
@@ -229,21 +214,6 @@
         "autohand"
       ],
       "package": "npm:autohand-cli",
-      "native": "",
-      "chat": true
-    },
-    {
-      "name": "vibe",
-      "bin": "vibe",
-      "aliases": [],
-      "title": "Mistral Vibe",
-      "summary": "Mistral's coding agent",
-      "group": "coding",
-      "role": "coding",
-      "processes": [
-        "vibe"
-      ],
-      "package": "",
       "native": "",
       "chat": true
     },

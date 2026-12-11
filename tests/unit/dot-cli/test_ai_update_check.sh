@@ -4,9 +4,9 @@
 # shellcheck disable=SC1090,SC1091,SC2016
 # `dot ai update --check` lists the AI CLIs whose [ai_tools] pin has a newer
 # release and changes nothing; `dot system update` reads its pin report from
-# it instead of loading the ai plugin's installer (P2.2 edge 5b). The updater
-# is a sandbox stand-in that only records it ran: the real one upgrades brew,
-# npm globals and the native agents.
+# it instead of loading the ai plugin's installer (P2.2 edge 5b). The old
+# ai-update script is a sandbox stand-in that records whether it ran: plain
+# `dot ai update` now updates the roster (test_ai_update_roster.sh) instead.
 set -uo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -38,7 +38,7 @@ TOML
 update() {
   rm -f "$WORK/updater.log"
   RC=0
-  OUT="$(PATH="$WORK/bin:/usr/bin:/bin" bash -c '
+  OUT="$(HOME="$WORK/home" PATH="$WORK/bin:/usr/bin:/bin" bash -c '
     set -euo pipefail
     source "$1/lib/dot/utils.sh"
     source "$1/plugins/ai/libexec/ai/ai-commands.sh"
@@ -68,10 +68,11 @@ update --check codex
 assert_equals "2" "$RC" "a word after --check is a usage error"
 assert_file_not_exists "$WORK/updater.log" "and nothing is updated"
 
-test_start "update_without_check_runs_the_updater"
+test_start "update_without_check_updates_the_roster"
 update --yes
-assert_equals "updater ran: --yes" "$(cat "$WORK/updater.log" 2>/dev/null)" \
-  "plain update still hands its words to the updater"
+assert_equals "0" "$RC" "with nothing installed, update succeeds"
+assert_contains "nothing installed to update" "$OUT" "it walks the roster"
+assert_file_not_exists "$WORK/updater.log" "not the old ai-update script"
 
 # The pin step of `dot system update`: upgrade.sh asks `dot ai update --check`
 # through the dot it runs (DOT_SYSTEM_DOT), so it loads no ai plugin code.

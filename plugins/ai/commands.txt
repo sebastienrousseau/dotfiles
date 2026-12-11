@@ -11,7 +11,7 @@ obj|ai inventory|show||installed agents and versions
 obj|ai policy|show||the enforced AI policy
 cmd|ai list|@ai list|read|Installed agents
 cmd|ai install|@ai install|write|Install agents
-cmd|ai update|@ai update|write|Upgrade agent CLIs
+cmd|ai update|@ai update|write|Move AI tool pins to their newest releases and install them
 cmd|ai start|@ai start|write|Start an agent
 cmd|ai run|@ai run|write|Run an agent once
 cmd|ai gateway serve|@ai gateway serve|read|Run the gateway in the foreground
@@ -30,13 +30,16 @@ cmd|ai pattern export|@ai pattern export|read|Write patterns as herdr-core templ
 cmd|ai send|@ai send|write|Give a background agent text and submit it
 cmd|ai wait|@ai wait|read|Wait until a background agent stops working
 run|ai install --interactive|@ai install --interactive||
+run|ai run sgpt|@ai run sgpt||
+run|ai run vibe|@ai run vibe||
 flag|ai update|check|||List the pins with a newer release; change nothing
+flag|ai update|yes|y||Update every installed AI tool without asking
 flag|ai start|bg|||In its own terminal (herdr-core or tmux)
 flag|ai start|name||name|With --bg: its name (default <agent>-<n>)
 flag|ai start|cwd||dir|With --bg: the directory it starts in
-arg|ai start|claude codex copilot goose crush amp continue cline kimi agy sgpt ollama opencode aider autohand vibe qwen||
+arg|ai start|claude codex copilot goose crush amp continue cline kimi agy ollama opencode aider autohand qwen||
 flag|ai run|style|p|pattern|Steering pattern (--pattern is the old name)
-arg|ai run|claude codex copilot goose crush amp continue cline kimi agy sgpt ollama opencode aider autohand vibe qwen||
+arg|ai run|claude codex copilot goose crush amp continue cline kimi agy ollama opencode aider autohand qwen||
 flag|ai check|on||host|Run the check on a host in fleet.toml
 flag|ai cost show|by||group|Group by agent, host, day, model or session (default agent)
 flag|ai cost show|session||id|One session (an id or a unique prefix), by model

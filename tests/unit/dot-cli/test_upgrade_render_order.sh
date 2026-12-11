@@ -72,7 +72,7 @@ assert_contains "STEP pins ok 1 newer release" "$out" "the check runs as a step 
 
 test_start "pin_bumps_are_listed_after_the_render"
 assert_contains "INFO Pin bump codex 0.162.1 -> 0.163.0" "$(after "$out")" "each bump is listed once the renderer is done"
-assert_contains "[ai_tools]" "$(after "$out")" "and says where the pins are edited"
+assert_contains "dot ai update moves them" "$(after "$out")" "and names the command that moves the pins"
 
 test_start "no_bump_no_list"
 : >"$WORK/bumps.txt"
