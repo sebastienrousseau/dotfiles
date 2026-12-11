@@ -609,12 +609,6 @@
      "until": "0.2.538"
     },
     {
-     "name": "sgpt",
-     "target": "ai run sgpt",
-     "kind": "removed",
-     "until": "0.2.538"
-    },
-    {
      "name": "ollama",
      "target": "ai run ollama",
      "kind": "removed",
@@ -635,12 +629,6 @@
     {
      "name": "autohand",
      "target": "ai run autohand",
-     "kind": "removed",
-     "until": "0.2.538"
-    },
-    {
-     "name": "vibe",
-     "target": "ai run vibe",
      "kind": "removed",
      "until": "0.2.538"
     },

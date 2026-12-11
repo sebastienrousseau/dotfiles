@@ -144,14 +144,79 @@ out="$(lib 'install_amp_native() { echo "native amp" >>"$CALLS"; mkdir -p "$HOME
 assert_contains "rc=0" "$out" "amp updates"
 assert_equals "native amp" "$(cat "$CALLS")" "through the installer dot ai install runs"
 
+test_start "a_latest_equal_to_the_pin_moves_nothing"
+reset
+out="$(lib 'ai_update_tool copilot' MISE_SAME="$(pin_of npm:@github/copilot)")"
+assert_contains "rc=0" "$out" "copilot is up to date"
+assert_not_contains "chezmoi apply" "$(cat "$CALLS")" "an equal release is not a move"
+assert_not_contains " -> " "$out" "and none is reported"
+
+test_start "a_failed_deploy_fails_the_update"
+reset
+cat >"$WORK/bin/chezmoi-fail" <<'STUB'
+#!/usr/bin/env bash
+case "$1" in source-path) printf '%s\n' "$STUB_SOURCE" ;; apply) exit 1 ;; *) exit 1 ;; esac
+STUB
+chmod +x "$WORK/bin/chezmoi-fail"
+out="$(lib 'chezmoi() { "$CHEZMOI_STUB" "$@"; }; ai_update_tool codex' CHEZMOI_STUB="$WORK/bin/chezmoi-fail")"
+assert_contains "rc=1" "$out" "codex is not updated when conf.d cannot be deployed"
+assert_not_contains "mise install" "$(cat "$CALLS")" "and nothing is installed"
+assert_not_contains " -> " "$out" "nor a move reported"
+
+test_start "a_package_without_a_pin_fails"
+out="$(lib '_ai_update_mise npm:not-pinned')"
+assert_contains "rc=1" "$out" "an unpinned package is not updated"
+assert_contains "no pinned version in [ai_tools]" "$out" "and says why"
+
+test_start "pin_rewrite_leaves_the_file_when_it_cannot"
+printf '[tools]\nother = "1"\n' >"$WORK/pins.toml"
+out="$(lib "_ai_pin_rewrite '$WORK/pins.toml' '[tools]' codex 2.0.0")"
+assert_contains "rc=1" "$out" "a key that is not there is a failure"
+assert_equals "$(printf '[tools]\nother = "1"')" "$(cat "$WORK/pins.toml")" "and the file is untouched"
+assert_equals "" "$(find "$WORK" -maxdepth 1 -name 'pins.toml.*')" "with no temp file left"
+mkdir -p "$WORK/ro" && printf '[tools]\ncodex = "1"\n' >"$WORK/ro/pins.toml" && chmod 555 "$WORK/ro"
+out="$(lib "_ai_pin_rewrite '$WORK/ro/pins.toml' '[tools]' codex 2.0.0")"
+chmod 755 "$WORK/ro"
+assert_contains "rc=1" "$out" "an unwritable directory is a failure"
+assert_equals 'codex = "1"' "$(sed -n 2p "$WORK/ro/pins.toml")" "and the pin is unchanged"
+
+test_start "a_missing_prerequisite_skips_the_tool"
+out="$(lib 'PATH="$HOME/nowhere"; ai_update_tool codex')"
+assert_contains "rc=2" "$out" "no mise: codex is skipped, not failed"
+out="$(lib 'install_amp_native() { echo ran >>"$CALLS"; }; PATH="$HOME/nowhere"; ai_update_tool amp')"
+assert_contains "rc=2" "$out" "no curl: amp is skipped"
+assert_equals "" "$(cat "$CALLS")" "and its installer is not run"
+
 test_start "update_targets_installed_tools_by_name"
 out="$(lib 'ai_update_todo nope')"
 assert_contains "not a roster tool" "$out" "an unknown name is refused"
+assert_contains "rc=1" "$out" "with a failure"
 out="$(lib 'ai_update_todo codex')"
 assert_contains "not installed — dot ai install codex" "$out" "a missing tool points at install"
-out="$(lib 'mkdir -p "$HOME/.local/bin"; printf "#!/bin/sh\n" >"$HOME/.local/bin/corralctl"; chmod +x "$HOME/.local/bin/corralctl"
-  todo=(); ai_update_todo all; echo "todo=${todo[*]}"')"
+assert_contains "rc=1" "$out" "with a failure"
+INSTALL_CORRAL='mkdir -p "$HOME/.local/bin"; printf "#!/bin/sh\n" >"$HOME/.local/bin/corralctl"; chmod +x "$HOME/.local/bin/corralctl"'
+out="$(lib "$INSTALL_CORRAL"'; todo=(); ai_update_todo corralctl; echo "rc1=$? todo=${todo[*]}"')"
+assert_contains "rc1=0 todo=corralctl" "$out" "an installed tool is the whole todo"
+out="$(lib "$INSTALL_CORRAL"'; todo=(); ai_update_todo all; echo "todo=${todo[*]}"')"
 assert_contains "corralctl" "$out" "suite tools are updated too, not only agents"
+out="$(lib 'rm -rf "$HOME/.local/bin"; todo=(); ai_update_todo all')"
+assert_contains "nothing installed to update" "$out" "an empty roster says so"
+assert_contains "rc=1" "$out" "and has nothing to do"
+
+test_start "update_each_reports_and_counts_failures"
+CMDS='source "$1/plugins/ai/libexec/ai/ai-commands.sh"; '
+out="$(lib "$CMDS"'ai_update_tool() { [[ "$1" != bad ]]; }; _ai_update_each good')"
+assert_contains "rc=0" "$out" "all updated is success"
+out="$(lib "$CMDS"'ai_update_tool() { [[ "$1" != bad ]]; }; _ai_update_each good bad')"
+assert_contains "bad" "$(printf '%s\n' "$out" | grep 'update failed')" "the failed tool is reported"
+assert_contains "1 tool(s) not updated" "$out" "and counted"
+assert_contains "rc=1" "$out" "so the update fails"
+
+test_start "update_by_name_updates_that_tool"
+reset
+out="$(lib "$CMDS$INSTALL_CORRAL"'; ai_prepare() { :; }; _ai_update corralctl')"
+assert_contains "mise install" "$(cat "$CALLS")" "dot ai update corralctl installs its pin"
+assert_contains "rc=0" "$out" "and succeeds"
 
 echo ""
 echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"

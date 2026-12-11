@@ -253,8 +253,6 @@ cmd|ui select||read|Interactive picker for scripts
 cmd|ui run||write|Run a command with progress
 cmd|ui table show||read|Render rows as a table
 run|ai install --interactive|@ai install --interactive||
-run|ai run sgpt|@ai run sgpt||
-run|ai run vibe|@ai run vibe||
 run|cli list --available|@cli list --available||
 run|help --manual|manual||
 run|help --readme|docs||
@@ -348,12 +346,10 @@ alias|copilot|removed|ai run copilot|0.2.538
 alias|kimi|removed|ai run kimi|0.2.538
 alias|agy|removed|ai run agy|0.2.538
 alias|goose|removed|ai run goose|0.2.538
-alias|sgpt|removed|ai run sgpt|0.2.538
 alias|ollama|removed|ai run ollama|0.2.538
 alias|opencode|removed|ai run opencode|0.2.538
 alias|aider|removed|ai run aider|0.2.538
 alias|autohand|removed|ai run autohand|0.2.538
-alias|vibe|removed|ai run vibe|0.2.538
 alias|qwen|removed|ai run qwen|0.2.538
 alias|attestation|removed|attest|0.2.538
 alias|completion|removed|cli completion|0.2.538

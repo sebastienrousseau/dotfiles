@@ -220,12 +220,10 @@ An old name prints its new name. A deprecated one still runs until the release s
 | `dot kimi` | `dot ai run kimi` | 0.2.538 |
 | `dot agy` | `dot ai run agy` | 0.2.538 |
 | `dot goose` | `dot ai run goose` | 0.2.538 |
-| `dot sgpt` | `dot ai run sgpt` | 0.2.538 |
 | `dot ollama` | `dot ai run ollama` | 0.2.538 |
 | `dot opencode` | `dot ai run opencode` | 0.2.538 |
 | `dot aider` | `dot ai run aider` | 0.2.538 |
 | `dot autohand` | `dot ai run autohand` | 0.2.538 |
-| `dot vibe` | `dot ai run vibe` | 0.2.538 |
 | `dot qwen` | `dot ai run qwen` | 0.2.538 |
 | `dot attestation` | `dot attest` | 0.2.538 |
 | `dot completion` | `dot cli completion` | 0.2.538 |
