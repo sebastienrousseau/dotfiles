@@ -157,6 +157,11 @@ report="$(printf '%s\n' "$out" | tr -d '\033' | sed 's/\[[0-9;]*m//g' | grep -A1
 assert_equals "Ollama:      0.40.3|Pipx:        N/A" "$report" \
   "one line, the client version, not the word 'instance'"
 
+test_start "ai_update_linux_ollama_from_mise_is_left_to_its_pin"
+aiu Linux "mise-ollama" ""
+assert_equals "0" "$rc" "a pinned ollama on Linux is not a failure"
+assert_contains "pinned by mise" "$(printf '%s\n' "$out" | grep -A1 'Ollama (Manual Deployment)')" "the mise pin owns the version on Linux too"
+
 test_start "ai_update_linux_ollama_unsupported_arch_is_skipped"
 AIU_ARCH=riscv64 aiu Linux "ollama" ""
 assert_equals "0:yes" "$rc:$([[ "$out" == *"unsupported arch"* ]] && echo yes)" "an unknown arch skips ollama and the run succeeds"
