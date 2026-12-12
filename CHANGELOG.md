@@ -2,6 +2,12 @@
 
 This file documents all notable changes to this project.
 
+## v0.2.569 (2026-12-12)
+
+### Fixed
+
+- A mise-installed release applies again. The v0.2.568 archive left out five files outside `defaults/` that the man page and completion run scripts hash and run (`schemas/cli/flags.json`, `schemas/cli/domains.json`, `tools/docs/gen_manpages.py`, `tools/docs/gen_completions.py`, `tools/docs/man/dot.1.in`), so an apply from it stopped at `36-dot-manpages.sh` with "error calling include: open …/schemas/cli/flags.json: no such file or directory". The archive now carries them, and the release tests render every template from the staged archive with a dry-run apply.
+
 ## v0.2.568 (2026-12-12)
 
 ### Added
