@@ -19,6 +19,7 @@ This file documents all notable changes to this project.
 ### Fixed
 
 - `dot ai install codex` and `dot ai update` installed a second Codex: the roster said `npm:@openai/codex` while conf.d pins `codex`, so they ran `mise use -g npm:@openai/codex@…` and froze it in `~/.config/mise/config.toml`. The roster, `[ai_tools]` and conf.d all say `codex` (#1510).
+- The pre-push hook checks only the commits a push sends for signatures. A new branch was checked against all of history, so the 323 unsigned commits main kept from before signing was required blocked every new branch; it now checks what no remote-tracking ref holds, and a known remote tip still checks `<remote>..<local>` (#1513).
 - A release installed through mise is upgraded by `dot system update` without git, so it no longer stops at "Dotfiles branch … has no upstream" when `~/.dotfiles` sits on a local branch. A git checkout still follows its branch's upstream.
 
 ## v0.2.567 (2026-12-09)
