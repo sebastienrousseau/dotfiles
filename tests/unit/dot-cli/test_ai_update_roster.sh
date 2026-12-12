@@ -69,7 +69,10 @@ lib() {
   local snippet="$1" rc=0 out
   shift
   : >"$CALLS"
+  # The coverage harness's hooks pass through env -i, as in the alias tests.
   out="$(env -i HOME="$WORK/home" PATH="$WORK/bin:/usr/bin:/bin" NO_COLOR=1 CALLS="$CALLS" \
+    ${BASH_ENV:+BASH_ENV="$BASH_ENV"} ${PS4:+PS4="$PS4"} \
+    ${COV_TRACE_FILE:+COV_TRACE_FILE="$COV_TRACE_FILE"} ${COV_ROOT:+COV_ROOT="$COV_ROOT"} \
     CHECKOUT="$CHECKOUT" DEPLOYED="$DEPLOYED" STUB_SOURCE="$CHECKOUT/defaults" "$@" \
     bash -c 'source "$1/lib/dot/ui.sh"; source "$1/lib/dot/utils.sh"
       source "$1/plugins/ai/libexec/ai/ai-provision.sh"
