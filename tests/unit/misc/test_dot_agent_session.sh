@@ -209,15 +209,16 @@ if command -v zsh >/dev/null 2>&1; then
 fi
 
 test_start "fish_conf_fragment_syntax_and_interactive_wrappers"
-if command -v fish >/dev/null 2>&1; then
+if FISH_BIN="$(command -v fish)"; then
   fish -n "$FISH_FRAGMENT"
   assert_equals "0" "$?" "46-agent-session.fish has valid fish syntax"
+  # fish by its path: the PATH below has no /opt/homebrew/bin, where macOS keeps it.
   ln -sf "$SESSION_BIN" "$SANDBOX/bin/dot-agent-session"
   : >"$SANDBOX/tmux.log"
   MOCK_SERVER_UP=1 MOCK_SESSIONS="" DOT_AGENT_FORCE_TTY=1 TMUX="" \
     TMUX_LOG="$SANDBOX/tmux.log" DOT_AGENT_CONTINUUM_WAIT=0 \
     PATH="$SANDBOX/bin:/usr/bin:/bin" \
-    fish --no-config -i -c "cd '$SANDBOX/code/staticdatagen'; and source '$FISH_FRAGMENT'; and agy" >/dev/null 2>&1
+    "$FISH_BIN" --no-config -i -c "cd '$SANDBOX/code/staticdatagen'; and source '$FISH_FRAGMENT'; and agy" >/dev/null 2>&1
   assert_contains "tmux new-session -d -s staticdatagen" "$(cat "$SANDBOX/tmux.log")" "interactive fish wrapper routes agy through dot-agent-session"
 fi
 

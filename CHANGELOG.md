@@ -8,6 +8,7 @@ This file documents all notable changes to this project.
 
 - mise can install and upgrade the dotfiles. The release archive `dot-<version>.tar.gz` now carries the whole chezmoi source (`defaults/`, `install/`, `install.sh`), so `mise use -g --pin 'github:sebastienrousseau/dotfiles[asset_pattern=dot-*.tar.gz,minimum_release_age=0s]@0.2.568'` installs an attestation-checked release, and that release's own `install.sh`, run with `SOURCE_DIR="$(mise where github:sebastienrousseau/dotfiles)"`, applies it in place. On such a machine `dot system update` moves the mise pin to the newest release and applies it, with no git involved; `~/.dotfiles` stays a development checkout (`dot config apply --source ~/.dotfiles` applies work from it). See the manual's install methods.
 - `dot ai update [tool] [--yes]` updates every installed roster tool, agents and suite tools alike, by the route that installs it. A mise tool's pin moves to its newest release past mise's age gate in `[ai_tools]` and mise's conf.d together, in the dotfiles checkout (commit it); conf.d is deployed and `mise install` installs the pin. A native tool reruns its verified installer (#1510).
+- Fish gets the agent session wrapper zsh has (`conf.d/46-agent-session.fish`): interactive `agy`, `claude`, `codex` and `gemini` run through `dot-agent-session`, in a tmux session named after the repository (#1515).
 - `assert_not_contains` in `tests/framework/assertions.sh`. Suites that called it without defining it got "command not found" and counted nothing.
 
 ### Changed
@@ -20,6 +21,7 @@ This file documents all notable changes to this project.
 
 - `dot ai install codex` and `dot ai update` installed a second Codex: the roster said `npm:@openai/codex` while conf.d pins `codex`, so they ran `mise use -g npm:@openai/codex@…` and froze it in `~/.config/mise/config.toml`. The roster, `[ai_tools]` and conf.d all say `codex` (#1510).
 - The pre-push hook checks only the commits a push sends for signatures. A new branch was checked against all of history, so the 323 unsigned commits main kept from before signing was required blocked every new branch; it now checks what no remote-tracking ref holds, and a known remote tip still checks `<remote>..<local>` (#1513).
+- `test_nvim_palette.sh` skips Neovim 0.13's built-in `Ignore` group, and `test_reinit_prompt_keeps_identity.sh` runs `script -c` under bash when the login shell is Fish (#1515).
 - A release installed through mise is upgraded by `dot system update` without git, so it no longer stops at "Dotfiles branch … has no upstream" when `~/.dotfiles` sits on a local branch. A git checkout still follows its branch's upstream.
 
 ## v0.2.567 (2026-12-09)
