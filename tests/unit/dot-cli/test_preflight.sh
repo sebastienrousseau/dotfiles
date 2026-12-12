@@ -42,7 +42,7 @@ lib() {
     has_command() { command -v "$1" >/dev/null 2>&1; }
     source "$1/lib/dot/preflight.sh"
     source "$1/plugins/system/libexec/system/upgrade.sh"
-    _ai_mise_pkg() { case "$1" in codex) echo npm:@openai/codex ;; esac; }
+    _ai_mise_pkg() { case "$1" in codex) echo codex ;; esac; }
     _ai_in_scratch_dir() { "$@"; }
     ai_pinned_spec() { printf "%s@1.0.0\n" "$1"; }
     ai_pin_bumps() { :; }
@@ -338,7 +338,7 @@ assert_equals "rc=1" "$OUT" "no installer: status 1, no output"
 lib 'ai_install_method claude; echo " rc=$?"'
 assert_equals "native:install_claude_native rc=0" "$OUT" "native: status 0"
 lib 'ai_install_method codex; echo " rc=$?"'
-assert_equals "mise:npm:@openai/codex rc=0" "$OUT" "mise: status 0"
+assert_equals "mise:codex rc=0" "$OUT" "mise: status 0"
 
 test_start "native_install_without_curl_is_skipped"
 lib 'install_goose_native() { echo RAN; }; ai_install_tool goose; echo "rc=$?"'

@@ -298,7 +298,7 @@ test_fm_smoke_ai_bridge_prompt() { fm_smoke cl; }
 # 1 without contacting anything. Driven from one list so a newly added
 # provider cannot quietly skip the check.
 
-FM_AI_BRIDGES="cl claude codex copilot kimi agy goose sgpt ollama opencode aider autohand vibe qwen"
+FM_AI_BRIDGES="cl claude codex copilot kimi agy goose ollama opencode aider autohand qwen"
 
 fm_assert_bridge_usage() {
   local tool="$1"
@@ -323,12 +323,10 @@ test_fm_ai_bridge_copilot() { fm_assert_bridge_usage copilot; }
 test_fm_ai_bridge_kimi() { fm_assert_bridge_usage kimi; }
 test_fm_ai_bridge_agy() { fm_assert_bridge_usage agy; }
 test_fm_ai_bridge_goose() { fm_assert_bridge_usage goose; }
-test_fm_ai_bridge_sgpt() { fm_assert_bridge_usage sgpt; }
 test_fm_ai_bridge_ollama() { fm_assert_bridge_usage ollama; }
 test_fm_ai_bridge_opencode() { fm_assert_bridge_usage opencode; }
 test_fm_ai_bridge_aider() { fm_assert_bridge_usage aider; }
 test_fm_ai_bridge_autohand() { fm_assert_bridge_usage autohand; }
-test_fm_ai_bridge_vibe() { fm_assert_bridge_usage vibe; }
 test_fm_ai_bridge_qwen() { fm_assert_bridge_usage qwen; }
 
 test_fm_ai_bridge_every_routed_provider_refuses() {

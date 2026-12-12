@@ -37,12 +37,10 @@ _ai_invoke_provider() {
     continue | cn) cn -p "$full_prompt" || rc=$? ;;
     # Cline's one-shot auto-approves every tool unless told otherwise.
     cline) cline --auto-approve false "$full_prompt" || rc=$? ;;
-    sgpt) printf "%s" "$full_prompt" | sgpt --chat shell-gpt || rc=$? ;;
     ollama) printf "%s" "$full_prompt" | ollama run "${DOTFILES_OLLAMA_MODEL:-qwen3.5:4b}" || rc=$? ;;
     opencode) opencode run "$full_prompt" || rc=$? ;;
     aider) aider --message "$full_prompt" || rc=$? ;;
     autohand) autohand --prompt "$full_prompt" || rc=$? ;;
-    vibe) vibe --prompt "$full_prompt" || rc=$? ;;
     qwen) qwen --prompt "$full_prompt" || rc=$? ;;
     *)
       ui_err "Unsupported tool" "$tool"
@@ -74,10 +72,11 @@ _ai_oneshot() {
   run_ai_with_context "$tool" "$@"
 }
 
-# cmd_ai_update: `dot ai update` — update every AI tool past its pin
-# (mise core, npm and pipx globals, native agents, Ollama, LM Studio) with
-# the ai-update script. `dot update` keeps the AI CLIs at their pins and
-# lists the bumps instead; this is the explicit request to go beyond them.
+# cmd_ai_update: `dot ai update [--yes] [tool]` — update every installed
+# roster tool (or one) by the route that installs it: a mise tool's pin moves
+# to its newest gated release in the dotfiles checkout and is installed; a
+# native tool reruns its verified installer. `dot system update` keeps the AI
+# CLIs at their pins and lists the bumps; this is the request to move them.
 # `--check` changes nothing: it prints "<package> <pin> -> <latest>" for each
 # pin behind its latest release, which `dot system update` reports.
 cmd_ai_update() {
@@ -89,7 +88,41 @@ cmd_ai_update() {
     ai_pin_bumps
     return 0
   fi
-  exec bash "$(resolve_source_dir)/defaults/dot_local/bin/executable_ai-update" "$@"
+  _ai_update "$@"
+}
+
+# _ai_update [--yes] [tool]: update the installed roster tools (or one), each
+# by the route that installs it (ai-update.sh). Moving pins writes the
+# dotfiles checkout, so a bulk update asks once. Non-zero when any failed.
+_ai_update() {
+  local target="" arg
+  local -a todo=()
+  dot_apply_yes_flag "$@"
+  for arg in "$@"; do [[ "$arg" == -* ]] || target="${target:-$arg}"; done
+  ai_update_todo "${target:-all}" || return 0
+  ai_prepare "${todo[@]}" || return 1
+  if [[ "${target:-all}" == all ]] &&
+    ! dot_consent "Update ${#todo[@]} AI tool(s), moving their pins in the dotfiles checkout: ${todo[*]}?"; then
+    ui_info "AI roster" "nothing updated — rerun with --yes, or: dot ai update <tool>"
+    return 0
+  fi
+  _ai_update_each "${todo[@]}"
+}
+
+# _ai_update_each <bin>...: update and report each; non-zero when any failed.
+_ai_update_each() {
+  local b rc failed=0
+  for b in "$@"; do
+    rc=0
+    ai_update_tool "$b" || rc=$?
+    ai_update_report "$b" "$rc"
+    [[ "$rc" == 0 ]] || failed=$((failed + 1))
+  done
+  rm -f "${AI_STATUS_CACHE_FILE:-}" 2>/dev/null || true
+  [[ "$failed" == 0 ]] || {
+    ui_err "AI roster" "$failed tool(s) not updated"
+    return 1
+  }
 }
 
 # _ai_serve [stop|status|logs|setup] — the local Claude gateway. `serve`

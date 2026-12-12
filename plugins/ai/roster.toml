@@ -46,7 +46,7 @@ title = "Codex CLI"
 summary = "OpenAI's autonomous coding agent"
 group = "agents"
 role = "agent"
-package = "npm:@openai/codex"
+package = "codex"
 
 [[tool]]
 name = "copilot"
@@ -122,14 +122,6 @@ group = "general"
 role = "agent"
 
 [[tool]]
-name = "sgpt"
-bin = "sgpt"
-title = "Shell-GPT"
-summary = "ChatGPT for the shell"
-group = "general"
-role = "agent"
-
-[[tool]]
 name = "ollama"
 bin = "ollama"
 title = "Ollama"
@@ -166,14 +158,6 @@ summary = "Autonomous multi-file coding agent"
 group = "coding"
 role = "coding"
 package = "npm:autohand-cli"
-
-[[tool]]
-name = "vibe"
-bin = "vibe"
-title = "Mistral Vibe"
-summary = "Mistral's coding agent"
-group = "coding"
-role = "coding"
 
 [[tool]]
 name = "qwen"

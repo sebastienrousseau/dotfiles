@@ -112,8 +112,6 @@ called "cline --auto-approve false hello"
 test_start "stdin_style_providers_pipe_the_prompt"
 ai _ai_invoke_provider agy "hello"
 called "agy chat"
-ai _ai_invoke_provider sgpt "hello"
-called "sgpt --chat shell-gpt"
 ai _ai_invoke_provider ollama "hello"
 called "ollama run qwen3.5:4b"
 DOTFILES_OLLAMA_MODEL="custom-model:small" ai _ai_invoke_provider ollama "hello"
@@ -122,8 +120,6 @@ ai _ai_invoke_provider opencode "hello"
 called "opencode run hello"
 ai _ai_invoke_provider aider "hello"
 called "aider --message hello"
-ai _ai_invoke_provider vibe "hello"
-called "vibe --prompt hello"
 ai _ai_invoke_provider qwen "hello"
 called "qwen --prompt hello"
 ai _ai_invoke_provider autohand "hello"
@@ -141,6 +137,15 @@ test_start "retired_zai_is_rejected_with_rc2"
 ai _ai_invoke_provider zai "hello"
 assert_equals 2 "$RC" "rc"
 err_has "Unsupported tool" "error"
+
+# Dropped from the roster on 2026-12-11: dot ai could neither install nor
+# update them.
+test_start "retired_sgpt_and_vibe_are_rejected_with_rc2"
+for tool in sgpt vibe; do
+  ai _ai_invoke_provider "$tool" "hello"
+  assert_equals 2 "$RC" "$tool rc"
+  err_has "Unsupported tool" "$tool error"
+done
 
 test_start "a_failing_provider_propagates_its_exit_code"
 for pair in claude:claude continue:cn cline:cline; do
@@ -317,7 +322,7 @@ out_has "native:install_claude_native" "claude uses its native installer"
 ai_min ai_install_method kimi
 out_has "native:install_kimi_native" "kimi uses its native installer"
 ai_min ai_install_method codex
-out_has "mise:npm:@openai/codex" "codex installs through mise"
+out_has "mise:codex" "codex installs through mise"
 
 test_start "a_bulk_install_asks_first_and_installs_nothing_unattended"
 rm -f "$BIN/claude" "$BIN/goose"

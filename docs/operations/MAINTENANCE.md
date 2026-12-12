@@ -16,8 +16,13 @@ floated), and `--yes`
 answers every question. The AI CLIs stay at their `[ai_tools]` pins:
 `dot update` lists the newer releases it finds on each pin's major version
 (from `dot ai update --check`, which changes nothing; a new major is a
-migration to choose, not a bump), and `dot ai update` moves them past the
-pins. Topgrade, the
+migration to choose, not a bump). `dot ai update` moves them: for every
+installed roster tool it takes the newest release that clears mise's
+release-age gate, writes it to `[ai_tools]` and mise's conf.d together in
+the dotfiles checkout (yours to commit), deploys conf.d and runs
+`mise install`; a natively installed agent (claude, goose, amp, kimi, agy,
+herdr-core) reruns its verified installer. `dot ai update <tool>` updates
+one. Topgrade, the
 `~/.local/bin/update` script and the `update`/`upd` functions are gone;
 `chezmoi apply` deletes the script and the topgrade config. The `update`
 and `upd` forwarders were removed in 0.2.538: run `dot update`.

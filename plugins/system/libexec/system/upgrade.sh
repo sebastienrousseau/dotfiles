@@ -231,7 +231,7 @@ dot_upgrade_pin_report() {
   while IFS= read -r line; do
     ui_info "Pin bump" "$line"
   done <"$1"
-  ui_info "Pins" "move them by editing [ai_tools] in defaults/.chezmoidata.toml"
+  ui_info "Pins" "dot ai update moves them and installs the new releases"
 }
 
 # dot_upgrade_toolchain_steps [pin-list]: mise and system-package phases,
