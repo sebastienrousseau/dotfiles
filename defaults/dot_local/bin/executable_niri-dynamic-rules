@@ -1,0 +1,103 @@
+#!/usr/bin/env bash
+# SPDX-License-Identifier: Apache-2.0 OR MIT
+# Copyright (c) 2015-2026 Sebastien Rousseau
+# niri-dynamic-rules — Float, size, and center dynamic popups in niri.
+#
+# Static `window-rule` matchers miss popups whose title settles after map
+# (OAuth sign-in dialogs, browser extension popups). Inspired by
+# folke/dot's niri/scripts/dynamic-rules, rewritten in POSIX-friendly bash
+# with no fish dependency.
+#
+# Usage:
+#   niri-dynamic-rules                  Watch `niri msg --json event-stream`
+#   niri-dynamic-rules --match APP TITLE  Exit 0 if popup matches a rule, else 1
+#   niri-dynamic-rules --help           Show this help text
+
+set -euo pipefail
+
+# Default regex rules matched against "<app_id>:<title>".
+# Override via NIRI_DYNAMIC_RULE_FILTERS (newline-separated extended regexes).
+_niri_dynamic_filters() {
+  if [[ -n "${NIRI_DYNAMIC_RULE_FILTERS:-}" ]]; then
+    printf '%s\n' "$NIRI_DYNAMIC_RULE_FILTERS"
+    return 0
+  fi
+  cat <<'EOF'
+^(zen|firefox|google-chrome|chromium|brave-browser):Sign in.*(Google|GitHub|Apple|Microsoft).*
+^(zen|firefox|google-chrome|chromium|brave-browser):Extension:.*
+^(zen|firefox):Picture-in-Picture$
+EOF
+}
+
+_niri_dynamic_match() {
+  local key="${1}:${2}"
+  local filter
+  while IFS= read -r filter; do
+    [[ -z "$filter" ]] && continue
+    if [[ "$key" =~ $filter ]]; then
+      return 0
+    fi
+  done < <(_niri_dynamic_filters)
+  return 1
+}
+
+_niri_dynamic_apply() {
+  local id="$1"
+  local width="${NIRI_DYNAMIC_WIDTH:-30%}"
+  local height="${NIRI_DYNAMIC_HEIGHT:-60%}"
+  niri msg action move-window-to-floating --id "$id" >/dev/null
+  niri msg action set-window-width "$width" --id "$id" >/dev/null
+  niri msg action set-window-height "$height" --id "$id" >/dev/null
+  niri msg action center-window --id "$id" >/dev/null
+}
+
+_niri_dynamic_watch() {
+  command -v niri >/dev/null 2>&1 || {
+    echo "niri-dynamic-rules: niri not found in PATH" >&2
+    return 1
+  }
+  command -v jq >/dev/null 2>&1 || {
+    echo "niri-dynamic-rules: jq not found in PATH" >&2
+    return 1
+  }
+  local line id app title
+  niri msg --json event-stream |
+    jq -rc --unbuffered '
+      select(.WindowOpenedOrChanged)
+      | .WindowOpenedOrChanged.window
+      | [(.id | tostring), (.app_id // ""), (.title // "")]
+      | @tsv
+    ' |
+    while IFS=$'\t' read -r id app title; do
+      [[ -z "$id" ]] && continue
+      if _niri_dynamic_match "$app" "$title"; then
+        _niri_dynamic_apply "$id" || true
+      fi
+    done
+}
+
+main() {
+  case "${1:-}" in
+    -h | --help)
+      sed -n '4,14p' "$0" | sed 's/^# \{0,1\}//'
+      ;;
+    --match)
+      if [[ $# -ne 3 ]]; then
+        echo "usage: niri-dynamic-rules --match <app_id> <title>" >&2
+        return 2
+      fi
+      _niri_dynamic_match "$2" "$3"
+      ;;
+    --watch | "")
+      _niri_dynamic_watch
+      ;;
+    *)
+      echo "niri-dynamic-rules: unknown option: $1" >&2
+      return 2
+      ;;
+  esac
+}
+
+if [[ "${BASH_SOURCE[0]}" == "$0" ]]; then
+  main "$@"
+fi

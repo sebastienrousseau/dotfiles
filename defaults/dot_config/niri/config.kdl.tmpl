@@ -12,6 +12,8 @@
 {{- $themes := (includeTemplate "theme-subset" (dict "theme" $.theme) | fromToml).themes -}}
 {{- $themeName := includeTemplate "theme-name" (dict "theme" .theme "themes" $themes) -}}
 {{- $t := index $themes $themeName -}}
+{{- $perfMode := false -}}
+{{- if index .features "niri_perf_mode" -}}{{- $perfMode = true -}}{{- end -}}
 config-notification {
     disable-failed
 }
@@ -155,10 +157,22 @@ layout {
         urgent-color "{{ $t.ui.error }}"
     }
     shadow {
+{{- if $perfMode }}
+        off
+{{- else }}
         softness 15
         spread 5
         offset x=0 y=5
         color "{{ $t.term.bg }}70"
+{{- end }}
+    }
+    tab-indicator {
+        active-color "{{ $t.ui.accent }}"
+        inactive-color "{{ $t.ui.border }}"
+        urgent-color "{{ $t.ui.error }}"
+    }
+    insert-hint {
+        color "{{ $t.ui.accent }}80"
     }
     struts {
     }
@@ -184,6 +198,9 @@ spawn-at-startup "swayidle" "-w" "timeout" "300" "swaylock -f" "timeout" "600" "
 // Clipboard persistence — text and image history via cliphist
 spawn-at-startup "wl-paste" "--type" "text" "--watch" "cliphist" "store"
 spawn-at-startup "wl-paste" "--type" "image" "--watch" "cliphist" "store"
+
+// Dynamic popup watcher — floats/sizes/centers late-titled OAuth & extension popups
+spawn-at-startup "niri-dynamic-rules"
 
 environment {
   XDG_CURRENT_DESKTOP "niri"
@@ -284,11 +301,26 @@ window-rule {
     match app-id=r#"org.quickshell$"#
     open-floating true
 }
-// Visual focus hierarchy — dim unfocused windows
+// Visual focus hierarchy — dim unfocused windows{{ if not $perfMode }} with subtle niri 26.04 blur{{ end }}
 window-rule {
     match is-focused=false
     opacity 0.9
+{{- if not $perfMode }}
+    background-effect {
+        blur true
+    }
+{{- end }}
 }
+{{- if not $perfMode }}
+
+// Native background blur for launcher and DMS overlay surfaces (niri 26.04+)
+layer-rule {
+    match namespace="^(launcher|dms:.*)$"
+    background-effect {
+        blur true
+    }
+}
+{{- end }}
 // Block sensitive apps from screen capture
 window-rule {
     match app-id=r#"^org\.keepassxc\.KeePassXC$"#
@@ -310,6 +342,10 @@ debug {
 
 // Override to disable super+tab
 recent-windows {
+    highlight {
+        active-color "{{ $t.ui.accent }}"
+        urgent-color "{{ $t.ui.error }}"
+    }
     binds {
         Alt+Tab         { next-window scope="output"; }
         Alt+Shift+Tab   { previous-window scope="output"; }
@@ -318,11 +354,23 @@ recent-windows {
     }
 }
 
+{{- if .features.dms }}
 // Include dms files (colors owned by chezmoi, not dms/colors.kdl)
 include "dms/layout.kdl"
 include "dms/alttab.kdl"
 include "dms/binds.kdl"
 include "dms/outputs.kdl"
 include "dms/cursor.kdl"
-
 include "dms/windowrules.kdl"
+include "dms/wpblur.kdl"
+
+// Power-user DMS IPC keybindings (non-colliding with dms/binds.kdl)
+binds {
+    Mod+Shift+D hotkey-overlay-title="Theme: Toggle Light/Dark" { spawn "dms" "ipc" "call" "theme" "toggle"; }
+    Mod+Shift+G hotkey-overlay-title="Night Light: Toggle" { spawn "dms" "ipc" "call" "night" "toggle"; }
+    Mod+Shift+C hotkey-overlay-title="Color Picker: Copy Hex" { spawn "dms" "ipc" "call" "color-picker" "openInstant"; }
+    Mod+grave hotkey-overlay-title="Scratchpad: Toggle" { spawn "dms" "ipc" "call" "scratchpad" "toggle"; }
+    Mod+Shift+grave hotkey-overlay-title="Scratchpad: Move Window" { spawn "dms" "ipc" "call" "scratchpad" "move"; }
+    Mod+Shift+O hotkey-overlay-title="Displays: Cycle Profile" { spawn "dms" "ipc" "call" "outputs" "cycleProfile"; }
+}
+{{- end }}

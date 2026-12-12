@@ -1,0 +1,12 @@
+# SPDX-License-Identifier: Apache-2.0 OR MIT
+# Copyright (c) 2015-2026 Sebastien Rousseau
+# Matugen configuration for wallpaper-driven dynamic theming (Linux / niri).
+# Inspired by dhrruvsharma/shell; keeps chezmoi/DMS ownership boundaries clean.
+
+[config]
+prefer = "darkness"
+
+[templates.niri]
+input_path = "~/.config/matugen/templates/niri.kdl"
+output_path = "~/.config/niri/dms/colors.kdl"
+post_hook = "niri msg action load-config-file >/dev/null 2>&1 || true"
