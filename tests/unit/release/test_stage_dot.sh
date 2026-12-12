@@ -45,6 +45,23 @@ else
   ((TESTS_PASSED++)) || true
   echo "  SKIP: chezmoi not installed"
 fi
+# An apply renders every template, run scripts included, and some of those
+# hash or run files outside defaults/ (36-dot-manpages, 37-dot-completions).
+# v0.2.568 shipped without them, and its mise install failed to apply.
+test_start "stage_bundle_renders_every_template"
+if command -v chezmoi >/dev/null 2>&1; then
+  mkdir -p "$tmp/render-home"
+  : >"$tmp/render-home/chezmoi.toml"
+  rendered=0
+  HOME="$tmp/render-home" chezmoi --config "$tmp/render-home/chezmoi.toml" --source "$tmp/bundle" \
+    --destination "$tmp/render-home" --no-tty apply --dry-run --force </dev/null >"$tmp/render.log" 2>&1 || rendered=$?
+  assert_equals "0|" "$rendered|$(grep -m1 'chezmoi:' "$tmp/render.log" || true)" \
+    "a dry-run apply from the bundle renders every template" || true
+  [[ "$rendered" == 0 ]] || sed -n 1,3p "$tmp/render.log"
+else
+  ((TESTS_PASSED++)) || true
+  echo "  SKIP: chezmoi not installed"
+fi
 # stage_source from a git checkout takes its tracked files only; any other
 # tree is copied whole. Run against fixtures, so it holds wherever this test
 # runs (the mutation runner's copy of the repository is not a git checkout).
@@ -54,17 +71,26 @@ mkdir -p "$fixture/defaults" "$fixture/install"
 printf 'a\n' >"$fixture/defaults/dot_a"
 printf 'b\n' >"$fixture/install/b.sh"
 printf 'i\n' >"$fixture/install.sh"
+inputs=(schemas/cli/flags.json schemas/cli/domains.json tools/docs/gen_manpages.py tools/docs/gen_completions.py tools/docs/man/dot.1.in)
+for input in "${inputs[@]}"; do
+  mkdir -p "$fixture/${input%/*}" && printf 'x\n' >"$fixture/$input"
+done
+printf 'not shipped\n' >"$fixture/tools/docs/other.py"
 git -C "$fixture" init -q
-git -C "$fixture" add defaults install install.sh
+git -C "$fixture" add defaults install install.sh schemas tools
 printf 'junk\n' >"$fixture/defaults/.DS_Store"
 mkdir -p "$tmp/from-git" "$tmp/from-tree"
 bash -c 'source "$1"; stage_source "$2" "$3"' _ "$REPO_ROOT/tools/release/stage-source.sh" "$fixture" "$tmp/from-git"
-assert_equals "defaults/dot_a install.sh install/b.sh" \
+assert_equals "defaults/dot_a install.sh install/b.sh schemas/cli/domains.json schemas/cli/flags.json tools/docs/gen_completions.py tools/docs/gen_manpages.py tools/docs/man/dot.1.in" \
   "$(cd "$tmp/from-git" && find . -type f | sed 's|^\./||' | sort | tr '\n' ' ' | sed 's/ $//')" \
   "a checkout stages its tracked files, not the untracked .DS_Store"
 rm -rf "$fixture/.git"
 bash -c 'source "$1"; stage_source "$2" "$3"' _ "$REPO_ROOT/tools/release/stage-source.sh" "$fixture" "$tmp/from-tree"
 assert_file_exists "$tmp/from-tree/defaults/.DS_Store" "a tree that is not a checkout is copied whole"
+test_start "stage_source_copies_apply_inputs_from_a_tree"
+assert_equals "schemas/cli/domains.json schemas/cli/flags.json tools/docs/gen_completions.py tools/docs/gen_manpages.py tools/docs/man/dot.1.in" \
+  "$(cd "$tmp/from-tree" && find schemas tools -type f 2>/dev/null | sort | tr '\n' ' ' | sed 's/ $//')" \
+  "a tree stages the apply inputs, and only those, outside defaults/"
 
 for path in install.sh install/lib/provision.sh defaults/.chezmoi.toml.tmpl; do
   test_start "stage_contains_${path//\//_}"
