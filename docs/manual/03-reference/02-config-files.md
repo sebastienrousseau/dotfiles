@@ -182,7 +182,7 @@ lockfile = true
 
 [tools]
 node = "26.13.1"
-go = "1.26.11"
+go = "1.26.12"
 bun = "1.3.10"
 starship = "1.24.2"
 sops = "3.13.3"

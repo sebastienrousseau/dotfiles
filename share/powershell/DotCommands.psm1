@@ -1612,9 +1612,9 @@ function Uninstall-DotConfig {
 function Update-DotAi {
     <#
     .SYNOPSIS
-    Upgrade agent CLIs
+    Move AI tool pins to their newest releases and install them
     .DESCRIPTION
-    Runs `dot ai update`: Upgrade agent CLIs. Effect: write; arguments pass through.
+    Runs `dot ai update`: Move AI tool pins to their newest releases and install them. Effect: write; arguments pass through.
     #>
     [CmdletBinding()]
     param([Parameter(ValueFromRemainingArguments = $true)] [string[]] $Arguments = @())

@@ -229,12 +229,10 @@ bash scripts/qa/check-feature-matrix.sh
 | `dot kimi` → `dot ai run kimi` | (usage without prompt) | `test_fm_ai_bridge_kimi` | `help:ai` | `examples/example-dot-ai.sh` | `docs/manual/03-reference/01-dot-cli.md` | regression |
 | `dot agy` → `dot ai run agy` | (usage without prompt) | `test_fm_ai_bridge_agy` | `help:ai` | `examples/example-dot-ai.sh` | `docs/manual/03-reference/01-dot-cli.md` | regression |
 | `dot goose` → `dot ai run goose` | (usage without prompt) | `test_fm_ai_bridge_goose` | `help:ai` | `examples/example-dot-ai.sh` | `docs/manual/command-index.md` | regression |
-| `dot sgpt` → `dot ai run sgpt` | (usage without prompt) | `test_fm_ai_bridge_sgpt` | `help:ai` | `examples/example-dot-ai.sh` | `docs/manual/03-reference/01-dot-cli.md` | regression |
 | `dot ollama` → `dot ai run ollama` | (usage without prompt) | `test_fm_ai_bridge_ollama` | `help:ai` | `examples/example-dot-ai.sh` | `docs/manual/03-reference/01-dot-cli.md` | regression |
 | `dot opencode` → `dot ai run opencode` | (usage without prompt) | `test_fm_ai_bridge_opencode` | `help:ai` | `examples/example-dot-ai.sh` | `docs/manual/03-reference/01-dot-cli.md` | regression |
 | `dot aider` → `dot ai run aider` | (usage without prompt) | `test_fm_ai_bridge_aider` | `help:ai` | `examples/example-dot-ai.sh` | `docs/manual/03-reference/01-dot-cli.md` | regression |
 | `dot autohand` → `dot ai run autohand` | (usage without prompt) | `test_fm_ai_bridge_autohand` | `help:ai` | `examples/example-dot-ai.sh` | `docs/manual/command-index.md` | regression |
-| `dot vibe` → `dot ai run vibe` | (usage without prompt) | `test_fm_ai_bridge_vibe` | `help:ai` | `examples/example-dot-ai.sh` | `docs/manual/command-index.md` | regression |
 | `dot qwen` → `dot ai run qwen` | (usage without prompt) | `test_fm_ai_bridge_qwen` | `help:ai` | `examples/example-dot-ai.sh` | `docs/manual/command-index.md` | regression |
 | `dot cl` → `dot ai run claude` | --style / --pattern / -p <name> (unknown pattern exits 1) | `test_fm_ai_bridge_style` | `help:ai` | `examples/example-dot-ai.sh` | `docs/manual/03-reference/01-dot-cli.md` | regression |
 | `dot cl` → `dot ai run claude` | "<prompt>" with an installed tool | `test_fm_smoke_ai_bridge_prompt` | `help:ai` | `examples/example-dot-ai.sh` | `docs/manual/03-reference/01-dot-cli.md` | **smoke** — performs a paid LLM round-trip (network) |

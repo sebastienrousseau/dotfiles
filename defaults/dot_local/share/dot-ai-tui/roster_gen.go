@@ -19,10 +19,8 @@ var roster = []tool{
 	{name: "opencode", bin: "opencode", group: "coding"},
 	{name: "aider", bin: "aider", group: "coding"},
 	{name: "autohand", bin: "autohand", group: "coding"},
-	{name: "vibe", bin: "vibe", group: "coding"},
 	{name: "qwen", bin: "qwen", group: "coding"},
 	{name: "agy", bin: "agy", group: "general"},
-	{name: "sgpt", bin: "sgpt", group: "general"},
 	{name: "ollama", bin: "ollama", group: "local"},
 	{name: "corralctl", bin: "corralctl", group: "ecosystem"},
 	{name: "passmcp", bin: "passmcp", group: "ecosystem"},
@@ -59,6 +57,4 @@ var rosterRoles = map[string]string{
 	"passmcp-reporting": "mcp",
 	"passmcp-server":    "mcp",
 	"qwen":              "coding",
-	"sgpt":              "agent",
-	"vibe":              "coding",
 }

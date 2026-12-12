@@ -57,7 +57,7 @@ while IFS='=' read -r _bin _want; do
   [[ -n "$_bin" ]] || continue
   assert_equals "$_want" "$(_pkg "$_bin")" "$_bin maps to its mise package"
 done <<'MAP'
-codex=npm:@openai/codex
+codex=codex
 copilot=npm:@github/copilot
 crush=aqua:charmbracelet/crush
 aider=pipx:aider-chat[uvx_args=--python 3.12]

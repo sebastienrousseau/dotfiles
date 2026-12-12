@@ -19,6 +19,8 @@ _DOT_AI_PROVISION_LOADED=1
 _AI_PROVISION_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck source=ai-install.sh disable=SC1091
 source "$_AI_PROVISION_DIR/ai-install.sh"
+# shellcheck source=ai-update.sh disable=SC1091
+source "$_AI_PROVISION_DIR/ai-update.sh"
 
 # ai_install_method <bin>: native:<function> or mise:<package>; 1 (and no
 # output) when nothing can install it.

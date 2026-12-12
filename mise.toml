@@ -6,7 +6,7 @@ node = "26.13.1"
 # No rust: mise would export RUSTUP_TOOLCHAIN, which outranks every
 # rust-toolchain.toml in the tree. rustup decides (see
 # defaults/dot_config/mise/conf.d/00-dotfiles.toml).
-go = "1.26.11"
+go = "1.26.12"
 # The Go complexity ratchet's linter, pinned as a mise tool so it survives a
 # Go upgrade: a `go install` copy lives in one Go version's bin directory and
 # drops off PATH when go moves. Keep in step with PINNED in

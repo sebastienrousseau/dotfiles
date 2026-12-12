@@ -126,7 +126,7 @@ assert_equals "0|$roster_mise|0" \
 assert_contains "mise use -g aqua:charmbracelet/crush@" "$(cat "$CALLS")" "crush, which the old hand-kept list missed, is one"
 
 test_start "ai_clis_use_the_data_versions"
-assert_contains "mise use -g npm:@openai/codex@0.170.0" "$(cat "$CALLS")" "codex comes from [ai_tools]"
+assert_contains "mise use -g codex@0.170.0" "$(cat "$CALLS")" "codex comes from [ai_tools]"
 
 # Editor tooling is an `npm:` pin in mise's conf.d now: a global npm
 # package lived inside one Node version's directory and vanished on a switch.

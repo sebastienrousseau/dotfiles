@@ -463,6 +463,22 @@ assert_contains() {
   fi
 }
 
+# Assert string does not contain a substring
+assert_not_contains() {
+  local needle="$1" actual="$2" msg="${3:-string should not contain substring}"
+  if [[ "$actual" != *"$needle"* ]]; then
+    ((TESTS_PASSED++)) || true
+    printf '%b\n' "  ${GREEN}✓${NC} $CURRENT_TEST: $msg"
+    return 0
+  else
+    ((TESTS_FAILED++)) || true
+    printf '%b\n' "  ${RED}✗${NC} $CURRENT_TEST: $msg"
+    printf '%b\n' "    Expected not to contain: '$needle'"
+    printf '%b\n' "    Actual string:           '$actual'"
+    return 1
+  fi
+}
+
 # Print test summary
 print_summary() {
   local total_assertions=$((TESTS_PASSED + TESTS_FAILED))
