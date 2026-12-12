@@ -2,6 +2,25 @@
 
 This file documents all notable changes to this project.
 
+## v0.2.568 (2026-12-12)
+
+### Added
+
+- mise can install and upgrade the dotfiles. The release archive `dot-<version>.tar.gz` now carries the whole chezmoi source (`defaults/`, `install/`, `install.sh`), so `mise use -g --pin 'github:sebastienrousseau/dotfiles[asset_pattern=dot-*.tar.gz,minimum_release_age=0s]@0.2.568'` installs an attestation-checked release, and that release's own `install.sh`, run with `SOURCE_DIR="$(mise where github:sebastienrousseau/dotfiles)"`, applies it in place. On such a machine `dot system update` moves the mise pin to the newest release and applies it, with no git involved; `~/.dotfiles` stays a development checkout (`dot config apply --source ~/.dotfiles` applies work from it). See the manual's install methods.
+- `dot ai update [tool] [--yes]` updates every installed roster tool, agents and suite tools alike, by the route that installs it. A mise tool's pin moves to its newest release past mise's age gate in `[ai_tools]` and mise's conf.d together, in the dotfiles checkout (commit it); conf.d is deployed and `mise install` installs the pin. A native tool reruns its verified installer (#1510).
+- `assert_not_contains` in `tests/framework/assertions.sh`. Suites that called it without defining it got "command not found" and counted nothing.
+
+### Changed
+
+- Go moves to 1.26.12 (every `go.mod` toolchain, `mise.toml` and `mise.lock`) for GO-2026-7049, GO-2026-7051 and GO-2026-7052 in `net/http` (#1512).
+- Every mise-installed AI tool is pinned in mise's conf.d: Crush and herdr join it. A stale `mise use -g` pin in the global config, which outranks conf.d, is removed on update.
+- ShellGPT (`sgpt`) and Mistral Vibe (`vibe`) leave the AI roster: neither had an installer. `dot sgpt`, `dot vibe` and `dot ai run sgpt|vibe` are gone.
+
+### Fixed
+
+- `dot ai install codex` and `dot ai update` installed a second Codex: the roster said `npm:@openai/codex` while conf.d pins `codex`, so they ran `mise use -g npm:@openai/codex@…` and froze it in `~/.config/mise/config.toml`. The roster, `[ai_tools]` and conf.d all say `codex` (#1510).
+- A release installed through mise is upgraded by `dot system update` without git, so it no longer stops at "Dotfiles branch … has no upstream" when `~/.dotfiles` sits on a local branch. A git checkout still follows its branch's upstream.
+
 ## v0.2.567 (2026-12-09)
 
 ### Added
