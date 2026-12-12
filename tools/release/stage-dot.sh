@@ -35,19 +35,6 @@ for file in "$repo_root"/bin/dot-*; do
 done
 cp "$repo_root/bin/dot.ps1" "$dest/bin/"
 cp "$repo_root/tools/release/Makefile.dist" "$dest/Makefile"
-# stage_source SRC DEST: the whole chezmoi source (defaults/, which
-# .chezmoiroot names) and the installer with its provisioning scripts, so a
-# release unpacked by mise (github:sebastienrousseau/dotfiles) is a source
-# chezmoi applies from. A checkout copies its tracked files only (no
-# .DS_Store or build output); any other tree is copied whole.
-stage_source() {
-  if git -C "$1" rev-parse --is-inside-work-tree >/dev/null 2>&1; then
-    (cd "$1" && git ls-files -z -- defaults install install.sh | tar --null -T - -cf -) |
-      tar -xf - -C "$2"
-  else
-    cp -R "$1/defaults" "$1/install" "$1/install.sh" "$2/"
-  fi
-}
 
 # stage_tree SRC DEST: the licences and readme, the libraries, scripts,
 # bundled plugins (P2.1), security data, docs, the startup bench dot doctor
@@ -58,6 +45,8 @@ stage_tree() {
   mkdir -p "$2/benches"
   cp "$1/benches/bench.sh" "$2/benches/"
   cp "$1/.chezmoiroot" "$1/LICENSE-APACHE" "$1/LICENSE-MIT" "$1/README.md" "$1/CHANGELOG.md" "$2/"
+  # shellcheck source=stage-source.sh
+  source "$1/tools/release/stage-source.sh"
   stage_source "$1" "$2"
 }
 stage_tree "$repo_root" "$dest"
