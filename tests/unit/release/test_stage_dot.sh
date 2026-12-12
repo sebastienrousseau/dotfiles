@@ -84,7 +84,10 @@ bash -c 'source "$1"; stage_source "$2" "$3"' _ "$REPO_ROOT/tools/release/stage-
 assert_equals "defaults/dot_a install.sh install/b.sh schemas/cli/domains.json schemas/cli/flags.json tools/docs/gen_completions.py tools/docs/gen_manpages.py tools/docs/man/dot.1.in" \
   "$(cd "$tmp/from-git" && find . -type f | sed 's|^\./||' | sort | tr '\n' ' ' | sed 's/ $//')" \
   "a checkout stages its tracked files, not the untracked .DS_Store"
+# A repository that tracks nothing (the mutation runner's `git init` copy)
+# is a plain tree: it must not stage an empty bundle.
 rm -rf "$fixture/.git"
+git -C "$fixture" init -q
 bash -c 'source "$1"; stage_source "$2" "$3"' _ "$REPO_ROOT/tools/release/stage-source.sh" "$fixture" "$tmp/from-tree"
 assert_file_exists "$tmp/from-tree/defaults/.DS_Store" "a tree that is not a checkout is copied whole"
 test_start "stage_source_copies_apply_inputs_from_a_tree"
