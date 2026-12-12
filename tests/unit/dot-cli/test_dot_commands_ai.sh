@@ -138,13 +138,13 @@ assert_equals "== Agents (autonomous) ==
 == Coding (interactive) ==
 == General (prompt-based) ==
 == Runtime (local) ==" "$sections" "four groups in order; an empty one is not shown"
-order="$(grep -oE '^== .* ==$|Kimi CLI|Aider|Shell-GPT|Ollama' "$OUT")"
+order="$(grep -oE '^== .* ==$|Kimi CLI|Aider|Antigravity CLI|Ollama' "$OUT")"
 assert_equals "== Agents (autonomous) ==
 Kimi CLI
 == Coding (interactive) ==
 Aider
 == General (prompt-based) ==
-Shell-GPT
+Antigravity CLI
 == Runtime (local) ==
 Ollama" "$order" "each tool sits under its group"
 

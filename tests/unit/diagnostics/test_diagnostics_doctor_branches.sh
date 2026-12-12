@@ -709,9 +709,9 @@ printf '#!/usr/bin/env bash\necho "crush version %s"\n' "$(_pin_of aqua:charmbra
 chmod +x "$S_BIN/codex" "$S_BIN/crush"
 DOC_ENV=(PIPX_HOME= TERM_PROGRAM=)
 _run_doctor
-_expect "s9_a_version_off_its_pin" "[WARN] AI pins codex: 0.0.1 is off its pin $(_pin_of npm:@openai/codex)"
+_expect "s9_a_version_off_its_pin" "[WARN] AI pins codex: 0.0.1 is off its pin $(_pin_of codex)"
 _expect_absent "s9_one_at_its_pin_is_fine" "crush: "
-printf '#!/usr/bin/env bash\necho "codex-cli %s"\n' "$(_pin_of npm:@openai/codex)" >"$S_BIN/codex"
+printf '#!/usr/bin/env bash\necho "codex-cli %s"\n' "$(_pin_of codex)" >"$S_BIN/codex"
 _run_doctor
 _expect "s9_every_pin_held" "[OK] AI pins every pinned agent at its pin"
 

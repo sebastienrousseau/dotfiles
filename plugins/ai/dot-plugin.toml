@@ -53,11 +53,16 @@ summary = "Install agents"
 [[commands]]
 verb = "update"
 effect = "write"
-summary = "Upgrade agent CLIs"
+summary = "Move AI tool pins to their newest releases and install them"
 
 [[commands.flags]]
 long = "check"
 summary = "List the pins with a newer release; change nothing"
+
+[[commands.flags]]
+long = "yes"
+short = "y"
+summary = "Update every installed AI tool without asking"
 
 [[commands]]
 verb = "start"
@@ -81,7 +86,7 @@ summary = "With --bg: the directory it starts in"
 
 [commands.args]
 # roster: values
-values = ["claude", "codex", "copilot", "goose", "crush", "amp", "continue", "cline", "kimi", "agy", "sgpt", "ollama", "opencode", "aider", "autohand", "vibe", "qwen"]
+values = ["claude", "codex", "copilot", "goose", "crush", "amp", "continue", "cline", "kimi", "agy", "ollama", "opencode", "aider", "autohand", "qwen"]
 
 [[commands]]
 verb = "run"
@@ -97,7 +102,7 @@ summary = "Steering pattern (--pattern is the old name)"
 
 [commands.args]
 # roster: values
-values = ["claude", "codex", "copilot", "goose", "crush", "amp", "continue", "cline", "kimi", "agy", "sgpt", "ollama", "opencode", "aider", "autohand", "vibe", "qwen"]
+values = ["claude", "codex", "copilot", "goose", "crush", "amp", "continue", "cline", "kimi", "agy", "ollama", "opencode", "aider", "autohand", "qwen"]
 
 [[commands]]
 object = "gateway"
@@ -301,12 +306,6 @@ kind = "removed"
 until = "0.2.538"
 
 [[aliases]]
-name = "sgpt"
-target = "ai run sgpt"
-kind = "removed"
-until = "0.2.538"
-
-[[aliases]]
 name = "ollama"
 target = "ai run ollama"
 kind = "removed"
@@ -327,12 +326,6 @@ until = "0.2.538"
 [[aliases]]
 name = "autohand"
 target = "ai run autohand"
-kind = "removed"
-until = "0.2.538"
-
-[[aliases]]
-name = "vibe"
-target = "ai run vibe"
 kind = "removed"
 until = "0.2.538"
 

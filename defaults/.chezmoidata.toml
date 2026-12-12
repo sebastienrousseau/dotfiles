@@ -193,9 +193,8 @@ tpm_commit = "7bdb7ca33c9cc6440a600202b50142f401b6fe21" # pragma: allowlist secr
 # minimum_release_age = "0s", so `dot system update` proposes a new
 # first-party release at once).
 [ai_tools]
-"npm:@openai/codex" = "0.170.0"
+"codex" = "0.170.0"
 "npm:@github/copilot" = "1.0.114"
-"npm:opencode-ai" = "1.19.6"
 "npm:autohand-cli" = "0.9.11"
 "npm:@qwen-code/qwen-code" = "0.28.0"
 "npm:@continuedev/cli" = "1.5.47"

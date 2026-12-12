@@ -90,7 +90,7 @@
   16    5   25.7   27     0 plugins/agent/libexec/agent.sh::cmd_mode
   12   12   25.8   22     0 plugins/agent/libexec/agents.sh::_agents_repo_root
   18   21   42.8  161     0 plugins/agent/libexec/agents.sh::cmd_agents
-  35   18   30.9   27     0 plugins/ai/libexec/ai/ai-commands.sh::_ai_invoke_provider
+  31   16   27.7   25     0 plugins/ai/libexec/ai/ai-commands.sh::_ai_invoke_provider
   12   11   23.7   24     0 plugins/ai/libexec/ai/ai-commands.sh::cmd_ai_install
   11   10   33.7   42     0 plugins/cli/libexec/registry.sh::_registry_install
   33   34   43.5  123     0 plugins/cli/libexec/registry.sh::cmd_registry

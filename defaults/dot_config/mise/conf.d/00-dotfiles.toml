@@ -194,7 +194,14 @@ opencode = "1.19.6"
 "npm:@qwen-code/qwen-code" = "0.28.0"
 "npm:@continuedev/cli" = "1.5.47"
 "npm:cline" = "3.0.74"
-# "pipx:mistral-vibe" = "latest"  # disabled 2026-05-12: dep `mistralai` quarantined on PyPI; re-enable when restored
+# Every tool `dot ai` installs through mise is pinned here, under the key the
+# roster (plugins/ai/roster.toml) installs it by, at the version [ai_tools]
+# gives it: `dot ai install` then runs `mise install`, and `dot ai update`
+# moves both pins together. A tool missing here was installed with
+# `mise use -g`, which pins it in ~/.config/mise/config.toml, outranks this
+# file and never moves (crush and herdr were, until 2026-12).
+"aqua:charmbracelet/crush" = "0.101.0"
+"aqua:herdrdev/herdr" = "0.9.5"
 
 # Editor tooling. Global npm packages live inside each Node version's
 # directory, so `npm install -g` ones vanished on every Node switch; as mise
