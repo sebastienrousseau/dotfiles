@@ -3,7 +3,7 @@
 # Copyright (c) 2015-2026 Sebastien Rousseau
 # shellcheck disable=SC1090,SC1091
 # The Dotfiles phase of `dot system update` when mise installed the source
-# (lib/dot/mise-source.sh): it moves mise's pin, points chezmoi's sourceDir
+# (plugins/system/libexec/system/mise-source.sh): it moves mise's pin, points chezmoi's sourceDir
 # at the new install and applies, with no git. Stub mise and chezmoi record
 # their calls; the chezmoi config is a real file in a sandbox HOME.
 set -uo pipefail
@@ -22,6 +22,7 @@ printf 'sourceDir = "%s"\n\n[data]\nemail = "me@example.invalid"\n' "$INSTALLS/0
 cat >"$WORK/bin/mise" <<'STUB'
 #!/usr/bin/env bash
 echo "mise $*" >>"$CALLS"
+[[ "$1" == where && -n "${WHERE_RC:-}" ]] && exit "$WHERE_RC"
 [[ "$1" == where ]] && printf '%s\n' "$INSTALLS/$WHERE_VERSION"
 exit "${MISE_RC:-0}"
 STUB
@@ -31,6 +32,7 @@ if [[ "$1" == source-path ]]; then printf '%s/defaults\n' "$SOURCE"; exit 0; fi
 echo "chezmoi $*" >>"$CALLS"
 STUB
 chmod +x "$WORK/bin/mise" "$WORK/bin/chezmoi"
+cp "$WORK/bin/mise" "$WORK/mise.stub" # restored after the no-mise case
 
 # The two phase functions, from system.sh as it ships.
 awk '$1 == "_upgrade_dotfiles_mise()" || $1 == "_upgrade_dotfiles()" { on = 1 }
@@ -43,7 +45,7 @@ phase() {
   local rc=0
   env HOME="$WORK/home" XDG_CONFIG_HOME="$WORK/home/.config" PATH="$WORK/bin:$PATH" \
     CALLS="$WORK/calls" INSTALLS="$INSTALLS" SOURCE="$INSTALLS/0.2.567" WHERE_VERSION=0.2.568 "$@" \
-    bash -c 'source "$1/lib/dot/mise-source.sh"; source "$2"; _upgrade_dotfiles' \
+    bash -c 'source "$1/plugins/system/libexec/system/mise-source.sh"; source "$2"; _upgrade_dotfiles' \
     _ "$REPO_ROOT" "$WORK/phase.sh" >"$WORK/out" 2>&1 || rc=$?
   printf '%s\n' "$rc"
 }
@@ -75,10 +77,56 @@ assert_contains "mise is not on PATH" "$(cat "$WORK/out")" "and says why"
 assert_equals "" "$(cat "$WORK/calls")" "nothing runs"
 
 test_start "a_checkout_source_is_not_a_mise_source"
-assert_equals "0|1" "$(bash -c 'source "$1/lib/dot/mise-source.sh"
+assert_equals "0|1" "$(bash -c 'source "$1/plugins/system/libexec/system/mise-source.sh"
   dot_source_is_mise "$2/installs/github-sebastienrousseau-dotfiles/0.2.568/defaults"; a=$?
   dot_source_is_mise "$HOME/.dotfiles/defaults"; echo "$a|$?"' _ "$REPO_ROOT" "$WORK/mise")" \
   "a mise install is detected and a checkout is not"
+
+# lib <snippet> [VAR=value...]: run <snippet> with mise-source.sh loaded;
+# prints rc=<status> after its output.
+lib() {
+  local snippet="$1" rc=0 out
+  shift
+  out="$(env HOME="$WORK/home" XDG_CONFIG_HOME="$WORK/home/.config" PATH="$WORK/bin:$PATH" \
+    CALLS="$WORK/calls" INSTALLS="$INSTALLS" WHERE_VERSION=0.2.568 "$@" \
+    bash -c 'source "$1/plugins/system/libexec/system/mise-source.sh"; '"$snippet" _ "$REPO_ROOT" 2>&1)" || rc=$?
+  printf '%s\nrc=%s\n' "$out" "$rc"
+}
+cp "$WORK/mise.stub" "$WORK/bin/mise"     # never the real mise from here on
+NO_DIR="$WORK/a-file/chezmoi/config.toml" # its parent is a file: mkdir fails
+: >"$WORK/a-file"
+
+test_start "set_source_keeps_a_table_key_of_the_same_name"
+printf '[data]\nsourceDir = "not chezmoi'"'"'s"\n' >"$CONFIG"
+lib 'dot_chezmoi_set_source /new/source' >/dev/null
+assert_equals "$(printf 'sourceDir = "/new/source"\n[data]\nsourceDir = "not chezmoi'"'"'s"')" "$(cat "$CONFIG")" \
+  "the top-level key goes before the first table, and the table's own key is kept"
+
+test_start "set_source_fails_without_touching_the_config"
+assert_contains "rc=1" "$(lib 'dot_chezmoi_set_source /x' DOT_CHEZMOI_CONFIG_FILE="$NO_DIR")" \
+  "a config directory that cannot be made is a failure"
+mkdir -p "$WORK/ro" && printf 'sourceDir = "/old"\n' >"$WORK/ro/config.toml" && chmod 555 "$WORK/ro"
+out="$(lib 'dot_chezmoi_set_source /x' DOT_CHEZMOI_CONFIG_FILE="$WORK/ro/config.toml")"
+chmod 755 "$WORK/ro"
+assert_contains "rc=1" "$out" "a directory with no room for the new file is a failure"
+assert_equals 'sourceDir = "/old"' "$(cat "$WORK/ro/config.toml")" "and the config is unchanged"
+printf 'sourceDir = "/old"\n' >"$WORK/unreadable.toml" && chmod 000 "$WORK/unreadable.toml"
+out="$(lib 'dot_chezmoi_set_source /x' DOT_CHEZMOI_CONFIG_FILE="$WORK/unreadable.toml")"
+chmod 644 "$WORK/unreadable.toml"
+assert_contains "rc=1" "$out" "a config that cannot be read is a failure"
+assert_equals 'sourceDir = "/old"' "$(cat "$WORK/unreadable.toml")" "and it is unchanged"
+assert_equals "" "$(find "$WORK" -maxdepth 1 -name 'unreadable.toml.*')" "with no temp file left"
+
+test_start "mise_source_install_fails_when_it_cannot_finish"
+out="$(lib 'dot_mise_source_install latest' WHERE_RC=1)"
+assert_contains "rc=1" "$out" "mise unable to say where the release is: a failure"
+assert_not_contains "$INSTALLS" "$out" "and no directory is printed"
+out="$(lib 'dot_mise_source_install latest' DOT_CHEZMOI_CONFIG_FILE="$NO_DIR")"
+assert_contains "rc=1" "$out" "chezmoi's config unable to point at it: a failure"
+assert_not_contains "$INSTALLS/0.2.568" "$out" "and no directory is printed"
+out="$(lib 'dot_mise_source_install v0.2.568')"
+assert_equals "$INSTALLS/0.2.568" "$(printf '%s\n' "$out" | head -1)" "a whole release prints its directory"
+assert_contains "rc=0" "$out" "and succeeds"
 
 echo ""
 echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"

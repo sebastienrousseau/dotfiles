@@ -8,7 +8,8 @@
 # own global config (~/.config/mise/config.toml, which chezmoi does not
 # manage), so moving it never edits the source it pins.
 #
-# Bash 3.2 compatible. Sourced; defines functions only.
+# Sourced by plugins/system/libexec/system.sh; inherits set -euo pipefail.
+# Bash 3.2 compatible; defines functions only.
 
 [[ -n "${_DOT_MISE_SOURCE_LOADED:-}" ]] && return 0
 _DOT_MISE_SOURCE_LOADED=1

@@ -45,6 +45,28 @@ else
   ((TESTS_PASSED++)) || true
   echo "  SKIP: chezmoi not installed"
 fi
+# stage_source from a git checkout takes its tracked files only; any other
+# tree is copied whole. Run against fixtures, so it holds wherever this test
+# runs (the mutation runner's copy of the repository is not a git checkout).
+test_start "stage_source_copies_tracked_files_from_a_checkout"
+awk '$1 == "stage_source()" { on = 1 } on { print } on && /^}$/ { exit }' "$stage" >"$tmp/stage-source.sh"
+fixture="$tmp/fixture-repo"
+mkdir -p "$fixture/defaults" "$fixture/install"
+printf 'a\n' >"$fixture/defaults/dot_a"
+printf 'b\n' >"$fixture/install/b.sh"
+printf 'i\n' >"$fixture/install.sh"
+git -C "$fixture" init -q
+git -C "$fixture" add defaults install install.sh
+printf 'junk\n' >"$fixture/defaults/.DS_Store"
+mkdir -p "$tmp/from-git" "$tmp/from-tree"
+bash -c 'source "$1"; stage_source "$2" "$3"' _ "$tmp/stage-source.sh" "$fixture" "$tmp/from-git"
+assert_equals "defaults/dot_a install.sh install/b.sh" \
+  "$(cd "$tmp/from-git" && find . -type f | sed 's|^\./||' | sort | tr '\n' ' ' | sed 's/ $//')" \
+  "a checkout stages its tracked files, not the untracked .DS_Store"
+rm -rf "$fixture/.git"
+bash -c 'source "$1"; stage_source "$2" "$3"' _ "$tmp/stage-source.sh" "$fixture" "$tmp/from-tree"
+assert_file_exists "$tmp/from-tree/defaults/.DS_Store" "a tree that is not a checkout is copied whole"
+
 for path in install.sh install/lib/provision.sh defaults/.chezmoi.toml.tmpl; do
   test_start "stage_contains_${path//\//_}"
   assert_file_exists "$tmp/bundle/$path" "staged bundle must contain $path"

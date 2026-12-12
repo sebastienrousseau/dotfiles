@@ -22,8 +22,8 @@ source "$SCRIPT_DIR/system/upgrade.sh"
 source "$SCRIPT_DIR/system/clean.sh"
 # shellcheck source=../../../lib/dot/log.sh
 source "${DOT_SDK:-$SCRIPT_DIR/../../../lib/dot}/log.sh"
-# shellcheck source=../../../lib/dot/mise-source.sh
-source "${DOT_SDK:-$SCRIPT_DIR/../../../lib/dot}/mise-source.sh"
+# shellcheck source=system/mise-source.sh
+source "$SCRIPT_DIR/system/mise-source.sh"
 
 # _system_unknown: not a command (127, the one message D7 gives). The
 # words are left out, since one may be a secret.
