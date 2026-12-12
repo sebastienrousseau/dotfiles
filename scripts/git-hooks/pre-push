@@ -24,23 +24,23 @@ repo_root="$(git rev-parse --show-toplevel)"
 # -----------------------------------------------------------------------------
 ZERO_SHA=0000000000000000000000000000000000000000
 
-# push_range LOCAL REMOTE: the commits a ref update sends.
-push_range() {
-  if [ "$2" = "$ZERO_SHA" ]; then
-    printf '%s\n' "$1"
-  elif git cat-file -e "${2}^{commit}" 2>/dev/null; then
-    printf '%s\n' "$2..$1"
+# verify_push LOCAL REMOTE: exit 1 on the first commit this ref update sends
+# that has no valid signature. A new branch, or a remote tip not fetched yet,
+# sends what no remote-tracking ref holds: history already on the remote is
+# not this push's to sign (main keeps unsigned commits from before signing
+# was required; checking all of it blocked every new branch).
+verify_push() {
+  if [ "$2" != "$ZERO_SHA" ] && git cat-file -e "${2}^{commit}" 2>/dev/null; then
+    verify_revs "$2..$1"
   else
-    # Remote tip is not in the local object store yet (push without prior fetch).
-    # Fall back to checking commits reachable from local tip.
-    printf '%s\n' "$1"
+    verify_revs "$1" --not --remotes
   fi
 }
 
-# verify_range RANGE: exit 1 on the first commit without a valid signature.
-verify_range() {
+# verify_revs REV-LIST-ARGS...: exit 1 on the first commit without a valid signature.
+verify_revs() {
   local c
-  for c in $(git rev-list "$1"); do
+  for c in $(git rev-list "$@"); do
     if ! git verify-commit "$c" >/dev/null 2>&1; then
       echo "Blocked: unsigned commit $c" >&2
       exit 1
@@ -55,7 +55,7 @@ while read -r _ local_sha _ remote_sha; do
   refs=1
   [ "$local_sha" = "$ZERO_SHA" ] && continue
   updates=1
-  verify_range "$(push_range "$local_sha" "$remote_sha")"
+  verify_push "$local_sha" "$remote_sha"
 done
 
 # -----------------------------------------------------------------------------
