@@ -24,6 +24,53 @@ for path in Makefile bin/dot lib/dot/ui.sh plugins/config/libexec/config.sh secu
   assert_file_exists "$tmp/bundle/$path" "staged bundle must contain $path"
 done
 
+# The bundle is the chezmoi source a mise install applies from
+# (github:sebastienrousseau/dotfiles): chezmoi must manage the same files
+# from it as from the checkout. Before the whole defaults/ was staged it
+# managed a handful of them, and an apply from it would have dropped the rest.
+test_start "stage_is_the_whole_chezmoi_source"
+if command -v chezmoi >/dev/null 2>&1; then
+  mkdir -p "$tmp/cm-home"
+  : >"$tmp/cm-home/chezmoi.toml"
+  managed() {
+    HOME="$tmp/cm-home" chezmoi --config "$tmp/cm-home/chezmoi.toml" --source "$1" \
+      --destination "$tmp/cm-home" managed 2>/dev/null | sort
+  }
+  managed "$REPO_ROOT" >"$tmp/managed-repo.txt"
+  managed "$tmp/bundle" >"$tmp/managed-bundle.txt"
+  assert_equals "$(wc -l <"$tmp/managed-repo.txt" | tr -d ' ')|" \
+    "$(wc -l <"$tmp/managed-bundle.txt" | tr -d ' ')|$(diff "$tmp/managed-repo.txt" "$tmp/managed-bundle.txt" | head -3)" \
+    "chezmoi manages the same files from the bundle as from the checkout"
+else
+  ((TESTS_PASSED++)) || true
+  echo "  SKIP: chezmoi not installed"
+fi
+# stage_source from a git checkout takes its tracked files only; any other
+# tree is copied whole. Run against fixtures, so it holds wherever this test
+# runs (the mutation runner's copy of the repository is not a git checkout).
+test_start "stage_source_copies_tracked_files_from_a_checkout"
+fixture="$tmp/fixture-repo"
+mkdir -p "$fixture/defaults" "$fixture/install"
+printf 'a\n' >"$fixture/defaults/dot_a"
+printf 'b\n' >"$fixture/install/b.sh"
+printf 'i\n' >"$fixture/install.sh"
+git -C "$fixture" init -q
+git -C "$fixture" add defaults install install.sh
+printf 'junk\n' >"$fixture/defaults/.DS_Store"
+mkdir -p "$tmp/from-git" "$tmp/from-tree"
+bash -c 'source "$1"; stage_source "$2" "$3"' _ "$REPO_ROOT/tools/release/stage-source.sh" "$fixture" "$tmp/from-git"
+assert_equals "defaults/dot_a install.sh install/b.sh" \
+  "$(cd "$tmp/from-git" && find . -type f | sed 's|^\./||' | sort | tr '\n' ' ' | sed 's/ $//')" \
+  "a checkout stages its tracked files, not the untracked .DS_Store"
+rm -rf "$fixture/.git"
+bash -c 'source "$1"; stage_source "$2" "$3"' _ "$REPO_ROOT/tools/release/stage-source.sh" "$fixture" "$tmp/from-tree"
+assert_file_exists "$tmp/from-tree/defaults/.DS_Store" "a tree that is not a checkout is copied whole"
+
+for path in install.sh install/lib/provision.sh defaults/.chezmoi.toml.tmpl; do
+  test_start "stage_contains_${path//\//_}"
+  assert_file_exists "$tmp/bundle/$path" "staged bundle must contain $path"
+done
+
 # A bundled plugin runs its own commands (P2.1), so a staged or installed
 # tree without plugins/ fails every one of them; --help never reaches an
 # entry, so this runs one for real, from the bundle and from make install.

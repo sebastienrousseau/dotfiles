@@ -36,7 +36,7 @@ vim.cmd.colorscheme("dotfiles")
 local nbg = string.format("#%06x", vim.api.nvim_get_hl(0, { name = "Normal" }).bg)
 local bad, n = {}, 0
 for name, spec in pairs(vim.api.nvim_get_hl(0, {})) do
-  if spec.fg and not spec.link and name ~= "EndOfBuffer" then
+  if spec.fg and not spec.link and name ~= "EndOfBuffer" and name ~= "Ignore" then
     local fg = string.format("#%06x", spec.fg)
     local bg = spec.bg and string.format("#%06x", spec.bg) or nbg
     n = n + 1

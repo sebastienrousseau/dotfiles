@@ -33,7 +33,7 @@ trap 'rm -rf "$_rp_tmp"' EXIT
 # terminal would. util-linux and BSD script take their arguments differently.
 _rp_pty() {
   if script --version >/dev/null 2>&1; then
-    script -q -e -c "$(printf '%q ' "$@")" /dev/null </dev/null
+    SHELL=/bin/bash script -q -e -c "$(printf '%q ' "$@")" /dev/null </dev/null
   else
     script -q /dev/null "$@" </dev/null
   fi

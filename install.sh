@@ -231,7 +231,7 @@ show_help() {
 Usage: install.sh [version] [options]
 
 Arguments:
-  version       The version (tag or branch) to install (default: v0.2.567)
+  version       The version (tag or branch) to install (default: v0.2.568)
 
 Options:
   --help        Show this help message
@@ -418,7 +418,7 @@ parse_install_args() {
 set_version_arg() {
   [[ $version_set -eq 0 ]] || error "Multiple versions specified: $version and $1"
   if [[ ! "$1" =~ ^v?[0-9]+\.[0-9]+\.[0-9]+([-+][a-zA-Z0-9.-]+)?$ ]]; then
-    error "Unrecognized positional argument '$1' — expected a semver version (e.g. v0.2.567)."
+    error "Unrecognized positional argument '$1' — expected a semver version (e.g. v0.2.568)."
   fi
   version="$1"
   version_set=1
@@ -475,11 +475,11 @@ clone_verified_source() {
   echo "   Verified the signed release tag $tag."
 }
 
-# deploy_source <want_minimal>: apply from the local source, the legacy
-# location, or a fresh, signature-verified clone of release $VERSION.
+# deploy_source <want_minimal>: apply from the local source (a checkout or mise's
+# install), the legacy location, or a signature-verified clone of release $VERSION.
 deploy_source() {
   local tag
-  if [[ -d "$SOURCE_DIR/.git" ]]; then
+  if [[ -d "$SOURCE_DIR/.git" || -f "$SOURCE_DIR/.chezmoiroot" ]]; then
     echo "   Applying from local source: $SOURCE_DIR"
   elif [[ -d "$LEGACY_SOURCE_DIR/.git" ]]; then
     echo "   Migrating from legacy source: $LEGACY_SOURCE_DIR"
@@ -550,7 +550,7 @@ bootstrap_tools() {
 backup_existing() {
   step "Backing up existing dotfiles..."
   BACKUP_DIR="$HOME/.dotfiles.bak.$(date +"%Y%m%d_%H%M%S")"
-  if [[ -d "$SOURCE_DIR/.git" ]]; then
+  if [[ -d "$SOURCE_DIR/.git" || -f "$SOURCE_DIR/.chezmoiroot" ]]; then
     ensure_chezmoi_source "$SOURCE_DIR"
   elif [[ -d "$LEGACY_SOURCE_DIR/.git" ]]; then
     ensure_chezmoi_source "$LEGACY_SOURCE_DIR"
@@ -559,7 +559,7 @@ backup_existing() {
 }
 
 main() {
-  local version="v0.2.567" version_set=0 minimal=0 want_minimal=0
+  local version="v0.2.568" version_set=0 minimal=0 want_minimal=0
   local provision="${DOTFILES_PROVISION:-0}" provision_all=""
   parse_install_args "$@"
 

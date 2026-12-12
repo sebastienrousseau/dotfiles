@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: Apache-2.0 OR MIT
 # Copyright (c) 2015-2026 Sebastien Rousseau
 # shellcheck disable=SC1090,SC1091
-# Behavioural coverage for dot-agent-session and 46-agent-session.zsh
+# Behavioural coverage for dot-agent-session, 46-agent-session.zsh, and 46-agent-session.fish
 # (AGENTS.md 10.1 & 10.2: one named tmux session per repository).
 
 set -uo pipefail
@@ -13,6 +13,7 @@ source "$SCRIPT_DIR/../../framework/assertions.sh"
 
 SESSION_BIN="$REPO_ROOT/defaults/dot_local/bin/executable_dot-agent-session"
 ZSH_FRAGMENT="$REPO_ROOT/defaults/dot_config/zsh/rc.d/46-agent-session.zsh"
+FISH_FRAGMENT="$REPO_ROOT/defaults/dot_config/fish/conf.d/46-agent-session.fish"
 
 SANDBOX="$(mktemp -d "${TMPDIR:-/tmp}/dot-agent-session-test.XXXXXX")"
 trap 'rm -rf "$SANDBOX"' EXIT
@@ -205,6 +206,20 @@ if command -v zsh >/dev/null 2>&1; then
     PATH="$SANDBOX/bin:/usr/bin:/bin" \
     zsh -f -i -c "cd '$SANDBOX/code/staticdatagen' && source '$ZSH_FRAGMENT' && agy" >/dev/null 2>&1
   assert_contains "tmux new-session -d -s staticdatagen" "$(cat "$SANDBOX/tmux.log")" "interactive zsh wrapper routes agy through dot-agent-session"
+fi
+
+test_start "fish_conf_fragment_syntax_and_interactive_wrappers"
+if FISH_BIN="$(command -v fish)"; then
+  fish -n "$FISH_FRAGMENT"
+  assert_equals "0" "$?" "46-agent-session.fish has valid fish syntax"
+  # fish by its path: the PATH below has no /opt/homebrew/bin, where macOS keeps it.
+  ln -sf "$SESSION_BIN" "$SANDBOX/bin/dot-agent-session"
+  : >"$SANDBOX/tmux.log"
+  MOCK_SERVER_UP=1 MOCK_SESSIONS="" DOT_AGENT_FORCE_TTY=1 TMUX="" \
+    TMUX_LOG="$SANDBOX/tmux.log" DOT_AGENT_CONTINUUM_WAIT=0 \
+    PATH="$SANDBOX/bin:/usr/bin:/bin" \
+    "$FISH_BIN" --no-config -i -c "cd '$SANDBOX/code/staticdatagen'; and source '$FISH_FRAGMENT'; and agy" >/dev/null 2>&1
+  assert_contains "tmux new-session -d -s staticdatagen" "$(cat "$SANDBOX/tmux.log")" "interactive fish wrapper routes agy through dot-agent-session"
 fi
 
 echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"
