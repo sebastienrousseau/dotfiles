@@ -388,13 +388,44 @@ jobs:
         run: echo "No Dockerfiles found - skipping"
 
   # ============================================================================
+  # Single-Release-PR Funnel (P0.6 / F47)
+  # ============================================================================
+  release-funnel:
+    name: Enforce Release Funnel
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    if: github.event_name == 'pull_request'
+    permissions:
+      contents: read
+      pull-requests: read
+    steps:
+      - name: Harden runner (audit mode)
+        uses: step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c # v2.23.0
+        with:
+          egress-policy: audit
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Check single-release-PR funnel
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python3 tools/ci/check-release-funnel.py \
+            --head "${{ github.head_ref }}" \
+            --base "${{ github.base_ref }}" \
+            --pr-number "${{ github.event.pull_request.number }}" \
+            --repo "${{ github.repository }}"
+
+  # ============================================================================
   # Summary Report
   # ============================================================================
   compliance-summary:
     name: Compliance Summary
     runs-on: ubuntu-latest
     timeout-minutes: 5
-    needs: [verify-signatures, insecure-patterns, portability-shell-lint, portability, dockerfile-lint]
+    needs: [verify-signatures, insecure-patterns, portability-shell-lint, portability, dockerfile-lint, release-funnel]
     if: always()
     steps:
       - name: Harden runner (audit mode)
@@ -440,6 +471,13 @@ jobs:
             echo "| Dockerfile Lint | :white_check_mark: Pass | Original |" >> "$GITHUB_STEP_SUMMARY"
           else
             echo "| Dockerfile Lint | :x: Fail | Original |" >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+          if [[ "${{ needs.release-funnel.result }}" == "failure" ]]; then
+            echo "| Release Funnel | :x: Fail | Contemporaneous |" >> "$GITHUB_STEP_SUMMARY"
+            exit 1
+          elif [[ "${{ needs.release-funnel.result }}" == "success" ]]; then
+            echo "| Release Funnel | :white_check_mark: Pass | Contemporaneous |" >> "$GITHUB_STEP_SUMMARY"
           fi
 
           echo "" >> "$GITHUB_STEP_SUMMARY"
