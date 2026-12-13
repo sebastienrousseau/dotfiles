@@ -219,7 +219,7 @@ github.credential_command = "gh auth token"
 node = "26"
 python = ["3.12", "3.14", "3.15"]
 go = "latest"
-"aqua:FiloSottile/age" = "1.3.2"
+"aqua:FiloSottile/age" = "1.4.0"
 "github:sebastienrousseau/corralctl" = { version = "0.0.54", minimum_release_age = "0s" }
 # ... more tools
 

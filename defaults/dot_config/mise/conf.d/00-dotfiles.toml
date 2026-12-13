@@ -93,19 +93,19 @@ zig = "latest"
 # CLI Tools
 atuin = "latest"
 bat = "latest"
-codex = "0.170.0"
+codex = "0.174.0"
 # corralctl, passmcp, and draft — the AI Ecosystem & Governance Suite,
 # managed and updated globally via mise (`github:sebastienrousseau/...`).
 "github:sebastienrousseau/corralctl" = { version = "0.0.66", minimum_release_age = "0s" }
 # euxis verifies a repository before its PR is signed. Its release ships only
 # the binary; the data/ tree it reads from ~/.euxis comes from the same tag
 # through defaults/.chezmoiexternal.toml.tmpl, which reads this version.
-"github:sebastienrousseau/euxis" = { version = "0.0.19", minimum_release_age = "0s" }
-"github:sebastienrousseau/passmcp" = { version = "0.0.10", minimum_release_age = "0s" }
-"github:sebastienrousseau/passmcp-graph" = { version = "0.0.10", minimum_release_age = "0s" }
-"github:sebastienrousseau/passmcp-lsp" = { version = "0.0.10", minimum_release_age = "0s" }
-"github:sebastienrousseau/passmcp-server" = { version = "0.0.10", minimum_release_age = "0s" }
-"github:sebastienrousseau/draft" = { version = "0.0.58", minimum_release_age = "0s" }
+"github:sebastienrousseau/euxis" = { version = "0.0.20", minimum_release_age = "0s" }
+"github:sebastienrousseau/passmcp" = { version = "0.0.11", minimum_release_age = "0s" }
+"github:sebastienrousseau/passmcp-graph" = { version = "0.0.11", minimum_release_age = "0s" }
+"github:sebastienrousseau/passmcp-lsp" = { version = "0.0.11", minimum_release_age = "0s" }
+"github:sebastienrousseau/passmcp-server" = { version = "0.0.11", minimum_release_age = "0s" }
+"github:sebastienrousseau/draft" = { version = "0.0.59", minimum_release_age = "0s" }
 eza = "latest"
 gping = "latest"
 # pandoc builds the HTML/PDF/EPUB manual. Without it tools/docs/build-manual.sh
@@ -120,11 +120,11 @@ ruff = "latest"
 # Required by current nvim-treesitter to build its managed parsers.
 "aqua:tree-sitter/tree-sitter" = "latest"
 yazi = "26.9.1"
-zellij = "0.46.0"
+zellij = "0.46.1"
 zoxide = "latest"
 "aqua:twpayne/chezmoi" = "2.74.1"
 "aqua:junegunn/fzf" = "latest"
-"aqua:FiloSottile/age" = "1.3.2"
+"aqua:FiloSottile/age" = "1.4.0"
 # minisign verifies the `dot registry` index (registry-trust.sh) and runs in
 # tools/ci/check-registry.sh. Without it those checks stop with "minisign is
 # required" on any machine where nobody installed it by hand. It is also how
@@ -137,7 +137,7 @@ minisign = "0.12"
 # executable"), which silently breaks `dot doctor`'s startup benchmark.
 # It's provided natively by Brewfile.cli (arm64) and by Linux package
 # managers instead.
-"aqua:ollama/ollama" = "0.40.21"
+"aqua:ollama/ollama" = "0.40.22"
 "aqua:Nukesor/pueue/pueue" = "4.0.4"
 "aqua:Nukesor/pueue/pueued" = "4.0.4"
 wasmtime = "50.0.2"
@@ -154,7 +154,7 @@ fd = "latest"
 starship = "latest"
 
 # Python tools
-"pipx:poetry" = "2.5.1"
+"pipx:poetry" = "2.5.2"
 # standards-sync keeps ~/Code's AGENTS.md and its siblings in step with the
 # standards repository; 45-standards.zsh runs its daily check. Published on
 # PyPI with trusted publishing; it replaced the copy vendored in
@@ -164,7 +164,7 @@ starship = "latest"
 # 0.0.16 for its first week and every `mise upgrade` printed
 # "No solution found when resolving dependencies".
 "pipx:standards-sync" = { version = "0.0.18", minimum_release_age = "0s" }
-uv = "0.13.9"
+uv = "0.13.13"
 # aider supports Python 3.9-3.12. On 3.13+ it crashes at import: pydub
 # (aider's voice support) needs the stdlib audioop module, removed in 3.13.
 # uv builds aider's environment on 3.12 regardless of the default Python.
@@ -184,16 +184,16 @@ uv = "0.13.9"
 # opencode: native pin below (folded in from the retired ~/mise.toml).
 # `npm:opencode-ai` is a redundant duplicate using the broken npm optional-dep
 # wrapper pattern — do not reintroduce it.
-opencode = "1.19.6"
+opencode = "2.4.5"
 # mise's embedded aube runs no lifecycle scripts unless allow_builds names the
 # package, and refuses packages under 1000 weekly downloads. autohand's
 # postinstall makes node-pty's spawn-helper executable (without it the
 # terminal helper fails), and it is below the threshold: both grants are
 # scoped to autohand-cli alone.
-"npm:autohand-cli" = { version = "0.9.11", allow_low_downloads = true, allow_builds = ["autohand-cli"] }
-"npm:@qwen-code/qwen-code" = "0.28.0"
+"npm:autohand-cli" = { version = "0.9.14", allow_low_downloads = true, allow_builds = ["autohand-cli"] }
+"npm:@qwen-code/qwen-code" = "0.29.4"
 "npm:@continuedev/cli" = "1.5.47"
-"npm:cline" = "3.0.74"
+"npm:cline" = "3.0.76"
 # Every tool `dot ai` installs through mise is pinned here, under the key the
 # roster (plugins/ai/roster.toml) installs it by, at the version [ai_tools]
 # gives it: `dot ai install` then runs `mise install`, and `dot ai update`

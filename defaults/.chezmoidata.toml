@@ -1,6 +1,6 @@
 # Active profile - change this to switch configurations
-dotfiles_version = "0.2.570"
-previous_dotfiles_version = "0.2.569"
+dotfiles_version = "0.2.569"
+previous_dotfiles_version = "0.2.568"
 profile = "laptop"
 
 # Machine preset — set per-host in ~/.config/chezmoi/chezmoi.toml:
@@ -193,22 +193,22 @@ tpm_commit = "7bdb7ca33c9cc6440a600202b50142f401b6fe21" # pragma: allowlist secr
 # minimum_release_age = "0s", so `dot system update` proposes a new
 # first-party release at once).
 [ai_tools]
-"codex" = "0.170.0"
+"codex" = "0.174.0"
 "npm:@github/copilot" = "1.0.121"
-"npm:autohand-cli" = "0.9.11"
-"npm:@qwen-code/qwen-code" = "0.28.0"
+"npm:autohand-cli" = "0.9.14"
+"npm:@qwen-code/qwen-code" = "0.29.4"
 "npm:@continuedev/cli" = "1.5.47"
-"npm:cline" = "3.0.74"
+"npm:cline" = "3.0.76"
 "aqua:charmbracelet/crush" = "0.101.0"
 "pipx:aider-chat" = "0.86.2"
-"aqua:ollama/ollama" = "0.40.21"
-"opencode" = "1.19.6"
+"aqua:ollama/ollama" = "0.40.22"
+"opencode" = "2.4.5"
 "github:sebastienrousseau/corralctl" = "0.0.66"
-"github:sebastienrousseau/passmcp" = "0.0.10"
-"github:sebastienrousseau/passmcp-graph" = "0.0.10"
-"github:sebastienrousseau/passmcp-lsp" = "0.0.10"
-"github:sebastienrousseau/passmcp-server" = "0.0.10"
-"github:sebastienrousseau/draft" = "0.0.58"
+"github:sebastienrousseau/passmcp" = "0.0.11"
+"github:sebastienrousseau/passmcp-graph" = "0.0.11"
+"github:sebastienrousseau/passmcp-lsp" = "0.0.11"
+"github:sebastienrousseau/passmcp-server" = "0.0.11"
+"github:sebastienrousseau/draft" = "0.0.59"
 "aqua:herdrdev/herdr" = "0.9.5"
 
 # ============================================================================
