@@ -81,6 +81,8 @@ and every pin is committed:
 | Development toolchain (node, go, rust, and ~20 CLI tools) | `mise.toml` + `mise.lock` | mise is the package manager; the lock carries checksums |
 | Contract checks (Python) | `requirements-contracts.txt` | Hash-pinned (`--require-hashes`-compatible), compiled from `requirements-contracts.in`. The docs build (`tools/docs/build-site.sh`) uses the standard library only. |
 | Node tooling | `package.json` | Dev-only |
+| Go modules (TUIs, `dot-mcp`, fuzz harnesses) | `go.mod` + `go.sum` | Verified via `go mod verify` and `govulncheck` in CI; not needed to run `dot` |
+| Rust crates (`dot-ai-tui`, fuzz harnesses) | `Cargo.toml` + `Cargo.lock` | Locked with `--locked`; not needed to run `dot` |
 | Nix | `flake.lock`, `nix/flake.lock` | Root flake provides the dev shell and `packages.dot` (the CLI); `nix/flake.nix` provides `packages.default` (the tools) |
 | GitHub Actions | Same-commit paths for local reusable workflows; 40-hex SHA for external `uses:` | Enforced by `tools/ci/lint-reusable-pins.sh` and OpenSSF Scorecard |
 | Container bases | `FROM image:tag@sha256:<digest>` | Policy in [`security/CI_PINNING.md`](security/CI_PINNING.md) |
@@ -212,11 +214,21 @@ not as a reproducible-builds certification.
 
 | Channel | File | How it is produced |
 |---|---|---|
-| Homebrew | `pkg/brew/dot.rb` | `release-distribute-homebrew.yml` rewrites `url` + `sha256`, opens a PR on `sebastienrousseau/homebrew-tap` |
+| Homebrew | `pkg/brew/dot.rb` | `release-distribute-homebrew.yml` rewrites `url` + `sha256`, opens a PR on `sebastienrousseau/homebrew-tap`; audited via `brew audit --strict` in `install-routes.yml` |
 | Scoop | `pkg/scoop/dot.json` | `release-distribute-scoop.yml` rewrites version + hashes via `jq`, opens a PR on `sebastienrousseau/scoop-bucket` |
-| AUR | `pkg/aur/PKGBUILD` | `release-distribute-aur.yml` rewrites `pkgver` + `sha256sums`, regenerates `.SRCINFO`, pushes to the AUR |
-| Nix | `pkg/nix/` → `nix/flake.nix` | `packages.dot` in the root `flake.nix`; the tools are `packages.default` in `nix/flake.nix` |
-| deb / rpm | *not yet provided* | Contributions welcome; `make install` already produces a correct `DESTDIR` tree, so a recipe is thin |
+| AUR | `pkg/aur/PKGBUILD` | `release-distribute-aur.yml` rewrites `pkgver` + `sha256sums`, regenerates `.SRCINFO`, pushes to the AUR; linted via `namcap` in `install-routes.yml` |
+| Nix | `pkg/nix/` → `nix/flake.nix` | `packages.dot` in the root `flake.nix`; validated via `nix flake check` and `nix build .#dot` |
+| Debian / Ubuntu (`.deb`) | `pkg/deb/build-deb.sh` | Native `dpkg-deb --root-owner-group --build` over `make install PREFIX=/usr DESTDIR=...`; built, installed, smoke-tested, and uninstalled in `install-routes.yml` |
+| Fedora / RHEL (`.rpm`) | `pkg/rpm/dot.spec` | Native `rpmbuild -bb` over `make install PREFIX=%{_prefix} DESTDIR=%{buildroot}`; built, `rpmlint`-checked, installed, smoke-tested, and removed in `install-routes.yml` |
+
+### Per-format build commands
+
+- **Debian (`.deb`)**: `bash pkg/deb/build-deb.sh --source dot-<ver> --version <ver> --output dist`
+- **Fedora / RHEL (`.rpm`)**: `rpmbuild -bb --define "pkg_version <ver>" --define "_sourcedir $PWD/dist" pkg/rpm/dot.spec`
+- **Arch (AUR)**: update `pkgver` and `sha256sums` in `pkg/aur/PKGBUILD`, run `makepkg --printsrcinfo > .SRCINFO` and `namcap PKGBUILD`
+- **Homebrew**: `brew install --build-from-source pkg/brew/dot.rb && brew audit --strict local/routes/dot`
+- **Nix**: `nix flake check && nix build .#dot`
+- **Scoop**: `scoop install pkg/scoop/dot.json`
 
 If you are packaging for a distribution not listed here, please open
 an issue — a link to your package will be added, and the `pkg/`
