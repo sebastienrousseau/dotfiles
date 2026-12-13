@@ -112,7 +112,7 @@ commit_and_tag() {
   log_step "Create signed commit and tag"
   git add -A
   git commit -S -m "chore(release): v${version}"
-  git tag -s "v${version}" -m "Release v${version}"
+  git tag -s "v${version}" -m "dotfiles v${version}"
   "$SCRIPT_DIR/../../tools/ci/verify-release-tag.sh" --delete-on-failure "v${version}" "$PROJECT_ROOT"
   log_success "Committed and tagged v${version}"
 }

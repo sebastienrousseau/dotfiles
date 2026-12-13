@@ -181,12 +181,14 @@ def load(args: argparse.Namespace) -> dict:
     return json.loads(out)
 
 
-def write_back(args: argparse.Namespace, body: str) -> None:
-    """Store the corrected body in --json-file or on GitHub."""
+def write_back(args: argparse.Namespace, body: str, title: str | None = None) -> None:
+    """Store the corrected title and body in --json-file or on GitHub."""
     if args.json_file:
         path = Path(args.json_file)
         release = json.loads(path.read_text(encoding="utf-8"))
         release["body"] = body
+        if title is not None:
+            release["name"] = title
         path.write_text(
             json.dumps(release, ensure_ascii=False, indent=2), encoding="utf-8"
         )
@@ -196,17 +198,23 @@ def write_back(args: argparse.Namespace, body: str) -> None:
     ) as notes:
         notes.write(body)
     try:
-        gh("release", "edit", args.tag, "-R", args.repo, "--notes-file", notes.name)
+        cmd = ["release", "edit", args.tag, "-R", args.repo, "--notes-file", notes.name]
+        if title is not None:
+            cmd += ["--title", title]
+        gh(*cmd)
     finally:
         Path(notes.name).unlink(missing_ok=True)
 
 
-def fixable(found: list[str], body: str) -> bool:
-    """Whether a rebuilt Checksums section and tail correct any problem."""
+def fixable(found: list[str], body: str, fix_title: bool = False) -> bool:
+    """Whether a rebuilt Checksums section, tail, or title corrects any problem."""
     misplaced_tail = "**Full Changelog**" in body and any(
         "Full Changelog" in problem for problem in found
     )
-    return misplaced_tail or any("Checksums" in problem for problem in found)
+    bad_title = fix_title and any(
+        problem.startswith("the title is ") for problem in found
+    )
+    return misplaced_tail or bad_title or any("Checksums" in problem for problem in found)
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -221,13 +229,23 @@ def main(argv: list[str] | None = None) -> int:
         action="store_true",
         help="rebuild the Checksums section and move the Full Changelog line last",
     )
+    parser.add_argument(
+        "--fix-title",
+        action="store_true",
+        help="also set the release title to 'dotfiles <version>' when it disagrees",
+    )
     args = parser.parse_args(argv)
     try:
         release = load(args)
         found = problems(release, args.tag, args.repo)
-        if args.fix and fixable(found, release.get("body") or ""):
+        if args.fix and fixable(found, release.get("body") or "", args.fix_title):
+            expected_title = (
+                f"dotfiles {args.tag.removeprefix('v')}" if args.fix_title else None
+            )
             write_back(
-                args, fixed_body(release.get("body") or "", release.get("assets") or [])
+                args,
+                fixed_body(release.get("body") or "", release.get("assets") or []),
+                title=expected_title,
             )
             print(
                 f"{args.tag}: Checksums and Full Changelog rebuilt from {len(asset_sums(release.get('assets') or []))} assets"
