@@ -1,0 +1,16 @@
+{{- /*
+  draft's house style (--style, or the `style` key in config.toml): the word
+  band is the publication's choice, so it comes from draft_style_* chezmoi
+  data, set by hand like draft_site_*, and the file is rendered only where
+  one is set (see .chezmoiignore.tmpl). Unset keys keep draft's built-in
+  values.
+*/ -}}
+{{- $keys := list }}
+{{- range $key := list "min_words" "max_words" }}
+{{-   with get $ (printf "draft_style_%s" $key) }}
+{{-     $keys = append $keys (printf "  %q: %d" $key (int .)) }}
+{{-   end }}
+{{- end }}
+{
+{{ join ",\n" $keys }}
+}
