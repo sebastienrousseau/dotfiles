@@ -45,6 +45,7 @@ test_start "doctor_desktop_noop_when_neither_niri_nor_dms_present"
 FAKE_PRESENT=""
 rm -rf "$XDG_CONFIG_HOME" "$XDG_STATE_HOME"
 _doctor_desktop
+assert_equals 0 $? "a host without niri or DMS returns 0"
 assert_equals "" "$(cat "$EVENTS")" "silent on hosts without niri or DMS"
 
 test_start "doctor_desktop_reports_healthy_niri_dms_setup"
@@ -60,6 +61,7 @@ printf '{"wallpaperPath": "%s/wp/dark.png", "wallpaperPathLight": "%s/wp/light.p
 FAKE_PRESENT="niri dms"
 FAKE_NIRI_VALIDATE_RC=0
 _doctor_desktop
+assert_equals 0 $? "a healthy desktop returns 0"
 out="$(cat "$EVENTS")"
 assert_contains "OK:niri config:valid" "$out" "reports valid niri config"
 assert_contains "OK:DMS config link:DankMaterialShell -> dms" "$out" "reports healthy symlink"
@@ -88,5 +90,17 @@ rm -f "$XDG_CONFIG_HOME/DankMaterialShell"
 FAKE_NIRI_VALIDATE_RC=0
 _doctor_desktop
 assert_contains "WARN:DMS config link:missing" "$(cat "$EVENTS")" "warns when symlink absent"
+
+test_start "doctor_desktop_skips_niri_validate_without_niri"
+: >"$EVENTS"
+FAKE_PRESENT=""
+_doctor_desktop
+assert_not_contains "niri config" "$(cat "$EVENTS")" "no niri binary, no validation row"
+
+test_start "doctor_desktop_skips_wallpapers_without_a_session"
+rm -f "$XDG_STATE_HOME/DankMaterialShell/session.json"
+: >"$EVENTS"
+_doctor_desktop
+assert_not_contains "DMS wallpaper" "$(cat "$EVENTS")" "no session.json, no wallpaper row"
 
 test_summary
