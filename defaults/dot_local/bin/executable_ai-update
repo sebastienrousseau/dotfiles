@@ -65,25 +65,27 @@ log_header
 AIU_SUDO_PID=""
 AIU_TMP_TAR=""
 _aiu_cleanup() {
-  [[ -n "${AIU_SUDO_PID:-}" ]] && kill "$AIU_SUDO_PID" 2>/dev/null || true
-  [[ -n "${AIU_TMP_TAR:-}" ]] && rm -f "$AIU_TMP_TAR" || true
+  if [[ -n "$AIU_SUDO_PID" ]]; then kill "$AIU_SUDO_PID" 2>/dev/null || true; fi
+  if [[ -n "$AIU_TMP_TAR" ]]; then rm -f "$AIU_TMP_TAR"; fi
 }
 trap _aiu_cleanup EXIT
+
+# _aiu_sudo_keepalive: refresh the sudo timestamp every 60 s while this
+# script runs, so a long update does not stop at a password prompt.
+_aiu_sudo_keepalive() {
+  local parent="$$"
+  (
+    while kill -0 "$parent" 2>/dev/null && sleep 60 && sudo -n true; do :; done
+  ) </dev/null >/dev/null 2>&1 &
+  AIU_SUDO_PID=$!
+}
 
 # Pre-auth sudo to avoid mid-script interruptions
 if [[ "$(uname -s)" == "Linux" ]]; then
   step "Authenticating sudo"
   if sudo -v; then
     ok
-    if command -v sleep >/dev/null 2>&1; then
-      (
-        while kill -0 "$$" 2>/dev/null; do
-          sleep 60 || break
-          sudo -n true || break
-        done
-      ) </dev/null >/dev/null 2>&1 &
-      AIU_SUDO_PID=$!
-    fi
+    _aiu_sudo_keepalive
   else
     err "Sudo required for system updates"
     exit 1

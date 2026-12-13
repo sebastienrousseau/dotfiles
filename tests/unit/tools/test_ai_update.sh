@@ -60,6 +60,7 @@ aiu() {
         reinstall-all) : >"$HOME/reinstalled" ;; esac' ;;
       local-goose) mkdir -p "$d/home/.local/bin" && printf '#!/bin/sh\n' >"$d/home/.local/bin/goose" &&
         chmod +x "$d/home/.local/bin/goose" ;;
+      sleep-short) mk sleep 'exit 0' ;;
       *) mk "$t" 'exit 0' ;;
     esac
   done
@@ -118,6 +119,15 @@ assert_contains "v24.1.0" "$(printf '%s\n' "$out" | grep 'Node:')" "node's versi
 test_start "ai_update_linux_sudo_failure_stops_early"
 aiu Linux "mise" "sudo"
 assert_equals "1:yes" "$rc:$([[ "$out" == *"Sudo required"* ]] && echo yes)" "no sudo, no system updates"
+
+# The keepalive sleeps between refreshes of the sudo timestamp; a sleep
+# stub that returns at once lets it go round while the run lasts.
+test_start "ai_update_linux_keepalive_sleeps_then_refreshes_sudo"
+aiu Linux "mise sleep-short" ""
+assert_file_contains "$WORK/case/calls" "sleep 60" "the keepalive waits between refreshes"
+assert_file_contains "$WORK/case/calls" "sudo -n true" "the keepalive refreshes sudo without a prompt"
+assert_equals "sleep 60" "$(grep -E '^(sleep|sudo -n)' "$WORK/case/calls" | head -1)" \
+  "it sleeps before its first refresh"
 
 # A native tool installed only under ~/.local/bin (not on PATH) is still
 # updated; one that is nowhere is left alone.
