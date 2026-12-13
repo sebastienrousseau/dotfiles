@@ -61,4 +61,19 @@ run_ai claude "hello world"
 assert_equals 0 "$rc" "explicit agent prompt exits 0"
 assert_contains "hello world" "$(cat "$CALLS")" "claude receives explicit agent prompt"
 
+test_start "ls_synonym_suggests_list_without_invoking_model"
+run_ai ls
+assert_equals 2 "$rc" "dot ai ls exits 2"
+assert_contains "dot ai list" "$err" "suggests dot ai list"
+assert_equals "" "$(cat "$CALLS")" "no agent binary invoked for ls"
+
+test_start "non_alpha_leading_token_not_refused_as_verb"
+run_ai 1upgrade
+assert_equals 0 "$rc" "leading-digit token passes through to agent"
+assert_contains "1upgrade" "$(cat "$CALLS")" "agent receives leading-digit prompt"
+
+test_start "single_known_roster_tool_not_refused_as_verb"
+run_ai claude
+assert_not_equals 2 "$rc" "bare known roster tool is not refused as unknown verb"
+
 test_summary

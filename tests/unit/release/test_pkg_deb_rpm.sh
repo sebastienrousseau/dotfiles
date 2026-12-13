@@ -28,6 +28,22 @@ bash "$REPO_ROOT/pkg/deb/build-deb.sh" --source "$WORK/missing" --version 0.2.57
 assert_not_equals 0 "$rc" "missing source directory rejected"
 
 rc=0
+bash "$REPO_ROOT/pkg/deb/build-deb.sh" --bogus >/dev/null 2>&1 || rc=$?
+assert_equals 2 "$rc" "unknown flag exits 2"
+
+rc=0
+bash "$REPO_ROOT/pkg/deb/build-deb.sh" --source "$WORK" >/dev/null 2>&1 || rc=$?
+assert_equals 2 "$rc" "missing --version exits 2"
+
+rc=0
+bash "$REPO_ROOT/pkg/deb/build-deb.sh" --version 0.2.570 >/dev/null 2>&1 || rc=$?
+assert_equals 2 "$rc" "missing --source exits 2"
+
+rc=0
+bash "$REPO_ROOT/pkg/deb/build-deb.sh" --source "$WORK" --version "v0.2.570" >/dev/null 2>&1 || rc=$?
+assert_equals 2 "$rc" "leading v in Debian version exits 2"
+
+rc=0
 bash "$REPO_ROOT/pkg/deb/build-deb.sh" --source "$WORK" --version "bad version!" >/dev/null 2>&1 || rc=$?
 assert_equals 2 "$rc" "invalid Debian version exits 2"
 
@@ -46,6 +62,18 @@ assert_file_contains "$staged/DEBIAN/control" "Package: dotfiles-cli" "control n
 assert_file_contains "$staged/DEBIAN/control" "Version: 0.2.570" "control sets version"
 assert_file_contains "$staged/DEBIAN/control" "Architecture: all" "control sets Architecture: all"
 assert_file_exists "$staged/usr/bin/dot" "usr/bin/dot installed into package root"
+
+test_start "build_deb_fails_when_dpkg_deb_missing"
+nodpkg="$WORK/nodpkg"
+mkdir -p "$nodpkg"
+for t in bash make mkdir cp du awk chmod mktemp rm printf cat; do
+  p="$(command -v "$t")"
+  ln -s "$p" "$nodpkg/$t"
+done
+rc=0
+err="$(PATH="$nodpkg" bash "$REPO_ROOT/pkg/deb/build-deb.sh" --source "$WORK/src" --version 0.2.570 --output "$WORK/out2" 2>&1)" || rc=$?
+assert_equals 1 "$rc" "missing dpkg-deb exits 1"
+assert_contains "dpkg-deb is required" "$err" "reports missing dpkg-deb"
 
 test_start "rpm_spec_declares_required_sections_and_noarch"
 assert_file_contains "$REPO_ROOT/pkg/rpm/dot.spec" "BuildArch:      noarch" "RPM spec is noarch"

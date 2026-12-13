@@ -21,12 +21,17 @@ done
 cat >"$WORK/stubs/curl" <<'SH'
 #!/usr/bin/env bash
 out=""
+url=""
 while [[ $# -gt 0 ]]; do
   case "$1" in
     -o) out="$2"; shift 2 ;;
+    https://*|http://*) url="$1"; shift ;;
     *) shift ;;
   esac
 done
+if [[ -n "${CURL_FAIL_PATTERN:-}" && "$url" == *"$CURL_FAIL_PATTERN"* ]]; then
+  exit 22
+fi
 printf 'payload-bytes\n' >"$out"
 SH
 chmod +x "$WORK/stubs/curl"
@@ -68,5 +73,21 @@ err="$(DOTFILES_INSECURE=1 PATH="$WORK/nocosign" \
   download_verified_sigstore_asset "https://example.com/a" "https://example.com/a.sigstore.json" "$WORK/out5" 2>&1)"
 assert_equals 0 $? "explicit DOTFILES_INSECURE=1 succeeds"
 assert_contains "DOTFILES_INSECURE=1" "$err" "warning is logged to stderr"
+
+test_start "sigstore_fails_closed_on_download_or_size_or_bundle_error"
+CURL_FAIL_PATTERN="/a" PATH="$WORK/stubs" \
+  download_verified_sigstore_asset "https://example.com/a" "https://example.com/b.sigstore.json" "$WORK/out6" >/dev/null 2>&1
+assert_equals 1 $? "asset curl failure returns 1"
+assert_file_not_exists "$WORK/out6" "failed asset is removed"
+
+PATH="$WORK/stubs" \
+  download_verified_sigstore_asset "https://example.com/a" "https://example.com/b.sigstore.json" "$WORK/out7" "" 4 >/dev/null 2>&1
+assert_equals 1 $? "oversized asset returns 1"
+assert_file_not_exists "$WORK/out7" "oversized asset is removed"
+
+CURL_FAIL_PATTERN=".sigstore.json" PATH="$WORK/stubs" \
+  download_verified_sigstore_asset "https://example.com/a" "https://example.com/b.sigstore.json" "$WORK/out8" >/dev/null 2>&1
+assert_equals 1 $? "bundle curl failure returns 1"
+assert_file_not_exists "$WORK/out8" "asset removed when bundle download fails"
 
 test_summary

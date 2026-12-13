@@ -88,4 +88,39 @@ out="$(python3 "$CHECKER" "$WORK/dup.md" 2>&1)" || rc=$?
 assert_not_equals 0 "$rc" "duplicate version rejected"
 assert_contains "duplicate release heading" "$out" "explains duplicate heading"
 
+test_start "release_sh_update_changelog_handles_existing_and_missing"
+REL_FUNCS="$WORK/rel_funcs.sh"
+awk '/^sed_in_place\(\)/,/^main\(\)/ { if (!/^main\(\)/) print }' "$REPO_ROOT/scripts/ops/release.sh" >"$REL_FUNCS"
+cat >"$WORK/rel.md" <<'EOF'
+# Changelog
+
+## [0.2.569] - 2026-12-12
+
+### Fixed
+
+- Old.
+
+[0.2.569]: https://github.com/sebastienrousseau/dotfiles/releases/tag/v0.2.569
+EOF
+bash -c "
+  log_success() { :; }
+  log_warn() { printf 'WARN:%s\n' \"\$*\"; }
+  source '$REL_FUNCS'
+  _update_changelog '$WORK/rel.md' '0.2.569' '0.2.570' '2026-12-13'
+"
+assert_equals 0 $? "_update_changelog succeeds on existing file"
+assert_file_contains "$WORK/rel.md" "## [0.2.570] - 2026-12-13" "inserts Keep a Changelog heading"
+assert_file_contains "$WORK/rel.md" "[0.2.570]: https://github.com/sebastienrousseau/dotfiles/compare/v0.2.569...v0.2.570" "inserts comparison link"
+
+out="$(
+  bash -c "
+    log_success() { :; }
+    log_warn() { printf 'WARN:%s\n' \"\$*\"; }
+    source '$REL_FUNCS'
+    _update_changelog '$WORK/nonexistent.md' '0.2.569' '0.2.570' '2026-12-13'
+  " 2>&1
+)"
+assert_equals 0 $? "_update_changelog returns 0 when changelog missing"
+assert_contains "WARN:CHANGELOG.md not found" "$out" "warns when changelog missing"
+
 print_summary
