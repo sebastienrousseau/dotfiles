@@ -333,6 +333,58 @@ login:cmd_ai_setup doctor:cmd_ai_doctor ask:cmd_ai_query run:_ai_oneshot delegat
 corral:cmd_ai_corral corralctl:cmd_ai_corral mcp:cmd_ai_mcp passmcp:cmd_ai_mcp draft:cmd_ai_draft eco:cmd_ai_eco top:cmd_ai_eco
 status:cmd_ai_agent_status watch:cmd_ai_watch send:cmd_ai_send wait:cmd_ai_wait"
 
+# _ai_suggest_verb <word>: print the closest public `dot ai` verb when <word>
+# is a known synonym or within edit distance 2 of a verb; return 1 otherwise.
+_ai_suggest_verb() {
+  local w="$1"
+  case "$w" in
+    upgrade | upg)
+      printf 'update\n'
+      return 0
+      ;;
+    ls)
+      printf 'list\n'
+      return 0
+      ;;
+  esac
+  awk -v w="$w" '
+    function min3(a, b, c, m) { m = a < b ? a : b; return m < c ? m : c }
+    function lev(a, b, la, lb, i, j, cost, d) {
+      la = length(a); lb = length(b)
+      for (i = 0; i <= la; i++) d[i, 0] = i
+      for (j = 0; j <= lb; j++) d[0, j] = j
+      for (i = 1; i <= la; i++)
+        for (j = 1; j <= lb; j++) {
+          cost = (substr(a, i, 1) == substr(b, j, 1)) ? 0 : 1
+          d[i, j] = min3(d[i-1, j] + 1, d[i, j-1] + 1, d[i-1, j-1] + cost)
+        }
+      return d[la, lb]
+    }
+    BEGIN {
+      n = split("chat install update serve cost login doctor ask run delegate corral corralctl mcp passmcp draft eco top status watch send wait list start check pattern gateway inventory policy", vs, " ")
+      best = ""; best_d = 99
+      for (i = 1; i <= n; i++) {
+        d = lev(w, vs[i])
+        if (d < best_d) { best_d = d; best = vs[i] }
+      }
+      max_d = (length(w) <= 4) ? 1 : 2
+      if (best_d <= max_d) { print best; exit 0 }
+      exit 1
+    }
+  '
+}
+
+# _ai_refuse_near_verb [args...]: refuse a single unknown word that looks like
+# a `dot ai` verb (exit 2 with a suggestion) instead of spending a model call.
+_ai_refuse_near_verb() {
+  [[ $# -eq 1 && "$1" =~ ^[a-z][a-z0-9_-]*$ ]] || return 1
+  ! ai_roster_bin "$1" >/dev/null 2>&1 || return 1
+  local suggestion
+  suggestion="$(_ai_suggest_verb "$1")" || return 1
+  printf "dot ai: unknown verb '%s'; did you mean 'dot ai %s'?\n" "$1" "$suggestion" >&2
+  return 0
+}
+
 # Deprecated `dot ai` verbs and the bare / unknown forms. `local` keeps
 # its verb in "$@", as it always has.
 _ai_other_verb() {
@@ -358,7 +410,13 @@ _ai_other_verb() {
       has_command dot-ai-proxy && exec dot-ai-proxy "$@" || exit 1
       ;;
     # Bare prompt (`dot ai "fix this"`) or `dot ai <tool> "…"` → one-shot.
-    *) _ai_oneshot "$@" ;;
+    # A single word close to a known verb refuses instead of spending a call.
+    *)
+      if _ai_refuse_near_verb "$@"; then
+        return 2
+      fi
+      _ai_oneshot "$@"
+      ;;
   esac
 }
 
