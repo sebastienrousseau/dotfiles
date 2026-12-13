@@ -197,7 +197,7 @@ Library/**
 .config/kanshi
 .config/kanshi/**
 {{- end }}
-{{- if not .features.dms }}
+{{- if not (and .features.linux_desktop .features.dms) }}
 .config/dms
 .config/dms/**
 .config/matugen

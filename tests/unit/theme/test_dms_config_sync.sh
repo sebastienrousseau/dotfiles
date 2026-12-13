@@ -64,7 +64,26 @@ assert_false "grep -qF 'include \"dms/colors.kdl\"' '$NIRI_TMPL'" "chezmoi retai
 test_start "chezmoiignore_gates_dms_matugen_and_niri_dynamic_rules"
 assert_file_contains "$IGNORE_TMPL" ".config/dms" "chezmoiignore gates .config/dms"
 assert_file_contains "$IGNORE_TMPL" ".config/matugen" "chezmoiignore gates .config/matugen"
-assert_file_contains "$IGNORE_TMPL" "if not .features.dms" "chezmoiignore checks features.dms"
+assert_file_contains "$IGNORE_TMPL" "and .features.linux_desktop .features.dms" "chezmoiignore requires linux_desktop and dms"
 assert_file_contains "$IGNORE_TMPL" ".local/bin/niri-dynamic-rules" "chezmoiignore gates niri-dynamic-rules"
+
+if command -v chezmoi >/dev/null 2>&1; then
+  test_start "chezmoiignore_excludes_dms_on_headless_linux_by_default"
+  WORK="$(mktemp -d "${TMPDIR:-/tmp}/dms-ignore.XXXXXX")"
+  trap 'rm -rf "$WORK"' EXIT
+  : >"$WORK/chezmoi.toml"
+  headless_out="$(HOME="$WORK" XDG_CONFIG_HOME="$WORK/.config" chezmoi execute-template \
+    --config "$WORK/chezmoi.toml" -S "$REPO_ROOT/defaults" \
+    --override-data '{"chezmoi":{"os":"linux"},"features":{"linux_desktop":false,"dms":true}}' \
+    <"$IGNORE_TMPL")"
+  assert_contains ".config/dms/**" "$headless_out" "headless Linux ignores .config/dms"
+  assert_contains ".config/matugen/**" "$headless_out" "headless Linux ignores .config/matugen"
+
+  desktop_out="$(HOME="$WORK" XDG_CONFIG_HOME="$WORK/.config" chezmoi execute-template \
+    --config "$WORK/chezmoi.toml" -S "$REPO_ROOT/defaults" \
+    --override-data '{"chezmoi":{"os":"linux"},"features":{"linux_desktop":true,"dms":true}}' \
+    <"$IGNORE_TMPL")"
+  assert_not_contains ".config/dms/**" "$desktop_out" "Linux desktop with dms=true deploys .config/dms"
+fi
 
 test_summary
