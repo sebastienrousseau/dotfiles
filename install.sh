@@ -589,7 +589,6 @@ main() {
   run_migration migrate-state-to-domains.sh "some state stays in the old directory; the next apply tries again"
   deploy_source "$want_minimal"
   provision_toolchain "$provision" "$want_minimal" "$provision_all"
-
   success "Configuration loaded. Please restart your shell."
   print_identity_hint
   step "Run 'dot help tour' for an interactive tour of your new dotfiles."

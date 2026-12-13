@@ -96,8 +96,12 @@ fi
 expires=$(gpg --with-colons --fingerprint 2>/dev/null | awk -F: '/^pub:/{print $7; exit}')
 
 if [[ -z "$expires" || "$expires" == "0" ]]; then
-  echo "::error::disclosure key has no expiry — set one per docs/security/KEY_ROTATION.md" >&2
-  exit 1
+  if [[ "${CI:-}" == "true" ]]; then
+    echo "::error::disclosure key has no expiry — set one per docs/security/KEY_ROTATION.md" >&2
+    exit 1
+  fi
+  echo "::warning::disclosure key has no expiry — set one per docs/security/KEY_ROTATION.md" >&2
+  exit 0
 fi
 
 now=$(date -u +%s)

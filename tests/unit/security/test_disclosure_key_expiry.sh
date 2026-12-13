@@ -39,7 +39,7 @@ fi
 echo "pub:u:4096:1:DEADBEEF:1700000000:0:::u:::scESC::::::23::0:"
 SH
 chmod +x "$WORK/fakegpg/gpg"
-PATH="$WORK/fakegpg" bash "$SCRIPT" >/dev/null 2>&1
+CI=true PATH="$WORK/fakegpg" bash "$SCRIPT" >/dev/null 2>&1
 assert_equals 1 $? "key with expiry=0 fails closed"
 
 test_start "key_expiring_in_45_days_fails_default_60_day_gate"
@@ -54,7 +54,7 @@ fi
 echo "pub:u:4096:1:DEADBEEF:1700000000:${exp45}:::u:::scESC::::::23::0:"
 SH
 chmod +x "$WORK/fakegpg/gpg"
-PATH="$WORK/fakegpg" bash "$SCRIPT" >/dev/null 2>&1
+CI=true PATH="$WORK/fakegpg" bash "$SCRIPT" >/dev/null 2>&1
 assert_equals 1 $? "key expiring in 45 days fails default 60-day threshold"
 
 test_summary

@@ -39,13 +39,12 @@ cat >"$REPO/schemas/cli/demo.v1.schema.json" <<'JSON'
 }
 JSON
 
-cat >"$REPO/core/api.go" <<'GO'
-package core
-
-type Engine struct{}
-
-func Run() error { return nil }
-GO
+printf '%s\n' \
+  'package core' \
+  '' \
+  'type Engine struct{}' \
+  '' \
+  'func Run() error { return nil }' >"$REPO/core/api.go"
 
 git -C "$REPO" add -A
 git -C "$REPO" commit -qm "v1"

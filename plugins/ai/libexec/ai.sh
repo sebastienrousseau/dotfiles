@@ -348,26 +348,25 @@ _ai_suggest_verb() {
       ;;
   esac
   awk -v w="$w" '
-    function min3(a, b, c, m) { m = a < b ? a : b; return m < c ? m : c }
-    function lev(a, b, la, lb, i, j, cost, d) {
-      la = length(a); lb = length(b)
-      for (i = 0; i <= la; i++) d[i, 0] = i
-      for (j = 0; j <= lb; j++) d[0, j] = j
-      for (i = 1; i <= la; i++)
-        for (j = 1; j <= lb; j++) {
-          cost = (substr(a, i, 1) == substr(b, j, 1)) ? 0 : 1
-          d[i, j] = min3(d[i-1, j] + 1, d[i, j-1] + 1, d[i-1, j-1] + cost)
-        }
-      return d[la, lb]
-    }
     BEGIN {
       n = split("chat install update serve cost login doctor ask run delegate corral corralctl mcp passmcp draft eco top status watch send wait list start check pattern gateway inventory policy", vs, " ")
-      best = ""; best_d = 99
-      for (i = 1; i <= n; i++) {
-        d = lev(w, vs[i])
-        if (d < best_d) { best_d = d; best = vs[i] }
+      best = ""; best_d = 99; la = length(w)
+      for (k = 1; k <= n; k++) {
+        b = vs[k]; lb = length(b)
+        for (i = 0; i <= la; i++) d[i, 0] = i
+        for (j = 0; j <= lb; j++) d[0, j] = j
+        for (i = 1; i <= la; i++) {
+          for (j = 1; j <= lb; j++) {
+            cost = (substr(w, i, 1) == substr(b, j, 1)) ? 0 : 1
+            m = d[i - 1, j] + 1
+            if (d[i, j - 1] + 1 < m) m = d[i, j - 1] + 1
+            if (d[i - 1, j - 1] + cost < m) m = d[i - 1, j - 1] + cost
+            d[i, j] = m
+          }
+        }
+        if (d[la, lb] < best_d) { best_d = d[la, lb]; best = b }
       }
-      max_d = (length(w) <= 4) ? 1 : 2
+      max_d = (la <= 4) ? 1 : 2
       if (best_d <= max_d) { print best; exit 0 }
       exit 1
     }

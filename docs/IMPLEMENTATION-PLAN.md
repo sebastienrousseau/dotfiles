@@ -1,9 +1,9 @@
 <!-- SPDX-License-Identifier: Apache-2.0 OR MIT -->
 <!-- Copyright (c) 2015-2026 Sebastien Rousseau -->
 
-Implementation Plan · Workstation Distro and Agent Governance
-
 # dotfiles - Plan
+
+Implementation Plan · Workstation Distro and Agent Governance
 
 Install UX and release hygiene shipped; signed binaries, a fail-closed install path and distro packages, not more features, stand between dotfiles and 10.
 

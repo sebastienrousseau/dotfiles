@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Copyright (c) 2015-2026 Dotfiles. All rights reserved.
 # SPDX-License-Identifier: Apache-2.0 OR MIT
-# Unit tests for tools/ci/check-changelog.py.
+# test-kind: structural
+# Unit tests for tools/ci/check-changelog.py and release.sh changelog insertion.
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
