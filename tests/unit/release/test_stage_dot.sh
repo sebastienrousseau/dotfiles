@@ -82,7 +82,7 @@ printf 'junk\n' >"$fixture/defaults/.DS_Store"
 mkdir -p "$tmp/from-git" "$tmp/from-tree"
 bash -c 'source "$1"; stage_source "$2" "$3"' _ "$REPO_ROOT/tools/release/stage-source.sh" "$fixture" "$tmp/from-git"
 assert_equals "defaults/dot_a install.sh install/b.sh schemas/cli/domains.json schemas/cli/flags.json tools/docs/gen_completions.py tools/docs/gen_manpages.py tools/docs/man/dot.1.in" \
-  "$(cd "$tmp/from-git" && find . -type f | sed 's|^\./||' | sort | tr '\n' ' ' | sed 's/ $//')" \
+  "$(cd "$tmp/from-git" && find . -type f | sed 's|^\./||' | LC_ALL=C sort | tr '\n' ' ' | sed 's/ $//')" \
   "a checkout stages its tracked files, not the untracked .DS_Store"
 # A repository that tracks nothing (the mutation runner's `git init` copy)
 # is a plain tree: it must not stage an empty bundle.

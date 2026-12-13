@@ -72,7 +72,13 @@ assert_not_contains "chezmoi apply" "$(cat "$WORK/calls")" "nothing is applied"
 
 test_start "a_mise_source_without_mise_fails_with_the_reason"
 rm "$WORK/bin/mise"
-assert_equals "1" "$(phase PATH="$WORK/bin:/usr/bin:/bin")" "the phase fails"
+NOMISE_BIN="$WORK/nomise-bin"
+mkdir -p "$NOMISE_BIN"
+for _tool in bash sh awk sed grep cat mv rm cp mktemp dirname basename env tr head tail; do
+  _path="$(command -v "$_tool" 2>/dev/null || true)"
+  [[ -n "$_path" ]] && ln -sfn "$_path" "$NOMISE_BIN/$_tool"
+done
+assert_equals "1" "$(phase PATH="$WORK/bin:$NOMISE_BIN")" "the phase fails"
 assert_contains "mise is not on PATH" "$(cat "$WORK/out")" "and says why"
 assert_equals "" "$(cat "$WORK/calls")" "nothing runs"
 
