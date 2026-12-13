@@ -83,10 +83,10 @@ ln -s "$REPO_ROOT/lib" "$WORK/dot_tree/lib"
 ln -s "$REPO_ROOT/plugins" "$WORK/dot_tree/plugins"
 cp "$REPO_ROOT/bin/dot" "$WORK/dot_tree/a/b/dot"
 chmod +x "$WORK/dot_tree/a/b/dot"
-out="$(HOME="$WORK/dot_home" CHEZMOI_SOURCE_DIR="" NO_COLOR=1 bash "$WORK/dot_tree/a/b/dot" --version 2>&1)"
+out="$(HOME="$WORK/dot_home" CHEZMOI_SOURCE_DIR="" NO_COLOR=1 bash "$WORK/dot_tree/a/b/dot" version --json 2>&1)"
 rc=$?
 assert_equals 0 "$rc" "bin/dot skips candidate without lib/dot/ui.sh and finds grandparent"
-assert_contains "dot " "$out" "prints dot version"
+assert_contains '"name":"dot"' "$out" "prints dot version JSON"
 
 # --- 5. plugins/cli/libexec/registry.sh:290 (empty module archive fails) ---
 test_start "registry_extract_rejects_empty_module_archive"
