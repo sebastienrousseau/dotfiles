@@ -580,52 +580,74 @@ checksum = "sha256:e2edda75bfb089654705cf65a13b58933bfd5f57148e8ebda916f58a2474f
 url = "https://nodejs.org/dist/v26.13.1/node-v26.13.1-win-x64.zip"
 
 [[tools.opencode]]
-version = "2.4.5"
+version = "1.19.6"
 backend = "aqua:anomalyco/opencode"
 
 [tools.opencode."platforms.linux-arm64"]
-checksum = "sha256:d9728b00903624972871c9c19d5c66a1851f8499d532c93666acf5a465454a5e"
-url = "https://opencode.ai/files/bin/2.4.5/opencode-linux-arm64.tar.gz"
+checksum = "sha256:5b68c1f4c5e75b4134e664cc8f36d634d64208d4fcfe5bcf3b48bab699c2dbac"
+checksum_source = "mise-versions"
+url = "https://github.com/anomalyco/opencode/releases/download/v1.19.6/opencode-linux-arm64.tar.gz"
+url_api = "https://api.github.com/repos/anomalyco/opencode/releases/assets/757980758"
 
 [tools.opencode."platforms.linux-arm64-musl"]
-checksum = "sha256:d9728b00903624972871c9c19d5c66a1851f8499d532c93666acf5a465454a5e"
-url = "https://opencode.ai/files/bin/2.4.5/opencode-linux-arm64.tar.gz"
+checksum = "sha256:5b68c1f4c5e75b4134e664cc8f36d634d64208d4fcfe5bcf3b48bab699c2dbac"
+checksum_source = "mise-versions"
+url = "https://github.com/anomalyco/opencode/releases/download/v1.19.6/opencode-linux-arm64.tar.gz"
+url_api = "https://api.github.com/repos/anomalyco/opencode/releases/assets/757980758"
 
 [tools.opencode."platforms.linux-x64"]
-checksum = "sha256:51a439e5522d4dd05c2ac8e97cf3cfddeffdc3d4116f644acb901741d940fdff"
-url = "https://opencode.ai/files/bin/2.4.5/opencode-linux-x64.tar.gz"
+checksum = "sha256:47734e08968b30cc22a0bffb6d9feeed76ad4aa743213a12122040392d09a057"
+checksum_source = "mise-versions"
+url = "https://github.com/anomalyco/opencode/releases/download/v1.19.6/opencode-linux-x64.tar.gz"
+url_api = "https://api.github.com/repos/anomalyco/opencode/releases/assets/757980715"
 
 [tools.opencode."platforms.linux-x64-baseline"]
-checksum = "sha256:51a439e5522d4dd05c2ac8e97cf3cfddeffdc3d4116f644acb901741d940fdff"
-url = "https://opencode.ai/files/bin/2.4.5/opencode-linux-x64.tar.gz"
+checksum = "sha256:47734e08968b30cc22a0bffb6d9feeed76ad4aa743213a12122040392d09a057"
+checksum_source = "mise-versions"
+url = "https://github.com/anomalyco/opencode/releases/download/v1.19.6/opencode-linux-x64.tar.gz"
+url_api = "https://api.github.com/repos/anomalyco/opencode/releases/assets/757980715"
 
 [tools.opencode."platforms.linux-x64-musl"]
-checksum = "sha256:51a439e5522d4dd05c2ac8e97cf3cfddeffdc3d4116f644acb901741d940fdff"
-url = "https://opencode.ai/files/bin/2.4.5/opencode-linux-x64.tar.gz"
+checksum = "sha256:47734e08968b30cc22a0bffb6d9feeed76ad4aa743213a12122040392d09a057"
+checksum_source = "mise-versions"
+url = "https://github.com/anomalyco/opencode/releases/download/v1.19.6/opencode-linux-x64.tar.gz"
+url_api = "https://api.github.com/repos/anomalyco/opencode/releases/assets/757980715"
 
 [tools.opencode."platforms.linux-x64-musl-baseline"]
-checksum = "sha256:51a439e5522d4dd05c2ac8e97cf3cfddeffdc3d4116f644acb901741d940fdff"
-url = "https://opencode.ai/files/bin/2.4.5/opencode-linux-x64.tar.gz"
+checksum = "sha256:47734e08968b30cc22a0bffb6d9feeed76ad4aa743213a12122040392d09a057"
+checksum_source = "mise-versions"
+url = "https://github.com/anomalyco/opencode/releases/download/v1.19.6/opencode-linux-x64.tar.gz"
+url_api = "https://api.github.com/repos/anomalyco/opencode/releases/assets/757980715"
 
 [tools.opencode."platforms.macos-arm64"]
-checksum = "sha256:97077ee772f5ec5f6a5ab9c8365b1022c3fe83368f4aec83d38eb544dfb3400e"
-url = "https://opencode.ai/files/bin/2.4.5/opencode-darwin-arm64.zip"
+checksum = "sha256:c0be3f34dde2fdcb31b25120f303c6ed5b69b828f16e5e0fbecff21a882adda1"
+checksum_source = "mise-versions"
+url = "https://github.com/anomalyco/opencode/releases/download/v1.19.6/opencode-darwin-arm64.zip"
+url_api = "https://api.github.com/repos/anomalyco/opencode/releases/assets/758015643"
 
 [tools.opencode."platforms.macos-x64"]
-checksum = "sha256:22dd67fc7d02acae1e9d0a3241fc39212aad43357bfee97bd2344f8da2bf1c86"
-url = "https://opencode.ai/files/bin/2.4.5/opencode-darwin-x64.zip"
+checksum = "sha256:39aabb10005059f80f007a119a33405dcd46325300993eb6cbcc961c7243dd31"
+checksum_source = "mise-versions"
+url = "https://github.com/anomalyco/opencode/releases/download/v1.19.6/opencode-darwin-x64.zip"
+url_api = "https://api.github.com/repos/anomalyco/opencode/releases/assets/758015668"
 
 [tools.opencode."platforms.macos-x64-baseline"]
-checksum = "sha256:22dd67fc7d02acae1e9d0a3241fc39212aad43357bfee97bd2344f8da2bf1c86"
-url = "https://opencode.ai/files/bin/2.4.5/opencode-darwin-x64.zip"
+checksum = "sha256:39aabb10005059f80f007a119a33405dcd46325300993eb6cbcc961c7243dd31"
+checksum_source = "mise-versions"
+url = "https://github.com/anomalyco/opencode/releases/download/v1.19.6/opencode-darwin-x64.zip"
+url_api = "https://api.github.com/repos/anomalyco/opencode/releases/assets/758015668"
 
 [tools.opencode."platforms.windows-x64"]
-checksum = "sha256:81c16317fe4edc8cdc550219b059cf57baa585bbf63c0233700add9eefe04c20"
-url = "https://opencode.ai/files/bin/2.4.5/opencode-windows-x64.zip"
+checksum = "sha256:fa31c9ec0bac7611ab12699ef8e2fc4c173fb95ac977b09b189b255b8f559bcc"
+checksum_source = "mise-versions"
+url = "https://github.com/anomalyco/opencode/releases/download/v1.19.6/opencode-windows-x64.zip"
+url_api = "https://api.github.com/repos/anomalyco/opencode/releases/assets/758001732"
 
 [tools.opencode."platforms.windows-x64-baseline"]
-checksum = "sha256:81c16317fe4edc8cdc550219b059cf57baa585bbf63c0233700add9eefe04c20"
-url = "https://opencode.ai/files/bin/2.4.5/opencode-windows-x64.zip"
+checksum = "sha256:fa31c9ec0bac7611ab12699ef8e2fc4c173fb95ac977b09b189b255b8f559bcc"
+checksum_source = "mise-versions"
+url = "https://github.com/anomalyco/opencode/releases/download/v1.19.6/opencode-windows-x64.zip"
+url_api = "https://api.github.com/repos/anomalyco/opencode/releases/assets/758001732"
 
 [[tools.sops]]
 version = "3.13.3"
