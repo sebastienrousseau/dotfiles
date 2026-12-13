@@ -129,3 +129,15 @@ We commit to:
 2. **Investigate** and keep you informed of progress
 3. **Credit** researchers who follow responsible disclosure (unless anonymity is requested)
 4. **Not pursue** legal action against researchers acting in good faith
+
+## AI-generated vulnerability reports
+
+Automated or AI-assisted reports are triaged under a strict verification budget: every report must include a minimal, self-contained reproduction on a supported release. Unverified scanner output or speculative reports without a working reproducer may be closed without extended back-and-forth so maintainer time stays focused on real defects.
+
+## Regulatory status (EU Cyber Resilience Act)
+
+`dotfiles` is developed and distributed strictly as non-commercial free and open-source software (Decision D11) with no paid tier, hosted control plane, or telemetry, placing it outside EU Cyber Resilience Act (CRA) commercial manufacturer obligations. Releases still ship with CycloneDX/SPDX SBOMs, SLSA build provenance, and signed tags so commercial downstream users can meet their own compliance duties.
+
+## OpenSSF Scorecard ceiling
+
+This is a single-maintainer repository (Decision D24). Three OpenSSF Scorecard checks — `Code-Review` (0), `Contributors` (0), and `Branch-Protection` (3, awaiting a second reviewer) — are structurally capped under a single maintainer, giving an overall ceiling of approximately **8.6 / 10** when every code-controlled check is at 10.
