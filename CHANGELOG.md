@@ -1,14 +1,14 @@
 # Changelog
 
-This file documents all notable changes to this project.
+This file documents all notable changes to this project. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## v0.2.569 (2026-12-12)
+## [0.2.569] - 2026-12-12
 
 ### Fixed
 
 - A mise-installed release applies again. The v0.2.568 archive left out five files outside `defaults/` that the man page and completion run scripts hash and run (`schemas/cli/flags.json`, `schemas/cli/domains.json`, `tools/docs/gen_manpages.py`, `tools/docs/gen_completions.py`, `tools/docs/man/dot.1.in`), so an apply from it stopped at `36-dot-manpages.sh` with "error calling include: open …/schemas/cli/flags.json: no such file or directory". The archive now carries them, and the release tests render every template from the staged archive with a dry-run apply.
 
-## v0.2.568 (2026-12-12)
+## [0.2.568] - 2026-12-12
 
 ### Added
 
@@ -30,7 +30,7 @@ This file documents all notable changes to this project.
 - `test_nvim_palette.sh` skips Neovim 0.13's built-in `Ignore` group, and `test_reinit_prompt_keeps_identity.sh` runs `script -c` under bash when the login shell is Fish (#1515).
 - A release installed through mise is upgraded by `dot system update` without git, so it no longer stops at "Dotfiles branch … has no upstream" when `~/.dotfiles` sits on a local branch. A git checkout still follows its branch's upstream.
 
-## v0.2.567 (2026-12-09)
+## [0.2.567] - 2026-12-09
 
 ### Added
 
@@ -55,7 +55,7 @@ This file documents all notable changes to this project.
 - The mirror script refuses a directory at the visibility record's path (on btrfs, `mv -f` moved the record into it and reported success) and stays portable to BSD `mv` and `wc` on macOS.
 - CI survives the runner images of 2026-12-07. On windows-2025, Git Bash has no `unzip`, so `install-chezmoi-verified.sh` stopped before installing chezmoi and PowerShell Contract failed: the checksummed zip is now extracted with Windows' own `tar.exe` when `unzip` is missing. On ubuntu-26.04, apt could not locate `minisign`, which failed Security / Dependency Audit: it now installs through `tools/ci/install-tools.sh`, which falls back to minisign 0.12's release, pinned by SHA-256 and taking the x86_64 binary by its path in the archive.
 
-## v0.2.566 (2026-12-07)
+## [0.2.566] - 2026-12-07
 
 ### Added
 
@@ -72,7 +72,7 @@ This file documents all notable changes to this project.
 - The nightly `beta-testing` and `extended-tests` legs of `ci-enforced.yml` exported `USE_BETA_VERSIONS` and `RUN_EXTENDED`, which nothing reads, so both ran the same suite; they are one `full-suite` leg (F80).
 - Resolved roster aliases through `ai_roster_bin` in `_ai_install_todo` (`plugins/ai/libexec/ai/ai-commands.sh`) so `dot ai install hc` and `dot ai install cl` map to `herdr-core` and `claude` instead of reporting no installer, and `dot ai install continue` maps to `cn` instead of matching bash's `continue` builtin.
 
-## v0.2.565 (2026-12-07)
+## [0.2.565] - 2026-12-07
 
 ### Changed
 
@@ -82,7 +82,7 @@ This file documents all notable changes to this project.
 
 - Audited `https://releases.herdr.dev/core/install.sh` (127-line POSIX `sh` installer with `latest.json` tarball SHA-256 verification and macOS Apple `codesign` Team ID `2W9652Q7QR` verification) and updated its pinned SHA-256 in `security/remote-installers.sha256` so `dot ai install herdr-core` installs `hc` `0.1.23` cleanly.
 
-## v0.2.564 (2026-12-07)
+## [0.2.564] - 2026-12-07
 
 ### Added
 
@@ -97,7 +97,7 @@ This file documents all notable changes to this project.
 
 - Replaced the legacy redirected NIST SP 800-61 Rev. 2 URL in `docs/security/INCIDENT_RESPONSE.md` with its direct `/pubs/sp/800/61/r2/final` URL (#1493).
 
-## v0.2.563 (2026-12-05)
+## [0.2.563] - 2026-12-05
 
 ### Changed
 
@@ -111,7 +111,7 @@ This file documents all notable changes to this project.
 - `dot security score` counted a stopped firewalld as a working firewall: `firewall-cmd --state` prints "not running", which contains "running".
 - `test_rustup_provision` named its fixture homes with `$RANDOM`; a repeated number reused a home holding an earlier run's rustup and failed the download check.
 
-## v0.2.562 (2026-12-04)
+## [0.2.562] - 2026-12-04
 
 ### Added
 
@@ -138,7 +138,7 @@ This file documents all notable changes to this project.
 - The flake's `dot` package builds in the Nix sandbox, which has no `/usr/bin/env`.
 - The test framework drops the developer's SSH agent, so a fixture commit no longer waits on a Touch ID prompt nobody sees; the live schedule test waits for the maintenance run's lock before turning the schedule off.
 
-## v0.2.561 (2026-12-02)
+## [0.2.561] - 2026-12-02
 
 ### Changed
 
@@ -152,7 +152,7 @@ This file documents all notable changes to this project.
 
 - chezmoi deploys `~/.config/karabiner` as `0700`. Karabiner-Elements 17 makes the directory private when it installs or starts, so after the upgrade every Mac reported "chezmoi state drifted", and `chezmoi apply` loosened it to `0755` until Karabiner tightened it again. `karabiner.json` stays `0644`.
 
-## v0.2.560 (2026-12-01)
+## [0.2.560] - 2026-12-01
 
 ### Added
 
@@ -172,13 +172,13 @@ This file documents all notable changes to this project.
 
 - `dot-mcp`'s Node servers resolve `cross-spawn` 7.1.2, and `package.json` pins it in `overrides` so no affected version can resolve. 7.0.6 was open to command injection on Windows when spawning batch files (GHSA-ghv9-86vm-4v8m, critical, fixed in 7.1.0).
 
-## v0.2.559 (2026-12-01)
+## [0.2.559] - 2026-12-01
 
 ### Fixed
 
 - `install.sh` could not install v0.2.558: the tag was signed with a Secretive (Secure Enclave) key, which the release signers in `KEYS.asc` and embedded in `install.sh` did not list, so every install stopped at the signature check and nothing was installed. Both Macs' Secretive keys (rousseau-mb-neo, rousseau-mbp-m1) are now release signers, and a test requires every Secretive key in `allowed_signers` to be one. Install v0.2.559 or later; v0.2.558's own installer still rejects its tag.
 
-## v0.2.558 (2026-11-30)
+## [0.2.558] - 2026-11-30
 
 ### Changed
 
@@ -190,7 +190,7 @@ This file documents all notable changes to this project.
 - Parallel Rust test builds on Linux no longer get killed for running out of memory: cargo links with `lld` when `ld.lld` is installed. GNU `ld` takes about 0.5 GB per link, so `jobs = -1` ran 12 or more links at once and systemd-oomd killed the terminal. Full parallelism is kept, and macOS is unchanged.
 - `test_ssh_secretive.sh` covers a Secretive agent socket without `~/.ssh/secretive.pub` and the reverse, so the mutation gate catches a broken `&&` in the zsh, bash and fish checks. It also carries the `Regression for:` header the traceability hook requires.
 
-## v0.2.557 (2026-11-30)
+## [0.2.557] - 2026-11-30
 
 ### Changed
 
@@ -213,7 +213,7 @@ This file documents all notable changes to this project.
 - The nightly mutation run (`mutation-nightly.yml`) stopped before testing any mutant: Ubuntu 24.04 runners block the unprivileged user namespace its sandbox needs. It now allows it, as the pull-request mutation job already did.
 - `test_perf_gate_calibration.sh` failed one flake-detector run in five on macOS: a load spike slowed the gated command 3.6x while the calibration read 2.1x. The slow-runner scenario keeps the first pass of up to three attempts, like the minimum-of-three baseline; the regression and cap scenarios stay single-shot.
 
-## v0.2.556 (2026-11-29)
+## [0.2.556] - 2026-11-29
 
 ### Changed
 
@@ -229,7 +229,7 @@ This file documents all notable changes to this project.
 - Drill A1 failed on every published release: the release starts it at once, while the packaging workflow uploads the installer about 20 s later, so its download returned 404 (v0.2.555: drill at 18:57:10, installer at 18:57:29). On a release the drill now waits for the published installer, up to 5 minutes, and still never substitutes the branch's own.
 - The test suite ran mise's shims instead of the installed tools when the shims directory came first on PATH, as in a non-interactive shell. A shim run under a test's temporary HOME found no installs there and, with `auto_install` on, downloaded the tool into it: about 2.4 GB of Python per test, enough to fill the disk during a pre-push run. The test framework now replaces the shims directory with the install directories `mise bin-paths` reports and turns mise's auto-install off.
 
-## v0.2.555 (2026-11-26)
+## [0.2.555] - 2026-11-26
 
 ### Changed
 
@@ -271,7 +271,7 @@ This file documents all notable changes to this project.
 - `test_ai_gateway_auth.sh` failed now and then on slow runners: its `/health` stub answered before the stub server had started, so the terminal's hang-up could kill it. The stub now answers only once the server runs, as the real one does.
 - `pre-push` failed on machines where PowerShell comes from mise (the Scoop `dot.ps1` check ran the mise shim under the test's `HOME`), and nested test runners could loop between their hermetic guards until the 900 s bound.
 
-## v0.2.554 (2026-11-25)
+## [0.2.554] - 2026-11-25
 
 ### Changed
 
@@ -287,7 +287,7 @@ This file documents all notable changes to this project.
 - `mkscript` no longer stamps new scripts with this project's copyright and "All rights reserved"; the header names the current year and your git `user.name`.
 - fish now puts `~/.cargo/bin`, `~/.local/bin`, `~/bin` and the mise shims ahead of the system directories even when the parent process already had them on `PATH`, as a terminal started from a login session does. They were left behind `/usr/bin`, so a distro's `rustc` and `cargo` shadowed rustup (ignoring each project's `rust-toolchain.toml`) and `/usr/bin` tools shadowed their mise shims. `~/.local/bin` also now comes before `~/.cargo/bin`, as in bash and zsh.
 
-## v0.2.553 (2026-11-24)
+## [0.2.553] - 2026-11-24
 
 ### Changed
 
@@ -298,7 +298,7 @@ This file documents all notable changes to this project.
 - `standards-sync --push` and `--pull` leave a target that links to the source alone and report it `[LINKED]`, instead of copying each file onto itself and printing `[ERROR] ... are the same file`. The script is the standards repository's `scripts/sync.py` again, byte for byte.
 - The test suite no longer passes a developer's exported `ZDOTDIR` to the tests. Every `zsh -i` a test started loaded the real zshrc against the test's own HOME; on a developer machine two tests never returned and the pre-push suite ran out of processes. CI, which exports no `ZDOTDIR`, never saw it.
 
-## v0.2.552 (2026-11-23)
+## [0.2.552] - 2026-11-23
 
 ### Changed
 
@@ -308,14 +308,14 @@ This file documents all notable changes to this project.
 
 - `standards-sync --push` keeps a target file that was edited in place (its content is neither the source nor any version the standards repository committed) and exits 1 naming it, instead of overwriting it; one such overwrite replaced the workspace `AGENTS.md` with an October copy. `--pull` adopts the edit, `--push --force` overwrites it. The installed script is the standards repository's `scripts/sync.py` again, byte for byte.
 
-## v0.2.551 (2026-11-23)
+## [0.2.551] - 2026-11-23
 
 ### Changed
 
 - CI's Rust workflow uses taiki-e/install-action 2.90.5 (was 2.90.3), a patch release, pinned by commit SHA as before.
 - Neovim's plugin lockfile (`lazy-lock.json`) moves nine plugins to their latest commits: copilot.lua, gitsigns.nvim, mason-lspconfig.nvim, nvim-lint, nvim-lspconfig, nvim-scrollbar, nvim-tree.lua, nvim-treesitter and outline.nvim.
 
-## v0.2.550 (2026-11-22)
+## [0.2.550] - 2026-11-22
 
 ### Changed
 
@@ -325,7 +325,7 @@ This file documents all notable changes to this project.
 
 - `dot shell update --prewarm` (and every `chezmoi apply`, which runs it) no longer leaves zsh and fish without a mise cache: it clears the old copies, then has each shell write its own again through its `_cached_eval`, which keeps the cache free of the caller's `PATH`. `dot doctor` called the missing cache stale until a new shell was opened; its hint for a stale mise cache is now prewarm, as for every other tool.
 
-## v0.2.549 (2026-11-22)
+## [0.2.549] - 2026-11-22
 
 ### Changed
 
@@ -336,7 +336,7 @@ This file documents all notable changes to this project.
 - npm no longer runs with `prefer-offline=true`, which reused cached package metadata without asking the registry: a release published since the last fetch failed with `ETARGET` until the cache aged out, even for the exempt `@sebastienrousseau/*` packages. The seven-day wait already keeps new third-party versions out.
 - rustup is the standalone install in `~/.cargo/bin` on macOS too. Homebrew's rustup leaves the Brewfiles and `PATH`: with both installed, each one's proxies fell back to the other's, so a missing component such as `rust-analyzer` recursed forever and Neovim's Rust LSP never started. `chezmoi apply` installs the standalone rustup when it is missing, checking `rustup-init.sh` against its published checksum, and only then removes Homebrew's; toolchains in `~/.rustup` stay. The Rust provisioner no longer suggests `mise use -g rust@stable`, which overrides every `rust-toolchain.toml`.
 
-## v0.2.548 (2026-11-20)
+## [0.2.548] - 2026-11-20
 
 ### Security
 
@@ -405,7 +405,7 @@ This file documents all notable changes to this project.
 - Runtimes move to their current LTS lines: Node.js 26 (from 24), Ruby 3.4 (3.3) and Java 25 (21). Python adds 3.15 and drops 3.11, keeping 3.12 as the default and 3.14; aider still builds on 3.12. The npm package's `engines` range widens to `<27.0.0` so Node 26 satisfies it.
 - **Breaking:** ZAI (`npm:@guizmo-ai/zai-cli`) leaves the toolchain: its roster entry (`dot ai run/start zai`, the `dot zai` alias, completions, man pages), `[ai_tools]` pin, mise conf.d entry, the `za`/`zac`/`zar` aliases and the commit-msg `ZAI_SESSION` attribution are gone. The maintainer does not use it, and it needed a standing `allow_low_downloads` exception to install. `chezmoi apply` also unregisters it from mise's global config when `dot ai install` put it there; the installed files stay.
 
-## v0.2.547 (2026-11-17)
+## [0.2.547] - 2026-11-17
 
 ### Added
 
@@ -421,7 +421,7 @@ This file documents all notable changes to this project.
 - AI CLI pins move to their latest releases ahead of the seven-day gate, by request: Codex 0.169.0 (from 0.162.1), GitHub Copilot CLI 1.0.112 (1.0.95), autohand 0.9.11 (0.9.8), Crush 0.101.0 (0.98.1), Ollama 0.40.16 (0.40.15) and Qwen Code 0.27.4 (0.25.1).
 - The first-party tools, outside the age gate, move to their latest signed releases: passmcp, passmcp-graph, passmcp-lsp and passmcp-server 0.0.10 (from 0.0.8), and draft 0.0.46 (0.0.45).
 
-## v0.2.546 (2026-11-15)
+## [0.2.546] - 2026-11-15
 
 ### Fixed
 
@@ -443,7 +443,7 @@ This file documents all notable changes to this project.
 
 - The installer checksums for Goose and the Antigravity CLI follow upstream changes reviewed line by line: Goose's `download_cli.sh` moved to block/goose `e629eea1dd` (#12072, which shell files get the PATH line), and Antigravity's `install.sh` gained Termux (Android) detection. Until then `dot ai update` refused both with "Installer checksum mismatch".
 
-## v0.2.545 (2026-11-14)
+## [0.2.545] - 2026-11-14
 
 ### Added
 
@@ -471,7 +471,7 @@ This file documents all notable changes to this project.
 - The test container's Ubuntu 26.04 base moves to the 12 November image, for apt 3.2.1ubuntu0.1 (CVE-2026-109518).
 - The security pipeline runs when a dependency lock changes (`package-lock.json`, `requirements*.txt`, `go.sum`, `Cargo.lock`): before, the Grype scan never saw a lock-only fix, so main kept the alerts it had closed.
 
-## v0.2.544 (2026-11-12)
+## [0.2.544] - 2026-11-12
 
 ### Added
 
@@ -501,7 +501,7 @@ This file documents all notable changes to this project.
 
 - The registry index is signed with a new key: the secret half of the one committed in #1250 is no longer available. `security/registry.pub` is the new key; a checkout from before this release still holds the old one and refuses the new index until it is updated.
 
-## v0.2.543 (2026-11-11)
+## [0.2.543] - 2026-11-11
 
 ### Added
 
@@ -531,7 +531,7 @@ This file documents all notable changes to this project.
 - CI: when apt cannot install ripgrep or shfmt, they come from a pinned GitHub release checked against its SHA-256, so an unreachable Ubuntu mirror no longer fails the shell-lint jobs.
 - Security: detect-secrets loads its allowlist filter, so inline `pragma: allowlist secret` comments count again, and the pre-commit audit no longer refuses changes to `.secrets.baseline`.
 
-## v0.2.542 (2026-11-08)
+## [0.2.542] - 2026-11-08
 
 ### Added
 
@@ -560,7 +560,7 @@ This file documents all notable changes to this project.
 - A login shell that prints a banner no longer aborts the post-apply checks with a broken pipe.
 - CI: Syft and Grype come from pinned Docker Hub images, so the SBOM jobs survive github.com 504s; coverage measures `env -i` children under bash 5.3; the macOS hook bench runs under Homebrew bash.
 
-## v0.2.541 (2026-11-01)
+## [0.2.541] - 2026-11-01
 
 ### Added
 
@@ -584,7 +584,7 @@ This file documents all notable changes to this project.
 - The weekly dependency update commits through GitHub's API, verified and signed off; it had failed on every run since 2026-09-28.
 - CI: harden-runner v2.22.3 and a count-bounded FuzzFrames run end two flakes that turned `main` red.
 
-## v0.2.540 (2026-10-31)
+## [0.2.540] - 2026-10-31
 
 ### Added
 
@@ -632,7 +632,7 @@ This file documents all notable changes to this project.
 - `dot config uninstall` keeps the age identity, and names a source directory outside `~/.dotfiles` instead of deleting it; it had removed both through `chezmoi purge`.
 - `dot <word>` runs a user command from `~/.config/dotfiles/commands`, beside `bin/dot` or on `PATH` only with `DOT_ALLOW_PATH_PLUGINS=1`, with a deprecation warning; otherwise it names the file it found and exits 127 (ADR-016).
 
-## v0.2.539 (2026-10-27)
+## [0.2.539] - 2026-10-27
 
 ### Changed
 
@@ -652,7 +652,7 @@ This file documents all notable changes to this project.
 - `dot security policy show` works from a read-only install: its report goes beside the audit log in `XDG_STATE_HOME` when the dotfiles root is not writable, instead of failing with "Permission denied".
 - The release install smoke and the ClusterFuzzLite image build run again.
 
-## v0.2.538 (2026-10-24)
+## [0.2.538] - 2026-10-24
 
 ### Removed
 
@@ -679,7 +679,7 @@ This file documents all notable changes to this project.
 - `KEYS.asc` trusts the rousseau-cachyos-geekom-a9 signing key, which signs this release; `pkg/VERIFY.md` and `docs/MAINTAINERS.md` list its fingerprint. GitHub already lists it as a signing key on the account.
 - zod 4.6.6 for GHSA-mrhx-c7xc-m3w5 in the dot-mcp node servers; fast-uri 3.1.9 and body-parser 2.4.0.
 
-## v0.2.537 (2026-10-23)
+## [0.2.537] - 2026-10-23
 
 ### Added
 
@@ -715,7 +715,7 @@ This file documents all notable changes to this project.
 - `KEYS.asc` trusts the rousseau-mbp-m1 signing key alongside rousseau-mb-neo, and the verification docs name both fingerprints.
 - GitPython 3.2.1 for GHSA-83vg-56qc-22m7, `ip-address` 10.7.4 for GHSA-rxp7-6hxx-x8q5, Go 1.26.10 for GO-2026-6809, and a newer CA bundle for the dot-mcp git server.
 
-## v0.2.536 (2026-10-17)
+## [0.2.536] - 2026-10-17
 
 ### Added
 
@@ -729,20 +729,20 @@ This file documents all notable changes to this project.
 - Make the macOS developer test suite headless and chromeless, survive `.DS_Store` writes, and clear git worktree variables in the `pre-push` hook.
 - Unblock the `pre-push` gate on Linux, pin `topgrade` `17.11.0` in `mise.toml`, bump AI CLI pins past the 7-day gate, and trust the `rousseau-agent` container signing key on `geekom-a9`.
 
-## v0.2.535 (2026-10-13)
+## [0.2.535] - 2026-10-13
 
 ### Changed
 
 - Initialize release iteration v0.2.535 across all 17 canonical surfaces.
 
-## v0.2.534 (2026-10-12)
+## [0.2.534] - 2026-10-12
 
 ### Changed
 
 - Initialize release iteration v0.2.534 across all 17 canonical surfaces.
 - Harden version-sync to synchronize all surfaces including installer checksum.
 
-## v0.2.533 (2026-10-12)
+## [0.2.533] - 2026-10-12
 
 ### Changed
 
@@ -750,7 +750,7 @@ This file documents all notable changes to this project.
 - Fix README download URLs, tarballs, sample configs, and installer SHA-256 in version-sync.
 - Synchronize previous_dotfiles_version, llms.txt, and CITATION.cff in release flow.
 
-## v0.2.532 — 2026-10-08
+## [0.2.532] - 2026-10-08
 
 ### Security
 
@@ -815,7 +815,7 @@ This file documents all notable changes to this project.
   installs ripgrep where it scans (several checks had silently passed
   without it), and lints workflows for script injection.
 
-## v0.2.531 — 2026-10-01
+## [0.2.531] - 2026-10-01
 
 ### Added
 
@@ -887,7 +887,7 @@ This file documents all notable changes to this project.
 - The commit-msg hook adds `Assisted-by` to the existing trailer block,
   so git still parses the `Signed-off-by` before it.
 
-## v0.2.530 — 2026-09-29
+## [0.2.530] - 2026-09-29
 
 ### Fixed
 
@@ -930,7 +930,7 @@ This file documents all notable changes to this project.
   grepping it.
 - Dependencies: x/ansi 0.11.8 in the Go TUIs, jsonschema 4.26.0.
 
-## v0.2.529 — 2026-09-28
+## [0.2.529] - 2026-09-28
 
 ### Security
 
@@ -989,7 +989,7 @@ This file documents all notable changes to this project.
 - Dependencies: bubbles 1.0, Debian 13 and Ubuntu test images, and
   GitHub Actions updates.
 
-## v0.2.528 — 2026-09-27
+## [0.2.528] - 2026-09-27
 
 ### Security
 
@@ -1029,7 +1029,7 @@ This file documents all notable changes to this project.
 - About 45 more suites run the code instead of grepping it. Source-grep
   baseline: 195 lines, down from 434.
 
-## v0.2.527 — 2026-09-26
+## [0.2.527] - 2026-09-26
 
 ### Security
 
@@ -1046,7 +1046,7 @@ This file documents all notable changes to this project.
   flag routing, and the MCP doctor policy. Source-grep baseline: 434
   lines, down from 473.
 
-## v0.2.526 — 2026-09-26
+## [0.2.526] - 2026-09-26
 
 ### Fixed
 
@@ -1063,7 +1063,7 @@ This file documents all notable changes to this project.
 - The zsh lazy-layer `preexec` hook removes itself once the layers are
   loaded by other means (`dot load`, background prewarm).
 
-## v0.2.525 — 2026-09-26
+## [0.2.525] - 2026-09-26
 
 ### Changed
 
@@ -1103,7 +1103,7 @@ This file documents all notable changes to this project.
   and the coverage runner (on a fixture project). The source-grep
   baseline falls from 520 to 473 lines.
 
-## v0.2.524 — 2026-09-26
+## [0.2.524] - 2026-09-26
 
 ### Security
 
@@ -1148,7 +1148,7 @@ This file documents all notable changes to this project.
 - Tests: 14 more suites run the code instead of grepping it (749 -> 520
   source-grep lines), which is how the fixes above were found.
 
-## v0.2.523 — 2026-09-24
+## [0.2.523] - 2026-09-24
 
 ### Security
 
@@ -1221,7 +1221,7 @@ This file documents all notable changes to this project.
   sync, critical-path and error-prone suites, a source-grep ratchet keeps
   the count from growing, and the behavioural-only coverage lane is gated.
 
-## v0.2.522 — 2026-09-21
+## [0.2.522] - 2026-09-21
 
 ### Fixed
 
@@ -1255,7 +1255,7 @@ This file documents all notable changes to this project.
   adapter, format, ownership and snapshot-rollback contracts. This is audit
   evidence, not the future core's mutation authority.
 
-## v0.2.521 — 2026-09-20
+## [0.2.521] - 2026-09-20
 
 ### Changed
 
@@ -1273,7 +1273,7 @@ This file documents all notable changes to this project.
   focus/selection contrast, perceptual separation, and color-vision simulation
   across all 228 themes; stabilized semantic status colors in both modes.
 
-## v0.2.520 — 2026-09-13
+## [0.2.520] - 2026-09-13
 
 ### Added
 
@@ -1428,7 +1428,7 @@ This file documents all notable changes to this project.
   machine that has no `cargo` for it to run through; the check now reports
   "not needed" there and keeps warning where a Rust toolchain is present.
 
-## v0.2.519 — 2026-08-13
+## [0.2.519] - 2026-08-13
 
 ### Added
 
@@ -1460,7 +1460,7 @@ This file documents all notable changes to this project.
   nested `chezmoi source-path` call while chezmoi is executing the hook.
 - Added a real-apply regression test for the font hook's source resolution.
 
-## v0.2.518 — 2026-08-13
+## [0.2.518] - 2026-08-13
 
 ### Changed
 
@@ -1480,7 +1480,7 @@ This file documents all notable changes to this project.
 - Updated workstation diagnostics to recognize the PowerShell cached-init
   implementation instead of reporting a false shell-coverage warning.
 
-## v0.2.517 — 2026-08-12
+## [0.2.517] - 2026-08-12
 
 ### Changed
 
@@ -1499,7 +1499,7 @@ This file documents all notable changes to this project.
 - Documented Dependabot's current support for grouped updates to immutable
   same-repository reusable workflow references.
 
-## v0.2.513 — 2026-08-06
+## [0.2.513] - 2026-08-06
 
 - **Verified module registry installation.** `dot registry install` now validates the v1 index, verifies immutable archive SHA-256 digests, rejects traversal and link-bearing archives, previews with chezmoi by default, and applies only with explicit `--yes`. CI validates the published registry contract and JSON Schema.
 - **Native PowerShell daily workflow.** `dot.ps1` now handles core chezmoi operations, status, doctor, mise inventory, agent checks/listing, and local fleet status without bash. Windows CI exercises the cmdlets directly, and the parity matrix now distinguishes native behavior from bash bridges.
@@ -1547,7 +1547,7 @@ This file documents all notable changes to this project.
 - Correct documentation that conflated 100% executable-module mapping with
   measured Bash line coverage.
 
-## v0.2.512 — 2026-07-21
+## [0.2.512] - 2026-07-21
 
 ### Added
 
@@ -1589,7 +1589,7 @@ This file documents all notable changes to this project.
 - **aliases** — the CD-completion load-once guard now actually gates.
 - Push the AUR package to `master`, not `main`.
 
-## v0.2.511 — 2026-07-08
+## [0.2.511] - 2026-07-08
 
 Bug-fix release: restore shell aliases that were silently dropped after the CD-completion fragment.
 
@@ -1601,7 +1601,7 @@ Bug-fix release: restore shell aliases that were silently dropped after the CD-c
 
 - **`scripts/version-sync.sh`**: excluded the two dated release write-ups (`docs/articles/2026-07-05-*.md`) from version verification. They record the release they shipped in ("shipped in v0.2.510" + release-tag link) as historical fact; the `--verify` pass was false-flagging those refs as inconsistent even though the update pass correctly leaves them alone.
 
-## v0.2.510 — 2026-07-05
+## [0.2.510] - 2026-07-05
 
 Post-v0.2.509 quality-of-life release: default branch renamed `master` → `main`, docs site relit with a custom dark + terminal-green MkDocs Material theme, shells warmed up (fish alias→abbr, zsh PATH prune), font bumped to 20pt across every terminal template, themes rebuilt from wallpapers.
 
@@ -1631,7 +1631,7 @@ Post-v0.2.509 quality-of-life release: default branch renamed `master` → `main
 - Pruned the stale `feat/v0.2.509` local branch (its remote was deleted at merge time).
 - Retired the `.git/*.sh` session helper scripts left over from the rename + docs-theme + housekeeping PRs.
 
-## v0.2.508 — 2026-06-30
+## [0.2.508] - 2026-06-30
 
 Makes `dot apply` / `dot update` behave like an OS package-manager update —
 unattended and reliable on macOS — and converts the cross-platform required
@@ -1660,7 +1660,7 @@ check into an always-runs gate so documentation-only PRs are mergeable.
   always-runs `Cross-Platform Tests` gate that reports success when the OS
   matrix is skipped and failure when it fails.
 
-## v0.2.507 — 2026-06-30
+## [0.2.507] - 2026-06-30
 
 This release ships the **`dot ai` cockpit** — an interactive Bubble Tea TUI for
 the 18-agent AI fleet with a local Claude gateway — grows the bundled theme
@@ -1694,7 +1694,7 @@ end-to-end.
   the distribute workflows now poll for the release asset before consuming it
   (#931).
 
-## v0.2.505 — 2026-06-04
+## [0.2.505] - 2026-06-04
 
 Claude Code is no longer installed through mise/npm. npm 11 silently drops
 the platform-native `optionalDependency` on global installs, leaving a stub
@@ -1755,7 +1755,7 @@ headers across the source tree.
   new-project form with a static label; now the live `cii/percentage/12840`
   endpoint linked to the real project).
 
-## v0.2.504 — 2026-06-03
+## [0.2.504] - 2026-06-03
 
 First-class **stock-macOS** support: the installer and the entire `dot` CLI
 now run correctly under the system `/bin/bash` 3.2, and the mise↔chezmoi
@@ -1781,7 +1781,7 @@ end-to-end install and exercising every command. Full suite: 4821/4821.
 
 - Homebrew/Scoop release installers now actually install (sha256 substitution, Scoop `extract_dir` + Windows entrypoint).
 
-## v0.2.503 — 2026-05-30
+## [0.2.503] - 2026-05-30
 
 Polish + cross-platform + Scorecard release **plus** the
 incremental repo reorganisation per
@@ -1855,7 +1855,7 @@ verified by `dot lint` + the existing test matrix.
 - **Unified provider log** — every `dot ai <provider>` invocation now appends a JSONL entry to `~/.local/share/delegate-runs.jsonl`, so `dot ai cost` reports spend across Claude + Gemini + Aider + Vibe etc., not just Vibe. Token-level fields stay zero for providers that don't surface them; the report tolerates the gap.
 - **`docs/architecture/AI_COST_OPTIMIZATION.md`** — pattern, prices, deployed pieces, state files, provider coverage matrix, future work (budget guard, prompt cache, model routing, rate-limit awareness).
 
-## v0.2.502 — 2026-05-17
+## [0.2.502] - 2026-05-17
 
 ### Added
 
@@ -1932,7 +1932,7 @@ verified by `dot lint` + the existing test matrix.
 - **`.devcontainer/Dockerfile`** — chezmoi install now goes through `tools/ci/install-chezmoi-verified.sh` (SHA256-verified) instead of the unverified `curl -fsSL https://get.chezmoi.io` fallback. Closes R4 §8.3 P3 / mirrors R1 H6 fix in `install.sh`.
 - **`typos.toml`** — extended file exclusions (`**/*.asc`, `**/*.pgp`, `**/*.gpg`, `**/*.sig`) to skip armored cryptographic blobs; added `fpr` / `FPR` to the allow-list (GPG `--with-colons` fingerprint column label).
 
-## v0.2.501
+## [0.2.501] - 2026-05-14
 
 ### Added
 
@@ -1995,7 +1995,7 @@ verified by `dot lint` + the existing test matrix.
 - **SHA-pinned GitHub Actions everywhere** — confirmed across all workflows after the Dependabot consolidation.
 - **`bash-dbgsym` not required** — the kcov-based coverage runner needed Ubuntu's debug symbols for bash, which created a supply-chain question (additional apt source). The xtrace replacement removes that requirement.
 
-## v0.2.500
+## [0.2.500] - 2026-04-16
 
 ### Added
 
@@ -2018,7 +2018,7 @@ verified by `dot lint` + the existing test matrix.
 
 - **Static theme definitions** — all hand-crafted theme entries replaced by wallpaper-driven generation.
 
-## v0.2.497
+## [0.2.497] - 2026-03-22
 
 ### Added
 
@@ -2043,7 +2043,7 @@ verified by `dot lint` + the existing test matrix.
 - **JSON injection** — Escaped double quotes in `health.sh` JSON output fields.
 - **Arithmetic portability** — Replaced `$(seq ...)` with `((i=N; i>=1; i--))` in `log-rotate.sh`.
 
-## v0.2.496
+## [0.2.496] - 2026-03-15
 
 ### Added
 
@@ -2073,7 +2073,7 @@ verified by `dot lint` + the existing test matrix.
 - **Documentation** — Linked hero-shot.svg from README; updated hero-shot to show factual `dot doctor` output.
 - **Reliability** — `bench.sh` now uses `mktemp` instead of hardcoded `/tmp/bench.json`.
 
-## v0.2.495
+## [0.2.495] - 2026-03-08
 
 ### Fixed
 
@@ -2093,7 +2093,7 @@ verified by `dot lint` + the existing test matrix.
   - Added `docs/NAMING_CONVENTIONS.md` standardization guide.
   - Added `dot_config/.module-manifest.json` for logical grouping of flat config directories.
 
-## v0.2.493
+## [0.2.493] - 2026-03-04
 
 ### Added
 
@@ -2135,7 +2135,7 @@ verified by `dot lint` + the existing test matrix.
 - **Diagnostics** — `dot doctor` and `dot heal` are now mise-aware and 2026-stack compatible.
 - **Neovim** — Migrated IDE toolchain (LSPs/Linters) into the Nix Flake.
 
-## v0.2.491
+## [0.2.491] - 2026-02-27
 
 ### Added
 
@@ -2155,7 +2155,7 @@ verified by `dot lint` + the existing test matrix.
 
 - Added performance mode guidance and updated benchmark wording to reflect real-world variance.
 
-## v0.2.478
+## [0.2.478] - 2026-01-31
 
 ### Added
 
@@ -2184,7 +2184,7 @@ verified by `dot lint` + the existing test matrix.
 - Added alias system documentation covering eager/lazy split, glob ordering, and manifest convention.
 - Added startup flow diagram to `README.md`.
 
-## v0.2.477
+## [0.2.477] - 2026-01-28
 
 ### Added
 
@@ -2271,7 +2271,7 @@ verified by `dot lint` + the existing test matrix.
   - `run_before_00-audit.sh`: Container-safe hostname detection
   - Removed hardcoded `/usr/bin` paths in `last.sh`, `hexdump.sh`, `httpdebug.sh`, `caffeine.sh`
 
-## v0.2.476
+## [0.2.476] - 2026-01-27
 
 ### Added
 
@@ -2288,7 +2288,7 @@ verified by `dot lint` + the existing test matrix.
 
 - Updated all version references to v0.2.476
 
-## v0.2.474
+## [0.2.474] - 2026-01-25
 
 
 ### Added
@@ -2373,10 +2373,83 @@ verified by `dot lint` + the existing test matrix.
 
 - Fixed duplicate alias conflicts in Docker aliases
 
-## v0.2.474
+
+## [0.2.472] - 2026-01-24
 
 - See the release notes and commit history for detailed changes.
 
-## v0.2.472
-
-- See the release notes and commit history for detailed changes.
+[0.2.569]: https://github.com/sebastienrousseau/dotfiles/compare/v0.2.568...v0.2.569
+[0.2.568]: https://github.com/sebastienrousseau/dotfiles/compare/v0.2.567...v0.2.568
+[0.2.567]: https://github.com/sebastienrousseau/dotfiles/compare/v0.2.566...v0.2.567
+[0.2.566]: https://github.com/sebastienrousseau/dotfiles/compare/v0.2.565...v0.2.566
+[0.2.565]: https://github.com/sebastienrousseau/dotfiles/compare/v0.2.564...v0.2.565
+[0.2.564]: https://github.com/sebastienrousseau/dotfiles/compare/v0.2.563...v0.2.564
+[0.2.563]: https://github.com/sebastienrousseau/dotfiles/compare/v0.2.562...v0.2.563
+[0.2.562]: https://github.com/sebastienrousseau/dotfiles/compare/v0.2.561...v0.2.562
+[0.2.561]: https://github.com/sebastienrousseau/dotfiles/compare/v0.2.560...v0.2.561
+[0.2.560]: https://github.com/sebastienrousseau/dotfiles/compare/v0.2.559...v0.2.560
+[0.2.559]: https://github.com/sebastienrousseau/dotfiles/compare/v0.2.558...v0.2.559
+[0.2.558]: https://github.com/sebastienrousseau/dotfiles/compare/v0.2.557...v0.2.558
+[0.2.557]: https://github.com/sebastienrousseau/dotfiles/compare/v0.2.556...v0.2.557
+[0.2.556]: https://github.com/sebastienrousseau/dotfiles/compare/v0.2.555...v0.2.556
+[0.2.555]: https://github.com/sebastienrousseau/dotfiles/compare/v0.2.554...v0.2.555
+[0.2.554]: https://github.com/sebastienrousseau/dotfiles/compare/v0.2.553...v0.2.554
+[0.2.553]: https://github.com/sebastienrousseau/dotfiles/compare/v0.2.552...v0.2.553
+[0.2.552]: https://github.com/sebastienrousseau/dotfiles/compare/v0.2.551...v0.2.552
+[0.2.551]: https://github.com/sebastienrousseau/dotfiles/compare/v0.2.550...v0.2.551
+[0.2.550]: https://github.com/sebastienrousseau/dotfiles/compare/v0.2.549...v0.2.550
+[0.2.549]: https://github.com/sebastienrousseau/dotfiles/compare/v0.2.548...v0.2.549
+[0.2.548]: https://github.com/sebastienrousseau/dotfiles/compare/v0.2.547...v0.2.548
+[0.2.547]: https://github.com/sebastienrousseau/dotfiles/compare/v0.2.546...v0.2.547
+[0.2.546]: https://github.com/sebastienrousseau/dotfiles/compare/v0.2.545...v0.2.546
+[0.2.545]: https://github.com/sebastienrousseau/dotfiles/compare/v0.2.544...v0.2.545
+[0.2.544]: https://github.com/sebastienrousseau/dotfiles/compare/v0.2.543...v0.2.544
+[0.2.543]: https://github.com/sebastienrousseau/dotfiles/compare/v0.2.542...v0.2.543
+[0.2.542]: https://github.com/sebastienrousseau/dotfiles/compare/v0.2.541...v0.2.542
+[0.2.541]: https://github.com/sebastienrousseau/dotfiles/compare/v0.2.540...v0.2.541
+[0.2.540]: https://github.com/sebastienrousseau/dotfiles/compare/v0.2.539...v0.2.540
+[0.2.539]: https://github.com/sebastienrousseau/dotfiles/compare/v0.2.538...v0.2.539
+[0.2.538]: https://github.com/sebastienrousseau/dotfiles/compare/v0.2.537...v0.2.538
+[0.2.537]: https://github.com/sebastienrousseau/dotfiles/compare/v0.2.536...v0.2.537
+[0.2.536]: https://github.com/sebastienrousseau/dotfiles/compare/v0.2.535...v0.2.536
+[0.2.535]: https://github.com/sebastienrousseau/dotfiles/compare/v0.2.534...v0.2.535
+[0.2.534]: https://github.com/sebastienrousseau/dotfiles/compare/v0.2.533...v0.2.534
+[0.2.533]: https://github.com/sebastienrousseau/dotfiles/compare/v0.2.532...v0.2.533
+[0.2.532]: https://github.com/sebastienrousseau/dotfiles/compare/v0.2.531...v0.2.532
+[0.2.531]: https://github.com/sebastienrousseau/dotfiles/compare/v0.2.530...v0.2.531
+[0.2.530]: https://github.com/sebastienrousseau/dotfiles/compare/v0.2.529...v0.2.530
+[0.2.529]: https://github.com/sebastienrousseau/dotfiles/compare/v0.2.528...v0.2.529
+[0.2.528]: https://github.com/sebastienrousseau/dotfiles/compare/v0.2.527...v0.2.528
+[0.2.527]: https://github.com/sebastienrousseau/dotfiles/compare/v0.2.526...v0.2.527
+[0.2.526]: https://github.com/sebastienrousseau/dotfiles/compare/v0.2.525...v0.2.526
+[0.2.525]: https://github.com/sebastienrousseau/dotfiles/compare/v0.2.524...v0.2.525
+[0.2.524]: https://github.com/sebastienrousseau/dotfiles/compare/v0.2.523...v0.2.524
+[0.2.523]: https://github.com/sebastienrousseau/dotfiles/compare/v0.2.522...v0.2.523
+[0.2.522]: https://github.com/sebastienrousseau/dotfiles/compare/v0.2.521...v0.2.522
+[0.2.521]: https://github.com/sebastienrousseau/dotfiles/compare/v0.2.520...v0.2.521
+[0.2.520]: https://github.com/sebastienrousseau/dotfiles/compare/v0.2.519...v0.2.520
+[0.2.519]: https://github.com/sebastienrousseau/dotfiles/compare/v0.2.518...v0.2.519
+[0.2.518]: https://github.com/sebastienrousseau/dotfiles/compare/v0.2.517...v0.2.518
+[0.2.517]: https://github.com/sebastienrousseau/dotfiles/compare/v0.2.513...v0.2.517
+[0.2.513]: https://github.com/sebastienrousseau/dotfiles/compare/v0.2.512...v0.2.513
+[0.2.512]: https://github.com/sebastienrousseau/dotfiles/compare/v0.2.511...v0.2.512
+[0.2.511]: https://github.com/sebastienrousseau/dotfiles/compare/v0.2.510...v0.2.511
+[0.2.510]: https://github.com/sebastienrousseau/dotfiles/compare/v0.2.508...v0.2.510
+[0.2.508]: https://github.com/sebastienrousseau/dotfiles/compare/v0.2.507...v0.2.508
+[0.2.507]: https://github.com/sebastienrousseau/dotfiles/compare/v0.2.505...v0.2.507
+[0.2.505]: https://github.com/sebastienrousseau/dotfiles/compare/v0.2.504...v0.2.505
+[0.2.504]: https://github.com/sebastienrousseau/dotfiles/compare/v0.2.503...v0.2.504
+[0.2.503]: https://github.com/sebastienrousseau/dotfiles/compare/v0.2.502...v0.2.503
+[0.2.502]: https://github.com/sebastienrousseau/dotfiles/compare/v0.2.501...v0.2.502
+[0.2.501]: https://github.com/sebastienrousseau/dotfiles/compare/v0.2.500...v0.2.501
+[0.2.500]: https://github.com/sebastienrousseau/dotfiles/compare/v0.2.497...v0.2.500
+[0.2.497]: https://github.com/sebastienrousseau/dotfiles/compare/v0.2.496...v0.2.497
+[0.2.496]: https://github.com/sebastienrousseau/dotfiles/compare/v0.2.495...v0.2.496
+[0.2.495]: https://github.com/sebastienrousseau/dotfiles/compare/v0.2.493...v0.2.495
+[0.2.493]: https://github.com/sebastienrousseau/dotfiles/compare/v0.2.491...v0.2.493
+[0.2.491]: https://github.com/sebastienrousseau/dotfiles/compare/v0.2.478...v0.2.491
+[0.2.478]: https://github.com/sebastienrousseau/dotfiles/compare/v0.2.477...v0.2.478
+[0.2.477]: https://github.com/sebastienrousseau/dotfiles/compare/v0.2.476...v0.2.477
+[0.2.476]: https://github.com/sebastienrousseau/dotfiles/compare/v0.2.474...v0.2.476
+[0.2.474]: https://github.com/sebastienrousseau/dotfiles/compare/v0.2.472...v0.2.474
+[0.2.472]: https://github.com/sebastienrousseau/dotfiles/releases/tag/v0.2.472

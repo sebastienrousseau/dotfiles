@@ -2,16 +2,21 @@ name: Release / Security Attestation
 
 on:
   release:
-    # A single published-event run owns SBOM, provenance, and manifest
-    # generation. Running on both created and published lets two runs
-    # overwrite one another's signed assets in an indeterminate order.
-    types: [published]
+    # A single created-event run owns SBOM, provenance, and manifest
+    # generation while the release is still a draft (compatible with
+    # GitHub Immutable Releases, which lock assets once published).
+    types: [created]
   workflow_dispatch:
     inputs:
       release_tag:
         description: "Release tag (e.g., v0.2.473)"
         required: true
         type: string
+      dry_run:
+        description: "Build and sign without uploading assets to the release"
+        required: false
+        type: boolean
+        default: true
 
 # Least-privilege top-level — Scorecard's Token-Permissions check
 # flags top-level write scopes. The release-attaching jobs below
@@ -109,7 +114,7 @@ jobs:
         # the .sig / .pem must match the new SBOM bytes. The release-
         # event path uploads only the sig+cert (the SBOM is added by
         # the sbom-action step's `upload-release-assets` elsewhere).
-        if: github.event_name == 'release' || github.event_name == 'workflow_dispatch'
+        if: (github.event_name == 'release' || github.event_name == 'workflow_dispatch') && inputs.dry_run != true
         env:
           GH_TOKEN: ${{ github.token }}
           RELEASE_TAG: ${{ github.event.release.tag_name || inputs.release_tag }}
@@ -247,6 +252,7 @@ jobs:
           } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Upload signed manifest to release
+        if: inputs.dry_run != true
         env:
           GH_TOKEN: ${{ github.token }}
           RELEASE_TAG: ${{ github.event.release.tag_name || inputs.release_tag }}
@@ -279,7 +285,7 @@ jobs:
     uses: slsa-framework/slsa-github-generator/.github/workflows/generator_generic_slsa3.yml@v2.1.0
     with:
       base64-subjects: "${{ needs.sbom.outputs.hash }}"
-      upload-assets: true
+      upload-assets: ${{ inputs.dry_run != true }}
       # SLSA `upload-assets` job is gated on
       #   startsWith(github.ref, 'refs/tags/') || inputs.upload-tag-name != ''
       # A `workflow_dispatch` re-run carries `github.ref = refs/heads/<branch>`,
@@ -291,6 +297,7 @@ jobs:
 
   verify-release-integrity:
     name: Release / Verify Integrity
+    if: inputs.dry_run != true
     runs-on: ubuntu-latest
     timeout-minutes: 20
     needs: [sbom, provenance, manifest]

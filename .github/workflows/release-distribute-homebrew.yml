@@ -9,6 +9,11 @@ on:
         description: "Release tag (e.g., v0.2.503)"
         required: false
         type: string
+      dry_run:
+        description: "Render formula without pushing branch or opening PR"
+        required: false
+        type: boolean
+        default: true
 
 # Least-privilege top-level. The distribute-homebrew job pushes
 # branches and opens PRs; its `contents:write` + `pull-requests:write`
@@ -177,6 +182,7 @@ jobs:
 
       - name: Prepare bump branch and update formula in tap
         id: prepare-bump
+        if: inputs.dry_run != true
         env:
           # The bump lands as one commit GitHub creates and signs, so it
           # shows as verified under the homebrew-tap rule that requires signed
@@ -197,6 +203,7 @@ jobs:
             "$TAP_REPO" "$BRANCH_NAME" "dot ${VERSION}" >> "$GITHUB_OUTPUT"
 
       - name: Open Pull Request to homebrew-tap
+        if: inputs.dry_run != true
         env:
           GH_TOKEN: ${{ secrets.TAP_PUSH_TOKEN || secrets.GITHUB_TOKEN }}
           VERSION: ${{ steps.resolve-tag.outputs.version }}

@@ -149,6 +149,25 @@ acquire_release_lock() {
   fi
 }
 
+_update_changelog() {
+  local changelog="$1" current_version="$2" new_version="$3" today="$4"
+  if [[ ! -f "$changelog" ]]; then
+    log_warn "CHANGELOG.md not found, skipping"
+    return 0
+  fi
+  sed_in_place "/^## \[${current_version}\]/i\\
+## [${new_version}] - ${today}\\
+\\
+### Changed\\
+\\
+- Version bump to v${new_version}.\\
+" "$changelog"
+  sed_in_place "/^\[${current_version}\]:/i\\
+[${new_version}]: https://github.com/sebastienrousseau/dotfiles/compare/v${current_version}...v${new_version}
+" "$changelog"
+  log_success "Added [${new_version}] section to CHANGELOG.md"
+}
+
 main() {
   local bump_type="patch"
   local dry_run=0
@@ -259,23 +278,7 @@ main() {
 
   # ── Step 3: Update CHANGELOG ──────────────────────────────────
   log_step "Update CHANGELOG.md"
-  local today
-  today=$(date +%Y-%m-%d)
-  local changelog="$PROJECT_ROOT/CHANGELOG.md"
-
-  if [[ -f "$changelog" ]]; then
-    # Insert new version header after the first "# Changelog" line
-    sed_in_place "/^## v${current_version}/i\\
-## v${new_version} (${today})\\
-\\
-### Changed\\
-\\
-- Version bump to v${new_version}.\\
-" "$changelog"
-    log_success "Added v${new_version} section to CHANGELOG.md"
-  else
-    log_warn "CHANGELOG.md not found, skipping"
-  fi
+  _update_changelog "$PROJECT_ROOT/CHANGELOG.md" "$current_version" "$new_version" "$(date +%Y-%m-%d)"
 
   # The version and changelog now describe the candidate release. Validate
   # every live surface and fail before committing if this immutable tag has

@@ -9,6 +9,11 @@ on:
         description: "Release tag (e.g., v0.2.503)"
         required: false
         type: string
+      dry_run:
+        description: "Render PKGBUILD and .SRCINFO without pushing to AUR"
+        required: false
+        type: boolean
+        default: true
 
 permissions:
   contents: read
@@ -184,6 +189,7 @@ jobs:
           sudo chown -R "$(id -u):$(id -g)" aur-pkg
 
       - name: Commit and push to AUR
+        if: inputs.dry_run != true
         env:
           VERSION: ${{ steps.resolve-tag.outputs.version }}
         run: |

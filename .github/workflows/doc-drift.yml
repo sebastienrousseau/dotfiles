@@ -69,6 +69,7 @@ on:
       - 'tools/docs/gen_ci_gates.py'
       - 'docs/IMPLEMENTATION-PLAN.md'
       - 'tools/ci/check-implementation-plan.py'
+      - 'tools/ci/check-changelog.py'
       - '.github/workflows/*.yml'
       - 'Makefile'
       - 'docs/MINIMUM-TOOLCHAIN.md'
@@ -167,6 +168,9 @@ jobs:
       # The plan's source of truth: present, and not past its review date.
       - name: Check docs/IMPLEMENTATION-PLAN.md is present and in date
         run: python3 tools/ci/check-implementation-plan.py
+      # Keep a Changelog 1.1.0 headings and comparison links.
+      - name: Check CHANGELOG.md follows Keep a Changelog format
+        run: python3 tools/ci/check-changelog.py
 
   version-consistency:
     name: Generators / version-consistency

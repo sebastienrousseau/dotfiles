@@ -46,7 +46,11 @@ def rows(root: pathlib.Path) -> list[list[str]]:
 def release(root: pathlib.Path) -> tuple[str, str]:
     data = (root / "defaults/.chezmoidata.toml").read_text()
     version = re.search(r'^dotfiles_version\s*=\s*"([^"]+)"', data, re.MULTILINE)
-    heading = re.search(r"^## v\d+\.\d+\.\d+.*?(\d{4}-\d{2}-\d{2})", (root / "CHANGELOG.md").read_text(), re.MULTILINE)
+    heading = re.search(
+        r"^## (?:\[\d+\.\d+\.\d+\]|v\d+\.\d+\.\d+).*?(\d{4}-\d{2}-\d{2})",
+        (root / "CHANGELOG.md").read_text(),
+        re.MULTILINE,
+    )
     return (version.group(1) if version else "", heading.group(1) if heading else "1970-01-01")
 
 

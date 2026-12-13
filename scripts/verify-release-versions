@@ -104,7 +104,7 @@ specs=(
   # Citation metadata: a stale version here is cited in papers.
   "CITATION.cff|^version:|version: ${canonical}"
   # Keep-a-Changelog: the top heading must be the version being shipped.
-  "CHANGELOG.md|^## v|## v${canonical}"
+  "CHANGELOG.md|^## \[|## [${canonical}]"
 )
 
 # The plugin manifests are versioned in lockstep with the framework. (The Go
