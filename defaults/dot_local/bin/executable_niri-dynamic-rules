@@ -20,13 +20,13 @@ set -euo pipefail
 _niri_dynamic_filters() {
   if [[ -n "${NIRI_DYNAMIC_RULE_FILTERS:-}" ]]; then
     printf '%s\n' "$NIRI_DYNAMIC_RULE_FILTERS"
-    return 0
-  fi
-  cat <<'EOF'
+  else
+    cat <<'EOF'
 ^(zen|firefox|google-chrome|chromium|brave-browser):Sign in.*(Google|GitHub|Apple|Microsoft).*
 ^(zen|firefox|google-chrome|chromium|brave-browser):Extension:.*
 ^(zen|firefox):Picture-in-Picture$
 EOF
+  fi
 }
 
 _niri_dynamic_match() {
@@ -60,7 +60,7 @@ _niri_dynamic_watch() {
     echo "niri-dynamic-rules: jq not found in PATH" >&2
     return 1
   }
-  local line id app title
+  local id app title
   niri msg --json event-stream |
     jq -rc --unbuffered '
       select(.WindowOpenedOrChanged)
