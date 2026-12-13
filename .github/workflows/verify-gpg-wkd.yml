@@ -20,14 +20,16 @@ on:
   push:
     branches: [main]
     paths:
+      - 'KEYS.asc'
       - 'docs/security/security-pubkey.asc'
-      - '.github/SECURITY.md'
+      - 'SECURITY.md'
       - 'docs/security/KEY_ROTATION.md'
       - '.github/workflows/verify-gpg-wkd.yml'
   pull_request:
     paths:
+      - 'KEYS.asc'
       - 'docs/security/security-pubkey.asc'
-      - '.github/SECURITY.md'
+      - 'SECURITY.md'
       - 'docs/security/KEY_ROTATION.md'
       - '.github/workflows/verify-gpg-wkd.yml'
   schedule:
@@ -91,9 +93,8 @@ jobs:
           # the build — the in-repo key was already validated above; just skip
           # the live cross-check with a warning.
           if ! curl -fsSL --max-time 15 -o /tmp/wkd.bin "$url"; then
-            echo "::warning::WKD key not reachable at ${url} (likely not published yet) — skipping live cross-check; in-repo key already validated."
-            echo "fpr=UNPUBLISHED" >> "$GITHUB_OUTPUT"
-            exit 0
+            echo "::error::WKD key not reachable at ${url} — failing closed (P1.43 / N4)." >&2
+            exit 1
           fi
           GNUPGHOME="$(mktemp -d)"
           export GNUPGHOME
