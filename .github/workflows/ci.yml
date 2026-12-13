@@ -556,6 +556,9 @@ jobs:
       # No `|| true`. This gate exists to fail the build when a budget is
       # breached or a measured command exits non-zero; swallowing its status
       # would make it exactly the silently-passing gate it is meant to be.
+      - name: Verify benchmarks do not hide command crashes
+        run: python3 tools/ci/check-bench-validity.py
+
       - name: Performance budgets
         run: bash benches/test_perf_budgets.sh
 
@@ -647,7 +650,7 @@ jobs:
       - name: Performance benchmark
         run: |
           chmod +x benches/*.sh 2>/dev/null || true
-          ./benches/benchmark_runner.sh 2>/dev/null || true
+          ./benches/benchmark_runner.sh
 
       # ADVISORY, deliberately. The ratchet's thresholds
       # (HELP_GATES_WALL_CLOCK_MS=20000, HELP_GATES_PER_MAX_MS=15000) were

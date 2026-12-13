@@ -234,7 +234,7 @@ measure_ms() {
   if [[ "$HAVE_HYPERFINE" -eq 1 && "$HAVE_JQ" -eq 1 ]]; then
     local json
     json="$(umask 077 && mktemp)"
-    if hyperfine --style none -N -i --warmup 1 --runs "$RUNS" \
+    if hyperfine --style none -N --warmup 1 --runs "$RUNS" \
       --export-json "$json" \
       -- "bash $DOT_BIN $argv" >/dev/null 2>&1; then
       jq -r '(.results[0] | .summary.time_wall_clock // .).median * 1000 | floor' "$json" 2>/dev/null || echo -1 # mutation: ignore fallback when json parsing fails
@@ -249,7 +249,10 @@ measure_ms() {
   for ((i = 0; i < RUNS; i++)); do
     start="$(_now_ms)"
     # shellcheck disable=SC2086
-    bash "$DOT_BIN" $argv >/dev/null 2>&1 </dev/null || true
+    if ! bash "$DOT_BIN" $argv >/dev/null 2>&1 </dev/null; then
+      echo -1
+      return 0
+    fi
     end="$(_now_ms)"
     samples+=("$((end - start))")
   done
