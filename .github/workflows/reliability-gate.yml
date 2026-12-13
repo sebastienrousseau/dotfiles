@@ -132,6 +132,12 @@ jobs:
       - name: Verify the feature matrix is in sync
         run: bash ./scripts/qa/check-feature-matrix.sh
 
+      - name: Setup Chezmoi
+        uses: ./.github/actions/setup-chezmoi
+
+      - name: Dry-run every boolean feature flag singly (P1.34)
+        run: python3 tools/ci/feature-matrix.py
+
   wsl-contract:
     name: WSL Contract
     runs-on: ubuntu-latest
