@@ -45,6 +45,9 @@ source "$SCRIPT_DIR/../../lib/dot/probe.sh" # dot_probe
 # shellcheck source=../../lib/dot/doctor-toolchain.sh
 # shellcheck disable=SC1091
 source "$SCRIPT_DIR/../../lib/dot/doctor-toolchain.sh" # the toolchain sections
+# shellcheck source=../../lib/dot/doctor-desktop.sh
+# shellcheck disable=SC1091
+source "$SCRIPT_DIR/../../lib/dot/doctor-desktop.sh" # niri + DMS checks
 # shellcheck source-path=SCRIPTDIR source=doctor/platform.sh
 source "$SCRIPT_DIR/doctor/platform.sh"
 # shellcheck source-path=SCRIPTDIR source=doctor/performance.sh
@@ -562,6 +565,7 @@ _doctor_main() {
   _doctor_core_shells
   _doctor_modern_cli_tools
   _doctor_infrastructure
+  _doctor_desktop
   _doctor_ai_clis
   _doctor_environment
   _doctor_platform
