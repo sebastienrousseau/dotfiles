@@ -51,7 +51,7 @@ jobs:
         run: |
           set -euo pipefail
           asset="dot-${VERSION}.tar.gz"
-          for attempt in $(seq 1 30); do
+          for attempt in $(seq 1 90); do
             if gh release download "$TAG" --repo "$REPOSITORY" \
               --pattern "$asset" --clobber; then
               break
@@ -72,7 +72,7 @@ jobs:
         run: |
           set -euo pipefail
           asset="dot-${VERSION}.tar.gz"
-          for attempt in $(seq 1 30); do
+          for attempt in $(seq 1 90); do
             if gh attestation verify "$asset" --repo "$REPOSITORY"; then
               exit 0
             fi
@@ -133,7 +133,7 @@ jobs:
         run: |
           set -euo pipefail
           asset="dot-${VERSION}.tar.gz"
-          for attempt in $(seq 1 30); do
+          for attempt in $(seq 1 90); do
             if gh release download "$TAG" --repo "$REPOSITORY" --pattern "$asset" --clobber &&
               gh attestation verify "$asset" --repo "$REPOSITORY"; then
               exit 0

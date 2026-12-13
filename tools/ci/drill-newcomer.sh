@@ -90,7 +90,7 @@ for r in json.load(sys.stdin).get("results", []):
 # release starts the drill at once, while the packaging workflow uploads the
 # installer about 20 s later.
 await() {
-  local url="$1" tries="${DRILL_AWAIT_TRIES:-30}" interval="${DRILL_AWAIT_INTERVAL:-10}" i
+  local url="$1" tries="${DRILL_AWAIT_TRIES:-90}" interval="${DRILL_AWAIT_INTERVAL:-10}" i
   for ((i = 1; i <= tries; i++)); do
     if curl -fsIL -o /dev/null "$url"; then
       echo "drill: $url is published"
