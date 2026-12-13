@@ -24,8 +24,15 @@ test_start "rollback_restore_file_rejects_missing_backup_dir"
   export XDG_STATE_HOME="$HOME/.local/state"
   mkdir -p "$HOME" "$XDG_DATA_HOME" "$XDG_STATE_HOME"
   DRY_RUN=0 FORCE=0
-  source <(sed -e "s|dirname \"\${BASH_SOURCE\[0\]}\"|printf '%s' '$REPO_ROOT/scripts/ops'|" \
-    -e '/^main "\$@"$/d' "$REPO_ROOT/scripts/ops/rollback.sh")
+  rb_copy="$WORK/rollback.sh"
+  rb_ops="$REPO_ROOT/scripts/ops"
+  : >"$rb_copy"
+  while IFS= read -r line; do
+    [[ "$line" == 'main "$@"' ]] && continue
+    [[ "$line" == *'SCRIPT_DIR='* ]] && line="SCRIPT_DIR=\"$rb_ops\""
+    printf '%s\n' "$line" >>"$rb_copy"
+  done <"$REPO_ROOT/scripts/ops/rollback.sh"
+  source "$rb_copy"
   restore_file "$WORK/no_such_backup/foo" "$HOME/foo" "$WORK/no_such_backup" >/dev/null 2>&1
 )
 assert_equals 1 $? "restore_file returns 1 when backup dir cannot be resolved"

@@ -81,7 +81,11 @@ assert_equals 0 $? "override mode and HEIC fallback applied"
 test_start "dms_sync_session_without_python_sets_time_mode"
 SESSION="$WORK/session-nopy.json"
 printf '{"themeModeAutoEnabled": false, "themeModeAutoMode": "location"}\n' >"$SESSION"
-PATH="$NOPY" _dms_sync_session "goldengate-dark" "$SESSION" "$WP_DIR"
+(
+  export PATH="$NOPY"
+  hash -r
+  _dms_sync_session "goldengate-dark" "$SESSION" "$WP_DIR"
+)
 assert_file_contains "$SESSION" '"themeModeAutoEnabled": true' "auto mode enabled by sed"
 assert_file_contains "$SESSION" '"themeModeAutoMode": "time"' "time mode set by sed"
 
