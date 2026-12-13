@@ -15,8 +15,7 @@ repository ruleset, which blocks deletion and force-push.
 
 ## Required Status Checks
 
-Classic branch protection requires these five status checks, with
-**Require branches to be up to date before merging** (`strict`) on.
+Classic branch protection requires 42 status check contexts on `main` (inspect live with the `gh api` command above), anchored by these four top-level aggregate gates with **Require branches to be up to date before merging** (`strict`) on.
 GitHub matches a check by its job `name:`, not its job id.
 
 | Required check | Workflow | Job id | What it gates |
@@ -34,7 +33,8 @@ as passed). It needs these `ci-enforced.yml` jobs:
 - `security-secrets`, `security-dependency-audit`,
   `security-infrastructure`, `security-policy-script`
 - `test-matrix`, `test-unit`, `test-mutation`
-- `lint-tests`, `lint-install-pins`, `lint-complexity`
+- `lint-tests`, `lint-install-pins`, `lint-complexity`,
+  `lint-complexity-go`, `toolchain-mise`
 
 Other workflows (for example `compliance-guard.yml`,
 `security-enhanced.yml` and CodeQL) run on PRs and show their results,
@@ -46,7 +46,7 @@ Live classic protection on `main`:
 
 | Setting | Value |
 |---|---|
-| Required status checks | The five above, `strict: true` |
+| Required status checks | 42 live contexts (anchored by the four aggregate gates above), `strict: true` |
 | Required approving reviews | 0 (a PR is still required; stale reviews are dismissed) |
 | Code owner review | Not required |
 | Require signed commits | On |
