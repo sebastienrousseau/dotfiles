@@ -429,7 +429,7 @@ jobs:
   cli-differential-record:
     name: CLI Differential / ${{ matrix.label }}
     needs: changes
-    if: needs.changes.outputs.run == 'true'
+    if: needs.changes.outputs.relevant == 'true'
     runs-on: ${{ matrix.os }}
     timeout-minutes: 5
     strategy:
