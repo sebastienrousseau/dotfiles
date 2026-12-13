@@ -1,0 +1,16 @@
+# SPDX-License-Identifier: Apache-2.0 OR MIT
+# Copyright (c) 2015-2026 Sebastien Rousseau
+# Third-party dependency baseline per lockfile (AGENTS.md §11 / REPO-STANDARD C7).
+# Format: <lockfile_path> <max_package_count>
+core/go.sum	1
+defaults/dot_local/share/dot-ai-tui/go.sum	29
+defaults/dot_local/share/dot-mcp/node/package-lock.json	95
+defaults/dot_local/share/dot-policy/go.sum	1
+defaults/dot_local/share/dot-ui/go.sum	25
+flake.lock	5
+fuzz/go.sum	2
+lib/wasm-tools/Cargo.lock	61
+mise.lock	198
+nix/flake.lock	3
+templates/projects/go/go.sum	0
+templates/projects/node/package-lock.json	0

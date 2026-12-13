@@ -130,6 +130,9 @@ jobs:
           key: grype-db-${{ runner.os }}-${{ github.run_id }}
           restore-keys: grype-db-${{ runner.os }}-
 
+      - name: Enforce third-party dependency baseline ratchet (AGENTS.md §11)
+        run: python3 tools/ci/check-dependency-baseline.py
+
       - name: Scan for vulnerabilities with Grype
         run: |
           docker run --rm \
