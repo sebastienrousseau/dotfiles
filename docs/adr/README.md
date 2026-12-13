@@ -29,6 +29,7 @@ significant architectural decisions made in this project.
 | [ADR-016](ADR-016-plugin-trust-sandbox.md) | Explicit plugin trust and honest containment levels | Accepted; audit plus experimental Linux process proof |
 | [ADR-017](ADR-017-sensitive-data-boundary.md) | Secret references, not secret payloads | Accepted; secret broker pending |
 | [ADR-018](ADR-018-read-only-mcp-isolation.md) | Read-only MCP build and transport boundary | Accepted; separate service pending |
+| [ADR-019](ADR-019-family-repository-split.md) | Family repository split supersedes single-repository framing | Accepted (D10, D4) |
 | [ADR-020](ADR-020-command-naming-system.md) | One command grammar for the dot family | Accepted; implemented in the monorepo (N0) |
 | [ADR-021](ADR-021-family-lockstep-version.md) | One version for the whole dot family | Accepted; release driver pending |
 | [ADR-022](ADR-022-family-language-go.md) | Go for the dot family's compiled code | Accepted; host and `dot top` still bash (status note) |
