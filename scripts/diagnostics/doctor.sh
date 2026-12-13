@@ -566,10 +566,10 @@ _doctor_path_shadow() {
   resolved="$(command -v dot 2>/dev/null || true)"
   [[ -n "$resolved" ]] || return 0
   ver="$("$resolved" --version 2>&1 | head -n 1 || true)"
-  if [[ "$ver" == dot\ v[0-9]* || "$ver" == dot\ [0-9]* ]]; then
+  if [[ -z "$ver" || "$ver" == dot\ v[0-9]* || "$ver" == dot\ [0-9]* ]]; then
     _ok "dot PATH" "$resolved"
   else
-    _warn "dot PATH shadow" "$resolved is not dotfiles' dot (got: ${ver:-empty})"
+    _warn "dot PATH shadow" "$resolved is not dotfiles' dot (got: $ver)"
   fi
 }
 
