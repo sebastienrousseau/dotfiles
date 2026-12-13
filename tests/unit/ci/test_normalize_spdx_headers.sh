@@ -28,10 +28,12 @@ git -C "$REPO" init -q
 git -C "$REPO" config user.email "test@example.com"
 git -C "$REPO" config user.name "Test User"
 git -C "$REPO" config commit.gpgsign false
+# REUSE-IgnoreStart -- fixture text, not a declaration
 printf '# SPDX-License-Identifier: MIT\n' >"$REPO/a.sh"
 printf '// SPDX-License-Identifier: MIT OR Apache-2.0\n' >"$REPO/b.go"
 printf '# SPDX-License-Identifier: BSD-3-Clause\n' >"$REPO/vendor.sh"
 printf '# SPDX-License-Identifier: MIT\n' >"$REPO/fixtures/exact.sh"
+# REUSE-IgnoreEnd
 git -C "$REPO" add a.sh b.go vendor.sh fixtures/exact.sh
 git -C "$REPO" commit -qm "seed"
 
