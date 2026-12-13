@@ -93,7 +93,7 @@ for _t in dirname mktemp chmod grep awk date cat rm sed; do
   _p="$(command -v "$_t" 2>/dev/null || true)"
   [[ -n "$_p" ]] && ln -sf "$_p" "$_nogpg/$_t"
 done
-_out="$(PATH="$_nogpg" "$BASH_BIN" "$SCRIPT_FILE" 2>&1)"
+_out="$(CI=false PATH="$_nogpg" "$BASH_BIN" "$SCRIPT_FILE" 2>&1)"
 _rc=$?
 assert_equals 0 "$_rc" "no gpg exits 0"
 assert_contains "gpg not installed" "$_out" "no-gpg warning printed"
@@ -106,7 +106,7 @@ assert_contains "gpg import failed" "$_out" "import failure reported"
 assert_contains "no valid OpenPGP data" "$_out" "import.err is echoed"
 
 test_start "no_expiry_warns_and_exits_0"
-_out="$(GPG_SHIM_EXPIRES=0 "$BASH_BIN" "$SCRIPT_FILE" 2>&1)"
+_out="$(CI=false GPG_SHIM_EXPIRES=0 "$BASH_BIN" "$SCRIPT_FILE" 2>&1)"
 _rc=$?
 assert_equals 0 "$_rc" "no-expiry key exits 0"
 assert_contains "has no expiry" "$_out" "no-expiry warning printed"
