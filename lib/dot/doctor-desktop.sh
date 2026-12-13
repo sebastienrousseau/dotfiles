@@ -58,7 +58,8 @@ PY
 _doctor_desktop_wallpapers() {
   [[ -f "$1" ]] && command -v python3 >/dev/null 2>&1 || return 0
   local wp_report line
-  wp_report="$(python3 - "$1" <<'PY' 2>/dev/null || true
+  wp_report="$(
+    python3 - "$1" <<'PY' 2>/dev/null || true
 import json, os, sys
 with open(sys.argv[1], encoding="utf-8") as f:
     d = json.load(f)

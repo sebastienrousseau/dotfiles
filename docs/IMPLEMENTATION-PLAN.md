@@ -91,7 +91,7 @@ The v0.2.567 family release shipped on 2026-12-09 in lockstep (ADR-021): dotfile
 | dot-top | #14 as `e200d94e` | Signed `v0.2.567`; 14 assets | Release workflow green; the 12 files in the signed `SHA256SUMS` match the notes |
 | dotfiles.github.io | #71 as `f6066f50` | Signed `v0.2.567`; 3 assets, built from the tag | Snippet installer passes its SHA-256 check; SBOM names `dotfiles.io@0.2.567`; dotfiles.io deployed |
 
-#1502's branch, for reference (squashed into `a8aa1290`; every commit signed and signed off):
+PR #1502's branch, for reference (squashed into `a8aa1290`; every commit signed and signed off):
 
 | Commit | What It Did |
 | --- | --- |

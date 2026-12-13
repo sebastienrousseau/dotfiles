@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Copyright (c) 2015-2026 Dotfiles. All rights reserved.
+# Copyright (c) 2015-2026 Sebastien Rousseau
 # SPDX-License-Identifier: Apache-2.0 OR MIT
 # test-kind: structural
 # Unit tests for tools/ci/check-changelog.py and release.sh changelog insertion.

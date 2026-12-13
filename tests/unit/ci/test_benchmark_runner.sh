@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Copyright (c) 2015-2026 Dotfiles. All rights reserved.
+# Copyright (c) 2015-2026 Sebastien Rousseau
 # SPDX-License-Identifier: Apache-2.0 OR MIT
 # Unit tests for benches/benchmark_runner.sh (zero-match failure and happy path).
 set -euo pipefail

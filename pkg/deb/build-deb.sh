@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Copyright (c) 2015-2026 Dotfiles. All rights reserved.
+# Copyright (c) 2015-2026 Sebastien Rousseau
 # SPDX-License-Identifier: Apache-2.0 OR MIT
 #
 # Build a Debian binary package (.deb) for the `dot` CLI from a staged
@@ -110,7 +110,9 @@ main() {
   pkg_root="$work/dotfiles-cli_${VERSION}_all"
   mkdir -p "$pkg_root/DEBIAN"
 
-  make -C "$SOURCE_DIR" install PREFIX=/usr DESTDIR="$pkg_root" >&2
+  # Avoid colliding with Ubuntu/Debian's bash-completion package, which owns
+  # /usr/share/bash-completion/completions/dot (for Graphviz).
+  make -C "$SOURCE_DIR" install PREFIX=/usr BASHCOMPDIR=/etc/bash_completion.d DESTDIR="$pkg_root" >&2
   installed_size="$(du -sk "$pkg_root/usr" | awk '{print $1}')"
   _write_control "$pkg_root" "$installed_size"
 
