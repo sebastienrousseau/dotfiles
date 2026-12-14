@@ -31,8 +31,29 @@ DEFAULT_CASES: list[tuple[str, list[str]]] = [
 ]
 
 
+def resolve_bash() -> str:
+    if os.name == "nt":
+        candidates = [
+            os.environ.get("BASH", ""),
+            r"C:\Program Files\Git\bin\bash.exe",
+            r"C:\Program Files\Git\usr\bin\bash.exe",
+        ]
+        for cand in candidates:
+            if cand and "system32" not in cand.lower() and Path(cand).is_file():
+                return cand
+    return "bash"
+
+
 def normalize_output(stdout: str, repo: Path, home: Path) -> str:
-    text = stdout.replace("\r\n", "\n").replace(str(repo), "<REPO>").replace(str(home), "<HOME>").strip()
+    text = stdout.replace("\r\n", "\n")
+    for raw, token in (
+        (str(repo), "<REPO>"),
+        (repo.as_posix(), "<REPO>"),
+        (str(home), "<HOME>"),
+        (home.as_posix(), "<HOME>"),
+    ):
+        text = text.replace(raw, token)
+    text = text.strip()
     try:
         parsed = json.loads(text)
         if isinstance(parsed, dict) and "source" in parsed:
@@ -50,7 +71,7 @@ def record_one(repo: Path, label: str) -> dict:
         env.update({"HOME": str(home), "NO_COLOR": "1", "TERM": "dumb"})
         for name, argv in DEFAULT_CASES:
             proc = subprocess.run(
-                ["bash", str(repo / "bin/dot"), *argv],
+                [resolve_bash(), (repo / "bin/dot").as_posix(), *argv],
                 env=env,
                 capture_output=True,
                 text=True,
