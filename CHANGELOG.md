@@ -2,6 +2,37 @@
 
 This file documents all notable changes to this project. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.2.570] - 2026-12-14
+
+### Added
+
+- DankMaterialShell (DMS) & Niri desktop integration: synced DMS configs, matugen templates, solar/time daylight mode (`lib/dot/theme-dms.sh`), desktop doctor checks (`lib/dot/doctor-desktop.sh`), and unit tests, gated on both `linux_desktop` and `dms` feature flags.
+- Draft house style rendering from `draft_style_*` data (#1509, folded into #1518).
+- Single-release-PR funnel enforcement (`tools/ci/check-release-funnel.py`), release-to-release CLI/schema/Go breakage gate (`tools/ci/check-breakage.py`), offline single-flag chezmoi dry-run matrix (`tools/ci/feature-matrix.py`), same-runner interleaved A/B performance gate with bootstrap 95% CI (`tools/ci/perf-ab.py`), and benchmark validity checker (`tools/ci/check-bench-validity.py`).
+- Cross-OS CLI differential test (`tools/ci/diff-cli-transcripts.py`), `dot doctor --json` schema (`schemas/cli/doctor.v1.schema.json`), `dot` PATH shadow check (`_doctor_path_shadow`), and `ADR-019` family repository split record.
+- Native Debian (`.deb` via `pkg/deb/build-deb.sh`) and Fedora/RHEL (`.rpm` via `pkg/rpm/dot.spec`) packaging recipes, strict `brew audit --strict`, `nix flake check`, Arch `namcap`, and live `.deb`/`.rpm` install/verify/uninstall legs in `install-routes.yml`.
+- 12-lockfile dependency baseline ratchet (`supply-chain/dependency-baseline.tsv`, `tools/ci/check-dependency-baseline.py`), `supply-chain/go-policy.md`, and root `PRIVACY.md`.
+
+### Changed
+
+- Adopted Keep a Changelog 1.1.0 headings (`## [X.Y.Z] - YYYY-MM-DD`) and comparison links across `CHANGELOG.md`, enforced by `tools/ci/check-changelog.py` in `doc-drift.yml`.
+- Raised PR mutation gate from 80% to 90% and behavioural coverage floor from 96% to 97%, expanded `coverage.yml` and `shfmt` targets to cover `plugins/`, `lib/`, `bin/`, and `tools/ci/`.
+- Added zero-fork fast path for `dot --version` / `-V` in `bin/dot`, inline `RESULTS` invariant checking in `tests/framework/test_runner.sh` (`147s -> 0.53s`), and per-script elapsed timing in `install/lib/provision.sh`.
+- Trimmed `README.md` to under 450 lines with CI ceiling enforcement, updated `docs/IMPLEMENTATION-PLAN.md` to the 14-section standard, updated `macos-15` toolchain pin, and added `dry_run` + draft-first `release: [created]` prep across release workflows.
+- Unified dual-license metadata (`Apache-2.0 OR MIT`) across Homebrew, Scoop, AUR, Debian, and RPM packaging recipes.
+
+### Fixed
+
+- `dot ai` refuses unknown near-miss verbs (e.g. `dot ai upgrade`, `dot ai instal`, `dot ai ls`) with exit 2 and a suggestion instead of invoking a model call.
+- Fixed silent-zero RSS paths in `benches/benchmark_runner.sh` and removed crash-hiding `-i` flags from `benches/bench.sh` and `benches/dot_command_bench.sh`.
+- Enforced `dotfiles <version>` release titles on `release: [published]` with `--fix-title` support in `tools/ci/check-release-notes.py`, and raised release-asset smoke polling to 15 minutes.
+- Removed duplicate `.github/CODE-OF-CONDUCT.md` and `.github/CONTRIBUTING.md`.
+
+### Security
+
+- Synced `bin/dot-bootstrap` pinned release signers with `KEYS.asc` and added fail-closed Sigstore verification (`download_verified_sigstore_asset` in `lib/dot/verified-download.sh`).
+- Digest-pinned the remaining Dockerfile (`fuzz/oss-fuzz/Dockerfile`, 9/9 pinned), added `go mod verify` to `govulncheck.yml`, raised disclosure key expiry threshold to 60 days (fail-closed in CI), made `verify-gpg-wkd.yml` fail closed on WKD outage, and completed `SECURITY.md` disclosure policy clauses.
+
 ## [0.2.569] - 2026-12-12
 
 ### Fixed
@@ -2378,6 +2409,7 @@ verified by `dot lint` + the existing test matrix.
 
 - See the release notes and commit history for detailed changes.
 
+[0.2.570]: https://github.com/sebastienrousseau/dotfiles/compare/v0.2.569...v0.2.570
 [0.2.569]: https://github.com/sebastienrousseau/dotfiles/compare/v0.2.568...v0.2.569
 [0.2.568]: https://github.com/sebastienrousseau/dotfiles/compare/v0.2.567...v0.2.568
 [0.2.567]: https://github.com/sebastienrousseau/dotfiles/compare/v0.2.566...v0.2.567
