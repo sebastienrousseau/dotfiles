@@ -7,10 +7,7 @@ render_with_liquid: false
 
 # Ecosystem
 
-**This is a single repository, deliberately.** The gold-standard
-checklist asks multi-repo families for a CI-checked table of which
-repo owns what, so the layout cannot silently drift. This page is that
-table — and the argument for why the family currently has one member.
+**`dotfiles` is the lead repository of a lockstep product family** (`dotfiles`, `dot-top`, `dotfiles.github.io`; see [ADR-019](adr/ADR-019-family-repository-split.md) and [ADR-021](adr/ADR-021-family-lockstep-version.md)). Bundled plugins remain in-tree behind strict manifest boundaries until the family release driver and plugin template pass their dry runs (Decision D4). This page is the CI-checked inventory of what lives where.
 
 ## What lives where
 

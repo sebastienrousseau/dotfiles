@@ -425,3 +425,56 @@ jobs:
           # 'success' (matrix ran and passed) or 'skipped' (no relevant
           # changes) both satisfy the gate.
           echo "Gate satisfied (cross-platform-test=$tests)."
+
+  cli-differential-record:
+    name: CLI Differential / ${{ matrix.label }}
+    needs: changes
+    if: needs.changes.outputs.relevant == 'true'
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 5
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - label: linux-glibc
+            os: ubuntu-latest
+          - label: macos
+            os: macos-latest
+          - label: windows-gitbash
+            os: windows-latest
+    steps:
+      - uses: step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c # v2.23.0
+        if: runner.os == 'Linux'
+        with:
+          egress-policy: audit
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Record normalized CLI transcript
+        shell: bash
+        run: python3 tools/ci/diff-cli-transcripts.py record --os "${{ matrix.label }}" --out "transcript-${{ matrix.label }}.json"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: cli-transcript-${{ matrix.label }}
+          path: transcript-${{ matrix.label }}.json
+          retention-days: 7
+
+  cli-differential-compare:
+    name: CLI Differential / Compare
+    needs: cli-differential-record
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c # v2.23.0
+        with:
+          egress-policy: audit
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+        with:
+          pattern: cli-transcript-*
+          merge-multiple: true
+          path: transcripts
+      - name: Compare transcripts across OSes
+        run: python3 tools/ci/diff-cli-transcripts.py compare transcripts/transcript-*.json

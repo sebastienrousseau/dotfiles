@@ -1,0 +1,44 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://dotfiles.io/schemas/cli/doctor.v1.schema.json",
+  "title": "dot doctor --json output (doctor.v1)",
+  "type": "object",
+  "required": ["status", "verdict", "total", "passed", "warnings", "failures", "results"],
+  "properties": {
+    "status": {
+      "type": "string",
+      "enum": ["healthy", "unhealthy"]
+    },
+    "verdict": {
+      "type": "string"
+    },
+    "total": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "passed": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "warnings": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "failures": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "results": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["check", "status", "message"],
+        "properties": {
+          "check": { "type": "string" },
+          "status": { "type": "string", "enum": ["pass", "warn", "fail"] },
+          "message": { "type": "string" }
+        }
+      }
+    }
+  }
+}

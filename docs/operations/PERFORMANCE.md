@@ -10,7 +10,7 @@ lifecycle, and the regression-alert pipeline. Managed under
 
 ## Targets
 
-| Shell | Target (mean ms) | Override env var |
+| Shell | Target (median ms) | Override env var |
 |---|---|---|
 | **zsh** | 250 | `DOTFILES_PERF_TARGET_ZSH_MS` |
 | **bash** | 60 | `DOTFILES_PERF_TARGET_BASH_MS` |
@@ -18,7 +18,7 @@ lifecycle, and the regression-alert pipeline. Managed under
 | **nu** | 500 | `DOTFILES_PERF_TARGET_NU_MS` |
 | **pwsh** | 600 | `DOTFILES_PERF_TARGET_PWSH_MS` |
 
-`dot doctor perf show` measures every installed shell and flags any whose mean
+`dot doctor perf show` measures every installed shell and flags any whose median
 exceeds its target. The numbers come from
 [`scripts/diagnostics/perf.sh`](https://github.com/sebastienrousseau/dotfiles/blob/main/scripts/diagnostics/perf.sh) —
 warm-up + 3 runs by default.

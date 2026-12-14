@@ -108,4 +108,9 @@ test_start "fix_does_not_hide_a_wrong_title"
 release "$WORK/both.json" "v0.2.566" "$NO_SUMS"
 assert_equals "1" "$(run "$WORK/both.json" --fix)" "--fix corrects Checksums only; the title still fails"
 
+test_start "fix_title_corrects_prefixed_release_title"
+release "$WORK/fixtitle.json" "v0.2.566" "$GOOD"
+assert_equals "0" "$(run "$WORK/fixtitle.json" --fix --fix-title)" "--fix --fix-title repairs the title"
+assert_contains '"name": "dotfiles 0.2.566"' "$(cat "$WORK/fixtitle.json")" "stored title is dotfiles 0.2.566"
+
 test_summary

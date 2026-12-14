@@ -13,10 +13,13 @@ on:
   pull_request:
     branches: [main]
     paths:
+      - 'bin/**'
+      - 'lib/**'
+      - 'plugins/**'
       - 'scripts/**'
       - 'tests/**'
       - 'defaults/.chezmoitemplates/**'
-      - 'dot_local/bin/**'
+      - 'defaults/dot_local/bin/**'
       - 'tools/ci/run-coverage.sh'
       - '.github/workflows/coverage.yml'
   push:
@@ -230,7 +233,7 @@ jobs:
           #             (12417/12680), identical to the PR run before it.
           #             floor=96 — the same ~2 pt cushion the full run
           #             carries for local<->CI drift and xtrace variance.
-          MIN_COVERAGE_PCT: '96'
+          MIN_COVERAGE_PCT: '97'
         run: bash tools/ci/run-coverage.sh
 
       - name: Report

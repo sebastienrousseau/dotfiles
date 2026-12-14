@@ -346,6 +346,10 @@ _sandbox() {
   local sb
   sb="$(mktemp -d)"
   export HOME="$sb"
+  # macOS /etc/zshrc ends with `[ -r "/etc/zshrc_$TERM_PROGRAM" ] && ...`,
+  # leaving $?=1 when TERM_PROGRAM is unset and no ~/.zshrc runs, which makes
+  # `zsh -i -c exit` exit 1 under hyperfine. Seed a minimal no-op ~/.zshrc.
+  printf '%s\n' ':' >"$sb/.zshrc"
   export XDG_CONFIG_HOME="$sb/.config"
   export XDG_DATA_HOME="$sb/.local/share"
   export XDG_CACHE_HOME="$sb/.cache"

@@ -32,6 +32,7 @@ H2 = re.compile(r"(?m)^## (.+?)\s*$")
 TOKEN = re.compile(r"\{\{[A-Z][A-Z0-9_]*\}\}")
 FENCE = re.compile(r"(?ms)^```.*?^```[^\n]*$|`[^`\n]*`")
 QUICK_START_MAX_LINE = 90
+MAX_LINES = 450
 # The first line of the Documentation section. Labels and order are fixed;
 # each repository supplies its own targets, the manual as an https URL.
 DOC_LINKS = re.compile(
@@ -66,15 +67,21 @@ def token_findings(readme: str) -> list[str]:
 
 
 def quick_start_findings(readme: str) -> list[str]:
-    """A Quick Start heading further down than one screen."""
-    for number, line in enumerate(readme.splitlines(), start=1):
+    """A Quick Start heading further down than one screen, or README over MAX_LINES."""
+    lines = readme.splitlines()
+    found: list[str] = []
+    if len(lines) > MAX_LINES:
+        found.append(
+            f"README.md is {len(lines)} lines; it must be {MAX_LINES} lines or fewer (P1.38)"
+        )
+    for number, line in enumerate(lines, start=1):
         if line.strip() == "## Quick Start":
             if number > QUICK_START_MAX_LINE:
-                return [
+                found.append(
                     f"Quick Start is at line {number}; it must be at line {QUICK_START_MAX_LINE} or above"
-                ]
-            return []
-    return []
+                )
+            break
+    return found
 
 
 def documentation_findings(readme: str) -> list[str]:

@@ -206,164 +206,43 @@ See [`docs/BENCHMARKS.md`](docs/BENCHMARKS.md) for methodology and full results.
 
 ## Configuration
 
-<details>
-<summary><b>Machine data (<code>.chezmoidata.toml</code>)</b></summary>
+Defaults live in `defaults/.chezmoidata.toml` (schema-checked by `Lint / Chezmoidata Schema` against [`config/chezmoidata.schema.json`](config/chezmoidata.schema.json)); per-machine overrides go in `~/.config/chezmoi/chezmoi.toml` (`profile = "laptop" | "minimal" | "server"`, `machine`, `default_shell`, `[data.features]`), followed by `dot sync`.
 
 ```toml
-# defaults/.chezmoidata.toml — repo-wide defaults, schema-checked in CI
+# defaults/.chezmoidata.toml — repo-wide defaults
 dotfiles_version = "0.2.569"
 
 [features]
 alias_wrapper = false   # confirm destructive aliases
-dms = true              # Dank Material Shell accents (niri borders, GTK) via dot-theme-sync
+dms = true              # Dank Material Shell accents (when linux_desktop = true)
 ai_theme_sync = true    # wallpaper-aware AI CLI appearance
-zellij = false
-linux_desktop = false   # mako, environment.d and systemd user units
-
-[tools]
-node_manager = "mise"   # mise | fnm | nvm
+linux_desktop = false   # mako, environment.d, dms/matugen, systemd user units
 ```
 
-`dot secret` also reads an optional `[secrets.policy]` table
-(`provider = "auto" | "macos-keychain" | "pass" | "plain-enc"`,
-`auto_load`) from this file; a `[data.secrets.policy]` table in `~/.config/chezmoi/chezmoi.toml` (written by `scripts/ops/setup.sh`) overrides it for one host, and `DOTFILES_SECRETS_PROVIDER` overrides both.
-
-The `Lint / Chezmoidata Schema` job fails a merge on a wrong type
-(a non-boolean flag, an unknown `default_shell` or `node_manager`).
-It does not catch a misspelt flag or profile name: unknown flags
-and custom profiles are allowed
-([`config/chezmoidata.schema.json`](config/chezmoidata.schema.json)).
-
-</details>
-
-<details>
-<summary><b>Per-machine overrides (<code>~/.config/chezmoi/chezmoi.toml</code>)</b></summary>
-
-```toml
-[data]
-profile = "laptop"        # laptop | minimal | server
-machine = "work-macbook"
-default_shell = "zsh"
-
-[data.features]
-linux_desktop = false
-```
-
-Hardware presets (`macbook-t2`, `surface-pro`, `geekom-a9`) live in
-`defaults/.chezmoidata/hardware.toml` and are selected with
-`machine = "<preset>"`. Run `dot sync` after editing.
-
-</details>
-
-<details>
-<summary><b>Session flags</b></summary>
-
-| Variable | Default | Effect |
-|---|---|---|
-| `DOTFILES_FAST=1` | 0 | Skip heavy layers (zinit, completions) |
-| `DOTFILES_ULTRA_FAST=1` | 0 | Bare minimum shell (aliases + prompt) |
-| `DOTFILES_AI=1` | 1 (exported by the shipped zsh, bash, fish, nu and pwsh profiles) | `1` loads the zsh AI helper scripts; `1` also lets apply build `dot-ai-tui` (`0` is off) |
-| `DOTFILES_PROFILE` | the chezmoi `profile` | Read by the OS tuning scripts (`scripts/tuning/`); `.zshrc` re-exports it from the chezmoi profile on every start |
-| `DOTFILES_NONINTERACTIVE=1` | unset | Skip prompts (CI) |
-| `DOTFILES_SILENT=1` | unset | Suppress non-error output |
-| `DOTFILES_SOURCE_DIR` | `~/.dotfiles` | Override the source directory |
-| `DOTFILES_WALLPAPER_DIR` | `~/Pictures/Wallpapers` | Custom wallpaper directory |
-| `DOTFILES_DEBUG=1` | unset | Print shell-init timing to stderr |
-
-The complete list is
-[`docs/manual/03-reference/03-environment.md`](docs/manual/03-reference/03-environment.md);
-the strategy for choosing chezmoi data over Nix over runtime flags is
-[`docs/CONFIG_STRATEGY.md`](docs/CONFIG_STRATEGY.md).
-
-</details>
+Key session variables: `DOTFILES_FAST=1` (skip heavy layers), `DOTFILES_ULTRA_FAST=1` (minimal shell), `DOTFILES_AI=0` (disable AI helpers/cockpit), `DOTFILES_NONINTERACTIVE=1` (CI), `DOTFILES_DEBUG=1` (init timings). Full reference: [`docs/reference/FEATURES.md`](docs/reference/FEATURES.md), [`docs/reference/PROFILES.md`](docs/reference/PROFILES.md), [`docs/manual/03-reference/03-environment.md`](docs/manual/03-reference/03-environment.md), and [`docs/CONFIG_STRATEGY.md`](docs/CONFIG_STRATEGY.md).
 
 ---
 
 ## Examples
 
-Run all examples (each one is bounded by a 60 s timeout and executed
-in CI by the `Examples Contract` job):
+Run every runnable example (bounded by a 60 s timeout and executed in CI by `Examples Contract`):
 
 ```bash
 make examples
 ```
 
-<details>
-<summary><b>Selected examples</b></summary>
-
-| Category | Example | Purpose |
-| :--- | :--- | :--- |
-| **CLI** | `example-dot-commands` | `dot` CLI command modules |
-| | `example-command-reference` | Complete `dot` command reference, one usage line per public command |
-| | `example-cli-utilities` | CLI utility scripts deployed to `~/.local/bin` |
-| | `example-functions` | Shell function library categories |
-| **Operations** | `example-install-uninstall` | Installation and uninstall scripts |
-| | `example-ops` | Operations and maintenance scripts |
-| | `example-diagnostics` | Diagnostics and health-check utilities |
-| | `example-platform-contract` | `lib/dot/platform.sh`: platform id, host OS, the portability contract |
-| | `example-fleet` | Fleet management (multi-machine dotfiles operations) |
-| **Themes** | `example-theme` | Theme and wallpaper engine |
-| **Security** | `example-secrets` | Encrypted secrets (age) management |
-| | `example-security` | Security operations and hardening scripts |
-| | `example-git-hooks` | The hook installer and the pre-push reliability gate |
-| **AI** | `example-ai-patterns` | The `dot ai` fleet: command surface, steering styles, gateway |
-| **Quality** | `example-test-suite` | Running the unit and integration suites |
-| | `example-testing-framework` | Testing framework capabilities: assertions and mocks |
-| | `example-coverage-gate` | The module coverage gate |
-| | `example-qa` | Quality assurance and validation scripts |
-| **Packaging** | `mise-plugin-dot/` | A mise plugin that installs `dot` |
-
-The full set, including one `example-dot-*` script per `dot` area,
-is in [`examples/`](examples/).
-
-</details>
+The [`examples/`](examples/) directory includes runnable walkthroughs for every `dot` domain (`example-dot-commands`, `example-command-reference`, `example-theme`, `example-secrets`, `example-security`, `example-ai-patterns`, `example-fleet`, `example-platform-contract`, `example-ops`, `example-diagnostics`, `example-install-uninstall`, `example-test-suite`, `example-coverage-gate`, and `mise-plugin-dot/`).
 
 ---
 
 ## When not to use .dotfiles
 
-A few cases where another tool fits better, listed because the
-short answer is "we don't do that" rather than because of a
-disagreement on priorities.
-
-- **You want a dependency-free shell config.** The full setup
-  (`install.sh --provision`) brings chezmoi, mise, starship, zoxide,
-  atuin, fzf, and a Go toolchain for the TUI satellites. Leaving out
-  `--provision` (or passing `--minimal`) and `DOTFILES_ULTRA_FAST=1`
-  cut that down, but the framework assumes it may install things. A
-  single `.zshrc` is lighter.
-
-- **You need full parity on nushell.** Nushell is Tier 3: simple
-  aliases plus bash-delegated functions, under 5% of the zsh feature
-  set, kept deliberately as a reference target
-  ([ADR-011](docs/adr/ADR-011-nushell-tier3-keep.md)).
-
-- **You need Windows without WSL to be first-class.** The native
-  `dot.ps1` covers the daily workflow (apply, status, doctor, mise,
-  agents, fleet status); themes, `dot doctor fix`, and most diagnostics still
-  need bash. Windows CI verifies the PowerShell surface, not the
-  whole CLI.
-
-- **You are on Fedora or Arch and need CI-backed support.** Both
-  are community-supported: the code is expected to work, but the
-  matrix runs Ubuntu, macOS (Apple Silicon on every push, Intel in
-  the weekly extended run), and Windows
-  ([`docs/reference/SUPPORT_MATRIX.md`](docs/reference/SUPPORT_MATRIX.md)).
-
-- **You do not want `apply` to run scripts.** `chezmoi apply` runs
-  the `run_onchange_*` hooks under `defaults/` (the Go satellite
-  builds, terminal profiles, fonts, completion caches) when their
-  source changes. They are idempotent and previewable with
-  `dot sync --check`, but they are scripts running as you. Package
-  and toolchain provisioning under `install/provision/` runs only
-  with `install.sh --provision`.
-
-- **You need a second reviewer on every merge.** This is a
-  single-maintainer project gated by CI, DCO, and signed commits,
-  not by code review; the Scorecard `Code-Review` check says so.
-
-If you hit a case that should be on this list, please open an issue;
-that is how it gets fixed or moved into the supported set.
+- **You want a dependency-free shell config.** `install.sh --provision` installs chezmoi, mise, starship, zoxide, atuin, fzf, and Go for TUI satellites (`--minimal` and `DOTFILES_ULTRA_FAST=1` cut this down, but a single `.zshrc` is lighter).
+- **You need full nushell parity.** Nushell is Tier 3 (<5% of the zsh feature set; [ADR-011](docs/adr/ADR-011-nushell-tier3-keep.md)).
+- **You need native Windows without WSL to be first-class.** `dot.ps1` covers apply, status, doctor, mise, agents, and fleet; themes and most diagnostics need bash.
+- **You need CI-backed Fedora or Arch support.** Both are community-supported; CI runs Ubuntu, macOS, and Windows ([`docs/reference/SUPPORT_MATRIX.md`](docs/reference/SUPPORT_MATRIX.md)).
+- **You do not want `apply` to run scripts.** `chezmoi apply` runs idempotent `run_onchange_*` hooks (previewable with `dot sync --check`); package provisioning runs only with `install.sh --provision`.
+- **You need a second human reviewer on every merge.** This is a single-maintainer project gated by CI, DCO, and signed commits.
 
 ---
 
@@ -464,62 +343,10 @@ and rebuilds on every change from [`docs/manual/`](docs/manual/).
 
 ## Stability guarantees
 
-- **Versioning.** [SemVer](https://semver.org) with
-  `defaults/.chezmoidata.toml` as the source of truth, mirrored to
-  the non-template version surfaces by `scripts/version-sync.sh` and
-  checked in CI.
-  During the `0.2.x` series every release is a patch bump; a change
-  that breaks an existing machine (a renamed command, a moved
-  managed path, a changed flag default) is called out in its
-  `CHANGELOG.md` entry and, where relevant, in
-  [`docs/operations/MIGRATION.md`](docs/operations/MIGRATION.md)
-  with a migration or rollback script under `install/migrate/`
-  ([`GOVERNANCE.md`](GOVERNANCE.md)).
-
-- **Output stability.** For a tool that generates files, output *is*
-  API. Machine-readable outputs carry a schema version —
-  `dot tool export` conforms to
-  [`docs/schema/dot-env-v1.json`](docs/schema/dot-env-v1.json), the
-  registry index to
-  [`docs/schema/dot-registry-v1.json`](docs/schema/dot-registry-v1.json) —
-  and a change to their shape is a new schema version, not an edit
-  to `v1`. Generated artefacts that other tools consume
-  (`themes.toml`, shell completions, [`AGENTS.md`](AGENTS.md) and the harness
-  stubs, the command index) are produced by generators whose output
-  is diffed in CI (the shell completions and man pages are generated at
-  build and install time and checked in CI); a behavioural change to what a generator emits is
-  treated as breaking and recorded in the changelog even when no
-  command-line flag moves. The human-facing text of `dot --help`,
-  `version`, `doctor`, `perf`, and `health` is pinned by golden
-  snapshots and changes only with a deliberate snapshot update in
-  the same commit.
-
-- **Command-line contract.** Command names, `--json` output and exit
-  codes (0 ok, 1 warning or check failed, 2 critical, 64 usage error,
-  75 temporary failure, 127 unknown or removed command, 130
-  interrupted) are API: a change to any of them is breaking even when no
-  code signature moves, and is named in the `CHANGELOG.md` entry of
-  the release that makes it. A renamed command keeps its old name for
-  one family release, printing the new spelling once per shell
-  session, then exits 127 with a hint
-  ([ADR-020](docs/adr/ADR-020-command-naming-system.md)). In the
-  `0.x` series any release may carry such a change; none carries one
-  silently.
-
-- **Minimum toolchain.** Raised only with the reason recorded in the
-  `CHANGELOG.md` entry, never silently — policy, version axis, and
-  history in
-  [`docs/MINIMUM-TOOLCHAIN.md`](docs/MINIMUM-TOOLCHAIN.md).
-
-- **Deprecations** are announced before removal with the removal
-  release named up front:
-  [`docs/reference/ALIASES_DEPRECATIONS.md`](docs/reference/ALIASES_DEPRECATIONS.md)
-  records each deprecated alias, its replacement, and its `Remove In`
-  version, and `dot shell alias show <alias>` reports the same from the
-  CLI. The deprecation window is the span between the release that
-  adds the row and the release named in `Remove In`.
-
----
+- **Versioning:** [SemVer](https://semver.org) driven from `defaults/.chezmoidata.toml` (synced by `scripts/version-sync.sh` and verified in CI). Breaking changes in `0.2.x` are called out in `CHANGELOG.md` and [`docs/operations/MIGRATION.md`](docs/operations/MIGRATION.md) with migration scripts under `install/migrate/` ([`GOVERNANCE.md`](GOVERNANCE.md)).
+- **Output stability:** Machine-readable outputs carry a schema version ([`docs/schema/dot-env-v1.json`](docs/schema/dot-env-v1.json), [`docs/schema/dot-registry-v1.json`](docs/schema/dot-registry-v1.json), `schemas/cli/*.schema.json`) and are checked against the last release tag in CI; generated artefacts and human-facing CLI snapshots are diffed in CI.
+- **CLI contract:** Command names, `--json` shapes, and exit codes (0 ok, 1 warning/fail, 2 critical, 64 usage, 75 transient, 127 unknown/removed, 130 interrupted) are API; renamed commands keep their old name for one release before exiting 127 with a hint ([ADR-020](docs/adr/ADR-020-command-naming-system.md)).
+- **Minimum toolchain & deprecations:** Floors rise only with a recorded reason in [`docs/MINIMUM-TOOLCHAIN.md`](docs/MINIMUM-TOOLCHAIN.md) and `CHANGELOG.md`; deprecated aliases list their replacement and removal version in [`docs/reference/ALIASES_DEPRECATIONS.md`](docs/reference/ALIASES_DEPRECATIONS.md). Full policy: [`docs/POLICIES.md`](docs/POLICIES.md).
 
 ---
 

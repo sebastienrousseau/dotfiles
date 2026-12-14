@@ -16,9 +16,10 @@ on:
     branches: [main]
     paths:
       - 'bin/dot'
-      - 'plugins/cli/libexec/hook.sh'
-      - 'tools/ci/hook-bench.sh'
+      - 'lib/dot/**'
+      - 'plugins/**'
       - 'scripts/dot/**'
+      - 'tools/ci/hook-bench.sh'
       - 'tools/ci/dot-cli-startup-bench.sh'
       - 'benches/dot_command_bench.sh'
       - 'benches/run-cases.txt'
@@ -27,9 +28,10 @@ on:
   pull_request:
     paths:
       - 'bin/dot'
-      - 'plugins/cli/libexec/hook.sh'
-      - 'tools/ci/hook-bench.sh'
+      - 'lib/dot/**'
+      - 'plugins/**'
       - 'scripts/dot/**'
+      - 'tools/ci/hook-bench.sh'
       - 'tools/ci/dot-cli-startup-bench.sh'
       - 'benches/dot_command_bench.sh'
       - 'benches/run-cases.txt'
@@ -53,8 +55,10 @@ jobs:
         include:
           - os: ubuntu-latest
             budget_ms: 150
+            fast_budget_ms: 25
           - os: macos-latest
             budget_ms: 200
+            fast_budget_ms: 40
     timeout-minutes: 5
     steps:
       - name: Harden runner (audit mode)
@@ -71,6 +75,13 @@ jobs:
           DOT_BENCH_BUDGET_MS: ${{ matrix.budget_ms }}
           DOT_BENCH_RUNS: 11
           DOT_BENCH_CMD: version
+        run: bash tools/ci/dot-cli-startup-bench.sh
+
+      - name: Run --version fast-path gate (<= 25ms Linux / 40ms macOS)
+        env:
+          DOT_BENCH_BUDGET_MS: ${{ matrix.fast_budget_ms }}
+          DOT_BENCH_RUNS: 30
+          DOT_BENCH_CMD: --version
         run: bash tools/ci/dot-cli-startup-bench.sh
 
   # The agent hook: Claude Code, Gemini CLI and Codex run it on every prompt,

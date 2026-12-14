@@ -60,6 +60,7 @@ aiu() {
         reinstall-all) : >"$HOME/reinstalled" ;; esac' ;;
       local-goose) mkdir -p "$d/home/.local/bin" && printf '#!/bin/sh\n' >"$d/home/.local/bin/goose" &&
         chmod +x "$d/home/.local/bin/goose" ;;
+      sleep-short) mk sleep 'exit 0' ;;
       *) mk "$t" 'exit 0' ;;
     esac
   done
@@ -119,6 +120,15 @@ test_start "ai_update_linux_sudo_failure_stops_early"
 aiu Linux "mise" "sudo"
 assert_equals "1:yes" "$rc:$([[ "$out" == *"Sudo required"* ]] && echo yes)" "no sudo, no system updates"
 
+# The keepalive sleeps between refreshes of the sudo timestamp; a sleep
+# stub that returns at once lets it go round while the run lasts.
+test_start "ai_update_linux_keepalive_sleeps_then_refreshes_sudo"
+aiu Linux "mise sleep-short" ""
+assert_file_contains "$WORK/case/calls" "sleep 60" "the keepalive waits between refreshes"
+assert_file_contains "$WORK/case/calls" "sudo -n true" "the keepalive refreshes sudo without a prompt"
+assert_equals "sleep 60" "$(grep -E '^(sleep|sudo -n)' "$WORK/case/calls" | head -1)" \
+  "it sleeps before its first refresh"
+
 # A native tool installed only under ~/.local/bin (not on PATH) is still
 # updated; one that is nowhere is left alone.
 test_start "ai_update_reinstalls_a_tool_found_only_in_local_bin"
@@ -156,6 +166,11 @@ aiu Darwin "ollama-noserver" ""
 report="$(printf '%s\n' "$out" | tr -d '\033' | sed 's/\[[0-9;]*m//g' | grep -A1 '^Ollama:' | paste -sd'|' -)"
 assert_equals "Ollama:      0.40.3|Pipx:        N/A" "$report" \
   "one line, the client version, not the word 'instance'"
+
+test_start "ai_update_linux_ollama_from_mise_is_left_to_its_pin"
+aiu Linux "mise-ollama" ""
+assert_equals "0" "$rc" "a pinned ollama on Linux is not a failure"
+assert_contains "pinned by mise" "$(printf '%s\n' "$out" | grep -A1 'Ollama (Manual Deployment)')" "the mise pin owns the version on Linux too"
 
 test_start "ai_update_linux_ollama_unsupported_arch_is_skipped"
 AIU_ARCH=riscv64 aiu Linux "ollama" ""

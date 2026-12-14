@@ -115,9 +115,13 @@ When `ai_theme_sync` is `true`, a theme switch (`dot-theme-sync`) also aligns th
 
 When `true`, `.zshrc` exports `DOTFILES_ALIAS_WRAPPER=1`. Nothing reads that variable today, so the flag has no effect. The `alias` pretty-printer in `rc.d/99-alias-wrapper.zsh` is loaded whatever the flag says.
 
-### `dms`, `waybar`, `mako`, `touch`, `t2`, `surface`: Not Read
+### `dms`: Dank Material Shell and Matugen
 
-No template, ignore rule or script reads these flags today; setting them changes nothing. `dot-theme-sync` updates Dank Material Shell whenever the `dms` command is installed on Linux, the Waybar config is deployed regardless of `waybar`, and the Mako config follows `linux_desktop`.
+On Linux, when both `linux_desktop` and `dms` are `true`, chezmoi deploys `~/.config/dms/` and `~/.config/matugen/`, and `niri/config.kdl` includes the DMS layout/keybind fragments. Headless Linux and WSL hosts (`linux_desktop = false`) skip both directories.
+
+### `waybar`, `mako`, `touch`, `t2`, `surface`: Not Read
+
+No template, ignore rule or script reads these flags today; setting them changes nothing. The Waybar config is deployed regardless of `waybar`, and the Mako config follows `linux_desktop`.
 
 ## Using a Flag in a Template
 

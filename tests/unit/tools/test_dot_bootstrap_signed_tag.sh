@@ -46,7 +46,7 @@ fgit -C "$UP" commit -q -am unreleased
 # It is a copy, so every other line still runs as written.
 cp "$BOOTSTRAP" "$WORK/dot-bootstrap"
 trusted_pub="$(cut -d' ' -f1,2 "$WORK/keys/trusted.pub")"
-sed -i.bak "s|^\(sebastienrousseau@users.noreply.github.com\) ssh-ed25519 .*|\1 $trusted_pub|" "$WORK/dot-bootstrap"
+sed -i.bak "s|^\(sebastienrousseau@users.noreply.github.com\) .*|\1 namespaces=\"git\" $trusted_pub|" "$WORK/dot-bootstrap"
 
 # git: `clone <github url> <dir>` clones the fixture; everything else is real.
 cat >"$STUBS/git" <<EOF

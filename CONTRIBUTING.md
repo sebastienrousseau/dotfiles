@@ -158,6 +158,4 @@ make test
 - List the verification commands
 - Link the issue when one exists
 
-GitHub uses [.github/CONTRIBUTING.md](.github/CONTRIBUTING.md)
-for the web flow.
-This file is the root entry point for local contributors.
+This file is the single contribution guide for both local and GitHub contributors.

@@ -34,6 +34,12 @@ _dot_hook_fast "$@"
 
 VERSION="0.2.569"
 
+# Fast path for `dot --version` / `dot -V`: zero forks, <= 10 ms p50 (P1.46).
+if [[ $# -eq 1 && ("$1" == "--version" || "$1" == "-V") ]]; then
+  printf 'dot %s\n' "$VERSION"
+  exit 0
+fi
+
 # chezmoi renders DOTFILES_AI into run_onchange_25-build-dot-ai-tui, and
 # install.sh applies with 1, the shipped profiles' value. A shell opened
 # before the install has none, so default it here or every chezmoi call

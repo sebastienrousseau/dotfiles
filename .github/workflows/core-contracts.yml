@@ -184,3 +184,18 @@ jobs:
         with:
           persist-credentials: false
       - run: bash tests/consumer/test_npx_clean_container.sh 0.2.522
+
+  api-breakage:
+    name: API & Schema Breakage Check
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c # v2.23.0
+        with:
+          egress-policy: audit
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Check CLI manifests, JSON schemas, and exported Go symbols against latest release
+        run: python3 tools/ci/check-breakage.py

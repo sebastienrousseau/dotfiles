@@ -133,3 +133,56 @@ download_verified_asset() (
     return 1
   fi
 )
+
+# download_verified_sigstore_asset <url> <bundle_url> <destination> [id_regexp] [max_bytes]:
+# Download an asset and verify its Sigstore bundle with cosign fail-closed,
+# pinned to sebastienrousseau/* GitHub Actions OIDC identity. Setting
+# DOTFILES_INSECURE=1 skips verification with an explicit stderr warning.
+download_verified_sigstore_asset() (
+  local url="$1"
+  local bundle_url="$2"
+  local destination="$3"
+  local id_regexp="${4:-^https://github\\.com/sebastienrousseau/[^/]+/\\.github/workflows/.*@refs/tags/v}"
+  local max_bytes="${5:-104857600}"
+  local bundle_file size
+
+  [[ "$url" == https://* && "$bundle_url" == https://* ]] || {
+    printf 'Refusing non-HTTPS release asset or bundle URL\n' >&2
+    return 2
+  }
+  umask 077
+  if ! curl --proto '=https' --tlsv1.2 -fsSL -o "$destination" "$url"; then
+    rm -f "$destination"
+    return 1
+  fi
+  size="$(wc -c <"$destination" | tr -d '[:space:]')"
+  if ((size == 0 || size > max_bytes)); then
+    printf 'Release asset size outside allowed range: %s bytes (%s)\n' "$size" "$url" >&2
+    rm -f "$destination"
+    return 1
+  fi
+  if [[ "${DOTFILES_INSECURE:-0}" == "1" ]]; then
+    printf 'WARNING: DOTFILES_INSECURE=1 — skipping Sigstore verification for %s\n' "$url" >&2
+    return 0
+  fi
+  if ! command -v cosign >/dev/null 2>&1; then
+    printf 'Sigstore verification failed closed: cosign not found on PATH (pass DOTFILES_INSECURE=1 to override)\n' >&2
+    rm -f "$destination"
+    return 1
+  fi
+  bundle_file="$(mktemp -t dot-sigstore.XXXXXX)"
+  trap 'rm -f "$bundle_file"' EXIT
+  if ! curl --proto '=https' --tlsv1.2 -fsSL -o "$bundle_file" "$bundle_url"; then
+    rm -f "$destination"
+    return 1
+  fi
+  if ! cosign verify-blob \
+    --bundle "$bundle_file" \
+    --certificate-identity-regexp "$id_regexp" \
+    --certificate-oidc-issuer "https://token.actions.githubusercontent.com" \
+    "$destination" >/dev/null 2>&1; then
+    printf 'Sigstore verification failed closed for %s (wrong signer or tampered asset)\n' "$url" >&2
+    rm -f "$destination"
+    return 1
+  fi
+)

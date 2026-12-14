@@ -23,6 +23,21 @@ name: Perf Baseline
 on:
   schedule:
     - cron: '0 3 * * 0'  # Sunday 03:00 UTC — establishes the recorded baseline
+  pull_request:
+    branches: [main]
+    paths:
+      - '**.sh'
+      - '**.zsh'
+      - '**.bash'
+      - '**.fish'
+      - '**.tmpl'
+      - 'defaults/.chezmoitemplates/**'
+      - 'defaults/dot_config/shell/**'
+      - 'defaults/dot_*'
+      - 'scripts/diagnostics/perf.sh'
+      - 'benches/zsh-bench.sh'
+      - 'tools/ci/perf-ab.py'
+      - '.github/workflows/perf-baseline.yml'
   push:
     branches:
       - 'feat/**'        # Per-commit measurement for fast regression feedback
@@ -37,6 +52,7 @@ on:
       - 'defaults/dot_*'
       - 'scripts/diagnostics/perf.sh'
       - 'benches/zsh-bench.sh'
+      - 'tools/ci/perf-ab.py'
       - '.github/workflows/perf-baseline.yml'
   workflow_dispatch:
 
@@ -149,12 +165,32 @@ jobs:
           bash benches/zsh-bench.sh run --iters 16 > /tmp/zsh-bench-current.json
           cat /tmp/zsh-bench-current.json
 
-      # The gate: median of 16 iterations vs the recorded baseline. Fails
-      # when first_prompt_lag_ms or first_command_lag_ms is more than 25%
-      # AND more than 15 ms over it (both, so small-number jitter passes).
-      # A regressed scheduled run fails here too, so it never records
-      # itself as the next baseline.
+      # On PRs and feature pushes, run same-runner interleaved A/B against
+      # origin/main so 1.7x runner-speed variance never false-fails unchanged code (P1.47 / F70).
+      - name: Same-runner interleaved A/B gate against origin/main
+        if: github.event_name == 'pull_request' || github.event_name == 'push'
+        timeout-minutes: 10
+        run: |
+          set -euo pipefail
+          git fetch --no-tags --depth=1 origin main
+          base_wt="$(mktemp -d)"
+          base_home="$(mktemp -d)"
+          head_home="$(mktemp -d)"
+          trap 'rm -rf "$base_wt" "$base_home" "$head_home"' EXIT
+          git worktree add --detach "$base_wt" origin/main
+          mkdir -p "$base_home/.config/chezmoi" "$head_home/.config/chezmoi"
+          printf 'sourceDir = "%s"\n' "$base_wt" > "$base_home/.config/chezmoi/chezmoi.toml"
+          printf 'sourceDir = "%s"\n' "$GITHUB_WORKSPACE" > "$head_home/.config/chezmoi/chezmoi.toml"
+          HOME="$base_home" chezmoi apply --exclude=scripts --keep-going || true
+          HOME="$head_home" chezmoi apply --exclude=scripts --keep-going || true
+          python3 tools/ci/perf-ab.py run \
+            --base-cmd "HOME='$base_home' zsh -i -c exit" \
+            --head-cmd "HOME='$head_home' zsh -i -c exit" \
+            --iters 20 --max-ratio 1.15 --min-delta-ms 10
+
+      # On scheduled/manual runs, compare zsh-bench against the recorded baseline.
       - name: Gate zsh-bench against the baseline
+        if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
         run: |
           set -euo pipefail
           baseline="$HOME/.cache/dotfiles/zsh-bench-baseline.json"

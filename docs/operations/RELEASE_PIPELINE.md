@@ -13,12 +13,12 @@ release in two steps:
 
 ```sh
 # 1. Signed annotated tag, pushed (scripts/ops/release.sh does both)
-git tag -s vX.Y.Z -m "Release vX.Y.Z"
+git tag -s vX.Y.Z -m "dotfiles vX.Y.Z"
 git push origin vX.Y.Z
 
 # 2. Create the Release from that tag. --verify-tag aborts if the tag
 #    is not already on the remote, so gh never creates a tag itself.
-gh release create vX.Y.Z --verify-tag --title vX.Y.Z --notes-file NOTES.md
+gh release create vX.Y.Z --verify-tag --title "dotfiles X.Y.Z" --notes-file NOTES.md
 ```
 
 The tag push runs `verify-tag-signature.yml`, which fails if the tag is

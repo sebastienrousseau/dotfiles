@@ -40,7 +40,7 @@ jobs:
       shellcheck_excludes: SC1091,SC2030,SC2031
       fail_on_shellcheck: true
       run_shfmt: true
-      shfmt_targets: scripts/**/*.sh install.sh defaults/.chezmoitemplates/**/*.sh
+      shfmt_targets: scripts/**/*.sh plugins/**/*.sh lib/**/*.sh tools/ci/*.sh install.sh defaults/.chezmoitemplates/**/*.sh
 
   lint-lua:
     name: Lint / Lua (Zero Warnings)
@@ -409,7 +409,7 @@ jobs:
             sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
           fi
 
-      - name: Mutation score on changed lines (>= 80%)
+      - name: Mutation score on changed lines (>= 90%)
         run: |
           set -euo pipefail
           chmod +x tests/framework/*.sh
@@ -419,7 +419,7 @@ jobs:
           git fetch --no-tags origin "+refs/heads/${{ github.base_ref }}:refs/remotes/origin/${{ github.base_ref }}"
           python3 tools/ci/mutation-test.py \
             --base "origin/${{ github.base_ref }}" \
-            --min-score 80 \
+            --min-score 90 \
             --max-mutants 60 \
             --jobs 4 \
             --timeout 240 \

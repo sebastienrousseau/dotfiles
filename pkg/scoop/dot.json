@@ -2,7 +2,7 @@
   "version": "0.2.503",
   "description": "Declarative dotfiles CLI for macOS, Linux, WSL, and PowerShell.",
   "homepage": "https://github.com/sebastienrousseau/dotfiles",
-  "license": "MIT",
+  "license": "Apache-2.0 OR MIT",
   "depends": ["chezmoi"],
   "suggest": {
     "gum": "charm/gum",

@@ -68,6 +68,7 @@ scripts/version-sync.sh              # Syncs dotfiles_version across non-templat
 - **Caching:** `_cached_eval` pattern caches tool init output with binary mtime invalidation. A literal copy of `$PATH` in the output is stored as a `$PATH` reference, so a cache never pins the PATH of the shell that wrote it. mise's activation (zsh and fish) is generated without mise's session state and against a sentinel PATH (`_cached_eval_generate`), so a shell where mise is already active caches what a new shell would run; prewarm writes no mise activation itself; it has zsh and fish rebuild theirs through their own `_cached_eval`. `_cached_eval_expire` (zsh) and init.fish drop the mise cache when its global `config.toml` or `conf.d/*.toml` changes.
 - **Neovim:** lazy.nvim plugin manager. Plugins in `lua/plugins/`. Use `vim.uv` (not deprecated `vim.loop`).
 - **Git commits:** Signed with SSH ED25519. Conventional commit messages enforced by pre-commit hook.
+- **Release funnel (P0.6):** Work lands on one `feat/v<next>` release branch through one PR to `main` (enforced by `tools/ci/check-release-funnel.py` in `Compliance Guard`). Rebase onto `origin/main` rather than using GitHub's "Update branch" button, and pass explicit `--subject` and `--body` when squash-merging so `Signed-off-by` is not repeated (F88).
 
 ## CI
 

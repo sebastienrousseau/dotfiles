@@ -82,9 +82,12 @@ _provision_one() {
     _PROVISION_RESULT=skipped
     return 0
   fi
+  local start_s="$SECONDS" elapsed
   echo "   → $name"
   _PROVISION_RESULT=0
   DOTFILES_SOURCE_DIR="$_PROVISION_SOURCE" bash "$run" || _PROVISION_RESULT=$?
+  elapsed=$((SECONDS - start_s))
+  echo "   ← $name (rc=$_PROVISION_RESULT, ${elapsed}s)"
   [[ $_PROVISION_RESULT -eq 0 ]] || return 1
   _provision_record "$state/hashes" "$name" "$hash"
 }

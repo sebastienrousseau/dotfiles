@@ -45,6 +45,9 @@ source "$SCRIPT_DIR/../../lib/dot/probe.sh" # dot_probe
 # shellcheck source=../../lib/dot/doctor-toolchain.sh
 # shellcheck disable=SC1091
 source "$SCRIPT_DIR/../../lib/dot/doctor-toolchain.sh" # the toolchain sections
+# shellcheck source=../../lib/dot/doctor-desktop.sh
+# shellcheck disable=SC1091
+source "$SCRIPT_DIR/../../lib/dot/doctor-desktop.sh" # niri + DMS checks
 # shellcheck source-path=SCRIPTDIR source=doctor/platform.sh
 source "$SCRIPT_DIR/doctor/platform.sh"
 # shellcheck source-path=SCRIPTDIR source=doctor/performance.sh
@@ -557,13 +560,28 @@ Suggest specific shell commands to fix these issues according to our architectur
 }
 
 # Sections in report order.
+# _doctor_path_shadow: warn if another `dot` (e.g. Graphviz) shadows our CLI on PATH.
+_doctor_path_shadow() {
+  local resolved ver
+  resolved="$(command -v dot 2>/dev/null || true)"
+  [[ -n "$resolved" ]] || return 0
+  ver="$("$resolved" --version 2>&1 | head -n 1 || true)"
+  if [[ -z "$ver" || "$ver" == dot\ v[0-9]* || "$ver" == dot\ [0-9]* ]]; then
+    _ok "dot PATH" "$resolved"
+  else
+    _warn "dot PATH shadow" "$resolved is not dotfiles' dot (got: $ver)"
+  fi
+}
+
 _doctor_main() {
   _doctor_header
   _doctor_core_shells
   _doctor_modern_cli_tools
   _doctor_infrastructure
+  _doctor_desktop
   _doctor_ai_clis
   _doctor_environment
+  _doctor_path_shadow
   _doctor_platform
   _doctor_os_specific_detection
   _doctor_state

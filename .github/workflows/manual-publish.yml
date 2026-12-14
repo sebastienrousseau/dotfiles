@@ -16,8 +16,14 @@ on:
       - '.github/workflows/manual-publish.yml'
       - 'tests/unit/docs/test_manual_release_assets.sh'
   release:
-    types: [published]
+    types: [created]
   workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Build and verify manual without uploading to a release"
+        required: false
+        type: boolean
+        default: true
 
 permissions:
   contents: read
@@ -154,7 +160,7 @@ jobs:
 
   attach-release:
     name: Attach to Release
-    if: github.event_name == 'release'
+    if: github.event_name == 'release' && inputs.dry_run != true
     needs: build
     runs-on: ubuntu-latest
     timeout-minutes: 5

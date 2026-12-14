@@ -220,7 +220,7 @@ does not exist.
 | `ci.yml` | Test / macOS | `make test` | unrestricted | — |
 | `ci.yml` | Test / Windows | `pwsh scripts/qa/powershell-contract.ps1` | unrestricted | — |
 | `ci.yml` | Test / Integration (Docker) | `docker build .` (needs Docker) | unrestricted | — |
-| `ci.yml` | Quality / Performance budgets (${{ matrix.os }}) | `bash scripts/diagnostics/perf.sh --json` | unrestricted | — |
+| `ci.yml` | Quality / Performance budgets (${{ matrix.os }}) | `bash benches/test_perf_budgets.sh` | unrestricted | — |
 | `ci.yml` | Quality / Idempotency | `chezmoi apply twice; the second apply changes nothing` | unrestricted | — |
 | `ci.yml` | Quality / Nix | `nix flake check` | reusable | — |
 | `ci.yml` | Benchmark / Linux | `make bench` | unrestricted | — |
@@ -233,11 +233,13 @@ does not exist.
 | `compliance-guard.yml` | Portability Shell Lint | `make lint-shell` | reusable | — |
 | `compliance-guard.yml` | Cross-Platform Portability | `bash tools/ci/check-insecure-tls.sh && bash tools/ci/check-dangerous-chmod.sh` | unrestricted | — |
 | `compliance-guard.yml` | Dockerfile Lint | `hadolint $(git ls-files '*Dockerfile*')` | unrestricted | — |
+| `compliance-guard.yml` | Enforce Release Funnel | `bash tools/ci/check-insecure-tls.sh && bash tools/ci/check-dangerous-chmod.sh` | unrestricted | — |
 | `compliance-guard.yml` | Compliance Summary | none: aggregates the jobs above | unrestricted | — |
 | `core-contracts.yml` | Core / ${{ matrix.os }} | `python3 tools/ci/check-cli-contract.py` (with jsonschema installed) | unrestricted | — |
 | `core-contracts.yml` | contracts | `python3 tools/ci/check-cli-contract.py` (with jsonschema installed) | unrestricted | — |
 | `core-contracts.yml` | visual | `python3 tools/ci/check-cli-contract.py` (with jsonschema installed) | unrestricted | — |
 | `core-contracts.yml` | npm-consumer | `python3 tools/ci/check-cli-contract.py` (with jsonschema installed) | unrestricted | — |
+| `core-contracts.yml` | API & Schema Breakage Check | `python3 tools/ci/check-cli-contract.py` (with jsonschema installed) | unrestricted | — |
 | `coverage.yml` | Coverage / kcov | `MIN_COVERAGE_PCT=98 bash tools/ci/run-coverage.sh` | unrestricted | — |
 | `coverage.yml` | Coverage / behavioural tests only | `DOTFILES_COV_EXERCISE=0 MIN_COVERAGE_PCT=96 bash tools/ci/run-coverage.sh` | unrestricted | — |
 | `cross-platform-test.yml` | Detect Changes | none: path filter for the jobs below | unrestricted | — |
@@ -245,6 +247,8 @@ does not exist.
 | `cross-platform-test.yml` | Scheduled maintenance on ${{ matrix.os }} | `bash -n over every .sh, then bash scripts/diagnostics/health.sh` | unrestricted | — |
 | `cross-platform-test.yml` | Compatibility Report | `bash -n over every .sh, then bash scripts/diagnostics/health.sh` | unrestricted | — |
 | `cross-platform-test.yml` | Cross-Platform Tests | none: aggregates the jobs above | unrestricted | — |
+| `cross-platform-test.yml` | CLI Differential / ${{ matrix.label }} | `bash -n over every .sh, then bash scripts/diagnostics/health.sh` | unrestricted | — |
+| `cross-platform-test.yml` | CLI Differential / Compare | `bash -n over every .sh, then bash scripts/diagnostics/health.sh` | unrestricted | — |
 | `dco.yml` | Check sign-off | `git log --format='%(trailers:key=Signed-off-by)' origin/main..HEAD` (no empty lines) | allow-listed | — |
 | `dependency-review.yml` | Security / Dependency Review | none: pull-request only, run by GitHub | unrestricted | — |
 | `deps-dev-validation.yml` | deps.dev / direct deps | `bash tools/ci/check-deps-dev.sh` | unrestricted | — |
@@ -276,6 +280,9 @@ does not exist.
 | `install-routes.yml` | Install routes / Scoop | `bash tests/unit/release/test_install_routes.sh` (the render and version-check helpers) | unrestricted | — |
 | `install-routes.yml` | Install routes / Nix | `nix build .#dot && ./result/bin/dot --version` | unrestricted | — |
 | `install-routes.yml` | Install routes / npm | `npm pack, then npm install -g --prefix <scratch> on the tarball` | unrestricted | — |
+| `install-routes.yml` | Install routes / Arch PKGBUILD | `bash tests/unit/release/test_install_routes.sh` (the render and version-check helpers) | unrestricted | — |
+| `install-routes.yml` | Install routes / Debian .deb | `bash tests/unit/release/test_install_routes.sh` (the render and version-check helpers) | unrestricted | — |
+| `install-routes.yml` | Install routes / Fedora .rpm | `bash tests/unit/release/test_install_routes.sh` (the render and version-check helpers) | unrestricted | — |
 | `manual-publish.yml` | Validate Manual (fast — pandoc only) | `bash tools/docs/check-manual.sh && bash tools/docs/build-manual.sh` | unrestricted | — |
 | `manual-publish.yml` | Build Manual (9 formats) | `bash tools/docs/check-manual.sh && bash tools/docs/build-manual.sh` | unrestricted | — |
 | `manual-publish.yml` | Attach to Release | none: attaches the manual to a release | unrestricted | — |

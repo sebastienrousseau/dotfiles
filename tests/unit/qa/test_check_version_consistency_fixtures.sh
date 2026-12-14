@@ -83,7 +83,7 @@ _fixture() { # <name> <version>
   printf '{\n  "version": "%s"\n}\n' "$v" >"$root/defaults/dot_config/dotfiles/agent-card.json"
   printf '{\n  "version": "%s"\n}\n' "$v" >"$root/.well-known/mcp/server-card.json"
   printf 'Current version: v%s.\n' "$v" >"$root/llms.txt"
-  printf '# Changelog\n\n## v%s — 2026-01-01\n' "$v" >"$root/CHANGELOG.md"
+  printf '# Changelog\n\n## [%s] - 2026-01-01\n' "$v" >"$root/CHANGELOG.md"
   printf 'cff-version: 1.2.0\nversion: %s\n' "$v" >"$root/CITATION.cff"
   # A plugin manifest, versioned in lockstep; an alias's `until` is a
   # removal version, not a surface.

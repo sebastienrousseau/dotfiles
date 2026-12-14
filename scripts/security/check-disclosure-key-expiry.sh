@@ -26,28 +26,31 @@
 set -euo pipefail
 
 WARN_DAYS=90
-FAIL_DAYS=30
+FAIL_DAYS=60
 
-while [[ $# -gt 0 ]]; do
-  case "$1" in
-    --warn-days)
-      WARN_DAYS="$2"
-      shift 2
-      ;;
-    --fail-days)
-      FAIL_DAYS="$2"
-      shift 2
-      ;;
-    -h | --help)
-      sed -n '5,25p' "${BASH_SOURCE[0]}"
-      exit 0
-      ;;
-    *)
-      echo "Unknown arg: $1" >&2
-      exit 2
-      ;;
-  esac
-done
+_parse_args() {
+  while [[ $# -gt 0 ]]; do
+    case "$1" in
+      --warn-days)
+        WARN_DAYS="$2"
+        shift 2
+        ;;
+      --fail-days)
+        FAIL_DAYS="$2"
+        shift 2
+        ;;
+      -h | --help)
+        sed -n '5,25p' "${BASH_SOURCE[0]}"
+        exit 0
+        ;;
+      *)
+        echo "Unknown arg: $1" >&2
+        exit 2
+        ;;
+    esac
+  done
+}
+_parse_args "$@"
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd "$SCRIPT_DIR/../.." && pwd)"
@@ -58,10 +61,17 @@ if [[ ! -f "$ASC" ]]; then
   exit 2
 fi
 
-if ! command -v gpg >/dev/null 2>&1; then
+_require_gpg() {
+  command -v gpg >/dev/null 2>&1 && return 0
+  if [[ "${CI:-}" == "true" ]]; then
+    echo "::error::gpg not installed in CI — cannot verify key expiry" >&2
+    exit 1
+  fi
   echo "::warning::gpg not installed — cannot verify key expiry" >&2
   exit 0
-fi
+}
+
+_require_gpg
 
 # Import into a throwaway keyring so we don't pollute the user's real one.
 GNUPGHOME="$(mktemp -d -t dot-disclosure-key.XXXXXX)"
@@ -86,6 +96,10 @@ fi
 expires=$(gpg --with-colons --fingerprint 2>/dev/null | awk -F: '/^pub:/{print $7; exit}')
 
 if [[ -z "$expires" || "$expires" == "0" ]]; then
+  if [[ "${CI:-}" == "true" ]]; then
+    echo "::error::disclosure key has no expiry — set one per docs/security/KEY_ROTATION.md" >&2
+    exit 1
+  fi
   echo "::warning::disclosure key has no expiry — set one per docs/security/KEY_ROTATION.md" >&2
   exit 0
 fi

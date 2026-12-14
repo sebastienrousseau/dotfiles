@@ -390,7 +390,7 @@ bash tests/unit/core/<test_file>.sh
 | File | Purpose | Location |
 |------|---------|----------|
 | SECURITY.md | Vulnerability reporting | `SECURITY.md` |
-| CONTRIBUTING.md | Contribution guidelines | `.github/CONTRIBUTING.md` |
+| CONTRIBUTING.md | Contribution guidelines | `CONTRIBUTING.md` |
 | CODEOWNERS | Code ownership | `.github/CODEOWNERS` |
 | INCIDENT_RESPONSE.md | Incident response plan | `docs/security/` |
 | FMEA.md | Failure Mode & Effects Analysis | `docs/security/` |

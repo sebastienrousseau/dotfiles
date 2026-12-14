@@ -241,6 +241,9 @@ run_test_file_serial() {
     TOTAL_TESTS_PASSED=$((TOTAL_TESTS_PASSED + passed))
     TOTAL_TESTS_RUN=$((TOTAL_TESTS_RUN + passed + failed))
     if [[ "$failed" -gt 0 ]]; then record_failure "$(basename "$test_file")" "$failed" "$failed failed"; fi
+    if [[ "${DOT_CHECK_RESULTS_INVARIANT:-0}" == "1" && "$run" -ne $((passed + failed)) ]]; then
+      record_failure "$(basename "$test_file")" 1 "RESULTS invariant broken ($results_line)"
+    fi
   elif [[ $exit_status -ne 0 ]]; then
     printf '%b\n' "\033[0;31mERROR: $(basename "$test_file") $(describe_exit "$exit_status") without producing results\033[0m"
     TOTAL_TESTS_RUN=$((TOTAL_TESTS_RUN + 1))
@@ -312,6 +315,9 @@ aggregate_parallel_results() {
       TOTAL_TESTS_PASSED=$((TOTAL_TESTS_PASSED + passed))
       TOTAL_TESTS_RUN=$((TOTAL_TESTS_RUN + passed + failed))
       if [[ "$failed" -gt 0 ]]; then record_failure "$(basename "$f" .out)" "$failed" "$failed failed"; fi
+      if [[ "${DOT_CHECK_RESULTS_INVARIANT:-0}" == "1" && "$run" -ne $((passed + failed)) ]]; then
+        record_failure "$(basename "$f" .out)" 1 "RESULTS invariant broken ($results_line)"
+      fi
     elif [[ $exit_status -ne 0 ]]; then
       printf '%b\n' "\033[0;31mERROR: $(basename "$f" .out) $(describe_exit "$exit_status") without producing results\033[0m"
       TOTAL_TESTS_RUN=$((TOTAL_TESTS_RUN + 1))

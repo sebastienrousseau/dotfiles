@@ -62,10 +62,31 @@ fail() {
 # --- Initialization ---
 log_header
 
+AIU_SUDO_PID=""
+AIU_TMP_TAR=""
+_aiu_cleanup() {
+  if [[ -n "$AIU_SUDO_PID" ]]; then kill "$AIU_SUDO_PID" 2>/dev/null || true; fi
+  if [[ -n "$AIU_TMP_TAR" ]]; then rm -f "$AIU_TMP_TAR"; fi
+}
+trap _aiu_cleanup EXIT
+
+# _aiu_sudo_keepalive: refresh the sudo timestamp every 60 s while this
+# script runs, so a long update does not stop at a password prompt.
+_aiu_sudo_keepalive() {
+  local parent="$$"
+  (
+    while kill -0 "$parent" 2>/dev/null && sleep 60 && sudo -n true; do :; done
+  ) </dev/null >/dev/null 2>&1 &
+  AIU_SUDO_PID=$!
+}
+
 # Pre-auth sudo to avoid mid-script interruptions
 if [[ "$(uname -s)" == "Linux" ]]; then
   step "Authenticating sudo"
-  if sudo -v; then ok; else
+  if sudo -v; then
+    ok
+    _aiu_sudo_keepalive
+  else
     err "Sudo required for system updates"
     exit 1
   fi
@@ -188,49 +209,54 @@ _aiu_ollama_arch() {
 
 # _aiu_ollama_deploy <arch> <version>: fetch, verify and install a release.
 _aiu_ollama_deploy() {
-  tmp_tar="$(umask 077 && mktemp)"
-  trap 'rm -f "$tmp_tar"' EXIT
+  AIU_TMP_TAR="$(umask 077 && mktemp)"
   # Pinned to the release tag and verified against its sha256sum.txt
   # before anything is extracted as root.
   release_url="https://github.com/ollama/ollama/releases/download/v$2"
   tar_name="ollama-linux-$1.tar.zst"
 
   if download_verified_asset "$release_url/$tar_name" "$release_url/sha256sum.txt" \
-    "$tar_name" "$tmp_tar" $((4 * 1024 * 1024 * 1024)) &&
-    zstd -t "$tmp_tar" >/dev/null 2>&1; then
+    "$tar_name" "$AIU_TMP_TAR" $((4 * 1024 * 1024 * 1024)) &&
+    zstd -t "$AIU_TMP_TAR" >/dev/null 2>&1; then
     # Stop service safely
     if command -v systemctl >/dev/null 2>&1; then
       sudo systemctl stop ollama 2>/dev/null || true
     fi
 
-    # Extract
-    zstd -dc "$tmp_tar" | sudo tar -x -C /usr/local >/dev/null
-
-    # Ensure permissions
-    sudo chmod +x /usr/local/bin/ollama
-
-    # Restart if systemd exists
-    if command -v systemctl >/dev/null 2>&1; then
-      sudo systemctl daemon-reload
-      sudo systemctl start ollama 2>/dev/null || true
+    # Extract and ensure permissions
+    if zstd -dc "$AIU_TMP_TAR" | sudo tar -x -C /usr/local >/dev/null &&
+      sudo chmod +x /usr/local/bin/ollama; then
+      # Restart if systemd exists
+      if command -v systemctl >/dev/null 2>&1; then
+        sudo systemctl daemon-reload
+        sudo systemctl start ollama 2>/dev/null || true
+      fi
+      ok
+    else
+      fail "Ollama installation failed"
     fi
-    ok
   else
     fail "Integrity check failed"
   fi
+  rm -f "$AIU_TMP_TAR"
+  AIU_TMP_TAR=""
 }
 
 # Ollama (Verified Manual Override) on Linux.
 _aiu_ollama_linux() {
   local ollama_arch current_ver latest_ver
   step "Ollama (Manual Deployment)"
+  if [[ "$(command -v ollama)" == */mise/* ]]; then
+    skip "pinned by mise: [ai_tools] in defaults/.chezmoidata.toml"
+    return 0
+  fi
   ollama_arch="$(_aiu_ollama_arch)"
   if [[ -z "$ollama_arch" ]]; then
     skip "unsupported arch"
     return 0
   fi
   # Check for updates by comparing local vs remote version
-  current_ver="$(ollama --version | awk '{print $NF}' | tr -d '[:space:]')"
+  current_ver="$(_aiu_version NF ollama --version | tr -d '[:space:]')"
   # This is a bit slow but safer than downloading every time
   latest_ver="$(curl -fsSL -I https://github.com/ollama/ollama/releases/latest | grep -i location | sed 's/.*\/v//;s/\r//' | tr -d '[:space:]')"
   if [[ ! "$latest_ver" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
@@ -324,8 +350,6 @@ ${BOLD}System Version Status:${NC}"
   printf "%b%-12s%b %s\n" "${GRAY}" "Ollama:" "${NC}" "$(_aiu_version NF ollama --version)"
   printf "%b%-12s%b %s\n" "${GRAY}" "Pipx:" "${NC}" "$(_aiu_version - pipx --version)"
   printf "%b%-12s%b %s\n" "${GRAY}" "Mise:" "${NC}" "$(_aiu_version 1 mise --version)"
-
-  trap - EXIT
 }
 
 _aiu_mise_core

@@ -59,7 +59,7 @@ lint: lint-shell lint-docs lint-pins lint-copyright lint-workflows \
 # repo-wide formatting check — 21 files predate that scope and are
 # left alone here deliberately: reformatting them belongs in its own
 # change, not bundled into unrelated work.
-SHFMT_TARGETS ?= scripts install.sh defaults/.chezmoitemplates
+SHFMT_TARGETS ?= scripts plugins lib tools/ci install.sh defaults/.chezmoitemplates
 
 # `*.sh` only, matching reusable-shell-lint.yml's `rg --files -g "*.sh"`.
 # Extensionless scripts (bin/dot, bin/dot-*) are covered by the

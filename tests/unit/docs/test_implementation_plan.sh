@@ -15,18 +15,33 @@ CHECK="$REPO_ROOT/tools/ci/check-implementation-plan.py"
 WORK="$(mktemp -d)"
 trap 'rm -rf "$WORK"' EXIT
 
-# plan <as-of> <next-review>: a minimal plan in the template's shape.
+# plan <as-of> <next-review>: a minimal plan in the 14-section standard shape.
 plan() {
   cat >"$WORK/plan.md" <<MD
 <!-- instructions -->
 
-# dotfiles Implementation Plan
+# dotfiles - Plan
 
 | Field | Value |
 | --- | --- |
 | Status | Accepted |
 | As of | $1 |
 | Next review | $2 |
+
+## 1. Status
+## 2. Decisions
+## 3. Snapshot
+## 4. Commercial Lens
+## 5. Scored Audit
+## 6. Findings
+## 7. The Plan
+## 8. Risks and Trade-offs
+## 9. Not to Build
+## 10. Definition of Done
+## 11. Method and Evidence
+## 12. Family Members
+## 13. Sources
+## 14. Plan History
 MD
 }
 
@@ -74,8 +89,14 @@ assert_contains "Next review" "$OUT" "the missing field is named"
 
 test_start "wrong_title_fails"
 plan 2026-12-01 2026-12-29
-sed -i.bak 's/^# dotfiles Implementation Plan$/# dotfiles plan: 10\/10/' "$WORK/plan.md"
+sed -i.bak 's/^# dotfiles - Plan$/# dotfiles Implementation Plan/' "$WORK/plan.md"
 rc="$(run --file "$WORK/plan.md" --today 2026-12-02)"
 assert_equals "1" "$rc" "the template's title is required"
+
+test_start "missing_required_heading_fails"
+plan 2026-12-01 2026-12-29
+sed -i.bak '/^## 14\. Plan History$/d' "$WORK/plan.md"
+rc="$(run --file "$WORK/plan.md" --today 2026-12-02)"
+assert_equals "1" "$rc" "missing any of the 14 required headings fails"
 
 echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"

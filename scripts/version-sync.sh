@@ -606,7 +606,7 @@ _vs_finish() {
   changes_made="$(update_version_references "$target_version" "$dry_run" "${version_files[@]}")"
   # LCOV_EXCL_START — defensive: update_version_references prints only its
   # numeric count on stdout, and any failure inside it aborts under set -e.
-  if [[ ! "$changes_made" =~ ^[0-9]+$ ]]; then
+  if [[ ! "$changes_made" =~ ^[0-9]+$ ]]; then # mutation: ignore unreachable: update_version_references prints only its numeric count
     log_error "Version synchronization failed"
     exit 1 # mutation: ignore unreachable: update_version_references prints only its count, and set -e aborts on any failure inside it
   fi

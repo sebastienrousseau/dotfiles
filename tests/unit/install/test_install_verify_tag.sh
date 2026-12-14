@@ -92,6 +92,11 @@ assert_not_empty "$embedded" "install.sh embeds allowed signers"
 assert_equals "$(awk '!/^#/ && NF' "$REPO_ROOT/KEYS.asc")" "$embedded" \
   "the embedded signers are exactly KEYS.asc's key lines"
 
+test_start "dot_bootstrap_signers_match_keys_asc"
+boot_signers="$(awk '/cat <<.SIGNERS./,/^SIGNERS$/' "$REPO_ROOT/bin/dot-bootstrap" | sed '1d;$d')"
+assert_equals "$(awk '!/^#/ && NF' "$REPO_ROOT/KEYS.asc")" "$boot_signers" \
+  "bin/dot-bootstrap release_signers() matches KEYS.asc"
+
 # A maintainer machine that signs with a Secretive (Secure Enclave) key must
 # also be a release signer: v0.2.558 was tagged with one that KEYS.asc did
 # not list, and every install of it stopped at verify_release_tag.

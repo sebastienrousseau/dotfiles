@@ -24,14 +24,15 @@ baseline is a warning.
 
 **Interactive shell startup** — `dot doctor perf show` (backed by
 `scripts/diagnostics/perf.sh`, `hyperfine`-style warm-up plus three
-runs, mean) measures every installed shell against a per-shell
+runs, median) measures every installed shell against a per-shell
 target, compares with a recorded baseline in
 `~/.cache/dotfiles/perf-baseline.json`, and flags any shell more
 than 10% slower. [`perf-baseline.yml`](https://github.com/sebastienrousseau/dotfiles/blob/main/.github/workflows/perf-baseline.yml)
-records the reference weekly on Ubuntu and measures every push to a
-`feat/**` branch that touches shell code.
+records the reference weekly on Ubuntu and runs a same-runner
+interleaved A/B gate (`tools/ci/perf-ab.py`) against `origin/main` on
+PRs and `feat/**` pushes.
 
-| Shell | Target (mean) | Override |
+| Shell | Target (median) | Override |
 |---|---:|---|
 | zsh | 250 ms | `DOTFILES_PERF_TARGET_ZSH_MS` |
 | bash | 60 ms | `DOTFILES_PERF_TARGET_BASH_MS` |

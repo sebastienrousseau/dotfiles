@@ -110,9 +110,11 @@ benchmark_shell_startup() {
 benchmark_function_sourcing() {
   echo "Benchmarking function file sourcing..."
   local failures=0
+  local count=0
 
-  for func_file in "$REPO_ROOT"/.chezmoitemplates/functions/*.sh; do
+  for func_file in "$REPO_ROOT"/defaults/.chezmoitemplates/functions/*.sh; do
     [[ -f "$func_file" ]] || continue
+    count=$((count + 1))
     local name
     name=$(basename "$func_file")
     local time_ms
@@ -124,8 +126,13 @@ benchmark_function_sourcing() {
     fi
   done
 
+  if [[ $count -eq 0 ]]; then
+    printf '%b\n' "  ${RED}✗ FAIL${NC}: No function files found under defaults/.chezmoitemplates/functions" >&2
+    return 1
+  fi
+
   if [[ $failures -eq 0 ]]; then
-    printf '%b\n' "  ${GREEN}✓ PASS${NC}: All functions load within threshold"
+    printf '%b\n' "  ${GREEN}✓ PASS${NC}: All $count functions load within threshold"
   fi
 }
 
@@ -137,9 +144,16 @@ benchmark_memory_usage() {
   baseline=$(ps -o rss= -p $$ | tr -d ' ')
 
   # Source all functions
-  for func_file in "$REPO_ROOT"/.chezmoitemplates/functions/*.sh; do
-    [[ -f "$func_file" ]] && source "$func_file" 2>/dev/null || true
+  local count=0
+  for func_file in "$REPO_ROOT"/defaults/.chezmoitemplates/functions/*.sh; do
+    [[ -f "$func_file" ]] || continue
+    count=$((count + 1))
+    source "$func_file" 2>/dev/null || true
   done
+  if [[ $count -eq 0 ]]; then
+    echo "  FAIL: no function files loaded for RSS measurement" >&2
+    return 1
+  fi
 
   # Get memory after loading
   local after

@@ -57,7 +57,12 @@ STUB
 printf '#!/usr/bin/env bash\nexit 0\n' >"$STUBS/sudo"
 cat >"$STUBS/ollama" <<'STUB'
 #!/usr/bin/env bash
-echo "ollama version is ${OLLAMA_STUB_CURRENT:?}"
+if [[ -n "${OLLAMA_STUB_NOSERVER:-}" ]]; then
+  echo "Warning: could not connect to a running Ollama instance"
+  echo "Warning: client version is ${OLLAMA_STUB_CURRENT:?}"
+else
+  echo "ollama version is ${OLLAMA_STUB_CURRENT:?}"
+fi
 STUB
 # curl: the `-I` release probe answers with a canned Location header;
 # every other request (a download) is logged and refused.
@@ -96,6 +101,12 @@ test_start "ai_update_ollama_up_to_date_skips"
 run_update 0.2.0 0.2.0
 assert_equals 0 "$RC" "the updater still completes"
 assert_contains "already up to date" "$OUT" "equal versions skip"
+assert_false "grep -q 'releases/download/' '$CALLS'" "no download is attempted"
+
+test_start "ai_update_ollama_up_to_date_skips_when_server_is_down"
+OLLAMA_STUB_NOSERVER=1 run_update 0.2.0 0.2.0
+assert_equals 0 "$RC" "the updater still completes"
+assert_contains "already up to date" "$OUT" "two-line warning still matches client version"
 assert_false "grep -q 'releases/download/' '$CALLS'" "no download is attempted"
 
 test_start "ai_update_ollama_outdated_downloads_the_release"

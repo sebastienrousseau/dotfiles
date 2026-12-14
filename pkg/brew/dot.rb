@@ -16,7 +16,7 @@ class Dot < Formula
   homepage "https://github.com/sebastienrousseau/dotfiles"
   url "https://github.com/sebastienrousseau/dotfiles/releases/download/v0.2.511/dot-0.2.511.tar.gz"
   sha256 "6b9f435ebeaca6ff5ec9e6c7458972cb1b8d43b80959a75ff990b629ff5af2cf"
-  license "MIT"
+  license any_of: ["Apache-2.0", "MIT"]
 
   depends_on "bash" => :build
   depends_on "chezmoi"

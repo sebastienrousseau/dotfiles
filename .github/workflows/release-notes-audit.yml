@@ -9,6 +9,8 @@ name: Release Notes Audit
 # other deviation fails the job for a person to fix (WP-L4.6).
 
 on:
+  release:
+    types: [published]
   schedule:
     - cron: "17 5 * * *"
   workflow_dispatch:
@@ -49,7 +51,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
-          TAG: ${{ inputs.tag }}
+          TAG: ${{ inputs.tag || github.event.release.tag_name }}
         run: |
           set -euo pipefail
           if [ -n "${TAG:-}" ]; then
