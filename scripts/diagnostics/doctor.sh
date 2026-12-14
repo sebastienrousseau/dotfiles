@@ -264,7 +264,7 @@ _doctor_state() {
         _ok "dot" "$(pretty_path "$dot_path")"
         ;;
       *)
-        _warn "dot" "$(pretty_path "$dot_path") (expected ~/.local/bin/dot or mise install)"
+        _warn "dot" "$(pretty_path "$dot_path") (expected ~/.local/bin/dot)"
         ;;
     esac
   else
