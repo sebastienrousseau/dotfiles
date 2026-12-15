@@ -51,8 +51,8 @@ proves it.
 | Debian 13 (trixie) | 5.2 | 5.9 | 2.47 | Yes | No |
 | RHEL 9 / Rocky 9 / Alma 9 | 5.1 | 5.8 | 2.43 | Yes | No — no RHEL-family runner or container in CI |
 | RHEL 10 / Rocky 10 | 5.2 | 5.9 | 2.47 | Yes | No |
-| Fedora 41+ | 5.2 | 5.9 | 2.47 | Yes | No |
-| Arch Linux (rolling) | current | current | current | Yes | No — AUR package published, not CI-tested |
+| Fedora 41+ | 5.2 | 5.9 | 2.47 | Yes | **Yes** — `install-routes.yml` builds, `rpmlint`s, installs, runs, and removes the `.rpm` in `fedora:41` |
+| Arch Linux (rolling) | current | current | current | Yes | **Yes** — `install-routes.yml` renders `PKGBUILD`, generates `.SRCINFO`, and lints with `namcap` in `archlinux:base-devel` |
 | Alpine (musl, busybox ash) | — | — | 2.45 | **No** — bash is not installed by default and `install.sh` requires it | No |
 | macOS 15+, stock `/bin/bash` | **3.2.57** | 5.9 | 2.39+ (Xcode) | Yes — this is why the CLI floor is 3.2 | **Yes** — `macos-latest`, `macos-15` |
 | macOS + Homebrew bash | 5.3 | 5.9 | 2.5x | Yes | Yes (same runners, Homebrew bash present) |
