@@ -48,11 +48,20 @@ test_start "bench_zsh_slo_measures_and_enforces_budget"
 out="$(bash "$REPO_ROOT/tools/ci/bench-zsh-slo.sh" --runs 3 --budget-ms 5000 --cmd "true" --json 2>&1)"
 assert_equals 0 $? "bench-zsh-slo passes within generous budget"
 assert_contains '"pass": true' "$out" "JSON output marks pass true"
+rc=0
+bash "$REPO_ROOT/tools/ci/bench-zsh-slo.sh" --bogus >/dev/null 2>&1 || rc=$?
+assert_equals 2 "$rc" "bench-zsh-slo rejects unknown flag"
 
 # 4. P1.45: Devcontainer boot/quick-test timer
 test_start "bench_devcontainer_times_command_within_budget"
 out="$(bash "$REPO_ROOT/tools/ci/bench-devcontainer.sh" --budget-sec 10 --cmd "true" 2>&1)"
 assert_equals 0 $? "bench-devcontainer passes within budget"
 assert_contains "elapsed=" "$out" "reports elapsed seconds"
+rc=0
+bash "$REPO_ROOT/tools/ci/bench-devcontainer.sh" --bogus >/dev/null 2>&1 || rc=$?
+assert_equals 2 "$rc" "bench-devcontainer rejects unknown flag"
+rc=0
+bash "$REPO_ROOT/tools/ci/bench-devcontainer.sh" --budget-sec 1 --cmd "sleep 2" >/dev/null 2>&1 || rc=$?
+assert_equals 1 "$rc" "bench-devcontainer fails when over budget"
 
 print_summary

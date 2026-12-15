@@ -26,6 +26,18 @@ assert_file_exists "$WORK/scaf/plugins/demo-rust/Cargo.toml" "Cargo.toml created
 rc=0
 bash "$REPO_ROOT/plugins/cli/libexec/new.sh" "Bad_Name" --dir "$WORK/scaf" >/dev/null 2>&1 || rc=$?
 assert_equals 2 "$rc" "invalid plugin name exits 2"
+rc=0
+bash "$REPO_ROOT/plugins/cli/libexec/new.sh" --dir "$WORK/scaf" >/dev/null 2>&1 || rc=$?
+assert_equals 2 "$rc" "missing plugin name exits 2"
+rc=0
+bash "$REPO_ROOT/plugins/cli/libexec/new.sh" "demo-x" --bogus >/dev/null 2>&1 || rc=$?
+assert_equals 2 "$rc" "unknown flag exits 2"
+rc=0
+bash "$REPO_ROOT/plugins/cli/libexec/new.sh" "demo-x" --lang ruby --dir "$WORK/scaf" >/dev/null 2>&1 || rc=$?
+assert_equals 2 "$rc" "unsupported --lang exits 2"
+rc=0
+bash "$REPO_ROOT/plugins/cli/libexec/new.sh" "demo-bash" --lang bash --dir "$WORK/scaf" >/dev/null 2>&1 || rc=$?
+assert_equals 1 "$rc" "duplicate plugin name exits 1"
 
 # 2. P2.18: MCP supply-chain pin & tool-definition drift
 test_start "p2_18_mcp_drift_detects_unpinned_and_digest_change"
@@ -82,5 +94,29 @@ dot_gen_rollback "$g1"
 assert_equals 0 $? "rollback succeeds with SHA-256 verification"
 assert_equals "version-1" "$(cat "$WORK/live/zshrc")" "file restored to gen-0001 content"
 assert_equals "" "$(dot_gen_diff "$g1")" "no diff after rollback"
+
+# Second generation increments index cleanly
+g2="$(dot_gen_record "second" "$WORK/live/zshrc")"
+assert_equals "gen-0002" "$g2" "records gen-0002"
+
+# Missing generation fails diff and rollback
+rc=0
+dot_gen_diff "gen-9999" >/dev/null 2>&1 || rc=$?
+assert_equals 1 "$rc" "diff of missing generation returns 1"
+rc=0
+dot_gen_rollback "gen-9999" >/dev/null 2>&1 || rc=$?
+assert_equals 1 "$rc" "rollback of missing generation returns 1"
+
+# Corrupt snapshot fails SHA-256 verification on rollback
+printf 'tampered\n' >"$XDG_STATE_HOME/dot/generations/$g2/files/1"
+rc=0
+dot_gen_rollback "$g2" >/dev/null 2>&1 || rc=$?
+assert_equals 1 "$rc" "rollback detects corrupted snapshot SHA-256"
+
+# Missing snapshot file fails rollback
+rm -f "$XDG_STATE_HOME/dot/generations/$g2/files/1"
+rc=0
+dot_gen_rollback "$g2" >/dev/null 2>&1 || rc=$?
+assert_equals 1 "$rc" "rollback fails when snapshot file missing"
 
 print_summary

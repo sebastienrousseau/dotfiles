@@ -28,6 +28,15 @@ rc=0
 bash "$BUILD_SCRIPT" --bogus >/dev/null 2>&1 || rc=$?
 assert_equals 2 "$rc" "unknown flag exits 2"
 
+# Missing go binary on PATH fails cleanly with exit 1
+mkdir -p "$WORK/nogo"
+for t in bash uname dirname mkdir rm; do
+  ln -sf "$(command -v "$t")" "$WORK/nogo/$t"
+done
+rc=0
+PATH="$WORK/nogo" /bin/bash "$BUILD_SCRIPT" --version 0.2.571 --output "$WORK/dist" >/dev/null 2>&1 || rc=$?
+assert_equals 1 "$rc" "missing go toolchain exits 1"
+
 test_start "install_prebuilt_respects_source_override_and_installs_verified_archive"
 source "$INSTALL_LIB"
 
@@ -37,13 +46,21 @@ DOT_BUILD_FROM_SOURCE=1 dot_install_prebuilt_go_helper "dot-ui" "0.2.571" "$WORK
 assert_equals 1 "$rc" "DOT_BUILD_FROM_SOURCE=1 forces source build"
 assert_file_not_exists "$WORK/out/dot-ui" "no binary written when source override set"
 
+# dev version or empty args must return 1
+rc=0
+dot_install_prebuilt_go_helper "dot-ui" "dev" "$WORK/out/dot-ui" || rc=$?
+assert_equals 1 "$rc" "dev version skips pre-built download"
+
 # Build a synthetic verified tarball and stub curl + cosign to test happy path + tamper fail-closed.
 mkdir -p "$WORK/pkg" "$WORK/stubs"
 printf '#!/usr/bin/env bash\necho "dot-ui 0.2.571"\n' >"$WORK/pkg/dot-ui"
 chmod 0755 "$WORK/pkg/dot-ui"
 tar -czf "$WORK/archive.tar.gz" -C "$WORK/pkg" dot-ui
+printf 'not-a-tarball' >"$WORK/bad.tar.gz"
+printf 'other\n' >"$WORK/pkg/other"
+tar -czf "$WORK/wrong.tar.gz" -C "$WORK/pkg" other
 
-for t in bash uname tar chmod mkdir dirname mv mktemp rm wc tr cp; do
+for t in bash uname tar gzip chmod mkdir dirname mv mktemp rm wc tr cp; do
   p="$(command -v "$t")"
   ln -sf "$p" "$WORK/stubs/$t"
 done
@@ -56,7 +73,7 @@ while [[ \$# -gt 0 ]]; do
     *) shift ;;
   esac
 done
-cp "$WORK/archive.tar.gz" "\$out"
+cp "\${ARCHIVE_SRC:-$WORK/archive.tar.gz}" "\$out"
 SH
 cat >"$WORK/stubs/cosign" <<'SH'
 #!/usr/bin/env bash
@@ -69,6 +86,28 @@ rc=0
 COSIGN_RC=1 PATH="$WORK/stubs" dot_install_prebuilt_go_helper "dot-ui" "0.2.571" "$WORK/out/dot-ui-bad" || rc=$?
 assert_equals 1 "$rc" "tampered Sigstore bundle fails closed"
 assert_file_not_exists "$WORK/out/dot-ui-bad" "unverified binary is not installed"
+
+# Corrupt tarball fails closed
+rc=0
+COSIGN_RC=0 ARCHIVE_SRC="$WORK/bad.tar.gz" PATH="$WORK/stubs" dot_install_prebuilt_go_helper "dot-ui" "0.2.571" "$WORK/out/dot-ui-corrupt" || rc=$?
+assert_equals 1 "$rc" "corrupt tarball returns 1"
+
+# Tarball missing expected binary fails closed
+rc=0
+COSIGN_RC=0 ARCHIVE_SRC="$WORK/wrong.tar.gz" PATH="$WORK/stubs" dot_install_prebuilt_go_helper "dot-ui" "0.2.571" "$WORK/out/dot-ui-missing" || rc=$?
+assert_equals 1 "$rc" "tarball without expected binary returns 1"
+
+# Unsupported OS/arch in _dot_helper_platform returns 1
+mkdir -p "$WORK/bad-os" "$WORK/bad-arch"
+printf '#!/usr/bin/env bash\necho FreeBSD\n' >"$WORK/bad-os/uname"
+printf '#!/usr/bin/env bash\nif [[ "$1" == "-s" ]]; then echo Linux; else echo s390x; fi\n' >"$WORK/bad-arch/uname"
+chmod +x "$WORK/bad-os/uname" "$WORK/bad-arch/uname"
+rc=0
+PATH="$WORK/bad-os:$WORK/stubs" dot_install_prebuilt_go_helper "dot-ui" "0.2.571" "$WORK/out/dot-ui-os" || rc=$?
+assert_equals 1 "$rc" "unsupported OS returns 1"
+rc=0
+PATH="$WORK/bad-arch:$WORK/stubs" dot_install_prebuilt_go_helper "dot-ui" "0.2.571" "$WORK/out/dot-ui-arch" || rc=$?
+assert_equals 1 "$rc" "unsupported arch returns 1"
 
 # Valid bundle installs atomically and executes
 COSIGN_RC=0 PATH="$WORK/stubs" dot_install_prebuilt_go_helper "dot-ui" "0.2.571" "$WORK/out/dot-ui-ok"
