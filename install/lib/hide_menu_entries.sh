@@ -37,28 +37,31 @@ RESTORE_APPS=(
   "brave-browser.desktop"
 )
 
-mkdir -p ~/.local/share/applications
+mkdir -p "$HOME/.local/share/applications"
+SYS_APPS_DIR="${DOTFILES_SYS_APPS_DIR:-/usr/share/applications}"
+FLATPAK_APPS_DIR="${DOTFILES_FLATPAK_APPS_DIR:-/var/lib/flatpak/exports/share/applications}"
+
+_hide_app() {
+  local app="$1" src=""
+  if [[ -f "$SYS_APPS_DIR/$app" ]]; then
+    src="$SYS_APPS_DIR/$app"
+  elif [[ -f "$FLATPAK_APPS_DIR/$app" ]]; then
+    src="$FLATPAK_APPS_DIR/$app"
+  else
+    return 0
+  fi
+  echo "Hiding $app..."
+  cp "$src" "$HOME/.local/share/applications/"
+  if grep -q "NoDisplay=" "$HOME/.local/share/applications/$app"; then
+    sed_in_place 's/^NoDisplay=false/NoDisplay=true/g' "$HOME/.local/share/applications/$app"
+  else
+    awk '{print} /^\[Desktop Entry\]$/ {print "NoDisplay=true"}' "$src" >"$HOME/.local/share/applications/$app"
+  fi
+}
 
 echo "--- Hiding Duplicates ---"
 for app in "${HIDDEN_APPS[@]}"; do
-  # Check if the app exists in system path (ignore if not installed)
-  if [ -f "/usr/share/applications/$app" ] || [ -f "/var/lib/flatpak/exports/share/applications/$app" ]; then
-    echo "Hiding $app..."
-    # Copy from system to local if not already there, OR just overwrite to be sure
-    if [ -f "/usr/share/applications/$app" ]; then
-      cp "/usr/share/applications/$app" ~/.local/share/applications/
-    elif [ -f "/var/lib/flatpak/exports/share/applications/$app" ]; then
-      cp "/var/lib/flatpak/exports/share/applications/$app" ~/.local/share/applications/
-    fi
-
-    # Ensure NoDisplay is true in the [Desktop Entry] section
-    if grep -q "NoDisplay=" "$HOME/.local/share/applications/$app"; then
-      sed_in_place 's/^NoDisplay=false/NoDisplay=true/g' "$HOME/.local/share/applications/$app"
-    else
-      # Insert NoDisplay=true after [Desktop Entry]
-      sed_in_place '/^\[Desktop Entry\]/a NoDisplay=true' "$HOME/.local/share/applications/$app"
-    fi
-  fi
+  _hide_app "$app"
 done
 
 echo "--- Restoring Native Apps ---"
@@ -69,5 +72,5 @@ for app in "${RESTORE_APPS[@]}"; do
   fi
 done
 
-update-desktop-database ~/.local/share/applications
+update-desktop-database "$HOME/.local/share/applications"
 echo "Menu cleanup complete."

@@ -7,29 +7,33 @@ WALLPAPER_DIR="${DOTFILES_WALLPAPER_DIR:-$HOME/Pictures/Wallpapers}"
 INTERVAL="${DOTFILES_WALLPAPER_INTERVAL:-300}"
 ONCE=0
 
-while [[ $# -gt 0 ]]; do
-  case "$1" in
-    --interval)
-      INTERVAL="$2"
-      shift 2
-      ;;
-    --once)
-      ONCE=1
-      shift
-      ;;
-    --light)
-      FORCE_MODE="light"
-      shift
-      ;;
-    --dark)
-      FORCE_MODE="dark"
-      shift
-      ;;
-    *)
-      shift
-      ;;
-  esac
-done
+_parse_args() {
+  while [[ $# -gt 0 ]]; do
+    case "$1" in
+      --interval)
+        INTERVAL="$2"
+        shift 2
+        ;;
+      --once)
+        ONCE=1
+        shift
+        ;;
+      --light)
+        FORCE_MODE="light"
+        shift
+        ;;
+      --dark)
+        FORCE_MODE="dark"
+        shift
+        ;;
+      *)
+        shift
+        ;;
+    esac
+  done
+}
+
+_parse_args "$@"
 
 if [[ ! -d "$WALLPAPER_DIR" ]]; then
   echo "Wallpaper directory not found: $WALLPAPER_DIR" >&2

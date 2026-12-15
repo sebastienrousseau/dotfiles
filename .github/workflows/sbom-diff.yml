@@ -21,6 +21,8 @@ jobs:
     name: SBOM / Diff
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    env:
+      SYFT_CHECK_FOR_APP_UPDATE: 'false'
     steps:
       - name: Harden runner (audit mode)
         uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
@@ -44,7 +46,9 @@ jobs:
           path: base
 
       - name: Generate base SBOM
-        run: syft scan dir:base -o spdx-json=base-sbom.spdx.json
+        env:
+          SOURCE_NAME: ${{ github.event.repository.name }}
+        run: syft scan dir:base --source-name "$SOURCE_NAME" --source-version 0.0.0 -o spdx-json=base-sbom.spdx.json
 
       - name: Checkout PR branch
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -54,23 +58,28 @@ jobs:
           path: pr
 
       - name: Generate PR SBOM
-        run: syft scan dir:pr -o spdx-json=pr-sbom.spdx.json
+        env:
+          SOURCE_NAME: ${{ github.event.repository.name }}
+        run: syft scan dir:pr --source-name "$SOURCE_NAME" --source-version 0.0.0 -o spdx-json=pr-sbom.spdx.json
 
       - name: Generate SBOM diff
         id: diff
         run: |
           set -euo pipefail
 
-          # Extract package lists from SPDX JSON SBOMs
-          jq -r '.packages[]? | "\(.name)@\(.versionInfo // "unknown")"' base-sbom.spdx.json | sort > base-packages.txt
-          jq -r '.packages[]? | "\(.name)@\(.versionInfo // "unknown")"' pr-sbom.spdx.json | sort > pr-packages.txt
+          # Extract unique dependency package lists from SPDX JSON SBOMs,
+          # excluding Syft's synthetic SPDXRef-DocumentRoot-* container entry
+          # for the scanned checkout directory (dir:base vs dir:pr).
+          filter='.packages[]? | select((.SPDXID // "") | startswith("SPDXRef-DocumentRoot-") | not) | "\(.name)@\(.versionInfo // "unknown")"'
+          jq -r "$filter" base-sbom.spdx.json | sort -u > base-packages.txt
+          jq -r "$filter" pr-sbom.spdx.json | sort -u > pr-packages.txt
 
           # Compute additions and removals
           comm -13 base-packages.txt pr-packages.txt > added-packages.txt
           comm -23 base-packages.txt pr-packages.txt > removed-packages.txt
 
-          ADDED_COUNT=$(wc -l < added-packages.txt)
-          REMOVED_COUNT=$(wc -l < removed-packages.txt)
+          ADDED_COUNT=$(wc -l < added-packages.txt | tr -d ' ')
+          REMOVED_COUNT=$(wc -l < removed-packages.txt | tr -d ' ')
 
           # Build diff summary for the PR comment
           {
@@ -181,6 +190,9 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     needs: generate-sbom
+    env:
+      SYFT_CHECK_FOR_APP_UPDATE: 'false'
+      GRYPE_CHECK_FOR_APP_UPDATE: 'false'
     steps:
       - name: Harden runner (audit mode)
         uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
@@ -196,7 +208,9 @@ jobs:
         uses: ./.github/actions/setup-anchore
 
       - name: Generate SBOM
-        run: syft scan dir:. -o spdx-json=pr-sbom.spdx.json
+        env:
+          SOURCE_NAME: ${{ github.event.repository.name }}
+        run: syft scan dir:. --source-name "$SOURCE_NAME" -o spdx-json=pr-sbom.spdx.json
 
       - name: Scan SBOM for CVEs with Grype
         # Gate policy (closes #852):

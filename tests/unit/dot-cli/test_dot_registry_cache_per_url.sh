@@ -141,7 +141,7 @@ got="$(fetch "$URL_B" "$WORK/beta.json")"
 assert_equals "beta-module" "$got" "the new registry's index is served, not the cached one"
 assert_equals "2" "$(index_fetches)" "the new URL is actually fetched"
 
-test_start "switching_back_reuses_the_first_registrys_cache"
+test_start "switching_back_reuses_the_first_registries_cache"
 got="$(fetch "$URL_A" "$WORK/beta.json")"
 assert_equals "alpha-module" "$got" "each URL keeps its own cached index"
 assert_equals "2" "$(index_fetches)" "no refetch when switching back inside the TTL"

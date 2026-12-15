@@ -17,6 +17,10 @@ by switching.
 | [GNU Stow](https://www.gnu.org/software/stow/) | [`from-gnu-stow.md`](from-gnu-stow.md) | 1–2 h — symlink farm to managed copies is a real change |
 | A bare git repo (`--git-dir=$HOME/.dotfiles`) | [`from-bare-git-repo.md`](from-bare-git-repo.md) | 45 min |
 | Plain chezmoi, no framework | [`from-plain-chezmoi.md`](from-plain-chezmoi.md) | 10 min — same engine underneath |
+| [Home Manager](https://nix-community.github.io/home-manager/) | [`from-home-manager.md`](from-home-manager.md) | 45 min — Nix store symlinks to writable chezmoi files |
+| [Oh My Zsh](https://ohmyz.sh/) / [Prezto](https://github.com/sorin-ionescu/prezto) | [`from-oh-my-zsh-and-prezto.md`](from-oh-my-zsh-and-prezto.md) | 20 min — numbered `rc.d/` + `_cached_eval` |
+| [Omarchy](https://omarchy.org/) | [`from-omarchy.md`](from-omarchy.md) | 30 min — Niri + DMS + matugen daylight theming |
+| [Mackup](https://github.com/lra/mackup) | [`from-mackup.md`](from-mackup.md) | 20 min — iCloud symlinks to real files + encrypted secrets |
 
 Upgrading between versions of *this* project is a different document:
 [`../operations/MIGRATION.md`](../operations/MIGRATION.md).

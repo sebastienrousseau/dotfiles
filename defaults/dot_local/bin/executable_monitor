@@ -24,31 +24,35 @@ if ! command -v btop &>/dev/null; then
 fi
 
 # Auto-detect GPU monitoring tool (platform-aware)
-case "$(uname -s)" in
-  Darwin)
-    if command -v powermetrics &>/dev/null; then
-      gpu_command=(sudo powermetrics --samplers gpu_power -i 2000)
-    else
-      gpu_command=(bash -c "printf 'macOS GPU metrics require powermetrics (built-in).\nRun: sudo powermetrics --samplers gpu_power\n'; read -rp 'Press Enter to close...'")
-    fi
-    ;;
-  Linux)
-    if command -v nvtop &>/dev/null; then
-      gpu_command=(nvtop)
-    elif command -v amdgpu_top &>/dev/null; then
-      gpu_command=(amdgpu_top --dark)
-    elif command -v nvidia-smi &>/dev/null; then
-      gpu_command=(nvidia-smi)
-    elif command -v intel_gpu_top &>/dev/null; then
-      gpu_command=(sudo intel_gpu_top)
-    else
-      gpu_command=(bash -c "printf 'No GPU monitoring tools found.\n\nInstall: nvtop, amdgpu_top, nvidia-smi, or intel_gpu_top.\n'; read -rp 'Press Enter to close...'")
-    fi
-    ;;
-  *)
-    gpu_command=(bash -c "printf 'GPU monitoring not supported on this platform.\n'; read -rp 'Press Enter to close...'")
-    ;;
-esac
+_detect_gpu_command() {
+  case "$(uname -s)" in
+    Darwin)
+      if command -v powermetrics &>/dev/null; then
+        gpu_command=(sudo powermetrics --samplers gpu_power -i 2000)
+      else
+        gpu_command=(bash -c "printf 'macOS GPU metrics require powermetrics (built-in).\nRun: sudo powermetrics --samplers gpu_power\n'; read -rp 'Press Enter to close...'")
+      fi
+      ;;
+    Linux)
+      if command -v nvtop &>/dev/null; then
+        gpu_command=(nvtop)
+      elif command -v amdgpu_top &>/dev/null; then
+        gpu_command=(amdgpu_top --dark)
+      elif command -v nvidia-smi &>/dev/null; then
+        gpu_command=(nvidia-smi)
+      elif command -v intel_gpu_top &>/dev/null; then
+        gpu_command=(sudo intel_gpu_top)
+      else
+        gpu_command=(bash -c "printf 'No GPU monitoring tools found.\n\nInstall: nvtop, amdgpu_top, nvidia-smi, or intel_gpu_top.\n'; read -rp 'Press Enter to close...'")
+      fi
+      ;;
+    *)
+      gpu_command=(bash -c "printf 'GPU monitoring not supported on this platform.\n'; read -rp 'Press Enter to close...'")
+      ;;
+  esac
+}
+
+_detect_gpu_command
 
 # If inside tmux, open as new window; otherwise create a new session
 tmux_command=(new-session -s)

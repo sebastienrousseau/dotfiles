@@ -191,7 +191,7 @@ assert_equals 1 "$_rc" "missing curl exits 1"
 assert_contains "dtags requires curl" "$_out" "missing tool named"
 
 # ── rec-start ────────────────────────────────────────────────────────
-REC="$BIN/executable_rec-start"
+REC="$REPO_ROOT/defaults/dot_local/bin/executable_rec-start"
 
 test_start "rec_start_reports_when_there_is_nothing_to_disable"
 _h="$DOTFILES_COV_TMPDIR/rec-empty"
@@ -225,12 +225,10 @@ assert_contains "History already disabled. Run rec-stop first." "$_out" "tells t
 
 test_start "rec_start_reports_a_history_file_it_cannot_move"
 _h="$DOTFILES_COV_TMPDIR/rec-ro"
-mkdir -p "$_h/locked"
+mkdir -p "$_h/locked/.zsh_history.bak/.zsh_history/keep"
 printf 'x\n' >"$_h/locked/.zsh_history"
-chmod 555 "$_h/locked"
 _out="$(HOME="$_h" HISTFILE="$_h/locked/.zsh_history" _run "$REC")"
 _rc=$?
-chmod 755 "$_h/locked"
 assert_equals 1 "$_rc" "unmovable history exits 1"
 assert_contains "Failed to back up: $_h/locked/.zsh_history" "$_out" "failure reported"
 

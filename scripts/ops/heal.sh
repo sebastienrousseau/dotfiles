@@ -165,16 +165,7 @@ _heal_run() {
   "$1" || REPAIRS_FAILED=$((${REPAIRS_FAILED:-0} + 1))
 }
 
-main() {
-  echo ""
-  printf '  \033[1mDotfiles Heal\033[0m\n'
-  echo ""
-
-  if [[ "$DRY_RUN" == "1" ]]; then
-    log_info "Dry-run mode (no changes will be made)"
-  fi
-
-  # Confirm before making changes (unless --force, --dry-run, or non-interactive)
+_confirm_heal() {
   if [[ "$DRY_RUN" != "1" ]] && [[ "$FORCE" != "1" ]] && [[ "${DOTFILES_NONINTERACTIVE:-0}" != "1" ]]; then
     log_warn "This will auto-repair your dotfiles environment."
     read -rp "  Continue? [y/N] " response
@@ -184,6 +175,18 @@ main() {
     fi
     echo ""
   fi
+}
+
+main() {
+  echo ""
+  printf '  \033[1mDotfiles Heal\033[0m\n'
+  echo ""
+
+  if [[ "$DRY_RUN" == "1" ]]; then
+    log_info "Dry-run mode (no changes will be made)"
+  fi
+
+  _confirm_heal
 
   # Create backup before making changes
   if [[ "$DRY_RUN" != "1" ]]; then

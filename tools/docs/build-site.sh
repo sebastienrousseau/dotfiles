@@ -15,37 +15,44 @@ OUT="$REPO_ROOT/_build/site"
 SITE_URL="https://doc.dotfiles.io"
 MIN_SSG="0.0.63"
 
-while [[ $# -gt 0 ]]; do
-  case "$1" in
-    --out)
-      [[ $# -ge 2 ]] || {
-        echo "build-site: --out needs a directory" >&2
+_parse_args() {
+  while [[ $# -gt 0 ]]; do
+    case "$1" in
+      --out)
+        [[ $# -ge 2 ]] || {
+          echo "build-site: --out needs a directory" >&2
+          exit 64
+        }
+        OUT="$2"
+        shift 2
+        ;;
+      -h | --help)
+        sed -n '4,10p' "$0" | sed 's/^# \{0,1\}//'
+        exit 0
+        ;;
+      *)
+        echo "build-site: unknown argument: $1" >&2
         exit 64
-      }
-      OUT="$2"
-      shift 2
-      ;;
-    -h | --help)
-      sed -n '4,10p' "$0" | sed 's/^# \{0,1\}//'
-      exit 0
-      ;;
-    *)
-      echo "build-site: unknown argument: $1" >&2
-      exit 64
-      ;;
-  esac
-done
-
-SSG="${SSG:-ssg}"
-command -v "$SSG" >/dev/null 2>&1 || {
-  echo "build-site: ssg not found (install: cargo install ssg --locked, or set SSG=)" >&2
-  exit 127
+        ;;
+    esac
+  done
 }
-version="$("$SSG" --version | awk '{print $2}')"
-if [[ "$(printf '%s\n%s\n' "$MIN_SSG" "$version" | sort -V | head -n 1)" != "$MIN_SSG" ]]; then
-  echo "build-site: ssg $version is older than $MIN_SSG" >&2
-  exit 1
-fi
+
+_check_ssg() {
+  command -v "$SSG" >/dev/null 2>&1 || {
+    echo "build-site: ssg not found (install: cargo install ssg --locked, or set SSG=)" >&2
+    exit 127
+  }
+  version="$("$SSG" --version | awk '{print $2}')"
+  if [[ "$(printf '%s\n%s\n' "$MIN_SSG" "$version" | sort -V | head -n 1)" != "$MIN_SSG" ]]; then
+    echo "build-site: ssg $version is older than $MIN_SSG" >&2
+    exit 1
+  fi
+}
+
+_parse_args "$@"
+SSG="${SSG:-ssg}"
+_check_ssg
 
 work="$(mktemp -d "${TMPDIR:-/tmp}/dotfiles-site.XXXXXX")"
 trap 'rm -rf "$work"' EXIT
