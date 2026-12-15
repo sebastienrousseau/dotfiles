@@ -40,4 +40,21 @@ assert shadows, "expected dot PATH shadow warning"
 PY
 assert_equals 0 $? "dot doctor --json conforms to doctor.v1 schema and warns on Graphviz dot shadow"
 
+test_start "doctor_accepts_mise_installed_dot_path"
+MISE_DOT_DIR="$WORK/mise-home/.local/share/mise/installs/github-sebastienrousseau-dotfiles/0.2.570/bin"
+mkdir -p "$MISE_DOT_DIR"
+cat >"$MISE_DOT_DIR/dot" <<'SH'
+#!/usr/bin/env bash
+echo "dot 0.2.570"
+SH
+chmod +x "$MISE_DOT_DIR/dot"
+mise_out="$(HOME="$WORK/mise-home" XDG_DATA_HOME="$WORK/mise-home/.local/share" PATH="$MISE_DOT_DIR:/usr/bin:/bin" bash "$REPO_ROOT/scripts/diagnostics/doctor.sh" --json 2>/dev/null || true)"
+python3 - "$mise_out" <<'PY'
+import json, sys
+doc = json.loads(sys.argv[1])
+dot_rows = [r for r in doc["results"] if r["check"] == "dot"]
+assert dot_rows and dot_rows[0]["status"] == "pass", dot_rows
+PY
+assert_equals 0 $? "mise-installed dot path passes doctor check without warning"
+
 test_summary

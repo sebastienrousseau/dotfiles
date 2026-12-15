@@ -257,11 +257,16 @@ _doctor_state() {
 
   if command -v dot >/dev/null 2>&1; then
     dot_path="$(command -v dot)"
-    if [[ "$dot_path" == "$HOME/.local/bin/dot" ]]; then
-      _ok "dot" "$(pretty_path "$dot_path")"
-    else
-      _warn "dot" "$(pretty_path "$dot_path") (expected ~/.local/bin/dot)"
-    fi
+    case "$dot_path" in
+      "$HOME/.local/bin/dot" | \
+        "${XDG_DATA_HOME:-$HOME/.local/share}/mise/installs/github-sebastienrousseau-dotfiles/"*/bin/dot | \
+        "${XDG_DATA_HOME:-$HOME/.local/share}/mise/shims/dot")
+        _ok "dot" "$(pretty_path "$dot_path")"
+        ;;
+      *)
+        _warn "dot" "$(pretty_path "$dot_path") (expected ~/.local/bin/dot)"
+        ;;
+    esac
   else
     _fail "dot" "not found in PATH"
   fi
