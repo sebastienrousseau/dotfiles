@@ -8,6 +8,15 @@
 dot_build_go_binary() (
   set -euo pipefail
   umask 077
+  local helper_name helper_script
+  helper_name="$(basename "$OUT")"
+  helper_script="${HOME}/.dotfiles/lib/dot/install-go-helper.sh"
+  if [[ "${DOT_BUILD_FROM_SOURCE:-0}" != "1" && -f "$helper_script" ]]; then
+    # shellcheck disable=SC1090
+    if source "$helper_script" && dot_install_prebuilt_go_helper "$helper_name" "${VERSION:-dev}" "$OUT"; then
+      exit 0
+    fi
+  fi
   dot_build_dir="$(mktemp -d "${OUT}.build.XXXXXX")" || exit 1
   trap 'rm -rf -- "$dot_build_dir"' EXIT
   cd "$SRC" || exit 1
