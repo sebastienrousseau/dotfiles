@@ -9,7 +9,7 @@ Install UX and release hygiene shipped; signed binaries, a fail-closed install p
 
 This plan rewrites plan 4.5 (2026-12-07) for `sebastienrousseau/dotfiles` at `d4a77537` on 2026-12-09 (release v0.2.566) into the `dotfiles - Plan` standard, keeping every work package, decision and finding. The five engineering categories average 6.6, mapped from plan 4.5's C1 to C17 scores of 2026-11-25 and not re-scored; the Repository Standard average is 7.1, carried over. Since plan 4.5, v0.2.566 automated the release-notes audit and closed F29 and F81; topic PRs still bypass the release branch (F47). The gap to 10 is pre-built signed helpers with provenance, fail-closed verification on every download path, deb, rpm and AUR packages, and a five-minute fresh install.
 
-**Status** Accepted · **As of** 2026-12-13 (v0.2.570 elevation branch) · **Baseline** v0.2.569 at `539e5df0` · **Owner** Sebastien Rousseau · **Next review** 2027-01-12 · **Plan version** 5.3
+**Status** Accepted · **As of** 2026-12-15 (v0.2.571 branch) · **Baseline** v0.2.570 at `adc93aff` · **Owner** Sebastien Rousseau · **Next review** 2027-01-14 · **Plan version** 5.4
 
 **6.6** engineering average, mapped from 2026-11-25 scores, not re-scored
 
@@ -74,12 +74,13 @@ The v0.2.567 family release shipped on 2026-12-09 in lockstep (ADR-021): dotfile
 | P0.3 Signed tags checked at release (WP-L4.8) | Done | v0.2.562: `tools/ci/verify-release-tag.sh`, `verify-tag-signature.yml` | Nothing |
 | P0.4 Stop discarding suite failures (WP-Q6.11) | Done | v0.2.562 (F7); v0.2.566 one `full-suite` leg (F80) | Nothing |
 | P0.5 Release v0.2.567 | Done | #1502 merged as `a8aa1290`; signed tags and releases for dotfiles, dot-top (#14) and dotfiles.github.io (#71) on 2026-12-09; F82, F84, F86 fixed | Nothing |
-| P0.6 Branch and release rules enforced (WP-G8.6) | Next | F47 recurred: #1505 and #1508 merged to `main` while #1502 was open; #1509 targets `main` | The Compliance Guard check; merges set their own message (F88) |
-| P0.7 Plan at the `dotfiles - Plan` standard (WP-D1) | Partial | This artifact; `docs/IMPLEMENTATION-PLAN.md` on `main` is still plan 4.5 (F85) | Commit the rewritten file |
-| P0.8 `dot ai` refuses an unknown verb | Next | F89: `dot ai upgrade` ran `claude` with the prompt "upgrade" on v0.2.567 (2026-12-10) | The refusal, its test, on `feat/v0.2.568` |
+| P0.6 Branch and release rules enforced (WP-G8.6) | Done | v0.2.570 (#1518): `tools/ci/check-release-funnel.py` wired into Compliance Guard; #1509 and #1521–#1527 folded into release branches | Nothing |
+| P0.7 Plan at the `dotfiles - Plan` standard (WP-D1) | Done | v0.2.570 (#1518): `docs/IMPLEMENTATION-PLAN.md` at 14-section standard, enforced by `tools/ci/check-implementation-plan.py` | Nothing |
+| P0.8 `dot ai` refuses an unknown verb | Done | v0.2.570 (#1518): `_ai_refuse_near_verb` + `tests/regression/test_ai_unknown_verb.sh` | Nothing |
 | P1.1 to P1.7 (M3: WP-B3.1, B3.2, B3.4, B3.5, B3.6, I1, V1) | Done | v0.2.562 (#1489) | Nothing |
-| P1.8 to P1.48 (M3 remainder, M4, M5, M6) | Open, Partial or Blocked | section 7 | See each item |
-| P2.1 to P2.22 (M7 to M10) | Open, Partial or Blocked | section 7; D1 and D4 block five items | See each item |
+| P1.9, P1.10, P1.14, P1.17–P1.20, P1.23, P1.28, P1.32–P1.34, P1.37–P1.38, P1.43–P1.44, P1.47, P2.5 | Done | v0.2.570 (`adc93aff`, 10/10 release workflows, 26 signed assets, 90% PR mutation gate) | Nothing |
+| P1.22, P1.35 (ratchet 170→159), P1.36, P1.39, P1.40 | Done | `feat/v0.2.571`: reproducible-archive CI gate, -11 complex units, property/metamorphic tests, generated `docs/reference/API.md`, 4 competitor migration guides | Merge `feat/v0.2.571` |
+| Remaining P1 & P2 items | Open or Blocked | section 7; D1, D2, D4 and external owner actions (P1.11, P1.13, P1.24–P1.25, P1.41) | See each item |
 
 **Next:** v0.2.568. The next dotfiles session opens `feat/v0.2.568` from `origin/main` (`a8aa1290` or later) and does, in order: the `dot ai` unknown-verb refusal (P0.8, a test seen to fail first); the release-funnel check (P0.6), with #1509 folded into the branch; commit this plan (P0.7); then open M4 with P1.10 (Keep a Changelog). One release PR for all of it; commits are signed and signed off, so hand them to the owner as a script.
 
