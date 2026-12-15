@@ -359,33 +359,38 @@ _theme_txn_begin() {
   THEME_TXN_ACTIVE=1
 }
 
+_theme_txn_restore_one() {
+  local target_type="$1" before_hash="$2" path="$3" snapshot="$4" restore_tmp link_target
+  case "$target_type" in
+    file)
+      [[ -f "$snapshot" ]] || return 1
+      mkdir -p "$(dirname "$path")"
+      restore_tmp="$(umask 077 && mktemp "$(dirname "$path")/.dot-theme-restore.XXXXXX")"
+      cp -p "$snapshot" "$restore_tmp"
+      mv "$restore_tmp" "$path"
+      if [[ "$before_hash" != "-" && "$(_theme_txn_hash "$path")" != "$before_hash" ]]; then
+        return 1
+      fi
+      ;;
+    symlink)
+      [[ -f "$snapshot" ]] || return 1
+      link_target="$(cat "$snapshot")"
+      mkdir -p "$(dirname "$path")"
+      rm -f "$path"
+      ln -s "$link_target" "$path"
+      ;;
+    absent) rm -f "$path" ;;
+    *) return 1 ;;
+  esac
+}
+
 _theme_txn_restore_files() {
   [[ -f "$THEME_TXN_MANIFEST" ]] || return 0
-  local index target_type before_hash path snapshot restore_tmp link_target
+  local index target_type before_hash path snapshot
   while IFS=$'\t' read -r index target_type before_hash path; do
     [[ -n "$path" ]] || continue
     snapshot="$THEME_TXN_OPERATION_DIR/snapshots/$index"
-    case "$target_type" in
-      file)
-        [[ -f "$snapshot" ]] || return 1
-        mkdir -p "$(dirname "$path")"
-        restore_tmp="$(umask 077 && mktemp "$(dirname "$path")/.dot-theme-restore.XXXXXX")"
-        cp -p "$snapshot" "$restore_tmp"
-        mv "$restore_tmp" "$path"
-        if [[ "$before_hash" != "-" && "$(_theme_txn_hash "$path")" != "$before_hash" ]]; then
-          return 1
-        fi
-        ;;
-      symlink)
-        [[ -f "$snapshot" ]] || return 1
-        link_target="$(cat "$snapshot")"
-        mkdir -p "$(dirname "$path")"
-        rm -f "$path"
-        ln -s "$link_target" "$path"
-        ;;
-      absent) rm -f "$path" ;;
-      *) return 1 ;;
-    esac
+    _theme_txn_restore_one "$target_type" "$before_hash" "$path" "$snapshot" || return 1
   done < <(awk '{ lines[NR]=$0 } END { for (i=NR; i>=1; i--) print lines[i] }' "$THEME_TXN_MANIFEST")
 }
 

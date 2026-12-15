@@ -52,7 +52,6 @@
   16   18   25.9   68    78 defaults/dot_local/bin/executable_bm::<top>
   20   38   28.6   36    43 defaults/dot_local/bin/executable_cb::<top>
   17   21   27.5   58    58 defaults/dot_local/bin/executable_epoch::<top>
-  11    2   10.1   29    46 defaults/dot_local/bin/executable_extract::<top>
   13   11   28.2   49    55 defaults/dot_local/bin/executable_gbd::<top>
   22   18   32.1  107   124 defaults/dot_local/bin/executable_git-ai-commit::<top>
   20   14   23.2  107   124 defaults/dot_local/bin/executable_git-ai-diff::<top>
@@ -69,11 +68,9 @@
   13   16   26.2   41     0 defaults/dot_local/bin/executable_tmux-status::system_linux
   18   17   21.1  141   141 defaults/dot_local/bin/executable_tour::<top>
   17   19   19.9   36     0 install/lib/installers.sh::archive_paths_are_safe
-  11   12   22.9   41    51 install/lib/upgrade_neovim_nightly.sh::<top>
   16   13   28.1   51   115 install/migrate/migrate-v0_2-to-v0_2_503.sh::<top>
   21   22   36.0   59    80 install/provision/run_onchange_50-install-fonts.sh::<top>
   17   21   34.7   36     0 lib/dot/sdk.sh::resolve_source_dir
-  12   12   24.7   29     0 lib/dot/theme-transaction.sh::_theme_txn_restore_files
    2    1    4.2   28   687 lib/dot/ui.sh::<top>
   13   16   47.8   47     0 lib/dot/ui.sh::_ui_table_printf_fallback
   20   18   30.8   57     0 lib/dot/ui.sh::ui_pick
@@ -84,7 +81,6 @@
    9    8   32.9   46     0 lib/dot/verified-download.sh::download_verified_script
    1    0    1.0    1   517 plugins/agent/libexec/agent.sh::<top>
   16    5   25.7   27     0 plugins/agent/libexec/agent.sh::cmd_mode
-  12   12   25.8   22     0 plugins/agent/libexec/agents.sh::_agents_repo_root
   18   21   42.8  161     0 plugins/agent/libexec/agents.sh::cmd_agents
   31   16   27.7   25     0 plugins/ai/libexec/ai/ai-commands.sh::_ai_invoke_provider
   12   11   23.7   24     0 plugins/ai/libexec/ai/ai-commands.sh::cmd_ai_install
@@ -92,7 +88,6 @@
   33   34   43.5  123     0 plugins/cli/libexec/registry.sh::cmd_registry
   22   21   28.7  102     0 plugins/config/libexec/init.sh::cmd_init
   19   25   27.4   53     0 plugins/mcp/libexec/mcp.sh::cmd_mcp
-  11    7   24.4   32     0 plugins/secret/libexec/secret/secrets_provider.sh::dot_secrets_get
   21   12   30.8   69   252 plugins/secret/libexec/secrets.sh::<top>
   16   16   23.8   61     0 plugins/secret/libexec/secrets.sh::cmd_env_load
   23   19   31.2  148     0 plugins/tool/libexec/env-emit.sh::dot_env_emit
@@ -103,7 +98,6 @@
   13   11   27.4   73   292 scripts/diagnostics/benchmark.sh::<top>
   15   17   31.0   60     0 scripts/diagnostics/benchmark.sh::render_waterfall
   15   36   31.5   74     0 scripts/diagnostics/benchmark.sh::run_hyperfine
-  12    6   13.7   27    27 scripts/diagnostics/doctor-unified.sh::<top>
    4    4   14.4   20   536 scripts/diagnostics/health.sh::<top>
    5    5   17.0   65    65 scripts/diagnostics/history-analysis.sh::<top>
   17   19   27.8   40    44 scripts/diagnostics/secret-governance.sh::<top>
@@ -112,12 +106,9 @@
   11   16   23.1   62     0 scripts/diagnostics/security-score.sh::print_summary
   13   14   21.3   54    69 scripts/diagnostics/version-locks.sh::<top>
   25   27   43.1  135   218 scripts/diagnostics/workstation-attestation.sh::<top>
-  11   11   15.2   34     0 scripts/dot/commands/manual.sh::cmd_open
   17   38   24.9   54     0 scripts/dot/commands/meta.sh::cmd_keys
   12   19   29.5   75   123 scripts/git-hooks/pre-commit-audit.sh::<top>
   13   12   29.0   59   102 scripts/ops/bundle.sh::<top>
-  12   14   22.6   41    45 scripts/ops/chezmoi-update.sh::<top>
-   8   10   31.5   42     0 scripts/ops/heal-chezmoi.sh::heal_chezmoi_drift
   19   30   32.9   48     0 scripts/ops/heal-system.sh::heal_broken_symlinks
   12   16   25.0   30     0 scripts/ops/heal-system.sh::heal_missing_critical_files
   16   22   29.0   53     0 scripts/ops/heal-tools.sh::heal_missing_dependencies
@@ -159,6 +150,5 @@
   10    9   18.0  174     0 tools/docs/build-manual.sh::build_landing
    1    0    6.5   90     0 tools/docs/build-manual.sh::build_search_index
    1    0    2.0  446     0 tools/docs/build-manual.sh::write_css
-  11   15   27.0   27     0 tools/docs/check-manual.sh::check_links
   10   11   35.1   93   119 tools/release/package-policy-bundles.sh::<top>
   13    8   29.9   31    58 tools/release/stage-dot.sh::<top>

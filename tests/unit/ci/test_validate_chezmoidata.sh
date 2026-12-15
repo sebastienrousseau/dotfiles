@@ -36,8 +36,22 @@ else
   printf '%b\n' "  ${RED}✗${NC} $CURRENT_TEST: invalid bash syntax"
 fi
 
-test_start "uses_set_euo_pipefail"
-assert_file_contains "$SCRIPT_FILE" "set -euo pipefail" "must use strict mode"
+test_start "exits_127_when_taplo_missing_and_runs_taplo_check_when_present"
+_vc_tmp="$(mktemp -d)"
+trap 'rm -rf "$_vc_tmp"' EXIT
+for _t in bash dirname cd; do
+  _p="$(command -v "$_t" 2>/dev/null || true)"
+  [[ -n "$_p" ]] && ln -sf "$_p" "$_vc_tmp/$_t"
+done
+_rc=0
+_err="$(PATH="$_vc_tmp" bash "$SCRIPT_FILE" 2>&1)" || _rc=$?
+assert_equals 127 "$_rc" "missing taplo exits 127"
+assert_contains "taplo not found" "$_err" "reports missing taplo"
+printf '#!/usr/bin/env bash\nprintf "%%s\\n" "$*" >"%s/taplo.args"\n' "$_vc_tmp" >"$_vc_tmp/taplo"
+chmod +x "$_vc_tmp/taplo"
+PATH="$_vc_tmp" bash "$SCRIPT_FILE" >/dev/null 2>&1
+assert_equals 0 $? "exits 0 when taplo check succeeds"
+assert_file_contains "$_vc_tmp/taplo.args" "check --config config/taplo.toml" "passes config/taplo.toml to taplo check"
 
 test_start "schema_file_exists"
 assert_file_exists "$SCHEMA_FILE" "config/chezmoidata.schema.json must exist"

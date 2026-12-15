@@ -30,6 +30,23 @@ rotate_installer_log() {
   : >"${LOG_FILE}"
 }
 
+# prune_state_retention: enforce D22 retention ceilings under $XDG_STATE_HOME/dot
+# (recordings: 14 days, cost/audit logs: 90 days; dot logs: 30 days via dot_log_prune).
+prune_state_retention() {
+  local state_dir="${XDG_STATE_HOME:-$HOME/.local/state}/dot"
+  local rec_days="${DOT_RECORDING_RETENTION_DAYS:-14}"
+  local audit_days="${DOT_AUDIT_RETENTION_DAYS:-90}"
+  local dir
+  for dir in "$state_dir/recordings" "$state_dir/session/recordings"; do
+    [[ -d "$dir" ]] || continue
+    find "$dir" -type f -mtime +"$rec_days" -delete 2>/dev/null || true
+  done
+  for dir in "$state_dir/ai/cost" "$state_dir/security" "$state_dir/audit"; do
+    [[ -d "$dir" ]] || continue
+    find "$dir" -type f \( -name '*.jsonl' -o -name '*.log' \) -mtime +"$audit_days" -delete 2>/dev/null || true
+  done
+}
+
 # The log.v1 logs ($XDG_STATE_HOME/dot/<domain>/log.jsonl) keep
 # DOT_LOG_RETENTION_DAYS (30) days of records.
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
@@ -39,5 +56,6 @@ source "$ROOT/lib/dot/log.sh"
 # the step then reports the failure.
 rc=0
 dot_log_prune || rc=1
+prune_state_retention
 rotate_installer_log
 exit "$rc"

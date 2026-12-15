@@ -74,8 +74,10 @@ test_start "unknown_format_is_rejected_and_opens_nothing"
 DOT_OPENER="$MAN_TMP/opener" bash "$SCRIPT_FILE" mobi >/dev/null 2>&1
 assert_equals "1|" "$?|$(cat "$OPENED")" "an unknown format exits 1 before opening anything"
 
-test_start "uses_system_open_on_darwin"
-assert_file_contains "$SCRIPT_FILE" "/usr/bin/open" "must use /usr/bin/open explicitly to avoid recursion"
+test_start "help_flag_prints_usage_and_exits_zero"
+help_out="$(bash "$SCRIPT_FILE" --help 2>&1)"
+assert_equals 0 $? "manual.sh --help exits 0"
+assert_contains "Usage:" "$help_out" "manual.sh --help prints usage"
 
 test_start "registered_in_dot_cli"
 DOT_BIN="$REPO_ROOT/bin/dot"

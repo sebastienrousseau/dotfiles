@@ -17,22 +17,26 @@ ui_init
 passthrough=()
 target="scripts/diagnostics/doctor.sh"
 
-for arg in "$@"; do
-  case "$arg" in
-    --heal | -H) target="scripts/ops/heal.sh" ;;
-    # scripts/ops/health-check.sh has never existed in this tree, so
-    # `dot doctor --audit` died with "Script not found" for every user who
-    # tried it. The health dashboard is what that name meant: it is the
-    # audit-shaped diagnostic, and `dot health-check` already aliases it.
-    --audit | -a) target="scripts/diagnostics/health.sh" ;;
-    --score | -s) target="scripts/diagnostics/scorecard.sh" ;;
-    --smoke | -m) target="scripts/diagnostics/smoke-test.sh" ;;
-    --drift | -d) target="scripts/diagnostics/drift-dashboard.sh" ;;
-    --benchmark | -b) target="tests/benchmark.sh" ;;
-    --json | -j | --ai | -A) passthrough+=("$arg") ;;
-    *) passthrough+=("$arg") ;;
-  esac
-done
+_parse_doctor_args() {
+  local arg
+  for arg in "$@"; do
+    case "$arg" in
+      --heal | -H) target="scripts/ops/heal.sh" ;;
+      # scripts/ops/health-check.sh has never existed in this tree, so
+      # `dot doctor --audit` died with "Script not found" for every user who
+      # tried it. The health dashboard is what that name meant: it is the
+      # audit-shaped diagnostic, and `dot health-check` already aliases it.
+      --audit | -a) target="scripts/diagnostics/health.sh" ;;
+      --score | -s) target="scripts/diagnostics/scorecard.sh" ;;
+      --smoke | -m) target="scripts/diagnostics/smoke-test.sh" ;;
+      --drift | -d) target="scripts/diagnostics/drift-dashboard.sh" ;;
+      --benchmark | -b) target="tests/benchmark.sh" ;;
+      *) passthrough+=("$arg") ;;
+    esac
+  done
+}
+
+_parse_doctor_args "$@"
 
 script="$REPO_ROOT/$target"
 if [[ ! -f "$script" ]]; then

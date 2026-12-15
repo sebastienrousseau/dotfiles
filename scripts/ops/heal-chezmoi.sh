@@ -27,6 +27,18 @@ create_pre_heal_backup() {
   fi
 }
 
+_report_chezmoi_apply_result() {
+  local applicable="$1" remaining
+  remaining=$(chezmoi status 2>/dev/null | awk 'substr($0,2,1)!=" "' | wc -l | tr -d ' ')
+  if [[ "$remaining" -eq 0 ]]; then
+    printf '  \033[38;5;42m✓\033[0m chezmoi re-apply                     %s file(s) synced\n' "$applicable"
+  else
+    # shellcheck disable=SC2016
+    printf '  \033[38;5;220m⚠\033[0m chezmoi re-apply                     %s applied, %s still drifted — run `chezmoi diff` to inspect\n' \
+      "$((applicable - remaining))" "$remaining"
+  fi
+}
+
 heal_chezmoi_drift() {
   if ! command -v chezmoi >/dev/null 2>&1; then return 0; fi
 
@@ -67,17 +79,7 @@ heal_chezmoi_drift() {
     FIXES_APPLIED=$((FIXES_APPLIED + 1))
     CHEZMOI_APPLIED=1
     persist_log "HEAL: chezmoi apply --force"
-
-    # Verify: did apply actually clean the drift?
-    local remaining
-    remaining=$(chezmoi status 2>/dev/null | awk 'substr($0,2,1)!=" "' | wc -l | tr -d ' ')
-    if [[ "$remaining" -eq 0 ]]; then
-      printf '  \033[38;5;42m✓\033[0m chezmoi re-apply                     %s file(s) synced\n' "$applicable"
-    else
-      # shellcheck disable=SC2016
-      printf '  \033[38;5;220m⚠\033[0m chezmoi re-apply                     %s applied, %s still drifted — run `chezmoi diff` to inspect\n' \
-        "$((applicable - remaining))" "$remaining"
-    fi
+    _report_chezmoi_apply_result "$applicable"
   else
     printf '  \033[38;5;196m✗\033[0m chezmoi re-apply                     failed; see %s\n' "$apply_log"
     tail -5 "$apply_log" | sed 's/^/      /'

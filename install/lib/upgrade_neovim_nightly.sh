@@ -30,15 +30,20 @@ echo "Downloading Nightly (v0.11) [Correct URL]..."
 curl --proto '=https' --tlsv1.2 -fLo nvim-linux-x86_64.tar.gz https://github.com/neovim/neovim/releases/download/nightly/nvim-linux-x86_64.tar.gz
 curl --proto '=https' --tlsv1.2 -fLo nvim-linux-x86_64.tar.gz.sha256sum https://github.com/neovim/neovim/releases/download/nightly/nvim-linux-x86_64.tar.gz.sha256sum
 
-expected="$(awk -v f="nvim-linux-x86_64.tar.gz" '$2==f {print $1}' nvim-linux-x86_64.tar.gz.sha256sum)"
-if [ -z "$expected" ]; then
-  expected="$(awk '{print $1}' nvim-linux-x86_64.tar.gz.sha256sum | head -n1)"
-fi
-actual="$(sha256_file nvim-linux-x86_64.tar.gz)"
-if [ -z "$expected" ] || [ "$expected" != "$actual" ]; then
-  echo "Checksum verification failed for nvim-linux-x86_64.tar.gz."
-  exit 1
-fi
+verify_nvim_checksum() {
+  local expected actual
+  expected="$(awk -v f="nvim-linux-x86_64.tar.gz" '$2==f {print $1}' nvim-linux-x86_64.tar.gz.sha256sum)"
+  if [ -z "$expected" ]; then
+    expected="$(awk '{print $1}' nvim-linux-x86_64.tar.gz.sha256sum | head -n1)"
+  fi
+  actual="$(sha256_file nvim-linux-x86_64.tar.gz)"
+  if [ -z "$expected" ] || [ "$expected" != "$actual" ]; then
+    echo "Checksum verification failed for nvim-linux-x86_64.tar.gz."
+    exit 1
+  fi
+}
+
+verify_nvim_checksum
 
 # Determine if sudo is needed
 sudo_cmd=""

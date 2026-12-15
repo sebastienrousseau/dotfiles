@@ -26,8 +26,9 @@ test_start "dot_cli_exists"
 assert_file_exists "$DOT_CLI" "executable_dot should exist"
 
 # Test: dot CLI has valid bash syntax
-test_start "dot_cli_set_e"
-assert_file_contains "$DOT_CLI" "set -e" "should use set -e for error handling"
+test_start "dot_cli_syntax"
+bash -n "$DOT_CLI"
+assert_equals 0 $? "bin/dot should pass bash -n syntax check"
 
 # Test: dot --help shows onboarding overview
 test_start "dot_cli_help"

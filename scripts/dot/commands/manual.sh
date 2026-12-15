@@ -137,6 +137,15 @@ open_file() {
   esac
 }
 
+_open_html_or_path() {
+  local remote_url="$1" local_path="$2"
+  if ! $USE_LOCAL && ! $USE_OFFLINE; then
+    open_file "$remote_url"
+  else
+    open_file "$local_path"
+  fi
+}
+
 cmd_open() {
   local path
   path="$(resolve_source "$FORMAT")"
@@ -153,23 +162,9 @@ cmd_open() {
       ui_info "manual" "Markdown source extracted to: $tmpdir"
       open_file "$tmpdir" 2>/dev/null || true
       ;;
-    html)
-      if ! $USE_LOCAL && ! $USE_OFFLINE; then
-        open_file "$MANUAL_URL/"
-      else
-        open_file "$path"
-      fi
-      ;;
-    html-multi)
-      if ! $USE_LOCAL && ! $USE_OFFLINE; then
-        open_file "$MANUAL_URL/html/"
-      else
-        open_file "$path"
-      fi
-      ;;
-    *)
-      open_file "$path"
-      ;;
+    html) _open_html_or_path "$MANUAL_URL/" "$path" ;;
+    html-multi) _open_html_or_path "$MANUAL_URL/html/" "$path" ;;
+    *) open_file "$path" ;;
   esac
 }
 
