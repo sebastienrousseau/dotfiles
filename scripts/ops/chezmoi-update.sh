@@ -17,7 +17,9 @@ _build_update_args() {
     if [[ ${#args[@]} -gt 0 ]]; then
       for _a in "${args[@]}"; do [[ "$_a" == "--force" ]] && _has_force=1; done
     fi
-    [[ "$_has_force" == "0" ]] && args+=("--force")
+    if [[ "$_has_force" == "0" ]]; then
+      args+=("--force")
+    fi
   fi
 }
 
