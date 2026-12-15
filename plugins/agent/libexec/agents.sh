@@ -29,34 +29,31 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 source "${DOT_SDK:-$SCRIPT_DIR/../../../lib/dot}/ui.sh"
 source "${DOT_SDK:-$SCRIPT_DIR/../../../lib/dot}/sdk.sh"
 
+_agents_chezmoi_root() {
+  command -v chezmoi >/dev/null 2>&1 || return 0
+  local candidate
+  candidate="$(chezmoi source-path 2>/dev/null || true)"
+  if [[ -n "$candidate" && -f "$candidate/.chezmoidata.toml" && "$(basename "$candidate")" == "defaults" ]]; then
+    candidate="$(dirname "$candidate")"
+  fi
+  if [[ -n "$candidate" ]] && _has_chezmoidata "$candidate"; then
+    printf '%s\n' "$candidate"
+  fi
+}
+
 _agents_repo_root() {
   # Resolve the chezmoi source dir (where CLAUDE.md/AGENTS.md live).
   # We REQUIRE the resolved dir to contain `.chezmoidata.toml` so a
   # user running `dot agent context apply` from inside some other git
   # checkout doesn't accidentally write CLAUDE.md/AGENTS.md/.cursor/
   # /.codex/ into that repo. Round-2 audit C-finding.
-  #
-  # On a CI runner `chezmoi source-path` may return a default path
-  # like `$HOME/.local/share/chezmoi` that doesn't exist on disk —
-  # we treat that as "not a match" and fall through to git, rather
-  # than accepting the wrong candidate.
   local candidate=""
   # Sanity probe: post-Phase-4b the data file lives at
   # defaults/.chezmoidata.toml; older deployments kept it at the root.
   _has_chezmoidata() {
     [[ -f "$1/.chezmoidata.toml" || -f "$1/defaults/.chezmoidata.toml" ]]
   }
-  if command -v chezmoi >/dev/null 2>&1; then
-    candidate="$(chezmoi source-path 2>/dev/null || true)"
-    # chezmoi source-path returns defaults/ when .chezmoiroot is set;
-    # peel back one level so callers receive the actual repo root.
-    if [[ -n "$candidate" && -f "$candidate/.chezmoidata.toml" && "$(basename "$candidate")" == "defaults" ]]; then
-      candidate="$(dirname "$candidate")"
-    fi
-    if [[ -n "$candidate" ]] && ! _has_chezmoidata "$candidate"; then
-      candidate=""
-    fi
-  fi
+  candidate="$(_agents_chezmoi_root)"
   if [[ -z "$candidate" ]]; then
     candidate="$(git -C "$PWD" rev-parse --show-toplevel 2>/dev/null || true)"
   fi

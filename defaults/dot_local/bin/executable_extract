@@ -42,16 +42,20 @@ run_if_not_found() {
   fi
 }
 
-case "$1" in
-  *.tar.bz2) run_if_not_found tar gnutar xvjf "$1" ;;
-  *.tar.gz) run_if_not_found tar gnutar xvzf "$1" ;;
-  *.zip) run_if_not_found unzip unzip "$1" ;;
-  *.rar) run_if_not_found unrar unrar x "$1" ;;
-  *.7z) run_if_not_found 7z p7zip a "$1" ;;
-  *.tar.xz) run_if_not_found tar gnutar xvf "$1" ;;
-  *.tar.zst) run_if_not_found tar gnutar xvf "$1" ;;
-  *)
-    echo "'$1' cannot be extracted via extract" >&2
-    exit 1
-    ;;
-esac
+extract_archive() {
+  case "$1" in
+    *.tar.bz2) run_if_not_found tar gnutar xvjf "$1" ;;
+    *.tar.gz) run_if_not_found tar gnutar xvzf "$1" ;;
+    *.zip) run_if_not_found unzip unzip "$1" ;;
+    *.rar) run_if_not_found unrar unrar x "$1" ;;
+    *.7z) run_if_not_found 7z p7zip a "$1" ;;
+    *.tar.xz) run_if_not_found tar gnutar xvf "$1" ;;
+    *.tar.zst) run_if_not_found tar gnutar xvf "$1" ;;
+    *)
+      echo "'$1' cannot be extracted via extract" >&2
+      exit 1
+      ;;
+  esac
+}
+
+extract_archive "$1"

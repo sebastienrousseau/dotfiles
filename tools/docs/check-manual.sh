@@ -42,30 +42,31 @@ fail() {
 # Internal link check
 # -----------------------------------------------------------------------------
 
+_check_one_link() {
+  local mdfile="$1" link="$2" path abs_path resolved
+  path="${link#*(}"
+  path="${path%)*}"
+  path="${path%%#*}"
+  [[ -z "$path" ]] && return 0
+  if [[ "$path" =~ ^/ ]]; then
+    abs_path="$REPO_ROOT$path"
+  else
+    abs_path="$(dirname "$mdfile")/$path"
+  fi
+  [[ -f "$abs_path" ]] && return 0
+  resolved="$(cd "$(dirname "$mdfile")" 2>/dev/null && cd "$(dirname "$path")" 2>/dev/null && pwd)/$(basename "$path")"
+  [[ -f "$resolved" ]] && return 0
+  fail "broken link in $(basename "$mdfile"): $link"
+  return 1
+}
+
 check_links() {
   log "checking internal links"
-  local broken=0
-  local mdfile path abs_path link
+  local broken=0 mdfile link
   while IFS= read -r mdfile; do
     while IFS= read -r link; do
       [[ -z "$link" ]] && continue
-      path="${link#*(}"
-      path="${path%)*}"
-      path="${path%%#*}"
-      [[ -z "$path" ]] && continue
-      if [[ "$path" =~ ^/ ]]; then
-        abs_path="$REPO_ROOT$path"
-      else
-        abs_path="$(dirname "$mdfile")/$path"
-      fi
-      if [[ ! -f "$abs_path" ]]; then
-        # Try resolving
-        local resolved
-        resolved="$(cd "$(dirname "$mdfile")" 2>/dev/null && cd "$(dirname "$path")" 2>/dev/null && pwd)/$(basename "$path")"
-        [[ -f "$resolved" ]] && continue
-        fail "broken link in $(basename "$mdfile"): $link"
-        broken=$((broken + 1))
-      fi
+      _check_one_link "$mdfile" "$link" || broken=$((broken + 1))
     done < <(grep -oE '\[[^]]+\]\([^)]+\.md[^)]*\)' "$mdfile" 2>/dev/null)
   done < <(find "$MANUAL_DIR" -name '*.md' -type f)
   [[ $broken -eq 0 ]] && log "  ✓ all internal links resolve"

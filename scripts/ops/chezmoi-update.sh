@@ -3,30 +3,26 @@
 # Copyright (c) 2015-2026 Sebastien Rousseau
 set -euo pipefail
 
-args=()
-if [[ -n "${DOTFILES_CHEZMOI_UPDATE_FLAGS:-}" ]]; then
-  # Safely parse space-separated flags into array
-  read -ra flag_array <<<"$DOTFILES_CHEZMOI_UPDATE_FLAGS"
-  args+=("${flag_array[@]}")
-fi
-
-if [[ "${DOTFILES_CHEZMOI_VERBOSE:-0}" = "1" ]]; then
-  args+=("--verbose")
-fi
-
-# Apply unattended by default (see chezmoi-apply.sh). `chezmoi update` runs
-# `apply` internally, so without --force it blocks on the "<file> has
-# changed since chezmoi last wrote it" prompt — and `dot update` is often
-# run from cron/CI/--async with no TTY, where that prompt aborts the run.
-# --force makes updates land like an OS package-manager update; opt back
-# into prompting with DOTFILES_INTERACTIVE_APPLY=1.
-if [[ "${DOTFILES_INTERACTIVE_APPLY:-0}" != "1" ]]; then
-  _has_force=0
-  if [[ ${#args[@]} -gt 0 ]]; then
-    for _a in "${args[@]}"; do [[ "$_a" == "--force" ]] && _has_force=1; done
+_build_update_args() {
+  local _a _has_force=0
+  if [[ -n "${DOTFILES_CHEZMOI_UPDATE_FLAGS:-}" ]]; then
+    read -ra flag_array <<<"$DOTFILES_CHEZMOI_UPDATE_FLAGS"
+    args+=("${flag_array[@]}")
   fi
-  [[ "$_has_force" == "0" ]] && args+=("--force")
-fi
+  if [[ "${DOTFILES_CHEZMOI_VERBOSE:-0}" = "1" ]]; then
+    args+=("--verbose")
+  fi
+  # Apply unattended by default (see chezmoi-apply.sh).
+  if [[ "${DOTFILES_INTERACTIVE_APPLY:-0}" != "1" ]]; then
+    if [[ ${#args[@]} -gt 0 ]]; then
+      for _a in "${args[@]}"; do [[ "$_a" == "--force" ]] && _has_force=1; done
+    fi
+    [[ "$_has_force" == "0" ]] && args+=("--force")
+  fi
+}
+
+args=()
+_build_update_args
 
 ASYNC=false
 if [[ "${DOTFILES_ASYNC_UPDATE:-0}" = "1" ]]; then
