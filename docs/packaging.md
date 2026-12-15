@@ -204,11 +204,10 @@ The release archives are built deterministically — `tar --sort=name
 `zip -X -D` over a normalised tree — so two builds of the same tag
 produce identical bytes.
 
-This is a statement about the *archive build*, which is exercised by
-CI on every release. It is **not** a verified end-to-end
-reproducible-builds claim: no diffoscope comparison of two independent
-rebuilds runs in CI today. Treat it as "deterministic archiving",
-not as a reproducible-builds certification.
+`tools/ci/check-reproducible-archive.py` verifies this in CI
+(`install-routes.yml`) by staging two independent builds of `dot-<version>`
+with `SOURCE_DATE_EPOCH` and asserting byte-identical SHA-256 digests for
+both `.tar.gz` and `.zip`.
 
 ## Channel notes
 

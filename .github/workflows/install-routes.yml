@@ -59,6 +59,10 @@ jobs:
           mkdir -p dist
           tar -czf "dist/dot-${VERSION}.tar.gz" "$stage"
           find "$stage" -type f -print | LC_ALL=C sort | zip -X -D "dist/dot-${VERSION}.zip" -@
+      - name: Verify reproducible archive build (P1.22)
+        env:
+          VERSION: ${{ steps.ver.outputs.version }}
+        run: python3 tools/ci/check-reproducible-archive.py --version "$VERSION"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: archives
