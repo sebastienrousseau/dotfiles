@@ -27,12 +27,17 @@ fi
 
 # Fail before emitting a partial manifest; links and empty outputs are not
 # successful builds. Fast mode deliberately excludes any stale local PDF.
-for asset in "${assets[@]}"; do
-  if [[ ! -f "$asset" || ! -s "$asset" || -L "$asset" ]]; then
-    printf 'Missing, empty, or linked manual asset: %s\n' "$asset" >&2
-    exit 1
-  fi
-done
+_verify_assets() {
+  local asset
+  for asset in "$@"; do
+    if [[ ! -f "$asset" || ! -s "$asset" || -L "$asset" ]]; then
+      printf 'Missing, empty, or linked manual asset: %s\n' "$asset" >&2
+      exit 1
+    fi
+  done
+}
+
+_verify_assets "${assets[@]}"
 
 # Choose once. A failed hash operation must not append a second implementation's
 # output to a partial manifest and mask the original error.

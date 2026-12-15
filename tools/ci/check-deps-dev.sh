@@ -31,12 +31,16 @@ EXCEPTIONS_FILE="$REPO_ROOT/docs/security/DEPS_DEV_EXCEPTIONS.md"
 SARIF_OUT="${DEPS_DEV_SARIF_OUT:-}"
 
 # Strict mode: bail on prerequisites.
-for cmd in jq curl python3; do
-  if ! command -v "$cmd" >/dev/null 2>&1; then
-    echo "::warning::check-deps-dev: $cmd not available — skipping." >&2
-    exit 0
-  fi
-done
+_require_tools() {
+  local cmd
+  for cmd in jq curl python3; do
+    if ! command -v "$cmd" >/dev/null 2>&1; then
+      echo "::warning::check-deps-dev: $cmd not available — skipping." >&2
+      exit 0
+    fi
+  done
+}
+_require_tools
 
 # -----------------------------------------------------------------------------
 # Helpers

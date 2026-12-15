@@ -32,11 +32,16 @@ if [[ ${#entries[@]} -eq 0 ]]; then
   exit 0
 fi
 
-for entry in "${entries[@]}"; do
-  app_id="$(awk '{print $NF}' <<<"${entry}")"
-  if [[ "${app_id}" =~ ^[0-9]+$ ]]; then
-    mas install "${app_id}" || true
-  else
-    echo "Skipping invalid MAS entry: ${entry}"
-  fi
-done
+_install_mas_entries() {
+  local entry app_id
+  for entry in "$@"; do
+    app_id="$(awk '{print $NF}' <<<"${entry}")"
+    if [[ "${app_id}" =~ ^[0-9]+$ ]]; then
+      mas install "${app_id}" || true
+    else
+      echo "Skipping invalid MAS entry: ${entry}"
+    fi
+  done
+}
+
+_install_mas_entries "${entries[@]}"

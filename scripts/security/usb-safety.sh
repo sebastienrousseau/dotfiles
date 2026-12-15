@@ -30,16 +30,19 @@ elif [ "${DOTFILES_USB_SAFETY:-}" != "1" ]; then
   exit 1
 fi
 
+_apply_linux_usb_safety() {
+  if ! command -v gsettings >/dev/null; then
+    ui_err "gsettings" "not found"
+    exit 1
+  fi
+  ui_info "Disabling" "GNOME automount for removable media"
+  _run_cmd gsettings set org.gnome.desktop.media-handling automount false || true
+  _run_cmd gsettings set org.gnome.desktop.media-handling automount-open false || true
+}
+
 case "$(dot_platform_id)" in
   linux | wsl)
-    if command -v gsettings >/dev/null; then
-      ui_info "Disabling" "GNOME automount for removable media"
-      _run_cmd gsettings set org.gnome.desktop.media-handling automount false || true
-      _run_cmd gsettings set org.gnome.desktop.media-handling automount-open false || true
-    else
-      ui_err "gsettings" "not found"
-      exit 1
-    fi
+    _apply_linux_usb_safety
     ;;
   macos)
     ui_info "macOS" "no CLI toggle for USB automount"

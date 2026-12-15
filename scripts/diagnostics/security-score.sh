@@ -443,30 +443,16 @@ print_summary() {
 }
 
 get_grade() {
-  local score=$1
-  if [[ $score -ge 95 ]]; then
-    echo "A+"
-  elif [[ $score -ge 90 ]]; then
-    echo "A"
-  elif [[ $score -ge 85 ]]; then
-    echo "A-"
-  elif [[ $score -ge 80 ]]; then
-    echo "B+"
-  elif [[ $score -ge 75 ]]; then
-    echo "B"
-  elif [[ $score -ge 70 ]]; then
-    echo "B-"
-  elif [[ $score -ge 65 ]]; then
-    echo "C+"
-  elif [[ $score -ge 60 ]]; then
-    echo "C"
-  elif [[ $score -ge 55 ]]; then
-    echo "C-"
-  elif [[ $score -ge 50 ]]; then
-    echo "D"
-  else
-    echo "F"
-  fi
+  local score=$1 entry cutoff grade
+  for entry in 95:A+ 90:A 85:A- 80:B+ 75:B 70:B- 65:C+ 60:C 55:C- 50:D; do
+    cutoff="${entry%%:*}"
+    grade="${entry#*:}"
+    if [[ $score -ge $cutoff ]]; then
+      echo "$grade"
+      return 0
+    fi
+  done
+  echo "F"
 }
 
 # Main
