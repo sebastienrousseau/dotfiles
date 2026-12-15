@@ -107,18 +107,20 @@ jobs:
           set -euo pipefail
           mkdir -p "$HOME/.cache/dotfiles"
 
-          # Pull the most recent baseline artifact from prior runs.
+          # Pull the most recent canonical baseline artifact from main-branch
+          # schedule/workflow_dispatch runs so PR/push artifacts never pollute
+          # the reference (#1526).
           gh run list \
             --workflow=perf-baseline.yml \
+            --branch=main \
             --status=success \
-            --limit=20 \
-            --json databaseId,createdAt \
+            --limit=30 \
+            --json databaseId,event \
             > runs.json 2>/dev/null || echo '[]' > runs.json
 
-          # Push runs succeed without uploading a baseline, so take the most
-          # recent successful run that actually carries the artifact.
+          run_filter='.[] | select(.event == "schedule" or .event == "workflow_dispatch") | .databaseId'
           found=false
-          for id in $(jq -r '.[].databaseId' runs.json); do
+          for id in $(jq -r "$run_filter" runs.json); do
             if gh run download "$id" --name perf-baseline \
               --dir "$HOME/.cache/dotfiles" 2>/dev/null; then
               found=true
@@ -147,10 +149,10 @@ jobs:
           regression_count=$(jq -r '.regression_count // 0' /tmp/perf-current.json)
           echo "regression_count=$regression_count" >> "$GITHUB_OUTPUT"
 
-      - name: Warn on regression (push events)
-        if: github.event_name == 'push' && steps.measure.outputs.regression_count != '0'
+      - name: Warn on regression (PR and push events)
+        if: (github.event_name == 'push' || github.event_name == 'pull_request') && steps.measure.outputs.regression_count != '0'
         run: |
-          echo "::warning::Perf regression detected on this push — see job log for details. Tracked weekly via cron; baseline not overwritten by push events."
+          echo "::warning::Perf regression vs last weekly baseline — see job log for details (authoritative PR gate is same-runner interleaved A/B below)."
           cat /tmp/perf-current.json
 
       # First-prompt and first-command lag of the deployed interactive zsh,
@@ -201,7 +203,7 @@ jobs:
           bash benches/zsh-bench.sh compare /tmp/zsh-bench-current.json "$baseline"
 
       - name: Open regression issue
-        if: github.event_name != 'push' && steps.measure.outputs.regression_count != '0'
+        if: (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && steps.measure.outputs.regression_count != '0'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -240,19 +242,19 @@ jobs:
           fi
 
       - name: Record new baseline
-        if: github.event_name != 'push'
+        if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
         run: |
           set -euo pipefail
           # The workflow's own perf.sh writes the file in --baseline mode;
-          # invoke it that way to keep the format stable. Push events
-          # measure-only — baseline is only updated by the weekly cron
-          # so per-PR drift doesn't quietly rewrite the reference.
+          # invoke it that way to keep the format stable. PR and push events
+          # are measure-only — baseline is only updated by schedule/dispatch
+          # so per-PR runner variance never rewrites the reference (#1526).
           bash scripts/diagnostics/perf.sh --baseline >/dev/null
           cp "$HOME/.cache/dotfiles/perf-baseline.json" /tmp/perf-baseline.json
           cp /tmp/zsh-bench-current.json /tmp/zsh-bench-baseline.json
 
       - name: Upload new baseline artifact
-        if: github.event_name != 'push'
+        if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: perf-baseline
