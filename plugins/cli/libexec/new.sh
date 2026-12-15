@@ -29,15 +29,15 @@ _parse_args() {
         exit 0
         ;;
       -*)
-        printf 'dot cli new: unknown option: %s\n' "$1" >&2
-        exit 2
+        printf 'dot: cli new: unknown option: %s\n' "$1" >&2
+        exit 64
         ;;
       *)
         if [[ -z "$NAME" ]]; then
           NAME="$1"
         else
-          printf 'dot cli new: unexpected argument: %s\n' "$1" >&2
-          exit 2
+          printf 'dot: cli new: unexpected argument: %s\n' "$1" >&2
+          exit 64
         fi
         shift
         ;;
@@ -95,8 +95,8 @@ EOF
       printf 'fn main() { println!("dot %s: ok"); }\n' "$NAME" >"$pdir/src/main.rs"
       ;;
     *)
-      printf 'dot cli new: unsupported --lang %s (use bash, go, or rust)\n' "$LANG_CHOICE" >&2
-      exit 2
+      printf 'dot: cli new: unsupported --lang %s (use bash, go, or rust)\n' "$LANG_CHOICE" >&2
+      exit 64
       ;;
   esac
 }
@@ -104,8 +104,8 @@ EOF
 main() {
   _parse_args "$@"
   if [[ -z "$NAME" || ! "$NAME" =~ ^[a-z][a-z0-9-]*$ ]]; then
-    printf 'dot cli new: invalid plugin name %q (must match ^[a-z][a-z0-9-]*$)\n' "$NAME" >&2
-    exit 2
+    printf 'dot: cli new: invalid plugin name %q (must match ^[a-z][a-z0-9-]*$)\n' "$NAME" >&2
+    exit 64
   fi
   local pdir="$OUT_ROOT/plugins/$NAME"
   if [[ -e "$pdir" ]]; then

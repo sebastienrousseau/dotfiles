@@ -25,16 +25,16 @@ assert_file_exists "$WORK/scaf/plugins/demo-go/go.mod" "go.mod created"
 assert_file_exists "$WORK/scaf/plugins/demo-rust/Cargo.toml" "Cargo.toml created"
 rc=0
 bash "$REPO_ROOT/plugins/cli/libexec/new.sh" "Bad_Name" --dir "$WORK/scaf" >/dev/null 2>&1 || rc=$?
-assert_equals 2 "$rc" "invalid plugin name exits 2"
+assert_equals 64 "$rc" "invalid plugin name exits 64"
 rc=0
 bash "$REPO_ROOT/plugins/cli/libexec/new.sh" --dir "$WORK/scaf" >/dev/null 2>&1 || rc=$?
-assert_equals 2 "$rc" "missing plugin name exits 2"
+assert_equals 64 "$rc" "missing plugin name exits 64"
 rc=0
 bash "$REPO_ROOT/plugins/cli/libexec/new.sh" "demo-x" --bogus >/dev/null 2>&1 || rc=$?
-assert_equals 2 "$rc" "unknown flag exits 2"
+assert_equals 64 "$rc" "unknown flag exits 64"
 rc=0
 bash "$REPO_ROOT/plugins/cli/libexec/new.sh" "demo-x" --lang ruby --dir "$WORK/scaf" >/dev/null 2>&1 || rc=$?
-assert_equals 2 "$rc" "unsupported --lang exits 2"
+assert_equals 64 "$rc" "unsupported --lang exits 64"
 rc=0
 bash "$REPO_ROOT/plugins/cli/libexec/new.sh" "demo-bash" --lang bash --dir "$WORK/scaf" >/dev/null 2>&1 || rc=$?
 assert_equals 1 "$rc" "duplicate plugin name exits 1"

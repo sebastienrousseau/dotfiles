@@ -3,6 +3,7 @@
 # Copyright (c) 2015-2026 Sebastien Rousseau
 # Transactional apply generations: record, list, diff, and atomic verified
 # rollback under $XDG_STATE_HOME/dot/generations (P2.20 / WP-N4).
+# Sourced by dot CLI commands and tests; inherits set -euo pipefail
 # Bash 3.2 compatible.
 
 _dot_gen_root() {
