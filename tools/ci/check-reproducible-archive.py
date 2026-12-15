@@ -47,6 +47,13 @@ def _iter_entries(root: pathlib.Path) -> list[pathlib.Path]:
     return entries
 
 
+def _normalized_mode(entry: pathlib.Path) -> int:
+    if entry.is_symlink():
+        return 0o777
+    mode = entry.stat().st_mode
+    return 0o755 if (entry.is_dir() or (mode & 0o111)) else 0o644
+
+
 def build_reproducible_targz(src_dir: pathlib.Path, out_path: pathlib.Path, epoch: int) -> str:
     """Create a deterministic gzip-compressed tar archive from src_dir."""
     buf = io.BytesIO()
@@ -59,6 +66,7 @@ def build_reproducible_targz(src_dir: pathlib.Path, out_path: pathlib.Path, epoc
             ti.uname = ""
             ti.gname = ""
             ti.mtime = epoch
+            ti.mode = _normalized_mode(entry)
             if ti.isreg():
                 with entry.open("rb") as f:
                     tf.addfile(ti, f)
@@ -82,7 +90,7 @@ def build_reproducible_zip(src_dir: pathlib.Path, out_path: pathlib.Path, epoch:
             arcname = entry.relative_to(src_dir.parent).as_posix()
             zi = zipfile.ZipInfo(filename=arcname, date_time=date_time)
             zi.compress_type = zipfile.ZIP_DEFLATED
-            zi.external_attr = (entry.stat().st_mode & 0xFFFF) << 16
+            zi.external_attr = (0o100000 | _normalized_mode(entry)) << 16
             zf.writestr(zi, entry.read_bytes())
     return _sha256(out_path)
 
@@ -103,6 +111,14 @@ def _first_diff(dir_a: pathlib.Path, dir_b: pathlib.Path) -> str:
     return "archive metadata differs"
 
 
+def _stage_with_cmd_shim(stage_script: pathlib.Path, dest: pathlib.Path) -> None:
+    subprocess.run(["bash", str(stage_script), str(dest)], check=True)
+    if (dest / "bin" / "dot.ps1").is_file():
+        (dest / "bin" / "dot.cmd").write_bytes(
+            b"@echo off\r\npowershell -ExecutionPolicy Bypass -NoProfile -File \"%~dp0dot.ps1\" %*\r\n"
+        )
+
+
 def verify_reproducibility(repo: pathlib.Path, version: str, epoch: int) -> int:
     stage_script = repo / "tools" / "release" / "stage-dot.sh"
     with tempfile.TemporaryDirectory(prefix="dot-repro-") as tmp:
@@ -111,8 +127,8 @@ def verify_reproducibility(repo: pathlib.Path, version: str, epoch: int) -> int:
         dir_b = root / "b" / f"dot-{version}"
         dir_a.parent.mkdir()
         dir_b.parent.mkdir()
-        subprocess.run(["bash", str(stage_script), str(dir_a)], check=True)
-        subprocess.run(["bash", str(stage_script), str(dir_b)], check=True)
+        _stage_with_cmd_shim(stage_script, dir_a)
+        _stage_with_cmd_shim(stage_script, dir_b)
         tar_a = build_reproducible_targz(dir_a, root / "a.tar.gz", epoch)
         tar_b = build_reproducible_targz(dir_b, root / "b.tar.gz", epoch)
         zip_a = build_reproducible_zip(dir_a, root / "a.zip", epoch)

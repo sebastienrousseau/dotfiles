@@ -46,4 +46,31 @@ err="$(python3 "$CHECK" --repo "$WORK/bad" --version 1.2.3 --epoch 1700000000 2>
 assert_equals 1 "$rc" "non-deterministic staging fails with exit 1"
 assert_contains "content differs: bin/stamp.txt" "$err" "names the differing file"
 
+test_start "differing_umask_file_modes_normalize_to_identical_digests"
+python3 - "$CHECK" "$WORK" <<'PY'
+import importlib.util, os, pathlib, sys
+
+spec = importlib.util.spec_from_file_location("repro", sys.argv[1])
+mod = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(mod)
+work = pathlib.Path(sys.argv[2])
+
+a = work / "ua" / "dot-1.0.0"
+b = work / "ub" / "dot-1.0.0"
+(a / "bin").mkdir(parents=True)
+(b / "bin").mkdir(parents=True)
+(a / "bin" / "dot").write_text("#!/bin/sh\n", encoding="utf-8")
+(b / "bin" / "dot").write_text("#!/bin/sh\n", encoding="utf-8")
+(a / "README.md").write_text("hi\n", encoding="utf-8")
+(b / "README.md").write_text("hi\n", encoding="utf-8")
+os.chmod(a / "bin" / "dot", 0o775)
+os.chmod(b / "bin" / "dot", 0o750)
+os.chmod(a / "README.md", 0o664)
+os.chmod(b / "README.md", 0o600)
+
+assert mod.build_reproducible_targz(a, work / "ua.tgz", 1700000000) == mod.build_reproducible_targz(b, work / "ub.tgz", 1700000000)
+assert mod.build_reproducible_zip(a, work / "ua.zip", 1700000000) == mod.build_reproducible_zip(b, work / "ub.zip", 1700000000)
+PY
+assert_equals 0 $? "umask variations produce byte-identical tar.gz and zip"
+
 print_summary

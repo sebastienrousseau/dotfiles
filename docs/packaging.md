@@ -200,9 +200,9 @@ An SBOM ships with every release in both CycloneDX and SPDX JSON.
 ## Reproducibility
 
 The release archives are built deterministically — `tar --sort=name
---mtime='1970-01-01' --owner=0 --group=0 --numeric-owner`, and
-`zip -X -D` over a normalised tree — so two builds of the same tag
-produce identical bytes.
+--mtime='1970-01-01 00:00:00 UTC' --owner=0 --group=0 --numeric-owner
+-cf - ... | gzip -n -9`, and `zip -X -D` over a normalised tree — so two
+builds of the same tag produce identical bytes.
 
 `tools/ci/check-reproducible-archive.py` verifies this in CI
 (`install-routes.yml`) by staging two independent builds of `dot-<version>`

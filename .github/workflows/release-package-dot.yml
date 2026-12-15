@@ -114,12 +114,13 @@ jobs:
           # ZIP stores DOS timestamps. Normalize the complete tree to the
           # earliest portable ZIP timestamp before either archive is built.
           find "$stage" -exec touch -h -d '1980-01-01 00:00:00 UTC' {} +
-          # GNU tar deterministic flags: stable mtime, owner, sort order.
-          # Without these, byte-for-byte hashes drift across runners.
+          # GNU tar deterministic flags + gzip -n (strip header MTIME/filename):
+          # stable mtime, owner, sort order, and zeroed gzip header timestamp.
+          # Without these, byte-for-byte hashes drift across runs.
           TZ=UTC tar --sort=name \
             --mtime='1970-01-01 00:00:00 UTC' \
             --owner=0 --group=0 --numeric-owner \
-            -czf "dot-${VERSION}.tar.gz" "$stage"
+            -cf - "$stage" | gzip -n -9 > "dot-${VERSION}.tar.gz"
 
           # Windows-friendly zip variant for Scoop. zip's `-X` strips
           # extra file attrs; `-D` skips directory entries for stable
