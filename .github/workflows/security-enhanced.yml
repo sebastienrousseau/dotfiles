@@ -133,6 +133,12 @@ jobs:
       - name: Enforce third-party dependency baseline ratchet (AGENTS.md §11)
         run: python3 tools/ci/check-dependency-baseline.py
 
+      - name: Audit Rust Cargo.lock supply-chain policy (P1.26)
+        run: python3 tools/ci/check-rust-supply-chain.py
+
+      - name: Validate Go and Rust lockfiles for OSV scanning (P1.27)
+        run: python3 tools/ci/check-osv-lockfiles.py --offline
+
       - name: Scan for vulnerabilities with Grype
         run: |
           docker run --rm \
