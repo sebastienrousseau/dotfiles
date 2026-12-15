@@ -58,7 +58,11 @@ def _format_cell(doc: str) -> str:
         return "—"
     parts = doc.split("`")
     for i in range(0, len(parts), 2):
-        parts[i] = ANGLE_TOKEN_RE.sub(r"`\1`", parts[i])
+        sub = ANGLE_TOKEN_RE.sub(r"`\1`", parts[i])
+        sub_parts = sub.split("`")
+        for j in range(0, len(sub_parts), 2):
+            sub_parts[j] = sub_parts[j].replace("_", "\\_")
+        parts[i] = "`".join(sub_parts)
     return "`".join(parts).replace("|", "\\|")
 
 
