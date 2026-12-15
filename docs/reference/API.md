@@ -47,6 +47,15 @@ Generated reference for the shell SDK (`lib/dot/`), CLI JSON schemas (`schemas/c
 | `fleet_ssh` | fleet\_ssh TARGET COMMAND: run COMMAND on TARGET with no prompt (batch |
 | `fleet_agents` | fleet\_agents NAME: the agents host NAME runs, space-separated: its own |
 
+### `lib/dot/generations.sh`
+
+| Function | Summary |
+| --- | --- |
+| `dot_gen_record` | dot\_gen\_record `<label>` `<file...>` |
+| `dot_gen_list` | list all recorded generations, marking current with '*'. |
+| `dot_gen_diff` | dot\_gen\_diff `<gen_id>`: report live files that differ from `<gen_id>`. |
+| `dot_gen_rollback` | dot\_gen\_rollback `<gen_id>`: atomically restore every file in `<gen_id>` and |
+
 ### `lib/dot/hooks.sh`
 
 | Function | Summary |
