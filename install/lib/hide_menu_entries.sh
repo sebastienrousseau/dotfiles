@@ -37,23 +37,25 @@ RESTORE_APPS=(
   "brave-browser.desktop"
 )
 
-mkdir -p ~/.local/share/applications
+mkdir -p "$HOME/.local/share/applications"
+SYS_APPS_DIR="${DOTFILES_SYS_APPS_DIR:-/usr/share/applications}"
+FLATPAK_APPS_DIR="${DOTFILES_FLATPAK_APPS_DIR:-/var/lib/flatpak/exports/share/applications}"
 
 _hide_app() {
   local app="$1" src=""
-  if [[ -f "/usr/share/applications/$app" ]]; then
-    src="/usr/share/applications/$app"
-  elif [[ -f "/var/lib/flatpak/exports/share/applications/$app" ]]; then
-    src="/var/lib/flatpak/exports/share/applications/$app"
+  if [[ -f "$SYS_APPS_DIR/$app" ]]; then
+    src="$SYS_APPS_DIR/$app"
+  elif [[ -f "$FLATPAK_APPS_DIR/$app" ]]; then
+    src="$FLATPAK_APPS_DIR/$app"
   else
     return 0
   fi
   echo "Hiding $app..."
-  cp "$src" ~/.local/share/applications/
+  cp "$src" "$HOME/.local/share/applications/"
   if grep -q "NoDisplay=" "$HOME/.local/share/applications/$app"; then
     sed_in_place 's/^NoDisplay=false/NoDisplay=true/g' "$HOME/.local/share/applications/$app"
   else
-    sed_in_place '/^\[Desktop Entry\]/a NoDisplay=true' "$HOME/.local/share/applications/$app"
+    awk '{print} /^\[Desktop Entry\]$/ {print "NoDisplay=true"}' "$src" >"$HOME/.local/share/applications/$app"
   fi
 }
 
@@ -70,5 +72,5 @@ for app in "${RESTORE_APPS[@]}"; do
   fi
 done
 
-update-desktop-database ~/.local/share/applications
+update-desktop-database "$HOME/.local/share/applications"
 echo "Menu cleanup complete."

@@ -69,7 +69,14 @@ assert len(out) == 101, len(out)
 ranks = [order.index(g) for g in out]
 for i in range(100):
     assert ranks[i] <= ranks[i + 1], f"non-monotone at {i}: {out[i]} -> {out[i+1]}"
-assert out[0] == "F" and out[100] == "A+"
+expected_boundaries = {
+    0: "F", 49: "F", 50: "D", 54: "D", 55: "C-", 59: "C-",
+    60: "C", 64: "C", 65: "C+", 69: "C+", 70: "B-", 74: "B-",
+    75: "B", 79: "B", 80: "B+", 84: "B+", 85: "A-", 89: "A-",
+    90: "A", 94: "A", 95: "A+", 100: "A+",
+}
+for score, grade in expected_boundaries.items():
+    assert out[score] == grade, f"score {score}: expected {grade}, got {out[score]}"
 PY
 assert_equals 0 $? "security-score get_grade is strictly non-decreasing on 0..100"
 

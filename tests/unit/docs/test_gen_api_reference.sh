@@ -19,13 +19,14 @@ assert_contains "OK" "$out" "reports OK"
 
 test_start "fixture_generates_and_detects_drift"
 mkdir -p "$WORK/lib/dot" "$WORK/schemas/cli" "$WORK/core"
-printf '# Demo helper\ndemo_fn() {\n  echo ok\n}\n' >"$WORK/lib/dot/demo.sh"
+printf '# ═══════════════════════════════════════\n# demo_fn <arg> — Run the demo helper.\n# Example:\n#   demo_fn foo && {\n#     echo done\n#   }\ndemo_fn() {\n  echo ok\n}\n' >"$WORK/lib/dot/demo.sh"
 printf '{"title":"Demo","properties":{"status":{"type":"string"}}}\n' >"$WORK/schemas/cli/demo.v1.schema.json"
 printf 'package core\n\ntype Engine struct{}\n\nfunc Run() error { return nil }\n' >"$WORK/core/api.go"
 
 python3 "$GEN" --root "$WORK" >/dev/null
 assert_equals 0 $? "generator writes API.md for fixture"
 assert_file_contains "$WORK/docs/reference/API.md" '`demo_fn`' "includes shell SDK function"
+assert_file_contains "$WORK/docs/reference/API.md" '`<arg>` — Run the demo helper.' "extracts lead docblock summary and wraps angle tokens"
 assert_file_contains "$WORK/docs/reference/API.md" '`schemas/cli/demo.v1.schema.json`' "includes CLI schema"
 assert_file_contains "$WORK/docs/reference/API.md" '`Run`' "includes Go exported symbol"
 

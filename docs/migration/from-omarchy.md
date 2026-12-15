@@ -7,28 +7,73 @@ render_with_liquid: false
 
 # Migrating from Omarchy
 
-Omarchy is an opinionated Arch/Hyprland workstation distribution with
-bundled theme switching and desktop defaults. This framework shares the
-same workstation-distro ergonomics (Niri + DankMaterialShell + matugen
-daylight theming + curated TUI toolchain) while staying cross-platform
-across macOS, Ubuntu, Debian, Fedora, Arch, WSL2, and Windows.
+Omarchy is an opinionated Arch and Hyprland workstation setup with
+bundled theme switching and desktop defaults. This framework provides
+comparable workstation-distro ergonomics (Niri + DankMaterialShell +
+matugen daylight palettes + curated TUI and AI agent toolchain) while
+remaining cross-platform across Arch, Fedora, Debian, Ubuntu, macOS,
+WSL2, and Windows.
 
 ## Concept mapping
 
 | Omarchy | Here |
 | --- | --- |
-| `omarchy-theme-set` | `dot theme set <family>` (`lib/dot/theme-dms.sh`) |
+| `omarchy-theme-set` | `dot theme set` (`lib/dot/theme-dms.sh`) |
 | `omarchy-update` | `dot system update` |
-| Hyprland + Waybar defaults | Niri + DankMaterialShell (`features.linux_desktop = true`, `features.dms = true`) |
-| Pacman + AUR bootstrap | `install.sh --provision` + `pkg/aur/PKGBUILD` |
+| Hyprland + Waybar desktop defaults | Niri + DankMaterialShell (`features.linux_desktop = true`, `features.dms = true`) |
+| Arch-only `pacman` / AUR scripts | `install.sh --provision` + `pkg/{aur,deb,rpm,brew,nix,scoop}` |
+| Pre-installed coding CLIs | `dot ai install` + enforced pre-tool policy hooks (`dot cli hook install`) |
 
-## Safe migration sequence
+## 1. Back up your current `~/.config`
 
-1. Enable Linux desktop features in `~/.config/chezmoi/chezmoi.toml` (`features.linux_desktop = true`, `features.dms = true`) and preview the diff without modifying `$HOME`:
+Archive your Omarchy configuration before applying the new desktop and
+shell defaults:
 
-```bash
-chezmoi diff
+```sh
+tar -czf ~/omarchy-backup-$(date +%F).tar.gz -C "$HOME" \
+  .config .local/share/omarchy .bashrc .zshrc 2>/dev/null || true
+```
+
+## 2. Install and enable the Linux desktop profile
+
+Run the verified release installer (`docs/guides/INSTALL.md`), enable
+the Linux desktop and DMS feature flags in
+`~/.config/chezmoi/chezmoi.toml`, and preview the rendered diff before
+applying:
+
+```sh
+bash "$installer_dir/dotfiles-install.sh"
+dot config profile show
+dot diff
+dot sync
+```
+
+## 3. Apply a theme and verify workstation health
+
+```sh
+dot theme list
+dot theme set maui-dark
 dot doctor --json
 ```
 
-2. Apply with `dot config apply` and verify desktop + wallpaper health via `dot doctor`.
+## Rolling back
+
+Uninstall the framework and restore your archived Omarchy tree:
+
+```sh
+dot config uninstall --force
+tar -xzf ~/omarchy-backup-<date>.tar.gz -C "$HOME"
+```
+
+## What you gain, what you lose
+
+**Gain:** one configuration repository that works across your Arch
+desktop, macOS laptop, Ubuntu/Fedora servers, and WSL2 environments;
+signed and attested releases; enforced AI agent policy and spend
+reporting (`dot ai policy show`, `dot ai cost show`); and rollbackable
+health checks (`dot doctor`).
+
+**Lose:** Omarchy's full-ISO Arch Linux installer and Hyprland-specific
+window-rule presets (this framework's primary Wayland compositor target
+is Niri with DankMaterialShell, though your existing `~/.config/hypr`
+can be added via `dot config add ~/.config/hypr`).

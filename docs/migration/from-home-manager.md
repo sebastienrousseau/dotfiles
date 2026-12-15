@@ -7,29 +7,76 @@ render_with_liquid: false
 
 # Migrating from Home Manager
 
-Home Manager renders your `$HOME` from Nix expressions and symlinks files
-into `/nix/store`. This framework renders writable files into `$HOME` via
-chezmoi while keeping Nix optional (for dev shells and `nix build .#dot`).
+Home Manager renders `$HOME` from Nix expressions and symlinks managed
+files into `/nix/store`. This framework renders writable files into
+`$HOME` via chezmoi while keeping Nix optional (for dev shells and
+`nix build .#dot`).
 
 ## Concept mapping
 
 | Home Manager | Here |
 | --- | --- |
 | `home.nix` / `flake.nix` | `defaults/.chezmoidata.toml` + `defaults/` |
-| `home-manager switch` | `dot config apply` |
-| `home-manager build` | `chezmoi apply --dry-run` |
-| `programs.<name>.enable` | `[features]` in `defaults/.chezmoidata.toml` |
-| `home.packages` | `mise.toml` + `defaults/dot_config/mise/conf.d/00-dotfiles.toml` |
-| `home-manager generations` | `dot system snapshot` / `dot system rollback` |
+| `home-manager switch` | `dot sync` (`dot config sync`) |
+| `home-manager build` | `dot diff` (`chezmoi apply --dry-run`) |
+| `programs.<name>.enable` | `[features]` in `defaults/.chezmoidata.toml` (`dot config profile show`) |
+| `home.packages` | `mise.toml` + `defaults/dot_config/mise/conf.d/00-dotfiles.toml` (`dot tool list`) |
+| `home-manager generations` | `dot doctor snapshot new` / `dot doctor rollback` |
 
-## Safe migration sequence
+## 1. Back up and record your current generation
 
-1. Back up your current `$HOME` files and verify what will change before touching anything:
+Record your active Home Manager generation and archive any mutable files
+before detaching `/nix/store` symlinks:
 
-```bash
-dot config diff
+```sh
+home-manager generations | head -5 > ~/hm-last-generation.txt
+tar -czf ~/hm-backup-$(date +%F).tar.gz -C "$HOME" \
+  .config/home-manager .bashrc .zshrc .gitconfig 2>/dev/null || true
+```
+
+## 2. Detach `/nix/store` symlinks and install
+
+Because Home Manager places read-only symlinks in `$HOME`, deactivate
+the Home Manager profile links first so chezmoi can write regular files,
+then run the verified release installer per `docs/guides/INSTALL.md`:
+
+```sh
+home-manager uninstall || true
+bash "$installer_dir/dotfiles-install.sh"
+```
+
+## 3. Port packages and preview changes
+
+Move personal package declarations from `home.packages` into
+`~/.config/mise/config.toml` (or `defaults/dot_config/mise/conf.d/`),
+then preview and apply:
+
+```sh
+dot diff
+dot sync
+dot tool install
 dot doctor --json
 ```
 
-2. Move package declarations from `home.packages` into `~/.config/mise/config.toml` (personal extras) or `00-dotfiles.toml`.
-3. Once `dot doctor` reports healthy, deactivate Home Manager with `home-manager expire-generations "-0 days"` and remove the Home Manager profile hook from your shell startup.
+## Rolling back
+
+Re-activate your recorded Home Manager generation and remove this
+framework's state:
+
+```sh
+dot config uninstall --force
+nix run home-manager/master -- switch
+```
+
+## What you gain, what you lose
+
+**Gain:** writable files in `$HOME` (apps that rewrite their own config
+no longer fail on read-only `/nix/store` symlinks), cross-OS parity on
+machines without Nix (macOS, Debian, Fedora, WSL2, Windows PowerShell
+7.5+), fast template renders without evaluating nixpkgs, and built-in AI
+agent policy/cost governance.
+
+**Lose:** Nix's content-addressed, whole-closure atomic generations.
+Toolchains are pinned by checksum in `mise.lock` and snapshots are
+recorded via `dot doctor snapshot new`, rather than linked out of a
+single immutable `/nix/store` closure.

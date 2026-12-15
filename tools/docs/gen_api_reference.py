@@ -14,6 +14,52 @@ import sys
 
 SH_FN_RE = re.compile(r"^([a-z][a-z0-9_]*)\(\)\s*\{")
 GO_EXPORT_RE = re.compile(r"^(?:func\s+(?:\([^)]+\)\s+)?([A-Z]\w*)\(|type\s+([A-Z]\w*)\s+)")
+RULE_LINE_RE = re.compile(r"^[\s#═─=\-*_{}]+$")
+# REUSE-IgnoreStart
+SKIP_COMMENT_RE = re.compile(r"^(?:!|shellcheck\b|SPDX-License-Identifier:|Copyright\b)")
+# REUSE-IgnoreEnd
+ANGLE_TOKEN_RE = re.compile(r"(<[A-Za-z0-9_.|/\-\s?]+>)")
+
+
+def _clean_doc_line(raw: str, fn_name: str) -> str:
+    text = raw.lstrip("#").strip()
+    for sep in (" — ", " - ", ": "):
+        prefix = f"{fn_name}{sep}"
+        if text.startswith(prefix):
+            return text[len(prefix) :].strip()
+    return text
+
+
+def _collect_docblock(lines: list[str], idx: int) -> list[str]:
+    block: list[str] = []
+    pos = idx - 1
+    while pos >= 0 and lines[pos].lstrip().startswith("#"):
+        body = lines[pos].lstrip()[1:].strip()
+        if SKIP_COMMENT_RE.match(body):
+            break
+        block.append(body)
+        pos -= 1
+    block.reverse()
+    return [ln for ln in block if ln and not RULE_LINE_RE.match(ln)]
+
+
+def _summarize_fn(lines: list[str], idx: int, fn_name: str) -> str:
+    candidates = _collect_docblock(lines, idx)
+    if not candidates:
+        return ""
+    for ln in candidates:
+        if ln.startswith(fn_name):
+            return _clean_doc_line(ln, fn_name)
+    return _clean_doc_line(candidates[0], fn_name)
+
+
+def _format_cell(doc: str) -> str:
+    if not doc:
+        return "—"
+    parts = doc.split("`")
+    for i in range(0, len(parts), 2):
+        parts[i] = ANGLE_TOKEN_RE.sub(r"`\1`", parts[i])
+    return "`".join(parts).replace("|", "\\|")
 
 
 def _extract_shell_api(root: pathlib.Path) -> list[tuple[str, list[tuple[str, str]]]]:
@@ -23,12 +69,9 @@ def _extract_shell_api(root: pathlib.Path) -> list[tuple[str, list[tuple[str, st
         fns: list[tuple[str, str]] = []
         for idx, line in enumerate(lines):
             m = SH_FN_RE.match(line)
-            if not m:
-                continue
-            doc = ""
-            if idx > 0 and lines[idx - 1].lstrip().startswith("#"):
-                doc = lines[idx - 1].lstrip("# ").strip()
-            fns.append((m.group(1), doc))
+            if m:
+                name = m.group(1)
+                fns.append((name, _summarize_fn(lines, idx, name)))
         if fns:
             out.append((path.relative_to(root).as_posix(), fns))
     return out
@@ -87,8 +130,7 @@ def render(root: pathlib.Path) -> str:
         lines.append("| Function | Summary |")
         lines.append("| --- | --- |")
         for name, doc in fns:
-            safe_doc = doc.replace("|", "\\|") if doc else "—"
-            lines.append(f"| `{name}` | {safe_doc} |")
+            lines.append(f"| `{name}` | {_format_cell(doc)} |")
         lines.append("")
 
     lines.extend(["## CLI JSON Schemas (`schemas/cli/`)", ""])
@@ -96,7 +138,7 @@ def render(root: pathlib.Path) -> str:
     lines.append("| --- | --- | --- |")
     for rel, title, props in _extract_schemas(root):
         prop_str = ", ".join(f"`{p}`" for p in props) if props else "—"
-        lines.append(f"| `{rel}` | {title} | {prop_str} |")
+        lines.append(f"| `{rel}` | {_format_cell(title)} | {prop_str} |")
     lines.append("")
 
     lines.extend(["## Go Core Exports (`core/`)", ""])
