@@ -216,12 +216,13 @@ assert_equals "0" "$RUN_RC" "a missing optional tool must not abort the run"
 assert_false '[[ "$RUN_OUT" == *"Missing required tools"* ]]' \
   "opa/gitleaks/shellcheck must not be fatal dependencies"
 
-# A skip must never be rendered as a pass.
+# A skip must never be rendered as a pass; strict mode turns skips into failure.
 test_start "a_skipped_check_is_not_reported_as_passing"
-assert_true "grep -q 'SKIPPED' '$SCRIPT'" \
-  "the script must have a distinct SKIPPED state"
-assert_file_contains "$SCRIPT" "DOTFILES_POLICY_STRICT" \
-  "and a strict mode that turns a skip into an error for CI"
+assert_contains "SKIPPED" "$RUN_OUT" \
+  "missing optional tool is rendered as SKIPPED"
+DOTFILES_POLICY_STRICT=1 run_scenario "true"
+assert_not_equals "0" "$RUN_RC" \
+  "DOTFILES_POLICY_STRICT=1 turns a skipped check into an error for CI"
 
 _RESULTS_EMITTED=1
 print_summary

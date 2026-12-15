@@ -5,23 +5,17 @@
    8 tests/integration/test_install.sh
    5 tests/integration/test_shell_parity.sh
    3 tests/regression/test_dot_help_registry_symmetry.sh
-   1 tests/regression/test_enforce_policies_fires.sh
    2 tests/regression/test_feature_matrix_appearance_security.sh
    1 tests/regression/test_gate_integrity.sh
    1 tests/regression/test_macos_icloud_symlinks_safety.sh
    1 tests/unit/aliases/test_alias_hardening.sh
    1 tests/unit/aliases/test_aliases_templates.sh
    5 tests/unit/auto/test_auto_bin_corralctl_sync_sh.sh
-   1 tests/unit/ci/test_check_regression_traceability.sh
    1 tests/unit/ci/test_docs_link_tracking.sh
    2 tests/unit/ci/test_mutation_engine.sh
-   1 tests/unit/ci/test_validate_chezmoidata.sh
    2 tests/unit/diagnostics/test_diagnostics_snapshot.sh
    2 tests/unit/docs/test_build_manual.sh
    2 tests/unit/docs/test_check_manual.sh
-   1 tests/unit/dot-cli/test_dot_cli.sh
-   1 tests/unit/dot-cli/test_dot_commands_core.sh
-   1 tests/unit/dot-cli/test_dot_commands_manual.sh
    1 tests/unit/dot-cli/test_dot_fleet_enforcement.sh
    3 tests/unit/fish/test_fish_conf_aliases.sh
    1 tests/unit/fish/test_fish_conf_modern_core.sh
@@ -29,7 +23,6 @@
    7 tests/unit/install/test_install_edge_cases.sh
    3 tests/unit/install/test_install_idempotency.sh
    1 tests/unit/install/test_installers.sh
-   1 tests/unit/install/test_mise_lock.sh
    8 tests/unit/install/test_powershell_profile_syntax.sh
    2 tests/unit/misc/test_artifact_mode.sh
    1 tests/unit/misc/test_coverage_commands_exercise.sh
@@ -42,7 +35,6 @@
    3 tests/unit/secrets/test_atuin_history_filter.sh
    1 tests/unit/secrets/test_secrets_governance.sh
    4 tests/unit/security/test_check_deps_dev.sh
-   2 tests/unit/shell/test_dot_ai_completions.sh
    4 tests/unit/shell/test_powershell_cli.sh
    6 tests/unit/shell/test_powershell_profile.sh
    5 tests/unit/shell/test_private_build_cache.sh

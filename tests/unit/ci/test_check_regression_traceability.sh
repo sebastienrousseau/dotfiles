@@ -27,8 +27,9 @@ else
   printf '%b\n' "  ${RED}✗${NC} $CURRENT_TEST"
 fi
 
-test_start "uses_strict_mode"
-assert_file_contains "$SCRIPT_FILE" "set -euo pipefail" "must use strict mode"
+test_start "passes_on_repo_regression_suites"
+bash "$SCRIPT_FILE" >/dev/null 2>&1
+assert_equals 0 $? "check-regression-traceability.sh passes on repository"
 
 cov_exercise_script "$SCRIPT_FILE"
 

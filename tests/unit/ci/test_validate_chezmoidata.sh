@@ -36,8 +36,9 @@ else
   printf '%b\n' "  ${RED}✗${NC} $CURRENT_TEST: invalid bash syntax"
 fi
 
-test_start "uses_set_euo_pipefail"
-assert_file_contains "$SCRIPT_FILE" "set -euo pipefail" "must use strict mode"
+test_start "validates_repo_chezmoidata"
+bash "$SCRIPT_FILE" >/dev/null 2>&1
+assert_equals 0 $? "validate-chezmoidata.sh passes against repository data"
 
 test_start "schema_file_exists"
 assert_file_exists "$SCHEMA_FILE" "config/chezmoidata.schema.json must exist"
