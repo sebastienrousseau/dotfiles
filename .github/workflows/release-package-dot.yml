@@ -251,3 +251,80 @@ jobs:
             dotfiles-install-${{ steps.ver.outputs.version }}.sh.sha256
             dotfiles-install-${{ steps.ver.outputs.version }}.sh.sigstore.json
           retention-days: 7
+
+  build-helpers:
+    name: Build & attest pre-built Go helpers (P1.11)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+    steps:
+      - name: Harden runner (audit mode)
+        uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
+        with:
+          egress-policy: audit
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          ref: ${{ inputs.release_tag || github.ref }}
+
+      - name: Set up Go
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: defaults/dot_local/share/dot-ui/go.mod
+
+      - name: Resolve version
+        id: ver
+        env:
+          INPUT_TAG: ${{ inputs.release_tag }}
+        run: |
+          set -euo pipefail
+          tag="${INPUT_TAG:-${GITHUB_REF#refs/tags/}}"
+          version="${tag#v}"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+      - name: Cross-compile Go helper bundles
+        env:
+          VERSION: ${{ steps.ver.outputs.version }}
+        run: bash tools/release/build-go-helpers.sh --version "$VERSION" --output dist-helpers
+
+      - name: Install Cosign
+        if: ${{ inputs.dry_run != true }}
+        uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
+        with:
+          cosign-release: v2.4.1
+
+      - name: Sign helper tarballs (keyless Sigstore bundles)
+        if: ${{ inputs.dry_run != true }}
+        env:
+          VERSION: ${{ steps.ver.outputs.version }}
+        run: |
+          set -euo pipefail
+          for asset in dist-helpers/dot-helpers-"${VERSION}"-*.tar.gz; do
+            cosign sign-blob --yes --bundle "${asset}.sigstore.json" "$asset"
+          done
+
+      - name: Attest helper build provenance (SLSA)
+        if: ${{ inputs.dry_run != true }}
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: "dist-helpers/dot-helpers-${{ steps.ver.outputs.version }}-*.tar.gz"
+
+      - name: Upload helper bundles to release
+        if: ${{ inputs.dry_run != true }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ steps.ver.outputs.tag }}
+        run: gh release upload "$RELEASE_TAG" dist-helpers/* --clobber
+
+      - name: Upload helper bundles for inspection (dry run)
+        if: ${{ inputs.dry_run == true }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: dry-run-go-helpers-${{ steps.ver.outputs.version }}
+          path: dist-helpers/
+          retention-days: 7

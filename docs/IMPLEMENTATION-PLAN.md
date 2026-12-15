@@ -79,8 +79,9 @@ The v0.2.567 family release shipped on 2026-12-09 in lockstep (ADR-021): dotfile
 | P0.8 `dot ai` refuses an unknown verb | Done | v0.2.570 (#1518): `_ai_refuse_near_verb` + `tests/regression/test_ai_unknown_verb.sh` | Nothing |
 | P1.1 to P1.7 (M3: WP-B3.1, B3.2, B3.4, B3.5, B3.6, I1, V1) | Done | v0.2.562 (#1489) | Nothing |
 | P1.9, P1.10, P1.14, P1.17–P1.20, P1.23, P1.28, P1.32–P1.34, P1.37–P1.38, P1.43–P1.44, P1.47, P2.5 | Done | v0.2.570 (`adc93aff`, 10/10 release workflows, 26 signed assets, 90% PR mutation gate) | Nothing |
-| P1.22, P1.29 (ratchet 48→40), P1.35 (ratchet 170→149), P1.36, P1.39, P1.40, P2.5 (D22 retention) | Done | `feat/v0.2.571`: reproducible-archive CI gate, -21 complex units, -8 source-grep test files, property/metamorphic tests, generated `docs/reference/API.md`, 4 competitor migration guides, 14d/90d log retention in `log-rotate.sh` | Merge `feat/v0.2.571` |
-| Remaining P1 & P2 items | Open or Blocked | section 7; D1, D2, D4 and external owner actions (P1.11, P1.13, P1.24–P1.25, P1.41) | See each item |
+| P1.22, P1.29 (ratchet 48→40), P1.35 (ratchet 170→149), P1.36, P1.39, P1.40, P2.5 (D22 retention) | Done | `main` (#1529–#1531): reproducible-archive CI gate, -21 complex units, -8 source-grep test files, property/metamorphic tests, generated `docs/reference/API.md`, 4 competitor migration guides, 14d/90d log retention in `log-rotate.sh` | Nothing |
+| D1/D2/D4, P1.8, P1.11, P1.16, P1.26, P1.27, P1.45, P1.46, P2.2, P2.18, P2.19, P2.20 | Done | `feat/v0.2.571`: decisions D1/D2/D4 closed; Fedora/Arch toolchain updated; pre-built Cosign/SLSA Go helpers (`build-go-helpers.sh`, `install-go-helper.sh`); zero-dep Rust policy + OSV lockfile scanner + zsh/devcontainer SLO benches; `dot cli new`, MCP drift auditor, WCAG 2.2 contrast checker, transactional apply generations | Merge `feat/v0.2.571` |
+| Remaining P1 & P2 items | Open or Blocked | section 7; external owner actions (P1.13, P1.24–P1.25, P1.41) and multi-repo extraction deferred post-M6 (D4: P2.11–P2.13) | See each item |
 
 **Next:** v0.2.568. The next dotfiles session opens `feat/v0.2.568` from `origin/main` (`a8aa1290` or later) and does, in order: the `dot ai` unknown-verb refusal (P0.8, a test seen to fail first); the release-funnel check (P0.6), with #1509 folded into the branch; commit this plan (P0.7); then open M4 with P1.10 (Keep a Changelog). One release PR for all of it; commits are signed and signed off, so hand them to the owner as a script.
 
@@ -124,16 +125,15 @@ The README demo is served from `https://cloudcdn.pro/dotfiles/v2/images/demo-0.2
 
 ### Open
 
-| ID | Question | Options | Recommendation | Blocks |
-| --- | --- | --- | --- | --- |
-| D1 | Does the family stay strictly FOSS with no paid tier, or does a hosted team control plane (herdr plan Phase 2) become the product? | A: strictly FOSS, as decided 2026-09-23; B: free local tool plus a hosted team service; C: defer, build only seams useful without a paid tier | A for now: it is the recorded decision (D11), keeps the project outside EU CRA manufacturer duties, and the signed audit log (P2.14) is useful without a paid tier; revisit only with a named buyer | P2.14, P1.44, M10 |
-| D2 | What is the PowerShell floor after #1150 closed unmerged? | A: 7.5; B: 7.4 LTS; C: no Windows floor until tier 2 runs per PR | A, matching the tier 2 platform decision of 2026-10-18 (D21) | P1.8 |
-| D4 | Does extraction (M9) start after M6 although it multiplies release toil by about 16 repos for one maintainer? | A: yes, after the release driver (P2.3) passes its dry run; B: extract wave 1 only, then reassess; C: stay a monorepo with plugin boundaries | B: the research made wave 1 conditional on the driver and template working | P1.9, P2.11 to P2.13 |
+None — D1, D2, and D4 were decided on 2026-12-15 and moved to `Made` below.
 
 ### Made
 
 | ID | Decision | Date | Effect on the Plan |
 | --- | --- | --- | --- |
+| D1 | Strictly FOSS — no paid tier or hosted control plane (option A) | 2026-12-15 | Reaffirms D11 and CRA non-commercial position; keeps P2.14 local-first |
+| D2 | PowerShell floor locked at 7.5+ (option A) | 2026-12-15 | Matches D21, `AGENTS.md`, and `docs/MINIMUM-TOOLCHAIN.md`; unblocks P1.8 |
+| D4 | Stay single repository until M6 completes; defer multi-repo extraction (option C/defer) | 2026-12-15 | Keeps M7–M8 focused on single-repo quality; P2.11–P2.13 deferred until post-M6 |
 | D3 | `dot-top` releases at the family version (option A, ADR-021) | 2026-12-07 | dot-top v0.2.565 was its first release, v0.2.566 its latest; F50's `feat/v0.0.1` concern closed |
 | D10 | Separate repos, one job each: repo `dot-X` provides `dot X` | 2026-09-23, reaffirmed 2026-10-18 | Adds M7 to M9 (P2.1 to P2.13) |
 | D11 | Strictly FOSS, no telemetry, no paid tier; CRA non-commercial position | 2026-09-23 | Pillars 4 and 5 measured by adoption and trust; reopened as D1 |

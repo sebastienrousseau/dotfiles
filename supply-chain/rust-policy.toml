@@ -1,0 +1,13 @@
+# SPDX-License-Identifier: Apache-2.0 OR MIT
+# Copyright (c) 2015-2026 Sebastien Rousseau
+# Rust crate supply-chain policy enforced by tools/ci/check-rust-supply-chain.py (P1.26).
+
+[policy]
+allowed_registries = ["registry+https://github.com/rust-lang/crates.io-index"]
+require_checksum = true
+max_crates = 80
+
+# Known yanked or disallowed crate@version pairs.
+denied = [
+  "serde@1.0.229",
+]
