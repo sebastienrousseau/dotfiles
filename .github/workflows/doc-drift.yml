@@ -70,6 +70,11 @@ on:
       - 'docs/IMPLEMENTATION-PLAN.md'
       - 'tools/ci/check-implementation-plan.py'
       - 'tools/ci/check-changelog.py'
+      - 'tools/docs/gen_api_reference.py'
+      - 'docs/reference/API.md'
+      - 'lib/dot/*.sh'
+      - 'schemas/cli/*.schema.json'
+      - 'core/**/*.go'
       - '.github/workflows/*.yml'
       - 'Makefile'
       - 'docs/MINIMUM-TOOLCHAIN.md'
@@ -171,6 +176,9 @@ jobs:
       # Keep a Changelog 1.1.0 headings and comparison links.
       - name: Check CHANGELOG.md follows Keep a Changelog format
         run: python3 tools/ci/check-changelog.py
+      # Generated API reference for shell SDK, CLI schemas, and Go core.
+      - name: Check docs/reference/API.md is up to date
+        run: python3 tools/docs/gen_api_reference.py --check
 
   version-consistency:
     name: Generators / version-consistency
