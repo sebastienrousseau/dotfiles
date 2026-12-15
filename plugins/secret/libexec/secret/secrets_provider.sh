@@ -210,7 +210,7 @@ dot_secrets_get() {
   provider="$(dot_secrets_provider)"
   value="$(_dot_secrets_fetch_by_provider "$provider" "$key")" || rc=$?
   if [[ "$rc" -ne 0 ]]; then
-    if [[ "$provider" != "none" && "$provider" =~ ^(macos-keychain|pass|plain-enc)$ ]]; then
+    if [[ "$provider" != "none" ]]; then
       printf 'dot_secrets_get: provider %q failed (rc=%d) for key=%s\n' \
         "$provider" "$rc" "$key" >&2
     fi
