@@ -40,10 +40,10 @@ rc=0
 bash "$REPO_ROOT/tools/release/family-release.sh" --version 0.2.571 --workspace "$WORK/fam" --members "dotfiles missing-repo" >/dev/null 2>&1 || rc=$?
 assert_equals 1 "$rc" "missing member fails preflight"
 
-# Invalid version or unknown flag exits 2
+# Invalid version (including leading 'v') or unknown flag exits 2
 rc=0
-bash "$REPO_ROOT/tools/release/family-release.sh" --version "bad" >/dev/null 2>&1 || rc=$?
-assert_equals 2 "$rc" "invalid version exits 2"
+bash "$REPO_ROOT/tools/release/family-release.sh" --version "v0.2.571" >/dev/null 2>&1 || rc=$?
+assert_equals 2 "$rc" "leading v version exits 2"
 rc=0
 bash "$REPO_ROOT/tools/release/family-release.sh" --bogus >/dev/null 2>&1 || rc=$?
 assert_equals 2 "$rc" "unknown flag exits 2"
@@ -78,8 +78,30 @@ rc=0
 dot_migrate_rollback "$WORK/migs" "001-init" >/dev/null 2>&1 || rc=$?
 assert_equals 1 "$rc" "rolling back unapplied migration returns 1"
 rc=0
+dot_migrate_rollback "$WORK/no-such-dir" "001-init" >/dev/null 2>&1 || rc=$?
+assert_equals 1 "$rc" "rollback on missing dir returns 1"
+rc=0
 dot_migrate_apply "$WORK/no-such-dir" >/dev/null 2>&1 || rc=$?
 assert_equals 1 "$rc" "missing migrations dir returns 1"
+rc=0
+dot_migrate_status "$WORK/no-such-dir" >/dev/null 2>&1 || rc=$?
+assert_equals 1 "$rc" "status on missing dir returns 1"
+dot_migrate_status "$WORK/migs" >/dev/null
+assert_equals 0 $? "status on valid dir returns 0"
+
+# Failing up and failing down propagate exit 1
+mkdir -p "$WORK/migs-fail"
+printf '#!/usr/bin/env bash\nexit 1\n' >"$WORK/migs-fail/001-bad.sh"
+chmod +x "$WORK/migs-fail/001-bad.sh"
+rc=0
+dot_migrate_apply "$WORK/migs-fail" >/dev/null 2>&1 || rc=$?
+assert_equals 1 "$rc" "failing up migration returns 1"
+
+printf '#!/usr/bin/env bash\n[[ "$1" == "up" ]] && exit 0 || exit 1\n' >"$WORK/migs-fail/001-bad.sh"
+dot_migrate_apply "$WORK/migs-fail"
+rc=0
+dot_migrate_rollback "$WORK/migs-fail" "001-bad" >/dev/null 2>&1 || rc=$?
+assert_equals 1 "$rc" "failing down rollback returns 1"
 
 # 3. P2.21: Signed Fleet posture report + tamper detection
 test_start "p2_21_fleet_posture_signed_and_tamper_rejected"
