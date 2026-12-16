@@ -28,6 +28,14 @@ Generated reference for the shell SDK (`lib/dot/`), CLI JSON schemas (`schemas/c
 | `dot_rt_ready` | dot\_rt\_ready BACKEND NAME TIMEOUT: wait up to TIMEOUT seconds for the |
 | `dot_rt_wait` | dot\_rt\_wait BACKEND TIMEOUT [NAME]: block until NAME (else every agent dot |
 
+### `lib/dot/agent-sandbox.sh`
+
+| Function | Summary |
+| --- | --- |
+| `dot_agent_policy_check` | dot\_agent\_policy\_check `<command_string>`: reject high-risk agent actions |
+| `dot_agent_sandbox_backend` | report available OS sandbox primitive. |
+| `dot_agent_sandbox_run` | dot\_agent\_sandbox\_run `<workspace>` `<cmd...>`: enforce ASI policy and execute |
+
 ### `lib/dot/ai-roster.sh`
 
 | Function | Summary |
