@@ -85,7 +85,8 @@ mkdir -p catppuccin-wallpapers/os catppuccin-wallpapers/misc
 printf 'latte-img' >catppuccin-wallpapers/os/cat-latte.png
 printf 'other-img' >catppuccin-wallpapers/misc/unrelated.png
 SH
-chmod +x "$WORK/cat-bin/git"
+printf '#!/bin/sh\nexit 1\n' >"$WORK/cat-bin/sudo"
+chmod +x "$WORK/cat-bin/git" "$WORK/cat-bin/sudo"
 HOME="$WORK/cat-home" PATH="$WORK/cat-bin:$PATH" bash "$REPO_ROOT/scripts/theme/install-catppuccin-themes.sh" wallpapers >/dev/null 2>&1 || true
 assert_file_exists "$WORK/cat-home/.local/share/backgrounds/catppuccin/cat_latte.png" "copies matching latte wallpaper"
 assert_file_not_exists "$WORK/cat-home/.local/share/backgrounds/catppuccin/cat_mocha.png" "does not copy unrelated file as mocha"
