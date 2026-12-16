@@ -12,7 +12,7 @@ machine = ""
 # The standards clone, relative to $HOME: the canonical AGENTS.md and its
 # siblings, and standards-sync's first source. When it exists, ~/Code's
 # copies are symlinks into it (install/migrate/link-standards.sh).
-standards_repo = "Code/Public/Other/standards"
+standards_repo = "Code/Public/Python/standards"
 
 # Visual theme. `theme_family` is the wallpaper/palette family and
 # `theme_mode = "auto"` follows the operating-system appearance. `theme` is

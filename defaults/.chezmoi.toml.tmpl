@@ -93,7 +93,7 @@ git_signingformat = "{{ get $answer "git_signingformat" }}"
 {{- /* Where the standards clone lives, relative to $HOME (the default is in
        .chezmoidata.toml); never prompted for. CHEZMOI_STANDARDS_REPO wins,
        else the stored value is carried over, so a re-init keeps ~/Code's
-       links into a clone outside ~/Code/Public/Other/standards. */}}
+       links into a clone outside ~/Code/Public/Python/standards. */}}
 {{- with coalesce (env "CHEZMOI_STANDARDS_REPO") (get $ "standards_repo") }}
 standards_repo = {{ . | toString | quote }}
 {{- end }}
