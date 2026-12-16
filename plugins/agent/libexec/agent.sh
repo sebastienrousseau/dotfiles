@@ -597,7 +597,8 @@ _agent_mode_conformance() {
 }
 
 _agent_mode_dispatch_ext() {
-  local sub="$1"; shift
+  local sub="$1"
+  shift
   case "$sub" in
     card) _agent_mode_card "$@" ;; log) _agent_mode_log "$@" ;;
     checkpoint) _agent_mode_checkpoint "$@" ;; delegate) _agent_delegate "$@" ;;
