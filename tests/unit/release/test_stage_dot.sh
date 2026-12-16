@@ -36,7 +36,21 @@ if command -v chezmoi >/dev/null 2>&1; then
     HOME="$tmp/cm-home" chezmoi --config "$tmp/cm-home/chezmoi.toml" --source "$1" \
       --destination "$tmp/cm-home" managed 2>/dev/null | sort
   }
-  managed "$REPO_ROOT" >"$tmp/managed-repo.txt"
+  # The bundle takes a checkout's tracked files only, so a git-ignored file
+  # in the source (a local `go build` of dot-ui or dot-ai-tui) is not part
+  # of what the checkout ships: leave its target out of the comparison.
+  ignored_targets() {
+    git -C "$REPO_ROOT" rev-parse --git-dir >/dev/null 2>&1 || return 0
+    HOME="$tmp/cm-home" chezmoi --config "$tmp/cm-home/chezmoi.toml" --source "$REPO_ROOT" \
+      --destination "$tmp/cm-home" managed --path-style=source-absolute 2>/dev/null |
+      git -C "$REPO_ROOT" check-ignore --stdin 2>/dev/null |
+      while IFS= read -r src; do
+        HOME="$tmp/cm-home" chezmoi --config "$tmp/cm-home/chezmoi.toml" --source "$REPO_ROOT" \
+          --destination "$tmp/cm-home" target-path "$src" 2>/dev/null | sed "s#^$tmp/cm-home/##"
+      done
+  }
+  ignored_targets >"$tmp/ignored.txt"
+  managed "$REPO_ROOT" | grep -vxF -f "$tmp/ignored.txt" >"$tmp/managed-repo.txt" || true
   managed "$tmp/bundle" >"$tmp/managed-bundle.txt"
   assert_equals "$(wc -l <"$tmp/managed-repo.txt" | tr -d ' ')|" \
     "$(wc -l <"$tmp/managed-bundle.txt" | tr -d ' ')|$(diff "$tmp/managed-repo.txt" "$tmp/managed-bundle.txt" | head -3)" \
