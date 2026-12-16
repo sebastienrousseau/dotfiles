@@ -48,6 +48,31 @@ check_key() {
 
 # ---------- issue ---------------------------------------------------------- #
 
+_ssh_cert_ca_help() {
+  warn "No step-ca configured and no local CA key found."
+  cat <<'EOF'
+
+To use short-lived SSH certificates, choose one of:
+
+  Option A: Smallstep step-ca (recommended for production)
+    1. Install: brew install step / sudo pacman -S step-cli step-ca
+    2. Initialize CA: step ca init --name 'My CA' --provisioner admin
+    3. Start CA: step-ca $(step path)/config/ca.json
+    4. Configure: export SSH_CERT_CA_URL=https://ca.example.com
+    5. Run: dot secret cert new
+
+  Option B: Local CA key (for development/testing)
+    1. Generate CA: ssh-keygen -t ed25519 -f ~/.ssh/ca_key -C 'local-ca'
+    2. Run: dot secret cert new
+
+  Environment variables:
+    SSH_CERT_CA_URL         step-ca server URL
+    SSH_CERT_CA_PROVISIONER step-ca provisioner name
+    SSH_CERT_TTL            Certificate lifetime (default: 16h)
+    SSH_CERT_PRINCIPAL      Certificate principal (default: $USER)
+EOF
+}
+
 cmd_issue() {
   local ttl="$DEFAULT_TTL"
   local principal="$DEFAULT_PRINCIPAL"
@@ -89,26 +114,7 @@ cmd_issue() {
   # Method 2: ssh-keygen with a local CA (for dev/testing)
   local ca_key="${SSH_DIR}/ca_key"
   if [[ ! -f "$ca_key" ]]; then
-    warn "No step-ca configured and no local CA key found."
-    echo ""
-    echo "To use short-lived SSH certificates, choose one of:"
-    echo ""
-    echo "  Option A: Smallstep step-ca (recommended for production)"
-    echo "    1. Install: brew install step / sudo pacman -S step-cli step-ca"
-    echo "    2. Initialize CA: step ca init --name 'My CA' --provisioner admin"
-    echo "    3. Start CA: step-ca \$(step path)/config/ca.json"
-    echo "    4. Configure: export SSH_CERT_CA_URL=https://ca.example.com"
-    echo "    5. Run: dot secret cert new"
-    echo ""
-    echo "  Option B: Local CA key (for development/testing)"
-    echo "    1. Generate CA: ssh-keygen -t ed25519 -f ~/.ssh/ca_key -C 'local-ca'"
-    echo "    2. Run: dot secret cert new"
-    echo ""
-    echo "  Environment variables:"
-    echo "    SSH_CERT_CA_URL         step-ca server URL"
-    echo "    SSH_CERT_CA_PROVISIONER step-ca provisioner name"
-    echo "    SSH_CERT_TTL            Certificate lifetime (default: 16h)"
-    echo "    SSH_CERT_PRINCIPAL      Certificate principal (default: \$USER)"
+    _ssh_cert_ca_help
     return 1
   fi
 

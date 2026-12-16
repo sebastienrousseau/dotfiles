@@ -3,6 +3,19 @@
 # Copyright (c) 2015-2026 Sebastien Rousseau
 # 🆄🆄🅸🅳 🅰🅻🅸🅰🆂🅴🆂
 
+_uuid_to_clipboard() {
+  local value="$1" cmd
+  for cmd in cb pbcopy clip.exe wl-copy; do
+    if command -v "$cmd" >/dev/null 2>&1; then
+      printf "%s" "$value" | "$cmd"
+      return 0
+    fi
+  done
+  if command -v xclip >/dev/null 2>&1; then
+    printf "%s" "$value" | xclip -selection clipboard
+  fi
+}
+
 # uuid: Generate a UUID and copy it to the clipboard.
 uuid_copy() {
   local value=""
@@ -15,25 +28,8 @@ uuid_copy() {
     return 1
   fi
 
-  # Copy to clipboard and echo the value
-  if command -v cb >/dev/null 2>&1; then
-    printf "%s" "$value" | cb
-    printf "%s\n" "$value"
-  elif command -v pbcopy >/dev/null 2>&1; then
-    printf "%s" "$value" | pbcopy
-    printf "%s\n" "$value"
-  elif command -v clip.exe >/dev/null 2>&1; then
-    printf "%s" "$value" | clip.exe
-    printf "%s\n" "$value"
-  elif command -v wl-copy >/dev/null 2>&1; then
-    printf "%s" "$value" | wl-copy
-    printf "%s\n" "$value"
-  elif command -v xclip >/dev/null 2>&1; then
-    printf "%s" "$value" | xclip -selection clipboard
-    printf "%s\n" "$value"
-  else
-    printf "%s\n" "$value"
-  fi
+  _uuid_to_clipboard "$value"
+  printf "%s\n" "$value"
   return 0
 }
 alias uuid='uuid_copy' # Generate a lowercase UUID, copy it and print it

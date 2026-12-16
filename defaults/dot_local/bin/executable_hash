@@ -76,38 +76,24 @@ while [[ $# -gt 0 ]]; do
   esac
 done
 
+_pick_hash_cmd() {
+  local primary="$1" fallback_bin="$2" fallback_cmd="$3" ssl_algo="$4"
+  if command -v "$primary" >/dev/null 2>&1; then
+    echo "$primary"
+  elif command -v "$fallback_bin" >/dev/null 2>&1; then
+    echo "$fallback_cmd"
+  else
+    echo "openssl $ssl_algo -r"
+  fi
+}
+
 # Get hash command based on algorithm
 get_hash_cmd() {
-  local algo="$1"
-  case "$algo" in
-    md5)
-      if command -v md5sum >/dev/null 2>&1; then
-        echo "md5sum"
-      elif command -v md5 >/dev/null 2>&1; then
-        echo "md5 -q"
-      else echo "openssl md5 -r"; fi
-      ;;
-    sha1)
-      if command -v sha1sum >/dev/null 2>&1; then
-        echo "sha1sum"
-      elif command -v shasum >/dev/null 2>&1; then
-        echo "shasum -a 1"
-      else echo "openssl sha1 -r"; fi
-      ;;
-    sha256)
-      if command -v sha256sum >/dev/null 2>&1; then
-        echo "sha256sum"
-      elif command -v shasum >/dev/null 2>&1; then
-        echo "shasum -a 256"
-      else echo "openssl sha256 -r"; fi
-      ;;
-    sha512)
-      if command -v sha512sum >/dev/null 2>&1; then
-        echo "sha512sum"
-      elif command -v shasum >/dev/null 2>&1; then
-        echo "shasum -a 512"
-      else echo "openssl sha512 -r"; fi
-      ;;
+  case "$1" in
+    md5) _pick_hash_cmd md5sum md5 "md5 -q" md5 ;;
+    sha1) _pick_hash_cmd sha1sum shasum "shasum -a 1" sha1 ;;
+    sha256) _pick_hash_cmd sha256sum shasum "shasum -a 256" sha256 ;;
+    sha512) _pick_hash_cmd sha512sum shasum "shasum -a 512" sha512 ;;
   esac
 }
 

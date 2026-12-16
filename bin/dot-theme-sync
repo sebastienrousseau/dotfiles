@@ -550,6 +550,14 @@ _theme_apply_counted() {
   fi
 }
 
+_apply_niri_config() {
+  local niri_target="$HOME/.config/niri/config.kdl"
+  [[ -f "$niri_target" ]] || return 0
+  if _theme_niri_managed "$niri_target"; then
+    _theme_apply_counted 1 "$niri_target"
+  elif _theme_render_niri_template "$niri_target"; then applied_count=$((applied_count + 1)); fi
+}
+
 apply_theme_configs() {
   if ! command -v chezmoi &>/dev/null; then
     _err "Chezmoi" "not installed"
@@ -575,14 +583,7 @@ apply_theme_configs() {
   # Niri: a managed config.kdl goes through chezmoi like the others; an
   # unmanaged one (the usual case, see _theme_niri_managed) is rendered
   # from the template, or skipped.
-  local niri_target="$HOME/.config/niri/config.kdl"
-  if [[ -f "$niri_target" ]]; then
-    if _theme_niri_managed "$niri_target"; then
-      _theme_apply_counted 1 "$niri_target"
-    elif _theme_render_niri_template "$niri_target"; then
-      applied_count=$((applied_count + 1))
-    fi
-  fi
+  _apply_niri_config
 
   if [[ $required_failed -ne 0 ]]; then
     _err "Chezmoi" "required theme configuration failed to render"
@@ -755,42 +756,38 @@ reload_kitty() {
   fi
 }
 
-reload_tmux() {
-  if ! command -v tmux &>/dev/null; then
-    SKIPPED+=("tmux")
-    _skip "Tmux" "not installed"
-    return
-  fi
-  if ! tmux list-sessions &>/dev/null; then
-    SKIPPED+=("tmux")
-    _skip "Tmux" "no active sessions"
-    return
-  fi
-  local conf="$HOME/.config/tmux/tmux.conf"
-  if [[ ! -f "$conf" ]]; then
-    conf="$HOME/.tmux.conf"
-  fi
-  if [[ ! -f "$conf" ]]; then
-    SKIPPED+=("tmux")
-    _skip "Tmux" "config not found"
-    return
-  fi
-  # source-file may return non-zero if plugins (TPM) aren't installed,
-  # but the theme/colors still reload successfully — treat as success.
-  local out
-  out="$(tmux source-file "$conf" 2>&1)" || true
-  # Sourcing updates server options, but detached/external invocations do not
-  # always repaint attached clients immediately. Redraw each one explicitly.
+_find_tmux_conf() {
+  local p
+  for p in "$HOME/.config/tmux/tmux.conf" "$HOME/.tmux.conf"; do [[ -f "$p" ]] && {
+    printf '%s\n' "$p"; return 0
+  }; done
+  return 0
+}
+
+_refresh_tmux_clients() {
   local client
-  while IFS= read -r client; do
-    [[ -n "$client" ]] && tmux refresh-client -t "$client" -S 2>/dev/null || true
-  done < <(tmux list-clients -F '#{client_name}' 2>/dev/null || true)
+  while IFS= read -r client; do [[ -n "$client" ]] && tmux refresh-client -t "$client" -S 2>/dev/null || true; done < <(tmux list-clients -F '#{client_name}' 2>/dev/null || true)
+}
+
+reload_tmux() {
+  command -v tmux &>/dev/null || {
+    SKIPPED+=("tmux")
+    _skip "Tmux" "not installed"; return
+  }
+  tmux list-sessions &>/dev/null || {
+    SKIPPED+=("tmux")
+    _skip "Tmux" "no active sessions"; return
+  }
+  local conf out
+  conf="$(_find_tmux_conf)"
+  [[ -n "$conf" ]] || {
+    SKIPPED+=("tmux")
+    _skip "Tmux" "config not found"; return
+  }
+  out="$(tmux source-file "$conf" 2>&1)" || true
+  _refresh_tmux_clients
   RELOADED+=("tmux")
-  if [[ -n "$out" ]]; then
-    _ok "Tmux" "source-file (warnings: ${out##*: })"
-  else
-    _ok "Tmux" "source-file $conf"
-  fi
+  if [[ -n "$out" ]]; then _ok "Tmux" "source-file (warnings: ${out##*: })"; else _ok "Tmux" "source-file $conf"; fi
 }
 
 reload_niri() {
@@ -971,27 +968,29 @@ _load_theme_fields() {
 # Sets globals: WP_LIGHT, WP_DARK, WP_FAMILY, MACOS_ACCENT
 # Prefers paired `{family}-0.{png,jpg,webp}` (light) / `-1.*` (dark) frames,
 # falls back to the theme's single `wallpaper` field for either variant.
+_find_wallpaper_frame() {
+  local wp_dir="$1" family="$2" idx="$3" ext
+  [[ -n "$family" ]] || return 0
+  for ext in png jpg jpeg webp; do [[ -f "$wp_dir/${family}-${idx}.$ext" ]] && {
+    printf '%s\n' "$wp_dir/${family}-${idx}.$ext"; return 0
+  }; done
+  return 0
+}
+
 _resolve_theme_wallpapers() {
   local theme="$1"
-  # _load_theme_fields may already have been called by the caller; run it if
-  # TH_FAMILY isn't populated yet.
   [[ -z "${TH_FAMILY:-}" ]] && _load_theme_fields "$theme"
   WP_FAMILY="${TH_FAMILY:-}"
-  WP_LIGHT=""
-  WP_DARK=""
   MACOS_ACCENT="${TH_MACOS_ACCENT:-}"
 
   local wp_dir="${DOTFILES_WALLPAPER_DIR:-$HOME/Pictures/Wallpapers}"
-  if [[ -n "$WP_FAMILY" ]]; then
-    for ext in png jpg jpeg webp; do
-      [[ -z "$WP_LIGHT" && -f "$wp_dir/${WP_FAMILY}-0.$ext" ]] && WP_LIGHT="$wp_dir/${WP_FAMILY}-0.$ext"
-      [[ -z "$WP_DARK" && -f "$wp_dir/${WP_FAMILY}-1.$ext" ]] && WP_DARK="$wp_dir/${WP_FAMILY}-1.$ext"
-    done
-  fi
+  WP_LIGHT="$(_find_wallpaper_frame "$wp_dir" "$WP_FAMILY" 0)"
+  WP_DARK="$(_find_wallpaper_frame "$wp_dir" "$WP_FAMILY" 1)"
+
   local wp_field="${TH_WALLPAPER:-}"
   if [[ -n "$wp_field" && -f "$wp_field" ]]; then
-    [[ -z "$WP_LIGHT" ]] && WP_LIGHT="$wp_field"
-    [[ -z "$WP_DARK" ]] && WP_DARK="$wp_field"
+    WP_LIGHT="${WP_LIGHT:-$wp_field}"
+    WP_DARK="${WP_DARK:-$wp_field}"
   fi
   return 0
 }

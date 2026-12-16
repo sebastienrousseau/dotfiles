@@ -371,26 +371,38 @@ check_secrets() {
   fi
 }
 
+_print_summary_json() {
+  local score="$1" first=true _ci
+  echo "{"
+  echo "  \"score\": $score,"
+  echo "  \"points\": $TOTAL_POINTS,"
+  echo "  \"max_points\": $MAX_POINTS,"
+  echo "  \"grade\": \"$(get_grade "$score")\","
+  echo "  \"categories\": {"
+  for ((_ci = 0; _ci < ${#CAT_NAMES[@]}; _ci++)); do
+    $first || echo ","
+    first=false
+    printf "    \"%s\": %d" "${CAT_NAMES[$_ci]}" "${CAT_SCORES[$_ci]}"
+  done
+  echo ""
+  echo "  }"
+  echo "}"
+}
+
+_print_recommendations() {
+  ui_header "Recommendations"
+  command -v age >/dev/null 2>&1 || ui_bullet "Install age for encryption: brew install age"
+  command -v sops >/dev/null 2>&1 || ui_bullet "Install SOPS for secrets: brew install sops"
+  _out_has true git config --global commit.gpgsign || ui_bullet "Enable commit signing: git config --global commit.gpgsign true"
+  [[ -f "${HOME}/.ssh/id_ed25519" ]] || ui_bullet "Generate ED25519 SSH key: ssh-keygen -t ed25519"
+  echo ""
+}
+
 print_summary() {
   local score=$((TOTAL_POINTS * 100 / MAX_POINTS))
 
   if $JSON_OUTPUT; then
-    echo "{"
-    echo "  \"score\": $score,"
-    echo "  \"points\": $TOTAL_POINTS,"
-    echo "  \"max_points\": $MAX_POINTS,"
-    echo "  \"grade\": \"$(get_grade $score)\","
-    echo "  \"categories\": {"
-    local first=true
-    local _ci
-    for ((_ci = 0; _ci < ${#CAT_NAMES[@]}; _ci++)); do
-      $first || echo ","
-      first=false
-      printf "    \"%s\": %d" "${CAT_NAMES[$_ci]}" "${CAT_SCORES[$_ci]}"
-    done
-    echo ""
-    echo "  }"
-    echo "}"
+    _print_summary_json "$score"
     return
   fi
 
@@ -401,11 +413,8 @@ print_summary() {
   local bar_width=28
   local filled=$((score * bar_width / 100))
   local empty=$((bar_width - filled))
-  local block="#"
-  local pad="-"
-
   local grade
-  grade=$(get_grade $score)
+  grade=$(get_grade "$score")
 
   printf "  Score: "
   if [[ $score -ge 80 ]]; then
@@ -415,30 +424,16 @@ print_summary() {
   else
     printf '%s' "${RED}"
   fi
-  printf "%${filled}s" | tr ' ' "$block"
+  printf "%${filled}s" | tr ' ' "#"
   printf '%s' "${NC}"
-  printf "%${empty}s" | tr ' ' "$pad"
+  printf "%${empty}s" | tr ' ' "-"
   printf " %s%%  Grade: %s\n" "${score}" "${grade}"
 
   printf '%b\n' "\n  Points: ${TOTAL_POINTS}/${MAX_POINTS}"
   echo ""
 
-  # Recommendations
   if [[ $score -lt 100 ]]; then
-    ui_header "Recommendations"
-    if ! command -v age >/dev/null 2>&1; then
-      ui_bullet "Install age for encryption: brew install age"
-    fi
-    if ! command -v sops >/dev/null 2>&1; then
-      ui_bullet "Install SOPS for secrets: brew install sops"
-    fi
-    if ! _out_has true git config --global commit.gpgsign; then
-      ui_bullet "Enable commit signing: git config --global commit.gpgsign true"
-    fi
-    if [[ ! -f "${HOME}/.ssh/id_ed25519" ]]; then
-      ui_bullet "Generate ED25519 SSH key: ssh-keygen -t ed25519"
-    fi
-    echo ""
+    _print_recommendations
   fi
 }
 
