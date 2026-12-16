@@ -182,26 +182,39 @@ install_shell_themes() {
 }
 
 # Function to install wallpapers
+_resolve_wallpaper_dir() {
+  local sys_dir="/usr/share/backgrounds/catppuccin"
+  local user_dir="$HOME/.local/share/backgrounds/catppuccin"
+  if { [ -w "/usr/share/backgrounds" ] || sudo -n true 2>/dev/null; } && sudo mkdir -p "$sys_dir" 2>/dev/null; then
+    printf '%s\n' "$sys_dir"
+    return 0
+  fi
+  warn "Cannot create system wallpaper directory, using user directory" >&2
+  mkdir -p "$user_dir"
+  printf '%s\n' "$user_dir"
+}
+
+_copy_variant_wallpapers() {
+  local wallpaper_dir="$1" variant image
+  for variant in latte frappe macchiato mocha; do
+    for image in os/*.png misc/*.png; do
+      [[ "$image" == *"$variant"* ]] || continue
+      log "Installing wallpaper: $(basename "$image")"
+      if [ -w "$wallpaper_dir" ]; then
+        cp "$image" "$wallpaper_dir/cat_$variant.png"
+      else
+        sudo cp "$image" "$wallpaper_dir/cat_$variant.png"
+      fi
+    done
+  done
+}
+
 install_wallpapers() {
   log "Installing Catppuccin wallpapers..."
-
-  local wallpaper_dir="/usr/share/backgrounds/catppuccin"
-  local user_wallpaper_dir="$HOME/.local/share/backgrounds/catppuccin"
-
-  # Try system directory first, fallback to user directory
-  if [ -w "/usr/share/backgrounds" ] || sudo -n true 2>/dev/null; then
-    sudo mkdir -p "$wallpaper_dir" 2>/dev/null || {
-      warn "Cannot create system wallpaper directory, using user directory"
-      wallpaper_dir="$user_wallpaper_dir"
-      mkdir -p "$wallpaper_dir"
-    }
-  else
-    wallpaper_dir="$user_wallpaper_dir"
-    mkdir -p "$wallpaper_dir"
-  fi
+  local wallpaper_dir
+  wallpaper_dir="$(_resolve_wallpaper_dir)"
 
   cd "$TEMP_DIR" || return 1
-
   if [ ! -d "catppuccin-wallpapers" ]; then
     git clone https://github.com/catppuccin/wallpapers.git catppuccin-wallpapers
   else
@@ -209,21 +222,7 @@ install_wallpapers() {
   fi
 
   cd catppuccin-wallpapers || return 1
-
-  # Copy wallpapers
-  for variant in latte frappe macchiato mocha; do
-    for image in os/*.png misc/*.png; do
-      if [[ "$image" == *"$variant"* ]]; then
-        log "Installing wallpaper: $(basename "$image")"
-        if [ -w "$wallpaper_dir" ]; then
-          cp "$image" "$wallpaper_dir/cat_$variant.png"
-        else
-          sudo cp "$image" "$wallpaper_dir/cat_$variant.png"
-        fi
-      fi
-    done
-  done
-
+  _copy_variant_wallpapers "$wallpaper_dir"
   success "Installed Catppuccin wallpapers to $wallpaper_dir"
 }
 

@@ -23,7 +23,6 @@
   19   27   29.6   53     0 defaults/.chezmoitemplates/aliases/cd/cd-core.aliases.sh::cd_with_history
   16   15    4.0   22    22 defaults/.chezmoitemplates/aliases/cd/cd-shortcuts.aliases.sh::<top>
   19   27   29.6   53     0 defaults/.chezmoitemplates/aliases/cd/cd.aliases.sh::cd_with_history
-  12   17   18.4   29     0 defaults/.chezmoitemplates/aliases/chmod/chmod.aliases.sh::show_permissions
    9    8    5.5  126   187 defaults/.chezmoitemplates/aliases/docker/docker.aliases.sh::<top>
   13   20    7.7   57    72 defaults/.chezmoitemplates/aliases/editor/editor.aliases.sh::<top>
    2    1    2.0   79    79 defaults/.chezmoitemplates/aliases/gcloud/gcloud.aliases.sh::<top>
@@ -32,16 +31,11 @@
    3    2    2.1   79    79 defaults/.chezmoitemplates/aliases/rust/rust.aliases.sh::<top>
   19   20   17.0   46    46 defaults/.chezmoitemplates/aliases/security/security.aliases.sh::<top>
   20   32   19.1   78     0 defaults/.chezmoitemplates/functions/api/apihealth.sh::parse_arguments
-  13    9   15.0   65     0 defaults/.chezmoitemplates/functions/curl/httpdebug.sh::httpdebug
   15   21   33.5   87     0 defaults/.chezmoitemplates/functions/files/backup.sh::backup
-  15    6   15.2   52     0 defaults/.chezmoitemplates/functions/files/extract.sh::extract
   18   18   21.4   43     0 defaults/.chezmoitemplates/functions/files/rd.sh::rd
   35   26   36.7  124     0 defaults/.chezmoitemplates/functions/interactive/matrix.sh::matrix
-  12    2    9.5   43     0 defaults/.chezmoitemplates/functions/misc/caffeine.sh::caffeine
-  15   15   13.4   44     0 defaults/.chezmoitemplates/functions/misc/caffeine.sh::caffeine_show_diagnostic
   14   37   34.8   79     0 defaults/.chezmoitemplates/functions/misc/caffeine.sh::caffeine_start_daemon
   12   14   18.2   72     0 defaults/.chezmoitemplates/functions/misc/logout.sh::logout
-  13   13   31.3   60     0 defaults/.chezmoitemplates/functions/security/genpass.sh::genpass
   25   32   38.5  127     0 defaults/.chezmoitemplates/functions/security/keygen.sh::keygen
   13   22   37.8   84   100 defaults/.chezmoitemplates/functions/system/sysinfo.sh::<top>
   14   19   22.0   53    67 defaults/dot_local/bin/executable_b64::<top>
@@ -59,7 +53,6 @@
   18   20   24.7   84   100 defaults/dot_local/bin/executable_regex::<top>
   17    1    5.5   23     0 defaults/dot_local/bin/executable_tmux-ai::provider_label
   13   21   27.2   38     0 defaults/dot_local/bin/executable_tmux-sessionizer::build_list
-  13   16   26.2   41     0 defaults/dot_local/bin/executable_tmux-status::system_linux
   18   17   21.1  141   141 defaults/dot_local/bin/executable_tour::<top>
   17   19   19.9   36     0 install/lib/installers.sh::archive_paths_are_safe
   16   13   28.1   51   115 install/migrate/migrate-v0_2-to-v0_2_503.sh::<top>
@@ -95,7 +88,6 @@
    4    4   14.4   20   536 scripts/diagnostics/health.sh::<top>
    5    5   17.0   65    65 scripts/diagnostics/history-analysis.sh::<top>
   17   19   27.8   40    44 scripts/diagnostics/secret-governance.sh::<top>
-  14   18   26.5   38     0 scripts/diagnostics/security-score.sh::check_encryption
   22   32   29.5   53     0 scripts/diagnostics/security-score.sh::check_system
   13   14   21.3   54    69 scripts/diagnostics/version-locks.sh::<top>
   25   27   43.1  135   218 scripts/diagnostics/workstation-attestation.sh::<top>
@@ -126,7 +118,6 @@
   21   26   33.6   59     0 scripts/theme/apply-gnome-theme.sh::apply_wallpaper
   22   25   38.6   67    67 scripts/theme/extract-heic-frames.sh::<top>
   13    6   17.8   58   263 scripts/theme/install-catppuccin-themes.sh::<top>
-  11   19   18.3   35     0 scripts/theme/install-catppuccin-themes.sh::install_wallpapers
   12   17   20.3   49   103 scripts/theme/merge-wallpaper.sh::<top>
   11    7   21.3   91    99 scripts/tuning/linux.sh::<top>
   14   11   23.6   45    93 tools/ci/check-copyright-headers.sh::<top>

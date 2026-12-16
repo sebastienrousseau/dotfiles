@@ -128,32 +128,33 @@ system_darwin() {
   format_system "$cpu" "$memory" "$battery"
 }
 
+_linux_cpu_pct() {
+  local proc_root="$1"
+  [[ -r "$proc_root/stat" ]] || return 0
+  local label user nice kernel idle iowait irq softirq steal rest
+  local total idle_total previous_total=0 previous_idle=0 delta_total delta_idle runtime_dir state_file
+  read -r label user nice kernel idle iowait irq softirq steal rest <"$proc_root/stat" || true
+  total=$((user + nice + kernel + idle + iowait + irq + softirq + steal))
+  idle_total=$((idle + iowait))
+  runtime_dir="${XDG_RUNTIME_DIR:-${TMPDIR:-${XDG_CACHE_HOME:-$HOME/.cache}}}"
+  state_file="$runtime_dir/dotfiles-tmux-cpu-${UID:-0}.state"
+  mkdir -p "$runtime_dir" 2>/dev/null || true
+  if [[ -r "$state_file" ]] && read -r previous_total previous_idle <"$state_file"; then
+    delta_total=$((total - previous_total))
+    delta_idle=$((idle_total - previous_idle))
+    ((delta_total > 0)) && printf '%d\n' $(((100 * (delta_total - delta_idle) + delta_total / 2) / delta_total))
+  else
+    printf '%d\n' $(((100 * (total - idle_total) + total / 2) / total))
+  fi
+  printf '%s %s\n' "$total" "$idle_total" >"$state_file" 2>/dev/null || true
+}
+
 system_linux() {
   local proc_root="${TMUX_STATUS_PROC_ROOT:-/proc}"
   local power_root="${TMUX_STATUS_SYS_ROOT:-/sys}"
-  local runtime_dir state_file
-  local label user nice kernel idle iowait irq softirq steal rest
-  local total idle_total previous_total=0 previous_idle=0 delta_total delta_idle
-  local cpu="" memory="" battery="" capacity_file
+  local cpu memory="" battery="" capacity_file
 
-  if [[ -r "$proc_root/stat" ]]; then
-    read -r label user nice kernel idle iowait irq softirq steal rest <"$proc_root/stat" || true
-    total=$((user + nice + kernel + idle + iowait + irq + softirq + steal))
-    idle_total=$((idle + iowait))
-    runtime_dir="${XDG_RUNTIME_DIR:-${TMPDIR:-${XDG_CACHE_HOME:-$HOME/.cache}}}"
-    state_file="$runtime_dir/dotfiles-tmux-cpu-${UID:-0}.state"
-    mkdir -p "$runtime_dir" 2>/dev/null || true
-    if [[ -r "$state_file" ]] && read -r previous_total previous_idle <"$state_file"; then
-      delta_total=$((total - previous_total))
-      delta_idle=$((idle_total - previous_idle))
-      if ((delta_total > 0)); then
-        cpu=$(((100 * (delta_total - delta_idle) + delta_total / 2) / delta_total))
-      fi
-    else
-      cpu=$(((100 * (total - idle_total) + total / 2) / total))
-    fi
-    printf '%s %s\n' "$total" "$idle_total" >"$state_file" 2>/dev/null || true
-  fi
+  cpu="$(_linux_cpu_pct "$proc_root")"
 
   if [[ -r "$proc_root/meminfo" ]]; then
     memory="$(

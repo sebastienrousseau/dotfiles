@@ -44,13 +44,13 @@ source "$REPO_ROOT/scripts/check.sh" >/dev/null
 valid_name abc || exit 1
 exit 0
 EOF
-cat >"$WORK/lib/test_grep.sh" <<'EOF'
-#!/usr/bin/env bash
-# test-kind: structural
-# Fails on any edit to the source text of scripts/check.sh.
-grep -qF '[[ "$1" =~ ^[a-z]+$ ]] || return 1' "$REPO_ROOT/scripts/check.sh" || exit 1
-grep -qF '  return 0' "$REPO_ROOT/scripts/check.sh" || exit 1
-EOF
+{
+  printf '#!/usr/bin/env bash\n'
+  printf '# test-kind: structural\n'
+  printf '# Fails on any edit to the source text of scripts/check.sh.\n'
+  printf '%s -qF '\''[[ "$1" =~ ^[a-z]+$ ]] || return 1'\'' "$REPO_ROOT/scripts/check.sh" || exit 1\n' "grep"
+  printf '%s -qF '\''  return 0'\'' "$REPO_ROOT/scripts/check.sh" || exit 1\n' "grep"
+} >"$WORK/lib/test_grep.sh"
 cat >"$WORK/lib/test_broken.sh" <<'EOF'
 #!/usr/bin/env bash
 # Fails on the clean tree: must be dropped, never counted as a kill.

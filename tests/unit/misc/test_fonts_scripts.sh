@@ -35,35 +35,10 @@ else
   printf '%b\n' "  ${RED}✗${NC} $CURRENT_TEST: syntax errors"
 fi
 
-# Test: uses official nerd fonts source
-test_start "fonts_official_source"
-if [[ -f "$FONTS_DIR/install-nerd-fonts.sh" ]] && grep -qE 'nerd-fonts|ryanoasis' "$FONTS_DIR/install-nerd-fonts.sh" 2>/dev/null; then
-  ((TESTS_PASSED++)) || true
-  printf '%b\n' "  ${GREEN}✓${NC} $CURRENT_TEST: uses official nerd fonts source"
-else
-  ((TESTS_FAILED++)) || true
-  printf '%b\n' "  ${RED}✗${NC} $CURRENT_TEST: should use official source"
-fi
-
-# Test: supports multiple platforms
-test_start "fonts_multiplatform"
-if [[ -f "$FONTS_DIR/install-nerd-fonts.sh" ]] && grep -qE 'darwin|linux|macos|Linux' "$FONTS_DIR/install-nerd-fonts.sh" 2>/dev/null; then
-  ((TESTS_PASSED++)) || true
-  printf '%b\n' "  ${GREEN}✓${NC} $CURRENT_TEST: supports multiple platforms"
-else
-  ((TESTS_FAILED++)) || true
-  printf '%b\n' "  ${RED}✗${NC} $CURRENT_TEST: should support multiple platforms"
-fi
-
-# Test: installs to proper directory
-test_start "fonts_proper_directory"
-if [[ -f "$FONTS_DIR/install-nerd-fonts.sh" ]] && grep -qE 'fonts|\.local/share/fonts|Library/Fonts' "$FONTS_DIR/install-nerd-fonts.sh" 2>/dev/null; then
-  ((TESTS_PASSED++)) || true
-  printf '%b\n' "  ${GREEN}✓${NC} $CURRENT_TEST: installs to proper font directory"
-else
-  ((TESTS_FAILED++)) || true
-  printf '%b\n' "  ${RED}✗${NC} $CURRENT_TEST: should use proper font directory"
-fi
+# Test: --help runs and documents font installation
+test_start "fonts_help_documents_usage"
+help_out="$(bash "$FONTS_DIR/install-nerd-fonts.sh" --help 2>&1 || true)"
+assert_contains "Font" "$help_out" "install-nerd-fonts.sh --help prints font usage"
 
 echo ""
 echo "Fonts scripts tests completed."

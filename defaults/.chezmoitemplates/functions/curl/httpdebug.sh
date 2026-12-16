@@ -28,30 +28,46 @@
 #
 ################################################################################
 
+_httpdebug_help() {
+  cat <<'EOF'
+httpdebug: HTTP Debugging Utility
+
+Usage:
+  httpdebug [options] [url]
+  httpdebug --help
+
+Arguments:
+  options     Additional curl options (optional).
+  url         The URL to debug.
+  --help      Displays this help menu and exits.
+
+Examples:
+  httpdebug https://example.com
+      # Debugs the HTTP request to https://example.com and displays timing info.
+
+  httpdebug -v https://example.com
+      # Debugs the HTTP request with verbose output from curl.
+
+  httpdebug --help
+      # Displays the help menu.
+EOF
+}
+
+_httpdebug_metric_desc() {
+  case "$1" in
+    "IP Address") echo "IP address of the server" ;;
+    "DNS Lookup") echo "Time to resolve the domain name to an IP address" ;;
+    "TCP Connection") echo "Time to establish a TCP connection to the server" ;;
+    "SSL Handshake") echo "Time to complete the SSL/TLS handshake (if applicable)" ;;
+    "Server Processing") echo "Time from connection to server readiness to transfer data" ;;
+    "Time to First Byte") echo "Time until the first byte of the response is received" ;;
+    "Total Time") echo "Total time for the request, including all stages" ;;
+  esac
+}
+
 httpdebug() {
-  # Display help menu
   if [[ "${1:-}" == "--help" ]]; then
-    echo "httpdebug: HTTP Debugging Utility"
-    echo
-    echo "Usage:"
-    echo "  httpdebug [options] [url]"
-    echo "  httpdebug --help"
-    echo
-    echo "Arguments:"
-    echo "  options     Additional curl options (optional)."
-    echo "  url         The URL to debug."
-    echo "  --help      Displays this help menu and exits."
-    echo
-    echo "Examples:"
-    echo "  httpdebug https://example.com"
-    echo "      # Debugs the HTTP request to https://example.com and displays timing info."
-    echo
-    echo "  httpdebug -v https://example.com"
-    echo "      # Debugs the HTTP request with verbose output from curl."
-    echo
-    echo "  httpdebug --help"
-    echo "      # Displays the help menu."
-    echo
+    _httpdebug_help
     return 0
   fi
 
@@ -85,17 +101,7 @@ Total Time: %{time_total}\n")
   echo "$curl_output" | while IFS= read -r line; do
     metric=$(echo "$line" | awk -F: '{print $1}')
     value=$(echo "$line" | awk -F: '{print $2}' | xargs)
-    description=""
-
-    case "$metric" in
-      "IP Address") description="IP address of the server" ;;
-      "DNS Lookup") description="Time to resolve the domain name to an IP address" ;;
-      "TCP Connection") description="Time to establish a TCP connection to the server" ;;
-      "SSL Handshake") description="Time to complete the SSL/TLS handshake (if applicable)" ;;
-      "Server Processing") description="Time from connection to server readiness to transfer data" ;;
-      "Time to First Byte") description="Time until the first byte of the response is received" ;;
-      "Total Time") description="Total time for the request, including all stages" ;;
-    esac
+    description="$(_httpdebug_metric_desc "$metric")"
 
     if [[ "$metric" == "IP Address" ]]; then
       printf "%-25s %-25s %-45s\n" "$metric" "$value" "$description"

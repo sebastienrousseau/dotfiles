@@ -23,6 +23,25 @@
 #
 ################################################################################
 
+_genpass_clipboard() {
+  local password="$1" entry cmd label
+  for entry in "cb:" "pbcopy: (macOS)" "wl-copy: (Linux with Wayland)" "clip.exe: (Windows)"; do
+    cmd="${entry%%:*}"
+    label="${entry#*:}"
+    if command -v "$cmd" &>/dev/null; then
+      echo -n "${password}" | "$cmd"
+      echo "[INFO] Password copied to clipboard${label}."
+      return 0
+    fi
+  done
+  if command -v xclip &>/dev/null; then
+    echo -n "${password}" | xclip -selection clipboard
+    echo "[INFO] Password copied to clipboard (Linux)."
+    return 0
+  fi
+  echo "[WARNING] Clipboard tool not found. Password not copied to clipboard."
+}
+
 genpass() {
   # Display help menu
   if [[ "$1" == "--help" ]]; then
@@ -88,24 +107,6 @@ EOF
   echo "[INFO] Generated password: ${password}"
 
   # Copy to clipboard if possible
-  if command -v cb &>/dev/null; then
-    echo -n "${password}" | cb
-    echo "[INFO] Password copied to clipboard."
-  elif command -v pbcopy &>/dev/null; then
-    echo -n "${password}" | pbcopy
-    echo "[INFO] Password copied to clipboard (macOS)."
-  elif command -v xclip &>/dev/null; then
-    echo -n "${password}" | xclip -selection clipboard
-    echo "[INFO] Password copied to clipboard (Linux)."
-  elif command -v wl-copy &>/dev/null; then
-    echo -n "${password}" | wl-copy
-    echo "[INFO] Password copied to clipboard (Linux with Wayland)."
-  elif command -v clip.exe &>/dev/null; then
-    echo -n "${password}" | clip.exe
-    echo "[INFO] Password copied to clipboard (Windows)."
-  else
-    echo "[WARNING] Clipboard tool not found. Password not copied to clipboard."
-  fi
-
+  _genpass_clipboard "${password}"
   return 0
 }

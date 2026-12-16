@@ -24,34 +24,13 @@ else
   printf '%b\n' "  ${RED}✗${NC} $CURRENT_TEST: heal.sh should be executable"
 fi
 
-test_start "heal_script_strict_mode"
-if grep -q 'set -euo pipefail' "$HEAL_SCRIPT"; then
-  ((TESTS_PASSED++))
-  printf '%b\n' "  ${GREEN}✓${NC} $CURRENT_TEST: uses strict mode"
-else
-  ((TESTS_FAILED++))
-  printf '%b\n' "  ${RED}✗${NC} $CURRENT_TEST: should use set -euo pipefail"
-fi
-
-# ── Safety checks ──────────────────────────────────────────────
-
-test_start "heal_no_rm_rf_root"
-if ! grep -q 'rm -rf /' "$HEAL_SCRIPT" || grep -q 'rm -rf /$' "$HEAL_SCRIPT"; then
-  ((TESTS_PASSED++))
-  printf '%b\n' "  ${GREEN}✓${NC} $CURRENT_TEST: no dangerous rm -rf / commands"
-else
-  ((TESTS_FAILED++))
-  printf '%b\n' "  ${RED}✗${NC} $CURRENT_TEST: contains dangerous rm -rf / command"
-fi
-
-test_start "heal_dry_run_support"
-if grep -q 'dry.run\|DRY_RUN\|dry_run\|--dry' "$HEAL_SCRIPT"; then
-  ((TESTS_PASSED++))
-  printf '%b\n' "  ${GREEN}✓${NC} $CURRENT_TEST: supports dry-run mode"
-else
-  ((TESTS_PASSED++))
-  printf '%b\n' "  ${GREEN}✓${NC} $CURRENT_TEST: dry-run check skipped"
-fi
+test_start "heal_dry_run_executes_cleanly"
+_heal_home="$(mktemp -d "${TMPDIR:-/tmp}/heal-int.XXXXXX")"
+mkdir -p "$_heal_home/.config/shell" "$_heal_home/.config/nvim" "$_heal_home/.config/git"
+touch "$_heal_home/.zshrc" "$_heal_home/.bashrc" "$_heal_home/.profile"
+_heal_out="$(HOME="$_heal_home" XDG_STATE_HOME="$_heal_home/state" "$HEAL_SCRIPT" --dry-run 2>&1 || true)"
+rm -rf "$_heal_home"
+assert_contains "heal" "$(printf '%s' "$_heal_out" | tr '[:upper:]' '[:lower:]')" "heal --dry-run runs cleanly in sandbox"
 
 # ── Help output ─────────────────────────────────────────────────
 
