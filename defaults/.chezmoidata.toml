@@ -12,7 +12,7 @@ machine = ""
 # The standards clone, relative to $HOME: the canonical AGENTS.md and its
 # siblings, and standards-sync's first source. When it exists, ~/Code's
 # copies are symlinks into it (install/migrate/link-standards.sh).
-standards_repo = "Code/Public/Other/standards"
+standards_repo = "Code/Public/Python/standards"
 
 # Visual theme. `theme_family` is the wallpaper/palette family and
 # `theme_mode = "auto"` follows the operating-system appearance. `theme` is
@@ -193,22 +193,22 @@ tpm_commit = "7bdb7ca33c9cc6440a600202b50142f401b6fe21" # pragma: allowlist secr
 # minimum_release_age = "0s", so `dot system update` proposes a new
 # first-party release at once).
 [ai_tools]
-"codex" = "0.170.0"
-"npm:@github/copilot" = "1.0.121"
-"npm:autohand-cli" = "0.9.11"
-"npm:@qwen-code/qwen-code" = "0.28.0"
+"codex" = "0.175.0"
+"npm:@github/copilot" = "1.0.124"
+"npm:autohand-cli" = "0.9.14"
+"npm:@qwen-code/qwen-code" = "0.29.8"
 "npm:@continuedev/cli" = "1.5.47"
-"npm:cline" = "3.0.74"
-"aqua:charmbracelet/crush" = "0.101.0"
+"npm:cline" = "3.0.76"
+"aqua:charmbracelet/crush" = "0.105.0"
 "pipx:aider-chat" = "0.86.2"
-"aqua:ollama/ollama" = "0.40.21"
+"aqua:ollama/ollama" = "0.40.22"
 "opencode" = "1.19.6"
 "github:sebastienrousseau/corralctl" = "0.0.66"
-"github:sebastienrousseau/passmcp" = "0.0.10"
-"github:sebastienrousseau/passmcp-graph" = "0.0.10"
-"github:sebastienrousseau/passmcp-lsp" = "0.0.10"
-"github:sebastienrousseau/passmcp-server" = "0.0.10"
-"github:sebastienrousseau/draft" = "0.0.58"
+"github:sebastienrousseau/passmcp" = "0.0.11"
+"github:sebastienrousseau/passmcp-graph" = "0.0.11"
+"github:sebastienrousseau/passmcp-lsp" = "0.0.11"
+"github:sebastienrousseau/passmcp-server" = "0.0.11"
+"github:sebastienrousseau/draft" = "0.0.59"
 "aqua:herdrdev/herdr" = "0.9.5"
 
 # ============================================================================

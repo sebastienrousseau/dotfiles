@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: Apache-2.0 OR MIT
 # Copyright (c) 2015-2026 Sebastien Rousseau
+# test-kind: structural
 # Regression for: GH-1018
 # shellcheck disable=SC1090,SC1091,SC2034
 #
@@ -45,8 +46,8 @@ TEMPLATE="${TEMPLATE:-$REPO_ROOT/defaults/run_before_macos-icloud-symlinks.sh.tm
 RENDERED="$(mktemp -t icloud-regr.XXXXXX 2>/dev/null || mktemp)"
 trap 'rm -f "$RENDERED"' EXIT
 sed -e '/^{{- if eq \.chezmoi\.os "darwin" -}}$/d' \
-    -e '/^{{- end -}}$/d' \
-    "$TEMPLATE" > "$RENDERED"
+  -e '/^{{- end -}}$/d' \
+  "$TEMPLATE" >"$RENDERED"
 
 _new_sandbox() {
   local sb
@@ -89,14 +90,14 @@ test_start "icloud_never_touches_non_empty_dir"
 _new_sandbox >/dev/null
 mkdir -p "$ICLOUD/Documents"
 mkdir -p "$HOME/Documents"
-echo "CANARY-DO-NOT-DELETE" > "$HOME/Documents/canary.txt"
+echo "CANARY-DO-NOT-DELETE" >"$HOME/Documents/canary.txt"
 mkdir -p "$HOME/Documents/deep/nested/dir"
-echo "also-canary" > "$HOME/Documents/deep/nested/dir/file.txt"
+echo "also-canary" >"$HOME/Documents/deep/nested/dir/file.txt"
 bash "$RENDERED" >/dev/null 2>&1 || true
-if [[ -f "$HOME/Documents/canary.txt" ]] \
-   && [[ "$(cat "$HOME/Documents/canary.txt")" == "CANARY-DO-NOT-DELETE" ]] \
-   && [[ -f "$HOME/Documents/deep/nested/dir/file.txt" ]] \
-   && [[ ! -L "$HOME/Documents" ]]; then
+if [[ -f "$HOME/Documents/canary.txt" ]] &&
+  [[ "$(cat "$HOME/Documents/canary.txt")" == "CANARY-DO-NOT-DELETE" ]] &&
+  [[ -f "$HOME/Documents/deep/nested/dir/file.txt" ]] &&
+  [[ ! -L "$HOME/Documents" ]]; then
   TESTS_PASSED=$((TESTS_PASSED + 1))
   printf '  \033[0;32m✓\033[0m %s: canary preserved\n' "$CURRENT_TEST"
 else
@@ -110,10 +111,10 @@ fi
 test_start "icloud_never_touches_regular_file"
 _new_sandbox >/dev/null
 mkdir -p "$ICLOUD/Public"
-echo "regular-file-canary" > "$HOME/Public"
+echo "regular-file-canary" >"$HOME/Public"
 bash "$RENDERED" >/dev/null 2>&1 || true
-if [[ -f "$HOME/Public" ]] && [[ ! -L "$HOME/Public" ]] \
-   && [[ "$(cat "$HOME/Public")" == "regular-file-canary" ]]; then
+if [[ -f "$HOME/Public" ]] && [[ ! -L "$HOME/Public" ]] &&
+  [[ "$(cat "$HOME/Public")" == "regular-file-canary" ]]; then
   TESTS_PASSED=$((TESTS_PASSED + 1))
   printf '  \033[0;32m✓\033[0m %s\n' "$CURRENT_TEST"
 else
@@ -192,7 +193,7 @@ test_start "icloud_source_has_no_destructive_operations"
 # Strip comments (leading #) and _log messages before checking.
 body=$(grep -vE '^\s*#' "$TEMPLATE" | grep -vE '^\s*_log ')
 bad_ops=()
-echo "$body" | grep -qE 'rm -rf'   && bad_ops+=("rm -rf")
+echo "$body" | grep -qE 'rm -rf' && bad_ops+=("rm -rf")
 echo "$body" | grep -qE '^\s*mv\s' && bad_ops+=("mv")
 echo "$body" | grep -qE '^\s*chmod\s' && bad_ops+=("chmod")
 echo "$body" | grep -qE '^\s*chown\s' && bad_ops+=("chown")

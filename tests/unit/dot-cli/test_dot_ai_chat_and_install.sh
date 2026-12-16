@@ -13,6 +13,8 @@
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="${REPO_ROOT:-$(cd "$SCRIPT_DIR/../../.." && pwd)}"
 source "$SCRIPT_DIR/../../framework/assertions.sh"
+source "$SCRIPT_DIR/../../framework/ai_pins.sh"
+CODEX_PIN="$(ai_tool_pin codex)"
 source "$SCRIPT_DIR/../../framework/coverage_helpers.sh"
 source "$SCRIPT_DIR/../../framework/module_fixture.sh"
 
@@ -82,7 +84,7 @@ chmod +x "$FX/stubs/brew"
 export BREW_LOG="$FX/brew.log" MISE_LOG="$FX/mise.log" MISE_STUB="$FX/mise-stub" STUB_DIR="$FX/stubs"
 ai_run ai install codex --yes
 assert_contains "brew install mise" "$(cat "$FX/brew.log" 2>/dev/null)" "mise is installed with consent"
-assert_contains "mise use -g codex@0.170.0" "$(cat "$FX/mise.log" 2>/dev/null)" \
+assert_contains "mise use -g codex@$CODEX_PIN" "$(cat "$FX/mise.log" 2>/dev/null)" \
   "then the tool installs through it"
 assert_equals "0" "$DOT_FIXTURE_RC" "the install succeeds"
 rm -f "$FX/stubs/brew" "$FX/stubs/mise"

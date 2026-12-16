@@ -21,60 +21,38 @@
 
 set -euo pipefail
 
+_preamble_path_exempt() {
+  case "$1" in
+    tests/* | \
+      .chezmoitemplates/aliases/* | .chezmoitemplates/functions/* | .chezmoitemplates/paths/* | \
+      defaults/.chezmoitemplates/aliases/* | defaults/.chezmoitemplates/functions/* | defaults/.chezmoitemplates/paths/* | \
+      dot_local/bin/executable_dot_completion | defaults/dot_local/bin/executable_dot_completion)
+      return 0
+      ;;
+  esac
+  return 1
+}
+
 check_one() {
   local f="$1"
-
   [[ -f "$f" ]] || return 0
 
   local shebang
   shebang="$(head -1 "$f" 2>/dev/null || true)"
-
-  # Only check files with a bash or sh shebang.
   case "$shebang" in
-    *bash*) ;;
-    *sh) ;;
+    *bash* | *sh) ;;
     *) return 0 ;;
   esac
 
-  # Skip files declaring themselves as sourced libraries or opting out.
   if grep -Eq '^# *(Sourced by |preamble:skip|shellcheck source-only)' < <(head -15 "$f"); then
     return 0
   fi
+  _preamble_path_exempt "$f" && return 0
 
-  # Skip the test suite — tests are sourced by tests/framework/test_runner.sh
-  # which manages shell options for its children.
-  case "$f" in
-    tests/*) return 0 ;;
-    # Bulk-sourced fragments. These directories contain hundreds of
-    # alias / function / PATH snippets that are sourced into the
-    # caller's shell context — adding `set -e` locally would corrupt
-    # the caller. Path-skipped en masse rather than annotated per-file
-    # (would be 300+ marker comments).
-    .chezmoitemplates/aliases/*) return 0 ;;
-    .chezmoitemplates/functions/*) return 0 ;;
-    .chezmoitemplates/paths/*) return 0 ;;
-    # Post-Phase-4b (v0.2.503) the same trees live under defaults/.
-    defaults/.chezmoitemplates/aliases/*) return 0 ;;
-    defaults/.chezmoitemplates/functions/*) return 0 ;;
-    defaults/.chezmoitemplates/paths/*) return 0 ;;
-    # dot_config/shell/* and lib/dot/* are also sourced but
-    # have explicit `# Sourced by` headers as of #854 (defense in
-    # depth — the lint also accepts them on header alone).
-    dot_local/bin/executable_dot_completion) return 0 ;; # zsh completion, sourced into shell
-    defaults/dot_local/bin/executable_dot_completion) return 0 ;;
-  esac
-
-  # Required preamble lives within the first 50 lines (after optional docstring).
-  local preamble_re
-  case "$shebang" in
-    *bash*)
-      preamble_re='^[[:space:]]*set[[:space:]]+-([eu]+o[[:space:]]+pipefail|euo[[:space:]]+pipefail|eu[[:space:]]*$)'
-      ;;
-    *sh)
-      preamble_re='^[[:space:]]*set[[:space:]]+-eu[o]?'
-      ;;
-  esac
-
+  local preamble_re='^[[:space:]]*set[[:space:]]+-eu[o]?'
+  if [[ "$shebang" == *bash* ]]; then
+    preamble_re='^[[:space:]]*set[[:space:]]+-([eu]+o[[:space:]]+pipefail|euo[[:space:]]+pipefail|eu[[:space:]]*$)'
+  fi
   if ! grep -Eq "$preamble_re" < <(head -50 "$f"); then
     echo "MISSING preamble: $f"
     return 1

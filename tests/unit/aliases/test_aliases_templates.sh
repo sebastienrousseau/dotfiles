@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: Apache-2.0 OR MIT
 # Copyright (c) 2015-2026 Sebastien Rousseau
+# test-kind: structural
 # shellcheck disable=SC1090,SC1091,SC2034
 # Unit tests for alias templates
 
@@ -29,11 +30,11 @@ fi
 # Test: all alias files have valid syntax
 test_start "aliases_all_valid_syntax"
 invalid=0
-for script in $(find "$ALIASES_DIR" -name "*.sh" 2>/dev/null); do
+while IFS= read -r script; do
   if ! bash -n "$script" 2>/dev/null; then
     ((invalid++))
   fi
-done
+done < <(find "$ALIASES_DIR" -name "*.sh" 2>/dev/null)
 if [[ "$invalid" -eq 0 ]]; then
   ((TESTS_PASSED++)) || true
   printf '%b\n' "  ${GREEN}✓${NC} $CURRENT_TEST: all alias files valid"

@@ -33,10 +33,8 @@ if ! declare -f log_error >/dev/null 2>&1; then
   unset _logout_dir
 fi
 
-logout() {
-  # Display help menu
-  if [[ "${1:-}" == "--help" ]]; then
-    cat <<'EOH'
+_logout_help() {
+  cat <<'EOH'
 Cross-Platform Logout Utility (logout)
 
 Description:
@@ -62,39 +60,17 @@ Notes:
   - Requires administrative privileges for some systems (Linux/Windows).
   - May prompt for a password depending on system settings.
 EOH
-    return 0
-  fi
+}
 
-  # Check if the user passed --force
-  local force=false
-  if [[ "${1:-}" == "--force" ]]; then
-    force=true
-  fi
-
-  # Prompt for confirmation if not forced
-  if [[ "$force" == false ]]; then
-    echo "Are you sure you want to log out? (y/n):"
-    read -r response
-    case "$response" in
-      [Yy]*) ;;
-      *)
-        log_info "Logout canceled."
-        return 0
-        ;;
-    esac
-  fi
-
-  # Detect operating system
-  local os
-  os=$(uname | tr '[:upper:]' '[:lower:]')
-
+_logout_os() {
+  local os="$1"
   case "$os" in
     "darwin")
       log_info "Logging out from macOS..."
-      if ! osascript -e 'tell application "System Events" to log out'; then
+      osascript -e 'tell application "System Events" to log out' || {
         log_error "Failed to log out using AppleScript. Try logging out manually."
         return 1
-      fi
+      }
       ;;
     "linux")
       log_info "Logging out from Linux..."
@@ -109,16 +85,37 @@ EOH
       ;;
     "msys" | "cygwin" | "mingw"*)
       log_info "Logging out from Windows..."
-      if ! shutdown /l; then
+      shutdown /l || {
         log_error "Failed to log out from Windows. Try logging out manually."
         return 1
-      fi
+      }
       ;;
     *)
       log_error "Unsupported operating system: $os"
       return 1
       ;;
   esac
+}
 
-  return 0
+logout() {
+  if [[ "${1:-}" == "--help" ]]; then
+    _logout_help
+    return 0
+  fi
+
+  if [[ "${1:-}" != "--force" ]]; then
+    echo "Are you sure you want to log out? (y/n):"
+    read -r response
+    case "$response" in
+      [Yy]*) ;;
+      *)
+        log_info "Logout canceled."
+        return 0
+        ;;
+    esac
+  fi
+
+  local os
+  os=$(uname | tr '[:upper:]' '[:lower:]')
+  _logout_os "$os"
 }

@@ -87,7 +87,9 @@ for search engines, and how all of it is checked. Part 1 is the rule; part
    `concat("https://{{DOMAIN}}", http.request.uri.path, "/")`.
 
 Rules 3 and 4 turn the Worker's 307s into one permanent 301, so search
-engines consolidate on one URL.
+engines consolidate on one URL. Rule 4 cannot tell a directory from a
+missing page, so a missing path without an extension also takes one 301
+to its slash form before the 404; search engines treat that as a 404.
 
 **Headers, cache and security**
 
@@ -180,7 +182,7 @@ redirect-following in your curl config for hop checks (`--max-redirs 0`).
 | index.html | `curl -sI --max-redirs 0 https://{{DOMAIN}}/x/index.html` | `301` to `/x/` |
 | Trailing slash | `curl -sI --max-redirs 0 https://{{DOMAIN}}/x` | `301` to `/x/` |
 | Retired paths | `curl -sI --max-redirs 0 https://{{DOMAIN}}/old/` | `301` to the replacement |
-| 404 | `curl -s -o /dev/null -w '%{http_code}' https://{{DOMAIN}}/no-such-page` | `404`, the site's own page |
+| 404 | `curl -sL -o /dev/null -w '%{http_code} %{num_redirects}' https://{{DOMAIN}}/no-such-page` | `404` after at most one redirect (rule 4's 301), the site's own page |
 | DNSSEC | `dig +dnssec {{DOMAIN}} @1.1.1.1` | `ad` flag set |
 | Mail lockdown | `dig TXT {{DOMAIN}}`, `dig TXT _dmarc.{{DOMAIN}}`, `dig MX {{DOMAIN}}` | `-all`, `p=reject`, `0 .` |
 | security.txt | `curl -s https://{{DOMAIN}}/.well-known/security.txt` | all five fields, `Expires` in the future |

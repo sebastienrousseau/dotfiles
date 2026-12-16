@@ -35,7 +35,6 @@
   18   18   21.4   43     0 defaults/.chezmoitemplates/functions/files/rd.sh::rd
   35   26   36.7  124     0 defaults/.chezmoitemplates/functions/interactive/matrix.sh::matrix
   14   37   34.8   79     0 defaults/.chezmoitemplates/functions/misc/caffeine.sh::caffeine_start_daemon
-  12   14   18.2   72     0 defaults/.chezmoitemplates/functions/misc/logout.sh::logout
   25   32   38.5  127     0 defaults/.chezmoitemplates/functions/security/keygen.sh::keygen
   13   22   37.8   84   100 defaults/.chezmoitemplates/functions/system/sysinfo.sh::<top>
   14   19   22.0   53    67 defaults/dot_local/bin/executable_b64::<top>
@@ -51,7 +50,6 @@
   14   13   16.7   32    44 defaults/dot_local/bin/executable_kill-port::<top>
   11   13   15.4   63    93 defaults/dot_local/bin/executable_lorem::<top>
   18   20   24.7   84   100 defaults/dot_local/bin/executable_regex::<top>
-  17    1    5.5   23     0 defaults/dot_local/bin/executable_tmux-ai::provider_label
   13   21   27.2   38     0 defaults/dot_local/bin/executable_tmux-sessionizer::build_list
   18   17   21.1  141   141 defaults/dot_local/bin/executable_tour::<top>
   17   19   19.9   36     0 install/lib/installers.sh::archive_paths_are_safe
@@ -63,14 +61,11 @@
   20   18   30.8   57     0 lib/dot/ui.sh::ui_pick
    7   11   40.0   50     0 lib/dot/ui.sh::ui_run_cmd
   16   19   29.6   38     0 lib/dot/ui.sh::ui_steps_begin
-  16   12   25.4   50     0 lib/dot/ui.sh::ui_table_end
   12   11   35.2   53     0 lib/dot/verified-download.sh::download_verified_asset
    9    8   32.9   46     0 lib/dot/verified-download.sh::download_verified_script
    1    0    1.0    1   517 plugins/agent/libexec/agent.sh::<top>
-  16    5   25.7   27     0 plugins/agent/libexec/agent.sh::cmd_mode
   18   21   42.8  161     0 plugins/agent/libexec/agents.sh::cmd_agents
   31   16   27.7   25     0 plugins/ai/libexec/ai/ai-commands.sh::_ai_invoke_provider
-  12   11   23.7   24     0 plugins/ai/libexec/ai/ai-commands.sh::cmd_ai_install
   11   10   33.7   42     0 plugins/cli/libexec/registry.sh::_registry_install
   33   34   43.5  123     0 plugins/cli/libexec/registry.sh::cmd_registry
   22   21   28.7  102     0 plugins/config/libexec/init.sh::cmd_init
@@ -80,7 +75,6 @@
   23   19   31.2  148     0 plugins/tool/libexec/env-emit.sh::dot_env_emit
   23   21   25.3   84     0 plugins/tool/libexec/tool.sh::apply_template_security_baseline
   17   26   28.3   77     0 plugins/tool/libexec/tool.sh::cmd_env_mise
-  11   18   17.4   55     0 plugins/tool/libexec/tool.sh::cmd_tools
   22   22   36.8  109   109 scripts/diagnostics/attest-verify.sh::<top>
   13   11   27.4   73   292 scripts/diagnostics/benchmark.sh::<top>
   15   17   31.0   60     0 scripts/diagnostics/benchmark.sh::render_waterfall
@@ -99,7 +93,6 @@
   15   15   31.5   55     0 scripts/ops/heal-tools.sh::install_package
   13   15   26.2   66   166 scripts/ops/heal.sh::<top>
   16   15   36.5  102     0 scripts/ops/release.sh::main
-  13   18   22.8   58     0 scripts/ops/rollback.sh::git_reset
   35   33   45.3  100     0 scripts/ops/rollback.sh::main
   15   21   30.8   50     0 scripts/ops/rollback.sh::perform_rollback
   23   22   37.5   57     0 scripts/ops/rollback.sh::restore_file
@@ -107,7 +100,6 @@
   11   12   30.8   89    89 scripts/qa/scorecard-snapshot.sh::<top>
   13   12   30.1   45    63 scripts/security/check-disclosure-key-expiry.sh::<top>
   11   22   23.6   48    48 scripts/security/encryption-check.sh::<top>
-  12   15   22.4   29     0 scripts/security/enforce-policies.sh::check_file_permissions
   12   14   39.6   56     0 scripts/security/enforce-policies.sh::main
   15   23   30.5   50     0 scripts/security/enforce-policies.sh::scan_secrets
   13   21   15.2   49    49 scripts/security/lock-configs.sh::<top>
@@ -123,7 +115,6 @@
   14   11   23.6   45    93 tools/ci/check-copyright-headers.sh::<top>
   16   18   35.6   52    52 tools/ci/check-fuzz-harness-self-contained.sh::<top>
   13   15   25.8   36    41 tools/ci/check-remote-installers.sh::<top>
-  18    7   15.4   38     0 tools/ci/check-shell-preamble.sh::check_one
   12   15   28.1   42    42 tools/ci/lint-reusable-pins.sh::<top>
   19   17   33.4   59    59 tools/ci/normalize-spdx-headers.sh::<top>
   14   12   24.3   65  1075 tools/docs/build-manual.sh::<top>

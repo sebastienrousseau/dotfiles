@@ -244,8 +244,24 @@ cmd_ai_query() {
 # cmd_ai_install [all|<tool>] [--yes] — install missing roster tools, or one.
 # Prerequisites (mise, curl) are offered first; a bulk install asks once for
 # the whole list. Non-zero when any tool failed to install.
+_ai_install_batch() {
+  local b rc failed=0
+  for b in "$@"; do
+    rc=0
+    ai_install_tool "$b" "$b" || rc=$?
+    ai_install_report "$b" "$b" "$rc"
+    [[ "$rc" == 0 ]] || failed=$((failed + 1))
+  done
+  rm -f "${AI_STATUS_CACHE_FILE:-}" 2>/dev/null || true
+  if [[ "$failed" != 0 ]]; then
+    ui_err "AI roster" "$failed tool(s) not installed"
+    return 1
+  fi
+  ui_ok "Done" "run 'dot ai tools' to verify"
+}
+
 cmd_ai_install() {
-  local target="" arg failed=0 b rc
+  local target="" arg
   local -a todo=()
   dot_apply_yes_flag "$@"
   for arg in "$@"; do [[ "$arg" == -* ]] || target="${target:-$arg}"; done
@@ -255,18 +271,7 @@ cmd_ai_install() {
     ui_info "AI roster" "nothing installed — rerun with --yes, or: dot ai install <tool>"
     return 0
   fi
-  for b in "${todo[@]}"; do
-    rc=0
-    ai_install_tool "$b" "$b" || rc=$?
-    ai_install_report "$b" "$b" "$rc"
-    [[ "$rc" == 0 ]] || failed=$((failed + 1))
-  done
-  rm -f "${AI_STATUS_CACHE_FILE:-}" 2>/dev/null || true
-  [[ "$failed" == 0 ]] || {
-    ui_err "AI roster" "$failed tool(s) not installed"
-    return 1
-  }
-  ui_ok "Done" "run 'dot ai tools' to verify"
+  _ai_install_batch "${todo[@]}"
 }
 
 # _ai_install_todo <all|tool>: fill the caller's todo with what is missing.

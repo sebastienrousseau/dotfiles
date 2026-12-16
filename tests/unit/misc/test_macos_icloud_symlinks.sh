@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: Apache-2.0 OR MIT
 # Copyright (c) 2015-2026 Sebastien Rousseau
+# test-kind: structural
 #
 # Exhaustive behavioural + safety tests for
 # defaults/run_before_macos-icloud-symlinks.sh.tmpl.
@@ -52,8 +53,8 @@ RENDERED="$(mktemp -t icloud-render.XXXXXX)"
 CAPTURED_LOG_FILE="$(mktemp -t icloud-capture.XXXXXX)"
 trap 'rm -f "$RENDERED" "$CAPTURED_LOG_FILE"' EXIT
 sed -e '/^{{- if eq \.chezmoi\.os "darwin" -}}$/d' \
-    -e '/^{{- end -}}$/d' \
-    "$TEMPLATE" > "$RENDERED"
+  -e '/^{{- end -}}$/d' \
+  "$TEMPLATE" >"$RENDERED"
 
 # ---------------------------------------------------------------------------
 # _new_sandbox — fresh $HOME per test. Sets iCloud root as a real
@@ -77,7 +78,7 @@ _run_script() {
   local out
   out="$(bash "$RENDERED" 2>&1)"
   local rc=$?
-  printf '%s\n' "$out" >> "$CAPTURED_LOG_FILE"
+  printf '%s\n' "$out" >>"$CAPTURED_LOG_FILE"
   printf '%s\n' "$out"
   return "$rc"
 }
@@ -86,7 +87,7 @@ _run_script_with_env() {
   local out
   out="$(env "$@" bash "$RENDERED" 2>&1)"
   local rc=$?
-  printf '%s\n' "$out" >> "$CAPTURED_LOG_FILE"
+  printf '%s\n' "$out" >>"$CAPTURED_LOG_FILE"
   printf '%s\n' "$out"
   return "$rc"
 }
@@ -158,15 +159,15 @@ test_start "refuses_to_touch_non_empty_dir"
 _new_sandbox >/dev/null
 mkdir -p "$ICLOUD/Documents"
 mkdir -p "$HOME/Documents"
-echo "IRREPLACEABLE USER DATA" > "$HOME/Documents/thesis.txt"
+echo "IRREPLACEABLE USER DATA" >"$HOME/Documents/thesis.txt"
 mkdir -p "$HOME/Documents/subdir"
-echo "more data" > "$HOME/Documents/subdir/notes.md"
+echo "more data" >"$HOME/Documents/subdir/notes.md"
 out="$(_run_script)"
-if [[ -f "$HOME/Documents/thesis.txt" ]] \
-   && [[ "$(cat "$HOME/Documents/thesis.txt")" == "IRREPLACEABLE USER DATA" ]] \
-   && [[ -f "$HOME/Documents/subdir/notes.md" ]] \
-   && [[ ! -L "$HOME/Documents" ]] \
-   && [[ "$out" == *"refusing"* ]]; then
+if [[ -f "$HOME/Documents/thesis.txt" ]] &&
+  [[ "$(cat "$HOME/Documents/thesis.txt")" == "IRREPLACEABLE USER DATA" ]] &&
+  [[ -f "$HOME/Documents/subdir/notes.md" ]] &&
+  [[ ! -L "$HOME/Documents" ]] &&
+  [[ "$out" == *"refusing"* ]]; then
   ((TESTS_PASSED++)) || true
   printf '  \033[0;32m✓\033[0m %s: user data preserved, symlink not created\n' "$CURRENT_TEST"
 else
@@ -192,7 +193,7 @@ test_start "refuses_when_target_has_hidden_git_dir"
 _new_sandbox >/dev/null
 mkdir -p "$ICLOUD/Documents"
 mkdir -p "$HOME/Documents/.git/objects"
-echo "chain content" > "$HOME/Documents/.git/HEAD"
+echo "chain content" >"$HOME/Documents/.git/HEAD"
 _run_script >/dev/null
 if [[ ! -L "$HOME/Documents" ]] && [[ -f "$HOME/Documents/.git/HEAD" ]]; then
   ((TESTS_PASSED++)) || true
@@ -228,10 +229,10 @@ fi
 test_start "refuses_when_target_is_regular_file"
 _new_sandbox >/dev/null
 mkdir -p "$ICLOUD/Public"
-echo "hello" > "$HOME/Public"
+echo "hello" >"$HOME/Public"
 _run_script >/dev/null
-if [[ -f "$HOME/Public" ]] && [[ ! -L "$HOME/Public" ]] \
-   && [[ "$(cat "$HOME/Public")" == "hello" ]]; then
+if [[ -f "$HOME/Public" ]] && [[ ! -L "$HOME/Public" ]] &&
+  [[ "$(cat "$HOME/Public")" == "hello" ]]; then
   ((TESTS_PASSED++)) || true
   printf '  \033[0;32m✓\033[0m %s\n' "$CURRENT_TEST"
 else
@@ -273,7 +274,7 @@ fi
 # ---------------------------------------------------------------------------
 test_start "skips_when_icloud_source_is_regular_file"
 _new_sandbox >/dev/null
-echo "not a directory" > "$ICLOUD/Music"
+echo "not a directory" >"$ICLOUD/Music"
 out="$(_run_script)"
 if [[ ! -L "$HOME/Music" ]] && [[ "$out" == *"source exists but is not a directory"* ]]; then
   ((TESTS_PASSED++)) || true
@@ -359,9 +360,9 @@ test_start "dry_run_when_target_missing_takes_no_action"
 _new_sandbox >/dev/null
 mkdir -p "$ICLOUD/Documents"
 out="$(_run_script_with_env DOTFILES_ICLOUD_DRY_RUN=1)"
-if [[ ! -e "$HOME/Documents" ]] \
-   && [[ "$out" == *"DRY-RUN"* ]] \
-   && [[ "$out" == *"would create symlink"* ]]; then
+if [[ ! -e "$HOME/Documents" ]] &&
+  [[ "$out" == *"DRY-RUN"* ]] &&
+  [[ "$out" == *"would create symlink"* ]]; then
   ((TESTS_PASSED++)) || true
   printf '  \033[0;32m✓\033[0m %s\n' "$CURRENT_TEST"
 else
@@ -378,8 +379,8 @@ _new_sandbox >/dev/null
 mkdir -p "$ICLOUD/Music"
 mkdir -p "$HOME/Music"
 out="$(_run_script_with_env DOTFILES_ICLOUD_DRY_RUN=1)"
-if [[ -d "$HOME/Music" ]] && [[ ! -L "$HOME/Music" ]] \
-   && [[ "$out" == *"would rmdir empty target"* ]]; then
+if [[ -d "$HOME/Music" ]] && [[ ! -L "$HOME/Music" ]] &&
+  [[ "$out" == *"would rmdir empty target"* ]]; then
   ((TESTS_PASSED++)) || true
   printf '  \033[0;32m✓\033[0m %s\n' "$CURRENT_TEST"
 else
@@ -399,10 +400,10 @@ mkdir -p "$HOME/Movies"
 # Make $HOME non-writable — rmdir needs write on parent
 chmod 555 "$HOME"
 out="$(_run_script 2>&1)" || true
-chmod 755 "$HOME"   # always restore, even if test fails
+chmod 755 "$HOME" # always restore, even if test fails
 # Post-condition: no symlink created, dir still exists
-if [[ -d "$HOME/Movies" ]] && [[ ! -L "$HOME/Movies" ]] \
-   && { [[ "$out" == *"rmdir of empty dir failed"* ]] || [[ "$out" == *"race"* ]]; }; then
+if [[ -d "$HOME/Movies" ]] && [[ ! -L "$HOME/Movies" ]] &&
+  { [[ "$out" == *"rmdir of empty dir failed"* ]] || [[ "$out" == *"race"* ]]; }; then
   ((TESTS_PASSED++)) || true
   printf '  \033[0;32m✓\033[0m %s\n' "$CURRENT_TEST"
 else
@@ -539,40 +540,64 @@ _new_sandbox >/dev/null
 # Public: iCloud source + regular file → skip
 mkdir -p "$ICLOUD/Documents"
 mkdir -p "$HOME/Documents"
-echo "user data" > "$HOME/Documents/keep.txt"
+echo "user data" >"$HOME/Documents/keep.txt"
 
 mkdir -p "$ICLOUD/Downloads"
-mkdir -p "$HOME/Downloads"   # empty
+mkdir -p "$HOME/Downloads" # empty
 
 mkdir -p "$ICLOUD/Movies"
-ln -s "$ICLOUD/Movies" "$HOME/Movies"   # already linked
+ln -s "$ICLOUD/Movies" "$HOME/Movies" # already linked
 
-mkdir -p "$ICLOUD/Music"    # target missing
+mkdir -p "$ICLOUD/Music" # target missing
 
 mkdir -p "$ICLOUD/Pictures"
 mkdir -p "$HOME/user-pics"
 ln -s "$HOME/user-pics" "$HOME/Pictures"
 
 mkdir -p "$ICLOUD/Public"
-echo "content" > "$HOME/Public"
+echo "content" >"$HOME/Public"
 
 out="$(_run_script)"
 pass=1
 # Desktop: no source → not linked
-[[ -L "$HOME/Desktop" ]] && { echo "  Desktop unexpectedly linked"; pass=0; }
+[[ -L "$HOME/Desktop" ]] && {
+  echo "  Desktop unexpectedly linked"
+  pass=0
+}
 # Documents: still has user data, not linked
-[[ -f "$HOME/Documents/keep.txt" ]] || { echo "  Documents data lost"; pass=0; }
-[[ -L "$HOME/Documents" ]] && { echo "  Documents unexpectedly linked"; pass=0; }
+[[ -f "$HOME/Documents/keep.txt" ]] || {
+  echo "  Documents data lost"
+  pass=0
+}
+[[ -L "$HOME/Documents" ]] && {
+  echo "  Documents unexpectedly linked"
+  pass=0
+}
 # Downloads: was empty → linked
-[[ -L "$HOME/Downloads" ]] || { echo "  Downloads should be linked"; pass=0; }
+[[ -L "$HOME/Downloads" ]] || {
+  echo "  Downloads should be linked"
+  pass=0
+}
 # Movies: was pre-linked → still linked
-[[ -L "$HOME/Movies" ]] || { echo "  Movies should still be a symlink"; pass=0; }
+[[ -L "$HOME/Movies" ]] || {
+  echo "  Movies should still be a symlink"
+  pass=0
+}
 # Music: was missing → created
-[[ -L "$HOME/Music" ]] || { echo "  Music should be linked"; pass=0; }
+[[ -L "$HOME/Music" ]] || {
+  echo "  Music should be linked"
+  pass=0
+}
 # Pictures: user's symlink preserved
-[[ "$(readlink "$HOME/Pictures")" == "$HOME/user-pics" ]] || { echo "  Pictures symlink changed"; pass=0; }
+[[ "$(readlink "$HOME/Pictures")" == "$HOME/user-pics" ]] || {
+  echo "  Pictures symlink changed"
+  pass=0
+}
 # Public: still regular file
-[[ -f "$HOME/Public" && ! -L "$HOME/Public" ]] || { echo "  Public regular file lost"; pass=0; }
+[[ -f "$HOME/Public" && ! -L "$HOME/Public" ]] || {
+  echo "  Public regular file lost"
+  pass=0
+}
 if [[ $pass -eq 1 ]]; then
   ((TESTS_PASSED++)) || true
   printf '  \033[0;32m✓\033[0m %s: all 7 candidates behaved correctly\n' "$CURRENT_TEST"
@@ -610,7 +635,7 @@ test_start "source_has_no_destructive_operations"
 # example command to run manually, and that reference is educational, not code.
 body="$(grep -vE '^\s*#' "$TEMPLATE" 2>/dev/null | grep -vE '^\s*_log ')"
 bad=()
-echo "$body" | grep -qE 'rm -rf'   && bad+=("rm -rf found")
+echo "$body" | grep -qE 'rm -rf' && bad+=("rm -rf found")
 echo "$body" | grep -qE '^\s*mv\s' && bad+=("mv found")
 echo "$body" | grep -qE '^\s*chmod\s' && bad+=("chmod found")
 echo "$body" | grep -qE '^\s*chown\s' && bad+=("chown found")
@@ -670,13 +695,13 @@ branches=()
 while IFS= read -r _branch_line; do
   branches+=("$_branch_line")
 done < <(
-  grep -oE '_log "[^"]*"' "$TEMPLATE" \
-    | sed 's/_log "//; s/"$//' \
-    | grep -v "^     to link this dir manually" \
-    | grep -v "^       rm -rf" \
-    | grep -v "^== BEGIN run" \
-    | grep -v "^== END run" \
-    | sort -u
+  grep -oE '_log "[^"]*"' "$TEMPLATE" |
+    sed 's/_log "//; s/"$//' |
+    grep -v "^     to link this dir manually" |
+    grep -v "^       rm -rf" |
+    grep -v "^== BEGIN run" |
+    grep -v "^== END run" |
+    sort -u
 )
 missing_branches=()
 allowlisted_count=0
@@ -688,11 +713,11 @@ for branch in ${branches[@]+"${branches[@]}"}; do
     continue
   fi
   if grep -qF "$static_prefix" "$CAPTURED_LOG_FILE"; then
-    continue                        # exercised
+    continue # exercised
   fi
   if _is_defensive "$branch"; then
     allowlisted_count=$((allowlisted_count + 1))
-    continue                        # documented defensive exception
+    continue # documented defensive exception
   fi
   missing_branches+=("$branch")
 done

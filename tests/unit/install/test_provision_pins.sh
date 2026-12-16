@@ -11,6 +11,8 @@
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="${REPO_ROOT:-$(cd "$SCRIPT_DIR/../../.." && pwd)}"
 source "$SCRIPT_DIR/../../framework/assertions.sh"
+source "$SCRIPT_DIR/../../framework/ai_pins.sh"
+CODEX_PIN="$(ai_tool_pin codex)"
 source "$SCRIPT_DIR/../../framework/module_fixture.sh"
 
 PROV="$REPO_ROOT/install/provision"
@@ -126,7 +128,7 @@ assert_equals "0|$roster_mise|0" \
 assert_contains "mise use -g aqua:charmbracelet/crush@" "$(cat "$CALLS")" "crush, which the old hand-kept list missed, is one"
 
 test_start "ai_clis_use_the_data_versions"
-assert_contains "mise use -g codex@0.170.0" "$(cat "$CALLS")" "codex comes from [ai_tools]"
+assert_contains "mise use -g codex@$CODEX_PIN" "$(cat "$CALLS")" "codex comes from [ai_tools]"
 
 # Editor tooling is an `npm:` pin in mise's conf.d now: a global npm
 # package lived inside one Node version's directory and vanished on a switch.

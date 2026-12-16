@@ -68,7 +68,7 @@ The standards repository is the canonical source of `AGENTS.md`,
 `GEMINI.md`, `IMPLEMENTATION-PLAN-TEMPLATE.md`, `MCP-SERVER-STANDARD.md`,
 `PR-TEMPLATE.md`, `README-TEMPLATE.md`, `REPO-STANDARD.md` and
 `WEBSITE-STANDARD.md`. With a clone at `standards_repo`
-(`~/Code/Public/Other/standards` by default, in `.chezmoidata.toml`),
+(`~/Code/Public/Python/standards` by default, in `.chezmoidata.toml`),
 `link-standards.sh` makes each `~/Code` copy a symlink into it, and links
 `~/.gemini/GEMINI.md` and `~/.gemini/config/GEMINI.md` (when those
 directories exist) to `~/Code/GEMINI.md`, so an edit in `~/Code` is a change

@@ -10,6 +10,9 @@ set -uo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="${REPO_ROOT:-$(cd "$SCRIPT_DIR/../../.." && pwd)}"
 source "$SCRIPT_DIR/../../framework/assertions.sh"
+source "$SCRIPT_DIR/../../framework/ai_pins.sh"
+CODEX_PIN="$(ai_tool_pin codex)"
+QWEN_PIN="$(ai_tool_pin npm:@qwen-code/qwen-code)"
 source "$SCRIPT_DIR/../../framework/host_path.sh"
 
 APPLY="$REPO_ROOT/scripts/ops/chezmoi-apply.sh"
@@ -198,7 +201,7 @@ if command -v script >/dev/null 2>&1; then
   with_gum
   apply_tty GUM_CHOICE="Install all"
   assert_equals "0:yes:yes:yes" \
-    "$RC:$(yes_no called 'gum choose --header'):$(yes_no called 'mise use -g codex@0.170.0'):$(yes_no called 'mise use -g npm:@qwen-code/qwen-code@0.28.0')" \
+    "$RC:$(yes_no called 'gum choose --header'):$(yes_no called "mise use -g codex@$CODEX_PIN"):$(yes_no called "mise use -g npm:@qwen-code/qwen-code@$QWEN_PIN")" \
     "mise installs each one, and the run completes"
 
   test_start "apply_tty_install_all_tries_native_installers"
@@ -210,7 +213,7 @@ if command -v script >/dev/null 2>&1; then
   with_gum
   apply_tty GUM_CHOICE="Choose which to install" GUM_PICK="Codex CLI,,Qwen Code"
   assert_equals "0:yes:yes:no" \
-    "$RC:$(yes_no called 'mise use -g codex@0.170.0'):$(yes_no called 'mise use -g npm:@qwen-code/qwen-code@0.28.0'):$(yes_no called 'npm:@github/copilot')" \
+    "$RC:$(yes_no called "mise use -g codex@$CODEX_PIN"):$(yes_no called "mise use -g npm:@qwen-code/qwen-code@$QWEN_PIN"):$(yes_no called 'npm:@github/copilot')" \
     "codex and qwen, not copilot; blank picks are ignored"
 
   test_start "apply_tty_skip_installs_nothing"

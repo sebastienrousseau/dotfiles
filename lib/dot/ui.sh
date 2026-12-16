@@ -845,68 +845,42 @@ ui_table_add() {
   _UI_TABLE_ROWS+=("$*")
 }
 
+_ui_table_emit_tsv() {
+  local _hdr IFS=$'\x1f'
+  _hdr="${_UI_TABLE_HEADERS[*]}"
+  printf '%s\n' "$_hdr"
+  ((${#_UI_TABLE_ROWS[@]} > 0)) && printf '%s\n' "${_UI_TABLE_ROWS[@]}"
+  return 0
+}
+
+_ui_table_try_dot_ui() {
+  command -v dot-ui >/dev/null 2>&1 || return 1
+  [[ -t 1 && "${DOTFILES_NO_TUI:-0}" != "1" && "${DOTFILES_ACCESSIBILITY:-0}" != "1" && -z "${NO_COLOR:-}" ]] || return 1
+  _ui_export_theme_colors
+  _ui_table_emit_tsv | dot-ui table 2>/dev/null
+}
+
+_ui_table_try_gum() {
+  command -v gum >/dev/null 2>&1 || return 1
+  [[ -t 1 && "${DOTFILES_NO_TUI:-0}" != "1" && -z "${NO_COLOR:-}" ]] || return 1
+  local border_fg="${DOTFILES_TABLE_BORDER_FG:-240}"
+  local header_fg="${DOTFILES_TABLE_HEADER_FG:-212}"
+  _ui_table_emit_tsv | gum table --print \
+    --separator=$'\x1f' \
+    --border=rounded \
+    --border.foreground="$border_fg" \
+    --header.foreground="$header_fg" \
+    --padding="0 1" 2>/dev/null
+}
+
 ui_table_end() {
-  if [[ "${#_UI_TABLE_HEADERS[@]}" -eq 0 ]]; then
+  [[ "${#_UI_TABLE_HEADERS[@]}" -gt 0 ]] || return 0
+  if _ui_table_try_dot_ui; then
+    _UI_TABLE_HEADERS=()
+    _UI_TABLE_ROWS=()
     return 0
   fi
-
-  # Preferred: a themed dot-ui table (matches the active wallpaper). Buffered
-  # data, static render — safe, no terminal takeover. Falls through to gum /
-  # printf when dot-ui is absent or any opt-out is set.
-  if command -v dot-ui >/dev/null 2>&1 &&
-    [[ -t 1 ]] &&
-    [[ "${DOTFILES_NO_TUI:-0}" != "1" ]] &&
-    [[ "${DOTFILES_ACCESSIBILITY:-0}" != "1" ]] &&
-    [[ -z "${NO_COLOR:-}" ]]; then
-    _ui_export_theme_colors
-    local _hdr IFS=$'\x1f'
-    _hdr="${_UI_TABLE_HEADERS[*]}"
-    if {
-      printf '%s\n' "$_hdr"
-      # A zero-row table is legitimate (a search that matched nothing).
-      # bash 3.2 — still /bin/bash on macOS — treats "${arr[@]}" on an
-      # empty array as an unbound variable under `set -u`, which is
-      # fatal regardless of errexit. Guard on the count.
-      ((${#_UI_TABLE_ROWS[@]} > 0)) && printf '%s\n' "${_UI_TABLE_ROWS[@]}"
-    } | dot-ui table 2>/dev/null; then
-      _UI_TABLE_HEADERS=()
-      _UI_TABLE_ROWS=()
-      return 0
-    fi
-  fi
-
-  local use_gum=0
-  if command -v gum >/dev/null 2>&1 &&
-    [[ -t 1 ]] &&
-    [[ "${DOTFILES_NO_TUI:-0}" != "1" ]] &&
-    [[ -z "${NO_COLOR:-}" ]]; then
-    use_gum=1
-  fi
-
-  if ((use_gum)); then
-    local header_row
-    local IFS=$'\x1f'
-    header_row="${_UI_TABLE_HEADERS[*]}"
-    # Charm palette: 212 = hot pink (matches ui_header), 240 = muted grey.
-    # Cell colour intentionally left at terminal default so the table
-    # reads on both light and dark backgrounds.
-    # Override via DOTFILES_TABLE_{BORDER,HEADER}_FG env vars.
-    local border_fg="${DOTFILES_TABLE_BORDER_FG:-240}"
-    local header_fg="${DOTFILES_TABLE_HEADER_FG:-212}"
-    {
-      printf '%s\n' "$header_row"
-      # See the bash 3.2 empty-array note in ui_table_end above.
-      ((${#_UI_TABLE_ROWS[@]} > 0)) && printf '%s\n' "${_UI_TABLE_ROWS[@]}"
-    } | gum table --print \
-      --separator=$'\x1f' \
-      --border=rounded \
-      --border.foreground="$border_fg" \
-      --header.foreground="$header_fg" \
-      --padding="0 1" 2>/dev/null ||
-      _ui_table_printf_fallback
-  else
-    _ui_table_printf_fallback
-  fi
+  _ui_table_try_gum || _ui_table_printf_fallback
 
   _UI_TABLE_HEADERS=()
   _UI_TABLE_ROWS=()
