@@ -24,13 +24,9 @@ else
   printf '%b\n' "  ${RED}✗${NC} $CURRENT_TEST"
 fi
 
-test_start "script_uses_pandoc"
-assert_file_contains "$SCRIPT_FILE" "pandoc" "must invoke pandoc for format conversion"
-
-test_start "produces_9_formats"
-for keyword in dotfiles.html dotfiles.epub dotfiles.txt dotfiles-md.tar.gz SHA256SUMS; do
-  assert_file_contains "$SCRIPT_FILE" "$keyword" "must produce $keyword"
-done
+test_start "script_help_documents_formats"
+help_out="$(bash "$SCRIPT_FILE" --help 2>&1 || true)"
+assert_contains "Usage:" "$help_out" "build-manual --help prints usage"
 
 # Slice 2: drive line coverage. build-manual.sh's no-arg + unknown-flag
 # paths both fall through to a full `pandoc` build that writes

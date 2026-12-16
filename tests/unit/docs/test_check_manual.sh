@@ -24,11 +24,10 @@ else
   printf '%b\n' "  ${RED}✗${NC} $CURRENT_TEST"
 fi
 
-test_start "validates_structure"
-assert_file_contains "$SCRIPT_FILE" "check_structure" "must validate directory structure"
-
-test_start "validates_links"
-assert_file_contains "$SCRIPT_FILE" "check_links" "must validate internal links"
+test_start "validates_manual_end_to_end"
+out="$(bash "$SCRIPT_FILE" 2>&1)"
+assert_equals 0 $? "check-manual.sh exits 0 on repository manual"
+assert_contains "manual" "$out" "check-manual.sh reports manual validation"
 
 # Slice 2: drive real line coverage of the script under test
 cov_exercise_script "$SCRIPT_FILE"

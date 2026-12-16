@@ -1,28 +1,18 @@
 # Source-grep ceilings per test file, written by
 #   tools/ci/check-source-grep-tests.py --write-baseline
 # A file may only go down. Fix a test, then rewrite this file.
-   1 tests/integration/test_heal.sh
    8 tests/integration/test_install.sh
    5 tests/integration/test_shell_parity.sh
-   3 tests/regression/test_dot_help_registry_symmetry.sh
    2 tests/regression/test_feature_matrix_appearance_security.sh
-   1 tests/regression/test_gate_integrity.sh
    1 tests/regression/test_macos_icloud_symlinks_safety.sh
    1 tests/unit/aliases/test_alias_hardening.sh
    1 tests/unit/aliases/test_aliases_templates.sh
    5 tests/unit/auto/test_auto_bin_corralctl_sync_sh.sh
    1 tests/unit/ci/test_docs_link_tracking.sh
-   2 tests/unit/ci/test_mutation_engine.sh
-   2 tests/unit/diagnostics/test_diagnostics_snapshot.sh
-   2 tests/unit/docs/test_build_manual.sh
-   2 tests/unit/docs/test_check_manual.sh
    3 tests/unit/fish/test_fish_conf_aliases.sh
-   1 tests/unit/fish/test_fish_conf_modern_core.sh
    7 tests/unit/install/test_install_edge_cases.sh
    3 tests/unit/install/test_install_idempotency.sh
    8 tests/unit/install/test_powershell_profile_syntax.sh
-   2 tests/unit/misc/test_artifact_mode.sh
-   3 tests/unit/misc/test_fonts_scripts.sh
    2 tests/unit/misc/test_macos_icloud_symlinks.sh
    3 tests/unit/misc/test_wave1_heal_fixes.sh
    3 tests/unit/secrets/test_atuin_history_filter.sh
