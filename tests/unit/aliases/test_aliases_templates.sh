@@ -30,11 +30,11 @@ fi
 # Test: all alias files have valid syntax
 test_start "aliases_all_valid_syntax"
 invalid=0
-for script in $(find "$ALIASES_DIR" -name "*.sh" 2>/dev/null); do
+while IFS= read -r script; do
   if ! bash -n "$script" 2>/dev/null; then
     ((invalid++))
   fi
-done
+done < <(find "$ALIASES_DIR" -name "*.sh" 2>/dev/null)
 if [[ "$invalid" -eq 0 ]]; then
   ((TESTS_PASSED++)) || true
   printf '%b\n' "  ${GREEN}✓${NC} $CURRENT_TEST: all alias files valid"

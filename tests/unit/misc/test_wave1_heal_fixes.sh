@@ -24,7 +24,7 @@ test_start "heal_no_sc2015_pattern"
 # SC2015: A && B || C is not if-then-else. Should use proper if/then.
 # Check that the backup loop does NOT use && ... || pattern
 backup_block=$(sed -n '/create_pre_heal_backup/,/^}/p' "$HEAL_SCRIPT")
-if echo "$backup_block" | grep -q '&&.*cp.*||' 2>/dev/null; then
+if grep -q '&&.*cp.*||' <<<"$backup_block" 2>/dev/null; then
   ((TESTS_FAILED++)) || true
   printf '%b\n' "  ${RED}✗${NC} $CURRENT_TEST: should not use A && B || C pattern (SC2015)"
 else
@@ -34,7 +34,7 @@ fi
 
 test_start "heal_backup_uses_if"
 # The backup file copy should use proper if/then
-if echo "$backup_block" | grep -q 'if \[\[.*-f.*\]\]; then' 2>/dev/null; then
+if grep -q 'if \[\[.*-f.*\]\]; then' <<<"$backup_block" 2>/dev/null; then
   ((TESTS_PASSED++)) || true
   printf '%b\n' "  ${GREEN}✓${NC} $CURRENT_TEST: backup uses proper if/then for file copy"
 else

@@ -233,7 +233,7 @@ test_fm_telemetry() {
   fm_stub sudo "printf 'SUDO %s\\n' \"\$*\" >>'$FM_SANDBOX/telemetry-sudo.log'"
   rm -f "$FM_SANDBOX/telemetry-sudo.log"
   test_start "fm_telemetry"
-  DOTFILES_TELEMETRY= fm_run security telemetry apply
+  DOTFILES_TELEMETRY='' fm_run security telemetry apply
   fm_expect_rc 1
   test_start "fm_telemetry_is_opt_in"
   fm_expect_out "disabled by default"
@@ -264,7 +264,7 @@ test_fm_policy() {
   # and with DEPS_ONLY the scan that could fail never runs — so rc=0 is the
   # deterministic outcome. DOTFILES_POLICY_STRICT is cleared because it would
   # turn a skipped optional tool into a hard error on a developer shell.
-  DOTFILES_POLICY_STRICT= DOTFILES_POLICY_DEPS_ONLY=1 fm_run security policy show
+  DOTFILES_POLICY_STRICT='' DOTFILES_POLICY_DEPS_ONLY=1 fm_run security policy show
   fm_expect_rc 0
   test_start "fm_policy_runs_the_dependency_check"
   fm_expect_out "Dependency check complete"
@@ -286,7 +286,7 @@ test_fm_policy_audit_log_location() {
   log="$XDG_STATE_HOME/dot/security/security-audit.log"
   rm -f "$log"
   test_start "fm_policy_audit_log_location"
-  DOTFILES_POLICY_STRICT= DOTFILES_POLICY_DEPS_ONLY=1 fm_run_bin "$repo/bin/dot" security policy show
+  DOTFILES_POLICY_STRICT='' DOTFILES_POLICY_DEPS_ONLY=1 fm_run_bin "$repo/bin/dot" security policy show
   fm_expect_rc 0
   test_start "fm_policy_audit_log_is_under_xdg_state"
   fm_expect_file "$log"
