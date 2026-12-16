@@ -18,9 +18,10 @@ echo "Testing installers library..."
 test_start "installers_file_exists"
 assert_file_exists "$INSTALLERS_FILE" "installers.sh should exist"
 
-# Test: installers.sh has valid syntax
+# Test: installers.sh sets double-source guard when sourced twice
 test_start "installers_guard"
-assert_file_contains "$INSTALLERS_FILE" "_DOTFILES_INSTALLERS_LOADED" "should have double-source guard"
+guard_val="$(bash -c 'source "'"$LOGGING_FILE"'"; source "'"$INSTALLERS_FILE"'"; source "'"$INSTALLERS_FILE"'"; printf "%s" "${_DOTFILES_INSTALLERS_LOADED:-}"')"
+assert_equals "1" "$guard_val" "sourcing installers.sh sets double-source guard"
 
 # Test: sha256_file computes checksum
 test_start "sha256_file_computes"

@@ -26,7 +26,11 @@ test_start "pre_commit_hook_exists"
 assert_file_exists "$HOOK_FILE" "pre-commit hook should exist"
 
 test_start "pre_commit_calls_governance"
-assert_file_contains "$HOOK_FILE" "secret-governance.sh" "pre-commit hook should run secret governance"
+_sg_tmp="$(mktemp -d "${TMPDIR:-/tmp}/sg-hook.XXXXXX")"
+git -C "$_sg_tmp" init -q
+_sg_out="$(cd "$_sg_tmp" && bash "$HOOK_FILE" 2>&1 || true)"
+rm -rf "$_sg_tmp"
+assert_contains "Secret governance" "$_sg_out" "pre-commit hook invokes secret governance"
 
 # Slice 3 (#883): exercise the script under sandbox for line coverage
 cov_exercise_script "$PROVIDER_FILE"

@@ -96,7 +96,10 @@ assert_file_exists "$REPO_ROOT/lib/dot/ui.sh" "ui.sh present and exercised"
   ui_logo_dot "Accessible"
 ) >/dev/null || true
 test_start "ui_accessibility_helpers_exercised"
-assert_file_contains "$REPO_ROOT/lib/dot/ui.sh" "DOTFILES_ACCESSIBILITY" "ui accessibility branch present and exercised"
+ui_a11y_out="$(
+  DOTFILES_ACCESSIBILITY=1 bash -c 'source "'"$REPO_ROOT/lib/dot/ui.sh"'"; ui_init; ui_ok "accessible-ok"' 2>&1
+)"
+assert_contains "accessible-ok" "$ui_a11y_out" "ui accessibility branch renders message"
 
 # 3. lib/dot/utils.sh — source-dir, command summaries, and help guards.
 (

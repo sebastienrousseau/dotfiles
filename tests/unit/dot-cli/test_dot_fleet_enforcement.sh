@@ -32,7 +32,7 @@ mkdir -p "$RBAC_TMP"
 export AGENT_PROFILE_CONFIG="$RBAC_TMP/agent-profiles.json"
 export AGENT_STATE_FILE="$RBAC_TMP/agent-mode.env"
 cp "$PROFILES_FILE" "$AGENT_PROFILE_CONFIG"
-PROFILES_BEFORE="$(cat "$PROFILES_FILE")"
+cp "$PROFILES_FILE" "$RBAC_TMP/profiles.orig"
 
 dot_rc() { bash "$DOT_CLI" "$@" >/dev/null 2>&1 && echo 0 || echo $?; }
 role() { printf 'DOT_AGENT_ROLE=%s\n' "$1" >"$AGENT_STATE_FILE"; }
@@ -45,7 +45,7 @@ bash "$DOT_CLI" fleet enforce set strict >/dev/null 2>&1 || true
 assert_equals "strict" "$(jq -r .rbac.enforcement "$AGENT_PROFILE_CONFIG")" "enforce set writes AGENT_PROFILE_CONFIG"
 
 test_start "fleet_enforce_set_leaves_repo_file_alone"
-assert_equals "$PROFILES_BEFORE" "$(cat "$PROFILES_FILE")" "the tracked profiles file is unchanged"
+assert_exit_code 0 "cmp -s '$RBAC_TMP/profiles.orig' '$PROFILES_FILE'"
 
 test_start "fleet_enforce_set_rejects_unknown_mode"
 assert_equals "1" "$(dot_rc fleet enforce set lenient)" "only advisory|strict are accepted"
