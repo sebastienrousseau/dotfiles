@@ -373,6 +373,24 @@ caffeine_query_status() {
   fi
 }
 
+_caffeine_dep_line() {
+  local label="$1" bin="$2" status="Not Found"
+  command -v "$bin" &>/dev/null && status="Found"
+  echo "  ${label}: ${status}"
+}
+
+_caffeine_diag_deps() {
+  echo "Dependencies:"
+  case "$CAFFEINE_OS" in
+    macos) _caffeine_dep_line "caffeinate" "/usr/bin/caffeinate" ;;
+    linux)
+      _caffeine_dep_line "xdg-screensaver" "xdg-screensaver"
+      _caffeine_dep_line "xset" "xset"
+      ;;
+    windows) _caffeine_dep_line "PowerShell" "powershell.exe" ;;
+  esac
+}
+
 # Show diagnostic information
 caffeine_show_diagnostic() {
   echo "Caffeine Diagnostic Information"
@@ -392,34 +410,16 @@ caffeine_show_diagnostic() {
 
   echo -n "Caffeine State: "
   if caffeine_check_active; then
-    case "$CAFFEINE_OS" in
-      macos)
-        local pid
-        pid=$(cat "$CAFFEINE_STATEFILE" 2>/dev/null)
-        echo "Active (PID: $pid)"
-        ;;
-      *)
-        echo "Active"
-        ;;
-    esac
+    if [[ "$CAFFEINE_OS" == "macos" ]]; then
+      echo "Active (PID: $(cat "$CAFFEINE_STATEFILE" 2>/dev/null))"
+    else
+      echo "Active"
+    fi
   else
     echo "Inactive"
   fi
 
-  echo "Dependencies:"
-  case "$CAFFEINE_OS" in
-    macos)
-      echo "  caffeinate: $(command -v /usr/bin/caffeinate &>/dev/null && echo "Found" || echo "Not Found")"
-      ;;
-    linux)
-      echo "  xdg-screensaver: $(command -v xdg-screensaver &>/dev/null && echo "Found" || echo "Not Found")"
-      echo "  xset: $(command -v xset &>/dev/null && echo "Found" || echo "Not Found")"
-      ;;
-    windows)
-      echo "  PowerShell: $(command -v powershell.exe &>/dev/null && echo "Found" || echo "Not Found")"
-      ;;
-  esac
-
+  _caffeine_diag_deps
   echo "==============================="
 }
 
@@ -455,49 +455,39 @@ caffeine_show_version() {
   echo "Caffeine version $CAFFEINE_VERSION"
 }
 
+_caffeine_dispatch_info() {
+  case "$1" in
+    status | --status | -s) caffeine_show_status ;;
+    query | --query | -q) caffeine_query_status ;;
+    diagnostic | --diagnostic | -D) caffeine_show_diagnostic ;;
+    version | --version | -v) caffeine_show_version ;;
+    help | --help | -h) caffeine_show_help ;;
+    *) return 2 ;;
+  esac
+}
+
 # Main function
 caffeine() {
-  # If no arguments provided, show usage
   if [[ $# -eq 0 ]]; then
     caffeine_show_help
     return 0
   fi
 
   case "$1" in
-    daemon | --daemon | -d)
-      caffeine_start_daemon
-      ;;
-    status | --status | -s)
-      caffeine_show_status
-      ;;
-    query | --query | -q)
-      caffeine_query_status
-      ;;
-    start | --start)
-      caffeine_start_caffeine
-      ;;
-    stop | --stop)
-      caffeine_stop_caffeine
-      ;;
-    toggle | --toggle | -t)
-      caffeine_toggle_caffeine
-      ;;
-    shutdown | --shutdown)
-      caffeine_shutdown_daemon
-      ;;
-    diagnostic | --diagnostic | -D)
-      caffeine_show_diagnostic
-      ;;
-    version | --version | -v)
-      caffeine_show_version
-      ;;
-    help | --help | -h)
-      caffeine_show_help
-      ;;
+    daemon | --daemon | -d) caffeine_start_daemon ;;
+    start | --start) caffeine_start_caffeine ;;
+    stop | --stop) caffeine_stop_caffeine ;;
+    toggle | --toggle | -t) caffeine_toggle_caffeine ;;
+    shutdown | --shutdown) caffeine_shutdown_daemon ;;
     *)
-      caffeine_log_error "Unknown command: $1"
-      caffeine_show_help
-      return 1
+      _caffeine_dispatch_info "$1"
+      local rc=$?
+      if [[ $rc -eq 2 ]]; then
+        caffeine_log_error "Unknown command: $1"
+        caffeine_show_help
+        return 1
+      fi
+      return "$rc"
       ;;
   esac
 }

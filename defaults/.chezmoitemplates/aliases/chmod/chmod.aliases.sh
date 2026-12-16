@@ -225,40 +225,38 @@ if command -v chmod >/dev/null; then
   #-----------------------------------------------------------------------------
   # Helper functions and aliases
   #-----------------------------------------------------------------------------
+  _perm_file_type() {
+    local p="$1"
+    if [[ -f "$p" ]]; then
+      echo "Regular file"
+    elif [[ -d "$p" ]]; then
+      echo "Directory"
+    elif [[ -L "$p" ]]; then
+      echo "Symbolic link"
+    elif [[ -b "$p" ]]; then
+      echo "Block device"
+    elif [[ -c "$p" ]]; then
+      echo "Character device"
+    elif [[ -p "$p" ]]; then
+      echo "Named pipe"
+    elif [[ -S "$p" ]]; then
+      echo "Socket"
+    else echo "Unknown"; fi
+  }
+
   # Show permissions in octal format for a file/directory
   # Minimalist version using built-in shell features only
   show_permissions() {
     local path="$1"
-    if [[ -e "${path}" ]]; then
-      echo "Permissions for: ${path}"
-
-      # Check basic permissions using test operators
-      echo "Read:    $(if [[ -r "${path}" ]]; then echo "Yes"; else echo "No"; fi)"
-      echo "Write:   $(if [[ -w "${path}" ]]; then echo "Yes"; else echo "No"; fi)"
-      echo "Execute: $(if [[ -x "${path}" ]]; then echo "Yes"; else echo "No"; fi)"
-
-      # Check file type
-      if [[ -f "${path}" ]]; then
-        echo "Type: Regular file"
-      elif [[ -d "${path}" ]]; then
-        echo "Type: Directory"
-      elif [[ -L "${path}" ]]; then
-        echo "Type: Symbolic link"
-      elif [[ -b "${path}" ]]; then
-        echo "Type: Block device"
-      elif [[ -c "${path}" ]]; then
-        echo "Type: Character device"
-      elif [[ -p "${path}" ]]; then
-        echo "Type: Named pipe"
-      elif [[ -S "${path}" ]]; then
-        echo "Type: Socket"
-      else
-        echo "Type: Unknown"
-      fi
-    else
+    if [[ ! -e "${path}" ]]; then
       echo "Error: Path does not exist: '${path}'."
       return 1
     fi
+    echo "Permissions for: ${path}"
+    echo "Read:    $([[ -r "${path}" ]] && echo "Yes" || echo "No")"
+    echo "Write:   $([[ -w "${path}" ]] && echo "Yes" || echo "No")"
+    echo "Execute: $([[ -x "${path}" ]] && echo "Yes" || echo "No")"
+    echo "Type: $(_perm_file_type "${path}")"
   }
 
   alias permissions='show_permissions' # Show a path's permissions in octal

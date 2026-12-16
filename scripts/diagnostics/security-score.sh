@@ -152,41 +152,22 @@ section() {
 
 # === Security Checks ===
 
-check_encryption() {
-  section "Encryption (30 pts max)"
-
-  # Age encryption tool
-  if command -v age >/dev/null 2>&1; then
-    add_points "encryption" 5 5 "Age encryption installed"
-  else
-    add_points "encryption" 0 5 "Age encryption installed"
-  fi
-
-  # Age key exists
-  if [[ -f "${HOME}/.config/chezmoi/key.txt" ]]; then
-    add_points "encryption" 5 5 "Age encryption key present"
-
-    # Check key permissions
-    local perms
-    perms=$(stat -c "%a" "${HOME}/.config/chezmoi/key.txt" 2>/dev/null || stat -f "%OLp" "${HOME}/.config/chezmoi/key.txt" 2>/dev/null)
-    if [[ "$perms" == "600" ]]; then
-      add_points "encryption" 5 5 "Key file permissions (600)"
-    else
-      add_points "encryption" 2 5 "Key file permissions (600)"
-    fi
-  else
+_check_age_key() {
+  if [[ ! -f "${HOME}/.config/chezmoi/key.txt" ]]; then
     add_points "encryption" 0 10 "Age encryption configured"
+    return
   fi
-
-  # SOPS available
-  if command -v sops >/dev/null 2>&1; then
-    add_points "encryption" 5 5 "SOPS secrets manager"
+  add_points "encryption" 5 5 "Age encryption key present"
+  local perms
+  perms=$(stat -c "%a" "${HOME}/.config/chezmoi/key.txt" 2>/dev/null || stat -f "%OLp" "${HOME}/.config/chezmoi/key.txt" 2>/dev/null)
+  if [[ "$perms" == "600" ]]; then
+    add_points "encryption" 5 5 "Key file permissions (600)"
   else
-    add_points "encryption" 0 5 "SOPS secrets manager"
+    add_points "encryption" 2 5 "Key file permissions (600)"
   fi
+}
 
-  # Signing key material: this repo uses SSH ED25519 signing by default, with
-  # GPG still accepted for users who prefer it.
+_check_signing_key() {
   local signing_format signing_key
   signing_format="$(git config --global gpg.format 2>/dev/null || true)"
   signing_key="$(git config --global user.signingkey 2>/dev/null || true)"
@@ -200,6 +181,22 @@ check_encryption() {
   else
     add_points "encryption" 0 10 "Signing key configured"
   fi
+}
+
+check_encryption() {
+  section "Encryption (30 pts max)"
+  if command -v age >/dev/null 2>&1; then
+    add_points "encryption" 5 5 "Age encryption installed"
+  else
+    add_points "encryption" 0 5 "Age encryption installed"
+  fi
+  _check_age_key
+  if command -v sops >/dev/null 2>&1; then
+    add_points "encryption" 5 5 "SOPS secrets manager"
+  else
+    add_points "encryption" 0 5 "SOPS secrets manager"
+  fi
+  _check_signing_key
 }
 
 check_ssh() {
