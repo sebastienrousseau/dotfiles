@@ -25,11 +25,11 @@ provider_label() {
 }
 
 descendant_provider() {
-  local root="${1:-}" frontier child children details label depth
+  local root="${1:-}" frontier child children details label _
   [[ "$root" =~ ^[0-9]+$ ]] || return 1
   command -v pgrep >/dev/null 2>&1 || return 1
   frontier="$root"
-  for depth in 1 2 3 4 5 6; do
+  for _ in 1 2 3 4 5 6; do
     children=""
     for child in $frontier; do
       children="$children $(pgrep -P "$child" 2>/dev/null || true)"
