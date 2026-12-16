@@ -93,7 +93,7 @@ zig = "latest"
 # CLI Tools
 atuin = "latest"
 bat = "latest"
-codex = "0.174.0"
+codex = "0.175.0"
 # corralctl, passmcp, and draft — the AI Ecosystem & Governance Suite,
 # managed and updated globally via mise (`github:sebastienrousseau/...`).
 "github:sebastienrousseau/corralctl" = { version = "0.0.66", minimum_release_age = "0s" }
@@ -163,7 +163,7 @@ starship = "latest"
 # github:sebastienrousseau/* pins: otherwise uv's exclude-newer refused
 # 0.0.16 for its first week and every `mise upgrade` printed
 # "No solution found when resolving dependencies".
-"pipx:standards-sync" = { version = "0.0.18", minimum_release_age = "0s" }
+"pipx:standards-sync" = { version = "0.0.21", minimum_release_age = "0s" }
 uv = "0.13.13"
 # aider supports Python 3.9-3.12. On 3.13+ it crashes at import: pydub
 # (aider's voice support) needs the stdlib audioop module, removed in 3.13.
@@ -176,7 +176,7 @@ uv = "0.13.13"
 
 # AI tools
 # "npm:@anthropic-ai/claude-code" = "latest"  # disabled 2026-06-04: npm 11 skips the platform-native optionalDependency on global installs, breaking the binary. Use Anthropic's native installer instead (~/.local/bin/claude, self-updating).
-"npm:@github/copilot" = "1.0.121"
+"npm:@github/copilot" = "1.0.124"
 # antigravity-cli (agy) is installed via native curl installer, not npm:
 # curl -fsSL https://antigravity.google/cli/install.sh | bash
 # codex provided by the native `codex` pin above; `npm:codex-cli` was an
@@ -191,7 +191,7 @@ opencode = "1.19.6"
 # terminal helper fails), and it is below the threshold: both grants are
 # scoped to autohand-cli alone.
 "npm:autohand-cli" = { version = "0.9.14", allow_low_downloads = true, allow_builds = ["autohand-cli"] }
-"npm:@qwen-code/qwen-code" = "0.29.4"
+"npm:@qwen-code/qwen-code" = "0.29.8"
 "npm:@continuedev/cli" = "1.5.47"
 "npm:cline" = "3.0.76"
 # Every tool `dot ai` installs through mise is pinned here, under the key the
@@ -200,7 +200,7 @@ opencode = "1.19.6"
 # moves both pins together. A tool missing here was installed with
 # `mise use -g`, which pins it in ~/.config/mise/config.toml, outranks this
 # file and never moves (crush and herdr were, until 2026-12).
-"aqua:charmbracelet/crush" = "0.101.0"
+"aqua:charmbracelet/crush" = "0.105.0"
 "aqua:herdrdev/herdr" = "0.9.5"
 
 # Editor tooling. Global npm packages live inside each Node version's
