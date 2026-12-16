@@ -596,32 +596,26 @@ _agent_mode_conformance() {
   run_script "scripts/diagnostics/a2a-conformance.sh" "A2A conformance script" "$@"
 }
 
+_agent_mode_dispatch_ext() {
+  local sub="$1"; shift
+  case "$sub" in
+    card) _agent_mode_card "$@" ;; log) _agent_mode_log "$@" ;;
+    checkpoint) _agent_mode_checkpoint "$@" ;; delegate) _agent_delegate "$@" ;;
+    a2a-card) _agent_mode_a2a_card "$@" ;; conformance) _agent_mode_conformance "$@" ;;
+    *)
+      echo "Usage: dot agent mode list|show|set|run; see 'dot help agent'" >&2; exit 1
+      ;;
+  esac
+}
+
 cmd_mode() {
   _agent_assert_dependencies
-
-  local subcommand="${1:-current}"
-  if [[ -z "${1:-}" ]] || [[ "${1:-}" == --* ]]; then
-    subcommand="current"
-  else
-    shift || true
-  fi
-
-  case "$subcommand" in
-    list) _agent_mode_list "$@" ;;
-    current) _agent_mode_current "$@" ;;
-    show) _agent_mode_show "$@" ;;
-    set) _agent_mode_set "$@" ;;
-    run) _agent_mode_run "$@" ;;
-    doctor) _agent_mode_doctor "$@" ;;
-    card) _agent_mode_card "$@" ;;
-    log) _agent_mode_log "$@" ;;
-    checkpoint) _agent_mode_checkpoint "$@" ;;
-    delegate) _agent_delegate "$@" ;;
-    a2a-card) _agent_mode_a2a_card "$@" ;;
-    conformance) _agent_mode_conformance "$@" ;;
-    *)
-      echo "Usage: dot agent mode list|show|set|run; see 'dot help agent'" >&2
-      exit 1
-      ;;
+  local sub="${1:-current}"
+  if [[ -z "${1:-}" || "${1:-}" == --* ]]; then sub="current"; else shift || true; fi
+  case "$sub" in
+    list) _agent_mode_list "$@" ;; current) _agent_mode_current "$@" ;;
+    show) _agent_mode_show "$@" ;; set) _agent_mode_set "$@" ;;
+    run) _agent_mode_run "$@" ;; doctor) _agent_mode_doctor "$@" ;;
+    *) _agent_mode_dispatch_ext "$sub" "$@" ;;
   esac
 }

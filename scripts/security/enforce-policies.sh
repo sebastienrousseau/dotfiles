@@ -228,62 +228,46 @@ scan_secrets() {
   return $violations
 }
 
-# Check file permissions
-check_file_permissions() {
-  log "INFO" "Checking file permissions..."
-
-  local violations=0
-
-  # World-writable is the property worth catching. The old test was
-  # `[[ $perms -gt 755 ]]`, comparing an octal mode as a decimal number,
-  # which lets 764 (group-writable) through while flagging 775.
-  # Paths are reported repository-relative, the way every other check reports
-  # them, so the output is diffable between machines.
-  #
-  # Symlinks are skipped. A symlink carries its own mode bits, but the kernel
-  # ignores them: access is governed entirely by the target, which is checked
-  # on its own if it is tracked. Those bits are also not portable — Linux
-  # creates symlinks 777 and macOS 755 — so including them made this pass on a
-  # Mac and fail on a runner for the same eight tracked symlinks
-  # (.gitleaks.toml, .pre-commit-config.yaml and friends, all pointing into
-  # config/). `[[ -f ]]` follows the link, so it cannot filter them; -L must be
-  # tested first.
-  local file perms abs
+_check_world_writable_files() {
+  local file perms abs count=0
   while IFS= read -r -d '' file; do
     abs="${REPO_ROOT}/${file}"
     [[ -L "$abs" ]] && continue
     [[ -f "$abs" ]] || continue
     perms=$(stat -c %a "$abs" 2>/dev/null || stat -f %OLp "$abs" 2>/dev/null) || continue
-    # Other-writable is the bit that matters; group-writable in a repo is
-    # normal on shared checkouts.
     if ((8#${perms} & 8#0002)); then
       log "WARN" "❌ World-writable file: ${file} (${perms})"
-      violations=$((violations + 1))
+      count=$((count + 1))
     fi
   done < <(repo_files)
+  return "$count"
+}
 
-  # Executable text files. `find -executable` is GNU-only: on macOS, where
-  # this hook actually runs for most contributors, that predicate is an
-  # error and the whole loop found nothing. Test the file instead.
-  # Symlinks skipped here for the same reason: `-x` follows the link, so a
-  # tracked symlink pointing at any executable would be reported as an
-  # executable text file.
-  local ext
+_check_exec_text_files() {
+  local ext file count=0
   for ext in md txt json yaml yml toml; do
     while IFS= read -r -d '' file; do
       [[ -L "${REPO_ROOT}/${file}" ]] && continue
       if [[ -x "${REPO_ROOT}/${file}" ]]; then
         log "WARN" "❌ Executable text file: ${file}"
-        violations=$((violations + 1))
+        count=$((count + 1))
       fi
     done < <(repo_files "*.${ext}")
   done
+  return "$count"
+}
 
+# Check file permissions
+check_file_permissions() {
+  log "INFO" "Checking file permissions..."
+  local violations=0 v1=0 v2=0
+  _check_world_writable_files || v1=$?
+  _check_exec_text_files || v2=$?
+  violations=$((v1 + v2))
   if [[ $violations -eq 0 ]]; then
     log "INFO" "✅ File permissions are appropriate"
   fi
-
-  return $violations
+  return "$violations"
 }
 
 # Validate shell scripts

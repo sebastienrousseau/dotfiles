@@ -6,27 +6,22 @@
 set -euo pipefail
 
 provider_label() {
-  local text
+  local text entry key label
   text="$(printf '%s' "${1:-}" | tr '[:upper:]' '[:lower:]')"
-  case "$text" in
-    *claude*) printf 'AI:CLAUDE' ;;
-    *codex*) printf 'AI:CODEX' ;;
-    *copilot*) printf 'AI:COPILOT' ;;
-    *goose*) printf 'AI:GOOSE' ;;
-    *crush*) printf 'AI:CRUSH' ;;
-    *opencode*) printf 'AI:OPENCODE' ;;
-    *autohand*) printf 'AI:AUTOHAND' ;;
-    *aider*) printf 'AI:AIDER' ;;
-    *gemini*) printf 'AI:GEMINI' ;;
-    *kimi*) printf 'AI:KIMI' ;;
-    *ollama*) printf 'AI:OLLAMA' ;;
-    *sgpt* | *shell-gpt*) printf 'AI:SHELL-GPT' ;;
-    *qwen*) printf 'AI:QWEN' ;;
-    *antigravity* | *agy*) printf 'AI:ANTIGRAVITY' ;;
-    *mistral*vibe* | *vibe*) printf 'AI:VIBE' ;;
-    *amp*) printf 'AI:AMP' ;;
-    *) return 1 ;;
-  esac
+  for entry in \
+    "claude:AI:CLAUDE" "codex:AI:CODEX" "copilot:AI:COPILOT" "goose:AI:GOOSE" \
+    "crush:AI:CRUSH" "opencode:AI:OPENCODE" "autohand:AI:AUTOHAND" "aider:AI:AIDER" \
+    "gemini:AI:GEMINI" "kimi:AI:KIMI" "ollama:AI:OLLAMA" "sgpt:AI:SHELL-GPT" \
+    "shell-gpt:AI:SHELL-GPT" "qwen:AI:QWEN" "antigravity:AI:ANTIGRAVITY" \
+    "agy:AI:ANTIGRAVITY" "vibe:AI:VIBE" "amp:AI:AMP"; do
+    key="${entry%%:*}"
+    label="${entry#*:}"
+    if [[ "$text" == *"$key"* ]]; then
+      printf '%s' "$label"
+      return 0
+    fi
+  done
+  return 1
 }
 
 descendant_provider() {

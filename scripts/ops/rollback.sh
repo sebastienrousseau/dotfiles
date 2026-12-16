@@ -294,6 +294,30 @@ Analyze why the environment may have reached a state requiring rollback and sugg
   fi
 }
 
+_git_reset_stash_dirty() {
+  [[ -n "$(git status --porcelain)" ]] || return 0
+  log_warn "Uncommitted changes detected"
+  local response="N"
+  if [[ "$FORCE" == "1" ]]; then
+    response="Y"
+  else
+    read -t 30 -rp "Stash changes? [y/N] " response || response="N"
+  fi
+  if [[ ! "$response" =~ ^[Yy]$ ]]; then
+    log_error "Aborting: uncommitted changes would be lost. Commit or stash them first."
+    return 1
+  fi
+  local stash_msg
+  stash_msg="dot-rollback $(date +%Y%m%d_%H%M%S)"
+  if ! git stash push --include-untracked -m "$stash_msg" ||
+    ! grep -qF "$stash_msg" < <(git stash list -n 1) ||
+    [[ -n "$(git status --porcelain)" ]]; then
+    log_error "Aborting: could not stash all changes"
+    return 1
+  fi
+  log_success "Changes stashed as '$stash_msg' (use 'git stash pop' to recover)"
+}
+
 # Git-based rollback
 git_reset() {
   local dry_run="${1:-0}"
@@ -312,30 +336,7 @@ git_reset() {
   git log --oneline -5
   echo ""
 
-  # Uncommitted changes (tracked or untracked) are never discarded: either
-  # they are stashed and the stash is confirmed to exist, or we abort.
-  if [[ -n "$(git status --porcelain)" ]]; then
-    log_warn "Uncommitted changes detected"
-    local response="N"
-    if [[ "$FORCE" == "1" ]]; then
-      response="Y"
-    else
-      read -t 30 -rp "Stash changes? [y/N] " response || response="N"
-    fi
-    if [[ ! "$response" =~ ^[Yy]$ ]]; then
-      log_error "Aborting: uncommitted changes would be lost. Commit or stash them first."
-      return 1
-    fi
-    local stash_msg
-    stash_msg="dot-rollback $(date +%Y%m%d_%H%M%S)"
-    if ! git stash push --include-untracked -m "$stash_msg" ||
-      ! grep -qF "$stash_msg" < <(git stash list -n 1) ||
-      [[ -n "$(git status --porcelain)" ]]; then
-      log_error "Aborting: could not stash all changes"
-      return 1
-    fi
-    log_success "Changes stashed as '$stash_msg' (use 'git stash pop' to recover)"
-  fi
+  _git_reset_stash_dirty || return 1
 
   # Find last good commit (last tag or HEAD~1)
   local target_commit

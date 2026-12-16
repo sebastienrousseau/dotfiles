@@ -125,66 +125,73 @@ EOF
   esac
 }
 
+_cmd_tools_install() {
+  local src_dir="$1" arg
+  shift
+  if ! has_command nix; then
+    ui_err "Nix" "not installed"
+    echo ""
+    ui_header "Install Nix"
+    echo "  Follow the verified installer instructions:"
+    echo "  https://nixos.org/download/"
+    echo ""
+    ui_info "Or" "use Homebrew/apt for individual tools"
+    exit 1
+  fi
+  for arg in "$@"; do
+    [[ "$arg" == -* ]] && continue
+    validate_name "$arg" "tool name"
+  done
+  if [ -n "$src_dir" ] && [ -f "$src_dir/nix/flake.nix" ]; then
+    ui_info "Entering" "Nix development shell"
+    exec nix develop "$src_dir/nix" "$@"
+  fi
+  ui_err "Nix flake" "not found in source directory"
+  exit 1
+}
+
+_cmd_tools_docs() {
+  local src_dir="$1" doc
+  for doc in docs/reference/TOOLS.md docs/reference/UTILS.md docs/TOOLS.md docs/UTILS.md; do
+    if [ -n "$src_dir" ] && [ -f "$src_dir/$doc" ]; then
+      exec cat "$src_dir/$doc"
+    fi
+  done
+  ui_err "Docs" "TOOLS.md not found"
+  exit 1
+}
+
 cmd_tools() {
   local src_dir subcommand
   src_dir="$(resolve_source_dir)"
   subcommand="${1:-}"
 
-  if [ "$subcommand" = "install" ]; then
-    if ! has_command nix; then
-      ui_err "Nix" "not installed"
+  case "$subcommand" in
+    install)
+      shift
+      _cmd_tools_install "$src_dir" "$@"
+      ;;
+    docs)
+      _cmd_tools_docs "$src_dir"
+      ;;
+    *)
+      ui_header "Dot Tools"
       echo ""
-      ui_header "Install Nix"
-      echo "  Follow the verified installer instructions:"
-      echo "  https://nixos.org/download/"
+      ui_info "Usage" "dot tool list --nix [command]"
       echo ""
-      ui_info "Or" "use Homebrew/apt for individual tools"
-      exit 1
-    fi
-    shift
-    # Validate any tool name arguments
-    for arg in "$@"; do
-      [[ "$arg" == -* ]] && continue
-      validate_name "$arg" "tool name"
-    done
-    if [ -n "$src_dir" ] && [ -f "$src_dir/nix/flake.nix" ]; then
-      ui_info "Entering" "Nix development shell"
-      exec nix develop "$src_dir/nix" "$@"
-    else
-      ui_err "Nix flake" "not found in source directory"
-      exit 1
-    fi
-  elif [ "$subcommand" = "docs" ]; then
-    # docs/reference/ first: both documents were moved there, and looking
-    # only in docs/ meant `dot tool list --nix docs` answered "TOOLS.md not found" on a
-    # complete checkout. The legacy paths stay in the list so a pre-reorg
-    # tree still resolves.
-    local doc
-    for doc in docs/reference/TOOLS.md docs/reference/UTILS.md \
-      docs/TOOLS.md docs/UTILS.md; do
-      if [ -n "$src_dir" ] && [ -f "$src_dir/$doc" ]; then
-        exec cat "$src_dir/$doc"
-      fi
-    done
-    ui_err "Docs" "TOOLS.md not found"
-    exit 1
-  else
-    ui_header "Dot Tools"
-    echo ""
-    ui_info "Usage" "dot tool list --nix [command]"
-    echo ""
-    ui_header "Commands"
-    ui_ok "(none)" "Show tools documentation"
-    ui_ok "install" "Enter Nix development shell with all tools"
-    ui_ok "docs" "Show full tools markdown documentation"
-    echo ""
-    ui_header "Quick Reference"
-    ui_ok "dot sync" "Apply dotfiles"
-    ui_ok "dot update" "Pull latest changes and apply"
-    ui_ok "dot doctor" "Run health checks"
-    ui_ok "dot verify" "Run post-merge verification checks"
-    ui_ok "dot help tour" "Interactive tour"
-  fi
+      ui_header "Commands"
+      ui_ok "(none)" "Show tools documentation"
+      ui_ok "install" "Enter Nix development shell with all tools"
+      ui_ok "docs" "Show full tools markdown documentation"
+      echo ""
+      ui_header "Quick Reference"
+      ui_ok "dot sync" "Apply dotfiles"
+      ui_ok "dot update" "Pull latest changes and apply"
+      ui_ok "dot doctor" "Run health checks"
+      ui_ok "dot verify" "Run post-merge verification checks"
+      ui_ok "dot help tour" "Interactive tour"
+      ;;
+  esac
 }
 
 # _tool_new_args LANG NAME: both given and safe in a path (no traversal),
