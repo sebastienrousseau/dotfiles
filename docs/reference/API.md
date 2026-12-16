@@ -108,6 +108,14 @@ Generated reference for the shell SDK (`lib/dot/`), CLI JSON schemas (`schemas/c
 | `log_success` | — |
 | `dot_agent_checkpoint_tail` | — |
 
+### `lib/dot/migrations.sh`
+
+| Function | Summary |
+| --- | --- |
+| `dot_migrate_apply` | dot\_migrate\_apply `<migrations_dir>`: run numbered scripts (`up`) once in order. |
+| `dot_migrate_status` | dot\_migrate\_status `<migrations_dir>`: list applied and pending migrations. |
+| `dot_migrate_rollback` | dot\_migrate\_rollback `<migrations_dir>` `<migration_name>`: run `down` and clear marker. |
+
 ### `lib/dot/names.sh`
 
 | Function | Summary |
