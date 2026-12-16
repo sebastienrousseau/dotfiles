@@ -55,7 +55,7 @@ trap 'rm -rf "$tmp"' EXIT
 # Build a fake repo with one npm dep so the scanner has something to query.
 fake_repo="$tmp/fake-repo"
 mkdir -p "$fake_repo/.github/workflows" "$fake_repo/docs/security"
-cat > "$fake_repo/package.json" <<'JSON'
+cat >"$fake_repo/package.json" <<'JSON'
 {
   "name": "fixture",
   "version": "0.0.0",
@@ -70,7 +70,7 @@ mirror="$tmp/mirror"
 mkdir -p "$mirror"
 
 # Fixture 1: version response with one advisory key.
-cat > "$mirror/version_with_advisory.json" <<'JSON'
+cat >"$mirror/version_with_advisory.json" <<'JSON'
 {
   "versionKey": {"system": "NPM", "name": "examplepkg", "version": "1.2.3"},
   "advisoryKeys": [{"id": "GHSA-xxxx-yyyy-zzzz"}]
@@ -78,7 +78,7 @@ cat > "$mirror/version_with_advisory.json" <<'JSON'
 JSON
 
 # Fixture 2: advisory response with severity HIGH.
-cat > "$mirror/advisory_high.json" <<'JSON'
+cat >"$mirror/advisory_high.json" <<'JSON'
 {
   "advisoryKey": {"id": "GHSA-xxxx-yyyy-zzzz"},
   "severity": [{"type": "HIGH", "score": "7.5"}]
@@ -86,7 +86,7 @@ cat > "$mirror/advisory_high.json" <<'JSON'
 JSON
 
 # Fixture 3: version response with no advisories.
-cat > "$mirror/version_clean.json" <<'JSON'
+cat >"$mirror/version_clean.json" <<'JSON'
 {
   "versionKey": {"system": "NPM", "name": "examplepkg", "version": "1.2.3"},
   "advisoryKeys": []
@@ -95,7 +95,7 @@ JSON
 
 # curl shim — routes API paths to the right fixture based on URL shape.
 curl_shim="$tmp/curl"
-cat > "$curl_shim" <<EOF
+cat >"$curl_shim" <<EOF
 #!/usr/bin/env bash
 # Capture the URL (last arg by convention).
 url=""
@@ -145,7 +145,7 @@ fi
 
 # 3. Exception test: with an exception entry for `NPM:examplepkg`,
 #    even a HIGH advisory must NOT fail the scan.
-cat > "$fake_repo/docs/security/DEPS_DEV_EXCEPTIONS.md" <<'EOF'
+cat >"$fake_repo/docs/security/DEPS_DEV_EXCEPTIONS.md" <<'EOF'
 # deps.dev exceptions
 
 `NPM:examplepkg` (expires 2099-12-31): test fixture — keep this entry in place for the unit test.
@@ -181,9 +181,9 @@ PATH="$tmp:$PATH" \
   bash "$SCRIPT" >"$tmp/out_sarif.log" 2>&1
 rc=$?
 set -e
-if [[ -s "$tmp/result.sarif" ]] && \
-   python3 -c "import json,sys; d=json.load(open(sys.argv[1])); sys.exit(0 if d.get('version')=='2.1.0' else 1)" \
-     "$tmp/result.sarif" 2>/dev/null; then
+if [[ -s "$tmp/result.sarif" ]] &&
+  python3 -c "import json,sys; d=json.load(open(sys.argv[1])); sys.exit(0 if d.get('version')=='2.1.0' else 1)" \
+    "$tmp/result.sarif" 2>/dev/null; then
   assert_exit_code 0 "true"
 else
   echo "Expected SARIF file with version 2.1.0. rc=$rc" >&2

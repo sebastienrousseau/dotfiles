@@ -254,12 +254,12 @@ EXPECTED_VERSION="$(grep -oE 'local version="v[0-9.]+"' "$INSTALL_SCRIPT" | head
 
 # --minimal selects the profile in the per-host chezmoi config and leaves
 # the tracked source data untouched.
-if grep -q -- "--branch $EXPECTED_VERSION" <<<"$clone_log" \
-  && grep -q '^profile = "default"$' "$cloned_data" \
-  && grep -q '^zellij = true$' "$cloned_data" \
-  && grep -q '^\[data\]$' "$host_config" \
-  && grep -q '^profile = "minimal"$' "$host_config" \
-  && grep -q '^sourceDir = ' "$host_config"; then
+if grep -q -- "--branch $EXPECTED_VERSION" <<<"$clone_log" &&
+  grep -q '^profile = "default"$' "$cloned_data" &&
+  grep -q '^zellij = true$' "$cloned_data" &&
+  grep -q '^\[data\]$' "$host_config" &&
+  grep -q '^profile = "minimal"$' "$host_config" &&
+  grep -q '^sourceDir = ' "$host_config"; then
   ((TESTS_PASSED++))
   printf '%b\n' "  ${GREEN}✓${NC} $CURRENT_TEST: --minimal keeps default version pin ($EXPECTED_VERSION) and selects the profile per host"
 else
