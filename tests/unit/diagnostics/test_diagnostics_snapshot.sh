@@ -26,9 +26,9 @@ else
 fi
 
 test_start "snapshot_flag_aliases"
-help_out="$(bash "$TEST_SCRIPT" --help 2>&1 || true)"
-assert_contains "-b" "$help_out" "snapshot help documents -b"
-assert_contains "-f" "$help_out" "snapshot help documents -f"
+snap_out="$(bash "$TEST_SCRIPT" -b -f 2>&1)"
+assert_equals 0 $? "snapshot accepts -b and -f flags"
+assert_contains "Snapshot" "$snap_out" "snapshot reports created snapshot"
 
 # Slice 3 (#883): exercise the script under sandbox for line coverage
 cov_exercise_script "$TEST_SCRIPT"
