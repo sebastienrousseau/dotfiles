@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: Apache-2.0 OR MIT
 # Copyright (c) 2015-2026 Sebastien Rousseau
+# test-kind: structural
 # shellcheck disable=SC1090,SC1091,SC2034
 # Regression for: GH-881
 # Regression: FEATURE-MATRIX coverage for the appearance.sh and security.sh
