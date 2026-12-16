@@ -13,14 +13,11 @@
   25   19   31.6   32     0 bin/dot-theme-sync::_apply_wlroots_desktop
   20   15   33.6   29     0 bin/dot-theme-sync::_apply_xfce_desktop
   20    9   15.3   83     0 bin/dot-theme-sync::_detect_linux_de
-  12   12   12.8   21     0 bin/dot-theme-sync::_resolve_theme_wallpapers
   20   26   38.2   48     0 bin/dot-theme-sync::_run_reloads_parallel
-  11   12   24.4   30     0 bin/dot-theme-sync::apply_theme_configs
   39   33   63.0  191     0 bin/dot-theme-sync::main
   39   38   41.3   78     0 bin/dot-theme-sync::reload_browsers
   32   36   34.0  118     0 bin/dot-theme-sync::reload_desktop
   17   19   28.7   43     0 bin/dot-theme-sync::reload_ghostty
-  11   11   20.7   33     0 bin/dot-theme-sync::reload_tmux
   20   24   31.1   39     0 bin/dot::_resolve_source_dir
   19   19    4.2   94    94 defaults/.chezmoitemplates/aliases/ai/ai.aliases.sh::<top>
   19   27   29.6   53     0 defaults/.chezmoitemplates/aliases/cd/cd-core.aliases.sh::cd_with_history
@@ -34,7 +31,6 @@
   14   13    3.7   61   119 defaults/.chezmoitemplates/aliases/modern/modern.aliases.sh::<top>
    3    2    2.1   79    79 defaults/.chezmoitemplates/aliases/rust/rust.aliases.sh::<top>
   19   20   17.0   46    46 defaults/.chezmoitemplates/aliases/security/security.aliases.sh::<top>
-   8    9   33.0   30     0 defaults/.chezmoitemplates/aliases/uuid/uuid.aliases.sh::uuid_copy
   20   32   19.1   78     0 defaults/.chezmoitemplates/functions/api/apihealth.sh::parse_arguments
   13    9   15.0   65     0 defaults/.chezmoitemplates/functions/curl/httpdebug.sh::httpdebug
   15   21   33.5   87     0 defaults/.chezmoitemplates/functions/files/backup.sh::backup
@@ -56,9 +52,7 @@
   22   18   32.1  107   124 defaults/dot_local/bin/executable_git-ai-commit::<top>
   20   14   23.2  107   124 defaults/dot_local/bin/executable_git-ai-diff::<top>
   17   13   20.8   78   144 defaults/dot_local/bin/executable_hash::<top>
-  13   17   12.5   33     0 defaults/dot_local/bin/executable_hash::get_hash_cmd
   18   14   21.0   84   125 defaults/dot_local/bin/executable_hashsum::<top>
-  13    9    6.4   19     0 defaults/dot_local/bin/executable_hashsum::get_cmd
   20   20   30.5   70    86 defaults/dot_local/bin/executable_hex::<top>
   14   13   16.7   32    44 defaults/dot_local/bin/executable_kill-port::<top>
   11   13   15.4   63    93 defaults/dot_local/bin/executable_lorem::<top>
@@ -103,14 +97,12 @@
   17   19   27.8   40    44 scripts/diagnostics/secret-governance.sh::<top>
   14   18   26.5   38     0 scripts/diagnostics/security-score.sh::check_encryption
   22   32   29.5   53     0 scripts/diagnostics/security-score.sh::check_system
-  11   16   23.1   62     0 scripts/diagnostics/security-score.sh::print_summary
   13   14   21.3   54    69 scripts/diagnostics/version-locks.sh::<top>
   25   27   43.1  135   218 scripts/diagnostics/workstation-attestation.sh::<top>
   17   38   24.9   54     0 scripts/dot/commands/meta.sh::cmd_keys
   12   19   29.5   75   123 scripts/git-hooks/pre-commit-audit.sh::<top>
   13   12   29.0   59   102 scripts/ops/bundle.sh::<top>
   19   30   32.9   48     0 scripts/ops/heal-system.sh::heal_broken_symlinks
-  12   16   25.0   30     0 scripts/ops/heal-system.sh::heal_missing_critical_files
   16   22   29.0   53     0 scripts/ops/heal-tools.sh::heal_missing_dependencies
   15   15   31.5   55     0 scripts/ops/heal-tools.sh::install_package
   13   15   26.2   66   166 scripts/ops/heal.sh::<top>
@@ -129,7 +121,6 @@
   13   21   15.2   49    49 scripts/security/lock-configs.sh::<top>
   15   16   23.5   40    43 scripts/security/lock-screen.sh::<top>
    5    2    7.8   92     0 scripts/security/manage-secrets.sh::rotate_secrets
-   8    8   18.7   70     0 scripts/security/ssh-cert.sh::cmd_issue
   14   13   24.0   36    39 scripts/security/telemetry-kill.sh::<top>
   15   15   23.2   93     0 scripts/theme/apply-gnome-theme.sh::apply_catppuccin_theme
   21   26   33.6   59     0 scripts/theme/apply-gnome-theme.sh::apply_wallpaper
@@ -137,7 +128,6 @@
   13    6   17.8   58   263 scripts/theme/install-catppuccin-themes.sh::<top>
   11   19   18.3   35     0 scripts/theme/install-catppuccin-themes.sh::install_wallpapers
   12   17   20.3   49   103 scripts/theme/merge-wallpaper.sh::<top>
-  12   13   28.8   40     0 scripts/theme/merge-wallpaper.sh::merge_pair
   11    7   21.3   91    99 scripts/tuning/linux.sh::<top>
   14   11   23.6   45    93 tools/ci/check-copyright-headers.sh::<top>
   16   18   35.6   52    52 tools/ci/check-fuzz-harness-self-contained.sh::<top>

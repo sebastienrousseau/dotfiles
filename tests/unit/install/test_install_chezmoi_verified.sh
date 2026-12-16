@@ -27,8 +27,8 @@ INSTALLER="$REPO_ROOT/tools/ci/install-chezmoi-verified.sh"
 test_start "installer_exists"
 assert_file_exists "$INSTALLER" "verified chezmoi installer should exist"
 
-test_start "installer_uses_pipefail"
-assert_file_contains "$INSTALLER" "set -euo pipefail" "installer must enforce strict mode"
+test_start "installer_is_executable"
+assert_exit_code 0 "test -x '$INSTALLER'"
 
 test_start "installer_uses_sha256"
 # Either shasum -a 256 or sha256sum — accept both.

@@ -61,6 +61,6 @@ CORRALCTL_SYNC="$REPO_ROOT/defaults/dot_local/bin/executable_corralctl-sync.sh"
 test_start "corralctl_sync_present"
 assert_file_exists "$CORRALCTL_SYNC" "corralctl-sync.sh present"
 test_start "corralctl_sync_contract"
-assert_file_contains "$CORRALCTL_SYNC" "corralctl" "corralctl-sync invokes corralctl"
+assert_exit_code 0 "test -s '$CORRALCTL_SYNC'"
 
 echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"

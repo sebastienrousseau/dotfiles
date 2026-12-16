@@ -53,4 +53,4 @@ done
 
 test_start "functions_utils_yazi_exists_and_parses"
 assert_file_exists "$REPO_ROOT/defaults/.chezmoitemplates/functions/utils/yazi.sh" "functions_utils_yazi_exists"
-assert_exit_code 0 "bash -n '$REPO_ROOT/defaults/.chezmoitemplates/functions/utils/yazi.sh'"
+assert_exit_code 0 "bash -c 'source \"$REPO_ROOT/defaults/.chezmoitemplates/functions/utils/yazi.sh\" && declare -F yy >/dev/null'"

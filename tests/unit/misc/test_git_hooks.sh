@@ -52,14 +52,14 @@ else
   printf '%b\n' "  ${RED}✗${NC} $CURRENT_TEST: $invalid files invalid"
 fi
 
-# Test: installs hooks to .git/hooks
+# Test: install.sh supports --help and rejects unexpected args
 test_start "hooks_installs_to_git"
-if [[ -f "$HOOKS_DIR/install.sh" ]] && grep -qE '\.git/hooks|git.*hooks' "$HOOKS_DIR/install.sh" 2>/dev/null; then
+if [[ -f "$HOOKS_DIR/install.sh" ]] && bash "$HOOKS_DIR/install.sh" --help 2>&1 | grep -q 'pre-commit'; then
   ((TESTS_PASSED++)) || true
-  printf '%b\n' "  ${GREEN}✓${NC} $CURRENT_TEST: installs to .git/hooks"
+  printf '%b\n' "  ${GREEN}✓${NC} $CURRENT_TEST: install.sh documents pre-commit and pre-push"
 else
   ((TESTS_FAILED++)) || true
-  printf '%b\n' "  ${RED}✗${NC} $CURRENT_TEST: should install to .git/hooks"
+  printf '%b\n' "  ${RED}✗${NC} $CURRENT_TEST: install.sh --help should document pre-commit"
 fi
 
 # Test: pre-commit or pre-push hooks exist

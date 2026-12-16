@@ -57,16 +57,22 @@ generate_xmp() {
 XMPEOF
 }
 
+_find_wallpaper_variant() {
+  local family="$1" variant="$2" ext
+  for ext in heic jpg png; do
+    if [[ -f "$WALLPAPER_DIR/${family}-${variant}.${ext}" ]]; then
+      printf '%s\n' "$WALLPAPER_DIR/${family}-${variant}.${ext}"
+      return 0
+    fi
+  done
+  return 0
+}
+
 merge_pair() {
   local family="$1"
-  local dark_file=""
-  local light_file=""
-
-  # Find dark and light files
-  for ext in heic jpg png; do
-    [[ -z "$dark_file" && -f "$WALLPAPER_DIR/${family}-dark.${ext}" ]] && dark_file="$WALLPAPER_DIR/${family}-dark.${ext}"
-    [[ -z "$light_file" && -f "$WALLPAPER_DIR/${family}-light.${ext}" ]] && light_file="$WALLPAPER_DIR/${family}-light.${ext}"
-  done
+  local dark_file light_file
+  dark_file="$(_find_wallpaper_variant "$family" dark)"
+  light_file="$(_find_wallpaper_variant "$family" light)"
 
   if [[ -z "$dark_file" || -z "$light_file" ]]; then
     echo "  ✗  $family — missing dark or light variant"

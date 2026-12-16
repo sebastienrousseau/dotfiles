@@ -30,4 +30,4 @@ test_start "docs_repo_coverage_contract_passes"
 assert_exit_code 0 "bash '$DOCS_SCRIPT'"
 
 test_start "docs_repo_coverage_contract_can_enforce_threshold"
-assert_file_contains "$DOCS_SCRIPT" "Threshold:" "docs coverage script should print the required threshold"
+assert_output_contains "Threshold:" "bash '$DOCS_SCRIPT'"

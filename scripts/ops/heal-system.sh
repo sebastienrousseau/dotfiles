@@ -75,9 +75,17 @@ heal_broken_symlinks() {
   done
 }
 
+_count_restored_files() {
+  local restored=0 file
+  for file in "$@"; do
+    [[ -f "$file" || -L "$file" ]] && restored=$((restored + 1))
+  done
+  printf '%d\n' "$restored"
+}
+
 heal_missing_critical_files() {
   local critical_files=("$HOME/.zshrc" "$HOME/.bashrc" "$HOME/.profile")
-  local missing=()
+  local missing=() file
 
   for file in "${critical_files[@]}"; do
     if [[ ! -f "$file" ]] && [[ ! -L "$file" ]]; then
@@ -91,23 +99,19 @@ heal_missing_critical_files() {
     return 0
   fi
 
-  if ! command -v chezmoi >/dev/null 2>&1; then return 1; fi
+  command -v chezmoi >/dev/null 2>&1 || return 1
 
   if [[ "$DRY_RUN" == "1" ]]; then
     log_dry "regenerate missing files via chezmoi"
-  elif [[ "$CHEZMOI_APPLIED" != "1" ]]; then
-    if _pkg_install "shell configs" 0 1 chezmoi apply --force; then
-      CHEZMOI_APPLIED=1
-      local restored=0
-      for file in "${missing[@]}"; do
-        [[ -f "$file" || -L "$file" ]] && restored=$((restored + 1))
-      done
-      FIXES_APPLIED=$((FIXES_APPLIED + restored))
-      persist_log "HEAL: regenerated $restored critical file(s)"
-    else
-      return 1
-    fi
+    return 0
   fi
+  [[ "$CHEZMOI_APPLIED" != "1" ]] || return 0
+  _pkg_install "shell configs" 0 1 chezmoi apply --force || return 1
+  CHEZMOI_APPLIED=1
+  local restored
+  restored="$(_count_restored_files "${missing[@]}")"
+  FIXES_APPLIED=$((FIXES_APPLIED + restored))
+  persist_log "HEAL: regenerated $restored critical file(s)"
 }
 
 heal_missing_xdg_dirs() {
