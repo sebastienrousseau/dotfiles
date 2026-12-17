@@ -67,13 +67,15 @@ installer is gone too, `mise install` fails on it.
 `AGENTS.md`, `GEMINI.md`, `IMPLEMENTATION-PLAN-TEMPLATE.md`,
 `MCP-SERVER-STANDARD.md`, `PR-TEMPLATE.md`, `README-TEMPLATE.md`,
 `REPO-STANDARD.md` and `WEBSITE-STANDARD.md` in `~/Code` are regular files
-holding the released standards. chezmoi installs them from `defaults/Code`,
-and `standards-sync --push` refreshes them. They are never links into a
-standards clone, because a clone can carry unreleased text (decision D1,
-standards ADR 0007; standards-sync 0.0.23 reports such a link as
-`[LINKED]`). On a host that an older version linked, `chezmoi apply`
-replaces each link with the file and leaves the clone alone. The retired
-`standards_repo` key is dropped on the next `chezmoi init`.
+holding the released standards, never links into a standards clone,
+because a clone can carry unreleased text (decision D1, standards ADR 0007;
+standards-sync 0.0.23 reports such a link as `[LINKED]`). `standards-sync
+--push` is their one writer. chezmoi only seeds them: `.chezmoiignore`
+leaves a regular file alone, so an apply writes `defaults/Code`'s copy only
+where the file is missing or is a symlink. On a host an older version
+linked, apply replaces each link with the released copy and leaves the
+clone alone. The retired `standards_repo` key is dropped on the next
+`chezmoi init`.
 
 `link-standards.sh` now only links `~/.gemini/GEMINI.md` and
 `~/.gemini/config/GEMINI.md` (when those directories exist) to

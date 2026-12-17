@@ -4,9 +4,10 @@
 # shellcheck disable=SC1090,SC1091
 # Regression for: e4c928d3 (v0.2.553: ~/Code's standard files became links into the standards clone)
 # ~/Code holds plain copies of the released standards (decision D1,
-# standards ADR 0007). A clone can carry unreleased text, so even when one
-# exists where the old standards_repo default pointed, chezmoi installs
-# defaults/Code's files and replaces a link into the clone with the file.
+# standards ADR 0007), never links into a clone, which can carry unreleased
+# text. chezmoi seeds a missing file from defaults/Code and replaces a link
+# with the released copy, but leaves a regular file to standards-sync, so
+# an apply never rolls a newer release back.
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="${REPO_ROOT:-$(cd "$SCRIPT_DIR/../.." && pwd)}"
@@ -27,6 +28,7 @@ for f in "$REPO_ROOT"/defaults/Code/*.md; do
   printf 'unreleased clone text\n' >"$CLONE/$(basename "$f")"
 done
 ln -s "$CLONE/AGENTS.md" "$HOME_DIR/Code/AGENTS.md"
+printf 'newer release\n' >"$HOME_DIR/Code/GEMINI.md"
 : >"$WORK/chezmoi.toml"
 
 env -i HOME="$HOME_DIR" PATH="$PATH" chezmoi --config "$WORK/chezmoi.toml" \
@@ -34,13 +36,19 @@ env -i HOME="$HOME_DIR" PATH="$PATH" chezmoi --config "$WORK/chezmoi.toml" \
   apply --force --no-tty --exclude=scripts "$HOME_DIR/Code" >"$WORK/apply.log" 2>&1
 rc=$?
 
-test_start "apply_installs_every_standard_as_a_copy"
+test_start "apply_seeds_missing_and_linked_standards_as_copies"
 bad=""
 for f in "$REPO_ROOT"/defaults/Code/*.md; do
+  [[ "$(basename "$f")" == GEMINI.md ]] && continue
   dst="$HOME_DIR/Code/$(basename "$f")"
   if [[ -L "$dst" || ! -f "$dst" ]] || ! cmp -s "$f" "$dst"; then bad+=" $(basename "$f")"; fi
 done
-assert_equals "0|" "$rc|$bad" "each ~/Code standard is a regular file with the released text"
+assert_equals "0|" "$rc|$bad" "each missing or linked standard becomes a regular file with the released text"
+
+test_start "apply_leaves_an_existing_copy_to_standards_sync"
+assert_equals "file|newer release" \
+  "$([[ -L "$HOME_DIR/Code/GEMINI.md" ]] && echo link || echo file)|$(cat "$HOME_DIR/Code/GEMINI.md")" \
+  "a newer regular file is not rolled back to defaults/Code"
 
 test_start "a_link_into_the_clone_is_replaced_not_written_through"
 assert_equals "unreleased clone text" "$(cat "$CLONE/AGENTS.md")" "the clone is untouched"
