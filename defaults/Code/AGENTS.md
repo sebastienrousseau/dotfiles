@@ -968,6 +968,15 @@ template differ, the template wins.
 8. **Fresh or flagged.** A plan older than 30 days is re-verified against
    the repository before anyone acts on it, and its next-review date is
    never in the past.
+9. **Depth follows criticality.** An `incubator` writes sections 1, 2,
+   6, 10 and 11 in full and may shorten the rest to one line; a
+   `standard` writes every section; a `core` plan also links the ADR for
+   every decision made (`.compliance.yml`, section 5.1). The template
+   gives the table.
+10. **Checked, not trusted.** `scripts/check_plan.py` in the standards
+    repository checks a plan's title, sections, dates, labels, the chain
+    from finding to item to release, both scorecards and its depth; a
+    repository with a plan runs it in its single gate.
 
 ## 14. Websites
 
