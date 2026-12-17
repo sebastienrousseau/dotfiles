@@ -62,23 +62,26 @@ installer is gone too, `mise install` fails on it.
 `chezmoi apply` whenever the list changes. Retiring a tool that
 `mise use -g` may have written means adding it to the list.
 
-## ~/Code standards linked to their clone
+## ~/Code standards are plain copies
 
-The standards repository is the canonical source of `AGENTS.md`,
-`GEMINI.md`, `IMPLEMENTATION-PLAN-TEMPLATE.md`, `MCP-SERVER-STANDARD.md`,
-`PR-TEMPLATE.md`, `README-TEMPLATE.md`, `REPO-STANDARD.md` and
-`WEBSITE-STANDARD.md`. With a clone at `standards_repo`
-(`~/Code/Public/Python/standards` by default, in `.chezmoidata.toml`),
-`link-standards.sh` makes each `~/Code` copy a symlink into it, and links
-`~/.gemini/GEMINI.md` and `~/.gemini/config/GEMINI.md` (when those
-directories exist) to `~/Code/GEMINI.md`, so an edit in `~/Code` is a change
-in the clone that git shows, and nothing can copy over it. A missing file, a
-copy identical to the clone's, or a link elsewhere becomes the link; a file
-that differs, edited in place, is kept and named, and `standards-sync --pull`
-adopts it into the clone. `.chezmoiignore` leaves the eight files to it while
-the clone exists; without one, chezmoi installs plain copies as before.
-`defaults/run_onchange_after_35-link-standards.sh.tmpl` runs it after
-`chezmoi apply` when the script changes or the clone appears.
+`AGENTS.md`, `GEMINI.md`, `IMPLEMENTATION-PLAN-TEMPLATE.md`,
+`MCP-SERVER-STANDARD.md`, `PR-TEMPLATE.md`, `README-TEMPLATE.md`,
+`REPO-STANDARD.md` and `WEBSITE-STANDARD.md` in `~/Code` are regular files
+holding the released standards, never links into a standards clone,
+because a clone can carry unreleased text (decision D1, standards ADR 0007;
+standards-sync 0.0.23 reports such a link as `[LINKED]`). `standards-sync
+--push` is their one writer. chezmoi only seeds them: `.chezmoiignore`
+leaves a regular file alone, so an apply writes `defaults/Code`'s copy only
+where the file is missing or is a symlink. On a host an older version
+linked, apply replaces each link with the released copy and leaves the
+clone alone. The retired `standards_repo` key is dropped on the next
+`chezmoi init`.
+
+`link-standards.sh` now only links `~/.gemini/GEMINI.md` and
+`~/.gemini/config/GEMINI.md` (when those directories exist) to
+`~/Code/GEMINI.md`. A file there that differs, edited in place, is kept and
+named. `defaults/run_onchange_after_35-link-standards.sh.tmpl` runs it after
+`chezmoi apply` when the script changes.
 
 ## The v0.2.503 reorganisation <!-- version-sync:keep -->
 

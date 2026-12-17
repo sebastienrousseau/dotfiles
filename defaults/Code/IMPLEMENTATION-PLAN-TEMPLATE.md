@@ -72,6 +72,18 @@ Rules baked into this shape:
     marketing, no filler adjectives, no fabricated metrics. Never use the em
     dash character; use commas, colons or parentheses.
   - Re-verify before acting on anything older than 30 days.
+  - Depth follows the `criticality` in the lead repository's .compliance.yml
+    (AGENTS.md section 5.1; missing or unclassified counts as standard):
+      incubator: sections 1, 2, 6, 10 and 11 in full; any other section may
+        be one line ("This section does not apply: <reason>.").
+      standard: every section in full; a section that does not apply says so
+        in one line.
+      core: as standard, and every decision in section 2's Made table links
+        the ADR that records it (docs/adr/).
+  - Check a plan with `python3 scripts/check_plan.py docs/IMPLEMENTATION-PLAN.md`
+    from the standards repository: title, sections, dates, labels, the chain
+    from finding to item to release, the two scorecards and their averages,
+    and the depth above.
 Fill every {{PLACEHOLDER}} from real evidence. Delete these instructions only
 in the rendered artifact, never in the repository copy.
 -->

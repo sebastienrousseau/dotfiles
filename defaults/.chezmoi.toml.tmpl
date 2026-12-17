@@ -90,13 +90,9 @@ git_signingformat = "{{ get $answer "git_signingformat" }}"
 {{ $k }} = {{ . | toString | quote }}
 {{-   end }}
 {{- end }}
-{{- /* Where the standards clone lives, relative to $HOME (the default is in
-       .chezmoidata.toml); never prompted for. CHEZMOI_STANDARDS_REPO wins,
-       else the stored value is carried over, so a re-init keeps ~/Code's
-       links into a clone outside ~/Code/Public/Python/standards. */}}
-{{- with coalesce (env "CHEZMOI_STANDARDS_REPO") (get $ "standards_repo") }}
-standards_repo = {{ . | toString | quote }}
-{{- end }}
+{{- /* standards_repo is retired: ~/Code holds plain copies of the standards
+       (defaults/Code), never links into a clone. It stays in $handled so a
+       re-init drops a stored value instead of carrying it over. */}}
 {{- /* Every other stored key is a per-host override set by hand (machine,
        [data.features], [data.ollama], [data.aliases.buckets],
        [data.secrets.policy], ...): carry it over unchanged. Scalars and

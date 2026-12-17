@@ -311,16 +311,20 @@ Gemfile.lock
 .ruby-version
 .terraform-version
 
-# ── ~/Code standards: symlinks into the standards clone when it exists ──
-# install/migrate/link-standards.sh (run_onchange_after_35) links each file
-# to its canonical copy; chezmoi installs plain copies only without a clone.
-{{- if stat (joinPath .chezmoi.homeDir .standards_repo "AGENTS.md") }}
-Code/AGENTS.md
-Code/GEMINI.md
-Code/IMPLEMENTATION-PLAN-TEMPLATE.md
-Code/MCP-SERVER-STANDARD.md
-Code/PR-TEMPLATE.md
-Code/README-TEMPLATE.md
-Code/REPO-STANDARD.md
-Code/WEBSITE-STANDARD.md
+# ── ~/Code standards: seeded once, then standards-sync's ──────────────
+# chezmoi writes a ~/Code standard only when it is missing, or a symlink
+# (an older version linked them into the standards clone; a link becomes
+# the released copy). A regular file is left to `standards-sync --push`,
+# so an apply never rolls a newer release back to defaults/Code's text.
+# glob changes into the destination, so a destination not yet created
+# (a fresh host) skips the rule: it holds no ~/Code file to keep.
+{{- if stat .chezmoi.destDir }}
+{{-   range $src := glob (joinPath .chezmoi.sourceDir "Code" "*.md") }}
+{{-     $f := base $src }}
+{{-     with lstat (joinPath $.chezmoi.destDir "Code" $f) }}
+{{-       if eq .type "file" }}
+Code/{{ $f }}
+{{-       end }}
+{{-     end }}
+{{-   end }}
 {{- end }}
