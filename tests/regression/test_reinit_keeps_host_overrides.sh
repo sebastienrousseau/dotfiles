@@ -82,8 +82,8 @@ assert_equals '"m3"' "$(_ri_get 'd["machine"]')" "machine survives"
 test_start "reinit_keeps_a_list"
 assert_equals '["a", "b \"q\""]' "$(_ri_get 'd["editor_extra"]')" "a list survives, quotes and all"
 
-test_start "reinit_writes_standards_repo_once"
-assert_equals '"Code/x/standards"' "$(_ri_get 'd["standards_repo"]')" "standards_repo, carried by name"
+test_start "reinit_drops_the_retired_standards_repo"
+assert_equals '"absent"' "$(_ri_get 'd.get("standards_repo", "absent")')" "standards_repo is retired: a stored value is not carried over"
 
 test_start "reinit_writes_theme_mode_once"
 assert_equals '"dark"' "$(_ri_get 'd["theme_mode"]')" "theme_mode, carried by name"
