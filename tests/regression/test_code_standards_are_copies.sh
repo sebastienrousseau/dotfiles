@@ -53,5 +53,16 @@ assert_equals "file|newer release" \
 test_start "a_link_into_the_clone_is_replaced_not_written_through"
 assert_equals "unreleased clone text" "$(cat "$CLONE/AGENTS.md")" "the clone is untouched"
 
+test_start "the_ignore_list_renders_for_a_destination_not_yet_created"
+# chezmoi's glob changes into the destination: on a fresh host it does not
+# exist yet, and the rule must not break the whole ignore list.
+missing_out="$(env -i HOME="$HOME_DIR" PATH="$PATH" chezmoi --config "$WORK/chezmoi.toml" \
+  --source "$REPO_ROOT" --destination "$WORK/not-yet" execute-template \
+  <"$REPO_ROOT/defaults/.chezmoiignore.tmpl" 2>&1)"
+missing_rc=$?
+assert_equals "0|yes" \
+  "$missing_rc|$(grep -qx '\.config/mise/config\.toml' <<<"$missing_out" && echo yes || echo no)" \
+  "the ignore list renders in full"
+
 printf 'RESULTS:%s:%s:%s\n' "$TESTS_RUN" "$TESTS_PASSED" "$TESTS_FAILED"
 [[ "$TESTS_FAILED" -eq 0 ]]

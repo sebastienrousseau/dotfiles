@@ -316,11 +316,15 @@ Gemfile.lock
 # (an older version linked them into the standards clone; a link becomes
 # the released copy). A regular file is left to `standards-sync --push`,
 # so an apply never rolls a newer release back to defaults/Code's text.
-{{- range $src := glob (joinPath .chezmoi.sourceDir "Code" "*.md") }}
-{{-   $f := base $src }}
-{{-   with lstat (joinPath $.chezmoi.homeDir "Code" $f) }}
-{{-     if eq .type "file" }}
+# glob changes into the destination, so a destination not yet created
+# (a fresh host) skips the rule: it holds no ~/Code file to keep.
+{{- if stat .chezmoi.destDir }}
+{{-   range $src := glob (joinPath .chezmoi.sourceDir "Code" "*.md") }}
+{{-     $f := base $src }}
+{{-     with lstat (joinPath $.chezmoi.destDir "Code" $f) }}
+{{-       if eq .type "file" }}
 Code/{{ $f }}
+{{-       end }}
 {{-     end }}
 {{-   end }}
 {{- end }}
