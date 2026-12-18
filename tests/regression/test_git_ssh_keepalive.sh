@@ -34,7 +34,7 @@ printf '{}\n' >"$_ka_tmp/chezmoi.json"
 "$_ka_chezmoi" --config "$_ka_tmp/chezmoi.json" --source "$REPO_ROOT/defaults" \
   --destination "$HOME" --cache "$_ka_tmp/cache" \
   --persistent-state "$_ka_tmp/state.boltdb" \
-  execute-template <"$REPO_ROOT/defaults/dot_gitconfig.tmpl" >"$HOME/.gitconfig" 2>"$_ka_tmp/render.err"
+  execute-template <"$REPO_ROOT/defaults/modify_dot_gitconfig" >"$HOME/.gitconfig" 2>"$_ka_tmp/render.err"
 
 # A stand-in ssh records the arguments git passes and refuses to connect.
 cat >"$_ka_tmp/bin/ssh" <<'SH'

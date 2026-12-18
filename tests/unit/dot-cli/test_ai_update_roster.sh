@@ -221,6 +221,24 @@ out="$(lib "$CMDS$INSTALL_CORRAL"'; ai_prepare() { :; }; _ai_update corralctl')"
 assert_contains "mise install" "$(cat "$CALLS")" "dot ai update corralctl installs its pin"
 assert_contains "rc=0" "$out" "and succeeds"
 
+test_start "a_dangling_native_symlink_is_repaired_by_update"
+DANGLING_CLAUDE='rm -rf "$HOME/.local/bin"; mkdir -p "$HOME/.local/bin"
+  ln -s "$HOME/.local/share/claude/versions/missing" "$HOME/.local/bin/claude"'
+out="$(lib "$DANGLING_CLAUDE"'; p=0; _ai_tool_present claude || p=$?; echo "present=$p"
+  todo=(); n=0; ai_update_todo claude || n=$?; echo "named=$n:${todo[@]+"${todo[*]}"}"
+  todo=(); a=0; ai_update_todo all || a=$?; echo "all=$a:${todo[@]+"${todo[*]}"}"')"
+assert_contains "present=1" "$out" "a dangling symlink is not counted as a working binary"
+assert_contains "named=0:claude" "$out" "dot ai update claude targets the dangling install"
+assert_contains "all=0:claude" "$out" "dot ai update includes the dangling install"
+out="$(lib "$DANGLING_CLAUDE"'; install_claude_native() { echo "unfixed" >>"$CALLS"; }; ai_update_tool claude')"
+assert_contains "rc=1" "$out" "an installer that leaves the link dangling fails the update"
+out="$(lib "$DANGLING_CLAUDE"'; install_claude_native() {
+  echo "repaired" >>"$CALLS"; rm -f "$HOME/.local/bin/claude"
+  printf "#!/bin/sh\n" >"$HOME/.local/bin/claude"; chmod +x "$HOME/.local/bin/claude"; }
+  ai_update_tool claude')"
+assert_contains "rc=0" "$out" "replacing the dangling symlink with an executable succeeds"
+assert_equals "repaired" "$(cat "$CALLS")" "through the native installer"
+
 echo ""
 echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"
 [[ "$TESTS_FAILED" -eq 0 ]]

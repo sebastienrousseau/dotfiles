@@ -34,7 +34,7 @@ printf '{}\n' >"$_va_tmp/chezmoi.json"
 "$_va_chezmoi" --config "$_va_tmp/chezmoi.json" --source "$REPO_ROOT/defaults" \
   --destination "$HOME" --cache "$_va_tmp/cache" \
   --persistent-state "$_va_tmp/state.boltdb" \
-  execute-template <"$REPO_ROOT/defaults/dot_gitconfig.tmpl" >"$HOME/.gitconfig" 2>"$_va_tmp/render.err"
+  execute-template <"$REPO_ROOT/defaults/modify_dot_gitconfig" >"$HOME/.gitconfig" 2>"$_va_tmp/render.err"
 for f in attributes config-vendored attributes-vendored; do
   [[ -f "$REPO_ROOT/defaults/dot_config/git/$f" ]] &&
     cp "$REPO_ROOT/defaults/dot_config/git/$f" "$HOME/.config/git/$f"

@@ -91,7 +91,7 @@ dot status
 ```
 
 Where the framework ships a path as a template (`~/.gitconfig` is
-`defaults/dot_gitconfig.tmpl`), `dot config add` asks whether to remove
+`defaults/modify_dot_gitconfig`), `dot config add` asks whether to remove
 the template attribute; yes replaces the framework's template with your
 plain file, no keeps the template for you to merge into.
 

@@ -344,7 +344,7 @@ assert_file_exists "$REPO_ROOT/defaults/dot_local/bin/executable_uuid" "uuid exe
 # ═══════════════════════════════════════════════════════════════
 
 test_start "critical_gitconfig_template_exists"
-assert_file_exists "$REPO_ROOT/defaults/dot_gitconfig.tmpl" "dot_gitconfig.tmpl must exist"
+assert_file_exists "$REPO_ROOT/defaults/modify_dot_gitconfig" "modify_dot_gitconfig must exist"
 
 test_start "critical_zshenv_exists_toplevel"
 assert_file_exists "$REPO_ROOT/defaults/dot_zshenv" "dot_zshenv must exist at repo root"

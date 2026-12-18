@@ -457,7 +457,7 @@ if [[ -z "$IT_PY" ]]; then it_skip "python3 not installed"; elif [[ -n "$IT_ZSH_
 fi
 
 test_start "integration_chezmoidata_email_used_in_gitconfig"
-if ! it_render "$REPO_ROOT/defaults/dot_gitconfig.tmpl" "$IT_WORK/gitconfig"; then it_skip "chezmoi not installed"; else
+if ! it_render "$REPO_ROOT/defaults/modify_dot_gitconfig" "$IT_WORK/gitconfig"; then it_skip "chezmoi not installed"; else
   assert_equals "fixture@example.invalid" "$(git config --file "$IT_WORK/gitconfig" user.email)" \
     "the rendered gitconfig takes user.email from chezmoi data"
 fi

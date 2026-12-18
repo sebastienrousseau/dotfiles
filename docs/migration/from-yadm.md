@@ -75,7 +75,7 @@ done < ~/yadm-inventory.txt
 
 `dot config add` wraps `chezmoi add`, so a file in `~/.config/foo/bar` lands
 at `defaults/dot_config/foo/bar`. Where the framework already ships that
-path as a template (`~/.gitconfig` is `defaults/dot_gitconfig.tmpl`),
+path as a template (`~/.gitconfig` is `defaults/modify_dot_gitconfig`),
 chezmoi asks whether to remove the template attribute; answering yes
 replaces the framework's template with your plain file. To keep the
 template, answer no and merge your settings into it as in step 4.
@@ -92,7 +92,7 @@ yadm:
 ```
 
 Here, one template. The framework already ships
-`defaults/dot_gitconfig.tmpl`, with a `[user]` block and per-OS
+`defaults/modify_dot_gitconfig`, with a `[user]` block and per-OS
 credential helpers of its own, so merge the branches below into that
 file rather than replacing it:
 
@@ -123,7 +123,7 @@ The common yadm conditions map as:
 Verify before applying — templates fail loudly, but only when rendered:
 
 ```sh
-chezmoi execute-template < ~/.dotfiles/defaults/dot_gitconfig.tmpl
+chezmoi execute-template < ~/.dotfiles/defaults/modify_dot_gitconfig
 dot diff
 ```
 

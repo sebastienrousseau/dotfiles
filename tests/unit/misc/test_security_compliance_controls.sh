@@ -4,7 +4,7 @@
 # shellcheck disable=SC1090,SC1091,SC2015,SC2016
 # Security and compliance controls, exercised rather than grepped:
 #
-#   * defaults/dot_gitconfig.tmpl is rendered by the real chezmoi and handed
+#   * defaults/modify_dot_gitconfig is rendered by the real chezmoi and handed
 #     to git, which must refuse to merge an unsigned commit and accept one
 #     signed by a key in the managed allowed_signers file.
 #   * defaults/dot_config/git/allowed_signers.tmpl is rendered and every
@@ -84,8 +84,8 @@ else
     "$SANDBOX_HOME/.ssh/signing")"
 
   test_start "git_template_renders_for_a_signing_identity"
-  render "$REPO_ROOT/defaults/dot_gitconfig.tmpl" "$SANDBOX_HOME/.gitconfig" "$git_data"
-  assert_equals "0" "$?" "dot_gitconfig.tmpl renders: $(cat "$WORK/render.err")"
+  render "$REPO_ROOT/defaults/modify_dot_gitconfig" "$SANDBOX_HOME/.gitconfig" "$git_data"
+  assert_equals "0" "$?" "modify_dot_gitconfig renders: $(cat "$WORK/render.err")"
 
   test_start "git_template_points_to_allowed_signers"
   assert_equals "$SANDBOX_HOME/.config/git/allowed_signers" \

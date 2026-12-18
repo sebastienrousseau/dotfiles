@@ -347,8 +347,8 @@ assert_equals "native" "$(_xp_clip darwin24 wl-copy)" "macOS keeps its native pb
 # ═══════════════════════════════════════════════════════════════
 
 if [[ $_xp_cz_ok -eq 1 ]]; then
-  xp_git_darwin="$(_xp_render darwin dot_gitconfig.tmpl)"
-  xp_git_linux="$(_xp_render linux dot_gitconfig.tmpl)"
+  xp_git_darwin="$(_xp_render darwin modify_dot_gitconfig)"
+  xp_git_linux="$(_xp_render linux modify_dot_gitconfig)"
   xp_zsh_darwin="$(_xp_render darwin dot_config/zsh/dot_zshrc.tmpl)"
   xp_zsh_linux="$(_xp_render linux dot_config/zsh/dot_zshrc.tmpl)"
   xp_zsh_windows="$(_xp_render windows dot_config/zsh/dot_zshrc.tmpl)"
@@ -642,7 +642,7 @@ if [[ $_xp_cz_ok -eq 1 ]]; then
   # Candidates come from data so the result does not depend on this host.
   mkdir -p "$_xp_tmp/libsecret"
   : >"$_xp_tmp/libsecret/git-credential-libsecret"
-  xp_git_ls="$(_xp_render linux dot_gitconfig.tmpl \
+  xp_git_ls="$(_xp_render linux modify_dot_gitconfig \
     "\"git\":{\"libsecret_candidates\":[\"$_xp_tmp/missing\",\"$_xp_tmp/libsecret\",\"$_xp_tmp/libsecret/git-credential-libsecret\"]}")"
   assert_contains $'[credential]\n\thelper = cache --timeout=3600\n\thelper = '"$_xp_tmp/libsecret/git-credential-libsecret" \
     "$xp_git_ls" "Linux gitconfig uses the first libsecret helper that exists, skipping missing paths and directories"
@@ -650,7 +650,7 @@ else _xp_skip "$_xp_cz_skip"; fi
 
 test_start "platform_gitconfig_credential_linux_without_libsecret"
 if [[ $_xp_cz_ok -eq 1 ]]; then
-  xp_git_ls="$(_xp_render linux dot_gitconfig.tmpl "\"git\":{\"libsecret_candidates\":[\"$_xp_tmp/missing\"]}")"
+  xp_git_ls="$(_xp_render linux modify_dot_gitconfig "\"git\":{\"libsecret_candidates\":[\"$_xp_tmp/missing\"]}")"
   assert_contains $'[credential]\n\thelper = cache --timeout=3600\n\n' "$xp_git_ls" \
     "without a libsecret helper only the cache helper is configured"
 else _xp_skip "$_xp_cz_skip"; fi
