@@ -69,7 +69,7 @@ ai_theme_sync = true   # Wallpaper-aware AI CLI appearance
 
 Files ending in `.tmpl` are processed with Go templates, and so is a `modify_` script that starts with `chezmoi:modify-template`:
 
-- `defaults/dot_gitconfig.tmpl` - Injects name, email, signing key
+- `defaults/modify_dot_gitconfig` - Injects name, email, signing key, and preserves host credential blocks
 - `defaults/modify_private_dot_npmrc` - Injects registry tokens and keeps the auth lines `npm login` writes
 
 ### Ignored Patterns (defaults/.chezmoiignore.tmpl)

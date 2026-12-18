@@ -67,7 +67,7 @@ if command -v chezmoi >/dev/null 2>&1; then
   mkdir -p "$tmp/render-home"
   : >"$tmp/render-home/chezmoi.toml"
   rendered=0
-  HOME="$tmp/render-home" chezmoi --config "$tmp/render-home/chezmoi.toml" --source "$tmp/bundle" \
+  HOME="$tmp/render-home" chezmoi --config "$tmp/render-home/chezmoi.toml" --source "$tmp/bundle" --working-tree "$tmp/bundle" \
     --destination "$tmp/render-home" --no-tty apply --dry-run --force </dev/null >"$tmp/render.log" 2>&1 || rendered=$?
   assert_equals "0|" "$rendered|$(grep -m1 'chezmoi:' "$tmp/render.log" || true)" \
     "a dry-run apply from the bundle renders every template" || true

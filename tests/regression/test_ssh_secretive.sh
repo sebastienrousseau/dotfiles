@@ -52,7 +52,7 @@ ss_sshcfg() { ssh -G -F "$1" any-host.example.invalid 2>/dev/null; }
 ss_gitkey() { GIT_CONFIG_GLOBAL=/dev/null git config -f "$1" --get user.signingkey 2>/dev/null || true; }
 
 SSH_TMPL="$REPO_ROOT/defaults/private_dot_ssh/private_config.tmpl"
-GIT_TMPL="$REPO_ROOT/defaults/dot_gitconfig.tmpl"
+GIT_TMPL="$REPO_ROOT/defaults/modify_dot_gitconfig"
 HAVE_SSH=0
 command -v ssh >/dev/null 2>&1 && HAVE_SSH=1
 

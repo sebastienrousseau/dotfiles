@@ -2,7 +2,7 @@
 # Format: SHA256<two spaces>HTTPS_URL
 # Update intentionally after reviewing the upstream diff.
 62966c07365423bd4dc209355060744058fb30d60f5323e2d360e39de64e5042  https://antigravity.google/cli/install.sh
-710f208cf0225ac330f71cc1540d36b10a6be7a850334b5ec4770fe96fbc57c4  https://github.com/block/goose/releases/download/stable/download_cli.sh
+8cd4cf2cbffe417c9f81e8d2bc9d0b0ea86023805ea5d129291ec9e057d060cc  https://github.com/block/goose/releases/download/stable/download_cli.sh
 2c5506d110560bf618bbe88f678f2c2a0047c86a9c6585fc84976120b1de0b44  https://claude.ai/install.sh
 270a86f2d2304529b6d8a3783fca9534874ebaeecb6cfcc1aebcdb6ce20ae1d7  https://code.kimi.com/kimi-code/install.sh
 83b0a61b09cb653b92e47e039e3aba8bda60c62c0eea6e1467c1b1b12c258cc9  https://ampcode.com/install.sh

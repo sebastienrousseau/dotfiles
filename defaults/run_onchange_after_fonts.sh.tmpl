@@ -22,10 +22,10 @@ source "$SOURCE_ROOT/install/lib/logging.sh"
 # shellcheck source=../install/lib/installers.sh disable=SC1091
 source "$SOURCE_ROOT/install/lib/installers.sh"
 
-if [ -t 1 ] && command -v gum >/dev/null 2>&1; then
+if [ -t 0 ] && [ -t 1 ] && [ "${DOTFILES_NONINTERACTIVE:-0}" != "1" ] && command -v gum >/dev/null 2>&1; then
   gum style --foreground 212 --border double --align center --width 50 "Font Check"
   if ! fc-list | grep -qi "Nerd Font"; then
-    gum confirm "Nerd Font not found. Install 'FiraCode Nerd Font'?" && {
+    if gum confirm "Nerd Font not found. Install 'FiraCode Nerd Font'?"; then
       tmp_dir="$(umask 077 && mktemp -d)"
       trap 'rm -rf "$tmp_dir"' EXIT
       base_url="https://github.com/ryanoasis/nerd-fonts/releases/download/v3.4.0"
@@ -36,7 +36,7 @@ if [ -t 1 ] && command -v gum >/dev/null 2>&1; then
       mkdir -p "$HOME/.local/share/fonts"
       unzip -o "$tmp_dir/FiraCode.zip" -d "$HOME/.local/share/fonts" >/dev/null
       fc-cache -f
-    }
+    fi
   else
     gum style --foreground 82 "󰄬 Nerd Fonts are present"
   fi

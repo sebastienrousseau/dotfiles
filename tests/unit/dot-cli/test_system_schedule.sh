@@ -69,7 +69,7 @@ assert_equals "launchctl bootout gui/$UID_NOW/com.sebastienrousseau.dot-maintena
   "$(calls)" "replaces any loaded copy, then loads it"
 assert_file_contains "$PLIST" "<string>$WORK/bin/dot</string>" "runs this dot"
 assert_file_contains "$PLIST" "<key>Weekday</key><integer>0</integer><key>Hour</key><integer>10</integer>" "on Sundays at 10:00"
-if command -v plutil >/dev/null 2>&1; then
+if [[ "$(uname -s)" == Darwin ]] && command -v plutil >/dev/null 2>&1; then
   rc=0
   plutil -lint -s "$PLIST" >/dev/null 2>&1 || rc=$?
   assert_equals "0" "$rc" "a valid property list"

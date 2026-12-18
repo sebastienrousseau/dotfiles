@@ -1,9 +1,15 @@
+{{- /* chezmoi:modify-template */ -}}
 {{- /* ============================================================================
-     Git Configuration Template
+     Git Configuration Modify-Template
 
-     This template resolves git-related variables with fallback support:
-     - Checks git_* prefixed variables first
-     - Falls back to generic variables (name, email, signingkey)
+     ~/.gitconfig: the managed settings below, plus any extra host-scoped
+     `[credential "<url>"]` blocks already in the file (e.g. written by
+     `gh auth login --hostname`). `gh auth setup-git` rewrites credential
+     helpers for github.com and gist.github.com in ~/.gitconfig; as a plain
+     template, every `dot system update` stopped at chezmoi's "has changed
+     since chezmoi last wrote it" prompt (EOF). As a modify-template, apply
+     reconciles github.com, gist.github.com and gitlab.com cleanly without
+     prompting while preserving custom enterprise credential hosts.
 
      Required chezmoi data:
      - git_name or name: Git user name
@@ -196,9 +202,15 @@
 {{- end }}
 
 [credential "https://github.com"]
+	helper =
+	helper = !gh auth git-credential
+
+[credential "https://gist.github.com"]
+	helper =
 	helper = !gh auth git-credential
 
 [credential "https://gitlab.com"]
+	helper =
 	helper = !glab auth git-credential
 
 # Include work-specific config when inside ~/work/ repos
@@ -212,3 +224,30 @@
 # stay after [core] so its attributesFile wins.
 [includeIf "gitdir:~/.local/share/nvim/lazy/"]
 	path = {{ .chezmoi.homeDir }}/.config/git/config-vendored
+{{- /* Keep host-scoped [credential "<url>"] blocks for non-default hosts. */ -}}
+{{- $managed_creds := list "[credential \"https://github.com\"]" "[credential \"https://gist.github.com\"]" "[credential \"https://gitlab.com\"]" -}}
+{{- $seen_creds := list -}}
+{{- $extra_lines := list -}}
+{{- $keep_section := false -}}
+{{- $stdin := index .chezmoi "stdin" | default "" -}}
+{{- range splitList "\n" $stdin }}
+{{-   $trimmed := trim . -}}
+{{-   if regexMatch "^\\[.+\\]$" $trimmed }}
+{{-     if and (regexMatch "^\\[credential \"[^\"]+\"\\]$" $trimmed) (not (has $trimmed $managed_creds)) (not (has $trimmed $seen_creds)) }}
+{{-       $keep_section = true -}}
+{{-       $seen_creds = append $seen_creds $trimmed -}}
+{{-       $extra_lines = append (append $extra_lines "") $trimmed -}}
+{{-     else }}
+{{-       $keep_section = false -}}
+{{-     end }}
+{{-   else if and $keep_section (ne $trimmed "") (not (hasPrefix "#" $trimmed)) (not (hasPrefix ";" $trimmed)) }}
+{{-     $extra_lines = append $extra_lines . -}}
+{{-   end }}
+{{- end }}
+{{- if $extra_lines }}
+
+# Host credential blocks kept from the existing file
+{{- range $extra_lines }}
+{{ . }}
+{{- end }}
+{{- end }}

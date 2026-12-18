@@ -981,7 +981,7 @@ template differ, the template wins.
 ## 14. Websites
 
 Every public website follows `~/Code/WEBSITE-STANDARD.md`: Workers static
-assets with GitHub Pages as fallback, the Cloudflare zone settings and
+assets with GitHub holding the source only, the Cloudflare zone settings and
 redirect rules it lists, the latest `ssg` from mise, one canonical URL per
 page, and the search consoles kept clean. Where a site and the standard
 differ, the standard wins.

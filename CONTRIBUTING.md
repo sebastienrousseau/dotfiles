@@ -111,7 +111,7 @@ git merge origin/main      # resolve, then push
 ```
 
 `rerere` is enabled in the git config these dotfiles deploy
-(`defaults/dot_gitconfig.tmpl`; elsewhere, `git config rerere.enabled true`),
+(`defaults/modify_dot_gitconfig`; elsewhere, `git config rerere.enabled true`),
 so a conflict you resolve once is replayed
 automatically the next time the same hunk appears. That is what makes a weekly
 merge cheap and a four-monthly one expensive.

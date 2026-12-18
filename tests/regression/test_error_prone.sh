@@ -53,8 +53,8 @@ close=$(grep -o '}}' "$REPO_ROOT/defaults/dot_config/zsh/dot_zshrc.tmpl" | wc -l
 assert_equals "$open" "$close" "zshrc template braces must be balanced ($open open, $close close)"
 
 test_start "template_gitconfig_has_balanced_braces"
-open=$(grep -o '{{' "$REPO_ROOT/defaults/dot_gitconfig.tmpl" | wc -l | tr -d ' ')
-close=$(grep -o '}}' "$REPO_ROOT/defaults/dot_gitconfig.tmpl" | wc -l | tr -d ' ')
+open=$(grep -o '{{' "$REPO_ROOT/defaults/modify_dot_gitconfig" | wc -l | tr -d ' ')
+close=$(grep -o '}}' "$REPO_ROOT/defaults/modify_dot_gitconfig" | wc -l | tr -d ' ')
 assert_equals "$open" "$close" "gitconfig template braces must be balanced"
 
 test_start "template_no_raw_template_syntax_in_non_tmpl"
@@ -211,7 +211,7 @@ assert_equals "0" "$non_bool" "all feature flags should be boolean (true/false)"
 # The gitconfig template is rendered with fixture data and queried with
 # git itself, so these pin what git will actually do.
 EP_GITCONFIG=""
-if ep_render "$REPO_ROOT/defaults/dot_gitconfig.tmpl" "$EP_WORK/gitconfig"; then
+if ep_render "$REPO_ROOT/defaults/modify_dot_gitconfig" "$EP_WORK/gitconfig"; then
   EP_GITCONFIG="$EP_WORK/gitconfig"
 fi
 ep_git() { GIT_CONFIG_GLOBAL=/dev/null git config -f "$EP_GITCONFIG" --get "$1" 2>/dev/null || true; }

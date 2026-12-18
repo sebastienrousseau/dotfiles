@@ -151,7 +151,7 @@ ai_update_todo() {
       ui_err "$1" "not a roster tool: dot ai list"
       return 1
     }
-    _ai_tool_present "$b" || {
+    _ai_tool_present "$b" || _ai_tool_dangling "$b" || {
       ui_warn "$b" "not installed — dot ai install $1"
       return 1
     }
@@ -159,7 +159,9 @@ ai_update_todo() {
     return 0
   fi
   for b in "${AI_ROSTER_BINS[@]}" "${AI_ROSTER_ECO_BINS[@]}"; do
-    _ai_tool_present "$b" && todo+=("$b")
+    if _ai_tool_present "$b" || _ai_tool_dangling "$b"; then
+      todo+=("$b")
+    fi
   done
   [[ ${#todo[@]} -gt 0 ]] || {
     ui_info "AI roster" "nothing installed to update — dot ai install"

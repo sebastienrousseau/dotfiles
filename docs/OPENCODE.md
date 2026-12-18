@@ -49,7 +49,7 @@ Files that are templates (use Go template syntax like `{{ .variable }}`):
 - `defaults/dot_config/shell/*.sh.tmpl`: the templated shell layers
 - `defaults/dot_config/zsh/dot_zshrc.tmpl`: main zsh config
 - `defaults/dot_config/zsh/rc.d/*.tmpl`: templated zsh startup modules
-- `defaults/dot_gitconfig.tmpl`: git configuration
+- `defaults/modify_dot_gitconfig`: git configuration
 - `defaults/private_dot_ssh/private_config.tmpl`: SSH configuration
 - `defaults/private_dot_netrc.tmpl`: netrc credentials
 

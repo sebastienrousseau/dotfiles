@@ -47,6 +47,17 @@ _ai_tool_present() {
   return 1
 }
 
+# _ai_tool_dangling <bin>: 0 when a dangling symlink for <bin> sits in a native
+# installer directory (e.g. a pruned bundle target under ~/.local/share), so
+# `dot ai update` repairs it rather than skipping it as uninstalled.
+_ai_tool_dangling() {
+  local dir
+  for dir in "$HOME/.local/bin" "$HOME/.kimi-code/bin" "$HOME/.amp/bin" "$HOME/.grok/bin"; do
+    [[ -L "$dir/$1" && ! -e "$dir/$1" ]] && return 0
+  done
+  return 1
+}
+
 # ai_prepare <bin>...: the prerequisites these tools need, offered with
 # consent before anything installs: mise for mise-installed tools, and curl
 # for native installers. Returns 1 when no route to install any of them is

@@ -77,7 +77,7 @@ dot doctor drift show                            # re-scan
 ### 2026-05-12 — `core.hooksPath` drift
 
 The deployed `~/.gitconfig` contained a `hooksPath = ~/.git-templates/hooks`
-line that wasn't in `defaults/dot_gitconfig.tmpl`. The line had been added
+line that wasn't in `defaults/modify_dot_gitconfig`. The line had been added
 directly to the deployed file (manually, not via chezmoi), then sat
 silently for weeks while the global `commit-msg` hook (at
 `~/.config/git/hooks/commit-msg`) never fired — because `hooksPath`
