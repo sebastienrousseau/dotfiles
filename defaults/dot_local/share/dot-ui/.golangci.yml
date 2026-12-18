@@ -60,9 +60,6 @@ linters:
         source: '^func \((\w+ )?pickModel(\[[^\]]*\])?\) Update\b'
         linters: [funlen, gocognit, gocyclo]
       - path: ^run\.go$
-        source: '^func \((\w+ )?\*stepModel(\[[^\]]*\])?\) apply\b'
-        linters: [funlen, gocognit, gocyclo]
-      - path: ^run\.go$
         source: '^func \((\w+ )?stepModel(\[[^\]]*\])?\) View\b'
         linters: [funlen, gocognit, gocyclo]
       # END complexity baseline

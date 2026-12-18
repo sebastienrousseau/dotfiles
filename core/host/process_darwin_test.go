@@ -29,27 +29,13 @@ func TestGroupExitTransition(t *testing.T) {
 	for _, kind := range []string{"exiting", "gone", "live", "unknown", "query-error", "permission-settles", "permission-live"} {
 		t.Run(kind, func(t *testing.T) {
 			calls, signals, pauses := 0, 0, 0
+			permission := kind == "permission-settles" || kind == "permission-live"
 			err := settleGroup(func() ([]unix.KinfoProc, error) {
 				calls++
-				if kind == "query-error" {
-					return nil, errors.New("permission denied")
-				}
-				if kind == "gone" && calls == 3 {
-					return nil, nil
-				}
-				group := make([]unix.KinfoProc, 2)
-				group[0].Proc.P_stat = 5
-				group[1].Proc.P_stat = 2 // Runnable, including an exit transition.
-				if kind == "unknown" {
-					group[1].Proc.P_stat = 0
-				}
-				if (kind == "exiting" || kind == "permission-settles") && calls == 3 {
-					group[1].Proc.P_stat = 5
-				}
-				return group, nil
+				return fakeGroup(kind, calls)
 			}, func() error {
 				signals++
-				if kind == "permission-settles" || kind == "permission-live" {
+				if permission {
 					return syscall.EPERM
 				}
 				return nil
@@ -58,13 +44,48 @@ func TestGroupExitTransition(t *testing.T) {
 			if (err == nil) != wantSuccess {
 				t.Fatalf("unexpected result: %v", err)
 			}
-			if (wantSuccess && calls != 3) || (kind == "query-error" && calls != 1) ||
-				(kind == "permission-live" && calls != 1000) ||
-				(!wantSuccess && kind != "query-error" && kind != "permission-live" && calls != 50) ||
-				pauses != calls-1 || ((kind == "permission-settles" || kind == "permission-live") && signals != 1) ||
-				(kind != "permission-settles" && kind != "permission-live" && signals != calls) {
+			wantSignals := calls
+			if permission {
+				wantSignals = 1
+			}
+			if calls != wantGroupQueries(kind) || pauses != calls-1 || signals != wantSignals {
 				t.Fatalf("unexpected bound: %d queries, %d signals, %d pauses", calls, signals, pauses)
 			}
 		})
 	}
+}
+
+// fakeGroup answers settleGroup's query for one scenario: a process group
+// with one stopped member and one runnable one, which settles or vanishes
+// on the third query in the scenarios that end.
+func fakeGroup(kind string, calls int) ([]unix.KinfoProc, error) {
+	if kind == "query-error" {
+		return nil, errors.New("permission denied")
+	}
+	if kind == "gone" && calls == 3 {
+		return nil, nil
+	}
+	group := make([]unix.KinfoProc, 2)
+	group[0].Proc.P_stat = 5
+	group[1].Proc.P_stat = 2 // Runnable, including an exit transition.
+	if kind == "unknown" {
+		group[1].Proc.P_stat = 0
+	}
+	if (kind == "exiting" || kind == "permission-settles") && calls == 3 {
+		group[1].Proc.P_stat = 5
+	}
+	return group, nil
+}
+
+// wantGroupQueries is how many queries settleGroup makes in each scenario.
+func wantGroupQueries(kind string) int {
+	switch kind {
+	case "exiting", "gone", "permission-settles":
+		return 3
+	case "query-error":
+		return 1
+	case "permission-live":
+		return 1000
+	}
+	return 50
 }

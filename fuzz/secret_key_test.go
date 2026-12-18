@@ -51,25 +51,44 @@ func FuzzSecretKey(f *testing.F) {
 	}
 	f.Fuzz(func(t *testing.T, key string) {
 		if secretKeyRE.MatchString(key) {
-			store := "/u/.config/dotfiles/secrets/store"
-			p := filepath.Join(store, key+".age")
-			if filepath.Dir(p) != store {
-				t.Fatalf("accepted key %q leaves the store: %s", key, p)
-			}
-			if strings.HasPrefix(key, "-") || strings.HasPrefix(key, ".") {
-				t.Fatalf("accepted key %q with a leading - or .", key)
-			}
+			checkStorageKey(t, key)
 		}
 		if secretEnvKeyRE.MatchString(key) {
-			for i, c := range key {
-				ok := c == '_' || (c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z') || (i > 0 && c >= '0' && c <= '9')
-				if !ok {
-					t.Fatalf("accepted env key %q is not a shell identifier", key)
-				}
-			}
-			if !secretKeyRE.MatchString(key) {
-				t.Fatalf("env key %q is not a valid storage key", key)
-			}
+			checkEnvKey(t, key)
 		}
 	})
+}
+
+// checkStorageKey fails when an accepted storage key could leave the store
+// or starts like a flag or a hidden file.
+func checkStorageKey(t *testing.T, key string) {
+	t.Helper()
+	store := "/u/.config/dotfiles/secrets/store"
+	p := filepath.Join(store, key+".age")
+	if filepath.Dir(p) != store {
+		t.Fatalf("accepted key %q leaves the store: %s", key, p)
+	}
+	if strings.HasPrefix(key, "-") || strings.HasPrefix(key, ".") {
+		t.Fatalf("accepted key %q with a leading - or .", key)
+	}
+}
+
+// checkEnvKey fails when an accepted env key is not a shell identifier or
+// not also a valid storage key.
+func checkEnvKey(t *testing.T, key string) {
+	t.Helper()
+	for i, c := range key {
+		if !isShellIdentChar(i, c) {
+			t.Fatalf("accepted env key %q is not a shell identifier", key)
+		}
+	}
+	if !secretKeyRE.MatchString(key) {
+		t.Fatalf("env key %q is not a valid storage key", key)
+	}
+}
+
+// isShellIdentChar reports whether c may appear at position i of a shell
+// identifier.
+func isShellIdentChar(i int, c rune) bool {
+	return c == '_' || (c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z') || (i > 0 && c >= '0' && c <= '9')
 }
