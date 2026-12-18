@@ -6,7 +6,7 @@
 schema = "cli/manifest.v1"
 name = "ai"
 domain = "ai"
-version = "0.2.570"
+version = "0.2.571"
 summary = "install, route and run coding agents"
 default = "tui"
 
@@ -86,7 +86,7 @@ summary = "With --bg: the directory it starts in"
 
 [commands.args]
 # roster: values
-values = ["claude", "codex", "copilot", "goose", "crush", "amp", "continue", "cline", "kimi", "agy", "ollama", "opencode", "aider", "autohand", "qwen"]
+values = ["claude", "codex", "copilot", "goose", "crush", "amp", "continue", "kimi", "agy", "ollama", "opencode", "aider", "autohand", "qwen"]
 
 [[commands]]
 verb = "run"
@@ -102,7 +102,7 @@ summary = "Steering pattern (--pattern is the old name)"
 
 [commands.args]
 # roster: values
-values = ["claude", "codex", "copilot", "goose", "crush", "amp", "continue", "cline", "kimi", "agy", "ollama", "opencode", "aider", "autohand", "qwen"]
+values = ["claude", "codex", "copilot", "goose", "crush", "amp", "continue", "kimi", "agy", "ollama", "opencode", "aider", "autohand", "qwen"]
 
 [[commands]]
 object = "gateway"

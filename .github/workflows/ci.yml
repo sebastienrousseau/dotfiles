@@ -48,7 +48,7 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  CHEZMOI_VERSION: "2.74.1"
+  CHEZMOI_VERSION: "2.75.0"
 
 jobs:
   # ============================================================================

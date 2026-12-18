@@ -78,7 +78,7 @@ launch_provider() {
       launch_command="exec dot ai"
       ;;
     # roster: case
-    claude | codex | copilot | goose | crush | amp | continue | cline | kimi | agy | ollama | opencode | aider | autohand | qwen)
+    claude | codex | copilot | goose | crush | amp | continue | kimi | agy | ollama | opencode | aider | autohand | qwen)
       title="ai-$provider"
       launch_command="exec dot ai chat $provider"
       ;;

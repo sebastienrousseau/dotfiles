@@ -107,34 +107,7 @@ func (m *stepModel) apply(e Event) {
 	case "header":
 		m.title, m.subtitle = e.Title, e.Subtitle
 	case "step":
-		m.wait = ""
-		if i, ok := m.index[e.ID]; ok {
-			// Update in place — including run→na, which hides the step.
-			if e.Label != "" {
-				m.steps[i].label = e.Label
-			}
-			if e.State != "" {
-				m.steps[i].state = e.State
-			}
-			if e.Detail != "" {
-				m.steps[i].detail = e.Detail
-			}
-		} else {
-			if e.State == "na" { // never-applicable, never shown
-				return
-			}
-			s := step{id: e.ID, label: e.Label, state: e.State, detail: e.Detail}
-			if s.state == "" {
-				s.state = "run"
-			}
-			m.index[e.ID] = len(m.steps)
-			m.steps = append(m.steps, s)
-		}
-		if e.State != "na" {
-			if w := lipgloss.Width(e.Label); w > m.labelW {
-				m.labelW = w
-			}
-		}
+		m.applyStep(e)
 	case "progress":
 		m.cur, m.total = e.Cur, e.Total
 	case "wait":
@@ -144,6 +117,43 @@ func (m *stepModel) apply(e Event) {
 		m.summary = e.Summary
 		m.elapsedMs = e.ElapsedMs
 		m.wait = ""
+	}
+}
+
+// applyStep adds a step or updates one in place (including run→na, which
+// hides it) and widens the label column for every visible step.
+func (m *stepModel) applyStep(e Event) {
+	m.wait = ""
+	if i, ok := m.index[e.ID]; ok {
+		m.steps[i].update(e)
+	} else {
+		if e.State == "na" { // never-applicable, never shown
+			return
+		}
+		s := step{id: e.ID, label: e.Label, state: e.State, detail: e.Detail}
+		if s.state == "" {
+			s.state = "run"
+		}
+		m.index[e.ID] = len(m.steps)
+		m.steps = append(m.steps, s)
+	}
+	if e.State != "na" {
+		if w := lipgloss.Width(e.Label); w > m.labelW {
+			m.labelW = w
+		}
+	}
+}
+
+// update copies the event's non-empty fields onto the step.
+func (s *step) update(e Event) {
+	if e.Label != "" {
+		s.label = e.Label
+	}
+	if e.State != "" {
+		s.state = e.State
+	}
+	if e.Detail != "" {
+		s.detail = e.Detail
 	}
 }
 

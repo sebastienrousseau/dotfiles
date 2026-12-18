@@ -15,7 +15,7 @@
   <a href="https://doc.dotfiles.io/"><img src="https://img.shields.io/badge/docs-manual-blue?style=for-the-badge&labelColor=555555&logo=readthedocs" alt="Docs" height="28" /></a>
   <a href="https://scorecard.dev/viewer/?uri=github.com/sebastienrousseau/dotfiles"><img src="https://img.shields.io/ossf-scorecard/github.com/sebastienrousseau/dotfiles?style=for-the-badge&label=OpenSSF%20Scorecard&logo=openssf" alt="OpenSSF Scorecard" height="28" /></a>
   <a href="#license"><img src="https://img.shields.io/badge/license-Apache--2.0%20OR%20MIT-blue.svg?style=for-the-badge" alt="License: Apache-2.0 OR MIT" height="28" /></a>
-  <a href="https://github.com/sebastienrousseau/dotfiles/blob/main/docs/POLICIES.md"><img src="https://img.shields.io/badge/toolchain-bash%205.0%20%C2%B7%20chezmoi%202.74.1-93450a.svg?style=for-the-badge&logo=gnubash" alt="Minimum toolchain: bash 5.0, chezmoi 2.74.1" height="28" /></a>
+  <a href="https://github.com/sebastienrousseau/dotfiles/blob/main/docs/POLICIES.md"><img src="https://img.shields.io/badge/toolchain-bash%205.0%20%C2%B7%20chezmoi%202.75.0-93450a.svg?style=for-the-badge&logo=gnubash" alt="Minimum toolchain: bash 5.0, chezmoi 2.75.0" height="28" /></a>
 </p>
 
 <p align="center">
@@ -67,8 +67,8 @@
 Not published on its own: `lib/dot`, the Bash library behind `dot`, is the SDK its plugins source. Install the framework with the installer, pinned to a release and refused unless its SHA-256 matches ([why](docs/security/INSTALL_VERIFICATION.md)):
 
 ```bash
-installer_dir="$(mktemp -d)" && curl -fsSLo "$installer_dir/dotfiles-install.sh" https://github.com/sebastienrousseau/dotfiles/releases/download/v0.2.570/dotfiles-install-0.2.570.sh
-echo "48b5eadd41a91285b805783ba36916636812e53cb5ab0a713b6917f2a98e11f8  $installer_dir/dotfiles-install.sh" | $(command -v sha256sum || echo shasum -a 256) -c - && bash "$installer_dir/dotfiles-install.sh" --provision
+installer_dir="$(mktemp -d)" && curl -fsSLo "$installer_dir/dotfiles-install.sh" https://github.com/sebastienrousseau/dotfiles/releases/download/v0.2.571/dotfiles-install-0.2.571.sh
+echo "d510073ab5f875402f3fbbd023ec3bdbcc76920a3ee63feea037a8c6e5ca7335  $installer_dir/dotfiles-install.sh" | $(command -v sha256sum || echo shasum -a 256) -c - && bash "$installer_dir/dotfiles-install.sh" --provision
 ```
 
 It needs `git` and `curl`, clones the release to `~/.dotfiles`, applies it and puts `dot` in `~/.local/bin`; `--provision` also installs the toolchain (packages, fonts, the tools `dot doctor` checks). mise (`mise use -g github:sebastienrousseau/dotfiles`, then the release's own `install.sh`; `dot system update` moves the pin), Homebrew (`brew install sebastienrousseau/tap/dot`), AUR (`paru -S dot-cli-git`), Scoop, Nix, npm (`npx -p @sebastienrousseau/dotfiles dotfiles-install`) and from-source installs each have a section in the manual's [install methods](docs/manual/02-tutorials/07-install-methods.md).
@@ -80,7 +80,7 @@ It needs `git` and `curl`, clones the release to `~/.dotfiles`, applies it and p
 | Requirement | Floor |
 | :--- | :--- |
 | Shells | bash 5.0+ and zsh 5.8+ (Tier 1); fish, nushell and PowerShell 7.5+ at lower tiers |
-| chezmoi | 2.74.1+ (the installer fetches it, checksum-verified) |
+| chezmoi | 2.75.0+ (the installer fetches it, checksum-verified) |
 | git | 2.34+ (and any current `curl`) |
 | Policy | Each floor is what CI runs, and it rises only in a release whose changelog says why: [`docs/MINIMUM-TOOLCHAIN.md`](docs/MINIMUM-TOOLCHAIN.md) |
 | Platforms | macOS 15+, Ubuntu 22.04+, Debian 12+, WSL2; Fedora and Arch community-supported; Windows through the native `dot.ps1` on PowerShell 7.5+ for the daily workflow |
@@ -210,7 +210,7 @@ Defaults live in `defaults/.chezmoidata.toml` (schema-checked by `Lint / Chezmoi
 
 ```toml
 # defaults/.chezmoidata.toml — repo-wide defaults
-dotfiles_version = "0.2.570"
+dotfiles_version = "0.2.571"
 
 [features]
 alias_wrapper = false   # confirm destructive aliases

@@ -77,40 +77,45 @@ func FuzzValidateName(f *testing.F) {
 	}
 
 	f.Fuzz(func(t *testing.T, name string) {
-		matched := ValidateName(name)
-
-		if matched {
-			// Invariant 1: every byte must be in the allow-set.
-			// Also catches multi-byte runes that managed to slip
-			// through the byte-level regex (none should, but the
-			// fuzzer should prove it).
-			for i, b := range []byte(name) {
-				if !strings.ContainsRune(allowedChars, rune(b)) {
-					t.Fatalf("matched but byte %d is %q (disallowed): %q",
-						i, b, name)
-				}
-			}
-			// Invariant 3: matched ⇒ non-empty.
-			if len(name) == 0 {
-				t.Fatalf("matched empty string")
-			}
+		if ValidateName(name) {
+			checkAccepted(t, name)
 		} else {
-			// Invariant 2: rejected names must contain at least one
-			// non-allowed character, OR be empty.
-			if len(name) == 0 {
-				return // valid rejection — empty
-			}
-			ok := false
-			for _, r := range name {
-				// Non-ASCII OR ASCII-but-outside-allowed.
-				if r > unicode.MaxASCII || !strings.ContainsRune(allowedChars, r) {
-					ok = true
-					break
-				}
-			}
-			if !ok {
-				t.Fatalf("rejected but every char is allowed: %q", name)
-			}
+			checkRejected(t, name)
 		}
 	})
+}
+
+// checkAccepted holds invariants 1 and 3 for an accepted name.
+func checkAccepted(t *testing.T, name string) {
+	t.Helper()
+	// Invariant 1: every byte must be in the allow-set.
+	// Also catches multi-byte runes that managed to slip
+	// through the byte-level regex (none should, but the
+	// fuzzer should prove it).
+	for i, b := range []byte(name) {
+		if !strings.ContainsRune(allowedChars, rune(b)) {
+			t.Fatalf("matched but byte %d is %q (disallowed): %q",
+				i, b, name)
+		}
+	}
+	// Invariant 3: matched ⇒ non-empty.
+	if len(name) == 0 {
+		t.Fatalf("matched empty string")
+	}
+}
+
+// checkRejected holds invariant 2: a rejected name must contain at least
+// one non-allowed character, OR be empty.
+func checkRejected(t *testing.T, name string) {
+	t.Helper()
+	if len(name) == 0 {
+		return // valid rejection — empty
+	}
+	for _, r := range name {
+		// Non-ASCII OR ASCII-but-outside-allowed.
+		if r > unicode.MaxASCII || !strings.ContainsRune(allowedChars, r) {
+			return
+		}
+	}
+	t.Fatalf("rejected but every char is allowed: %q", name)
 }

@@ -95,15 +95,6 @@ role = "agent"
 package = "npm:@continuedev/cli"
 
 [[tool]]
-name = "cline"
-bin = "cline"
-title = "Cline CLI"
-summary = "Cline's open-source terminal coding agent"
-group = "agents"
-role = "agent"
-package = "npm:cline"
-
-[[tool]]
 name = "kimi"
 bin = "kimi"
 title = "Kimi CLI"

@@ -75,12 +75,6 @@ linters:
       - path: ^init_url_resolver_test\.go$
         source: '^func ResolveInitURL\b'
         linters: [funlen, gocognit, gocyclo]
-      - path: ^secret_key_test\.go$
-        source: '^func FuzzSecretKey\b'
-        linters: [funlen, gocognit, gocyclo]
-      - path: ^validate_name_test\.go$
-        source: '^func FuzzValidateName\b'
-        linters: [funlen, gocognit, gocyclo]
       # END complexity baseline
 
 formatters:

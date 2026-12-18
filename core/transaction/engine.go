@@ -499,41 +499,47 @@ func (e *Engine) Recover(explicitRollback bool) error {
 		}
 	}
 	for i := len(s.Plan.Operations) - 1; i >= 0; i-- {
-		o := s.Plan.Operations[i]
-		now, err := e.Observe(o.Name)
-		if err != nil {
-			return err
-		}
-		if now == o.Before {
-			continue
-		}
-		if now != o.After {
-			return fmt.Errorf("DOT_E_RECOVERY_REQUIRED: concurrent edit to %s; preserve evidence", o.Name)
-		}
-		if o.Before.Exists {
-			b, before, err := read(r, fmt.Sprintf("backup-%d", i))
-			if err != nil {
-				return err
-			}
-			if before != o.Before {
-				return fmt.Errorf("DOT_E_RECOVERY_REQUIRED: backup mismatch")
-			}
-			if err = e.replace(o.Name, b, now, o.Before.Mode, i); err != nil {
-				return err
-			}
-		} else {
-			if err = e.Root.Remove(o.Name); err != nil {
-				return err
-			}
-			if err = syncDir(e.Root); err != nil {
-				return err
-			}
-		}
-		if err = e.hit(fmt.Sprintf("restored-%d", i)); err != nil {
+		if err = e.undoOp(r, s.Plan.Operations[i], i); err != nil {
 			return err
 		}
 	}
 	return e.record(r, "ROLLED_BACK")
+}
+
+// undoOp restores operation i to its before-state: it skips an operation
+// that never ran, refuses one edited concurrently or whose backup does not
+// match, and records each restore.
+func (e *Engine) undoOp(r *os.Root, o Operation, i int) error {
+	now, err := e.Observe(o.Name)
+	if err != nil {
+		return err
+	}
+	if now == o.Before {
+		return nil
+	}
+	if now != o.After {
+		return fmt.Errorf("DOT_E_RECOVERY_REQUIRED: concurrent edit to %s; preserve evidence", o.Name)
+	}
+	if o.Before.Exists {
+		b, before, err := read(r, fmt.Sprintf("backup-%d", i))
+		if err != nil {
+			return err
+		}
+		if before != o.Before {
+			return fmt.Errorf("DOT_E_RECOVERY_REQUIRED: backup mismatch")
+		}
+		if err = e.replace(o.Name, b, now, o.Before.Mode, i); err != nil {
+			return err
+		}
+	} else {
+		if err = e.Root.Remove(o.Name); err != nil {
+			return err
+		}
+		if err = syncDir(e.Root); err != nil {
+			return err
+		}
+	}
+	return e.hit(fmt.Sprintf("restored-%d", i))
 }
 
 func (e *Engine) Status() (string, error) {
