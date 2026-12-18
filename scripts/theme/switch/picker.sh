@@ -66,6 +66,7 @@ pick_theme() {
   # terminal escapes. Fast — one awk pass, no forks-per-swatch, no
   # image decoding.
   local preview_cmd
+  # shellcheck disable=SC2016 # fzf runs the preview in its own shell, which expands these
   preview_cmd='family={2}; mode='"$current_mode"'; f="'"$THEMES_FILE"'"; awk -v F="$family" -v M="$mode" -f "'"$SCRIPT_DIR/switch/preview.awk"'" "$f"'
 
   local selected_family

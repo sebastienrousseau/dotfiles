@@ -17,6 +17,7 @@
 # What a host runs for status --fleet: its live sessions (agent-event.v1
 # records), a record separator, then each session's cost (dot ai cost show
 # --by session, as agent/session<TAB>usd lines) when the cockpit is there.
+# shellcheck disable=SC2016 # the remote shell expands $HOME
 _AI_FLEET_STATUS_CMD='dot ai status --json 2>/dev/null; printf "\036\n"; t="$HOME/.local/bin/dot-ai-tui"; if [ -x "$t" ]; then "$t" cost --by session --tsv 2>/dev/null; fi; true'
 
 # _ai_fleet_target NAME: sets _ai_fleet_ssh to host NAME's SSH target; 1

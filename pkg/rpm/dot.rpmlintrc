@@ -1,0 +1,41 @@
+# Copyright (c) 2015-2026 Sebastien Rousseau
+# SPDX-License-Identifier: Apache-2.0 OR MIT
+#
+# rpmlint filters for pkg/rpm/dot.spec, used by the rpm route in
+# .github/workflows/install-routes.yml (`rpmlint --strict -r`). Each filter
+# names the paths it covers and why; anything else rpmlint reports fails CI.
+
+# defaults/ is chezmoi source state, not files run in place: chezmoi sets
+# each target's mode from its name (`executable_`, `private_`), keeps empty
+# directories with `.keep`, reads `.chezmoi*` metadata, and treats an empty
+# `remove_*` file as "delete this target".
+addFilter(r"non-executable-script /usr/lib/dotfiles/defaults/")
+addFilter(r"hidden-file-or-dir /usr/lib/dotfiles/(\.chezmoiroot|defaults/)")
+addFilter(r"zero-length /usr/lib/dotfiles/defaults/(.*/)?(remove_[^/]+|\.keep)$")
+
+# lib/dot/ and scripts/tuning/ are sourced or run as `bash <file>`, never
+# executed; .pre-commit-config.yaml exempts them from
+# check-shebang-scripts-are-executable for the same reason.
+addFilter(r"non-executable-script /usr/lib/dotfiles/(lib/dot|scripts/tuning)/")
+
+# bin/dot.ps1 is a PowerShell entry point; .gitattributes keeps *.ps1 CRLF.
+addFilter(r"wrong-script-end-of-line-encoding /usr/lib/dotfiles/bin/dot\.ps1")
+
+# chezmoi is the tool's name, not a misspelling.
+addFilter(r"spelling-error .*chezmoi")
+
+# False positives in POSIX sh: `$BASH_VERSION` is the guard that detects
+# bash, and `type` is POSIX.
+addFilter(r"potential-bashisms /usr/lib/dotfiles/defaults/(dot_profile|dot_local/bin/executable_open)$")
+
+# The CLI keeps the same FHS layout, /usr/lib/dotfiles, on every package
+# route (deb, AUR, Homebrew, rpm); see the GNUmakefile install contract.
+addFilter(r"only-non-binary-in-usr-lib")
+
+# The version comes from `--define pkg_version` at build time; the release
+# history is CHANGELOG.md, shipped as %doc.
+addFilter(r"incoherent-version-in-changelog")
+
+# dot-ui, dot-mcp and dot-ai-tui are separate Go modules (own go.mod,
+# package main), so each carries its own copy of the FEATURES.md test.
+addFilter(r"files-duplicate /usr/lib/dotfiles/defaults/dot_local/share/dot-[a-z-]+/features_test\.go")

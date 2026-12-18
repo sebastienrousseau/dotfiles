@@ -291,7 +291,7 @@ jobs:
             rpmbuild -bb --define "pkg_version ${VERSION}" /src/pkg/rpm/dot.spec
             rpm_file="$(find /root/rpmbuild/RPMS/noarch -name "dotfiles-cli-${VERSION}-*.rpm" | head -1)"
             test -n "$rpm_file"
-            rpmlint /src/pkg/rpm/dot.spec || true
+            rpmlint --strict -r /src/pkg/rpm/dot.rpmlintrc /src/pkg/rpm/dot.spec "$rpm_file"
             rpm -ivh --nodeps "$rpm_file"
             /usr/bin/dot --version | grep -F "$VERSION"
             rpm -e dotfiles-cli

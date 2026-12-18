@@ -156,8 +156,11 @@ _fleet_policy_step() {
   [[ -f "$file" ]] || return 0
   b64="$(base64 <"$file" | tr -d '\n')"
   policy_digest="$( (shasum -a 256 "$file" 2>/dev/null || sha256sum "$file") | cut -c1-12)"
+  # shellcheck disable=SC2016 # policy_step runs on the remote host, whose shell expands $HOME and $d
   policy_step='d="$HOME/.config/dotfiles" && mkdir -p "$d" && (umask 077 && printf %s '"'$b64'"' | base64 -d >"$d/ai-policy.toml.new")'
+  # shellcheck disable=SC2016 # expanded by the remote shell
   policy_step+=' && { dot ai policy check --policy "$d/ai-policy.toml.new" || { rm -f "$d/ai-policy.toml.new"; false; }; }'
+  # shellcheck disable=SC2016 # expanded by the remote shell
   policy_step+=' && mv -f "$d/ai-policy.toml.new" "$d/ai-policy.toml"'
 }
 
