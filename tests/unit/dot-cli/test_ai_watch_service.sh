@@ -49,7 +49,7 @@ assert_contains "<key>SuccessfulExit</key>" "$plist" "restarted when it fails"
 assert_contains "<key>TMPDIR</key>" "$plist" "with the TMPDIR the hook looks in for the socket"
 assert_contains "<string>$WORK/tmp/</string>" "$plist" "this shell's TMPDIR"
 assert_contains "$WORK/home/.local/state/dot/ai/watch.log" "$plist" "logging under the ai state dir"
-if command -v plutil >/dev/null 2>&1; then
+if [[ "$(uname -s)" == Darwin ]] && command -v plutil >/dev/null 2>&1; then
   rc=0
   plutil -lint -s "$PLIST" >/dev/null 2>&1 || rc=$?
   assert_equals "0" "$rc" "a valid property list"
