@@ -2,6 +2,30 @@
 
 This file documents all notable changes to this project. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.2.571] - 2026-12-18
+
+### Added
+
+- Reproducible release archives: `tools/ci/check-reproducible-archive.py` builds the archive twice with `SOURCE_DATE_EPOCH` and requires identical bytes (#1529).
+- Property and metamorphic tests, a generated API reference (`docs/reference/API.md`, `tools/docs/gen_api_reference.py`) and migration guides from home-manager, oh-my-zsh/prezto, omarchy and mackup (#1529).
+- State log retention in `dot system clean --logs`: 14 days for recordings, 90 days for cost and audit logs (#1531).
+- Pre-built, signed Go helpers (`dot-ui`, `dot-ai-tui`, `dot-mcp`, `dot-policy`) with fail-closed Sigstore verification, plus Rust supply-chain, OSV lockfile and zsh startup SLO gates (#1532).
+- `dot cli new`, MCP drift and WCAG 2.2 theme-contrast checks, and transactional apply generations (#1532).
+- OpenTelemetry GenAI span export and a network-egress isolation harness (#1533).
+- Family release preflight (`tools/release/family-release.sh`), run-once migrations (`lib/dot/migrations.sh`) and a signed Fleet posture generator (#1535).
+
+### Changed
+
+- `~/Code` holds plain copies of the released standards, never links into the standards clone: chezmoi seeds a missing or linked file and leaves an existing one to `standards-sync --push` (#1536).
+- standards-sync 0.0.23, chezmoi 2.75.0 (installers, CI, containers), golangci-lint 2.16.0, wasmtime 51.0.1, minisign 2.0.1, crush 1.0.0, codex 0.175.0, copilot 1.0.124, qwen-code 0.29.9, uv 0.13.14, PowerShell 7.7.1 and the rest of the exact pins at their newest releases past the 7-day age (#1535, #1536, #1537).
+- Complexity baselines: shell 170 to 121 units, Go 101 to 98 functions; the source-grep test baseline is empty (#1529, #1531, #1533, #1534, #1535, #1537).
+
+### Fixed
+
+- `dot doctor` accepts `dot` from the mise-installed release and the copilot pin warning is gone (#1525).
+- The perf baseline is recorded and regression issues are opened only by scheduled and manual runs, never by pull requests (#1530).
+- The `standards_repo` default no longer points at `~/Code`, which made `standards-sync` read its own targets (#1535).
+
 ## [0.2.570] - 2026-12-14
 
 ### Added
@@ -2409,6 +2433,7 @@ verified by `dot lint` + the existing test matrix.
 
 - See the release notes and commit history for detailed changes.
 
+[0.2.571]: https://github.com/sebastienrousseau/dotfiles/compare/v0.2.570...v0.2.571
 [0.2.570]: https://github.com/sebastienrousseau/dotfiles/compare/v0.2.569...v0.2.570
 [0.2.569]: https://github.com/sebastienrousseau/dotfiles/compare/v0.2.568...v0.2.569
 [0.2.568]: https://github.com/sebastienrousseau/dotfiles/compare/v0.2.567...v0.2.568
