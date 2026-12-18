@@ -5,15 +5,15 @@
 
 Implementation Plan · Workstation Distro and Agent Governance
 
-Install UX and release hygiene shipped; signed binaries, a fail-closed install path and distro packages, not more features, stand between dotfiles and 10.
+Signed binaries, fail-closed installs and distro packages shipped; distribution submissions, the complexity backlog and a five-minute fresh install stand between dotfiles and 10.
 
-This plan rewrites plan 4.5 (2026-12-07) for `sebastienrousseau/dotfiles` at `d4a77537` on 2026-12-09 (release v0.2.566) into the `dotfiles - Plan` standard, keeping every work package, decision and finding. The five engineering categories average 6.6, mapped from plan 4.5's C1 to C17 scores of 2026-11-25 and not re-scored; the Repository Standard average is 7.1, carried over. Since plan 4.5, v0.2.566 automated the release-notes audit and closed F29 and F81; topic PRs still bypass the release branch (F47). The gap to 10 is pre-built signed helpers with provenance, fail-closed verification on every download path, deb, rpm and AUR packages, and a five-minute fresh install.
+This plan, version 5.6, tracks `sebastienrousseau/dotfiles` at v0.2.571 (2026-12-18) and its release branch `feat/v0.2.572`. The five engineering categories average 8.6 (re-scored 2026-12-16, re-checked 2026-12-18) and the eight Repository Standard categories average 8.5 (re-scored 2026-12-18); none is below 8. Since plan 5.2, v0.2.568 to v0.2.571 shipped signed pre-built helpers with fail-closed verification, deb and rpm packages built and installed in CI, live AUR, Homebrew and Scoop channels, reproducible archives, a 367-line README and a 97.5% core mutation score. The gap to 10 is distribution submissions (P1.24), the complexity backlog (P1.35), a five-minute fresh install (P1.48), Immutable Releases (P1.13) and extraction once D4 is decided.
 
-**Status** Accepted · **As of** 2026-12-16 (v0.2.571 waves 1–7) · **Baseline** v0.2.570 at `adc93aff` · **Owner** Sebastien Rousseau · **Next review** 2027-01-14 · **Plan version** 5.5
+**Status** Accepted · **As of** 2026-12-18 (v0.2.571 released; `feat/v0.2.572`, #1538) · **Baseline** v0.2.571 at `962f67b2` · **Owner** Sebastien Rousseau · **Next review** 2027-01-14 · **Plan version** 5.6
 
-**8.6** engineering average, re-scored 2026-12-16 on `feat/v0.2.571` (all 5 categories >= 8)
+**8.6** engineering average and **8.5** Repository Standard average, re-checked 2026-12-18 (all 13 categories at 8 or more)
 
-**91.7%** nightly core mutation score; **90%+** enforced on PRs (97.9% on wave 6)
+**97.5%** nightly core mutation score, 3 survivors (2026-12-18); **90%+** enforced on PRs
 
 **42** required checks on `main`; **0** source-grep baseline files (P1.29 Done); **-49** complex units (170 → 121)
 
@@ -43,11 +43,29 @@ Average
 
 8.6
 
-Solid: score today (re-scored 2026-12-16 after v0.2.570 and v0.2.571 waves 1–7). *Hatched*: the remaining gap to 10 (distribution submissions P1.24, complexity backlog 121 → 0 P1.35, 5-min Drill A1 P1.48, post-M6 extraction D4).
+Solid: score today (re-scored 2026-12-16 after v0.2.570 and v0.2.571 waves 1–7; re-checked by Claude on 2026-12-18 against fresh evidence, not re-scored by the maintainer). *Hatched*: the remaining gap to 10 (distribution submissions P1.24, complexity backlog 121 → 0 P1.35, 5-min Drill A1 P1.48, post-M6 extraction D4).
 
 [1. Status](#1-status) · [2. Decisions](#2-decisions) · [3. Snapshot](#3-snapshot) · [4. Commercial Lens](#4-commercial-lens) · [5. Scored Audit](#5-scored-audit) · [6. Findings](#6-findings) · [7. The Plan](#7-the-plan) · [8. Risks and Trade-offs](#8-risks-and-trade-offs) · [9. Not to Build](#9-not-to-build) · [10. Definition of Done](#10-definition-of-done) · [11. Method and Evidence](#11-method-and-evidence) · [12. Family Members](#12-family-members) · [13. Sources](#13-sources) · [14. Plan History](#14-plan-history)
 
 ## 1. Status
+
+### Status on 2026-12-18
+
+v0.2.571 shipped on 2026-12-18 (35 assets, including signed Go helpers for darwin and linux on amd64 and arm64). The AUR (`dot-cli-git` 0.2.571-1), Homebrew and Scoop channels were published by their release workflows. `feat/v0.2.572` (#1538) carries the AI-link, font-prompt and gitconfig fixes, the Goose hash re-pin, and the standards 0.0.24 copies with the `standards-sync` pin at 0.0.24. The nightly Release Notes Audit was red on `main` on 2026-12-16, 2026-12-17 and 2026-12-18 (F90): v0.2.568 and v0.2.569 lacked Highlights, What's Changed and the Full Changelog line, which `--fix` cannot add, and v0.2.571's Checksums block missed four assets uploaded after the notes were written. All three were rewritten on 2026-12-18; `check-release-notes.py` passes on the latest five, and run 50329026231 on `main` is green. The Repository Standard was re-scored against REPO-STANDARD's checklists. Its average rises from 7.1 to 8.5, with no category below 8.
+
+| Measure | Value | How It Was Measured |
+| --- | --- | --- |
+| Release | v0.2.571, `dotfiles 0.2.571`, 35 assets; notes pass | `gh release view v0.2.571 --json assets`; `python3 tools/ci/check-release-notes.py v0.2.571`, 2026-12-18 |
+| Default branch CI | 29 of the last 30 runs green; the one red run was the release notes audit (F90). Fixed, and run 50329026231 is green | `gh run list --branch main -L 30`, 2026-12-18 |
+| Open alerts, issues, PRs | 0 Dependabot, 0 code scanning, 0 secret scanning, 0 issues; 1 PR (#1538, the release PR) | `gh api .../<kind>/alerts?state=open`, `gh issue list`, `gh pr list`, 2026-12-18 |
+| OpenSSF Scorecard | 8.3 (2026-12-18T08:58Z): Code-Review 0, Contributors 0, Branch-Protection 3, CII-Best-Practices 5, SAST 9, Pinned-Dependencies 9, others 10 | `api.securityscorecards.dev`, 2026-12-18 |
+| OpenSSF Best Practices | Project 12840, passing | `bestpractices.dev/projects.json`, 2026-12-18 |
+| Nightly core mutation score | 97.5% (117 killed, 3 survived: `bin/dot:108`, `plugins/secret/libexec/secrets.sh:55`, `scripts/ops/rollback.sh:117`) | `mutation-nightly.yml` run 50216629236, 2026-12-18 |
+| Baselines | Source-grep 0; complexity 121 shell, 98 Go, 13 Python; 333 `cov_exercise_` files | `tools/ci/*baseline*.txt`; `git grep -l cov_exercise_ -- tests`, 2026-12-18 |
+| README | 367 lines; template passes | `wc -l README.md`; `tests/unit/ci/test_check_readme_template.sh`, 2026-12-18 |
+| Portfolio audit | 21 of 24 static signals (88%). C5.L2 and C7.L2 fail because the tool reads only root-level lockfiles and Repology text; C6.L3 fails on feature powerset | `code-portfolio-compliance/tools/audit_compliance.py --roots dotfiles`, 2026-12-18 |
+| Immutable Releases | Off | `gh api repos/sebastienrousseau/dotfiles/immutable-releases`, 2026-12-18 |
+| Stars, forks | 85, 16 | `gh api repos/sebastienrousseau/dotfiles`, 2026-12-18 |
 
 ### Status on 2026-12-10
 
@@ -256,10 +274,10 @@ Figures are carried over from plan 4.5 with their original dates; none was re-ch
 | Architecture and Features | 8/10 | Multi-repo extraction deferred post-M6 (D4); dot-top cutover (P2.9) pending | Post-M6 extraction (P2.11–P2.13), dot-top cutover (P2.9) |
 | Performance and Resources | 8/10 | Drill A1 fresh install profiling to <=5 min (P1.48) | Drill A1 5-min budget (P1.48), continuous CI SLO history |
 | Security and Supply Chain | 9/10 | Immutable releases owner toggle (P1.13); live distribution packages (P1.24) | Owner enables immutable releases (P1.13), distro submissions (P1.24) |
-| Verification and Reliability | 9/10 | Complexity backlog at 121 remaining units (P1.35); 10 nightly core survivors (P1.32); behavioural floor 97→98% (P1.30) | Complexity backlog to 0 (P1.35), 0 core survivors (P1.32), 98% single lane (P1.30) |
+| Verification and Reliability | 9/10 | Complexity backlog at 121 remaining units (P1.35); 3 nightly core survivors (P1.32, run 50216629236); behavioural floor 97→98% (P1.30) | Complexity backlog to 0 (P1.35), 0 core survivors (P1.32), 98% single lane (P1.30) |
 | Product, DX and Observability | 9/10 | Distribution submissions & Repology badge (P1.24–P1.25); docs warnings-denied on ssg release (P1.41) | Distro submissions (P1.24–P1.25), ssg warning gate (P1.41) |
 
-### Architecture and Features 6 → 10
+### Architecture and Features 8 → 10
 
 **Strong.** 17 domains under `plugins/`, each with a `dot-plugin.toml` manifest; `dot help --json` publishes `cli/catalog.v1`; SDK v1 with an empty import baseline (v0.2.540); naming v3 with 37 approved verbs (ADR-020); man pages and completions generated from the manifests since v0.2.562 (P1.1, P1.2); a signed module registry; one mutation authority (ADR-013).
 
@@ -275,7 +293,7 @@ Figures are carried over from plan 4.5 with their original dates; none was re-ch
 
 **The 10/10 bar.** (1) `dot cli new` renders a plugin that passes every family gate on its first CI run, and a third-party plugin ships without touching core (P2.2). (2) The contract suite passes on macOS, glibc, musl, WSL and PowerShell 7 with identical exit codes (P1.28). (3) One registry generates help, completions for 5 shells, man pages and README tables. (4) Transactional generations with crash-injection tests (P2.20). **Gate:** Core and delivery contracts, Cross-Platform Tests (required).
 
-### Performance and Resources 6 → 10
+### Performance and Resources 8 → 10
 
 **Strong.** Budgets set per package (2026-10-18): first prompt at most 50 ms, command lag at most 10 ms, `dot --version` at most 10 ms p50, dot-top at most 1.0% of a core and 20 MiB. `Perf / Baseline` was green on 12 of the last 12 runs (2026-12-09). Hook p95 about 30 ms after the herdr plan's P0.1.
 
@@ -290,7 +308,7 @@ Figures are carried over from plan 4.5 with their original dates; none was re-ch
 
 **The 10/10 bar.** (1) First prompt at most 50 ms and command lag at most 10 ms on macOS and Linux (P1.46). (2) Every SLO has at least 30 runs, median and 95% CI, history per OS (P1.47). (3) Gates on instruction count (plus or minus 5%) and peak RSS on shared runners. **Gate:** `dot-cli-bench`, `perf-baseline` (to be made required).
 
-### Security and Supply Chain 7 → 10
+### Security and Supply Chain 9 → 10
 
 **Strong.** Scorecard 8.3 with Signed-Releases, Token-Permissions, Dangerous-Workflow and Vulnerabilities at 10; CodeQL, govulncheck, deps.dev validation, REUSE, secrets scan and SBOM CVE scan are required checks; signed tags checked by the installer's own code before push and on every tag (P0.3); AI policy enforced at pre-tool hooks (ADR-025); 0 open alerts on 2026-12-09.
 
@@ -306,7 +324,7 @@ Figures are carried over from plan 4.5 with their original dates; none was re-ch
 
 **The 10/10 bar.** (1) Every download path fails closed on a tampered archive and a wrong signer (P1.17). (2) Every asset carries SHA256SUMS, a Sigstore bundle, SLSA provenance and an SBOM (P1.12). (3) Immutable Releases on (P1.13). (4) cargo-vet and OSV-Scanner over every lockfile (P1.26, P1.27). (5) Scorecard at its one-maintainer ceiling, stated in `SECURITY.md` (P1.42). **Gate:** Enhanced Security Pipeline, OpenSSF Scorecard.
 
-### Verification and Reliability 7 → 10
+### Verification and Reliability 9 → 10
 
 **Strong.** Nightly mutation at 91.7% with a 90% floor (110 killed, 10 survived, 2026-12-09); flake detector 9 of the last 10 nights green; contract tests with no permissive rows; hermetic test runner (v0.2.560); Reliability on three runners, Test / Mutation and Lint / Tests run the code are required; coverage floors 98% and 96%.
 
@@ -322,7 +340,7 @@ Figures are carried over from plan 4.5 with their original dates; none was re-ch
 
 **The 10/10 bar.** (1) Nightly 0 survivors on core, every plugin at least 80%, PR gate at 90% (P1.32). (2) One behavioural lane at 98% with no junk-argument runs (P1.30). (3) Flake rate under 0.1% over 50 reruns (P1.31). (4) Breakage checks against the last tag (P1.33). (5) Complexity baselines empty (P1.35). **Gate:** Test / Mutation, Coverage, Reliability Gate (required).
 
-### Product, DX and Observability 7 → 10
+### Product, DX and Observability 9 → 10
 
 **Strong.** README template enforced (`check-readme-template.py --enforce`), Quick Start early; `dot doctor --json`; generated ECOSYSTEM.md and CI-gate table; manual at doc.dotfiles.io; `man dot` and `dot <Tab>` fixed on chezmoi installs (F77, F78); Drill A1 green on 7 of the last 8 runs.
 
@@ -339,24 +357,26 @@ Figures are carried over from plan 4.5 with their original dates; none was re-ch
 
 ### Repository Standard
 
-Carried over from 2026-11-25 (`audit_compliance.py`), not re-scored; the evidence column adds what changed since.
+Re-scored by Claude on 2026-12-18 against each category's REPO-STANDARD checklist, item by item; not re-scored by the maintainer (was 7, 8, 7, 7, 5, 8, 7, 8 on 2026-11-25).
 
 | # | Category | Score | Evidence | Gate That Holds It |
 | --- | --- | --- | --- | --- |
-| C1 | Identity and README | 7 | Template enforced, Quick Start at line 85, versions checked on 34 surfaces. Costs: 827 of 450 lines (F13); floors not run (F14) | Doc Drift: `check-readme-template.py --enforce`, `check-readme-toolchain.py`, `verify-release-versions` |
-| C2 | Documentation | 8 | Generated ECOSYSTEM.md and CI-gate table; manual; 24 ADRs; this plan in the repository. Costs: no API reference (F15); warnings allowed (F17); ADR-019 missing (F49) | Doc Drift `make check-drift`; Docs / Link Check, Docs / REUSE lint (required) |
-| C3 | Build and Install UX | 7 | Since the score: man pages and completions generated, exact install tree and clean uninstall on three OSes, four install routes tested (v0.2.562). Costs: Go built at apply (F20). A re-score would likely lift it | `release-install-smoke.yml`, install-routes |
-| C4 | Releases and Pre-built Binaries | 7 | Signed tarball, installer, SBOMs; tag signatures checked (P0.3); notes audited nightly (P0.2). Costs: no helper binaries (F25); CHANGELOG not Keep a Changelog (F24); Immutable Releases off (F27) | Release workflows, `verify-tag-signature.yml`, `release-notes-audit.yml` |
-| C5 | Packaging and Distribution | 5 | `pkg/{aur,brew,nix,scoop}`. Costs: no deb or rpm (F32); AUR SKIP (F33); no submissions (F38) | None |
-| C6 | Quality Gates in CI | 8 | 42 required checks; flake, hermetic, mutation nightly green; no suite exit code discarded (P0.4). Costs: no differential (F4) or breakage check (F5); F84 | Merge Gate, Reliability, Test / Mutation, Lint / Complexity ratchet (required) |
-| C7 | Supply Chain and Security | 7 | Scorecard 8.3, CodeQL, pins, REUSE, secrets scan, SBOM CVE scan. Costs: `supply-chain/` empty (F39); CII 5 (F41) | OpenSSF Scorecard, CodeQL, govulncheck, Security / * (required) |
-| C8 | Community and Governance | 8 | Issue forms, PR template, DCO and signature checks required. Costs: no org `.github` (F45); topic PRs bypass the release branch (F47); #1504 lacks sign-off (F83) | Pre-Commit, Check sign-off, Verify Commit Signatures (required) |
-|  | **Average** | **7.1** |  |  |
+| C1 | Identity and README | 9 | Every checklist item present: badge row (build, registry, docs, Scorecard, licence, toolchain), install, requirements, Quick Start at line 90, when not to use, security, the four documentation links, stability guarantees, minimum-toolchain policy with a distro table; 367 of 450 lines (F13 fixed). Cost: Ubuntu 22.04 floor row not exercised (F14) | Doc Drift: `check-readme-template.py --enforce`, `check-readme-toolchain.py`, `verify-release-versions` |
+| C2 | Documentation | 9 | `docs/` root, manual at doc.dotfiles.io, `DEVELOPMENT.md`, `docs/ARCHITECTURE.md`, ADRs with ADR-019 written (F49), generated API reference `docs/reference/API.md` (F15), migration guides in `docs/migration/` (F16), link check required. Cost: docs build allows warnings (F17) | Doc Drift `make check-drift`; Docs / Link Check, Docs / REUSE lint (required) |
+| C3 | Build and Install UX | 9 | `GNUmakefile` with `PREFIX`, `DESTDIR`, install and uninstall; man pages and completions generated, none tracked; `tools/ci/install-smoke.sh` and `check-install-tree.sh` prove the staged tree; Go helpers pre-built, no longer compiled at apply (F20). Cost: no Windows helper archive | `release-install-smoke.yml`, `install-routes.yml` |
+| C4 | Releases and Pre-built Binaries | 8 | Signed tags checked (P0.3); Keep a Changelog headings (F24 fixed); `release-package-dot.yml` dry-run input; static (`CGO_ENABLED=0`) helpers for linux and darwin on amd64 and arm64 with Sigstore bundles and SLSA attestation; CycloneDX and SPDX SBOMs; npm with OIDC provenance; notes audited nightly. Costs: Immutable Releases off (F27, owner toggle); no Windows helpers | Release workflows, `verify-tag-signature.yml`, `release-notes-audit.yml` |
+| C5 | Packaging and Distribution | 8 | `pkg/{aur,brew,deb,docker,nix,rpm,scoop}`; deb and rpm built from the release archive, installed and removed in CI; AUR checksum set from the release at publish (F33 fixed), `dot-cli-git` 0.2.571-1 live; Homebrew and Scoop published per release; `docs/packaging.md` addressed to maintainers; reproducible archive verified in CI (`check-reproducible-archive.py`). Costs: deb and rpm not attached to releases; no nixpkgs, Debian or Fedora submission (F38); Repology badge waits for a second distribution; `rpmlint ... \|\| true` discards lint findings (F91) | `install-routes.yml` (deb, rpm, reproducible), `release-distribute-{aur,homebrew,scoop}.yml` |
+| C6 | Quality Gates in CI | 8 | 42 required checks; OS matrix; coverage floors 98% and 96%; ClusterFuzzLite on PRs (`cflite_pr.yml`) and `fuzz.yml`; CLI JSON and contract baselines against the last release; nightly mutation 97.5%. `tools/ci/feature-matrix.py` builds each feature flag in the Reliability Gate (P1.34). Costs: docs warnings not denied (F17); 333 junk-argument files (F3) | Merge Gate, Reliability, Test / Mutation, Lint / Complexity ratchet (required) |
+| C7 | Supply Chain and Security | 9 | `SECURITY.md` with a response SLA; govulncheck, OSV lockfile validation (P1.27), Rust policy in `supply-chain/rust-policy.toml`, Go policy, dependency baseline checked in CI (F39 fixed); actions by SHA, every container base by digest; Scorecard badge, 8.3 at its one-maintainer ceiling (D24); Best Practices passing; `KEYS.asc`; REUSE. Cost: Scorecard under 9 until a second maintainer | OpenSSF Scorecard, CodeQL, govulncheck, Security / * (required) |
+| C8 | Community and Governance | 8 | CODE_OF_CONDUCT, CONTRIBUTING, GOVERNANCE, SUPPORT, CITATION.cff, AGENTS.md, issue forms, PR template, `.editorconfig`, pre-commit, devcontainer, generated ECOSYSTEM.md; DCO and signature checks required; release funnel checked (P0.6). Costs: no org `.github` (F45); devcontainer boot time unmeasured (F46) | Pre-Commit, Check sign-off, Verify Commit Signatures, Compliance Guard (required) |
+|  | **Average** | **8.5** |  |  |
 
 ### Score History
 
 | Date | Engineering | Repository | Change and Reason |
 | --- | --- | --- | --- |
+| 2026-12-18 | 8.6 | 8.5 | Plan 5.6: engineering re-checked against fresh evidence (mutation 97.5%, source-grep 0, README 367 lines), unchanged; Repository Standard re-scored item by item against REPO-STANDARD: C1 7 to 9, C2 8 to 9, C3 7 to 9, C4 7 to 8, C5 5 to 8, C7 7 to 9 |
+| 2026-12-16 | 8.6 | 7.1 | Plan 5.5: engineering re-scored after v0.2.570 and v0.2.571 waves 1 to 7: 8, 8, 9, 9, 9; Repository Standard carried over |
 | 2026-12-09 | 6.6 | 7.1 | Plan 5: rewritten to the standard. Engineering mapped from plan 4.5's C1 to C17 (2026-11-25): Architecture C13, C16, C17 (6, 5, 6) 6; Performance C11, C12 (6, 5) 6; Security C7, C14 (7, 7) 7; Verification C6, C9, C10 (8, 7, 7) 7; Product C1, C2, C15 (7, 8, 5) 7; halves rounded up. Carried over, not re-scored |
 | 2026-12-07 | n/a | 7.1 | Plan 4.5: not re-scored; M3 shipped, which would lift C3 |
 | 2026-11-29 | n/a | 7.1 | Plan 4: evidence re-checked, tool not re-run; product rows C9 to C17 average 6.0 |
@@ -472,6 +492,8 @@ Line numbers are at `d4a77537` unless marked. F1 to F81 come from plan 4.5 (2026
 | F87 | Low | Product, DX and Observability | Drill A1 waits only 5 minutes for the release's installer; under a runner backlog the packaging upload came later and the macOS drill failed on v0.2.567 | Run 48416732722: "still not published after 30 tries 10s apart"; green on rerun once published | Verified | P1.48 (wait on the upload job, not a fixed time) |
 | F88 | Low | Community and Governance | A squash merge without an explicit message repeats every branch commit's `Signed-off-by`: `a8aa1290` carries the owner's sign-off 12 times against the one-line rule (D31) | `gh api repos/sebastienrousseau/dotfiles/commits/a8aa1290`; dot-top #14 and dotfiles.github.io #71 merged with one | Verified | P0.6 (merges pass `--subject` and `--body`) |
 | F89 | Medium | Product, DX and Observability | `dot ai` turns any unrecognised first word into a one-shot prompt, so a mistyped verb (`dot ai upgrade` for `update`) starts an agent and spends a model call instead of refusing | Owner's run on v0.2.567, 2026-12-10: "Executing claude with pattern: none"; `plugins/ai/libexec/ai.sh`, `_ai_other_verb` fallback | Verified | P0.8 |
+| F90 | Medium | Releases and Pre-built Binaries | The nightly Release Notes Audit was red on `main` for three nights: v0.2.568 and v0.2.569 shipped without Highlights, What's Changed or the Full Changelog line, which `--fix` cannot add, and v0.2.571's Checksums missed four documentation assets uploaded after the notes | Runs on 2026-12-16, 2026-12-17 and 2026-12-18 (50231363377); notes rewritten 2026-12-18, run 50329026231 green | Verified | Fixed 2026-12-18 |
+| F91 | Low | Packaging and Distribution | The rpm route runs `rpmlint /src/pkg/rpm/dot.spec \|\| true`, so spec lint findings never fail CI | `.github/workflows/install-routes.yml:294` | Verified | P1.18 |
 
 ## 7. The Plan
 
@@ -488,7 +510,7 @@ Every item is marked Kept, Modified, Added or Cut against plan 4.5 (2026-12-07).
 | P0.5 Release v0.2.567 | Added | Done | Fix the `regression-traceability` failure on #1502, merge it with the Nushell fix and the `ci.yml` path filter fix (F84), tag | `gh release view v0.2.567` shows `dotfiles 0.2.567` and #1502's checks are all green. **Done 2026-12-09:** `a8aa1290`, 26 assets |
 | P0.6 Branch and release rules enforced (WP-G8.6) | Modified: now P0 after a fifth recurrence | Next | A Compliance Guard check fails a topic PR to `main` while a `feat/v*` PR is open; `AGENTS.md` states the funnel; #1503 and #1504 fold into the release branch with sign-off | A topic PR to `main` with #1502 open fails CI |
 | P0.7 Plan at the `dotfiles - Plan` standard (WP-D1) | Modified: WP-D1 Done for plan 4.5; this rewrite adds the new format | Partial | Commit this plan as `docs/IMPLEMENTATION-PLAN.md` on a `docs/plan-standard` branch; extend `check-implementation-plan.py` to the 14 headings | The file on `main` has the title `dotfiles - Plan` and the 14 sections; Doc Drift checks them |
-| P0.8 `dot ai` refuses an unknown verb | Added | Next | A single word that is not a verb and is close to one (`upgrade`, `instal`) exits non-zero with "did you mean `dot ai update`?" instead of becoming a prompt; real prompts still run | `dot ai upgrade` exits non-zero without starting an agent; `dot ai "fix this"` and `dot ai claude "…"` still run |
+| P0.8 `dot ai` refuses an unknown verb | Added | Next | A single word that is not a verb and is close to one (`upgrade` for `update`) exits non-zero with "did you mean `dot ai update`?" instead of becoming a prompt; real prompts still run | `dot ai upgrade` exits non-zero without starting an agent; `dot ai "fix this"` and `dot ai claude "…"` still run |
 
 ### P1: Core Architecture and Performance (0.2.568 to 0.2.574)
 
