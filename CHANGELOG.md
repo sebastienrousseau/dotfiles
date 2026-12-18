@@ -20,6 +20,10 @@ This file documents all notable changes to this project. The format follows [Kee
 - standards-sync 0.0.23, chezmoi 2.75.0 (installers, CI, containers), golangci-lint 2.16.0, wasmtime 51.0.1, minisign 2.0.1, crush 1.0.0, codex 0.175.0, copilot 1.0.124, qwen-code 0.29.9, uv 0.13.14, PowerShell 7.7.1 and the rest of the exact pins at their newest releases past the 7-day age (#1535, #1536, #1537).
 - Complexity baselines: shell 170 to 121 units, Go 101 to 98 functions; the source-grep test baseline is empty (#1529, #1531, #1533, #1534, #1535, #1537).
 
+### Removed
+
+- `cline` leaves the AI roster and the default pins: its npm tree now pulls `@vercel/oidc` 6.x, published without the provenance earlier releases carried, which mise's trust policy refuses (#1537).
+
 ### Fixed
 
 - `dot doctor` accepts `dot` from the mise-installed release and the copilot pin warning is gone (#1525).

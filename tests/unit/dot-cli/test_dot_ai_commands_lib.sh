@@ -104,10 +104,11 @@ ai _ai_invoke_provider kimi "hello"
 called "kimi -p hello --quiet"
 ai _ai_invoke_provider continue "hello"
 called "cn -p hello"
-# Cline's one-shot auto-approves every tool by default ("yolo"); dot ai asks
-# for approval mode instead, as its other agents run bounded.
+# cline left the roster in v0.2.571 (its npm dependency tree lost its
+# provenance): with a cline on PATH, dot ai still refuses to run it.
 ai _ai_invoke_provider cline "hello"
-called "cline --auto-approve false hello"
+assert_equals "2|no" "$RC|$(grep -q '^cline ' "$AI_CALLS" 2>/dev/null && echo yes || echo no)" \
+  "cline is an unsupported tool, and is not run"
 
 test_start "stdin_style_providers_pipe_the_prompt"
 ai _ai_invoke_provider agy "hello"
@@ -148,7 +149,7 @@ for tool in sgpt vibe; do
 done
 
 test_start "a_failing_provider_propagates_its_exit_code"
-for pair in claude:claude continue:cn cline:cline; do
+for pair in claude:claude continue:cn; do
   cat >"$BIN/${pair#*:}" <<STUB
 #!$REAL_BASH
 exit 9

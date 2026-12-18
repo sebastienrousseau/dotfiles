@@ -195,7 +195,6 @@ opencode = "1.19.6"
 "npm:autohand-cli" = { version = "0.9.14", allow_low_downloads = true, allow_builds = ["autohand-cli"] }
 "npm:@qwen-code/qwen-code" = "0.29.9"
 "npm:@continuedev/cli" = "1.5.47"
-"npm:cline" = "3.0.76"
 # Every tool `dot ai` installs through mise is pinned here, under the key the
 # roster (plugins/ai/roster.toml) installs it by, at the version [ai_tools]
 # gives it: `dot ai install` then runs `mise install`, and `dot ai update`
