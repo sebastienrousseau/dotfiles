@@ -52,6 +52,7 @@ _mcp_collect_sources() {
     _mcp_add_source "$1" "user scope ($CLAUDE_USER_CONFIG)" '.mcpServers // {}' "$CLAUDE_USER_CONFIG"
     while IFS= read -r key; do
       [[ -n "$key" ]] || continue
+      # shellcheck disable=SC2016 # $k is a jq variable
       _mcp_add_source "$1" "project $key ($CLAUDE_USER_CONFIG)" '.projects[$k].mcpServers // {}' \
         "$CLAUDE_USER_CONFIG" "$key"
       _mcp_add_project_file "$1" "$key/.mcp.json"

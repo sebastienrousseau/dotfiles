@@ -183,6 +183,7 @@ _dot_upgrade_pipx() {
 # dot_upgrade_nix_steps <src_dir>: the Nix phases, when a flake is present.
 dot_upgrade_nix_steps() {
   [[ -f "$1/nix/flake.nix" ]] && has_command nix || return 0
+  # shellcheck disable=SC2016 # $1 is the sh -c positional, passed after _
   _upgrade_step nix-flake "Nix flake" "updating…" -- sh -c 'cd "$1" && nix flake update' _ "$1"
   _upgrade_step nix-gc "Nix GC" "collecting…" -- nix-collect-garbage -d
 }

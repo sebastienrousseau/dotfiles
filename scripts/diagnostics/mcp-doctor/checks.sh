@@ -128,6 +128,7 @@ _mcp_check_risky_args() {
 # package a server runs (a renamed github server is still the github server)
 _mcp_check_default_servers() {
   local item via
+  # shellcheck disable=SC2153 # set by scripts/diagnostics/mcp-doctor.sh, which sources this file
   forbidden_default_servers="$(jq -r --argjson forbidden "$FORBIDDEN_DEFAULT_SERVERS" '
       def base: sub("^-[^=]*="; "") | sub("==.*$"; "") | sub("(?<=.)@[^@/]*$"; "") | split("/") | last;
       [ .mcpServers

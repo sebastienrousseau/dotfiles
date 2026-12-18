@@ -40,6 +40,7 @@ aiu() {
   mk sudo 'exit 0'
   mk curl 'exit 1'
   for t in $present; do
+    # shellcheck disable=SC2016 # stub bodies are scripts the stub runs; they expand there
     case "$t" in
       node) mk node 'echo v24.1.0' ;;
       mise) mk mise '[ "${1:-}" = --version ] && echo "2026.9.9 macos-arm64"; exit 0' ;;
@@ -60,7 +61,10 @@ aiu() {
         reinstall-all) : >"$HOME/reinstalled" ;; esac' ;;
       local-goose) mkdir -p "$d/home/.local/bin" && printf '#!/bin/sh\n' >"$d/home/.local/bin/goose" &&
         chmod +x "$d/home/.local/bin/goose" ;;
-      sleep-short) mk sleep 'exit 0' ;;
+      # The run would otherwise end, and kill the keepalive, before its
+      # first round: mise (called after the keepalive starts) waits up to
+      # 10 s for a refresh. /bin/sleep, as `sleep` is the stub.
+      sleep-short) mk sleep 'exit 0' && mk mise "for _ in {1..1000}; do grep -q '^sudo -n true' '$d/calls' && break; /bin/sleep 0.01; done; exit 0" ;;
       *) mk "$t" 'exit 0' ;;
     esac
   done

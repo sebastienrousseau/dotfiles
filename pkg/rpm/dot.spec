@@ -13,7 +13,7 @@ Release:        1%{?dist}
 Summary:        Declarative dotfiles CLI for macOS, Linux, WSL, and PowerShell
 License:        Apache-2.0 OR MIT
 URL:            https://github.com/sebastienrousseau/dotfiles
-Source0:        dot-%{version}.tar.gz
+Source0:        %{url}/releases/download/v%{version}/dot-%{version}.tar.gz
 BuildArch:      noarch
 
 BuildRequires:  make
@@ -36,7 +36,12 @@ configuration management.
 # Shell framework; man pages and completions are pre-generated in the release archive.
 
 %install
-make install PREFIX=%{_prefix} DESTDIR=%{buildroot}
+make install PREFIX=%{_prefix} DESTDIR=%{buildroot} DOCDIR=%{_pkgdocdir}
+# %%license and %%doc below place these; drop make's copies so each ships once.
+rm -rf %{buildroot}%{_pkgdocdir}
+
+%check
+DOTFILES_NONINTERACTIVE=1 NO_COLOR=1 %{buildroot}%{_bindir}/dot --version | grep -F "%{version}"
 
 %files
 %license LICENSE-APACHE LICENSE-MIT
@@ -47,7 +52,6 @@ make install PREFIX=%{_prefix} DESTDIR=%{buildroot}
 %{_datadir}/bash-completion/completions/dot
 %{_datadir}/zsh/site-functions/_dot
 %{_datadir}/fish/vendor_completions.d/dot.fish
-%{_datadir}/doc/dotfiles
 
 %changelog
 * Sat Dec 12 2026 Sebastien Rousseau <sebastienrousseau@users.noreply.github.com> - 0.2.569-1
