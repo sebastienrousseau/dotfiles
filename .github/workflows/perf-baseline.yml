@@ -63,7 +63,7 @@ permissions:
 
 # Shared with ci.yml — keep these in sync via scripts/version-sync.sh.
 env:
-  CHEZMOI_VERSION: "2.74.1"
+  CHEZMOI_VERSION: "2.75.0"
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}

@@ -13,17 +13,17 @@ VERSION="${1:-}"
 BIN_DIR="${2:-$HOME/.local/bin}"
 
 # chezmoi_pinned_sha256 <asset>: the reviewed SHA-256 of a release archive.
-# Source: https://github.com/twpayne/chezmoi/releases/download/v2.74.1/chezmoi_2.74.1_checksums.txt
+# Source: https://github.com/twpayne/chezmoi/releases/download/v2.75.0/chezmoi_2.75.0_checksums.txt
 # (read 2026-10-08; matches the GitHub API asset digests). To add a release,
 # copy its lines for these six archives from that file.
 chezmoi_pinned_sha256() {
   case "$1" in
-    chezmoi_2.74.1_linux_amd64.tar.gz) echo ae01c66b1a6dbf563667c63fbbd9986b3cfa3c98dd266ddee732f63e8af2e9d1 ;;
-    chezmoi_2.74.1_linux_arm64.tar.gz) echo 8c62619c4303770342e7c7e75d168b6cc6efee4ad5e4b994980de7cf794d68e2 ;;
-    chezmoi_2.74.1_darwin_amd64.tar.gz) echo b2229c6ff9eb7d1f10d098aac94241da652dd7df989c7ef35df6777dbe00d397 ;;
-    chezmoi_2.74.1_darwin_arm64.tar.gz) echo fbc7b86c7b36eb0448e2a99a616b6d32f022d1f3895076ad44f4c5d65a77fe60 ;;
-    chezmoi_2.74.1_windows_amd64.zip) echo 208b393f9ad266fc10aab514a8adf87ac4dc5bdd968a54b7eb5b2764ca41eda4 ;;
-    chezmoi_2.74.1_windows_arm64.zip) echo 9521e31bc65eac69fce73385c4f62445c202fbff97a841ec0cb3b976b84ea94e ;;
+    chezmoi_2.75.0_linux_amd64.tar.gz) echo b98d9f3b398399417924a8f999b36a3bad6f970d0758897f7299abf437e18f84 ;;
+    chezmoi_2.75.0_linux_arm64.tar.gz) echo e591b245c90a553ca7c5cdf124db4f91fecce93a7e1d8ebdb7bc9cca07143133 ;;
+    chezmoi_2.75.0_darwin_amd64.tar.gz) echo a18794438c8ab013783aeaab29fe88469829afbb87ac8ce83afd4bd53cfa37f1 ;;
+    chezmoi_2.75.0_darwin_arm64.tar.gz) echo 685845cb4018e9c99c6ab3aa8d14bef095f2d3eef74daf18bf88001bd69de013 ;;
+    chezmoi_2.75.0_windows_amd64.zip) echo ff4a64907b5070cc1015e1cd6f038e2b1241a44de9077ec6bf9524504e310870 ;;
+    chezmoi_2.75.0_windows_arm64.zip) echo a1d50490f2ca0106679c4bb2edc38eaec14295f87fd9a8b8c8fe930530f35675 ;;
     *) echo "${CHEZMOI_SHA256:-}" ;;
   esac
 }

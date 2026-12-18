@@ -23,7 +23,7 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  CHEZMOI_VERSION: "2.74.1"
+  CHEZMOI_VERSION: "2.75.0"
   # Enforce warnings as errors globally
   WARNINGS_AS_ERRORS: "1"
 
@@ -354,7 +354,7 @@ jobs:
       - name: Install pinned golangci-lint
         run: |
           set -euo pipefail
-          go install github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.13.2
+          go install github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.16.0
           echo "$(go env GOPATH)/bin" >>"$GITHUB_PATH"
       - name: Complexity ratchet (Go)
         run: python3 tools/ci/complexity_polyglot.py --lang go

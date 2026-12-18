@@ -56,12 +56,12 @@ go = "latest"
 # Go repository, and gopls's run_govulncheck uses it too. Without it the
 # audit fails with "command not found" on any machine where nobody has run
 # `go install` by hand.
-"go:golang.org/x/vuln/cmd/govulncheck" = "1.10.0"
+"go:golang.org/x/vuln/cmd/govulncheck" = "1.11.0"
 # golangci-lint, the linter behind the Go complexity ratchet (§0). A
 # `go install` copy sits in one Go version's bin directory, so the next
 # `go = "latest"` upgrade drops it off PATH; as a mise tool it stays. The
 # version is CI's (tools/ci/complexity_polyglot.py PINNED).
-"aqua:golangci/golangci-lint" = "2.13.2"
+"aqua:golangci/golangci-lint" = "2.16.0"
 
 # Rust -- deliberately NOT managed by mise.
 #
@@ -122,7 +122,7 @@ ruff = "latest"
 yazi = "26.9.1"
 zellij = "0.46.1"
 zoxide = "latest"
-"aqua:twpayne/chezmoi" = "2.74.1"
+"aqua:twpayne/chezmoi" = "2.75.0"
 "aqua:junegunn/fzf" = "latest"
 "aqua:FiloSottile/age" = "1.4.0"
 # minisign verifies the `dot registry` index (registry-trust.sh) and runs in
@@ -130,7 +130,7 @@ zoxide = "latest"
 # required" on any machine where nobody installed it by hand. It is also how
 # to check a Zig tarball's .minisig by hand when `mise lock` doesn't record
 # its provenance.
-minisign = "0.12"
+minisign = "2.0.1"
 # hyperfine intentionally NOT managed by mise: the aqua package for
 # sharkdp/hyperfine only ships an x86_64 macOS binary, so on Apple
 # Silicon without Rosetta the mise shim is unrunnable ("Bad CPU type in
@@ -138,9 +138,11 @@ minisign = "0.12"
 # It's provided natively by Brewfile.cli (arm64) and by Linux package
 # managers instead.
 "aqua:ollama/ollama" = "0.40.22"
+# pueue stays on 4.0.4: 4.0.5 ships no x86_64-apple-darwin binaries, so
+# it would not install on an Intel Mac (mise.lock covers macos-x64).
 "aqua:Nukesor/pueue/pueue" = "4.0.4"
 "aqua:Nukesor/pueue/pueued" = "4.0.4"
-wasmtime = "50.0.2"
+wasmtime = "51.0.1"
 sops = "3.13.3"
 "aqua:dandavison/delta" = "latest"
 fd = "latest"
@@ -154,7 +156,7 @@ fd = "latest"
 starship = "latest"
 
 # Python tools
-"pipx:poetry" = "2.5.2"
+"pipx:poetry" = "2.5.3"
 # standards-sync keeps ~/Code's AGENTS.md and its siblings in step with the
 # standards repository; 45-standards.zsh runs its daily check. Published on
 # PyPI with trusted publishing; it replaced the copy vendored in
@@ -164,7 +166,7 @@ starship = "latest"
 # 0.0.16 for its first week and every `mise upgrade` printed
 # "No solution found when resolving dependencies".
 "pipx:standards-sync" = { version = "0.0.23", minimum_release_age = "0s" }
-uv = "0.13.13"
+uv = "0.13.14"
 # aider supports Python 3.9-3.12. On 3.13+ it crashes at import: pydub
 # (aider's voice support) needs the stdlib audioop module, removed in 3.13.
 # uv builds aider's environment on 3.12 regardless of the default Python.
@@ -191,7 +193,7 @@ opencode = "1.19.6"
 # terminal helper fails), and it is below the threshold: both grants are
 # scoped to autohand-cli alone.
 "npm:autohand-cli" = { version = "0.9.14", allow_low_downloads = true, allow_builds = ["autohand-cli"] }
-"npm:@qwen-code/qwen-code" = "0.29.8"
+"npm:@qwen-code/qwen-code" = "0.29.9"
 "npm:@continuedev/cli" = "1.5.47"
 "npm:cline" = "3.0.76"
 # Every tool `dot ai` installs through mise is pinned here, under the key the
@@ -200,7 +202,7 @@ opencode = "1.19.6"
 # moves both pins together. A tool missing here was installed with
 # `mise use -g`, which pins it in ~/.config/mise/config.toml, outranks this
 # file and never moves (crush and herdr were, until 2026-12).
-"aqua:charmbracelet/crush" = "0.105.0"
+"aqua:charmbracelet/crush" = "1.0.0"
 "aqua:herdrdev/herdr" = "0.9.5"
 
 # Editor tooling. Global npm packages live inside each Node version's
@@ -220,7 +222,7 @@ just = "latest"
 # mise's tool registry; the aqua: backend resolves it from the official
 # release tarballs.
 "aqua:nushell/nushell" = "0.117.0"
-"aqua:PowerShell/PowerShell" = "7.7.0"
+"aqua:PowerShell/PowerShell" = "7.7.1"
 
 [env]
 # Environment variables to set

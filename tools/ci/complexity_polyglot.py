@@ -75,7 +75,7 @@ NOLINT = re.compile(r"//\s*nolint(?::\S*\b(?:gocyclo|gocognit|funlen)\b|\s|$)")
 # and lint-complexity-go); keep in step. Measures can shift between linter
 # releases, so the baselines are written with these.
 PINNED = {"python": ("ruff", ["ruff", "--version"], "0.17.3"),
-          "go": ("golangci-lint", ["golangci-lint", "version"], "2.13.2")}
+          "go": ("golangci-lint", ["golangci-lint", "version"], "2.16.0")}
 BEGIN = "# BEGIN complexity baseline"
 END = "# END complexity baseline"
 

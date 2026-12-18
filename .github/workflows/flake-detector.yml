@@ -26,7 +26,7 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  CHEZMOI_VERSION: "2.74.1"
+  CHEZMOI_VERSION: "2.75.0"
 
 jobs:
   rerun:

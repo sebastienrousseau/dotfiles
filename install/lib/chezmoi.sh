@@ -46,7 +46,7 @@ install_chezmoi_brew() {
 install_chezmoi_binary() {
   local bin_dir="${1:-$HOME/.local/bin}"
   # Same pin as install.sh; without -t the installer takes the latest tag.
-  local version="${CHEZMOI_VERSION:-2.74.1}"
+  local version="${CHEZMOI_VERSION:-2.75.0}"
   mkdir -p "$bin_dir"
 
   echo "   Installing chezmoi via binary download..."

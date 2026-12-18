@@ -84,7 +84,7 @@ run_binary_install_args() {
 # options; a leading `--` made it ignore both and float to the latest tag.
 test_start "chezmoi_lib_binary_install_pins_tag"
 args="$(run_binary_install_args "")"
-assert_contains "-t v2.74.1 " "$args" "installer is pinned to the repo's chezmoi version"
+assert_contains "-t v2.75.0 " "$args" "installer is pinned to the repo's chezmoi version"
 assert_contains "-b " "$args" "installer receives -b as an option"
 assert_equals "-b" "${args%% *}" "options come first; no '--' that ends option parsing"
 

@@ -21,7 +21,7 @@ relevant, in [`operations/MIGRATION.md`](operations/MIGRATION.md).
 ## Minimum toolchain
 
 The floors are bash 5.0 for the interactive configuration (3.2 for `dot`
-and the installer), zsh 5.8, git 2.34, chezmoi 2.74.1 and PowerShell 7.5,
+and the installer), zsh 5.8, git 2.34, chezmoi 2.75.0 and PowerShell 7.5,
 each one what CI runs. A floor rises only in a release whose
 changelog says why. The table, the version axis and the history are in
 [`MINIMUM-TOOLCHAIN.md`](MINIMUM-TOOLCHAIN.md).

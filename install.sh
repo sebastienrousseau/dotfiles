@@ -115,14 +115,14 @@ charm_keyring_verify() {
 }
 
 # chezmoi_release_sha256 <asset>: reviewed SHA-256 (else $CHEZMOI_SHA256), in step
-# with tools/ci/install-chezmoi-verified.sh; from chezmoi_2.74.1_checksums.txt.
+# with tools/ci/install-chezmoi-verified.sh; from chezmoi_2.75.0_checksums.txt.
 chezmoi_release_sha256() {
   local sha
   case "$1" in
-    chezmoi_2.74.1_linux_amd64.tar.gz) sha=ae01c66b1a6dbf563667c63fbbd9986b3cfa3c98dd266ddee732f63e8af2e9d1 ;;
-    chezmoi_2.74.1_linux_arm64.tar.gz) sha=8c62619c4303770342e7c7e75d168b6cc6efee4ad5e4b994980de7cf794d68e2 ;;
-    chezmoi_2.74.1_darwin_amd64.tar.gz) sha=b2229c6ff9eb7d1f10d098aac94241da652dd7df989c7ef35df6777dbe00d397 ;;
-    chezmoi_2.74.1_darwin_arm64.tar.gz) sha=fbc7b86c7b36eb0448e2a99a616b6d32f022d1f3895076ad44f4c5d65a77fe60 ;;
+    chezmoi_2.75.0_linux_amd64.tar.gz) sha=b98d9f3b398399417924a8f999b36a3bad6f970d0758897f7299abf437e18f84 ;;
+    chezmoi_2.75.0_linux_arm64.tar.gz) sha=e591b245c90a553ca7c5cdf124db4f91fecce93a7e1d8ebdb7bc9cca07143133 ;;
+    chezmoi_2.75.0_darwin_amd64.tar.gz) sha=a18794438c8ab013783aeaab29fe88469829afbb87ac8ce83afd4bd53cfa37f1 ;;
+    chezmoi_2.75.0_darwin_arm64.tar.gz) sha=685845cb4018e9c99c6ab3aa8d14bef095f2d3eef74daf18bf88001bd69de013 ;;
     *) sha="${CHEZMOI_SHA256:-}" ;;
   esac
   if [[ "$sha" =~ ^[0-9a-f]{64}$ ]]; then
@@ -349,7 +349,7 @@ install_chezmoi() {
     brew install chezmoi >"${TMPDIR:-/tmp}/dotfiles-brew-chezmoi.log" 2>&1 && return 0
     echo "   Homebrew could not install chezmoi (${TMPDIR:-/tmp}/dotfiles-brew-chezmoi.log); using the verified binary."
   fi
-  local bin_dir="$HOME/.local/bin" version="${CHEZMOI_VERSION:-2.74.1}" verified_installer
+  local bin_dir="$HOME/.local/bin" version="${CHEZMOI_VERSION:-2.75.0}" verified_installer
   mkdir -p "$bin_dir"
   echo "   Installing chezmoi via binary download..."
   verified_installer="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/tools/ci/install-chezmoi-verified.sh"

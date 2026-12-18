@@ -47,7 +47,7 @@ test_start "brew_failure_falls_back_to_the_verified_binary"
 out="$(run_install 1)"
 assert_contains "rc=0" "$out" "install_chezmoi succeeds"
 assert_contains "Homebrew could not install chezmoi" "$out" "and says Homebrew failed"
-assert_contains "verified 2.74.1 $SANDBOX/.local/bin" "$(cat "$SANDBOX/calls" 2>/dev/null)" \
+assert_contains "verified 2.75.0 $SANDBOX/.local/bin" "$(cat "$SANDBOX/calls" 2>/dev/null)" \
   "the checksum-verified binary is installed instead"
 assert_contains "brew says no" "$(cat "$SANDBOX/dotfiles-brew-chezmoi.log" 2>/dev/null)" \
   "brew's output is kept in the log the message names"
