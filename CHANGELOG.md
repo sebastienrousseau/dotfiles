@@ -2,6 +2,22 @@
 
 This file documents all notable changes to this project. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.2.572] - 2026-12-19
+
+### Changed
+
+- `~/Code` is seeded from standards 0.0.24 (#1538), and the `standards-sync` pin moves to 0.0.25.
+- The cold-start bench gates on the fastest of 11 runs after 2 untimed warm-ups, not the median, so runner noise no longer fails it while a run that is slow throughout still does (#1540).
+
+### Fixed
+
+- `dot ai update` repairs dangling native AI tool symlinks (#1538).
+- Declining the Nerd Font prompt exits 0 (#1538).
+- `~/.gitconfig` is reconciled through a chezmoi modify-template, so edits by `gh auth setup-git` no longer halt `dot system update` (#1538).
+- The Goose installer hash is re-pinned, and the plist lint and bundle render tests are host-hermetic (#1538).
+- The rpm install route lints the built package with `rpmlint --strict` and fails on any finding, in place of ignoring them (F91, #1539).
+- A race in the `ai update` keepalive test that failed about one run in four (#1539).
+
 ## [0.2.571] - 2026-12-18
 
 ### Added
@@ -2437,6 +2453,7 @@ verified by `dot lint` + the existing test matrix.
 
 - See the release notes and commit history for detailed changes.
 
+[0.2.572]: https://github.com/sebastienrousseau/dotfiles/compare/v0.2.571...v0.2.572
 [0.2.571]: https://github.com/sebastienrousseau/dotfiles/compare/v0.2.570...v0.2.571
 [0.2.570]: https://github.com/sebastienrousseau/dotfiles/compare/v0.2.569...v0.2.570
 [0.2.569]: https://github.com/sebastienrousseau/dotfiles/compare/v0.2.568...v0.2.569

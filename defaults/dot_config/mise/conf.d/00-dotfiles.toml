@@ -165,7 +165,7 @@ starship = "latest"
 # github:sebastienrousseau/* pins: otherwise uv's exclude-newer refused
 # 0.0.16 for its first week and every `mise upgrade` printed
 # "No solution found when resolving dependencies".
-"pipx:standards-sync" = { version = "0.0.24", minimum_release_age = "0s" }
+"pipx:standards-sync" = { version = "0.0.25", minimum_release_age = "0s" }
 uv = "0.13.14"
 # aider supports Python 3.9-3.12. On 3.13+ it crashes at import: pydub
 # (aider's voice support) needs the stdlib audioop module, removed in 3.13.
