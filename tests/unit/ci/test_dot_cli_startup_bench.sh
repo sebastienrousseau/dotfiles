@@ -93,4 +93,49 @@ assert_equals "$fx/bin/dot" "$(bench_binary)" "an executable checkout dot is use
 chmod -x "$fx/bin/dot"
 assert_equals "$fx/path/dot" "$(bench_binary)" "a non-executable one falls back to PATH"
 
+# A stub dot that is slow (0.5 s) for its first SLOW calls, then fast: it
+# stands in for a cold disk cache, and for one noisy-runner stall.
+slow_fx="$XDG_CACHE_HOME/bench-slow"
+mkdir -p "$slow_fx/tools/ci" "$slow_fx/bin"
+cp "$SCRIPT_FILE" "$slow_fx/tools/ci/dot-cli-startup-bench.sh"
+cat >"$slow_fx/bin/dot" <<STUB
+#!/bin/sh
+n=\$(cat "$slow_fx/count" 2>/dev/null || echo 0)
+n=\$((n + 1))
+echo "\$n" >"$slow_fx/count"
+[ "\$n" -le "\$(cat "$slow_fx/slow")" ] && sleep 0.5
+exit 0
+STUB
+chmod +x "$slow_fx/bin/dot"
+# slow_bench SLOW ARGS...: reset the stub's call count and run the bench.
+slow_bench() {
+  echo "$1" >"$slow_fx/slow"
+  rm -f "$slow_fx/count"
+  shift
+  DOT_BENCH_BASELINE="$slow_fx/baseline.txt" bash "$slow_fx/tools/ci/dot-cli-startup-bench.sh" "$@" 2>&1
+}
+
+# Two cold calls land in the default warm-up; the one timed run is fast.
+test_start "the_warm_up_runs_absorb_a_cold_start"
+rc=0
+out="$(slow_bench 2 --runs 1 --budget-ms 300)" || rc=$?
+assert_equals "0" "$rc" "the cold calls are not timed"
+assert_contains "warmup : 2" "$out" "two warm-up runs by default"
+assert_equals "3" "$(cat "$slow_fx/count")" "two warm-ups, then one timed run"
+
+# Three slow timed runs and one fast: the fastest decides, the median
+# (slow) would have failed the gate.
+test_start "the_fastest_timed_run_counts"
+rc=0
+out="$(slow_bench 3 --warmup 0 --runs 4 --budget-ms 300)" || rc=$?
+assert_equals "0" "$rc" "one fast run passes the gate"
+assert_contains "best: " "$out" "the fastest run is reported"
+
+# Every run slow is a real regression and still fails.
+test_start "every_run_slow_fails_the_gate"
+rc=0
+out="$(slow_bench 9 --warmup 0 --runs 3 --budget-ms 300)" || rc=$?
+assert_not_equals "0" "$rc" "a uniformly slow dot fails"
+assert_contains "fastest of 3 runs" "$out" "and the error names the fastest run"
+
 echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"

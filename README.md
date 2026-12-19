@@ -172,16 +172,16 @@ See [`docs/COMPARISON.md`](docs/COMPARISON.md) for the evidence and complete mat
 ## Benchmarks
 
 Two budgets are enforced in CI, each with its method: the `dot` cold
-start (`tools/ci/dot-cli-startup-bench.sh`, median of eleven `dot version`
-runs under a clean `env -i` shell, gated by `dot-cli-bench.yml`) and
+start (`tools/ci/dot-cli-startup-bench.sh`, the fastest of eleven `dot version`
+runs after two warm-ups, under a clean `env -i` shell, gated by `dot-cli-bench.yml`) and
 interactive shell startup (`dot doctor perf show`, recorded weekly by
 `perf-baseline.yml`).
 
 | Scenario | Result | Environment |
 | :--- | ---: | :--- |
-| `dot version` cold start, median of 11 | ≤ 150 ms budget, met on every green run | Linux, `ubuntu-latest` |
-| `dot version` cold start, median of 11 | ≤ 200 ms budget, met on every green run | macOS CI runner |
-| `dot version` cold start, median of 11 | ~47 ms | local macOS, bash 5.x |
+| `dot version` cold start, fastest of 11 | ≤ 150 ms budget, met on every green run | Linux, `ubuntu-latest` |
+| `dot version` cold start, fastest of 11 | ≤ 200 ms budget, met on every green run | macOS CI runner |
+| `dot version` cold start, fastest of 11 | 23-24 ms (2026-12-18) | local macOS (MacBook Neo), bash 5.3 |
 | zsh interactive startup, mean | ≤ 250 ms target | `dot doctor perf show` |
 | bash interactive startup, mean | ≤ 60 ms target | `dot doctor perf show` |
 
