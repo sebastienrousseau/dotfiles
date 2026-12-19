@@ -5,9 +5,10 @@ name: Dot CLI Cold-Start Bench
 # one is fast (<30s) and specifically targets the `dot` dispatcher
 # cold-start, which is the user-visible cost of every `dot` invocation.
 #
-# Budget: 150ms median-of-11 on Linux, 200ms on macOS, 300ms on Windows.
+# Budget: fastest of 11 runs after 2 warm-ups (tools/ci/dot-cli-startup-bench.sh)
+# at 150ms on Linux, 200ms on macOS, 300ms on Windows.
 # Per-OS budgets reflect runner-cost differences (Windows tools are
-# slowest, Linux tools are fastest). Local macOS bash 5.x hits ~47ms
+# slowest, Linux tools are fastest). Local macOS bash 5.3 hits ~24ms
 # so this leaves comfortable headroom while still catching regressions.
 # Ratchet each budget down as improvements land (track in ROADMAP §C5).
 

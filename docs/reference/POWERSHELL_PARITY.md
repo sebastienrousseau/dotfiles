@@ -56,8 +56,8 @@ This document tracks what is supported on Windows-native PowerShell 7.5+ compare
 | PowerShell ≥ 7.5 | windows-latest (smoke test at `tools/ci/windows-smoke-test.ps1`) |
 | PSScriptAnalyzer Error-level findings | windows-latest |
 | `chezmoi --version` exits 0 | windows-latest (via scoop), all Unix matrices |
-| `bash tools/ci/dot-cli-startup-bench.sh` median < 200ms | macos-latest |
-| `bash tools/ci/dot-cli-startup-bench.sh` median < 150ms | ubuntu-latest |
+| `bash tools/ci/dot-cli-startup-bench.sh` fastest of 11 < 200ms | macos-latest |
+| `bash tools/ci/dot-cli-startup-bench.sh` fastest of 11 < 150ms | ubuntu-latest |
 
 ## Known parity gaps
 
