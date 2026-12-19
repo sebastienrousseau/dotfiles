@@ -1,6 +1,6 @@
 # Active profile - change this to switch configurations
-dotfiles_version = "0.2.571"
-previous_dotfiles_version = "0.2.570"
+dotfiles_version = "0.2.572"
+previous_dotfiles_version = "0.2.571"
 profile = "laptop"
 
 # Machine preset — set per-host in ~/.config/chezmoi/chezmoi.toml:

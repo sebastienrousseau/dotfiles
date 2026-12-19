@@ -9,7 +9,7 @@ render_with_liquid: false
 ## With mise
 
 mise installs the release archive (below) and checks its GitHub
-attestation; since v0.2.571 the archive is the whole chezmoi source,
+attestation; since v0.2.572 the archive is the whole chezmoi source,
 with `install.sh` inside, so it is applied where mise put it. The pin
 lives in mise's global config, and `dot system update` moves it to the
 newest release and applies that, with no git involved:
@@ -36,10 +36,10 @@ directory. The archive
 carries SLSA build provenance (keyless, via Fulcio + Rekor):
 
 ```bash
-gh release download v0.2.571 --repo sebastienrousseau/dotfiles --pattern 'dot-*.tar.gz'
-gh attestation verify dot-0.2.571.tar.gz --repo sebastienrousseau/dotfiles
-tar -xzf dot-0.2.571.tar.gz
-make -C dot-0.2.571 install PREFIX=/usr/local
+gh release download v0.2.572 --repo sebastienrousseau/dotfiles --pattern 'dot-*.tar.gz'
+gh attestation verify dot-0.2.572.tar.gz --repo sebastienrousseau/dotfiles
+tar -xzf dot-0.2.572.tar.gz
+make -C dot-0.2.572 install PREFIX=/usr/local
 ```
 
 [`release-install-smoke.yml`](../../../.github/workflows/release-install-smoke.yml)
