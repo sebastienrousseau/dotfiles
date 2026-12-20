@@ -63,13 +63,11 @@ hi_usable() {
 # that version. Then the dot on PATH; otherwise this checkout's own bin/dot.
 hi_dot() {
   local dot
-  for dot in "$HOME/.local/bin/dot" "$(command -v dot 2>/dev/null || true)"; do
-    if hi_usable "$dot"; then
-      printf '%s\n' "$dot"
-      return 0
-    fi
+  for dot in "$HOME/.local/bin/dot" "$(command -v dot 2>/dev/null || true)" ""; do
+    [[ -z "$dot" ]] || ! hi_usable "$dot" || break
   done
-  printf '%s\n' "$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)/bin/dot"
+  [[ -n "$dot" ]] || dot="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)/bin/dot"
+  printf '%s\n' "$dot"
 }
 
 # hi_target FILE: FILE with its symlinks followed, so a config another tool
