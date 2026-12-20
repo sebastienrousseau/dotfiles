@@ -36,7 +36,7 @@ Most tools install through [mise](https://mise.jdx.dev); `claude`, `goose`,
 install scripts download the binary without checking a checksum or a
 signature, so a pinned script still runs an unverified program. They come
 back when there is a way to verify what they install. Cline's `cline` left
-the roster in v0.2.572: its npm tree now pulls `@vercel/oidc` 6.x, published
+the roster in v0.2.573: its npm tree now pulls `@vercel/oidc` 6.x, published
 with no provenance where earlier releases had it, and mise's trust policy
 refuses the downgrade. It comes back when that dependency is published with
 provenance again. When a tool you install needs mise and it is
