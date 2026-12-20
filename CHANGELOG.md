@@ -2,6 +2,16 @@
 
 This file documents all notable changes to this project. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.2.573] - 2026-12-20
+
+### Changed
+
+- corralctl moves to 0.0.67 in the mise pin, the chezmoi data and the MCP registry (#1542).
+
+### Fixed
+
+- `dot cli hook install` wires the agent hooks to `~/.local/bin/dot`, the launcher chezmoi repoints on each apply, instead of mise's versioned install, so the hooks survive a dotfiles upgrade and `dot doctor` no longer reports correctly wired hooks as not wired (#1543).
+
 ## [0.2.572] - 2026-12-19
 
 ### Changed
@@ -2453,6 +2463,7 @@ verified by `dot lint` + the existing test matrix.
 
 - See the release notes and commit history for detailed changes.
 
+[0.2.573]: https://github.com/sebastienrousseau/dotfiles/compare/v0.2.572...v0.2.573
 [0.2.572]: https://github.com/sebastienrousseau/dotfiles/compare/v0.2.571...v0.2.572
 [0.2.571]: https://github.com/sebastienrousseau/dotfiles/compare/v0.2.570...v0.2.571
 [0.2.570]: https://github.com/sebastienrousseau/dotfiles/compare/v0.2.569...v0.2.570
