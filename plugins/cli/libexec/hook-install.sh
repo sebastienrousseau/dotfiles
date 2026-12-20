@@ -48,18 +48,28 @@ left() {
   LEFT=1
 }
 
-# hi_dot: the dot an agent should run, as an absolute path. The one on PATH
-# counts only when it is a script (Graphviz installs a binary named dot)
-# that knows `dot cli hook` (an older dot, such as a stale Homebrew install
-# ahead of ~/.local/bin, answers `Unknown command: cli`); otherwise this
-# checkout's own bin/dot.
+# hi_usable PATH: PATH is an absolute script (Graphviz installs a binary
+# named dot) that knows `dot cli hook` (an older dot, such as a stale
+# Homebrew install, answers `Unknown command: cli`).
+hi_usable() {
+  local magic=""
+  [[ "$1" != /* ]] || magic="$(head -c 2 "$1" 2>/dev/null || true)"
+  [[ "$magic" == '#!' ]] && "$1" cli hook --help >/dev/null 2>&1 </dev/null
+}
+
+# hi_dot: the dot an agent should run, as an absolute path. First the
+# launcher chezmoi writes to ~/.local/bin/dot and repoints on each apply: the
+# dot on PATH can be mise's versioned install, which is gone once mise prunes
+# that version. Then the dot on PATH; otherwise this checkout's own bin/dot.
 hi_dot() {
-  local dot magic=""
-  dot="$(command -v dot 2>/dev/null || true)"
-  [[ "$dot" != /* ]] || magic="$(head -c 2 "$dot" 2>/dev/null || true)"
-  [[ "$magic" == '#!' ]] && "$dot" cli hook --help >/dev/null 2>&1 </dev/null ||
-    dot="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)/bin/dot"
-  printf '%s\n' "$dot"
+  local dot
+  for dot in "$HOME/.local/bin/dot" "$(command -v dot 2>/dev/null || true)"; do
+    if hi_usable "$dot"; then
+      printf '%s\n' "$dot"
+      return 0
+    fi
+  done
+  printf '%s\n' "$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)/bin/dot"
 }
 
 # hi_target FILE: FILE with its symlinks followed, so a config another tool
