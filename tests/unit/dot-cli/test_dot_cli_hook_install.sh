@@ -249,6 +249,31 @@ fresh
 unwired
 assert_equals "0|" "$RC|$OUT" "no agent configured: an empty list, not a sentence"
 
+test_start "the_chezmoi_launcher_is_preferred_to_a_versioned_dot"
+# mise puts its versioned install first on PATH; wiring that dot breaks
+# every hook once mise prunes the version. ~/.local/bin/dot, the launcher
+# chezmoi repoints on each apply, outlives the upgrade.
+fresh claude
+S="$H/.claude/settings.json"
+printf '#!/bin/sh\n' >"$B/dot"
+mkdir -p "$H/.local/bin"
+printf '#!/bin/sh\nexec bash "%s/bin/dot" "$@"\n' "$REPO_ROOT" >"$H/.local/bin/dot"
+chmod +x "$H/.local/bin/dot"
+run install --agent claude
+assert_equals "0" "$RC" "installs"
+assert_equals "$(printf "$CLAUDE" "$H/.local/bin")" "$(cmds "$S" SessionStart)" "with the launcher, not the dot first on PATH"
+unwired
+assert_equals "0|" "$RC|$OUT" "and unwired agrees it is wired"
+
+test_start "a_broken_launcher_is_passed_over"
+fresh claude
+S="$H/.claude/settings.json"
+mkdir -p "$H/.local/bin"
+printf '#!/bin/sh\nexit 1\n' >"$H/.local/bin/dot"
+chmod +x "$H/.local/bin/dot"
+run install --agent claude
+assert_equals "$(printf "$CLAUDE" "$B")" "$(cmds "$S" SessionStart)" "the dot on PATH, not a launcher that fails"
+
 test_start "bad_usage_exits_1"
 fresh claude
 run install --agent vim
