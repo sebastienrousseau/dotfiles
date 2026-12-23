@@ -4,7 +4,7 @@
 # when the upstream PR lands.
 
 # hadolint ignore=DL3006
-FROM gcr.io/oss-fuzz-base/base-builder-go@sha256:4b2678ce8b54d4a44f341b067ee3efe52ea67f924d15026913ac965bd16177a0
+FROM gcr.io/oss-fuzz-base/base-builder-go@sha256:5e5fd566fafbe569462e0d325e521bd090a339eb29550e7ad33b9667a80414d1
 
 # Maintainer (per OSS-Fuzz convention).
 LABEL maintainer="Sebastien Rousseau <sebastienrousseau@users.noreply.github.com>"
