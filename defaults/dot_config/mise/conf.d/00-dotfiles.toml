@@ -192,7 +192,11 @@ opencode = "1.19.6"
 # postinstall makes node-pty's spawn-helper executable (without it the
 # terminal helper fails), and it is below the threshold: both grants are
 # scoped to autohand-cli alone.
-"npm:autohand-cli" = { version = "0.9.14", allow_low_downloads = true, allow_builds = ["autohand-cli"] }
+# stdout-update 4.1.2 (2026-12-22) was published by hand, without the
+# provenance 4.1.1 had, so mise's trust policy refuses it. Reviewed
+# 2026-12-24: same maintainer, code identical to 4.1.1, only package.json
+# paths differ. Drop the exclusion once autohand resolves another version.
+"npm:autohand-cli" = { version = "0.9.14", allow_low_downloads = true, allow_builds = ["autohand-cli"], trust_policy_excludes = ["stdout-update@4.1.2"] }
 "npm:@qwen-code/qwen-code" = "0.29.9"
 "npm:@continuedev/cli" = "1.5.47"
 # Every tool `dot ai` installs through mise is pinned here, under the key the
