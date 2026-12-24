@@ -73,7 +73,7 @@ func Decide(r Rules, c Call, home string) string {
 		}
 	}
 	if class == "shell" {
-		if why := decideCommand(r, str(c.Input, "command")); why != "" {
+		if why := decideShell(r, str(c.Input, "command"), env); why != "" {
 			return why
 		}
 	}
@@ -108,6 +108,14 @@ func decidePath(r Rules, p string, env Env) string {
 		return fmt.Sprintf("path %s is outside the allowed paths", p)
 	}
 	return ""
+}
+
+// decideShell applies the policy's lists, then the system guard (system.go).
+func decideShell(r Rules, cmd string, env Env) string {
+	if why := decideCommand(r, cmd); why != "" {
+		return why
+	}
+	return decideSystem(cmd, env)
 }
 
 func decideCommand(r Rules, cmd string) string {

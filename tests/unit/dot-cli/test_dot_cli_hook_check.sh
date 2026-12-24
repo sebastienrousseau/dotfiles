@@ -242,6 +242,10 @@ else
   assert_equals "pretooluse" "$(form)" "dumping the keychain is denied"
   check '{"tool_name":"Bash","tool_input":{"command":"git status"},"cwd":"/w"}' --agent claude
   assert_equals "0|" "$RC|$OUT" "an ordinary command is allowed"
+  check '{"tool_name":"Bash","tool_input":{"command":"chmod +x \"$WORK/bin/\"*"},"cwd":"/w"}' --agent claude
+  assert_contains "system directory /bin" "$(reason)" "an unset variable may not turn into /bin"
+  check '{"tool_name":"Bash","tool_input":{"command":"chmod +x \"${WORK:?}/bin/\"*"},"cwd":"/w"}' --agent claude
+  assert_equals "0|" "$RC|$OUT" "a guarded variable is allowed"
   check '{"hook_event_name":"UserPromptSubmit","session_id":"s1","prompt":"hi"}' --agent claude
   assert_equals "0|" "$RC|$OUT" "a prompt is not budgeted by the floor"
 fi
