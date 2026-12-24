@@ -15,6 +15,7 @@ var roster = []tool{
 	{name: "amp", bin: "amp", group: "agents"},
 	{name: "continue", bin: "cn", group: "agents"},
 	{name: "kimi", bin: "kimi", group: "agents"},
+	{name: "perplexity", bin: "perplexity", group: "agents"},
 	{name: "opencode", bin: "opencode", group: "coding"},
 	{name: "aider", bin: "aider", group: "coding"},
 	{name: "autohand", bin: "autohand", group: "coding"},
@@ -54,5 +55,6 @@ var rosterRoles = map[string]string{
 	"passmcp-registry":  "mcp",
 	"passmcp-reporting": "mcp",
 	"passmcp-server":    "mcp",
+	"perplexity":        "agent",
 	"qwen":              "coding",
 }

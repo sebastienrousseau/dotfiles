@@ -274,9 +274,9 @@ flag|ai update|yes|y||Update every installed AI tool without asking
 flag|ai start|bg|||In its own terminal (herdr-core or tmux)
 flag|ai start|name||name|With --bg: its name (default <agent>-<n>)
 flag|ai start|cwd||dir|With --bg: the directory it starts in
-arg|ai start|claude codex copilot goose crush amp continue kimi agy ollama opencode aider autohand qwen||
+arg|ai start|claude codex copilot goose crush amp continue kimi perplexity agy ollama opencode aider autohand qwen||
 flag|ai run|style|p|pattern|Steering pattern (--pattern is the old name)
-arg|ai run|claude codex copilot goose crush amp continue kimi agy ollama opencode aider autohand qwen||
+arg|ai run|claude codex copilot goose crush amp continue kimi perplexity agy ollama opencode aider autohand qwen||
 flag|ai check|on||host|Run the check on a host in fleet.toml
 flag|ai cost show|by||group|Group by agent, host, day, model or session (default agent)
 flag|ai cost show|session||id|One session (an id or a unique prefix), by model

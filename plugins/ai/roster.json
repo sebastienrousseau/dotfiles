@@ -127,6 +127,21 @@
       "chat": true
     },
     {
+      "name": "perplexity",
+      "bin": "perplexity",
+      "aliases": [],
+      "title": "Perplexity CLI",
+      "summary": "Perplexity Computer: a cloud agent that works on this machine",
+      "group": "agents",
+      "role": "agent",
+      "processes": [
+        "perplexity"
+      ],
+      "package": "",
+      "native": "install_perplexity_native",
+      "chat": true
+    },
+    {
       "name": "agy",
       "bin": "agy",
       "aliases": [],

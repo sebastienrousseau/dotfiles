@@ -104,6 +104,16 @@ group = "agents"
 role = "agent"
 
 [[tool]]
+name = "perplexity"
+bin = "perplexity"
+title = "Perplexity CLI"
+summary = "Perplexity Computer: a cloud agent that works on this machine"
+native = "install_perplexity_native"
+group = "agents"
+role = "agent"
+login = "perplexity login"
+
+[[tool]]
 name = "agy"
 bin = "agy"
 title = "Antigravity CLI"
