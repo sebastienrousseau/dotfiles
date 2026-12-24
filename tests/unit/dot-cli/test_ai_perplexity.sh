@@ -87,6 +87,11 @@ printf '#!/bin/sh\necho "perplexity $*" >>"%s"\n' "$CALLS" >"$BIN/perplexity"
 chmod +x "$BIN/perplexity"
 install
 assert_equals "perplexity update" "$(cat "$CALLS")" "only perplexity update runs"
+assert_equals "0" "$RC" "a finished update is a success"
+printf '#!/bin/sh\nexit 1\n' >"$BIN/perplexity"
+install
+assert_equals "0" "$RC" "a failed update does not stop a bulk install"
+assert_contains "update failed" "$OUT" "the failed update is reported"
 
 test_start "codex_and_perplexity_are_sent_to_the_standards"
 if command -v chezmoi >/dev/null 2>&1; then
