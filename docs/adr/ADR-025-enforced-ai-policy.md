@@ -94,5 +94,25 @@ Status: the preset change is Accepted; the default policy is Proposed.
   unusable. The "With no file, nothing is enforced" rule above now reads
   "With no file, only the floor is enforced".
 
+## Amendment 2026-12-24: the system guard
+
+Status: Proposed.
+
+- On 2026-12-24 an agent ran `chmod +x "$WORK/bin/"*` with `WORK` unset, so
+  it named every file in `/bin`. File ownership stopped it; as root it would
+  not have. No pattern in `commands_deny` can catch this, because the hook
+  sees the command before the shell expands it.
+- `dot-policy` therefore checks shell commands itself (`system.go`), under
+  every policy and the floor: `rm`, `mv`, `chmod`, `chown` and the like, and
+  `find` with `-delete` or `-exec`, may not act on a system directory. A
+  variable other than `HOME` and `PWD` is read as empty; `${VAR:?}`, which
+  stops the shell when it is unset, passes. There is no setting to turn it
+  off: the user runs such a command themselves.
+- Replayed over 72,824 commands agents had run on one machine, it denied 29,
+  the incident among them. Almost all the others relied on a variable being
+  set, and need only `${VAR:?}`.
+- As above, it is a guardrail: a script file, `xargs`, a redirection or `cp`
+  into a system directory, and another language's file calls are not caught.
+
 Related: [ADR-020](ADR-020-command-naming-system.md),
 [ADR-022](ADR-022-family-language-go.md).

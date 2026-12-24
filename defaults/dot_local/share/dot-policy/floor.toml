@@ -3,7 +3,9 @@
 # The deny-only floor (ADR-025 amendment). `dot cli hook check` applies it
 # when there is no ~/.config/dotfiles/ai-policy.toml: every tool is allowed
 # except reading the credentials dot manages, and the shell commands that
-# print or decrypt them. It sets no budget and limits nothing else; for
+# print or decrypt them. dot-policy itself adds the system guard (system.go),
+# which every policy has: no deleting, moving or changing permissions in a
+# system directory. The floor sets no budget and limits nothing else; for
 # modes and budgets, install a preset (registry module ai-policy-pack).
 # The hook always runs it in mode "floor", whatever agent mode is active.
 schema = "ai-policy.v1"
