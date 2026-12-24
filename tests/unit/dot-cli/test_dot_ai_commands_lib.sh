@@ -110,6 +110,14 @@ ai _ai_invoke_provider cline "hello"
 assert_equals "2|no" "$RC|$(grep -q '^cline ' "$AI_CALLS" 2>/dev/null && echo yes || echo no)" \
   "cline is an unsupported tool, and is not run"
 
+test_start "a_perplexity_run_reports_its_exit_status"
+ai _ai_invoke_provider perplexity "hello"
+assert_equals 0 "$RC" "a run that worked is a success"
+printf '#!%s\nexit 7\n' "$REAL_BASH" >"$BIN/perplexity"
+ai _ai_invoke_provider perplexity "hello"
+assert_equals 7 "$RC" "a failed run keeps its exit status"
+stub perplexity
+
 test_start "stdin_style_providers_pipe_the_prompt"
 ai _ai_invoke_provider agy "hello"
 called "agy chat"
