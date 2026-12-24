@@ -3,7 +3,7 @@
 # Copyright (c) 2015-2026 Sebastien Rousseau
 set -euo pipefail
 
-THEME="${DOTFILES_ICON_THEME:-Papirus}"
+THEME="${DOTFILES_ICON_THEME:-Adwaita-Tray}"
 
 case "$(uname -s)" in
   Darwin)

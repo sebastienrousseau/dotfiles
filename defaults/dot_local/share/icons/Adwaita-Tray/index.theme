@@ -1,0 +1,12 @@
+[Icon Theme]
+Name=Adwaita-Tray
+Comment=Adwaita with white tray icons, coloured by the bar
+Inherits=Adwaita,hicolor
+Directories=scalable/apps
+
+[scalable/apps]
+Size=48
+MinSize=8
+MaxSize=512
+Context=Applications
+Type=Scalable
