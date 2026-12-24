@@ -156,6 +156,11 @@ this order (the template adds optional ones between them):
       **fixed-bug regression corpus replayed per push**, and (for the
       ambitious) differential fuzzing against reference implementations
 - [ ] Examples and README snippets executed in CI (docs that run)
+- [ ] Where mutation testing exists: **two workers locally, four in CI**
+      by default, never hard-coded; `MUTATION_WORKERS` overrides both and
+      a value below 1 is refused. Full campaigns run in CI, on a schedule
+      if too slow per push; local runs test one package at a time
+      (`AGENTS.md` section 2)
 - [ ] Benchmarks smoke-run (not asserted, just kept compiling)
 - [ ] API-breakage check against the last release (cargo-semver-checks
       or the ecosystem equivalent)

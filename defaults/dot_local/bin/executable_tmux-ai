@@ -13,7 +13,7 @@ provider_label() {
     "crush:AI:CRUSH" "opencode:AI:OPENCODE" "autohand:AI:AUTOHAND" "aider:AI:AIDER" \
     "gemini:AI:GEMINI" "kimi:AI:KIMI" "ollama:AI:OLLAMA" "sgpt:AI:SHELL-GPT" \
     "shell-gpt:AI:SHELL-GPT" "qwen:AI:QWEN" "antigravity:AI:ANTIGRAVITY" \
-    "agy:AI:ANTIGRAVITY" "vibe:AI:VIBE" "amp:AI:AMP"; do
+    "agy:AI:ANTIGRAVITY" "vibe:AI:VIBE" "amp:AI:AMP" "perplexity:AI:PERPLEXITY"; do
     key="${entry%%:*}"
     label="${entry#*:}"
     if [[ "$text" == *"$key"* ]]; then
@@ -78,7 +78,7 @@ launch_provider() {
       launch_command="exec dot ai"
       ;;
     # roster: case
-    claude | codex | copilot | goose | crush | amp | continue | kimi | agy | ollama | opencode | aider | autohand | qwen)
+    claude | codex | copilot | goose | crush | amp | continue | kimi | perplexity | agy | ollama | opencode | aider | autohand | qwen)
       title="ai-$provider"
       launch_command="exec dot ai chat $provider"
       ;;

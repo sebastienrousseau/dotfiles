@@ -205,11 +205,18 @@ starting the requested work.
   list going stale. Stage new files first when a check reads `git ls-files`,
   or it will not see them.
 - **Run the gates CI does not.** Where a repository has checks too slow
-  or too costly for CI, run them too: `make mutation` (mutation testing,
-  efficacy held at its threshold; a timed-out mutant is rerun with a
-  longer timeout, not counted as killed) and `make corpus-live` (live
+  or too costly for CI, run them too, such as `make corpus-live` (live
   recall against a real backend, which every recorded-output test misses).
   If one cannot run (no backend, no credentials), say so in the report.
+- **Leave full mutation campaigns to CI wherever CI runs them.** They are
+  heavy on memory and disk: repeated local campaigns wrote about 550 GB in
+  one morning on an 8 GB laptop. Push the branch and read the CI job.
+  Locally, test only the package you changed or the one CI reported, one
+  run at a time, with at most two workers (CI uses four). Where CI has no
+  mutation job, do the same for the packages you changed, and say in the
+  report what was not covered. Efficacy is held at the repository's
+  threshold; a timed-out mutant is rerun with a longer timeout, not
+  counted as killed.
 - **A change must not add warnings.** A new compiler, linter or type-checker
   warning is a failure, not a note.
 - **A change must not add a dependency** (§11) or raise the dependency

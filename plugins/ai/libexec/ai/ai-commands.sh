@@ -34,6 +34,7 @@ _ai_invoke_provider() {
     crush) crush run "$full_prompt" || rc=$? ;;
     amp) amp -x "$full_prompt" || rc=$? ;;
     kimi) kimi -p "$full_prompt" --quiet || rc=$? ;;
+    perplexity) printf "%s" "$full_prompt" | perplexity computer exec || rc=$? ;;
     continue | cn) cn -p "$full_prompt" || rc=$? ;;
     ollama) printf "%s" "$full_prompt" | ollama run "${DOTFILES_OLLAMA_MODEL:-qwen3.5:4b}" || rc=$? ;;
     opencode) opencode run "$full_prompt" || rc=$? ;;

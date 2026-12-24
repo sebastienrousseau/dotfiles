@@ -307,3 +307,26 @@ install_hc_native() {
   rm -f "$installer"
   # LCOV_EXCL_STOP
 }
+
+# install_perplexity_native [label] — the Perplexity CLI. The pinned
+# installer checks the release's signature and checksum and installs to
+# ~/.local/bin. Its URL names one release: the unversioned install.sh changes
+# with every release, so it cannot stay checksum-pinned, and it only fetches
+# this file. The installer refuses to go back a version, so an installed CLI
+# updates itself instead (`perplexity update` makes the same checks).
+install_perplexity_native() {
+  local label="${1:-Perplexity CLI}" installer
+  if command -v perplexity >/dev/null 2>&1; then
+    perplexity update || ui_warn "$label" "update failed (continuing)"
+    return 0
+  fi
+  installer=$(umask 077 && mktemp)
+  if ! download_verified_script "https://releases.perplexity.ai/artifacts/pplx-maven/com/perplexity/devx/perplexity/2026.12.23.1797984783+5211dfa/perplexity-2026.12.23.1797984783+5211dfa-install-build-dd5cbc85b2d46bad380a7f793f542ba5.sh" "$installer" 262144; then
+    ui_warn "$label" "installer download/validation failed (continuing)"
+  else
+    ui_info "Installing" "$label via native installer"
+    PERPLEXITY_NO_MODIFY_PATH=1 PERPLEXITY_SETUP_ALIAS=1 sh "$installer" ||
+      ui_warn "$label" "install failed (continuing)"
+  fi
+  rm -f "$installer"
+}

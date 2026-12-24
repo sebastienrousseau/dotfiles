@@ -40,7 +40,7 @@ STUB
   chmod +x "$BIN/$1"
 }
 
-for t in claude codex copilot agy goose crush amp kimi cn cline \
+for t in claude codex copilot agy goose crush amp kimi perplexity cn cline \
   sgpt ollama opencode aider autohand vibe qwen \
   dot-ai-proxy dot-ai-serve mise; do
   stub "$t"
@@ -113,6 +113,8 @@ assert_equals "2|no" "$RC|$(grep -q '^cline ' "$AI_CALLS" 2>/dev/null && echo ye
 test_start "stdin_style_providers_pipe_the_prompt"
 ai _ai_invoke_provider agy "hello"
 called "agy chat"
+ai _ai_invoke_provider perplexity "hello"
+called "perplexity computer exec"
 ai _ai_invoke_provider ollama "hello"
 called "ollama run qwen3.5:4b"
 DOTFILES_OLLAMA_MODEL="custom-model:small" ai _ai_invoke_provider ollama "hello"

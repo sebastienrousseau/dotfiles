@@ -31,7 +31,7 @@ dot ai gateway serve      # a local Claude endpoint for every tool, on your API 
 ## Prerequisites
 
 Most tools install through [mise](https://mise.jdx.dev); `claude`, `goose`,
-`agy`, `amp` and `kimi` use their own pinned native installers, which need
+`agy`, `amp`, `kimi` and `perplexity` use their own pinned native installers, which need
 `curl`. Cursor's `cursor-agent` and xAI's `grok` are not offered: their
 install scripts download the binary without checking a checksum or a
 signature, so a pinned script still runs an unverified program. They come
@@ -162,6 +162,7 @@ These tools are not installed for you. Install what you want with `dot ai instal
   - `goose` — Block's open-source coding agent
   - `crush` — Charm's glamorous TUI coding agent
   - `amp` — Sourcegraph's agentic coder
+  - `perplexity` — Perplexity Computer in the terminal. Needs a Pro, Max or Enterprise account (`dot ai login perplexity`). Its agent runs in Perplexity's cloud and works on this machine. It has no hooks, so [the enforced policy](#enforced-policy) cannot check what it does here
   - `continue` (`cn`) — Continue's open-source terminal coding agent
   - `kimi` — Moonshot AI's Kimi Code CLI; installed natively to `~/.kimi-code/bin/kimi` and supports native interactive use and one-shot prompts
 
@@ -176,6 +177,8 @@ These tools are not installed for you. Install what you want with `dot ai instal
 
 - **Runtime (local)**:
   - `ollama` — run local **and** cloud-hosted open models (`ollama signin` for cloud)
+
+**Your standards.** Four agents are pointed at the same rules, `~/Code/AGENTS.md`. Claude Code gets them through `~/.claude/CLAUDE.md` and Gemini CLI through `~/.gemini/GEMINI.md`. Codex and Perplexity cut long instruction files short, so `~/.codex/AGENTS.md` and `~/.perplexity/AGENTS.md` are short files that tell them to read it in full. Perplexity reads its file only when its session runs on this machine (`perplexity connect`), not in its cloud; `perplexity doctor` lists the files it loads.
 
 `dot ai list` shows install status grouped by role and offers an interactive install picker. Status is cached in `~/.cache/dotfiles/ai/status.tsv` for 5 minutes (tune with `DOTFILES_AI_STATUS_TTL`).
 

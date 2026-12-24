@@ -86,7 +86,7 @@ assert_equals "npm:@continuedev/cli" "$(ai_roster_package cn)" "continue install
 for name in cursor-agent cursor grok cline; do
   assert_equals "1" "$(ai_roster_bin "$name" >/dev/null && echo 0 || echo 1)" "$name is not in the roster"
 done
-# No shipped tool needs a separate login today, so the lookup reads a stand-in.
+assert_equals "perplexity login" "$(ai_roster_login perplexity)" "perplexity signs in with its own command"
 assert_equals "example-cli login" "$(AI_ROSTER_LOGIN_OF=$'example-cli=example-cli login\n' ai_roster_login example-cli)" \
   "a tool's login command comes from the roster"
 assert_equals "1" "$(ai_roster_login claude >/dev/null && echo 0 || echo 1)" "a tool that signs in on first use has none"
@@ -136,13 +136,14 @@ test_start "roster_tools_resolve_an_install_method"
 methods="$(bash -c '
   source "$1/plugins/ai/libexec/ai/ai-install.sh"
   source "$1/plugins/ai/libexec/ai/ai-provision.sh"
-  for b in claude codex opencode kimi passmcp-graph vibe; do
+  for b in claude codex opencode kimi perplexity passmcp-graph vibe; do
     printf "%s=%s\n" "$b" "$(ai_install_method "$b" || echo none)"
   done' _ "$REPO_ROOT")"
 assert_contains "claude=native:install_claude_native" "$methods" "claude uses its native installer"
 assert_contains "codex=mise:codex" "$methods" "codex installs through mise"
 assert_contains "opencode=mise:opencode" "$methods" "opencode installs through mise's own registry"
 assert_contains "kimi=native:install_kimi_native" "$methods" "kimi uses its native installer"
+assert_contains "perplexity=native:install_perplexity_native" "$methods" "perplexity uses its native installer"
 assert_contains "passmcp-graph=mise:github:sebastienrousseau/passmcp-graph" "$methods" "passmcp companions install through mise"
 assert_contains "vibe=none" "$methods" "vibe has no installer in the roster"
 
