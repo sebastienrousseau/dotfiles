@@ -106,7 +106,6 @@
   15   16   23.5   40    43 scripts/security/lock-screen.sh::<top>
    5    2    7.8   92     0 scripts/security/manage-secrets.sh::rotate_secrets
   14   13   24.0   36    39 scripts/security/telemetry-kill.sh::<top>
-  15   15   23.2   93     0 scripts/theme/apply-gnome-theme.sh::apply_catppuccin_theme
   21   26   33.6   59     0 scripts/theme/apply-gnome-theme.sh::apply_wallpaper
   22   25   38.6   67    67 scripts/theme/extract-heic-frames.sh::<top>
   13    6   17.8   58   263 scripts/theme/install-catppuccin-themes.sh::<top>

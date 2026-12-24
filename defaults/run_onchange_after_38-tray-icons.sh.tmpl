@@ -1,0 +1,19 @@
+#!/usr/bin/env bash
+# run_onchange_after_38-tray-icons.sh.tmpl
+# Builds the tray icons of the Adwaita-Tray icon theme from the icons the
+# applications installed (scripts/theme/install-tray-icons.sh).
+{{- if eq .chezmoi.os "linux" }}
+
+set -euo pipefail
+
+# Input hashes baked in at render time: an edit to the script, or an
+# application that is installed or changes its icon, runs this again.
+# script: {{ include (joinPath .chezmoi.workingTree "scripts/theme/install-tray-icons.sh") | sha256sum }}
+{{- range list "nordvpn-tray-blue" "cachy-update-light" }}
+{{- $icon := printf "/usr/share/icons/hicolor/scalable/apps/%s.svg" . }}
+# {{ . }}: {{ if stat $icon }}{{ include $icon | sha256sum }}{{ else }}absent{{ end }}
+{{- end }}
+
+DOTFILES_DIR={{ template "dotfiles-dir" . }}
+bash "$DOTFILES_DIR/scripts/theme/install-tray-icons.sh"
+{{- end }}

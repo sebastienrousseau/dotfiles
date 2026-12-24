@@ -971,7 +971,7 @@ def generate_theme(
             "nvim_style": nvim_theme[1],
             "lualine": nvim_theme[0],
             "gtk_theme": "Adwaita-dark" if is_dark else "Adwaita",
-            "gtk_icon": "Papirus-Dark" if is_dark else "Papirus-Light",
+            "gtk_icon": "Adwaita-Tray",
             "gnome_shell": "",
             "gnome_gtk": "Adwaita-dark" if is_dark else "Adwaita",
             "vscode": VSCODE_DARK if is_dark else VSCODE_LIGHT,

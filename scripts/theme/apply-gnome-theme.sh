@@ -68,122 +68,102 @@ check_gsettings() {
   fi
 }
 
-# Function to apply Catppuccin theme settings
-apply_catppuccin_theme() {
-  local theme="$1"
-  local gtk_theme=""
-  local shell_theme=""
-  local icon_theme=""
-  local cursor_theme="Adwaita"
-  local color_scheme="prefer-light"
+# Every theme uses the icon theme the dotfiles ship (it inherits Adwaita).
+ICON_THEME="Adwaita-Tray"
 
-  case "$theme" in
+# Set GTK_THEME, SHELL_THEME, CURSOR_THEME and COLOR_SCHEME for a theme name
+resolve_theme() {
+  GTK_THEME="Adwaita" SHELL_THEME="" CURSOR_THEME="Adwaita" COLOR_SCHEME="prefer-light"
+
+  case "$1" in
     catppuccin-latte)
-      gtk_theme="Catppuccin-Latte-Standard-Blue-Light"
-      shell_theme="Catppuccin-Latte"
-      icon_theme="Papirus-Light"
-      cursor_theme="Catppuccin-Latte-Blue"
-      color_scheme="prefer-light"
+      GTK_THEME="Catppuccin-Latte-Standard-Blue-Light"
+      SHELL_THEME="Catppuccin-Latte"
+      CURSOR_THEME="Catppuccin-Latte-Blue"
       ;;
-    catppuccin-frappe)
-      gtk_theme="Catppuccin-Frappe-Standard-Blue-Dark"
-      shell_theme="Catppuccin-Frappe"
-      icon_theme="Papirus-Dark"
-      cursor_theme="Catppuccin-Frappe-Blue"
-      color_scheme="prefer-dark"
-      ;;
-    catppuccin-macchiato)
-      gtk_theme="Catppuccin-Macchiato-Standard-Blue-Dark"
-      shell_theme="Catppuccin-Macchiato"
-      icon_theme="Papirus-Dark"
-      cursor_theme="Catppuccin-Macchiato-Blue"
-      color_scheme="prefer-dark"
-      ;;
-    catppuccin-mocha)
-      gtk_theme="Catppuccin-Mocha-Standard-Blue-Dark"
-      shell_theme="Catppuccin-Mocha"
-      icon_theme="Papirus-Dark"
-      cursor_theme="Catppuccin-Mocha-Blue"
-      color_scheme="prefer-dark"
-      ;;
-    *)
-      # Non-Catppuccin themes - use fallback
-      if [[ "$theme" == *"-dark"* ]] || [[ "$theme" == *"-night"* ]] || [[ "$theme" == *"-storm"* ]] || [[ "$theme" == *"-moon"* ]] || [[ "$theme" == *"-mocha"* ]]; then
-        gtk_theme="Adwaita-dark"
-        shell_theme=""
-        icon_theme="Papirus-Dark"
-        color_scheme="prefer-dark"
-      else
-        gtk_theme="Adwaita"
-        shell_theme=""
-        icon_theme="Papirus"
-        color_scheme="prefer-light"
-      fi
+    catppuccin-frappe) use_catppuccin_dark "Frappe" ;;
+    catppuccin-macchiato) use_catppuccin_dark "Macchiato" ;;
+    catppuccin-mocha) use_catppuccin_dark "Mocha" ;;
+    # Non-Catppuccin themes - use fallback
+    *-dark* | *-night* | *-storm* | *-moon* | *-mocha*)
+      GTK_THEME="Adwaita-dark"
+      COLOR_SCHEME="prefer-dark"
       ;;
   esac
+}
 
-  log "Applying GNOME theme: $theme"
+use_catppuccin_dark() {
+  GTK_THEME="Catppuccin-$1-Standard-Blue-Dark"
+  SHELL_THEME="Catppuccin-$1"
+  CURSOR_THEME="Catppuccin-$1-Blue"
+  COLOR_SCHEME="prefer-dark"
+}
 
-  # Apply GTK theme
-  log "Setting GTK theme to: $gtk_theme"
-  gsettings set org.gnome.desktop.interface gtk-theme "$gtk_theme"
+# Apply shell theme (requires User Themes extension)
+apply_shell_theme() {
+  local shell_theme="$1"
+  [ -n "$shell_theme" ] || return 0
 
-  # Apply icon theme
-  log "Setting icon theme to: $icon_theme"
-  gsettings set org.gnome.desktop.interface icon-theme "$icon_theme"
-
-  # Apply cursor theme
-  log "Setting cursor theme to: $cursor_theme"
-  gsettings set org.gnome.desktop.interface cursor-theme "$cursor_theme"
-
-  # Apply color scheme (GNOME 42+)
-  if grep -q "color-scheme" < <(gsettings list-keys org.gnome.desktop.interface); then
-    log "Setting color scheme to: $color_scheme"
-    gsettings set org.gnome.desktop.interface color-scheme "$color_scheme"
+  if ! command -v gnome-extensions &>/dev/null; then
+    # Fallback: try to set it anyway
+    log "Setting GNOME Shell theme to: $shell_theme"
+    gsettings set org.gnome.shell.extensions.user-theme name "$shell_theme" 2>/dev/null ||
+      warn "Could not set shell theme. User Themes extension may not be installed."
+  elif grep -q "user-theme" < <(gnome-extensions list --enabled); then
+    log "Setting GNOME Shell theme to: $shell_theme"
+    gsettings set org.gnome.shell.extensions.user-theme name "$shell_theme"
+  else
+    warn "User Themes extension is not enabled. Shell theme not applied."
+    warn "Enable it with: gnome-extensions enable user-theme@gnome-shell-extensions.gcampax.github.com"
   fi
+}
 
-  # Apply window manager theme
-  log "Setting window manager theme"
-  gsettings set org.gnome.desktop.wm.preferences theme "$gtk_theme"
-
-  # Apply shell theme (requires User Themes extension)
-  if [ -n "$shell_theme" ]; then
-    # Check if user-theme extension is enabled
-    if command -v gnome-extensions &>/dev/null; then
-      if grep -q "user-theme" < <(gnome-extensions list --enabled); then
-        log "Setting GNOME Shell theme to: $shell_theme"
-        gsettings set org.gnome.shell.extensions.user-theme name "$shell_theme"
-      else
-        warn "User Themes extension is not enabled. Shell theme not applied."
-        warn "Enable it with: gnome-extensions enable user-theme@gnome-shell-extensions.gcampax.github.com"
-      fi
-    else
-      # Fallback: try to set it anyway
-      log "Setting GNOME Shell theme to: $shell_theme"
-      gsettings set org.gnome.shell.extensions.user-theme name "$shell_theme" 2>/dev/null ||
-        warn "Could not set shell theme. User Themes extension may not be installed."
-    fi
-  fi
-
-  # Apply font settings
+# Apply fonts, cursor size, interface and window manager preferences
+apply_desktop_preferences() {
   log "Setting font preferences"
   gsettings set org.gnome.desktop.interface font-name 'Inter 10'
   gsettings set org.gnome.desktop.interface document-font-name 'Inter 10'
   gsettings set org.gnome.desktop.interface monospace-font-name 'JetBrains Mono 10'
   gsettings set org.gnome.desktop.wm.preferences titlebar-font 'Inter Bold 10'
 
-  # Apply cursor size
   gsettings set org.gnome.desktop.interface cursor-size 24
 
-  # Apply other interface settings
   gsettings set org.gnome.desktop.interface enable-animations true
   gsettings set org.gnome.desktop.interface enable-hot-corners true
   gsettings set org.gnome.desktop.interface text-scaling-factor 1.0
 
-  # Apply window manager preferences
   gsettings set org.gnome.desktop.wm.preferences button-layout 'close,minimize,maximize:'
   gsettings set org.gnome.mutter dynamic-workspaces true
   gsettings set org.gnome.mutter edge-tiling true
+}
+
+# Function to apply Catppuccin theme settings
+apply_catppuccin_theme() {
+  local theme="$1"
+  resolve_theme "$theme"
+
+  log "Applying GNOME theme: $theme"
+
+  log "Setting GTK theme to: $GTK_THEME"
+  gsettings set org.gnome.desktop.interface gtk-theme "$GTK_THEME"
+
+  log "Setting icon theme to: $ICON_THEME"
+  gsettings set org.gnome.desktop.interface icon-theme "$ICON_THEME"
+
+  log "Setting cursor theme to: $CURSOR_THEME"
+  gsettings set org.gnome.desktop.interface cursor-theme "$CURSOR_THEME"
+
+  # Apply color scheme (GNOME 42+)
+  if grep -q "color-scheme" < <(gsettings list-keys org.gnome.desktop.interface); then
+    log "Setting color scheme to: $COLOR_SCHEME"
+    gsettings set org.gnome.desktop.interface color-scheme "$COLOR_SCHEME"
+  fi
+
+  log "Setting window manager theme"
+  gsettings set org.gnome.desktop.wm.preferences theme "$GTK_THEME"
+
+  apply_shell_theme "$SHELL_THEME"
+  apply_desktop_preferences
 
   # Apply wallpaper if available
   apply_wallpaper "$theme"

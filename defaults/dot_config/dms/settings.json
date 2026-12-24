@@ -9,7 +9,7 @@
   "wallpaperBackgroundColorMode": "primary",
   "systemTrayIconTintMode": "primary",
   "systemTrayIconTintSaturation": 0,
-  "systemTrayIconTintStrength": 200,
+  "systemTrayIconTintStrength": 100,
   "appIdSubstitutions": [],
   "appDrawerSectionViewModes": {
     "apps": "list"
@@ -63,7 +63,11 @@
         "weather"
       ],
       "rightWidgets": [
-        "systemTray",
+        {
+          "id": "systemTray",
+          "enabled": true,
+          "trayIconSpacing": 14
+        },
         "clipboard",
         "cpuUsage",
         "memUsage",
@@ -139,7 +143,11 @@
         "weather"
       ],
       "rightWidgets": [
-        "systemTray",
+        {
+          "id": "systemTray",
+          "enabled": true,
+          "trayIconSpacing": 14
+        },
         "clipboard",
         "cpuUsage",
         "memUsage",
@@ -482,5 +490,7 @@
   "showWeekNumber": true,
   "dankLauncherV2Size": "compact",
   "dankLauncherV2BorderEnabled": false,
-  "density": "spacious"
+  "density": "spacious",
+  "iconThemeDark": "Adwaita-Tray",
+  "iconThemeLight": "Adwaita-Tray"
 }
