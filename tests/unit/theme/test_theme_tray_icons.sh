@@ -26,7 +26,7 @@ for state in blue white black gray; do
     >"$SRC/nordvpn-tray-$state.svg"
 done
 echo light >"$SRC/cachy-update-light.svg"
-echo light-pending >"$SRC/cachy-update_updates-available-light.svg"
+echo '<svg><path fill="#fff" d="a"/><path fill="#f93a30" d="b"/></svg>' >"$SRC/cachy-update_updates-available-light.svg"
 
 build() { # <source dir> <data home>
   TRAY_ICON_SOURCE="$1" XDG_DATA_HOME="$2" "$BASH_BIN" "$INSTALLER"
@@ -39,12 +39,12 @@ OUT="$WORK/data/icons/Adwaita-Tray/scalable/apps"
 assert_equals '<svg width="20" height="20" viewBox="-29 -29 392 392"><path d="m1 1" fill="#ffffff"/></svg>' \
   "$(cat "$OUT/nordvpn-tray-blue.svg")" "connected is solid white and resized"
 for state in white black gray; do
-  assert_equals '<svg width="20" height="20" viewBox="-29 -29 392 392"><path d="m1 1" fill="#ffffff" fill-opacity="0.45"/></svg>' \
-    "$(cat "$OUT/nordvpn-tray-$state.svg")" "$state is faded white"
+  assert_equals '<svg width="20" height="20" viewBox="-29 -29 392 392"><path d="m1 1" fill="none" stroke="#ffffff" stroke-width="28" stroke-linejoin="round"/></svg>' \
+    "$(cat "$OUT/nordvpn-tray-$state.svg")" "$state is a full-strength outline"
 done
 assert_equals "light" "$(cat "$OUT/cachy-update-blue.svg")" "the light update icon replaces the blue one"
-assert_equals "light-pending" "$(cat "$OUT/cachy-update_updates-available-blue.svg")" \
-  "the light pending icon replaces the blue one"
+assert_equals '<svg><path fill="#ffffff" d="a"/><path fill="#ffffff" d="b"/></svg>' "$(cat "$OUT/cachy-update_updates-available-blue.svg")" \
+  "the pending icon and its badge are white"
 
 test_start "skips_applications_that_are_not_installed"
 build "$WORK/empty" "$WORK/data-empty"

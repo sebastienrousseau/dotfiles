@@ -4,7 +4,9 @@
 # shellcheck disable=SC1090,SC1091
 # test-kind: structural
 # Every source that names an icon theme names one the dotfiles ship: a theme
-# that is not installed leaves the bar with no tray icons at all.
+# that is not installed leaves the bar with no tray icons at all. And the bar
+# gives its widgets a solid background: without one the theme's icon colour
+# lands on the wallpaper, where it can be invisible in light or dark mode.
 set -uo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="${REPO_ROOT:-$(cd "$SCRIPT_DIR/../../.." && pwd)}"
@@ -28,5 +30,10 @@ assert_not_empty "$names" "the sources name an icon theme"
 while IFS= read -r name; do
   assert_file_exists "$ICONS/$name/index.theme" "icon theme '$name' is shipped"
 done <<<"$names"
+
+test_start "bar_widgets_have_a_solid_background"
+assert_equals '"widgetTransparency": 1' \
+  "$(grep -oE '"widgetTransparency": [0-9.]+' "$REPO_ROOT/defaults/dot_config/dms/settings.json" | sort -u)" \
+  "every bar draws its widgets on an opaque background"
 
 echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"
