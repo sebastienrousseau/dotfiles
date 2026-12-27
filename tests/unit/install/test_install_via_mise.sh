@@ -16,7 +16,8 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="${REPO_ROOT:-$(cd "$SCRIPT_DIR/../../.." && pwd)}"
 source "$SCRIPT_DIR/../../framework/assertions.sh"
 
-WORK="$(mktemp -d "${TMPDIR:-/tmp}/dot-install-mise.XXXXXX")"
+# Through cd: macOS ends TMPDIR in a slash, and install.sh prints a clean path.
+WORK="$(cd "$(mktemp -d "${TMPDIR:-/tmp}/dot-install-mise.XXXXXX")" && pwd)"
 trap 'rm -rf "$WORK"' EXIT
 
 # stub <dir> <name> <body>: an executable stub that also logs its call.
