@@ -76,6 +76,12 @@ test_start "branch_cleanup_dry_run_reports_candidates"
 assert_true 'row DRY local feature/done && row DRY origin feature/done && row DRY local pr/landed' \
   "merged branches are reported as DRY candidates"
 
+test_start "branch_cleanup_follows_a_linked_root"
+rm -f "$W/root/.branch-cleanup/"*.manifest.tsv
+ln -s "$W/root" "$W/linked"
+env PATH="$W/bin:$REAL_GIT_DIR:$PATH" BRANCH_CLEANUP_ROOT="$W/linked" APPLY=0 bash "$TEST_SCRIPT" >"$W/out" 2>&1 || true
+assert_true 'row DRY local feature/done' "clones under a symbolic link to the root are found"
+
 test_start "branch_cleanup_protects_default_branches"
 assert_true 'row KEEP local gh-pages && row KEEP local develop && row KEEP local trunk && row KEEP origin master' \
   "gh-pages, develop, trunk and master are kept as protected"

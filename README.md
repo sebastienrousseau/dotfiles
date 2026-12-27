@@ -67,8 +67,8 @@
 Not published on its own: `lib/dot`, the Bash library behind `dot`, is the SDK its plugins source. Install the framework with the installer, pinned to a release and refused unless its SHA-256 matches ([why](docs/security/INSTALL_VERIFICATION.md)):
 
 ```bash
-installer_dir="$(mktemp -d)" && curl -fsSLo "$installer_dir/dotfiles-install.sh" https://github.com/sebastienrousseau/dotfiles/releases/download/v0.2.573/dotfiles-install-0.2.573.sh
-echo "49104214ec3c827e3cb1854480413b60a5f40c073841d307f108f6724ceda154  $installer_dir/dotfiles-install.sh" | $(command -v sha256sum || echo shasum -a 256) -c - && bash "$installer_dir/dotfiles-install.sh" --provision
+installer_dir="$(mktemp -d)" && curl -fsSLo "$installer_dir/dotfiles-install.sh" https://github.com/sebastienrousseau/dotfiles/releases/download/v0.2.574/dotfiles-install-0.2.574.sh
+echo "17ac910e622c9e20d39faad6cc692f5194e3fa976c6d840ae63e8bfcf6c78d78  $installer_dir/dotfiles-install.sh" | $(command -v sha256sum || echo shasum -a 256) -c - && bash "$installer_dir/dotfiles-install.sh" --provision
 ```
 
 It needs `git` and `curl`, clones the release to `~/.dotfiles`, applies it and puts `dot` in `~/.local/bin`; `--provision` also installs the toolchain (packages, fonts, the tools `dot doctor` checks). mise (`mise use -g github:sebastienrousseau/dotfiles`, then the release's own `install.sh`; `dot system update` moves the pin), Homebrew (`brew install sebastienrousseau/tap/dot`), AUR (`paru -S dot-cli-git`), Scoop, Nix, npm (`npx -p @sebastienrousseau/dotfiles dotfiles-install`) and from-source installs each have a section in the manual's [install methods](docs/manual/02-tutorials/07-install-methods.md).
@@ -210,7 +210,7 @@ Defaults live in `defaults/.chezmoidata.toml` (schema-checked by `Lint / Chezmoi
 
 ```toml
 # defaults/.chezmoidata.toml — repo-wide defaults
-dotfiles_version = "0.2.573"
+dotfiles_version = "0.2.574"
 
 [features]
 alias_wrapper = false   # confirm destructive aliases

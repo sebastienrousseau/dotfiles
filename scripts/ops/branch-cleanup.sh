@@ -48,6 +48,9 @@ _bc_setup() {
     exit 0
   fi
 
+  # find does not follow a root that is itself a symbolic link.
+  ROOT="$(cd "$ROOT" && pwd -P)"
+
   MODE=dry
   [[ "$APPLY" == "1" ]] && MODE=apply
   STAMP="$(date +%Y%m%d-%H%M%S)"
