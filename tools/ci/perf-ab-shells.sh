@@ -42,12 +42,11 @@ apply_tree() {
   [[ -s "$2/.bashrc" ]] || die "chezmoi deployed no .bashrc from $1"
 }
 
-# Compare shell $1 between homes $2 and $3; print its JSON report.
-compare_shell() {
-  local cmd report
-  cmd="$(shell_cmd "$1")" || exit 2
+# Compare command $1 between homes $2 and $3; print its JSON report.
+compare_cmd() {
+  local report
   report="$(python3 "$SCRIPT_DIR/perf-ab.py" run \
-    --base-cmd "$(home_env "$2") $cmd" --head-cmd "$(home_env "$3") $cmd" \
+    --base-cmd "$(home_env "$2") $1" --head-cmd "$(home_env "$3") $1" \
     --iters "${ITERS:-20}" --max-ratio "${MAX_RATIO:-1.15}" --min-delta-ms "${MIN_DELTA_MS:-10}")" || true
   jq -e 'has("regressed")' <<<"$report" >/dev/null 2>&1 || die "no measurement for $1"
   printf '%s\n' "$report"
@@ -55,7 +54,7 @@ compare_shell() {
 
 main() {
   [[ $# -ge 4 ]] || die "usage: perf-ab-shells.sh <base-tree> <head-tree> <report.json> <shell>..."
-  local base head out="$3" shell report
+  local base head out="$3" shell cmd report
   base="$(cd "$1" && pwd -P)" || die "no tree at $1"
   head="$(cd "$2" && pwd -P)" || die "no tree at $2"
   shift 3
@@ -65,7 +64,8 @@ main() {
   apply_tree "$head" "$WORK/head"
   echo '{}' >"$WORK/shells.json"
   for shell in "$@"; do
-    report="$(compare_shell "$shell" "$WORK/base" "$WORK/head")" || exit 2
+    cmd="$(shell_cmd "$shell")"
+    report="$(compare_cmd "$cmd" "$WORK/base" "$WORK/head")"
     jq --arg s "$shell" --argjson r "$report" '.[$s] = $r' "$WORK/shells.json" >"$WORK/next.json"
     mv "$WORK/next.json" "$WORK/shells.json"
   done

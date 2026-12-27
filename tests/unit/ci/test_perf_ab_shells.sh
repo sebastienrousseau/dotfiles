@@ -37,12 +37,13 @@ make_tree() {
 }
 make_tree "$WORK/fast" ":"
 make_tree "$WORK/slow" "sleep 0.1"
+make_tree "$WORK/crash" "exit 3"
 mkdir -p "$WORK/empty"
 echo ":" >"$WORK/runner/rc.sh"
 
 run_ab() {
   PATH="$WORK/bin:$PATH" XDG_CONFIG_HOME="$WORK/runner" ITERS=6 \
-    bash "$TOOL" "$1" "$2" "$WORK/report.json" "${@:3}" >/dev/null 2>&1
+    bash "$TOOL" "$1" "$2" "$WORK/report.json" "${@:3}" >/dev/null 2>"$WORK/stderr"
 }
 
 test_start "slower_head_is_reported_despite_exported_xdg"
@@ -59,6 +60,9 @@ assert_equals 0 "$(jq .regression_count "$WORK/report.json")" "counts no regress
 test_start "failure_to_measure_is_not_a_regression"
 run_ab "$WORK/fast" "$WORK/empty" bash
 assert_equals 2 $? "a tree that deploys nothing exits 2"
+run_ab "$WORK/fast" "$WORK/crash" bash
+assert_equals 2 $? "a shell that crashes at startup exits 2"
+assert_file_contains "$WORK/stderr" "no measurement for bash" "says which shell gave no measurement"
 run_ab "$WORK/fast" "$WORK/fast" nosuchshell
 assert_equals 2 $? "an unsupported shell exits 2"
 
