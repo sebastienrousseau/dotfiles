@@ -48,7 +48,7 @@ for line in text.splitlines():
 def eval_if(expr: str, event: str, reg_count: str = "2") -> bool:
     py = (
         expr.replace("github.event_name", repr(event))
-        .replace("steps.measure.outputs.regression_count", repr(reg_count))
+        .replace("steps.ab.outputs.regression_count", repr(reg_count))
         .replace("&&", " and ")
         .replace("||", " or ")
     )
@@ -63,5 +63,11 @@ for step_name in ("Open regression issue", "Record new baseline", "Upload new ba
     assert eval_if(expr, "workflow_dispatch"), f"{step_name} did not fire on workflow_dispatch: {expr}"
 PY
 assert_equals 0 $? "issue creation and baseline upload fire only on schedule and workflow_dispatch"
+
+test_start "regressions_come_from_the_same_runner_ab"
+workflow_text="$(cat "$WORKFLOW")"
+assert_contains "tools/ci/perf-ab-shells.sh" "$workflow_text" "A/B step runs the isolated comparison"
+assert_contains "perf.sh --json --no-baseline-check" "$workflow_text" "raw timings are not compared across runners"
+assert_not_contains "steps.measure.outputs" "$workflow_text" "no step gates on cross-runner timings"
 
 print_summary

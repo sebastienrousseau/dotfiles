@@ -103,15 +103,23 @@ spiking from 5ms steady-state to 200ms once).
 [`.github/workflows/perf-baseline.yml`](https://github.com/sebastienrousseau/dotfiles/blob/main/.github/workflows/perf-baseline.yml)
 runs weekly on Sunday at 03:00 UTC on `ubuntu-latest`. It:
 
-1. Restores the previous week's baseline from a workflow artifact.
-2. Runs `dot doctor perf show --json` against the freshly-applied dotfiles.
-3. Compares current vs restored baseline; opens (or comments on) a
-   tracking issue if any shell regressed by >10%.
+1. Finds the commit of the last recorded weekly run and its artifact.
+2. Records `dot doctor perf show --json` for the freshly-applied dotfiles.
+3. Applies that commit and the current one to separate homes and times each
+   shell alternately on the same runner
+   ([`tools/ci/perf-ab-shells.sh`](https://github.com/sebastienrousseau/dotfiles/blob/main/tools/ci/perf-ab-shells.sh)).
+   It opens (or comments on) a tracking issue if a shell is over 10% and
+   3 ms slower with separate 95% confidence intervals.
 4. Uploads the new measurement as the next week's restore source.
 
-The CI workflow always runs against the same `ubuntu-latest` image
-so the comparison is machine-stable; per-developer baselines live on
-each developer's box and aren't synced.
+To compare with another commit, for example to bisect a regression:
+`gh workflow run perf-baseline.yml --ref <branch> -f base=<full sha>`.
+
+Pull requests and `feat/**` pushes run the same comparison for zsh against
+`origin/main`, and fail over 15% and 10 ms. Timings from two runs are never
+compared with each other for this: runners with the same image differ in
+speed by more than the threshold. Per-developer baselines live on each
+developer's box and aren't synced.
 
 ## Adjusting the budget
 
