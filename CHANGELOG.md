@@ -2,6 +2,32 @@
 
 This file documents all notable changes to this project. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.2.574] - 2026-12-27
+
+### Added
+
+- `dot ai` installs, runs, updates and signs in to the Perplexity CLI, and `~/.codex/AGENTS.md` and `~/.perplexity/AGENTS.md` point both tools at the standards in `~/Code`, now at 0.0.26 (#1554).
+- `dot-policy` refuses shell commands that would delete, move or change permissions in a system directory, and reads an unset variable as empty when it checks (#1551).
+- The `Perf Baseline` workflow takes a `base` commit on a manual run, for bisecting a slower shell startup (#1556).
+
+### Changed
+
+- The themes, the GNOME script and the bar use `Adwaita-Tray`, an icon theme the dotfiles ship, instead of Papirus, which they never installed (#1552).
+- corralctl moves to 0.0.68, which sees uncommitted changes in linked worktrees before it prunes (GHSA-32mg-jg66-g5f7) (#1556).
+- draft moves from 0.0.59 to 0.0.62. A forced engine that is not installed now exits 2 instead of falling back to Ollama, `--offline` prints a quoting digest unless `--skeleton article` is given, and `draft check --fail-on any` can fail on references it passed before (#1557, #1559).
+- The GitHub Actions, fuzz base images and Neovim plugins move to their current versions (#1549).
+
+### Fixed
+
+- The shell startup gate compares two versions. The runner's `XDG_CONFIG_HOME` made chezmoi apply the PR's tree to both sides, so it could not fail, and the weekly run reported slow runners as regressions (#1555, #1556).
+- The bar's widgets have a solid background, so its icons and text stay readable in light and dark mode (#1553).
+- `branch-cleanup.sh` works when its root is a symbolic link (#1559).
+- `corralctl-gitea-mirror.sh` copies each repository's description, website, topics and flags as well as its branches, and lifts and restores the archived flag around a push. The daily run also mirrors the organisations named in `CORRAL_GITEA_ORGS` (#1558).
+
+### Security
+
+- hono moves to 4.13.26 in the pinned MCP servers (GHSA-fchq-xxfc-3c5m) (#1550).
+
 ## [0.2.573] - 2026-12-20
 
 ### Changed
@@ -2463,6 +2489,7 @@ verified by `dot lint` + the existing test matrix.
 
 - See the release notes and commit history for detailed changes.
 
+[0.2.574]: https://github.com/sebastienrousseau/dotfiles/compare/v0.2.573...v0.2.574
 [0.2.573]: https://github.com/sebastienrousseau/dotfiles/compare/v0.2.572...v0.2.573
 [0.2.572]: https://github.com/sebastienrousseau/dotfiles/compare/v0.2.571...v0.2.572
 [0.2.571]: https://github.com/sebastienrousseau/dotfiles/compare/v0.2.570...v0.2.571
