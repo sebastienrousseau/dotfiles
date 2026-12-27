@@ -97,4 +97,18 @@ out="$(bootstrap)"
 assert_not_contains "chezmoi installation failed" "$out" "the install goes on"
 assert_contains "chezmoi already installed" "$out" "with the chezmoi that is there"
 
+test_start "a_failed_download_stops_the_install"
+new_case offline
+fake "$C/home/.local/bin" "chezmoi version v2.70.2, commit old"
+printf '#!/bin/sh\nexit 22\n' >"$C/path/curl"
+chmod +x "$C/path/curl"
+rc=0
+# shellcheck disable=SC2016
+out="$(env -i HOME="$C/home" TMPDIR="$C" PATH="$C/path:/usr/bin:/bin" CHEZMOI_SHA256="$(printf '0%.0s' {1..64})" \
+  INSTALLER="$WORK/installer/install.sh" "$BASH" --norc --noprofile -c \
+  'source "$INSTALLER"; bootstrap_gum() { :; }; bootstrap_tools; echo went-on' 2>&1)" || rc=$?
+assert_equals "1" "$rc" "the real verified install fails when nothing downloads"
+assert_contains "chezmoi installation failed" "$out" "and says so"
+assert_not_contains "went-on" "$out" "instead of applying with the old chezmoi"
+
 print_summary
