@@ -185,10 +185,12 @@ need_gitea() {
 # The token goes through curl's config on stdin, so it never lands in argv;
 # -q ignores ~/.curlrc.
 gitea_api() { # method path [json]
+  # macOS bash 3.2 calls an empty array unbound, hence `${body[@]+...}`.
   local body=()
   [[ $# -lt 3 ]] || body=(-H 'Content-Type: application/json' -d "$3")
   printf 'header = "Authorization: token %s"\n' "$GITEA_TOKEN" |
-    curl -q -sS --fail --max-time 30 -K - -X "$1" "${body[@]}" "$GITEA_URL/api/v1/$2"
+    curl -q -sS --fail --max-time 30 -K - -X "$1" ${body[@]+"${body[@]}"} \
+      "$GITEA_URL/api/v1/$2"
 }
 
 # Both listings as one JSON array of {name, archived, description, website,
