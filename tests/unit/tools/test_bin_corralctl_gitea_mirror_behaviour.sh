@@ -308,7 +308,9 @@ mv "$WORK/github.json.ok" "$WORK/github.json"
 
 test_start "mirror_sync_lifts_the_archived_flag_and_puts_it_back"
 _list "alpha|public|go|main"
-sed -i.bak '0,/"archived":false/s//"archived":true/' "$WORK/gitea.json"
+jq 'map(if .name == "alpha" then .archived = true else . end)' \
+  "$WORK/gitea.json" >"$WORK/gitea.json.new"
+mv "$WORK/gitea.json.new" "$WORK/gitea.json"
 : >"$WORK/curl.log"
 : >"$WORK/corralctl.log"
 _run sync >/dev/null
