@@ -5,8 +5,8 @@ name: Perf Baseline
 # Triggers:
 #   - schedule (Sunday 03:00 UTC): full flow — measure, record, upload
 #     new baseline artifact, open/comment regression issue.
-#   - push (feat/**, paths-filtered): measure-only — emits ::warning::
-#     on regression; does not touch baseline or issues.
+#   - PR and push (feat/**, paths-filtered): fail on a zsh regression
+#     against origin/main; does not touch baseline or issues.
 #
 # Per-push runs catch regressions at PR time; weekly cron is still the
 # source of truth for the recorded baseline so PR churn can't quietly
@@ -15,7 +15,8 @@ name: Perf Baseline
 # Flow:
 #   1. Restore the previous baseline from the most recent successful run.
 #   2. Apply the dotfiles + record current means via `dot doctor perf --json`.
-#   3. Compare; emit ::warning:: (push) or open/comment issue (cron).
+#   3. Compare startup with the base commit on this same runner; fail (PR,
+#      push) or open/comment an issue (cron).
 #   4. Measure first-prompt / first-command lag with zsh-bench and FAIL on a
 #      regression against the recorded zsh-bench baseline (every event).
 #   5. Upload current measurements as the next baseline (cron only).
@@ -55,6 +56,10 @@ on:
       - 'tools/ci/perf-ab.py'
       - '.github/workflows/perf-baseline.yml'
   workflow_dispatch:
+    inputs:
+      base:
+        description: Commit to compare startup with (default, the last recorded baseline)
+        type: string
 
 permissions:
   contents: read
@@ -115,7 +120,7 @@ jobs:
             --branch=main \
             --status=success \
             --limit=30 \
-            --json databaseId,event \
+            --json databaseId,event,headSha \
             > runs.json 2>/dev/null || echo '[]' > runs.json
 
           run_filter='.[] | select(.event == "schedule" or .event == "workflow_dispatch") | .databaseId'
@@ -124,6 +129,9 @@ jobs:
             if gh run download "$id" --name perf-baseline \
               --dir "$HOME/.cache/dotfiles" 2>/dev/null; then
               found=true
+              jq -r --argjson id "$id" \
+                '.[] | select(.databaseId == $id) | "base_sha=" + .headSha' \
+                runs.json >> "$GITHUB_OUTPUT"
               break
             fi
           done
@@ -140,19 +148,10 @@ jobs:
           GH_TOKEN: ${{ github.token }}
 
       - name: Measure current perf
-        id: measure
         run: |
           set -euo pipefail
-          bash scripts/diagnostics/perf.sh --json > /tmp/perf-current.json
+          bash scripts/diagnostics/perf.sh --json --no-baseline-check > /tmp/perf-current.json
           echo "Current measurement:"
-          cat /tmp/perf-current.json
-          regression_count=$(jq -r '.regression_count // 0' /tmp/perf-current.json)
-          echo "regression_count=$regression_count" >> "$GITHUB_OUTPUT"
-
-      - name: Warn on regression (PR and push events)
-        if: (github.event_name == 'push' || github.event_name == 'pull_request') && steps.measure.outputs.regression_count != '0'
-        run: |
-          echo "::warning::Perf regression vs last weekly baseline — see job log for details (authoritative PR gate is same-runner interleaved A/B below)."
           cat /tmp/perf-current.json
 
       # First-prompt and first-command lag of the deployed interactive zsh,
@@ -167,28 +166,43 @@ jobs:
           bash benches/zsh-bench.sh run --iters 16 > /tmp/zsh-bench-current.json
           cat /tmp/zsh-bench-current.json
 
-      # On PRs and feature pushes, run same-runner interleaved A/B against
-      # origin/main so 1.7x runner-speed variance never false-fails unchanged code (P1.47 / F70).
-      - name: Same-runner interleaved A/B gate against origin/main
-        if: github.event_name == 'pull_request' || github.event_name == 'push'
+      # Interleaved A/B on this runner, so runner speed cannot pass for a
+      # regression (P1.47 / F70, #1555). PRs and pushes compare zsh with
+      # origin/main and fail; weekly runs compare every shell with the commit
+      # of the last recorded baseline and open an issue.
+      - name: Same-runner interleaved A/B
+        id: ab
         timeout-minutes: 10
+        env:
+          WEEKLY: ${{ github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' }}
+          BASE_SHA: ${{ inputs.base || steps.restore.outputs.base_sha }}
         run: |
           set -euo pipefail
-          git fetch --no-tags --depth=1 origin main
+          shells=(zsh)
+          base=main
+          if [[ "$WEEKLY" == true ]]; then
+            if [[ -z "$BASE_SHA" ]]; then
+              echo "::notice::No previous weekly run to compare with."
+              echo "regression_count=0" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+            base="$BASE_SHA"
+            shells=(zsh bash fish)
+            if command -v pwsh >/dev/null; then shells+=(pwsh); fi
+            export MAX_RATIO=1.10 MIN_DELTA_MS=3
+          fi
+          git fetch --no-tags --depth=1 origin "$base"
           base_wt="$(mktemp -d)"
-          base_home="$(mktemp -d)"
-          head_home="$(mktemp -d)"
-          trap 'rm -rf "$base_wt" "$base_home" "$head_home"' EXIT
-          git worktree add --detach "$base_wt" origin/main
-          mkdir -p "$base_home/.config/chezmoi" "$head_home/.config/chezmoi"
-          printf 'sourceDir = "%s"\n' "$base_wt" > "$base_home/.config/chezmoi/chezmoi.toml"
-          printf 'sourceDir = "%s"\n' "$GITHUB_WORKSPACE" > "$head_home/.config/chezmoi/chezmoi.toml"
-          HOME="$base_home" chezmoi apply --exclude=scripts --keep-going || true
-          HOME="$head_home" chezmoi apply --exclude=scripts --keep-going || true
-          python3 tools/ci/perf-ab.py run \
-            --base-cmd "HOME='$base_home' zsh -i -c exit" \
-            --head-cmd "HOME='$head_home' zsh -i -c exit" \
-            --iters 20 --max-ratio 1.15 --min-delta-ms 10
+          trap 'git worktree remove --force "$base_wt"' EXIT
+          git worktree add --detach "$base_wt" FETCH_HEAD
+          rc=0
+          bash tools/ci/perf-ab-shells.sh "$base_wt" "$GITHUB_WORKSPACE" \
+            /tmp/perf-ab.json "${shells[@]}" || rc=$?
+          # 1 is a regression, which a weekly run reports as an issue.
+          if [[ "$rc" -gt 1 || ( "$rc" -eq 1 && "$WEEKLY" != true ) ]]; then
+            exit "$rc"
+          fi
+          echo "regression_count=$(jq .regression_count /tmp/perf-ab.json)" >> "$GITHUB_OUTPUT"
 
       # On scheduled/manual runs, compare zsh-bench against the recorded baseline.
       - name: Gate zsh-bench against the baseline
@@ -203,22 +217,23 @@ jobs:
           bash benches/zsh-bench.sh compare /tmp/zsh-bench-current.json "$baseline"
 
       - name: Open regression issue
-        if: (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && steps.measure.outputs.regression_count != '0'
+        if: (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && steps.ab.outputs.regression_count != '0'
         env:
           GH_TOKEN: ${{ github.token }}
+          BASE_SHA: ${{ inputs.base || steps.restore.outputs.base_sha }}
         run: |
           set -euo pipefail
           title="Perf baseline regression detected ($(date -u +%Y-%m-%d))"
           body=$(cat <<EOF
-          The weekly perf-baseline workflow reports regression(s) vs the last recorded baseline.
+          The weekly perf-baseline workflow found slower shell startup than at the last recorded baseline, with both commits measured on the same runner (over +10% and +3 ms, separate 95% intervals).
 
           \`\`\`json
-          $(cat /tmp/perf-current.json)
+          $(cat /tmp/perf-ab.json)
           \`\`\`
 
           Triage:
-          - Identify which commit since the last baseline introduced the regression.
-          - Either revert / fix the cause, OR if the new baseline is intentional, run \`dot doctor perf --baseline\` locally and commit the result, then dismiss this issue.
+          - Find the commit that introduced it between ${BASE_SHA} and ${GITHUB_SHA}.
+          - Revert or fix the cause, or close this issue with the reason if the cost is intended. The next weekly run compares with this one.
 
           See \`docs/operations/PERFORMANCE.md\` for the budget + lifecycle.
 
