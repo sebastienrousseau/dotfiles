@@ -2,6 +2,13 @@
 
 This file documents all notable changes to this project. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+
+- The nightly Gitea mirror also covers the organisations named in `CORRAL_GITEA_ORGS` in `~/.config/corral-sync.env`, each with a mirror tree of its own.
+- `corralctl-gitea-mirror.sh settings` copies each repository's description, website, topics, issues and wiki switches and archived flag from GitHub to Gitea; `sync` runs it last. Gitea refuses pushes to an archived repository, so `sync` lifts the flag first and puts it back.
+
 ## [0.2.573] - 2026-12-20
 
 ### Changed

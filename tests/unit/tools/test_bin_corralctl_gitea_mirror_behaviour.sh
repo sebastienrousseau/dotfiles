@@ -48,7 +48,37 @@ _mk_gitea() { _git init -q --bare "$GITEA/$1.git"; }
 # force-pushes every mirror clone to its gitea copy. $WORK/corral-fails
 # makes it fail without pushing; $WORK/corral-lies makes it claim success
 # without pushing.
-printf '#!/usr/bin/env bash\ncat "%s"\n' "$WORK/list.tsv" >"$WORK/stub/gh"
+# For settings, gh serves GitHub's repositories and curl plays the Gitea API
+# over $WORK/gitea.json, logging every change it is asked for.
+cat >"$WORK/stub/gh" <<EOF
+#!/usr/bin/env bash
+case "\$*" in
+  "repo list"*) cat "$WORK/list.tsv" ;;
+  "api users/"*) cat "$WORK/owner-type" ;;
+  *) echo "\$*" >>"$WORK/gh.log" && cat "$WORK/github.json" ;;
+esac
+EOF
+echo User >"$WORK/owner-type"
+echo '[]' >"$WORK/github.json"
+echo '[]' >"$WORK/gitea.json"
+cat >"$WORK/stub/curl" <<EOF
+#!/usr/bin/env bash
+cat >/dev/null # the token's config
+[[ ! -f "$WORK/gitea-down" ]] || exit 7
+while [[ \$# -gt 1 ]]; do
+  case "\$1" in
+    -X) method="\$2" && shift ;;
+    -d) data="\$2" && shift ;;
+  esac
+  shift
+done
+if [[ "\$method" == GET ]]; then
+  if [[ "\$1" == *page=1 ]]; then cat "$WORK/gitea.json"; else echo '[]'; fi
+  exit 0
+fi
+echo "\$method \${1##*/repos/} \$data" >>"$WORK/curl.log"
+[[ ! -f "$WORK/gitea-refuses" ]] || exit 22
+EOF
 cat >"$WORK/stub/corralctl" <<EOF
 #!/usr/bin/env bash
 echo "\$* token=\${GITEA_TOKEN:-}" >>"$WORK/corralctl.log"
@@ -60,7 +90,7 @@ for d in "\$2"/*/*/*/; do
     '+refs/heads/*:refs/heads/*' '+refs/tags/*:refs/tags/*' || exit 1
 done
 EOF
-chmod +x "$WORK/stub/gh" "$WORK/stub/corralctl"
+chmod +x "$WORK/stub"/*
 _list() { printf '%s\n' "$@" | tr '|' '\t' >"$WORK/list.tsv"; }
 
 _run() {
@@ -226,6 +256,88 @@ _run refresh >/dev/null # beta is back on GitHub but has no Gitea repo
 out="$(_run verify)"
 assert_equals "1" "$?" "verify fails while a repository cannot be read"
 assert_contains "DIFF  beta" "$out" "and names it"
+
+# ── settings ──────────────────────────────────────────────────────────────
+
+# alpha is archived and described on GitHub, beta matches already, and
+# "extra" exists on Gitea alone.
+cat >"$WORK/github.json" <<'EOF'
+[{"name":"alpha","archived":true,"description":"A","homepage":"https://a.test","has_issues":true,"has_wiki":false,"topics":["go","cli"],"owner":{"login":"acme"}},
+ {"name":"beta","archived":false,"description":null,"homepage":null,"has_issues":true,"has_wiki":true,"topics":[],"owner":{"login":"acme"}},
+ {"name":"other","archived":true,"owner":{"login":"someone-else"}}]
+EOF
+cat >"$WORK/gitea.json" <<'EOF'
+[{"name":"alpha","archived":false,"description":"","website":"","has_issues":true,"has_wiki":true,"topics":null},
+ {"name":"beta","archived":false,"description":"","website":"","has_issues":true,"has_wiki":true,"topics":[]},
+ {"name":"extra","archived":true,"description":"","website":"","has_issues":true,"has_wiki":true,"topics":[]}]
+EOF
+alpha_changes='PUT acme/alpha/topics {"topics":["cli","go"]}
+PATCH acme/alpha {"archived":true,"description":"A","website":"https://a.test","has_issues":true,"has_wiki":false}'
+
+test_start "mirror_settings_copies_only_what_differs"
+out="$(_run settings)"
+assert_equals "0" "$?" "settings succeeds"
+assert_equals "$alpha_changes" "$(cat "$WORK/curl.log")" "alpha gets its topics, then the rest; beta and extra are left alone"
+assert_contains "settings: 1 changed, 0 failed" "$out" "and the change is counted"
+
+test_start "mirror_settings_lists_an_organisation_as_one"
+echo Organization >"$WORK/owner-type"
+_run settings >/dev/null
+assert_contains "orgs/acme/repos" "$(tail -1 "$WORK/gh.log")" "an organisation is listed through its own endpoint"
+echo User >"$WORK/owner-type"
+
+test_start "mirror_settings_reports_a_refused_change"
+touch "$WORK/gitea-refuses"
+out="$(_run settings)"
+rc=$?
+rm "$WORK/gitea-refuses"
+assert_equals "1" "$rc" "a refused change fails settings"
+assert_contains "FAIL  alpha (settings)" "$out" "and is named"
+
+test_start "mirror_settings_fails_when_a_listing_fails"
+touch "$WORK/gitea-down"
+out="$(_run settings)"
+rc=$?
+rm "$WORK/gitea-down"
+assert_equals "1" "$rc" "an unreadable gitea is a failure, not zero differences"
+assert_contains "could not compare settings" "$out" "and says so"
+echo 'not json' >"$WORK/github.json.bad" && mv "$WORK/github.json" "$WORK/github.json.ok" && mv "$WORK/github.json.bad" "$WORK/github.json"
+_run settings >/dev/null
+assert_equals "1" "$?" "so is an unreadable GitHub"
+mv "$WORK/github.json.ok" "$WORK/github.json"
+
+test_start "mirror_sync_lifts_the_archived_flag_and_puts_it_back"
+_list "alpha|public|go|main"
+sed -i.bak '0,/"archived":false/s//"archived":true/' "$WORK/gitea.json"
+: >"$WORK/curl.log"
+: >"$WORK/corralctl.log"
+_run sync >/dev/null
+assert_equals "0" "$?" "sync succeeds"
+assert_equals 'PATCH acme/alpha {"archived":false}' "$(head -1 "$WORK/curl.log")" "alpha is unarchived before the push"
+assert_equals "$alpha_changes" "$(tail -n +2 "$WORK/curl.log")" "and archived again after it; extra is never touched"
+
+test_start "mirror_sync_puts_flags_back_when_the_push_fails"
+: >"$WORK/curl.log"
+touch "$WORK/corral-fails"
+_run sync >/dev/null
+rc=$?
+rm "$WORK/corral-fails"
+assert_equals "1" "$rc" "the failure is kept"
+assert_equals "$alpha_changes" "$(tail -n +2 "$WORK/curl.log")" "and the flags are still restored"
+
+test_start "mirror_sync_pushes_nothing_when_flags_cannot_be_lifted"
+: >"$WORK/corralctl.log"
+touch "$WORK/gitea-down"
+_run sync >/dev/null
+rc=$?
+rm "$WORK/gitea-down"
+assert_equals "1" "$rc" "sync fails"
+assert_equals "" "$(cat "$WORK/corralctl.log")" "without running corralctl"
+
+test_start "mirror_sync_names_an_explicit_gitea_owner"
+: >"$WORK/corralctl.log"
+CORRAL_GITEA_OWNER=acme _run sync >/dev/null
+assert_contains "--to gitea:acme@http://gitea.test" "$(cat "$WORK/corralctl.log")" "an organisation is named to corralctl"
 
 test_start "mirror_rejects_unknown_command"
 _run bogus >/dev/null

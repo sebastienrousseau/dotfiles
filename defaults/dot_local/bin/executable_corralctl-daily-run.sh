@@ -30,7 +30,17 @@ else
   if curl -q -sf -o /dev/null --max-time 10 "$GITEA_URL/api/healthz"; then
     # Gitea mirrors GitHub, not the working clones: the mirror tree holds
     # a forced, pruned copy of every GitHub branch and tag.
-    corralctl-gitea-mirror.sh sync
+    # CORRAL_GITEA_ORGS (in the env file) names organisations to mirror as
+    # well, separated by spaces; each must exist on gitea. Every owner runs,
+    # and any failure fails the unit.
+    mirror_rc=0
+    corralctl-gitea-mirror.sh sync || mirror_rc=$?
+    for org in ${CORRAL_GITEA_ORGS:-}; do
+      CORRAL_OWNER="$org" CORRAL_GITEA_OWNER="$org" \
+        CORRAL_MIRROR_DIR="$HOME/.local/share/corral-mirror-$org" \
+        corralctl-gitea-mirror.sh sync || mirror_rc=$?
+    done
+    [[ $mirror_rc -eq 0 ]] || exit "$mirror_rc"
   else
     echo "NOTICE: $GITEA_URL unreachable; skipping Gitea sync."
   fi
