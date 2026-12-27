@@ -24,7 +24,12 @@ umask 077
 
 RED='\033[0;31m' GREEN='\033[0;32m' BLUE='\033[0;34m' CYAN='\033[0;36m' BOLD='\033[1m' NC='\033[0m'
 
-SOURCE_DIR="${SOURCE_DIR:-$HOME/.dotfiles}"
+# Without SOURCE_DIR: the release mise installed, when this script is in one, else
+# ~/.dotfiles. Any other copy (npx, an unpacked archive) may be temporary.
+self_dir="$(cd "$(dirname "${BASH_SOURCE[0]:-}")" && pwd || true)"
+[[ "$self_dir" == */installs/github-sebastienrousseau-dotfiles/* && -f "$self_dir/.chezmoiroot" ]] ||
+  self_dir="$HOME/.dotfiles"
+SOURCE_DIR="${SOURCE_DIR:-$self_dir}"
 LEGACY_SOURCE_DIR="$HOME/.local/share/chezmoi"
 CHEZMOI_CONFIG_DIR="$HOME/.config/chezmoi"
 CHEZMOI_CONFIG_FILE="$CHEZMOI_CONFIG_DIR/chezmoi.toml"
@@ -54,10 +59,9 @@ _chezmoi_config_rewrite() {
 # Point chezmoi at the source dir. Existing config (data, git settings)
 # is preserved: only the top-level sourceDir key is set or inserted.
 ensure_chezmoi_source() {
-  local dir="$1"
-  mkdir -p "$CHEZMOI_CONFIG_DIR"
   local line
-  line="sourceDir = \"$(toml_escape "$dir")\""
+  line="sourceDir = \"$(toml_escape "$1")\""
+  mkdir -p "$CHEZMOI_CONFIG_DIR"
   if [[ ! -f "$CHEZMOI_CONFIG_FILE" ]]; then
     printf '%s\n' "$line" >"$CHEZMOI_CONFIG_FILE"
     return
@@ -260,8 +264,7 @@ bootstrap_gum() {
   elif [[ "$target_os" == "debian" || "$target_os" == "wsl2" ]]; then
     sudo install -d -m 0755 /etc/apt/keyrings
     charm_key_tmp="$(mktemp -t charm-key.XXXXXX)"
-    if ! curl --proto '=https' --tlsv1.2 -fsSL \
-      -o "$charm_key_tmp" https://repo.charm.sh/apt/gpg.key; then
+    if ! curl --proto '=https' --tlsv1.2 -fsSL -o "$charm_key_tmp" https://repo.charm.sh/apt/gpg.key; then
       rm -f "$charm_key_tmp"
       return 1
     fi
@@ -279,22 +282,14 @@ chezmoi_platform() {
   local os arch
   os="$(uname -s | tr '[:upper:]' '[:lower:]')"
   arch="$(uname -m)"
-  case "$os" in
-    linux | darwin) ;;
+  case "${os}_$arch" in
+    linux_x86_64 | linux_amd64 | darwin_x86_64 | darwin_amd64) echo "${os}_amd64" ;;
+    linux_arm64 | linux_aarch64 | darwin_arm64 | darwin_aarch64) echo "${os}_arm64" ;;
     *)
-      echo "Unsupported OS for chezmoi bootstrap: $os" >&2
+      echo "Unsupported OS for chezmoi bootstrap: $os on $arch (Linux and macOS, amd64 and arm64)" >&2
       return 1
       ;;
   esac
-  case "$arch" in
-    x86_64 | amd64) arch="amd64" ;;
-    arm64 | aarch64) arch="arm64" ;;
-    *)
-      echo "Unsupported architecture for chezmoi bootstrap: $arch" >&2
-      return 1
-      ;;
-  esac
-  printf '%s_%s\n' "$os" "$arch"
 }
 
 # _chezmoi_fetch_install <dir> <base_url> <asset> <checksums_asset> <pinned> <dest>:
@@ -303,10 +298,8 @@ chezmoi_platform() {
 # itself (a checksum mismatch once fell through). A subshell: cd/exit stay local.
 _chezmoi_fetch_install() (
   temp_dir="$1" base_url="$2" asset="$3" checksums_asset="$4" pinned="$5" destination="$6"
-  curl --proto '=https' --tlsv1.2 -fsSL \
-    -o "$temp_dir/$asset" "$base_url/$asset" || exit 1
-  if curl --proto '=https' --tlsv1.2 -fsSL \
-    -o "$temp_dir/checksums.txt" "$base_url/$checksums_asset"; then
+  curl --proto '=https' --tlsv1.2 -fsSL -o "$temp_dir/$asset" "$base_url/$asset" || exit 1
+  if curl --proto '=https' --tlsv1.2 -fsSL -o "$temp_dir/checksums.txt" "$base_url/$checksums_asset"; then
     chezmoi_checksums_agree "$temp_dir/checksums.txt" "$asset" "$pinned" || exit 1
   fi
   # cd/mkdir: a failure there fails the checksum check or install below.
@@ -322,34 +315,41 @@ _chezmoi_fetch_install() (
 # Standalone checksum-verified chezmoi bootstrap, kept here so a release-pinned
 # install.sh stays self-contained (repo and npm installs use the helper script).
 install_chezmoi_verified_embedded() {
-  local chezmoi_version="$1" destination="$2"
-  local platform asset checksums_asset base_url temp_dir pinned rc=0
+  local chezmoi_version="$1" destination="$2" platform asset base_url temp_dir pinned rc=0
   platform="$(chezmoi_platform)" || return 1
   asset="chezmoi_${chezmoi_version}_${platform}.tar.gz"
-  checksums_asset="chezmoi_${chezmoi_version}_checksums.txt"
   base_url="https://github.com/twpayne/chezmoi/releases/download/v${chezmoi_version}"
   pinned="$(chezmoi_release_sha256 "$asset")" || return 1
   temp_dir="$(umask 077 && mktemp -d)"
-  _chezmoi_fetch_install "$temp_dir" "$base_url" "$asset" "$checksums_asset" "$pinned" "$destination" || rc=1
+  _chezmoi_fetch_install "$temp_dir" "$base_url" "$asset" "chezmoi_${chezmoi_version}_checksums.txt" "$pinned" "$destination" || rc=1
   rm -rf "$temp_dir"
   return "$rc"
 }
 
-# Install chezmoi (run in parallel with the gum bootstrap). Without brew,
-# only a SHA-256-verified install: the helper script beside this file, else
-# the embedded verifier. Never an unverified script (the old get.chezmoi.io
+# chezmoi_older_than <version> <--version output>: a development build names none and passes.
+chezmoi_older_than() {
+  [[ "$2" =~ version\ v?([0-9]+\.[0-9]+\.[0-9]+) ]] || return 1
+  [[ "$(printf '%s\n' "$1" "${BASH_REMATCH[1]}" | sort -t. -k1,1n -k2,2n -k3,3n | head -n 1)" != "$1" ]]
+}
+
+# Install chezmoi, or replace one too old for the templates (brew would leave it).
+# Without brew, only a SHA-256-verified install: the helper script beside this
+# file, else the embedded verifier. Never an unverified script (the get.chezmoi.io
 # fallback was a hole), so a failure refuses rather than falling back.
 install_chezmoi() {
+  local bin_dir="$HOME/.local/bin" version="${CHEZMOI_VERSION:-2.75.0}" verified_installer found
   if command -v chezmoi >/dev/null; then
-    echo "   chezmoi already installed: $(chezmoi --version)"
-    return 0
-  fi
-  if command -v brew >/dev/null; then
+    found="$(chezmoi --version || true)"
+    if ! chezmoi_older_than "$version" "$found"; then
+      echo "   chezmoi already installed: $found"
+      return 0
+    fi
+    echo "   $(command -v chezmoi) is older than $version, which these dotfiles need: $found"
+  elif command -v brew >/dev/null; then
     echo "   Installing chezmoi via Homebrew..."
     brew install chezmoi >"${TMPDIR:-/tmp}/dotfiles-brew-chezmoi.log" 2>&1 && return 0
     echo "   Homebrew could not install chezmoi (${TMPDIR:-/tmp}/dotfiles-brew-chezmoi.log); using the verified binary."
   fi
-  local bin_dir="$HOME/.local/bin" version="${CHEZMOI_VERSION:-2.75.0}" verified_installer
   mkdir -p "$bin_dir"
   echo "   Installing chezmoi via binary download..."
   verified_installer="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/tools/ci/install-chezmoi-verified.sh"
@@ -535,15 +535,15 @@ print_identity_hint() {
 # bootstrap_tools: gum (optional) and chezmoi (required), in parallel.
 bootstrap_tools() {
   local pid_gum pid_cm
+  # First, so the version check sees the chezmoi the rest of the script runs.
+  local bin_dir="$HOME/.local/bin"
+  export PATH="$bin_dir:$PATH"
   (bootstrap_gum) &
   pid_gum=$!
   (install_chezmoi) &
   pid_cm=$!
   wait "$pid_gum" || true # gum is optional
   wait "$pid_cm" || error "chezmoi installation failed"
-  # Critical: add to PATH for the rest of the script to see it.
-  bin_dir="$HOME/.local/bin"
-  export PATH="$bin_dir:$PATH"
 }
 
 # backup_existing: point chezmoi at an existing source and back up what it would

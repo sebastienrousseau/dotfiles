@@ -7,14 +7,17 @@
 # SOURCE_DIR at that install applies from it, as from a checkout: chezmoi's
 # sourceDir points there, existing files are backed up, nothing is cloned.
 # A SOURCE_DIR with neither .git nor .chezmoiroot still gets the signed
-# clone. Runs install.sh end to end against stub chezmoi and git.
+# clone. With SOURCE_DIR unset, the release mise installed is the source even
+# beside a ~/.dotfiles checkout; any other copy of install.sh keeps to
+# ~/.dotfiles. Runs install.sh end to end against stub chezmoi and git.
 set -uo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="${REPO_ROOT:-$(cd "$SCRIPT_DIR/../../.." && pwd)}"
 source "$SCRIPT_DIR/../../framework/assertions.sh"
 
-WORK="$(mktemp -d "${TMPDIR:-/tmp}/dot-install-mise.XXXXXX")"
+# Through cd: macOS ends TMPDIR in a slash, and install.sh prints a clean path.
+WORK="$(cd "$(mktemp -d "${TMPDIR:-/tmp}/dot-install-mise.XXXXXX")" && pwd)"
 trap 'rm -rf "$WORK"' EXIT
 
 # stub <dir> <name> <body>: an executable stub that also logs its call.
@@ -45,12 +48,19 @@ if [[ "$1" == "clone" ]]; then dest="${*: -1}"; mkdir -p "$dest/.git" "$dest/def
 exit 0'
 }
 
-# run_install <source-dir>: the release's install.sh with SOURCE_DIR set.
+# run_install <source-dir> [install.sh]: the release's install.sh, or the
+# given copy, with SOURCE_DIR set, or unset when source-dir is empty.
 run_install() {
   RC=0
-  TMP_LOG="$C/log" PATH="$C/bin:/usr/bin:/bin" HOME="$C/home" SOURCE_DIR="$1" \
+  env -u SOURCE_DIR ${1:+"SOURCE_DIR=$1"} \
+    TMP_LOG="$C/log" PATH="$C/bin:/usr/bin:/bin" HOME="$C/home" \
     DOTFILES_NONINTERACTIVE=1 DOTFILES_SILENT=1 \
-    bash "$M/install.sh" >"$C/out" 2>&1 || RC=$?
+    bash "${2:-$M/install.sh}" >"$C/out" 2>&1 || RC=$?
+}
+# checkout: a development checkout at ~/.dotfiles.
+checkout() {
+  mkdir -p "$C/home/.dotfiles/.git" "$C/home/.dotfiles/defaults"
+  printf 'defaults\n' >"$C/home/.dotfiles/.chezmoiroot"
 }
 source_dir() { sed -n 's/^sourceDir = "\(.*\)"$/\1/p' "$C/home/.config/chezmoi/chezmoi.toml" 2>/dev/null; }
 backup_of() {
@@ -73,6 +83,27 @@ new_case empty
 run_install "$C/home/.dotfiles"
 assert_contains "git clone" "$(cat "$C/log")" "an empty SOURCE_DIR is cloned into"
 assert_equals "$C/home/.dotfiles" "$(source_dir)" "and applied from"
+
+test_start "a_mise_install_is_the_source_without_being_told"
+new_case unset
+checkout
+run_install ""
+assert_equals "0" "$RC" "install.sh succeeds with SOURCE_DIR unset"
+assert_equals "$M" "$(source_dir)" "it applies the release it came in, not ~/.dotfiles"
+
+test_start "source_dir_still_wins_over_the_mise_install"
+new_case override
+checkout
+run_install "$C/home/.dotfiles"
+assert_equals "$C/home/.dotfiles" "$(source_dir)" "an explicit SOURCE_DIR is used"
+
+test_start "a_copy_outside_mise_keeps_to_dotfiles"
+new_case npx
+checkout
+mkdir -p "$C/npx"
+cp "$M/install.sh" "$M/.chezmoiroot" "$C/npx/"
+run_install "" "$C/npx/install.sh"
+assert_equals "$C/home/.dotfiles" "$(source_dir)" "a temporary copy never becomes the source"
 
 echo ""
 echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"
