@@ -2,6 +2,13 @@
 
 This file documents all notable changes to this project. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.2.575] - 2026-12-28
+
+### Fixed
+
+- `install.sh` run from a dotfiles release that mise installed applies that release. Without an exported `SOURCE_DIR` it applied `~/.dotfiles` whenever that checkout existed, and the documented commands did not export it (#1560).
+- `install.sh` checks the version of the chezmoi it is about to run and replaces one older than 2.75.0 with the checksum-verified release. An old copy in `~/.local/bin` hid a current one and stopped the apply on a template error (#1560).
+
 ## [0.2.574] - 2026-12-27
 
 ### Added
@@ -2489,6 +2496,7 @@ verified by `dot lint` + the existing test matrix.
 
 - See the release notes and commit history for detailed changes.
 
+[0.2.575]: https://github.com/sebastienrousseau/dotfiles/compare/v0.2.574...v0.2.575
 [0.2.574]: https://github.com/sebastienrousseau/dotfiles/compare/v0.2.573...v0.2.574
 [0.2.573]: https://github.com/sebastienrousseau/dotfiles/compare/v0.2.572...v0.2.573
 [0.2.572]: https://github.com/sebastienrousseau/dotfiles/compare/v0.2.571...v0.2.572
