@@ -22,6 +22,7 @@ This file documents all notable changes to this project. The format follows [Kee
 - The shell startup gate compares two versions. The runner's `XDG_CONFIG_HOME` made chezmoi apply the PR's tree to both sides, so it could not fail, and the weekly run reported slow runners as regressions (#1555, #1556).
 - The bar's widgets have a solid background, so its icons and text stay readable in light and dark mode (#1553).
 - `branch-cleanup.sh` works when its root is a symbolic link (#1559).
+- `corralctl-gitea-mirror.sh` copies each repository's description, website, topics and flags as well as its branches, and lifts and restores the archived flag around a push. The daily run also mirrors the organisations named in `CORRAL_GITEA_ORGS` (#1558).
 
 ### Security
 

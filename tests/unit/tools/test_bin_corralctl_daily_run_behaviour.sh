@@ -32,7 +32,7 @@ _stubs() {
   printf '#!/usr/bin/env bash\necho "corralctl $*" >>"%s"\n' "$CALLS" >"$SHIMS/corralctl"
   cat >"$LBIN/corralctl-gitea-mirror.sh" <<EOF
 #!/usr/bin/env bash
-echo "mirror \$* url=\${GITEA_URL:-} token=\${GITEA_TOKEN:-}" >>"$CALLS"
+echo "mirror \$* owner=\${CORRAL_OWNER:-}/\${CORRAL_GITEA_OWNER:-} url=\${GITEA_URL:-} token=\${GITEA_TOKEN:-}" >>"$CALLS"
 exit \${MIRROR_RC:-0}
 EOF
   cat >"$LBIN/curl" <<EOF
@@ -71,8 +71,9 @@ _env_file
 out="$(_run)"
 assert_equals "0" "$?" "a healthy run succeeds"
 assert_true 'grep -q "^curl .*http://gitea.test/api/healthz" "$CALLS"' "Gitea health is checked first"
-assert_true 'grep -qx "mirror sync url=http://gitea.test token=test-token" "$CALLS"' \
+assert_true 'grep -qx "mirror sync owner=/ url=http://gitea.test token=test-token" "$CALLS"' \
   "the mirror syncs with the env file's URL and token exported"
+assert_equals "1" "$(grep -c "^mirror" "$CALLS")" "and only the default owner, unless more are named"
 assert_false 'grep -q "^curl .*test-token" "$CALLS"' "the token is not on the health check's command line"
 
 test_start "daily_run_skips_mirror_when_gitea_unreachable"
@@ -89,6 +90,19 @@ _env_file
 out="$(MIRROR_RC=1 _run)"
 assert_equals "1" "$?" "a mirror that leaves Gitea short of GitHub fails the unit"
 assert_false 'grep -q "corralctl daily run completed" <<<"$out"' "and is not reported as completed"
+
+test_start "daily_run_mirrors_each_named_organisation"
+_stubs
+_env_file
+printf 'CORRAL_GITEA_ORGS="acme globex"\n' >>"$FAKE_HOME/.config/corral-sync.env"
+out="$(_run)"
+assert_equals "0" "$?" "a healthy run succeeds"
+assert_equals "/ acme/acme globex/globex" "$(sed -n 's/^mirror sync owner=\([^ ]*\).*/\1/p' "$CALLS" | paste -sd' ' -)" \
+  "the default owner runs first, then each organisation"
+: >"$CALLS"
+out="$(MIRROR_RC=1 _run)"
+assert_equals "1" "$?" "a failed mirror fails the unit"
+assert_equals "3" "$(grep -c "^mirror" "$CALLS")" "after every owner has run"
 
 test_start "daily_run_runs_corralctl_in_container_when_up"
 _stubs
