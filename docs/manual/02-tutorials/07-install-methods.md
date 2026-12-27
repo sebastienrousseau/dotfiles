@@ -16,7 +16,7 @@ newest release and applies that, with no git involved:
 
 ```bash
 mise use -g --pin 'github:sebastienrousseau/dotfiles[asset_pattern=dot-*.tar.gz,minimum_release_age=0s]@0.2.568'
-SOURCE_DIR="$(mise where github:sebastienrousseau/dotfiles)"
+export SOURCE_DIR="$(mise where github:sebastienrousseau/dotfiles)"
 bash "$SOURCE_DIR/install.sh"
 ```
 
