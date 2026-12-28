@@ -100,7 +100,7 @@ EOF
 test_start "a_command_gets_the_environment_the_model_gives_it"
 zsh -f "$WORK/start.zsh" "$WORK" "$PROOF_VECTORS/prompt.tsv" \
   "$REPO_ROOT/defaults/dot_config/zsh/rc.d/25-async-prompt.zsh" >"$WORK/screen" 2>&1
-assert_file_exists "$WORK/done" "the shell went through every row"
+assert_equals "done" "$(cat "$WORK/done" 2>&1)" "the shell went through every row"
 proof_differences prompt "$WORK/actual"
 
 print_summary

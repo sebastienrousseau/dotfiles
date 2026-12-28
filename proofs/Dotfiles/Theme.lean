@@ -29,18 +29,18 @@ def luminance (c : Rgb) : Nat :=
 def flare : Nat := 500000000000000
 
 /-- A contrast of at least `ratio` between two luminances. -/
-def atLeast (ratio a b : Nat) : Bool := ratio * (min a b + flare) ≤ max a b + flare
+def reaches (ratio a b : Nat) : Bool := ratio * (min a b + flare) ≤ max a b + flare
 
 /-- **It does not matter which of the two is the text.** -/
-theorem contrast_is_symmetric (ratio a b : Nat) : atLeast ratio a b = atLeast ratio b a := by
-  simp [atLeast, Nat.min_comm, Nat.max_comm]
+theorem contrast_is_symmetric (ratio a b : Nat) : reaches ratio a b = reaches ratio b a := by
+  simp [reaches, Nat.min_comm, Nat.max_comm]
 
 /-- **Moving text further from its background never makes it harder to
 read**, so a colour that passes still passes after `_keep_ramp`. -/
-theorem further_is_never_worse (ratio back text further : Nat) (h : atLeast ratio text back = true)
+theorem further_is_never_worse (ratio back text further : Nat) (h : reaches ratio text back = true)
     (away : back ≤ text ∧ text ≤ further ∨ further ≤ text ∧ text ≤ back) :
-    atLeast ratio further back = true := by
-  simp only [atLeast, decide_eq_true_eq] at *
+    reaches ratio further back = true := by
+  simp only [reaches, decide_eq_true_eq] at *
   rcases away with ⟨h1, h2⟩ | ⟨h1, h2⟩
   · rw [Nat.min_eq_right h1, Nat.max_eq_left h1] at h
     rw [Nat.min_eq_right (by omega), Nat.max_eq_left (by omega)]; omega
@@ -49,7 +49,7 @@ theorem further_is_never_worse (ratio back text further : Nat) (h : atLeast rati
     exact Nat.le_trans (Nat.mul_le_mul_left _ (by omega)) h
 
 /-- 7:1 on every surface. -/
-def passes (surfaces : List Nat) (text : Nat) : Bool := surfaces.all (atLeast 7 text)
+def passes (surfaces : List Nat) (text : Nat) : Bool := surfaces.all (reaches 7 text)
 
 /-- `legible`: the colour itself, else the first step of a walk that passes,
 else white or black. The walk goes to the side the text is on (`lighter`),
@@ -89,11 +89,11 @@ theorem last_resort_can_be_read (surfaces : List Nat) :
     ((∀ s ∈ surfaces, 3000000000000000 ≤ s) → passes surfaces (luminance (0, 0, 0)) = true) := by
   have w : luminance (255, 255, 255) = 10000000000000000 := by decide +kernel
   have k : luminance (0, 0, 0) = 0 := by decide +kernel
-  have above : ∀ s, s ≤ 1000000000000000 → atLeast 7 10000000000000000 s = true := fun s h =>
+  have above : ∀ s, s ≤ 1000000000000000 → reaches 7 10000000000000000 s = true := fun s h =>
     decide_eq_true (by
       rw [Nat.min_eq_right (Nat.le_trans h (by decide)), Nat.max_eq_left (Nat.le_trans h (by decide))]
       exact Nat.le_trans (Nat.mul_le_mul_left 7 (Nat.add_le_add_right h flare)) (by decide))
-  have below : ∀ s, 3000000000000000 ≤ s → atLeast 7 0 s = true := fun s h =>
+  have below : ∀ s, 3000000000000000 ≤ s → reaches 7 0 s = true := fun s h =>
     decide_eq_true (by
       rw [Nat.min_eq_left (Nat.zero_le _), Nat.max_eq_right (Nat.zero_le _)]
       exact Nat.le_trans (by decide) (Nat.add_le_add_right h flare))

@@ -23,7 +23,7 @@ def text (c : Rgb) : String := s!"{c.1} {c.2.1} {c.2.2}"
 /-- text, background, whether 7:1 is reached and 4.5:1 -/
 def contrasts : Rows :=
   colours.flatMap fun a => [(0, 0, 0), (21, 28, 44), (90, 90, 90), (118, 118, 118), (214, 220, 240), (255, 255, 255)].map
-    fun b => [text a, text b, flag (atLeast 7 (luminance a) (luminance b))]
+    fun b => [text a, text b, flag (reaches 7 (luminance a) (luminance b))]
 
 def entry : Entry → String
   | .absent => "absent"

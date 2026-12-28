@@ -22,7 +22,7 @@ if ! command -v go >/dev/null 2>&1; then
   exit 0
 fi
 (cd "$REPO_ROOT/defaults/dot_local/share/dot-policy" && GOFLAGS=-mod=mod go build -o "$BIN" .) >"$WORK/build" 2>&1
-assert_file_exists "$BIN" "from the deployed source"
+assert_equals "0" "$?" "from the deployed source: $(<"$WORK/build")"
 export HOME=/h XDG_CONFIG_HOME="$WORK/config" AGENT_STATE_FILE="$WORK/none"
 unset DOT_AI_POLICY DOT_AGENT_PROFILE
 

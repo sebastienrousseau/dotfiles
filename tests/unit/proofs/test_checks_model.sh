@@ -22,16 +22,17 @@ mkdir -p "$WORK/tree/scripts/diagnostics"
 ln -s "$REPO_ROOT/lib" "$WORK/tree/lib"
 ln -s "$REPO_ROOT/scripts/diagnostics/doctor" "$WORK/tree/scripts/diagnostics/doctor"
 
-# without_main SCRIPT: its functions, in WORK/tree, less the last line, which
-# runs them.
+# without_main SCRIPT FROM: a copy in WORK/tree without its lines from FROM on,
+# which run it, so that its functions can be called.
 without_main() {
-  sed '$d' "$REPO_ROOT/scripts/diagnostics/$1.sh" >"$WORK/tree/scripts/diagnostics/$1.sh"
+  local copy="$WORK/tree/scripts/diagnostics/$1.sh"
+  cp "$REPO_ROOT/scripts/diagnostics/$1.sh" "$WORK/whole"
+  sed "/^$2\$/,\$d" "$WORK/whole" >"$copy"
 }
-without_main health
-without_main doctor
-without_main alias-governance
-# The main part of this one is its last lines.
-sed '/^print_header$/,$d' "$REPO_ROOT/scripts/diagnostics/security-score.sh" >"$WORK/tree/scripts/diagnostics/security-score.sh"
+without_main health _health_main
+without_main doctor _doctor_main
+without_main alias-governance _gov_main
+without_main security-score print_header
 
 health() (
   source "$WORK/tree/scripts/diagnostics/health.sh" --json

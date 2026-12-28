@@ -478,8 +478,8 @@ theorem puts_come_back (saved : Home) (hs : Snapshot saved) (h0 : ∀ x ∈ save
     have up : ∀ d ∈ saved, d.1 ∈ parents e.1 → d ∈ gone ++ before := by
       intro d hds hp
       have hdir := hs.tree e he hn d hds hp
-      have hda : d.2 ≠ .absent := by intro h; rw [h] at hdir; cases hdir
-      have : d ∈ before ++ e :: l := by rw [heq]; exact List.mem_filter.mpr ⟨hds, by simpa using hda⟩
+      have absent : d.2 ≠ .absent := by intro h; rw [h] at hdir; cases hdir
+      have : d ∈ before ++ e :: l := by rw [heq]; exact List.mem_filter.mpr ⟨hds, by simpa using absent⟩
       rcases List.mem_append.mp this with h | h
       · exact List.mem_append_right _ h
       · rcases List.mem_cons.mp h with rfl | h

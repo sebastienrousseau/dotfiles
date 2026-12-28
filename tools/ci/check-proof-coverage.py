@@ -143,7 +143,7 @@ def check_lines(root: pathlib.Path, features: list[str], lines: list[Line]) -> l
 def ask_lean(root: pathlib.Path, theorems: list[str]) -> list[str]:
     """The theorems Lean does not vouch for, asked in one run."""
     source = "import Dotfiles\nimport Lean\nopen Lean Elab Command\nelab \"#only_theorem \" n:ident : command => do\n" \
-        "  let some (.thmInfo _) := (← getEnv).find? n.getId | throwError \"not a theorem\"\n"
+        "  unless wasOriginallyTheorem (← getEnv) n.getId do throwError \"not a theorem\"\n"
     source += "".join(f"#only_theorem {t}\n#print axioms {t}\n" for t in theorems)
     run = subprocess.run(["lake", "env", "lean", "--stdin"], cwd=root / "proofs", input=source, text=True,
                          capture_output=True, check=False)
