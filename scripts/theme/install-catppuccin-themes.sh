@@ -72,11 +72,7 @@ install_gtk_themes() {
 
   cd "$TEMP_DIR" || return 1
 
-  if [ ! -d "catppuccin-gtk" ]; then
-    git clone https://github.com/catppuccin/gtk.git catppuccin-gtk
-  else
-    git -C catppuccin-gtk pull
-  fi
+  git clone https://github.com/catppuccin/gtk.git catppuccin-gtk
 
   cd catppuccin-gtk || return 1
 
@@ -107,11 +103,7 @@ install_papirus_icons() {
 
   cd "$TEMP_DIR" || return 1
 
-  if [ ! -d "papirus-icon-theme" ]; then
-    git clone https://github.com/PapirusDevelopmentTeam/papirus-icon-theme.git
-  else
-    git -C papirus-icon-theme pull
-  fi
+  git clone https://github.com/PapirusDevelopmentTeam/papirus-icon-theme.git
 
   cd papirus-icon-theme || return 1
 
@@ -131,11 +123,7 @@ install_catppuccin_cursors() {
 
   cd "$TEMP_DIR" || return 1
 
-  if [ ! -d "catppuccin-cursors" ]; then
-    git clone https://github.com/catppuccin/cursors.git catppuccin-cursors
-  else
-    git -C catppuccin-cursors pull
-  fi
+  git clone https://github.com/catppuccin/cursors.git catppuccin-cursors
 
   cd catppuccin-cursors || return 1
 
@@ -170,11 +158,7 @@ install_shell_themes() {
 
   cd "$TEMP_DIR" || return 1
 
-  if [ ! -d "catppuccin-gnome-shell" ]; then
-    git clone https://github.com/catppuccin/gnome.git catppuccin-gnome-shell
-  else
-    git -C catppuccin-gnome-shell pull
-  fi
+  git clone https://github.com/catppuccin/gnome.git catppuccin-gnome-shell
 
   cd catppuccin-gnome-shell || return 1
 
@@ -222,11 +206,7 @@ install_wallpapers() {
   WALLPAPER_DIR="$(_resolve_wallpaper_dir)"
 
   cd "$TEMP_DIR" || return 1
-  if [ ! -d "catppuccin-wallpapers" ]; then
-    git clone https://github.com/catppuccin/wallpapers.git catppuccin-wallpapers
-  else
-    git -C catppuccin-wallpapers pull
-  fi
+  git clone https://github.com/catppuccin/wallpapers.git catppuccin-wallpapers
 
   cd catppuccin-wallpapers || return 1
   _copy_variant_wallpapers "$WALLPAPER_DIR"
