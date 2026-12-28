@@ -2,6 +2,5 @@
 #   tools/ci/complexity_polyglot.py --lang python --write-baseline
 # Columns: cc branches statements path::function. Limits: cc 10, branches 12, statements 50.
 # A row may only go down or go away; new functions must stay under the limits.
-   5    2   54 scripts/theme/audit-palettes.py::audit_theme
   12   11   32 scripts/theme/extract-theme.py::_compute_support_colours
   11    7   22 scripts/theme/sync-ai-cli-themes.py::merge_json

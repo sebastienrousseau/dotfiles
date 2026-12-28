@@ -12,12 +12,14 @@ import json
 import math
 import re
 import sys
+from collections.abc import Iterable
 from pathlib import Path
 from typing import Any
 
 import tomllib
 
 SCHEMA_VERSION = "1.0"
+RGB = tuple[int, int, int]
 HEX_COLOR = re.compile(r"^#[0-9a-fA-F]{6}$")
 ANSI_CHROMATIC = tuple(range(1, 7)) + tuple(range(9, 15))
 SEMANTIC_ROLES = ("error", "warning", "success", "info")
@@ -178,140 +180,152 @@ def rounded(value: float) -> float:
     return round(value, 3)
 
 
-def audit_theme(name: str, theme: dict[str, Any]) -> dict[str, Any]:
-    failures: list[dict[str, Any]] = []
+def lowest_contrast(colors: Iterable[str], *surfaces: RGB) -> float:
+    """The least contrast any of the hex colours has on any of the surfaces."""
+    return min(
+        contrast(hex_rgb(color), surface) for color in colors for surface in surfaces
+    )
 
-    def require(check: str, actual: float, minimum: float) -> None:
-        if actual + 1e-9 < minimum:
-            failures.append(
-                {"check": check, "actual": rounded(actual), "minimum": minimum}
-            )
 
-    try:
-        mode = theme["mode"]
-        if mode not in {"dark", "light"}:
-            raise ValueError(f"invalid mode: {mode!r}")
-        term = theme["term"]
-        ui = theme["ui"]
-        background = hex_rgb(term["bg"])
-        foreground = hex_rgb(term["fg"])
-        accent_text = hex_rgb(ui["accent_text"])
-        panel = hex_rgb(ui["panel"])
-        border = hex_rgb(ui["border"])
-
-        text_contrast = contrast(foreground, background)
-        selection_contrast = contrast(hex_rgb(term["sel_fg"]), hex_rgb(term["sel_bg"]))
-        structural_text_contrast = min(
-            contrast(hex_rgb(term[slot]), background) for slot in STRUCTURAL_TEXT[mode]
-        )
-        cursor_text_contrast = contrast(
+def text_contrasts(
+    mode: str, term: dict[str, Any], ui: dict[str, Any]
+) -> dict[str, float]:
+    """Contrast of what is drawn as text, and of the focus marks."""
+    background = hex_rgb(term["bg"])
+    foreground = hex_rgb(term["fg"])
+    accent_text = hex_rgb(ui["accent_text"])
+    surfaces = (background, hex_rgb(ui["panel"]), hex_rgb(ui["border"]))
+    return {
+        "text_contrast": contrast(foreground, background),
+        "selection_contrast": contrast(
+            hex_rgb(term["sel_fg"]), hex_rgb(term["sel_bg"])
+        ),
+        "structural_text_contrast": lowest_contrast(
+            (term[slot] for slot in STRUCTURAL_TEXT[mode]), background
+        ),
+        "cursor_text_contrast": contrast(
             hex_rgb(term["cursor_text"]), hex_rgb(term["cursor"])
-        )
-        focus_contrast = min(
-            contrast(hex_rgb(ui["accent"]), background),
-            contrast(hex_rgb(term["cursor"]), background),
-        )
+        ),
+        "focus_contrast": lowest_contrast((ui["accent"], term["cursor"]), background),
         # Text painted ON the accent/secondary/tertiary blocks (tmux bar).
-        block_text_contrast = min(
-            contrast(accent_text, hex_rgb(ui[role])) for role in SUPPORT_ROLES
-        )
+        "block_text_contrast": lowest_contrast(
+            (ui[role] for role in SUPPORT_ROLES), accent_text
+        ),
         # Extended-palette greys apps draw as text (kitty colour244-255 on
         # dark themes, 232-243 on light ones).
-        grey_text_contrast = min(
-            contrast(hex_rgb(term[f"grey{index}"]), background) for index in range(12)
-        )
+        "grey_text_contrast": lowest_contrast(
+            (term[f"grey{index}"] for index in range(12)), background
+        ),
         # The tmux clock: its text on its tinted block.
-        container_text_contrast = contrast(
+        "container_text_contrast": contrast(
             hex_rgb(ui["on_secondary_container"]), hex_rgb(ui["secondary_container"])
-        )
+        ),
         # Status blocks carry their own label (ui.status_text, black) so the
         # four stay apart under colour-blind simulation; older catalogs label
         # them with accent_text.
-        status_text = hex_rgb(ui.get("status_text", ui["accent_text"]))
-        status_text_contrast = min(
-            contrast(status_text, hex_rgb(ui[role])) for role in SEMANTIC_ROLES
-        )
-        surface_text_contrast = min(
-            contrast(hex_rgb(ui[role]), surface)
-            for role in SURFACE_TEXT_ROLES
-            for surface in (background, panel, border)
-        )
-        muted_text_contrast = min(
-            contrast(hex_rgb(ui["text_muted"]), surface)
-            for surface in (background, panel, border)
-        )
-        ansi_colors = [hex_rgb(term[f"c{index}"]) for index in ANSI_CHROMATIC]
-        ansi_truecolor_contrast = min(
-            contrast(color, background) for color in ansi_colors
-        )
-        mapped_background = nearest_xterm(background)
-        ansi_256_contrast = min(
-            contrast(nearest_xterm(color), mapped_background) for color in ansi_colors
-        )
-        support_distance = minimum_pair_distance(
-            [hex_rgb(ui[role]) for role in SUPPORT_ROLES]
-        )
-        cvd_distances = {
-            vision: minimum_pair_distance(
-                [simulate_cvd(hex_rgb(ui[role]), matrix) for role in SEMANTIC_ROLES]
-            )
-            for vision, matrix in CVD_MATRICES.items()
-        }
-        semantic_cvd_distance = min(cvd_distances.values())
+        "status_text_contrast": lowest_contrast(
+            (ui[role] for role in SEMANTIC_ROLES),
+            hex_rgb(ui.get("status_text", ui["accent_text"])),
+        ),
+        "surface_text_contrast": lowest_contrast(
+            (ui[role] for role in SURFACE_TEXT_ROLES), *surfaces
+        ),
+        "muted_text_contrast": lowest_contrast((ui["text_muted"],), *surfaces),
+    }
 
-        metrics = {
-            "text_contrast": rounded(text_contrast),
-            "status_text_contrast": rounded(status_text_contrast),
-            "block_text_contrast": rounded(block_text_contrast),
-            "container_text_contrast": rounded(container_text_contrast),
-            "grey_text_contrast": rounded(grey_text_contrast),
-            "focus_contrast": rounded(focus_contrast),
-            "selection_contrast": rounded(selection_contrast),
-            "structural_text_contrast": rounded(structural_text_contrast),
-            "cursor_text_contrast": rounded(cursor_text_contrast),
-            "surface_text_contrast": rounded(surface_text_contrast),
-            "muted_text_contrast": rounded(muted_text_contrast),
-            "ansi_truecolor_contrast": rounded(ansi_truecolor_contrast),
-            "ansi_256_contrast": rounded(ansi_256_contrast),
-            "support_delta_e": rounded(support_distance),
-            "semantic_cvd_delta_e": rounded(semantic_cvd_distance),
-            "semantic_cvd": {
-                vision: rounded(value)
-                for vision, value in sorted(cvd_distances.items())
-            },
-        }
 
-        require("text_contrast", text_contrast, AAA)
-        require("status_text_contrast", status_text_contrast, AAA)
-        require("block_text_contrast", block_text_contrast, AAA)
-        require("container_text_contrast", container_text_contrast, AAA)
-        require("grey_text_contrast", grey_text_contrast, AAA)
-        require("focus_contrast", focus_contrast, 3.0)
-        require("selection_contrast", selection_contrast, AAA)
-        require("structural_text_contrast", structural_text_contrast, AAA)
-        require("cursor_text_contrast", cursor_text_contrast, AAA)
-        require("surface_text_contrast", surface_text_contrast, AAA)
-        require("muted_text_contrast", muted_text_contrast, AAA)
-        require("ansi_truecolor_contrast", ansi_truecolor_contrast, AAA)
-        # The xterm-256 approximation cannot reach 7:1 in every hue (see
-        # scripts/theme/aaa.py); every configured terminal renders the exact hex.
-        require("ansi_256_contrast", ansi_256_contrast, 4.5)
-        require("support_delta_e", support_distance, 18.0)
-        require("semantic_cvd_delta_e", semantic_cvd_distance, 8.0)
+def ansi_contrasts(term: dict[str, Any]) -> dict[str, float]:
+    """Contrast of the twelve chromatic slots, exact and on 256 colours."""
+    background = hex_rgb(term["bg"])
+    colors = [hex_rgb(term[f"c{index}"]) for index in ANSI_CHROMATIC]
+    mapped_background = nearest_xterm(background)
+    return {
+        "ansi_truecolor_contrast": min(contrast(color, background) for color in colors),
+        "ansi_256_contrast": min(
+            contrast(nearest_xterm(color), mapped_background) for color in colors
+        ),
+    }
+
+
+def cvd_distances(ui: dict[str, Any]) -> dict[str, float]:
+    """How far apart the status colours stay in each colour-blind simulation."""
+    return {
+        vision: minimum_pair_distance(
+            [simulate_cvd(hex_rgb(ui[role]), matrix) for role in SEMANTIC_ROLES]
+        )
+        for vision, matrix in CVD_MATRICES.items()
+    }
+
+
+# What a palette must reach, in the order failures are reported.
+MINIMA = {
+    "text_contrast": AAA,
+    "status_text_contrast": AAA,
+    "block_text_contrast": AAA,
+    "container_text_contrast": AAA,
+    "grey_text_contrast": AAA,
+    "focus_contrast": 3.0,
+    "selection_contrast": AAA,
+    "structural_text_contrast": AAA,
+    "cursor_text_contrast": AAA,
+    "surface_text_contrast": AAA,
+    "muted_text_contrast": AAA,
+    "ansi_truecolor_contrast": AAA,
+    # The xterm-256 approximation cannot reach 7:1 in every hue (see
+    # scripts/theme/aaa.py); every configured terminal renders the exact hex.
+    "ansi_256_contrast": 4.5,
+    "support_delta_e": 18.0,
+    "semantic_cvd_delta_e": 8.0,
+}
+
+
+def measure(theme: dict[str, Any]) -> tuple[dict[str, float], dict[str, float]]:
+    """The measures MINIMA names, and the distance per colour-blind vision.
+
+    KeyError, TypeError or ValueError when the palette is incomplete.
+    """
+    mode = theme["mode"]
+    if mode not in {"dark", "light"}:
+        raise ValueError(f"invalid mode: {mode!r}")
+    term, ui = theme["term"], theme["ui"]
+    measures = text_contrasts(mode, term, ui) | ansi_contrasts(term)
+    measures["support_delta_e"] = minimum_pair_distance(
+        [hex_rgb(ui[role]) for role in SUPPORT_ROLES]
+    )
+    distances = cvd_distances(ui)
+    measures["semantic_cvd_delta_e"] = min(distances.values())
+    return measures, distances
+
+
+def audit_theme(name: str, theme: dict[str, Any]) -> dict[str, Any]:
+    try:
+        measures, distances = measure(theme)
     except (KeyError, TypeError, ValueError) as error:
-        mode = str(theme.get("mode", "unknown"))
-        metrics = {}
-        failures.append(
-            {
-                "check": "schema",
-                "actual": str(error),
-                "minimum": "complete valid palette",
-            }
-        )
-
+        return {
+            "theme": name,
+            "mode": str(theme.get("mode", "unknown")),
+            "passed": False,
+            "metrics": {},
+            "failures": [
+                {
+                    "check": "schema",
+                    "actual": str(error),
+                    "minimum": "complete valid palette",
+                }
+            ],
+        }
+    failures = [
+        {"check": check, "actual": rounded(measures[check]), "minimum": minimum}
+        for check, minimum in MINIMA.items()
+        if measures[check] + 1e-9 < minimum
+    ]
+    metrics: dict[str, Any] = {check: rounded(measures[check]) for check in MINIMA}
+    metrics["semantic_cvd"] = {
+        vision: rounded(value) for vision, value in sorted(distances.items())
+    }
     return {
         "theme": name,
-        "mode": mode,
+        "mode": theme["mode"],
         "passed": not failures,
         "metrics": metrics,
         "failures": failures,
