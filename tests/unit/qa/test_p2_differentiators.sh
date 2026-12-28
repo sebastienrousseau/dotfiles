@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: Apache-2.0 OR MIT
 # Copyright (c) 2015-2026 Sebastien Rousseau
-# Unit tests for P2.2 (dot cli new) and P2.18 (MCP drift).
+# P2.18 (MCP drift). P2.2, dot cli new: ../dot-cli/test_cli_new.sh.
 # shellcheck disable=SC1090,SC1091,SC2034
 set -euo pipefail
 
@@ -12,33 +12,7 @@ source "$REPO_ROOT/tests/framework/assertions.sh"
 WORK="$(mktemp -d "${TMPDIR:-/tmp}/p2-diff.XXXXXX")"
 trap 'rm -rf "$WORK"' EXIT
 
-# 1. P2.2: dot cli new plugin scaffolding (bash, go, rust)
-test_start "p2_2_dot_cli_new_scaffolds_bash_go_rust_and_rejects_bad_names"
-for lang in bash go rust; do
-  bash "$REPO_ROOT/plugins/cli/libexec/new.sh" "demo-$lang" --lang "$lang" --dir "$WORK/scaf" >/dev/null
-  assert_equals 0 $? "scaffolds $lang plugin"
-  assert_file_exists "$WORK/scaf/plugins/demo-$lang/dot-plugin.toml" "$lang manifest created"
-  assert_file_exists "$WORK/scaf/plugins/demo-$lang/dot-demo-$lang" "$lang entrypoint created"
-done
-assert_file_exists "$WORK/scaf/plugins/demo-go/go.mod" "go.mod created"
-assert_file_exists "$WORK/scaf/plugins/demo-rust/Cargo.toml" "Cargo.toml created"
-rc=0
-bash "$REPO_ROOT/plugins/cli/libexec/new.sh" "Bad_Name" --dir "$WORK/scaf" >/dev/null 2>&1 || rc=$?
-assert_equals 64 "$rc" "invalid plugin name exits 64"
-rc=0
-bash "$REPO_ROOT/plugins/cli/libexec/new.sh" --dir "$WORK/scaf" >/dev/null 2>&1 || rc=$?
-assert_equals 64 "$rc" "missing plugin name exits 64"
-rc=0
-bash "$REPO_ROOT/plugins/cli/libexec/new.sh" "demo-x" --bogus >/dev/null 2>&1 || rc=$?
-assert_equals 64 "$rc" "unknown flag exits 64"
-rc=0
-bash "$REPO_ROOT/plugins/cli/libexec/new.sh" "demo-x" --lang ruby --dir "$WORK/scaf" >/dev/null 2>&1 || rc=$?
-assert_equals 64 "$rc" "unsupported --lang exits 64"
-rc=0
-bash "$REPO_ROOT/plugins/cli/libexec/new.sh" "demo-bash" --lang bash --dir "$WORK/scaf" >/dev/null 2>&1 || rc=$?
-assert_equals 1 "$rc" "duplicate plugin name exits 1"
-
-# 2. P2.18: the MCP registry pins every server, and agrees with the lock
+# P2.18: the MCP registry pins every server, and agrees with the lock
 CONF="$REPO_ROOT/defaults/dot_config/dotfiles"
 # mcp JQ: the shipped registry and lock with JQ applied to both, as {r, l};
 # sets RC and OUT.

@@ -1,0 +1,24 @@
+// SPDX-License-Identifier: Apache-2.0 OR MIT
+// Copyright (c) 2015-2026 Sebastien Rousseau
+
+//! What `dot @NAME@` runs.
+use std::process::ExitCode;
+
+fn main() -> ExitCode {
+    let args: Vec<String> = std::env::args().skip(1).collect();
+    match args.join(" ").as_str() {
+        "" | "status" => println!("@NAME@: ready"),
+        "status --json" | "status -j" => {
+            println!("{{\"schema\":\"@NAME@/status.v1\",\"ready\":true}}");
+        }
+        words if args[0] == "status" => {
+            eprintln!("dot: '{words}': usage: dot @NAME@ status [--json]");
+            return ExitCode::from(64);
+        }
+        words => {
+            eprintln!("dot: 'dot @NAME@ {words}' is not a command; run 'dot help @NAME@'");
+            return ExitCode::from(127);
+        }
+    }
+    ExitCode::SUCCESS
+}

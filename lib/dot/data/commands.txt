@@ -81,7 +81,7 @@ cmd|cli install|@cli install|write|Install a plugin
 cmd|cli update||write|Update dot and its plugins
 cmd|cli remove||write|Remove a plugin
 cmd|cli verify||read|Verify plugin provenance
-cmd|cli new||write|Create a plugin from the template
+cmd|cli new|@cli new|write|Create a plugin that runs, in a checkout
 cmd|cli completion show|@cli completion show|read|Print a completion script
 cmd|cli registry show|@cli registry show|read|The plugin registry URL
 cmd|cli registry set|@cli registry set|write|Point at another plugin registry
@@ -314,6 +314,8 @@ flag|ai pattern export|agent||name|Agent the template runs (default claude)
 flag|ai wait|timeout||seconds|Stop waiting after this long (default 180)
 flag|attest show|json|j||Print JSON
 flag|attest show|write|w||Write the attestation to a file
+flag|cli new|lang||language|bash (the default), go or rust
+flag|cli new|dir||checkout|The dotfiles checkout it joins
 arg|config add||files|
 flag|config check|check|c||Check only
 flag|config check|fix|f||Apply safe fixes

@@ -1,0 +1,22 @@
+#!/usr/bin/env bash
+# SPDX-License-Identifier: Apache-2.0 OR MIT
+# Copyright (c) 2015-2026 Sebastien Rousseau
+#
+# The entry of the @NAME@ plugin (ADR-020 N2): builds it when its source has
+# changed, then runs it with the words after `dot @NAME@`.
+set -euo pipefail
+
+here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+cache="${XDG_CACHE_HOME:-$HOME/.cache}/dot/@NAME@"
+bin="$cache/dot-@NAME@"
+
+if [[ ! -x "$bin" || -n "$(find "$here" -type f -newer "$bin" -print -quit)" ]]; then
+  command -v go >/dev/null || {
+    echo "dot @NAME@: needs go to build it" >&2
+    exit 1
+  }
+  mkdir -p "$cache"
+  (cd "$here" && go build -trimpath -o "$bin.new" .)
+  mv "$bin.new" "$bin"
+fi
+exec "$bin" "$@"

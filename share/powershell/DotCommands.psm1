@@ -1009,6 +1009,18 @@ function Measure-DotDoctorPerf {
     dot doctor perf measure @Arguments
 }
 
+function New-DotCli {
+    <#
+    .SYNOPSIS
+    Create a plugin that runs, in a checkout
+    .DESCRIPTION
+    Runs `dot cli new`: Create a plugin that runs, in a checkout. Effect: write; arguments pass through.
+    #>
+    [CmdletBinding()]
+    param([Parameter(ValueFromRemainingArguments = $true)] [string[]] $Arguments = @())
+    dot cli new @Arguments
+}
+
 function New-DotDoctorSnapshot {
     <#
     .SYNOPSIS
@@ -1826,6 +1838,7 @@ Export-ModuleMember -Function @(
     'Invoke-DotCliHook'
     'Invoke-DotSystemSchedule'
     'Measure-DotDoctorPerf'
+    'New-DotCli'
     'New-DotDoctorSnapshot'
     'New-DotSecret'
     'New-DotSecretCert'

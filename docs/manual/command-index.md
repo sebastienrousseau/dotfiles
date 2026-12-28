@@ -64,7 +64,7 @@ file is stale. `dot help <command>` shows one command and its flags.
 | `dot cli update` | Update dot and its plugins *(planned)* |
 | `dot cli remove` | Remove a plugin *(planned)* |
 | `dot cli verify` | Verify plugin provenance *(planned)* |
-| `dot cli new` | Create a plugin from the template *(planned)* |
+| `dot cli new` | Create a plugin that runs, in a checkout |
 | `dot cli completion show` | Print a completion script |
 | `dot cli registry show` | The plugin registry URL |
 | `dot cli registry set` | Point at another plugin registry |

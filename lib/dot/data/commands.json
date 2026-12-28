@@ -846,8 +846,20 @@
     {
      "spelling": "cli new",
      "effect": "write",
-     "summary": "Create a plugin from the template",
-     "built": false
+     "summary": "Create a plugin that runs, in a checkout",
+     "built": true,
+     "flags": [
+      {
+       "long": "lang",
+       "value": "language",
+       "summary": "bash (the default), go or rust"
+      },
+      {
+       "long": "dir",
+       "value": "checkout",
+       "summary": "The dotfiles checkout it joins"
+      }
+     ]
     },
     {
      "spelling": "cli completion show",

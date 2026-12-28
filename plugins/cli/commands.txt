@@ -13,7 +13,7 @@ cmd|cli install|@cli install|write|Install a plugin
 cmd|cli update||write|Update dot and its plugins
 cmd|cli remove||write|Remove a plugin
 cmd|cli verify||read|Verify plugin provenance
-cmd|cli new||write|Create a plugin from the template
+cmd|cli new|@cli new|write|Create a plugin that runs, in a checkout
 cmd|cli completion show|@cli completion show|read|Print a completion script
 cmd|cli registry show|@cli registry show|read|The plugin registry URL
 cmd|cli registry set|@cli registry set|write|Point at another plugin registry
@@ -26,6 +26,8 @@ run|cli list --available|@cli list --available||
 run|help --manual|manual||
 run|help --readme|docs||
 run|help tour|learn||
+flag|cli new|lang||language|bash (the default), go or rust
+flag|cli new|dir||checkout|The dotfiles checkout it joins
 alias|completion|removed|cli completion|0.2.538
 alias|registry|removed|cli list --available|0.2.538
 alias|search|removed|help|0.2.538

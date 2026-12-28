@@ -1,0 +1,24 @@
+#!/usr/bin/env bash
+# SPDX-License-Identifier: Apache-2.0 OR MIT
+# Copyright (c) 2015-2026 Sebastien Rousseau
+# dot @NAME@, through bin/dot: what each command prints and how it exits.
+set -uo pipefail
+
+REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)"
+source "$REPO_ROOT/tests/framework/assertions.sh"
+
+test_start "@NAME@_status"
+assert_contains "ready" "$("$REPO_ROOT/bin/dot" @NAME@ status 2>&1)" "says it is ready"
+assert_equals '{"schema":"@NAME@/status.v1","ready":true}' \
+  "$("$REPO_ROOT/bin/dot" @NAME@ status --json)" "and says so as JSON"
+
+test_start "@NAME@_refuses"
+rc=0
+"$REPO_ROOT/bin/dot" @NAME@ nonsense >/dev/null 2>&1 || rc=$?
+assert_equals 127 "$rc" "a word it does not know"
+rc=0
+"$REPO_ROOT/bin/dot" @NAME@ status --nonsense >/dev/null 2>&1 || rc=$?
+assert_equals 64 "$rc" "an option it does not know"
+
+echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"
+[[ "$TESTS_FAILED" -eq 0 ]]

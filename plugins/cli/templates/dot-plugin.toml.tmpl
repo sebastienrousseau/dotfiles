@@ -1,0 +1,24 @@
+# SPDX-License-Identifier: Apache-2.0 OR MIT
+# Copyright (c) 2015-2026 Sebastien Rousseau
+#
+# Command names of dot @NAME@ (ADR-020), checked by tools/ci/check-cli-contract.py.
+schema = "cli/manifest.v1"
+name = "@NAME@"
+domain = "@NAME@"
+version = "@VERSION@"
+summary = "what dot @NAME@ is for"
+default = "status"
+
+[entry]
+command = "dot-@NAME@"
+
+[[commands]]
+verb = "status"
+effect = "read"
+output = "@NAME@/status.v1"
+summary = "Whether @NAME@ is ready"
+
+[[commands.flags]]
+long = "json"
+short = "j"
+summary = "Print the status as JSON"

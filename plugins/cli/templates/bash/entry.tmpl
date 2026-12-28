@@ -1,0 +1,26 @@
+#!/usr/bin/env bash
+# SPDX-License-Identifier: Apache-2.0 OR MIT
+# Copyright (c) 2015-2026 Sebastien Rousseau
+#
+# The entry of the @NAME@ plugin (ADR-020 N2). bin/dot runs it with the words
+# after `dot @NAME@` and DOT_SDK set to the plugin SDK (lib/dot).
+set -euo pipefail
+
+# shellcheck source-path=SCRIPTDIR source=../../lib/dot/sdk.sh
+source "${DOT_SDK:-$(dirname "${BASH_SOURCE[0]}")/../../lib/dot}/sdk.sh"
+
+@NAME@_status() {
+  case "${1:-}" in
+    --json | -j) printf '{"schema":"@NAME@/status.v1","ready":true}\n' ;;
+    "") ui_ok "@NAME@" "ready" ;;
+    *) dot_usage_error "unknown option: $1" "dot @NAME@ status [--json]" ;;
+  esac
+}
+
+case "${1:-status}" in
+  status) @NAME@_status "${@:2}" ;;
+  *)
+    printf "dot: 'dot @NAME@ %s' is not a command; run 'dot help @NAME@'\n" "$*" >&2
+    exit 127
+    ;;
+esac

@@ -1,120 +1,132 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: Apache-2.0 OR MIT
 # Copyright (c) 2015-2026 Sebastien Rousseau
-# Scaffold a new `dot` plugin under <dir>/plugins/<name>/ (P2.2 / WP-P2T).
-# Usage: new.sh <name> [--lang bash|go|rust] [--dir <repo_root>]
+#
+# dot cli new <name> [--lang bash|go|rust] [--dir <checkout>]
+#
+# Add a plugin to a dotfiles checkout, ready to run: `dot <name> status`
+# answers as soon as this returns. It writes the plugin (manifest, entry and,
+# for Go and Rust, the program the entry builds), the schema of its --json
+# output and a test, registers the name in schemas/cli/domains.json, and
+# regenerates the command table. What it writes passes the CLI contract
+# (tools/ci/check-cli-contract.py): tests/unit/dot-cli/test_cli_new.sh holds
+# it to that in each language.
 set -euo pipefail
 
-usage() {
-  printf 'Usage: %s <name> [--lang bash|go|rust] [--dir <root>]\n' "$(basename "$0")"
-}
-
+USAGE="dot cli new <name> [--lang bash|go|rust] [--dir <checkout>]"
 NAME=""
 LANG_CHOICE="bash"
-OUT_ROOT="."
+ROOT=""
+TEMPLATES=""
+VERSION=""
+
+# _refuse STATUS MESSAGE: say why nothing was written.
+_refuse() {
+  printf 'dot: cli new: %s\n' "$2" >&2
+  [[ "$1" != 64 ]] || printf 'Usage: %s\n' "$USAGE" >&2
+  exit "$1"
+}
 
 _parse_args() {
   while [[ $# -gt 0 ]]; do
     case "$1" in
-      --lang)
-        LANG_CHOICE="${2:-}"
-        shift 2
-        ;;
-      --dir)
-        OUT_ROOT="${2:-}"
-        shift 2
-        ;;
-      -h | --help)
-        usage
-        exit 0
-        ;;
-      -*)
-        printf 'dot: cli new: unknown option: %s\n' "$1" >&2
-        exit 64
-        ;;
-      *)
-        if [[ -z "$NAME" ]]; then
-          NAME="$1"
-        else
-          printf 'dot: cli new: unexpected argument: %s\n' "$1" >&2
-          exit 64
-        fi
+      --lang | --dir)
+        [[ -n "${2:-}" ]] || _refuse 64 "$1 needs a value"
+        if [[ "$1" == --lang ]]; then LANG_CHOICE="$2"; else ROOT="$2"; fi
         shift
         ;;
+      -h | --help)
+        printf 'Usage: %s\n' "$USAGE"
+        exit 0
+        ;;
+      -*) _refuse 64 "unknown option: $1" ;;
+      *)
+        [[ -z "$NAME" ]] || _refuse 64 "unexpected argument: $1"
+        NAME="$1"
+        ;;
     esac
+    shift
   done
 }
 
-_write_manifest_and_entry() {
-  local pdir="$1"
-  mkdir -p "$pdir"
-  cat >"$pdir/dot-plugin.toml" <<EOF
-domain = "${NAME}"
-version = "0.1.0"
-summary = "Plugin for dot ${NAME}"
-
-[[commands]]
-name = "status"
-summary = "Show ${NAME} status"
-EOF
-  # REUSE-IgnoreStart
-  cat >"$pdir/dot-${NAME}" <<EOF
-#!/usr/bin/env bash
-# SPDX-License-Identifier: Apache-2.0 OR MIT
-# Copyright (c) 2015-2026 Sebastien Rousseau
-set -euo pipefail
-printf 'dot %s: ok\n' "${NAME}"
-EOF
-  # REUSE-IgnoreEnd
-  chmod 0755 "$pdir/dot-${NAME}"
+# _check: everything that can be refused is refused before the first write.
+_check() {
+  [[ "$NAME" =~ ^[a-z]{2,8}$ ]] || _refuse 64 "invalid plugin name '$NAME': 2 to 8 lower-case letters (ADR-020 N1)"
+  case "$LANG_CHOICE" in
+    bash | go | rust) ;;
+    *) _refuse 64 "unsupported --lang $LANG_CHOICE: bash, go or rust" ;;
+  esac
+  [[ -f "$ROOT/schemas/cli/domains.json" && -f "$ROOT/tools/ci/cli_command_table.py" ]] ||
+    _refuse 1 "$ROOT is not a dotfiles checkout; name one with --dir"
+  python3 -c 'import tomllib' 2>/dev/null || _refuse 1 "needs python3 3.11 or later"
+  if [[ -e "$ROOT/plugins/$NAME" ]] || _name_taken; then
+    _refuse 1 "'$NAME' is already a dot command"
+  fi
 }
 
-_write_lang_scaffold() {
-  local pdir="$1"
+# _name_taken: a domain, a built-in or an alias of a plugin has the name.
+_name_taken() {
+  jq -e --arg n "$NAME" '[.domains[].name, .builtins[], .domains[].shortcuts[].name] | index($n)' \
+    "$ROOT/schemas/cli/domains.json" >/dev/null ||
+    grep -qE "^alias\|$NAME\|" "$ROOT/lib/dot/data/commands.txt"
+}
+
+# _render TEMPLATE FILE: write a template of ../templates with the name and
+# the version filled in.
+_render() {
+  mkdir -p "$(dirname "$2")"
+  sed -e "s/@NAME@/$NAME/g" -e "s/@VERSION@/$VERSION/g" "$TEMPLATES/$1.tmpl" >"$2"
+}
+
+# _write_plugin DIR: the manifest, the entry and, for Go and Rust, the
+# program the entry builds.
+_write_plugin() {
+  _render dot-plugin.toml "$1/dot-plugin.toml"
+  _render "$LANG_CHOICE/entry" "$1/dot-$NAME"
+  chmod 0755 "$1/dot-$NAME"
   case "$LANG_CHOICE" in
-    bash)
-      mkdir -p "$pdir/libexec"
-      # REUSE-IgnoreStart
-      cat >"$pdir/libexec/${NAME}.sh" <<EOF
-#!/usr/bin/env bash
-# SPDX-License-Identifier: Apache-2.0 OR MIT
-# Copyright (c) 2015-2026 Sebastien Rousseau
-set -euo pipefail
-printf '%s status: ok\n' "${NAME}"
-EOF
-      # REUSE-IgnoreEnd
-      chmod 0755 "$pdir/libexec/${NAME}.sh"
-      ;;
     go)
-      printf 'module github.com/sebastienrousseau/dot-%s\n\ngo 1.26\n' "$NAME" >"$pdir/go.mod"
-      printf 'package main\n\nimport "fmt"\n\nfunc main() { fmt.Println("dot %s: ok") }\n' "$NAME" >"$pdir/main.go"
+      _render go/go.mod "$1/go.mod"
+      _render go/main.go "$1/main.go"
       ;;
     rust)
-      mkdir -p "$pdir/src"
-      printf '[package]\nname = "dot-%s"\nversion = "0.1.0"\nedition = "2024"\nlicense = "Apache-2.0 OR MIT"\n' "$NAME" >"$pdir/Cargo.toml"
-      printf 'fn main() { println!("dot %s: ok"); }\n' "$NAME" >"$pdir/src/main.rs"
-      ;;
-    *)
-      printf 'dot: cli new: unsupported --lang %s (use bash, go, or rust)\n' "$LANG_CHOICE" >&2
-      exit 64
+      _render rust/Cargo.toml "$1/Cargo.toml"
+      _render rust/Cargo.lock "$1/Cargo.lock"
+      _render rust/src/main.rs "$1/src/main.rs"
       ;;
   esac
 }
 
+# _register: the name joins the family table, one line like the others.
+_register() {
+  NAME="$NAME" python3 - "$ROOT/schemas/cli/domains.json" <<'PY'
+import json, os, pathlib, sys
+
+path, name = pathlib.Path(sys.argv[1]), os.environ["NAME"]
+text = path.read_text()
+line = (f'{{ "name": "{name}", "group": "platform", "repo": "dot-{name}", '
+        f'"summary": "what dot {name} is for", "shortcuts": [] }}')
+head, tail = text.split('\n  ],\n  "builtins"')
+text = f'{head},\n    {line}\n  ],\n  "builtins"{tail}'
+json.loads(text)
+path.write_text(text)
+PY
+}
+
 main() {
+  ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)"
+  TEMPLATES="$ROOT/plugins/cli/templates"
   _parse_args "$@"
-  if [[ -z "$NAME" || ! "$NAME" =~ ^[a-z][a-z0-9-]*$ ]]; then
-    printf 'dot: cli new: invalid plugin name %q (must match ^[a-z][a-z0-9-]*$)\n' "$NAME" >&2
-    exit 64
-  fi
-  local pdir="$OUT_ROOT/plugins/$NAME"
-  if [[ -e "$pdir" ]]; then
-    printf 'dot cli new: plugin already exists: %s\n' "$pdir" >&2
-    exit 1
-  fi
-  _write_manifest_and_entry "$pdir"
-  _write_lang_scaffold "$pdir"
-  printf 'created %s (%s)\n' "$pdir" "$LANG_CHOICE"
+  _check
+  VERSION="$(sed -n 's/^dotfiles_version *= *"\(.*\)"/\1/p' "$ROOT/defaults/.chezmoidata.toml")"
+  _write_plugin "$ROOT/plugins/$NAME"
+  _render status.schema.json "$ROOT/schemas/cli/$NAME-status.v1.schema.json"
+  _render test.sh "$ROOT/tests/unit/$NAME/test_dot_$NAME.sh"
+  chmod 0755 "$ROOT/tests/unit/$NAME/test_dot_$NAME.sh"
+  _register
+  python3 "$ROOT/tools/ci/cli_command_table.py" --root "$ROOT"
+  printf 'Created %s (%s). Try: dot %s status\n' "$ROOT/plugins/$NAME" "$LANG_CHOICE" "$NAME"
+  printf 'Then set its summary in dot-plugin.toml and schemas/cli/domains.json, and run make generate.\n'
 }
 
 main "$@"

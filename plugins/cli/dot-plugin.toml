@@ -64,8 +64,17 @@ summary = "Verify plugin provenance"
 [[commands]]
 verb = "new"
 effect = "write"
-planned = true
-summary = "Create a plugin from the template"
+summary = "Create a plugin that runs, in a checkout"
+
+[[commands.flags]]
+long = "lang"
+value = "language"
+summary = "bash (the default), go or rust"
+
+[[commands.flags]]
+long = "dir"
+value = "checkout"
+summary = "The dotfiles checkout it joins"
 
 [[commands]]
 object = "completion"
