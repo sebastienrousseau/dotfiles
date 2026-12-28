@@ -36,7 +36,7 @@ if ! command -v heif-enc &>/dev/null; then
 fi
 
 if ! command -v magick &>/dev/null; then
-  echo "Error: ImageMagick (magick) required" >&2
+  echo "Error: ImageMagick (magick) required: install the imagemagick package (macOS: brew install imagemagick)" >&2
   exit 1
 fi
 

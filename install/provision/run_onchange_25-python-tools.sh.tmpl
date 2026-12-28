@@ -12,6 +12,12 @@ log_error() { printf '\n[ERROR] %s\n' "$*" >&2; }
 # packages have no ready-made wheel for it, so uv compiles them (or fails).
 export UV_PYTHON="${UV_PYTHON:-3.14}"
 
+# uv comes from mise when nothing else has put it on PATH: on a Mac this runs
+# beside `brew bundle`, which may not have reached its copy (run_onchange_05 has).
+if ! command -v uv >/dev/null 2>&1 && command -v mise >/dev/null 2>&1; then
+  bin="$(cd "$HOME" && mise which uv 2>/dev/null)" && PATH="$PATH:${bin%/*}"
+fi
+
 install_python_tool() {
   local tool="$1"
 
