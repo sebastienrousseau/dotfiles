@@ -292,9 +292,11 @@ _doctor_state_layout() {
 
 # --- Agent hooks: dot cli hook run wired into each agent present ---
 # plugins/cli/libexec/hook-install.sh unwired names the agents an install
-# would change; without the hook an agent's state never reaches dot.
+# would change; without the hook an agent's state never reaches dot. broken
+# names those whose hooks call a dot that is gone: the policy check was on
+# and has stopped, so that is a failure, not a warning.
 _doctor_agent_hooks() {
-  local installer="$SCRIPT_DIR/../../plugins/cli/libexec/hook-install.sh" a present="" unwired rc=0
+  local installer="$SCRIPT_DIR/../../plugins/cli/libexec/hook-install.sh" a present="" unwired broken rc=0
   for a in claude gemini codex; do
     [[ ! -d "$HOME/.$a" ]] || present="$present, $a"
   done
@@ -305,6 +307,8 @@ _doctor_agent_hooks() {
   unwired="$(bash "$installer" unwired 2>/dev/null)" || rc=$?
   if [[ "$rc" == 2 ]]; then
     _warn "agent hooks" "jq is needed to check them"
+  elif broken="$(bash "$installer" broken 2>/dev/null)" && [[ -n "$broken" ]]; then
+    _fail "agent hooks" "the AI policy check is not running for ${broken//$'\n'/, }: the hooks call a dot that is gone; run dot cli hook install"
   elif [[ -n "$unwired" ]]; then
     _warn "agent hooks" "not wired for ${unwired//$'\n'/, }; run dot cli hook install"
   elif [[ "$rc" != 0 ]]; then
