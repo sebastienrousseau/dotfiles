@@ -97,6 +97,15 @@ if command -v tmux >/dev/null 2>&1; then
   sleep 1
   assert_equals "0" "$(ran menu)" "the AI menu does not run a directory name"
   assert_contains "ai-claude" "$(tmux list-windows -a -F '#{window_name}')" "and still opens the agent's window"
+  assert_contains "ai-claude $dir" "$(tmux list-windows -a -F '#{window_name} #{pane_start_path}')" "in the pane's directory"
+
+  test_start "names_launch_in_a_directory_that_ends_like_a_pane"
+  dir="$SB/w/half%1"
+  mkdir -p "$dir"
+  # shellcheck disable=SC2030,SC2031
+  (PATH="$SB/bin:$PATH" bash "$BIN/executable_tmux-ai" launch codex "$dir" </dev/null >/dev/null 2>&1)
+  sleep 0.5
+  assert_contains "ai-codex $dir" "$(tmux list-windows -a -F '#{window_name} #{pane_start_path}')" "it opens there, not in a pane's"
 else
   printf 'skip: tmux is not installed\n'
 fi

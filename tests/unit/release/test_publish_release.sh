@@ -40,7 +40,7 @@ case "$1 $2" in
   "workflow run")
     n=$(($(cat "$STATE/last" 2>/dev/null || echo 0) + 1))
     echo "$n" >"$STATE/last"
-    echo "$3" >"$STATE/run.$n"
+    [[ -f "$STATE/stuck" ]] || echo "$3" >"$STATE/run.$n"
     ;;
   "run list")
     while [[ "$1" != --workflow ]]; do shift; done
@@ -87,6 +87,17 @@ run v1.2.3 "$WORK/notes.md"
 assert_equals 1 "$?" "a failed manual fails the command"
 assert_file_contains "$WORK/out" "manual-publish.yml ended with 'failure' (run 2)" "and names the run"
 assert_equals 0 "$(called 'workflow run security-release.yml')" "nothing is signed"
+
+test_start "fill_gives_up_on_a_workflow_that_never_starts"
+fresh
+touch "$STATE/stuck"
+run v1.2.3 "$WORK/notes.md" &
+runner=$!
+for _ in {1..300}; do kill -0 "$runner" 2>/dev/null && sleep 0.1 || break; done
+kill "$runner" 2>/dev/null
+wait "$runner"
+assert_equals 1 "$?" "the wait ends, and the command fails"
+assert_file_contains "$WORK/out" "release-package-dot.yml did not start" "and names the workflow"
 
 test_start "publish_needs_every_file_in_the_manifest"
 fresh

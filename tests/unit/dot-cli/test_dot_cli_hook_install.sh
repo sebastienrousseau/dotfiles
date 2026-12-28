@@ -56,6 +56,7 @@ chmod 0640 "$S"
 run install --agent claude
 assert_equals "0" "$RC" "installs"
 assert_contains "claude: hook installed in $S" "$OUT" "and says where"
+assert_not_contains "trust the changed hooks" "$OUT" "only Codex asks for trust"
 want="$(printf "$CLAUDE" "$B")"
 for e in SessionStart UserPromptSubmit PreToolUse PostToolUse PermissionRequest Notification Elicitation Stop StopFailure SessionEnd; do
   assert_contains "$want" "$(cmds "$S" "$e")" "$e runs the receiver"
@@ -320,7 +321,7 @@ helper repair
 assert_equals "0" "$RC" "repairs"
 assert_equals "0" "$(cat "$H/.claude/settings.json" "$H/.gemini/settings.json" "$H/.codex/hooks.json" "$H/.codex/config.toml" | grep -c 0.2.570)" "no agent keeps the versioned path"
 assert_equals "$(printf "$CLAUDE" "$H/.local/bin")" "$(cmds "$H/.claude/settings.json" SessionStart)" "claude calls the launcher"
-assert_contains "/hooks" "$OUT" "Codex has to be told to trust the changed hook"
+assert_contains "trust the changed hooks" "$OUT" "Codex has to be told to trust the changed hook"
 helper unwired
 assert_equals "0|" "$RC|$OUT" "nothing is left to install"
 helper repair

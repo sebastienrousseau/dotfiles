@@ -31,11 +31,12 @@ die() {
 # release_state <tag>: draft, published, or none.
 release_state() {
   local draft
-  draft="$(gh release view "$1" --repo "$REPO" --json isDraft --jq .isDraft 2>/dev/null)" || {
-    echo none
-    return 0
-  }
-  if [[ "$draft" == true ]]; then echo draft; else echo published; fi
+  draft="$(gh release view "$1" --repo "$REPO" --json isDraft --jq .isDraft 2>/dev/null)" || draft=none
+  case "$draft" in
+    none) echo none ;;
+    true) echo draft ;;
+    *) echo published ;;
+  esac
 }
 
 # newest_run <workflow>: the id of its latest manual run, 0 if there is none.
