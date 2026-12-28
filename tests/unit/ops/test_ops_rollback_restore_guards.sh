@@ -39,6 +39,23 @@ assert_equals "1" "$?" "exit 1"
 assert_file_contains "$WORK/out" "Invalid backup reason: ../escape" "the reason is named"
 assert_equals "backup_20260101_000000" "$(ls "$H/.local/share/dotfiles/backups")" "and nothing is saved"
 
+test_start "backup_names_what_it_saves_when_asked"
+touch "$H/.vimrc"
+rb backup
+assert_not_contains "Backing up:" "$(cat "$WORK/out")" "not by default"
+rb backup --verbose
+assert_file_contains "$WORK/out" "Backing up: .vimrc" "with --verbose"
+rm -rf "${H:?}/.vimrc" "${H:?}"/.local/share/dotfiles/backups/backup_*_manual
+
+test_start "backup_that_cannot_be_saved_is_a_failure"
+printf '#!/bin/sh\necho "No space left on device" >&2\nexit 1\n' >"$WORK/stubs/cp"
+chmod +x "$WORK/stubs/cp"
+touch "$H/.vimrc"
+rb backup
+assert_equals "1" "$?" "exit 1"
+assert_not_contains "Backup created" "$(cat "$WORK/out")" "it is not said to be there"
+rm "$H/.vimrc" "$WORK/stubs/cp"
+
 test_start "restore_rejects_dotdot_before_resolving"
 rb restore ../outside/x
 assert_equals "1" "$?" "exit 1"
