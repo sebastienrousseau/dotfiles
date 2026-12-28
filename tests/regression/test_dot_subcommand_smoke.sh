@@ -210,7 +210,7 @@ test_start "dot_unknown_command_errors"
 # Exit 127 with the CLI's one message, on stderr (ADR-020 N10).
 rc=0
 out="$(bash "$DOT_CLI" __nonexistent_command_xyzzy__ 2>&1 >/dev/null)" || rc=$?
-if [[ $rc -eq 127 && "$out" == "dot: 'dot __nonexistent_command_xyzzy__' is not a command; run 'dot help'" ]]; then
+if [[ $rc -eq 127 && "$out" == "dot: 'dot __nonexistent_command_xyzzy__' is not a command; run 'dot help' [dot.cli.E0001]" ]]; then
   ((TESTS_PASSED++)) || true
   printf '%b\n' "  ${GREEN}✓${NC} $CURRENT_TEST"
 else

@@ -50,7 +50,7 @@ trigger is path-filtered.
 | `docs-link-check.yml` | push `main`, PR, schedule, dispatch | Mon 06:00 (weekly) | External links rot without a code change. |
 | `dot-cli-bench.yml` | PR (called by `ci-enforced.yml`), push `main` (paths) | — | CLI cold-start bench when the CLI changes. |
 | `dot-ui-test.yml` | push `main` (paths), PR (paths) | — | Go tests for `dot-ui`, only when its code changes. |
-| `drift-detection.yml` | schedule + dispatch | **Daily 04:00** | Source-vs-deployed drift on `main`; opens or updates a tracking issue. Daily because the check is cheap. |
+| `drift-detection.yml` | schedule + dispatch | **Daily 04:00** | Source-vs-deployed drift on `main`; opens or updates a tracking issue. Then the scripted day (`tools/ci/drill-day.sh`) on Ubuntu and macOS, which fails on the first unexpected result. Daily because both are cheap. |
 | `fuzz.yml` | push `main`, PR (paths), dispatch | — | Native Go fuzz harnesses. |
 | `govulncheck.yml` | PR (paths), push `main`, schedule, dispatch | Mon 06:17 (weekly) | Go vulnerability database changes without a code change. |
 | `install-fuzz.yml` | schedule, dispatch, PR (paths) | Mon 03:00 (weekly) | `install.sh` argument fuzzing; weekly plus PRs that touch the installer. |

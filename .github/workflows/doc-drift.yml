@@ -30,6 +30,18 @@ name: Doc Drift / Generators
 #       Verifies DEVELOPMENT.md has a row, with a local command, for every
 #       job of every workflow.
 #
+#   - tools/docs/gen_windows_parity.py --check
+#       Verifies docs/reference/POWERSHELL_PARITY.md's table matches the
+#       manifests and the cases that run on Windows.
+#
+#   - tools/docs/gen_error_reference.py --check
+#       Verifies docs/reference/ERRORS.md and the error ids the code prints
+#       match schemas/cli/errors.json.
+#
+#   - tools/ci/check-llms-txt.py
+#       Verifies the paths and commands llms.txt names are there, and that it
+#       lists every domain.
+#
 #   - tools/ci/check-readme-toolchain.py
 #       Verifies the README's toolchain floors match
 #       docs/MINIMUM-TOOLCHAIN.md and CI's chezmoi pin.
@@ -61,6 +73,7 @@ on:
       - 'defaults/Code/README-TEMPLATE.md'
       - 'tools/ci/check-readme-template.py'
       - 'tools/ci/check-readme-toolchain.py'
+      - 'tools/ci/check-llms-txt.py'
       - 'docs/ECOSYSTEM.md'
       - 'docs/ecosystem.toml'
       - 'tools/docs/gen_ecosystem.py'
@@ -68,6 +81,15 @@ on:
       - 'DEVELOPMENT.md'
       - 'docs/ci-gates.toml'
       - 'tools/docs/gen_ci_gates.py'
+      - 'docs/reference/ERRORS.md'
+      - 'schemas/cli/errors.json'
+      - 'tools/docs/gen_error_reference.py'
+      - 'bin/dot.ps1'
+      - 'scripts/dot/powershell/**'
+      - 'docs/reference/POWERSHELL_PARITY.md'
+      - 'tools/docs/gen_windows_parity.py'
+      - 'tools/ci/windows-parity.json'
+      - 'tools/ci/diff-cli-transcripts.py'
       - 'docs/IMPLEMENTATION-PLAN.md'
       - 'tools/ci/check-implementation-plan.py'
       - 'tools/ci/check-changelog.py'
@@ -171,6 +193,15 @@ jobs:
       # the local command from docs/ci-gates.toml.
       - name: Check DEVELOPMENT.md against docs/ci-gates.toml and the workflows
         run: python3 tools/docs/gen_ci_gates.py --check
+      # What CI has seen each command do on native Windows.
+      - name: Check docs/reference/POWERSHELL_PARITY.md is up to date
+        run: python3 tools/docs/gen_windows_parity.py --check
+      # Every error id the code prints is listed, once, and the page is current.
+      - name: Check docs/reference/ERRORS.md is up to date
+        run: python3 tools/docs/gen_error_reference.py --check
+      # What language models read first: every path and command in it exists.
+      - name: Check llms.txt
+        run: python3 tools/ci/check-llms-txt.py
       # The plan's source of truth: present, and not past its review date.
       - name: Check docs/IMPLEMENTATION-PLAN.md is present and in date
         run: python3 tools/ci/check-implementation-plan.py

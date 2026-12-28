@@ -32,7 +32,7 @@ refused() {
   local spelling="$1" option="$2"
   shift 2
   route "$@"
-  assert_equals "64|dot: unknown option '$option' for 'dot $spelling'; run 'dot help $spelling'" \
+  assert_equals "64|dot: unknown option '$option' for 'dot $spelling'; run 'dot help $spelling' [dot.cli.E0004]" \
     "$RC|$ERR" "dot $*"
 }
 

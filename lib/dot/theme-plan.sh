@@ -36,6 +36,8 @@ theme_transaction_targets() {
     "$HOME/.config/nvim/lua/lualine/themes/dotfiles.lua" \
     "$HOME/.config/starship.toml" \
     "$HOME/.config/zsh/rc.d/10-env.zsh" \
+    "$HOME/.config/zsh/.zshrc" \
+    "$HOME/.gitconfig" \
     "$HOME/.config/fish/conf.d/env.fish" \
     "$HOME/.config/nushell/env.nu" \
     "$HOME/.codex/themes/dotfiles.tmTheme" \

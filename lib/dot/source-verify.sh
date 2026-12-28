@@ -23,7 +23,7 @@ dot_source_is_checkout() {
 
 # _dot_source_refuse <reason>: say so, and how to go on regardless.
 _dot_source_refuse() {
-  printf 'Refused: %s. Nothing was changed or applied. DOTFILES_INSECURE=1 updates without this check.\n' "$1" >&2
+  printf 'Refused: %s. Nothing was changed or applied. DOTFILES_INSECURE=1 updates without this check. [dot.security.E0004]\n' "$1" >&2
   return 1
 }
 

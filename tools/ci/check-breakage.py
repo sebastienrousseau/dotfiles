@@ -7,7 +7,9 @@ Compared with the newest v* tag, or --base:
   1. plugins/*/dot-plugin.toml: commands by their full spelling, their flags
      (long, short, whether they take a value), declared words and --json schema
      id, and the short names; schemas/cli/flags.json: the family's flags and
-     exit codes. A deprecated name may go; a shortcut is deprecated first.
+     exit codes; schemas/cli/errors.json: the error ids, which may be retired
+     but not dropped, given another name or exit code, or taken up again. A
+     deprecated name may go; a shortcut is deprecated first.
   2. schemas/**/*.schema.json, field by field (breakage_schema.py).
   3. What the Go packages in core/ export: signatures, fields, methods,
      constants and their values, on each system (goapi/main.go; needs go).
@@ -128,8 +130,29 @@ def family(root: Path) -> set[str]:
     return names | {f"exit code {c['code']}" for c in data["exit_codes"]}
 
 
+def error_ids(root: Path) -> dict[str, dict]:
+    path = root / "schemas/cli/errors.json"
+    return {e["id"]: e for e in json.loads(path.read_text(encoding="utf-8"))["errors"]} if path.is_file() else {}
+
+
+def check_error_ids(old: dict[str, dict], new: dict[str, dict]) -> list[str]:
+    errors = []
+    for name, before in old.items():
+        after = new.get(name)
+        if after is None:
+            errors.append(f"error id {name} removed, not retired")
+        elif after["name"] != before["name"]:
+            errors.append(f"error id {name} means {after['name']}, not {before['name']}")
+        elif after.get("exit") != before.get("exit"):
+            errors.append(f"error id {name} exits {after.get('exit')}, not {before.get('exit')}")
+        elif "retired" in before and "retired" not in after:
+            errors.append(f"error id {name} was retired and is used again")
+    return errors
+
+
 def check_schemas(old: Path, new: Path) -> list[str]:
     errors = [f"{name} removed" for name in sorted(family(old) - family(new))]
+    errors += check_error_ids(error_ids(old), error_ids(new))
     for path in sorted(old.glob("schemas/**/*.schema.json")):
         rel = path.relative_to(old)
         if not (new / rel).is_file():

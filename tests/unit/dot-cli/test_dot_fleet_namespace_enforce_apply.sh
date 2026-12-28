@@ -505,7 +505,7 @@ rc=$?
 assert_equals 127 "$rc" "unknown subcommand exits 127"
 assert_equals "" "$out" "nothing on stdout"
 err="$(fleet bogus 2>&1 >/dev/null)"
-assert_equals "dot: 'dot fleet bogus' is not a command; run 'dot help fleet'" "$err" "the one unknown-command message, on stderr"
+assert_equals "dot: 'dot fleet bogus' is not a command; run 'dot help fleet' [dot.cli.E0001]" "$err" "the one unknown-command message, on stderr"
 
 test_start "fleet_dispatch_without_fleet_prefix"
 out="$(bash "$FLEET" --json 2>&1)"

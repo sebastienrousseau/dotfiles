@@ -111,7 +111,7 @@ RC=0
 SOUT="$(env -i ${COV_ENV[@]+"${COV_ENV[@]}"} HOME="$H" PATH="$WORK/bin:$WORK/jq:/usr/bin:/bin" \
   NO_COLOR=1 TERM=dumb LC_ALL=C bash "$REPO_ROOT/bin/dot" fleet drift zzz-nope 2>"$WORK/drift.err" </dev/null)" || RC=$?
 assert_equals "127" "$RC" "exit 127, the CLI's unknown-word status"
-assert_equals "dot: 'dot fleet drift zzz-nope' is not a command; run 'dot help fleet drift'" \
+assert_equals "dot: 'dot fleet drift zzz-nope' is not a command; run 'dot help fleet drift' [dot.cli.E0001]" \
   "$(grep -vE '^\++' "$WORK/drift.err")" "one message on stderr, naming the word"
 assert_equals "" "$SOUT" "nothing on stdout"
 

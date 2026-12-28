@@ -12,7 +12,7 @@ _dot_sha256_file() {
   elif command -v shasum >/dev/null 2>&1; then
     shasum -a 256 "$1" | awk '{print $1}'
   else
-    printf 'SHA-256 verifier not found (need sha256sum or shasum)\n' >&2
+    printf 'SHA-256 verifier not found (need sha256sum or shasum) [dot.cli.E0009]\n' >&2
     return 127
   fi
 }
@@ -40,7 +40,7 @@ _dot_size_allowed() {
   local size
   size="$(wc -c <"$1" | tr -d '[:space:]')"
   if ((size == 0 || size > $2)); then
-    printf '%s size outside allowed range: %s bytes (%s)\n' "$3" "$size" "$4" >&2
+    printf '%s size outside allowed range: %s bytes (%s) [dot.security.E0001]\n' "$3" "$size" "$4" >&2
     return 1
   fi
 }
@@ -51,12 +51,12 @@ _dot_installer_digest() {
   local url="$1" manifest expected
   manifest="$(_dot_installer_manifest)"
   [[ -r "$manifest" ]] || {
-    printf 'Installer checksum manifest not readable: %s\n' "$manifest" >&2
+    printf 'Installer checksum manifest not readable: %s [dot.security.E0002]\n' "$manifest" >&2
     return 1
   }
   expected="$(awk -v url="$url" '$2 == url {print $1; exit}' "$manifest")"
   [[ "$expected" =~ ^[0-9a-f]{64}$ ]] || {
-    printf 'Installer URL is not checksum-pinned: %s\n' "$url" >&2
+    printf 'Installer URL is not checksum-pinned: %s [dot.security.E0002]\n' "$url" >&2
     return 1
   }
   printf '%s\n' "$expected"
@@ -69,11 +69,11 @@ _dot_script_verified() {
   _dot_size_allowed "$file" "$3" "Installer" "$url" || return 1
   actual="$(_dot_sha256_file "$file")" || return 1
   if [[ "$actual" != "$expected" ]]; then
-    printf 'Installer checksum mismatch: %s\nExpected: %s\nActual:   %s\n' "$url" "$expected" "$actual" >&2
+    printf 'Installer checksum mismatch: %s [dot.security.E0001]\nExpected: %s\nActual:   %s\n' "$url" "$expected" "$actual" >&2
     return 1
   fi
   if ! head -n 1 "$file" | grep -q '^#!'; then
-    printf 'Verified artifact is not an executable script: %s\n' "$url" >&2
+    printf 'Verified artifact is not an executable script: %s [dot.security.E0001]\n' "$url" >&2
     return 1
   fi
 }
@@ -90,7 +90,7 @@ download_verified_script() (
   local expected
 
   [[ "$url" == https://* ]] || {
-    printf 'Refusing non-HTTPS installer URL: %s\n' "$url" >&2
+    printf 'Refusing non-HTTPS installer URL: %s [dot.security.E0003]\n' "$url" >&2
     return 2
   }
   expected="$(_dot_installer_digest "$url")" || return 2
@@ -110,14 +110,14 @@ _dot_asset_digest() {
   local file="$3" expected
   _dot_fetch "$1" "$file" || return 1
   if (($(wc -c <"$file" | tr -d '[:space:]') > 2097152)); then
-    printf 'Checksum manifest exceeds the 2 MiB safety limit\n' >&2
+    printf 'Checksum manifest exceeds the 2 MiB safety limit [dot.security.E0002]\n' >&2
     return 1
   fi
   # Accept sha256sum's binary marker (*name) and ./name entries; every
   # match is printed, so a duplicated asset fails the single-hash check.
   expected="$(awk -v asset="$2" '{ name=$2; sub(/^\*/, "", name); sub(/^\.\//, "", name); if (name == asset) print $1 }' "$file")"
   [[ "$expected" =~ ^[0-9a-f]{64}$ ]] || {
-    printf 'Release asset is absent or ambiguous in checksum manifest: %s\n' "$2" >&2
+    printf 'Release asset is absent or ambiguous in checksum manifest: %s [dot.security.E0002]\n' "$2" >&2
     return 1
   }
   printf '%s\n' "$expected"
@@ -129,7 +129,7 @@ _dot_asset_verified() {
   _dot_size_allowed "$1" "$3" "Release asset" "$4" || return 1
   actual="$(_dot_sha256_file "$1")" || return 1
   if [[ "$actual" != "$2" ]]; then
-    printf 'Release asset checksum mismatch: %s\n' "$5" >&2
+    printf 'Release asset checksum mismatch: %s [dot.security.E0001]\n' "$5" >&2
     return 1
   fi
 }
@@ -146,7 +146,7 @@ download_verified_asset() (
   local checksum_file expected
 
   [[ "$url" == https://* && "$checksum_url" == https://* ]] || {
-    printf 'Refusing non-HTTPS release asset URL\n' >&2
+    printf 'Refusing non-HTTPS release asset URL [dot.security.E0003]\n' >&2
     return 2
   }
   [[ "$asset_name" != */* && -n "$asset_name" ]] || {
@@ -178,7 +178,7 @@ download_verified_sigstore_asset() (
   local bundle_file
 
   [[ "$url" == https://* && "$bundle_url" == https://* ]] || {
-    printf 'Refusing non-HTTPS release asset or bundle URL\n' >&2
+    printf 'Refusing non-HTTPS release asset or bundle URL [dot.security.E0003]\n' >&2
     return 2
   }
   umask 077
@@ -192,7 +192,7 @@ download_verified_sigstore_asset() (
     return 0
   fi
   if ! command -v cosign >/dev/null 2>&1; then
-    printf 'Sigstore verification failed closed: cosign not found on PATH (pass DOTFILES_INSECURE=1 to override)\n' >&2
+    printf 'Sigstore verification failed closed: cosign not found on PATH (pass DOTFILES_INSECURE=1 to override) [dot.cli.E0009]\n' >&2
     rm -f "$destination"
     return 1
   fi
@@ -207,7 +207,7 @@ download_verified_sigstore_asset() (
     --certificate-identity-regexp "$id_regexp" \
     --certificate-oidc-issuer "https://token.actions.githubusercontent.com" \
     "$destination" >/dev/null 2>&1; then
-    printf 'Sigstore verification failed closed for %s (wrong signer or tampered asset)\n' "$url" >&2
+    printf 'Sigstore verification failed closed for %s (wrong signer or tampered asset) [dot.security.E0001]\n' "$url" >&2
     rm -f "$destination"
     return 1
   fi

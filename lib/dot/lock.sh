@@ -115,7 +115,7 @@ dot_lock() {
 }
 
 _dot_lock_busy() {
-  printf 'dot %s: busy: PID %s holds %s (another dot %s command is running).\n' \
+  printf 'dot %s: busy: PID %s holds %s (another dot %s command is running). [dot.cli.E0006]\n' \
     "$1" "${2:-?}" "$3" "$1" >&2
   printf 'Run it again when that one ends, or wait for it with DOT_LOCK_WAIT=<seconds>.\n' >&2
 }

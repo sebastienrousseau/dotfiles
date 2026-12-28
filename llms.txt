@@ -14,17 +14,42 @@ This file is curated for LLM agents indexing the repository. The links below are
 
 ## Architecture & decisions
 
-- [Architecture overview](docs/architecture/): how `.chezmoidata.toml` → templates → deployed files flow
+- [Architecture overview](docs/architecture/): how `defaults/.chezmoidata.toml` → templates → deployed files flow
 - [Architecture Decision Records](docs/adr/): MADR-format records of accepted design decisions
-- [Configuration strategy](CONFIG_STRATEGY.md): when to use Chezmoi vs Nix vs runtime data
+- [Configuration strategy](docs/CONFIG_STRATEGY.md): when to use Chezmoi vs Nix vs runtime data
 - [Manual](docs/manual/): Diátaxis-structured user manual (concepts, tutorials, reference, cookbook, appendices)
 
 ## CLI surface
 
-- [`dot` CLI reference](docs/reference/UTILS.md): enumerated subcommands
+Every command is `dot <domain> [object] <verb>`. `dot help all` lists them, `dot help --json` prints the same list as JSON, and `dot help <domain>` shows one domain.
+
+- [Command reference](docs/manual/03-reference/01-dot-cli.md): the common commands, their flags and exit codes
+- [Command index](docs/manual/command-index.md): every command, generated from the plugin manifests
+- [Error ids](docs/reference/ERRORS.md): the shared errors, by an id that does not change
+- [JSON schemas](schemas/cli/): what each `--json` output promises
 - [Aliases reference](docs/reference/ALIASES.md)
-- [Environment variables & feature flags](docs/reference/): `DOTFILES_*` flags and profiles
-- [Source: `scripts/dot/`](scripts/dot/): bash dispatcher + per-command modules
+- [Environment variables](docs/manual/03-reference/03-environment.md) and [feature flags](docs/manual/03-reference/05-feature-flags.md)
+- Source: [`bin/dot`](bin/dot) dispatches, [`plugins/`](plugins/) holds one plugin per domain, [`lib/dot/`](lib/dot/) what they share
+
+| Domain | What it does |
+|---|---|
+| `dot config` | apply, diff and sync the dotfiles |
+| `dot doctor` | health, repair, backup and rollback |
+| `dot system` | updates, cleanup, scheduled maintenance |
+| `dot shell` | aliases, history, startup caches |
+| `dot theme` | one palette for every app |
+| `dot tool` | toolchains, packages, project templates |
+| `dot session` | find, open and restore terminal sessions |
+| `dot top` | what the machine and its agents are doing |
+| `dot ai` | install, route and run coding agents |
+| `dot agent` | modes, policy, sandbox, budgets |
+| `dot mcp` | MCP servers as supply chain |
+| `dot secret` | secrets, keys and SSH certificates |
+| `dot security` | OS hardening |
+| `dot attest` | attestation and verification |
+| `dot fleet` | many hosts |
+| `dot cli` | plugins, updates, completions |
+| `dot ui` | primitives for scripts |
 
 ## Security & trust
 
@@ -33,40 +58,41 @@ This file is curated for LLM agents indexing the repository. The links below are
 - [Encryption with age + SOPS](docs/security/ENCRYPTION.md)
 - [MCP governance policy](docs/security/MCP_POLICY.md)
 - [Compliance overview](docs/security/COMPLIANCE.md)
-- [Allowed signers (commit signing roots)](dot_config/git/allowed_signers.tmpl)
-- [Custom commit-msg hook (AI attribution + signature)](dot_config/git/hooks/executable_commit-msg)
+- [Allowed signers (commit signing roots)](defaults/dot_config/git/allowed_signers.tmpl)
+- [Custom commit-msg hook (AI attribution + signature)](defaults/dot_config/git/hooks/executable_commit-msg)
 
 ## Theming (the unique differentiator)
 
 - [Theming overview](docs/themes/)
 - [Theme reference](docs/reference/THEMES.md)
 - [`dot theme rebuild`](scripts/theme/): wallpaper → K-Means CIELAB → WCAG AAA palette
-- [Theme data](.theme-manifest/themes.toml)
+- [Theme data](defaults/.theme-manifest/themes.toml)
 
 ## Agent / AI integration
 
 - [A2A interop spec](docs/interop/A2A.md): agent discovery, bounded profiles (ask / plan / apply / audit)
 - [Agent card](.well-known/agent.json)
-- [MCP server configuration](dot_config/claude/)
+- [MCP server configuration](defaults/dot_config/claude/)
 
 ## CI / CD
 
-- [Workflows](.github/workflows/): 24 workflows incl. `ci-enforced.yml`, `reliability-gate.yml`, `compliance-guard.yml`, `cross-platform-test.yml`, `npm-publish.yml` (OIDC trusted publishing)
-- [Reusable workflows](.github/workflows/reusable-*.yml): 6 shared building blocks
+- [Workflows](.github/workflows/): `ci-enforced.yml`, `reliability-gate.yml`, `compliance-guard.yml`, `cross-platform-test.yml`, `npm-publish.yml` (OIDC trusted publishing) and the shared `reusable-*.yml`
+- [How to run each CI job locally](DEVELOPMENT.md)
 - [Branch protection config](.github/branch-protection-config.json)
 
 ## Testing
 
 - [Test framework](tests/framework/): hand-rolled bash runner with assertions + mocks
-- [Test domains](tests/unit/): 19 subdirectories (aliases, ci, diagnostics, dot-cli, fish, install, nvim, ops, secrets, security, shell, themes, …)
+- [Test domains](tests/unit/): one folder per area (aliases, ci, diagnostics, dot-cli, fish, install, nvim, ops, secrets, security, shell, themes, …)
 - [Performance tests](benches/)
 - [Regression tests](tests/regression/)
 
 ## Operations
 
-- [Performance diagnostics](scripts/diagnostics/perf.sh): `dot perf`, `EVALCACHE_TIMING`
-- [Health dashboard](scripts/diagnostics/): `dot health`, `dot doctor`
-- [Heal / drift](scripts/ops/): `dot heal`, `dot drift`, `dot rollback`
+- [Performance](docs/operations/PERFORMANCE.md): `dot doctor perf show`, `EVALCACHE_TIMING`
+- [Health and drift](scripts/diagnostics/): `dot doctor check`, `dot doctor status`, `dot doctor drift show`
+- [Repair and undo](scripts/ops/): `dot doctor fix`, `dot doctor rollback`
+- [Troubleshooting](docs/guides/TROUBLESHOOTING.md)
 
 ## Optional
 

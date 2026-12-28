@@ -197,6 +197,11 @@ jobs:
         shell: pwsh
         run: ./scripts/qa/powershell-contract.ps1
 
+      # The "without bash" column of docs/reference/POWERSHELL_PARITY.md.
+      - name: Run what dot.ps1 answers by itself, with no bash on PATH
+        shell: pwsh
+        run: ./tools/ci/windows-native-commands.ps1 -RepoRoot $env:GITHUB_WORKSPACE
+
   reliability-summary:
     name: Reliability Summary
     runs-on: ubuntu-latest

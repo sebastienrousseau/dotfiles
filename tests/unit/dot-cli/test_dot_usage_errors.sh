@@ -58,19 +58,19 @@ dot secret show
 assert_contains "usage: dot secret show <KEY>" "$ERR" "the usage line follows"
 
 # D7: one message for every spelling that names no command.
-unknown "dot: 'dot nope' is not a command; run 'dot help'" nope
-unknown "dot: 'dot fleet bogus' is not a command; run 'dot help fleet'" fleet bogus
+unknown "dot: 'dot nope' is not a command; run 'dot help' [dot.cli.E0001]" nope
+unknown "dot: 'dot fleet bogus' is not a command; run 'dot help fleet' [dot.cli.E0001]" fleet bogus
 # D2: an unknown word does not run the whole doctor.
-unknown "dot: 'dot doctor nope' is not a command; run 'dot help doctor'" doctor nope
+unknown "dot: 'dot doctor nope' is not a command; run 'dot help doctor' [dot.cli.E0001]" doctor nope
 # D3: an unknown verb does not reach mise.
-unknown "dot: 'dot tool nope' is not a command; run 'dot help tool'" tool nope
+unknown "dot: 'dot tool nope' is not a command; run 'dot help tool' [dot.cli.E0001]" tool nope
 # D8: --help after an unknown verb is the unknown verb.
-unknown "dot: 'dot tool nope' is not a command; run 'dot help tool'" tool nope --help
-unknown "dot: 'dot theme nope' is not a command; run 'dot help theme'" theme nope --help
+unknown "dot: 'dot tool nope' is not a command; run 'dot help tool' [dot.cli.E0001]" tool nope --help
+unknown "dot: 'dot theme nope' is not a command; run 'dot help theme' [dot.cli.E0001]" theme nope --help
 # A word that is neither a theme command nor a theme name (the theme
 # script needs a dotfiles source to look the name up).
-DOTFILES_DIR="$REPO_ROOT" unknown "dot: 'dot theme nope' is not a command; run 'dot help theme'" theme nope
-unknown "dot: 'dot doctor nope' is not a command; run 'dot help doctor'" help doctor nope
+DOTFILES_DIR="$REPO_ROOT" unknown "dot: 'dot theme nope' is not a command; run 'dot help theme' [dot.cli.E0001]" theme nope
+unknown "dot: 'dot doctor nope' is not a command; run 'dot help doctor' [dot.cli.E0001]" help doctor nope
 
 test_start "help_for_known_spellings_still_exits_0"
 dot tool list --help
@@ -106,6 +106,6 @@ test_start "help_for_a_legacy_word_shows_the_domain"
 dot help theme toggle
 assert_equals "0" "$RC" "dot help theme toggle exits 0"
 assert_contains "dot theme" "$OUT" "and shows theme's help"
-unknown "dot: 'dot system bogus' is not a command; run 'dot help system'" system bogus --help
+unknown "dot: 'dot system bogus' is not a command; run 'dot help system' [dot.cli.E0001]" system bogus --help
 
 echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"

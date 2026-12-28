@@ -116,6 +116,8 @@ generate: ## Regenerate every manifest-derived artefact
 	bash ./tools/docs/generate-command-reference.sh
 	python3 ./tools/docs/gen_ecosystem.py
 	python3 ./tools/docs/gen_ci_gates.py
+	python3 ./tools/docs/gen_windows_parity.py
+	python3 ./tools/docs/gen_error_reference.py
 
 check-drift: ## Fail if any generated artefact is stale (what doc-drift.yml runs)
 	python3 ./tools/ci/check-cli-contract.py
@@ -125,6 +127,9 @@ check-drift: ## Fail if any generated artefact is stale (what doc-drift.yml runs
 	python3 ./tools/docs/gen_ecosystem.py --check
 	python3 ./tools/release/check-family-files.py --offline
 	python3 ./tools/docs/gen_ci_gates.py --check
+	python3 ./tools/docs/gen_windows_parity.py --check
+	python3 ./tools/docs/gen_error_reference.py --check
+	python3 ./tools/ci/check-llms-txt.py
 	python3 ./tools/ci/check-implementation-plan.py
 	python3 ./tools/ci/check-claims.py
 	bash ./scripts/verify-release-versions

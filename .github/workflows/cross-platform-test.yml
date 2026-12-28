@@ -69,6 +69,8 @@ jobs:
               - 'schemas/cli/**'
               - 'tools/ci/diff-cli-transcripts.py'
               - 'tools/ci/cli-differential-allowed.json'
+              - 'tools/ci/windows-parity.json'
+              - 'tools/docs/gen_windows_parity.py'
               - '.github/workflows/cross-platform-test.yml'
 
   # ============================================================================
@@ -620,3 +622,8 @@ jobs:
           python3 ../tools/ci/diff-cli-transcripts.py compare transcript-linux-glibc.json \
             transcript-macos.json transcript-windows-gitbash.json transcript-windows-powershell.json \
             transcript-alpine-musl.json transcript-floor.json transcript-powershell-7.5.json transcript-wsl2.json
+      - name: Check the Windows parity table against what Windows answered
+        working-directory: transcripts
+        run: |
+          python3 ../tools/docs/gen_windows_parity.py --transcripts \
+            transcript-windows-gitbash.json transcript-windows-powershell.json

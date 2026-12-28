@@ -183,6 +183,7 @@ Generated reference for the shell SDK (`lib/dot/`), CLI JSON schemas (`schemas/c
 | `require_source_dir` | Print source dir path or exit 1 if not found. |
 | `resolve_chezmoi_source_dir` | Print the path chezmoi treats as its source root. |
 | `has_command` | has\_command `<name>` — Return 0 if `<name>` is on PATH, 1 otherwise. |
+| `dot_need_tool` | dot\_need\_tool `<tool>` `<what needs it>` — die unless `<tool>` is on PATH. |
 | `validate_name` | validate\_name `<name>` [label] — Die if name contains unsafe characters. |
 | `die` | die `<message>` [code] — Print error to stderr and exit (default code 1). |
 | `dot_usage_error` | dot\_usage\_error `<message>` [usage] — A usage error (ADR-020 N10): print "dot: `<message>`" and, when given, the usage line to stderr, then exit 64. |

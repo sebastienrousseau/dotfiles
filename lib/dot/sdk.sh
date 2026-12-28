@@ -103,7 +103,7 @@ run_script() {
   local src_dir cm_src_dir
   src_dir="$(resolve_source_dir)"
   if [ -z "$src_dir" ]; then
-    echo "Dotfiles source not found." >&2
+    echo "Dotfiles source not found. [dot.cli.E0008]" >&2
     exit 1
   fi
   # Post-Phase-4b (v0.2.503) chezmoi-tracked content (dot_config/,
@@ -127,7 +127,7 @@ require_source_dir() {
   local src_dir
   src_dir="$(resolve_source_dir)"
   if [ -z "$src_dir" ]; then
-    echo "Dotfiles source not found." >&2
+    echo "Dotfiles source not found. [dot.cli.E0008]" >&2
     exit 1
   fi
   echo "$src_dir"
@@ -156,6 +156,11 @@ has_command() {
   command -v "$1" >/dev/null 2>&1
 }
 
+## dot_need_tool <tool> <what needs it> — die unless <tool> is on PATH.
+dot_need_tool() {
+  has_command "$1" || die "$1 not installed (required for $2) [dot.cli.E0009]"
+}
+
 ## validate_name <name> [label] — Die if name contains unsafe characters.
 ## Allowed: [a-zA-Z0-9._-], with no leading '.': `..` is a path, not a name.
 ## This prevents shell injection when names appear in paths or eval contexts.
@@ -180,8 +185,13 @@ die() {
 ## For a bad flag, a missing argument or an argument out of range; a word
 ## that is not a command is dot_unknown_command's.
 dot_usage_error() {
-  printf 'dot: %s\n' "$1" >&2
-  [[ -z "${2:-}" ]] || printf 'usage: %s\n' "$2" >&2
+  _dot_usage_exit dot.cli.E0005 "$@"
+}
+
+# _dot_usage_exit ID MESSAGE [USAGE]: a usage error under its error id.
+_dot_usage_exit() {
+  printf 'dot: %s [%s]\n' "$2" "$1" >&2
+  [[ -z "${3:-}" ]] || printf 'usage: %s\n' "$3" >&2
   exit 64
 }
 
@@ -195,7 +205,7 @@ dot_check_options() {
   for arg in "$@"; do
     [[ "$arg" != -- ]] || return 0
     [[ "$arg" != -* || " $options " == *" $arg "* ]] ||
-      dot_usage_error "unknown option '$arg' for '$command'" "$command${options:+ [${options// /] [}]}"
+      _dot_usage_exit dot.cli.E0004 "unknown option '$arg' for '$command'" "$command${options:+ [${options// /] [}]}"
   done
 }
 
