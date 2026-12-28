@@ -1,17 +1,21 @@
 name: Install Routes
 
-# Every native install route, installed from this commit (WP-B3.6, F23):
-# Homebrew and Scoop from the formula and manifest the release rewrites,
-# pointed at an archive built here; Nix from the flake's `dot` package; npm
-# from `npm pack`. Each leg fails unless the installed command reports the
-# version in defaults/.chezmoidata.toml (tools/ci/check-route-version.sh).
+# Every install route, from this commit's own release files (WP-B3.6, F23):
+# release-build.yml builds them with the scripts the release uses, builds them
+# a second time to compare, and starts the Go helpers on their six systems.
+# Then Homebrew, Scoop and the AUR from the formula, manifest and PKGBUILD the
+# release rewrites; the .deb and .rpm in clean containers; Nix from the flake;
+# npm from `npm pack`; and docs/packaging.md, command by command. Each leg
+# fails unless the installed command reports the version in
+# defaults/.chezmoidata.toml.
 #
-# The release branches (feat/v*) run it on their PRs; any PR can run it by
-# hand. A skipped job counts as passed, so it can be a required check.
+# ci-enforced.yml calls it on the pull requests of the release branches
+# (feat/v*), where Merge Gate waits for it: no release is merged, so none is
+# tagged, unless its packages were built and installed (P1.14). Any branch can
+# run it by hand.
 
 on:
-  pull_request:
-    branches: [main]
+  workflow_call:
   workflow_dispatch:
 
 permissions:
@@ -22,102 +26,49 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  archive:
-    name: Install routes / archive
-    if: github.event_name == 'workflow_dispatch' || startsWith(github.head_ref, 'feat/v')
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    outputs:
-      version: ${{ steps.ver.outputs.version }}
-    steps:
-      - name: Harden runner (audit mode)
-        uses: step-security/harden-runner@2729a7c62761011636927c1fdd6ae297c79cf96c # v2.24.1
-        with:
-          egress-policy: audit
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - name: Read the release version
-        id: ver
-        run: |
-          set -euo pipefail
-          version="$(sed -n 's/^dotfiles_version = "\([0-9.]*\)"$/\1/p' defaults/.chezmoidata.toml)"
-          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
-          echo "version=$version" >>"$GITHUB_OUTPUT"
-      # The same layout, tarball and zip release-package-dot.yml publishes.
-      - name: Build dot-<version>.tar.gz and .zip
-        env:
-          VERSION: ${{ steps.ver.outputs.version }}
-        run: |
-          set -euo pipefail
-          stage="dot-${VERSION}"
-          bash tools/release/stage-dot.sh "$stage"
-          {
-            printf '@echo off\r\n'
-            printf 'powershell -ExecutionPolicy Bypass -NoProfile -File "%%~dp0dot.ps1" %%*\r\n'
-          } >"$stage/bin/dot.cmd"
-          mkdir -p dist
-          find "$stage" -exec touch -h -d '1980-01-01 00:00:00 UTC' {} +
-          TZ=UTC tar --sort=name \
-            --mtime='1970-01-01 00:00:00 UTC' \
-            --owner=0 --group=0 --numeric-owner \
-            -cf - "$stage" | gzip -n -9 > "dist/dot-${VERSION}.tar.gz"
-          find "$stage" -type f -print | LC_ALL=C sort | zip -X -D "dist/dot-${VERSION}.zip" -@
-      - name: Verify reproducible archive build (P1.22)
-        env:
-          VERSION: ${{ steps.ver.outputs.version }}
-        run: python3 tools/ci/check-reproducible-archive.py --version "$VERSION"
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: archives
-          path: dist/
-          retention-days: 1
+  release:
+    name: Install routes / build
+    uses: ./.github/workflows/release-build.yml
 
   homebrew:
     name: Install routes / Homebrew
-    needs: archive
+    needs: release
     runs-on: macos-latest
     timeout-minutes: 20
     env:
-      VERSION: ${{ needs.archive.outputs.version }}
+      VERSION: ${{ needs.release.outputs.version }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          name: archives
+          name: release-cli
           path: dist
-      # Homebrew installs formulae from a tap only: a local one holds the
-      # rendered formula. Its `test do` block checks the version too.
-      - name: Install the formula from a local tap
-        run: |
-          set -euo pipefail
-          archive="$PWD/dist/dot-${VERSION}.tar.gz"
-          brew tap-new --no-git local/routes
-          tap="$(brew --repository local/routes)"
-          bash tools/ci/render-route.sh brew pkg/brew/dot.rb "$archive" "file://$archive" >"$tap/Formula/dot.rb"
-          export HOMEBREW_NO_INSTALL_FROM_API=1 HOMEBREW_NO_AUTO_UPDATE=1
-          brew install --build-from-source local/routes/dot
-          brew test local/routes/dot
-          brew audit --strict local/routes/dot
+      # From a local tap, as docs/packaging.md says. The formula's `test do`
+      # block checks the version too.
+      - name: Install the formula as the packaging guide does
+        env:
+          HOMEBREW_NO_INSTALL_FROM_API: "1"
+          HOMEBREW_NO_AUTO_UPDATE: "1"
+        run: bash tools/ci/drill-packager.sh homebrew "$VERSION" "dist/dot-${VERSION}.tar.gz"
       - name: Check the installed version
         run: bash tools/ci/check-route-version.sh homebrew "$VERSION" "$(brew --prefix)/bin/dot" --version
 
   scoop:
     name: Install routes / Scoop
-    needs: archive
+    needs: release
     runs-on: windows-latest
     timeout-minutes: 20
     env:
-      VERSION: ${{ needs.archive.outputs.version }}
+      VERSION: ${{ needs.release.outputs.version }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          name: archives
+          name: release-cli
           path: dist
       - name: Render the manifest for an archive served on localhost
         shell: bash
@@ -141,14 +92,19 @@ jobs:
       - name: Check the installed version
         shell: bash
         run: bash tools/ci/check-route-version.sh scoop "$VERSION" pwsh -NoProfile -Command 'dot --version'
+      # What a bucket does between releases: Scoop's own script reads the
+      # latest published version and rewrites the manifest for it.
+      - name: Let Scoop update the manifest to the latest release
+        shell: bash
+        run: bash tools/ci/check-scoop-update.sh "$(cygpath -u "$USERPROFILE")/scoop/apps/scoop/current/bin/checkver.ps1"
 
   nix:
     name: Install routes / Nix
-    needs: archive
+    needs: release
     runs-on: ubuntu-latest
     timeout-minutes: 20
     env:
-      VERSION: ${{ needs.archive.outputs.version }}
+      VERSION: ${{ needs.release.outputs.version }}
     steps:
       - name: Harden runner (audit mode)
         uses: step-security/harden-runner@2729a7c62761011636927c1fdd6ae297c79cf96c # v2.24.1
@@ -158,20 +114,17 @@ jobs:
         with:
           persist-credentials: false
       - uses: DeterminateSystems/nix-installer-action@3138316df39ed29be04236d7ffc686fa525866aa # v23
-      - name: Check flake outputs
-        run: nix flake check --no-build
-      - name: Build the flake's dot package
-        run: nix build .#dot --print-build-logs
-      - name: Check the installed version
-        run: bash tools/ci/check-route-version.sh nix "$VERSION" ./result/bin/dot --version
+      # `nix flake check` builds the package and uses it (checks.dot).
+      - name: Check, build and run the flake's dot as the packaging guide does
+        run: bash tools/ci/drill-packager.sh nix "$VERSION"
 
   npm:
     name: Install routes / npm
-    needs: archive
+    needs: release
     runs-on: ubuntu-latest
     timeout-minutes: 10
     env:
-      VERSION: ${{ needs.archive.outputs.version }}
+      VERSION: ${{ needs.release.outputs.version }}
     steps:
       - name: Harden runner (audit mode)
         uses: step-security/harden-runner@2729a7c62761011636927c1fdd6ae297c79cf96c # v2.24.1
@@ -200,11 +153,11 @@ jobs:
 
   arch:
     name: Install routes / Arch PKGBUILD
-    needs: archive
+    needs: release
     runs-on: ubuntu-latest
     timeout-minutes: 15
     env:
-      VERSION: ${{ needs.archive.outputs.version }}
+      VERSION: ${{ needs.release.outputs.version }}
     steps:
       - name: Harden runner (audit mode)
         uses: step-security/harden-runner@2729a7c62761011636927c1fdd6ae297c79cf96c # v2.24.1
@@ -215,60 +168,25 @@ jobs:
           persist-credentials: false
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          name: archives
+          name: release-cli
           path: dist
-      - name: Render PKGBUILD, generate .SRCINFO, and lint with namcap
+      # In the container: the template refuses the archive, the rendered
+      # PKGBUILD builds, namcap finds no error, and the package installs with
+      # its dependencies from pacman, runs, and leaves nothing behind.
+      - name: Build, lint, install, use and remove the package
         run: |
           set -euo pipefail
-          sha="$(sha256sum "dist/dot-${VERSION}.tar.gz" | awk '{print $1}')"
-          mkdir -p "$RUNNER_TEMP/aur"
-          cp pkg/aur/PKGBUILD "$RUNNER_TEMP/aur/PKGBUILD"
-          sed -i "s/^pkgver=.*/pkgver=${VERSION}/" "$RUNNER_TEMP/aur/PKGBUILD"
-          sed -i "s/^sha256sums=(.*)$/sha256sums=('${sha}')/" "$RUNNER_TEMP/aur/PKGBUILD"
-          if grep -q "SKIP" "$RUNNER_TEMP/aur/PKGBUILD"; then
-            echo "::error::PKGBUILD still contains SKIP checksum"
-            exit 1
-          fi
-          docker run --rm -v "$RUNNER_TEMP/aur:/work" -w /work archlinux/archlinux:base-devel \
-            bash -c "pacman -Sy --noconfirm --needed namcap && useradd -m builder && chown -R builder:builder /work && su builder -c 'cd /work && makepkg --printsrcinfo > .SRCINFO && namcap PKGBUILD'"
+          docker run --rm -v "$PWD:/src:ro" \
+            archlinux:base-devel@sha256:754e5935939a70ad97ee24578ecab61bd0d04575d9d6ad0a4063bda57c825d36 \
+            bash /src/tools/ci/drill-packager.sh arch "$VERSION" "/src/dist/dot-${VERSION}.tar.gz"
 
-  deb:
-    name: Install routes / Debian .deb
-    needs: archive
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    env:
-      VERSION: ${{ needs.archive.outputs.version }}
-    steps:
-      - name: Harden runner (audit mode)
-        uses: step-security/harden-runner@2729a7c62761011636927c1fdd6ae297c79cf96c # v2.24.1
-        with:
-          egress-policy: audit
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          name: archives
-          path: dist
-      - name: Build, install, verify, and remove .deb package
-        run: |
-          set -euo pipefail
-          tar -xzf "dist/dot-${VERSION}.tar.gz" -C "$RUNNER_TEMP"
-          deb="$(bash pkg/deb/build-deb.sh --source "$RUNNER_TEMP/dot-${VERSION}" --version "$VERSION" --output "$RUNNER_TEMP/deb")"
-          dpkg-deb --info "$deb"
-          sudo dpkg -i "$deb"
-          bash tools/ci/check-route-version.sh deb "$VERSION" /usr/bin/dot --version
-          sudo dpkg -r dotfiles-cli
-          test ! -e /usr/bin/dot
-
-  rpm:
-    name: Install routes / Fedora .rpm
-    needs: archive
+  lint-packages:
+    name: Install routes / lint .deb and .rpm
+    needs: release
     runs-on: ubuntu-latest
     timeout-minutes: 15
     env:
-      VERSION: ${{ needs.archive.outputs.version }}
+      VERSION: ${{ needs.release.outputs.version }}
     steps:
       - name: Harden runner (audit mode)
         uses: step-security/harden-runner@2729a7c62761011636927c1fdd6ae297c79cf96c # v2.24.1
@@ -279,26 +197,142 @@ jobs:
           persist-credentials: false
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          name: archives
+          name: release-cli
           path: dist
-      - name: Build, lint, install, verify, and remove .rpm package
+      - name: lintian (errors fail)
         run: |
           set -euo pipefail
-          docker run --rm -e VERSION="$VERSION" -v "$PWD:/src:ro" -w /tmp fedora:41@sha256:f1a3fab47bcb3c3ddf3135d5ee7ba8b7b25f2e809a47440936212a3a50957f3d bash -euo pipefail -c '
-            dnf install -y -q rpm-build rpmlint make
-            rpm_file="$(bash /src/pkg/rpm/build-rpm.sh --archive "/src/dist/dot-${VERSION}.tar.gz" --version "$VERSION" --output /tmp/rpm)"
-            rpmlint --strict -r /src/pkg/rpm/dot.rpmlintrc /src/pkg/rpm/dot.spec "$rpm_file"
-            rpm -ivh --nodeps "$rpm_file"
-            /usr/bin/dot --version | grep -F "$VERSION"
-            rpm -e dotfiles-cli
-            test ! -e /usr/bin/dot
+          docker run --rm -e VERSION -v "$PWD:/src:ro" \
+            debian:13@sha256:db311a288aef4e4e0a3c2c1de9a948150774c7a16ac449fc117c899faff8902c bash -euo pipefail -c '
+            apt-get update -qq
+            apt-get install -y -qq --no-install-recommends lintian >/dev/null
+            lintian --allow-root --fail-on error "/src/dist/dotfiles-cli_${VERSION}_all.deb"
           '
+      - name: rpmlint (strict)
+        run: |
+          set -euo pipefail
+          docker run --rm -e VERSION -v "$PWD:/src:ro" \
+            fedora:45@sha256:a7d72ba2745b100a3351087472e5ee7b2450af7cf331e7673007e3817612839c bash -euo pipefail -c '
+            dnf install -y -q rpmlint >/dev/null
+            rpmlint --strict -r /src/pkg/rpm/dot.rpmlintrc /src/pkg/rpm/dot.spec "/src/dist/dotfiles-cli-${VERSION}-1.noarch.rpm"
+          '
+
+  # The package the release publishes, on a system that has nothing but the
+  # distribution: apt or dnf must find every dependency.
+  package:
+    name: Install routes / ${{ matrix.name }}
+    needs: release
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: .deb on Ubuntu 22.04
+            image: ubuntu:22.04@sha256:f8094bc50f643efc04935a4bc01e4050c7e117cfaefc6653c8215aa876f7762f
+            type: deb
+          - name: .deb on Ubuntu 24.04
+            image: ubuntu:24.04@sha256:541f4bc68ba6724c7bbf055e3f8e9fd1be134f690a5521a22e7904249ed82f09
+            type: deb
+          - name: .deb on Debian 12
+            image: debian:12@sha256:b67460dbc208490b4a9bc304fbf64bdbba683ac535343686e2fe5639eeffd9e6
+            type: deb
+          - name: .deb on Debian 13
+            image: debian:13@sha256:db311a288aef4e4e0a3c2c1de9a948150774c7a16ac449fc117c899faff8902c
+            type: deb
+          - name: .rpm on Fedora 45
+            image: fedora:45@sha256:a7d72ba2745b100a3351087472e5ee7b2450af7cf331e7673007e3817612839c
+            type: rpm
+          - name: .rpm on Alma 9
+            image: almalinux:9@sha256:02df05719ef287ebd0df0a1eedb9172a00bd70703aed7b25660e426b8e0d6047
+            type: rpm
+          - name: .rpm on Alma 10
+            image: almalinux:10@sha256:ccf217024b3d5e268cc208d1edb384a1edee6359370cf6ea1ecbc42254e57375
+            type: rpm
+    env:
+      VERSION: ${{ needs.release.outputs.version }}
+      IMAGE: ${{ matrix.image }}
+      TYPE: ${{ matrix.type }}
+    steps:
+      - name: Harden runner (audit mode)
+        uses: step-security/harden-runner@2729a7c62761011636927c1fdd6ae297c79cf96c # v2.24.1
+        with:
+          egress-policy: audit
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: release-cli
+          path: dist
+      - name: Install, use and remove the package in a clean container
+        run: |
+          set -euo pipefail
+          package="dotfiles-cli_${VERSION}_all.deb"
+          [[ "$TYPE" == deb ]] || package="dotfiles-cli-${VERSION}-1.noarch.rpm"
+          docker run --rm -v "$PWD:/src:ro" "$IMAGE" \
+            bash /src/tools/ci/package-smoke.sh "/src/dist/$package" "$VERSION"
+
+  # docs/packaging.md as written (P1.23). The other legs follow it for their
+  # own systems; test_drill_packager.sh fails on a command with no leg.
+  packaging-guide:
+    name: Install routes / packaging guide
+    needs: release
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      attestations: read   # gh attestation verify, on the published release
+    env:
+      VERSION: ${{ needs.release.outputs.version }}
+    steps:
+      - name: Harden runner (audit mode)
+        uses: step-security/harden-runner@2729a7c62761011636927c1fdd6ae297c79cf96c # v2.24.1
+        with:
+          egress-policy: audit
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: release-cli
+          path: dist
+      - name: From the release tarball, and from a checkout
+        run: |
+          set -euo pipefail
+          for system in archive checkout; do
+            bash tools/ci/drill-packager.sh "$system" "$VERSION" "dist/dot-${VERSION}.tar.gz"
+          done
+      - name: The .deb and the .rpm
+        run: |
+          set -euo pipefail
+          drill="bash /src/tools/ci/drill-packager.sh"
+          docker run --rm -v "$PWD:/src:ro" \
+            debian:13@sha256:db311a288aef4e4e0a3c2c1de9a948150774c7a16ac449fc117c899faff8902c \
+            bash -c "apt-get update -qq && $drill debian $VERSION /src/dist/dot-$VERSION.tar.gz"
+          docker run --rm -v "$PWD:/src:ro" \
+            fedora:45@sha256:a7d72ba2745b100a3351087472e5ee7b2450af7cf331e7673007e3817612839c \
+            bash -c "$drill fedora $VERSION /src/dist/dot-$VERSION.tar.gz"
+      - name: Install Cosign
+        uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
+        with:
+          cosign-release: v2.4.1
+      # This version is not published yet, so the last one that is.
+      - name: Verifying a download
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          tag="$(gh release view --repo "$REPO" --json tagName --jq .tagName)"
+          git fetch -q --depth 1 origin "refs/tags/$tag:refs/tags/$tag"
+          bash tools/ci/drill-packager.sh release "${tag#v}"
 
   # The rows of docs/MINIMUM-TOOLCHAIN.md that no runner image covers: the
   # versions the table claims, the release archive, and the zsh prompt.
   distro:
     name: Install routes / ${{ matrix.name }}
-    needs: archive
+    needs: release
     runs-on: ubuntu-latest
     timeout-minutes: 10
     strategy:
@@ -321,7 +355,7 @@ jobs:
             image: almalinux:10@sha256:ccf217024b3d5e268cc208d1edb384a1edee6359370cf6ea1ecbc42254e57375
             versions: bash=5.2 zsh=5.9 git=2.5
     env:
-      VERSION: ${{ needs.archive.outputs.version }}
+      VERSION: ${{ needs.release.outputs.version }}
       IMAGE: ${{ matrix.image }}
       VERSIONS: ${{ matrix.versions }}
     steps:
@@ -334,7 +368,7 @@ jobs:
           persist-credentials: false
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          name: archives
+          name: release-cli
           path: dist
       - name: Check the versions, the installed release and the prompt
         run: |

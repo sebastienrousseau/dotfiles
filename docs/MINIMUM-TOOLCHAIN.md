@@ -51,8 +51,8 @@ proves it.
 | Debian 13 (trixie) | 5.2 | 5.9 | 2.47 | Yes | **Yes**: `install-routes.yml` installs and runs the release in `debian:13` |
 | RHEL 9 / Rocky 9 / Alma 9 | 5.1 | 5.8 | 2.43 | Yes | **Yes**: `install-routes.yml` installs and runs the release in `almalinux:9` |
 | RHEL 10 / Rocky 10 / Alma 10 | 5.2 | 5.9 | 2.47 | Yes | **Yes**: `install-routes.yml` installs and runs the release in `almalinux:10` |
-| Fedora 41+ | 5.2 | 5.9 | 2.47 | Yes | **Yes** — `install-routes.yml` builds, `rpmlint`s, installs, runs, and removes the `.rpm` in `fedora:41` |
-| Arch Linux (rolling) | current | current | current | Yes | **Yes** — `install-routes.yml` renders `PKGBUILD`, generates `.SRCINFO`, and lints with `namcap` in `archlinux:base-devel` |
+| Fedora 41+ | 5.2 | 5.9 | 2.47 | Yes | **Fedora 45**: `install-routes.yml` lints the `.rpm` strictly, and installs it with `dnf`, runs and removes it in `fedora:45` |
+| Arch Linux (rolling) | current | current | current | Yes | **Yes**: `install-routes.yml` builds the AUR package, lints it with `namcap`, and installs it with `pacman`, runs and removes it in `archlinux:base-devel` |
 | Alpine (musl, busybox ash) | — | — | 2.45 | **No** — bash is not installed by default and `install.sh` requires it | No |
 | macOS 15+, stock `/bin/bash` | **3.2.57** | 5.9 | 2.39+ (Xcode) | Yes — this is why the CLI floor is 3.2 | **Yes** — `macos-latest`, `macos-15` |
 | macOS + Homebrew bash | 5.3 | 5.9 | 2.5x | Yes | Yes (same runners, Homebrew bash present) |

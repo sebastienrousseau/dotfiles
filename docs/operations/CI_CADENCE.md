@@ -54,6 +54,7 @@ trigger is path-filtered.
 | `fuzz.yml` | push `main`, PR (paths), dispatch | — | Native Go fuzz harnesses. |
 | `govulncheck.yml` | PR (paths), push `main`, schedule, dispatch | Mon 06:17 (weekly) | Go vulnerability database changes without a code change. |
 | `install-fuzz.yml` | schedule, dispatch, PR (paths) | Mon 03:00 (weekly) | `install.sh` argument fuzzing; weekly plus PRs that touch the installer. |
+| `install-routes.yml` | PR of a `feat/v*` branch (called by `ci-enforced.yml`), dispatch | — | Builds the release and installs it by every route before the release can merge. |
 | `manual-publish.yml` | push `main` (paths), PR (paths), release published, dispatch | — | Builds the manual on change; attaches it to each published Release. |
 | `mcp-server-test.yml` | push `main` (paths), PR (paths) | — | Go tests for the MCP server, only when its code changes. |
 | `mutation-nightly.yml` | schedule + dispatch | **Daily 03:17** | Scores the core scripts' mutation coverage every night (the PR gate scores only changed lines), against a 90% floor. |
@@ -61,13 +62,14 @@ trigger is path-filtered.
 | `npm-publish.yml` | release published, dispatch | — | Publishes the npm package for each Release. |
 | `pages.yml` | push `main` (paths), dispatch | — | Deploys the docs site when its sources change. |
 | `perf-baseline.yml` | PR (called by `ci-enforced.yml`), schedule, push `feat/**` (paths), dispatch | Sun 03:00 (weekly) | Weekly run records the baseline; per-commit runs on feature branches catch startup regressions early. |
-| `policy-bundle-release.yml` | dispatch | — | Manual only: packages a policy bundle at a given version. |
+| `policy-bundle-release.yml` | dispatch | — | Manual only: packages a policy bundle at a given version; attests it when `dry_run` is off. |
 | `pre-commit.yml` | PR, push `main`, merge queue | — | The pre-commit hooks, in CI. |
 | `regression-trace-audit.yml` | schedule + dispatch | Mon 05:00 (weekly) | Checks every `# Regression for: GH-NNN` reference still resolves to a real issue; runs after Dependabot. |
-| `release-attestation-check.yml` | schedule + dispatch | Mon 07:00 (weekly) | Checks the latest Release still carries its attestation bundle, and that dot-top, dotfiles.github.io and dotfiles.io are at the same release. |
+| `release-attestation-check.yml` | release published, schedule, dispatch | Mon 07:00 (weekly) | Downloads the latest Release and verifies it: immutable, checksums, signatures and provenance of every file. The weekly run also checks that dot-top, dotfiles.github.io and dotfiles.io are at the same release. |
 | `release-distribute-aur.yml`, `-homebrew.yml`, `-scoop.yml` | release published, dispatch | — | Publish each Release to its channel. |
 | `release-install-smoke.yml` | release published, dispatch | — | Clean install of each published Release. |
-| `release-package-dot.yml` | dispatch | — | Builds the release archives; never scheduled. |
+| `release-build.yml` | called by `release-package-dot.yml` and `install-routes.yml` | — | Builds the release files, twice, and starts the Go helpers on six systems. |
+| `release-package-dot.yml` | dispatch | — | Signs and publishes what `release-build.yml` builds; never scheduled. |
 | `reliability-gate.yml` | PR, push `main`, dispatch | — | Reliability audit on every PR; no scheduled cadence. |
 | `reusable-*.yml` (×7) | `workflow_call` | — | Called by other workflows; not directly triggered. |
 | `rust.yml` | push `main` (paths), PR (paths), dispatch | — | Rust `dot-sys` build and tests, only when that code changes. |

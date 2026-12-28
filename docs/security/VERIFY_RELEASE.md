@@ -44,7 +44,7 @@ gh release download "$TAG" --repo "$REPO" \
 cosign verify-blob \
   --certificate dotfiles-sbom.spdx.json.pem \
   --signature  dotfiles-sbom.spdx.json.sig \
-  --certificate-identity-regexp "^https://github.com/$REPO/" \
+  --certificate-identity "https://github.com/$REPO/.github/workflows/security-release.yml@refs/tags/$TAG" \
   --certificate-oidc-issuer https://token.actions.githubusercontent.com \
   dotfiles-sbom.spdx.json
 
@@ -59,7 +59,7 @@ slsa-verifier verify-artifact dotfiles-sbom.spdx.json \
 cosign verify-blob \
   --certificate ALL_SHA256SUMS.pem \
   --signature  ALL_SHA256SUMS.sig \
-  --certificate-identity-regexp "^https://github.com/$REPO/" \
+  --certificate-identity "https://github.com/$REPO/.github/workflows/security-release.yml@refs/tags/$TAG" \
   --certificate-oidc-issuer https://token.actions.githubusercontent.com \
   ALL_SHA256SUMS
 
@@ -92,8 +92,8 @@ binary from <https://github.com/slsa-framework/slsa-verifier/releases>
 
 ### `cosign verify-blob` succeeds
 
-- The SBOM was signed by a workflow run **on this repository** (the
-  `--certificate-identity-regexp` enforces it).
+- The SBOM was signed by this repository's `security-release.yml`, run
+  **on that tag** (the `--certificate-identity` enforces it).
 - The signing OIDC token was issued by **GitHub Actions** (the
   `--certificate-oidc-issuer` enforces it).
 - The signature is recorded in the **Rekor public transparency log**
@@ -152,7 +152,7 @@ verify-dot-release() {
     && cosign verify-blob \
       --certificate dotfiles-sbom.spdx.json.pem \
       --signature  dotfiles-sbom.spdx.json.sig \
-      --certificate-identity-regexp '^https://github.com/sebastienrousseau/dotfiles/' \
+      --certificate-identity "https://github.com/sebastienrousseau/dotfiles/.github/workflows/security-release.yml@refs/tags/$tag" \
       --certificate-oidc-issuer https://token.actions.githubusercontent.com \
       dotfiles-sbom.spdx.json \
     && slsa-verifier verify-artifact dotfiles-sbom.spdx.json \

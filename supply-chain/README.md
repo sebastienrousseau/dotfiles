@@ -85,9 +85,13 @@ Stated plainly, because the gaps matter more than the coverage:
   `cargo-vet`-style register of "someone read this code". The controls
   above establish *immutability and provenance*, not trustworthiness
   of the upstream author.
-- **No reproducible-builds verification.** Release archives are built
-  deterministically, but no diffoscope comparison of two independent
-  rebuilds runs in CI, so this is not a reproducible-builds claim.
+- **Reproducible by us, not yet by anyone else.** CI builds every release
+  twice with the release's own scripts, on two machines and in two folders,
+  and fails unless the archives, the installer, the `.deb`, the `.rpm` and the
+  Go helpers are byte for byte the same (`release-build.yml`,
+  `tools/ci/compare-release-builds.sh`). Both builds use GitHub's runners and
+  the same day's distribution packages; no independent party rebuilds a
+  release. The SBOMs record when they were made and are not reproducible.
 - **No runtime dependency pinning for the user's machine.** `dot`
   invokes chezmoi, git and optional tools from the user's `PATH`. The
   floors are documented in
