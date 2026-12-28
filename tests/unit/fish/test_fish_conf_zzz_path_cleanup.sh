@@ -20,15 +20,6 @@ else
   printf '%b\n' "  ${RED}✗${NC} $CURRENT_TEST: should not be empty"
 fi
 
-test_start "fish_conf_zzz_path_cleanup_no_bash_syntax"
-if ! grep -qE '^\s*(if \[\[|then$|fi$|esac$|done$)' "$CONF_FILE" 2>/dev/null; then
-  ((TESTS_PASSED++))
-  printf '%b\n' "  ${GREEN}✓${NC} $CURRENT_TEST: no bash syntax"
-else
-  ((TESTS_FAILED++))
-  printf '%b\n' "  ${RED}✗${NC} $CURRENT_TEST: contains bash syntax"
-fi
-
 # Duplicates collapse to their first position and missing directories go;
 # the result must still be exported to child processes.
 test_start "fish_conf_zzz_path_cleanup_dedup_logic"

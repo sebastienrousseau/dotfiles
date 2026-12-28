@@ -25,11 +25,6 @@ echo "Testing dot CLI entry point..."
 test_start "dot_cli_exists"
 assert_file_exists "$DOT_CLI" "executable_dot should exist"
 
-# Test: dot CLI has valid bash syntax
-test_start "dot_cli_syntax"
-bash -n "$DOT_CLI"
-assert_equals 0 $? "bin/dot should pass bash -n syntax check"
-
 # Test: dot --help shows onboarding overview
 test_start "dot_cli_help"
 output=$(bash "$DOT_CLI" help 2>&1) || true
@@ -92,6 +87,7 @@ while IFS= read -r line; do
   [[ "$line" =~ ^\ \ dot\ ([a-z][a-z\ -]*[a-z])\ \ + ]] && help_cmds+=("${BASH_REMATCH[1]}")
 done <<<"$help_output"
 missing_handlers=0
+ROUTES="$(<"$REPO_ROOT/lib/dot/data/routes.txt")"
 for cmd in "${help_cmds[@]}"; do
   legacy="$(awk -F'|' -v k="$cmd" '$1 == "cmd" && $2 == k { print $3; exit }' "$REPO_ROOT/lib/dot/data/commands.txt")"
   [[ -n "$legacy" ]] || continue
@@ -102,7 +98,7 @@ for cmd in "${help_cmds[@]}"; do
       echo "    WARNING: help lists '$cmd' but its entry $entry is missing"
       missing_handlers=$((missing_handlers + 1))
     fi
-  elif ! grep -q "^${legacy%% *}|" "$REPO_ROOT/lib/dot/data/routes.txt"; then
+  elif [[ $'\n'"$ROUTES" != *$'\n'"${legacy%% *}|"* ]]; then
     echo "    WARNING: help lists '$cmd' but its route '${legacy%% *}' has no handler"
     missing_handlers=$((missing_handlers + 1))
   fi

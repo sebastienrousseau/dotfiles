@@ -236,7 +236,7 @@ test_fm_fleet_namespace_set() {
   fm_run_bin "$repo/bin/dot" fleet namespace
   fm_expect_out "fm-engineering"
   test_start "fm_fleet_namespace_set_did_not_touch_the_checkout"
-  if grep -q 'fm-engineering' "$REPO_ROOT/defaults/.chezmoidata.toml" 2>/dev/null; then
+  if [[ "$(<"$REPO_ROOT/defaults/.chezmoidata.toml")" == *fm-engineering* ]]; then
     fm_fail "the real checkout was modified"
   else
     fm_pass "checkout untouched"

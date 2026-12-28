@@ -52,6 +52,28 @@ done
 ((${#bad[@]})) && printf '    %s\n' ${bad[@]+"${bad[@]}"}
 assert_equals "0" "${#bad[@]}" "every bash script parses (bash -n)"
 
+# The alias, function and path files have no shebang: a profile sources them.
+FRAGMENTS=()
+while IFS= read -r f; do
+  FRAGMENTS+=("$f")
+done < <(cd "$REPO_ROOT" && git ls-files 'defaults/.chezmoitemplates/*.sh' 'plugins/*.sh' 'benches/*.sh' | sort -u)
+
+test_start "hygiene_fragments_parse"
+bad=()
+for f in ${FRAGMENTS[@]+"${FRAGMENTS[@]}"}; do
+  bash -n "$REPO_ROOT/$f" 2>/dev/null || bad+=("$f")
+done
+((${#bad[@]})) && printf '    %s\n' ${bad[@]+"${bad[@]}"}
+assert_equals "0" "${#bad[@]}" "every file a shell sources parses (${#FRAGMENTS[@]} files)"
+
+test_start "hygiene_fragments_found"
+assert_true '[[ ${#FRAGMENTS[@]} -gt 200 ]]' "and there are enough of them (${#FRAGMENTS[@]})"
+
+test_start "hygiene_no_home_of_one_person"
+named="$(cd "$REPO_ROOT" && git grep -nE '"/(home|Users)/[a-z]+' -- '*.sh' 'bin/*' 'defaults/dot_local/bin/*' ':!tests' ':!tools/ci')"
+[[ -z "$named" ]] || printf '    %s\n' "$named"
+assert_equals "" "$named" "no script names one person's home folder"
+
 test_start "hygiene_extensionless_shellcheck"
 if command -v shellcheck >/dev/null 2>&1; then
   targets=()

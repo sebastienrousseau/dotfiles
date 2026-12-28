@@ -7,6 +7,7 @@
 # SC2030/SC2031: subshell env overrides (HOME, XDG_*) are intentional
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+REPO_ROOT="${REPO_ROOT:-$(cd "$SCRIPT_DIR/../.." && pwd)}"
 source "$SCRIPT_DIR/../framework/assertions.sh"
 
 ROLLBACK_SCRIPT="$REPO_ROOT/scripts/ops/rollback.sh"
@@ -23,15 +24,6 @@ if [[ -x "$ROLLBACK_SCRIPT" ]]; then
 else
   ((TESTS_FAILED++))
   printf '%b\n' "  ${RED}✗${NC} $CURRENT_TEST: rollback.sh should be executable"
-fi
-
-test_start "rollback_script_strict_mode"
-if grep -q 'set -euo pipefail' "$ROLLBACK_SCRIPT"; then
-  ((TESTS_PASSED++))
-  printf '%b\n' "  ${GREEN}✓${NC} $CURRENT_TEST: rollback.sh uses strict mode"
-else
-  ((TESTS_FAILED++))
-  printf '%b\n' "  ${RED}✗${NC} $CURRENT_TEST: rollback.sh should use set -euo pipefail"
 fi
 
 # ── Help and usage ──────────────────────────────────────────────

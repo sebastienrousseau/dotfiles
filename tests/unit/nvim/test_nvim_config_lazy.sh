@@ -35,13 +35,4 @@ else
   printf '%b\n' "  ${GREEN}✓${NC} $CURRENT_TEST: luacheck not available (skipped)"
 fi
 
-test_start "nvim_lazy_bootstraps_lazyvim"
-if grep -q 'lazy\.nvim\|folke/lazy' "$TARGET" 2>/dev/null; then
-  ((TESTS_PASSED++))
-  printf '%b\n' "  ${GREEN}✓${NC} $CURRENT_TEST: bootstraps lazy.nvim"
-else
-  ((TESTS_FAILED++))
-  printf '%b\n' "  ${RED}✗${NC} $CURRENT_TEST: should bootstrap lazy.nvim"
-fi
-
 echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"

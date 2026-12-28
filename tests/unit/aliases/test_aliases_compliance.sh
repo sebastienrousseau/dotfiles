@@ -25,15 +25,6 @@ else
   printf '%b\n' "  ${RED}✗${NC} $CURRENT_TEST: $invalid invalid"
 fi
 
-test_start "alias_no_hardcoded_paths"
-if grep -rqE '"/home/[a-z]+' "$ALIASES_DIR" 2>/dev/null; then
-  ((TESTS_FAILED++))
-  printf '%b\n' "  ${RED}✗${NC} $CURRENT_TEST"
-else
-  ((TESTS_PASSED++))
-  printf '%b\n' "  ${GREEN}✓${NC} $CURRENT_TEST"
-fi
-
 # audit_fn (dot-audit, aliases/compliance/compliance.aliases.sh) shows the
 # logs dot actually writes, every domain's
 # $XDG_STATE_HOME/dot/<domain>/log.jsonl (log.v1) merged in time order, and

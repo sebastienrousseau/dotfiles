@@ -11,24 +11,6 @@ ALIAS_FILE="$REPO_ROOT/defaults/.chezmoitemplates/aliases/security/immutability.
 test_start "security_immutability_file_exists"
 assert_file_exists "$ALIAS_FILE" "immutability.aliases.sh should exist"
 
-test_start "security_immutability_valid_syntax"
-if bash -n "$ALIAS_FILE" 2>/dev/null; then
-  ((TESTS_PASSED++))
-  printf '%b\n' "  ${GREEN}✓${NC} $CURRENT_TEST: valid syntax"
-else
-  ((TESTS_FAILED++))
-  printf '%b\n' "  ${RED}✗${NC} $CURRENT_TEST: syntax error"
-fi
-
-test_start "security_immutability_defines_content"
-if grep -qE 'alias |function ' "$ALIAS_FILE" 2>/dev/null; then
-  ((TESTS_PASSED++))
-  printf '%b\n' "  ${GREEN}✓${NC} $CURRENT_TEST: defines aliases or functions"
-else
-  ((TESTS_FAILED++))
-  printf '%b\n' "  ${RED}✗${NC} $CURRENT_TEST: should define aliases"
-fi
-
 # lock_alias <relative-script-path>: the lock-configs alias a bash shell
 # gets when the script exists at that path under a sandbox HOME.
 lock_alias() {

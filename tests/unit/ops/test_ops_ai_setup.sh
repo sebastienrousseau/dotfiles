@@ -16,15 +16,6 @@ cov_setup_sandbox
 test_start "ai_setup_exists"
 assert_file_exists "$TEST_SCRIPT" "ai-setup.sh should exist"
 
-test_start "ai_setup_syntax"
-if bash -n "$TEST_SCRIPT" 2>/dev/null; then
-  ((TESTS_PASSED++))
-  printf '%b\n' "  ${GREEN}✓${NC} $CURRENT_TEST: valid syntax"
-else
-  ((TESTS_FAILED++))
-  printf '%b\n' "  ${RED}✗${NC} $CURRENT_TEST: syntax error"
-fi
-
 # Without a terminal, a --version probe runs and a login is skipped. No
 # shipped tool needs a separate login today, so a copy of the script runs
 # beside roster data that gives crush one.

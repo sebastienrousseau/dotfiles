@@ -26,6 +26,7 @@ import argparse
 import json
 import os
 import random
+import shlex
 import statistics
 import subprocess
 import sys
@@ -39,9 +40,7 @@ CAP = 4.0
 
 def spawn_once() -> float:
     """Milliseconds to start a bash that runs one command substitution."""
-    t0 = time.perf_counter()
-    subprocess.run(SPAWN, check=True, capture_output=True)
-    return (time.perf_counter() - t0) * 1000.0
+    return time_argv(SPAWN)
 
 
 def runner_factor(spawns: list[float]) -> float:
@@ -62,14 +61,19 @@ def bootstrap_ci(samples: list[float], resamples: int = 1000, seed: int = 42) ->
     return (medians[int(0.025 * resamples)], medians[int(0.975 * resamples)])
 
 
-def time_once(cmd: str) -> float:
-    """Execute cmd via bash -c and return elapsed milliseconds; raise on non-zero exit."""
+def time_argv(argv: list[str]) -> float:
+    """Run argv and return elapsed milliseconds; raise on non-zero exit."""
     t0 = time.perf_counter()
-    proc = subprocess.run(["bash", "-c", cmd], capture_output=True, text=True, check=False)
+    proc = subprocess.run(argv, capture_output=True, text=True, check=False)
     elapsed_ms = (time.perf_counter() - t0) * 1000.0
     if proc.returncode != 0:
-        raise RuntimeError(f"command exited {proc.returncode}: {cmd}\n{proc.stderr.strip()}")
+        raise RuntimeError(f"command exited {proc.returncode}: {argv}\n{proc.stderr.strip()}")
     return elapsed_ms
+
+
+def time_once(cmd: str) -> float:
+    """Milliseconds that cmd takes in a bash -c."""
+    return time_argv(["bash", "-c", cmd])
 
 
 def evaluate(
@@ -141,11 +145,14 @@ def cmd_compare(args: argparse.Namespace) -> int:
 
 
 def cmd_measure(args: argparse.Namespace) -> int:
-    time_once(args.cmd)
+    # Started directly, as a shell starts it: a bash -c around it adds a second
+    # start, 4 to 6 ms on a Mac.
+    argv = shlex.split(args.cmd)
+    time_argv(argv)
     spawns, samples = [], []
     for _ in range(args.iters):
         spawns.append(spawn_once())
-        samples.append(time_once(args.cmd))
+        samples.append(time_argv(argv))
     median = round(statistics.median(samples), 2)
     ci95 = [round(x, 2) for x in bootstrap_ci(samples)]
     factor = runner_factor(spawns)

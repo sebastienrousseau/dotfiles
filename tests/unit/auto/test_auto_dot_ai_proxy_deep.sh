@@ -15,15 +15,6 @@ PROXY="$REPO_ROOT/defaults/dot_local/bin/executable_dot-ai-proxy"
 test_start "dot_ai_proxy_exists"
 assert_file_exists "$PROXY" "dot-ai-proxy should exist"
 
-test_start "dot_ai_proxy_syntax"
-if bash -n "$PROXY" 2>/dev/null; then
-  ((TESTS_PASSED++)) || true
-  printf '%b\n' "  ${GREEN}✓${NC} $CURRENT_TEST"
-else
-  ((TESTS_FAILED++)) || true
-  printf '%b\n' "  ${RED}✗${NC} $CURRENT_TEST"
-fi
-
 test_start "dot_ai_proxy_deep_branches_execute"
 proxy_tmp="${DOTFILES_COV_TMPDIR:-${TMPDIR:-/tmp}/dotfiles-proxy-test.$$}/proxy-deep"
 mkdir -p "$proxy_tmp/bin" "$proxy_tmp/home" "$proxy_tmp/state" "$proxy_tmp/config"

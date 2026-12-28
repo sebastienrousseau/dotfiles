@@ -35,13 +35,4 @@ else
   printf '%b\n' "  ${GREEN}✓${NC} $CURRENT_TEST: luacheck not available (skipped)"
 fi
 
-test_start "nvim_plugin_lsp_configures_servers"
-if grep -q 'neovim/nvim-lspconfig\|lspconfig\|mason' "$TARGET" 2>/dev/null; then
-  ((TESTS_PASSED++))
-  printf '%b\n' "  ${GREEN}✓${NC} $CURRENT_TEST: configures LSP servers"
-else
-  ((TESTS_FAILED++))
-  printf '%b\n' "  ${RED}✗${NC} $CURRENT_TEST: should configure LSP servers"
-fi
-
 echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"

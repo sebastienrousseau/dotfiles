@@ -18,15 +18,6 @@ cov_setup_sandbox
 test_start "script_exists"
 assert_file_exists "$SCRIPT_FILE" "tools/ci/check-regression-traceability.sh must exist"
 
-test_start "script_valid_syntax"
-if bash -n "$SCRIPT_FILE" 2>/dev/null; then
-  ((TESTS_PASSED++)) || true
-  printf '%b\n' "  ${GREEN}✓${NC} $CURRENT_TEST"
-else
-  ((TESTS_FAILED++)) || true
-  printf '%b\n' "  ${RED}✗${NC} $CURRENT_TEST"
-fi
-
 test_start "passes_on_repo_regression_suites"
 bash "$SCRIPT_FILE" >/dev/null 2>&1
 assert_equals 0 $? "check-regression-traceability.sh passes on repository"

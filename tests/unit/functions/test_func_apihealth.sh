@@ -15,24 +15,6 @@ cov_setup_sandbox
 test_start "func_file_exists"
 assert_file_exists "$FUNC_FILE" "apihealth.sh should exist"
 
-test_start "func_valid_syntax"
-if bash -n "$FUNC_FILE" 2>/dev/null; then
-  ((TESTS_PASSED++))
-  printf '%b\n' "  ${GREEN}✓${NC} $CURRENT_TEST"
-else
-  ((TESTS_FAILED++))
-  printf '%b\n' "  ${RED}✗${NC} $CURRENT_TEST"
-fi
-
-test_start "func_defines_function"
-if grep -qE '^[a-z_]+\(\)\s*\{' "$FUNC_FILE" 2>/dev/null; then
-  ((TESTS_PASSED++))
-  printf '%b\n' "  ${GREEN}✓${NC} $CURRENT_TEST"
-else
-  ((TESTS_FAILED++))
-  printf '%b\n' "  ${RED}✗${NC} $CURRENT_TEST"
-fi
-
 test_start "apihealth_deep_branches_execute"
 apihealth_tmp="$DOTFILES_COV_TMPDIR/apihealth-deep"
 mkdir -p "$apihealth_tmp/bin"

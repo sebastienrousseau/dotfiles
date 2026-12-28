@@ -76,32 +76,6 @@ else
   printf '%b\n' "  ${RED}✗${NC} $CURRENT_TEST: install.sh should be executable"
 fi
 
-test_start "install_script_syntax"
-if bash -n "$REPO_ROOT/install.sh" 2>/dev/null; then
-  ((TESTS_PASSED++))
-  printf '%b\n' "  ${GREEN}✓${NC} $CURRENT_TEST: install.sh has valid bash syntax"
-else
-  ((TESTS_FAILED++))
-  printf '%b\n' "  ${RED}✗${NC} $CURRENT_TEST: install.sh has syntax errors"
-fi
-
-# ── Bootstrap script must use /main/ ─────────────────────────────
-
-test_start "bootstrap_url_consistency"
-bootstrap="$REPO_ROOT/bin/dot-bootstrap"
-if [[ -f "$bootstrap" ]]; then
-  if grep -q 'raw.githubusercontent.com/sebastienrousseau/dotfiles/main/' "$bootstrap"; then
-    ((TESTS_PASSED++))
-    printf '%b\n' "  ${GREEN}✓${NC} $CURRENT_TEST: bootstrap uses /main/ branch URL"
-  else
-    ((TESTS_FAILED++))
-    printf '%b\n' "  ${RED}✗${NC} $CURRENT_TEST: bootstrap should reference /main/ branch"
-  fi
-else
-  ((TESTS_PASSED++))
-  printf '%b\n' "  ${GREEN}✓${NC} $CURRENT_TEST: skipped (bootstrap not found)"
-fi
-
 # ── Summary ──────────────────────────────────────────────────────
 echo ""
 echo "Install URL integration tests completed."

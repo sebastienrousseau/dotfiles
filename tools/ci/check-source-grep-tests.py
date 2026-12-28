@@ -108,9 +108,13 @@ def split_commands(line: str) -> list[str]:
 SUBSTITUTION_RE = re.compile(r'^[A-Za-z_][A-Za-z0-9_]*=\$?"?\$\((.*)$')
 
 
-def unwrap_assignment(cmd: str) -> str:
-    """The command inside `x=$(head -n 1 "$SRC")`: there the text tool sits
-    in a command substitution on the right of an assignment."""
+KEYWORDS_RE = re.compile(r"^(?:(?:if|elif|while|until|then|else|do|!)\s+)+")
+
+
+def unwrap(cmd: str) -> str:
+    """The command itself: without the `if !` before it, and out of
+    `x=$(head -n 1 "$SRC")`, where it sits in a substitution."""
+    cmd = KEYWORDS_RE.sub("", cmd)
     m = SUBSTITUTION_RE.match(cmd)
     return m.group(1) if m and m.group(1).split() else cmd
 
@@ -137,10 +141,13 @@ def runs_awk_program(tool: str, cmd: str, operand: str) -> bool:
 
 def inspection(cmd: str, source_vars: set[str]) -> str | None:
     """How one command inspects source text, or None when it does not."""
-    cmd = unwrap_assignment(cmd)
+    cmd = unwrap(cmd)
     tool = cmd.split()[0]
     is_text_tool = tool in TEXT_TOOLS
-    checks_syntax = BASH_SYNTAX_RE.search(cmd) and not NOT_INSPECTION_RE.search(" " + cmd)
+    # What is left without `bash -n` must not run the file either.
+    checks_syntax = BASH_SYNTAX_RE.search(cmd) and not NOT_INSPECTION_RE.search(
+        " " + BASH_SYNTAX_RE.sub("", cmd)
+    )
     if not is_text_tool and not checks_syntax:
         return None
     operand = source_operand(cmd, source_vars)

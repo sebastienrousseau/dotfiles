@@ -6,6 +6,7 @@
 # Tests bundle script structure, help output, and safety
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+REPO_ROOT="${REPO_ROOT:-$(cd "$SCRIPT_DIR/../.." && pwd)}"
 source "$SCRIPT_DIR/../framework/assertions.sh"
 
 BUNDLE_SCRIPT="$REPO_ROOT/scripts/ops/bundle.sh"
@@ -24,15 +25,6 @@ else
   printf '%b\n' "  ${RED}✗${NC} $CURRENT_TEST: bundle.sh should be executable"
 fi
 
-test_start "bundle_script_strict_mode"
-if grep -q 'set -euo pipefail' "$BUNDLE_SCRIPT"; then
-  ((TESTS_PASSED++))
-  printf '%b\n' "  ${GREEN}✓${NC} $CURRENT_TEST: uses strict mode"
-else
-  ((TESTS_FAILED++))
-  printf '%b\n' "  ${RED}✗${NC} $CURRENT_TEST: should use set -euo pipefail"
-fi
-
 # ── Help and usage ──────────────────────────────────────────────
 
 test_start "bundle_help_flag"
@@ -46,15 +38,6 @@ else
 fi
 
 # ── Safety: no destructive operations without confirmation ─────
-
-test_start "bundle_no_force_push"
-if ! grep -q 'git push.*--force' "$BUNDLE_SCRIPT"; then
-  ((TESTS_PASSED++))
-  printf '%b\n' "  ${GREEN}✓${NC} $CURRENT_TEST: no force-push commands"
-else
-  ((TESTS_FAILED++))
-  printf '%b\n' "  ${RED}✗${NC} $CURRENT_TEST: should not contain force-push"
-fi
 
 # ── Summary ────────────────────────────────────────────────────
 

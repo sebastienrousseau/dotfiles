@@ -26,13 +26,19 @@ CHANGED_SCRIPTS=(
   scripts/ops/prewarm.sh
   scripts/ops/ai-setup.sh
   scripts/uninstall.sh
-  .chezmoitemplates/aliases/ai/ai.aliases.sh
-  .chezmoitemplates/aliases/default/default.aliases.sh
-  .chezmoitemplates/functions/api/apihealth.sh
-  .chezmoitemplates/functions/misc/caffeine.sh
-  .chezmoitemplates/functions/system/environment.sh
+  defaults/.chezmoitemplates/aliases/ai/ai.aliases.sh
+  defaults/.chezmoitemplates/aliases/default/default.aliases.sh
+  defaults/.chezmoitemplates/functions/api/apihealth.sh
+  defaults/.chezmoitemplates/functions/misc/caffeine.sh
+  defaults/.chezmoitemplates/functions/system/environment.sh
   install.sh
 )
+
+# The loops below skip a file that is not there: a moved one would pass them all.
+test_start "listed_scripts_exist"
+gone=""
+for f in "${CHANGED_SCRIPTS[@]}"; do [[ -f "$REPO_ROOT/$f" ]] || gone+=" $f"; done
+assert_equals "" "$gone" "every listed script is there"
 
 test_start "shellcheck_error_level"
 failures=0
@@ -699,7 +705,7 @@ while IFS= read -r f; do
     printf '    syntax error: %s\n' "$(basename "$f")"
     failures=$((failures + 1))
   fi
-done < <(find "$REPO_ROOT/scripts/dot/lib" -name "*.sh" -type f 2>/dev/null)
+done < <(find "$REPO_ROOT/lib/dot" -name "*.sh" -type f 2>/dev/null)
 assert_equals "0" "$failures" "all dot lib scripts must pass bash -n"
 
 # ═══════════════════════════════════════════════════════════════

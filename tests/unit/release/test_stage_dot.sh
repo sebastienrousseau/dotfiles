@@ -11,9 +11,6 @@ stage="$REPO_ROOT/tools/release/stage-dot.sh"
 tmp="$(mktemp -d -t dot-stage.XXXXXX)"
 trap 'rm -rf "$tmp"' EXIT
 
-test_start "stage_script_syntax"
-if bash -n "$stage"; then ((TESTS_PASSED++)) || true; else ((TESTS_FAILED++)) || true; fi
-
 test_start "stage_bundle_executes"
 if bash "$stage" "$tmp/bundle"; then ((TESTS_PASSED++)) || true; else ((TESTS_FAILED++)) || true; fi
 

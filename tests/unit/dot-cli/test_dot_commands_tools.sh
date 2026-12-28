@@ -62,16 +62,6 @@ else
   printf '%b\n' "  ${RED}✗${NC} $CURRENT_TEST: should define new command"
 fi
 
-# Test: defines sandbox command
-test_start "tools_cmd_defines_sandbox"
-if grep -q "sandbox" "$REPO_ROOT/scripts/dot/commands/meta.sh" 2>/dev/null; then
-  ((TESTS_PASSED++)) || true
-  printf '%b\n' "  ${GREEN}✓${NC} $CURRENT_TEST: sandbox command is defined in meta module"
-else
-  ((TESTS_FAILED++)) || true
-  printf '%b\n' "  ${RED}✗${NC} $CURRENT_TEST: sandbox command should exist in meta module"
-fi
-
 # Test: no hardcoded paths
 test_start "tools_cmd_no_hardcoded_paths"
 if grep -qE '"/home/[a-z]+' "$TOOLS_FILE" 2>/dev/null; then

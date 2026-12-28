@@ -27,15 +27,6 @@ run_doctor_with_timeout() {
 test_start "doctor_script_exists"
 assert_file_exists "$DOCTOR_SCRIPT" "doctor.sh should exist"
 
-test_start "doctor_script_strict_mode"
-if grep -q 'set -euo pipefail' "$DOCTOR_SCRIPT"; then
-  ((TESTS_PASSED++))
-  printf '%b\n' "  ${GREEN}✓${NC} $CURRENT_TEST: uses strict mode"
-else
-  ((TESTS_FAILED++))
-  printf '%b\n' "  ${RED}✗${NC} $CURRENT_TEST: should use set -euo pipefail"
-fi
-
 # ── Required sections ─────────────────────────────────────────
 
 # ── Execution test ────────────────────────────────────────────

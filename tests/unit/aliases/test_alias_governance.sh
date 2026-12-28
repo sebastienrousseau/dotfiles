@@ -25,24 +25,6 @@ assert_file_exists "$GOVERNANCE_SCRIPT" "alias governance script should exist"
 test_start "alias_manifest_script_exists"
 assert_file_exists "$MANIFEST_SCRIPT" "alias manifest script should exist"
 
-test_start "alias_governance_syntax"
-if bash -n "$GOVERNANCE_SCRIPT" 2>/dev/null; then
-  ((TESTS_PASSED++)) || true
-  printf '%b\n' "  ${GREEN}✓${NC} $CURRENT_TEST: valid syntax"
-else
-  ((TESTS_FAILED++)) || true
-  printf '%b\n' "  ${RED}✗${NC} $CURRENT_TEST: syntax errors"
-fi
-
-test_start "alias_manifest_syntax"
-if bash -n "$MANIFEST_SCRIPT" 2>/dev/null; then
-  ((TESTS_PASSED++)) || true
-  printf '%b\n' "  ${GREEN}✓${NC} $CURRENT_TEST: valid syntax"
-else
-  ((TESTS_FAILED++)) || true
-  printf '%b\n' "  ${RED}✗${NC} $CURRENT_TEST: syntax errors"
-fi
-
 # `cd` is only replaced on opt-in; otherwise the helper is `cdh`.
 # cd_probe [env...]: the alias names cd-init.aliases.sh defines.
 cd_probe() {

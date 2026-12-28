@@ -15,15 +15,6 @@ cov_setup_sandbox
 test_start "script_exists"
 assert_file_exists "$SCRIPT_FILE" "script should exist"
 
-test_start "script_valid_syntax"
-if bash -n "$SCRIPT_FILE" 2>/dev/null; then
-  ((TESTS_PASSED++))
-  printf '%b\n' "  ${GREEN}✓${NC} $CURRENT_TEST"
-else
-  ((TESTS_FAILED++))
-  printf '%b\n' "  ${RED}✗${NC} $CURRENT_TEST"
-fi
-
 # The maintenance job's rotation step prunes the log.v1 logs to the
 # retention window, even when the installer log it also rotates is absent.
 test_start "rotation_prunes_the_log_v1_logs"

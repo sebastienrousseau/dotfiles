@@ -105,7 +105,7 @@ secretive="$(awk '/-secretive$/ {print $2, $3}' "$REPO_ROOT/defaults/dot_config/
 assert_not_empty "$secretive" "allowed_signers lists Secretive keys"
 while read -r type key; do
   [[ -n "$key" ]] || continue
-  if grep -qF -- "$type $key" <<<"$embedded"; then
+  if [[ "$embedded" == *"$type $key"* ]]; then
     assert_true true "release signer: ${key:0:40}"
   else
     assert_true false "Secretive key ${key:0:40}... is not an embedded release signer"

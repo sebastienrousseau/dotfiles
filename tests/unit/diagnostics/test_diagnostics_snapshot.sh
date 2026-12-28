@@ -16,15 +16,6 @@ cov_setup_sandbox
 test_start "snapshot_exists"
 assert_file_exists "$TEST_SCRIPT" "snapshot.sh should exist"
 
-test_start "snapshot_syntax"
-if bash -n "$TEST_SCRIPT" 2>/dev/null; then
-  ((TESTS_PASSED++))
-  printf '%b\n' "  ${GREEN}✓${NC} $CURRENT_TEST: valid syntax"
-else
-  ((TESTS_FAILED++))
-  printf '%b\n' "  ${RED}✗${NC} $CURRENT_TEST: syntax error"
-fi
-
 test_start "snapshot_flag_aliases"
 snap_out="$(bash "$TEST_SCRIPT" -b -f 2>&1)"
 assert_equals 0 $? "snapshot accepts -b and -f flags"

@@ -91,10 +91,12 @@ test_start "measure_holds_one_command_to_its_target"
 measure() { run python3 "$REPO_ROOT/tools/ci/perf-ab.py" measure --name idle_ms --iters 5 "$@"; }
 measure --cmd true --max-ms 5000
 assert_equals "0" "$RC" "under the target"
-assert_equals "true" "$(jq -c '.idle_ms > 0 and (.idle_ms_ci95 | length == 2 and .[0] <= .[1])' <<<"$OUT")" "with a median and an interval"
+assert_equals "true" "$(jq -c '.idle_ms > 0 and (.idle_ms_ci95 | length == 2 and .[0] <= .[1])' <<<"$(sed -n '/^{/p' <<<"$OUT")")" "with a median and an interval"
 PERF_CALIBRATION_REF_US=1 measure --cmd true --max-ms 5000
 assert_equals 1 "$RC" "a machine far slower than the reference is not judged"
 assert_contains "too slow to judge" "$OUT" "and it says so"
+measure --cmd "test \$HOME = '\$HOME'" --max-ms 5000
+assert_equals 0 "$RC" "the command is started directly: no bash read it"
 measure --cmd 'sleep 0.05' --max-ms 20
 assert_equals "1" "$RC" "over it"
 assert_contains "(target 20 ms, here " "$OUT" "and says by how much"

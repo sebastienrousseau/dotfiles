@@ -25,15 +25,6 @@ else
   printf '%b\n' "  ${RED}✗${NC} $CURRENT_TEST: chezmoi-apply.sh should be executable"
 fi
 
-test_start "chezmoi_apply_strict_mode"
-if grep -q 'set -euo pipefail' "$APPLY_SCRIPT"; then
-  ((TESTS_PASSED++))
-  printf '%b\n' "  ${GREEN}✓${NC} $CURRENT_TEST: uses strict mode"
-else
-  ((TESTS_FAILED++))
-  printf '%b\n' "  ${RED}✗${NC} $CURRENT_TEST: should use set -euo pipefail"
-fi
-
 # ── Help output ─────────────────────────────────────────────────
 
 test_start "chezmoi_apply_help"
@@ -101,24 +92,6 @@ else
 fi
 
 # ── Environment variable support ──────────────────────────────
-
-test_start "chezmoi_apply_env_vars"
-if grep -q 'DOTFILES_CHEZMOI_APPLY_FLAGS' "$APPLY_SCRIPT"; then
-  ((TESTS_PASSED++))
-  printf '%b\n' "  ${GREEN}✓${NC} $CURRENT_TEST: supports DOTFILES_CHEZMOI_APPLY_FLAGS"
-else
-  ((TESTS_FAILED++))
-  printf '%b\n' "  ${RED}✗${NC} $CURRENT_TEST: should support custom flags env var"
-fi
-
-test_start "chezmoi_apply_verbose_env"
-if grep -q 'DOTFILES_CHEZMOI_VERBOSE' "$APPLY_SCRIPT"; then
-  ((TESTS_PASSED++))
-  printf '%b\n' "  ${GREEN}✓${NC} $CURRENT_TEST: supports verbose env var"
-else
-  ((TESTS_FAILED++))
-  printf '%b\n' "  ${RED}✗${NC} $CURRENT_TEST: should support DOTFILES_CHEZMOI_VERBOSE"
-fi
 
 # ── Summary ────────────────────────────────────────────────────
 

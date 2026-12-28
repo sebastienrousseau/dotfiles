@@ -25,16 +25,6 @@ else
   printf '%b\n' "  ${RED}✗${NC} $CURRENT_TEST: install.sh should exist"
 fi
 
-# Test: install.sh valid syntax
-test_start "hooks_install_syntax"
-if [[ -f "$HOOKS_DIR/install.sh" ]] && bash -n "$HOOKS_DIR/install.sh" 2>/dev/null; then
-  ((TESTS_PASSED++)) || true
-  printf '%b\n' "  ${GREEN}✓${NC} $CURRENT_TEST: install.sh valid syntax"
-else
-  ((TESTS_FAILED++)) || true
-  printf '%b\n' "  ${RED}✗${NC} $CURRENT_TEST: install.sh syntax errors"
-fi
-
 # Test: all hook files have valid syntax
 test_start "hooks_all_valid_syntax"
 invalid=0

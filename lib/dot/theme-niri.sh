@@ -14,7 +14,9 @@
 # on disk is usually unmanaged, and applying it through chezmoi fails with
 # "not managed", a failure that once rolled back every switch here.
 _theme_niri_managed() {
-  chezmoi managed --include files --path-style absolute 2>/dev/null | grep -Fxq -- "$1"
+  # Not grep -q: it leaves at the match, and with pipefail a chezmoi that is
+  # still writing would turn "managed" into a failure.
+  chezmoi managed --include files --path-style absolute 2>/dev/null | grep -Fx -- "$1" >/dev/null
 }
 
 # _theme_render_niri_template <target>: render the niri template straight

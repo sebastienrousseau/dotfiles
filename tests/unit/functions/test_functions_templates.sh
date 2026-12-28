@@ -68,16 +68,6 @@ else
   printf '%b\n' "  ${RED}✗${NC} $CURRENT_TEST: only $defined define functions"
 fi
 
-# Test: no hardcoded paths
-test_start "functions_no_hardcoded"
-if grep -rqE '"/home/[a-z]+' "$FUNCS_DIR"/*.sh 2>/dev/null; then
-  ((TESTS_FAILED++)) || true
-  printf '%b\n' "  ${RED}✗${NC} $CURRENT_TEST: has hardcoded paths"
-else
-  ((TESTS_PASSED++)) || true
-  printf '%b\n' "  ${GREEN}✓${NC} $CURRENT_TEST: no hardcoded paths"
-fi
-
 echo ""
 echo "Functions templates tests completed."
 echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"

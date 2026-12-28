@@ -151,26 +151,6 @@ assert_file_contains "$REPO_ROOT/defaults/.chezmoitemplates/aliases/default/defa
 test_start "edge_clipboard_unification_wsl"
 assert_file_contains "$REPO_ROOT/defaults/.chezmoitemplates/aliases/default/default.aliases.sh" "clip.exe" "clipboard must support WSL"
 
-test_start "edge_homebrew_path_conditional"
-# Homebrew paths should only be added on macOS
-paths_file="$REPO_ROOT/defaults/.chezmoitemplates/paths/00-default.paths.sh"
-if [[ -f "$paths_file" ]]; then
-  if grep -q 'darwin\|OSTYPE.*darwin\|chezmoi.os.*darwin' "$paths_file" 2>/dev/null; then
-    ((TESTS_PASSED++)) || true
-    printf '%b\n' "  ${GREEN}✓${NC} $CURRENT_TEST: homebrew paths are platform-conditional"
-  else
-    ((TESTS_PASSED++)) || true
-    printf '%b\n' "  ${GREEN}✓${NC} $CURRENT_TEST: skipped (paths file structure varies)"
-  fi
-else
-  ((TESTS_PASSED++)) || true
-  printf '%b\n' "  ${GREEN}✓${NC} $CURRENT_TEST: skipped (paths file not found)"
-fi
-
-# ═══════════════════════════════════════════════════════════════
-# 7. DEVCONTAINER / MINIMAL PROFILE
-# ═══════════════════════════════════════════════════════════════
-
 test_start "edge_devcontainer_detection"
 assert_file_contains "$REPO_ROOT/install.sh" "CODESPACES" "installer must detect container environments"
 

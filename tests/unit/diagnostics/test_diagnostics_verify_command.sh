@@ -18,15 +18,6 @@ cov_setup_sandbox
 test_start "verify_command_file_exists"
 assert_file_exists "$VERIFY_FILE" "verify.sh should exist"
 
-test_start "verify_command_syntax_valid"
-if bash -n "$VERIFY_FILE" 2>/dev/null; then
-  ((TESTS_PASSED++)) || true
-  printf '%b\n' "  ${GREEN}✓${NC} $CURRENT_TEST: valid syntax"
-else
-  ((TESTS_FAILED++)) || true
-  printf '%b\n' "  ${RED}✗${NC} $CURRENT_TEST: syntax errors"
-fi
-
 # Stub `dot` and `chezmoi` on PATH: dot records its argv (and fails when
 # asked to), chezmoi prints $STUB_DIFF as its diff and exits 0 as the real
 # one does, drift or not.

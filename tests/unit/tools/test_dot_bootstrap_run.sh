@@ -21,6 +21,17 @@ SYS="$(host_path_without "$WORK/sys" nix curl git sha256sum shasum)"
 # The digest the reviewed manifest lists for the Nix installer.
 NIX_SHA="$(awk '/nixos/ { print $1 }' "$REPO_ROOT/security/remote-installers.sha256")"
 
+# The clone's tags, listed by a real git: enough of them that a reader which
+# leaves after the first line would stop it.
+REAL_GIT="$(command -v git)"
+TAGS="$WORK/tags"
+export REAL_GIT TAGS
+git init -q "$TAGS"
+git -C "$TAGS" -c user.name=t -c user.email=t@example.invalid -c commit.gpgsign=false commit -q --allow-empty -m t
+commit="$(git -C "$TAGS" rev-parse HEAD)"
+for ((i = 1; i <= 4000; i++)); do echo "create refs/tags/v0.9.$i $commit"; done | git -C "$TAGS" update-ref --stdin
+git -C "$TAGS" update-ref refs/tags/v0.10.0 "$commit"
+
 # stub <name> <body>: an executable in the case that logs its call first.
 stub() {
   printf '#!/usr/bin/env bash\nprintf "%s %%s\\n" "$*" >>"$CASE/calls"\n%s\n' "$1" "$2" >"$C/bin/$1"
@@ -37,7 +48,7 @@ new_case() {
   stub git '
 case " $* " in
   *" clone "*) mkdir -p "${@: -1}" ;;
-  *" tag --list "*) printf "v0.10.0\nv0.9.0\n" ;;
+  *" for-each-ref "*) exec "$REAL_GIT" -C "$TAGS" "${@:3}" ;;
   *" verify-tag "*) for a in "$@"; do case "$a" in gpg.ssh.allowedSignersFile=*) cp "${a#*=}" "$CASE/signers" ;; esac; done ;;
 esac
 exit 0'
@@ -70,7 +81,7 @@ D="$C/home/.dotfiles"
 assert_equals "0" "$RC" "the bootstrap succeeds"
 assert_equals "git clone https://github.com/sebastienrousseau/dotfiles.git $D
 git -C $D fetch --quiet --tags origin
-git -C $D tag --list v* --sort=-v:refname" "$(head -n 3 "$C/calls")" "it clones and lists the releases"
+git -C $D for-each-ref --count=1 --sort=-v:refname --format=%(refname:short) refs/tags/v*" "$(head -n 3 "$C/calls")" "it clones and lists the releases"
 assert_contains "verify-tag v0.10.0" "$(cat "$C/calls")" "checks the newest one's signature"
 assert_equals "$(awk '!/^#/ && NF' "$REPO_ROOT/KEYS.asc")" "$(cat "$C/signers")" "against the keys of KEYS.asc"
 assert_equals "git -C $D -c advice.detachedHead=false checkout --quiet v0.10.0
@@ -98,7 +109,7 @@ refused() {
   stub git "case \" \$* \" in
   *\" clone \"*) mkdir -p \"\${@: -1}\" ;;
   *\" $2 \"*) $3 ;;
-  *\" tag --list \"*) echo v0.10.0 ;;
+  *\" for-each-ref \"*) echo v0.10.0 ;;
 esac"
   run_bootstrap
   assert_equals "1" "$RC" "$1: the bootstrap fails"
@@ -108,7 +119,7 @@ esac"
 
 test_start "bootstrap_stops_without_a_usable_release"
 refused fetch "fetch" "exit 1" "Could not fetch release tags"
-refused none "tag --list" ":" "No release tag found in $WORK/none/home/.dotfiles"
+refused none "for-each-ref" ":" "No release tag found in $WORK/none/home/.dotfiles"
 refused unsigned "verify-tag" "exit 1" "Release tag v0.10.0 is not signed by a pinned release key"
 refused checkout "checkout" "exit 1" "Could not check out v0.10.0"
 

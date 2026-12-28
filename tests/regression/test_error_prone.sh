@@ -373,7 +373,7 @@ assert_equals "0" "$vim_loop_count" "nvim configs must not use deprecated vim.lo
 
 test_start "functions_api_files_syntax"
 bad_funcs=""
-for f in "$REPO_ROOT"/.chezmoitemplates/functions/api/*.sh; do
+for f in "$REPO_ROOT"/defaults/.chezmoitemplates/functions/api/*.sh; do
   [[ -f "$f" ]] || continue
   bash -n "$f" 2>/dev/null || bad_funcs="$bad_funcs $(basename "$f")"
 done
@@ -387,7 +387,7 @@ fi
 
 test_start "functions_files_files_syntax"
 bad_funcs=""
-for f in "$REPO_ROOT"/.chezmoitemplates/functions/files/*.sh; do
+for f in "$REPO_ROOT"/defaults/.chezmoitemplates/functions/files/*.sh; do
   [[ -f "$f" ]] || continue
   bash -n "$f" 2>/dev/null || bad_funcs="$bad_funcs $(basename "$f")"
 done
@@ -401,7 +401,7 @@ fi
 
 test_start "functions_security_files_syntax"
 bad_funcs=""
-for f in "$REPO_ROOT"/.chezmoitemplates/functions/security/*.sh; do
+for f in "$REPO_ROOT"/defaults/.chezmoitemplates/functions/security/*.sh; do
   [[ -f "$f" ]] || continue
   bash -n "$f" 2>/dev/null || bad_funcs="$bad_funcs $(basename "$f")"
 done
@@ -415,7 +415,7 @@ fi
 
 test_start "functions_system_files_syntax"
 bad_funcs=""
-for f in "$REPO_ROOT"/.chezmoitemplates/functions/system/*.sh; do
+for f in "$REPO_ROOT"/defaults/.chezmoitemplates/functions/system/*.sh; do
   [[ -f "$f" ]] || continue
   bash -n "$f" 2>/dev/null || bad_funcs="$bad_funcs $(basename "$f")"
 done
@@ -429,7 +429,7 @@ fi
 
 test_start "functions_text_files_syntax"
 bad_funcs=""
-for f in "$REPO_ROOT"/.chezmoitemplates/functions/text/*.sh; do
+for f in "$REPO_ROOT"/defaults/.chezmoitemplates/functions/text/*.sh; do
   [[ -f "$f" ]] || continue
   bash -n "$f" 2>/dev/null || bad_funcs="$bad_funcs $(basename "$f")"
 done
@@ -468,10 +468,11 @@ done
 # ═══════════════════════════════════════════════════════════════
 
 test_start "feature_flags_referenced_exist"
+EP_DATA="$(<"$REPO_ROOT/defaults/.chezmoidata.toml")"
 # Extract feature flags used in templates ({{ if .features.X }})
 missing_flags=""
 while IFS= read -r flag; do
-  if ! grep -qE "^\s*${flag}\s*=" "$REPO_ROOT/defaults/.chezmoidata.toml" 2>/dev/null; then
+  if [[ ! $'\n'"$EP_DATA" =~ $'\n'[[:space:]]*"$flag"[[:space:]]*= ]]; then
     missing_flags="$missing_flags $flag"
   fi
 done < <(grep -rohE '\.\s*features\.([a-zA-Z_]+)' "$REPO_ROOT/defaults/dot_config/zsh/dot_zshrc.tmpl" 2>/dev/null | sed 's/.*features\.\([a-zA-Z_]*\)/\1/' | sort -u)
@@ -587,7 +588,7 @@ done
 
 test_start "functions_nav_files_syntax"
 bad_funcs=""
-for f in "$REPO_ROOT"/.chezmoitemplates/functions/nav/*.sh; do
+for f in "$REPO_ROOT"/defaults/.chezmoitemplates/functions/nav/*.sh; do
   [[ -f "$f" ]] || continue
   bash -n "$f" 2>/dev/null || bad_funcs="$bad_funcs $(basename "$f")"
 done

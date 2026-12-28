@@ -25,16 +25,6 @@ else
   printf '%b\n' "  ${RED}✗${NC} $CURRENT_TEST: linux.sh should exist"
 fi
 
-# Test: linux.sh valid syntax
-test_start "tuning_linux_syntax"
-if [[ -f "$TUNING_DIR/linux.sh" ]] && bash -n "$TUNING_DIR/linux.sh" 2>/dev/null; then
-  ((TESTS_PASSED++)) || true
-  printf '%b\n' "  ${GREEN}✓${NC} $CURRENT_TEST: linux.sh valid syntax"
-else
-  ((TESTS_FAILED++)) || true
-  printf '%b\n' "  ${RED}✗${NC} $CURRENT_TEST: linux.sh syntax errors"
-fi
-
 # Test: macos.sh exists
 test_start "tuning_macos_exists"
 if [[ -f "$TUNING_DIR/macos.sh" ]]; then
@@ -43,16 +33,6 @@ if [[ -f "$TUNING_DIR/macos.sh" ]]; then
 else
   ((TESTS_FAILED++)) || true
   printf '%b\n' "  ${RED}✗${NC} $CURRENT_TEST: macos.sh should exist"
-fi
-
-# Test: macos.sh valid syntax
-test_start "tuning_macos_syntax"
-if [[ -f "$TUNING_DIR/macos.sh" ]] && bash -n "$TUNING_DIR/macos.sh" 2>/dev/null; then
-  ((TESTS_PASSED++)) || true
-  printf '%b\n' "  ${GREEN}✓${NC} $CURRENT_TEST: macos.sh valid syntax"
-else
-  ((TESTS_FAILED++)) || true
-  printf '%b\n' "  ${RED}✗${NC} $CURRENT_TEST: macos.sh syntax errors"
 fi
 
 # Recording stubs: sudo, defaults and killall log their arguments and never

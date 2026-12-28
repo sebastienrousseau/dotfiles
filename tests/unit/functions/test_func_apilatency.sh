@@ -15,24 +15,6 @@ cov_setup_sandbox
 test_start "func_file_exists"
 assert_file_exists "$FUNC_FILE" "apilatency.sh should exist"
 
-test_start "func_valid_syntax"
-if bash -n "$FUNC_FILE" 2>/dev/null; then
-  ((TESTS_PASSED++))
-  printf '%b\n' "  ${GREEN}✓${NC} $CURRENT_TEST"
-else
-  ((TESTS_FAILED++))
-  printf '%b\n' "  ${RED}✗${NC} $CURRENT_TEST"
-fi
-
-test_start "func_defines_function"
-if grep -qE '^[a-z_]+\(\)\s*\{' "$FUNC_FILE" 2>/dev/null; then
-  ((TESTS_PASSED++))
-  printf '%b\n' "  ${GREEN}✓${NC} $CURRENT_TEST"
-else
-  ((TESTS_FAILED++))
-  printf '%b\n' "  ${RED}✗${NC} $CURRENT_TEST"
-fi
-
 test_start "apilatency_deep_branches_execute"
 apilatency_tmp="$DOTFILES_COV_TMPDIR/apilatency-deep"
 mkdir -p "$apilatency_tmp/bin"

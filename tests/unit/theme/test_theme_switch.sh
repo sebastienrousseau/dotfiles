@@ -21,15 +21,6 @@ chmod +x "$DOTFILES_COV_TMPDIR/bin/dot-theme-sync"
 test_start "script_exists"
 assert_file_exists "$SCRIPT_FILE" "script should exist"
 
-test_start "script_valid_syntax"
-if bash -n "$SCRIPT_FILE" 2>/dev/null; then
-  ((TESTS_PASSED++))
-  printf '%b\n' "  ${GREEN}✓${NC} $CURRENT_TEST"
-else
-  ((TESTS_FAILED++))
-  printf '%b\n' "  ${RED}✗${NC} $CURRENT_TEST"
-fi
-
 test_start "theme_switch_deep_branches_execute"
 for args in \
   "list" \

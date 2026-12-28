@@ -37,6 +37,18 @@ out="$(bash "$THING")"
 [[ "$out" == ok ]] || exit 1
 grep -q ok <<<"$out"
 EOF
+# The same behind `if`, `if !` and as a syntax check, which the lint once
+# did not see; parsing a file and then running it is one hit.
+cat >"$WORK/repo/tests/unit/test_hidden.sh" <<'EOF'
+#!/usr/bin/env bash
+THING="$REPO_ROOT/scripts/thing.sh"
+if grep -q 'echo' "$THING" 2>/dev/null; then echo yes; fi
+if ! grep -q 'echo' "$THING"; then echo no; fi
+if bash -n "$THING" 2>/dev/null; then echo parses; fi
+bash -n "$THING"
+if bash "$THING" | grep -q ok; then echo runs; fi
+if [[ -f "$THING" ]]; then echo there; fi
+EOF
 # Declared structural: greps source by design, skipped by the lint.
 cat >"$WORK/repo/tests/unit/test_lint.sh" <<'EOF'
 #!/usr/bin/env bash
@@ -56,9 +68,10 @@ assert_equals "1" "$rc" "exit 1 on findings"
 assert_file_contains "$WORK/out" "tests/unit/test_greps.sh:3: assert_file_contains reads source \$THING" "variable operand named"
 assert_file_contains "$WORK/out" "tests/unit/test_greps.sh:4: grep reads source scripts/thing.sh" "literal operand named"
 assert_file_contains "$WORK/out" "tests/unit/test_greps.sh:5: head reads source \$THING" "assignment substitution named"
+assert_equals "3 4 5 6" "$(sed -n 's/^tests\/unit\/test_hidden.sh:\([0-9]*\): .*/\1/p' "$WORK/out" | tr '\n' ' ' | sed 's/ $//')" "behind a keyword and as bash -n"
 assert_equals "0" "$(grep -c 'test_runs.sh' "$WORK/out")" "a test that runs the code is not flagged"
 assert_equals "0" "$(grep -c 'test_lint.sh' "$WORK/out")" "a declared structural test is skipped"
-assert_file_contains "$WORK/err" "3 line(s) inspect source text (3 tests scanned)" "totals reported"
+assert_file_contains "$WORK/err" "7 line(s) inspect source text (4 tests scanned)" "totals reported"
 
 # ── --report never fails ───────────────────────────────────────────
 test_start "srcgrep_report_mode_only_counts"
