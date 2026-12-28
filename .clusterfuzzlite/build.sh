@@ -4,7 +4,7 @@
 # ClusterFuzzLite build script — compiles the native Go fuzzers shared with the
 # OSS-Fuzz integration. Add a harness by creating
 # fuzz/<name>_test.go with `func Fuzz<Cap>(f *testing.F)`
-# and appending a `compile_native_go_fuzzer` call below.
+# and appending a `build_fuzzer` line below.
 set -euo pipefail
 
 cd "$SRC/dotfiles/fuzz"
@@ -31,75 +31,25 @@ cd "$SRC/dotfiles/fuzz"
 
 go get github.com/AdamKorcz/go-118-fuzz-build/testing@v0.0.0-20250520111509-a70c2aa677fa
 
-compile_native_go_fuzzer \
-  github.com/sebastienrousseau/dotfiles/fuzz \
-  FuzzValidateName \
-  fuzz_validate_name
+# build_fuzzer <go-function> <binary>: one harness of this package.
+build_fuzzer() {
+  compile_native_go_fuzzer github.com/sebastienrousseau/dotfiles/fuzz "$1" "$2"
+}
 
-compile_native_go_fuzzer \
-  github.com/sebastienrousseau/dotfiles/fuzz \
-  FuzzFleetInputs \
-  fuzz_fleet_inputs
-
-compile_native_go_fuzzer \
-  github.com/sebastienrousseau/dotfiles/fuzz \
-  FuzzSecretKey \
-  fuzz_secret_key
-
-compile_native_go_fuzzer \
-  github.com/sebastienrousseau/dotfiles/fuzz \
-  FuzzGatewayGate \
-  fuzz_gateway_gate
-
-compile_native_go_fuzzer \
-  github.com/sebastienrousseau/dotfiles/fuzz \
-  FuzzInitURLResolver \
-  fuzz_init_url_resolver
-
-compile_native_go_fuzzer \
-  github.com/sebastienrousseau/dotfiles/fuzz \
-  FuzzUIEventLine \
-  fuzz_ui_event_line
-
-compile_native_go_fuzzer \
-  github.com/sebastienrousseau/dotfiles/fuzz \
-  FuzzUIHexColor \
-  fuzz_ui_hex_color
-
-compile_native_go_fuzzer \
-  github.com/sebastienrousseau/dotfiles/fuzz \
-  FuzzUIPickFilter \
-  fuzz_ui_pick_filter
-
-compile_native_go_fuzzer \
-  github.com/sebastienrousseau/dotfiles/fuzz \
-  FuzzUIPickArgs \
-  fuzz_ui_pick_args
-
-compile_native_go_fuzzer \
-  github.com/sebastienrousseau/dotfiles/fuzz \
-  FuzzUITableRows \
-  fuzz_ui_table_rows
-
-compile_native_go_fuzzer \
-  github.com/sebastienrousseau/dotfiles/fuzz \
-  FuzzAISessionFile \
-  fuzz_ai_session_file
-
-compile_native_go_fuzzer \
-  github.com/sebastienrousseau/dotfiles/fuzz \
-  FuzzAISqliteOutput \
-  fuzz_ai_sqlite_output
-
-compile_native_go_fuzzer \
-  github.com/sebastienrousseau/dotfiles/fuzz \
-  FuzzAIFenceTag \
-  fuzz_ai_fence_tag
-
-compile_native_go_fuzzer \
-  github.com/sebastienrousseau/dotfiles/fuzz \
-  FuzzAIGatewayURL \
-  fuzz_ai_gateway_url
+build_fuzzer FuzzValidateName fuzz_validate_name
+build_fuzzer FuzzFleetInputs fuzz_fleet_inputs
+build_fuzzer FuzzSecretKey fuzz_secret_key
+build_fuzzer FuzzGatewayGate fuzz_gateway_gate
+build_fuzzer FuzzInitURLResolver fuzz_init_url_resolver
+build_fuzzer FuzzUIEventLine fuzz_ui_event_line
+build_fuzzer FuzzUIHexColor fuzz_ui_hex_color
+build_fuzzer FuzzUIPickFilter fuzz_ui_pick_filter
+build_fuzzer FuzzUIPickArgs fuzz_ui_pick_args
+build_fuzzer FuzzUITableRows fuzz_ui_table_rows
+build_fuzzer FuzzAISessionFile fuzz_ai_session_file
+build_fuzzer FuzzAISqliteOutput fuzz_ai_sqlite_output
+build_fuzzer FuzzAIFenceTag fuzz_ai_fence_tag
+build_fuzzer FuzzAIGatewayURL fuzz_ai_gateway_url
 
 # Seed corpora: copy any *_seed_corpus/ dirs alongside the binaries.
 for corpus in *_seed_corpus; do
