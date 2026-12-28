@@ -273,7 +273,8 @@ bootstrap_gum() {
     sudo rm -f "$charm_key_tmp" "$charm_key_tmp.gpg"
     charm_keyring_verify /etc/apt/keyrings/charm.gpg || return 1
     echo "deb [signed-by=/etc/apt/keyrings/charm.gpg] https://repo.charm.sh/apt/ * *" | sudo tee /etc/apt/sources.list.d/charm.list
-    sudo apt-get update && sudo apt-get install gum -y >/dev/null 2>&1
+    # Charm's index alone: all of them took 39 s on a slow mirror.
+    sudo apt-get update -o Dir::Etc::sourcelist=sources.list.d/charm.list -o Dir::Etc::sourceparts=- -o APT::Get::List-Cleanup=0 && sudo apt-get install gum -y >/dev/null 2>&1
   fi
 }
 
@@ -527,8 +528,7 @@ print_identity_hint() {
     ! grep -q '^email' "$CHEZMOI_CONFIG_FILE" 2>/dev/null; then
     step "No git identity detected. Set yours so commits are attributed:"
     echo "   git config --global user.name  \"Your Name\""
-    echo "   git config --global user.email \"you@example.com\""
-    echo "   then re-run: chezmoi apply"
+    printf '   %s\n' 'git config --global user.email "you@example.com"' "then re-run: chezmoi apply"
   fi
 }
 

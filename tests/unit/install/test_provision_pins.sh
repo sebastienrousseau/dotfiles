@@ -56,8 +56,22 @@ run_rendered() {
 }
 
 # ── go tools ────────────────────────────────────────────────────────────────
+# Compiled from source, so only with features.go_dev_tools, or on a host that
+# already has them.
 stub go
+test_start "go_tools_are_opt_in"
 render "$PROV/run_onchange_27-go-tools.sh.tmpl" "$WORK/go.sh"
+rc="$(run_rendered "$WORK/go.sh")"
+assert_equals "0|0" "$rc|$(grep -c '^go install ' "$CALLS")" "a fresh host compiles none"
+assert_contains "features.go_dev_tools = true" "$(cat "$WORK/out.txt")" "and says how to have them"
+mkdir -p "$WORK/cz/go/bin" && touch "$WORK/cz/go/bin/gopls"
+render "$PROV/run_onchange_27-go-tools.sh.tmpl" "$WORK/go.sh"
+run_rendered "$WORK/go.sh" >/dev/null
+assert_equals "8" "$(grep -c '^go install ' "$CALLS")" "a host that has gopls keeps them up to date"
+rm "$WORK/cz/go/bin/gopls"
+printf '[data.features]\ngo_dev_tools = true\n' >"$WORK/cz/chezmoi.toml"
+render "$PROV/run_onchange_27-go-tools.sh.tmpl" "$WORK/go.sh"
+: >"$WORK/cz/chezmoi.toml"
 rc="$(run_rendered "$WORK/go.sh")"
 
 test_start "go_tools_install_exact_versions"

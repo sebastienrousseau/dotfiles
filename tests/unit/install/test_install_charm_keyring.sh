@@ -97,9 +97,10 @@ test_start "charm_single_pinned_key_accepted"
 rc="$(run_gum "$SANDBOX/pinned.asc")"
 assert_equals "0|present|called" "$rc|$(keyring_state)|$(apt_state)" \
   "the pinned key alone is trusted and gum is installed"
-assert_equals "apt-get update|apt-get install gum -y" \
+charm_index="apt-get update -o Dir::Etc::sourcelist=sources.list.d/charm.list -o Dir::Etc::sourceparts=- -o APT::Get::List-Cleanup=0"
+assert_equals "$charm_index|apt-get install gum -y" \
   "$(paste -sd'|' "$SANDBOX/calls.log" 2>/dev/null)" \
-  "apt-get refreshes the index, then installs gum"
+  "apt-get refreshes that one index, not the system's, then installs gum"
 
 # The caller's GnuPG home is not the keyring's business: a GNUPGHOME that
 # does not exist (or that the user cannot write) made gpg exit before it
@@ -126,7 +127,7 @@ chmod -R u+rwX "$FAKE" 2>/dev/null || true
 test_start "charm_failed_apt_update_skips_install"
 printf '#!/bin/sh\necho "apt-get $*" >>"%s/calls.log"\n[ "$1" != update ]\n' "$SANDBOX" >"$STUBS/apt-get"
 rc="$(run_gum "$SANDBOX/pinned.asc")"
-assert_equals "1|apt-get update" "$rc|$(paste -sd'|' "$SANDBOX/calls.log" 2>/dev/null)" \
+assert_equals "1|$charm_index" "$rc|$(paste -sd'|' "$SANDBOX/calls.log" 2>/dev/null)" \
   "a failed index refresh fails the bootstrap without installing gum"
 printf '#!/bin/sh\necho "apt-get $*" >>"%s/calls.log"\n' "$SANDBOX" >"$STUBS/apt-get"
 

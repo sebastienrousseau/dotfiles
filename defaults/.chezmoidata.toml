@@ -57,6 +57,24 @@ rust_dev_tools = false
 #   static_sites = true
 static_sites = false
 
+# Runtimes the dotfiles do not use themselves (Java, Ruby, Zig, Deno, Bun,
+# PowerShell, Python 3.15, and pandoc for the manual), from
+# ~/.config/mise/conf.d/20-runtimes.toml. A host that already has them keeps
+# them. Enable per host under [data.features], as above:
+#   extra_runtimes = true
+extra_runtimes = false
+
+# Go development tools (gopls, dlv, gofumpt, goimports, govulncheck, ...),
+# compiled from source by --provision. A host that already has them keeps
+# them. Enable per host, as above:
+#   go_dev_tools = true
+go_dev_tools = false
+
+# Containers, infrastructure and their scanners (podman, terraform, trivy,
+# ansible, checkov, molecule, ...). Enable per host, as above:
+#   infra_tools = true
+infra_tools = false
+
 # GUI apps from Brewfile.cask (macOS): 32 casks, mactex alone about 5 GB,
 # 6 to 17 minutes of --provision. Brewfile.cli is always installed. Enable
 # per host in ~/.config/chezmoi/chezmoi.toml:

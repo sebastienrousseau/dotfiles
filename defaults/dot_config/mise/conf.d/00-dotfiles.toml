@@ -47,16 +47,12 @@ github.credential_command = "gh auth token"
 # Node.js
 node = "26"
 
-# Python
-python = ["3.12", "3.14", "3.15"]
+# Python. 3.15 and the other runtimes (Java, Ruby, Deno, Bun, Zig, pandoc and
+# PowerShell) are in 20-runtimes.toml, deployed with features.extra_runtimes.
+python = ["3.12", "3.14"]
 
 # Go
 go = "latest"
-# govulncheck is the native Go audit that ~/Code/AGENTS.md §0 runs in every
-# Go repository, and gopls's run_govulncheck uses it too. Without it the
-# audit fails with "command not found" on any machine where nobody has run
-# `go install` by hand.
-"go:golang.org/x/vuln/cmd/govulncheck" = "1.11.0"
 # golangci-lint, the linter behind the Go complexity ratchet (§0). A
 # `go install` copy sits in one Go version's bin directory, so the next
 # `go = "latest"` upgrade drops it off PATH; as a mise tool it stays. The
@@ -77,21 +73,6 @@ go = "latest"
 # instead and each project's own pin is honoured. Re-adding
 # `rust = "latest"` here brings the override back.
 
-# Ruby
-ruby = "3.4"
-
-# Java
-java = "25"
-
-# Deno
-deno = "latest"
-
-# Bun
-bun = "latest"
-
-# Zig
-zig = "latest"
-
 # CLI Tools
 atuin = "latest"
 bat = "latest"
@@ -110,13 +91,6 @@ codex = "0.175.0"
 "github:sebastienrousseau/draft" = { version = "0.0.62", minimum_release_age = "0s" }
 eza = "latest"
 gping = "latest"
-# pandoc builds the HTML/PDF/EPUB manual. Without it tools/docs/build-manual.sh
-# exits 1 at the "building HTML single page" step with "No version is set for
-# shim: pandoc", so `dot doctor`'s manual check reports a missing local build on
-# any machine that has not installed it by hand. Managed here rather than in
-# config.toml (which is chezmoi-ignored) so every machine can build the docs,
-# not just the one where someone ran `mise use -g`.
-pandoc = "latest"
 ripgrep = "latest"
 ruff = "latest"
 # Required by current nvim-treesitter to build its managed parsers.
@@ -227,7 +201,21 @@ just = "latest"
 # mise's tool registry; the aqua: backend resolves it from the official
 # release tarballs.
 "aqua:nushell/nushell" = "0.117.0"
-"aqua:PowerShell/PowerShell" = "7.7.1"
+
+# macOS only: ready-made here in a second or two each, where Homebrew takes
+# about three per formula and brings 11 more with them. On Linux they come
+# from the distribution, or are not installed.
+neovim = { version = "latest", os = ["macos"] }
+shellcheck = { version = "latest", os = ["macos"] }
+shfmt = { version = "latest", os = ["macos"] }
+direnv = { version = "latest", os = ["macos"] }
+dust = { version = "latest", os = ["macos"] }
+duf = { version = "latest", os = ["macos"] }
+hexyl = { version = "latest", os = ["macos"] }
+mkcert = { version = "latest", os = ["macos"] }
+aichat = { version = "latest", os = ["macos"] }
+sccache = { version = "latest", os = ["macos"] }
+fastfetch = { version = "latest", os = ["macos"] }
 
 [env]
 # Environment variables to set

@@ -22,8 +22,9 @@ trap 'rm -rf "${WORK:?}"' EXIT
 mkdir -p "$WORK/home" "$WORK/path" "$WORK/mise" "$WORK/src/lib/dot"
 SYS="$(PATH=/usr/bin:/bin path_without "$WORK/sys" mise go uv pipx python3)"
 
-for n in 05-darwin-runtimes 25-python-tools 27-go-tools; do
-  chezmoi --source "$REPO_ROOT/defaults" execute-template --override-data '{"chezmoi":{"os":"darwin"}}' \
+printf '[data.features]\ngo_dev_tools = true\n' >"$WORK/chezmoi.toml"
+for n in 05-runtimes 25-python-tools 27-go-tools; do
+  chezmoi --config "$WORK/chezmoi.toml" --source "$REPO_ROOT/defaults" execute-template --override-data '{"chezmoi":{"os":"darwin"}}' \
     <"$REPO_ROOT/install/provision/run_onchange_$n.sh.tmpl" >"$WORK/$n.sh"
 done
 
@@ -54,7 +55,7 @@ assert_equals 0 "$?" "nothing to do is no failure"
 assert_file_contains "$WORK/out" "go is not installed" "and it is said"
 
 test_start "the_runtimes_come_from_mise"
-run 05-darwin-runtimes
+run 05-runtimes
 assert_equals 0 "$?" "the script passes"
 assert_equals "get mise release|mise install go uv, in $WORK/home" "$(paste -sd '|' "$WORK/calls")" \
   "mise is installed, then go and uv, from the home directory"

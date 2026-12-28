@@ -3,9 +3,10 @@
 # Optimized for performance and development workflows
 #
 # Not here: what mise already installs from ~/.config/mise/conf.d (bat, eza,
-# atuin, zoxide, lazygit, delta, ollama, ...). Its copy is first on PATH, so
-# Homebrew's was a second download nobody ran. A formula you already have
-# stays installed.
+# atuin, zoxide, lazygit, delta, neovim, shellcheck, ...). Its copy is first on
+# PATH, so Homebrew's was a second download nobody ran. Nor curl and vim, which
+# macOS has (Homebrew does not even link its curl), nor httpie, a Python tool.
+# A formula you already have stays installed.
 #
 # Nor imagemagick and ffmpeg: they bring 25 of what were 125 formulae, a fifth
 # of a new Mac's setup, and only making themes from your own wallpapers uses
@@ -22,8 +23,6 @@ brew "yq"
 brew "ripgrep"
 brew "fd"
 brew "fzf"
-brew "dust"
-brew "duf"
 brew "tree"
 brew "trash"
 brew "rename"
@@ -33,31 +32,24 @@ brew "rename"
 # -----------------------------------------------------------------------------
 brew "zsh"
 brew "starship"
-brew "direnv"
 
 # -----------------------------------------------------------------------------
 # Development
 # -----------------------------------------------------------------------------
-brew "neovim"
-brew "vim"
 brew "tmux"
 brew "gh"
 brew "glab"
-brew "shellcheck"
-brew "shfmt"
 
 # -----------------------------------------------------------------------------
 # Languages & Runtimes (mise itself is the standalone build, see mise.run)
 # -----------------------------------------------------------------------------
 brew "uv"                    # Fast Python package manager
-brew "sccache"                # Shared compilation cache; see ~/.cargo/config.toml
 brew "go"
 
 # -----------------------------------------------------------------------------
 # Lua (for Neovim)
 # -----------------------------------------------------------------------------
 brew "lua"
-brew "luajit"
 brew "luarocks"
 
 # -----------------------------------------------------------------------------
@@ -66,7 +58,6 @@ brew "luarocks"
 brew "btop"
 brew "procs"
 brew "hyperfine"
-brew "fastfetch"
 
 # -----------------------------------------------------------------------------
 # Security & Encryption
@@ -75,28 +66,22 @@ brew "age"
 brew "gnupg"
 brew "pinentry-mac"
 brew "git-crypt"
-brew "mkcert"
 brew "lynis"
 
 # -----------------------------------------------------------------------------
 # AI & LLM Tools
 # -----------------------------------------------------------------------------
-brew "aichat"
 brew "fabric-ai"
 
 # -----------------------------------------------------------------------------
 # File & Text Processing
 # -----------------------------------------------------------------------------
-brew "hexyl"
 brew "gum"
-brew "tlrc"
 
 # -----------------------------------------------------------------------------
 # Networking
 # -----------------------------------------------------------------------------
-brew "curl"
 brew "wget"
-brew "httpie"
 brew "mtr"
 
 # -----------------------------------------------------------------------------
@@ -108,6 +93,5 @@ brew "duti"
 # -----------------------------------------------------------------------------
 # Archive & Compression
 # -----------------------------------------------------------------------------
-brew "p7zip"
 brew "unar"
 brew "sevenzip"

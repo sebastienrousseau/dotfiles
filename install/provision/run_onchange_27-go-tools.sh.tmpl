@@ -1,8 +1,10 @@
 #!/usr/bin/env bash
 
 # run_onchange_27-go-tools.sh.tmpl
-# Go toolchain and tools provisioning
-{{- if or (lookPath "go") (eq .chezmoi.os "darwin") }}
+# Go development tools, compiled from source, so opt-in: features.go_dev_tools
+# in the per-host chezmoi config, or a host that already has them. Turning it
+# on changes this script, so the next apply runs it.
+{{- if or .features.go_dev_tools (lookPath "gopls") (stat (joinPath .chezmoi.homeDir "go/bin/gopls")) }}
 
 set -euo pipefail
 
@@ -65,6 +67,5 @@ fi
 log_info "Go tools setup complete!"
 
 {{- else }}
-# Go not available or not in features, skipping
-exit 0
+printf '\n[INFO] Go development tools (gopls, dlv, gofumpt, ...): off; set features.go_dev_tools = true to build them\n'
 {{- end }}
