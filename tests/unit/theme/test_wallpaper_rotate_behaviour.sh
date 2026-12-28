@@ -133,6 +133,22 @@ assert_equals "$(printf '%s\n' "$shown" | uniq)" "$shown" "two in a row are neve
 assert_equals "3 2" "$(printf '%s\n' "$shown" | wc -l | tr -d ' ') $(printf '%s\n' "$shown" | sort -u | wc -l | tr -d ' ')" \
   "three pictures shown, from the two there are"
 
+test_start "a_single_picture_for_the_mode_keeps_the_rotation_running"
+setup only-dark.jpg sea-light.jpg
+stub feh ":"
+stub sleep "[[ \$(grep -c '^sleep' '$CALLS') -lt 3 ]]"
+LIMIT=10 rotate --interval 1 --dark
+assert_not_contains "No dark wallpapers found" "$OUT" "the picture on show is not a missing one"
+assert_equals "3" "$(grep -c "^feh --bg-fill $WALLS/only-dark.jpg$" "$CALLS")" "it is shown again each round"
+
+test_start "a_picture_of_the_other_mode_is_no_replacement"
+setup only-dark.jpg
+# The desktop is dark at first, light after the first wait.
+stub gsettings "[[ \$1 != get ]] || { grep -q '^sleep' '$CALLS' && echo light || echo dark; }"
+stub sleep "[[ \$(grep -c '^sleep' '$CALLS') -lt 3 ]]"
+LIMIT=10 rotate --interval 1
+assert_equals "1 No light wallpapers found in $WALLS" "$RC $(printf "%s\n" "$OUT" | tail -1)" "the run ends, naming the mode"
+
 echo ""
 echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"
 [[ "$TESTS_FAILED" -eq 0 ]]

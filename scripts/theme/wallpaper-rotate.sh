@@ -58,18 +58,23 @@ detect_mode() {
   fi
 }
 
-# Pick a random wallpaper matching mode, excluding the given path
+# Pick a random wallpaper matching mode, other than the given path unless it
+# is the only one
 pick_wallpaper() {
   local mode="$1"
   local exclude="${2:-}"
-  local files=()
+  local files=() shown=""
   while IFS= read -r line; do
-    [[ "$line" == "$exclude" ]] && continue
+    if [[ "$line" == "$exclude" ]]; then
+      shown="$line"
+      continue
+    fi
     files+=("$line")
   done < <(find "$WALLPAPER_DIR" -maxdepth 1 -type f -iname "*-${mode}.jpg")
 
   if [[ ${#files[@]} -eq 0 ]]; then
-    return 1
+    [[ -n "$shown" ]] || return 1
+    files=("$shown")
   fi
 
   if command -v shuf &>/dev/null; then
