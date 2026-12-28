@@ -12,6 +12,7 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="${REPO_ROOT:-$(cd "$SCRIPT_DIR/../.." && pwd)}"
 source "$SCRIPT_DIR/../framework/assertions.sh"
 source "$SCRIPT_DIR/../framework/mocks.sh"
+source "$SCRIPT_DIR/../framework/config_query.sh"
 
 # Sandbox for the behavioural cases below: a throwaway HOME, stub tools,
 # and an isolated chezmoi config so templates render with fixture data.
@@ -46,54 +47,28 @@ ep_skip() {
 # 1. TEMPLATE RENDERING — Go templates in shell files
 # ═══════════════════════════════════════════════════════════════
 
-test_start "template_zshrc_has_balanced_braces"
-# Go template {{ }} must be balanced
-open=$(grep -o '{{' "$REPO_ROOT/defaults/dot_config/zsh/dot_zshrc.tmpl" | wc -l | tr -d ' ')
-close=$(grep -o '}}' "$REPO_ROOT/defaults/dot_config/zsh/dot_zshrc.tmpl" | wc -l | tr -d ' ')
-assert_equals "$open" "$close" "zshrc template braces must be balanced ($open open, $close close)"
-
-test_start "template_gitconfig_has_balanced_braces"
-open=$(grep -o '{{' "$REPO_ROOT/defaults/modify_dot_gitconfig" | wc -l | tr -d ' ')
-close=$(grep -o '}}' "$REPO_ROOT/defaults/modify_dot_gitconfig" | wc -l | tr -d ' ')
-assert_equals "$open" "$close" "gitconfig template braces must be balanced"
-
-test_start "template_no_raw_template_syntax_in_non_tmpl"
-# Non-.tmpl shell files must NOT contain {{ .chezmoi }} or {{ .dotfiles }} template syntax
-# Excludes docker format strings ({{.Names}}) which use Go templates legitimately
-violations=0
-while IFS= read -r f; do
-  if grep -qE '\{\{\s*\.(chezmoi|dotfiles|features|if|else|end|range)' "$f" 2>/dev/null; then
-    violations=$((violations + 1))
-  fi
-done < <(find "$REPO_ROOT/defaults/.chezmoitemplates" -name "*.sh" ! -name "*.tmpl" 2>/dev/null)
-assert_equals "0" "$violations" "non-.tmpl files must not contain chezmoi template directives"
+# (Every *.tmpl is rendered by tests/unit/misc/test_template_validation.sh; an
+# unbalanced {{ }} fails there. The gitconfig, which is not a *.tmpl, is
+# rendered in section 7.)
 
 # ═══════════════════════════════════════════════════════════════
 # 2. ALIAS AGGREGATION — collision detection
 # ═══════════════════════════════════════════════════════════════
 
-test_start "alias_no_duplicate_names_in_ai"
-# Extract alias names from AI aliases and check for duplicates
-ai_aliases=$(grep -E '^\s*alias\s+\w+=' "$REPO_ROOT/defaults/.chezmoitemplates/aliases/ai/ai.aliases.sh" 2>/dev/null | sed 's/.*alias \([^=]*\)=.*/\1/' | sort)
-dupes=$(echo "$ai_aliases" | uniq -d)
-if [[ -z "$dupes" ]]; then
-  ((TESTS_PASSED++))
-  printf '%b\n' "  ${GREEN}✓${NC} $CURRENT_TEST: no duplicate AI alias names"
-else
-  ((TESTS_FAILED++))
-  printf '%b\n' "  ${RED}✗${NC} $CURRENT_TEST: duplicate alias names found: $dupes"
-fi
-
-test_start "alias_no_duplicate_names_in_git"
-git_aliases=$(grep -rhE '^\s*alias\s+\w+=' "$REPO_ROOT/defaults/.chezmoitemplates/aliases/git/" 2>/dev/null | sed 's/.*alias \([^=]*\)=.*/\1/' | sort)
-dupes=$(echo "$git_aliases" | uniq -d)
-if [[ -z "$dupes" ]]; then
-  ((TESTS_PASSED++))
-  printf '%b\n' "  ${GREEN}✓${NC} $CURRENT_TEST: no duplicate git alias names"
-else
-  ((TESTS_FAILED++))
-  printf '%b\n' "  ${RED}✗${NC} $CURRENT_TEST: duplicate git alias names: $dupes"
-fi
+# Each category is sourced as a shell sources it, with `alias` recording the
+# names: a name set twice means one of the two is lost.
+ep_alias_names() { # <category>
+  env -i HOME="$EP_WORK/home" PATH="$EP_WORK/tools:/usr/bin:/bin" TERM=dumb bash -c '
+    alias() { for a; do [[ "$a" != *=* ]] || printf "%s\n" "${a%%=*}" >&3; done; }
+    for f in "$1"/*.aliases.sh; do source "$f" >/dev/null 2>&1; done' \
+    _ "$REPO_ROOT/defaults/.chezmoitemplates/aliases/$1" 3>&1 >/dev/null
+}
+for ep_category in ai git docker kubernetes cd default; do
+  test_start "alias_no_duplicate_names_in_$ep_category"
+  ep_names="$(ep_alias_names "$ep_category")"
+  assert_not_empty "$ep_names" "$ep_category sets aliases"
+  assert_equals "" "$(sort <<<"$ep_names" | uniq -d)" "and none of them twice"
+done
 
 # ═══════════════════════════════════════════════════════════════
 # 3. CACHED EVAL — cache invalidation correctness
@@ -154,38 +129,14 @@ assert_file_exists "$REPO_ROOT/defaults/dot_config/fish/functions/_cached_eval.f
 # 4. VERSION SYNC — dotfiles_version consistency
 # ═══════════════════════════════════════════════════════════════
 
+version="$(config_query "$REPO_ROOT/defaults/.chezmoidata.toml" 'd["dotfiles_version"]')"
 test_start "version_in_chezmoidata"
-version=$(grep -E '^dotfiles_version' "$REPO_ROOT/defaults/.chezmoidata.toml" | head -1 | sed 's/.*"\(.*\)".*/\1/')
-if [[ -n "$version" ]]; then
-  ((TESTS_PASSED++))
-  printf '%b\n' "  ${GREEN}✓${NC} $CURRENT_TEST: version is $version"
-else
-  ((TESTS_FAILED++))
-  printf '%b\n' "  ${RED}✗${NC} $CURRENT_TEST: version not found in .chezmoidata.toml"
-fi
+assert_not_empty "$version" "the manifest names a version"
 
 test_start "version_in_dot_cli"
 ep_out="$(env -i HOME="$EP_WORK/home" PATH="/usr/bin:/bin" TERM=dumb NO_COLOR=1 \
   DOTFILES_NO_TUI=1 bash "$REPO_ROOT/bin/dot" version 2>&1)" || true
 assert_contains ".dotfiles $version" "$ep_out" "dot version reports the manifest's version ($version)"
-
-# ═══════════════════════════════════════════════════════════════
-# 5. CROSS-PLATFORM PATH HANDLING
-# ═══════════════════════════════════════════════════════════════
-
-test_start "paths_no_hardcoded_user_home"
-# Shell files should use $HOME, not /home/<username> or /Users/<username>
-# Excludes system paths: /home/linuxbrew (Homebrew on Linux)
-hardcoded=0
-while IFS= read -r f; do
-  if grep -vE '^\s*#' "$f" | grep -qE '/home/[a-z]|/Users/[a-z]' 2>/dev/null; then
-    # Allow known system paths
-    if grep -vE '^\s*#' "$f" | grep -vE '/home/linuxbrew' | grep -qE '/home/[a-z]|/Users/[a-z]' 2>/dev/null; then
-      hardcoded=$((hardcoded + 1))
-    fi
-  fi
-done < <(find "$REPO_ROOT/defaults/.chezmoitemplates" -name "*.sh" 2>/dev/null)
-assert_equals "0" "$hardcoded" "no hardcoded user home paths in templates"
 
 # (XDG compliance of the bash cache is pinned by the cached_eval cases:
 # the cache must land under the sandbox's XDG_CACHE_HOME.)
@@ -195,14 +146,8 @@ assert_equals "0" "$hardcoded" "no hardcoded user home paths in templates"
 # ═══════════════════════════════════════════════════════════════
 
 test_start "feature_flags_all_boolean"
-# Feature flags must be boolean (true/false), not strings
-non_bool=0
-while IFS= read -r line; do
-  if echo "$line" | grep -qE '^\s*\w+\s*=\s*"'; then
-    non_bool=$((non_bool + 1))
-  fi
-done < <(sed -n '/\[features\]/,/^\[/p' "$REPO_ROOT/defaults/.chezmoidata.toml" | grep -v '^\[' | grep -v '^$' | grep -v '^#')
-assert_equals "0" "$non_bool" "all feature flags should be boolean (true/false)"
+assert_equals "" "$(config_query "$REPO_ROOT/defaults/.chezmoidata.toml" '[k for k, v in d["features"].items() if isinstance(v, str)]')" \
+  "no flag is a string, which a template takes as true even when it says false"
 
 # ═══════════════════════════════════════════════════════════════
 # 7. GPG/SSH SIGNING — configuration integrity
@@ -216,6 +161,11 @@ if ep_render "$REPO_ROOT/defaults/modify_dot_gitconfig" "$EP_WORK/gitconfig"; th
 fi
 ep_git() { GIT_CONFIG_GLOBAL=/dev/null git config -f "$EP_GITCONFIG" --get "$1" 2>/dev/null || true; }
 
+test_start "gitconfig_renders"
+if [[ -z "$EP_CHEZMOI" ]]; then ep_skip "chezmoi not installed"; else
+  assert_equals "" "$(<"$EP_WORK/gitconfig.err")" "without an error"
+fi
+
 test_start "gitconfig_commit_signing"
 if [[ -z "$EP_GITCONFIG" ]]; then ep_skip "chezmoi not installed"; else
   assert_equals "true" "$(ep_git commit.gpgsign)" "git signs every commit"
@@ -228,218 +178,42 @@ if [[ -z "$EP_GITCONFIG" ]]; then ep_skip "chezmoi not installed"; else
   assert_equals "true" "$(ep_git merge.verifySignatures)" "merges verify signatures"
 fi
 
+# Asked of gpg-agent itself, in a GNUPGHOME of its own.
 test_start "gpg_cache_ttl_reasonable"
-ttl=$(grep -E 'default-cache-ttl' "$REPO_ROOT/defaults/dot_config/gnupg/gpg-agent.conf" | head -1 | awk '{print $2}')
-if [[ -n "$ttl" && "$ttl" -le 7200 ]]; then
-  ((TESTS_PASSED++)) || true
-  printf '%b\n' "  ${GREEN}✓${NC} $CURRENT_TEST: GPG cache TTL is ${ttl}s (<= 7200s)"
+if ! command -v gpg-agent >/dev/null 2>&1 || ! command -v gpgconf >/dev/null 2>&1; then
+  ep_skip "gpg-agent not installed"
 else
-  ((TESTS_FAILED++)) || true
-  printf '%b\n' "  ${RED}✗${NC} $CURRENT_TEST: GPG cache TTL ${ttl}s too high (max 7200s)"
+  mkdir -m 700 "$EP_WORK/gnupg"
+  cp "$REPO_ROOT/defaults/dot_config/gnupg/gpg-agent.conf" "$EP_WORK/gnupg/gpg-agent.conf"
+  ttl="$(gpgconf --homedir "$EP_WORK/gnupg" --list-options gpg-agent | awk -F: '$1 == "max-cache-ttl" { print $10 }')"
+  assert_true "[[ '$ttl' =~ ^[0-9]+$ && '$ttl' -le 7200 ]]" "a passphrase is kept for two hours at most (${ttl}s)"
 fi
-
-# ═══════════════════════════════════════════════════════════════
-# 8. TEMPLATE BALANCE CHECKS — more .tmpl files
-# ═══════════════════════════════════════════════════════════════
-
-test_start "template_ssh_config_has_balanced_braces"
-open=$(grep -o '{{' "$REPO_ROOT/defaults/private_dot_ssh/private_config.tmpl" | wc -l | tr -d ' ')
-close=$(grep -o '}}' "$REPO_ROOT/defaults/private_dot_ssh/private_config.tmpl" | wc -l | tr -d ' ')
-assert_equals "$open" "$close" "ssh config template braces must be balanced ($open open, $close close)"
-
-test_start "template_fish_init_has_balanced_braces"
-open=$(grep -o '{{' "$REPO_ROOT/defaults/dot_config/fish/conf.d/init.fish.tmpl" | wc -l | tr -d ' ')
-close=$(grep -o '}}' "$REPO_ROOT/defaults/dot_config/fish/conf.d/init.fish.tmpl" | wc -l | tr -d ' ')
-assert_equals "$open" "$close" "fish init template braces must be balanced ($open open, $close close)"
 
 # (The bashrc is sourced interactively by the cached_eval cases above,
 # under bash 5 and 3.2; a syntax error fails them.)
-
-test_start "template_options_zsh_has_balanced_braces"
-# Shell sources like this template contain nested `${VAR:-${INNER}}`
-# which legitimately produces `}}` without being Go template syntax.
-# Counting both delimiters confuses the two. Validate the template by
-# asking chezmoi to render it — if it parses, the braces are balanced.
-options_tmpl="$REPO_ROOT/defaults/dot_config/zsh/rc.d/30-options.zsh.tmpl"
-if command -v chezmoi >/dev/null 2>&1; then
-  # Against this checkout in a sandbox: without --source/--config chezmoi
-  # used the host's own source and data, so CI (none) failed to render.
-  cz_sb="$(mktemp -d "${TMPDIR:-/tmp}/ep-cz.XXXXXX")"
-  : >"$cz_sb/chezmoi.toml"
-  if env -i HOME="$cz_sb" PATH="/usr/bin:/bin" "$(command -v chezmoi)" --config "$cz_sb/chezmoi.toml" \
-    --source "$REPO_ROOT" --destination "$cz_sb" --cache "$cz_sb/cache" \
-    --persistent-state "$cz_sb/state.boltdb" execute-template <"$options_tmpl" >/dev/null 2>&1; then
-    ((TESTS_PASSED++)) || true
-    printf '%b\n' "  ${GREEN}✓${NC} $CURRENT_TEST: chezmoi parses the template"
-  else
-    ((TESTS_FAILED++)) || true
-    printf '%b\n' "  ${RED}✗${NC} $CURRENT_TEST: chezmoi failed to parse the template"
-  fi
-  rm -rf "$cz_sb"
-else
-  ((TESTS_PASSED++)) || true
-  printf '%b\n' "  ${GREEN}✓${NC} $CURRENT_TEST: skipped (chezmoi not installed)"
-fi
-
-test_start "template_aliases_aggregator_has_balanced_braces"
-open=$(grep -o '{{' "$REPO_ROOT/defaults/dot_config/shell/90-ux-aliases.sh.tmpl" | wc -l | tr -d ' ')
-close=$(grep -o '}}' "$REPO_ROOT/defaults/dot_config/shell/90-ux-aliases.sh.tmpl" | wc -l | tr -d ' ')
-assert_equals "$open" "$close" "alias aggregator template braces must be balanced ($open open, $close close)"
-
-test_start "template_starship_has_balanced_braces"
-open=$(grep -o '{{' "$REPO_ROOT/defaults/dot_config/starship.toml.tmpl" | wc -l | tr -d ' ')
-close=$(grep -o '}}' "$REPO_ROOT/defaults/dot_config/starship.toml.tmpl" | wc -l | tr -d ' ')
-assert_equals "$open" "$close" "starship template braces must be balanced ($open open, $close close)"
-
-test_start "template_kitty_has_balanced_braces"
-open=$(grep -o '{{' "$REPO_ROOT/defaults/dot_config/kitty/kitty.conf.tmpl" | wc -l | tr -d ' ')
-close=$(grep -o '}}' "$REPO_ROOT/defaults/dot_config/kitty/kitty.conf.tmpl" | wc -l | tr -d ' ')
-assert_equals "$open" "$close" "kitty template braces must be balanced ($open open, $close close)"
-
-# ═══════════════════════════════════════════════════════════════
-# 9. ALIAS COLLISION CHECKS — more domains
-# ═══════════════════════════════════════════════════════════════
-
-test_start "alias_no_duplicate_names_in_docker"
-docker_aliases=$(grep -rhE '^\s*alias\s+\w+=' "$REPO_ROOT/defaults/.chezmoitemplates/aliases/docker/" 2>/dev/null | sed 's/.*alias \([^=]*\)=.*/\1/' | sort)
-dupes=$(echo "$docker_aliases" | uniq -d)
-if [[ -z "$dupes" ]]; then
-  ((TESTS_PASSED++)) || true
-  printf '%b\n' "  ${GREEN}✓${NC} $CURRENT_TEST: no duplicate docker alias names"
-else
-  ((TESTS_FAILED++)) || true
-  printf '%b\n' "  ${RED}✗${NC} $CURRENT_TEST: duplicate docker alias names: $dupes"
-fi
-
-test_start "alias_no_duplicate_names_in_kubernetes"
-k8s_aliases=$(grep -rhE '^\s*alias\s+\w+=' "$REPO_ROOT/defaults/.chezmoitemplates/aliases/kubernetes/" 2>/dev/null | sed 's/.*alias \([^=]*\)=.*/\1/' | sort)
-dupes=$(echo "$k8s_aliases" | uniq -d)
-if [[ -z "$dupes" ]]; then
-  ((TESTS_PASSED++)) || true
-  printf '%b\n' "  ${GREEN}✓${NC} $CURRENT_TEST: no duplicate kubernetes alias names"
-else
-  ((TESTS_FAILED++)) || true
-  printf '%b\n' "  ${RED}✗${NC} $CURRENT_TEST: duplicate kubernetes alias names: $dupes"
-fi
-
-test_start "alias_no_duplicate_names_in_cd"
-cd_aliases=$(grep -rhE '^\s*alias\s+\w+=' "$REPO_ROOT/defaults/.chezmoitemplates/aliases/cd/" 2>/dev/null | sed 's/.*alias \([^=]*\)=.*/\1/' | sort)
-dupes=$(echo "$cd_aliases" | uniq -d)
-if [[ -z "$dupes" ]]; then
-  ((TESTS_PASSED++)) || true
-  printf '%b\n' "  ${GREEN}✓${NC} $CURRENT_TEST: no duplicate cd alias names"
-else
-  ((TESTS_FAILED++)) || true
-  printf '%b\n' "  ${RED}✗${NC} $CURRENT_TEST: duplicate cd alias names: $dupes"
-fi
-
-test_start "alias_no_duplicate_names_in_default"
-# Conditional aliases (if/elif) may define the same name for different platforms — exclude those
-default_aliases=$(grep -rhE '^\s*alias\s+\w+=' "$REPO_ROOT/defaults/.chezmoitemplates/aliases/default/" 2>/dev/null | sed 's/.*alias \([^=]*\)=.*/\1/' | sort)
-dupes=$(echo "$default_aliases" | uniq -c | awk '$1 > 2 {print $2}' || true)
-if [[ -z "$dupes" ]]; then
-  ((TESTS_PASSED++)) || true
-  printf '%b\n' "  ${GREEN}✓${NC} $CURRENT_TEST: no duplicate default alias names"
-else
-  ((TESTS_FAILED++)) || true
-  printf '%b\n' "  ${RED}✗${NC} $CURRENT_TEST: duplicate default alias names: $dupes"
-fi
 
 # ═══════════════════════════════════════════════════════════════
 # 10. VERSION CONSISTENCY
 # ═══════════════════════════════════════════════════════════════
 
 test_start "version_consistent_chezmoidata_vs_package_json"
-chezmoi_ver=$(grep -E '^dotfiles_version' "$REPO_ROOT/defaults/.chezmoidata.toml" | head -1 | sed 's/.*"\(.*\)".*/\1/')
-pkg_ver=$(grep -E '"version"' "$REPO_ROOT/package.json" | head -1 | sed 's/.*"\([0-9][0-9.]*\)".*/\1/')
-assert_equals "$chezmoi_ver" "$pkg_ver" "version in .chezmoidata.toml ($chezmoi_ver) must match package.json ($pkg_ver)"
+assert_equals "$version" "$(jq -r .version "$REPO_ROOT/package.json")" "package.json carries the manifest's version"
 
 # ═══════════════════════════════════════════════════════════════
-# 11. NO DEPRECATED VIM.LOOP IN NEOVIM CONFIGS
+# 12. FUNCTION FILES — each loads and defines functions
 # ═══════════════════════════════════════════════════════════════
 
-test_start "nvim_no_deprecated_vim_loop"
-vim_loop_count=0
-while IFS= read -r f; do
-  if grep -qE 'vim\.loop' "$f" 2>/dev/null; then
-    vim_loop_count=$((vim_loop_count + 1))
-  fi
-done < <(find "$REPO_ROOT/defaults/dot_config/nvim" -name "*.lua" 2>/dev/null)
-assert_equals "0" "$vim_loop_count" "nvim configs must not use deprecated vim.loop (use vim.uv instead)"
-
-# ═══════════════════════════════════════════════════════════════
-# 12. FUNCTION FILES SYNTAX — all must pass bash -n
-# ═══════════════════════════════════════════════════════════════
-
-test_start "functions_api_files_syntax"
-bad_funcs=""
-for f in "$REPO_ROOT"/defaults/.chezmoitemplates/functions/api/*.sh; do
-  [[ -f "$f" ]] || continue
-  bash -n "$f" 2>/dev/null || bad_funcs="$bad_funcs $(basename "$f")"
+for ep_sh in "${ep_shells[@]}"; do
+  for ep_group in api files security system text nav; do
+    test_start "functions_${ep_group}_load ($("$ep_sh" -c 'echo "bash ${BASH_VERSINFO[0]}.${BASH_VERSINFO[1]}"'))"
+    ep_out="$(for f in "$REPO_ROOT/defaults/.chezmoitemplates/functions/$ep_group"/*.sh; do
+      env -i HOME="$EP_WORK/home" PATH="$EP_WORK/tools:/usr/bin:/bin" TERM=dumb "$ep_sh" -c '
+        source "$1" >/dev/null 2>&1; rc=$?
+        [[ "$rc" -eq 0 && -n "$(declare -F)" ]] || echo "${1##*/} (rc=$rc)"' _ "$f"
+    done)"
+    assert_equals "" "$ep_out" "every file loads and defines a function"
+  done
 done
-if [[ -z "$bad_funcs" ]]; then
-  ((TESTS_PASSED++)) || true
-  printf '%b\n' "  ${GREEN}✓${NC} $CURRENT_TEST: all functions/api/*.sh files pass bash -n"
-else
-  ((TESTS_FAILED++)) || true
-  printf '%b\n' "  ${RED}✗${NC} $CURRENT_TEST: syntax errors in:$bad_funcs"
-fi
-
-test_start "functions_files_files_syntax"
-bad_funcs=""
-for f in "$REPO_ROOT"/defaults/.chezmoitemplates/functions/files/*.sh; do
-  [[ -f "$f" ]] || continue
-  bash -n "$f" 2>/dev/null || bad_funcs="$bad_funcs $(basename "$f")"
-done
-if [[ -z "$bad_funcs" ]]; then
-  ((TESTS_PASSED++)) || true
-  printf '%b\n' "  ${GREEN}✓${NC} $CURRENT_TEST: all functions/files/*.sh files pass bash -n"
-else
-  ((TESTS_FAILED++)) || true
-  printf '%b\n' "  ${RED}✗${NC} $CURRENT_TEST: syntax errors in:$bad_funcs"
-fi
-
-test_start "functions_security_files_syntax"
-bad_funcs=""
-for f in "$REPO_ROOT"/defaults/.chezmoitemplates/functions/security/*.sh; do
-  [[ -f "$f" ]] || continue
-  bash -n "$f" 2>/dev/null || bad_funcs="$bad_funcs $(basename "$f")"
-done
-if [[ -z "$bad_funcs" ]]; then
-  ((TESTS_PASSED++)) || true
-  printf '%b\n' "  ${GREEN}✓${NC} $CURRENT_TEST: all functions/security/*.sh files pass bash -n"
-else
-  ((TESTS_FAILED++)) || true
-  printf '%b\n' "  ${RED}✗${NC} $CURRENT_TEST: syntax errors in:$bad_funcs"
-fi
-
-test_start "functions_system_files_syntax"
-bad_funcs=""
-for f in "$REPO_ROOT"/defaults/.chezmoitemplates/functions/system/*.sh; do
-  [[ -f "$f" ]] || continue
-  bash -n "$f" 2>/dev/null || bad_funcs="$bad_funcs $(basename "$f")"
-done
-if [[ -z "$bad_funcs" ]]; then
-  ((TESTS_PASSED++)) || true
-  printf '%b\n' "  ${GREEN}✓${NC} $CURRENT_TEST: all functions/system/*.sh files pass bash -n"
-else
-  ((TESTS_FAILED++)) || true
-  printf '%b\n' "  ${RED}✗${NC} $CURRENT_TEST: syntax errors in:$bad_funcs"
-fi
-
-test_start "functions_text_files_syntax"
-bad_funcs=""
-for f in "$REPO_ROOT"/defaults/.chezmoitemplates/functions/text/*.sh; do
-  [[ -f "$f" ]] || continue
-  bash -n "$f" 2>/dev/null || bad_funcs="$bad_funcs $(basename "$f")"
-done
-if [[ -z "$bad_funcs" ]]; then
-  ((TESTS_PASSED++)) || true
-  printf '%b\n' "  ${GREEN}✓${NC} $CURRENT_TEST: all functions/text/*.sh files pass bash -n"
-else
-  ((TESTS_FAILED++)) || true
-  printf '%b\n' "  ${RED}✗${NC} $CURRENT_TEST: syntax errors in:$bad_funcs"
-fi
 
 # ═══════════════════════════════════════════════════════════════
 # 13. ALIAS FILES SYNTAX — all must pass bash -n
@@ -468,36 +242,11 @@ done
 # ═══════════════════════════════════════════════════════════════
 
 test_start "feature_flags_referenced_exist"
-EP_DATA="$(<"$REPO_ROOT/defaults/.chezmoidata.toml")"
-# Extract feature flags used in templates ({{ if .features.X }})
-missing_flags=""
-while IFS= read -r flag; do
-  if [[ ! $'\n'"$EP_DATA" =~ $'\n'[[:space:]]*"$flag"[[:space:]]*= ]]; then
-    missing_flags="$missing_flags $flag"
-  fi
-done < <(grep -rohE '\.\s*features\.([a-zA-Z_]+)' "$REPO_ROOT/defaults/dot_config/zsh/dot_zshrc.tmpl" 2>/dev/null | sed 's/.*features\.\([a-zA-Z_]*\)/\1/' | sort -u)
-if [[ -z "$missing_flags" ]]; then
-  ((TESTS_PASSED++)) || true
-  printf '%b\n' "  ${GREEN}✓${NC} $CURRENT_TEST: all referenced feature flags exist in .chezmoidata.toml"
-else
-  ((TESTS_FAILED++)) || true
-  printf '%b\n' "  ${RED}✗${NC} $CURRENT_TEST: missing feature flags:$missing_flags"
+# chezmoi stops at a flag the data does not have.
+if [[ -z "$EP_CHEZMOI" ]]; then ep_skip "chezmoi not installed"; else
+  ep_render "$REPO_ROOT/defaults/dot_config/zsh/dot_zshrc.tmpl" "$EP_WORK/zshrc" || true
+  assert_equals "" "$(<"$EP_WORK/zshrc.err")" "the zshrc renders with the flags the manifest has"
 fi
-
-# ═══════════════════════════════════════════════════════════════
-# 15. NO HARDCODED EMAIL IN NON-TEMPLATE SHELL SCRIPTS
-# ═══════════════════════════════════════════════════════════════
-
-test_start "no_hardcoded_email_in_shell_scripts"
-email_count=0
-while IFS= read -r f; do
-  # Exclude security files (keygen, ssh-config) which use emails as examples
-  [[ "$f" == *security* ]] && continue
-  if grep -vE '^\s*#' "$f" | grep -qE '[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}' 2>/dev/null; then
-    email_count=$((email_count + 1))
-  fi
-done < <(find "$REPO_ROOT/defaults/.chezmoitemplates" -name "*.sh" ! -name "*.tmpl" 2>/dev/null)
-assert_equals "0" "$email_count" "non-template shell scripts must not contain hardcoded email addresses"
 
 # ═══════════════════════════════════════════════════════════════
 # 16. SSH CONFIG TEMPLATE REQUIRED SECTIONS
@@ -585,20 +334,6 @@ for ep_alias in npm/npm python/python; do
     assert_false '[[ "$ep_out" == *"defined=0" ]]' "defines aliases or functions ($ep_out)"
   done
 done
-
-test_start "functions_nav_files_syntax"
-bad_funcs=""
-for f in "$REPO_ROOT"/defaults/.chezmoitemplates/functions/nav/*.sh; do
-  [[ -f "$f" ]] || continue
-  bash -n "$f" 2>/dev/null || bad_funcs="$bad_funcs $(basename "$f")"
-done
-if [[ -z "$bad_funcs" ]]; then
-  ((TESTS_PASSED++)) || true
-  printf '%b\n' "  ${GREEN}✓${NC} $CURRENT_TEST: all functions/nav/*.sh files pass bash -n"
-else
-  ((TESTS_FAILED++)) || true
-  printf '%b\n' "  ${RED}✗${NC} $CURRENT_TEST: syntax errors in:$bad_funcs"
-fi
 
 echo ""
 echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"

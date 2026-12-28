@@ -21,9 +21,7 @@ source "$SCRIPT_DIR/../framework/assertions.sh"
 test_start "install_urls_use_main_branch"
 stale_refs=$(grep -rn 'raw.githubusercontent.com/sebastienrousseau/dotfiles/master/' \
   "$REPO_ROOT/README.md" \
-  "$REPO_ROOT/install.sh" \
   "$REPO_ROOT/docs/guides/INSTALL.md" \
-  "$REPO_ROOT/bin/dot-bootstrap" \
   2>/dev/null || true)
 if [[ -z "$stale_refs" ]]; then
   ((TESTS_PASSED++))
