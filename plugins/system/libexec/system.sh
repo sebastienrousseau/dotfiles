@@ -247,6 +247,7 @@ cmd_log_rotate() {
 
 case "${1:-status}" in
   status) dot_system_status ;;
+  settings-show) run_script "scripts/tuning/show.sh" "Settings script" "${@:2}" ;;
   schedule)
     shift
     _system_schedule "$@"

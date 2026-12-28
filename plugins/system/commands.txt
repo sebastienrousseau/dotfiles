@@ -10,11 +10,11 @@ obj|system icloud|status||iCloud Drive links for the macOS home folders
 cmd|system status|@system status|read|OS, disk, schedule and last run
 cmd|system update|@system update|write|Update everything, asking first
 cmd|system clean|@system clean|write|Reclaim space, asking first
-cmd|system show||read|Hardware and host details
+cmd|system show|@system show|read|Hardware and host details
 cmd|system schedule list|@system schedule list|read|Scheduled jobs
 cmd|system schedule set|@system schedule set|write|Set the maintenance schedule
 cmd|system schedule run|@system schedule run|write|Run scheduled maintenance now
-cmd|system settings show||read|Current OS settings
+cmd|system settings show|@system settings show|read|The managed OS settings as they are now
 cmd|system settings apply|@system settings apply|write|Apply the managed OS settings
 cmd|system icloud status|@system icloud status|read|Which home folders link to iCloud Drive, and why not
 cmd|system icloud apply|@system icloud apply|write|Link every home folder that is safe to link now
@@ -24,7 +24,9 @@ flag|system update|globals|||Also upgrade pipx globals (npm and cargo tools are 
 flag|system clean|caches|||Prune the Go, pip and uv build caches (the default)
 flag|system clean|logs|||Rotate the logs instead
 flag|system clean|yes|y||Prune without asking
+flag|system show|json|||Print the result as JSON with a versioned schema
 arg|system schedule set|weekly daily off||
+flag|system settings show|json|||Print the result as JSON with a versioned schema
 flag|system icloud status|json|||Print the result as JSON with a versioned schema
 alias|update|shortcut|system update|
 alias|upgrade|removed|system update|0.2.538

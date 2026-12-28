@@ -1,0 +1,110 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://dotfiles.io/schemas/cli/system-host.v1.schema.json",
+  "title": "dot system show v1",
+  "description": "Printed by `dot system show --json`: this machine. A value that cannot be read is null.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "platform",
+    "hostname",
+    "kernel",
+    "arch",
+    "os",
+    "model",
+    "cpu",
+    "cores",
+    "memory_bytes",
+    "uptime_seconds",
+    "disk_bytes",
+    "disk_free_bytes"
+  ],
+  "properties": {
+    "schema": {
+      "const": "system/host.v1"
+    },
+    "platform": {
+      "enum": [
+        "macos",
+        "linux",
+        "wsl",
+        "bsd",
+        "unknown"
+      ]
+    },
+    "hostname": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "kernel": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "arch": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "os": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "model": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "cpu": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "cores": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 0,
+      "description": "Logical processors"
+    },
+    "memory_bytes": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 0
+    },
+    "uptime_seconds": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 0
+    },
+    "disk_bytes": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 0,
+      "description": "The file system your home is on"
+    },
+    "disk_free_bytes": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 0
+    }
+  }
+}
