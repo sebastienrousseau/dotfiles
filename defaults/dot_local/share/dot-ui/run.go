@@ -186,17 +186,7 @@ func (m stepModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 
 func (m stepModel) View() string {
 	var b strings.Builder
-	// Header
-	if m.title != "" {
-		b.WriteString("\n  ")
-		b.WriteString(m.st.Logo.Render(m.title))
-		if m.subtitle != "" {
-			b.WriteString(" ")
-			b.WriteString(m.st.Sub.Render("· " + m.subtitle))
-		}
-		b.WriteString("\n\n")
-	}
-	// Steps
+	b.WriteString(m.renderHeader())
 	for _, s := range m.steps {
 		if s.state == "na" { // resolved not-applicable — hidden
 			continue
@@ -208,27 +198,36 @@ func (m stepModel) View() string {
 	if m.wait != "" {
 		fmt.Fprintf(&b, "  %s  %s\n", m.sp.View(), m.st.Detail.Render(m.wait))
 	}
-	// Progress bar
-	if m.total > 0 && !m.done {
+	if m.done {
+		b.WriteString("\n  " + m.renderSummary() + "\n")
+	} else if m.total > 0 {
 		b.WriteString("\n  " + m.renderBar() + "\n")
 	}
-	// Summary
-	if m.done {
-		b.WriteString("\n  ")
-		if m.summary != "" {
-			label := "Done"
-			if m.elapsedMs > 0 {
-				label = fmt.Sprintf("Done in %dms", m.elapsedMs)
-			}
-			b.WriteString(m.st.Summary.Render(label))
-			b.WriteString(" ")
-			b.WriteString(m.st.Detail.Render("· " + m.summary))
-		} else {
-			b.WriteString(m.st.Summary.Render("Done"))
-		}
-		b.WriteString("\n")
-	}
 	return b.String()
+}
+
+// renderHeader is the title block, or nothing without a title.
+func (m stepModel) renderHeader() string {
+	if m.title == "" {
+		return ""
+	}
+	head := m.st.Logo.Render(m.title)
+	if m.subtitle != "" {
+		head += " " + m.st.Sub.Render("· "+m.subtitle)
+	}
+	return "\n  " + head + "\n\n"
+}
+
+// renderSummary is the closing line; the time is shown only with a summary.
+func (m stepModel) renderSummary() string {
+	if m.summary == "" {
+		return m.st.Summary.Render("Done")
+	}
+	label := "Done"
+	if m.elapsedMs > 0 {
+		label = fmt.Sprintf("Done in %dms", m.elapsedMs)
+	}
+	return m.st.Summary.Render(label) + " " + m.st.Detail.Render("· "+m.summary)
 }
 
 func (m stepModel) renderStep(s step) string {

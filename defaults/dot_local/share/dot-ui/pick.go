@@ -86,39 +86,48 @@ func (m pickModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	case tea.WindowSizeMsg:
 		m.height = msg.Height
 	case tea.KeyMsg:
-		switch msg.String() {
-		case "ctrl+c", "esc":
-			m.cancelled = true
+		if m.press(msg) {
 			return m, tea.Quit
-		case "enter":
-			if len(m.filtered) > 0 {
-				m.selected = m.filtered[m.cursor]
-			} else {
-				m.cancelled = true
-			}
-			return m, tea.Quit
-		case "up", "ctrl+p":
-			if m.cursor > 0 {
-				m.cursor--
-			}
-		case "down", "ctrl+n":
-			if m.cursor < len(m.filtered)-1 {
-				m.cursor++
-			}
-		case "backspace":
-			if m.query != "" {
-				m.query = m.query[:len(m.query)-1]
-				m.refilter()
-			}
-		default:
-			if len(msg.Runes) == 1 {
-				m.query += string(msg.Runes)
-				m.refilter()
-			}
 		}
 	}
 	m.clampScroll()
 	return m, nil
+}
+
+// press applies a key and reports whether it ends the pick.
+func (m *pickModel) press(msg tea.KeyMsg) bool {
+	switch msg.String() {
+	case "ctrl+c", "esc":
+		m.cancelled = true
+		return true
+	case "enter":
+		m.choose()
+		return true
+	case "up", "ctrl+p":
+		m.cursor = max(m.cursor-1, 0)
+	case "down", "ctrl+n":
+		m.cursor = max(min(m.cursor+1, len(m.filtered)-1), 0)
+	case "backspace":
+		if m.query != "" {
+			m.query = m.query[:len(m.query)-1]
+			m.refilter()
+		}
+	default:
+		if len(msg.Runes) == 1 {
+			m.query += string(msg.Runes)
+			m.refilter()
+		}
+	}
+	return false
+}
+
+// choose selects the row under the cursor; with no rows it cancels.
+func (m *pickModel) choose() {
+	if len(m.filtered) == 0 {
+		m.cancelled = true
+		return
+	}
+	m.selected = m.filtered[m.cursor]
 }
 
 // visibleRows is how many list rows fit below the header + prompt.

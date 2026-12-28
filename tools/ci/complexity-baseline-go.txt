@@ -51,8 +51,6 @@
   11   20   38 defaults/dot_local/share/dot-ui/fuzz_test.go::FuzzParseEvent
   22   32   56 defaults/dot_local/share/dot-ui/fuzz_test.go::FuzzPickKeys
   10   20   34 defaults/dot_local/share/dot-ui/fuzz_test.go::FuzzStepApply
-  13   19   37 defaults/dot_local/share/dot-ui/pick.go::(pickModel).Update
-  11   16   38 defaults/dot_local/share/dot-ui/run.go::(stepModel).View
   12   29   33 fuzz/dot_ai_tui_parsers_test.go::FuzzAIFenceTag
    9   17   33 fuzz/dot_ai_tui_parsers_test.go::FuzzAISessionFile
   13   23   47 fuzz/dot_ui_parsers_test.go::FuzzUIEventLine

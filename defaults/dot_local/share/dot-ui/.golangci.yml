@@ -56,12 +56,6 @@ linters:
       - path: ^fuzz_test\.go$
         source: '^func FuzzStepApply\b'
         linters: [funlen, gocognit, gocyclo]
-      - path: ^pick\.go$
-        source: '^func \((\w+ )?pickModel(\[[^\]]*\])?\) Update\b'
-        linters: [funlen, gocognit, gocyclo]
-      - path: ^run\.go$
-        source: '^func \((\w+ )?stepModel(\[[^\]]*\])?\) View\b'
-        linters: [funlen, gocognit, gocyclo]
       # END complexity baseline
 
 formatters:
