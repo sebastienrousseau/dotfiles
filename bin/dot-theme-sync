@@ -66,13 +66,14 @@ readonly RESET BOLD DIM GREEN YELLOW BLUE RED CYAN
 PLATFORM="$(uname -s)"
 readonly PLATFORM
 
-# Portable sed -i (GNU vs BSD/macOS)
+# Portable sed -i. Which sed it is counts, not which system: Homebrew puts
+# GNU sed on a Mac.
 _sed_i() {
   [[ $# -ge 2 ]] || return 1 # R5: validate args
-  if [[ "$PLATFORM" == "Darwin" ]]; then
-    sed -i '' "$@"
+  if sed --version >/dev/null 2>&1; then
+    sed -i "$@" # GNU
   else
-    sed -i "$@"
+    sed -i '' "$@" # BSD (macOS)
   fi
 }
 
