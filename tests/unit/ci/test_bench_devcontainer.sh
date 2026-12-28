@@ -94,7 +94,7 @@ bench -- --budget-sec 60
 assert_contains "Images on the machine before: unknown" "$SUMMARY" "docker gave no answer"
 
 test_start "usage_errors"
-for a in "--bogus" "--budget-sec" "--budget-sec soon" "--budget-sec -1" "--workspace"; do
+for a in "--bogus" "--bogus 3" "--budget-sec" "--budget-sec soon" "--budget-sec -1" "--workspace"; do
   bench -- $a
   assert_equals "2" "$RC" "$a"
 done

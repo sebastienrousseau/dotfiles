@@ -67,7 +67,7 @@ assert_file_contains "$SCRIPT_FILE" "SPDX-License-Identifier:" "must match SPDX 
 # End-to-end: run the script in a temp dir with a known-good and known-bad file
 # ---------------------------------------------------------------------------
 TMP="$(mktemp -d)"
-trap 'rm -rf "$TMP"' EXIT
+trap 'rm -rf "$TMP"; cov_teardown_sandbox' EXIT
 
 # File WITH a valid header
 # REUSE-IgnoreStart -- fixture text, not a declaration
@@ -198,5 +198,15 @@ if command -v rg >/dev/null 2>&1; then
 else
   printf '%b\n' "  ${YELLOW}∼${NC} $CURRENT_TEST: skipped (ripgrep unavailable)"
 fi
+
+test_start "usage"
+rc=0
+out="$(bash "$SCRIPT_FILE" --help 2>&1)" || rc=$?
+assert_equals "0" "$rc" "--help exits 0"
+assert_contains "Copyright header validator" "$out" "and says what it checks"
+rc=0
+out="$(bash "$SCRIPT_FILE" --bogus 2>&1)" || rc=$?
+assert_equals "2" "$rc" "an unknown argument exits 2"
+assert_contains "Unknown argument: --bogus" "$out" "and is named"
 
 echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"

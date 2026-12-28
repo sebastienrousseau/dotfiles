@@ -191,4 +191,59 @@ else
   assert_exit_code 0 "false"
 fi
 
+# scan [VAR=value...]: scan the fixture repo on the canned API; sets rc, out.
+scan() {
+  rc=0
+  out="$(env PATH="$tmp:$PATH" REPO_ROOT="$fake_repo" "$@" bash "$SCRIPT" 2>&1)" || rc=$?
+}
+for sev in CRITICAL MEDIUM LOW UNRATED; do
+  printf '{"severity": [{"type": "%s"}]}\n' "$sev" >"$mirror/$sev.json"
+done
+
+test_start "the_threshold_decides_which_severity_fails"
+scan FIXTURE_ADVISORY=CRITICAL.json DEPS_DEV_SEVERITY_THRESHOLD=CRITICAL
+assert_equals "1" "$rc" "CRITICAL fails even the highest threshold"
+scan DEPS_DEV_SEVERITY_THRESHOLD=CRITICAL
+assert_equals "0" "$rc" "HIGH does not"
+scan FIXTURE_ADVISORY=MEDIUM.json
+assert_equals "0" "$rc" "MEDIUM passes the default, HIGH"
+scan FIXTURE_ADVISORY=MEDIUM.json DEPS_DEV_SEVERITY_THRESHOLD=MODERATE
+assert_equals "1" "$rc" "and fails MODERATE, another name for MEDIUM"
+scan FIXTURE_ADVISORY=LOW.json DEPS_DEV_SEVERITY_THRESHOLD=MEDIUM
+assert_equals "0" "$rc" "LOW passes MEDIUM"
+scan FIXTURE_ADVISORY=LOW.json DEPS_DEV_SEVERITY_THRESHOLD=LOW
+assert_equals "1" "$rc" "and fails LOW"
+assert_contains "::error::1 dep(s) flagged at or above LOW." "$out" "the error counts them"
+scan FIXTURE_ADVISORY=UNRATED.json DEPS_DEV_SEVERITY_THRESHOLD=LOW
+assert_equals "0" "$rc" "a rating it does not know is below them all"
+
+test_start "python_and_actions_dependencies_are_scanned"
+printf '[project]\ndependencies = ["requests[socks]>=2.28.0,<3", "flask==3.0.1", "unpinned"]\n' >"$fake_repo/pyproject.toml"
+printf 'steps:\n  - uses: actions/checkout@%s # v4.2.2\n  - uses: actions/cache@v4\n' \
+  "0123456789abcdef0123456789abcdef01234567" >"$fake_repo/.github/workflows/ci.yml"
+printf 'steps: []\n' >"$fake_repo/.github/workflows/none.yml"
+scan DEPS_DEV_SEVERITY_THRESHOLD=HIGH
+assert_equals "1" "$rc" "each has the HIGH advisory"
+assert_contains "GITHUB_ACTIONS actions/checkout 4.2.2 → GHSA-xxxx-yyyy-zzzz" "$out" "an action pinned by hash, under its version"
+assert_not_contains "actions/cache" "$out" "one with no hash has no exact version to ask for"
+if python3 -c 'import tomllib' 2>/dev/null || python3 -c 'import tomli' 2>/dev/null; then
+  assert_contains "PYPI requests 2.28.0 → GHSA-xxxx-yyyy-zzzz" "$out" "a Python range is asked at its lower bound"
+  assert_contains "PYPI flask 3.0.1 → " "$out" "a pinned one at its version"
+  assert_contains "Scanned 4 direct dependencies." "$out" "one with no version is left out"
+else
+  echo "  (this python3 reads no TOML: pyproject.toml not checked)"
+fi
+
+test_start "an_answer_that_is_not_json_flags_nothing"
+echo "<html>busy</html>" >"$mirror/busy.html"
+scan FIXTURE_VERSION=busy.html
+assert_not_contains "::warning::deps.dev advisory" "$out" "no advisory is made up"
+scan FIXTURE_ADVISORY=busy.html
+assert_not_contains "::warning::deps.dev advisory" "$out" "nor a severity"
+
+test_start "a_missing_tool_is_named"
+out="$(PATH="$(path_without "$tmp/nojq" jq)" REPO_ROOT="$fake_repo" bash "$SCRIPT" 2>&1)" || true
+assert_contains "::warning::check-deps-dev: jq not available" "$out" "nothing was scanned, and the log says why"
+assert_not_contains "clean" "$out" "it is not called clean"
+
 echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"

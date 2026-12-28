@@ -38,6 +38,11 @@ rc=0
 bash "$REPO_ROOT/tools/ci/check-egress-isolation.sh" --allow example.invalid --cmd true >/dev/null 2>&1 || rc=$?
 assert_equals 2 "$rc" "--allow without --netns is refused: the stand-ins cannot tell hosts apart"
 
+rc=0
+out="$(bash "$REPO_ROOT/tools/ci/check-egress-isolation.sh" --help 2>&1)" || rc=$?
+assert_equals 0 "$rc" "--help exits 0"
+assert_contains 'Usage: check-egress-isolation.sh [--netns [--allow HOST[:PORT]]...] --cmd "<command>"' "$out" "with the usage"
+
 # What --netns records is tested in test_ai_egress.sh, where it can run.
 mkdir -p "$WORK/no-netns"
 printf '#!/bin/sh\nexit 1\n' >"$WORK/no-netns/unshare"
