@@ -13,7 +13,7 @@ This plan, version 6, tracks `sebastienrousseau/dotfiles` at v0.2.577 (#1572). T
 
 **9.0** engineering average and **9.0** Repository Standard average on the release branch, scored 2026-12-28 (was 8.6 and 8.5)
 
-**95.8%** nightly core mutation score on the release branch, its five survivors tested since; **98.23%** of shell lines run by behaviour tests
+**94.2%** nightly core mutation score on the release branch, seven survivors still without a test; **98.23%** of shell lines run by behaviour tests
 
 **205 s** from a fresh Mac to a working shell, **187 s** on Ubuntu; the drill fails above 300 s
 
@@ -64,8 +64,8 @@ v0.2.576 shipped on 2026-12-28. v0.2.577 (#1572) carries the work below. This ve
 | Fresh machine to working shell | macOS 205 s, Ubuntu 187 s (macOS up to 258 s in earlier runs that day); 300 s is the limit | `drill-newcomer.yml` at `a8081c2c`, 2026-12-28 |
 | First prompt, command lag, `dot --version` | macOS 39.1 ms, 0.3 ms, 6.8 ms; Ubuntu 17.9 ms, 1.8 ms, 1.2 ms (limits 50, 10, 10) | `perf-baseline.yml` at `e90595d2`, 30 runs each, 2026-12-28 |
 | Line coverage, shell | 98.23% in one lane of behaviour tests (limit 98%) | `coverage.yml`, 2026-12-28 |
-| Nightly core mutation score | Release branch 95.8%: 115 of 120 noticed; the other five have tests since. `main` 99.2% | `mutation-nightly.yml` runs 52387531312 and 52316334479, 2026-12-28 |
-| Mutation score per plugin | Eleven plugins with code of their own scored, from 92.5% (`system`) to 100% (`config`, `fleet`, `mcp`, `session`) | `tools/ci/mutation-test.py --full --max-mutants 40`, 2026-12-28 |
+| Nightly core mutation score | Release branch 94.2%: 113 of 120 noticed, seven open. `main` 99.2%, a sample that never moved | `mutation-nightly.yml` runs 52405242964 and 52316334479, 2026-12-28 |
+| Mutation score per plugin | Eleven plugins with code of their own scored, from 87.5% (`ai`) to 100% (`config`, `fleet`, `mcp`, `session`) | `tools/ci/mutation-test.py --full --max-mutants 40`, 2026-12-28 |
 | Mutants in this release's changes | 661 of 668 killed (99.0%) over 49 files; the commands added after that, measured in two runs: 95.4% and 91.2% | `tools/ci/mutation-test.py --base origin/main`, 2026-12-28 |
 | Flake detector | The last 25 nights are green, 5 runs per system and night | `gh run list -w flake-detector.yml -L 25`, 2026-12-28 |
 | Baselines | Source-grep 0, complexity 0 in shell, Go and Python | `tools/ci/*baseline*.txt`, 2026-12-28 |
@@ -361,13 +361,13 @@ Scored by Claude on 2026-12-28 on the release branch `feat/v0.2.577`; not re-sco
 
 **Blockers.**
 
-- The core files can carry 737 planted faults, and the nightly run looked at the same 120 every night. On the release branch two samples scored 95.0% and 95.8% and named eleven; each has a test now. From this version the sample moves on each night, so a week sees them all (P1.32).
+- The core files can carry 737 planted faults, and the nightly run looked at the same 120 every night. On the release branch three different samples scored 95.0%, 95.8% and 94.2%. The first two named eleven faults, and each has a test now; the seven of the third are open. From this version the sample moves on each night, so a week sees them all (P1.32).
 - Seven mutants in `scripts/ops/setup.sh` and `lib/dot/theme-state.sh` have no test: the AI policy on this machine refused the test that would write such a file.
 - The mutation gate needs Linux (F71).
 
 **Plan blind spots.** 294 lines in 67 test files checked source text while the gate for it reported 0; it only looked in a list of folders. It now reads every tracked file.
 
-**The 10/10 bar.** (1) No nightly survivor in core, every plugin at least 80%, pull requests at 90% (P1.32): the last two met (eleven plugins with code of their own scored, from 92.5% (`system`) to 100% (`config`, `fleet`, `mcp`, `session`)); the first not yet. (2) One behaviour lane at 98% (P1.30): met. (3) Flake rate under 0.1% over 50 runs (P1.31): met. (4) Breakage checks against the last release (P1.33): met. (5) Empty complexity baselines (P1.35): met. **Gate:** Merge Gate, Test / Mutation, Reliability (required).
+**The 10/10 bar.** (1) No nightly survivor in core, every plugin at least 80%, pull requests at 90% (P1.32): the last two met (eleven plugins with code of their own scored, from 87.5% (`ai`) to 100% (`config`, `fleet`, `mcp`, `session`)); the first not yet. (2) One behaviour lane at 98% (P1.30): met. (3) Flake rate under 0.1% over 50 runs (P1.31): met. (4) Breakage checks against the last release (P1.33): met. (5) Empty complexity baselines (P1.35): met. **Gate:** Merge Gate, Test / Mutation, Reliability (required).
 
 ### Product, DX and Observability 9 → 10
 
@@ -576,7 +576,7 @@ Every item is marked Kept, Modified, Added or Cut against plan 4.5 (2026-12-07).
 | P1.29 Source-grep baseline from 51 to 0 (WP-Q6.2) | Kept | Done | Replace greps with sandboxed runs, rendered templates, and `# test-kind: structural` | **Done (v0.2.577):** the gate had reported 0 while 294 such lines stood in 67 files, because it read only a list of folders. It now treats every tracked file as source, and all 294 are converted or removed. Limit: it reads lines, so a path passed as an argument escapes it |
 | P1.30 One honest coverage lane (WP-Q6.3) | Kept | Done | Drop `cov_exercise_*` from coverage; one behavioural lane at 98% | **Done (v0.2.577):** 98.13% (16,594 of 16,910 lines) by behavioural tests alone; the 333 junk-argument files lost those runs, the 176 that did nothing else are gone, and `Coverage / kcov` is the only lane |
 | P1.31 Flake detector reaches its 50-rerun bar (WP-Q6.4) | Kept | Done | Keep 5 runs per OS nightly until 50; expire quarantine entries | **Done (v0.2.577):** the last 25 nights are green, 125 runs per system; `check-quarantine.py` in Merge Gate fails an expired quarantine entry |
-| P1.32 Mutation: 0 core survivors, 90% on PRs, plugins included (WP-Q6.5) | Kept | Partial | A test per survivor; PR gate raised from 80% to 90% | **Partial (v0.2.577):** pull requests held at 90%, 99.0% in this release (661 of 668); every plugin has a nightly job of its own with a floor of 80% (eleven plugins with code of their own scored, from 92.5% (`system`) to 100% (`config`, `fleet`, `mcp`, `session`)); the core sample moves on each night. Two samples scored 95.0% and 95.8% on the release branch, and their eleven survivors have tests now. Left: a week without a survivor, and tests for 7 mutants in `scripts/ops/setup.sh` and `lib/dot/theme-state.sh` that the AI policy refused to let an agent write |
+| P1.32 Mutation: 0 core survivors, 90% on PRs, plugins included (WP-Q6.5) | Kept | Partial | A test per survivor; PR gate raised from 80% to 90% | **Partial (v0.2.577):** pull requests held at 90%, 99.0% in this release (661 of 668); every plugin has a nightly job of its own with a floor of 80% (eleven plugins with code of their own scored, from 87.5% (`ai`) to 100% (`config`, `fleet`, `mcp`, `session`)); the core sample moves on each night. Three samples scored 95.0%, 95.8% and 94.2% on the release branch; the eleven survivors of the first two have tests now, the seven of the third are open. Left: a week without a survivor, and tests for 7 mutants in `scripts/ops/setup.sh` and `lib/dot/theme-state.sh` that the AI policy refused to let an agent write |
 | P1.33 Breakage checks against the last release (WP-Q6.7) | Kept | Done | Manifest diff, `--json` schema compatibility, apidiff per Go module | **Done (v0.2.577):** commands, aliases, flags, `--json` schemas and the exported Go API are compared with the last release; an intended break needs an entry with a reason in `tools/ci/breakage-allowed.toml` |
 | P1.34 Each feature flag per push, pairwise nightly (WP-Q6.8) | Kept | Done | Read flags from `.chezmoidata.toml`; each alone per push, pairs nightly | **Done (v0.2.577):** each flag alone and every pair is rendered and parsed on each pull request |
 | P1.35 Complexity backlog to 0 (WP-Q6.9) | Kept | Done | Worst first, at least 10 offenders per release, one commit each | **Done (v0.2.577):** all three baselines are empty, and CI keeps them so |
@@ -1620,6 +1620,7 @@ The plan is complete when:
 | `gh run view 52316334479 --log` (mutation nightly, `main`) | 99.2%: killed 119, survived 1 | 2026-12-28 |
 | `gh run view 52376238345 --log` (the same, release branch) | 95.0%: killed 113, timeout 1, survived 6 | 2026-12-28 |
 | `gh run view 52387531312 --log` (the next sample) | 95.8%: killed 115, survived 5 | 2026-12-28 |
+| `gh run view 52405242964 --log` (the third sample, and each plugin) | 94.2%: killed 113, survived 7 | 2026-12-28 |
 | `python3 tools/release/check-family.py`; `check-family-files.py` | dot-top, dotfiles.github.io and dotfiles.io at 0.2.567; files as the table says | 2026-12-28 |
 | `bash tests/framework/test_runner.sh` | 22,541 checks, all passed | 2026-12-28 |
 
