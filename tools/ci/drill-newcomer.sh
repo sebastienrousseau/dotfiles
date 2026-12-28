@@ -4,22 +4,25 @@
 # Drill A1, the newcomer: on a fresh machine, run every command of the
 # README's Install and Quick Start blocks, in order and as written, then
 # `dot doctor --json`. Passes when that reports no failures and the whole
-# drill took at most DRILL_BUDGET seconds (default 1200: the full toolchain
-# took about 14 minutes on Ubuntu 24.04, 4 CPUs, in November 2026). Nothing
-# is added that the README does not show: no environment variable, no extra
-# step.
+# drill took at most DRILL_BUDGET seconds (default 420; the goal is 300, plan
+# item P1.48). On 2026-12-28 it took 658 s on Ubuntu and 796 s on macOS, most
+# of it compiling tools that mise also installs ready-made; without that work
+# the same timings add up to about 270 s and 300 s, and runs differ by up to a
+# fifth. Nothing is added that the README does not show: no environment
+# variable, no extra step.
 #
 #   tools/ci/drill-newcomer.sh            # run the drill (changes $HOME)
 #   tools/ci/drill-newcomer.sh --print    # print the commands it would run
 #   tools/ci/drill-newcomer.sh --judge ELAPSED <report.json   # the verdict
 #   tools/ci/drill-newcomer.sh --await URL  # wait for a release's installer
+#   tools/ci/drill-newcomer.sh --stages <drill.log  # time per stage, Markdown
 #
-# Run it only on a disposable machine (a CI runner): the README's
-# installer applies the dotfiles to $HOME.
+# It runs only on a disposable machine, a CI runner or one where you set
+# DRILL_DISPOSABLE=1: the README's installer applies the dotfiles to $HOME.
 set -euo pipefail
 
 README="${DRILL_README:-$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)/README.md}"
-BUDGET="${DRILL_BUDGET:-1200}"
+BUDGET="${DRILL_BUDGET:-420}"
 
 # readme_block HEADING: the first ```bash block under `## HEADING`.
 readme_block() {
@@ -48,7 +51,9 @@ drill_script() {
 # download replaced by a copy of that file, and nothing else changed: the
 # README's digest check still runs against it. The workflow sets it on a
 # release pull request, or main before that release is published, whose
-# README pins an installer not published yet.
+# README pins an installer not published yet. With DRILL_REPIN set too, the
+# digest becomes that file's: to test a branch between releases, whose README
+# still pins the last release's installer.
 local_installer() {
   local swapped
   [[ -n "${DRILL_INSTALLER:-}" ]] || {
@@ -61,7 +66,28 @@ local_installer() {
     echo "drill: DRILL_INSTALLER is set but the Install block has no installer download to replace" >&2
     return 1
   fi
+  if [[ -n "${DRILL_REPIN:-}" ]]; then
+    swapped="$(printf '%s\n' "$swapped" | sed -E "s/[0-9a-f]{64}/$(sha256_of "$DRILL_INSTALLER")/")"
+  fi
   printf '%s\n' "$swapped"
+}
+
+sha256_of() {
+  { sha256sum "$1" 2>/dev/null || shasum -a 256 "$1"; } | awk '{print $1}'
+}
+
+# stages: read the drill's output on stdin; print how long each provisioning
+# script took, slowest first, and the verdict. Scripts that ran beside each
+# other overlap, so the times add up to more than the drill took.
+stages() {
+  local log
+  log="$(cat)"
+  printf '| Stage | Seconds | Result |\n|---|---:|---|\n'
+  printf '%s\n' "$log" |
+    sed -nE 's/.*← run_[a-z]+_([^ ]+)\.sh(\.tmpl)? \(rc=([0-9]+), ([0-9]+)s\).*/\4 \1 \3/p' |
+    sort -rn |
+    awk '$1 > 0 { print "| " $2 " | " $1 " | " ($3 == 0 ? "ok" : "failed (" $3 ")") " |" }'
+  printf '\n%s\n' "$(printf '%s\n' "$log" | grep '^drill: dot doctor' | tail -n 1)"
 }
 
 # judge ELAPSED: read `dot doctor --json` on stdin; pass (exit 0) when it
@@ -111,11 +137,25 @@ case "${1:-}" in
     drill_script
     exit
     ;;
+  --stages)
+    stages
+    exit
+    ;;
   --judge)
     judge "${2:?usage: drill-newcomer.sh --judge ELAPSED <report.json}"
     exit
     ;;
+  "") ;;
+  *)
+    echo "drill: unknown option: $1" >&2
+    exit 2
+    ;;
 esac
+
+if [[ "${GITHUB_ACTIONS:-}" != true && "${DRILL_DISPOSABLE:-}" != 1 ]]; then
+  echo "drill: this installs the dotfiles into $HOME; on a machine you can throw away, set DRILL_DISPOSABLE=1" >&2
+  exit 2
+fi
 
 script="$(drill_script)"
 echo "drill: running the README's Install and Quick Start blocks:"

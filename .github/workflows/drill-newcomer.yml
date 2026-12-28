@@ -10,12 +10,21 @@ name: Drill A1 / Newcomer
 # request, whose README pins the installer it is about to publish and the
 # signed tag it clones: there the drill runs this branch's install.sh,
 # still checked against the README's digest, on this branch's source.
+#
+# Any other pull request tests its own branch the same way, or it would time
+# the last release instead of the change. A manual run does either:
+#   gh workflow run drill-newcomer.yml --ref BRANCH -f source=branch
+# The job summary shows how long each provisioning script took.
 
 on:
   pull_request:
     paths:
       - 'README.md'
       - 'install.sh'
+      - 'install/lib/provision.sh'
+      - 'install/provision/**'
+      - 'defaults/dot_config/mise/conf.d/**'
+      - 'defaults/dot_config/shell/Brewfile.cli'
       - 'tools/ci/drill-newcomer.sh'
       - '.github/workflows/drill-newcomer.yml'
   push:
@@ -30,6 +39,12 @@ on:
   schedule:
     - cron: '17 5 * * 1'
   workflow_dispatch:
+    inputs:
+      source:
+        description: What to install - the published release, or this branch
+        type: choice
+        options: [published, branch]
+        default: published
 
 permissions:
   contents: read
@@ -42,7 +57,7 @@ jobs:
   drill:
     name: Drill A1 / ${{ matrix.os }}
     runs-on: ${{ matrix.os }}
-    # Above the drill's own 20-minute budget, so a slow run fails with the
+    # Well above the drill's own budget, so a slow run fails with the
     # drill's reason rather than being cancelled.
     timeout-minutes: 30
     strategy:
@@ -66,9 +81,10 @@ jobs:
       # published installer, which the packaging workflow uploads about
       # 20 s after the release starts this drill, so it waits for it (up to
       # 5 minutes) and never falls back.
-      - name: Use this branch's installer if the pinned one is unpublished
+      - name: Choose the published installer or this branch's
         env:
           EVENT: ${{ github.event_name }}
+          SOURCE: ${{ github.event_name == 'pull_request' && 'branch' || inputs.source }}
         run: |
           set -euo pipefail
           url="$(bash tools/ci/drill-newcomer.sh --print |
@@ -87,10 +103,22 @@ jobs:
             # ~/.dotfiles is the installer's own local-source path, so it
             # applies this branch instead; signature checks are unchanged.
             cp -R "$GITHUB_WORKSPACE" "$HOME/.dotfiles"
+          elif [[ "$SOURCE" == branch ]]; then
+            echo "::notice::installing this branch, not the published release"
+            printf 'DRILL_INSTALLER=%s\nDRILL_REPIN=1\n' "$GITHUB_WORKSPACE/install.sh" >>"$GITHUB_ENV"
+            cp -R "$GITHUB_WORKSPACE" "$HOME/.dotfiles"
           fi
 
       - name: Run the README as a newcomer would
-        run: bash tools/ci/drill-newcomer.sh
+        run: |
+          set -o pipefail
+          bash tools/ci/drill-newcomer.sh 2>&1 | tee "$RUNNER_TEMP/drill.log"
+
+      - name: Time per stage
+        if: always()
+        run: |
+          [[ -f "$RUNNER_TEMP/drill.log" ]] || exit 0
+          bash tools/ci/drill-newcomer.sh --stages <"$RUNNER_TEMP/drill.log" | tee -a "$GITHUB_STEP_SUMMARY"
 
       # When the doctor reports the chezmoi state drifted, the drill's
       # verdict cannot say what drifted; this does.
