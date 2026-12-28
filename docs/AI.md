@@ -315,6 +315,36 @@ What it does not do:
 
 The macOS profile is tested as text, by the rule that the last match wins; it has not been run on a Mac yet.
 
+## What `dot ai` contacts
+
+`dot ai` sends no telemetry. By itself it contacts these hosts, and only for the command named:
+
+| Command | Contacts |
+| --- | --- |
+| `dot ai install agy` | `antigravity.google` |
+| `dot ai install amp` | `ampcode.com`, `static.ampcode.com` |
+| `dot ai install claude` | `claude.ai` |
+| `dot ai install goose` | `github.com` |
+| `dot ai install hc` | `releases.herdr.dev` |
+| `dot ai install kimi` | `code.kimi.com` |
+| `dot ai install perplexity` | `releases.perplexity.ai` |
+| `dot ai install codex`, when mise is missing | `github.com` |
+| `dot ai` (the cockpit) | `127.0.0.1:3456` |
+| `dot ai check` | `127.0.0.1:3456` |
+| `dot ai gateway serve` | `127.0.0.1:3456` |
+| `dot ai gateway show` | `127.0.0.1:3456` |
+
+`dot ai install codex` stands for every tool mise installs. With Homebrew, a missing mise comes from `brew install` instead. `dot ai update` contacts the hosts of the tools you have, by the same installers. `127.0.0.1:3456` is this machine: the gateway's own address (`DOT_AI_HOST` and `DOT_AI_PORT` move it). No other `dot ai` command contacts anything itself.
+
+`tests/unit/qa/test_ai_egress.sh` holds the table to the code: it runs each command on a network that goes nowhere, with stand-ins for the agents and mise, records every name looked up and every connection tried, and fails when they differ from the table. Not covered by it, because other programs or servers decide:
+
+- **The agents.** `dot ai run`, `start`, `login`, `ask` and the gateway start an agent, which contacts its vendor and whatever its tools do. `--no-network` ([sandbox](#sandbox)) cuts that off. `dot ai list`, `check` and `inventory show` ask each installed agent for its `--version`, and that is enough for some: on 2026-12-28 Continue's tried `api.continue.dev`, and Ollama's its own server on this machine.
+- **mise**, which installs the other tools and looks up their versions (`dot ai install`, `dot ai update`) where they are published: npm, PyPI or GitHub.
+- **The vendors' installers.** Each is checked against a pinned SHA-256 before it runs, and then downloads the tool from hosts of its vendor's choosing.
+- **Redirects.** On 2026-12-28 `claude.ai` led to `downloads.claude.ai`, `code.kimi.com` to `cdn.kimi.com`, and GitHub's releases to `release-assets.githubusercontent.com`.
+- **Your own hosts**: `--on` and `--fleet` use SSH to those in `fleet.toml`.
+- **macOS**, where the test cannot run. The commands are the same scripts.
+
 ## Privacy and safety
 
 - No AI tools are installed for you.

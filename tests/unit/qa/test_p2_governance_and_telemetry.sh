@@ -34,28 +34,32 @@ rc=0
 bash "$REPO_ROOT/tools/ci/check-egress-isolation.sh" --bogus >/dev/null 2>&1 || rc=$?
 assert_equals 2 "$rc" "unknown flag exits 2"
 
-# --netns path with stubbed unshare (runs on both macOS and unprivileged containers)
-mkdir -p "$WORK/netns-stub"
-printf '#!/usr/bin/env bash\nshift\nexec "$@"\n' >"$WORK/netns-stub/unshare"
-chmod +x "$WORK/netns-stub/unshare"
-PATH="$WORK/netns-stub:$PATH" bash "$REPO_ROOT/tools/ci/check-egress-isolation.sh" --netns --cmd "true" >/dev/null
-assert_equals 0 $? "--netns passes clean command"
 rc=0
-PATH="$WORK/netns-stub:$PATH" bash "$REPO_ROOT/tools/ci/check-egress-isolation.sh" --netns --cmd "false" >/dev/null 2>&1 || rc=$?
-assert_equals 1 "$rc" "--netns propagates failing command exit code"
+bash "$REPO_ROOT/tools/ci/check-egress-isolation.sh" --allow example.invalid --cmd true >/dev/null 2>&1 || rc=$?
+assert_equals 2 "$rc" "--allow without --netns is refused: the stand-ins cannot tell hosts apart"
+
+# What --netns records is tested in test_ai_egress.sh, where it can run.
+mkdir -p "$WORK/no-netns"
+printf '#!/bin/sh\nexit 1\n' >"$WORK/no-netns/unshare"
+chmod +x "${WORK:?}/no-netns/unshare"
+rc=0
+PATH="$WORK/no-netns:$PATH" bash "$REPO_ROOT/tools/ci/check-egress-isolation.sh" --netns --cmd true >/dev/null 2>&1 || rc=$?
+assert_equals 2 "$rc" "--netns where there are no namespaces is an error, not a pass"
 
 # The commands that only read this machine. The kernel cuts the network off
 # too where it allows that (Linux with user namespaces); elsewhere the
-# stand-ins for curl, wget, nc, ssh and scp report an attempt.
+# stand-ins for curl, wget, nc, ssh and scp report an attempt. dot ai's
+# commands, some of which run the agents installed here, are in
+# test_ai_egress.sh.
 test_start "p2_15_local_commands_stay_offline"
 NETNS=()
-! unshare -rn true 2>/dev/null || NETNS=(--netns)
+! bash "$REPO_ROOT/tools/ci/check-egress-isolation.sh" --netns --cmd true >/dev/null 2>&1 || NETNS=(--netns)
 mkdir -p "$WORK/offline-home"
-for c in version help "ai status" "ai inventory show" "secret list" "cli hook status" "agent mode"; do
+for c in version help "ai status" "secret list" "cli hook status" "agent mode"; do
   rc=0
   out="$(HOME="$WORK/offline-home" bash "$REPO_ROOT/tools/ci/check-egress-isolation.sh" ${NETNS[@]+"${NETNS[@]}"} \
     --cmd "bash '$REPO_ROOT/bin/dot' $c" 2>&1)" || rc=$?
-  assert_equals "0" "$rc" "dot $c: $out"
+  assert_equals "0" "$rc" "dot $c: ${out##*$'\n'}"
 done
 
 # 3. Recommendations, heal_missing_critical_files & uuid clipboard behavioural guards

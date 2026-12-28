@@ -9,6 +9,7 @@
 
 - `dotfiles`, the `dot` CLI, and its bundled helpers send **zero telemetry**, analytics, crash reports, or usage pings.
 - Network calls occur only when you explicitly invoke a command that fetches a release, package, or tool (such as `install.sh`, `dot system update`, or `dot ai update`), or when you invoke an AI CLI provider that connects to its own API.
+- The hosts `dot ai` contacts itself are [listed](docs/AI.md#what-dot-ai-contacts), and a test in CI fails when it tries any other.
 
 ## Local Data and Retention (Decision D22)
 
