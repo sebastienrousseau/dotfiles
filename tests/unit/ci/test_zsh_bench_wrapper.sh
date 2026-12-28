@@ -55,6 +55,27 @@ test_start "compare_fails_when_a_gated_metric_is_missing"
 compare '{"first_prompt_lag_ms": 90}'
 assert_equals "1" "$RC" "a missing measurement is not a pass"
 
+# ── limit ───────────────────────────────────────────────────────────────
+limit() {
+  printf '%s\n' "$1" >"$WORK/cur.json"
+  RC=0
+  OUT="$(bash "$BENCH" limit "$WORK/cur.json" 2>&1)" || RC=$?
+}
+
+test_start "limit_holds_the_absolute_targets"
+limit '{"first_prompt_lag_ms": 50, "command_lag_ms": 10}'
+assert_equals "0" "$RC" "at the targets"
+limit '{"first_prompt_lag_ms": 50.2, "command_lag_ms": 1}'
+assert_equals "1" "$RC" "a first prompt above 50 ms fails"
+assert_contains "FAIL first_prompt_lag_ms: 50.2 ms (target 50 ms)" "$OUT" "and says by how much"
+limit '{"first_prompt_lag_ms": 20, "command_lag_ms": 10.2}'
+assert_equals "1" "$RC" "so does a command above 10 ms"
+limit '{"first_prompt_lag_ms": 20}'
+assert_equals "1" "$RC" "a missing measurement is not a pass"
+RC=0
+bash "$BENCH" limit "$WORK/none.json" 2>/dev/null || RC=$?
+assert_equals "2" "$RC" "no file to read is a usage error"
+
 test_start "compare_threshold_is_configurable"
 printf '{"first_prompt_lag_ms": 112, "first_command_lag_ms": 40}\n' >"$WORK/cur.json"
 RC=0

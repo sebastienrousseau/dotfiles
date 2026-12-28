@@ -22,6 +22,11 @@
 #   benches/zsh-bench.sh run [--iters N]         # measure $HOME's zsh, JSON to stdout
 #   benches/zsh-bench.sh summarize               # zsh-bench --raw output on stdin -> JSON
 #   benches/zsh-bench.sh compare CURRENT BASELINE
+#   benches/zsh-bench.sh limit CURRENT           # fail above the absolute targets
+#
+# limit holds the medians to the targets of docs/operations/PERFORMANCE_BUDGETS.md:
+# ZSH_BENCH_MAX_PROMPT_MS (50) to the first prompt, ZSH_BENCH_MAX_COMMAND_MS (10)
+# for each command.
 #
 # compare exits 1 when a gated metric's median exceeds the baseline by more
 # than ZSH_BENCH_REGRESSION_PCT percent (default 25) AND by more than
@@ -215,6 +220,23 @@ sys.exit(1 if failed else 0)
 PY
 }
 
+# limit CURRENT: hold the medians to the absolute targets.
+cmd_limit() {
+  [[ -r "${1:-}" ]] || die "limit needs a readable JSON file" 2
+  python3 - "$1" "first_prompt_lag_ms=${ZSH_BENCH_MAX_PROMPT_MS:-50}" \
+    "command_lag_ms=${ZSH_BENCH_MAX_COMMAND_MS:-10}" <<'PY'
+import json, sys
+
+cur, failed = json.load(open(sys.argv[1])), False
+for name, limit in (arg.split("=") for arg in sys.argv[2:]):
+    got = float(cur.get(name, "inf"))
+    ok = got <= float(limit)
+    failed |= not ok
+    print(f"{'ok' if ok else 'FAIL'} {name}: {got:.1f} ms (target {limit} ms)")
+sys.exit(1 if failed else 0)
+PY
+}
+
 main() {
   local sub="${1:-}"
   shift || true
@@ -223,7 +245,8 @@ main() {
     run) cmd_run "$@" ;;
     summarize) cmd_summarize ;;
     compare) cmd_compare "$@" ;;
-    *) die "usage: $0 {fetch|run [--iters N]|summarize|compare CURRENT BASELINE}" 2 ;;
+    limit) cmd_limit "$@" ;;
+    *) die "usage: $0 {fetch|run [--iters N]|summarize|compare CURRENT BASELINE|limit CURRENT}" 2 ;;
   esac
 }
 

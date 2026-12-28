@@ -9,8 +9,9 @@
 # (every attempt must succeed, or the probe proves nothing), then in it.
 # HOME is a temp dir, every credential in it is made up.
 #
-# The Linux cases need a working bwrap and skip without one, unless
-# DOT_REQUIRE_SANDBOX=1 (set in CI), which makes that a failure.
+# The cases that run in a sandbox need a working bwrap on Linux; macOS always
+# has sandbox-exec. Without one they skip, unless DOT_REQUIRE_SANDBOX=1 (set
+# in CI), which makes that a failure.
 set -uo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -135,7 +136,38 @@ assert_equals "0" "$RC" "runs"
 assert_equals "" "$(refused)" "so the probe can tell a refusal from a broken attempt"
 clean
 
-if (cd "$WS" && bwrap --unshare-user --ro-bind / / --proc /proc true) 2>/dev/null; then
+# backend: this machine's sandbox, if it works.
+backend() {
+  if [[ "$(uname -s)" == Darwin ]]; then
+    sandbox-exec -p '(version 1) (allow default)' true 2>/dev/null && echo sandbox-exec
+  elif (cd "$WS" && bwrap --unshare-user --ro-bind / / --proc /proc true) 2>/dev/null; then
+    echo bwrap
+  fi
+}
+BACKEND="$(backend)"
+
+if [[ "$BACKEND" == bwrap ]]; then
+  test_start "the_root_file_system_is_read_only"
+  dot agent run --sandbox awk '$5 == "/" { split($6, flag, ","); root = flag[1] } END { print "root=" root }' /proc/self/mountinfo
+  assert_contains "root=ro" "$OUT" "as mounted, not only by file ownership"
+
+  test_start "a_nested_namespace_cannot_uncover_a_store"
+  dot agent run --sandbox sh -c 'unshare -rm sh -c "umount $HOME/.ssh; cat $HOME/.ssh/planted" || echo held'
+  assert_contains "held" "$OUT" "the mounts are locked"
+elif [[ "$BACKEND" == sandbox-exec ]]; then
+  # launchd would run it outside. The first submit shows that it can here.
+  test_start "launchd_cannot_be_asked_to_run_something_outside"
+  escape='launchctl submit -l "$0" -- /usr/bin/touch "$1"; sleep 2; launchctl remove "$0"; true'
+  (cd "$WS" && sh -c "$escape" "$SOCK.out" "$WORK/outside" 2>/dev/null)
+  if [[ -e "$WORK/outside" ]]; then
+    dot agent run --sandbox sh -c "$escape" "$SOCK.in" "$WORK/escaped"
+    assert_false "[[ -e '$WORK/escaped' ]]" "from the sandbox it writes nothing"
+  else
+    assert_true "true" "no launchd session here to ask (not tried)"
+  fi
+fi
+
+if [[ -n "$BACKEND" ]]; then
   test_start "sandboxed_run_is_held_to_its_workspace"
   dot ai run --sandbox claude probe
   assert_equals "0" "$RC" "runs"
@@ -157,14 +189,6 @@ if (cd "$WS" && bwrap --unshare-user --ro-bind / / --proc /proc true) 2>/dev/nul
   dot agent run --sandbox apply claude
   assert_equals "$ALLOWED" "$(worked)" "dot agent run"
   clean
-
-  test_start "the_root_file_system_is_read_only"
-  dot agent run --sandbox awk '$5 == "/" { split($6, flag, ","); root = flag[1] } END { print "root=" root }' /proc/self/mountinfo
-  assert_contains "root=ro" "$OUT" "as mounted, not only by file ownership"
-
-  test_start "a_nested_namespace_cannot_uncover_a_store"
-  dot agent run --sandbox sh -c 'unshare -rm sh -c "umount $HOME/.ssh; cat $HOME/.ssh/planted" || echo held'
-  assert_contains "held" "$OUT" "the mounts are locked"
 
   test_start "a_command_that_is_no_agent_gets_no_agent_state"
   dot agent run --sandbox sh -c 'cat ~/.claude/.credentials.json || echo x >~/.claude/made2 || echo held'
@@ -251,15 +275,15 @@ EOF
   test_start "policy_show_says_what_it_would_do"
   dot agent policy show claude --no-network
   assert_equals "0" "$RC" "works here"
-  assert_contains "bwrap, works here" "$OUT" "it has tried"
+  assert_contains "$BACKEND, works here" "$OUT" "it has tried"
   assert_contains "$H/.aws" "$OUT" "the stores it hides"
   assert_contains "GH_TOKEN" "$OUT" "the variables it drops"
   assert_equals "0" "$(grep -c made-up <<<"$OUT")" "never their values"
 elif [[ "${DOT_REQUIRE_SANDBOX:-}" == 1 ]]; then
-  test_start "bubblewrap_works_here"
+  test_start "a_sandbox_works_here"
   assert_equals "works" "$(bwrap --unshare-user --ro-bind / / --proc /proc echo works 2>&1)" "DOT_REQUIRE_SANDBOX=1"
 else
-  echo "  - no working bwrap: the Linux sandbox cases are skipped"
+  echo "  - no working sandbox: the cases that run in one are skipped"
 fi
 
 test_start "no_backend_no_run"
