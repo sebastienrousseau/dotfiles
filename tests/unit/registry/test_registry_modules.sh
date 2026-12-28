@@ -97,22 +97,43 @@ assert_equals "1" "$RC" "a missing archive"
 
 test_start "check_registry_fails_on_a_stale_index"
 # tools/ci/check-registry.sh in a copy of the layout it reads, with no key
-# and no signature (its signature check then skips).
+# and no signature (its signature check then skips). It is a link, run by its
+# path from there: coverage traces resolve that path against the repository.
 mkdir -p "$WORK/e/tools/ci" "$WORK/e/docs/schema"
-cp "$REPO_ROOT/tools/ci/check-registry.sh" "$WORK/e/tools/ci/"
+ln -s "$REPO_ROOT/tools/ci/check-registry.sh" "$WORK/e/tools/ci/"
 ln -s "$REPO_ROOT/tools/registry" "$WORK/e/tools/registry"
 ln -s "$REPO_ROOT/plugins" "$WORK/e/plugins"
 ln -s "$REPO_ROOT/lib" "$WORK/e/lib"
 cp "$REPO_ROOT/docs/schema/dot-registry-v1.json" "$WORK/e/docs/schema/"
 root "$WORK/e"
-RC=0
-OUT="$(bash "$WORK/e/tools/ci/check-registry.sh" 2>&1)" || RC=$?
+# check_e: the check in that layout; sets RC and OUT.
+check_e() {
+  RC=0
+  OUT="$(cd "$WORK/e" && bash tools/ci/check-registry.sh 2>&1)" || RC=$?
+}
+check_e
 assert_equals "0" "$RC" "the layout as committed passes"
 printf '\n' >>"$WORK/e/registry/modules/claude-statusline/files/dot_local/bin/executable_dot-claude-statusline"
-RC=0
-OUT="$(bash "$WORK/e/tools/ci/check-registry.sh" 2>&1)" || RC=$?
+check_e
 assert_equals "1" "$RC" "a module changed without a build: exit 1"
 assert_contains "not what the build writes" "$OUT" "says why"
+
+# broken_index FILTER MESSAGE WHY: the committed index changed by a jq FILTER
+# fails the check with MESSAGE.
+broken_index() {
+  jq "$1" "$REPO_ROOT/docs/registry.json" >"$WORK/e/docs/registry.json"
+  check_e
+  assert_equals "1" "$RC" "$3: exit 1"
+  assert_contains "$2" "$OUT" "$3: says why"
+}
+
+test_start "check_registry_refuses_a_bad_index"
+broken_index 'del(.modules[0].name)' "docs/registry.json violates the v1 contract" "a module without a name"
+broken_index '.modules += [.modules[-1]]' "duplicate module names:" "a module listed twice"
+broken_index '.modules |= reverse' "modules must be sorted by name" "modules out of order"
+RC=0
+OUT="$(cd "$WORK/e" && PATH="$(path_without "$WORK/nojq" jq)" bash tools/ci/check-registry.sh 2>&1)" || RC=$?
+assert_equals "127|registry check: jq is required" "$RC|$OUT" "a machine without jq"
 
 test_start "modules_that_cannot_be_published"
 bad() {

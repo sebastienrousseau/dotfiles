@@ -31,15 +31,15 @@ else
 ' "  ${RED}✗${NC} $CURRENT_TEST: syntax errors"
 fi
 
-# The script reports on the tree it lives in, so each case copies it into
-# a scratch tree (its own ci.yml, a stub curl for the GitHub API) and reads
+# The script reports on the tree it lives in, so each case links it into
+# a scratch tree and runs it by its path from there (its own ci.yml, a stub curl for the GitHub API) and reads
 # the report there; nothing touches the network or this checkout.
 CU="$DOTFILES_COV_TMPDIR/check-updates"
 # cu_run <ci.yml pin line or ""> <latest tag or "" for unreachable>: sets rc,
 # err (stderr) and report (updates.txt); the tree persists between runs.
 cu_tree() {
   rm -rf "$CU" && mkdir -p "$CU/tools/maintenance" "$CU/.github/workflows" "$CU/bin"
-  cp "$UPDATE_SCRIPT" "$CU/tools/maintenance/"
+  ln -s "$UPDATE_SCRIPT" "$CU/tools/maintenance/"
   {
     [[ -n "$1" ]] && printf 'env:\n  %s\n' "$1"
     printf 'jobs:\n  a:\n    steps:\n      - uses: actions/checkout@v4\n'
@@ -53,7 +53,7 @@ cu_run() {
   fi
   chmod +x "$CU/bin/curl"
   rc=0
-  PATH="$CU/bin:$PATH" bash "$CU/tools/maintenance/check-updates.sh" >/dev/null 2>"$CU/err" || rc=$?
+  (cd "$CU" && PATH="$CU/bin:$PATH" bash tools/maintenance/check-updates.sh) >/dev/null 2>"$CU/err" || rc=$?
   err="$(cat "$CU/err")"
   report="$(cat "$CU/nightly-reports/updates.txt" 2>/dev/null)"
 }
@@ -82,5 +82,28 @@ test_start "check_updates_survives_unreachable_api"
 cu_tree 'CHEZMOI_VERSION: "2.72.2"'
 cu_run ""
 assert_equals "0|1" "$rc|$(grep -c 'GitHub API unreachable' <<<"$report")" "an unreachable API is reported, not fatal"
+
+test_start "check_updates_reports_the_tools_it_finds"
+cu_tree 'CHEZMOI_VERSION: "2.72.2"'
+printf 'repos: []\n' >"$CU/.pre-commit-config.yaml"
+printf '#!/bin/sh\necho "pre-commit $*"\n' >"$CU/bin/pre-commit"
+printf '#!/bin/sh\necho ShellCheck\necho version: 0.99.0\n' >"$CU/bin/shellcheck"
+printf '#!/bin/sh\necho v9.8.7\n' >"$CU/bin/shfmt"
+chmod +x "$CU/bin/pre-commit" "$CU/bin/shellcheck" "$CU/bin/shfmt"
+cu_run 2.72.2
+assert_equals "0" "$rc" "the check succeeds"
+assert_contains "pre-commit autoupdate" "$report" "pre-commit is asked for its hooks"
+assert_contains "Shellcheck: 0.99.0" "$report" "ShellCheck's version"
+assert_contains "shfmt: v9.8.7" "$report" "and shfmt's are listed"
+
+test_start "check_updates_without_curl_or_pre_commit"
+cu_tree 'CHEZMOI_VERSION: "2.72.2"'
+rc=0
+(cd "$CU" && PATH="$(path_without "$CU/sys" curl pre-commit)" bash tools/maintenance/check-updates.sh) >"$CU/out" 2>&1 || rc=$?
+report="$(cat "$CU/nightly-reports/updates.txt")"
+assert_equals "0" "$rc" "a bare machine still gets a report"
+assert_contains "curl not available - cannot check Chezmoi version" "$report" "that names the missing curl"
+assert_contains "pre-commit not available or config missing" "$report" "and pre-commit"
+assert_contains "All dependencies appear current" "$(cat "$CU/out")" "the summary is printed"
 
 echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"
