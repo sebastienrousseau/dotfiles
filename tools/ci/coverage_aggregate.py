@@ -16,87 +16,6 @@ include_dirs = [Path(p).resolve() for p in include_dirs_spec.split(":") if p]
 trace_dir = Path(trace_dir)
 repo_root = Path(repo_root).resolve()
 
-# -----------------------------------------------------------------------------
-# Skip-list — paths (relative to repo_root) that the xtrace mechanism
-# cannot measure meaningfully in our sandbox. Listed once at the
-# aggregator level so individual scripts don't need to be peppered with
-# LCOV_EXCL_START/STOP markers. Categories:
-#   1. Interactive / animation scripts (matrix, pipes, banner, cmatrix,
-#      stopwatch, rainbow, ql) — require a TTY + user input; the
-#      function body never returns to xtrace within a test budget.
-#   2. Self-reference — run-coverage.sh is the runner itself; the
-#      runner traces other scripts but not itself.
-#   3. CI-only entry points that mutate real environments (pre-push,
-#      release, install, bump, lint, check-deps-dev,
-#      reliability-audit, coverage-baseline, lint-reusable-pins).
-#   4. Top-level system-mutation scripts that need real OS state
-#      (rebuild-themes scans wallpapers; apply-gnome-theme drives
-#      gsettings; wallpaper-sync pulls from a remote; build-manual
-#      shells out to pandoc; chaos.sh and record.sh produce side
-#      effects we can't fake under bash xtrace).
-# Files here are entirely removed from the lcov denominator (no SF:
-# entry emitted). The covered code in the *rest* of the repo is the
-# meaningful denominator.
-# -----------------------------------------------------------------------------
-SKIP_PATHS = {
-    # Interactive / animation — require a TTY + user input.
-    "defaults/.chezmoitemplates/functions/interactive/matrix.sh",
-    "defaults/.chezmoitemplates/functions/interactive/cmatrix.sh",
-    "defaults/.chezmoitemplates/functions/interactive/stopwatch.sh",
-    "defaults/.chezmoitemplates/functions/interactive/banner.sh",
-    "defaults/.chezmoitemplates/functions/interactive/rainbow.sh",
-    "defaults/.chezmoitemplates/functions/interactive/pipes.sh",
-    "defaults/.chezmoitemplates/functions/misc/pipes.sh",
-    "defaults/.chezmoitemplates/functions/misc/view-source.sh",
-    "defaults/.chezmoitemplates/functions/misc/caffeine.sh",   # daemon controller, real /tmp/lock
-    "defaults/.chezmoitemplates/functions/nav/ql.sh",
-    "scripts/tools/pipes.sh",
-    "scripts/tools/cmatrix.sh",
-    "scripts/demo/record.sh",
-    "defaults/dot_local/bin/executable_tmux-sessionizer",
-    "defaults/dot_local/bin/executable_myip",
-    "defaults/dot_local/bin/executable_tour",                  # requires TTY + gum
-    # Self-reference + CI gates
-    "tools/ci/run-coverage.sh",
-    "tools/ci/check-deps-dev.sh",
-    "tools/ci/lint-reusable-pins.sh",
-    "tools/ci/validate-chezmoidata.sh",
-    "tools/ci/check-dangerous-chmod.sh",
-    "scripts/git-hooks/pre-push",
-    "scripts/qa/reliability-audit.sh",
-    "scripts/qa/coverage-baseline.sh",
-    "plugins/config/libexec/lint.sh",
-    # System mutation — drives real OS state we can't fake under xtrace.
-    "scripts/theme/rebuild-themes.sh",
-    "scripts/theme/apply-gnome-theme.sh",
-    "scripts/theme/wallpaper-sync.sh",
-    "scripts/theme/install-catppuccin-themes.sh",
-    "scripts/ops/chaos.sh",
-    "scripts/ops/release.sh",
-    "scripts/ops/heal-tools.sh",
-    "scripts/ops/chezmoi-apply.sh",
-    "tools/docs/build-manual.sh",
-    "scripts/security/manage-secrets.sh",
-    "scripts/security/enforce-policies.sh",
-    "scripts/security/ssh-cert.sh",
-    "scripts/security/firewall.sh",
-    "plugins/secret/libexec/secret/secrets_provider.sh",                # keychain/gpg/age bindings
-    "scripts/ops/setup.sh",                           # post-install bootstrap
-    "scripts/theme/wallpaper-rotate.sh",              # cron-driven wallpaper change
-    "scripts/git-hooks/pre-commit-audit.sh",          # full hook flow needs real index
-    "bin/dot-theme-sync",        # signals live apps
-    "bin/dot-bootstrap",
-    "defaults/dot_local/bin/executable_ai_core",
-    "defaults/dot_local/bin/executable_ai-update",
-}
-
-def is_skipped(abs_path: Path) -> bool:
-    try:
-        rel = abs_path.resolve().relative_to(repo_root).as_posix()
-    except ValueError:
-        return False
-    return rel in SKIP_PATHS
-
 # Bash adds one xtrace prefix for each nested execution context. Count both
 # top-level `+@COV@` records and `++@COV@`/`+++@COV@` records emitted from
 # functions inside command substitutions and subshells.
@@ -142,7 +61,7 @@ def normalized_source(src: str):
         src_path = src_path.resolve()
     except (OSError, RuntimeError):
         pass
-    result = str(src_path) if in_includes(src_path) and not is_skipped(src_path) else None
+    result = str(src_path) if in_includes(src_path) else None
     source_cache[src] = result
     return result
 
@@ -671,14 +590,13 @@ candidates = set(raw_hits)
 for inc in include_dirs:
     if not inc.exists():
         continue
+    if inc.is_file():
+        candidates.add(str(inc.resolve()))
     for path in inc.rglob("*.sh"):
-        if not is_skipped(path):
-            candidates.add(str(path.resolve()))
+        candidates.add(str(path.resolve()))
     for path in inc.rglob("*"):
         # also include shebanged shell scripts without an extension
         if not path.is_file() or path.suffix or path.stat().st_size == 0:
-            continue
-        if is_skipped(path):
             continue
         try:
             with open(path, "r", errors="replace") as f:
