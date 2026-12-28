@@ -160,6 +160,12 @@ test_start "rotate_guides"
 manage rotate
 assert_equals "0" "$RC" "without a service exits 0"
 assert_contains "Usage: $MANAGE rotate <service>" "$OUT" "and lists the services"
+services="$(sed -n 's/^  \([a-z]*\)  *- .*/\1/p' <<<"$OUT")"
+assert_equals "github aws ssh" "$(paste -sd' ' - <<<"$services")" "those there is a guide for"
+for service in $services; do
+  manage rotate "$service"
+  assert_equals "0" "$RC" "rotate $service exits 0"
+done
 manage rotate github
 assert_contains "https://github.com/settings/tokens" "$OUT" "github"
 manage rotate aws
@@ -169,6 +175,7 @@ assert_contains "ssh-keygen -t ed25519" "$OUT" "ssh"
 manage rotate floppy
 assert_equals "1" "$RC" "an unknown service exits 1"
 assert_contains "Unknown service: floppy" "$OUT" "and is named"
+assert_contains "Available services: github, aws, ssh" "$OUT" "with the ones there are"
 
 test_start "clean_removes_only_the_reports"
 touch "$FIX/security-report.md" "$FIX/trivy-results.sarif" "$FIX/README.md"

@@ -344,7 +344,6 @@ rotate_secrets() {
     log_info "Available rotation guides:"
     echo "  github    - GitHub Personal Access Tokens"
     echo "  aws       - AWS Access Keys"
-    echo "  gcp       - GCP Service Account Keys"
     echo "  ssh       - SSH Keys"
     echo ""
     echo "Usage: $0 rotate <service>"
@@ -357,7 +356,7 @@ rotate_secrets() {
     ssh) _rotation_guide_ssh ;;
     *)
       log_error "Unknown service: $service"
-      log_info "Available services: github, aws, gcp, ssh"
+      log_info "Available services: github, aws, ssh"
       return 1
       ;;
   esac
