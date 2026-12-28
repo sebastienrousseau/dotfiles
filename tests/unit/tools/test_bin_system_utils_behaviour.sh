@@ -332,7 +332,9 @@ mkdir -p "$HOME/Library/Logs" "$HOME/.local/share/mise/shims"
 cat >"$HOME/.local/share/mise/shims/corralctl" <<STUB
 #!$REAL_BASH
 printf 'corralctl %s\\n' "\$*" >>"\$CALLS"
+printf 'token=%s\\n' "\${GITEA_TOKEN:-none}" >>"\$CALLS"
 cat "\$CORRAL_OUTPUT" 2>/dev/null
+[[ "\$1" != "\${CORRAL_FAILS:-}" ]] || exit 3
 exit "\${CORRAL_RC:-0}"
 STUB
 chmod +x "$HOME/.local/share/mise/shims/corralctl"
@@ -372,6 +374,30 @@ corral
 assert_equals 0 "$RC" "rc"
 assert_file_contains "$LOG" "synced=1 errors=0" "counts recorded"
 assert_true "! grep -q osascript '$CALLS'" "no notification for a clean run"
+
+# Organisations are opt-in per machine, through the file that also holds the
+# Gitea token.
+test_start "corralctl_sync_adds_no_organisation_by_default"
+corral
+assert_equals 1 "$(grep -c '^corralctl ' "$CALLS")" "only the owner is synced"
+
+test_start "corralctl_sync_adds_the_organisations_this_machine_names"
+printf 'GITEA_TOKEN=secret\nCORRAL_SYNC_ORGS="org-one org-two"\n' >"$HOME/.config/corral-sync.env"
+printf '✓ [SYNC] repo\n✗ [ERROR] repo\n' >"$CORRAL_OUTPUT"
+rm -f "$LOG"
+corral
+called "corralctl sebastienrousseau -c 8 --include-forks=false"
+called "corralctl org-one --layout by-owner -c 8 --include-forks=false"
+called "corralctl org-two --layout by-owner -c 8 --include-forks=false"
+assert_file_contains "$LOG" "exit=0 synced=3 errors=3" "counts cover every owner"
+assert_true "! grep -q 'token=secret' '$CALLS'" "corralctl is not given the Gitea token"
+
+test_start "corralctl_sync_carries_on_after_an_owner_fails"
+CORRAL_FAILS=sebastienrousseau corral
+assert_equals 3 "$(grep -c '^corralctl ' "$CALLS")" "every owner is still tried"
+assert_file_contains "$LOG" "corralctl sebastienrousseau: exit 3" "the log names the owner"
+assert_file_contains "$LOG" "exit=3 synced=3 errors=3" "a later success does not hide the failure"
+rm -f "$HOME/.config/corral-sync.env"
 
 test_start "corralctl_sync_writes_its_whole_run_to_the_log_stream"
 # The run block redirects *everything* into the log file, so point the log at
