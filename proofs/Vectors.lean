@@ -7,9 +7,12 @@
   and the code it stands for cannot drift apart unnoticed.
 -/
 import Vectors.Dispatch
+import Vectors.Download
 import Vectors.Generations
 import Vectors.Listing
 import Vectors.Lock
+import Vectors.Policy
+import Vectors.Quote
 import Vectors.Setup
 
 def write (name : String) (rows : Vectors.Rows) : IO Unit := do
@@ -17,6 +20,14 @@ def write (name : String) (rows : Vectors.Rows) : IO Unit := do
   IO.println s!"{name}: {rows.length}"
 
 def main : IO Unit := do
+  write "download" DownloadVectors.rows
+  write "installer" DownloadVectors.installer
+  write "quote" QuoteVectors.rows
+  write "policy" PolicyVectors.rows
+  write "policy-closed" PolicyVectors.closed
+  write "policy-hook" PolicyVectors.hooks
+  write "policy-gateway" PolicyVectors.requests
+  write "policy-budget" PolicyVectors.budgets
   write "generations-prune" GenerationVectors.pruned
   write "generations-settle" GenerationVectors.settled
   write "rollback" RollbackVectors.rows

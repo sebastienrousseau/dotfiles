@@ -4,10 +4,15 @@
 -/
 import Dotfiles.Dispatch
 import Dotfiles.DispatchFacts
+import Dotfiles.Download
 import Dotfiles.Generations
+import Dotfiles.Glob
 import Dotfiles.Listing
 import Dotfiles.Lock
+import Dotfiles.Policy
+import Dotfiles.Quote
 import Dotfiles.Rollback
+import Dotfiles.Segments
 import Dotfiles.Setup
 import Dotfiles.SetupState
 import Dotfiles.Table
