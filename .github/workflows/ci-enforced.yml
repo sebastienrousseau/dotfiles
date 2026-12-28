@@ -126,6 +126,12 @@ jobs:
           # piped, command or process substitution), comments and tests excluded.
           bash tools/ci/check-remote-installers.sh
           bash tools/ci/check-registry.sh
+      # Exit 1: an advisory applies. Exit 2: osv.dev gave no answer, so nothing
+      # was checked; run the job again.
+      - name: Ask osv.dev about every locked version
+        run: python3 tools/ci/check-osv-lockfiles.py
+      - name: Hold Cargo.lock to the accepted crates
+        run: python3 tools/ci/check-rust-supply-chain.py
       # `${{ }}` expanded inside run: scripts (tags, refs, inputs, step
       # outputs, secrets) and read-only checkouts that keep the token in
       # git config. Legacy findings are held by

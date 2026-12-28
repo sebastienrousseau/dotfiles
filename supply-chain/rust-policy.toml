@@ -1,13 +1,82 @@
 # SPDX-License-Identifier: Apache-2.0 OR MIT
 # Copyright (c) 2015-2026 Sebastien Rousseau
-# Rust crate supply-chain policy enforced by tools/ci/check-rust-supply-chain.py (P1.26).
+# The Rust crates this repository accepts, held by
+# tools/ci/check-rust-supply-chain.py on every pull request (P1.26).
+#
+# To accept a crate: look at it on crates.io (who publishes it, how old it is,
+# whether it has a build.rs or is a proc-macro, both of which run code while
+# building) and at what pulls it in (`cargo tree -i <crate>`), then add its
+# name to `crates` in the same pull request as the Cargo.lock change. The
+# line in the diff is the review. Take a name out when nothing uses it.
 
-[policy]
-allowed_registries = ["registry+https://github.com/rust-lang/crates.io-index"]
-require_checksum = true
-max_crates = 80
+# The only place crates may come from.
+registry = "registry+https://github.com/rust-lang/crates.io-index"
 
-# Known yanked or disallowed crate@version pairs.
-denied = [
-  "serde@1.0.229",
+# Crates of this repository, which have no source in Cargo.lock.
+own = ["dot-sys"]
+
+# Never these, by name or name@version.
+denied = ["serde@1.0.229"]
+
+# All are used by tests and benchmarks only: dot-sys has no dependencies.
+crates = [
+  "aho-corasick",
+  "alloca",
+  "anes",
+  "anstyle",
+  "assert_cmd",
+  "autocfg",
+  "bstr",
+  "cast",
+  "cc",
+  "cfg-if",
+  "ciborium",
+  "ciborium-io",
+  "ciborium-ll",
+  "clap",
+  "clap_builder",
+  "clap_lex",
+  "criterion",
+  "criterion-plot",
+  "crunchy",
+  "difflib",
+  "either",
+  "find-msvc-tools",
+  "half",
+  "itertools",
+  "itoa",
+  "libc",
+  "memchr",
+  "num-traits",
+  "oorandom",
+  "page_size",
+  "predicates",
+  "predicates-core",
+  "predicates-tree",
+  "proc-macro2",
+  "quote",
+  "regex",
+  "regex-automata",
+  "regex-syntax",
+  "same-file",
+  "serde",
+  "serde_core",
+  "serde_derive",
+  "serde_json",
+  "shlex",
+  "syn",
+  "termtree",
+  "tinytemplate",
+  "unicode-ident",
+  "wait-timeout",
+  "walkdir",
+  "winapi",
+  "winapi-i686-pc-windows-gnu",
+  "winapi-util",
+  "winapi-x86_64-pc-windows-gnu",
+  "windows-link",
+  "windows-sys",
+  "zerocopy",
+  "zerocopy-derive",
+  "zmij",
 ]

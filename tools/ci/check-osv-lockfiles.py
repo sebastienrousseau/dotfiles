@@ -1,120 +1,250 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: Apache-2.0 OR MIT
 # Copyright (c) 2015-2026 Sebastien Rousseau
-"""Zero-dependency OSV lockfile vulnerability scanner (P1.27).
+"""Ask osv.dev about every version this repository locks (P1.27).
 
-Extracts pinned packages from every go.sum and Cargo.lock in the repository.
-In --offline mode validates extraction without network; in --query mode posts
-batches to https://api.osv.dev/v1/querybatch (or evaluates a local JSON
-response via --mock-response for deterministic testing).
+Reads go.sum, Cargo.lock, package-lock.json, requirements*.txt and mise.lock
+anywhere in the tree. Exit status:
+  0  osv.dev answered for every version, and knows no advisory
+  1  an advisory applies, or a locked tool has no advisory source
+  2  osv.dev could not be asked: nothing was checked, so this is not a pass
+
+An advisory that cannot be fixed yet is accepted in
+supply-chain/osv-exceptions.toml, with a reason and an expiry date.
+
+flake.lock is not covered, and every run says so: it locks commits of nixpkgs
+and of flakes, OSV has no nixpkgs ecosystem and no advisory for those
+repositories, so asking would always answer "nothing known".
 """
 
 from __future__ import annotations
 
 import argparse
+import datetime
+import http.client
 import json
 import pathlib
+import re
 import sys
+import time
 import tomllib
+import urllib.error
 import urllib.request
 
 OSV_BATCH_URL = "https://api.osv.dev/v1/querybatch"
+BATCH = 500
+SKIP_DIRS = {".git", "node_modules", "vendor", "target", "_build", "build"}
+
+# Where the advisories for each tool in mise.lock are filed: (ecosystem, package).
+# A tool missing here fails the check, so a new one cannot go unscanned.
+MISE_TOOLS = {
+    "aqua:Nukesor/pueue/pueue": ("crates.io", "pueue"),
+    "aqua:Nukesor/pueue/pueued": ("crates.io", "pueue"),
+    "aqua:charmbracelet/glow": ("Go", "github.com/charmbracelet/glow/v2"),
+    "aqua:charmbracelet/gum": ("Go", "github.com/charmbracelet/gum"),
+    "aqua:charmbracelet/mods": ("Go", "github.com/charmbracelet/mods"),
+    "aqua:golangci/golangci-lint": ("Go", "github.com/golangci/golangci-lint/v2"),
+    "aqua:nushell/nushell": ("crates.io", "nu"),
+    "bun": ("npm", "bun"),
+    "go": ("Go", "stdlib"),
+    "node": ("Bitnami", "node"),
+    "opencode": ("npm", "opencode-ai"),
+    "sops": ("Go", "github.com/getsops/sops/v3"),
+    "starship": ("crates.io", "starship"),
+    "wasmtime": ("crates.io", "wasmtime"),
+    "yazi": ("crates.io", "yazi-fm"),
+    "zellij": ("crates.io", "zellij"),
+    "zoxide": ("crates.io", "zoxide"),
+}
+
+Pin = tuple[str, str, str]  # ecosystem, package, version
 
 
-def _parse_go_sum(path: pathlib.Path) -> list[dict]:
-    seen: set[tuple[str, str]] = set()
-    queries: list[dict] = []
-    for line in path.read_text(encoding="utf-8", errors="replace").splitlines():
-        parts = line.split()
-        if len(parts) < 2:
-            continue
-        mod, ver = parts[0], parts[1].removesuffix("/go.mod")
-        key = (mod, ver)
-        if key not in seen:
-            seen.add(key)
-            queries.append({"package": {"ecosystem": "Go", "name": mod}, "version": ver})
-    return queries
+class Unreachable(Exception):
+    """osv.dev gave no usable answer."""
 
 
-def _parse_cargo_lock(path: pathlib.Path) -> list[dict]:
-    data = tomllib.loads(path.read_text(encoding="utf-8"))
-    queries: list[dict] = []
-    for pkg in data.get("package", []):
-        if pkg.get("source") is None:
-            continue
-        queries.append({
-            "package": {"ecosystem": "crates.io", "name": pkg["name"]},
-            "version": pkg["version"],
-        })
-    return queries
+def _go_sum(path: pathlib.Path) -> list[Pin]:
+    """Return the modules whose code is used.
+
+    A `/go.mod` line only records that a module was looked at while choosing
+    versions; its code is never downloaded, let alone built.
+    """
+    rows = (line.split() for line in path.read_text(encoding="utf-8").splitlines())
+    return [
+        ("Go", r[0], r[1]) for r in rows if len(r) == 3 and not r[1].endswith("/go.mod")
+    ]
 
 
-def collect_queries(root: pathlib.Path) -> list[dict]:
-    queries: list[dict] = []
-    skip = {".git", "node_modules", "vendor", "target", "_build", "build"}
-    for path in sorted(root.rglob("go.sum")):
-        if not (skip & set(path.parts)):
-            queries.extend(_parse_go_sum(path))
-    for path in sorted(root.rglob("Cargo.lock")):
-        if not (skip & set(path.parts)):
-            queries.extend(_parse_cargo_lock(path))
-    return queries
+def _cargo_lock(path: pathlib.Path) -> list[Pin]:
+    packages = tomllib.loads(path.read_text(encoding="utf-8")).get("package", [])
+    return [
+        ("crates.io", p["name"], p["version"])
+        for p in packages
+        if p.get("source") is not None
+    ]
 
 
-def _query_osv(queries: list[dict]) -> list[dict]:
-    results: list[dict] = []
-    for i in range(0, len(queries), 500):
-        chunk = queries[i : i + 500]
-        body = json.dumps({"queries": chunk}).encode("utf-8")
-        req = urllib.request.Request(
-            OSV_BATCH_URL,
-            data=body,
-            headers={"Content-Type": "application/json"},
-            method="POST",
-        )
-        with urllib.request.urlopen(req, timeout=30) as resp:
-            payload = json.loads(resp.read().decode("utf-8"))
-            results.extend(payload.get("results", []))
+def _package_lock(path: pathlib.Path) -> list[Pin]:
+    packages = json.loads(path.read_text(encoding="utf-8")).get("packages", {})
+    return [
+        ("npm", p.get("name") or where.rpartition("node_modules/")[2], p["version"])
+        for where, p in packages.items()
+        if "node_modules/" in where and "version" in p
+    ]
+
+
+def _requirements(path: pathlib.Path) -> list[Pin]:
+    pin = re.compile(r"^([A-Za-z0-9._-]+)(?:\[[^]]*\])?==([^\s;\\]+)", re.M)
+    return [("PyPI", n, v) for n, v in pin.findall(path.read_text(encoding="utf-8"))]
+
+
+def _mise_lock(path: pathlib.Path) -> list[Pin]:
+    pins: list[Pin] = []
+    tools = tomllib.loads(path.read_text(encoding="utf-8")).get("tools", {})
+    for tool, entries in tools.items():
+        # An unmapped tool is reported by _unmapped.
+        ecosystem, package = MISE_TOOLS.get(tool, ("", tool))
+        pins += [(ecosystem, package, e["version"]) for e in entries]
+    return pins
+
+
+READERS = {
+    "go.sum": _go_sum,
+    "Cargo.lock": _cargo_lock,
+    "package-lock.json": _package_lock,
+    "requirements*.txt": _requirements,
+    "mise.lock": _mise_lock,
+}
+
+
+def collect(root: pathlib.Path) -> dict[Pin, list[str]]:
+    """Return every locked version, with the lockfiles that name it."""
+    found: dict[Pin, list[str]] = {}
+    for pattern, reader in READERS.items():
+        for path in sorted(root.rglob(pattern)):
+            name = path.relative_to(root)
+            if SKIP_DIRS & set(name.parts):
+                continue
+            for pin in reader(path):
+                files = found.setdefault(pin, [])
+                if str(name) not in files:
+                    files.append(str(name))
+    return found
+
+
+def _post(url: str, pins: list[Pin]) -> list[dict]:
+    queries = [
+        {"package": {"ecosystem": e, "name": n}, "version": v} for e, n, v in pins
+    ]
+    request = urllib.request.Request(
+        url,
+        data=json.dumps({"queries": queries}).encode("utf-8"),
+        headers={"Content-Type": "application/json"},
+        method="POST",
+    )
+    with urllib.request.urlopen(request, timeout=30) as response:
+        results = json.loads(response.read().decode("utf-8")).get("results")
+    if not isinstance(results, list) or len(results) != len(pins):
+        raise ValueError("the answer does not cover every version asked about")
     return results
 
 
-def _find_vulns(queries: list[dict], results: list[dict]) -> list[str]:
-    findings: list[str] = []
-    for q, res in zip(queries, results):
-        vulns = res.get("vulns") or []
-        for v in vulns:
-            pkg = q["package"]
-            findings.append(f"{pkg['ecosystem']}:{pkg['name']}@{q['version']} -> {v.get('id', 'UNKNOWN')}")
-    return findings
+def query(url: str, pins: list[Pin], pause: float) -> list[dict]:
+    """Ask about every pin, three tries a batch; Unreachable if one gets none."""
+    results: list[dict] = []
+    for start in range(0, len(pins), BATCH):
+        chunk = pins[start : start + BATCH]
+        for attempt in range(3):
+            try:
+                results += _post(url, chunk)
+                break
+            except (OSError, http.client.HTTPException, ValueError) as error:
+                failure = error
+                time.sleep(pause * (attempt + 1))
+        else:
+            raise Unreachable(str(failure))
+    return results
+
+
+def load_exceptions(path: pathlib.Path) -> dict[tuple[str, str], datetime.date]:
+    """Return the accepted (advisory, package) pairs and when each expires."""
+    if not path.exists():
+        return {}
+    entries = tomllib.loads(path.read_text(encoding="utf-8")).get("exception", [])
+    for entry in entries:
+        if not str(entry.get("reason", "")).strip():
+            raise SystemExit(f"{path}: {entry.get('id')} has no reason")
+    return {(e["id"], e["package"]): e["expires"] for e in entries}
+
+
+def findings(
+    found: dict[Pin, list[str]],
+    results: list[dict],
+    accepted: dict[tuple[str, str], datetime.date],
+) -> list[str]:
+    """Return a line for each advisory nobody has accepted."""
+    today = datetime.datetime.now(datetime.timezone.utc).date()
+    lines: list[str] = []
+    for (ecosystem, name, version), result in zip(found, results):
+        files = ", ".join(found[ecosystem, name, version])
+        for vuln in result.get("vulns") or []:
+            expires = accepted.get((vuln["id"], name))
+            if expires and expires >= today:
+                continue
+            note = f"; its exception expired on {expires}" if expires else ""
+            lines.append(
+                f"{vuln['id']} affects {name} {version} ({ecosystem}; {files}){note}: "
+                f"https://osv.dev/vulnerability/{vuln['id']}"
+            )
+    return lines
+
+
+def _unmapped(found: dict[Pin, list[str]]) -> list[str]:
+    return [
+        f"{name} (mise.lock) has no advisory source: add it to MISE_TOOLS in {__file__}"
+        for ecosystem, name, _ in found
+        if not ecosystem
+    ]
+
+
+def _say(lines: list[str]) -> None:
+    for line in lines:
+        print(f"check-osv-lockfiles: {line}", file=sys.stderr)
 
 
 def main(argv: list[str]) -> int:
-    ap = argparse.ArgumentParser(description="Scan Go and Rust lockfiles against OSV.")
-    ap.add_argument("--root", default=".", help="Repository root")
-    ap.add_argument("--offline", action="store_true", help="Parse lockfiles without querying OSV API")
-    ap.add_argument("--mock-response", default="", help="Local JSON response file for testing")
+    ap = argparse.ArgumentParser(description="Ask osv.dev about every locked version.")
+    ap.add_argument("--root", type=pathlib.Path, default=pathlib.Path("."))
+    ap.add_argument("--url", default=OSV_BATCH_URL, help="querybatch endpoint")
+    ap.add_argument("--retry-pause", type=float, default=2.0, help="seconds")
     args = ap.parse_args(argv)
 
-    root = pathlib.Path(args.root).resolve()
-    queries = collect_queries(root)
-    if not queries:
-        print("check-osv-lockfiles: no lockfile packages found", file=sys.stderr)
+    root = args.root.resolve()
+    found = collect(root)
+    if not found:
+        _say(["no locked package found"])
         return 1
-    if args.offline:
-        print(f"check-osv-lockfiles: offline OK ({len(queries)} package(s) parsed)")
-        return 0
-
-    if args.mock_response:
-        results = json.loads(pathlib.Path(args.mock_response).read_text(encoding="utf-8")).get("results", [])
-    else:
-        results = _query_osv(queries)
-
-    findings = _find_vulns(queries, results)
-    if findings:
-        for f in findings:
-            print(f"check-osv-lockfiles: VULN {f}", file=sys.stderr)
+    if problems := _unmapped(found):
+        _say(problems)
         return 1
-    print(f"check-osv-lockfiles: OK ({len(queries)} package(s) scanned, 0 vulnerabilities)")
+    accepted = load_exceptions(root / "supply-chain" / "osv-exceptions.toml")
+    try:
+        results = query(args.url, list(found), args.retry_pause)
+    except Unreachable as error:
+        _say([
+            f"osv.dev could not be asked ({error}).",
+            "Nothing was checked, so this is a failure and not a pass. Run it again.",
+        ])
+        return 2
+    if lines := findings(found, results, accepted):
+        _say(lines)
+        return 1
+    files = {f for names in found.values() for f in names}
+    print(
+        f"check-osv-lockfiles: OK, osv.dev knows no advisory for the {len(found)} "
+        f"versions in {len(files)} lockfiles (not covered: flake.lock)"
+    )
     return 0
 
 

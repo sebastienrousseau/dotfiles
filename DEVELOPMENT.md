@@ -190,7 +190,7 @@ does not exist.
 | `ci-enforced.yml` | Lint / Nix (Zero Warnings) | `nix flake check` (root and nix/) | reusable | — |
 | `ci-enforced.yml` | Lint / Copyright Headers (Zero Tolerance) | `make lint-copyright` | reusable | — |
 | `ci-enforced.yml` | Security / Secrets Scan | `gitleaks detect --config config/gitleaks.toml` | unrestricted | — |
-| `ci-enforced.yml` | Security / Dependency Audit | `make sbom` | unrestricted | — |
+| `ci-enforced.yml` | Security / Dependency Audit | `python3 tools/ci/check-osv-lockfiles.py && python3 tools/ci/check-rust-supply-chain.py` | unrestricted | — |
 | `ci-enforced.yml` | Security / Infrastructure Scan | `checkov -d . --framework dockerfile,yaml,secrets --skip-path fuzz/oss-fuzz/` | unrestricted | — |
 | `ci-enforced.yml` | Test / ${{ matrix.os }} | `make test` | unrestricted | — |
 | `ci-enforced.yml` | Test / Unit Tests | `make test-unit` | reusable | — |
@@ -354,7 +354,7 @@ does not exist.
 | `scorecard.yml` | Scorecard / Regression Tracker | none: compares the result with the last snapshot | unrestricted | — |
 | `security-enhanced.yml` | Security / Secrets Detection | `detect-secrets scan --baseline .secrets.baseline` | reusable | — |
 | `security-enhanced.yml` | Security / TruffleHog OSS | `trufflehog filesystem .` | unrestricted | — |
-| `security-enhanced.yml` | Security / Dependencies | `detect-secrets scan --baseline .secrets.baseline` | unrestricted | — |
+| `security-enhanced.yml` | Security / Dependencies | `python3 tools/ci/check-dependency-baseline.py && python3 tools/ci/check-rust-supply-chain.py && python3 tools/ci/check-osv-lockfiles.py` | unrestricted | — |
 | `security-enhanced.yml` | Security / Infrastructure | `checkov -d . --framework dockerfile,yaml,secrets --skip-path fuzz/oss-fuzz/` | unrestricted | — |
 | `security-enhanced.yml` | Security / Container | `detect-secrets scan --baseline .secrets.baseline` | unrestricted | — |
 | `security-enhanced.yml` | Security / Policy Enforcement | `bash scripts/security/enforce-policies.sh` | reusable | — |
