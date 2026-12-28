@@ -78,12 +78,6 @@ linters:
       - path: ^host/process_darwin_test\.go$
         source: '^func TestGroupExitTransition\b'
         linters: [funlen, gocognit, gocyclo]
-      - path: ^protocol/protocol\.go$
-        source: '^func Read\b'
-        linters: [funlen, gocognit, gocyclo]
-      - path: ^protocol/protocol\.go$
-        source: '^func Strict\b'
-        linters: [funlen, gocognit, gocyclo]
       - path: ^sandbox/run_linux\.go$
         source: '^func restrictSyscalls\b'
         linters: [funlen, gocognit, gocyclo]

@@ -12,8 +12,6 @@
   12    9   43 core/host/host_test.go::TestIdentityNegotiation
   27   71   83 core/host/host_test.go::TestLifecycle
   11   17   27 core/host/process_darwin_test.go::TestGroupExitTransition
-  14   11   28 core/protocol/protocol.go::Read
-  17   42   54 core/protocol/protocol.go::Strict
    4    3   66 core/sandbox/run_linux.go::restrictSyscalls
   17   11   26 core/sandbox/run_linux.go::validate
   12   12   34 core/sandbox/run_linux_test.go::TestLinuxContainment
