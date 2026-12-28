@@ -155,20 +155,6 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	case tea.WindowSizeMsg:
 		m.width, m.height = msg.Width, msg.Height
 		m.input.Width = m.rightWidth() - 4
-	case refreshMsg:
-		m.tools, m.gatewayUp, m.gatewayMsg = msg.tools, msg.gatewayUp, msg.gatewayMsg
-		m.costToday, m.recent, m.status = msg.costToday, msg.recent, ""
-		m.refreshed = true
-		m = m.withEco(msg.ecoSnap)
-	case btopTickMsg:
-		return m, tea.Batch(scanSessions(m.scanner), sampleEcosystemCmd, loadAgents)
-	case agentsMsg:
-		m.agents = msg
-	case ecoMsg:
-		return m.withEco(EcosystemSnapshot(msg)), nil
-	case sessionsMsg:
-		m.sessions = msg
-		return m, tickBtop()
 	case spinner.TickMsg:
 		if m.running {
 			var c tea.Cmd
@@ -181,6 +167,8 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		return m.handleStreamMsg(msg)
 	case tea.KeyMsg:
 		return m.handleKeyMsg(msg)
+	default:
+		return m.handleSample(msg)
 	}
 	return m, nil
 }
@@ -237,9 +225,7 @@ func (m model) handleKeyMsg(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 		return m, tea.Quit
 	case "tab":
 		if m.focus == "roster" {
-			m.focus = "input"
-			m.input.Focus()
-			return m, textinput.Blink
+			return m.focusInput()
 		}
 		if len(m.palette()) > 0 {
 			return m.updateInput(msg)
@@ -303,30 +289,22 @@ func (m model) updateRosterNav(k string) (model, bool) {
 	return m, false
 }
 
+// jumpKeys are the roster keys that select an ecosystem tool.
+var jumpKeys = map[string]string{"c": "corralctl", "v": "passmcp", "d": "draft"}
+
 func (m model) updateRosterHotkey(k string) (tea.Model, tea.Cmd) {
+	if name, ok := jumpKeys[k]; ok {
+		return m.jumpToTool(name)
+	}
 	switch k {
 	case "q", "esc":
 		return m, tea.Quit
 	case "enter":
-		if m.tools[m.cursor].group == "ecosystem" {
-			return m.triggerControlAction(m.actionIdx)
-		}
-		return m, dotExec("chat", m.tools[m.cursor].name)
+		return m.openSelectedTool()
 	case "/", "p":
-		m.focus = "input"
-		m.input.Focus()
-		if k == "/" {
-			m.input.SetValue("/")
-		}
-		return m, textinput.Blink
+		return m.startTyping(k)
 	case "x":
 		return m.terminateSelectedProcess()
-	case "c":
-		return m.jumpToTool("corralctl")
-	case "v":
-		return m.jumpToTool("passmcp")
-	case "d":
-		return m.jumpToTool("draft")
 	case "r":
 		m.status = "refreshing…"
 		return m, refresh
@@ -336,12 +314,40 @@ func (m model) updateRosterHotkey(k string) (tea.Model, tea.Cmd) {
 		m.aiModel = nextModel(m.aiModel)
 		m.status = "model → " + modelLabel(m.aiModel)
 	case "s":
-		if m.gatewayUp {
-			return m, dotExec("serve", "stop")
-		}
-		return m, dotExec("serve")
+		return m, m.toggleGateway()
 	}
 	return m, nil
+}
+
+// openSelectedTool runs an ecosystem tool's selected action in the cockpit
+// and hands the terminal to any other tool.
+func (m model) openSelectedTool() (tea.Model, tea.Cmd) {
+	t := m.tools[m.cursor]
+	if t.group == "ecosystem" {
+		return m.triggerControlAction(m.actionIdx)
+	}
+	return m, dotExec("chat", t.name)
+}
+
+// startTyping focuses the chat input; "/" also opens the command palette.
+func (m model) startTyping(k string) (tea.Model, tea.Cmd) {
+	if k == "/" {
+		m.input.SetValue("/")
+	}
+	return m.focusInput()
+}
+
+func (m model) focusInput() (tea.Model, tea.Cmd) {
+	m.focus = "input"
+	m.input.Focus()
+	return m, textinput.Blink
+}
+
+func (m model) toggleGateway() tea.Cmd {
+	if m.gatewayUp {
+		return dotExec("serve", "stop")
+	}
+	return dotExec("serve")
 }
 
 func (m model) jumpToTool(name string) (tea.Model, tea.Cmd) {
@@ -361,9 +367,7 @@ func (m model) triggerControlAction(idx int) (tea.Model, tea.Cmd) {
 	actions := toolActions(t)
 	act := actions[clampi(idx, 0, len(actions)-1)]
 	if act.focusInput {
-		m.focus = "input"
-		m.input.Focus()
-		return m, textinput.Blink
+		return m.focusInput()
 	}
 	if act.interactive {
 		return m, dotExec("chat", t.name)

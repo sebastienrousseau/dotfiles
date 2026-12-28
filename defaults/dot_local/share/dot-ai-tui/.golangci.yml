@@ -47,9 +47,6 @@ linters:
           - errcheck
       # BEGIN complexity baseline: generated from tools/ci/complexity-baseline-go.txt
       # by tools/ci/complexity_polyglot.py --write-baseline; do not edit.
-      - path: ^control\.go$
-        source: '^func \((\w+ )?model(\[[^\]]*\])?\) renderEcosystemControlCentre\b'
-        linters: [funlen, gocognit, gocyclo]
       - path: ^cov_test\.go$
         source: '^func TestCoverageGaps\b'
         linters: [funlen, gocognit, gocyclo]
@@ -71,32 +68,14 @@ linters:
       - path: ^dotcmd_test\.go$
         source: '^func TestToolActionsRunDeclaredDotCommands\b'
         linters: [funlen, gocognit, gocyclo]
-      - path: ^ecosystem\.go$
-        source: '^func parseCorralState\b'
-        linters: [funlen, gocognit, gocyclo]
       - path: ^fuzz_test\.go$
         source: '^func FuzzModelKeys\b'
         linters: [funlen, gocognit, gocyclo]
       - path: ^fuzz_test\.go$
         source: '^func FuzzWindowRows\b'
         linters: [funlen, gocognit, gocyclo]
-      - path: ^main\.go$
-        source: '^func \((\w+ )?model(\[[^\]]*\])?\) Update\b'
-        linters: [funlen, gocognit, gocyclo]
-      - path: ^main\.go$
-        source: '^func \((\w+ )?model(\[[^\]]*\])?\) updateRosterHotkey\b'
-        linters: [funlen, gocognit, gocyclo]
       - path: ^main_test\.go$
         source: '^func TestPalette\b'
-        linters: [funlen, gocognit, gocyclo]
-      - path: ^render\.go$
-        source: '^func \((\w+ )?model(\[[^\]]*\])?\) View\b'
-        linters: [funlen, gocognit, gocyclo]
-      - path: ^render\.go$
-        source: '^func \((\w+ )?model(\[[^\]]*\])?\) renderEmptyTranscript\b'
-        linters: [funlen, gocognit, gocyclo]
-      - path: ^session\.go$
-        source: '^func \((\w+ )?model(\[[^\]]*\])?\) handleSlash\b'
         linters: [funlen, gocognit, gocyclo]
       - path: ^telemetry_test\.go$
         source: '^func TestBtopDeckAndControlCentre\b'

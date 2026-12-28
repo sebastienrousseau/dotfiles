@@ -210,34 +210,42 @@ func (m model) View() string {
 	}
 	body := lipgloss.JoinHorizontal(lipgloss.Top, m.renderLeftPane(bodyH), m.renderRightPane(bodyH))
 
-	var keys []struct{ k, d string }
-	if m.focus == "input" {
-		keys = []struct{ k, d string }{
-			{"⏎", "send"}, {"/help", "cmds"}, {"esc", "roster"}, {"/exit", "quit"},
-		}
-	} else {
-		keys = []struct{ k, d string }{
-			{"↑↓", "tool"}, {"←→", "action"}, {"1-6/⏎", "start/run"}, {"x", "kill"},
-			{"c/v/d", "eco"}, {"b", "btop"}, {"g", "green"}, {"m", "model"},
-			{"s", "serve"}, {"r", "refresh"}, {"i", "install"}, {"tab", "chat"}, {"q", "quit"},
-		}
-	}
-	var fbar strings.Builder
-	for i, kv := range keys {
-		if i > 0 {
-			fbar.WriteString(keyDesc.Render(" · "))
-		}
-		fbar.WriteString(keySt.Render(kv.k) + " " + keyDesc.Render(kv.d))
-	}
-	footer := " " + fbar.String()
-	if m.status != "" {
-		footer = " " + dimSt.Render(m.status) + footer
-	}
-	footer = ansi.Truncate(footer, m.width, "…")
+	footer := m.renderFooter()
 	if showBtop {
 		return strings.Join([]string{header, m.renderBtopDeck(), body, footer}, "\n")
 	}
 	return strings.Join([]string{header, body, footer}, "\n")
+}
+
+type keyHint struct{ k, d string }
+
+// The keys the footer lists for each pane.
+var (
+	inputKeys = []keyHint{
+		{"⏎", "send"}, {"/help", "cmds"}, {"esc", "roster"}, {"/exit", "quit"},
+	}
+	rosterKeys = []keyHint{
+		{"↑↓", "tool"}, {"←→", "action"}, {"1-6/⏎", "start/run"}, {"x", "kill"},
+		{"c/v/d", "eco"}, {"b", "btop"}, {"g", "green"}, {"m", "model"},
+		{"s", "serve"}, {"r", "refresh"}, {"i", "install"}, {"tab", "chat"}, {"q", "quit"},
+	}
+)
+
+// renderFooter renders the status line and the focused pane's keys.
+func (m model) renderFooter() string {
+	keys := rosterKeys
+	if m.focus == "input" {
+		keys = inputKeys
+	}
+	hints := make([]string, len(keys))
+	for i, kv := range keys {
+		hints[i] = keySt.Render(kv.k) + " " + keyDesc.Render(kv.d)
+	}
+	footer := " " + strings.Join(hints, keyDesc.Render(" · "))
+	if m.status != "" {
+		footer = " " + dimSt.Render(m.status) + footer
+	}
+	return ansi.Truncate(footer, m.width, "…")
 }
 
 // windowRows returns at most h rows from rows, scrolled so cursor is visible.
@@ -323,16 +331,7 @@ func (m model) renderEmptyTranscript(w, h int) string {
 	if (m.refreshed || isEco) && os.Getenv("DOT_AI_SPLASH") == "" {
 		return m.renderEcosystemControlCentre(w, h)
 	}
-	var rec []string
-	if len(m.recent) > 0 {
-		rec = append(rec, dimSt.Render("recent"))
-		for i, r := range m.recent {
-			if i >= 3 {
-				break
-			}
-			rec = append(rec, dimSt.Render("  "+r))
-		}
-	}
+	rec := m.recentRows()
 	if len(rec) >= h {
 		rec = nil
 	}
@@ -341,6 +340,18 @@ func (m model) renderEmptyTranscript(w, h int) string {
 		return sp + "\n" + strings.Join(rec, "\n")
 	}
 	return sp
+}
+
+// recentRows lists the last three runs under a heading, or nothing.
+func (m model) recentRows() []string {
+	if len(m.recent) == 0 {
+		return nil
+	}
+	rows := []string{dimSt.Render("recent")}
+	for _, r := range m.recent[:min(len(m.recent), 3)] {
+		rows = append(rows, dimSt.Render("  "+r))
+	}
+	return rows
 }
 
 func renderTranscriptLine(l line, w int) []string {
