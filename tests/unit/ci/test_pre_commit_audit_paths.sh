@@ -50,4 +50,8 @@ assert_equals 1 "$RC" "a conflict marker fails"
 assert_contains "Unresolved merge markers found in staged files:" "$OUT" "the reason is given"
 assert_contains "      notes.txt" "$OUT" "the file is listed"
 
+test_start "audit_prints_one_result_per_line"
+assert_equals 0 "$(grep -cF '\n' <<<"$OUT")" "no line shows a backslash and an n"
+assert_true "grep -qE 'hardcoded paths\.\.\. PASSED\$' <<<\"\$OUT\"" "a result ends its line"
+
 print_summary

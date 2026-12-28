@@ -17,20 +17,20 @@ BOLD='\033[1m'
 NC='\033[0m'
 
 # passed / failed <reason>: the result of the check announced last.
-passed() { printf '%b\\n' "${GREEN}PASSED${NC}"; }
+passed() { printf '%b\n' "${GREEN}PASSED${NC}"; }
 failed() {
   FAILED=1
-  printf '%b\\n' "${RED}FAILED${NC}"
-  printf '%b\\n' "      ${YELLOW}⚠ $1:${NC}"
+  printf '%b\n' "${RED}FAILED${NC}"
+  printf '%b\n' "      ${YELLOW}⚠ $1:${NC}"
 }
 
-printf '%b\\n' "${BOLD}🕵️  Running Pre-Commit Audit...${NC}"
+printf '%b\n' "${BOLD}🕵️  Running Pre-Commit Audit...${NC}"
 
 # Get list of staged files
 STAGED_FILES=$(git diff --cached --name-only --diff-filter=ACM)
 
 if [[ -z "$STAGED_FILES" ]]; then
-  printf '%b\\n' "${GREEN}✓ No files staged. Skipping.${NC}"
+  printf '%b\n' "${GREEN}✓ No files staged. Skipping.${NC}"
   exit 0
 fi
 
@@ -112,7 +112,7 @@ check_shell_files() {
   # Also exclude files that contain Zsh-specific syntax that might trigger false positives in sh mode
   shell_files=$(echo "$STAGED_FILES" | grep -E '\.sh$' | grep -v "\.tmpl" || true)
   if [[ -z "$shell_files" ]]; then
-    printf '%b\\n' "${YELLOW}SKIPPED${NC} (no .sh files)"
+    printf '%b\n' "${YELLOW}SKIPPED${NC} (no .sh files)"
   elif run_shellcheck "$shell_files" >/dev/null 2>&1; then
     passed
   else
@@ -191,15 +191,15 @@ check_readme_signature() {
     fi
     rm -f "$tmp_footer"
     git add README.md
-    printf '%b\\n' "${GREEN}FIXED${NC} (auto-added)"
+    printf '%b\n' "${GREEN}FIXED${NC} (auto-added)"
   fi
 }
 check_readme_signature
 
 echo ""
 if [[ $FAILED -eq 1 ]]; then
-  printf '%b\\n' "${RED}${BOLD}❌ Audit failed.${NC} Please fix the issues above before committing."
-  printf '%b\\n' "   (Use --no-verify to bypass if absolutely necessary)"
+  printf '%b\n' "${RED}${BOLD}❌ Audit failed.${NC} Please fix the issues above before committing."
+  printf '%b\n' "   (Use --no-verify to bypass if absolutely necessary)"
   exit 1
 else
   printf '%b\n' "${GREEN}${BOLD}✅ Audit passed.${NC} v0.2.577 standards maintained."
