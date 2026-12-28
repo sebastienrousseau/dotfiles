@@ -284,13 +284,9 @@ jobs:
       - name: Build, lint, install, verify, and remove .rpm package
         run: |
           set -euo pipefail
-          docker run --rm -e VERSION="$VERSION" -v "$PWD:/src:ro" -w /tmp fedora:41 bash -euo pipefail -c '
+          docker run --rm -e VERSION="$VERSION" -v "$PWD:/src:ro" -w /tmp fedora:41@sha256:893f7eeffce8e3e2bb2bc62786ba5603fb1e0bd6ba07091acb892266b95bafdf bash -euo pipefail -c '
             dnf install -y -q rpm-build rpmlint make
-            mkdir -p /root/rpmbuild/{BUILD,RPMS,SOURCES,SPECS,SRPMS}
-            cp "/src/dist/dot-${VERSION}.tar.gz" /root/rpmbuild/SOURCES/
-            rpmbuild -bb --define "pkg_version ${VERSION}" /src/pkg/rpm/dot.spec
-            rpm_file="$(find /root/rpmbuild/RPMS/noarch -name "dotfiles-cli-${VERSION}-*.rpm" | head -1)"
-            test -n "$rpm_file"
+            rpm_file="$(bash /src/pkg/rpm/build-rpm.sh --archive "/src/dist/dot-${VERSION}.tar.gz" --version "$VERSION" --output /tmp/rpm)"
             rpmlint --strict -r /src/pkg/rpm/dot.rpmlintrc /src/pkg/rpm/dot.spec "$rpm_file"
             rpm -ivh --nodeps "$rpm_file"
             /usr/bin/dot --version | grep -F "$VERSION"

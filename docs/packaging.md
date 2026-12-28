@@ -218,12 +218,17 @@ both `.tar.gz` and `.zip`.
 | AUR | `pkg/aur/PKGBUILD` | `release-distribute-aur.yml` rewrites `pkgver` + `sha256sums`, regenerates `.SRCINFO`, pushes to the AUR; linted via `namcap` in `install-routes.yml` |
 | Nix | `pkg/nix/` → `nix/flake.nix` | `packages.dot` in the root `flake.nix`; validated via `nix flake check` and `nix build .#dot` |
 | Debian / Ubuntu (`.deb`) | `pkg/deb/build-deb.sh` | Native `dpkg-deb --root-owner-group --build` over `make install PREFIX=/usr DESTDIR=...`; built, installed, smoke-tested, and uninstalled in `install-routes.yml` |
-| Fedora / RHEL (`.rpm`) | `pkg/rpm/dot.spec` | Native `rpmbuild -bb` over `make install PREFIX=%{_prefix} DESTDIR=%{buildroot}`; built, `rpmlint`-checked, installed, smoke-tested, and removed in `install-routes.yml` |
+| Fedora / RHEL (`.rpm`) | `pkg/rpm/dot.spec`, `pkg/rpm/build-rpm.sh` | Native `rpmbuild -bb` over `make install PREFIX=%{_prefix} DESTDIR=%{buildroot}`; built, `rpmlint`-checked, installed, smoke-tested, and removed in `install-routes.yml` |
 
 ### Per-format build commands
 
 - **Debian (`.deb`)**: `bash pkg/deb/build-deb.sh --source dot-<ver> --version <ver> --output dist`
-- **Fedora / RHEL (`.rpm`)**: `rpmbuild -bb --define "pkg_version <ver>" --define "_sourcedir $PWD/dist" pkg/rpm/dot.spec`
+- **Fedora / RHEL (`.rpm`)**: `bash pkg/rpm/build-rpm.sh --archive dist/dot-<ver>.tar.gz --version <ver> --output dist`
+
+Every release from v0.2.577 carries both packages, signed and attested like
+the archives: `sudo apt install ./dotfiles-cli_<ver>_all.deb`, or
+`sudo dnf install ./dotfiles-cli-<ver>-1.noarch.rpm`.
+
 - **Arch (AUR)**: update `pkgver` and `sha256sums` in `pkg/aur/PKGBUILD`, run `makepkg --printsrcinfo > .SRCINFO` and `namcap PKGBUILD`
 - **Homebrew**: `brew install --build-from-source pkg/brew/dot.rb && brew audit --strict local/routes/dot`
 - **Nix**: `nix flake check && nix build .#dot`

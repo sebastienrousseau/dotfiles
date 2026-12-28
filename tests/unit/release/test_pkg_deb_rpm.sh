@@ -75,6 +75,54 @@ err="$(PATH="$nodpkg" bash "$REPO_ROOT/pkg/deb/build-deb.sh" --source "$WORK/src
 assert_equals 1 "$rc" "missing dpkg-deb exits 1"
 assert_contains "dpkg-deb is required" "$err" "reports missing dpkg-deb"
 
+test_start "build_deb_leaves_no_temporary_folder"
+mkdir -p "$WORK/stub" "$WORK/tmp"
+printf '#!/usr/bin/env bash\ntouch "${@: -1}"\n' >"$WORK/stub/dpkg-deb"
+chmod +x "$WORK/stub/dpkg-deb"
+deb="$(TMPDIR="$WORK/tmp" PATH="$WORK/stub:$PATH" bash "$REPO_ROOT/pkg/deb/build-deb.sh" \
+  --source "$WORK/src" --version 0.2.570 --output "$WORK/out3" 2>/dev/null)"
+assert_equals "$WORK/out3/dotfiles-cli_0.2.570_all.deb" "$deb" "prints the package it built"
+assert_equals "" "$(ls "$WORK/tmp")" "and removes its work folder"
+
+test_start "build_rpm_rejects_wrong_input"
+rpm() {
+  RC=0
+  OUT="$(TMPDIR="$WORK/tmp" PATH="$WORK/stub:$PATH" bash "$REPO_ROOT/pkg/rpm/build-rpm.sh" "$@" 2>&1)" || RC=$?
+}
+rpm --help
+assert_equals "0" "$RC" "--help exits 0"
+rpm --bogus
+assert_equals "2" "$RC" "an unknown option exits 2"
+rpm --archive "$WORK/a.tar.gz"
+assert_equals "2" "$RC" "no version exits 2"
+rpm --archive "$WORK/a.tar.gz" --version v0.2.570
+assert_equals "2" "$RC" "a leading v exits 2"
+rpm --archive "$WORK/a.tar.gz" --version 0.2.570
+assert_contains "archive not found" "$OUT" "a missing archive is named"
+
+test_start "build_rpm_builds_one_package_for_every_fedora"
+cat >"$WORK/stub/rpmbuild" <<'EOF'
+#!/usr/bin/env bash
+printf '%s\n' "$*" >"$RPM_LOG"
+while [[ $# -gt 0 ]]; do
+  [[ "$1" != --define || "$2" != _topdir* ]] || top="${2#_topdir }"
+  shift
+done
+cat "$top"/SOURCES/dot-0.2.570.tar.gz >&2 || exit 1
+mkdir -p "$top/RPMS/noarch"
+echo rpm >"$top/RPMS/noarch/dotfiles-cli-0.2.570-1.noarch.rpm"
+EOF
+chmod +x "$WORK/stub/rpmbuild"
+echo archive >"$WORK/a.tar.gz"
+export RPM_LOG="$WORK/rpm.log"
+rpm --archive "$WORK/a.tar.gz" --version 0.2.570 --output "$WORK/rpms"
+assert_equals "0" "$RC" "it builds"
+assert_contains "$WORK/rpms/dotfiles-cli-0.2.570-1.noarch.rpm" "$OUT" "and prints the package"
+assert_file_exists "$WORK/rpms/dotfiles-cli-0.2.570-1.noarch.rpm" "which is there"
+assert_contains "pkg_version 0.2.570" "$(cat "$RPM_LOG")" "with the version it was given"
+assert_contains 'dist %{nil}' "$(cat "$RPM_LOG")" "and no Fedora release in the name"
+assert_equals "" "$(ls "$WORK/tmp")" "and removes its work folder"
+
 test_start "rpm_spec_declares_required_sections_and_noarch"
 assert_file_contains "$REPO_ROOT/pkg/rpm/dot.spec" "BuildArch:      noarch" "RPM spec is noarch"
 assert_file_contains "$REPO_ROOT/pkg/rpm/dot.spec" "%license LICENSE-APACHE LICENSE-MIT" "RPM spec ships both license files"

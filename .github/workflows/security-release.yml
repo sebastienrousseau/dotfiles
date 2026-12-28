@@ -167,6 +167,8 @@ jobs:
           required=(
             "dot-${version}.tar.gz"
             "dot-${version}.zip"
+            "dotfiles-cli_${version}_all.deb"
+            "dotfiles-cli-${version}-1.noarch.rpm"
             "dotfiles-install-${version}.sh"
             "dotfiles-install-${version}.sh.sha256"
             "dotfiles-install-${version}.sh.sigstore.json"

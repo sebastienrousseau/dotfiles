@@ -103,9 +103,9 @@ main() {
   _validate_inputs
 
   mkdir -p "$OUT_DIR"
-  local work pkg_root installed_size deb_path
-  work="$(mktemp -d)"
-  trap 'rm -rf "${work:-}"' EXIT
+  local pkg_root installed_size deb_path
+  work="$(mktemp -d)" # not local: the trap runs after main returns
+  trap 'rm -rf "${work:?}"' EXIT
 
   pkg_root="$work/dotfiles-cli_${VERSION}_all"
   mkdir -p "$pkg_root/DEBIAN"

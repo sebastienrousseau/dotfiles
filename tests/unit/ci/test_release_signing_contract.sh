@@ -58,4 +58,11 @@ assert_file_contains "$PKG" "subject-path:" "attests the built artefacts"
 assert_file_contains "$PKG" 'dotfiles-install-${{ steps.ver.outputs.version }}.sh' "standalone installer is attested"
 assert_file_contains "$PKG" 'dotfiles-install-${VERSION}.sh.sigstore.json' "standalone installer has a Sigstore bundle"
 
+test_start "release_carries_signed_deb_and_rpm"
+for package in 'dotfiles-cli_${VERSION}_all.deb' 'dotfiles-cli-${VERSION}-1.noarch.rpm'; do
+  assert_file_contains "$PKG" "$package.sigstore.json" "$package has a Sigstore bundle"
+  assert_file_contains "$PKG" "${package/VERSION/{ steps.ver.outputs.version \}}" "and build provenance"
+  assert_file_contains "$SEC" "${package/VERSION/version}" "and the signed manifest waits for it"
+done
+
 echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"

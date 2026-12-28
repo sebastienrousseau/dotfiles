@@ -40,9 +40,9 @@ permissions:
 
 jobs:
   package:
-    name: Package dot CLI tarball + zip
+    name: Package dot CLI archives, .deb and .rpm
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 15
     permissions:
       contents: write      # upload release assets
       id-token: write      # OIDC for keyless build-provenance attestation
@@ -132,6 +132,20 @@ jobs:
           echo "=== artefact sizes ==="
           ls -la "dot-${VERSION}".{tar.gz,zip}
 
+      # The same scripts install-routes.yml installs from on every pull request.
+      - name: Build the Debian and Fedora packages
+        env:
+          VERSION: ${{ steps.ver.outputs.version }}
+        run: |
+          set -euo pipefail
+          bash pkg/deb/build-deb.sh --source "dot-${VERSION}" --version "$VERSION"
+          docker run --rm -e VERSION="$VERSION" -v "$PWD:/src" -w /src \
+            fedora:41@sha256:893f7eeffce8e3e2bb2bc62786ba5603fb1e0bd6ba07091acb892266b95bafdf \
+            bash -euo pipefail -c '
+              dnf install -y -q rpm-build make >&2
+              bash pkg/rpm/build-rpm.sh --archive "dot-${VERSION}.tar.gz" --version "$VERSION"
+            '
+
       # Checksums over the archives, available immediately next to them
       # for consumers who only want to check their download.
       #
@@ -146,6 +160,7 @@ jobs:
         run: |
           set -euo pipefail
           sha256sum "dot-${VERSION}.tar.gz" "dot-${VERSION}.zip" \
+            "dotfiles-cli_${VERSION}_all.deb" "dotfiles-cli-${VERSION}-1.noarch.rpm" \
             > "dot-${VERSION}.SHA256SUMS"
           cat "dot-${VERSION}.SHA256SUMS"
 
@@ -175,7 +190,9 @@ jobs:
           for asset in \
             "dot-${VERSION}.tar.gz" \
             "dot-${VERSION}.zip" \
-            "dotfiles-install-${VERSION}.sh"; do
+            "dotfiles-install-${VERSION}.sh" \
+            "dotfiles-cli_${VERSION}_all.deb" \
+            "dotfiles-cli-${VERSION}-1.noarch.rpm"; do
             cosign sign-blob --yes \
               --bundle "${asset}.sigstore.json" \
               "$asset"
@@ -193,7 +210,9 @@ jobs:
           for asset in \
             "dot-${VERSION}.tar.gz" \
             "dot-${VERSION}.zip" \
-            "dotfiles-install-${VERSION}.sh"; do
+            "dotfiles-install-${VERSION}.sh" \
+            "dotfiles-cli_${VERSION}_all.deb" \
+            "dotfiles-cli-${VERSION}-1.noarch.rpm"; do
             cosign verify-blob \
               --bundle "${asset}.sigstore.json" \
               --certificate-identity-regexp "^https://github.com/${REPOSITORY}/" \
@@ -213,6 +232,8 @@ jobs:
             dot-${{ steps.ver.outputs.version }}.tar.gz
             dot-${{ steps.ver.outputs.version }}.zip
             dotfiles-install-${{ steps.ver.outputs.version }}.sh
+            dotfiles-cli_${{ steps.ver.outputs.version }}_all.deb
+            dotfiles-cli-${{ steps.ver.outputs.version }}-1.noarch.rpm
 
       - name: Upload to release
         if: ${{ inputs.dry_run != true }}
@@ -232,6 +253,10 @@ jobs:
             "dotfiles-install-${VERSION}.sh" \
             "dotfiles-install-${VERSION}.sh.sha256" \
             "dotfiles-install-${VERSION}.sh.sigstore.json" \
+            "dotfiles-cli_${VERSION}_all.deb" \
+            "dotfiles-cli_${VERSION}_all.deb.sigstore.json" \
+            "dotfiles-cli-${VERSION}-1.noarch.rpm" \
+            "dotfiles-cli-${VERSION}-1.noarch.rpm.sigstore.json" \
             --clobber
 
       # Dry runs still publish the artefacts somewhere inspectable —
@@ -251,6 +276,8 @@ jobs:
             dotfiles-install-${{ steps.ver.outputs.version }}.sh
             dotfiles-install-${{ steps.ver.outputs.version }}.sh.sha256
             dotfiles-install-${{ steps.ver.outputs.version }}.sh.sigstore.json
+            dotfiles-cli_${{ steps.ver.outputs.version }}_all.deb*
+            dotfiles-cli-${{ steps.ver.outputs.version }}-1.noarch.rpm*
           retention-days: 7
 
   build-helpers:
