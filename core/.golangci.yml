@@ -78,18 +78,6 @@ linters:
       - path: ^host/process_darwin_test\.go$
         source: '^func TestGroupExitTransition\b'
         linters: [funlen, gocognit, gocyclo]
-      - path: ^sandbox/run_linux\.go$
-        source: '^func restrictSyscalls\b'
-        linters: [funlen, gocognit, gocyclo]
-      - path: ^sandbox/run_linux\.go$
-        source: '^func validate\b'
-        linters: [funlen, gocognit, gocyclo]
-      - path: ^sandbox/run_linux_test\.go$
-        source: '^func TestLinuxContainment\b'
-        linters: [funlen, gocognit, gocyclo]
-      - path: ^sandbox/run_linux_test\.go$
-        source: '^func TestValidationFailsClosed\b'
-        linters: [funlen, gocognit, gocyclo]
       - path: ^transaction/abandoned_test\.go$
         source: '^func TestDiscardAbandonedPrepareBoundaries\b'
         linters: [funlen, gocognit, gocyclo]

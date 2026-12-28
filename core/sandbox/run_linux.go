@@ -13,6 +13,7 @@ import (
 	"os"
 	"path/filepath"
 	"runtime"
+	"slices"
 	"syscall"
 	"unsafe"
 
@@ -67,32 +68,40 @@ func validate(plugin, stage string) error {
 	if !filepath.IsAbs(plugin) || !filepath.IsAbs(stage) || os.Getenv("DOT_STAGE_ROOT") != stage {
 		return fmt.Errorf("DOT_E_POLICY: exact absolute sandbox paths required")
 	}
-	var pi os.FileInfo
-	var err error
-	if plugin == "/proc/self/fd/4" {
-		// Core passes the already-verified plugin as inherited descriptor 4.
-		// Following this single internal descriptor binds validation, Landlock
-		// and exec to that open inode rather than a replaceable pathname.
-		pi, err = os.Stat(plugin)
-	} else {
-		pi, err = os.Lstat(plugin)
-	}
-	if err != nil || !pi.Mode().IsRegular() || pi.Mode().Perm()&0022 != 0 || pi.Size() > 16<<20 {
-		return fmt.Errorf("DOT_E_PLUGIN_IDENTITY: sandbox executable policy")
+	pi, err := pluginInfo(plugin)
+	if err != nil {
+		return err
 	}
 	si, err := os.Lstat(stage)
 	if err != nil || !si.IsDir() || si.Mode().Perm() != 0700 {
 		return fmt.Errorf("DOT_E_PATH_ESCAPE: sandbox stage policy")
 	}
-	ps, pok := pi.Sys().(*syscall.Stat_t)
-	ss, sok := si.Sys().(*syscall.Stat_t)
-	if !pok || !sok || ps.Uid != uint32(os.Geteuid()) || ss.Uid != uint32(os.Geteuid()) {
+	if !ownedByEffectiveUser(pi) || !ownedByEffectiveUser(si) {
 		return fmt.Errorf("DOT_E_POLICY: sandbox paths must be owned by the effective user")
 	}
-	if err = validateStaticELF(plugin); err != nil {
-		return err
+	return validateStaticELF(plugin)
+}
+
+// pluginInfo describes the plugin, which must be a bounded regular file that
+// only its owner can change.
+func pluginInfo(plugin string) (os.FileInfo, error) {
+	stat := os.Lstat
+	if plugin == "/proc/self/fd/4" {
+		// Core passes the already-verified plugin as inherited descriptor 4.
+		// Following this single internal descriptor binds validation, Landlock
+		// and exec to that open inode rather than a replaceable pathname.
+		stat = os.Stat
 	}
-	return nil
+	info, err := stat(plugin)
+	if err != nil || !info.Mode().IsRegular() || info.Mode().Perm()&0022 != 0 || info.Size() > 16<<20 {
+		return nil, fmt.Errorf("DOT_E_PLUGIN_IDENTITY: sandbox executable policy")
+	}
+	return info, nil
+}
+
+func ownedByEffectiveUser(info os.FileInfo) bool {
+	st, ok := info.Sys().(*syscall.Stat_t)
+	return ok && st.Uid == uint32(os.Geteuid())
 }
 
 func validateStaticELF(plugin string) error {
@@ -181,39 +190,51 @@ func addPath(ruleset int, path string, access uint64) error {
 	return nil
 }
 
+// deniedSyscalls answer EPERM on every architecture: network, namespaces,
+// other processes, mounts, kernel keys and file metadata.
+var deniedSyscalls = []uint32{
+	unix.SYS_SOCKET, unix.SYS_SOCKETPAIR, unix.SYS_CONNECT, unix.SYS_BIND,
+	unix.SYS_LISTEN, unix.SYS_ACCEPT, unix.SYS_ACCEPT4, unix.SYS_SENDTO,
+	unix.SYS_RECVFROM, unix.SYS_SENDMSG, unix.SYS_RECVMSG, unix.SYS_RECVMMSG,
+	unix.SYS_SENDMMSG, unix.SYS_SHUTDOWN, unix.SYS_SETSID, unix.SYS_SETPGID,
+	unix.SYS_UNSHARE, unix.SYS_SETNS, unix.SYS_PTRACE, unix.SYS_PROCESS_VM_READV,
+	unix.SYS_PROCESS_VM_WRITEV, unix.SYS_KCMP, unix.SYS_PIDFD_OPEN,
+	unix.SYS_PIDFD_GETFD, unix.SYS_PIDFD_SEND_SIGNAL,
+	unix.SYS_KILL, unix.SYS_TKILL, unix.SYS_TGKILL,
+	unix.SYS_RT_SIGQUEUEINFO, unix.SYS_RT_TGSIGQUEUEINFO,
+	unix.SYS_CLONE3, unix.SYS_MOUNT, unix.SYS_UMOUNT2, unix.SYS_PIVOT_ROOT,
+	unix.SYS_CHROOT, unix.SYS_OPEN_TREE, unix.SYS_MOVE_MOUNT, unix.SYS_FSOPEN,
+	unix.SYS_FSCONFIG, unix.SYS_FSMOUNT, unix.SYS_FSPICK, unix.SYS_MOUNT_SETATTR,
+	unix.SYS_OPEN_BY_HANDLE_AT, unix.SYS_NAME_TO_HANDLE_AT,
+	unix.SYS_BPF, unix.SYS_PERF_EVENT_OPEN, unix.SYS_USERFAULTFD,
+	unix.SYS_IO_URING_SETUP, unix.SYS_IO_URING_ENTER, unix.SYS_IO_URING_REGISTER,
+	unix.SYS_ADD_KEY, unix.SYS_REQUEST_KEY, unix.SYS_KEYCTL,
+	unix.SYS_PRCTL, unix.SYS_SECCOMP, unix.SYS_MEMFD_CREATE, unix.SYS_EXECVEAT,
+	unix.SYS_FCHMOD, unix.SYS_FCHMODAT, unix.SYS_FCHMODAT2,
+	unix.SYS_FCHOWN, unix.SYS_FCHOWNAT,
+	unix.SYS_SETXATTR, unix.SYS_LSETXATTR, unix.SYS_FSETXATTR,
+	unix.SYS_REMOVEXATTR, unix.SYS_LREMOVEXATTR, unix.SYS_FREMOVEXATTR,
+	unix.SYS_SETXATTRAT, unix.SYS_REMOVEXATTRAT, unix.SYS_UTIMENSAT,
+	unix.SYS_SETPRIORITY, unix.SYS_SCHED_SETAFFINITY, unix.SYS_SCHED_SETATTR,
+	unix.SYS_SCHED_SETPARAM, unix.SYS_SCHED_SETSCHEDULER, unix.SYS_IOPRIO_SET,
+	unix.SYS_PROCESS_MADVISE, unix.SYS_PROCESS_MRELEASE,
+}
+
 func restrictSyscalls() error {
 	arch, err := nativeAuditArch()
 	if err != nil {
 		return err
 	}
-	denied := []uint32{
-		unix.SYS_SOCKET, unix.SYS_SOCKETPAIR, unix.SYS_CONNECT, unix.SYS_BIND,
-		unix.SYS_LISTEN, unix.SYS_ACCEPT, unix.SYS_ACCEPT4, unix.SYS_SENDTO,
-		unix.SYS_RECVFROM, unix.SYS_SENDMSG, unix.SYS_RECVMSG, unix.SYS_RECVMMSG,
-		unix.SYS_SENDMMSG, unix.SYS_SHUTDOWN, unix.SYS_SETSID, unix.SYS_SETPGID,
-		unix.SYS_UNSHARE, unix.SYS_SETNS, unix.SYS_PTRACE, unix.SYS_PROCESS_VM_READV,
-		unix.SYS_PROCESS_VM_WRITEV, unix.SYS_KCMP, unix.SYS_PIDFD_OPEN,
-		unix.SYS_PIDFD_GETFD, unix.SYS_PIDFD_SEND_SIGNAL,
-		unix.SYS_KILL, unix.SYS_TKILL, unix.SYS_TGKILL,
-		unix.SYS_RT_SIGQUEUEINFO, unix.SYS_RT_TGSIGQUEUEINFO,
-		unix.SYS_CLONE3, unix.SYS_MOUNT, unix.SYS_UMOUNT2, unix.SYS_PIVOT_ROOT,
-		unix.SYS_CHROOT, unix.SYS_OPEN_TREE, unix.SYS_MOVE_MOUNT, unix.SYS_FSOPEN,
-		unix.SYS_FSCONFIG, unix.SYS_FSMOUNT, unix.SYS_FSPICK, unix.SYS_MOUNT_SETATTR,
-		unix.SYS_OPEN_BY_HANDLE_AT, unix.SYS_NAME_TO_HANDLE_AT,
-		unix.SYS_BPF, unix.SYS_PERF_EVENT_OPEN, unix.SYS_USERFAULTFD,
-		unix.SYS_IO_URING_SETUP, unix.SYS_IO_URING_ENTER, unix.SYS_IO_URING_REGISTER,
-		unix.SYS_ADD_KEY, unix.SYS_REQUEST_KEY, unix.SYS_KEYCTL,
-		unix.SYS_PRCTL, unix.SYS_SECCOMP, unix.SYS_MEMFD_CREATE, unix.SYS_EXECVEAT,
-		unix.SYS_FCHMOD, unix.SYS_FCHMODAT, unix.SYS_FCHMODAT2,
-		unix.SYS_FCHOWN, unix.SYS_FCHOWNAT,
-		unix.SYS_SETXATTR, unix.SYS_LSETXATTR, unix.SYS_FSETXATTR,
-		unix.SYS_REMOVEXATTR, unix.SYS_LREMOVEXATTR, unix.SYS_FREMOVEXATTR,
-		unix.SYS_SETXATTRAT, unix.SYS_REMOVEXATTRAT, unix.SYS_UTIMENSAT,
-		unix.SYS_SETPRIORITY, unix.SYS_SCHED_SETAFFINITY, unix.SYS_SCHED_SETATTR,
-		unix.SYS_SCHED_SETPARAM, unix.SYS_SCHED_SETSCHEDULER, unix.SYS_IOPRIO_SET,
-		unix.SYS_PROCESS_MADVISE, unix.SYS_PROCESS_MRELEASE,
+	filter := syscallFilter(arch)
+	program := unix.SockFprog{Len: uint16(len(filter)), Filter: &filter[0]}
+	if err = unix.Prctl(unix.PR_SET_SECCOMP, unix.SECCOMP_MODE_FILTER, uintptr(unsafe.Pointer(&program)), 0, 0); err != nil {
+		return fmt.Errorf("DOT_E_SANDBOX_UNAVAILABLE: seccomp filter: %w", err)
 	}
-	denied = append(denied, architectureDeniedSyscalls()...)
+	return nil
+}
+
+// syscallFilter builds the seccomp program for the native architecture.
+func syscallFilter(arch uint32) []unix.SockFilter {
 	errno := uint32(unix.SECCOMP_RET_ERRNO) | uint32(syscall.EPERM)
 	filter := []unix.SockFilter{
 		{Code: uint16(unix.BPF_LD | unix.BPF_W | unix.BPF_ABS), K: 4},
@@ -241,16 +262,11 @@ func restrictSyscalls() error {
 		{Code: uint16(unix.BPF_RET | unix.BPF_K), K: errno},
 		{Code: uint16(unix.BPF_LD | unix.BPF_W | unix.BPF_ABS), K: 0},
 	}...)
-	for _, number := range denied {
+	for _, number := range slices.Concat(deniedSyscalls, architectureDeniedSyscalls()) {
 		filter = append(filter,
 			unix.SockFilter{Code: uint16(unix.BPF_JMP | unix.BPF_JEQ | unix.BPF_K), Jf: 1, K: number},
 			unix.SockFilter{Code: uint16(unix.BPF_RET | unix.BPF_K), K: errno},
 		)
 	}
-	filter = append(filter, unix.SockFilter{Code: uint16(unix.BPF_RET | unix.BPF_K), K: uint32(unix.SECCOMP_RET_ALLOW)})
-	program := unix.SockFprog{Len: uint16(len(filter)), Filter: &filter[0]}
-	if err = unix.Prctl(unix.PR_SET_SECCOMP, unix.SECCOMP_MODE_FILTER, uintptr(unsafe.Pointer(&program)), 0, 0); err != nil {
-		return fmt.Errorf("DOT_E_SANDBOX_UNAVAILABLE: seccomp filter: %w", err)
-	}
-	return nil
+	return append(filter, unix.SockFilter{Code: uint16(unix.BPF_RET | unix.BPF_K), K: uint32(unix.SECCOMP_RET_ALLOW)})
 }
