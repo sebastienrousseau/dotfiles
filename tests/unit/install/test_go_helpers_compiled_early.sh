@@ -51,6 +51,16 @@ assert_equals "0" "$RC" "exit 0"
 assert_equals "dot-ui dot-ai-tui dot-mcp dot-policy " "$BUILT" "all four"
 assert_file_contains "$WORK/calls" "dot-ui: build -o /dev/null . [local]" "into the cache only, with the go that is there"
 
+# mise's settings move go's cache, and only its shim applies them: compiled
+# with the go behind it, the last step found nothing and took as long again.
+test_start "go_is_called_as_the_last_step_calls_it"
+mkdir -p "$H/.local/share/mise/shims"
+printf '#!/bin/sh\necho "shim $*" >>"$CALLS"\n' >"$H/.local/share/mise/shims/go"
+chmod +x "${H:?}/.local/share/mise/shims/go"
+run
+assert_equals "4" "$(grep -c '^shim build' "$WORK/calls")" "through mise's shim, all four times"
+rm -rf "${H:?}/.local/share/mise"
+
 test_start "a_helper_that_is_there_is_not_compiled"
 printf '#!/bin/sh\n' >"$H/.local/bin/dot-ui"
 chmod +x "${H:?}/.local/bin/dot-ui"
