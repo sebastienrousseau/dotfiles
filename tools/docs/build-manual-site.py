@@ -176,6 +176,24 @@ def headings(body: str) -> list[tuple[str, str]]:
     return out
 
 
+def paragraphs(body: str):
+    """Yield (prose, text): each paragraph whole, as a link may wrap, and each
+    blank or fenced line by itself."""
+    fenced, kept = False, []
+    for line in body.splitlines():
+        fence = bool(FENCE.match(line.strip()))
+        if line.strip() and not fence and not fenced:
+            kept.append(line)
+            continue
+        if kept:
+            yield True, "\n".join(kept)
+            kept = []
+        yield False, line
+        fenced ^= fence
+    if kept:
+        yield True, "\n".join(kept)
+
+
 def rewrite_links(
     page: Page,
     pages: dict[PurePosixPath, Page],
@@ -211,12 +229,10 @@ def rewrite_links(
             url += "#" + frag
         return f"[{label}]({url}{title})"
 
-    out, fenced = [], False
-    for line in page.body.splitlines():
-        if FENCE.match(line.strip()):
-            fenced = not fenced
-        out.append(line if fenced else MD_LINK.sub(repl, line))
-    return "\n".join(out) + "\n"
+    return "".join(
+        (MD_LINK.sub(repl, text) if prose else text) + "\n"
+        for prose, text in paragraphs(page.body)
+    )
 
 
 # ── HTML fragments carried in front matter ───────────────────────────────
