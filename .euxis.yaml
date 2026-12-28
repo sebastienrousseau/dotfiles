@@ -18,6 +18,8 @@ verify:
     command: ["python3", "tools/ci/complexity.py"]
   - name: source-grep-tests
     command: ["python3", "tools/ci/check-source-grep-tests.py"]
+  - name: hollow-tests
+    command: ["python3", "tools/ci/check-hollow-tests.py"]
   - name: shell-preamble
     command: ["bash", "tools/ci/check-shell-preamble.sh"]
   - name: workflow-hardening

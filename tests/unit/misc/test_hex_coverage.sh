@@ -74,6 +74,16 @@ test_start "encode_stdin"
 out="$(printf 'AB\n' | _hex "$XXD:$BASE" --encode)"
 assert_equals "4142" "$out" "stdin encoded"
 
+test_start "stdin_without_a_final_newline"
+out="$(printf 'AB' | _hex "$XXD:$BASE" --encode)"
+assert_equals "0 4142" "$? $out" "encoded"
+out="$(printf '6869' | _hex "$XXD:$BASE" --decode)"
+assert_equals "0 hi" "$? $out" "decoded"
+
+test_start "encode_text_that_looks_like_an_option"
+out="$(printf '%s\n' -n | _hex "$XXD:$BASE" --encode)"
+assert_equals "2d6e" "$out" "-n is text, not an option of echo"
+
 test_start "decode_argument"
 out="$(_hex "$XXD:$BASE" -d '68 69')"
 assert_equals "0" "$?" "decode exits 0"
@@ -91,6 +101,10 @@ assert_equals "xxd:-c 8 $SAMPLE" "$out" "xxd gets width and file"
 test_start "view_stdin"
 out="$(printf 'x' | _hex "$XXD:$BASE" --length 4)"
 assert_equals "xxd:-c 4 -" "$out" "stdin read via -"
+
+test_start "view_names_the_file_it_was_given"
+out="$(printf 'x' | _hex "$XXD:$BASE" "$SANDBOX/missing")"
+assert_equals "xxd:-c 16 $SANDBOX/missing" "$out" "a missing file is not read from stdin"
 
 test_start "color_with_bat"
 d="$SANDBOX/bat"

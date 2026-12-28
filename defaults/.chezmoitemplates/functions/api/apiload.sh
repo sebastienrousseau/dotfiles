@@ -116,7 +116,7 @@ apiload_parse_arguments() {
   fi
 
   # Validate requests
-  if ! [[ "$requests" =~ ^[0-9]+$ ]]; then
+  if ! [[ "$requests" =~ ^[1-9][0-9]*$ ]]; then
     printf '%b\n' "\e[31m[ERROR]\e[0m REQUESTS must be a positive integer."
     return 1
   fi

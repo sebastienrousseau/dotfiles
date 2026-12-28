@@ -237,6 +237,9 @@ jobs:
           persist-credentials: false
       - name: Source-grep ratchet
         run: python3 tools/ci/check-source-grep-tests.py
+      # A test that only asserts that files exist passes with the script broken.
+      - name: No hollow tests
+        run: python3 tools/ci/check-hollow-tests.py
       # Every quarantined test is owned, explained and within 60 days of
       # its expiry; an expired entry fails here and in the runner.
       - name: Quarantine entries are current

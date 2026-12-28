@@ -70,6 +70,12 @@ assert_equals "1" "$AH_RC" "a mismatched status should fail"
 assert_contains "Some API health checks failed" "$AH_OUT" \
   "a failing run should end with the failing verdict"
 
+test_start "apihealth_says_when_nothing_answers"
+printf '#!/bin/sh\nexit 7\n' >"$WORK/withcurl/curl"
+ah_run "$WORK/withcurl" "https://example.invalid/health"
+assert_equals "1" "$AH_RC" "no response is a failure"
+assert_contains "API health check failed (No response)" "$AH_OUT" "and told from a status"
+
 # ── 2. Options that take a value need one ──────────────────────────────────
 test_start "apihealth_header_requires_a_value"
 ah_curl 200

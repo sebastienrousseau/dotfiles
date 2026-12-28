@@ -38,14 +38,14 @@ require_repository() {
 }
 
 # branches_except <pattern>: the local branches it does not match, without
-# the current one.
+# those checked out here (*) or in another worktree (+).
 branches_except() {
   # R5: validate regex pattern before use
   if ! echo "" | grep -wEv "$1" &>/dev/null; then
     echo "Invalid whitelist pattern: $1" >&2
     return 1
   fi
-  git branch | grep -wEv "$1" | grep -wv "$(git branch --show-current)" || true
+  git branch | grep -v '^[*+]' | grep -wEv "$1" || true
 }
 
 default_whitelist="(main|master)"

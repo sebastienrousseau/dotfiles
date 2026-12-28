@@ -94,7 +94,7 @@ if command -v git &>/dev/null; then
       printf "main\n"
       return
     fi
-    if git show-ref --verify --quiet refs/heads/main; then
+    if git show-ref --verify --quiet refs/heads/master; then
       printf "master\n"
       return
     fi

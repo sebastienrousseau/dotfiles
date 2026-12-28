@@ -4,7 +4,7 @@
 # shellcheck disable=SC1090,SC1091,SC2034
 #
 # Mocked-SSH coverage for `dot fleet apply`. The dry-run path is
-# already covered by tests/unit/auto/test_auto_cmd_fleet.sh; this
+# already covered by tests/regression/test_feature_matrix_fleet_registry.sh; this
 # test takes the FULL apply path with a fake `ssh` binary on PATH
 # so the per-host SSH invocation, status capture, summary line,
 # and event-emit paths all execute without leaving the machine.

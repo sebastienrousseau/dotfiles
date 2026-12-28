@@ -227,4 +227,26 @@ _rc=$?
 assert_equals 127 "$_rc" "unknown subcommand exits 127"
 assert_contains "'dot agent context bogus' is not a command" "$_out" "and names it"
 
+# bin/dot answers those two itself; whoever sources the file gets the same.
+# This root is found the way it is on a machine: chezmoi names defaults/.
+test_start "agents_sourced_directly"
+_root="$(_repo sourced --no-data)"
+mkdir -p "$_root/defaults"
+printf 'dotfiles_version = "1.0.0"\n' >"$_root/defaults/.chezmoidata.toml"
+_bin="$(_shim_root "$_root/defaults")"
+_cmd_agents() {
+  (cd "$DOTFILES_COV_TMPDIR" && PATH="$_bin:$PATH" "$BASH_BIN" -c \
+    'source "$1"; shift; cmd_agents "$@"' _ "$REPO_ROOT/plugins/agent/libexec/agents.sh" "$@" 2>&1)
+}
+_out="$(_cmd_agents list)"
+assert_equals 0 "$?" "list exits 0"
+assert_contains "$_root/AGENTS.md" "$_out" "the targets are beside defaults/, not in it"
+for _word in -h --help help; do
+  _out="$(_cmd_agents "$_word")"
+  assert_equals "0 Usage: dot agent context <subcommand>" "$? ${_out%%$'\n'*}" "$_word prints the usage"
+done
+_out="$(_cmd_agents bogus)"
+assert_equals 127 "$?" "an unknown word exits 127"
+assert_contains "'dot agent context bogus' is not a command" "$_out" "and is named"
+
 echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"

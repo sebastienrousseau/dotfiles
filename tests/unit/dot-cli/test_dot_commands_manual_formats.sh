@@ -167,6 +167,34 @@ assert_equals 1 "$_rc" "a missing local build exits 1"
 assert_contains "local build not found" "$_out" "the missing build is reported"
 assert_contains "build-manual.sh" "$_out" "the way to produce it is suggested"
 
+# The same command, told that its source is a tree that has been built.
+test_start "manual_opens_a_local_build"
+_built="$DOTFILES_COV_TMPDIR/built-repo"
+mkdir -p "$_built/_build/manual/html"
+printf 'one page' >"$_built/_build/manual/dotfiles.html"
+printf 'pages' >"$_built/_build/manual/html/index.html"
+_manual_in() { # <source tree> <args…>
+  PATH="$SHIMS:$PATH" "$BASH_BIN" -c '
+    source "$1/lib/dot/utils.sh"
+    _DOT_SOURCE_DIR_CACHE="$2"
+    file="$1/scripts/dot/commands/manual.sh"
+    shift 2
+    source "$file"
+  ' _ "$REPO_ROOT" "$@" 2>&1
+}
+for _pair in html:dotfiles.html html-multi:html/index.html; do
+  : >"$LOG"
+  _out="$(_manual_in "$_built" "${_pair%%:*}" --local)"
+  assert_equals 0 "$?" "${_pair%%:*} --local exits 0: $_out"
+  assert_equals "xdg-open $_built/_build/manual/${_pair#*:}" "$(cat "$LOG")" "it opens that file and fetches nothing"
+done
+_out="$(_manual_in "$_built" pdf --local)"
+assert_equals 1 "$?" "a format that was not built exits 1"
+assert_contains "local build not found at $_built/_build/manual/dotfiles.pdf" "$_out" "and is named"
+
+_out="$(PATH="$SHIMS:$PATH" "$BASH_BIN" -c 'file="$1"; set -- --offline pdf; source "$file" >/dev/null && format_file docx' _ "$MANUAL" 2>&1)"
+assert_equals "1 " "$? $_out" "and there is no file for a format it does not know"
+
 test_start "manual_download_mode_copies_into_the_working_directory"
 _dl="$DOTFILES_COV_TMPDIR/downloads"
 mkdir -p "$_dl"

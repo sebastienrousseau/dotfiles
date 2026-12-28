@@ -80,6 +80,20 @@ assert_contains "Base64 Transcoder" "$_out" "non-tty header printed"
 _out="$(_run "$B64" -e -u --help)"
 assert_contains "URL-safe mode" "$_out" "help still reachable after other flags"
 
+# A script waits for ever if it reads a terminal nobody types at.
+test_start "b64_on_a_terminal_without_an_argument_shows_the_help"
+if command -v python3 >/dev/null 2>&1; then
+  _out="$(run_with_timeout 20 python3 -c '
+import os, pty, sys
+status = pty.spawn(sys.argv[1:])
+sys.exit(os.WEXITSTATUS(status) if os.WIFEXITED(status) else 1)
+' "$BASH_BIN" "$B64" 2>&1 </dev/null)"
+  assert_equals 0 "$?" "it does not wait for input"
+  assert_contains "Usage: b64 [options] [string]" "$_out" "and prints the usage"
+else
+  echo "  SKIP: python3 unavailable"
+fi
+
 # ── jsonv ────────────────────────────────────────────────────────────
 JSONV="$BIN/executable_jsonv"
 _json="$DOTFILES_COV_TMPDIR/good.json"
@@ -132,6 +146,32 @@ assert_equals 0 "$?" "python3 fallback validates"
 assert_contains "Valid JSON" "$_out" "fallback reports validity"
 _out="$(PATH="$_nojq" "$BASH_BIN" "$JSONV" --format "$_json" 2>&1)"
 assert_contains '"a"' "$_out" "python3 -m json.tool formatted the document"
+
+# Each document with jq and without: STDIN|exit status|why. The third once
+# ran as Python; the fourth has an escape that Python would have undone.
+test_start "jsonv_judges_alike_with_jq_and_with_python3"
+_pwned="$DOTFILES_COV_TMPDIR/pwned"
+while IFS='|' read -r _text _want _why; do
+  for _tools in "$PATH" "$_nojq"; do
+    for _flag in -q -f; do
+      printf '%s' "${_text/PWNED/$_pwned}" |
+        PATH="$_tools" "$BASH_BIN" "$JSONV" "$_flag" >/dev/null 2>&1
+      assert_equals "$_want" "$?" "$_flag: $_why"
+    done
+  done
+done <<'EOF'
+null|0|null is JSON
+false|0|and so is false
+'''+str(open("PWNED","w"))+'''|1|text that is Python is not
+{"a":"x\ny"}|0|an escape is
+|1|nothing is not
+EOF
+assert_file_not_exists "$_pwned" "and none of it was run"
+
+test_start "jsonv_reports_a_missing_file"
+_out="$(printf '{}' | _run "$JSONV" "$DOTFILES_COV_TMPDIR/missing.json")"
+assert_equals 1 "$?" "it does not read stdin instead"
+assert_contains "missing.json" "$_out" "the file is named"
 
 test_start "jsonv_without_jq_or_python3_reports_the_missing_prerequisite"
 _bare="$DOTFILES_COV_TMPDIR/bare-jsonv"
