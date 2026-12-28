@@ -174,6 +174,40 @@ sed -i.bak 's/# mutation: ignore$/# mutation: ignore equivalent: last statement/
 out="$(python3 "$ENGINE" --root "$d" --full --list-mutants)"
 assert_equals "1" "$(printf '%s\n' "$out" | wc -l | tr -d ' ')" "an ignore with a reason skips the line"
 
+test_start "mutation_scope_takes_only_eligible_files"
+# Lines named by the shebang, a comment, or a file that is no script give no
+# mutant; a file list narrows the scope with --full and with --base.
+d="$(fixture scope test_strong.sh)"
+printf '#!/bin/sh\n# return 0\n\nexit 1\ncat <<<"x" && exit 2\n' >"$d/scripts/other.sh"
+printf 'return 0\n' >"$d/scripts/notes.txt"
+git -C "$d" add -A
+git -C "$d" -c user.email=t@t -c user.name=t -c commit.gpgsign=false commit -qm more
+assert_equals "scripts/check.sh:4 scripts/check.sh:5 scripts/other.sh:4 scripts/other.sh:5" \
+  "$(python3 "$ENGINE" --root "$d" --full --list-mutants | cut -f1 | paste -sd' ' -)" "every eligible line, by file and line"
+assert_equals "scripts/other.sh:4 scripts/other.sh:5" \
+  "$(python3 "$ENGINE" --root "$d" --full --list-mutants scripts/other.sh scripts/notes.txt | cut -f1 | paste -sd' ' -)" "only the named files"
+assert_equals "" "$(python3 "$ENGINE" --root "$d" --base HEAD~1 --list-mutants scripts/check.sh)" "a named file with no change has none"
+assert_equals "1" "$(python3 "$ENGINE" --root "$d" --full --list-mutants --max-mutants 1 | wc -l | tr -d ' ')" "the sample cap holds"
+
+test_start "mutation_without_mutants_passes"
+printf '{"stale": true}' >"$d/report.json"
+out="$(python3 "$ENGINE" --root "$d" --base HEAD --min-score 100 --json "$d/report.json")"
+assert_equals "0:mutation: no eligible mutants in scope
+mutation score: n/a  killed=0 timeout=0 survived=0 no-tests=0" "$?:$out" "nothing changed, nothing to judge"
+assert_equals "{'score': None, 'counts': {}, 'dropped_tests': {}, 'mutants': []}" \
+  "$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1])))' "$d/report.json")" "and the report says so"
+rc=0
+python3 "$ENGINE" --root "$d" >"$d/out" 2>&1 || rc=$?
+assert_equals "2" "$rc" "neither --base nor --full is a usage error"
+assert_contains "pass --base REF (changed lines) or --full (every line)" "$(cat "$d/out")" "and it names both"
+
+test_start "mutation_progress_names_each_mutant"
+d="$(fixture progress test_weak.sh)"
+run_engine "$d" --github
+assert_contains "mutation: 2 mutants in 1 files, 1 related tests" "$(cat "$d/out")" "the plan"
+assert_equals "[1/2] [2/2]" "$(grep -oE '^  \[[0-9]+/[0-9]+\]' "$d/out" | tr -d ' ' | paste -sd' ' -)" "each result counted"
+assert_contains "::error file=scripts/check.sh,line=4,title=Surviving mutant (anchor)::" "$(cat "$d/out")" "a survivor is annotated"
+
 test_start "mutation_timeout_kills_the_whole_test"
 # A test that leaves a child holding its output pipe, then hangs: the
 # timeout must end both, at once, not wait for the child.
