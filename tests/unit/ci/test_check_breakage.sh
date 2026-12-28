@@ -79,6 +79,20 @@ assert_equals 1 "$rc" "removing an exported Go func fails"
 assert_contains "exported Go symbol 'Run' removed" "$err" "names removed Go symbol"
 git -C "$REPO" checkout -- core/api.go
 
+test_start "a_go_symbol_moved_within_its_package_passes"
+printf 'package core\n\ntype Engine struct{}\n' >"$REPO/core/kept.go"
+printf 'package core\n\nfunc Run() {}\n' >"$REPO/core/moved.go"
+rm "$REPO/core/api.go"
+out="$(python3 "$CHECK" --repo "$REPO" --base v0.1.0 2>&1)"
+assert_equals 0 $? "the same names in other files of the package are no change ($out)"
+mkdir -p "$REPO/core/other"
+mv "$REPO/core/moved.go" "$REPO/core/other/moved.go"
+err="$(python3 "$CHECK" --repo "$REPO" --base v0.1.0 2>&1)"
+assert_equals 1 $? "but another package is"
+assert_contains "core: exported Go symbol 'Run' removed" "$err" "which names the package it left"
+rm -r "$REPO/core/other" "$REPO/core/kept.go"
+git -C "$REPO" checkout -- core/api.go
+
 test_start "real_repo_passes_against_latest_tag"
 if git -C "$REPO_ROOT" tag --list 'v*' | grep -q .; then
   python3 "$CHECK" --repo "$REPO_ROOT" >/dev/null 2>&1
