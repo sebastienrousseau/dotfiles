@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 
 # run_onchange_27-go-tools.sh.tmpl
-# Compiles dot's own Go helpers ahead of time, then the Go development tools.
+# Fetches dot's own Go helpers ahead of time, then the Go development tools.
 
 set -euo pipefail
 
@@ -24,23 +24,30 @@ if ! command -v go >/dev/null 2>&1; then
   exit 0
 fi
 
-# compile_dot_helpers: fill go's cache for the helpers a first setup builds at
-# its end, when nothing else runs (run_onchange_24 to 27 in defaults, with
-# the settings of go-build-command). Compiled here, beside the packages, they
-# take no time there. With cosign they are downloaded instead. go through
-# mise's shim, as there: mise's settings say where go's cache is.
-compile_dot_helpers() {
+# prepare_dot_helpers: get ready what a first setup installs at its end, when
+# nothing else runs (run_onchange_24 to 27 in defaults). Done here, beside the
+# packages, it takes no time there: either the release's signed binaries are
+# downloaded and checked, into the user's cache, or the helpers are compiled
+# into go's. go through mise's shim, as there: mise's settings say where go's
+# cache is.
+DOT_HELPER_LIB={{ joinPath .chezmoi.sourceDir "../lib/dot/install-go-helper.sh" | quote }}
+DOT_VERSION={{ .dotfiles_version | quote }}
+prepare_dot_helpers() {
   local name src PATH="${MISE_DATA_DIR:-${XDG_DATA_HOME:-$HOME/.local/share}/mise}/shims:$PATH"
-  ! command -v cosign >/dev/null 2>&1 || return 0
   for name in dot-ui dot-ai-tui dot-mcp dot-policy; do
     src="$HOME/.local/share/$name"
     [[ -f "$src/main.go" && ! -x "$HOME/.local/bin/$name" ]] || continue
+    # shellcheck disable=SC1090
+    if (source "$DOT_HELPER_LIB" && dot_prebuilt_go_helper "$name" "$DOT_VERSION" "$src") >/dev/null; then
+      log_info "$name: the signed release binary is ready"
+      continue
+    fi
     log_info "Compiling $name..."
     (cd "$src" && GOROOT="" GOTOOLCHAIN=local go build -o /dev/null .) ||
       log_warn "Could not compile $name yet; the setup tries again at its end."
   done
 }
-compile_dot_helpers
+prepare_dot_helpers
 
 # Go development tools, compiled from source, so opt-in: features.go_dev_tools
 # in the per-host chezmoi config, or a host that already has them. Turning it

@@ -23,6 +23,8 @@ Variables you can set in your shell to change behaviour.
 | `DOTFILES_WALLPAPER_DIR` | `~/Pictures/Wallpapers` | Custom wallpaper directory |
 | `DOTFILES_FLEET_HOSTS` | `~/.config/dotfiles/fleet.toml` | Host list for `dot fleet apply` |
 | `DOTFILES_REGISTRY_URL` | unset | One-off override of the `dot cli` registry URL |
+| `DOTFILES_INSECURE` | unset | `1` lets an update, and the Go programs of a release, through without [checking who signed them](../../security/UPDATE_VERIFICATION.md); prints a warning. There is no flag for it |
+| `DOT_BUILD_FROM_SOURCE` | unset | `1` makes an apply compile `dot`'s Go programs instead of installing the release's signed ones |
 | `DOTFILES_TUNING` | `0` | Enable OS tuning (`dot system settings apply`) |
 | `DOT_LOG_LEVEL` | `info` (`debug` with `-v`) | The lowest level written to the log.v1 logs, `$XDG_STATE_HOME/dot/<domain>/log.jsonl`: `debug`, `info`, `warn` or `error` |
 | `DOT_LOG_RETENTION_DAYS` | `30` | Days of log.v1 records to keep; older ones go once a day, at the end of `dot config apply` or `dot sync` |

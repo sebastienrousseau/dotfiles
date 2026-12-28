@@ -17,6 +17,7 @@
 #   search <q>     Filter modules by keyword (name, description, tags)
 #   info <name>    Print full metadata for a module
 #   install <name> Verify and preview a module; --yes applies it.
+#   verify [name]  Check installed modules against what was published.
 #   url            Show the active registry URL
 #   set-url <u>    Override the registry URL (writes to user config)
 #
@@ -49,6 +50,8 @@ source "${DOT_SDK:-$SCRIPT_DIR/../../../lib/dot}/verified-download.sh"
 source "$SCRIPT_DIR/registry/registry-trust.sh"
 # shellcheck source=registry/registry-module.sh disable=SC1091
 source "$SCRIPT_DIR/registry/registry-module.sh"
+# shellcheck source=registry/registry-verify.sh disable=SC1091
+source "$SCRIPT_DIR/registry/registry-verify.sh"
 
 _registry_default_url() {
   printf '%s\n' "https://doc.dotfiles.io/registry.json"
@@ -390,6 +393,7 @@ Commands:
   show <name>             Print metadata for a single module
   install <name>          Verify and preview a module; pass --yes to apply
   list                    List locally installed modules
+  verify [<name>]         Check installed modules against what was published
   registry show           Show the active registry URL
   registry set <url>      Override the registry URL (persists to user config)
 
@@ -530,7 +534,7 @@ cmd_registry() {
     search) _registry_search "$@" ;;
     info) _registry_info "$@" ;;
     install) _registry_install_args "$@" ;;
-    installed) _registry_installed ;;
+    installed | verify) "_registry_$subcommand" "$@" ;;
     --help | -h | help) _registry_help ;;
     *)
       ui_err "Unknown subcommand" "$subcommand"

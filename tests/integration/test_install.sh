@@ -201,6 +201,10 @@ fi
 if [[ "$1" == "describe" ]]; then
   exit 1
 fi
+if [[ "$1" == "cat-file" ]]; then
+  printf 'object x\ntag %s\n\nmessage\n' "$3"
+  exit 0
+fi
 if [[ "$1" == "rev-parse" ]]; then
   echo "v0.2.500"
   exit 0

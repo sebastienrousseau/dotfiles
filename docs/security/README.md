@@ -40,6 +40,7 @@ This directory contains security documentation for the dotfiles project.
 | [SCORECARD.md](SCORECARD.md) | OpenSSF Scorecard posture and open findings |
 | [FUZZING.md](FUZZING.md) | Fuzz harnesses and how they run |
 | [INSTALL_VERIFICATION.md](INSTALL_VERIFICATION.md) | Verifying the installer before running it |
+| [UPDATE_VERIFICATION.md](UPDATE_VERIFICATION.md) | What `dot system update` and `dot config update` check |
 | [VERIFY_RELEASE.md](VERIFY_RELEASE.md) | Verifying a release |
 | [POLICY_RELEASES.md](POLICY_RELEASES.md) | Policy bundle releases |
 | [MCP_POLICY.md](MCP_POLICY.md) | MCP server policy |

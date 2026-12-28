@@ -13,6 +13,7 @@ lib/dotfiles/benches/
 lib/dotfiles/bin/
 lib/dotfiles/defaults/
 lib/dotfiles/docs/
+lib/dotfiles/install.sh
 lib/dotfiles/lib/
 lib/dotfiles/plugins/
 lib/dotfiles/scripts/

@@ -212,3 +212,57 @@ download_verified_sigstore_asset() (
     return 1
   fi
 )
+
+# _dot_mise_platform: this machine as mise names it.
+_dot_mise_platform() {
+  local arch=x64
+  case "$(uname -m)" in arm64 | aarch64) arch=arm64 ;; esac
+  if [[ "$(uname -s)" == Darwin ]]; then printf 'macos-%s\n' "$arch"; else printf 'linux-%s\n' "$arch"; fi
+}
+
+# _dot_attest <work> <owner/repo> <version> <asset> [pattern]: in <work>/config,
+# write a mise configuration of its own, away from the user's, and lock the
+# asset there. Print its SHA-256 if it has a valid GitHub build attestation
+# from <owner/repo>. mise downloads the asset, checks the attestation and
+# records it as the asset's provenance. For a release with no attestation mise
+# records none and succeeds, so the record is what counts, not mise's exit
+# status. [pattern] is how mise is to find the asset, if not by its name.
+_dot_attest() {
+  local work="$1"
+  mkdir "$work/config" && cd "$work" || return 1
+  printf '[tools]\n"github:%s" = { version = "%s", asset_pattern = "%s", minimum_release_age = "0s" }\n' \
+    "$2" "$3" "${5:-$4}" >config/config.toml
+  MISE_CONFIG_DIR="$work/config" MISE_GLOBAL_CONFIG_FILE="$work/config/config.toml" \
+    MISE_DATA_DIR="$work/data" MISE_CACHE_DIR="$work/cache" MISE_STATE_DIR="$work/state" \
+    MISE_LOCKFILE=1 mise lock --global --platform "$(_dot_mise_platform)" >/dev/null 2>&1 || return 1
+  awk -v asset="$4" -F '"' '
+    /^\[/ { sum = url = "" }
+    /^checksum = / { sum = $2 }
+    /^url = / { url = $2 }
+    /^provenance = "github-attestations"/ && sum ~ /^sha256:[0-9a-f]+$/ && substr(url, length(url) - length(asset)) == "/" asset {
+      print substr(sum, 8)
+      found = 1
+      exit
+    }
+    END { exit !found }
+  ' config/mise.lock
+}
+
+# dot_attested_sha256 <owner/repo> <version> <asset>: print the SHA-256 that the
+# asset's build attestation vouches for, or fail.
+dot_attested_sha256() (
+  work="$(umask 077 && mktemp -d "${TMPDIR:-/tmp}/dot-attested.XXXXXX")" || return 1
+  trap 'rm -rf "${work:?}"' EXIT
+  _dot_attest "$work" "$@"
+)
+
+# dot_mise_install_attested <owner/repo> <version> <asset> <pattern>: have mise
+# install a release asset, but only the very file its build attestation vouches
+# for: the install runs from the lock _dot_attest made, which mise enforces.
+dot_mise_install_attested() (
+  work="$(umask 077 && mktemp -d "${TMPDIR:-/tmp}/dot-attested.XXXXXX")" || return 1
+  trap 'rm -rf "${work:?}"' EXIT
+  _dot_attest "$work" "$@" >/dev/null || return 1
+  cd "$work" && MISE_CONFIG_DIR="$work/config" MISE_GLOBAL_CONFIG_FILE="$work/config/config.toml" \
+    MISE_LOCKFILE=1 MISE_LOCKED=1 mise install >&2
+)

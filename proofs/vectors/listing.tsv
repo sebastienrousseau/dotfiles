@@ -43,6 +43,7 @@ help	attest verify
 help	cli list
 help	cli show
 help	cli install
+help	cli verify
 help	cli new
 help	cli completion show
 help	cli registry show
@@ -150,14 +151,14 @@ help	tool remove
 help	tool set
 help	tool export
 help	tool new
-planned	29
+planned	28
 offer		agent ai attest cli config doctor fleet mcp secret security session shell system theme tool top ui apply sync diff status edit cd update help version
 offer	help	
 offer	theme wallpaper set	
 offer	agent	mode context card log checkpoint policy delegate status check run
 offer	ai	pattern cost gateway inventory policy list install update start run login check ask send wait
 offer	attest	show export verify
-offer	cli	completion registry hook list show install new
+offer	cli	completion registry hook list show install verify new
 offer	config	path profile status diff apply sync update edit add save init check export uninstall import
 offer	doctor	score snapshot perf drift conflict metric status check fix backup restore rollback
 offer	fleet	drift namespace log policy posture status apply push

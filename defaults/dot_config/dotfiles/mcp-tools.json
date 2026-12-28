@@ -1,0 +1,1214 @@
+{
+  "recordVersion": 1,
+  "servers": {
+    "dot": {
+      "instructions": "Read-only governance surface for a chezmoi-managed dotfiles workstation. Tools run the `dot` CLI's own audit commands and never change configuration. Resources expose the MCP policy, the MCP registry, the agent profiles and the discovery cards.",
+      "tools": {
+        "agent-mode": {
+          "name": "agent-mode",
+          "title": "Agent Mode",
+          "description": "Inspect the agent operating profiles (ask/plan/apply/audit): the active profile with its approval, filesystem, network and MCP posture, the full list, or one profile in detail. Inspection only \u2014 this server never switches the profile; the only write is the audit-log line `dot agent mode` appends for every invocation.",
+          "inputSchema": {
+            "type": "object",
+            "properties": {
+              "action": {
+                "type": "string",
+                "description": "current: the active profile; list: every profile; show: one profile in detail.",
+                "enum": [
+                  "current",
+                  "list",
+                  "show"
+                ],
+                "default": "current"
+              },
+              "profile": {
+                "type": "string",
+                "description": "Profile name, required when action is \"show\".",
+                "pattern": "^[a-z][a-z0-9-]{0,31}$"
+              }
+            },
+            "additionalProperties": false
+          },
+          "annotations": {
+            "title": "Agent Mode",
+            "readOnlyHint": true,
+            "destructiveHint": false,
+            "idempotentHint": true,
+            "openWorldHint": false
+          }
+        },
+        "fleet-status": {
+          "name": "fleet-status",
+          "title": "Fleet Status",
+          "description": "Show this node's fleet status and configuration drift: node id, namespace, version, OS, kernel, shell, drift state and last apply. Runs `dot fleet status --json`. Read-only.",
+          "inputSchema": {
+            "type": "object",
+            "properties": {},
+            "additionalProperties": false
+          },
+          "annotations": {
+            "title": "Fleet Status",
+            "readOnlyHint": true,
+            "destructiveHint": false,
+            "idempotentHint": true,
+            "openWorldHint": false
+          }
+        },
+        "mcp-doctor": {
+          "name": "mcp-doctor",
+          "title": "MCP Doctor",
+          "description": "Validate MCP configuration, policy, and supply chain. Runs the same audit as `dot mcp check --json` and returns its machine-readable summary: launcher allowlist, filesystem scope, argument policy, required tokens, and registry agreement. Read-only.",
+          "inputSchema": {
+            "type": "object",
+            "properties": {
+              "strict": {
+                "type": "boolean",
+                "description": "Treat policy warnings as errors, as CI does.",
+                "default": false
+              }
+            },
+            "additionalProperties": false
+          },
+          "annotations": {
+            "title": "MCP Doctor",
+            "readOnlyHint": true,
+            "destructiveHint": false,
+            "idempotentHint": true,
+            "openWorldHint": false
+          }
+        },
+        "workstation-attestation": {
+          "name": "workstation-attestation",
+          "title": "Workstation Attestation",
+          "description": "Export workstation attestation evidence as JSON: dotfiles version, platform, commit signing posture, MCP posture and agent mode. Runs `dot attest show --json`; the mutating `--write` and fleet-store paths are deliberately not exposed. Read-only.",
+          "inputSchema": {
+            "type": "object",
+            "properties": {},
+            "additionalProperties": false
+          },
+          "annotations": {
+            "title": "Workstation Attestation",
+            "readOnlyHint": true,
+            "destructiveHint": false,
+            "idempotentHint": true,
+            "openWorldHint": false
+          }
+        }
+      }
+    },
+    "git": {
+      "package": "mcp-server-git==2026.8.18",
+      "instructions": "",
+      "tools": {
+        "git_add": {
+          "name": "git_add",
+          "description": "Adds file contents to the staging area",
+          "inputSchema": {
+            "properties": {
+              "repo_path": {
+                "title": "Repo Path",
+                "type": "string"
+              },
+              "files": {
+                "items": {
+                  "type": "string"
+                },
+                "title": "Files",
+                "type": "array"
+              }
+            },
+            "required": [
+              "repo_path",
+              "files"
+            ],
+            "title": "GitAdd",
+            "type": "object"
+          },
+          "annotations": {
+            "readOnlyHint": false,
+            "destructiveHint": false,
+            "idempotentHint": true,
+            "openWorldHint": false
+          }
+        },
+        "git_branch": {
+          "name": "git_branch",
+          "description": "List Git branches",
+          "inputSchema": {
+            "properties": {
+              "repo_path": {
+                "description": "The path to the Git repository.",
+                "title": "Repo Path",
+                "type": "string"
+              },
+              "branch_type": {
+                "description": "Whether to list local branches ('local'), remote branches ('remote') or all branches('all').",
+                "title": "Branch Type",
+                "type": "string"
+              },
+              "contains": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "description": "The commit sha that branch should contain. Do not pass anything to this param if no commit sha is specified",
+                "title": "Contains"
+              },
+              "not_contains": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "description": "The commit sha that branch should NOT contain. Do not pass anything to this param if no commit sha is specified",
+                "title": "Not Contains"
+              }
+            },
+            "required": [
+              "repo_path",
+              "branch_type"
+            ],
+            "title": "GitBranch",
+            "type": "object"
+          },
+          "annotations": {
+            "readOnlyHint": true,
+            "destructiveHint": false,
+            "idempotentHint": true,
+            "openWorldHint": false
+          }
+        },
+        "git_checkout": {
+          "name": "git_checkout",
+          "description": "Switches branches",
+          "inputSchema": {
+            "properties": {
+              "repo_path": {
+                "title": "Repo Path",
+                "type": "string"
+              },
+              "branch_name": {
+                "title": "Branch Name",
+                "type": "string"
+              }
+            },
+            "required": [
+              "repo_path",
+              "branch_name"
+            ],
+            "title": "GitCheckout",
+            "type": "object"
+          },
+          "annotations": {
+            "readOnlyHint": false,
+            "destructiveHint": false,
+            "idempotentHint": false,
+            "openWorldHint": false
+          }
+        },
+        "git_commit": {
+          "name": "git_commit",
+          "description": "Records changes to the repository",
+          "inputSchema": {
+            "properties": {
+              "repo_path": {
+                "title": "Repo Path",
+                "type": "string"
+              },
+              "message": {
+                "title": "Message",
+                "type": "string"
+              }
+            },
+            "required": [
+              "repo_path",
+              "message"
+            ],
+            "title": "GitCommit",
+            "type": "object"
+          },
+          "annotations": {
+            "readOnlyHint": false,
+            "destructiveHint": false,
+            "idempotentHint": false,
+            "openWorldHint": false
+          }
+        },
+        "git_create_branch": {
+          "name": "git_create_branch",
+          "description": "Creates a new branch from an optional base branch",
+          "inputSchema": {
+            "properties": {
+              "repo_path": {
+                "title": "Repo Path",
+                "type": "string"
+              },
+              "branch_name": {
+                "title": "Branch Name",
+                "type": "string"
+              },
+              "base_branch": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Base Branch"
+              }
+            },
+            "required": [
+              "repo_path",
+              "branch_name"
+            ],
+            "title": "GitCreateBranch",
+            "type": "object"
+          },
+          "annotations": {
+            "readOnlyHint": false,
+            "destructiveHint": false,
+            "idempotentHint": false,
+            "openWorldHint": false
+          }
+        },
+        "git_diff": {
+          "name": "git_diff",
+          "description": "Shows differences between branches or commits",
+          "inputSchema": {
+            "properties": {
+              "repo_path": {
+                "title": "Repo Path",
+                "type": "string"
+              },
+              "target": {
+                "title": "Target",
+                "type": "string"
+              },
+              "context_lines": {
+                "default": 3,
+                "title": "Context Lines",
+                "type": "integer"
+              }
+            },
+            "required": [
+              "repo_path",
+              "target"
+            ],
+            "title": "GitDiff",
+            "type": "object"
+          },
+          "annotations": {
+            "readOnlyHint": true,
+            "destructiveHint": false,
+            "idempotentHint": true,
+            "openWorldHint": false
+          }
+        },
+        "git_diff_staged": {
+          "name": "git_diff_staged",
+          "description": "Shows changes that are staged for commit",
+          "inputSchema": {
+            "properties": {
+              "repo_path": {
+                "title": "Repo Path",
+                "type": "string"
+              },
+              "context_lines": {
+                "default": 3,
+                "title": "Context Lines",
+                "type": "integer"
+              }
+            },
+            "required": [
+              "repo_path"
+            ],
+            "title": "GitDiffStaged",
+            "type": "object"
+          },
+          "annotations": {
+            "readOnlyHint": true,
+            "destructiveHint": false,
+            "idempotentHint": true,
+            "openWorldHint": false
+          }
+        },
+        "git_diff_unstaged": {
+          "name": "git_diff_unstaged",
+          "description": "Shows changes in the working directory that are not yet staged",
+          "inputSchema": {
+            "properties": {
+              "repo_path": {
+                "title": "Repo Path",
+                "type": "string"
+              },
+              "context_lines": {
+                "default": 3,
+                "title": "Context Lines",
+                "type": "integer"
+              }
+            },
+            "required": [
+              "repo_path"
+            ],
+            "title": "GitDiffUnstaged",
+            "type": "object"
+          },
+          "annotations": {
+            "readOnlyHint": true,
+            "destructiveHint": false,
+            "idempotentHint": true,
+            "openWorldHint": false
+          }
+        },
+        "git_log": {
+          "name": "git_log",
+          "description": "Shows the commit logs",
+          "inputSchema": {
+            "properties": {
+              "repo_path": {
+                "title": "Repo Path",
+                "type": "string"
+              },
+              "max_count": {
+                "default": 10,
+                "title": "Max Count",
+                "type": "integer"
+              },
+              "start_timestamp": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "description": "Start timestamp for filtering commits. Accepts: ISO 8601 format (e.g., '2024-01-15T14:30:25'), relative dates (e.g., '2 weeks ago', 'yesterday'), or absolute dates (e.g., '2024-01-15', 'Jan 15 2024')",
+                "title": "Start Timestamp"
+              },
+              "end_timestamp": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "description": "End timestamp for filtering commits. Accepts: ISO 8601 format (e.g., '2024-01-15T14:30:25'), relative dates (e.g., '2 weeks ago', 'yesterday'), or absolute dates (e.g., '2024-01-15', 'Jan 15 2024')",
+                "title": "End Timestamp"
+              }
+            },
+            "required": [
+              "repo_path"
+            ],
+            "title": "GitLog",
+            "type": "object"
+          },
+          "annotations": {
+            "readOnlyHint": true,
+            "destructiveHint": false,
+            "idempotentHint": true,
+            "openWorldHint": false
+          }
+        },
+        "git_reset": {
+          "name": "git_reset",
+          "description": "Unstages all staged changes",
+          "inputSchema": {
+            "properties": {
+              "repo_path": {
+                "title": "Repo Path",
+                "type": "string"
+              }
+            },
+            "required": [
+              "repo_path"
+            ],
+            "title": "GitReset",
+            "type": "object"
+          },
+          "annotations": {
+            "readOnlyHint": false,
+            "destructiveHint": true,
+            "idempotentHint": true,
+            "openWorldHint": false
+          }
+        },
+        "git_show": {
+          "name": "git_show",
+          "description": "Shows the contents of a commit",
+          "inputSchema": {
+            "properties": {
+              "repo_path": {
+                "title": "Repo Path",
+                "type": "string"
+              },
+              "revision": {
+                "title": "Revision",
+                "type": "string"
+              }
+            },
+            "required": [
+              "repo_path",
+              "revision"
+            ],
+            "title": "GitShow",
+            "type": "object"
+          },
+          "annotations": {
+            "readOnlyHint": true,
+            "destructiveHint": false,
+            "idempotentHint": true,
+            "openWorldHint": false
+          }
+        },
+        "git_status": {
+          "name": "git_status",
+          "description": "Shows the working tree status",
+          "inputSchema": {
+            "properties": {
+              "repo_path": {
+                "title": "Repo Path",
+                "type": "string"
+              }
+            },
+            "required": [
+              "repo_path"
+            ],
+            "title": "GitStatus",
+            "type": "object"
+          },
+          "annotations": {
+            "readOnlyHint": true,
+            "destructiveHint": false,
+            "idempotentHint": true,
+            "openWorldHint": false
+          }
+        }
+      }
+    },
+    "memory": {
+      "package": "@modelcontextprotocol/server-memory@2026.8.31",
+      "instructions": "",
+      "tools": {
+        "add_observations": {
+          "name": "add_observations",
+          "title": "Add Observations",
+          "description": "Add new observations to existing entities in the knowledge graph",
+          "inputSchema": {
+            "$schema": "http://json-schema.org/draft-07/schema#",
+            "type": "object",
+            "properties": {
+              "observations": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "entityName": {
+                      "type": "string",
+                      "description": "The name of the entity to add the observations to"
+                    },
+                    "contents": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      },
+                      "description": "An array of observation contents to add"
+                    }
+                  },
+                  "required": [
+                    "entityName",
+                    "contents"
+                  ]
+                }
+              }
+            },
+            "required": [
+              "observations"
+            ]
+          },
+          "annotations": {
+            "readOnlyHint": false,
+            "destructiveHint": false,
+            "idempotentHint": false,
+            "openWorldHint": false
+          },
+          "execution": {
+            "taskSupport": "forbidden"
+          },
+          "outputSchema": {
+            "$schema": "http://json-schema.org/draft-07/schema#",
+            "type": "object",
+            "properties": {
+              "results": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "entityName": {
+                      "type": "string"
+                    },
+                    "addedObservations": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    }
+                  },
+                  "required": [
+                    "entityName",
+                    "addedObservations"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            },
+            "required": [
+              "results"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "create_entities": {
+          "name": "create_entities",
+          "title": "Create Entities",
+          "description": "Create multiple new entities in the knowledge graph",
+          "inputSchema": {
+            "$schema": "http://json-schema.org/draft-07/schema#",
+            "type": "object",
+            "properties": {
+              "entities": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "name": {
+                      "type": "string",
+                      "description": "The name of the entity"
+                    },
+                    "entityType": {
+                      "type": "string",
+                      "description": "The type of the entity"
+                    },
+                    "observations": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      },
+                      "description": "An array of observation contents associated with the entity"
+                    }
+                  },
+                  "required": [
+                    "name",
+                    "entityType",
+                    "observations"
+                  ]
+                }
+              }
+            },
+            "required": [
+              "entities"
+            ]
+          },
+          "annotations": {
+            "readOnlyHint": false,
+            "destructiveHint": false,
+            "idempotentHint": false,
+            "openWorldHint": false
+          },
+          "execution": {
+            "taskSupport": "forbidden"
+          },
+          "outputSchema": {
+            "$schema": "http://json-schema.org/draft-07/schema#",
+            "type": "object",
+            "properties": {
+              "entities": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "name": {
+                      "type": "string",
+                      "description": "The name of the entity"
+                    },
+                    "entityType": {
+                      "type": "string",
+                      "description": "The type of the entity"
+                    },
+                    "observations": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      },
+                      "description": "An array of observation contents associated with the entity"
+                    }
+                  },
+                  "required": [
+                    "name",
+                    "entityType",
+                    "observations"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            },
+            "required": [
+              "entities"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "create_relations": {
+          "name": "create_relations",
+          "title": "Create Relations",
+          "description": "Create multiple new relations between entities in the knowledge graph. Relations should be in active voice",
+          "inputSchema": {
+            "$schema": "http://json-schema.org/draft-07/schema#",
+            "type": "object",
+            "properties": {
+              "relations": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "from": {
+                      "type": "string",
+                      "description": "The name of the entity where the relation starts"
+                    },
+                    "to": {
+                      "type": "string",
+                      "description": "The name of the entity where the relation ends"
+                    },
+                    "relationType": {
+                      "type": "string",
+                      "description": "The type of the relation"
+                    }
+                  },
+                  "required": [
+                    "from",
+                    "to",
+                    "relationType"
+                  ]
+                }
+              }
+            },
+            "required": [
+              "relations"
+            ]
+          },
+          "annotations": {
+            "readOnlyHint": false,
+            "destructiveHint": false,
+            "idempotentHint": false,
+            "openWorldHint": false
+          },
+          "execution": {
+            "taskSupport": "forbidden"
+          },
+          "outputSchema": {
+            "$schema": "http://json-schema.org/draft-07/schema#",
+            "type": "object",
+            "properties": {
+              "relations": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "from": {
+                      "type": "string",
+                      "description": "The name of the entity where the relation starts"
+                    },
+                    "to": {
+                      "type": "string",
+                      "description": "The name of the entity where the relation ends"
+                    },
+                    "relationType": {
+                      "type": "string",
+                      "description": "The type of the relation"
+                    }
+                  },
+                  "required": [
+                    "from",
+                    "to",
+                    "relationType"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            },
+            "required": [
+              "relations"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "delete_entities": {
+          "name": "delete_entities",
+          "title": "Delete Entities",
+          "description": "Delete multiple entities and their associated relations from the knowledge graph",
+          "inputSchema": {
+            "$schema": "http://json-schema.org/draft-07/schema#",
+            "type": "object",
+            "properties": {
+              "entityNames": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "An array of entity names to delete"
+              }
+            },
+            "required": [
+              "entityNames"
+            ]
+          },
+          "annotations": {
+            "readOnlyHint": false,
+            "destructiveHint": true,
+            "idempotentHint": true,
+            "openWorldHint": false
+          },
+          "execution": {
+            "taskSupport": "forbidden"
+          },
+          "outputSchema": {
+            "$schema": "http://json-schema.org/draft-07/schema#",
+            "type": "object",
+            "properties": {
+              "success": {
+                "type": "boolean"
+              },
+              "message": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "success",
+              "message"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "delete_observations": {
+          "name": "delete_observations",
+          "title": "Delete Observations",
+          "description": "Delete specific observations from entities in the knowledge graph",
+          "inputSchema": {
+            "$schema": "http://json-schema.org/draft-07/schema#",
+            "type": "object",
+            "properties": {
+              "deletions": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "entityName": {
+                      "type": "string",
+                      "description": "The name of the entity containing the observations"
+                    },
+                    "observations": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      },
+                      "description": "An array of observations to delete"
+                    }
+                  },
+                  "required": [
+                    "entityName",
+                    "observations"
+                  ]
+                }
+              }
+            },
+            "required": [
+              "deletions"
+            ]
+          },
+          "annotations": {
+            "readOnlyHint": false,
+            "destructiveHint": true,
+            "idempotentHint": true,
+            "openWorldHint": false
+          },
+          "execution": {
+            "taskSupport": "forbidden"
+          },
+          "outputSchema": {
+            "$schema": "http://json-schema.org/draft-07/schema#",
+            "type": "object",
+            "properties": {
+              "success": {
+                "type": "boolean"
+              },
+              "message": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "success",
+              "message"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "delete_relations": {
+          "name": "delete_relations",
+          "title": "Delete Relations",
+          "description": "Delete multiple relations from the knowledge graph",
+          "inputSchema": {
+            "$schema": "http://json-schema.org/draft-07/schema#",
+            "type": "object",
+            "properties": {
+              "relations": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "from": {
+                      "type": "string",
+                      "description": "The name of the entity where the relation starts"
+                    },
+                    "to": {
+                      "type": "string",
+                      "description": "The name of the entity where the relation ends"
+                    },
+                    "relationType": {
+                      "type": "string",
+                      "description": "The type of the relation"
+                    }
+                  },
+                  "required": [
+                    "from",
+                    "to",
+                    "relationType"
+                  ]
+                },
+                "description": "An array of relations to delete"
+              }
+            },
+            "required": [
+              "relations"
+            ]
+          },
+          "annotations": {
+            "readOnlyHint": false,
+            "destructiveHint": true,
+            "idempotentHint": true,
+            "openWorldHint": false
+          },
+          "execution": {
+            "taskSupport": "forbidden"
+          },
+          "outputSchema": {
+            "$schema": "http://json-schema.org/draft-07/schema#",
+            "type": "object",
+            "properties": {
+              "success": {
+                "type": "boolean"
+              },
+              "message": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "success",
+              "message"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "open_nodes": {
+          "name": "open_nodes",
+          "title": "Open Nodes",
+          "description": "Open specific nodes in the knowledge graph by their names",
+          "inputSchema": {
+            "$schema": "http://json-schema.org/draft-07/schema#",
+            "type": "object",
+            "properties": {
+              "names": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "An array of entity names to retrieve"
+              }
+            },
+            "required": [
+              "names"
+            ]
+          },
+          "annotations": {
+            "readOnlyHint": true,
+            "destructiveHint": false,
+            "idempotentHint": true,
+            "openWorldHint": false
+          },
+          "execution": {
+            "taskSupport": "forbidden"
+          },
+          "outputSchema": {
+            "$schema": "http://json-schema.org/draft-07/schema#",
+            "type": "object",
+            "properties": {
+              "entities": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "name": {
+                      "type": "string",
+                      "description": "The name of the entity"
+                    },
+                    "entityType": {
+                      "type": "string",
+                      "description": "The type of the entity"
+                    },
+                    "observations": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      },
+                      "description": "An array of observation contents associated with the entity"
+                    }
+                  },
+                  "required": [
+                    "name",
+                    "entityType",
+                    "observations"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "relations": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "from": {
+                      "type": "string",
+                      "description": "The name of the entity where the relation starts"
+                    },
+                    "to": {
+                      "type": "string",
+                      "description": "The name of the entity where the relation ends"
+                    },
+                    "relationType": {
+                      "type": "string",
+                      "description": "The type of the relation"
+                    }
+                  },
+                  "required": [
+                    "from",
+                    "to",
+                    "relationType"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            },
+            "required": [
+              "entities",
+              "relations"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "read_graph": {
+          "name": "read_graph",
+          "title": "Read Graph",
+          "description": "Read the entire knowledge graph",
+          "inputSchema": {
+            "$schema": "http://json-schema.org/draft-07/schema#",
+            "type": "object",
+            "properties": {}
+          },
+          "annotations": {
+            "readOnlyHint": true,
+            "destructiveHint": false,
+            "idempotentHint": true,
+            "openWorldHint": false
+          },
+          "execution": {
+            "taskSupport": "forbidden"
+          },
+          "outputSchema": {
+            "$schema": "http://json-schema.org/draft-07/schema#",
+            "type": "object",
+            "properties": {
+              "entities": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "name": {
+                      "type": "string",
+                      "description": "The name of the entity"
+                    },
+                    "entityType": {
+                      "type": "string",
+                      "description": "The type of the entity"
+                    },
+                    "observations": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      },
+                      "description": "An array of observation contents associated with the entity"
+                    }
+                  },
+                  "required": [
+                    "name",
+                    "entityType",
+                    "observations"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "relations": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "from": {
+                      "type": "string",
+                      "description": "The name of the entity where the relation starts"
+                    },
+                    "to": {
+                      "type": "string",
+                      "description": "The name of the entity where the relation ends"
+                    },
+                    "relationType": {
+                      "type": "string",
+                      "description": "The type of the relation"
+                    }
+                  },
+                  "required": [
+                    "from",
+                    "to",
+                    "relationType"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            },
+            "required": [
+              "entities",
+              "relations"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "search_nodes": {
+          "name": "search_nodes",
+          "title": "Search Nodes",
+          "description": "Search for nodes in the knowledge graph based on a query",
+          "inputSchema": {
+            "$schema": "http://json-schema.org/draft-07/schema#",
+            "type": "object",
+            "properties": {
+              "query": {
+                "type": "string",
+                "description": "The search query to match against entity names, types, and observation content"
+              }
+            },
+            "required": [
+              "query"
+            ]
+          },
+          "annotations": {
+            "readOnlyHint": true,
+            "destructiveHint": false,
+            "idempotentHint": true,
+            "openWorldHint": false
+          },
+          "execution": {
+            "taskSupport": "forbidden"
+          },
+          "outputSchema": {
+            "$schema": "http://json-schema.org/draft-07/schema#",
+            "type": "object",
+            "properties": {
+              "entities": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "name": {
+                      "type": "string",
+                      "description": "The name of the entity"
+                    },
+                    "entityType": {
+                      "type": "string",
+                      "description": "The type of the entity"
+                    },
+                    "observations": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      },
+                      "description": "An array of observation contents associated with the entity"
+                    }
+                  },
+                  "required": [
+                    "name",
+                    "entityType",
+                    "observations"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "relations": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "from": {
+                      "type": "string",
+                      "description": "The name of the entity where the relation starts"
+                    },
+                    "to": {
+                      "type": "string",
+                      "description": "The name of the entity where the relation ends"
+                    },
+                    "relationType": {
+                      "type": "string",
+                      "description": "The type of the relation"
+                    }
+                  },
+                  "required": [
+                    "from",
+                    "to",
+                    "relationType"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            },
+            "required": [
+              "entities",
+              "relations"
+            ],
+            "additionalProperties": false
+          }
+        }
+      }
+    }
+  }
+}

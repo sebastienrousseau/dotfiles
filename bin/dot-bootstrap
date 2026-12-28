@@ -99,8 +99,13 @@ checkout_signed_release() {
   [[ -n "$tag" ]] || error "No release tag found in $dir"
   signers="$(umask 077 && mktemp)"
   release_signers >"$signers"
-  git -C "$dir" -c gpg.ssh.allowedSignersFile="$signers" verify-tag "$tag" >/dev/null 2>&1 || rc=$?
+  # Only an SSH signature counts, and the tag must call itself by its name (see
+  # signed_by_maintainer in install.sh).
+  git -C "$dir" -c gpg.ssh.allowedSignersFile="$signers" -c gpg.ssh.program=ssh-keygen \
+    -c gpg.program=false -c gpg.openpgp.program=false -c gpg.x509.program=false \
+    verify-tag "$tag" >/dev/null 2>&1 || rc=$?
   rm -f "$signers"
+  [[ "$(git -C "$dir" cat-file tag "$tag" 2>/dev/null | sed -n '1,/^$/s/^tag //p')" == "$tag" ]] || rc=1
   [[ "$rc" -eq 0 ]] || error "Release tag $tag is not signed by a pinned release key"
   git -C "$dir" -c advice.detachedHead=false checkout --quiet "$tag" ||
     error "Could not check out $tag"

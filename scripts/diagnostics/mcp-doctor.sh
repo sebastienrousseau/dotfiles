@@ -7,11 +7,13 @@
 ## policy compliance: launcher allowlist, filesystem scope, token requirements.
 ##
 ## # Usage
-## dot mcp [--strict|-s] [--json|-j]
+## dot mcp check [--strict|-s] [--json|-j] [--tools|-t]
 ##
 ## # Options
 ## --strict, -s: Treat policy warnings as errors (for CI enforcement)
 ## --json, -j: Emit a machine-readable summary
+## --tools, -t: Start each configured server and compare the tools it offers
+##   with the approved ones (mcp-tools.json)
 ##
 ## # Dependencies
 ## - jq: JSON parsing (optional but recommended)
@@ -40,23 +42,33 @@ source "$SCRIPT_DIR/../../lib/dot/ui.sh"
 source "$SCRIPT_DIR/mcp-doctor/checks.sh"
 # shellcheck source-path=SCRIPTDIR source=mcp-doctor/sources.sh
 source "$SCRIPT_DIR/mcp-doctor/sources.sh"
+# shellcheck source-path=SCRIPTDIR source=mcp-doctor/tools.sh
+source "$SCRIPT_DIR/mcp-doctor/tools.sh"
 
 # Parse arguments
 STRICT_MODE=0
 JSON_MODE=0
-while [[ $# -gt 0 ]]; do
-  case "$1" in
-    --strict | -s)
-      STRICT_MODE=1
-      shift
-      ;;
-    --json | -j)
-      JSON_MODE=1
-      shift
-      ;;
-    *) shift ;;
-  esac
-done
+TOOLS_MODE=0
+_mcp_parse_args() {
+  while [[ $# -gt 0 ]]; do
+    case "$1" in
+      --strict | -s)
+        STRICT_MODE=1
+        shift
+        ;;
+      --json | -j)
+        JSON_MODE=1
+        shift
+        ;;
+      --tools | -t)
+        TOOLS_MODE=1
+        shift
+        ;;
+      *) shift ;;
+    esac
+  done
+}
+_mcp_parse_args "$@"
 
 Errors=0
 Warnings=0
@@ -363,6 +375,7 @@ _mcp_find_config
 REPO_ROOT="${REPO_ROOT:-$(cd "$SCRIPT_DIR/../.." && pwd)}"
 MCP_POLICY_CONFIG="${MCP_POLICY_CONFIG:-$REPO_ROOT/defaults/dot_config/dotfiles/mcp-policy.json}"
 MCP_LOCK_CONFIG="${MCP_LOCK_CONFIG:-$REPO_ROOT/defaults/dot_config/dotfiles/mcp-lock.json}"
+MCP_TOOLS_RECORD="${MCP_TOOLS_RECORD:-$REPO_ROOT/defaults/dot_config/dotfiles/mcp-tools.json}"
 MCP_REGISTRY_CONFIG="${MCP_REGISTRY_CONFIG:-$REPO_ROOT/defaults/dot_config/dotfiles/mcp-registry.json}"
 
 if [[ "$JSON_MODE" -ne 1 ]]; then
@@ -381,6 +394,8 @@ _mcp_check_server_card
 _mcp_check_config
 
 _mcp_check_extra_sources
+
+[[ "$TOOLS_MODE" -eq 0 ]] || _mcp_check_tools
 
 _mcp_summary_status
 

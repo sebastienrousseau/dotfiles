@@ -1,11 +1,16 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: Apache-2.0 OR MIT
 # Copyright (c) 2015-2026 Sebastien Rousseau
-"""Zero-dependency Rust supply-chain auditor for Cargo.lock files (P1.26).
+"""Hold every Cargo.lock to the crates somebody reviewed (P1.26).
 
-Verifies every external crate comes from an allowed registry, carries a valid
-64-hex SHA-256 checksum, is not in the denied list, and stays within the
-crate-count ceiling declared in supply-chain/rust-policy.toml.
+supply-chain/rust-policy.toml lists the accepted crates by name. A crate that
+is not on the list fails, wherever it stands in the tree of dependencies, and
+so does a listed crate no lockfile uses any more: swapping one crate for
+another is two failures, not a count that still adds up. Every crate must
+come from the one accepted registry with its SHA-256.
+
+A new version of an accepted crate passes: its checksum is in Cargo.lock and
+check-osv-lockfiles.py asks osv.dev about it.
 """
 
 from __future__ import annotations
@@ -19,69 +24,73 @@ import tomllib
 HEX64_RE = re.compile(r"^[0-9a-f]{64}$")
 
 
-def audit_lockfile(lock_path: pathlib.Path, policy: dict) -> tuple[int, list[str]]:
-    data = tomllib.loads(lock_path.read_text(encoding="utf-8"))
-    pkgs = data.get("package", [])
-    allowed = set(policy.get("allowed_registries", []))
-    require_sum = bool(policy.get("require_checksum", True))
-    denied = set(policy.get("denied", []))
-    max_crates = int(policy.get("max_crates", 1000))
-    errors: list[str] = []
+def check_crate(pkg: dict, policy: dict) -> list[str]:
+    """Return what is wrong with one [[package]] of a lockfile."""
+    name, version, source = pkg["name"], pkg["version"], pkg.get("source")
+    coord = f"{name} {version}"
+    if source is None:  # a path in this repository, not a download
+        return (
+            []
+            if name in policy["own"]
+            else [f"{coord} has no source and is not in `own`"]
+        )
+    problems = []
+    if name not in policy["crates"]:
+        problems.append(
+            f"{coord} is a new crate. Review it (https://crates.io/crates/{name}, "
+            f"and `cargo tree -i {name}` for what needs it), then add "
+            f'"{name}" to `crates` in supply-chain/rust-policy.toml'
+        )
+    if source != policy["registry"]:
+        problems.append(f"{coord} comes from {source}, not {policy['registry']}")
+    if not HEX64_RE.match(pkg.get("checksum", "")):
+        problems.append(f"{coord} has no SHA-256 checksum")
+    if name in policy["denied"] or f"{name}@{version}" in policy["denied"]:
+        problems.append(f"{coord} is denied")
+    return problems
 
-    if len(pkgs) > max_crates:
-        errors.append(f"{lock_path}: {len(pkgs)} crates exceeds max_crates={max_crates}")
 
-    for pkg in pkgs:
-        name = pkg.get("name", "")
-        ver = pkg.get("version", "")
-        source = pkg.get("source")
-        checksum = pkg.get("checksum", "")
-        coord = f"{name}@{ver}"
-        if coord in denied or name in denied:
-            errors.append(f"{lock_path}: denied crate {coord}")
-        if source is None:
-            continue  # workspace/root crate
-        if source not in allowed:
-            errors.append(f"{lock_path}: disallowed source for {coord}: {source}")
-        if require_sum and not HEX64_RE.match(checksum):
-            errors.append(f"{lock_path}: missing or invalid checksum for {coord}")
-    return len(pkgs), errors
+def check(locks: list[pathlib.Path], policy: dict) -> tuple[int, list[str]]:
+    """Return the number of crates and every problem over all lockfiles."""
+    problems: list[str] = []
+    used: set[str] = set()
+    count = 0
+    for lock in locks:
+        packages = tomllib.loads(lock.read_text(encoding="utf-8")).get("package", [])
+        count += len(packages)
+        used |= {p["name"] for p in packages}
+        problems += [f"{lock}: {e}" for p in packages for e in check_crate(p, policy)]
+    listed = set(policy["crates"]) | set(policy["own"])
+    problems += [
+        f"{name} is accepted but no Cargo.lock uses it: remove it from "
+        "supply-chain/rust-policy.toml"
+        for name in sorted(listed - used)
+    ]
+    return count, problems
 
 
 def main(argv: list[str]) -> int:
-    ap = argparse.ArgumentParser(description="Audit Cargo.lock files against rust-policy.toml.")
-    ap.add_argument("--root", default=".", help="Repository root")
-    ap.add_argument("--policy", default="supply-chain/rust-policy.toml", help="Policy TOML path")
-    ap.add_argument("lockfiles", nargs="*", help="Explicit Cargo.lock paths")
-    args = ap.parse_args(argv)
+    ap = argparse.ArgumentParser(description="Hold Cargo.lock to the accepted crates.")
+    ap.add_argument("--root", type=pathlib.Path, default=pathlib.Path("."))
+    root = ap.parse_args(argv).root.resolve()
 
-    root = pathlib.Path(args.root).resolve()
-    policy_path = pathlib.Path(args.policy)
-    if not policy_path.is_absolute():
-        policy_path = root / policy_path
-    raw_policy = tomllib.loads(policy_path.read_text(encoding="utf-8"))
-    policy = dict(raw_policy.get("policy", {}))
-    policy["denied"] = raw_policy.get("denied", policy.get("denied", []))
-
-    locks = [pathlib.Path(p) for p in args.lockfiles] if args.lockfiles else sorted(
-        p for p in root.rglob("Cargo.lock") if "target" not in p.parts and ".git" not in p.parts
+    policy = tomllib.loads(
+        (root / "supply-chain" / "rust-policy.toml").read_text(encoding="utf-8")
+    )
+    locks = sorted(
+        p
+        for p in root.rglob("Cargo.lock")
+        if not {"target", ".git"} & set(p.relative_to(root).parts)
     )
     if not locks:
-        print("check-rust-supply-chain: no Cargo.lock files found", file=sys.stderr)
+        print("check-rust-supply-chain: no Cargo.lock found", file=sys.stderr)
         return 1
-
-    all_errors: list[str] = []
-    total = 0
-    for lock in locks:
-        count, errs = audit_lockfile(lock, policy)
-        total += count
-        all_errors.extend(errs)
-
-    if all_errors:
-        for e in all_errors:
-            print(f"check-rust-supply-chain: {e}", file=sys.stderr)
+    count, problems = check(locks, policy)
+    for problem in problems:
+        print(f"check-rust-supply-chain: {problem}", file=sys.stderr)
+    if problems:
         return 1
-    print(f"check-rust-supply-chain: OK ({len(locks)} lockfile(s), {total} crate(s))")
+    print(f"check-rust-supply-chain: OK ({len(locks)} lockfile(s), {count} crates)")
     return 0
 
 

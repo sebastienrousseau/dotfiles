@@ -73,6 +73,18 @@ function Confirm-DotAttest {
     dot attest verify @Arguments
 }
 
+function Confirm-DotCli {
+    <#
+    .SYNOPSIS
+    Check installed plugins against what was published
+    .DESCRIPTION
+    Runs `dot cli verify`: Check installed plugins against what was published. Effect: read; arguments pass through.
+    #>
+    [CmdletBinding()]
+    param([Parameter(ValueFromRemainingArguments = $true)] [string[]] $Arguments = @())
+    dot cli verify @Arguments
+}
+
 function Confirm-DotFleetPosture {
     <#
     .SYNOPSIS
@@ -1760,6 +1772,7 @@ Export-ModuleMember -Function @(
     'Clear-DotSystem'
     'Compare-DotConfig'
     'Confirm-DotAttest'
+    'Confirm-DotCli'
     'Confirm-DotFleetPosture'
     'Connect-DotAi'
     'Edit-DotAiPattern'

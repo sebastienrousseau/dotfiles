@@ -52,6 +52,7 @@ dot — one command for this machine. Built commands, by domain:
   dot cli list — Installed plugins
   dot cli show — One plugin in detail
   dot cli install — Install a plugin
+  dot cli verify — Check installed plugins against what was published
   dot cli new — Create a plugin that runs, in a checkout
   dot cli completion show — Print a completion script
   dot cli registry show — The plugin registry URL

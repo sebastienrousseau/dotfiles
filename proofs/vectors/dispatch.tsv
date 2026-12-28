@@ -588,11 +588,11 @@ cli|remove|zz|a b	refused|127	-
 cli|removeq	refused|127	-
 cli|remove|--help	shown	-
 cli|remove|--|--help	refused|127	-
-cli|verify	refused|127	-
-cli|verify|zz|a b	refused|127	-
+cli|verify	entry|cli|verify	-
+cli|verify|zz|a b	entry|cli|verify|zz|a b	-
 cli|verifyq	refused|127	-
 cli|verify|--help	shown	-
-cli|verify|--|--help	refused|127	-
+cli|verify|--|--help	entry|cli|verify|--|--help	-
 cli|new	entry|cli|new	cli
 cli|new|zz|a b	entry|cli|new|zz|a b	cli
 cli|newq	refused|127	-

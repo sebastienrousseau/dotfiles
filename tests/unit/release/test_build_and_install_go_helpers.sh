@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: Apache-2.0 OR MIT
 # Copyright (c) 2015-2026 Sebastien Rousseau
-# Unit tests for tools/release/build-go-helpers.sh and lib/dot/install-go-helper.sh
-# (P1.11 + P1.16).
+# Unit tests for tools/release/build-go-helpers.sh (P1.11). What installs its
+# archives is tested in tests/unit/install/test_go_helper_release_binary.sh.
 # shellcheck disable=SC1090,SC1091,SC2034
 set -euo pipefail
 
@@ -11,7 +11,6 @@ REPO_ROOT="$(cd "$SCRIPT_DIR/../../.." && pwd)"
 source "$REPO_ROOT/tests/framework/assertions.sh"
 
 BUILD_SCRIPT="$REPO_ROOT/tools/release/build-go-helpers.sh"
-INSTALL_LIB="$REPO_ROOT/lib/dot/install-go-helper.sh"
 WORK="$(cd "$(mktemp -d "${TMPDIR:-/tmp}/go-helpers-test.XXXXXX")" && pwd)"
 trap 'rm -rf "$WORK"' EXIT
 export TMPDIR="$WORK"
@@ -63,17 +62,30 @@ assert_equals "built $WORK/dist/dot-helpers-1.2.3-linux-amd64.tar.gz
 built $WORK/dist/dot-helpers-1.2.3-darwin-arm64.tar.gz" "$out" "and are named"
 mkdir -p "$WORK/unpacked"
 tar -xzf "$WORK/dist/dot-helpers-1.2.3-darwin-arm64.tar.gz" -C "$WORK/unpacked"
-assert_equals "dot-ai-tui dot-mcp dot-policy dot-ui" "$(ls "$WORK/unpacked" | paste -sd' ' -)" "an archive has the four helpers"
+assert_equals "SOURCES dot-ai-tui dot-mcp dot-policy dot-ui" "$(LC_ALL=C ls "$WORK/unpacked" | paste -sd' ' -)" "an archive has the four helpers and SOURCES"
 assert_equals "dot-mcp darwin/arm64 cgo=0 build -trimpath -ldflags=-s -w -X main.version=1.2.3" "$(cat "$WORK/unpacked/dot-mcp")" \
   "each built from its own module for that target and version"
 assert_true '[[ -x "$WORK/unpacked/dot-ui" ]]' "and executable"
+
+test_start "build_go_helpers_records_what_it_built"
+assert_equals "dot-ui dot-ai-tui dot-mcp dot-policy" "$(awk '{ print $2 }' "$WORK/unpacked/SOURCES" | paste -sd' ' -)" "a digest for each helper"
+source "$REPO_ROOT/lib/dot/install-go-helper.sh"
+assert_equals "$(dot_go_source_digest "$REPO_ROOT/defaults/dot_local/share/dot-mcp")" \
+  "$(awk '$2 == "dot-mcp" { print $1 }' "$WORK/unpacked/SOURCES")" "of its source"
+cp -R "$REPO_ROOT/defaults/dot_local/share/dot-mcp" "$WORK/mcp-copy"
+rm "$WORK"/mcp-copy/*_test.go
+assert_equals "$(awk '$2 == "dot-mcp" { print $1 }' "$WORK/unpacked/SOURCES")" "$(dot_go_source_digest "$WORK/mcp-copy")" \
+  "which an apply, leaving the tests out, deploys unchanged"
+echo "// edited" >>"$WORK/mcp-copy/main.go"
+assert_not_equals "$(awk '$2 == "dot-mcp" { print $1 }' "$WORK/unpacked/SOURCES")" "$(dot_go_source_digest "$WORK/mcp-copy")" \
+  "and an edit changes"
 
 test_start "build_go_helpers_for_windows"
 go_build "$WORK/win" --targets windows/arm64
 assert_equals "0" "$rc" "the target builds"
 mkdir -p "$WORK/unpacked-win"
 tar -xzf "$WORK/win/dot-helpers-1.2.3-windows-arm64.tar.gz" -C "$WORK/unpacked-win"
-assert_equals "dot-ai-tui.exe dot-mcp.exe dot-policy.exe dot-ui.exe" "$(ls "$WORK/unpacked-win" | paste -sd' ' -)" \
+assert_equals "SOURCES dot-ai-tui.exe dot-mcp.exe dot-policy.exe dot-ui.exe" "$(LC_ALL=C ls "$WORK/unpacked-win" | paste -sd' ' -)" \
   "its programs are named .exe, in the same layout"
 assert_equals "dot-ui windows/arm64 cgo=0 build -trimpath -ldflags=-s -w -X main.version=1.2.3" "$(cat "$WORK/unpacked-win/dot-ui.exe")" \
   "and are built for Windows"
@@ -94,7 +106,9 @@ assert_equals "2" "$(wc -l <"$WORK/dist/dot-helpers-1.2.3.SHA256SUMS" | tr -d ' 
 assert_true '(cd "$WORK/dist" && sums -c dot-helpers-1.2.3.SHA256SUMS >/dev/null 2>&1)' "that verify where the files are"
 
 test_start "build_go_helpers_is_reproducible"
-printf '#!/bin/sh\necho "shasum $*" >>"%s"\n' "$WORK/shasum.log" >"$WORK/gobin/shasum"
+sha="$(command -v sha256sum || command -v shasum)"
+[[ "$sha" != *shasum ]] || sha="$sha -a 256"
+printf '#!/bin/sh\necho "shasum $*" >>"%s"\nshift 2\nexec %s "$@"\n' "$WORK/shasum.log" "$sha" >"$WORK/gobin/shasum"
 chmod +x "$WORK/gobin/shasum"
 rc=0
 PATH="$WORK/gobin:$(path_without "$WORK/no-sha256sum" sha256sum go shasum)" \
@@ -102,7 +116,7 @@ PATH="$WORK/gobin:$(path_without "$WORK/no-sha256sum" sha256sum go shasum)" \
 assert_equals "0" "$rc" "a second build succeeds"
 assert_true 'cmp -s "$WORK/dist/dot-helpers-1.2.3-linux-amd64.tar.gz" "$WORK/again/dot-helpers-1.2.3-linux-amd64.tar.gz"' \
   "the same input gives the same archive"
-assert_equals "shasum -a 256 dot-helpers-1.2.3-linux-amd64.tar.gz" "$(cat "$WORK/shasum.log")" "macOS makes the checksums with shasum"
+assert_equals "shasum -a 256 dot-helpers-1.2.3-linux-amd64.tar.gz" "$(tail -n 1 "$WORK/shasum.log")" "macOS makes the checksums with shasum"
 
 test_start "build_go_helpers_stops_at_a_failed_build"
 rc=0
@@ -116,97 +130,11 @@ assert_equals "" "$(find "$WORK" -maxdepth 1 -name 'dot-helpers-build.*')" "no b
 test_start "build_go_helpers_needs_every_module"
 mkdir -p "$WORK/tree/tools" "$WORK/tree/defaults/dot_local/share/dot-ui"
 ln -s "$REPO_ROOT/tools/release" "$WORK/tree/tools/release"
+ln -s "$REPO_ROOT/lib" "$WORK/tree/lib"
 : >"$WORK/tree/defaults/dot_local/share/dot-ui/go.mod"
 rc=0
 out="$(cd "$WORK/tree" && PATH="$WORK/gobin:$PATH" bash tools/release/build-go-helpers.sh --version 1.2.3 --targets linux/amd64 2>&1)" || rc=$?
 assert_equals "1" "$rc" "a tree without one of the helpers fails"
 assert_contains "missing Go module: $WORK/tree/defaults/dot_local/share/dot-ai-tui" "$out" "and names it"
-
-test_start "install_prebuilt_respects_source_override_and_installs_verified_archive"
-source "$INSTALL_LIB"
-
-# DOT_BUILD_FROM_SOURCE=1 must skip pre-built download immediately.
-rc=0
-DOT_BUILD_FROM_SOURCE=1 dot_install_prebuilt_go_helper "dot-ui" "0.2.571" "$WORK/out/dot-ui" || rc=$?
-assert_equals 1 "$rc" "DOT_BUILD_FROM_SOURCE=1 forces source build"
-assert_file_not_exists "$WORK/out/dot-ui" "no binary written when source override set"
-
-# dev version or empty args must return 1
-rc=0
-dot_install_prebuilt_go_helper "dot-ui" "dev" "$WORK/out/dot-ui" || rc=$?
-assert_equals 1 "$rc" "dev version skips pre-built download"
-
-# Build a synthetic verified tarball and stub curl + cosign to test happy path + tamper fail-closed.
-mkdir -p "$WORK/pkg" "$WORK/stubs"
-printf '#!/usr/bin/env bash\necho "dot-ui 0.2.571"\n' >"$WORK/pkg/dot-ui"
-chmod 0755 "$WORK/pkg/dot-ui"
-tar -czf "$WORK/archive.tar.gz" -C "$WORK/pkg" dot-ui
-printf 'not-a-tarball' >"$WORK/bad.tar.gz"
-printf 'other\n' >"$WORK/pkg/other"
-tar -czf "$WORK/wrong.tar.gz" -C "$WORK/pkg" other
-
-for t in bash uname tar gzip chmod mkdir dirname mv mktemp rm wc tr cp; do
-  p="$(command -v "$t")"
-  ln -sf "$p" "$WORK/stubs/$t"
-done
-cat >"$WORK/stubs/curl" <<SH
-#!/usr/bin/env bash
-out=""
-while [[ \$# -gt 0 ]]; do
-  case "\$1" in
-    -o) out="\$2"; shift 2 ;;
-    *) shift ;;
-  esac
-done
-cp "\${ARCHIVE_SRC:-$WORK/archive.tar.gz}" "\$out"
-SH
-cat >"$WORK/stubs/cosign" <<'SH'
-#!/usr/bin/env bash
-exit "${COSIGN_RC:-0}"
-SH
-chmod +x "$WORK/stubs/curl" "$WORK/stubs/cosign"
-
-# Tampered bundle fails closed
-rc=0
-COSIGN_RC=1 PATH="$WORK/stubs" dot_install_prebuilt_go_helper "dot-ui" "0.2.571" "$WORK/out/dot-ui-bad" || rc=$?
-assert_equals 1 "$rc" "tampered Sigstore bundle fails closed"
-assert_file_not_exists "$WORK/out/dot-ui-bad" "unverified binary is not installed"
-
-# Corrupt tarball fails closed
-rc=0
-COSIGN_RC=0 ARCHIVE_SRC="$WORK/bad.tar.gz" PATH="$WORK/stubs" dot_install_prebuilt_go_helper "dot-ui" "0.2.571" "$WORK/out/dot-ui-corrupt" || rc=$?
-assert_equals 1 "$rc" "corrupt tarball returns 1"
-
-# Tarball missing expected binary fails closed
-rc=0
-COSIGN_RC=0 ARCHIVE_SRC="$WORK/wrong.tar.gz" PATH="$WORK/stubs" dot_install_prebuilt_go_helper "dot-ui" "0.2.571" "$WORK/out/dot-ui-missing" || rc=$?
-assert_equals 1 "$rc" "tarball without expected binary returns 1"
-
-# Unsupported OS/arch in _dot_helper_platform returns 1
-mkdir -p "$WORK/bad-os" "$WORK/bad-arch"
-printf '#!/usr/bin/env bash\necho FreeBSD\n' >"$WORK/bad-os/uname"
-printf '#!/usr/bin/env bash\nif [[ "$1" == "-s" ]]; then echo Linux; else echo s390x; fi\n' >"$WORK/bad-arch/uname"
-chmod +x "$WORK/bad-os/uname" "$WORK/bad-arch/uname"
-rc=0
-PATH="$WORK/bad-os:$WORK/stubs" dot_install_prebuilt_go_helper "dot-ui" "0.2.571" "$WORK/out/dot-ui-os" || rc=$?
-assert_equals 1 "$rc" "unsupported OS returns 1"
-printf '#!/usr/bin/env bash\nif [[ "$1" == "-s" ]]; then echo MINGW64_NT-10.0; else echo x86_64; fi\n' >"$WORK/bad-os/uname"
-rc=0
-PATH="$WORK/bad-os:$WORK/stubs" dot_install_prebuilt_go_helper "dot-ui" "0.2.571" "$WORK/out/dot-ui-win" || rc=$?
-assert_equals 1 "$rc" "nor does bash on Windows get one: the archive's programs have other names there"
-for system in "Linux aarch64 linux-arm64" "Darwin arm64 darwin-arm64" "Darwin x86_64 darwin-amd64"; do
-  read -r os arch plat <<<"$system"
-  printf '#!/usr/bin/env bash\nif [[ "$1" == "-s" ]]; then echo %s; else echo %s; fi\n' "$os" "$arch" >"$WORK/bad-os/uname"
-  assert_equals "$plat" "$(PATH="$WORK/bad-os:$PATH" _dot_helper_platform)" "$os on $arch takes the $plat archive"
-done
-rc=0
-PATH="$WORK/bad-arch:$WORK/stubs" dot_install_prebuilt_go_helper "dot-ui" "0.2.571" "$WORK/out/dot-ui-arch" || rc=$?
-assert_equals 1 "$rc" "unsupported arch returns 1"
-
-# Valid bundle installs atomically and executes
-COSIGN_RC=0 PATH="$WORK/stubs" dot_install_prebuilt_go_helper "dot-ui" "0.2.571" "$WORK/out/dot-ui-ok"
-assert_equals 0 $? "verified pre-built helper installs cleanly"
-assert_file_exists "$WORK/out/dot-ui-ok" "binary placed at destination"
-assert_equals "dot-ui 0.2.571" "$("$WORK/out/dot-ui-ok")" "installed binary executes"
 
 print_summary

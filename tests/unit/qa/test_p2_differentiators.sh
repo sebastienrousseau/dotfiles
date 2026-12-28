@@ -14,15 +14,17 @@ trap 'rm -rf "$WORK"' EXIT
 
 # P2.18: the MCP registry pins every server, and agrees with the lock
 CONF="$REPO_ROOT/defaults/dot_config/dotfiles"
-# mcp JQ: the shipped registry and lock with JQ applied to both, as {r, l};
+# mcp JQ: the shipped registry, lock and record of approved tools with JQ
+# applied to all, as {r, l, t};
 # sets RC and OUT.
 mcp() {
-  jq -n --slurpfile r "$CONF/mcp-registry.json" --slurpfile l "$CONF/mcp-lock.json" \
-    "{r: \$r[0], l: \$l[0]} | $1" >"$WORK/mcp.json"
+  jq -n --slurpfile r "$CONF/mcp-registry.json" --slurpfile l "$CONF/mcp-lock.json" --slurpfile t "$CONF/mcp-tools.json" \
+    "{r: \$r[0], l: \$l[0], t: \$t[0]} | $1" >"$WORK/mcp.json"
   jq .r "$WORK/mcp.json" >"$WORK/registry.json"
   jq .l "$WORK/mcp.json" >"$WORK/lock.json"
+  jq .t "$WORK/mcp.json" >"$WORK/tools.json"
   RC=0
-  OUT="$(python3 "$REPO_ROOT/tools/ci/check-mcp-drift.py" "$WORK/registry.json" "$WORK/lock.json" 2>&1)" || RC=$?
+  OUT="$(python3 "$REPO_ROOT/tools/ci/check-mcp-drift.py" "$WORK/registry.json" "$WORK/lock.json" "$WORK/tools.json" 2>&1)" || RC=$?
 }
 test_start "p2_18_the_shipped_mcp_registry_is_pinned_and_matches_the_lock"
 mcp .
@@ -44,5 +46,16 @@ mcp '.r.servers["example-remote"].url = "http://mcp.example.com/v1"'
 assert_contains "'example-remote' names no package and no https url" "$RC $OUT" "a remote server without https"
 mcp '.r.servers = {}'
 assert_contains "lists no servers" "$RC $OUT" "an empty registry is not a pass"
+
+test_start "p2_18_a_server_does_not_move_on_before_its_tools_are_read"
+mcp '(.r.servers.git.package, .l.packages.git.package) = "mcp-server-git==2099.1.1"'
+assert_equals 1 "$RC" "registry and lock agree on a new version, and it fails"
+assert_contains "its tools were approved for 'mcp-server-git==2026.8.18', the lock has 'mcp-server-git==2099.1.1'" "$OUT" "because nobody approved its tools"
+mcp 'del(.t.servers.memory)'
+assert_contains "'memory': its tools were approved for None" "$RC $OUT" "a server with no record"
+mcp '.t.servers.git.tools = {}'
+assert_contains "'git': the record lists no tools" "$RC $OUT" "an empty record"
+mcp '.t.servers.git.tools.git_add.inputSchema.properties.files.title = "Files\u200b"'
+assert_contains "'git': tool 'git_add': hidden character U+200B" "$RC $OUT" "a hidden character in what was recorded"
 
 print_summary

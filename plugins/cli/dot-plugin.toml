@@ -58,8 +58,7 @@ summary = "Remove a plugin"
 [[commands]]
 verb = "verify"
 effect = "read"
-planned = true
-summary = "Verify plugin provenance"
+summary = "Check installed plugins against what was published"
 
 [[commands]]
 verb = "new"

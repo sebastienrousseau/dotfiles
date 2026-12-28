@@ -239,9 +239,22 @@ the archives: `sudo apt install ./dotfiles-cli_<ver>_all.deb`, or
 `tools/release/build-go-helpers.sh --version <ver>` builds `dot-ui`,
 `dot-ai-tui`, `dot-mcp` and `dot-policy` for Linux, macOS and Windows on
 amd64 and arm64. A release carries them as
-`dot-helpers-<ver>-<os>-<arch>.tar.gz`, signed and attested. In the Windows
-archives the programs end in `.exe`. On Linux and macOS, `chezmoi apply`
-installs its own platform's archive; nothing installs the Windows ones yet.
+`dot-helpers-<ver>-<os>-<arch>.tar.gz`, signed and attested, with `SOURCES`, a
+digest of the source of each program. In the Windows archives the programs end
+in `.exe`; nothing installs those yet.
+
+On Linux and macOS an apply installs its platform's archive, with or without
+Go on the machine. mise checks the archive's GitHub build attestation; where
+mise is missing, cosign checks its Sigstore signature. The apply compiles the
+source instead, and prints the reason, when:
+
+- the version is not released yet, as on a branch or in CI before a release;
+- the source changed since the release, so its digest differs;
+- the archive cannot be downloaded, or fails its check;
+- there is neither mise nor cosign to check it with;
+- `DOT_BUILD_FROM_SOURCE=1` asks for it.
+
+Without Go it then leaves the program out and says what that costs.
 
 If you are packaging for a distribution not listed here, please open
 an issue — a link to your package will be added, and the `pkg/`

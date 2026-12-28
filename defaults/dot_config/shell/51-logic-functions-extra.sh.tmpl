@@ -77,7 +77,7 @@ if command -v pueue >/dev/null 2>&1; then
         echo "🚀 Starting background upgrades (Homebrew, Nix, Chezmoi)..."
         if command -v brew >/dev/null; then silent-run "brew upgrade"; fi
         if command -v nix >/dev/null; then silent-run "nix flake update"; fi
-        silent-run "chezmoi update"
+        silent-run "dot config update"
         echo "Check status with 'pueue status'"
     }
 fi

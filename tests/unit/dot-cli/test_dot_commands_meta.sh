@@ -194,7 +194,7 @@ exit 1
 STUB
 _up_out5="$(_up_run "$_up_sb/xdg")"
 if printf '%s\n' "$_up_out5" | grep -q 'has changed since chezmoi last wrote it' &&
-  printf '%s\n' "$_up_out5" | grep -q "chezmoi update --force"; then
+  printf '%s\n' "$_up_out5" | grep -q "dot config update"; then
   ((TESTS_PASSED++)) || true
   printf '%b\n' "  ${GREEN}✓${NC} $CURRENT_TEST: prompt failure explained with a fix"
 else

@@ -119,6 +119,7 @@ sections:
       - security/SHELL_EXEMPTIONS.md
       - security/SOUP_REGISTER.md
       - security/THREAT_MODEL.md
+      - security/UPDATE_VERIFICATION.md
       - security/VERIFICATION_VALIDATION.md
       - security/VERIFY_RELEASE.md
 

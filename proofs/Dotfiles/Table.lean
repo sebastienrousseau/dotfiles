@@ -142,7 +142,7 @@ def commands : List Row :=
    ⟨"cli install", "@cli install", "write", "Install a plugin"⟩,
    ⟨"cli update", "", "write", "Update dot and its plugins"⟩,
    ⟨"cli remove", "", "write", "Remove a plugin"⟩,
-   ⟨"cli verify", "", "read", "Verify plugin provenance"⟩,
+   ⟨"cli verify", "@cli verify", "read", "Check installed plugins against what was published"⟩,
    ⟨"cli new", "@cli new", "write", "Create a plugin that runs, in a checkout"⟩,
    ⟨"cli completion show", "@cli completion show", "read", "Print a completion script"⟩,
    ⟨"cli registry show", "@cli registry show", "read", "The plugin registry URL"⟩,

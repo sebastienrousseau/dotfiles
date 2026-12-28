@@ -44,6 +44,7 @@ esac
 exit 0'
   stub "$C/bin" git '
 if [[ "$1" == "clone" ]]; then dest="${*: -1}"; mkdir -p "$dest/.git" "$dest/defaults"; fi
+[[ "$1" == "cat-file" ]] && printf "object x\\ntag %s\\n\\nmessage\\n" "$3"
 [[ "$1" == "rev-parse" ]] && echo v0.2.500
 exit 0'
 }
