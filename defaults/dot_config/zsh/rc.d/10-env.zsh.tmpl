@@ -4,9 +4,12 @@
 # Environment and core variables
 export HOSTNAME="${HOST}"
 export INPUTRC="${HOME}/.inputrc"
-export OS_ARCH='{{ output "uname" "-m" | trim }}'
-export OS_NAME='{{ output "uname" | trim }}'
-export OS_VERSION='{{ output "uname" "-r" | trim }}'
+{{- /* Windows has no uname unless Git's usr/bin is on PATH, and one failed
+       output stops every chezmoi command there. */}}
+{{- $uname := lookPath "uname" }}
+export OS_ARCH='{{ if $uname }}{{ output $uname "-m" | trim }}{{ else }}{{ .chezmoi.arch }}{{ end }}'
+export OS_NAME='{{ if $uname }}{{ output $uname | trim }}{{ else }}{{ .chezmoi.os }}{{ end }}'
+export OS_VERSION='{{ if $uname }}{{ output $uname "-r" | trim }}{{ end }}'
 export USER_LANGUAGE="en_GB.UTF-8"
 export ARCHFLAGS="-arch ${OS_ARCH}"
 export DOTFILES_VERSION='{{ .dotfiles_version }}'
