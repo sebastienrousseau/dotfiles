@@ -41,8 +41,8 @@ TUNE_WORK="$(mktemp -d -t dot-tuning.XXXXXX)"
 trap 'rm -rf "$TUNE_WORK"' EXIT
 mkdir -p "$TUNE_WORK/bin"
 for stub in sudo defaults killall; do
-  printf '#!/usr/bin/env bash\necho "%s $*" >>"%s/calls.log"\ncat >/dev/null 2>&1 || true\n' \
-    "$stub" "$TUNE_WORK" >"$TUNE_WORK/bin/$stub"
+  printf '#!/usr/bin/env bash\necho "%s $*" >>"%s/calls.log"\ncat >"%s/$1.in" 2>/dev/null || true\n' \
+    "$stub" "$TUNE_WORK" "$TUNE_WORK" >"$TUNE_WORK/bin/$stub"
   chmod +x "$TUNE_WORK/bin/$stub"
 done
 tune_run() {
@@ -58,6 +58,12 @@ tune_run env DOTFILES_PROFILE=server bash "$TUNING_DIR/linux.sh"
 assert_equals "0" "$tune_rc" "linux.sh exits 0"
 assert_contains "sudo sysctl -w fs.inotify.max_user_watches=524288" "$tune_calls" "sysctl goes through sudo"
 assert_contains "sudo tee /etc/sysctl.d/99-dotfiles.conf" "$tune_calls" "settings are persisted"
+# What the next boot sets is what was set now, for each profile.
+for profile in laptop desktop server; do
+  tune_run env DOTFILES_PROFILE="$profile" bash "$TUNING_DIR/linux.sh"
+  assert_equals "$(sed -n 's/^sudo sysctl -w //p' <<<"$tune_calls")" \
+    "$(sed -n 's/^\([a-z][^ ]*\) = /\1=/p' "$TUNE_WORK/tee.in")" "all of the $profile profile is kept for the next boot"
+done
 tune_run env DOTFILES_PROFILE=bogus bash "$TUNING_DIR/linux.sh"
 assert_equals "1 " "$tune_rc $tune_calls" "an unknown profile exits 1 before any sudo"
 
