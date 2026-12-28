@@ -67,7 +67,6 @@
   23   19   31.2  148     0 plugins/tool/libexec/env-emit.sh::dot_env_emit
   23   21   25.3   84     0 plugins/tool/libexec/tool.sh::apply_template_security_baseline
   17   26   28.3   77     0 plugins/tool/libexec/tool.sh::cmd_env_mise
-  11   22   23.6   48    48 scripts/security/encryption-check.sh::<top>
   12   14   39.6   56     0 scripts/security/enforce-policies.sh::main
   15   23   30.5   50     0 scripts/security/enforce-policies.sh::scan_secrets
   13   21   15.2   49    49 scripts/security/lock-configs.sh::<top>
