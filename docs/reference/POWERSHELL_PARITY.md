@@ -17,11 +17,13 @@ This document tracks what is supported on Windows-native PowerShell 7.5+ compare
 | **Bash-bridged** | The PowerShell dispatcher delegates to Git Bash or WSL bash and fails clearly when bash is unavailable. Old command names are always bridged, so they warn and expire exactly as on macOS and Linux. | `dot cli list --available`, `dot fleet apply`, Unix-specific diagnostics. |
 | **N/A** | The command targets a Unix-only surface and is not exposed on PowerShell. | Wallpaper-driven theming via macOS `defaults`; the Unix-only `lock-configs` alias (`scripts/security/lock-configs.sh`). |
 
+A native view answers exactly the words in this table. With one word or option more (`dot doctor score show`, `dot tool list --help`) the command goes to `bin/dot`, so nothing you type is ignored; without bash it says so and exits 2.
+
 ## Command-by-command matrix
 
 | Command | Windows-native | WSL2 | macOS | Linux |
 |---|---|---|---|---|
-| `dot version` / `dot -V` | **Full (native)** — `Get-DotVersion` cmdlet in `scripts/dot/powershell/Dot.psm1`; reads `.chezmoidata.toml` directly, no bash | Full | Full | Full |
+| `dot version` / `dot -V` | **Full (native)** — `Get-DotVersion` cmdlet in `scripts/dot/powershell/Dot.psm1`; reads `.chezmoidata.toml` directly, no bash; `--json` prints `cli/version.v1` | Full | Full | Full |
 | `dot help` | **Full (native)** — `Invoke-DotHelp`; detailed Unix command help remains bash-bridged | Full | Full | Full |
 | `dot status` | **Full (native)** — structured clean/drifted result from chezmoi | Full | Full | Full |
 | `dot diff` / `apply` / `sync` | **Full (native)** — direct, exit-code-checked chezmoi operations | Full | Full | Full |
@@ -31,9 +33,9 @@ This document tracks what is supported on Windows-native PowerShell 7.5+ compare
 | `dot agent context check` | **Full (native)** — `Test-DotAgentsSync` cmdlet; CI smoke test runs the cmdlet directly | Full | Full | Full |
 | `dot agent context show` | **Full (native)** — structured harness/path/rendered records | Full | Full | Full |
 | `dot agent context apply` | Bash-bridged | Full | Full | Full |
-| `dot tool list` | **Full (native)** — mise text or JSON inventory | Full | Full | Full |
+| `dot tool list` | **Full (native)** — mise text, or `tool/list.v1` with `--json` | Full | Full | Full |
 | `dot tool export` | Bash-bridged | Full | Full | Full |
-| `dot fleet status` | **Full (native)** — node, version, OS, architecture, and drift | Full | Full | Full |
+| `dot fleet status` | **Full (native)** — node, version, OS, architecture, and drift; `--json` has the field names of the other systems | Full | Full | Full |
 | `dot fleet drift` / `events` / `apply` / `namespace` | Bash-bridged | Full | Full | Full |
 | `dot cli list --available` / `show` / `install` | Bash-bridged; Unix path is verified, checksum-pinned, and preview-first | Full | Full | Full |
 | `dot agent` (other than `context`) / AI commands | Bash-bridged | Full | Full | Full |
@@ -53,6 +55,7 @@ This document tracks what is supported on Windows-native PowerShell 7.5+ compare
 | `dot agent context check` exits 0 | windows-latest (native), ubuntu-latest, macos-latest, macos-15 |
 | Native module import, agent-body sync, harness inventory, doctor baseline, and chezmoi diff | windows-latest |
 | Native dispatcher version, help, and agent context check | windows-latest |
+| Every read command's `--help` and `--json` fields, and unknown words and options, answer as on Linux (`tools/ci/diff-cli-transcripts.py`) | windows-latest (PowerShell 7.6 and Git Bash), PowerShell 7.5.0, macos-latest, `alpine:3.22`, `ubuntu:22.04` |
 | PowerShell ≥ 7.5 | windows-latest (smoke test at `tools/ci/windows-smoke-test.ps1`) |
 | PSScriptAnalyzer Error-level findings | windows-latest |
 | `chezmoi --version` exits 0 | windows-latest (via scoop), all Unix matrices |
