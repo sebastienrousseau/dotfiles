@@ -66,5 +66,5 @@ done
 
 echo "Done. Environment state:"
 for file in "${CRITICAL_FILES[@]}"; do
-  [[ -f "$file" ]] && $CHECK_CMD "$file"
+  if [[ -f "$file" ]]; then $CHECK_CMD "$file"; fi
 done

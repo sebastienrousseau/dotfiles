@@ -144,15 +144,14 @@ EOF
 _run_lock "$CONFIGS_FILE" OSTYPE=darwin24 --
 _l_expect "configs_reports_a_failed_flag_change" 0 "Failed to modify flags for"
 
-# The final status-report loop ends in `[[ -f "$file" ]] && $CHECK_CMD`,
-# so when the last critical file is absent the loop's status — and with
-# it the script's — is 1 even though every present file was processed.
+# An absent file is not an error, not even the last one: the status report
+# used to end the script with 1 when ~/.profile was missing.
 _l_scenario configs_macos_partial
 _l_record chflags
 _l_record ls
 rm -f "$LHOME/.profile"
 _run_lock "$CONFIGS_FILE" OSTYPE=darwin24 --
-_l_expect "configs_still_processes_present_files_when_one_is_absent" 1 \
+_l_expect "configs_still_processes_present_files_when_one_is_absent" 0 \
   "Processing:" ".zshrc" "Done. Environment state:" "CALL:chflags uchg"
 printf '# profile\n' >"$LHOME/.profile"
 
