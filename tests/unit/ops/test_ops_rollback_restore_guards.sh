@@ -78,6 +78,13 @@ assert_equals "1" "$?" "exit 1"
 assert_file_not_exists "$WORK/home-sibling/x" "nothing written to the sibling"
 rm "$H/evil"
 
+test_start "restore_makes_no_home_that_is_missing"
+XDG_DATA_HOME="$H/.local/share" XDG_STATE_HOME="$H/.local/state" XDG_RUNTIME_DIR="$WORK/run" \
+  HOME="$WORK/gone" bash "$ROLLBACK" restore evil/x </dev/null >"$WORK/out" 2>&1
+assert_equals "1" "$?" "exit 1"
+assert_file_contains "$WORK/out" "destination escapes HOME directory" "a home that is not there holds nothing"
+assert_false "[[ -e '$WORK/gone' ]]" "and is not made"
+
 if [[ "$(id -u)" != 0 ]]; then # root can enter any directory
   test_start "restore_rejects_a_destination_it_cannot_enter"
   mkdir "$H/evil" && chmod 000 "${H:?}/evil"
