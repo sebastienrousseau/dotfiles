@@ -25,23 +25,34 @@ scan_globs=(--hidden --glob '*.sh' --glob '*.tmpl' --glob '*.yml' --glob '*.yaml
   --glob 'Dockerfile*' --glob '!.git/**' --glob '!tests/**' --glob '!docs/**'
   --glob 'tests/**/Dockerfile*' --glob '!**/tools/ci/check-remote-installers.sh')
 
-while read -r checksum url extra; do
-  [[ -n "${checksum:-}" && "${checksum:0:1}" != "#" ]] || continue
-  if [[ ! "$checksum" =~ ^[0-9a-f]{64}$ || -z "${url:-}" || -n "${extra:-}" ]]; then
-    printf 'Invalid installer manifest entry: %s %s %s\n' "$checksum" "${url:-}" "${extra:-}" >&2
-    failed=1
-    continue
-  fi
+# valid_entry <checksum> <url> <extra>: a manifest line is a sha256 and a URL.
+valid_entry() {
+  [[ "$1" =~ ^[0-9a-f]{64}$ && -n "$2" && -z "$3" ]] && return 0
+  printf 'Invalid installer manifest entry: %s %s %s\n' "$1" "$2" "$3" >&2
+  return 1
+}
+
+# check_uses <url>: every line that names the URL goes through the verifier.
+check_uses() {
+  local match
   while IFS= read -r match; do
-    [[ -n "$match" ]] || continue
     case "$match" in
-      *security/remote-installers.sha256* | *download_verified_script*) ;;
+      "" | *security/remote-installers.sha256* | *download_verified_script*) ;;
       *)
         printf 'Remote installer bypasses checksum verifier: %s\n' "$match" >&2
         failed=1
         ;;
     esac
-  done < <(rg --no-config -n -F "$url" . "${scan_globs[@]}" || true)
+  done < <(rg --no-config -n -F "$1" . "${scan_globs[@]}" || true)
+}
+
+while read -r checksum url extra; do
+  [[ -n "${checksum:-}" && "${checksum:0:1}" != "#" ]] || continue
+  if valid_entry "$checksum" "${url:-}" "${extra:-}"; then
+    check_uses "$url"
+  else
+    failed=1
+  fi
 done <"$manifest"
 
 # No executable path may hand downloaded bytes to an interpreter: piped
