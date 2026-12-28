@@ -27,7 +27,7 @@ while [[ -n "$_dot_secret_rest" ]]; do
   case "$_dot_secret_out" in
     export\ * | typeset\ * | unset\ *)
       # `dot secret export` only emits `export KEY=VALUE` lines: keys are
-      # validated shell identifiers and values are printf %q-quoted.
+      # validated shell identifiers and values are in single quotes.
       eval "$_dot_secret_out"
       ;;
     *)

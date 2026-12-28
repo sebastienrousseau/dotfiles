@@ -56,6 +56,18 @@ for dialect in "" posix sh bash zsh; do
     "'$dialect': eval gives each back"
 done
 
+# To zsh, =ls after the = of an assignment is the path of ls, and =nothing an
+# error that ends the eval, so that the secrets after it are lost.
+test_start "secret_export_zsh_keeps_a_leading_equals_sign"
+if command -v zsh >/dev/null 2>&1; then
+  printf '=ls' >"$WORK/store/dotfiles/PLAIN"
+  export_secrets ai
+  assert_equals "=ls|$VALUE" "$(zsh -f -c 'eval "$1"; printf "%s|%s" "$PLAIN" "$ODD"' _ "$OUT")" "the value is not a command"
+  printf 'plain' >"$WORK/store/dotfiles/PLAIN"
+else
+  echo "  - SKIP zsh is not installed"
+fi
+
 test_start "secret_export_fish"
 export_secrets ai --shell fish
 assert_equals "0 set -gx PLAIN 'plain'
@@ -72,7 +84,7 @@ done
 
 test_start "secret_export_skips_a_key_that_is_no_name"
 export_secrets ops
-assert_equals "0 export PLAIN=plain" "$RC $OUT" "it would run as code"
+assert_equals "0 export PLAIN='plain'" "$RC $OUT" "it would run as code"
 assert_contains "skipping invalid key" "$ERR" "and says so"
 
 test_start "secret_export_refuses"
