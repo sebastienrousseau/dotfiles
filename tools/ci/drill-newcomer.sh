@@ -8,6 +8,8 @@
 # P1.48). On 2026-12-28 it took 658 s on Ubuntu and 796 s on macOS, most of it
 # compiling, or downloading twice, what mise installs ready-made. Nothing is
 # added that the README does not show: no environment variable, no extra step.
+# What the installer did not wait for, a slow download, then goes on in the
+# background: it must end too, with `dot doctor` still reporting no failures.
 #
 #   tools/ci/drill-newcomer.sh            # run the drill (changes $HOME)
 #   tools/ci/drill-newcomer.sh --print    # print the commands it would run
@@ -18,6 +20,9 @@
 # It runs only on a disposable machine, a CI runner or one where you set
 # DRILL_DISPOSABLE=1: the README's installer applies the dotfiles to $HOME.
 set -euo pipefail
+
+# shellcheck source=../../lib/dot/provision-state.sh disable=SC1091
+source "$(dirname "${BASH_SOURCE[0]}")/../../lib/dot/provision-state.sh"
 
 README="${DRILL_README:-$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)/README.md}"
 BUDGET="${DRILL_BUDGET:-300}"
@@ -83,30 +88,69 @@ stages() {
   printf '| Stage | Seconds | Result |\n|---|---:|---|\n'
   printf '%s\n' "$log" |
     sed -nE 's/.*← run_[a-z]+_([^ ]+)\.sh(\.tmpl)? \(rc=([0-9]+), ([0-9]+)s\).*/\4 \1 \3/p' |
-    sort -rn |
+    sort -rnu |
     awk '$1 > 0 { print "| " $2 " | " $1 " | " ($3 == 0 ? "ok" : "failed (" $3 ")") " |" }'
   printf '\n%s\n' "$(printf '%s\n' "$log" | grep '^drill: dot doctor' | tail -n 1)"
+}
+
+# no_failures: read `dot doctor --json` on stdin; fail, naming each one, when
+# it reports failures. Leaves their number in $failures.
+no_failures() {
+  local report
+  report="$(cat)"
+  failures="$(printf '%s' "$report" | python3 -c 'import json,sys; print(json.load(sys.stdin)["failures"])')"
+  [[ "$failures" != "0" ]] || return 0
+  printf '%s' "$report" | python3 -c 'import json,sys
+for r in json.load(sys.stdin).get("results", []):
+    if str(r.get("status", "")).lower() in ("fail", "failed", "error"):
+        print("  failed:", r.get("check") or r.get("name") or r, "-", r.get("message", ""))'
+  return 1
 }
 
 # judge ELAPSED: read `dot doctor --json` on stdin; pass (exit 0) when it
 # reports no failures and ELAPSED is within the budget.
 judge() {
-  local elapsed="$1" report failures
-  report="$(cat)"
-  failures="$(printf '%s' "$report" | python3 -c 'import json,sys; print(json.load(sys.stdin)["failures"])')"
+  local elapsed="$1" named failures rc=0
+  # Not in $(...): it sets $failures.
+  named="$(mktemp)"
+  no_failures >"$named" || rc=1
   echo "drill: dot doctor --json reports $failures failure(s); ${elapsed}s of a ${BUDGET}s budget"
-  if [[ "$failures" != "0" ]]; then
-    printf '%s' "$report" | python3 -c 'import json,sys
-for r in json.load(sys.stdin).get("results", []):
-    if str(r.get("status", "")).lower() in ("fail", "failed", "error"):
-        print("  failed:", r.get("check") or r.get("name") or r)'
-    return 1
-  fi
+  cat "$named"
+  rm -f "$named"
+  ((rc == 0)) || return 1
   if ((elapsed > BUDGET)); then
     echo "drill: over the ${BUDGET}s budget" >&2
     return 1
   fi
   echo "drill: passed"
+}
+
+# finish: wait up to DRILL_FINISH seconds (default 1200) for what the setup
+# went on installing in the background, show how each step ended, and ask the
+# doctor again. Nothing to do when the setup had waited for everything.
+finish() {
+  local state failures from=$SECONDS
+  state="$(provision_state_dir)"
+  provision_running "$state" || return 0
+  echo "drill: still installing in the background: $(provision_left "$state")"
+  while provision_running "$state"; do
+    if ((SECONDS - from >= ${DRILL_FINISH:-1200})); then
+      echo "drill: not finished after $((SECONDS - from))s more: $(provision_left "$state")" >&2
+      return 1
+    fi
+    sleep 2
+  done
+  grep '← run_' "$state/log" || true
+  echo "drill: everything else took $((SECONDS - from))s more"
+  doctor_report | no_failures || {
+    echo "drill: dot doctor reports failures once everything is installed" >&2
+    return 1
+  }
+}
+
+# doctor_report: it exits 1 on a failure: go on, for the reader to name it.
+doctor_report() {
+  PATH="$HOME/.local/bin:$PATH" dot doctor --json || true
 }
 
 # await URL: succeed once URL answers, trying DRILL_AWAIT_TRIES times
@@ -155,13 +199,19 @@ if [[ "${GITHUB_ACTIONS:-}" != true && "${DRILL_DISPOSABLE:-}" != 1 ]]; then
   exit 2
 fi
 
-script="$(drill_script)"
-echo "drill: running the README's Install and Quick Start blocks:"
-printf '%s\n' "$script" | sed 's/^/  | /'
-start=$SECONDS
-# One shell, as a reader pasting both blocks into one terminal would use:
-# Install's $installer_dir and Quick Start's PATH carry over.
-bash -e -c "$script" </dev/null
-# It exits 1 on a failure: go on, for judge to name it.
-report="$(PATH="$HOME/.local/bin:$PATH" dot doctor --json)" || true
-printf '%s' "$report" | judge "$((SECONDS - start))"
+# drill: run the README's commands, judge, and see the rest through.
+drill() {
+  local script start report verdict=0
+  script="$(drill_script)"
+  echo "drill: running the README's Install and Quick Start blocks:"
+  printf '%s\n' "$script" | sed 's/^/  | /'
+  start=$SECONDS
+  # One shell, as a reader pasting both blocks into one terminal would use:
+  # Install's $installer_dir and Quick Start's PATH carry over.
+  bash -e -c "$script" </dev/null
+  report="$(doctor_report)"
+  printf '%s' "$report" | judge "$((SECONDS - start))" || verdict=1
+  finish || verdict=1
+  return "$verdict"
+}
+drill

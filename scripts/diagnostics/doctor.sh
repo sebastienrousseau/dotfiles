@@ -327,7 +327,7 @@ _doctor_agent_hooks() {
 # hooks are _doctor_agent_hooks' to report.
 _doctor_ai_pins() {
   local inventory="$SCRIPT_DIR/../../plugins/ai/libexec/inventory.sh" out off line
-  out="$(bash "$inventory" show --json 2>/dev/null)" || out=""
+  out="$(INV_PINNED_ONLY=1 bash "$inventory" show --json 2>/dev/null)" || out=""
   if [[ "$out" != *'"schema":"ai/inventory.v1"'* ]]; then
     ui_info "AI pins" "not checked (dot ai inventory show needs jq)"
     return 0

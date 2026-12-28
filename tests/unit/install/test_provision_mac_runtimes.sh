@@ -43,6 +43,8 @@ dot_install_mise() {
 PRE
 stub "$WORK/mise.stub" "$MISE"
 
+SHELL_TOOLS="go uv starship zoxide atuin aqua:junegunn/fzf bat ripgrep"
+
 run() {
   : >"$WORK/calls"
   env -i HOME="$WORK/home" PATH="$WORK/path:$SYS" DOTFILES_SOURCE_DIR="$WORK/src" \
@@ -57,8 +59,15 @@ assert_file_contains "$WORK/out" "go is not installed" "and it is said"
 test_start "the_runtimes_come_from_mise"
 run 05-runtimes
 assert_equals 0 "$?" "the script passes"
-assert_equals "get mise release|mise install go uv, in $WORK/home" "$(paste -sd '|' "$WORK/calls")" \
-  "mise is installed, then go and uv, from the home directory"
+assert_equals "get mise release|mise install $SHELL_TOOLS, in $WORK/home" "$(paste -sd '|' "$WORK/calls")" \
+  "mise is installed, then go, uv and the shell's tools, from the home directory"
+
+test_start "a_missing_shell_tool_does_not_cost_go_and_uv"
+stub "$WORK/path/mise" "echo \"mise \$*\" >>'$WORK/calls'; [ \$# = 3 ]"
+run 05-runtimes
+assert_equals 0 "$?" "the script passes"
+assert_equals "mise install $SHELL_TOOLS|mise install go uv" "$(paste -sd '|' "$WORK/calls")" "go and uv on their own"
+stub "$WORK/path/mise" "$MISE"
 
 test_start "python_and_go_tools_use_them"
 run 25-python-tools

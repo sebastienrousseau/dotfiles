@@ -53,9 +53,9 @@ assert_equals "no" "$cloned" "nothing is cloned without chezmoi"
 
 # ── --provision ─────────────────────────────────────────────────────────
 # prov_case <name>: a case dir whose git stub clones a source with
-# install/lib/provision.sh and one provisioning script that marks
+# the provisioning library and one provisioning script that marks
 # $HOME/provisioned (one line per run).
-export PROVISION_LIB="$REPO_ROOT/install/lib/provision.sh"
+export PROVISION_SRC="$REPO_ROOT"
 prov_case() {
   PROV_CASE="$WORK/$1"
   mkdir -p "$PROV_CASE/bin" "$PROV_CASE/home"
@@ -66,8 +66,9 @@ prov_case() {
   stub "$PROV_CASE/bin" git '
 if [[ "$1" == "clone" ]]; then
   dest="${*: -1}"
-  mkdir -p "$dest/.git" "$dest/defaults" "$dest/install/provision" "$dest/install/lib"
-  cp "$PROVISION_LIB" "$dest/install/lib/" 2>/dev/null
+  mkdir -p "$dest/.git" "$dest/defaults" "$dest/install/provision" "$dest/install/lib" "$dest/lib/dot"
+  cp "$PROVISION_SRC/install/lib/provision.sh" "$dest/install/lib/"
+  cp "$PROVISION_SRC/lib/dot/provision-state.sh" "$dest/lib/dot/"
   printf "profile = \"default\"\n" >"$dest/defaults/.chezmoidata.toml"
   printf "#!/usr/bin/env bash\necho ran >>\"\$HOME/provisioned\"\n" \
     >"$dest/install/provision/run_onchange_10-mark.sh"

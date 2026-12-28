@@ -47,7 +47,12 @@ run_for() {
 # switch, which `npm install -g` packages did not. mise does not install a
 # missing tool on its own (auto_install = false), so install them here, from
 # $HOME so the global config applies rather than a project's pins.
+#
+# Not Ollama here: it is 1.7 GB, more than all the others together, and
+# unpacking it slowed the system's packages down to a third. It is the last
+# AI tool, by `dot ai install all` below.
 mise_install() {
+  local -x MISE_DISABLE_TOOLS="${MISE_DISABLE_TOOLS:+$MISE_DISABLE_TOOLS,}aqua:ollama/ollama"
   log_info "Installing the mise tools pinned in conf.d (mise install)..."
   (cd "$HOME" && { run_for "${DOT_MISE_FIRST_TRY_SECONDS:-150}" mise install || mise install; }) ||
     log_error "Some mise tools were not installed (continuing...). Retry with: dot system update"
@@ -80,6 +85,7 @@ else
 fi
 wait "$native_pid" || true
 cat "$native_log"
+# Ollama is what is left, and any tool that failed above.
 ai_install all
 
 log_info "AI tools and dev tools installation complete!"

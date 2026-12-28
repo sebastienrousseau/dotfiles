@@ -25,8 +25,24 @@ inv_usage() {
   dot_usage_error "unknown subcommand" "dot ai inventory show [--json]"
 }
 
-# inv_version BIN: the first dotted number in BIN's version line, or nothing.
+# inv_mise_version BIN: the version mise installed BIN at, which is the name
+# of the directory it is in (installs/<tool>/<version>/, with a ~suffix for
+# an npm package); fails for a BIN from
+# elsewhere, or in a directory that names no exact version.
+inv_mise_version() {
+  local path
+  path="$(command -v "$1")" || return 1
+  if [[ "$path" == */mise/shims/* ]]; then
+    path="$(cd "$HOME" && mise which "$1" 2>/dev/null)" || return 1
+  fi
+  [[ "$path" =~ /mise/installs/[^/]+/v?([0-9]+(\.[0-9]+)+)(~[^/]*)?/ ]] && printf '%s\n' "${BASH_REMATCH[1]}"
+}
+
+# inv_version BIN: BIN's version: mise's for a tool it installed, since a
+# dozen node programs started at once took ten seconds to say it; else the
+# first dotted number in BIN's version line, or nothing.
 inv_version() {
+  ! inv_mise_version "$1" || return 0
   local to=""
   ! has_command timeout || to="timeout 8"
   _ai_probe_version "$1" "$to" | awk 'match($0, /[0-9]+(\.[0-9]+)+/) { print substr($0, RSTART, RLENGTH); exit }'
@@ -90,13 +106,15 @@ inv_hooks() {
 }
 
 # inv_rows DIR: one "name<TAB>version<TAB>pin<TAB>auth<TAB>hooks" line per
-# installed agent, in roster order; the versions are probed at once.
+# installed agent, in roster order; the versions are probed at once. With
+# INV_PINNED_ONLY=1, for `dot doctor`, only the agents that have a pin.
 inv_rows() {
   local dir="$1" i name bin unwired
   _ai_pins_load # once here, not once per agent inside inv_pin's $(...)
   for i in "${!AI_ROSTER_NAMES[@]}"; do
     bin="${AI_ROSTER_BINS[$i]}"
     has_command "$bin" || continue
+    [[ "${INV_PINNED_ONLY:-0}" != 1 || -n "$(inv_pin "$bin")" ]] || continue
     inv_version "$bin" >"$dir/$i" &
   done
   wait

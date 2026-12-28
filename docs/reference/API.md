@@ -154,6 +154,16 @@ Generated reference for the shell SDK (`lib/dot/`), CLI JSON schemas (`schemas/c
 | `dot_probe` | — |
 | `dot_bounded` | — |
 
+### `lib/dot/provision-state.sh`
+
+| Function | Summary |
+| --- | --- |
+| `provision_state_dir` | — |
+| `provision_born` | provision\_born `<pid>`: when that process started, in the system's own words. |
+| `provision_running` | provision\_running `<state>`: whether the latest run is still going. |
+| `provision_left` | provision\_left `<state>`: the scripts the latest run has not finished, as |
+| `provision_failed` | provision\_failed `<state>`: the scripts that failed in the latest run, named |
+
 ### `lib/dot/sdk.sh`
 
 | Function | Summary |

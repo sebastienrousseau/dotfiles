@@ -197,7 +197,9 @@ Options:
                 fonts, language tools) via the install/provision scripts.
                 Also enabled by DOTFILES_PROVISION=1. Opt-in because it
                 installs packages and may change OS defaults. Runs only the
-                scripts changed since their last successful run.
+                scripts changed since their last successful run. Waits for
+                them for DOTFILES_READY_SECONDS (150; 0: until all are done);
+                the rest goes on in the background, as "dot doctor" shows.
   --all         With --provision, run every provisioning script.
 
 EOF

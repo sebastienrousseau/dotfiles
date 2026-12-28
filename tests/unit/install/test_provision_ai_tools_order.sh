@@ -64,6 +64,19 @@ assert_equals "mise install|dot ai install all --yes" "$(run yes)" \
   "mise install (node, python, the conf.d tools) runs before dot ai install"
 assert_equals "0" "$(cat "$WORK/rc")" "and the script succeeds"
 
+# Ollama is 1.7 GB: not with the other mise tools, but last.
+test_start "ollama_comes_last"
+cat >"$WORK/path/mise" <<EOF
+#!/bin/sh
+echo "mise \$*, without \$MISE_DISABLE_TOOLS" >>"$WORK/calls"
+EOF
+sed -i.bak "s/^echo \"dot .*/echo \"dot \\\$*, without \\\${MISE_DISABLE_TOOLS:-nothing}\" >>\"${WORK//\//\\/}\/calls\"/" "$WORK/src/bin/dot"
+rm -f "$WORK/calls"
+env -i HOME="$WORK/home" PATH="$WORK/path:$sys_path" DOTFILES_SOURCE_DIR="$WORK/src" bash "$WORK/run.sh" >/dev/null 2>&1
+assert_equals "mise install, without aqua:ollama/ollama|dot ai install all --yes, without nothing" \
+  "$(paste -sd '|' "$WORK/calls")" "mise leaves it out, dot ai install does not"
+mv "$WORK/src/bin/dot.bak" "$WORK/src/bin/dot"
+
 test_start "tools_with_their_own_installer_do_not_wait_for_mise"
 assert_file_exists "$WORK/native" "dot ai install native ran"
 assert_contains "native, in the background" "$(cat "$WORK/out")" "and what it said is shown"

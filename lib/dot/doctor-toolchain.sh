@@ -15,15 +15,50 @@
 [[ "${_DOT_LIB_DOCTOR_TOOLCHAIN_LOADED:-0}" == "1" ]] && return 0
 _DOT_LIB_DOCTOR_TOOLCHAIN_LOADED=1
 
+# shellcheck source=provision-state.sh disable=SC1091
+source "$(dirname "${BASH_SOURCE[0]}")/provision-state.sh"
+
+# _toolchain_installing: whether install.sh --provision is still at work in
+# the background: what is missing then is on its way. Asked once per doctor.
+_toolchain_installing() {
+  [[ -n "${_TOOLCHAIN_INSTALLING:-}" ]] || {
+    _TOOLCHAIN_INSTALLING=no
+    ! provision_running "$(provision_state_dir)" || _TOOLCHAIN_INSTALLING=yes
+  }
+  [[ "$_TOOLCHAIN_INSTALLING" == yes ]]
+}
+
+# _doctor_setup: how the latest install.sh --provision is doing, or how it
+# ended when it did not install everything.
+_doctor_setup() {
+  local state again="retry with: bash ~/.dotfiles/install.sh --provision" bad
+  state="$(provision_state_dir)"
+  [[ -r "$state/run" ]] || return 0
+  if _toolchain_installing; then
+    _warn "setup" "still installing in the background: $(provision_left "$state") (log: $state/log)"
+    return 0
+  fi
+  bad="$(provision_failed "$state")"
+  if [[ -n "$bad" ]]; then
+    _fail "setup" "not installed: $bad (log: $state/log); $again"
+  elif [[ ! -e "$state/result" ]]; then
+    _fail "setup" "stopped before it installed: $(provision_left "$state"); $again"
+  else
+    _ok "setup" "everything was installed"
+  fi
+}
+
 # _toolchain_provisioned: whether `install.sh --provision` has succeeded here,
 # by the state run_provision keeps.
 _toolchain_provisioned() {
-  [[ -s "${XDG_STATE_HOME:-$HOME/.local/state}/dot/provision/hashes" ]]
+  [[ -s "$(provision_state_dir)/hashes" ]]
 }
 
 # _missing <cmd>: report a toolchain command that is not installed.
 _missing() {
-  if _toolchain_provisioned; then
+  if _toolchain_installing; then
+    _warn "$1" "being installed in the background"
+  elif _toolchain_provisioned; then
     _fail "$1" "missing"
   else
     _warn "$1" "not installed (toolchain not provisioned: install.sh --provision)"
@@ -33,6 +68,7 @@ _missing() {
 # --- Core Shells ---
 _doctor_core_shells() {
   _section "Core Shells"
+  _doctor_setup
   for cmd in zsh fish starship; do
     if check_cmd "$cmd"; then
       cmd_path="$(get_cmd_path "$cmd")"

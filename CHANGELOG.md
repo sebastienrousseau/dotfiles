@@ -22,11 +22,12 @@ This file documents all notable changes to this project. The format follows [Kee
 
 - The zsh prompt appears at once, and starship, mise and atuin work behind it. After each command they took 185 ms on a current Linux machine and about 100 ms on GitHub's Macs. A command typed before mise has answered waits for it, so it never runs with another directory's tools. `DOTFILES_PROMPT_ASYNC=0` brings the old behaviour back.
 - `dot` does up to 16% less work before it answers.
-- A first setup with `--provision` takes minutes instead of a quarter of an hour, and a check on fresh Ubuntu and macOS machines fails above 300 seconds. Independent parts run beside each other, and nothing is installed twice.
+- A first setup with `--provision` gives you a working shell within five minutes, whatever your connection. After 150 seconds (`DOTFILES_READY_SECONDS`) it stops waiting, and the rest is installed in the background: closing the terminal does not end it, and `dot doctor` lists what is left and what failed. The prompt, the history and the file tools come first, and Ollama, 1.7 GB, comes last. It used to take a quarter of an hour. A check on fresh Ubuntu and macOS machines fails above 300 seconds, or when anything is still missing at the end.
 - A first setup installs fewer tools. Java, Ruby, Zig, Deno, Bun, PowerShell and pandoc are behind `features.extra_runtimes`, the Go development tools behind `go_dev_tools`, and containers, infrastructure and their scanners behind `infra_tools`. A machine that already has them keeps them. imagemagick and ffmpeg are installed only when you want to make themes from your own wallpapers.
 - `install.sh` always uses the chezmoi whose checksum it verifies. It no longer installs gum or adds Charm's apt source.
 - autohand's own install script no longer runs, so it does not add a tracer, another agent or a screen driver. `docs/AI.md` says how to add the driver.
 - The documentation site is built with every warning denied, and its build checks each script and stylesheet against its integrity hash.
+- `dot doctor` answers sooner. It reads the version of an agent that mise installed instead of starting the agent, and measures the shell's start five times instead of ten.
 - An agent installer whose server does not answer gives up after 10 seconds, instead of waiting without a limit.
 - A VS Code extension that cannot be installed is reported as a failure.
 - The `cd` aliases have one definition. Every shell used to read a second copy of all of them.
@@ -62,10 +63,18 @@ This file documents all notable changes to this project. The format follows [Kee
 - On a new Mac, a setup installs Homebrew: its download address had no pinned checksum, so our own check refused it. App Store apps install with mas 5.
 - `dot` answers when its source tree is missing.
 - The first install no longer stops when GitHub lists many releases, and a failed download leaves nothing behind.
+- `dot secret export --shell fish` quotes a value with `'` correctly on macOS.
+- `gbd` skips branches that are checked out in another worktree and works on a detached HEAD. It spares only the current branch and the main one, and no longer every branch whose name contains theirs, so it can delete more than before.
+- The git shortcuts that go to the main branch use `master` in a repository that has no `main`.
+- `jsonv` no longer runs the document as Python code when jq is missing. It accepts escapes such as `\n` and documents that are `null` or `false`, and refuses to format an empty one.
+- `hashsum`, `hex` and `jwt` read input that has no final newline. `hashsum`, `hex` and `regex` take `-n` as text, and `hex` and `jsonv` report a missing file.
+- `jwt` prints a payload that is not JSON and ignores times that are not numbers.
+- `apiload` and `apilatency` refuse 0 requests.
 - `dot secrets` reports a `.env.local` that does not parse. On macOS the check stopped without a word.
 
 ### Removed
 
+- 23 tests that could not fail. The tests written in their place found the faults in `jsonv`, `gbd` and the text tools above, and a check now refuses a test that only looks whether files exist.
 - The unused migration framework and the old backup code, which `dot doctor rollback` replaces. Older backups can still be restored.
 - `install-catppuccin-themes.sh` and `apply-gnome-theme.sh`, which `dot theme` replaces, seven install libraries that nothing ran, and an empty alias file.
 

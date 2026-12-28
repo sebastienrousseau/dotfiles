@@ -112,11 +112,11 @@ assert_contains "$(printf 'a%.0s' {1..64})" "$out" "without it the README's dige
 test_start "stages_lists_the_slow_scripts_first"
 out="$(printf '%s\n' '   → run_onchange_10-x.sh' '   ← run_onchange_10-x.sh (rc=0, 72s)' \
   '   ← run_onchange_15-y.sh.tmpl (rc=0, 119s)' '   ← run_onchange_27-z.sh (rc=3, 9s)' \
-  '   ← run_onchange_30-n.sh (rc=0, 0s)' 'drill: dot doctor --json reports 0 failure(s); 210s of a 300s budget' |
+  '   ← run_onchange_30-n.sh (rc=0, 0s)' '   ← run_onchange_15-y.sh.tmpl (rc=0, 119s)' 'drill: dot doctor --json reports 0 failure(s); 210s of a 300s budget' |
   bash "$DRILL" --stages)"
 assert_equals "| 15-y | 119 | ok |
 | 10-x | 72 | ok |
-| 27-z | 9 | failed (3) |" "$(grep -E '^\| [0-9]' <<<"$out")" "slowest first, no zeros, a failure is marked"
+| 27-z | 9 | failed (3) |" "$(grep -E '^\| [0-9]' <<<"$out")" "slowest first, each once, no zeros, a failure is marked"
 assert_contains "210s of a 300s budget" "$out" "and the verdict"
 
 # An option it did not know used to run the drill, and on a workstation that
@@ -195,6 +195,61 @@ assert_contains "over the 300s budget" "$out" "and says why"
 test_start "judge_passes_at_the_budget"
 judge 300 "$CLEAN"
 assert_equals "0" "$rc" "exactly the budget passes"
+
+# What the installer did not wait for ends after the budget is judged: the
+# drill waits for it, and the doctor must still find nothing wrong. Install
+# starts a "setup" that ends after $LASTS seconds; dot answers from a file.
+mkdir -p "$WORK/h/.local/bin" "$WORK/h/state/dot/provision"
+S="$WORK/h/state/dot/provision"
+printf '#!/bin/sh\n[ -e "%s/result" ] && cat "%s/after" || cat "%s/during"\n' "$S" "$WORK" "$WORK" >"$WORK/h/.local/bin/dot"
+chmod +x "${WORK:?}/h/.local/bin/dot"
+cat >"$WORK/slow.md" <<EOF
+## Install
+
+\`\`\`bash
+bash "$WORK/setup.sh" >/dev/null 2>&1 &
+sleep 0.5
+\`\`\`
+
+## Quick Start
+
+\`\`\`bash
+:
+\`\`\`
+EOF
+cat >"$WORK/setup.sh" <<EOF
+source "$REPO_ROOT/lib/dot/provision-state.sh"
+echo "\$\$ \$(provision_born "\$\$")" >"$S/run"
+sleep "\$LASTS"
+echo "   ← run_onchange_15-ai.sh (rc=0, 9s)" >"$S/log"
+echo 0 >"$S/result"
+EOF
+echo run_onchange_15-ai.sh >"$S/plan"
+background() {
+  rm -f "${S:?}/result" "${S:?}/run"
+  : >"$S/status"
+  printf '%s' "$CLEAN" >"$WORK/during"
+  printf '%s' "$2" >"$WORK/after"
+  attempt DRILL_DISPOSABLE=1 HOME="$WORK/h" XDG_STATE_HOME="$WORK/h/state" DRILL_README="$WORK/slow.md" LASTS="$1" DRILL_FINISH="$3" --
+}
+
+test_start "the_rest_is_waited_for_after_the_verdict"
+background 3 "$CLEAN" 60
+assert_equals "0" "$rc" "it ends, with nothing missing"
+assert_contains "drill: passed" "$out" "the budget was judged before"
+assert_contains "still installing in the background: ai" "$out" "what was left is named"
+assert_contains "← run_onchange_15-ai.sh (rc=0, 9s)" "$out" "how it ended is shown"
+
+test_start "a_failure_found_after_the_rest_fails_the_drill"
+background 3 "$FAILED" 60
+assert_equals "1" "$rc" "though it passed within the budget"
+assert_contains "failed: zsh" "$out" "and is named"
+assert_contains "once everything is installed" "$out" "with when it was found"
+
+test_start "a_setup_that_never_ends_fails_the_drill"
+background 8 "$CLEAN" 1
+assert_equals "1" "$rc" "it is given up on"
+assert_contains "not finished after" "$out" "and says so"
 
 # --await URL: on a published release the drill starts at once, while the
 # installer is uploaded by the packaging workflow about 20 s later (v0.2.555:

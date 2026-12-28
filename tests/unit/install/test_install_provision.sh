@@ -36,6 +36,7 @@ script() {
 # provision [args]: run_provision in a subshell; output in $OUT, rc in $RC.
 provision() {
   : >"$RUNS"
+  SECONDS=0
   OUT="$(source "$REPO_ROOT/install/lib/provision.sh" && run_provision "$SRC" "$@" 2>&1 </dev/null)"
   RC=$?
 }
