@@ -3400,27 +3400,46 @@
      "spelling": "ui show",
      "effect": "read",
      "summary": "The primitives on offer",
-     "built": false
+     "built": true
     },
     {
      "spelling": "ui select",
      "effect": "read",
-     "summary": "Interactive picker for scripts",
-     "built": false
+     "summary": "Pick one of the lines on standard input",
+     "built": true,
+     "flags": [
+      {
+       "long": "header",
+       "value": "text",
+       "summary": "The line above the list"
+      },
+      {
+       "long": "prompt",
+       "value": "text",
+       "summary": "What stands before the search"
+      }
+     ]
     },
     {
      "spelling": "ui run",
      "effect": "write",
-     "summary": "Run a command with progress",
-     "built": false,
+     "summary": "Run a command behind one line, and show its output if it fails",
+     "built": true,
+     "flags": [
+      {
+       "long": "label",
+       "value": "text",
+       "summary": "What the line says"
+      }
+     ],
      "passes": "words",
      "lock": false
     },
     {
      "spelling": "ui table show",
      "effect": "read",
-     "summary": "Render rows as a table",
-     "built": false
+     "summary": "Draw tab-separated lines as a table",
+     "built": true
     }
    ],
    "aliases": []

@@ -175,7 +175,11 @@ help	tool remove
 help	tool set
 help	tool export
 help	tool new
-planned	5
+help	ui show
+help	ui select
+help	ui run
+help	ui table show
+planned	1
 offer		agent ai attest cli config doctor fleet mcp secret security session shell system theme tool top ui apply sync diff status edit cd update help version
 offer	help	
 offer	theme wallpaper set	
@@ -194,6 +198,7 @@ offer	shell	history alias status update clean
 offer	system	schedule settings icloud status update clean show
 offer	theme	wallpaper font show list set
 offer	tool	list install update remove set export new
+offer	ui	table show select run
 offer	agent mode	list show set run
 offer	agent context	show check apply
 offer	agent card	show check
@@ -243,3 +248,4 @@ offer	system settings	show apply
 offer	system icloud	status apply
 offer	theme wallpaper	set
 offer	theme font	list install
+offer	ui table	show

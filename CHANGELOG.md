@@ -6,6 +6,7 @@ This file documents all notable changes to this project. The format follows [Kee
 
 ### Added
 
+- `dot ui select`, `dot ui run` and `dot ui table` give your own scripts the picker, the progress line and the tables that `dot` draws with.
 - `dot cli update` and `dot cli remove` update and remove installed modules. Both only preview without `--yes`, a failed update puts the old version back, and files you changed are kept.
 - `dot security status`, and `show` for the firewall, telemetry, DNS, the screen lock and USB, say what is set now, and "unknown" when it cannot be read.
 - `dot secret status` and `dot secret key list` show the provider and your SSH keys, never a secret.

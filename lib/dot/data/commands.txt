@@ -254,10 +254,10 @@ cmd|tool new|@tool new|write|Create a project from a template
 dom|top|tui|@top|what the machine and its agents are doing
 dom|ui|show||primitives for scripts
 obj|ui table|show||render a table
-cmd|ui show||read|The primitives on offer
-cmd|ui select||read|Interactive picker for scripts
-cmd|ui run||write|Run a command with progress
-cmd|ui table show||read|Render rows as a table
+cmd|ui show|@ui show|read|The primitives on offer
+cmd|ui select|@ui select|read|Pick one of the lines on standard input
+cmd|ui run|@ui run|write|Run a command behind one line, and show its output if it fails
+cmd|ui table show|@ui table show|read|Draw tab-separated lines as a table
 run|ai install --interactive|@ai install --interactive||
 run|cli list --available|@cli list --available||
 run|help --manual|manual||
@@ -512,6 +512,9 @@ flag|tool export|output|o|file|Write it to this file
 flag|tool export|pretty|||Print it over several lines
 flag|tool export|compact|||Print it on one line
 arg|tool new|python go node packer molecule||
+flag|ui select|header||text|The line above the list
+flag|ui select|prompt||text|What stands before the search
+flag|ui run|label||text|What the line says
 pass|ui run|words||
 alias|mode|removed|agent mode|0.2.538
 alias|agents|removed|agent context|0.2.538

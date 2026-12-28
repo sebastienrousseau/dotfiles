@@ -207,6 +207,12 @@ dot — one command for this machine. Built commands, by domain:
   dot tool export — Print the tool environment
   dot tool new — Create a project from a template
 
+[ui] primitives for scripts
+  dot ui show — The primitives on offer
+  dot ui select — Pick one of the lines on standard input
+  dot ui run — Run a command behind one line, and show its output if it fails
+  dot ui table show — Draw tab-separated lines as a table
+
 [shortcuts]
   dot apply — short for dot config apply
   dot sync — short for dot config sync

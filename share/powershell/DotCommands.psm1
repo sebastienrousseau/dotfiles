@@ -1045,6 +1045,30 @@ function Get-DotTool {
     dot tool list @Arguments
 }
 
+function Get-DotUi {
+    <#
+    .SYNOPSIS
+    The primitives on offer
+    .DESCRIPTION
+    Runs `dot ui show`: The primitives on offer. Effect: read; arguments pass through.
+    #>
+    [CmdletBinding()]
+    param([Parameter(ValueFromRemainingArguments = $true)] [string[]] $Arguments = @())
+    dot ui show @Arguments
+}
+
+function Get-DotUiTable {
+    <#
+    .SYNOPSIS
+    Draw tab-separated lines as a table
+    .DESCRIPTION
+    Runs `dot ui table show`: Draw tab-separated lines as a table. Effect: read; arguments pass through.
+    #>
+    [CmdletBinding()]
+    param([Parameter(ValueFromRemainingArguments = $true)] [string[]] $Arguments = @())
+    dot ui table show @Arguments
+}
+
 function Import-DotConfig {
     <#
     .SYNOPSIS
@@ -1223,6 +1247,18 @@ function Invoke-DotSystemSchedule {
     [CmdletBinding()]
     param([Parameter(ValueFromRemainingArguments = $true)] [string[]] $Arguments = @())
     dot system schedule run @Arguments
+}
+
+function Invoke-DotUi {
+    <#
+    .SYNOPSIS
+    Run a command behind one line, and show its output if it fails
+    .DESCRIPTION
+    Runs `dot ui run`: Run a command behind one line, and show its output if it fails. Effect: write; arguments pass through.
+    #>
+    [CmdletBinding()]
+    param([Parameter(ValueFromRemainingArguments = $true)] [string[]] $Arguments = @())
+    dot ui run @Arguments
 }
 
 function Measure-DotDoctorPerf {
@@ -1487,6 +1523,18 @@ function Select-DotSession {
     [CmdletBinding()]
     param([Parameter(ValueFromRemainingArguments = $true)] [string[]] $Arguments = @())
     dot session select @Arguments
+}
+
+function Select-DotUi {
+    <#
+    .SYNOPSIS
+    Pick one of the lines on standard input
+    .DESCRIPTION
+    Runs `dot ui select`: Pick one of the lines on standard input. Effect: read; arguments pass through.
+    #>
+    [CmdletBinding()]
+    param([Parameter(ValueFromRemainingArguments = $true)] [string[]] $Arguments = @())
+    dot ui select @Arguments
 }
 
 function Send-DotAi {
@@ -2141,6 +2189,8 @@ Export-ModuleMember -Function @(
     'Get-DotTheme'
     'Get-DotThemeFont'
     'Get-DotTool'
+    'Get-DotUi'
+    'Get-DotUiTable'
     'Import-DotConfig'
     'Initialize-DotConfig'
     'Initialize-DotSecret'
@@ -2156,6 +2206,7 @@ Export-ModuleMember -Function @(
     'Invoke-DotAi'
     'Invoke-DotCliHook'
     'Invoke-DotSystemSchedule'
+    'Invoke-DotUi'
     'Measure-DotDoctorPerf'
     'New-DotCli'
     'New-DotDoctorSnapshot'
@@ -2178,6 +2229,7 @@ Export-ModuleMember -Function @(
     'Save-DotAgentCheckpoint'
     'Save-DotConfig'
     'Select-DotSession'
+    'Select-DotUi'
     'Send-DotAi'
     'Set-DotAgentContext'
     'Set-DotAgentMode'

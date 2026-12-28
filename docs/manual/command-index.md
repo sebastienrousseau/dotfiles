@@ -190,10 +190,11 @@ file is stale. `dot help <command>` shows one command and its flags.
 | `dot tool set` | Pin a toolchain version |
 | `dot tool export` | Print the tool environment |
 | `dot tool new` | Create a project from a template |
-| `dot ui show` | The primitives on offer *(planned)* |
-| `dot ui select` | Interactive picker for scripts *(planned)* |
-| `dot ui run` | Run a command with progress *(planned)* |
-| `dot ui table show` | Render rows as a table *(planned)* |
+| `dot top` | What the machine and its agents are doing |
+| `dot ui show` | The primitives on offer |
+| `dot ui select` | Pick one of the lines on standard input |
+| `dot ui run` | Run a command behind one line, and show its output if it fails |
+| `dot ui table show` | Draw tab-separated lines as a table |
 
 ## Shortcuts
 

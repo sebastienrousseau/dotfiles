@@ -46,7 +46,7 @@ tool zz --x	9
 top	3
 topq	5
 top zz --x	5
-ui	9
+ui	10
 uiq	5
 ui zz --x	6
 agent mode	15
@@ -196,7 +196,7 @@ theme wallpaper zz --x	8
 theme font	15
 theme fontq	7
 theme font zz --x	8
-ui table	14
+ui table	15
 ui tableq	6
 ui table zz --x	8
 agent status	7

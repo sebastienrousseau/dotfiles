@@ -78,11 +78,11 @@ top|zz|a b	entry|top|zz|a b	-
 topq	refused|127	-
 top|--help	shown	-
 top|--|--help	entry|top|--|--help	-
-ui	shown	-
+ui	entry|ui|show	-
 ui|zz|a b	refused|127	-
 uiq	refused|127	-
 ui|--help	shown	-
-ui|--|--help	shown	-
+ui|--|--help	entry|ui|show|--|--help	-
 agent|mode	entry|agent|mode|list	-
 agent|mode|zz|a b	refused|127	-
 agent|modeq	entry|agent|modeq	-
@@ -328,11 +328,11 @@ theme|font|zz|a b	refused|127	-
 theme|fontq	entry|theme|fontq	-
 theme|font|--help	shown	-
 theme|font|--|--help	entry|theme|font|list|--|--help	-
-ui|table	refused|127	-
+ui|table	entry|ui|table|show	-
 ui|table|zz|a b	refused|127	-
 ui|tableq	refused|127	-
 ui|table|--help	shown	-
-ui|table|--|--help	refused|127	-
+ui|table|--|--help	entry|ui|table|show|--|--help	-
 agent|status	entry|agent|status	-
 agent|status|zz|a b	entry|agent|status|zz|a b	-
 agent|statusq	entry|agent|statusq	-
@@ -1223,26 +1223,26 @@ tool|new|zz|a b	entry|tool|new|zz|a b	tool
 tool|newq	entry|tool|newq	-
 tool|new|--help	shown	-
 tool|new|--|--help	entry|tool|new|--|--help	tool
-ui|show	refused|127	-
-ui|show|zz|a b	refused|127	-
+ui|show	entry|ui|show	-
+ui|show|zz|a b	entry|ui|show|zz|a b	-
 ui|showq	refused|127	-
 ui|show|--help	shown	-
-ui|show|--|--help	refused|127	-
-ui|select	refused|127	-
-ui|select|zz|a b	refused|127	-
+ui|show|--|--help	entry|ui|show|--|--help	-
+ui|select	entry|ui|select	-
+ui|select|zz|a b	entry|ui|select|zz|a b	-
 ui|selectq	refused|127	-
 ui|select|--help	shown	-
-ui|select|--|--help	refused|127	-
-ui|run	refused|127	-
-ui|run|zz|a b	refused|127	-
+ui|select|--|--help	entry|ui|select|--|--help	-
+ui|run	entry|ui|run	-
+ui|run|zz|a b	entry|ui|run|zz|a b	-
 ui|runq	refused|127	-
 ui|run|--help	shown	-
-ui|run|--|--help	refused|127	-
-ui|table|show	refused|127	-
-ui|table|show|zz|a b	refused|127	-
+ui|run|--|--help	entry|ui|run|--|--help	-
+ui|table|show	entry|ui|table|show	-
+ui|table|show|zz|a b	entry|ui|table|show|zz|a b	-
 ui|table|showq	refused|127	-
 ui|table|show|--help	shown	-
-ui|table|show|--|--help	refused|127	-
+ui|table|show|--|--help	entry|ui|table|show|--|--help	-
 ai|install|--interactive	entry|ai|install|--interactive	-
 ai|install|--interactive|zz	entry|ai|install|--interactive|zz	-
 cli|list|--available	entry|cli|list|--available	-
@@ -1563,10 +1563,10 @@ top|--foo	refused|64	-
 top|	entry|top|	-
 help|ui	shown	-
 help|ui|zz	refused|127	-
--v|ui	shown	-
+-v|ui	entry|ui|show	-
 ui|-h|x	refused|127	-
 ui|--foo	refused|64	-
-ui|	shown	-
+ui|	entry|ui|show|	-
 help|mode	shown	-
 help|mode|zz	shown	-
 -v|mode	refused|127	-
@@ -2727,18 +2727,18 @@ tool|export|--|-Z	entry|tool|export|--|-Z	-
 tool|new|--no-such-option	refused|64	-
 tool|new|a|-Z	refused|64	-
 tool|new|--|-Z	entry|tool|new|--|-Z	tool
-ui|show|--no-such-option	refused|127	-
-ui|show|a|-Z	refused|127	-
-ui|show|--|-Z	refused|127	-
-ui|select|--no-such-option	refused|127	-
-ui|select|a|-Z	refused|127	-
-ui|select|--|-Z	refused|127	-
-ui|run|--no-such-option	refused|127	-
-ui|run|a|-Z	refused|127	-
-ui|run|--|-Z	refused|127	-
-ui|table|show|--no-such-option	refused|127	-
-ui|table|show|a|-Z	refused|127	-
-ui|table|show|--|-Z	refused|127	-
+ui|show|--no-such-option	refused|64	-
+ui|show|a|-Z	refused|64	-
+ui|show|--|-Z	entry|ui|show|--|-Z	-
+ui|select|--no-such-option	refused|64	-
+ui|select|a|-Z	refused|64	-
+ui|select|--|-Z	entry|ui|select|--|-Z	-
+ui|run|--no-such-option	refused|64	-
+ui|run|a|-Z	entry|ui|run|a|-Z	-
+ui|run|--|-Z	entry|ui|run|--|-Z	-
+ui|table|show|--no-such-option	refused|64	-
+ui|table|show|a|-Z	refused|64	-
+ui|table|show|--|-Z	entry|ui|table|show|--|-Z	-
 agent|--json	refused|64	-
 agent|-n|x	refused|64	-
 agent|--yes=1	refused|64	-
@@ -3818,6 +3818,18 @@ tool|export|--compact	entry|tool|export|--compact	-
 tool|export|--compact|-Z	refused|64	-
 tool|export|--compact=-Z|x	entry|tool|export|--compact=-Z|x	-
 tool|export|--compactx	refused|64	-
+ui|select|--header	entry|ui|select|--header	-
+ui|select|--header|-Z	entry|ui|select|--header|-Z	-
+ui|select|--header=-Z|x	entry|ui|select|--header=-Z|x	-
+ui|select|--headerx	refused|64	-
+ui|select|--prompt	entry|ui|select|--prompt	-
+ui|select|--prompt|-Z	entry|ui|select|--prompt|-Z	-
+ui|select|--prompt=-Z|x	entry|ui|select|--prompt=-Z|x	-
+ui|select|--promptx	refused|64	-
+ui|run|--label	entry|ui|run|--label	-
+ui|run|--label|-Z	entry|ui|run|--label|-Z	-
+ui|run|--label=-Z|x	entry|ui|run|--label=-Z|x	-
+ui|run|--labelx	refused|64	-
 config|apply|--sandbox|-Z	entry|config|apply|--sandbox|-Z	-
 config|apply|-Z	entry|config|apply|-Z	config
 doctor|perf|--ready|--pty|--foo	entry|doctor|perf|--ready|--pty|--foo	-

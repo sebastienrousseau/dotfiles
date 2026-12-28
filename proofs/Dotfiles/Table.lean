@@ -269,10 +269,10 @@ def commands : List Row :=
    ⟨"tool set", "@tool set", "write", "Pin a toolchain version"⟩,
    ⟨"tool export", "@tool export", "read", "Print the tool environment"⟩,
    ⟨"tool new", "@tool new", "write", "Create a project from a template"⟩,
-   ⟨"ui show", "", "read", "The primitives on offer"⟩,
-   ⟨"ui select", "", "read", "Interactive picker for scripts"⟩,
-   ⟨"ui run", "", "write", "Run a command with progress"⟩,
-   ⟨"ui table show", "", "read", "Render rows as a table"⟩]
+   ⟨"ui show", "@ui show", "read", "The primitives on offer"⟩,
+   ⟨"ui select", "@ui select", "read", "Pick one of the lines on standard input"⟩,
+   ⟨"ui run", "@ui run", "write", "Run a command behind one line, and show its output if it fails"⟩,
+   ⟨"ui table show", "@ui table show", "read", "Draw tab-separated lines as a table"⟩]
 
 /-- The `run` records -/
 def runs : List Row :=
@@ -618,7 +618,10 @@ def options : List Row :=
    ⟨"tool export", "format", "", "name"⟩,
    ⟨"tool export", "output", "o", "file"⟩,
    ⟨"tool export", "pretty", "", ""⟩,
-   ⟨"tool export", "compact", "", ""⟩]
+   ⟨"tool export", "compact", "", ""⟩,
+   ⟨"ui select", "header", "", "text"⟩,
+   ⟨"ui select", "prompt", "", "text"⟩,
+   ⟨"ui run", "label", "", "text"⟩]
 
 /-- The `pass` records -/
 def passes : List Row :=

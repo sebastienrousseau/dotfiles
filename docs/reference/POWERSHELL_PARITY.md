@@ -60,7 +60,7 @@ is listed as one, not as working.
 | `theme` | — | `font list` | — | `show`, `list` | `set`, `wallpaper set`, `font install` |
 | `tool` | — | — | `list` (no mise) | `export` | `install`, `update`, `remove`, `set`, `new` |
 | `top` | — | — | — | — | — |
-| `ui` | — | — | — | — | — |
+| `ui` | — | — | — | `show`, `select`, `table show` | `run` |
 
 <!-- END GENERATED -->
 
