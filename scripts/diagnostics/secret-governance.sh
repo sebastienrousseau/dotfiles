@@ -16,10 +16,15 @@ cd "$REPO_ROOT"
 # Portable read — `mapfile` is bash 4 only, and this runs from the
 # pre-commit hook on macOS where /bin/bash is 3.2. Without this the
 # hook exits 127 and the secret scan is skipped entirely.
-staged_files=()
-while IFS= read -r _line; do
-  [[ -n "$_line" ]] && staged_files+=("$_line")
-done < <(git diff --cached --name-only --diff-filter=ACM || true)
+list_staged_files() {
+  local line
+  staged_files=()
+  while IFS= read -r line; do
+    [[ -z "$line" ]] || staged_files+=("$line")
+  done < <(git diff --cached --name-only --diff-filter=ACM || true)
+}
+
+list_staged_files
 if [[ "${#staged_files[@]}" -eq 0 ]]; then
   echo "Secret governance: no staged files."
   exit 0
@@ -46,18 +51,22 @@ if grep -Eqi "$scan_patterns" "$tmp_content"; then
   violations=$((violations + 1))
 fi
 
-if [[ "$STRICT" == "1" ]]; then
+# Counts every managed secret of 8 or more characters that the commit adds.
+scan_managed_secrets() {
+  local key value
   while IFS= read -r key; do
     [[ -n "$key" ]] || continue
     value="$(dot_secrets_get "$key" || true)"
-    [[ -n "$value" ]] || continue
     [[ "${#value}" -ge 8 ]] || continue
-
     if grep -Fq "$value" "$tmp_content"; then
       echo "Secret governance: exact managed secret value leaked for key: $key"
       violations=$((violations + 1))
     fi
   done < <(dot_secrets_index_list)
+}
+
+if [[ "$STRICT" == "1" ]]; then
+  scan_managed_secrets
 fi
 
 if [[ "$violations" -gt 0 ]]; then
