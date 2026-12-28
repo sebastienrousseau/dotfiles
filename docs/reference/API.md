@@ -141,7 +141,7 @@ Generated reference for the shell SDK (`lib/dot/`), CLI JSON schemas (`schemas/c
 | `dot_consent` | dot\_consent `<question>`: 0 for yes. Never yes by default. |
 | `dot_apply_yes_flag` | dot\_apply\_yes\_flag `<args...>`: -y/--yes anywhere means DOTFILES\_YES=1. |
 | `dot_mise_install_method` | how mise would be installed here (brew, release) |
-| `dot_install_mise` | install mise by the method above. 0 when it is on PATH. |
+| `dot_install_mise` | dot\_install\_mise [method]: install mise by the method above, or the one |
 | `dot_ensure_mise` | dot\_ensure\_mise `<why>`: mise present, or offered and installed with consent. |
 
 ### `lib/dot/probe.sh`
