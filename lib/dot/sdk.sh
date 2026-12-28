@@ -47,7 +47,7 @@ _dot_sdk_checkout() {
     repo_candidate="$(cd "$candidate" && pwd 2>/dev/null)" || continue
     if [[ -n "$repo_candidate" && -f "$repo_candidate/lib/dot/ui.sh" ]]; then
       dir="$repo_candidate"
-      return 0
+      break
     fi
   done
 }

@@ -101,8 +101,7 @@ _ui_table_emit_tsv() {
   local _hdr IFS=$'\x1f'
   _hdr="${_UI_TABLE_HEADERS[*]}"
   printf '%s\n' "$_hdr"
-  ((${#_UI_TABLE_ROWS[@]} > 0)) && printf '%s\n' "${_UI_TABLE_ROWS[@]}"
-  return 0
+  ((${#_UI_TABLE_ROWS[@]} == 0)) || printf '%s\n' "${_UI_TABLE_ROWS[@]}"
 }
 
 _ui_table_try_dot_ui() {
@@ -126,13 +125,7 @@ _ui_table_try_gum() {
 
 ui_table_end() {
   [[ "${#_UI_TABLE_HEADERS[@]}" -gt 0 ]] || return 0
-  if _ui_table_try_dot_ui; then
-    _UI_TABLE_HEADERS=()
-    _UI_TABLE_ROWS=()
-    return 0
-  fi
-  _ui_table_try_gum || _ui_table_printf_fallback
-
+  _ui_table_try_dot_ui || _ui_table_try_gum || _ui_table_printf_fallback
   _UI_TABLE_HEADERS=()
   _UI_TABLE_ROWS=()
 }
