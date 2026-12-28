@@ -139,6 +139,41 @@ _deferred_hydration() {
     return $_ce_rc
   }
 
+  # _cached_eval_stable_dir <binary>: for a binary in mise's
+  # installs/<tool>/<version>, print the directory that keeps holding the
+  # tool when mise upgrades it and prunes <version>: installs/<tool>/latest
+  # where that is this version, else mise's shims. Print nothing for any
+  # other binary.
+  _cached_eval_stable_dir() {
+    [[ "$1" == */installs/*/*/* ]] || return 0
+    local root="${1%/installs/*}" rest="${1##*/installs/}"
+    local tool="${rest%%/*}" sub
+    rest="${rest#*/}"
+    sub="/${rest#*/}"
+    if [[ "$root/installs/$tool/latest" -ef "$root/installs/$tool/${rest%%/*}" ]]; then
+      printf '%s\n' "$root/installs/$tool/latest${sub%/*}"
+    elif [[ -x "$root/shims/${1##*/}" ]]; then
+      printf '%s\n' "$root/shims"
+    fi
+  }
+
+  # _starship_init <starship>: print its whole init script. Plain `starship init
+  # bash` prints a line that runs starship again, by the path of the first
+  # copy on PATH; cached, that broke every new shell once mise pruned the
+  # version. So print the script itself, with a directory that outlasts the
+  # version first on PATH.
+  _starship_init() {
+    local bin="$1" dir
+    [[ "$bin" == */shims/starship ]] && bin=$(mise which starship 2>/dev/null || echo "$bin")
+    bin=$(readlink -f -- "$bin" 2>/dev/null || echo "$bin")
+    dir=$(_cached_eval_stable_dir "$bin")
+    if [[ -n "$dir" ]]; then
+      PATH="$dir:$PATH" "$bin" init bash --print-full-init
+    else
+      starship init bash --print-full-init
+    fi
+  }
+
   _cached_eval_impl() {
     local label="$1"
     shift
@@ -158,10 +193,11 @@ _deferred_hydration() {
     local real_bin=""
     [[ -n "$bin" ]] && real_bin=$(readlink -f -- "$bin" 2>/dev/null || echo "$bin")
 
-    # Cache valid when: present non-empty, binary not newer, recorded realpath
-    # still matches, and no file-path argument modified since cache write.
+    # Cache valid when: present non-empty, neither the binary nor ~/.bashrc
+    # (the code that wrote it) newer, recorded realpath still matches, and no
+    # file-path argument modified since cache write.
     local cache_valid=1
-    if [[ ! -s "$cache" ]]; then
+    if [[ ! -s "$cache" || "$HOME/.bashrc" -nt "$cache" ]]; then
       cache_valid=0
     elif [[ -n "$bin" && "$bin" -nt "$cache" ]]; then
       cache_valid=0
@@ -186,7 +222,11 @@ _deferred_hydration() {
     fi
 
     local init_output rc
-    init_output=$("$@" 2>/dev/null)
+    if [[ "$1" == starship ]]; then
+      init_output=$(_starship_init "$bin" 2>/dev/null)
+    else
+      init_output=$("$@" 2>/dev/null)
+    fi
     rc=$?
     if [[ "$rc" -ne 0 ]]; then
       echo "[WARN] $label init exited $rc; not caching" >&2
