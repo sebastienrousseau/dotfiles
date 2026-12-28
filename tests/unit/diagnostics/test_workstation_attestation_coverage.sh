@@ -133,6 +133,10 @@ rc_b=$?
 test_start "wa_verify_json_hands_evidence_to_verifier"
 assert_equals "0|yes|yes" "$rc_b|$([[ "$out_b" == *"ARGS=run $MODULE verify --json --max-age 600"* ]] && echo yes)|$([[ "$out_b" == *"HAS_EVIDENCE=yes"* ]] && echo yes)" "--max-age implies --verify and forwards flags"
 
+DEFAULT_RECORD="$XDG_STATE_HOME/dot/attest/attestations/workstation-attestation.json"
+test_start "wa_json_writes_no_file"
+assert_file_not_exists "$DEFAULT_RECORD" "JSON goes to stdout alone"
+
 # Run C: plain --verify (no --json, no --max-age) with a failing verifier.
 out_c="$(env PATH="$WORK/bin:$PATH" WASMTIME="$WORK/bin/wasmtime" DOT_SYS_WASM="$MODULE" FAKE_WASM_RC=1 \
   "$REAL_BASH" "$TEST_SCRIPT" -V 2>&1)"
@@ -140,5 +144,9 @@ rc_c=$?
 
 test_start "wa_verify_human_mode_propagates_failure"
 assert_equals "1|yes|yes" "$rc_c|$([[ "$out_c" == *"ARGS=run $MODULE verify"* && "$out_c" != *"--json"* && "$out_c" != *"--max-age"* ]] && echo yes)|$([[ "$out_c" == *"see the failed checks above"* ]] && echo yes)" "plain --verify forwards no extra flags and keeps the failure status"
+
+test_start "wa_human_mode_keeps_a_record"
+assert_equals "$(jq -r .defaultProfile "$REPO_ROOT/defaults/dot_config/dotfiles/agent-profiles.json")" \
+  "$(jq -r .agent.current_profile "$DEFAULT_RECORD" 2>/dev/null)" "with the default profile, where none was chosen"
 
 echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"

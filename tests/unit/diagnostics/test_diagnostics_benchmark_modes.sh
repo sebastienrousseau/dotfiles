@@ -185,6 +185,14 @@ test_start "benchmark_hyperfine_slow"
 BENCH_MEAN_S=0.7 run_bench "$PATH_HF"
 assert_contains "Slow (>500ms)" "$OUT" "rating slow"
 
+test_start "benchmark_hyperfine_limits"
+BENCH_MEAN_S=0.1 run_bench "$PATH_HF"
+assert_contains "Good (<200ms)" "$OUT" "100 ms is not below 100 ms"
+BENCH_MEAN_S=0.2 run_bench "$PATH_HF"
+assert_contains "Acceptable (<500ms)" "$OUT" "200 ms is not below 200 ms"
+BENCH_MEAN_S=0.5 run_bench "$PATH_HF"
+assert_contains "Slow (>500ms)" "$OUT" "500 ms is not below 500 ms"
+
 # ── --detailed ──────────────────────────────────────────────────────
 test_start "benchmark_detailed"
 run_bench "$PATH_NO_HF" --detailed

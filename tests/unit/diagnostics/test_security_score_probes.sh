@@ -85,6 +85,24 @@ probe ufw "Status: active"
 score
 assert_contains "Firewall enabled (5/5 pts)" "$OUT" "ufw active: 5 points"
 
+test_start "ufw_s_unit_says_so_without_sudo"
+fresh
+printf '#!/bin/sh\n[ "$*" = "is-active --quiet ufw" ]\n' >"$STUBS/systemctl"
+score
+assert_contains "Firewall enabled (5/5 pts)" "$OUT" "an active unit is enough"
+
+if [[ -e /usr/libexec/ApplicationFirewall/socketfilterfw ]]; then
+  echo "  (this Mac's own firewall would answer: Little Snitch not checked)"
+else
+  test_start "little_snitch_is_a_firewall_while_it_runs"
+  fresh
+  probe uname Darwin
+  printf '#!/bin/sh\n[ "$2" = "Little Snitch" ]\n' >"$STUBS/pgrep"
+  chmod +x "$STUBS/pgrep"
+  score
+  assert_contains "Firewall enabled (Little Snitch) (5/5 pts)" "$OUT" "wherever it is installed"
+fi
+
 test_start "firewalld_not_running_is_no_firewall"
 fresh
 probe firewall-cmd "not running"
