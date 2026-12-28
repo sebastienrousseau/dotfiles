@@ -5,6 +5,7 @@
 # dot cli new (P2.2): in a copy of the checkout, the plugin it makes in each
 # language is one `dot` runs at once, its own test passes, and it keeps the
 # CLI contract. What it refuses, it refuses before it writes anything.
+# test-needs: go cargo
 set -uo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -66,6 +67,7 @@ made() {
   OUT="$(bash "$TREE/tests/unit/$1/test_dot_$1.sh" 2>&1)" || RC=$?
   assert_equals "0" "$RC" "the test it comes with passes: $(grep -A2 '✗' <<<"$OUT")"
   assert_contains ":4:0" "$(grep '^RESULTS:' <<<"$OUT")" "all four checks of it"
+  assert_equals "${BUILDER:-}" "$(sed -n 's/^# test-needs: //p' "$TREE/tests/unit/$1/test_dot_$1.sh")" "and tells the test runner what it builds with"
   assert_contains "dot $1 status" "$(bash "$TREE/bin/dot" help "$1" 2>&1)" "dot help lists it"
 }
 
@@ -75,7 +77,7 @@ refused 1 "'greet' is already a dot command" greet
 
 test_start "new_makes_a_go_plugin"
 if command -v go >/dev/null && go version >/dev/null 2>&1; then
-  made gopher go
+  BUILDER=go made gopher go
   printf '\nfunc init() { println("rebuilt") }\n' >>"$TREE/plugins/gopher/main.go"
   assert_contains "rebuilt" "$(bash "$TREE/bin/dot" gopher status 2>&1)" "a change to its source is built"
 else
@@ -84,7 +86,7 @@ fi
 
 test_start "new_makes_a_rust_plugin"
 if command -v cargo >/dev/null && cargo --version >/dev/null 2>&1; then
-  made crab rust
+  BUILDER=cargo made crab rust
   assert_equals "" "$(cd "$TREE/plugins/crab" && find . -name target)" "and builds outside the checkout"
 else
   echo "  cargo not installed: skipped"

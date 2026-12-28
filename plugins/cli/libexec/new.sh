@@ -72,10 +72,14 @@ _name_taken() {
 }
 
 # _render TEMPLATE FILE: write a template of ../templates with the name and
-# the version filled in.
+# the version filled in. The test of a compiled plugin says what builds it, or
+# the test runner refuses the build.
 _render() {
+  local builder=""
+  case "$LANG_CHOICE" in go) builder=go ;; rust) builder=cargo ;; esac
   mkdir -p "$(dirname "$2")"
-  sed -e "s/@NAME@/$NAME/g" -e "s/@VERSION@/$VERSION/g" "$TEMPLATES/$1.tmpl" >"$2"
+  sed -e "s/@NAME@/$NAME/g" -e "s/@VERSION@/$VERSION/g" \
+    -e "s/@BUILDER@/$builder/" -e '/^# test-needs: $/d' "$TEMPLATES/$1.tmpl" >"$2"
 }
 
 # _write_plugin DIR: the manifest, the entry and, for Go and Rust, the
