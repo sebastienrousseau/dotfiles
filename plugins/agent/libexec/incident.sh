@@ -132,7 +132,7 @@ _inc_signal() {
 
 # _inc_cwd PID: the directory it works in, if the system says.
 _inc_cwd() {
-  if [[ -e "/proc/$1/cwd" || -L "/proc/$1/cwd" ]]; then
+  if [[ -L "/proc/$1/cwd" ]]; then
     readlink "/proc/$1/cwd" 2>/dev/null
   elif command -v lsof >/dev/null 2>&1; then
     lsof -a -d cwd -p "$1" -Fn 2>/dev/null | sed -n 's/^n//p' | head -n 1

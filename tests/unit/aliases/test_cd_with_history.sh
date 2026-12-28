@@ -143,5 +143,12 @@ assert_equals "Found project root: $SANDBOX/proj (marker: Makefile)" \
   "$(in_cd bash 'cd_with_history a; cd_with_history ../proj/sub; proj')" \
   "proj reports the project root, not a recent directory"
 
+test_start "mcd_makes_a_folder_and_goes_there"
+for sh in bash zsh; do
+  command -v "$sh" >/dev/null 2>&1 || continue
+  assert_equals "$SANDBOX/new/deep" "$(in_cd "$sh" 'mcd new/deep; pwd')" "$sh: made and entered"
+  assert_equals "failed $SANDBOX" "$(in_cd "$sh" 'mcd a/file/x 2>/dev/null || echo "failed $PWD"')" "$sh: one that cannot be made is a failure, and you stay"
+done
+
 echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"
 [[ "$TESTS_FAILED" -eq 0 ]]

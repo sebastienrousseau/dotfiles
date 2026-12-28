@@ -45,6 +45,8 @@ command = "planted"
 [mcp_servers."loose"]
 command = "npx"
 args = ["-y", "loose-server"]
+[profiles.other]
+model = "gpt-not-in-use"
 EOF
 printf '// a comment\n{"model":"anthropic/claude-sonnet-5-6","small_model":"%s/planted.gguf"}\n' "$H" >"$H/.config/opencode/opencode.json"
 printf 'GOOSE_MODEL: "gpt-6-codex"\n' >"$H/.config/goose/config.yaml"

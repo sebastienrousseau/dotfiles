@@ -23,6 +23,8 @@ assert_equals "1" "$RC" "a provider that cannot be used is exit 1"
 assert_equals "valid" "$(sandbox_valid secret-status.v1.schema.json)" "valid"
 assert_equals "pass environment false 0" "$(field '"\(.provider) \(.chosen_by) \(.ready) \(.secrets)"')" "pass, not usable"
 assert_equals "pass is not installed" "$(field .detail)" "and why"
+sandbox_dot secret status
+assert_contains "✗    Provider" "$OUT$ERR" "a cross in the text"
 if [[ -e "$SECRETS" ]]; then created=yes; else created=no; fi
 assert_equals "no" "$created" "asking creates nothing"
 
@@ -39,6 +41,8 @@ sandbox_dot secret status --json
 assert_equals "0" "$RC" "a usable provider is exit 0"
 assert_equals "true" "$(field .ready)" "ready"
 assert_equals "" "$ERR" "without asking pass for anything"
+sandbox_dot secret status
+assert_contains "✓    Provider" "$OUT" "a tick in the text"
 
 test_start "the_provider_dot_picks_by_itself"
 SANDBOX_ENV=(_DOT_PLATFORM_ID=linux DOTFILES_SECRETS_PROVIDER=auto PASSWORD_STORE_DIR="$STORE" DOT_SECRETS_HOME="$SECRETS")

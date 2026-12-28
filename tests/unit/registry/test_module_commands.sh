@@ -5,7 +5,8 @@
 # A plugin of someone else's, from its files to `dot hello`: built, published
 # in a signed index and installed with `dot cli install`, with nothing of dot's
 # own changed. It runs only as long as the signature, the archive and the
-# installed files agree (plugins/cli/libexec/registry/registry-run.sh).
+# installed files agree (lib/dot/user-commands.sh and
+# plugins/cli/libexec/registry/registry-run.sh).
 set -uo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="${REPO_ROOT:-$(cd "$SCRIPT_DIR/../../.." && pwd)}"
@@ -26,7 +27,7 @@ done
 H="$WORK/home"
 MODULES="$H/.local/share/dotfiles/modules"
 SRC="$WORK/src/hello-1.0.0"
-mkdir -p "$H" "$WORK/tools" "$SRC/dot_local/bin" "$SRC/dot_local/share/hello" "$SRC/dot_config/hello"
+mkdir -p "$H/.local/bin" "$WORK/tools" "$SRC/dot_local/bin" "$SRC/dot_local/share/hello" "$SRC/dot_config/hello"
 
 # minisign: a signature is the key and the digest of what it signs.
 cat >"$WORK/tools/minisign" <<'EOF'
@@ -67,6 +68,12 @@ dot() {
 test_start "a_plugin_of_someone_elses_becomes_a_word"
 dot hello
 assert_equals "127" "$RC" "dot does not know the word before"
+printf '#!/bin/sh\necho stray\n' >"$H/.local/bin/dot-hello"
+chmod +x "${H:?}/.local/bin/dot-hello"
+dot hello
+assert_equals "127" "$RC" "nor a program of that name with no module installed"
+assert_equals "0" "$(grep -cx stray <<<"$OUT")" "which does not run"
+rm "${H:?}/.local/bin/dot-hello"
 dot cli install hello --yes
 assert_equals "0" "$RC" "it installs: $OUT"
 assert_contains "dot hello" "$OUT" "and says which word is new"
@@ -74,6 +81,12 @@ dot hello big world
 assert_equals "Hello big world" "$OUT" "dot hello runs it with the words after it, and says nothing itself"
 assert_equals "7" "$RC" "its exit status is dot's"
 assert_equals "" "$(find "$WORK" -maxdepth 1 -name 'dot-registry.*')" "the check leaves nothing behind"
+
+test_start "a_module_whose_program_is_gone_brings_no_word"
+mv "$H/.local/bin/dot-hello" "$WORK/program"
+dot hello
+assert_equals "127" "$RC" "the word is unknown again"
+mv "$WORK/program" "$H/.local/bin/dot-hello"
 
 test_start "your_settings_are_yours"
 echo 'loud = true' >"$H/.config/hello/config.toml"

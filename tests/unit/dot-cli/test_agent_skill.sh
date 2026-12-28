@@ -30,6 +30,13 @@ make() {
   chmod +x "$WORK/src/$1/scripts/run.sh"
 }
 
+test_start "none_installed"
+skill list
+assert_equals "0" "$RC" "exit 0"
+assert_contains "none installed" "$OUT" "it says so"
+skill list --json
+assert_equals "0|[]" "$RC|$(jq -c .skills <<<"$OUT")" "--json has none, and nothing else"
+
 test_start "one_folder_reaches_all_four_agents"
 make tidy tidy "Tidy a folder."
 skill install tidy --dry-run
@@ -57,6 +64,18 @@ assert_contains "--force" "$OUT" "it says how to"
 echo old >"$H/.claude/skills/tidy/gone.txt"
 skill install tidy --force
 assert_equals "0||" "$RC|$(diff -r "$WORK/src/tidy" "$H/.claude/skills/tidy")|$(diff -r "$WORK/src/tidy" "$H/.agents/skills/tidy")" "--force replaces the whole folder"
+
+test_start "a_copy_that_fails_leaves_the_old_one"
+mkdir -p "$WORK/full"
+printf '#!/bin/sh\necho "No space left on device" >&2\nexit 1\n' >"$WORK/full/cp"
+chmod +x "${WORK:?}/full/cp"
+make tidy tidy "Tidy a folder, better."
+PATH="$WORK/full:$PATH" skill install tidy --force
+assert_equals "1" "$RC" "exit 1"
+assert_not_contains "copied" "$OUT" "nothing is said to be copied"
+assert_equals "1|tidy" "$(grep -c More "$H/.claude/skills/tidy/SKILL.md")|$(ls -A "$H/.claude/skills")" "the old one is whole, with nothing beside it"
+echo "More." >>"$WORK/src/tidy/SKILL.md"
+skill install tidy --force
 
 test_start "a_copy_that_drifts_is_found"
 echo "echo changed" >>"$H/.agents/skills/tidy/scripts/run.sh"
@@ -110,6 +129,7 @@ while IFS='|' read -r folder name about said; do
   skill install "$folder"
   assert_equals "1|no" "$RC|$([[ -e "$H/.agents/skills/$folder" ]] && echo yes || echo no)" "$folder is not installed"
   assert_contains "$said" "$OUT" "$folder: why"
+  assert_equals "1" "$(grep -c . <<<"$OUT")" "$folder: and nothing else"
 done <<EOF
 other|tidy|Fine.|is not its folder's, 'other'
 Upper|Upper|Fine.|lower-case
@@ -117,6 +137,8 @@ two--hyphens|two--hyphens|Fine.|single hyphens
 silent|silent||has 0 characters
 wordy|wordy|$long|has 1025 characters
 EOF
+make just just "${long%x}"
+assert_equals "" "$(source "$REPO_ROOT/plugins/agent/libexec/skill.sh" && skill_problems "$WORK/src/just")" "1024 characters are allowed"
 mkdir -p "$WORK/src/empty"
 skill install empty
 assert_equals "1" "$RC" "no SKILL.md"
@@ -126,7 +148,7 @@ skill install linked
 assert_equals "1" "$RC" "a link inside"
 assert_contains "symbolic links" "$OUT" "it says so"
 skill install "$WORK/none-such"
-assert_equals "1" "$RC" "no such folder"
+assert_equals "1|1" "$RC|$(grep -c . <<<"$OUT")" "no such folder, and nothing else is said"
 skill install
 assert_equals "64" "$RC" "none named"
 skill install tidy other
@@ -136,6 +158,7 @@ test_start "the_frontmatter_is_read_as_yaml_writes_it"
 source "$REPO_ROOT/plugins/agent/libexec/skill.sh"
 set +e
 printf -- '---\nname: "a"\ndescription: |\n  One\n  two: three\nversion: 1.0\nmetadata:\n  name: inner\n---\nname: body\n' >"$WORK/block.md"
+assert_equals "1" "$(skill_sha "$WORK/block.md" | wc -l | tr -d ' ')" "one digest for one file"
 assert_equals "a|One two: three|1.0" "$(skill_field "$WORK/block.md" name)|$(skill_field "$WORK/block.md" description)|$(skill_field "$WORK/block.md" version)" "a block, quotes, and neither an inner key nor the body"
 printf 'name: x\n' >"$WORK/none.md"
 assert_equals "" "$(skill_field "$WORK/none.md" name)" "a file without frontmatter has none"

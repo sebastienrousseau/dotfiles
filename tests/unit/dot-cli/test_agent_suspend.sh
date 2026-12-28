@@ -205,7 +205,7 @@ FILE="$(latest)"
 jq '.agents[].processes[].born = "another time"' "$FILE" >"$WORK/changed" && cat "$WORK/changed" >"$FILE"
 agent resume claude
 assert_equals "0|still" "$RC|$(counts "$WORK/one.own")" "none of them is woken"
-assert_contains "going on: 0" "$OUT" "it says none goes on"
+assert_contains "going on: 0, ended since: $(jq '[.agents[] | select(.agent == "claude").processes[] | select(.paused)] | length' "$FILE")" "$OUT" "it says none goes on, and how many are gone"
 RC=0
 (
   set --
@@ -228,6 +228,67 @@ agent suspend goose
 assert_equals "0" "$RC" "exit 0: $OUT"
 assert_equals "still" "$(counts "$WORK/three.own")" "it starts no more"
 assert_equals "0" "$(states "$THREE" | grep -c '[SR]' || true)" "none that it started runs"
+
+test_start "without_a_place_for_the_evidence_nothing_is_paused"
+mv "$S/dot/agent/incidents" "$WORK/incidents"
+: >"$S/dot/agent/incidents"
+agent suspend "$TWO"
+rm "$S/dot/agent/incidents"
+mv "$WORK/incidents" "$S/dot/agent/incidents"
+assert_equals "1|going" "$RC|$(counts "$WORK/two.own")" "exit 1, and the agent goes on"
+assert_contains "Cannot write the evidence" "$OUT" "it says why"
+
+# The functions on their own, with stand-ins for what they call. No signal
+# is sent here: kill is one that only writes down what it was asked.
+inside() {
+  (
+    ui_err() { echo "error: $*"; }
+    ui_ok() { :; }
+    ui_info() { :; }
+    kill() { echo "kill $*"; }
+    source "$REPO_ROOT/plugins/agent/libexec/incident.sh"
+    INC_KNOWN=" " INC_AGENTS="" INC_PROCS=""
+    eval "$1" 2>&1
+    echo "=$?"
+  )
+}
+
+test_start "only_a_process_known_by_number_and_start_gets_a_signal"
+assert_equals "kill -s STOP 77|=0" "$(inside '_inc_born() { echo then; }; _inc_signal STOP 77 then' | paste -sd'|' -)" "the one meant"
+for words in "1 then" "0 then" "-1 then" "x7 then" "77 later"; do
+  assert_equals "=1" "$(inside "_inc_born() { echo then; }; _inc_signal STOP $words")" "not $words"
+done
+assert_equals "=1" "$(inside '_inc_born() { :; }; _inc_signal STOP 77 ""')" "nor one with no start time"
+
+test_start "an_agent_that_cannot_be_recorded_is_not_stopped"
+assert_equals "=1" "$(inside '_inc_list() { :; }; _inc_new() { INC_FRESH="77	then"; }; _inc_record() { return 1; }; _inc_signal() { echo stopped; }; _inc_pause dir 77')" "it goes on"
+
+test_start "an_agent_that_never_stops_starting_others_is_a_failure"
+assert_equals "=1" "$(inside '_inc_list() { :; }; _inc_new() { INC_FRESH="77	then"; }; _inc_record() { :; }; _inc_signal() { :; }; _inc_pause dir 77' | tail -n 1)" "exit 1"
+out="$(inside '_inc_folder() { echo "$WORK/some"; }; _inc_list() { :; }; _inc_boxed() { :; }; _inc_cwd() { :; }; _inc_pause() { return 1; }
+  _agent_current_profile() { echo ask; }; dot_agent_session_log() { echo "logged $1 $3"; }
+  INC_TARGETS=("77	claude	then"); _inc_suspend ""')"
+assert_equals "logged suspend failed|=1" "$(paste -sd'|' - <<<"$out")" "and the log says so"
+
+test_start "what_still_runs_is_told_from_what_ended"
+# recorded: 1 runs on, 2 is stopped, 3 has ended, 4 dot did not stop, 5 is
+# another process with that number now
+assert_equals "101|=0" "$(inside '
+  _inc_born() { [[ "$1" != 105 ]] && echo then || echo later; }
+  for n in 101 102 103 105; do INC_PROCS+="9	$n	x	then	true"$'"'\\n'"'; done
+  INC_PROCS+="9	104	x	then	false"$'"'\\n'"'
+  _inc_running "$(printf "%s\t1\t%s\n" 101 S 102 T 104 S 105 S)"' | paste -sd'|' -)" "one of five"
+
+test_start "whether_it_runs_in_the_sandbox"
+LIST="$(printf '%s\t%s\tS\tthen\t%s\n' 10 1 bwrap 11 10 claude 12 1 codex)"
+export LIST
+assert_equals "true|=0" "$(inside 'uname() { echo Linux; }; _inc_boxed "$LIST" 11' | paste -sd'|' -)" "below bubblewrap it does"
+assert_equals "false|=0" "$(inside 'uname() { echo Linux; }; _inc_boxed "$LIST" 12' | paste -sd'|' -)" "elsewhere not"
+assert_equals "null|=0" "$(inside 'uname() { echo Darwin; }; _inc_boxed "$LIST" 11' | paste -sd'|' -)" "macOS does not say"
+
+test_start "the_evidence_is_replaced_whole_or_not_at_all"
+echo old >"$WORK/kept"
+assert_equals "=1|old" "$(inside ': | _inc_save "$WORK/kept"')|$(cat "$WORK/kept")" "nothing to write changes nothing"
 
 test_start "an_agent_cannot_pause_itself"
 # The command runs below this one, which would stop before it could write.
