@@ -188,7 +188,7 @@ _has_unmarked_match() {
   local line
   while IFS= read -r line; do
     [[ "$line" == *"gitleaks:allow"* ]] || return 0
-  done < <(LC_ALL=C grep -E "$1" "$2" 2>/dev/null || true)
+  done < <(LC_ALL=C grep -E -e "$1" -- "$2" 2>/dev/null || true)
   return 1
 }
 
