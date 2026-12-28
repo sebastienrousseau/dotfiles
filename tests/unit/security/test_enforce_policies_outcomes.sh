@@ -151,6 +151,23 @@ test_start "outside_git_private_files_are_still_found"
 mv "$FIX/.git" "$WORK/git-dir"
 policies "$ALL"
 assert_equals "1" "$RC" "exits 1"
-assert_contains "Sensitive file committed: $FIX/docs/.env" "$OUT" "an unpacked archive is searched with find"
+assert_contains "Sensitive file committed: docs/.env" "$OUT" "an unpacked archive is searched with find"
+
+# find printed absolute paths, and the checks put the root before them again:
+# every file looked missing, so the content and mode checks passed unseen.
+test_start "outside_git_every_check_reads_the_files"
+mv "$FIX/docs/.env" "$WORK/env-file"
+printf 'key AKIA%s\n' ABCDEFGHIJKLMNOP >"$FIX/docs/notes.md"
+chmod 666 "$FIX/good.sh"
+policies "$ALL" FAIL=shellcheck
+chmod 644 "$FIX/good.sh"
+printf 'notes\n' >"$FIX/docs/notes.md"
+assert_equals "1" "$RC" "exits 1"
+assert_contains "     docs/notes.md" "$OUT" "a credential"
+assert_contains "World-writable file: good.sh (666)" "$OUT" "a mode"
+assert_contains "ShellCheck errors in: good.sh" "$OUT" "a broken script"
+policies "$ALL"
+assert_equals "0" "$RC" "and a clean archive passes"
+mv "$WORK/git-dir" "$FIX/.git"
 
 print_summary

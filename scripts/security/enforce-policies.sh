@@ -113,24 +113,26 @@ check_dependencies() {
 # about the repository should examine the repository, so this asks git.
 #
 # Falls back to find when run outside a work tree (a tarball, say), with the
-# same exclusions spelled out rather than assumed.
+# same exclusions spelled out rather than assumed. Either way the paths are
+# relative to REPO_ROOT.
 repo_files() {
   local pattern="${1:-}"
-  if git -C "${REPO_ROOT}" rev-parse --is-inside-work-tree >/dev/null 2>&1; then
-    if [[ -n "$pattern" ]]; then
-      git -C "${REPO_ROOT}" ls-files -z -- "$pattern"
-    else
-      git -C "${REPO_ROOT}" ls-files -z
-    fi
+  if ! git -C "${REPO_ROOT}" rev-parse --is-inside-work-tree >/dev/null 2>&1; then
+    _found_files "${pattern:-*}"
+  elif [[ -n "$pattern" ]]; then
+    git -C "${REPO_ROOT}" ls-files -z -- "$pattern"
   else
-    if [[ -n "$pattern" ]]; then
-      find "${REPO_ROOT}" -name "$pattern" -type f \
-        -not -path "*/.git/*" -not -path "*/coverage/*" -not -path "*/node_modules/*" -print0
-    else
-      find "${REPO_ROOT}" -type f \
-        -not -path "*/.git/*" -not -path "*/coverage/*" -not -path "*/node_modules/*" -print0
-    fi
+    git -C "${REPO_ROOT}" ls-files -z
   fi
+}
+
+# _found_files <name-pattern>: the same list from find.
+_found_files() {
+  local file
+  while IFS= read -r -d '' file; do
+    printf '%s\0' "${file#"${REPO_ROOT}/"}"
+  done < <(find "${REPO_ROOT}" -name "$1" -type f \
+    -not -path "*/.git/*" -not -path "*/coverage/*" -not -path "*/node_modules/*" -print0)
 }
 
 # _scan_gitleaks: 1 when it finds something; a missing gitleaks is a skip.
