@@ -179,7 +179,10 @@ agent resume claude "$ONE" --dry-run
 assert_equals "0|still|1" "$RC|$(counts "$WORK/one.own")|$(grep -c "claude $ONE" <<<"$OUT")" "a dry run wakes nothing, and names an agent once"
 agent resume
 assert_equals "0|going|going" "$RC|$(counts "$WORK/one.own")|$(counts "$WORK/one.below")" "both workers count again"
-assert_contains "going on: $(jq '.agents[0].processes | length' "$FILE"), ended since: 0" "$OUT" "it says how many go on"
+# The agent, its shell and two workers go on; a worker's short sleep may have
+# ended just before its turn to be paused.
+read -r on ended <<<"$(sed -nE 's/.*going on: (-?[0-9]+), ended since: (-?[0-9]+).*/\1 \2/p' <<<"$OUT")"
+assert_true "[[ '$on' -ge 4 && '$ended' -ge 0 && $((on + ended)) == $(jq '.agents[0].processes | length' "$FILE") ]]" "it says how many go on ($on) and how many ended ($ended)"
 assert_equals "string" "$(jq -r '.agents[0].resumed | type' "$FILE")" "the evidence says when"
 agent resume
 assert_equals "0" "$RC" "nothing left"

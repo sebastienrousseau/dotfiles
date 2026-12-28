@@ -290,7 +290,12 @@ jobs:
             echo "/home/linuxbrew/.linuxbrew/bin" >> "$GITHUB_PATH"
             PATH="/home/linuxbrew/.linuxbrew/bin:$PATH"
           fi
-          brew install starship mise direnv zoxide fzf atuin
+          # Again after a while: a download that fails says nothing about speed.
+          for wait in 20 60 0; do
+            ! brew install starship mise direnv zoxide fzf atuin || break
+            ((wait > 0)) || exit 1
+            sleep "$wait"
+          done
 
       - name: Apply dotfiles
         run: |
