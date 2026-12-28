@@ -63,6 +63,26 @@ assert_equals "0" "$RC" "dot alone succeeds"
 assert_equals "Usage: dot <domain> [object] <verb> [args]" "$OUT" "and prints the usage it knows by itself"
 assert_equals "" "$ERR" "with no error"
 
+test_start "no_source_help_and_version"
+for topic in help --help -h; do
+  run_dot -- "$topic"
+  assert_equals "0|Usage: dot <domain> [object] <verb> [args]|" "$RC|$OUT|$ERR" "dot $topic prints the usage"
+done
+version="$(bash "$REPO_ROOT/bin/dot" --version)"
+run_dot -- version
+assert_equals "0|" "$RC|$ERR" "dot version succeeds"
+assert_contains ".dotfiles ${version#dot }" "$OUT" "with the version"
+run_dot -- version --json
+assert_equals "0|" "$RC|$(source_of)" "and with --json says there is no source"
+
+test_start "no_source_unknown_words"
+run_dot -- nope
+assert_equals "127||dot: 'dot nope' is not a command; run 'dot help'" "$RC|$OUT|$ERR" "a command is refused with one line"
+run_dot -- help nope
+assert_equals "64||dot: no help topic or command matches 'nope'" "$RC|$OUT|$ERR" "so is a help topic"
+run_dot -- version --help
+assert_equals "64||dot: no help topic or command matches 'version'" "$RC|$OUT|$ERR" "and help there is no table for"
+
 # ── where the source is looked for ──────────────────────────────────────
 
 test_start "source_from_the_environment"
@@ -128,7 +148,12 @@ assert_contains "dot version" "$OUT" "under its name"
 assert_contains "Summary" "$OUT" "with its summary"
 run_dot CHEZMOI_SOURCE_DIR="$C/src" -- help no-such-topic
 assert_equals "64" "$RC" "an unknown topic is a usage error"
-assert_contains "dot: no help topic or command matches 'no-such-topic'" "$ERR" "that names it"
+assert_equals "dot: no help topic or command matches 'no-such-topic'" "$ERR" "that names it, and nothing else"
+run_dot CHEZMOI_SOURCE_DIR="$C/src" -- version --help
+assert_equals "0|" "$RC|$ERR" "a command's --help is that topic"
+assert_contains "Show the installed dotfiles version." "$OUT" "from the help table"
+run_dot CHEZMOI_SOURCE_DIR="$C/src" -- nope
+assert_equals "127|dot: 'dot nope' is not a command; run 'dot help'" "$RC|$ERR" "an unknown command is refused with one line"
 
 test_start "a_missing_module_without_the_ui_library"
 run_dot CHEZMOI_SOURCE_DIR="$C/src" -- docs
@@ -151,7 +176,7 @@ test_start "colours_on_a_terminal_without_the_ui_library"
 if command -v script >/dev/null 2>&1; then
   run_dot_tty version
   assert_contains $'\033[38;5;42m✓\033[0m Version' "$OUT" "the check mark is green"
-  assert_contains $'\033[38;5;63mDotfiles Version\033[0m' "$OUT" "the heading is blue"
+  assert_contains $'\033[1m\033[38;5;63mDotfiles Version\033[0m' "$OUT" "the heading is bold and blue"
 else
   echo "  SKIP: script(1) is not installed"
 fi

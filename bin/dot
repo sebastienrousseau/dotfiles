@@ -133,6 +133,8 @@ else
     echo "dot: 'dot ${1:-}' is not a command; run 'dot help'" >&2
     exit 127
   }
+  _dot_user_command() { :; }
+  _dot_help_search() { return 1; }
   # Minimal fallback when source dir is not available (e.g. first install)
   # shellcheck disable=SC2034
   UI_COLOR=0
@@ -148,7 +150,7 @@ else
   ui_init() {
     if [[ -t 1 ]] && [[ -z "${NO_COLOR:-}" ]]; then
       UI_COLOR=1
-      BASH_BOLD=$'\033[1m'
+      BOLD=$'\033[1m'
       NORMAL=$'\033[0m'
       RED=$'\033[38;5;196m'
       GREEN=$'\033[38;5;42m'
@@ -235,8 +237,13 @@ show_version() {
 # source. _dot_data prints a table without forking, and stops at the first
 # failed write: where SIGPIPE is ignored (CI, git hooks) a reader that exits
 # early would otherwise get one "write error" per remaining line.
+# With no tables there are only the routes bin/dot runs by itself.
 _dot_data() {
   local line
+  if [[ ! -f "${_DOT_SRC:-.}/lib/dot/data/$1" ]]; then
+    [[ "$1" != routes.txt ]] || printf '%s\n' 'help|help' '--help|help' '-h|help' 'version|version'
+    return 0
+  fi
   while IFS= read -r line || [[ -n "$line" ]]; do
     printf '%s\n' "$line" 2>/dev/null || return 0
   done <"${_DOT_SRC:-.}/lib/dot/data/$1"
@@ -483,7 +490,7 @@ _has_help_flag() {
 _dot_set_route "$@"
 if [[ -n "$route" ]] && [[ "$route" != "help" ]] && [[ "$route" != "search" ]] &&
   _has_help_flag "$@"; then
-  exec bash "$_SOURCE_DIR/bin/dot" help "$COMMAND"
+  exec bash "${BASH_SOURCE[0]}" help "$COMMAND"
 fi
 
 # _dot_search TERM: `dot help <term>` for a term that is no spelling.
