@@ -2,9 +2,11 @@
 # SPDX-License-Identifier: Apache-2.0 OR MIT
 # Copyright (c) 2015-2026 Sebastien Rousseau
 # shellcheck disable=SC1090,SC1091
-# rebuild-themes.sh end to end in a sandbox: a copy of the script beside a
+# rebuild-themes.sh end to end in a sandbox: a link to the script beside a
 # fake extract-theme.py (prints a [themes.NAME] block; fails for bad-*), a
-# stub magick (two frames for dyn*), and a sandbox wallpaper directory.
+# stub magick (two frames for dyn*), and a sandbox wallpaper directory. The
+# script is run by its path in the repository, relative to the sandbox, so
+# the coverage runner counts the lines for the real file.
 set -uo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="${REPO_ROOT:-$(cd "$SCRIPT_DIR/../../.." && pwd)}"
@@ -26,6 +28,11 @@ if [[ -z "$REAL_BASH" ]]; then
 fi
 WORK="$(mktemp -d)"
 trap 'rm -rf "$WORK"' EXIT
+# The coverage runner's tracing, when it is on: env -i would drop it.
+COV_ENV=()
+for v in BASH_ENV PS4 COV_TRACE_FILE COV_ROOT; do
+  [[ -z "${!v:-}" ]] || COV_ENV+=("$v=${!v}")
+done
 # sysbin <dir> <tool...>: /usr/bin and /bin as links in <dir>, minus the
 # named tools, so a "without <tool>" case holds on machines that have it.
 sysbin() {
@@ -40,10 +47,10 @@ sysbin "$WORK/sysbin" magick
 # setup [wallpaper...]: fresh sandbox; W is its root.
 setup() {
   W="$WORK/c$((++N))"
-  mkdir -p "$W/home/.dotfiles/defaults/.chezmoidata" "$W/home/.dotfiles/defaults/.theme-manifest" "$W/home/Pictures/Wallpapers" "$W/s" "$W/stubs"
+  mkdir -p "$W/home/.dotfiles/defaults/.chezmoidata" "$W/home/.dotfiles/defaults/.theme-manifest" "$W/home/Pictures/Wallpapers" "$W/scripts/theme" "$W/stubs"
   echo defaults >"$W/home/.dotfiles/.chezmoiroot"
-  cp "$REPO_ROOT/scripts/theme/rebuild-themes.sh" "$REPO_ROOT/scripts/theme/fallback-themes.toml" "$W/s/"
-  cat >"$W/s/extract-theme.py" <<'PY'
+  ln -s "$REPO_ROOT/scripts/theme/rebuild-themes.sh" "$REPO_ROOT/scripts/theme/fallback-themes.toml" "$W/scripts/theme/"
+  cat >"$W/scripts/theme/extract-theme.py" <<'PY'
 import sys
 a = sys.argv[1:]
 name, src = a[a.index("--name") + 1], a[a.index("--source") + 1]
@@ -61,8 +68,8 @@ N=0
 
 # rt [args...]: run the sandboxed script; sets OUT and RC.
 rt() {
-  OUT="$(env -i HOME="$W/home" XDG_CACHE_HOME="$W/home/.cache" PATH="$W/stubs:$WORK/sysbin" \
-    TERM=dumb LANG=C.UTF-8 DOTFILES_THEME_SYSTEM=1 DOTFILES_THEME_SYSTEM_ROOT="$W/sys" "$REAL_BASH" "$W/s/rebuild-themes.sh" "$@" </dev/null 2>&1)"
+  OUT="$(cd "$W" && env -i ${COV_ENV[@]+"${COV_ENV[@]}"} HOME="$W/home" XDG_CACHE_HOME="$W/home/.cache" PATH="$W/stubs:${SYSBIN:-$WORK/sysbin}" \
+    TERM=dumb LANG=C.UTF-8 DOTFILES_THEME_SYSTEM=1 DOTFILES_THEME_SYSTEM_ROOT="$W/sys" "$REAL_BASH" scripts/theme/rebuild-themes.sh "$@" </dev/null 2>&1)"
   RC=$?
 }
 themes() { cat "$W/home/.dotfiles/defaults/.theme-manifest/themes.toml" 2>/dev/null; }
@@ -104,18 +111,18 @@ rt --force
 assert_contains "Results: 2 generated, 0 cached, 2 failed" "$OUT" "--force ignores the cache"
 
 test_start "rebuild_generator_change_invalidates_the_cache"
-printf '\n# changed\n' >>"$W/s/extract-theme.py"
+printf '\n# changed\n' >>"$W/scripts/theme/extract-theme.py"
 rt
 assert_equals "yes:yes" "$(has "$OUT" 'Generator changed'):$(has "$OUT" 'Results: 2 generated, 0 cached')" "a new generator rebuilds"
 
 test_start "rebuild_aaa_pass_change_invalidates_the_cache"
 rt
-printf '# v1\n' >"$W/s/aaa.py"
+printf '# v1\n' >"$W/scripts/theme/aaa.py"
 rt
 assert_equals "yes:yes" "$(has "$OUT" 'Generator changed'):$(has "$OUT" 'Results: 2 generated, 0 cached')" "a new AAA pass rebuilds"
 rt
 assert_contains "Results: 0 generated, 2 cached" "$OUT" "an unchanged AAA pass reuses the cache"
-printf '# v1\n' >"$W/s/apple.py"
+printf '# v1\n' >"$W/scripts/theme/apple.py"
 rt
 assert_contains "Results: 2 generated, 0 cached" "$OUT" "a new Apple colour table rebuilds"
 
@@ -268,7 +275,7 @@ assert_contains "invalid theme name" "$out" "and says why"
 # ── Dependencies, the cache, and the job limit ─────────────────────────────
 test_start "rebuild_without_the_extractor_is_an_error"
 setup ok.png
-rm "$W/s/extract-theme.py"
+rm "$W/scripts/theme/extract-theme.py"
 rt
 assert_equals "1:yes" "$RC:$(has "$OUT" 'extract-theme.py not found')" "a missing extractor stops the rebuild"
 
@@ -278,8 +285,8 @@ mkdir -p "$W/tools"
 for t in head tr basename find sort wc grep mkdir cat rm date awk dirname sed shasum sha256sum; do
   p="$(command -v "$t" 2>/dev/null)" && ln -s "$p" "$W/tools/$t"
 done
-OUT="$(env -i HOME="$W/home" XDG_CACHE_HOME="$W/home/.cache" PATH="$W/stubs:$W/tools" TERM=dumb \
-  "$REAL_BASH" "$W/s/rebuild-themes.sh" </dev/null 2>&1)"
+OUT="$(cd "$W" && env -i ${COV_ENV[@]+"${COV_ENV[@]}"} HOME="$W/home" XDG_CACHE_HOME="$W/home/.cache" PATH="$W/stubs:$W/tools" TERM=dumb \
+  "$REAL_BASH" scripts/theme/rebuild-themes.sh </dev/null 2>&1)"
 RC=$?
 assert_equals "1:yes" "$RC:$(has "$OUT" 'python3 required')" "python3 is required"
 
@@ -289,10 +296,43 @@ rt
 rt
 assert_equals "no:yes" "$(has "$OUT" 'Processing'):$(has "$OUT" '0 generated, 2 cached')" "nothing to do, nothing started"
 
+# The cache is trusted by a digest of the generator: shasum on macOS,
+# sha256sum on Linux, and never when the host has neither.
+sysbin "$WORK/nodigest" magick shasum sha256sum
+for tool in shasum sha256sum; do
+  test_start "rebuild_trusts_the_cache_by_${tool}"
+  setup ok.png
+  printf '#!/bin/sh\nfor f; do :; done\ncksum <"$f"\n' >"$W/stubs/$tool"
+  chmod +x "${W:?}/stubs/$tool"
+  SYSBIN="$WORK/nodigest" rt
+  SYSBIN="$WORK/nodigest" rt
+  assert_contains "Results: 0 generated, 2 cached" "$OUT" "an unchanged generator reuses the cache"
+  printf '\n# changed\n' >>"$W/scripts/theme/extract-theme.py"
+  SYSBIN="$WORK/nodigest" rt
+  assert_contains "Results: 2 generated, 0 cached" "$OUT" "a changed one rebuilds"
+done
+test_start "rebuild_without_a_digest_tool_never_trusts_the_cache"
+setup ok.png
+# The stand-in digest is the time; a clock that moves between the two runs.
+printf '#!/bin/sh\necho $$\n' >"$W/stubs/date"
+chmod +x "${W:?}/stubs/date"
+SYSBIN="$WORK/nodigest" rt
+SYSBIN="$WORK/nodigest" rt
+assert_contains "Results: 2 generated, 0 cached" "$OUT" "correct rather than fast"
+
+test_start "rebuild_counts_system_wallpapers_apart_from_custom_ones"
+setup own.png
+sys_os Linux
+mkdir -p "$W/sys/usr/share/backgrounds"
+printf i >"$W/sys/usr/share/backgrounds/shipped.png"
+rt
+assert_contains "Found: 1 system, 1 custom wallpapers (2 total → 4 light/dark themes)" "$OUT" "each wallpaper counts once"
+assert_equals "yes:yes" "$(has "$(themes)" '[themes.shipped-dark]'):$(has "$(themes)" '[themes.own-light]')" "both are themed"
+
 test_start "rebuild_runs_at_most_four_jobs_at_once"
 setup a.png b.png c.png d.png e.png f.png g.png h.png
 mkdir -p "$W/conc"
-cat >"$W/s/extract-theme.py" <<PY
+cat >"$W/scripts/theme/extract-theme.py" <<PY
 import os, sys, time
 d = "$W/conc"
 me = os.path.join(d, str(os.getpid()))

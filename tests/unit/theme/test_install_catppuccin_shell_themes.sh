@@ -18,6 +18,11 @@ WORK="$(mktemp -d "${TMPDIR:-/tmp}/catppuccin.XXXXXX")"
 trap 'rm -rf "$WORK"' EXIT
 dot_fixture_basebin "$WORK/base"
 mkdir -p "$WORK/stubs"
+# The coverage runner's tracing, when it is on: env -i would drop it.
+COV_ENV=()
+for v in BASH_ENV PS4 COV_TRACE_FILE COV_ROOT; do
+  [[ -z "${!v:-}" ]] || COV_ENV+=("$v=${!v}")
+done
 # git clone URL DIR: a tree with one shell theme.
 cat >"$WORK/stubs/git" <<'EOF'
 #!/bin/sh
@@ -33,7 +38,8 @@ install() {
   HOME_DIR="$(mktemp -d "$WORK/home.XXXXXX")"
   printf '#!/bin/sh\nprintf "%%s\\n" "%s"\n' "$1" >"$WORK/stubs/gnome-extensions"
   chmod +x "$WORK/stubs/gnome-extensions"
-  OUT="$(env -i HOME="$HOME_DIR" PATH="$WORK/stubs:$WORK/base" bash "$INSTALLER" shell 2>&1)" || true
+  OUT="$(env -i ${COV_ENV[@]+"${COV_ENV[@]}"} HOME="$HOME_DIR" \
+    PATH="$WORK/stubs:$WORK/base" bash "$INSTALLER" shell 2>&1)" || true
 }
 
 test_start "user_themes_present_no_warning"

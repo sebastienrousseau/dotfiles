@@ -90,6 +90,7 @@ mkstub() {
 mkstub dot-theme-sync <<'EOF'
 printf '%s\n' "$*" >>"$CALLS/sync"
 echo "theme-sync $*"
+[[ "$*" != "${FAKE_SYNC_FAIL:-}" ]] || exit 1
 exit "${FAKE_SYNC_RC:-0}"
 EOF
 mkstub uname <<'EOF'
@@ -339,6 +340,28 @@ rc="$(FAKE_SYNC_RC=1 sw preview maui-light)"
 assert_equals "1" "$rc" "a failed preview exits 1"
 assert_file_contains "$ERR" "apply failed" "the failure is reported"
 assert_equals "--force bloom-dark" "$(last_sync)" "the previous theme is restored"
+
+# The first call fails and the second works: the revert itself succeeds.
+test_start "preview_fails_even_when_the_revert_works"
+set_theme_to bloom-dark
+reset_calls
+rc="$(FAKE_SYNC_FAIL="--force maui-light" sw preview maui-light)"
+assert_equals "1" "$rc" "the preview is still a failure"
+assert_equals "--force maui-light
+--force bloom-dark" "$(cat "$CALLS/sync")" "one apply, one revert"
+
+# ===========================================================================
+# family
+# ===========================================================================
+test_start "family_goes_to_the_next_one_in_the_same_mode"
+set_theme_to bloom-light light
+reset_calls
+rc="$(sw family)"
+assert_equals "0:maui-light" "$rc:$(last_sync)" "a manual light theme stays light and manual"
+set_theme_to maui-dark auto
+reset_calls
+rc="$(sw family)"
+assert_equals "0:bloom-dark --auto" "$rc:$(last_sync)" "the last family wraps to the first, and auto is kept"
 
 # ===========================================================================
 # random

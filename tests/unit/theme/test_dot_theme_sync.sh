@@ -241,6 +241,12 @@ TOML
 # Helpers
 # ---------------------------------------------------------------------------
 EXTRA_ENV=()
+# `env -i` keeps the host out; the coverage runner's trace variables, when
+# set, still go through so its runs are measured.
+COV_ENV=()
+for v in BASH_ENV PS4 COV_TRACE_FILE COV_ROOT; do
+  [[ -z "${!v:-}" ]] || COV_ENV+=("$v=${!v}")
+done
 reset_calls() {
   rm -rf "$CALLS"
   mkdir -p "$CALLS"
@@ -265,6 +271,7 @@ run_sync() { # <platform> [args...]
     XDG_CONFIG_HOME="$XDG_CONFIG_HOME" XDG_STATE_HOME="$XDG_STATE_HOME" \
     XDG_RUNTIME_DIR="$WORK/run" TMPDIR="$WORK/tmp" LANG=C LC_ALL=C \
     CHEZMOI_SOURCE_DIR="$SRC" DOT_THEME_LOCK_ROOT="$WORK/lock" CALLS="$CALLS" \
+    ${COV_ENV[@]+"${COV_ENV[@]}"} \
     ${EXTRA_ENV[@]+"${EXTRA_ENV[@]}"} \
     "$REAL_BASH" "$SCRIPT_FILE" "$@" >"$OUT" 2>"$ERR"
 }
@@ -278,6 +285,7 @@ run_fn() { # <platform> [shell]
     XDG_CONFIG_HOME="$XDG_CONFIG_HOME" XDG_STATE_HOME="$XDG_STATE_HOME" \
     XDG_RUNTIME_DIR="$WORK/run" TMPDIR="$WORK/tmp" LANG=C LC_ALL=C \
     CHEZMOI_SOURCE_DIR="$SRC" DOT_THEME_LOCK_ROOT="$WORK/lock" CALLS="$CALLS" \
+    ${COV_ENV[@]+"${COV_ENV[@]}"} \
     ${EXTRA_ENV[@]+"${EXTRA_ENV[@]}"} \
     "$shell" -c 'source "$1"; source "$2"' _ "$SCRIPT_FILE" "$WORK/case.sh" >"$OUT" 2>"$ERR"
 }
