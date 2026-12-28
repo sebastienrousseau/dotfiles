@@ -1,10 +1,11 @@
 # Global Code Repositories Standard & Conventions
 
-Mandatory across all repositories from `https://github.com/sebastienrousseau` and all portfolio workspaces under `~/Code` (`Public/`, `Private/`, `Work/`, `Forks/`).
+Mandatory across all repositories from `https://github.com/sebastienrousseau`, `https://github.com/beonux`, and all portfolio workspaces under `~/Code` (`Public/`, `Private/`, `Work/`, `Forks/`).
 
 The authoritative sources of truth are:
 
 - [`~/Code/AGENTS.md`](AGENTS.md): Code Repositories Standard
+- [`~/Code/DIAGRAM-STANDARD.md`](DIAGRAM-STANDARD.md): Diagram Standard
 - [`~/Code/IMPLEMENTATION-PLAN-TEMPLATE.md`](IMPLEMENTATION-PLAN-TEMPLATE.md): Implementation Plan Standard
 - [`~/Code/MCP-SERVER-STANDARD.md`](MCP-SERVER-STANDARD.md): MCP Server Standard
 - [`~/Code/PR-TEMPLATE.md`](PR-TEMPLATE.md): Pull Request Specification
