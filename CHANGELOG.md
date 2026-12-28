@@ -75,7 +75,7 @@ This file documents all notable changes to this project. The format follows [Kee
 - `dot system settings apply` keeps all it sets for the next boot. It left out the swappiness and the TCP buffers, and kept the wrong cache pressure for servers.
 - The security score no longer counts `ufw` as on when it is only installed.
 - `dot security disk show` looks at the disk below the system and your home. Any encrypted disk was enough before. It exits 2 when it cannot tell.
-- `dot config setup` offered secret providers that do not exist.
+- `scripts/ops/setup.sh` offered secret providers that do not exist.
 - `dot theme set` also switches `.zshrc` and `.gitconfig`, unless you changed them. They kept the old theme, and `dot doctor` reported a failure until the next sync.
 - `dot status`, `dot diff`, `dot config apply` and `dot sync` work on Windows without `uname`.
 - The installer names the settings for your git identity that a sync keeps. It named `git config --global`, whose result the next apply removed.

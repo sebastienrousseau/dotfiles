@@ -441,6 +441,12 @@ new_home nofonts
 FAKE_FC_LIST="/usr/share/fonts/DejaVuSans.ttf" run_health "$FULL_BIN"
 assert_file_contains "$OUT" "Not installed" "no Nerd Font found warns"
 
+test_start "a_folder_of_other_fonts_is_not_a_nerd_font"
+new_home otherfonts
+mkdir -p "$SANDBOX_HOME/Library/Fonts"
+FAKE_FC_LIST="/usr/share/fonts/DejaVuSans.ttf" run_health "$FULL_BIN" --json
+assert_file_contains "$OUT" '"check":"Nerd Font available","status":"warn"' "an empty ~/Library/Fonts holds none"
+
 test_start "nerd_font_detected_from_the_xdg_font_directory"
 # fc-list finds nothing, so detection has to fall through to the on-disk
 # font directories.

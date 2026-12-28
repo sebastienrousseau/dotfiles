@@ -159,6 +159,12 @@ g checkout -q v1.0.0
 verify v2.0.0
 assert_not_equals "0" "$?" "a good signature, on v1.0.0"
 
+test_start "real_git_rejects_a_checkout_without_a_head"
+g symbolic-ref HEAD refs/heads/not-there
+verify v1.0.0
+assert_not_equals "0" "$?" "a good tag, but nothing says what is checked out"
+g checkout -q v1.0.0
+
 test_start "real_git_default_signers_reject_a_foreign_key"
 (source "$REPO_ROOT/install.sh" >/dev/null 2>&1 && g checkout -q v1.0.0 && verify_release_tag "$R/repo" v1.0.0)
 assert_not_equals "0" "$?" "the embedded signers do not trust the throwaway key"
