@@ -310,6 +310,7 @@ does not exist.
 | `pre-commit.yml` | Pre-Commit | `pre-commit run --all-files --config config/pre-commit-config.yaml` | unrestricted | — |
 | `regression-trace-audit.yml` | audit | `bash tools/ci/check-regression-traceability.sh` | unrestricted | — |
 | `release-attestation-check.yml` | Verify last release has full attestation bundle | none: checks a published release's attestations | unrestricted | — |
+| `release-attestation-check.yml` | Verify the family is released at one version | `python3 tools/release/check-family.py` | unrestricted | — |
 | `release-distribute-aur.yml` | Distribute AUR Package | none: publishes to the AUR on release | allow-listed | `AUR_SSH_KEY` |
 | `release-distribute-homebrew.yml` | Distribute Homebrew Formula | none: opens the tap pull request on release | allow-listed | `TAP_PUSH_TOKEN` |
 | `release-distribute-scoop.yml` | Distribute Scoop Manifest | none: updates the bucket on release | allow-listed | `TAP_PUSH_TOKEN` |

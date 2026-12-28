@@ -16,12 +16,22 @@ release in three steps:
 git tag -s vX.Y.Z -m "dotfiles vX.Y.Z"
 git push origin vX.Y.Z
 
-# 2. A draft release, filled with every file and its signed manifest
-tools/release/publish-release.sh vX.Y.Z NOTES.md
+# 2. Create the Release from that tag. --verify-tag aborts if the tag
+#    is not already on the remote, so gh never creates a tag itself.
+gh release create vX.Y.Z --verify-tag --title "dotfiles X.Y.Z" --notes-file NOTES.md
 
-# 3. Read the draft on GitHub, then make it public
-tools/release/publish-release.sh --publish vX.Y.Z
+# 3. Release dot-top and dotfiles.github.io at the same version (ADR-021),
+#    then check that they and the install command on dotfiles.io are there.
+python3 tools/release/check-family.py --version X.Y.Z
 ```
+
+Step 3 is easy to miss: no workflow here can release another repository,
+and from v0.2.568 to v0.2.575 nobody did, so dotfiles.io went on
+installing v0.2.567. `check-family.py` reads public pages and changes
+nothing. It exits 1 and names each member that is not at the version, or
+2 when one could not be read. The `family` job of
+`release-attestation-check.yml` runs it every Monday without
+`--version`; there a member may be a release behind for a day.
 
 The tag push runs `verify-tag-signature.yml`, which fails if the tag is
 lightweight or unsigned.
@@ -40,24 +50,31 @@ list. Do not create a release any other way: nothing would fill it.
                   ▼
    publish-release.sh <tag> <notes>        draft release    (you)
                   │
-                  ├── release-package-dot.yml → archives, installer,
-                  │                             helpers, SBOM, bundles
-                  ├── manual-publish.yml      → manual bundle + SHA256SUMS
-                  ▼   both finished
-                  ├── security-release.yml    → SPDX SBOM + SLSA provenance
-                  │                           → ALL_SHA256SUMS over every
-                  │                             file, signed, then verified
-                  ▼
-   publish-release.sh --publish <tag>      public release   (you)
-                  │
-                  └── on: release.published
-                          ├── release-distribute-*.yml  → Homebrew, Scoop, AUR
-                          ├── npm-publish.yml           → npm, GitHub Packages
-                          ├── release-install-smoke.yml → clean install
-                          └── release-notes-audit.yml   → title and checksums
-
-   release-attestation-check.yml: Mondays and on demand, opens an
-   issue when a release lacks its signed files
+         ├── on: release.created
+         │       └── release-package-dot.yml
+         │           → dot-VERSION.{tar.gz,zip} + installer,
+         │             sigstore bundles, CycloneDX SBOM, checksums
+         │
+         └── on: release.published
+                 │
+                 ├──────────────────────┬───────────────────────────┐
+                 ▼                      ▼                           ▼
+   ┌───────────────────────────┐ ┌──────────────────────┐ ┌───────────────────────┐
+   │ release-distribute-*.yml  │ │ security-release.yml │ │ manual-publish.yml    │
+   │  homebrew → tap PR        │ │ → SPDX SBOM + sig    │ │ → manual bundle +     │
+   │  scoop    → bucket PR     │ │ → SLSA provenance    │ │   SHA256SUMS          │
+   │  aur      → AUR push      │ │ → ALL_SHA256SUMS     │ ├───────────────────────┤
+   ├───────────────────────────┤ │   + sig + cert       │ │ npm-publish.yml       │
+   │ release-install-smoke.yml │ │ → verify full bundle │ │ → npm + GitHub        │
+   │  clean install, Linux+mac │ └──────────────────────┘ │   Packages            │
+   └───────────────────────────┘                          └───────────────────────┘
+                 │
+                 ▼
+        ┌─────────────────────────────┐
+        │  release-attestation-check  │ (Mondays + on demand)
+        │  → opens issue if missing   │
+        │  → fails if family is apart │
+        └─────────────────────────────┘
 ```
 
 ## Workflows
@@ -76,7 +93,7 @@ list. Do not create a release any other way: nothing would fill it.
 | `release-distribute-scoop.yml` | `release.published`, dispatch | Hash `dot-VERSION.zip`, rewrite `pkg/scoop/dot.json` via jq (both 64bit + arm64 point at same zip), PR to `sebastienrousseau/scoop-bucket`. | One PR on the bucket repo. |
 | `release-distribute-aur.yml` | `release.published`, dispatch | Hash `dot-VERSION.tar.gz`, rewrite `pkgver` + `sha256sums` in `pkg/aur/PKGBUILD`, regenerate `.SRCINFO` via dockerised `makepkg`, push to `ssh://aur@aur.archlinux.org/dot-cli-git.git`. | One commit on AUR. |
 | `release-install-smoke.yml` | `release.published`, dispatch | On `ubuntu-latest` and `macos-15`: download `dot-VERSION.tar.gz`, `gh attestation verify` it, then `make smoke`, `make install` into an empty prefix, run `dot version`, and `make uninstall`. | Pass or fail. |
-| `release-attestation-check.yml` | weekly cron (Monday 07:00 UTC) + dispatch | Verify the latest (or given) release carries the SBOM bundle and the signed manifest: `dotfiles-sbom.spdx.json` + `.sig` + `.pem` + `.intoto.jsonl`, `ALL_SHA256SUMS` + `.sig` + `.pem`. It does not check the package assets or their sigstore bundles. | Opens or comments on a tracking issue. |
+| `release-attestation-check.yml` | weekly cron (Monday 07:00 UTC) + dispatch | Verify the latest (or given) release carries the SBOM bundle and the signed manifest: `dotfiles-sbom.spdx.json` + `.sig` + `.pem` + `.intoto.jsonl`, `ALL_SHA256SUMS` + `.sig` + `.pem`. It does not check the package assets or their sigstore bundles. The `family` job compares the releases of dot-top and dotfiles.github.io, and the version dotfiles.io installs, with dotfiles' own. | Opens or comments on a tracking issue for a missing asset; fails when the family is apart. |
 
 ## Order and readiness
 

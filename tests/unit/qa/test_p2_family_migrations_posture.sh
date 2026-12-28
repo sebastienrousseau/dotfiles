@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: Apache-2.0 OR MIT
 # Copyright (c) 2015-2026 Sebastien Rousseau
-# Unit tests for P2.3 (family release driver), P2.6 (numbered migrations).
+# Unit tests for P2.6 (numbered migrations).
 # shellcheck disable=SC1090,SC1091,SC2034
 set -euo pipefail
 
@@ -12,42 +12,7 @@ source "$REPO_ROOT/tests/framework/assertions.sh"
 WORK="$(mktemp -d "${TMPDIR:-/tmp}/p2-wave7.XXXXXX")"
 trap 'rm -rf "$WORK"' EXIT
 
-# 1. P2.3: Family release preflight driver
-test_start "p2_3_family_release_preflight_validates_members_and_dirty_trees"
-for m in dotfiles dot-top dotfiles.github.io; do
-  mkdir -p "$WORK/fam/$m"
-  git -C "$WORK/fam/$m" init -q
-  git -C "$WORK/fam/$m" config user.email "test@example.invalid"
-  git -C "$WORK/fam/$m" config user.name "Test"
-  printf 'v\n' >"$WORK/fam/$m/README.md"
-  git -C "$WORK/fam/$m" add README.md
-  git -C "$WORK/fam/$m" commit -q --no-gpg-sign --no-verify -m "init"
-done
-
-out="$(bash "$REPO_ROOT/tools/release/family-release.sh" --version 0.2.571 --workspace "$WORK/fam" --dry-run 2>&1)"
-assert_equals 0 $? "clean family workspace passes preflight"
-assert_contains "READY for v0.2.571" "$out" "reports READY for target version"
-
-# Dirty member fails preflight
-printf 'dirty\n' >>"$WORK/fam/dot-top/README.md"
-rc=0
-bash "$REPO_ROOT/tools/release/family-release.sh" --version 0.2.571 --workspace "$WORK/fam" --dry-run >/dev/null 2>&1 || rc=$?
-assert_equals 1 "$rc" "dirty member fails preflight"
-
-# Missing member fails preflight
-rc=0
-bash "$REPO_ROOT/tools/release/family-release.sh" --version 0.2.571 --workspace "$WORK/fam" --members "dotfiles missing-repo" >/dev/null 2>&1 || rc=$?
-assert_equals 1 "$rc" "missing member fails preflight"
-
-# Invalid version (including leading 'v') or unknown flag exits 2
-rc=0
-bash "$REPO_ROOT/tools/release/family-release.sh" --version "v0.2.571" >/dev/null 2>&1 || rc=$?
-assert_equals 2 "$rc" "leading v version exits 2"
-rc=0
-bash "$REPO_ROOT/tools/release/family-release.sh" --bogus >/dev/null 2>&1 || rc=$?
-assert_equals 2 "$rc" "unknown flag exits 2"
-
-# 2. P2.6: Numbered run-once migrations with idempotency and rollback
+# P2.6: Numbered run-once migrations with idempotency and rollback
 test_start "p2_6_migrations_apply_idempotent_and_rollback"
 export XDG_STATE_HOME="$WORK/mig-state"
 source "$REPO_ROOT/lib/dot/migrations.sh"

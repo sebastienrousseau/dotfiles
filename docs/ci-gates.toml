@@ -184,6 +184,9 @@ local = "bash tools/ci/check-regression-traceability.sh"
 [workflows."release-attestation-check.yml"]
 local = "none: checks a published release's attestations"
 
+[workflows."release-attestation-check.yml".jobs]
+family = "python3 tools/release/check-family.py"
+
 [workflows."release-distribute-aur.yml"]
 local = "none: publishes to the AUR on release"
 

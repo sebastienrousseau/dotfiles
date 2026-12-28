@@ -9,6 +9,10 @@ name: Release Attestation Check
 # might pass even when an asset upload silently fails (network blip,
 # rate limit, etc). This is the after-the-fact integrity check that
 # catches drift between intent and reality.
+#
+# The family job asks the next question (ADR-021): did dot-top, the site's
+# repository and the install command on dotfiles.io reach the release too?
+# dotfiles cannot release them, so nothing here would notice otherwise.
 
 on:
   schedule:
@@ -134,3 +138,34 @@ jobs:
           else
             gh issue create --repo "$REPO" --title "$title" --body "$body" --label "type:security,priority:high"
           fi
+
+  family:
+    name: Verify the family is released at one version
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - name: Harden runner (audit mode)
+        uses: step-security/harden-runner@2729a7c62761011636927c1fdd6ae297c79cf96c # v2.24.1
+        with:
+          egress-policy: audit
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Compare the published releases and the site
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          rc=0
+          report="$(python3 tools/release/check-family.py 2>&1)" || rc=$?
+          printf '%s\n' "$report"
+          {
+            echo "## The family's published releases"
+            printf '~~~text\n%s\n~~~\n' "$report"
+          } >>"$GITHUB_STEP_SUMMARY"
+          [[ "$rc" -eq 0 ]] || echo "::error::the family is not released at one version (docs/operations/RELEASE_PIPELINE.md, step 3)"
+          exit "$rc"

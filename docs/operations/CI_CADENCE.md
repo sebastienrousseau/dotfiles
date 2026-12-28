@@ -64,7 +64,7 @@ trigger is path-filtered.
 | `policy-bundle-release.yml` | dispatch | — | Manual only: packages a policy bundle at a given version. |
 | `pre-commit.yml` | PR, push `main`, merge queue | — | The pre-commit hooks, in CI. |
 | `regression-trace-audit.yml` | schedule + dispatch | Mon 05:00 (weekly) | Checks every `# Regression for: GH-NNN` reference still resolves to a real issue; runs after Dependabot. |
-| `release-attestation-check.yml` | schedule + dispatch | Mon 07:00 (weekly) | Checks the latest Release still carries its attestation bundle. |
+| `release-attestation-check.yml` | schedule + dispatch | Mon 07:00 (weekly) | Checks the latest Release still carries its attestation bundle, and that dot-top, dotfiles.github.io and dotfiles.io are at the same release. |
 | `release-distribute-aur.yml`, `-homebrew.yml`, `-scoop.yml` | release published, dispatch | — | Publish each Release to its channel. |
 | `release-install-smoke.yml` | release published, dispatch | — | Clean install of each published Release. |
 | `release-package-dot.yml` | dispatch | — | Builds the release archives; never scheduled. |
