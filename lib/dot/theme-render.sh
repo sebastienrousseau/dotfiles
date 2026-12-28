@@ -28,11 +28,19 @@ _theme_chezmoi_apply() {
 # `chezmoi managed` list) that exists (niri has its own step), or the palette
 # contract, applied even before it first exists because the AI theme adapter
 # reads it next. A file left behind after .chezmoiignore dropped it (waybar on
-# macOS) exists but is unmanaged, and chezmoi rejects it.
+# macOS) exists but is unmanaged, and chezmoi rejects it. A .zshrc or
+# .gitconfig somebody changed stays as it is: those hold more than the theme.
 _theme_chezmoi_target() {
   _theme_target_adapter "$1"
+  case "$1" in */.zshrc | */.gitconfig) _theme_unedited "$1" || return 1 ;; esac
   [[ "$THEME_TARGET_ADAPTER" == chezmoi && "$1" != "$HOME/.config/niri/config.kdl" &&
     (-f "$1" || "$1" == "$PALETTE_FILE") && $'\n'"$2"$'\n' == *$'\n'"$1"$'\n'* ]]
+}
+
+# _theme_unedited FILE: FILE is as chezmoi last wrote it: the first column of
+# its status is empty, whatever the new theme changes in it.
+_theme_unedited() {
+  [[ "$(chezmoi status "$1" 2>/dev/null || true)" != [MAD]* ]]
 }
 
 # _theme_valid_targets: THEME_VALID_TARGETS, the transaction's targets the
