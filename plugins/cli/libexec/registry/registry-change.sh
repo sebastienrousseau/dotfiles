@@ -231,6 +231,13 @@ _registry_update_save() {
   done <<<"$1"
 }
 
+## _registry_update_put_back <store> <target> — the saved file, if the one
+## there is not it.
+_registry_update_put_back() {
+  cmp -s "$1/$2" "$HOME/$2" && return 0
+  mkdir -p "$HOME/$(dirname "$2")" && rm -f -- "${HOME:?}/$2" && cp -pP "$1/$2" "$HOME/$2"
+}
+
 ## _registry_update_undo <store> — $HOME and the module's folder as they were.
 _registry_update_undo() {
   local target rc=0
@@ -238,8 +245,7 @@ _registry_update_undo() {
     rm -f -- "${HOME:?}/$target" || rc=1
   done <"$1.new"
   while IFS= read -r target; do
-    cmp -s "$1/$target" "$HOME/$target" && continue
-    { mkdir -p "$HOME/$(dirname "$target")" && rm -f -- "${HOME:?}/$target" && cp -pP "$1/$target" "$HOME/$target"; } || rc=1
+    _registry_update_put_back "$1" "$target" || rc=1
   done < <(cd "$1" && find . ! -type d | sed 's|^\./||')
   if [[ -d "$_CHANGE_OLD" ]]; then
     { rm -rf -- "${_CHANGE_FOLDER:?}" && mv "$_CHANGE_OLD" "$_CHANGE_FOLDER"; } || rc=1
@@ -247,23 +253,30 @@ _registry_update_undo() {
   return "$rc"
 }
 
-## _registry_update_files <new root> <new targets> <old targets> <scratch> —
-## write the new version's files, but for those kept, and drop the files it
-## no longer has.
-_registry_update_files() {
+## _registry_update_write <new root> <scratch> — write the new version's
+## files, but for those kept, and see that they are there.
+_registry_update_write() {
   local rel target
-  cp -R "$1" "$4/apply" || return 1
+  cp -R "$1" "$2/apply" || return 1
   while IFS=$'\t' read -r rel target; do
-    ! _registry_has_line "$_CHANGE_KEEP" "$target" || rm -f -- "${4:?}/apply/$rel" || return 1
+    ! _registry_has_line "$_CHANGE_KEEP" "$target" || rm -f -- "${2:?}/apply/$rel" || return 1
   done < <(_registry_module_targets "$1")
-  _registry_apply "$4/apply" "$4" || return 1
+  _registry_apply "$2/apply" "$2" || return 1
   while IFS= read -r target; do
-    _registry_has_line "$2" "$target" || _registry_has_line "$_CHANGE_KEEP" "$target" ||
-      _registry_shared "$_CHANGE_NAME" "$target" || rm -f -- "${HOME:?}/$target" || return 1
-  done <<<"$3"
-  while IFS=$'\t' read -r rel target; do
-    _registry_has_line "$_CHANGE_KEEP" "$target" || cmp -s "$1/$rel" "$HOME/$target" || return 1
-  done < <(_registry_module_targets "$1")
+    [[ -z "$target" ]] || _registry_has_line "$_CHANGE_KEEP" "$target" || return 1
+  done <<<"$(_registry_change_edited "$1")"
+}
+
+## _registry_update_drop <new targets> <old targets> — delete the files the
+## new version no longer has, but for those kept or another module's.
+_registry_update_drop() {
+  local target
+  while IFS= read -r target; do
+    if _registry_has_line "$1"$'\n'"$_CHANGE_KEEP" "$target" || _registry_shared "$_CHANGE_NAME" "$target"; then
+      continue
+    fi
+    rm -f -- "${HOME:?}/$target" || return 1
+  done <<<"$2"
 }
 
 ## _registry_update_swap <metadata> <new root> <scratch> — put the new
@@ -271,7 +284,7 @@ _registry_update_files() {
 _registry_update_swap() {
   local staged="$_CHANGE_NEW" version
   version="$(jq -r '.version' <<<"$1")"
-  { rm -rf -- "${staged:?}" && mkdir -p "$staged"; } || return 1
+  { rm -rf -- "${staged:?}" "${_CHANGE_OLD:?}" && mkdir -p "$staged"; } || return 1
   _registry_installed_record "$1" "$2" >"$staged/installed.json" || return 1
   cp -R "$2" "$staged/$version" || return 1
   _registry_keep_proof "$3/module.tar.gz" "$staged" || return 1
@@ -309,6 +322,34 @@ _registry_update_preview() {
   done <<<"$_CHANGE_KEEP"
 }
 
+## _registry_update_apply <metadata> <new targets> <old targets> <scratch> —
+## from here to its end the EXIT trap undoes what was done.
+_registry_update_apply() {
+  _registry_update_save "$3"$'\n'"$2" "$4/saved" || return 1
+  _CHANGE_STATE=changing
+  _registry_update_write "$_REGISTRY_MODULE_ROOT" "$4" || return 1
+  _registry_update_drop "$2" "$3" || return 1
+  _registry_update_swap "$1" "$_REGISTRY_MODULE_ROOT" "$4" || return 1
+  _CHANGE_STATE=changed
+}
+
+## _registry_update_to <name> <version> <metadata> <scratch> — fetch, preview
+## and, with --yes, apply.
+_registry_update_to() {
+  local old new
+  _registry_update_fetch "$@" || return $?
+  old="$(_registry_change_targets "$_CHANGE_ROOT")" || return $?
+  new="$(_registry_change_targets "$_REGISTRY_MODULE_ROOT")" || return $?
+  ! _registry_update_clash "$_REGISTRY_MODULE_ROOT" "$old" || return 1
+  _registry_update_preview "$4/module.tar.gz" "$_REGISTRY_MODULE_ROOT" "$new" "$old"
+  if [[ "$_CHANGE_YES" != 1 ]]; then
+    ui_info "Preview only" "v$_CHANGE_VERSION to v$2; rerun with --yes to update"
+    return 0
+  fi
+  _registry_update_apply "$3" "$new" "$old" "$4" || return $?
+  ui_ok "Updated" "$1 from v$_CHANGE_VERSION to v$2"
+}
+
 ## _registry_update_module <name> — in a subshell, so its trap is its own.
 _registry_update_module() (
   _CHANGE_NAME="$1" _CHANGE_STATE=reading
@@ -319,21 +360,7 @@ _registry_update_module() (
   _registry_update_intact "$1" || return $?
   tmp="$(mktemp -d -t dot-registry.XXXXXX)" || return $?
   trap '_registry_update_end "$tmp"' EXIT
-  _registry_update_fetch "$1" "$version" "$metadata" "$tmp" || return $?
-  old="$(_registry_change_targets "$_CHANGE_ROOT")" || return $?
-  new="$(_registry_change_targets "$_REGISTRY_MODULE_ROOT")" || return $?
-  ! _registry_update_clash "$_REGISTRY_MODULE_ROOT" "$old" || return 1
-  _registry_update_preview "$tmp/module.tar.gz" "$_REGISTRY_MODULE_ROOT" "$new" "$old"
-  if [[ "$_CHANGE_YES" != 1 ]]; then
-    ui_info "Preview only" "v$_CHANGE_VERSION to v$version; rerun with --yes to update"
-    return 0
-  fi
-  _registry_update_save "$old"$'\n'"$new" "$tmp/saved" || return $?
-  _CHANGE_STATE=changing
-  _registry_update_files "$_REGISTRY_MODULE_ROOT" "$new" "$old" "$tmp" &&
-    _registry_update_swap "$metadata" "$_REGISTRY_MODULE_ROOT" "$tmp" || return $?
-  _CHANGE_STATE=changed
-  ui_ok "Updated" "$1 from v$_CHANGE_VERSION to v$version"
+  _registry_update_to "$1" "$version" "$metadata" "$tmp"
 )
 
 _registry_update() {

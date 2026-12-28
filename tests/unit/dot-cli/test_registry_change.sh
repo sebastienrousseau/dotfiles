@@ -101,6 +101,12 @@ test_start "an_update_that_fails_keeps_the_old_version"
 touch "$WORK/break"
 fails "chezmoi stops half-way" "is back as it was"
 rm -f "${WORK:?}/break"
+sandbox_stub mv <<'EOF'
+case "$1" in */.tool.new) exit 1 ;; esac
+exec "$WORK/base/mv" "$@"
+EOF
+fails "the last step, the new record, fails" "is back as it was"
+sandbox_unstub mv
 cp "$INDEX" "$WORK/good"
 jq '.modules[0].sha256 = ("0" * 64)' "$WORK/good" >"$INDEX"
 rm -rf "${SANDBOX_HOME:?}/.cache"
