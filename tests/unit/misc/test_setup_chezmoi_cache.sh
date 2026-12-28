@@ -67,6 +67,27 @@ for name, output, status, reinstall in cases:
         print(("PASS " if passed else "FAIL ") + name)
         if not passed:
             print(result.stdout + result.stderr)
+
+# The folder has to be one that PowerShell and actions/cache can read: on
+# Windows, Git Bash's own spelling of it (/c/Users/...) is not.
+resolve = action.split("    - name: Resolve install version\n", 1)[1].split("    - name:", 1)[0]
+resolve = textwrap.dedent(resolve.split("      run: |\n", 1)[1])
+resolve = resolve.replace("${{ inputs.version }}", "2.47.1").replace("${{ inputs.bin-dir }}", "~/.local/bin")
+for name, windows, expected in [
+    ("unix-folder", False, "bin_dir=/c/Users/me/.local/bin\npath=/c/Users/me/.local/bin/chezmoi\n"),
+    ("windows-folder", True, "bin_dir=C:/Users/me/.local/bin\npath=C:/Users/me/.local/bin/chezmoi.exe\n"),
+]:
+    with tempfile.TemporaryDirectory(prefix="dot-chezmoi-cache-") as temporary:
+        fixture = Path(temporary)
+        if windows:
+            cygpath = fixture / "cygpath"
+            cygpath.write_text('#!/bin/sh\n[ "$1" = -m ] && echo "C:${2#/c}"\n')
+            cygpath.chmod(0o755)
+        env = dict(HOME="/c/Users/me", PATH=f"{fixture}:/usr/bin:/bin", GITHUB_OUTPUT=str(fixture / "out"))
+        result = subprocess.run([sys.argv[2], "-c", resolve], env=env, text=True, capture_output=True)
+        passed = result.returncode == 0 and (fixture / "out").read_text() == "version=2.47.1\n" + expected
+        checks.append(passed)
+        print(("PASS " if passed else "FAIL ") + name)
 failed = checks.count(False)
 print(f"RESULTS:{len(checks)}:{len(checks)-failed}:{failed}")
 sys.exit(bool(failed))

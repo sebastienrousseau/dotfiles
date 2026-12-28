@@ -48,14 +48,21 @@ runs:
         # Resolve $HOME-prefixed bin-dir to an absolute path.
         bin_dir="${{ inputs.bin-dir }}"
         bin_dir="${bin_dir/#\~/$HOME}"
+        exe=""
+        if command -v cygpath >/dev/null 2>&1; then
+          # Windows: $HOME is /c/Users/... here, which only Git Bash can
+          # read. PowerShell and actions/cache need C:/Users/...
+          bin_dir="$(cygpath -m "$bin_dir")"
+          exe=".exe"
+        fi
         echo "bin_dir=$bin_dir" >> "$GITHUB_OUTPUT"
-        echo "path=$bin_dir/chezmoi" >> "$GITHUB_OUTPUT"
+        echo "path=$bin_dir/chezmoi$exe" >> "$GITHUB_OUTPUT"
 
     - name: Restore chezmoi cache
       if: inputs.cache == 'true'
       uses: actions/cache@2c8a9bd7457de244a408f35966fab2fb45fda9c8 # v6.0.0
       with:
-        path: ${{ steps.resolve.outputs.bin_dir }}/chezmoi
+        path: ${{ steps.resolve.outputs.path }}
         # OS-aware key — runner.os covers macos-vs-linux; runner.arch
         # catches the Apple-Silicon/Intel boundary explicitly.
         key: ${{ inputs.cache-key-prefix }}-${{ runner.os }}-${{ runner.arch }}-${{ steps.resolve.outputs.version }}
