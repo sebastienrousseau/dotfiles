@@ -250,6 +250,28 @@ assert_contains "no active sessions" "$OUT" "tmux is skipped"
 assert_equals "list-sessions" "$(calls tmux)" "and not told to read a config"
 assert_contains "light via Firefox content mode regenerated" "$OUT" "the Firefox preference is ready for a first profile"
 
+test_start "firefox_profiles_are_found_on_macos"
+PROFILE="$H/Library/Application Support/Firefox/Profiles/abc.default"
+mkdir -p "$PROFILE"
+: >"$PROFILE/user.js"
+ts_run FAKE_OS=Darwin -- fix-dark --force
+assert_equals 0 "$RC" "the switch succeeds"
+assert_contains "Firefox content mode synced for 1 profile(s)" "$OUT" "the profile with the managed file is counted"
+
+test_start "a_niri_config_that_cannot_be_replaced_is_kept"
+fixture_reset
+mkdir -p "$H/.config/niri" "$SRC/dot_config/niri"
+echo "hand kept" >"$H/.config/niri/config.kdl"
+: >"$SRC/dot_config/niri/config.kdl.tmpl"
+stub mv <<STUB
+[[ "\${!#}" != */niri/config.kdl ]] || exit 1
+exec "$(type -P mv)" "\$@"
+STUB
+ts_run -- fix-light --force
+assert_equals "0 fix-light fix light light" "$RC $(ts_active)" "the switch succeeds without it"
+assert_contains "could not replace the current one" "$OUT" "the skip says why"
+assert_equals "config.kdl hand kept" "$(ls -A "$H/.config/niri") $(cat "$H/.config/niri/config.kdl")" "the config stays, with no temporary file beside it"
+
 test_start "a_neovim_server_that_refuses_is_reported"
 python3 -c 'import socket, sys; socket.socket(socket.AF_UNIX).bind(sys.argv[1])' "$WORK/run/nvim.1.0"
 log_stub nvim 1

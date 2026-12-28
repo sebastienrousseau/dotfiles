@@ -58,6 +58,12 @@ mode = "dark"
 family = "bare"
 TOML
 
+# The coverage runner's tracing, when it is on: env -i would drop it.
+COV_ENV=()
+for v in BASH_ENV PS4 COV_TRACE_FILE COV_ROOT; do
+  [[ -z "${!v:-}" ]] || COV_ENV+=("$v=${!v}")
+done
+
 # desktop <theme> <XDG_CURRENT_DESKTOP> <stub>...: reload_desktop's calls and
 # summary, with the sandbox paths shortened. RUNNING names the processes
 # pgrep finds; FAILING the stubs that exit 1.
@@ -83,7 +89,7 @@ EOF
   done
   {
     # shellcheck disable=SC2016 # expanded by the sandboxed shell
-    env -i HOME="$SBOX_HOME" PATH="$stubs:$TOOLS" LANG=C LC_ALL=C TERM=dumb \
+    env -i ${COV_ENV[@]+"${COV_ENV[@]}"} HOME="$SBOX_HOME" PATH="$stubs:$TOOLS" LANG=C LC_ALL=C TERM=dumb \
       CHEZMOI_SOURCE_DIR="$SRC" XDG_CURRENT_DESKTOP="$session" CALLS="$CALLS" \
       RUNNING="$RUNNING" FAILING="$FAILING" \
       DOT_THEME_CURSOR_LIGHT=ice DOT_THEME_CURSOR_DARK=classic \
