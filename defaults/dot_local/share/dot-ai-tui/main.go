@@ -62,6 +62,11 @@ var (
 	keyDesc  = lipgloss.NewStyle().Foreground(faint)
 )
 
+// version is what `dot-ai-tui --version` prints. The build sets it to the
+// framework version with -ldflags "-X main.version=<version>"
+// (.chezmoitemplates/go-build-command). Unset, it is "dev".
+var version = "dev"
+
 const errPrefix = "error: "
 
 type line struct {
@@ -447,6 +452,10 @@ func (m model) submitInput(pal []paletteItem) (tea.Model, tea.Cmd) {
 }
 
 func run() error {
+	if len(os.Args) > 1 && os.Args[1] == "--version" {
+		fmt.Println("dot-ai-tui", version)
+		return nil
+	}
 	if len(os.Args) > 1 && os.Args[1] == "--log-event" {
 		return logEventCLI(os.Args[2:])
 	}

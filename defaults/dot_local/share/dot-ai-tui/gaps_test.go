@@ -406,3 +406,23 @@ func TestResumedSessionCannotOverflow(t *testing.T) {
 		t.Fatalf("resumed session overflowed the 30-row terminal: %d rows", got)
 	}
 }
+
+// TestRunVersion: --version answers without a terminal, so a build can be
+// checked on a machine that has none.
+func TestRunVersion(t *testing.T) {
+	oldArgs, oldOut, oldVersion := os.Args, os.Stdout, version
+	defer func() { os.Args, os.Stdout, version = oldArgs, oldOut, oldVersion }()
+	version = "9.8.7"
+	os.Args = []string{"dot-ai-tui", "--version"}
+	r, w, err := os.Pipe()
+	if err != nil {
+		t.Fatal(err)
+	}
+	os.Stdout = w
+	runErr := run()
+	w.Close()
+	b, _ := io.ReadAll(r)
+	if runErr != nil || string(b) != "dot-ai-tui 9.8.7\n" {
+		t.Fatalf("err=%v stdout=%q", runErr, b)
+	}
+}
