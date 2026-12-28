@@ -349,6 +349,18 @@ function Get-DotAgentPolicy {
     dot agent policy show @Arguments
 }
 
+function Get-DotAgentSkill {
+    <#
+    .SYNOPSIS
+    Your skills, and which agents read each
+    .DESCRIPTION
+    Runs `dot agent skill list`: Your skills, and which agents read each. Effect: read; arguments pass through.
+    #>
+    [CmdletBinding()]
+    param([Parameter(ValueFromRemainingArguments = $true)] [string[]] $Arguments = @())
+    dot agent skill list @Arguments
+}
+
 function Get-DotAgentStatus {
     <#
     .SYNOPSIS
@@ -1636,9 +1648,9 @@ function Test-DotAgentContext {
 function Test-DotAgentSkill {
     <#
     .SYNOPSIS
-    Check each skill's form, and which agents read it
+    Check each skill's form, and that its copies agree
     .DESCRIPTION
-    Runs `dot agent skill check`: Check each skill's form, and which agents read it. Effect: read; arguments pass through.
+    Runs `dot agent skill check`: Check each skill's form, and that its copies agree. Effect: read; arguments pass through.
     #>
     [CmdletBinding()]
     param([Parameter(ValueFromRemainingArguments = $true)] [string[]] $Arguments = @())
@@ -1867,6 +1879,7 @@ Export-ModuleMember -Function @(
     'Get-DotAgentLog'
     'Get-DotAgentMode'
     'Get-DotAgentPolicy'
+    'Get-DotAgentSkill'
     'Get-DotAgentStatus'
     'Get-DotAi'
     'Get-DotAiCost'

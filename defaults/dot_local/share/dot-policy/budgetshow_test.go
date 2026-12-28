@@ -70,13 +70,17 @@ func TestBudgetShowSaysWhenTheSpendIsUnread(t *testing.T) {
 		!strings.Contains(out, `"sessions":[]`) {
 		t.Fatalf("%s", out)
 	}
+}
+
+func TestBudgetShowFailsOnlyWhenPromptsAreBlocked(t *testing.T) {
+	withSpend(t, Spend{}, errors.New("no such binary"))
 	// Without a cap nothing is blocked, so it is not a failure.
-	if code, out, _ = newFixture(t, "").run("", "budget"); code != 0 || !strings.Contains(out, "today      spend unknown, no cap\n") {
+	if code, out, _ := newFixture(t, "").run("", "budget"); code != 0 || !strings.Contains(out, "today      spend unknown, no cap\n") {
 		t.Fatalf("%d %q", code, out)
 	}
 	withSpend(t, Spend{Today: 1}, nil)
 	withSessions(t, nil, errors.New("no sessions"))
-	if code, _, errs = f.run("", "budget"); code != 1 || !strings.Contains(errs, "no sessions") {
+	if code, _, errs := newFixture(t, budgetPolicy).run("", "budget"); code != 1 || !strings.Contains(errs, "no sessions") {
 		t.Fatalf("%d %q", code, errs)
 	}
 }

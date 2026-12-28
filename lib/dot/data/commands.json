@@ -75,7 +75,7 @@
     {
      "name": "skill",
      "summary": "skills shared by the agents",
-     "default": "check"
+     "default": "list"
     },
     {
      "name": "delegate",
@@ -261,13 +261,34 @@
        "long": "json",
        "summary": "Print them as JSON (agent/budget.v1)"
       }
-     ]
+     ],
+     "output": "agent/budget.v1"
+    },
+    {
+     "spelling": "agent skill list",
+     "effect": "read",
+     "summary": "Your skills, and which agents read each",
+     "built": true,
+     "flags": [
+      {
+       "long": "json",
+       "summary": "Print them as JSON (agent/skills.v1)"
+      }
+     ],
+     "output": "agent/skills.v1"
     },
     {
      "spelling": "agent skill check",
      "effect": "read",
-     "summary": "Check each skill's form, and which agents read it",
-     "built": true
+     "summary": "Check each skill's form, and that its copies agree",
+     "built": true,
+     "flags": [
+      {
+       "long": "json",
+       "summary": "Print them as JSON (agent/skills.v1)"
+      }
+     ],
+     "output": "agent/skills.v1"
     },
     {
      "spelling": "agent skill install",

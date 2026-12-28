@@ -14,6 +14,7 @@ help	agent checkpoint list
 help	agent checkpoint save
 help	agent policy show
 help	agent budget show
+help	agent skill list
 help	agent skill check
 help	agent skill install
 help	agent delegate list
@@ -183,7 +184,7 @@ offer	agent log	show
 offer	agent checkpoint	list save
 offer	agent policy	show
 offer	agent budget	show
-offer	agent skill	check install
+offer	agent skill	list check install
 offer	agent delegate	list run
 offer	ai pattern	list show edit export
 offer	ai cost	show

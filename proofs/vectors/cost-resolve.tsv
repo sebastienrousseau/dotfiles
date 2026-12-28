@@ -250,6 +250,9 @@ agent policy show zz --x	10
 agent budget show	9
 agent budget showq	8
 agent budget show zz --x	10
+agent skill list	9
+agent skill listq	8
+agent skill list zz --x	10
 agent skill check	9
 agent skill checkq	8
 agent skill check zz --x	10

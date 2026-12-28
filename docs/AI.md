@@ -330,7 +330,8 @@ Claude Code, Codex, Copilot and OpenCode read the same skill: a folder with a `S
 
 ```bash
 dot agent skill install ./my-skill   # copy it to both (--dry-run; --force replaces a different one)
-dot agent skill check                # each skill's form, who reads it, and copies that differ
+dot agent skill list                 # your skills, and who reads each
+dot agent skill check                # each skill's form, and copies that differ
 ```
 
 `install` refuses a skill that breaks the format, which some agents forgive and others do not: the name must be its folder's, in lower-case letters, digits and single hyphens, and the description 1 to 1,024 characters. It makes copies, because Copilot does not say that it follows links; `check` finds a copy that has changed, and installing the right one with `--force` mends it. A skill that names one agent's own tools still only works there. Read a skill before you install it: an agent follows it as instructions.

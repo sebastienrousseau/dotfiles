@@ -6,7 +6,6 @@
 # command missing --json that is not listed fails, and an entry that has it
 # now must be removed, so this list only shrinks. Adding --json means a json
 # flag, an output id and schemas/cli/<domain>-<name>.v<N>.schema.json.
-agent budget show
 agent card check
 agent card show
 agent check

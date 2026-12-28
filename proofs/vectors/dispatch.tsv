@@ -118,11 +118,11 @@ agent|budget|zz|a b	refused|127	-
 agent|budgetq	entry|agent|budgetq	-
 agent|budget|--help	shown	-
 agent|budget|--|--help	entry|agent|budget|show|--|--help	-
-agent|skill	entry|agent|skill|check	-
+agent|skill	entry|agent|skill|list	-
 agent|skill|zz|a b	refused|127	-
 agent|skillq	entry|agent|skillq	-
 agent|skill|--help	shown	-
-agent|skill|--|--help	entry|agent|skill|check|--|--help	-
+agent|skill|--|--help	entry|agent|skill|list|--|--help	-
 agent|delegate	entry|agent|delegate|list	-
 agent|delegate|zz|a b	entry|agent|delegate|zz|a b	-
 agent|delegateq	entry|agent|delegateq	-
@@ -418,6 +418,11 @@ agent|budget|show|zz|a b	entry|agent|budget|show|zz|a b	-
 agent|budget|showq	refused|127	-
 agent|budget|show|--help	shown	-
 agent|budget|show|--|--help	entry|agent|budget|show|--|--help	-
+agent|skill|list	entry|agent|skill|list	-
+agent|skill|list|zz|a b	entry|agent|skill|list|zz|a b	-
+agent|skill|listq	refused|127	-
+agent|skill|list|--help	shown	-
+agent|skill|list|--|--help	entry|agent|skill|list|--|--help	-
 agent|skill|check	entry|agent|skill|check	-
 agent|skill|check|zz|a b	entry|agent|skill|check|zz|a b	-
 agent|skill|checkq	refused|127	-
@@ -2251,6 +2256,9 @@ agent|policy|show|--|-Z	entry|agent|policy|show|--|-Z	-
 agent|budget|show|--no-such-option	refused|64	-
 agent|budget|show|a|-Z	refused|64	-
 agent|budget|show|--|-Z	entry|agent|budget|show|--|-Z	-
+agent|skill|list|--no-such-option	refused|64	-
+agent|skill|list|a|-Z	refused|64	-
+agent|skill|list|--|-Z	entry|agent|skill|list|--|-Z	-
 agent|skill|check|--no-such-option	refused|64	-
 agent|skill|check|a|-Z	refused|64	-
 agent|skill|check|--|-Z	entry|agent|skill|check|--|-Z	-
@@ -2853,6 +2861,14 @@ agent|budget|show|--json	entry|agent|budget|show|--json	-
 agent|budget|show|--json|-Z	refused|64	-
 agent|budget|show|--json=-Z|x	entry|agent|budget|show|--json=-Z|x	-
 agent|budget|show|--jsonx	refused|64	-
+agent|skill|list|--json	entry|agent|skill|list|--json	-
+agent|skill|list|--json|-Z	refused|64	-
+agent|skill|list|--json=-Z|x	entry|agent|skill|list|--json=-Z|x	-
+agent|skill|list|--jsonx	refused|64	-
+agent|skill|check|--json	entry|agent|skill|check|--json	-
+agent|skill|check|--json|-Z	refused|64	-
+agent|skill|check|--json=-Z|x	entry|agent|skill|check|--json=-Z|x	-
+agent|skill|check|--jsonx	refused|64	-
 agent|skill|install|--force	entry|agent|skill|install|--force	agent
 agent|skill|install|--force|-Z	refused|64	-
 agent|skill|install|--force=-Z|x	entry|agent|skill|install|--force=-Z|x	agent

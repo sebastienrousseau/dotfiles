@@ -151,26 +151,31 @@ _inc_boxed() {
     END { print (name[parent[pid]] == "bwrap") ? "true" : "false" }' <<<"$1"
 }
 
-# _inc_pick LIST [ID...]: set INC_TARGETS to the agents the IDs name, a PID or
-# an agent's name each, or to all; 1, having said so, when an ID names none.
+# _inc_match ROOTS ID: add the agents that ID, a PID or an agent's name, names
+# to INC_TARGETS, each once; 1 when it names none.
+_inc_match() {
+  local row bin rc=1
+  bin="$(ai_roster_bin "$2" || true)"
+  while IFS= read -r row; do
+    [[ "${row%%$'\t'*}" == "$2" || (-n "$bin" && "$row" == *$'\t'"$bin"$'\t'*) ]] || continue
+    rc=0
+    [[ $'\n'"$(printf '%s\n' ${INC_TARGETS[@]+"${INC_TARGETS[@]}"})"$'\n' == *$'\n'"$row"$'\n'* ]] || INC_TARGETS+=("$row")
+  done <<<"$1"
+  return "$rc"
+}
+
+# _inc_pick LIST [ID...]: set INC_TARGETS to the agents the IDs name, or to
+# all; 1, having said so, when an ID names none.
 _inc_pick() {
-  local roots id row bin found rc=0
+  local roots id row rc=0
   roots="$(_inc_roots "$1")"
   shift
   INC_TARGETS=()
   if [[ $# -eq 0 ]]; then
     while IFS= read -r row; do [[ -z "$row" ]] || INC_TARGETS+=("$row"); done <<<"$roots"
-    return 0
   fi
   for id in "$@"; do
-    found=0
-    bin="$(ai_roster_bin "$id" || true)"
-    while IFS= read -r row; do
-      [[ "${row%%$'\t'*}" == "$id" || (-n "$bin" && "$row" == *$'\t'"$bin"$'\t'*) ]] || continue
-      found=1
-      [[ $'\n'"$(printf '%s\n' ${INC_TARGETS[@]+"${INC_TARGETS[@]}"})"$'\n' == *$'\n'"$row"$'\n'* ]] || INC_TARGETS+=("$row")
-    done <<<"$roots"
-    [[ "$found" == 1 ]] || {
+    _inc_match "$roots" "$id" || {
       ui_err "$id" "no such agent to pause (dot agent suspend --all --dry-run lists them)" >&2
       rc=1
     }

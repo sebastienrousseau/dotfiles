@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: Apache-2.0 OR MIT
 # Copyright (c) 2015-2026 Sebastien Rousseau
+# dot agent skill list: the skills in your home folder and who reads them.
 # dot agent skill check [NAME...]: whether the skills in your home folder keep
 # to the Agent Skills format (agentskills.io/specification), which agents read
 # each, and whether two copies of one differ.
@@ -16,9 +17,9 @@
 
 set -euo pipefail
 
-SKILL_LIBEXEC="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+SKILL_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck source=../../../lib/dot/sdk.sh
-source "${DOT_SDK:-$SKILL_LIBEXEC/../../../lib/dot}/sdk.sh"
+source "${DOT_SDK:-$SKILL_DIR/../../../lib/dot}/sdk.sh"
 
 # skill_places: "folder<TAB>the agents that read it" for each user-level
 # skills folder; the first two are where install copies to.
@@ -91,41 +92,84 @@ _skill_at() {
   if [[ "$1" == "$HOME"/* ]]; then printf '~%s' "${1#"$HOME"}"; else printf '%s' "$1"; fi
 }
 
-# _skill_report LIST NAME: one skill's line and its problems; 1 when it has
-# any.
-_skill_report() {
-  local name dir agents digest first="" readers="" problems="" text
+# _skill_readers: the agents on stdin once each, as "claude, opencode".
+_skill_readers() { tr ' ' '\n' | sed '/^$/d' | sort -u | paste -sd, - | sed 's/,/, /g'; }
+
+# _skill_look LIST NAME: set SKILL_AGENTS to who reads the skill, and
+# SKILL_FAULTS to what is wrong with it, one fault a line.
+_skill_look() {
+  local name dir agents digest first="" readers="" text
+  SKILL_FAULTS=""
   while IFS=$'\t' read -r name dir agents digest; do
     [[ "$name" == "$2" ]] || continue
     readers+=" $agents"
     text="$(skill_problems "$dir")"
-    [[ -z "$text" ]] || problems+="$text ($(_skill_at "$dir"))"$'\n'
-    [[ -z "$first" || "$first" == "$digest" ]] || problems+="differs from the other copy ($(_skill_at "$dir"))"$'\n'
+    [[ -z "$text" ]] || SKILL_FAULTS+="$text ($(_skill_at "$dir"))"$'\n'
+    [[ -z "$first" || "$first" == "$digest" ]] || SKILL_FAULTS+="differs from the other copy ($(_skill_at "$dir"))"$'\n'
     first="${first:-$digest}"
   done <<<"$1"
-  readers="$(tr ' ' '\n' <<<"$readers" | sort -u | tr '\n' ' ' | sed 's/^ *//; s/ *$//; s/ /, /g')"
-  if [[ -z "$problems" ]]; then
-    ui_ok "$2" "read by $readers"
-    return 0
-  fi
-  while IFS= read -r text; do [[ -z "$text" ]] || ui_err "$2" "$text"; done <<<"$problems"
-  return 1
+  SKILL_AGENTS="$(_skill_readers <<<"$readers")"
+  [[ -n "$first" ]] || SKILL_FAULTS="not installed"
 }
 
-skill_check() {
-  local list name rc=0
+# _skill_print HOW NAME: one skill as looked at: a line for people (list), a
+# line and its faults (check), or an object (json).
+_skill_print() {
+  local text
+  case "$1" in
+    json)
+      jq -nc --arg name "$2" --arg agents "$SKILL_AGENTS" --arg faults "$SKILL_FAULTS" \
+        '{name: $name, agents: ($agents | split(", ")), problems: ($faults | split("\n") | map(select(. != "")))}'
+      ;;
+    list) ui_info "$2" "$SKILL_AGENTS" ;;
+    *)
+      [[ -n "$SKILL_FAULTS" ]] || ui_ok "$2" "read by $SKILL_AGENTS"
+      while IFS= read -r text; do [[ -z "$text" ]] || ui_err "$2" "$text"; done <<<"$SKILL_FAULTS"
+      ;;
+  esac
+}
+
+# skill_report HOW [NAME...]: those skills, or all; 1 when one has a fault.
+skill_report() {
+  local how="$1" list name rc=0
+  shift
   list="$(skill_list)"
   [[ $# -gt 0 ]] || while IFS= read -r name; do set -- "$@" "$name"; done < <(cut -f1 <<<"$list" | sed '/^$/d' | sort -u)
-  [[ $# -gt 0 ]] || ui_info "Skills" "none installed"
+  [[ $# -gt 0 || "$how" == json ]] || ui_info "Skills" "none installed"
   for name in "$@"; do
-    if [[ $'\n'"$(cut -f1 <<<"$list")"$'\n' == *$'\n'"$name"$'\n'* ]]; then
-      _skill_report "$list" "$name" || rc=1
-    else
-      ui_err "$name" "not installed"
-      rc=1
-    fi
+    _skill_look "$list" "$name"
+    _skill_print "$how" "$name"
+    [[ -z "$SKILL_FAULTS" ]] || rc=1
   done
   return "$rc"
+}
+
+# skill_json [NAME...]: the report as agent/skills.v1.
+skill_json() {
+  local rows rc=0
+  has_command jq || die "--json needs jq"
+  rows="$(skill_report json "$@")" || rc=1
+  jq -sc '{schema: "agent/skills.v1", skills: .}' <<<"$rows"
+  return "$rc"
+}
+
+# dot agent skill list [--json] shows them and does not judge.
+skill_show() {
+  if [[ "${1:-}" == --json ]]; then skill_json || true; else skill_report list || true; fi
+}
+
+# dot agent skill check [NAME...] [--json]
+skill_check() {
+  local json=0 word
+  local -a names=()
+  for word in "$@"; do
+    if [[ "$word" == --json ]]; then json=1; else names+=("$word"); fi
+  done
+  if [[ "$json" == 1 ]]; then
+    skill_json ${names[@]+"${names[@]}"}
+  else
+    skill_report check ${names[@]+"${names[@]}"}
+  fi
 }
 
 # _skill_copy FOLDER TARGET: make TARGET a copy of FOLDER, replaced at once.
@@ -179,24 +223,31 @@ _skill_todo() {
   return "$rc"
 }
 
-skill_install() {
-  local force=0 dry=0 from="" target
+# _skill_args WORD...: set SKILL_FROM, SKILL_FORCE and SKILL_DRY.
+_skill_args() {
+  local usage="dot agent skill install <folder> [--force] [--dry-run]"
+  SKILL_FROM="" SKILL_FORCE=0 SKILL_DRY=0
   while [[ $# -gt 0 ]]; do
     case "$1" in
-      --force) force=1 ;;
-      --dry-run | -n) dry=1 ;;
+      --force) SKILL_FORCE=1 ;;
+      --dry-run | -n) SKILL_DRY=1 ;;
       *)
-        [[ -z "$from" ]] || dot_usage_error "one folder at a time" "dot agent skill install <folder> [--force] [--dry-run]"
-        from="$1"
+        [[ -z "$SKILL_FROM" ]] || dot_usage_error "one folder at a time" "$usage"
+        SKILL_FROM="$1"
         ;;
     esac
     shift
   done
-  [[ -n "$from" ]] || dot_usage_error "missing folder" "dot agent skill install <folder> [--force] [--dry-run]"
-  from="$(_skill_source "$from")" || return 1
-  _skill_todo "$from" "$force" || return 1
+  [[ -n "$SKILL_FROM" ]] || dot_usage_error "missing folder" "$usage"
+}
+
+skill_install() {
+  local from target
+  _skill_args "$@"
+  from="$(_skill_source "$SKILL_FROM")" || return 1
+  _skill_todo "$from" "$SKILL_FORCE" || return 1
   for target in ${SKILL_TODO[@]+"${SKILL_TODO[@]}"}; do
-    if [[ "$dry" == 1 ]]; then
+    if [[ "$SKILL_DRY" == 1 ]]; then
       ui_info "$(_skill_at "$target")" "would be copied"
     else
       _skill_copy "$from" "$target" || return 1
@@ -206,9 +257,10 @@ skill_install() {
 }
 
 if [[ "${BASH_SOURCE[0]}" == "$0" ]]; then
-  case "${1:-check}" in
+  case "${1:-list}" in
+    list) skill_show "${@:2}" ;;
     check) skill_check "${@:2}" ;;
     install) skill_install "${@:2}" ;;
-    *) dot_usage_error "unknown subcommand" "dot agent skill check|install" ;;
+    *) dot_usage_error "unknown subcommand" "dot agent skill list|check|install" ;;
   esac
 fi

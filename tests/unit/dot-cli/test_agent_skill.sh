@@ -71,6 +71,24 @@ printf -- '---\nname: solo\ndescription: "One."\n---\n' >"$H/.copilot/skills/sol
 skill check solo
 assert_equals "0" "$RC" "a skill for one agent is no fault"
 assert_contains "read by copilot" "$OUT" "it says so"
+skill list
+assert_equals "0" "$RC" "list never fails for what it finds"
+assert_true "[[ $(grep -c 'claude, codex, copilot, opencode' <<<"$OUT") == 1 && $(grep -c 'solo .*copilot$' <<<"$OUT") == 1 ]]" "one line a skill, with its agents"
+skill check solo none-such --json
+assert_equals '1|agent/skills.v1|solo copilot 0|none-such  1' \
+  "$RC|$(jq -r '[.schema, (.skills[] | "\(.name) \(.agents | join(",")) \(.problems | length)")] | join("|")' <<<"$OUT")" "--json says the same"
+if python3 -c 'import jsonschema' 2>/dev/null; then
+  RC=0
+  python3 -c 'import json, sys
+from jsonschema import Draft202012Validator
+Draft202012Validator(json.load(open(sys.argv[1]))).validate(json.loads(sys.argv[2]))' \
+    "$REPO_ROOT/schemas/cli/agent-skills.v1.schema.json" "$OUT" || RC=$?
+  assert_equals "0" "$RC" "it validates"
+else
+  echo "  jsonschema not installed: schema check skipped"
+fi
+skill list --json
+assert_equals "0|solo tidy" "$RC|$(jq -r '[.skills[].name] | join(" ")' <<<"$OUT")" "list --json has every skill"
 skill check none-such
 assert_equals "1" "$RC" "a name that is not installed is"
 

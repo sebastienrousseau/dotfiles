@@ -17,7 +17,7 @@ obj|agent log|show|@agent|the agent log
 obj|agent checkpoint|list|@agent|saved checkpoints
 obj|agent policy|show||sandbox policy
 obj|agent budget|show||spend budgets
-obj|agent skill|check||skills shared by the agents
+obj|agent skill|list||skills shared by the agents
 obj|agent delegate|list|@agent|agents a profile may hand work to
 cmd|agent status|@agent status|read|Mode, policy and budgets
 cmd|agent check|@agent check|read|Check modes and policy
@@ -35,7 +35,8 @@ cmd|agent checkpoint list|@agent checkpoint list|read|Saved checkpoints
 cmd|agent checkpoint save|@agent checkpoint save|write|Save a checkpoint
 cmd|agent policy show|@agent policy show|read|What the sandbox lets an agent do here
 cmd|agent budget show|@agent budget show|read|The AI policy's budgets and what is spent of them
-cmd|agent skill check|@agent skill check|read|Check each skill's form, and which agents read it
+cmd|agent skill list|@agent skill list|read|Your skills, and which agents read each
+cmd|agent skill check|@agent skill check|read|Check each skill's form, and that its copies agree
 cmd|agent skill install|@agent skill install|write|Install one skill folder for every agent
 cmd|agent delegate list|@agent delegate list|read|Configured delegates
 cmd|agent delegate run|@agent delegate run|write|Run a command as a delegate
@@ -291,6 +292,8 @@ pass|agent checkpoint save|words||
 flag|agent policy show|no-network|||With the network cut
 arg|agent policy show|claude codex copilot goose crush amp continue kimi perplexity agy ollama opencode aider autohand qwen||
 flag|agent budget show|json|||Print them as JSON (agent/budget.v1)
+flag|agent skill list|json|||Print them as JSON (agent/skills.v1)
+flag|agent skill check|json|||Print them as JSON (agent/skills.v1)
 flag|agent skill install|force|||Replace a different skill of that name
 flag|agent skill install|dry-run|n||Say what would be copied and copy nothing
 arg|agent skill install||files|

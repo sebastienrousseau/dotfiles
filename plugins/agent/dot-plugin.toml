@@ -55,7 +55,7 @@ default = "show"
 [[objects]]
 name = "skill"
 summary = "skills shared by the agents"
-default = "check"
+default = "list"
 
 [[objects]]
 name = "delegate"
@@ -201,6 +201,7 @@ values = ["claude", "codex", "copilot", "goose", "crush", "amp", "continue", "ki
 object = "budget"
 verb = "show"
 effect = "read"
+output = "agent/budget.v1"
 summary = "The AI policy's budgets and what is spent of them"
 
 [[commands.flags]]
@@ -209,9 +210,25 @@ summary = "Print them as JSON (agent/budget.v1)"
 
 [[commands]]
 object = "skill"
+verb = "list"
+effect = "read"
+output = "agent/skills.v1"
+summary = "Your skills, and which agents read each"
+
+[[commands.flags]]
+long = "json"
+summary = "Print them as JSON (agent/skills.v1)"
+
+[[commands]]
+object = "skill"
 verb = "check"
 effect = "read"
-summary = "Check each skill's form, and which agents read it"
+output = "agent/skills.v1"
+summary = "Check each skill's form, and that its copies agree"
+
+[[commands.flags]]
+long = "json"
+summary = "Print them as JSON (agent/skills.v1)"
 
 [[commands]]
 object = "skill"
