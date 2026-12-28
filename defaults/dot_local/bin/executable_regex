@@ -57,23 +57,24 @@ read_input() {
 
 show_all_matches() {
   local match_count
-  if ! echo "$INPUT" | grep -oE $IGNORE_CASE "$PATTERN" "$GREP_COLOR"; then
+  if ! grep -oE $IGNORE_CASE "$PATTERN" "$GREP_COLOR" <<<"$INPUT"; then
     echo "No matches found"
     exit 1
   fi
   echo "---"
-  match_count=$(echo "$INPUT" | grep -oE $IGNORE_CASE "$PATTERN" | wc -l)
+  # In (( )): BSD wc pads the number.
+  match_count=$(($(grep -oE $IGNORE_CASE "$PATTERN" <<<"$INPUT" | wc -l)))
   echo "Found $match_count match(es)"
 }
 
 show_matching_lines() {
-  if ! echo "$INPUT" | grep -qE $IGNORE_CASE "$PATTERN"; then
-    echo "$INPUT"
+  if ! grep -qE $IGNORE_CASE "$PATTERN" <<<"$INPUT"; then
+    printf '%s\n' "$INPUT"
     echo "---"
     echo "Pattern does not match"
     exit 1
   fi
-  echo "$INPUT" | grep -E $IGNORE_CASE "$PATTERN" "$GREP_COLOR"
+  grep -E $IGNORE_CASE "$PATTERN" "$GREP_COLOR" <<<"$INPUT"
   echo "---"
   echo "Pattern matches"
 }

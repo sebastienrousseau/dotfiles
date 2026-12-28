@@ -45,11 +45,11 @@ BYTES_PER_LINE=16
 # read_input [text]: the text, else a line of stdin, in INPUT.
 read_input() {
   INPUT="${1:-}"
-  [[ -n "$INPUT" ]] || read -r INPUT
+  [[ -n "$INPUT" ]] || read -r INPUT || true # no newline at the end
 }
 
 encode() {
-  echo -n "$INPUT" | xxd -p | tr -d '\n'
+  printf '%s' "$INPUT" | xxd -p | tr -d '\n'
   echo
 }
 
@@ -102,8 +102,7 @@ while [[ $# -gt 0 ]]; do
 done
 
 if [[ "$MODE" == "view" ]]; then
-  [[ -f "${1:-}" ]] || set -- -
-  view "$1"
+  view "${1:--}"
 else
   read_input "${1:-}"
   "$MODE"

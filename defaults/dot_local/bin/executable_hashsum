@@ -57,9 +57,6 @@ get_cmd() {
     sha1) _pick_cmd sha1sum "shasum -a 1" ;;
     sha256) _pick_cmd sha256sum "shasum -a 256" ;;
     sha512) _pick_cmd sha512sum "shasum -a 512" ;;
-    *)
-      echo "openssl $1 -r"
-      ;;
   esac
 }
 
@@ -109,7 +106,7 @@ compute() {
   if $FILE_MODE; then
     $cmd "$2" | awk '{print $1}'
   else
-    echo -n "$2" | $cmd | awk '{print $1}'
+    printf '%s' "$2" | $cmd | awk '{print $1}'
   fi
 }
 
@@ -142,7 +139,7 @@ read_input() {
   if [[ $# -gt 0 ]]; then
     INPUT="$1"
   else
-    read -r INPUT
+    read -r INPUT || true # no newline at the end
   fi
   if $FILE_MODE && [[ ! -f "$INPUT" ]]; then
     echo "File not found: $INPUT"
