@@ -138,8 +138,11 @@ jobs.report-failure = "none: opens an issue when the scheduled run fails"
 
 [workflows."install-routes.yml"]
 local = "bash tests/unit/release/test_install_routes.sh (the render and version-check helpers)"
-jobs.archive = "bash tools/release/stage-dot.sh dot-<version>, then tar and zip it"
-jobs.nix = "nix build .#dot && ./result/bin/dot --version"
+jobs.release = "bash tools/release/build-release.sh --version <version>"
+jobs.nix = "nix flake check && nix build .#dot && ./result/bin/dot --version"
+jobs.arch = "bash tools/ci/build-aur-package.sh dot-<version>.tar.gz (as root in an Arch container)"
+jobs.package = "bash tools/ci/package-smoke.sh <package> <version> (as root in a container of the system)"
+jobs.packaging-guide = "bash tools/ci/drill-packager.sh archive <version> dot-<version>.tar.gz"
 jobs.npm = "npm pack, then npm install -g --prefix <scratch> on the tarball"
 
 [workflows."manual-publish.yml"]
@@ -170,7 +173,7 @@ jobs.deploy = "none: deploys to GitHub Pages"
 local = "bash scripts/diagnostics/perf.sh --json"
 
 [workflows."policy-bundle-release.yml"]
-local = "none: packages policy bundles on release (bash tools/release/package-policy-bundles.sh builds them)"
+local = "none: attests policy bundles, unless dry_run (bash tools/release/package-policy-bundles.sh builds them)"
 
 [workflows."policy-test.yml"]
 local = "cd defaults/dot_local/share/dot-policy && go test ./... && go vet ./..."
@@ -182,10 +185,16 @@ local = "pre-commit run --all-files --config config/pre-commit-config.yaml"
 local = "bash tools/ci/check-regression-traceability.sh"
 
 [workflows."release-attestation-check.yml"]
-local = "none: checks a published release's attestations"
+local = "bash tools/release/verify-release.sh v<version>"
 
 [workflows."release-attestation-check.yml".jobs]
 family = "python3 tools/release/check-family.py"
+
+[workflows."release-build.yml"]
+local = "bash tools/release/build-release.sh --version <version>"
+jobs.helpers = "bash tools/release/build-go-helpers.sh --version <version>"
+jobs.reproduce = "bash tools/ci/compare-release-builds.sh <first> <second> (after two builds)"
+jobs.helpers-run = "bash tools/ci/run-go-helpers.sh dot-helpers-<version>-<os>-<arch>.tar.gz <version>"
 
 [workflows."release-distribute-aur.yml"]
 local = "none: publishes to the AUR on release"
@@ -203,7 +212,7 @@ local = "bash tests/unit/release/test_install_tree.sh (stages an archive, runs t
 local = "python3 tools/ci/check-release-notes.py <tag> (add --fix to correct the Checksums section)"
 
 [workflows."release-package-dot.yml"]
-local = "none: builds and signs release archives (workflow_dispatch with dry_run builds without publishing)"
+local = "none: signs and publishes what release-build.yml builds (dry_run publishes nothing)"
 
 [workflows."reliability-gate.yml"]
 local = "bash scripts/qa/reliability-audit.sh --with-integration"

@@ -1,76 +1,98 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: Apache-2.0 OR MIT
 # Copyright (c) 2015-2026 Sebastien Rousseau
-# Unit tests for tools/ci/check-reproducible-archive.py (P1.22 / WP-P5.5).
-set -euo pipefail
+# shellcheck disable=SC1091
+# The release's own packer (tools/release/pack-dot.sh), run from two copies of
+# this repository, under another umask, clock zone and folder, gives the same
+# bytes; and tools/ci/compare-release-builds.sh, which CI runs over two whole
+# release builds, names what differs when something does.
+set -uo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-REPO_ROOT="$(cd "$SCRIPT_DIR/../../.." && pwd)"
-source "$REPO_ROOT/tests/framework/assertions.sh"
+REPO_ROOT="${REPO_ROOT:-$(cd "$SCRIPT_DIR/../../.." && pwd)}"
+source "$SCRIPT_DIR/../../framework/assertions.sh"
 
-CHECK="$REPO_ROOT/tools/ci/check-reproducible-archive.py"
-WORK="$(mktemp -d)"
-trap 'rm -rf "$WORK"' EXIT
+WORK="$(mktemp -d -t dot-reproducible.XXXXXX)"
+trap 'rm -rf "${WORK:?}"' EXIT
 
-test_start "deterministic_fixture_produces_identical_archives"
-mkdir -p "$WORK/repo/tools/release"
-cat >"$WORK/repo/tools/release/stage-dot.sh" <<'SH'
-#!/usr/bin/env bash
-set -euo pipefail
-dest="$1"
-mkdir -p "$dest/bin" "$dest/share"
-printf '#!/usr/bin/env bash\necho ok\n' >"$dest/bin/dot"
-chmod 0755 "$dest/bin/dot"
-printf 'hello deterministic world\n' >"$dest/share/readme.txt"
-SH
-chmod +x "$WORK/repo/tools/release/stage-dot.sh"
+compare() {
+  RC=0
+  OUT="$(bash "$REPO_ROOT/tools/ci/compare-release-builds.sh" "$@" 2>&1)" || RC=$?
+}
 
-out="$(python3 "$CHECK" --repo "$WORK/repo" --version 1.2.3 --epoch 1700000000 2>&1)"
-rc=$?
-assert_equals 0 "$rc" "deterministic staging passes reproducibility check"
-assert_contains "reproducible-archive: OK" "$out" "reports OK with digests"
+test_start "usage"
+for args in "" "--version" "--version 1.2" "--version 1.2.3 --what"; do
+  read -r -a words <<<"$args"
+  rc=0
+  bash "$REPO_ROOT/tools/release/pack-dot.sh" ${words[@]+"${words[@]}"} >/dev/null 2>&1 || rc=$?
+  assert_equals "2" "$rc" "pack-dot.sh '$args' is a usage error"
+done
+compare "$WORK"
+assert_equals "2" "$RC" "one folder is a usage error"
+compare "$WORK" "$WORK"
+assert_equals "2" "$RC" "a folder is not compared with itself"
+mkdir -p "$WORK/empty" "$WORK/other"
+compare "$WORK/empty" "$WORK/other"
+assert_equals "2" "$RC" "two empty builds are not a pass"
 
-test_start "nondeterministic_fixture_fails_with_differing_file"
-mkdir -p "$WORK/bad/tools/release"
-cat >"$WORK/bad/tools/release/stage-dot.sh" <<'SH'
-#!/usr/bin/env bash
-set -euo pipefail
-dest="$1"
-mkdir -p "$dest/bin"
-printf 'pid=%s\n' "$$" >"$dest/bin/stamp.txt"
-SH
-chmod +x "$WORK/bad/tools/release/stage-dot.sh"
+test_start "a_difference_is_named"
+for side in a b; do
+  mkdir -p "$WORK/$side/dot/bin"
+  echo same >"$WORK/$side/SHA256SUMS"
+  echo same >"$WORK/$side/dot/README"
+  echo "built by $side" >"$WORK/$side/dot/bin/stamp"
+  (cd "$WORK/$side" && tar -czf dot.tar.gz dot && rm -r dot)
+done
+echo extra >"$WORK/b/extra.deb"
+compare "$WORK/a" "$WORK/b"
+assert_equals "1|only in one build: extra.deb
+differs: dot.tar.gz
+    Files a/dot/bin/stamp and b/dot/bin/stamp differ" "$RC|$OUT" "the extra file, the archive and its member"
 
-rc=0
-err="$(python3 "$CHECK" --repo "$WORK/bad" --version 1.2.3 --epoch 1700000000 2>&1)" || rc=$?
-assert_equals 1 "$rc" "non-deterministic staging fails with exit 1"
-assert_contains "content differs: bin/stamp.txt" "$err" "names the differing file"
+test_start "a_difference_in_the_wrapping_alone_is_one"
+rm "$WORK/b/extra.deb"
+mkdir "$WORK/open"
+tar -xzf "$WORK/a/dot.tar.gz" -C "$WORK/open"
+tar -cf - -C "$WORK/open" dot | gzip -1 >"$WORK/b/dot.tar.gz"
+touch -t 200001010000 "$WORK/open/dot/README"
+tar -cf - -C "$WORK/open" dot | gzip -9 >"$WORK/b/dot.tar.gz"
+compare "$WORK/a" "$WORK/b"
+assert_equals "1|differs: dot.tar.gz
+    same members: the order, dates, modes or compression differ" "$RC|$OUT" "a date is enough"
 
-test_start "differing_umask_file_modes_normalize_to_identical_digests"
-python3 - "$CHECK" "$WORK" <<'PY'
-import importlib.util, os, pathlib, sys
+if ! tar --version 2>/dev/null | grep -q GNU || ! command -v zip >/dev/null 2>&1; then
+  echo "SKIP: packing needs GNU tar and zip, as on the release runner"
+  echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"
+  exit "$((TESTS_FAILED > 0))"
+fi
 
-spec = importlib.util.spec_from_file_location("repro", sys.argv[1])
-mod = importlib.util.module_from_spec(spec)
-spec.loader.exec_module(mod)
-work = pathlib.Path(sys.argv[2])
+# copy_repo DEST: the files git tracks here, as they are in the working tree.
+copy_repo() {
+  mkdir -p "$1"
+  (cd "$REPO_ROOT" && git ls-files -z | while IFS= read -r -d '' file; do
+    [[ ! -e "$file" && ! -L "$file" ]] || printf '%s\0' "$file"
+  done | tar --null -T - -cf -) | tar -xf - -C "$1"
+}
 
-a = work / "ua" / "dot-1.0.0"
-b = work / "ub" / "dot-1.0.0"
-(a / "bin").mkdir(parents=True)
-(b / "bin").mkdir(parents=True)
-(a / "bin" / "dot").write_text("#!/bin/sh\n", encoding="utf-8")
-(b / "bin" / "dot").write_text("#!/bin/sh\n", encoding="utf-8")
-(a / "README.md").write_text("hi\n", encoding="utf-8")
-(b / "README.md").write_text("hi\n", encoding="utf-8")
-os.chmod(a / "bin" / "dot", 0o775)
-os.chmod(b / "bin" / "dot", 0o750)
-os.chmod(a / "README.md", 0o664)
-os.chmod(b / "README.md", 0o600)
+test_start "two_builds_of_one_tree_are_identical"
+version="$(sed -n 's/^dotfiles_version = "\(.*\)"/\1/p' "$REPO_ROOT/defaults/.chezmoidata.toml")"
+copy_repo "$WORK/one/repo"
+(umask 077 && copy_repo "$WORK/a much longer path/two")
+(cd "$WORK/one/repo" && TZ=UTC bash tools/release/pack-dot.sh --version "$version" --output "$WORK/first") >/dev/null 2>&1
+(umask 077 && cd / && TZ=Asia/Tokyo bash "$WORK/a much longer path/two/tools/release/pack-dot.sh" \
+  --version "$version" --output "$WORK/second") >/dev/null 2>&1
+assert_equals "dot-$version dot-$version.tar.gz dot-$version.zip" "$(LC_ALL=C ls "$WORK/first" | paste -sd' ' -)" "the tree and both archives"
+compare "$WORK/first" "$WORK/second"
+assert_equals "0" "$RC" "from two folders, umasks and zones: $OUT"
+assert_equals "$version" "$(bash "$WORK/second/dot-$version/bin/dot" --version | awk '{ print $NF }')" "and it is the CLI"
+assert_equals "$(printf '@echo off\r')" "$(unzip -p "$WORK/first/dot-$version.zip" "dot-$version/bin/dot.cmd" | head -n 1)" "with the launcher for cmd.exe"
 
-assert mod.build_reproducible_targz(a, work / "ua.tgz", 1700000000) == mod.build_reproducible_targz(b, work / "ub.tgz", 1700000000)
-assert mod.build_reproducible_zip(a, work / "ua.zip", 1700000000) == mod.build_reproducible_zip(b, work / "ub.zip", 1700000000)
-PY
-assert_equals 0 $? "umask variations produce byte-identical tar.gz and zip"
+test_start "a_build_that_records_its_folder_fails"
+echo 'pwd >"$dest/share/built-in"' >>"$WORK/a much longer path/two/tools/release/stage-dot.sh"
+(cd / && bash "$WORK/a much longer path/two/tools/release/pack-dot.sh" --version "$version" --output "$WORK/third") >/dev/null 2>&1
+compare "$WORK/first" "$WORK/third"
+assert_equals "1" "$RC" "the comparison fails"
+assert_contains "differs: dot-$version.zip" "$OUT" "and names the archive"
 
-print_summary
+echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"
+[[ "$TESTS_FAILED" -eq 0 ]]

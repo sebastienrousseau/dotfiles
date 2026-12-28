@@ -30,14 +30,22 @@ safe_destination || {
 }
 
 rm -rf "$dest"
+mkdir -p "$dest"
+# Absolute: the generators below run from the repository, so a relative folder
+# given from anywhere else would receive no man pages.
+dest="$(cd "$dest" && pwd)"
 mkdir -p "$dest"/{bin,lib,share/man/man1,share/zsh/site-functions,share/bash-completion/completions,share/fish/vendor_completions.d}
 
-cp "$repo_root/bin/dot" "$dest/bin/"
-for file in "$repo_root"/bin/dot-*; do
-  [[ -f "$file" ]] && cp "$file" "$dest/bin/"
-done
-cp "$repo_root/bin/dot.ps1" "$dest/bin/"
-cp "$repo_root/tools/release/Makefile.dist" "$dest/Makefile"
+# stage_commands SRC DEST: the entry points and the archive's Makefile.
+stage_commands() {
+  local file
+  cp "$1/bin/dot" "$1/bin/dot.ps1" "$2/bin/"
+  for file in "$1"/bin/dot-*; do
+    [[ ! -f "$file" ]] || cp "$file" "$2/bin/"
+  done
+  cp "$1/tools/release/Makefile.dist" "$2/Makefile"
+}
+stage_commands "$repo_root" "$dest"
 
 # stage_tree SRC DEST: the licences and readme, the libraries, scripts,
 # bundled plugins (P2.1), security data, docs, the startup bench dot doctor

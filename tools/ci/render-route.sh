@@ -3,25 +3,31 @@
 # Copyright (c) 2015-2026 Sebastien Rousseau
 # =============================================================================
 # render-route.sh <brew|scoop> <template> <archive> <url>
+# render-route.sh aur <template> <archive>
 #
 # Print the Homebrew formula (pkg/brew/dot.rb) or Scoop manifest
 # (pkg/scoop/dot.json) pointed at <archive>, served from <url>, the way the
 # release distribution workflows rewrite them for a tag: the url, the
-# archive's sha256 and, for Scoop, the version and folder. The version is
-# read from the archive's name, dot-X.Y.Z.tar.gz or dot-X.Y.Z.zip.
-# install-routes.yml (WP-B3.6) installs what it prints.
+# archive's sha256 and, for Scoop, the version and folder. For the AUR print
+# pkg/aur/PKGBUILD with the archive's version and sha256: it names its own url,
+# and makepkg takes an archive that is already beside it instead. The version
+# is read from the archive's name, dot-X.Y.Z.tar.gz or dot-X.Y.Z.zip.
+# install-routes.yml (WP-B3.6) installs what it prints, and
+# release-distribute-aur.yml publishes it.
 # =============================================================================
 
 set -euo pipefail
 
 usage() {
-  echo "usage: render-route.sh <brew|scoop> <template> <archive> <url>" >&2
+  echo "usage: render-route.sh <brew|scoop> <template> <archive> <url> | aur <template> <archive>" >&2
   exit 2
 }
 
-[[ $# -eq 4 ]] || usage
-route="$1" template="$2" archive="$3" url="$4"
-[[ "$route" == brew || "$route" == scoop ]] || usage
+case "$#:${1:-}" in
+  4:brew | 4:scoop | 3:aur) ;;
+  *) usage ;;
+esac
+route="$1" template="$2" archive="$3" url="${4:-}"
 [[ -f "$template" && -f "$archive" ]] || usage
 name="$(basename "$archive")"
 [[ "$name" =~ ^dot-([0-9]+\.[0-9]+\.[0-9]+)\.(tar\.gz|zip)$ ]] || usage
@@ -50,6 +56,16 @@ for arch in ("64bit", "arm64"):
     manifest["architecture"][arch].update(url=url, hash=f"sha256:{sha}", extract_dir=f"dot-{version}")
 print(json.dumps(manifest, indent=2))
 PY
+}
+
+# _aur: the PKGBUILD with its version and checksum lines replaced; both must
+# exist.
+_aur() {
+  if ! grep -qE '^pkgver=' "$template" || ! grep -qE "^sha256sums=\('[^']*'\)\$" "$template"; then
+    echo "render-route.sh: $template has no pkgver or sha256sums line to rewrite" >&2
+    exit 1
+  fi
+  sed -E -e "s|^pkgver=.*|pkgver=$version|" -e "s|^sha256sums=.*|sha256sums=('$sha')|" "$template"
 }
 
 "_$route"

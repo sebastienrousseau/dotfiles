@@ -13,6 +13,8 @@ and digest.
 | [`brew/`](brew/dot.rb) | Homebrew formula | `release-distribute-homebrew.yml` | PR to `sebastienrousseau/homebrew-tap` |
 | [`scoop/`](scoop/dot.json) | Scoop manifest | `release-distribute-scoop.yml` | PR to `sebastienrousseau/scoop-bucket` |
 | [`aur/`](aur/PKGBUILD) | Arch PKGBUILD | `release-distribute-aur.yml` | push to `aur.archlinux.org` |
+| [`deb/`](deb/build-deb.sh) | Debian package | `release-build.yml` | the GitHub release |
+| [`rpm/`](rpm/dot.spec) | RPM package | `release-build.yml` | the GitHub release |
 | [`nix/`](nix/README.md) | Nix flake (pointer) | — | `nix/flake.nix` in-repo |
 | [`docker/`](docker/README.md) | Container (none published, and why) | — | — |
 
@@ -26,6 +28,6 @@ plugin's command.
 - **Packaging for a new distro:** [`../docs/packaging.md`](../docs/packaging.md)
 - **Release pipeline:** [`../docs/operations/RELEASE_PIPELINE.md`](../docs/operations/RELEASE_PIPELINE.md)
 
-deb and rpm recipes are not provided yet. `make install` already
-produces a correct `DESTDIR` tree, so a recipe would be thin —
-contributions welcome.
+`install-routes.yml` builds each package from the release archive, and
+installs, runs and removes it on its own system, on every release pull
+request.

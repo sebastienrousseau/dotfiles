@@ -1,0 +1,222 @@
+name: Release / Build
+
+# Everything a release publishes for the CLI, built by the release's own
+# scripts and not signed: the archives, the installer, the .deb, the .rpm, the
+# SBOM and the Go helpers. Then, on other runners: a second build of the same
+# commit in another folder must give the same bytes (P1.22), and the helpers
+# must start on the systems they are for (P1.11).
+#
+# release-package-dot.yml signs and publishes what it builds;
+# install-routes.yml installs from it, on every release pull request.
+
+on:
+  workflow_call:
+    inputs:
+      ref:
+        description: "What to build (default: the commit of the run)"
+        required: false
+        default: ""
+        type: string
+      release_tag:
+        description: "vX.Y.Z (default: the version in defaults/.chezmoidata.toml)"
+        required: false
+        default: ""
+        type: string
+    outputs:
+      version:
+        description: "The version built, X.Y.Z"
+        value: ${{ jobs.build.outputs.version }}
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build the CLI archives, .deb and .rpm
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    outputs:
+      version: ${{ steps.ver.outputs.version }}
+    steps:
+      - name: Harden runner (audit mode)
+        uses: step-security/harden-runner@2729a7c62761011636927c1fdd6ae297c79cf96c # v2.24.1
+        with:
+          egress-policy: audit
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          ref: ${{ inputs.ref }}
+
+      - name: Resolve version
+        id: ver
+        env:
+          TAG: ${{ inputs.release_tag }}
+        run: |
+          set -euo pipefail
+          version="${TAG#v}"
+          [[ -n "$version" ]] ||
+            version="$(sed -n 's/^dotfiles_version = "\([0-9.]*\)"$/\1/p' defaults/.chezmoidata.toml)"
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || {
+            echo "::error::not a release version: '$version'"
+            exit 1
+          }
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+      - name: Build
+        env:
+          VERSION: ${{ steps.ver.outputs.version }}
+        run: bash tools/release/build-release.sh --version "$VERSION" --output dist
+
+      # CycloneDX SBOM of the staged tree. security-release.yml emits
+      # SPDX; both formats are attached because ecosystems differ in
+      # which they consume.
+      - name: Set up syft and grype
+        uses: ./.github/actions/setup-anchore
+
+      - name: Generate CycloneDX SBOM
+        env:
+          VERSION: ${{ steps.ver.outputs.version }}
+        run: |
+          set -euo pipefail
+          mkdir -p sbom
+          cd dist
+          syft scan "dir:dot-${VERSION}" -o "cyclonedx-json=../sbom/dot-${VERSION}.cyclonedx.json"
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release-cli
+          if-no-files-found: error
+          path: |
+            dist/*.tar.gz
+            dist/*.zip
+            dist/*.sh
+            dist/*.sha256
+            dist/*.deb
+            dist/*.rpm
+            dist/*.SHA256SUMS
+          retention-days: 7
+
+      # Apart from the rest: it records when it was made, so no second build
+      # can equal it.
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release-sbom
+          if-no-files-found: error
+          path: sbom/
+          retention-days: 7
+
+  helpers:
+    name: Build the Go helpers
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Harden runner (audit mode)
+        uses: step-security/harden-runner@2729a7c62761011636927c1fdd6ae297c79cf96c # v2.24.1
+        with:
+          egress-policy: audit
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          ref: ${{ inputs.ref }}
+
+      # No cache: what a release ships is not built from another run's leftovers.
+      - name: Set up Go
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: defaults/dot_local/share/dot-ui/go.mod
+          cache: false
+
+      - name: Cross-compile Go helper bundles
+        env:
+          VERSION: ${{ needs.build.outputs.version }}
+        run: bash tools/release/build-go-helpers.sh --version "$VERSION" --output dist-helpers
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release-helpers
+          if-no-files-found: error
+          path: dist-helpers/
+          retention-days: 7
+
+  reproduce:
+    name: Build again elsewhere and compare
+    needs: [build, helpers]
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Harden runner (audit mode)
+        uses: step-security/harden-runner@2729a7c62761011636927c1fdd6ae297c79cf96c # v2.24.1
+        with:
+          egress-policy: audit
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          ref: ${{ inputs.ref }}
+          path: a/longer/path/to/the/same/commit
+
+      - name: Set up Go
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: a/longer/path/to/the/same/commit/defaults/dot_local/share/dot-ui/go.mod
+          cache: false
+
+      - name: Build everything a second time
+        env:
+          VERSION: ${{ needs.build.outputs.version }}
+          TZ: Asia/Tokyo
+        run: |
+          set -euo pipefail
+          umask 027
+          source="$PWD/a/longer/path/to/the/same/commit"
+          cd /
+          bash "$source/tools/release/build-release.sh" --version "$VERSION" --output "$RUNNER_TEMP/second"
+          bash "$source/tools/release/build-go-helpers.sh" --version "$VERSION" --output "$RUNNER_TEMP/second"
+          # The staged tree is what the archives hold; it is not published.
+          rm -r "$RUNNER_TEMP/second/dot-$VERSION"
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: release-cli
+          path: first
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: release-helpers
+          path: first
+
+      - name: Compare every file with the first build
+        run: bash a/longer/path/to/the/same/commit/tools/ci/compare-release-builds.sh first "$RUNNER_TEMP/second"
+
+  helpers-run:
+    name: Run the Go helpers / ${{ matrix.platform }}
+    needs: [build, helpers]
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { platform: linux-amd64, runner: ubuntu-latest }
+          - { platform: linux-arm64, runner: ubuntu-24.04-arm }
+          - { platform: darwin-amd64, runner: macos-15-intel }
+          - { platform: darwin-arm64, runner: macos-latest }
+          - { platform: windows-amd64, runner: windows-latest }
+          - { platform: windows-arm64, runner: windows-11-arm }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          ref: ${{ inputs.ref }}
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: release-helpers
+          path: helpers
+      - name: Unpack the archive and start each program
+        shell: bash
+        env:
+          VERSION: ${{ needs.build.outputs.version }}
+          PLATFORM: ${{ matrix.platform }}
+        run: bash tools/ci/run-go-helpers.sh "helpers/dot-helpers-${VERSION}-${PLATFORM}.tar.gz" "$VERSION"

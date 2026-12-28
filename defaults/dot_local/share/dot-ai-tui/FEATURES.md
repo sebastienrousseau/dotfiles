@@ -12,6 +12,7 @@ Keep the last column a list of backticked function names.
 | Area | Feature | Trigger | Tests |
 | :--- | :--- | :--- | :--- |
 | process | Full-screen cockpit starts (alt-screen) and returns on a headless terminal | `dot-ai-tui` | `TestRunNoTTY` |
+| process | Prints its version and exits, without a terminal | `dot-ai-tui --version` | `TestRunVersion` |
 | process | Run errors print `dot-ai-tui: <err>` and exit 1 | `main()` via the `exit` seam | `TestMainErrorExit` `BenchmarkMainSnapshot` |
 | env | `DOT_AI_SNAPSHOT=1` prints one frame (`COLUMNS`×`LINES`, default 100×28) with a sample transcript and open palette | CI / previews | `TestRunSnapshot` `TestCoverageGaps3` `BenchmarkRunSnapshot` `BenchmarkRenderSnapshot` |
 | env | `DOT_AI_SPLASH=1` previews the empty-state splash instead | with `DOT_AI_SNAPSHOT` | `TestRenderSnapshotSplash` |

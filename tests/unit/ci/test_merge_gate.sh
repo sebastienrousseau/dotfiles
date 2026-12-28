@@ -46,6 +46,14 @@ for name in coverage core-contracts perf-baseline dot-cli-bench; do
   assert_equals "0" "$(grep -c 'group:.*github\.workflow ' "$WORKFLOWS/$name.yml")" "and cannot cancel its caller"
 done
 
+test_start "a_release_is_rehearsed_before_it_can_merge"
+assert_equals "1" "$(grep -c "^    uses: ./.github/workflows/install-routes.yml\$" "$WORKFLOWS/ci-enforced.yml")" "install-routes.yml is called"
+for name in install-routes release-package-dot; do
+  assert_equals "1" "$(grep -c "^    uses: ./.github/workflows/release-build.yml\$" "$WORKFLOWS/$name.yml")" "$name.yml works on what release-build.yml builds"
+done
+assert_equals "0" "$(grep -c '^  pull_request:' "$WORKFLOWS/install-routes.yml")" "and does not run a second time by itself"
+assert_equals "0" "$(grep -c 'group:.*github\.workflow ' "$WORKFLOWS/install-routes.yml")" "and cannot cancel its caller"
+
 GATE="$(run_of "$WORKFLOWS/ci-enforced.yml" "All checks passed")"
 gate() {
   RC=0

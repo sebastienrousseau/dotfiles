@@ -59,7 +59,7 @@ jobs:
           cat package.json
 
       - name: Verify packed artifact allowlist
-        run: node scripts/qa/verify-npm-package.mjs
+        run: node tools/ci/verify-npm-package.mjs
 
       # Trusted Publishing (OIDC). The GitHub Actions OIDC token is
       # exchanged with npmjs.com for a short-lived publish credential;
@@ -103,7 +103,7 @@ jobs:
           scope: '@sebastienrousseau'
 
       - name: Verify packed artifact allowlist
-        run: node scripts/qa/verify-npm-package.mjs
+        run: node tools/ci/verify-npm-package.mjs
 
       # Skip cleanly if this version is already on GPR (avoids 409 on
       # workflow re-dispatches against an already-published release).

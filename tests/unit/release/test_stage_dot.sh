@@ -173,6 +173,12 @@ if bash "$stage" / >/dev/null 2>&1; then ((TESTS_FAILED++)) || true; else ((TEST
 test_start "stage_refuses_unrelated_directory"
 if bash "$stage" "$tmp/unrelated" >/dev/null 2>&1; then ((TESTS_FAILED++)) || true; else ((TESTS_PASSED++)) || true; fi
 
+test_start "stage_takes_a_relative_destination"
+mkdir -p "$tmp/elsewhere"
+(cd "$tmp/elsewhere" && bash "$stage" out/dot) >/dev/null 2>&1
+assert_file_exists "$tmp/elsewhere/out/dot/share/man/man1/dot.1" "from the folder it is called in, man pages too"
+assert_false '[[ -e "$REPO_ROOT/out/dot" ]]' "and writes nothing into the repository"
+
 test_start "stage_usage"
 rc=0
 out="$(bash "$stage" 2>&1)" || rc=$?

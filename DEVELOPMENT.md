@@ -206,6 +206,7 @@ does not exist.
 | `ci-enforced.yml` | Contracts | `make lint` | reusable | — |
 | `ci-enforced.yml` | Performance | `make lint` | reusable | — |
 | `ci-enforced.yml` | CLI speed | `make lint` | reusable | — |
+| `ci-enforced.yml` | Release rehearsal | `make lint` | reusable | — |
 | `ci-enforced.yml` | Merge Gate | none: aggregates the jobs above | unrestricted | — |
 | `ci.yml` | Detect Changes | none: path filter for the jobs below | unrestricted | — |
 | `ci.yml` | Lint / Shell | `make lint-shell` | reusable | — |
@@ -278,14 +279,15 @@ does not exist.
 | `govulncheck.yml` | govulncheck / ${{ matrix.dir }} | `govulncheck ./... in each Go module` | unrestricted | — |
 | `install-fuzz.yml` | Fuzz / install.sh | `bash fuzz/install/fuzz_install.sh` | unrestricted | — |
 | `install-fuzz.yml` | Open tracking issue on schedule failure | none: opens an issue when the scheduled run fails | unrestricted | — |
-| `install-routes.yml` | Install routes / archive | `bash tools/release/stage-dot.sh dot-<version>, then tar and zip it` | unrestricted | — |
+| `install-routes.yml` | Install routes / build | `bash tools/release/build-release.sh --version <version>` | reusable | — |
 | `install-routes.yml` | Install routes / Homebrew | `bash tests/unit/release/test_install_routes.sh` (the render and version-check helpers) | unrestricted | — |
 | `install-routes.yml` | Install routes / Scoop | `bash tests/unit/release/test_install_routes.sh` (the render and version-check helpers) | unrestricted | — |
-| `install-routes.yml` | Install routes / Nix | `nix build .#dot && ./result/bin/dot --version` | unrestricted | — |
+| `install-routes.yml` | Install routes / Nix | `nix flake check && nix build .#dot && ./result/bin/dot --version` | unrestricted | — |
 | `install-routes.yml` | Install routes / npm | `npm pack, then npm install -g --prefix <scratch> on the tarball` | unrestricted | — |
-| `install-routes.yml` | Install routes / Arch PKGBUILD | `bash tests/unit/release/test_install_routes.sh` (the render and version-check helpers) | unrestricted | — |
-| `install-routes.yml` | Install routes / Debian .deb | `bash tests/unit/release/test_install_routes.sh` (the render and version-check helpers) | unrestricted | — |
-| `install-routes.yml` | Install routes / Fedora .rpm | `bash tests/unit/release/test_install_routes.sh` (the render and version-check helpers) | unrestricted | — |
+| `install-routes.yml` | Install routes / Arch PKGBUILD | `bash tools/ci/build-aur-package.sh dot-<version>.tar.gz` (as root in an Arch container) | unrestricted | — |
+| `install-routes.yml` | Install routes / lint .deb and .rpm | `bash tests/unit/release/test_install_routes.sh` (the render and version-check helpers) | unrestricted | — |
+| `install-routes.yml` | Install routes / ${{ matrix.name }} | `bash tools/ci/package-smoke.sh <package> <version>` (as root in a container of the system) | unrestricted | — |
+| `install-routes.yml` | Install routes / packaging guide | `bash tools/ci/drill-packager.sh archive <version> dot-<version>.tar.gz` | unrestricted | — |
 | `install-routes.yml` | Install routes / ${{ matrix.name }} | `bash tests/unit/release/test_install_routes.sh` (the render and version-check helpers) | unrestricted | — |
 | `manual-publish.yml` | Validate Manual (fast — pandoc only) | `bash tools/docs/check-manual.sh && bash tools/docs/build-manual.sh` | unrestricted | — |
 | `manual-publish.yml` | Build Manual (9 formats) | `bash tools/docs/check-manual.sh && bash tools/docs/build-manual.sh` | unrestricted | — |
@@ -307,23 +309,28 @@ does not exist.
 | `pages.yml` | Deploy to Pages | none: deploys to GitHub Pages | unrestricted | — |
 | `perf-baseline.yml` | Perf / Baseline | `bash scripts/diagnostics/perf.sh --json` | unrestricted | — |
 | `perf-baseline.yml` | Perf / Targets / ${{ matrix.os }} | `bash scripts/diagnostics/perf.sh --json` | unrestricted | — |
-| `policy-bundle-release.yml` | Package Policy Bundle | none: packages policy bundles on release (bash tools/release/package-policy-bundles.sh builds them) | unrestricted | — |
-| `policy-bundle-release.yml` | Attest Policy Bundle | none: packages policy bundles on release (bash tools/release/package-policy-bundles.sh builds them) | unrestricted | — |
-| `policy-bundle-release.yml` | Policy Bundle Release Summary | none: packages policy bundles on release (bash tools/release/package-policy-bundles.sh builds them) | unrestricted | — |
+| `policy-bundle-release.yml` | Package Policy Bundle | none: attests policy bundles, unless dry_run (bash tools/release/package-policy-bundles.sh builds them) | unrestricted | — |
+| `policy-bundle-release.yml` | Attest Policy Bundle | none: attests policy bundles, unless dry_run (bash tools/release/package-policy-bundles.sh builds them) | unrestricted | — |
+| `policy-bundle-release.yml` | Policy Bundle Release Summary | none: attests policy bundles, unless dry_run (bash tools/release/package-policy-bundles.sh builds them) | unrestricted | — |
 | `policy-test.yml` | Policy / Test + Coverage (go ${{ matrix.go }}) | `cd defaults/dot_local/share/dot-policy && go test ./... && go vet ./...` | unrestricted | — |
 | `policy-test.yml` | Policy / staticcheck + golangci-lint | `cd defaults/dot_local/share/dot-policy && go test ./... && go vet ./...` | unrestricted | — |
 | `pre-commit.yml` | Pre-Commit | `pre-commit run --all-files --config config/pre-commit-config.yaml` | unrestricted | — |
 | `regression-trace-audit.yml` | audit | `bash tools/ci/check-regression-traceability.sh` | unrestricted | — |
-| `release-attestation-check.yml` | Verify last release has full attestation bundle | none: checks a published release's attestations | unrestricted | — |
+| `release-attestation-check.yml` | Verify the latest release | `bash tools/release/verify-release.sh v<version>` | unrestricted | — |
 | `release-attestation-check.yml` | Verify the family is released at one version | `python3 tools/release/check-family.py` | unrestricted | — |
+| `release-build.yml` | Build the CLI archives, .deb and .rpm | `bash tools/release/build-release.sh --version <version>` | unrestricted | — |
+| `release-build.yml` | Build the Go helpers | `bash tools/release/build-go-helpers.sh --version <version>` | unrestricted | — |
+| `release-build.yml` | Build again elsewhere and compare | `bash tools/ci/compare-release-builds.sh <first> <second>` (after two builds) | unrestricted | — |
+| `release-build.yml` | Run the Go helpers / ${{ matrix.platform }} | `bash tools/ci/run-go-helpers.sh dot-helpers-<version>-<os>-<arch>.tar.gz <version>` | unrestricted | — |
 | `release-distribute-aur.yml` | Distribute AUR Package | none: publishes to the AUR on release | allow-listed | `AUR_SSH_KEY` |
 | `release-distribute-homebrew.yml` | Distribute Homebrew Formula | none: opens the tap pull request on release | allow-listed | `TAP_PUSH_TOKEN` |
 | `release-distribute-scoop.yml` | Distribute Scoop Manifest | none: updates the bucket on release | allow-listed | `TAP_PUSH_TOKEN` |
 | `release-install-smoke.yml` | Clean install / ${{ matrix.os }} | `bash tests/unit/release/test_install_tree.sh` (stages an archive, runs tools/ci/install-smoke.sh) | unrestricted | — |
 | `release-install-smoke.yml` | Clean install / alpine-3.22 | `bash tests/unit/release/test_install_tree.sh` (stages an archive, runs tools/ci/install-smoke.sh) | unrestricted | — |
 | `release-notes-audit.yml` | Release notes | `python3 tools/ci/check-release-notes.py <tag>` (add --fix to correct the Checksums section) | allow-listed | — |
-| `release-package-dot.yml` | Package dot CLI archives, .deb and .rpm | none: builds and signs release archives (workflow_dispatch with dry_run builds without publishing) | unrestricted | — |
-| `release-package-dot.yml` | Build & attest pre-built Go helpers (P1.11) | none: builds and signs release archives (workflow_dispatch with dry_run builds without publishing) | unrestricted | — |
+| `release-package-dot.yml` | Build, compare and try | none: signs and publishes what release-build.yml builds (dry_run publishes nothing) | reusable | — |
+| `release-package-dot.yml` | Sign and publish the CLI archives, .deb and .rpm | none: signs and publishes what release-build.yml builds (dry_run publishes nothing) | unrestricted | — |
+| `release-package-dot.yml` | Sign and publish the Go helpers (P1.11) | none: signs and publishes what release-build.yml builds (dry_run publishes nothing) | unrestricted | — |
 | `reliability-gate.yml` | Reliability / ${{ matrix.os }} | `bash scripts/qa/reliability-audit.sh --with-integration` | unrestricted | — |
 | `reliability-gate.yml` | Examples Contract | `make examples` | unrestricted | — |
 | `reliability-gate.yml` | Feature Matrix | `bash scripts/qa/check-feature-matrix.sh` | unrestricted | — |
@@ -384,9 +391,10 @@ does not exist.
 
 Every one of these has a `workflow_dispatch` trigger, and
 `release-package-dot.yml` has a **`dry_run` input** that builds,
-checksums, SBOMs and attests without publishing anything — use it
-before the first run of any new release machinery. The install
-contract itself *is* locally reproducible:
+checksums, SBOMs and signs without publishing anything — use it
+before the first run of any new release machinery. Its build,
+`release-build.yml`, also runs on every release pull request. The
+install contract itself *is* locally reproducible:
 
 ```bash
 make DESTDIR=/tmp/stage install
@@ -586,7 +594,9 @@ make check
 # 4. Tag — signed, annotated. Unsigned tags are rejected by CI.
 git tag -s "v$NEW" -m "dotfiles v$NEW"
 
-# 5. Dry-run the pipeline BEFORE pushing the tag.
+# 5. The release pull request already built and installed everything
+#    ("Release rehearsal", under Merge Gate). To rehearse the signing too,
+#    BEFORE pushing the tag:
 gh workflow run release-package-dot.yml -f release_tag="v$NEW" -f dry_run=true
 
 # 6. Push.

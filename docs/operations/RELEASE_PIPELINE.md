@@ -66,11 +66,12 @@ list. Do not create a release any other way: nothing would fill it.
                           ├── release-distribute-*.yml  → Homebrew, Scoop, AUR
                           ├── npm-publish.yml           → npm, GitHub Packages
                           ├── release-install-smoke.yml → clean install
-                          └── release-notes-audit.yml   → title and checksums
+                          ├── release-notes-audit.yml   → title and checksums
+                          └── release-attestation-check.yml → every signature
 
-   release-attestation-check.yml: Mondays and on demand, opens an
-   issue when a release lacks its signed files; fails when the
-   family's versions are apart
+   release-attestation-check.yml: also Mondays and on demand; opens an
+   issue when a release does not verify; fails when the family's
+   versions are apart
 ```
 
 ## Workflows
@@ -78,7 +79,8 @@ list. Do not create a release any other way: nothing would fill it.
 | Workflow | Trigger | Owns | Outputs |
 |---|---|---|---|
 | `verify-tag-signature.yml` | push of a `v*` tag | Fail unless the tag is annotated and carries a PGP or SSH signature. | Pass or fail on the tag push. |
-| `release-package-dot.yml` | dispatch (`dry_run` defaults to true) | Build deterministic `dot-VERSION.{tar.gz,zip}` from `tools/release/stage-dot.sh`: the CLI tree (`bin/`, `lib/`, `scripts/`, `plugins/`, `defaults/`), man page, completions, licences. Build the `.deb` and the `.rpm`. Stage `install.sh` as the standalone installer. Sign the archives, the packages and the installer with Cosign keyless bundles; attest build provenance with `actions/attest-build-provenance`. Build the four Go helpers for Linux, macOS and Windows on amd64 and arm64 (`tools/release/build-go-helpers.sh`), signed and attested the same way. | Thirteen release assets: `dot-VERSION.tar.gz`, `.zip`, `.tar.gz.sigstore.json`, `.zip.sigstore.json`, `.cyclonedx.json`, `.SHA256SUMS`, `dotfiles-install-VERSION.sh`, `.sh.sha256`, `.sh.sigstore.json`, `dotfiles-cli_VERSION_all.deb`, `dotfiles-cli-VERSION-1.noarch.rpm` and a `.sigstore.json` for each. Thirteen more for the helpers: `dot-helpers-VERSION-{linux,darwin,windows}-{amd64,arm64}.tar.gz`, a `.sigstore.json` for each, and `dot-helpers-VERSION.SHA256SUMS`. Plus a GitHub build-provenance attestation over the archives, packages, installer and helpers. |
+| `release-build.yml` | called by `release-package-dot.yml` and, on release pull requests, `install-routes.yml` | `tools/release/build-release.sh`: deterministic `dot-VERSION.{tar.gz,zip}` (the CLI tree, man pages, completions, licences), the `.deb`, the `.rpm`, and `install.sh` as the standalone installer. `tools/release/build-go-helpers.sh`: the four Go helpers for Linux, macOS and Windows on amd64 and arm64. Both again on another runner in another folder, compared byte for byte. Each helper started on its own system. | Workflow artifacts, unsigned. |
+| `release-package-dot.yml` | dispatch (`dry_run` defaults to true) | Sign and publish what `release-build.yml` builds. Sign the archives, the packages and the installer with Cosign keyless bundles; attest build provenance with `actions/attest-build-provenance`. The Go helpers are signed and attested the same way. | Thirteen release assets: `dot-VERSION.tar.gz`, `.zip`, `.tar.gz.sigstore.json`, `.zip.sigstore.json`, `.cyclonedx.json`, `.SHA256SUMS`, `dotfiles-install-VERSION.sh`, `.sh.sha256`, `.sh.sigstore.json`, `dotfiles-cli_VERSION_all.deb`, `dotfiles-cli-VERSION-1.noarch.rpm` and a `.sigstore.json` for each. Thirteen more for the helpers: `dot-helpers-VERSION-{linux,darwin,windows}-{amd64,arm64}.tar.gz`, a `.sigstore.json` for each, and `dot-helpers-VERSION.SHA256SUMS`. Plus a GitHub build-provenance attestation over the archives, packages, installer and helpers. |
 | `manual-publish.yml` (attach-release job) | dispatch with `release_tag` (the build also runs on manual changes pushed to `main` and on PRs) | Build the manual in every format and attach it. | `dotfiles.{pdf,epub,html,html.gz,txt,txt.gz}`, `html.tar.gz`, `dotfiles-md.tar.gz`, `search-index.json`, `SHA256SUMS`. |
 | `npm-publish.yml` | `release.published`, dispatch | Publish `@sebastienrousseau/dotfiles` to npmjs.com through OIDC Trusted Publishing with `--provenance`, and to GitHub Packages if that version is not there yet. | npm and GitHub Packages versions. |
 | `security-release.yml` (sbom job) | dispatch (`dry_run` defaults to true) | Generate SPDX SBOM via anchore/sbom-action. Cosign keyless sign the SBOM. | `dotfiles-sbom.spdx.json` + `.sig` + `.pem`. |
@@ -87,9 +89,9 @@ list. Do not create a release any other way: nothing would fill it.
 | `security-release.yml` (verify-release-integrity job) | needs sbom + provenance + manifest | Check the SBOM hash, the provenance asset, the SBOM signature, the manifest signature and every digest the manifest records. | Pass or fail. |
 | `release-distribute-homebrew.yml` | `release.published`, dispatch | Hash `dot-VERSION.tar.gz`, regenerate `pkg/brew/dot.rb`, push branch + PR to `sebastienrousseau/homebrew-tap`. | One PR on the tap repo. |
 | `release-distribute-scoop.yml` | `release.published`, dispatch | Hash `dot-VERSION.zip`, rewrite `pkg/scoop/dot.json` via jq (both 64bit + arm64 point at same zip), PR to `sebastienrousseau/scoop-bucket`. | One PR on the bucket repo. |
-| `release-distribute-aur.yml` | `release.published`, dispatch | Hash `dot-VERSION.tar.gz`, rewrite `pkgver` + `sha256sums` in `pkg/aur/PKGBUILD`, regenerate `.SRCINFO` via dockerised `makepkg`, push to `ssh://aur@aur.archlinux.org/dot-cli-git.git`. | One commit on AUR. |
+| `release-distribute-aur.yml` | `release.published`, dispatch | Hash `dot-VERSION.tar.gz`, set `pkgver` + `sha256sums` with `tools/ci/render-route.sh aur`, regenerate `.SRCINFO` via dockerised `makepkg`, push to `ssh://aur@aur.archlinux.org/dot-cli-git.git`. | One commit on AUR. |
 | `release-install-smoke.yml` | `release.published`, dispatch | On `ubuntu-latest` and `macos-15`: download `dot-VERSION.tar.gz`, `gh attestation verify` it, then `make smoke`, `make install` into an empty prefix, run `dot version`, and `make uninstall`. | Pass or fail. |
-| `release-attestation-check.yml` | weekly cron (Monday 07:00 UTC) + dispatch | Verify the latest (or given) release carries the SBOM bundle and the signed manifest: `dotfiles-sbom.spdx.json` + `.sig` + `.pem` + `.intoto.jsonl`, `ALL_SHA256SUMS` + `.sig` + `.pem`. It does not check the package assets or their sigstore bundles. The `family` job compares the releases of dot-top and dotfiles.github.io, and the version dotfiles.io installs, with dotfiles' own. | Opens or comments on a tracking issue for a missing asset; fails when the family is apart. |
+| `release-attestation-check.yml` | `release.published`, weekly cron (Monday 07:00 UTC), dispatch | `tools/release/verify-release.sh` on the latest (or given) release, from v0.2.576: it is immutable; every expected file is there and matches the signed manifest, which lists every file; each archive, package, helper and the installer has a Sigstore bundle and provenance from `release-package-dot.yml` on that tag; the SBOM and the manifest are signed by `security-release.yml` on that tag. The `family` job compares the releases of dot-top and dotfiles.github.io, and the version dotfiles.io installs, with dotfiles' own. | Opens or comments on a tracking issue naming what does not verify; fails when the family is apart. |
 
 ## Order and readiness
 
@@ -135,9 +137,9 @@ See `docs/security/VERIFY_RELEASE.md` for the consumer-facing
 verification recipe. A release carries these attestations, and a
 verifier can check any of them independently:
 
-- Cosign keyless sigstore bundles for `dot-VERSION.tar.gz`,
-  `dot-VERSION.zip` and `dotfiles-install-VERSION.sh`.
-- GitHub build-provenance attestations for the same three files
+- Cosign keyless sigstore bundles for the archives, the `.deb`, the
+  `.rpm`, the helpers and `dotfiles-install-VERSION.sh`.
+- GitHub build-provenance attestations for the same files
   (`gh attestation verify`).
 - The SPDX SBOM, its Cosign signature, and its SLSA provenance
   (`.intoto.jsonl`).
@@ -157,7 +159,10 @@ verifier can check any of them independently:
   v0.2.503. Releases v0.2.500-502 carry the SBOM bundle only.
   We do not re-tag older releases (would break consumer pins). The
   OSSF Scorecard score climbs naturally as new releases land.
-- **Rehearsal**: run `release-package-dot.yml` by hand with
+- **Rehearsal**: the release pull request is one. On a `feat/v*` branch
+  Merge Gate waits for `install-routes.yml`, which builds every file with the
+  release's scripts and installs them by every route. It has no right to sign,
+  so to try the signing too, run `release-package-dot.yml` by hand with
   `dry_run` left at its default (`true`), on the branch to try, with the next
   release tag as `release_tag`: the tag need not exist. It builds, checksums,
   signs and verifies the artefacts, skips attestation and upload, and

@@ -73,19 +73,5 @@ install: ## Install into $(DESTDIR)$(PREFIX) (FHS layout)
 uninstall: ## Remove everything `make install` placed (the archive Makefile's list)
 	$(MAKE) -f tools/release/Makefile.dist uninstall $(DIST_VARS)
 
-installcheck: ## Prove the installed tree works with no source checkout
-	@set -e; \
-	sandbox="$$(mktemp -d)"; \
-	trap 'rm -rf "$$sandbox"' EXIT; \
-	test -L "$(DESTDIR)$(BINDIR)/dot"; \
-	test -f "$(DESTDIR)$(MANDIR)/man1/dot.1"; \
-	test -f "$(DESTDIR)$(MANDIR)/man1/dot-system.1"; \
-	test -f "$(DESTDIR)$(BASHCOMPDIR)/dot"; \
-	test -f "$(DESTDIR)$(ZSHCOMPDIR)/_dot"; \
-	test -f "$(DESTDIR)$(FISHCOMPDIR)/dot.fish"; \
-	test -f "$(DESTDIR)$(DOCDIR)/LICENSE-MIT"; \
-	HOME="$$sandbox" DOTFILES_NONINTERACTIVE=1 NO_COLOR=1 \
-	  "$(DESTDIR)$(LIBEXECDIR)/bin/dot" version | grep -F "$$(grep -E '^dotfiles_version' defaults/.chezmoidata.toml | cut -d'"' -f2)"; \
-	HOME="$$sandbox" DOTFILES_NONINTERACTIVE=1 NO_COLOR=1 \
-	  "$(DESTDIR)$(LIBEXECDIR)/bin/dot" help >/dev/null; \
-	echo "installcheck: OK ($(DESTDIR)$(PREFIX))"
+installcheck: ## Prove the installed tree works with no source checkout (same variables as install)
+	$(MAKE) -f tools/release/Makefile.dist installcheck $(DIST_VARS)

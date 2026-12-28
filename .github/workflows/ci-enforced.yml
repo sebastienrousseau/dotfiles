@@ -618,6 +618,16 @@ jobs:
   # ============================================================================
   # STAGE 4: MERGE GATE (All checks must pass)
   # ============================================================================
+  # The green dry run every release needs (P1.14): the release's own build,
+  # and every install route from what it built, on the release pull request.
+  release-rehearsal:
+    name: Release rehearsal
+    if: github.event_name == 'pull_request' && startsWith(github.head_ref, 'feat/v')
+    permissions:
+      contents: read
+      attestations: read   # the packaging guide verifies the last release
+    uses: ./.github/workflows/install-routes.yml
+
   merge-gate:
     name: Merge Gate
     runs-on: ubuntu-latest
@@ -644,6 +654,7 @@ jobs:
       perf-baseline,
       dot-cli-bench,
       proofs,
+      release-rehearsal,
     ]
     # Run even when a dependency fails. Without this the gate is *skipped*
     # when test-unit fails, and GitHub counts a skipped required check as

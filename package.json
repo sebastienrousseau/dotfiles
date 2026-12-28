@@ -7,7 +7,7 @@
     "dotfiles-install": "./install.sh"
   },
   "scripts": {
-    "prepack": "node scripts/qa/verify-npm-package.mjs",
+    "prepack": "node tools/ci/verify-npm-package.mjs",
     "test": "bash ./scripts/qa/reliability-audit.sh",
     "test:quick": "bash ./scripts/qa/reliability-audit.sh --quick",
     "test:unit": "bash ./scripts/qa/reliability-audit.sh --unit-only",
