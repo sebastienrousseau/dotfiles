@@ -23,6 +23,8 @@ _inv_json() {
 _inv_bool() { if [[ "$1" == yes ]]; then printf 'true'; else printf 'false'; fi; }
 _inv_or_null() { if [[ -n "$1" ]]; then _dot_json_str "$1"; else printf 'null'; fi; }
 
+_inv_has_age() { has_command age && has_command age-keygen; }
+
 # _inv_provider_ready PROVIDER: true when PROVIDER can store and read here;
 # WHY says what it uses, or what it needs.
 _inv_provider_ready() {
@@ -40,7 +42,7 @@ _inv_provider_ready() {
     plain-enc)
       WHY="$DOT_SECRETS_STORE_DIR"
       [[ -f "$DOT_SECRETS_AGE_KEY" ]] || ready=0 WHY="no age key: dot secret init"
-      { has_command age && has_command age-keygen; } || ready=0 WHY="age is not installed"
+      _inv_has_age || ready=0 WHY="age is not installed"
       ;;
     none) ready=0 WHY="nothing here can hold a secret: dot secret init" ;;
     *) ready=0 WHY="dot has no such provider" ;;

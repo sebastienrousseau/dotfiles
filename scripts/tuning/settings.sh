@@ -9,8 +9,8 @@
 tuning_linux() {
   local swap cache dirty background
   case "$1" in
-    laptop) swap=10 cache=50 dirty=15 background=5 ;;  # between RAM and battery
-    desktop) swap=5 cache=50 dirty=20 background=5 ;;  # prefer RAM over swap
+    laptop) swap=10 cache=50 dirty=15 background=5 ;; # between RAM and battery
+    desktop) swap=5 cache=50 dirty=20 background=5 ;; # prefer RAM over swap
     server) swap=1 cache=100 dirty=10 background=3 ;; # hardly swap, for steady performance
     *) return 1 ;;
   esac
