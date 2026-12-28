@@ -16,11 +16,13 @@ info() { printf '\033[1;34m[devcontainer]\033[0m %s\n' "$*"; }
 
 DOTFILES_REPO="https://github.com/sebastienrousseau/dotfiles.git"
 DOTFILES_SOURCE="${HOME}/.dotfiles"
+WORKSPACE="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 
-# Clone dotfiles if not already present (Codespaces clones the repo as workspace)
-if [[ -d "/workspaces/dotfiles" ]]; then
-  info "Using Codespaces workspace as dotfiles source"
-  DOTFILES_SOURCE="/workspaces/dotfiles"
+# The container runs this file from the workspace, which is the checkout
+# whatever its folder is called; clone only when the file came alone.
+if [[ -f "$WORKSPACE/.chezmoiroot" ]]; then
+  info "Using the workspace as dotfiles source"
+  DOTFILES_SOURCE="$WORKSPACE"
 elif [[ ! -d "$DOTFILES_SOURCE" ]]; then
   info "Cloning dotfiles..."
   git clone --depth 1 "$DOTFILES_REPO" "$DOTFILES_SOURCE"
