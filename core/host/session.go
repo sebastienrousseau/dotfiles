@@ -92,13 +92,14 @@ func (s *session) start(ctx context.Context) (err error) {
 	return nil
 }
 
-// close stops a plugin that finish has not reaped.
+// close stops a plugin that finish has not reaped. The caller already has the
+// error that ended the session, so a failure to stop adds nothing to it.
 func (s *session) close() {
 	s.in.Close()
 	if !s.reaped {
 		s.cancel()
-		s.stopGroup()
-		s.cmd.Wait()
+		_ = s.stopGroup()
+		_ = s.cmd.Wait()
 	}
 	s.closeCommand()
 }

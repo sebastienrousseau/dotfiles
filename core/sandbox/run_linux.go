@@ -110,8 +110,8 @@ func validateStaticELF(plugin string) error {
 		return fmt.Errorf("DOT_E_PLUGIN_IDENTITY: process-assured plugin must be an ELF executable: %w", err)
 	}
 	defer binary.Close()
-	if binary.FileHeader.Type != elf.ET_EXEC && binary.FileHeader.Type != elf.ET_DYN {
-		return fmt.Errorf("DOT_E_PLUGIN_IDENTITY: process-assured plugin has unsupported ELF type %s", binary.FileHeader.Type)
+	if binary.Type != elf.ET_EXEC && binary.Type != elf.ET_DYN {
+		return fmt.Errorf("DOT_E_PLUGIN_IDENTITY: process-assured plugin has unsupported ELF type %s", binary.Type)
 	}
 	for _, program := range binary.Progs {
 		if program.Type == elf.PT_INTERP {

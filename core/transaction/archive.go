@@ -240,7 +240,7 @@ func (q archiveRequest) explains(stage, retained bool) bool {
 	if !q.pending {
 		return !retained
 	}
-	return !(stage && retained) && q.intent.Stage == (stage || retained)
+	return (!stage || !retained) && q.intent.Stage == (stage || retained)
 }
 
 func (e *Engine) recordArchiveIntent(intent archiveIntent) error {
