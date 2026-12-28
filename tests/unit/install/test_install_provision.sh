@@ -174,7 +174,7 @@ $(meet 26 10)
 while [ -e \"\$DOTFILES_PROVISION_BESIDE\" ]; do sleep 0.1; done
 [ -e '$WORK/mark-homebrew' ]"
 provision
-assert_file_contains "$STATE/status" "run_onchange_26-rust.sh 0" "it goes on when the other is done, even if that failed: $OUT"
+assert_file_contains "$STATE/status" "run_onchange_26-rust.sh 0" "it goes on when the other is done, even if that failed"
 
 test_start "an_interrupt_stops_the_background_scripts"
 rm -f "$PROV"/run_on* "$STATE/hashes" "$WORK"/mark-*
