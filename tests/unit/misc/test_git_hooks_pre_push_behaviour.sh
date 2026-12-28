@@ -60,7 +60,7 @@ set +e
 output="$(printf 'refs/heads/feat abc refs/remotes/origin/feat def\n' | PATH="$stub_repo/bin:$PATH" STUB_REPO_ROOT="$stub_repo" STUB_AUDIT_EXIT=1 bash "$hook_script" 2>&1)"
 ec=$?
 set -e
-if [[ "$ec" -ne 0 && "$output" == "audit --quick" ]]; then
+if [[ "$ec" -ne 0 && "$output" == "audit --unit-only" ]]; then
   ((TESTS_PASSED++)) || true
   printf '%b\n' "  ${GREEN}✓${NC} $CURRENT_TEST: pre-push blocks when reliability audit fails"
 else
@@ -100,7 +100,7 @@ refs/heads/feat abc refs/heads/feat def
 "
 ec=$?
 assert_equals 1 "$ec" "a push that also updates a branch is audited"
-assert_equals "audit --quick" "$(cat "$HOOK_OUT")" "by the quick audit"
+assert_equals "audit --unit-only" "$(cat "$HOOK_OUT")" "by the audit"
 
 test_start "git_hook_pre_push_checks_the_versions_last"
 repo="$(make_stub_repo)"
@@ -110,7 +110,7 @@ push() { # VAR=value: run the hook on a branch update; sets out, ec
     "$1" bash "$hook_script" 2>&1)" || ec=$?
 }
 push STUB_VERSION_EXIT=0
-assert_equals "0:audit --quick
+assert_equals "0:audit --unit-only
 versions --quiet" "$ec:$out" "the audit, then the versions, and the push goes ahead"
 push STUB_VERSION_EXIT=1
 assert_equals 1 "$ec" "a version that drifted blocks the push"

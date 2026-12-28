@@ -33,7 +33,7 @@ test-unit: ## Unit tests only
 test-integration: ## Unit + integration tests
 	bash ./scripts/qa/reliability-audit.sh --with-integration
 
-test-quick: ## Fast subset for pre-commit loops
+test-quick: ## The audit with only the tests of what you changed
 	bash ./scripts/qa/reliability-audit.sh --quick
 
 examples: ## Execute every example under examples/ (docs that run)

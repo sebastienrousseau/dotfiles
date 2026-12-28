@@ -5,7 +5,7 @@
 # pre-push hook
 #
 # 1. Refuses to push any commit that is not GPG/SSH-signed.
-# 2. Runs `scripts/qa/reliability-audit.sh --quick`. The audit is mandatory
+# 2. Runs `scripts/qa/reliability-audit.sh --unit-only`. The audit is mandatory
 #    by default; explicit per-push bypass requires `DOTFILES_ALLOW_UNSKIPPED_PUSH=1`,
 #    and every bypass is logged to `${XDG_STATE_HOME:-~/.local/state}/dot/security/audit-bypass.log`.
 #
@@ -119,7 +119,7 @@ fi
 while IFS= read -r _var; do unset "$_var"; done < <(git rev-parse --local-env-vars)
 cd "$repo_root"
 
-bash "$repo_root/scripts/qa/reliability-audit.sh" --quick
+bash "$repo_root/scripts/qa/reliability-audit.sh" --unit-only
 
 # Step 4 — version-string consistency. Catches the case where the
 # canonical version in .chezmoidata.toml advanced but a human-visible

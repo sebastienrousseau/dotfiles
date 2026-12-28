@@ -15,7 +15,7 @@ how to do it, and why the answer is "almost never on `main`."
    a valid GPG/SSH signature. No bypass is available; an unsigned
    commit is refused unconditionally.
 
-2. **Reliability audit** — `scripts/qa/reliability-audit.sh --quick`
+2. **Reliability audit** — `scripts/qa/reliability-audit.sh --unit-only`
    runs a fast subset of the test suite + lint checks. This is the
    step that can be bypassed.
 

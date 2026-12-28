@@ -117,7 +117,7 @@ you if you miss one:
 make test              # full reliability audit (what reliability-gate.yml runs)
 make test-unit         # unit only
 make test-integration  # unit + integration
-make test-quick        # fast subset for the edit loop
+make test-quick        # the tests of what you changed, for the edit loop
 ./tests/framework/test_runner.sh --jobs auto          # the runner directly
 RUN_INTEGRATION=1 ./tests/framework/test_runner.sh    # what reusable-test-suite.yml runs
 bash tests/unit/dot-cli/test_dot_completion.sh        # a single file

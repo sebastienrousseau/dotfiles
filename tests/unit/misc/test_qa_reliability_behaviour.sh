@@ -12,13 +12,14 @@ audit_script="$REPO_ROOT/scripts/qa/reliability-audit.sh"
 make_stub_repo() {
   local dir
   dir="$(mktemp -d)"
-  mkdir -p "$dir/scripts/qa" "$dir/tests/framework" "$dir/examples"
+  mkdir -p "$dir/scripts/qa" "$dir/tests/framework" "$dir/tests/unit/dot-cli" "$dir/examples"
   cp "$audit_script" "$dir/scripts/qa/reliability-audit.sh"
 
   cat >"$dir/tests/framework/test_runner.sh" <<'EOF'
 #!/usr/bin/env bash
 set -euo pipefail
 printf 'test_runner:%s\n' "$*" >>"${LOG_FILE:?}"
+[[ -z "${TEST_FILES_FROM:-}" ]] || sed 's/^/file:/' "$TEST_FILES_FROM" >>"${LOG_FILE:?}"
 EOF
   chmod +x "$dir/tests/framework/test_runner.sh"
 
@@ -69,6 +70,34 @@ else
   printf '%b\n' "  ${RED}✗${NC} $CURRENT_TEST: quick mode exited non-zero"
 fi
 rm -rf "$stub_repo"
+
+# ── quick: the tests of what changed ──
+stub_repo="$(make_stub_repo)"
+log_file="$stub_repo/run.log"
+mkdir -p "$stub_repo/tests/unit/dot-cli" "$stub_repo/tests/unit/ops" "$stub_repo/scripts/ops"
+echo 'bash scripts/ops/heal-it.sh' >"$stub_repo/tests/unit/ops/test_healing.sh"
+echo 'bash bin/dot' >"$stub_repo/tests/unit/dot-cli/test_dot.sh"
+echo 'bash other.sh' >"$stub_repo/tests/unit/ops/test_other.sh"
+echo ok >"$stub_repo/scripts/ops/heal-it.sh"
+git -C "$stub_repo" init -q
+git -C "$stub_repo" add -A
+git -C "$stub_repo" -c user.name=t -c user.email=t@example.invalid -c commit.gpgsign=false commit -qm base
+quick() {
+  : >"$log_file"
+  LOG_FILE="$log_file" bash "$stub_repo/scripts/qa/reliability-audit.sh" --quick >/dev/null 2>&1
+  sed -n 's/^file://p' "$log_file" | tr '\n' ' '
+}
+echo run.log >"$stub_repo/.git/info/exclude"
+test_start "quick_runs_the_command_s_tests_when_nothing_changed"
+assert_equals "tests/unit/dot-cli/test_dot.sh " "$(quick)" "those of dot"
+test_start "quick_runs_the_tests_that_name_a_changed_file"
+echo changed >>"$stub_repo/scripts/ops/heal-it.sh"
+assert_equals "tests/unit/ops/test_healing.sh " "$(quick)" "and no other"
+test_start "quick_runs_a_changed_test_and_a_new_one"
+echo true >>"$stub_repo/tests/unit/ops/test_other.sh"
+echo true >"$stub_repo/tests/unit/ops/test_new.sh"
+assert_equals "tests/unit/ops/test_healing.sh tests/unit/ops/test_new.sh tests/unit/ops/test_other.sh " "$(quick)" "committed or not"
+rm -rf "${stub_repo:?}"
 
 test_start "qa_reliability_with_integration_runs_integration"
 stub_repo="$(make_stub_repo)"

@@ -250,7 +250,7 @@ The [`examples/`](examples/) directory includes runnable walkthroughs for every 
 
 ```bash
 make                    # reliability audit: syntax, unit, module coverage, examples, docs + traceability coverage
-make test-quick         # the same, quick mode
+make test-quick         # the same, with only the tests of what you changed
 make test-unit          # unit only
 make test-integration   # with integration suites
 make examples           # run every example under a timeout
