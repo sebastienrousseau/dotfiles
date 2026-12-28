@@ -328,3 +328,46 @@ func TestFuzzyMatchNonASCII(t *testing.T) {
 		}
 	}
 }
+
+// TestPickKeysChangeTheModel holds what each key leaves behind. The list is
+// a, ab, b and the cursor starts on the row given.
+func TestPickKeysChangeTheModel(t *testing.T) {
+	type state struct {
+		query, selected string
+		cursor          int
+		cancelled, quit bool
+	}
+	for _, tc := range []struct {
+		name  string
+		query string
+		at    int
+		key   tea.KeyMsg
+		want  state
+	}{
+		{"up", "", 1, key("up"), state{cursor: 0}},
+		{"up on the first row", "", 0, key("up"), state{cursor: 0}},
+		{"down", "", 1, key("down"), state{cursor: 2}},
+		{"down on the last row", "", 2, key("down"), state{cursor: 2}},
+		{"down with no rows", "z", 0, key("down"), state{query: "z"}},
+		{"enter", "", 1, key("enter"), state{cursor: 1, selected: "ab", quit: true}},
+		{"enter with no rows", "z", 0, key("enter"), state{query: "z", cancelled: true, quit: true}},
+		{"esc", "a", 1, key("esc"), state{query: "a", cursor: 1, cancelled: true, quit: true}},
+		{"ctrl+c", "", 2, tea.KeyMsg{Type: tea.KeyCtrlC}, state{cursor: 2, cancelled: true, quit: true}},
+		{"a letter", "a", 1, key("b"), state{query: "ab"}},
+		{"a space", "a", 1, tea.KeyMsg{Type: tea.KeySpace, Runes: []rune(" ")}, state{query: "a "}},
+		{"a pasted word", "a", 1, key("xy"), state{query: "a", cursor: 1}},
+		{"a key without text", "a", 1, tea.KeyMsg{Type: tea.KeyHome}, state{query: "a", cursor: 1}},
+		{"backspace", "ab", 0, key("backspace"), state{query: "a"}},
+		{"backspace with no query", "", 2, key("backspace"), state{cursor: 2}},
+	} {
+		m := newPickModel(NewStyles(LoadPalette()), "", "", []string{"a", "ab", "b"})
+		m.query = tc.query
+		m.refilter()
+		m.cursor = tc.at
+		mm, cmd := m.Update(tc.key)
+		pm := mm.(pickModel)
+		if got := (state{pm.query, pm.selected, pm.cursor, pm.cancelled, cmd != nil}); got != tc.want {
+			t.Errorf("%s: %+v, want %+v", tc.name, got, tc.want)
+		}
+	}
+}

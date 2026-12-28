@@ -267,3 +267,38 @@ func TestRenderBarNegativeProgress(t *testing.T) {
 		_ = m.View() // must not panic
 	}
 }
+
+// TestViewLayout holds the whole frame for each part the view may show.
+func TestViewLayout(t *testing.T) {
+	bar := strings.Repeat("━", 24)
+	for _, tc := range []struct {
+		name   string
+		events []Event
+		want   string
+	}{
+		{"nothing yet", nil, ""},
+		{"title", []Event{{T: "header", Title: "T"}}, "\n   T \n\n"},
+		{"title and subtitle", []Event{{T: "header", Title: "T", Subtitle: "s"}}, "\n   T  · s\n\n"},
+		{"a subtitle alone is not shown", []Event{{T: "header", Subtitle: "s"}}, ""},
+		{"wait", []Event{{T: "wait", Label: "w"}}, "  ⠋  w\n"},
+		{"progress", []Event{{T: "progress", Cur: 1, Total: 2}}, "\n  " + bar + "  1/2\n"},
+		{"no total, no bar", []Event{{T: "progress", Cur: 1}}, ""},
+		{"done", []Event{{T: "progress", Cur: 1, Total: 2}, {T: "done"}}, "\n  Done\n"},
+		{"done without a summary hides the time", []Event{{T: "done", ElapsedMs: 5}}, "\n  Done\n"},
+		{"done with a summary", []Event{{T: "done", Summary: "s"}}, "\n  Done · s\n"},
+		{"done with a summary and a time", []Event{{T: "done", Summary: "s", ElapsedMs: 5}}, "\n  Done in 5ms · s\n"},
+		{"all of it", []Event{
+			{T: "header", Title: "T"}, {T: "step", ID: "a", Label: "A", State: "ok", Detail: "d"},
+			{T: "step", ID: "b", Label: "Bee"}, {T: "step", ID: "a", State: "na"},
+			{T: "step", ID: "c", Label: "C", State: "warn", Detail: "e"}, {T: "wait", Label: "w"}, {T: "progress", Total: 1},
+		}, "\n   T \n\n  ⠋  Bee\n  ⚠  C    e\n  ⠋  w\n\n  " + bar + "  0/1\n"},
+	} {
+		m := newTestModel()
+		for _, e := range tc.events {
+			m.apply(e)
+		}
+		if got := m.View(); got != tc.want {
+			t.Errorf("%s:\n got %q\nwant %q", tc.name, got, tc.want)
+		}
+	}
+}
