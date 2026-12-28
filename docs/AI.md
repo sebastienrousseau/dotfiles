@@ -72,6 +72,7 @@ The interface follows ADR-020 (`dot ai <verb>`), modelled on the Claude CLI: bar
 | `dot ai start --bg <tool> [task]` | Start an agent in a terminal of its own (herdr-core, else tmux), optionally with a task |
 | `dot ai send <name> <text>` / `dot ai wait [<name>]` | Give a background agent more work; wait until it stops working |
 | `dot ai watch service on\|off\|status` | Keep `dot ai watch` running from login (launchd agent or systemd user service), opt-in |
+| `--sandbox` / `--no-network` | With `run` and `start`: in the [OS sandbox](#sandbox), off by default |
 | `--style <name>` | Steer any prompt with a pattern (see [Steering styles](#steering-styles)) |
 
 ## The cockpit (`dot ai`)
@@ -279,7 +280,40 @@ The active mode is the one `dot agent mode set` chose. `dot cli hook install` wi
 
 **Presets and the status line.** Two signed registry modules ([REGISTRY.md](operations/REGISTRY.md)) build on this. `dot cli install ai-policy-pack --yes` puts three ready policies in `~/.config/dotfiles/ai-policy.d/`: `standard` (apply mode works freely inside the project; secrets, force pushes, `sudo` and piped installers are denied in every mode), `strict` (apply writes only inside the project, runs no network commands or MCP tools, and fetches only from GitHub) and `regulated` (audit mode by default; apply runs only allow-listed build and test commands, reaches no network and uses no MCP tools). Each defines every agent mode and a budget; none is enforced until you copy it to `~/.config/dotfiles/ai-policy.toml`. `dot cli install claude-statusline --yes` puts `dot-claude-statusline` in `~/.local/bin`: a Claude Code status line showing the model, the folder, the active mode and the session's cost against `session_usd`, yellow from 80% and red at 100%, where the next prompt is blocked.
 
-It fails closed: a file with an error or an unknown key, a mode it has no rules for, or a missing `dot-policy` binary (chezmoi builds it when Go is installed) denies every tool call, and blocks every prompt, until fixed. It is a guardrail, not a sandbox: commands are split at `;`, `&&`, `|` and `$(`, but a script the agent writes and runs is not looked into, and neither is a target passed through `xargs`.
+It fails closed: a file with an error or an unknown key, a mode it has no rules for, or a missing `dot-policy` binary (chezmoi builds it when Go is installed) denies every tool call, and blocks every prompt, until fixed. It is a guardrail, not a sandbox: commands are split at `;`, `&&`, `|` and `$(`, but a script the agent writes and runs is not looked into, and neither is a target passed through `xargs`. For limits the agent cannot argue with, add the [sandbox](#sandbox).
+
+## Sandbox
+
+`--sandbox` runs an agent where the operating system limits it, not a rule it could talk its way round: bubblewrap on Linux (package `bubblewrap`; it needs unprivileged user namespaces), `sandbox-exec` on macOS. **It is off unless you choose it.**
+
+```bash
+dot ai run --sandbox claude "fix the failing test"
+dot ai start --sandbox codex                 # --bg too: options before the agent's name
+dot agent run --no-network make test         # any command; --no-network implies --sandbox
+dot agent mode set apply --sandbox           # from now on, in every mode; --no-sandbox undoes it
+dot agent policy show claude                 # what it allows here, and whether it works
+```
+
+The default is kept with the mode; `DOT_AGENT_SANDBOX=on` or `off` overrides it, and `--no-sandbox` is the way out for one run. It covers the agents `dot ai` and `dot agent` start, not `claude` typed by itself. The sandbox is tried before the agent: when it does not work here, the agent is not started.
+
+What it does:
+
+- **Writes** go only to the directory you start in, a temporary directory of the agent's own, and that agent's state (`~/.claude` and the like). Its settings, instructions, plugins and skills there stay read-only, as do the repository's git hooks and configuration. It refuses to start in your home directory or above it.
+- **Credential stores** are unreadable: SSH, GnuPG, cloud, registry and GitHub credentials, `dot secret`'s stores, browser profiles, shell histories and the other agents' sign-ins. Variables that look like secrets are dropped, except the agent's own keys.
+- **Other programs** are out of reach: ssh-agent, D-Bus, Docker and the desktop, and other processes. So `git push` over SSH and signed commits fail inside; do those yourself, after reading the diff.
+- **`--no-network`** cuts the network. A hosted agent cannot work without it, so this is for local commands.
+
+What it does not do:
+
+- The network is open otherwise, to any host and to services on this machine (`127.0.0.1`, and on Linux abstract sockets). The agent can send away what it can read.
+- What it can read is everything not listed above. The stores are a deny list: a secret kept elsewhere, such as an `.env` in the project, is readable. `dot agent policy show` prints the list in force.
+- The agent reads its own sign-in, and could leak it. On macOS, Claude Code may use the keychain, where its sign-in is, and the files of other keychains are readable (their contents are encrypted).
+- What it leaves behind, you run later, outside: read changes to scripts, `Makefile`s and `package.json` first. Its own state counts too: `~/.claude.json` can name MCP servers to start.
+- On Linux the list is taken at the start: a store created, or a socket opened, while the agent runs is not hidden, and a settings file that did not exist can be created.
+- Sign in first, outside: a browser cannot be opened from inside. Start at the top of a repository, or commits fail; in a submodule they always do. Caches are empty at each start.
+- On macOS other programs' temporary files are readable, and an agent that starts a `sandbox-exec` of its own (Codex) must have that turned off, because they do not nest.
+
+The macOS profile is tested as text, by the rule that the last match wins; it has not been run on a Mac yet.
 
 ## Privacy and safety
 

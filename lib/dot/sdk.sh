@@ -7,7 +7,7 @@
 # directory) and, when it needs them, the other SDK files beside it:
 # ui.sh, log.sh, platform.sh, preflight.sh, probe.sh, verified-download.sh,
 # ai-roster.sh, lock.sh, agent-runtime.sh (the ai and session plugins
-# share it) and fleet-hosts.sh (the fleet and ai plugins share it).
+# share it), agent-sandbox.sh (the ai and agent plugins) and fleet-hosts.sh (the fleet and ai plugins share it).
 # tools/ci/check-plugin-imports.py fails a plugin that sources
 # anything else outside its own directory.
 #

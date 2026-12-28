@@ -39,3 +39,11 @@ ai_roster_native() { _ai_roster_get "$AI_ROSTER_NATIVE_OF" "$1"; }
 # ai_roster_login <binary>: the command `dot ai login` runs for it; 1 when
 # it has none (signing in happens on first use).
 ai_roster_login() { _ai_roster_get "$AI_ROSTER_LOGIN_OF" "$1"; }
+
+# ai_roster_list <STATE|PROTECT|SIGN_IN|KEYS> <binary>: that list for the
+# sandbox (agent-sandbox.sh), one item per line; nothing when it has none.
+ai_roster_list() {
+  local table="AI_ROSTER_$1_OF" items
+  items="$(_ai_roster_get "${!table}" "$2")" || return 0
+  printf '%s\n' "${items//:/$'\n'}"
+}

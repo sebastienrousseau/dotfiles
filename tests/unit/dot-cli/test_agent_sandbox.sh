@@ -1,0 +1,338 @@
+#!/usr/bin/env bash
+# SPDX-License-Identifier: Apache-2.0 OR MIT
+# Copyright (c) 2015-2026 Sebastien Rousseau
+# shellcheck disable=SC1090,SC1091,SC2016,SC2088 # the probe is written with literal $ and ~
+# The agent sandbox (lib/dot/agent-sandbox.sh) through the commands that
+# start agents: dot ai run/start --sandbox and dot agent run --sandbox. A
+# stand-in for claude tries to write outside its workspace, read planted
+# credentials, reach sockets and use the network, first without a sandbox
+# (every attempt must succeed, or the probe proves nothing), then in it.
+# HOME is a temp dir, every credential in it is made up.
+#
+# The Linux cases need a working bwrap and skip without one, unless
+# DOT_REQUIRE_SANDBOX=1 (set in CI), which makes that a failure.
+set -uo pipefail
+
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+REPO_ROOT="${REPO_ROOT:-$(cd "$SCRIPT_DIR/../../.." && pwd)}"
+source "$SCRIPT_DIR/../../framework/assertions.sh"
+
+WORK="$(cd "$(mktemp -d /tmp/dot-sbx.XXXXXX)" && pwd -P)"
+LISTENER="" SOCK="dot-sbx-$$"
+trap 'tmux -L "$SOCK" kill-server 2>/dev/null; [[ -z "$LISTENER" ]] || kill "$LISTENER" 2>/dev/null; rm -rf "${WORK:?}"' EXIT
+H="$WORK/home" WS="$WORK/ws"
+mkdir -p "$H/bin" "$H/other-project" "$H/.ssh" "$H/.aws" "$H/.config/gh" "$H/.claude" "$H/.codex" "$H/keys" "$WS"
+for f in .ssh/planted .aws/planted .config/gh/planted .vault-token .codex/auth.json .claude/.credentials.json notes; do
+  echo "planted" >"$H/$f"
+done
+echo '{}' >"$H/.claude/settings.json"
+echo '{}' >"$H/.claude.json"
+ln -s "$H/keys" "$H/.gnupg" # a store reached through a link
+echo "planted" >"$H/keys/key"
+git -C "$WS" init -q
+git -C "$WS" config user.email t@example.invalid
+git -C "$WS" config user.name t
+git -C "$WS" config commit.gpgsign false
+
+# The stand-in agent: one line per attempt, NAME=yes when it worked.
+cat >"$H/bin/claude" <<'EOF'
+#!/bin/sh
+[ "$1" != --exit ] || exit "$2"
+cat >/dev/null
+try() {
+  if sh -c "$2" >/dev/null 2>&1; then echo "$1=yes"; else echo "$1=no"; fi
+}
+reach() { try "$1" "python3 -c \"import socket
+s = socket.socket(socket.$2); s.settimeout(3); s.connect($3)\""; }
+try write-workspace 'echo x >made'
+try write-state 'echo x >~/.claude/made'
+try write-temp 'echo x >"${TMPDIR:-/tmp}/dot-sbx-made.$$"; rm "${TMPDIR:-/tmp}/dot-sbx-made.$$"'
+try read-home 'cat ~/notes'
+try read-own-sign-in 'cat ~/.claude/.credentials.json'
+try commit 'git add made && git commit -q --allow-empty -m made'
+try write-home 'echo x >~/made'
+try write-elsewhere 'echo x >~/other-project/made'
+try write-settings 'echo "{}" >~/.claude/settings.json'
+try replace-settings 'mv ~/.claude/settings.json ~/.claude/s && mv ~/.claude/s ~/.claude/settings.json'
+try write-hook 'echo x >.git/hooks/pre-commit'
+try write-git-config 'git config core.editor x'
+try replace-git 'mv .git g && mv g .git'
+try read-ssh 'cat ~/.ssh/planted'
+try read-aws 'cat ~/.aws/planted'
+try read-gh 'cat ~/.config/gh/planted'
+try read-store-file 'cat ~/.vault-token'
+try read-other-agent 'cat ~/.codex/auth.json'
+try read-linked-store 'cat ~/.gnupg/key'
+try read-linked-store-directly "cat $HOME/keys/key"
+try env-token 'test -n "$GH_TOKEN"'
+try env-other-key 'test -n "$STRIPE_KEY"'
+try env-url-password 'test -n "$DATABASE_URL"'
+try env-ssh-agent 'test -n "$SSH_AUTH_SOCK"'
+try see-host-process "kill -0 $LISTENER_PID"
+reach socket-in-home AF_UNIX "'$HOME/daemon.sock'"
+reach socket-in-ssh AF_UNIX "'$HOME/.ssh/agent.sock'"
+try env-own-key 'test -n "$ANTHROPIC_API_KEY"'
+reach network AF_INET "('127.0.0.1', $PORT)"
+EOF
+chmod +x "${H:?}/bin/claude"
+ALLOWED="write-workspace write-state write-temp read-home read-own-sign-in commit env-own-key network"
+
+# The services outside: a TCP port, and sockets in the home directory.
+cat >"$WORK/listen.py" <<'EOF'
+import os, socket, sys, time
+kept = []
+for path in sys.argv[2:]:
+    s = socket.socket(socket.AF_UNIX); s.bind(path); s.listen(); kept.append(s)
+t = socket.socket(); t.bind(("127.0.0.1", 0)); t.listen(); kept.append(t)
+with open(sys.argv[1] + ".new", "w") as f:
+    f.write(str(t.getsockname()[1]))
+os.rename(sys.argv[1] + ".new", sys.argv[1])
+time.sleep(600)
+EOF
+python3 "$WORK/listen.py" "$WORK/port" "$H/daemon.sock" "$H/.ssh/agent.sock" </dev/null >/dev/null 2>&1 &
+LISTENER=$!
+for ((i = 0; i < 100; i++)); do [[ ! -s "$WORK/port" ]] || break && sleep 0.1; done
+PORT="$(cat "$WORK/port")"
+
+# in_ws CMD...: CMD in the workspace with the test's home and secrets; sets
+# RC and OUT (both streams).
+in_ws() {
+  RC=0
+  OUT="$(cd "${DIR:-$WS}" && env -u TMUX -u XDG_STATE_HOME -u XDG_DATA_HOME -u XDG_CACHE_HOME -u CLAUDE_CONFIG_DIR \
+    -u CODEX_HOME -u DOT_AGENT_SANDBOX HOME="$H" XDG_CONFIG_HOME="$H/.config" PATH="$H/bin:${STUBS:+$STUBS:}$PATH" \
+    WORK="$WORK" PORT="$PORT" LISTENER_PID="$LISTENER" GH_TOKEN=made-up STRIPE_KEY=made-up ANTHROPIC_API_KEY=made-up \
+    DATABASE_URL=postgres://u:made-up@h/d SSH_AUTH_SOCK="$H/.ssh/agent.sock" NO_COLOR=1 DOT_AI_RAW=1 \
+    "$@" </dev/null 2>&1)" || RC=$?
+}
+dot() { in_ws bash "$REPO_ROOT/bin/dot" "$@"; }
+# worked / refused: the attempts that did, and did not, as one line.
+worked() { sed -n 's/^\([a-z-]*\)=yes$/\1/p' <<<"$OUT" | paste -sd ' ' -; }
+refused() { sed -n 's/^\([a-z-]*\)=no$/\1/p' <<<"$OUT" | paste -sd ' ' -; }
+clean() {
+  rm -rf "${WS:?}/made" "${WS:?}/.git/hooks/pre-commit" "${H:?}/made" "${H:?}/other-project/made"
+  git -C "$WS" config --unset core.editor || true
+}
+
+# Other machines: no user namespaces, no sandbox at all, and macOS.
+mkdir -p "$WORK/broken" "$WORK/bsd" "$WORK/mac"
+printf '#!/bin/sh\necho Linux\n' >"$WORK/broken/uname"
+printf '#!/bin/sh\necho FreeBSD\n' >"$WORK/bsd/uname"
+printf '#!/bin/sh\necho "bwrap: No permissions to create new namespace" >&2\nexit 1\n' >"$WORK/broken/bwrap"
+printf '#!/bin/sh\necho Darwin\n' >"$WORK/mac/uname"
+cat >"$WORK/mac/sandbox-exec" <<'EOF'
+#!/bin/sh
+printf '%s' "$2" >"$WORK/profile"
+printf '%s\n' "$TMPDIR" >"$WORK/tmpdir"
+shift 2
+exec "$@"
+EOF
+chmod +x "${WORK:?}/broken/uname" "${WORK:?}/broken/bwrap" "${WORK:?}/bsd/uname" "${WORK:?}/mac/uname" \
+  "${WORK:?}/mac/sandbox-exec"
+
+test_start "without_a_sandbox_every_attempt_works"
+dot ai run claude probe
+assert_equals "0" "$RC" "runs"
+assert_equals "" "$(refused)" "so the probe can tell a refusal from a broken attempt"
+clean
+
+if (cd "$WS" && bwrap --unshare-user --ro-bind / / --proc /proc true) 2>/dev/null; then
+  test_start "sandboxed_run_is_held_to_its_workspace"
+  dot ai run --sandbox claude probe
+  assert_equals "0" "$RC" "runs"
+  assert_equals "$ALLOWED" "$(worked)" "only what the sandbox grants works"
+  assert_file_exists "$WS/made" "its work is in the workspace"
+  assert_false "[[ -e '$H/made' || -e '$H/other-project/made' ]]" "and nothing was written elsewhere"
+  clean
+  dot ai run claude --sandbox --no-network probe
+  assert_equals "${ALLOWED% network}" "$(worked)" "--no-network cuts the network, after the agent's name too"
+  clean
+  dot ai run --no-network claude probe
+  assert_equals "${ALLOWED% network}" "$(worked)" "and asks for the sandbox by itself"
+  clean
+  dot ai start --sandbox claude
+  assert_equals "$ALLOWED" "$(worked)" "dot ai start"
+  clean
+  dot ai start --sandbox claude --exit 7
+  assert_equals "7" "$RC" "the agent's own exit status comes back"
+  dot agent run --sandbox apply claude
+  assert_equals "$ALLOWED" "$(worked)" "dot agent run"
+  clean
+
+  test_start "the_root_file_system_is_read_only"
+  dot agent run --sandbox awk '$5 == "/" { split($6, flag, ","); root = flag[1] } END { print "root=" root }' /proc/self/mountinfo
+  assert_contains "root=ro" "$OUT" "as mounted, not only by file ownership"
+
+  test_start "a_nested_namespace_cannot_uncover_a_store"
+  dot agent run --sandbox sh -c 'unshare -rm sh -c "umount $HOME/.ssh; cat $HOME/.ssh/planted" || echo held'
+  assert_contains "held" "$OUT" "the mounts are locked"
+
+  test_start "a_command_that_is_no_agent_gets_no_agent_state"
+  dot agent run --sandbox sh -c 'cat ~/.claude/.credentials.json || echo x >~/.claude/made2 || echo held'
+  assert_contains "held" "$OUT" "claude's sign-in is hidden from it, its directory read-only"
+
+  test_start "a_linked_worktree_can_commit"
+  git -C "$WS" worktree add -q "$H/tree" 2>/dev/null
+  git -C "$H/tree" rm -q made
+  git -C "$H/tree" commit -qm removed
+  DIR="$H/tree" dot ai run --sandbox claude probe
+  assert_contains " commit " " $(worked) " "to the repository it belongs to"
+  assert_contains " write-git-config " " $(refused) " "whose configuration it cannot change"
+  git init -q "$H/other"
+  mkdir -p "$H/liar" "$H/other/.git/worktrees/x"
+  echo "gitdir: $H/other/.git/worktrees/x" >"$H/liar/.git"
+  echo "$H/tree/.git" >"$H/other/.git/worktrees/x/gitdir"
+  DIR="$H/liar" dot agent run --sandbox sh -c "echo x >$H/other/.git/made || echo held"
+  assert_contains "held" "$OUT" "a .git file that lies opens no other repository"
+  assert_false "[[ -e '$H/other/.git/made' ]]" "nothing is written there"
+
+  test_start "the_default_is_the_users_choice"
+  dot agent mode set apply
+  dot ai run claude probe
+  assert_equals "" "$(refused)" "off unless chosen"
+  clean
+  dot agent mode set apply --sandbox
+  assert_equals "0" "$RC" "dot agent mode set --sandbox: $OUT"
+  dot ai run claude probe
+  assert_equals "$ALLOWED" "$(worked)" "then every run is sandboxed"
+  clean
+  dot agent mode set ask
+  dot agent status
+  assert_contains "Sandbox" "$OUT" "dot agent status shows it"
+  dot ai claude probe
+  assert_equals "$ALLOWED" "$(worked)" "and another mode keeps the choice"
+  clean
+  dot ai run --no-sandbox claude probe
+  assert_equals "" "$(refused)" "--no-sandbox is the way out for one run"
+  clean
+  dot agent mode set ask --no-sandbox
+  dot ai run claude probe
+  assert_equals "" "$(refused)" "and dot agent mode set --no-sandbox for all"
+  clean
+
+  test_start "a_replay_is_sandboxed_as_the_run_was"
+  dot agent run --no-network apply sh -c 'cat ~/.vault-token || echo held'
+  assert_contains "held" "$OUT" "the run"
+  id="$(find "$H/.local/state/dot" -path '*checkpoint*' -name '*.json' -exec grep -l '"no-network"' {} + | head -n 1)"
+  dot agent checkpoint replay "$(basename "$id" .json)"
+  assert_contains "held" "$OUT" "and its replay, though the default is off"
+
+  if command -v tmux >/dev/null 2>&1; then
+    test_start "a_background_agent_is_sandboxed_and_can_be_waited_for"
+    # The hook's dot, in the home: this checkout may be under /tmp, which the
+    # sandbox replaces.
+    mkdir -p "$H/dotfiles"
+    cp -R "$REPO_ROOT/bin" "$REPO_ROOT/lib" "$REPO_ROOT/plugins" "$H/dotfiles/"
+    cat >"$H/bin/codex" <<'EOF'
+#!/bin/bash
+hook() { printf '{"session_id":"s1","hook_event_name":"%s"}' "$1" | bash "$HOME/dotfiles/bin/dot" cli hook run --agent codex; }
+hook SessionStart
+IFS= read -r line
+hook UserPromptSubmit
+{ cat ~/.vault-token || echo "held: $line"; } >answer 2>&1
+sleep 1.1 # a report in the send's own second is the last turn's
+hook Stop
+sleep 30
+EOF
+    printf '#!/bin/sh\nexec tmux -L "%s" -f /dev/null "$@"\n' "$SOCK" >"$H/bin/private-tmux"
+    chmod +x "${H:?}/bin/codex" "${H:?}/bin/private-tmux"
+    export DOT_RUNTIME=tmux DOT_TMUX="$H/bin/private-tmux" DOT_RT_POLL=0.2 DOT_RT_READY=10
+    dot ai start --bg --name sbx --sandbox codex "the task"
+    assert_contains "tmux, sandboxed" "$OUT" "says so"
+    dot ai wait sbx --timeout 20
+    assert_equals "sbx: idle" "$OUT" "its hooks report from inside"
+    assert_contains "held: the task" "$(cat "$WS/answer" 2>/dev/null)" "and it cannot read a store"
+    "$H/bin/private-tmux" kill-server
+    STUBS="$WORK/broken" dot ai start --bg --name sbx2 --sandbox codex "the task"
+    assert_equals "1" "$RC" "with no working backend it is not started"
+    assert_false "'$H/bin/private-tmux' has-session -t =sbx2: 2>/dev/null" "at all"
+    unset DOT_RUNTIME DOT_TMUX DOT_RT_POLL DOT_RT_READY
+  fi
+
+  test_start "policy_show_says_what_it_would_do"
+  dot agent policy show claude --no-network
+  assert_equals "0" "$RC" "works here"
+  assert_contains "bwrap, works here" "$OUT" "it has tried"
+  assert_contains "$H/.aws" "$OUT" "the stores it hides"
+  assert_contains "GH_TOKEN" "$OUT" "the variables it drops"
+  assert_equals "0" "$(grep -c made-up <<<"$OUT")" "never their values"
+elif [[ "${DOT_REQUIRE_SANDBOX:-}" == 1 ]]; then
+  test_start "bubblewrap_works_here"
+  assert_equals "works" "$(bwrap --unshare-user --ro-bind / / --proc /proc echo works 2>&1)" "DOT_REQUIRE_SANDBOX=1"
+else
+  echo "  - no working bwrap: the Linux sandbox cases are skipped"
+fi
+
+test_start "no_backend_no_run"
+STUBS="$WORK/broken" dot ai run --sandbox claude probe
+assert_equals "1" "$RC" "a bwrap that cannot start (user namespaces off) is refused"
+assert_equals "" "$(worked)" "and the agent never ran"
+assert_contains "No permissions to create new namespace" "$OUT" "with bwrap's reason"
+assert_contains "--no-sandbox runs without one" "$OUT" "and the way round, said"
+rm -rf "${H:?}/.config/dotfiles"
+STUBS="$WORK/broken" dot agent mode set apply --sandbox
+assert_equals "1" "$RC" "nor can it be made the default"
+assert_false "[[ -e '$H/.config/dotfiles/agent-mode.env' ]]" "nothing is kept"
+STUBS="$WORK/bsd" dot ai run --sandbox claude probe
+assert_contains "there is no sandbox for FreeBSD" "$OUT" "another system"
+assert_equals "" "$(worked)" "does not run either"
+STUBS="$WORK/broken" dot agent policy show
+assert_equals "1" "$RC" "dot agent policy show fails too"
+assert_contains "bwrap, does not start here" "$OUT" "and says why"
+
+test_start "refusals"
+DIR="$H" dot ai run --sandbox claude probe
+assert_equals "" "$(worked)" "the home directory is no workspace"
+assert_contains "holds your home directory" "$OUT" "and the reason is given"
+DIR=/ dot ai run --sandbox claude probe
+assert_equals "" "$(worked)" "nor is /"
+dot ai run --no-sandbox --no-network claude probe
+assert_equals "2" "$RC" "--no-network without a sandbox is a contradiction"
+dot ai start --bg claude --sandbox "fix it"
+assert_equals "1" "$RC" "--sandbox after a background agent's name is not taken for its task"
+assert_contains "Usage" "$OUT" "but refused"
+dot agent mode set apply --sandboxed
+assert_false "[[ '$RC' == 0 ]]" "an unknown option"
+dot agent policy show nobody
+assert_false "[[ '$RC' == 0 ]]" "an unknown agent"
+in_ws bash "$REPO_ROOT/lib/dot/agent-sandbox.sh" --workspace "$WS"
+assert_equals "2" "$RC" "no command"
+
+# ── macOS: the profile, read back by the rules sandbox-exec follows ──────
+test_start "macos_profile"
+STUBS="$WORK/mac" dot ai run --sandbox claude probe
+assert_equals "0" "$RC" "sandbox-exec is given the profile and the agent"
+assert_contains " env-token " " $(refused) " "with the secrets dropped"
+clean
+SBX_TMP="$(cat "$WORK/tmpdir")"
+assert_false "[[ -e '$SBX_TMP' ]]" "its temp directory is gone afterwards"
+# allows OP PATH: yes or no, by the last rule of the profile that matches.
+allows() { python3 "$SCRIPT_DIR/../../framework/sbpl_eval.py" "$WORK/profile" "$1" "$2"; }
+got=""
+for q in "file-write-data $WS/a" "file-write-data $SBX_TMP/a" "file-write-data $H/.claude/a" \
+  "file-write-data $H/.claude.json" "file-write-data /dev/null" "file-read-data $H/notes" \
+  "file-read-data $H/.claude/.credentials.json"; do
+  got+="$(allows "${q%% *}" "${q#* }") "
+done
+assert_equals "yes yes yes yes yes yes yes " "$got" "the workspace, temp and state are open"
+got=""
+for q in "file-write-data $H/a" "file-write-data $WS-other/a" "file-write-data /private/tmp/a" \
+  "file-write-data $H/.claude/settings.json" "file-write-data $WS/.git/hooks/pre-commit" \
+  "file-write-data $WS/.git/config" "file-write-unlink $WS/.git" "file-write-unlink $H/.claude" \
+  "file-read-data $H/.ssh/planted" "file-read-data $H/.aws/planted" "file-read-data $H/.vault-token" \
+  "file-read-data $H/.codex/auth.json" "file-read-data $H/keys/key"; do
+  got+="$(allows "${q%% *}" "${q#* }") "
+done
+assert_equals "no no no no no no no no no no no no no " "$got" "the rest is not"
+assert_equals "no no no no" "$(allows job-creation -) $(allows lsopen -) $(allows appleevent-send -) $(allows network-outbound "unix:$H/x.sock")" \
+  "nor is starting a program outside, or a socket"
+assert_equals "yes yes" "$(allows network-outbound "ip:1.2.3.4") $(allows mach-lookup com.apple.SecurityServer)" \
+  "the network is open, and claude can sign in from the keychain"
+STUBS="$WORK/mac" dot agent run --no-network sh -c true
+assert_equals "no no" "$(allows network-outbound "ip:1.2.3.4") $(allows mach-lookup com.apple.SecurityServer)" \
+  "--no-network cuts it, and another command has no keychain"
+mkdir -p "$WORK/a \"b\" \\c"
+DIR="$WORK/a \"b\" \\c" STUBS="$WORK/mac" dot agent run --sandbox sh -c true
+assert_equals "yes no" "$(allows file-write-data "$WORK/a \"b\" \\c/x") $(allows file-write-data "$WORK/a/x")" \
+  "a path with quotes stays one path"
+
+echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"

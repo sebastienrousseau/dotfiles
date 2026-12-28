@@ -128,7 +128,8 @@ _ai_launch_menu() {
     if [ "$name" = "$pick" ]; then
       echo ""
       ui_info "Starting" "$name ($bin)"
-      exec "$bin"
+      dot_sandbox_prepare "$bin" || return
+      exec ${DOT_SANDBOX[@]+"${DOT_SANDBOX[@]}"} "$bin"
     fi
   done
 }

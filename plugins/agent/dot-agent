@@ -35,6 +35,7 @@ agent_spelling() {
     "card check") cmd_mode conformance "${@:3}" ;;
     "log show") cmd_mode log "${@:3}" ;;
     "status "*) cmd_mode current "${@:2}" ;;
+    "policy show") _agent_policy_show "${@:3}" ;;
     "check "*) cmd_mode doctor "${@:2}" ;;
     *) cmd_mode "$@" ;;
   esac

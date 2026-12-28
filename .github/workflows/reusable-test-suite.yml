@@ -72,6 +72,21 @@ jobs:
           echo "$RUNNER_TEMP/fish-bin" >>"$GITHUB_PATH"
           "$RUNNER_TEMP/fish-bin/fish" --version
 
+      # The agent sandbox (bubblewrap) and the egress test (unshare) need user
+      # namespaces, which Ubuntu 24.04's AppArmor knob takes from programs
+      # without a profile. DOT_REQUIRE_SANDBOX fails their tests, not skips.
+      - name: Install bubblewrap and allow user namespaces
+        run: |
+          set -euo pipefail
+          sudo apt-get update -q
+          sudo apt-get install -y --no-install-recommends bubblewrap
+          knob=/proc/sys/kernel/apparmor_restrict_unprivileged_userns
+          if [[ -e "$knob" ]]; then
+            sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+          fi
+          bwrap --unshare-user --ro-bind / / --proc /proc true
+          echo "DOT_REQUIRE_SANDBOX=1" >>"$GITHUB_ENV"
+
       - name: Unit tests (zero-failure policy)
         run: |
           set -euo pipefail

@@ -12,6 +12,7 @@ dot — one command for this machine. Built commands, by domain:
   dot agent log show — The agent log
   dot agent checkpoint list — Saved checkpoints
   dot agent checkpoint save — Save a checkpoint
+  dot agent policy show — What the sandbox lets an agent do here
   dot agent delegate list — Configured delegates
   dot agent delegate run — Run a command as a delegate
   dot agent context check — Check the rendered context files are current

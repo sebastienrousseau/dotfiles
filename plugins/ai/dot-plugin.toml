@@ -84,6 +84,18 @@ long = "cwd"
 value = "dir"
 summary = "With --bg: the directory it starts in"
 
+[[commands.flags]]
+long = "sandbox"
+summary = "In the OS sandbox: writes only here, credentials hidden"
+
+[[commands.flags]]
+long = "no-sandbox"
+summary = "Without the sandbox, when it is your default"
+
+[[commands.flags]]
+long = "no-network"
+summary = "In the sandbox, with the network cut"
+
 [commands.args]
 # roster: values
 values = ["claude", "codex", "copilot", "goose", "crush", "amp", "continue", "kimi", "perplexity", "agy", "ollama", "opencode", "aider", "autohand", "qwen"]
@@ -99,6 +111,18 @@ long = "style"
 short = "p"
 value = "pattern"
 summary = "Steering pattern (--pattern is the old name)"
+
+[[commands.flags]]
+long = "sandbox"
+summary = "In the OS sandbox: writes only here, credentials hidden"
+
+[[commands.flags]]
+long = "no-sandbox"
+summary = "Without the sandbox, when it is your default"
+
+[[commands.flags]]
+long = "no-network"
+summary = "In the sandbox, with the network cut"
 
 [commands.args]
 # roster: values

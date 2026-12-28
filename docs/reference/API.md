@@ -32,9 +32,9 @@ Generated reference for the shell SDK (`lib/dot/`), CLI JSON schemas (`schemas/c
 
 | Function | Summary |
 | --- | --- |
-| `dot_agent_policy_check` | dot\_agent\_policy\_check `<command_string>`: reject high-risk agent actions |
-| `dot_agent_sandbox_backend` | report available OS sandbox primitive. |
-| `dot_agent_sandbox_run` | dot\_agent\_sandbox\_run `<workspace>` `<cmd...>`: enforce ASI policy and execute |
+| `dot_sandbox_flag` | dot\_sandbox\_flag WORD: take WORD when it is a sandbox option, else 1. |
+| `dot_sandbox_setting` | on or off: $DOT\_AGENT\_SANDBOX, else what dot agent |
+| `dot_sandbox_prepare` | dot\_sandbox\_prepare BIN [DIR]: set DOT\_SANDBOX for running BIN with DIR as |
 
 ### `lib/dot/ai-roster.sh`
 
@@ -44,6 +44,7 @@ Generated reference for the shell SDK (`lib/dot/`), CLI JSON schemas (`schemas/c
 | `ai_roster_package` | ai\_roster\_package `<binary>`: its mise package; 1 when it has none. |
 | `ai_roster_native` | ai\_roster\_native `<binary>`: its native installer function; 1 when it has none. |
 | `ai_roster_login` | ai\_roster\_login `<binary>`: the command `dot ai login` runs for it; 1 when |
+| `ai_roster_list` | ai\_roster\_list `<STATE\|PROTECT\|SIGN_IN\|KEYS>` `<binary>`: that list for the |
 
 ### `lib/dot/fleet-hosts.sh`
 

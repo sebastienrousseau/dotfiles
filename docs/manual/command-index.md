@@ -26,7 +26,7 @@ file is stale. `dot help <command>` shows one command and its flags.
 | `dot agent log show` | The agent log |
 | `dot agent checkpoint list` | Saved checkpoints |
 | `dot agent checkpoint save` | Save a checkpoint |
-| `dot agent policy show` | The sandbox policy *(planned)* |
+| `dot agent policy show` | What the sandbox lets an agent do here |
 | `dot agent budget show` | Budgets and spend *(planned)* |
 | `dot agent delegate list` | Configured delegates |
 | `dot agent delegate run` | Run a command as a delegate |

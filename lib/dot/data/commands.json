@@ -96,6 +96,20 @@
      "effect": "write",
      "summary": "Run an agent task",
      "built": true,
+     "flags": [
+      {
+       "long": "sandbox",
+       "summary": "In the OS sandbox: writes only here, credentials hidden"
+      },
+      {
+       "long": "no-sandbox",
+       "summary": "Without the sandbox, when it is your default"
+      },
+      {
+       "long": "no-network",
+       "summary": "In the sandbox, with the network cut"
+      }
+     ],
      "lock": false
     },
     {
@@ -132,7 +146,17 @@
      "spelling": "agent mode set",
      "effect": "write",
      "summary": "Switch mode",
-     "built": true
+     "built": true,
+     "flags": [
+      {
+       "long": "sandbox",
+       "summary": "Run agents in the OS sandbox by default"
+      },
+      {
+       "long": "no-sandbox",
+       "summary": "Run agents without the sandbox by default"
+      }
+     ]
     },
     {
      "spelling": "agent context show",
@@ -167,8 +191,33 @@
     {
      "spelling": "agent policy show",
      "effect": "read",
-     "summary": "The sandbox policy",
-     "built": false
+     "summary": "What the sandbox lets an agent do here",
+     "built": true,
+     "flags": [
+      {
+       "long": "no-network",
+       "summary": "With the network cut"
+      }
+     ],
+     "args": {
+      "values": [
+       "claude",
+       "codex",
+       "copilot",
+       "goose",
+       "crush",
+       "amp",
+       "continue",
+       "kimi",
+       "perplexity",
+       "agy",
+       "ollama",
+       "opencode",
+       "aider",
+       "autohand",
+       "qwen"
+      ]
+     }
     },
     {
      "spelling": "agent budget show",
@@ -311,6 +360,18 @@
        "long": "cwd",
        "value": "dir",
        "summary": "With --bg: the directory it starts in"
+      },
+      {
+       "long": "sandbox",
+       "summary": "In the OS sandbox: writes only here, credentials hidden"
+      },
+      {
+       "long": "no-sandbox",
+       "summary": "Without the sandbox, when it is your default"
+      },
+      {
+       "long": "no-network",
+       "summary": "In the sandbox, with the network cut"
       }
      ],
      "args": {
@@ -345,6 +406,18 @@
        "short": "p",
        "value": "pattern",
        "summary": "Steering pattern (--pattern is the old name)"
+      },
+      {
+       "long": "sandbox",
+       "summary": "In the OS sandbox: writes only here, credentials hidden"
+      },
+      {
+       "long": "no-sandbox",
+       "summary": "Without the sandbox, when it is your default"
+      },
+      {
+       "long": "no-network",
+       "summary": "In the sandbox, with the network cut"
       }
      ],
      "args": {

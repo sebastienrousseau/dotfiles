@@ -13,10 +13,18 @@ _DOT_LIB_AI_COMMANDS_LOADED=1
 _AI_COMMANDS_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck source=ai-provision.sh disable=SC1091
 source "$_AI_COMMANDS_DIR/ai-provision.sh"
+# shellcheck source=../../../../lib/dot/agent-sandbox.sh
+source "${DOT_SDK:-$_AI_COMMANDS_DIR/../../../../lib/dot}/agent-sandbox.sh"
 
 # _ai_deprecated <new-command> — one-line stderr hint; the old form still runs.
 _ai_deprecated() {
   ui_warn "deprecated" "use: $1" >&2
+}
+
+# _ai_exec <command…>: run an agent, in the sandbox dot_sandbox_prepare set
+# up when there is one.
+_ai_exec() {
+  ${DOT_SANDBOX[@]+"${DOT_SANDBOX[@]}"} "$@"
 }
 
 # _ai_invoke_provider <tool> <full_prompt> — run a roster tool headlessly and
@@ -26,21 +34,21 @@ _ai_deprecated() {
 _ai_invoke_provider() {
   local tool="$1" full_prompt="$2" rc=0
   case "$tool" in
-    cl | claude) printf "%s" "$full_prompt" | claude --print || rc=$? ;;
-    codex) printf "%s" "$full_prompt" | codex exec - || rc=$? ;;
-    copilot) copilot -sp "$full_prompt" || rc=$? ;;
-    agy) printf "%s" "$full_prompt" | agy chat || rc=$? ;;
-    goose) goose run -t "$full_prompt" || rc=$? ;;
-    crush) crush run "$full_prompt" || rc=$? ;;
-    amp) amp -x "$full_prompt" || rc=$? ;;
-    kimi) kimi -p "$full_prompt" --quiet || rc=$? ;;
-    perplexity) printf "%s" "$full_prompt" | perplexity computer exec || rc=$? ;;
-    continue | cn) cn -p "$full_prompt" || rc=$? ;;
-    ollama) printf "%s" "$full_prompt" | ollama run "${DOTFILES_OLLAMA_MODEL:-qwen3.5:4b}" || rc=$? ;;
-    opencode) opencode run "$full_prompt" || rc=$? ;;
-    aider) aider --message "$full_prompt" || rc=$? ;;
-    autohand) autohand --prompt "$full_prompt" || rc=$? ;;
-    qwen) qwen --prompt "$full_prompt" || rc=$? ;;
+    cl | claude) printf "%s" "$full_prompt" | _ai_exec claude --print || rc=$? ;;
+    codex) printf "%s" "$full_prompt" | _ai_exec codex exec - || rc=$? ;;
+    copilot) _ai_exec copilot -sp "$full_prompt" || rc=$? ;;
+    agy) printf "%s" "$full_prompt" | _ai_exec agy chat || rc=$? ;;
+    goose) _ai_exec goose run -t "$full_prompt" || rc=$? ;;
+    crush) _ai_exec crush run "$full_prompt" || rc=$? ;;
+    amp) _ai_exec amp -x "$full_prompt" || rc=$? ;;
+    kimi) _ai_exec kimi -p "$full_prompt" --quiet || rc=$? ;;
+    perplexity) printf "%s" "$full_prompt" | _ai_exec perplexity computer exec || rc=$? ;;
+    continue | cn) _ai_exec cn -p "$full_prompt" || rc=$? ;;
+    ollama) printf "%s" "$full_prompt" | _ai_exec ollama run "${DOTFILES_OLLAMA_MODEL:-qwen3.5:4b}" || rc=$? ;;
+    opencode) _ai_exec opencode run "$full_prompt" || rc=$? ;;
+    aider) _ai_exec aider --message "$full_prompt" || rc=$? ;;
+    autohand) _ai_exec autohand --prompt "$full_prompt" || rc=$? ;;
+    qwen) _ai_exec qwen --prompt "$full_prompt" || rc=$? ;;
     *)
       ui_err "Unsupported tool" "$tool"
       return 2
@@ -64,6 +72,7 @@ _ai_cockpit() {
 # the engine behind `dot ai "<prompt>"` and `dot ai <tool> "<prompt>"`.
 _ai_oneshot() {
   local tool="claude"
+  while dot_sandbox_flag "${1:-}"; do shift; done
   if [[ $# -gt 0 ]] && ai_roster_bin "$1" >/dev/null; then
     tool="$1"
     shift
@@ -159,12 +168,13 @@ _ai_serve() {
 
 # cmd_ai_chat [tool] — open an interactive session with a tool. With no
 # tool, fall back to the roster launcher; with --bg, start it in a terminal
-# of its own (runtime.sh).
+# of its own (runtime.sh). The words after the tool are the tool's.
 cmd_ai_chat() {
   if [[ " $* " == *" --bg "* ]]; then
     cmd_ai_start_bg "$@"
     return
   fi
+  while dot_sandbox_flag "${1:-}"; do shift; done
   if [[ $# -eq 0 ]]; then
     cmd_ai_status
     return
@@ -176,8 +186,18 @@ cmd_ai_chat() {
     ui_err "$tool" "not installed — run 'dot ai tools' to install"
     return 1
   fi
-  if [[ "$bin" == "ollama" ]]; then
-    exec ollama run "${DOTFILES_OLLAMA_MODEL:-qwen3.5:4b}" "$@"
+  dot_sandbox_prepare "$bin" || return
+  _ai_chat_exec "$bin" "$@"
+}
+
+# _ai_chat_exec <bin> [args…]: become the tool's session. A sandboxed one
+# runs in this terminal: the repo's tmux session belongs to a server outside.
+_ai_chat_exec() {
+  local bin="$1"
+  shift
+  [[ "$bin" != ollama ]] || set -- run "${DOTFILES_OLLAMA_MODEL:-qwen3.5:4b}" "$@"
+  if [[ ${#DOT_SANDBOX[@]} -gt 0 ]]; then
+    exec "${DOT_SANDBOX[@]}" "$bin" "$@"
   fi
   case "$bin" in
     agy | claude | codex | gemini)

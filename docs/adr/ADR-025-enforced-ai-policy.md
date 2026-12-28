@@ -56,8 +56,8 @@ three. The decision has to come from the hook's output, every time.
 - The policy is a guardrail, not a sandbox. Commands are split at `;`,
   `&&`, `||`, `|`, `&`, `$(` and backticks, without parsing quotes, and a
   path is not resolved through symlinks. An agent that runs a script it
-  wrote runs that script's commands unchecked. The OS sandbox of each
-  agent still matters.
+  wrote runs that script's commands unchecked. The limit on that is the
+  OS sandbox, `--sandbox` (docs/AI.md), which is opt-in.
 - A host with a policy and no Go toolchain denies every tool call until
   `dot-policy` is built. That is the fail-closed choice; `dot ai policy
   check` names the cause.

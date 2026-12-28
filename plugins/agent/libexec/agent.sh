@@ -9,6 +9,12 @@ set -euo pipefail
 # Guard: only define functions, do not execute on source.
 # These functions are sourced by meta.sh for dispatch.
 
+_AGENT_MODULES="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+# shellcheck source-path=SCRIPTDIR source=card.sh
+source "$_AGENT_MODULES/card.sh"
+# shellcheck source-path=SCRIPTDIR source=sandbox.sh
+source "$_AGENT_MODULES/sandbox.sh"
+
 _agent_repo_root() {
   # Post-Phase-4b: agent profile/card JSON ships under defaults/dot_config/.
   # Prefer the chezmoi source dir so callers can append dot_config/... directly.
@@ -221,6 +227,7 @@ _agent_mode_current() {
   ui_ok "Filesystem" "$(_agent_profile_field "$current" "filesystem")"
   ui_ok "Network" "$(_agent_profile_field "$current" "network")"
   ui_ok "MCP" "$(_agent_profile_field "$current" "mcpProfile")"
+  ui_ok "Sandbox" "$(dot_sandbox_setting)"
 }
 
 # dot agent mode show
@@ -241,17 +248,19 @@ _agent_mode_show() {
 
 # dot agent mode set
 _agent_mode_set() {
-  local name="${1:-}" state_file role=""
-  [[ -n "$name" ]] || dot_usage_error "missing argument" "dot agent mode set <profile>"
+  local name="${1:-}" state_file role="" sandbox
+  [[ -n "$name" ]] || dot_usage_error "missing argument" "dot agent mode set <profile> [--sandbox|--no-sandbox]"
   _agent_profile_exists "$name" || die "Unknown agent profile: $name"
   _agent_enforce_rbac "$name"
   state_file="$(_agent_state_file)"
+  sandbox="$(_agent_sandbox_choice "${@:2}")" || return
   mkdir -p "$(dirname "$state_file")"
   # The role lives in the same file; rewriting it without the role would
   # drop the caller back to the default role on every mode switch.
   [[ -f "$state_file" ]] && role="$(sed -n 's/^DOT_AGENT_ROLE=//p' "$state_file" | tail -n 1)"
   cat >"$state_file" <<EOF
 ${role:+DOT_AGENT_ROLE=$role
+}${sandbox:+DOT_AGENT_SANDBOX=$sandbox
 }DOT_AGENT_PROFILE=$name
 DOT_AGENT_APPROVAL=$(_agent_profile_field "$name" "approval")
 DOT_AGENT_FILESYSTEM=$(_agent_profile_field "$name" "filesystem")
@@ -261,11 +270,13 @@ DOT_AGENT_MAX_STEPS=$(_agent_profile_field "$name" "maxSteps")
 EOF
   dot_agent_session_log "set" "$name" "ok" "state_file=$state_file"
   ui_ok "Agent mode" "$name"
+  [[ -z "$sandbox" ]] || ui_ok "Sandbox" "$sandbox"
   ui_info "State file" "$state_file"
 }
 
 # dot agent mode run
 _agent_mode_run() {
+  while dot_sandbox_flag "${1:-}"; do shift; done
   local name="${1:-}" current
   if [[ -n "$name" ]] && _agent_profile_exists "$name"; then
     shift || true
@@ -273,7 +284,7 @@ _agent_mode_run() {
     name="$(_agent_current_profile)"
   fi
   [[ $# -gt 0 ]] || dot_usage_error "missing argument" "dot agent mode run [profile] <command> [args...]"
-  _agent_apply_profile_env "$name"
+  _agent_ready "$name" "$1" || return
   local checkpoint_file checkpoint_id
   checkpoint_file="$(dot_agent_checkpoint_create "$name" "ready" "$@")"
   checkpoint_id="$(basename "$checkpoint_file" .json)"
@@ -284,7 +295,7 @@ _agent_mode_run() {
   # `if ! cmd; then exit_code=$?` reads the negation's status (0) and
   # silently reported every failure as exit 0.
   local exit_code=0
-  if "$@"; then
+  if ${DOT_SANDBOX[@]+"${DOT_SANDBOX[@]}"} "$@"; then
     dot_agent_session_log "run_finish" "$name" "ok" "exit_code=$exit_code" "checkpoint_id=$checkpoint_id"
   else
     exit_code=$?
@@ -306,30 +317,6 @@ _agent_mode_doctor() {
   fi
   jq -e '.profiles[.defaultProfile]' "$file" >/dev/null 2>&1 || die "Default profile missing"
   ui_ok "Default profile" "$(_agent_default_profile)"
-}
-
-# dot agent mode card
-_agent_mode_card() {
-  local card_file json_mode=0
-  card_file="$(_agent_card_file)"
-  [[ -f "$card_file" ]] || die "Agent card not found: $card_file"
-  if [[ "${1:-}" == "--json" ]]; then
-    json_mode=1
-  fi
-  dot_agent_session_log "card" "$(_agent_current_profile)" "ok"
-  if [[ "$json_mode" -eq 1 ]] || ! command -v jq >/dev/null 2>&1; then
-    exec cat "$card_file"
-  fi
-  ui_header "Agent Card"
-  jq -r '
-        "Name\t\(.name)",
-        "Version\t\(.version)",
-        "Protocols\t\(.protocols | join(", "))",
-        "Default mode\t\(.defaultProfile)",
-        "Support\t\(.platforms | join(", "))"
-      ' "$card_file" | while IFS=$'\t' read -r key value; do
-    ui_ok "$key" "$value"
-  done
 }
 
 # dot agent mode log
@@ -403,10 +390,11 @@ _agent_checkpoint_replay() {
     replay_argv+=("$item")
   done < <(jq -r '.argv[]' "$checkpoint_file")
   [[ "${#replay_argv[@]}" -gt 0 ]] || die "Checkpoint has no replayable command: $checkpoint_id"
-  _agent_apply_profile_env "$replay_profile"
+  _agent_sandbox_replay "$checkpoint_file"
+  _agent_ready "$replay_profile" "${replay_argv[0]}" || return
   dot_agent_session_log "checkpoint_replay" "$replay_profile" "running" "checkpoint_id=$checkpoint_id"
   local exit_code=0
-  if "${replay_argv[@]}"; then
+  if ${DOT_SANDBOX[@]+"${DOT_SANDBOX[@]}"} "${replay_argv[@]}"; then
     dot_agent_session_log "checkpoint_replay_finish" "$replay_profile" "ok" "checkpoint_id=$checkpoint_id" "exit_code=$exit_code"
   else
     exit_code=$?
@@ -492,14 +480,14 @@ _agent_mode_delegate() {
   # allowed that profile too; otherwise delegation sidesteps RBAC.
   _agent_enforce_rbac "$delegate_profile"
   # Apply delegate profile env
-  _agent_apply_profile_env "$delegate_profile"
+  _agent_ready "$delegate_profile" "$1" || return
   export DOT_AGENT_MAX_STEPS="$delegate_max_steps"
   export DOT_AGENT_DELEGATE="$delegate_name"
   export DOT_AGENT_PARENT_PROFILE="$current_profile"
   dot_agent_session_log "delegate_start" "$delegate_profile" "running" "delegate=$delegate_name" "parent=$current_profile" "timeout=$delegate_timeout"
   ui_info "Delegating" "$delegate_name (profile: $delegate_profile, timeout: ${delegate_timeout}s)"
   local exit_code=0
-  if _agent_run_bounded "$delegate_timeout" "$@"; then
+  if _agent_run_bounded "$delegate_timeout" ${DOT_SANDBOX[@]+"${DOT_SANDBOX[@]}"} "$@"; then
     dot_agent_session_log "delegate_finish" "$delegate_profile" "ok" "delegate=$delegate_name" "exit_code=$exit_code"
     ui_ok "Delegate" "$delegate_name completed"
   else
@@ -508,86 +496,6 @@ _agent_mode_delegate() {
     ui_err "Delegate" "$delegate_name failed (exit $exit_code)"
   fi
   return "$exit_code"
-}
-
-# _agent_a2a_expect <card> <label> <jq test> <jq ok-value> <error>: one
-# validation line; returns 1 when the test fails.
-_agent_a2a_expect() {
-  local card="$1" label="$2" test="$3" ok="$4" err="$5"
-  if jq -e "$test" "$card" >/dev/null 2>&1; then
-    ui_ok "$label" "$(jq -r "$ok" "$card")"
-  else
-    ui_err "$label" "$err"
-    return 1
-  fi
-}
-
-# _agent_a2a_validate <card>: check an A2A v0.3 card; returns 1 on any issue.
-_agent_a2a_validate() {
-  local card="$1" issues=0 sv
-  jq empty "$card" >/dev/null 2>&1 || {
-    ui_err "JSON" "invalid"
-    exit 1
-  }
-  ui_header "A2A v0.3 Card Validation"
-  sv="$(jq -r '.specVersion // empty' "$card")"
-  if [[ "$sv" == "0.3" ]]; then
-    ui_ok "specVersion" "$sv"
-  else
-    ui_err "specVersion" "expected 0.3, got $sv"
-    issues=$((issues + 1))
-  fi
-  _agent_a2a_expect "$card" skills '.skills | type == "array" and length > 0' '"\(.skills | length) skills"' "missing or empty" || issues=$((issues + 1))
-  _agent_a2a_expect "$card" authentication '.authentication' '"present"' "missing" || issues=$((issues + 1))
-  _agent_a2a_expect "$card" signing '.signing.method' '.signing.method' "missing method" || issues=$((issues + 1))
-  [[ "$issues" -eq 0 ]]
-}
-
-# dot agent mode a2a-card
-_agent_mode_a2a_card() {
-  local a2a_card_file json_mode=0 validate_mode=0 strict_mode=0
-  local repo_root
-  # `.well-known/` is NOT chezmoi-tracked — it lives at the
-  # actual repo root, not the descended `defaults/` subdir.
-  # Bypass `_agent_repo_root` (which descends) and read the
-  # true root directly.
-  repo_root="$(require_source_dir)"
-  a2a_card_file="$repo_root/.well-known/agent-card.json"
-  while [[ $# -gt 0 ]]; do
-    case "$1" in
-      --json | -j)
-        json_mode=1
-        shift
-        ;;
-      --validate | --strict | -s)
-        validate_mode=1
-        strict_mode=1
-        shift
-        ;;
-      *) shift ;;
-    esac
-  done
-  [[ -f "$a2a_card_file" ]] || die "A2A v0.3 card not found: $a2a_card_file"
-  dot_agent_session_log "a2a-card" "$(_agent_current_profile)" "ok"
-  if [[ "$json_mode" -eq 1 ]]; then
-    exec cat "$a2a_card_file"
-  fi
-  if [[ "$validate_mode" -eq 1 ]]; then
-    _agent_a2a_validate "$a2a_card_file" || [[ "$strict_mode" -ne 1 ]] || exit 1
-    return 0
-  fi
-  ui_header "A2A v0.3 Agent Card"
-  jq -r '
-        "Name\t\(.name)",
-        "Version\t\(.version)",
-        "Spec\t\(.specVersion)",
-        "Protocols\t\(.protocols | join(", "))",
-        "Skills\t\(.skills | length) defined",
-        "Auth\t\(.authentication.schemes | join(", "))",
-        "Signing\t\(.signing.method)"
-      ' "$a2a_card_file" | while IFS=$'\t' read -r key value; do
-    ui_ok "$key" "$value"
-  done
 }
 
 # dot agent card check

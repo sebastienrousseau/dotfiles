@@ -13,6 +13,8 @@ every run leaves evidence:
 dot agent mode list                  # ask / plan / apply / audit
 dot agent mode set plan              # switch the active profile
 dot agent mode run plan git status   # run one command under a profile, with a checkpoint
+dot agent run --sandbox make test    # and in the OS sandbox (off by default; docs/AI.md)
+dot agent policy show claude         # what the sandbox allows here
 dot agent check                      # validate agent-profiles.json and the default
 dot agent log                        # tail the session audit log
 dot agent checkpoint list            # saved run checkpoints (save / list / show / replay)

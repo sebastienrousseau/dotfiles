@@ -339,6 +339,7 @@ _dot_agent_checkpoint_write() {
       --arg network "${DOT_AGENT_NETWORK:-}" \
       --arg mcp_profile "${DOT_AGENT_MCP_PROFILE:-}" \
       --arg max_steps "${DOT_AGENT_MAX_STEPS:-}" \
+      --arg sandbox "${DOT_AGENT_SANDBOX_USED:-}" \
       --argjson argv "$argv_json" \
       '{
         id: $id,
@@ -354,7 +355,8 @@ _dot_agent_checkpoint_write() {
           filesystem: $filesystem,
           network: $network,
           mcp_profile: $mcp_profile,
-          max_steps: $max_steps
+          max_steps: $max_steps,
+          sandbox: $sandbox
         }
       }' >"$checkpoint_file"
   else

@@ -262,6 +262,7 @@ dot ai status [--fleet] [--json]     # each agent session of the last 24 h, here
 dot ai watch                         # follow agents' states; notify when one is blocked
 dot ai watch service on|off|status   # keep dot ai watch running from login (opt-in)
 dot ai start --bg <tool> [task]      # in a terminal of its own; --name N, --cwd DIR
+dot ai run --sandbox codex "..."     # in the OS sandbox (start too); --no-network cuts the network
 dot ai send <name> <text>            # give that agent more work
 dot ai wait [<name>] [--timeout S]   # until it stops working (default 180 s)
 ```
@@ -331,6 +332,7 @@ dot agent status            # current mode and its approval, filesystem, network
 dot agent mode list         # list all modes
 dot agent mode show <mode>  # one mode in detail
 dot agent mode set plan     # switch to the plan mode
+dot agent mode set plan --sandbox  # and run agents in the OS sandbox by default (--no-sandbox undoes it)
 ```
 
 The modes are `ask` (the default), `plan`, `apply` and `audit`, defined in `defaults/dot_config/dotfiles/agent-profiles.json`. They are separate from the `dot ai run --style` prompt patterns (`architect`, `hardener`, `refactor`) in `defaults/dot_config/ai/patterns/`.

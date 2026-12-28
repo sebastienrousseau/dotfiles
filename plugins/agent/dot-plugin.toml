@@ -74,6 +74,18 @@ effect = "write"
 lock = false
 summary = "Run an agent task"
 
+[[commands.flags]]
+long = "sandbox"
+summary = "In the OS sandbox: writes only here, credentials hidden"
+
+[[commands.flags]]
+long = "no-sandbox"
+summary = "Without the sandbox, when it is your default"
+
+[[commands.flags]]
+long = "no-network"
+summary = "In the sandbox, with the network cut"
+
 [[commands]]
 verb = "suspend"
 effect = "write"
@@ -110,6 +122,14 @@ verb = "set"
 effect = "write"
 summary = "Switch mode"
 
+[[commands.flags]]
+long = "sandbox"
+summary = "Run agents in the OS sandbox by default"
+
+[[commands.flags]]
+long = "no-sandbox"
+summary = "Run agents without the sandbox by default"
+
 [[commands]]
 object = "context"
 verb = "show"
@@ -144,8 +164,15 @@ summary = "Save a checkpoint"
 object = "policy"
 verb = "show"
 effect = "read"
-planned = true
-summary = "The sandbox policy"
+summary = "What the sandbox lets an agent do here"
+
+[[commands.flags]]
+long = "no-network"
+summary = "With the network cut"
+
+[commands.args]
+# roster: values
+values = ["claude", "codex", "copilot", "goose", "crush", "amp", "continue", "kimi", "perplexity", "agy", "ollama", "opencode", "aider", "autohand", "qwen"]
 
 [[commands]]
 object = "budget"

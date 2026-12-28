@@ -41,6 +41,7 @@ Modes, policy, sandbox, budgets.
 | `dot agent checkpoint save` | Save a checkpoint |  |
 | `dot agent delegate list` | Configured delegates |  |
 | `dot agent delegate run` | Run a command as a delegate |  |
+| `dot agent policy show` | What the sandbox lets an agent do here |  |
 | `dot agent context check` | Check the rendered context files are current | `dot agents check` |
 | `dot agent context apply` | Render the context file for every harness | `dot agents render` |
 | `dot agent mode run` | Run a command under a mode | `dot mode run` |

@@ -301,6 +301,18 @@ function Get-DotAgentMode {
     if ($Name) { dot agent mode show $Name @Arguments } else { dot agent mode list @Arguments }
 }
 
+function Get-DotAgentPolicy {
+    <#
+    .SYNOPSIS
+    What the sandbox lets an agent do here
+    .DESCRIPTION
+    Runs `dot agent policy show`: What the sandbox lets an agent do here. Effect: read; arguments pass through.
+    #>
+    [CmdletBinding()]
+    param([Parameter(ValueFromRemainingArguments = $true)] [string[]] $Arguments = @())
+    dot agent policy show @Arguments
+}
+
 function Get-DotAgentStatus {
     <#
     .SYNOPSIS
@@ -1755,6 +1767,7 @@ Export-ModuleMember -Function @(
     'Get-DotAgentDelegate'
     'Get-DotAgentLog'
     'Get-DotAgentMode'
+    'Get-DotAgentPolicy'
     'Get-DotAgentStatus'
     'Get-DotAi'
     'Get-DotAiCost'

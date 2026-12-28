@@ -41,6 +41,7 @@ and adds the host-only helpers.
 | `probe.sh` (SDK) | `dot_probe`: run a query of another tool with a time limit |
 | `lock.sh` (SDK) | `dot_lock`: hold a domain's lock (ADR-020 N17); bin/dot takes it for every write or destructive command, and a second run exits 75 or waits `DOT_LOCK_WAIT` seconds |
 | `verified-download.sh` (SDK) | Checksum-verified downloads for installer and provisioning scripts |
+| `agent-sandbox.sh` (SDK) | `dot_sandbox_flag`, `dot_sandbox_setting`, `dot_sandbox_prepare`: the opt-in OS sandbox (bubblewrap, `sandbox-exec`) for `dot ai run/start` and `dot agent run`; run by itself, it is the sandbox. macOS profile: `data/agent-sandbox.sb`. Limits: [docs/AI.md](../../docs/AI.md#sandbox) |
 | `ai-roster.sh` (SDK) | `ai_roster_bin`, `ai_roster_package`, `ai_roster_login` and the other lookups over the AI roster (`data/ai-roster.sh`, generated from `plugins/ai/roster.toml`), which the ai plugin and `dot doctor` both read |
 
 ### Command table and help
