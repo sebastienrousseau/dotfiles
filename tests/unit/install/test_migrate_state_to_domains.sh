@@ -201,6 +201,37 @@ run "$MIGRATE"
 assert_equals "0" "$RC" "nothing to move exits 0"
 assert_true "[[ -f '$S/dot/cli/migrations/state-domains.done' ]]" "and marks the run done"
 
+test_start "help_prints_the_usage"
+fresh
+run "$MIGRATE" --help
+assert_equals "0" "$RC" "--help exits 0"
+assert_contains "bash install/migrate/migrate-state-to-domains.sh [--dry-run] [--verbose]" "$OUT" "and names the options"
+assert_not_contains "#" "$OUT" "as text, not as comments"
+assert_false "[[ -e '$S/dot' ]]" "and migrates nothing"
+
+test_start "verbose_names_each_move"
+fresh
+echo x >"$O/heal.log"
+run "$MIGRATE" --verbose
+assert_equals "0|migrate-state: move $O/heal.log -> $S/dot/doctor/heal.log" "$RC|$OUT" "--verbose lists what it moved"
+assert_file_exists "$S/dot/doctor/heal.log" "and moved it"
+
+# A cp that fails stands for a full disk or a file it may not read.
+test_start "a_log_that_cannot_be_prepended_is_left"
+fresh
+mkdir -p "$S/dot/doctor" "$WORK/nocp"
+echo old >"$O/heal.log"
+echo new >"$S/dot/doctor/heal.log"
+printf '#!/bin/sh\nexit 1\n' >"$WORK/nocp/cp"
+chmod +x "$WORK/nocp/cp"
+PATH="$WORK/nocp:$PATH" run "$MIGRATE"
+assert_equals "3" "$RC" "something left behind exits 3"
+assert_contains "left $O/heal.log: could not prepend it to $S/dot/doctor/heal.log" "$OUT" "and is named"
+assert_equals "old|new" "$(cat "$O/heal.log")|$(cat "$S/dot/doctor/heal.log")" "both logs are as they were"
+assert_equals "heal.log" "$(ls "$S/dot/doctor")" "and no temporary file stays"
+run "$MIGRATE"
+assert_equals "0|old new" "$RC|$(paste -sd' ' - <"$S/dot/doctor/heal.log")" "the next run prepends it"
+
 test_start "bad_usage_exits_1"
 fresh
 run "$MIGRATE" --bogus
@@ -244,6 +275,17 @@ fresh
 run "$REPO_ROOT/install/migrate/rollback-state-to-domains.sh" --bogus
 assert_equals "1" "$RC" "an unknown option exits 1"
 assert_contains "unknown option --bogus" "$OUT" "and says which"
+
+test_start "rollback_names_an_entry_that_is_gone"
+fresh
+echo h >"$O/heal.log"
+echo o >"$O/orphans"
+run "$MIGRATE"
+rm "$S/dot/doctor/heal.log"
+run "$ROLLBACK" state-layout
+assert_equals "3" "$RC" "something that stayed exits 3"
+assert_contains "stayed $O/heal.log: $S/dot/doctor/heal.log is gone" "$OUT" "and is named"
+assert_equals "o" "$(cat "$O/orphans")" "the others are back"
 
 test_start "rollback_puts_back_a_superseded_entry"
 fresh
