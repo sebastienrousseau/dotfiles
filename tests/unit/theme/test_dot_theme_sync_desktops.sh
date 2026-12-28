@@ -102,11 +102,24 @@ assert_call xfconf-query "-c xfce4-desktop -p /backdrop/screen0/monitor1/last-im
 assert_not_contains "/backdrop/screen0/style -s" "$(calls xfconf-query)" "other desktop properties stay as they are"
 assert_contains "xfce: dark, Fix-Gtk-Dark" "$OUT" "the desktop line names XFCE"
 
-test_start "xfce_without_its_settings_tool_still_switches_the_rest"
-rm "${WORK:?}/stubs/xfconf-query"
-ts_run XDG_CURRENT_DESKTOP=XFCE -- fix-light --force
-assert_equals 0 "$RC" "the switch succeeds"
-assert_equals "fix-light fix light light" "$(ts_active)" "and the theme is active"
+test_start "a_desktop_without_its_settings_tool_still_switches_the_rest"
+for de in XFCE GNOME; do
+  for sequential in 0 1; do
+    reset_with_walls
+    rm -f "${WORK:?}/stubs/xfconf-query" "${WORK:?}/stubs/gsettings"
+    ts_run XDG_CURRENT_DESKTOP=$de DOT_THEME_SEQUENTIAL=$sequential -- fix-light --force
+    assert_equals "0 fix-light fix light light" "$RC $(ts_active)" "$de, sequential=$sequential: the theme is active"
+    assert_contains "no changes applied" "$OUT" "and the desktop step is reported"
+  done
+done
+
+test_start "kde_without_kwriteconfig_still_switches"
+reset_with_walls
+rm -f "${WORK:?}"/stubs/kwriteconfig*
+log_stub plasma-apply-colorscheme
+ts_run XDG_CURRENT_DESKTOP=KDE DOT_THEME_SEQUENTIAL=1 -- fix-light --force
+assert_equals "0 fix-light fix light light" "$RC $(ts_active)" "the theme is active"
+assert_equals "BreezeLight" "$(calls plasma-apply-colorscheme)" "Plasma's own tool sets the scheme"
 
 test_start "sway_sets_the_wallpaper_with_a_running_swww"
 reset_with_walls
