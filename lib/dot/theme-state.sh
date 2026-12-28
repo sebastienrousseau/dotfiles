@@ -28,6 +28,13 @@ theme_data_value() {
   printf '%s\n' "$value"
 }
 
+# _theme_base_name <theme>: the name without -dark or -light.
+_theme_base_name() {
+  local base="${1%-dark}"
+  [[ "$base" != "$1" ]] || base="${1%-light}"
+  printf '%s\n' "$base"
+}
+
 # current_theme: the active theme's name.
 current_theme() { theme_data_value theme; }
 
@@ -35,12 +42,7 @@ current_theme() { theme_data_value theme; }
 current_theme_family() {
   local family
   family="$(theme_data_value theme_family)"
-  if [[ -z "$family" ]]; then
-    local theme
-    theme="$(current_theme)"
-    family="${theme%-dark}"
-    [[ "$family" != "$theme" ]] || family="${theme%-light}"
-  fi
+  [[ -n "$family" ]] || family="$(_theme_base_name "$(current_theme)")"
   printf '%s\n' "$family"
 }
 
@@ -122,8 +124,7 @@ write_theme() {
   local new_theme="${1:-}"
   local preference="${2:-manual}"
   local family mode
-  family="${new_theme%-dark}"
-  [[ "$family" != "$new_theme" ]] || family="${new_theme%-light}"
+  family="$(_theme_base_name "$new_theme")"
   [[ "$new_theme" == *-light ]] && mode="light" || mode="dark"
 
   set_machine_data_value theme "$new_theme"
@@ -139,9 +140,6 @@ write_theme() {
 # Usage: theme_app_value <theme> <key>
 theme_app_value() {
   local theme="$1" key="$2"
-  if [[ ! -f "$THEMES_FILE" ]]; then
-    return 1
-  fi
   # Parse the TOML: find the [themes.<theme>.app] section and extract key
   awk -v section="[themes.${theme}.app]" -v key="$key" '
     BEGIN { in_section = 0 }
@@ -156,9 +154,6 @@ theme_app_value() {
 # Usage: theme_value <theme> <key>
 theme_value() {
   local theme="$1" key="$2"
-  if [[ ! -f "$THEMES_FILE" ]]; then
-    return 1
-  fi
   awk -v section="[themes.${theme}]" -v key="$key" '
     BEGIN { in_section = 0 }
     /^\[/ { in_section = ($0 == section) ? 1 : 0; next }
@@ -181,10 +176,7 @@ _theme_mode_for_name() {
 _theme_family_for_name() {
   local theme="${1:-}" family
   family="$(theme_value "$theme" family 2>/dev/null || true)"
-  if [[ -z "$family" ]]; then
-    family="${theme%-dark}"
-    [[ "$family" != "$theme" ]] || family="${theme%-light}"
-  fi
+  [[ -n "$family" ]] || family="$(_theme_base_name "$theme")"
   printf '%s\n' "$family"
 }
 

@@ -29,7 +29,6 @@ _ghostty_main_pid() {
 _ghostty_takes_sigusr2() {
   local sigcgt
   [[ "$(uname -s)" != "Darwin" ]] || return 0
-  [[ -r "/proc/$1/status" ]] || return 1
   sigcgt="$(awk '/^SigCgt:/{print $2}' "/proc/$1/status" 2>/dev/null || true)"
   [[ -n "$sigcgt" ]] && ((16#$sigcgt & 0x800))
 }

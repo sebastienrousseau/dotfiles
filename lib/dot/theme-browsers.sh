@@ -26,12 +26,12 @@ _native_browsers() {
     for entry in "Safari:Safari" "Google Chrome:Chrome" "Microsoft Edge:Edge"; do
       [[ ! -d "/Applications/${entry%%:*}.app" ]] || printf '%s\n' "${entry#*:}"
     done
-    return 0
+  else
+    for entry in google-chrome:Chrome google-chrome-stable:Chrome chromium:Chromium \
+      chromium-browser:Chromium microsoft-edge:Edge microsoft-edge-stable:Edge; do
+      ! command -v "${entry%%:*}" &>/dev/null || printf '%s\n' "${entry#*:}"
+    done
   fi
-  for entry in google-chrome:Chrome google-chrome-stable:Chrome chromium:Chromium \
-    chromium-browser:Chromium microsoft-edge:Edge microsoft-edge-stable:Edge; do
-    ! command -v "${entry%%:*}" &>/dev/null || printf '%s\n' "${entry#*:}"
-  done
 }
 
 # _firefox_summary <managed user.js>: one line on the Firefox profiles, which
@@ -69,7 +69,7 @@ _browsers_summary() {
 # reload_browsers: report the browsers that follow the theme.
 reload_browsers() {
   local theme="$1" mode detail
-  mode="$(theme_value "$theme" "mode" 2>/dev/null || echo "dark")"
+  mode="$(_theme_mode_for_name "$theme")"
   detail="$(_browsers_summary | join_lines "; ")"
   if [[ -z "$detail" ]]; then
     SKIPPED+=("browsers")
