@@ -22,14 +22,6 @@
 
 set -euo pipefail
 
-# Cleanup function for temp files
-cleanup() {
-  if [[ -n "${tmp_file:-}" ]] && [[ -f "$tmp_file" ]]; then
-    rm -f "$tmp_file"
-  fi
-}
-trap cleanup EXIT
-
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck source=../../lib/dot/ui.sh
 # shellcheck disable=SC1091

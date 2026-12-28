@@ -76,7 +76,8 @@ _find_wallpaper_frame() {
   local wp_dir="$1" family="$2" idx="$3" ext
   [[ -n "$family" ]] || return 0
   for ext in png jpg jpeg webp; do [[ -f "$wp_dir/${family}-${idx}.$ext" ]] && {
-    printf '%s\n' "$wp_dir/${family}-${idx}.$ext"; return 0
+    printf '%s\n' "$wp_dir/${family}-${idx}.$ext"
+    return 0
   }; done
   return 0
 }
@@ -163,9 +164,7 @@ _cursor_theme_for_mode() {
   # Fallback: Adwaita ships with GTK, always available.
   if [[ -d "/usr/share/icons/Adwaita" ]]; then
     printf '%s' "Adwaita"
-    return
   fi
-  printf ''
 }
 
 # Map macos_accent int → GNOME accent-color enum name (one of the 9 stock
@@ -444,15 +443,14 @@ _apply_wlroots_desktop() {
   CHANGED=$((CHANGED + changed))
 }
 
-# _desktop_handler <de>: the function that applies a theme to it, false when
-# there is none.
+# _desktop_handler <de>: the function that applies a theme to a desktop that
+# _detect_linux_de names. The GNOME family and an unknown one take gsettings.
 _desktop_handler() {
   case "$1" in
-    gnome | cinnamon | mate | budgie | unity | unknown) echo _apply_gnome_family_desktop ;;
     kde | lxqt) echo _apply_kde_desktop ;;
     xfce) echo _apply_xfce_desktop ;;
     sway | hyprland | niri) echo _apply_wlroots_desktop ;;
-    *) return 1 ;;
+    *) echo _apply_gnome_family_desktop ;;
   esac
 }
 
@@ -465,11 +463,7 @@ _reload_linux_desktop() {
   [[ "$mode" != "light" ]] || color_scheme="prefer-light"
 
   de="$(_detect_linux_de)"
-  if ! handler="$(_desktop_handler "$de")"; then
-    SKIPPED+=("desktop")
-    _skip "Desktop" "no supported DE handler for '$de'"
-    return
-  fi
+  handler="$(_desktop_handler "$de")"
   CHANGED=0
   # A handler whose tool is missing changes nothing, which is said below.
   "$handler" "$mode" "$gtk_theme" "$gtk_icon" "$color_scheme" || true

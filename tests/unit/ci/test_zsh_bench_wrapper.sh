@@ -73,9 +73,18 @@ limit '{"first_prompt_lag_ms": 50, "command_lag_ms": 10}'
 assert_equals "0" "$RC" "at the targets"
 limit '{"first_prompt_lag_ms": 50.2, "command_lag_ms": 1}'
 assert_equals "1" "$RC" "a first prompt above 50 ms fails"
-assert_contains "FAIL first_prompt_lag_ms: 50.2 ms (target 50 ms)" "$OUT" "and says by how much"
+assert_contains "FAIL first_prompt_lag_ms: 50.2 ms (target 50 ms, here 50 at 1x)" "$OUT" "and says by how much"
 limit '{"first_prompt_lag_ms": 20, "command_lag_ms": 10.2}'
 assert_equals "1" "$RC" "so does a command above 10 ms"
+limit '{"first_prompt_lag_ms": 99, "command_lag_ms": 19, "runner": 2}'
+assert_equals "0" "$RC" "a runner half as fast gets twice the time"
+limit '{"first_prompt_lag_ms": 101, "command_lag_ms": 19, "runner": 2}'
+assert_equals "1" "$RC" "and no more"
+limit '{"first_prompt_lag_ms": 45, "command_lag_ms": 5, "runner": 0.5}'
+assert_equals "0" "$RC" "a faster one keeps the targets"
+limit '{"first_prompt_lag_ms": 1, "command_lag_ms": 1, "runner": 4.1}'
+assert_equals "1" "$RC" "above four times nothing is judged"
+assert_contains "too slow to judge" "$OUT" "and it says so"
 limit '{"first_prompt_lag_ms": 20}'
 assert_equals "1" "$RC" "a missing measurement is not a pass"
 RC=0

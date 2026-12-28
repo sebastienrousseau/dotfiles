@@ -32,7 +32,6 @@ few specialised subtrees.
 | `scripts/qa/` | Quality-assurance helpers (PowerShell contract tests, version-consistency checks, scorecard snapshot, etc). | `reliability-gate.yml` (its `powershell-contract` job among others), `doc-drift.yml`, `dot-cli-bench.yml`, `npm-publish.yml` |
 | `scripts/ci/` | Compat shims for pinned reusable workflows; the canonical scripts are in `tools/ci/`. | Old workflow pins |
 | `scripts/nvim/` | `headless-upgrade.lua`: Lazy sync that waits for plugin, parser and tool work. | `dot system update` |
-| `scripts/demo/` | Demonstration helpers (recordings, screenshots). | Manual |
 | `scripts/version-sync.sh` | Propagates canonical `defaults/.chezmoidata.toml` version metadata to generated surfaces. | Release flow |
 | `scripts/release-preflight` | Rejects version drift, reused immutable tags, and installer checksum drift before release. | Release flow / CI |
 | `scripts/verify-release-versions` | Asserts every human-visible version surface matches `defaults/.chezmoidata.toml`. | Release flow / CI |

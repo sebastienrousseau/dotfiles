@@ -37,6 +37,20 @@ test_start "a_shellcheck_error_fails"
 assert_equals "FAILED" "$(audit_shellcheck bad.sh '#!/usr/bin/env bash\nif true; then\n  echo x\n')" \
   "an unterminated if fails"
 
+# Listing the errors ended the hook: no later check ran and no verdict came.
+test_start "the_other_checks_still_run"
+repo="$(mktemp -d "$WORK/repo-XXXXXX")"
+git init -q "$repo"
+printf 'if true; then\n' >"$repo/bad.sh"
+printf 'one \n' >"$repo/notes.txt"
+git -C "$repo" add bad.sh notes.txt
+rc=0
+out="$(cd "$repo" && bash "$AUDIT" 2>&1)" || rc=$?
+assert_equals "1" "$rc" "exits 1"
+assert_contains "In bad.sh line 1:" "$out" "the errors are listed"
+assert_contains "Trailing whitespace found in staged files" "$out" "the formatting check ran"
+assert_contains "Audit failed." "$out" "and the verdict is printed"
+
 test_start "a_clean_script_passes"
 assert_equals "PASSED" "$(audit_shellcheck good.sh '#!/usr/bin/env bash\necho ok\n')" "a clean script passes"
 

@@ -45,7 +45,7 @@ trigger is path-filtered.
 | `dco.yml` | PR | — | Sign-off check on every PR commit. |
 | `dependency-review.yml` | PR | — | Dependency diff review per PR. |
 | `deps-dev-validation.yml` | PR (paths), push `main`, schedule, dispatch | Tue 04:00 (weekly) | deps.dev advisories appear without a code change, so direct dependencies are re-checked weekly; advisory on PRs. |
-| `devcontainer-prebuild.yml` | push `main` (paths), PR (paths), schedule, dispatch | Mon 03:00 (weekly) | Time a cold start of the dev container plus `make test-quick` (job summary; no budget yet), and pre-build the devcontainer image weekly so first `Open in Codespaces` is fast. |
+| `devcontainer-prebuild.yml` | push `main` (paths), PR (paths), schedule, dispatch | Mon 03:00 (weekly) | Time a cold start of the dev container plus `make test-quick`, on Intel and ARM (job summary). |
 | `doc-drift.yml` | push `main`, PR (paths), dispatch | — | Generated docs (command index, man page, completions, version stamps) on change. |
 | `docs-link-check.yml` | push `main`, PR, schedule, dispatch | Mon 06:00 (weekly) | External links rot without a code change. |
 | `dot-cli-bench.yml` | push `main` (paths), PR (paths) | — | CLI cold-start bench when the CLI changes. |

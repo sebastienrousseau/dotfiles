@@ -98,10 +98,7 @@ local = "none: pull-request only, run by GitHub"
 local = "bash tools/ci/check-deps-dev.sh"
 
 [workflows."devcontainer-prebuild.yml"]
-local = "none: scheduled devcontainer image build"
-
-[workflows."devcontainer-prebuild.yml".jobs]
-boot = "bash tools/ci/bench-devcontainer.sh"
+local = "bash tools/ci/bench-devcontainer.sh"
 
 [workflows."doc-drift.yml"]
 local = "make check-drift (with jsonschema installed)"

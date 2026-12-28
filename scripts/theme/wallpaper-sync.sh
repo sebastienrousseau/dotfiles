@@ -229,26 +229,6 @@ system_wallpaper_for_theme() {
   return 1
 }
 
-theme_wallpaper_pair() {
-  local theme="${1:-}"
-  local family=""
-  local light_wp=""
-  local dark_wp=""
-
-  [[ -n "$theme" ]] || return 1
-  family="$(_ws_family "$theme")"
-
-  light_wp="$(wallpaper_for_theme "${family}-light" "light" || true)"
-  dark_wp="$(wallpaper_for_theme "${family}-dark" "dark" || true)"
-
-  if [[ -n "$light_wp" && -n "$dark_wp" ]]; then
-    printf '%s\n%s\n' "$light_wp" "$dark_wp"
-    return 0
-  fi
-
-  return 1
-}
-
 # _ws_find_suffix <suffix> <ext>...: wallpapers named *-<suffix>.<ext>, sorted.
 _ws_find_suffix() {
   local suffix="$1" ext

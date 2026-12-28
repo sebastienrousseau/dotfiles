@@ -106,9 +106,9 @@ assert_contains "MD001 heading levels" "$out" "the finding is shown"
 
 test_start "spelling_findings"
 reset_manual
-printf '#!/bin/sh\necho "teh ==> the"\nexit 65\n' >"$STUBS/codespell"
+printf '#!/bin/sh\necho "wrong ==> right"\nexit 65\n' >"$STUBS/codespell"
 finding "a typo" "codespell found possible typos"
-assert_contains "teh ==> the" "$out" "the typo is shown"
+assert_contains "wrong ==> right" "$out" "the typo is shown"
 
 test_start "missing_tools"
 reset_manual

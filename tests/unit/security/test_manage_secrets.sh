@@ -136,10 +136,36 @@ assert_contains "$FIX/config.toml:1:" "$OUT" "and the line"
 assert_contains "Found 1 potential hardcoded secrets" "$OUT" \
   "git's own files, other file types and the template are not scanned"
 
+test_start "check_finds_either_quote"
+printf '%s\n' "password='abc'" 'secret="abc"' >"$FIX/config.toml"
+manage check
+assert_contains "config.toml:1:password='abc'" "$OUT" "single quotes"
+assert_contains 'config.toml:2:secret="abc"' "$OUT" "double quotes"
+printf 'token = "%s"\n' abc >"$FIX/config.toml"
+
+# The number of findings was the exit status, which has eight bits: 256 passed.
+test_start "check_fails_on_256_findings"
+mkdir "$FIX/many"
+i=1
+while [[ "$i" -lt 256 ]]; do
+  printf 'token = "%s"\n' abc >"$FIX/many/$i.toml"
+  i=$((i + 1))
+done
+manage check
+rm -r "$FIX/many"
+assert_contains "Found 256 potential hardcoded secrets" "$OUT" "counts them all"
+assert_equals "1" "$RC" "and exits 1"
+
 test_start "rotate_guides"
 manage rotate
 assert_equals "0" "$RC" "without a service exits 0"
 assert_contains "Usage: $MANAGE rotate <service>" "$OUT" "and lists the services"
+services="$(sed -n 's/^  \([a-z]*\)  *- .*/\1/p' <<<"$OUT")"
+assert_equals "github aws ssh" "$(paste -sd' ' - <<<"$services")" "those there is a guide for"
+for service in $services; do
+  manage rotate "$service"
+  assert_equals "0" "$RC" "rotate $service exits 0"
+done
 manage rotate github
 assert_contains "https://github.com/settings/tokens" "$OUT" "github"
 manage rotate aws
@@ -149,6 +175,7 @@ assert_contains "ssh-keygen -t ed25519" "$OUT" "ssh"
 manage rotate floppy
 assert_equals "1" "$RC" "an unknown service exits 1"
 assert_contains "Unknown service: floppy" "$OUT" "and is named"
+assert_contains "Available services: github, aws, ssh" "$OUT" "with the ones there are"
 
 test_start "clean_removes_only_the_reports"
 touch "$FIX/security-report.md" "$FIX/trivy-results.sarif" "$FIX/README.md"

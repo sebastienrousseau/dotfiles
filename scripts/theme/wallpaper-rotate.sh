@@ -11,6 +11,10 @@ _parse_args() {
   while [[ $# -gt 0 ]]; do
     case "$1" in
       --interval)
+        [[ -n "${2:-}" ]] || {
+          echo "Option --interval needs a number of seconds" >&2
+          exit 1
+        }
         INTERVAL="$2"
         shift 2
         ;;
@@ -58,18 +62,23 @@ detect_mode() {
   fi
 }
 
-# Pick a random wallpaper matching mode, excluding the given path
+# Pick a random wallpaper matching mode, other than the given path unless it
+# is the only one
 pick_wallpaper() {
   local mode="$1"
   local exclude="${2:-}"
-  local files=()
+  local files=() shown=""
   while IFS= read -r line; do
-    [[ "$line" == "$exclude" ]] && continue
+    if [[ "$line" == "$exclude" ]]; then
+      shown="$line"
+      continue
+    fi
     files+=("$line")
   done < <(find "$WALLPAPER_DIR" -maxdepth 1 -type f -iname "*-${mode}.jpg")
 
   if [[ ${#files[@]} -eq 0 ]]; then
-    return 1
+    [[ -n "$shown" ]] || return 1
+    files=("$shown")
   fi
 
   if command -v shuf &>/dev/null; then
@@ -103,7 +112,7 @@ APPLESCRIPT
         if [[ -f "$light_wp" ]] && [[ -f "$dark_wp" ]]; then
           gsettings set org.gnome.desktop.background picture-uri "file://${light_wp}"
           gsettings set org.gnome.desktop.background picture-uri-dark "file://${dark_wp}"
-          gsettings set org.gnome.desktop.screensaver picture-uri "file://${light_wp}"
+          gsettings set org.gnome.desktop.screensaver picture-uri "file://${wp}"
         else
           local wp_uri="file://${wp}"
           gsettings set org.gnome.desktop.background picture-uri "$wp_uri"

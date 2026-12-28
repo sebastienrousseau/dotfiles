@@ -250,8 +250,7 @@ does not exist.
 | `dco.yml` | Check sign-off | `git log --format='%(trailers:key=Signed-off-by)' origin/main..HEAD` (no empty lines) | allow-listed | — |
 | `dependency-review.yml` | Security / Dependency Review | none: pull-request only, run by GitHub | unrestricted | — |
 | `deps-dev-validation.yml` | deps.dev / direct deps | `bash tools/ci/check-deps-dev.sh` | unrestricted | — |
-| `devcontainer-prebuild.yml` | Build Devcontainer Image | none: scheduled devcontainer image build | unrestricted | — |
-| `devcontainer-prebuild.yml` | Time a Cold Start and the Quick Tests | `bash tools/ci/bench-devcontainer.sh` | unrestricted | — |
+| `devcontainer-prebuild.yml` | Time a Cold Start and the Quick Tests (${{ matrix.os }}) | `bash tools/ci/bench-devcontainer.sh` | unrestricted | — |
 | `doc-drift.yml` | Generators / command-index | `make check-drift` (with jsonschema installed) | allow-listed | — |
 | `doc-drift.yml` | Generators / README template | `python3 tools/ci/check-readme-template.py --enforce && python3 tools/docs/gen_ecosystem.py --check && python3 tools/docs/gen_ci_gates.py --check && python3 tools/ci/check-implementation-plan.py` | allow-listed | — |
 | `doc-drift.yml` | Generators / version-consistency | `bash scripts/verify-release-versions && python3 tools/ci/check-readme-toolchain.py` | allow-listed | — |
@@ -282,6 +281,7 @@ does not exist.
 | `install-routes.yml` | Install routes / Arch PKGBUILD | `bash tests/unit/release/test_install_routes.sh` (the render and version-check helpers) | unrestricted | — |
 | `install-routes.yml` | Install routes / Debian .deb | `bash tests/unit/release/test_install_routes.sh` (the render and version-check helpers) | unrestricted | — |
 | `install-routes.yml` | Install routes / Fedora .rpm | `bash tests/unit/release/test_install_routes.sh` (the render and version-check helpers) | unrestricted | — |
+| `install-routes.yml` | Install routes / ${{ matrix.name }} | `bash tests/unit/release/test_install_routes.sh` (the render and version-check helpers) | unrestricted | — |
 | `manual-publish.yml` | Validate Manual (fast — pandoc only) | `bash tools/docs/check-manual.sh && bash tools/docs/build-manual.sh` | unrestricted | — |
 | `manual-publish.yml` | Build Manual (9 formats) | `bash tools/docs/check-manual.sh && bash tools/docs/build-manual.sh` | unrestricted | — |
 | `manual-publish.yml` | Attach to Release | none: attaches the manual to a release | unrestricted | — |
@@ -391,9 +391,8 @@ make DESTDIR=/tmp/stage uninstall
 
 ### Maintenance-only
 
-`update-deps.yml`, `drift-detection.yml`,
-`devcontainer-prebuild.yml` — scheduled housekeeping with no local
-equivalent worth running by hand.
+`update-deps.yml` and `drift-detection.yml` — scheduled housekeeping with
+no local equivalent worth running by hand.
 
 Same-repository reusable workflows use `./.github/workflows/...`, so a pull
 request executes the reusable definition from its own commit and no pin-bump

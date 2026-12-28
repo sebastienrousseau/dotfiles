@@ -65,7 +65,7 @@ fzf, atuin, delta, lazygit, neovim, shellcheck and age). `pandoc` and
 | `reliability-gate.yml` | `ubuntu-latest`, `macos-latest`, `macos-15`; a `windows-latest` PowerShell contract job | Every pull request and push to `main` |
 | `cross-platform-test.yml` | `ubuntu-latest`, `macos-latest`, `macos-15` | Pull requests that change code or config; pushes to `main`; scheduled |
 | `ci-enforced.yml` | `ubuntu-latest`; a test matrix on `ubuntu-latest`, `macos-latest`, `macos-15` | Every pull request to `main`; pushes to `main` and release tags |
-| `devcontainer-prebuild.yml` | `ubuntu-latest` | Changes to `.devcontainer/`; weekly; builds the development container image; times a cold start of the dev container and `make test-quick` in it |
+| `devcontainer-prebuild.yml` | `ubuntu-latest`, `ubuntu-24.04-arm` | Changes to `.devcontainer/`; weekly; times a cold start of the dev container and `make test-quick` in it |
 
 ## Feature Matrix
 

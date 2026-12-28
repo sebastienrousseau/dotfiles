@@ -230,7 +230,9 @@ _cached_eval_generate() {
   # starship asks itself for the continuation prompt in every new shell; it is
   # always the same.
   if [[ ${1:t} == starship ]]; then
-    out=${out/PROMPT2=\"\$\(*--continuation\)\"/PROMPT2=${(qq)$("$cmd" prompt --continuation 2>/dev/null)}}
+    local more="$("$cmd" prompt --continuation 2>/dev/null)"
+    more=PROMPT2=${(qq)more}
+    out=${out/PROMPT2=\"\$\(*--continuation\)\"/$more}
   fi
   _cached_eval_unpin_path "$out"
 }

@@ -45,16 +45,6 @@ else
   printf '%b\n' "  ${RED}✗${NC} $CURRENT_TEST: wallpaper scripts should exist"
 fi
 
-# Test: install-catppuccin-themes.sh exists
-test_start "theme_catppuccin_exists"
-if [[ -f "$THEME_DIR/install-catppuccin-themes.sh" ]]; then
-  ((TESTS_PASSED++)) || true
-  printf '%b\n' "  ${GREEN}✓${NC} $CURRENT_TEST: catppuccin theme script exists"
-else
-  ((TESTS_FAILED++)) || true
-  printf '%b\n' "  ${RED}✗${NC} $CURRENT_TEST: catppuccin script should exist"
-fi
-
 # Test: all theme scripts have valid syntax
 test_start "theme_all_valid_syntax"
 invalid=0

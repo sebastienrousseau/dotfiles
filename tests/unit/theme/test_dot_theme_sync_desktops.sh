@@ -102,11 +102,24 @@ assert_call xfconf-query "-c xfce4-desktop -p /backdrop/screen0/monitor1/last-im
 assert_not_contains "/backdrop/screen0/style -s" "$(calls xfconf-query)" "other desktop properties stay as they are"
 assert_contains "xfce: dark, Fix-Gtk-Dark" "$OUT" "the desktop line names XFCE"
 
-test_start "xfce_without_its_settings_tool_still_switches_the_rest"
-rm "${WORK:?}/stubs/xfconf-query"
-ts_run XDG_CURRENT_DESKTOP=XFCE -- fix-light --force
-assert_equals 0 "$RC" "the switch succeeds"
-assert_equals "fix-light fix light light" "$(ts_active)" "and the theme is active"
+test_start "a_desktop_without_its_settings_tool_still_switches_the_rest"
+for de in XFCE GNOME; do
+  for sequential in 0 1; do
+    reset_with_walls
+    rm -f "${WORK:?}/stubs/xfconf-query" "${WORK:?}/stubs/gsettings"
+    ts_run XDG_CURRENT_DESKTOP=$de DOT_THEME_SEQUENTIAL=$sequential -- fix-light --force
+    assert_equals "0 fix-light fix light light" "$RC $(ts_active)" "$de, sequential=$sequential: the theme is active"
+    assert_contains "no changes applied" "$OUT" "and the desktop step is reported"
+  done
+done
+
+test_start "kde_without_kwriteconfig_still_switches"
+reset_with_walls
+rm -f "${WORK:?}"/stubs/kwriteconfig*
+log_stub plasma-apply-colorscheme
+ts_run XDG_CURRENT_DESKTOP=KDE DOT_THEME_SEQUENTIAL=1 -- fix-light --force
+assert_equals "0 fix-light fix light light" "$RC $(ts_active)" "the theme is active"
+assert_equals "BreezeLight" "$(calls plasma-apply-colorscheme)" "Plasma's own tool sets the scheme"
 
 test_start "sway_sets_the_wallpaper_with_a_running_swww"
 reset_with_walls
@@ -138,6 +151,13 @@ for pair in "plasmashell kde" "gnome-shell gnome" "xfce4-session xfce" "cinnamon
 done
 ts_run XDG_CURRENT_DESKTOP=Unity:Unity7:ubuntu -- fix-dark --force
 assert_contains "unity: dark, Fix-Gtk-Dark" "$OUT" "Unity is recognised by its name"
+
+test_start "the_dry_run_names_the_desktop_the_switch_would_use"
+fixture_reset
+for de in sway niri Hyprland MATE LXQt Unity KDE XFCE GNOME; do
+  ts_run XDG_CURRENT_DESKTOP=$de -- fix-light --dry-run
+  assert_contains "detected DE: $(printf '%s' "$de" | tr '[:upper:]' '[:lower:]')" "$OUT" "$de"
+done
 
 test_start "macos_highlight_colour_follows_the_theme_accent"
 for pair in "0 Red" "1 Orange" "3 Green" "4 Blue" "5 Purple" "6 Pink" "9 Blue"; do

@@ -26,7 +26,11 @@ tools these dotfiles install on `PATH`:
 |---|---:|
 | First prompt of a new zsh | 50 ms |
 | Prompt after a command | 10 ms |
-| `dot --version` | 10 ms on Linux, 20 ms on GitHub's macOS runners |
+| `dot --version` | 10 ms |
+
+These are the reference machine's. On a runner where starting a process takes
+longer, the job allows as many times more ([the runner factor](#runner-calibration)):
+the same commit measured 13 ms on one of GitHub's Macs and 32 ms on another.
 
 starship and mise run in the background and complete the prompt when they
 answer (`defaults/dot_config/zsh/rc.d/25-async-prompt.zsh`). A command typed

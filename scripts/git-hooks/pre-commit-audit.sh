@@ -117,7 +117,8 @@ check_shell_files() {
     passed
   else
     failed "Shell syntax errors detected"
-    run_shellcheck "$shell_files" | sed 's/^/      /'
+    # It fails here by design: that must not end the hook before the verdict.
+    run_shellcheck "$shell_files" | sed 's/^/      /' || true
   fi
 }
 if command -v shellcheck >/dev/null 2>&1; then

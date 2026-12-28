@@ -92,9 +92,12 @@ measure() { run python3 "$REPO_ROOT/tools/ci/perf-ab.py" measure --name idle_ms 
 measure --cmd true --max-ms 5000
 assert_equals "0" "$RC" "under the target"
 assert_equals "true" "$(jq -c '.idle_ms > 0 and (.idle_ms_ci95 | length == 2 and .[0] <= .[1])' <<<"$OUT")" "with a median and an interval"
+PERF_CALIBRATION_REF_US=1 measure --cmd true --max-ms 5000
+assert_equals 1 "$RC" "a machine far slower than the reference is not judged"
+assert_contains "too slow to judge" "$OUT" "and it says so"
 measure --cmd 'sleep 0.05' --max-ms 20
 assert_equals "1" "$RC" "over it"
-assert_contains "(target 20 ms)" "$OUT" "and says by how much"
+assert_contains "(target 20 ms, here " "$OUT" "and says by how much"
 
 test_start "history_keeps_one_line_a_run"
 echo '{"iters": 30, "prompt_ms": 20, "prompt_ms_ci95": [19, 21]}' >"$WORK/a.json"

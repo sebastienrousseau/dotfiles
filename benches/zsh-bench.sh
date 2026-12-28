@@ -26,7 +26,8 @@
 #
 # limit holds the medians to the targets of docs/operations/PERFORMANCE_BUDGETS.md:
 # ZSH_BENCH_MAX_PROMPT_MS (50) to the first prompt, ZSH_BENCH_MAX_COMMAND_MS (10)
-# for each command.
+# for each command. A target is the reference machine's: it is multiplied by the
+# runner factor that run records (PERFORMANCE_BUDGETS.md).
 #
 # compare exits 1 when a gated metric's median exceeds the baseline by more
 # than ZSH_BENCH_REGRESSION_PCT percent (default 25) AND by more than
@@ -183,6 +184,11 @@ _probe_pty() {
 }
 
 # run [--iters N]: measure the current $HOME's interactive zsh.
+# How many times slower than the reference machine a process starts here.
+_runner_factor() {
+  python3 "$(dirname "${BASH_SOURCE[0]}")/../tools/ci/perf-ab.py" runner
+}
+
 cmd_run() {
   local iters=16 dir zsh_bin
   if [[ "${1:-}" == "--iters" ]]; then
@@ -193,8 +199,12 @@ cmd_run() {
   dir="$(cmd_fetch)"
   RAW_OUT="$(mktemp)"
   trap 'rm -f "$RAW_OUT"' EXIT
+  local before after
+  before="$(_runner_factor)"
   _bench "$zsh_bin" "$dir" "$iters" "$RAW_OUT"
-  cmd_summarize <"$RAW_OUT"
+  after="$(_runner_factor)"
+  cmd_summarize <"$RAW_OUT" |
+    sed "s/}\$/, \"runner\": $(awk -v a="$before" -v b="$after" 'BEGIN { printf "%.2f", (a + b) / 2 }')}/"
 }
 
 # compare CURRENT BASELINE: gate the medians. A metric absent from the
@@ -232,12 +242,15 @@ cmd_limit() {
     "command_lag_ms=${ZSH_BENCH_MAX_COMMAND_MS:-10}" <<'PY'
 import json, sys
 
-cur, failed = json.load(open(sys.argv[1])), False
-for name, limit in (arg.split("=") for arg in sys.argv[2:]):
-    got = float(cur.get(name, "inf"))
-    ok = got <= float(limit)
-    failed |= not ok
-    print(f"{'ok' if ok else 'FAIL'} {name}: {got:.1f} ms (target {limit} ms)")
+cur = json.load(open(sys.argv[1]))
+factor = max(1.0, float(cur.get("runner", 1)))
+failed = factor > 4
+if failed:
+    print(f"FAIL this machine is {factor:g}x slower than the reference, too slow to judge")
+for name, target in (arg.split("=") for arg in sys.argv[2:]):
+    got, limit = float(cur.get(name, "inf")), float(target) * factor
+    failed |= got > limit
+    print(f"{'ok' if got <= limit else 'FAIL'} {name}: {got:.1f} ms (target {target} ms, here {limit:.0f} at {factor:g}x)")
 sys.exit(1 if failed else 0)
 PY
 }

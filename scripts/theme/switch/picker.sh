@@ -184,13 +184,10 @@ _theme_cmd_set() {
   shift
   # `"${1:-}"`, not `"$1"`: with no theme name the bare positional aborts
   # the script under `set -u` before set_theme's own empty-string check can
-  # open the picker `dot help theme` promises. Worse, the abort is silent
-  # about its status on bash 3.2 (macOS /bin/bash): when a script dies on an
-  # unbound variable with an EXIT trap installed — switch.sh installs
-  # `trap cleanup EXIT` — 3.2 exits 0, and no handler can recover the status
-  # because `$?` is already 0 when the handler runs. So on a stock Mac this
-  # one missing default turned every `dot theme set` typo into a reported
-  # success. Keep every expansion in this script guarded.
+  # open the picker `dot help theme` promises. Keep every expansion in this
+  # script guarded, and set no EXIT trap here or in switch.sh: with one,
+  # bash 3.2 (macOS /bin/bash) exits 0 after an unbound variable, so a stock
+  # Mac would report every such abort as a success.
   set_theme "${1:-}"
 }
 

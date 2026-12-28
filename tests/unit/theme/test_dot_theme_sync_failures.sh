@@ -250,6 +250,28 @@ assert_contains "no active sessions" "$OUT" "tmux is skipped"
 assert_equals "list-sessions" "$(calls tmux)" "and not told to read a config"
 assert_contains "light via Firefox content mode regenerated" "$OUT" "the Firefox preference is ready for a first profile"
 
+test_start "firefox_profiles_are_found_on_macos"
+PROFILE="$H/Library/Application Support/Firefox/Profiles/abc.default"
+mkdir -p "$PROFILE"
+: >"$PROFILE/user.js"
+ts_run FAKE_OS=Darwin -- fix-dark --force
+assert_equals 0 "$RC" "the switch succeeds"
+assert_contains "Firefox content mode synced for 1 profile(s)" "$OUT" "the profile with the managed file is counted"
+
+test_start "a_niri_config_that_cannot_be_replaced_is_kept"
+fixture_reset
+mkdir -p "$H/.config/niri" "$SRC/dot_config/niri"
+echo "hand kept" >"$H/.config/niri/config.kdl"
+: >"$SRC/dot_config/niri/config.kdl.tmpl"
+stub mv <<STUB
+[[ "\${!#}" != */niri/config.kdl ]] || exit 1
+exec "$(type -P mv)" "\$@"
+STUB
+ts_run -- fix-light --force
+assert_equals "0 fix-light fix light light" "$RC $(ts_active)" "the switch succeeds without it"
+assert_contains "could not replace the current one" "$OUT" "the skip says why"
+assert_equals "config.kdl hand kept" "$(ls -A "$H/.config/niri") $(cat "$H/.config/niri/config.kdl")" "the config stays, with no temporary file beside it"
+
 test_start "a_neovim_server_that_refuses_is_reported"
 python3 -c 'import socket, sys; socket.socket(socket.AF_UNIX).bind(sys.argv[1])' "$WORK/run/nvim.1.0"
 log_stub nvim 1
@@ -257,6 +279,15 @@ ts_run -- fix-dark --force
 assert_equals 0 "$RC" "the switch succeeds"
 assert_contains "--server $WORK/run/nvim.1.0 --remote-expr" "$(calls nvim)" "the server was asked"
 assert_contains "all 1 instance(s) failed" "$OUT" "and its refusal is reported"
+
+test_start "only_neovim_servers_that_failed_are_counted_as_failed"
+python3 -c 'import socket, sys; socket.socket(socket.AF_UNIX).bind(sys.argv[1])' "$WORK/run/nvim.2.0"
+stub nvim <<<'[[ "$2" == *nvim.1.0 ]]'
+ts_run -- fix-dark --force
+assert_contains "1 instance(s), 1 failed" "$OUT" "one of two"
+stub nvim <<<':'
+ts_run -- fix-dark --force
+assert_equals 1 "$(printf '%s\n' "$OUT" | grep -c '2 instance(s)$')" "none of two: no failed count"
 
 test_start "the_elapsed_time_works_without_nanoseconds"
 fixture_reset
@@ -297,15 +328,27 @@ stop_ghostty() {
   APP_PID=""
 }
 
-test_start "a_running_ghostty_reloads_on_its_signal"
+# SIGUSR2 ends a process that has no handler for it. The second process
+# handles the signal one number below, whose mask bit is the next one.
+test_start "only_a_ghostty_that_handles_its_signal_gets_it"
 if [[ -r /proc/self/status ]]; then
   fixture_reset
-  start_ghostty SIGUSR2 SIGSEGV
+  start_ghostty SIGUSR2
   ts_run "FAKE_PROCS=ghostty $APP_PID" -- fix-dark --force
   for ((i = 0; i < 20; i++)); do [[ -s "$WORK/ghostty.log" ]] || sleep 0.05; done
   assert_equals "SIGUSR2" "$(cat "$WORK/ghostty.log" 2>/dev/null)" "the process gets the reload signal once"
   assert_contains "SIGUSR2 → PID $APP_PID" "$OUT" "and the reload is reported"
   stop_ghostty
+  for handled in "" SIGSEGV; do
+    # shellcheck disable=SC2086 # empty: no signal at all
+    start_ghostty $handled
+    ts_run "FAKE_PROCS=ghostty $APP_PID" -- fix-dark --force
+    sleep 0.2
+    assert_true "kill -0 $APP_PID 2>/dev/null" "handling '${handled:-nothing}': it still runs"
+    assert_file_not_exists "$WORK/ghostty.log" "and got no signal"
+    assert_contains "no runtime reload target was found" "$OUT" "the skip is reported"
+    stop_ghostty
+  done
 else
   printf '  · skipped: no /proc on this system\n'
 fi

@@ -147,22 +147,32 @@ cmd_status() {
   info "Current certificate:"
   ssh-keygen -L -f "$CERT_FILE"
 
-  # Check expiry
-  local valid_to
-  valid_to=$(ssh-keygen -L -f "$CERT_FILE" 2>/dev/null | grep "Valid:" | sed 's/.*to //')
-  if [[ -n "$valid_to" ]]; then
-    local expiry_epoch
-    expiry_epoch=$(date -d "$valid_to" +%s 2>/dev/null || date -j -f "%Y-%m-%dT%H:%M:%S" "$valid_to" +%s 2>/dev/null || echo 0)
-    local now_epoch
-    now_epoch=$(date +%s)
-    if ((expiry_epoch > 0 && expiry_epoch < now_epoch)); then
-      warn "Certificate has EXPIRED"
-      return 1
-    else
-      local remaining=$(((expiry_epoch - now_epoch) / 3600))
-      info "Certificate valid for ~${remaining}h"
-    fi
+  local valid
+  valid=$(ssh-keygen -L -f "$CERT_FILE" 2>/dev/null | sed -n 's/^ *Valid: //p')
+  [[ -z "$valid" ]] || check_expiry "$valid"
+}
+
+# check_expiry VALIDITY: VALIDITY is what ssh-keygen prints after "Valid:",
+# "from A to B", "before B", "after A" or "forever".
+check_expiry() {
+  local valid_to="${1##* }" expiry_epoch now_epoch
+  case "$1" in
+    forever | after*)
+      info "Certificate has no expiry date"
+      return 0
+      ;;
+  esac
+
+  if ! expiry_epoch=$(date -d "$valid_to" +%s 2>/dev/null || date -j -f "%Y-%m-%dT%H:%M:%S" "$valid_to" +%s 2>/dev/null); then
+    warn "Cannot read the expiry date: $valid_to"
+    return 1
   fi
+  now_epoch=$(date +%s)
+  if ((expiry_epoch < now_epoch)); then
+    warn "Certificate has EXPIRED"
+    return 1
+  fi
+  info "Certificate valid for ~$(((expiry_epoch - now_epoch) / 3600))h"
 }
 
 # ---------- revoke --------------------------------------------------------- #
