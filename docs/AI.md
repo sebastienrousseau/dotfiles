@@ -358,6 +358,14 @@ What it does not do:
 - It cannot pause the agent it is run from, and says nothing about it. Use a terminal of your own.
 - Ollama is not paused: it answers agents and takes no action itself.
 
+## AI bill of materials
+
+`dot agent export` prints what AI this machine runs as [CycloneDX](https://cyclonedx.org/) 1.6 JSON: the agents with their versions, the models their settings name and those Ollama holds, the MCP servers with version and digest where `dot`'s lock has one, and the skills, with which agent uses what. It holds no host or user name, no path, no secret, and of a server's command line only a package and its version. An agent whose settings name no model uses its vendor's default, which is not listed; a server or skill that belongs to one project is listed only if Claude Code has it on record.
+
+```bash
+dot agent export >ai-bom.json
+```
+
 ## What `dot ai` contacts
 
 `dot ai` sends no telemetry. By itself it contacts these hosts, and only for the command named:

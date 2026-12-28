@@ -97,7 +97,7 @@ def commands : List Row :=
    ⟨"agent run", "@agent run", "write", "Run an agent task"⟩,
    ⟨"agent suspend", "@agent suspend", "write", "Pause running agents and what they started"⟩,
    ⟨"agent resume", "@agent resume", "write", "Resume the agents that suspend paused"⟩,
-   ⟨"agent export", "", "read", "Export the AI bill of materials"⟩,
+   ⟨"agent export", "@agent export", "read", "The AI bill of materials, as CycloneDX JSON"⟩,
    ⟨"agent mode list", "@agent mode list", "read", "Available modes"⟩,
    ⟨"agent mode show", "@agent mode show", "read", "One mode in detail"⟩,
    ⟨"agent mode set", "@agent mode set", "write", "Switch mode"⟩,

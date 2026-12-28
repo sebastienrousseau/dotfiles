@@ -145,6 +145,18 @@ function Edit-DotSecret {
     dot secret edit @Arguments
 }
 
+function Export-DotAgent {
+    <#
+    .SYNOPSIS
+    The AI bill of materials, as CycloneDX JSON
+    .DESCRIPTION
+    Runs `dot agent export`: The AI bill of materials, as CycloneDX JSON. Effect: read; arguments pass through.
+    #>
+    [CmdletBinding()]
+    param([Parameter(ValueFromRemainingArguments = $true)] [string[]] $Arguments = @())
+    dot agent export @Arguments
+}
+
 function Export-DotAiGateway {
     <#
     .SYNOPSIS
@@ -1838,6 +1850,7 @@ Export-ModuleMember -Function @(
     'Edit-DotAiPattern'
     'Edit-DotConfig'
     'Edit-DotSecret'
+    'Export-DotAgent'
     'Export-DotAiGateway'
     'Export-DotAiPattern'
     'Export-DotAttest'

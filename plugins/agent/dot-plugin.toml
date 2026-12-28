@@ -119,8 +119,7 @@ summary = "List the agents and resume none"
 [[commands]]
 verb = "export"
 effect = "read"
-planned = true
-summary = "Export the AI bill of materials"
+summary = "The AI bill of materials, as CycloneDX JSON"
 
 [[commands]]
 object = "mode"

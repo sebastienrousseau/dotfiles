@@ -349,11 +349,14 @@ dot agent resume              # let the paused ones go on
 dot agent budget show [--json]  # the AI policy's budgets and what is spent of them
 dot agent skill install <folder>  # one skill for Claude Code, Codex, Copilot and OpenCode (--dry-run, --force)
 dot agent skill check         # each skill's form, who reads it, and copies that differ
+dot agent export              # the AI bill of materials, as CycloneDX JSON
 dot agent log show [<n>]      # last n agent log entries (default 20)
 dot agent checkpoint list     # saved checkpoints
 dot agent card show           # the agent card
 dot agent card check          # check the agent card against the A2A spec
 ```
+
+`suspend` writes an evidence folder with metadata only; see [Incident mode](../../AI.md#incident-mode), [Skills](../../AI.md#skills) and [AI bill of materials](../../AI.md#ai-bill-of-materials).
 
 ## Configuration
 

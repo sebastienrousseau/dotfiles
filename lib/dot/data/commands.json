@@ -151,8 +151,8 @@
     {
      "spelling": "agent export",
      "effect": "read",
-     "summary": "Export the AI bill of materials",
-     "built": false
+     "summary": "The AI bill of materials, as CycloneDX JSON",
+     "built": true
     },
     {
      "spelling": "agent mode list",

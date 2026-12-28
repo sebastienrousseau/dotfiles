@@ -17,7 +17,7 @@ file is stale. `dot help <command>` shows one command and its flags.
 | `dot agent run` | Run an agent task |
 | `dot agent suspend` | Pause running agents and what they started |
 | `dot agent resume` | Resume the agents that suspend paused |
-| `dot agent export` | Export the AI bill of materials *(planned)* |
+| `dot agent export` | The AI bill of materials, as CycloneDX JSON |
 | `dot agent mode list` | Available modes |
 | `dot agent mode show` | One mode in detail |
 | `dot agent mode set` | Switch mode |

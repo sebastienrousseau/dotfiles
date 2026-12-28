@@ -17,6 +17,7 @@ case "${1:-} ${2:-}" in
   "context apply") exec bash "$_AGENT_DIR/libexec/agents.sh" render "${@:3}" ;;
   "skill check" | "skill install") exec bash "$_AGENT_DIR/libexec/skill.sh" "${@:2}" ;;
   "budget show") exec bash "$_AGENT_DIR/libexec/budget.sh" "${@:3}" ;;
+  "export "*) exec bash "$_AGENT_DIR/libexec/aibom.sh" "${@:2}" ;;
 esac
 
 # shellcheck source-path=SCRIPTDIR source=../../lib/dot/sdk.sh

@@ -363,11 +363,11 @@ agent|resume|zz|a b	entry|agent|resume|zz|a b	agent
 agent|resumeq	entry|agent|resumeq	-
 agent|resume|--help	shown	-
 agent|resume|--|--help	entry|agent|resume|--|--help	agent
-agent|export	refused|127	-
-agent|export|zz|a b	refused|127	-
+agent|export	entry|agent|export	-
+agent|export|zz|a b	entry|agent|export|zz|a b	-
 agent|exportq	entry|agent|exportq	-
 agent|export|--help	shown	-
-agent|export|--|--help	refused|127	-
+agent|export|--|--help	entry|agent|export|--|--help	-
 agent|mode|list	entry|agent|mode|list	-
 agent|mode|list|zz|a b	entry|agent|mode|list|zz|a b	-
 agent|mode|listq	refused|127	-
@@ -2218,9 +2218,9 @@ agent|suspend|--|-Z	entry|agent|suspend|--|-Z	agent
 agent|resume|--no-such-option	refused|64	-
 agent|resume|a|-Z	refused|64	-
 agent|resume|--|-Z	entry|agent|resume|--|-Z	agent
-agent|export|--no-such-option	refused|127	-
-agent|export|a|-Z	refused|127	-
-agent|export|--|-Z	refused|127	-
+agent|export|--no-such-option	refused|64	-
+agent|export|a|-Z	refused|64	-
+agent|export|--|-Z	entry|agent|export|--|-Z	-
 agent|mode|list|--no-such-option	refused|64	-
 agent|mode|list|a|-Z	refused|64	-
 agent|mode|list|--|-Z	entry|agent|mode|list|--|-Z	-

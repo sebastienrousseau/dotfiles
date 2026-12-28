@@ -217,9 +217,9 @@ agent suspend zz --x	8
 agent resume	7
 agent resumeq	7
 agent resume zz --x	8
-agent export	8
+agent export	7
 agent exportq	7
-agent export zz --x	9
+agent export zz --x	8
 agent mode list	9
 agent mode listq	8
 agent mode list zz --x	10

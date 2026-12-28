@@ -24,7 +24,7 @@ cmd|agent check|@agent check|read|Check modes and policy
 cmd|agent run|@agent run|write|Run an agent task
 cmd|agent suspend|@agent suspend|write|Pause running agents and what they started
 cmd|agent resume|@agent resume|write|Resume the agents that suspend paused
-cmd|agent export||read|Export the AI bill of materials
+cmd|agent export|@agent export|read|The AI bill of materials, as CycloneDX JSON
 cmd|agent mode list|@agent mode list|read|Available modes
 cmd|agent mode show|@agent mode show|read|One mode in detail
 cmd|agent mode set|@agent mode set|write|Switch mode
