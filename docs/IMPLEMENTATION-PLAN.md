@@ -63,9 +63,9 @@ v0.2.575 shipped on 2026-12-28. A check of this plan against the code found item
 
 **v0.2.576** takes: the starship prompt after a mise prune, extra organisations in the nightly corralctl sync, agent hooks that called a deleted `dot`, the zsh start that waited for the standards check (271 ms on an M1 Mac with drift), a test for each of the last three nightly mutants, and the MCP and offline checks on real files.
 
-**v0.2.577** closes these: P2.3, P2.14, P2.15, P2.20 and P2.21 are Done and P2.6 is Dropped, each with its evidence in section 7. P1.45 and P2.17 stay Partial, and P1.48 stays Open until the drill is within 5 minutes on both systems.
+**v0.2.577** closes these: P2.3, P2.14, P2.15, P2.20 and P2.21 are Done and P2.6 is Dropped, each with its evidence in section 7. P1.48 is Done: the drill is within 5 minutes on both systems. P1.45 and P2.17 stay Partial.
 
-**Next:** P1.48 on macOS, then a run of P2.17 on a Mac. Waiting for the owner: P1.24, P2.1.
+**Next:** a run of P2.17 on a Mac. Waiting for the owner: P1.24, P2.1.
 
 ### Status on 2026-12-18
 
@@ -363,7 +363,7 @@ Figures are carried over from plan 4.5 with their original dates; none was re-ch
 
 **Blockers.**
 
-- Fresh machine to working shell about 13 min (Ubuntu) and 17 min (macOS) against 5 (F55); the macOS limit has about 10% margin (F75).
+- Fresh machine to working shell within 5 min on both systems since v0.2.577 (P1.48); a slow package mirror can still exceed it.
 - README 827 lines against 450 (F13); "keyless gateway" wording outdated (F66).
 - No API reference (F15); migration guides missing for four competitors (F16); docs build allows warnings (F17).
 - No distribution carries the package (F38).
@@ -580,7 +580,7 @@ Every item is marked Kept, Modified, Added or Cut against plan 4.5 (2026-12-07).
 | P1.45 Devcontainer boot time measured (WP-G8.4) | Kept | Partial | `boot` job in `devcontainer-prebuild.yml`: times `devcontainer up` and `make test-quick` on a runner with nothing cached, into the job summary | **Partial:** the job and `tools/ci/bench-devcontainer.sh` are wired and tested with stand-ins (`tests/unit/ci/test_bench_devcontainer.sh`, 2026-12-28), but the job has not run yet, so there is no time and no budget. Done when a run is green and `--budget-sec` is set from it; the target is 5 min |
 | P1.46 Speed SLOs measured with zsh-bench (WP-SP1) | Kept | Done | Native zero-dep zsh startup latency SLO benchmark (`tools/ci/bench-zsh-slo.sh`) | **Done (v0.2.571)** **v0.2.576:** `bench-zsh-slo.sh` removed, never run in CI; `tools/ci/perf-ab-shells.sh` compares every shell with `main` on each PR |
 | P1.47 Benchmark history with confidence intervals (WP-SP2) | Kept | Done | Gate on instruction count and peak RSS; 30 runs, median and 95% CI history | **Done (v0.2.570)** |
-| P1.48 Fresh machine to working shell in 5 minutes (WP-UX1) | Kept | Open | Profile Drill A1; slow steps behind flags; use P1.16's binaries; budget from 20 to 5 min | Drill A1 passes at 5 min on Ubuntu and macOS. Work done twice is gone, stages that do not need each other overlap, and the drill can time a branch; the time itself is not measured yet |
+| P1.48 Fresh machine to working shell in 5 minutes (WP-UX1) | Kept | Done | Profile Drill A1; slow steps behind flags; use P1.16's binaries; budget from 20 to 5 min | Drill A1 passes at 5 min on Ubuntu and macOS. Work done twice is gone, stages that do not need each other overlap, and the drill fails above 300 s. Eight runs in a row on `feat/v0.2.577` (2026-12-28): Ubuntu 153 to 212 s, macOS 179 to 258 s, and 179 to 214 s in the four after the last change; 658 and 796 s before. A package mirror as slow as the one of the v0.2.576 drill (794 s for apt alone) can still fail it |
 
 ### P2: Differentiators Backed by Research (M7 to M10, from 0.2.575 and when unblocked)
 
