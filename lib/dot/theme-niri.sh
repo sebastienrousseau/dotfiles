@@ -47,3 +47,26 @@ _theme_render_niri_template() {
   _skip "Niri" "the rendered config.kdl could not replace the current one"
   return 1
 }
+
+# reload_niri: reload niri's config, then run its screen transition.
+reload_niri() {
+  if ! command -v niri &>/dev/null; then
+    SKIPPED+=("niri")
+    _skip "Niri" "not installed"
+    return
+  fi
+  if ! pgrep -x niri &>/dev/null; then
+    SKIPPED+=("niri")
+    _skip "Niri" "not running"
+    return
+  fi
+  # Reload config (picks up new colors) then trigger visual transition
+  niri msg action load-config-file 2>/dev/null || true
+  if niri msg action do-screen-transition 2>/dev/null; then
+    RELOADED+=("niri")
+    _ok "Niri" "config reloaded + transition"
+  else
+    SKIPPED+=("niri")
+    _skip "Niri" "IPC unavailable"
+  fi
+}

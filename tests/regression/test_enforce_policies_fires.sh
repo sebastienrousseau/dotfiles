@@ -75,7 +75,7 @@ run_scenario() {
   mkdir -p "$dir/scripts/security" "$dir/lib/dot" "$dir/config" \
     "$dir/.github/security-policies"
   cp "$SCRIPT" "$dir/scripts/security/"
-  cp "$REPO_ROOT/lib/dot/ui.sh" "$dir/lib/dot/"
+  cp "$REPO_ROOT/lib/dot/"ui*.sh "$dir/lib/dot/"
   [[ -f "$REPO_ROOT/config/gitleaks.toml" ]] &&
     cp "$REPO_ROOT/config/gitleaks.toml" "$dir/config/"
   # The OPA check counts a missing policy file as a violation, so the

@@ -15,39 +15,61 @@ log_info() {
   fi
 }
 
+fail() {
+  echo "cb: $1" >&2
+  exit 1
+}
+
+# One function per clipboard: with a terminal on stdin it pastes, else it
+# copies stdin.
+cb_macos() {
+  if [ -t 0 ]; then pbpaste; else pbcopy && log_info "Copied to macOS clipboard"; fi
+}
+
+# WSL — relies on Windows interop being on PATH (clip.exe / powershell.exe).
+cb_wsl() {
+  if [ -t 0 ]; then
+    command -v powershell.exe >/dev/null 2>&1 ||
+      fail "powershell.exe not on PATH (WSL interop disabled?)"
+    powershell.exe -command "Get-Clipboard" | tr -d '\r'
+  else
+    command -v clip.exe >/dev/null 2>&1 ||
+      fail "clip.exe not on PATH (WSL interop disabled?)"
+    clip.exe && log_info "Copied to Windows clipboard (WSL)"
+  fi
+}
+
+cb_wayland() {
+  if [ -t 0 ]; then wl-paste; else wl-copy && log_info "Copied to Wayland clipboard"; fi
+}
+
+cb_xclip() {
+  if [ -t 0 ]; then
+    xclip -selection clipboard -o
+  else
+    xclip -selection clipboard && log_info "Copied to X11 clipboard"
+  fi
+}
+
+cb_xsel() {
+  if [ -t 0 ]; then xsel -b -o; else xsel -b && log_info "Copied to X11 clipboard (xsel)"; fi
+}
+
+cb_linux() {
+  if grep -qi microsoft /proc/version 2>/dev/null; then
+    cb_wsl
+  elif [ -n "${WAYLAND_DISPLAY:-}" ] && command -v wl-copy >/dev/null 2>&1; then
+    cb_wayland
+  elif command -v xclip >/dev/null 2>&1; then
+    cb_xclip
+  elif command -v xsel >/dev/null 2>&1; then
+    cb_xsel
+  else
+    fail "no clipboard backend found (install wl-clipboard, xclip, or xsel)"
+  fi
+}
+
 case "$(uname -s)" in
-  Darwin)
-    if [ -t 0 ]; then
-      pbpaste
-    else
-      pbcopy && log_info "Copied to macOS clipboard"
-    fi
-    ;;
-  Linux)
-    if grep -qi microsoft /proc/version 2>/dev/null; then
-      # WSL — relies on Windows interop being on PATH (clip.exe / powershell.exe).
-      if [ -t 0 ]; then
-        if command -v powershell.exe >/dev/null 2>&1; then
-          powershell.exe -command "Get-Clipboard" | tr -d '\r'
-        else
-          echo "cb: powershell.exe not on PATH (WSL interop disabled?)" >&2
-          exit 1
-        fi
-      elif command -v clip.exe >/dev/null 2>&1; then
-        clip.exe && log_info "Copied to Windows clipboard (WSL)"
-      else
-        echo "cb: clip.exe not on PATH (WSL interop disabled?)" >&2
-        exit 1
-      fi
-    elif [ -n "${WAYLAND_DISPLAY:-}" ] && command -v wl-copy >/dev/null 2>&1; then
-      if [ -t 0 ]; then wl-paste; else wl-copy && log_info "Copied to Wayland clipboard"; fi
-    elif command -v xclip >/dev/null 2>&1; then
-      if [ -t 0 ]; then xclip -selection clipboard -o; else xclip -selection clipboard && log_info "Copied to X11 clipboard"; fi
-    elif command -v xsel >/dev/null 2>&1; then
-      if [ -t 0 ]; then xsel -b -o; else xsel -b && log_info "Copied to X11 clipboard (xsel)"; fi
-    else
-      echo "cb: no clipboard backend found (install wl-clipboard, xclip, or xsel)" >&2
-      exit 1
-    fi
-    ;;
+  Darwin) cb_macos ;;
+  Linux) cb_linux ;;
 esac

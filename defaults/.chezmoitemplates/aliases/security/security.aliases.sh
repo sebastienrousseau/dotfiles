@@ -13,6 +13,17 @@ _DOTFILES_SECURITY_MODE="${DOTFILES_SECURITY_MODE:-standard}"
 # Get the directory containing this script
 _SECURITY_ALIASES_DIR="${BASH_SOURCE[0]%/*}"
 
+# _security_load <module>...: source each submodule that is installed here.
+_security_load() {
+  local module
+  for module in "$@"; do
+    if [[ -f "${_SECURITY_ALIASES_DIR}/${module}.aliases.sh" ]]; then
+      # shellcheck source=/dev/null
+      source "${_SECURITY_ALIASES_DIR}/${module}.aliases.sh"
+    fi
+  done
+}
+
 # OpenSSL aliases
 if command -v openssl >/dev/null 2>&1; then
   # Basic Aliases
@@ -21,7 +32,7 @@ if command -v openssl >/dev/null 2>&1; then
   alias sslhelp='openssl help' # Show OpenSSL help
 
   # Load OpenSSL submodules
-  for _module in \
+  _security_load \
     openssl-certs \
     openssl-csr \
     openssl-keys \
@@ -29,53 +40,41 @@ if command -v openssl >/dev/null 2>&1; then
     openssl-connections \
     openssl-verification \
     openssl-crypto \
-    openssl-server; do
-    # shellcheck source=/dev/null
-    [[ -f "${_SECURITY_ALIASES_DIR}/${_module}.aliases.sh" ]] && source "${_SECURITY_ALIASES_DIR}/${_module}.aliases.sh"
-  done
+    openssl-server
 fi
 
 # GPG aliases
 if command -v gpg >/dev/null 2>&1; then
-  for _module in \
+  _security_load \
     gpg-keys \
     gpg-crypto \
     gpg-keyserver \
-    gpg-trust; do
-    # shellcheck source=/dev/null
-    [[ -f "${_SECURITY_ALIASES_DIR}/${_module}.aliases.sh" ]] && source "${_SECURITY_ALIASES_DIR}/${_module}.aliases.sh"
-  done
+    gpg-trust
 fi
 
 # SSH aliases
 if command -v ssh >/dev/null 2>&1; then
-  for _module in \
+  _security_load \
     ssh-keys \
     ssh-config \
-    ssh-tunnels; do
-    # shellcheck source=/dev/null
-    [[ -f "${_SECURITY_ALIASES_DIR}/${_module}.aliases.sh" ]] && source "${_SECURITY_ALIASES_DIR}/${_module}.aliases.sh"
-  done
+    ssh-tunnels
 fi
 
 # UFW aliases (Linux-only)
 if [[ "${OSTYPE:-}" == linux* ]] && command -v ufw >/dev/null 2>&1 && [[ "${_DOTFILES_SECURITY_MODE}" == "strict" ]]; then
-  # shellcheck source=/dev/null
-  [[ -f "${_SECURITY_ALIASES_DIR}/ufw-rules.aliases.sh" ]] && source "${_SECURITY_ALIASES_DIR}/ufw-rules.aliases.sh"
+  _security_load ufw-rules
 fi
 
 # Crypto utilities (checksums, password generation)
-# shellcheck source=/dev/null
-[[ -f "${_SECURITY_ALIASES_DIR}/crypto-utils.aliases.sh" ]] && source "${_SECURITY_ALIASES_DIR}/crypto-utils.aliases.sh"
+_security_load crypto-utils
 
 # Nmap scanning
 if command -v nmap >/dev/null 2>&1; then
-  # shellcheck source=/dev/null
-  [[ -f "${_SECURITY_ALIASES_DIR}/nmap-scanning.aliases.sh" ]] && source "${_SECURITY_ALIASES_DIR}/nmap-scanning.aliases.sh"
+  _security_load nmap-scanning
 fi
 
 # Security audit tools (lynis, fail2ban)
-# shellcheck source=/dev/null
-[[ -f "${_SECURITY_ALIASES_DIR}/security-audit.aliases.sh" ]] && source "${_SECURITY_ALIASES_DIR}/security-audit.aliases.sh"
+_security_load security-audit
 
-unset _module _SECURITY_ALIASES_DIR _DOTFILES_SECURITY_MODE
+unset _SECURITY_ALIASES_DIR _DOTFILES_SECURITY_MODE
+unset -f _security_load

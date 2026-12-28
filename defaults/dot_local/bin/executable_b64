@@ -38,43 +38,28 @@ MODE="encode"
 URL_SAFE=0
 INPUT=""
 
-while [ $# -gt 0 ]; do
-  case "$1" in
-    -e | --encode)
-      MODE="encode"
-      shift
-      ;;
-    -d | --decode)
-      MODE="decode"
-      shift
-      ;;
-    -u | --url)
-      URL_SAFE=1
-      shift
-      ;;
-    -h | --help) show_help ;;
-    *)
-      INPUT="$1"
-      shift
-      ;;
-  esac
-done
+parse_args() {
+  while [ $# -gt 0 ]; do
+    case "$1" in
+      -e | --encode) MODE="encode" ;;
+      -d | --decode) MODE="decode" ;;
+      -u | --url) URL_SAFE=1 ;;
+      -h | --help) show_help ;;
+      *) INPUT="$1" ;;
+    esac
+    shift
+  done
+}
 
-if [ -z "$INPUT" ]; then
-  if [ ! -t 0 ]; then
-    INPUT=$(cat -)
-  else
-    show_help
-  fi
-fi
-
-if [ "$MODE" = "encode" ]; then
+encode() {
   if [ "$URL_SAFE" -eq 1 ]; then
     printf "%s" "$INPUT" | base64 | tr '+/' '-_' | tr -d '='
   else
     printf "%s" "$INPUT" | base64
   fi
-else
+}
+
+decode() {
   # Add padding if needed for URL-safe decode
   if [ "$URL_SAFE" -eq 1 ]; then
     # `--` before the set: a leading `-` in `-_` is parsed as an option
@@ -86,5 +71,13 @@ else
   fi
   # macOS/BSD base64 uses -D for decode; GNU coreutils uses -d.
   printf "%s" "$INPUT" | base64 -d 2>/dev/null || printf "%s" "$INPUT" | base64 -D
+}
+
+parse_args "$@"
+if [ -z "$INPUT" ]; then
+  [ ! -t 0 ] || show_help
+  INPUT=$(cat -)
 fi
+
+if [ "$MODE" = "encode" ]; then encode; else decode; fi
 echo ""

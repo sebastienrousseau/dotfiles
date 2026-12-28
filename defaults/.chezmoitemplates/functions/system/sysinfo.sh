@@ -43,7 +43,8 @@ hostname=$(hostname)
 #######################################
 # Collect system information depending on OS.
 #######################################
-if [[ "$(uname -s)" = "Darwin" ]]; then
+# The collectors set the variables that sysinfo prints.
+_sysinfo_collect_macos() {
   hw_info=$(system_profiler SPHardwareDataType)
   disp_info=$(system_profiler SPDisplaysDataType)
 
@@ -63,20 +64,10 @@ if [[ "$(uname -s)" = "Darwin" ]]; then
 
   terminal=${TERM_PROGRAM:-"${TERM}"}
   memory="${mem}"
+}
 
-elif [[ "$(uname -s)" = "Linux" ]]; then
-  # OS
-  if [[ -f /etc/os-release ]]; then
-    os=$(awk -F= '/^PRETTY_NAME/{print $2}' /etc/os-release 2>/dev/null | tr -d \")
-  else
-    os=$(uname -s)
-  fi
-
-  kernel=$(uname -r)
-  uptime=$(uptime -p | sed 's/up //')
-  shell=$(basename "${SHELL}")
-  terminal=${TERM:-"Unknown"}
-
+# CPU, GPU, memory and resolution, from the tools that are installed.
+_sysinfo_collect_linux_hardware() {
   # CPU (check if lscpu is available)
   if command -v lscpu >/dev/null 2>&1; then
     cpu=$(lscpu 2>/dev/null | awk -F': +' '/Model name/ {print $2; exit}')
@@ -105,12 +96,28 @@ elif [[ "$(uname -s)" = "Linux" ]]; then
   else
     resolution="Unknown"
   fi
+}
+
+_sysinfo_collect_linux() {
+  # OS
+  if [[ -f /etc/os-release ]]; then
+    os=$(awk -F= '/^PRETTY_NAME/{print $2}' /etc/os-release 2>/dev/null | tr -d \")
+  else
+    os=$(uname -s)
+  fi
+
+  kernel=$(uname -r)
+  uptime=$(uptime -p | sed 's/up //')
+  shell=$(basename "${SHELL}")
+  terminal=${TERM:-"Unknown"}
+
+  _sysinfo_collect_linux_hardware
 
   model_name=""
   model_id=""
+}
 
-else
-  # Fallback
+_sysinfo_collect_unknown() {
   os=$(uname -s)
   kernel=$(uname -r)
   uptime="Unknown"
@@ -122,7 +129,13 @@ else
   resolution="Unknown"
   model_name=""
   model_id=""
-fi
+}
+
+case "$(uname -s)" in
+  Darwin) _sysinfo_collect_macos ;;
+  Linux) _sysinfo_collect_linux ;;
+  *) _sysinfo_collect_unknown ;;
+esac
 
 #######################################
 # Print system information.

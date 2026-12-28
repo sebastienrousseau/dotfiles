@@ -579,6 +579,27 @@ EOF
 assert_equals "" "$(calls kill)" "no signal without a target"
 assert_contains "SKIPPED=ghostty" "$(cat "$OUT")" "ghostty is recorded as skipped"
 
+# SIGUSR2 ends a process that has no handler for it, so the fallback asks
+# /proc first. Masks are SigCgt's: bit n-1 is signal n.
+if [[ -r "/proc/$$/status" ]]; then
+  for mask in "0000000000000800|-SIGUSR2|reloaded" "0000000000000400||skipped" "||skipped"; do
+    test_start "ghostty_is_signalled_only_when_it_handles_sigusr2 (${mask%%|*})"
+    reset_calls
+    want="${mask#*|}"
+    run_fn Linux <<EOF
+busctl() { return 1; }
+pgrep() { echo "\$\$"; }
+awk() { printf '%s\n' "${mask%%|*}"; }
+kill() { printf '%s\n' "\$1" >>"\$CALLS/kill"; }
+reload_ghostty
+[[ -z "\${RELOADED[*]:-}" ]] || echo reloaded
+[[ -z "\${SKIPPED[*]:-}" ]] || echo skipped
+EOF
+    assert_equals "${want%%|*}" "$(calls kill)" "signal sent for the mask '${mask%%|*}'"
+    assert_equals "${want#*|}" "$(tail -1 "$OUT")" "and reported"
+  done
+fi
+
 test_start "kitty_reloads_macos_app_bundle_with_sigusr1"
 reset_calls
 run_fn Darwin <<'EOF'

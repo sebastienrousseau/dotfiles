@@ -10,34 +10,7 @@
 # 4. Branches & Remotes
 # 5. Advanced (submodules, stashing, etc.)
 
-if command -v git &>/dev/null; then
-
-  git_default_branch() {
-    git symbolic-ref --quiet --short refs/remotes/origin/HEAD 2>/dev/null | sed 's#^origin/##'
-  }
-
-  git_primary_branch() {
-    local b
-    b="$(git_default_branch)"
-    if [[ -n "$b" ]]; then
-      printf "%s\n" "$b"
-      return
-    fi
-    if git show-ref --verify --quiet refs/heads/main; then
-      printf "main\n"
-      return
-    fi
-    if git show-ref --verify --quiet refs/heads/main; then
-      printf "master\n"
-      return
-    fi
-    printf "main\n"
-  }
-
-  git_current_branch() {
-    git branch --show-current 2>/dev/null || git rev-parse --abbrev-ref HEAD 2>/dev/null
-  }
-
+_git_worktree_aliases() {
   # --- Core ---
   alias g='git'
   alias gconfdiff='git config alias.dcolor "diff --color-words"'
@@ -81,7 +54,9 @@ if command -v git &>/dev/null; then
   alias gcane='git commit --amend --no-edit'
   alias gcm='git commit --message '
   alias ci='git commit'
+}
 
+_git_history_aliases() {
   # --- Diff & History ---
   alias gd='git diff'
   alias gdch='git diff --name-status'
@@ -100,6 +75,38 @@ if command -v git &>/dev/null; then
   alias gldl='git log --date=local'
   alias glf='git log ORIG_HEAD.. --stat --no-merges'
   alias gll='git log --graph --topo-order --date=short --abbrev-commit --decorate --all --boundary --pretty=format:"%Cgreen%ad %Cred%h%Creset -%C(yellow)%d%Creset %s %Cblue[%cn]%Creset %Cblue%G?%Creset"'
+}
+
+if command -v git &>/dev/null; then
+
+  git_default_branch() {
+    git symbolic-ref --quiet --short refs/remotes/origin/HEAD 2>/dev/null | sed 's#^origin/##'
+  }
+
+  git_primary_branch() {
+    local b
+    b="$(git_default_branch)"
+    if [[ -n "$b" ]]; then
+      printf "%s\n" "$b"
+      return
+    fi
+    if git show-ref --verify --quiet refs/heads/main; then
+      printf "main\n"
+      return
+    fi
+    if git show-ref --verify --quiet refs/heads/main; then
+      printf "master\n"
+      return
+    fi
+    printf "main\n"
+  }
+
+  git_current_branch() {
+    git branch --show-current 2>/dev/null || git rev-parse --abbrev-ref HEAD 2>/dev/null
+  }
+
+  _git_worktree_aliases
+  _git_history_aliases
 
   # --- Branches ---
   alias gb='git branch'

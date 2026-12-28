@@ -66,60 +66,55 @@ get_sessions() {
   tmux list-sessions -F "#{session_name}|#{session_windows}w|#{?session_attached,attached,}" 2>/dev/null || true
 }
 
-# Build the combined list with icons and labels
-build_list() {
-  local sessions projects zoxide_dirs
+# Format session name from path, as long as it is
+session_name_of() {
+  basename "$1" | tr '.' '_' | tr -cd '[:alnum:]._-'
+}
 
-  # Active sessions (top priority, green icon)
+# Active sessions (green icon)
+list_sessions() {
+  local sessions name windows attached suffix
   sessions=$(get_sessions)
-  if [[ -n "$sessions" ]]; then
-    while IFS='|' read -r name windows attached; do
-      local icon="● "
-      local suffix="${DIM}${windows}${NC}"
-      [[ -n "$attached" ]] && suffix="${suffix} ${GREEN}${attached}${NC}"
-      printf '%b\n' "${GREEN}${icon}${NC}${BOLD}${name}${NC}  ${suffix}"
-    done <<<"$sessions"
-  fi
+  [[ -n "$sessions" ]] || return 0
+  while IFS='|' read -r name windows attached; do
+    suffix="${DIM}${windows}${NC}"
+    [[ -n "$attached" ]] && suffix="${suffix} ${GREEN}${attached}${NC}"
+    printf '%b\n' "${GREEN}● ${NC}${BOLD}${name}${NC}  ${suffix}"
+  done <<<"$sessions"
+}
 
-  # Zoxide frecent directories (blue icon, deduplicated against sessions)
+# list_dir <icon> <directory>, unless it is an active session already
+list_dir() {
+  local name
+  name=$(session_name_of "$2")
+  if ! tmux has-session -t="$name" 2>/dev/null; then
+    printf '%b\n' "$1${NC}${name}  ${DIM}$2${NC}"
+  fi
+}
+
+# Build the combined list with icons and labels: active sessions, zoxide's
+# frecent directories (blue icon), then the projects that zoxide does not
+# have (dim icon)
+build_list() {
+  local zoxide_dirs dir
+  list_sessions
+
   zoxide_dirs=$(get_zoxide_dirs)
-  if [[ -n "$zoxide_dirs" ]]; then
-    while IFS= read -r dir; do
-      [[ ! -d "$dir" ]] && continue
-      local name
-      name=$(basename "$dir" | tr '.' '_' | tr -cd '[:alnum:]._-')
-      # Skip if already an active session
-      if tmux has-session -t="$name" 2>/dev/null; then
-        continue
-      fi
-      printf '%b\n' "${BLUE}◆ ${NC}${name}  ${DIM}${dir}${NC}"
-    done <<<"$zoxide_dirs"
-  fi
+  while IFS= read -r dir; do
+    [[ ! -d "$dir" ]] || list_dir "${BLUE}◆ " "$dir"
+  done <<<"$zoxide_dirs"
 
-  # Project directories (dim icon, deduplicated)
-  projects=$(get_project_dirs)
-  if [[ -n "$projects" ]]; then
-    while IFS= read -r dir; do
-      local name
-      name=$(basename "$dir" | tr '.' '_' | tr -cd '[:alnum:]._-')
-      # Skip if already listed
-      if tmux has-session -t="$name" 2>/dev/null; then
-        continue
-      fi
-      # Skip if already in zoxide list
-      if [[ -n "$zoxide_dirs" ]] && echo "$zoxide_dirs" | grep -qF "$dir"; then
-        continue
-      fi
-      printf '%b\n' "${DIM}○ ${NC}${name}  ${DIM}${dir}${NC}"
-    done <<<"$projects"
-  fi
+  while IFS= read -r dir; do
+    if [[ -n "$dir" ]] && ! grep -qF "$dir" <<<"$zoxide_dirs"; then
+      list_dir "${DIM}○ " "$dir"
+    fi
+  done <<<"$(get_project_dirs)"
 }
 
 # Format session name from path
 format_name() {
   [[ -n "${1:-}" ]] || return 1 # R5: validate input
-  local dir="$1"
-  basename "$dir" | tr '.' '_' | tr -cd '[:alnum:]._-' | head -c 32
+  session_name_of "$1" | head -c 32
 }
 
 # Resolve the actual path from a selection line

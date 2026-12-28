@@ -34,6 +34,44 @@ source "$_DOT_SDK_DIR/preflight.sh"
 
 _DOT_SOURCE_DIR_CACHE=""
 
+# The three helpers below set resolve_source_dir's `dir` (bash's dynamic
+# scope): a $( ) for each would add a process to every command.
+
+# _dot_sdk_checkout: dir becomes the checkout this file is in. Post-Phase 1:
+# lib lives at lib/dot/, so repo root is two levels up. Pre-Phase 1 it was
+# scripts/dot/lib/ (three levels up). Probe both for safety while older
+# deployments may still have the legacy layout.
+_dot_sdk_checkout() {
+  local candidate repo_candidate
+  for candidate in "$_DOT_SDK_DIR/../.." "$_DOT_SDK_DIR/../../.."; do
+    repo_candidate="$(cd "$candidate" && pwd 2>/dev/null)" || continue
+    if [[ -n "$repo_candidate" && -f "$repo_candidate/lib/dot/ui.sh" ]]; then
+      dir="$repo_candidate"
+      return 0
+    fi
+  done
+}
+
+# _dot_sdk_installed: dir becomes the source folder of an installed host.
+_dot_sdk_installed() {
+  if [ -n "${CHEZMOI_SOURCE_DIR:-}" ] && [ -d "$CHEZMOI_SOURCE_DIR" ]; then
+    dir="$CHEZMOI_SOURCE_DIR"
+  elif [ -d "$HOME/.dotfiles" ]; then
+    dir="$HOME/.dotfiles"
+  elif [ -d "$HOME/.local/share/chezmoi" ]; then
+    dir="$HOME/.local/share/chezmoi"
+  fi
+}
+
+# _dot_sdk_real_path: resolve dir's symlinks for consistent path handling.
+_dot_sdk_real_path() {
+  if command -v realpath >/dev/null 2>&1; then
+    dir="$(realpath "$dir")"
+  elif command -v readlink >/dev/null 2>&1; then
+    dir="$(readlink -f "$dir" 2>/dev/null || echo "$dir")"
+  fi
+}
+
 ## resolve_source_dir — Locate the dotfiles source tree.
 ## Checks (in order): relative to this script, $CHEZMOI_SOURCE_DIR,
 ## ~/.dotfiles, ~/.local/share/chezmoi. Caches the result for the process.
@@ -45,41 +83,13 @@ resolve_source_dir() {
   fi
 
   local dir=""
-  local repo_candidate=""
-
-  # Post-Phase 1: lib lives at lib/dot/, so repo root is two levels up.
-  # Pre-Phase 1 it was scripts/dot/lib/ (three levels up). Probe both for
-  # safety while older deployments may still have the legacy layout.
-  for candidate in "$_DOT_SDK_DIR/../.." "$_DOT_SDK_DIR/../../.."; do
-    if repo_candidate="$(cd "$candidate" && pwd 2>/dev/null)"; then
-      if [[ -n "$repo_candidate" && -f "$repo_candidate/lib/dot/ui.sh" ]]; then
-        dir="$repo_candidate"
-        break
-      fi
-    fi
-  done
+  _dot_sdk_checkout
+  [[ -n "$dir" ]] || _dot_sdk_installed
   if [[ -n "$dir" ]]; then
-    :
-  elif [ -n "${CHEZMOI_SOURCE_DIR:-}" ] && [ -d "$CHEZMOI_SOURCE_DIR" ]; then
-    dir="$CHEZMOI_SOURCE_DIR"
-  elif [ -d "$HOME/.dotfiles" ]; then
-    dir="$HOME/.dotfiles"
-  elif [ -d "$HOME/.local/share/chezmoi" ]; then
-    dir="$HOME/.local/share/chezmoi"
-  fi
-
-  if [ -n "$dir" ]; then
-    # Resolve symlinks for consistent path handling
-    if command -v realpath >/dev/null 2>&1; then
-      dir="$(realpath "$dir")"
-    elif command -v readlink >/dev/null 2>&1; then
-      dir="$(readlink -f "$dir" 2>/dev/null || echo "$dir")"
-    fi
+    _dot_sdk_real_path
     _DOT_SOURCE_DIR_CACHE="$dir"
-    printf "%s\n" "$dir"
-  else
-    printf "%s\n" ""
   fi
+  printf "%s\n" "$dir"
 }
 
 ## run_script — Resolve source dir, find a script, exec it (never returns).
