@@ -6,6 +6,11 @@ This file documents all notable changes to this project. The format follows [Kee
 
 ### Added
 
+- `dot agent suspend` pauses running agents and everything they started, and `dot agent resume` lets exactly those go on. It keeps a private record of each, without prompts or arguments.
+- `dot agent export` prints an inventory of your agents, models, MCP servers and skills (CycloneDX 1.6).
+- `dot agent budget show` prints the limits of the AI policy and what is spent of them.
+- `dot agent skill install` puts one skill where Claude Code, Codex, Copilot and OpenCode read it. `skill list` and `skill check` say who reads which, and which copies differ.
+- `docs/AI.md` compares the controls with the OWASP Top 10 for agentic applications, and names the two risks that are not covered.
 - The errors that commands share end with a stable id such as `[dot.cli.E0004]`, and `docs/reference/ERRORS.md` says what each one means. An id is never given to another error.
 - The flake offers a home-manager module: `programs.dot.enable`.
 - Every night CI lives a day with the dotfiles on Ubuntu and macOS: it installs, adds a file, syncs, changes the theme, stores a secret, previews an update and rolls back.

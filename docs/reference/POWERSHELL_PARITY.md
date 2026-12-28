@@ -44,7 +44,7 @@ is listed as one, not as working.
 
 | Domain | Without bash | Git Bash: report | Git Bash: no report | Git Bash: `--help` only | Git Bash: no case |
 |---|---|---|---|---|---|
-| `agent` | `dot agent context check`, `dot agent context show` | `card show`, `card check` | — | `status`, `check`, `mode list`, `mode show`, `context show`, `log show`, `checkpoint list`, `policy show`, `delegate list`, `context check` | `run`, `mode set`, `checkpoint save`, `delegate run`, `context apply`, `mode run` |
+| `agent` | `dot agent context check`, `dot agent context show` | `card show`, `budget show`, `skill list`, `skill check`, `card check` | — | `status`, `check`, `export`, `mode list`, `mode show`, `context show`, `log show`, `checkpoint list`, `policy show`, `delegate list`, `context check` | `run`, `suspend`, `resume`, `mode set`, `checkpoint save`, `skill install`, `delegate run`, `context apply`, `mode run` |
 | `ai` | — | `inventory show` | `cost show` (no `dot-ai-tui`), `gateway show` (no gateway token), `gateway export` (no `--output`) | `list`, `gateway serve`, `check`, `ask`, `pattern list`, `pattern show`, `policy show`, `policy check`, `pattern export`, `wait` | `install`, `update`, `start`, `run`, `login`, `pattern edit`, `send` |
 | `attest` | — | `show`, `export` | `verify` (no wasmtime) | — | — |
 | `cli` | — | — | `hook status` (no agent session) | `list`, `show`, `verify`, `completion show`, `registry show`, `hook check` | `install`, `new`, `registry set`, `hook run`, `hook install`, `hook remove` |
