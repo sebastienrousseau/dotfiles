@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: Apache-2.0 OR MIT
 # Copyright (c) 2015-2026 Sebastien Rousseau
-# Unit tests for P2.14 (OTel GenAI exporter) and P2.15 (egress isolation).
+# Unit tests for P2.15 (egress isolation).
 # shellcheck disable=SC1090,SC1091,SC2034
 set -euo pipefail
 

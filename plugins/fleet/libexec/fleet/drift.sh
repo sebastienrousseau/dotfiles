@@ -47,7 +47,7 @@ _fleet_drift_check() {
   fi
 
   if ! drift_output="$(chezmoi status --exclude=always 2>/dev/null)"; then
-    ui_err "Status" "unknown: chezmoi status failed (run it to see why)"
+    ui_err "Status" "unknown: chezmoi could not compare the files (run chezmoi diff to see why)"
     return 1
   fi
 

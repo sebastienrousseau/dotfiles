@@ -9,23 +9,25 @@ End-to-end flow from a signed release tag to a fully signed,
 distributed release on GitHub, npm, Homebrew, Scoop and the AUR.
 
 Pushing a tag does not create a GitHub Release. The maintainer cuts a
-release in three steps:
+release in four steps:
 
 ```sh
 # 1. Signed annotated tag, pushed (scripts/ops/release.sh does both)
 git tag -s vX.Y.Z -m "dotfiles vX.Y.Z"
 git push origin vX.Y.Z
 
-# 2. Create the Release from that tag. --verify-tag aborts if the tag
-#    is not already on the remote, so gh never creates a tag itself.
-gh release create vX.Y.Z --verify-tag --title "dotfiles X.Y.Z" --notes-file NOTES.md
+# 2. A draft release, filled with every file and its signed manifest
+tools/release/publish-release.sh vX.Y.Z NOTES.md
 
-# 3. Release dot-top and dotfiles.github.io at the same version (ADR-021),
+# 3. Read the draft on GitHub, then make it public
+tools/release/publish-release.sh --publish vX.Y.Z
+
+# 4. Release dot-top and dotfiles.github.io at the same version (ADR-021),
 #    then check that they and the install command on dotfiles.io are there.
 python3 tools/release/check-family.py --version X.Y.Z
 ```
 
-Step 3 is easy to miss: no workflow here can release another repository,
+Step 4 is easy to miss: no workflow here can release another repository,
 and from v0.2.568 to v0.2.575 nobody did, so dotfiles.io went on
 installing v0.2.567. `check-family.py` reads public pages and changes
 nothing. It exits 1 and names each member that is not at the version, or
@@ -50,31 +52,25 @@ list. Do not create a release any other way: nothing would fill it.
                   ▼
    publish-release.sh <tag> <notes>        draft release    (you)
                   │
-         ├── on: release.created
-         │       └── release-package-dot.yml
-         │           → dot-VERSION.{tar.gz,zip} + installer,
-         │             sigstore bundles, CycloneDX SBOM, checksums
-         │
-         └── on: release.published
-                 │
-                 ├──────────────────────┬───────────────────────────┐
-                 ▼                      ▼                           ▼
-   ┌───────────────────────────┐ ┌──────────────────────┐ ┌───────────────────────┐
-   │ release-distribute-*.yml  │ │ security-release.yml │ │ manual-publish.yml    │
-   │  homebrew → tap PR        │ │ → SPDX SBOM + sig    │ │ → manual bundle +     │
-   │  scoop    → bucket PR     │ │ → SLSA provenance    │ │   SHA256SUMS          │
-   │  aur      → AUR push      │ │ → ALL_SHA256SUMS     │ ├───────────────────────┤
-   ├───────────────────────────┤ │   + sig + cert       │ │ npm-publish.yml       │
-   │ release-install-smoke.yml │ │ → verify full bundle │ │ → npm + GitHub        │
-   │  clean install, Linux+mac │ └──────────────────────┘ │   Packages            │
-   └───────────────────────────┘                          └───────────────────────┘
-                 │
-                 ▼
-        ┌─────────────────────────────┐
-        │  release-attestation-check  │ (Mondays + on demand)
-        │  → opens issue if missing   │
-        │  → fails if family is apart │
-        └─────────────────────────────┘
+                  ├── release-package-dot.yml → archives, installer,
+                  │                             helpers, SBOM, bundles
+                  ├── manual-publish.yml      → manual bundle + SHA256SUMS
+                  ▼   both finished
+                  ├── security-release.yml    → SPDX SBOM + SLSA provenance
+                  │                           → ALL_SHA256SUMS over every
+                  │                             file, signed, then verified
+                  ▼
+   publish-release.sh --publish <tag>      public release   (you)
+                  │
+                  └── on: release.published
+                          ├── release-distribute-*.yml  → Homebrew, Scoop, AUR
+                          ├── npm-publish.yml           → npm, GitHub Packages
+                          ├── release-install-smoke.yml → clean install
+                          └── release-notes-audit.yml   → title and checksums
+
+   release-attestation-check.yml: Mondays and on demand, opens an
+   issue when a release lacks its signed files; fails when the
+   family's versions are apart
 ```
 
 ## Workflows
