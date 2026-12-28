@@ -286,6 +286,44 @@ else
   echo "  - no working sandbox: the cases that run in one are skipped"
 fi
 
+test_start "what_variables_say_is_hidden_too"
+touch "$H/moved-keys" "$H/k1" "$H/k2"
+in_ws env AWS_SHARED_CREDENTIALS_FILE="$H/moved-keys" KUBECONFIG="$H/k1:$H/k2" \
+  HTTPS_PROXY=http://u:made-up@proxy https_proxy=http://u:made-up@proxy \
+  bash "$REPO_ROOT/lib/dot/agent-sandbox.sh" --agent claude --workspace "$WS" --show
+for store in moved-keys k1 k2; do
+  assert_contains "$H/$store" "$OUT" "the store a variable points to: $store"
+done
+assert_contains "DATABASE_URL" "$OUT" "a URL with a password is dropped"
+assert_not_contains "PROXY" "$OUT" "a proxy is kept: without it the agent has no network"
+assert_not_contains "proxy" "$OUT" "in either case"
+
+# in_lib WORDS: run WORDS with the library loaded.
+in_lib() { in_ws bash -c 'source "$1"; set -euo pipefail; eval "$2"' _ "$REPO_ROOT/lib/dot/agent-sandbox.sh" "$1"; }
+
+test_start "a_git_file_that_is_no_worktree_is_not_opened"
+mkdir -p "$H/module"
+echo "gitdir: ../.git/modules/module" >"$H/module/.git"
+in_lib "SBX_WS='$H/module' SBX_WRITE=() SBX_PROTECT=(); _sbx_git; echo \"write:\${SBX_WRITE[*]-}\""
+assert_equals "0 write:" "$RC $OUT" "a submodule's .git file stays read-only"
+
+test_start "the_terminal_is_taken_away_where_a_program_could_type_into_it"
+mkdir -p "$WORK/print"
+printf '#!/bin/sh\necho "$*"\n' >"$WORK/print/bwrap"
+chmod +x "${WORK:?}/print/bwrap"
+STUBS="$WORK/print" in_lib '_sbx_bwrap_paths() { :; }; _sbx_env() { :; }; _sbx_linux true'
+if [[ "$(cat /proc/sys/dev/tty/legacy_tiocsti 2>/dev/null)" == 0 ]]; then
+  assert_not_contains "--new-session" "$OUT" "not here: the kernel refuses that, so job control stays"
+else
+  assert_contains "--new-session" "$OUT" "as here"
+fi
+
+test_start "names_resolve_where_resolv_conf_is_a_link_into_run"
+in_lib '_sbx_real() { echo /run/systemd/resolve/stub-resolv.conf; }; _sbx_bwrap_base; echo "${SBX_ARGS[*]}"'
+assert_contains "--ro-bind /run/systemd/resolve /run/systemd/resolve" "$OUT" "the folder it is in is there"
+in_lib '_sbx_real() { echo /etc/resolv.conf; }; _sbx_bwrap_base; echo "${SBX_ARGS[*]}"'
+assert_not_contains "--ro-bind /etc" "$OUT" "and /etc is not opened again where it is a file"
+
 test_start "no_backend_no_run"
 STUBS="$WORK/broken" dot ai run --sandbox claude probe
 assert_equals "1" "$RC" "a bwrap that cannot start (user namespaces off) is refused"
