@@ -206,6 +206,13 @@ rewrite a case to run the code, rerun `--write-baseline` so the ceiling
 drops. A test whose purpose is the source text (a lint, a naming rule, a
 header check) declares `# test-kind: structural` and is skipped.
 
+A test that runs the code but throws away what it did is no better:
+`bash "$SCRIPT" >/dev/null || true` followed by `assert_file_exists
+"$SCRIPT"` passes with the script broken. `tools/ci/check-hollow-tests.py`
+fails for a test whose only assertions are that files exist or that `true`
+is true. It has no exception list: assert the output, the exit status or
+what was written, or delete the test if another proves the same.
+
 
 Tests run automatically on every push to main, every pull request, and weekly scheduled runs (Monday 6 AM UTC).
 
