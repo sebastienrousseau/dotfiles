@@ -173,7 +173,7 @@ write_registry_fixture() {
   mkdir -p "$registry/module"
   printf 'bench payload\n' >"$registry/module/dot_bench"
   (cd "$registry" && tar -czf module.tgz module)
-  sha="$(shasum -a 256 "$registry/module.tgz" 2>/dev/null | cut -d' ' -f1)"
+  sha="$(shasum -a 256 "$registry/module.tgz" 2>/dev/null | cut -d' ' -f1 || true)"
   [[ -n "$sha" ]] || sha="$(sha256sum "$registry/module.tgz" | cut -d' ' -f1)"
   cat >"$registry/index.json" <<JSON
 {"version":1,"updated":"2026-01-01T00:00:00Z","modules":[

@@ -29,13 +29,15 @@ printf '%s\n' "\$*" >>"$WORK/calls"
 } >"$WORK/seen"
 [[ "\$1" != broken ]]
 STUB
-NO_HF="$(host_path_without "$WORK/sys" hyperfine)"
-if [[ ! -e "$NO_HF/shasum" ]]; then
-  printf '#!/bin/sh\nshift 2\nexec sha256sum "$@"\n' >"$NO_HF/shasum"
-  chmod +x "$NO_HF/shasum"
+NO_HF="$(host_path_without "$WORK/sys" hyperfine shasum)"
+
+if [[ ! -e "$NO_HF/sha256sum" ]]; then # macOS: only shasum, under the other name
+  printf '#!/bin/sh\nexec /usr/bin/shasum -a 256 "$@"\n' >"$NO_HF/sha256sum"
+  chmod +x "${NO_HF:?}/sha256sum"
 fi
 
-# bench <args...>: sets OUT, ERR and RC; the portable timer is used.
+# bench <args...>: sets OUT, ERR and RC; the portable timer is used
+# and only sha256sum is there to hash with.
 bench() {
   : >"$WORK/calls"
   RC=0
