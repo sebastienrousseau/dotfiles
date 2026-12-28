@@ -71,6 +71,7 @@ updates:
       - "/.devcontainer"
       - "/fuzz/oss-fuzz"
       - "/tests"
+      - "/tests/visual"
     schedule:
       interval: "weekly"
       day: "monday"
