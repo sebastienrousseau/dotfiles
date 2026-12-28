@@ -67,7 +67,7 @@ agent checkpoint zz --x	8
 agent policy	15
 agent policyq	7
 agent policy zz --x	8
-agent budget	14
+agent budget	15
 agent budgetq	7
 agent budget zz --x	8
 agent delegate	15

@@ -10,6 +10,7 @@ help	agent log show
 help	agent checkpoint list
 help	agent checkpoint save
 help	agent policy show
+help	agent budget show
 help	agent delegate list
 help	agent delegate run
 help	agent context check
@@ -151,11 +152,11 @@ help	tool remove
 help	tool set
 help	tool export
 help	tool new
-planned	28
+planned	27
 offer		agent ai attest cli config doctor fleet mcp secret security session shell system theme tool top ui apply sync diff status edit cd update help version
 offer	help	
 offer	theme wallpaper set	
-offer	agent	mode context card log checkpoint policy delegate status check run
+offer	agent	mode context card log checkpoint policy budget delegate status check run
 offer	ai	pattern cost gateway inventory policy list install update start run login check ask send wait
 offer	attest	show export verify
 offer	cli	completion registry hook list show install verify new
@@ -176,6 +177,7 @@ offer	agent card	show check
 offer	agent log	show
 offer	agent checkpoint	list save
 offer	agent policy	show
+offer	agent budget	show
 offer	agent delegate	list run
 offer	ai pattern	list show edit export
 offer	ai cost	show

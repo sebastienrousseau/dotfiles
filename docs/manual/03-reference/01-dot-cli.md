@@ -340,10 +340,11 @@ The modes are `ask` (the default), `plan`, `apply` and `audit`, defined in `defa
 
 ### `dot agent`
 
-Agent metadata, logs, checkpoints, and conformance reports.
+Agent metadata, logs, checkpoints, incident mode, skills and the AI bill of materials.
 
 ```
 dot agent status              # current agent state
+dot agent budget show [--json]  # the AI policy's budgets and what is spent of them
 dot agent log show [<n>]      # last n agent log entries (default 20)
 dot agent checkpoint list     # saved checkpoints
 dot agent card show           # the agent card

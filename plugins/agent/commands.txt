@@ -27,7 +27,7 @@ cmd|agent log show|@agent log show|read|The agent log
 cmd|agent checkpoint list|@agent checkpoint list|read|Saved checkpoints
 cmd|agent checkpoint save|@agent checkpoint save|write|Save a checkpoint
 cmd|agent policy show|@agent policy show|read|What the sandbox lets an agent do here
-cmd|agent budget show||read|Budgets and spend
+cmd|agent budget show|@agent budget show|read|The AI policy's budgets and what is spent of them
 cmd|agent delegate list|@agent delegate list|read|Configured delegates
 cmd|agent delegate run|@agent delegate run|write|Run a command as a delegate
 cmd|agent context check|@agent context check|read|Check the rendered context files are current
@@ -44,6 +44,7 @@ flag|agent card show|json|j||Print the card as JSON
 pass|agent checkpoint save|words||
 flag|agent policy show|no-network|||With the network cut
 arg|agent policy show|claude codex copilot goose crush amp continue kimi perplexity agy ollama opencode aider autohand qwen||
+flag|agent budget show|json|||Print them as JSON (agent/budget.v1)
 pass|agent delegate run|words||
 flag|agent mode run|sandbox|||Run it inside the sandbox
 flag|agent mode run|no-sandbox|||Run it without the sandbox the mode asks for

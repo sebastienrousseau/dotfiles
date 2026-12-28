@@ -95,6 +95,7 @@ jobs:
       - run: python tests/unit/dot-cli/test_cost_report_schema.py
       - run: bash tests/unit/dot-cli/test_ai_fleet.sh
       - run: bash tests/unit/dot-cli/test_ai_inventory.sh
+      - run: bash tests/unit/dot-cli/test_agent_budget.sh
       - run: bash tests/unit/dot-cli/test_ai_gateway_export.sh
       - run: bash tests/unit/dot-cli/test_cli_new.sh
       - run: bash tests/unit/fleet/test_fleet_posture.sh

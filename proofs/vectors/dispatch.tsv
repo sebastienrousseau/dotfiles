@@ -113,11 +113,11 @@ agent|policy|zz|a b	refused|127	-
 agent|policyq	entry|agent|policyq	-
 agent|policy|--help	shown	-
 agent|policy|--|--help	entry|agent|policy|show|--|--help	-
-agent|budget	entry|agent|budget	-
+agent|budget	entry|agent|budget|show	-
 agent|budget|zz|a b	refused|127	-
 agent|budgetq	entry|agent|budgetq	-
 agent|budget|--help	shown	-
-agent|budget|--|--help	entry|agent|budget|--|--help	-
+agent|budget|--|--help	entry|agent|budget|show|--|--help	-
 agent|delegate	entry|agent|delegate|list	-
 agent|delegate|zz|a b	entry|agent|delegate|zz|a b	-
 agent|delegateq	entry|agent|delegateq	-
@@ -408,11 +408,11 @@ agent|policy|show|zz|a b	entry|agent|policy|show|zz|a b	-
 agent|policy|showq	refused|127	-
 agent|policy|show|--help	shown	-
 agent|policy|show|--|--help	entry|agent|policy|show|--|--help	-
-agent|budget|show	refused|127	-
-agent|budget|show|zz|a b	refused|127	-
+agent|budget|show	entry|agent|budget|show	-
+agent|budget|show|zz|a b	entry|agent|budget|show|zz|a b	-
 agent|budget|showq	refused|127	-
 agent|budget|show|--help	shown	-
-agent|budget|show|--|--help	refused|127	-
+agent|budget|show|--|--help	entry|agent|budget|show|--|--help	-
 agent|delegate|list	entry|agent|delegate|list	-
 agent|delegate|list|zz|a b	entry|agent|delegate|list|zz|a b	-
 agent|delegate|listq	entry|agent|delegate|listq	-
@@ -2233,9 +2233,9 @@ agent|checkpoint|save|--|-Z	entry|agent|checkpoint|save|--|-Z	agent
 agent|policy|show|--no-such-option	refused|64	-
 agent|policy|show|a|-Z	refused|64	-
 agent|policy|show|--|-Z	entry|agent|policy|show|--|-Z	-
-agent|budget|show|--no-such-option	refused|127	-
-agent|budget|show|a|-Z	refused|127	-
-agent|budget|show|--|-Z	refused|127	-
+agent|budget|show|--no-such-option	refused|64	-
+agent|budget|show|a|-Z	refused|64	-
+agent|budget|show|--|-Z	entry|agent|budget|show|--|-Z	-
 agent|delegate|list|--no-such-option	refused|64	-
 agent|delegate|list|a|-Z	refused|64	-
 agent|delegate|list|--|-Z	entry|agent|delegate|list|--|-Z	-
@@ -2812,6 +2812,10 @@ agent|policy|show|--no-network	entry|agent|policy|show|--no-network	-
 agent|policy|show|--no-network|-Z	refused|64	-
 agent|policy|show|--no-network=-Z|x	entry|agent|policy|show|--no-network=-Z|x	-
 agent|policy|show|--no-networkx	refused|64	-
+agent|budget|show|--json	entry|agent|budget|show|--json	-
+agent|budget|show|--json|-Z	refused|64	-
+agent|budget|show|--json=-Z|x	entry|agent|budget|show|--json=-Z|x	-
+agent|budget|show|--jsonx	refused|64	-
 agent|mode|run|--sandbox	entry|agent|mode|run|--sandbox	-
 agent|mode|run|--sandbox|-Z	refused|64	-
 agent|mode|run|--sandbox=-Z|x	entry|agent|mode|run|--sandbox=-Z|x	-

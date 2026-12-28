@@ -72,13 +72,18 @@ func DecideBudget(b BudgetRules, s Spend) (block, warn string) {
 // promptEvent: a hook event that comes before the agent works on a prompt.
 func promptEvent(e string) bool { return e == "UserPromptSubmit" || e == "BeforeAgent" }
 
-// spendOf runs dot-ai-tui cost --spend for agent/session key; a seam for
-// tests. dot-ai-tui is $DOT_AI_TUI_BIN, else ~/.local/bin/dot-ai-tui.
-var spendOf = func(getenv func(string) string, key string) (Spend, error) {
-	bin := getenv("DOT_AI_TUI_BIN")
-	if bin == "" {
-		bin = filepath.Join(getenv("HOME"), ".local", "bin", "dot-ai-tui")
+// tuiBin is $DOT_AI_TUI_BIN, else ~/.local/bin/dot-ai-tui.
+func tuiBin(getenv func(string) string) string {
+	if bin := getenv("DOT_AI_TUI_BIN"); bin != "" {
+		return bin
 	}
+	return filepath.Join(getenv("HOME"), ".local", "bin", "dot-ai-tui")
+}
+
+// spendOf runs dot-ai-tui cost --spend for agent/session key; a seam for
+// tests.
+var spendOf = func(getenv func(string) string, key string) (Spend, error) {
+	bin := tuiBin(getenv)
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
 	var out bytes.Buffer

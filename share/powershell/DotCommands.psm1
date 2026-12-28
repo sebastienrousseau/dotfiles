@@ -241,6 +241,18 @@ function Export-DotTool {
     dot tool export @Arguments
 }
 
+function Get-DotAgentBudget {
+    <#
+    .SYNOPSIS
+    The AI policy's budgets and what is spent of them
+    .DESCRIPTION
+    Runs `dot agent budget show`: The AI policy's budgets and what is spent of them. Effect: read; arguments pass through.
+    #>
+    [CmdletBinding()]
+    param([Parameter(ValueFromRemainingArguments = $true)] [string[]] $Arguments = @())
+    dot agent budget show @Arguments
+}
+
 function Get-DotAgentCard {
     <#
     .SYNOPSIS
@@ -1786,6 +1798,7 @@ Export-ModuleMember -Function @(
     'Export-DotSecret'
     'Export-DotShellAlias'
     'Export-DotTool'
+    'Get-DotAgentBudget'
     'Get-DotAgentCard'
     'Get-DotAgentCheckpoint'
     'Get-DotAgentContext'

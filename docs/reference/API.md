@@ -359,6 +359,7 @@ Generated reference for the shell SDK (`lib/dot/`), CLI JSON schemas (`schemas/c
 
 | Schema | Title | Top-level properties |
 | --- | --- | --- |
+| `schemas/cli/agent-budget.v1.schema.json` | dot agent budget v1 (the AI policy's budgets and what is spent of them) | `daily`, `policy`, `schema`, `session_limit_usd`, `sessions` |
 | `schemas/cli/agent-event.v1.schema.json` | dot agent event v1 (an agent session's last state) | `agent`, `cwd`, `event`, `pane`, `schema`, `session`, `state`, `time` |
 | `schemas/cli/ai-cost-report.v1.schema.json` | dot ai cost report v1 (what agent sessions cost) | `agent`, `by`, `days`, `generated`, `host`, `rows`, `runs`, `schema`, `session`, `total`, `unpriced_models` |
 | `schemas/cli/ai-fleet-status.v1.schema.json` | dot ai fleet status v1 (one host's live agent sessions) | `error`, `host`, `reachable`, `schema`, `sessions` |

@@ -185,8 +185,11 @@ values = ["claude", "codex", "copilot", "goose", "crush", "amp", "continue", "ki
 object = "budget"
 verb = "show"
 effect = "read"
-planned = true
-summary = "Budgets and spend"
+summary = "The AI policy's budgets and what is spent of them"
+
+[[commands.flags]]
+long = "json"
+summary = "Print them as JSON (agent/budget.v1)"
 
 [[commands]]
 object = "delegate"

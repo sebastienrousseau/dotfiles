@@ -4,7 +4,7 @@
 #
 # dot-agent: the entry of the agent plugin (ADR-020 N2). bin/dot runs it with
 # the words after `dot agent`. Its declared spellings become the subcommands
-# of cmd_mode (libexec/agent.sh) or of libexec/agents.sh for context files;
+# of cmd_mode (libexec/agent.sh) or go to the script that does the work;
 # any other word, or none, goes to cmd_mode as it always has.
 
 set -euo pipefail
@@ -15,6 +15,7 @@ case "${1:-} ${2:-}" in
   "context show") exec bash "$_AGENT_DIR/libexec/agents.sh" list "${@:3}" ;;
   "context check") exec bash "$_AGENT_DIR/libexec/agents.sh" check "${@:3}" ;;
   "context apply") exec bash "$_AGENT_DIR/libexec/agents.sh" render "${@:3}" ;;
+  "budget show") exec bash "$_AGENT_DIR/libexec/budget.sh" "${@:3}" ;;
 esac
 
 # shellcheck source-path=SCRIPTDIR source=../../lib/dot/sdk.sh

@@ -231,8 +231,14 @@
     {
      "spelling": "agent budget show",
      "effect": "read",
-     "summary": "Budgets and spend",
-     "built": false
+     "summary": "The AI policy's budgets and what is spent of them",
+     "built": true,
+     "flags": [
+      {
+       "long": "json",
+       "summary": "Print them as JSON (agent/budget.v1)"
+      }
+     ]
     },
     {
      "spelling": "agent delegate list",
