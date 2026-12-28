@@ -21,7 +21,7 @@ assert_equals "config/gitleaks.toml" "$(readlink "$REPO_ROOT/.gitleaks.toml")" "
 # sample RULE: a line of the kind our own rule is for.
 sample() {
   case "$1" in
-    aws-session-token) printf 'aws_session%s = "%s"' '_token' 'FQoGZXIvYXdzEBYaDKq9w3v8Zt2LrP5n' ;;
+    aws-session-token) printf 'aws_session%s = "%s%s%s"' '_token' 'FQoGZXIvYXdz' 'EBYaDKq9w3' 'v8Zt2LrP5n' ;;
     gcp-api-key) printf 'key=%s%s' 'AI' 'zaSyB3kQ9wLz7Xv2Nc5Rt8Yp1Ud4Fg6Hj0KmQ' ;;
     azure-connection-string) printf 'DefaultEndpointsProtocol=https;AccountName=shop;%s=%s' 'AccountKey' 'q8Zt2LrP5nVx7Kd3' ;;
   esac
