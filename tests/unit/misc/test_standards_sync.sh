@@ -20,6 +20,7 @@ SENTINEL_ZSH="$REPO_ROOT/defaults/dot_config/zsh/rc.d/45-standards.zsh"
 
 STANDARD_FILES=(
   "AGENTS.md"
+  "DIAGRAM-STANDARD.md"
   "GEMINI.md"
   "IMPLEMENTATION-PLAN-TEMPLATE.md"
   "MCP-SERVER-STANDARD.md"
