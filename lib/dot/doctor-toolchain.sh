@@ -34,12 +34,10 @@ _doctor_setup() {
   local state again="retry with: bash ~/.dotfiles/install.sh --provision" bad
   state="$(provision_state_dir)"
   [[ -r "$state/run" ]] || return 0
-  if _toolchain_installing; then
-    _warn "setup" "still installing in the background: $(provision_left "$state") (log: $state/log)"
-    return 0
-  fi
   bad="$(provision_failed "$state")"
-  if [[ -n "$bad" ]]; then
+  if _toolchain_installing; then
+    _warn "setup" "still installing in the background: $(provision_left "$state")${bad:+; failed so far: $bad} (log: $state/log)"
+  elif [[ -n "$bad" ]]; then
     _fail "setup" "not installed: $bad (log: $state/log); $again"
   elif [[ ! -e "$state/result" ]]; then
     _fail "setup" "stopped before it installed: $(provision_left "$state"); $again"

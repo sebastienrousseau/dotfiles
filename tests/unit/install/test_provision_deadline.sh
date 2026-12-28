@@ -101,6 +101,14 @@ assert_equals "linux-packages (exit 7)" "$(provision_failed "$STATE")" "and says
 provision 5
 assert_equals "run_onchange_10-linux-packages" "$(tail -n 1 "$RUNS")" "the next setup tries it again"
 
+test_start "a_failure_before_the_deadline_is_named_at_the_hand_over"
+fresh
+script run_onchange_10-linux-packages.sh 'exit 7'
+script run_onchange_30-last.sh "$(held)"
+provision 3
+assert_equals "0" "$RC" "the installer goes on to make a working shell"
+assert_contains "Not installed: linux-packages (exit 7)" "$OUT" "and the failure is named"
+
 test_start "closing_the_terminal_does_not_end_it"
 fresh
 script run_onchange_10-linux-packages.sh "$(held)"
@@ -158,6 +166,16 @@ echo "$$ $(provision_born "$$")" >"$STATE/run"
 assert_true "provision_running '$STATE'" "the process that wrote it is"
 echo "$$ long ago" >"$STATE/run"
 assert_false "provision_running '$STATE'" "one started at another time is not"
+# A Mac has no /proc, and its ps ends the time with spaces: read back from the
+# file without them, the setup took its own run for another process's.
+stub ps 'echo "Mon Dec 28 17:39:22 2026    "'
+export _PROVISION_ROOT="$WORK/no-proc"
+echo "$$ $(provision_born "$$")" >"$STATE/run"
+assert_true "provision_running '$STATE'" "also by macOS's ps"
+echo "$$ Mon Dec 28 17:39:23 2026" >"$STATE/run"
+assert_false "provision_running '$STATE'" "a second later is another process"
+unset _PROVISION_ROOT
+rm -f "${STUBS:?}/ps"
 echo "none" >"$STATE/run"
 assert_false "provision_running '$STATE'" "nor is no process at all"
 rm -rf "${STATE:?}"

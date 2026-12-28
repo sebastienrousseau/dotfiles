@@ -290,13 +290,16 @@ _provision_follow() {
   _provision_show "$1/log"
 }
 
-# _provision_hand_over <state>: say what is still being installed, and let it
-# give way to whoever uses the machine from now on.
+# _provision_hand_over <state>: say what has failed so far and what is still
+# being installed, and let that give way to whoever uses the machine from now
+# on.
 _provision_hand_over() {
-  local pid
+  local pid bad
   read -r pid _ <"$1/run"
   # shellcheck disable=SC2046 # one PID per word
   renice 10 -p $(_provision_tree "$pid") >/dev/null 2>&1 || true
+  bad="$(provision_failed "$1")"
+  [[ -z "$bad" ]] || printf '\n   Not installed: %s\n' "$bad"
   printf '\n   Not waiting for the rest. Still being installed, in the background:\n     %s\n' "$(provision_left "$1")"
   printf "   'dot doctor' says how far it is. What it prints: %s\n" "$1/log"
 }
@@ -319,9 +322,12 @@ _provision_stop() {
 }
 
 # run_provision <source_dir> [--all]: run the source's provisioning scripts,
-# and wait for them until the deadline. Returns non-zero, after naming each
-# one, if any script failed by then. An earlier run that is still going is
-# followed first, since two would install the same things at once.
+# and wait for them until the deadline. When they have all ended by then, it
+# returns non-zero if any failed, after naming each one. At the deadline it
+# returns 0 whatever has failed so far, which it names: the installer still
+# has to make a working shell of what is there, and `dot doctor` keeps saying
+# what failed. An earlier run that is still going is followed first, since two
+# would install the same things at once.
 run_provision() {
   local state all=0 _PROVISION_SOURCE="$1" _PROVISION_PID="" _PROVISION_SHOWN=0 _PROVISION_SUDO=0
   local _PROVISION_DEADLINE="${DOTFILES_READY_SECONDS:-150}"

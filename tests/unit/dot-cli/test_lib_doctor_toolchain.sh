@@ -72,6 +72,10 @@ out="$(setup_says)"
 assert_contains "WARN:setup:still installing in the background: install-fonts, zsh (log: $STATE/log)" "$out" "the steps left"
 assert_contains "WARN:starship:being installed in the background" "$out" "a missing tool is on its way, not a failure"
 
+printf 'run_onchange_50-install-fonts.sh 4\n' >>"$STATE/status"
+assert_contains "in the background: zsh; failed so far: install-fonts (exit 4) (log:" "$(setup_says)" "a step that failed is named before the rest ends"
+printf 'run_onchange_10-linux-packages.sh.tmpl 0\n' >"$STATE/status"
+
 test_start "doctor_setup_fails_when_it_was_cut_short"
 echo "$$ long ago" >"$STATE/run"
 out="$(setup_says)"

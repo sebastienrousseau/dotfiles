@@ -29,10 +29,13 @@ provision_state_dir() {
 # Linux: field 22 of /proc/<pid>/stat, counted after the name, which can hold
 # spaces. ps computes the time there, and it can change by a second.
 provision_born() {
-  if [[ -r "/proc/$1/stat" ]]; then
-    sed 's/.*) //' "/proc/$1/stat" 2>/dev/null | awk '{ print $20 }'
+  local stat="${_PROVISION_ROOT:-}/proc/$1/stat"
+  if [[ -r "$stat" ]]; then
+    sed 's/.*) //' "$stat" 2>/dev/null | awk '{ print $20 }'
   else
-    LC_ALL=C TZ=UTC ps -o lstart= -p "$1" 2>/dev/null || true
+    # Its own spacing (macOS's ps ends the line with some) would not survive
+    # being written to the run file and read back.
+    LC_ALL=C TZ=UTC ps -o lstart= -p "$1" 2>/dev/null | awk '{ $1 = $1; print }'
   fi
 }
 
