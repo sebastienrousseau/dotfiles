@@ -236,12 +236,12 @@ check_secrets() {
 
   if [[ $violations -eq 0 ]]; then
     log_success "No hardcoded secrets detected"
-  else
-    log_error "Found $violations potential hardcoded secrets"
-    log_info "Review the output above and replace with environment variables"
+    return 0
   fi
-
-  return $violations
+  log_error "Found $violations potential hardcoded secrets"
+  log_info "Review the output above and replace with environment variables"
+  # Not the count: 256 as an exit status is 0.
+  return 1
 }
 
 # Guide for rotating secrets

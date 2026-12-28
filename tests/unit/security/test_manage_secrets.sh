@@ -136,6 +136,19 @@ assert_contains "$FIX/config.toml:1:" "$OUT" "and the line"
 assert_contains "Found 1 potential hardcoded secrets" "$OUT" \
   "git's own files, other file types and the template are not scanned"
 
+# The number of findings was the exit status, which has eight bits: 256 passed.
+test_start "check_fails_on_256_findings"
+mkdir "$FIX/many"
+i=1
+while [[ "$i" -lt 256 ]]; do
+  printf 'token = "%s"\n' abc >"$FIX/many/$i.toml"
+  i=$((i + 1))
+done
+manage check
+rm -r "$FIX/many"
+assert_contains "Found 256 potential hardcoded secrets" "$OUT" "counts them all"
+assert_equals "1" "$RC" "and exits 1"
+
 test_start "rotate_guides"
 manage rotate
 assert_equals "0" "$RC" "without a service exits 0"
