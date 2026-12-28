@@ -93,7 +93,8 @@ reload_kitty() {
 _find_tmux_conf() {
   local p
   for p in "$HOME/.config/tmux/tmux.conf" "$HOME/.tmux.conf"; do [[ -f "$p" ]] && {
-    printf '%s\n' "$p"; return 0
+    printf '%s\n' "$p"
+    return 0
   }; done
   return 0
 }
@@ -107,17 +108,20 @@ _refresh_tmux_clients() {
 reload_tmux() {
   command -v tmux &>/dev/null || {
     SKIPPED+=("tmux")
-    _skip "Tmux" "not installed"; return
+    _skip "Tmux" "not installed"
+    return
   }
   tmux list-sessions &>/dev/null || {
     SKIPPED+=("tmux")
-    _skip "Tmux" "no active sessions"; return
+    _skip "Tmux" "no active sessions"
+    return
   }
   local conf out
   conf="$(_find_tmux_conf)"
   [[ -n "$conf" ]] || {
     SKIPPED+=("tmux")
-    _skip "Tmux" "config not found"; return
+    _skip "Tmux" "config not found"
+    return
   }
   out="$(tmux source-file "$conf" 2>&1)" || true
   _refresh_tmux_clients

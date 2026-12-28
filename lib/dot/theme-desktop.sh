@@ -76,7 +76,8 @@ _find_wallpaper_frame() {
   local wp_dir="$1" family="$2" idx="$3" ext
   [[ -n "$family" ]] || return 0
   for ext in png jpg jpeg webp; do [[ -f "$wp_dir/${family}-${idx}.$ext" ]] && {
-    printf '%s\n' "$wp_dir/${family}-${idx}.$ext"; return 0
+    printf '%s\n' "$wp_dir/${family}-${idx}.$ext"
+    return 0
   }; done
   return 0
 }
