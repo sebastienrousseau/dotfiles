@@ -72,6 +72,10 @@ esac
 EOF
 chmod +x "${WORK:?}"/bin/*
 
+# The least that check-sbom.py accepts of each format.
+GOOD_CYCLONEDX='{"bomFormat":"CycloneDX","specVersion":"1.7","version":1,"metadata":{"timestamp":"2026-12-28T12:57:18Z"},"components":[{"type":"library","name":"one"}]}'
+GOOD_SPDX='{"spdxVersion":"SPDX-2.3","dataLicense":"CC0-1.0","SPDXID":"SPDXRef-DOCUMENT","name":"dot","documentNamespace":"https://example.com/1","creationInfo":{"created":"2026-12-28T12:57:18Z","creators":["Tool: x"]},"packages":[{"name":"one","SPDXID":"SPDXRef-one","downloadLocation":"NONE"}]}'
+
 sum() { sha256sum "$1" | cut -d' ' -f1; }
 # sign_manifest DIR: list every file, then sign the list, as the release does.
 sign_manifest() {
@@ -100,6 +104,8 @@ release() {
     dot-9.9.9.cyclonedx.json dot-9.9.9.SHA256SUMS dot-helpers-9.9.9.SHA256SUMS; do
     echo "$file" >"$1/$file"
   done
+  printf '%s\n' "$GOOD_CYCLONEDX" >"$1/dot-9.9.9.cyclonedx.json"
+  printf '%s\n' "$GOOD_SPDX" >"$1/dotfiles-sbom.spdx.json"
   echo "$WHO/security-release.yml@refs/tags/v9.9.9 $(sum "$1/dotfiles-sbom.spdx.json")" >"$1/dotfiles-sbom.spdx.json.sig"
   sign_manifest "$1"
 }
@@ -135,9 +141,16 @@ assert_equals "1|every file matches the signed manifest
 dotfiles-cli_9.9.9_all.deb: Sigstore bundle
 dotfiles-cli_9.9.9_all.deb: SLSA provenance" "$RC|$FAILS" "on its digest, its bundle and its provenance"
 
+test_start "a_malformed_sbom_fails"
+release "$WORK/bad"
+echo '{"bomFormat":"CycloneDX"}' >"$WORK/bad/dot-9.9.9.cyclonedx.json"
+sign_manifest "$WORK/bad"
+verify v9.9.9 --dir "$WORK/bad"
+assert_equals "1|both SBOMs can be read" "$RC|$FAILS" "though it is signed for"
+
 test_start "a_changed_manifest_fails"
 release "$WORK/bad"
-echo more >>"$WORK/bad/dot-9.9.9.cyclonedx.json"
+echo >>"$WORK/bad/dot-9.9.9.cyclonedx.json"
 (cd "$WORK/bad" && sed "s/^[0-9a-f]*  dot-9.9.9.cyclonedx.json/$(sum dot-9.9.9.cyclonedx.json)  dot-9.9.9.cyclonedx.json/" \
   ALL_SHA256SUMS >"$WORK/sums" && mv "$WORK/sums" ALL_SHA256SUMS)
 verify v9.9.9 --dir "$WORK/bad"

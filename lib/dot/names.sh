@@ -152,6 +152,7 @@ _dot_longest() {
 # _dot_built WORD...: the longest built spelling (cmd or run) the words start
 # with, in _BEST and _BEST_LEN. When a cmd record wins, _CMD_KEY is its
 # spelling and _CMD_EFFECT its effect (N16), which decide its lock (N17).
+# _CMD_SPELLED and _CMD_LEN are the longest cmd's even when a run record wins.
 _dot_built() {
   local best="" len=0 key="" effect=""
   _CMD_KEY="" _CMD_EFFECT=""
@@ -163,10 +164,68 @@ _dot_built() {
     effect="${_REC#*|}" effect="${effect%%|*}"
   fi
   _dot_longest run "$@"
+  _CMD_SPELLED="$key" _CMD_LEN="$len"
   if ((len > _BEST_LEN)); then
     _BEST="$best" _BEST_LEN="$len" _CMD_KEY="$key" _CMD_EFFECT="$effect"
   fi
   return 0
+}
+
+# _dot_flag_known COMMAND OPTION: the command's manifest declares the option.
+# Sets _FLAG_TAKES to what a value after it is called, empty when it takes none.
+_dot_flag_known() {
+  local name="${2%%=*}" rows re
+  _FLAG_TAKES=""
+  case "$name" in -h | --help | -v | --verbose) return 0 ;; esac
+  [[ "$name" =~ ^--?[a-z][a-z-]*$ ]] || return 1
+  if [[ "$name" == --* ]]; then
+    re=$'\n'"flag\|$1\|${name#--}\|[^|]*\|([^|]*)\|"
+  else
+    re=$'\n'"flag\|$1\|[^|]*\|${name#-}\|([^|]*)\|"
+  fi
+  if [[ "$_DOT_TABLE" =~ $re ]]; then
+    [[ "$2" == *=* ]] || _FLAG_TAKES="${BASH_REMATCH[1]}"
+    return 0
+  fi
+  _dot_record run "$1 $name" # an option that is part of a spelling
+}
+
+# _dot_check_options COMMAND ARGS...: refuse, with exit 64 and before anything
+# runs, an option the command does not declare: a mistyped --dry-run must not
+# run it. What follows `--` is no option. A command that hands its words to
+# another program (a pass record) is checked up to its first word.
+_dot_check_options() {
+  local key="$1" passes=0
+  shift
+  ! _dot_record pass "$key" || passes=1
+  while (($#)); do
+    case "$1" in
+      --) return 0 ;;
+      -?*)
+        if ! _dot_flag_known "$key" "$1"; then
+          if [[ -n "${DOT_OPTLOG:-}" ]]; then echo "$key|${1%%=*}|$passes" >>"$DOT_OPTLOG"; else
+          echo "dot: unknown option '$1' for 'dot $key'; run 'dot help $key'" >&2
+          exit 64
+          fi
+        fi
+        [[ -z "$_FLAG_TAKES" ]] || shift
+        ;;
+      *) ((!passes)) || return 0 ;;
+    esac
+    shift || return 0
+  done
+}
+
+# _dot_check_words DOMAIN WORD...: check the options of what _dot_resolve
+# chose: a command, spelled out or a default verb, or the domain's own route.
+_dot_check_words() {
+  local used="$_RUN_USED"
+  if [[ -z "$_CMD_SPELLED" ]]; then
+    [[ "${2:-}" != -* ]] || _dot_check_options "$@"
+    return 0
+  fi
+  [[ -n "$_CMD_KEY" ]] || used="$_CMD_LEN"
+  _dot_check_options "$_CMD_SPELLED" "${@:used+1}"
 }
 
 # _dot_lock_domain DOMAIN: set _DOT_LOCK_DOMAIN to DOMAIN when the command
@@ -360,6 +419,7 @@ _dot_spelled() {
     # shellcheck disable=SC2206 # a route and its leading arguments
     _ARGV=($_RUN "${@:$((_RUN_USED + 1))}")
     [[ "$_NAME_KIND" != dom ]] || _dot_lock_domain "$1"
+    [[ "$_NAME_KIND" != dom ]] || _dot_check_words "$@"
     return 0
   fi
   _dot_stop_unbuilt "$@"

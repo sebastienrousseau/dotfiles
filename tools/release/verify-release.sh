@@ -14,6 +14,7 @@
 #   - each installable file has a Sigstore bundle, and a GitHub attestation
 #     (SLSA provenance), made by this repository's packaging workflow on this
 #     tag and by nothing else;
+#   - both SBOMs have what their format requires (check-sbom.py);
 #   - the SBOM is signed by the release's signing workflow on this tag.
 # It does not check the SLSA provenance of the SBOM (.intoto.jsonl), which
 # needs slsa-verifier (docs/security/VERIFY_RELEASE.md), beyond its digest.
@@ -24,6 +25,8 @@ set -euo pipefail
 REPO="${DOTFILES_RELEASE_REPO:-sebastienrousseau/dotfiles}"
 ISSUER="https://token.actions.githubusercontent.com"
 FAILED=0
+# Absolute: the checks run from inside the folder of downloaded files.
+HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
 usage() {
   echo "usage: verify-release.sh <vX.Y.Z> [--dir <folder>]" >&2
@@ -121,6 +124,8 @@ verify_files() {
   done
   check "every file matches the signed manifest" sha256sum --quiet --strict -c ALL_SHA256SUMS
   check "the signed manifest lists every file" every_file_listed
+  check "both SBOMs can be read" python3 "$HERE/check-sbom.py" \
+    dotfiles-sbom.spdx.json "dot-$VERSION.cyclonedx.json"
   while IFS= read -r file; do
     check "$file: Sigstore bundle" signed_by release-package-dot.yml "$file" --bundle "$file.sigstore.json"
     check "$file: SLSA provenance" attested "$file"
