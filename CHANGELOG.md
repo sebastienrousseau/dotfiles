@@ -19,6 +19,7 @@ This file documents all notable changes to this project. The format follows [Kee
 - A first setup installs fewer tools. Java, Ruby, Zig, Deno, Bun, PowerShell and pandoc are behind `features.extra_runtimes`, the Go development tools behind `go_dev_tools`, and containers, infrastructure and their scanners behind `infra_tools`. A machine that already has them keeps them. imagemagick and ffmpeg are installed only when you want to make themes from your own wallpapers.
 - `install.sh` always uses the chezmoi whose checksum it verifies. It no longer installs gum or adds Charm's apt source.
 - autohand's own install script no longer runs, so it does not add a tracer, another agent or a screen driver. `docs/AI.md` says how to add the driver.
+- The documentation site is built with every warning denied, and its build checks each script and stylesheet against its integrity hash.
 - An agent installer whose server does not answer gives up after 10 seconds, instead of waiting without a limit.
 
 ### Fixed

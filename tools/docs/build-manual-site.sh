@@ -69,7 +69,7 @@ template_dir = "$REPO_ROOT/docs/site/themes/lucid/_layouts"
 output_dir = "$work/out"
 EOF
 
-"$SSG" build -f "$work/ssg.toml" --quiet
+python3 "$REPO_ROOT/tools/docs/ssg-build.py" "$SSG" "$work/ssg.toml" "$work/out"
 
 python3 "$REPO_ROOT/tools/docs/build-manual-site.py" finalize "$work/out" "$BASE_PATH"
 

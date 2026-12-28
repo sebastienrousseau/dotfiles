@@ -10,7 +10,7 @@ source "$SCRIPT_DIR/../../framework/assertions.sh"
 
 test_start "finalize_site_helpers_and_argument_validation"
 python3 - "$REPO_ROOT/tools/docs/finalize-site.py" <<'PY'
-import importlib.util, pathlib, sys, tempfile
+import base64, hashlib, importlib.util, pathlib, sys, tempfile
 
 spec = importlib.util.spec_from_file_location("finalize_site", sys.argv[1])
 mod = importlib.util.module_from_spec(spec)
@@ -63,6 +63,21 @@ with tempfile.TemporaryDirectory() as tmp:
     assert mod.check(site, base, urls) == []
     problems = mod.check(site, base, ["https://doc.dotfiles.io/missing/"])
     assert len(problems) == 1 and "missing/" in problems[0]
+
+    script = site / "app.js"
+    script.write_bytes(b"ok()")
+    digest = base64.b64encode(hashlib.sha384(b"ok()").digest()).decode()
+    index.write_text(
+        f'<script src="/app.js" integrity="sha384-{digest}"></script>'
+        '<script src="https://other.example/x.js" integrity="sha384-AAAA"></script>',
+        encoding="utf-8",
+    )
+    assert mod.check_integrity(site) == []
+    script.write_bytes(b"evil()")
+    wrong = ["index.html: integrity hash does not match /app.js"]
+    assert mod.check_integrity(site) == wrong
+    script.unlink()
+    assert mod.check_integrity(site) == wrong
 PY
 assert_equals 0 $? "all finalize-site.py helpers pass"
 

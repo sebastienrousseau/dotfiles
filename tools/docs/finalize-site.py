@@ -16,12 +16,15 @@ and the link check), then:
 * writes /sitemap.xml from the pages' own canonical URLs, leaving out a
   page marked noindex or whose canonical names another URL (ssg's own
   sitemap comes out empty);
-* fails if a sitemap URL or an hreflang alternate is not a page in the
+* fails if a script or stylesheet does not match its integrity hash, or if
+  a sitemap URL or an hreflang alternate is not a page in the
   build.
 """
 
 from __future__ import annotations
 
+import base64
+import hashlib
 import html
 import importlib.util
 import re
@@ -36,6 +39,9 @@ CANONICAL = re.compile(r'<link rel="canonical" href="([^"]+)"')
 NOINDEX = re.compile(r'<meta name="robots" content="[^"]*\bnoindex', re.IGNORECASE)
 HREFLANG = re.compile(r'<link\b[^>]*\bhreflang="[^"]*"[^>]*>')
 HREF = re.compile(r'\bhref="([^"]+)"')
+INTEGRITY_TAG = re.compile(r"<(?:script|link)\b[^>]*\bintegrity=[^>]*>")
+LOCAL_URL = re.compile(r'\b(?:src|href)="?/([^/"\s>][^"\s>]*)')
+SRI = re.compile(r'\bintegrity="?(sha\d+)-([^"\s>]+)')
 PER_PAGE = ("sitemap.xml", "news-sitemap.xml", "robots.txt")
 
 
@@ -77,6 +83,25 @@ def write_sitemap(site: Path, urls: list[str]) -> None:
     )
 
 
+def check_integrity(site: Path) -> list[str]:
+    """Every integrity hash matches the file published under that name.
+
+    A browser refuses a script or stylesheet whose hash is wrong, and says so
+    only in its console.
+    """
+    problems = []
+    for page in site.rglob("*.html"):
+        for tag in INTEGRITY_TAG.findall(page.read_text(encoding="utf-8")):
+            url, claim = LOCAL_URL.search(tag), SRI.search(tag)
+            if not url or not claim:
+                continue
+            target = site / url.group(1)
+            actual = target.is_file() and base64.b64encode(hashlib.new(claim.group(1), target.read_bytes()).digest())
+            if not actual or actual.decode() != claim.group(2):
+                problems.append(f"{page.relative_to(site)}: integrity hash does not match /{url.group(1)}")
+    return problems
+
+
 def check(site: Path, base: str, urls: list[str]) -> list[str]:
     problems = [f"sitemap.xml: {u} is not a page in the build" for u in urls if not page_for(site, base, u)]
     for page in site.rglob("*.html"):
@@ -107,7 +132,7 @@ def main(argv: list[str]) -> int:
     prune(site)
     urls = canonical_urls(site, base)
     write_sitemap(site, urls)
-    problems = check(site, base, urls)
+    problems = check(site, base, urls) + check_integrity(site)
     for p in problems:
         print(f"site: {p}", file=sys.stderr)
     if problems:
