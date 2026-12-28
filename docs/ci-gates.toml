@@ -91,6 +91,7 @@ jobs.changes = "none: path filter for the jobs below"
 jobs.gate = "none: aggregates the jobs above"
 jobs.cli-differential-record = "python3 tools/ci/diff-cli-transcripts.py record --os here --out here.json"
 jobs.cli-differential-container = "python3 tools/ci/diff-cli-transcripts.py record --os here --out here.json (in the container)"
+jobs.cli-differential-wsl = "python3 tools/ci/diff-cli-transcripts.py record --os wsl2 --out here.json (inside a WSL 2)"
 jobs.cli-differential-compare = "python3 tools/ci/diff-cli-transcripts.py compare linux.json here.json"
 
 [workflows."dco.yml"]

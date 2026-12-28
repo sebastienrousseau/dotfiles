@@ -24,6 +24,8 @@ touch "$SANDBOX"/many/{1,2,3}
 # `ls` that shows its options stands in for the real one.
 printf '#!/bin/sh\n[ -t 1 ] || case "$1" in -lh) echo "ls $*" ;; *) exec /bin/ls "$@" ;; esac\n' >"$SANDBOX/ls"
 chmod +x "$SANDBOX/ls"
+cp "$REPO_ROOT/defaults/dot_local/bin/executable_bm" "$SANDBOX/bm"
+chmod +x "$SANDBOX/bm"
 in_cd() {
   local home sh="$1" code="$2"
   shift 2
@@ -103,6 +105,19 @@ ls -lh" "$(in_cd "$sh" 'LS_COLOR_OPT= LS_GROUP_DIRS=
   assert_equals "/1/2/3/4 /1/2/3 /1/2 /1 " "$(in_cd "$sh" 'mkdir -p 1/2/3/4/5; top="$PWD"
     for up in .. ... .... .....; do cd "$top/1/2/3/4/5"; eval "$up"; printf "%s " "${PWD#$top}"; done')" "one level a dot"
   assert_equals "$SANDBOX" "$(in_cd "$sh" 'cd 1/2/3/4/5; eval "......"; echo "$PWD"')" "up to five"
+
+  # `bm` is itself an alias for `bm add`: each of the others once added a
+  # bookmark called list, update, remove or goto.
+  test_start "bookmark_aliases_${sh}"
+  assert_equals "Bookmark 'work' added for $SANDBOX/a
+work $SANDBOX/a
+Bookmark 'work' updated to $SANDBOX/b
+0 $SANDBOX/b
+1 $SANDBOX/c
+Bookmark 'work' removed
+end" "$(in_cd "$sh" 'cd a; eval "bm work"; eval "bml"; cd ../b; eval "bmu work"; cd ../c
+    bmg work; echo "$? $PWD"; cd ../c; bmg nobody 2>/dev/null; echo "$? $PWD"
+    eval "bmr work"; eval "bml"; echo end')" "add, list, update, go, remove"
 
   # An alias to a directory is there only while the directory is.
   test_start "directory_aliases_${sh}"

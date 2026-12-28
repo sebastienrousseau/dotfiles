@@ -55,6 +55,8 @@ This file documents all notable changes to this project. The format follows [Kee
 
 ### Fixed
 
+- The bookmark shortcuts `bml`, `bmu`, `bmr` and `bmg` list, update, remove and go to a bookmark. Each used to add one named `list`, `update`, `remove` or `goto`, because `bm` is itself an alias for `bm add`.
+- The shell lint reads every tracked file. It skipped the 149 alias and function files in `defaults/.chezmoitemplates`, whose folder starts with a dot.
 - Every command refuses an option it does not have, before it does anything, and says so with exit code 64. 69 commands used to ignore one: a mistyped `--dry-run` then did what it was meant to preview. `dot config update` and `dot tool remove` now do the dry run.
 - The README said that releases have SLSA Level 3 provenance. That is true of the list of components only; the files themselves have Level 2. Every standard the project names now has its evidence listed in `docs/security/claims.toml`, and CI refuses a claim without it.
 - `dot sync`, `dot config apply`, `dot doctor fix` and `dot config export` exit with code 75 when another run is active. They did nothing and reported success.

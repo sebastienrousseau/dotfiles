@@ -57,10 +57,10 @@ Sets the variables listed above; defines no aliases or functions.
 | `cd` | `cd_with_history` | Override default cd command. Only when `DOTFILES_ENABLE_CD_ALIAS=1`. |
 | `cdh` | `cd_with_history` | Explicit enhanced cd helper. Only when not `DOTFILES_ENABLE_CD_ALIAS=1`. |
 | `mcd` | function |  |
-| `bm` | `bm add` | Create bookmark. |
-| `bmu` | `bm update` | Update bookmark. |
-| `bmr` | `bm remove` | Remove bookmark. |
-| `bml` | `bm list` | List bookmarks. |
+| `bm` | `command bm add` | Create bookmark. |
+| `bmu` | `command bm update` | Update bookmark. |
+| `bmr` | `command bm remove` | Remove bookmark. |
+| `bml` | `command bm list` | List bookmarks. |
 | `bmg` | function |  |
 | `dh` | `dirhistory` | Show directory history. |
 | `pr` | `proj` | Navigate to project root. |

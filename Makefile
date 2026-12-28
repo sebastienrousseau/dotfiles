@@ -61,7 +61,7 @@ lint: lint-shell lint-docs lint-pins lint-copyright lint-workflows \
 # change, not bundled into unrelated work.
 SHFMT_TARGETS ?= scripts plugins lib tools/ci install.sh defaults/.chezmoitemplates
 
-# `*.sh` only, matching reusable-shell-lint.yml's `rg --files -g "*.sh"`.
+# `*.sh` only, matching reusable-shell-lint.yml's `git ls-files '*.sh'`.
 # Extensionless scripts (bin/dot, bin/dot-*) are covered by the
 # preamble and copyright gates; some of them are Python, which
 # shellcheck refuses outright.

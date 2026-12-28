@@ -30,3 +30,6 @@ The default command surface is unchanged. The prototype is not production-ready
 or an OS sandbox. Tests must show plugin failure cannot reach commit, and recovery
 works with the plugin deleted. Migration requires full ownership inventories,
 production containment, equivalence tests and separately reviewed platform drivers.
+
+Related: [ADR-019](ADR-019-family-repository-split.md): this rule also binds plugins that live in their own
+repository.

@@ -96,3 +96,6 @@ That binds what runs to what was published and reviewed. It is not
 containment: the command runs with the user's privileges, and a same-UID
 process could still replace the file between the check and the start.
 This reconciles ADR-003 without falsely promoting declarations to enforcement.
+
+Related: [ADR-019](ADR-019-family-repository-split.md): this rule also binds plugins that live in their own
+repository.

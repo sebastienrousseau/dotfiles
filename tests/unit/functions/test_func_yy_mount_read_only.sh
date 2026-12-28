@@ -42,6 +42,13 @@ out="$(cd "$WORK" && PATH="$WORK/bin:$PATH" YAZI_LEFT_IN="" \
   bash -c 'source "$1"; yy; pwd' _ "$FUNCS/utils/yazi.sh")"
 assert_equals "$(cd "$WORK" && pwd)" "$out" "no directory reported, no change"
 
+test_start "yy_survives_a_directory_that_is_gone"
+mkdir -p "$WORK/tmp"
+out="$(cd "$WORK" && PATH="$WORK/bin:$PATH" TMPDIR="$WORK/tmp" YAZI_LEFT_IN="$WORK/gone" \
+  bash -ec 'source "$1"; yy; pwd' _ "$FUNCS/utils/yazi.sh" 2>/dev/null)"
+assert_equals "$(cd "$WORK" && pwd)" "$out" "the shell stays where it is"
+assert_equals "" "$(ls "$WORK/tmp")" "and no temporary file is left"
+
 mro() {
   RC=0
   OUT="$(PATH="$WORK/bin:$PATH" bash -c 'source "$1"; shift; mount_read_only "$@"' _ \
