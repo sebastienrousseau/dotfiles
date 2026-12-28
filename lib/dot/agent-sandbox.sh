@@ -186,8 +186,8 @@ _sbx_linked() {
 _sbx_worktree_git() {
   local dir
   dir="$(_sbx_linked "$SBX_WS/.git")" || return 1
-  [[ "${dir%/*}" == */worktrees && -f "$dir/gitdir" ]] || return 1
-  [[ "$(_sbx_linked "$dir/gitdir" parent)" == "$SBX_WS" ]] || return 1
+  [[ "${dir%/*}" == */worktrees && -f "$dir/gitdir" ]] || return
+  [[ "$(_sbx_linked "$dir/gitdir" parent)" == "$SBX_WS" ]] || return
   SBX_PROTECT+=("$dir/config.worktree")
   SBX_GIT="${dir%/worktrees/*}"
 }
@@ -401,8 +401,7 @@ _sbx_darwin() {
   trap 'rm -rf "${SBX_TMP:?}"' EXIT
   SBX_TMP="$(_sbx_real "$SBX_TMP")"
   _sbx_env "$SBX_TMP"
-  cd "$SBX_WS" || return 1
-  sandbox-exec -p "$(_sbx_profile "$SBX_TMP")" "$@" || rc=$?
+  cd "$SBX_WS" && sandbox-exec -p "$(_sbx_profile "$SBX_TMP")" "$@" || rc=$?
   return "$rc"
 }
 

@@ -19,7 +19,9 @@ REPO_ROOT="${REPO_ROOT:-$(cd "$SCRIPT_DIR/../../.." && pwd)}"
 source "$SCRIPT_DIR/../../framework/assertions.sh"
 
 WORK="$(cd "$(mktemp -d /tmp/dot-sbx.XXXXXX)" && pwd -P)"
-LISTENER="" SOCK="dot-sbx-$$"
+# From the directory's name: in a PID namespace of its own (the mutation run)
+# two of these tests have the same $$, and one ended the other's server.
+LISTENER="" SOCK="dot-sbx-${WORK##*.}"
 trap 'tmux -L "$SOCK" kill-server 2>/dev/null; [[ -z "$LISTENER" ]] || kill "$LISTENER" 2>/dev/null; rm -rf "${WORK:?}"' EXIT
 H="$WORK/home" WS="$WORK/ws"
 mkdir -p "$H/bin" "$H/other-project" "$H/.ssh" "$H/.aws" "$H/.config/gh" "$H/.claude" "$H/.codex" "$H/keys" "$WS"
@@ -301,11 +303,44 @@ assert_not_contains "proxy" "$OUT" "in either case"
 # in_lib WORDS: run WORDS with the library loaded.
 in_lib() { in_ws bash -c 'source "$1"; set -euo pipefail; eval "$2"' _ "$REPO_ROOT/lib/dot/agent-sandbox.sh" "$1"; }
 
+# show ARGS...: what the sandbox would do, from the library itself.
+show() { in_ws bash "$REPO_ROOT/lib/dot/agent-sandbox.sh" --workspace "$WS" "$@" --show; }
+
+test_start "a_store_that_is_a_link_is_hidden_where_it_is"
+touch "$H/keys/absolute" "$H/keys/relative"
+ln -s "$H/keys/absolute" "$H/l1"
+ln -s keys/relative "$H/l2"
+KUBECONFIG="$H/l1:$H/l2" show
+assert_contains "$H/keys/absolute" "$OUT" "a link with a whole path"
+assert_contains "$H/keys/relative" "$OUT" "one from its own directory"
+
+test_start "the_agent_s_directories_are_made_and_its_files_are_not"
+mkdir "$WORK/new"
+in_ws env HOME="$WORK/new" XDG_CONFIG_HOME="$WORK/new/.config" \
+  bash "$REPO_ROOT/lib/dot/agent-sandbox.sh" --agent claude --workspace "$WS" --show
+assert_dir_exists "$WORK/new/.claude" "a first run can sign in"
+assert_false "[[ -e '$WORK/new/.claude.json' ]]" "a file is left to the agent"
+
+test_start "show_says_whether_the_network_is_open"
+show
+assert_contains "open" "$(grep '^network' <<<"$OUT")" "it is"
+show --no-network
+assert_equals "cut" "$(sed -n 's/^network *//p' <<<"$OUT")" "unless it is cut"
+
 test_start "a_git_file_that_is_no_worktree_is_not_opened"
 mkdir -p "$H/module"
 echo "gitdir: ../.git/modules/module" >"$H/module/.git"
 in_lib "SBX_WS='$H/module' SBX_WRITE=() SBX_PROTECT=(); _sbx_git; echo \"write:\${SBX_WRITE[*]-}\""
 assert_equals "0 write:" "$RC $OUT" "a submodule's .git file stays read-only"
+mkdir -p "$H/super/.git/modules/m" "$H/super/m"
+echo "gitdir: ../.git/modules/m" >"$H/super/m/.git"
+in_lib "SBX_WS='$H/super/m' SBX_WRITE=() SBX_PROTECT=(); _sbx_git; echo \"write:\${SBX_WRITE[*]-}\""
+assert_equals "0 write:" "$RC $OUT" "also where the submodule's repository is there"
+mkdir -p "$H/liar2" "$H/repo2/.git/worktrees/x"
+echo "gitdir: $H/repo2/.git/worktrees/x" >"$H/liar2/.git"
+echo "$H/super/m/.git" >"$H/repo2/.git/worktrees/x/gitdir"
+in_lib "SBX_WS='$H/liar2' SBX_WRITE=() SBX_PROTECT=(); _sbx_git; echo \"write:\${SBX_WRITE[*]-}\""
+assert_equals "0 write:" "$RC $OUT" "and a worktree that its repository does not know"
 
 test_start "the_terminal_is_taken_away_where_a_program_could_type_into_it"
 mkdir -p "$WORK/print"
@@ -324,7 +359,18 @@ assert_contains "--ro-bind /run/systemd/resolve /run/systemd/resolve" "$OUT" "th
 in_lib '_sbx_real() { echo /etc/resolv.conf; }; _sbx_bwrap_base; echo "${SBX_ARGS[*]}"'
 assert_not_contains "--ro-bind /etc" "$OUT" "and /etc is not opened again where it is a file"
 
+test_start "the_sockets_of_run_are_out_of_sight"
+in_lib '_sbx_bwrap_base; echo "${SBX_ARGS[*]} "'
+for path in /run /var/tmp; do
+  [[ ! -d "$path" || -L "$path" ]] || assert_contains "--tmpfs $path " "$OUT" "$path is an empty one"
+done
+
 test_start "no_backend_no_run"
+mkdir -p "$WORK/none-installed"
+cp "$WORK/broken/uname" "$WORK/none-installed/uname"
+PATH="$(path_without "$WORK/sys" bwrap)" STUBS="$WORK/none-installed" \
+  in_ws bash "$REPO_ROOT/lib/dot/agent-sandbox.sh" --workspace "$WS" -- echo started
+assert_equals "1 dot sandbox: bwrap is not installed (package bubblewrap)" "$RC $OUT" "the package to install is named"
 STUBS="$WORK/broken" dot ai run --sandbox claude probe
 assert_equals "1" "$RC" "a bwrap that cannot start (user namespaces off) is refused"
 assert_equals "" "$(worked)" "and the agent never ran"
@@ -337,6 +383,8 @@ assert_false "[[ -e '$H/.config/dotfiles/agent-mode.env' ]]" "nothing is kept"
 STUBS="$WORK/bsd" dot ai run --sandbox claude probe
 assert_contains "there is no sandbox for FreeBSD" "$OUT" "another system"
 assert_equals "" "$(worked)" "does not run either"
+STUBS="$WORK/bsd" in_ws bash "$REPO_ROOT/lib/dot/agent-sandbox.sh" --workspace "$WS" -- echo started
+assert_equals "1 dot sandbox: there is no sandbox for FreeBSD" "$RC $OUT" "and that is all it says"
 STUBS="$WORK/broken" dot agent policy show
 assert_equals "1" "$RC" "dot agent policy show fails too"
 assert_contains "bwrap, does not start here" "$OUT" "and says why"
@@ -378,9 +426,12 @@ dot agent policy show nobody
 assert_false "[[ '$RC' == 0 ]]" "an unknown agent"
 in_ws bash "$REPO_ROOT/lib/dot/agent-sandbox.sh" --workspace "$WS"
 assert_equals "2" "$RC" "no command"
+in_ws bash "$REPO_ROOT/lib/dot/agent-sandbox.sh" ---no-network --show
+assert_equals "2" "$RC" "a misspelt option"
+DIR="$H" dot agent policy show
+assert_equals "1" "$RC" "dot agent policy show has nothing to show for the home directory"
 in_ws bash "$REPO_ROOT/lib/dot/agent-sandbox.sh" --workspace "$WORK/none" -- echo started
-assert_equals "1 " "$RC $(grep -x started <<<"$OUT")" "nor a workspace that is not there"
-assert_contains "no such directory: $WORK/none" "$OUT" "which is named"
+assert_equals "1 dot sandbox: no such directory: $WORK/none" "$RC $OUT" "nor a workspace that is not there, which is named"
 
 # ── macOS: the profile, read back by the rules sandbox-exec follows ──────
 test_start "macos_profile"
@@ -412,6 +463,8 @@ assert_equals "no no no no" "$(allows job-creation -) $(allows lsopen -) $(allow
   "nor is starting a program outside, or a socket"
 assert_equals "yes yes" "$(allows network-outbound "ip:1.2.3.4") $(allows mach-lookup com.apple.SecurityServer)" \
   "the network is open, and claude can sign in from the keychain"
+STUBS="$WORK/mac" dot ai start --sandbox claude --exit 7
+assert_equals "7" "$RC" "the agent's own exit status comes back"
 STUBS="$WORK/mac" dot agent run --no-network sh -c true
 assert_equals "no no" "$(allows network-outbound "ip:1.2.3.4") $(allows mach-lookup com.apple.SecurityServer)" \
   "--no-network cuts it, and another command has no keychain"
@@ -425,6 +478,12 @@ recorded() {
 }
 assert_equals "on no-network off" "$(recorded --sandbox) $(recorded --no-network) $(recorded --no-sandbox)" \
   "the checkpoint keeps which it was, for a replay"
+rm -rf "${H:?}/.config/dotfiles"
+STUBS="$WORK/mac" dot agent mode set ask
+assert_not_contains "Sandbox" "$OUT" "a mode set without a choice says nothing of it"
+STUBS="$WORK/mac" dot agent mode set ask --sandbox
+assert_true "grep -Eq 'Sandbox +on' <<<\"\$OUT\"" "one with it confirms it"
+rm -rf "${H:?}/.config/dotfiles"
 mkdir -p "$WORK/a \"b\" \\c"
 DIR="$WORK/a \"b\" \\c" STUBS="$WORK/mac" dot agent run --sandbox sh -c true
 assert_equals "yes no" "$(allows file-write-data "$WORK/a \"b\" \\c/x") $(allows file-write-data "$WORK/a/x")" \

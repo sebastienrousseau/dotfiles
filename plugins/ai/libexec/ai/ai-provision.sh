@@ -121,7 +121,7 @@ _ai_mise_install() {
 # read too, and win.
 _ai_native_install() {
   local dir own
-  dir="$(mktemp -d "${TMPDIR:-/tmp}/dot-ai-curl.XXXXXX")" || return 1
+  dir="$(mktemp -d "${TMPDIR:-/tmp}/dot-ai-curl.XXXXXX")" || return
   printf '%s\n' "connect-timeout = 10" "speed-limit = 1000" "speed-time = 20" "retry = 2" >"$dir/.curlrc"
   for own in "${CURL_HOME:-$HOME}/.curlrc" "${XDG_CONFIG_HOME:-$HOME/.config}/curlrc" "$HOME/.curlrc"; do
     [[ -r "$own" ]] || continue
