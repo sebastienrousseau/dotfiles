@@ -32,7 +32,7 @@ SEED = int(os.environ.get("PROPERTY_SEED", "577"))
 CASES = int(os.environ.get("PROPERTY_CASES", "400"))
 
 NAME_CHARS = string.ascii_letters + string.digits + "._-"
-# What a shell, a path or a terminal would act on, and look-alikes of a letter.
+# What a shell, a path or a terminal would act on, and letters that look the same.
 NASTY = list(" /\\;|&$`'\"(){}<>*?~!#=:,@%^+[]\n\t\r\x1b\x7f") + ["é", "а", "١", "ａ", "$(id)", "../"]
 
 

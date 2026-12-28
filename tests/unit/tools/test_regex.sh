@@ -53,7 +53,7 @@ for option in -g --global; do
   assert_equals $'0 Pattern: [0-9]+\n---\n1\n22\n333\n---\nFound 3 match(es)' "$GOT" "$option"
 done
 mkdir -p "$WORK/bin"
-printf '#!/bin/sh\necho "       3"\n' >"$WORK/bin/wc"
+printf '#!/bin/sh\ncat >/dev/null\necho "       3"\n' >"$WORK/bin/wc"
 chmod +x "${WORK:?}/bin/wc"
 PATH="$WORK/bin:$PATH" regex "" --no-color -g '[0-9]' '1 2 3'
 assert_contains "Found 3 match(es)" "$GOT" "where wc pads its number, as on macOS"
