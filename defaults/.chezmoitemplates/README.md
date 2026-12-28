@@ -32,7 +32,7 @@ This directory contains modular templates that are aggregated into the shell env
 │   └── groups.json       # lazy-load groups for the files outside utils/
 ├── desktop/              # shell-theme.dconf.tmpl (no template includes it today)
 ├── dotfiles-dir          # the checkout as a shell word, from $HOME when it lives there
-├── go-build-command      # shared Go build snippet for the run_onchange build scripts
+├── go-build-command      # shared by the run_onchange scripts of the Go helpers: signed release binary, else compile
 └── theme-name            # resolves the active theme name for themed templates
 ```
 

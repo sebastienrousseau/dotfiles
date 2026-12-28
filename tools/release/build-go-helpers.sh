@@ -18,12 +18,15 @@ Options:
                         windows/amd64 windows/arm64")
 
 Each archive holds the four programs, named <helper>.exe for Windows, whose
-own tar (Windows 10 and later) unpacks it.
+own tar (Windows 10 and later) unpacks it, and SOURCES, a digest of the source
+of each.
   -h, --help            Show this help text
 EOF
 }
 
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
+# shellcheck source=../../lib/dot/install-go-helper.sh
+source "$REPO_ROOT/lib/dot/install-go-helper.sh"
 VERSION=""
 OUT_DIR="dist"
 TARGETS="linux/amd64 linux/arm64 darwin/amd64 darwin/arm64 windows/amd64 windows/arm64"
@@ -76,6 +79,8 @@ _build_target() {
         go build -trimpath -ldflags="-s -w -X main.version=${VERSION}" \
         -o "$stage/$helper$exe" .
     )
+    # What it is built from, for lib/dot/install-go-helper.sh to compare.
+    printf '%s  %s\n' "$(dot_go_source_digest "$src_dir")" "$helper" >>"$stage/SOURCES"
     chmod 0755 "$stage/$helper$exe"
   done
 

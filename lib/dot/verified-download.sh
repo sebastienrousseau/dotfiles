@@ -212,3 +212,38 @@ download_verified_sigstore_asset() (
     return 1
   fi
 )
+
+# _dot_mise_platform: this machine as mise names it.
+_dot_mise_platform() {
+  local arch=x64
+  case "$(uname -m)" in arm64 | aarch64) arch=arm64 ;; esac
+  if [[ "$(uname -s)" == Darwin ]]; then printf 'macos-%s\n' "$arch"; else printf 'linux-%s\n' "$arch"; fi
+}
+
+# dot_attested_sha256 <owner/repo> <version> <asset>: print the SHA-256 of a
+# release asset that has a valid GitHub build attestation from <owner/repo>.
+# mise downloads the asset, checks the attestation and records it as the
+# asset's provenance. For a release with no attestation mise records none and
+# succeeds, so the record is what counts, not mise's exit status. mise runs on
+# a configuration of its own, away from the user's.
+dot_attested_sha256() (
+  tool="github:$1"
+  work="$(umask 077 && mktemp -d "${TMPDIR:-/tmp}/dot-attested.XXXXXX")" || return 1
+  trap 'rm -rf "${work:?}"' EXIT
+  mkdir "$work/config" && cd "$work" || return 1
+  printf '[tools]\n"%s" = { version = "%s", asset_pattern = "%s" }\n' "$tool" "$2" "$3" >config/config.toml
+  MISE_CONFIG_DIR="$work/config" MISE_GLOBAL_CONFIG_FILE="$work/config/config.toml" \
+    MISE_DATA_DIR="$work/data" MISE_CACHE_DIR="$work/cache" MISE_STATE_DIR="$work/state" \
+    MISE_LOCKFILE=1 mise lock --global --platform "$(_dot_mise_platform)" >/dev/null 2>&1 || return 1
+  awk -v asset="$3" -F '"' '
+    /^\[/ { sum = url = "" }
+    /^checksum = / { sum = $2 }
+    /^url = / { url = $2 }
+    /^provenance = "github-attestations"/ && sum ~ /^sha256:[0-9a-f]+$/ && substr(url, length(url) - length(asset)) == "/" asset {
+      print substr(sum, 8)
+      found = 1
+      exit
+    }
+    END { exit !found }
+  ' config/mise.lock
+)
