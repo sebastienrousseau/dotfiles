@@ -70,33 +70,33 @@ brew_has_rustup() {
   command -v brew >/dev/null 2>&1 && brew list --formula rustup >/dev/null 2>&1
 }
 
-# ensure_rustup: installs the standalone rustup when it is missing and retires
-# Homebrew's. Homebrew's goes only after the replacement is verified, so a
-# failed download leaves the machine as it was. Toolchains in ~/.rustup stay.
+# ensure_rustup: installs the standalone rustup when it is missing.
 ensure_rustup() {
   local tmp rc=0
-  if [[ -x "$CARGO_BIN/rustup" ]]; then
-    if brew_has_rustup; then
-      log_info "Removing Homebrew's rustup; the standalone one in $CARGO_BIN stays."
-      brew uninstall rustup || log_warn "Could not remove Homebrew's rustup: run 'brew uninstall rustup'."
-    fi
-    return 0
-  fi
+  [[ ! -x "$CARGO_BIN/rustup" ]] || return 0
   if ! brew_has_rustup && command -v rustup >/dev/null 2>&1; then
     return 0
   fi
   log_info "Installing rustup..."
   tmp="$(umask 077 && mktemp -d)"
   if fetch_rustup_init "$tmp"; then
-    if brew_has_rustup; then
-      brew uninstall rustup || log_warn "Could not remove Homebrew's rustup."
-    fi
     "$tmp/rustup-init" -y --no-modify-path --default-toolchain stable || rc=$?
   else
     rc=1
   fi
   rm -rf "$tmp"
   return "$rc"
+}
+
+# retire_brew_rustup: removes Homebrew's rustup, last, so that any failure
+# before leaves the machine with the one it had. Toolchains in ~/.rustup stay.
+# Homebrew's own stage runs beside this one, and fails when a formula goes
+# while it works: wait for it (install/lib/provision.sh).
+retire_brew_rustup() {
+  [[ -x "$CARGO_BIN/rustup" ]] && brew_has_rustup || return 0
+  while [[ -e "${DOTFILES_PROVISION_BESIDE:-}" ]]; do sleep 1; done
+  log_info "Removing Homebrew's rustup; the standalone one in $CARGO_BIN stays."
+  brew uninstall rustup || log_warn "Could not remove Homebrew's rustup: run 'brew uninstall rustup'."
 }
 
 if ! ensure_rustup; then
@@ -180,6 +180,7 @@ if [[ "${DOTFILES_RUST_CROSS:-0}" = "1" ]]; then
   install_cargo_tool "cargo-zigbuild" "cargo-zigbuild" {{ index .rust_tools "cargo-zigbuild" | quote }}
 fi
 
+retire_brew_rustup
 log_info "Rust tools setup complete!"
 
 {{- end }}

@@ -165,6 +165,17 @@ script run_onchange_27-go.sh "[ -e '$WORK/runtimes' ] || exit 7; $(meet 27 10)"
 provision
 assert_equals "0" "$RC" "after the runtimes, Homebrew, the AI, Python and Go tools all met: $OUT"
 
+# DOTFILES_PROVISION_BESIDE exists for as long as the script in front runs.
+test_start "a_background_script_can_wait_for_the_one_in_front"
+rm -f "$PROV"/run_on* "$STATE/hashes" "$WORK"/mark-*
+script run_onchange_10-darwin-packages.sh "$(meet 10 26); sleep 0.3; touch '$WORK/mark-homebrew'; exit 5"
+script run_onchange_26-rust.sh "[ -e \"\$DOTFILES_PROVISION_BESIDE\" ] || exit 6
+$(meet 26 10)
+while [ -e \"\$DOTFILES_PROVISION_BESIDE\" ]; do sleep 0.1; done
+[ -e '$WORK/mark-homebrew' ]"
+provision
+assert_file_contains "$STATE/status" "run_onchange_26-rust.sh 0" "it goes on when the other is done, even if that failed: $OUT"
+
 test_start "an_interrupt_stops_the_background_scripts"
 rm -f "$PROV"/run_on* "$STATE/hashes" "$WORK"/mark-*
 FAKE_OS=Linux

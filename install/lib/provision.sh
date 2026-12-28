@@ -78,7 +78,8 @@ _provision_scripts() {
 
 # _provision_beside <name>: the numbers of the scripts to start in the
 # background when <name> starts. None of them reads the terminal or uses sudo,
-# and none needs what <name>, or another one beside it, installs.
+# and none needs what <name>, or another one beside it, installs. One that
+# would disturb <name> waits until $DOTFILES_PROVISION_BESIDE is gone.
 #   The packages (10) can take as long as all the rest, on a slow mirror
 #   longer. mise and its go and uv (05) come before them, so the AI (15),
 #   Python, Rust and Go tools (25, 26, 27) and the fonts (50) need nothing
@@ -118,6 +119,7 @@ _provision_start_beside() {
       [[ -f "$other" && ! -f "$4/$name.pid" ]] || continue
       mkdir "$4/$name.d"
       (
+        export DOTFILES_PROVISION_BESIDE="$4/in-front"
         _provision_one "$other" "$2" "$3" "$4/$name.d" || true
         printf '%s\n' "$_PROVISION_RESULT" >"$4/$name.result"
       ) >"$4/$name.log" 2>&1 </dev/null 3<&- &
@@ -210,10 +212,12 @@ run_provision() {
     if [[ -f "$work/$name.pid" ]]; then
       run_it=(_provision_collect "$name" "$work")
     else
+      : >"$work/in-front"
       _provision_start_beside "$script" "$state" "$all" "$work"
       run_it=(_provision_one "$script" "$state" "$all" "$work")
     fi
     "${run_it[@]}" || failed+="  $name (exit $_PROVISION_RESULT)"$'\n'
+    rm -f "$work/in-front"
     printf '%s %s\n' "$name" "$_PROVISION_RESULT" >>"$state/status"
   done 3< <(_provision_scripts "$prov_dir")
   trap - INT TERM

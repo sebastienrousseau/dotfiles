@@ -108,9 +108,23 @@ assert_output_not_contains "cargo install" calls
 test_start "homebrew_rustup_is_replaced_after_verification"
 run BREW_HAS_RUSTUP=1
 assert_equals "0" "$RC" "exits 0"
-dl="$(line_of 'rustup/dist/')" un="$(line_of 'brew uninstall rustup')" init="$(line_of '^rustup-init ')"
-assert_true "(( dl > 0 && un > dl && init > un ))" \
-  "download ($dl), then brew uninstall ($un), then install ($init)"
+add="$(line_of 'rustup component add rust-analyzer')" un="$(line_of 'brew uninstall rustup')" init="$(line_of '^rustup-init ')"
+assert_true "(( init > 0 && add > init && un > add ))" \
+  "install ($init), then the components ($add), then brew uninstall ($un)"
+
+# Beside `brew bundle`, removing rustup's Cellar directory under it once made
+# bundle fail for every formula it had left.
+test_start "homebrew_is_left_alone_until_its_stage_is_done"
+touch "$WORK/homebrew-running"
+(for _ in {1..100}; do grep -q 'component add rust-analyzer' "$CALLS" 2>/dev/null && break || sleep 0.1; done
+  sleep 1.5
+  echo "homebrew done" >>"$CALLS"
+  rm "$WORK/homebrew-running") &
+: >"$CALLS"
+run BREW_HAS_RUSTUP=1 DOTFILES_PROVISION_BESIDE="$WORK/homebrew-running"
+wait
+done_at="$(line_of 'homebrew done')" un="$(line_of 'brew uninstall rustup')"
+assert_true "(( done_at > 0 && un > done_at ))" "Homebrew done ($done_at), then brew uninstall ($un)"
 
 test_start "homebrew_and_standalone_keeps_standalone"
 STANDALONE=1 run BREW_HAS_RUSTUP=1
@@ -120,6 +134,12 @@ assert_output_not_contains "rustup-init -y" calls
 
 test_start "failed_download_keeps_homebrew_rustup"
 run BREW_HAS_RUSTUP=1 CURL_FAIL=1
+assert_equals "0" "$RC" "never fails the apply"
+assert_output_not_contains "brew uninstall" calls
+
+test_start "failed_install_keeps_homebrew_rustup"
+run BREW_HAS_RUSTUP=1 INSTALLER='#!/bin/sh
+exit 1' INSTALLER_SHA="$(printf '#!/bin/sh\nexit 1\n' | { sha256sum 2>/dev/null || shasum -a 256; } | awk '{print $1}')"
 assert_equals "0" "$RC" "never fails the apply"
 assert_output_not_contains "brew uninstall" calls
 
