@@ -24,7 +24,7 @@ text = open(sys.argv[1], encoding="utf-8").read()
 section = text.split("[custom.pueue]", 1)[1].split("\n[", 1)[0]
 print(re.search(rf"^{sys.argv[2]} = '''(.*?)'''$", section, re.M | re.S).group(1))
 PY
-)"
+  )"
   RC=0
   OUT="$(env -i HOME="$H" PATH="$PATH" sh -c "$code" 2>&1)" || RC=$?
 }

@@ -1,6 +1,7 @@
 # shellcheck shell=bash disable=all
 # preamble:skip - sourced as a Zsh startup fragment
-# Copyright (c) 2015-2026 Dotfiles. All rights reserved.
+# SPDX-License-Identifier: Apache-2.0 OR MIT
+# Copyright (c) 2015-2026 Sebastien Rousseau
 #
 # Prompt without waiting: starship and mise answer while you already type.
 #
@@ -9,13 +10,14 @@
 # in the background. The prompt appears at once, with the directory and the
 # exit status, or as it last looked in this directory; starship's answer then
 # replaces it. A command entered before mise has answered waits for mise, so it
-# never runs with the environment of another directory.
+# never runs with the environment of another directory. atuin's record of a
+# command is made while the command runs.
 #
-# DOTFILES_PROMPT_ASYNC=0 before the shell starts keeps starship's and mise's
-# own behaviour.
+# DOTFILES_PROMPT_ASYNC=0 before the shell starts keeps the behaviour each
+# tool has of its own.
 
 typeset -gA _DOT_ASYNC_FD _DOT_ASYNC_HANDLER
-typeset -g _DOT_PROMPT_TEXT="" _DOT_PROMPT_RIGHT="" _DOT_PROMPT_LAST="" _DOT_PROMPT_PWD=""
+typeset -g _DOT_PROMPT_TEXT="" _DOT_PROMPT_RIGHT="" _DOT_PROMPT_LAST="" _DOT_PROMPT_PWD="" _DOT_PROMPT_ASKED=""
 
 # _dot_async_start <name> <handler> <command>...: run <command> in the
 # background; <handler> gets its output when it is complete. A job of the same
@@ -89,6 +91,10 @@ _dot_prompt_precmd() {
     _DOT_PROMPT_TEXT=$'\n%B%F{cyan}%(4~|…/|)%3~%f%b\n%(?.%F{green}.%F{red})%B➜%b%f '
   fi
   _DOT_PROMPT_RIGHT=""
+  # Enter on an empty line: the answer already on its way is still the right one.
+  local ask="$PWD|${STARSHIP_CMD_STATUS:-}|${STARSHIP_JOBS_COUNT:-}|$COLUMNS"
+  [[ -n "${_DOT_ASYNC_FD[prompt]:-}" && "$ask" == "$_DOT_PROMPT_ASKED" ]] && return 0
+  _DOT_PROMPT_ASKED=$ask
   _dot_prompt_start
 }
 
@@ -130,12 +136,55 @@ _dot_async_mise() {
   functions[_dot_mise_env]=${body/'eval "$('/'print -rn -- "$('}
   _mise_hook() {
     if [[ "$*" == '--reason precmd' && -o zle ]]; then
-      _dot_async_start mise _dot_mise_ready _dot_mise_env "$@"
+      # Still at work: no command has run since it was asked.
+      [[ -n "${_DOT_ASYNC_FD[mise]:-}" ]] ||
+        _dot_async_start mise _dot_mise_ready _dot_mise_env "$@"
     else
       _dot_async_drop mise
       _dot_mise_hook_now "$@"
     fi
   }
+}
+
+# ── atuin ───────────────────────────────────────────────────────────────
+
+# The id atuin gives a command is only needed when that command ends. Close on
+# exec: the command itself must not inherit the pipe.
+_dot_atuin_preexec() {
+  [[ -z "$_DOT_ATUIN_FD" ]] || exec {_DOT_ATUIN_FD}<&-
+  _DOT_ATUIN_FD=""
+  sysopen -r -o cloexec -u _DOT_ATUIN_FD \
+    <(trap '' HUP; ATUIN_SHELL=zsh exec atuin history start --hook -- "$1" 2>/dev/null) || return 0
+  __atuin_preexec_time=$EPOCHREALTIME
+}
+
+_dot_atuin_precmd() {
+  local code=$? now=$EPOCHREALTIME
+  [[ -n "$_DOT_ATUIN_FD" ]] || return 0
+  local fd=$_DOT_ATUIN_FD ns
+  _DOT_ATUIN_FD=""
+  printf -v ns %.0f $(( now > __atuin_preexec_time ? (now - __atuin_preexec_time) * 1000000000 : 0 ))
+  (
+    {
+      trap '' HUP
+      IFS= read -r -u "$fd" id
+      [[ -n "$id" ]] && atuin history end --hook --exit "$code" --duration="$ns" -- "$id"
+    } >/dev/null 2>&1 &
+  )
+  exec {fd}<&-
+}
+
+# _dot_async_atuin: record each command in the background. `atuin history
+# start` held every command back by 10 ms. Only for the hooks this replaces, and
+# not in atuin's own terminal, which needs the id before the command's output.
+_dot_async_atuin() {
+  [[ "${DOTFILES_PROMPT_ASYNC:-1}" == 1 && "${__atuin_pty_proxy_owns_tty:-0}" != 1 ]] || return 0
+  [[ "${functions[_atuin_preexec]:-}" == *'atuin history start --hook -- "$1"'* &&
+    "${functions[_atuin_precmd]:-}" == *'atuin history end --hook --exit'* ]] || return 0
+  zmodload zsh/system 2>/dev/null && zmodload zsh/datetime 2>/dev/null || return 0
+  typeset -g _DOT_ATUIN_FD=""
+  functions[_atuin_preexec]=${functions[_dot_atuin_preexec]}
+  functions[_atuin_precmd]=${functions[_dot_atuin_precmd]}
 }
 
 # Before a command runs: mise first, and a prompt nobody will see is dropped.

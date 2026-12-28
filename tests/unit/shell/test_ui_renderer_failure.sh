@@ -21,6 +21,7 @@ try:
     script = '''
 set -euo pipefail
 source "$1/lib/dot/ui.sh"
+source "$1/lib/dot/ui-steps.sh"
 trap 'echo caller-pipe-trap >&2' PIPE
 _UI_STEPS_FD="$2"
 _UI_STEPS_ACTIVE=1
