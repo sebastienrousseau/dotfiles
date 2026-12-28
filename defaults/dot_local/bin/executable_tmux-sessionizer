@@ -112,7 +112,7 @@ build_list() {
   done <<<"$zoxide_dirs"
 
   while IFS= read -r dir; do
-    if [[ -n "$dir" ]] && ! grep -qF "$dir" <<<"$zoxide_dirs"; then
+    if [[ -n "$dir" ]] && ! grep -qxF -e "$dir" <<<"$zoxide_dirs"; then
       list_dir "${DIM}○" "$dir"
     fi
   done <<<"$(get_project_dirs)"

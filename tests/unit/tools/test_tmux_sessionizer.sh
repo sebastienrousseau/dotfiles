@@ -78,6 +78,11 @@ assert_equals $'●\tweb\t2w attached\n●\tnotes\t1w\n◆\tapi_v2\t'"$WORK/src/
 assert_equals "1" "$(grep -c '○' <<<"$LIST")" "of the project folders, only the one not listed yet"
 assert_contains $'○\tcmd\t'"$WORK/src/api.v2/cmd" "$LIST" "two levels down"
 
+mkdir "$WORK/src/web-old"
+sess PICK=nothing-matches "FRECENT=$WORK/src/web-old\n" --
+rmdir "$WORK/src/web-old"
+assert_contains $'○\tweb\t'"$WORK/src/web" "$LIST" "a path that begins another one is not that one"
+
 test_start "a_session_is_attached_or_switched_to"
 sess PICK=notes 'SESSIONS=web|2w|attached notes|1w|' --
 assert_equals "tmux attach-session -t notes" "$CALLS" "outside tmux it is attached"
