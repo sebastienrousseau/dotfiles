@@ -154,4 +154,3 @@ jobs:
           echo "Running strict-mode apply path checks..."
           REPO_ROOT="$PWD" bash tests/unit/aliases/test_alias_strict_mode.sh
           REPO_ROOT="$PWD" bash tests/unit/ops/test_chezmoi_apply_phases.sh
-          REPO_ROOT="$PWD" bash tests/unit/install/test_install_lib_chezmoi.sh

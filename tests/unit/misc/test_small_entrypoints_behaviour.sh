@@ -86,16 +86,16 @@ assert_contains "ran git-hooks/pre-commit-audit.sh" "$OUT" "the other still runs
 
 # ── WSL contract runner ───────────────────────────────────────────────────
 WSLTREE="$WORK/wsltree"
-mkdir -p "$WSLTREE/scripts/qa" "$WSLTREE/tests/unit/install" "$WSLTREE/tests/unit/functions"
+mkdir -p "$WSLTREE/scripts/qa" "$WSLTREE/tests/unit/misc" "$WSLTREE/tests/unit/functions"
 cp "$REPO_ROOT/scripts/qa/wsl-contract.sh" "$WSLTREE/scripts/qa/wsl-contract.sh"
-for t in install/test_os_detection_comprehensive.sh functions/test_platform_detection_behavior.sh; do
+for t in misc/test_platform_coverage.sh functions/test_platform_detection_behavior.sh; do
   printf 'echo "suite %s"\nexit "${STUB_RC:-0}"\n' "$t" >"$WSLTREE/tests/unit/$t"
 done
 
 test_start "wsl_contract_runs_both_suites"
 run bash "$WSLTREE/scripts/qa/wsl-contract.sh"
 assert_equals "0" "$RC" "both suites pass, the contract passes"
-assert_contains "suite install/test_os_detection_comprehensive.sh" "$OUT" "OS detection ran"
+assert_contains "suite misc/test_platform_coverage.sh" "$OUT" "the platform library ran, WSL branches included"
 assert_contains "suite functions/test_platform_detection_behavior.sh" "$OUT" "platform detection ran"
 
 test_start "wsl_contract_fails_when_a_suite_fails"

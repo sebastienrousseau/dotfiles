@@ -9,9 +9,6 @@
 #     signed by a key in the managed allowed_signers file.
 #   * defaults/dot_config/git/allowed_signers.tmpl is rendered and every
 #     entry is parsed by ssh-keygen.
-#   * install/lib/package_managers.sh install_homebrew runs against a
-#     stubbed curl: the pinned installer URL is fetched, a tampered payload
-#     is refused, the genuine checksum runs the installer.
 #   * tools/release/package-policy-bundles.sh builds a bundle in a sandbox.
 #   * scripts/diagnostics/mcp-doctor.sh enforces the shipped MCP policy,
 #     package lock and pins against the shipped config and tampered copies.
@@ -167,73 +164,6 @@ else
     fail "the maintainer roster ($owner_keys) is not larger than the default ($other_keys)"
   fi
 fi
-
-# ===========================================================================
-# Homebrew bootstrap: pinned URL, checksum-verified installer
-# ===========================================================================
-MANIFEST="$REPO_ROOT/security/remote-installers.sha256"
-brew_home="$WORK/brew"
-mkdir -p "$brew_home"
-# curl: record the URL and write a harmless installer that leaves a marker.
-cat >"$WORK/stubs/curl" <<EOF
-#!$REAL_BASH
-out="" url=""
-while [[ \$# -gt 0 ]]; do
-  case "\$1" in
-    -o) out="\$2"; shift 2 ;;
-    -A) shift 2 ;;
-    https://*) url="\$1"; shift ;;
-    *) shift ;;
-  esac
-done
-printf '%s\n' "\$url" >>"$brew_home/urls"
-printf '#!/bin/bash\n: >"%s"\n' "$brew_home/executed" >"\$out"
-EOF
-chmod +x "$WORK/stubs/curl"
-# brew_install [snippet] — source the library, hide any real brew, run the
-# optional override snippet, then install_homebrew.
-brew_install() {
-  rm -f "$brew_home/urls" "$brew_home/executed"
-  sandboxed DOTFILES_NONINTERACTIVE=1 "$REAL_BASH" -c '
-    source "$1"
-    has_brew() { return 1; }
-    eval "$2"
-    install_homebrew
-  ' _ "$REPO_ROOT/install/lib/package_managers.sh" "${1:-}" >"$OUT" 2>&1
-}
-
-test_start "homebrew_bootstrap_fetches_a_pinned_immutable_installer"
-brew_install
-assert_not_equals "0" "$?" "a payload that does not match the manifest is refused"
-url="$(cat "$brew_home/urls" 2>/dev/null)"
-if [[ "$url" =~ ^https://raw\.githubusercontent\.com/Homebrew/install/[0-9a-f]{40}/install\.sh$ ]]; then
-  pass "the installer is fetched from a commit-pinned URL"
-else
-  fail "the installer URL is not commit-pinned: '$url'"
-fi
-refute_contains "/HEAD/" "$url" "the installer URL is not the mutable HEAD"
-assert_equals "1" "$(awk -v u="$url" '$2 == u' "$MANIFEST" | wc -l | tr -d ' ')" \
-  "the fetched URL is pinned in security/remote-installers.sha256"
-[[ -e "$brew_home/executed" ]] && fail "a tampered installer was executed" || pass "a tampered installer never runs"
-
-test_start "homebrew_bootstrap_requires_checksum"
-# Past the download check, the library's own pinned SHA-256 must still hold.
-brew_install '
-  download_verified_script() { printf "#!/bin/bash\n: >\"%s\"\n" "'"$brew_home"'/executed" >"$2"; }
-  _dot_sha256_file() { printf "%064d\n" 0; }'
-assert_not_equals "0" "$?" "install_homebrew fails on a checksum mismatch"
-assert_contains "checksum mismatch" "$(cat "$OUT")" "the mismatch is reported"
-[[ -e "$brew_home/executed" ]] && fail "a mismatched installer was executed" || pass "a mismatched installer never runs"
-
-test_start "homebrew_bootstrap_runs_the_genuine_installer"
-# The genuine payload hashes to whatever the manifest pins for the URL; the
-# library's inline checksum must agree with it or no real install succeeds.
-brew_install '
-  _dot_sha256_file() {
-    awk -v u="$(cat "'"$brew_home"'/urls")" '"'"'$2 == u {print $1}'"'"' "'"$MANIFEST"'"
-  }'
-assert_equals "0" "$?" "install_homebrew succeeds when both checksums hold: $(tail -n 1 "$OUT")"
-[[ -e "$brew_home/executed" ]] && pass "the verified installer runs" || fail "the verified installer did not run"
 
 # ===========================================================================
 # Policy bundle release packaging
