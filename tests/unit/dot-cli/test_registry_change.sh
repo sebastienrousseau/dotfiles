@@ -140,6 +140,7 @@ publish tool=1.1.0
 sandbox_dot cli update --yes
 assert_equals "0" "$RC" "every module is updated"
 assert_contains "from v1.0.0 to v1.1.0" "$OUT" "it says what it did"
+assert_not_contains "could not delete" "$OUT$ERR" "and of nothing left over"
 assert_equals "two two mine 1.1.0" \
   "$(cat "$SANDBOX_HOME/.local/bin/dot-tool") $(cat "$SANDBOX_HOME/.local/share/tool/new") $(cat "$SANDBOX_HOME/.config/tool.conf") $(installed tool)" \
   "new files, the edited configuration kept, the new record"
@@ -178,20 +179,27 @@ EOF
     if [[ "$RC" == 0 ]]; then
       [[ "$(installed tool) $(cat "$SANDBOX_HOME/.local/bin/dot-tool") $(ls "$SANDBOX_HOME/.local/share/tool")" == "1.2.0 three newer" ]] ||
         wrong+="$command $nth: exit 0 without the new version"$'\n'
-      rm -rf "${SANDBOX_HOME:?}"
-      cp -R "$WORK/home.before" "$SANDBOX_HOME"
     else
       undone=$((undone + 1))
       # 75: the lock of a run that has ended could not be cleared, so none began
-      [[ ("$RC" == 1 || "$RC" == 75) && "$(state)" == "$before" ]] ||
+      [[ ("$RC" == 1 || "$RC" == 75) && "$(state)" == "$before" && "$OUT" != *"✓    Updated"* ]] ||
         wrong+="$command $nth: exit $RC, and the old version is not whole"$'\n'
     fi
+    # As it was, the cached index too, so that the Nth call stays the same one.
+    rm -rf "${SANDBOX_HOME:?}"
+    cp -R "$WORK/home.before" "$SANDBOX_HOME"
     [[ "$left" == 0 ]] || break
   done
   sandbox_unstub "$command"
 done
 assert_equals "" "$wrong" "old or new, never between"
 assert_true "[[ $undone -ge 15 ]]" "$undone steps were made to fail"
+cp "$STUBS/chezmoi" "$WORK/chezmoi"
+sandbox_stub chezmoi </dev/null
+fails "chezmoi says it is done and wrote nothing" "is back as it was"
+cp "$WORK/chezmoi" "$STUBS/chezmoi"
+sandbox_dot cli update tool
+assert_contains "Kept as you edited it" "$(grep -F "$SANDBOX_HOME/.config/tool.conf" <<<"$OUT")" "a preview names the file that is kept"
 
 test_start "remove"
 module other dot_local/share/tool/new=two dot_local/share/other=two

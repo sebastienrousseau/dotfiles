@@ -100,6 +100,9 @@ taken config diff --any
 RC=0
 (_dot_check_options "cli hook run" --any) || RC=$?
 assert_equals "0" "$RC" "and that is no failure"
+RC=0
+(_dot_check_options "shell alias export" -- -x) || RC=$?
+assert_equals "0" "$RC" "nor is what follows two dashes"
 refused "agent run" --any agent run --any claude
 
 test_start "values_and_what_follows_two_dashes_are_not_options"

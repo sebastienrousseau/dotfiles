@@ -144,6 +144,9 @@ EXPECTED
     printf '%b\n' "  ${RED}✗${NC} $CURRENT_TEST$_missing"
     sed 's/^/      /' "$CALLS"
   fi
+
+  test_start "apply_for_${profile}_restarts_each_program_once"
+  assert_equals "killall Finder,killall Dock" "$(grep killall "$CALLS" | paste -sd, -)" "after its last setting"
 done
 
 echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"

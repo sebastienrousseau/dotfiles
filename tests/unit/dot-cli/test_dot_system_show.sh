@@ -78,6 +78,7 @@ printf '4096\t87380\t16777216\n' >"$PROC/sys/net/ipv4/tcp_rmem"
 sandbox_dot system settings show --json
 assert_equals "0" "$RC" "exit 0"
 assert_equals "valid" "$(sandbox_valid system-settings.v1.schema.json)" "valid"
+assert_equals "linux laptop" "$(field '"\(.platform) \(.profile)"')" "for this system and profile"
 assert_equals "10 10 applied|99 15 differs|4096 87380 16777216 4096 87380 16777216 applied|null 2097152 unknown" \
   "$(setting vm.swappiness)|$(setting vm.dirty_ratio)|$(setting net.ipv4.tcp_rmem)|$(setting fs.file-max)" "applied, differs and unknown"
 sandbox_dot system settings show

@@ -140,6 +140,17 @@ for profile in laptop desktop server; do
 done
 out_has "vm.swappiness" "memory settings applied"
 out_has "net.ipv4.tcp_syncookies" "security settings applied"
+assert_equals "File system,Memory,Network,Security" \
+  "$(grep -oE '(File system|Memory|Network|Security) settings' "$OUTF" | sed 's/ settings//' | paste -sd, -)" "each group under one heading"
+
+test_start "tuning_keeps_the_settings_for_the_next_boot"
+mkdir -p "$DOTFILES_COV_TMPDIR/keep"
+printf '#!/bin/sh\n[ "$1" != tee ] || cat >"%s"\n' "$DOTFILES_COV_TMPDIR/kept.conf" >"$DOTFILES_COV_TMPDIR/keep/sudo"
+chmod +x "${DOTFILES_COV_TMPDIR:?}/keep/sudo"
+run env PATH="$DOTFILES_COV_TMPDIR/keep:$PATH" DOTFILES_TUNING=1 DOTFILES_PROFILE=server bash "$TUNING"
+assert_equals "# File system,# Memory,# Network,# Security" \
+  "$(grep -E '^# (File|Mem|Net|Sec)' "$DOTFILES_COV_TMPDIR/kept.conf" | paste -sd, -)" "each group once"
+assert_equals "vm.swappiness = 1" "$(grep swappiness "$DOTFILES_COV_TMPDIR/kept.conf")" "with the profile's value"
 
 test_start "tuning_skips_sysctl_without_sudo"
 NOSUDO="$DOTFILES_COV_TMPDIR/nosudo"
