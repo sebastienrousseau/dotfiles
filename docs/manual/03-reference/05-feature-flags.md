@@ -89,7 +89,7 @@ Requires: macOS and Homebrew, which `--provision` installs.
 
 ### `rust_dev_tools`: Rust Development Tools
 
-When `true`, `install.sh --provision` (and the next `chezmoi apply`) also builds cargo-edit, cargo-watch, cargo-audit, cargo-outdated, cargo-expand, cargo-nextest and cargo-deny with `cargo install --locked` at the versions pinned in `[rust_tools]`. They compile from source, about 16 minutes on a CI runner, so a fresh install leaves them out. stylua (the Lua lint) and cargo-update (`dot update --globals`) are installed either way. Turning the flag on changes the provisioning script, so the next apply runs it; turning it off removes nothing.
+When `true`, `install.sh --provision` (and the next `chezmoi apply`) also builds cargo-edit, cargo-watch, cargo-audit, cargo-outdated, cargo-expand, cargo-nextest and cargo-deny with `cargo install --locked` at the versions pinned in `[rust_tools]`. They compile from source, about 16 minutes on a CI runner, so a fresh install leaves them out. No other Rust tool is compiled. Turning the flag on changes the provisioning script, so the next apply runs it; turning it off removes nothing.
 
 Requires: rustup, which `--provision` installs.
 

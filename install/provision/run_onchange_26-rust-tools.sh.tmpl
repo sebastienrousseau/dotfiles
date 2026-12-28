@@ -153,13 +153,6 @@ install_cargo_tool() {
   cargo install --locked --version "$version" "$package" || log_warn "Failed to install ${tool}"
 }
 
-# The cargo tools the dotfiles themselves use: stylua (the Lua formatter the
-# Neovim config and the lint use) and cargo-update (`dot update --globals`
-# upgrades Cargo packages with it; `dot doctor` checks it).
-log_info "Installing cargo tools..."
-install_cargo_tool "stylua" "stylua" {{ index .rust_tools "stylua" | quote }}
-install_cargo_tool "cargo-install-update" "cargo-update" {{ index .rust_tools "cargo-update" | quote }}
-
 # Rust development tools, compiled from source (about 16 minutes on a CI
 # runner, most of a fresh install), so opt-in: features.rust_dev_tools in
 # the per-host chezmoi config. Turning it on changes this script, so the

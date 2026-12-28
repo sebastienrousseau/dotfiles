@@ -30,13 +30,20 @@ install_node() {
   fi
 }
 
+# new_venv <venv>: on Python 3.14 when uv can have it. Left to itself uv takes
+# the newest Python, and with no wheel for it yet pydantic-core was compiled,
+# for 102 s. Any other Python still works.
+new_venv() {
+  uv venv --quiet --python 3.14 "$1" 2>/dev/null || uv venv --quiet "$1"
+}
+
 # venv_install <venv> <requirements> [uv flag…]: a fresh venv, every wheel
 # hash-checked.
 venv_install() {
   local venv="$1" req="$2"
   shift 2
   rm -rf "$venv"
-  uv venv --quiet "$venv" &&
+  new_venv "$venv" &&
     uv pip install --python "$venv/bin/python" --require-hashes -r "$req" "$@"
 }
 

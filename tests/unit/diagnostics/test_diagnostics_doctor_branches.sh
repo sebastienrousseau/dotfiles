@@ -212,7 +212,7 @@ _zsh "1 1"
 _tool fish starship nu rg bat fzf zoxide atuin yazi zellij \
   pueue pueued wasmtime nix sops age \
   claude copilot kimi agy sgpt ollama opencode aider \
-  cargo-install-update mise direnv pyenv fnm kubectl pwsh \
+  mise direnv pyenv fnm kubectl pwsh \
   sw_vers sysctl vm_stat system_profiler brew
 _bench 10
 _shim chezmoi <<EOF
@@ -313,7 +313,7 @@ _expect "s1_all_probes_ok" \
   "[OK] zsh" "[OK] nu" "[OK] bat" "[OK] nix" "[OK] pueue daemon" \
   "[OK] XDG_CONFIG_HOME" "[OK] PIPX_HOME" "[OK] chezmoi" "[OK] .zshrc" \
   "[OK] dot" "[OK] state layout" "[OK] agent hooks" "no agent configured" "[OK] audit bypass" "[OK] history_filter" "[OK] antigravity wrapper" \
-  "[OK] fish_plugins" "[OK] cargo-install-update" "[OK] symlinks" \
+  "[OK] fish_plugins" "[OK] symlinks" \
   "[OK] portability" "[OK] shell caches" "[OK] uncached slow-init tools" \
   "[OK] .zcompdump" "[OK] PATH length" "[OK] shell coverage" "[OK] zsh hooks" \
   "[OK] startup latency" "[OK] perf baseline" "[OK] perf top-tools" \
@@ -434,7 +434,7 @@ _expect "s2_environment_and_state" \
   "[WARN] agent hooks" "not wired for codex; run dot cli hook install" "[WARN] audit bypass" "1 push(es) bypassed" \
   "[WARN] history_filter" "1 patterns" \
   "[WARN] antigravity wrapper" "expected ~/.local/bin/antigravity" \
-  "[WARN] fish_plugins" "missing jorgebucaran/fisher" "[WARN] cargo-install-update" \
+  "[WARN] fish_plugins" "missing jorgebucaran/fisher" \
   "[WARN] symlinks" "1 broken: $_HOME_TILDE/.config/dangling" \
   "[WARN] portability" "scan skipped"
 _expect "s2_performance_warnings" \
@@ -455,7 +455,7 @@ _uname Linux
 _zsh "1 1"
 _tool fish nushell rg bat fzf zoxide atuin yazi zellij pueue wasmtime nix \
   sops age hyperfine claude copilot kimi agy sgpt ollama opencode aider \
-  cargo-install-update mise xrandr rpm
+  mise xrandr rpm
 _bench 9999
 _linux_os_release
 mkdir -p "$S_HOME/proc" "$S_HOME/sys" "$S_HOME/.config/atuin" "$S_HOME/.config/zsh" \
@@ -633,7 +633,7 @@ _expect "s5_unknown_os_fallback" \
   "DE: n/a" "[FAIL] zsh" "[WARN] fish" "[FAIL] starship" "[WARN] nu" \
   "[FAIL] rg" "[OK] nix" "optional (not installed)" "[FAIL] age" "[INFO] claude optional (not installed)" \
   "[FAIL] chezmoi" "[FAIL] .zshrc" "[FAIL] dot" "[WARN] antigravity" \
-  "[FAIL] fish_plugins" "[OK] cargo-install-update" "not needed (cargo not installed)" \
+  "[FAIL] fish_plugins" \
   "[OK] symlinks" "[WARN] portability" "[OK] shell caches" "[OK] PATH length" \
   "[WARN] hyperfine" "[WARN] agent hooks" "jq is needed to check them" \
   "Run 'dot doctor fix' to repair."

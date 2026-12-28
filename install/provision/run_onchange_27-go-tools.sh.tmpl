@@ -17,31 +17,34 @@ fi
 
 log_info "Go tools: starting setup..."
 
-# Install Go tools
+# install_go_tool <binary> <package@version>: its output is printed in one
+# piece once it is done, because several run at once.
 install_go_tool() {
-  local tool="$1"
-  local package="$2"
+  local tool="$1" package="$2" out
   if [[ ! "$package" =~ @v[0-9] ]]; then
     log_warn "Skipping $tool: $package names no exact version"
-    return 0
-  fi
-  if ! command -v "$tool" >/dev/null 2>&1; then
-    log_info "Installing $tool..."
-    go install "$package" || log_warn "Failed to install $tool"
-  else
+  elif command -v "$tool" >/dev/null 2>&1; then
     log_info "$tool already installed"
+  elif out="$(go install "$package" 2>&1)"; then
+    log_info "Installed $tool"
+  else
+    log_warn "Failed to install $tool: $out"
   fi
 }
+export -f log_info log_warn install_go_tool
 
-# Go development tools (gopls, dlv, gofumpt, golangci-lint, goimports,
-# gomodifytags, impl, gotests, goplay), each at the exact version pinned in
-# [go_tools] in .chezmoidata.toml.
+# Go development tools (gopls, dlv, gofumpt, goimports, gomodifytags, impl,
+# gotests, goplay), each at the exact version pinned in [go_tools] in
+# .chezmoidata.toml, three at a time. golangci-lint is mise's.
 log_info "Installing Go development tools..."
-{{ range $bin, $package := .go_tools }}
-install_go_tool {{ $bin | quote }} {{ $package | quote }}
+xargs -n 2 -P 3 bash -c 'install_go_tool "$@"' _ <<'TOOLS'
+{{- range $bin, $package := .go_tools }}
+{{ $bin }} {{ $package }}
 {{- end }}
+TOOLS
 
-# Copy golangci-lint config to home if not exists
+# golangci-lint reads ~/.golangci.yml for a repository with no config of its
+# own. A link, so it follows the deployed file.
 GOLANGCI_CONFIG="${HOME}/.golangci.yml"
 SOURCE_CONFIG="${HOME}/.config/go/golangci.yml"
 if [[ -f "$SOURCE_CONFIG" ]] && [[ ! -f "$GOLANGCI_CONFIG" ]]; then
