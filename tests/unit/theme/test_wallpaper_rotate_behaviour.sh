@@ -55,6 +55,13 @@ rotate --once --dark
 assert_equals 1 "$RC" "exit status"
 assert_equals "No dark wallpapers found in $WALLS" "$OUT" "the mode and the folder are named"
 
+test_start "an_interval_without_a_value_is_an_error"
+for args in "--interval" "--once --interval"; do
+  # shellcheck disable=SC2086 # two arguments
+  rotate $args
+  assert_equals "1 Option --interval needs a number of seconds" "$RC $OUT" "$args"
+done
+
 test_start "gnome_gets_both_pictures_of_a_pair"
 setup sea-light.jpg sea-dark.jpg
 stub gsettings ':'
@@ -65,6 +72,13 @@ assert_equals "$BG picture-uri file://$WALLS/sea-light.jpg
 $BG picture-uri-dark file://$WALLS/sea-dark.jpg
 gsettings set org.gnome.desktop.screensaver picture-uri file://$WALLS/sea-light.jpg
 $BG picture-options zoom" "$(cat "$CALLS")" "light, dark and lock screen"
+
+test_start "the_lock_screen_of_a_pair_follows_the_mode"
+: >"$CALLS"
+rotate --once --dark
+assert_equals "gsettings set org.gnome.desktop.screensaver picture-uri file://$WALLS/sea-dark.jpg" \
+  "$(grep screensaver "$CALLS")" "a dark desktop has a dark lock screen"
+assert_contains "$BG picture-uri file://$WALLS/sea-light.jpg" "$(cat "$CALLS")" "the light picture stays the light one"
 
 test_start "gnome_gets_a_single_picture_for_everything"
 setup sea-dark.jpg
@@ -125,6 +139,22 @@ shown="$(sed -n 's/^feh.*walls.//p' "$CALLS")"
 assert_equals "$(printf '%s\n' "$shown" | uniq)" "$shown" "two in a row are never the same"
 assert_equals "3 2" "$(printf '%s\n' "$shown" | wc -l | tr -d ' ') $(printf '%s\n' "$shown" | sort -u | wc -l | tr -d ' ')" \
   "three pictures shown, from the two there are"
+
+test_start "a_single_picture_for_the_mode_keeps_the_rotation_running"
+setup only-dark.jpg sea-light.jpg
+stub feh ":"
+stub sleep "[[ \$(grep -c '^sleep' '$CALLS') -lt 3 ]]"
+LIMIT=10 rotate --interval 1 --dark
+assert_not_contains "No dark wallpapers found" "$OUT" "the picture on show is not a missing one"
+assert_equals "3" "$(grep -c "^feh --bg-fill $WALLS/only-dark.jpg$" "$CALLS")" "it is shown again each round"
+
+test_start "a_picture_of_the_other_mode_is_no_replacement"
+setup only-dark.jpg
+# The desktop is dark at first, light after the first wait.
+stub gsettings "[[ \$1 != get ]] || { grep -q '^sleep' '$CALLS' && echo light || echo dark; }"
+stub sleep "[[ \$(grep -c '^sleep' '$CALLS') -lt 3 ]]"
+LIMIT=10 rotate --interval 1
+assert_equals "1 No light wallpapers found in $WALLS" "$RC $(printf "%s\n" "$OUT" | tail -1)" "the run ends, naming the mode"
 
 echo ""
 echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"

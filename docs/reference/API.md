@@ -235,7 +235,7 @@ Generated reference for the shell SDK (`lib/dot/`), CLI JSON schemas (`schemas/c
 | `current_theme_family` | the active theme's family, else its name without -dark or -light. |
 | `current_theme_mode` | auto, dark or light: the stored preference, else the name's. |
 | `set_machine_data_value` | Atomically set a quoted key in chezmoi.toml's [data] table, creating the |
-| `write_theme` | check a theme name, then store it as this machine's choice. |
+| `write_theme` | write\_theme `<theme>` [auto\|manual]: store it as this machine's choice. The |
 | `theme_app_value` | Extract a value from [themes.`<name>`.app] section in themes.toml |
 | `theme_value` | Extract a top-level value from [themes.`<name>`] section in themes.toml |
 

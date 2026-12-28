@@ -184,7 +184,7 @@ esac
 exit 0
 SHIM
 
-  # Theme-dependent commands. wallpaper-sync / apply-gnome-theme /
+  # Theme-dependent commands. wallpaper-sync and the
   # iterm2 profile gen run a battery of these and bail when any
   # return non-zero — the shims keep them on the happy path.
   cat >"$tmp/bin/gsettings" <<'SHIM'

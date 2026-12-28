@@ -116,27 +116,11 @@ _record_theme_history() {
   mv "$tmp" "$hist" 2>/dev/null || rm -f "$tmp"
 }
 
-# write_theme: check a theme name, then store it as this machine's choice.
+# write_theme <theme> [auto|manual]: store it as this machine's choice. The
+# name has passed _validate_theme_name: main checks it before the first write.
 write_theme() {
   local new_theme="${1:-}"
   local preference="${2:-manual}"
-  # R5: validate input
-  if [[ -z "$new_theme" ]]; then
-    _err "Invalid" "theme name required"
-    exit 1
-  fi
-  if [[ "$new_theme" =~ [^a-zA-Z0-9_-] ]]; then
-    _err "Invalid" "theme name: $new_theme"
-    exit 1
-  fi
-  # Existence check — catches typos before we regenerate configs against
-  # a nonexistent theme (which would silently apply template fallbacks
-  # and leave the desktop in a mixed state).
-  if [[ -f "$THEMES_FILE" ]] && ! grep -q "^\[themes\.${new_theme}\]$" "$THEMES_FILE"; then
-    _err "Unknown" "theme '$new_theme' — run 'dot theme list' to see available"
-    exit 1
-  fi
-
   local family mode
   family="${new_theme%-dark}"
   [[ "$family" != "$new_theme" ]] || family="${new_theme%-light}"

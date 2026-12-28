@@ -94,7 +94,7 @@ reload_nvim() {
   fi
 
   local count=0
-  local failed=0
+  local failed=0 note=""
   for sock in "${sockets[@]}"; do
     if nvim --server "$sock" --remote-expr "luaeval(\"(function() ${lua_cmd} return 'ok' end)()\")" &>/dev/null; then
       count=$((count + 1))
@@ -105,7 +105,8 @@ reload_nvim() {
 
   if [[ $count -gt 0 ]]; then
     RELOADED+=("nvim")
-    _ok "Neovim" "${nvim_colorscheme} → ${count} instance(s)${failed:+, ${failed} failed}"
+    [[ $failed -eq 0 ]] || note=", ${failed} failed"
+    _ok "Neovim" "${nvim_colorscheme} → ${count} instance(s)${note}"
   else
     _err "Neovim" "all ${failed} instance(s) failed"
   fi

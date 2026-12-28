@@ -368,9 +368,9 @@ _theme_sync_parse() {
 # configs pass --force; scripts that fire `dot theme set X` repeatedly don't
 # pay the ~700 ms tax per call.
 _theme_sync_is_active() {
-  [[ -n "$new_theme" && "$new_theme" == "$prev_theme" &&
-    "$requested_preference" == "$prev_preference" &&
-    "$do_full" == false && "$do_force" == false ]]
+  [[ "$do_full" == false && "$do_force" == false ]] || return 1
+  [[ -n "$new_theme" && "$new_theme" == "$prev_theme" ]] || return 1
+  [[ "$requested_preference" == "$prev_preference" ]]
 }
 
 # _theme_sync_dry_run: print what would change, mutating nothing.
@@ -383,7 +383,7 @@ _theme_sync_dry_run() {
   fi
   _info "Would" "regenerate all installed theme-dependent configs"
   _info "Would" "reload: ghostty tmux niri desktop dms wallpaper browsers nvim"
-  _info "Would" "detected DE: $(bash -c 'raw="${XDG_CURRENT_DESKTOP:-${DESKTOP_SESSION:-}}"; raw="$(printf %s "$raw" | tr "[:upper:]" "[:lower:]")"; case "$raw" in *budgie*) echo budgie;; *cinnamon*) echo cinnamon;; *kde*|*plasma*) echo kde;; *xfce*) echo xfce;; *gnome*) echo gnome;; *) echo unknown;; esac' 2>/dev/null)"
+  _info "Would" "detected DE: $(_detect_linux_de)"
   _ok "Dry-run" "complete — no changes made"
 }
 
@@ -489,10 +489,7 @@ _theme_sync_apply() {
   # earlier "set to $new_theme" line was just noise; we print the
   # canonical active theme regardless of how we got here.
   theme="$(current_theme)"
-  if [[ -z "$theme" ]]; then
-    _err "Theme" "no theme found in $DATA_FILE"
-    exit 1
-  fi
+  _validate_theme_name "$theme" || return 1
   _info "Theme" "$theme"
   echo ""
 

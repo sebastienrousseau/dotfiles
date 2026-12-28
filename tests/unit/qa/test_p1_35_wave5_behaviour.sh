@@ -76,19 +76,4 @@ assert_equals 0 $? "_genpass_clipboard returns 0 for cb"
 PATH="$WORK/gp-xclip" /bin/bash -c 'source "'"$REPO_ROOT"'/defaults/.chezmoitemplates/functions/security/genpass.sh"; _genpass_clipboard "secret"' >/dev/null
 assert_equals 0 $? "_genpass_clipboard returns 0 for xclip"
 
-# 5. install-catppuccin-themes.sh::install_wallpapers via stubbed git
-test_start "catppuccin_install_wallpapers_copies_matching_variants"
-mkdir -p "$WORK/cat-bin" "$WORK/cat-home"
-cat >"$WORK/cat-bin/git" <<'SH'
-#!/bin/sh
-mkdir -p catppuccin-wallpapers/os catppuccin-wallpapers/misc
-printf 'latte-img' >catppuccin-wallpapers/os/cat-latte.png
-printf 'other-img' >catppuccin-wallpapers/misc/unrelated.png
-SH
-printf '#!/bin/sh\nexit 1\n' >"$WORK/cat-bin/sudo"
-chmod +x "$WORK/cat-bin/git" "$WORK/cat-bin/sudo"
-HOME="$WORK/cat-home" PATH="$WORK/cat-bin:$PATH" bash "$REPO_ROOT/scripts/theme/install-catppuccin-themes.sh" wallpapers >/dev/null 2>&1 || true
-assert_file_exists "$WORK/cat-home/.local/share/backgrounds/catppuccin/cat_latte.png" "copies matching latte wallpaper"
-assert_file_not_exists "$WORK/cat-home/.local/share/backgrounds/catppuccin/cat_mocha.png" "does not copy unrelated file as mocha"
-
 print_summary

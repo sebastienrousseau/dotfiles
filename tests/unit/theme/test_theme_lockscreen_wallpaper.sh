@@ -6,12 +6,12 @@
 #
 # org.gnome.desktop.background has picture-uri AND picture-uri-dark, so
 # GNOME picks the right one itself. org.gnome.desktop.screensaver has only
-# picture-uri. Both wallpaper setters passed the *light* wallpaper to it
+# picture-uri. The wallpaper setter passed the *light* wallpaper to it
 # unconditionally, so a user in dark mode locked the screen and got the
 # light image.
 #
 # Asserted behaviourally rather than by grepping for `${dark_wp}`: the
-# scripts have no main-guard, so sourcing them runs them. Instead each
+# script has no main-guard, so sourcing it runs it. Instead its
 # `apply_wallpaper` is extracted and evaluated against a stub `gsettings`
 # that records its arguments — the same extraction trick
 # test_theme_preview_awk.sh uses for the preview awk program, and for the
@@ -62,57 +62,6 @@ _screensaver_uri() {
   grep '^set org.gnome.desktop.screensaver picture-uri ' "$1" |
     tail -1 | awk '{print $NF}'
 }
-
-# ---------------------------------------------------------------- gnome
-# apply_wallpaper with the helpers it calls.
-GNOME_FN=""
-for _fn in theme_mode pick_wallpaper catppuccin_wallpaper set_wallpaper apply_wallpaper; do
-  GNOME_FN+="$(_extract_fn "$_fn" "$REPO_ROOT/scripts/theme/apply-gnome-theme.sh")"$'\n'
-done
-
-test_start "apply_wallpaper was extracted from apply-gnome-theme.sh"
-if [[ "$GNOME_FN" == *"screensaver picture-uri"* ]]; then
-  ((TESTS_PASSED++)) || true
-  printf '%b\n' "  ${GREEN}✓${NC} $CURRENT_TEST"
-else
-  ((TESTS_FAILED++)) || true
-  printf '%b\n' "  ${RED}✗${NC} $CURRENT_TEST: got ${GNOME_FN:-<nothing>}"
-fi
-
-# catppuccin-mocha => dark, catppuccin-latte => light (the script's own
-# case arms), so the theme name is what selects the mode here.
-_run_gnome() {
-  local theme="$1" wpdir="$WORK/gnome-wp"
-  mkdir -p "$wpdir"
-  : >"$wpdir/sample-light.jpg"
-  : >"$wpdir/sample-dark.jpg"
-  GS_LOG="$WORK/gnome-$theme.log" \
-    DOTFILES_WALLPAPER_DIR="$wpdir" \
-    PATH="$WORK/bin:$PATH" \
-    /bin/bash -c '
-      set -uo pipefail
-      log() { :; }
-      warn() { :; }
-      success() { :; }
-      '"$GNOME_FN"'
-      apply_wallpaper "$1"
-    ' _ "$theme" >/dev/null 2>&1
-  _screensaver_uri "$WORK/gnome-$theme.log"
-}
-
-for pair in "catppuccin-mocha:dark" "catppuccin-latte:light"; do
-  theme="${pair%%:*}"
-  want="${pair##*:}"
-  test_start "apply-gnome-theme.sh: ${theme} locks with the ${want} wallpaper"
-  got="$(_run_gnome "$theme")"
-  if [[ "$got" == *"sample-${want}.jpg" ]]; then
-    ((TESTS_PASSED++)) || true
-    printf '%b\n' "  ${GREEN}✓${NC} $CURRENT_TEST"
-  else
-    ((TESTS_FAILED++)) || true
-    printf '%b\n' "  ${RED}✗${NC} $CURRENT_TEST: screensaver got ${got:-<nothing>}"
-  fi
-done
 
 # ------------------------------------------------------------ wallpaper-sync
 # apply_wallpaper hands Linux to _ws_apply_linux, which uses the dms and
