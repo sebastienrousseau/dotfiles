@@ -155,6 +155,35 @@ run "$ROLLBACK" rollback-to 2 --dry-run
 assert_equals "0" "$RC" "the home already is as it was before the apply"
 assert_contains "Nothing to change" "$OUT" "and it says so"
 
+test_start "no_apply_when_a_name_cannot_be_saved"
+EXTRA=()
+new_home
+printf 'x' >"$H/.config/old/deep/two
+lines"
+run "$APPLY"
+assert_not_equals "0" "$RC" "a line break in a name has no place in the list of what was saved"
+assert_contains "cannot save a name with a line break" "$OUT" "which is said"
+assert_file_not_exists "$WORK/applied" "and chezmoi apply never ran"
+assert_equals "0" "$(count)" "and no generation that lacks the file is left"
+
+# A backup's own notes are read back later: a sequence that is no number
+# counts as none, and is never worked out, which could run a command.
+test_start "a_sequence_that_is_no_number_is_not_worked_out"
+new_home
+run "$APPLY"
+root="$(dirname "$(find "$H" -name .backup_meta | head -n 1)")/.."
+for entry in "20200101_000001 -5" "20200101_000000 0" "20190101_000000 x[\$(touch \$HOME/ran)]9"; do
+  mkdir "$root/backup_${entry%% *}"
+  printf 'seq=%s\n' "${entry#* }" >"$root/backup_${entry%% *}/.backup_meta"
+done
+listed="$(HOME="$H" bash -c 'source "$1"; dot_gen_list' _ "$REPO_ROOT/lib/dot/generations.sh" 2>&1 | tail -n 3 | tr '\n' ' ')"
+assert_equals "backup_20200101_000001 backup_20200101_000000 backup_20190101_000000 " "$listed" "they come last, by the time in their names"
+printf ' M .bashrc\n' >"$WORK/status"
+run "$APPLY"
+printf '%s\n' "$STATUS" >"$WORK/status"
+assert_equals "0" "$RC" "the next apply is saved: $OUT"
+assert_file_not_exists "$H/ran" "and nothing in the notes was run"
+
 test_start "no_apply_when_chezmoi_cannot_say_what_changes"
 EXTRA=(STUB_STATUS_RC=1)
 new_home
