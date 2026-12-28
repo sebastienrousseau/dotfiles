@@ -61,9 +61,8 @@ reload_ghostty() {
   _skip "Ghostty" "config regenerated but no runtime reload target was found"
 }
 
-# Ported from main during the v0.2.520 reconciliation: this branch had no
-# kitty reload at all, so a theme change left running kitty windows on the
-# old palette until they were restarted.
+# Without this a theme change leaves running kitty windows on the old palette
+# until they are restarted.
 reload_kitty() {
   # kitty reloads its config (colours included) live on SIGUSR1 — applied to
   # every OS window, no remote-control socket required.

@@ -244,7 +244,7 @@ Generated reference for the shell SDK (`lib/dot/`), CLI JSON schemas (`schemas/c
 | Function | Summary |
 | --- | --- |
 | `reload_ghostty` | reload Ghostty over DBus, else with SIGUSR2. |
-| `reload_kitty` | Ported from main during the v0.2.520 reconciliation: this branch had no |
+| `reload_kitty` | Without this a theme change leaves running kitty windows on the old palette |
 | `reload_tmux` | source tmux's config and redraw every client. |
 
 ### `lib/dot/theme-transaction.sh`

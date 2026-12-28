@@ -614,8 +614,22 @@ ui_dot_banner() {
   ui_product_banner "Dot • $section"
 }
 
-# The step-runner and the tables, beside this file.
-# shellcheck source=lib/dot/ui-steps.sh
-source "${BASH_SOURCE[0]%/*}/ui-steps.sh"
-# shellcheck source=lib/dot/ui-table.sh
-source "${BASH_SOURCE[0]%/*}/ui-table.sh"
+# The step-runner and the tables, beside this file, loaded on first use: most
+# commands show neither, and reading them cost each start 4% of its work. Each
+# stand-in sources the file, which replaces it, then calls the real one. An
+# absolute path: the caller may have changed directory by then.
+_UI_LIB_DIR="${BASH_SOURCE[0]%/*}"
+[[ "$_UI_LIB_DIR" == /* ]] || _UI_LIB_DIR="$PWD/$_UI_LIB_DIR"
+_ui_load_later() {
+  local file="$1" fn
+  shift
+  for fn in "$@"; do
+    eval "$fn() {
+      source \"\$_UI_LIB_DIR/$file\"
+      $fn \"\$@\"
+    }"
+  done
+}
+_ui_load_later ui-steps.sh ui_steps_begin ui_step ui_step_progress ui_step_wait ui_steps_end
+_ui_load_later ui-table.sh ui_table_header ui_table_row ui_table_sep ui_table_begin ui_table_add ui_table_end
+unset -f _ui_load_later

@@ -99,6 +99,8 @@ _dot_record() {
   _REC=""
   [[ "$2" =~ ^[a-z][a-z\ -]*$ ]] || return 1
   _dot_table_load
+  # Bytes will do: in UTF-8 bash converts the whole table for each search.
+  local LC_ALL=C
   local re=$'\n'"$1\\|$2\\|([^"$'\n'"]*)"
   [[ "$_DOT_TABLE" =~ $re ]] || return 1
   _REC="${BASH_REMATCH[1]}"

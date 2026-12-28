@@ -139,7 +139,7 @@ _fail() {
 # in_ui <bash snippet> — source ui.sh fresh in a child bash and run the
 # snippet; stdout is captured, xtrace (stderr) is passed through.
 in_ui() {
-  bash -c "set +e; source '$SCRIPT_FILE'; $1"
+  bash -c "set +e; source '$SCRIPT_FILE'; source '${SCRIPT_FILE%.sh}-steps.sh'; $1"
 }
 
 # tty_run <bash snippet> [stdin-text] — run the snippet with stdout AND
