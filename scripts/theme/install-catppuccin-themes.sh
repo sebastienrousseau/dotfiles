@@ -30,6 +30,7 @@ set -euo pipefail
 THEME_DIR="$HOME/.themes"
 ICON_DIR="$HOME/.icons"
 TEMP_DIR="$(umask 077 && mktemp -d)"
+WALLPAPER_DIR="" # set by install_wallpapers, shown by show_summary
 
 # Colors for output (respect NO_COLOR: https://no-color.org)
 if [[ -z "${NO_COLOR:-}" ]] && [[ -t 1 ]]; then
@@ -211,8 +212,7 @@ _copy_variant_wallpapers() {
 
 install_wallpapers() {
   log "Installing Catppuccin wallpapers..."
-  local wallpaper_dir
-  wallpaper_dir="$(_resolve_wallpaper_dir)"
+  WALLPAPER_DIR="$(_resolve_wallpaper_dir)"
 
   cd "$TEMP_DIR" || return 1
   if [ ! -d "catppuccin-wallpapers" ]; then
@@ -222,8 +222,8 @@ install_wallpapers() {
   fi
 
   cd catppuccin-wallpapers || return 1
-  _copy_variant_wallpapers "$wallpaper_dir"
-  success "Installed Catppuccin wallpapers to $wallpaper_dir"
+  _copy_variant_wallpapers "$WALLPAPER_DIR"
+  success "Installed Catppuccin wallpapers to $WALLPAPER_DIR"
 }
 
 # Function to apply GTK theme refresh
@@ -259,7 +259,7 @@ show_summary() {
   echo "Installed themes are now available in:"
   echo "  GTK Themes: $THEME_DIR"
   echo "  Icon Themes: $ICON_DIR"
-  echo "  Wallpapers: $wallpaper_dir"
+  echo "  Wallpapers: $WALLPAPER_DIR"
   echo ""
   echo "To apply themes:"
   echo "  1. Use GNOME Tweaks or Extensions app"

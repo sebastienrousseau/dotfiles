@@ -83,13 +83,15 @@ assert_equals "" "$(calls git)" "nothing is downloaded"
 test_start "install_everything_puts_each_part_in_place"
 reset
 run "$INSTALL" install
+assert_equals 0 "$RC" "exit status"
 for d in .themes/Catppuccin-Latte-Standard-Blue-Light .themes/Catppuccin-Mocha-Standard-Blue-Dark \
   .themes/Catppuccin-Mocha .icons/Papirus-Dark; do
   assert_dir_exists "$H/$d" "$d"
 done
 assert_equals "mocha" "$(cat "$H/.local/share/backgrounds/catppuccin/cat_mocha.png")" "the wallpaper, by its flavour"
 assert_contains "Theme Catppuccin-Frappe-Standard-Blue-Dark not found in repository" "$OUT" "a part the repository lacks is named"
-assert_contains "=== Installation Summary ===" "$OUT" "a summary ends it"
+assert_contains "Wallpapers: $H/.local/share/backgrounds/catppuccin" "$OUT" "the summary says where they are"
+assert_contains "Catppuccin theme installation completed!" "$OUT" "and the end is reached"
 
 test_start "install_gtk_and_icons_refresh_the_icon_cache"
 reset
@@ -227,6 +229,8 @@ rm -r "${WORK:?}/home/.themes"
 run "$APPLY" catppuccin-mocha
 assert_contains "Catppuccin themes not found. Installing them first" "$OUT" "it says so"
 assert_dir_exists "$H/.themes/Catppuccin-Mocha-Standard-Blue-Dark" "and installs them"
+assert_equals 0 "$RC" "exit status"
+assert_contains "set org.gnome.desktop.interface gtk-theme Catppuccin-Mocha" "$(calls gsettings)" "then the theme is applied"
 
 test_start "apply_colours_a_terminal_only"
 reset_gnome
