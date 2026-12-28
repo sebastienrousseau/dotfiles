@@ -6,6 +6,7 @@
 //
 //	dot-ai-tui cost [--by agent|host|day|model|session] [--days N] [--json]
 //	dot-ai-tui cost --session ID [--days N] [--json]
+//	dot-ai-tui cost --runs [--days N] [--json]
 //
 // --json prints ai/cost-report.v1 (schemas/cli/ai-cost-report.v1.schema.json);
 // --tsv prints a key<TAB>cost line per group, for dot ai status;
@@ -26,12 +27,12 @@ import (
 
 const costReportSchema = "ai/cost-report.v1"
 
-const costUsage = "usage: dot ai cost show [--by agent|host|day|model|session] [--session ID] [--days N] [--json]"
+const costUsage = "usage: dot ai cost show [--by agent|host|day|model|session] [--session ID] [--runs] [--days N] [--json]"
 
 type costOpts struct {
 	by, session, spend string
 	days               int
-	json, tsv          bool
+	json, tsv, runs    bool
 }
 
 // costRowJSON: one group of an ai/cost-report.v1 report. InputTokens counts
@@ -60,6 +61,7 @@ type costReportJSON struct {
 	Rows      []costRowJSON `json:"rows"`
 	Total     costRowJSON   `json:"total"`
 	Unpriced  []string      `json:"unpriced_models"`
+	Runs      *runsJSON     `json:"runs,omitempty"`
 }
 
 // costFlags: the flags that take a value, and what each sets.
@@ -86,6 +88,8 @@ func parseCostArgs(args []string) (costOpts, error) {
 			o.json = true
 		case a == "--tsv":
 			o.tsv = true
+		case a == "--runs":
+			o.runs = true
 		case costFlags[a] != nil && i+1 < len(args):
 			i++
 			if !costFlags[a](&o, args[i]) {
@@ -115,6 +119,10 @@ func costReport(rt costRoots, now time.Time, loc *time.Location, host string, ar
 		return err
 	}
 	from := now.In(loc).AddDate(0, 0, 1-o.days).Format("2006-01-02")
+	if o.runs && !o.json {
+		printRuns(out, readRuns(rt.runlog, from, loc), o.days)
+		return nil
+	}
 	ix := loadCostIndex(rt, now, o.days+1, loc)
 	_ = ix.save(rt.cache)
 	sessions := append(ix.sessions(), runLogSessions(rt.runlog, from, loc)...)
@@ -132,6 +140,7 @@ func costReport(rt costRoots, now time.Time, loc *time.Location, host string, ar
 		sessions, rep.Session, rep.Agent = []*sessionCost{sc}, sc.Session, sc.Agent
 	}
 	groupCost(&rep, sessions, from)
+	rep.Runs = o.runsReport(rt.runlog, from, loc)
 	if o.tsv {
 		for _, r := range rep.Rows {
 			fmt.Fprintf(out, "%s\t%.6f\n", oneLine(r.Key), r.CostUSD)
@@ -257,10 +266,7 @@ func sortRows(by string, rows []costRowJSON) {
 }
 
 func printCost(out io.Writer, rep costReportJSON) {
-	span := fmt.Sprintf("last %d days", rep.Days)
-	if rep.Days == 1 {
-		span = "last 1 day"
-	}
+	span := span(rep.Days)
 	if len(rep.Rows) == 0 {
 		fmt.Fprintf(out, "No agent usage in the %s.\n", span)
 		return

@@ -313,7 +313,9 @@ flag|ai check|on||host|Run the check on a host in fleet.toml
 pass|ai ask|words||
 flag|ai cost show|by||group|Group by agent, host, day, model or session (default agent)
 flag|ai cost show|session||id|One session (an id or a unique prefix), by model
+flag|ai cost show|runs|||How the logged runs went, and the latest that failed
 flag|ai cost show|days||n|Today and the days before it (default 30)
+flag|ai cost show|since||n|The same as --days
 flag|ai cost show|json|||Print the report as JSON
 flag|ai gateway show|json|||Print the usage report as JSON
 flag|ai gateway export|output|o|file|Write here (default standard output)
@@ -421,6 +423,12 @@ flag|fleet apply|cmd||command|Run this command instead of an update
 flag|fleet apply|jobs|j|n|How many hosts at once
 flag|fleet apply|dry-run|n||Print the plan and connect to no host
 flag|fleet apply|verify-hosts|||Refuse a host whose key is not known
+flag|fleet push|agents|||Also install agents, AI policy and hooks on each host
+flag|fleet push|host||name|Only this host (can be repeated)
+flag|fleet push|cmd||command|Run this command instead of an update
+flag|fleet push|jobs|j|n|How many hosts at once
+flag|fleet push|dry-run|n||Print the plan and connect to no host
+flag|fleet push|verify-hosts|||Refuse a host whose key is not known
 flag|fleet drift show|agents|||Each host's agent versions, hooks and AI policy
 flag|fleet posture show|json|j||Print the report as JSON
 flag|fleet posture export|output|o|file|Write it to a file (default stdout)
@@ -434,6 +442,7 @@ flag|mcp check|json|j||Print a JSON summary
 flag|mcp check|tools|t||Compare each server's tools with the approved ones
 pass|mcp serve|options||
 opt|mcp|check||
+flag|secret show|raw|||Only the value, with nothing around it
 pass|secret set|words||
 flag|secret export|shell||name|Print it in this shell's syntax
 flag|secret cert new|ttl||time|How long the certificate is valid

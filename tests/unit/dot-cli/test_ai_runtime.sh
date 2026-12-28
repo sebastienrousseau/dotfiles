@@ -142,8 +142,8 @@ ai hc start --bg --name
 assert_equals "1" "$RC" "--name needs a value"
 assert_contains "Usage" "$OUT" "and gets the usage"
 ai hc start --bg --frob claude
-assert_equals "1" "$RC" "an unknown option"
-assert_contains "Usage" "$OUT" "and gets the usage, not taken for an agent"
+assert_equals "64" "$RC" "an unknown option"
+assert_contains "unknown option '--frob'" "$OUT" "is named, not taken for an agent"
 FAIL_HC=1 ai hc wait rev
 assert_equals "1" "$RC" "an hc wait that fails is an error"
 OUT="$(env -u DOT_RUNTIME HOME="$WORK/home" PATH="/usr/bin:/bin" DOT_HC=/nonexistent DOT_TMUX=/nonexistent \

@@ -149,7 +149,7 @@ test_fm_env_emit_bad_format() {
 test_fm_env_emit_bad_flag() {
   test_start "fm_env_emit_bad_flag"
   fm_run tool export --zzz-not-a-flag
-  fm_expect_rc 1
+  fm_expect_rc 64
   test_start "fm_env_emit_bad_flag_message"
   fm_expect_any "unknown flag" "zzz-not-a-flag"
 }

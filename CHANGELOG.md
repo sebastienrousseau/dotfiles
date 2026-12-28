@@ -11,6 +11,7 @@ This file documents all notable changes to this project. The format follows [Kee
 - `dot doctor rollback` undoes any full apply, whichever command ran it: the files it changed, their modes and symlinks come back, the ones it created go, and each is checked. Packages and `run_` scripts are not undone. An apply stops when it cannot save what it is about to change.
 - `--sandbox` on `dot ai run`, `dot ai start` and `dot agent run` keeps an agent to its workspace, away from your credentials (bubblewrap on Linux, sandbox-exec on macOS); `--no-network` cuts the network. It is off unless you choose it.
 - `dot fleet posture` reports six controls of a machine as pass, fail or unknown, signed with your git SSH key, and verifies such a report.
+- `dot ai cost show --runs` says how the runs in the run log went, per agent: failures, timeouts, files changed and time, with the latest that failed. It replaces the /vibe skill's Python script.
 - `dot ai gateway export` turns the gateway's usage log into OpenTelemetry spans, without prompts or answers.
 - `dot ai install native` installs only the agents that have an installer of their own.
 - `docs/AI.md` lists the hosts that `dot ai` contacts, and a test holds the code to the list.
@@ -55,6 +56,7 @@ This file documents all notable changes to this project. The format follows [Kee
 ### Fixed
 
 - Every command refuses an option it does not have, before it does anything, and says so with exit code 64. 69 commands used to ignore one: a mistyped `--dry-run` then did what it was meant to preview. `dot config update` and `dot tool remove` now do the dry run.
+- `dot fleet push user@host --dry-run` sent your files: with a host named, no option was read. It now refuses and sends nothing.
 - A release cannot be made with a malformed list of its components (SBOM); the weekly check of the published release reads both lists too.
 - Two commands can no longer hold the same lock when a third takes over a dead holder's.
 - `dot secret export` prints values that zsh and sh read back exactly, a leading `=` included.

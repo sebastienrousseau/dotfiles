@@ -114,8 +114,8 @@ dispatch "$THEME" wallpaper set sync --dry-run >/dev/null
 assert_file_contains "$OUT" "dispatched scripts/theme/wallpaper-sync.sh --dry-run" "explicit sync forwards flags"
 
 test_start "theme_wallpaper_set_rotate_routes_to_the_rotator"
-dispatch "$THEME" wallpaper set rotate --next >/dev/null
-assert_file_contains "$OUT" "dispatched scripts/theme/wallpaper-rotate.sh --next" "rotate routes to wallpaper-rotate.sh"
+dispatch "$THEME" wallpaper set rotate --once >/dev/null
+assert_file_contains "$OUT" "dispatched scripts/theme/wallpaper-rotate.sh --once" "rotate routes to wallpaper-rotate.sh"
 
 test_start "theme_wallpaper_set_unknown_argument_falls_back_to_sync"
 dispatch "$THEME" wallpaper set somefile.heic >/dev/null

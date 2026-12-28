@@ -678,7 +678,7 @@ test_fm_restore_usage() {
   # A usage error exits 64 with the usage on stderr (dot_usage_error, v0.2.548).
   fm_expect_rc 64
   test_start "fm_restore_usage_unknown_message"
-  fm_expect_stderr "Usage: dot doctor restore [OPTIONS]"
+  fm_expect_stderr "unknown option '--zzz-not-an-option' for 'dot doctor restore'"
 }
 
 test_fm_env_dotfiles_dir() {

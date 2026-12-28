@@ -8,3 +8,5 @@
 # standards-sync moved to mise (pipx:standards-sync, from PyPI) in 0.2.554;
 # the copy dot_local/bin installed would shadow it on PATH, so it goes.
 .local/bin/standards-sync
+# `dot ai cost show --runs` took its place in 0.2.577.
+.claude/skills/vibe/tools/delegate-report

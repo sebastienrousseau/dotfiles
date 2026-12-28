@@ -188,9 +188,18 @@ value = "id"
 summary = "One session (an id or a unique prefix), by model"
 
 [[commands.flags]]
+long = "runs"
+summary = "How the logged runs went, and the latest that failed"
+
+[[commands.flags]]
 long = "days"
 value = "n"
 summary = "Today and the days before it (default 30)"
+
+[[commands.flags]]
+long = "since"
+value = "n"
+summary = "The same as --days"
 
 [[commands.flags]]
 long = "json"

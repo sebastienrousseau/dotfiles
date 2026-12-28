@@ -27,6 +27,12 @@ flag|fleet apply|cmd||command|Run this command instead of an update
 flag|fleet apply|jobs|j|n|How many hosts at once
 flag|fleet apply|dry-run|n||Print the plan and connect to no host
 flag|fleet apply|verify-hosts|||Refuse a host whose key is not known
+flag|fleet push|agents|||Also install agents, AI policy and hooks on each host
+flag|fleet push|host||name|Only this host (can be repeated)
+flag|fleet push|cmd||command|Run this command instead of an update
+flag|fleet push|jobs|j|n|How many hosts at once
+flag|fleet push|dry-run|n||Print the plan and connect to no host
+flag|fleet push|verify-hosts|||Refuse a host whose key is not known
 flag|fleet drift show|agents|||Each host's agent versions, hooks and AI policy
 flag|fleet posture show|json|j||Print the report as JSON
 flag|fleet posture export|output|o|file|Write it to a file (default stdout)

@@ -207,12 +207,13 @@ These tools are not installed for you. Install what you want with `dot ai instal
 dot ai cost show                    # last 30 days, by agent
 dot ai cost show --by day --days 7  # or by host, model, session
 dot ai cost show --session 3dabe8e1 # one session (an id or a unique prefix), by model
+dot ai cost show --runs             # how the logged runs went, and the latest that failed
 dot ai cost show --json             # ai/cost-report.v1
 ```
 
 Costs are at API list prices: on a subscription they are what the tokens would cost, not a bill. A model with no known price is listed, with its tokens, rather than guessed. Only usage is read, never a prompt or a reply. The first run reads the last 30 days of transcripts (about a second for 200 MB); an index in `~/.cache/dot/ai/cost-index.json` keeps its place, so later runs read only what was appended. The cockpit (`dot-ai-tui`) is needed: `DOTFILES_AI=1 chezmoi apply` builds it.
 
-The run log also feeds the cockpit's recent-runs list, and the /vibe skill's `delegate-report` still reports delegate runs in detail (failures, files changed).
+The run log also feeds the cockpit's recent-runs list. `dot ai cost show --runs` reports it per agent: runs, failures, timeouts, files changed and time.
 
 ## Old command names
 

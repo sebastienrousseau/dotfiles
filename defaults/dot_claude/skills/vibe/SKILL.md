@@ -87,10 +87,8 @@ by `tools/vibe-delegate`. Clear with `/vibe-model-clear`.
 ## Reports
 
 ```
-/vibe-report                # all-time overview
-/vibe-report --since 7      # last 7 days
-/vibe-report --project foo  # one project
-/vibe-report --fails        # only failures + breakdown by failure type
+/vibe-report                # the last 30 days, and the latest failures
+/vibe-report --days 7       # last 7 days
 ```
 
 Reports show: total runs, success rate, tokens delegated, delegate cost,

@@ -64,7 +64,7 @@ test_start "declared_spellings_run_the_entry"
 assert_equals "ran theme/switch.sh current" "$(ran theme show)" "dot theme show is the current theme"
 assert_equals "ran theme/switch.sh list" "$(ran theme list)" "dot theme list"
 assert_equals "ran theme/switch.sh set dracula" "$(ran theme set dracula)" "dot theme set keeps its argument"
-assert_equals "ran theme/wallpaper-rotate.sh --next" "$(ran theme wallpaper set rotate --next)" "dot theme wallpaper set rotate"
+assert_equals "ran theme/wallpaper-rotate.sh --once" "$(ran theme wallpaper set rotate --once)" "dot theme wallpaper set rotate"
 assert_equals "ran fonts/patch-fonts.sh My.ttf" "$(ran theme font install patch My.ttf)" "dot theme font install patch"
 
 test_start "other_words_reach_the_entry"

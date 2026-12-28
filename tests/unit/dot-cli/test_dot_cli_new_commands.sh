@@ -113,8 +113,8 @@ test_start "dot_cli_routes_scorecard_and_score"
 dot doctor score show --json
 assert_equals "0" "$?" "dot doctor score show exits 0"
 assert_contains "ran scripts/diagnostics/scorecard.sh --json" "$(out)" "scorecard runs scorecard.sh"
-dot doctor score -q
-assert_contains "ran scripts/diagnostics/scorecard.sh -q" "$(out)" "score is an alias of scorecard"
+dot doctor score -j
+assert_contains "ran scripts/diagnostics/scorecard.sh -j" "$(out)" "score is an alias of scorecard"
 STUB_RC=3 dot doctor score
 assert_equals "3" "$?" "the scorecard exit status is dot's exit status"
 

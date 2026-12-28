@@ -53,7 +53,9 @@ flag|ai check|on||host|Run the check on a host in fleet.toml
 pass|ai ask|words||
 flag|ai cost show|by||group|Group by agent, host, day, model or session (default agent)
 flag|ai cost show|session||id|One session (an id or a unique prefix), by model
+flag|ai cost show|runs|||How the logged runs went, and the latest that failed
 flag|ai cost show|days||n|Today and the days before it (default 30)
+flag|ai cost show|since||n|The same as --days
 flag|ai cost show|json|||Print the report as JSON
 flag|ai gateway show|json|||Print the usage report as JSON
 flag|ai gateway export|output|o|file|Write here (default standard output)

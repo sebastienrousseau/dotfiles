@@ -544,9 +544,18 @@
        "summary": "One session (an id or a unique prefix), by model"
       },
       {
+       "long": "runs",
+       "summary": "How the logged runs went, and the latest that failed"
+      },
+      {
        "long": "days",
        "value": "n",
        "summary": "Today and the days before it (default 30)"
+      },
+      {
+       "long": "since",
+       "value": "n",
+       "summary": "The same as --days"
       },
       {
        "long": "json",
@@ -1970,7 +1979,38 @@
      "spelling": "fleet push",
      "effect": "write",
      "summary": "Send configuration to a host",
-     "built": true
+     "built": true,
+     "flags": [
+      {
+       "long": "agents",
+       "summary": "Also install agents, AI policy and hooks on each host"
+      },
+      {
+       "long": "host",
+       "value": "name",
+       "summary": "Only this host (can be repeated)"
+      },
+      {
+       "long": "cmd",
+       "value": "command",
+       "summary": "Run this command instead of an update"
+      },
+      {
+       "long": "jobs",
+       "short": "j",
+       "value": "n",
+       "summary": "How many hosts at once"
+      },
+      {
+       "long": "dry-run",
+       "short": "n",
+       "summary": "Print the plan and connect to no host"
+      },
+      {
+       "long": "verify-hosts",
+       "summary": "Refuse a host whose key is not known"
+      }
+     ]
     },
     {
      "spelling": "fleet drift show",
@@ -2186,7 +2226,13 @@
      "spelling": "secret show",
      "effect": "read",
      "summary": "One secret",
-     "built": true
+     "built": true,
+     "flags": [
+      {
+       "long": "raw",
+       "summary": "Only the value, with nothing around it"
+      }
+     ]
     },
     {
      "spelling": "secret set",
