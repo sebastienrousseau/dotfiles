@@ -34,7 +34,7 @@ For SSH signatures, the trust anchor is the signer's public key in `~/.config/gi
 
 ### Verified Chezmoi Installer
 
-When chezmoi is missing and Homebrew is not available, `install.sh` installs it with `tools/ci/install-chezmoi-verified.sh` (or an embedded copy of the same verifier), which:
+When chezmoi is missing, `install.sh` installs it with `tools/ci/install-chezmoi-verified.sh` (or an embedded copy of the same verifier), which:
 
 1. Downloads chezmoi from the upstream release URL
 2. Verifies the SHA256 checksum against a hardcoded, version-pinned value

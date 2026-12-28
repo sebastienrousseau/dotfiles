@@ -107,8 +107,7 @@ under residual risks in the threat model.
 ## Installer and remote-execution controls
 
 - **No unverified download runs.** Where `chezmoi` is missing,
-  `install.sh` installs it with Homebrew when `brew` is present;
-  otherwise it fetches the release tarball through
+  `install.sh` fetches the release tarball through
   `tools/ci/install-chezmoi-verified.sh`, or, when that helper is not
   beside it, an embedded verifier that checks the tarball against a
   pinned SHA-256 (and the upstream checksum file when it can fetch

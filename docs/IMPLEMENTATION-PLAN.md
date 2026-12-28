@@ -65,7 +65,7 @@ v0.2.575 shipped on 2026-12-28. A check of this plan against the code found item
 
 **v0.2.577** closes these: P2.3, P2.14, P2.15, P2.20 and P2.21 are Done and P2.6 is Dropped, each with its evidence in section 7. P1.45 and P2.17 stay Partial, and P1.48 stays Open until the drill is within 5 minutes on both systems.
 
-**Next:** P1.48 on macOS, then a run of P2.17 on a Mac. Waiting for the owner: P1.13, P1.24, P2.1.
+**Next:** P1.48 on macOS, then a run of P2.17 on a Mac. Waiting for the owner: P1.24, P2.1.
 
 ### Status on 2026-12-18
 
@@ -82,7 +82,7 @@ v0.2.571 shipped on 2026-12-18 (35 assets, including signed Go helpers for darwi
 | Baselines | Source-grep 0; complexity 121 shell, 98 Go, 13 Python; 333 `cov_exercise_` files | `tools/ci/*baseline*.txt`; `git grep -l cov_exercise_ -- tests`, 2026-12-18 |
 | README | 367 lines; template passes | `wc -l README.md`; `tests/unit/ci/test_check_readme_template.sh`, 2026-12-18 |
 | Portfolio audit | 21 of 24 static signals (88%). C5.L2 and C7.L2 fail because the tool reads only root-level lockfiles and Repology text; C6.L3 fails on feature powerset | `code-portfolio-compliance/tools/audit_compliance.py --roots dotfiles`, 2026-12-18 |
-| Immutable Releases | Off | `gh api repos/sebastienrousseau/dotfiles/immutable-releases`, 2026-12-18 |
+| Immutable Releases | On since v0.2.576 | `gh api repos/sebastienrousseau/dotfiles/immutable-releases`, 2026-12-28 |
 | Stars, forks | 85, 16 | `gh api repos/sebastienrousseau/dotfiles`, 2026-12-18 |
 
 ### Status on 2026-12-10
@@ -291,7 +291,7 @@ Figures are carried over from plan 4.5 with their original dates; none was re-ch
 | --- | --- | --- | --- |
 | Architecture and Features | 8/10 | Multi-repo extraction deferred post-M6 (D4); dot-top cutover (P2.9) pending | Post-M6 extraction (P2.11–P2.13), dot-top cutover (P2.9) |
 | Performance and Resources | 8/10 | Drill A1 fresh install profiling to <=5 min (P1.48) | Drill A1 5-min budget (P1.48), continuous CI SLO history |
-| Security and Supply Chain | 9/10 | Immutable releases owner toggle (P1.13); live distribution packages (P1.24) | Owner enables immutable releases (P1.13), distro submissions (P1.24) |
+| Security and Supply Chain | 9/10 | Live distribution packages (P1.24) | Distro submissions (P1.24) |
 | Verification and Reliability | 9/10 | Complexity backlog at 121 remaining units (P1.35); 3 nightly core survivors (P1.32, run 50216629236); behavioural floor 97→98% (P1.30) | Complexity backlog to 0 (P1.35), 0 core survivors (P1.32), 98% single lane (P1.30) |
 | Product, DX and Observability | 9/10 | Distribution submissions & Repology badge (P1.24–P1.25); docs warnings-denied on ssg release (P1.41) | Distro submissions (P1.24–P1.25), ssg warning gate (P1.41) |
 
@@ -334,7 +334,7 @@ Figures are carried over from plan 4.5 with their original dates; none was re-ch
 - Installer, `dot system update` and plugin install do not verify Sigstore and SLSA identity fail-closed (F42, P1.17).
 - No pre-built helper binaries, so no per-archive provenance (F25, F26).
 - `supply-chain/` holds only a README (F39); OSV-Scanner does not cover every lockfile (F40).
-- Immutable Releases off (F27); CII Best Practices 5 (F41); KEYS.asc expiry not gated (F43).
+- CII Best Practices 5 (F41); KEYS.asc expiry not gated (F43).
 - No signed agent audit log (F56); no egress test (F57); no `PRIVACY.md` (F59).
 
 **Plan blind spots.** Plan 4.5 scored product security (C14) and repository supply chain (C7) separately at 7 each; both rest on trust for the install path, which caps this category at 8 until P1.17.
@@ -381,7 +381,7 @@ Re-scored by Claude on 2026-12-18 against each category's REPO-STANDARD checklis
 | C1 | Identity and README | 9 | Every checklist item present: badge row (build, registry, docs, Scorecard, licence, toolchain), install, requirements, Quick Start at line 90, when not to use, security, the four documentation links, stability guarantees, minimum-toolchain policy with a distro table; 367 of 450 lines (F13 fixed). Cost: Ubuntu 22.04 floor row not exercised (F14) | Doc Drift: `check-readme-template.py --enforce`, `check-readme-toolchain.py`, `verify-release-versions` |
 | C2 | Documentation | 9 | `docs/` root, manual at doc.dotfiles.io, `DEVELOPMENT.md`, `docs/ARCHITECTURE.md`, ADRs with ADR-019 written (F49), generated API reference `docs/reference/API.md` (F15), migration guides in `docs/migration/` (F16), link check required. Cost: docs build allows warnings (F17) | Doc Drift `make check-drift`; Docs / Link Check, Docs / REUSE lint (required) |
 | C3 | Build and Install UX | 9 | `GNUmakefile` with `PREFIX`, `DESTDIR`, install and uninstall; man pages and completions generated, none tracked; `tools/ci/install-smoke.sh` and `check-install-tree.sh` prove the staged tree; Go helpers pre-built, no longer compiled at apply (F20). Cost: no Windows helper archive | `release-install-smoke.yml`, `install-routes.yml` |
-| C4 | Releases and Pre-built Binaries | 8 | Signed tags checked (P0.3); Keep a Changelog headings (F24 fixed); `release-package-dot.yml` dry-run input; static (`CGO_ENABLED=0`) helpers for linux and darwin on amd64 and arm64 with Sigstore bundles and SLSA attestation; CycloneDX and SPDX SBOMs; npm with OIDC provenance; notes audited nightly. Costs: Immutable Releases off (F27, owner toggle); no Windows helpers | Release workflows, `verify-tag-signature.yml`, `release-notes-audit.yml` |
+| C4 | Releases and Pre-built Binaries | 8 | Signed tags checked (P0.3); Keep a Changelog headings (F24 fixed); `release-package-dot.yml` dry-run input; static (`CGO_ENABLED=0`) helpers for linux and darwin on amd64 and arm64 with Sigstore bundles and SLSA attestation; CycloneDX and SPDX SBOMs; npm with OIDC provenance; notes audited nightly. Immutable Releases on (P1.13). Costs: no Windows helpers | Release workflows, `verify-tag-signature.yml`, `release-notes-audit.yml` |
 | C5 | Packaging and Distribution | 8 | `pkg/{aur,brew,deb,docker,nix,rpm,scoop}`; deb and rpm built from the release archive, installed and removed in CI; AUR checksum set from the release at publish (F33 fixed), `dot-cli-git` 0.2.571-1 live; Homebrew and Scoop published per release; `docs/packaging.md` addressed to maintainers; reproducible archive verified in CI (`check-reproducible-archive.py`); the rpm route lints the built package with `rpmlint --strict` (F91 fixed). Costs: deb and rpm not attached to releases; no nixpkgs, Debian or Fedora submission (F38); Repology badge waits for a second distribution | `install-routes.yml` (deb, rpm, reproducible), `release-distribute-{aur,homebrew,scoop}.yml` |
 | C6 | Quality Gates in CI | 8 | 42 required checks; OS matrix; coverage floors 98% and 96%; ClusterFuzzLite on PRs (`cflite_pr.yml`) and `fuzz.yml`; CLI JSON and contract baselines against the last release; nightly mutation 97.5%. `tools/ci/feature-matrix.py` builds each feature flag in the Reliability Gate (P1.34). Costs: docs warnings not denied (F17); 333 junk-argument files (F3) | Merge Gate, Reliability, Test / Mutation, Lint / Complexity ratchet (required) |
 | C7 | Supply Chain and Security | 9 | `SECURITY.md` with a response SLA; govulncheck, OSV lockfile validation (P1.27), Rust policy in `supply-chain/rust-policy.toml`, Go policy, dependency baseline checked in CI (F39 fixed); actions by SHA, every container base by digest; Scorecard badge, 8.3 at its one-maintainer ceiling (D24); Best Practices passing; `KEYS.asc`; REUSE. Cost: Scorecard under 9 until a second maintainer | OpenSSF Scorecard, CodeQL, govulncheck, Security / * (required) |
@@ -409,7 +409,7 @@ Re-scored by Claude on 2026-12-18 against each category's REPO-STANDARD checklis
 | Scorecard Branch-Protection | 3 (2026-12-09) | 3 without approvals by another person | A second maintainer |
 | Scorecard overall | 8.3 (2026-12-09) | About 8.6 with every other check at 10 | The three rows above |
 | CII Best Practices | 5 (2026-12-09) | Passing needs the owner to fill the form | Owner action (P1.42) |
-| Immutable Releases | Off (2026-12-09) | On once releases are draft-first | Owner toggles it (P1.13) |
+| Immutable Releases | On (2026-12-28) | On once releases are draft-first | Done (P1.13) |
 | Distribution submissions | 0 | The owner sends each one | Owner action (P1.24) |
 | Secret scanning validity checks and generic patterns | Off | Not offered for this personal public repository | GitHub offering them |
 | dot-top Apple power counters | IOReport | macOS 27 needs a private entitlement | Apple; dot-top degrades to n/a |
@@ -545,7 +545,7 @@ Every item is marked Kept, Modified, Added or Cut against plan 4.5 (2026-12-07).
 | P1.10 CHANGELOG in Keep a Changelog form (WP-L4.1) | Kept | Done | Convert headings to `## [0.2.566] - 2026-12-07` with groups and compare links; the release script writes the same | **Done (v0.2.570):** `tools/ci/check-changelog.py` passes in CI |
 | P1.11 Pre-built binaries across the target matrix (WP-L4.2) | Kept | Done | Cross-compile Go helpers with deterministic tarballs + Cosign/SLSA in `release-package-dot.yml` | **Done (v0.2.571):** `tools/release/build-go-helpers.sh` + `build-helpers` workflow job |
 | P1.12 Provenance on every archive (WP-L4.3) | Kept | Done | SHA256SUMS, Sigstore bundle, build provenance, CycloneDX per release | **Done (v0.2.570–v0.2.571):** 26 signed assets + SLSA provenance on helpers |
-| P1.13 Immutable releases (WP-L4.4) | Kept | Blocked | Draft-first releases; the owner turns the setting on | The API reports `enabled: true`. Blocked on the owner and draft-first releases |
+| P1.13 Immutable releases (WP-L4.4) | Kept | Done | Draft-first releases; the owner turns the setting on | The API reports `enabled: true`, and v0.2.576 is the first immutable release: 35 files attached to the draft by `publish-release.sh`, `gh release verify` passes (2026-12-28) |
 | P1.14 Dry run before any new release machinery (WP-L4.5) | Kept | Done | `dry_run` input on every release workflow; a release-workflow PR needs a linked green dry run | **Done (v0.2.570)** |
 | P1.15 Registry publishing by OIDC only (WP-L4.7) | Kept | Done | npm trusted publishing with `--provenance`; delete long-lived tokens | npm shows provenance; no registry token in secrets **Done:** `npm-publish.yml` uses OIDC with `--provenance`; no npm token in the repository secrets, 2026-12-28 |
 | P1.16 Stop compiling Go helpers at apply time (WP-B3.3) | Kept | Done | Install the verified release binaries; build only with `DOT_BUILD_FROM_SOURCE=1` | **Done (v0.2.571):** `lib/dot/install-go-helper.sh` + `go-build-command` |
