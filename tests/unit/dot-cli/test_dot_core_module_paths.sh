@@ -135,4 +135,12 @@ assert_equals "0" "$DOT_FIXTURE_RC" "cd should exit 0"
 assert_contains "dot-cov-fixtures/core-paths" "$DOT_FIXTURE_OUT" \
   "cd should print the fixture root"
 
+test_start "core_without_chezmoi_says_so"
+rm "${FX:?}/stubs/chezmoi"
+for verb in apply diff status update; do
+  core_run "$verb"
+  assert_equals "127" "$DOT_FIXTURE_RC" "$verb: a missing command"
+  assert_contains "not installed; dot doctor fix installs it" "$DOT_FIXTURE_OUT" "$verb: says what to do"
+done
+
 print_summary
