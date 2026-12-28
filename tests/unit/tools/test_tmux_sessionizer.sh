@@ -17,7 +17,7 @@ trap 'rm -rf "$WORK"' EXIT
 STUBS="$WORK/stubs"
 HOST="$WORK/host"
 mkdir -p "$STUBS" "$HOST" "$WORK/home" "$WORK/src/api.v2/cmd" "$WORK/src/web" "$WORK/my code/app"
-for tool in awk basename bash cat env find grep head sed tr; do
+for tool in awk basename bash cat env find grep head sed tr wc; do
   ln -s "$(type -P "$tool")" "$HOST/$tool"
 done
 
@@ -120,6 +120,30 @@ assert_contains "No sessions or directories found." "$OUT" "says so"
 sess -- --kill
 assert_equals "0:No active sessions." "$RC:$OUT" "--kill has nothing to kill"
 
+# The reload sourced the script, which opened a second picker inside the first
+# and gave it an empty list.
+test_start "ctrl_x_kills_and_lists_again"
+mkdir "$WORK/bind-bin"
+cat >"$WORK/bind-bin/fzf" <<EOF
+#!/usr/bin/env bash
+echo picker >>"$WORK/pickers"
+cat >/dev/null
+while [[ "\$1" != --bind ]]; do shift; done
+echo "\$2" >"$WORK/bind"
+reload="\${2##*+reload(}"
+[[ "\$(wc -l <"$WORK/pickers")" -gt 1 ]] || bash -c "\${reload%)}" >"$WORK/reloaded" 2>&1
+exit 130
+EOF
+chmod +x "$WORK/bind-bin/fzf"
+sess 'SESSIONS=web|2w|attached' "PATH=$WORK/bind-bin:$STUBS:$HOST" --
+assert_equals "0" "$RC" "leaving the picker exits 0"
+assert_contains "ctrl-x:execute-silent(tmux kill-session -t " "$(cat "$WORK/bind")" "the session is killed"
+assert_equals "1" "$(grep -c . "$WORK/pickers")" "one picker is open"
+assert_contains "web" "$(head -n 1 "$WORK/reloaded")" "and gets the sessions"
+assert_contains "$WORK/src/api.v2" "$(cat "$WORK/reloaded")" "and the folders again"
+sess 'SESSIONS=web|2w|attached' -- --list
+assert_equals "$(cat "$WORK/reloaded")" "$OUT" "which is what --list prints"
+
 test_start "leaving_the_kill_picker_kills_nothing"
 sess PICK=nothing-matches 'SESSIONS=web|2w|' -- -k
 assert_equals "0:" "$RC:$CALLS" "exits 0 and sends tmux nothing"
@@ -127,7 +151,7 @@ assert_equals "0:" "$RC:$CALLS" "exits 0 and sends tmux nothing"
 test_start "help_and_missing_tools"
 sess -- --help
 assert_equals "0" "$RC" "--help exits 0"
-assert_contains "Usage: tmux-sessionizer [path | --kill | --help]" "$OUT" "and shows the usage"
+assert_contains "Usage: tmux-sessionizer [path | --kill | --list | --help]" "$OUT" "and shows the usage"
 sess "PATH=$HOST" --
 assert_equals "1" "$RC" "without fzf it exits 1"
 assert_contains "fzf required" "$OUT" "and names it"

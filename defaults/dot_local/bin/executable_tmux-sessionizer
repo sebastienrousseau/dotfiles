@@ -10,6 +10,7 @@
 ##   tmux-sessionizer                     # Interactive picker
 ##   tmux-sessionizer /path/to/project    # Create/switch directly
 ##   tmux-sessionizer --kill              # Kill a session interactively
+##   tmux-sessionizer --list              # Print what the picker offers
 ##
 ## # Configuration
 ##   TMUX_SESSIONIZER_DIRS    Search paths (colon-separated)
@@ -231,10 +232,14 @@ main() {
       kill_session
       return
       ;;
+    --list)
+      build_list
+      return
+      ;;
     --help | -h)
       echo "${BOLD}tmux-sessionizer${NC} — fuzzy project session manager"
       echo ""
-      echo "Usage: tmux-sessionizer [path | --kill | --help]"
+      echo "Usage: tmux-sessionizer [path | --kill | --list | --help]"
       echo ""
       echo "Keybindings:"
       echo "  Enter     Switch to session"
@@ -258,7 +263,8 @@ main() {
     exit 1
   fi
 
-  local selected
+  local selected relist
+  relist="bash $(printf '%q' "$0") --list"
   selected=$(
     printf '%b\n' "$list" | fzf \
       --ansi \
@@ -268,7 +274,7 @@ main() {
       --reverse \
       --no-sort \
       --no-preview \
-      --bind "ctrl-x:execute-silent(tmux kill-session -t {2} 2>/dev/null)+reload(bash -c 'source $0; build_list')"
+      --bind "ctrl-x:execute-silent(tmux kill-session -t {2} 2>/dev/null)+reload($relist)"
   ) || exit 0
 
   if [[ -n "$selected" ]]; then
