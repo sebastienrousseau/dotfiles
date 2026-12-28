@@ -92,6 +92,7 @@ Generated reference for the shell SDK (`lib/dot/`), CLI JSON schemas (`schemas/c
 
 | Function | Summary |
 | --- | --- |
+| `dot_lock_link` | dot\_lock\_link LINK: the same kind of lock at a path of the caller's choice, |
 | `dot_lock` | — |
 
 ### `lib/dot/log.sh`
