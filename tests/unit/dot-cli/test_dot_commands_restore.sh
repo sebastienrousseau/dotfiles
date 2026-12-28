@@ -74,8 +74,7 @@ restore_output="$(
 )"
 if [[ -f "$restore_sandbox/home/.zshrc" ]] &&
   [[ -f "$restore_sandbox/home/.config/zsh/.zshrc" ]] &&
-  grep -q "Restored: .zshrc" <<<"$restore_output" &&
-  grep -q "Restored: .config" <<<"$restore_output"; then
+  grep -q "2 file(s) restored or removed, all verified" <<<"$restore_output"; then
   ((TESTS_PASSED++)) || true
   printf '%b\n' "  ${GREEN}✓${NC} $CURRENT_TEST: restore_latest restores hidden files and nested paths"
 else

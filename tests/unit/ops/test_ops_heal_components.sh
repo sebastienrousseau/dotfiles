@@ -90,7 +90,6 @@ heal() {
       source "$1/lib/dot/ui.sh"
       source "$1/lib/dot/utils.sh"
       REPO_ROOT="$2"
-      BACKUP_DIR="$HOME/.local/share/dotfiles/backups"
       HEAL_LOG="$HOME/.local/state/dot/doctor/heal.log"
       FIXES_APPLIED=0 ISSUES_FOUND=0 CHEZMOI_APPLIED=0 MISSING_DEPS_FOUND=0
       log_info() { ui_info "$@"; }
@@ -131,27 +130,13 @@ exit 0'
 # ===========================================================================
 # heal-chezmoi.sh
 # ===========================================================================
-test_start "create_pre_heal_backup_copies_shell_configs_inline"
-reset_home
-rm -f "$SANDBOX_HOME/.profile"
-mkdir -p "$FIXTURE_ROOT"
-heal create_pre_heal_backup
-assert_equals "0" "$?" "the inline backup succeeds"
-backup="$(find "$SANDBOX_HOME/.local/share/dotfiles/backups" -maxdepth 1 -name 'backup_*_pre_heal' 2>/dev/null | head -1)"
-assert_equals "bashrc" "$(cat "$backup/.bashrc" 2>/dev/null)" ".bashrc is backed up"
-assert_equals "zshrc" "$(cat "$backup/.zshrc" 2>/dev/null)" ".zshrc is backed up"
-assert_equals "no" "$([[ -e "$backup/.profile" ]] && echo yes || echo no)" "an absent file is skipped"
-assert_contains "Backup created at $backup" "$(output)" "the backup path is reported"
-
-test_start "create_pre_heal_backup_prefers_rollback"
+test_start "create_pre_heal_backup_runs_rollback"
 reset_home
 mkdir -p "$FIXTURE_ROOT/scripts/ops"
 printf '#!/usr/bin/env bash\nprintf "rollback %%s\\n" "$*" >>"%s"\n' "$CALLS" >"$FIXTURE_ROOT/scripts/ops/rollback.sh"
 heal create_pre_heal_backup
 assert_equals "0" "$?" "the rollback-backed backup succeeds"
-assert_contains "rollback backup --force" "$(calls)" "rollback.sh takes a forced backup"
-assert_equals "" "$(find "$SANDBOX_HOME/.local/share/dotfiles/backups" -name '*_pre_heal' 2>/dev/null)" \
-  "no inline backup is made alongside it"
+assert_contains "rollback backup pre_heal" "$(calls)" "rollback.sh takes the backup"
 rm -rf "$FIXTURE_ROOT/scripts"
 
 test_start "heal_chezmoi_drift_reapplies_drifted_files"

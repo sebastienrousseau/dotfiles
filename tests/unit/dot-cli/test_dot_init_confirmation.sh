@@ -34,6 +34,7 @@ dot_fixture_stub "$WORK/stubs" chezmoi 0
 # module is sourced from its real path so the run is attributed to it.
 (
   export CHEZMOI_SOURCE_DIR="$WORK/not-yet-cloned"
+  export XDG_STATE_HOME="$WORK/endopts-state" # its lock names this process
   export PATH="$WORK/stubs:$WORK/base"
   export DOTFILES_NONINTERACTIVE=1
   source "$INIT_MODULE"
@@ -58,6 +59,7 @@ init_no_tty() {
   (
     export CHEZMOI_SOURCE_DIR="$WORK/headless-src"
     export PATH="$WORK/stubs:$WORK/base"
+    export XDG_STATE_HOME="$WORK/headless-state"
     unset DOTFILES_NONINTERACTIVE
     source "$INIT_MODULE"
     cmd_init "$@"

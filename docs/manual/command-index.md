@@ -94,7 +94,7 @@ file is stale. `dot help <command>` shows one command and its flags.
 | `dot doctor fix` | Repair what check found |
 | `dot doctor backup` | Back up the setup |
 | `dot doctor restore` | Restore from a backup |
-| `dot doctor rollback` | Return to a previous generation |
+| `dot doctor rollback` | Put back the files the last apply changed |
 | `dot doctor score show` | The setup score |
 | `dot doctor snapshot list` | Snapshots *(planned)* |
 | `dot doctor snapshot new` | Take a snapshot |

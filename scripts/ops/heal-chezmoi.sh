@@ -7,24 +7,11 @@
 # Sourced by heal.sh; inherits set -euo pipefail, ui.sh, and shared variables.
 # =============================================================================
 
+# create_pre_heal_backup: what the repairs outside chezmoi may touch. The
+# re-apply below saves the files it changes itself.
 create_pre_heal_backup() {
-  local rollback_script="$REPO_ROOT/scripts/ops/rollback.sh"
-  if [[ -f "$rollback_script" ]]; then
-    log_info "Creating backup before heal..."
-    bash "$rollback_script" backup --force 2>/dev/null || true
-  else
-    # Minimal inline backup
-    local timestamp
-    timestamp=$(date +"%Y%m%d_%H%M%S")
-    local backup_path="$BACKUP_DIR/backup_${timestamp}_pre_heal"
-    mkdir -p "$backup_path"
-    for f in "$HOME/.bashrc" "$HOME/.zshrc" "$HOME/.profile"; do
-      if [[ -f "$f" ]]; then
-        cp -a "$f" "$backup_path/" 2>/dev/null || true
-      fi
-    done
-    log_info "Backup created at $backup_path"
-  fi
+  log_info "Creating backup before heal..."
+  bash "$REPO_ROOT/scripts/ops/rollback.sh" backup pre_heal
 }
 
 _report_chezmoi_apply_result() {

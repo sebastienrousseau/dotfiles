@@ -1648,9 +1648,9 @@ function Test-DotShellAlias {
 function Undo-DotDoctor {
     <#
     .SYNOPSIS
-    Return to a previous generation
+    Put back the files the last apply changed
     .DESCRIPTION
-    Runs `dot doctor rollback`: Return to a previous generation. Effect: write; arguments pass through.
+    Runs `dot doctor rollback`: Put back the files the last apply changed. Effect: write; arguments pass through.
     #>
     [CmdletBinding()]
     param([Parameter(ValueFromRemainingArguments = $true)] [string[]] $Arguments = @())

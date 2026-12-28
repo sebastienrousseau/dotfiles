@@ -42,6 +42,8 @@ source "$SCRIPT_DIR/../../lib/dot/ai-roster.sh" # AI_ROSTER_BINS
 # shellcheck source=../../lib/dot/probe.sh
 # shellcheck disable=SC1091
 source "$SCRIPT_DIR/../../lib/dot/probe.sh" # dot_probe
+# shellcheck source=../../lib/dot/generations.sh
+source "$SCRIPT_DIR/../../lib/dot/generations.sh" # dot_gen_pending
 # shellcheck source=../../lib/dot/doctor-toolchain.sh
 # shellcheck disable=SC1091
 source "$SCRIPT_DIR/../../lib/dot/doctor-toolchain.sh" # the toolchain sections
@@ -287,6 +289,16 @@ _doctor_state_layout() {
     _warn "state layout" "the AI gateway still runs from $(pretty_path "$state/dotfiles"); stop it with dot-ai-proxy stop, then chezmoi apply"
   else
     _warn "state layout" "$(pretty_path "$state/dotfiles") is not moved yet; chezmoi apply moves it"
+  fi
+}
+
+# --- Generations: a rollback that was interrupted ---
+# Until it is finished the home is part old, part new, and no apply runs.
+_doctor_rollback() {
+  local target
+  target="$(dot_gen_pending)"
+  if [[ -n "$target" ]]; then
+    _fail "rollback" "to $target was interrupted; finish it with dot doctor rollback"
   fi
 }
 
@@ -584,6 +596,7 @@ _doctor_main() {
   _doctor_os_specific_detection
   _doctor_state
   _doctor_state_layout
+  _doctor_rollback
   _doctor_agent_hooks
   _doctor_ai_pins
   _doctor_pre_push_audit_bypass_log

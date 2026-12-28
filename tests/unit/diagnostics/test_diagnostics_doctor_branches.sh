@@ -544,6 +544,13 @@ _run_doctor
 _expect "s3_hooks_that_call_a_missing_dot" \
   "[FAIL] agent hooks" "the AI policy check is not running for codex" "run dot cli hook install"
 _expect_absent "s3_broken_is_not_called_unwired" "not wired for codex"
+_expect_absent "s3_no_rollback_line_without_one" "rollback"
+# And after a rollback was killed half way: lib/dot/generations.sh's journal.
+mkdir -p "$S_HOME/.local/share/dotfiles/backups/backup_1_pre_apply"
+printf 'backup_1_pre_apply\nbackup_2_pre_rollback\n' >"$S_HOME/.local/share/dotfiles/backups/.rollback"
+_run_doctor
+_expect "s3_an_interrupted_rollback" \
+  "[FAIL] rollback" "to backup_1_pre_apply was interrupted; finish it with dot doctor rollback"
 
 # =======================================================================
 # S4 — Linux, warnings only (exit 0): dot elsewhere on PATH, atuin

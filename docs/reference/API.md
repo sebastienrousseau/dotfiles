@@ -60,10 +60,19 @@ Generated reference for the shell SDK (`lib/dot/`), CLI JSON schemas (`schemas/c
 
 | Function | Summary |
 | --- | --- |
-| `dot_gen_record` | dot\_gen\_record `<label>` `<file...>` |
-| `dot_gen_list` | list all recorded generations, marking current with '*'. |
-| `dot_gen_diff` | dot\_gen\_diff `<gen_id>`: report live files that differ from `<gen_id>`. |
-| `dot_gen_rollback` | dot\_gen\_rollback `<gen_id>`: atomically restore every file in `<gen_id>` and |
+| `dot_gen_root` | — |
+| `dot_gen_lock` | one writer of generations at a time, for as long as this |
+| `dot_gen_meta` | dot\_gen\_meta NAME KEY: a value from a generation's .backup\_meta, or nothing. |
+| `dot_gen_record_apply` | dot\_gen\_record\_apply REASON ARG...: save what `chezmoi apply ARG...` would |
+| `dot_gen_list` | every backup's name, newest first: by seq, then, for those of |
+| `dot_gen_default` | what a rollback without a number goes back to: the newest |
+| `dot_gen_prune` | keep the newest DOTFILES\_MAX\_BACKUPS (10) and the two an |
+| `dot_gen_pending` | the generation an interrupted rollback was going to. |
+| `dot_gen_manifest` | dot\_gen\_manifest NAME: its manifest, checked against .backup\_meta. |
+| `dot_gen_diff` | dot\_gen\_diff NAME: what a rollback to NAME would do now, one line for each |
+| `dot_gen_rollback` | dot\_gen\_rollback NAME: put back what NAME saved and verify it. Returns 1 |
+| `dot_gen_restore_file` | dot\_gen\_restore\_file NAME REL: put back one saved file, checked against the |
+| `dot_gen_hook` | called by defaults/run\_before\_00-generation.sh.tmpl, so before |
 
 ### `lib/dot/hooks.sh`
 

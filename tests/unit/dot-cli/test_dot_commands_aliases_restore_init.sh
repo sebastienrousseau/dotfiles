@@ -65,6 +65,7 @@ cat >"$BIN/chezmoi" <<EOF
 #!$REAL_BASH
 printf 'chezmoi %s\n' "\$*" >>"$CALLS"
 case "\${1:-}" in
+  status) printf ' M .zshrc\n' ;;
   source-path) printf '%s\n' "\${FAKE_SOURCE_PATH:-\$HOME/.local/share/chezmoi}" ;;
 esac
 exit "\${FAKE_CHEZMOI_RC:-0}"
@@ -295,8 +296,11 @@ rc="$(restore -L)"
 assert_equals "1" "$rc" "an empty backup directory returns 1"
 assert_file_contains "$ERR" "No backups found" "the empty state is reported (an error: stderr)"
 
+# The stub chezmoi says what the apply changes; that is what is saved, from
+# before it runs.
 test_start "restore_from_a_git_ref_backs_up_first"
 new_restore_home git
+printf 'mine\n' >"$RESTORE_HOME/.zshrc"
 mkdir -p "$RESTORE_HOME/.dotfiles/.git"
 : >"$CALLS"
 rc="$(restore --git HEAD~1)"
@@ -304,7 +308,7 @@ assert_equals "0" "$rc" "restoring from a ref exits 0"
 assert_file_contains "$OUT" "Restoring from git ref: HEAD~1" "the ref is named"
 assert_file_contains "$CALLS" "checkout HEAD~1 -- ." "the checkout is performed"
 assert_file_contains "$CALLS" "chezmoi apply" "chezmoi re-applies after the checkout"
-backup_made="$(find "$RESTORE_HOME/.local/share/dotfiles/backups" -maxdepth 1 -name 'backup-*' | wc -l | tr -d ' ')"
+backup_made="$(find "$RESTORE_HOME/.local/share/dotfiles/backups" -maxdepth 1 -name 'backup_*_pre_restore' | wc -l | tr -d ' ')"
 assert_equals "1" "$backup_made" "a backup is taken before restoring"
 
 test_start "restore_git_dry_run_only_shows_the_diff"
@@ -434,7 +438,7 @@ mkdir -p "$INIT_HOME/.local/share/chezmoi"
 rc="$(DOTFILES_NONINTERACTIVE=1 init 'cmd_init alice --force --yes')"
 assert_equals "0" "$rc" "the forced init exits 0"
 assert_file_contains "$CALLS" "chezmoi init --source" "chezmoi is asked to initialise the source"
-assert_file_contains "$CALLS" "--apply" "the tree is applied by default"
+assert_file_contains "$CALLS" "chezmoi apply --source" "the tree is applied by default"
 assert_file_contains "$CALLS" "https://github.com/alice/dotfiles.git" "the resolved URL is handed to chezmoi"
 assert_file_contains "$OUT" "run 'dot doctor'" "the follow-up hint is printed"
 
@@ -443,7 +447,7 @@ new_init_home noapply
 : >"$CALLS"
 rc="$(DOTFILES_NONINTERACTIVE=1 init 'cmd_init alice --no-apply --yes')"
 assert_equals "0" "$rc" "--no-apply exits 0"
-assert_output_not_contains "--apply" "cat '$CALLS'"
+assert_output_not_contains "chezmoi apply" "cat '$CALLS'"
 assert_file_contains "$OUT" "chezmoi diff" "the manual follow-up is suggested"
 
 test_start "init_reports_a_failed_clone"

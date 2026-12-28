@@ -16,7 +16,7 @@ cmd|doctor check|@doctor check|read|Run every health check
 cmd|doctor fix|@doctor fix|write|Repair what check found
 cmd|doctor backup|@doctor backup|write|Back up the setup
 cmd|doctor restore|@doctor restore|write|Restore from a backup
-cmd|doctor rollback|@doctor rollback|write|Return to a previous generation
+cmd|doctor rollback|@doctor rollback|write|Put back the files the last apply changed
 cmd|doctor score show|@doctor score show|read|The setup score
 cmd|doctor snapshot list||read|Snapshots
 cmd|doctor snapshot new|@doctor snapshot new|write|Take a snapshot
@@ -41,6 +41,10 @@ flag|doctor restore|latest|L||Restore the latest backup
 flag|doctor restore|git|g|ref|Restore from a git ref
 flag|doctor restore|diff|d|ref|Show a diff for a git ref
 flag|doctor restore|dry-run|n||Preview the restore
+flag|doctor rollback|force|f||Do not ask first
+flag|doctor rollback|dry-run|n||Show what would change, and change nothing
+flag|doctor rollback|verbose|v||Show each path
+arg|doctor rollback|status backup restore rollback-to git-reset state-layout clean||
 flag|doctor snapshot new|baseline|b||Capture the baseline snapshot
 flag|doctor snapshot new|force|f||Overwrite an existing snapshot
 flag|doctor perf show|json|j||Print JSON

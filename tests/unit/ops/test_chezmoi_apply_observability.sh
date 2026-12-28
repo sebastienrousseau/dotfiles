@@ -73,7 +73,7 @@ test_start "a_known_flag_and_targets_after_double_dash_pass"
 new_case
 apply --dry-run -- --not-a-flag
 assert_equals "0" "$RC" "exit 0"
-assert_contains "chezmoi apply --dry-run -- --not-a-flag" "$(cat "$D/calls")" "passed on to chezmoi"
+assert_contains "chezmoi apply --force --dry-run -- --not-a-flag" "$(cat "$D/calls")" "passed on to chezmoi, the added --force before the --"
 
 test_start "flags_pass_unchecked_when_chezmoi_lists_none"
 # A chezmoi whose `apply --help` lists no flags (an old or stub build) gives
@@ -83,7 +83,7 @@ new_case
 sed -i.orig 's/^  "apply --help").*$/  "apply --help") exit 0 ;;/' "$D/stubs/chezmoi"
 apply --dry-run
 assert_equals "0" "$RC" "exit 0"
-assert_contains "chezmoi apply --dry-run" "$(cat "$D/calls")" "passed on to chezmoi"
+assert_contains "chezmoi apply --force --dry-run" "$(cat "$D/calls")" "passed on to chezmoi"
 
 test_start "failed_apply_logs_apply_end_with_status_and_ms"
 new_case

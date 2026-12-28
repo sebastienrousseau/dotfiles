@@ -41,7 +41,7 @@ plugin manifests (through the command table) and checked in CI.
 | | |
 |:---|:---|
 | `dot doctor fix` | Auto-fix tools, chezmoi drift, and broken symlinks |
-| `dot doctor rollback` | Return to a previous known-good state |
+| `dot doctor rollback` | Put back the files the last apply changed |
 | `dot attest export` | Export workstation evidence |
 | `dot config export` | Create an offline tarball of the dotfiles environment |
 

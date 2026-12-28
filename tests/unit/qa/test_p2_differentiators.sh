@@ -1,8 +1,7 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: Apache-2.0 OR MIT
 # Copyright (c) 2015-2026 Sebastien Rousseau
-# Unit tests for P2.2 (dot cli new), P2.18 (MCP drift) and P2.20
-# (transactional apply generations).
+# Unit tests for P2.2 (dot cli new) and P2.18 (MCP drift).
 # shellcheck disable=SC1090,SC1091,SC2034
 set -euo pipefail
 
@@ -71,48 +70,5 @@ mcp '.r.servers["example-remote"].url = "http://mcp.example.com/v1"'
 assert_contains "'example-remote' names no package and no https url" "$RC $OUT" "a remote server without https"
 mcp '.r.servers = {}'
 assert_contains "lists no servers" "$RC $OUT" "an empty registry is not a pass"
-
-# 3. P2.20: Transactional apply generations (record, list, diff, rollback)
-test_start "p2_20_generations_record_diff_and_verified_rollback"
-export XDG_STATE_HOME="$WORK/state"
-source "$REPO_ROOT/lib/dot/generations.sh"
-mkdir -p "$WORK/live"
-printf 'version-1\n' >"$WORK/live/zshrc"
-
-g1="$(dot_gen_record "initial" "$WORK/live/zshrc")"
-assert_equals "gen-0001" "$g1" "records gen-0001"
-assert_contains "* gen-0001" "$(dot_gen_list)" "lists gen-0001 as current"
-
-printf 'version-2-broken\n' >"$WORK/live/zshrc"
-assert_contains "modified" "$(dot_gen_diff "$g1")" "diff detects modified file"
-
-dot_gen_rollback "$g1"
-assert_equals 0 $? "rollback succeeds with SHA-256 verification"
-assert_equals "version-1" "$(cat "$WORK/live/zshrc")" "file restored to gen-0001 content"
-assert_equals "" "$(dot_gen_diff "$g1")" "no diff after rollback"
-
-# Second generation increments index cleanly
-g2="$(dot_gen_record "second" "$WORK/live/zshrc")"
-assert_equals "gen-0002" "$g2" "records gen-0002"
-
-# Missing generation fails diff and rollback
-rc=0
-dot_gen_diff "gen-9999" >/dev/null 2>&1 || rc=$?
-assert_equals 1 "$rc" "diff of missing generation returns 1"
-rc=0
-dot_gen_rollback "gen-9999" >/dev/null 2>&1 || rc=$?
-assert_equals 1 "$rc" "rollback of missing generation returns 1"
-
-# Corrupt snapshot fails SHA-256 verification on rollback
-printf 'tampered\n' >"$XDG_STATE_HOME/dot/generations/$g2/files/1"
-rc=0
-dot_gen_rollback "$g2" >/dev/null 2>&1 || rc=$?
-assert_equals 1 "$rc" "rollback detects corrupted snapshot SHA-256"
-
-# Missing snapshot file fails rollback
-rm -f "$XDG_STATE_HOME/dot/generations/$g2/files/1"
-rc=0
-dot_gen_rollback "$g2" >/dev/null 2>&1 || rc=$?
-assert_equals 1 "$rc" "rollback fails when snapshot file missing"
 
 print_summary

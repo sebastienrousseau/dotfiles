@@ -83,25 +83,24 @@ If you are upgrading from v0.2.497 or earlier:
 If something goes wrong after an upgrade:
 
 ```bash
-# Quick rollback to the latest backup
-dot doctor rollback rollback
+# Put back the files the upgrade changed
+dot doctor rollback
 
-# Rollback to specific backup
-dot doctor rollback status       # List available backups
-dot doctor rollback rollback-to 3  # Restore backup #3
+# Or go back to an earlier backup
+dot doctor rollback status         # List the backups
+dot doctor rollback rollback-to 3  # Go back to backup #3
 
-# Git-based rollback
-cd ~/.dotfiles
-git log --oneline -10     # Find last good commit
-git reset --hard HEAD~1   # Reset to previous commit
-dot apply                 # Re-apply
+# Then stop the next apply from bringing the change back:
+# reset the source to its last tag and apply that
+dot doctor rollback git-reset
 ```
 
 ## Before You Upgrade
 
 - [ ] Run `dot doctor` — make sure everything is healthy
 - [ ] Run `dot diff` — review any pending changes
-- [ ] Back up custom configs: `dot doctor rollback backup`
+- [ ] Copy anything a rollback does not cover: it restores the files an apply
+      changes, not packages or data ([what it covers](../manual/01-concepts/05-self-healing.md#rollback))
 - [ ] Read CHANGELOG.md for breaking changes
 
 ## After You Upgrade

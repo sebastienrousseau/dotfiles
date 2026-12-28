@@ -181,7 +181,7 @@ The required status checks on `main` are Merge Gate (`ci-enforced.yml`), Reliabi
 - **Local-first** — nothing leaves the workstation unless the user opts in
 - **Zero trust in transit** — every network-fetched artifact is checksum-verified
 - **Machine-readable evidence** — human-readable summaries are backed by JSON a sandboxed verifier can check
-- **Reversible** — `dot doctor rollback rollback` restores the most recent backup of the core dotfiles
+- **Reversible**: `dot doctor rollback` puts back the files the last apply changed
 
 ## See Also
 

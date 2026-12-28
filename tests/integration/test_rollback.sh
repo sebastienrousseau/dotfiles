@@ -38,12 +38,12 @@ fi
 
 test_start "rollback_help_output"
 help_output=$(bash "$ROLLBACK_SCRIPT" help 2>&1) || true
-if echo "$help_output" | grep -q "Dotfiles Rollback"; then
+if echo "$help_output" | grep -q "dot doctor rollback: put back the files"; then
   ((TESTS_PASSED++))
-  printf '%b\n' "  ${GREEN}✓${NC} $CURRENT_TEST: help shows Dotfiles Rollback header"
+  printf '%b\n' "  ${GREEN}✓${NC} $CURRENT_TEST: help shows the rollback header"
 else
   ((TESTS_FAILED++))
-  printf '%b\n' "  ${RED}✗${NC} $CURRENT_TEST: help should show Dotfiles Rollback header"
+  printf '%b\n' "  ${RED}✗${NC} $CURRENT_TEST: help should show the rollback header"
   printf '%b\n' "    Got: '$help_output'"
 fi
 

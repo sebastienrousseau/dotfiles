@@ -141,7 +141,25 @@ summary = "Preview the restore"
 [[commands]]
 verb = "rollback"
 effect = "write"
-summary = "Return to a previous generation"
+summary = "Put back the files the last apply changed"
+
+[[commands.flags]]
+long = "force"
+short = "f"
+summary = "Do not ask first"
+
+[[commands.flags]]
+long = "dry-run"
+short = "n"
+summary = "Show what would change, and change nothing"
+
+[[commands.flags]]
+long = "verbose"
+short = "v"
+summary = "Show each path"
+
+[commands.args]
+values = ["status", "backup", "restore", "rollback-to", "git-reset", "state-layout", "clean"]
 
 [[commands]]
 object = "score"

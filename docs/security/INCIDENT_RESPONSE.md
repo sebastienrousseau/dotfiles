@@ -443,7 +443,7 @@ log_incident "critical" "secrets-exposure" "API key found in commit abc1234"
 ### Standard Recovery
 
 ```bash
-# Roll back to a known-good dotfiles state
+# Put back the files the last apply changed
 dot doctor rollback
 
 # Restore from a backup or a git ref

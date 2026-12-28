@@ -42,7 +42,7 @@ OUT="$(HOME="$HOME_DIR" XDG_DATA_HOME="$DATA" XDG_STATE_HOME="$HOME_DIR/.local/s
   "${BASH:-bash}" "$ROLLBACK" status 2>&1 </dev/null)" || RC=$?
 assert_equals 0 "$RC" "status still exits 0"
 assert_contains "Chezmoi: All files in sync" "$OUT" "chezmoi section ran"
-assert_contains "No backup directory found" "$OUT" "vanished directory reported"
+assert_contains "No backups found" "$OUT" "reported as no backups"
 assert_false "[[ -e '$HOME_DIR/.dotfiles' ]]" "no dotfiles source was created"
 
 echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"

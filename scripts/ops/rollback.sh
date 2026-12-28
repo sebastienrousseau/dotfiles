@@ -1,17 +1,14 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: Apache-2.0 OR MIT
 # Copyright (c) 2015-2026 Sebastien Rousseau
-# shellcheck disable=SC2034
 # =============================================================================
-# Dotfiles Rollback Script - Self-Healing Configuration Recovery
-# Safely reverts failed dotfile applications with automatic backup
-# Usage: ./scripts/ops/rollback.sh [OPTIONS]
+# dot doctor rollback: put back the files an apply changed
+# The generations it restores are recorded and replayed by
+# lib/dot/generations.sh; this script chooses one, asks and reports.
+# Usage: ./scripts/ops/rollback.sh [COMMAND] [OPTIONS]
 # =============================================================================
 
 set -euo pipefail
-
-_cleanup_files=()
-trap 'set +u; rm -f "${_cleanup_files[@]}" 2>/dev/null; set -u' EXIT
 
 # Configuration
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -21,6 +18,8 @@ source "$SCRIPT_DIR/../../lib/dot/ui.sh"
 # shellcheck source=../../lib/dot/log.sh
 # shellcheck disable=SC1091
 source "$SCRIPT_DIR/../../lib/dot/log.sh"
+# shellcheck source=../../lib/dot/generations.sh
+source "$SCRIPT_DIR/../../lib/dot/generations.sh"
 export DOT_COMMAND="rollback"
 REPO_ROOT="$(dirname "$(dirname "$SCRIPT_DIR")")"
 # Resolve symlinks for consistent path handling
@@ -31,16 +30,10 @@ elif command -v readlink >/dev/null 2>&1; then
 else
   DOTFILES_SOURCE="${DOTFILES_DIR:-$HOME/.dotfiles}"
 fi
-BACKUP_DIR="${XDG_DATA_HOME:-$HOME/.local/share}/dotfiles/backups"
+BACKUP_DIR="$(dot_gen_root)"
 STATE_DIR="${XDG_STATE_HOME:-$HOME/.local/state}/dot/doctor"
 ROLLBACK_LOG="$STATE_DIR/rollback.log"
-# chezmoi-apply.sh prunes its pre-apply backups to the same count.
 MAX_BACKUPS="${DOTFILES_MAX_BACKUPS:-10}"
-# sysexits.h EX_TEMPFAIL: the command did nothing because another instance
-# holds the lock. Distinct from 1 (the rollback ran and failed) and from 0
-# (the rollback ran and succeeded) — a caller has to be able to tell those
-# three apart.
-EXIT_BUSY=75
 
 # Logging — delegates to shared ui.sh primitives
 ui_init
@@ -60,238 +53,232 @@ persist_log() {
   dot_log_pointer "$ROLLBACK_LOG" "dot doctor rollback"
 }
 
-usage() {
-  cat <<EOF
-Dotfiles Rollback & Recovery Tool
-
-Usage: $(basename "$0") [COMMAND] [OPTIONS]
-
-Commands:
-  status          Show current state and available backups
-  backup          Create a manual backup of current dotfiles
-  rollback        Rollback to the previous backup
-  rollback-to N   Rollback to specific backup number (from status list)
-  git-reset       Reset to last tag (stashes changes, keeps old HEAD on rollback-backup/*)
-  restore FILE    Restore a specific file from backup
-  clean           Remove old backups (keeps last $MAX_BACKUPS)
-
-Options:
-  -f, --force     Skip confirmation prompts
-  -n, --dry-run   Show what would be done without making changes
-  -v, --verbose   Show detailed output
-  -h, --help      Show this help message
-
-Examples:
-  $(basename "$0") status              # List available backups
-  $(basename "$0") backup              # Create manual backup
-  $(basename "$0") rollback            # Rollback to previous state
-  $(basename "$0") rollback-to 3       # Rollback to backup #3
-  $(basename "$0") git-reset           # Reset to last good commit
-  $(basename "$0") restore .bashrc     # Restore specific file
-
+_limits() {
+  cat <<'EOF'
+Not undone: installed packages and tools, what run_ scripts and hooks changed,
+and the dotfiles source, so the next apply brings the same change back.
+Not saved: chezmoi apply with --exclude=scripts or with a target, and theme
+switches, which undo themselves.
 EOF
 }
 
-# Ensure directories exist
-ensure_dirs() {
-  mkdir -p "$BACKUP_DIR" "$STATE_DIR"
+usage() {
+  cat <<EOF
+dot doctor rollback: put back the files an apply changed
+
+Usage: dot doctor rollback [COMMAND] [OPTIONS]
+
+Commands:
+  rollback        Go back to before the last apply (the default). Run again,
+                  it goes one apply further back
+  rollback-to N   Go back to backup N of the status list
+  status          Show the current state and the backups
+  backup          Back up the main shell, editor and git files now
+  restore FILE    Put back one file from the newest backup that has it
+  git-reset       Reset the source to its last tag and apply it (stashes
+                  changes, keeps the old HEAD on rollback-backup/*)
+  state-layout    Undo the move of dot's state to a directory per domain,
+                  right before a downgrade
+  clean           Remove old backups (keeps the last $MAX_BACKUPS)
+
+Options:
+  -f, --force     Do not ask first
+  -n, --dry-run   Show what would be done and change nothing
+  -v, --verbose   Show detailed output
+  -h, --help      Show this help message
+
+Every full apply saves the files it is about to change, whichever command
+starts it: dot config apply and update, dot system update, dot doctor fix, the
+installer or chezmoi apply. A rollback restores their content, permissions and
+symlinks, removes the files the apply created, and checks each one. If it is
+interrupted, run it again: it finishes.
+
+$(_limits)
+A backup from an older release has no list of the files its apply created:
+those stay.
+
+EOF
 }
 
 # List available backups
 list_backups() {
-  local backups=()
-  local i=1
-
-  if [[ ! -d "$BACKUP_DIR" ]]; then
-    log_warn "No backup directory found"
-    return 1 # mutation: ignore unobservable: the only caller runs `list_backups || true`
-  fi
-
+  local name i=0 note
   log_step "Available Backups"
   echo ""
-
-  while IFS= read -r backup; do
-    if [[ -d "$backup" ]]; then
-      local name timestamp size
-      name=$(basename "$backup")
-      timestamp=$(stat -f "%Sm" -t "%Y-%m-%d %H:%M:%S" "$backup" 2>/dev/null || stat -c "%y" "$backup" 2>/dev/null | cut -d'.' -f1)
-      size=$(du -sh "$backup" 2>/dev/null | cut -f1)
-      printf "  %2d. %-30s  %s  %s\n" "$i" "$name" "$timestamp" "$size"
-      ((i++)) || true
-    fi
-  done < <(find "$BACKUP_DIR" -maxdepth 1 -type d -name "backup_*" | sort -r)
-
-  if [[ $i -eq 1 ]]; then
+  while IFS= read -r name; do
+    i=$((i + 1))
+    note=""
+    [[ ! -e "$BACKUP_DIR/$name/.undone" ]] || note="  (rolled back)"
+    printf "  %2d. %-38s  %s%s\n" "$i" "$name" "$(du -sh "$BACKUP_DIR/$name" 2>/dev/null | cut -f1)" "$note"
+  done < <(dot_gen_list)
+  if [[ $i -eq 0 ]]; then
     log_warn "No backups found"
-    return 1
+    return 0
   fi
   echo ""
 }
 
-# Create a backup
+# create_backup REASON: save the main shell, editor and git files as a
+# generation. What an apply changes is saved by the apply itself.
 create_backup() {
-  local reason="${1:-manual}"
-  local timestamp
-  timestamp=$(date +"%Y%m%d_%H%M%S")
-  local backup_name="backup_${timestamp}_${reason}"
-  local backup_path="$BACKUP_DIR/$backup_name"
-
-  ensure_dirs
-  # Names have one-second resolution. Two backups in the same second (a
-  # rollback's own pre_rollback safety copy, say) must not share a directory:
-  # the second would overwrite the backup being restored.
-  local n=2
-  while ! mkdir "$backup_path" 2>/dev/null; do
-    backup_name="backup_${timestamp}_${reason}_${n}"
-    backup_path="$BACKUP_DIR/$backup_name"
-    n=$((n + 1))
-  done
-
-  log_step "Creating Backup: $backup_name"
-
-  # List of files/directories to backup
-  local targets=(
-    "$HOME/.bashrc"
-    "$HOME/.zshrc"
-    "$HOME/.zshenv"
-    "$HOME/.profile"
-    "$HOME/.inputrc"
-    "$HOME/.vimrc"
-    "$HOME/.gitconfig"
-    "$HOME/.config/shell"
-    "$HOME/.config/nvim"
-    "$HOME/.config/git"
-    "$HOME/.config/tmux"
-    "$HOME/.config/chezmoi"
-  )
-
-  local backed_up=0
-  for target in "${targets[@]}"; do
-    if [[ -e "$target" ]]; then
-      local rel_path="${target#"$HOME"/}"
-      local dest_dir
-      dest_dir=$(dirname "$backup_path/$rel_path")
-      mkdir -p "$dest_dir"
-      cp -a "$target" "$backup_path/$rel_path" 2>/dev/null || true
-      ((backed_up++)) || true
-      if [[ "$VERBOSE" == "1" ]]; then log_info "Backed up: $rel_path"; fi
-    fi
-  done
-
-  local git_commit="unknown"
-  if cd "$DOTFILES_SOURCE" 2>/dev/null; then
-    git_commit=$(git rev-parse --short HEAD 2>/dev/null || echo "unknown")
+  local reason="$1" rel name lines=""
+  if [[ ! "$reason" =~ ^[a-z_]+$ ]]; then
+    log_error "Invalid backup reason: $reason"
+    return 1
   fi
-
-  # Record metadata
-  cat >"$backup_path/.backup_meta" <<EOF
-timestamp=$timestamp
-reason=$reason
-chezmoi_version=$(chezmoi --version 2>/dev/null || echo "unknown")
-git_commit=$git_commit
-files_backed_up=$backed_up
-EOF
-
-  log_success "Backup created: $backup_path ($backed_up items)"
-  persist_log "BACKUP_CREATED: $backup_name ($backed_up items)"
-
-  # Cleanup old backups
+  for rel in .bashrc .zshrc .zshenv .profile .inputrc .vimrc .gitconfig \
+    .config/shell .config/nvim .config/git .config/tmux .config/chezmoi; do
+    [[ -e "$HOME/$rel" || -L "$HOME/$rel" ]] || continue
+    lines+="tree"$'\t'"$rel"$'\n'
+    if [[ "$VERBOSE" == "1" ]]; then log_info "Backing up: $rel"; fi
+  done
+  dot_gen_lock || return $?
+  log_step "Creating Backup"
+  name="$(dot_gen_record "$reason" <<<"$lines")" || return 1
+  log_success "Backup created: $BACKUP_DIR/$name ($(dot_gen_meta "$name" files_backed_up) items)"
+  persist_log "BACKUP_CREATED: $name"
   cleanup_old_backups
 }
 
 # Cleanup old backups, keeping only MAX_BACKUPS
 cleanup_old_backups() {
-  local count
-  count=$(find "$BACKUP_DIR" -maxdepth 1 -type d -name "backup_*" 2>/dev/null | wc -l | tr -d ' ')
-
-  if [[ $count -gt $MAX_BACKUPS ]]; then
-    local to_delete=$((count - MAX_BACKUPS))
-    log_info "Cleaning up $to_delete old backup(s)..."
-
-    find "$BACKUP_DIR" -maxdepth 1 -type d -name "backup_*" | sort | head -n "$to_delete" | while read -r old; do
-      rm -rf "$old"
-      if [[ "$VERBOSE" == "1" ]]; then log_info "Removed: $(basename "$old")"; fi
-    done
-  fi
+  local removed
+  removed="$(dot_gen_prune)"
+  [[ -n "$removed" ]] || return 0
+  log_info "Cleaned up $(wc -l <<<"$removed" | tr -d ' ') old backup(s)"
+  if [[ "$VERBOSE" == "1" ]]; then log_info "Removed: $removed"; fi
 }
 
-# Get the most recent backup
-get_latest_backup() {
-  find "$BACKUP_DIR" -maxdepth 1 -type d -name "backup_*" 2>/dev/null | sort -r | head -1
+# confirm QUESTION: 0 for y or Y, or with --force. No answer (30 s, or no
+# terminal) is not a "no" the caller chose: it exits 1 so a script can tell.
+confirm() {
+  local response
+  [[ "$FORCE" != "1" ]] || return 0
+  if ! read -t 30 -rp "$1 [y/N] " response; then
+    echo ""
+    log_error "No answer: nothing changed. Use --force to go ahead without asking."
+    exit 1
+  fi
+  [[ "$response" =~ ^[Yy]$ ]]
 }
 
-# Get backup by index (1-based)
-get_backup_by_index() {
-  local index="$1"
-  find "$BACKUP_DIR" -maxdepth 1 -type d -name "backup_*" | sort -r | sed -n "${index}p"
+# lock_all: no dot command may apply or record while files are put back.
+lock_all() {
+  local domain
+  for domain in config system; do
+    dot_lock "$domain" || return $?
+  done
+  dot_gen_lock
 }
 
-# Rollback to a specific backup
-perform_rollback() {
-  local backup_path="$1"
-  local dry_run="${2:-0}"
-
-  if [[ ! -d "$backup_path" ]]; then
-    log_error "Backup not found: $backup_path"
-    return 1
+# show_changes NAME: what a rollback to NAME does, one line per path.
+show_changes() {
+  local changes action rel prefix=""
+  changes="$(dot_gen_diff "$1")" || return 1
+  [[ "$DRY_RUN" != "1" ]] || prefix="[DRY-RUN] "
+  if [[ -z "$changes" ]]; then
+    log_info "${prefix}Nothing to change: the files are as $1 has them"
+    return 0
   fi
+  while IFS=$'\t' read -r action rel; do
+    log_info "${prefix}Would $action: $rel"
+  done <<<"$changes"
+}
 
-  log_step "Rollback from: $(basename "$backup_path")"
-
-  # First, create a safety backup of current state
-  if [[ "$dry_run" != "1" ]]; then
-    create_backup "pre_rollback"
-  fi
-
-  # Restore files
-  local restored=0
-  while IFS= read -r -d '' file; do
-    local rel_path="${file#"$backup_path"/}"
-    local dest="$HOME/$rel_path"
-
-    # Skip metadata file
-    [[ "$rel_path" == ".backup_meta" ]] && continue
-
-    if [[ "$dry_run" == "1" ]]; then
-      log_info "[DRY-RUN] Would restore: $rel_path"
-    else
-      local dest_dir
-      dest_dir=$(dirname "$dest")
-      mkdir -p "$dest_dir"
-      cp -a "$file" "$dest"
-      ((restored++)) || true
-      if [[ "$VERBOSE" == "1" ]]; then log_info "Restored: $rel_path"; fi
-    fi
-  done < <(find "$backup_path" -type f -print0)
-
-  if [[ "$dry_run" != "1" ]]; then
-    log_success "Rollback complete: $restored file(s) restored"
-    persist_log "ROLLBACK: from $(basename "$backup_path"), $restored files restored"
-    dot_log info "rollback_end" "files=$restored" "backup=$(basename "$backup_path")"
-
-    # AI-Driven Analysis of the failure
-    if command -v dot >/dev/null 2>&1 && [[ "${DOTFILES_AI:-0}" == "1" ]]; then
-      log_step "AI Root-Cause Analysis"
-      local drift
-      drift=$(chezmoi status 2>/dev/null || true)
-      local last_log=""
-      if cd "$DOTFILES_SOURCE" 2>/dev/null; then
-        last_log=$(git log -n 5 --oneline 2>/dev/null || true)
-      fi
-
-      local ai_prompt
-      ai_prompt="System rollback was triggered from $(basename "$backup_path").
+# _rollback_ai_analysis NAME: with DOTFILES_AI=1, ask why this was needed.
+_rollback_ai_analysis() {
+  command -v dot >/dev/null 2>&1 && [[ "${DOTFILES_AI:-0}" == "1" ]] || return 0
+  log_step "AI Root-Cause Analysis"
+  dot ai claude --style hardener "System rollback was triggered from $1.
 Recent Git History:
-$last_log
+$(git -C "$DOTFILES_SOURCE" log -n 5 --oneline 2>/dev/null || true)
 
 Current Drift after rollback:
-$drift
+$(chezmoi status 2>/dev/null || true)
 
-Analyze why the environment may have reached a state requiring rollback and suggest architectural hardening steps."
+Analyze why the environment may have reached a state requiring rollback and suggest architectural hardening steps." || true
+}
 
-      dot ai claude --style hardener "$ai_prompt" || true
-    fi
+# _rollback_report NAME CHANGED: what was done, how to undo it, what stays.
+_rollback_report() {
+  local dir
+  log_success "Rollback complete: $2 file(s) restored or removed, all verified"
+  for dir in ${DOT_GEN_KEPT[@]+"${DOT_GEN_KEPT[@]}"}; do
+    log_warn "Kept $dir: it holds files the apply did not create"
+  done
+  log_info "To undo this: dot doctor rollback rollback-to $(dot_gen_list | grep -nFx -- "$DOT_GEN_SAFETY" | cut -d: -f1)"
+  if [[ -z "$(dot_gen_meta "$1" manifest_sha256)" ]]; then
+    log_warn "$1 has no manifest: files the apply created are not known, and stay"
   fi
+  _limits
+}
+
+# perform_rollback NAME
+perform_rollback() {
+  local changed
+  log_step "Rollback from: $1"
+  if [[ "$DRY_RUN" == "1" ]]; then
+    show_changes "$1"
+    return
+  fi
+  lock_all || return $?
+  if [[ "$VERBOSE" == "1" ]]; then show_changes "$1" || return 1; fi
+  changed="$(dot_gen_diff "$1" | wc -l | tr -d ' ')" || return 1
+  log_info "If this is interrupted, finish it with: bash $SCRIPT_DIR/rollback.sh"
+  if ! dot_gen_rollback "$1"; then
+    persist_log "ROLLBACK_FAILED: from $1"
+    if [[ -n "$(dot_gen_pending)" ]]; then
+      log_error "Rollback not finished. Solve what is named above and run it again."
+    else
+      log_error "Nothing changed."
+    fi
+    return 1
+  fi
+  _rollback_report "$1" "$changed"
+  cleanup_old_backups
+  persist_log "ROLLBACK: from $1, $changed files restored"
+  dot_log info "rollback_end" "files=$changed" "backup=$1"
+  _rollback_ai_analysis "$1"
+}
+
+# confirm_rollback NAME: show the changes, ask, roll back.
+confirm_rollback() {
+  if [[ "$FORCE" != "1" && "$DRY_RUN" != "1" ]]; then
+    show_changes "$1" || return 1
+    confirm "Rollback to $1?" || return 0
+  fi
+  perform_rollback "$1"
+}
+
+# cmd_rollback: an interrupted rollback first, else the last apply.
+cmd_rollback() {
+  local name
+  name="$(dot_gen_pending)"
+  if [[ -n "$name" ]]; then
+    log_warn "A rollback to $name was interrupted: finishing it"
+  else
+    name="$(dot_gen_default)"
+  fi
+  if [[ -z "$name" ]]; then
+    log_error "No backups available for rollback"
+    return 1
+  fi
+  confirm_rollback "$name"
+}
+
+# cmd_rollback_to N
+cmd_rollback_to() {
+  local name
+  if ! [[ "${1:-}" =~ ^[0-9]+$ ]]; then
+    log_error "Please specify a backup number (see 'status' command)"
+    return 1
+  fi
+  name="$(dot_gen_list | awk -v n="$1" 'NR == n + 0')"
+  if [[ -z "$name" ]]; then
+    log_error "Backup #$1 not found"
+    return 1
+  fi
+  confirm_rollback "$name"
 }
 
 _git_reset_stash_dirty() {
@@ -318,10 +305,22 @@ _git_reset_stash_dirty() {
   log_success "Changes stashed as '$stash_msg' (use 'git stash pop' to recover)"
 }
 
+# _git_reset_apply: apply the source as it is now, saved first like any apply.
+_git_reset_apply() {
+  local saved
+  command -v chezmoi >/dev/null 2>&1 || return 0
+  log_info "Re-applying chezmoi..."
+  if ! saved="$(dot_gen_record_apply pre_git_reset)"; then
+    log_error "The source is reset, but not applied: what it changes could not be saved"
+    return 1
+  fi
+  DOT_GENERATION="${saved:-none}" chezmoi apply --force --exclude=scripts
+  cleanup_old_backups
+  log_success "Chezmoi re-applied"
+}
+
 # Git-based rollback
 git_reset() {
-  local dry_run="${1:-0}"
-
   if [[ ! -d "$DOTFILES_SOURCE/.git" ]]; then
     log_error "Not a git repository: $DOTFILES_SOURCE"
     return 1
@@ -336,122 +335,120 @@ git_reset() {
   git log --oneline -5
   echo ""
 
-  _git_reset_stash_dirty || return 1
-
   # Find last good commit (last tag or HEAD~1)
   local target_commit
   target_commit=$(git describe --tags --abbrev=0 2>/dev/null || echo "HEAD~1")
 
   log_info "Reset target: $target_commit"
 
-  if [[ "$dry_run" == "1" ]]; then
+  if [[ "$DRY_RUN" == "1" ]]; then
     log_info "[DRY-RUN] Would reset to: $target_commit"
     git diff --stat HEAD "$target_commit"
-  else
-    # Create backup first
-    create_backup "pre_git_reset"
-
-    # Keep commits made since the target reachable on a named branch.
-    local backup_branch
-    backup_branch="rollback-backup/$(date +%Y%m%d_%H%M%S)"
-    if ! git branch "$backup_branch" HEAD; then
-      log_error "Aborting: could not create backup branch $backup_branch"
-      return 1
-    fi
-    log_info "Previous HEAD saved as branch: $backup_branch"
-
-    git reset --hard "$target_commit"
-    log_success "Git reset to: $target_commit"
-
-    # Re-apply chezmoi
-    if command -v chezmoi >/dev/null 2>&1; then
-      log_info "Re-applying chezmoi..."
-      chezmoi apply --force --exclude=scripts
-      log_success "Chezmoi re-applied"
-    fi
-
-    persist_log "GIT_RESET: to $target_commit"
+    return 0
   fi
+
+  lock_all || return $?
+  _git_reset_stash_dirty || return 1
+
+  # Keep commits made since the target reachable on a named branch.
+  local backup_branch
+  backup_branch="rollback-backup/$(date +%Y%m%d_%H%M%S)"
+  if ! git branch "$backup_branch" HEAD; then
+    log_error "Aborting: could not create backup branch $backup_branch"
+    return 1
+  fi
+  log_info "Previous HEAD saved as branch: $backup_branch"
+
+  git reset --hard "$target_commit"
+  log_success "Git reset to: $target_commit"
+  persist_log "GIT_RESET: to $target_commit"
+  _git_reset_apply
 }
 
-# Restore a specific file from the latest backup
-restore_file() {
-  local file_path="$1"
-  local dry_run="${2:-0}"
+# _find_in_backups REL: the newest backup that has the file REL.
+_find_in_backups() {
+  local name
+  while IFS= read -r name; do
+    [[ -f "$BACKUP_DIR/$name/$1" ]] || continue
+    printf '%s\n' "$name"
+    return 0
+  done < <(dot_gen_list)
+}
 
-  # Normalize path
-  file_path="${file_path#"$HOME"/}"
-  file_path="${file_path#./}"
-  file_path="${file_path#~/}"
+# _inside DIR ROOT: DIR is ROOT or below it. Both are compared as physical
+# paths (pwd -P): a logical one keeps symlinks, so `$HOME/link -> /elsewhere`
+# would pass, and an unnormalised root (a trailing slash in XDG_DATA_HOME
+# gives `//`) would never match. A path that cannot be resolved is outside.
+_inside() {
+  local dir root
+  dir="$(cd "$1" 2>/dev/null && pwd -P)" || return 1
+  root="$(cd "$2" 2>/dev/null && pwd -P)" || return 1
+  [[ "$dir" == "$root" || "$dir" == "$root"/* ]]
+}
 
-  # Validate against path traversal (e.g., "../../etc/passwd")
-  # Reject paths containing ".." components
-  if [[ "$file_path" == *".."* ]]; then
-    log_error "Path traversal detected in file path: $file_path"
-    return 1
-  fi
-
-  local backup
-  backup=$(get_latest_backup)
-
-  if [[ -z "$backup" ]]; then
-    log_error "No backups available"
-    return 1
-  fi
-
-  local source_file="$backup/$file_path"
-  if [[ ! -f "$source_file" ]]; then
-    log_error "File not found in backup: $file_path"
-    log_info "Available files in backup:"
-    find "$backup" -type f -name "*.backup_meta" -prune -o -type f -print | sed "s|$backup/||" | head -20
-    return 1
-  fi
-
-  # Containment is checked on physical paths (pwd -P) on both sides: a
-  # logical pwd keeps symlinks, so `$HOME/link -> /elsewhere` would pass,
-  # and an unnormalised root (a trailing slash in XDG_DATA_HOME gives
-  # `//`) would never match. A path that cannot be resolved stays empty
-  # and fails the check: closed, not open.
-  local backup_real home_real source_dir dest_dir_real probe
-  backup_real="$(cd "$backup" 2>/dev/null && pwd -P)" || backup_real=""
-  home_real="$(cd "$HOME" 2>/dev/null && pwd -P)" || home_real=""
-  source_dir="$(cd "$(dirname "$source_file")" 2>/dev/null && pwd -P)" || source_dir=""
-  if [[ -z "$backup_real" || -z "$source_dir" ||
-    ("$source_dir" != "$backup_real" && "$source_dir" != "$backup_real/"*) ]]; then
+# _restore_guard NAME REL: refuse a path that leaves the backup or HOME.
+_restore_guard() {
+  local probe
+  if ! _inside "$(dirname "$BACKUP_DIR/$1/$2")" "$BACKUP_DIR/$1"; then
     log_error "Path traversal detected: resolved path escapes backup directory"
     return 1
   fi
-
   # The destination directory may have been deleted since the backup:
   # check the nearest existing ancestor.
-  probe="$(dirname "$HOME/$file_path")"
+  probe="$(dirname "$HOME/$2")"
   while [[ ! -d "$probe" ]]; do probe="$(dirname "$probe")"; done
-  dest_dir_real="$(cd "$probe" 2>/dev/null && pwd -P)" || dest_dir_real=""
-  if [[ -z "$home_real" || -z "$dest_dir_real" ||
-    ("$dest_dir_real" != "$home_real" && "$dest_dir_real" != "$home_real/"*) ]]; then
+  if ! _inside "$probe" "$HOME"; then
     log_error "Path traversal detected: destination escapes HOME directory"
     return 1
   fi
+}
 
-  local dest="$HOME/$file_path"
-
-  if [[ "$dry_run" == "1" ]]; then
-    log_info "[DRY-RUN] Would restore: $file_path"
-    log_info "From: $source_file"
-    log_info "To: $dest"
-  else
-    # Backup current version
-    if [[ -f "$dest" ]]; then
-      cp "$dest" "${dest}.rollback.$(date +%Y%m%d_%H%M%S)"
-    fi
-
-    local dest_dir
-    dest_dir=$(dirname "$dest")
-    mkdir -p "$dest_dir"
-    cp -a "$source_file" "$dest"
-    log_success "Restored: $file_path"
-    persist_log "RESTORE_FILE: $file_path"
+# _restore_not_found REL: say what the newest backup has instead.
+_restore_not_found() {
+  local latest
+  latest="$(dot_gen_list | head -n 1)"
+  if [[ -z "$latest" ]]; then
+    log_error "No backups available"
+    return 1
   fi
+  log_error "File not found in backup: $1"
+  log_info "Available files in the newest backup:"
+  (cd "$BACKUP_DIR/$latest" && find . -type f ! -name '.backup_*' ! -name .undone) | sed 's|^\./||' | head -20
+  return 1
+}
+
+# restore_file FILE: put back one file from the newest backup that has it.
+restore_file() {
+  local rel="$1" name dest
+  rel="${rel#"$HOME"/}"
+  rel="${rel#./}"
+  rel="${rel#\~/}"
+  # Validate against path traversal (e.g., "../../etc/passwd")
+  if [[ "$rel" == *".."* ]]; then
+    log_error "Path traversal detected in file path: $rel"
+    return 1
+  fi
+  name="$(_find_in_backups "$rel")"
+  if [[ -z "$name" ]]; then
+    _restore_not_found "$rel"
+    return 1
+  fi
+  _restore_guard "$name" "$rel" || return 1
+
+  dest="$HOME/$rel"
+  if [[ "$DRY_RUN" == "1" ]]; then
+    log_info "[DRY-RUN] Would restore: $rel"
+    log_info "From: $BACKUP_DIR/$name/$rel"
+    log_info "To: $dest"
+    return 0
+  fi
+  lock_all || return $?
+  if [[ -f "$dest" ]]; then
+    cp -p "$dest" "${dest}.rollback.$(date +%Y%m%d_%H%M%S)"
+  fi
+  dot_gen_restore_file "$name" "$rel" || return 1
+  log_success "Restored: $rel (from $name)"
+  persist_log "RESTORE_FILE: $rel from $name"
 }
 
 # Show current status
@@ -485,9 +482,13 @@ show_status() {
     fi
   fi
 
+  if [[ -n "$(dot_gen_pending)" ]]; then
+    log_warn "A rollback to $(dot_gen_pending) was interrupted; finish it: dot doctor rollback"
+  fi
+
   # List backups
   echo ""
-  list_backups || true
+  list_backups
 
   # Recent rollback log
   if [[ -f "$ROLLBACK_LOG" ]]; then
@@ -506,113 +507,72 @@ show_status() {
 FORCE=0
 DRY_RUN=0
 VERBOSE=0
+ARGS=()
 
-main() {
-  # Options may come anywhere: before the command (`--dry-run restore X`)
-  # or after its argument (`rollback-to 3 --force`). Stopping at the first
-  # positional used to drop a trailing --force, so the command prompted,
-  # read EOF and exited 0 without doing anything.
-  local args=()
-  while [[ $# -gt 0 ]]; do
-    case "$1" in
+# parse_args ARG...: options may come anywhere, before the command
+# (`--dry-run restore X`) or after its argument (`rollback-to 3 --force`).
+# Sets FORCE, DRY_RUN, VERBOSE and ARGS, the words that are left.
+parse_args() {
+  local arg
+  for arg in "$@"; do
+    case "$arg" in
       -f | --force) FORCE=1 ;;
       -n | --dry-run) DRY_RUN=1 ;;
       -v | --verbose) VERBOSE=1 ;;
-      -h | --help)
+      -h | --help | help)
         usage
         exit 0
         ;;
-      *) args+=("$1") ;;
+      *) ARGS+=("$arg") ;;
     esac
-    shift
   done
-  set -- ${args[@]+"${args[@]}"}
-  local command="${1:-status}"
+}
+
+cmd_git_reset() {
+  [[ "$DRY_RUN" == "1" ]] || confirm "Reset to last known good commit?" || return 0
+  git_reset
+}
+
+cmd_restore() {
+  if [[ -z "${1:-}" ]]; then
+    log_error "Please specify a file to restore"
+    return 1
+  fi
+  restore_file "$1"
+}
+
+cmd_clean() {
+  log_info "Cleaning old backups (keeping last $MAX_BACKUPS)..."
+  dot_gen_lock || return $?
+  cleanup_old_backups
+  log_success "Cleanup complete"
+}
+
+# cmd_state_layout: before a downgrade, put dot's state back where releases
+# without a directory per domain look for it.
+cmd_state_layout() {
+  local -a args=()
+  [[ "$DRY_RUN" != "1" ]] || args=(--dry-run)
+  bash "$REPO_ROOT/install/migrate/rollback-state-to-domains.sh" ${args[@]+"${args[@]}"} || return $?
+  log_info "Downgrade before the next apply: an apply of this version moves the state again."
+}
+
+main() {
+  parse_args "$@"
+  set -- ${ARGS[@]+"${ARGS[@]}"}
+  local command="${1:-rollback}"
   shift || true
-  if [[ "$command" == "help" ]]; then
-    usage
-    exit 0
-  fi
-
-  ensure_dirs
-
-  # Concurrency guard
-  LOCK_FILE="${XDG_RUNTIME_DIR:-/tmp}/dotfiles-rollback.lock"
-  if command -v flock >/dev/null 2>&1; then
-    exec 9>"$LOCK_FILE"
-    if ! flock -n 9; then
-      # Losing the lock means this invocation did nothing. Exiting 0 made
-      # "did nothing" indistinguishable from "rolled back" to any caller or
-      # CI step, which is the one thing a recovery tool must never be
-      # ambiguous about. 75 is EX_TEMPFAIL: nothing is wrong, try again.
-      ui_warn "Already running" "Another rollback instance is active"
-      exit "$EXIT_BUSY"
-    fi
-  fi
-
   dot_log info "rollback_start" "command=$command"
 
   case "$command" in
-    status)
-      show_status
-      ;;
-    backup)
-      create_backup "manual"
-      ;;
-    rollback)
-      local latest
-      latest=$(get_latest_backup)
-      if [[ -z "$latest" ]]; then
-        log_error "No backups available for rollback"
-        exit 1
-      fi
-      if [[ "$FORCE" != "1" ]] && [[ "$DRY_RUN" != "1" ]]; then
-        read -t 30 -rp "Rollback to $(basename "$latest")? [y/N] " response || response="N"
-        [[ ! "$response" =~ ^[Yy]$ ]] && exit 0
-      fi
-      perform_rollback "$latest" "$DRY_RUN"
-      ;;
-    rollback-to)
-      local index="${1:-}"
-      if [[ -z "$index" ]] || ! [[ "$index" =~ ^[0-9]+$ ]]; then
-        log_error "Please specify a backup number (see 'status' command)"
-        exit 1
-      fi
-      local backup
-      backup=$(get_backup_by_index "$index")
-      if [[ -z "$backup" ]]; then
-        log_error "Backup #$index not found"
-        exit 1
-      fi
-      if [[ "$FORCE" != "1" ]] && [[ "$DRY_RUN" != "1" ]]; then
-        read -t 30 -rp "Rollback to $(basename "$backup")? [y/N] " response || response="N"
-        [[ ! "$response" =~ ^[Yy]$ ]] && exit 0
-      fi
-      perform_rollback "$backup" "$DRY_RUN"
-      ;;
-    git-reset)
-      if [[ "$FORCE" != "1" ]] && [[ "$DRY_RUN" != "1" ]]; then
-        read -t 30 -rp "Reset to last known good commit? [y/N] " response || response="N"
-        [[ ! "$response" =~ ^[Yy]$ ]] && exit 0
-      fi
-      git_reset "$DRY_RUN"
-      ;;
-    restore)
-      local file="${1:-}"
-      if [[ -z "$file" ]]; then
-        log_error "Please specify a file to restore"
-        exit 1
-      fi
-      restore_file "$file" "$DRY_RUN"
-      ;;
-    clean)
-      log_info "Cleaning old backups (keeping last $MAX_BACKUPS)..."
-      cleanup_old_backups
-      log_success "Cleanup complete"
-      ;;
-    -h | --help | help)
-      usage
-      ;;
+    status) show_status ;;
+    backup) create_backup "${1:-manual}" ;;
+    rollback) cmd_rollback ;;
+    rollback-to) cmd_rollback_to "$@" ;;
+    git-reset) cmd_git_reset ;;
+    restore) cmd_restore "$@" ;;
+    state-layout) cmd_state_layout ;;
+    clean) cmd_clean ;;
     *)
       log_error "Unknown command: $command"
       usage

@@ -13,6 +13,8 @@ source "$SCRIPT_DIR/../../lib/dot/log.sh"
 # shellcheck source=../../lib/dot/utils.sh
 # shellcheck disable=SC1091
 source "$SCRIPT_DIR/../../lib/dot/utils.sh"
+# shellcheck source=../../lib/dot/generations.sh
+source "$SCRIPT_DIR/../../lib/dot/generations.sh"
 # The plugins' on-apply hooks run from the command table (lib/dot/hooks.sh).
 _DOT_SRC="$(cd "$SCRIPT_DIR/../.." && pwd)"
 # shellcheck source=../../lib/dot/names.sh
@@ -66,6 +68,8 @@ Environment Variables:
   DOTFILES_NONINTERACTIVE=1       Skip interactive menus (plugin hooks, e.g. AI installs)
   DOTFILES_INTERACTIVE_APPLY=1    Re-enable chezmoi overwrite prompts
                                   (apply is unattended/--force by default)
+  DOTFILES_BACKUP_ON_APPLY=0      Do not save the files first (default: save
+                                  them; undo with dot doctor rollback)
   DOTFILES_ALIAS_STRICT_MODE=1    Run alias governance checks
   DOTFILES_SNAPSHOT_ON_APPLY=1    Create baseline snapshot (default)
   DOTFILES_POST_APPLY_REPAIR=1   Run post-apply repairs (default)
@@ -86,15 +90,17 @@ has_flag() {
 }
 
 # _apply_build_args <args...>: the arguments for `chezmoi apply` (global args).
+# Flags added here go first: after a `--` they would be targets.
 _apply_build_args() {
+  local -a flags=()
   args=("$@")
   if [[ -n "${DOTFILES_CHEZMOI_APPLY_FLAGS:-}" ]]; then
     # Safely parse space-separated flags into array
     read -ra flag_array <<<"$DOTFILES_CHEZMOI_APPLY_FLAGS"
-    args+=("${flag_array[@]}")
+    flags+=(${flag_array[@]+"${flag_array[@]}"})
   fi
-  [[ "${DOTFILES_CHEZMOI_VERBOSE:-0}" = "1" ]] && args+=("--verbose")
-  [[ "${DOTFILES_CHEZMOI_KEEP_GOING:-0}" = "1" ]] && args+=("--keep-going")
+  [[ "${DOTFILES_CHEZMOI_VERBOSE:-0}" = "1" ]] && flags+=("--verbose")
+  [[ "${DOTFILES_CHEZMOI_KEEP_GOING:-0}" = "1" ]] && flags+=("--keep-going")
   # Apply unattended by default, like an OS package manager. chezmoi is
   # always run below under `gum spin` or with its output captured, so it
   # never has a controlling TTY; its "<file> has changed since chezmoi last
@@ -106,8 +112,9 @@ _apply_build_args() {
   # ~/.config/zsh/rc.d.local/*.zsh, which chezmoi never overwrites.
   # Opt back into chezmoi's prompts with DOTFILES_INTERACTIVE_APPLY=1.
   if [[ "${DOTFILES_INTERACTIVE_APPLY:-0}" != "1" ]] && ! has_flag "--force"; then
-    args+=("--force")
+    flags+=("--force")
   fi
+  args=(${flags[@]+"${flags[@]}"} "$@")
 }
 
 # Whether interactive menus (the optional AI-provider installer below) may
@@ -197,45 +204,30 @@ _apply_check_flags() {
   done
 }
 
-# _apply_backup: before chezmoi overwrites anything, copy each existing
-# target that `chezmoi status` says the apply changes into
-# backup_<time>_pre_apply, beside the backups of scripts/ops/rollback.sh,
-# so `dot doctor rollback` returns to the state before the last apply (O4).
-# Skipped for --dry-run, or with DOTFILES_BACKUP_ON_APPLY=0.
+# _apply_backup: before chezmoi overwrites anything, save what `chezmoi
+# status` says these arguments change (lib/dot/generations.sh), so `dot doctor
+# rollback` returns to the state before the last apply (O4). Without that copy
+# the apply does not run. Skipped for --dry-run, or with
+# DOTFILES_BACKUP_ON_APPLY=0. DOT_GENERATION tells the source's own hook
+# (run_before_00-generation) that this apply is dealt with.
 _apply_backup() {
-  local status dir n
+  local arg
+  local -a status_args=()
+  DOT_GENERATION=none
   [[ "${DOTFILES_BACKUP_ON_APPLY:-1}" == 1 ]] || return 0
   ! has_flag --dry-run && ! has_flag -n || return 0
-  status="$(chezmoi status 2>/dev/null | sed -n 's/^.[^ R] //p')" || return 0
-  [[ -n "$status" ]] || return 0
-  dir="${XDG_DATA_HOME:-$HOME/.local/share}/dotfiles/backups/backup_$(date +%Y%m%d_%H%M%S)_pre_apply"
-  mkdir -p "$dir" 2>/dev/null || return 0
-  n="$(_apply_backup_copy "$dir" <<<"$status")"
-  printf 'timestamp=%s\nreason=pre_apply\nfiles_backed_up=%s\n' "$(date +%Y%m%d_%H%M%S)" "$n" >"$dir/.backup_meta"
-  dot_log info apply_backup "files=$n" "backup=${dir##*/}"
-  _apply_backup_prune "${dir%/*}"
-}
-
-# _apply_backup_copy DIR: copy each target on stdin (relative to HOME) that
-# exists into DIR at the same path; print how many were copied.
-_apply_backup_copy() {
-  local rel n=0
-  while IFS= read -r rel; do
-    [[ -f "$HOME/$rel" || -L "$HOME/$rel" ]] || continue
-    mkdir -p "$(dirname "$1/$rel")" && cp -pP "$HOME/$rel" "$1/$rel" && n=$((n + 1))
+  for arg in ${args[@]+"${args[@]}"}; do
+    [[ "$arg" == --verbose || "$arg" == -v ]] || status_args+=("$arg")
   done
-  printf '%s\n' "$n"
-}
-
-# _apply_backup_prune DIR: keep the newest DOTFILES_MAX_BACKUPS (10, as
-# rollback.sh's MAX_BACKUPS) backup_* directories in DIR.
-_apply_backup_prune() {
-  local max="${DOTFILES_MAX_BACKUPS:-10}" old
-  [[ "$max" =~ ^[1-9][0-9]*$ ]] || max=10
-  find "$1" -mindepth 1 -maxdepth 1 -type d -name 'backup_*' 2>/dev/null | sort -r | tail -n "+$((max + 1))" |
-    while IFS= read -r old; do
-      [[ "$old" == "$1"/backup_* ]] && rm -rf -- "$old"
-    done
+  dot_gen_lock || exit $?
+  if ! arg="$(dot_gen_record_apply pre_apply ${status_args[@]+"${status_args[@]}"})"; then
+    ui_err "Backup" "nothing was applied. DOTFILES_BACKUP_ON_APPLY=0 applies without a way back"
+    exit 1
+  fi
+  [[ -n "$arg" ]] || return 0
+  DOT_GENERATION="$arg"
+  dot_log info apply_backup "files=$(dot_gen_meta "$arg" files_backed_up)" "backup=$arg"
+  dot_gen_prune >/dev/null
 }
 
 _apply_governance() {
@@ -301,7 +293,7 @@ _APPLY_T0="$(dot_now_ms)"
 ui_header "Applying dotfiles"
 _apply_governance
 _apply_backup
-run_step "Chezmoi apply" chezmoi apply "${args[@]}"
+run_step "Chezmoi apply" env "DOT_GENERATION=$DOT_GENERATION" chezmoi apply ${args[@]+"${args[@]}"}
 _apply_snapshot
 
 DOT_HOOK_INTERACTIVE="$INTERACTIVE" dot_hooks_run on-apply

@@ -137,7 +137,7 @@ Health, repair, backup and rollback.
 | `dot doctor fix` | Repair what check found | `dot heal` |
 | `dot doctor backup` | Back up the setup | `dot backup` |
 | `dot doctor restore` | Restore from a backup | `dot restore` |
-| `dot doctor rollback` | Return to a previous generation | `dot rollback` |
+| `dot doctor rollback` | Put back the files the last apply changed | `dot rollback` |
 | `dot doctor score show` | The setup score | `dot scorecard` |
 | `dot doctor snapshot new` | Take a snapshot | `dot snapshot` |
 | `dot doctor perf show` | Startup timings | `dot perf` |

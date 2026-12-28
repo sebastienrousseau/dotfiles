@@ -22,8 +22,7 @@ WORK="$(mktemp -d "${TMPDIR:-/tmp}/restore-cov.XXXXXX")"
 trap 'rm -rf "$WORK"' EXIT
 BIN="$WORK/bin"
 NOCZ_BIN="$WORK/bin-nochezmoi"
-STAT_BIN="$WORK/bin-bsdstat"
-mkdir -p "$BIN" "$NOCZ_BIN" "$STAT_BIN"
+mkdir -p "$BIN" "$NOCZ_BIN"
 CALLS="$WORK/calls"
 OUT="$WORK/out"
 
@@ -43,17 +42,7 @@ printf 'chezmoi %s\n' "\$*" >>"$CALLS"
 exit 0
 EOF
 cp "$BIN/git" "$NOCZ_BIN/git"
-# BSD-style stat: GNU `-c` is rejected so restore.sh must fall back to -f %m.
-cat >"$STAT_BIN/stat" <<EOF
-#!$REAL_BASH
-[[ "\$1" == "-c" ]] && exit 1
-printf 'stat %s\n' "\$*" >>"$CALLS"
-case "\$3" in
-  *backup-old) echo 100 ;;
-  *) echo 200 ;;
-esac
-EOF
-chmod +x "$BIN"/* "$NOCZ_BIN"/* "$STAT_BIN"/*
+chmod +x "$BIN"/* "$NOCZ_BIN"/*
 
 # run_restore <home> <path-prefix> <args...> — prints rc.
 run_restore() {
@@ -91,10 +80,8 @@ rc="$(run_restore "$H" "$NOCZ_BIN" --git v1)"
 assert_equals "0" "$rc" "--git exits 0"
 assert_file_contains "$CALLS" "git -C $H/.local/share/chezmoi checkout v1 -- ." "checkout runs in chezmoi source"
 assert_output_not_contains "Re-applying chezmoi" "cat '$OUT'"
-bk="$(find "$H/.local/share/dotfiles/backups" -name .zshrc | head -1)"
-assert_not_empty "$bk" "existing .zshrc is backed up"
-bk="$(find "$H/.local/share/dotfiles/backups" -path '*/.config/git/config' | head -1)"
-assert_not_empty "$bk" "nested config directory is backed up"
+assert_equals "x" "$(cat "$H/.zshrc")" "without chezmoi no file in HOME changes"
+assert_false "[[ -d '$H/.local/share/dotfiles/backups' ]]" "so there is nothing to back up"
 
 test_start "diff_uses_chezmoi_source"
 H="$(new_home diffsrc)"
@@ -116,18 +103,25 @@ rc="$(run_restore "$H" "$BIN" --latest)"
 assert_equals "1" "$rc" "--latest with no backup dir exits 1"
 assert_file_contains "$OUT" "No backups found" "empty state reported"
 
-test_start "latest_orders_backups_via_bsd_stat_fallback"
-H="$(new_home bsdstat)"
+H="$(new_home merge)"
 B="$H/.local/share/dotfiles/backups"
-mkdir -p "$B/backup-old" "$B/backup-new"
-printf 'new\n' >"$B/backup-new/.zshrc"
-printf 'old\n' >"$B/backup-old/.zshrc"
-: >"$CALLS"
-rc="$(run_restore "$H" "$STAT_BIN:$BIN" --latest)"
+mkdir -p "$B/backup-20250101_000000/.config/zsh" "$B/backup-20240101_000000" "$H/.config/zsh"
+printf 'new\n' >"$B/backup-20250101_000000/.config/zsh/a"
+printf 'old\n' >"$B/backup-20240101_000000/.zshrc"
+printf 'broken\n' >"$H/.config/zsh/a"
+test_start "latest_dry_run_changes_nothing"
+rc="$(run_restore "$H" "$BIN" --latest --dry-run)"
+assert_equals "0" "$rc" "exits 0"
+assert_file_contains "$OUT" "[DRY-RUN] Would restore: .config/zsh/a" "says what it would do"
+assert_equals "broken" "$(cat "$H/.config/zsh/a")" "and does not do it"
+
+test_start "latest_merges_into_existing_directories"
+# `cp -R backup/.config ~/.config` put a second .config inside the first.
+rc="$(run_restore "$H" "$BIN" --latest)"
 assert_equals "0" "$rc" "--latest exits 0"
-assert_file_contains "$CALLS" "stat -f %m" "BSD stat form is used"
-assert_file_contains "$OUT" "Restoring from: backup-new" "newest mtime wins"
-assert_file_contains "$H/.zshrc" "new" "newest backup content restored"
+assert_file_contains "$OUT" "Restoring from: backup-20250101_000000" "the newest by name"
+assert_equals "new" "$(cat "$H/.config/zsh/a")" "the file inside the existing directory is restored"
+assert_false "[[ -e '$H/.config/.config' ]]" "and no nested copy appears"
 
 # rollback.sh writes backup_<stamp>_<reason> beside restore's own
 # backup-<stamp>; both are backups, and rollback's .backup_meta is not a

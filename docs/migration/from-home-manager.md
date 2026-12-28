@@ -21,7 +21,7 @@ files into `/nix/store`. This framework renders writable files into
 | `home-manager build` | `dot diff` (`chezmoi apply --dry-run`) |
 | `programs.<name>.enable` | `[features]` in `defaults/.chezmoidata.toml` (`dot config profile show`) |
 | `home.packages` | `mise.toml` + `defaults/dot_config/mise/conf.d/00-dotfiles.toml` (`dot tool list`) |
-| `home-manager generations` | `dot doctor snapshot new` / `dot doctor rollback` |
+| `home-manager generations` | `dot doctor rollback status` / `dot doctor rollback` (files only) |
 
 ## 1. Back up and record your current generation
 
@@ -77,6 +77,6 @@ machines without Nix (macOS, Debian, Fedora, WSL2, Windows PowerShell
 agent policy/cost governance.
 
 **Lose:** Nix's content-addressed, whole-closure atomic generations.
-Toolchains are pinned by checksum in `mise.lock` and snapshots are
-recorded via `dot doctor snapshot new`, rather than linked out of a
-single immutable `/nix/store` closure.
+Each apply saves the files it changes and `dot doctor rollback` puts them
+back, but packages are not part of that: toolchains are pinned by
+checksum in `mise.lock`, not linked out of an immutable `/nix/store`.

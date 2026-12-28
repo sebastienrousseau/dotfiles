@@ -156,22 +156,22 @@ dot doctor fix [--dry-run|-n] [--force|-f]
 
 ### `dot doctor rollback`
 
-Back up and restore the managed dotfiles. Backups live in `~/.local/share/dotfiles/backups/`; `clean` keeps the newest 10.
+Put back the files the last apply changed, exactly as they were. Every full apply saves them first, whichever command starts it. The backups are in `~/.local/share/dotfiles/backups/`, readable only by you; the newest 10 are kept (`DOTFILES_MAX_BACKUPS`). [Self-Healing: Rollback](../01-concepts/05-self-healing.md#rollback) says what is and is not covered.
 
 ```
-dot doctor rollback                    # same as 'status'
+dot doctor rollback                    # go back to before the last apply
+dot doctor rollback rollback-to <n>    # go back to backup #n of the status list
 dot doctor rollback status             # current state and numbered backups
-dot doctor rollback backup             # take a backup now
-dot doctor rollback rollback           # restore the most recent backup
-dot doctor rollback rollback-to <n>    # restore backup #n from the status list
-dot doctor rollback restore <file>     # restore one file from the latest backup
-dot doctor rollback git-reset          # reset the source to the last tag
+dot doctor rollback backup             # back up the main shell, editor and git files now
+dot doctor rollback restore <file>     # put back one file from the newest backup that has it
+dot doctor rollback git-reset          # reset the source to the last tag and apply it
+dot doctor rollback state-layout       # before a downgrade: put dot's state back in one directory
 dot doctor rollback clean              # delete all but the newest 10 backups
 ```
 
-Options (anywhere on the line): `--force`/`-f` skips confirmation, `--dry-run`/`-n` previews, `--verbose`/`-v`. Exit code 75 means another rollback held the lock and nothing ran.
+Options (anywhere on the line): `--force`/`-f` does not ask first, `--dry-run`/`-n` shows what would change, `--verbose`/`-v` names each path. Exit code 1 means a path could not be put back, or a backup is damaged and nothing was changed; 75 means another apply or rollback is running and nothing ran.
 
-`dot doctor backup` is different: it archives the home directory to a `.tgz` under `~/.backups` (`DOTFILES_BACKUP_DIR` overrides). `dot doctor restore` restores from those archives (`--list`, `--latest`, `--git <ref>`, `--diff <ref>`, `--dry-run`).
+`dot doctor restore --latest` does the same as `dot doctor rollback --force`; `dot doctor restore --git <ref>` applies another version of the source after saving what that changes. `dot doctor backup` is something else: it archives directories to a `.tgz` under `~/.backups` (`DOTFILES_BACKUP_DIR` overrides), which you unpack with `tar`.
 
 ### Chaos test
 
@@ -599,7 +599,7 @@ See [Environment Reference](03-environment.md) for the full list.
 | 0 | Success |
 | 1 | The command ran and found errors or failed |
 | 2 | Usage error (a missing option value or an unknown option, where the command checks) |
-| 75 | Another `dot` command in the same domain holds its lock (`$XDG_STATE_HOME/dot/<domain>/lock`), so nothing ran; the message names its PID. Set `DOT_LOCK_WAIT=<seconds>` to wait for it instead. `dot doctor rollback` also exits 75 when another rollback holds its own lock |
+| 75 | Another `dot` command in the same domain holds its lock (`$XDG_STATE_HOME/dot/<domain>/lock`), so nothing ran; the message names its PID. Set `DOT_LOCK_WAIT=<seconds>` to wait for it instead. An apply and `dot doctor rollback` also exit 75, after 30 seconds, when the other one is running |
 | 127 | Unknown, removed or not-yet-built (planned) command |
 
 ## See Also

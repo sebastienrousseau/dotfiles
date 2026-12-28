@@ -30,6 +30,8 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 source "${DOT_SDK:-$SCRIPT_DIR/../../../lib/dot}/ui.sh"
 # shellcheck source=../../../lib/dot/sdk.sh disable=SC1091
 source "${DOT_SDK:-$SCRIPT_DIR/../../../lib/dot}/sdk.sh"
+# shellcheck source=../../../lib/dot/generations.sh disable=SC1091
+source "${DOT_SDK:-$SCRIPT_DIR/../../../lib/dot}/generations.sh"
 
 _init_resolve_url() {
   local arg="$1"
@@ -80,6 +82,39 @@ _init_confirm() {
   return 1
 }
 
+# _init_apply SOURCE: save what the first apply changes, then apply. A foreign
+# source has no hook that would save it (defaults/run_before_00-generation).
+_init_apply() {
+  local name
+  _DOT_GEN_CHEZMOI=(chezmoi --source "$1")
+  dot_gen_lock || return $?
+  name="$(dot_gen_record_apply pre_init)" || {
+    ui_err "Init" "cloned to $1, but nothing was applied"
+    return 1
+  }
+  dot_gen_prune >/dev/null
+  DOT_GENERATION="${name:-none}" chezmoi apply --source "$1" || return $?
+  [[ -z "$name" ]] || ui_info "Undo" "dot doctor rollback puts the files it replaced back"
+}
+
+# _init_run URL SOURCE APPLY: clone URL into SOURCE and, when APPLY is 1, apply.
+_init_run() {
+  local rc=0
+  ui_info "chezmoi" "init --source $2 $1"
+  chezmoi init --source "$2" "$1" || rc=$?
+  if [[ "$rc" -eq 0 && "$3" -eq 1 ]]; then _init_apply "$2" || rc=$?; fi
+  if [[ "$rc" -ne 0 ]]; then
+    ui_err "Init" "chezmoi exited $rc"
+    return "$rc"
+  fi
+  ui_ok "Init" "complete"
+  if [[ "$3" -eq 1 ]]; then
+    ui_info "Hint" "run 'dot doctor' to validate the new environment"
+  else
+    ui_info "Hint" "run 'chezmoi diff' then 'chezmoi apply' when ready"
+  fi
+}
+
 cmd_init() {
   local user_arg="" dry_run=0 apply=1 force=0 yes=0
   while [[ $# -gt 0 ]]; do
@@ -119,6 +154,9 @@ Flags:
   --force,   -f   Overwrite an existing chezmoi source dir.
   --yes,     -y   Trust the repository without the prompt. Required with
                   no terminal (CI, pipes, agents).
+
+Before the apply, the files it changes are saved: 'dot doctor rollback'
+puts them back. What the repository's own scripts do is not undone.
 EOF
         return 0
         ;;
@@ -177,23 +215,7 @@ EOF
   ui_warn "Trust" "Inspect $url before proceeding if you don't know the author."
   _init_confirm "$yes" || return 1
 
-  local chezmoi_args=(init --source "$source_dir")
-  [[ "$apply" -eq 1 ]] && chezmoi_args+=(--apply)
-  chezmoi_args+=("$url")
-
-  ui_info "chezmoi" "${chezmoi_args[*]}"
-  if chezmoi "${chezmoi_args[@]}"; then
-    ui_ok "Init" "complete"
-    if [[ "$apply" -eq 1 ]]; then
-      ui_info "Hint" "run 'dot doctor' to validate the new environment"
-    else
-      ui_info "Hint" "run 'chezmoi diff' then 'chezmoi apply' when ready"
-    fi
-  else
-    local rc=$?
-    ui_err "Init" "chezmoi exited $rc"
-    return "$rc"
-  fi
+  _init_run "$url" "$source_dir" "$apply"
 }
 
 if [[ "${BASH_SOURCE[0]}" == "${0}" ]]; then

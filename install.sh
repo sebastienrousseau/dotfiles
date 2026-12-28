@@ -196,7 +196,7 @@ _backup_one() {
   local rel="${1#"$HOME"/}"
   [[ -n "$1" && -e "$1" ]] || return 1
   [[ ! -d "$1" || -L "$1" ]] || return 1
-  mkdir -p "$BACKUP_DIR/$(dirname "$rel")"
+  (umask 077 && mkdir -p "$BACKUP_DIR/$(dirname "$rel")") # dotfiles can be private
   cp -a "$1" "$BACKUP_DIR/$rel"
 }
 

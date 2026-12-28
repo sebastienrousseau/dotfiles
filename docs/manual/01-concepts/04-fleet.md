@@ -121,7 +121,7 @@ Recommended rollout procedure for fleet-wide changes:
 4. **Per-host pull** — on each fleet host: `dot config update` (pull the source and apply the dotfiles), or `dot fleet apply --cmd "dot config update"` from one host over SSH
 5. **Verify alignment** — on each host, `dot fleet status` (version and drift) and `dot attest show --fleet-store <dir>`
 
-For urgent rollback: every host can independently run `dot doctor rollback rollback` to restore its most recent backup of the core dotfiles (kept in `~/.local/share/dotfiles/backups/`; see [Self-Healing](05-self-healing.md#rollback)).
+For urgent rollback: every host can independently run `dot doctor rollback` to put back the files its last apply changed (saved in `~/.local/share/dotfiles/backups/`; see [Self-Healing](05-self-healing.md#rollback)).
 
 ## Cross-Host Trust
 

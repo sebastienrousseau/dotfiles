@@ -15,10 +15,11 @@ RESTORE_FILE="$REPO_ROOT/plugins/doctor/libexec/restore.sh"
 WORK="$(mktemp -d -t restore-git.XXXXXX)"
 trap 'rm -rf "$WORK"' EXIT
 mkdir -p "$WORK/home" "$WORK/data" "$WORK/bin"
+printf 'mine\n' >"$WORK/home/.zshrc"
 REPO="$WORK/home/.dotfiles"
 
 # chezmoi stub: a real apply must never touch this machine from a test.
-printf '#!/bin/sh\necho "chezmoi:$*" >>"%s/chezmoi.log"\n' "$WORK" >"$WORK/bin/chezmoi"
+printf '#!/bin/sh\necho "chezmoi:$*" >>"%s/chezmoi.log"\n[ "$1" != status ] || echo " M .zshrc"\n' "$WORK" >"$WORK/bin/chezmoi"
 chmod +x "$WORK/bin/chezmoi"
 
 g() { git -C "$REPO" -c user.name=t -c user.email=t@example.invalid -c commit.gpgsign=false "$@"; }
@@ -117,7 +118,8 @@ reset_state
 restore --git HEAD~1
 assert_equals "0" "$RC" "--git REF exits 0"
 assert_equals "one" "$(cat "$REPO/file.txt")" "the file is restored from the ref"
-assert_true '[[ -d "$WORK/data/dotfiles/backups" ]]' "a backup is taken first"
+assert_equals "mine" "$(cat "$WORK"/data/dotfiles/backups/backup_*_pre_restore/.zshrc)" \
+  "the file the apply changes is saved as it was before it"
 assert_contains "chezmoi:apply" "$(cat "$WORK/chezmoi.log" 2>/dev/null)" "and chezmoi is re-applied"
 
 echo ""

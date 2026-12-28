@@ -85,7 +85,7 @@ dot — one command for this machine. Built commands, by domain:
   dot doctor fix — Repair what check found
   dot doctor backup — Back up the setup
   dot doctor restore — Restore from a backup
-  dot doctor rollback — Return to a previous generation
+  dot doctor rollback — Put back the files the last apply changed
   dot doctor score show — The setup score
   dot doctor snapshot new — Take a snapshot
   dot doctor perf show — Startup timings

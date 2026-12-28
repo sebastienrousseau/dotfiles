@@ -317,7 +317,7 @@ The card's `version` field follows the release (version-sync updates it), and it
 | `~/.local/state/dot/doctor/rollback.log` | Rollback activity | Append-only |
 | `~/.local/state/dot/attest/attestations/workstation-attestation.json` | Latest attestation | Overwritten each run |
 | `~/.local/state/dot/config/snapshots/*.json` | `dot doctor snapshot new` snapshots | Kept until removed |
-| `~/.local/share/dotfiles/backups/` | `dot doctor rollback` backups | `clean` keeps the newest 10 |
+| `~/.local/share/dotfiles/backups/` | The files each apply changed, for `dot doctor rollback` (0700) | The newest 10 (`DOTFILES_MAX_BACKUPS`) |
 
 ## Cache Files
 

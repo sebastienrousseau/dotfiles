@@ -7,7 +7,7 @@
 # scripts/ci/guard-gitleaks-checkout.sh.
 #
 # heal-chezmoi.sh is a function library: heal.sh sources it and supplies
-# REPO_ROOT, BACKUP_DIR, DRY_RUN and the counters. These tests source it the
+# REPO_ROOT, DRY_RUN and the counters. These tests source it the
 # same way, with a recording `chezmoi` stub and a sandboxed backup
 # directory, so no drift is ever applied to the host.
 
@@ -82,7 +82,6 @@ heal() {
     "$REAL_BASH" -c "
       set +e
       REPO_ROOT='${FAKE_REPO_ROOT:-$WORK/repo}'
-      BACKUP_DIR='$WORK/backups'
       DRY_RUN='${DRY_RUN:-0}'
       ISSUES_FOUND=0
       FIXES_APPLIED=0
@@ -100,7 +99,7 @@ heal() {
 # ===========================================================================
 # create_pre_heal_backup
 # ===========================================================================
-test_start "pre_heal_backup_delegates_to_rollback_when_present"
+test_start "pre_heal_backup_is_taken_by_rollback"
 FAKE_REPO="$WORK/repo"
 mkdir -p "$FAKE_REPO/scripts/ops"
 cat >"$FAKE_REPO/scripts/ops/rollback.sh" <<EOF
@@ -113,32 +112,7 @@ chmod +x "$FAKE_REPO/scripts/ops/rollback.sh"
 rc="$(heal 'create_pre_heal_backup')"
 assert_equals "0" "$rc" "the backup step exits 0"
 assert_file_contains "$OUT" "Creating backup before heal" "the step is announced"
-assert_file_contains "$CALLS" "rollback backup --force" "rollback.sh performs the backup"
-
-test_start "pre_heal_backup_falls_back_to_an_inline_copy"
-rm -f "$FAKE_REPO/scripts/ops/rollback.sh"
-INLINE_HOME="$WORK/inline-home"
-mkdir -p "$INLINE_HOME"
-printf 'export A=1\n' >"$INLINE_HOME/.bashrc"
-printf 'export B=2\n' >"$INLINE_HOME/.zshrc"
-rc=0
-PATH="$BIN:/usr/bin:/bin" HOME="$INLINE_HOME" "$REAL_BASH" -c "
-  set +e
-  REPO_ROOT='$FAKE_REPO'
-  BACKUP_DIR='$WORK/backups'
-  DRY_RUN=0
-  ISSUES_FOUND=0; FIXES_APPLIED=0; CHEZMOI_APPLIED=0
-  log_info() { printf 'log_info %s\n' \"\$*\"; }
-  log_dry() { :; }
-  persist_log() { :; }
-  source '$HEAL_CHEZMOI'
-  create_pre_heal_backup
-" >"$OUT" 2>"$ERR" || rc=$?
-cat "$ERR" >&2
-assert_equals "0" "$rc" "the inline backup exits 0"
-assert_file_contains "$OUT" "Backup created at" "the destination is reported"
-copied="$(find "$WORK/backups" -name '.bashrc' | wc -l | tr -d ' ')"
-assert_equals "1" "$copied" "the shell rc files are copied into the backup"
+assert_file_contains "$CALLS" "rollback backup pre_heal" "rollback.sh performs the backup"
 
 # ===========================================================================
 # heal_chezmoi_drift

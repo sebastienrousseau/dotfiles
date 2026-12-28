@@ -43,6 +43,7 @@ SDK_FILES = {
     "agent-runtime.sh",
     "agent-sandbox.sh",
     "fleet-hosts.sh",
+    "generations.sh",
 }
 SOURCE = re.compile(r'^\s*(?:source|\.)\s+"([^"]+)"')
 SDK_FORM = re.compile(

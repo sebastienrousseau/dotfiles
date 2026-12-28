@@ -1311,8 +1311,36 @@
     {
      "spelling": "doctor rollback",
      "effect": "write",
-     "summary": "Return to a previous generation",
-     "built": true
+     "summary": "Put back the files the last apply changed",
+     "built": true,
+     "flags": [
+      {
+       "long": "force",
+       "short": "f",
+       "summary": "Do not ask first"
+      },
+      {
+       "long": "dry-run",
+       "short": "n",
+       "summary": "Show what would change, and change nothing"
+      },
+      {
+       "long": "verbose",
+       "short": "v",
+       "summary": "Show each path"
+      }
+     ],
+     "args": {
+      "values": [
+       "status",
+       "backup",
+       "restore",
+       "rollback-to",
+       "git-reset",
+       "state-layout",
+       "clean"
+      ]
+     }
     },
     {
      "spelling": "doctor score show",

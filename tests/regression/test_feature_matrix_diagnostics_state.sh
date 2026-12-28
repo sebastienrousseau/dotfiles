@@ -631,11 +631,8 @@ test_fm_restore_diff() {
 }
 
 test_fm_restore_latest() {
-  # --latest restores the newest backup by mtime, whichever writer made it.
-  # A `dot doctor rollback backup` taken here is that backup: mtimes have
-  # one-second resolution, so wait one out to make it strictly the newest.
+  # --latest restores the newest backup that no rollback has gone past.
   printf 'fm-restore-v1\n' >"$HOME/.bashrc"
-  sleep 1
   fm_run doctor rollback backup
   test_start "fm_restore_latest_rollback_backup"
   fm_expect_rc 0
