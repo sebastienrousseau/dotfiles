@@ -66,6 +66,7 @@ This file documents all notable changes to this project. The format follows [Kee
 - The first install no longer stops when GitHub lists many releases, and a failed download leaves nothing behind.
 - Logs are kept no longer than `PRIVACY.md` says. The AI gateway's usage log and the drift history grew without a limit, and most machines never cleaned up at all, since only the maintenance job did. `dot config apply` and `dot sync` now do it once a day: 30 days for `dot`'s own logs, 90 (`DOT_AUDIT_RETENTION_DAYS`) for the gateway's usage, the security logs, the drift history and the checkpoints of agent runs. Older ones are deleted.
 - `dot fleet drift history` and `predict` read the checks that found a change. They were written over several lines, which neither could read.
+- A Mac in light mode starts with the light theme. It got the dark one, and a background job then switched everything while you were already using it, so `dot theme set` could wait two minutes and give up. That job is no longer slowed down by macOS either.
 - Two setups started at the same moment no longer run each script twice; the second follows the first.
 - `dot ui` no longer starts the `dot-ui` helper, which is not that command.
 - Shell completion no longer offers commands that are planned but not built.

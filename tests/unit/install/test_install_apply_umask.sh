@@ -28,7 +28,7 @@ assert_equals "0077" "$(umask)" "install.sh itself runs under umask 077"
 # Stubs: each chezmoi call logs "<umask> DOTFILES_AI=<value> <args>"; no
 # git identity work.
 chezmoi() { printf '%s DOTFILES_AI=%s %s\n' "$(umask)" "${DOTFILES_AI:-unset}" "$*" >>"$WORK/chezmoi.log"; }
-seed_git_identity() { :; }
+seed_machine_data() { :; }
 unset DOTFILES_AI
 
 test_start "dotfiles_apply_under_the_dotfiles_umask"

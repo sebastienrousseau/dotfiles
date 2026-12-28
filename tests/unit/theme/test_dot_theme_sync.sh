@@ -942,6 +942,7 @@ d = plistlib.load(open(sys.argv[1], "rb"))
 print(" ".join(d["ProgramArguments"]))
 print(" ".join(d["WatchPaths"]))
 print(d["EnvironmentVariables"]["PATH"])
+print(d["ProcessType"])
 PY
   )"
   assert_equals "/DOT_HOME/.local/bin/dot theme sync --if-auto" "$(printf '%s\n' "$agent" | sed -n 1p)" \
@@ -949,6 +950,9 @@ PY
   assert_equals "/DOT_HOME/Library/Preferences/.GlobalPreferences.plist" "$(printf '%s\n' "$agent" | sed -n 2p)" \
     "agent watches the macOS appearance preference file"
   assert_contains "/opt/homebrew/bin" "$(printf '%s\n' "$agent" | sed -n 3p)" "agent exposes Homebrew tools under launchd"
+  # Throttled as a background job, one switch held the theme lock for over
+  # two minutes on a busy Mac, and `dot theme set` gave up waiting for it.
+  assert_equals "Interactive" "$(printf '%s\n' "$agent" | sed -n 4p)" "macOS does not slow the switch down"
 
   test_start "macos_auto_theme_installer_bootstraps_launchagent"
   render_template "$INSTALLER_TEMPLATE" darwin fixture-dark "$RENDER/install-agent.sh"

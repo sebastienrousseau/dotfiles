@@ -130,9 +130,9 @@ detect_container_env() {
   [[ -f "${1:-}/.dockerenv" || -n "${CODESPACES:-}" || -n "${REMOTE_CONTAINERS:-}" ]]
 }
 
-# apply_source <want_minimal>: seed the git identity, the minimal overrides if 1, apply.
+# apply_source <want_minimal>: seed this machine's data, the minimal overrides if 1, apply.
 apply_source() {
-  seed_git_identity
+  seed_machine_data
   if [[ "$1" -eq 1 ]]; then
     step "Applying minimal profile overrides..."
     apply_minimal_profile_overrides
@@ -298,25 +298,31 @@ _toml_line() {
   [[ -z "$2" ]] || printf '%s = "%s"\n' "$1" "$(toml_escape "$2")"
 }
 
-# Seed git name/email/signingkey from `git config --global` into chezmoi data:
-# sourceDir setup skips chezmoi init's prompts, and an empty identity would
-# yield a ~/.gitconfig with no [user] ("Author identity unknown"). Idempotent.
-seed_git_identity() {
-  local cfg="$CHEZMOI_CONFIG_FILE"
+# first_theme: the light default on a Mac that shows light, so that the auto-theme
+# agent has nothing to switch while the setup still runs. Dark is the default.
+first_theme() {
+  [[ "$(uname -s)" == Darwin ]] && ! defaults read -g AppleInterfaceStyle >/dev/null 2>&1 || return 0
+  sed -n 's/^theme = "\(.*\)-dark"$/\1-light/p' "$SOURCE_DIR/defaults/.chezmoidata.toml" 2>/dev/null || true
+}
+
+# Seed chezmoi's data, once: name/email/signingkey from `git config --global`,
+# since sourceDir setup skips chezmoi init's prompts and an empty identity would
+# yield a ~/.gitconfig with no [user] ("Author identity unknown"); first_theme.
+seed_machine_data() {
+  local cfg="$CHEZMOI_CONFIG_FILE" gname gemail data
   [[ -f "$cfg" ]] || return 0
   grep -q '^\[data\]' "$cfg" 2>/dev/null && return 0
-  local gname gemail gkey
   gname="$(git config --global user.name 2>/dev/null || true)"
   gemail="$(git config --global user.email 2>/dev/null || true)"
-  gkey="$(git config --global user.signingkey 2>/dev/null || true)"
-  [[ -z "$gname" && -z "$gemail" ]] && return 0
-  {
-    printf '\n[data]\n'
+  data="$(
     _toml_line name "$gname"
     _toml_line email "$gemail"
-    _toml_line signingkey "$gkey"
-  } >>"$cfg"
-  echo "   Seeded git identity ($gname <$gemail>) into chezmoi data."
+    [[ -z "$gname$gemail" ]] || _toml_line signingkey "$(git config --global user.signingkey 2>/dev/null || true)"
+    _toml_line theme "$(first_theme)"
+  )"
+  [[ -n "$data" ]] || return 0
+  printf '\n[data]\n%s\n' "$data" >>"$cfg"
+  [[ -z "$gname$gemail" ]] || echo "   Seeded git identity ($gname <$gemail>) into chezmoi data."
 }
 
 # parse_install_args "$@": sets the caller's version, version_set, minimal,
