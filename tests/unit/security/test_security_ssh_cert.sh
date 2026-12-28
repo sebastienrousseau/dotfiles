@@ -21,11 +21,11 @@ STUBS="$WORK/stubs"
 mkdir -p "$STUBS" "$SSH"
 
 # The stubs log their arguments; ssh-keygen -L describes a certificate that
-# is valid until the date in $WORK/until.
+# is valid as $WORK/valid says, in ssh-keygen's words.
 cat >"$STUBS/ssh-keygen" <<EOF
 #!/usr/bin/env bash
 printf 'ssh-keygen %s\n' "\$*" >>"$WORK/calls"
-[[ "\$1" != -L ]] || printf '        Valid: from 2001-01-01T00:00:00 to %s\n' "\$(cat "$WORK/until")"
+[[ "\$1" != -L ]] || printf '        Valid: %s\n' "\$(cat "$WORK/valid")"
 EOF
 cat >"$STUBS/step" <<EOF
 #!/usr/bin/env bash
@@ -34,7 +34,7 @@ printf 'step %s\n' "\$*" >>"$WORK/calls"
 EOF
 printf '#!/bin/sh\necho testhost\n' >"$STUBS/hostname"
 chmod +x "$STUBS/ssh-keygen" "$STUBS/step" "$STUBS/hostname"
-echo 2099-01-01T00:00:00 >"$WORK/until"
+echo "from 2001-01-01T00:00:00 to 2099-01-01T00:00:00" >"$WORK/valid"
 
 # cert [VAR=value...] -- ARGS...: run the script; sets OUT, RC and CALLS.
 cert() {
@@ -111,10 +111,28 @@ assert_contains "ssh-keygen -L -f $CERT" "$CALLS" "reads the certificate"
 assert_true '[[ "$OUT" =~ valid\ for\ ~[1-9][0-9]*h ]]' "says how long is left"
 
 test_start "status_of_an_expired_certificate"
-echo 2002-01-01T00:00:00 >"$WORK/until"
+for valid in "from 2001-01-01T00:00:00 to 2002-01-01T00:00:00" "before 2002-01-01T00:00:00"; do
+  echo "$valid" >"$WORK/valid"
+  cert -- status
+  assert_equals "1" "$RC" "valid $valid exits 1"
+  assert_contains "Certificate has EXPIRED" "$OUT" "says so"
+done
+
+# The end was taken for a date and read as 1970: "valid for ~-499575h".
+test_start "status_of_a_certificate_without_an_end"
+for valid in forever "after 2001-01-01T00:00:00"; do
+  echo "$valid" >"$WORK/valid"
+  cert -- status
+  assert_equals "0" "$RC" "valid $valid exits 0"
+  assert_contains "Certificate has no expiry date" "$OUT" "says so"
+  assert_not_contains "valid for" "$OUT" "and counts no hours"
+done
+
+test_start "status_of_a_date_it_cannot_read"
+echo "from 2001-01-01T00:00:00 to 20XX" >"$WORK/valid"
 cert -- status
-assert_equals "1" "$RC" "exits 1"
-assert_contains "Certificate has EXPIRED" "$OUT" "says so"
+assert_equals "1" "$RC" "is not taken for valid"
+assert_contains "Cannot read the expiry date: 20XX" "$OUT" "and is shown"
 
 test_start "revoke_deletes_the_certificate"
 cert -- revoke

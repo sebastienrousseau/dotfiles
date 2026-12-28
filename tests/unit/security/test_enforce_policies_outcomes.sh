@@ -147,10 +147,58 @@ assert_contains "Executable text file: docs/notes.md" "$OUT" "an executable text
 assert_contains "Sensitive file committed: docs/.env" "$OUT" "a committed .env, at any depth"
 assert_contains "- ❌ File permissions validation (2 violation(s))" "$REPORT" "the report counts both modes"
 
+# The count was the check's exit status, which has eight bits: 256 findings
+# were none.
+test_start "256_findings_are_not_none"
+mv "$FIX/docs/.env" "$WORK/env-file"
+git -C "$FIX" rm -q --cached docs/.env
+i=0
+while [[ "$i" -lt 256 ]]; do
+  mkdir -p "$FIX/many/$i"
+  printf '{}\n' >"$FIX/many/$i/credentials.json"
+  i=$((i + 1))
+done
+chmod 755 "$FIX"/many/*/credentials.json
+git -C "$FIX" add -f many
+policies "$ALL"
+assert_equals "1" "$RC" "exits 1"
+assert_contains "- ❌ Sensitive files detection (256 violation(s))" "$REPORT" "sensitive files"
+assert_contains "- ❌ File permissions validation (256 violation(s))" "$REPORT" "executable text files"
+assert_contains "**Total Violations:** 512" "$REPORT" "and their sum"
+git -C "$FIX" rm -q -r --cached many
+rm -rf "${FIX:?}/many"
+mv "$WORK/env-file" "$FIX/docs/.env"
+git -C "$FIX" add -f docs/.env
+
+test_start "a_file_is_counted_once"
+printf 'x\n' >"$FIX/docs/site.pem"
+git -C "$FIX" add -f docs/site.pem
+policies "$ALL"
+git -C "$FIX" rm -q -f --cached docs/site.pem
+rm "$FIX/docs/site.pem"
+assert_contains "- ❌ Sensitive files detection (2 violation(s))" "$REPORT" "docs/.env and docs/site.pem"
+
 test_start "outside_git_private_files_are_still_found"
 mv "$FIX/.git" "$WORK/git-dir"
 policies "$ALL"
 assert_equals "1" "$RC" "exits 1"
-assert_contains "Sensitive file committed: $FIX/docs/.env" "$OUT" "an unpacked archive is searched with find"
+assert_contains "Sensitive file committed: docs/.env" "$OUT" "an unpacked archive is searched with find"
+
+# find printed absolute paths, and the checks put the root before them again:
+# every file looked missing, so the content and mode checks passed unseen.
+test_start "outside_git_every_check_reads_the_files"
+mv "$FIX/docs/.env" "$WORK/env-file"
+printf 'key AKIA%s\n' ABCDEFGHIJKLMNOP >"$FIX/docs/notes.md"
+chmod 666 "$FIX/good.sh"
+policies "$ALL" FAIL=shellcheck
+chmod 644 "$FIX/good.sh"
+printf 'notes\n' >"$FIX/docs/notes.md"
+assert_equals "1" "$RC" "exits 1"
+assert_contains "     docs/notes.md" "$OUT" "a credential"
+assert_contains "World-writable file: good.sh (666)" "$OUT" "a mode"
+assert_contains "ShellCheck errors in: good.sh" "$OUT" "a broken script"
+policies "$ALL"
+assert_equals "0" "$RC" "and a clean archive passes"
+mv "$WORK/git-dir" "$FIX/.git"
 
 print_summary

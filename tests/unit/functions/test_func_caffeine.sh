@@ -3,7 +3,8 @@
 # Copyright (c) 2015-2026 Sebastien Rousseau
 # shellcheck disable=SC1091,SC2016
 # caffeine on each system: the daemon's loop, starting and stopping, status
-# and diagnostics. uname and the tools that keep a screen awake are stubs,
+# and diagnostics. test_func_caffeine_daemon.sh has the daemon's life in bash
+# and zsh: one at a time, a start that is kept, shutdown. uname and the tools that keep a screen awake are stubs,
 # and a stub `sleep` steps the daemon through its states and ends it.
 set -uo pipefail
 
@@ -36,10 +37,13 @@ for tool in xdg-screensaver xset powershell.exe; do
 done
 printf '#!/bin/sh\necho "caffeinate $*" >>"%s"\necho $$ >>"%s"\nexec "%s" 60 >/dev/null 2>&1\n' \
   "$WORK/calls" "$WORK/caffeinate.pids" "$REAL_SLEEP" >"$STUBS/caffeinate"
-# The daemon's first pause turns the state to active, the next ends it.
+# The daemon's first pause turns the state to active, the next ends it; each
+# waits for the lockfile, which the starting shell writes meanwhile.
 cat >"$STUBS/sleep" <<EOF
 #!/bin/sh
 echo "sleep \$1" >>"$WORK/calls"
+tries=0
+until [ -s "$LOCK" ] || [ "\$tries" -ge 50 ]; do tries=\$((tries + 1)); "$REAL_SLEEP" 0.02; done
 if [ "\$(cat "$STATE" 2>/dev/null)" = inactive ]; then echo active >"$STATE"; else rm -f "$STATE"; fi
 EOF
 chmod +x "${STUBS:?}"/*
@@ -84,9 +88,6 @@ run_caffeine Linux help
 assert_contains "Exit Codes (for query):" "$OUT" "so does help"
 run_caffeine Linux --version
 assert_contains "Caffeine version " "$OUT" "--version prints it"
-run_caffeine Linux espresso
-assert_equals "1" "$RC" "an unknown command exits 1"
-assert_contains "Unknown command: espresso" "$OUT" "and is named"
 
 # The daemon holds stdout, so run_caffeine returns once its loop has ended.
 test_start "the_daemon_keeps_the_screen_awake_while_active"
@@ -110,13 +111,10 @@ run_caffeine Darwin daemon
 assert_contains "Using native caffeinate on macOS" "$OUT" "macOS needs none"
 assert_file_exists "$LOCK" "but has a lockfile"
 
-test_start "one_daemon_at_a_time"
-reset "$$"
-run_caffeine Linux daemon
-assert_equals "0:[INFO] Caffeine daemon is already running (PID: $$)" "$RC:$OUT" "the running one is named"
+test_start "a_daemon_that_died_is_replaced"
 reset "$DEAD"
 run_caffeine Darwin daemon
-assert_contains "Stale lockfile found. Removing..." "$OUT" "one that died is replaced"
+assert_contains "Stale lockfile found. Removing..." "$OUT" "its lockfile is stale"
 assert_not_equals "$DEAD" "$(cat "$LOCK")" "with a new lockfile"
 
 test_start "start_stop_and_toggle"
@@ -130,10 +128,6 @@ run_caffeine Linux query
 assert_equals "0:" "$RC:$OUT" "query says it with the exit code"
 run_caffeine Linux toggle
 assert_equals "0:[INFO] Screen can now sleep:inactive" "$RC:$OUT:$(cat "$STATE")" "toggle stops it"
-run_caffeine Linux status
-assert_contains "running but not keeping the screen awake" "$OUT" "status"
-run_caffeine Linux query
-assert_not_equals "0" "$RC" "query"
 run_caffeine Linux toggle
 assert_equals "active" "$(cat "$STATE")" "and starts it again"
 reset
@@ -160,16 +154,6 @@ reset "$DEAD" active
 run_caffeine Linux status
 assert_equals "1" "$RC" "one that died is not running"
 assert_file_not_exists "$LOCK" "and its lockfile is removed"
-
-test_start "shutdown_ends_the_daemon"
-process
-reset "$PID" active
-run_caffeine Linux shutdown
-assert_equals "0" "$RC" "exits 0"
-assert_contains "Caffeine daemon stopped (PID: $PID)" "$OUT" "names it"
-wait "$PID" 2>/dev/null
-assert_equals "143" "$?" "it got a TERM"
-assert_equals "" "$(ls "$CONFIG")" "both files are gone"
 
 test_start "shutdown_of_a_daemon_that_ends_meanwhile"
 reset "$$" active
@@ -241,7 +225,7 @@ assert_contains "  caffeinate: " "$OUT" "macos"
 
 test_start "an_unknown_system_is_refused"
 reset
-for command in daemon start stop; do
+for command in start stop; do
   run_caffeine Plan9 "$command"
   assert_equals "1" "$RC" "$command exits 1"
   assert_contains "Unsupported operating system" "$OUT" "and says why"

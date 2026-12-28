@@ -20,8 +20,12 @@ BASE="$WORK/base"
 MODELS="$WORK/data/ai/models"
 MODEL="$MODELS/llava-v1.5-7b-q4.llamafile"
 mkdir -p "$HOST" "$BASE" "$WORK/copilot" "$WORK/gh" "$WORK/shasum"
-for tool in awk bash cat chmod mkdir mv rm; do
-  ln -s "$(type -P "$tool")" "$HOST/$tool"
+# Each tool runs with the PATH of this test: the one found may be a wrapper
+# that looks there for the real one.
+ln -s "$(type -P bash)" "$HOST/bash"
+for tool in awk cat chmod mkdir mv rm; do
+  printf '#!/bin/sh\nPATH=%q exec %q "$@"\n' "$PATH" "$(type -P "$tool")" >"$HOST/$tool"
+  chmod +x "${HOST:?}/$tool"
 done
 # stub FILE BODY: a stub that logs its name and arguments, then runs BODY.
 stub() {
@@ -43,7 +47,8 @@ echo '{"content": "the answer"}'
 EOF
 )"
 stub "$BASE/nc" '[[ -n "${SERVER_UP:-}" ]]'
-stub "$BASE/jq" '[[ "$*" == "-r .content" ]] && { read -r l; l="${l#*: \"}"; echo "${l%\"*}"; }'
+JQ="$(type -P jq || true)"
+[[ -z "$JQ" ]] || ln -s "$JQ" "$BASE/jq"
 stub "$WORK/copilot/copilot" 'echo "copilot says"'
 stub "$WORK/gh/gh" '[[ "$*" != "copilot --version" || -z "${NO_EXTENSION:-}" ]] && echo "gh says"'
 printf '#!/bin/sh\necho "$SUM  $1"\n' >"$BASE/sha256sum"
@@ -128,13 +133,27 @@ core y "SUM=$pin" "PATH=$BASE:$WORK/shasum:$HOST" -- download
 assert_equals "0" "$RC" "where there is no sha256sum"
 assert_file_exists "$MODEL" "the model is installed"
 
-test_start "query_asks_the_first_provider_there_is"
 all="PATH=$WORK/copilot:$WORK/gh:$BASE:$HOST"
-core "" "$all" SERVER_UP=1 -- query "list files"
-assert_equals "the answer" "$OUT" "the local server's content is printed"
-assert_contains 'http://localhost:8080/completion -H Content-Type: application/json -d {"prompt": "list files", "n_predict": 128}' \
-  "$CALLS" "with the prompt sent as JSON"
-assert_not_contains "copilot" "$CALLS" "and nobody else is asked"
+if [[ -n "$JQ" ]]; then
+  test_start "query_asks_the_local_server"
+  core "" "$all" SERVER_UP=1 -- query "list files"
+  assert_equals "the answer" "$OUT" "its content is printed"
+  assert_contains 'http://localhost:8080/completion -H Content-Type: application/json -d {' "$CALLS" "it gets JSON"
+  assert_not_contains "copilot" "$CALLS" "and nobody else is asked"
+
+  # The prompt was pasted into the JSON, where a quote ended the string.
+  test_start "query_sends_any_prompt_as_it_is"
+  prompt='say "hi", \n is not a newline
+but this is", "n_predict": 9, "x": "'
+  core "" "$all" SERVER_UP=1 -- query "$prompt"
+  body="${CALLS#* -d }"
+  assert_equals "$prompt" "$("$JQ" -r .prompt <<<"$body" 2>&1)" "quotes, backslashes and lines"
+  assert_equals "128 2" "$("$JQ" -r '"\(.n_predict) \(length)"' <<<"$body" 2>&1)" "and it cannot set another field"
+else
+  echo "  (skip) the local server: jq not available, which ai_core needs for it"
+fi
+
+test_start "query_asks_the_next_provider_there_is"
 core "" "$all" -- query "list files"
 assert_contains "copilot -p list files" "$CALLS" "no server: Copilot"
 assert_contains "Local server not running" "$OUT" "and the user is told"

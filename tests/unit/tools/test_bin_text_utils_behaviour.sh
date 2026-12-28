@@ -303,6 +303,18 @@ util regex
 assert_equals 1 "$RC" "rc"
 out_has "Usage: regex [OPTIONS]" "usage on no args"
 
+# --help listed -m, which was refused as unknown, and not --no-color.
+test_start "regex_help_lists_the_options_there_are"
+util regex --help
+listed="$(grep -oE '^ +-.*  ' "$OUTF" | grep -oE -e '--?[a-z-]+')"
+assert_equals "-f --file -g --global -i --ignore -c --color --no-color -h --help" \
+  "$(tr '\n' ' ' <<<"$listed" | sed 's/ $//')" "all of them"
+printf 'abc\n' >"$WORK/abc.txt"
+for option in $listed; do
+  util regex "$option" b "$WORK/abc.txt"
+  assert_equals 0 "$RC" "$option is accepted"
+done
+
 test_start "regex_rejects_an_unknown_option"
 util regex --nope
 assert_equals 1 "$RC" "rc"

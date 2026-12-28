@@ -131,10 +131,11 @@ query() {
   # Priority 1: Local LLM Server if running
   if nc -z localhost "$SERVER_PORT" 2>/dev/null; then
     # Simple curl based query to llamafile standard endpoint
-    # Note: This is a simplified example payload
+    local body
+    body="$(jq -nc --arg prompt "$prompt" '{prompt: $prompt, n_predict: 128}')"
     curl -s -X POST "http://localhost:$SERVER_PORT/completion" \
       -H "Content-Type: application/json" \
-      -d "{\"prompt\": \"$prompt\", \"n_predict\": 128}" | jq -r .content
+      -d "$body" | jq -r .content
     return
   fi
 

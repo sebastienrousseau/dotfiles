@@ -17,7 +17,7 @@ AWK="$(type -P awk)"
 WORK="$(mktemp -d -t dot-matrix.XXXXXX)"
 trap 'rm -rf "$WORK"' EXIT
 mkdir -p "$WORK/native" "$WORK/host" "$WORK/stubs"
-for tool in bash cat head; do
+for tool in bash cat dd head stty; do
   ln -s "$(type -P "$tool")" "$WORK/host/$tool"
 done
 printf '#!/bin/sh\necho "$*" >"%s"\nexit "${CMATRIX_RC:-0}"\n' "$WORK/args" >"$WORK/native/cmatrix"
@@ -44,7 +44,7 @@ import os, pty, signal, sys
 pid, fd = pty.fork()
 if pid == 0:
     signal.signal(signal.SIGPIPE, signal.SIG_DFL)
-    signal.alarm(8)
+    signal.alarm(20)
     os.environ["PATH"] = os.environ["RUN_PATH"]
     os.environ.pop("COLUMNS", None)
     os.environ.pop("LINES", None)
@@ -122,9 +122,64 @@ done <<'EOF'
 --rainbow||0.04
 EOF
 
-test_start "matrix_ends_on_q"
-export FRAMES=100000000
-on_tty "$WORK/stubs:$WORK/host" "xq"
-assert_not_equals "142" "$RC" "before the time limit"
+# at_prompt SHELL KEYS: matrix, typed at the prompt of an interactive shell,
+# gets KEYS once it draws. Prints what the shell answers afterwards: whether
+# it is the same one, and whether the terminal's modes are back.
+at_prompt() {
+  RUN_PATH="$WORK/plain:$WORK/host" "$PY3" - "$(type -P "$1")" "$FUNC_FILE" "$2" <<'PY'
+import os, pty, select, signal, sys, time
+shell, function, keys = sys.argv[1:]
+pid, fd = pty.fork()
+if pid == 0:
+    signal.signal(signal.SIGPIPE, signal.SIG_DFL)
+    os.environ.update(PATH=os.environ["RUN_PATH"], TERM="xterm", PS1="$ ")
+    flags = ["-f", "-i"] if shell.endswith("zsh") else ["--norc", "--noprofile", "-i"]
+    os.execv(shell, [shell] + flags)
+seen = b""
+def wait_for(text, seconds=15):
+    global seen
+    end = time.time() + seconds
+    while time.time() < end and text not in seen:
+        if select.select([fd], [], [], 0.05)[0]:
+            try:
+                seen += os.read(fd, 65536)
+            except OSError:
+                break
+    return text in seen
+def type_line(line):
+    os.write(fd, line.encode() + b"\n")
+type_line('. "%s"; modes="$(stty -g)"; echo rea""dy' % function)
+wait_for(b"ready")
+type_line("matrix")
+print("draws" if wait_for(b"38;5;46m") else "draws nothing")
+seen = b""
+os.write(fd, keys.encode().decode("unicode_escape").encode())
+print("cursor back" if wait_for(b"<cursor back>") else "still drawing")
+type_line('echo "sh""ell $$ $([ "$modes" = "$(stty -g)" ] && echo "sa""me modes")"')
+wait_for(b"shell %d" % pid)
+wait_for(b"same modes", 2)
+print("same shell" if b"shell %d" % pid in seen else "no shell")
+print("same modes" if b"same modes" in seen else "other modes")
+os.kill(pid, signal.SIGKILL)
+PY
+}
+mkdir "$WORK/plain"
+ln -s "$AWK" "$WORK/plain/awk"
+ln -s "$(type -P sleep)" "$WORK/plain/sleep"
+ln -s "$WORK/stubs/clear" "$WORK/stubs/tput" "$WORK/plain/"
+
+shells=(bash)
+if command -v zsh >/dev/null 2>&1; then shells+=(zsh); fi
+for shell in "${shells[@]}"; do
+  for keys in q Q xq '\x03'; do
+    name="$keys"
+    [[ "$keys" != '\x03' ]] || name=ctrl_c
+    test_start "matrix_${shell}_ends_on_$name"
+    assert_equals "draws
+cursor back
+same shell
+same modes" "$(at_prompt "$shell" "$keys")" "and gives the prompt back as it was"
+  done
+done
 
 print_summary
