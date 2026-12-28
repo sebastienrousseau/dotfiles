@@ -5,4 +5,6 @@
 import Dotfiles.Dispatch
 import Dotfiles.DispatchFacts
 import Dotfiles.Listing
+import Dotfiles.Setup
+import Dotfiles.SetupState
 import Dotfiles.Table

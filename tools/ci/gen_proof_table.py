@@ -6,7 +6,8 @@
 The theorems in proofs/Dotfiles/Dispatch.lean are about the table `dot`
 reads, not about an example, so the table is generated from the files the
 dispatcher and `dot help` use: lib/dot/data/commands.txt, routes.txt,
-help-details.txt and help-specs.txt.
+help-details.txt and help-specs.txt. The names of the provisioning scripts
+are there too, for proofs/Dotfiles/SetupState.lean.
 
     tools/ci/gen_proof_table.py            # rewrite it
     tools/ci/gen_proof_table.py --check    # exit 1 when it is stale
@@ -68,6 +69,11 @@ def topics(data: pathlib.Path) -> list[str]:
     return sorted(found)
 
 
+def provisioning(root: pathlib.Path) -> list[str]:
+    folder = root / "install/provision"
+    return [p.name for pattern in ("run_onchange_*", "run_once_install_*") for p in sorted(folder.glob(pattern))]
+
+
 def listing(name: str, kind: str, doc: str, items: list[str]) -> str:
     body = ",\n   ".join(items)
     return f"/-- {doc} -/\ndef {name} : List {kind} :=\n  [{body}]\n\n"
@@ -86,6 +92,8 @@ def render(root: pathlib.Path) -> str:
                       [lean_str(t) for t in topics(data)])
             + listing("groups", "(List String)", "The domains of each `grp` record, in help order",
                       ["[" + ", ".join(lean_str(d) for d in r[3].split()) + "]" for r in table if r[0] == "grp"])
+            + listing("provisioning", "String", "`install/provision`, in the order of `_provision_scripts`",
+                      [lean_str(n) for n in provisioning(root)])
             + "end Dotfiles.Table\n")
 
 

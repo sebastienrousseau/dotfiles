@@ -513,4 +513,23 @@ def groups : List (List String) :=
    ["secret", "security", "attest", "fleet"],
    ["cli", "ui"]]
 
+/-- `install/provision`, in the order of `_provision_scripts` -/
+def provisioning : List String :=
+  ["run_onchange_05-runtimes.sh.tmpl",
+   "run_onchange_10-darwin-packages.sh.tmpl",
+   "run_onchange_10-linux-packages.sh.tmpl",
+   "run_onchange_12-tmux-plugins.sh.tmpl",
+   "run_onchange_15-ai-cli-tools.sh.tmpl",
+   "run_onchange_20-darwin-defaults.sh.tmpl",
+   "run_onchange_20-linux-flatpak.sh.tmpl",
+   "run_onchange_25-python-tools.sh.tmpl",
+   "run_onchange_26-rust-tools.sh.tmpl",
+   "run_onchange_27-go-tools.sh.tmpl",
+   "run_onchange_30-darwin-mas.sh",
+   "run_onchange_30-vscode-extensions.sh",
+   "run_onchange_40-darwin-default-apps.sh",
+   "run_onchange_50-install-fonts.sh",
+   "run_once_install_fish.sh.tmpl",
+   "run_once_install_zsh.sh.tmpl"]
+
 end Dotfiles.Table

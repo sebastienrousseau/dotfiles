@@ -30,6 +30,14 @@ under such assumptions; milliseconds are measured by CI, not proved.
 |---|---|
 | `Dispatch`, `DispatchFacts` | Every command reaches its own handler with its arguments unchanged; an old name leads to a current one in one step; an unknown word, an unknown verb and a planned command run nothing and exit 127 |
 | `Listing` | Help lists each built command once; completions offer every built command, and nothing that leads nowhere |
+| `Setup` | A setup is ready by its deadline plus one turn of the wait, rendering, typing a password and a tail, whatever the network does; side by side is never slower than one after the other; every planned script has its turn, is started once, and starts only after what comes before it unless it is named to run beside it |
+| `SetupState` | At every moment a script is finished or left; a failure is never lost; a success is not repeated until the script changes; no two setups run scripts at once |
+
+`Setup.ready_within_300_seconds` rests on three measured bounds, written as
+its hypotheses: provisioning begins within 150 seconds, a turn of the wait
+takes at most one, and rendering and the tail take at most 149 together. The
+newcomer drill measures them. Nothing bounds how long the rest then takes in
+the background.
 
 `Table.lean` is the real command table, generated from `lib/dot/data` by
 `tools/ci/gen_proof_table.py`, so these theorems are about what `dot` reads.

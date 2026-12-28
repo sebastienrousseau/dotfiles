@@ -9,10 +9,15 @@
 PROOF_VECTORS="${REPO_ROOT:?}/proofs/vectors"
 
 # proof_differences NAME ACTUAL: assert that the file ACTUAL holds exactly the
-# rows of vectors/NAME.tsv, and show the first that differ.
+# rows of vectors/NAME.tsv, and show the first that differ. No vectors is a
+# failure: two empty lists are alike.
 proof_differences() {
   local differ
-  differ="$(diff "$PROOF_VECTORS/$1.tsv" "$2" | grep '^[<>]' | head -n 12)"
+  if [[ -s "$PROOF_VECTORS/$1.tsv" ]]; then
+    differ="$(diff "$PROOF_VECTORS/$1.tsv" "$2" | grep '^[<>]' | head -n 12)"
+  else
+    differ="proofs/vectors/$1.tsv is missing or empty"
+  fi
   assert_equals "" "$differ" "the code answers every row of $1.tsv as the model does"
 }
 
@@ -24,7 +29,7 @@ proof_replay() {
   actual="$(mktemp "${TMPDIR:-/tmp}/proof-$1.XXXXXX")"
   while IFS= read -r line; do
     proof_columns "$line"
-    "$2" ${cols[@]+"${cols[@]}"}
+    "$2" ${cols[@]+"${cols[@]}"} </dev/null
   done <"$PROOF_VECTORS/$1.tsv" >"$actual"
   proof_differences "$1" "$actual"
   rm -f "${actual:?}"
