@@ -244,15 +244,16 @@ rm -f "$BIN/zsh" "$BIN/fish"
 test_start "prewarm_refuses_to_run_twice_at_once"
 LOCK="$XDG_RUNTIME_DIR/dotfiles-prewarm.lock"
 NOFLOCK="$DOTFILES_COV_TMPDIR/noflock"
-mkdir -p "$NOFLOCK" "${LOCK}.d"
+mkdir -p "$NOFLOCK"
+ln -s "$$" "$LOCK.pid"
 ln -sf "$REAL_BASH" "$NOFLOCK/bash"
-for c in printf echo cat tty locale uname sed grep tr dirname basename mkdir rm mv cut date head wc chmod touch id sort ln rmdir; do
+for c in printf echo cat tty locale uname sed grep tr dirname basename mkdir rm mv cut date head wc chmod touch id sort ln readlink rmdir; do
   p="$(command -v "$c" 2>/dev/null)" && ln -sf "$p" "$NOFLOCK/$c"
 done
 run env PATH="$NOFLOCK" "$REAL_BASH" "$PREWARM"
 assert_equals 0 "$RC" "rc"
 out_has "Another instance is active" "lock respected"
-rmdir "${LOCK}.d"
+rm "$LOCK.pid"
 
 # ── teleport ────────────────────────────────────────────────────────────
 test_start "teleport_requires_a_target"
