@@ -196,6 +196,18 @@ run_dot -- doctor
 assert_equals "1" "$RC" "and a missing plugin"
 assert_contains "dot-doctor not found ($C/plugins/doctor/dot-doctor)" "$ERR" "with its path"
 
+# ── the resolver's own names ────────────────────────────────────────────
+
+test_start "an_entry_route_is_not_a_command"
+ln -s "$REPO_ROOT/plugins" "$C/plugins"
+for word in @ @x @doctor; do
+  run_dot -- "$word"
+  assert_equals "127||dot: 'dot $word' is not a command; run 'dot help'" "$RC|$OUT|$ERR" "dot $word"
+done
+new_tree bare
+run_dot -- @doctor
+assert_equals "127||dot: 'dot @doctor' is not a command; run 'dot help'" "$RC|$OUT|$ERR" "nor without the source tree"
+
 echo ""
 echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"
 [[ $TESTS_FAILED -eq 0 ]]

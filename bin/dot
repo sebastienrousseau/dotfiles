@@ -127,6 +127,7 @@ else
   _dot_names() {
     [[ -n "$1" ]] || show_help
     [[ -n "$1" ]] || exit 0
+    [[ "$1" != @* ]] || _dot_unknown "$1"
     _ARGV=("$@")
   }
   _dot_unknown() {
