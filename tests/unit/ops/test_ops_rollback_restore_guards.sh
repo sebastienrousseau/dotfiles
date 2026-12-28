@@ -54,6 +54,15 @@ assert_equals "1" "$?" "exit 1"
 assert_file_not_exists "$WORK/home-sibling/x" "nothing written to the sibling"
 rm "$H/evil"
 
+if [[ "$(id -u)" != 0 ]]; then # root can enter any directory
+  test_start "restore_rejects_a_destination_it_cannot_enter"
+  mkdir "$H/evil" && chmod 000 "${H:?}/evil"
+  rb restore evil/x
+  assert_equals "1" "$?" "exit 1"
+  assert_file_contains "$WORK/out" "destination escapes HOME directory" "a directory that cannot be resolved counts as outside"
+  chmod 755 "${H:?}/evil" && rmdir "$H/evil"
+fi
+
 test_start "restore_rejects_source_symlinked_out_of_the_backup"
 ln -s "$WORK/secret" "$BK/sneaky"
 rb restore sneaky/file

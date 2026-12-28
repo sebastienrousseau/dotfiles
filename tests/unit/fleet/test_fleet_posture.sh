@@ -244,7 +244,7 @@ assert_equals "2" "$RC" "a key that is not there"
 assert_file_not_exists "$WORK/n.json" "writes nothing"
 
 test_start "usage_errors"
-for a in "verify" "verify $WORK/p.json --max-age x" "verify $WORK/p.json extra" "show --bogus" "bogus" "export --output"; do
+for a in "verify" "verify $WORK/p.json --max-age x" "verify $WORK/p.json --max-age x5" "verify $WORK/p.json extra" "show --bogus" "bogus" "export --output"; do
   posture $a
   assert_equals "64" "$RC" "posture $a"
 done

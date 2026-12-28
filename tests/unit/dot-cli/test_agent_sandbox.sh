@@ -282,6 +282,7 @@ assert_contains "bwrap, does not start here" "$OUT" "and says why"
 test_start "refusals"
 DIR="$H" dot ai run --sandbox claude probe
 assert_equals "" "$(worked)" "the home directory is no workspace"
+assert_equals "1" "$RC" "and the run fails, so no caller takes it for done"
 assert_contains "holds your home directory" "$OUT" "and the reason is given"
 DIR=/ dot ai run --sandbox claude probe
 assert_equals "" "$(worked)" "nor is /"

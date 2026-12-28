@@ -128,6 +128,33 @@ run "$APPLY"
 assert_equals "0" "$RC" "DOTFILES_BACKUP_ON_APPLY=0 applies anyway"
 assert_file_exists "$WORK/applied" "chezmoi apply ran"
 
+test_start "no_apply_without_checksums"
+# A generation without them could not be checked when it is put back.
+mkdir -p "$WORK/nosum"
+for tool in sha256sum shasum; do printf '#!/bin/sh\nexit 1\n' >"$WORK/nosum/$tool"; done
+chmod +x "${WORK:?}/nosum/sha256sum" "${WORK:?}/nosum/shasum"
+new_home
+EXTRA=(PATH="$WORK/nosum:$WORK/stubs:$SYS")
+run "$APPLY"
+assert_not_equals "0" "$RC" "the apply fails"
+assert_file_not_exists "$WORK/applied" "chezmoi apply never ran"
+assert_equals "0" "$(count)" "and no half-made generation is left"
+cp "$WORK/status" "$WORK/status.all"
+printf ' A .new\n' >"$WORK/status" # nothing to save, only a path to remove
+run "$APPLY"
+assert_not_equals "0" "$RC" "nor does one that only creates files"
+assert_file_not_exists "$WORK/applied" "chezmoi apply never ran"
+mv "$WORK/status.all" "$WORK/status"
+
+test_start "a_dry_run_with_nothing_to_change_succeeds"
+EXTRA=()
+new_home
+run "$APPLY"
+run "$ROLLBACK" --force
+run "$ROLLBACK" rollback-to 2 --dry-run
+assert_equals "0" "$RC" "the home already is as it was before the apply"
+assert_contains "Nothing to change" "$OUT" "and it says so"
+
 test_start "no_apply_when_chezmoi_cannot_say_what_changes"
 EXTRA=(STUB_STATUS_RC=1)
 new_home

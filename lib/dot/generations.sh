@@ -167,7 +167,7 @@ _dot_gen_under_link() {
 # _dot_gen_fill DIR: save each path on stdin, lines of one|tree<TAB>REL.
 _dot_gen_fill() {
   local kind rel links=$'\n'
-  : >"$1/$_DOT_GEN_MANIFEST" || return 1
+  : >"$1/$_DOT_GEN_MANIFEST" || return 1 # mutation: ignore equivalent: _dot_gen_seal fails on a missing manifest too
   while IFS=$'\t' read -r kind rel; do
     [[ -n "$rel" ]] || continue
     ! _dot_gen_under_link "$links" "$rel" || continue
