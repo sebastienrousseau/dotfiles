@@ -32,6 +32,13 @@ Release controls:
 - source ref must be signed
 - governance JSON must validate with `jq`
 - bundle archive gets a SHA-256 checksum
-- bundle archive gets GitHub provenance attestation
+- the uploaded bundle archive gets GitHub provenance attestation
+
+To check a downloaded bundle, in the directory with both files:
+
+```bash
+sha256sum --check policy-bundles-VERSION.sha256   # macOS: shasum -a 256 --check
+gh attestation verify policy-bundles-VERSION.tar.gz --repo sebastienrousseau/dotfiles
+```
 
 Signed commits remain mandatory for any policy change.

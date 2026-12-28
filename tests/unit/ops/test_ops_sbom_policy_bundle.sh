@@ -59,6 +59,29 @@ assert_equals "1.5|dotfiles-policy-bundles|2031.07" \
   "$(jq -r '"\(.specVersion)|\(.metadata.component.name)|\(.metadata.component.version)"' "$BUNDLE_OUT/out/policy-bundles-2031.07/sbom.cyclonedx.json")" \
   "with an SBOM of its own that names the bundle"
 
+test_start "bundle_checksum_verifies_after_a_download"
+sums() { if command -v sha256sum >/dev/null 2>&1; then sha256sum "$@"; else shasum -a 256 "$@"; fi; }
+mkdir -p "$BUNDLE_OUT/download"
+cp "$BUNDLE_OUT/out/policy-bundles-2031.07.tar.gz" "$BUNDLE_OUT/out/policy-bundles-2031.07.sha256" "$BUNDLE_OUT/download/"
+rm -rf "$BUNDLE_OUT/out"
+rc=0
+out="$(cd "$BUNDLE_OUT/download" && sums -c policy-bundles-2031.07.sha256 2>&1)" || rc=$?
+assert_equals "0|policy-bundles-2031.07.tar.gz: OK" "$rc|$out" "next to the archive, whatever directory built it"
+
+test_start "bundle_without_sha256sum"
+printf '#!/bin/sh\necho "sum-from-$1-$2  $3"\n' >"$BUNDLE_OUT/no-syft/shasum.new"
+mv -f "$BUNDLE_OUT/no-syft/shasum.new" "$BUNDLE_OUT/no-syft/shasum"
+chmod +x "$BUNDLE_OUT/no-syft/shasum"
+rm -f "$BUNDLE_OUT/no-syft/sha256sum"
+rc=0
+PATH="$BUNDLE_OUT/no-syft" bash "$BUNDLE_SCRIPT" -o "$BUNDLE_OUT/mac" -v 1 >/dev/null 2>&1 || rc=$?
+assert_equals "0|sum-from--a-256  policy-bundles-1.tar.gz" "$rc|$(cat "$BUNDLE_OUT/mac/policy-bundles-1.sha256" 2>/dev/null)" "macOS uses shasum"
+
+test_start "the_attested_bundle_is_the_uploaded_one"
+attest="$(sed -n '/^  attest-policy-bundle:/,/^  policy-bundle-summary:/p' "$WORKFLOW_FILE")"
+assert_contains "uses: actions/download-artifact@" "$attest" "the attest job takes the artifact"
+assert_not_contains "package-policy-bundles.sh" "$attest" "and builds no other"
+
 test_start "bundle_needs_every_artifact"
 mkdir -p "$BUNDLE_OUT/tree/dot_config/dotfiles"
 cp "$REPO_ROOT/defaults/dot_config/dotfiles/policy-bundles.json" "$BUNDLE_OUT/tree/dot_config/dotfiles/"
@@ -68,8 +91,9 @@ assert_equals "1|Missing required policy bundle artifact: dot_config/dotfiles/mo
 assert_equals "" "$(find "$BUNDLE_OUT/bad" -name '*.tar.gz')" "and there is no archive"
 
 test_start "bundle_needs_jq"
+rm -f "$BUNDLE_OUT/no-syft/jq"
 rc=0
-out="$(PATH="$(path_without "$BUNDLE_OUT/no-jq" jq)" BUNDLE_VERSION=1 OUTPUT_DIR="$BUNDLE_OUT/none" bash "$BUNDLE_SCRIPT" 2>&1)" || rc=$?
+out="$(PATH="$BUNDLE_OUT/no-syft" OUTPUT_DIR="$BUNDLE_OUT/none" bash "$BUNDLE_SCRIPT" 2>&1)" || rc=$?
 assert_equals "1|jq is required for policy bundle packaging." "$rc|$out" "without it nothing is built"
 rm -rf "$BUNDLE_OUT"
 
