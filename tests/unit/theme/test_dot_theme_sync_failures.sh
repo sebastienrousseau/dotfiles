@@ -297,15 +297,27 @@ stop_ghostty() {
   APP_PID=""
 }
 
-test_start "a_running_ghostty_reloads_on_its_signal"
+# SIGUSR2 ends a process that has no handler for it. The second process
+# handles the signal one number below, whose mask bit is the next one.
+test_start "only_a_ghostty_that_handles_its_signal_gets_it"
 if [[ -r /proc/self/status ]]; then
   fixture_reset
-  start_ghostty SIGUSR2 SIGSEGV
+  start_ghostty SIGUSR2
   ts_run "FAKE_PROCS=ghostty $APP_PID" -- fix-dark --force
   for ((i = 0; i < 20; i++)); do [[ -s "$WORK/ghostty.log" ]] || sleep 0.05; done
   assert_equals "SIGUSR2" "$(cat "$WORK/ghostty.log" 2>/dev/null)" "the process gets the reload signal once"
   assert_contains "SIGUSR2 → PID $APP_PID" "$OUT" "and the reload is reported"
   stop_ghostty
+  for handled in "" SIGSEGV; do
+    # shellcheck disable=SC2086 # empty: no signal at all
+    start_ghostty $handled
+    ts_run "FAKE_PROCS=ghostty $APP_PID" -- fix-dark --force
+    sleep 0.2
+    assert_true "kill -0 $APP_PID 2>/dev/null" "handling '${handled:-nothing}': it still runs"
+    assert_file_not_exists "$WORK/ghostty.log" "and got no signal"
+    assert_contains "no runtime reload target was found" "$OUT" "the skip is reported"
+    stop_ghostty
+  done
 else
   printf '  · skipped: no /proc on this system\n'
 fi
