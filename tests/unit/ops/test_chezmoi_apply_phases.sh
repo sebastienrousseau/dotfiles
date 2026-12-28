@@ -289,4 +289,21 @@ else
   echo "  script(1) missing — pty cases skipped"
 fi
 
+# The lock ends with the apply that took it, not with a program the apply left
+# running: every later `dot sync` would stand down, exit 0 and change nothing.
+test_start "a_program_left_running_does_not_hold_the_lock"
+new_case
+if real_flock="$(command -v flock)"; then
+  ln -sf "$real_flock" "$D/stubs/flock"
+  stub chezmoi '[ "$1" != apply ] || { sleep 60 >/dev/null 2>&1 & echo $! >"${0%/*}/../left"; }'
+  apply
+  first="$(cat "$D/left" 2>/dev/null)"
+  apply
+  assert_equals "0:no:2" "$RC:$(yes_no has 'Already running'):$(grep -c '^chezmoi apply' "$D/calls")" \
+    "the next apply runs"
+  kill "$first" "$(cat "$D/left")" 2>/dev/null || true
+else
+  echo "  no flock(1) here: the lock is a link that names the process"
+fi
+
 echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"

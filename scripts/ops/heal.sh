@@ -238,4 +238,5 @@ _heal_summary() {
   fi
 }
 
-main
+# Without the lock's descriptor: a program a repair leaves running would keep it.
+main 9>&-
