@@ -48,9 +48,6 @@
   25   52   84 core/transaction/types.go::Canonical
   13   11   23 defaults/dot_local/share/dot-policy/gateway_test.go::TestRunGateway
   11   10   32 defaults/dot_local/share/dot-policy/show_test.go::TestShow
-  11   20   38 defaults/dot_local/share/dot-ui/fuzz_test.go::FuzzParseEvent
-  22   32   56 defaults/dot_local/share/dot-ui/fuzz_test.go::FuzzPickKeys
-  10   20   34 defaults/dot_local/share/dot-ui/fuzz_test.go::FuzzStepApply
   12   29   33 fuzz/dot_ai_tui_parsers_test.go::FuzzAIFenceTag
    9   17   33 fuzz/dot_ai_tui_parsers_test.go::FuzzAISessionFile
   13   23   47 fuzz/dot_ui_parsers_test.go::FuzzUIEventLine
