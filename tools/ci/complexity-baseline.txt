@@ -67,7 +67,6 @@
   23   19   31.2  148     0 plugins/tool/libexec/env-emit.sh::dot_env_emit
   23   21   25.3   84     0 plugins/tool/libexec/tool.sh::apply_template_security_baseline
   17   26   28.3   77     0 plugins/tool/libexec/tool.sh::cmd_env_mise
-  19   17   33.4   59    59 tools/ci/normalize-spdx-headers.sh::<top>
   14   12   24.3   65  1075 tools/docs/build-manual.sh::<top>
    8    8   28.7   99     0 tools/docs/build-manual.sh::build_html_multi
   10    9   18.0  174     0 tools/docs/build-manual.sh::build_landing

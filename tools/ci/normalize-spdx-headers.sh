@@ -57,45 +57,56 @@ OLD_VALUES=(
 EXCLUDE_RE='(^|/)(node_modules|\.git|vendor|target|build|site|_build)/|^docs/archive/|^CHANGELOG\.md$|fixtures/|\.snap$'
 
 mode="write"
-for arg in "$@"; do
-  case "$arg" in
-    --check) mode="check" ;;
-    --list) mode="list" ;;
-    -h | --help)
-      sed -n '5,29p' "$0" | sed 's/^# \{0,1\}//'
-      exit 0
-      ;;
-    *)
-      echo "unknown flag: $arg" >&2
-      exit 2
-      ;;
-  esac
-done
+# parse_args <args...>: set `mode`.
+parse_args() {
+  local arg
+  for arg in "$@"; do
+    case "$arg" in
+      --check) mode="check" ;;
+      --list) mode="list" ;;
+      -h | --help)
+        sed -n '5,29p' "$0" | sed 's/^# \{0,1\}//'
+        exit 0
+        ;;
+      *)
+        echo "unknown flag: $arg" >&2
+        exit 2
+        ;;
+    esac
+  done
+}
+parse_args "$@"
 
-# Build one alternation of the old values for grep, e.g. "MIT|Apache-2.0".
-# Longest first, so "MIT OR Apache-2.0" is tried before bare "MIT" —
-# alternation is leftmost-first, and the short branch would otherwise
+# old_alternation: the old values as one grep alternation, e.g.
+# "MIT|Apache-2.0". Longest first, so "MIT OR Apache-2.0" is tried before bare
+# "MIT": alternation is leftmost-first, and the short branch would otherwise
 # match the prefix and leave " OR Apache-2.0" dangling.
-old_alt=""
-while IFS= read -r v; do
-  [[ -n "$v" ]] || continue
-  [[ -n "$old_alt" ]] && old_alt+="|"
-  old_alt+="$(printf '%s' "$v" | sed 's/[][\.*^$/]/\\&/g')"
-done < <(printf '%s\n' "${OLD_VALUES[@]}" | awk '{ print length, $0 }' | sort -rn | cut -d' ' -f2-)
+old_alternation() {
+  local v alt=""
+  while IFS= read -r v; do
+    [[ -n "$v" ]] || continue
+    alt+="${alt:+|}$(printf '%s' "$v" | sed 's/[][\.*^$/]/\\&/g')"
+  done < <(printf '%s\n' "${OLD_VALUES[@]}" | awk '{ print length, $0 }' | sort -rn | cut -d' ' -f2-)
+  printf '%s' "$alt"
+}
+old_alt="$(old_alternation)"
 
-# Candidate files: tracked, and carrying an SPDX line whose value is
-# exactly one of the old values (anchored, so "MIT OR X" is not a hit).
+# list_stale: fill `stale` with the tracked files carrying an SPDX line whose
+# value is exactly one of the old values (anchored, so "MIT OR X" is not a
+# hit).
+list_stale() {
+  local file
+  while IFS= read -r file; do
+    [[ -n "$file" && -f "$file" && ! "$file" =~ $EXCLUDE_RE ]] || continue
+    stale[${#stale[@]}]="$file"
+  done < <(
+    # REUSE-IgnoreStart -- match pattern, not a declaration
+    git grep -lE "SPDX-License-Identifier:[[:space:]]+(${old_alt})[[:space:]]*(-->)?[[:space:]]*$" -- . 2>/dev/null || true
+    # REUSE-IgnoreEnd
+  )
+}
 stale=()
-while IFS= read -r file; do
-  [[ -n "$file" ]] || continue
-  [[ "$file" =~ $EXCLUDE_RE ]] && continue
-  [[ -f "$file" ]] || continue
-  stale[${#stale[@]}]="$file"
-done < <(
-  # REUSE-IgnoreStart -- match pattern, not a declaration
-  git grep -lE "SPDX-License-Identifier:[[:space:]]+(${old_alt})[[:space:]]*(-->)?[[:space:]]*$" -- . 2>/dev/null || true
-  # REUSE-IgnoreEnd
-)
+list_stale
 
 if [[ ${#stale[@]} -eq 0 ]]; then
   echo "SPDX headers: all tracked files already declare '${WANT}'"
@@ -107,14 +118,15 @@ if [[ "$mode" == "list" ]]; then
   exit 0
 fi
 
-if [[ "$mode" == "check" ]]; then
-  echo "::error::${#stale[@]} file(s) declare a licence narrower than '${WANT}'." >&2
+# fail_check <file...>: name up to forty stale files and fail.
+fail_check() {
+  echo "::error::$# file(s) declare a licence narrower than '${WANT}'." >&2
   echo "Run tools/ci/normalize-spdx-headers.sh to fix. Offenders:" >&2
-  printf '  %s\n' "${stale[@]:0:40}" >&2
-  [[ ${#stale[@]} -gt 40 ]] && echo "  ... and $((${#stale[@]} - 40)) more" >&2
+  printf '  %s\n' "${@:1:40}" >&2
+  [[ $# -gt 40 ]] && echo "  ... and $(($# - 40)) more" >&2
   exit 1
-fi
-
+}
+[[ "$mode" != "check" ]] || fail_check "${stale[@]}"
 # Rewrite. Preserve whatever comment syntax and trailing markup the
 # line already uses (`# `, `// `, `<!-- ... -->`, `.\" `), replacing
 # only the identifier itself.
