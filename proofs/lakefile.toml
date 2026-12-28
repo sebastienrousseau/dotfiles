@@ -1,0 +1,11 @@
+# SPDX-License-Identifier: Apache-2.0 OR MIT
+# Copyright (c) 2015-2026 Sebastien Rousseau
+name = "dotfiles_proofs"
+defaultTargets = ["Dotfiles", "vectors"]
+
+[[lean_lib]]
+name = "Dotfiles"
+
+[[lean_exe]]
+name = "vectors"
+root = "Vectors"

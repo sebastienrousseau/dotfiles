@@ -549,6 +549,41 @@ jobs:
         with:
           github-token: ${{ github.token }}
 
+  # The Lean proofs in proofs/, and the vectors that tie them to the code. The
+  # replays are ordinary tests (tests/unit/proofs/). What only this job can say
+  # is that Lean accepts the proofs, and that the committed vectors are what
+  # the proved models answer, not something edited by hand.
+  proofs:
+    name: Proofs
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      # Keep in step with proofs/lean-toolchain; the hash is the digest GitHub
+      # records for the release asset.
+      LEAN_VERSION: "4.37.1"
+      LEAN_SHA256: dd354d8f12414de3ca9c53290c70c38f4272bd6d6c9b659da24fd3438873bea1
+    steps:
+      - name: Harden runner (audit mode)
+        uses: step-security/harden-runner@2729a7c62761011636927c1fdd6ae297c79cf96c # v2.24.1
+        with:
+          egress-policy: audit
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install Lean (pinned release, SHA-256 verified)
+        run: |
+          set -euo pipefail
+          [[ "$(<proofs/lean-toolchain)" == "leanprover/lean4:v$LEAN_VERSION" ]]
+          asset="lean-${LEAN_VERSION}-linux"
+          curl --proto '=https' --tlsv1.2 -fsSL -o "$RUNNER_TEMP/lean.tar.zst" \
+            "https://github.com/leanprover/lean4/releases/download/v${LEAN_VERSION}/${asset}.tar.zst"
+          echo "${LEAN_SHA256}  $RUNNER_TEMP/lean.tar.zst" | sha256sum --check --strict
+          tar --zstd -xf "$RUNNER_TEMP/lean.tar.zst" -C "$RUNNER_TEMP"
+          echo "$RUNNER_TEMP/$asset/bin" >>"$GITHUB_PATH"
+      - name: Build the proofs and compare the vectors
+        run: make proofs
+
   # Called rather than started by the pull request themselves: only what this
   # workflow runs is in Merge Gate, and a check outside it cannot stop a merge.
   coverage:
@@ -603,6 +638,7 @@ jobs:
       core-contracts,
       perf-baseline,
       dot-cli-bench,
+      proofs,
     ]
     # Run even when a dependency fails. Without this the gate is *skipped*
     # when test-unit fails, and GitHub counts a skipped required check as

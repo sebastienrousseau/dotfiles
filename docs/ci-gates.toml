@@ -36,6 +36,7 @@ jobs.lint-complexity-go = "python3 tools/ci/complexity_polyglot.py --lang go"
 jobs.test-mutation = "python3 tools/ci/mutation-test.py --base origin/main --min-score 80"
 jobs.security-policy-script = "bash scripts/security/enforce-policies.sh"
 jobs.toolchain-mise = "mise install"
+jobs.proofs = "make proofs"
 jobs.merge-gate = "none: aggregates the jobs above"
 jobs.nightly = "make test"
 
