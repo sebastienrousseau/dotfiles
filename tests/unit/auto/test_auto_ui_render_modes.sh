@@ -243,6 +243,20 @@ test_start "ui_table_end_without_header_is_noop"
 out="$(in_ui 'ui_table_end; echo "rc=$?"')"
 assert_equals "rc=0" "$out" "ui_table_end before ui_table_begin returns 0 silently"
 
+test_start "ui_table_plain_fits_uneven_rows"
+out="$(in_ui 'ui_table_header One Two; ui_table_begin A "Long header" B; ui_table_add x; ui_table_add "a longer cell" 2 3 4; ui_table_add "" "" ""; ui_table_end; ui_table_row p q' | sed 's/ *$//')"
+assert_equals "$(
+  cat <<'EOF'
+  One         Two
+  A              Long header  B
+  ────────────────────────────────────
+  x
+  a longer cell  2            3
+
+  p           q
+EOF
+)" "$out" "columns fit the widest cell, extra cells drop, the unbuffered widths stay"
+
 test_start "ui_table_add_without_header_fails"
 out="$(in_ui 'ui_table_add a b; echo "rc=$?"')"
 assert_equals "rc=1" "$out" "ui_table_add before ui_table_begin returns 1"

@@ -44,11 +44,6 @@
   17   19   19.9   36     0 install/lib/installers.sh::archive_paths_are_safe
   21   22   36.0   59    80 install/provision/run_onchange_50-install-fonts.sh::<top>
   17   21   34.7   36     0 lib/dot/sdk.sh::resolve_source_dir
-   2    1    4.2   28   673 lib/dot/ui.sh::<top>
-  13   16   47.8   47     0 lib/dot/ui.sh::_ui_table_printf_fallback
-  20   18   30.8   57     0 lib/dot/ui.sh::ui_pick
-   7   11   40.0   50     0 lib/dot/ui.sh::ui_run_cmd
-  16   19   29.6   38     0 lib/dot/ui.sh::ui_steps_begin
   12   11   35.2   53     0 lib/dot/verified-download.sh::download_verified_asset
    9    8   32.9   46     0 lib/dot/verified-download.sh::download_verified_script
   18   21   42.8  161     0 plugins/agent/libexec/agents.sh::cmd_agents

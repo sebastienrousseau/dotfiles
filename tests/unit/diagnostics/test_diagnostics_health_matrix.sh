@@ -364,7 +364,9 @@ ln -sf "$BASE_BIN/bash" "$FULL_BIN/bash"
 NOHEAL_TREE="$WORK/noheal"
 mkdir -p "$NOHEAL_TREE/scripts/diagnostics" "$NOHEAL_TREE/scripts/ops" "$NOHEAL_TREE/lib/dot"
 ln -sf "$SCRIPT_FILE" "$NOHEAL_TREE/scripts/diagnostics/health.sh"
-ln -sf "$REPO_ROOT/lib/dot/ui.sh" "$NOHEAL_TREE/lib/dot/ui.sh"
+for lib in ui.sh ui-steps.sh ui-table.sh; do
+  ln -sf "$REPO_ROOT/lib/dot/$lib" "$NOHEAL_TREE/lib/dot/$lib"
+done
 ln -sf "$REPO_ROOT/lib/dot/log.sh" "$NOHEAL_TREE/lib/dot/log.sh"
 
 test_start "fix_flag_invokes_heal_and_recounts"

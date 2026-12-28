@@ -253,6 +253,27 @@ Generated reference for the shell SDK (`lib/dot/`), CLI JSON schemas (`schemas/c
 | --- | --- |
 | `emit_theme_plan` | emit\_theme\_plan `<json?>` `<target>` `<preference>` `<operation id>` |
 
+### `lib/dot/ui-steps.sh`
+
+| Function | Summary |
+| --- | --- |
+| `ui_steps_begin` | — |
+| `ui_step` | ui\_step `<id>` `<label>` `<state>` [detail]   state: run\|ok\|skip\|fail\|warn\|na |
+| `ui_step_progress` | — |
+| `ui_step_wait` | Indeterminate wait line (spinner + label) — rich mode only. |
+| `ui_steps_end` | — |
+
+### `lib/dot/ui-table.sh`
+
+| Function | Summary |
+| --- | --- |
+| `ui_table_header` | — |
+| `ui_table_row` | — |
+| `ui_table_sep` | — |
+| `ui_table_begin` | — |
+| `ui_table_add` | — |
+| `ui_table_end` | — |
+
 ### `lib/dot/ui.sh`
 
 | Function | Summary |
@@ -278,20 +299,9 @@ Generated reference for the shell SDK (`lib/dot/`), CLI JSON schemas (`schemas/c
 | `ui_spinner_stop` | — |
 | `ui_progress` | — |
 | `ui_run_cmd` | — |
-| `ui_steps_begin` | — |
-| `ui_step` | ui\_step `<id>` `<label>` `<state>` [detail]   state: run\|ok\|skip\|fail\|warn\|na |
-| `ui_step_progress` | — |
-| `ui_step_wait` | Indeterminate wait line (spinner + label) — rich mode only. |
-| `ui_steps_end` | — |
 | `ui_pick` | Interactive picker — themed dot-ui list with fzf/gum/plain fallback |
 | `ui_confirm` | — |
 | `ui_toast` | — |
-| `ui_table_header` | — |
-| `ui_table_row` | — |
-| `ui_table_sep` | — |
-| `ui_table_begin` | — |
-| `ui_table_add` | — |
-| `ui_table_end` | — |
 | `ui_logo_dot` | — |
 | `ui_product_banner` | — |
 | `ui_dot_banner` | — |
