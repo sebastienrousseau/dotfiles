@@ -77,11 +77,11 @@ assert_equals "0|" "$RC|$(source_of)" "and with --json says there is no source"
 
 test_start "no_source_unknown_words"
 run_dot -- nope
-assert_equals "127||dot: 'dot nope' is not a command; run 'dot help'" "$RC|$OUT|$ERR" "a command is refused with one line"
+assert_equals "127||dot: 'dot nope' is not a command; run 'dot help' [dot.cli.E0001]" "$RC|$OUT|$ERR" "a command is refused with one line"
 run_dot -- help nope
-assert_equals "64||dot: no help topic or command matches 'nope'" "$RC|$OUT|$ERR" "so is a help topic"
+assert_equals "64||dot: no help topic or command matches 'nope' [dot.cli.E0005]" "$RC|$OUT|$ERR" "so is a help topic"
 run_dot -- version --help
-assert_equals "64||dot: no help topic or command matches 'version'" "$RC|$OUT|$ERR" "and help there is no table for"
+assert_equals "64||dot: no help topic or command matches 'version' [dot.cli.E0005]" "$RC|$OUT|$ERR" "and help there is no table for"
 
 # ── where the source is looked for ──────────────────────────────────────
 
@@ -148,12 +148,12 @@ assert_contains "dot version" "$OUT" "under its name"
 assert_contains "Summary" "$OUT" "with its summary"
 run_dot CHEZMOI_SOURCE_DIR="$C/src" -- help no-such-topic
 assert_equals "64" "$RC" "an unknown topic is a usage error"
-assert_equals "dot: no help topic or command matches 'no-such-topic'" "$ERR" "that names it, and nothing else"
+assert_equals "dot: no help topic or command matches 'no-such-topic' [dot.cli.E0005]" "$ERR" "that names it, and nothing else"
 run_dot CHEZMOI_SOURCE_DIR="$C/src" -- version --help
 assert_equals "0|" "$RC|$ERR" "a command's --help is that topic"
 assert_contains "Show the installed dotfiles version." "$OUT" "from the help table"
 run_dot CHEZMOI_SOURCE_DIR="$C/src" -- nope
-assert_equals "127|dot: 'dot nope' is not a command; run 'dot help'" "$RC|$ERR" "an unknown command is refused with one line"
+assert_equals "127|dot: 'dot nope' is not a command; run 'dot help' [dot.cli.E0001]" "$RC|$ERR" "an unknown command is refused with one line"
 
 test_start "a_missing_module_without_the_ui_library"
 run_dot CHEZMOI_SOURCE_DIR="$C/src" -- docs
@@ -202,11 +202,11 @@ test_start "an_entry_route_is_not_a_command"
 ln -s "$REPO_ROOT/plugins" "$C/plugins"
 for word in @ @x @doctor; do
   run_dot -- "$word"
-  assert_equals "127||dot: 'dot $word' is not a command; run 'dot help'" "$RC|$OUT|$ERR" "dot $word"
+  assert_equals "127||dot: 'dot $word' is not a command; run 'dot help' [dot.cli.E0001]" "$RC|$OUT|$ERR" "dot $word"
 done
 new_tree bare
 run_dot -- @doctor
-assert_equals "127||dot: 'dot @doctor' is not a command; run 'dot help'" "$RC|$OUT|$ERR" "nor without the source tree"
+assert_equals "127||dot: 'dot @doctor' is not a command; run 'dot help' [dot.cli.E0001]" "$RC|$OUT|$ERR" "nor without the source tree"
 
 echo ""
 echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"

@@ -34,6 +34,10 @@ name: Doc Drift / Generators
 #       Verifies docs/reference/POWERSHELL_PARITY.md's table matches the
 #       manifests and the cases that run on Windows.
 #
+#   - tools/docs/gen_error_reference.py --check
+#       Verifies docs/reference/ERRORS.md and the error ids the code prints
+#       match schemas/cli/errors.json.
+#
 #   - tools/ci/check-readme-toolchain.py
 #       Verifies the README's toolchain floors match
 #       docs/MINIMUM-TOOLCHAIN.md and CI's chezmoi pin.
@@ -71,6 +75,11 @@ on:
       - 'DEVELOPMENT.md'
       - 'docs/ci-gates.toml'
       - 'tools/docs/gen_ci_gates.py'
+      - 'docs/reference/ERRORS.md'
+      - 'schemas/cli/errors.json'
+      - 'tools/docs/gen_error_reference.py'
+      - 'bin/dot.ps1'
+      - 'scripts/dot/powershell/**'
       - 'docs/reference/POWERSHELL_PARITY.md'
       - 'tools/docs/gen_windows_parity.py'
       - 'tools/ci/windows-parity.json'
@@ -181,6 +190,9 @@ jobs:
       # What CI has seen each command do on native Windows.
       - name: Check docs/reference/POWERSHELL_PARITY.md is up to date
         run: python3 tools/docs/gen_windows_parity.py --check
+      # Every error id the code prints is listed, once, and the page is current.
+      - name: Check docs/reference/ERRORS.md is up to date
+        run: python3 tools/docs/gen_error_reference.py --check
       # The plan's source of truth: present, and not past its review date.
       - name: Check docs/IMPLEMENTATION-PLAN.md is present and in date
         run: python3 tools/ci/check-implementation-plan.py

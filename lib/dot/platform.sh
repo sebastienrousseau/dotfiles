@@ -80,7 +80,7 @@ dot_path_to_unix() {
   [[ -n "$p" ]] || return 1
   if dot_is_wsl; then
     if ! command -v wslpath >/dev/null 2>&1; then
-      printf "dot_path_to_unix: wslpath required in WSL but not found\n" >&2
+      printf "dot_path_to_unix: wslpath required in WSL but not found [dot.cli.E0009]\n" >&2
       return 2
     fi
     wslpath -u "$p"
@@ -96,7 +96,7 @@ dot_path_to_native() {
   [[ -n "$p" ]] || return 1
   if dot_is_wsl; then
     if ! command -v wslpath >/dev/null 2>&1; then
-      printf "dot_path_to_native: wslpath required in WSL but not found\n" >&2
+      printf "dot_path_to_native: wslpath required in WSL but not found [dot.cli.E0009]\n" >&2
       return 2
     fi
     wslpath -w "$p"
@@ -137,6 +137,6 @@ dot_require_platform() {
   for allowed in "$@"; do
     [[ "$current" == "$allowed" ]] && return 0
   done
-  echo "  ! This command requires $* (detected: $current)" >&2
+  echo "  ! This command requires $* (detected: $current) [dot.cli.E0007]" >&2
   exit 2
 }

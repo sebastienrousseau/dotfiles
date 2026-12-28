@@ -1,0 +1,70 @@
+{
+  "schema": "cli/errors.v1",
+  "errors": [
+    {
+      "id": "dot.cli.E0001", "name": "unknown-command", "exit": 127,
+      "meaning": "The words name no command.",
+      "fix": "Run the `dot help` the message names."
+    },
+    {
+      "id": "dot.cli.E0002", "name": "removed-name", "exit": 127,
+      "meaning": "The words are an old name of a command, which no longer runs.",
+      "fix": "Use the name in the message."
+    },
+    {
+      "id": "dot.cli.E0003", "name": "planned-command", "exit": 127,
+      "meaning": "The command is declared but this version does not have it yet.",
+      "fix": "None yet; `dot help <domain>` lists what there is."
+    },
+    {
+      "id": "dot.cli.E0004", "name": "unknown-option", "exit": 64,
+      "meaning": "The command has no such option. Nothing ran.",
+      "fix": "Run the `dot help` the message names."
+    },
+    {
+      "id": "dot.cli.E0005", "name": "usage", "exit": 64,
+      "meaning": "An argument is missing, wrong or out of range.",
+      "fix": "Follow the usage line under the message."
+    },
+    {
+      "id": "dot.cli.E0006", "name": "lock-held", "exit": 75,
+      "meaning": "Another `dot` command that changes the same domain is running.",
+      "fix": "Run it again later, or set `DOT_LOCK_WAIT=<seconds>` to wait."
+    },
+    {
+      "id": "dot.cli.E0007", "name": "wrong-platform", "exit": 2,
+      "meaning": "The command does not work on this system.",
+      "fix": "Run it on one the message names."
+    },
+    {
+      "id": "dot.cli.E0008", "name": "no-source", "exit": 1,
+      "meaning": "The dotfiles source is in none of the places `dot` looks in.",
+      "fix": "Set `CHEZMOI_SOURCE_DIR`, or clone it to `~/.dotfiles`."
+    },
+    {
+      "id": "dot.cli.E0009", "name": "missing-tool",
+      "meaning": "A program this command needs is not on `PATH`.",
+      "fix": "Install the program the message names."
+    },
+    {
+      "id": "dot.security.E0001", "name": "download-refused",
+      "meaning": "A downloaded file is not the one that was published: its checksum, signature, size or kind is wrong. It was deleted.",
+      "fix": "Try again; if it stays, do not install the file by hand, and report it."
+    },
+    {
+      "id": "dot.security.E0002", "name": "no-checksum",
+      "meaning": "There is no checksum to hold the download to. The file was not kept.",
+      "fix": "Update the dotfiles, which pin the checksums."
+    },
+    {
+      "id": "dot.security.E0003", "name": "not-https",
+      "meaning": "The address to download from is not HTTPS. Nothing was downloaded.",
+      "fix": "Use an `https://` address."
+    },
+    {
+      "id": "dot.security.E0004", "name": "update-refused",
+      "meaning": "The newest dotfiles are not signed as they must be. Nothing was changed.",
+      "fix": "See [who signs updates](../security/UPDATE_VERIFICATION.md)."
+    }
+  ]
+}

@@ -139,7 +139,7 @@ else
     _ARGV=("$@")
   }
   _dot_unknown() {
-    echo "dot: 'dot ${1:-}' is not a command; run 'dot help'" >&2
+    echo "dot: 'dot ${1:-}' is not a command; run 'dot help' [dot.cli.E0001]" >&2
     exit 127
   }
   _dot_user_command() { :; }
@@ -284,7 +284,7 @@ _dot_usage() {
     source "$_DOT_SRC/lib/dot/sdk.sh"
     dot_usage_error "$@"
   fi
-  printf 'dot: %s\n' "$1" >&2
+  printf 'dot: %s [dot.cli.E0005]\n' "$1" >&2
   exit 64
 }
 

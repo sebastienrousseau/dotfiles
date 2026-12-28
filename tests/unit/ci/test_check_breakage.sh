@@ -64,6 +64,13 @@ cat >"$FIXTURE/schemas/cli/flags.json" <<'JSON'
 }
 JSON
 
+cat >"$FIXTURE/schemas/cli/errors.json" <<'JSON'
+{ "errors": [
+  { "id": "dot.cli.E0001", "name": "unknown", "exit": 127 },
+  { "id": "dot.cli.E0002", "name": "old", "retired": "0.0.9" }
+] }
+JSON
+
 cat >"$FIXTURE/schemas/cli/demo.v1.schema.json" <<'JSON'
 {
   "type": "object",
@@ -130,6 +137,7 @@ MANIFEST="$FIXTURE/plugins/demo/dot-plugin.toml"
 SCHEMA="$FIXTURE/schemas/cli/demo.v1.schema.json"
 INPUT="$FIXTURE/schemas/cli/manifest.v1.schema.json"
 FLAGS="$FIXTURE/schemas/cli/flags.json"
+ERRORS="$FIXTURE/schemas/cli/errors.json"
 ALLOWED="$FIXTURE/tools/ci/breakage-allowed.toml"
 
 check() { python3 "$CHECK" --repo "$FIXTURE" --base "${1:-v0.1.0}" 2>&1; }
@@ -166,6 +174,13 @@ keeps() {
 test_start "an_unchanged_tree_passes"
 out="$(check)"
 assert_equals 0 $? "nothing to report ($out)"
+
+test_start "an_error_id_is_kept"
+breaks "$ERRORS" 's.replace("E0001", "E0003")' "error id dot.cli.E0001 removed, not retired"
+breaks "$ERRORS" 's.replace("unknown", "usage")' "error id dot.cli.E0001 means usage, not unknown"
+breaks "$ERRORS" 's.replace("127", "64")' "error id dot.cli.E0001 exits 64, not 127"
+breaks "$ERRORS" 's.replace(", \"retired\": \"0.0.9\"", "")' "error id dot.cli.E0002 was retired and is used again"
+keeps "$ERRORS" 's.replace("127 }", "127, \"retired\": \"0.1.1\" }")' "retiring an id"
 
 test_start "a_removed_command"
 breaks "$MANIFEST" 's.replace("verb = \"show\"\n\n[[commands]]\nobject", "verb = \"list\"\n\n[[commands]]\nobject")' \

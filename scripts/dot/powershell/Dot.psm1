@@ -69,7 +69,7 @@ function script:Write-DotBanner {
 function script:Assert-DotCommand {
     param([Parameter(Mandatory)][string]$Name)
     if (-not (Get-Command $Name -ErrorAction SilentlyContinue)) {
-        throw "$Name is not installed, and this command needs it"
+        throw "$Name is not installed, and this command needs it [dot.cli.E0009]"
     }
 }
 

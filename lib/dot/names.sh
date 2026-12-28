@@ -274,7 +274,7 @@ _dot_old_name() {
   case "$_NAME_KIND" in
     deprecated | removed)
       if [[ "$_NAME_KIND" == removed ]] || _dot_version_ge "$VERSION" "$_NAME_UNTIL"; then
-        printf "dot: 'dot %s' was removed; use 'dot %s'\n" "$1" "$_NAME_TARGET" >&2
+        printf "dot: 'dot %s' was removed; use 'dot %s' [dot.cli.E0002]\n" "$1" "$_NAME_TARGET" >&2
         exit 127
       fi
       _dot_longest leg "$@" # the spelling of this exact invocation, if any
@@ -426,7 +426,7 @@ _dot_names() {
 # nothing (ADR-020 N10, D7): it names `dot WORDS` and the help to read, on
 # stderr, and exits 127. An empty TOPIC points at the overview.
 dot_not_a_command() {
-  echo "dot: 'dot $2' is not a command; run 'dot help${1:+ $1}'" >&2
+  echo "dot: 'dot $2' is not a command; run 'dot help${1:+ $1}' [dot.cli.E0001]" >&2
   exit 127
 }
 
@@ -440,7 +440,8 @@ _dot_unknown() {
   fi
   if [[ "$_NAME_KIND" == dom ]]; then
     [[ "${3:-}" =~ ^[a-z]+$ ]] && words="$words $3"
-    echo "dot: 'dot $1 $words' is not available yet; run 'dot help $1'" >&2
+    _dot_planned "$@" || dot_not_a_command "$1" "$1 $words"
+    echo "dot: 'dot $1 $words' is not available yet; run 'dot help $1' [dot.cli.E0003]" >&2
     exit 127
   fi
   dot_not_a_command "" "${1:-}"

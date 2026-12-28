@@ -82,7 +82,9 @@ the version today; it becomes `--verbose` after one release of warnings.
 
 Exit codes (N10): 0 ok, 1 warning or check failed, 2 critical, 64 usage
 error, 75 temporary failure such as a held lock, 127 unknown command,
-removed name or missing plugin, 130 interrupted.
+removed name or missing plugin, 130 interrupted. The errors every command
+shares also print an id (`dot.<domain>.E0001`) that never changes its
+meaning: [Error ids](../reference/ERRORS.md).
 
 ### Windows
 

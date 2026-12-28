@@ -31,6 +31,7 @@ sections:
       - reference/SCRIPTS.md
       - reference/SUPPORT_MATRIX.md
       - reference/POWERSHELL_PARITY.md
+      - reference/ERRORS.md
       - reference/SCREENSHOTS.md
 
   - group: "Architecture"

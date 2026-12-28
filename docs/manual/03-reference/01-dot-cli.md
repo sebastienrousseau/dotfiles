@@ -23,6 +23,8 @@ With no arguments, `dot` prints the overview (same as `dot help`). A domain on i
 
 There is no global `--json` or `--verbose`: JSON output is a per-command flag (`dot doctor check --json`, `dot mcp check --json`, `dot attest show --json`), listed by that command's `--help`.
 
+Errors that any command can raise, such as an unknown option or a held lock, end their first line with an id such as `[dot.cli.E0004]`. Scripts can rely on it: see [Error ids](../../reference/ERRORS.md).
+
 ## Start Here
 
 ### `dot sync` / `dot apply`

@@ -363,10 +363,7 @@ cmd_env_mise() {
     return $?
   fi
 
-  if ! has_command mise; then
-    ui_err "mise not installed (required for dot tool)"
-    exit 1
-  fi
+  dot_need_tool mise "dot tool"
   case "${1:-list}" in
     list | ls) _tool_list ;;
     prune) _tool_prune "${@:2}" ;;
@@ -378,7 +375,7 @@ cmd_env_mise() {
 # cmd_tool_list_json: `dot tool list --json`, one tool/list.v1 object
 # (schemas/cli/tool-list.v1.schema.json): each version mise lists.
 cmd_tool_list_json() {
-  has_command mise || die "mise not installed (required for dot tool)"
+  dot_need_tool mise "dot tool"
   has_command jq || die "jq is required for --json"
   mise ls --json 2>/dev/null | jq -c '{schema: "tool/list.v1", tools: [to_entries[] as $t | $t.value[]
     | {name: $t.key, version: (.version // ""), requested: (.requested_version // null),

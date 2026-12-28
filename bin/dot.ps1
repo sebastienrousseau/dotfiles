@@ -66,7 +66,7 @@ function Invoke-BashFallback {
     param([string[]]$Words)
     if (-not (Get-Command bash -ErrorAction SilentlyContinue)) {
         Write-DotError @"
-'dot $($Words -join ' ')' needs bash (Git for Windows or WSL), and there is none on PATH.
+'dot $($Words -join ' ')' needs bash (Git for Windows or WSL), and there is none on PATH. [dot.cli.E0009]
 Without bash:
   dot version | help | status | diff | apply | sync | cd | doctor
   dot tool list | fleet status | agent context check | agent context show

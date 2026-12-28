@@ -41,7 +41,7 @@ _dot_check_options() {
       --) return 0 ;;
       -?*)
         _dot_flag_known "$key" "$1" || {
-          echo "dot: unknown option '$1' for 'dot $key'; run 'dot help $key'" >&2
+          echo "dot: unknown option '$1' for 'dot $key'; run 'dot help $key' [dot.cli.E0004]" >&2
           exit 64
         }
         [[ -z "$_FLAG_TAKES" || $# -eq 1 ]] || shift
