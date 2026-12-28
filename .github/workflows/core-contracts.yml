@@ -153,5 +153,9 @@ jobs:
         with:
           persist-credentials: false
           fetch-depth: 0
-      - name: Check CLI manifests, JSON schemas, and exported Go symbols against latest release
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: core/go.mod
+          cache: false
+      - name: Commands, flags, JSON schemas and Go exports against the last release
         run: python3 tools/ci/check-breakage.py

@@ -33,3 +33,9 @@ named up front: [`reference/ALIASES_DEPRECATIONS.md`](reference/ALIASES_DEPRECAT
 records each one, its replacement and its `Remove In` version, and a
 renamed command keeps its old name for one family release
 ([ADR-020](adr/ADR-020-command-naming-system.md)).
+
+Each pull request is compared with the last release by
+`tools/ci/check-breakage.py`: a command, flag, exit code, JSON field or
+exported Go symbol that went away or changed fails it. A break made on
+purpose is written down in `tools/ci/breakage-allowed.toml` with its
+reason, and announced in the changelog.
