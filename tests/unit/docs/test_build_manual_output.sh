@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: Apache-2.0 OR MIT
 # Copyright (c) 2015-2026 Sebastien Rousseau
 # shellcheck disable=SC1091
-# What tools/docs/build-manual.sh writes, from a six-page manual in a
+# What tools/docs/build-manual.sh writes, from a seven-page manual in a
 # temporary repository: the script writes next to itself, so it never runs on
 # this checkout. A stub pandoc wraps its input in a body, so no real one is
 # needed.
@@ -25,6 +25,7 @@ for chapter in 02-tutorials 03-reference 04-cookbook 05-appendices; do
   mkdir "$R/docs/manual/$chapter"
   printf '# Empty\n' >"$R/docs/manual/$chapter/01-empty.md"
 done
+printf '# Concept Index\n' >"$R/docs/manual/concept-index.md"
 # The script dates each page from its last commit; only the introduction has
 # one.
 git init -q "$R"
@@ -87,6 +88,39 @@ for e in json.load(open(sys.argv[1])):
     if e["file"] != "concept-index.html":
         print(e["file"], e["title"], e["section"], e["text"], sep="|")' "$B/search-index.json")" \
   "an empty section has none"
+
+test_start "manual_search_finds_pages_from_either_search_box"
+if command -v node >/dev/null 2>&1; then
+  cat >"$WORK/search.mjs" <<'JS'
+// Run search.js as the page at argv[3] would, search for "beta", and print
+// the files the results link to.
+import { existsSync, readFileSync } from 'node:fs';
+const [, , root, page] = process.argv;
+const base = 'https://example.invalid/';
+const at = (url) => root + '/' + new URL(url, base + page).href.slice(base.length);
+let type;
+const box = { value: 'beta', addEventListener: (_, run) => { type = run; } };
+const list = { innerHTML: '' };
+globalThis.document = {
+  currentScript: { src: base + 'search.js' },
+  getElementById: (id) => (id === 'manual-search' ? box : list),
+};
+globalThis.fetch = async (url) => ({ json: async () => JSON.parse(readFileSync(at(url), 'utf8')) });
+(0, eval)(readFileSync(root + '/search.js', 'utf8'));
+setTimeout(() => type(), 50);
+setTimeout(() => {
+  const links = [...list.innerHTML.matchAll(/href="([^"]+)"/g)].map((m) => at(m[1]));
+  console.log([...new Set(links)].map((f) => f.slice(root.length + 1) + ' ' + existsSync(f)).sort().join('\n'));
+}, 400);
+JS
+  for page in index.html html/index.html; do
+    assert_equals "html/01-concepts/01-ideas.html true
+html/concept-index.html true" "$(node "$WORK/search.mjs" "$B" "$page" 2>&1)" "$page"
+  done
+else
+  ((TESTS_PASSED++)) || true
+  echo "  SKIP: node not installed"
+fi
 
 test_start "manual_landing_page_shows_the_formats_that_exist"
 landing="$(cat "$B/index.html")"

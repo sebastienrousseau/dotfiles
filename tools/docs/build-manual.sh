@@ -252,7 +252,10 @@ build_search_index() {
   if (!input || !results) return;
 
   let index = [];
-  fetch('search-index.json').then(r => r.json()).then(data => { index = data; });
+  // Both the landing page and html/index.html load this file: find the index
+  // and the pages from where the script is, not from the page.
+  const script = document.currentScript.src;
+  fetch(new URL('search-index.json', script)).then(r => r.json()).then(data => { index = data; });
 
   let debounce;
   input.addEventListener('input', () => {
@@ -267,7 +270,7 @@ build_search_index() {
       }).slice(0, 10);
       results.innerHTML = hits.length
         ? '<ul class="search-results">' + hits.map(h =>
-            `<li><a href="${h.file}"><strong>${h.title}</strong> <span class="hit-section">— ${h.section}</span></a></li>`
+            `<li><a href="${new URL('html/' + h.file, script)}"><strong>${h.title}</strong> <span class="hit-section">— ${h.section}</span></a></li>`
           ).join('') + '</ul>'
         : '<p class="search-results">No results.</p>';
     }, 150);
