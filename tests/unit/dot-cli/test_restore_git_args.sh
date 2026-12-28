@@ -44,6 +44,12 @@ restore() {
     bash "$RESTORE_FILE" "$@" </dev/null 2>&1)" || RC=$?
 }
 
+# stopped_at MESSAGE: it failed with MESSAGE and went no further.
+stopped_at() {
+  assert_equals "1" "$RC" "it exits 1"
+  assert_contains "$1" "$(tail -n 1 <<<"$OUT")" "having said why, and nothing after that"
+}
+
 test_start "restore_git_then_dry_run_is_a_dry_run"
 reset_state
 restore --git HEAD~1 --dry-run
@@ -70,7 +76,7 @@ for bad in "--output=$WORK/pwned" -p; do
   assert_false '[[ -e "$WORK/pwned" ]]' "and creates nothing"
   assert_equals "local edit" "$(cat "$REPO/file.txt")" "and restores nothing"
   assert_false '[[ -d "$WORK/data/dotfiles/backups" ]]' "and takes no backup"
-  assert_contains "Invalid git ref: '$bad'" "$OUT" "and says why"
+  stopped_at "Invalid git ref: '$bad'"
   reset_state
   restore --diff "$bad"
   assert_not_equals "0" "$RC" "--diff $bad is refused"
@@ -80,8 +86,7 @@ done
 test_start "restore_git_refuses_unknown_ref"
 reset_state
 restore --git no-such-ref --dry-run
-assert_not_equals "0" "$RC" "an unknown ref is refused"
-assert_contains "Unknown git ref: no-such-ref" "$OUT" "and named"
+stopped_at "Unknown git ref: no-such-ref"
 restore --git no-such-ref
 assert_not_equals "0" "$RC" "an unknown ref is refused without --dry-run"
 assert_false '[[ -d "$WORK/data/dotfiles/backups" ]]' "and takes no backup"
@@ -92,8 +97,7 @@ assert_equals "local edit" "$(cat "$REPO/file.txt")" "and restores nothing"
 test_start "restore_without_repository_ignores_cwd_repo"
 reset_state
 RUN_CWD="$REPO" RUN_DOTFILES_DIR="$WORK/no-repo" restore --git HEAD~1
-assert_not_equals "0" "$RC" "--git with no repository fails"
-assert_contains "No git repository found" "$OUT" "and says why"
+stopped_at "No git repository found"
 assert_equals "local edit" "$(cat "$REPO/file.txt")" "and leaves the cwd checkout alone"
 assert_false '[[ -d "$WORK/data/dotfiles/backups" ]]' "and takes no backup"
 RUN_CWD="$REPO" RUN_DOTFILES_DIR="$WORK/no-repo" restore --diff HEAD~1
@@ -120,6 +124,7 @@ assert_equals "0" "$RC" "--git REF exits 0"
 assert_equals "one" "$(cat "$REPO/file.txt")" "the file is restored from the ref"
 assert_equals "mine" "$(cat "$WORK"/data/dotfiles/backups/backup_*_pre_restore/.zshrc)" \
   "the file the apply changes is saved as it was before it"
+assert_contains "Backup created: " "$OUT" "the way back is named"
 assert_contains "chezmoi:apply" "$(cat "$WORK/chezmoi.log" 2>/dev/null)" "and chezmoi is re-applied"
 
 echo ""
