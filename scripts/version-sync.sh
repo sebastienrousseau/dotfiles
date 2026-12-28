@@ -253,7 +253,8 @@ _vs_rewrite() {
         -e "s#@VSYNC<$SED_VERSION_PATTERN>@#v$target_version#g" \
         -e "/MILESTONE/!s|dotfiles:v?$SED_VERSION_PATTERN|dotfiles:$target_version|g" \
         -e "/MILESTONE/!s|notes — v$SED_VERSION_PATTERN|notes — v$target_version|g" \
-        -e "/MILESTONE/!s|dot-$SED_VERSION_PATTERN|dot-$target_version|g"
+        -e "/MILESTONE/!s|dot-$SED_VERSION_PATTERN|dot-$target_version|g" \
+        -e "/MILESTONE/!s#(/dotfiles(\[[^]]*\])?@)$SED_VERSION_PATTERN#\\1$target_version#g"
       ;;
   esac
 }
@@ -377,6 +378,7 @@ _vs_versions_in() {
     -e "dotfiles:v?$VERSION_PATTERN"
     -e "notes — v$VERSION_PATTERN"
     -e "dot-$VERSION_PATTERN"
+    -e "/dotfiles(\\[[^]]*\\])?@$VERSION_PATTERN"
   )
   if [[ "$tool" == rg ]]; then
     { rg -v "MILESTONE|version-sync:keep" "$file" 2>/dev/null | rg -o "${pats[@]}" | rg -o "v?$VERSION_PATTERN"; } || true

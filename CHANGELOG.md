@@ -2,6 +2,37 @@
 
 This file documents all notable changes to this project. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.2.577] - 2026-12-28
+
+### Added
+
+- `dot doctor rollback` undoes any full apply, whichever command ran it: the files it changed, their modes and symlinks come back, the ones it created go, and each is checked. Packages and `run_` scripts are not undone. An apply stops when it cannot save what it is about to change.
+- `--sandbox` on `dot ai run`, `dot ai start` and `dot agent run` keeps an agent to its workspace, away from your credentials (bubblewrap on Linux, sandbox-exec on macOS); `--no-network` cuts the network. It is off unless you choose it. The macOS profile has not been run on a Mac yet.
+- `dot fleet posture` reports six controls of a machine as pass, fail or unknown, signed with your git SSH key, and verifies such a report.
+- `dot ai gateway export` turns the gateway's usage log into OpenTelemetry spans, without prompts or answers.
+- `dot ai install native` installs only the agents that have an installer of their own.
+- `docs/AI.md` lists the hosts that `dot ai` contacts, and a test holds the code to the list.
+
+### Changed
+
+- A first setup with `--provision` takes minutes instead of a quarter of an hour, and a check on fresh Ubuntu and macOS machines fails above 300 seconds. Independent parts run beside each other, and nothing is installed twice.
+- A first setup installs fewer tools. Java, Ruby, Zig, Deno, Bun, PowerShell and pandoc are behind `features.extra_runtimes`, the Go development tools behind `go_dev_tools`, and containers, infrastructure and their scanners behind `infra_tools`. A machine that already has them keeps them. imagemagick and ffmpeg are installed only when you want to make themes from your own wallpapers.
+- `install.sh` always uses the chezmoi whose checksum it verifies. It no longer installs gum or adds Charm's apt source.
+- autohand's own install script no longer runs, so it does not add a tracer, another agent or a screen driver. `docs/AI.md` says how to add the driver.
+- An agent installer whose server does not answer gives up after 10 seconds, instead of waiting without a limit.
+
+### Fixed
+
+- `dot doctor` no longer reports drift when `dot` is started without mise's tools on `PATH`, for example from a background job.
+- `dot fleet status` and `dot fleet drift` no longer call a machine clean when chezmoi is missing or fails.
+- A retired mise tool that could not be unregistered is tried again on the next apply.
+- `dot config apply -- <target>` works again.
+- The mise command in the install guide follows each release.
+
+### Removed
+
+- The unused migration framework and the old backup code, which `dot doctor rollback` replaces. Older backups can still be restored.
+
 ## [0.2.576] - 2026-12-28
 
 ### Added

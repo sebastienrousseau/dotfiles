@@ -21,6 +21,7 @@ The layout changed in v0.2.050 (see the migration). <!-- version-sync:keep -->
 # Fixed in v0.2.050 upstream # version-sync:keep
 Download from /releases/tag/v0.2.100 today.
 tar -xzf dot-0.2.100.tar.gz
+mise use 'github:sebastienrousseau/dotfiles[asset_pattern=dot-*.tar.gz]@0.2.100' 'github:other/tool[a=b]@0.2.050'
 MD
 }
 # verify <version>: version-sync's consistency check on the fixture.
@@ -49,7 +50,8 @@ test_start "keep_marker_still_moves_the_unmarked_lines"
 assert_contains "Install **Version**: v9.9.9 of the dotfiles." "$OUT" "the surface line follows the release"
 assert_contains "/releases/tag/v9.9.9 today" "$OUT" "the link follows the release"
 assert_contains "tar -xzf dot-9.9.9.tar.gz" "$OUT" "the release archive name follows the release"
-assert_equals "5" "$(printf '%s\n' "$OUT" | wc -l | tr -d ' ')" "no line added or lost"
+assert_contains "dotfiles[asset_pattern=dot-*.tar.gz]@9.9.9' 'github:other/tool[a=b]@0.2.050'" "$OUT" "the mise pin follows it, another tool's does not"
+assert_equals "6" "$(printf '%s\n' "$OUT" | wc -l | tr -d ' ')" "no line added or lost"
 
 test_start "keep_marker_lines_do_not_count_as_drift"
 fixture
@@ -63,6 +65,13 @@ sed -i.bak 's/dot-0.2.100/dot-0.2.099/' "$WORK/docs/guide.md"
 rc=0
 verify 0.2.100 || rc=$?
 assert_equals "1" "$rc" "an archive name from another release is reported"
+
+test_start "stale_mise_pin_is_drift"
+fixture
+sed -i.bak 's/gz]@0.2.100/gz]@0.2.099/' "$WORK/docs/guide.md"
+rc=0
+verify 0.2.100 || rc=$?
+assert_equals "1" "$rc" "a pin from another release is reported"
 
 test_start "keep_marker_removed_is_drift_again"
 fixture

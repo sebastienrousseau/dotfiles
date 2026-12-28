@@ -103,6 +103,8 @@ jobs:
             # ~/.dotfiles is the installer's own local-source path, so it
             # applies this branch instead; signature checks are unchanged.
             cp -R "$GITHUB_WORKSPACE" "$HOME/.dotfiles"
+            # Timing a branch by hand, before its README has the new digest.
+            [[ "$EVENT" != workflow_dispatch || "$SOURCE" != branch ]] || echo "DRILL_REPIN=1" >>"$GITHUB_ENV"
           elif [[ "$SOURCE" == branch ]]; then
             echo "::notice::installing this branch, not the published release"
             printf 'DRILL_INSTALLER=%s\nDRILL_REPIN=1\n' "$GITHUB_WORKSPACE/install.sh" >>"$GITHUB_ENV"
