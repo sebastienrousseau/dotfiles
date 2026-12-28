@@ -198,7 +198,7 @@ does not exist.
 | `ci-enforced.yml` | Lint / Install pins | `make lint` | unrestricted | — |
 | `ci-enforced.yml` | Lint / Complexity ratchet | `python3 tools/ci/complexity.py && python3 tools/ci/complexity_polyglot.py --lang python` | unrestricted | — |
 | `ci-enforced.yml` | Lint / Complexity ratchet (Go) | `python3 tools/ci/complexity_polyglot.py --lang go` | unrestricted | — |
-| `ci-enforced.yml` | Test / Mutation | `python3 tools/ci/mutation-test.py --base origin/main --min-score 80` | unrestricted | — |
+| `ci-enforced.yml` | Test / Mutation | `python3 tools/ci/mutation-test.py --base origin/main --min-score 90` | unrestricted | — |
 | `ci-enforced.yml` | Security / Policy Script | `bash scripts/security/enforce-policies.sh` | unrestricted | — |
 | `ci-enforced.yml` | Toolchain / mise install (Linux) | `mise install` | unrestricted | — |
 | `ci-enforced.yml` | Proofs | `make proofs` | unrestricted | — |

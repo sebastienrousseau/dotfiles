@@ -157,7 +157,7 @@ the file, and counts a mutant as *killed* only if one of them fails.
 
 ```bash
 # What CI runs on a pull request: only the lines the PR changed
-python3 tools/ci/mutation-test.py --base origin/main --min-score 80
+python3 tools/ci/mutation-test.py --base origin/main --min-score 90
 
 # Every eligible line of one file
 python3 tools/ci/mutation-test.py --full scripts/ops/rollback.sh

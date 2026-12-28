@@ -430,7 +430,6 @@ jobs:
             --base "origin/${{ github.base_ref }}" \
             --min-score 90 \
             --max-mutants 60 \
-            --jobs 4 \
             --timeout 240 \
             --github \
             --json mutation-report.json

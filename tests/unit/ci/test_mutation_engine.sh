@@ -341,4 +341,19 @@ PY
 assert_equals $'-\n-\nz && echo fallback' "$out" "only the meaningful fallback is mutated"
 
 echo ""
+test_start "workers_are_two_here_and_four_in_ci"
+# workers <MUTATION_WORKERS> <CI> [--jobs N]: how many mutants run at once.
+workers() {
+  MUTATION_WORKERS="$1" CI="$2" PYTHONDONTWRITEBYTECODE=1 python3 -c '
+import importlib.util, sys
+spec = importlib.util.spec_from_file_location("engine", sys.argv[1])
+engine = sys.modules["engine"] = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(engine)
+print(engine.parse_args(["--full", *sys.argv[2:]]).jobs)' "$ENGINE" "${@:3}" 2>&1 | tail -n 1
+}
+assert_equals "2 4" "$(workers "" "") $(workers "" true)" "a developer's machine has other work"
+assert_equals "3 3 5" "$(workers 3 "") $(workers 3 true) $(workers 3 true --jobs 5)" "MUTATION_WORKERS overrides both, --jobs that"
+assert_contains "needs at least 1 worker, not '0'" "$(workers 0 "")" "none is refused"
+assert_contains "needs at least 1 worker, not 'many'" "$(workers many "")" "and so is a word"
+
 echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"

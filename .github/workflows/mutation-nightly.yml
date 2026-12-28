@@ -60,7 +60,6 @@ jobs:
             --full \
             --min-score 90 \
             --max-mutants "$MAX_MUTANTS" \
-            --jobs 4 \
             --timeout 240 \
             --github \
             --json mutation-core.json \

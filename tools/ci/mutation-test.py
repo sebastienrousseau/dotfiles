@@ -10,7 +10,7 @@ code, swap a comparison. Then it runs the behavioural tests that exercise
 the file. A mutant that no test fails on has *survived*: that behaviour is
 unprotected.
 
-    tools/ci/mutation-test.py --base origin/main --min-score 80   # PR gate
+    tools/ci/mutation-test.py --base origin/main --min-score 90   # PR gate
     tools/ci/mutation-test.py --full scripts/ops/rollback.sh       # one file
     tools/ci/mutation-test.py --list-mutants --full FILE           # dry run
 
@@ -436,6 +436,15 @@ def select_sample(mutants: list[Mutant], cap: int) -> list[Mutant]:
     )[:cap]
 
 
+def workers(value: str | None = None) -> int:
+    """How many mutants to test at once: VALUE, else MUTATION_WORKERS, else 4
+    in CI and 2 on a machine that has other work."""
+    value = value or os.environ.get("MUTATION_WORKERS") or ("4" if os.environ.get("CI") else "2")
+    if not re.fullmatch(r"0*[1-9][0-9]*", value):
+        raise argparse.ArgumentTypeError(f"needs at least 1 worker, not {value!r}")
+    return int(value)
+
+
 def parse_args(argv: list[str] | None) -> argparse.Namespace:
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     ap.add_argument("files", nargs="*", help="limit to these repo-relative files")
@@ -448,7 +457,7 @@ def parse_args(argv: list[str] | None) -> argparse.Namespace:
     ap.add_argument(
         "--max-mutants", type=int, default=0, help="deterministic sample cap (0 = all)"
     )
-    ap.add_argument("--jobs", type=int, default=max(1, (os.cpu_count() or 2) // 2))
+    ap.add_argument("--jobs", type=workers, default="", help="default: MUTATION_WORKERS, else 4 in CI and 2 elsewhere")
     ap.add_argument("--timeout", type=int, default=180, help="seconds per test run")
     ap.add_argument("--json", help="write the full report here")
     ap.add_argument(
