@@ -316,10 +316,10 @@ jobs:
             versions: bash=5.2 zsh=5.9 git=2.47
           - name: Alma 9
             image: almalinux:9@sha256:02df05719ef287ebd0df0a1eedb9172a00bd70703aed7b25660e426b8e0d6047
-            versions: bash=5.1 zsh=5.8 git=2.4
+            versions: bash=5.1 zsh=5.8 git=2.5
           - name: Alma 10
             image: almalinux:10@sha256:ccf217024b3d5e268cc208d1edb384a1edee6359370cf6ea1ecbc42254e57375
-            versions: bash=5.2 zsh=5.9 git=2.4
+            versions: bash=5.2 zsh=5.9 git=2.5
     env:
       VERSION: ${{ needs.archive.outputs.version }}
       IMAGE: ${{ matrix.image }}
