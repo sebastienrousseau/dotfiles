@@ -112,11 +112,11 @@ else
 fi
 
 test_start "minimal_never_targets_tracked_source"
-if grep -q 'apply_minimal_profile_overrides "\$SOURCE_DIR' "$REPO_ROOT/install.sh"; then
-  assert_exit_code 0 "false  # install.sh still edits the tracked data file"
-else
-  assert_exit_code 0 "true"
-fi
+SOURCE_DIR="$(dirname "$CHEZMOI_CONFIG_FILE")/checkout"
+mkdir -p "$SOURCE_DIR/defaults"
+printf '[data]\nprofile = "full"\n' >"$SOURCE_DIR/defaults/.chezmoidata.toml"
+apply_minimal_profile_overrides "$SOURCE_DIR/defaults/.chezmoidata.toml"
+assert_equals '[data] profile = "full" ' "$(tr '\n' ' ' <"$SOURCE_DIR/defaults/.chezmoidata.toml")" "the tracked data file is left as it was"
 
 echo ""
 echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"

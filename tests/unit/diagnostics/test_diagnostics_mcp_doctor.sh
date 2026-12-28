@@ -21,15 +21,6 @@ META_COMMANDS_SCRIPT="$REPO_ROOT/plugins/mcp/libexec/mcp.sh"
 test_start "mcp_doctor_exists"
 assert_file_exists "$TEST_SCRIPT" "mcp-doctor.sh should exist"
 
-test_start "mcp_doctor_syntax"
-if bash -n "$TEST_SCRIPT" 2>/dev/null; then
-  ((TESTS_PASSED++))
-  printf '%b\n' "  ${GREEN}✓${NC} $CURRENT_TEST: valid syntax"
-else
-  ((TESTS_FAILED++))
-  printf '%b\n' "  ${RED}✗${NC} $CURRENT_TEST: syntax error"
-fi
-
 # meta <args...>: run `dot mcp` through the mcp module (plugins/mcp/libexec).
 meta() {
   REPO_ROOT="$REPO_ROOT" MCP_CONFIG="$MCP_CONFIG_FILE" NO_COLOR=1 bash "$META_COMMANDS_SCRIPT" "$@" 2>&1
@@ -50,7 +41,7 @@ assert_file_exists "$MCP_REGISTRY_FILE" "mcp-registry.json should exist"
 
 test_start "mcp_config_local_only_defaults"
 for server in filesystem github brave-search fetch puppeteer; do
-  if grep -q "\"$server\"" "$MCP_CONFIG_FILE"; then
+  if jq -e --arg s "$server" '[.. | objects | keys[]] | index($s)' "$MCP_CONFIG_FILE" >/dev/null; then
     ((TESTS_FAILED++))
     printf '%b\n' "  ${RED}✗${NC} $CURRENT_TEST: default MCP config should exclude $server"
   else

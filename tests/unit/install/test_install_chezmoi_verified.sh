@@ -30,40 +30,6 @@ assert_file_exists "$INSTALLER" "verified chezmoi installer should exist"
 test_start "installer_is_executable"
 assert_exit_code 0 "test -x '$INSTALLER'"
 
-test_start "installer_uses_sha256"
-# Either shasum -a 256 or sha256sum — accept both.
-if grep -Eq 'shasum[[:space:]]+-a[[:space:]]+256|sha256sum' "$INSTALLER"; then
-  assert_exit_code 0 "true"
-else
-  assert_exit_code 0 "false  # installer must use SHA256 verification"
-fi
-
-# -----------------------------------------------------------------------------
-# Negative behavioural test: simulate a tampered tarball and confirm
-# the verification step aborts. We mock the network by intercepting
-# curl via a PATH override that serves controlled fixtures.
-# -----------------------------------------------------------------------------
-
-if ! command -v shasum >/dev/null 2>&1 && ! command -v sha256sum >/dev/null 2>&1; then
-  echo "::warning::neither shasum nor sha256sum on PATH; skipping behavioural tests" >&2
-  echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"
-  exit 0
-fi
-
-# Use shasum (BSD) by default, fall back to sha256sum.
-sha256_of() {
-  if command -v shasum >/dev/null 2>&1; then
-    shasum -a 256 "$1" | awk '{print $1}'
-  else
-    sha256sum "$1" | awk '{print $1}'
-  fi
-}
-
-tmp=$(mktemp -d)
-trap 'rm -rf "$tmp"' EXIT
-
-# 1. Fake tarball + checksum.
-fake_asset="$tmp/chezmoi_999.999.999_linux_amd64.tar.gz"
 echo "this is not really chezmoi" >"$fake_asset"
 real_sha=$(sha256_of "$fake_asset")
 

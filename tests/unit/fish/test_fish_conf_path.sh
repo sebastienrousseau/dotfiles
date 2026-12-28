@@ -20,15 +20,6 @@ else
   printf '%b\n' "  ${RED}✗${NC} $CURRENT_TEST: should not be empty"
 fi
 
-test_start "fish_conf_env_has_path_construction"
-if grep -q 'set -p PATH' "$CONF_FILE" 2>/dev/null; then
-  ((TESTS_PASSED++))
-  printf '%b\n' "  ${GREEN}✓${NC} $CURRENT_TEST: contains PATH construction"
-else
-  ((TESTS_FAILED++))
-  printf '%b\n' "  ${RED}✗${NC} $CURRENT_TEST: should contain PATH construction"
-fi
-
 # The system dirs end up in the order 00-core-paths.sh gives bash and zsh
 # (/usr/bin, /bin, /usr/sbin, /sbin), whatever order the parent left them in.
 # On a merged-/usr distro they are one directory, but tools that record the

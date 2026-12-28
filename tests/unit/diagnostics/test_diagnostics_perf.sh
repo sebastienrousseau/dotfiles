@@ -16,15 +16,6 @@ cov_setup_sandbox
 test_start "perf_exists"
 assert_file_exists "$TEST_SCRIPT" "perf.sh should exist"
 
-test_start "perf_syntax"
-if bash -n "$TEST_SCRIPT" 2>/dev/null; then
-  ((TESTS_PASSED++))
-  printf '%b\n' "  ${GREEN}✓${NC} $CURRENT_TEST: valid syntax"
-else
-  ((TESTS_FAILED++))
-  printf '%b\n' "  ${RED}✗${NC} $CURRENT_TEST: syntax error"
-fi
-
 # Each short flag does what its long form does. Timings differ run to run,
 # so the JSON is compared by what the flags set (runs, target_ms, keys).
 perf_json_fields() {

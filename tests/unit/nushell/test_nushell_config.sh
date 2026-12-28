@@ -21,22 +21,4 @@ else
   printf '%b\n' "  ${RED}✗${NC} $CURRENT_TEST: file is empty"
 fi
 
-test_start "nushell_config_is_template"
-if grep -q '{{' "$TARGET" 2>/dev/null; then
-  ((TESTS_PASSED++))
-  printf '%b\n' "  ${GREEN}✓${NC} $CURRENT_TEST: uses chezmoi template syntax"
-else
-  ((TESTS_FAILED++))
-  printf '%b\n' "  ${RED}✗${NC} $CURRENT_TEST: should use template syntax"
-fi
-
-test_start "nushell_config_sources_modules"
-if grep -q 'source' "$TARGET" 2>/dev/null; then
-  ((TESTS_PASSED++))
-  printf '%b\n' "  ${GREEN}✓${NC} $CURRENT_TEST: sources module files"
-else
-  ((TESTS_FAILED++))
-  printf '%b\n' "  ${RED}✗${NC} $CURRENT_TEST: should source module files"
-fi
-
 echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"

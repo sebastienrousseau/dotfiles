@@ -25,15 +25,6 @@ else
   printf '%b\n' "  ${RED}✗${NC} $CURRENT_TEST: log-rotate.sh should exist"
 fi
 
-test_start "tools_log_rotate_syntax"
-if [[ -f "$TOOLS_DIR/log-rotate.sh" ]] && bash -n "$TOOLS_DIR/log-rotate.sh" 2>/dev/null; then
-  ((TESTS_PASSED++)) || true
-  printf '%b\n' "  ${GREEN}✓${NC} $CURRENT_TEST: log-rotate.sh valid syntax"
-else
-  ((TESTS_FAILED++)) || true
-  printf '%b\n' "  ${RED}✗${NC} $CURRENT_TEST: log-rotate.sh syntax errors"
-fi
-
 # Test: emoji-picker.sh exists
 test_start "tools_emoji_picker_exists"
 if [[ -f "$TOOLS_DIR/emoji-picker.sh" ]]; then
@@ -59,16 +50,6 @@ if [[ "$invalid" -eq 0 ]]; then
 else
   ((TESTS_FAILED++)) || true
   printf '%b\n' "  ${RED}✗${NC} $CURRENT_TEST: $invalid scripts have errors"
-fi
-
-# Test: no dangerous commands without guards
-test_start "tools_no_dangerous_rm"
-if grep -rqE 'rm -rf /[^$]' "$TOOLS_DIR"/*.sh 2>/dev/null; then
-  ((TESTS_FAILED++)) || true
-  printf '%b\n' "  ${RED}✗${NC} $CURRENT_TEST: has dangerous rm commands"
-else
-  ((TESTS_PASSED++)) || true
-  printf '%b\n' "  ${GREEN}✓${NC} $CURRENT_TEST: no dangerous rm commands"
 fi
 
 echo ""

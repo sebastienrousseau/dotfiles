@@ -15,24 +15,6 @@ cov_setup_sandbox
 test_start "func_file_exists"
 assert_file_exists "$FUNC_FILE" "apiload.sh should exist"
 
-test_start "func_valid_syntax"
-if bash -n "$FUNC_FILE" 2>/dev/null; then
-  ((TESTS_PASSED++))
-  printf '%b\n' "  ${GREEN}✓${NC} $CURRENT_TEST"
-else
-  ((TESTS_FAILED++))
-  printf '%b\n' "  ${RED}✗${NC} $CURRENT_TEST"
-fi
-
-test_start "func_defines_function"
-if grep -qE '^[a-z_]+\(\)\s*\{' "$FUNC_FILE" 2>/dev/null; then
-  ((TESTS_PASSED++))
-  printf '%b\n' "  ${GREEN}✓${NC} $CURRENT_TEST"
-else
-  ((TESTS_FAILED++))
-  printf '%b\n' "  ${RED}✗${NC} $CURRENT_TEST"
-fi
-
 test_start "apiload_deep_branches_execute"
 apiload_tmp="$DOTFILES_COV_TMPDIR/apiload-deep"
 mkdir -p "$apiload_tmp/bin"

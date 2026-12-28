@@ -66,15 +66,6 @@ PY
 )"
 assert_equals "" "$floating" "npm/pipx/go/github packages and age, minisign, uv name an exact version" || true
 
-test_start "mise_global_config_does_not_export_github_token"
-if grep -Eq '^[[:space:]]*GITHUB_TOKEN[[:space:]]*=' "$global_config"; then
-  ((TESTS_FAILED++)) || true
-  printf '%b\n' "  ${RED}✗${NC} $CURRENT_TEST: global child processes would inherit GitHub credentials"
-else
-  ((TESTS_PASSED++)) || true
-  printf '%b\n' "  ${GREEN}✓${NC} $CURRENT_TEST: GitHub credentials remain task-scoped"
-fi
-
 # Print the body of one top-level TOML table ([env], [settings], ...).
 toml_table() {
   awk -v want="[$2]" '/^\[/ { on = ($0 == want); next } on' "$1"

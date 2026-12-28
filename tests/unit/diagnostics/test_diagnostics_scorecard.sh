@@ -16,15 +16,6 @@ cov_setup_sandbox
 test_start "scorecard_exists"
 assert_file_exists "$TEST_SCRIPT" "scorecard.sh should exist"
 
-test_start "scorecard_syntax"
-if bash -n "$TEST_SCRIPT" 2>/dev/null; then
-  ((TESTS_PASSED++))
-  printf '%b\n' "  ${GREEN}✓${NC} $CURRENT_TEST: valid syntax"
-else
-  ((TESTS_FAILED++))
-  printf '%b\n' "  ${RED}✗${NC} $CURRENT_TEST: syntax error"
-fi
-
 # A fixture tree whose health/security/perf probes print fixed JSON, so the
 # report renders without measuring the host.
 FX="$DOTFILES_COV_TMPDIR/scorecard-fx"

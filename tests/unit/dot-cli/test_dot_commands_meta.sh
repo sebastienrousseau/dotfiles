@@ -20,46 +20,6 @@ cov_setup_sandbox
 test_start "meta_file_exists"
 assert_file_exists "$META_FILE" "meta.sh should exist"
 
-# Test: meta.sh is valid shell syntax
-test_start "meta_syntax_valid"
-if bash -n "$META_FILE" 2>/dev/null; then
-  ((TESTS_PASSED++)) || true
-  printf '%b\n' "  ${GREEN}✓${NC} $CURRENT_TEST: meta.sh has valid syntax"
-else
-  ((TESTS_FAILED++)) || true
-  printf '%b\n' "  ${RED}✗${NC} $CURRENT_TEST: meta.sh has syntax errors"
-fi
-
-# Test: defines help command
-test_start "meta_defines_help"
-if grep -qE "cmd_docs|cmd_learn|cmd_keys|cmd_upgrade|cmd_sandbox|cmd_mcp|cmd_mode" "$META_FILE" 2>/dev/null; then
-  ((TESTS_PASSED++)) || true
-  printf '%b\n' "  ${GREEN}✓${NC} $CURRENT_TEST: defines meta command functions"
-else
-  ((TESTS_FAILED++)) || true
-  printf '%b\n' "  ${RED}✗${NC} $CURRENT_TEST: should define meta command functions"
-fi
-
-# Test: defines version command
-test_start "meta_defines_version"
-if grep -qE "case .*\\{1,\\}|upgrade\\)|docs\\)|learn\\)|keys\\)|sandbox\\)|mcp\\)|mode \\| agent\\)" "$META_FILE" 2>/dev/null; then
-  ((TESTS_PASSED++)) || true
-  printf '%b\n' "  ${GREEN}✓${NC} $CURRENT_TEST: defines dispatch cases"
-else
-  ((TESTS_FAILED++)) || true
-  printf '%b\n' "  ${RED}✗${NC} $CURRENT_TEST: should define dispatch cases"
-fi
-
-# Test: defines log-rotate command
-test_start "meta_defines_log_rotate"
-if grep -qE "cmd_upgrade|cmd_docs|cmd_learn|cmd_keys|cmd_sandbox|cmd_mcp|cmd_mode" "$META_FILE" 2>/dev/null; then
-  ((TESTS_PASSED++)) || true
-  printf '%b\n' "  ${GREEN}✓${NC} $CURRENT_TEST: command handlers present"
-else
-  ((TESTS_FAILED++)) || true
-  printf '%b\n' "  ${RED}✗${NC} $CURRENT_TEST: command handlers should be present"
-fi
-
 AGENT_MODULE="$REPO_ROOT/plugins/agent/libexec/agent.sh"
 
 # Both subcommands reach their own handler, not the dot agent mode usage error.
@@ -72,16 +32,6 @@ usage: dot agent checkpoint [save|list|show|replay]" "$mode_rc $mode_out" \
 mode_status="$(bash "$REPO_ROOT/bin/dot" agent card check --json 2>/dev/null |
   python3 -c 'import json,sys; print(json.load(sys.stdin)["status"])' 2>&1)"
 assert_equals "healthy" "$mode_status" "conformance runs the A2A check"
-
-# Test: version uses semantic versioning
-test_start "meta_semver_version"
-if grep -q 'set -euo pipefail' "$META_FILE" 2>/dev/null; then
-  ((TESTS_PASSED++)) || true
-  printf '%b\n' "  ${GREEN}✓${NC} $CURRENT_TEST: follows command module structure"
-else
-  ((TESTS_FAILED++)) || true
-  printf '%b\n' "  ${RED}✗${NC} $CURRENT_TEST: should follow command module structure"
-fi
 
 # Test: shellcheck compliance
 # ── cmd_upgrade renders through the step runner ──────────────────────

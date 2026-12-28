@@ -112,7 +112,6 @@ made conditional:
 | `npm` | lazy | npm commands. | [View README](npm/README.md) |
 | `permission` | lazy | Numeric `chmod`, `chown` and `chgrp` shortcuts. | [View README](permission/README.md) |
 | `pnpm` | lazy | pnpm commands. | [View README](pnpm/README.md) |
-| `ps` | eager | Empty; process aliases moved to `system`. | [View README](ps/README.md) |
 | `python` | lazy | Python, pip, uv and virtual environments. | [View README](python/README.md) |
 | `rsync` | eager | rsync transfers. | [View README](rsync/README.md) |
 | `rust` | lazy | Cargo and rustup. | [View README](rust/README.md) |

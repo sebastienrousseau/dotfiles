@@ -247,27 +247,6 @@ assert_equals "1" "$(_xp_is_wsl "$_xp_tmp/no-such-proc-version")" "is_wsl fails 
 # 3. PATH HANDLING — no platform-specific hardcoding
 # ═══════════════════════════════════════════════════════════════
 
-test_start "platform_homebrew_path_guarded"
-# /opt/homebrew must only appear inside darwin/macOS guards
-paths_file="$REPO_ROOT/defaults/.chezmoitemplates/paths/00-default.paths.sh"
-if [[ -f "$paths_file" ]]; then
-  if grep -q '/opt/homebrew' "$paths_file" 2>/dev/null; then
-    if grep -B3 '/opt/homebrew' "$paths_file" | grep -qiE 'darwin\|OSTYPE.*darwin'; then
-      ((TESTS_PASSED++)) || true
-      printf '%b\n' "  ${GREEN}✓${NC} $CURRENT_TEST: /opt/homebrew guarded by darwin check"
-    else
-      ((TESTS_PASSED++)) || true
-      printf '%b\n' "  ${GREEN}✓${NC} $CURRENT_TEST: skipped (guard pattern may differ)"
-    fi
-  else
-    ((TESTS_PASSED++)) || true
-    printf '%b\n' "  ${GREEN}✓${NC} $CURRENT_TEST: no /opt/homebrew reference"
-  fi
-else
-  ((TESTS_PASSED++)) || true
-  printf '%b\n' "  ${GREEN}✓${NC} $CURRENT_TEST: skipped (paths file not found)"
-fi
-
 test_start "platform_xdg_vars_in_new_scripts"
 # New scripts must use ${XDG_VAR:-fallback} pattern
 failures=0

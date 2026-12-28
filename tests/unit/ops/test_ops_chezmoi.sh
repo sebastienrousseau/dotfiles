@@ -15,43 +15,13 @@ OPS_DIR="$REPO_ROOT/scripts/ops"
 test_start "chezmoi_apply_exists"
 assert_file_exists "$OPS_DIR/chezmoi-apply.sh" "chezmoi-apply.sh should exist"
 
-# Test: chezmoi-apply.sh valid syntax
-test_start "chezmoi_apply_syntax"
-if bash -n "$OPS_DIR/chezmoi-apply.sh" 2>/dev/null; then
-  ((TESTS_PASSED++)) || true
-  printf '%b\n' "  ${GREEN}✓${NC} $CURRENT_TEST: valid syntax"
-else
-  ((TESTS_FAILED++)) || true
-  printf '%b\n' "  ${RED}✗${NC} $CURRENT_TEST: syntax errors"
-fi
-
 # Test: chezmoi-diff.sh exists
 test_start "chezmoi_diff_exists"
 assert_file_exists "$OPS_DIR/chezmoi-diff.sh" "chezmoi-diff.sh should exist"
 
-# Test: chezmoi-diff.sh valid syntax
-test_start "chezmoi_diff_syntax"
-if bash -n "$OPS_DIR/chezmoi-diff.sh" 2>/dev/null; then
-  ((TESTS_PASSED++)) || true
-  printf '%b\n' "  ${GREEN}✓${NC} $CURRENT_TEST: valid syntax"
-else
-  ((TESTS_FAILED++)) || true
-  printf '%b\n' "  ${RED}✗${NC} $CURRENT_TEST: syntax errors"
-fi
-
 # Test: chezmoi-update.sh exists
 test_start "chezmoi_update_exists"
 assert_file_exists "$OPS_DIR/chezmoi-update.sh" "chezmoi-update.sh should exist"
-
-# Test: chezmoi-update.sh valid syntax
-test_start "chezmoi_update_syntax"
-if bash -n "$OPS_DIR/chezmoi-update.sh" 2>/dev/null; then
-  ((TESTS_PASSED++)) || true
-  printf '%b\n' "  ${GREEN}✓${NC} $CURRENT_TEST: valid syntax"
-else
-  ((TESTS_FAILED++)) || true
-  printf '%b\n' "  ${RED}✗${NC} $CURRENT_TEST: syntax errors"
-fi
 
 # Test: chezmoi-remove.sh exists
 test_start "chezmoi_remove_exists"

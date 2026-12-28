@@ -27,15 +27,6 @@ else
   printf '%b\n' "  ${RED}✗${NC} $CURRENT_TEST: script must be executable"
 fi
 
-test_start "script_valid_syntax"
-if bash -n "$SCRIPT_FILE" 2>/dev/null; then
-  ((TESTS_PASSED++)) || true
-  printf '%b\n' "  ${GREEN}✓${NC} $CURRENT_TEST"
-else
-  ((TESTS_FAILED++)) || true
-  printf '%b\n' "  ${RED}✗${NC} $CURRENT_TEST: invalid bash syntax"
-fi
-
 test_start "exits_127_when_taplo_missing_and_runs_taplo_check_when_present"
 _vc_tmp="$(mktemp -d)"
 trap 'rm -rf "$_vc_tmp"' EXIT

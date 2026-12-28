@@ -16,15 +16,6 @@ cov_setup_sandbox
 test_start "security_score_exists"
 assert_file_exists "$TEST_SCRIPT" "security-score.sh should exist"
 
-test_start "security_score_syntax"
-if bash -n "$TEST_SCRIPT" 2>/dev/null; then
-  ((TESTS_PASSED++))
-  printf '%b\n' "  ${GREEN}✓${NC} $CURRENT_TEST: valid syntax"
-else
-  ((TESTS_FAILED++))
-  printf '%b\n' "  ${RED}✗${NC} $CURRENT_TEST: syntax error"
-fi
-
 # Each short flag produces exactly what its long form does, and the modes
 # differ: quiet prints less than the default, JSON is a document.
 test_start "security_score_flag_aliases"
