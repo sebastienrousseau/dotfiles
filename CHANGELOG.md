@@ -63,6 +63,8 @@ This file documents all notable changes to this project. The format follows [Kee
 - On a new Mac, a setup installs Homebrew: its download address had no pinned checksum, so our own check refused it. App Store apps install with mas 5.
 - `dot` answers when its source tree is missing.
 - The first install no longer stops when GitHub lists many releases, and a failed download leaves nothing behind.
+- Logs are kept no longer than `PRIVACY.md` says. The AI gateway's usage log and the drift history grew without a limit, and most machines never cleaned up at all, since only the maintenance job did. `dot config apply` and `dot sync` now do it once a day: 30 days for `dot`'s own logs, 90 (`DOT_AUDIT_RETENTION_DAYS`) for the gateway's usage, the security logs, the drift history and the checkpoints of agent runs. Older ones are deleted.
+- `dot fleet drift history` and `predict` read the checks that found a change. They were written over several lines, which neither could read.
 - `dot secret export --shell fish` quotes a value with `'` correctly on macOS.
 - `gbd` skips branches that are checked out in another worktree and works on a detached HEAD. It spares only the current branch and the main one, and no longer every branch whose name contains theirs, so it can delete more than before.
 - The git shortcuts that go to the main branch use `master` in a repository that has no `main`.

@@ -106,6 +106,7 @@ Generated reference for the shell SDK (`lib/dot/`), CLI JSON schemas (`schemas/c
 | `dot_log_record` | dot\_log\_record LEVEL EVENT [KEY=VALUE...]: one log.v1 line on stdout. The |
 | `dot_log` | dot\_log LEVEL EVENT [KEY=VALUE...]: append a log.v1 event to the domain's |
 | `dot_log_tail` | dot\_log\_tail DOMAIN [COUNT] [EVENT\_PREFIX]: the last COUNT (20) events of |
+| `dot_log_prune_dated` | dot\_log\_prune\_dated DAYS FILE...: drop what is older than DAYS from logs that |
 | `dot_log_prune` | dot\_log\_prune [DAYS]: drop records older than DAYS (DOT\_LOG\_RETENTION\_DAYS, |
 | `dot_log_pointer` | dot\_log\_pointer FILE WRITER: a text\_log event naming FILE and the WRITER |
 | `dot_metric` | dot\_metric NAME VALUE [UNIT]: a "metric" event (unit ms by default). |

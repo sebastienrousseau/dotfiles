@@ -16,7 +16,7 @@ _fleet_drift_append_history() {
     printf '{"time":"%s","status":"clean","files":[]}\n' "$ts" >>"$_DRIFT_HISTORY_FILE" 2>/dev/null || true
   else
     local files_json
-    files_json="$(printf '%s\n' "$drift_output" | awk '{print $NF}' | jq -R . | jq -s . 2>/dev/null || echo '[]')"
+    files_json="$(printf '%s\n' "$drift_output" | awk '{print $NF}' | jq -R . | jq -sc . 2>/dev/null || echo '[]')"
     printf '{"time":"%s","status":"drifted","files":%s}\n' "$ts" "$files_json" >>"$_DRIFT_HISTORY_FILE" 2>/dev/null || true
   fi
 }

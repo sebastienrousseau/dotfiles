@@ -289,4 +289,22 @@ else
   echo "  script(1) missing — pty cases skipped"
 fi
 
+# The logs are kept as long as PRIVACY.md says on every machine, not only on
+# one with the maintenance job, which nothing sets up by default.
+test_start "an_apply_drops_old_logs_once_a_day"
+new_case
+bypass="$D/home/.local/state/dot/security/audit-bypass.log"
+mkdir -p "${bypass%/*}"
+old_and_apply() {
+  printf '2020-01-01T00:00:00Z\tbranch=b\n' >"$bypass"
+  apply
+}
+old_and_apply
+assert_equals "0|" "$RC|$(cat "$bypass")" "the first apply of the day drops them"
+old_and_apply
+assert_equals "0|1" "$RC|$(grep -c . "$bypass")" "the next one does not look again"
+touch -t 202001010000 "$D/home/.local/state/dot/system/log-retention"
+old_and_apply
+assert_equals "0|" "$RC|$(cat "$bypass")" "a day later, one does"
+
 echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"

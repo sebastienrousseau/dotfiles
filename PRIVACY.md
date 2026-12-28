@@ -13,13 +13,18 @@
 
 ## Local Data and Retention (Decision D22)
 
-All operational state stays on your machine under `$XDG_STATE_HOME/dot` and `$XDG_CACHE_HOME/dot` (metadata only, never uploaded):
+All operational state stays on your machine, under `$XDG_STATE_HOME/dot` (`~/.local/state/dot`) and `$XDG_CACHE_HOME/dot`. It holds metadata only, never a prompt or an answer, and is never uploaded:
 
-| Store | Purpose | Default Retention |
+| Store | Purpose | Kept |
 | --- | --- | --- |
-| Session recordings | Local diagnostic replays | 14 days |
-| `dot` operational logs (`log.v1`) | Command execution and diagnostics (secrets redacted) | 30 days |
-| AI cost and audit logs | Local spend tracking and policy decisions | 90 days |
+| `<domain>/log.jsonl` | Commands run and diagnostics (secrets redacted) | 30 days (`DOT_LOG_RETENTION_DAYS`) |
+| `ai/serve/usage*.jsonl` | What each request to the AI gateway used and cost | 90 days (`DOT_AUDIT_RETENTION_DAYS`) |
+| `security/*.log` | The security audit, and pushes that skipped it | 90 days |
+| `fleet/drift-history.jsonl` | The result of each drift check | 90 days |
+| `agent/checkpoints/` | The command, folder and settings of an agent run | 90 days |
+| `~/.local/share/dotfiles/backups/` | The files an apply changed, for `dot doctor rollback` | the last 10 (`DOTFILES_MAX_BACKUPS`) |
+
+`dot config apply` and `dot sync` drop what is past its time once a day, and so do `dot system clean --logs` and the maintenance job (`dot system schedule`). To delete everything now, delete those folders. `dot` makes no recordings of your sessions.
 
 ## Transcripts and Secrets
 

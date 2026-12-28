@@ -244,6 +244,11 @@ assert_contains ".zshrc" "$out" "MM file listed"
 assert_contains ".gone" "$out" "other change types listed via info"
 assert_file_contains "$HISTORY" '"status":"drifted"' "drifted entry appended"
 assert_file_contains "$HISTORY" '.vimrc' "file names captured in history"
+if command -v jq >/dev/null 2>&1; then
+  # One line each: `predict` and `history` read lines, and an entry spread
+  # over several was in neither.
+  assert_equals "2" "$(jq -cR 'fromjson? | .time' "$HISTORY" | grep -c .)" "each check is one line of JSON"
+fi
 assert_file_contains "$EVENTS" '"count":"4"' "event carries the drift count"
 
 test_start "fleet_drift_default_subcommand_is_check"

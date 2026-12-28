@@ -275,6 +275,15 @@ _apply_prewarm() {
   run_step "Pre-warming shell caches" bash "$prewarm_script"
 }
 
+# _apply_retention: drop the logs past their time (PRIVACY.md), once a day.
+# Without it only a machine with the maintenance job set up did.
+_apply_retention() {
+  local stamp="${XDG_STATE_HOME:-$HOME/.local/state}/dot/system/log-retention"
+  [[ -z "$(find "$stamp" -mtime -1 2>/dev/null)" ]] || return 0
+  bash "$SCRIPT_DIR/../tools/log-rotate.sh" >/dev/null 2>&1 || return 0
+  mkdir -p "${stamp%/*}" && : >"$stamp"
+}
+
 # --- main ---
 case "${1:-}" in
   -h | --help)
@@ -302,6 +311,7 @@ DOT_HOOK_INTERACTIVE="$INTERACTIVE" dot_hooks_run on-apply
 _apply_status
 _apply_repair
 _apply_prewarm
+_apply_retention
 
 printf "\n"
 ui_info "Shell reload" "Run 'exec zsh' or restart your terminal to reload aliases/functions."

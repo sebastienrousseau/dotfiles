@@ -165,6 +165,15 @@ _dot_log_keep() {
   awk -v c="\"time\":\"$1\"" '{ i = index($0, "\"time\":\""); if (!i || substr($0, i, length(c)) >= c) print }'
 }
 
+# _dot_log_keep_dated CUTOFF: the same for the logs that are not log.v1: the
+# lines on stdin whose date, near their start, is CUTOFF's day or later. A
+# line without one belongs to the line above it, and goes or stays with it.
+_dot_log_keep_dated() {
+  awk -v c="${1%%T*}" 'BEGIN { keep = 1 }
+    match(substr($0, 1, 60), /[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]/) { keep = substr($0, RSTART, 10) >= c }
+    keep'
+}
+
 # _dot_log_adopt LOG: put back the records a prune that died left in
 # LOG.prune.<pid>, older than anything in LOG, so they go in front.
 _dot_log_adopt() {
@@ -178,7 +187,8 @@ _dot_log_adopt() {
   done
 }
 
-# _dot_log_prune_file LOG CUTOFF: keep LOG's records from CUTOFF on. LOG is
+# _dot_log_prune_file LOG CUTOFF [KEEP]: keep LOG's records from CUTOFF on, as
+# KEEP (_dot_log_keep) finds them. LOG is
 # renamed first, so new writers start a new LOG. The first SIZE bytes are
 # filtered; bytes a writer that had LOG open appended to the renamed file
 # after that are kept as they are, then what went to the new LOG. Only a
@@ -189,7 +199,7 @@ _dot_log_prune_file() {
   local old="$1.prune.$$" size
   mv -f "$1" "$old" 2>/dev/null || return 0
   size="$(wc -c <"$old" | tr -d ' ')"
-  if _dot_log_rebuild "$1" "$old" "$size" "$2"; then
+  if _dot_log_rebuild "$1" "$old" "$size" "$2" "${3:-_dot_log_keep}"; then
     mv -f "$1.$$" "$1"
     rm -f "$old"
   else
@@ -197,10 +207,10 @@ _dot_log_prune_file() {
   fi
 }
 
-# _dot_log_rebuild LOG OLD SIZE CUTOFF: LOG.$$ is OLD's first SIZE bytes from
+# _dot_log_rebuild LOG OLD SIZE CUTOFF KEEP: LOG.$$ is OLD's first SIZE bytes from
 # CUTOFF on, then the rest of OLD, then what went to the new LOG.
 _dot_log_rebuild() {
-  head -c "$3" "$2" | _dot_log_keep "$4" >"$1.$$" || return 1
+  head -c "$3" "$2" | "$5" "$4" >"$1.$$" || return 1
   tail -c "+$(($3 + 1))" "$2" >>"$1.$$" || return 1
   [[ ! -f "$1" ]] || cat "$1" >>"$1.$$"
 }
@@ -212,17 +222,37 @@ _dot_log_restore() {
   mv -f "$2" "$1"
 }
 
+# _dot_log_cutoff DAYS: the time DAYS ago, as the logs write it.
+_dot_log_cutoff() {
+  [[ "$1" =~ ^[0-9]+$ ]] || return 64
+  date -u -d "-$1 days" +%Y-%m-%dT%H:%M:%SZ 2>/dev/null || date -u -v"-${1}d" +%Y-%m-%dT%H:%M:%SZ 2>/dev/null || {
+    echo "dot log: this date understands neither -d nor -v; the logs were not pruned" >&2
+    return 1
+  }
+}
+
+# dot_log_prune_dated DAYS FILE...: drop what is older than DAYS from logs that
+# are not log.v1 (_dot_log_keep_dated). Holds the same lock as dot_log_prune.
+dot_log_prune_dated() {
+  local cutoff file
+  cutoff="$(_dot_log_cutoff "$1")" || return $?
+  shift
+  # shellcheck source=lock.sh
+  source "${BASH_SOURCE[0]%/*}/lock.sh"
+  dot_lock log || return $?
+  for file in "$@"; do
+    [[ -f "$file" ]] || continue
+    _dot_log_adopt "$file"
+    _dot_log_prune_file "$file" "$cutoff" _dot_log_keep_dated
+  done
+}
+
 # dot_log_prune [DAYS]: drop records older than DAYS (DOT_LOG_RETENTION_DAYS,
 # else 30) from every domain's log. One prune at a time: it holds the `log`
 # lock (lib/dot/lock.sh), and a second exits 75.
 dot_log_prune() {
-  local days="${1:-${DOT_LOG_RETENTION_DAYS:-30}}" cutoff file
-  [[ "$days" =~ ^[0-9]+$ ]] || return 64
-  if ! cutoff="$(date -u -d "-$days days" +%Y-%m-%dT%H:%M:%SZ 2>/dev/null ||
-    date -u -v"-${days}d" +%Y-%m-%dT%H:%M:%SZ 2>/dev/null)"; then
-    echo "dot_log_prune: this date understands neither -d nor -v; the logs were not pruned" >&2
-    return 1
-  fi
+  local cutoff file
+  cutoff="$(_dot_log_cutoff "${1:-${DOT_LOG_RETENTION_DAYS:-30}}")" || return $?
   # shellcheck source=lock.sh
   source "${BASH_SOURCE[0]%/*}/lock.sh"
   dot_lock log || return $?
