@@ -58,7 +58,7 @@ scan_managed_secrets() {
     [[ -n "$key" ]] || continue
     value="$(dot_secrets_get "$key" || true)"
     [[ "${#value}" -ge 8 ]] || continue
-    if grep -Fq "$value" "$tmp_content"; then
+    if grep -Fq -- "$value" "$tmp_content"; then
       echo "Secret governance: exact managed secret value leaked for key: $key"
       violations=$((violations + 1))
     fi
