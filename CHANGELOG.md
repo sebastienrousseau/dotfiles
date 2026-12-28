@@ -17,10 +17,16 @@ This file documents all notable changes to this project. The format follows [Kee
 - The dev container builds on ARM as well, and installs the same versions of mise, starship and zoxide as `install.sh`. `DOTFILES_CONTAINER=0` tells `install.sh` that a container is a machine of yours, so it installs your full profile there.
 - `dot cli new` adds a plugin in Bash, Go or Rust to a checkout, ready to run. It was listed, but answered "not available yet".
 - `proofs/` holds Lean 4 proofs of what `dot` decides, starting with which program each command runs. A check rebuilds them and compares their answers with the real code before a merge.
+- `dot cli verify` checks installed plugins against what was published.
+- `dot mcp check --tools` tells you when an MCP server changes what it tells the model, or hides text in it.
 - `make test-quick` runs the tests of what you changed. It used to run the whole unit suite.
 
 ### Changed
 
+- `dot system update` and `dot config update` check who signed the dotfiles before applying anything, and refuse what no known signer signed. A fork still updates, with a note. `DOTFILES_INSECURE=1` skips the check.
+- A setup installs `dot`'s own programs from the signed release instead of compiling them, also on machines without Go. When it has to compile or leave one out, it says why.
+- Node.js, Starship and Wasmtime move to versions without known security advisories. CI now asks osv.dev about every pinned version.
+- The dev container no longer installs Nix, which took 90 of the 200 seconds it needed to start.
 - The zsh prompt appears at once, and starship, mise and atuin work behind it. After each command they took 185 ms on a current Linux machine and about 100 ms on GitHub's Macs. A command typed before mise has answered waits for it, so it never runs with another directory's tools. `DOTFILES_PROMPT_ASYNC=0` brings the old behaviour back.
 - `dot` does up to 16% less work before it answers.
 - A first setup with `--provision` gives you a working shell within five minutes. After 150 seconds (`DOTFILES_READY_SECONDS`) it stops waiting, and the rest is installed in the background: closing the terminal does not end it, and `dot doctor` lists what is left and what failed. The prompt, the history and the file tools come first, and Ollama, 1.7 GB, comes last. It used to take a quarter of an hour. A check on fresh Ubuntu and macOS machines fails above 300 seconds, or when anything is still missing at the end.
@@ -67,6 +73,8 @@ This file documents all notable changes to this project. The format follows [Kee
 - Logs are kept no longer than `PRIVACY.md` says. The AI gateway's usage log and the drift history grew without a limit, and most machines never cleaned up at all, since only the maintenance job did. `dot config apply` and `dot sync` now do it once a day: 30 days for `dot`'s own logs, 90 (`DOT_AUDIT_RETENTION_DAYS`) for the gateway's usage, the security logs, the drift history and the checkpoints of agent runs. Older ones are deleted.
 - `dot fleet drift history` and `predict` read the checks that found a change. They were written over several lines, which neither could read.
 - A Mac in light mode starts with the light theme. It got the dark one, and a background job then switched everything while you were already using it, so `dot theme set` could wait two minutes and give up. That job is no longer slowed down by macOS either.
+- A copy installed at a release can be updated with `dot system update`.
+- The installer refuses an old release offered under a new version number.
 - Two setups started at the same moment no longer run each script twice; the second follows the first.
 - `dot ui` no longer starts the `dot-ui` helper, which is not that command.
 - Shell completion no longer offers commands that are planned but not built.
