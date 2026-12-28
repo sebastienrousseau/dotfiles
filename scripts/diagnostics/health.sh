@@ -558,7 +558,7 @@ _health_score_bar() {
       "$empty_bar" \
       "$score"
   else
-    printf "  Health Score: [%s%s%s%s] %s%%\n\n" \
+    printf "  Health Score: [%b%s%b%s] %s%%\n\n" \
       "$(_health_band "$score" "${GREEN}" "${YELLOW}" "${RED}")" \
       "$filled_bar" "${NC}" "$empty_bar" "$score"
   fi
