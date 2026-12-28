@@ -19,12 +19,20 @@ log_info " macOS: Starting setup..."
 if ! command -v brew >/dev/null; then
   log_info "Homebrew not found. Installing..."
   brew_tmp=$(umask 077 && mktemp)
-  if download_verified_script https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh "$brew_tmp" 65536; then
-    /bin/bash "$brew_tmp"
-  else
+  # The commit that security/remote-installers.sha256 pins; HEAD has no pin.
+  if ! download_verified_script https://raw.githubusercontent.com/Homebrew/install/24173182915f24bdd52a22fd073e421953b2a252/install.sh "$brew_tmp" 65536; then
     log_error "Homebrew installer failed validation."
+    exit 1
   fi
+  /bin/bash "$brew_tmp"
   rm -f "$brew_tmp"
+  # The installer changes no PATH: this run needs brew too.
+  for brew_bin in "${HOMEBREW_PREFIX:-/opt/homebrew}/bin/brew" /usr/local/bin/brew; do
+    if [[ -x "$brew_bin" ]]; then
+      eval "$("$brew_bin" shellenv)"
+      break
+    fi
+  done
 fi
 
 # Brewfile hash: {{ printf "%s%s" (include "dot_config/shell/Brewfile.cli") (include "dot_config/shell/Brewfile.cask") | sha256sum }}

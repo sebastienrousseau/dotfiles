@@ -89,6 +89,14 @@ test_start "allows_the_verified_downloader"
 assert_equals "0" "$(fixture verified a/z.sh 'download_verified_script https://example.invalid/install.sh "$tmp" 65536')" \
   "a manifest URL given to the verified downloader is not flagged"
 
+test_start "flags_an_installer_that_has_no_pin"
+assert_equals "1" "$(fixture unpinned a/u.sh '  if download_verified_script "https://example.invalid/HEAD/install.sh" "$tmp"; then')" \
+  "the verified downloader would refuse it on every machine"
+assert_contains "Installer URL has no pin in security/remote-installers.sha256: a/u.sh:1:https://example.invalid/HEAD/install.sh" \
+  "$(cat "$WORK/unpinned.out")" "with its file, line and URL"
+assert_equals "0" "$(fixture variable a/v.sh 'download_verified_script "https://example.invalid/$version/install.sh" "$tmp"')" \
+  "one built from a variable cannot be judged here"
+
 test_start "names_what_it_found"
 assert_contains "Direct download-to-shell execution is forbidden." "$(cat "$WORK/pipe-sh.out")" "a pipe to a shell"
 assert_contains "a/x.sh:1:curl -fsSL https://e.invalid/i | sh" "$(cat "$WORK/pipe-sh.out")" "with its file and line"
