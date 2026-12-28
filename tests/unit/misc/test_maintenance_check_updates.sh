@@ -73,6 +73,15 @@ assert_equals "1|1" "$(grep -c 'update available: 2.72.2 → 2.73.0' <<<"$report
 test_start "check_updates_lists_each_action_once_across_runs"
 assert_equals "1" "$(grep -c 'actions/checkout: v4' <<<"$report")" "a second run does not repeat actions"
 
+test_start "check_updates_lists_actions_pinned_by_commit"
+printf 'jobs:\n  b:\n    steps:\n      - uses: actions/cache@%s # v5.0.3\n      - uses: "actions/checkout@v4"\n      - uses: ./.github/actions/local\n      - uses: a/unnamed@%s\n' \
+  0123456789abcdef0123456789abcdef01234567 0123456789abcdef0123456789abcdef01234567 >"$CU/.github/workflows/other.yaml"
+cu_run 2.72.2
+assert_contains "  actions/cache: v5.0.3 (check manually)" "$report" "by the version in the comment"
+assert_equals "1" "$(grep -c 'actions/checkout: v4 ' <<<"$report")" "one that two workflows use is listed once"
+assert_contains "  a/unnamed: 0123456789abcdef0123456789abcdef01234567 (check manually)" "$report" "one with no version by its commit"
+assert_not_contains "actions/local" "$report" "a local action has no version"
+
 test_start "check_updates_survives_missing_pin"
 cu_tree ""
 cu_run 2.72.2
@@ -86,13 +95,26 @@ assert_equals "0|1" "$rc|$(grep -c 'GitHub API unreachable' <<<"$report")" "an u
 test_start "check_updates_reports_the_tools_it_finds"
 cu_tree 'CHEZMOI_VERSION: "2.72.2"'
 printf 'repos: []\n' >"$CU/.pre-commit-config.yaml"
-printf '#!/bin/sh\necho "pre-commit $*"\n' >"$CU/bin/pre-commit"
+# As pre-commit does: it knows no --dry-run, and rewrites the file of -c.
+cat >"$CU/bin/pre-commit" <<'EOF'
+#!/bin/sh
+config=.pre-commit-config.yaml
+shift
+while [ $# -gt 0 ]; do
+  case "$1" in -c) config="$2"; shift ;; *) echo "pre-commit: error: unrecognized arguments: $1" >&2; exit 2 ;; esac
+  shift
+done
+echo "rev: v2" >>"$config"
+echo "[https://example.invalid/hooks] updating v1 -> v2"
+EOF
 printf '#!/bin/sh\necho ShellCheck\necho version: 0.99.0\n' >"$CU/bin/shellcheck"
 printf '#!/bin/sh\necho v9.8.7\n' >"$CU/bin/shfmt"
 chmod +x "$CU/bin/pre-commit" "$CU/bin/shellcheck" "$CU/bin/shfmt"
 cu_run 2.72.2
 assert_equals "0" "$rc" "the check succeeds"
-assert_contains "pre-commit autoupdate" "$report" "pre-commit is asked for its hooks"
+assert_contains "updating v1 -> v2" "$report" "pre-commit's newer hooks are listed"
+assert_contains "1 potential updates found" "$report" "and counted"
+assert_equals "repos: []" "$(cat "$CU/.pre-commit-config.yaml")" "the configuration is not changed"
 assert_contains "Shellcheck: 0.99.0" "$report" "ShellCheck's version"
 assert_contains "shfmt: v9.8.7" "$report" "and shfmt's are listed"
 
