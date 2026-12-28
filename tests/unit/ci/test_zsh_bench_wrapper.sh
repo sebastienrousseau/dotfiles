@@ -28,6 +28,12 @@ assert_equals "6.5" "$(json_get first_command_lag_ms <<<"$out")" "even count: th
 assert_equals "3" "$(json_get iters <<<"$out")" "iterations counted"
 assert_equals "None" "$(json_get creates_tty <<<"$out")" "non-latency fields are not reported"
 
+test_start "summarize_gives_each_median_its_95_percent_interval"
+out="$(summarize 'first_prompt_lag_ms=( 16 15 14 13 12 11 10 9 8 7 6 5 4 3 2 1 )\n')"
+assert_equals "[4.0, 13.0]" "$(json_get first_prompt_lag_ms_ci95 <<<"$out")" "ranks 4 and 13 of 16"
+out="$(summarize 'first_prompt_lag_ms=( 7 5 )\n')"
+assert_equals "[5.0, 7.0]" "$(json_get first_prompt_lag_ms_ci95 <<<"$out")" "with few runs, all of them"
+
 # ── compare ─────────────────────────────────────────────────────────────
 printf '{"first_prompt_lag_ms": 100, "first_command_lag_ms": 40}\n' >"$WORK/base.json"
 compare() {

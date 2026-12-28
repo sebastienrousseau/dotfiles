@@ -112,10 +112,7 @@ assert_equals "1" "$rc" "uninstall leaving a file fails the smoke"
 assert_contains "left after uninstall: share/fish/vendor_completions.d/dot.fish" "$(cat "$WORK/out")" "and names it"
 
 test_start "the_fixture_lists_one_page_per_domain"
-want="$( (
-  echo dot.1
-  awk -F'|' '$1 == "dom" {print "dot-" $2 ".1"}' "$REPO_ROOT/lib/dot/data/commands.txt"
-) | LC_ALL=C sort)"
+want="$( (echo dot.1; awk -F'|' '$1 == "dom" {print "dot-" $2 ".1"}' "$REPO_ROOT/lib/dot/data/commands.txt") | LC_ALL=C sort)"
 got="$(sed -n 's|^share/man/man1/||p' "$FIXTURE" | LC_ALL=C sort)"
 assert_equals "$want" "$got" "share/man/man1 in the fixture follows the command table's domains"
 

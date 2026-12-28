@@ -284,7 +284,7 @@ jobs:
       - name: Build, lint, install, verify, and remove .rpm package
         run: |
           set -euo pipefail
-          docker run --rm -e VERSION="$VERSION" -v "$PWD:/src:ro" -w /tmp fedora:41@sha256:893f7eeffce8e3e2bb2bc62786ba5603fb1e0bd6ba07091acb892266b95bafdf bash -euo pipefail -c '
+          docker run --rm -e VERSION="$VERSION" -v "$PWD:/src:ro" -w /tmp fedora:41@sha256:f1a3fab47bcb3c3ddf3135d5ee7ba8b7b25f2e809a47440936212a3a50957f3d bash -euo pipefail -c '
             dnf install -y -q rpm-build rpmlint make
             rpm_file="$(bash /src/pkg/rpm/build-rpm.sh --archive "/src/dist/dot-${VERSION}.tar.gz" --version "$VERSION" --output /tmp/rpm)"
             rpmlint --strict -r /src/pkg/rpm/dot.rpmlintrc /src/pkg/rpm/dot.spec "$rpm_file"

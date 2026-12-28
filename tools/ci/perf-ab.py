@@ -11,6 +11,7 @@ effect size (ratio > max_ratio and delta > min_delta_ms) AND non-overlapping
 Subcommands:
   run      Measure base-cmd vs head-cmd interleaved N times and gate.
   compare  Compare two JSON sample files ({"samples_ms": [...]}) and gate.
+  measure  Time one command N times; print its median and 95% CI, and gate it.
 """
 
 from __future__ import annotations
@@ -116,6 +117,18 @@ def cmd_compare(args: argparse.Namespace) -> int:
     return 0 if ok else 1
 
 
+def cmd_measure(args: argparse.Namespace) -> int:
+    time_once(args.cmd)
+    samples = [time_once(args.cmd) for _ in range(args.iters)]
+    median = round(statistics.median(samples), 2)
+    ci95 = [round(x, 2) for x in bootstrap_ci(samples)]
+    print(json.dumps({args.name: median, f"{args.name}_ci95": ci95}))
+    if median <= args.max_ms:
+        return 0
+    print(f"FAIL {args.name}: median {median} ms (target {args.max_ms:g} ms)", file=sys.stderr)
+    return 1
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     sub = parser.add_subparsers(dest="sub", required=True)
@@ -134,6 +147,13 @@ def main(argv: list[str] | None = None) -> int:
     p_cmp.add_argument("--max-ratio", type=float, default=1.15)
     p_cmp.add_argument("--min-delta-ms", type=float, default=10.0)
     p_cmp.set_defaults(func=cmd_compare)
+
+    p_one = sub.add_parser("measure", help="time one command against a target")
+    p_one.add_argument("--name", required=True, help="metric name, ending in _ms")
+    p_one.add_argument("--cmd", required=True)
+    p_one.add_argument("--iters", type=int, default=30)
+    p_one.add_argument("--max-ms", type=float, required=True)
+    p_one.set_defaults(func=cmd_measure)
 
     args = parser.parse_args(argv)
     return args.func(args)

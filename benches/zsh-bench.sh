@@ -90,13 +90,18 @@ cmd_fetch() {
 }
 
 # summarize: read `zsh-bench --raw` output (`name=( v1 v2 ... )` lines) and
-# print {"iters": N, "<metric>": <median>, ...} for REPORTED_METRICS.
+# print {"iters": N, "<metric>": <median>, "<metric>_ci95": [low, high], ...}
+# for REPORTED_METRICS. The interval is the binomial one for a median: the
+# values at ranks n/2 -/+ 0.98 * sqrt(n).
 cmd_summarize() {
   awk -v metrics="$REPORTED_METRICS" '
-    function median(s,   n, a, i, j, t) {
+    function report(name, s,   n, a, i, j, t, mid, low, high) {
       n = split(s, a, " ")
       for (i = 2; i <= n; i++) { t = a[i]; for (j = i - 1; j >= 1 && a[j] + 0 > t + 0; j--) a[j + 1] = a[j]; a[j + 1] = t }
-      return (n % 2) ? a[(n + 1) / 2] + 0 : (a[n / 2] + a[n / 2 + 1]) / 2
+      mid = (n % 2) ? a[(n + 1) / 2] + 0 : (a[n / 2] + a[n / 2 + 1]) / 2
+      low = int(n / 2 - 0.98 * sqrt(n)); if (low < 1) low = 1
+      high = n + 1 - low
+      printf ", \"%s\": %.3f, \"%s_ci95\": [%.3f, %.3f]", name, mid, name, a[low], a[high]
     }
     {
       line = $0
@@ -111,7 +116,7 @@ cmd_summarize() {
     END {
       m = split(metrics, want, " ")
       printf "{\"iters\": %d", count[want[1]] + 0
-      for (k = 1; k <= m; k++) if (want[k] in values) printf ", \"%s\": %.3f", want[k], median(values[want[k]])
+      for (k = 1; k <= m; k++) if (want[k] in values) report(want[k], values[want[k]])
       print "}"
     }'
 }

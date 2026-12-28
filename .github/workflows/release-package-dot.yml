@@ -141,7 +141,7 @@ jobs:
           set -euo pipefail
           bash pkg/deb/build-deb.sh --source "dot-${VERSION}" --version "$VERSION"
           docker run --rm -e VERSION="$VERSION" -v "$PWD:/src" -w /src \
-            fedora:41@sha256:893f7eeffce8e3e2bb2bc62786ba5603fb1e0bd6ba07091acb892266b95bafdf \
+            fedora:41@sha256:f1a3fab47bcb3c3ddf3135d5ee7ba8b7b25f2e809a47440936212a3a50957f3d \
             bash -euo pipefail -c '
               dnf install -y -q rpm-build make >&2
               bash pkg/rpm/build-rpm.sh --archive "dot-${VERSION}.tar.gz" --version "$VERSION"
