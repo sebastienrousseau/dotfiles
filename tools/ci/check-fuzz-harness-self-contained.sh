@@ -52,12 +52,11 @@ cd "$FUZZ_DIR"
 list_files() {
   local f
   while IFS= read -r f; do
-    [[ -n "$f" ]] && shared_files+=("$f")
+    shared_files+=("$f")
   done < <(find . -maxdepth 1 -name '*.go' ! -name '*_test.go' -print | sed 's|^\./||')
   while IFS= read -r f; do
-    [[ -n "$f" ]] && harnesses+=("$f")
+    harnesses+=("$f")
   done < <(grep -l -E '^func Fuzz[A-Za-z0-9_]*\(f \*testing\.F\)' ./*_test.go 2>/dev/null | sed 's|^\./||' | sort)
-  return 0
 }
 shared_files=()
 harnesses=()
@@ -75,10 +74,9 @@ trap 'rm -rf "$work"' EXIT
 isolate() {
   local shared
   mkdir -p "$2"
-  cp go.mod go.sum "$2/" 2>/dev/null || cp go.mod "$2/"
-  cp "$1" "$2/"
-  for shared in "${shared_files[@]:-}"; do
-    if [[ -n "$shared" ]]; then cp "$shared" "$2/"; fi
+  for shared in go.mod go.sum "$1" ${shared_files[@]+"${shared_files[@]}"}; do
+    # A module without dependencies has no go.sum.
+    [[ ! -f "$shared" ]] || cp "$shared" "$2/"
   done
 }
 

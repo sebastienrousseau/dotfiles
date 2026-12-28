@@ -111,6 +111,7 @@ bad_manifest() {
 }
 test_start "refuses_a_malformed_manifest"
 bad_manifest short-hash "abc123  https://example.invalid/other.sh"
+bad_manifest long-hash "ab$(printf '%064d' 3)  https://example.invalid/other.sh"
 bad_manifest no-url "$(printf '%064d' 1)"
 bad_manifest extra-field "$(printf '%064d' 2)  https://example.invalid/other.sh extra"
 

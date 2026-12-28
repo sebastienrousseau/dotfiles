@@ -175,7 +175,7 @@ judge_advisory() {
   local sev
   sev="$(advisory_severity "$2")" || {
     unanswered+=("$1 :: $2")
-    return 0
+    return
   }
   (($(severity_rank "$sev") >= THRESHOLD_RANK)) || return 0
   findings+=("$1 :: $2 ($sev)")
