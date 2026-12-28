@@ -41,7 +41,7 @@ for arg in "$@"; do
     --fast) FAST=true ;;
     --clean) CLEAN=true ;;
     --help | -h)
-      grep '^#' "$0" | sed 's/^# //; s/^#//'
+      sed -n '/^#/!q; s/^# //; s/^#//; p' "$0"
       exit 0
       ;;
   esac

@@ -27,6 +27,8 @@ fi
 test_start "script_help_documents_formats"
 help_out="$(bash "$SCRIPT_FILE" --help 2>&1 || true)"
 assert_contains "Usage:" "$help_out" "build-manual --help prints usage"
+assert_not_contains "Prerequisites" "$help_out" "and not the comments further down"
+assert_contains "--clean   # remove _build/manual first" "$help_out" "down to its last line"
 
 # Slice 2: drive line coverage. build-manual.sh's no-arg + unknown-flag
 # paths both fall through to a full `pandoc` build that writes
