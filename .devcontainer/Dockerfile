@@ -56,23 +56,24 @@ RUN set -eu \
 
 # starship, zoxide and mise: the releases and SHA-256 that the installer uses,
 # for this machine's architecture.
-COPY defaults/dot_config/dotfiles/versions.env /tmp/versions.env
+WORKDIR /tmp/tools
+COPY defaults/dot_config/dotfiles/versions.env .
 RUN set -eu \
-    && . /tmp/versions.env \
+    && . ./versions.env \
     && arch="$(uname -m)" && gh=https://github.com && triple="$arch-unknown-linux-musl" \
     && if [ "$arch" = aarch64 ]; then \
          cpu=arm64 starship="$STARSHIP_SHA256_AARCH64" zoxide="$ZOXIDE_SHA256_AARCH64" mise="$MISE_SHA256_AARCH64"; \
        else \
          cpu=x64 starship="$STARSHIP_SHA256_X86_64" zoxide="$ZOXIDE_SHA256_X86_64" mise="$MISE_SHA256_X86_64"; \
        fi \
-    && mkdir /tmp/tools && cd /tmp/tools \
     && curl -fsSL -o starship.tar.gz "$gh/starship/starship/releases/download/$STARSHIP_TAG/starship-$triple.tar.gz" \
     && curl -fsSL -o zoxide.tar.gz "$gh/ajeetdsouza/zoxide/releases/download/v$ZOXIDE_TAG/zoxide-$ZOXIDE_TAG-$triple.tar.gz" \
     && curl -fsSL -o mise.tar.gz "$gh/jdx/mise/releases/download/$MISE_TAG/mise-$MISE_TAG-linux-$cpu.tar.gz" \
     && printf '%s  %s.tar.gz\n' "$starship" starship "$zoxide" zoxide "$mise" mise | sha256sum -c - \
     && tar -xzf starship.tar.gz && tar -xzf zoxide.tar.gz && tar -xzf mise.tar.gz \
     && install -m 0755 starship zoxide mise/bin/mise /usr/local/bin/ \
-    && cd / && rm -rf /tmp/tools /tmp/versions.env
+    && rm -rf /tmp/tools
+WORKDIR /
 
 # fd-find and bat are named differently on Debian/Ubuntu
 RUN ln -sf /usr/bin/fdfind /usr/local/bin/fd 2>/dev/null || true
