@@ -17,7 +17,7 @@ jobs read.
 ## The policy
 
 Every external input to a build or CI run must be immutable and
-verifiable at the point of use. Seven categories, each with its control:
+verifiable at the point of use. Eight categories, each with its control:
 
 | # | Category | Rule | Enforced by |
 |---|---|---|---|
@@ -27,7 +27,8 @@ verifiable at the point of use. Seven categories, each with its control:
 | 4 | Binaries fetched at build time | Downloaded then checked against a committed SHA256 | [`../security/remote-installers.sha256`](../security/remote-installers.sha256) via [`tools/ci/check-remote-installers.sh`](../tools/ci/check-remote-installers.sh) |
 | 5 | Package dependencies (npm, PyPI, Actions) | Locked, and screened against advisory data on every PR | `dependency-review.yml`, `deps-dev-validation.yml` ([`tools/ci/check-deps-dev.sh`](../tools/ci/check-deps-dev.sh)), `sbom-diff.yml` (Grype) |
 | 6 | Every version locked in `go.sum`, `Cargo.lock`, `package-lock.json`, `requirements*.txt` and `mise.lock` | No advisory on osv.dev, unless [`osv-exceptions.toml`](osv-exceptions.toml) accepts it until a date | [`tools/ci/check-osv-lockfiles.py`](../tools/ci/check-osv-lockfiles.py), before *Merge Gate* on every PR and weekly in `security-enhanced.yml` |
-| 7 | Rust crates | On the list of accepted crates in [`rust-policy.toml`](rust-policy.toml), from crates.io, with a checksum | [`tools/ci/check-rust-supply-chain.py`](../tools/ci/check-rust-supply-chain.py), in the same two places |
+| 7 | Every package a manifest asks for | Its reason is in [`dependencies.tsv`](dependencies.tsv), and no lockfile holds more packages than [`dependency-baseline.tsv`](dependency-baseline.tsv) | [`tools/ci/check-dependency-baseline.py`](../tools/ci/check-dependency-baseline.py), on every PR |
+| 8 | Rust crates | On the list of accepted crates in [`rust-policy.toml`](rust-policy.toml), from crates.io, with a checksum | [`tools/ci/check-rust-supply-chain.py`](../tools/ci/check-rust-supply-chain.py), in the same two places |
 
 There is exactly one documented exception, and it is structural rather
 than a lapse: the SLSA generic generator
@@ -44,10 +45,10 @@ and the verification step before any tag bump:
 |---|---|---|
 | `mise.lock` | The local development toolchain | No: no CI job runs `mise install` |
 | `requirements-contracts.txt` | Contract tests (Python), hash-pinned, compiled from `requirements-contracts.in` | Yes: `core-contracts.yml` installs with `pip install --require-hashes` |
-| `package.json` | Node dev tooling | No: there is no lockfile, so versions are not locked |
+| `package.json` | The npm package; it has no dependencies | Nothing to lock |
 | `flake.lock`, `nix/flake.lock` | Nix dev shell and package outputs | Yes |
 | `go.sum` files (`fuzz/`, `core/`, the Go modules under `defaults/dot_local/share/`) | Go dependencies | Yes: `go test` / `go build` verify checksums |
-| `lib/wasm-tools/Cargo.lock` | Rust components | Yes: `rust.yml` runs `cargo --locked` |
+| `lib/wasm-tools/Cargo.lock`, `lib/wasm-tools/fuzz/Cargo.lock` | Rust components and their fuzz targets | Yes: `rust.yml` runs `cargo --locked` |
 
 When osv.dev cannot be reached the check fails with its own exit status (2)
 and says that nothing was checked: run the job again.

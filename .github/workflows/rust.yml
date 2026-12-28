@@ -400,6 +400,10 @@ jobs:
         run: |
           echo "HOST_TRIPLE=$(rustc -vV | awk '/^host:/ { print $2 }')" >> "$GITHUB_ENV"
 
+      # cargo fuzz has no --locked, so this holds Cargo.lock to the manifest.
+      - name: Fetch the locked dependencies
+        run: cargo fetch --locked --manifest-path fuzz/Cargo.toml
+
       - name: Build ${{ matrix.target }}
         run: cargo fuzz build --target "$HOST_TRIPLE" ${{ matrix.target }}
 

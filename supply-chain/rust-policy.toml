@@ -13,20 +13,19 @@
 registry = "registry+https://github.com/rust-lang/crates.io-index"
 
 # Crates of this repository, which have no source in Cargo.lock.
-own = ["dot-sys"]
+own = ["dot-sys", "dot-sys-fuzz"]
 
 # Never these, by name or name@version.
 denied = ["serde@1.0.229"]
 
-# All are used by tests and benchmarks only: dot-sys has no dependencies.
+# All are used by benchmarks and fuzzing only: dot-sys has no dependencies.
 crates = [
   "aho-corasick",
   "alloca",
   "anes",
   "anstyle",
-  "assert_cmd",
+  "arbitrary",
   "autocfg",
-  "bstr",
   "cast",
   "cc",
   "cfg-if",
@@ -39,22 +38,23 @@ crates = [
   "criterion",
   "criterion-plot",
   "crunchy",
-  "difflib",
+  "derive_arbitrary",
   "either",
   "find-msvc-tools",
+  "getrandom",
   "half",
   "itertools",
   "itoa",
+  "jobserver",
   "libc",
+  "libfuzzer-sys",
   "memchr",
   "num-traits",
   "oorandom",
   "page_size",
-  "predicates",
-  "predicates-core",
-  "predicates-tree",
   "proc-macro2",
   "quote",
+  "r-efi",
   "regex",
   "regex-automata",
   "regex-syntax",
@@ -65,10 +65,8 @@ crates = [
   "serde_json",
   "shlex",
   "syn",
-  "termtree",
   "tinytemplate",
   "unicode-ident",
-  "wait-timeout",
   "walkdir",
   "winapi",
   "winapi-i686-pc-windows-gnu",

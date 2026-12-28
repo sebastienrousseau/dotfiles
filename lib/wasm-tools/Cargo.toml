@@ -31,7 +31,6 @@ bench = false
 # has no supply chain than pulling serde/serde_json for three fields.
 
 [dev-dependencies]
-assert_cmd = "2.2"
 criterion = { version = "0.8", default-features = false }
 
 [[bench]]
