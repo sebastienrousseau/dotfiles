@@ -88,7 +88,8 @@ if command -v tmux >/dev/null 2>&1; then
   sleep 0.5
   pane="$(tmux display-message -p -t =menu: '#{pane_id}')"
   # The menu's own text, as tmux hands it on: expanded once, then parsed.
-  entry="$(sed -n "s/^  \"Claude Code\" c \"\(.*\)\" .*/\1/p" "$REPO_ROOT/defaults/dot_config/tmux/tmux.conf.tmpl")"
+  sed -n "s/^  \"Claude Code\" c \"\(.*\)\" .*/\1/p" "$REPO_ROOT/defaults/dot_config/tmux/tmux.conf.tmpl" >"$SB/entry"
+  entry="$(cat "$SB/entry")"
   mkdir -p "$HOME/.local/bin"
   cp "$BIN/executable_tmux-ai" "$HOME/.local/bin/tmux-ai"
   chmod +x "$HOME/.local/bin/tmux-ai"
