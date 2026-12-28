@@ -20,8 +20,12 @@ BASE="$WORK/base"
 MODELS="$WORK/data/ai/models"
 MODEL="$MODELS/llava-v1.5-7b-q4.llamafile"
 mkdir -p "$HOST" "$BASE" "$WORK/copilot" "$WORK/gh" "$WORK/shasum"
-for tool in awk bash cat chmod mkdir mv rm; do
-  ln -s "$(type -P "$tool")" "$HOST/$tool"
+# Each tool runs with the PATH of this test: the one found may be a wrapper
+# that looks there for the real one.
+ln -s "$(type -P bash)" "$HOST/bash"
+for tool in awk cat chmod mkdir mv rm; do
+  printf '#!/bin/sh\nPATH=%q exec %q "$@"\n' "$PATH" "$(type -P "$tool")" >"$HOST/$tool"
+  chmod +x "${HOST:?}/$tool"
 done
 # stub FILE BODY: a stub that logs its name and arguments, then runs BODY.
 stub() {
