@@ -152,6 +152,13 @@ done
 ts_run XDG_CURRENT_DESKTOP=Unity:Unity7:ubuntu -- fix-dark --force
 assert_contains "unity: dark, Fix-Gtk-Dark" "$OUT" "Unity is recognised by its name"
 
+test_start "the_dry_run_names_the_desktop_the_switch_would_use"
+fixture_reset
+for de in sway niri Hyprland MATE LXQt Unity KDE XFCE GNOME; do
+  ts_run XDG_CURRENT_DESKTOP=$de -- fix-light --dry-run
+  assert_contains "detected DE: $(printf '%s' "$de" | tr '[:upper:]' '[:lower:]')" "$OUT" "$de"
+done
+
 test_start "macos_highlight_colour_follows_the_theme_accent"
 for pair in "0 Red" "1 Orange" "3 Green" "4 Blue" "5 Purple" "6 Pink" "9 Blue"; do
   fixture_reset

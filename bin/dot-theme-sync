@@ -383,7 +383,7 @@ _theme_sync_dry_run() {
   fi
   _info "Would" "regenerate all installed theme-dependent configs"
   _info "Would" "reload: ghostty tmux niri desktop dms wallpaper browsers nvim"
-  _info "Would" "detected DE: $(bash -c 'raw="${XDG_CURRENT_DESKTOP:-${DESKTOP_SESSION:-}}"; raw="$(printf %s "$raw" | tr "[:upper:]" "[:lower:]")"; case "$raw" in *budgie*) echo budgie;; *cinnamon*) echo cinnamon;; *kde*|*plasma*) echo kde;; *xfce*) echo xfce;; *gnome*) echo gnome;; *) echo unknown;; esac' 2>/dev/null)"
+  _info "Would" "detected DE: $(_detect_linux_de)"
   _ok "Dry-run" "complete — no changes made"
 }
 
