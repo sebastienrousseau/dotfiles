@@ -77,8 +77,11 @@ test_start "secrets_policy_does_not_overwrite_existing_auto_load_env"
   export HOME="$WORK/sec_cfg"
   export XDG_CONFIG_HOME="$HOME/.config"
   export DOTFILES_SECRETS_AUTO_LOAD="1"
-  source <(sed -e "s|dirname \"\${BASH_SOURCE\[0\]}\"|printf '%s' '$REPO_ROOT/plugins/secret/libexec'|" \
-    -e '/^case "\$top" in$/,$d' "$REPO_ROOT/plugins/secret/libexec/secrets.sh")
+  # A file, not `source <(…)`: macOS's bash 3.2 can stop at the first part of
+  # a pipe and leave the function undefined.
+  sed -e "s|dirname \"\${BASH_SOURCE\[0\]}\"|printf '%s' '$REPO_ROOT/plugins/secret/libexec'|" \
+    -e '/^case "\$top" in$/,$d' "$REPO_ROOT/plugins/secret/libexec/secrets.sh" >"$WORK/secrets.sh"
+  source "$WORK/secrets.sh"
   printf '[secrets.policy]\nauto_load = false\n' >"$WORK/policy.toml"
   dot_data_file() { printf '%s\n' "$WORK/policy.toml"; }
   dot_load_secrets_policy_env

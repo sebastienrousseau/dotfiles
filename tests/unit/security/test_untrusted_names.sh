@@ -113,7 +113,7 @@ fi
 if command -v wget >/dev/null 2>&1; then
   test_start "names_wget_server_cannot_replace_a_file"
   cat >"$SB/server.py" <<'PY'
-import http.server
+import http.server, socketserver
 class H(http.server.BaseHTTPRequestHandler):
     def do_GET(self):
         if self.path != "/x/.zshenv":
@@ -131,18 +131,19 @@ class H(http.server.BaseHTTPRequestHandler):
     do_HEAD = do_GET
     def log_message(self, *args):
         pass
-server = http.server.HTTPServer(("127.0.0.1", 0), H)
-print(server.server_port, flush=True)
+# Not HTTPServer: it looks up the machine's own name first, slowly on a Mac.
+server = socketserver.TCPServer(("127.0.0.1", 0), H)
+print(server.server_address[1], flush=True)
 server.serve_forever()
 PY
   python3 "$SB/server.py" >"$SB/port" &
   HTTP_PID=$!
-  for _ in 1 2 3 4 5 6 7 8 9 10; do [[ -s "$SB/port" ]] && break || sleep 0.3; done
+  for _ in {1..100}; do [[ -s "$SB/port" ]] && break || sleep 0.2; done
   mkdir -p "$SB/dl"
   echo mine >"$SB/dl/.zshenv"
   touch -t 202001010000 "$SB/dl/.zshenv"
   (cd "$SB/dl" && WGETRC="$REPO_ROOT/defaults/dot_config/wget/wgetrc" \
-    wget -q "http://127.0.0.1:$(cat "$SB/port")/x/tool" </dev/null >/dev/null 2>&1)
+    wget "http://127.0.0.1:$(cat "$SB/port")/x/tool" </dev/null >"$SB/wget.log" 2>&1) || cat "$SB/wget.log"
   assert_equals "mine" "$(cat "$SB/dl/.zshenv")" "a redirect does not replace an existing file"
   assert_equals "echo server" "$(cat "$SB/dl/tool" 2>/dev/null)" "the download keeps the name that was asked for"
 else
