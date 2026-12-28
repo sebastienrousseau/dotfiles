@@ -16,12 +16,19 @@ import (
 // closed-world, and none of them can be handed a free-form command.
 func TestDefaultToolsAreReadOnly(t *testing.T) {
 	for _, tl := range defaultTools() {
-		if !tl.Annotations.ReadOnlyHint || tl.Annotations.DestructiveHint || tl.Annotations.OpenWorldHint {
+		want := annotations{Title: tl.Title, ReadOnlyHint: true, IdempotentHint: true}
+		if tl.Annotations != want {
 			t.Errorf("%s: annotations are not read-only/closed-world: %+v", tl.Name, tl.Annotations)
 		}
 		if tl.Schema.Type != "object" || tl.Schema.AdditionalProperties {
 			t.Errorf("%s: schema must be a closed object", tl.Name)
 		}
+	}
+}
+
+// TestDefaultToolsAreDescribed: a client shows these texts, so none is empty.
+func TestDefaultToolsAreDescribed(t *testing.T) {
+	for _, tl := range defaultTools() {
 		if tl.Title == "" || tl.Description == "" {
 			t.Errorf("%s: needs a title and description", tl.Name)
 		}
@@ -33,23 +40,22 @@ func TestDefaultToolsAreReadOnly(t *testing.T) {
 	}
 }
 
+// enforcedPattern is the regexp a property is checked with, "" without one.
+func enforcedPattern(p property) string {
+	if p.re == nil {
+		return ""
+	}
+	return p.re.String()
+}
+
 // TestEveryPatternIsCompiled guards the pairing between the published
 // `pattern` and the regexp actually enforced: a schema that advertises a
 // constraint it does not apply is the same class of lie as an overstated card.
 func TestEveryPatternIsCompiled(t *testing.T) {
 	for _, tl := range defaultTools() {
 		for name, prop := range tl.Schema.Properties {
-			if prop.Pattern == "" {
-				if prop.re != nil {
-					t.Errorf("%s.%s: compiles a pattern it does not publish", tl.Name, name)
-				}
-				continue
-			}
-			if prop.re == nil {
-				t.Fatalf("%s.%s: publishes pattern %q but compiles nothing", tl.Name, name, prop.Pattern)
-			}
-			if prop.re.String() != prop.Pattern {
-				t.Errorf("%s.%s: enforces %q but publishes %q", tl.Name, name, prop.re.String(), prop.Pattern)
+			if got := enforcedPattern(prop); got != prop.Pattern {
+				t.Errorf("%s.%s: enforces %q but publishes %q", tl.Name, name, got, prop.Pattern)
 			}
 		}
 	}
@@ -101,26 +107,24 @@ func describeArgs(args map[string]any) string {
 	return strings.NewReplacer("/", "_", " ", "").Replace(string(b))
 }
 
-// TestValidateArgs covers acceptance, default injection, and every rejection
-// the validator can produce.
+// argsSchema has one property of each kind the validator knows.
+var argsSchema = inputSchema{
+	Type: "object",
+	Properties: map[string]property{
+		"flag":   {Type: "boolean", Description: "a flag", Default: false},
+		"choice": {Type: "string", Description: "a choice", Enum: []string{"a", "b"}, Default: "a"},
+		"name":   {Type: "string", Description: "a name", Pattern: profileNameRe.String(), re: profileNameRe},
+		"free":   {Type: "string", Description: "unconstrained"},
+	},
+	Required:             []string{"free"},
+	AdditionalProperties: false,
+}
+
+// TestValidateArgs covers acceptance and default injection.
 func TestValidateArgs(t *testing.T) {
-	schema := inputSchema{
-		Type: "object",
-		Properties: map[string]property{
-			"flag":   {Type: "boolean", Description: "a flag", Default: false},
-			"choice": {Type: "string", Description: "a choice", Enum: []string{"a", "b"}, Default: "a"},
-			"name":   {Type: "string", Description: "a name", Pattern: profileNameRe.String(), re: profileNameRe},
-			"free":   {Type: "string", Description: "unconstrained"},
-		},
-		Required:             []string{"free"},
-		AdditionalProperties: false,
-	}
-	tests := []struct {
-		name     string
-		raw      map[string]any
-		want     map[string]any
-		wantCode int
-		wantMsg  string
+	for _, tc := range []struct {
+		name      string
+		raw, want map[string]any
 	}{
 		{
 			name: "defaults are injected",
@@ -132,33 +136,40 @@ func TestValidateArgs(t *testing.T) {
 			raw:  map[string]any{"free": "x", "flag": true, "choice": "b", "name": "audit"},
 			want: map[string]any{"free": "x", "flag": true, "choice": "b", "name": "audit"},
 		},
-		{name: "unknown argument", raw: map[string]any{"free": "x", "nope": 1}, wantCode: codeInvalidParams, wantMsg: `unknown argument "nope"`},
-		{name: "missing required", raw: map[string]any{}, wantCode: codeInvalidParams, wantMsg: `missing required argument "free"`},
-		{name: "wrong type for boolean", raw: map[string]any{"free": "x", "flag": "true"}, wantCode: codeInvalidParams, wantMsg: `must be a boolean`},
-		{name: "wrong type for string", raw: map[string]any{"free": 3}, wantCode: codeInvalidParams, wantMsg: `must be a string`},
-		{name: "value outside the enum", raw: map[string]any{"free": "x", "choice": "z"}, wantCode: codeInvalidParams, wantMsg: `must be one of [a, b]`},
-		{name: "value failing the pattern", raw: map[string]any{"free": "x", "name": "Bad Name"}, wantCode: codeInvalidParams, wantMsg: `must match`},
-	}
-	for _, tc := range tests {
+	} {
 		t.Run(tc.name, func(t *testing.T) {
-			got, rerr := validateArgs(schema, tc.raw)
-			if tc.wantCode != 0 {
-				if rerr == nil {
-					t.Fatalf("expected code %d, got %v", tc.wantCode, got)
-				}
-				if rerr.Code != tc.wantCode {
-					t.Fatalf("code = %d, want %d", rerr.Code, tc.wantCode)
-				}
-				if data, _ := rerr.Data.(string); !strings.Contains(data, tc.wantMsg) {
-					t.Fatalf("data = %q, want it to contain %q", data, tc.wantMsg)
-				}
-				return
-			}
+			got, rerr := validateArgs(argsSchema, tc.raw)
 			if rerr != nil {
 				t.Fatalf("unexpected error: %v (%v)", rerr, rerr.Data)
 			}
 			if !reflect.DeepEqual(got, tc.want) {
 				t.Fatalf("args = %v, want %v", got, tc.want)
+			}
+		})
+	}
+}
+
+// TestValidateArgsRejections covers every rejection the validator can produce.
+func TestValidateArgsRejections(t *testing.T) {
+	for _, tc := range []struct {
+		name string
+		raw  map[string]any
+		want string
+	}{
+		{"unknown argument", map[string]any{"free": "x", "nope": 1}, `unknown argument "nope"`},
+		{"missing required", map[string]any{}, `missing required argument "free"`},
+		{"wrong type for boolean", map[string]any{"free": "x", "flag": "true"}, `argument "flag" must be a boolean, got string`},
+		{"wrong type for string", map[string]any{"free": 3}, `argument "free" must be a string, got int`},
+		{"value outside the enum", map[string]any{"free": "x", "choice": "z"}, `argument "choice" must be one of [a, b]`},
+		{"value failing the pattern", map[string]any{"free": "x", "name": "Bad Name"}, `argument "name" must match ` + profileNameRe.String()},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			got, rerr := validateArgs(argsSchema, tc.raw)
+			if rerr == nil {
+				t.Fatalf("accepted: %v", got)
+			}
+			if rerr.Code != codeInvalidParams || rerr.Data != tc.want {
+				t.Fatalf("code %d, data %q, want %d, %q", rerr.Code, rerr.Data, codeInvalidParams, tc.want)
 			}
 		})
 	}
@@ -216,67 +227,43 @@ func TestConditionalRequirements(t *testing.T) {
 // TestBuildCallResult covers each classification: structured JSON, plain text,
 // a failing command with output, a failing command without, and silence.
 func TestBuildCallResult(t *testing.T) {
-	tests := []struct {
-		name           string
-		res            commandResult
-		wantErr        bool
-		wantText       string
-		wantStructured bool
-		wantExit       int
+	const (
+		text   = `{"content":[{"type":"text","text":%q}],"isError":false}`
+		failed = `{"content":[{"type":"text","text":%q}],"isError":true}`
+		report = `{"content":[{"type":"text","text":%q}],"structuredContent":%s,"isError":false}`
+	)
+	for _, tc := range []struct {
+		name string
+		res  commandResult
+		want string
 	}{
 		{
-			name:           "json object becomes structured content",
-			res:            commandResult{Stdout: "{\"status\":\"healthy\"}\n"},
-			wantText:       `{"status":"healthy"}`,
-			wantStructured: true,
+			name: "json object becomes structured content",
+			res:  commandResult{Stdout: "{\"status\":\"healthy\"}\n"},
+			want: fmt.Sprintf(report, `{"status":"healthy"}`, `{"exitCode":0,"status":"healthy"}`),
 		},
 		{
-			name:           "a non-zero exit with a report is still the report",
-			res:            commandResult{Stdout: `{"status":"failed"}`, ExitCode: 1},
-			wantText:       `{"status":"failed"}`,
-			wantStructured: true,
-			wantExit:       1,
+			name: "a non-zero exit with a report is still the report",
+			res:  commandResult{Stdout: `{"status":"failed"}`, ExitCode: 1},
+			want: fmt.Sprintf(report, `{"status":"failed"}`, `{"exitCode":1,"status":"failed"}`),
 		},
-		{name: "plain text passes through", res: commandResult{Stdout: "Profile  ask\n"}, wantText: "Profile  ask"},
-		{name: "a json array is not structured content", res: commandResult{Stdout: "[1,2]"}, wantText: "[1,2]"},
-		{name: "malformed json is not structured content", res: commandResult{Stdout: "{oops"}, wantText: "{oops"},
+		{name: "plain text passes through", res: commandResult{Stdout: "Profile  ask\n"}, want: fmt.Sprintf(text, "Profile  ask")},
+		{name: "a json array is not structured content", res: commandResult{Stdout: "[1,2]"}, want: fmt.Sprintf(text, "[1,2]")},
+		{name: "malformed json is not structured content", res: commandResult{Stdout: "{oops"}, want: fmt.Sprintf(text, "{oops")},
 		{
-			name:     "failure merges stderr",
-			res:      commandResult{Stdout: "partial", Stderr: "boom\n", ExitCode: 2},
-			wantErr:  true,
-			wantText: "partial\nboom",
+			name: "failure merges stderr",
+			res:  commandResult{Stdout: "partial", Stderr: "boom\n", ExitCode: 2},
+			want: fmt.Sprintf(failed, "partial\nboom"),
 		},
 		{
-			name:     "silent failure is described",
-			res:      commandResult{ExitCode: 127},
-			wantErr:  true,
-			wantText: "command failed with exit code 127 and no output",
+			name: "silent failure is described",
+			res:  commandResult{ExitCode: 127},
+			want: fmt.Sprintf(failed, "command failed with exit code 127 and no output"),
 		},
-		{name: "silent success is described", res: commandResult{}, wantText: "(no output)"},
-	}
-	for _, tc := range tests {
+		{name: "silent success is described", res: commandResult{}, want: fmt.Sprintf(text, "(no output)")},
+	} {
 		t.Run(tc.name, func(t *testing.T) {
-			got := buildCallResult(tc.res)
-			if got.IsError != tc.wantErr {
-				t.Fatalf("isError = %v, want %v", got.IsError, tc.wantErr)
-			}
-			if len(got.Content) != 1 || got.Content[0].Type != "text" {
-				t.Fatalf("content = %+v", got.Content)
-			}
-			if got.Content[0].Text != tc.wantText {
-				t.Fatalf("text = %q, want %q", got.Content[0].Text, tc.wantText)
-			}
-			if tc.wantStructured {
-				obj, ok := got.StructuredContent.(map[string]any)
-				if !ok {
-					t.Fatalf("structuredContent = %T, want a JSON object", got.StructuredContent)
-				}
-				if obj["exitCode"] != tc.wantExit {
-					t.Fatalf("exitCode = %v, want %v", obj["exitCode"], tc.wantExit)
-				}
-			} else if got.StructuredContent != nil {
-				t.Fatalf("structuredContent = %v, want none", got.StructuredContent)
-			}
+			checkJSON(t, "result", buildCallResult(tc.res), tc.want)
 		})
 	}
 }

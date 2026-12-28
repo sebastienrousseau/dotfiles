@@ -16,6 +16,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"runtime"
+	"slices"
 	"strings"
 	"sync"
 	"testing"
@@ -129,9 +130,6 @@ func (s *session) receive(id float64) map[string]any {
 	return nil
 }
 
-// TestEndToEndProtocolExchange is the acceptance test for the whole thing: a
-// real process, real pipes, a real handshake, a real tools/list and a real
-// tools/call, asserted on the wire.
 // TestEndToEndVersionIsInjected: `dot-mcp --version` prints the version the
 // build set with -ldflags, not a string kept in the source.
 func TestEndToEndVersionIsInjected(t *testing.T) {
@@ -148,76 +146,71 @@ func TestEndToEndVersionIsInjected(t *testing.T) {
 	}
 }
 
-func TestEndToEndProtocolExchange(t *testing.T) {
-	dot := fakeDotScript(t)
-	s := startSession(t, "DOT_MCP_DOT_BIN="+dot)
-
-	s.send(`{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"e2e","version":"1.0"}}}`)
-	init := s.receive(1)
-	res, ok := init["result"].(map[string]any)
+// call sends a request and returns the member of its answer named by key,
+// "result" or "error".
+func (s *session) call(id int, method, params, key string) map[string]any {
+	s.t.Helper()
+	s.send(fmt.Sprintf(`{"jsonrpc":"2.0","id":%d,"method":%q,"params":%s}`, id, method, params))
+	msg := s.receive(float64(id))
+	member, ok := msg[key].(map[string]any)
 	if !ok {
-		t.Fatalf("initialize failed: %v", init)
+		s.t.Fatalf("%s: no %s in %v", method, key, msg)
 	}
+	return member
+}
+
+// handshake opens the session as a client does and returns what initialize
+// answered.
+func (s *session) handshake() map[string]any {
+	s.t.Helper()
+	res := s.call(1, "initialize", `{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"e2e","version":"1.0"}}`, "result")
+	s.send(`{"jsonrpc":"2.0","method":"notifications/initialized"}`)
+	return res
+}
+
+// TestEndToEndProtocolExchange is the acceptance test for the whole thing: a
+// real process, real pipes, a real handshake, a real tools/list and a real
+// tools/call, asserted on the wire.
+func TestEndToEndProtocolExchange(t *testing.T) {
+	s := startSession(t, "DOT_MCP_DOT_BIN="+fakeDotScript(t))
+	res := s.handshake()
 	if res["protocolVersion"] != "2025-06-18" {
 		t.Fatalf("protocolVersion = %v", res["protocolVersion"])
 	}
-	info := res["serverInfo"].(map[string]any)
 	// The handshake reports the version the build injected.
+	info := res["serverInfo"].(map[string]any)
 	if info["name"] != serverName || info["version"] != e2eVersion {
 		t.Fatalf("serverInfo = %v", info)
 	}
-	caps := res["capabilities"].(map[string]any)
-	for _, want := range []string{"tools", "resources", "logging"} {
-		if _, ok := caps[want]; !ok {
-			t.Errorf("initialize did not declare %q", want)
-		}
-	}
+	checkJSON(t, "capabilities", res["capabilities"],
+		`{"logging":{},"resources":{"listChanged":false,"subscribe":false},"tools":{"listChanged":false}}`)
 
-	s.send(`{"jsonrpc":"2.0","method":"notifications/initialized"}`)
-
-	s.send(`{"jsonrpc":"2.0","id":2,"method":"tools/list"}`)
-	tools := s.receive(2)["result"].(map[string]any)["tools"].([]any)
-	names := map[string]bool{}
-	for _, entry := range tools {
+	var names []string
+	for _, entry := range s.call(2, "tools/list", "{}", "result")["tools"].([]any) {
 		e := entry.(map[string]any)
-		names[e["name"].(string)] = true
+		names = append(names, e["name"].(string))
 		if _, ok := e["inputSchema"].(map[string]any); !ok {
 			t.Errorf("%v has no inputSchema on the wire", e["name"])
 		}
 	}
-	for _, want := range []string{"mcp-doctor", "agent-mode", "workstation-attestation", "fleet-status"} {
-		if !names[want] {
-			t.Errorf("tools/list omitted %q", want)
-		}
+	if want := []string{"mcp-doctor", "agent-mode", "workstation-attestation", "fleet-status"}; !slices.Equal(names, want) {
+		t.Errorf("tools/list = %v, want %v", names, want)
 	}
 
-	s.send(`{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"mcp-doctor","arguments":{"strict":true}}}`)
-	call := s.receive(3)["result"].(map[string]any)
-	if call["isError"] != false {
-		t.Fatalf("tools/call reported an error: %v", call)
-	}
-	structured, ok := call["structuredContent"].(map[string]any)
-	if !ok {
-		t.Fatalf("no structuredContent: %v", call)
-	}
-	if structured["status"] != "healthy" {
-		t.Fatalf("status = %v", structured["status"])
-	}
-	if got, want := structured["argv"], "mcp check --json --strict"; got != want {
-		t.Fatalf("the server ran %q, want %q", got, want)
-	}
-	content := call["content"].([]any)[0].(map[string]any)
-	if content["type"] != "text" || !strings.Contains(content["text"].(string), "healthy") {
-		t.Fatalf("content = %v", content)
-	}
+	checkJSON(t, "tools/call", s.call(3, "tools/call", `{"name":"mcp-doctor","arguments":{"strict":true}}`, "result"),
+		`{"content":[{"text":"{\"status\":\"healthy\",\"argv\":\"mcp check --json --strict\"}","type":"text"}],"isError":false,`+
+			`"structuredContent":{"argv":"mcp check --json --strict","exitCode":0,"status":"healthy"}}`)
+}
 
-	s.send(`{"jsonrpc":"2.0","id":4,"method":"resources/list"}`)
-	if len(s.receive(4)["result"].(map[string]any)["resources"].([]any)) != len(defaultResources()) {
+// TestEndToEndResourcesAndUnknownMethods: the resource table and the answer
+// to a method the server does not have, from the real process.
+func TestEndToEndResourcesAndUnknownMethods(t *testing.T) {
+	s := startSession(t)
+	s.handshake()
+	if got := s.call(4, "resources/list", "{}", "result")["resources"].([]any); len(got) != len(defaultResources()) {
 		t.Fatal("resources/list did not return the full table over the wire")
 	}
-
-	s.send(`{"jsonrpc":"2.0","id":5,"method":"prompts/list"}`)
-	if code := s.receive(5)["error"].(map[string]any)["code"]; code != float64(codeMethodNotFound) {
+	if code := s.call(5, "prompts/list", "{}", "error")["code"]; code != float64(codeMethodNotFound) {
 		t.Fatalf("code = %v, want %d", code, codeMethodNotFound)
 	}
 }
