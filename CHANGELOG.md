@@ -58,6 +58,8 @@ This file documents all notable changes to this project. The format follows [Kee
 - `dot sync` no longer stops with "Already running" because of a program that an earlier run left behind.
 - Uninstalling removes compiled zsh files, so zsh uses the `.zshrc` you restore.
 - `dot shell alias check` works again.
+- If the file that says whether agents run in the sandbox cannot be read, `dot ai run` and `dot agent run` stop. They started the agent without the sandbox.
+- Without a themes manifest, a light theme is no longer reported to browsers as dark.
 - `dot doctor perf measure` says when zsh fails to start. It called that "0 ms, Excellent".
 - Registry modules with `..` paths, pipes or device files are refused, and names and versions take plain ASCII only, in every locale.
 - Themes no longer pick unreadable text on some mid-dark colours.
