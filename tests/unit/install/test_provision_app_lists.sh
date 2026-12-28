@@ -78,6 +78,20 @@ assert_contains "Installing extension: new.one" "$OUT" "and named"
 assert_not_contains "there.already" "$OUT" "the one that is there is left alone"
 assert_contains "VS Code extensions installation complete." "$OUT" "it waits for them to finish"
 
+test_start "vscode_a_failed_extension_fails_the_run"
+stub code '
+case "$1" in --list-extensions) echo theXalready; exit ;; esac
+[[ "$2" != bad.one ]] || { echo "Failed Installing Extensions: $2" >&2; exit 1; }
+echo "$*" >>"$CALLS"'
+printf 'bad.one\ngood.one\nthe.already\n' | list vscode/extensions.txt
+: >"$CALLS"
+provision "$CODE"
+assert_equals "1" "$RC" "so that the next apply tries again"
+assert_contains "Not installed: bad.one" "$OUT" "and the extension is named"
+assert_not_contains "complete" "$OUT" "it does not say it is complete"
+assert_equals "--install-extension good.one --force|--install-extension the.already --force" \
+  "$(sort "$CALLS" | paste -sd'|' -)" "the others are installed; a dot in a name is a dot"
+
 # ── Mac App Store apps ──────────────────────────────────────────────────
 MAS=run_onchange_30-darwin-mas.sh
 
