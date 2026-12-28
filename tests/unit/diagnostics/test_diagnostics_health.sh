@@ -162,7 +162,5 @@ assert_output_contains "Summary" "printf '%s' \"\$health_output\""
 
 echo ""
 echo "Health diagnostic tests completed."
-# Slice 2: drive real line coverage of the script under test
-cov_exercise_script "$HEALTH_FILE"
 
 echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"

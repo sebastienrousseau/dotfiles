@@ -122,6 +122,4 @@ chmod +x "$manual_tmp/bin/curl" \
 assert_file_exists "$manual_tmp/work/dotfiles.txt" \
   "manual deep branches downloaded sandbox text manual"
 
-cov_exercise_functions_file "$SCRIPT_FILE"
-
 echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"

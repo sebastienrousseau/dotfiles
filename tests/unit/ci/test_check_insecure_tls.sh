@@ -91,6 +91,4 @@ else
   printf '%b\n' "  ${RED}✗${NC} $CURRENT_TEST: should exit non-zero on curl -k"
 fi
 
-cov_exercise_script "$SCRIPT_FILE"
-
 echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"

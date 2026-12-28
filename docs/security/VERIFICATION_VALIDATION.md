@@ -58,8 +58,7 @@ All verification activities are executed through automated CI pipelines, pre-com
 |--------|-----------|-------------|
 | Pass rate | 100% | `ci-enforced.yml` (`test-unit`) |
 | Module coverage | 100% | `ci-enforced.yml` (`test-unit`, `tests/framework/module_coverage.sh`) |
-| kcov line coverage | >= 98% | `coverage.yml` (`Coverage / kcov`) |
-| kcov line coverage, behavioural tests only | >= 96% | `coverage.yml` |
+| kcov line coverage, behavioural tests only | >= 98% | `coverage.yml` (`Coverage / kcov`) |
 
 Run `./tests/framework/test_runner.sh` for the current test-file and
 assertion counts; this report does not pin them, since they change with

@@ -33,9 +33,6 @@ else
   printf '%b\n' "  ${RED}✗${NC} $CURRENT_TEST"
 fi
 
-cov_exercise_script "$SCRIPT_FILE"
-cov_exercise_functions_file "$SCRIPT_FILE"
-
 test_start "jwt_deep_branches_execute"
 jwt_tmp="$DOTFILES_COV_TMPDIR/jwt-deep"
 mkdir -p "$jwt_tmp"

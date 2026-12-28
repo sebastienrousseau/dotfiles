@@ -73,7 +73,4 @@ bash "$DOT_CLI" fleet enforce set advisory >/dev/null 2>&1 || true
 role viewer
 assert_output_contains "not recommended for profile 'plan'" "bash '$DOT_CLI' agent mode set plan 2>&1"
 
-# Slice 3 (#883): exercise the script under sandbox for line coverage
-cov_exercise_script "$AGENT_SCRIPT"
-
 echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"

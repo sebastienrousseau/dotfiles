@@ -138,9 +138,8 @@ Layout and conventions:
 Tests execute shell source files directly, so **never** put Go template
 syntax in a non-`.tmpl` file — the runner chokes on the braces.
 
-Coverage is gated at **98%**, and at **96%** for the behavioural-only
-run that switches off the exercise-only probes (`MIN_COVERAGE_PCT` in
-`coverage.yml`). The floor history is recorded there: each floor is
+Coverage is gated at **98%** (`MIN_COVERAGE_PCT` in `coverage.yml`), and only
+tests that assert something count. The floor history is recorded there: each floor is
 ratcheted deliberately from what CI measured, rather than an
 aspirational number that would be permanently red.
 
@@ -241,7 +240,6 @@ does not exist.
 | `core-contracts.yml` | npm-consumer | `python3 tools/ci/check-cli-contract.py` (with jsonschema installed) | unrestricted | — |
 | `core-contracts.yml` | API & Schema Breakage Check | `python3 tools/ci/check-cli-contract.py` (with jsonschema installed) | unrestricted | — |
 | `coverage.yml` | Coverage / kcov | `MIN_COVERAGE_PCT=98 bash tools/ci/run-coverage.sh` | unrestricted | — |
-| `coverage.yml` | Coverage / behavioural tests only | `DOTFILES_COV_EXERCISE=0 MIN_COVERAGE_PCT=96 bash tools/ci/run-coverage.sh` | unrestricted | — |
 | `cross-platform-test.yml` | Detect Changes | none: path filter for the jobs below | unrestricted | — |
 | `cross-platform-test.yml` | Test on ${{ matrix.os }} | `bash -n over every .sh, then bash scripts/diagnostics/health.sh` | unrestricted | — |
 | `cross-platform-test.yml` | Scheduled maintenance on ${{ matrix.os }} | `bash -n over every .sh, then bash scripts/diagnostics/health.sh` | unrestricted | — |

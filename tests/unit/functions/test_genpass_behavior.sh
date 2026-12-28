@@ -24,11 +24,11 @@ source "$FUNC_FILE"
 
 # Suppress clipboard side-effects by mocking all clipboard tools.
 mock_init
-mock_command "pbcopy"  ""
-mock_command "xclip"   ""
+mock_command "pbcopy" ""
+mock_command "xclip" ""
 mock_command "wl-copy" ""
 mock_command "clip.exe" ""
-mock_command "cb"       ""
+mock_command "cb" ""
 
 # Skip all tests if openssl is unavailable.
 if ! command -v openssl >/dev/null 2>&1; then
@@ -68,7 +68,7 @@ assert_true "[[ $block_count -ge 2 ]]" "default password should have at least 2 
 # ──────────────────────────────────────────────────────────────────────────────
 test_start "genpass_block_size_12"
 pw=$(_get_password 3 "|")
-IFS='|' read -ra blocks <<< "$pw"
+IFS='|' read -ra blocks <<<"$pw"
 all_correct=true
 for blk in "${blocks[@]}"; do
   if [[ ${#blk} -ne 12 ]]; then
@@ -145,7 +145,5 @@ mock_cleanup
 
 echo ""
 echo "genpass behavioral tests completed."
-# Slice 3 (#883): exercise the script under sandbox for line coverage
-cov_exercise_script "$FUNC_FILE"
 
 echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"

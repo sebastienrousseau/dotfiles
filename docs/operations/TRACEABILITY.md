@@ -25,7 +25,7 @@ It is enforced by `bash ./scripts/qa/traceability-coverage.sh`.
 | BT-13 | Appearance and theme command workflows | `plugins/system/libexec/system.sh` | `tests/unit/dot-cli/test_dot_commands_appearance.sh` | `docs/guides/THEMING.md`, `docs/reference/UTILS.md` |
 | BT-14 | Diagnostics command workflows | `scripts/dot/commands/diagnostics.sh` | `tests/unit/dot-cli/test_dot_commands_diagnostics.sh` | `docs/operations/RELIABILITY.md`, `docs/reference/UTILS.md` |
 | BT-15 | Lint command workflow | `plugins/config/libexec/lint.sh` | `tests/unit/dot-cli/test_dot_commands_lint.sh`, `tests/unit/dot-cli/test_lint.sh` | `docs/operations/TESTING.md`, `docs/reference/UTILS.md` |
-| BT-16 | AI steering pattern workflows | `plugins/ai/libexec/patterns.sh` | `tests/unit/dot-cli/test_dot_commands_patterns.sh` | `docs/AI.md` |
+| BT-16 | AI steering pattern workflows | `plugins/ai/libexec/patterns.sh` | `tests/unit/dot-cli/test_dot_commands_patterns_behavior.sh` | `docs/AI.md` |
 | BT-17 | Restore and rollback workflows | `plugins/doctor/libexec/restore.sh` | `tests/unit/dot-cli/test_dot_commands_restore.sh` | `docs/reference/UTILS.md` |
 | BT-18 | Security command workflows | `plugins/doctor/libexec/doctor.sh` | `tests/unit/dot-cli/test_dot_commands_security.sh` | `docs/reference/UTILS.md`, `docs/security/COMPLIANCE.md` |
 | BT-19 | Tool catalog and sandbox workflows | `plugins/config/libexec/config.sh` | `tests/unit/dot-cli/test_dot_commands_tools.sh` | `docs/reference/TOOLS.md`, `docs/reference/UTILS.md` |

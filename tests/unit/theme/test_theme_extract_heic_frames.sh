@@ -93,6 +93,4 @@ test_start "missing_wallpaper_dir_fails"
 out=$(DOTFILES_WALLPAPER_DIR="$HX/nope" PATH="$HX/bin:$PATH" bash "$SCRIPT_FILE" 2>&1) && rc=0 || rc=$?
 assert_equals "1" "$rc" "an absent wallpaper dir is an error"
 
-cov_exercise_script "$SCRIPT_FILE"
-
 echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"

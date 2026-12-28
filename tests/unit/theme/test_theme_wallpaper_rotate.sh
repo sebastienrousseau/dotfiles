@@ -41,7 +41,4 @@ assert_contains "set picture of every desktop to theFile" "$(cat "$ROT/script" 2
 assert_equals "no" "$(grep -qF 'a"b&c' "$ROT/script" 2>/dev/null && echo yes || echo no)" "the file name never appears in the script text"
 rm -rf "$ROT"
 
-# Slice 2: drive real line coverage of the script under test
-cov_exercise_script "$SCRIPT_FILE"
-
 echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"

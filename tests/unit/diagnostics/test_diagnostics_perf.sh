@@ -40,7 +40,4 @@ assert_equals "0" "$(perf_profile_marker -r 1)" "no profile without the flag"
 assert_equals "1" "$(perf_profile_marker --profile -r 1)" "--profile adds the zprof section"
 assert_equals "1" "$(perf_profile_marker -p -r 1)" "-p does the same"
 
-# Slice 2: drive real line coverage of the script under test
-cov_exercise_script "$TEST_SCRIPT"
-
 echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"

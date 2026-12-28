@@ -169,6 +169,4 @@ touch "$meta_tmp/cache/zsh/tool-init.zsh" \
 assert_file_not_exists "$meta_tmp/cache/zsh/tool-init.zsh" \
   "meta deep branches cleared sandbox zsh cache"
 
-cov_exercise_functions_file "$SCRIPT_FILE"
-
 echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"

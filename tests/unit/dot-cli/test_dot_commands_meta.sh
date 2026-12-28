@@ -292,7 +292,5 @@ assert_file_contains "$_keys_out" "Reload config" "grep answers when rg is absen
 
 echo ""
 echo "Meta commands tests completed."
-# Slice 3 (#883): exercise the script under sandbox for line coverage
-cov_exercise_script "$META_FILE"
 
 echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"

@@ -561,8 +561,4 @@ test_start "killed_tests_are_summarised"
 assert_file_contains "$SANDBOX/runner-timeout.log" "killed-by-timeout: 1 test(s): unit/test_hangs.sh" \
   "the runner prints a summary line naming the killed file"
 
-# Note: do NOT add cov_exercise_script here. This test asserts properties of
-# the coverage runner itself; running the runner during a coverage run would
-# spawn nested traces and pollute the parent's aggregation.
-
 echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"

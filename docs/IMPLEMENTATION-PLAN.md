@@ -422,7 +422,7 @@ Line numbers are at `d4a77537` unless marked. F1 to F81 come from plan 4.5 (2026
 | --- | --- | --- | --- | --- | --- | --- |
 | F1 | High | Verification and Reliability | 10 nightly mutation survivors in rollback, secrets, `bin/dot`, the installer, the registry and version-sync | Run 48221221385 (2026-12-09): `scripts/ops/rollback.sh:418,587`; `plugins/secret/libexec/secret/secrets_provider.sh:51,164,206`; `plugins/secret/libexec/secrets.sh:55`; `bin/dot:80`; `install.sh:106`; `plugins/cli/libexec/registry.sh:290`; `scripts/version-sync.sh:609` (new; `rollback.sh:117` now killed) | Verified | P1.32 |
 | F2 | Medium | Verification and Reliability | 51 source-grep assertions remain in behavioural suites | `tools/ci/source-grep-baseline.txt` (51 lines) | Verified | P1.29 |
-| F3 | Medium | Verification and Reliability | 333 test files run scripts with junk arguments; two coverage lanes (98% full, 96% behavioural) | `git grep -l cov_exercise_ -- tests` = 333 | Verified | P1.30 |
+| F3 | Medium | Verification and Reliability | 333 test files run scripts with junk arguments; two coverage lanes (98% full, 96% behavioural) | `git grep -l cov_exercise_ -- tests` = 333 | Verified | P1.30 (Done, v0.2.577) |
 | F4 | High | Architecture and Features | No cross-OS differential job; toolchain floors never exercised | No differential workflow among 62 in `.github/workflows` | Read | P1.28 |
 | F5 | Medium | Quality Gates in CI | No breakage check of manifests, `--json` schemas or Go APIs against the last release | No apidiff, gorelease or manifest diff job | Read | P1.33 |
 | F6 | Medium | Quality Gates in CI | 297 functions over the complexity ceilings | `tools/ci/complexity-baseline.txt` 175, `-go.txt` 105, `-python.txt` 17 lines | Verified | P1.35 |
@@ -562,7 +562,7 @@ Every item is marked Kept, Modified, Added or Cut against plan 4.5 (2026-12-07).
 | P1.27 OSV-Scanner across every lockfile (WP-S7.3) | Kept | Done | Zero-dep `tools/ci/check-osv-lockfiles.py` over `go.sum` and `Cargo.lock` | **Done (v0.2.571):** wired in `security-enhanced.yml` |
 | P1.28 Cross-OS differential job (WP-Q6.1) | Kept | Done | Contract suite on macOS, Ubuntu, Alpine, Windows; diff exit codes and output | **Done (v0.2.570)** |
 | P1.29 Source-grep baseline from 51 to 0 (WP-Q6.2) | Kept | Done | Replace greps with sandboxed runs, rendered templates, and `# test-kind: structural` | **Done (v0.2.571):** `tools/ci/source-grep-baseline.txt` is 0 files / 0 lines |
-| P1.30 One honest coverage lane (WP-Q6.3) | Kept | Partial | Drop `cov_exercise_*` from coverage; one behavioural lane at 98% | **Partial:** `coverage-behavioural` runs at 97% floor (`97.93%` measured) |
+| P1.30 One honest coverage lane (WP-Q6.3) | Kept | Done | Drop `cov_exercise_*` from coverage; one behavioural lane at 98% | **Done (v0.2.577):** 98.13% (16,594 of 16,910 lines) by behavioural tests alone; the 333 junk-argument files lost those runs, the 176 that did nothing else are gone, and `Coverage / kcov` is the only lane |
 | P1.31 Flake detector reaches its 50-rerun bar (WP-Q6.4) | Kept | Partial | Keep 5 runs per OS nightly until 50; expire quarantine entries | Flake rate under 0.1% over 50 reruns. **Partial:** 9 of the last 10 nights green **2026-12-28:** the last 12 nights are green, 60 reruns per OS; quarantine expiry not checked |
 | P1.32 Mutation: 0 core survivors, 90% on PRs, plugins included (WP-Q6.5) | Kept | Partial | A test per survivor; PR gate raised from 80% to 90% | **Partial:** PR gate enforced at 90% (v0.2.570); 10 nightly core survivors remain **v0.2.576:** a test for each of the last 3; Done when a nightly run reports 0 |
 | P1.33 Breakage checks against the last release (WP-Q6.7) | Kept | Done | Manifest diff, `--json` schema compatibility, apidiff per Go module | **Done (v0.2.570):** `tools/ci/check-breakage.py` |
@@ -965,7 +965,7 @@ dot cli verify <plugin>
 #### P1.30. One Honest Coverage Lane (WP-Q6.3)
 
 - **Problem:** F3.
-- **Change:** close the lines only junk-argument runs reach; drop `cov_exercise_*` from coverage and keep it as a crash smoke; one behavioural lane at 98% with the rationale in `coverage.yml`.
+- **Change:** close the lines only junk-argument runs reach; remove `cov_exercise_*`; one behavioural lane at 98%.
 - **Files:** `.github/workflows/coverage.yml`, `tests/framework/`.
 - **Interface:** none.
 - **Test first:** the behavioural lane at 98% fails today (96% floor).

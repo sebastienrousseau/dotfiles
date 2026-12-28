@@ -53,7 +53,7 @@ JOBS="${JOBS:-$(nproc 2>/dev/null || sysctl -n hw.ncpu 2>/dev/null || echo 4)}"
 #
 # This used to be 60s, which was *below* the real cost of the heavier
 # suites once they run under xtrace with the sweep's own parallelism
-# competing for CPU (test_auto_doctor.sh, test_auto_verify.sh,
+# competing for CPU (test_auto_doctor.sh, test_auto_dot_driver.sh,
 # test_version_sync_exec.sh and ~25 others). Those tests were SIGTERMed
 # mid-run and contributed nothing to the denominator's numerator, so the
 # reported percentage silently tracked machine load: the same tree

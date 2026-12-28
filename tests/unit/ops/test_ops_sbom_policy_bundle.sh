@@ -57,7 +57,4 @@ assert_equals "2" "$?" "an unknown option exits 2"
 assert_equals "false" "$([[ -e "$help_out/out" ]] && echo true || echo false)" "neither builds a bundle"
 rm -rf "$help_out"
 
-# Slice 3 (#883): exercise the script under sandbox for line coverage
-cov_exercise_script "$BUNDLE_SCRIPT"
-
 echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"

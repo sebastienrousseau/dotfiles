@@ -82,7 +82,6 @@ local = "python3 tools/ci/check-cli-contract.py (with jsonschema installed)"
 
 [workflows."coverage.yml"]
 local = "MIN_COVERAGE_PCT=98 bash tools/ci/run-coverage.sh"
-jobs.coverage-behavioural = "DOTFILES_COV_EXERCISE=0 MIN_COVERAGE_PCT=96 bash tools/ci/run-coverage.sh"
 
 [workflows."cross-platform-test.yml"]
 local = "bash -n over every .sh, then bash scripts/diagnostics/health.sh"

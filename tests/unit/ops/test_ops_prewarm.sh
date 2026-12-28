@@ -56,7 +56,4 @@ assert_equals "zoxide init zsh" "$(cat "$XDG_CACHE_HOME/zsh/zoxide-init.zsh" 2>&
 assert_equals "" "$(find "$XDG_CACHE_HOME" -name 'starship*' 2>/dev/null)" "the hung tool leaves no file"
 assert_equals "" "$(find "$XDG_DATA_HOME/zsh/completions" -name '_mise*' 2>/dev/null)" "a hung completion leaves no file"
 
-# Slice 2: drive real line coverage of the script under test
-cov_exercise_script "$TEST_SCRIPT"
-
 echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"

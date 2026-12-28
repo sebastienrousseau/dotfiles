@@ -42,7 +42,4 @@ assert_output_contains "Read-only guidance with no unattended changes." "bash '$
 test_start "dot_agent_alias_runs"
 assert_output_contains "Agent Modes" "bash '$DOT_CLI' agent list"
 
-# Slice 3 (#883): exercise the script under sandbox for line coverage
-cov_exercise_script "$META_FILE"
-
 echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"

@@ -99,7 +99,4 @@ else
   printf '%b\n' "  ${RED}✗${NC} $CURRENT_TEST: help reference should remain available"
 fi
 
-# Slice 2: drive real line coverage of the script under test
-cov_exercise_script "$SCORECARD"
-
 echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"

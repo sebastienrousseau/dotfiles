@@ -109,6 +109,4 @@ chmod +x "$agents_tmp/bin/chezmoi"
 assert_file_exists "$agents_tmp/repo/.continuerc.json" \
   "agents deep branches rendered sandbox harness files"
 
-cov_exercise_functions_file "$SCRIPT_FILE"
-
 echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"

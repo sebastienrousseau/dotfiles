@@ -73,7 +73,4 @@ mw_out="$(DOTFILES_WALLPAPER_DIR="$mw_walls" PATH="$mw_bin:$DOTFILES_COV_TMPDIR/
   bash "$SCRIPT_FILE" sun 2>&1)" || mw_rc=$?
 assert_equals "1 Error: heif-enc required (brew install libheif)" "$mw_rc $mw_out" "no heif-enc, no merge"
 
-# Slice 2: drive real line coverage of the script under test
-cov_exercise_script "$SCRIPT_FILE"
-
 echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"

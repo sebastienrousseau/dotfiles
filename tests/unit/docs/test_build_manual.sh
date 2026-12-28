@@ -28,13 +28,6 @@ test_start "script_help_documents_formats"
 help_out="$(bash "$SCRIPT_FILE" --help 2>&1 || true)"
 assert_contains "Usage:" "$help_out" "build-manual --help prints usage"
 
-# Slice 2: drive line coverage. build-manual.sh's no-arg + unknown-flag
-# paths both fall through to a full `pandoc` build that writes
-# docs/manual/{command,concept}-index.md back to the real repo
-# (the script resolves $REPO_ROOT via BASH_SOURCE, bypassing the
-# sandbox cwd). Limit ourselves to the --help mode here.
-cov_exercise_script_help_only "$SCRIPT_FILE"
-
 # The builder resolves the repository from its own path and writes indexes back,
 # so it runs from a copy, with a stub pandoc that keeps pandoc's contract: with
 # --fail-if-warnings a warning is exit 3.

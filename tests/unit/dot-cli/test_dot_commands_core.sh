@@ -109,8 +109,6 @@ fi
 
 echo ""
 echo "Core commands tests completed."
-# Slice 3 (#883): exercise the script under sandbox for line coverage
-cov_exercise_script "$CORE_FILE"
 
 # No command is refused, and an unknown command is named (config.sh, which
 # took the core commands, P2.1, has no usage text of its own: the entry

@@ -131,7 +131,4 @@ out=$(bash "$DOT_CLI" agent delegate run test-runner sh -c 'echo "ran:$DOT_AGENT
 assert_equals "0" "$rc" "dot agent delegate run exits with the command's status"
 assert_contains "ran:test-runner" "$out" "the command runs as the delegate"
 
-# Slice 3 (#883): exercise the script under sandbox for line coverage
-cov_exercise_script "$AGENT_SCRIPT"
-
 echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"

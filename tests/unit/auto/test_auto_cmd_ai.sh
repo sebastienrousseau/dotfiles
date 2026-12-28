@@ -63,6 +63,4 @@ for cmd in "ai" "ai-setup --help" "ai-query --help" \
   fi
 done
 
-cov_exercise_functions_file "$SCRIPT_FILE"
-
 echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"

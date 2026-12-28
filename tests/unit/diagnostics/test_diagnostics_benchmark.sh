@@ -62,7 +62,5 @@ fi
 # Test: shellcheck compliance
 echo ""
 echo "Benchmark diagnostic tests completed."
-# Slice 2: drive real line coverage of the script under test
-cov_exercise_script "$BENCH_FILE"
 
 echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"

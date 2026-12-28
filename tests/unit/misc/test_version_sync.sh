@@ -59,11 +59,6 @@ else
   printf '%b\n' "  ${RED}✗${NC} $CURRENT_TEST: should use semver format"
 fi
 
-# Test: shellcheck compliance
-# Slice 2: drive real line coverage of version-sync.sh through safe-mode
-# entry points so the xtrace coverage runner records what executed.
-cov_exercise_script "$VERSION_FILE"
-
 echo ""
 echo "Version sync tests completed."
 echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"

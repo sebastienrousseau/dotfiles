@@ -62,7 +62,5 @@ fi
 # Test: shellcheck compliance
 echo ""
 echo "Heal operations tests completed."
-# Slice 3 (#883): exercise the script under sandbox for line coverage
-cov_exercise_script "$HEAL_FILE"
 
 echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"

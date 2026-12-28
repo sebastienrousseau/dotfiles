@@ -83,7 +83,7 @@ prop_output_length_matches_blocks() {
   fi
 
   # Expected: num_blocks * BLOCK_SIZE chars + (num_blocks-1) separator chars
-  expected_len=$(( num_blocks * BLOCK_SIZE + (num_blocks - 1) ))
+  expected_len=$((num_blocks * BLOCK_SIZE + (num_blocks - 1)))
   actual_len=${#password}
 
   if [[ "$actual_len" -eq "$expected_len" ]]; then
@@ -133,7 +133,7 @@ prop_separator_count_matches_blocks() {
     return 1
   fi
 
-  expected_seps=$(( num_blocks - 1 ))
+  expected_seps=$((num_blocks - 1))
   sep_count=$(printf '%s' "$password" | tr -cd '-' | wc -c | tr -d ' ')
 
   # The separator '-' is also in the CHARSET, so block chars could contain '-'.
@@ -220,7 +220,5 @@ run_property_test \
 
 echo ""
 echo "genpass property tests completed."
-# Slice 3 (#883): exercise the script under sandbox for line coverage
-cov_exercise_script "$FUNC_FILE"
 
 echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"

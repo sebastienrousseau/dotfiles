@@ -250,7 +250,4 @@ else
   printf '%b\n' "  ${GREEN}✓${NC} $CURRENT_TEST: jq unavailable, skipped"
 fi
 
-# Slice 2: drive real line coverage of the script under test
-cov_exercise_script "$TEST_SCRIPT"
-
 echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"

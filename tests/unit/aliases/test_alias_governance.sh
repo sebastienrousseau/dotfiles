@@ -57,7 +57,4 @@ assert_equals "cdh |cd " "$(cd_probe)|$(cd_probe DOTFILES_ENABLE_CD_ALIAS=1)" "c
 # Policy tiers and deprecation enforcement are exercised end to end in
 # test_alias_manifest_governance_fixtures.sh.
 
-# Slice 3 (#883): exercise the script under sandbox for line coverage
-cov_exercise_script "$GOVERNANCE_SCRIPT"
-
 echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"

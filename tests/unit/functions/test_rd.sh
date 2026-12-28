@@ -233,7 +233,5 @@ echo "rd function tests completed."
 echo ""
 echo "NOTE: Security tests marked with ~ indicate areas where"
 echo "the rd function could be improved to reject dangerous paths."
-# Slice 3 (#883): exercise the script under sandbox for line coverage
-cov_exercise_script "$FUNC_FILE"
 
 echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"

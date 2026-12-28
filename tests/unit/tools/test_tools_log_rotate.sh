@@ -50,7 +50,4 @@ assert_equals "yes|0" "$([[ -f "$rot_home/.local/share/dotfiles.log.1.gz" ]] && 
   "1 MiB exactly is rotated, and the log starts empty"
 rm -rf "$rot_home"
 
-# Slice 3 (#883): exercise the script under sandbox for line coverage
-cov_exercise_script "$SCRIPT_FILE"
-
 echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"

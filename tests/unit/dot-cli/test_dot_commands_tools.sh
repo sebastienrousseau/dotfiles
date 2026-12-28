@@ -297,10 +297,6 @@ _docs_rc=0
 assert_equals "1" "$_docs_rc" "a tree with no tools document fails"
 assert_file_contains "$_docs_out" "TOOLS.md not found" "the missing document is named"
 
-# Slice 3 (#883): exercise the script under sandbox for line coverage
-cov_exercise_script "$TOOLS_FILE"
-cov_exercise_script "$TOOL_FILE"
-
 # Each present manager prints its exact line; the helpers' edge cases hold.
 test_start "packages_lines_and_probe_edge_cases"
 pk_tmp="$(mktemp -d)"

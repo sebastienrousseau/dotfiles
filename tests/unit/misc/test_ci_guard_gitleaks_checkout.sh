@@ -65,7 +65,4 @@ cp "$tmp_zero/.github/workflows/ci.yml" "$tmp_zero/.github/workflows/security-en
 assert_exit_code 1 "cd '$tmp_zero' && bash '$GUARD_SCRIPT'"
 rm -rf "$tmp_zero"
 
-# Slice 3 (#883): exercise the script under sandbox for line coverage
-cov_exercise_script "$GUARD_SCRIPT"
-
 echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"

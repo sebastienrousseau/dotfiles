@@ -236,6 +236,4 @@ chmod +x "$registry_tmp/bin/curl"
 assert_file_contains "$registry_tmp/config/dotfiles/registry.toml" \
   'file://' "registry deep branches persisted sandbox URL"
 
-cov_exercise_functions_file "$SCRIPT_FILE"
-
 echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"

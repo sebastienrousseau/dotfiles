@@ -29,7 +29,4 @@ out="$(bash "$SCRIPT_FILE" 2>&1)"
 assert_equals 0 $? "check-manual.sh exits 0 on repository manual"
 assert_contains "manual" "$out" "check-manual.sh reports manual validation"
 
-# Slice 2: drive real line coverage of the script under test
-cov_exercise_script "$SCRIPT_FILE"
-
 echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"

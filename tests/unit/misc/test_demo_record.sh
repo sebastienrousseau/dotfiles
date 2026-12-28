@@ -28,7 +28,4 @@ fi
 test_start "script_has_output_message"
 assert_output_contains "Saved demo to" "cat \"$SCRIPT_FILE\""
 
-# Slice 3 (#883): exercise the script under sandbox for line coverage
-cov_exercise_script "$SCRIPT_FILE"
-
 echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"

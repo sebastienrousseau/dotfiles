@@ -35,7 +35,4 @@ _af_out="$(
 )"
 assert_equals "$_af_out" "/a/b/pic.png" "non-HEIC wallpaper returned unchanged"
 
-# Slice 2: drive real line coverage of the script under test
-cov_exercise_script "$SCRIPT_FILE"
-
 echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"

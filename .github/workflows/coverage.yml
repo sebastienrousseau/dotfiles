@@ -149,6 +149,10 @@ jobs:
           #             coverage slices for theme switch, branch-cleanup,
           #             tmux, attestation, dot modules, ops and diagnostics.
           #             floor=98 — the coverage policy's hard floor.
+          #   v0.2.577: 98.13% (16594/16910) by behavioural tests alone. The
+          #             runs with --help, no arguments and a bad flag, which
+          #             asserted nothing, are gone, and with them the second
+          #             lane that measured without them. floor=98.
           # Bump in lockstep with the slice that lands the bump.
           MIN_COVERAGE_PCT: '98'
         run: bash tools/ci/run-coverage.sh
@@ -199,64 +203,3 @@ jobs:
           pct = (covered * 100.0 / total) if total else 0.0
           print(f"Coverage: {covered}/{total} = {pct:.2f}%")
           '
-
-  # The same measurement with the exercise-only probes switched off
-  # (DOTFILES_COV_EXERCISE=0): --help / no-arg / bad-flag runs that assert
-  # nothing. This is the share of lines a behavioural test executes, the
-  # figure the mutation gate relates to. Gated at MIN_COVERAGE_PCT below,
-  # ratcheted from what main reports.
-  coverage-behavioural:
-    name: Coverage / behavioural tests only
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
-    steps:
-      - name: Harden runner (audit mode)
-        uses: step-security/harden-runner@2729a7c62761011636927c1fdd6ae297c79cf96c # v2.24.1
-        with:
-          egress-policy: audit
-
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-
-      - name: Ensure ancillary linters are present
-        run: |
-          set -euo pipefail
-          bash tools/ci/install-tools.sh shellcheck ripgrep:rg shfmt
-
-      - name: Run coverage without exercise-only probes
-        env:
-          DOTFILES_COV_EXERCISE: '0'
-          # Floor history for the behavioural-only lane (bump in lockstep
-          # with the slice that lands the bump, as for the full run above):
-          #   First observation on main (789d6c6d, 2026-09-24): 97.93%
-          #             (12417/12680), identical to the PR run before it.
-          #             floor=96 — the same ~2 pt cushion the full run
-          #             carries for local<->CI drift and xtrace variance.
-          MIN_COVERAGE_PCT: '97'
-        run: bash tools/ci/run-coverage.sh
-
-      - name: Report
-        if: success() || failure()
-        run: |
-          set -euo pipefail
-          [ -s coverage/lcov.info ] || { echo "::warning::no lcov.info produced"; exit 0; }
-          python3 -c '
-          total = covered = 0
-          with open("coverage/lcov.info") as f:
-              for line in f:
-                  if line.startswith("DA:"):
-                      total += 1
-                      if int(line.split(",")[-1]) > 0:
-                          covered += 1
-          pct = (covered * 100.0 / total) if total else 0.0
-          print(f"::notice::behavioural-only coverage: {covered}/{total} = {pct:.2f}%")
-          '
-
-      - name: Upload lcov.info artifact
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: always()
-        with:
-          name: coverage-lcov-behavioural
-          path: coverage/lcov.info
-          retention-days: 30

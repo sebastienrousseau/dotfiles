@@ -40,7 +40,10 @@ CU="$DOTFILES_COV_TMPDIR/check-updates"
 cu_tree() {
   rm -rf "$CU" && mkdir -p "$CU/tools/maintenance" "$CU/.github/workflows" "$CU/bin"
   cp "$UPDATE_SCRIPT" "$CU/tools/maintenance/"
-  { [[ -n "$1" ]] && printf 'env:\n  %s\n' "$1"; printf 'jobs:\n  a:\n    steps:\n      - uses: actions/checkout@v4\n'; } >"$CU/.github/workflows/ci.yml"
+  {
+    [[ -n "$1" ]] && printf 'env:\n  %s\n' "$1"
+    printf 'jobs:\n  a:\n    steps:\n      - uses: actions/checkout@v4\n'
+  } >"$CU/.github/workflows/ci.yml"
 }
 cu_run() {
   if [[ -n "$1" ]]; then
@@ -79,8 +82,5 @@ test_start "check_updates_survives_unreachable_api"
 cu_tree 'CHEZMOI_VERSION: "2.72.2"'
 cu_run ""
 assert_equals "0|1" "$rc|$(grep -c 'GitHub API unreachable' <<<"$report")" "an unreachable API is reported, not fatal"
-
-# Slice 2: drive real line coverage of the script under test
-cov_exercise_script "$UPDATE_SCRIPT"
 
 echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"

@@ -26,7 +26,7 @@ cov_setup_sandbox
 test_start "dot_exists"
 assert_file_exists "$DOT" "dot dispatcher must exist"
 
-# Resolve a portable timeout binary (matches cov_exercise_script).
+# Resolve a portable timeout binary.
 TIMEOUT_BIN=""
 if command -v timeout >/dev/null 2>&1; then
   TIMEOUT_BIN="timeout"
@@ -38,8 +38,8 @@ if [[ -n "$TIMEOUT_BIN" ]]; then
   # 60s rather than 15s. `dot doctor` runs a system audit (mise list,
   # brew list, package introspection, etc.) which routinely brushes
   # past 15s when 8 test files are running in parallel and share the
-  # same CPU + filesystem cache. 60s aligns with cov_exercise_script
-  # and absorbs the worst observed `dot doctor --json` wall-time.
+  # same CPU + filesystem cache. 60s
+  # absorbs the worst observed `dot doctor --json` wall-time.
   TC=("$TIMEOUT_BIN" --kill-after=2 60)
 fi
 

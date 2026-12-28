@@ -53,6 +53,4 @@ for cmd in "aliases list" "aliases search git" "aliases why ll" \
   fi
 done
 
-cov_exercise_functions_file "$SCRIPT_FILE"
-
 echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"

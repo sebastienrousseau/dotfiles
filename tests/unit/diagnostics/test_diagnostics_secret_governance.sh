@@ -34,7 +34,4 @@ else
   printf '%b\n' "  ${RED}✗${NC} $CURRENT_TEST: mapfile requires Bash 4+"
 fi
 
-# Slice 3 (#883): exercise the script under sandbox for line coverage
-cov_exercise_script "$TEST_SCRIPT"
-
 echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"

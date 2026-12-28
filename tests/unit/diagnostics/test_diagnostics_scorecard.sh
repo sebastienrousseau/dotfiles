@@ -68,7 +68,4 @@ run_sc
 assert_equals "1" "$sc_rc" "an empty probe document fails the scorecard"
 assert_contains "failed to collect JSON metrics" "$sc_out" "and says why"
 
-# Slice 3 (#883): exercise the script under sandbox for line coverage
-cov_exercise_script "$TEST_SCRIPT"
-
 echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"

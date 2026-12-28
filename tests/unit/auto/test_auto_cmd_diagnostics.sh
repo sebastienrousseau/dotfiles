@@ -139,6 +139,4 @@ chmod +x "$diag_tmp/bin/chezmoi" \
 assert_file_exists "$diag_tmp/repo/lib/dot/log.sh" \
   "diagnostics deep branches used sandbox metrics shim"
 
-cov_exercise_functions_file "$SCRIPT_FILE"
-
 echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"

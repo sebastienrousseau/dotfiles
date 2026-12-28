@@ -85,7 +85,4 @@ for flag in --security -s; do
   assert_equals "security-score " "$calls" "$flag runs only dot security score show"
 done
 
-# Slice 2: drive real line coverage of the script under test
-cov_exercise_script "$VERIFY_FILE"
-
 echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"

@@ -44,7 +44,4 @@ else
   printf '%b\n' "  ${RED}✗${NC} $CURRENT_TEST: binary install step missing"
 fi
 
-# Slice 3 (#883): exercise the script under sandbox for line coverage
-cov_exercise_script "$SCRIPT_FILE"
-
 echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"

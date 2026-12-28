@@ -43,15 +43,14 @@ matches and emits standard `lcov.info` that Codecov ingests natively.
 
 | Surface | What runs |
 |---|---|
-| **PR + push to main** | `.github/workflows/coverage.yml` → `Coverage / kcov` job → uploads lcov.info to Codecov and fails the build below `MIN_COVERAGE_PCT` (currently `98`, ratcheted up after measured integer-floor gains). `Coverage / behavioural tests only` repeats the run with `DOTFILES_COV_EXERCISE=0` and a floor of `96`. |
+| **PR + push to main** | `.github/workflows/coverage.yml` → `Coverage / kcov` job → uploads lcov.info to Codecov and fails the build below `MIN_COVERAGE_PCT` (currently `98`, ratcheted up after measured integer-floor gains). |
 | **Local dev** | `bash tools/ci/run-coverage.sh` — works on Linux + macOS (xtrace is a bash primitive, no platform tools needed). |
 | **macOS dev** | Supported. xtrace-based instrumentation runs on macOS bash 3.2+ and Homebrew bash 5.x, with a Perl alarm fallback when GNU `timeout`/`gtimeout` is unavailable. |
 
 ## The current floor
 
-`MIN_COVERAGE_PCT` is set per job in `.github/workflows/coverage.yml`:
-`98` for `Coverage / kcov` (the full run) and `96` for
-`Coverage / behavioural tests only`. `tools/ci/run-coverage.sh` itself
+`MIN_COVERAGE_PCT` is `98` for `Coverage / kcov` in
+`.github/workflows/coverage.yml`. `tools/ci/run-coverage.sh` itself
 defaults it to `0`, so a local run gates nothing unless you export it.
 
 Slice 1 of [#883](https://github.com/sebastienrousseau/dotfiles/issues/883)
@@ -101,25 +100,14 @@ maintainers can re-evaluate if the test infrastructure changes.
 
 The honest floor is the achievable one.
 
-## The behavioural-only number
+## Only behavioural tests count
 
-Most test files also call `cov_exercise_script` or
-`cov_exercise_functions_file` from `tests/framework/coverage_helpers.sh`.
-Those run a script with `--help`, no arguments and a bad flag inside the
-sandbox and assert nothing: they exist to raise line counts. The lines they
-add say nothing about what the suite would catch, which is how the figure
-above reached 98% while the mutation score sat at 67%.
-
-`DOTFILES_COV_EXERCISE=0` turns every exercise helper into a no-op. The
-`Coverage / behavioural tests only` job in `coverage.yml` runs the same
-measurement with the switch off. Its first observation on `main` was
-97.93% against 98.72% for the full run, so the exercise probes add under
-a point; the job's floor is 96% and ratchets like the full run's. The 98%
-floor on the full run stays as the regression guard for line reach.
-
-```bash
-DOTFILES_COV_EXERCISE=0 bash tools/ci/run-coverage.sh   # behavioural only
-```
+Until v0.2.577 most test files also ran their script with `--help`, no
+arguments and a bad flag, and asserted nothing: that raised the line count
+without saying what the suite would catch, and the figure read 98% while the
+mutation score sat at 67%. Those runs are gone. The number is now the share of
+lines that a test with an assertion executes. `tests/unit/ci/test_every_script_parses.sh`
+keeps the one thing the generated files did check.
 
 ## Running locally
 

@@ -99,6 +99,4 @@ assert_file_exists "$log_tmp/state/dot/agent/checkpoints/checkpoint-test.json" \
 assert_file_exists "$log_tmp/state-nojq/dot/agent/checkpoints/checkpoint-nojq.json" \
   "log deep branches created fallback checkpoint"
 
-cov_exercise_functions_file "$SCRIPT_FILE"
-
 echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"

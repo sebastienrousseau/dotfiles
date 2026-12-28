@@ -132,7 +132,5 @@ assert_file_exists "$restore_deep/home/.config/zsh/.zshrc" \
 
 echo ""
 echo "Restore command tests completed."
-# Slice 2: drive real line coverage of the script under test
-cov_exercise_script "$RESTORE_FILE"
 
 echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"

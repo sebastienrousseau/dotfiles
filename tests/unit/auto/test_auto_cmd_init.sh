@@ -131,6 +131,4 @@ chmod +x "$init_tmp/bin/chezmoi"
 assert_dir_exists "$init_tmp/source" \
   "init deep branches used sandbox source path"
 
-cov_exercise_functions_file "$SCRIPT_FILE"
-
 echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"

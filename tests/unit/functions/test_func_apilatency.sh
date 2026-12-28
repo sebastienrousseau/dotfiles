@@ -33,9 +33,6 @@ else
   printf '%b\n' "  ${RED}✗${NC} $CURRENT_TEST"
 fi
 
-# Slice 2: drive real line coverage of the script under test
-cov_exercise_script "$FUNC_FILE"
-
 test_start "apilatency_deep_branches_execute"
 apilatency_tmp="$DOTFILES_COV_TMPDIR/apilatency-deep"
 mkdir -p "$apilatency_tmp/bin"

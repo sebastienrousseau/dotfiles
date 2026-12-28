@@ -25,9 +25,6 @@ else
   printf '%b\n' "  ${RED}✗${NC} $CURRENT_TEST: syntax error"
 fi
 
-# Slice 3 (#883): exercise the script under sandbox for line coverage
-cov_exercise_script "$TEST_SCRIPT"
-
 # ── A missing tool must not end the run ──────────────────────────────
 # The script runs under `set -e`; verify_cmd used to return 1 for an
 # absent tool, so on a host without zsh (the ubuntu runners) the run

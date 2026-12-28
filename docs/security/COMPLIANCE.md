@@ -56,7 +56,7 @@ See [AI_ACT_COMPLIANCE.md](AI_ACT_COMPLIANCE.md) for full assessment.
 | **A.12.6.1** | Technical Vulnerability Management | Gitleaks, TruffleHog secrets scanning |
 | **A.13.1.1** | Network Controls | TLS enforcement (no `curl -k`) |
 | **A.14.2.5** | Secure Engineering | ShellCheck, cross-platform testing |
-| **A.14.2.8** | System Security Testing | Module coverage gate (100% in `ci-enforced.yml`), kcov line-coverage floor of 98% (96% for behavioural tests only), weekly scans |
+| **A.14.2.8** | System Security Testing | Module coverage gate (100% in `ci-enforced.yml`), kcov line-coverage floor of 98%, behavioural tests only, weekly scans |
 
 ### GDPR / HIPAA (Privacy)
 
@@ -351,8 +351,7 @@ scripts/git-hooks/install.sh
 | Gate | Threshold | Where |
 |------|-----------|-------|
 | Module coverage (`tests/framework/module_coverage.sh`) | 100% | `ci-enforced.yml` `test-unit` |
-| kcov line coverage | 98% floor | `coverage.yml` `Coverage / kcov` |
-| kcov, behavioural tests only | 96% floor | `coverage.yml` |
+| kcov line coverage, behavioural tests only | 98% floor | `coverage.yml` `Coverage / kcov` |
 | Test pass rate | 100% (zero failed tests) | `ci-enforced.yml` |
 
 ### Test Framework

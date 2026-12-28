@@ -31,9 +31,6 @@ else
   printf '%b\n' "  ${RED}✗${NC} $CURRENT_TEST"
 fi
 
-cov_exercise_script "$SCRIPT_FILE"
-cov_exercise_functions_file "$SCRIPT_FILE"
-
 # Extra: drive the read-only modes (--verify, --dry-run) so the
 # script's discovery + comparison branches get covered. Sandbox-safe:
 # neither mode writes outside $HOME (already isolated).

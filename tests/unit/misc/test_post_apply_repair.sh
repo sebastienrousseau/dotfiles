@@ -99,7 +99,4 @@ test_start "validate_dot_cli_resolution_missing"
 HOME="$home_ok" DOTFILES_ZSH_BIN="$fake_zsh" DOTFILES_FAKE_ZSH_OUTPUT=$'' run_with_log validate_dot_cli
 assert_output_contains "dot not found in a fresh zsh login shell" "printf '%s' \"$LOG\""
 
-# Slice 3 (#883): exercise the script under sandbox for line coverage
-cov_exercise_script "$TARGET_SCRIPT"
-
 echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"

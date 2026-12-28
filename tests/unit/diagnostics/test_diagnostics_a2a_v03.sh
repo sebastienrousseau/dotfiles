@@ -101,7 +101,4 @@ else
   printf '%b\n' "    Output: $output"
 fi
 
-# Slice 2: drive real line coverage of the script under test
-cov_exercise_script "$CONFORMANCE_SCRIPT"
-
 echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"

@@ -72,7 +72,4 @@ ai_out="$(PATH="$ai_bin:$DOTFILES_COV_TMPDIR/bin:/usr/bin:/bin" bash "$TEST_SCRI
 assert_equals "2" "$ai_rc" "an unknown tool exits 2"
 assert_contains "'nosuchtool' is not a roster tool" "$ai_out" "and is named"
 
-# Slice 3 (#883): exercise the script under sandbox for line coverage
-cov_exercise_script "$TEST_SCRIPT"
-
 echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"

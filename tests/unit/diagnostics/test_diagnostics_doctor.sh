@@ -87,8 +87,6 @@ fi
 # Test: shellcheck compliance
 echo ""
 echo "Doctor diagnostic tests completed."
-# Slice 2: drive real line coverage of the script under test
-cov_exercise_script "$DOCTOR_FILE"
 
 test_start "doctor_linux_platform_fixture_branch"
 fixture_dir="$DOTFILES_COV_TMPDIR/doctor-linux"

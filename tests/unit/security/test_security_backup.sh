@@ -62,7 +62,5 @@ fi
 # Test: shellcheck compliance
 echo ""
 echo "Security backup tests completed."
-# Slice 3 (#883): exercise the script under sandbox for line coverage
-cov_exercise_script "$BACKUP_FILE"
 
 echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"

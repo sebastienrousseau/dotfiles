@@ -93,7 +93,4 @@ chmod +x "$commit_tmp/bin/git" "$commit_tmp/bin/editor"
 assert_file_exists "$commit_tmp/bin/git" \
   "git-ai-commit deep branches used sandbox git shim"
 
-cov_exercise_script "$SCRIPT_FILE"
-cov_exercise_functions_file "$SCRIPT_FILE"
-
 echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"

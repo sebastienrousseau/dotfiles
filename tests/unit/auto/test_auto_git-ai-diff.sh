@@ -33,9 +33,6 @@ else
   printf '%b\n' "  ${RED}✗${NC} $CURRENT_TEST"
 fi
 
-cov_exercise_script "$SCRIPT_FILE"
-cov_exercise_functions_file "$SCRIPT_FILE"
-
 test_start "git_ai_diff_deep_branches_execute"
 diff_tmp="$DOTFILES_COV_TMPDIR/git-ai-diff-deep"
 mkdir -p "$diff_tmp/bin" "$diff_tmp/work"

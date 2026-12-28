@@ -117,7 +117,4 @@ assert_output_contains "missing cardVersion field" "MCP_SERVER_CARD='$DOTFILES_C
 test_start "agent_json_references_mcp_card"
 assert_file_contains "$REPO_ROOT/.well-known/agent.json" "mcpCard" "agent.json should reference MCP card"
 
-# Slice 3 (#883): exercise the script under sandbox for line coverage
-cov_exercise_script "$MCP_DOCTOR"
-
 echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"

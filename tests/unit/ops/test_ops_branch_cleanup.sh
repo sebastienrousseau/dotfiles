@@ -131,7 +131,4 @@ else
   printf '%b\n' "  ${RED}✗${NC} $CURRENT_TEST: created the missing root"
 fi
 
-# Exercise the script under sandbox for line coverage (#883).
-cov_exercise_script "$TEST_SCRIPT"
-
 echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"

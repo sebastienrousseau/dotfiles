@@ -39,7 +39,4 @@ assert_equals "true" "$([[ $quiet_lines -lt $full_lines ]] && echo true || echo 
 assert_equals "ok" "$(bash "$TEST_SCRIPT" --json 2>/dev/null | python3 -c 'import json,sys; d=json.load(sys.stdin); print("ok" if "grade" in d else "no grade")' 2>&1)" \
   "--json is a document with a grade"
 
-# Slice 2: drive real line coverage of the script under test
-cov_exercise_script "$TEST_SCRIPT"
-
 echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"

@@ -122,6 +122,4 @@ chmod +x "$secrets_tmp/bin/chezmoi" "$secrets_tmp/bin/pass"
 assert_file_contains "$secrets_tmp/secrets/index.txt" \
   "OPENAI_API_KEY" "secrets deep branches indexed stored key"
 
-cov_exercise_functions_file "$SCRIPT_FILE"
-
 echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"

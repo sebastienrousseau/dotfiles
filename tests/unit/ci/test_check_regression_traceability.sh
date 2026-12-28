@@ -31,6 +31,4 @@ test_start "passes_on_repo_regression_suites"
 bash "$SCRIPT_FILE" >/dev/null 2>&1
 assert_equals 0 $? "check-regression-traceability.sh passes on repository"
 
-cov_exercise_script "$SCRIPT_FILE"
-
 echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"
