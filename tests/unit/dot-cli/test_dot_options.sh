@@ -75,7 +75,7 @@ test_start "a_mistyped_option_is_refused"
 refused "config update" --dry-rnu config update --dry-rnu
 refused "fleet apply" --hots fleet apply --cmd uptime --hots b
 refused "secret cert new" --prinicpal secret cert new --ttl 1h --prinicpal me
-refused "system update" --yse update --yse
+refused "system update" --nope update --nope
 refused "doctor drift show" --jso doctor drift --jso
 refused "cli list" --foo cli list --available --foo
 

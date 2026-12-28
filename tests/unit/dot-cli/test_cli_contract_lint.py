@@ -236,6 +236,7 @@ class Entries(Fixture):
         self.assertFails("security: object 'disk' has fallback, which needs [entry] fallback = true")
 
     def test_planned_needs_an_entry(self):
+        self.edit("ui", '[entry]\ncommand = "dot-ui"\n', "")
         self.edit("ui", 'summary = "The primitives on offer"\n',
                   'summary = "The primitives on offer"\nplanned = true\n')
         self.assertFails("ui: 'planned' needs an [entry]")

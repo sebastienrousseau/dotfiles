@@ -95,7 +95,7 @@ tree dot-top whole LICENSE SECURITY.md
 files
 assert_equals "1" "$RC" "the table would say it is missing"
 assert_contains "Security is there" "$OUT" "says so"
-table '"Securty" = "see dotfiles"'
+table '"Safety" = "see dotfiles"'
 files
 assert_equals "1" "$RC" "nor may a reason name no file"
 

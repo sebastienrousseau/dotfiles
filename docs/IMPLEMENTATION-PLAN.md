@@ -5,7 +5,7 @@
 
 Implementation Plan · Workstation Distro and Agent Governance
 
-Every category meets 9 of 10 on the release branch of 0.2.577. What is left needs a second maintainer, a distribution, or work in the dot-top repository.
+Every category meets 9 of 10 on the release branch of 0.2.577. What is left needs a decision by the owner, a second maintainer, a distribution, or work in dot-top.
 
 This plan, version 6, tracks `sebastienrousseau/dotfiles` at v0.2.576 (2026-12-28) and its release branch `feat/v0.2.577` (#1572). The five engineering categories and the eight Repository Standard categories score 9 each, measured on that branch: `main` reaches them when the pull request is merged. No category is a 10. Version 0.2.577 turned claims into checks: where a tool existed that nothing ran, a gate now runs it.
 

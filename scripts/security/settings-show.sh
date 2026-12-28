@@ -67,7 +67,7 @@ show_main() {
       show_row "$name" "$values"
     fi
   done
-  ((! json)) || printf ']}\n'
+  ((json == 0)) || printf ']}\n'
   return "$rc"
 }
 

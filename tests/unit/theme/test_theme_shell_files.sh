@@ -25,7 +25,9 @@ mkdir -p "$HOME" "$WORK/txn" "$WORK/src/dot_config/zsh"
 printf 'THEME={{ .theme }}\n' >"$WORK/src/dot_config/zsh/dot_zshrc.tmpl"
 printf '[delta]\n\tsyntax-theme = {{ .theme }}\n' >"$WORK/src/dot_gitconfig.tmpl"
 
+silent=""
 chezmoi() {
+  [[ -z "$silent" ]] || return 1
   "$chezmoi_bin" --config "$CHEZMOI_CFG" --source "$CHEZMOI_SRC" --destination "$HOME" \
     --persistent-state "$WORK/state.boltdb" --cache "$WORK/cache" --no-tty "$@"
 }
@@ -59,7 +61,7 @@ assert_contains "name = Someone" "$(cat "$HOME/.gitconfig")" ".gitconfig keeps t
 
 test_start "nor_is_one_chezmoi_cannot_judge"
 chezmoi apply --force
-chezmoi() { return 1; }
+silent=1
 _theme_unedited "$zshrc"
 assert_equals "1" "$?" "a failing status is not a sign that nobody edited it"
 
