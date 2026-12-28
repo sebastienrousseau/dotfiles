@@ -2,7 +2,7 @@
 lockfile = true
 
 [tools]
-node = "26.13.1"
+node = "26.15.1"
 # No rust: mise would export RUSTUP_TOOLCHAIN, which outranks every
 # rust-toolchain.toml in the tree. rustup decides (see
 # defaults/dot_config/mise/conf.d/00-dotfiles.toml).
@@ -15,14 +15,14 @@ go = "1.26.12"
 bun = "1.3.10"
 opencode = "1.19.6"
 zoxide = "0.9.9"
-starship = "1.24.2"
+starship = "1.28.1"
 "aqua:charmbracelet/gum" = "0.17.0"
 "aqua:charmbracelet/glow" = "2.1.1"
 "aqua:charmbracelet/mods" = "1.8.1"
 "aqua:Nukesor/pueue/pueue" = "4.0.4"
 "aqua:Nukesor/pueue/pueued" = "4.0.4"
 "aqua:nushell/nushell" = "0.117.0"
-wasmtime = "51.0.1"
+wasmtime = "51.0.2"
 sops = "3.13.3"
 yazi = "26.9.1"
 zellij = "0.46.1"

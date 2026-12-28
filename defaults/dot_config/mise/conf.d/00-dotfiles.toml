@@ -118,7 +118,7 @@ minisign = "2.0.1"
 # it would not install on an Intel Mac (mise.lock covers macos-x64).
 "aqua:Nukesor/pueue/pueue" = "4.0.4"
 "aqua:Nukesor/pueue/pueued" = "4.0.4"
-wasmtime = "51.0.1"
+wasmtime = "51.0.2"
 sops = "3.13.3"
 "aqua:dandavison/delta" = "latest"
 fd = "latest"
