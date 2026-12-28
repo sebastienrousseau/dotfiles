@@ -16,18 +16,15 @@ workflow_run() {
   config_query "$1" 'next(s["run"] for s in steps(args[0]) if s.get("name") == args[1])' "$2" "$3"
 }
 
-# workflow_step FILE JOB STEP [VAR=value...]: run that step here as a runner
-# does, with those values for the variables the workflow gives it. $STEP_DIR,
-# a folder of the test's, gets its output and summary files and what it
-# writes to /tmp. Leaves RC and OUT.
+# workflow_step FILE JOB STEP [VAR=value|EXPRESSION=value...]: run that step
+# here as a runner does, with those values for the variables the workflow gives
+# it and for its ${{ }} expressions. $STEP_DIR, a folder of the test's, gets
+# its output and summary files and what it writes to /tmp. Leaves RC and OUT.
 workflow_step() {
-  local file="$1" job="$2" name="$3" pair script
-  local -a names
+  local file="$1" job="$2" name="$3" script
   shift 3
-  names=()
-  for pair in "$@"; do names+=("${pair%%=*}"); done
   RC=0
-  script="$(config_query "$file" 'script(*args)' "$job" "$name" ${names[@]+"${names[@]}"} 2>&1)" || {
+  script="$(config_query "$file" 'script(*args)' "$job" "$name" "$@" 2>&1)" || {
     RC=127 OUT="$script"
     return 0
   }

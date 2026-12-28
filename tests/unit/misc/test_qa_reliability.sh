@@ -13,6 +13,7 @@ set -uo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="${REPO_ROOT:-$(cd "$SCRIPT_DIR/../../.." && pwd)}"
 source "$SCRIPT_DIR/../../framework/assertions.sh"
+source "$SCRIPT_DIR/../../framework/config_query.sh"
 source "$SCRIPT_DIR/../../framework/fake_root.sh"
 
 audit_script="$REPO_ROOT/scripts/qa/reliability-audit.sh"
@@ -407,7 +408,9 @@ assert_file_exists "$REPO_ROOT/tests/unit/functions/test_platform_detection_beha
   "the platform behaviour suite the contract runs is present"
 
 test_start "qa_reliability_workflow_contract_jobs"
-assert_file_contains "$reliability_workflow" "name: Examples Contract" "reliability workflow includes examples contract"
-assert_file_contains "$reliability_workflow" "name: WSL Contract" "reliability workflow includes wsl contract"
+for pair in examples-contract:validate-examples wsl-contract:wsl-contract; do
+  assert_equals "1" "$(config_query "$reliability_workflow" '[s.get("run") for s in steps(args[0])].count(args[1])' \
+    "${pair%%:*}" "bash ./scripts/qa/${pair#*:}.sh")" "the ${pair%%:*} job runs ${pair#*:}.sh"
+done
 
 echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"

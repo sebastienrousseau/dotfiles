@@ -13,12 +13,15 @@
 #   * scripts/diagnostics/mcp-doctor.sh enforces the shipped MCP policy,
 #     package lock and pins against the shipped config and tampered copies.
 #
-# HOME, XDG_* and every output live in a mktemp sandbox. The GitHub workflow
-# checks at the end read YAML that cannot be executed outside Actions.
+#   * the summary and scan steps of the security workflows run with stand-ins;
+#     who commits, which only Actions can do, is read from the parsed steps.
+#
+# HOME, XDG_* and every output live in a mktemp sandbox.
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="${REPO_ROOT:-$(cd "$SCRIPT_DIR/../../.." && pwd)}"
 source "$SCRIPT_DIR/../../framework/assertions.sh"
+source "$SCRIPT_DIR/../../framework/config_query.sh"
 
 REAL_BASH="${BASH:-$(command -v bash)}"
 CHEZMOI_BIN="$(command -v chezmoi 2>/dev/null || true)"
@@ -169,9 +172,23 @@ fi
 # Policy bundle release packaging
 # ===========================================================================
 test_start "policy_bundle_release_is_signed_and_attested"
-assert_file_exists "$policy_release_workflow" "policy bundle release workflow exists"
-assert_file_contains "$policy_release_workflow" "Verify signed source ref" "policy release verifies signed source refs"
-assert_file_contains "$policy_release_workflow" "actions/attest-build-provenance" "policy release attests the bundle artifact"
+STEP_DIR="$WORK/step"
+mkdir -p "$STEP_DIR"
+# source_ref STATUS HEADER: the step's verdict on a commit git reports so.
+source_ref() {
+  printf '#!/bin/sh\n[ "$1" = log ] && echo "%s" || echo "%s"\n' "$1" "$2" >"$WORK/stubs/git"
+  chmod +x "${WORK:?}/stubs/git"
+  workflow_step "$policy_release_workflow" package-policy-bundle "Verify signed source ref" PATH="$WORK/stubs:$PATH"
+  rm -f "${WORK:?}/stubs/git"
+}
+source_ref G "tree 1"
+assert_equals "0" "$RC" "a commit signed by a known signer is packaged"
+source_ref E "gpgsig -----BEGIN SSH SIGNATURE-----"
+assert_equals "0" "$RC" "and one whose signer the runner does not know"
+source_ref N "tree 1"
+assert_equals "1" "$RC" "an unsigned one is not"
+assert_equals "true" "$(config_query "$policy_release_workflow" 'any(s.get("uses", "").startswith("actions/attest-build-provenance@") for s in steps("attest-policy-bundle"))')" \
+  "policy release attests the bundle artifact"
 
 test_start "policy_bundle_script_packages_a_versioned_archive"
 bundle_out="$WORK/bundles"
@@ -239,81 +256,78 @@ assert_not_equals "0" "$?" "an unpinned server fails --strict"
 assert_contains "memory uses unpinned npx package" "$(cat "$OUT")" "the unpinned server is named"
 
 # ===========================================================================
-# CI workflow controls (YAML consumed by GitHub Actions)
+# CI workflow controls
 # ===========================================================================
-test_start "update_deps_uses_signed_commits"
-# As for version sync below: a runner-side `git commit -S` showed as
-# unknown_key, so both jobs commit through the API, which GitHub signs.
-assert_equals "2" "$(grep -cE '^[[:space:]]*bash tools/ci/commit-via-api\.sh' "$update_deps_workflow")" \
-  "both dependency-update jobs commit through the API"
-if grep -qE '^[[:space:]]*git (commit|push)' "$update_deps_workflow"; then
-  fail "a dependency update still commits or pushes from the runner"
-else
-  pass "dependency updates never commit or push from the runner"
-fi
+# commands FILE REGEX: the command lines of its steps that match.
+commands() { config_query "$1" '[l.strip() for s in steps() for l in s.get("run", "").splitlines() if re.match(r"\s*(?!#)", l) and re.search(args[0], l)]' "$2"; }
 
-test_start "sync_versions_uses_signed_commits"
-# The bot commits through createCommitOnBranch (tools/ci/commit-via-api.sh),
-# which GitHub signs and shows as verified; a runner-side `git commit -S`
-# shows as unverified_email and fails the required-signatures rule.
-assert_file_contains "$sync_versions_workflow" "tools/ci/commit-via-api.sh" "version sync commits through the API"
-if grep -qE '^[[:space:]]*git (commit|push)' "$sync_versions_workflow"; then
-  fail "version sync still commits or pushes from the runner"
-else
-  pass "version sync never commits or pushes from the runner"
-fi
+# A runner-side `git commit -S` showed as unknown_key or unverified_email,
+# which the required-signatures rule refuses, here and in the Homebrew tap and
+# Scoop bucket. These workflows commit through the API, which GitHub signs.
+test_start "bot_commits_are_signed_by_github"
+while read -r workflow script count; do
+  name="${workflow##*/}"
+  assert_equals "$count" "$(commands "$workflow" "^\s*bash \S*tools/ci/$script(\"|\s|\$)" | grep -c .)" "$name commits through $script"
+  assert_equals "" "$(commands "$workflow" '(^|[;&|]\s*)git\s+(-\S+\s+\S+\s+)*(commit|push)\b')" "$name never commits or pushes from the runner"
+  assert_equals "false" "$(config_query "$workflow" '"ACTIONS_BOT_SIGNING_KEY" in json.dumps(d)')" "$name has no signing key"
+done <<EOF
+$update_deps_workflow commit-via-api.sh 2
+$sync_versions_workflow commit-via-api.sh 1
+$homebrew_workflow bump-branch-via-api.sh 1
+$scoop_workflow bump-branch-via-api.sh 1
+EOF
 
-test_start "distribute_bumps_use_signed_commits"
-# The Homebrew tap and Scoop bucket require signed commits; a runner-side
-# SSH signature showed there as unknown_key, so each bump commits through
-# the API (tools/ci/bump-branch-via-api.sh), which GitHub signs.
-for workflow in "$homebrew_workflow" "$scoop_workflow"; do
-  name="$(basename "$workflow")"
-  assert_file_contains "$workflow" "tools/ci/bump-branch-via-api.sh" "$name commits the bump through the API"
-  if grep -qE '^[[:space:]]*git (commit|push)|ACTIONS_BOT_SIGNING_KEY' "$workflow"; then
-    fail "$name still commits, pushes or signs from the runner"
-  else
-    pass "$name never commits, pushes or signs from the runner"
-  fi
-done
+test_start "update_deps_takes_yq_from_the_package_manager"
+assert_contains " yq" "$(commands "$update_deps_workflow" 'tools/ci/install-tools\.sh')" "install-tools.sh, an apt wrapper, installs it"
+assert_equals "" "$(commands "$update_deps_workflow" '(curl|wget)\s+[-h].*yq')" "nothing downloads it"
 
-test_start "update_deps_avoids_unverified_yq_download"
-if ! grep -q "wget -qO /usr/local/bin/yq" "$update_deps_workflow"; then
-  pass "yq is not installed from an unverified latest URL"
-else
-  fail "unverified yq latest download still present"
-fi
-# yq must come from the distro package manager rather than an unpinned
-# download. Accept either the direct apt call or tools/ci/install-tools.sh,
-# which is an apt wrapper that only ever skips work when the binary is already
-# on the runner image — the provenance is identical either way.
-if grep -Eq '(apt-get install|install-tools\.sh).*[[:space:]]yq([[:space:]]|$)' "$update_deps_workflow"; then
-  pass "yq installed from package manager"
-else
-  fail "yq is not provisioned through the package manager"
-fi
+test_start "security_scans_run_on_every_event"
+assert_equals "" "$(config_query "$security_workflow" '[j for j in ("dependency-scan", "infrastructure-scan") if "if" in d["jobs"][j]]')" \
+  "dependencies and infrastructure, not only on a schedule"
 
-test_start "security_pipeline_runs_dependency_scan_on_core_events"
-if ! sed -n '/dependency-scan:/,/infrastructure-scan:/p' "$security_workflow" | grep -q "if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'"; then
-  pass "dependency scan is not schedule-only"
-else
-  fail "dependency scan is still schedule-only"
-fi
-assert_file_contains "$security_workflow" "anchore/grype:v" "grype uses pinned container image"
-assert_file_contains "$security_workflow" "aquasec/trivy:" "trivy uses pinned container image"
-assert_file_contains "$security_workflow" "GRYPE_VERSION: \"0.104.3\"" "grype version updated beyond known affected range"
-assert_file_contains "$security_workflow" "TRIVY_VERSION: \"0.68.2\"" "trivy version updated beyond known affected range"
+printf '#!/bin/sh\nprintf "%%s\\n" "$@" >"%s/docker.args"\nexit "${DOCKER_RC:-0}"\n' "$WORK" >"$WORK/stubs/docker"
+chmod +x "${WORK:?}/stubs/docker"
+# scan JOB STEP: run it with that docker; ARGS are the words docker got.
+scan() {
+  workflow_step "$security_workflow" "$1" "$2" PATH="$WORK/stubs:$PATH"
+  ARGS="$(cat "$WORK/docker.args")"
+}
+# at_least VERSION FLOOR: a full version, and none older than the one that
+# fixed the scanner's own vulnerability.
+at_least() { [[ "$1" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ && "$(printf '%s\n' "$1" "$2" | sort -t. -k1,1n -k2,2n -k3,3n | head -n 1)" == "$2" ]] && echo yes; }
 
-test_start "security_pipeline_runs_checkov_on_core_events"
-if ! sed -n '/infrastructure-scan:/,/container-scan:/p' "$security_workflow" | grep -q "if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'"; then
-  pass "checkov scan is not schedule-only"
-else
-  fail "checkov scan is still schedule-only"
-fi
+test_start "security_scanners_are_pinned_past_their_own_flaws"
+scan dependency-scan "Scan for vulnerabilities with Grype"
+assert_equals "0" "$RC" "grype runs: $OUT"
+assert_equals "yes" "$(at_least "$(sed -n 's|^anchore/grype:v||p' <<<"$ARGS")" 0.104.3)" "as one version, 0.104.3 or later"
+assert_equals "critical" "$(sed -n '/^--fail-on$/{n;p;}' <<<"$ARGS")" "and fails on a critical finding"
+DOCKER_RC=2 scan dependency-scan "Scan for vulnerabilities with Grype"
+assert_equals "2" "$RC" "which stops the job"
+trivy="$(config_query "$security_workflow" 'next(s["name"] for s in steps("container-scan") if "aquasec/trivy" in s.get("run", ""))')"
+scan container-scan "$trivy"
+assert_equals "yes" "$(at_least "$(sed -n 's|^aquasec/trivy:||p' <<<"$ARGS")" 0.68.2)" "trivy as one version, 0.68.2 or later"
 
-test_start "summary_jobs_present_for_branch_protection"
-assert_file_contains "$security_workflow" "name: Security Summary" "security summary job present"
-assert_file_contains "$reliability_workflow" "name: Reliability Summary" "reliability summary job present"
+# summary FILE JOB STEP: it passes when every job it waits for did, and fails
+# with any of them.
+summary() {
+  local need other
+  local -a needs results
+  needs=($(config_query "$1" 'd["jobs"][args[0]]["needs"]' "$2"))
+  assert_equals "always()" "$(config_query "$1" 'd["jobs"][args[0]]["if"]' "$2")" "$3 runs whatever happened"
+  for need in none "${needs[@]}"; do
+    results=()
+    for other in "${needs[@]}"; do
+      results+=("needs.$other.result=$([[ "$other" == "$need" ]] && echo failure || echo success)")
+    done
+    workflow_step "$1" "$2" "$3" "${results[@]}"
+    assert_equals "$([[ "$need" == none ]] && echo 0 || echo 1)" "$RC" "$3 with $need failing"
+  done
+}
+test_start "summaries_fail_with_any_job_they_wait_for"
+summary "$security_workflow" security-summary "Security summary"
+summary "$reliability_workflow" reliability-summary "Reliability summary"
+assert_equals "reliability-summary" "$(config_query "$reliability_workflow" 'sorted(set(d["jobs"]) - set(d["jobs"]["reliability-summary"]["needs"]))')" \
+  "and the reliability one waits for all the others"
 
 test_start "root_flake_lock_present"
 assert_file_exists "$flake_lock_file" "root flake.lock exists for deterministic Nix inputs"
@@ -322,4 +336,4 @@ test_start "compliance_docs_present"
 assert_file_exists "$soup_register_file" "SOUP register exists"
 assert_file_exists "$automation_secrets_file" "automation secrets doc exists"
 
-echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"
+print_summary

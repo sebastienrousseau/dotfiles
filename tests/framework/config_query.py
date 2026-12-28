@@ -67,15 +67,23 @@ RUNNER = re.compile(r"(GITHUB|RUNNER)_[A-Z_]+|HOME|PATH")
 def script_of(data):
     def script(job: str, name: str, *given: str) -> str:
         """The script of a step, for a sandbox: in its folder, with a
-        repository name and its own /tmp. A variable a test gives but the
-        workflow does not set is an error: the step would not have it."""
+        repository name, its own /tmp, and the workflow's expressions as given
+        (`needs.a.result=success`). A variable a test gives but the workflow
+        does not set is an error: the step would not have it."""
         body = data["jobs"][job]
         step = next(s for s in body["steps"] if s.get("name") == name)
-        known = [key for part in (data, body, step) for key in part.get("env", {})]
-        for variable in given:
-            if variable not in known and not RUNNER.fullmatch(variable):
-                sys.exit(f"{job} / {name}: the workflow does not set {variable}")
-        run = step["run"].replace("${{ github.repository }}", "octo/dotfiles")
+        env = {k: v for part in (data, body, step) for k, v in part.get("env", {}).items()}
+        values = {f"env.{key}": value for key, value in env.items()}
+        values["github.repository"] = "octo/dotfiles"
+        for pair in given:
+            key, _, value = pair.partition("=")
+            if "." in key:
+                values[key] = value
+            elif key not in env and not RUNNER.fullmatch(key):
+                sys.exit(f"{job} / {name}: the workflow does not set {key}")
+        run = step["run"]
+        for key, value in values.items():
+            run = run.replace(f"${{{{ {key} }}}}", str(value))
         run = re.sub(r"(?<![\w/}])/tmp/", '"$RUNNER_TEMP"/', run)
         return f"cd '{step.get('working-directory', '.')}'\n{run}"
 
