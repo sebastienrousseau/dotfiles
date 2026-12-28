@@ -67,8 +67,6 @@
   23   19   31.2  148     0 plugins/tool/libexec/env-emit.sh::dot_env_emit
   23   21   25.3   84     0 plugins/tool/libexec/tool.sh::apply_template_security_baseline
   17   26   28.3   77     0 plugins/tool/libexec/tool.sh::cmd_env_mise
-  16   22   29.0   53     0 scripts/ops/heal-tools.sh::heal_missing_dependencies
-  15   15   31.5   55     0 scripts/ops/heal-tools.sh::install_package
   16   15   36.5  102     0 scripts/ops/release.sh::main
   11   12   30.8   89    89 scripts/qa/scorecard-snapshot.sh::<top>
   13   12   30.1   45    63 scripts/security/check-disclosure-key-expiry.sh::<top>

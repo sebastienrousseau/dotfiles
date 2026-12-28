@@ -36,6 +36,28 @@ detect_pkg_manager() {
   fi
 }
 
+# _install_with_sudo <manager> <package> <command>...: install as root, or
+# say that sudo is missing.
+_install_with_sudo() {
+  local pkg_mgr="$1" pkg="$2"
+  shift 2
+  if ! command -v sudo >/dev/null 2>&1; then
+    log_error "sudo not found — cannot install '$pkg' via $pkg_mgr"
+    return 1
+  fi
+  sudo "$@" "$pkg" >/dev/null 2>&1
+}
+
+# _install_maybe_sudo <command>...: as root when sudo is there (Alpine and
+# the BSDs often run as root without it).
+_install_maybe_sudo() {
+  if command -v sudo >/dev/null 2>&1; then
+    sudo "$@" >/dev/null 2>&1
+  else
+    "$@" >/dev/null 2>&1
+  fi
+}
+
 install_package() {
   local pkg="$1"
   local pkg_mgr
@@ -43,49 +65,12 @@ install_package() {
 
   case "$pkg_mgr" in
     brew) brew install --quiet "$pkg" >/dev/null 2>&1 ;;
-    apt)
-      if ! command -v sudo >/dev/null 2>&1; then
-        log_error "sudo not found — cannot install '$pkg' via apt"
-        return 1
-      fi
-      sudo apt-get install -y -qq "$pkg" >/dev/null 2>&1
-      ;;
-    dnf)
-      if ! command -v sudo >/dev/null 2>&1; then
-        log_error "sudo not found — cannot install '$pkg' via dnf"
-        return 1
-      fi
-      sudo dnf install -y -q "$pkg" >/dev/null 2>&1
-      ;;
-    pacman)
-      if ! command -v sudo >/dev/null 2>&1; then
-        log_error "sudo not found — cannot install '$pkg' via pacman"
-        return 1
-      fi
-      sudo pacman -S --noconfirm --quiet "$pkg" >/dev/null 2>&1
-      ;;
-    zypper)
-      if ! command -v sudo >/dev/null 2>&1; then
-        log_error "sudo not found — cannot install '$pkg' via zypper"
-        return 1
-      fi
-      sudo zypper --quiet install -y "$pkg" >/dev/null 2>&1
-      ;;
-    apk)
-      if command -v sudo >/dev/null 2>&1; then
-        sudo apk add --quiet "$pkg" >/dev/null 2>&1
-      else
-        apk add --quiet "$pkg" >/dev/null 2>&1
-      fi
-      ;;
-    pkg)
-      # FreeBSD/OpenBSD/NetBSD — install as root when available.
-      if command -v sudo >/dev/null 2>&1; then
-        sudo pkg install -y "$pkg" >/dev/null 2>&1
-      else
-        pkg install -y "$pkg" >/dev/null 2>&1
-      fi
-      ;;
+    apt) _install_with_sudo apt "$pkg" apt-get install -y -qq ;;
+    dnf) _install_with_sudo dnf "$pkg" dnf install -y -q ;;
+    pacman) _install_with_sudo pacman "$pkg" pacman -S --noconfirm --quiet ;;
+    zypper) _install_with_sudo zypper "$pkg" zypper --quiet install -y ;;
+    apk) _install_maybe_sudo apk add --quiet "$pkg" ;;
+    pkg) _install_maybe_sudo pkg install -y "$pkg" ;;
     nix) nix-env -iA "nixpkgs.$pkg" >/dev/null 2>&1 ;;
     *)
       log_error "No supported package manager found. Install '$pkg' manually."
@@ -232,60 +217,44 @@ _heal_install_dep() {
   return 1
 }
 
-heal_missing_dependencies() {
-  log_step "Checking dependencies"
-  # All tools that dot doctor checks — unified list
-  local deps=(
-    zsh chezmoi starship rg bat fzf zoxide atuin yazi zellij
-    nushell pueue wasmtime sops age hyperfine
-  )
-  local all_missing=()
+# _dep_present <tool>: whether the command it provides is there, under any of
+# its names.
+_dep_present() {
+  case "$1" in
+    nushell) check_cmd nu ;;
+    bat) check_cmd bat || check_cmd batcat ;;
+    *) check_cmd "$1" ;;
+  esac
+}
 
-  for cmd in "${deps[@]}"; do
-    local check_name="$cmd"
-    [[ "$cmd" == "nushell" ]] && check_name="nu"
-    if check_cmd "$check_name"; then continue; fi
-    if [[ "$cmd" == "bat" ]] && check_cmd "batcat"; then continue; fi
-    all_missing+=("$cmd")
-    ISSUES_FOUND=$((ISSUES_FOUND + 1))
-  done
+# _after_dep_install <tool> <manager>: what the rest of the run needs, so it
+# runs in heal.sh's own shell.
+_after_dep_install() {
+  case "$1" in
+    bat)
+      if [[ "$2" == "apt" ]] && command -v batcat >/dev/null 2>&1 && ! command -v bat >/dev/null 2>&1; then
+        mkdir -p "$HOME/.local/bin"
+        ln -sf "$(command -v batcat)" "$HOME/.local/bin/bat"
+      fi
+      ;;
+    atuin) export PATH="$HOME/.atuin/bin:$PATH" ;;
+  esac
+}
 
-  MISSING_DEPS_FOUND=${#all_missing[@]}
-
-  if [[ ${#all_missing[@]} -eq 0 ]]; then
-    log_success "All dependencies present"
-    return 0
-  fi
-
-  local total=${#all_missing[@]}
-  local completed=0
-  local installed=0
-  local pkg_mgr
+# _install_missing_deps <tool>...: install each, or say so in a dry run.
+_install_missing_deps() {
+  local cmd pkg_mgr total=$# completed=0 installed=0
   pkg_mgr=$(detect_pkg_manager)
 
   echo ""
-  for cmd in "${all_missing[@]}"; do
+  for cmd in "$@"; do
     if [[ "$DRY_RUN" == "1" ]]; then
       log_dry "install '$cmd'"
-      completed=$((completed + 1))
-      continue
-    fi
-
-    if _heal_install_dep "$cmd" "$completed" "$total" "$pkg_mgr"; then
+    elif _heal_install_dep "$cmd" "$completed" "$total" "$pkg_mgr"; then
       FIXES_APPLIED=$((FIXES_APPLIED + 1))
       installed=$((installed + 1))
       persist_log "HEAL: installed $cmd"
-
-      # Post-install hooks (run in parent scope)
-      case "$cmd" in
-        bat)
-          if [[ "$pkg_mgr" == "apt" ]] && command -v batcat >/dev/null 2>&1 && ! command -v bat >/dev/null 2>&1; then
-            mkdir -p "$HOME/.local/bin"
-            ln -sf "$(command -v batcat)" "$HOME/.local/bin/bat"
-          fi
-          ;;
-        atuin) export PATH="$HOME/.atuin/bin:$PATH" ;;
-      esac
+      _after_dep_install "$cmd" "$pkg_mgr"
     fi
     completed=$((completed + 1))
   done
@@ -294,6 +263,28 @@ heal_missing_dependencies() {
     echo ""
     printf '  \033[1;38;5;42mDone!\033[0m Installed %d/%d packages.\n' "$installed" "$total"
   fi
+}
+
+heal_missing_dependencies() {
+  log_step "Checking dependencies"
+  # All tools that dot doctor checks — unified list
+  local deps=(
+    zsh chezmoi starship rg bat fzf zoxide atuin yazi zellij
+    nushell pueue wasmtime sops age hyperfine
+  )
+  local cmd all_missing=()
+
+  for cmd in "${deps[@]}"; do
+    _dep_present "$cmd" || all_missing+=("$cmd")
+  done
+  MISSING_DEPS_FOUND=${#all_missing[@]}
+  ISSUES_FOUND=$((ISSUES_FOUND + MISSING_DEPS_FOUND))
+
+  if [[ "$MISSING_DEPS_FOUND" -eq 0 ]]; then
+    log_success "All dependencies present"
+    return 0
+  fi
+  _install_missing_deps "${all_missing[@]}"
 }
 
 heal_mise_tools() {
