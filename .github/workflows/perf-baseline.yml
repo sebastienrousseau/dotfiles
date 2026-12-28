@@ -277,10 +277,7 @@ jobs:
       matrix:
         include:
           - os: ubuntu-latest
-            version_ms: 10
-          # Apple's runners take 6 to 8 ms to start any process.
           - os: macos-15
-            version_ms: 20
     env:
       WEEKLY: ${{ github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' }}
     steps:
@@ -323,12 +320,10 @@ jobs:
 
       - name: dot --version
         if: ${{ !cancelled() }}
-        env:
-          VERSION_MS: ${{ matrix.version_ms }}
         run: |
           set -euo pipefail
           python3 tools/ci/perf-ab.py measure --name dot_version_ms --iters 30 \
-            --cmd "bash bin/dot --version" --max-ms "$VERSION_MS" | tee "$RUNNER_TEMP/version.json"
+            --cmd "bash bin/dot --version" --max-ms 10 | tee "$RUNNER_TEMP/version.json"
 
       - name: Add the run to the history
         env:

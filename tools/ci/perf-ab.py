@@ -12,18 +12,41 @@ Subcommands:
   run      Measure base-cmd vs head-cmd interleaved N times and gate.
   compare  Compare two JSON sample files ({"samples_ms": [...]}) and gate.
   measure  Time one command N times; print its median and 95% CI, and gate it.
+  runner   Print how many times slower than the reference this machine is.
+
+A target in milliseconds means the reference machine's. As in
+benches/test_perf_budgets.sh, measure multiplies it by the runner factor: the
+cost of starting a bash here over its cost there, never below 1, and past 4 the
+machine is too slow to judge.
 """
 
 from __future__ import annotations
 
 import argparse
 import json
+import os
 import random
 import statistics
 import subprocess
 import sys
 import time
 from pathlib import Path
+
+SPAWN = ["bash", "--noprofile", "--norc", "-c", "x=$(printf ok)"]
+REFERENCE_MS = int(os.environ.get("PERF_CALIBRATION_REF_US", "5800")) / 1000
+CAP = 4.0
+
+
+def spawn_once() -> float:
+    """Milliseconds to start a bash that runs one command substitution."""
+    t0 = time.perf_counter()
+    subprocess.run(SPAWN, check=True, capture_output=True)
+    return (time.perf_counter() - t0) * 1000.0
+
+
+def runner_factor(spawns: list[float]) -> float:
+    """How many times slower than the reference machine, never below 1."""
+    return round(max(1.0, statistics.median(spawns) / REFERENCE_MS), 2)
 
 
 def bootstrap_ci(samples: list[float], resamples: int = 1000, seed: int = 42) -> tuple[float, float]:
@@ -119,14 +142,28 @@ def cmd_compare(args: argparse.Namespace) -> int:
 
 def cmd_measure(args: argparse.Namespace) -> int:
     time_once(args.cmd)
-    samples = [time_once(args.cmd) for _ in range(args.iters)]
+    spawns, samples = [], []
+    for _ in range(args.iters):
+        spawns.append(spawn_once())
+        samples.append(time_once(args.cmd))
     median = round(statistics.median(samples), 2)
     ci95 = [round(x, 2) for x in bootstrap_ci(samples)]
-    print(json.dumps({args.name: median, f"{args.name}_ci95": ci95}))
-    if median <= args.max_ms:
-        return 0
-    print(f"FAIL {args.name}: median {median} ms (target {args.max_ms:g} ms)", file=sys.stderr)
-    return 1
+    factor = runner_factor(spawns)
+    print(json.dumps({args.name: median, f"{args.name}_ci95": ci95, "runner": factor}))
+    if factor > CAP:
+        print(f"FAIL {args.name}: this machine is {factor}x slower than the reference, too slow to judge",
+              file=sys.stderr)
+        return 1
+    limit = round(args.max_ms * factor, 1)
+    verdict = "ok" if median <= limit else "FAIL"
+    print(f"{verdict} {args.name}: median {median} ms (target {args.max_ms:g} ms, here {limit:g} at {factor}x)",
+          file=sys.stderr)
+    return 0 if median <= limit else 1
+
+
+def cmd_runner(args: argparse.Namespace) -> int:
+    print(runner_factor([spawn_once() for _ in range(args.iters)]))
+    return 0
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -154,6 +191,10 @@ def main(argv: list[str] | None = None) -> int:
     p_one.add_argument("--iters", type=int, default=30)
     p_one.add_argument("--max-ms", type=float, required=True)
     p_one.set_defaults(func=cmd_measure)
+
+    p_fac = sub.add_parser("runner", help="print the runner factor")
+    p_fac.add_argument("--iters", type=int, default=30)
+    p_fac.set_defaults(func=cmd_runner)
 
     args = parser.parse_args(argv)
     return args.func(args)
