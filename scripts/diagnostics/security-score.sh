@@ -270,69 +270,74 @@ check_git() {
   fi
 }
 
+_check_firewall_macos() {
+  if _out_has enabled /usr/libexec/ApplicationFirewall/socketfilterfw --getglobalstate; then
+    add_points "system" 5 5 "Firewall enabled"
+  elif pgrep -x "Little Snitch" >/dev/null 2>&1 || [[ -d "/Applications/Little Snitch.app" ]]; then
+    add_points "system" 5 5 "Firewall enabled (Little Snitch)"
+  else
+    add_points "system" 0 5 "Firewall enabled"
+  fi
+}
+
+# Whether ufw or firewalld is active. systemctl first: it needs no sudo.
+_linux_firewall_active() {
+  if systemctl is-active --quiet ufw 2>/dev/null; then
+    return 0
+  fi
+  if command -v ufw >/dev/null 2>&1 && _out_has "Status: active" sudo -n ufw status; then
+    return 0
+  fi
+  # firewall-cmd --state prints "running" or "not running".
+  command -v firewall-cmd >/dev/null 2>&1 && _out_has '^running$' firewall-cmd --state
+}
+
+_check_firewall_linux() {
+  if _linux_firewall_active; then
+    add_points "system" 5 5 "Firewall enabled"
+  else
+    add_points "system" 0 5 "Firewall enabled"
+  fi
+}
+
+_check_disk_macos() {
+  if _out_has "FileVault is On" fdesetup status; then
+    add_points "system" 10 10 "Disk encryption (FileVault)"
+  elif _out_has "FileVault:[[:space:]]*Yes" diskutil apfs list; then
+    add_points "system" 10 10 "Disk encryption (APFS FileVault)"
+  else
+    add_points "system" 0 10 "Disk encryption (FileVault)"
+  fi
+}
+
+# Whether this is a virtual machine, whose disk the host encrypts.
+_is_virtual_machine() {
+  local product="$SYSFS/class/dmi/id/product_name"
+  [[ -f "$product" ]] && grep -qiE "virtual|vmware|kvm|qemu" "$product" 2>/dev/null
+}
+
+_check_disk_linux() {
+  if _out_has crypt lsblk || [[ -d "$SYSFS/block/dm-0" ]]; then
+    add_points "system" 10 10 "Disk encryption (LUKS)"
+  elif grep -qi "T2.*Secure Enclave" < <(lspci 2>/dev/null); then
+    add_points "system" 10 10 "Hardware encryption (Apple T2)"
+  elif _out_has ecryptfs mount || [[ -d "$HOME/.ecryptfs" ]]; then
+    add_points "system" 10 10 "Home encryption (ecryptfs)"
+  elif _is_virtual_machine; then
+    add_points "system" 10 10 "Virtualized (host encryption)"
+  else
+    add_points "system" 0 10 "Disk encryption"
+  fi
+}
+
 check_system() {
   section "System Security (15 pts max)"
-
-  # Firewall (macOS or Linux)
   if [[ "$(uname)" == "Darwin" ]]; then
-    if _out_has enabled /usr/libexec/ApplicationFirewall/socketfilterfw --getglobalstate; then
-      add_points "system" 5 5 "Firewall enabled"
-    elif pgrep -x "Little Snitch" >/dev/null 2>&1 || [[ -d "/Applications/Little Snitch.app" ]]; then
-      add_points "system" 5 5 "Firewall enabled (Little Snitch)"
-    else
-      add_points "system" 0 5 "Firewall enabled"
-    fi
+    _check_firewall_macos
+    _check_disk_macos
   else
-    # Check ufw via systemctl (doesn't need sudo) or sudo ufw status
-    local fw_enabled=false
-    if systemctl is-active --quiet ufw 2>/dev/null; then
-      fw_enabled=true
-    elif command -v ufw >/dev/null 2>&1 && _out_has "Status: active" sudo -n ufw status; then
-      fw_enabled=true
-    # firewall-cmd --state prints "running" or "not running".
-    elif command -v firewall-cmd >/dev/null 2>&1 && _out_has '^running$' firewall-cmd --state; then
-      fw_enabled=true
-    fi
-
-    if $fw_enabled; then
-      add_points "system" 5 5 "Firewall enabled"
-    else
-      add_points "system" 0 5 "Firewall enabled"
-    fi
-  fi
-
-  # Disk encryption (LUKS, FileVault, or ecryptfs)
-  if [[ "$(uname)" == "Darwin" ]]; then
-    if _out_has "FileVault is On" fdesetup status; then
-      add_points "system" 10 10 "Disk encryption (FileVault)"
-    elif _out_has "FileVault:[[:space:]]*Yes" diskutil apfs list; then
-      add_points "system" 10 10 "Disk encryption (APFS FileVault)"
-    else
-      add_points "system" 0 10 "Disk encryption (FileVault)"
-    fi
-  else
-    local encryption_found=false
-    # Check LUKS
-    if _out_has crypt lsblk || [[ -d "$SYSFS/block/dm-0" ]]; then
-      encryption_found=true
-      add_points "system" 10 10 "Disk encryption (LUKS)"
-    # Check Apple T2 chip (hardware SSD encryption)
-    elif grep -qi "T2.*Secure Enclave" < <(lspci 2>/dev/null); then
-      encryption_found=true
-      add_points "system" 10 10 "Hardware encryption (Apple T2)"
-    # Check ecryptfs (encrypted home)
-    elif _out_has ecryptfs mount || [[ -d "$HOME/.ecryptfs" ]]; then
-      encryption_found=true
-      add_points "system" 10 10 "Home encryption (ecryptfs)"
-    # Check if running in encrypted VM/container
-    elif [[ -f "$SYSFS/class/dmi/id/product_name" ]] && grep -qiE "virtual|vmware|kvm|qemu" "$SYSFS/class/dmi/id/product_name" 2>/dev/null; then
-      encryption_found=true
-      add_points "system" 10 10 "Virtualized (host encryption)"
-    fi
-
-    if ! $encryption_found; then
-      add_points "system" 0 10 "Disk encryption"
-    fi
+    _check_firewall_linux
+    _check_disk_linux
   fi
 }
 
