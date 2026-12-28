@@ -169,7 +169,8 @@ source "$REPO_ROOT/bin/main" >/dev/null
 valid_name abc && ! valid_name 'a;b' && ! valid_name 'x1'
 EOF
 git -C "$d" add -A && git -C "$d" -c user.email=t@t -c user.name=t -c commit.gpgsign=false commit -qm command
-mut "$d" --full scripts/check.sh
+rm -f "${d:?}/report.json"
+run_engine "$d"
 assert_equals "killed" "$(status_of "$d" 4)" "the module of a command is judged by the command's test"
 
 test_start "mutation_changed_lines_only"
