@@ -46,8 +46,8 @@ list of backticked function names.
 | lifecycle | Malformed `initialize` params are rejected | `"params":"x"` | `TestInitializeRejectsMalformedParams` |
 | lifecycle | `notifications/initialized` completes the handshake | notification | `TestNotificationsAreNeverAnswered` |
 | lifecycle | Unknown and cancellation notifications are ignored | notification | `TestNotificationsAreNeverAnswered` |
-| lifecycle | Requests before `initialize` are refused; `ping` is exempt | early `tools/list` | `TestRequestsBeforeInitializeAreRejected` |
-| lifecycle | `ping` answers with an empty result | keepalive | `TestRequestsBeforeInitializeAreRejected` `TestEndToEndShutsDownOnEOF` |
+| lifecycle | Requests before `initialize` are refused; `ping` is exempt | early `tools/list` | `TestRequestsBeforeInitializeAreRejected` `TestMethodsWaitForTheHandshake` |
+| lifecycle | `ping` answers with an empty result | keepalive | `TestRequestsBeforeInitializeAreRejected` `TestMethodsWaitForTheHandshake` `TestEndToEndShutsDownOnEOF` |
 
 ## Tools
 
@@ -101,7 +101,7 @@ list of backticked function names.
 | :--- | :--- | :--- | :--- |
 | errors | Unparsable frame answered with `-32700` and a null id | `{` | `TestMalformedFrameIsAnsweredWithANullID` |
 | errors | Invalid envelope answered with `-32600` | wrong `jsonrpc` | `TestDecodeRequest` |
-| errors | Unknown method answered with `-32601` | `prompts/list` | `TestUnknownMethod` `TestEndToEndProtocolExchange` |
+| errors | Unknown method answered with `-32601` | `prompts/list` | `TestUnknownMethod` `TestMethodAnswersOnTheWire` `TestEndToEndProtocolExchange` |
 | errors | Bad arguments answered with `-32602` | `tools/call` | `TestToolsCallRejections` |
 | errors | Unserved resource answered with `-32002` | `resources/read` | `TestResourcesReadFailures` |
 | errors | The error object carries a message and a diagnostic payload | any rejection | `TestRPCErrorImplementsError` `TestFrameWriter` |
