@@ -2,10 +2,11 @@
 # Brewfile.cli - Core CLI Tools (Cross-Platform)
 # Optimized for performance and development workflows
 #
-# Not here: what mise already installs from ~/.config/mise/conf.d (bat, eza,
-# atuin, zoxide, lazygit, delta, neovim, shellcheck, ...). Its copy is first on
-# PATH, so Homebrew's was a second download nobody ran. Nor curl and vim, which
-# macOS has (Homebrew does not even link its curl), nor httpie, a Python tool.
+# Not here: what mise already installs from ~/.config/mise/conf.d (bat, fzf,
+# ripgrep, starship, go, uv, neovim, ...). Its copy is first on PATH, so
+# Homebrew's was a second download nobody ran. Nor chezmoi, which install.sh
+# brings, nor curl and vim, which macOS has (Homebrew does not even link its
+# curl), nor httpie, a Python tool.
 # A formula you already have stays installed.
 #
 # Nor imagemagick and ffmpeg: they bring 25 of what were 125 formulae, a fifth
@@ -17,12 +18,8 @@
 # Core Utilities
 # -----------------------------------------------------------------------------
 brew "git"
-brew "chezmoi"
 brew "jq"
 brew "yq"
-brew "ripgrep"
-brew "fd"
-brew "fzf"
 brew "tree"
 brew "trash"
 brew "rename"
@@ -31,7 +28,6 @@ brew "rename"
 # Shell & Prompt
 # -----------------------------------------------------------------------------
 brew "zsh"
-brew "starship"
 
 # -----------------------------------------------------------------------------
 # Development
@@ -39,12 +35,6 @@ brew "starship"
 brew "tmux"
 brew "gh"
 brew "glab"
-
-# -----------------------------------------------------------------------------
-# Languages & Runtimes (mise itself is the standalone build, see mise.run)
-# -----------------------------------------------------------------------------
-brew "uv"                    # Fast Python package manager
-brew "go"
 
 # -----------------------------------------------------------------------------
 # Lua (for Neovim)
@@ -62,7 +52,6 @@ brew "hyperfine"
 # -----------------------------------------------------------------------------
 # Security & Encryption
 # -----------------------------------------------------------------------------
-brew "age"
 brew "gnupg"
 brew "pinentry-mac"
 brew "git-crypt"
@@ -72,11 +61,6 @@ brew "lynis"
 # AI & LLM Tools
 # -----------------------------------------------------------------------------
 brew "fabric-ai"
-
-# -----------------------------------------------------------------------------
-# File & Text Processing
-# -----------------------------------------------------------------------------
-brew "gum"
 
 # -----------------------------------------------------------------------------
 # Networking

@@ -115,6 +115,24 @@ _ai_mise_install() {
   fi
 }
 
+# _ai_native_install <function> <label>: run a native installer with limits on
+# its curl, given through curl's config file: a server that never answered
+# held a whole setup for two minutes. The user's own settings (a proxy) are
+# read too, and win.
+_ai_native_install() {
+  local dir rc=0 own
+  dir="$(mktemp -d "${TMPDIR:-/tmp}/dot-ai-curl.XXXXXX")" || return 1
+  printf '%s\n' "connect-timeout = 10" "speed-limit = 1000" "speed-time = 20" "retry = 2" >"$dir/.curlrc"
+  for own in "${CURL_HOME:-$HOME}/.curlrc" "${XDG_CONFIG_HOME:-$HOME/.config}/curlrc" "$HOME/.curlrc"; do
+    [[ -r "$own" ]] || continue
+    cat "$own" >>"$dir/.curlrc"
+    break
+  done
+  CURL_HOME="$dir" "$1" "$2" || rc=$?
+  rm -rf "$dir"
+  return "$rc"
+}
+
 # ai_install_tool <bin> [label]: install one tool. 0 installed, 1 failed,
 # 2 no installer (or its prerequisite is missing).
 ai_install_tool() {
@@ -123,7 +141,7 @@ ai_install_tool() {
   case "$method" in
     native:*)
       command -v curl >/dev/null 2>&1 || return 2
-      "${method#native:}" "$label"
+      _ai_native_install "${method#native:}" "$label"
       # The native installers report failure only as a warning, so judge
       # by the result.
       _ai_tool_present "$bin"

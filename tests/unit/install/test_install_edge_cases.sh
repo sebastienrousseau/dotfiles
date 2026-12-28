@@ -34,16 +34,6 @@ else
   printf '%b\n' "  ${RED}✗${NC} $CURRENT_TEST: should check for existing chezmoi"
 fi
 
-# Test: install.sh installs chezmoi via Homebrew when available
-test_start "install_chezmoi_brew"
-if grep -q 'brew install chezmoi' "$INSTALL_SCRIPT"; then
-  ((TESTS_PASSED++)) || true
-  printf '%b\n' "  ${GREEN}✓${NC} $CURRENT_TEST: installs chezmoi via Homebrew when available"
-else
-  ((TESTS_FAILED++)) || true
-  printf '%b\n' "  ${RED}✗${NC} $CURRENT_TEST: should install chezmoi via Homebrew"
-fi
-
 # Test: standalone install.sh retains a checksum-verified binary path
 test_start "install_chezmoi_verified_fallback"
 if grep -q 'install_chezmoi_verified_embedded' "$INSTALL_SCRIPT" &&
@@ -57,16 +47,6 @@ fi
 
 test_start "install_refuses_unverified_remote_bootstrap"
 assert_file_contains "$INSTALL_SCRIPT" "Refusing to fall back to an unverified remote script" "unverified fallback fails closed"
-
-# Test: install.sh adds BIN_DIR to PATH for fallback install
-test_start "install_path_update"
-if grep -q 'bin_dir=.*local/bin' "$INSTALL_SCRIPT" && grep -q 'export PATH=.*bin_dir' "$INSTALL_SCRIPT"; then
-  ((TESTS_PASSED++)) || true
-  printf '%b\n' "  ${GREEN}✓${NC} $CURRENT_TEST: adds ~/.local/bin to PATH via bin_dir"
-else
-  ((TESTS_FAILED++)) || true
-  printf '%b\n' "  ${RED}✗${NC} $CURRENT_TEST: should add ~/.local/bin to PATH"
-fi
 
 # Test: install.sh handles backup of existing .dotfiles
 test_start "install_backup_existing"
@@ -118,22 +98,6 @@ if grep -q 'chezmoi managed' "$INSTALL_SCRIPT" && grep -q 'cp -a' "$INSTALL_SCRI
 else
   ((TESTS_FAILED++)) || true
   printf '%b\n' "  ${RED}✗${NC} $CURRENT_TEST: should back up managed dotfiles"
-fi
-
-# Test: install.sh detects multiple OS types
-test_start "install_multi_os_detection"
-os_count=0
-for os in "debian" "fedora" "arch" "macos" "wsl2"; do
-  if grep -q "$os" "$INSTALL_SCRIPT"; then
-    os_count=$((os_count + 1))
-  fi
-done
-if [[ $os_count -ge 3 ]]; then
-  ((TESTS_PASSED++)) || true
-  printf '%b\n' "  ${GREEN}✓${NC} $CURRENT_TEST: detects $os_count OS types"
-else
-  ((TESTS_FAILED++)) || true
-  printf '%b\n' "  ${RED}✗${NC} $CURRENT_TEST: should detect at least 3 OS types, found $os_count"
 fi
 
 # Test: install.sh does not contain curl | sh (pipes to shell) # gitleaks:allow

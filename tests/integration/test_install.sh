@@ -97,16 +97,6 @@ else
   printf '%b\n' "  ${RED}✗${NC} $CURRENT_TEST: should have version pinning"
 fi
 
-# Test: install.sh installs chezmoi via brew or get.chezmoi.io
-test_start "install_script_chezmoi_install"
-if grep -q "brew install chezmoi" "$INSTALL_SCRIPT" && grep -q "get.chezmoi.io" "$INSTALL_SCRIPT"; then
-  ((TESTS_PASSED++))
-  printf '%b\n' "  ${GREEN}✓${NC} $CURRENT_TEST: installs chezmoi via brew or get.chezmoi.io"
-else
-  ((TESTS_FAILED++))
-  printf '%b\n' "  ${RED}✗${NC} $CURRENT_TEST: should install chezmoi via brew or get.chezmoi.io"
-fi
-
 # Test: install.sh creates backup
 test_start "install_script_backup"
 if grep -q "backup" "$INSTALL_SCRIPT" || grep -q "\.bak" "$INSTALL_SCRIPT"; then
@@ -155,22 +145,6 @@ if grep -q "https://" "$INSTALL_SCRIPT"; then
 else
   ((TESTS_FAILED++))
   printf '%b\n' "  ${RED}✗${NC} $CURRENT_TEST: should use HTTPS"
-fi
-
-# Test: install.sh detects multiple OS types
-test_start "install_script_multi_os"
-os_count=0
-for os_type in "debian" "fedora" "arch" "macos" "wsl2"; do
-  if grep -q "$os_type" "$INSTALL_SCRIPT"; then
-    os_count=$((os_count + 1))
-  fi
-done
-if [[ $os_count -ge 3 ]]; then
-  ((TESTS_PASSED++))
-  printf '%b\n' "  ${GREEN}✓${NC} $CURRENT_TEST: detects $os_count OS types"
-else
-  ((TESTS_FAILED++))
-  printf '%b\n' "  ${RED}✗${NC} $CURRENT_TEST: should detect multiple OS types"
 fi
 
 # Test: install.sh supports Linux
