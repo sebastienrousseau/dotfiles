@@ -172,6 +172,26 @@ assert_equals "0" "$RC" "a value that is no number is the default"
 
 # chezmoi allows one run at a time, and the installer applies the dotfiles
 # again as soon as it stops waiting.
+test_start "a_deadline_that_is_no_number_is_the_default"
+for bad in 1x x1; do
+  fresh
+  script run_onchange_10-linux-packages.sh 'exit 0'
+  provision "$bad"
+  assert_equals "0|run_onchange_10-linux-packages" "$RC|$(cat "$RUNS")" "'$bad': the setup runs"
+  assert_not_contains "$bad" "$OUT" "and does not stumble over it"
+done
+
+if [[ "$(id -u)" != 0 ]]; then
+  test_start "a_state_that_cannot_be_written_holds_nobody"
+  fresh
+  script run_onchange_10-linux-packages.sh 'exit 0'
+  mkdir -p "$STATE"
+  chmod 500 "${STATE:?}"
+  provision 4
+  chmod 700 "${STATE:?}"
+  assert_not_contains "Another setup is starting" "$OUT" "there is no other setup to wait for"
+fi
+
 test_start "templates_are_rendered_before_anything_runs"
 fresh
 script run_onchange_10-linux-packages.sh "cp '$WORK/chezmoi.calls' '$WORK/calls.then'"
@@ -199,6 +219,8 @@ unset _PROVISION_ROOT
 rm -f "${STUBS:?}/ps"
 echo "none" >"$STATE/run"
 assert_false "provision_running '$STATE'" "nor is no process at all"
+echo "-1" >"$STATE/run" # kill -0 -1 means every process, and succeeds
+assert_false "provision_running '$STATE'" "nor what is no PID"
 rm -rf "${STATE:?}"
 assert_false "provision_running '$STATE'" "nor a machine that never ran one"
 assert_equals "" "$(provision_left "$STATE")$(provision_failed "$STATE")" "which has nothing left or failed"

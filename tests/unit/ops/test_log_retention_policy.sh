@@ -105,6 +105,11 @@ printf '%s\tbranch=b\n' "$(ago 999)" >"$S/security/audit-bypass.log"
 DOT_AUDIT_RETENTION_DAYS=soon bash "$ROTATE" 2>/dev/null
 assert_equals "1 1" "$? $(lines "$S/security/audit-bypass.log")" "a value that is no number fails and deletes nothing"
 
+for bad in 9x x9; do
+  (source "$REPO_ROOT/lib/dot/log.sh" && dot_log_prune_dated "$bad" "$S/security/audit-bypass.log")
+  assert_equals "64 1" "$? $(lines "$S/security/audit-bypass.log")" "'$bad' is a usage error"
+done
+
 test_start "a_machine_that_keeps_nothing_yet"
 rm -rf "${S:?}"
 bash "$ROTATE"
