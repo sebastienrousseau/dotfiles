@@ -30,6 +30,7 @@ chezmoi --source "$REPO_ROOT/defaults" execute-template \
 mkdir -p "$WORK/src/lib/dot"
 cat >"$WORK/src/bin/dot" <<EOF
 #!/usr/bin/env bash
+[ "\$3" != native ] || { echo "native, in the background" | tee "$WORK/native"; exit 0; }
 echo "dot \$*" >>"$WORK/calls"
 EOF
 cat >"$WORK/src/lib/dot/preflight.sh" <<EOF
@@ -47,29 +48,35 @@ sys_path="$(PATH=/usr/bin:/bin path_without "$WORK/sys" mise)"
 
 # run <with_mise>: the rendered script with only the stubs and the system.
 run() {
-  rm -f "$WORK/calls" "$WORK/path/mise"
+  rm -f "$WORK/calls" "$WORK/path/mise" "$WORK/native"
   if [[ "$1" == yes ]]; then
     printf '#!/bin/sh\necho "mise $*" >>"%s/calls"\n' "$WORK" >"$WORK/path/mise"
     chmod +x "$WORK/path/mise"
   fi
   env -i HOME="$WORK/home" PATH="$WORK/path:$sys_path" DOTFILES_SOURCE_DIR="$WORK/src" \
     MISE_FAILS="${MISE_FAILS:-}" bash "$WORK/run.sh" >"$WORK/out" 2>&1
+  echo "$?" >"$WORK/rc"
   paste -sd '|' "$WORK/calls"
 }
 
 test_start "with_mise_the_runtimes_come_first"
-assert_equals "mise install|dot ai install --yes" "$(run yes)" \
+assert_equals "mise install|dot ai install all --yes" "$(run yes)" \
   "mise install (node, python, the conf.d tools) runs before dot ai install"
+assert_equals "0" "$(cat "$WORK/rc")" "and the script succeeds"
+
+test_start "tools_with_their_own_installer_do_not_wait_for_mise"
+assert_file_exists "$WORK/native" "dot ai install native ran"
+assert_contains "native, in the background" "$(cat "$WORK/out")" "and what it said is shown"
 
 # The verified release, not Homebrew's: on a Mac this script runs beside
 # `brew bundle`, and two brews wait for each other. `dot ai install` used to
 # run twice here, the first time failing every tool that needs a runtime.
 test_start "without_mise_it_is_installed_first_and_dot_ai_runs_once"
-assert_equals "get mise (release)|mise install|dot ai install --yes" "$(run no)" \
+assert_equals "get mise (release)|mise install|dot ai install all --yes" "$(run no)" \
   "mise, then the runtimes, then dot ai install, each once"
 
 test_start "a_failed_mise_install_is_reported_and_the_rest_still_runs"
-assert_equals "get mise (release)|dot ai install --yes" "$(MISE_FAILS=1 run no)" \
+assert_equals "get mise (release)|dot ai install all --yes" "$(MISE_FAILS=1 run no)" \
   "dot ai install still installs what needs no mise"
 assert_contains "[ERROR]" "$(cat "$WORK/out")" "and the failure is said"
 

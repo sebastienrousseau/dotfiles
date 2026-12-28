@@ -15,8 +15,8 @@ log_error() { printf '\n[ERROR] %s\n' "$*" >&2; }
 # names no tool of its own.
 DOT_BIN="${DOTFILES_SOURCE_DIR:?install.sh must export DOTFILES_SOURCE_DIR}/bin/dot"
 ai_install() {
-  log_info "Installing the AI tools (dot ai install)..."
-  DOTFILES_NONINTERACTIVE=1 bash "$DOT_BIN" ai install --yes ||
+  log_info "Installing the AI tools (dot ai install $1)..."
+  DOTFILES_NONINTERACTIVE=1 bash "$DOT_BIN" ai install "$1" --yes ||
     log_error "Some AI tools were not installed (continuing...). Retry with: dot ai install"
 }
 
@@ -42,6 +42,13 @@ get_mise() {
   dot_install_mise release
 }
 
+# The AI tools with an installer of their own need no mise: they install while
+# it works, and what they printed follows its output.
+native_log="$(mktemp "${TMPDIR:-/tmp}/dot-ai-native.XXXXXX")"
+ai_install native >"$native_log" 2>&1 </dev/null &
+native_pid=$!
+trap 'kill "$native_pid" 2>/dev/null || true; rm -f "$native_log"' EXIT
+
 # mise, then the runtimes, then the AI tools: the ones that run on node or
 # python fail to install before `mise install` has run.
 if get_mise; then
@@ -49,7 +56,9 @@ if get_mise; then
 else
   log_error "mise was not installed, nor the tools it provides. Retry with: dot system update"
 fi
-ai_install
+wait "$native_pid" || true
+cat "$native_log"
+ai_install all
 
 log_info "AI tools and dev tools installation complete!"
 log_info "List the AI tools with 'dot ai list'; 'dot update' keeps them updated."
