@@ -55,6 +55,13 @@ rotate --once --dark
 assert_equals 1 "$RC" "exit status"
 assert_equals "No dark wallpapers found in $WALLS" "$OUT" "the mode and the folder are named"
 
+test_start "an_interval_without_a_value_is_an_error"
+for args in "--interval" "--once --interval"; do
+  # shellcheck disable=SC2086 # two arguments
+  rotate $args
+  assert_equals "1 Option --interval needs a number of seconds" "$RC $OUT" "$args"
+done
+
 test_start "gnome_gets_both_pictures_of_a_pair"
 setup sea-light.jpg sea-dark.jpg
 stub gsettings ':'

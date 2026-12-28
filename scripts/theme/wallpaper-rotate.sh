@@ -11,6 +11,10 @@ _parse_args() {
   while [[ $# -gt 0 ]]; do
     case "$1" in
       --interval)
+        [[ -n "${2:-}" ]] || {
+          echo "Option --interval needs a number of seconds" >&2
+          exit 1
+        }
         INTERVAL="$2"
         shift 2
         ;;
