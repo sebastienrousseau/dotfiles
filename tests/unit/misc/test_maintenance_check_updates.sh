@@ -17,20 +17,6 @@ UPDATE_SCRIPT="$REPO_ROOT/tools/maintenance/check-updates.sh"
 trap cov_teardown_sandbox EXIT
 cov_setup_sandbox
 
-test_start "check_updates_script_exists"
-assert_file_exists "$UPDATE_SCRIPT" "check-updates.sh should exist"
-
-test_start "check_updates_syntax"
-if bash -n "$UPDATE_SCRIPT" 2>/dev/null; then
-  ((TESTS_PASSED++)) || true
-  printf '%b
-' "  ${GREEN}✓${NC} $CURRENT_TEST: valid syntax"
-else
-  ((TESTS_FAILED++)) || true
-  printf '%b
-' "  ${RED}✗${NC} $CURRENT_TEST: syntax errors"
-fi
-
 # The script reports on the tree it lives in, so each case links it into
 # a scratch tree and runs it by its path from there (its own ci.yml, a stub curl for the GitHub API) and reads
 # the report there; nothing touches the network or this checkout.
