@@ -1,4 +1,4 @@
-name: Mutation (core, nightly)
+name: Mutation (nightly)
 
 # The PR gate (ci-enforced.yml, Test / Mutation) scores only the lines a PR
 # changes. This scores the core scripts themselves, every night, so the
@@ -6,6 +6,9 @@ name: Mutation (core, nightly)
 # The floor is the plan's bar, 90%. Survivors are annotated on the run; a
 # line that cannot be killed is opted out in place with
 # `# mutation: ignore <reason>`.
+#
+# The second job scores each plugin on its own, floor 80%: a sample across
+# all of them would hide one that has no tests worth the name.
 
 on:
   schedule:
@@ -71,5 +74,81 @@ jobs:
         with:
           name: mutation-core-report
           path: mutation-core.json
+          if-no-files-found: ignore
+          retention-days: 30
+
+  plugins:
+    name: List the plugins with code of their own
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      names: ${{ steps.list.outputs.names }}
+    steps:
+      - name: Harden runner (audit mode)
+        uses: step-security/harden-runner@2729a7c62761011636927c1fdd6ae297c79cf96c # v2.24.1
+        with:
+          egress-policy: audit
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # From the tree, so that a new plugin is scored from its first night.
+      - id: list
+        run: |
+          set -euo pipefail
+          names="$(git ls-files 'plugins/*/*.sh' | cut -d/ -f2 | sort -u | jq -Rnc '[inputs]')"
+          [[ "$names" != "[]" ]] || { echo "::error::no plugin found"; exit 1; }
+          echo "names=$names" >>"$GITHUB_OUTPUT"
+
+  mutation-plugin:
+    name: Mutation / plugin ${{ matrix.plugin }}
+    needs: plugins
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        plugin: ${{ fromJSON(needs.plugins.outputs.names) }}
+    steps:
+      - name: Harden runner (audit mode)
+        uses: step-security/harden-runner@2729a7c62761011636927c1fdd6ae297c79cf96c # v2.24.1
+        with:
+          egress-policy: audit
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Allow unprivileged user namespaces
+        run: |
+          set -euo pipefail
+          knob=/proc/sys/kernel/apparmor_restrict_unprivileged_userns
+          if [[ -e "$knob" ]]; then
+            sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+          fi
+
+      - name: Mutation score of the plugin (floor 80%)
+        env:
+          PLUGIN: ${{ matrix.plugin }}
+        run: |
+          set -euo pipefail
+          chmod +x tests/framework/*.sh
+          mapfile -t files < <(git ls-files "plugins/$PLUGIN/*.sh")
+          python3 tools/ci/mutation-test.py \
+            --full \
+            --min-score 80 \
+            --max-mutants 40 \
+            --timeout 240 \
+            --github \
+            --json mutation-plugin.json \
+            "${files[@]}"
+
+      - name: Upload mutation report
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: mutation-plugin-${{ matrix.plugin }}
+          path: mutation-plugin.json
           if-no-files-found: ignore
           retention-days: 30

@@ -309,6 +309,8 @@ does not exist.
 | `mcp-server-test.yml` | MCP / staticcheck + golangci-lint | `cd defaults/dot_local/share/dot-mcp && go test ./... && go vet ./...` | unrestricted | — |
 | `mise-toolchain.yml` | Mise install / ${{ matrix.os }} | `mise install` | unrestricted | — |
 | `mutation-nightly.yml` | Mutation / core scripts | `python3 tools/ci/mutation-test.py --full --min-score 90 $(grep -vE '^\s*(#\|$)' tools/ci/mutation-core.txt)` | unrestricted | — |
+| `mutation-nightly.yml` | List the plugins with code of their own | none: lists the plugins for the job below | unrestricted | — |
+| `mutation-nightly.yml` | Mutation / plugin ${{ matrix.plugin }} | `python3 tools/ci/mutation-test.py --full --min-score 80 --max-mutants 40 $(git ls-files 'plugins/<name>/*.sh')` | unrestricted | — |
 | `nightly.yml` | Dependency Updates | `make test && make bench` | unrestricted | — |
 | `nightly.yml` | Nightly / Test Suite | `make test && make bench` | reusable | — |
 | `nightly.yml` | Extended OS Testing (${{ matrix.os }}) | `make test && make bench` | unrestricted | — |
