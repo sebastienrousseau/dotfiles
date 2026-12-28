@@ -45,8 +45,8 @@ acquire_bundle_lock() {
   command -v flock >/dev/null 2>&1 || return 0
   exec 9>"$lock_dir/dotfiles-bundle.lock"
   if ! flock -n 9; then
-    ui_warn "Already running" "Another bundle instance is active"
-    exit 0
+    ui_warn "Already running" "Another bundle instance is active; none was made"
+    exit 75
   fi
 }
 

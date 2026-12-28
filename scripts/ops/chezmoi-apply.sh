@@ -137,14 +137,14 @@ _apply_lock() {
   if command -v flock >/dev/null 2>&1; then
     exec 9>"${lock_base}.lock"
     if ! flock -n 9; then
-      ui_warn "Already running" "Another instance is active"
-      exit 0
+      ui_warn "Already running" "Another instance is active; nothing was applied"
+      exit 75
     fi
   elif dot_lock_link "${lock_base}.lock.pid"; then
     _LOCK_LINK="${lock_base}.lock.pid" # removed by cleanup() on exit
   else
-    ui_warn "Already running" "Another instance is active"
-    exit 0
+    ui_warn "Already running" "Another instance is active; nothing was applied"
+    exit 75
   fi
 }
 

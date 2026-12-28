@@ -132,8 +132,8 @@ _heal_lock() {
   LOCK_LINK="$LOCK_FILE.pid" # removed by cleanup() on exit
 }
 if ! _heal_lock; then
-  ui_warn "Already running" "Another instance is active"
-  exit 0
+  ui_warn "Already running" "Another instance is active; nothing was repaired"
+  exit 75
 fi
 
 # =============================================================================

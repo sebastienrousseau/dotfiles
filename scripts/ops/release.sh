@@ -144,7 +144,7 @@ acquire_release_lock() {
     exec 9>"$LOCK_FILE"
     if ! flock -n 9; then
       ui_warn "Already running" "Another release is in progress"
-      exit 0
+      exit 75
     fi
   fi
 }

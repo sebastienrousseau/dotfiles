@@ -57,6 +57,8 @@ This file documents all notable changes to this project. The format follows [Kee
 
 - Every command refuses an option it does not have, before it does anything, and says so with exit code 64. 69 commands used to ignore one: a mistyped `--dry-run` then did what it was meant to preview. `dot config update` and `dot tool remove` now do the dry run.
 - The README said that releases have SLSA Level 3 provenance. That is true of the list of components only; the files themselves have Level 2. Every standard the project names now has its evidence listed in `docs/security/claims.toml`, and CI refuses a claim without it.
+- `dot sync`, `dot config apply`, `dot doctor fix` and `dot config export` exit with code 75 when another run is active. They did nothing and reported success.
+- `dot doctor` only looks: it no longer starts the pueue daemon. `dot doctor fix` still does.
 - `dot fleet push user@host --dry-run` sent your files: with a host named, no option was read. It now refuses and sends nothing.
 - A release cannot be made with a malformed list of its components (SBOM); the weekly check of the published release reads both lists too.
 - Two commands can no longer hold the same lock when a third takes over a dead holder's.

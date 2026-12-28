@@ -116,12 +116,12 @@ yes_no() { if "$@"; then echo yes; else echo no; fi; }
 has() { [[ "$OUT" == *"$1"* ]]; }
 
 # ── lock ──────────────────────────────────────────────────────────────
-test_start "apply_lock_held_by_another_run_is_a_clean_no_op"
+test_start "apply_lock_held_by_another_run_is_said"
 new_case
 stub flock 'exit 1'
 apply
-assert_equals "0:yes:no" "$RC:$(yes_no has 'Already running'):$(yes_no called 'chezmoi apply')" \
-  "a busy lock warns, exits 0 and never applies"
+assert_equals "75:yes:no" "$RC:$(yes_no has 'Already running'):$(yes_no called 'chezmoi apply')" \
+  "a busy lock warns, exits 75 and never applies"
 
 test_start "apply_lock_free_applies"
 new_case
@@ -134,7 +134,7 @@ rm "${D:?}/stubs/flock"
 rm -f "${SYS:?}/flock" # as on macOS; the later cases stub it again
 ln -s "$$" "$D/run/dotfiles-chezmoi-apply.lock.pid"
 apply
-assert_equals "0:yes:no" "$RC:$(yes_no has 'Already running'):$(yes_no called 'chezmoi apply')" "this one stands down"
+assert_equals "75:yes:no" "$RC:$(yes_no has 'Already running'):$(yes_no called 'chezmoi apply')" "this one stands down"
 assert_equals "$$" "$(readlink "$D/run/dotfiles-chezmoi-apply.lock.pid")" "and leaves the lock"
 rm "$D/run/dotfiles-chezmoi-apply.lock.pid"
 apply
@@ -308,7 +308,7 @@ old_and_apply
 assert_equals "0|" "$RC|$(cat "$bypass")" "a day later, one does"
 
 # The lock ends with the apply that took it, not with a program the apply left
-# running: every later `dot sync` would stand down, exit 0 and change nothing.
+# running: every later `dot sync` would stand down and change nothing.
 test_start "a_program_left_running_does_not_hold_the_lock"
 new_case
 if real_flock="$(command -v flock)"; then

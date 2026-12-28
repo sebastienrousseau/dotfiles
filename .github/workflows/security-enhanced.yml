@@ -324,8 +324,10 @@ jobs:
     timeout-minutes: 5
     needs:
       - secrets-scan
+      - secrets-trufflehog
       - dependency-scan
       - infrastructure-scan
+      - container-scan
       - policy-enforcement
     if: always()
     steps:
@@ -338,8 +340,10 @@ jobs:
         run: |
           for result in \
             "${{ needs.secrets-scan.result }}" \
+            "${{ needs.secrets-trufflehog.result }}" \
             "${{ needs.dependency-scan.result }}" \
             "${{ needs.infrastructure-scan.result }}" \
+            "${{ needs.container-scan.result }}" \
             "${{ needs.policy-enforcement.result }}"; do
             if [[ "$result" != "success" && "$result" != "skipped" ]]; then
               echo "::error::Security workflow contains a failing mandatory job"

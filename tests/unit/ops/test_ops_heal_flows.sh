@@ -182,7 +182,7 @@ chmod +x "$_flockno/flock"
 ln -s "$$" "$_lock_link"
 _out="$(PATH="$_flockno:$PATH" _heal -n)"
 _rc=$?
-assert_equals 0 "$_rc" "contended lock exits 0"
+assert_equals 75 "$_rc" "contended lock exits 75"
 assert_contains "Already running" "$_out" "already-running warning printed"
 _refute_contains "Dotfiles Heal" "$_out" "the banner is suppressed"
 rm "$_lock_link"
@@ -197,7 +197,7 @@ done
 ln -s "$$" "$_lock_link"
 _out="$(PATH="$_deps:$_noflock" _heal -n)"
 _rc=$?
-assert_equals 0 "$_rc" "a held link exits 0"
+assert_equals 75 "$_rc" "a held link exits 75"
 assert_contains "Already running" "$_out" "already-running warning printed"
 assert_equals "$$" "$(readlink "$_lock_link")" "and the holder keeps its lock"
 

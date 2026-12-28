@@ -104,7 +104,7 @@ assert_equals 0 $? "free lock exits 0"
 assert_contains "Bundle created" "$_out" "bundle proceeds after flock"
 assert_file_exists "$DOTFILES_COV_TMPDIR/dotfiles-bundle.lock" "lock file opened in XDG_RUNTIME_DIR"
 _out="$(FLOCK_SHIM_RC=1 XDG_RUNTIME_DIR="$DOTFILES_COV_TMPDIR" _bundle "$_flock:$_arch:$_base" "$DOTFILES_COV_TMPDIR/out3")"
-assert_equals 0 $? "contended lock exits 0"
+assert_equals 75 $? "contended lock exits 75"
 assert_contains "Already running" "$_out" "already-running warning printed"
 assert_dir_not_exists "$DOTFILES_COV_TMPDIR/out3" "no output dir created when locked out"
 

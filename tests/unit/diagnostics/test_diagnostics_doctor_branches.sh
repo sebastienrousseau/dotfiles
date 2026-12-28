@@ -370,7 +370,7 @@ case "${1:-}" in
 esac
 exit 0
 EOF
-# pueue: status fails until pueued has been started.
+# pueue: status fails until pueued has been started, which doctor does not do.
 _shim pueue <<EOF
 #!/usr/bin/env bash
 [[ -f "$S_HOME/pueued.started" ]] && exit 0
@@ -426,7 +426,7 @@ _expect "s2_linux_wsl_platform" \
 _expect "s2_tool_resolution" \
   "[OK] starship" "/usr/bin/starship (system)" "[WARN] fish" "[OK] zsh" \
   "[WARN] nu" "[OK] bat" "(batcat)" "[FAIL] chezmoi" "[OK] nix optional (not installed)" "[FAIL] sops" \
-  "[OK] pueue daemon" "started" "[INFO] claude optional (not installed)"
+  "[WARN] pueue daemon" "not running (pueued -d)" "[INFO] claude optional (not installed)"
 _expect "s2_environment_and_state" \
   "[WARN] XDG_CONFIG_HOME" "[WARN] XDG_DATA_HOME" "not absolute: relative/data" \
   "[WARN] PIPX_HOME" "[FAIL] chezmoi" "drifted" "[FAIL] .zshrc" "[OK] dot" \
