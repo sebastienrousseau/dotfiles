@@ -204,4 +204,28 @@ assert_equals "v" "$(cat "$H/elsewhere/vimrc")" "not written through the one tha
 assert_file_not_exists "$H/.backup_meta" "its metadata stays out of the home"
 assert_contains "has no manifest: files the apply created are not known" "$OUT" "and the limit is stated"
 
+# ── Two steps on their own ──────────────────────────────────────────
+# lib CMD...: CMD with the library loaded and one step replaced.
+lib() {
+  RC=0
+  OUT="$(HOME="$H" XDG_DATA_HOME="$H/.local/share" "$REAL_BASH" -c 'set -uo pipefail
+    source "$0/lib/dot/generations.sh"; eval "$1"; shift; "$@"' "$REPO_ROOT" "$@" 2>&1)" || RC=$?
+}
+test_start "no_checksum_is_a_failure_for_a_file_and_a_symlink"
+new_home
+for path in .bashrc .vimrc; do
+  lib : _dot_gen_sum "$H/$path"
+  assert_equals "0 64" "$RC ${#OUT}" "$path has one"
+  lib '_dot_gen_sha256() { return 1; }' _dot_gen_sum "$H/$path"
+  assert_equals "1" "$RC" "$path without a working tool"
+done
+
+test_start "a_file_that_could_not_be_put_back_is_a_failure"
+run "$ROLLBACK" backup
+name="$(basename "$(generations)")"
+lib : dot_gen_restore_file "$name" .bashrc
+assert_equals "0" "$RC" "it can be put back: $OUT"
+lib '_dot_gen_swap() { return 1; }' dot_gen_restore_file "$name" .bashrc
+assert_equals "1" "$RC" "a failed swap counts, though the file there looks right"
+
 echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"

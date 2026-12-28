@@ -116,10 +116,12 @@ assert_true "(( init > 0 && add > init && un > add ))" \
 # bundle fail for every formula it had left.
 test_start "homebrew_is_left_alone_until_its_stage_is_done"
 touch "$WORK/homebrew-running"
-(for _ in {1..100}; do grep -q 'component add rust-analyzer' "$CALLS" 2>/dev/null && break || sleep 0.1; done
+(
+  for _ in {1..100}; do grep -q 'component add rust-analyzer' "$CALLS" 2>/dev/null && break || sleep 0.1; done
   sleep 1.5
   echo "homebrew done" >>"$CALLS"
-  rm "$WORK/homebrew-running") &
+  rm "$WORK/homebrew-running"
+) &
 : >"$CALLS"
 run BREW_HAS_RUSTUP=1 DOTFILES_PROVISION_BESIDE="$WORK/homebrew-running"
 wait

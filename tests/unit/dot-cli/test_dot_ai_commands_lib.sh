@@ -139,6 +139,16 @@ ai _ai_invoke_provider codex "hello"
 called "codex-stdin hello"
 called "codex exec -"
 
+test_start "an_agent_s_failure_is_the_command_s"
+failing() {
+  _ai_exec() { return 7; }
+  _ai_invoke_provider "$1" "hello"
+}
+for t in claude codex copilot agy goose crush amp kimi perplexity continue ollama opencode aider autohand qwen; do
+  ai failing "$t"
+  assert_equals 7 "$RC" "$t"
+done
+
 test_start "an_unsupported_tool_is_rejected_with_rc2"
 ai _ai_invoke_provider nosuchtool "hello"
 assert_equals 2 "$RC" "rc"

@@ -311,6 +311,17 @@ assert_file_contains "$CALLS" "chezmoi apply" "chezmoi re-applies after the chec
 backup_made="$(find "$RESTORE_HOME/.local/share/dotfiles/backups" -maxdepth 1 -name 'backup_*_pre_restore' | wc -l | tr -d ' ')"
 assert_equals "1" "$backup_made" "a backup is taken before restoring"
 
+test_start "restore_from_a_git_ref_does_not_apply_without_a_backup"
+new_restore_home gitnobackup
+mkdir -p "$RESTORE_HOME/.dotfiles/.git" "$RESTORE_HOME/.local/share/dotfiles"
+rm -rf "${RESTORE_HOME:?}/.local/share/dotfiles/backups"
+: >"$RESTORE_HOME/.local/share/dotfiles/backups" # a file: nothing can be saved there
+: >"$CALLS"
+rc="$(restore --git HEAD~1)"
+assert_equals "1" "$rc" "it fails"
+assert_file_contains "$ERR" "restored, but not applied" "and says how far it came"
+assert_output_not_contains "chezmoi apply" "cat '$CALLS'"
+
 test_start "restore_git_dry_run_only_shows_the_diff"
 new_restore_home gitdry
 mkdir -p "$RESTORE_HOME/.dotfiles/.git"
