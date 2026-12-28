@@ -68,9 +68,6 @@ linters:
       - path: ^resources_test\.go$
         source: '^func TestReadResource\b'
         linters: [funlen, gocognit, gocyclo]
-      - path: ^server\.go$
-        source: '^func \((\w+ )?\*Server(\[[^\]]*\])?\) handleRequest\b'
-        linters: [funlen, gocognit, gocyclo]
       - path: ^server_test\.go$
         source: '^func TestResourcesListAndRead\b'
         linters: [funlen, gocognit, gocyclo]
@@ -79,9 +76,6 @@ linters:
         linters: [funlen, gocognit, gocyclo]
       - path: ^server_test\.go$
         source: '^func TestToolsListMatchesTheRegistry\b'
-        linters: [funlen, gocognit, gocyclo]
-      - path: ^tools\.go$
-        source: '^func defaultTools\b'
         linters: [funlen, gocognit, gocyclo]
       - path: ^tools_test\.go$
         source: '^func TestBuildCallResult\b'

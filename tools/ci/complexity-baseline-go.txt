@@ -53,11 +53,9 @@
    8   23   38 defaults/dot_local/share/dot-mcp/jsonrpc_test.go::TestFrameReader
   11   10   28 defaults/dot_local/share/dot-mcp/jsonrpc_test.go::TestFrameWriter
   11    9   28 defaults/dot_local/share/dot-mcp/resources_test.go::TestReadResource
-  12    3   24 defaults/dot_local/share/dot-mcp/server.go::(*Server).handleRequest
   15   20   43 defaults/dot_local/share/dot-mcp/server_test.go::TestResourcesListAndRead
   13   14   39 defaults/dot_local/share/dot-mcp/server_test.go::TestToolsCallRunsTheTool
   11   16   31 defaults/dot_local/share/dot-mcp/server_test.go::TestToolsListMatchesTheRegistry
-   7   12   82 defaults/dot_local/share/dot-mcp/tools.go::defaultTools
   10   23   63 defaults/dot_local/share/dot-mcp/tools_test.go::TestBuildCallResult
   12   16   16 defaults/dot_local/share/dot-mcp/tools_test.go::TestDefaultToolsAreReadOnly
    7   16   16 defaults/dot_local/share/dot-mcp/tools_test.go::TestEveryPatternIsCompiled
