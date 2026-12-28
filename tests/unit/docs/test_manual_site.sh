@@ -14,6 +14,7 @@
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="${REPO_ROOT:-$(cd "$SCRIPT_DIR/../../.." && pwd)}"
 source "$SCRIPT_DIR/../../framework/assertions.sh"
+source "$SCRIPT_DIR/../../framework/config_query.sh"
 
 STYLES="$REPO_ROOT/docs/site/themes/lucid/_layouts/styles.css"
 GEN="$REPO_ROOT/tools/docs/build-manual-site.py"
@@ -67,7 +68,7 @@ assert_equals "$dark_attr" "$dark_media" "explicit dark and system dark use the 
 
 # ── 2. generator ─────────────────────────────────────────────────────────
 python3 "$GEN" prepare "$REPO_ROOT/docs/manual" "$WORK/content" /manual/ >/dev/null
-toc_files="$(grep -cE '^\s+- [0-9A-Z].*\.md$|^\s+- file:' "$REPO_ROOT/docs/manual/_toc.yml")"
+toc_files="$(config_query "$REPO_ROOT/docs/manual/_toc.yml" 'sum(len(s.get("files", [s])) for s in d["sections"])')"
 
 test_start "manual_site_one_page_per_chapter"
 generated="$(find "$WORK/content" -name '*.md' | wc -l | tr -d ' ')"
