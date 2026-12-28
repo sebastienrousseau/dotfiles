@@ -234,6 +234,15 @@ the archives: `sudo apt install ./dotfiles-cli_<ver>_all.deb`, or
 - **Nix**: `nix flake check && nix build .#dot`
 - **Scoop**: `scoop install pkg/scoop/dot.json`
 
+### Pre-built Go helpers
+
+`tools/release/build-go-helpers.sh --version <ver>` builds `dot-ui`,
+`dot-ai-tui`, `dot-mcp` and `dot-policy` for Linux, macOS and Windows on
+amd64 and arm64. A release carries them as
+`dot-helpers-<ver>-<os>-<arch>.tar.gz`, signed and attested. In the Windows
+archives the programs end in `.exe`. On Linux and macOS, `chezmoi apply`
+installs its own platform's archive; nothing installs the Windows ones yet.
+
 If you are packaging for a distribution not listed here, please open
 an issue — a link to your package will be added, and the `pkg/`
 directory is the right place for the recipe to live so it stays in
