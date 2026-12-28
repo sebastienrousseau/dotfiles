@@ -366,7 +366,7 @@ _shim mise <<'EOF'
 #!/usr/bin/env bash
 case "${1:-}" in
   ls) echo "starship 1.20.0" ;;
-  bin-paths) echo "/usr/bin/starship" ;;
+  which) [[ "$2" == starship ]] && echo /usr/bin/starship || exit 1 ;;
 esac
 exit 0
 EOF
@@ -424,7 +424,7 @@ _expect "s2_linux_wsl_platform" \
   "1920x1080" "3 (dpkg)" "Windows Desktop (WSL)" "Windows Terminal" \
   "3 hours, 2 minutes" "[OK] WSL bridge" "[OK] WSL filesystem"
 _expect "s2_tool_resolution" \
-  "[OK] starship" "/usr/bin/starship/starship (system)" "[WARN] fish" "[OK] zsh" \
+  "[OK] starship" "/usr/bin/starship (system)" "[WARN] fish" "[OK] zsh" \
   "[WARN] nu" "[OK] bat" "(batcat)" "[FAIL] chezmoi" "[OK] nix optional (not installed)" "[FAIL] sops" \
   "[OK] pueue daemon" "started" "[INFO] claude optional (not installed)"
 _expect "s2_environment_and_state" \
@@ -478,7 +478,7 @@ _shim mise <<EOF
 #!/usr/bin/env bash
 case "\${1:-}" in
   ls) echo "starship 1.20.0" ;;
-  bin-paths) echo "$S_HOME/.local/share/mise/installs/starship/1.20.0/bin" ;;
+  which) [[ "\$2" == starship ]] && echo "$S_HOME/.local/share/mise/installs/starship/1.20.0/bin/starship" || exit 1 ;;
 esac
 exit 0
 EOF

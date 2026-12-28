@@ -445,6 +445,8 @@ provision_toolchain() {
       error "Provisioning failed (above). Fix it, then re-run: bash \"$SOURCE_DIR/install.sh\" --provision"
     # New tools change what templates render. --force: since the first
     # apply, only vendor installers (a PATH line in .bashrc) changed files.
+    # mise's tools too, or the dot helpers written in Go are not built.
+    export PATH="${MISE_DATA_DIR:-${XDG_DATA_HOME:-$HOME/.local/share}/mise}/shims:$PATH"
     step "Applying the dotfiles with the new toolchain..."
     chezmoi_apply --force
   else
