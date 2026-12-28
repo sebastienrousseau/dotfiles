@@ -68,7 +68,8 @@ if command -v pueue >/dev/null 2>&1; then
         local task_id
         task_id=$(pueue add --print-id -- "$cmd")
         echo "Task $task_id submitted: $cmd"
-        (pueue wait "$task_id" && echo "✅ Task $task_id finished: $cmd") &!
+        # In a subshell of its own, so that no shell reports it as a job.
+        ( (pueue wait "$task_id" && echo "✅ Task $task_id finished: $cmd") &)
     }
 
     # bg-upgrade: Background upgrade of all package managers.

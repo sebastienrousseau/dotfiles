@@ -303,6 +303,14 @@ _deferred_hydration() {
   if command -v direnv &>/dev/null; then
     _cached_eval "direnv-init" direnv hook bash || true
   fi
+
+  # Bash has already read PROMPT_COMMAND for this first prompt, so the hooks
+  # just added to it start at the second: run the two that show here. (What
+  # PROMPT_COMMAND held before, which starship runs too, has its turn anyway.)
+  local hook
+  for hook in _direnv_hook starship_precmd; do
+    ! declare -F "$hook" >/dev/null || STARSHIP_PROMPT_COMMAND="" "$hook"
+  done
 }
 
 # Schedule deferred hydration

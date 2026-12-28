@@ -27,6 +27,9 @@ This file documents all notable changes to this project. The format follows [Kee
 - `dot fleet status` and `dot fleet drift` no longer call a machine clean when chezmoi is missing or fails.
 - A retired mise tool that could not be unregistered is tried again on the next apply.
 - `dot config apply -- <target>` works again.
+- macOS's bash 3.2 no longer prints a syntax error at every start.
+- The first prompt of a new bash is starship's, and direnv has loaded the directory's settings by then. Both used to start at the second prompt.
+- A setup no longer removes Homebrew's rustup while Homebrew is working, which could make every remaining formula fail, or before the new rustup is in place.
 - The mise command in the install guide follows each release.
 
 ### Removed
