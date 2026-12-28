@@ -93,7 +93,8 @@ _dot_help_all() {
   _dot_help_hidden_note
 }
 
-# _dot_domain_help PREFIX: a domain's (or an object's) commands.
+# _dot_domain_help PREFIX: a domain's (or an object's) commands; a domain
+# that has none is run by its name alone.
 _dot_domain_help() {
   local rec key a b c
   _DOT_HIDDEN=0
@@ -104,6 +105,7 @@ _dot_domain_help() {
       cmd) [[ "$key" != "$1 "* ]] || _dot_help_planned_line "$key" "$a" "$c" ;;
     esac
   done <<<"$_DOT_TABLE"
+  [[ "$_DOT_TABLE" == *$'\n'"cmd|$1 "* ]] || printf "  'dot %s' alone runs it; it has no other command.\n" "$1"
   _dot_help_hidden_note
   return 0
 }

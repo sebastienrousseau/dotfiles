@@ -16,3 +16,8 @@
 base = "v0.2.576"
 what = "'attest show' --write now needs a value"
 reason = "it always needed the file to write; the manifest left the value out, so help and completions were wrong"
+
+[[break]]
+base = "v0.2.576"
+what = "schemas/cli/manifest.v1.schema.json: (top level): its conditions (oneOf, allOf, if) changed"
+reason = "a relaxation: a plugin whose entry has fallback = true may declare no command (dot top); every manifest that was valid still is"
