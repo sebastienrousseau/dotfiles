@@ -2,24 +2,6 @@
 # SPDX-License-Identifier: Apache-2.0 OR MIT
 # Copyright (c) 2015-2026 Sebastien Rousseau
 # CD Navigation - Core Functions (cd_with_history, mkcd)
-[[ -n "${_CD_CORE_LOADED:-}" ]] && :
-_CD_CORE_LOADED=1
-
-# Build the ls command based on configuration
-LS_CMD="ls -lh"
-
-if [[ "${SHOW_HIDDEN_FILES}" == "true" ]]; then
-  LS_CMD="${LS_CMD} -a"
-fi
-
-if [[ "${ENABLE_COLOR_OUTPUT}" == "true" && -n "${LS_COLOR_OPT}" ]]; then
-  LS_CMD="${LS_CMD} ${LS_COLOR_OPT}"
-fi
-
-# Only add group directories option if it's supported and enabled
-if [[ "${ENABLE_DIR_GROUPING}" == "true" && -n "${LS_GROUP_DIRS}" ]]; then
-  LS_CMD="${LS_CMD} ${LS_GROUP_DIRS}"
-fi
 
 # _cd_follow_bookmark: when cd_with_history's dest names a bookmark, replace
 # it with the bookmark's directory.

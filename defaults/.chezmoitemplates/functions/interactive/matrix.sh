@@ -144,6 +144,9 @@ _matrix_fallback() {
     local _modes
     _modes="$({ stty -g </dev/tty; } 2>/dev/null)"
     _matrix_cleanup() {
+      # After Ctrl-C bash 3.2 has the terminal back already, and would stop us
+      # for setting its modes.
+      trap '' TTOU
       [[ -z "$_modes" ]] || stty "$_modes" </dev/tty
       printf '\e[?25h'
       tput cnorm 2>/dev/null

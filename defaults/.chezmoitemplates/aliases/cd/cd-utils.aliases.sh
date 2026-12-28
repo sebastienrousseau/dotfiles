@@ -2,8 +2,6 @@
 # SPDX-License-Identifier: Apache-2.0 OR MIT
 # Copyright (c) 2015-2026 Sebastien Rousseau
 # CD Navigation - Utility Functions
-[[ -n "${_CD_UTILS_LOADED:-}" ]] && :
-_CD_UTILS_LOADED=1
 
 # Safely create or modify files
 safe_write_file() {
@@ -49,3 +47,11 @@ count_dir_items() {
 
   echo "$count"
 }
+
+# RESTORE_LAST_DIR=true: a new shell starts in the last directory. Here, in
+# the last of these files to load, because lwd needs the others. Once: not
+# again when the file is sourced a second time, nor in a shell inside this one.
+if [[ "${RESTORE_LAST_DIR:-false}" == "true" && -z "${DOTFILES_INIT_DONE:-}" ]]; then
+  lwd
+  export DOTFILES_INIT_DONE=1
+fi

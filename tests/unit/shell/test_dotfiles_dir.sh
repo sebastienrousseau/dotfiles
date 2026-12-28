@@ -110,9 +110,7 @@ assert_equals "ran scripts/ops/teleport.sh " "$(run "$ALIASES/installer/installe
 
 test_start "cd_aliases_go_to_the_checkout"
 got="$(DOTFILES_DIR="$CHECKOUT" HOME="$WORK/home" bash -c 'source "$1" >/dev/null 2>&1; printf %s "$DOTF_DIR"' _ "$ALIASES/cd/cd-config.aliases.sh")"
-assert_equals "$CHECKOUT" "$got" "DOTF_DIR (cd-config) is the checkout"
-got="$(DOTFILES_DIR="$CHECKOUT" HOME="$WORK/home" bash -c 'source "$1" >/dev/null 2>&1; printf %s "$DOTF_DIR"' _ "$ALIASES/cd/cd.aliases.sh")"
-assert_equals "$CHECKOUT" "$got" "DOTF_DIR (cd) is the checkout"
+assert_equals "$CHECKOUT" "$got" "DOTF_DIR is the checkout"
 
 test_start "lock_configs_found_in_the_checkout"
 assert_equals "ran scripts/security/lock-configs.sh lock" \

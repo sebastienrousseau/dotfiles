@@ -2,8 +2,6 @@
 # SPDX-License-Identifier: Apache-2.0 OR MIT
 # Copyright (c) 2015-2026 Sebastien Rousseau
 # CD Navigation - Help and Documentation
-[[ -n "${_CD_HELP_LOADED:-}" ]] && :
-_CD_HELP_LOADED=1
 
 # Display help information
 cd_aliases_help() {

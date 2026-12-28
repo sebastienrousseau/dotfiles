@@ -5,7 +5,7 @@
 # Loading the eager alias layer (90-ux-aliases.sh) in a new shell must not
 # fork `uname` or rewrite the history file.
 #
-# - cd.aliases.sh, cd-config.aliases.sh and set_default_aliases ran
+# - cd-config.aliases.sh and set_default_aliases ran
 #   `uname` at load; $OSTYPE carries the same answer for free.
 # - set_default_aliases ran `fc -W`, which rewrote the whole history file
 #   from the shell's memory, dropping lines other shells had appended under
