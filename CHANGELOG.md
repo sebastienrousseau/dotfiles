@@ -16,13 +16,14 @@ This file documents all notable changes to this project. The format follows [Kee
 - The `dot` helpers are built for Windows too, on Intel and ARM.
 - The dev container builds on ARM as well, and installs the same versions of mise, starship and zoxide as `install.sh`. `DOTFILES_CONTAINER=0` tells `install.sh` that a container is a machine of yours, so it installs your full profile there.
 - `dot cli new` adds a plugin in Bash, Go or Rust to a checkout, ready to run. It was listed, but answered "not available yet".
+- `proofs/` holds Lean 4 proofs of what `dot` decides, starting with which program each command runs. A check rebuilds them and compares their answers with the real code before a merge.
 - `make test-quick` runs the tests of what you changed. It used to run the whole unit suite.
 
 ### Changed
 
 - The zsh prompt appears at once, and starship, mise and atuin work behind it. After each command they took 185 ms on a current Linux machine and about 100 ms on GitHub's Macs. A command typed before mise has answered waits for it, so it never runs with another directory's tools. `DOTFILES_PROMPT_ASYNC=0` brings the old behaviour back.
 - `dot` does up to 16% less work before it answers.
-- A first setup with `--provision` gives you a working shell within five minutes, whatever your connection. After 150 seconds (`DOTFILES_READY_SECONDS`) it stops waiting, and the rest is installed in the background: closing the terminal does not end it, and `dot doctor` lists what is left and what failed. The prompt, the history and the file tools come first, and Ollama, 1.7 GB, comes last. It used to take a quarter of an hour. A check on fresh Ubuntu and macOS machines fails above 300 seconds, or when anything is still missing at the end.
+- A first setup with `--provision` gives you a working shell within five minutes. After 150 seconds (`DOTFILES_READY_SECONDS`) it stops waiting, and the rest is installed in the background: closing the terminal does not end it, and `dot doctor` lists what is left and what failed. The prompt, the history and the file tools come first, and Ollama, 1.7 GB, comes last. It used to take a quarter of an hour. A check on fresh Ubuntu and macOS machines fails above 300 seconds, or when anything is still missing at the end.
 - A first setup installs fewer tools. Java, Ruby, Zig, Deno, Bun, PowerShell and pandoc are behind `features.extra_runtimes`, the Go development tools behind `go_dev_tools`, and containers, infrastructure and their scanners behind `infra_tools`. A machine that already has them keeps them. imagemagick and ffmpeg are installed only when you want to make themes from your own wallpapers.
 - `install.sh` always uses the chezmoi whose checksum it verifies. It no longer installs gum or adds Charm's apt source.
 - autohand's own install script no longer runs, so it does not add a tracer, another agent or a screen driver. `docs/AI.md` says how to add the driver.
@@ -65,6 +66,9 @@ This file documents all notable changes to this project. The format follows [Kee
 - The first install no longer stops when GitHub lists many releases, and a failed download leaves nothing behind.
 - Logs are kept no longer than `PRIVACY.md` says. The AI gateway's usage log and the drift history grew without a limit, and most machines never cleaned up at all, since only the maintenance job did. `dot config apply` and `dot sync` now do it once a day: 30 days for `dot`'s own logs, 90 (`DOT_AUDIT_RETENTION_DAYS`) for the gateway's usage, the security logs, the drift history and the checkpoints of agent runs. Older ones are deleted.
 - `dot fleet drift history` and `predict` read the checks that found a change. They were written over several lines, which neither could read.
+- Two setups started at the same moment no longer run each script twice; the second follows the first.
+- `dot ui` no longer starts the `dot-ui` helper, which is not that command.
+- Shell completion no longer offers commands that are planned but not built.
 - `dot secret export --shell fish` quotes a value with `'` correctly on macOS.
 - `gbd` skips branches that are checked out in another worktree and works on a detached HEAD. It spares only the current branch and the main one, and no longer every branch whose name contains theirs, so it can delete more than before.
 - The git shortcuts that go to the main branch use `master` in a repository that has no `main`.
