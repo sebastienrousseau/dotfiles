@@ -218,7 +218,9 @@ fi
 # The shipped versions.env pins every tool for both architectures.
 test_start "versions_env_pins_complete"
 missing="$(env -i PATH="$PATH" bash -c '. "$1"
-  for t in STARSHIP ZOXIDE NEOVIM LAZYGIT ATUIN ZELLIJ UV MISE YAZI AICHAT MODS; do
+  tags="$(sed -n "s/_TAG=.*//p" "$1")"
+  [[ "$tags" == *NEOVIM*MISE*AICHAT* ]] || printf "tags "
+  for t in $tags; do
     for a in X86_64 AARCH64; do
       v="${t}_SHA256_$a"
       [[ "${!v:-}" =~ ^[0-9a-f]{64}$ ]] || printf "%s " "$v"
