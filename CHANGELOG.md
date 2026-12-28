@@ -73,6 +73,7 @@ This file documents all notable changes to this project. The format follows [Kee
 
 ### Fixed
 
+- On Alpine Linux, old log entries are pruned after their promised time, and `dot doctor report show` works. Its `date` did not understand how `dot` asked for "7 days ago", so nothing was ever removed.
 - `dot security dns apply` encrypts DNS on Linux. It called a `resolvectl` command that does not exist. It now sets DNS over TLS in `systemd-resolved`, which stays after a restart.
 - `dot system settings apply` keeps all it sets for the next boot. It left out the swappiness and the TCP buffers, and kept the wrong cache pressure for servers.
 - The security score no longer counts `ufw` as on when it is only installed.

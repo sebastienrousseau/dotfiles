@@ -110,6 +110,32 @@ for bad in 9x x9; do
   assert_equals "64 1" "$? $(lines "$S/security/audit-bypass.log")" "'$bad' is a usage error"
 done
 
+test_start "every_kind_of_date_can_say_when"
+real_date="$(type -P date)"
+# date_like KIND: the cutoff of 7 days, with a date that knows only what KIND's
+# does. All of them answer for the same second.
+date_like() (
+  date() {
+    case "$1:$KIND:$*" in
+      +%s:*) echo 1700000000 ;;
+      *:bsd:*\ -v-7d\ *) echo 2023-11-07T22:13:20Z ;;
+      *:busybox:*\ -d\ @1699395200\ *) echo 2023-11-07T22:13:20Z ;;
+      *:gnu:*\ -d\ *) "$real_date" "$@" ;;
+      *) echo "date: invalid" >&2 && return 1 ;;
+    esac
+  }
+  KIND="$1"
+  source "$REPO_ROOT/lib/dot/log.sh"
+  _dot_log_cutoff "${2:-7}"
+)
+kinds="bsd busybox"
+! date --version >/dev/null 2>&1 || kinds+=" gnu"
+for kind in $kinds; do
+  assert_equals "2023-11-07T22:13:20Z" "$(date_like "$kind" 2>&1)" "$kind"
+done
+date_like none >/dev/null 2>&1
+assert_equals "1" "$?" "one that can do neither fails, and nothing is pruned"
+
 test_start "a_machine_that_keeps_nothing_yet"
 rm -rf "${S:?}"
 bash "$ROTATE"

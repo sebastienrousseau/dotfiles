@@ -350,7 +350,7 @@ _doctor_pre_push_audit_bypass_log() {
   if [[ -s "$bypass_log" ]]; then
     # Count entries in the last 7 days (timestamps are ISO-8601 UTC).
     seven_days_ago=$(date -u -v-7d +%Y-%m-%dT00:00:00Z 2>/dev/null ||
-      date -u -d '7 days ago' +%Y-%m-%dT00:00:00Z 2>/dev/null ||
+      date -u -d "@$(($(date +%s) - 7 * 86400))" +%Y-%m-%dT00:00:00Z 2>/dev/null ||
       echo "1970-01-01T00:00:00Z")
     recent=$(awk -v cutoff="$seven_days_ago" '$1 >= cutoff' "$bypass_log" | wc -l | tr -d ' ')
     if ((recent > 0)); then

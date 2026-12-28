@@ -223,10 +223,12 @@ _dot_log_restore() {
   mv -f "$2" "$1"
 }
 
-# _dot_log_cutoff DAYS: the time DAYS ago, as the logs write it.
+# _dot_log_cutoff DAYS: the time DAYS ago, as the logs write it. BSD date has
+# -v; GNU and busybox (Alpine) read "@SECONDS", and busybox no "7 days ago".
 _dot_log_cutoff() {
   [[ "$1" =~ ^[0-9]+$ ]] || return 64
-  date -u -d "-$1 days" +%Y-%m-%dT%H:%M:%SZ 2>/dev/null || date -u -v"-${1}d" +%Y-%m-%dT%H:%M:%SZ 2>/dev/null || {
+  date -u -v"-${1}d" +%Y-%m-%dT%H:%M:%SZ 2>/dev/null ||
+    date -u -d "@$(($(date +%s) - 86400 * 10#$1))" +%Y-%m-%dT%H:%M:%SZ 2>/dev/null || {
     echo "dot log: this date understands neither -d nor -v; the logs were not pruned" >&2
     return 1
   }
