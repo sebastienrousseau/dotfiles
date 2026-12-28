@@ -18,6 +18,7 @@
 #   info <name>    Print full metadata for a module
 #   install <name> Verify and preview a module; --yes applies it.
 #   verify [name]  Check installed modules against what was published.
+#   command <word> Print the checked program a module brings, for `dot <word>`.
 #   url            Show the active registry URL
 #   set-url <u>    Override the registry URL (writes to user config)
 #
@@ -52,6 +53,8 @@ source "$SCRIPT_DIR/registry/registry-trust.sh"
 source "$SCRIPT_DIR/registry/registry-module.sh"
 # shellcheck source=registry/registry-verify.sh disable=SC1091
 source "$SCRIPT_DIR/registry/registry-verify.sh"
+# shellcheck source=registry/registry-run.sh disable=SC1091
+source "$SCRIPT_DIR/registry/registry-run.sh"
 
 _registry_default_url() {
   printf '%s\n' "https://doc.dotfiles.io/registry.json"
@@ -174,7 +177,8 @@ _registry_curl() {
 }
 
 ## _registry_accept <download> <signature> <url> <cache-file>
-## Verify, validate and rollback-check a downloaded index, then cache it.
+## Verify, validate and rollback-check a downloaded index, then cache it with
+## its signature.
 _registry_accept() {
   local tmp="$1" sig="$2" url="$3" cache_file="$4" key
   key="$(_registry_cache_key "$url")"
@@ -185,6 +189,8 @@ _registry_accept() {
   fi
   _registry_check_rollback "$tmp" "$key" || return $?
   mv "$tmp" "$cache_file" || return $?
+  rm -f "$cache_file.minisig"
+  [[ ! -s "$sig" ]] || mv "$sig" "$cache_file.minisig" || return $?
   _registry_record_floor "$cache_file" "$key"
 }
 
@@ -316,14 +322,17 @@ _registry_module_metadata() {
 }
 
 ## _registry_commit <metadata> <module root> <destination> <tmp> — move the
-## previewed module into place, apply it and record it.
+## previewed module into place, apply it, record it and keep its proof.
 _registry_commit() {
-  local metadata="$1" module_root="$2" destination="$3" tmp="$4"
+  local metadata="$1" module_root="$2" destination="$3" tmp="$4" words
   mkdir -p "$(dirname "$destination")" || return $?
   rm -rf "$destination" || return $?
   mv "$module_root" "$destination" || return $?
   _registry_apply "$destination" "$tmp" || return $?
   _registry_installed_record "$metadata" "$destination" >"$(dirname "$destination")/installed.json"
+  _registry_keep_proof "$tmp/module.tar.gz" "$(dirname "$destination")" || return $?
+  words="$(_registry_module_words "$destination" | paste -sd ' ' -)"
+  [[ -z "$words" ]] || ui_info "New in dot" "dot ${words// /, dot }"
 }
 
 _registry_install() (
@@ -536,7 +545,7 @@ cmd_registry() {
     search) _registry_search "$@" ;;
     info) _registry_info "$@" ;;
     install) _registry_install_args "$@" ;;
-    installed | verify) "_registry_$subcommand" "$@" ;;
+    installed | verify | command) "_registry_$subcommand" "$@" ;;
     --help | -h | help) _registry_help ;;
     *)
       ui_err "Unknown subcommand" "$subcommand"

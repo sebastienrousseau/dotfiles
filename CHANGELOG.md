@@ -6,6 +6,8 @@ This file documents all notable changes to this project. The format follows [Kee
 
 ### Added
 
+- Anyone can add a command to `dot` without changing dot. A module that installs `dot-<word>` answers as `dot <word>`. Its signature, archive and files are checked before every run, and it does not run if anything changed.
+- The comparison between systems now includes Windows Subsystem for Linux.
 - `dot doctor rollback` undoes any full apply, whichever command ran it: the files it changed, their modes and symlinks come back, the ones it created go, and each is checked. Packages and `run_` scripts are not undone. An apply stops when it cannot save what it is about to change.
 - `--sandbox` on `dot ai run`, `dot ai start` and `dot agent run` keeps an agent to its workspace, away from your credentials (bubblewrap on Linux, sandbox-exec on macOS); `--no-network` cuts the network. It is off unless you choose it.
 - `dot fleet posture` reports six controls of a machine as pass, fail or unknown, signed with your git SSH key, and verifies such a report.

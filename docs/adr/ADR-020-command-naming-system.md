@@ -248,18 +248,20 @@ runs each command (`legacy`, on the domain and on each command).
   after chezmoi; the ai plugin's on-apply hook lists the roster's tools
   and offers to install the missing ones, which `chezmoi-apply.sh` did
   itself from its own list before P2.2.
-- Only the bundled plugins' fragments are merged. User plugin
-  directories (`$XDG_DATA_HOME/dot/plugins/`) are not read: they come
-  with P2.3, and only through ADR-016's trust path (an explicit, signed
-  registry entry). Merging a user-writable directory into dispatch before
+- Only the bundled plugins' fragments are merged. No user plugin
+  directory is read. Merging a user-writable directory into dispatch before
   then would let any process running as the user change what a
   `dot ...` command runs.
-  Dispatch is closed too. For a word that is not in the table, the user
-  commands from before plugins
+  Dispatch is closed too. A word that is not in the table runs the
+  command of a module that `dot cli install` put there, through ADR-016's
+  trust path: the signed index, the archive's SHA-256 and the installed
+  files are checked before each run
+  (`plugins/cli/libexec/registry/registry-run.sh`, since 0.2.577). The
+  user commands from before plugins
   (`${XDG_CONFIG_HOME:-~/.config}/dotfiles/commands/<name>.sh`, then
   `dot-<name>` beside `bin/dot` or on `PATH`) run only with
   `DOT_ALLOW_PATH_PLUGINS=1`, with a deprecation warning
-  (`_dot_user_command` in `lib/dot/names.sh`). Without it, `dot` names
+  (`_dot_user_command` in `lib/dot/user-commands.sh`). Without it, `dot` names
   the file it found and the word is unknown (exit 127). A word that is
   not a plain lowercase name never reaches either.
 - `-V` prints the version and `-v` sets `DOT_VERBOSE=1`. Until 0.2.538,

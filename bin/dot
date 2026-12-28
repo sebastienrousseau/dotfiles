@@ -486,8 +486,8 @@ _dot_run() {
     manual | patterns | system) _dispatch_args "$route" "$@" ;;
     help) show_help "$@" ;;
     version) show_version "$@" ;;
-    # A word the table does not know: the deprecated user commands
-    # (lib/dot/names.sh _dot_user_command), else unknown.
+    # A word the table does not know: an installed module's command, or the
+    # deprecated user commands (lib/dot/user-commands.sh), else unknown.
     *)
       _dot_user_command "$COMMAND" "$@"
       _dot_unknown "$COMMAND" "$@"

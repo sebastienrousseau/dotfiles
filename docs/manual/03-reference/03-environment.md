@@ -31,7 +31,7 @@ Variables you can set in your shell to change behaviour.
 | `DOT_AUDIT_RETENTION_DAYS` | `90` | The same for the AI gateway's usage log, the security logs, the drift history and agent checkpoints ([PRIVACY.md](../../../PRIVACY.md)) |
 | `DOT_LOG_DOMAIN` | the command's domain | Which domain's log a command writes to; bin/dot sets it, and a plugin's `DOT_DOMAIN` stands in when it is unset |
 | `DOT_LOCK_WAIT` | `0` | Seconds a write or destructive command waits for another `dot` command in the same domain to release its lock before exiting 75 (ADR-020 N17) |
-| `DOT_ALLOW_PATH_PLUGINS` | unset | `1` lets a word `dot` does not know run `~/.config/dotfiles/commands/<word>.sh`, or `dot-<word>` beside `bin/dot` or on `PATH`, with a deprecation warning. Off, `dot` names the file and the word is unknown (exit 127). Deprecated: user plugins come with the signed trust path (ADR-016) |
+| `DOT_ALLOW_PATH_PLUGINS` | unset | `1` lets a word `dot` does not know run `~/.config/dotfiles/commands/<word>.sh`, or `dot-<word>` beside `bin/dot` or on `PATH`, with a deprecation warning. Off, `dot` names the file and the word is unknown (exit 127). Deprecated: a module installed with `dot cli install` can add a word, with its signature checked ([registry](../../operations/REGISTRY.md#adding-a-command)) |
 | `EDITOR` | `nvim` | Editor used by `dot edit` and `sops` |
 | `PAGER` | `less` | Pager used by `dot help --manual text` |
 

@@ -78,6 +78,12 @@ Optional keys: `repo` (HTTPS project URL), `tags` (lower-case array), `maintaine
 4. The maintainer re-signs the index offline (`minisign -Sm docs/registry.json -s <offline key>`) and commits `docs/registry.json.minisig`. CI (`tools/ci/check-registry.sh`) fails when the committed signature does not match the index.
 5. Once merged, the GitHub Pages workflow re-deploys the registry; `dot cli list --available` picks it up within 6 hours (or immediately if the consumer purges the cache).
 
+### Adding a command
+
+A module that installs `~/.local/bin/dot-<word>` (in the archive, `dot_local/bin/executable_dot-<word>`) adds `dot <word>`. Nothing in this repository changes for it. The program gets the words after its own, and its exit status is `dot`'s. It can be a script or a compiled program, in any language, and can read files the module puts elsewhere, such as `~/.local/share/<word>/`. A word is lower-case letters, digits, `-` and `_`; a word `dot` already has always stays `dot`'s.
+
+To try one before it is published, name it in an index of your own and set `DOTFILES_REGISTRY_URL=file:///path/index.json` and `DOTFILES_REGISTRY_UNSIGNED=1`, both to install it and to run it. `dot` warns each time.
+
 ### This repository's modules
 
 A module of this repository's own is a directory `registry/modules/<name>/` with a `module.json` (`name`, `version`, `description`, and optionally `repo`, `tags`, `maintainer`, `license`) and a `files/` tree. `tools/registry/build_modules.py` builds each into `docs/registry/modules/<name>-<version>.tar.gz`, reproducibly (sorted entries, fixed times, owners and modes, no gzip timestamp), and writes its entry into `docs/registry.json`, pinned to that digest. The site serves the archives beside the index, at `https://doc.dotfiles.io/registry/modules/`, so they go live with it. `--check` fails when the index or a committed archive is not what a build writes, and `tools/ci/check-registry.sh` runs it. A change to a module's files therefore needs a new `version`, a build, and the index re-signed (step 4); keep the older archives, since a cached index may still name them.
@@ -91,13 +97,14 @@ A module of this repository's own is a directory `registry/modules/<name>/` with
 3. Verify the archive against the registry's SHA-256 digest.
 4. Reject absolute paths, parent traversal, symbolic links, hard links and every chezmoi-active name before extraction.
 5. Preview without chezmoi: the archive listing, then `diff -u` against each file that already exists in `$HOME`.
-6. With `--yes`, persist it at `${XDG_DATA_HOME:-~/.local/share}/dotfiles/modules/<name>/<version>` and apply that exact verified source with `chezmoi apply --config /dev/null --config-format toml` and a throwaway persistent state and cache, so your chezmoi config, hooks, data and script history are never involved. `installed.json` records every target path the module wrote.
+6. With `--yes`, persist it at `${XDG_DATA_HOME:-~/.local/share}/dotfiles/modules/<name>/<version>` and apply that exact verified source with `chezmoi apply --config /dev/null --config-format toml` and a throwaway persistent state and cache, so your chezmoi config, hooks, data and script history are never involved. `installed.json` records every target path the module wrote, and `proof/` keeps the archive, the index and its signature, which the module's commands are checked against.
 
 `dot cli verify [<name>]` checks what is installed, one module or all: it fetches the archive the signed index names, checks its SHA-256, and compares it with the kept copy and with the files in `$HOME`. It names every file that differs and exits 1. For a version the index no longer lists, it checks against `installed.json`, which is not signed, and says so.
 
 ## Security model
 
-- Modules never execute: only plain files are accepted, and they are written with your user privileges. Review the preview and publisher before passing `--yes`.
+- Installing runs nothing: only plain files are accepted, and they are written with your user privileges. Review the preview and publisher before passing `--yes`.
+- A module's command runs when you type it, never by itself. Before every run, without the network, `dot` checks the index's signature, the archive's SHA-256 against that index, and that the module's files (but for `~/.config`, which is yours to edit) are still the archive's. If anything differs it does not run, and `dot` says what.
 - The SHA-256 pin binds installation to the reviewed archive bytes, even if the hosting release later changes.
 - The index is signed with an offline minisign key; its public half is `security/registry.pub`. HTTPS adds transport confidentiality, not trust.
 - Rollback: the newest `updated` timestamp ever accepted per registry URL is kept under `${XDG_STATE_HOME:-~/.local/state}/dot/cli/registry/`, and an older (or undated) index is refused.

@@ -51,10 +51,11 @@ done
 
 # The other required gate, over every system the CLI is compared on.
 CROSS="$(workflow_run "$WORKFLOWS/cross-platform-test.yml" gate "Verify cross-platform results")"
-cross() { # RECORD CONTAINER COMPARE
+cross() { # RECORD CONTAINER COMPARE [WSL]
   local script="${CROSS//'${{ needs.cli-differential-record.result }}'/$1}"
   script="${script//'${{ needs.cli-differential-container.result }}'/$2}"
   script="${script//'${{ needs.cli-differential-compare.result }}'/$3}"
+  script="${script//'${{ needs.cli-differential-wsl.result }}'/${4:-success}}"
   RC=0
   OUT="$(bash -c "$(sed 's/\${{ needs\.[a-z-]*\.result }}/success/g' <<<"$script")" 2>&1)" || RC=$?
 }
@@ -67,9 +68,11 @@ cross success success failure
 assert_equals "1" "$RC" "a difference"
 cross failure success skipped
 assert_equals "1" "$RC" "a system that gave no answers, so that nothing was compared"
-assert_contains "failure success skipped" "$OUT" "and it says which"
+assert_contains "failure success success skipped" "$OUT" "and it says which"
 cross success cancelled skipped
 assert_equals "1" "$RC" "a container that never finished"
+cross success success skipped failure
+assert_equals "1" "$RC" "a WSL that gave no answers"
 
 echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"
 [[ "$TESTS_FAILED" -eq 0 ]]
