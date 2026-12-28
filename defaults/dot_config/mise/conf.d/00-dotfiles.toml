@@ -163,16 +163,17 @@ uv = "0.13.14"
 # `npm:opencode-ai` is a redundant duplicate using the broken npm optional-dep
 # wrapper pattern — do not reintroduce it.
 opencode = "1.19.6"
-# mise's embedded aube runs no lifecycle scripts unless allow_builds names the
-# package, and refuses packages under 1000 weekly downloads. autohand's
-# postinstall makes node-pty's spawn-helper executable (without it the
-# terminal helper fails), and it is below the threshold: both grants are
-# scoped to autohand-cli alone.
+# mise's embedded aube refuses packages under 1000 weekly downloads, and runs no
+# package's own install scripts unless allow_builds names it: none is. Of
+# autohand's five, the two that repair its dependencies run here (without
+# node-pty's executable helper its terminal fails). The others download an 80 MB
+# tracer, another agent (Zit) and a driver for the screen, and ask macOS for
+# permission to use it (`autohand computer install` adds that one).
 # stdout-update 4.1.2 (2026-12-22) was published by hand, without the
 # provenance 4.1.1 had, so mise's trust policy refuses it. Reviewed
 # 2026-12-24: same maintainer, code identical to 4.1.1, only package.json
 # paths differ. Drop the exclusion once autohand resolves another version.
-"npm:autohand-cli" = { version = "0.9.14", allow_low_downloads = true, allow_builds = ["autohand-cli"], trust_policy_excludes = ["stdout-update@4.1.2"] }
+"npm:autohand-cli" = { version = "0.9.14", allow_low_downloads = true, postinstall = "cd $MISE_TOOL_INSTALL_PATH/node_modules/autohand-cli/scripts && node ensure-node-pty-helper-permissions.mjs && node ensure-ink-cursor-intent.mjs", trust_policy_excludes = ["stdout-update@4.1.2"] }
 "npm:@qwen-code/qwen-code" = "0.29.9"
 "npm:@continuedev/cli" = "1.5.47"
 # Every tool `dot ai` installs through mise is pinned here, under the key the
@@ -220,12 +221,6 @@ fastfetch = { version = "latest", os = ["macos"] }
 [env]
 # Environment variables to set
 MISE_EXPERIMENTAL = "1"
-# autohand's postinstall also downloads an 80 MB tracer, another agent (Zit) and
-# a driver that controls the screen, and asks macOS for permission to use it.
-# Not by default: set one to 0 and reinstall autohand to have it (docs/AI.md).
-AUTOHAND_SKIP_COMPUTER_CONTROL_INSTALL = "{{ get_env(name='AUTOHAND_SKIP_COMPUTER_CONTROL_INSTALL', default='1') }}"
-AUTOHAND_SKIP_ZIT_INSTALL = "{{ get_env(name='AUTOHAND_SKIP_ZIT_INSTALL', default='1') }}"
-AUTOHAND_SKIP_AHTRACES_INSTALL = "{{ get_env(name='AUTOHAND_SKIP_AHTRACES_INSTALL', default='1') }}"
 # Authentication is deliberately task-scoped. Do not export a GitHub token
 # from this global workstation config: every process launched under mise would
 # inherit it, including untrusted build and test commands. GitHub-aware tools

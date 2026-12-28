@@ -180,7 +180,7 @@ These tools are not installed for you. Install what you want with `dot ai instal
 - **Coding (interactive)** — focused pair-programming assistants:
   - `aider` — Git-aware AI pair programmer
   - `opencode` — open-source terminal coding agent
-  - `autohand` — autonomous multi-file coding agent. Its screen-control driver, tracer and bundled Zit agent are left out; to add the driver: `AUTOHAND_SKIP_COMPUTER_CONTROL_INSTALL=0 mise install --force npm:autohand-cli`
+  - `autohand` — autonomous multi-file coding agent. Its screen-control driver, tracer and bundled Zit agent are left out; `autohand computer install` adds the driver
   - `qwen` — Alibaba Qwen coding assistant
 
 - **General (prompt-based)** — quick prompt/shell helpers:

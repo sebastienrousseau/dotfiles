@@ -184,16 +184,8 @@ get_cmd_path() {
   local cmd="$1"
   if command -v "$cmd" &>/dev/null; then
     command -v "$cmd"
-  elif command -v mise &>/dev/null; then
-    local bin_path
-    bin_path=$(mise bin-paths 2>/dev/null | grep -E "/$cmd(/|$)" | head -n 1)
-    if [ -n "$bin_path" ]; then
-      echo "$bin_path/$cmd"
-    else
-      echo "$cmd"
-    fi
   else
-    echo "$cmd"
+    mise which "$cmd" 2>/dev/null || echo "$cmd"
   fi
 }
 

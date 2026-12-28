@@ -83,6 +83,18 @@ run_install "$PROV_CASE" --provision
 assert_equals "0" "$?" "install.sh --provision succeeds"
 assert_file_exists "$PROV_CASE/home/provisioned" "the provisioning script ran"
 
+# What mise installed is on PATH for the apply that follows: the dot helpers
+# are built then, with its go.
+test_start "the_apply_after_provisioning_sees_mise_s_tools"
+prov_case prov-path
+mkdir -p "$PROV_CASE/home/.local/share/mise/shims"
+stub "$PROV_CASE/home/.local/share/mise/shims" newtool 'exit 0'
+stub "$PROV_CASE/bin" chezmoi '[[ "$1" != apply ]] || echo "newtool=$(command -v newtool)" >>"$TMP_LOG"; exit 0'
+run_install "$PROV_CASE" --provision
+assert_equals "newtool=|newtool=$PROV_CASE/home/.local/share/mise/shims/newtool" \
+  "$(grep '^newtool=' "$PROV_CASE/log" | paste -sd'|' -)" "not the first apply, but the one after provisioning"
+PROV_CASE="$WORK/prov"
+
 # A second --provision skips the unchanged script; --all reruns it.
 test_start "provision_reruns_only_changed_scripts_unless_all"
 run_install "$PROV_CASE" --provision
