@@ -41,15 +41,16 @@ if ! valid_port "$PORT"; then
   exit 1
 fi
 
-# Find process using the port
+# find_pid: the processes that listen on the port. One that is only connected
+# to it (a browser on localhost:3000) is not one of them.
 find_pid() {
+  # A lookup that finds nothing may exit 1; no process is an answer.
   if command -v lsof >/dev/null 2>&1; then
-    # lsof exits 1 when nothing uses the port.
-    lsof -ti ":$PORT" 2>/dev/null || true
+    lsof -nP -ti "TCP:$PORT" -sTCP:LISTEN 2>/dev/null || true
   elif command -v ss >/dev/null 2>&1; then
-    ss -tlnp "sport = :$PORT" 2>/dev/null | awk 'NR>1 {match($0, /pid=([0-9]+)/, a); print a[1]}'
+    ss -tlnp "sport = :$PORT" 2>/dev/null | grep -o 'pid=[0-9]*' | cut -d= -f2 | sort -un || true
   elif command -v netstat >/dev/null 2>&1; then
-    netstat -tlnp 2>/dev/null | awk -v port=":$PORT" '$4 ~ port {split($7, a, "/"); print a[1]}'
+    netstat -tlnp 2>/dev/null | awk -v port=":$PORT\$" '$4 ~ port && $7 ~ /^[0-9]/ {split($7, a, "/"); print a[1]}' | sort -un || true
   else
     echo "Error: No supported tool found (lsof, ss, or netstat required)" >&2
     exit 1
@@ -60,7 +61,7 @@ show_processes() {
   local pid
   echo "Found process(es) on port $PORT:"
   for pid in $PIDS; do
-    ps -p "$pid" -o pid,comm,args --no-headers 2>/dev/null || echo "  PID: $pid"
+    ps -p "$pid" -o pid= -o args= 2>/dev/null || echo "  PID: $pid"
   done
 }
 

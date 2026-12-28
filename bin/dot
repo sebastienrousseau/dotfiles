@@ -232,7 +232,7 @@ show_version() {
 _dot_data() {
   local line
   if [[ ! -f "${_DOT_SRC:-.}/lib/dot/data/$1" ]]; then
-    [[ "$1" != routes.txt ]] || printf '%s\n' 'help|help' '--help|help' '-h|help' 'version|version'
+    [[ "$1" != routes.txt ]] || printf '%s\n' 'help|help' '--help|help' '-h|help' 'version|version' 2>/dev/null || true
     return 0
   fi
   while IFS= read -r line || [[ -n "$line" ]]; do
