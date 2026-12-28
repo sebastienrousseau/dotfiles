@@ -21,31 +21,15 @@
   13   29   29 core/transaction/abandoned_test.go::TestDiscardAbandonedPrepareBoundaries
   23   48   77 core/transaction/abandoned_test.go::TestDiscardAbandonedPreservesRecoveryAndUnknownEvidence
   11   21   41 core/transaction/abandoned_test.go::TestDiscardAbandonedProcessCrash
-  17   28   56 core/transaction/effects.go::(*Engine).ApplyEffects
-  15   20   37 core/transaction/effects.go::effectLedger
-  14   15   37 core/transaction/effects.go::recordEffect
   21   49   58 core/transaction/effects_test.go::TestEffectPolicyAndLedgerTamper
   23   21   55 core/transaction/effects_test.go::TestEffectsRetryAndArchiveGate
-  16   21   49 core/transaction/engine.go::(*Engine).Commit
-  28   37   82 core/transaction/engine.go::(*Engine).Prepare
-  15   17   40 core/transaction/engine.go::(*Engine).Recover
-  14   16   39 core/transaction/engine.go::(*Engine).Status
-  11   13   37 core/transaction/engine.go::(*Engine).record
-  11    9   37 core/transaction/engine.go::Open
-  14   18   43 core/transaction/engine.go::load
-  24   21   31 core/transaction/engine.go::validate
   12   15   33 core/transaction/engine_test.go::TestConflictAndTamper
    9   25   36 core/transaction/engine_test.go::TestCrashBoundaries
    9   22   25 core/transaction/engine_test.go::TestModePolicy
-  14    7   23 core/transaction/fs_unix.go::read
-  44   53  108 core/transaction/lifecycle.go::(*Engine).Archive
-  11   14   34 core/transaction/lifecycle.go::(*Engine).DiscardAbandoned
-  18   23   35 core/transaction/lifecycle.go::(*Engine).terminal
   12   48   38 core/transaction/lifecycle_test.go::TestArchiveCrashBoundaries
   17   41   44 core/transaction/lifecycle_test.go::TestArchiveGenerations
   20   29   46 core/transaction/lifecycle_test.go::TestArchiveRefusals
   12   26   31 core/transaction/lifecycle_test.go::TestInterruptedArchiveConflicts
-  25   52   84 core/transaction/types.go::Canonical
   11    9   35 defaults/dot_local/share/dot-ai-tui/control.go::(model).renderEcosystemControlCentre
   13   15   45 defaults/dot_local/share/dot-ai-tui/cov_test.go::TestCoverageGaps
   11    9   23 defaults/dot_local/share/dot-ai-tui/cov_test.go::TestModelPicker

@@ -43,10 +43,10 @@ func TestArchiveRefusalReasons(t *testing.T) {
 		{"history overfull", "DOT_E_POLICY: directory entry limit", func(t *testing.T, e *Engine, _ string) {
 			fillHistory(t, e, MaxHistory+1)
 		}},
-		{"stage in both places", "DOT_E_RECOVERY_REQUIRED: ambiguous stage state", func(t *testing.T, e *Engine, _ string) {
-			must(t, e.Root.Mkdir(".dot-txn/stage", 0700))
-			overwrite(t, e, ".dot-txn/stage/hello.txt", "new\n")
-			overwrite(t, e, ".dot-txn/stage/welcome.txt", "welcome\n")
+		{"stage in both places", "DOT_E_RECOVERY_REQUIRED: ambiguous stage state", retainStage},
+		{"stage in both places on resume", "DOT_E_RECOVERY_REQUIRED: ambiguous stage state", func(t *testing.T, e *Engine, id string) {
+			retainStage(t, e, id)
+			overwrite(t, e, ".dot-archive", `{"plan_id":"`+id+`","stage":true}`)
 		}},
 		{"other archive", "DOT_E_CONFLICT: different archive in progress", func(t *testing.T, e *Engine, _ string) {
 			overwrite(t, e, ".dot-archive", `{"plan_id":"`+strings.Repeat("a", 64)+`","stage":true}`)
@@ -64,6 +64,14 @@ func TestArchiveRefusalReasons(t *testing.T) {
 			}
 		})
 	}
+}
+
+// retainStage puts a second copy of the stage where the archive moves it.
+func retainStage(t *testing.T, e *Engine, _ string) {
+	t.Helper()
+	must(t, e.Root.Mkdir(".dot-txn/stage", 0700))
+	overwrite(t, e, ".dot-txn/stage/hello.txt", "new\n")
+	overwrite(t, e, ".dot-txn/stage/welcome.txt", "welcome\n")
 }
 
 func fillHistory(t *testing.T, e *Engine, n int) {

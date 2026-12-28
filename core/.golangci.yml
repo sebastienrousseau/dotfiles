@@ -105,44 +105,11 @@ linters:
       - path: ^transaction/abandoned_test\.go$
         source: '^func TestDiscardAbandonedProcessCrash\b'
         linters: [funlen, gocognit, gocyclo]
-      - path: ^transaction/effects\.go$
-        source: '^func \((\w+ )?\*Engine(\[[^\]]*\])?\) ApplyEffects\b'
-        linters: [funlen, gocognit, gocyclo]
-      - path: ^transaction/effects\.go$
-        source: '^func effectLedger\b'
-        linters: [funlen, gocognit, gocyclo]
-      - path: ^transaction/effects\.go$
-        source: '^func recordEffect\b'
-        linters: [funlen, gocognit, gocyclo]
       - path: ^transaction/effects_test\.go$
         source: '^func TestEffectPolicyAndLedgerTamper\b'
         linters: [funlen, gocognit, gocyclo]
       - path: ^transaction/effects_test\.go$
         source: '^func TestEffectsRetryAndArchiveGate\b'
-        linters: [funlen, gocognit, gocyclo]
-      - path: ^transaction/engine\.go$
-        source: '^func \((\w+ )?\*Engine(\[[^\]]*\])?\) Commit\b'
-        linters: [funlen, gocognit, gocyclo]
-      - path: ^transaction/engine\.go$
-        source: '^func \((\w+ )?\*Engine(\[[^\]]*\])?\) Prepare\b'
-        linters: [funlen, gocognit, gocyclo]
-      - path: ^transaction/engine\.go$
-        source: '^func \((\w+ )?\*Engine(\[[^\]]*\])?\) Recover\b'
-        linters: [funlen, gocognit, gocyclo]
-      - path: ^transaction/engine\.go$
-        source: '^func \((\w+ )?\*Engine(\[[^\]]*\])?\) Status\b'
-        linters: [funlen, gocognit, gocyclo]
-      - path: ^transaction/engine\.go$
-        source: '^func \((\w+ )?\*Engine(\[[^\]]*\])?\) record\b'
-        linters: [funlen, gocognit, gocyclo]
-      - path: ^transaction/engine\.go$
-        source: '^func Open\b'
-        linters: [funlen, gocognit, gocyclo]
-      - path: ^transaction/engine\.go$
-        source: '^func load\b'
-        linters: [funlen, gocognit, gocyclo]
-      - path: ^transaction/engine\.go$
-        source: '^func validate\b'
         linters: [funlen, gocognit, gocyclo]
       - path: ^transaction/engine_test\.go$
         source: '^func TestConflictAndTamper\b'
@@ -152,18 +119,6 @@ linters:
         linters: [funlen, gocognit, gocyclo]
       - path: ^transaction/engine_test\.go$
         source: '^func TestModePolicy\b'
-        linters: [funlen, gocognit, gocyclo]
-      - path: ^transaction/fs_unix\.go$
-        source: '^func read\b'
-        linters: [funlen, gocognit, gocyclo]
-      - path: ^transaction/lifecycle\.go$
-        source: '^func \((\w+ )?\*Engine(\[[^\]]*\])?\) Archive\b'
-        linters: [funlen, gocognit, gocyclo]
-      - path: ^transaction/lifecycle\.go$
-        source: '^func \((\w+ )?\*Engine(\[[^\]]*\])?\) DiscardAbandoned\b'
-        linters: [funlen, gocognit, gocyclo]
-      - path: ^transaction/lifecycle\.go$
-        source: '^func \((\w+ )?\*Engine(\[[^\]]*\])?\) terminal\b'
         linters: [funlen, gocognit, gocyclo]
       - path: ^transaction/lifecycle_test\.go$
         source: '^func TestArchiveCrashBoundaries\b'
@@ -176,9 +131,6 @@ linters:
         linters: [funlen, gocognit, gocyclo]
       - path: ^transaction/lifecycle_test\.go$
         source: '^func TestInterruptedArchiveConflicts\b'
-        linters: [funlen, gocognit, gocyclo]
-      - path: ^transaction/types\.go$
-        source: '^func Canonical\b'
         linters: [funlen, gocognit, gocyclo]
       # END complexity baseline
 
