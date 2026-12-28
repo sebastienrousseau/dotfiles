@@ -48,6 +48,31 @@ assert_equals "CycloneDX" "$(python3 -c 'import json,sys; print(json.load(open(s
   "the SBOM is CycloneDX"
 rm -rf "$BUNDLE_OUT"
 
+test_start "bundle_version_and_text_report"
+BUNDLE_OUT="$(mktemp -d -t dot-policy-bundle.XXXXXX)"
+rc=0
+out="$(PATH="$(path_without "$BUNDLE_OUT/no-syft" syft)" bash "$BUNDLE_SCRIPT" -o "$BUNDLE_OUT/out" --version 2031.07 2>&1)" || rc=$?
+assert_equals "0" "$rc" "without syft it succeeds"
+assert_equals "Policy bundle archive: $BUNDLE_OUT/out/policy-bundles-2031.07.tar.gz
+Policy bundle checksum: $BUNDLE_OUT/out/policy-bundles-2031.07.sha256" "$out" "and says what it wrote, under that version"
+assert_equals "1.5|dotfiles-policy-bundles|2031.07" \
+  "$(jq -r '"\(.specVersion)|\(.metadata.component.name)|\(.metadata.component.version)"' "$BUNDLE_OUT/out/policy-bundles-2031.07/sbom.cyclonedx.json")" \
+  "with an SBOM of its own that names the bundle"
+
+test_start "bundle_needs_every_artifact"
+mkdir -p "$BUNDLE_OUT/tree/dot_config/dotfiles"
+cp "$REPO_ROOT/defaults/dot_config/dotfiles/policy-bundles.json" "$BUNDLE_OUT/tree/dot_config/dotfiles/"
+rc=0
+out="$(REPO_ROOT="$BUNDLE_OUT/tree" bash "$BUNDLE_SCRIPT" --output-dir "$BUNDLE_OUT/bad" 2>&1)" || rc=$?
+assert_equals "1|Missing required policy bundle artifact: dot_config/dotfiles/model-registry.json" "$rc|$out" "a missing one is named"
+assert_equals "" "$(find "$BUNDLE_OUT/bad" -name '*.tar.gz')" "and there is no archive"
+
+test_start "bundle_needs_jq"
+rc=0
+out="$(PATH="$(path_without "$BUNDLE_OUT/no-jq" jq)" BUNDLE_VERSION=1 OUTPUT_DIR="$BUNDLE_OUT/none" bash "$BUNDLE_SCRIPT" 2>&1)" || rc=$?
+assert_equals "1|jq is required for policy bundle packaging." "$rc|$out" "without it nothing is built"
+rm -rf "$BUNDLE_OUT"
+
 test_start "sbom_bundle_help_and_unknown_options_build_nothing"
 help_out="$(mktemp -d -t dot-policy-help.XXXXXX)"
 OUTPUT_DIR="$help_out/out" bash "$BUNDLE_SCRIPT" --help >/dev/null 2>&1

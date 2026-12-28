@@ -11,6 +11,7 @@ source "$REPO_ROOT/tests/framework/assertions.sh"
 
 WORK="$(mktemp -d "${TMPDIR:-/tmp}/p2-gov.XXXXXX")"
 trap 'rm -rf "$WORK"' EXIT
+export TMPDIR="$WORK"
 
 # 2. P2.15: Egress isolation harness
 test_start "p2_15_egress_isolation_passes_local_and_blocks_curl"
