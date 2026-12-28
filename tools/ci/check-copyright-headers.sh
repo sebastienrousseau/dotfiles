@@ -39,21 +39,26 @@ CHECK_SPDX_VALUE=1
 EXPECTED_SPDX="$(sed -n 's/.*"license"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' package.json 2>/dev/null | head -1 || true)"
 [[ -n "$EXPECTED_SPDX" ]] || EXPECTED_SPDX="Apache-2.0 OR MIT"
 
-for arg in "$@"; do
-  case "$arg" in
-    --extensions=*) EXTENSIONS="${arg#*=}" ;;
-    --excludes=*) EXCLUDES="${arg#*=}" ;;
-    --no-spdx-value) CHECK_SPDX_VALUE=0 ;;
-    -h | --help)
-      sed -n '2,14p' "$0" | sed 's/^# \{0,1\}//'
-      exit 0
-      ;;
-    *)
-      echo "Unknown argument: $arg" >&2
-      exit 2
-      ;;
-  esac
-done
+# parse_args <args...>: set EXTENSIONS, EXCLUDES and CHECK_SPDX_VALUE.
+parse_args() {
+  local arg
+  for arg in "$@"; do
+    case "$arg" in
+      --extensions=*) EXTENSIONS="${arg#*=}" ;;
+      --excludes=*) EXCLUDES="${arg#*=}" ;;
+      --no-spdx-value) CHECK_SPDX_VALUE=0 ;;
+      -h | --help)
+        sed -n '2,14p' "$0" | sed 's/^# \{0,1\}//'
+        exit 0
+        ;;
+      *)
+        echo "Unknown argument: $arg" >&2
+        exit 2
+        ;;
+    esac
+  done
+}
+parse_args "$@"
 
 # Narrow patterns — each must be specific enough that running prose cannot match.
 # Deliberately DROPPED: bare "(c) " (false-positives in C comments),
@@ -78,13 +83,18 @@ extension_glob() {
 }
 glob="$(extension_glob)"
 
-# `mapfile` is a bash 4 builtin; macOS still ships bash 3.2 as
-# /bin/bash, where it fails with "command not found" (rc 127) and this
-# check silently reports nothing. Read the list portably instead.
+# list_files: fill `all_files`. `mapfile` is a bash 4 builtin; macOS still
+# ships bash 3.2 as /bin/bash, where it fails with "command not found" (rc
+# 127) and this check silently reports nothing. Read the list portably.
+list_files() {
+  local line
+  while IFS= read -r line; do
+    [[ -n "$line" ]] && all_files+=("$line")
+  done < <(rg --no-ignore-global --files -g "$glob" 2>/dev/null || true)
+  return 0
+}
 all_files=()
-while IFS= read -r _line; do
-  [[ -n "$_line" ]] && all_files+=("$_line")
-done < <(rg --no-ignore-global --files -g "$glob" 2>/dev/null || true)
+list_files
 
 if [[ "${#all_files[@]}" -eq 0 ]]; then
   echo "::notice::No files matched extensions: $EXTENSIONS"

@@ -19,6 +19,25 @@ _run_cmd() {
   if [[ "$DRY_RUN" -eq 1 ]]; then ui_info "[dry-run]" "$*"; else "$@"; fi
 }
 
+lock_gnome() {
+  if ! command -v gsettings >/dev/null; then
+    ui_err "gsettings" "not found"
+    exit 1
+  fi
+  ui_info "Enabling" "screen lock and idle timeout"
+  _run_cmd gsettings set org.gnome.desktop.screensaver lock-enabled true || true
+  _run_cmd gsettings set org.gnome.desktop.session idle-delay 300 || true
+  _run_cmd gsettings set org.gnome.desktop.screensaver lock-delay 0 || true
+}
+
+lock_macos() {
+  ui_info "Enabling" "lock on sleep and screensaver (macOS)"
+  _run_cmd defaults write com.apple.screensaver askForPassword -int 1 || true
+  _run_cmd defaults write com.apple.screensaver askForPasswordDelay -int 0 || true
+  # 5-minute idle timeout
+  _run_cmd defaults -currentHost write com.apple.screensaver idleTime -int 300 || true
+}
+
 ui_init
 ui_header "Lock Screen"
 
@@ -31,24 +50,8 @@ elif [ "${DOTFILES_LOCK:-}" != "1" ]; then
 fi
 
 case "$(dot_platform_id)" in
-  linux | wsl)
-    if command -v gsettings >/dev/null; then
-      ui_info "Enabling" "screen lock and idle timeout"
-      _run_cmd gsettings set org.gnome.desktop.screensaver lock-enabled true || true
-      _run_cmd gsettings set org.gnome.desktop.session idle-delay 300 || true
-      _run_cmd gsettings set org.gnome.desktop.screensaver lock-delay 0 || true
-    else
-      ui_err "gsettings" "not found"
-      exit 1
-    fi
-    ;;
-  macos)
-    ui_info "Enabling" "lock on sleep and screensaver (macOS)"
-    _run_cmd defaults write com.apple.screensaver askForPassword -int 1 || true
-    _run_cmd defaults write com.apple.screensaver askForPasswordDelay -int 0 || true
-    # 5-minute idle timeout
-    _run_cmd defaults -currentHost write com.apple.screensaver idleTime -int 300 || true
-    ;;
+  linux | wsl) lock_gnome ;;
+  macos) lock_macos ;;
   *)
     ui_err "Unsupported OS" "lock screen hardening"
     exit 1

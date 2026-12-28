@@ -117,50 +117,79 @@ command -v jq >/dev/null 2>&1 || {
 
 ui_init
 
-if [[ -z "$FLEET_STORE" && -n "${DOTFILES_FLEET_STORE:-}" ]]; then
-  FLEET_STORE="$DOTFILES_FLEET_STORE"
-fi
+# resolve_outputs: the fleet store from the environment, and the default file
+# when neither a file, a fleet store nor JSON was asked for.
+resolve_outputs() {
+  local attestation_dir="${XDG_STATE_HOME:-$HOME/.local/state}/dot/attest/attestations"
+  FLEET_STORE="${FLEET_STORE:-${DOTFILES_FLEET_STORE:-}}"
+  if [[ -n "$WRITE_PATH" ]]; then
+    mkdir -p "$(dirname "$WRITE_PATH")"
+  elif [[ "$JSON_MODE" -ne 1 && -z "$FLEET_STORE" ]]; then
+    mkdir -p "$attestation_dir"
+    WRITE_PATH="$attestation_dir/workstation-attestation.json"
+  fi
+}
 
-attestation_dir="${XDG_STATE_HOME:-$HOME/.local/state}/dot/attest/attestations"
-if [[ -n "$WRITE_PATH" ]]; then
-  mkdir -p "$(dirname "$WRITE_PATH")"
-elif [[ "$JSON_MODE" -ne 1 && -z "$FLEET_STORE" ]]; then
-  mkdir -p "$attestation_dir"
-  WRITE_PATH="$attestation_dir/workstation-attestation.json"
-fi
+# current_agent_profile: the profile in use, else the registry's default.
+current_agent_profile() {
+  local profile=""
+  if [[ -f "$agent_state_file" ]]; then
+    profile="$(sed -n 's/^DOT_AGENT_PROFILE=//p' "$agent_state_file" | tail -n 1)" || return
+  fi
+  if [[ -z "$profile" && -f "$agent_profile_file" ]]; then
+    profile="$(jq -r '.defaultProfile // "ask"' "$agent_profile_file")" || return
+  fi
+  printf '%s\n' "$profile"
+}
 
-dot_version="$(dotfiles_version)"
-platform_id="$(dot_platform_id)"
-host_os="$(dot_host_os)"
-arch="$(uname -m)"
-hostname_value="$(hostname 2>/dev/null || true)"
-agent_profile_file="$REPO_ROOT/defaults/dot_config/dotfiles/agent-profiles.json"
-agent_card_file="$REPO_ROOT/defaults/dot_config/dotfiles/agent-card.json"
-agent_state_file="${AGENT_STATE_FILE:-$HOME/.config/dotfiles/agent-mode.env}"
-policy_bundles_file="$REPO_ROOT/defaults/dot_config/dotfiles/policy-bundles.json"
-model_registry_file="$REPO_ROOT/defaults/dot_config/dotfiles/model-registry.json"
-prompt_registry_file="$REPO_ROOT/defaults/dot_config/dotfiles/prompt-registry.json"
-mcp_policy_file="$REPO_ROOT/defaults/dot_config/dotfiles/mcp-policy.json"
-mcp_registry_file="$REPO_ROOT/defaults/dot_config/dotfiles/mcp-registry.json"
-signing_format="$(git config --global gpg.format 2>/dev/null || echo ssh)"
-signing_key="$(git config --global user.signingkey 2>/dev/null || true)"
-allowed_signers="$(git config --global gpg.ssh.allowedSignersFile 2>/dev/null || echo "$HOME/.config/git/allowed_signers")"
-merge_verify="$(git config --global --bool merge.verifySignatures 2>/dev/null || echo false)"
+# read_git_signing: signing_format, signing_key, allowed_signers and
+# merge_verify from the global git config.
+read_git_signing() {
+  signing_format="$(git config --global gpg.format 2>/dev/null || echo ssh)"
+  signing_key="$(git config --global user.signingkey 2>/dev/null || true)"
+  allowed_signers="$(git config --global gpg.ssh.allowedSignersFile 2>/dev/null || echo "$HOME/.config/git/allowed_signers")"
+  merge_verify="$(git config --global --bool merge.verifySignatures 2>/dev/null || echo false)"
+}
 
-if [[ -f "$agent_state_file" ]]; then
-  current_profile="$(sed -n 's/^DOT_AGENT_PROFILE=//p' "$agent_state_file" | tail -n 1)"
-else
-  current_profile=""
-fi
-if [[ -z "$current_profile" ]] && [[ -f "$agent_profile_file" ]]; then
-  current_profile="$(jq -r '.defaultProfile // "ask"' "$agent_profile_file")"
-fi
+# The shape of the evidence record.
+attestation_filter() {
+  cat <<'JQ'
+{
+  generated_at: $generated_at,
+  repo_root: $repo_root,
+  dotfiles_version: $version,
+  platform: {
+    runtime: $platform,
+    host_os: $host_os,
+    architecture: $arch,
+    hostname: $hostname
+  },
+  git_signing: {
+    format: $signing_format,
+    signing_key: $signing_key,
+    allowed_signers_file: $allowed_signers,
+    merge_verify_signatures: $merge_verify
+  },
+  agent: {
+    current_profile: $current_profile,
+    profiles: $agent_profiles[0],
+    card: $agent_card[0]
+  },
+  governance: {
+    policy_bundles: $policy_bundles[0],
+    model_registry: $model_registry[0],
+    prompt_registry: $prompt_registry[0]
+  },
+  mcp: {
+    doctor: $mcp,
+    policy: $mcp_policy[0],
+    registry: $mcp_registry[0]
+  }
+}
+JQ
+}
 
-MCP_CONFIG="$REPO_ROOT/defaults/dot_config/claude/mcp_servers.json"
-export MCP_CONFIG
-mcp_summary="$(bash "$REPO_ROOT/scripts/diagnostics/mcp-doctor.sh" --strict --json || true)"
-
-attestation_json="$(
+build_attestation() {
   jq -n \
     --arg generated_at "$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
     --arg repo_root "$REPO_ROOT" \
@@ -182,39 +211,32 @@ attestation_json="$(
     --slurpfile prompt_registry "$prompt_registry_file" \
     --slurpfile mcp_policy "$mcp_policy_file" \
     --slurpfile mcp_registry "$mcp_registry_file" \
-    '{
-      generated_at: $generated_at,
-      repo_root: $repo_root,
-      dotfiles_version: $version,
-      platform: {
-        runtime: $platform,
-        host_os: $host_os,
-        architecture: $arch,
-        hostname: $hostname
-      },
-      git_signing: {
-        format: $signing_format,
-        signing_key: $signing_key,
-        allowed_signers_file: $allowed_signers,
-        merge_verify_signatures: $merge_verify
-      },
-      agent: {
-        current_profile: $current_profile,
-        profiles: $agent_profiles[0],
-        card: $agent_card[0]
-      },
-      governance: {
-        policy_bundles: $policy_bundles[0],
-        model_registry: $model_registry[0],
-        prompt_registry: $prompt_registry[0]
-      },
-      mcp: {
-        doctor: $mcp,
-        policy: $mcp_policy[0],
-        registry: $mcp_registry[0]
-      }
-    }'
-)"
+    "$(attestation_filter)"
+}
+
+resolve_outputs
+
+dot_version="$(dotfiles_version)"
+platform_id="$(dot_platform_id)"
+host_os="$(dot_host_os)"
+arch="$(uname -m)"
+hostname_value="$(hostname 2>/dev/null || true)"
+agent_profile_file="$REPO_ROOT/defaults/dot_config/dotfiles/agent-profiles.json"
+agent_card_file="$REPO_ROOT/defaults/dot_config/dotfiles/agent-card.json"
+agent_state_file="${AGENT_STATE_FILE:-$HOME/.config/dotfiles/agent-mode.env}"
+policy_bundles_file="$REPO_ROOT/defaults/dot_config/dotfiles/policy-bundles.json"
+model_registry_file="$REPO_ROOT/defaults/dot_config/dotfiles/model-registry.json"
+prompt_registry_file="$REPO_ROOT/defaults/dot_config/dotfiles/prompt-registry.json"
+mcp_policy_file="$REPO_ROOT/defaults/dot_config/dotfiles/mcp-policy.json"
+mcp_registry_file="$REPO_ROOT/defaults/dot_config/dotfiles/mcp-registry.json"
+read_git_signing
+current_profile="$(current_agent_profile)"
+
+MCP_CONFIG="$REPO_ROOT/defaults/dot_config/claude/mcp_servers.json"
+export MCP_CONFIG
+mcp_summary="$(bash "$REPO_ROOT/scripts/diagnostics/mcp-doctor.sh" --strict --json || true)"
+
+attestation_json="$(build_attestation)"
 
 if [[ -n "$WRITE_PATH" ]]; then
   printf '%s\n' "$attestation_json" >"$WRITE_PATH"
@@ -246,9 +268,7 @@ if [[ "$VERIFY" -eq 1 ]]; then
   _verify_attestation "$attestation_json"
 fi
 
-if [[ "$JSON_MODE" -eq 1 ]]; then
-  printf '%s\n' "$attestation_json"
-else
+print_summary() {
   ui_dot_banner "Diagnostics"
   ui_header "Workstation Attestation"
   ui_ok "Version" "$dot_version"
@@ -259,4 +279,10 @@ else
   if [[ -n "$FLEET_STORE" ]]; then
     ui_ok "Fleet store" "${FLEET_STORE%/}/${FLEET_ID:-${DOTFILES_FLEET_ID:-default}}/${hostname_value:-unknown-host}"
   fi
+}
+
+if [[ "$JSON_MODE" -eq 1 ]]; then
+  printf '%s\n' "$attestation_json"
+else
+  print_summary
 fi

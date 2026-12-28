@@ -560,4 +560,15 @@ else
   _fail "script(1) not found"
 fi
 
+test_start "tty_score_bar_without_gum_has_no_raw_escapes"
+if command -v script >/dev/null 2>&1; then
+  new_home ttyplain
+  tty_health "$BASE_BIN"
+  assert_file_contains "$OUT" "Health Score" "the plain score bar renders on a terminal"
+  assert_equals "0" "$(grep 'Health Score' "$OUT" | grep -cF '\033[' || true)" \
+    "its colours are escape codes, not their text"
+else
+  _fail "script(1) not found"
+fi
+
 echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"

@@ -38,6 +38,55 @@ for arg in "$@"; do
   esac
 done
 
+# render_block: the auto-block, per-check status and score, one row each.
+render_block() {
+  printf '<!-- BEGIN scorecard-snapshot (auto-generated, do not edit by hand) -->\n'
+  printf 'Aggregate score **%s / 10** at %s.\n\n' "$aggregate" "$date"
+  printf '| Check | Score | Reason |\n'
+  printf '|---|---:|---|\n'
+  printf '%s' "$payload" |
+    jq -r '.checks
+        | sort_by(.name)
+        | .[]
+        | [.name, (.score|tostring), ((.reason // "") | gsub("\\|"; "\\|") | .[0:100])]
+        | "| " + (. | join(" | ")) + " |"'
+  # shellcheck disable=SC2016 # backticks here are markdown code-spans, not subshells
+  printf '\n*Refresh: `scripts/qa/scorecard-snapshot.sh` · Monitoring: `.github/workflows/scorecard.yml`.*\n'
+  printf '<!-- END scorecard-snapshot -->\n'
+}
+
+# splice_block <target> <block>: the target with the block between its
+# BEGIN/END markers; if they're not yet present, after the "## Live
+# score" section header.
+splice_block() {
+  if grep -q '<!-- BEGIN scorecard-snapshot' "$1"; then
+    awk -v blockfile="$2" '
+      BEGIN { skip = 0 }
+      /<!-- BEGIN scorecard-snapshot/ {
+        skip = 1
+        while ((getline line < blockfile) > 0) print line
+        close(blockfile)
+        next
+      }
+      /<!-- END scorecard-snapshot -->/ {
+        skip = 0
+        next
+      }
+      skip == 0 { print }
+    ' "$1"
+  else
+    # First run — inject right after the "## Live score" h2.
+    awk -v blockfile="$2" '
+      { print }
+      /^## Live score$/ && !inserted {
+        print ""
+        while ((getline line < blockfile) > 0) print line
+        close(blockfile)
+        inserted = 1
+      }
+    ' "$1"
+  fi
+}
 api='https://api.scorecard.dev/projects/github.com/sebastienrousseau/dotfiles'
 target='docs/security/SCORECARD.md'
 
@@ -59,59 +108,15 @@ payload="$(curl --proto '=https' --tlsv1.2 -fsSL --connect-timeout 10 --max-time
 aggregate="$(printf '%s' "$payload" | jq -r '.score')"
 date="$(printf '%s' "$payload" | jq -r '.date')"
 
-# Build the auto-block: per-check status + score, one row each.
 block="$(mktemp)"
 trap 'rm -f "$block"' EXIT
 
-{
-  printf '<!-- BEGIN scorecard-snapshot (auto-generated, do not edit by hand) -->\n'
-  printf 'Aggregate score **%s / 10** at %s.\n\n' "$aggregate" "$date"
-  printf '| Check | Score | Reason |\n'
-  printf '|---|---:|---|\n'
-  printf '%s' "$payload" |
-    jq -r '.checks
-        | sort_by(.name)
-        | .[]
-        | [.name, (.score|tostring), ((.reason // "") | gsub("\\|"; "\\|") | .[0:100])]
-        | "| " + (. | join(" | ")) + " |"'
-  # shellcheck disable=SC2016 # backticks here are markdown code-spans, not subshells
-  printf '\n*Refresh: `scripts/qa/scorecard-snapshot.sh` · Monitoring: `.github/workflows/scorecard.yml`.*\n'
-  printf '<!-- END scorecard-snapshot -->\n'
-} >"$block"
+render_block >"$block"
 
-# Splice the block into the target. Find the BEGIN/END markers; if
-# they're not yet present, append the block after the "## Live
-# score" section header.
 out="$(mktemp)"
 trap 'rm -f "$block" "$out"' EXIT
 
-if grep -q '<!-- BEGIN scorecard-snapshot' "$target"; then
-  awk -v blockfile="$block" '
-    BEGIN { skip = 0 }
-    /<!-- BEGIN scorecard-snapshot/ {
-      skip = 1
-      while ((getline line < blockfile) > 0) print line
-      close(blockfile)
-      next
-    }
-    /<!-- END scorecard-snapshot -->/ {
-      skip = 0
-      next
-    }
-    skip == 0 { print }
-  ' "$target" >"$out"
-else
-  # First run — inject right after the "## Live score" h2.
-  awk -v blockfile="$block" '
-    { print }
-    /^## Live score$/ && !inserted {
-      print ""
-      while ((getline line < blockfile) > 0) print line
-      close(blockfile)
-      inserted = 1
-    }
-  ' "$target" >"$out"
-fi
+splice_block "$target" "$block" >"$out"
 
 if [[ "$mode" == "check" ]]; then
   if ! diff -q "$target" "$out" >/dev/null 2>&1; then

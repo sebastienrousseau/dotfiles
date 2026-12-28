@@ -27,6 +27,8 @@ fi
 test_start "script_help_documents_formats"
 help_out="$(bash "$SCRIPT_FILE" --help 2>&1 || true)"
 assert_contains "Usage:" "$help_out" "build-manual --help prints usage"
+assert_not_contains "Prerequisites" "$help_out" "and not the comments further down"
+assert_contains "--clean   # remove _build/manual first" "$help_out" "down to its last line"
 
 # The builder resolves the repository from its own path and writes indexes back,
 # so it runs from a copy, with a stub pandoc that keeps pandoc's contract: with

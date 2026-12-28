@@ -11,27 +11,10 @@ source "$SCRIPT_DIR/../../lib/dot/ui.sh"
 histfile="${HISTFILE:-$HOME/.zsh_history}"
 db="${DOTFILES_HISTORY_DB:-$HOME/.local/share/dotfiles/history.sqlite}"
 
-ui_init
-
-if [[ ! -f "$histfile" ]]; then
-  ui_err "History file" "not found: $histfile" >&2
-  exit 1
-fi
-
-if ! command -v python3 >/dev/null; then
-  ui_warn "python3" "not found; falling back to hstats if available" >&2
-  if command -v hstats >/dev/null; then
-    hstats
-    exit 0
-  fi
-  exit 1
-fi
-
-mkdir -p "$(dirname "$db")"
-
-ui_header "History Analysis"
-
-python3 - "$histfile" "$db" <<'PY'
+# summarise_history <histfile> <database>: load zsh's extended history into
+# the database, then print the most used commands and folders.
+summarise_history() {
+  python3 - "$1" "$2" <<'PY'
 import sys
 import sqlite3
 import re
@@ -84,3 +67,26 @@ for row in cur.execute("""
 
 conn.close()
 PY
+}
+
+ui_init
+
+if [[ ! -f "$histfile" ]]; then
+  ui_err "History file" "not found: $histfile" >&2
+  exit 1
+fi
+
+if ! command -v python3 >/dev/null; then
+  ui_warn "python3" "not found; falling back to hstats if available" >&2
+  if command -v hstats >/dev/null; then
+    hstats
+    exit 0
+  fi
+  exit 1
+fi
+
+mkdir -p "$(dirname "$db")"
+
+ui_header "History Analysis"
+
+summarise_history "$histfile" "$db"

@@ -64,7 +64,11 @@ _screensaver_uri() {
 }
 
 # ---------------------------------------------------------------- gnome
-GNOME_FN="$(_extract_fn apply_wallpaper "$REPO_ROOT/scripts/theme/apply-gnome-theme.sh")"
+# apply_wallpaper with the helpers it calls.
+GNOME_FN=""
+for _fn in theme_mode pick_wallpaper catppuccin_wallpaper set_wallpaper apply_wallpaper; do
+  GNOME_FN+="$(_extract_fn "$_fn" "$REPO_ROOT/scripts/theme/apply-gnome-theme.sh")"$'\n'
+done
 
 test_start "apply_wallpaper was extracted from apply-gnome-theme.sh"
 if [[ "$GNOME_FN" == *"screensaver picture-uri"* ]]; then

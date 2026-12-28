@@ -55,79 +55,106 @@ GATES=(
 THRESHOLD_MS="${HELP_GATES_WALL_CLOCK_MS:-20000}"
 PER_GATE_MAX_MS="${HELP_GATES_PER_MAX_MS:-15000}"
 
-test_start "all_gate_files_present"
-missing=()
-for g in "${GATES[@]}"; do
-  [[ -f "$REPO_ROOT/$g" ]] || missing+=("$g")
-done
-if [[ ${#missing[@]} -eq 0 ]]; then
+# report_pass [detail] / report_fail <detail>: the verdict of $CURRENT_TEST.
+report_pass() {
   ((TESTS_PASSED++)) || true
-  printf '  \033[0;32m✓\033[0m %s\n' "$CURRENT_TEST"
-else
+  printf '  \033[0;32m✓\033[0m %s%s\n' "$CURRENT_TEST" "${1:+: $1}"
+}
+report_fail() {
   ((TESTS_FAILED++)) || true
-  printf '  \033[0;31m✗\033[0m %s: missing %s\n' "$CURRENT_TEST" "${missing[*]}"
-  printf 'RESULTS:%d:%d:%d\n' "$TESTS_RUN" "$TESTS_PASSED" "$TESTS_FAILED"
-  exit 1
-fi
+  printf '  \033[0;31m✗\033[0m %s: %s\n' "$CURRENT_TEST" "$1"
+}
 
-test_start "gate_pass_rates"
-fail_summary=()
-for g in "${GATES[@]}"; do
+print_results() {
+  printf 'RESULTS:%d:%d:%d\n' "$TESTS_RUN" "$TESTS_PASSED" "$TESTS_FAILED"
+}
+
+# time_gates <gate>...: milliseconds those gates take, one after the other.
+time_gates() {
+  local g start_ns end_ns
+  start_ns=$(date +%s%N)
+  for g in "$@"; do
+    bash "$REPO_ROOT/$g" >/dev/null 2>&1 || true
+  done
+  end_ns=$(date +%s%N)
+  echo $(((end_ns - start_ns) / 1000000))
+}
+
+# Without every gate file there is nothing to time: ends the run.
+check_gate_files() {
+  local g missing=()
+  test_start "all_gate_files_present"
+  for g in "${GATES[@]}"; do
+    [[ -f "$REPO_ROOT/$g" ]] || missing+=("$g")
+  done
+  if [[ ${#missing[@]} -gt 0 ]]; then
+    report_fail "missing ${missing[*]}"
+    print_results
+    exit 1
+  fi
+  report_pass
+}
+
+# gate_failure <gate>: why the gate does not count as passing, or nothing.
+gate_failure() {
+  local g="$1" out results_line fail
   out="$(bash "$REPO_ROOT/$g" 2>&1 || true)"
-  results_line="$(printf '%s\n' "$out" | grep '^RESULTS:' | tail -1)"
+  results_line="$(printf '%s\n' "$out" | grep '^RESULTS:' | tail -1 || true)"
   if [[ -z "$results_line" ]]; then
-    fail_summary+=("$(basename "$g"): no RESULTS: line")
-    continue
+    echo "$(basename "$g"): no RESULTS: line"
+    return 0
   fi
   IFS=: read -r _ _ _ fail <<<"$results_line"
-  if (( ${fail:-0} != 0 )); then
-    fail_summary+=("$(basename "$g"): $fail failed")
+  if ((${fail:-0} != 0)); then
+    echo "$(basename "$g"): $fail failed"
   fi
-done
-if [[ ${#fail_summary[@]} -eq 0 ]]; then
-  ((TESTS_PASSED++)) || true
-  printf '  \033[0;32m✓\033[0m %s: both gates pass\n' "$CURRENT_TEST"
-else
-  ((TESTS_FAILED++)) || true
-  printf '  \033[0;31m✗\033[0m %s: %s\n' "$CURRENT_TEST" "${fail_summary[*]}"
-fi
+}
 
-test_start "total_wall_clock_under_threshold_${THRESHOLD_MS}ms"
-start_ns=$(date +%s%N)
-for g in "${GATES[@]}"; do
-  bash "$REPO_ROOT/$g" >/dev/null 2>&1 || true
-done
-end_ns=$(date +%s%N)
-elapsed_ms=$(( (end_ns - start_ns) / 1000000 ))
-if (( elapsed_ms <= THRESHOLD_MS )); then
-  ((TESTS_PASSED++)) || true
-  printf '  \033[0;32m✓\033[0m %s: elapsed=%dms\n' "$CURRENT_TEST" "$elapsed_ms"
-else
-  ((TESTS_FAILED++)) || true
-  printf '  \033[0;31m✗\033[0m %s: elapsed=%dms EXCEEDS threshold=%dms\n' \
-    "$CURRENT_TEST" "$elapsed_ms" "$THRESHOLD_MS"
-fi
-
-test_start "per_gate_under_${PER_GATE_MAX_MS}ms_each"
-slow=()
-for g in "${GATES[@]}"; do
-  start_ns=$(date +%s%N)
-  bash "$REPO_ROOT/$g" >/dev/null 2>&1 || true
-  end_ns=$(date +%s%N)
-  ms=$(( (end_ns - start_ns) / 1000000 ))
-  if (( ms > PER_GATE_MAX_MS )); then
-    slow+=("$(basename "$g"):${ms}ms")
+check_pass_rates() {
+  local g why fail_summary=()
+  test_start "gate_pass_rates"
+  for g in "${GATES[@]}"; do
+    why="$(gate_failure "$g")"
+    [[ -z "$why" ]] || fail_summary+=("$why")
+  done
+  if [[ ${#fail_summary[@]} -eq 0 ]]; then
+    report_pass "both gates pass"
+  else
+    report_fail "${fail_summary[*]}"
   fi
-done
-if [[ ${#slow[@]} -eq 0 ]]; then
-  ((TESTS_PASSED++)) || true
-  printf '  \033[0;32m✓\033[0m %s\n' "$CURRENT_TEST"
-else
-  ((TESTS_FAILED++)) || true
-  printf '  \033[0;31m✗\033[0m %s: %s\n' "$CURRENT_TEST" "${slow[*]}"
-fi
+}
+
+check_total_time() {
+  local elapsed_ms
+  test_start "total_wall_clock_under_threshold_${THRESHOLD_MS}ms"
+  elapsed_ms="$(time_gates "${GATES[@]}")"
+  if ((elapsed_ms <= THRESHOLD_MS)); then
+    report_pass "elapsed=${elapsed_ms}ms"
+  else
+    report_fail "elapsed=${elapsed_ms}ms EXCEEDS threshold=${THRESHOLD_MS}ms"
+  fi
+}
+
+check_time_per_gate() {
+  local g ms slow=()
+  test_start "per_gate_under_${PER_GATE_MAX_MS}ms_each"
+  for g in "${GATES[@]}"; do
+    ms="$(time_gates "$g")"
+    ((ms <= PER_GATE_MAX_MS)) || slow+=("$(basename "$g"):${ms}ms")
+  done
+  if [[ ${#slow[@]} -eq 0 ]]; then
+    report_pass
+  else
+    report_fail "${slow[*]}"
+  fi
+}
+
+check_gate_files
+check_pass_rates
+check_total_time
+check_time_per_gate
 
 printf '\n  Tests: %d  \033[0;32mPassed: %d\033[0m  \033[0;31mFailed: %d\033[0m\n' \
   "$TESTS_RUN" "$TESTS_PASSED" "$TESTS_FAILED"
-printf 'RESULTS:%d:%d:%d\n' "$TESTS_RUN" "$TESTS_PASSED" "$TESTS_FAILED"
+print_results
 exit "$TESTS_FAILED"

@@ -6,16 +6,32 @@
 
 set -euo pipefail
 
-SOURCE_ROOT="${DOTFILES_SOURCE_DIR:-}"
-[[ -n "$SOURCE_ROOT" && "$(basename "$SOURCE_ROOT")" == "defaults" ]] && SOURCE_ROOT="$(dirname "$SOURCE_ROOT")"
-if [[ -z "$SOURCE_ROOT" ]]; then
-  SCRIPT_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
-  [[ -r "$SCRIPT_ROOT/lib/dot/verified-download.sh" ]] && SOURCE_ROOT="$SCRIPT_ROOT"
-fi
-if [[ -z "$SOURCE_ROOT" ]] && command -v chezmoi >/dev/null 2>&1; then
-  SOURCE_ROOT="$(chezmoi source-path 2>/dev/null || true)"
-  [[ "$(basename "$SOURCE_ROOT")" == "defaults" ]] && SOURCE_ROOT="$(dirname "$SOURCE_ROOT")"
-fi
+# chezmoi names <repo>/defaults as its source; the libraries are in <repo>.
+strip_defaults_dir() {
+  if [[ "$(basename "$SOURCE_ROOT")" == "defaults" ]]; then
+    SOURCE_ROOT="$(dirname "$SOURCE_ROOT")"
+  fi
+}
+
+# Sets SOURCE_ROOT from DOTFILES_SOURCE_DIR, this script's own checkout, or
+# chezmoi, in that order.
+resolve_source_root() {
+  local script_root
+  SOURCE_ROOT="${DOTFILES_SOURCE_DIR:-}"
+  strip_defaults_dir
+  if [[ -z "$SOURCE_ROOT" ]]; then
+    script_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
+    if [[ -r "$script_root/lib/dot/verified-download.sh" ]]; then
+      SOURCE_ROOT="$script_root"
+    fi
+  fi
+  if [[ -z "$SOURCE_ROOT" ]] && command -v chezmoi >/dev/null 2>&1; then
+    SOURCE_ROOT="$(chezmoi source-path 2>/dev/null || true)"
+    strip_defaults_dir
+  fi
+}
+
+resolve_source_root
 if [[ -z "$SOURCE_ROOT" || ! -r "$SOURCE_ROOT/lib/dot/verified-download.sh" ]]; then
   printf '[ERROR] verified-download.sh not found; refusing unverified font installation\n' >&2
   exit 1
@@ -111,12 +127,14 @@ echo "$FONT_VERSION" >"$MARKER_FILE"
 # Cleanup Windows compatible files if they exist (optional, mostly for cleanliness)
 rm -f "$FONT_DIR/"*Windows Compatible.ttf* 2>/dev/null || true
 
-# Update font cache
-if command -v fc-cache >/dev/null; then
+update_font_cache() {
+  command -v fc-cache >/dev/null || return 0
   if [[ "${DOTFILES_SILENT:-0}" != "1" ]]; then
     echo "   -> Updating font cache..."
   fi
   fc-cache -f "$FONT_DIR" >/dev/null 2>&1
-fi
+}
+
+update_font_cache
 
 log_info "Nerd Fonts installed successfully!"

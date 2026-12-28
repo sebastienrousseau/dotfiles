@@ -90,43 +90,62 @@ download_and_verify_sha256() {
   verify_pinned_sha256 "$dest" "$pin" "$name" "${dest}.sha256"
 }
 
+# list_archive <kind> <archive>: one entry name per line.
+list_archive() {
+  case "$1" in
+    tar) tar -tf "$2" ;;
+    zip) unzip -Z -1 "$2" ;;
+  esac
+}
+
+# reject_unsafe_entry <entry>: an absolute, parent, ambiguous or drive path,
+# or a control character, ends the install.
+reject_unsafe_entry() {
+  case "$1" in
+    /* | .. | ../* | */../* | */.. | *//* | */./* | */. | *\\* | *:*) die "Archive contains unsafe path: $1" ;;
+  esac
+  if LC_ALL=C grep -q '[^ -~]' <<<"$1"; then
+    die "Archive contains control characters."
+  fi
+}
+
+# reject_tar_links <archive>: only regular files and directories.
+reject_tar_links() {
+  local metadata
+  metadata="$(tar -tvf "$1")" || die "Cannot inspect archive metadata."
+  if printf '%s\n' "$metadata" | awk 'substr($1,1,1) != "-" && substr($1,1,1) != "d" { found=1 } END { exit !found }'; then
+    die "Archive contains links or special files; refusing extraction."
+  fi
+}
+
+reject_zip_links() {
+  local metadata
+  command -v zipinfo >/dev/null 2>&1 || die "zipinfo is required for safe ZIP extraction."
+  metadata="$(zipinfo -l "$1")" || die "Cannot inspect ZIP metadata."
+  if printf '%s\n' "$metadata" | awk '$1 ~ /^[lbcps?][-rwxstST?]{9}$/ { found=1 } END { exit !found }'; then
+    die "ZIP archive contains links or special files; refusing extraction."
+  fi
+}
+
+# archive_paths_are_safe <tar|zip> <archive>: ends the install unless every
+# entry is a plain file or folder that stays inside the target folder.
 archive_paths_are_safe() {
-  local kind="$1" archive="$2" entry listing metadata
-  local list_cmd=()
+  local kind="$1" archive="$2" entry listing
   case "$kind" in
-    tar) list_cmd=(tar -tf "$archive") ;;
-    zip) list_cmd=(unzip -Z -1 "$archive") ;;
+    tar | zip) ;;
     *) die "Unsupported archive type: $kind" ;;
   esac
   # Capture status explicitly: process substitution does not propagate a corrupt
   # archive's listing failure to the loop. Reject ambiguous/control-character names.
-  listing="$("${list_cmd[@]}")" || die "Cannot list archive; refusing extraction."
+  listing="$(list_archive "$kind" "$archive")" || die "Cannot list archive; refusing extraction."
   [[ -n "$listing" ]] || die "Empty archive; refusing extraction."
   while IFS= read -r entry; do
-    [[ -n "$entry" ]] || continue
-    case "$entry" in
-      /* | .. | ../* | */../* | */.. | *//* | */./* | */. | *\\* | *:*) die "Archive contains unsafe path: $entry" ;;
-    esac
-    if LC_ALL=C grep -q '[^ -~]' <<<"$entry"; then
-      die "Archive contains control characters."
-    fi
+    [[ -z "$entry" ]] || reject_unsafe_entry "$entry"
   done <<<"$listing"
   if [[ -n "$(printf '%s\n' "$listing" | sed 's|^\./||;s|/$||' | LC_ALL=C sort | uniq -d)" ]]; then
     die "Archive contains duplicate paths; refusing extraction."
   fi
-  if [[ "$kind" == "tar" ]]; then
-    metadata="$(tar -tvf "$archive")" || die "Cannot inspect archive metadata."
-    if printf '%s\n' "$metadata" | awk 'substr($1,1,1) != "-" && substr($1,1,1) != "d" { found=1 } END { exit !found }'; then
-      die "Archive contains links or special files; refusing extraction."
-    fi
-  fi
-  if [[ "$kind" == "zip" ]]; then
-    command -v zipinfo >/dev/null 2>&1 || die "zipinfo is required for safe ZIP extraction."
-    metadata="$(zipinfo -l "$archive")" || die "Cannot inspect ZIP metadata."
-    if printf '%s\n' "$metadata" | awk '$1 ~ /^[lbcps?][-rwxstST?]{9}$/ { found=1 } END { exit !found }'; then
-      die "ZIP archive contains links or special files; refusing extraction."
-    fi
-  fi
+  "reject_${kind}_links" "$archive"
 }
 
 # Fetch GitHub release JSON for a repo/tag

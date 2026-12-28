@@ -135,13 +135,13 @@ assert_file_exists "$WORKDIR/state/dot/security/security-report.md" "the report 
 # directories, which is why the bug was invisible in half the patterns.
 # -----------------------------------------------------------------------------
 test_start "nested_private_key_is_detected"
-run_scenario 'mkdir -p .ssh && printf -- "-----BEGIN OPENSSH PRIVATE KEY-----\nx\n-----END OPENSSH PRIVATE KEY-----\n" > .ssh/id_rsa'
+run_scenario 'mkdir -p .ssh && printf -- "-----BEGIN OPENSSH PRIVATE KEY-----\nx\n-----END OPENSSH PRIVATE KEY-----\n" > .ssh/id_rsa' # gitleaks:allow
 assert_not_equals "0" "$RUN_RC" "a committed private key must fail the gate"
 assert_contains ".ssh/id_rsa" "$RUN_OUT" \
   "and the sensitive-file check must name the nested path"
 
 test_start "root_private_key_is_detected"
-run_scenario 'printf -- "-----BEGIN RSA PRIVATE KEY-----\nx\n-----END RSA PRIVATE KEY-----\n" > id_rsa'
+run_scenario 'printf -- "-----BEGIN RSA PRIVATE KEY-----\nx\n-----END RSA PRIVATE KEY-----\n" > id_rsa' # gitleaks:allow
 assert_not_equals "0" "$RUN_RC" "a committed private key must fail the gate"
 assert_contains "Sensitive file committed" "$RUN_OUT" \
   "and must be reported by the sensitive-file check"
@@ -158,6 +158,13 @@ run_scenario 'printf "aws_key = AKIA%s\n" "IOSFODNN7EXAMPLE" > notes.md'
 assert_not_equals "0" "$RUN_RC" "a committed AWS key must fail the gate"
 assert_contains "Credential pattern" "$RUN_OUT" \
   "and must be reported by the pattern scan"
+
+# A private key under an ordinary name is found by its header alone. grep
+# read that pattern, which starts with dashes, as an option and never matched.
+test_start "private_key_content_is_detected_by_its_header"
+run_scenario 'printf -- "-----BEGIN %s KEY-----\nx\n" "OPENSSH PRIVATE" > notes.txt'
+assert_not_equals "0" "$RUN_RC" "a private key block must fail the gate"
+assert_contains "     notes.txt" "$RUN_OUT" "and the file is listed"
 
 # -----------------------------------------------------------------------------
 # 4. Permissions. One file trips both checks: world-writable (the octal-as-

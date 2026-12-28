@@ -171,48 +171,59 @@ apply_catppuccin_theme() {
   success "GNOME theme '$theme' applied successfully!"
 }
 
+# theme_mode <theme>: light or dark, from the theme's name.
+theme_mode() {
+  case "$1" in
+    *-latte) echo light ;;
+    *-frappe | *-macchiato | *-mocha) echo dark ;;
+    *-light*) echo light ;;
+    *-dark* | *-night* | *-storm* | *-moon*) echo dark ;;
+    *) echo light ;;
+  esac
+}
+
+# pick_wallpaper <dir> <mode>: a random wallpaper of that mode from the
+# curated collection (the first one where there is no shuf), or nothing.
+pick_wallpaper() {
+  [ -d "$1" ] || return 0
+  if command -v shuf >/dev/null 2>&1; then
+    find "$1" -maxdepth 1 -type f -iname "*-$2.jpg" 2>/dev/null | shuf -n 1 || true
+  else
+    find "$1" -maxdepth 1 -type f -iname "*-$2.jpg" 2>/dev/null | sort | head -n 1 || true
+  fi
+}
+
+# catppuccin_wallpaper <theme>: the flavour's system or user wallpaper, or
+# nothing.
+catppuccin_wallpaper() {
+  local dir image
+  case "$1" in
+    catppuccin-latte | catppuccin-frappe | catppuccin-macchiato | catppuccin-mocha) image="cat_${1#catppuccin-}.png" ;;
+    *) return 0 ;;
+  esac
+  for dir in /usr/share/backgrounds/catppuccin "$HOME/.local/share/backgrounds/catppuccin"; do
+    if [ -f "$dir/$image" ]; then
+      printf '%s\n' "$dir/$image"
+      return 0
+    fi
+  done
+}
+
+# set_wallpaper <light> <dark> <lock-screen>
+set_wallpaper() {
+  gsettings set org.gnome.desktop.background picture-uri "file://$1"
+  gsettings set org.gnome.desktop.background picture-uri-dark "file://$2"
+  gsettings set org.gnome.desktop.screensaver picture-uri "file://$3"
+  gsettings set org.gnome.desktop.background picture-options "zoom"
+}
+
 # Function to apply wallpaper
 apply_wallpaper() {
-  local theme="$1"
   local wallpaper_dir="${DOTFILES_WALLPAPER_DIR:-$HOME/Pictures/Wallpapers}"
-  local mode="light"
-
-  # Determine light/dark from theme name
-  case "$theme" in
-    *-latte) mode="light" ;;
-    *-frappe | *-macchiato | *-mocha) mode="dark" ;;
-    *-light*) mode="light" ;;
-    *-dark* | *-night* | *-storm* | *-moon*) mode="dark" ;;
-  esac
-
-  # Pick a random wallpaper matching the mode from curated collection
-  local wp=""
-  if [ -d "$wallpaper_dir" ]; then
-    if command -v shuf >/dev/null 2>&1; then
-      wp="$(find "$wallpaper_dir" -maxdepth 1 -type f -iname "*-${mode}.jpg" 2>/dev/null | shuf -n 1 || true)"
-    else
-      wp="$(find "$wallpaper_dir" -maxdepth 1 -type f -iname "*-${mode}.jpg" 2>/dev/null | sort | head -n 1 || true)"
-    fi
-  fi
-
-  # Fallback: check Catppuccin system/user wallpapers
-  if [ -z "$wp" ]; then
-    local cat_flavor=""
-    case "$theme" in
-      catppuccin-latte) cat_flavor="latte" ;;
-      catppuccin-frappe) cat_flavor="frappe" ;;
-      catppuccin-macchiato) cat_flavor="macchiato" ;;
-      catppuccin-mocha) cat_flavor="mocha" ;;
-    esac
-    if [ -n "$cat_flavor" ]; then
-      for dir in /usr/share/backgrounds/catppuccin "$HOME/.local/share/backgrounds/catppuccin"; do
-        if [ -f "$dir/cat_${cat_flavor}.png" ]; then
-          wp="$dir/cat_${cat_flavor}.png"
-          break
-        fi
-      done
-    fi
-  fi
+  local mode wp base
+  mode="$(theme_mode "$1")"
+  wp="$(pick_wallpaper "$wallpaper_dir" "$mode")"
+  [ -n "$wp" ] || wp="$(catppuccin_wallpaper "$1")"
 
   if [ -z "$wp" ]; then
     warn "No ${mode} wallpapers found in $wallpaper_dir"
@@ -221,27 +232,15 @@ apply_wallpaper() {
 
   log "Setting wallpaper: $wp"
 
-  # Set both light and dark URIs if we have a pair
-  local base="${wp%-${mode}.jpg}"
-  local light_wp="${base}-light.jpg"
-  local dark_wp="${base}-dark.jpg"
-
-  if [ -f "$light_wp" ] && [ -f "$dark_wp" ]; then
-    gsettings set org.gnome.desktop.background picture-uri "file://${light_wp}"
-    gsettings set org.gnome.desktop.background picture-uri-dark "file://${dark_wp}"
-    # Screensaver has no dark variant — pick by active mode so the lock
-    # screen matches the desktop the user was on.
-    if [ "$mode" = "dark" ]; then
-      gsettings set org.gnome.desktop.screensaver picture-uri "file://${dark_wp}"
-    else
-      gsettings set org.gnome.desktop.screensaver picture-uri "file://${light_wp}"
-    fi
+  # Set both light and dark URIs if we have a pair. The screensaver has no
+  # dark variant: pick by active mode so the lock screen matches the desktop
+  # the user was on.
+  base="${wp%-"${mode}".jpg}"
+  if [ -f "${base}-light.jpg" ] && [ -f "${base}-dark.jpg" ]; then
+    set_wallpaper "${base}-light.jpg" "${base}-dark.jpg" "${base}-${mode}.jpg"
   else
-    gsettings set org.gnome.desktop.background picture-uri "file://$wp"
-    gsettings set org.gnome.desktop.background picture-uri-dark "file://$wp"
-    gsettings set org.gnome.desktop.screensaver picture-uri "file://$wp"
+    set_wallpaper "$wp" "$wp" "$wp"
   fi
-  gsettings set org.gnome.desktop.background picture-options "zoom"
 
   success "Wallpaper set (${mode}): $(basename "$wp")"
 }

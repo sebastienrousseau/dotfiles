@@ -29,23 +29,24 @@ resolve_source_dir() {
   return 1
 }
 
-src_dir=$(resolve_source_dir)
+# deployable_root <repo>: resolve_source_dir returns the repo root, but since
+# the defaults/ reorg the deployable tree lives under the .chezmoiroot subdir
+# (defaults/). Descend into it so paths like dot_config/... resolve. (Without
+# this the mise lookup below silently reported "config not found" on every run.)
+deployable_root() {
+  local subdir=""
+  if [[ -f "$1/.chezmoiroot" ]]; then
+    subdir="$(tr -d '[:space:]' <"$1/.chezmoiroot")"
+  fi
+  if [[ -n "$subdir" && -d "$1/$subdir" ]]; then
+    printf '%s\n' "$1/$subdir"
+  else
+    printf '%s\n' "$1"
+  fi
+}
 
-# resolve_source_dir returns the repo root, but since the defaults/ reorg the
-# deployable tree lives under the .chezmoiroot subdir (defaults/). Descend
-# into it so paths like dot_config/... resolve. (Without this the mise lookup
-# below silently reported "config not found" on every run.)
-cm_src="$src_dir"
-if [[ -f "$src_dir/.chezmoiroot" ]]; then
-  _cm_root="$(tr -d '[:space:]' <"$src_dir/.chezmoiroot")"
-  [[ -n "$_cm_root" && -d "$src_dir/$_cm_root" ]] && cm_src="$src_dir/$_cm_root"
-fi
-
-ui_header "Version Locks"
-
-ui_section "mise toolchain"
-mise_config="$cm_src/dot_config/mise/conf.d/00-dotfiles.toml"
-if [[ -f "$mise_config" ]]; then
+# list_mise_tools <config.toml>: "<tool><TAB><version>" per [tools] entry.
+list_mise_tools() {
   # An inline table ({ version = "...", ... }) reports its version.
   awk -F= '
     /^\[tools\]/ {in_tools=1; next}
@@ -61,12 +62,27 @@ if [[ -f "$mise_config" ]]; then
         printf "%s\t%s\n", tool, ver
       }
     }
-  ' "$mise_config" | while IFS=$'\t' read -r tool ver; do
-    [[ -n "$tool" ]] && ui_kv "$tool" "$ver"
+  ' "$1"
+}
+
+print_mise_toolchain() {
+  local mise_config="$cm_src/dot_config/mise/conf.d/00-dotfiles.toml" tool ver
+  if [[ ! -f "$mise_config" ]]; then
+    ui_warn "mise" "config not found"
+    return 0
+  fi
+  list_mise_tools "$mise_config" | while IFS=$'\t' read -r tool ver; do
+    ui_kv "$tool" "$ver"
   done
-else
-  ui_warn "mise" "config not found"
-fi
+}
+
+src_dir=$(resolve_source_dir)
+cm_src="$(deployable_root "$src_dir")"
+
+ui_header "Version Locks"
+
+ui_section "mise toolchain"
+print_mise_toolchain
 
 ui_section "Node/Python pins"
 # Chezmoi-tracked files (dot_*) live under $cm_src (defaults/) post-

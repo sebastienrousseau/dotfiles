@@ -124,20 +124,13 @@ merge_pair() {
   fi
 }
 
-echo "Dynamic wallpaper merger"
-echo ""
-
-if [[ -n "$TARGET" ]]; then
-  merge_pair "$TARGET"
-else
-  # Find all families with dark+light pairs
-  merged=0
-  failed=0
+# merge_all_pairs: every family that has a dark variant.
+merge_all_pairs() {
+  local merged=0 failed=0 dark_file base
   for dark_file in "$WALLPAPER_DIR"/*-dark.heic "$WALLPAPER_DIR"/*-dark.jpg "$WALLPAPER_DIR"/*-dark.png; do
     [[ -f "$dark_file" ]] || continue
     base="$(basename "$dark_file")"
-    family="${base%-dark.*}"
-    if merge_pair "$family"; then
+    if merge_pair "${base%-dark.*}"; then
       merged=$((merged + 1))
     else
       failed=$((failed + 1))
@@ -149,4 +142,13 @@ else
     echo ""
     echo "Run 'dot theme rebuild --force' to regenerate themes for merged wallpapers."
   fi
+}
+
+echo "Dynamic wallpaper merger"
+echo ""
+
+if [[ -n "$TARGET" ]]; then
+  merge_pair "$TARGET"
+else
+  merge_all_pairs
 fi
