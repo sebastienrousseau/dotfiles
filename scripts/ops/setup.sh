@@ -25,6 +25,8 @@ choose() {
   else
     echo "$prompt" >&2
     select opt in "$@"; do
+      # Empty for a number that is not in the menu: ask again.
+      [[ -n "$opt" ]] || continue
       echo "$opt"
       return
     done

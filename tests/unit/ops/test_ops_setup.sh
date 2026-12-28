@@ -99,6 +99,10 @@ choose_typed '2\n'
 assert_equals "0:desktop" "$RC:$CHOSEN" "stdout is the choice alone"
 assert_contains "Select profile" "$ASKED" "the question is on stderr"
 assert_contains "1) laptop" "$ASKED" "with the menu"
+choose_typed '9\nno\n1\n'
+assert_equals "0:laptop" "$RC:$CHOSEN" "a number that is not in the menu is asked again"
+choose_typed ''
+assert_equals "1:" "$RC:$CHOSEN" "no answer at all is a failure"
 
 # profile, five features, alias profile, strict mode, provider, theme, apply
 test_start "without_gum_the_answers_are_typed"
