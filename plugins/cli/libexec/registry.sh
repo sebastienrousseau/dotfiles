@@ -7,16 +7,12 @@
 #
 # `dot cli list --available` — verified module registry for reusable chezmoi sources.
 #
-# §3 audit roadmap: ship a registry of reusable dotfile modules
-# ("rust-dev-setup", "k8s-operator-laptop") to seed network effects.
-# Hosted as a GitHub-Pages-indexed JSON file to keep ops cost near
-# zero.
-#
 # Subcommands:
 #   list           Show modules in the configured registry
 #   search <q>     Filter modules by keyword (name, description, tags)
 #   info <name>    Print full metadata for a module
 #   install <name> Verify and preview a module; --yes applies it.
+#   update [name], remove <name>  Preview; --yes does it.
 #   verify [name]  Check installed modules against what was published.
 #   command <word> Print the checked program a module brings, for `dot <word>`.
 #   url            Show the active registry URL
@@ -55,6 +51,8 @@ source "$SCRIPT_DIR/registry/registry-module.sh"
 source "$SCRIPT_DIR/registry/registry-verify.sh"
 # shellcheck source=registry/registry-run.sh disable=SC1091
 source "$SCRIPT_DIR/registry/registry-run.sh"
+# shellcheck source=registry/registry-change.sh disable=SC1091
+source "$SCRIPT_DIR/registry/registry-change.sh"
 
 _registry_default_url() {
   printf '%s\n' "https://doc.dotfiles.io/registry.json"
@@ -403,6 +401,8 @@ Commands:
                           matching a keyword (name, description, tags)
   show <name>             Print metadata for a single module
   install <name>          Verify and preview a module; pass --yes to apply
+  update [<name>]         Preview newer versions; pass --yes to update
+  remove <name>           Preview removing a module; pass --yes to remove
   list                    List locally installed modules
   verify [<name>]         Check installed modules against what was published
   registry show           Show the active registry URL
@@ -545,7 +545,7 @@ cmd_registry() {
     search) _registry_search "$@" ;;
     info) _registry_info "$@" ;;
     install) _registry_install_args "$@" ;;
-    installed | verify | command) "_registry_$subcommand" "$@" ;;
+    installed | update | remove | verify | command) "_registry_$subcommand" "$@" ;;
     --help | -h | help) _registry_help ;;
     *)
       ui_err "Unknown subcommand" "$subcommand"
