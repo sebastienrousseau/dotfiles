@@ -39,8 +39,8 @@ for sh in "${shells[@]}"; do
   assert_equals "[INFO] Caffeine daemon started (PID: N)
 [INFO] Caffeine daemon is already running (PID: N)
 [INFO] Caffeine daemon is running but not keeping the screen awake
-status=2 query=2" \
-    "$(caffeinated "$sh" linux 'caffeine daemon; caffeine daemon; caffeine status; echo "status=$? query=$(caffeine query; echo $?)"
+again=0 status=2 query=2" \
+    "$(caffeinated "$sh" linux 'caffeine daemon; caffeine daemon; printf "again=$? " >"$HOME/again"; caffeine status; s=$?; cat "$HOME/again"; (exit $s); echo "status=$? query=$(caffeine query; echo $?)"
       rm -f "$CAFFEINE_STATEFILE"')" \
     "the second start finds the first"
 

@@ -187,6 +187,16 @@ for name in check checks; do
   assert_equals "$want" "$(status_of "$d" 4)" "$why"
 done
 
+test_start "mutation_a_test_counts_through_its_fixture"
+d="$(fixture shared)"
+mkdir -p "$d/tests/framework"
+printf 'source "$REPO_ROOT/scripts/check.sh" >/dev/null\n' >"$d/tests/framework/check_fixture.sh"
+printf '#!/usr/bin/env bash\nsource "$REPO_ROOT/tests/framework/check_fixture.sh"\nvalid_name abc && ! valid_name "a;b" && ! valid_name x1\n' \
+  >"$d/tests/unit/test_shared.sh"
+git -C "$d" add -A && git -C "$d" -c user.email=t@t -c user.name=t -c commit.gpgsign=false commit -qm shared
+run_engine "$d"
+assert_equals "killed" "$(status_of "$d" 4)" "the fixture names the script, the test judges it"
+
 test_start "mutation_changed_lines_only"
 d="$(fixture changed test_strong.sh)"
 sed -i.bak 's/^  return 0$/  return 0 # touched/' "$d/scripts/check.sh" && rm "$d/scripts/check.sh.bak"

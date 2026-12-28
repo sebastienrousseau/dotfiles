@@ -101,6 +101,9 @@ def structural_marker(text: str) -> tuple[bool, list[str]]:
 LOADS = r"^\s*(?:source|\.|_ui_load_later)\s+"
 
 
+FIXTURE_RE = re.compile(r"framework/(\w+_fixture\.sh)")
+
+
 class TestIndex:
     def __init__(self, root: Path, extra: dict[str, list[str]]):
         self.root = root
@@ -119,10 +122,15 @@ class TestIndex:
         return declared and rel not in behavioural_for
 
     def text(self, t: str) -> str:
+        """The test, with the *_fixture.sh files it sources: a fixture may be
+        what names the script and runs it."""
         if t not in self._text:
-            self._text[t] = (self.root / t).read_text(
-                encoding="utf-8", errors="replace"
-            )
+            text = (self.root / t).read_text(encoding="utf-8", errors="replace")
+            for name in sorted(set(FIXTURE_RE.findall(text))):
+                fixture = self.root / "tests/framework" / name
+                if fixture.is_file():
+                    text += "\n" + fixture.read_text(encoding="utf-8", errors="replace")
+            self._text[t] = text
         return self._text[t]
 
     def parents(self, rel: str) -> list[str]:

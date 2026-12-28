@@ -250,11 +250,13 @@ apihealth_main() {
     return 1
   fi
 
-  if ! parse_arguments "$@"; then
-    return 1
-  fi
-
   local overall_status=0
+  parse_arguments "$@" || overall_status=$?
+  case "$overall_status" in
+    0) ;;
+    2) return 0 ;; # help or the version was asked for, and shown
+    *) return 1 ;;
+  esac
 
   for url in "${URLS[@]}"; do
     if ! apihealthealth "$url" "$METHOD" "$EXPECT_STATUS" "$TIMEOUT"; then

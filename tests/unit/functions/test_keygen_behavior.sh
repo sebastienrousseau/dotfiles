@@ -151,6 +151,11 @@ assert_contains "Invalid name format" "$_out" "bad name reported"
 _out="$(_keygen "" goodname not-an-email)"
 assert_equals 1 $? "bad email exits 1"
 assert_contains "Invalid email format" "$_out" "bad email reported"
+for _bad in user@example @example.com user@ex@ample.com "us er@example."; do
+  _out="$(_keygen "" goodname "$_bad")"
+  assert_equals 1 $? "'$_bad' is no address"
+  assert_contains "Invalid email format" "$_out" "and refused as one"
+done
 _out="$(_keygen "" goodname user@example.com rsa abc)"
 assert_equals 1 $? "non-numeric rsa bits exits 1"
 assert_contains "RSA key length must be a number" "$_out" "non-numeric bits reported"
@@ -262,6 +267,7 @@ _out="$(printf 'bkey\nme@example.com\nfoo\n' | _keygen "")"
 _rc=$?
 assert_equals 1 "$_rc" "interactive bad type exits 1"
 assert_contains "Invalid key type: foo" "$_out" "bad type reported"
+assert_equals 1 "$(grep -c 'Invalid key type' <<<"$_out")" "once: nothing is checked after it"
 
 # Fallback loggers: source keygen through a symlink whose directory has
 # no ../utils/logging.sh so the inline log_* definitions are used.
