@@ -28,6 +28,8 @@ echo "${RUN_INTEGRATION:-0} $*" >>calls
 printf '\033[0;31mTotal failed: %s\033[0m\n' "$(cat failed)"
 SH
 chmod +x "$WORK/run/tests/framework/test_runner.sh"
+mkdir -p "$WORK/run/tools/ci"
+cp "$REPO_ROOT/tools/ci/check-test-skips.sh" "$WORK/run/tools/ci/"
 cd "$WORK/run" || exit 1
 
 suite_step() {

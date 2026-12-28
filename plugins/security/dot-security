@@ -12,8 +12,14 @@ _SECURITY_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck source-path=SCRIPTDIR source=../../lib/dot/sdk.sh
 source "${DOT_SDK:-$_SECURITY_DIR/../../lib/dot}/sdk.sh"
 
+# check_options WORD...: an apply takes no option but a dry run.
+check_options() {
+  [[ "${2:-}" != apply ]] || dot_check_options "dot security $1 apply" "--dry-run -n" "${@:3}"
+}
+
 dot_ui_command_banner "Security" "security"
 
+check_options "$@"
 case "${1:-} ${2:-}" in
   "policy show") run_script "scripts/security/enforce-policies.sh" "Policy enforcement script" "${@:3}" ;;
   "disk show") run_script "scripts/security/encryption-check.sh" "Encryption check script" "${@:3}" ;;

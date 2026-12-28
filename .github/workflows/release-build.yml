@@ -6,17 +6,16 @@ name: Release / Build
 # commit in another folder must give the same bytes (P1.22), and the helpers
 # must start on the systems they are for (P1.11).
 #
+# It builds the commit the run was started on and takes no other: a run that
+# checked out what an input names could be made to build, and to leave in the
+# cache of the default branch, any code of the repository's network.
+#
 # release-package-dot.yml signs and publishes what it builds;
 # install-routes.yml installs from it, on every release pull request.
 
 on:
   workflow_call:
     inputs:
-      ref:
-        description: "What to build (default: the commit of the run)"
-        required: false
-        default: ""
-        type: string
       release_tag:
         description: "vX.Y.Z (default: the version in defaults/.chezmoidata.toml)"
         required: false
@@ -46,7 +45,6 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-          ref: ${{ inputs.ref }}
 
       - name: Resolve version
         id: ver
@@ -120,7 +118,6 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-          ref: ${{ inputs.ref }}
 
       # No cache: what a release ships is not built from another run's leftovers.
       - name: Set up Go
@@ -155,7 +152,6 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-          ref: ${{ inputs.ref }}
           path: a/longer/path/to/the/same/commit
 
       - name: Set up Go
@@ -199,17 +195,16 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { platform: linux-amd64, runner: ubuntu-latest }
-          - { platform: linux-arm64, runner: ubuntu-24.04-arm }
-          - { platform: darwin-amd64, runner: macos-15-intel }
-          - { platform: darwin-arm64, runner: macos-latest }
-          - { platform: windows-amd64, runner: windows-latest }
-          - { platform: windows-arm64, runner: windows-11-arm }
+          - {platform: linux-amd64, runner: ubuntu-latest}
+          - {platform: linux-arm64, runner: ubuntu-24.04-arm}
+          - {platform: darwin-amd64, runner: macos-15-intel}
+          - {platform: darwin-arm64, runner: macos-latest}
+          - {platform: windows-amd64, runner: windows-latest}
+          - {platform: windows-arm64, runner: windows-11-arm}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-          ref: ${{ inputs.ref }}
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: release-helpers

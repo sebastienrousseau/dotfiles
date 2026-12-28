@@ -67,7 +67,7 @@ export AB_RC=1
 step "Same-runner interleaved A/B" WEEKLY=false BASE_SHA=
 assert_equals "1" "$RC" "a slower startup stops it"
 assert_contains "git fetch --no-tags --depth=1 origin main" "$(cat "$CALLS")" "with main as the base"
-assert_contains "ab zsh default" "$(cat "$CALLS")" "in zsh"
+assert_contains "ab zsh bash fish pwsh default" "$(cat "$CALLS")" "in every shell"
 
 test_start "weekly_run_is_compared_with_the_last_and_reports"
 step "Same-runner interleaved A/B" WEEKLY=true BASE_SHA=a4

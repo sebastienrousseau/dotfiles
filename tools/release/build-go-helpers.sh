@@ -138,8 +138,8 @@ _add_licences() {
   chmod 0644 "${out:?}"
 }
 
-# _archive <folder> <file>: the folder's files, sorted, with no owner and one
-# date. gzip makes the bytes, not Python: its zlib differs between systems.
+# _archive <folder> <file>: the folder's files, sorted, with no owner, one date
+# and plain modes. gzip makes the bytes, not Python: its zlib differs between systems.
 _archive() {
   python3 - "$1" <<'PY' | gzip -n -9 >"$2"
 import pathlib, sys, tarfile
@@ -150,6 +150,7 @@ with tarfile.open(fileobj=sys.stdout.buffer, mode="w|", format=tarfile.GNU_FORMA
         ti.uid = ti.gid = 0
         ti.uname = ti.gname = ""
         ti.mtime = 315532800
+        ti.mode = 0o755 if ti.mode & 0o100 else 0o644  # not the builder's umask
         with entry.open("rb") as f:
             tf.addfile(ti, f)
 PY

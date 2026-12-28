@@ -14,6 +14,7 @@ source "${DOT_SDK:-$SCRIPT_DIR/../../../lib/dot}/sdk.sh"
 source "$SCRIPT_DIR/aliases.sh"
 
 cmd_clean_cache() {
+  dot_check_options "dot shell clean" "" "$@"
   ui_info "Cache" "Clearing shell initialization caches"
   local cache_dir="${XDG_CACHE_HOME:-$HOME/.cache}"
   rm -rf "$cache_dir/zsh"/*-init.zsh "$cache_dir/zsh"/*.zwc 2>/dev/null || true

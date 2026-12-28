@@ -42,6 +42,7 @@ cmd_sync() {
 }
 
 cmd_update() {
+  dot_check_options "dot config update" "--async --dry-run -n" "$@"
   local src_dir
   src_dir="$(resolve_source_dir)"
   if [ -n "$src_dir" ] && [ -f "$src_dir/scripts/ops/chezmoi-update.sh" ]; then
@@ -120,6 +121,7 @@ cmd_commit() {
 }
 
 cmd_uninstall() {
+  dot_check_options "dot config uninstall" "--force" "$@"
   run_script "scripts/uninstall.sh" "Uninstall script" "$@"
 }
 

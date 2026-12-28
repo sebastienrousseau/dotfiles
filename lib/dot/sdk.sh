@@ -184,6 +184,20 @@ dot_usage_error() {
   exit 64
 }
 
+## dot_check_options <command> <options> [args...] — refuse, with exit 64,
+## an option among the args that is not one of <options> (words in one
+## string). For a command that changes or deletes something: a mistyped
+## --dry-run must not run it. What follows `--` is not an option.
+dot_check_options() {
+  local command="$1" options="$2" arg
+  shift 2
+  for arg in "$@"; do
+    [[ "$arg" != -- ]] || return 0
+    [[ "$arg" != -* || " $options " == *" $arg "* ]] ||
+      dot_usage_error "unknown option '$arg' for '$command'" "$command${options:+ [${options// /] [}]}"
+  done
+}
+
 ## dot_unknown_command <help-topic> <words> — WORDS name no command: print
 ## the one message lib/dot/names.sh gives for that and exit 127 (N10).
 dot_unknown_command() {

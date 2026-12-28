@@ -146,8 +146,8 @@ done
 assert_file_contains "$ERR" "is not a command; run 'dot help system'" "the error says so, in the one unknown-command format"
 
 test_start "appearance_tune_selects_the_platform_script"
-FAKE_UNAME=Darwin dispatch "$APPEARANCE" tune --dry-run >/dev/null
-assert_file_contains "$OUT" "dispatched scripts/tuning/macos.sh --dry-run" "macOS tunes with the macOS script"
+FAKE_UNAME=Darwin dispatch "$APPEARANCE" tune >/dev/null
+assert_file_contains "$OUT" "dispatched scripts/tuning/macos.sh" "macOS tunes with the macOS script"
 FAKE_UNAME=Linux dispatch "$APPEARANCE" tune >/dev/null
 assert_file_contains "$OUT" "dispatched scripts/tuning/linux.sh" "Linux tunes with the Linux script"
 

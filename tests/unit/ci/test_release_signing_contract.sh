@@ -126,6 +126,18 @@ sha256sum dotfiles-install-1.2.3.sh >dotfiles-install-1.2.3.sh.sha256
 REF=octo/dotfiles/.github/workflows/release-package-dot.yml@refs/tags/v1.2.3
 echo "{}" >dot-1.2.3.cyclonedx.json
 
+test_start "release_is_built_from_its_tag_or_not_at_all"
+tag_step() {
+  workflow_step "$PKG" tag "Compare the ref with the release" RELEASE_TAG=v1.2.3 DRY_RUN="$1" GITHUB_REF="$2"
+}
+tag_step false refs/tags/v1.2.3
+assert_equals "0" "$RC" "started on the tag: $OUT"
+tag_step false refs/heads/main
+assert_equals "1" "$RC" "a branch is refused"
+tag_step true refs/heads/main
+assert_equals "0" "$RC" "but may be rehearsed"
+assert_equals "tag" "$(config_query "$PKG" 'd["jobs"]["build"]["needs"]')" "nothing is built before that"
+
 test_start "release_files_changed_since_they_were_built_stop_the_job"
 passes "$PKG" package "Check what was built" VERSION=1.2.3
 cp dot-1.2.3.zip kept

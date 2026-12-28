@@ -33,10 +33,16 @@ ASYNC=false
 if [[ "${DOTFILES_ASYNC_UPDATE:-0}" = "1" ]]; then
   ASYNC=true
 fi
-if [[ "${1:-}" == "--async" ]]; then
-  ASYNC=true
-  shift
-fi
+for arg in "$@"; do
+  case "$arg" in
+    --async) ASYNC=true ;;
+    --dry-run | -n) args+=("--dry-run") ;;
+    *)
+      echo "dot: unknown option '$arg' for 'dot config update'" >&2
+      exit 64
+      ;;
+  esac
+done
 
 STATE_DIR="${XDG_STATE_HOME:-$HOME/.local/state}/dot/config/update"
 mkdir -p "$STATE_DIR"

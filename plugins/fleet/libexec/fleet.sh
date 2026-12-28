@@ -273,6 +273,7 @@ cmd_fleet_enforce() {
       ;;
     set)
       local mode="${1:-}"
+      dot_check_options "dot fleet policy set" "" "$@"
       [[ -n "$mode" ]] || dot_usage_error "missing argument" "dot fleet enforce set <advisory|strict>"
       case "$mode" in
         advisory | strict) ;;

@@ -3,8 +3,8 @@
 # Copyright (c) 2015-2026 Sebastien Rousseau
 #
 # dot-top: the entry of the top plugin (ADR-020 N2). bin/dot runs it with the
-# words after `dot top`; until dot-top's own commands are built, they all go
-# to the intelligence surface, as `dot top` always has.
+# words after `dot top`; until dot-top's own commands are built, it takes none
+# and prints a status card (lib/dot/bento.sh).
 
 set -euo pipefail
 
@@ -19,5 +19,8 @@ fi
 # shellcheck source-path=SCRIPTDIR source=../../lib/dot/sdk.sh
 source "${DOT_SDK:-$_TOP_DIR/../../lib/dot}/sdk.sh"
 
-dot_ui_command_banner "Diagnostics" "intelligence" intelligence "$@"
-run_script "lib/dot/bento.sh" "Intelligence Surface" "$@"
+dot_check_options "dot top" "" "$@"
+[[ $# -eq 0 ]] || dot_unknown_command top "top $1"
+
+dot_ui_command_banner "Diagnostics" "intelligence" intelligence
+run_script "lib/dot/bento.sh" "Status card"

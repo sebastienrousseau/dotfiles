@@ -329,6 +329,7 @@ does not exist.
 | `release-install-smoke.yml` | Clean install / ${{ matrix.os }} | `bash tests/unit/release/test_install_tree.sh` (stages an archive, runs tools/ci/install-smoke.sh) | unrestricted | — |
 | `release-install-smoke.yml` | Clean install / alpine-3.22 | `bash tests/unit/release/test_install_tree.sh` (stages an archive, runs tools/ci/install-smoke.sh) | unrestricted | — |
 | `release-notes-audit.yml` | Release notes | `python3 tools/ci/check-release-notes.py <tag>` (add --fix to correct the Checksums section) | allow-listed | — |
+| `release-package-dot.yml` | Check that a release is built from its tag | none: signs and publishes what release-build.yml builds (dry_run publishes nothing) | unrestricted | — |
 | `release-package-dot.yml` | Build, compare and try | none: signs and publishes what release-build.yml builds (dry_run publishes nothing) | reusable | — |
 | `release-package-dot.yml` | Sign and publish the CLI archives, .deb and .rpm | none: signs and publishes what release-build.yml builds (dry_run publishes nothing) | unrestricted | — |
 | `release-package-dot.yml` | Sign and publish the Go helpers (P1.11) | none: signs and publishes what release-build.yml builds (dry_run publishes nothing) | unrestricted | — |

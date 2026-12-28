@@ -119,7 +119,7 @@ def capture(recorder: Recorder, tap: socket.socket) -> None:
 
 def start(recorder: Recorder) -> None:
     server = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
-    server.bind(("0.0.0.0", 53))
+    server.bind(("127.0.0.1", 53))  # where resolv.conf points
     tap = socket.socket(socket.AF_PACKET, socket.SOCK_DGRAM, socket.htons(ETH_P_ALL))
     tap.bind(("lo", ETH_P_ALL))
     threading.Thread(target=serve_dns, args=(recorder, server), daemon=True).start()

@@ -77,6 +77,7 @@ assert_equals "1" "$RC" "exits 1"
 assert_contains "Potential secrets detected by gitleaks" "$OUT" "says which check"
 assert_contains "- ❌ Secrets scanning (gitleaks + high-signal patterns) (1 violation(s))" "$REPORT" "the report marks it"
 assert_contains "RuleID: aws" "$(cat "$LOG")" "the log keeps the finding"
+assert_contains "RuleID: aws" "$OUT" "and CI, which throws the log away, shows it"
 assert_not_contains "noise" "$(cat "$LOG")" "and only the finding's fields"
 assert_contains "Security policy enforcement failed with 1 violations" "$OUT" "and the count"
 

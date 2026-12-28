@@ -139,11 +139,11 @@ sha="$(command -v sha256sum || command -v shasum)"
 printf '#!/bin/sh\necho "shasum $*" >>"%s"\nshift 2\nexec %s "$@"\n' "$WORK/shasum.log" "$sha" >"$WORK/gobin/shasum"
 chmod +x "$WORK/gobin/shasum"
 rc=0
-PATH="$WORK/gobin:$(path_without "$WORK/no-sha256sum" sha256sum go shasum)" \
-  bash "$BUILD_SCRIPT" --version 1.2.3 --output "$WORK/again" --targets linux/amd64 >/dev/null 2>&1 || rc=$?
+(umask 077 && PATH="$WORK/gobin:$(path_without "$WORK/no-sha256sum" sha256sum go shasum)" \
+  bash "$BUILD_SCRIPT" --version 1.2.3 --output "$WORK/again" --targets linux/amd64 >/dev/null 2>&1) || rc=$?
 assert_equals "0" "$rc" "a second build succeeds"
 assert_true 'cmp -s "$WORK/dist/dot-helpers-1.2.3-linux-amd64.tar.gz" "$WORK/again/dot-helpers-1.2.3-linux-amd64.tar.gz"' \
-  "the same input gives the same archive"
+  "the same input gives the same archive, whatever the umask"
 assert_equals "shasum -a 256 dot-helpers-1.2.3-linux-amd64.tar.gz" "$(tail -n 1 "$WORK/shasum.log")" "macOS makes the checksums with shasum"
 
 test_start "build_go_helpers_stops_at_a_failed_build"

@@ -220,6 +220,7 @@ cmd_upgrade() {
 }
 
 cmd_tune() {
+  dot_check_options "dot system settings apply" "" "$@"
   local src_dir
   local platform
   src_dir="$(require_source_dir)"
@@ -240,6 +241,7 @@ cmd_tune() {
 }
 
 cmd_log_rotate() {
+  dot_check_options "dot system clean --logs" "" "$@"
   run_script "scripts/tools/log-rotate.sh" "Log rotation script" "$@"
 }
 
@@ -250,6 +252,7 @@ case "${1:-status}" in
     _system_schedule "$@"
     ;;
   upgrade)
+    dot_check_options "dot system update" "--globals --yes -y" "$@"
     dot_ui_command_banner "Meta" upgrade "$@"
     shift
     cmd_upgrade "$@"

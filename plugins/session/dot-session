@@ -63,6 +63,10 @@ session_select() {
   [[ -z "$pick" ]] || dot_rt_open "$BACKEND" "$pick"
 }
 
+case "${1:-select}" in
+  select | list | open | stop) dot_check_options "dot session ${1:-select}" "" "${@:2}" ;;
+esac
+
 BACKEND="$(dot_rt_backend)" || {
   ui_err "dot session" "needs herdr-core (dot ai install hc) or tmux" >&2
   exit 1

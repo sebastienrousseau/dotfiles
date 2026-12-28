@@ -153,16 +153,19 @@ _found_files() {
 #
 # Git mode is also ~18x faster here: 10s against 3m0s.
 _scan_gitleaks() {
-  local gl_out
+  local gl_out line
   if ! have_tool gitleaks; then
     log "WARN" "⏭  gitleaks SKIPPED (not installed) — pattern scan still runs"
   elif gl_out="$(gitleaks detect --source="${REPO_ROOT}" \
     --config="${REPO_ROOT}/config/gitleaks.toml" \
-    --redact --no-banner 2>&1)"; then
+    --redact --verbose --no-banner --no-color 2>&1)"; then
     log "INFO" "✅ No secrets detected by gitleaks"
   else
     log "WARN" "❌ Potential secrets detected by gitleaks"
-    printf '%s\n' "$gl_out" | grep -E '^(Finding|File|RuleID|Commit):' | head -40 >>"${LOG_FILE}" 2>/dev/null || true
+    # Where, never what: --redact hides the value.
+    while IFS= read -r line; do log "WARN" "   $line"; done < <(
+      grep -E '^(File|Line|RuleID|Commit|Fingerprint):|ERR|FTL' <<<"$gl_out" | head -40
+    )
     return 1
   fi
 }

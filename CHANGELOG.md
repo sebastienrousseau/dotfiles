@@ -52,6 +52,9 @@ This file documents all notable changes to this project. The format follows [Kee
 
 ### Fixed
 
+- A command that changes or deletes something refuses an option it does not have. `dot system update`, `dot config update`, `dot secret cert remove`, `dot session stop`, `dot shell clean` and `dot tool remove --yes` ran in full when given `--dry-run`, or a mistyped one. `dot config update` and `dot tool remove` now do the dry run.
+- `dot top` shows only what it reads from your machine. It printed fixed lines such as "Hardened" and "Vault Synced", whatever the machine's state.
+- In the dev container, a git name with a quote in it no longer breaks the setup.
 - The commands in the packaging guide work as written, and CI runs them.
 - The `.deb` and `.rpm` declare what they really need, no longer pull in Node.js, and carry a licence and a changelog. The AUR package declares Python.
 - `dot-ai-tui --version` answers.

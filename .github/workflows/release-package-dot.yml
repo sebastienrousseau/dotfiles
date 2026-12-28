@@ -43,12 +43,34 @@ permissions:
   contents: read
 
 jobs:
+  # What is built is the commit the run was started on.
+  tag:
+    name: Check that a release is built from its tag
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Harden runner (audit mode)
+        uses: step-security/harden-runner@2729a7c62761011636927c1fdd6ae297c79cf96c # v2.24.1
+        with:
+          egress-policy: audit
+
+      - name: Compare the ref with the release
+        env:
+          DRY_RUN: ${{ inputs.dry_run }}
+          RELEASE_TAG: ${{ inputs.release_tag }}
+        run: |
+          set -euo pipefail
+          [[ "$DRY_RUN" != true ]] || exit 0
+          [[ "$GITHUB_REF" == "refs/tags/$RELEASE_TAG" ]] || {
+            echo "::error::start this on $RELEASE_TAG, not on $GITHUB_REF"
+            exit 1
+          }
+
   build:
     name: Build, compare and try
+    needs: tag
     uses: ./.github/workflows/release-build.yml
     with:
-      # A rehearsal builds the branch it is started from, not the tag.
-      ref: ${{ inputs.dry_run && github.ref || inputs.release_tag }}
       release_tag: ${{ inputs.release_tag }}
 
   package:

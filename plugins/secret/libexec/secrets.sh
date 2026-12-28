@@ -112,6 +112,7 @@ cmd_ssh_key() {
 }
 
 cmd_ssh_cert() {
+  [[ "${1:-}" != revoke ]] || dot_check_options "dot secret cert remove" "" "$@"
   run_script "scripts/security/ssh-cert.sh" "SSH cert script" "$@"
 }
 

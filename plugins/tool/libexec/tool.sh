@@ -324,18 +324,17 @@ _tool_list() {
   fi
 }
 
-# _tool_prune [--yes]: uninstall what no config asks for; a dry run without
-# --yes.
+# _tool_prune [--yes] [--dry-run]: uninstall what no config asks for; a dry
+# run without --yes, or with --dry-run.
 _tool_prune() {
-  local arg
-  for arg in "$@"; do
-    case "$arg" in
-      --yes | -y)
-        mise prune
-        return
-        ;;
-    esac
-  done
+  dot_check_options "dot tool remove" "--yes -y --dry-run -n" "$@"
+  case " $* " in
+    *" --dry-run "* | *" -n "*) ;;
+    *" --yes "* | *" -y "*)
+      mise prune
+      return
+      ;;
+  esac
   ui_info "dry-run" "showing what 'mise prune' would remove (pass --yes to commit)"
   echo ""
   mise prune --dry-run

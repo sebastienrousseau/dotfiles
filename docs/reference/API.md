@@ -186,6 +186,7 @@ Generated reference for the shell SDK (`lib/dot/`), CLI JSON schemas (`schemas/c
 | `validate_name` | validate\_name `<name>` [label] — Die if name contains unsafe characters. |
 | `die` | die `<message>` [code] — Print error to stderr and exit (default code 1). |
 | `dot_usage_error` | dot\_usage\_error `<message>` [usage] — A usage error (ADR-020 N10): print "dot: `<message>`" and, when given, the usage line to stderr, then exit 64. |
+| `dot_check_options` | dot\_check\_options `<command>` `<options>` [args...] — refuse, with exit 64, an option among the args that is not one of `<options>` (words in one string). |
 | `dot_unknown_command` | dot\_unknown\_command `<help-topic>` `<words>` — WORDS name no command: print the one message lib/dot/names.sh gives for that and exit 127 (N10). |
 | `dot_build_root` | the private build-cache root mise points Go, pip, uv and Zig at (DOT\_BUILD\_ROOT, else $XDG\_CACHE\_HOME/dot/builds). |
 | `dot_build_cache_kb` | dot\_build\_cache\_kb `<dir>` — DIR's size in KiB; 0 when it does not exist. |

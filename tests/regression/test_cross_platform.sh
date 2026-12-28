@@ -650,4 +650,4 @@ test_start "platform_foot_config_is_template"
 assert_file_exists "$REPO_ROOT/defaults/dot_config/foot/foot.ini.tmpl" "foot terminal config must be a template (Linux-only terminal)"
 
 echo ""
-echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"
+echo "RESULTS:$((TESTS_PASSED + TESTS_FAILED)):$TESTS_PASSED:$TESTS_FAILED"

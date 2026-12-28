@@ -63,7 +63,7 @@ To keep the first prompt fluid, the shell uses a three-phase startup:
 A minimal environment triggered by `DOTFILES_ARTIFACT_MODE=1`.
 
 - **Minimalist UI** — strips prompt complexity, leaving only a green `->`.
-- **Intelligence Surface** — an async Bento-style dashboard rendered via `bento.sh` that provides environment context (Node version, cloud status, Git health) without blocking the main thread.
+- **Status card**: `dot top` (`lib/dot/bento.sh`) prints the platform, shell, theme and agent mode, each read from the machine as it prints. A shell started with `DOTFILES_ARTIFACT_MODE=1` draws it in the background.
 - **Redraw Signaling** — uses `SIGWINCH` to return control after background hydration completes.
 
 ---
