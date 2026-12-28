@@ -94,10 +94,11 @@ contacted() {
     BASH_ENV="${BASH_ENV:-}" \
     bash "$CHECK" --netns --allow none \
     --cmd "${FIRST:+$dot $FIRST;} timeout ${LIMIT:-20} ${TTY:+script -qec \"}$dot $*${TTY:+\" /dev/null}; echo \$? >'$WORK/status'" 2>&1 |
-    tee "$WORK/last" | sed -n 's/^egress: \(not allowed.*\)\{0,1\}//p' | head -n 1 | tr ' ' '\n' |
+    tee "$WORK/last" | sed -n 's/^.*egress: \(not allowed.*\)\{0,1\}//p' | head -n 1 | tr ' ' '\n' |
     sed -e 's/:443$//' -e '/^none$/d' | sort -u | paste -sd ' ' -
 }
 
+# (script ends its last line without a newline, so ours may follow on it.)
 # documented COMMAND: the hosts of its row in docs/AI.md; nothing without one.
 documented() {
   awk -F '|' -v want="dot $1" '
