@@ -840,8 +840,8 @@
     {
      "spelling": "cli verify",
      "effect": "read",
-     "summary": "Verify plugin provenance",
-     "built": false
+     "summary": "Check installed plugins against what was published",
+     "built": true
     },
     {
      "spelling": "cli new",

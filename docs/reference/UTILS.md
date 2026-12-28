@@ -94,6 +94,7 @@ Plugins, updates, completions.
 | `dot cli list` | Installed plugins | `dot registry installed` |
 | `dot cli show` | One plugin in detail | `dot registry info` |
 | `dot cli install` | Install a plugin | `dot registry install` |
+| `dot cli verify` | Check installed plugins against what was published |  |
 | `dot cli new` | Create a plugin that runs, in a checkout |  |
 | `dot cli completion show` | Print a completion script | `dot completion` |
 | `dot cli registry show` | The plugin registry URL | `dot registry url` |

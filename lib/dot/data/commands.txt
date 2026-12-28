@@ -80,7 +80,7 @@ cmd|cli show|@cli show|read|One plugin in detail
 cmd|cli install|@cli install|write|Install a plugin
 cmd|cli update||write|Update dot and its plugins
 cmd|cli remove||write|Remove a plugin
-cmd|cli verify||read|Verify plugin provenance
+cmd|cli verify|@cli verify|read|Check installed plugins against what was published
 cmd|cli new|@cli new|write|Create a plugin that runs, in a checkout
 cmd|cli completion show|@cli completion show|read|Print a completion script
 cmd|cli registry show|@cli registry show|read|The plugin registry URL

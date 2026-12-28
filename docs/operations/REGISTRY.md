@@ -93,6 +93,8 @@ A module of this repository's own is a directory `registry/modules/<name>/` with
 5. Preview without chezmoi: the archive listing, then `diff -u` against each file that already exists in `$HOME`.
 6. With `--yes`, persist it at `${XDG_DATA_HOME:-~/.local/share}/dotfiles/modules/<name>/<version>` and apply that exact verified source with `chezmoi apply --config /dev/null --config-format toml` and a throwaway persistent state and cache, so your chezmoi config, hooks, data and script history are never involved. `installed.json` records every target path the module wrote.
 
+`dot cli verify [<name>]` checks what is installed, one module or all: it fetches the archive the signed index names, checks its SHA-256, and compares it with the kept copy and with the files in `$HOME`. It names every file that differs and exits 1. For a version the index no longer lists, it checks against `installed.json`, which is not signed, and says so.
+
 ## Security model
 
 - Modules never execute: only plain files are accepted, and they are written with your user privileges. Review the preview and publisher before passing `--yes`.
