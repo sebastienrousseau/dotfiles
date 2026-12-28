@@ -117,6 +117,13 @@ zpty -w S 'print -r -- "EN""V=$FROM_MISE."'; expect '*ENV=*.*'
 expect '*> *'; say again "$(fast)"
 sleep 1.5; zpty -rt S junk 2>/dev/null
 
+# Enter on an empty line, three times before either has answered.
+count() { grep -c -- "$1" $LOG; }
+star=$(count '^starship prompt --terminal') mise=$(count '^mise hook-env')
+zpty -w -n S $'\n\n\n'; sleep 2; zpty -rt S junk 2>/dev/null
+say empty_starship $(( $(count '^starship prompt --terminal') - star ))
+say empty_mise $(( $(count '^mise hook-env') - mise ))
+
 # mise's answer changes, and a command is typed before the hook has given it.
 print 2 >| $SANDBOX/version
 zpty -w S ':'; expect '*> *'
@@ -149,6 +156,10 @@ assert_not_contains "TIMEOUT" "$out" "every step was seen"
 assert_equals "yes" "$(field filled_in)" "starship's prompt replaces the first one"
 assert_equals "yes" "$(field again)" "in the same directory the last prompt is there at once"
 assert_equals "yes" "$(field new_directory)" "and in a new one, a plain prompt"
+
+test_start "an_empty_line_asks_nothing_again"
+assert_equals "1" "$(field empty_starship)" "starship is not started again while it works"
+assert_equals "1" "$(field empty_mise)" "nor is mise"
 
 test_start "starship_gets_what_it_shows"
 assert_equals "1" "$(field status)" "the failed command's status, once"

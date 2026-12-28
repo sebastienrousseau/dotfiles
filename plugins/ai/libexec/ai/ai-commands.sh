@@ -27,33 +27,51 @@ _ai_exec() {
   ${DOT_SANDBOX[@]+"${DOT_SANDBOX[@]}"} "$@"
 }
 
+# The one-shot incantation of each roster tool, kept here (not in the ai.sh
+# dispatcher) so adding a tool is a single edit and the dispatcher stays
+# under the line budget. Both set _ai_invoke_provider's cmd (bash's dynamic
+# scope), false for a tool they do not know.
+
+# _ai_stdin_command <tool>: the tools that read the prompt on stdin.
+_ai_stdin_command() {
+  case "$1" in
+    cl | claude) cmd=(claude --print) ;;
+    codex) cmd=(codex exec -) ;;
+    agy) cmd=(agy chat) ;;
+    perplexity) cmd=(perplexity computer exec) ;;
+    ollama) cmd=(ollama run "${DOTFILES_OLLAMA_MODEL:-qwen3.5:4b}") ;;
+    *) return 1 ;;
+  esac
+}
+
+# _ai_argument_command <tool> <prompt>: the tools that take it as an argument.
+_ai_argument_command() {
+  case "$1" in
+    copilot) cmd=(copilot -sp "$2") ;;
+    goose) cmd=(goose run -t "$2") ;;
+    crush | opencode) cmd=("$1" run "$2") ;;
+    amp) cmd=(amp -x "$2") ;;
+    kimi) cmd=(kimi -p "$2" --quiet) ;;
+    continue | cn) cmd=(cn -p "$2") ;;
+    aider) cmd=(aider --message "$2") ;;
+    autohand | qwen) cmd=("$1" --prompt "$2") ;;
+    *) return 1 ;;
+  esac
+}
+
 # _ai_invoke_provider <tool> <full_prompt> — run a roster tool headlessly and
-# return its exit code. Each provider has its own one-shot incantation; kept
-# here (not in the ai.sh dispatcher) so adding a tool is a single edit and the
-# dispatcher stays under the line budget.
+# return its exit code.
 _ai_invoke_provider() {
   local tool="$1" full_prompt="$2" rc=0
-  case "$tool" in
-    cl | claude) printf "%s" "$full_prompt" | _ai_exec claude --print || rc=$? ;;
-    codex) printf "%s" "$full_prompt" | _ai_exec codex exec - || rc=$? ;;
-    copilot) _ai_exec copilot -sp "$full_prompt" || rc=$? ;;
-    agy) printf "%s" "$full_prompt" | _ai_exec agy chat || rc=$? ;;
-    goose) _ai_exec goose run -t "$full_prompt" || rc=$? ;;
-    crush) _ai_exec crush run "$full_prompt" || rc=$? ;;
-    amp) _ai_exec amp -x "$full_prompt" || rc=$? ;;
-    kimi) _ai_exec kimi -p "$full_prompt" --quiet || rc=$? ;;
-    perplexity) printf "%s" "$full_prompt" | _ai_exec perplexity computer exec || rc=$? ;;
-    continue | cn) _ai_exec cn -p "$full_prompt" || rc=$? ;;
-    ollama) printf "%s" "$full_prompt" | _ai_exec ollama run "${DOTFILES_OLLAMA_MODEL:-qwen3.5:4b}" || rc=$? ;;
-    opencode) _ai_exec opencode run "$full_prompt" || rc=$? ;;
-    aider) _ai_exec aider --message "$full_prompt" || rc=$? ;;
-    autohand) _ai_exec autohand --prompt "$full_prompt" || rc=$? ;;
-    qwen) _ai_exec qwen --prompt "$full_prompt" || rc=$? ;;
-    *)
-      ui_err "Unsupported tool" "$tool"
-      return 2
-      ;;
-  esac
+  local -a cmd=()
+  if _ai_stdin_command "$tool"; then
+    printf "%s" "$full_prompt" | _ai_exec "${cmd[@]}" || rc=$?
+  elif _ai_argument_command "$tool" "$full_prompt"; then
+    _ai_exec "${cmd[@]}" || rc=$?
+  else
+    ui_err "Unsupported tool" "$tool"
+    return 2
+  fi
   return "$rc"
 }
 

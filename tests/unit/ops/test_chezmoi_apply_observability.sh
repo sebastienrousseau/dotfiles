@@ -43,12 +43,17 @@ EOF
   chmod +x "$D/stubs/chezmoi"
 }
 
+# env -i would drop the coverage run's tracer as well: pass it on.
+COV_ENV=()
+for v in BASH_ENV PS4 COV_TRACE_FILE COV_ROOT; do
+  [[ -z "${!v:-}" ]] || COV_ENV+=("$v=${!v}")
+done
 # apply [ARG...]: run the apply with STUB_* from the environment; sets RC,
 # OUT and LOG (the cli domain's log.v1 file).
 apply() {
   RC=0
-  OUT="$(cd "$D" && env -i HOME="$D/home" XDG_STATE_HOME="$D/home/.local/state" \
-    XDG_DATA_HOME="$D/home/.local/share" XDG_RUNTIME_DIR="$D/run" TMPDIR="$D/run" \
+  OUT="$(cd "$D" && env -i ${COV_ENV[@]+"${COV_ENV[@]}"} \
+    HOME="$D/home" XDG_STATE_HOME="$D/home/.local/state" XDG_DATA_HOME="$D/home/.local/share" XDG_RUNTIME_DIR="$D/run" TMPDIR="$D/run" \
     PATH="$D/stubs:$SYS" TERM=dumb NO_COLOR=1 DOTFILES_NONINTERACTIVE=1 \
     DOTFILES_SNAPSHOT_ON_APPLY=0 DOTFILES_POST_APPLY_REPAIR=0 DOTFILES_PREWARM_ON_APPLY=0 \
     DOTFILES_CHEZMOI_STATUS=0 STUB_RC="${STUB_RC:-0}" STUB_STATUS="${STUB_STATUS:-}" \

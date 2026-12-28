@@ -171,6 +171,7 @@ exit 0
 EOF
 printf '[2026-01-01T00:00:00] BACKUP_CREATED: backup_20260101_120000_manual\n' \
   >"$R_HOME/.local/state/dot/doctor/rollback.log"
+: >"$R_HOME/.local/share/dotfiles/backups/backup_20260101_120000_manual/.undone"
 _run_rb status
 _rb_expect "status_clean_tree_with_backups" 0 \
   "Chezmoi version: chezmoi version 2.47.1" "Chezmoi: All files in sync" \
@@ -178,6 +179,9 @@ _rb_expect "status_clean_tree_with_backups" 0 \
   "Available Backups" "backup_20260101_120000_manual" \
   "backup_20260102_120000_manual" \
   "Recent rollback activity:" "BACKUP_CREATED"
+test_start "status_marks_the_backup_already_rolled_back"
+assert_equals "backup_20260101_120000_manual" \
+  "$(sed -n 's/^ *[0-9]*\. \(backup_[^ ]*\) .*(rolled back)$/\1/p' <<<"$RB_OUT")" "that one and no other"
 
 # =======================================================================
 # 4. status: chezmoi drifted + dirty git tree (the other arms)

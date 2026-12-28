@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: Apache-2.0 OR MIT
 # Copyright (c) 2015-2026 Sebastien Rousseau
+# Sourced by tools/docs/build-manual.sh; inherits set -euo pipefail.
 # The manual's landing page, one function per part, for
 # tools/docs/build-manual.sh to source: it sets the variables used here and
 # defines size_of.

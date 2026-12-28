@@ -36,32 +36,55 @@ usage() {
 }
 
 FILE_MODE=false
-GLOBAL=false
+SHOW=show_matching_lines
 IGNORE_CASE=""
-COLOR=true
+GREP_COLOR="--color=always"
+
+# read_input <string|file...>: what to test, in INPUT; stdin without one.
+read_input() {
+  if $FILE_MODE; then
+    if [[ $# -lt 1 ]] || [[ ! -f "$1" ]]; then
+      echo "Error: File required for -f mode"
+      exit 1
+    fi
+    INPUT=$(cat "$1")
+  elif [[ $# -gt 0 ]]; then
+    INPUT="$*"
+  else
+    INPUT=$(cat)
+  fi
+}
+
+show_all_matches() {
+  local match_count
+  if ! echo "$INPUT" | grep -oE $IGNORE_CASE "$PATTERN" "$GREP_COLOR"; then
+    echo "No matches found"
+    exit 1
+  fi
+  echo "---"
+  match_count=$(echo "$INPUT" | grep -oE $IGNORE_CASE "$PATTERN" | wc -l)
+  echo "Found $match_count match(es)"
+}
+
+show_matching_lines() {
+  if ! echo "$INPUT" | grep -qE $IGNORE_CASE "$PATTERN"; then
+    echo "$INPUT"
+    echo "---"
+    echo "Pattern does not match"
+    exit 1
+  fi
+  echo "$INPUT" | grep -E $IGNORE_CASE "$PATTERN" "$GREP_COLOR"
+  echo "---"
+  echo "Pattern matches"
+}
 
 while [[ $# -gt 0 ]]; do
   case "$1" in
-    -f | --file)
-      FILE_MODE=true
-      shift
-      ;;
-    -g | --global)
-      GLOBAL=true
-      shift
-      ;;
-    -i | --ignore)
-      IGNORE_CASE="-i"
-      shift
-      ;;
-    -c | --color)
-      COLOR=true
-      shift
-      ;;
-    --no-color)
-      COLOR=false
-      shift
-      ;;
+    -f | --file) FILE_MODE=true ;;
+    -g | --global) SHOW=show_all_matches ;;
+    -i | --ignore) IGNORE_CASE="-i" ;;
+    -c | --color) GREP_COLOR="--color=always" ;;
+    --no-color) GREP_COLOR="--color=never" ;;
     -h | --help)
       usage
       exit 0
@@ -73,6 +96,7 @@ while [[ $# -gt 0 ]]; do
       ;;
     *) break ;;
   esac
+  shift
 done
 
 if [[ $# -lt 1 ]]; then
@@ -82,51 +106,8 @@ fi
 
 PATTERN="$1"
 shift
+read_input "$@"
 
-# Get input
-if $FILE_MODE; then
-  if [[ $# -lt 1 ]] || [[ ! -f "$1" ]]; then
-    echo "Error: File required for -f mode"
-    exit 1
-  fi
-  INPUT=$(cat "$1")
-elif [[ $# -gt 0 ]]; then
-  INPUT="$*"
-else
-  INPUT=$(cat)
-fi
-
-# Color settings
-if $COLOR; then
-  GREP_COLOR="--color=always"
-else
-  GREP_COLOR="--color=never"
-fi
-
-# Test and show matches
 echo "Pattern: $PATTERN"
 echo "---"
-
-if $GLOBAL; then
-  # Find all matches
-  if echo "$INPUT" | grep -oE $IGNORE_CASE "$PATTERN" $GREP_COLOR; then
-    echo "---"
-    MATCH_COUNT=$(echo "$INPUT" | grep -oE $IGNORE_CASE "$PATTERN" | wc -l)
-    echo "Found $MATCH_COUNT match(es)"
-  else
-    echo "No matches found"
-    exit 1
-  fi
-else
-  # Test if pattern matches
-  if echo "$INPUT" | grep -qE $IGNORE_CASE "$PATTERN"; then
-    echo "$INPUT" | grep -E $IGNORE_CASE "$PATTERN" $GREP_COLOR
-    echo "---"
-    echo "Pattern matches"
-  else
-    echo "$INPUT"
-    echo "---"
-    echo "Pattern does not match"
-    exit 1
-  fi
-fi
+"$SHOW"

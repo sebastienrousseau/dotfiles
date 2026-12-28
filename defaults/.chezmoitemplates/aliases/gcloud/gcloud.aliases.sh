@@ -6,25 +6,25 @@
 # License: Apache-2.0 OR MIT
 
 # 🅶🅲🅻🅾🆄🅳 🅰🅻🅸🅰🆂🅴🆂 - Google Cloud aliases.
-if command -v gcloud &>/dev/null; then
-  # Sections:
-  #
-  #      1.0 Google Cloud Aliases.
-  #      1.1 Aliases to get going with the gcloud command-line tool.
-  #      1.2 Aliases to make the Cloud SDK your own; personalize your
-  #          configuration with properties.
-  #      1.3 Aliases to grant and revoke authorization to Cloud SDK.
-  #      1.4 Aliases to configuring Cloud Identity & Access Management
-  #          (IAM) preferences and service accounts.
-  #      1.5 Aliases to manage project access policies.
-  #      1.6 Aliases to manage containerized applications on Kubernetes.
-  #      1.7 Aliases to create, run, and manage VMs on Google
-  #          infrastructure.
-  #      1.8 Aliases to build highly scalable applications on a fully
-  #          managed serverless platform.
-  #      1.9 Aliases to commands that might come in handy.
-  #      1.10 Additional Google Cloud Aliases.
+# Sections:
+#
+#      1.0 Google Cloud Aliases.
+#      1.1 Aliases to get going with the gcloud command-line tool.
+#      1.2 Aliases to make the Cloud SDK your own; personalize your
+#          configuration with properties.
+#      1.3 Aliases to grant and revoke authorization to Cloud SDK.
+#      1.4 Aliases to configuring Cloud Identity & Access Management
+#          (IAM) preferences and service accounts.
+#      1.5 Aliases to manage project access policies.
+#      1.6 Aliases to manage containerized applications on Kubernetes.
+#      1.7 Aliases to create, run, and manage VMs on Google
+#          infrastructure.
+#      1.8 Aliases to build highly scalable applications on a fully
+#          managed serverless platform.
+#      1.9 Aliases to commands that might come in handy.
+#      1.10 Additional Google Cloud Aliases.
 
+_gcloud_account_aliases() {
   ##  ------------------------------------------------------------------
   ##  1.0 Google Cloud Aliases
   ##  ------------------------------------------------------------------
@@ -119,7 +119,9 @@ if command -v gcloud &>/dev/null; then
 
   # Display metadata for a project (including its ID).
   alias gcpd='gcloud projects describe'
+}
 
+_gcloud_workload_aliases() {
   ## -------------------------------------------------------------------
   ## 1.6 Aliases to manage containerized applications on Kubernetes
   ## -------------------------------------------------------------------
@@ -207,7 +209,9 @@ if command -v gcloud &>/dev/null; then
 
   # Export data from a Cloud SQL instance to a SQL file.
   alias gcsqle='gcloud sql export sql'
+}
 
+_gcloud_service_aliases() {
   ## -------------------------------------------------------------------
   ## 1.10 Aliases to commands that might come in handy
   ## -------------------------------------------------------------------
@@ -313,5 +317,10 @@ if command -v gcloud &>/dev/null; then
 
   # Manage Google Cloud App Engine.
   alias gcu='gcloud app'
+}
 
+if command -v gcloud &>/dev/null; then
+  _gcloud_account_aliases
+  _gcloud_workload_aliases
+  _gcloud_service_aliases
 fi

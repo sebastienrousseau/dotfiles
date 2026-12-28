@@ -23,62 +23,70 @@ fi
 # Legacy editor aliases are opt-in.
 : "${DOTFILES_LEGACY_EDITOR_ALIASES:=0}"
 
+_editor_nvim_aliases() {
+  # Neovim aliases
+  if [[ "${DOTFILES_LEGACY_EDITOR_ALIASES}" == "1" ]]; then
+    alias vi="nvim"
+    alias vim="nvim"
+  fi
+  alias nvimrc='nvim "${HOME}/.config/nvim/init.lua"'
+  alias nvimlua='nvim "${HOME}/.config/nvim/init.lua"'
+  alias nvimconf='nvim "${HOME}/.config/nvim"'
+}
+
+_editor_code_aliases() {
+  # VS Code aliases
+  alias vsc="code"
+  alias vsca="code --add"
+  alias vscd="code --diff"
+  alias vscn="code --new-window"
+  alias vscr="code --reuse-window"
+  alias vscu="code --user-data-dir"
+  alias vsced="code --extensions-dir"
+  alias vscex="code --install-extension"
+  alias vsclist="code --list-extensions"
+}
+
+_editor_nano_aliases() {
+  # Nano aliases
+  alias nanorc='nano "${HOME}/.nanorc"'
+  # Enhanced nano with line numbers and smooth scrolling
+  nanoedit() { nano -l -S "$@"; }
+  if [[ "${DOTFILES_LEGACY_EDITOR_ALIASES}" == "1" ]]; then
+    alias ne="nanoedit"
+  fi
+}
+
+_editor_emacs_aliases() {
+  # Emacs aliases
+  alias emacs-nw="emacs -nw"
+  alias emacsc="emacsclient"
+  alias emacsrc="emacs ~/.emacs"
+  if [[ "${DOTFILES_LEGACY_EDITOR_ALIASES}" == "1" ]]; then
+    alias em="emacs"
+    alias et="emacs -nw" # Terminal mode
+  fi
+}
+
+_editor_subl_aliases() {
+  # Sublime Text aliases
+  if [[ "${DOTFILES_LEGACY_EDITOR_ALIASES}" == "1" ]]; then
+    if ! alias st >/dev/null 2>&1; then
+      alias st="subl"
+    fi
+  fi
+  alias stt="subl ."  # Open current directory
+  alias stn="subl -n" # Open in new window
+}
+
 # Editor-specific aliases based on the current EDITOR/VISUAL
-if [[ -n "${EDITOR}" ]]; then
-  case "${EDITOR}" in
-    nvim | */nvim)
-      # Neovim aliases
-      if [[ "${DOTFILES_LEGACY_EDITOR_ALIASES}" == "1" ]]; then
-        alias vi="nvim"
-        alias vim="nvim"
-      fi
-      alias nvimrc='nvim "${HOME}/.config/nvim/init.lua"'
-      alias nvimlua='nvim "${HOME}/.config/nvim/init.lua"'
-      alias nvimconf='nvim "${HOME}/.config/nvim"'
-      ;;
-    code | */code)
-      # VS Code aliases
-      alias vsc="code"
-      alias vsca="code --add"
-      alias vscd="code --diff"
-      alias vscn="code --new-window"
-      alias vscr="code --reuse-window"
-      alias vscu="code --user-data-dir"
-      alias vsced="code --extensions-dir"
-      alias vscex="code --install-extension"
-      alias vsclist="code --list-extensions"
-      ;;
-    nano | */nano)
-      # Nano aliases
-      alias nanorc='nano "${HOME}/.nanorc"'
-      # Enhanced nano with line numbers and smooth scrolling
-      nanoedit() { nano -l -S "$@"; }
-      if [[ "${DOTFILES_LEGACY_EDITOR_ALIASES}" == "1" ]]; then
-        alias ne="nanoedit"
-      fi
-      ;;
-    emacs | */emacs)
-      # Emacs aliases
-      alias emacs-nw="emacs -nw"
-      alias emacsc="emacsclient"
-      alias emacsrc="emacs ~/.emacs"
-      if [[ "${DOTFILES_LEGACY_EDITOR_ALIASES}" == "1" ]]; then
-        alias em="emacs"
-        alias et="emacs -nw" # Terminal mode
-      fi
-      ;;
-    subl | */subl)
-      # Sublime Text aliases
-      if [[ "${DOTFILES_LEGACY_EDITOR_ALIASES}" == "1" ]]; then
-        if ! alias st >/dev/null 2>&1; then
-          alias st="subl"
-        fi
-      fi
-      alias stt="subl ."  # Open current directory
-      alias stn="subl -n" # Open in new window
-      ;;
-  esac
-fi
+case "${EDITOR}" in
+  nvim | */nvim) _editor_nvim_aliases ;;
+  code | */code) _editor_code_aliases ;;
+  nano | */nano) _editor_nano_aliases ;;
+  emacs | */emacs) _editor_emacs_aliases ;;
+  subl | */subl) _editor_subl_aliases ;;
+esac
 
 # Quick edit function to edit common configuration files
 editrc() {

@@ -43,7 +43,7 @@ BASE_PATH="/usr/bin:/bin"
 
 # ui <snippet> — source ui.sh in a fresh bash (stubs first on PATH).
 ui() {
-  PATH="$WORK/bin:$BASE_PATH" "$REAL_BASH" -c "source '$UI'; $1" 2>&1
+  PATH="$WORK/bin:$BASE_PATH" "$REAL_BASH" -c "source '$UI'; source '${UI%.sh}-steps.sh'; $1" 2>&1
 }
 
 test_start "section_colour_without_gum"
@@ -125,6 +125,7 @@ if command -v script >/dev/null 2>&1; then
 PATH="$WORK/bin:$BASE_PATH"
 DOTFILES_NO_TUI=1
 source '$UI'
+source '${UI%.sh}-steps.sh'
 printf 'alpha\nbeta\n' | ui_pick --header "Head" --prompt "P>" --preview "cat {}" --bogus
 # Colour spinner and run-command animation (need a TTY on stdout).
 UI_INITED=1 UI_COLOR=1 UI_ENABLED=0

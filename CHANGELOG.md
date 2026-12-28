@@ -7,14 +7,17 @@ This file documents all notable changes to this project. The format follows [Kee
 ### Added
 
 - `dot doctor rollback` undoes any full apply, whichever command ran it: the files it changed, their modes and symlinks come back, the ones it created go, and each is checked. Packages and `run_` scripts are not undone. An apply stops when it cannot save what it is about to change.
-- `--sandbox` on `dot ai run`, `dot ai start` and `dot agent run` keeps an agent to its workspace, away from your credentials (bubblewrap on Linux, sandbox-exec on macOS); `--no-network` cuts the network. It is off unless you choose it. The macOS profile has not been run on a Mac yet.
+- `--sandbox` on `dot ai run`, `dot ai start` and `dot agent run` keeps an agent to its workspace, away from your credentials (bubblewrap on Linux, sandbox-exec on macOS); `--no-network` cuts the network. It is off unless you choose it.
 - `dot fleet posture` reports six controls of a machine as pass, fail or unknown, signed with your git SSH key, and verifies such a report.
 - `dot ai gateway export` turns the gateway's usage log into OpenTelemetry spans, without prompts or answers.
 - `dot ai install native` installs only the agents that have an installer of their own.
 - `docs/AI.md` lists the hosts that `dot ai` contacts, and a test holds the code to the list.
+- Each release carries a `.deb` and an `.rpm`, signed and attested like the other files.
 
 ### Changed
 
+- The zsh prompt appears at once, and starship, mise and atuin work behind it. After each command they took 185 ms on a current Linux machine and about 100 ms on GitHub's Macs. A command typed before mise has answered waits for it, so it never runs with another directory's tools. `DOTFILES_PROMPT_ASYNC=0` brings the old behaviour back.
+- `dot` does up to 16% less work before it answers.
 - A first setup with `--provision` takes minutes instead of a quarter of an hour, and a check on fresh Ubuntu and macOS machines fails above 300 seconds. Independent parts run beside each other, and nothing is installed twice.
 - A first setup installs fewer tools. Java, Ruby, Zig, Deno, Bun, PowerShell and pandoc are behind `features.extra_runtimes`, the Go development tools behind `go_dev_tools`, and containers, infrastructure and their scanners behind `infra_tools`. A machine that already has them keeps them. imagemagick and ffmpeg are installed only when you want to make themes from your own wallpapers.
 - `install.sh` always uses the chezmoi whose checksum it verifies. It no longer installs gum or adds Charm's apt source.
@@ -36,6 +39,7 @@ This file documents all notable changes to this project. The format follows [Kee
 - A setup no longer waits minutes for one stalled download: mise's first install is stopped after 150 seconds and run again, keeping what it has.
 - The PDF manual shows its diagrams, ticks and warning signs again: its font did not have them, and the build hid the error.
 - The mise command in the install guide follows each release.
+- The prompt shows the number of queued pueue tasks again. It asked a command that pueue 4 no longer answers, which took 200 ms each time.
 
 ### Removed
 

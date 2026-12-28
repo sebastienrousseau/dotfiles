@@ -33,7 +33,7 @@ _run_pol_repo() {
   local dir="$1" file="$2" mode="$3"
   mkdir -p "$dir/scripts/security" "$dir/lib/dot" "$WORK/pol-home"
   cp "$REPO_ROOT/scripts/security/enforce-policies.sh" "$dir/scripts/security/enforce-policies.sh"
-  cp "$REPO_ROOT/lib/dot/ui.sh" "$dir/lib/dot/ui.sh"
+  cp "$REPO_ROOT/lib/dot/"ui*.sh "$dir/lib/dot/"
   git -C "$dir" init -q
   printf '#!/usr/bin/env bash\nset -euo pipefail\necho a\n' >"$dir/$file"
   chmod "$mode" "$dir/$file"

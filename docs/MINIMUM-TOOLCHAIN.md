@@ -46,11 +46,11 @@ proves it.
 | Platform | Ships bash | Ships zsh | Ships git | Meets the CLI floor? | In CI? |
 |---|---|---|---|---|---|
 | Ubuntu 24.04 LTS (`ubuntu-latest`) | 5.2 | 5.9 | 2.43 | Yes | **Yes** — the primary Linux runner across ~20 workflows |
-| Ubuntu 22.04 LTS | 5.1 | 5.8 | 2.34 | Yes | No — expected to work; not exercised since runners moved to 24.04 |
-| Debian 12 (bookworm) | 5.2 | 5.9 | 2.39 | Yes | No — same package versions as Ubuntu 22.04/24.04; expected, unverified |
-| Debian 13 (trixie) | 5.2 | 5.9 | 2.47 | Yes | No |
-| RHEL 9 / Rocky 9 / Alma 9 | 5.1 | 5.8 | 2.43 | Yes | No — no RHEL-family runner or container in CI |
-| RHEL 10 / Rocky 10 | 5.2 | 5.9 | 2.47 | Yes | No |
+| Ubuntu 22.04 LTS | 5.1 | 5.8 | 2.34 | Yes | **Yes**: `install-routes.yml` installs and runs the release in `ubuntu:22.04` |
+| Debian 12 (bookworm) | 5.2 | 5.9 | 2.39 | Yes | **Yes**: `install-routes.yml` installs and runs the release in `debian:12` |
+| Debian 13 (trixie) | 5.2 | 5.9 | 2.47 | Yes | **Yes**: `install-routes.yml` installs and runs the release in `debian:13` |
+| RHEL 9 / Rocky 9 / Alma 9 | 5.1 | 5.8 | 2.43 | Yes | **Yes**: `install-routes.yml` installs and runs the release in `almalinux:9` |
+| RHEL 10 / Rocky 10 / Alma 10 | 5.2 | 5.9 | 2.47 | Yes | **Yes**: `install-routes.yml` installs and runs the release in `almalinux:10` |
 | Fedora 41+ | 5.2 | 5.9 | 2.47 | Yes | **Yes** — `install-routes.yml` builds, `rpmlint`s, installs, runs, and removes the `.rpm` in `fedora:41` |
 | Arch Linux (rolling) | current | current | current | Yes | **Yes** — `install-routes.yml` renders `PKGBUILD`, generates `.SRCINFO`, and lints with `namcap` in `archlinux:base-devel` |
 | Alpine (musl, busybox ash) | — | — | 2.45 | **No** — bash is not installed by default and `install.sh` requires it | No |

@@ -22,6 +22,7 @@ import re
 import subprocess
 import sys
 import tomllib
+from collections.abc import Callable
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -116,24 +117,33 @@ def go_exports(text: str) -> set[str]:
     return {m.group(1) or m.group(2) for m in GO_EXPORT_RE.finditer(text)}
 
 
+def is_api_file(rel: str) -> bool:
+    """A Go file whose exports others can use: core/ and the dot-* helpers."""
+    if not rel.endswith(".go") or rel.endswith("_test.go"):
+        return False
+    return rel.startswith("core/") or "/dot-" in rel
+
+
+def package_exports(files: list[str], read: Callable[[str], str]) -> dict[str, set[str]]:
+    """The exported names of each Go package (a folder) among the files."""
+    packages: dict[str, set[str]] = {}
+    for rel in filter(is_api_file, files):
+        packages.setdefault(rel.rpartition("/")[0], set()).update(go_exports(read(rel)))
+    return packages
+
+
 def check_go_exports(repo: Path, base: str) -> list[str]:
+    """Names that left their package; moving one to another file breaks nobody."""
     errors: list[str] = []
     for prefix in ("core", "defaults/dot_local/share"):
-        for rel in list_base_files(repo, base, prefix):
-            if not rel.endswith(".go") or rel.endswith("_test.go"):
-                continue
-            if prefix == "defaults/dot_local/share" and "/dot-" not in rel:
-                continue
-            base_syms = go_exports(read_base_file(repo, base, rel))
-            if not base_syms:
-                continue
-            cur_path = repo / rel
-            if not cur_path.is_file():
-                errors.append(f"Go source removed: {rel} (exported: {', '.join(sorted(base_syms))})")
-                continue
-            cur_syms = go_exports(cur_path.read_text(encoding="utf-8"))
-            for sym in sorted(base_syms - cur_syms):
-                errors.append(f"{rel}: exported Go symbol '{sym}' removed")
+        before = package_exports(
+            list_base_files(repo, base, prefix), lambda rel: read_base_file(repo, base, rel)
+        )
+        files = [str(p.relative_to(repo)) for p in (repo / prefix).rglob("*.go")]
+        after = package_exports(files, lambda rel: (repo / rel).read_text(encoding="utf-8"))
+        for package, names in sorted(before.items()):
+            for name in sorted(names - after.get(package, set())):
+                errors.append(f"{package}: exported Go symbol '{name}' removed")
     return errors
 
 

@@ -69,6 +69,20 @@ else
     "and it is a well-formed lowercase uuid"
 fi
 
+# lsof answers "nothing there" with exit 1, which used to end the script
+# before it could say so.
+test_start "kill_port_reports_a_free_port_with_lsof"
+printf '#!/bin/sh\nexit 1\n' >"$WORK/stubs/lsof"
+chmod +x "$WORK/stubs/lsof"
+uk_run executable_kill-port 3000
+assert_equals "0 No process found on port 3000" "$UK_RC $UK_OUT" "a free port is not an error"
+rm -f "$WORK/stubs/lsof"
+
+test_start "kill_port_names_the_missing_tools"
+uk_run executable_kill-port 3000
+assert_equals "1 Error: No supported tool found (lsof, ss, or netstat required)" "$UK_RC $UK_OUT" \
+  "without any lookup tool it says which it needs"
+
 # ── 2. kill-port walks its lookup tools ────────────────────────────────────
 #
 # Each stub prints nothing, so find_pid reports no process and kill-port

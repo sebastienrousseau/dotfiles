@@ -32,36 +32,25 @@ FILE_MODE=false
 CHECK_MODE=false
 ALL_MODE=false
 
+# select_algorithm <flag>
+select_algorithm() {
+  case "$1" in
+    -m | --md5) ALGO="md5" ;;
+    -1 | --sha1) ALGO="sha1" ;;
+    -2 | --sha256) ALGO="sha256" ;;
+    -5 | --sha512) ALGO="sha512" ;;
+  esac
+}
+
 while [[ $# -gt 0 ]]; do
   case "$1" in
-    -m | --md5)
-      ALGO="md5"
-      shift
-      ;;
-    -1 | --sha1)
-      ALGO="sha1"
-      shift
-      ;;
-    -2 | --sha256)
-      ALGO="sha256"
-      shift
-      ;;
-    -5 | --sha512)
-      ALGO="sha512"
-      shift
-      ;;
-    -a | --all)
-      ALL_MODE=true
-      shift
-      ;;
-    -f | --file)
-      FILE_MODE=true
-      shift
-      ;;
+    -m | --md5 | -1 | --sha1 | -2 | --sha256 | -5 | --sha512) select_algorithm "$1" ;;
+    -a | --all) ALL_MODE=true ;;
+    -f | --file) FILE_MODE=true ;;
     -c | --check)
       CHECK_MODE=true
       EXPECTED="$2"
-      shift 2
+      shift
       ;;
     -h | --help)
       usage
@@ -74,6 +63,7 @@ while [[ $# -gt 0 ]]; do
       ;;
     *) break ;;
   esac
+  shift
 done
 
 _pick_hash_cmd() {
@@ -110,38 +100,48 @@ compute_hash() {
   fi
 }
 
-# Get input
-if [[ $# -gt 0 ]]; then
-  INPUT="$1"
-else
-  read -r INPUT
-fi
+show_all() {
+  echo "MD5:    $(compute_hash md5 "$1")"
+  echo "SHA1:   $(compute_hash sha1 "$1")"
+  echo "SHA256: $(compute_hash sha256 "$1")"
+  echo "SHA512: $(compute_hash sha512 "$1")"
+}
 
-# Validate file mode
-if $FILE_MODE && [[ ! -f "$INPUT" ]]; then
-  echo "Error: File not found: $INPUT"
-  exit 1
-fi
+# check_hash <input>: exit 1 unless its hash is EXPECTED, in any case.
+check_hash() {
+  local computed expected_lower computed_lower
+  computed=$(compute_hash "$ALGO" "$1")
+  expected_lower=$(echo "$EXPECTED" | tr '[:upper:]' '[:lower:]')
+  computed_lower=$(echo "$computed" | tr '[:upper:]' '[:lower:]')
 
-if $ALL_MODE; then
-  echo "MD5:    $(compute_hash md5 "$INPUT")"
-  echo "SHA1:   $(compute_hash sha1 "$INPUT")"
-  echo "SHA256: $(compute_hash sha256 "$INPUT")"
-  echo "SHA512: $(compute_hash sha512 "$INPUT")"
-elif $CHECK_MODE; then
-  COMPUTED=$(compute_hash "$ALGO" "$INPUT")
-  EXPECTED_LOWER=$(echo "$EXPECTED" | tr '[:upper:]' '[:lower:]')
-  COMPUTED_LOWER=$(echo "$COMPUTED" | tr '[:upper:]' '[:lower:]')
-
-  if [[ "$EXPECTED_LOWER" == "$COMPUTED_LOWER" ]]; then
+  if [[ "$expected_lower" == "$computed_lower" ]]; then
     echo "✓ Hash matches"
-    exit 0
+    return 0
+  fi
+  echo "✗ Hash mismatch"
+  echo "  Expected: $EXPECTED"
+  echo "  Got:      $computed"
+  exit 1
+}
+
+# read_input [string|file]: what to hash, in INPUT; a line of stdin without one.
+read_input() {
+  if [[ $# -gt 0 ]]; then
+    INPUT="$1"
   else
-    echo "✗ Hash mismatch"
-    echo "  Expected: $EXPECTED"
-    echo "  Got:      $COMPUTED"
+    read -r INPUT
+  fi
+  if $FILE_MODE && [[ ! -f "$INPUT" ]]; then
+    echo "Error: File not found: $INPUT"
     exit 1
   fi
+}
+
+read_input "$@"
+if $ALL_MODE; then
+  show_all "$INPUT"
+elif $CHECK_MODE; then
+  check_hash "$INPUT"
 else
   compute_hash "$ALGO" "$INPUT"
 fi

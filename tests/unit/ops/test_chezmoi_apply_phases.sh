@@ -66,8 +66,13 @@ esac
 exit 0'
 }
 
+# env -i would drop the coverage run's tracer as well: pass it on.
+COV_ENV=()
+for v in BASH_ENV PS4 COV_TRACE_FILE COV_ROOT; do
+  [[ -z "${!v:-}" ]] || COV_ENV+=("$v=${!v}")
+done
 _env() {
-  env -i HOME="$D/home" XDG_CONFIG_HOME="$D/home/.config" XDG_STATE_HOME="$D/home/.local/state" \
+  env -i ${COV_ENV[@]+"${COV_ENV[@]}"} HOME="$D/home" XDG_CONFIG_HOME="$D/home/.config" XDG_STATE_HOME="$D/home/.local/state" \
     XDG_CACHE_HOME="$D/home/.cache" XDG_RUNTIME_DIR="$D/run" TMPDIR="$D/run" \
     PATH="$D/stubs:$SYS" TERM=dumb NO_COLOR=1 LANG=C.UTF-8 "$@"
 }
@@ -88,7 +93,7 @@ apply_tty() {
     printf 'cd %q\n' "$D"
     printf 'env -i HOME=%q XDG_CONFIG_HOME=%q XDG_STATE_HOME=%q XDG_CACHE_HOME=%q XDG_RUNTIME_DIR=%q TMPDIR=%q PATH=%q TERM=dumb NO_COLOR=1 LANG=C.UTF-8' \
       "$D/home" "$D/home/.config" "$D/home/.local/state" "$D/home/.cache" "$D/run" "$D/run" "$D/stubs:$SYS"
-    printf ' %q' "$@" "$REAL_BASH" "$APPLY"
+    printf ' %q' ${COV_ENV[@]+"${COV_ENV[@]}"} "$@" "$REAL_BASH" "$APPLY"
     printf '\necho $? >%q\n' "$D/tty.rc"
   } >"$inner"
   chmod +x "$inner"
@@ -200,6 +205,31 @@ GUM_ANSWER="$(
   } | GUM_CHOICE=a "$D/stubs/gum" choose --header h
 )" || GUM_RC=$?
 assert_equals "0:a" "$GUM_RC:$GUM_ANSWER" "a late menu writer still gets its pipeline's answer back"
+
+test_start "apply_help_applies_nothing"
+new_case
+RC=0
+OUT="$(cd "$D" && _env "$REAL_BASH" "$APPLY" --help </dev/null 2>&1)" || RC=$?
+assert_equals "0:yes:no" "$RC:$(yes_no has 'dot apply [OPTIONS] [-- CHEZMOI_ARGS]'):$(yes_no called 'chezmoi apply')" \
+  "--help prints the usage and exits"
+
+test_start "apply_strict_aliases_are_checked_before_chezmoi_runs"
+new_case
+cat >"$D/stubs/bash" <<EOF
+#!$REAL_BASH
+case "\$1" in
+  */diagnostics/alias-governance.sh) echo "governance policy=\$DOTFILES_ALIAS_POLICY" >>"$D/calls"; exit "\${GOVERNANCE_RC:-0}" ;;
+esac
+exec "$REAL_BASH" "\$@"
+EOF
+chmod +x "$D/stubs/bash"
+apply DOTFILES_ALIAS_STRICT_MODE=1
+assert_equals "0:yes" "$RC:$(yes_no called 'governance policy=strict')" "strict mode runs the check"
+apply DOTFILES_ALIAS_STRICT_MODE=1 GOVERNANCE_RC=1
+assert_equals "1" "$RC" "a policy violation ends the apply"
+assert_equals "1" "$(grep -c '^chezmoi apply --force' "$D/calls")" "before chezmoi runs a second time"
+apply
+assert_equals "2" "$(grep -c '^governance' "$D/calls")" "without strict mode there is no check"
 
 if command -v script >/dev/null 2>&1; then
   test_start "apply_tty_failure_under_gum_exits_1"

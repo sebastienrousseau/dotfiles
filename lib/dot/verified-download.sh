@@ -27,62 +27,123 @@ _dot_installer_manifest() {
   printf '%s/security/remote-installers.sha256\n' "$(cd "$lib_dir/../.." && pwd)"
 }
 
+# _dot_fetch <url> <file> [curl option]...: HTTPS only, TLS 1.2 or newer.
+_dot_fetch() {
+  local url="$1" file="$2"
+  shift 2
+  curl --proto '=https' --tlsv1.2 -fsSL "$@" -o "$file" "$url"
+}
+
+# _dot_size_allowed <file> <max bytes> <what> <url>: false, after saying so,
+# for an empty file or one over the limit.
+_dot_size_allowed() {
+  local size
+  size="$(wc -c <"$1" | tr -d '[:space:]')"
+  if ((size == 0 || size > $2)); then
+    printf '%s size outside allowed range: %s bytes (%s)\n' "$3" "$size" "$4" >&2
+    return 1
+  fi
+}
+
+# _dot_installer_digest <url>: the SHA-256 the manifest pins for it; false,
+# after saying why, when there is none.
+_dot_installer_digest() {
+  local url="$1" manifest expected
+  manifest="$(_dot_installer_manifest)"
+  [[ -r "$manifest" ]] || {
+    printf 'Installer checksum manifest not readable: %s\n' "$manifest" >&2
+    return 1
+  }
+  expected="$(awk -v url="$url" '$2 == url {print $1; exit}' "$manifest")"
+  [[ "$expected" =~ ^[0-9a-f]{64}$ ]] || {
+    printf 'Installer URL is not checksum-pinned: %s\n' "$url" >&2
+    return 1
+  }
+  printf '%s\n' "$expected"
+}
+
+# _dot_script_verified <file> <sha256> <max bytes> <url>: the downloaded
+# installer has the pinned size and digest and starts with a #! line.
+_dot_script_verified() {
+  local file="$1" expected="$2" url="$4" actual
+  _dot_size_allowed "$file" "$3" "Installer" "$url" || return 1
+  actual="$(_dot_sha256_file "$file")" || return 1
+  if [[ "$actual" != "$expected" ]]; then
+    printf 'Installer checksum mismatch: %s\nExpected: %s\nActual:   %s\n' "$url" "$expected" "$actual" >&2
+    return 1
+  fi
+  if ! head -n 1 "$file" | grep -q '^#!'; then
+    printf 'Verified artifact is not an executable script: %s\n' "$url" >&2
+    return 1
+  fi
+}
+
+# download_verified_script <url> <destination> [max_bytes] [user_agent]:
+# Download an installer whose SHA-256 is pinned in
+# security/remote-installers.sha256. Nothing is left at the destination when
+# a check fails.
 download_verified_script() (
   local url="$1"
   local destination="$2"
   local max_bytes="${3:-524288}"
   local user_agent="${4:-dotfiles-verified-bootstrap/1}"
-  local manifest expected actual size
+  local expected
 
   [[ "$url" == https://* ]] || {
     printf 'Refusing non-HTTPS installer URL: %s\n' "$url" >&2
     return 2
   }
-  manifest="$(_dot_installer_manifest)"
-  [[ -r "$manifest" ]] || {
-    printf 'Installer checksum manifest not readable: %s\n' "$manifest" >&2
-    return 2
-  }
-  expected="$(awk -v url="$url" '$2 == url {print $1; exit}' "$manifest")"
-  [[ "$expected" =~ ^[0-9a-f]{64}$ ]] || {
-    printf 'Installer URL is not checksum-pinned: %s\n' "$url" >&2
-    return 2
-  }
+  expected="$(_dot_installer_digest "$url")" || return 2
 
   umask 077
-  if ! curl --proto '=https' --tlsv1.2 -fsSL -A "$user_agent" -o "$destination" "$url"; then
-    rm -f "$destination"
-    return 1
-  fi
-  size="$(wc -c <"$destination" | tr -d ' ')"
-  if ((size == 0 || size > max_bytes)); then
-    printf 'Installer size outside allowed range: %s bytes (%s)\n' "$size" "$url" >&2
-    rm -f "$destination"
-    return 1
-  fi
-  actual="$(_dot_sha256_file "$destination")" || {
-    rm -f "$destination"
-    return 1
-  }
-  if [[ "$actual" != "$expected" ]]; then
-    printf 'Installer checksum mismatch: %s\nExpected: %s\nActual:   %s\n' "$url" "$expected" "$actual" >&2
-    rm -f "$destination"
-    return 1
-  fi
-  if ! head -n 1 "$destination" | grep -q '^#!'; then
-    printf 'Verified artifact is not an executable script: %s\n' "$url" >&2
+  if ! _dot_fetch "$url" "$destination" -A "$user_agent" ||
+    ! _dot_script_verified "$destination" "$expected" "$max_bytes" "$url"; then
     rm -f "$destination"
     return 1
   fi
 )
 
+# _dot_asset_digest <checksum_url> <asset_name> <file>: fetch the release's
+# checksum list into <file> and print the asset's SHA-256; false unless the
+# list names it exactly once.
+_dot_asset_digest() {
+  local file="$3" expected
+  _dot_fetch "$1" "$file" || return 1
+  if (($(wc -c <"$file" | tr -d '[:space:]') > 2097152)); then
+    printf 'Checksum manifest exceeds the 2 MiB safety limit\n' >&2
+    return 1
+  fi
+  # Accept sha256sum's binary marker (*name) and ./name entries; every
+  # match is printed, so a duplicated asset fails the single-hash check.
+  expected="$(awk -v asset="$2" '{ name=$2; sub(/^\*/, "", name); sub(/^\.\//, "", name); if (name == asset) print $1 }' "$file")"
+  [[ "$expected" =~ ^[0-9a-f]{64}$ ]] || {
+    printf 'Release asset is absent or ambiguous in checksum manifest: %s\n' "$2" >&2
+    return 1
+  }
+  printf '%s\n' "$expected"
+}
+
+# _dot_asset_verified <file> <sha256> <max bytes> <url> <asset_name>
+_dot_asset_verified() {
+  local actual
+  _dot_size_allowed "$1" "$3" "Release asset" "$4" || return 1
+  actual="$(_dot_sha256_file "$1")" || return 1
+  if [[ "$actual" != "$2" ]]; then
+    printf 'Release asset checksum mismatch: %s\n' "$5" >&2
+    return 1
+  fi
+}
+
+# download_verified_asset <url> <checksum_url> <asset_name> <destination> [max_bytes]:
+# Download a release asset and check it against the release's checksum list.
+# Nothing is left at the destination when a check fails.
 download_verified_asset() (
   local url="$1"
   local checksum_url="$2"
   local asset_name="$3"
   local destination="$4"
   local max_bytes="${5:-104857600}"
-  local checksum_file expected actual size
+  local checksum_file expected
 
   [[ "$url" == https://* && "$checksum_url" == https://* ]] || {
     printf 'Refusing non-HTTPS release asset URL\n' >&2
@@ -96,39 +157,9 @@ download_verified_asset() (
   checksum_file="$(mktemp -t dot-checksums.XXXXXX)"
   trap 'rm -f "$checksum_file"' EXIT
   umask 077
-  if ! curl --proto '=https' --tlsv1.2 -fsSL -o "$checksum_file" "$checksum_url"; then
-    rm -f "$destination"
-    return 1
-  fi
-  if (($(wc -c <"$checksum_file" | tr -d '[:space:]') > 2097152)); then
-    printf 'Checksum manifest exceeds the 2 MiB safety limit\n' >&2
-    rm -f "$destination"
-    return 1
-  fi
-  # Accept sha256sum's binary marker (*name) and ./name entries; every
-  # match is printed, so a duplicated asset fails the single-hash check.
-  expected="$(awk -v asset="$asset_name" '{ name=$2; sub(/^\*/, "", name); sub(/^\.\//, "", name); if (name == asset) print $1 }' "$checksum_file")"
-  [[ "$expected" =~ ^[0-9a-f]{64}$ ]] || {
-    printf 'Release asset is absent or ambiguous in checksum manifest: %s\n' "$asset_name" >&2
-    rm -f "$destination"
-    return 1
-  }
-  if ! curl --proto '=https' --tlsv1.2 -fsSL -o "$destination" "$url"; then
-    rm -f "$destination"
-    return 1
-  fi
-  size="$(wc -c <"$destination" | tr -d '[:space:]')"
-  if ((size == 0 || size > max_bytes)); then
-    printf 'Release asset size outside allowed range: %s bytes (%s)\n' "$size" "$url" >&2
-    rm -f "$destination"
-    return 1
-  fi
-  actual="$(_dot_sha256_file "$destination")" || {
-    rm -f "$destination"
-    return 1
-  }
-  if [[ "$actual" != "$expected" ]]; then
-    printf 'Release asset checksum mismatch: %s\n' "$asset_name" >&2
+  if ! expected="$(_dot_asset_digest "$checksum_url" "$asset_name" "$checksum_file")" ||
+    ! _dot_fetch "$url" "$destination" ||
+    ! _dot_asset_verified "$destination" "$expected" "$max_bytes" "$url" "$asset_name"; then
     rm -f "$destination"
     return 1
   fi
@@ -144,20 +175,15 @@ download_verified_sigstore_asset() (
   local destination="$3"
   local id_regexp="${4:-^https://github\\.com/sebastienrousseau/[^/]+/\\.github/workflows/.*@refs/tags/v}"
   local max_bytes="${5:-104857600}"
-  local bundle_file size
+  local bundle_file
 
   [[ "$url" == https://* && "$bundle_url" == https://* ]] || {
     printf 'Refusing non-HTTPS release asset or bundle URL\n' >&2
     return 2
   }
   umask 077
-  if ! curl --proto '=https' --tlsv1.2 -fsSL -o "$destination" "$url"; then
-    rm -f "$destination"
-    return 1
-  fi
-  size="$(wc -c <"$destination" | tr -d '[:space:]')"
-  if ((size == 0 || size > max_bytes)); then
-    printf 'Release asset size outside allowed range: %s bytes (%s)\n' "$size" "$url" >&2
+  if ! _dot_fetch "$url" "$destination" ||
+    ! _dot_size_allowed "$destination" "$max_bytes" "Release asset" "$url"; then
     rm -f "$destination"
     return 1
   fi
@@ -172,7 +198,7 @@ download_verified_sigstore_asset() (
   fi
   bundle_file="$(mktemp -t dot-sigstore.XXXXXX)"
   trap 'rm -f "$bundle_file"' EXIT
-  if ! curl --proto '=https' --tlsv1.2 -fsSL -o "$bundle_file" "$bundle_url"; then
+  if ! _dot_fetch "$bundle_url" "$bundle_file"; then
     rm -f "$destination"
     return 1
   fi

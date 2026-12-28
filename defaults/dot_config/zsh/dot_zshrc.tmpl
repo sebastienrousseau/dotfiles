@@ -812,6 +812,7 @@ _dotfiles_async_init() {
           ;;
         atuin)
           _cached_eval atuin-init atuin init zsh
+          (( ${+functions[_dot_async_atuin]} )) && _dot_async_atuin
           ;;
         starship)
           # The prompt was set up eagerly, usually through mise's shim.

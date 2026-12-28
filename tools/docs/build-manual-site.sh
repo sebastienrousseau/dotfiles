@@ -16,8 +16,8 @@ BASE_PATH="/manual/"
 SITE_URL="https://doc.dotfiles.io"
 MIN_SSG="0.0.63"
 
-# parse_args ARGS...: set OUT and BASE_PATH.
-parse_args() {
+# _parse_args ARG...: set OUT and BASE_PATH.
+_parse_args() {
   while [[ $# -gt 0 ]]; do
     case "$1" in
       --out)
@@ -43,7 +43,7 @@ parse_args() {
     exit 64
   }
 }
-parse_args "$@"
+_parse_args "$@"
 
 SSG="${SSG:-ssg}"
 command -v "$SSG" >/dev/null 2>&1 || {

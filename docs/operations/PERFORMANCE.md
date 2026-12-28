@@ -121,6 +121,10 @@ fzf and atuin installed, and fails above the targets in
 30 runs with its 95% interval; the last twelve weekly runs of each system are in
 the job summary.
 
+zsh-bench's command lag is Enter on an empty line, pressed again and again.
+There the background prompt keeps an answer that is already on its way, so the
+figure leaves out two process starts that follow a real command, about 2 ms.
+
 To compare with another commit, for example to bisect a regression:
 `gh workflow run perf-baseline.yml --ref <branch> -f base=<full sha>`.
 

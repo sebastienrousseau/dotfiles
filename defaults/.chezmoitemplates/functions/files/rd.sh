@@ -1,6 +1,39 @@
 # shellcheck shell=bash
 # SPDX-License-Identifier: Apache-2.0 OR MIT
 # Copyright (c) 2015-2026 Sebastien Rousseau
+
+# _rd_is_protected <resolved path>: a directory that must never go. Both the
+# literal path and the resolved (symlink-followed) one are compared, for macOS
+# /etc -> /private/etc, /var -> /private/var, etc.
+_rd_is_protected() {
+  local dangerous resolved_dangerous
+  for dangerous in "/" "$HOME" /etc /usr /var /opt /bin /sbin /lib /tmp /root; do
+    resolved_dangerous="$dangerous"
+    if [[ -d "$dangerous" ]]; then
+      resolved_dangerous="$(cd "$dangerous" 2>/dev/null && pwd -P)" || true
+    fi
+    case "$1" in
+      "$dangerous" | "$dangerous/" | "$resolved_dangerous" | "$resolved_dangerous/") return 0 ;;
+    esac
+  done
+  return 1
+}
+
+# _rd_confirm_home <resolved path>: ask before a directory directly under home.
+_rd_confirm_home() {
+  local confirm=""
+  if [[ "$1" != "$HOME/"* || "$1" == "$HOME/"*/* ]]; then
+    return 0
+  fi
+  echo "[WARNING] About to delete top-level home directory: $1"
+  # Not `read -p`: that reads from a coprocess in zsh.
+  if [[ -t 0 ]]; then printf 'Are you sure? [y/N] ' >&2; fi
+  read -r confirm
+  [[ "$confirm" != [yY]* ]] || return 0
+  echo "Aborted."
+  return 1
+}
+
 # rd: Function to remove a directory and its files
 rd() {
   if [[ "$#" != 1 ]]; then
@@ -8,48 +41,20 @@ rd() {
     return 1
   fi
 
-  local target="$1"
-  local resolved
-
-  # Resolve the actual path
-  if [[ -d "$target" ]]; then
-    resolved="$(cd "$target" 2>/dev/null && pwd -P)" || {
-      echo "[ERROR] Cannot resolve path: $target" >&2
-      return 1
-    }
-  else
+  local target="$1" resolved
+  if [[ ! -d "$target" ]]; then
     echo "[ERROR] Directory does not exist: $target" >&2
     return 1
   fi
-
-  # Prevent catastrophic deletions
-  # Check both the literal path and the resolved (symlink-followed) path
-  # to handle macOS /etc -> /private/etc, /var -> /private/var, etc.
-  local dangerous_paths=("/" "$HOME" "/etc" "/usr" "/var" "/opt" "/bin" "/sbin" "/lib" "/tmp" "/root")
-  for dangerous in "${dangerous_paths[@]}"; do
-    local resolved_dangerous="$dangerous"
-    if [[ -d "$dangerous" ]]; then
-      resolved_dangerous="$(cd "$dangerous" 2>/dev/null && pwd -P)" || true
-    fi
-    # LCOV_EXCL_START — xtrace records this two-line [[ ]] only at its
-    # last line, so the first can never be hit; the body below is measured.
-    if [[ "$resolved" == "$dangerous" || "$resolved" == "$dangerous/" ||
-      "$resolved" == "$resolved_dangerous" || "$resolved" == "$resolved_dangerous/" ]]; then
-      # LCOV_EXCL_STOP
-      echo "[ERROR] Refusing to delete protected path: $resolved" >&2
-      return 1
-    fi
-  done
-
-  # Warn for paths directly under home
-  if [[ "$resolved" == "$HOME/"* && "$resolved" != "$HOME/"*/* ]]; then
-    echo "[WARNING] About to delete top-level home directory: $resolved"
-    read -r -p "Are you sure? [y/N] " confirm
-    [[ "$confirm" != [yY]* ]] && {
-      echo "Aborted."
-      return 1
-    }
+  resolved="$(cd "$target" 2>/dev/null && pwd -P)" || {
+    echo "[ERROR] Cannot resolve path: $target" >&2
+    return 1
+  }
+  if _rd_is_protected "$resolved"; then
+    echo "[ERROR] Refusing to delete protected path: $resolved" >&2
+    return 1
   fi
+  _rd_confirm_home "$resolved" || return 1
 
   rm -rf "$target" || {
     echo "[ERROR] Failed to delete: $target" >&2

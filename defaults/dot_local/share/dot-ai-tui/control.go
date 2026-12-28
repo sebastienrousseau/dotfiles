@@ -11,6 +11,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"runtime"
 	"strconv"
 	"strings"
 	"syscall"
@@ -102,9 +103,17 @@ func (m model) withEco(snap EcosystemSnapshot) model {
 	return m
 }
 
-// killProcess sends SIGTERM to a PID (indirected for deterministic unit testing).
+// killProcess asks a PID to end with SIGTERM (indirected for deterministic unit
+// testing). Windows has no such request: there the process is ended.
 var killProcess = func(pid int) error {
-	return syscall.Kill(pid, syscall.SIGTERM)
+	process, err := os.FindProcess(pid)
+	if err != nil {
+		return err
+	}
+	if runtime.GOOS == "windows" {
+		return process.Kill()
+	}
+	return process.Signal(syscall.SIGTERM)
 }
 
 // toolActions returns the 6 keyboard-accessible Control Centre actions ([1]..[6])

@@ -83,108 +83,71 @@ caffeine_check_daemon() {
   return 0
 }
 
+# Keep the screen awake once
+_caffeine_poke_linux() {
+  if command -v xdg-screensaver &>/dev/null; then
+    xdg-screensaver reset
+  fi
+  if command -v xset &>/dev/null; then
+    xset s reset
+  fi
+}
+
+_caffeine_poke_windows() {
+  # Send a keypress to prevent sleep (F15 is typically unused)
+  powershell.exe -Command "Add-Type -AssemblyName System.Windows.Forms; [System.Windows.Forms.SendKeys]::SendWait('{F15}')" &>/dev/null
+}
+
+# _caffeine_spawn <poke command> <seconds>: run the daemon in the background.
+# While the state is active it pokes at that interval; it ends when the state
+# file is removed. The state is written before it starts, so that a `start`
+# right after this is not undone, and the lockfile holds the daemon's own
+# PID, the one shutdown stops.
+_caffeine_spawn() {
+  local poke="$1" interval="$2"
+  echo "inactive" >"$CAFFEINE_STATEFILE"
+  (
+    while [[ -f "$CAFFEINE_STATEFILE" ]]; do
+      if [[ "$(cat "$CAFFEINE_STATEFILE")" == "active" ]]; then
+        "$poke"
+        sleep "$interval"
+      else
+        # Just wait for state to change
+        sleep 5
+      fi
+    done
+
+    # Clean up if daemon is stopped
+    rm -f "$CAFFEINE_LOCKFILE" "$CAFFEINE_STATEFILE"
+  ) &
+  echo "$!" >"$CAFFEINE_LOCKFILE"
+  disown
+  caffeine_log_info "Caffeine daemon started (PID: $!)"
+}
+
 # Start caffeine daemon specific to OS
 caffeine_start_daemon() {
   caffeine_ensure_config_dir
 
   # Check if daemon is already running
-  if [[ -f "$CAFFEINE_LOCKFILE" ]]; then
-    local pid
-    pid=$(cat "$CAFFEINE_LOCKFILE" 2>/dev/null)
-
-    if kill -0 "$pid" 2>/dev/null; then
-      caffeine_log_info "Caffeine daemon is already running (PID: $pid)"
-      return 0
-    else
-      caffeine_log_warning "Stale lockfile found. Removing..."
-      rm -f "$CAFFEINE_LOCKFILE"
-    fi
+  if caffeine_check_daemon; then
+    caffeine_log_info "Caffeine daemon is already running (PID: $(cat "$CAFFEINE_LOCKFILE" 2>/dev/null))"
+    return 0
   fi
 
-  # Start daemon based on OS
   case "$CAFFEINE_OS" in
     macos)
       # Daemon isn't needed on macOS as we can use caffeinate directly
       caffeine_log_info "Using native caffeinate on macOS - no separate daemon needed"
-      touch "$CAFFEINE_LOCKFILE"
       echo "$$" >"$CAFFEINE_LOCKFILE"
       ;;
-    linux)
-      (
-        # Fork a background process
-        touch "$CAFFEINE_LOCKFILE"
-        echo "$$" >"$CAFFEINE_LOCKFILE"
-        touch "$CAFFEINE_STATEFILE"
-        echo "inactive" >"$CAFFEINE_STATEFILE"
-
-        # Monitor for state changes
-        while true; do
-          if [[ -f "$CAFFEINE_STATEFILE" ]]; then
-            current_state=$(cat "$CAFFEINE_STATEFILE")
-            if [[ "$current_state" == "active" ]]; then
-              # Keep inhibiting screen sleep while in active state
-              if command -v xdg-screensaver &>/dev/null; then
-                xdg-screensaver reset
-              fi
-              if command -v xset &>/dev/null; then
-                xset s reset
-              fi
-              sleep 30 # Reset every 30 seconds
-            else
-              # Just wait for state to change
-              sleep 5
-            fi
-          else
-            # Statefile was removed, exit
-            break
-          fi
-        done
-
-        # Clean up if daemon is stopped
-        rm -f "$CAFFEINE_LOCKFILE" "$CAFFEINE_STATEFILE"
-      ) &
-      disown
-      caffeine_log_info "Caffeine daemon started (PID: $!)"
-      ;;
-    windows)
-      (
-        # Fork a background PowerShell script
-        touch "$CAFFEINE_LOCKFILE"
-        echo "$$" >"$CAFFEINE_LOCKFILE"
-        touch "$CAFFEINE_STATEFILE"
-        echo "inactive" >"$CAFFEINE_STATEFILE"
-
-        # Monitor for state changes using PowerShell in the background
-        while true; do
-          if [[ -f "$CAFFEINE_STATEFILE" ]]; then
-            current_state=$(cat "$CAFFEINE_STATEFILE")
-            if [[ "$current_state" == "active" ]]; then
-              # Send a keypress to prevent sleep (F15 is typically unused)
-              powershell.exe -Command "Add-Type -AssemblyName System.Windows.Forms; [System.Windows.Forms.SendKeys]::SendWait('{F15}')" &>/dev/null
-              sleep 60 # Send key every 60 seconds
-            else
-              # Just wait for state to change
-              sleep 5
-            fi
-          else
-            # Statefile was removed, exit
-            break
-          fi
-        done
-
-        # Clean up if daemon is stopped
-        rm -f "$CAFFEINE_LOCKFILE" "$CAFFEINE_STATEFILE"
-      ) &
-      disown
-      caffeine_log_info "Caffeine daemon started (PID: $!)"
-      ;;
+    linux) _caffeine_spawn _caffeine_poke_linux 30 ;;
+    windows) _caffeine_spawn _caffeine_poke_windows 60 ;;
     *)
       caffeine_log_error "Unsupported operating system"
       return 1
       ;;
   esac
-
-  return 0
 }
 
 # Stop caffeine daemon
@@ -204,7 +167,8 @@ caffeine_shutdown_daemon() {
 
   # Kill the daemon process
   if [[ -n "$pid" ]] && kill -0 "$pid" 2>/dev/null; then
-    kill "$pid" 2>/dev/null
+    # On macOS there is no daemon: the PID is that of the shell that ran it.
+    [[ "$CAFFEINE_OS" == "macos" ]] || kill "$pid" 2>/dev/null
     caffeine_log_info "Caffeine daemon stopped (PID: $pid)"
 
     # Remove lockfile and statefile
@@ -462,7 +426,11 @@ _caffeine_dispatch_info() {
     diagnostic | --diagnostic | -D) caffeine_show_diagnostic ;;
     version | --version | -v) caffeine_show_version ;;
     help | --help | -h) caffeine_show_help ;;
-    *) return 2 ;;
+    *)
+      caffeine_log_error "Unknown command: $1"
+      caffeine_show_help
+      return 1
+      ;;
   esac
 }
 
@@ -479,16 +447,7 @@ caffeine() {
     stop | --stop) caffeine_stop_caffeine ;;
     toggle | --toggle | -t) caffeine_toggle_caffeine ;;
     shutdown | --shutdown) caffeine_shutdown_daemon ;;
-    *)
-      _caffeine_dispatch_info "$1"
-      local rc=$?
-      if [[ $rc -eq 2 ]]; then
-        caffeine_log_error "Unknown command: $1"
-        caffeine_show_help
-        return 1
-      fi
-      return "$rc"
-      ;;
+    *) _caffeine_dispatch_info "$1" ;;
   esac
 }
 

@@ -15,6 +15,8 @@
 ##  Animated: ui_spinner_start, ui_spinner_stop, ui_progress, ui_run_cmd
 ##  Interact: ui_confirm, ui_toast
 ##  Cursor:   ui_clear_line, ui_hide_cursor, ui_show_cursor
+##  Steps:    ui_steps_begin, ui_step, ui_steps_end (ui-steps.sh)
+##  Tables:   ui_table_header/row/sep, ui_table_begin/add/end (ui-table.sh)
 ##
 ## # Platform Notes
 ## - macOS:  Full support via Homebrew gum
@@ -321,54 +323,67 @@ ui_progress() {
 #   # Then:   ✓ Installing rg          (or ✗ on failure)
 # ═══════════════════════════════════════════════════════════════════════
 
+# _ui_run_plain <label> <command...>: no terminal, so a pass or fail line.
+_ui_run_plain() {
+  local label="$1"
+  shift
+  if "$@" >/dev/null 2>&1; then
+    ui_ok "$label"
+  else
+    ui_fail "$label"
+    return 1
+  fi
+}
+
+# _ui_run_frame <label> <completed> <total> <frame>: one frame of the
+# spinner line, with the progress bar and the step counter.
+_ui_run_frame() {
+  local glyph="${_GL_SPINNER[$4]}"
+  if [[ "$UI_COLOR" = "1" ]]; then
+    printf '\r  %s%s%s Installing %s%s%s  ' "$BLUE" "$glyph" "$NORMAL" "$MAGENTA" "$1" "$NORMAL"
+  else
+    printf '\r  %s Installing %s  ' "$glyph" "$1"
+  fi
+  ui_progress "$2" "$3"
+  printf ' %*d/%d ' "${#3}" "$(($2 + 1))" "$3"
+}
+
+# _ui_run_animate <pid> <label> <completed> <total>: spin until <pid> ends.
+_ui_run_animate() {
+  local frame=0
+  ui_hide_cursor
+  while kill -0 "$1" 2>/dev/null; do
+    _ui_run_frame "$2" "$3" "$4" "$frame"
+    frame=$(((frame + 1) % ${#_GL_SPINNER[@]}))
+    sleep 0.08
+  done
+}
+
 ui_run_cmd() {
   local label="$1" completed="$2" total="$3"
   shift 3
   ui_init
 
-  # Non-interactive: simple pass/fail line
   if [[ ! -t 1 ]]; then
-    if "$@" >/dev/null 2>&1; then
-      ui_ok "$label"
-    else
-      ui_fail "$label"
-      return 1
-    fi
-    return 0
+    _ui_run_plain "$label" "$@"
+    return
   fi
 
-  local rc_file
+  # Run command in background; its status comes back through a file.
+  local rc_file pid rc=""
   rc_file=$(mktemp)
-  trap 'rm -f "$rc_file"' RETURN
-  # Run command in background
   (
     "$@" >/dev/null 2>&1
     echo $? >"$rc_file"
   ) &
-  local pid=$!
+  pid=$!
 
-  # Animate spinner while waiting
-  ui_hide_cursor
-  local fi=0 w=${#total}
-  while kill -0 "$pid" 2>/dev/null; do
-    if [[ "$UI_COLOR" = "1" ]]; then
-      printf '\r  %s%s%s Installing %s%s%s  ' \
-        "$BLUE" "${_GL_SPINNER[$fi]}" "$NORMAL" \
-        "$MAGENTA" "$label" "$NORMAL"
-    else
-      printf '\r  %s Installing %s  ' "${_GL_SPINNER[$fi]}" "$label"
-    fi
-    ui_progress "$completed" "$total"
-    printf ' %*d/%d ' "$w" "$((completed + 1))" "$total"
-    fi=$(((fi + 1) % ${#_GL_SPINNER[@]}))
-    sleep 0.08
-  done
+  _ui_run_animate "$pid" "$label" "$completed" "$total"
   wait "$pid" 2>/dev/null
 
   # Guard against the rc_file being empty (race between subshell exit
   # and parent read): an unset rc would default to non-numeric "" and
   # fail the `[[ == "0" ]]` check confusingly. Treat empty as failure.
-  local rc=""
   [[ -s "$rc_file" ]] && rc="$(<"$rc_file")"
   rm -f "$rc_file"
   rc="${rc:-1}"
@@ -391,6 +406,14 @@ ui_run_cmd() {
 # terminal. Nothing here reads the theme manifest. Missing values are fine:
 # dot-ui falls back per field to its fixed palette.
 # ═══════════════════════════════════════════════════════════════════════
+
+# _ui_dot_ui_ok: dot-ui is installed and no opt-out asks for plain output.
+_ui_dot_ui_ok() {
+  [[ "${DOTFILES_ACCESSIBILITY:-0}" != "1" ]] || return 1
+  [[ -z "${NO_COLOR:-}" ]] || return 1
+  [[ "${DOTFILES_NO_TUI:-0}" != "1" ]] || return 1
+  command -v dot-ui >/dev/null 2>&1
+}
 
 # _ui_palette_file: where the palette.v1 contract is deployed.
 _ui_palette_file() {
@@ -417,225 +440,6 @@ _ui_export_theme_colors() {
 }
 
 # ═══════════════════════════════════════════════════════════════════════
-# Step-runner API (delegates to the `dot-ui` renderer)
-#
-# Sequential multi-step operations (theme sync, heal, upgrade, …). In a rich
-# TTY with dot-ui present it streams NDJSON to an animated Bubble Tea view;
-# otherwise it prints today's plain ui_ok/ui_info/ui_fail lines. Every
-# step-runner using this one API is what makes the output consistent.
-#
-#   ui_steps_begin "dot theme" "pulse"
-#   ui_step ghostty "Ghostty" run
-#   ...work...
-#   ui_step ghostty "Ghostty" ok "reloaded"
-#   ui_step dms "DMS" na                  # dropped — not applicable here
-#   ui_steps_end "reloaded ghostty, desktop"
-# ═══════════════════════════════════════════════════════════════════════
-_UI_STEPS_ACTIVE=0
-_UI_STEPS_RICH=0
-_UI_STEPS_FD=""
-_UI_STEPS_PID=""
-_UI_STEPS_START=""
-# Step id → label store.
-#
-# This was `declare -gA _UI_STEP_LABELS`. Associative arrays are bash 4
-# only, and macOS still ships 3.2 as /bin/bash. The `2>/dev/null ||
-# true` made the declaration look harmless, but the *use* was not: on
-# 3.2, `arr[some-id]=x` evaluates the subscript as arithmetic, so a
-# non-numeric id like "install-deps" became `install - deps` and, under
-# `set -u`, aborted with "install: unbound variable". Any `dot` command
-# using the steps API died on stock macOS in plain (non-dot-ui) mode.
-#
-# Parallel indexed arrays work identically on 3.2 and 4+. Step counts
-# are small (tens at most), so the linear lookup costs nothing.
-_UI_STEP_IDS=()
-_UI_STEP_LABEL_VALUES=()
-
-_ui_step_label_set() {
-  local id="$1" label="$2" i=0
-  while ((i < ${#_UI_STEP_IDS[@]})); do
-    if [[ "${_UI_STEP_IDS[$i]}" == "$id" ]]; then
-      _UI_STEP_LABEL_VALUES[$i]="$label"
-      return 0
-    fi
-    ((i++)) || true
-  done
-  _UI_STEP_IDS+=("$id")
-  _UI_STEP_LABEL_VALUES+=("$label")
-}
-
-# Echoes the stored label, or the id itself when none was recorded.
-_ui_step_label_get() {
-  local id="$1" i=0
-  while ((i < ${#_UI_STEP_IDS[@]})); do
-    if [[ "${_UI_STEP_IDS[$i]}" == "$id" ]]; then
-      printf '%s' "${_UI_STEP_LABEL_VALUES[$i]}"
-      return 0
-    fi
-    ((i++)) || true
-  done
-  printf '%s' "$id"
-}
-
-# Milliseconds since epoch (macOS `date` lacks %N → fall back to seconds).
-_ui_now_ms() {
-  local ns
-  ns="$(date +%s%N 2>/dev/null || true)"
-  if [[ -z "$ns" || "$ns" == *N ]]; then
-    echo $(($(date +%s) * 1000))
-  else
-    echo $((ns / 1000000))
-  fi
-}
-
-# Minimal JSON string escaper (backslash + quote; flatten newlines/tabs).
-_ui_json_esc() {
-  local s="${1//\\/\\\\}"
-  s="${s//\"/\\\"}"
-  s="${s//$'\n'/ }"
-  s="${s//$'\t'/ }"
-  printf '%s' "$s"
-}
-
-# Write one event to the renderer, never failing the caller.
-_ui_steps_emit() {
-  [[ -n "$_UI_STEPS_FD" ]] || return 0
-  # A renderer can exit before its producer (Ctrl-C, crash, closed terminal).
-  # `|| true` alone cannot catch SIGPIPE delivered to the parent shell's
-  # builtin printf. Ignore PIPE only in the writer subshell, then fall back
-  # to plain output without changing the caller's signal handlers.
-  if ! (
-    trap '' PIPE
-    printf '%s\n' "$1" >&"$_UI_STEPS_FD"
-  ) 2>/dev/null; then
-    if [[ "$_UI_STEPS_FD" =~ ^[0-9]+$ ]]; then
-      eval "exec ${_UI_STEPS_FD}>&-" 2>/dev/null || true
-    fi
-    _UI_STEPS_FD=""
-    _UI_STEPS_RICH=0
-    if [[ -n "$_UI_STEPS_PID" ]] && ! kill -0 "$_UI_STEPS_PID" 2>/dev/null; then
-      wait "$_UI_STEPS_PID" 2>/dev/null || true
-      _UI_STEPS_PID=""
-    fi
-  fi
-  return 0
-}
-
-# Rich-mode gate: interactive TTY + dot-ui, honouring every opt-out.
-_ui_steps_rich_ok() {
-  # Dynamic file descriptors require Bash 4.1. Stock macOS Bash must select
-  # plain output before `exec {fd}>` can terminate it as an invalid command.
-  ((BASH_VERSINFO[0] > 4 || (BASH_VERSINFO[0] == 4 && BASH_VERSINFO[1] >= 1))) || return 1
-  [[ -t 1 ]] || return 1
-  [[ "${DOTFILES_ACCESSIBILITY:-0}" != "1" ]] || return 1
-  [[ -z "${NO_COLOR:-}" ]] || return 1
-  [[ "${DOTFILES_NO_TUI:-0}" != "1" ]] || return 1
-  command -v dot-ui >/dev/null 2>&1 || return 1
-  return 0
-}
-
-ui_steps_begin() {
-  local title="${1:-}" subtitle="${2:-}"
-  ui_init
-  _UI_STEPS_ACTIVE=1
-  _UI_STEPS_START="$(_ui_now_ms)"
-  _UI_STEP_IDS=()
-  _UI_STEP_LABEL_VALUES=()
-
-  if _ui_steps_rich_ok; then
-    _ui_export_theme_colors
-    # FIFO: dot-ui reads events on stdin while its stdout stays the terminal,
-    # and we keep a real PID to wait on when finalising.
-    local fifo_dir fifo runtime_base
-    runtime_base="${XDG_RUNTIME_DIR:-${TMPDIR:-/tmp}}"
-    if ! fifo_dir="$(umask 077 && mktemp -d "$runtime_base/dot-ui.XXXXXX" 2>/dev/null)"; then
-      runtime_base="${TMPDIR:-/tmp}"
-      fifo_dir="$(umask 077 && mktemp -d "$runtime_base/dot-ui.XXXXXX" 2>/dev/null)" || fifo_dir=""
-    fi
-    fifo="${fifo_dir:+$fifo_dir/events.fifo}"
-    if [[ -n "$fifo" ]] && mkfifo -m 600 "$fifo" 2>/dev/null; then
-      dot-ui run <"$fifo" &
-      _UI_STEPS_PID=$!
-      if { exec {_UI_STEPS_FD}>"$fifo"; } 2>/dev/null; then
-        rm -f "$fifo"
-        rmdir "$fifo_dir" 2>/dev/null || true
-        _UI_STEPS_RICH=1
-        _ui_steps_emit "{\"t\":\"header\",\"title\":\"$(_ui_json_esc "$title")\",\"subtitle\":\"$(_ui_json_esc "$subtitle")\"}"
-        return 0
-      fi
-      # exec failed — reap the blocked reader and fall back.
-      kill "$_UI_STEPS_PID" 2>/dev/null || true
-      _UI_STEPS_PID=""
-      rm -f "$fifo"
-    fi
-    [[ -n "$fifo_dir" ]] && rmdir "$fifo_dir" 2>/dev/null || true
-  fi
-
-  _UI_STEPS_RICH=0
-  if [[ -n "$title" ]]; then
-    [[ -n "$subtitle" ]] && ui_section "$title · $subtitle" || ui_section "$title"
-  fi
-  return 0
-}
-
-# ui_step <id> <label> <state> [detail]   state: run|ok|skip|fail|warn|na
-ui_step() {
-  local id="$1" label="${2:-}" state="${3:-run}" detail="${4:-}"
-  [[ "$_UI_STEPS_ACTIVE" == "1" ]] || return 0
-  [[ -n "$label" ]] && _ui_step_label_set "$id" "$label"
-
-  if [[ "$_UI_STEPS_RICH" == "1" ]]; then
-    _ui_steps_emit "{\"t\":\"step\",\"id\":\"$(_ui_json_esc "$id")\",\"label\":\"$(_ui_json_esc "$label")\",\"state\":\"$(_ui_json_esc "$state")\",\"detail\":\"$(_ui_json_esc "$detail")\"}"
-    [[ "$_UI_STEPS_RICH" == "1" ]] && return 0
-  fi
-
-  # Plain mode: remember the label (set on the `run` event), print only on a
-  # terminal state so each step is exactly one line.
-  local lbl
-  lbl="$(_ui_step_label_get "$id")"
-  case "$state" in
-    ok) ui_ok "$lbl" "$detail" ;;
-    skip) ui_info "$lbl" "$detail" ;;
-    fail) ui_fail "$lbl" "$detail" ;;
-    warn) ui_warn "$lbl" "$detail" ;;
-    na | run) : ;;
-  esac
-  return 0
-}
-
-ui_step_progress() {
-  [[ "$_UI_STEPS_ACTIVE" == "1" && "$_UI_STEPS_RICH" == "1" ]] || return 0
-  _ui_steps_emit "{\"t\":\"progress\",\"cur\":${1:-0},\"total\":${2:-0}}"
-}
-
-# Indeterminate wait line (spinner + label) — rich mode only.
-ui_step_wait() {
-  [[ "$_UI_STEPS_ACTIVE" == "1" && "$_UI_STEPS_RICH" == "1" ]] || return 0
-  _ui_steps_emit "{\"t\":\"wait\",\"label\":\"$(_ui_json_esc "${1:-}")\"}"
-}
-
-ui_steps_end() {
-  local summary="${1:-}"
-  [[ "$_UI_STEPS_ACTIVE" == "1" ]] || return 0
-
-  if [[ "$_UI_STEPS_RICH" == "1" ]]; then
-    local elapsed=0
-    [[ -n "$_UI_STEPS_START" ]] && elapsed=$(($(_ui_now_ms) - _UI_STEPS_START))
-    _ui_steps_emit "{\"t\":\"done\",\"elapsed_ms\":${elapsed},\"summary\":\"$(_ui_json_esc "$summary")\"}"
-    [[ -n "$_UI_STEPS_FD" ]] && exec {_UI_STEPS_FD}>&-
-    [[ -n "$_UI_STEPS_PID" ]] && wait "$_UI_STEPS_PID" 2>/dev/null || true
-  elif [[ -n "$summary" ]]; then
-    ui_ok "Done" "$summary"
-  fi
-
-  _UI_STEPS_ACTIVE=0
-  _UI_STEPS_RICH=0
-  _UI_STEPS_FD=""
-  _UI_STEPS_PID=""
-  return 0
-}
-
-# ═══════════════════════════════════════════════════════════════════════
 # Interactive picker — themed dot-ui list with fzf/gum/plain fallback
 #
 #   sel="$(printf '%s\n' "$rows" | ui_pick --header "…" --prompt "…")"
@@ -646,7 +450,7 @@ ui_steps_end() {
 # from an inability to run (2, fall back).
 # ═══════════════════════════════════════════════════════════════════════
 ui_pick() {
-  local header="" prompt="" preview=""
+  local header="" prompt="" preview="" input
   while [[ $# -gt 0 ]]; do
     case "$1" in
       --header)
@@ -668,46 +472,49 @@ ui_pick() {
     esac
   done
   ui_init
-  local input
   input="$(cat)"
 
-  if command -v dot-ui >/dev/null 2>&1 &&
-    [[ "${DOTFILES_NO_TUI:-0}" != "1" ]] &&
-    [[ "${DOTFILES_ACCESSIBILITY:-0}" != "1" ]] &&
-    [[ -z "${NO_COLOR:-}" ]]; then
-    _ui_export_theme_colors
-    local sel rc
-    sel="$(printf '%s\n' "$input" | dot-ui pick --header "$header" --prompt "$prompt")"
-    rc=$?
-    case "$rc" in
-      0)
-        printf '%s\n' "$sel"
-        return 0
-        ;;
-      1) return 0 ;; # cancelled — no selection
-      *) : ;;        # 2 = could not run → fall through
-    esac
-  fi
-
-  if command -v fzf >/dev/null 2>&1 && [[ -t 2 ]]; then
-    local -a fzf_args=(--height 30 --reverse --no-sort --ansi)
-    if [[ -n "$preview" ]]; then
-      fzf_args+=(--preview "$preview" --preview-window 'right:50%:wrap')
-    else
-      fzf_args+=(--no-preview)
-    fi
-    [[ -n "$header" ]] && fzf_args+=(--header "$header")
-    [[ -n "$prompt" ]] && fzf_args+=(--prompt "$prompt ")
-    printf '%s\n' "$input" | fzf "${fzf_args[@]}" || true
+  if _ui_dot_ui_ok && _ui_pick_dot_ui "$input" "$header" "$prompt"; then
     return 0
   fi
+  _ui_pick_plain "$input" "$header" "$prompt" "$preview"
+}
 
-  if command -v gum >/dev/null 2>&1 && [[ -t 2 ]]; then
-    printf '%s\n' "$input" | gum choose || true
-    return 0
+# _ui_pick_plain <input> <header> <prompt> <preview command>: fzf, else gum;
+# prints nothing when no interactive selector is available.
+_ui_pick_plain() {
+  [[ -t 2 ]] || return 0
+  if command -v fzf >/dev/null 2>&1; then
+    _ui_pick_fzf "$@"
+  elif command -v gum >/dev/null 2>&1; then
+    printf '%s\n' "$1" | gum choose || true
   fi
+}
 
-  return 0 # no interactive selector available
+# _ui_pick_dot_ui <input> <header> <prompt>: false when dot-ui could not run,
+# so the caller falls back; a cancel is a success that prints nothing.
+_ui_pick_dot_ui() {
+  local sel rc=0
+  _ui_export_theme_colors
+  sel="$(printf '%s\n' "$1" | dot-ui pick --header "$2" --prompt "$3")" || rc=$?
+  case "$rc" in
+    0) printf '%s\n' "$sel" ;;
+    1) return 0 ;; # cancelled — no selection
+    *) return 1 ;; # 2 = could not run → fall through
+  esac
+}
+
+# _ui_pick_fzf <input> <header> <prompt> <preview command>
+_ui_pick_fzf() {
+  local -a fzf_args=(--height 30 --reverse --no-sort --ansi)
+  if [[ -n "$4" ]]; then
+    fzf_args+=(--preview "$4" --preview-window 'right:50%:wrap')
+  else
+    fzf_args+=(--no-preview)
+  fi
+  [[ -z "$2" ]] || fzf_args+=(--header "$2")
+  [[ -z "$3" ]] || fzf_args+=(--prompt "$3 ")
+  printf '%s\n' "$1" | fzf "${fzf_args[@]}" || true
 }
 
 # ═══════════════════════════════════════════════════════════════════════
@@ -763,184 +570,6 @@ ui_toast() {
 }
 
 # ═══════════════════════════════════════════════════════════════════════
-# Table — fixed-width columnar output
-#
-#   ui_table_header "Name" "Status" "Path"
-#   ui_table_row    "rg"   "✓"      "~/.local/bin/rg"
-#   ui_table_sep
-# ═══════════════════════════════════════════════════════════════════════
-_UI_TABLE_WIDTHS=()
-
-ui_table_header() {
-  ui_init
-  _UI_TABLE_WIDTHS=()
-  local out="  "
-  for col in "$@"; do
-    local w=$((${#col} + 4))
-    ((w < 12)) && w=12
-    _UI_TABLE_WIDTHS+=("$w")
-    if [[ "$UI_COLOR" = "1" ]]; then
-      out+="$(printf '%s%-*s%s' "$BOLD" "$w" "$col" "$NORMAL")"
-    else
-      out+="$(printf '%-*s' "$w" "$col")"
-    fi
-  done
-  printf '%s\n' "$out"
-}
-
-ui_table_row() {
-  local out="  " i=0
-  for col in "$@"; do
-    local w="${_UI_TABLE_WIDTHS[$i]:-16}"
-    out+="$(printf '%-*s' "$w" "$col")"
-    ((i++)) || true
-  done
-  printf '%s\n' "$out"
-}
-
-ui_table_sep() {
-  local total=2
-  # Same bash 3.2 empty-array hazard as ui_table_end: _UI_TABLE_WIDTHS
-  # is empty until ui_table_header populates it, so a separator drawn
-  # before any header would abort under `set -u`.
-  for w in ${_UI_TABLE_WIDTHS[@]+"${_UI_TABLE_WIDTHS[@]}"}; do
-    ((total += w)) || true
-  done
-  printf '  '
-  local i
-  for ((i = 0; i < total - 2; i++)); do printf '─'; done
-  printf '\n'
-}
-
-# ═══════════════════════════════════════════════════════════════════════
-# Buffered table — accumulates rows then renders via `gum table -p`
-# (rounded borders) when gum is on PATH and stdout is a TTY; falls back
-# to the existing printf-based ui_table_header/row otherwise.
-#
-#   ui_table_begin "Tool" "Version" "Source" "Requested"
-#   ui_table_add   "node" "24.14.0" "~/.dotfiles/mise.toml" "24.14.0"
-#   ui_table_add   "node" "25.9.0"  ""                       ""
-#   ui_table_end
-#
-# Cells may contain anything except ASCII US (0x1f), the internal row
-# separator. Empty cells render as blank in both modes.
-#
-# Environment overrides:
-#   DOTFILES_NO_TUI=1   force the printf fallback even if gum is installed
-#   NO_COLOR=…          standard convention; also forces the fallback
-# ═══════════════════════════════════════════════════════════════════════
-_UI_TABLE_HEADERS=()
-_UI_TABLE_ROWS=()
-
-ui_table_begin() {
-  _UI_TABLE_HEADERS=("$@")
-  _UI_TABLE_ROWS=()
-}
-
-ui_table_add() {
-  if [[ "${#_UI_TABLE_HEADERS[@]}" -eq 0 ]]; then
-    return 1
-  fi
-  local IFS=$'\x1f'
-  _UI_TABLE_ROWS+=("$*")
-}
-
-_ui_table_emit_tsv() {
-  local _hdr IFS=$'\x1f'
-  _hdr="${_UI_TABLE_HEADERS[*]}"
-  printf '%s\n' "$_hdr"
-  ((${#_UI_TABLE_ROWS[@]} > 0)) && printf '%s\n' "${_UI_TABLE_ROWS[@]}"
-  return 0
-}
-
-_ui_table_try_dot_ui() {
-  command -v dot-ui >/dev/null 2>&1 || return 1
-  [[ -t 1 && "${DOTFILES_NO_TUI:-0}" != "1" && "${DOTFILES_ACCESSIBILITY:-0}" != "1" && -z "${NO_COLOR:-}" ]] || return 1
-  _ui_export_theme_colors
-  _ui_table_emit_tsv | dot-ui table 2>/dev/null
-}
-
-_ui_table_try_gum() {
-  command -v gum >/dev/null 2>&1 || return 1
-  [[ -t 1 && "${DOTFILES_NO_TUI:-0}" != "1" && -z "${NO_COLOR:-}" ]] || return 1
-  local border_fg="${DOTFILES_TABLE_BORDER_FG:-240}"
-  local header_fg="${DOTFILES_TABLE_HEADER_FG:-212}"
-  _ui_table_emit_tsv | gum table --print \
-    --separator=$'\x1f' \
-    --border=rounded \
-    --border.foreground="$border_fg" \
-    --header.foreground="$header_fg" \
-    --padding="0 1" 2>/dev/null
-}
-
-ui_table_end() {
-  [[ "${#_UI_TABLE_HEADERS[@]}" -gt 0 ]] || return 0
-  if _ui_table_try_dot_ui; then
-    _UI_TABLE_HEADERS=()
-    _UI_TABLE_ROWS=()
-    return 0
-  fi
-  _ui_table_try_gum || _ui_table_printf_fallback
-
-  _UI_TABLE_HEADERS=()
-  _UI_TABLE_ROWS=()
-}
-
-_ui_table_printf_fallback() {
-  ui_init
-  # Pre-scan all buffered rows + headers to compute per-column width so
-  # values aren't truncated or collide. Min width 8, +2 padding.
-  local ncols="${#_UI_TABLE_HEADERS[@]}"
-  local -a widths=()
-  local i
-  for ((i = 0; i < ncols; i++)); do
-    widths[i]="${#_UI_TABLE_HEADERS[i]}"
-  done
-  local row
-  for row in ${_UI_TABLE_ROWS[@]+"${_UI_TABLE_ROWS[@]}"}; do
-    local -a _fields=()
-    local IFS=$'\x1f'
-    read -ra _fields <<<"$row"
-    for ((i = 0; i < ncols; i++)); do
-      local len="${#_fields[i]}"
-      ((len > widths[i])) && widths[i]=$len
-    done
-  done
-  for ((i = 0; i < ncols; i++)); do
-    ((widths[i] += 2))
-    ((widths[i] < 8)) && widths[i]=8
-  done
-
-  # Emit header (bold when color available), separator, then rows.
-  local out="  "
-  for ((i = 0; i < ncols; i++)); do
-    if [[ "$UI_COLOR" = "1" ]]; then
-      out+="$(printf '%s%-*s%s' "$BOLD" "${widths[i]}" "${_UI_TABLE_HEADERS[i]}" "$NORMAL")"
-    else
-      out+="$(printf '%-*s' "${widths[i]}" "${_UI_TABLE_HEADERS[i]}")"
-    fi
-  done
-  printf '%s\n' "$out"
-
-  local total=2
-  for ((i = 0; i < ncols; i++)); do ((total += widths[i])); done
-  printf '  '
-  for ((i = 0; i < total - 2; i++)); do printf '─'; done
-  printf '\n'
-
-  for row in ${_UI_TABLE_ROWS[@]+"${_UI_TABLE_ROWS[@]}"}; do
-    local -a _fields=()
-    local IFS=$'\x1f'
-    read -ra _fields <<<"$row"
-    out="  "
-    for ((i = 0; i < ncols; i++)); do
-      out+="$(printf '%-*s' "${widths[i]}" "${_fields[i]:-}")"
-    done
-    printf '%s\n' "$out"
-  done
-}
-
-# ═══════════════════════════════════════════════════════════════════════
 # Logo
 # ═══════════════════════════════════════════════════════════════════════
 
@@ -984,3 +613,23 @@ ui_dot_banner() {
   local section="${1:-Dot}"
   ui_product_banner "Dot • $section"
 }
+
+# The step-runner and the tables, beside this file, loaded on first use: most
+# commands show neither, and reading them cost each start 4% of its work. Each
+# stand-in sources the file, which replaces it, then calls the real one. An
+# absolute path: the caller may have changed directory by then.
+_UI_LIB_DIR="${BASH_SOURCE[0]%/*}"
+[[ "$_UI_LIB_DIR" == /* ]] || _UI_LIB_DIR="$PWD/$_UI_LIB_DIR"
+_ui_load_later() {
+  local file="$1" fn
+  shift
+  for fn in "$@"; do
+    eval "$fn() {
+      source \"\$_UI_LIB_DIR/$file\"
+      $fn \"\$@\"
+    }"
+  done
+}
+_ui_load_later ui-steps.sh ui_steps_begin ui_step ui_step_progress ui_step_wait ui_steps_end
+_ui_load_later ui-table.sh ui_table_header ui_table_row ui_table_sep ui_table_begin ui_table_add ui_table_end
+unset -f _ui_load_later

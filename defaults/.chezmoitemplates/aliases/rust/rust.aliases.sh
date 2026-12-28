@@ -1,7 +1,7 @@
 # shellcheck shell=bash
 # SPDX-License-Identifier: Apache-2.0 OR MIT
 # Copyright (c) 2015-2026 Sebastien Rousseau
-if command -v 'cargo' >/dev/null; then
+_rust_cargo_aliases() {
   # Basic Commands
   alias cg='cargo'          # Cargo shortcut
   alias cgn='cg new'        # Create new binary project
@@ -77,6 +77,10 @@ if command -v 'cargo' >/dev/null; then
   alias cgnb='cg generate --bin' # New binary from template
   alias cgnl='cg generate --lib' # New library from template
   alias cgnt='cg generate'       # New from custom template
+}
+
+if command -v 'cargo' >/dev/null; then
+  _rust_cargo_aliases
 fi
 
 # 🆁🆄🆂🆃🆄🅿 🅰🅻🅸🅰🆂🅴🆂
