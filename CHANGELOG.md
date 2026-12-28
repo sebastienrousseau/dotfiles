@@ -19,6 +19,8 @@ This file documents all notable changes to this project. The format follows [Kee
 - `proofs/` holds Lean 4 proofs of what `dot` decides, starting with which program each command runs. A check rebuilds them and compares their answers with the real code before a merge.
 - `dot cli verify` checks installed plugins against what was published.
 - `dot mcp check --tools` tells you when an MCP server changes what it tells the model, or hides text in it.
+- `tools/release/verify-release.sh` downloads a published release and checks every file of it: the signed manifest, who signed it, and that it can no longer be changed. CI runs it when a release is published and every week.
+- The release archive has `make installcheck`.
 - `make test-quick` runs the tests of what you changed. It used to run the whole unit suite.
 
 ### Changed
@@ -26,6 +28,9 @@ This file documents all notable changes to this project. The format follows [Kee
 - `dot system update` and `dot config update` check who signed the dotfiles before applying anything, and refuse what no known signer signed. A fork still updates, with a note. `DOTFILES_INSECURE=1` skips the check.
 - A setup installs `dot`'s own programs from the signed release instead of compiling them, also on machines without Go. When it has to compile or leave one out, it says why.
 - Node.js, Starship and Wasmtime move to versions without known security advisories. CI now asks osv.dev about every pinned version.
+- A release can no longer be merged until its own files have been built twice with the same result, and installed on every supported route.
+- The archives of `dot`'s Go programs include the licence texts.
+- The Nix package brings the tools `dot` needs.
 - The dev container no longer installs Nix, which took 90 of the 200 seconds it needed to start.
 - The zsh prompt appears at once, and starship, mise and atuin work behind it. After each command they took 185 ms on a current Linux machine and about 100 ms on GitHub's Macs. A command typed before mise has answered waits for it, so it never runs with another directory's tools. `DOTFILES_PROMPT_ASYNC=0` brings the old behaviour back.
 - `dot` does up to 16% less work before it answers.
@@ -43,6 +48,9 @@ This file documents all notable changes to this project. The format follows [Kee
 
 ### Fixed
 
+- The commands in the packaging guide work as written, and CI runs them.
+- The `.deb` and `.rpm` declare what they really need, no longer pull in Node.js, and carry a licence and a changelog. The AUR package declares Python.
+- `dot-ai-tui --version` answers.
 - `dot doctor` no longer reports drift when `dot` is started without mise's tools on `PATH`, for example from a background job.
 - `dot fleet status` and `dot fleet drift` no longer call a machine clean when chezmoi is missing or fails.
 - A retired mise tool that could not be unregistered is tried again on the next apply.
