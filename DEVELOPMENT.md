@@ -301,6 +301,7 @@ does not exist.
 | `pages.yml` | Build site (ssg + Lucid) | `make docs` | unrestricted | — |
 | `pages.yml` | Deploy to Pages | none: deploys to GitHub Pages | unrestricted | — |
 | `perf-baseline.yml` | Perf / Baseline | `bash scripts/diagnostics/perf.sh --json` | unrestricted | — |
+| `perf-baseline.yml` | Perf / Targets / ${{ matrix.os }} | `bash scripts/diagnostics/perf.sh --json` | unrestricted | — |
 | `policy-bundle-release.yml` | Package Policy Bundle | none: packages policy bundles on release (bash tools/release/package-policy-bundles.sh builds them) | unrestricted | — |
 | `policy-bundle-release.yml` | Attest Policy Bundle | none: packages policy bundles on release (bash tools/release/package-policy-bundles.sh builds them) | unrestricted | — |
 | `policy-bundle-release.yml` | Policy Bundle Release Summary | none: packages policy bundles on release (bash tools/release/package-policy-bundles.sh builds them) | unrestricted | — |

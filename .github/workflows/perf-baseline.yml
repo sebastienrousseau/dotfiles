@@ -17,9 +17,12 @@ name: Perf Baseline
 #   2. Apply the dotfiles + record current means via `dot doctor perf --json`.
 #   3. Compare startup with the base commit on this same runner; fail (PR,
 #      push) or open/comment an issue (cron).
-#   4. Measure first-prompt / first-command lag with zsh-bench and FAIL on a
-#      regression against the recorded zsh-bench baseline (every event).
+#   4. Compare instructions and peak memory with the same commit; FAIL over 5%.
 #   5. Upload current measurements as the next baseline (cron only).
+#
+# The `targets` job holds the absolute targets on Linux and macOS, with the
+# tools these dotfiles install on PATH: 30 runs, median and 95% interval. Its
+# weekly runs add a line to the history of that system.
 
 on:
   schedule:
@@ -37,7 +40,8 @@ on:
       - 'defaults/dot_*'
       - 'scripts/diagnostics/perf.sh'
       - 'benches/zsh-bench.sh'
-      - 'tools/ci/perf-ab.py'
+      - 'tools/ci/perf-*'
+      - 'bin/dot'
       - '.github/workflows/perf-baseline.yml'
   push:
     branches:
@@ -53,7 +57,8 @@ on:
       - 'defaults/dot_*'
       - 'scripts/diagnostics/perf.sh'
       - 'benches/zsh-bench.sh'
-      - 'tools/ci/perf-ab.py'
+      - 'tools/ci/perf-*'
+      - 'bin/dot'
       - '.github/workflows/perf-baseline.yml'
   workflow_dispatch:
     inputs:
@@ -154,18 +159,6 @@ jobs:
           echo "Current measurement:"
           cat /tmp/perf-current.json
 
-      # First-prompt and first-command lag of the deployed interactive zsh,
-      # through a pty (benches/zsh-bench.sh wraps romkatv/zsh-bench, pinned
-      # by commit and SHA-256). zsh only; bash/fish stay on benchmark.sh.
-      # The wrapper fails on its own deadline (120 s + 15 s per iteration)
-      # if zsh-bench cannot measure; timeout-minutes is only the backstop.
-      - name: Measure first-prompt / first-command lag (zsh-bench)
-        timeout-minutes: 10
-        run: |
-          set -euo pipefail
-          bash benches/zsh-bench.sh run --iters 16 > /tmp/zsh-bench-current.json
-          cat /tmp/zsh-bench-current.json
-
       # Interleaved A/B on this runner, so runner speed cannot pass for a
       # regression (P1.47 / F70, #1555). PRs and pushes compare zsh with
       # origin/main and fail; weekly runs compare every shell with the commit
@@ -192,9 +185,9 @@ jobs:
             export MAX_RATIO=1.10 MIN_DELTA_MS=3
           fi
           git fetch --no-tags --depth=1 origin "$base"
-          base_wt="$(mktemp -d)"
-          trap 'git worktree remove --force "$base_wt"' EXIT
+          base_wt="$RUNNER_TEMP/base"
           git worktree add --detach "$base_wt" FETCH_HEAD
+          echo "base_tree=$base_wt" >> "$GITHUB_OUTPUT"
           rc=0
           bash tools/ci/perf-ab-shells.sh "$base_wt" "$GITHUB_WORKSPACE" \
             /tmp/perf-ab.json "${shells[@]}" || rc=$?
@@ -204,17 +197,17 @@ jobs:
           fi
           echo "regression_count=$(jq .regression_count /tmp/perf-ab.json)" >> "$GITHUB_OUTPUT"
 
-      # On scheduled/manual runs, compare zsh-bench against the recorded baseline.
-      - name: Gate zsh-bench against the baseline
-        if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+      # Instructions and memory do not depend on how busy the runner is, so 5%
+      # more of either is a change in the code.
+      - name: Same-runner cost comparison
+        if: ${{ !cancelled() && steps.ab.outputs.base_tree != '' }}
+        env:
+          BASE_TREE: ${{ steps.ab.outputs.base_tree }}
         run: |
           set -euo pipefail
-          baseline="$HOME/.cache/dotfiles/zsh-bench-baseline.json"
-          if [[ ! -s "$baseline" ]]; then
-            echo "::notice::No zsh-bench baseline yet; this run records the first one (schedule/dispatch)."
-            exit 0
-          fi
-          bash benches/zsh-bench.sh compare /tmp/zsh-bench-current.json "$baseline"
+          sudo apt-get install -y valgrind time
+          python3 tools/ci/perf-cost-ab.py "$BASE_TREE" "$GITHUB_WORKSPACE" -- \
+            --version version help "help doctor"
 
       - name: Open regression issue
         if: (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && steps.ab.outputs.regression_count != '0'
@@ -266,14 +259,98 @@ jobs:
           # so per-PR runner variance never rewrites the reference (#1526).
           bash scripts/diagnostics/perf.sh --baseline >/dev/null
           cp "$HOME/.cache/dotfiles/perf-baseline.json" /tmp/perf-baseline.json
-          cp /tmp/zsh-bench-current.json /tmp/zsh-bench-baseline.json
 
       - name: Upload new baseline artifact
         if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: perf-baseline
-          path: |
-            /tmp/perf-baseline.json
-            /tmp/zsh-bench-baseline.json
+          path: /tmp/perf-baseline.json
+          retention-days: 90
+
+  targets:
+    name: Perf / Targets / ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            version_ms: 10
+          # Apple's runners take 6 to 8 ms to start any process.
+          - os: macos-15
+            version_ms: 20
+    env:
+      WEEKLY: ${{ github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' }}
+    steps:
+      - name: Harden runner (audit mode)
+        uses: step-security/harden-runner@2729a7c62761011636927c1fdd6ae297c79cf96c # v2.24.1
+        with:
+          egress-policy: audit
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup Chezmoi
+        uses: ./.github/actions/setup-chezmoi
+
+      # Without them the prompt has nothing to wait for: it measured 20 ms here
+      # while a real shell took 100 ms and more.
+      - name: Install the tools the prompt uses
+        run: |
+          set -euo pipefail
+          if [[ "$RUNNER_OS" == Linux ]]; then
+            sudo apt-get update
+            sudo apt-get install -y zsh
+            echo "/home/linuxbrew/.linuxbrew/bin" >> "$GITHUB_PATH"
+            PATH="/home/linuxbrew/.linuxbrew/bin:$PATH"
+          fi
+          brew install starship mise direnv zoxide fzf atuin
+
+      - name: Apply dotfiles
+        run: |
+          set -euo pipefail
+          chezmoi --source "$GITHUB_WORKSPACE" apply --exclude=scripts --keep-going || true
+          test -s "$HOME/.config/starship.toml"
+
+      - name: First prompt and command lag
+        run: |
+          set -euo pipefail
+          bash benches/zsh-bench.sh run --iters 30 | tee "$RUNNER_TEMP/prompt.json"
+          bash benches/zsh-bench.sh limit "$RUNNER_TEMP/prompt.json"
+
+      - name: dot --version
+        if: ${{ !cancelled() }}
+        env:
+          VERSION_MS: ${{ matrix.version_ms }}
+        run: |
+          set -euo pipefail
+          python3 tools/ci/perf-ab.py measure --name dot_version_ms --iters 30 \
+            --cmd "bash bin/dot --version" --max-ms "$VERSION_MS" | tee "$RUNNER_TEMP/version.json"
+
+      - name: Add the run to the history
+        env:
+          GH_TOKEN: ${{ github.token }}
+          HISTORY: perf-history-${{ matrix.os }}
+        run: |
+          set -euo pipefail
+          dir="$RUNNER_TEMP/history"
+          mkdir -p "$dir"
+          for id in $(gh run list --workflow=perf-baseline.yml --branch=main --limit=60 \
+            --json databaseId,event \
+            --jq '.[] | select(.event == "schedule" or .event == "workflow_dispatch") | .databaseId'); do
+            ! gh run download "$id" --name "$HISTORY" --dir "$dir" 2>/dev/null || break
+          done
+          python3 tools/ci/perf-history.py "$dir/history.jsonl" --commit "$GITHUB_SHA" \
+            --date "$(date -u +%Y-%m-%d)" "$RUNNER_TEMP/prompt.json" "$RUNNER_TEMP/version.json" \
+            >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Keep the history
+        if: env.WEEKLY == 'true'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: perf-history-${{ matrix.os }}
+          path: ${{ runner.temp }}/history/history.jsonl
           retention-days: 90

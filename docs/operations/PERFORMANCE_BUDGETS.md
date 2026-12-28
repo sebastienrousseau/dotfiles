@@ -17,6 +17,21 @@ Every operation this repo owns falls into one of the tiers below. INSTANT, FAST,
 | **ACCEPTED-SLOW** | documented | Multi-second ops that are legitimately slow (see below) |
 | **OUT-OF-SCOPE** | not gated | Multi-minute ops we don't gate per-run |
 
+## What a person waits for
+
+Held on Linux and macOS by the `targets` job of `perf-baseline.yml`, with the
+tools these dotfiles install on `PATH`:
+
+| Operation | Target |
+|---|---:|
+| First prompt of a new zsh | 50 ms |
+| Prompt after a command | 10 ms |
+| `dot --version` | 10 ms on Linux, 20 ms on GitHub's macOS runners |
+
+starship and mise run in the background and complete the prompt when they
+answer (`defaults/dot_config/zsh/rc.d/25-async-prompt.zsh`). A command typed
+before mise has answered waits for it. `DOTFILES_PROMPT_ASYNC=0` turns this off.
+
 ## Reference baselines (2026-08-30, `rousseau-my-workstation`, Ryzen AI 9 HX 370)
 
 All medians in milliseconds. Budget = 2× median (or the tier ceiling, whichever is larger).

@@ -62,7 +62,7 @@ install() {
   mkdir -p "$S/installs/starship/$1"
   cat >"$S/installs/starship/$1/starship" <<EOF
 #!/bin/sh
-echo "init $1" >>"$LOG"
+[ "\$1" = init ] && echo "init $1" >>"$LOG"
 echo "typeset -g STUB_STARSHIP=$1"
 EOF
   chmod +x "$S/installs/starship/$1/starship"

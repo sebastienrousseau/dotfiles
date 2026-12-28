@@ -109,10 +109,12 @@ style = "bold blue"
 disabled = true
 
 # ---------- Pueue Tasks (Background daemon) ---------- #
+# Read from the daemon's state file: asking pueue took 200 ms at every prompt,
+# and its answer changed in pueue 4 (a status is now an object), so the count
+# was always empty.
 [custom.pueue]
-command = "n=$(pueue status -j 2>/dev/null | jq -r '[.tasks[] | select(.status == \"Running\" or .status == \"Queued\")] | length' 2>/dev/null) && [ \"$n\" != \"0\" ] && echo \"$n\""
-when = "command -v pueue >/dev/null && command -v jq >/dev/null"
-ignore_timeout = true
+when = '''grep -qsE '"status":\{"(Running|Queued)"' "${XDG_DATA_HOME:-$HOME/.local/share}/pueue/state.json" "$HOME/Library/Application Support/pueue/state.json"'''
+command = '''grep -hosE '"status":\{"(Running|Queued)"' "${XDG_DATA_HOME:-$HOME/.local/share}/pueue/state.json" "$HOME/Library/Application Support/pueue/state.json" | wc -l | tr -d " "'''
 symbol = "⚙ "
 style = "bold purple"
 format = "[$symbol$output]($style) "
