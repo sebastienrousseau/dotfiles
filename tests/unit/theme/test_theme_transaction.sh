@@ -129,6 +129,10 @@ DOT_THEME_OPERATION_ID="../escape" "$THEME_SYNC" maui-dark --force >/dev/null 2>
 test_start "transaction_rejects_path_traversal_operation_id"
 assert_equals "1" "$invalid_id_rc"
 
+invalid_id_rc=0
+DOT_THEME_OPERATION_ID=".." "$THEME_SYNC" maui-dark --force >/dev/null 2>&1 || invalid_id_rc=$?
+assert_equals "1" "$invalid_id_rc" "nor the state root's parent"
+
 test_start "invalid_operation_id_does_not_escape_state_root"
 assert_dir_not_exists "$WORK/escape"
 

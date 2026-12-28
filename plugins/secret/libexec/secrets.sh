@@ -198,10 +198,13 @@ _env_read_bucket() {
 }
 
 # The three writers print cmd_env_load's keys and values in one dialect.
+# proofs/Dotfiles/Quote.lean proves that each shell reads every value back.
+# Single quotes, not printf %q: zsh takes =word after an = for a command's
+# path, and sh has no $'...'.
 _env_print_posix() {
-  local i
+  local i quote="'" escaped="'\\''"
   for i in "${!keys[@]}"; do
-    printf 'export %s=%q\n' "${keys[$i]}" "${values[$i]}"
+    printf "export %s='%s'\n" "${keys[$i]}" "${values[$i]//$quote/$escaped}"
   done
 }
 

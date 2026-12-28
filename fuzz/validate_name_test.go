@@ -35,7 +35,7 @@ import (
 )
 
 // ValidateName mirrors scripts/dot/lib/utils.sh:101.
-var validateNameRE = regexp.MustCompile(`^[a-zA-Z0-9._\-]+$`)
+var validateNameRE = regexp.MustCompile(`^[a-zA-Z0-9_\-][a-zA-Z0-9._\-]*$`)
 
 // allowedChars is the explicit allow-set used for the post-match
 // invariant check. Keep in lockstep with the regex.
@@ -71,6 +71,7 @@ func FuzzValidateName(f *testing.F) {
 		"\u202eRLO",        // right-to-left override
 		"emoji\U0001F600",  // multi-byte UTF-8
 		"--flag-injection", // looks like a CLI flag
+		"..",               // the parent directory (must reject)
 	}
 	for _, s := range seeds {
 		f.Add(s)
@@ -98,18 +99,18 @@ func checkAccepted(t *testing.T, name string) {
 				i, b, name)
 		}
 	}
-	// Invariant 3: matched ⇒ non-empty.
-	if len(name) == 0 {
-		t.Fatalf("matched empty string")
+	// Invariant 3: matched ⇒ non-empty, and neither "." nor "..".
+	if len(name) == 0 || name[0] == '.' {
+		t.Fatalf("matched %q", name)
 	}
 }
 
 // checkRejected holds invariant 2: a rejected name must contain at least
-// one non-allowed character, OR be empty.
+// one non-allowed character, start with a dot, OR be empty.
 func checkRejected(t *testing.T, name string) {
 	t.Helper()
-	if len(name) == 0 {
-		return // valid rejection — empty
+	if len(name) == 0 || name[0] == '.' {
+		return // valid rejection — empty, or a dot first
 	}
 	for _, r := range name {
 		// Non-ASCII OR ASCII-but-outside-allowed.

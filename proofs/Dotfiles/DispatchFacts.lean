@@ -326,4 +326,19 @@ theorem unknown_verb_goes_to_the_plugin (user : String → Bool) (r : Row) (hr :
 theorem planned_command_runs_nothing : ∀ r ∈ planned, dispatch real noUser (words r.key) = .refused 127 := by
   decide +kernel
 
+/-! ## Help and the version -/
+
+/-- **`dot --version` and `dot -V` print and start nothing**, whatever
+follows. -/
+theorem version_flag_only_shows (t : Tables) (user : String → Bool) (rest : List String) :
+    dispatch t user ("--version" :: rest) = .shown ∧ dispatch t user ("-V" :: rest) = .shown := by
+  constructor <;> simp [dispatch, step, word]
+
+/-- **`dot`, `dot help`, `dot version` and the help of every domain, object
+and command only print.** -/
+theorem help_and_version_only_show :
+    (∀ ws ∈ [[], ["help"], ["--help"], ["-h"], ["help", "all"], ["version"]], dispatch real noUser ws = .shown) ∧
+    ∀ r ∈ real.domains ++ real.objects ++ commands, dispatch real noUser ("help" :: words r.key) = .shown := by
+  decide +kernel
+
 end Dotfiles.Dispatch

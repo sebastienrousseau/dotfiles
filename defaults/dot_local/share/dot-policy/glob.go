@@ -15,11 +15,13 @@ import (
 //     **   any run of characters, "/" included; "dir/**" also matches dir
 //     ?    one character other than "/"
 //
+// A line break is a character like any other ((?s)): a path may hold one.
+//
 // Commands are matched with slash false, so there "*" crosses "/" too: a
 // command pattern such as "rm -rf *" covers "rm -rf /tmp/x".
 func globRegexp(pat string, slash bool) *regexp.Regexp {
 	var b strings.Builder
-	b.WriteString("^")
+	b.WriteString("(?s)^")
 	for i := 0; i < len(pat); i++ {
 		i += globToken(&b, pat, i, slash)
 	}

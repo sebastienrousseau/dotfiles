@@ -176,9 +176,9 @@ def legible(value: str, surfaces: list[str], xterm_bg: str | None = None) -> str
     """Return `value`, or its nearest lightness that reads at 7:1 on `surfaces`.
 
     The walk goes away from the surfaces: lighter when the text already sits
-    above them in luminance, darker when below, and the other way when that end of
-    the scale is too close (dark text on a dark surface). Pure white or black
-    is the last resort.
+    above them in luminance, darker when below; the other way when white, or
+    black, would not reach 7:1 there. Pure white or black is the last resort,
+    and one of them reaches 7:1 on any surface a theme actually uses.
     """
     rgb = hex_rgb(value)
     backs = [hex_rgb(s) for s in surfaces]
@@ -186,11 +186,9 @@ def legible(value: str, surfaces: list[str], xterm_bg: str | None = None) -> str
     if _passes(rgb, backs, xbg):
         return value
     lighter = luminance(rgb) >= max(luminance(s) for s in backs)
-    away = _walk(value, lighter, lambda c: _passes(c, backs, xbg))
-    if _passes(hex_rgb(away), backs, xbg):
-        return away
-    back = _walk(value, not lighter, lambda c: _passes(c, backs, xbg))
-    return back if _passes(hex_rgb(back), backs, xbg) else away
+    if not _passes((255, 255, 255) if lighter else (0, 0, 0), backs, xbg):
+        lighter = not lighter
+    return _walk(value, lighter, lambda c: _passes(c, backs, xbg))
 
 
 def _beyond(value: str, anchor: str, lighter: bool, step: float) -> str:

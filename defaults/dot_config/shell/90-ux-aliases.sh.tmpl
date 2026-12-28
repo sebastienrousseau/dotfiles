@@ -40,6 +40,7 @@ fi
 {{ $coreCategories := list "archives" "cd" "clear" "configuration" "default" "diagnostics" "disk-usage" "editor" "git" "interactive" "installer" "mkdir" "modern" "rsync" "sudo" "system" "compliance" -}}
 {{ $aliasProfile := lower (default "standard" (env "DOTFILES_ALIAS_PROFILE")) -}}
 {{ $aliasBuckets := default (dict) .aliases.buckets -}}
+{{- /* `default true false` is true: false counts as not set. */ -}}
 {{ $globPattern := joinPath .chezmoi.sourceDir ".chezmoitemplates/aliases/**/*.aliases.sh" -}}
 {{ $files := glob $globPattern -}}
 {{ range $files -}}
@@ -47,10 +48,10 @@ fi
   {{ $isCore := false -}}
   {{ $bucketEnabled := true -}}
   {{ if contains "/system/" $name -}}
-    {{ $bucketEnabled = default true (index $aliasBuckets "system") -}}
+    {{ $bucketEnabled = ne (index $aliasBuckets "system" | toString) "false" -}}
   {{ end -}}
   {{ if contains "/subversion/" $name -}}
-    {{ $bucketEnabled = default true (index $aliasBuckets "svn") -}}
+    {{ $bucketEnabled = ne (index $aliasBuckets "svn" | toString) "false" -}}
   {{ end -}}
   {{ $isCoreMinimalExcluded := or (contains "/interactive/" $name) (contains "/sudo/" $name) -}}
   {{ $includeByProfile := true -}}

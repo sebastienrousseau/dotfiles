@@ -1,0 +1,72 @@
+-	yes		yes	plain
+-	yes		no	plain
+-	yes	on	yes	boxed
+-	yes	on	no	refused
+-	yes	off	yes	plain
+-	yes	off	no	plain
+-	yes	0	yes	plain
+-	yes	0	no	plain
+-	yes	yes	yes	boxed
+-	yes	yes	no	refused
+-	yes	no	yes	boxed
+-	yes	no	no	refused
+-	no		yes	boxed without network
+-	no		no	refused
+-	no	on	yes	boxed without network
+-	no	on	no	refused
+-	no	off	yes	boxed without network
+-	no	off	no	refused
+-	no	0	yes	boxed without network
+-	no	0	no	refused
+-	no	yes	yes	boxed without network
+-	no	yes	no	refused
+-	no	no	yes	boxed without network
+-	no	no	no	refused
+--sandbox	yes		yes	boxed
+--sandbox	yes		no	refused
+--sandbox	yes	on	yes	boxed
+--sandbox	yes	on	no	refused
+--sandbox	yes	off	yes	boxed
+--sandbox	yes	off	no	refused
+--sandbox	yes	0	yes	boxed
+--sandbox	yes	0	no	refused
+--sandbox	yes	yes	yes	boxed
+--sandbox	yes	yes	no	refused
+--sandbox	yes	no	yes	boxed
+--sandbox	yes	no	no	refused
+--sandbox	no		yes	boxed without network
+--sandbox	no		no	refused
+--sandbox	no	on	yes	boxed without network
+--sandbox	no	on	no	refused
+--sandbox	no	off	yes	boxed without network
+--sandbox	no	off	no	refused
+--sandbox	no	0	yes	boxed without network
+--sandbox	no	0	no	refused
+--sandbox	no	yes	yes	boxed without network
+--sandbox	no	yes	no	refused
+--sandbox	no	no	yes	boxed without network
+--sandbox	no	no	no	refused
+--no-sandbox	yes		yes	plain
+--no-sandbox	yes		no	plain
+--no-sandbox	yes	on	yes	plain
+--no-sandbox	yes	on	no	plain
+--no-sandbox	yes	off	yes	plain
+--no-sandbox	yes	off	no	plain
+--no-sandbox	yes	0	yes	plain
+--no-sandbox	yes	0	no	plain
+--no-sandbox	yes	yes	yes	plain
+--no-sandbox	yes	yes	no	plain
+--no-sandbox	yes	no	yes	plain
+--no-sandbox	yes	no	no	plain
+--no-sandbox	no		yes	refused
+--no-sandbox	no		no	refused
+--no-sandbox	no	on	yes	refused
+--no-sandbox	no	on	no	refused
+--no-sandbox	no	off	yes	refused
+--no-sandbox	no	off	no	refused
+--no-sandbox	no	0	yes	refused
+--no-sandbox	no	0	no	refused
+--no-sandbox	no	yes	yes	refused
+--no-sandbox	no	yes	no	refused
+--no-sandbox	no	no	yes	refused
+--no-sandbox	no	no	no	refused

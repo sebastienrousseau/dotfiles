@@ -32,7 +32,7 @@ SEED = int(os.environ.get("PROPERTY_SEED", "577"))
 CASES = int(os.environ.get("PROPERTY_CASES", "400"))
 
 NAME_CHARS = string.ascii_letters + string.digits + "._-"
-# What a shell, a path or a terminal would act on, and look-alikes of a letter.
+# What a shell, a path or a terminal would act on, and letters that look the same.
 NASTY = list(" /\\;|&$`'\"(){}<>*?~!#=:,@%^+[]\n\t\r\x1b\x7f") + ["é", "а", "١", "ａ", "$(id)", "../"]
 
 
@@ -79,7 +79,7 @@ class Validation(Case):
     def test_a_name_holds_only_safe_characters(self):
         words = ["".join(self.rng.choices(NAME_CHARS, k=self.rng.randint(1, 12))) for _ in range(CASES)]
         names = [spoil(self.rng, w) if i % 2 else w for i, w in enumerate(words)] + [""]
-        model = [n != "" and set(n) <= set(NAME_CHARS) for n in names]
+        model = [n != "" and n[0] != "." and set(n) <= set(NAME_CHARS) for n in names]
         self.agree(names, model, verdicts("lib/dot/sdk.sh", 'validate_name "$1"', [(n,) for n in names]))
 
     def test_a_version_is_three_numbers(self):

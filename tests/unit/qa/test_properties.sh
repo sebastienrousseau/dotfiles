@@ -40,7 +40,7 @@ mutant() {
 }
 
 mutant lib/dot/sdk.sh 's/=~ ^\[a-zA-Z0-9/=~ [a-zA-Z0-9/' test_a_name_holds_only_safe_characters
-mutant lib/dot/sdk.sh 's/\(a-zA-Z0-9\._-\]+\)\$ /\1 /' test_a_name_holds_only_safe_characters
+mutant lib/dot/sdk.sh 's/\(a-zA-Z0-9\._-\]\*\)\$ /\1 /' test_a_name_holds_only_safe_characters
 mutant scripts/version-sync.sh 's/version =~ ^/version =~ /' test_a_version_is_three_numbers
 mutant scripts/version-sync.sh 's/\[0-9\]+\$ \]\]/[0-9]+ ]]/' test_a_version_is_three_numbers
 

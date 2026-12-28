@@ -1,0 +1,35 @@
+doctor=pass drift=pass commit_signing=pass agent_pins=pass agent_hooks=pass ai_policy=pass	doctor=pass drift=pass commit_signing=pass agent_pins=pass agent_hooks=pass ai_policy=pass	yes
+	doctor=unknown drift=unknown commit_signing=unknown agent_pins=unknown agent_hooks=unknown ai_policy=unknown	no
+doctor=pass drift=pass commit_signing=pass agent_pins=pass agent_hooks=pass ai_policy=pass extra=fail	doctor=pass drift=pass commit_signing=pass agent_pins=pass agent_hooks=pass ai_policy=pass	yes
+doctor=fail doctor=pass drift=pass commit_signing=pass agent_pins=pass agent_hooks=pass ai_policy=pass	doctor=fail drift=pass commit_signing=pass agent_pins=pass agent_hooks=pass ai_policy=pass	no
+doctor=pass drift=pass commit_signing=pass agent_pins=pass agent_hooks=pass ai_policy=pass doctor=fail	doctor=pass drift=pass commit_signing=pass agent_pins=pass agent_hooks=pass ai_policy=pass	yes
+drift=pass commit_signing=pass agent_pins=pass agent_hooks=pass ai_policy=pass	doctor=unknown drift=pass commit_signing=pass agent_pins=pass agent_hooks=pass ai_policy=pass	no
+doctor=fail drift=pass commit_signing=pass agent_pins=pass agent_hooks=pass ai_policy=pass	doctor=fail drift=pass commit_signing=pass agent_pins=pass agent_hooks=pass ai_policy=pass	no
+doctor=unknown drift=pass commit_signing=pass agent_pins=pass agent_hooks=pass ai_policy=pass	doctor=unknown drift=pass commit_signing=pass agent_pins=pass agent_hooks=pass ai_policy=pass	no
+doctor=PASS drift=pass commit_signing=pass agent_pins=pass agent_hooks=pass ai_policy=pass	doctor=unknown drift=pass commit_signing=pass agent_pins=pass agent_hooks=pass ai_policy=pass	no
+doctor= drift=pass commit_signing=pass agent_pins=pass agent_hooks=pass ai_policy=pass	doctor=unknown drift=pass commit_signing=pass agent_pins=pass agent_hooks=pass ai_policy=pass	no
+doctor=pass commit_signing=pass agent_pins=pass agent_hooks=pass ai_policy=pass	doctor=pass drift=unknown commit_signing=pass agent_pins=pass agent_hooks=pass ai_policy=pass	no
+doctor=pass drift=fail commit_signing=pass agent_pins=pass agent_hooks=pass ai_policy=pass	doctor=pass drift=fail commit_signing=pass agent_pins=pass agent_hooks=pass ai_policy=pass	no
+doctor=pass drift=unknown commit_signing=pass agent_pins=pass agent_hooks=pass ai_policy=pass	doctor=pass drift=unknown commit_signing=pass agent_pins=pass agent_hooks=pass ai_policy=pass	no
+doctor=pass drift=PASS commit_signing=pass agent_pins=pass agent_hooks=pass ai_policy=pass	doctor=pass drift=unknown commit_signing=pass agent_pins=pass agent_hooks=pass ai_policy=pass	no
+doctor=pass drift= commit_signing=pass agent_pins=pass agent_hooks=pass ai_policy=pass	doctor=pass drift=unknown commit_signing=pass agent_pins=pass agent_hooks=pass ai_policy=pass	no
+doctor=pass drift=pass agent_pins=pass agent_hooks=pass ai_policy=pass	doctor=pass drift=pass commit_signing=unknown agent_pins=pass agent_hooks=pass ai_policy=pass	no
+doctor=pass drift=pass commit_signing=fail agent_pins=pass agent_hooks=pass ai_policy=pass	doctor=pass drift=pass commit_signing=fail agent_pins=pass agent_hooks=pass ai_policy=pass	no
+doctor=pass drift=pass commit_signing=unknown agent_pins=pass agent_hooks=pass ai_policy=pass	doctor=pass drift=pass commit_signing=unknown agent_pins=pass agent_hooks=pass ai_policy=pass	no
+doctor=pass drift=pass commit_signing=PASS agent_pins=pass agent_hooks=pass ai_policy=pass	doctor=pass drift=pass commit_signing=unknown agent_pins=pass agent_hooks=pass ai_policy=pass	no
+doctor=pass drift=pass commit_signing= agent_pins=pass agent_hooks=pass ai_policy=pass	doctor=pass drift=pass commit_signing=unknown agent_pins=pass agent_hooks=pass ai_policy=pass	no
+doctor=pass drift=pass commit_signing=pass agent_hooks=pass ai_policy=pass	doctor=pass drift=pass commit_signing=pass agent_pins=unknown agent_hooks=pass ai_policy=pass	no
+doctor=pass drift=pass commit_signing=pass agent_pins=fail agent_hooks=pass ai_policy=pass	doctor=pass drift=pass commit_signing=pass agent_pins=fail agent_hooks=pass ai_policy=pass	no
+doctor=pass drift=pass commit_signing=pass agent_pins=unknown agent_hooks=pass ai_policy=pass	doctor=pass drift=pass commit_signing=pass agent_pins=unknown agent_hooks=pass ai_policy=pass	no
+doctor=pass drift=pass commit_signing=pass agent_pins=PASS agent_hooks=pass ai_policy=pass	doctor=pass drift=pass commit_signing=pass agent_pins=unknown agent_hooks=pass ai_policy=pass	no
+doctor=pass drift=pass commit_signing=pass agent_pins= agent_hooks=pass ai_policy=pass	doctor=pass drift=pass commit_signing=pass agent_pins=unknown agent_hooks=pass ai_policy=pass	no
+doctor=pass drift=pass commit_signing=pass agent_pins=pass ai_policy=pass	doctor=pass drift=pass commit_signing=pass agent_pins=pass agent_hooks=unknown ai_policy=pass	no
+doctor=pass drift=pass commit_signing=pass agent_pins=pass agent_hooks=fail ai_policy=pass	doctor=pass drift=pass commit_signing=pass agent_pins=pass agent_hooks=fail ai_policy=pass	no
+doctor=pass drift=pass commit_signing=pass agent_pins=pass agent_hooks=unknown ai_policy=pass	doctor=pass drift=pass commit_signing=pass agent_pins=pass agent_hooks=unknown ai_policy=pass	no
+doctor=pass drift=pass commit_signing=pass agent_pins=pass agent_hooks=PASS ai_policy=pass	doctor=pass drift=pass commit_signing=pass agent_pins=pass agent_hooks=unknown ai_policy=pass	no
+doctor=pass drift=pass commit_signing=pass agent_pins=pass agent_hooks= ai_policy=pass	doctor=pass drift=pass commit_signing=pass agent_pins=pass agent_hooks=unknown ai_policy=pass	no
+doctor=pass drift=pass commit_signing=pass agent_pins=pass agent_hooks=pass	doctor=pass drift=pass commit_signing=pass agent_pins=pass agent_hooks=pass ai_policy=unknown	no
+doctor=pass drift=pass commit_signing=pass agent_pins=pass agent_hooks=pass ai_policy=fail	doctor=pass drift=pass commit_signing=pass agent_pins=pass agent_hooks=pass ai_policy=fail	no
+doctor=pass drift=pass commit_signing=pass agent_pins=pass agent_hooks=pass ai_policy=unknown	doctor=pass drift=pass commit_signing=pass agent_pins=pass agent_hooks=pass ai_policy=unknown	no
+doctor=pass drift=pass commit_signing=pass agent_pins=pass agent_hooks=pass ai_policy=PASS	doctor=pass drift=pass commit_signing=pass agent_pins=pass agent_hooks=pass ai_policy=unknown	no
+doctor=pass drift=pass commit_signing=pass agent_pins=pass agent_hooks=pass ai_policy=	doctor=pass drift=pass commit_signing=pass agent_pins=pass agent_hooks=pass ai_policy=unknown	no

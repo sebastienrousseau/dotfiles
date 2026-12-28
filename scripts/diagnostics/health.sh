@@ -108,11 +108,12 @@ check() {
 
   TOTAL_CHECKS=$((TOTAL_CHECKS + 1))
 
-  # Collect structured result for JSON output (escape quotes for valid JSON)
-  local _j_name="${name//\"/\\\"}"
-  local _j_status="${status//\"/\\\"}"
-  local _j_message="${message//\"/\\\"}"
-  RESULTS+=("{\"check\":\"${_j_name}\",\"status\":\"${_j_status}\",\"message\":\"${_j_message}\"}")
+  # Collect structured result for JSON output: backslashes and quotes are
+  # escaped, as in doctor.sh, so that it stays valid whatever a message holds.
+  local _j_name="${name//\\/\\\\}" _j_message="${message//\\/\\\\}"
+  _j_name="${_j_name//\"/\\\"}"
+  _j_message="${_j_message//\"/\\\"}"
+  RESULTS+=("{\"check\":\"${_j_name}\",\"status\":\"${status}\",\"message\":\"${_j_message}\"}")
 
   case "$status" in
     pass) PASSED_CHECKS=$((PASSED_CHECKS + 1)) ;;

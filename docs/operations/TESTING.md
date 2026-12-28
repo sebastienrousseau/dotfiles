@@ -117,6 +117,12 @@ Test complete workflows like the installation script and end-to-end apply behavi
 
 Measure resource efficiency with shell startup benchmarks and load tests.
 
+### Proof replays (`tests/unit/proofs/`)
+
+Run the real functions on the inputs in `proofs/vectors/` and compare the
+answers with those of the Lean models. They need no Lean; see
+[`proofs/README.md`](https://github.com/sebastienrousseau/dotfiles/blob/main/proofs/README.md).
+
 ## Coverage goals
 
 | Category | Target |

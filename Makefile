@@ -162,12 +162,14 @@ fuzz: ## Replay seed + regression corpus; set FUZZTIME=30s to also mutate
 	fi
 
 # ── Proofs ─────────────────────────────────────────────────────────────
-proof-check: ## Check that the proofs' data is what the code reads (no Lean needed)
+proof-check: ## Check the proofs' data and that each feature has a proof (no Lean needed)
 	python3 ./tools/ci/gen_proof_table.py --check
+	python3 ./tools/ci/check-proof-coverage.py --no-lean
 
 # Needs elan, which installs the Lean version in proofs/lean-toolchain.
-proofs: proof-check ## Build the Lean proofs and check the committed vectors
+proofs: proof-check ## Build the Lean proofs, check their coverage and the committed vectors
 	cd proofs && lake build && ./.lake/build/bin/vectors
+	python3 ./tools/ci/check-proof-coverage.py
 	git diff --exit-code -- proofs/vectors
 	test -z "$$(git ls-files --others --exclude-standard -- proofs/vectors)"
 

@@ -6,72 +6,75 @@
   tests/unit/proofs/ replay each file against the real functions, so a model
   and the code it stands for cannot drift apart unnoticed.
 -/
-import Dotfiles
+import Vectors.Aliases
+import Vectors.Checks
+import Vectors.Cost
+import Vectors.Dispatch
+import Vectors.Download
+import Vectors.Events
+import Vectors.Flags
+import Vectors.Generations
+import Vectors.Listing
+import Vectors.Lock
+import Vectors.Log
+import Vectors.Merge
+import Vectors.Names
+import Vectors.Policy
+import Vectors.Posture
+import Vectors.Prompt
+import Vectors.Quote
+import Vectors.Sandbox
+import Vectors.Setup
+import Vectors.Theme
+import Vectors.Version
 
-open Dotfiles
-
-def write (name : String) (rows : List (List String)) : IO Unit := do
+def write (name : String) (rows : Vectors.Rows) : IO Unit := do
   IO.FS.writeFile s!"vectors/{name}.tsv" (String.join (rows.map fun r => "\t".intercalate r ++ "\n"))
   IO.println s!"{name}: {rows.length}"
 
-/-! ## Dispatch: every name `dot` knows, and near misses of each -/
-
-namespace DispatchVectors
-open Dispatch
-
-def bar (ws : List String) : String := "|".intercalate ws
-
-def keys (l : List Table.Row) : List (List String) := l.map (words ·.key)
-
-/-- Every spelling in the tables, as words: the new ones, then the rest. -/
-def spellings : List (List String) := keys (real.domains ++ real.objects ++ real.commands)
-def otherNames : List (List String) := keys (real.runs ++ real.aliases) ++ real.routes.map (words ·.1)
-
-/-- A spelling with its last word misspelt. -/
-def misspelt (ws : List String) : List String := ws.dropLast ++ [(ws.getLast?.getD "") ++ "q"]
-
-def nearMisses (ws : List String) : List (List String) :=
-  [ws, ws ++ ["zz", "a b"], misspelt ws, ws ++ ["--help"], ws ++ ["--", "--help"]]
-
-def others : List (List String) :=
-  let few := (spellings ++ otherNames).filter fun ws => ws.length = 1
-  few.flatMap (fun ws => [["help"] ++ ws, ["help"] ++ ws ++ ["zz"], ["-v"] ++ ws, ws ++ ["-h", "x"], ws ++ ["--foo"],
-      ws ++ [""]]) ++
-    [[], [""], ["", "theme"], ["-v"], ["-V", "x"], ["--version", "--help"], ["-v", "-V"], ["--foo"], ["-x", "theme"],
-     ["@theme"], ["@theme", "set"], ["Theme"], ["theme "], ["user-word"], ["user-word", "a", "--b"], ["../x"],
-     ["help", "all"], ["help", "--all"], ["help", "--json"], ["help", "palette"], ["help", "PALETTE"],
-     ["help", "nosuchword"], ["help", "theme", "wallpaper", "set"], ["theme", "wallpaper", "set", "x", "--help"],
-     ["theme", "wallpaper", "zz", "--help"], ["theme", "--help", "zz"], ["sync", "zz", "--help"], ["help", "", "x"]]
-
-def show_ : Outcome → List String
-  | .entry d args lock => [bar ("entry" :: d :: args), lock.getD "-"]
-  | .module m args lock => [bar ("module" :: m :: args), lock.getD "-"]
-  | .user w args => [bar ("user" :: w :: args), "-"]
-  | .shown => ["shown", "-"]
-  | .refused n => [s!"refused|{n}", "-"]
-
-/-- The user commands of the replay: one, and `ui`, whose name a domain has. -/
-def users (w : String) : Bool := w = "user-word" || w = "ui"
-
-def rows : List (List String) :=
-  (spellings.flatMap nearMisses ++ otherNames.flatMap (fun ws => [ws, ws ++ ["zz"]]) ++ others).eraseDups.map fun ws =>
-    bar ws :: show_ (dispatch real users ws)
-
-end DispatchVectors
-
-/-! ## What help and completions list -/
-
-namespace ListingVectors
-open Dispatch Listing
-
-def rows : List (List String) :=
-  let (listed, hidden) := helpAll real
-  listed.map (["help", ·]) ++ [["planned", toString hidden]] ++
-    ("" :: "help" :: "theme wallpaper set" :: (offered real).filter (children real · ≠ [])).map fun path =>
-      ["offer", path, " ".intercalate (children real path)]
-
-end ListingVectors
-
 def main : IO Unit := do
+  write "download" DownloadVectors.rows
+  write "installer" DownloadVectors.installer
+  write "quote" QuoteVectors.rows
+  write "policy" PolicyVectors.rows
+  write "policy-closed" PolicyVectors.closed
+  write "policy-hook" PolicyVectors.hooks
+  write "policy-gateway" PolicyVectors.requests
+  write "policy-budget" PolicyVectors.budgets
+  write "checks" ChecksVectors.rows
+  write "checks-points" ChecksVectors.points
+  write "log-strings" LogVectors.strings
+  write "log-fields" LogVectors.fields
+  write "log-levels" LogVectors.written_
+  write "log-prune" LogVectors.pruned
+  write "log-dated" LogVectors.dated
+  write "names" NamesVectors.rows
+  write "names-hooks" NamesVectors.hooks
+  write "sandbox-start" SandboxVectors.starts
+  write "sandbox-mounts" SandboxVectors.mounts
+  write "sandbox-variables" SandboxVectors.variables
+  write "sandbox-workspace" SandboxVectors.workspaces
+  write "versions" VersionVectors.rows
+  write "aliases" AliasesVectors.rows
+  write "merge" MergeVectors.rows
+  write "agent-events" EventsVectors.rows
+  write "flags" FlagsVectors.rows
+  write "theme-contrast" ThemeVectors.contrasts
+  write "theme-rollback" ThemeVectors.undone
+  write "prompt" PromptVectors.rows
+  write "cost-resolve" CostVectors.rows
+  write "posture-controls" PostureVectors.controls
+  write "posture-read" PostureVectors.read
+  write "posture-judged" PostureVectors.judged
+  write "tool-export" PostureVectors.exported
+  write "generations-prune" GenerationVectors.pruned
+  write "generations-settle" GenerationVectors.settled
+  write "rollback" RollbackVectors.rows
+  write "lock" LockVectors.rows
+  write "setup-wait" SetupVectors.waits
+  write "setup-beside" SetupVectors.besides
+  write "setup-run" SetupVectors.runs
+  write "setup-state" SetupVectors.states
+  write "setup-prepare" SetupVectors.prepared
   write "listing" ListingVectors.rows
   write "dispatch" DispatchVectors.rows

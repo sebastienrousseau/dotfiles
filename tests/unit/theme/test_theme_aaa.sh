@@ -120,6 +120,14 @@ test_start "aaa_leaves_passing_colours_untouched"
 got="$(py 'print(aaa.legible("#ffffff", ["#000000"]), aaa.legible("#000000", ["#ffffff"]))')"
 assert_equals "#ffffff #000000" "$got" "already-AAA colours are returned verbatim"
 
+# Selected text a wallpaper left lighter than a light selection: white is no
+# way out there, black is.
+test_start "aaa_turns_back_where_white_cannot_reach_7_to_1"
+got="$(py '
+for fg, bg in (("#ffffff", "#c0c8e0"), ("#eeeeff", "#90b0fe"), ("#000000", "#151c2c")):
+    print(aaa.contrast(aaa.hex_rgb(aaa.legible(fg, [bg])), aaa.hex_rgb(bg)) >= 7)')"
+assert_equals $'True\nTrue\nTrue' "$got" "text on the wrong side of its surface crosses it"
+
 test_start "aaa_lifts_failing_text_to_7_to_1"
 got="$(py '
 for fg, bg in (("#575d70", "#151c2c"), ("#6c6d6e", "#ecf3fc"), ("#e0584a", "#151c2c")):

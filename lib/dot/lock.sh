@@ -27,16 +27,51 @@ _dot_lock_alive() {
   kill -0 "$1" 2>/dev/null || ps -p "$1" >/dev/null 2>&1
 }
 
+# _dot_lock_holder LINK: whom it names, or nothing.
+_dot_lock_holder() {
+  readlink "$1" 2>/dev/null || true
+}
+
 # _dot_lock_reclaim LINK HOLDER: remove LINK if it still names the dead
-# HOLDER. It is renamed first, so a link another run made in the meantime
-# is never removed: a renamed link that names someone else is put back
-# with ln, which, unlike mv, cannot overwrite a lock taken since.
+# HOLDER. It is renamed first, so a link another run made in the meantime is
+# not lost: a renamed link that names someone else goes back with ln, which,
+# unlike mv, cannot overwrite a lock. While it cannot go back it stays under
+# the new name, where _dot_lock_take sees it.
 _dot_lock_reclaim() {
-  local moved="$1.stale.$$" target
+  local moved target
+  moved="$1.stale.$$.$RANDOM"
+  [[ ! -L "$moved" ]] || return 0
   mv -f "$1" "$moved" 2>/dev/null || return 0
-  target="$(readlink "$moved" 2>/dev/null || true)"
+  target="$(_dot_lock_holder "$moved")"
+  if [[ "$target" != "$2" ]]; then
+    for _ in 1 2 3 4 5; do
+      ! ln -s "$target" "$1" 2>/dev/null || break
+      sleep 0.1
+    done
+    [[ "$(_dot_lock_holder "$1")" == "$target" ]] || return 0
+  fi
   rm -f "$moved"
-  [[ "$target" == "$2" ]] || ln -s "$target" "$1" 2>/dev/null || true
+}
+
+# _dot_lock_take LINK: take a lock nobody holds; 1 when it is held. Between
+# the two steps of another run's _dot_lock_reclaim a holder is named by the
+# renamed link only, so making LINK is not enough: no renamed link may name a
+# running process, and LINK must still be ours after looking.
+# proofs/Dotfiles/Lock.lean proves that this leaves at most one holder.
+_dot_lock_take() {
+  local moved holder
+  ln -s "$$" "$1" 2>/dev/null || return 1
+  for moved in "$1".stale.*; do
+    [[ -L "$moved" ]] || continue
+    holder="$(_dot_lock_holder "$moved")"
+    if ! _dot_lock_alive "$holder"; then
+      rm -f "$moved"
+    elif [[ "$holder" != "$$" ]]; then
+      [[ "$(_dot_lock_holder "$1")" != "$$" ]] || rm -f "$1"
+      return 1
+    fi
+  done
+  [[ "$(_dot_lock_holder "$1")" == "$$" ]]
 }
 
 # dot_lock_link LINK: the same kind of lock at a path of the caller's choice,
@@ -46,8 +81,8 @@ _dot_lock_reclaim() {
 dot_lock_link() {
   local holder
   for _ in 1 2 3; do
-    ! ln -s "$$" "$1" 2>/dev/null || return 0
-    holder="$(readlink "$1" 2>/dev/null || true)"
+    ! _dot_lock_take "$1" || return 0
+    holder="$(_dot_lock_holder "$1")"
     ! _dot_lock_alive "$holder" || return 1
     _dot_lock_reclaim "$1" "$holder"
   done
@@ -63,8 +98,8 @@ dot_lock() {
   mkdir -p "${link%/*}" 2>/dev/null || return 0 # no state dir: run unlocked
   # Each pass takes the lock, reclaims a stale one or waits 0.2 s; a stale
   # link that cannot be removed counts as a wait, so the loop always ends.
-  while ! ln -s "$$" "$link" 2>/dev/null; do
-    holder="$(readlink "$link" 2>/dev/null || true)"
+  while ! _dot_lock_take "$link"; do
+    holder="$(_dot_lock_holder "$link")"
     if ((ticks > limit * 5)); then
       _dot_lock_busy "$domain" "$holder" "$link"
       return 75
