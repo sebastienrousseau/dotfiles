@@ -1,0 +1,7 @@
+# Go tools compiled from source, deployed with features.go_dev_tools or where
+# govulncheck is already installed (see .chezmoiignore.tmpl). The others are
+# in [go_tools] in .chezmoidata.toml.
+[tools]
+# govulncheck is the native Go audit that ~/Code/AGENTS.md §0 runs in every
+# Go repository, and gopls's run_govulncheck uses it too.
+"go:golang.org/x/vuln/cmd/govulncheck" = "1.11.0"

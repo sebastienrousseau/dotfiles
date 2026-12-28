@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 
-# run_onchange_05-darwin-runtimes.sh.tmpl
-{{- if eq .chezmoi.os "darwin" }}
-# mise, and its go and uv, before Homebrew: with them the AI, Python and Go
-# steps need nothing Homebrew installs, so all of them run beside it
-# (install/lib/provision.sh). On Linux the packages bring go and uv.
+# run_onchange_05-runtimes.sh.tmpl
+{{- if or (eq .chezmoi.os "linux") (eq .chezmoi.os "darwin") }}
+# mise, and its go and uv, before the system's packages: with them the AI,
+# Python and Go steps need nothing that Homebrew, or apt on most machines,
+# installs, so all of them run beside it (install/lib/provision.sh).
 
 set -euo pipefail
 

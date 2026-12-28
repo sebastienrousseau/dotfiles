@@ -15,6 +15,9 @@ alias_wrapper = false
 dms = true
 zellij = false
 rust_dev_tools = false
+extra_runtimes = false
+go_dev_tools = false
+infra_tools = false
 static_sites = false
 gui_apps = false
 ai_theme_sync = true
@@ -93,6 +96,18 @@ When `true`, `install.sh --provision` (and the next `chezmoi apply`) also builds
 
 Requires: rustup, which `--provision` installs.
 
+### `extra_runtimes`: Runtimes the Dotfiles Do Not Use
+
+When `true`, chezmoi deploys `~/.config/mise/conf.d/20-runtimes.toml`, which has Java, Ruby, Zig, Deno, Bun, PowerShell, Python 3.15 and pandoc; the next `mise install` installs them. They took about a fifth of a fresh setup, so it leaves them out. A host that already has them (Java in mise) keeps the file whatever the flag says.
+
+### `go_dev_tools`: Go Development Tools
+
+When `true`, `install.sh --provision` (and the next `chezmoi apply`) builds gopls, dlv, gofumpt, goimports, gomodifytags, impl, gotests and goplay at the versions pinned in `[go_tools]`, and chezmoi deploys `~/.config/mise/conf.d/21-go-tools.toml`, which has govulncheck. They compile from source, up to four minutes on a small machine, so a fresh install leaves them out. A host that already has them keeps them.
+
+### `infra_tools`: Containers and Infrastructure
+
+When `true`, `install.sh --provision` also installs podman, terraform, terraform-docs, tflint, trivy, packer, vagrant, ansible and sccache on Linux, those the distribution has, and ansible-lint, checkov and molecule on Linux and macOS. On Ubuntu they were 85 of the 119 MB of packages. Turning the flag off removes nothing.
+
 ### `static_sites`: Static-Site Toolchain
 
 When `true`, chezmoi deploys `~/.config/mise/conf.d/10-static-sites.toml`, which pins ssg (the Static Site Generator) for the hosts that build the static websites; the next `mise install` builds it from crates.io, about 8 minutes, so a fresh install leaves it out. Turning the flag off stops deploying the file; mise keeps an ssg it already installed.
@@ -152,6 +167,9 @@ linux_desktop = false
 mako = false
 niri = false
 rust_dev_tools = false
+extra_runtimes = false
+go_dev_tools = false
+infra_tools = false
 static_sites = false
 surface = false
 t2 = false

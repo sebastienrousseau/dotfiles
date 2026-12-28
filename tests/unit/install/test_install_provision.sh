@@ -110,6 +110,8 @@ FAKE_OS=Linux
 printf '#!/bin/sh\n[ "$1" = -s ] && echo "$FAKE_OS" && exit\nexec /usr/bin/uname "$@"\n' >"$WORK/bin/uname"
 chmod +x "$WORK/bin/uname"
 export FAKE_OS
+# A Linux without libatomic, which mise's node links: the packages come first.
+export _PROVISION_ROOT="$WORK/root"
 # meet <mine> <other>: succeeds once <other> has made its mark too (10 s).
 meet() {
   printf 'touch "%s/mark-%s"; i=0; until [ -e "%s/mark-%s" ]; do i=$((i + 1)); [ $i -lt 100 ] || exit 9; sleep 0.1; done; echo "out %s"' \
@@ -143,10 +145,19 @@ test_start "every_background_success_is_recorded"
 provision
 assert_equals "run_onchange_27-go" "$(cat "$RUNS")" "only the failed one runs again"
 
+test_start "linux_runs_everything_beside_its_packages_when_it_can"
+rm -f "$PROV"/run_on* "$STATE/hashes" "$WORK"/mark-*
+mkdir -p "$WORK/root/usr/lib/x86_64-linux-gnu" && touch "$WORK/root/usr/lib/x86_64-linux-gnu/libatomic.so.1"
+script run_onchange_10-linux-packages.sh "$(meet 10 15)"
+script run_onchange_15-ai.sh "$(meet 15 26)"
+script run_onchange_26-rust.sh "$(meet 26 10)"
+provision
+assert_equals "0" "$RC" "the packages, the AI and the Rust tools all met: $OUT"
+
 test_start "macos_runs_everything_else_beside_homebrew"
 rm -f "$PROV"/run_on* "$STATE/hashes" "$WORK"/mark-*
 FAKE_OS=Darwin
-script run_onchange_05-darwin-runtimes.sh "[ ! -e '$WORK/mark-15' ] && touch '$WORK/runtimes'"
+script run_onchange_05-runtimes.sh "[ ! -e '$WORK/mark-15' ] && touch '$WORK/runtimes'"
 script run_onchange_10-darwin-packages.sh "$(meet 10 15)"
 script run_onchange_15-ai.sh "[ -e '$WORK/runtimes' ] || exit 7; $(meet 15 25)"
 script run_onchange_25-python.sh "[ -e '$WORK/runtimes' ] || exit 7; $(meet 25 27)"

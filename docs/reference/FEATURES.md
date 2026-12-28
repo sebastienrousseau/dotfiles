@@ -17,6 +17,9 @@ These flags control shell behavior and terminal tools.
 | `zellij` | `false` | Deploy the Zellij multiplexer config (`~/.config/zellij`) |
 | `gui_apps` | `false` | Install the GUI apps in `Brewfile.cask` on macOS `--provision`: 32 casks (terminals, editors, utilities, mactex), 6 to 17 minutes of downloads. `Brewfile.cli` is always installed. |
 | `rust_dev_tools` | `false` | Build the Rust development tools on `--provision`: cargo-edit, cargo-watch, cargo-audit, cargo-outdated, cargo-expand, cargo-nextest and cargo-deny, compiled from source (about 16 minutes). |
+| `extra_runtimes` | `false` | Install Java, Ruby, Zig, Deno, Bun, PowerShell, Python 3.15 and pandoc (`~/.config/mise/conf.d/20-runtimes.toml`). A host that already has them keeps them. |
+| `go_dev_tools` | `false` | Build the Go development tools on `--provision`: gopls, dlv, gofumpt, goimports, govulncheck and others, compiled from source. A host that already has them keeps them. |
+| `infra_tools` | `false` | Install podman, terraform, tflint, trivy, packer, vagrant and ansible on Linux, and ansible-lint, checkov and molecule on both systems. |
 | `static_sites` | `false` | Deploy the static-site toolchain (ssg, pinned in `~/.config/mise/conf.d/10-static-sites.toml`) for the hosts that build the static websites. mise compiles ssg from source, about 8 minutes. |
 | `ai_theme_sync` | `true` | Let `dot-theme-sync` update AI CLI appearance settings to match the theme |
 

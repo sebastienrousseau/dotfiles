@@ -23,35 +23,25 @@ fi
 sudo_cmd="$(resolve_sudo)"
 
 # ── Version Pins ──────────────────────────────────────────────
-STARSHIP_TAG="${STARSHIP_TAG:-latest}"
-ZOXIDE_TAG="${ZOXIDE_TAG:-latest}"
 NEOVIM_TAG="${NEOVIM_TAG:-nightly}"
-LAZYGIT_TAG="${LAZYGIT_TAG:-latest}"
-ATUIN_TAG="${ATUIN_TAG:-latest}"
-{{ if .features.zellij -}}
-ZELLIJ_TAG="${ZELLIJ_TAG:-latest}"
-{{- end }}
-UV_TAG="${UV_TAG:-latest}"
-MISE_TAG="${MISE_TAG:-latest}"
-YAZI_TAG="${YAZI_TAG:-latest}"
 AICHAT_TAG="${AICHAT_TAG:-latest}"
-MODS_TAG="${MODS_TAG:-latest}"
 
-warn_unpinned "Mise" "$MISE_TAG" "MISE_TAG"
-warn_unpinned "Yazi" "$YAZI_TAG" "YAZI_TAG"
-warn_unpinned "Starship" "$STARSHIP_TAG" "STARSHIP_TAG"
-warn_unpinned "Zoxide" "$ZOXIDE_TAG" "ZOXIDE_TAG"
 warn_unpinned "Neovim" "$NEOVIM_TAG" "NEOVIM_TAG"
-warn_unpinned "Lazygit" "$LAZYGIT_TAG" "LAZYGIT_TAG"
-warn_unpinned "Atuin" "$ATUIN_TAG" "ATUIN_TAG"
-{{ if .features.zellij -}}
-warn_unpinned "Zellij" "$ZELLIJ_TAG" "ZELLIJ_TAG"
-{{- end }}
-warn_unpinned "UV" "$UV_TAG" "UV_TAG"
 warn_unpinned "AIChat" "$AICHAT_TAG" "AICHAT_TAG"
-warn_unpinned "Mods" "$MODS_TAG" "MODS_TAG"
 
 # ── System Packages ──────────────────────────────────────────
+# What mise does not install. bat, fzf, age, starship, zoxide, lazygit, atuin,
+# yazi, uv and mods come from its conf.d (00-dotfiles.toml): the copies made
+# here were downloaded twice and never ran, since mise's come first on PATH.
+
+# Containers, infrastructure and their scanners (features.infra_tools): 85 MB
+# on Ubuntu, more than everything else here.
+infra_packages=()
+{{- if .features.infra_tools }}
+infra_packages=(podman terraform terraform-docs tflint trivy packer vagrant ansible sccache)
+{{- else }}
+log_info "Infrastructure tools (podman, terraform, trivy, ansible, ...): off; set features.infra_tools = true to install them"
+{{- end }}
 
 if command -v apt-get >/dev/null; then
   log_info "Updating packages (apt)..."
@@ -62,19 +52,15 @@ if command -v apt-get >/dev/null; then
   # Debian 12): one missing name makes apt-get install none of them.
   packages=(
     curl git zsh unzip bzip2 libatomic1 fontconfig build-essential
-    ripgrep fd-find bat fzf jq hyperfine
-    age podman lua5.1 luajit luarocks
-    tmux pipx ruby ruby-dev gnupg
+    ripgrep fd-find jq hyperfine lua5.1 luarocks tmux gnupg
   )
-  $sudo_cmd apt-get install -y "${packages[@]}"
+  # Not what each one recommends: ansible alone brought documentation tools
+  # and numpy.
+  $sudo_cmd apt-get install -y --no-install-recommends "${packages[@]}"
 
-  # Debian/Ubuntu ship these under alternate binary names (bat->batcat,
-  # fd->fdfind). Expose the canonical names so scripts/aliases that call
-  # `bat`/`fd` work the same as on macOS/Arch.
+  # Debian/Ubuntu ship fd as fdfind. Expose the canonical name so scripts and
+  # aliases that call `fd` work the same as on macOS/Arch.
   mkdir -p "$HOME/.local/bin"
-  if command -v batcat >/dev/null 2>&1 && [ ! -e "$HOME/.local/bin/bat" ]; then
-    ln -sf "$(command -v batcat)" "$HOME/.local/bin/bat"
-  fi
   if command -v fdfind >/dev/null 2>&1 && [ ! -e "$HOME/.local/bin/fd" ]; then
     ln -sf "$(command -v fdfind)" "$HOME/.local/bin/fd"
   fi
@@ -110,7 +96,7 @@ if command -v apt-get >/dev/null; then
   # fastfetch is not in Ubuntu 24.04 (noble), nor yq in 22.04 (jammy); in the
   # required list above either made apt-get refuse the whole list, so zsh and
   # ripgrep never installed.
-  optional_packages=(fastfetch yq terraform terraform-docs tflint trivy packer vagrant ansible sccache)
+  optional_packages=(fastfetch yq "${infra_packages[@]}")
   install_optional=()
   for pkg in "${optional_packages[@]}"; do
     # An install candidate, not just a name apt knows: Ubuntu 24.04 lists
@@ -122,20 +108,19 @@ if command -v apt-get >/dev/null; then
     fi
   done
   if [ ${#install_optional[@]} -gt 0 ]; then
-    $sudo_cmd apt-get install -y "${install_optional[@]}"
+    $sudo_cmd apt-get install -y --no-install-recommends "${install_optional[@]}"
   fi
 
 elif command -v dnf >/dev/null; then
   log_info "Updating packages (dnf)..."
   packages=(
     curl git zsh unzip bzip2 libatomic fontconfig gcc make
-    ripgrep fd-find bat fzf jq yq hyperfine fastfetch
-    age podman lua luajit luarocks
-    tmux pipx ruby ruby-devel gh gnupg2
+    ripgrep fd-find jq yq hyperfine fastfetch
+    lua luarocks tmux gh gnupg2
   )
   $sudo_cmd dnf install -y "${packages[@]}"
 
-  optional_packages=(terraform terraform-docs tflint trivy packer vagrant ansible sccache)
+  optional_packages=("${infra_packages[@]}")
   install_optional=()
   for pkg in "${optional_packages[@]}"; do
     if dnf list --available "$pkg" >/dev/null 2>&1; then
@@ -153,13 +138,12 @@ elif command -v pacman >/dev/null; then
   $sudo_cmd pacman -Syu --noconfirm
   packages=(
     curl git zsh unzip bzip2 fontconfig base-devel
-    ripgrep fd bat fzf jq yq hyperfine fastfetch
-    age podman lua luajit luarocks
-    tmux pipx ruby github-cli gnupg
+    ripgrep fd jq yq hyperfine fastfetch
+    lua luarocks tmux github-cli gnupg
   )
   $sudo_cmd pacman -S --needed --noconfirm "${packages[@]}"
 
-  optional_packages=(terraform terraform-docs tflint trivy packer vagrant ansible sccache)
+  optional_packages=("${infra_packages[@]}")
   install_optional=()
   for pkg in "${optional_packages[@]}"; do
     if pacman -Si "$pkg" >/dev/null 2>&1; then
@@ -205,28 +189,6 @@ fi
 
 arch="$(resolve_arch)"
 
-# Starship
-if ! command -v starship >/dev/null; then
-  log_info "Installing Starship..."
-  asset="starship-${arch}-unknown-linux-musl.tar.gz" # no aarch64 gnu build is published
-  url="$(github_asset_url "starship/starship" "$asset" "$STARSHIP_TAG")"
-  install_from_tarball "$url" "${url}.sha256" "starship" "$HOME/.local/bin" "$(pinned_sha256 STARSHIP)"
-fi
-
-# Zoxide
-if ! command -v zoxide >/dev/null; then
-  log_info "Installing Zoxide..."
-  asset="zoxide-${ZOXIDE_TAG#v}-${arch}-unknown-linux-musl.tar.gz"
-  url="$(github_asset_url "ajeetdsouza/zoxide" "$asset" "v${ZOXIDE_TAG#v}")"
-  install_from_tarball "$url" "" "zoxide" "$HOME/.local/bin" "$(pinned_sha256 ZOXIDE)"
-fi
-
-# FZF is installed from the signed distro repository above. Never execute a
-# mutable source checkout as an installation fallback.
-if ! command -v fzf >/dev/null; then
-  log_warn "FZF is unavailable from the active package repository; install a signed package manually."
-fi
-
 # Neovim (custom install to /opt). Neovim renamed its release assets after
 # v0.10.3: nvim-linux64.tar.gz -> nvim-linux-{x86_64,arm64}.tar.gz, and the
 # tarball's top-level directory matches the asset name.
@@ -247,35 +209,6 @@ if ! command -v nvim >/dev/null; then
   rm -rf "$tmp_dir"
 fi
 
-# Lazygit (uses checksums.txt)
-if ! command -v lazygit >/dev/null; then
-  log_info "Installing Lazygit..."
-  case "$arch" in
-    x86_64)  target="linux_x86_64" ;;
-    aarch64) target="linux_arm64" ;;
-  esac
-  url="$(github_asset_url "jesseduffield/lazygit" "lazygit_${LAZYGIT_TAG#v}_${target}.tar.gz" "$LAZYGIT_TAG")"
-  sha_url="https://github.com/jesseduffield/lazygit/releases/download/${LAZYGIT_TAG}/checksums.txt"
-  install_from_tarball_checksums "$url" "$sha_url" "lazygit" "$HOME/.local/bin" "$(pinned_sha256 LAZYGIT)"
-fi
-
-# Atuin
-if ! command -v atuin >/dev/null; then
-  log_info "Installing Atuin..."
-  url="$(github_asset_url "atuinsh/atuin" "atuin-${arch}-unknown-linux-gnu.tar.gz" "$ATUIN_TAG")"
-  install_from_tarball "$url" "${url}.sha256" "atuin" "$HOME/.local/bin" "$(pinned_sha256 ATUIN)"
-fi
-
-{{ if .features.zellij -}}
-# Zellij
-if ! command -v zellij >/dev/null; then
-  log_info "Installing Zellij..."
-  url="$(github_asset_url "zellij-org/zellij" "zellij-${arch}-unknown-linux-musl.tar.gz" "$ZELLIJ_TAG")"
-  # Its .sha256sum files hash the binary, not the archive: pin only.
-  install_from_tarball "$url" "" "zellij" "$HOME/.local/bin" "$(pinned_sha256 ZELLIJ)"
-fi
-{{- end }}
-
 # ── Rust Toolchain ───────────────────────────────────────────
 # rustup is installed by run_onchange_26-rust-tools.sh on every OS. A second
 # copy here fetched a rustup-init.sh checksum rust-lang.org does not publish
@@ -283,58 +216,12 @@ fi
 # delta and aider are not here either: mise installs both ready-made from
 # conf.d (00-dotfiles.toml), and building delta with cargo took two minutes.
 
-# ── Python/Go/AI Tools ──────────────────────────────────────
-
-# UV
-if ! command -v uv >/dev/null; then
-  log_info "Installing UV..."
-  url="$(github_asset_url "astral-sh/uv" "uv-${arch}-unknown-linux-gnu.tar.gz" "$UV_TAG")"
-  tmp_dir="$(umask 077 && mktemp -d)"
-  download_and_verify_sha256 "$url" "${url}.sha256" "$tmp_dir/uv.tar.gz" "$(pinned_sha256 UV)"
-  archive_paths_are_safe tar "$tmp_dir/uv.tar.gz"
-  tar -xzf "$tmp_dir/uv.tar.gz" -C "$tmp_dir"
-  mkdir -p "$HOME/.local/bin"
-  find "$tmp_dir" -type f \( -name "uv" -o -name "uvx" \) -perm -u+x -exec install -m 0755 {} "$HOME/.local/bin/" \;
-  rm -rf "$tmp_dir"
-fi
-
-# Mise
-if ! command -v mise >/dev/null; then
-  log_info "Installing Mise..."
-  case "$arch" in
-    x86_64)  target="x64" ;;
-    aarch64) target="arm64" ;;
-  esac
-  url="$(github_asset_url "jdx/mise" "mise-${MISE_TAG}-linux-${target}.tar.gz" "$MISE_TAG")"
-  sha_url="https://github.com/jdx/mise/releases/download/${MISE_TAG}/SHASUMS256.txt"
-  install_from_tarball_checksums "$url" "$sha_url" "mise" "$HOME/.local/bin" "$(pinned_sha256 MISE)"
-fi
-
-# Yazi (zip archive with two binaries)
-if ! command -v yazi >/dev/null; then
-  log_info "Installing Yazi..."
-  url="$(github_asset_url "sxyazi/yazi" "yazi-${arch}-unknown-linux-gnu.zip" "$YAZI_TAG")"
-  install_from_zip "$url" "" "$HOME/.local/bin" "$(pinned_sha256 YAZI)" "yazi" "ya"
-fi
-
 # AIChat
 if ! command -v aichat >/dev/null; then
   log_info "Installing AIChat..."
   target="${arch}-unknown-linux-musl"
   url="$(github_asset_url "sigoden/aichat" "aichat-${AICHAT_TAG}-${target}.tar.gz" "$AICHAT_TAG")"
   install_from_tarball "$url" "" "aichat" "$HOME/.local/bin" "$(pinned_sha256 AICHAT)"
-fi
-
-# Mods (uses checksums.txt)
-if ! command -v mods >/dev/null; then
-  log_info "Installing Mods..."
-  case "$arch" in
-    x86_64)  target="Linux_x86_64" ;;
-    aarch64) target="Linux_arm64" ;;
-  esac
-  url="$(github_asset_url "charmbracelet/mods" "mods_${MODS_TAG#v}_${target}.tar.gz" "$MODS_TAG")"
-  sha_url="https://github.com/charmbracelet/mods/releases/download/${MODS_TAG}/checksums.txt"
-  install_from_tarball_checksums "$url" "$sha_url" "mods" "$HOME/.local/bin" "$(pinned_sha256 MODS)"
 fi
 
 # Ghostty (manual install required on Linux)

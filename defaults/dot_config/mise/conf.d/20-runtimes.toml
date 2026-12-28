@@ -1,0 +1,15 @@
+# Runtimes the dotfiles do not use themselves, deployed with
+# features.extra_runtimes or where Java is already installed (see
+# .chezmoiignore.tmpl). Together they took a fifth of a fresh setup.
+[tools]
+python = ["3.12", "3.14", "3.15"]
+ruby = "3.4"
+java = "25"
+deno = "latest"
+bun = "latest"
+zig = "latest"
+"aqua:PowerShell/PowerShell" = "7.7.1"
+# pandoc builds the HTML/PDF/EPUB manual (tools/docs/build-manual.sh). Managed
+# here rather than in config.toml, which is chezmoi-ignored, so every machine
+# with the flag can build it.
+pandoc = "latest"

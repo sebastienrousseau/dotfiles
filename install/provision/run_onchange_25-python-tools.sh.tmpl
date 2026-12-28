@@ -87,12 +87,17 @@ install_python_tool "pip-audit"
 install_python_tool "debugpy"
 install_python_tool "ipython"
 
-# Infrastructure
+# Infrastructure (features.infra_tools)
+{{- if .features.infra_tools }}
 install_python_tool "ansible-lint"
 install_python_tool "checkov"
 install_python_tool "molecule"
+{{- else }}
+log_info "ansible-lint, checkov and molecule: off; set features.infra_tools = true to install them"
+{{- end }}
 
-# HTTP client
+# HTTP clients
+install_python_tool "httpie"
 install_python_tool "posting"
 
 {{- end -}}

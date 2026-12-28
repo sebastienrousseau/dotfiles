@@ -39,7 +39,9 @@ pin_drift() {
 import pathlib, re, sys, tomllib
 
 repo, heal_file = pathlib.Path(sys.argv[1]), sys.argv[2]
-conf = tomllib.loads((repo / "defaults/dot_config/mise/conf.d/00-dotfiles.toml").read_text())["tools"]
+conf = {}
+for layer in sorted((repo / "defaults/dot_config/mise/conf.d").glob("*.toml")):
+    conf.update(tomllib.loads(layer.read_text())["tools"])
 data = tomllib.loads((repo / "defaults/.chezmoidata.toml").read_text())["ai_tools"]
 roster = tomllib.loads((repo / "plugins/ai/roster.toml").read_text())["tool"]
 root = tomllib.loads((repo / "mise.toml").read_text())["tools"]

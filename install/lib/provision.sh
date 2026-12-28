@@ -79,17 +79,30 @@ _provision_scripts() {
 # _provision_beside <name>: the numbers of the scripts to start in the
 # background when <name> starts. None of them reads the terminal or uses sudo,
 # and none needs what <name>, or another one beside it, installs.
-#   macOS: Homebrew (10) takes as long as all the rest. mise and its go and uv
-#   (05) come before it, so the AI (15), Python, Rust and Go tools (25, 26, 27)
-#   and the fonts (50) need nothing from it.
-#   Linux: the packages (10) come first, alone: they bring curl, uv and go.
+#   The packages (10) can take as long as all the rest, on a slow mirror
+#   longer. mise and its go and uv (05) come before them, so the AI (15),
+#   Python, Rust and Go tools (25, 26, 27) and the fonts (50) need nothing
+#   from them, but on a minimal Linux: without libatomic, which mise's node
+#   links, or unzip, the packages come first, alone.
 _provision_beside() {
   local os
   os="$(uname -s)"
   case "$os:$1" in
     Darwin:run_onchange_10-darwin-*) echo "15 25 26 27 50" ;;
+    Linux:run_onchange_10-linux-*) ! _provision_linux_ready || echo "15 25 26 27 50" ;;
     Linux:run_onchange_15-*) echo "25 26 27 50" ;;
   esac
+}
+
+# _provision_linux_ready: whether this Linux already has what the tools
+# installed beside its packages need from them.
+_provision_linux_ready() {
+  local lib
+  command -v curl >/dev/null 2>&1 && command -v unzip >/dev/null 2>&1 || return 1
+  for lib in "${_PROVISION_ROOT:-}"/usr/lib*/{,*/}libatomic.so.1; do
+    [[ ! -e "$lib" ]] || return 0
+  done
+  return 1
 }
 
 # _provision_start_beside <script> <state_dir> <all> <work>: start in the
