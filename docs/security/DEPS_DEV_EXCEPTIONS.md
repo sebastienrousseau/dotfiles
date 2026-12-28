@@ -5,13 +5,22 @@ render_with_liquid: false
 # deps.dev Advisory Exceptions
 
 The CI workflow `.github/workflows/deps-dev-validation.yml` scans
-direct dependencies (npm + PyPI + GitHub Actions) against the
+direct dependencies (npm + PyPI) against the
 [deps.dev Insights API](https://docs.deps.dev/) on every PR, every
 push to `main`, and every Tuesday at 04:00 UTC. When an advisory
 is reported at or above the threshold (default `HIGH`), the workflow
 fails on a push to `main` and on the Tuesday run (which also opens a
 tracking issue). On a PR it is advisory: it reports the finding and
-passes.
+passes. A scan that could not finish, because a tool is missing or
+deps.dev did not answer, fails in the same places.
+
+Severity comes from the advisory's CVSS v3 score: 9.0 and up is
+`CRITICAL`, 7.0 `HIGH`, 4.0 `MEDIUM`, below that `LOW`. An advisory
+with no score counts as a finding.
+
+deps.dev has no GitHub Actions ecosystem. The scan lists the actions
+as not covered; `.github/workflows/dependency-review.yml` screens them
+on pull requests.
 
 This page is where time-bound exceptions live. An entry here suppresses
 the check for one specific `(ecosystem, package)` pair, with an expiry
@@ -41,7 +50,7 @@ Tracked under #NNNN.
 |---|---|
 | `NPM` | `package.json` direct deps |
 | `PYPI` | `pyproject.toml` direct deps |
-| `GITHUB_ACTIONS` | `uses:` references in `.github/workflows/*.yml` |
+| `GITHUB_ACTIONS` | `uses:` references in `.github/workflows/*.yml` (listed, not covered by deps.dev) |
 
 `(expires YYYY-MM-DD)` is required. Use a 90-day window for routine
 work; longer windows need a sentence explaining why and a follow-up
