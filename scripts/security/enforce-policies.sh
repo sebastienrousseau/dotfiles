@@ -103,7 +103,11 @@ check_dependencies() {
   log "INFO" "Dependency check complete"
 }
 
-# Scan for hardcoded secrets
+# What the running check found. A check returns 1 when it found something and
+# leaves the number here: an exit status has eight bits, so 256 returned as a
+# status would read as none.
+FOUND=0
+
 # repo_files [pattern] — NUL-separated list of TRACKED files.
 #
 # Every check below used to walk the working tree with `find`, which pulls in
@@ -114,13 +118,14 @@ check_dependencies() {
 #
 # Falls back to find when run outside a work tree (a tarball, say), with the
 # same exclusions spelled out rather than assumed. Either way the paths are
-# relative to REPO_ROOT.
+# relative to REPO_ROOT, and the pattern is a file name at any depth: a plain
+# pathspec `id_rsa` would match only at the root, hence `**/`.
 repo_files() {
   local pattern="${1:-}"
   if ! git -C "${REPO_ROOT}" rev-parse --is-inside-work-tree >/dev/null 2>&1; then
     _found_files "${pattern:-*}"
   elif [[ -n "$pattern" ]]; then
-    git -C "${REPO_ROOT}" ls-files -z -- "$pattern"
+    git -C "${REPO_ROOT}" ls-files -z -- ":(glob)**/$pattern"
   else
     git -C "${REPO_ROOT}" ls-files -z
   fi
@@ -224,11 +229,18 @@ _files_with_secret() {
   done < <(repo_files)
 }
 
+# _none_found <message>: log it and succeed when nothing was found, else fail.
+_none_found() {
+  [[ $FOUND -eq 0 ]] || return 1
+  log "INFO" "$1"
+}
+
 scan_secrets() {
-  local violations=0 pattern hits h
+  local pattern hits h
   log "INFO" "Scanning for hardcoded secrets..."
 
-  _scan_gitleaks || violations=1
+  FOUND=0
+  _scan_gitleaks || FOUND=1
   for pattern in "${SECRET_PATTERNS[@]}"; do
     hits="$(_files_with_secret "$pattern")"
     [[ -n "$hits" ]] || continue
@@ -236,18 +248,14 @@ scan_secrets() {
     head -10 <<<"$hits" | while IFS= read -r h; do
       log "WARN" "     ${h}"
     done
-    violations=$((violations + 1))
+    FOUND=$((FOUND + 1))
   done
 
-  if [[ $violations -eq 0 ]]; then
-    log "INFO" "✅ No hardcoded secrets detected"
-  fi
-
-  return $violations
+  _none_found "✅ No hardcoded secrets detected"
 }
 
 _check_world_writable_files() {
-  local file perms abs count=0
+  local file perms abs
   while IFS= read -r -d '' file; do
     abs="${REPO_ROOT}/${file}"
     [[ -L "$abs" ]] && continue
@@ -255,37 +263,31 @@ _check_world_writable_files() {
     perms=$(stat -c %a "$abs" 2>/dev/null || stat -f %OLp "$abs" 2>/dev/null) || continue
     if ((8#${perms} & 8#0002)); then
       log "WARN" "❌ World-writable file: ${file} (${perms})"
-      count=$((count + 1))
+      FOUND=$((FOUND + 1))
     fi
   done < <(repo_files)
-  return "$count"
 }
 
 _check_exec_text_files() {
-  local ext file count=0
+  local ext file
   for ext in md txt json yaml yml toml; do
     while IFS= read -r -d '' file; do
       [[ -L "${REPO_ROOT}/${file}" ]] && continue
       if [[ -x "${REPO_ROOT}/${file}" ]]; then
         log "WARN" "❌ Executable text file: ${file}"
-        count=$((count + 1))
+        FOUND=$((FOUND + 1))
       fi
     done < <(repo_files "*.${ext}")
   done
-  return "$count"
 }
 
 # Check file permissions
 check_file_permissions() {
   log "INFO" "Checking file permissions..."
-  local violations=0 v1=0 v2=0
-  _check_world_writable_files || v1=$?
-  _check_exec_text_files || v2=$?
-  violations=$((v1 + v2))
-  if [[ $violations -eq 0 ]]; then
-    log "INFO" "✅ File permissions are appropriate"
-  fi
-  return "$violations"
+  FOUND=0
+  _check_world_writable_files
+  _check_exec_text_files
+  _none_found "✅ File permissions are appropriate"
 }
 
 # Validate shell scripts
@@ -297,8 +299,7 @@ validate_shell_scripts() {
     return 2
   fi
 
-  local violations=0
-
+  FOUND=0
   # Tracked scripts only, at the severity CI gates on. Running plain
   # `shellcheck` here contradicted tools/ci and the Shell Lint workflow,
   # which use `-S error` / `-S warning`, so this reported "violations" for
@@ -308,15 +309,11 @@ validate_shell_scripts() {
     [[ -f "${REPO_ROOT}/${script}" ]] || continue
     if ! shellcheck -S error -x "${REPO_ROOT}/${script}" >/dev/null 2>&1; then
       log "WARN" "❌ ShellCheck errors in: ${script}"
-      violations=$((violations + 1))
+      FOUND=$((FOUND + 1))
     fi
   done < <(repo_files "*.sh")
 
-  if [[ $violations -eq 0 ]]; then
-    log "INFO" "✅ All shell scripts pass validation"
-  fi
-
-  return $violations
+  _none_found "✅ All shell scripts pass validation"
 }
 
 # check_environment_variables() was removed here.
@@ -337,6 +334,7 @@ validate_shell_scripts() {
 # Validate OPA policies
 validate_policies() {
   log "INFO" "Validating OPA policies..."
+  FOUND=1
 
   if [[ ! -f "${POLICIES_DIR}/security.rego" ]]; then
     log "WARN" "❌ Security policy file not found"
@@ -361,7 +359,7 @@ validate_policies() {
 check_sensitive_files() {
   log "INFO" "Checking for sensitive files..."
 
-  local violations=0
+  FOUND=0
   local sensitive_patterns=(
     "*.key"
     "*.pem"
@@ -384,29 +382,19 @@ check_sensitive_files() {
   # flagging it trains people to ignore the check. What matters is whether
   # such a file is committed.
   #
-  # Each name is queried at the root AND at any depth. A git pathspec with a
-  # wildcard (`*.key`) already matches at any depth, because `*` spans `/` in
-  # pathspecs; a bare name (`id_rsa`, `.env`) matches ONLY at the repository
-  # root. Without the `*/` form, a committed `.ssh/id_rsa` — the likeliest
-  # place for a private key to appear — would not have been reported at all.
+  # Each name is meant at any depth: a committed `.ssh/id_rsa` is the
+  # likeliest place for a private key to appear. repo_files sees to that.
   local pattern file
   for pattern in "${sensitive_patterns[@]}"; do
     while IFS= read -r -d '' file; do
       if [[ ! "$file" =~ (environment-template\.env|\.pub$|KEYS\.asc$) ]]; then
         log "WARN" "❌ Sensitive file committed: ${file}"
-        violations=$((violations + 1))
+        FOUND=$((FOUND + 1))
       fi
-    done < <(
-      repo_files "${pattern}"
-      repo_files "*/${pattern}"
-    )
+    done < <(repo_files "${pattern}")
   done
 
-  if [[ $violations -eq 0 ]]; then
-    log "INFO" "✅ No sensitive files detected"
-  fi
-
-  return $violations
+  _none_found "✅ No sensitive files detected"
 }
 
 # Render the checklist from what actually ran, so a failing check cannot show
@@ -476,14 +464,14 @@ EOF
 # rendered as SKIPPED, never as a tick; DOTFILES_POLICY_STRICT=1 makes it an
 # error instead. An empty <tool> means the check always runs.
 _run_check() {
-  local rc=0
-  "$3" || rc=$?
+  local count=0
+  "$3" || count=$FOUND
   if [[ -n "$2" ]] && ! have_tool "$2"; then
     record_check "$1" "SKIPPED"
     return 0
   fi
-  record_check "$1" "$rc"
-  total_violations=$((total_violations + rc))
+  record_check "$1" "$count"
+  total_violations=$((total_violations + count))
 }
 
 # _finish <violations>: print the verdict and end the script with it.
