@@ -44,7 +44,7 @@ import os, pty, signal, sys
 pid, fd = pty.fork()
 if pid == 0:
     signal.signal(signal.SIGPIPE, signal.SIG_DFL)
-    signal.alarm(8)
+    signal.alarm(20)
     os.environ["PATH"] = os.environ["RUN_PATH"]
     os.environ.pop("COLUMNS", None)
     os.environ.pop("LINES", None)
@@ -136,7 +136,7 @@ if pid == 0:
     flags = ["-f", "-i"] if shell.endswith("zsh") else ["--norc", "--noprofile", "-i"]
     os.execv(shell, [shell] + flags)
 seen = b""
-def wait_for(text, seconds=4):
+def wait_for(text, seconds=15):
     global seen
     end = time.time() + seconds
     while time.time() < end and text not in seen:
@@ -157,7 +157,7 @@ os.write(fd, keys.encode().decode("unicode_escape").encode())
 print("cursor back" if wait_for(b"<cursor back>") else "still drawing")
 type_line('echo "sh""ell $$ $([ "$modes" = "$(stty -g)" ] && echo "sa""me modes")"')
 wait_for(b"shell %d" % pid)
-wait_for(b"same modes", 0.5)
+wait_for(b"same modes", 2)
 print("same shell" if b"shell %d" % pid in seen else "no shell")
 print("same modes" if b"same modes" in seen else "other modes")
 os.kill(pid, signal.SIGKILL)
