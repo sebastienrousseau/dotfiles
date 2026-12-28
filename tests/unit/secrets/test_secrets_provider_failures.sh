@@ -52,6 +52,16 @@ assert_equals "1" "$?" "get exits 1, not 3 (not found)"
 assert_file_contains "$WORK/err" "failed (rc=1) for key=API_TOKEN" \
   "the caller is told the provider failed"
 
+test_start "an_empty_value_is_not_a_value"
+EMPTYAGE="$WORK/emptyage"
+mkdir -p "$EMPTYAGE"
+printf '#!/bin/sh\nexit 0\n' >"$EMPTYAGE/age"
+chmod +x "$EMPTYAGE/age"
+provider "$EMPTYAGE:$PATH" dot_secrets_get API_TOKEN
+assert_equals "3" "$?" "get exits 3, so a caller never exports an empty secret"
+assert_file_contains "$WORK/err" "returned empty for key=API_TOKEN" "and says so"
+assert_equals "" "$(cat "$WORK/out")" "nothing on stdout"
+
 test_start "bucket_keys_without_a_data_file_fails_quietly"
 provider "$PATH" dot_secrets_bucket_keys "$WORK/no-such.toml" ai
 assert_equals "1" "$?" "a missing data file is an error"
