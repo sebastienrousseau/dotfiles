@@ -28,6 +28,7 @@ nix build .#dot && ./result/bin/dot --version
 nix profile install github:sebastienrousseau/dotfiles#dot
 ```
 
-`install-routes.yml` builds it on every release-branch PR and checks the
-version it reports. Not yet in nixpkgs; see
+The package brings the tools `dot` calls (chezmoi, git, python3 and others),
+behind your own on `PATH`. `install-routes.yml` runs `nix flake check` on every
+release pull request, which builds it and uses it in an empty home. Not yet in nixpkgs; see
 [`../../docs/packaging.md`](../../docs/packaging.md).
