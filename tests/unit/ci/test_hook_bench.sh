@@ -23,7 +23,10 @@ session="$(sed -n 's/.*"session_id":"\([^"]*\)".*/\1/p')"
 [[ "${STUB_WRITES:-1}" == 1 ]] || exit 0
 mkdir -p "$XDG_STATE_HOME/dot/cli/agents/claude"
 echo '{}' >"$XDG_STATE_HOME/dot/cli/agents/claude/$session.json"
-[[ "${STUB_MS:-0}" == 0 ]] || sleep "0.$(printf '%03d' "$STUB_MS")"
+# STUB_BUSY N: slow for the first N events only, as on a busy runner.
+echo >>"$XDG_STATE_HOME/calls"
+[[ "$(wc -l <"$XDG_STATE_HOME/calls")" -gt "${STUB_BUSY:-1000000}" ]] ||
+  [[ "${STUB_MS:-0}" == 0 ]] || sleep "0.$(printf '%03d' "$STUB_MS")"
 EOF
 
 # The bench needs bash 5. The suite may run under macOS /bin/bash 3.2, so
@@ -71,6 +74,13 @@ bench STUB_MS=60 -- --runs 3 --budget-ms 20
 assert_equals "1" "$RC" "over budget exits 1"
 assert_contains "::error::agent hook p95" "$OUT" "with a CI error naming the p95"
 assert_contains "> budget 20ms" "$OUT" "and the budget"
+
+assert_equals "3" "$(grep -c 'agent hook: 3 events' <<<"$OUT")" "after three slow rounds"
+
+test_start "one_slow_round_on_a_busy_runner_is_not_a_slow_hook"
+bench STUB_MS=900 STUB_BUSY=4 -- --runs 3 --budget-ms 800
+assert_equals "0" "$RC" "the second round is within budget"
+assert_equals "2" "$(grep -c 'agent hook: 3 events' <<<"$OUT")" "and both are reported"
 
 test_start "a_hook_that_writes_nothing_is_not_timed_as_a_pass"
 bench STUB_WRITES=0 -- --runs 2 --budget-ms 10000

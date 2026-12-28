@@ -46,6 +46,12 @@ fi
 # from that shell sees the script as pending (drift). An explicit 0 stays.
 export DOTFILES_AI="${DOTFILES_AI:-1}"
 
+# The same for mise's tools: templates ask whether go is there, so without
+# mise's directory on PATH (a background job, the shell that ran install.sh)
+# they render differently and doctor sees drift. Last, so it overrides nothing.
+_dot_shims="${MISE_DATA_DIR:-${XDG_DATA_HOME:-${HOME:-}/.local/share}/mise}/shims"
+[[ ":$PATH:" == *":$_dot_shims:"* || ! -d "$_dot_shims" ]] || export PATH="$PATH:$_dot_shims"
+
 COMMAND="${1:-}"
 shift "$(($# > 0))"
 

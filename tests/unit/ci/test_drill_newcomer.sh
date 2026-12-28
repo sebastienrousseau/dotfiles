@@ -112,12 +112,12 @@ assert_contains "$(printf 'a%.0s' {1..64})" "$out" "without it the README's dige
 test_start "stages_lists_the_slow_scripts_first"
 out="$(printf '%s\n' '   → run_onchange_10-x.sh' '   ← run_onchange_10-x.sh (rc=0, 72s)' \
   '   ← run_onchange_15-y.sh.tmpl (rc=0, 119s)' '   ← run_onchange_27-z.sh (rc=3, 9s)' \
-  '   ← run_onchange_30-n.sh (rc=0, 0s)' 'drill: dot doctor --json reports 0 failure(s); 210s of a 420s budget' |
+  '   ← run_onchange_30-n.sh (rc=0, 0s)' 'drill: dot doctor --json reports 0 failure(s); 210s of a 300s budget' |
   bash "$DRILL" --stages)"
 assert_equals "| 15-y | 119 | ok |
 | 10-x | 72 | ok |
 | 27-z | 9 | failed (3) |" "$(grep -E '^\| [0-9]' <<<"$out")" "slowest first, no zeros, a failure is marked"
-assert_contains "210s of a 420s budget" "$out" "and the verdict"
+assert_contains "210s of a 300s budget" "$out" "and the verdict"
 
 # An option it did not know used to run the drill, and on a workstation that
 # installed the dotfiles over the ones in use. This README only makes a mark.
@@ -149,6 +149,18 @@ attempt DRILL_DISPOSABLE=1 --
 assert_true "[ -e '$WORK/ran' ]" "the README's commands ran"
 attempt GITHUB_ACTIONS=true --
 assert_true "[ -e '$WORK/ran' ]" "and in CI"
+
+# dot doctor exits 1 when something is wrong, which once ended the drill
+# without a word on what.
+test_start "an_unhealthy_machine_is_explained"
+mkdir -p "$WORK/sick/.local/bin"
+printf '#!/bin/sh\necho %s\nexit 1\n' \
+  "'{\"failures\":1,\"results\":[{\"check\":\"rg\",\"status\":\"fail\"}]}'" >"$WORK/sick/.local/bin/dot"
+chmod +x "$WORK/sick/.local/bin/dot"
+printf '## Install\n\n```bash\n:\n```\n\n## Quick Start\n\n```bash\n:\n```\n' >"$WORK/mark.md"
+attempt DRILL_DISPOSABLE=1 HOME="$WORK/sick" --
+assert_equals "1" "$rc" "it fails the drill"
+assert_contains "failed: rg" "$out" "and names what is wrong"
 
 test_start "repository_readme_has_both_blocks"
 out="$(bash "$DRILL" --print)"

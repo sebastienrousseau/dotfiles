@@ -4,12 +4,10 @@
 # Drill A1, the newcomer: on a fresh machine, run every command of the
 # README's Install and Quick Start blocks, in order and as written, then
 # `dot doctor --json`. Passes when that reports no failures and the whole
-# drill took at most DRILL_BUDGET seconds (default 420; the goal is 300, plan
-# item P1.48). On 2026-12-28 it took 658 s on Ubuntu and 796 s on macOS, most
-# of it compiling tools that mise also installs ready-made; without that work
-# the same timings add up to about 270 s and 300 s, and runs differ by up to a
-# fifth. Nothing is added that the README does not show: no environment
-# variable, no extra step.
+# drill took at most DRILL_BUDGET seconds (default 300, always: plan item
+# P1.48). On 2026-12-28 it took 658 s on Ubuntu and 796 s on macOS, most of it
+# compiling, or downloading twice, what mise installs ready-made. Nothing is
+# added that the README does not show: no environment variable, no extra step.
 #
 #   tools/ci/drill-newcomer.sh            # run the drill (changes $HOME)
 #   tools/ci/drill-newcomer.sh --print    # print the commands it would run
@@ -22,7 +20,7 @@
 set -euo pipefail
 
 README="${DRILL_README:-$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)/README.md}"
-BUDGET="${DRILL_BUDGET:-420}"
+BUDGET="${DRILL_BUDGET:-300}"
 
 # readme_block HEADING: the first ```bash block under `## HEADING`.
 readme_block() {
@@ -164,5 +162,6 @@ start=$SECONDS
 # One shell, as a reader pasting both blocks into one terminal would use:
 # Install's $installer_dir and Quick Start's PATH carry over.
 bash -e -c "$script" </dev/null
-report="$(PATH="$HOME/.local/bin:$PATH" dot doctor --json)"
+# It exits 1 on a failure: go on, for judge to name it.
+report="$(PATH="$HOME/.local/bin:$PATH" dot doctor --json)" || true
 printf '%s' "$report" | judge "$((SECONDS - start))"

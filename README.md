@@ -90,7 +90,7 @@ It needs `git` and `curl`, clones the release to `~/.dotfiles`, applies it and p
 ## Quick Start
 
 ```bash
-export PATH="$HOME/.local/bin:$HOME/.local/share/mise/shims:$PATH"  # or open a new terminal
+export PATH="$HOME/.local/bin:$PATH"  # or open a new terminal
 dot doctor            # audit tools, paths, portability, security
 dot theme list        # the themes generated from this machine's wallpapers
 dot theme set maui    # switch every app to one palette, following the OS appearance
