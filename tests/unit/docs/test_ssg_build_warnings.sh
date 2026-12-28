@@ -10,6 +10,7 @@ source "$SCRIPT_DIR/../../framework/assertions.sh"
 
 WORK="$(mktemp -d -t ssg-warnings.XXXXXX)"
 trap 'rm -rf "$WORK"' EXIT
+mkdir "$WORK/out"
 cat >"$WORK/ssg" <<'EOF'
 #!/bin/sh
 printf '%s\n' "$*" >"$STUB_DIR/args"
@@ -21,17 +22,17 @@ chmod +x "$WORK/ssg"
 # build MESSAGE [QUALITY_GATE_ISSUE]: sets B_RC and B_OUT.
 build() {
   printf '%s\n' "$1" >"$WORK/messages"
-  rm -f "$WORK/quality-gate-report.json"
+  rm -f "$WORK/out/quality-gate-report.json"
   [[ -z "${2:-}" ]] ||
-    printf '{"pillars":{"8. Links":{"pass":false,"issues":["%s"]}}}\n' "$2" >"$WORK/quality-gate-report.json"
-  B_OUT="$(STUB_DIR="$WORK" python3 "$REPO_ROOT/tools/docs/ssg-build.py" "$WORK/ssg" site.toml "$WORK" 2>&1)"
+    printf '{"pillars":{"8. Links":{"pass":false,"issues":["%s"]}}}\n' "$2" >"$WORK/out/quality-gate-report.json"
+  B_OUT="$(STUB_DIR="$WORK" python3 "$REPO_ROOT/tools/docs/ssg-build.py" "$WORK/ssg" "$WORK" 2>&1)"
   B_RC=$?
 }
 
 test_start "ssg_build_passes_a_clean_build_silently"
 build "[INFO ssg::core] built 3 pages"
 assert_equals "0:" "$B_RC:$B_OUT" "no warning, no output"
-assert_equals "build -f site.toml --verbose" "$(cat "$WORK/args")" "ssg runs verbosely: it hides its warnings otherwise"
+assert_equals "build -f $WORK/ssg.toml --verbose" "$(cat "$WORK/args")" "ssg runs verbosely: it hides its warnings otherwise"
 
 test_start "ssg_build_fails_on_a_warning"
 build "[WARN ssg::plugins_group::accessibility] [a11y] AI/index.html has a link without text"

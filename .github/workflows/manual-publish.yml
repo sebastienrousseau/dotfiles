@@ -118,7 +118,7 @@ jobs:
         run: |
           # Time out and retry a dropped mirror connection rather than wait on
           # it. texlive-fonts-extra (629 MB) is not installed: the PDF embeds
-          # only Latin Modern (lmodern) and the AMS fonts from texlive-base, and
+          # only DejaVu (fonts-dejavu) and the AMS fonts from texlive-base, and
           # on a slow mirror that one package pushed this step past the job's
           # 20-minute limit (twice on main, 2026-10-01).
           printf '%s\n' 'Acquire::Retries "5";' 'Acquire::http::Timeout "30";' 'Acquire::https::Timeout "30";' |
@@ -134,6 +134,7 @@ jobs:
             texlive-latex-recommended \
             texlive-latex-extra \
             lmodern \
+            fonts-dejavu \
             librsvg2-bin \
             codespell
           # Leave only the .debs, readable by the cache step that saves them.

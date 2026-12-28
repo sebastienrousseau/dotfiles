@@ -815,7 +815,7 @@ build_html_single() {
   local out="$BUILD_DIR/dotfiles.html"
   log "building HTML single page"
   write_css
-  pandoc "$MASTER_MD" \
+  pandoc --fail-if-warnings "$MASTER_MD" \
     -f markdown \
     -t html5 \
     --standalone \
@@ -876,7 +876,7 @@ build_html_multi() {
 FOOT
     )
 
-    pandoc "$f" \
+    pandoc --fail-if-warnings "$f" \
       -f markdown \
       -t html5 \
       --standalone \
@@ -971,7 +971,7 @@ $sub_nav\\
 build_epub() {
   local out="$BUILD_DIR/dotfiles.epub"
   log "building EPUB"
-  pandoc "$MASTER_MD" \
+  pandoc --fail-if-warnings "$MASTER_MD" \
     -f markdown \
     -t epub3 \
     --metadata title="$TITLE" \
@@ -1003,10 +1003,12 @@ build_pdf() {
   fi
   local out="$BUILD_DIR/dotfiles.pdf"
   log "building PDF with cover"
+  # Latin Modern has no box-drawing characters, ticks or warning signs: the
+  # diagrams came out blank. pandoc reports a missing character as a warning.
   local engine="xelatex"
   have tectonic && engine="tectonic"
 
-  pandoc "$MASTER_MD" \
+  pandoc --fail-if-warnings "$MASTER_MD" \
     -f markdown \
     -t pdf \
     --pdf-engine="$engine" \
@@ -1017,6 +1019,10 @@ build_pdf() {
     --variable colorlinks=true \
     --variable linkcolor=blue \
     --variable documentclass=report \
+    --variable mainfont="DejaVu Sans" \
+    --variable sansfont="DejaVu Sans" \
+    --variable monofont="DejaVu Sans Mono" \
+    --variable monofontoptions="Scale=0.8" \
     --variable title-meta="$TITLE" \
     --variable author-meta="Sebastien Rousseau" \
     --variable subject-meta="$SUBTITLE" \
@@ -1026,8 +1032,8 @@ build_pdf() {
     --metadata author="Sebastien Rousseau" \
     --metadata date="$BUILD_DATE — v$VERSION" \
     --metadata lang="en" \
-    -o "$out" 2>/dev/null || warn "PDF build failed — continuing"
-  [[ -f "$out" ]] && log "  → dotfiles.pdf ($(human_size "$(file_size "$out")"))"
+    -o "$out"
+  log "  → dotfiles.pdf ($(human_size "$(file_size "$out")"))"
 }
 
 # -----------------------------------------------------------------------------
@@ -1037,7 +1043,7 @@ build_pdf() {
 build_text() {
   local out="$BUILD_DIR/dotfiles.txt"
   log "building ASCII text"
-  pandoc "$MASTER_MD" \
+  pandoc --fail-if-warnings "$MASTER_MD" \
     -f markdown \
     -t plain \
     --toc \

@@ -3,7 +3,7 @@
 # Copyright (c) 2015-2026 Sebastien Rousseau
 """Run one ssg build with its warnings denied.
 
-Usage: ssg-build.py SSG CONFIG OUTPUT_DIR
+Usage: ssg-build.py SSG WORK_DIR   (reads WORK_DIR/ssg.toml, output in WORK_DIR/out)
 
 ssg prints its warnings only with --verbose and exits 0 whatever it found.
 This runs the build verbosely, fails on any warning that is not listed in
@@ -59,12 +59,12 @@ def findings(report: Path) -> list[str]:
 
 
 def main(argv: list[str]) -> int:
-    if len(argv) != 3:
+    if len(argv) != 2:
         print(__doc__, file=sys.stderr)
         return 64
-    ssg, config, out = argv
+    ssg, work = argv[0], Path(argv[1])
     run = subprocess.run(
-        [ssg, "build", "-f", config, "--verbose"],
+        [ssg, "build", "-f", str(work / "ssg.toml"), "--verbose"],
         stdout=subprocess.PIPE, stderr=subprocess.STDOUT, encoding="utf-8", errors="replace", check=False,
     )
     if run.returncode:
@@ -72,7 +72,7 @@ def main(argv: list[str]) -> int:
         return run.returncode
     warnings = [m.group(1) for m in map(WARNING.match, run.stdout.splitlines()) if m]
     problems = unexpected(warnings, FALSE_WARNINGS)
-    problems += unexpected(findings(Path(out) / "quality-gate-report.json"), FALSE_FINDINGS)
+    problems += unexpected(findings(work / "out/quality-gate-report.json"), FALSE_FINDINGS)
     for p in problems:
         print(f"ssg-build: warning: {p}", file=sys.stderr)
     return 1 if problems else 0

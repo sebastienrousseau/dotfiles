@@ -33,6 +33,7 @@ This file documents all notable changes to this project. The format follows [Kee
 - A setup no longer removes Homebrew's rustup while Homebrew is working, which could make every remaining formula fail, or before the new rustup is in place.
 - Antigravity installs again: its installer changed, and the new one is reviewed and pinned.
 - On macOS, `dot config apply`, `dot doctor fix` and the cache warm-up work again after a run that was killed. Its lock stayed, and every later run said "Already running" and changed nothing.
+- The PDF manual shows its diagrams, ticks and warning signs again: its font did not have them, and the build hid the error.
 - The mise command in the install guide follows each release.
 
 ### Removed

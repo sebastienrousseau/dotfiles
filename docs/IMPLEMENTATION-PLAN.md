@@ -436,7 +436,7 @@ Line numbers are at `d4a77537` unless marked. F1 to F81 come from plan 4.5 (2026
 | F14 | Medium | Identity and README | PowerShell floor undecided; floors not run in CI | #1150 closed unmerged; `docs/MINIMUM-TOOLCHAIN.md` | Claimed | P1.8 |
 | F15 | Medium | Documentation | No API reference for the shell SDK, Go modules or schemas | `docs/manual/command-index.md` is the link target | Claimed | P1.39 |
 | F16 | Low | Documentation | Migration guides missing for home-manager, Omarchy, oh-my-zsh and Prezto, mackup | Plan 3, 2026-11-25 | Claimed | P1.40 |
-| F17 | Medium | Documentation | Docs build does not deny warnings; ssg 0.0.76 raises three false warnings | Plan status 2026-11-29; ssg issue prepared, not filed | Claimed | P1.41 |
+| F17 | Medium | Documentation | Docs build does not deny warnings; ssg 0.0.76 raises three false warnings | Plan status 2026-11-29; ssg issue prepared, not filed | Claimed | P1.41 (Done) |
 | F18 | High | Build and Install UX | 18 man pages were tracked, not generated | `git ls-files '*.1' \| wc -l` = 0 on 2026-12-09 | Verified | P1.1 (Done) |
 | F19 | Medium | Build and Install UX | Completion files were tracked | 0 tracked since v0.2.562 | Claimed | P1.2 (Done) |
 | F20 | Medium | Build and Install UX | Go helpers are compiled from source at apply time on every machine | `run_onchange_24` to `27`; `defaults/dot_local/share/{dot-ui,dot-ai-tui,dot-mcp,dot-policy}` | Read | P1.16 |
@@ -573,7 +573,7 @@ Every item is marked Kept, Modified, Added or Cut against plan 4.5 (2026-12-07).
 | P1.38 README to 450 lines (WP-R1.1) | Kept | Done | Move long sections into the manual; correct gateway claims (F66) | **Done (v0.2.570)** |
 | P1.39 API reference (WP-R2.4) | Kept | Done | Generated `docs/reference/API.md` checked by `tools/docs/gen_api_reference.py --check` | **Done (v0.2.571)** |
 | P1.40 Migration guides for every competitor (WP-R2.5) | Kept | Done | home-manager, Omarchy, oh-my-zsh and Prezto, mackup, each with a runnable block | **Done (v0.2.571)** |
-| P1.41 Docs build with warnings denied (WP-R2.6) | Kept | Blocked | `pages.yml` and `manual-publish.yml` fail on any warning | A broken anchor fails the build. Blocked on an ssg release |
+| P1.41 Docs build with warnings denied (WP-R2.6) | Kept | Done | `pages.yml` and `manual-publish.yml` fail on any warning | **Done (v0.2.577):** `tools/docs/ssg-build.py` fails the site on any ssg warning that is not a named false one, `pandoc --fail-if-warnings` fails the manual, and a broken link or anchor already did. It found an empty link and a PDF whose diagrams and ticks were blank |
 | P1.42 Scorecard to the one-maintainer maximum (WP-S7.4) | Kept | Partial | Ruleset requiring PRs, checks, signed commits, linear history; CII passing; ceiling in `SECURITY.md` | SAST, Pinned-Dependencies and CII at maximum. **Partial:** CodeQL and pins done |
 | P1.43 KEYS.asc and WKD kept current (WP-S7.7) | Kept | Done | `verify-gpg-wkd.yml` fails on expiry within 60 days or WKD drift | **Done (v0.2.570)** |
 | P1.44 Disclosure runbook kept honest (WP-S7.8) | Kept | Done | Triage budget for AI-found reports; the CRA line | **Done (v0.2.570)** |
@@ -1108,7 +1108,7 @@ dot cli verify <plugin>
 #### P1.41. Docs Build With Warnings Denied (WP-R2.6)
 
 - **Problem:** F17: ssg 0.0.76 raises three false warnings; an issue is prepared for the owner to file.
-- **Change:** `pages.yml` and `manual-publish.yml` fail on any warning once ssg is fixed.
+- **Change:** `pages.yml` and `manual-publish.yml` fail on any warning; ssg's false ones are named in `tools/docs/ssg-build.py` with the reason.
 - **Files:** `.github/workflows/pages.yml`, `manual-publish.yml`.
 - **Interface:** none.
 - **Test first:** a doc with a broken anchor builds today.
@@ -1116,7 +1116,7 @@ dot cli verify <plugin>
 - **Gate:** the manual build.
 - **Breaking:** none.
 - **Rollback:** allow warnings again.
-- **Effort:** S · **Depends on:** an ssg release · **Owner:** Sebastien Rousseau
+- **Effort:** S · **Depends on:** none · **Owner:** Sebastien Rousseau
 
 #### P1.42. Scorecard to the One-Maintainer Maximum (WP-S7.4)
 
