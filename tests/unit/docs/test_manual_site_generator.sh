@@ -55,6 +55,13 @@ cat >"$m/01-concepts/01-a.md" <<'MD'
 ## Usage
 
 [outside](../../../../../../../../elsewhere.md) and [repo file](../../../README.md)
+and [a link that
+wraps](../../../WRAPPED.md) here
+
+```sh
+echo "[not a
+link](../../../FENCED.md)"
+```
 
 ## Usage
 
@@ -72,6 +79,9 @@ test_start "manual_gen_outside_link_left_alone"
 assert_file_contains "$page" '(../../../../../../../../elsewhere.md)' "a link outside the repo is not rewritten"
 test_start "manual_gen_repo_link_points_at_github"
 assert_file_contains "$page" '/blob/main/README.md' "a repo file outside the manual links to GitHub"
+test_start "manual_gen_wrapped_link_points_at_github"
+assert_file_contains "$page" '/blob/main/WRAPPED.md) here' "a link whose text wraps is rewritten"
+assert_file_contains "$page" 'link](../../../FENCED.md)' "but not one inside a code block"
 test_start "manual_gen_date_falls_back_outside_git"
 assert_file_contains "$page" "date: \"$(date +%Y-%m-%d)\"" "no git history falls back to today"
 

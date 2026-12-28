@@ -211,12 +211,19 @@ def rewrite_links(
             url += "#" + frag
         return f"[{label}]({url}{title})"
 
-    out, fenced = [], False
-    for line in page.body.splitlines():
-        if FENCE.match(line.strip()):
-            fenced = not fenced
-        out.append(line if fenced else MD_LINK.sub(repl, line))
-    return "\n".join(out) + "\n"
+    # A link's text may wrap, so a paragraph is rewritten as a whole.
+    out, paragraph, fenced = [], [], False
+    for line in [*page.body.splitlines(), ""]:
+        fence = FENCE.match(line.strip())
+        if not (fenced or fence) and line.strip():
+            paragraph.append(line)
+            continue
+        if paragraph:
+            out.append(MD_LINK.sub(repl, "\n".join(paragraph)))
+            paragraph = []
+        fenced = fenced != bool(fence)
+        out.append(line)
+    return "\n".join(out[:-1]) + "\n"
 
 
 # ── HTML fragments carried in front matter ───────────────────────────────
