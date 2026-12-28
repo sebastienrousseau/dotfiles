@@ -276,7 +276,7 @@ test_fm_secrets_load() {
   fm_run_bin "$repo/bin/dot" secret export ai
   fm_expect_rc 0
   test_start "fm_secrets_load_posix_exports_the_bucket"
-  fm_expect_out "export FM_DEMO_KEY=fm-demo-value"
+  fm_expect_out "export FM_DEMO_KEY='fm-demo-value'"
 }
 
 test_fm_secrets_load_fish() {

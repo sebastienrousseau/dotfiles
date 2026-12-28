@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: Apache-2.0 OR MIT
 # Copyright (c) 2015-2026 Sebastien Rousseau
+# test-needs: go
 # shellcheck disable=SC1090,SC1091,SC2317,SC2329
 # proofs/Dotfiles/Policy.lean (with Glob.lean and Segments.lean) says what an
 # AI agent may do under a policy. Here dot-policy, built from the source the
