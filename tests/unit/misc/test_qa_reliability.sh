@@ -13,6 +13,7 @@ set -uo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="${REPO_ROOT:-$(cd "$SCRIPT_DIR/../../.." && pwd)}"
 source "$SCRIPT_DIR/../../framework/assertions.sh"
+source "$SCRIPT_DIR/../../framework/fake_root.sh"
 
 audit_script="$REPO_ROOT/scripts/qa/reliability-audit.sh"
 examples_script="$REPO_ROOT/scripts/qa/validate-examples.sh"
@@ -74,11 +75,13 @@ _qa_run() {
 # reliability-audit.sh
 # ═══════════════════════════════════════════════════════════════
 
+# The audit itself runs, led to the fixture by fake_root.sh. The time limit
+# is for the day it no longer is: it would then run this whole suite.
 _qa_audit_repo() {
   local dir
   dir="$(_qa_fixture)"
   mkdir -p "$dir/scripts/qa" "$dir/tests/framework"
-  cp "$audit_script" "$dir/scripts/qa/reliability-audit.sh"
+  fake_root_init "$REPO_ROOT" "$dir" "$dir.stubs"
   cat >"$dir/tests/framework/test_runner.sh" <<'EOF'
 #!/usr/bin/env bash
 set -euo pipefail
@@ -104,7 +107,7 @@ _qa_audit() {
   QA_OUT="$(
     unset MIN_COVERAGE
     export LOG_FILE="$dir/run.log" FAKE_UNAME="${FAKE_UNAME:-Linux}"
-    PATH="$_qa_bin:$PATH" bash "$dir/scripts/qa/reliability-audit.sh" "$@" 2>&1
+    PATH="$dir.stubs:$_qa_bin:$PATH" run_with_timeout 60 bash "$audit_script" "$@" 2>&1
   )"
   QA_RC=$?
   QA_LOG="$(<"$dir/run.log")"
@@ -145,7 +148,7 @@ test_start "qa_reliability_min_coverage_forwarded"
 : >"$fx/run.log"
 QA_LOG="$(
   export LOG_FILE="$fx/run.log" FAKE_UNAME=Linux MIN_COVERAGE=87
-  PATH="$_qa_bin:$PATH" bash "$fx/scripts/qa/reliability-audit.sh" --quick >/dev/null 2>&1
+  PATH="$fx.stubs:$_qa_bin:$PATH" run_with_timeout 60 bash "$audit_script" --quick >/dev/null 2>&1
   printf '%s' "$(<"$fx/run.log")"
 )"
 assert_contains "module_coverage:87" "$QA_LOG" "MIN_COVERAGE reaches the module-coverage gate"
@@ -171,6 +174,10 @@ assert_equals "fail|yes|" "$([[ $QA_RC -ne 0 ]] && echo fail)|$([[ "$QA_OUT" == 
 test_start "qa_reliability_platform_macos"
 FAKE_UNAME=Darwin _qa_audit "$fx" --quick
 assert_contains "Platform: macOS" "$QA_OUT" "Darwin reports macOS"
+
+test_start "qa_reliability_platform_unknown"
+FAKE_UNAME=Plan9 _qa_audit "$fx" --quick
+assert_contains "Platform: Unknown" "$QA_OUT" "any other system is not guessed at"
 
 test_start "qa_reliability_platform_linux"
 FAKE_PROC_VERSION="$_qa_tmp/proc-version-linux" FAKE_UNAME=Linux _qa_audit "$fx" --quick
