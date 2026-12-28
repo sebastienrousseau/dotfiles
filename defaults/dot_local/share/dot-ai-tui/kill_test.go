@@ -5,6 +5,7 @@ package main
 import (
 	"errors"
 	"os"
+	"os/exec"
 	"strings"
 	"testing"
 	"time"
@@ -139,5 +140,23 @@ func TestDefaultProcIdentityReadsThisProcess(t *testing.T) {
 	}
 	if procIdentity(0) != "" || procIdentity(-1) != "" {
 		t.Fatal("PID 0 (the process group) and negative PIDs must yield no identity")
+	}
+}
+
+// The real killProcess asks the process to end, and reports one that is gone.
+func TestKillProcessEndsAProcess(t *testing.T) {
+	cmd := exec.Command("sleep", "60")
+	if err := cmd.Start(); err != nil {
+		t.Skipf("no sleep command: %v", err)
+	}
+	if err := killProcess(cmd.Process.Pid); err != nil {
+		t.Fatalf("killProcess: %v", err)
+	}
+	err := cmd.Wait()
+	if err == nil || !strings.Contains(err.Error(), "terminated") {
+		t.Fatalf("sleep ended with %v, want SIGTERM", err)
+	}
+	if err := killProcess(cmd.Process.Pid); err == nil {
+		t.Fatal("no error for a process that has ended")
 	}
 }
