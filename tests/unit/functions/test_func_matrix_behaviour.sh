@@ -32,7 +32,7 @@ run_matrix() {
   local sh="$1" mode="$2"
   shift 2
   # shellcheck disable=SC2016
-  env -i PATH="$SANDBOX/$mode" COLUMNS=80 LINES=24 LC_ALL=C SLEPT="$SANDBOX/slept" \
+  env -i PATH="$SANDBOX/$mode" COLUMNS=80 LINES=24 LC_ALL=C SLEPT="${SLEPT:-$SANDBOX/slept}" \
     "$(command -v timeout)" 5 "$(command -v "$sh")" -c '. "$1"; shift; matrix "$@"; echo "rc=$?"' _ "$MATRIX" "$@" 2>/dev/null
 }
 
@@ -82,10 +82,10 @@ stub fallback awk 'printf "24 80 5 3\n24 80 9 3\n" | /usr/bin/awk "$@"; exit 0'
 test_start "fallback_speed"
 speeds=""
 for flag in "" --slow --fast; do
-  : >"$SANDBOX/slept"
+  # A file for each run: the one before may still be on its last pause.
   # shellcheck disable=SC2086
-  run_matrix bash fallback $flag >/dev/null
-  speeds+="$(head -n 1 "$SANDBOX/slept") "
+  SLEPT="$SANDBOX/slept$flag" run_matrix bash fallback $flag >/dev/null
+  speeds+="$(head -n 1 "$SANDBOX/slept$flag") "
 done
 assert_equals "0.04 0.08 0.02 " "$speeds" "the pause follows the speed"
 

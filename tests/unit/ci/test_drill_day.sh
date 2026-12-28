@@ -35,7 +35,8 @@ day() {
   shift
   mkdir -p "$home"
   RC=0
-  OUT="$(env -u GITHUB_ACTIONS -u DRILL_DISPOSABLE HOME="$home" "$@" \
+  # COV_ROOT: the copy counts as the script itself when coverage is measured.
+  OUT="$(env -u GITHUB_ACTIONS -u DRILL_DISPOSABLE HOME="$home" COV_ROOT="$FAKE" "$@" \
     bash "$FAKE/tools/ci/drill-day.sh" </dev/null 2>&1)" || RC=$?
 }
 

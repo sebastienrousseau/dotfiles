@@ -82,10 +82,10 @@ assert_contains "sudo -v" "$(calls)" "sudo -v caches the credentials"
 
 # ── consent ─────────────────────────────────────────────────────────────
 test_start "consent_without_a_package_manager_leaves_it_empty"
-assert_equals "[]" "$(run '_dot_upgrade_consent_system; echo "[$DOT_UPGRADE_SYSTEM]"')" "nothing to upgrade"
+assert_equals "0[]" "$(run '_dot_upgrade_consent_system; echo "$?[$DOT_UPGRADE_SYSTEM]"')" "nothing to upgrade, and no failure"
 
 test_start "consent_declined_leaves_it_empty"
-assert_equals "[]" "$(PM=apt-get ANSWER=1 run '_dot_upgrade_consent_system; echo "[$DOT_UPGRADE_SYSTEM]"')" "no means no"
+assert_equals "0[]" "$(PM=apt-get ANSWER=1 run '_dot_upgrade_consent_system; echo "$?[$DOT_UPGRADE_SYSTEM]"')" "no means no, and is no failure"
 
 test_start "consent_with_sudo_records_the_manager"
 assert_equals "[apt-get]" "$(PM=apt-get SUDO_CACHED=1 run '_dot_upgrade_consent_system; echo "[$DOT_UPGRADE_SYSTEM]"')" "yes and sudo"

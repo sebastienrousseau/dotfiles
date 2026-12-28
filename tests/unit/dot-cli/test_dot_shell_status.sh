@@ -20,6 +20,8 @@ assert_equals "valid" "$(sandbox_valid shell-status.v1.schema.json)" "valid"
 assert_equals "null null 0" "$(field '"\(.version) \(.startup_ms) \(.caches | length)"')" "nothing is made up"
 sandbox_dot shell status
 assert_contains "not measured yet" "$OUT" "it says how to measure"
+assert_contains "the next shell writes them" "$OUT" "and when there will be caches"
+assert_not_contains "the oldest" "$OUT" "which have no age yet"
 
 test_start "a_shell_in_use"
 sandbox_stub zsh <<'EOF'
@@ -37,6 +39,9 @@ assert_equals "valid" "$(sandbox_valid shell-status.v1.schema.json)" "valid"
 assert_equals "5.9.3 41.5 2026-01-02T00:00:00Z" "$(field '"\(.version) \(.startup_ms) \(.startup_measured)"')" "the newest measurement"
 assert_equals "zsh:2:true nushell:1:false" "$(field '[.caches[] | "\(.shell):\(.files):\(.oldest_days > 1000)"] | join(" ")')" \
   "init caches only, with the oldest one's age"
+sandbox_dot shell status
+assert_equals "2" "$(grep -c "the oldest" <<<"$OUT")" "a line for each shell's caches"
+assert_not_contains "the next shell writes them" "$OUT" "and none says there are no caches"
 
 test_start "a_shell_that_does_not_answer"
 sandbox_stub zsh <<'EOF'

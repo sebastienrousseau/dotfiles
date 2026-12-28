@@ -101,7 +101,8 @@ the background.
   link and taking it is one step.
 - **Rollback:** full disks, directories that cannot be written and directories
   that are links. The order of the journal's writes is tested by killing the
-  real program, in `test_generations_crash.sh`.
+  real program, in `test_generations_crash.sh` and
+  `test_generations_crash_rollback.sh`.
 - **Policy:** the guard's own list is a yes or no from outside. A missing
   policy file allows on purpose, and only that list then applies.
 - **Sandbox:** what is asked of bubblewrap is proved; that it and the kernel

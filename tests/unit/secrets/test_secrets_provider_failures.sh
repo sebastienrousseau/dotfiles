@@ -67,5 +67,12 @@ provider "$PATH" dot_secrets_bucket_keys "$WORK/no-such.toml" ai
 assert_equals "1" "$?" "a missing data file is an error"
 assert_equals "" "$(cat "$WORK/err")" "and nothing reaches stderr"
 
+test_start "a_name_is_needed"
+printf 'ai = ["A"]\n' >"$WORK/data.toml"
+provider "$PATH" dot_secrets_bucket_keys "$WORK/data.toml" ""
+assert_equals "1:" "$?:$(cat "$WORK/out")" "no bucket named"
+provider "$PATH" dot_secrets_index_add ""
+assert_equals "1" "$?" "no secret named"
+
 echo ""
 echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"

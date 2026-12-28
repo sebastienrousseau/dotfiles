@@ -169,6 +169,7 @@ assert_empty "$out" "silent without DOTFILES_JSON_LOG"
 
 test_start "metrics_and_summary"
 out="$(lib "$WORK/fresh" 'dot_metrics_summary')"
+assert_equals "0" "$?" "no metrics is no failure"
 assert_contains "No metrics collected yet." "$out" "empty metrics state"
 lib "$S" 'dot_metric startup 142; dot_metric size 3 kb' >/dev/null
 out="$(lib "$S" 'dot_metrics_summary 1')"

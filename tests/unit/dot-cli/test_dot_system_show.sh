@@ -61,6 +61,13 @@ assert_equals "valid" "$(sandbox_valid system-host.v1.schema.json)" "valid"
 assert_equals "macOS 26.1/Mac16,1/Apple M4/10/17179869184/true" \
   "$(field '[.os, .model, .cpu, .cores, .memory_bytes, (.uptime_seconds >= 7200 and .uptime_seconds < 7300)] | map(tostring) | join("/")')" "each from its tool"
 
+test_start "a_number_that_is_none"
+sandbox_stub sysctl <<'EOF'
+[ "$2" != hw.ncpu ] || echo "about 10"
+EOF
+sandbox_dot system show --json
+assert_equals "null" "$(field .cores)" "null, whatever it ends in"
+
 setting() { field ".settings[] | select(.name == \"$1\") | \"\(.now) \(.wanted) \(.status)\""; }
 test_start "settings_linux"
 platform linux
@@ -73,6 +80,15 @@ assert_equals "0" "$RC" "exit 0"
 assert_equals "valid" "$(sandbox_valid system-settings.v1.schema.json)" "valid"
 assert_equals "10 10 applied|99 15 differs|4096 87380 16777216 4096 87380 16777216 applied|null 2097152 unknown" \
   "$(setting vm.swappiness)|$(setting vm.dirty_ratio)|$(setting net.ipv4.tcp_rmem)|$(setting fs.file-max)" "applied, differs and unknown"
+sandbox_dot system settings show
+assert_contains "laptop profile" "$OUT" "as text, for the profile"
+assert_contains "99; apply sets 15" "$OUT" "what differs, and what apply would set"
+assert_contains "unknown; apply sets 2097152" "$OUT" "what could not be read"
+sandbox_dot system settings show extra
+assert_equals "64" "$RC" "an argument it does not take"
+platform bsd
+sandbox_dot system settings show
+assert_equals "1" "$RC" "a system dot sets nothing on"
 platform linux DOTFILES_PROFILE=server
 sandbox_dot system settings show --json
 assert_equals "10 1 differs" "$(setting vm.swappiness)" "the server profile wants another value"

@@ -234,7 +234,11 @@ fi
 # Test: dot config add with no args shows usage
 test_start "dot_cli_add_no_args"
 set +e
-output=$(CHEZMOI_SOURCE_DIR="$REPO_ROOT" bash "$DOT_CLI" config add 2>&1)
+# chezmoi only has to be there: this is refused before it is asked anything.
+mkdir "$XDG_STATE_HOME/stubs"
+printf '#!/bin/sh\nexit 1\n' >"$XDG_STATE_HOME/stubs/chezmoi"
+chmod +x "$XDG_STATE_HOME/stubs/chezmoi"
+output=$(PATH="$XDG_STATE_HOME/stubs:$PATH" CHEZMOI_SOURCE_DIR="$REPO_ROOT" bash "$DOT_CLI" config add 2>&1)
 ec=$?
 set -e
 if [[ "$output" == *"usage: dot config add"* ]] && [[ $ec -eq 64 ]]; then

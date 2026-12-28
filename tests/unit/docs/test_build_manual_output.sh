@@ -17,6 +17,8 @@ trap 'rm -rf "$WORK"' EXIT
 R="$WORK/repo"
 mkdir -p "$R/tools" "$R/defaults" "$R/docs/manual/01-concepts" "$WORK/bin"
 cp -R "$REPO_ROOT/tools/docs" "$R/tools/docs"
+# The copy counts as the scripts themselves when coverage is measured.
+[[ -z "${COV_ROOT:-}" ]] || export COV_ROOT="$R"
 printf 'dotfiles_version = "9.8.7"\n' >"$R/defaults/.chezmoidata.toml"
 printf '# Welcome\n\nHello there.\n' >"$R/docs/manual/00-introduction.md"
 printf '# Ideas\n\nFirst words.\n\n## Beta idea\n\nAbout beta.\n\n### Detail\n\nMore.\n\n## Alpha idea\n' \

@@ -64,12 +64,14 @@ metric "$(days_ago 2)" shell broken fast ms
 record "$(days_ago 3)" config info apply_start ""
 record "$(days_ago 2)" config error apply_start ""
 record "$(days_ago 8)" config info apply_start ""
+for n in 1 2 3; do record "$(days_ago 1)" doctor info rollback_end ""; done
+for n in 1 2 3 4; do record "$(days_ago 1)" doctor info heal_complete ""; done
 sandbox_dot doctor report show --json
 assert_equals "valid" "$(sandbox_valid doctor-report.v1.schema.json)" "valid"
 assert_equals "health_score 82 91 2|shell_startup_mean 41.5 41.5 1" \
   "$(jq -r '[.metrics[] | "\(.name) \(.first) \(.last) \(.runs)"] | join("|")' <<<"$OUT")" \
   "first and last of the week, oldest record and a value that is no number left out"
-assert_equals "2 1" "$(jq -r '"\(.events.applies) \(.events.errors)"' <<<"$OUT")" "applies and errors of the week"
+assert_equals "2 3 4 1" "$(jq -r '.events | "\(.applies) \(.rollbacks) \(.repairs) \(.errors)"' <<<"$OUT")" "applies, rollbacks, repairs and errors of the week"
 sandbox_dot doctor report
 assert_equals "0" "$RC" "the object alone shows it"
 assert_contains "health_score" "$OUT" "as a table"

@@ -5,7 +5,7 @@
 # lib/dot/generations.sh through the two programs that use it: what
 # chezmoi-apply.sh saves, rollback.sh puts back exactly (content, mode,
 # symlinks, created files gone), or refuses with nothing changed.
-# test_generations_crash.sh kills both half way.
+# test_generations_crash*.sh kill both half way.
 set -uo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"

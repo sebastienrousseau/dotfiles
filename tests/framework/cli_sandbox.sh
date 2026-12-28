@@ -16,10 +16,18 @@
 
 : "${REPO_ROOT:?source cli_sandbox.sh with REPO_ROOT set}"
 
-WORK="$(mktemp -d "${TMPDIR:-/tmp}/dot-sandbox.XXXXXX")"
+# cd: macOS's TMPDIR ends in a slash, and a program that asks where it is
+# answers with one slash.
+WORK="$(cd "$(mktemp -d "${TMPDIR:-/tmp}/dot-sandbox.XXXXXX")" && pwd)"
 trap 'rm -rf "${WORK:?}"' EXIT
 SANDBOX_HOME="$WORK/home" STUBS="$WORK/stubs"
 SANDBOX_ENV=()
+# The coverage runner's tracing, when it is on: env -i would drop it.
+COV_ENV=()
+for _name in BASH_ENV PS4 COV_TRACE_FILE COV_ROOT; do
+  [[ -z "${!_name:-}" ]] || COV_ENV+=("$_name=${!_name}")
+done
+unset _name
 mkdir -p "$SANDBOX_HOME" "$STUBS" "$WORK/base" "$WORK/runtime"
 
 # What the scripts themselves are written with; everything else is a stub.
@@ -49,7 +57,7 @@ sandbox_dot() {
     XDG_DATA_HOME="$SANDBOX_HOME/.local/share" XDG_STATE_HOME="$SANDBOX_HOME/.local/state" \
     XDG_CACHE_HOME="$SANDBOX_HOME/.cache" XDG_RUNTIME_DIR="$WORK/runtime" WORK="$WORK" \
     PATH="$STUBS:$WORK/base" NO_COLOR=1 TERM=dumb TMPDIR="$WORK" USER=tester \
-    ${SANDBOX_ENV[@]+"${SANDBOX_ENV[@]}"} \
+    ${COV_ENV[@]+"${COV_ENV[@]}"} ${SANDBOX_ENV[@]+"${SANDBOX_ENV[@]}"} \
     "$BASH" "$REPO_ROOT/bin/dot" "$@" 2>"$WORK/err" </dev/null)" || RC=$?
   ERR="$(cat "$WORK/err")"
 }

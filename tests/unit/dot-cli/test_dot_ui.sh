@@ -14,7 +14,7 @@ source "$SCRIPT_DIR/../../framework/cli_sandbox.sh"
 # fed TEXT ARGS...: `dot ui ARGS` with TEXT on stdin.
 fed() {
   RC=0
-  OUT="$(printf '%s' "$1" | env -i HOME="$SANDBOX_HOME" PATH="$STUBS:$WORK/base" NO_COLOR=1 TERM=dumb TMPDIR="$WORK" \
+  OUT="$(printf '%s' "$1" | env -i HOME="$SANDBOX_HOME" PATH="$STUBS:$WORK/base" NO_COLOR=1 TERM=dumb TMPDIR="$WORK" ${COV_ENV[@]+"${COV_ENV[@]}"} \
     "$BASH" "$REPO_ROOT/bin/dot" ui "${@:2}" 2>"$WORK/err")" || RC=$?
   ERR="$(cat "$WORK/err")"
 }
@@ -59,7 +59,7 @@ echo "$*" >"$WORK/args"
 sed -n 2p
 EOF
 RC=0
-OUT="$(printf 'one\ntwo words\n' | env -i WORK="$WORK" HOME="$SANDBOX_HOME" PATH="$STUBS:$WORK/base" TERM=xterm TMPDIR="$WORK" \
+OUT="$(printf 'one\ntwo words\n' | env -i WORK="$WORK" HOME="$SANDBOX_HOME" PATH="$STUBS:$WORK/base" TERM=xterm TMPDIR="$WORK" ${COV_ENV[@]+"${COV_ENV[@]}"} \
   "$BASH" "$REPO_ROOT/bin/dot" ui select --header "Which one?" --prompt pick 2>/dev/null)" || RC=$?
 assert_equals "0:two words" "$RC:$OUT" "the picked line"
 assert_equals "pick --header Which one? --prompt pick" "$(cat "$WORK/args")" "the texts reach the picker"

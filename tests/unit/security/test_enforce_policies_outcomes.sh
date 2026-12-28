@@ -163,6 +163,8 @@ chmod 755 "$FIX"/many/*/credentials.json
 git -C "$FIX" add -f many
 policies "$ALL"
 assert_equals "1" "$RC" "exits 1"
+assert_not_contains "Potential secrets" "$OUT" "the secret scan has no part in this"
+assert_not_contains "Credential pattern" "$OUT" "nor have its patterns"
 assert_contains "- ❌ Sensitive files detection (256 violation(s))" "$REPORT" "sensitive files"
 assert_contains "- ❌ File permissions validation (256 violation(s))" "$REPORT" "executable text files"
 assert_contains "**Total Violations:** 512" "$REPORT" "and their sum"
