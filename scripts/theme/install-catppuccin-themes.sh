@@ -139,14 +139,21 @@ install_catppuccin_cursors() {
 
   cd catppuccin-cursors || return 1
 
-  # Install cursor themes for each variant
-  for variant in Catppuccin-Latte-* Catppuccin-Frappe-* Catppuccin-Macchiato-* Catppuccin-Mocha-*; do
-    if [ -d "cursors/$variant" ]; then
-      log "Installing cursor theme $variant..."
-      cp -R "cursors/$variant" "$ICON_DIR/"
-      success "Installed cursor theme $variant"
+  # Built themes can be in the root or under cursors/. The default branch
+  # holds only their sources (2026-12); built ones are release downloads.
+  local theme found=0
+  for theme in {,cursors/}Catppuccin-{Latte,Frappe,Macchiato,Mocha}-*; do
+    if [ -d "$theme" ]; then
+      log "Installing cursor theme ${theme##*/}..."
+      cp -R "$theme" "$ICON_DIR/"
+      success "Installed cursor theme ${theme##*/}"
+      found=1
     fi
   done
+  if [ "$found" -eq 0 ]; then
+    warn "No built cursor themes in the repository."
+    warn "Download one from https://github.com/catppuccin/cursors/releases and extract it to $ICON_DIR"
+  fi
 }
 
 # Function to install GNOME Shell themes

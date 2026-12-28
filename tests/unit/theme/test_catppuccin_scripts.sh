@@ -114,6 +114,25 @@ assert_equals 0 "$RC" "exit status"
 assert_dir_exists "$H/.icons/Catppuccin-Mocha-Blue" "the cursor theme is installed"
 assert_dir_not_exists "$H/.themes/Catppuccin-Mocha" "and nothing else"
 
+test_start "install_cursors_from_either_folder_of_the_repository"
+for layout in . cursors; do
+  reset
+  stub git "mkdir -p \"\$3/$layout/Catppuccin-Mocha-Blue\""
+  run "$INSTALL" cursors
+  assert_equals 0 "$RC" "$layout: exit status"
+  assert_dir_exists "$H/.icons/Catppuccin-Mocha-Blue" "$layout: the cursor theme is installed"
+done
+
+# What catppuccin/cursors holds today: sources, no built theme.
+test_start "install_cursors_says_when_the_repository_has_none"
+reset
+# shellcheck disable=SC2016 # the stub's own argument
+stub git 'mkdir -p "$3/src/svgs"'
+run "$INSTALL" cursors
+assert_equals 0 "$RC" "exit status"
+assert_contains "https://github.com/catppuccin/cursors/releases" "$OUT" "it says where built themes are"
+assert_equals "" "$(ls "$H/.icons")" "nothing is installed"
+
 test_start "install_refresh_downloads_nothing"
 reset
 run "$INSTALL" refresh
