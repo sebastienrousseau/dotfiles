@@ -26,8 +26,12 @@ default = "list"
 [[commands]]
 verb = "status"
 effect = "read"
-planned = true
-summary = "Shell, startup time and cache state"
+output = "shell/status.v1"
+summary = "Login shell, last measured startup, init caches"
+
+[[commands.flags]]
+long = "json"
+summary = "Print the result as JSON with a versioned schema"
 
 [[commands]]
 verb = "update"
