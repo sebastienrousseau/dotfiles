@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"io"
+	"slices"
 	"strings"
 	"testing"
 )
@@ -20,19 +21,39 @@ type errReader struct{ err error }
 
 func (r errReader) Read([]byte) (int, error) { return 0, r.err }
 
-// TestDecodeRequest covers envelope validation: what is accepted, and which
-// JSON-RPC code each rejection maps to.
+// TestDecodeRequest covers the envelopes that are accepted, and which of them
+// are notifications.
 func TestDecodeRequest(t *testing.T) {
-	tests := []struct {
+	for _, tc := range []struct {
 		name     string
 		frame    string
-		wantCode int
 		wantNote bool // expect a notification (no id)
 	}{
 		{name: "request", frame: `{"jsonrpc":"2.0","id":1,"method":"ping"}`},
 		{name: "string id", frame: `{"jsonrpc":"2.0","id":"a","method":"ping"}`},
 		{name: "null id is a notification", frame: `{"jsonrpc":"2.0","id":null,"method":"ping"}`, wantNote: true},
 		{name: "no id is a notification", frame: `{"jsonrpc":"2.0","method":"ping"}`, wantNote: true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			req, rerr := decodeRequest([]byte(tc.frame))
+			if rerr != nil {
+				t.Fatalf("unexpected error: %v", rerr)
+			}
+			if got := req.isNotification(); got != tc.wantNote {
+				t.Fatalf("isNotification = %v, want %v", got, tc.wantNote)
+			}
+		})
+	}
+}
+
+// TestDecodeRequestRejections covers envelope validation: which JSON-RPC code
+// each bad frame maps to.
+func TestDecodeRequestRejections(t *testing.T) {
+	for _, tc := range []struct {
+		name     string
+		frame    string
+		wantCode int
+	}{
 		{name: "malformed json", frame: `{`, wantCode: codeParseError},
 		{name: "not an object", frame: `[1,2,3]`, wantCode: codeParseError},
 		{name: "wrong version", frame: `{"jsonrpc":"1.0","id":1,"method":"ping"}`, wantCode: codeInvalidRequest},
@@ -41,24 +62,10 @@ func TestDecodeRequest(t *testing.T) {
 		{name: "object id", frame: `{"jsonrpc":"2.0","id":{"a":1},"method":"ping"}`, wantCode: codeInvalidRequest},
 		{name: "array id", frame: `{"jsonrpc":"2.0","id":[1],"method":"ping"}`, wantCode: codeInvalidRequest},
 		{name: "bool id", frame: `{"jsonrpc":"2.0","id":true,"method":"ping"}`, wantCode: codeInvalidRequest},
-	}
-	for _, tc := range tests {
+	} {
 		t.Run(tc.name, func(t *testing.T) {
-			req, rerr := decodeRequest([]byte(tc.frame))
-			if tc.wantCode != 0 {
-				if rerr == nil {
-					t.Fatalf("expected error code %d, got a valid request", tc.wantCode)
-				}
-				if rerr.Code != tc.wantCode {
-					t.Fatalf("code = %d, want %d (%s)", rerr.Code, tc.wantCode, rerr.Message)
-				}
-				return
-			}
-			if rerr != nil {
-				t.Fatalf("unexpected error: %v", rerr)
-			}
-			if got := req.isNotification(); got != tc.wantNote {
-				t.Fatalf("isNotification = %v, want %v", got, tc.wantNote)
+			if req, rerr := decodeRequest([]byte(tc.frame)); rerr == nil || rerr.Code != tc.wantCode {
+				t.Fatalf("got %+v, %v, want code %d", req, rerr, tc.wantCode)
 			}
 		})
 	}
@@ -82,6 +89,20 @@ func TestRPCErrorImplementsError(t *testing.T) {
 	}
 }
 
+// readFrames reads frames until the reader fails, and returns that error. It
+// stops with a nil error after limit frames.
+func readFrames(fr *frameReader, limit int) ([]string, error) {
+	var got []string
+	for range limit {
+		frame, err := fr.next()
+		if err != nil {
+			return got, err
+		}
+		got = append(got, string(frame))
+	}
+	return got, nil
+}
+
 // TestFrameReader covers framing: blank-line skipping, CRLF, a line longer
 // than the bufio buffer, a trailing fragment with no newline, and EOF.
 func TestFrameReader(t *testing.T) {
@@ -101,25 +122,12 @@ func TestFrameReader(t *testing.T) {
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			fr := newFrameReader(strings.NewReader(tc.input))
-			var got []string
-			for {
-				frame, err := fr.next()
-				if err != nil {
-					if !errors.Is(err, io.EOF) {
-						t.Fatalf("next: %v", err)
-					}
-					break
-				}
-				got = append(got, string(frame))
+			got, err := readFrames(newFrameReader(strings.NewReader(tc.input)), 10)
+			if !errors.Is(err, io.EOF) {
+				t.Fatalf("next: %v", err)
 			}
-			if len(got) != len(tc.want) {
-				t.Fatalf("got %d frames, want %d", len(got), len(tc.want))
-			}
-			for i := range got {
-				if got[i] != tc.want[i] {
-					t.Fatalf("frame %d = %q, want %q", i, got[i], tc.want[i])
-				}
+			if !slices.Equal(got, tc.want) {
+				t.Fatalf("frames = %q, want %q", got, tc.want)
 			}
 		})
 	}
@@ -170,22 +178,12 @@ func TestFrameWriter(t *testing.T) {
 	if err := fw.writeNotification("notifications/message", map[string]any{"level": "info"}); err != nil {
 		t.Fatal(err)
 	}
-	lines := strings.Split(strings.TrimRight(buf.String(), "\n"), "\n")
-	if len(lines) != 3 {
-		t.Fatalf("got %d frames, want 3: %q", len(lines), buf.String())
-	}
-	var res response
-	if err := json.Unmarshal([]byte(lines[0]), &res); err != nil {
-		t.Fatal(err)
-	}
-	if res.JSONRPC != "2.0" || string(res.ID) != "7" {
-		t.Fatalf("result frame = %+v", res)
-	}
-	if !strings.Contains(lines[1], `"id":null`) || !strings.Contains(lines[1], `"code":-32601`) {
-		t.Fatalf("error frame = %s", lines[1])
-	}
-	if strings.Contains(lines[2], `"id"`) {
-		t.Fatalf("notification must carry no id: %s", lines[2])
+	want := `{"jsonrpc":"2.0","id":7,"result":{"ok":true}}
+{"jsonrpc":"2.0","id":null,"error":{"code":-32601,"message":"method not found","data":"nope"}}
+{"jsonrpc":"2.0","method":"notifications/message","params":{"level":"info"}}
+`
+	if got := buf.String(); got != want {
+		t.Fatalf("frames:\n%s\nwant:\n%s", got, want)
 	}
 }
 

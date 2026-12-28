@@ -132,6 +132,73 @@ PY
 test_start "ai_theme_adapter_rejects_concurrent_modification"
 assert_exit_code 0 "python3 '$SANDBOX/test-cas.py' '$ADAPTER' '$cas_file'"
 
+# Every outcome of merging a provider's JSON settings, and what is on disk
+# after it.
+cat >"$SANDBOX/merge.py" <<'PY'
+import importlib.util
+import pathlib
+import sys
+
+spec = importlib.util.spec_from_file_location("adapter", sys.argv[1])
+adapter = sys.modules["adapter"] = importlib.util.module_from_spec(spec)
+sys.dont_write_bytecode = True
+spec.loader.exec_module(adapter)
+home = pathlib.Path(sys.argv[2])
+home.mkdir()
+patch = {"ui": {"theme": "ANSI"}, "é": 1}
+
+
+def case(name, content, **options):
+    path = home / name
+    if content is not None:
+        path.write_bytes(content)
+    result = adapter.merge_json("p", path, patch, **options)
+    left = path.read_text("utf-8", "replace") if path.exists() else "(none)"
+    print(name, result.provider, result.target == str(path), result.status,
+          result.detail or "-", " ".join(left.split()), sep="|")
+    return path
+
+
+case("absent", None)
+case("created", None, create=True)
+case("nested", b'{"b": [1], "ui": {"font": 2, "theme": "x"}}')
+case("replaced", b'{"ui": "plain"}')
+case("same", b'{"\xc3\xa9":1,"ui":{"theme":"ANSI"}}')
+case("list", b"[]")
+case("broken", b"{")
+case("latin", b'{"a": "\xe9"}')
+
+
+def refuse(error):
+    def atomic_text(_path, _content, *, expected_hash):
+        raise error
+    adapter.atomic_text = atomic_text
+
+
+refuse(adapter.ConcurrentModificationError("moved"))
+case("raced", b"{}")
+refuse(PermissionError("no"))
+case("denied", b"{}")
+theme = home / "dotfiles.tmTheme"
+theme.touch()
+config = home / "config.toml"
+config.write_text("")
+print(adapter.set_codex_theme(config, theme))
+PY
+test_start "ai_theme_adapter_names_each_merge_outcome"
+assert_equals 'absent|p|True|not_installed|-|(none)
+created|p|True|updated|-|{ "ui": { "theme": "ANSI" }, "é": 1 }
+nested|p|True|updated|-|{ "b": [ 1 ], "ui": { "font": 2, "theme": "ANSI" }, "é": 1 }
+replaced|p|True|updated|-|{ "ui": { "theme": "ANSI" }, "é": 1 }
+same|p|True|unchanged|-|{"é":1,"ui":{"theme":"ANSI"}}
+list|p|True|invalid_config|root must be an object|[]
+broken|p|True|invalid_config|JSONDecodeError|{
+latin|p|True|invalid_config|UnicodeDecodeError|{"a": "�"}
+raced|p|True|conflict|changed before commit|{}
+denied|p|True|write_failed|PermissionError|{}'"
+AdapterResult(provider='codex', target='$SANDBOX/merge/config.toml', status='write_failed', detail='PermissionError')" \
+  "$(PYTHONIOENCODING=utf-8 python3 "$SANDBOX/merge.py" "$ADAPTER" "$SANDBOX/merge")" "status, detail and file for each case"
+
 test_start "ai_theme_result_schema_is_committed"
 assert_file_exists "$REPO_ROOT/schemas/ai-theme-result.schema.json"
 

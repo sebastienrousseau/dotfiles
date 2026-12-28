@@ -649,19 +649,9 @@ def _displayed(lab, is_dark):
     return rgb_to_lab(*lab_to_rgb(*_aaa_block(lab, is_dark)))
 
 
-def _compute_support_colours(clusters, accent_lab, is_dark):
-    """The wallpaper's SECOND and THIRD chromatic colours, as UI accents.
-
-    `_compute_accent` takes the top of the population x chroma ranking and
-    throws the rest away, so a wallpaper contributed exactly one colour to
-    the UI and everything else — status bars, separators, inactive states —
-    fell back to fixed neutrals. These are the next two ranked clusters,
-    put through the same mode-aware AAA mapping as the accent.
-
-    Clusters within 12 degrees of a colour already chosen are skipped: two
-    near-identical blues give no more information than one, and the point of
-    a secondary is that it reads as different.
-    """
+def _wallpaper_supports(clusters, accent_lab, is_dark):
+    """Up to two of the wallpaper's own colours, the largest and most
+    chromatic first, each SUPPORT_MIN_DE from the accent and the other."""
     ranked = [c for c in sorted(clusters, key=lambda c: c[1] * lab_chroma(*c[0]), reverse=True)
               if lab_chroma(*c[0]) >= 5.0]
     # Compare the colours as they will be SHOWN, not as the clusters arrived:
@@ -675,45 +665,57 @@ def _compute_support_colours(clusters, accent_lab, is_dark):
         chosen.append(final)
         if len(picked) == 2:
             break
+    return picked, chosen
+
+
+def _rotations(base):
+    """`base` with its hue turned, each angle at falling chroma."""
+    for deg in (120, 90, 150, 60, 180, 40, 210, 30, 240, 270, 300):
+        for scale in (1.0, 0.85, 0.7, 0.55, 0.4):
+            c = lab_chroma(*base) * scale
+            rad = math.radians((lab_hue(*base) + deg) % 360.0)
+            yield (base[0], math.cos(rad) * c, math.sin(rad) * c)
+
+
+def _invented_support(base, chosen, is_dark):
+    """A colour made from `base` that is SUPPORT_MIN_DE from every colour
+    already chosen, or the furthest one the search met."""
+    best, best_distance = None, None
+    for candidate in _rotations(base):
+        # As shown: a rotated hue at high chroma often falls outside sRGB,
+        # and two angles can then clamp to nearly the same colour.
+        final = _displayed(candidate, is_dark)
+        distance = min(lab_distance(final, o) for o in chosen)
+        if distance >= SUPPORT_MIN_DE:
+            return candidate
+        if best is None or distance > best_distance:
+            best, best_distance = candidate, distance
+    return best
+
+
+def _compute_support_colours(clusters, accent_lab, is_dark):
+    """The wallpaper's SECOND and THIRD chromatic colours, as UI accents.
+
+    `_compute_accent` takes the top of the population x chroma ranking and
+    throws the rest away, so a wallpaper contributed exactly one colour to
+    the UI and everything else — status bars, separators, inactive states —
+    fell back to fixed neutrals. These are the next two ranked clusters,
+    put through the same mode-aware AAA mapping as the accent.
+
+    Clusters within SUPPORT_MIN_DE of a colour already chosen are skipped:
+    two near-identical blues give no more information than one, and the
+    point of a secondary is that it reads as different.
+    """
+    picked, chosen = _wallpaper_supports(clusters, accent_lab, is_dark)
     # A wallpaper with only one usable hue still needs two support colours, so
     # the accent's hue is rotated to invent them. Rotating blindly does not
-    # work: a rotated hue at high chroma often falls outside sRGB, and
-    # lab_to_rgb clamps it. Two different angles then clamp to nearly the same
-    # colour — tang-light produced #695600 and #685600, dE 0.5 apart, both at
-    # chroma 45. The fallback was the one path not checking its own output.
-    #
-    # So search: walk angles away from the accent, and drop chroma until the
-    # result survives a round trip through sRGB (proof it is in gamut) and is
-    # far enough from everything already chosen.
+    # work: tang-light once got #695600 and #685600, dE 0.5 apart. So search:
+    # walk angles away from the last colour, and drop chroma, until the result
+    # is far enough from everything already chosen.
     while len(picked) < 2:
-        base = picked[-1] if picked else accent_lab
-        best = None
-        for deg in (120, 90, 150, 60, 180, 40, 210, 30, 240, 270, 300):
-            for scale in (1.0, 0.85, 0.7, 0.55, 0.4):
-                c = lab_chroma(*base) * scale
-                rad = math.radians((lab_hue(*base) + deg) % 360.0)
-                cand_lab = (base[0], math.cos(rad) * c, math.sin(rad) * c)
-                final = _displayed(cand_lab, is_dark)
-                rgb = lab_to_rgb(*_aaa_block(cand_lab, is_dark))
-                # Round trip: if the colour was out of gamut it was clamped,
-                # and the clamped value will not convert back to what we asked
-                # for. That is exactly how the duplicates were produced.
-                if lab_distance(rgb_to_lab(*rgb), final) > 3.0:
-                    continue
-                d = min(lab_distance(final, o) for o in chosen)
-                if d >= SUPPORT_MIN_DE:
-                    best = cand_lab
-                    break
-                if best is None or d > min(lab_distance(_displayed(best, is_dark), o) for o in chosen):
-                    best = cand_lab
-            if best is not None and min(
-                lab_distance(_displayed(best, is_dark), o) for o in chosen
-            ) >= SUPPORT_MIN_DE:
-                break
-        if best is None:
-            best = (base[0], -base[1], -base[2])  # last resort: opposite hue
-        picked.append(best)
-        chosen.append(_displayed(best, is_dark))
+        invented = _invented_support(picked[-1] if picked else accent_lab, chosen, is_dark)
+        picked.append(invented)
+        chosen.append(_displayed(invented, is_dark))
 
     return (lab_to_rgb(*_aaa_block(picked[0], is_dark)),
             lab_to_rgb(*_aaa_block(picked[1], is_dark)))

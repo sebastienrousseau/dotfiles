@@ -105,59 +105,68 @@ def split_commands(line: str) -> list[str]:
     return [s.strip() for s in out if s.strip()]
 
 
+SUBSTITUTION_RE = re.compile(r'^[A-Za-z_][A-Za-z0-9_]*=\$?"?\$\((.*)$')
+
+
+def unwrap_assignment(cmd: str) -> str:
+    """The command inside `x=$(head -n 1 "$SRC")`: there the text tool sits
+    in a command substitution on the right of an assignment."""
+    m = SUBSTITUTION_RE.match(cmd)
+    return m.group(1) if m and m.group(1).split() else cmd
+
+
+def source_operand(cmd: str, source_vars: set[str]) -> str | None:
+    """The source path `cmd` names, or the `$variable` that holds one."""
+    path = SOURCE_PATH_RE.search(cmd)
+    if path:
+        return path.group(1)
+    for v in source_vars:
+        if re.search(r"\$\{?" + re.escape(v) + r"\}?(?![A-Za-z0-9_])", cmd):
+            return f"${v}"
+    return None
+
+
+def runs_awk_program(tool: str, cmd: str, operand: str) -> bool:
+    """`awk -f prog.awk data` runs prog.awk as the program: that is
+    executing the source, like `bash script.sh`, not reading it."""
+    name = re.escape(operand.lstrip("$").split("/")[-1])
+    return tool in ("awk", "gawk", "mawk") and bool(
+        re.search(r"(?:^|\s)-f\s+\"?[^\s\"]*" + name, cmd)
+    )
+
+
+def inspection(cmd: str, source_vars: set[str]) -> str | None:
+    """How one command inspects source text, or None when it does not."""
+    cmd = unwrap_assignment(cmd)
+    tool = cmd.split()[0]
+    is_text_tool = tool in TEXT_TOOLS
+    checks_syntax = BASH_SYNTAX_RE.search(cmd) and not NOT_INSPECTION_RE.search(" " + cmd)
+    if not is_text_tool and not checks_syntax:
+        return None
+    operand = source_operand(cmd, source_vars)
+    if operand is None or runs_awk_program(tool, cmd, operand):
+        return None
+    return f"{tool if is_text_tool else 'bash -n'} reads source {operand}"
+
+
 def lint_file(path: Path) -> list[tuple[int, str]]:
     lines = path.read_text(encoding="utf-8", errors="replace").split("\n")
     is_structural, _ = structural(lines)
     if is_structural:
         return []
     source_vars: set[str] = set()
-    findings: list[tuple[int, str]] = []
+    findings = permissive_rows(lines)
     for n, raw in enumerate(lines, 1):
-        line = raw.split("#", 1)[0] if not raw.lstrip().startswith("#") else ""
-        if not line.strip():
-            continue
+        line = raw.split("#", 1)[0]
         m = ASSIGN_RE.match(line)
         if m and SOURCE_PATH_RE.search(m.group(2)):
             source_vars.add(m.group(1))
             continue
-        for cmd in split_commands(line):
-            words = cmd.split()
-            if not words:
-                continue
-            tool = words[0]
-            # `x=$(head -n 1 "$SRC")` and `x="$(grep … "$SRC")"`: the text tool
-            # sits inside a command substitution on the right of an
-            # assignment. Look at the substituted command instead.
-            m2 = re.match(r'^[A-Za-z_][A-Za-z0-9_]*=\$?"?\$\((.*)$', cmd)
-            if m2:
-                inner = m2.group(1).split()
-                if inner:
-                    tool = inner[0]
-                    cmd = m2.group(1)
-            if tool not in TEXT_TOOLS and not BASH_SYNTAX_RE.search(cmd):
-                continue
-            operand = None
-            if SOURCE_PATH_RE.search(cmd):
-                operand = SOURCE_PATH_RE.search(cmd).group(1)
-            else:
-                for v in source_vars:
-                    if re.search(r"\$\{?" + re.escape(v) + r"\}?(?![A-Za-z0-9_])", cmd):
-                        operand = f"${v}"
-                        break
-            if operand is None:
-                continue
-            # `awk -f prog.awk data` runs prog.awk as the program: that is
-            # executing the source, like `bash script.sh`, not reading it.
-            if tool in ("awk", "gawk", "mawk") and re.search(
-                r"(?:^|\s)-f\s+\"?[^\s\"]*" + re.escape(operand.lstrip("$").split("/")[-1]), cmd
-            ):
-                continue
-            if NOT_INSPECTION_RE.search(" " + cmd) and tool not in TEXT_TOOLS:
-                continue
-            how = "bash -n" if tool not in TEXT_TOOLS else tool
-            findings.append((n, f"{how} reads source {operand}"))
-            break
-    findings += permissive_rows(lines)
+        # One finding per line: the first command that inspects.
+        hows = (inspection(cmd, source_vars) for cmd in split_commands(line))
+        how = next(filter(None, hows), None)
+        if how:
+            findings.append((n, how))
     return sorted(findings)
 
 
@@ -199,7 +208,10 @@ def load_baseline(path: Path) -> dict[str, int]:
     return out
 
 
-def main(argv: list[str] | None = None) -> int:
+Findings = dict[str, list[tuple[int, str]]]
+
+
+def parse_args(argv: list[str] | None) -> argparse.Namespace:
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     ap.add_argument("--root", default=".")
     ap.add_argument(
@@ -212,57 +224,48 @@ def main(argv: list[str] | None = None) -> int:
         "--write-baseline", action="store_true", help="record current counts as the ceiling"
     )
     ap.add_argument("files", nargs="*", help="limit to these test files")
-    args = ap.parse_args(argv)
-    root = Path(args.root).resolve()
-    if args.files:
-        tests = [root / f for f in args.files]
-    else:
-        tests = sorted(
-            p for p in (root / "tests").rglob("test_*.sh")
-            if p.is_file() and "framework" not in p.parts and "fixtures" not in p.parts
-        )
-    counts: dict[str, list[tuple[int, str]]] = {}
-    for t in tests:
-        f = lint_file(t)
-        if f:
-            counts[str(t.relative_to(root))] = f
-    total = sum(len(v) for v in counts.values())
+    return ap.parse_args(argv)
 
-    baseline_path = root / args.baseline
-    if args.write_baseline:
-        body = "\n".join(f"{len(v):4d} {k}" for k, v in sorted(counts.items()))
-        baseline_path.write_text(
-            "# Source-grep ceilings per test file, written by\n"
-            "#   tools/ci/check-source-grep-tests.py --write-baseline\n"
-            "# A file may only go down. Fix a test, then rewrite this file.\n"
-            + body + ("\n" if body else "")
-        )
-        print(f"baseline: {len(counts)} file(s), {total} line(s) -> {args.baseline}")
-        return 0
 
-    print(
-        f"source-grep tests: {len(counts)} file(s), {total} line(s) inspect source text "
-        f"({len(tests)} tests scanned)",
-        file=sys.stderr,
+def tests_to_lint(root: Path, files: list[str]) -> list[Path]:
+    if files:
+        return [root / f for f in files]
+    return sorted(
+        p for p in (root / "tests").rglob("test_*.sh")
+        if p.is_file() and "framework" not in p.parts and "fixtures" not in p.parts
     )
-    if args.report:
-        return 0
 
-    baseline = load_baseline(baseline_path)
-    failed = 0
+
+def write_baseline(path: Path, found: Findings) -> None:
+    body = "".join(f"{len(v):4d} {k}\n" for k, v in sorted(found.items()))
+    path.write_text(
+        "# Source-grep ceilings per test file, written by\n"
+        "#   tools/ci/check-source-grep-tests.py --write-baseline\n"
+        "# A file may only go down. Fix a test, then rewrite this file.\n"
+        + body
+    )
+
+
+def report_excess(file: str, findings: list[tuple[int, str]], ceiling: int | None) -> None:
+    for n, why in findings:
+        print(f"{file}:{n}: {why}")
+    if ceiling is None:
+        print(f"{file}: not in the baseline; a new test must run the code", file=sys.stderr)
+    else:
+        print(f"{file}: {len(findings)} line(s), ceiling {ceiling}", file=sys.stderr)
+
+
+def check_ceilings(found: Findings, baseline: dict[str, int]) -> int:
+    """Report each file above its ceiling; return the exit status."""
+    failed = False
     slack = 0
-    for file, f in sorted(counts.items()):
+    for file, findings in sorted(found.items()):
         ceiling = baseline.get(file)
-        if ceiling is not None and len(f) <= ceiling:
-            slack += ceiling - len(f)
+        if ceiling is not None and len(findings) <= ceiling:
+            slack += ceiling - len(findings)
             continue
-        failed += 1
-        for n, why in f:
-            print(f"{file}:{n}: {why}")
-        if ceiling is None:
-            print(f"{file}: not in the baseline; a new test must run the code", file=sys.stderr)
-        else:
-            print(f"{file}: {len(f)} line(s), ceiling {ceiling}", file=sys.stderr)
+        failed = True
+        report_excess(file, findings, ceiling)
     if failed:
         print(
             "Rewrite each case to run the code and assert the outcome, or declare\n"
@@ -277,6 +280,31 @@ def main(argv: list[str] | None = None) -> int:
             file=sys.stderr,
         )
     return 0
+
+
+def main(argv: list[str] | None = None) -> int:
+    args = parse_args(argv)
+    root = Path(args.root).resolve()
+    tests = tests_to_lint(root, args.files)
+    found: Findings = {}
+    for t in tests:
+        findings = lint_file(t)
+        if findings:
+            found[str(t.relative_to(root))] = findings
+    total = sum(len(v) for v in found.values())
+
+    if args.write_baseline:
+        write_baseline(root / args.baseline, found)
+        print(f"baseline: {len(found)} file(s), {total} line(s) -> {args.baseline}")
+        return 0
+    print(
+        f"source-grep tests: {len(found)} file(s), {total} line(s) inspect source text "
+        f"({len(tests)} tests scanned)",
+        file=sys.stderr,
+    )
+    if args.report:
+        return 0
+    return check_ceilings(found, load_baseline(root / args.baseline))
 
 
 if __name__ == "__main__":

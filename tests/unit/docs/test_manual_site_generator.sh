@@ -75,6 +75,52 @@ assert_file_contains "$page" '/blob/main/README.md' "a repo file outside the man
 test_start "manual_gen_date_falls_back_outside_git"
 assert_file_contains "$page" "date: \"$(date +%Y-%m-%d)\"" "no git history falls back to today"
 
+# field <page> <key>: one front matter value of a written page.
+field() {
+  python3 -c 'import json,sys
+for line in open(sys.argv[1], encoding="utf-8"):
+    key, _, value = line.partition(": ")
+    if key == sys.argv[2]: print(json.loads(value)); break' "$@"
+}
+
+m="$(new_manual shape)"
+o="$WORK/shape/out"
+mkdir -p "$WORK/shape/repo/defaults" "$m/02-guides"
+printf 'dotfiles_version = "9.8.7"\n' >"$WORK/shape/repo/defaults/.chezmoidata.toml"
+cat >"$m/_toc.yml" <<'YML'
+sections:
+  - file: README.md
+  - group: "Guides & more"
+    prefix: "02-guides"
+    files:
+      - README.md
+      - 01-long.md
+YML
+printf '# Overview\n\nWhat *this* `is`.\n\n## Part <one>\n' >"$m/README.md"
+printf '# Guides\n\n- a list, not a lead\n' >"$m/02-guides/README.md"
+printf '# Long\n\n%s\n' "$(printf 'word%.0s ' {1..60})" >"$m/02-guides/01-long.md"
+out="$(gen prepare "$m" "$o" /manual/)"
+
+test_start "manual_gen_each_page_lands_at_its_address"
+assert_equals "manual: prepared 4 pages in $o" "$out" "the pages are counted"
+assert_equals "./02-guides/01-long.md ./02-guides/index.md ./index.md ./overview.md" \
+  "$(cd "$o" && find . -name '*.md' | sort | paste -sd' ' -)" "a section's README is its index, the root README is the overview"
+test_start "manual_gen_titles_and_descriptions"
+assert_equals ".dotfiles Manual|Overview — .dotfiles Manual" "$(field "$o/index.md" title)|$(field "$o/overview.md" title)" "the landing page has the manual's title"
+assert_equals "What this is.|Guides — the .dotfiles manual." \
+  "$(field "$o/overview.md" description)|$(field "$o/02-guides/index.md" description)" "the lead describes the page, or its title does"
+assert_equals "word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word…" \
+  "$(field "$o/02-guides/01-long.md" description)" "a long lead is cut at a word"
+test_start "manual_gen_eyebrow_and_crumb_name_the_group"
+assert_equals "Manual · v9.8.7|Guides & more" "$(field "$o/overview.md" eyebrow)|$(field "$o/02-guides/01-long.md" eyebrow)" "the group, or the version"
+assert_equals '|<li><a href="/manual/02-guides/">Guides &amp; more</a></li>' \
+  "$(field "$o/overview.md" crumb_group)|$(field "$o/02-guides/01-long.md" crumb_group)" "the crumb links to the group's first page"
+test_start "manual_gen_pager_follows_the_contents"
+assert_equals "/manual/overview/|/manual/ /manual/02-guides/|/manual/02-guides/" \
+  "$(for f in index overview 02-guides/01-long; do field "$o/$f.md" pager | grep -o 'href="[^"]*"' | cut -d'"' -f2 | paste -sd' ' -; done | paste -sd'|' -)" "previous and next, none past the ends"
+test_start "manual_gen_contents_list_escapes_headings"
+assert_equals '<li><a href="#part">Part &lt;one&gt;</a></li>' "$(field "$o/overview.md" toc_items)" "one entry per H2"
+
 # ── finalize ─────────────────────────────────────────────────────────────
 site="$WORK/site"
 mkdir -p "$site/a" "$site/b" "$site/c"
@@ -105,6 +151,22 @@ test_start "manual_gen_finalize_deeper_heading_deduplicated"
 assert_file_contains "$site/a/index.html" '<h3 id="good-2">' "h3 ids avoid the h2 ids"
 test_start "manual_gen_finalize_page_without_prose_untouched"
 assert_equals "<html><body><p>no prose block</p></body></html>" "$(cat "$site/b/index.html")" "no prose block, no change"
+
+site="$WORK/clean"
+mkdir -p "$site/a"
+printf 'x\n' | tee "$site/CNAME" "$site/highlight.css" "$site/highlight.0a1b.css" "$site/style.css" >/dev/null
+cat >"$site/index.html" <<'HTML'
+<html><head> <link rel="stylesheet" href="/highlight.0a1b.css" integrity="x"><link rel="stylesheet" href="/manual/style.css"></head>
+<body><a href="#">top</a><a href="/manual/style.css#x">asset</a><a href="/manual/#">self</a><a href="/elsewhere/">other site</a><a href="/manual/a/#x&amp;y">amp</a></body></html>
+HTML
+printf '<p id="x&y">a</p>\n' >"$site/a/index.html"
+out="$(gen finalize "$site" /manual/)"
+rc=$?
+test_start "manual_gen_finalize_accepts_resolving_links"
+assert_equals "0:manual: 2 pages anchored; all internal links resolve" "$rc:$out" "an empty fragment, an asset and another site are no problem"
+test_start "manual_gen_finalize_drops_what_ssg_adds"
+assert_equals "a index.html style.css" "$(cd "$site" && find . -mindepth 1 -maxdepth 1 | sed 's|^./||' | sort | paste -sd' ' -)" "CNAME and the highlight sheets go"
+assert_equals '<html><head><link rel="stylesheet" href="/manual/style.css"></head>' "$(head -1 "$site/index.html")" "with the sheet's link"
 
 # ── main ─────────────────────────────────────────────────────────────────
 test_start "manual_gen_usage_error"

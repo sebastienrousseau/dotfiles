@@ -11,6 +11,7 @@ import (
 	"encoding/json"
 	"strings"
 	"testing"
+	"unicode/utf8"
 
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/lipgloss"
@@ -40,18 +41,13 @@ func FuzzParseEvent(f *testing.F) {
 	}
 	f.Fuzz(func(t *testing.T, line string) {
 		e, ok := parseEvent(line)
-		if strings.TrimSpace(line) == "" {
-			if ok {
-				t.Fatalf("blank line parsed: %q", line)
-			}
-			return
-		}
 		if !ok {
 			if e != (Event{}) {
 				t.Fatalf("rejected line returned a non-zero event: %+v", e)
 			}
 			return
 		}
+		// A blank line is not valid JSON, so this also rejects those.
 		if !json.Valid([]byte(strings.TrimSpace(line))) {
 			t.Fatalf("parsed invalid JSON: %q", line)
 		}
@@ -124,6 +120,18 @@ func FuzzFuzzyMatch(f *testing.F) {
 	})
 }
 
+func assertIndexMatchesSteps(t *testing.T, m stepModel) {
+	t.Helper()
+	if len(m.index) != len(m.steps) {
+		t.Fatalf("index/steps drift: %d vs %d", len(m.index), len(m.steps))
+	}
+	for id, i := range m.index {
+		if i < 0 || i >= len(m.steps) || m.steps[i].id != id {
+			t.Fatalf("index %q → %d does not point at its step", id, i)
+		}
+	}
+}
+
 // FuzzStepApply feeds an arbitrary NDJSON stream through the reducer and
 // renders after every event: the id index always mirrors the step list and
 // View never panics.
@@ -143,14 +151,7 @@ func FuzzStepApply(f *testing.F) {
 			if e, ok := parseEvent(ln); ok {
 				m.apply(e)
 			}
-			if len(m.index) != len(m.steps) {
-				t.Fatalf("index/steps drift: %d vs %d", len(m.index), len(m.steps))
-			}
-			for id, i := range m.index {
-				if i < 0 || i >= len(m.steps) || m.steps[i].id != id {
-					t.Fatalf("index %q → %d does not point at its step", id, i)
-				}
-			}
+			assertIndexMatchesSteps(t, m)
 			_ = m.View()
 			_ = m.renderBar()
 		}
@@ -162,6 +163,43 @@ func FuzzStepApply(f *testing.F) {
 			t.Fatalf("snapshot never finalized:\n%s", b.String())
 		}
 	})
+}
+
+// fuzzKeys maps the bytes of a key script that stand for a special key.
+var fuzzKeys = map[byte]tea.KeyType{
+	0x03: tea.KeyCtrlC, 0x1b: tea.KeyEsc, '\r': tea.KeyEnter, '\n': tea.KeyEnter,
+	0x10: tea.KeyCtrlP, 0x0e: tea.KeyCtrlN, 0x7f: tea.KeyBackspace, 0x08: tea.KeyBackspace,
+	'U': tea.KeyUp, 'D': tea.KeyDown,
+}
+
+func fuzzKey(k byte) tea.KeyMsg {
+	if special, ok := fuzzKeys[k]; ok {
+		return tea.KeyMsg{Type: special}
+	}
+	return tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{rune(k)}}
+}
+
+// assertPickInvariants: the cursor and the offset stay inside the filtered
+// list, which holds only items that match, and the query is whole characters.
+func assertPickInvariants(t *testing.T, pm pickModel) {
+	t.Helper()
+	if pm.cursor < 0 || pm.cursor > max(len(pm.filtered)-1, 0) {
+		t.Fatalf("cursor %d outside filtered list of %d", pm.cursor, len(pm.filtered))
+	}
+	if pm.offset < 0 || pm.offset > pm.cursor {
+		t.Fatalf("offset %d not in [0,cursor=%d]", pm.offset, pm.cursor)
+	}
+	if len(pm.filtered) > len(pm.all) {
+		t.Fatalf("filtered grew past items: %d > %d", len(pm.filtered), len(pm.all))
+	}
+	if !utf8.ValidString(pm.query) {
+		t.Fatalf("query %q holds part of a character", pm.query)
+	}
+	for _, it := range pm.filtered {
+		if !fuzzyMatch(it, pm.query) {
+			t.Fatalf("filtered item %q does not match query %q", it, pm.query)
+		}
+	}
 }
 
 // FuzzPickKeys drives the picker with arbitrary items and a key script.
@@ -178,46 +216,9 @@ func FuzzPickKeys(f *testing.F) {
 		var mm tea.Model = m
 		mm, _ = mm.Update(tea.WindowSizeMsg{Width: 80, Height: height})
 		for _, k := range keys {
-			var msg tea.KeyMsg
-			switch k {
-			case 0x03:
-				msg = tea.KeyMsg{Type: tea.KeyCtrlC}
-			case 0x1b:
-				msg = tea.KeyMsg{Type: tea.KeyEsc}
-			case '\r', '\n':
-				msg = tea.KeyMsg{Type: tea.KeyEnter}
-			case 0x10:
-				msg = tea.KeyMsg{Type: tea.KeyCtrlP}
-			case 0x0e:
-				msg = tea.KeyMsg{Type: tea.KeyCtrlN}
-			case 0x7f, 0x08:
-				msg = tea.KeyMsg{Type: tea.KeyBackspace}
-			case 'U':
-				msg = tea.KeyMsg{Type: tea.KeyUp}
-			case 'D':
-				msg = tea.KeyMsg{Type: tea.KeyDown}
-			default:
-				msg = tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{rune(k)}}
-			}
-			mm, _ = mm.Update(msg)
+			mm, _ = mm.Update(fuzzKey(k))
 			pm := mm.(pickModel)
-			if len(pm.filtered) == 0 && pm.cursor != 0 {
-				t.Fatalf("cursor %d with empty list", pm.cursor)
-			}
-			if len(pm.filtered) > 0 && (pm.cursor < 0 || pm.cursor >= len(pm.filtered)) {
-				t.Fatalf("cursor %d outside filtered list of %d", pm.cursor, len(pm.filtered))
-			}
-			if pm.offset < 0 || pm.offset > pm.cursor {
-				t.Fatalf("offset %d not in [0,cursor=%d]", pm.offset, pm.cursor)
-			}
-			if len(pm.filtered) > len(pm.all) {
-				t.Fatalf("filtered grew past items: %d > %d", len(pm.filtered), len(pm.all))
-			}
-			for _, it := range pm.filtered {
-				if !fuzzyMatch(it, pm.query) {
-					t.Fatalf("filtered item %q does not match query %q", it, pm.query)
-				}
-			}
+			assertPickInvariants(t, pm)
 			_ = pm.View()
 			if pm.cancelled || pm.selected != "" {
 				return

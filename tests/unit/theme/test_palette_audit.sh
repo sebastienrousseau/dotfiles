@@ -134,6 +134,46 @@ assert_file_contains "$broken_output" "block_text_contrast"
 assert_file_contains "$broken_output" "container_text_contrast"
 assert_file_contains "$broken_output" "grey_text_contrast"
 
+test_start "palette_audit_lists_failures_in_contract_order"
+assert_equals "text_contrast 1.008 7.0
+status_text_contrast 1.008 7.0
+block_text_contrast 1.008 7.0
+container_text_contrast 1.008 7.0
+grey_text_contrast 1.008 7.0
+focus_contrast 1.0 3.0
+selection_contrast 1.008 7.0
+structural_text_contrast 1.008 7.0
+cursor_text_contrast 1.008 7.0
+surface_text_contrast 1.008 7.0
+muted_text_contrast 1.008 7.0
+ansi_truecolor_contrast 1.008 7.0
+ansi_256_contrast 1.0 4.5
+support_delta_e 0.0 18.0
+semantic_cvd_delta_e 0.0 8.0" "$(python3 "$AUDIT" "$broken" --json | python3 -c 'import json,sys
+for f in json.load(sys.stdin)["results"][0]["failures"]: print(f["check"], f["actual"], f["minimum"])')" \
+  "every check, with its measure and its minimum"
+
+# An incomplete palette names the first thing it lacks, and has no metrics.
+incomplete() { # incomplete <sed expression>: "<mode> <failure> <metrics>"
+  sed "$1" "$broken" >"$WORK/incomplete.toml"
+  python3 "$AUDIT" "$WORK/incomplete.toml" --json | python3 -c 'import json,sys
+r = json.load(sys.stdin)["results"][0]
+print(r["mode"], *[(f["check"], f["actual"], f["minimum"]) for f in r["failures"]], r["metrics"])'
+}
+test_start "palette_audit_reports_an_incomplete_palette"
+assert_equals "sepia ('schema', \"invalid mode: 'sepia'\", 'complete valid palette') {}" "$(incomplete 's/^mode = .*/mode = "sepia"/')" "an unknown mode"
+assert_equals "unknown ('schema', \"'mode'\", 'complete valid palette') {}" "$(incomplete '/^mode/d')" "no mode"
+assert_equals "dark ('schema', \"'sel_bg'\", 'complete valid palette') {}" "$(incomplete '/^sel_bg/d; /^cursor =/d; /^c9/d')" "the first missing slot"
+assert_equals "dark ('schema', \"'cursor_text'\", 'complete valid palette') {}" "$(incomplete '/^cursor/d; /^grey4/d; /^info/d')" "the cursor's text"
+assert_equals "dark ('schema', \"invalid colour: '#12'\", 'complete valid palette') {}" "$(incomplete 's/^grey7 = .*/grey7 = "#12"/; /^c3/d; /^info/d')" "a bad colour"
+
+test_start "palette_audit_measures_the_status_label"
+assert_equals "5.317" "$(
+  sed 's/^error = .*/error = "#808080"/; s/^warning = .*/warning = "#808080"/; s/^success = .*/success = "#808080"/; s/^info = .*/info = "#808080"/' "$broken" >"$WORK/status.toml"
+  printf 'status_text = "#000000"\n' >>"$WORK/status.toml"
+  python3 "$AUDIT" "$WORK/status.toml" --json | python3 -c 'import json,sys; print(json.load(sys.stdin)["results"][0]["metrics"]["status_text_contrast"])'
+)" "status_text is used when the palette has one"
+
 test_start "palette_audit_schema_is_committed"
 assert_file_exists "$REPO_ROOT/schemas/palette-audit.schema.json"
 

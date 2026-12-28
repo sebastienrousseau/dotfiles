@@ -46,51 +46,6 @@
   20   29   46 core/transaction/lifecycle_test.go::TestArchiveRefusals
   12   26   31 core/transaction/lifecycle_test.go::TestInterruptedArchiveConflicts
   25   52   84 core/transaction/types.go::Canonical
-  11    9   35 defaults/dot_local/share/dot-ai-tui/control.go::(model).renderEcosystemControlCentre
-  13   15   45 defaults/dot_local/share/dot-ai-tui/cov_test.go::TestCoverageGaps
-  11    9   23 defaults/dot_local/share/dot-ai-tui/cov_test.go::TestModelPicker
-  19   16   47 defaults/dot_local/share/dot-ai-tui/cov_test.go::TestPureHelpers
-  11   11   31 defaults/dot_local/share/dot-ai-tui/cov_test.go::TestSessionPersistence
-  14   13   71 defaults/dot_local/share/dot-ai-tui/cov_test.go::TestUpdateInput
-  13   12   40 defaults/dot_local/share/dot-ai-tui/cov_test.go::TestUpdateRoster
-  13   25   31 defaults/dot_local/share/dot-ai-tui/dotcmd_test.go::TestToolActionsRunDeclaredDotCommands
-  11    8   26 defaults/dot_local/share/dot-ai-tui/ecosystem.go::parseCorralState
-  21   31   60 defaults/dot_local/share/dot-ai-tui/fuzz_test.go::FuzzModelKeys
-   9   19   31 defaults/dot_local/share/dot-ai-tui/fuzz_test.go::FuzzWindowRows
-  12    3   32 defaults/dot_local/share/dot-ai-tui/main.go::(model).Update
-  15    7   38 defaults/dot_local/share/dot-ai-tui/main.go::(model).updateRosterHotkey
-  14   16   32 defaults/dot_local/share/dot-ai-tui/main_test.go::TestPalette
-  12   11   39 defaults/dot_local/share/dot-ai-tui/render.go::(model).View
-  11   12   22 defaults/dot_local/share/dot-ai-tui/render.go::(model).renderEmptyTranscript
-  12    1   34 defaults/dot_local/share/dot-ai-tui/session.go::(model).handleSlash
-  23   22  108 defaults/dot_local/share/dot-ai-tui/telemetry_test.go::TestBtopDeckAndControlCentre
-  12    9   25 defaults/dot_local/share/dot-ai-tui/transcripts_test.go::TestRenderSessionRowsFiltersAndSanitises
-  14   10   23 defaults/dot_local/share/dot-ai-tui/transcripts_test.go::TestScanClaudeSessionFoldsMetadataAndTokens
-  20   13   31 defaults/dot_local/share/dot-ai-tui/transcripts_test.go::TestScanCodexSessionTailsAppendedLines
-  11   11   20 defaults/dot_local/share/dot-ai-tui/transcripts_test.go::TestScanTailReadsLargeFiles
-  19   21   70 defaults/dot_local/share/dot-mcp/e2e_test.go::TestEndToEndProtocolExchange
-   7   16   24 defaults/dot_local/share/dot-mcp/fuzz_test.go::FuzzReadFrames
-  17   42   45 defaults/dot_local/share/dot-mcp/fuzz_test.go::FuzzValidateArgs
-   7   18   38 defaults/dot_local/share/dot-mcp/jsonrpc_test.go::TestDecodeRequest
-   8   23   38 defaults/dot_local/share/dot-mcp/jsonrpc_test.go::TestFrameReader
-  11   10   28 defaults/dot_local/share/dot-mcp/jsonrpc_test.go::TestFrameWriter
-  11    9   28 defaults/dot_local/share/dot-mcp/resources_test.go::TestReadResource
-  12    3   24 defaults/dot_local/share/dot-mcp/server.go::(*Server).handleRequest
-  15   20   43 defaults/dot_local/share/dot-mcp/server_test.go::TestResourcesListAndRead
-  13   14   39 defaults/dot_local/share/dot-mcp/server_test.go::TestToolsCallRunsTheTool
-  11   16   31 defaults/dot_local/share/dot-mcp/server_test.go::TestToolsListMatchesTheRegistry
-   7   12   82 defaults/dot_local/share/dot-mcp/tools.go::defaultTools
-  10   23   63 defaults/dot_local/share/dot-mcp/tools_test.go::TestBuildCallResult
-  12   16   16 defaults/dot_local/share/dot-mcp/tools_test.go::TestDefaultToolsAreReadOnly
-   7   16   16 defaults/dot_local/share/dot-mcp/tools_test.go::TestEveryPatternIsCompiled
-   8   22   58 defaults/dot_local/share/dot-mcp/tools_test.go::TestValidateArgs
-  13   11   23 defaults/dot_local/share/dot-policy/gateway_test.go::TestRunGateway
-  11   10   32 defaults/dot_local/share/dot-policy/show_test.go::TestShow
-  11   20   38 defaults/dot_local/share/dot-ui/fuzz_test.go::FuzzParseEvent
-  22   32   56 defaults/dot_local/share/dot-ui/fuzz_test.go::FuzzPickKeys
-  10   20   34 defaults/dot_local/share/dot-ui/fuzz_test.go::FuzzStepApply
-  13   19   37 defaults/dot_local/share/dot-ui/pick.go::(pickModel).Update
-  11   16   38 defaults/dot_local/share/dot-ui/run.go::(stepModel).View
   12   29   33 fuzz/dot_ai_tui_parsers_test.go::FuzzAIFenceTag
    9   17   33 fuzz/dot_ai_tui_parsers_test.go::FuzzAISessionFile
   13   23   47 fuzz/dot_ui_parsers_test.go::FuzzUIEventLine

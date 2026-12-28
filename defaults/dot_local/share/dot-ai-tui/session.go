@@ -104,11 +104,23 @@ func (m model) renderPalette(pal []paletteItem, w int) string {
 	return strings.TrimRight(b.String(), "\n")
 }
 
+// slashSettings are the slash commands that change the session's settings.
+var slashSettings = map[string]func(m *model, arg string, sys func(string)){
+	"/model":  (*model).handleSlashModel,
+	"/resume": (*model).handleSlashResume,
+	"/style":  (*model).handleSlashStyle,
+	"/tool":   (*model).handleSlashTool,
+}
+
 func (m model) handleSlash(cmd string) (tea.Model, tea.Cmd) {
 	f := strings.Fields(cmd)
 	name := f[0]
 	arg := strings.TrimSpace(strings.TrimPrefix(cmd, name))
 	sys := func(s string) { m.transcript = append(m.transcript, line{who: "sys", text: s}) }
+	if set, ok := slashSettings[name]; ok {
+		set(&m, arg, sys)
+		return m, nil
+	}
 	switch name {
 	case "/help", "/?":
 		sys("cockpit: /eco · /corral · /mcp · /draft · /model <name> · /style <name|off> · /tool <name> · /resume · /save · /serve · /cost · /clear · /exit")
@@ -120,19 +132,11 @@ func (m model) handleSlash(cmd string) (tea.Model, tea.Cmd) {
 		sys(renderBrailleSparkline(m.cpuHist, 4) + " " + formatBtopBar(snap))
 	case "/corral", "/mcp", "/draft":
 		return m, dotExec(strings.TrimPrefix(name, "/"), arg)
-	case "/model":
-		m.handleSlashModel(arg, sys)
-	case "/resume":
-		m.handleSlashResume(sys)
 	case "/save":
 		saveSession(m.transcript)
 		sys("session saved")
 	case "/quit", "/q", "/exit":
 		return m, tea.Quit
-	case "/style":
-		m.handleSlashStyle(arg, sys)
-	case "/tool":
-		m.handleSlashTool(arg, sys)
 	case "/serve", "/cost":
 		return m, dotExec(strings.TrimPrefix(name, "/"))
 	default:
@@ -141,7 +145,7 @@ func (m model) handleSlash(cmd string) (tea.Model, tea.Cmd) {
 	return m, nil
 }
 
-func (m *model) handleSlashResume(sys func(string)) {
+func (m *model) handleSlashResume(_ string, sys func(string)) {
 	if s := loadSession(); len(s) == 0 {
 		sys("no saved session to resume")
 	} else {

@@ -136,6 +136,37 @@ rc=0
 (cd "$AWK_REPO" && python3 "$LINT") >"$WORK/awk.out" 2>&1 || rc=$?
 assert_equals "4,5" "$(grep -oE 'test_awk.sh:[0-9]+' "$WORK/awk.out" | cut -d: -f2 | paste -sd, -)" "the two -f runs pass; grep and awk on the text are flagged"
 
+# ── Which commands of a line count, and once per line ───────────────
+test_start "srcgrep_names_one_operand_per_line"
+SHAPES="$WORK/shapes"
+mkdir -p "$SHAPES/tests/unit" "$SHAPES/tools/ci"
+cat >"$SHAPES/tests/unit/test_shapes.sh" <<'EOF'
+local THING="$REPO_ROOT/lib/thing.sh"
+# grep -q ok "$THING"
+true && grep -q a "${THING}" | sed -n 1p "$THING"
+grep -q a "$THINGS"
+cp "$THING" "$WORK/copy.sh"; cat "$SCRIPT_DIR/../../bin/tool"
+empty="$(
+assert_true "bash -n '$THING'" "parses"
+echo x # grep a "$THING"
+wc -l "$ROOT/install.sh" "$THING"
+EOF
+rc=0
+(cd "$SHAPES" && python3 "$LINT") >"$WORK/shapes.out" 2>/dev/null || rc=$?
+assert_equals "1" "$rc" "findings fail"
+assert_equals "3: grep reads source \$THING
+5: cat reads source bin/tool
+7: bash -n reads source \$THING
+9: wc reads source install.sh" "$(sed 's/^[^:]*://' "$WORK/shapes.out")" \
+  "comments, copies and other variables pass; a path wins over a variable"
+
+test_start "srcgrep_empty_baseline_has_only_its_header"
+: >"$SHAPES/tests/unit/test_shapes.sh"
+assert_equals "baseline: 0 file(s), 0 line(s) -> tools/ci/source-grep-baseline.txt" \
+  "$(cd "$SHAPES" && python3 "$LINT" --write-baseline 2>&1)" "nothing to record"
+assert_equals "3" "$(grep -c '^#' "$SHAPES/tools/ci/source-grep-baseline.txt")" "the header stays"
+assert_equals "3" "$(wc -l <"$SHAPES/tools/ci/source-grep-baseline.txt" | tr -d ' ')" "and nothing else"
+
 test_start "srcgrep_repo_holds_its_baseline"
 rc=0
 (cd "$REPO_ROOT" && python3 "$LINT") >"$WORK/repo.out" 2>"$WORK/repo.err" || rc=$?

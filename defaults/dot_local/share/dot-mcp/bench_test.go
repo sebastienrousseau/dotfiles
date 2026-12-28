@@ -69,7 +69,7 @@ func BenchmarkToolsList(b *testing.B) {
 	srv := benchServer("")
 	b.ReportAllocs()
 	for b.Loop() {
-		if _, rerr := srv.handleToolsList(); rerr != nil {
+		if _, rerr := srv.handleToolsList(nil); rerr != nil {
 			b.Fatal(rerr)
 		}
 	}

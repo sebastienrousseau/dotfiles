@@ -29,7 +29,7 @@ list of backticked function names.
 | transport | Lines longer than the read buffer are reassembled | 200 KiB frame | `TestFrameReader` |
 | transport | Frames past the size limit are refused, not buffered | 8 MiB+ line | `TestFrameReaderRejectsOversizeFrame` `TestOversizeFrameEndsTheSessionCleanly` |
 | transport | A read failure is a transport error, not a clean EOF | broken pipe | `TestFrameReaderPropagatesReadError` `TestServeReturnsTransportErrors` |
-| transport | Envelope validation: version, method, id type | malformed frames | `TestDecodeRequest` `TestValidIDRejectsGarbage` `FuzzDecodeRequest` `BenchmarkDecodeRequest` |
+| transport | Envelope validation: version, method, id type | malformed frames | `TestDecodeRequest` `TestDecodeRequestRejections` `TestValidIDRejectsGarbage` `FuzzDecodeRequest` `BenchmarkDecodeRequest` |
 | transport | Request ids are echoed back verbatim (string, number, null) | mixed id types | `TestFrameWriter` `FuzzDecodeRequest` |
 | transport | Notifications are never answered | `id`-less frames | `TestNotificationsAreNeverAnswered` `TestDecodeRequest` |
 | transport | A write failure ends the session with an error | closed stdout | `TestFrameWriterErrors` `TestServeReturnsTransportErrors` |
@@ -46,22 +46,22 @@ list of backticked function names.
 | lifecycle | Malformed `initialize` params are rejected | `"params":"x"` | `TestInitializeRejectsMalformedParams` |
 | lifecycle | `notifications/initialized` completes the handshake | notification | `TestNotificationsAreNeverAnswered` |
 | lifecycle | Unknown and cancellation notifications are ignored | notification | `TestNotificationsAreNeverAnswered` |
-| lifecycle | Requests before `initialize` are refused; `ping` is exempt | early `tools/list` | `TestRequestsBeforeInitializeAreRejected` |
-| lifecycle | `ping` answers with an empty result | keepalive | `TestRequestsBeforeInitializeAreRejected` `TestEndToEndShutsDownOnEOF` |
+| lifecycle | Requests before `initialize` are refused; `ping` is exempt | early `tools/list` | `TestRequestsBeforeInitializeAreRejected` `TestMethodsWaitForTheHandshake` |
+| lifecycle | `ping` answers with an empty result | keepalive | `TestRequestsBeforeInitializeAreRejected` `TestMethodsWaitForTheHandshake` `TestEndToEndShutsDownOnEOF` |
 
 ## Tools
 
 | Area | Feature | Trigger | Tests |
 | :--- | :--- | :--- | :--- |
 | tools | `tools/list` returns every registered tool with a JSON Schema | `tools/list` | `TestToolsListMatchesTheRegistry` `BenchmarkToolsList` |
-| tools | Every tool is annotated read-only, non-destructive, closed-world | manifest | `TestDefaultToolsAreReadOnly` |
+| tools | Every tool is annotated read-only, non-destructive, closed-world | manifest | `TestDefaultToolsAreReadOnly` `TestDefaultToolsAreDescribed` |
 | tools | `mcp-doctor` runs `dot mcp check --json [--strict]` | `tools/call` | `TestToolArgv` `TestToolsCallRunsTheTool` `TestEndToEndProtocolExchange` |
 | tools | `agent-mode` runs `dot agent status`, `dot agent mode list\|show <profile>` | `tools/call` | `TestToolArgv` `TestConditionalRequirements` |
 | tools | `workstation-attestation` runs `dot attest show --json` | `tools/call` | `TestToolArgv` `TestToolsCallWithoutArguments` |
 | tools | `fleet-status` runs `dot fleet status --json` | `tools/call` | `TestToolArgv` `TestLoggingSetLevel` |
-| tools | Arguments are validated against the published schema | bad arguments | `TestValidateArgs` `TestToolsCallRejections` `FuzzValidateArgs` `BenchmarkValidateArgs` |
+| tools | Arguments are validated against the published schema | bad arguments | `TestValidateArgs` `TestValidateArgsRejections` `TestToolsCallRejections` `FuzzValidateArgs` `BenchmarkValidateArgs` |
 | tools | Unknown arguments rejected deterministically (closed schema) | extra keys | `TestValidateArgsReportsUnknownKeysDeterministically` |
-| tools | Declared `pattern` is the regexp actually enforced | `profile` argument | `TestEveryPatternIsCompiled` `TestValidateArgs` |
+| tools | Declared `pattern` is the regexp actually enforced | `profile` argument | `TestEveryPatternIsCompiled` `TestValidateArgsRejections` |
 | tools | Defaults are injected; an unsupported schema type is refused | omitted arguments | `TestValidateArgs` `TestCoerceRejectsUnsupportedSchemaType` |
 | tools | Cross-field rule: `show` requires `profile` | `action:"show"` | `TestConditionalRequirements` `TestToolsCallRejections` |
 | tools | Unknown tool name is an invalid-params error | `tools/call` | `TestToolsCallRejections` `TestLookupToolMiss` |
@@ -78,13 +78,13 @@ list of backticked function names.
 
 | Area | Feature | Trigger | Tests |
 | :--- | :--- | :--- | :--- |
-| resources | `resources/list` returns the fixed URI table | `resources/list` | `TestResourcesListAndRead` `TestEndToEndProtocolExchange` |
+| resources | `resources/list` returns the fixed URI table | `resources/list` | `TestResourcesList` `TestEndToEndResourcesAndUnknownMethods` |
 | resources | Each URI resolves to one known configuration file | resolver table | `TestResourceResolvers` `TestConfigPath` |
 | resources | The bash commands' env overrides are honoured | `MCP_POLICY_CONFIG` etc. | `TestResourceEnvOverridesAreHonoured` |
-| resources | `resources/read` returns the document as text | `resources/read` | `TestResourcesListAndRead` `TestReadResource` |
+| resources | `resources/read` returns the document as text | `resources/read` | `TestResourcesRead` `TestReadResource` |
 | resources | Unknown URI, missing file, unresolvable tree and oversize file are refused | bad reads | `TestResourcesReadFailures` `TestReadResource` `TestOSReadFileSeam` |
 | resources | Malformed `resources/read` params are an invalid-params error | `"params":[]` | `TestResourcesReadMalformedParams` |
-| resources | `resources/templates/list` is empty — no templated URIs | `resources/templates/list` | `TestResourcesListAndRead` |
+| resources | `resources/templates/list` is empty — no templated URIs | `resources/templates/list` | `TestMethodAnswersOnTheWire` |
 
 ## Logging
 
@@ -100,8 +100,8 @@ list of backticked function names.
 | Area | Feature | Trigger | Tests |
 | :--- | :--- | :--- | :--- |
 | errors | Unparsable frame answered with `-32700` and a null id | `{` | `TestMalformedFrameIsAnsweredWithANullID` |
-| errors | Invalid envelope answered with `-32600` | wrong `jsonrpc` | `TestDecodeRequest` |
-| errors | Unknown method answered with `-32601` | `prompts/list` | `TestUnknownMethod` `TestEndToEndProtocolExchange` |
+| errors | Invalid envelope answered with `-32600` | wrong `jsonrpc` | `TestDecodeRequestRejections` |
+| errors | Unknown method answered with `-32601` | `prompts/list` | `TestUnknownMethod` `TestMethodAnswersOnTheWire` `TestEndToEndResourcesAndUnknownMethods` |
 | errors | Bad arguments answered with `-32602` | `tools/call` | `TestToolsCallRejections` |
 | errors | Unserved resource answered with `-32002` | `resources/read` | `TestResourcesReadFailures` |
 | errors | The error object carries a message and a diagnostic payload | any rejection | `TestRPCErrorImplementsError` `TestFrameWriter` |

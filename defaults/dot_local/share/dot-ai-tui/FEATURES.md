@@ -15,8 +15,8 @@ Keep the last column a list of backticked function names.
 | process | Run errors print `dot-ai-tui: <err>` and exit 1 | `main()` via the `exit` seam | `TestMainErrorExit` `BenchmarkMainSnapshot` |
 | env | `DOT_AI_SNAPSHOT=1` prints one frame (`COLUMNS`×`LINES`, default 100×28) with a sample transcript and open palette | CI / previews | `TestRunSnapshot` `TestCoverageGaps3` `BenchmarkRunSnapshot` `BenchmarkRenderSnapshot` |
 | env | `DOT_AI_SPLASH=1` previews the empty-state splash instead | with `DOT_AI_SNAPSHOT` | `TestRenderSnapshotSplash` |
-| env | `DOT_AI_HOST` / `DOT_AI_PORT` locate the gateway (default `127.0.0.1:3456`) | health check | `TestPureHelpers` `TestGatewayURL` `FuzzGatewayURL` `BenchmarkGatewayURL` `BenchmarkGatewayBase` `BenchmarkEnvOr` |
-| env | `XDG_DATA_HOME` (else `~/.local/share`) locates `dotfiles-ai.db` | cost + recent runs | `TestPureHelpers` `BenchmarkDbPath` |
+| env | `DOT_AI_HOST` / `DOT_AI_PORT` locate the gateway (default `127.0.0.1:3456`) | health check | `TestGatewayBaseReadsTheEnvironment` `TestGatewayURL` `FuzzGatewayURL` `BenchmarkGatewayURL` `BenchmarkGatewayBase` `BenchmarkEnvOr` |
+| env | `XDG_DATA_HOME` (else `~/.local/share`) locates `dotfiles-ai.db` | cost + recent runs | `TestDBPath` `BenchmarkDbPath` |
 | env | `XDG_STATE_HOME` (else `~/.local/state`) locates the saved session | `/save`, `/resume` | `TestSessionPersistence` `TestSessionPathDefault` `BenchmarkSessionPath` |
 | env | `CLAUDE_CONFIG_DIR` / `CODEX_HOME` (else `~/.claude`, `~/.codex`) locate session transcripts | ⁵sessions | `TestNewSessionScannerHonoursConfigDirs` |
 | sessions | Claude and Codex transcripts folded into one row each: state, project, branch, model, context, tokens | 2s tick, off the UI goroutine | `TestScanClaudeSessionFoldsMetadataAndTokens` `TestScanClaudeStateFollowsTheTurn` `TestScanCodexSessionTailsAppendedLines` |
@@ -53,12 +53,12 @@ Keep the last column a list of backticked function names.
 
 | Area | Feature | Trigger | Tests |
 | :--- | :--- | :--- | :--- |
-| refresh | Installed tools detected on `PATH` | start, `c`/`r`, after shell-outs | `TestRefresh` `TestCoverageGaps` `BenchmarkRefresh` `BenchmarkExecDone` |
+| refresh | Installed tools detected on `PATH` | start, `c`/`r`, after shell-outs | `TestRefresh` `TestRefreshReplacesTheSamples` `BenchmarkRefresh` `BenchmarkExecDone` |
 | refresh | Gateway health chip (`● host:port` / `○ gateway off`) | `GET /health` contains `healthy` | `TestRefresh` `TestRenderChrome` `TestRenderPaths` |
 | agents | Header chip `3 agents · 1 blocked`: the sessions `dot ai status` lists, from the hook's state files (no daemon); red while one is blocked, absent with none | start, every session tick | `TestLoadAgentsCountsTheSessionsDotAiStatusLists` `TestHeaderShowsTheAgentCountAndNamesBlocked` `TestTheSessionTickReloadsTheAgentCount` |
-| refresh | Today's spend from sqlite (`$0.00` when absent) | `runs` table | `TestRefresh` `TestCoverageGaps` `TestSqlite` `BenchmarkSqliteMissingDB` |
+| refresh | Today's spend from sqlite (`$0.00` when absent) | `runs` table | `TestRefresh` `TestRefreshWithoutARunLog` `TestSqlite` `BenchmarkSqliteMissingDB` |
 | refresh | Last 8 runs listed for the splash | `runs` table | `TestRefresh` `TestSplash` |
-| refresh | sqlite3 output scrubbed of `~/.sqliterc` meta lines | `.timer`, `Run Time:` | `TestCoverageGaps` `TestFilterSqliteOutput` `FuzzFilterSqliteOutput` `BenchmarkFilterSqliteOutput` |
+| refresh | sqlite3 output scrubbed of `~/.sqliterc` meta lines | `.timer`, `Run Time:` | `TestSqliteDropsMetaLines` `TestFilterSqliteOutput` `FuzzFilterSqliteOutput` `BenchmarkFilterSqliteOutput` |
 | refresh | Recent-run rows from the db are sanitised; the `/health` body is read through a 4 KiB cap | crafted db row, oversized body | `TestRefreshCleansRecentRows` `TestRefreshHealthBodyIsBounded` |
 | refresh | Missing DB or invalid SQL yields empty | error paths | `TestSqlite` `TestCoverageGaps2` |
 
@@ -67,27 +67,27 @@ Keep the last column a list of backticked function names.
 | Area | Feature | Trigger | Tests |
 | :--- | :--- | :--- | :--- |
 | roster | Key bindings `up`/`k` and `down`/`j` move the cursor (clamped) | keyboard | `TestCursorBounds` `TestUpdateRoster` `FuzzModelKeys` `BenchmarkUpdateRoster` `BenchmarkModelUpdateKeyRoster` |
-| roster | Key binding `enter` opens the tool's native session (`dot ai start <tool>`) | keyboard | `TestUpdateRoster` `BenchmarkDotExec` |
+| roster | Key binding `enter` opens the tool's native session (`dot ai start <tool>`) | keyboard | `TestRosterHotkeys` `TestEnterRunsTheSelectedEcosystemAction` `BenchmarkDotExec` |
 | roster | `x` arms a SIGTERM for the selected tool's own busiest process; a second `x` within 5s sends it after re-checking the PID's start time and program; other keys cancel; never falls back to another tool | keyboard | `TestKillNeedsASecondPressAndTargetsTheSelectedTool` `TestKillNeverFallsBackToAnotherTool` `TestKillIsCancelledByAnyOtherKey` `TestKillArmExpires` `TestKillRefusesAReusedOrVanishedPID` `TestKillReportsSignalErrors` |
 | roster | Key binding `tab` jumps to the chat input | keyboard | `TestUpdateMsgs` |
-| roster | Key binding `/` opens the input pre-filled with `/`; `p` opens it empty | keyboard | `TestUpdateRoster` |
-| roster | Key binding `r` refreshes (status `refreshing…`); `c` / `v` / `d` jump to corralctl / passmcp / draft | keyboard | `TestUpdateRoster` |
-| roster | Key binding `i` installs the selected tool (`dot ai install <tool>`) | keyboard | `TestUpdateRoster` |
-| roster | Key binding `m` cycles the model override (default → opus → sonnet → haiku) | keyboard | `TestModelPicker` `FuzzModelCycle` `BenchmarkNextModel` `BenchmarkModelLabel` |
-| roster | Key binding `s` starts the gateway, or stops it when it is up | keyboard | `TestUpdateRoster` |
-| roster | Key bindings `q`/`esc` quit | keyboard | `TestUpdateRoster` |
+| roster | Key binding `/` opens the input pre-filled with `/`; `p` opens it empty | keyboard | `TestRosterHotkeys` |
+| roster | Key binding `r` refreshes (status `refreshing…`); `c` / `v` / `d` jump to corralctl / passmcp / draft | keyboard | `TestRosterHotkeys` |
+| roster | Key binding `i` installs the selected tool (`dot ai install <tool>`) | keyboard | `TestRosterHotkeys` |
+| roster | Key binding `m` cycles the model override (default → opus → sonnet → haiku) | keyboard | `TestModelPicker` `TestModelCycle` `FuzzModelCycle` `BenchmarkNextModel` `BenchmarkModelLabel` |
+| roster | Key binding `s` starts the gateway, or stops it when it is up | keyboard | `TestRosterHotkeys` |
+| roster | Key bindings `q`/`esc` quit | keyboard | `TestQuitKeys` |
 | roster | Key binding `ctrl+c` quits from any pane | keyboard | `TestUpdateMsgs` |
-| roster | Roster grouped by role with install dots, windowed to the panel height | View | `TestRenderChrome` `TestRenderPaths` `FuzzWindowRows` `BenchmarkWindowRows` |
+| roster | Roster grouped by role with install dots, windowed to the panel height | View | `TestRenderChrome` `TestRenderPaths` `TestWindowRows` `FuzzWindowRows` `BenchmarkWindowRows` |
 
 ## Chat input (focus `input`)
 
 | Area | Feature | Trigger | Tests |
 | :--- | :--- | :--- | :--- |
 | input | Typing edits the prompt (2000-char limit) | keyboard | `TestUpdateInput` `BenchmarkUpdateInput` `BenchmarkModelUpdateKeyInput` |
-| input | Key binding `enter` sends the prompt to `dot ai <tool> [--style s]` and streams the reply | keyboard | `TestUpdateInput` `TestStartStreamAndExec` `BenchmarkStartStream` `BenchmarkWaitForChunk` |
-| input | Empty prompt is a no-op; sending while a reply is running is ignored | keyboard | `TestUpdateInput` |
+| input | Key binding `enter` sends the prompt to `dot ai <tool> [--style s]` and streams the reply | keyboard | `TestEnterSendsOnePromptAtATime` `TestStartStreamAndExec` `BenchmarkStartStream` `BenchmarkWaitForChunk` |
+| input | Empty prompt is a no-op; sending while a reply is running is ignored | keyboard | `TestEnterSendsOnePromptAtATime` |
 | input | Key binding `esc` returns to the roster (closes the palette first) | keyboard | `TestUpdateInput` |
-| input | Key binding `tab` returns to the roster, or completes the open palette | keyboard | `TestUpdateMsgs` `TestUpdateInput` |
+| input | Key binding `tab` returns to the roster, or completes the open palette | keyboard | `TestUpdateMsgs` `TestPaletteKeysMoveTheSelection` |
 | input | Streaming: chunks append live, `done` trims and persists the turn | `streamMsg` | `TestUpdateMsgs` `BenchmarkModelUpdateStream` |
 | input | Streaming: control characters and bidi overrides in a reply become U+FFFD before highlighting; a rune split across reads stays whole | `streamMsg` | `TestStreamChunkStripsTerminalEscapes` `TestStartStreamStripsTerminalEscapes` `TestPumpChunksKeepsRunesWhole` `TestPumpChunksFlushesTruncatedRune` `TestCleanReplacesControlAndBidi` `FuzzRenderTranscript` |
 | input | Streaming: empty reply shows an install/auth hint | `streamMsg` | `TestUpdateMsgs` |
@@ -103,25 +103,25 @@ Keep the last column a list of backticked function names.
 | Area | Feature | Trigger | Tests |
 | :--- | :--- | :--- | :--- |
 | palette | Opens when the input starts with `/`; lists cockpit + tool-specific commands | typing | `TestPalette` `FuzzPalette` `BenchmarkPalette` |
-| palette | Prefix filtering; cockpit labels shadow duplicate tool labels | typing | `TestPalette` `TestCoverageGaps` |
-| palette | Key bindings `up`/`ctrl+p` and `down`/`ctrl+n` move the selection | keyboard | `TestUpdateInput` |
-| palette | Key binding `tab` completes the selected command | keyboard | `TestUpdateInput` |
-| palette | Key binding `enter` runs a cockpit command or opens the tool session for a native one | keyboard | `TestUpdateInput` |
-| palette | Rendered rows (≤ 8) with `→ <tool> session` hints | View | `TestRenderPaths` `TestCoverageGaps` `BenchmarkRenderPalette` `BenchmarkModelViewPalette` |
+| palette | Prefix filtering; cockpit labels shadow duplicate tool labels | typing | `TestPalette` |
+| palette | Key bindings `up`/`ctrl+p` and `down`/`ctrl+n` move the selection | keyboard | `TestPaletteKeysMoveTheSelection` |
+| palette | Key binding `tab` completes the selected command | keyboard | `TestPaletteKeysMoveTheSelection` |
+| palette | Key binding `enter` runs a cockpit command or opens the tool session for a native one | keyboard | `TestPaletteEnterRunsTheSelectedCommand` |
+| palette | Rendered rows (≤ 8) with `→ <tool> session` hints | View | `TestRenderPaths` `TestRenderPaletteMarksTheSelectedRow` `BenchmarkRenderPalette` `BenchmarkModelViewPalette` |
 
 ## Slash commands
 
 | Area | Feature | Trigger | Tests |
 | :--- | :--- | :--- | :--- |
-| slash | `/help`, `/?` list the commands | chat | `TestHandleSlashAll` `FuzzHandleSlash` `BenchmarkHandleSlash` |
+| slash | `/help`, `/?` list the commands | chat | `TestHandleSlashAll` `TestSlashCommandEffects` `FuzzHandleSlash` `BenchmarkHandleSlash` |
 | slash | `/model` shows the choices; `/model <name>` sets; `/model default` or `off` clears | chat | `TestModelPicker` |
-| slash | `/style <name>` sets the steering style; `/style` or `/style off` clears | chat | `TestSlashCommands` `TestHandleSlashAll` |
-| slash | `/tool <name>` selects a roster tool; unknown names are reported | chat | `TestSlashCommands` `TestHandleSlashAll` |
-| slash | `/save` persists the transcript; `/resume` restores it (or reports none) | chat | `TestSessionPersistence` `BenchmarkSaveSession` `BenchmarkLoadSession` |
+| slash | `/style <name>` sets the steering style; `/style` or `/style off` clears | chat | `TestSlashCommands` `TestHandleSlashAll` `TestSlashCommandEffects` |
+| slash | `/tool <name>` selects a roster tool; unknown names are reported | chat | `TestSlashCommands` `TestHandleSlashAll` `TestSlashCommandEffects` |
+| slash | `/save` persists the transcript; `/resume` restores it (or reports none) | chat | `TestSaveAndResumeCommands` `TestSlashSettingsChangeTheSession` `BenchmarkSaveSession` `BenchmarkLoadSession` |
 | slash | `/clear` empties the transcript | chat | `TestSlashCommands` `TestHandleSlashAll` |
-| slash | `/serve` starts the gateway; `/cost` opens the spend report | chat | `TestHandleSlashAll` |
+| slash | `/serve` starts the gateway; `/cost` opens the spend report | chat | `TestHandleSlashAll` `TestSlashCommandEffects` |
 | slash | `/exit`, `/quit`, `/q` quit | chat | `TestHandleSlashAll` |
-| slash | Unknown commands get a `/help` hint | chat | `TestHandleSlashAll` |
+| slash | Unknown commands get a `/help` hint | chat | `TestHandleSlashAll` `TestSlashCommandEffects` |
 
 ## Rendering
 
@@ -129,9 +129,9 @@ Keep the last column a list of backticked function names.
 | :--- | :--- | :--- | :--- |
 | view | `loading dot ai…` placeholder before sizing, below 40×12, or with no roster | View | `TestViewNeverPanics` `TestRenderPaths` `BenchmarkModelView` `BenchmarkModelUpdateResize` `BenchmarkModelUpdateRefresh` `BenchmarkNewModel` `BenchmarkModelInit` |
 | view | Header: logo, tagline, model/style chips, gateway + cost chips (gap clamps on narrow terminals) | View | `TestRenderChrome` `TestModelPicker` `TestCoverageGaps2` |
-| view | Left pane width 18..26, right pane fills the rest | resize | `TestPureHelpers` `BenchmarkLeftWidth` `BenchmarkRightWidth` |
+| view | Left pane width 18..26, right pane fills the rest | resize | `TestPaneWidths` `BenchmarkLeftWidth` `BenchmarkRightWidth` |
 | view | Focused pane gets the violet border | focus | `TestRenderPaths` |
-| view | Splash (wordmark, pitch, quick keys) with up to 3 recent runs when the chat is empty | View | `TestSplash` `BenchmarkSplash` `BenchmarkRenderTranscriptSplash` |
+| view | Splash (wordmark, pitch, quick keys) with up to 3 recent runs when the chat is empty | View | `TestSplash` `TestEmptyTranscriptShowsRecentRunsUnderTheSplash` `BenchmarkSplash` `BenchmarkRenderTranscriptSplash` |
 | view | Splash survives a panel too short for the recent block | tiny terminal + palette | `TestRenderTranscriptTinyHeightWithRecent` `FuzzRenderTranscript` |
 | view | Splash clamps a zero or negative height | tiny terminal | `TestSplashClampsNegativeHeight` |
 | view | Transcript returns exactly `max(h,1)` physical rows whatever the author or body contains | any transcript | `TestRenderTranscriptRowContract` `FuzzRenderTranscript` |
@@ -139,7 +139,7 @@ Keep the last column a list of backticked function names.
 | view | Transcript pinned to the bottom, exactly `h` lines, wrapped prose | View | `TestCoverageGaps2` `TestCoverageGaps4` `TestCoverageGaps5` `TestCoverageGaps6` `BenchmarkRenderTranscript` |
 | view | Fenced code syntax-highlighted with chroma; prose untouched | View | `TestHighlightCode` `TestHighlightFallback` `FuzzHighlight` `BenchmarkHighlight` `BenchmarkHighlightProse` |
 | view | Fence language tags validated and memoised (no render stall on hostile tags) | View | `TestResolveLang` `TestHighlightHugeLangTag` `BenchmarkResolveLang` |
-| view | Footer keybar switches with focus; status message prefixes it | View | `TestRenderPaths` |
+| view | Footer keybar switches with focus; status message prefixes it | View | `TestFooterListsTheKeysOfTheFocusedPane` |
 | view | `thinking…` spinner replaces the input while a reply streams | View | `TestRenderPaths` |
 
 ## Persistence and helpers
@@ -150,7 +150,7 @@ Keep the last column a list of backticked function names.
 | session | A resumed session cannot inject terminal escapes or bidi overrides | `/resume` of a crafted session.json | `TestParseSessionStripsTerminalEscapes` `FuzzParseSession` |
 | session | Unwritable state dir is a silent no-op | `/save` | `TestSaveSessionUnwritable` |
 | session | A failed encode leaves the saved session untouched | `/save` | `TestSaveSessionMarshalFailure` |
-| helpers | `clampi`, `windowRows`, `nowUnix`, `execDone` | internal | `TestPureHelpers` `TestCoverageGaps3` `TestCoverageGaps4` `BenchmarkClampi` `BenchmarkNowUnix` |
+| helpers | `clampi`, `windowRows`, `nowUnix`, `execDone` | internal | `TestPureHelpers` `TestWindowRows` `TestCoverageGaps4` `BenchmarkClampi` `BenchmarkNowUnix` |
 
 ## Documentation examples
 
@@ -165,5 +165,5 @@ Keep the last column a list of backticked function names.
 | telemetry | 2×4 Braille (`U+2800..U+28FF`) sparklines and meter bars from sampled CPU and memory, blank until the first sample | `renderBrailleSparkline`, `renderMeterBar` | `TestBrailleSparkline` `TestMeterBar` `BenchmarkRenderBrailleSparkline` |
 | telemetry | Every figure is sampled; energy and carbon (SCI) read `n/a` and are stored as NULL until something measures them | `renderBtopDeck`, `formatBtopBar`, `--log-event` | `TestDeckShowsNoInventedEnergy` `TestCPUFiguresAreTheSampledValues` `TestLogEventCLI` `BenchmarkFormatBtopBar` |
 | telemetry | Shannon action-entropy loop circuit-breaker | `computeActionEntropy` | `TestComputeActionEntropy` |
-| ecosystem | `corralctl`, `passmcp` 9-phase security posture, and `draft` provenance Control Centres, with green split-stage shown as detected (ollama and draft installed) (`c`, `v`, `d`, `b`, `1-6`, `/eco`, `/top`, `/corral`, `/mcp`, `/draft`) | `sampleEcosystem`, `formatBtopBar`, `renderBtopDeck`, `renderEcosystemControlCentre` | `TestParseCorralState` `TestParsePassMCPReport` `TestParseDraftProvenance` `TestSampleEcosystemAndFormatBtopBar` `TestBtopDeckAndControlCentre` `TestGreenSplitStageIsDetectedNotToggled` `TestActionLabelsMatchTheirCommands` |
+| ecosystem | `corralctl`, `passmcp` 9-phase security posture, and `draft` provenance Control Centres, with green split-stage shown as detected (ollama and draft installed) (`c`, `v`, `d`, `b`, `1-6`, `/eco`, `/top`, `/corral`, `/mcp`, `/draft`) | `sampleEcosystem`, `formatBtopBar`, `renderBtopDeck`, `renderEcosystemControlCentre` | `TestParseCorralState` `TestParsePassMCPReport` `TestParseDraftProvenance` `TestSampleEcosystemAndFormatBtopBar` `TestCorralStateCountsEachRepoOnce` `TestBtopDeckAndControlCentre` `TestActionAndDeckKeys` `TestActionResultFillsTheConsole` `TestAgentActionsLeaveTheConsole` `TestProcessTable` `TestControlCentreFollowsTheSelectedTool` `TestGreenSplitStageIsDetectedNotToggled` `TestActionLabelsMatchTheirCommands` |
 

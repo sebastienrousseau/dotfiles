@@ -61,154 +61,258 @@ def theme_section(source):
     return source[start:source.index(THEME_END, start)]
 
 
-def capture(output, quick=False):
-    output.mkdir(parents=True, exist_ok=True)
-    reports = []
+FONTS = {"fallback": "DejaVu Sans Mono", "nerd": "JetBrainsMono Nerd Font Mono"}
+# The fallback font has no icons: each gets letters instead.
+ASCII_ICONS = {"": "KEY", "": "TMX", "": "DIR", "": "[Z]"}
+STATES = ("normal", "prefix", "zoom", "unfocused")
+SHELL = "bash --noprofile --norc"
+KITTY_COLOUR = re.compile(r"^(background |foreground |cursor |selection_|color\d+ )")
+
+
+def check_fonts():
     subprocess.run(["fc-cache", "-f"], check=True, timeout=30)
-    fonts = [("fallback", "DejaVu Sans Mono"), ("nerd", "JetBrainsMono Nerd Font Mono")]
-    for label, font in fonts:
+    for label, font in FONTS.items():
         found = run("fc-match", "-f", "%{family}", font)
         if label == "nerd" and "Nerd" not in found:
             raise RuntimeError("Nerd font fixture absent; do not silently substitute")
-    with tempfile.TemporaryDirectory(prefix="dot-visual-") as temporary:
-        work = Path(temporary)
-        project = work / "project"
-        project.mkdir()
+
+
+class Server:
+    """A private tmux server under `work`, with the repository's status helper."""
+
+    def __init__(self, work):
+        self.work = work
+        self.project = work / "project"
+        self.project.mkdir()
         socket = str(work / "tmux.sock")
-        tmux = ["/usr/bin/tmux", "-S", socket]
-        helper = work / "tmux-status"
-        shutil.copyfile(REPO / "defaults/dot_local/bin/executable_tmux-status", helper)
-        helper.chmod(0o700)
+        self.command = ["/usr/bin/tmux", "-S", socket]
+        self.helper = work / "tmux-status"
+        shutil.copyfile(REPO / "defaults/dot_local/bin/executable_tmux-status", self.helper)
+        self.helper.chmod(0o700)
         wrapper = work / "tmux"
         wrapper.write_text(f'#!/bin/sh\nexec /usr/bin/tmux -S "{socket}" "$@"\n')
         wrapper.chmod(0o700)
-        env = dict(os.environ, PATH=str(work) + ":" + os.environ["PATH"])
-        processes = []
+        self.env = dict(os.environ, PATH=str(work) + ":" + os.environ["PATH"])
+
+    def tmux(self, *args, **kwargs):
+        return run(*self.command, *args, **kwargs)
+
+    def start(self):
+        where = ("-c", str(self.project), SHELL)
+        self.tmux("-f", "/dev/null", "new-session", "-d", "-s", "DOT", *where, env=self.env)
+        self.tmux("set", "-g", "prefix", "C-a")
+        self.tmux("set", "-g", "focus-events", "on")
+        self.tmux("split-window", "-h", "-t", "DOT", *where)
+        self.tmux("new-session", "-d", "-s", "ssg-themes", *where)
+
+    def client(self, field):
+        return self.tmux("list-clients", "-F", "#{client_" + field + "}")
+
+    def toggle_zoom(self):
+        self.tmux("resize-pane", "-Z", "-t", "DOT")
+
+    def apply_bar(self, golden, icons):
+        """Load the themed part of a rendered tmux.conf, with fixed metrics."""
+        # No plugin manager or desktop/user hooks are loaded. The
+        # actual status rules and helper operate on our private server.
+        theme_config = theme_section(golden).replace("~/.local/bin/tmux-status", str(self.helper))
+        for icon, replacement in icons.items():
+            theme_config = theme_config.replace(icon, replacement)
+        config = self.work / "tmux.conf"
+        config.write_text(theme_config)
+        self.tmux("source-file", str(config), env=self.env)
+        # Metrics/time are deterministic fixtures; session colors,
+        # paths, window flags, prefix and zoom remain real tmux state.
+        right = self.tmux("show", "-gv", "status-right")
+        right = right.replace(f"#({self.helper} system)", "CPU 12% MEM 24%").replace("%H:%M", "12:34").replace("%d %b", "21 Sep")
+        self.tmux("set", "-g", "status-right", right)
+
+    def kill(self):
+        subprocess.run([*self.command, "kill-server"], capture_output=True, timeout=5)
+
+
+class Terminal:
+    """One kitty window, in one font, attached to the server."""
+
+    def __init__(self, server, label):
+        self.server, self.label, self.font = server, label, FONTS[label]
+        remote = "unix:" + str(server.work / (label + ".sock"))
+        self.remote = ["kitty", "@", "--to", remote]
+        self.window = None
+        self.process = subprocess.Popen([
+            "kitty", "--class", "dot-visual", "--title", "DOT visual fixture",
+            "--config", "/dev/null", "--listen-on", remote,
+            "-o", "allow_remote_control=yes", "-o", "linux_display_server=x11",
+            "-o", "font_family=" + self.font, "-o", "font_size=12",
+            "-o", "window_padding_width=8", "-o", "confirm_os_window_close=0",
+            *server.command, "attach", "-t", "DOT",
+        ], env=server.env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+    def kitty(self, *args):
+        return run(*self.remote, *args)
+
+    def wait_until_ready(self):
+        wait_for(lambda: self.kitty("ls"))
+        self.window = run("xdotool", "search", "--class", "dot-visual").splitlines()[-1]
+
+    def apply_theme(self, theme):
+        goldens = REPO / "tests/fixtures/theme-render/linux" / theme
+        kitty = (goldens / "kitty.golden").read_text()
+        colors = self.server.work / "colors.conf"
+        colors.write_text("\n".join(line for line in kitty.splitlines() if KITTY_COLOUR.match(line)))
+        self.kitty("set-colors", str(colors))
+        icons = ASCII_ICONS if self.label == "fallback" else {}
+        self.server.apply_bar((goldens / "tmux.golden").read_text(), icons)
+
+    def resize(self, width):
+        # Kitty versions differ in whether cell-based window
+        # resize includes padding. Verify the actual client grid.
+        requested = width
+        for _attempt in range(4):
+            self.kitty("resize-os-window", "--action", "resize", "--unit", "cells", "--width", str(requested), "--height", "24")
+            time.sleep(.25)
+            actual = int(self.server.client("width"))
+            if actual == width:
+                return
+            requested += width - actual
+        raise AssertionError(f"requested {width} columns, got {actual}")
+
+    def screen(self):
+        return self.kitty("get-text", "--extent", "screen")
+
+    def press_prefix(self):
+        self.kitty("send-text", "\\x01")
+        wait_for(lambda: self.server.client("prefix") == "1")
+
+    def leave_prefix(self):
+        self.kitty("send-text", "\\x1b")
+        # tmux holds a lone ESC for escape-time (500ms) before it
+        # leaves the prefix table; capturing sooner shows PREFIX.
+        wait_for(lambda: self.server.client("prefix") == "0")
+
+    def close(self):
+        self.process.terminate()
+        self.process.wait(timeout=5)
+
+    def kill(self):
+        if self.process.poll() is None:
+            self.process.kill()
+            self.process.wait()
+
+
+def focus_elsewhere():
+    """Give the focus to a small xterm; return its process."""
+    other = subprocess.Popen(["xterm", "-title", "focus-target", "-geometry", "10x2+2400+1200"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    window = wait_for(lambda: run("xdotool", "search", "--onlyvisible", "--name", "^focus-target$").splitlines()[-1])
+    wait_for(lambda: focus(window))
+    return other
+
+
+def enter_state(terminal, state):
+    """Put the terminal in `state`; return what puts it back."""
+    run("xdotool", "windowfocus", terminal.window)
+    if state == "zoom":
+        terminal.server.toggle_zoom()
+        return terminal.server.toggle_zoom
+    if state == "prefix":
+        terminal.press_prefix()
+        return terminal.leave_prefix
+    if state == "unfocused":
+        other = focus_elsewhere()
+
+        def close_other():
+            other.terminate()
+            other.wait(timeout=5)
+
+        return close_other
+    return lambda: None
+
+
+def rendered_screen(terminal, state, where):
+    """The screen's text, once the status line shows the session and the path."""
+    # The session badge gives way to PREFIX while the prefix key is
+    # held (#{?client_prefix, PREFIX, #S} in tmux.conf).
+    identity = "PREFIX" if state == "prefix" else "DOT"
+
+    def rendered():
+        text = terminal.screen()
+        return text if identity in text and "project" in text else ""
+
+    # Poll rather than sleep a fixed interval: after a zoom or a
+    # resize, kitty can show the redrawn pane before tmux's
+    # status line, and a slow runner then caught a screen with
+    # no bottom bar at all.
+    try:
+        screen = wait_for(rendered)
+    except RuntimeError:
+        screen = terminal.screen()
+        prefix = terminal.server.client("prefix")
+        top = (screen.splitlines() or [""])[0]
+        raise AssertionError(f"identity/location missing: {where}: "
+                             f"prefix={prefix} top={top!r} bottom={screen[-250:]}")
+    if "bg=#" in screen or "fg=#" in screen:
+        raise AssertionError("unrendered tmux style escaped into text")
+    return screen
+
+
+def shoot(terminal, theme, width, state, output):
+    """One screenshot of one state, and its evidence for the manifest."""
+    restore = enter_state(terminal, state)
+    terminal.server.tmux("refresh-client", "-S")
+    screen = rendered_screen(terminal, state, f"{theme}/{terminal.label}/{width}/{state}")
+    filename = f"{theme}-{terminal.label}-{width}-{state}.png"
+    target = output / filename
+    run("import", "-window", terminal.window, str(target))
+    image = Image.open(target).convert("RGB")
+    if image.width < width * 5 or image.height < 200:
+        raise AssertionError("invalid screenshot geometry")
+    report = {"file": filename, "theme": theme, "font": terminal.font,
+              "columns": width, "state": state, "pixels": list(image.size),
+              "sha256": hashlib.sha256(target.read_bytes()).hexdigest(),
+              "status_text": screen.splitlines()[-1]}
+    restore()
+    return report
+
+
+def shoot_all(terminal, output, quick):
+    """Every theme, width and state in this terminal."""
+    families = ["maui"] if quick else ["maui", "berlin"]
+    widths = [80] if quick else [80, 100, 120, 160]
+    reports = []
+    for theme in (f"{family}-{mode}" for family in families for mode in ("dark", "light")):
+        terminal.apply_theme(theme)
+        for width in widths:
+            terminal.resize(width)
+            reports += [shoot(terminal, theme, width, state, output) for state in STATES]
+    return reports
+
+
+def write_manifest(output, reports):
+    (output / "manifest.json").write_text(json.dumps({"renderer": "real Kitty X11 + tmux",
+        "native_platform": "Linux container", "native_other_terminals": False,
+        "fallback_icons": "ASCII substitutions in fixture only", "captures": reports}, indent=2) + "\n")
+
+
+def capture(output, quick=False):
+    output.mkdir(parents=True, exist_ok=True)
+    check_fonts()
+    reports = []
+    with tempfile.TemporaryDirectory(prefix="dot-visual-") as temporary:
+        server = Server(Path(temporary))
+        terminals = []
         try:
-            run(*tmux, "-f", "/dev/null", "new-session", "-d", "-s", "DOT", "-c", str(project), "bash --noprofile --norc", env=env)
-            run(*tmux, "set", "-g", "prefix", "C-a")
-            run(*tmux, "set", "-g", "focus-events", "on")
-            run(*tmux, "split-window", "-h", "-t", "DOT", "-c", str(project), "bash --noprofile --norc")
-            run(*tmux, "new-session", "-d", "-s", "ssg-themes", "-c", str(project), "bash --noprofile --norc")
-            for label, font in fonts:
-                remote = str(work / (label + ".sock"))
-                proc = subprocess.Popen([
-                    "kitty", "--class", "dot-visual", "--title", "DOT visual fixture",
-                    "--config", "/dev/null", "--listen-on", "unix:" + remote,
-                    "-o", "allow_remote_control=yes", "-o", "linux_display_server=x11",
-                    "-o", "font_family=" + font, "-o", "font_size=12",
-                    "-o", "window_padding_width=8", "-o", "confirm_os_window_close=0",
-                    *tmux, "attach", "-t", "DOT",
-                ], env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-                processes.append(proc)
-                remote_cmd = ["kitty", "@", "--to", "unix:" + remote]
-                wait_for(lambda: run(*remote_cmd, "ls"))
-                windows = run("xdotool", "search", "--class", "dot-visual").splitlines()
-                window = windows[-1]
-                for family in (["maui"] if quick else ["maui", "berlin"]):
-                    for mode in ("dark", "light"):
-                        theme = family + "-" + mode
-                        goldens = REPO / "tests/fixtures/theme-render/linux" / theme
-                        kitty = (goldens / "kitty.golden").read_text()
-                        colors = work / "colors.conf"
-                        colors.write_text("\n".join(line for line in kitty.splitlines()
-                                                    if re.match(r"^(background |foreground |cursor |selection_|color\d+ )", line)))
-                        run(*remote_cmd, "set-colors", str(colors))
-                        source = (goldens / "tmux.golden").read_text()
-                        theme_config = theme_section(source)
-                        # No plugin manager or desktop/user hooks are loaded. The
-                        # actual status rules and helper operate on our private server.
-                        theme_config = theme_config.replace("~/.local/bin/tmux-status", str(helper))
-                        if label == "fallback":
-                            for icon, replacement in {"": "KEY", "": "TMX", "": "DIR", "": "[Z]"}.items():
-                                theme_config = theme_config.replace(icon, replacement)
-                        config = work / "tmux.conf"
-                        config.write_text(theme_config)
-                        run(*tmux, "source-file", str(config), env=env)
-                        # Metrics/time are deterministic fixtures; session colors,
-                        # paths, window flags, prefix and zoom remain real tmux state.
-                        right = run(*tmux, "show", "-gv", "status-right")
-                        right = right.replace(f"#({helper} system)", "CPU 12% MEM 24%").replace("%H:%M", "12:34").replace("%d %b", "21 Sep")
-                        run(*tmux, "set", "-g", "status-right", right)
-                        for width in ([80] if quick else [80, 100, 120, 160]):
-                            # Kitty versions differ in whether cell-based window
-                            # resize includes padding. Verify the actual client grid.
-                            requested = width
-                            for attempt in range(4):
-                                run(*remote_cmd, "resize-os-window", "--action", "resize", "--unit", "cells", "--width", str(requested), "--height", "24")
-                                time.sleep(.25)
-                                actual = int(run(*tmux, "list-clients", "-F", "#{client_width}"))
-                                if actual == width:
-                                    break
-                                requested += width - actual
-                            else:
-                                raise AssertionError(f"requested {width} columns, got {actual}")
-                            for state in ("normal", "prefix", "zoom", "unfocused"):
-                                run("xdotool", "windowfocus", window)
-                                if state == "zoom":
-                                    run(*tmux, "resize-pane", "-Z", "-t", "DOT")
-                                if state == "prefix":
-                                    run(*remote_cmd, "send-text", "\\x01")
-                                    wait_for(lambda: run(*tmux, "list-clients", "-F", "#{client_prefix}") == "1")
-                                other = None
-                                if state == "unfocused":
-                                    other = subprocess.Popen(["xterm", "-title", "focus-target", "-geometry", "10x2+2400+1200"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-                                    other_window = wait_for(lambda: run("xdotool", "search", "--onlyvisible", "--name", "^focus-target$").splitlines()[-1])
-                                    wait_for(lambda: focus(other_window))
-                                run(*tmux, "refresh-client", "-S")
-                                # The session badge gives way to PREFIX while the prefix key is
-                                # held (#{?client_prefix, PREFIX, #S} in tmux.conf).
-                                identity = "PREFIX" if state == "prefix" else "DOT"
-
-                                def rendered(cmd=remote_cmd, want=identity):
-                                    text = run(*cmd, "get-text", "--extent", "screen")
-                                    return text if want in text and "project" in text else ""
-
-                                # Poll rather than sleep a fixed interval: after a zoom or a
-                                # resize, kitty can show the redrawn pane before tmux's
-                                # status line, and a slow runner then caught a screen with
-                                # no bottom bar at all.
-                                try:
-                                    screen = wait_for(rendered)
-                                except RuntimeError:
-                                    screen = run(*remote_cmd, "get-text", "--extent", "screen")
-                                    prefix = run(*tmux, "list-clients", "-F", "#{client_prefix}")
-                                    top = (screen.splitlines() or [""])[0]
-                                    raise AssertionError(f"identity/location missing: {theme}/{label}/{width}/{state}: "
-                                                         f"prefix={prefix} top={top!r} bottom={screen[-250:]}")
-                                if "bg=#" in screen or "fg=#" in screen:
-                                    raise AssertionError("unrendered tmux style escaped into text")
-                                filename = f"{theme}-{label}-{width}-{state}.png"
-                                target = output / filename
-                                run("import", "-window", window, str(target))
-                                image = Image.open(target).convert("RGB")
-                                if image.width < width * 5 or image.height < 200:
-                                    raise AssertionError("invalid screenshot geometry")
-                                reports.append({"file": filename, "theme": theme, "font": font,
-                                                "columns": width, "state": state, "pixels": list(image.size),
-                                                "sha256": hashlib.sha256(target.read_bytes()).hexdigest(),
-                                                "status_text": screen.splitlines()[-1]})
-                                if state == "prefix":
-                                    run(*remote_cmd, "send-text", "\\x1b")
-                                    # tmux holds a lone ESC for escape-time (500ms) before it
-                                    # leaves the prefix table; capturing sooner shows PREFIX.
-                                    wait_for(lambda: run(*tmux, "list-clients", "-F", "#{client_prefix}") == "0")
-                                if state == "zoom":
-                                    run(*tmux, "resize-pane", "-Z", "-t", "DOT")
-                                if other:
-                                    other.terminate()
-                                    other.wait(timeout=5)
-                proc.terminate()
-                proc.wait(timeout=5)
-            (output / "manifest.json").write_text(json.dumps({"renderer": "real Kitty X11 + tmux",
-                "native_platform": "Linux container", "native_other_terminals": False,
-                "fallback_icons": "ASCII substitutions in fixture only", "captures": reports}, indent=2) + "\n")
+            server.start()
+            for label in FONTS:
+                terminal = Terminal(server, label)
+                terminals.append(terminal)
+                terminal.wait_until_ready()
+                reports += shoot_all(terminal, output, quick)
+                terminal.close()
+            write_manifest(output, reports)
         finally:
-            subprocess.run([*tmux, "kill-server"], capture_output=True, timeout=5)
-            for proc in processes:
-                if proc.poll() is None:
-                    proc.kill()
-                    proc.wait()
+            server.kill()
+            for terminal in terminals:
+                terminal.kill()
     print(f"PASS: {len(reports)} real terminal captures; manifest in {output}")
 
 

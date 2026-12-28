@@ -115,88 +115,107 @@ func noArgsSchema() inputSchema {
 // tools/list and the `tools[]` array in .well-known/mcp/server-card.json; the
 // two are pinned together by TestServerCardMatchesRegistry.
 func defaultTools() []tool {
-	return []tool{
-		{
-			Name:        "mcp-doctor",
-			Title:       "MCP Doctor",
-			Description: "Validate MCP configuration, policy, and supply chain. Runs the same audit as `dot mcp check --json` and returns its machine-readable summary: launcher allowlist, filesystem scope, argument policy, required tokens, and registry agreement. Read-only.",
-			Schema: inputSchema{
-				Type: "object",
-				Properties: map[string]property{
-					"strict": {
-						Type:        "boolean",
-						Description: "Treat policy warnings as errors, as CI does.",
-						Default:     false,
-					},
+	return []tool{mcpDoctorTool(), agentModeTool(), attestationTool(), fleetStatusTool()}
+}
+
+// mcpDoctorTool audits the MCP configuration.
+func mcpDoctorTool() tool {
+	return tool{
+		Name:        "mcp-doctor",
+		Title:       "MCP Doctor",
+		Description: "Validate MCP configuration, policy, and supply chain. Runs the same audit as `dot mcp check --json` and returns its machine-readable summary: launcher allowlist, filesystem scope, argument policy, required tokens, and registry agreement. Read-only.",
+		Schema: inputSchema{
+			Type: "object",
+			Properties: map[string]property{
+				"strict": {
+					Type:        "boolean",
+					Description: "Treat policy warnings as errors, as CI does.",
+					Default:     false,
 				},
-				AdditionalProperties: false,
 			},
-			Annotations: readOnlyAnnotations("MCP Doctor"),
-			argv: func(args map[string]any) []string {
-				argv := []string{"mcp", "check", "--json"}
-				if b, ok := args["strict"].(bool); ok && b {
-					argv = append(argv, "--strict")
-				}
-				return argv
-			},
+			AdditionalProperties: false,
 		},
-		{
-			Name:        "agent-mode",
-			Title:       "Agent Mode",
-			Description: "Inspect the agent operating profiles (ask/plan/apply/audit): the active profile with its approval, filesystem, network and MCP posture, the full list, or one profile in detail. Inspection only — this server never switches the profile; the only write is the audit-log line `dot agent mode` appends for every invocation.",
-			Schema: inputSchema{
-				Type: "object",
-				Properties: map[string]property{
-					"action": {
-						Type:        "string",
-						Description: "current: the active profile; list: every profile; show: one profile in detail.",
-						Enum:        []string{"current", "list", "show"},
-						Default:     "current",
-					},
-					"profile": {
-						Type:        "string",
-						Description: "Profile name, required when action is \"show\".",
-						Pattern:     profileNameRe.String(),
-						re:          profileNameRe,
-					},
+		Annotations: readOnlyAnnotations("MCP Doctor"),
+		argv: func(args map[string]any) []string {
+			argv := []string{"mcp", "check", "--json"}
+			if b, ok := args["strict"].(bool); ok && b {
+				argv = append(argv, "--strict")
+			}
+			return argv
+		},
+	}
+}
+
+// agentModeTool shows the agent operating profiles.
+func agentModeTool() tool {
+	return tool{
+		Name:        "agent-mode",
+		Title:       "Agent Mode",
+		Description: "Inspect the agent operating profiles (ask/plan/apply/audit): the active profile with its approval, filesystem, network and MCP posture, the full list, or one profile in detail. Inspection only — this server never switches the profile; the only write is the audit-log line `dot agent mode` appends for every invocation.",
+		Schema: inputSchema{
+			Type: "object",
+			Properties: map[string]property{
+				"action": {
+					Type:        "string",
+					Description: "current: the active profile; list: every profile; show: one profile in detail.",
+					Enum:        []string{"current", "list", "show"},
+					Default:     "current",
 				},
-				AdditionalProperties: false,
+				"profile": {
+					Type:        "string",
+					Description: "Profile name, required when action is \"show\".",
+					Pattern:     profileNameRe.String(),
+					re:          profileNameRe,
+				},
 			},
-			Annotations: readOnlyAnnotations("Agent Mode"),
-			argv: func(args map[string]any) []string {
-				action, _ := args["action"].(string)
-				if action == "" {
-					action = "current"
-				}
-				// ADR-020 spellings: the active profile is `dot agent status`.
-				argv := []string{"agent", "mode", action}
-				if action == "current" {
-					argv = []string{"agent", "status"}
-				}
-				if action == "show" {
-					if p, ok := args["profile"].(string); ok {
-						argv = append(argv, p)
-					}
-				}
-				return argv
-			},
+			AdditionalProperties: false,
 		},
-		{
-			Name:        "workstation-attestation",
-			Title:       "Workstation Attestation",
-			Description: "Export workstation attestation evidence as JSON: dotfiles version, platform, commit signing posture, MCP posture and agent mode. Runs `dot attest show --json`; the mutating `--write` and fleet-store paths are deliberately not exposed. Read-only.",
-			Schema:      noArgsSchema(),
-			Annotations: readOnlyAnnotations("Workstation Attestation"),
-			argv:        func(map[string]any) []string { return []string{"attest", "show", "--json"} },
-		},
-		{
-			Name:        "fleet-status",
-			Title:       "Fleet Status",
-			Description: "Show this node's fleet status and configuration drift: node id, namespace, version, OS, kernel, shell, drift state and last apply. Runs `dot fleet status --json`. Read-only.",
-			Schema:      noArgsSchema(),
-			Annotations: readOnlyAnnotations("Fleet Status"),
-			argv:        func(map[string]any) []string { return []string{"fleet", "status", "--json"} },
-		},
+		Annotations: readOnlyAnnotations("Agent Mode"),
+		argv:        agentModeArgv,
+	}
+}
+
+// agentModeArgv maps the action to its command. A missing action means the
+// active profile.
+func agentModeArgv(args map[string]any) []string {
+	action, _ := args["action"].(string)
+	if action == "" {
+		action = "current"
+	}
+	// ADR-020 spellings: the active profile is `dot agent status`.
+	argv := []string{"agent", "mode", action}
+	if action == "current" {
+		argv = []string{"agent", "status"}
+	}
+	if action == "show" {
+		if p, ok := args["profile"].(string); ok {
+			argv = append(argv, p)
+		}
+	}
+	return argv
+}
+
+// attestationTool exports the attestation evidence.
+func attestationTool() tool {
+	return tool{
+		Name:        "workstation-attestation",
+		Title:       "Workstation Attestation",
+		Description: "Export workstation attestation evidence as JSON: dotfiles version, platform, commit signing posture, MCP posture and agent mode. Runs `dot attest show --json`; the mutating `--write` and fleet-store paths are deliberately not exposed. Read-only.",
+		Schema:      noArgsSchema(),
+		Annotations: readOnlyAnnotations("Workstation Attestation"),
+		argv:        func(map[string]any) []string { return []string{"attest", "show", "--json"} },
+	}
+}
+
+// fleetStatusTool shows this node in the fleet.
+func fleetStatusTool() tool {
+	return tool{
+		Name:        "fleet-status",
+		Title:       "Fleet Status",
+		Description: "Show this node's fleet status and configuration drift: node id, namespace, version, OS, kernel, shell, drift state and last apply. Runs `dot fleet status --json`. Read-only.",
+		Schema:      noArgsSchema(),
+		Annotations: readOnlyAnnotations("Fleet Status"),
+		argv:        func(map[string]any) []string { return []string{"fleet", "status", "--json"} },
 	}
 }
 

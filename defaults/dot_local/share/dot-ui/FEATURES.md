@@ -41,14 +41,14 @@ list of backticked function names.
 | :--- | :--- | :--- | :--- |
 | run | NDJSON event parsing (blank/invalid lines skipped) | stdin lines | `TestParseEvent` `FuzzParseEvent` `BenchmarkParseEvent` |
 | run | Control characters and bidi overrides in event strings become U+FFFD | crafted event | `TestParseEventStripsTerminalEscapes` `TestCleanReplacesControlAndBidi` `FuzzParseEvent` |
-| run | `header` event sets title + subtitle | `{"t":"header"}` | `TestApplyHeaderAndSteps` `TestViewRendersStates` |
+| run | `header` event sets title + subtitle | `{"t":"header"}` | `TestApplyHeaderAndSteps` `TestViewRendersStates` `TestViewLayout` |
 | run | `step` event adds a step (default state `run`) | `{"t":"step","state":""}` | `TestApplyHeaderAndSteps` `BenchmarkStepApply` |
 | run | `step` event updates an existing step in place (state, detail, label) | repeated `id` | `TestApplyHeaderAndSteps` `TestApplyRelabel` |
 | run | `na` step never shown; `run→na` hides the step | `state:"na"` | `TestApplyNaDropped` `TestRunThenNaHidden` `TestSnapshotStep` |
 | run | Label column width tracks the widest label | mixed label lengths | `TestApplyHeaderAndSteps` `TestApplyRelabel` |
 | run | `progress` event drives the bar; clamps overflow | `{"t":"progress"}` | `TestApplyProgressWaitDone` `TestRenderBarClamp` `BenchmarkRenderBar` |
 | run | `wait` event shows a transient spinner line; cleared by next step/done | `{"t":"wait"}` | `TestApplyProgressWaitDone` `TestViewWaitAndRunning` |
-| run | `done` event finalizes with summary + elapsed | `{"t":"done"}` | `TestApplyProgressWaitDone` `TestViewRendersStates` `TestViewDoneWithoutSummary` |
+| run | `done` event finalizes with summary + elapsed | `{"t":"done"}` | `TestApplyProgressWaitDone` `TestViewRendersStates` `TestViewLayout` `TestViewDoneWithoutSummary` |
 | run | Unknown event types are ignored | `{"t":"bogus"}` | `TestApplyUnknownEvent` `FuzzStepApply` |
 | run | Symbols per state: ✓ ok, · skip, ✗ fail, ⚠ warn, spinner run | View | `TestViewRendersStates` `TestViewWaitAndRunning` `BenchmarkRenderStep` `BenchmarkStepView` |
 | run | Bubble Tea `Update`: events fold into the model, `done` quits | `eventMsg` | `TestUpdateEventAndQuit` `BenchmarkStepUpdate` |
@@ -67,9 +67,9 @@ list of backticked function names.
 | pick | Control characters and bidi overrides in candidates become U+FFFD | crafted row | `TestReadItemsStripsTerminalEscapes` `FuzzReadItems` |
 | pick | Case-insensitive subsequence matching (any script) | typed query | `TestFuzzyMatch` `TestFuzzyMatchNonASCII` `FuzzFuzzyMatch` `BenchmarkFuzzyMatch` |
 | pick | Typing narrows the list; cursor resets | rune keys | `TestPickRefilter` `TestPickFilterThenSelect` `BenchmarkPickRefilter` |
-| pick | Key binding `backspace` widens the query | keyboard | `TestPickFilterThenSelect` `TestPickUpAndCtrlKeys` |
-| pick | Key bindings `up` / `ctrl+p` move the cursor up (clamped) | keyboard | `TestPickUpAndCtrlKeys` `FuzzPickKeys` |
-| pick | Key bindings `down` / `ctrl+n` move the cursor down (clamped) | keyboard | `TestPickNavigateAndSelect` `TestPickUpAndCtrlKeys` `BenchmarkPickUpdate` |
+| pick | Key binding `backspace` widens the query | keyboard | `TestPickFilterThenSelect` `TestPickUpAndCtrlKeys` `TestPickKeysChangeTheModel` |
+| pick | Key bindings `up` / `ctrl+p` move the cursor up (clamped) | keyboard | `TestPickUpAndCtrlKeys` `TestPickKeysChangeTheModel` `FuzzPickKeys` |
+| pick | Key bindings `down` / `ctrl+n` move the cursor down (clamped) | keyboard | `TestPickNavigateAndSelect` `TestPickUpAndCtrlKeys` `TestPickKeysChangeTheModel` `BenchmarkPickUpdate` |
 | pick | Key binding `enter` selects the highlighted row | keyboard | `TestPickNavigateAndSelect` `TestRunPickInteractiveSelect` `TestRunPickInteractiveFilterSelect` |
 | pick | `enter` with no matches cancels | keyboard | `TestPickEnterEmptyCancels` |
 | pick | Key bindings `esc` / `ctrl+c` cancel | keyboard | `TestPickCancel` `TestRunPickInteractiveCancel` |
