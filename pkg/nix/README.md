@@ -28,6 +28,19 @@ nix build .#dot && ./result/bin/dot --version
 nix profile install github:sebastienrousseau/dotfiles#dot
 ```
 
+With home-manager, add this repository to your flake's inputs as `dotfiles`,
+then:
+
+```nix
+{
+  imports = [ dotfiles.homeManagerModules.default ];
+  programs.dot.enable = true;
+}
+```
+
+This installs the command. The files in your home stay chezmoi's: run
+`dot config init` or the installer for those. `dot-top` is not in the flake.
+
 The package brings the tools `dot` calls (chezmoi, git, python3 and others),
 behind your own on `PATH`. `install-routes.yml` runs `nix flake check` on every
 release pull request, which builds it and uses it in an empty home. Not yet in nixpkgs; see

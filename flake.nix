@@ -136,6 +136,30 @@
           touch "$out"
         '';
 
+        # The home-manager module without home-manager, which would be one
+        # more input: evaluated beside a stand-in for the one option it sets.
+        checks.home-module =
+          let
+            packages = settings: (pkgs.lib.evalModules {
+              specialArgs = { inherit pkgs; };
+              modules = [
+                self.homeManagerModules.default
+                {
+                  options.home.packages = pkgs.lib.mkOption {
+                    type = pkgs.lib.types.listOf pkgs.lib.types.package;
+                    default = [ ];
+                  };
+                }
+                settings
+              ];
+            }).config.home.packages;
+          in
+          assert packages { } == [ ];
+          assert packages { programs.dot.enable = true; } == [ self.packages.${system}.dot ];
+          pkgs.runCommand "dot-home-module-check" { } ''
+            touch "$out"
+          '';
+
         devShells.default = pkgs.mkShell {
           buildInputs =
             commonBuildInputs
@@ -157,5 +181,23 @@
           '';
         };
       }
-    );
+    )
+    // {
+      # `programs.dot.enable = true;` in a home-manager configuration installs
+      # the CLI. The files in the home stay chezmoi's.
+      homeManagerModules.default = { config, lib, pkgs, ... }: {
+        options.programs.dot = {
+          enable = lib.mkEnableOption "the dot command line";
+          package = lib.mkOption {
+            type = lib.types.package;
+            default = self.packages.${pkgs.stdenv.hostPlatform.system}.dot;
+            defaultText = lib.literalExpression "dotfiles.packages.\${system}.dot";
+            description = "The dot package to install.";
+          };
+        };
+        config = lib.mkIf config.programs.dot.enable {
+          home.packages = [ config.programs.dot.package ];
+        };
+      };
+    };
 }
