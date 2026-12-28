@@ -86,6 +86,7 @@ log_info "Installing Nerd Fonts ($FONT_VERSION) for $OS_TYPE..."
 # the font directory. Run in a subshell: a refusal exits it. The .tar.xz, not
 # the .zip: JetBrainsMono.zip is 134 MB, over the 100 MiB download cap, and
 # its .tar.xz is 7 MB (tar reads xz on GNU and BSD systems; no unzip needed).
+# Variants for Windows are left out; fonts already there are not touched.
 install_font() {
   local font="$1"
   [[ "${DOTFILES_SILENT:-0}" == "1" ]] || echo "   -> Processing $font..."
@@ -96,7 +97,7 @@ install_font() {
     "$TMP_DIR/${font}.tar.xz" \
     104857600
   archive_paths_are_safe tar "$TMP_DIR/${font}.tar.xz"
-  tar -xf "$TMP_DIR/${font}.tar.xz" -C "$FONT_DIR"
+  tar --exclude='*Windows Compatible*' -xf "$TMP_DIR/${font}.tar.xz" -C "$FONT_DIR"
   rm -f "$TMP_DIR/${font}.tar.xz"
 }
 
@@ -123,9 +124,6 @@ fi
 
 # Save version marker
 echo "$FONT_VERSION" >"$MARKER_FILE"
-
-# Cleanup Windows compatible files if they exist (optional, mostly for cleanliness)
-rm -f "$FONT_DIR/"*Windows Compatible.ttf* 2>/dev/null || true
 
 update_font_cache() {
   command -v fc-cache >/dev/null || return 0
