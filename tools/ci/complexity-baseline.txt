@@ -42,11 +42,6 @@
   18   17   21.1  141   141 defaults/dot_local/bin/executable_tour::<top>
   17   19   19.9   36     0 install/lib/installers.sh::archive_paths_are_safe
   21   22   36.0   59    80 install/provision/run_onchange_50-install-fonts.sh::<top>
-  21   12   30.8   69   252 plugins/secret/libexec/secrets.sh::<top>
-  16   16   23.8   61     0 plugins/secret/libexec/secrets.sh::cmd_env_load
-  23   19   31.2  148     0 plugins/tool/libexec/env-emit.sh::dot_env_emit
-  23   21   25.3   84     0 plugins/tool/libexec/tool.sh::apply_template_security_baseline
-  17   26   28.3   77     0 plugins/tool/libexec/tool.sh::cmd_env_mise
   22   22   36.8  109   109 scripts/diagnostics/attest-verify.sh::<top>
   13   11   27.4   73   292 scripts/diagnostics/benchmark.sh::<top>
   15   17   31.0   60     0 scripts/diagnostics/benchmark.sh::render_waterfall
