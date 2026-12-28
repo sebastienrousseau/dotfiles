@@ -13,7 +13,7 @@
 #   --warn-days N    Emit a `::warning::` if expiry is < N days away.
 #                    Default 90.
 #   --fail-days N    Exit 1 (CI failure) if expiry is < N days away.
-#                    Default 30.
+#                    Default 60.
 #
 # Usage:
 #   bash scripts/security/check-disclosure-key-expiry.sh
