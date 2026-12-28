@@ -3,7 +3,6 @@
 # Columns: cc cog difficulty nloc file_nloc path::function (file_nloc on
 # <top> only). A unit may only go down;
 # refactor it, then rewrite this file. New units must stay under LIMITS.
-  32   27   57.7  154   218 benches/dot_command_bench.sh::<top>
   26   32   45.4   82    82 benches/test_help_gates_wall_clock.sh::<top>
    9    9   22.5   33  1554 bin/dot-theme-sync::<top>
   25   18   28.6   37     0 bin/dot-theme-sync::_apply_gnome_family_desktop
