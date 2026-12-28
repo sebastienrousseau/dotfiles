@@ -239,6 +239,7 @@ cmd_alias_check() {
   echo ""
 
   local alias_file="${HOME}/.config/shell/90-ux-aliases.sh"
+  local lazy_file="${HOME}/.config/shell/91-ux-aliases-lazy.sh"
   local zshrc_file="${HOME}/.config/zsh/.zshrc"
   local auto_ls_file="${HOME}/.config/shell/custom/auto_ls.zsh"
   local missing=0
@@ -253,7 +254,7 @@ cmd_alias_check() {
   local required_aliases=(c q e l ll la lr lra lt lta h a d _ i)
   local a
   for a in "${required_aliases[@]}"; do
-    if grep -Eq "^[[:space:]]*alias[[:space:]]+${a}=" "$alias_file" 2>/dev/null; then
+    if grep -Eq "^[[:space:]]*alias[[:space:]]+${a}=" "$alias_file" "$lazy_file" 2>/dev/null; then
       ui_ok "alias ${a}" "present"
     else
       ui_warn "alias ${a}" "missing"
@@ -267,7 +268,7 @@ cmd_alias_check() {
     ui_warn "auto-ls hook" "missing"
   fi
 
-  if [[ -f "$zshrc_file" ]] && rg -q "auto_ls.zsh" "$zshrc_file"; then
+  if [[ -f "$zshrc_file" ]] && grep -Fq "auto_ls.zsh" "$zshrc_file"; then
     ui_ok "auto-ls sourced" "$zshrc_file"
   else
     ui_warn "auto-ls sourced" "not referenced in zshrc"

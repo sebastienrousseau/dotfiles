@@ -107,4 +107,19 @@ for shell in zsh bash; do
   assert_contains $'self:\n' "$out"$'\n' "$shell: no alias maps a name to itself"
 done
 
+# `dot shell alias check` on these layers: `a` is in the lazy one. PATH holds
+# grep and no ripgrep, as before the toolchain is installed.
+test_start "alias_check_passes_on_the_shipped_layers"
+mkdir -p "$SANDBOX/home/.config/shell" "$SANDBOX/only-grep"
+cp "$SANDBOX"/9[01]-ux-aliases*.sh "$SANDBOX/home/.config/shell/"
+ln -s "$(command -v grep)" "$SANDBOX/only-grep/grep"
+rc=0
+out="$(HOME="$SANDBOX/home" NO_COLOR=1 bash -c '
+  source "$1/lib/dot/utils.sh"
+  source "$1/plugins/shell/libexec/aliases.sh"
+  PATH="$2"
+  cmd_alias_check' check "$REPO_ROOT" "$SANDBOX/only-grep" 2>&1)" || rc=$?
+assert_equals "0" "$rc" "every core alias is found"
+assert_contains "All core aliases present" "$out" "and the check says so"
+
 echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"
