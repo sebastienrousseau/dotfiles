@@ -31,16 +31,19 @@ _toolchain_installing() {
 # _doctor_setup: how the latest install.sh --provision is doing, or how it
 # ended when it did not install everything.
 _doctor_setup() {
-  local state again="retry with: bash ~/.dotfiles/install.sh --provision" bad
+  local state again="retry with: bash ~/.dotfiles/install.sh --provision" installing=no left bad
   state="$(provision_state_dir)"
   [[ -r "$state/run" ]] || return 0
+  # In this order: what ends or fails in between is reported twice at most.
+  ! _toolchain_installing || installing=yes
+  left="$(provision_left "$state")"
   bad="$(provision_failed "$state")"
-  if _toolchain_installing; then
-    _warn "setup" "still installing in the background: $(provision_left "$state")${bad:+; failed so far: $bad} (log: $state/log)"
+  if [[ "$installing" == yes ]]; then
+    _warn "setup" "still installing in the background: $left${bad:+; failed so far: $bad} (log: $state/log)"
   elif [[ -n "$bad" ]]; then
     _fail "setup" "not installed: $bad (log: $state/log); $again"
   elif [[ ! -e "$state/result" ]]; then
-    _fail "setup" "stopped before it installed: $(provision_left "$state"); $again"
+    _fail "setup" "stopped before it installed: $left; $again"
   else
     _ok "setup" "everything was installed"
   fi

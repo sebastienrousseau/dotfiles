@@ -297,13 +297,14 @@ _provision_follow() {
 # being installed, and let that give way to whoever uses the machine from now
 # on.
 _provision_hand_over() {
-  local pid bad
+  local pid left bad
   read -r pid _ <"$1/run"
   # shellcheck disable=SC2046 # one PID per word
   renice 10 -p $(_provision_tree "$pid") >/dev/null 2>&1 || true
+  left="$(provision_left "$1")" # first: what fails in between is then in both, not in neither
   bad="$(provision_failed "$1")"
   [[ -z "$bad" ]] || printf '\n   Not installed: %s\n' "$bad"
-  printf '\n   Not waiting for the rest. Still being installed, in the background:\n     %s\n' "$(provision_left "$1")"
+  printf '\n   Not waiting for the rest. Still being installed, in the background:\n     %s\n' "$left"
   printf "   'dot doctor' says how far it is. What it prints: %s\n" "$1/log"
 }
 
