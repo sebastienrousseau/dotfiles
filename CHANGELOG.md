@@ -45,6 +45,7 @@ This file documents all notable changes to this project. The format follows [Kee
 
 ### Changed
 
+- Every night CI plants faults in each plugin and in the next part of the core scripts, and counts what the tests notice. It took the same 120 lines of the core every night, and no plugin had a score of its own.
 - `dot security` and `dot secret` alone show their status. They listed their commands.
 - The table of what works on Windows is made from what CI runs there.
 - `dot system update` and `dot config update` check who signed the dotfiles before applying anything, and refuse what no known signer signed. A fork still updates, with a note. `DOTFILES_INSECURE=1` skips the check.
