@@ -306,6 +306,17 @@ Toolchains, packages, project templates.
 | `dot tool export` | Print the tool environment | `dot env emit` |
 | `dot tool new` | Create a project from a template | `dot new` |
 
+### dot ui
+
+What `dot` draws its own screens with, for your scripts. In a pipe it is plain text.
+
+| Command | Description | Old name |
+|---------|-------------|----------|
+| `dot ui show` | The primitives, with an example of each |  |
+| `dot ui select` | Pick one of the lines on standard input; exits 1 when none was picked |  |
+| `dot ui run` | Run a command behind one line, and show its output if it fails |  |
+| `dot ui table show` | Draw tab-separated lines as a table; the first line has the titles |  |
+
 ## Universal Scripts
 
 POSIX scripts in `~/.local/bin/` that work across macOS, Linux, and WSL.
