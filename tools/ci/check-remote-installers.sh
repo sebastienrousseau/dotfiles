@@ -55,6 +55,20 @@ while read -r checksum url extra; do
   fi
 done <"$manifest"
 
+# check_pins: a literal URL given to the verified downloader must be in the
+# manifest, or the downloader refuses it on every machine.
+check_pins() {
+  local hit
+  while IFS= read -r hit; do
+    [[ "$hit" != *'$'* ]] || continue
+    awk -v url="${hit#*:*:}" '$2 == url { found = 1 } END { exit !found }' "$manifest" && continue
+    printf 'Installer URL has no pin in security/remote-installers.sha256: %s\n' "${hit#./}" >&2
+    failed=1
+  done < <(rg --no-config -n -o --no-heading --with-filename -r '$1' \
+    'download_verified_script[[:space:]]+["'"'"']?(https://[^[:space:]"'"'"']+)' . "${scan_globs[@]}" || true)
+}
+check_pins
+
 # No executable path may hand downloaded bytes to an interpreter: piped
 # (`curl | sh`, also after a YAML `run:` or Dockerfile `RUN`), command
 # substitution (`sh -c "$(curl`) or process substitution (`bash <(curl`).

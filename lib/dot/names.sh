@@ -396,6 +396,7 @@ _dot_names() {
     show_help
     exit 0
   fi
+  [[ "$1" != @* ]] || dot_not_a_command "" "$1" # @<domain> is the resolver's own
   _dot_old_name "$@"
   set -- "${_ARGV[@]}"
   _dot_spelled "$@"

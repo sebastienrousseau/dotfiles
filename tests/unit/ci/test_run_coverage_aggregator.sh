@@ -233,7 +233,37 @@ echo "captured-done"
 FIXTURE
 EXPECT_captured="3 4 6 7"
 
-FIXTURES="funcs cases subst contin terminators plain captured"
+# Lines that run without a record: an arm with no command, a pattern over
+# two lines, the header of a subshell function, `done 3< <(…)`, and a `[[`
+# over two lines, whose record is on the last.
+cat >"$SANDBOX/src/silent.sh" <<'FIXTURE'
+#!/usr/bin/env bash
+sub() (
+  echo "sub"
+)
+sub
+for word in a b c d; do
+  case "$word" in
+    a) ;;
+    b | \
+      c) ;;
+    x | \
+      d)
+      echo "pattern"
+      ;;
+  esac
+done
+if [[ $word == d &&
+  $word != a ]]; then
+  echo "test"
+fi
+while IFS= read -r word <&3; do
+  echo "$word"
+done 3< <(echo one)
+FIXTURE
+EXPECT_silent="3 5 6 7 13 17 19 21 22"
+
+FIXTURES="funcs cases subst contin terminators plain captured silent"
 
 # Driver: runs every fixture so that all of their statements execute.
 {

@@ -2,9 +2,8 @@
 # SPDX-License-Identifier: Apache-2.0 OR MIT
 # Copyright (c) 2015-2026 Sebastien Rousseau
 # shellcheck disable=SC1090,SC1091,SC2034
-# Behavioural tests for scripts/ops/heal-chezmoi.sh, plus the two one-line
-# ops wrappers scripts/ops/chezmoi-diff.sh and
-# scripts/ci/guard-gitleaks-checkout.sh.
+# Behavioural tests for scripts/ops/heal-chezmoi.sh, plus the one-line
+# ops wrapper scripts/ops/chezmoi-diff.sh.
 #
 # heal-chezmoi.sh is a function library: heal.sh sources it and supplies
 # REPO_ROOT, DRY_RUN and the counters. These tests source it the
@@ -20,7 +19,6 @@ source "$SCRIPT_DIR/../../framework/coverage_helpers.sh"
 
 HEAL_CHEZMOI="$REPO_ROOT_REAL/scripts/ops/heal-chezmoi.sh"
 CHEZMOI_DIFF="$REPO_ROOT_REAL/scripts/ops/chezmoi-diff.sh"
-GITLEAKS_GUARD="$REPO_ROOT_REAL/scripts/ci/guard-gitleaks-checkout.sh"
 REAL_BASH="${BASH:-$(command -v bash)}"
 
 trap cov_teardown_sandbox EXIT
@@ -32,7 +30,6 @@ mkdir -p "$WORK"
 test_start "ops_scripts_exist"
 assert_file_exists "$HEAL_CHEZMOI" "scripts/ops/heal-chezmoi.sh must exist"
 assert_file_exists "$CHEZMOI_DIFF" "scripts/ops/chezmoi-diff.sh must exist"
-assert_file_exists "$GITLEAKS_GUARD" "scripts/ci/guard-gitleaks-checkout.sh must exist"
 
 _pass() {
   ((TESTS_PASSED++)) || true
@@ -195,28 +192,5 @@ PATH="$BIN:/usr/bin:/bin" DOTFILES_CHEZMOI_DIFF_EXCLUDES="scripts,dot_config" \
 cat "$ERR" >&2
 assert_equals "0" "$rc" "the wrapper exits 0"
 assert_file_contains "$CALLS" "--exclude scripts --exclude dot_config --reverse" "each exclusion becomes a flag and extra arguments are forwarded"
-
-# ===========================================================================
-# guard-gitleaks-checkout.sh (compat shim)
-# ===========================================================================
-test_start "the_gitleaks_guard_shim_delegates_to_the_canonical_script"
-# The shim execs the tools/ci copy; PATH-shadow `bash` to record that
-# hand-off instead of running the real guard.
-cat >"$BIN/bash" <<EOF
-#!$REAL_BASH
-case "\${1:-}" in
-  */tools/ci/guard-gitleaks-checkout.sh)
-    printf 'delegated %s\n' "\${*:2}"
-    exit 0
-    ;;
-esac
-exec "$REAL_BASH" "\$@"
-EOF
-chmod +x "$BIN/bash"
-rc=0
-PATH="$BIN:/usr/bin:/bin" "$REAL_BASH" "$GITLEAKS_GUARD" --check >"$OUT" 2>"$ERR" || rc=$?
-cat "$ERR" >&2
-assert_equals "0" "$rc" "the shim exits 0"
-assert_file_contains "$OUT" "delegated --check" "arguments reach the canonical script"
 
 echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"

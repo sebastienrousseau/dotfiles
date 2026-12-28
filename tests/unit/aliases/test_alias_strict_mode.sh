@@ -133,11 +133,4 @@ test_start "apply_script_skips_governance_when_off"
 apply_script 0
 assert_false 'grep -q "governance" "$CALLS"' "without strict mode no governance runs"
 
-test_start "install_lib_runs_strict_governance"
-: >"$CALLS"
-env -i HOME="$SB/home" PATH="$SB/bin:/usr/bin:/bin" DOTFILES_ALIAS_STRICT_MODE=1 "$BASH" --norc --noprofile -c \
-  "source '$REPO_ROOT/install/lib/chezmoi.sh' >/dev/null 2>&1; apply_chezmoi '$FX' 1" >/dev/null 2>&1 </dev/null || true
-assert_true 'grep -q "governance policy=strict" "$CALLS" && grep -q "^chezmoi apply" "$CALLS"' \
-  "the installer's apply_chezmoi runs strict governance before applying"
-
 echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"

@@ -23,14 +23,35 @@ if [[ ${#extensions[@]} -eq 0 ]]; then
   exit 0
 fi
 
-installed="$(code --list-extensions || true)"
-for ext in "${extensions[@]}"; do
-  if ! grep -qx "${ext}" <<<"${installed}"; then
-    echo "Installing extension: ${ext}"
-    code --install-extension "${ext}" --force &
-  fi
-done
+# start_missing EXT...: install those code does not list, each in the
+# background; sets pids and missing.
+start_missing() {
+  local ext installed
+  installed="$(code --list-extensions || true)"
+  pids=() missing=()
+  for ext in "$@"; do
+    if ! grep -Fqx -- "${ext}" <<<"${installed}"; then
+      echo "Installing extension: ${ext}"
+      code --install-extension "${ext}" --force &
+      pids+=("$!")
+      missing+=("${ext}")
+    fi
+  done
+}
 
-# Wait for all background installations to complete
-wait
+# wait_missing: name each one that failed; false when one did.
+wait_missing() {
+  local i failed=0
+  for ((i = 0; i < ${#pids[@]}; i++)); do
+    wait "${pids[i]}" || {
+      echo "Not installed: ${missing[i]}" >&2
+      failed=1
+    }
+  done
+  return "$failed"
+}
+
+start_missing "${extensions[@]}"
+# A failure fails the run, so chezmoi runs this again on the next apply.
+wait_missing || exit 1
 echo "VS Code extensions installation complete."

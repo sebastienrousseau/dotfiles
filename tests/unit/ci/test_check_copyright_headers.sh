@@ -204,6 +204,9 @@ rc=0
 out="$(bash "$SCRIPT_FILE" --help 2>&1)" || rc=$?
 assert_equals "0" "$rc" "--help exits 0"
 assert_contains "Copyright header validator" "$out" "and says what it checks"
+assert_contains "check-copyright-headers.sh [--extensions=" "$out" "how to call it"
+assert_contains "2  invalid invocation" "$out" "and its exit codes, to the last"
+assert_not_contains "set -euo" "$out" "and no code"
 rc=0
 out="$(bash "$SCRIPT_FILE" --bogus 2>&1)" || rc=$?
 assert_equals "2" "$rc" "an unknown argument exits 2"

@@ -32,6 +32,7 @@ VERSION="$(awk -F'"' '/^dotfiles_version/ {print $2; exit}' "$REPO_ROOT/defaults
 TITLE=".dotfiles Manual"
 SUBTITLE="A Trusted Agent Workstation for macOS, Linux, and WSL"
 REPO_URL="https://github.com/sebastienrousseau/dotfiles"
+RIGHTS="Apache-2.0 OR MIT"
 BUILD_DATE="$(date +%Y-%m-%d)"
 
 FAST=false
@@ -193,7 +194,7 @@ master_header() {
   echo "lang: en"
   echo "author: Sebastien Rousseau"
   echo "publisher: EUXIS"
-  echo "rights: MIT License"
+  echo "rights: $RIGHTS"
   echo "---"
   echo ""
 }
@@ -356,7 +357,8 @@ build_page() {
   local outpath="$HTML_DIR/${rel_src%.md}.html"
   local last_modified
   mkdir -p "$(dirname "$outpath")"
-  last_modified="$(cd "$REPO_ROOT" && git log -1 --format='%ai' -- "docs/manual/$rel_src" 2>/dev/null | cut -d' ' -f1)"
+  # A release tarball has no history: the build date stands in.
+  last_modified="$(git -C "$REPO_ROOT" log -1 --format='%ai' -- "docs/manual/$rel_src" 2>/dev/null | cut -d' ' -f1)" || true
 
   pandoc --fail-if-warnings "$1" \
     -f markdown \
@@ -397,6 +399,11 @@ index_header() {
   echo '</section>'
 }
 
+# page_title <file>: its first heading as HTML; the front matter comes before it.
+page_title() {
+  sed -n '/^# /{s/^# *//;s/&/\&amp;/g;s/</\&lt;/g;s/`\([^`]*\)`/<code>\1<\/code>/g;p;q;}' "$1"
+}
+
 # index_contents: the search box and a link to every page.
 index_contents() {
   echo '<div class="search-widget" role="search">'
@@ -412,7 +419,7 @@ index_contents() {
     local basename
     basename="$(basename "$f" .md)"
     local title
-    title="$(head -1 "$f" | sed 's/^#\+ *//')"
+    title="$(page_title "$f")"
     printf '  <li><a href="%s">%s</a></li>\n' "$html_link" "${title:-$basename}"
   done
   echo '</ul></nav>'
@@ -421,7 +428,7 @@ index_contents() {
 index_footer() {
   echo '</main>'
   echo '<footer class="site-footer"><div class="footer-inner">'
-  echo "<p>Generated $BUILD_DATE · <a href=\"$REPO_URL\">sebastienrousseau/dotfiles</a> · <a href=\"$REPO_URL/blob/main/LICENSE\">MIT License</a></p>"
+  echo "<p>Generated $BUILD_DATE · <a href=\"$REPO_URL\">sebastienrousseau/dotfiles</a> · <a href=\"$REPO_URL/blob/main/LICENSE-APACHE\">Apache-2.0</a> OR <a href=\"$REPO_URL/blob/main/LICENSE-MIT\">MIT</a></p>"
   echo '</div></footer>'
   echo '<script src="../search.js" defer></script>'
   echo '</body></html>'
@@ -462,7 +469,7 @@ build_epub() {
     --metadata author="Sebastien Rousseau" \
     --metadata date="$BUILD_DATE" \
     --metadata publisher="EUXIS" \
-    --metadata rights="MIT License" \
+    --metadata rights="$RIGHTS" \
     --metadata lang="en" \
     --toc \
     --toc-depth=3 \

@@ -101,6 +101,27 @@ install_fonts "$REPO_ROOT" DOTFILES_SILENT=1
 assert_equals "0|" "$RC|$OUT" "DOTFILES_SILENT=1 prints nothing"
 assert_file_exists "$H/.local/share/fonts/JetBrainsMono-Regular.ttf" "and installs"
 
+test_start "windows_only_variants_are_left_out"
+new_case Linux
+SERVED="$WORK/variants" D="$H/.local/share/fonts"
+mkdir -p "$SERVED" "$D" "$WORK/cwd/install"
+cp "$REL/NerdFontsSymbolsOnly.tar.xz" "$SERVED"
+echo variant >"$WORK/pkg/JetBrains Mono Windows Compatible.ttf"
+tar -czf "$SERVED/JetBrainsMono.tar.xz" -C "$WORK/pkg" JetBrainsMono-Regular.ttf "JetBrains Mono Windows Compatible.ttf"
+(
+  cd "$SERVED" || exit 1
+  if command -v sha256sum >/dev/null 2>&1; then sha256sum ./*.xz; else shasum -a 256 ./*.xz; fi | sed 's|\./||' >SHA-256.txt
+)
+ln -s "$REPO_ROOT/install/provision" "$WORK/cwd/install/provision"
+echo mine | tee "$D/Hack Windows Compatible.ttf" "$D/About Windows" >"$WORK/cwd/Compatible.ttf"
+install_fonts "$WORK/cwd" DOTFILES_SOURCE_DIR="$REPO_ROOT"
+assert_equals "0" "$RC" "the fonts are installed"
+assert_file_exists "$D/JetBrainsMono-Regular.ttf" "the font is there"
+assert_file_not_exists "$D/JetBrains Mono Windows Compatible.ttf" "its Windows variant is not"
+assert_file_exists "$D/Hack Windows Compatible.ttf" "a font the user had stays, whatever its name"
+assert_file_exists "$D/About Windows" "and so does any other file"
+assert_file_exists "$WORK/cwd/Compatible.ttf" "nothing in the current directory is touched"
+
 test_start "a_failed_download_is_not_recorded"
 new_case Linux
 SERVED="$WORK/half"

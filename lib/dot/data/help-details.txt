@@ -1,6 +1,5 @@
 manual|Open or download the dotfiles manual in HTML, PDF, EPUB, or text.|dot manual\ndot manual text --offline\ndot manual download pdf
 learn|Open the guided tour of the toolchain.|dot learn
-search|Find commands by keyword across the public surface.|dot search ai
 help|Show the overview or a focused command reference.|dot help\ndot help doctor\ndot help all
 --version|Show the installed dotfiles version.|dot --version\ndot version
 version|Show the installed dotfiles version.|dot --version\ndot version

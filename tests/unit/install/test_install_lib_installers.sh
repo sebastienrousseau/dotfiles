@@ -99,6 +99,19 @@ lib github_release_json owner/repo
 assert_file_contains "$WORK/curl.log" "https://api.github.com/repos/owner/repo/releases/latest" "or the latest release"
 TOKEN=""
 
+test_start "a_failed_install_leaves_nothing_behind"
+new_case
+ln -s "$REAL_SHA" "$BIN/${REAL_SHA##*/}"
+stub curl 'exit 22'
+lib install_from_tarball https://example.invalid/tool.tar.gz "" tool "$WORK/none" "$(printf '%064d' 0)"
+assert_equals "22|" "$RC|$(ls -A "$TMP")" "a tarball that cannot be downloaded"
+lib install_from_zip https://example.invalid/tool.zip "" "$WORK/none" "$(printf '%064d' 0)" tool
+assert_equals "22|" "$RC|$(ls -A "$TMP")" "a zip that cannot be downloaded"
+stub curl 'while [[ "$1" != -o ]]; do shift; done; echo tampered >"$2"'
+lib install_from_tarball https://example.invalid/tool.tar.gz "" tool "$WORK/none" "$(printf '%064d' 0)"
+assert_equals "1|" "$RC|$(ls -A "$TMP")" "a tarball that is not the pinned one"
+assert_dir_not_exists "$WORK/none" "nothing is installed"
+
 # ── the archive ─────────────────────────────────────────────────────────
 
 # listing NAMES: a tar that lists NAMES (a printf format), which tar itself

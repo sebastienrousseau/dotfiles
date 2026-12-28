@@ -44,6 +44,8 @@ out="$(bash "$REPO_ROOT/tools/ci/check-egress-isolation.sh" --help 2>&1)" || rc=
 assert_equals 0 "$rc" "--help exits 0"
 assert_contains 'Usage: check-egress-isolation.sh [--netns [--allow HOST[:PORT]]...] --cmd "<command>"' "$out" "with the usage"
 
+assert_equals "" "$(find "$WORK" -maxdepth 1 -name 'egress-check.*')" "no run leaves its work folder"
+
 # What --netns records is tested in test_ai_egress.sh, where it can run.
 mkdir -p "$WORK/no-netns"
 printf '#!/bin/sh\nexit 1\n' >"$WORK/no-netns/unshare"

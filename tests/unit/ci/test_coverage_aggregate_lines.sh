@@ -133,8 +133,80 @@ g() { # header
 EOF
 )" "labels and headers go; an unmatched paren outside a case stays"
 
+test_start "empty_case_arms_are_not_measured"
+assert_equals "2:0 6:0 8:0 9:0 " "$(
+  measured <<'EOF'
+#!/usr/bin/env bash
+case $x in
+  a) ;;
+  "b c" | d) ;; # note
+  (e) ;&
+  f) echo f ;;
+  g) ;;&
+  *) : ;;
+esac; echo done
+EOF
+)" "an arm without a command goes, one with a command stays"
+
+test_start "case_patterns_over_lines_are_not_measured"
+assert_equals "2:0 5:0 6:0 7:0 8:0 10:0 11:0 12:0 13:0 " "$(
+  measured <<'EOF'
+#!/usr/bin/env bash
+case $x in
+  a | \
+    b)
+    echo b | \
+      cat
+    echo "c)" && \
+      echo d ;;
+  e | \
+    f) echo f ;;
+  g) echo g | \
+    cat ;;
+  *) echo h ;;
+  i \
+    | "j k" | \
+    l) ;;
+esac
+EOF
+)" "only the line that holds the command of the arm counts"
+
+test_start "a_test_over_lines_counts_once"
+assert_equals "2:1 4:1 5:0 7:2 9:0 10:0 13:0 14:1 " "$(
+  measured 3 4 8 8 14 <<'EOF'
+#!/usr/bin/env bash
+if [[ $x == a ||
+  $x == [[:alpha:]] ]]; then
+  echo a
+  echo b
+fi
+[[ $x =~ ^[(]$ &&
+  $x == b ]] || return 1
+[[ $x =~ ^[(]$ ]]
+[[
+  ( $x == a || $x == b )
+]]
+echo "[[ a"
+echo [[a
+EOF
+)" "bash reports it on its last line, and that is a hit for the first"
+
+test_start "headers_of_subshell_functions_are_not_measured"
+assert_equals "3:0 6:0 8:0 " "$(
+  measured <<'EOF'
+#!/usr/bin/env bash
+f() ( # header
+  echo f
+)
+function g (
+  echo g
+)
+h() (echo h)
+EOF
+)" "the header goes, a body on its line keeps it"
+
 test_start "terminators_are_measured_only_with_a_command"
-assert_equals "2:0 3:0 5:0 6:0 7:0 8:0 9:0 10:0 11:0 12:0 " "$(
+assert_equals "2:0 3:0 5:0 6:0 7:0 8:0 9:0 10:0 11:0 12:0 16:0 17:0 " "$(
   measured <<'EOF'
 #!/usr/bin/env bash
 while read -r l; do
@@ -151,6 +223,9 @@ while read -r l; do :
 done < <(
   sort in
 )
+while read -r l <&3; do
+  echo "$l"
+done 3< <(sort in)
 EOF
 )" "a redirection alone goes; a command or a substitution keeps the line"
 

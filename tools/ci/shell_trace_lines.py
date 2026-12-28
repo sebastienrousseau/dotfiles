@@ -3,13 +3,13 @@
 """Which physical lines of a shell script `set -x` can report.
 
 `analyze(path)` is what tools/ci/coverage_aggregate.py builds the lcov
-denominator from. `ShellLexer` follows quotes and groupings from line to
-line; `LineClassifier` turns what it sees into measured, folded and
-skipped lines.
+denominator from. `ShellLexer` (shell_lexer.py) follows quotes and
+groupings from line to line; `LineClassifier` turns what it sees into
+measured, folded and skipped lines.
 """
 import re
-from dataclasses import dataclass, field
-from typing import ClassVar
+
+from shell_lexer import ShellLexer, starts_comment
 
 # -----------------------------------------------------------------------------
 # Source analysis — which physical lines can bash xtrace ever report, and
@@ -29,7 +29,8 @@ from typing import ClassVar
 #
 #   1. Function-definition headers. `greet() {`, `greet()` + `{` on the
 #      next line, and `function greet {` all emit nothing; only the body
-#      is traced. A one-line definition (`f() { echo hi; }`) IS traced,
+#      is traced. The same goes for a subshell body, `greet() (`. A
+#      one-line definition (`f() { echo hi; }`) IS traced,
 #      because the body is on that line — so it stays in the denominator.
 #
 #   2. `case` pattern labels. `a | x)`, `"hello world")`, `'')` and `*)`
@@ -37,11 +38,14 @@ from typing import ClassVar
 #      gets traced. The old `case_pattern` regex only recognised bare
 #      `foo)`, so every label with alternation, quoting or a space was
 #      still counted. A label with its body on the same line
-#      (`x) echo x ;;`) IS traced and stays.
+#      (`x) echo x ;;`) IS traced and stays. An arm with no command
+#      (`x) ;;`) emits nothing, and neither does any line of a pattern
+#      that goes on over several (`a | \` / `b)`).
 #
 #   3. Interior lines of a multi-line *word*: an unterminated `$( )`,
 #      `<( )`, `>( )`, backtick, `name=( )` array assignment, `$(( ))`,
-#      or an unterminated quoted string. Nothing inside is ever reported
+#      an unterminated quoted string, or a `[[` whose `]]` is on a
+#      later line (reported there). Nothing inside is ever reported
 #      at its own line; bash attributes the whole statement to ONE
 #      physical line of the construct — sometimes the first, sometimes
 #      the last:
@@ -71,7 +75,8 @@ from typing import ClassVar
 #   5. Compound terminators carrying only a redirection: `done <"$f"`,
 #      `fi >/dev/null`, `} >/dev/null` emit nothing — the redirection is
 #      set up by the compound command, which was already traced at its
-#      head. `done | cat` IS traced (the pipeline's next element runs
+#      head. A descriptor changes nothing (`done 3< <(cmd)`).
+#      `done | cat` IS traced (the pipeline's next element runs
 #      there), so it stays. `done < <(cmd)` is traced there only outside
 #      a function: inside one, bash reports `cmd` at the function's first
 #      line, so no test could ever cover the line.
@@ -82,13 +87,7 @@ from typing import ClassVar
 #     such a group are traced at their own lines, so they stay.
 #   * Lines that are merely untested (an `if` branch never taken, a
 #     function never called). Those are the thing coverage is for.
-#   * `x) ;;` — a case label with an empty body on the same line emits
-#     nothing, but the shape is indistinguishable from `x) cmd ;;`
-#     without a real parser. Left in the denominator; it understates.
 # -----------------------------------------------------------------------------
-heredoc_re = re.compile(
-    r"""<<(-?)\s*(?:"([^"]*)"|'([^']*)'|\\?([A-Za-z_][A-Za-z0-9_.\-]*))"""
-)
 excl_line_re = re.compile(r"#\s*LCOV_EXCL_LINE")
 excl_start_re = re.compile(r"#\s*LCOV_EXCL_START")
 excl_stop_re = re.compile(r"#\s*LCOV_EXCL_STOP")
@@ -100,7 +99,7 @@ xtrace_off_re = re.compile(r"^\s*set\s+(\+x|\+o\s+xtrace)\b")
 structural_re = re.compile(
     r"^\s*("
     r"fi|done|else|elif|esac|then|do|in|"
-    r"done\s+<\s*<\(.*\)|"  # see 5 above
+    r"done\s+[0-9]*<\s*<\(.*\)|"  # see 5 above
     r"\}|\{|\(|"
     r"\)\s*;?;?\s*$|"  # bare `)` (subshell / case-pattern close)
     r";;&?\s*$|"       # `;;` / `;;&` case-clause terminators
@@ -108,12 +107,14 @@ structural_re = re.compile(
     r")\s*(#.*)?$"
 )
 func_hdr_re = re.compile(
-    r"^\s*(function\s+)?[A-Za-z_][A-Za-z0-9_:.+\-]*\s*\(\s*\)\s*(\{\s*)?(#.*)?$"
+    r"^\s*(function\s+)?[A-Za-z_][A-Za-z0-9_:.+\-]*\s*\(\s*\)\s*([{(]\s*)?(#.*)?$"
 )
 func_hdr_kw_re = re.compile(
-    r"^\s*function\s+[A-Za-z_][A-Za-z0-9_:.+\-]*\s*(\{\s*)?(#.*)?$"
+    r"^\s*function\s+[A-Za-z_][A-Za-z0-9_:.+\-]*\s*([{(]\s*)?(#.*)?$"
 )
 case_open_re = re.compile(r"^\s*case\b")
+case_in_re = re.compile(r"^\s*case\b.*\sin$")
+arm_end_re = re.compile(r"(;;&?|;&)$")
 esac_re = re.compile(r"^\s*esac\b")
 terminator_redir_re = re.compile(
     r"^\s*(done|fi|esac|\}|\))\s+(?P<rest>[0-9]*[<>].*)$"
@@ -126,166 +127,6 @@ cont_andor_re = re.compile(r"^\s*(&&|\|\|)")
 cont_op_tail_re = re.compile(
     r"(\|\||&&|\||;|&|\(|\{|!|\bthen\b|\bdo\b|\belse\b)\s*$"
 )
-WORDISH = ("word", "arith", "btick")
-
-
-@dataclass
-class LineScan:
-    """What one physical line holds, beyond the state it leaves open."""
-
-    heredocs: list = field(default_factory=list)  # (terminator, strip tabs)
-    has_subst: bool = False
-    unmatched_close: int = 0
-    ends_with_backslash: bool = False
-
-
-def starts_comment(line, i):
-    """True when the unquoted `#` at `i` opens a comment."""
-    return i == 0 or line[i - 1] in " \t;&|("
-
-
-class ShellLexer:
-    """Shell lexer state, advanced one physical line at a time.
-
-    `quote` (None / `'` / `"`) and `stack` (open word-level or
-    command-level groupings, each with the quote to restore when it
-    closes) carry across lines, which is what tells us whether the next
-    physical line continues this statement.
-    """
-
-    def __init__(self):
-        self.quote = None
-        self.stack = []
-        self.seen = LineScan()
-
-    def scan(self, line):
-        """Advance across `line` and return its LineScan."""
-        self.seen = LineScan()
-        i = 0
-        while i < len(line):
-            i = self._step(line, i)
-        return self.seen
-
-    def inside_word(self):
-        """True while a quote or a word-level grouping is still open."""
-        return bool(self.quote) or any(k in WORDISH for k, _ in self.stack)
-
-    # Each method below consumes what starts at `i`, returning the index after.
-
-    def _step(self, line, i):
-        c = line[i]
-        if self.quote == "'":
-            if c == "'":
-                self.quote = None
-            return i + 1
-        if c == "\\":
-            # A trailing backslash continues the line everywhere except
-            # inside single quotes (handled above).
-            self.seen.ends_with_backslash = i + 1 >= len(line)
-            return i + 2
-        if self.quote == '"':
-            return self._in_double_quotes(line, i)
-        if c == "#" and starts_comment(line, i):
-            return len(line)
-        consume = self._UNQUOTED.get(c)
-        return consume(self, line, i) if consume else i + 1
-
-    def _in_double_quotes(self, line, i):
-        """`$(`, `$((` and backticks re-open command context inside a
-        double-quoted word."""
-        c = line[i]
-        if c == '"':
-            self.quote = None
-        elif c == "$":
-            return self._dollar(line, i)
-        elif c == "`":
-            self._open("btick", has_subst=True)
-        return i + 1
-
-    def _open(self, kind, has_subst=False):
-        """Open a grouping; the quote around it is back when it closes."""
-        self.stack.append((kind, self.quote))
-        self.quote = None
-        self.seen.has_subst = self.seen.has_subst or has_subst
-
-    def _open_quote(self, line, i):
-        self.quote = line[i]
-        return i + 1
-
-    def _backtick(self, _line, i):
-        if self.stack and self.stack[-1][0] == "btick":
-            self.quote = self.stack.pop()[1]
-        else:
-            self._open("btick", has_subst=True)
-        return i + 1
-
-    def _dollar(self, line, i):
-        if line.startswith("$((", i):
-            self._open("arith")
-            return i + 3
-        if line.startswith("$(", i):
-            self._open("word", has_subst=True)
-            return i + 2
-        return i + 1
-
-    def _less_than(self, line, i):
-        # `<<<` is a here-string, not a here-document: consume it whole so
-        # its word is never mistaken for a here-doc terminator.
-        if line.startswith("<<<", i):
-            return i + 3
-        # `<<` opens a here-document, but `1 << 2` inside `$(( ))` is a
-        # left shift — the arith guard keeps the two apart.
-        if line.startswith("<<", i) and not any(k == "arith" for k, _ in self.stack):
-            return self._heredoc(line, i)
-        return self._process_subst(line, i)
-
-    def _heredoc(self, line, i):
-        m = heredoc_re.match(line, i)
-        if not m:
-            return i + 2
-        self.seen.heredocs.append((m.group(2) or m.group(3) or m.group(4),
-                                   m.group(1) == "-"))
-        return m.end()
-
-    def _process_subst(self, line, i):
-        if not line.startswith("(", i + 1):
-            return i + 1
-        self._open("word", has_subst=True)
-        return i + 2
-
-    def _equals(self, line, i):
-        if not line.startswith("(", i + 1):
-            return i + 1
-        self._open("word")  # `name=(` / `name+=(` array
-        return i + 2
-
-    def _open_paren(self, line, i):
-        if line.startswith("((", i):
-            self._open("arith")
-            return i + 2
-        self._open("cmd")  # subshell group
-        return i + 1
-
-    def _close_paren(self, line, i):
-        if not self.stack:
-            self.seen.unmatched_close += 1
-            return i + 1
-        kind, self.quote = self.stack.pop()
-        return i + 2 if kind == "arith" and line.startswith("))", i) else i + 1
-
-    _UNQUOTED: ClassVar = {
-        "'": _open_quote,
-        '"': _open_quote,
-        "`": _backtick,
-        "$": _dollar,
-        "<": _less_than,
-        ">": _process_subst,
-        "=": _equals,
-        "(": _open_paren,
-        ")": _close_paren,
-    }
-
-
 def strip_comment(line):
     """Drop a trailing unquoted `#` comment."""
     quote = None
@@ -301,15 +142,22 @@ def strip_comment(line):
     return line
 
 
+def closes_pattern(line):
+    """True when `line` closes a paren that it never opened, as the end of
+    a `case` pattern does, `(a|b)` included."""
+    return ShellLexer().scan(line.strip().removeprefix("(")).unmatched_close > 0
+
+
 def is_case_label(line):
     """True for a `case` pattern label with no command on the line.
 
     Quote-aware: the line must close exactly one paren it never opened
-    and end there, which covers `*)`, `a | x)`, `"hello world")`, `'')`
-    and the `(a|b)` form, while rejecting `x) echo x ;;` (traced) and
-    ordinary code containing balanced parens.
+    and end there, or with the `;;` of an empty arm. That covers `*)`,
+    `a | x)`, `"hello world")`, `'')`, `x) ;;` and the `(a|b)` form, while
+    rejecting `x) echo x ;;` (traced) and ordinary code containing
+    balanced parens.
     """
-    body = strip_comment(line).rstrip()
+    body = arm_end_re.sub("", strip_comment(line).rstrip()).rstrip()
     if not body.endswith(")"):
         return False
     lexer = ShellLexer()
@@ -368,6 +216,7 @@ class LineClassifier:
         self.prev_code = ""
         self.has_subst = False  # anywhere in the statement so far
         self.case_depth = 0
+        self.at_pattern = False  # a `case` pattern comes next, or goes on
         self.excluding = False
         self.xtrace_disabled = False
 
@@ -386,6 +235,7 @@ class LineClassifier:
         self._follow_markers(line)
         if is_start:
             self._follow_statement(line)
+        self._follow_pattern(line)
 
         self.heredocs.extend(seen.heredocs)
         if self.lexer.inside_word():
@@ -411,6 +261,8 @@ class LineClassifier:
             return "skip"
         if self.continues == "quote":
             return "alias"
+        if self.at_pattern and (is_case_label(line) or self._pattern_goes_on(line)):
+            return "skip"
         if self.continues == "backslash":
             return "exec" if starts_command(line, self.prev_code) else "alias"
         if never_traced(line) or is_redirected_terminator(line, self.has_subst):
@@ -420,6 +272,11 @@ class LineClassifier:
         if self._is_reported_elsewhere(line, next_line, seen):
             return "skip"
         return "exec"
+
+    @staticmethod
+    def _pattern_goes_on(line):
+        """True for `a | \\`: the `)` of the pattern is on a later line."""
+        return line.endswith("\\") and not closes_pattern(line)
 
     def _is_excluded(self, line):
         return (
@@ -482,6 +339,15 @@ class LineClassifier:
             self.case_depth += 1
         elif esac_re.match(line):
             self.case_depth = max(0, self.case_depth - 1)
+
+    def _follow_pattern(self, line):
+        """A pattern follows `case … in` and the end of an arm."""
+        code = strip_comment(line).rstrip()
+        if not code or (self.at_pattern and self._pattern_goes_on(line)):
+            return
+        self.at_pattern = self.case_depth > 0 and bool(
+            case_in_re.match(code) or arm_end_re.search(code)
+        )
 
 
 def analyze(path):

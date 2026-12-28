@@ -152,14 +152,14 @@ archive_paths_are_safe() {
 github_release_json() {
   local repo="$1"
   local tag="${2:-latest}"
-  local auth_header=()
+  local auth_header=() # bash 3.2 calls an empty array unset, hence the +
   if [[ -n "${GITHUB_TOKEN:-}" ]]; then
     auth_header=(-H "Authorization: Bearer ${GITHUB_TOKEN}")
   fi
   if [[ "$tag" = "latest" ]]; then
-    curl --proto '=https' --tlsv1.2 -fsSL "${auth_header[@]}" "https://api.github.com/repos/$repo/releases/latest"
+    curl --proto '=https' --tlsv1.2 -fsSL ${auth_header[@]+"${auth_header[@]}"} "https://api.github.com/repos/$repo/releases/latest"
   else
-    curl --proto '=https' --tlsv1.2 -fsSL "${auth_header[@]}" "https://api.github.com/repos/$repo/releases/tags/$tag"
+    curl --proto '=https' --tlsv1.2 -fsSL ${auth_header[@]+"${auth_header[@]}"} "https://api.github.com/repos/$repo/releases/tags/$tag"
   fi
 }
 
@@ -198,16 +198,17 @@ warn_unpinned() {
 }
 
 # Download, verify against <pin>, extract a tarball and install one binary.
+# A subshell, here and for a zip: its trap removes the download however it ends.
 # <checksum_url> may be empty: it is only the cross-check.
-install_from_tarball() {
+install_from_tarball() (
   local url="$1"
   local checksum_url="$2"
   local bin_name="$3"
   local install_dir="$4"
   local pin="${5:-}"
 
-  local tmp_dir
   tmp_dir="$(umask 077 && mktemp -d)"
+  trap 'rm -rf "$tmp_dir"' EXIT
   download_and_verify_sha256 "$url" "$checksum_url" "$tmp_dir/archive.tar.gz" "$pin"
   archive_paths_are_safe tar "$tmp_dir/archive.tar.gz"
   tar -xzf "$tmp_dir/archive.tar.gz" -C "$tmp_dir"
@@ -218,13 +219,11 @@ install_from_tarball() {
     bin_path="$(find "$tmp_dir" -type f -name "$bin_name" -perm -u+x 2>/dev/null | head -n1)"
   fi
   if [[ -z "$bin_path" ]] || [[ ! -f "$bin_path" ]]; then
-    rm -rf "$tmp_dir"
     die "Expected binary $bin_name not found in archive."
   fi
   mkdir -p "$install_dir"
   install -m 0755 "$bin_path" "$install_dir/$bin_name"
-  rm -rf "$tmp_dir"
-}
+)
 
 # Same, for releases that publish one multi-file checksums.txt: the archive's
 # line in it is the cross-check, the pin is what is trusted.
@@ -233,7 +232,7 @@ install_from_tarball_checksums() {
 }
 
 # Download, verify against <pin>, extract a zip archive and install binaries
-install_from_zip() {
+install_from_zip() (
   local url="$1"
   local checksum_url="$2"
   local install_dir="$3"
@@ -241,8 +240,8 @@ install_from_zip() {
   shift 4
   local bin_names=("$@")
 
-  local tmp_dir
   tmp_dir="$(umask 077 && mktemp -d)"
+  trap 'rm -rf "$tmp_dir"' EXIT
   download_and_verify_sha256 "$url" "$checksum_url" "$tmp_dir/archive.zip" "$pin"
   archive_paths_are_safe zip "$tmp_dir/archive.zip"
   unzip -o "$tmp_dir/archive.zip" -d "$tmp_dir"
@@ -257,8 +256,7 @@ install_from_zip() {
       log_warn "$bin_name not found in zip archive."
     fi
   done
-  rm -rf "$tmp_dir"
-}
+)
 
 # Resolve architecture to a target triple fragment
 resolve_arch() {

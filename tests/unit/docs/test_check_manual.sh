@@ -69,6 +69,17 @@ check
 assert_equals "1" "$rc" "a dead one is exit 1"
 assert_contains "FAIL: broken link in 00-introduction.md: [gone](01-concepts/99-gone.md)" "$out" "with its page and target"
 
+test_start "every_check_runs_whatever_fails"
+reset_manual
+rm "$MANUAL/04-cookbook/03-faq.md"
+printf '\n[gone](01-concepts/99-gone.md)\n' >>"$MANUAL/00-introduction.md"
+check
+assert_equals "1" "$rc" "exit 1"
+assert_contains "broken link in 00-introduction.md" "$out" "a missing page does not hide a dead link"
+assert_contains "all referenced commands documented" "$out" "nor the checks after both"
+assert_contains "no typos detected" "$out" "to the last"
+assert_contains "[check] FAILED: 2 issue(s)" "$out" "and the summary counts them"
+
 # finding NAME MESSAGE: what was just broken is a warning, and with --strict
 # a failure.
 finding() {
@@ -86,6 +97,14 @@ printf '\nRun `dot sync`, then `dot frobnicate`.\n' >>"$MANUAL/00-introduction.m
 finding "an undocumented command" "commands referenced but not documented in CLI reference:"
 assert_contains "    - dot frobnicate" "$out" "the command is listed"
 assert_not_contains "    - dot sync" "$out" "a documented one is not"
+
+test_start "without_the_cli_reference"
+reset_manual
+rm "$MANUAL/03-reference/01-dot-cli.md"
+check
+assert_equals "1" "$rc" "the missing page fails"
+assert_contains "WARN: CLI reference missing" "$out" "the command check says that it cannot compare"
+assert_not_contains "referenced commands" "$out" "and claims nothing"
 
 test_start "lint_findings"
 reset_manual

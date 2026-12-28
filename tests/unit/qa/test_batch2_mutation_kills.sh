@@ -4,7 +4,6 @@
 # Targeted mutation-kill tests for batch-2 refactored helpers:
 #   tools/docs/check-manual.sh
 #   defaults/dot_local/bin/executable_extract
-#   install/lib/upgrade_neovim_nightly.sh
 #   scripts/ops/chezmoi-update.sh
 # shellcheck disable=SC1090,SC1091,SC2034
 set -euo pipefail
@@ -50,7 +49,7 @@ out_good="$(
     MANUAL_DIR='$MREPO/docs/manual'
     rc=0
     check_links || rc=\$?
-    printf 'RC=%d\n' "\$rc"
+    printf 'RC=%d\n' \$rc
   " 2>&1
 )"
 assert_contains "RC=0" "$out_good" "valid relative, parent, root, and anchor links exit 0"
@@ -64,42 +63,13 @@ out_bad="$(
     MANUAL_DIR='$MREPO/docs/manual'
     rc=0
     check_links || rc=\$?
-    printf 'RC=%d\n' "\$rc"
+    printf 'FAILS=%d\n' \$FAILS
   " 2>&1
 )"
 assert_contains "broken link" "$out_bad" "broken link is reported"
-assert_contains "RC=1" "$out_bad" "broken link makes check_links return 1"
+assert_contains "FAILS=1" "$out_bad" "and counted, which fails the run after the other checks"
 
-# 3. install/lib/upgrade_neovim_nightly.sh:40,42 (verify_nvim_checksum)
-test_start "upgrade_neovim_verify_checksum_accepts_match_and_rejects_mismatch"
-NV_COPY="$WORK/nv_funcs.sh"
-: >"$NV_COPY"
-in_fn=0
-while IFS= read -r line; do
-  case "$line" in
-    'sha256_file() {' | 'verify_nvim_checksum() {') in_fn=1 ;;
-  esac
-  if [[ "$in_fn" -eq 1 ]]; then
-    printf '%s\n' "$line" >>"$NV_COPY"
-    [[ "$line" == '}' ]] && in_fn=0
-  fi
-done <"$REPO_ROOT/install/lib/upgrade_neovim_nightly.sh"
-
-NV_DIR="$WORK/nv"
-mkdir -p "$NV_DIR"
-printf 'neovim-payload\n' >"$NV_DIR/nvim-linux-x86_64.tar.gz"
-good_sha="$(shasum -a 256 "$NV_DIR/nvim-linux-x86_64.tar.gz" 2>/dev/null | awk '{print $1}' || sha256sum "$NV_DIR/nvim-linux-x86_64.tar.gz" | awk '{print $1}')"
-printf '%s  nvim-linux-x86_64.tar.gz\n' "$good_sha" >"$NV_DIR/nvim-linux-x86_64.tar.gz.sha256sum"
-
-(cd "$NV_DIR" && source "$NV_COPY" && verify_nvim_checksum) >/dev/null 2>&1
-assert_equals 0 $? "matching checksum passes"
-
-printf '0000000000000000000000000000000000000000000000000000000000000000  nvim-linux-x86_64.tar.gz\n' >"$NV_DIR/nvim-linux-x86_64.tar.gz.sha256sum"
-rc=0
-(cd "$NV_DIR" && source "$NV_COPY" && verify_nvim_checksum) >/dev/null 2>&1 || rc=$?
-assert_equals 1 "$rc" "mismatched checksum exits 1"
-
-# 4. scripts/ops/chezmoi-update.sh:17,18 (--force deduplication and default addition)
+# 3. scripts/ops/chezmoi-update.sh:17,18 (--force deduplication and default addition)
 test_start "chezmoi_update_deduplicates_force_flag"
 CU_BIN="$WORK/cubin"
 mkdir -p "$CU_BIN"

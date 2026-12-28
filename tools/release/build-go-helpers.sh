@@ -14,7 +14,11 @@ Options:
   --version <ver>       Release version injected as main.version (required)
   --output <dir>        Output directory for tarballs + SHA256SUMS (default: dist)
   --targets "<list>"    Space-separated GOOS/GOARCH targets
-                        (default: "linux/amd64 linux/arm64 darwin/amd64 darwin/arm64")
+                        (default: "linux/amd64 linux/arm64 darwin/amd64 darwin/arm64
+                        windows/amd64 windows/arm64")
+
+Each archive holds the four programs, named <helper>.exe for Windows, whose
+own tar (Windows 10 and later) unpacks it.
   -h, --help            Show this help text
 EOF
 }
@@ -22,7 +26,7 @@ EOF
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 VERSION=""
 OUT_DIR="dist"
-TARGETS="linux/amd64 linux/arm64 darwin/amd64 darwin/arm64"
+TARGETS="linux/amd64 linux/arm64 darwin/amd64 darwin/arm64 windows/amd64 windows/arm64"
 
 _parse_args() {
   while [[ $# -gt 0 ]]; do
@@ -53,9 +57,10 @@ _parse_args() {
 }
 
 _build_target() {
-  local target="$1" work="$2" goos goarch stage helper src_dir
+  local target="$1" work="$2" goos goarch exe="" stage helper src_dir
   goos="${target%/*}"
   goarch="${target#*/}"
+  [[ "$goos" != windows ]] || exe=.exe
   stage="$work/dot-helpers-${VERSION}-${goos}-${goarch}"
   mkdir -p "$stage"
 
@@ -69,9 +74,9 @@ _build_target() {
       cd "$src_dir"
       CGO_ENABLED=0 GOOS="$goos" GOARCH="$goarch" GOROOT="" GOTOOLCHAIN=local \
         go build -trimpath -ldflags="-s -w -X main.version=${VERSION}" \
-        -o "$stage/$helper" .
+        -o "$stage/$helper$exe" .
     )
-    chmod 0755 "$stage/$helper"
+    chmod 0755 "$stage/$helper$exe"
   done
 
   local archive="$OUT_DIR/dot-helpers-${VERSION}-${goos}-${goarch}.tar.gz"
@@ -108,9 +113,10 @@ main() {
   }
 
   mkdir -p "$OUT_DIR"
-  local work target
+  local target
+  # work is global: the EXIT trap runs after main has returned.
   work="$(mktemp -d "${TMPDIR:-/tmp}/dot-helpers-build.XXXXXX")"
-  trap 'rm -rf "${work:-}"' EXIT
+  trap 'rm -rf "${work:?}"' EXIT
 
   for target in $TARGETS; do
     _build_target "$target" "$work"

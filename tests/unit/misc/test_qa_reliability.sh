@@ -380,26 +380,26 @@ assert_file_exists "$wsl_contract_script" "wsl contract script exists"
 fx_wsl="$(_qa_fixture)"
 mkdir -p "$fx_wsl/scripts/qa"
 cp "$wsl_contract_script" "$fx_wsl/scripts/qa/wsl-contract.sh"
-_qa_stub "$fx_wsl/tests/unit/install/test_os_detection_comprehensive.sh" os_detection
+_qa_stub "$fx_wsl/tests/unit/misc/test_platform_coverage.sh" platform_library
 _qa_stub "$fx_wsl/tests/unit/functions/test_platform_detection_behavior.sh" platform_behavior
 
 test_start "qa_wsl_contract_runs_both_suites"
 : >"$fx_wsl/run.log"
 LOG_FILE="$fx_wsl/run.log" bash "$fx_wsl/scripts/qa/wsl-contract.sh" >/dev/null 2>&1
 QA_RC=$?
-assert_equals "0|os_detection"$'\n'"platform_behavior" "$QA_RC|$(<"$fx_wsl/run.log")" \
-  "the contract runs OS detection then platform behaviour coverage"
+assert_equals "0|platform_library"$'\n'"platform_behavior" "$QA_RC|$(<"$fx_wsl/run.log")" \
+  "the contract runs the platform library then platform behaviour coverage"
 
 test_start "qa_wsl_contract_fails_when_a_suite_fails"
 : >"$fx_wsl/run.log"
-FAIL_STEP=os_detection LOG_FILE="$fx_wsl/run.log" bash "$fx_wsl/scripts/qa/wsl-contract.sh" >/dev/null 2>&1
+FAIL_STEP=platform_library LOG_FILE="$fx_wsl/run.log" bash "$fx_wsl/scripts/qa/wsl-contract.sh" >/dev/null 2>&1
 QA_RC=$?
-assert_equals "fail|os_detection" "$([[ $QA_RC -ne 0 ]] && echo fail)|$(<"$fx_wsl/run.log")" \
+assert_equals "fail|platform_library" "$([[ $QA_RC -ne 0 ]] && echo fail)|$(<"$fx_wsl/run.log")" \
   "a failing suite fails the contract and stops it"
 
-test_start "qa_wsl_contract_os_detection_suite_exists"
-assert_file_exists "$REPO_ROOT/tests/unit/install/test_os_detection_comprehensive.sh" \
-  "the OS detection suite the contract runs is present"
+test_start "qa_wsl_contract_platform_library_suite_exists"
+assert_file_exists "$REPO_ROOT/tests/unit/misc/test_platform_coverage.sh" \
+  "the platform library suite the contract runs is present"
 
 test_start "qa_wsl_contract_platform_suite_exists"
 assert_file_exists "$REPO_ROOT/tests/unit/functions/test_platform_detection_behavior.sh" \

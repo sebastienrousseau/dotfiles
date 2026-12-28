@@ -104,7 +104,7 @@ if [[ "${COV_TIMEOUT_CMD+x}" != "x" ]]; then
   fi
 fi
 
-# shellcheck disable=SC2317  # exported for indirect worker invocation
+# shellcheck disable=SC2317,SC2329  # run by name, from COV_TIMEOUT_CMD
 _cov_perl_timeout() {
   local kill_after=5
   if [[ "${1:-}" == --kill-after=* ]]; then
@@ -312,9 +312,10 @@ _cov_collect_tests() {
 }
 
 # -----------------------------------------------------------------------------
-# Worker function — runs one test under xtrace, captures stderr.
+# Worker function — runs one test under xtrace, captures stderr. The sweep
+# starts this script again for each test (--run-one): the lines of a function
+# exported to `bash -c` have no file, so nothing here could be measured.
 # -----------------------------------------------------------------------------
-# shellcheck disable=SC2317,SC2329  # called indirectly via xargs subshell
 run_one() {
   local f="$1"
   local relative trace slug status started ended
@@ -355,6 +356,10 @@ run_one() {
   printf '%s\t%s\t%s\n' "$status" "$((ended - started))" "$relative" \
     >"$COV_STATUS_DIR/${slug}.status"
 }
+if [[ "${1:-}" == --run-one ]]; then
+  run_one "$2"
+  exit 0
+fi
 
 _cov_sweep() {
   local start_ts elapsed
@@ -369,12 +374,10 @@ _cov_sweep() {
   # quiet. Replay it here because it contains the source function xtrace that
   # the coverage aggregator must see.
   export DOTFILES_COV_ECHO_STDERR=1
-  export -f _cov_perl_timeout
-  export -f run_one
 
   start_ts=$(date +%s)
   printf '%s\n' "${test_files[@]}" |
-    xargs -I{} -n1 -P"$JOBS" bash -c 'run_one "$@"' _ {} ||
+    xargs -I{} -n1 -P"$JOBS" bash "${BASH_SOURCE[0]}" --run-one {} ||
     true
   elapsed=$(($(date +%s) - start_ts))
   echo "trace phase done in ${elapsed}s" >&2

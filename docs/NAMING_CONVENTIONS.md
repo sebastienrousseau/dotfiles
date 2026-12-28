@@ -75,8 +75,7 @@ closed verb list. The registries are the source of truth:
 
 1. Create `install/provision/run_onchange_{NN}-{name}.sh.tmpl`
 2. Use the numbering tiers above
-3. Source `install/lib/os_detection.sh` for platform detection
-4. Guard OS-specific code with `{{ if eq .chezmoi.os "darwin" }}`
+3. Guard OS-specific code with `{{ if eq .chezmoi.os "darwin" }}`
 
 ---
 
@@ -93,7 +92,7 @@ defaults/.chezmoitemplates/
 defaults/dot_config/  # Flat: chezmoi constraint, no intermediate grouping
 
 install/
-  lib/            # Shared helpers (os_detection, logging, installers)
+  lib/            # Shared helpers (logging, installers, provision)
   provision/      # run_onchange_* provisioning scripts
 
 plugins/          # One dot CLI plugin per domain (manifest, entry, libexec/)

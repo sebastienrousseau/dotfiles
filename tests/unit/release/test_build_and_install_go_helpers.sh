@@ -68,6 +68,26 @@ assert_equals "dot-mcp darwin/arm64 cgo=0 build -trimpath -ldflags=-s -w -X main
   "each built from its own module for that target and version"
 assert_true '[[ -x "$WORK/unpacked/dot-ui" ]]' "and executable"
 
+test_start "build_go_helpers_for_windows"
+go_build "$WORK/win" --targets windows/arm64
+assert_equals "0" "$rc" "the target builds"
+mkdir -p "$WORK/unpacked-win"
+tar -xzf "$WORK/win/dot-helpers-1.2.3-windows-arm64.tar.gz" -C "$WORK/unpacked-win"
+assert_equals "dot-ai-tui.exe dot-mcp.exe dot-policy.exe dot-ui.exe" "$(ls "$WORK/unpacked-win" | paste -sd' ' -)" \
+  "its programs are named .exe, in the same layout"
+assert_equals "dot-ui windows/arm64 cgo=0 build -trimpath -ldflags=-s -w -X main.version=1.2.3" "$(cat "$WORK/unpacked-win/dot-ui.exe")" \
+  "and are built for Windows"
+
+test_start "build_go_helpers_default_targets"
+go_build "$WORK/all"
+assert_equals "0" "$rc" "every target builds"
+targets="darwin-amd64 darwin-arm64 linux-amd64 linux-arm64 windows-amd64 windows-arm64"
+assert_equals "$targets" "$(cd "$WORK/all" && ls ./*.tar.gz | sed 's/.*1\.2\.3-//; s/\.tar\.gz//' | paste -sd' ' -)" "an archive for each system and processor"
+assert_equals "6" "$(wc -l <"$WORK/all/dot-helpers-1.2.3.SHA256SUMS" | tr -d ' ')" "each with a checksum"
+for target in $targets; do
+  assert_contains "${target/-//}" "$(bash "$BUILD_SCRIPT" --help)" "--help names ${target/-//}"
+done
+
 test_start "build_go_helpers_checksums"
 sums() { if command -v sha256sum >/dev/null 2>&1; then sha256sum "$@"; else shasum -a 256 "$@"; fi; }
 assert_equals "2" "$(wc -l <"$WORK/dist/dot-helpers-1.2.3.SHA256SUMS" | tr -d ' ')" "one for each archive"
@@ -90,6 +110,8 @@ GO_FAILS=dot-mcp go_build "$WORK/failed" --targets linux/amd64
 assert_equals "1" "$rc" "a helper that does not compile fails the command"
 assert_contains "compile error" "$out" "with the compiler's message"
 assert_equals "" "$(ls "$WORK/failed")" "and leaves no archive"
+
+assert_equals "" "$(find "$WORK" -maxdepth 1 -name 'dot-helpers-build.*')" "no build, good or failed, leaves its work folder"
 
 test_start "build_go_helpers_needs_every_module"
 mkdir -p "$WORK/tree/tools" "$WORK/tree/defaults/dot_local/share/dot-ui"
@@ -168,6 +190,15 @@ chmod +x "$WORK/bad-os/uname" "$WORK/bad-arch/uname"
 rc=0
 PATH="$WORK/bad-os:$WORK/stubs" dot_install_prebuilt_go_helper "dot-ui" "0.2.571" "$WORK/out/dot-ui-os" || rc=$?
 assert_equals 1 "$rc" "unsupported OS returns 1"
+printf '#!/usr/bin/env bash\nif [[ "$1" == "-s" ]]; then echo MINGW64_NT-10.0; else echo x86_64; fi\n' >"$WORK/bad-os/uname"
+rc=0
+PATH="$WORK/bad-os:$WORK/stubs" dot_install_prebuilt_go_helper "dot-ui" "0.2.571" "$WORK/out/dot-ui-win" || rc=$?
+assert_equals 1 "$rc" "nor does bash on Windows get one: the archive's programs have other names there"
+for system in "Linux aarch64 linux-arm64" "Darwin arm64 darwin-arm64" "Darwin x86_64 darwin-amd64"; do
+  read -r os arch plat <<<"$system"
+  printf '#!/usr/bin/env bash\nif [[ "$1" == "-s" ]]; then echo %s; else echo %s; fi\n' "$os" "$arch" >"$WORK/bad-os/uname"
+  assert_equals "$plat" "$(PATH="$WORK/bad-os:$PATH" _dot_helper_platform)" "$os on $arch takes the $plat archive"
+done
 rc=0
 PATH="$WORK/bad-arch:$WORK/stubs" dot_install_prebuilt_go_helper "dot-ui" "0.2.571" "$WORK/out/dot-ui-arch" || rc=$?
 assert_equals 1 "$rc" "unsupported arch returns 1"

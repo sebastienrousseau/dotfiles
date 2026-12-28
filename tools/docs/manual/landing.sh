@@ -54,7 +54,7 @@ landing_article_data() {
     "datePublished": "$BUILD_DATE",
     "dateModified": "$BUILD_DATE",
     "version": "$VERSION",
-    "license": "https://opensource.org/licenses/MIT",
+    "license": ["https://opensource.org/licenses/Apache-2.0", "https://opensource.org/licenses/MIT"],
     "codeRepository": "$REPO_URL",
     "programmingLanguage": "Shell"
   }
@@ -223,7 +223,7 @@ landing_footer() {
     <div class="footer-inner">
       <p>Generated $BUILD_DATE from <a href="dotfiles-md.tar.gz">docs/manual/</a> via <code>tools/docs/build-manual.sh</code>.
       Questions? <a href="$REPO_URL/issues">Open an issue</a> or <a href="$REPO_URL/discussions">start a discussion</a>.</p>
-      <p>&copy; 2015–$(date +%Y) Sebastien Rousseau · <a href="$REPO_URL/blob/main/LICENSE">MIT License</a></p>
+      <p>&copy; 2015–$(date +%Y) Sebastien Rousseau · <a href="$REPO_URL/blob/main/LICENSE-APACHE">Apache-2.0</a> OR <a href="$REPO_URL/blob/main/LICENSE-MIT">MIT</a></p>
     </div>
   </footer>
 

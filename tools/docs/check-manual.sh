@@ -69,7 +69,7 @@ check_links() {
       _check_one_link "$mdfile" "$link" || broken=$((broken + 1))
     done < <(grep -oE '\[[^]]+\]\([^)]+\.md[^)]*\)' "$mdfile" 2>/dev/null)
   done < <(find "$MANUAL_DIR" -name '*.md' -type f)
-  [[ $broken -eq 0 ]] && log "  ✓ all internal links resolve"
+  if [[ $broken -eq 0 ]]; then log "  ✓ all internal links resolve"; fi
 }
 
 # -----------------------------------------------------------------------------
@@ -188,7 +188,7 @@ check_structure() {
       missing=$((missing + 1))
     fi
   done
-  [[ $missing -eq 0 ]] && log "  ✓ all required files present"
+  if [[ $missing -eq 0 ]]; then log "  ✓ all required files present"; fi
 }
 
 # -----------------------------------------------------------------------------

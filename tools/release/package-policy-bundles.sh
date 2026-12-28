@@ -16,6 +16,11 @@ if [[ -f "$REPO_ROOT/.chezmoiroot" ]]; then
   CHEZMOI_ROOT="$REPO_ROOT/$(tr -d '[:space:]' <"$REPO_ROOT/.chezmoiroot")"
 fi
 
+command -v jq >/dev/null 2>&1 || {
+  echo "jq is required for policy bundle packaging." >&2
+  exit 1
+}
+
 OUTPUT_DIR="${OUTPUT_DIR:-$REPO_ROOT/dist/policy-bundles}"
 BUNDLE_VERSION="${BUNDLE_VERSION:-$(jq -r '.schemaVersion' "$CHEZMOI_ROOT/dot_config/dotfiles/policy-bundles.json")}"
 JSON_MODE=0
@@ -49,11 +54,6 @@ _bundle_args() {
   done
 }
 _bundle_args "$@"
-
-command -v jq >/dev/null 2>&1 || {
-  echo "jq is required for policy bundle packaging." >&2
-  exit 1
-}
 
 bundle_root="$OUTPUT_DIR/policy-bundles-$BUNDLE_VERSION"
 archive_file="$OUTPUT_DIR/policy-bundles-$BUNDLE_VERSION.tar.gz"
@@ -100,13 +100,6 @@ for file in "$bundle_root"/dot_config/dotfiles/*.json "$bundle_root/.well-known/
   jq empty "$file" >/dev/null
 done
 
-# write_archive: the tarball of the bundle and its checksum.
-write_archive() {
-  tar -C "$OUTPUT_DIR" -czf "$archive_file" "policy-bundles-$BUNDLE_VERSION"
-  sha256sum "$archive_file" >"$checksum_file"
-}
-write_archive
-
 # Generate CycloneDX SBOM
 sbom_file="$bundle_root/sbom.cyclonedx.json"
 write_sbom() {
@@ -135,7 +128,14 @@ write_sbom() {
 }
 write_sbom
 
-# Re-create archive with SBOM included
+# write_archive: the tarball of the bundle and its checksum, which names the
+# archive without a directory so that it verifies wherever both are.
+write_archive() {
+  local -a sha256=(sha256sum)
+  command -v sha256sum >/dev/null 2>&1 || sha256=(shasum -a 256)
+  tar -C "$OUTPUT_DIR" -czf "$archive_file" "policy-bundles-$BUNDLE_VERSION"
+  (cd "$OUTPUT_DIR" && "${sha256[@]}" "${archive_file##*/}") >"$checksum_file"
+}
 write_archive
 
 if [[ "$JSON_MODE" -eq 1 ]]; then
