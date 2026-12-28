@@ -188,9 +188,11 @@ else
   echo "SKIP: nu is not installed"
 fi
 
-# prewarm writes the same caches, so it must not name the version either.
+# prewarm writes the same caches, so it must not name the version either. The
+# coverage variables go through, or the lines it runs are not counted.
 prewarm() {
-  env -i HOME="$H" PATH="$M/shims:$M/bin:/usr/bin:/bin" XDG_RUNTIME_DIR="$SANDBOX" TERM=dumb \
+  env -i ${BASH_ENV:+BASH_ENV="$BASH_ENV"} ${PS4:+PS4="$PS4"} ${COV_TRACE_FILE:+COV_TRACE_FILE="$COV_TRACE_FILE"} ${COV_ROOT:+COV_ROOT="$COV_ROOT"} \
+    HOME="$H" PATH="$M/shims:$M/bin:/usr/bin:/bin" XDG_RUNTIME_DIR="$SANDBOX" TERM=dumb \
     bash "$REPO_ROOT/scripts/ops/prewarm.sh" >/dev/null 2>&1 </dev/null
 }
 test_start "prewarm_names_a_path_that_stays"
