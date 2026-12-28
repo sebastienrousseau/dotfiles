@@ -489,10 +489,7 @@ _theme_sync_apply() {
   # earlier "set to $new_theme" line was just noise; we print the
   # canonical active theme regardless of how we got here.
   theme="$(current_theme)"
-  if [[ -z "$theme" ]]; then
-    _err "Theme" "no theme found in $DATA_FILE"
-    exit 1
-  fi
+  _validate_theme_name "$theme" || return 1
   _info "Theme" "$theme"
   echo ""
 
