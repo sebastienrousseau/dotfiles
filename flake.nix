@@ -96,6 +96,14 @@
             make install PREFIX="$out"
             runHook postInstall
           '';
+          meta = {
+            description = "Declarative dotfiles CLI for macOS, Linux and WSL";
+            homepage = "https://github.com/sebastienrousseau/dotfiles";
+            changelog = "https://github.com/sebastienrousseau/dotfiles/blob/main/CHANGELOG.md";
+            license = with pkgs.lib.licenses; [ asl20 mit ];
+            mainProgram = "dot";
+            platforms = pkgs.lib.platforms.unix;
+          };
         };
 
         devShells.default = pkgs.mkShell {
