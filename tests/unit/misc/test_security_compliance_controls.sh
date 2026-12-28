@@ -29,7 +29,7 @@ WORK="$(cd "$(mktemp -d "${TMPDIR:-/tmp}/security-controls.XXXXXX")" && pwd)"
 trap 'rm -rf "$WORK"' EXIT
 SANDBOX_HOME="$WORK/home"
 mkdir -p "$SANDBOX_HOME/.config/git" "$SANDBOX_HOME/.ssh" "$WORK/stubs"
-OUT="$WORK/out"
+LOG="$WORK/out"
 ERR="$WORK/err"
 
 update_deps_workflow="$REPO_ROOT/.github/workflows/update-deps.yml"
@@ -102,28 +102,28 @@ else
   sandboxed git -C "$repo" switch -q -c unsigned
   sandboxed git -C "$repo" commit -q --allow-empty --no-gpg-sign -m "unsigned change"
   sandboxed git -C "$repo" switch -q main
-  if sandboxed git -C "$repo" merge -q --ff-only unsigned >"$OUT" 2>&1; then
+  if sandboxed git -C "$repo" merge -q --ff-only unsigned >"$LOG" 2>&1; then
     fail "an unsigned commit was merged"
   else
     pass "an unsigned commit is refused"
   fi
-  assert_contains "signature" "$(cat "$OUT")" "the refusal is about the missing signature"
+  assert_contains "signature" "$(cat "$LOG")" "the refusal is about the missing signature"
 
   printf 'fixture@example.com %s\n' "$(cut -d' ' -f1,2 "$SANDBOX_HOME/.ssh/signing.pub")" \
     >"$SANDBOX_HOME/.config/git/allowed_signers"
   sandboxed git -C "$repo" switch -q -c signed
   sandboxed git -C "$repo" commit -q --allow-empty -m "signed change"
   sandboxed git -C "$repo" switch -q main
-  if sandboxed git -C "$repo" merge -q --ff-only signed >"$OUT" 2>&1; then
+  if sandboxed git -C "$repo" merge -q --ff-only signed >"$LOG" 2>&1; then
     pass "a commit signed by a trusted signer merges"
   else
-    fail "a trusted signed commit was refused: $(cat "$OUT")"
+    fail "a trusted signed commit was refused: $(cat "$LOG")"
   fi
   : >"$SANDBOX_HOME/.config/git/allowed_signers"
   sandboxed git -C "$repo" switch -q -c untrusted main
   sandboxed git -C "$repo" commit -q --allow-empty -m "signed but untrusted"
   sandboxed git -C "$repo" switch -q main
-  if sandboxed git -C "$repo" merge -q --ff-only untrusted >"$OUT" 2>&1; then
+  if sandboxed git -C "$repo" merge -q --ff-only untrusted >"$LOG" 2>&1; then
     fail "a commit from a signer missing from allowed_signers was merged"
   else
     pass "a signer missing from allowed_signers is refused"
@@ -193,11 +193,11 @@ assert_equals "true" "$(config_query "$policy_release_workflow" 'any(s.get("uses
 test_start "policy_bundle_script_packages_a_versioned_archive"
 bundle_out="$WORK/bundles"
 sandboxed REPO_ROOT="$REPO_ROOT" "$REAL_BASH" "$REPO_ROOT/tools/release/package-policy-bundles.sh" \
-  --output-dir "$bundle_out" --version 9.9.9 --json >"$OUT" 2>"$ERR"
+  --output-dir "$bundle_out" --version 9.9.9 --json >"$LOG" 2>"$ERR"
 assert_equals "0" "$?" "the bundle script succeeds: $(cat "$ERR")"
 archive="$bundle_out/policy-bundles-9.9.9.tar.gz"
 assert_file_exists "$archive" "a versioned policy-bundles archive is written"
-assert_equals "$archive" "$(jq -r '.archive' "$OUT" 2>/dev/null)" "--json reports the archive"
+assert_equals "$archive" "$(jq -r '.archive' "$LOG" 2>/dev/null)" "--json reports the archive"
 listing="$(tar -tzf "$archive" 2>/dev/null)"
 for member in dot_config/dotfiles/mcp-policy.json dot_config/dotfiles/mcp-lock.json \
   .well-known/mcp/server-card.json docs/security/MCP_POLICY.md sbom.cyclonedx.json; do
@@ -213,7 +213,7 @@ mkdir -p "$fixture/defaults/dot_config/dotfiles"
 printf 'defaults\n' >"$fixture/.chezmoiroot"
 printf '{"schemaVersion":"1"}\n' >"$fixture/defaults/dot_config/dotfiles/policy-bundles.json"
 sandboxed REPO_ROOT="$fixture" "$REAL_BASH" "$REPO_ROOT/tools/release/package-policy-bundles.sh" \
-  --output-dir "$WORK/bundles-missing" >"$OUT" 2>"$ERR"
+  --output-dir "$WORK/bundles-missing" >"$LOG" 2>"$ERR"
 assert_not_equals "0" "$?" "a tree without the governance artifacts is refused"
 assert_contains "Missing required policy bundle artifact: dot_config/dotfiles/model-registry.json" \
   "$(cat "$ERR")" "the first missing artifact is named"
@@ -227,15 +227,15 @@ MCP_CONFIG_SHIPPED="$REPO_ROOT/defaults/dot_config/claude/mcp_servers.json"
 MCP_POLICY_SHIPPED="$REPO_ROOT/defaults/dot_config/dotfiles/mcp-policy.json"
 mcp_doctor() { # <config> [policy]
   sandboxed MCP_CONFIG="$1" MCP_POLICY_CONFIG="${2:-$MCP_POLICY_SHIPPED}" \
-    "$REAL_BASH" "$REPO_ROOT/scripts/diagnostics/mcp-doctor.sh" --strict >"$OUT" 2>&1
+    "$REAL_BASH" "$REPO_ROOT/scripts/diagnostics/mcp-doctor.sh" --strict >"$LOG" 2>&1
 }
 
 test_start "mcp_shipped_config_passes_the_strict_policy"
 mcp_doctor "$MCP_CONFIG_SHIPPED"
-assert_equals "0" "$?" "the shipped MCP config passes mcp-doctor --strict: $(tail -n 1 "$OUT")"
-assert_contains "all active servers match approved package refs" "$(cat "$OUT")" \
+assert_equals "0" "$?" "the shipped MCP config passes mcp-doctor --strict: $(tail -n 1 "$LOG")"
+assert_contains "all active servers match approved package refs" "$(cat "$LOG")" \
   "every shipped server matches the approved package lock"
-assert_contains "no unpinned npx packages found" "$(cat "$OUT")" "every shipped server uses a pinned release"
+assert_contains "no unpinned npx packages found" "$(cat "$LOG")" "every shipped server uses a pinned release"
 
 test_start "mcp_policy_requires_the_approved_package_lock"
 jq '.mcpServers.memory = {"command": "npx", "args": ["-y", "@modelcontextprotocol/server-memory@2026.2.0"]}' \
@@ -243,17 +243,17 @@ jq '.mcpServers.memory = {"command": "npx", "args": ["-y", "@modelcontextprotoco
 mcp_doctor "$WORK/mcp-drifted.json"
 assert_not_equals "0" "$?" "a server pinned off the lock fails --strict"
 assert_contains "memory uses @modelcontextprotocol/server-memory@2026.2.0 (approved: @modelcontextprotocol/server-memory@2026.8.31)" \
-  "$(cat "$OUT")" "the lock mismatch is reported against the approved ref"
+  "$(cat "$LOG")" "the lock mismatch is reported against the approved ref"
 jq '.profiles[.defaultProfile].requireApprovedPackageLock = false' "$MCP_POLICY_SHIPPED" >"$WORK/mcp-policy-lax.json"
 mcp_doctor "$WORK/mcp-drifted.json" "$WORK/mcp-policy-lax.json"
-refute_contains "(approved:" "$(cat "$OUT")" "the lock check is driven by the shipped policy's requireApprovedPackageLock"
+refute_contains "(approved:" "$(cat "$LOG")" "the lock check is driven by the shipped policy's requireApprovedPackageLock"
 
 test_start "mcp_policy_flags_unpinned_packages"
 jq '.mcpServers.memory = {"command": "npx", "args": ["-y", "@modelcontextprotocol/server-memory"]}' \
   "$MCP_CONFIG_SHIPPED" >"$WORK/mcp-unpinned.json"
 mcp_doctor "$WORK/mcp-unpinned.json"
 assert_not_equals "0" "$?" "an unpinned server fails --strict"
-assert_contains "memory uses unpinned npx package" "$(cat "$OUT")" "the unpinned server is named"
+assert_contains "memory uses unpinned npx package" "$(cat "$LOG")" "the unpinned server is named"
 
 # ===========================================================================
 # CI workflow controls
@@ -312,7 +312,7 @@ assert_equals "yes" "$(at_least "$(sed -n 's|^aquasec/trivy:||p' <<<"$ARGS")" 0.
 summary() {
   local need other
   local -a needs results
-  needs=($(config_query "$1" 'd["jobs"][args[0]]["needs"]' "$2"))
+  read -r -a needs <<<"$(config_query "$1" '" ".join(d["jobs"][args[0]]["needs"])' "$2")"
   assert_equals "always()" "$(config_query "$1" 'd["jobs"][args[0]]["if"]' "$2")" "$3 runs whatever happened"
   for need in none "${needs[@]}"; do
     results=()
