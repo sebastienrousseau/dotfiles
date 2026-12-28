@@ -5,17 +5,39 @@
 # (`test`, `example`), substring allowlist (`deadbeef`, `cafebabe`) and the
 # wholesale `docs/**/*.md` exclusion suppressed real-shaped credentials.
 # Runs gitleaks with the repository config against generated fixtures and
-# asserts each one is reported.
+# asserts each one is reported. Our own rules are tried without gitleaks too.
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="${REPO_ROOT:-$(cd "$SCRIPT_DIR/../../.." && pwd)}"
 source "$SCRIPT_DIR/../../framework/assertions.sh"
+source "$SCRIPT_DIR/../../framework/config_query.sh"
 
 GITLEAKS_CONF="$REPO_ROOT/config/gitleaks.toml"
 
+test_start "gitleaks_hosted_scanners_find_the_same_config"
+assert_equals "config/gitleaks.toml" "$(readlink "$REPO_ROOT/.gitleaks.toml")" "at the root, where they look"
+
+# sample RULE: a line of the kind our own rule is for.
+sample() {
+  case "$1" in
+    aws-session-token) printf 'aws_session%s = "%s"' '_token' 'FQoGZXIvYXdzEBYaDKq9w3v8Zt2LrP5n' ;;
+    gcp-api-key) printf 'key=%s%s' 'AI' 'zaSyB3kQ9wLz7Xv2Nc5Rt8Yp1Ud4Fg6Hj0KmQ' ;;
+    azure-connection-string) printf 'DefaultEndpointsProtocol=https;AccountName=shop;%s=%s' 'AccountKey' 'q8Zt2LrP5nVx7Kd3' ;;
+  esac
+}
+test_start "gitleaks_own_rules_match_what_they_name"
+rules="$(config_query "$GITLEAKS_CONF" '[r["id"] for r in d["rules"]]')"
+assert_equals "aws-session-token azure-connection-string gcp-api-key" "$(sort <<<"$rules" | xargs)" "each rule has a sample here"
+for rule in $rules; do
+  assert_equals "true false" "$(config_query "$GITLEAKS_CONF" \
+    '" ".join(str(bool(re.search(next(r["regex"] for r in d["rules"] if r["id"] == args[0]), text))).lower() for text in args[1:])' \
+    "$rule" "$(sample "$rule")" "key = value")" "$rule"
+done
+
 if ! command -v gitleaks >/dev/null 2>&1; then
   echo "SKIP: gitleaks not installed"
+  print_summary
   exit 0
 fi
 
@@ -41,6 +63,13 @@ new_fixture() {
 }
 
 echo "Testing gitleaks config detection..."
+
+test_start "gitleaks_loads_our_rules_beside_its_own"
+for rule in $rules; do
+  d="$(new_fixture "$rule")"
+  sample "$rule" >"$d/env.sh"
+  assert_contains "$rule" "$(scan_rules "$d")" "$rule is reported"
+done
 
 test_start "gitleaks_reports_stripe_test_key"
 d="$(new_fixture stripe)"

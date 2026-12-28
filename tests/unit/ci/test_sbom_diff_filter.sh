@@ -1,67 +1,62 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: Apache-2.0 OR MIT
 # Copyright (c) 2015-2026 Sebastien Rousseau
-# Behavioural regression test for the SPDX SBOM diff filter in
-# .github/workflows/sbom-diff.yml (excludes synthetic SPDXRef-DocumentRoot-*
-# directory containers such as base@unknown vs pr@unknown and deduplicates
-# repeated action usages).
-set -euo pipefail
+# shellcheck disable=SC1091
+# The "Generate SBOM diff" step of sbom-diff.yml, run on small SBOMs. Syft adds
+# an entry for the folder it scanned, base or pr, and lists an action once for
+# each use: neither is a change of packages.
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-REPO_ROOT="$(cd "$SCRIPT_DIR/../../.." && pwd)"
-source "$REPO_ROOT/tests/framework/assertions.sh"
+REPO_ROOT="${REPO_ROOT:-$(cd "$SCRIPT_DIR/../../.." && pwd)}"
+source "$SCRIPT_DIR/../../framework/assertions.sh"
+source "$SCRIPT_DIR/../../framework/config_query.sh"
 
-WORK="$(mktemp -d "${TMPDIR:-/tmp}/sbom-diff.XXXXXX")"
-trap 'rm -rf "$WORK"' EXIT
+WORK="$(cd "$(mktemp -d "${TMPDIR:-/tmp}/sbom-diff.XXXXXX")" && pwd)"
+trap 'rm -rf "${WORK:?}"' EXIT
+STEP_DIR="$WORK/step"
+mkdir -p "$STEP_DIR" "$WORK/run"
+cd "$WORK/run" || exit 1
 
-WORKFLOW="$REPO_ROOT/.github/workflows/sbom-diff.yml"
-FILTER="$(sed -n "s/^[[:space:]]*filter='\(.*\)'$/\1/p" "$WORKFLOW")"
-
-test_start "sbom_diff_workflow_declares_document_root_filter"
-assert_not_equals "" "$FILTER" "extracts jq filter from sbom-diff.yml"
-
-test_start "identical_trees_under_base_and_pr_produce_zero_diff"
-cat >"$WORK/base.spdx.json" <<'JSON'
-{
-  "packages": [
-    {"SPDXID": "SPDXRef-DocumentRoot-Directory-base", "name": "base"},
-    {"SPDXID": "SPDXRef-Package-checkout-1", "name": "actions/checkout", "versionInfo": "3d3c42e5"},
-    {"SPDXID": "SPDXRef-Package-harden-1", "name": "step-security/harden-runner", "versionInfo": "a0aec960"}
-  ]
+# sbom FOLDER NAME@VERSION...: what Syft writes for that folder.
+sbom() {
+  local folder="$1" package
+  shift
+  {
+    printf '{"packages":[{"SPDXID":"SPDXRef-DocumentRoot-Directory-%s","name":"%s"}' "$folder" "$folder"
+    for package in "$@"; do
+      printf ',{"SPDXID":"SPDXRef-Package-%s","name":"%s","versionInfo":"%s"}' "$RANDOM" "${package%@*}" "${package#*@}"
+    done
+    printf ']}\n'
+  } >"$folder-sbom.spdx.json"
 }
-JSON
-cat >"$WORK/pr.spdx.json" <<'JSON'
-{
-  "packages": [
-    {"SPDXID": "SPDXRef-DocumentRoot-Directory-pr", "name": "pr"},
-    {"SPDXID": "SPDXRef-Package-checkout-1", "name": "actions/checkout", "versionInfo": "3d3c42e5"},
-    {"SPDXID": "SPDXRef-Package-checkout-2", "name": "actions/checkout", "versionInfo": "3d3c42e5"},
-    {"SPDXID": "SPDXRef-Package-harden-1", "name": "step-security/harden-runner", "versionInfo": "a0aec960"}
-  ]
+diff_step() {
+  : >"$STEP_DIR/output"
+  workflow_step "$REPO_ROOT/.github/workflows/sbom-diff.yml" generate-sbom "Generate SBOM diff"
 }
-JSON
+# value NAME: an output of the step.
+value() { sed -n "s/^$1=//p" "$STEP_DIR/output"; }
 
-jq -r "$FILTER" "$WORK/base.spdx.json" | sort -u >"$WORK/base.txt"
-jq -r "$FILTER" "$WORK/pr.spdx.json" | sort -u >"$WORK/pr.txt"
-comm -13 "$WORK/base.txt" "$WORK/pr.txt" >"$WORK/added.txt"
-comm -23 "$WORK/base.txt" "$WORK/pr.txt" >"$WORK/removed.txt"
+test_start "sbom_diff_ignores_the_folder_and_repeated_uses"
+sbom base actions/checkout@3d3c42e5 step-security/harden-runner@a0aec960
+sbom pr actions/checkout@3d3c42e5 actions/checkout@3d3c42e5 step-security/harden-runner@a0aec960
+diff_step
+assert_equals "0" "$RC" "it runs: $OUT"
+assert_equals "0 0" "$(value added) $(value removed)" "nothing changed"
+assert_file_contains "$STEP_DIR/output" "No package changes detected" "and the comment says so"
 
-assert_equals "0" "$(wc -l <"$WORK/added.txt" | tr -d ' ')" "no false-positive pr@unknown or duplicate action addition"
-assert_equals "0" "$(wc -l <"$WORK/removed.txt" | tr -d ' ')" "no false-positive base@unknown removal"
+test_start "sbom_diff_reports_a_new_version_once"
+sbom pr actions/checkout@3d3c42e5 step-security/harden-runner@ffffffff step-security/harden-runner@ffffffff
+diff_step
+assert_equals "1 1" "$(value added) $(value removed)" "one in, one out"
+assert_equals "step-security/harden-runner@ffffffff" "$(cat added-packages.txt)" "the new version"
+assert_equals "step-security/harden-runner@a0aec960" "$(cat removed-packages.txt)" "and the old one"
 
-test_start "real_version_bump_is_reported_once"
-cat >"$WORK/pr-bump.spdx.json" <<'JSON'
-{
-  "packages": [
-    {"SPDXID": "SPDXRef-DocumentRoot-Directory-pr", "name": "pr"},
-    {"SPDXID": "SPDXRef-Package-checkout-1", "name": "actions/checkout", "versionInfo": "3d3c42e5"},
-    {"SPDXID": "SPDXRef-Package-harden-1", "name": "step-security/harden-runner", "versionInfo": "ffffffff"}
-  ]
-}
-JSON
-
-jq -r "$FILTER" "$WORK/pr-bump.spdx.json" | sort -u >"$WORK/pr-bump.txt"
-assert_equals "step-security/harden-runner@ffffffff" "$(comm -13 "$WORK/base.txt" "$WORK/pr-bump.txt")" "reports new version"
-assert_equals "step-security/harden-runner@a0aec960" "$(comm -23 "$WORK/base.txt" "$WORK/pr-bump.txt")" "reports old version"
+test_start "sbom_diff_cuts_a_long_list"
+many=()
+for i in $(seq 1 60); do many+=("package$i@1"); done
+sbom pr actions/checkout@3d3c42e5 step-security/harden-runner@a0aec960 "${many[@]}"
+diff_step
+assert_equals "60 0" "$(value added) $(value removed)" "all are counted"
+assert_file_contains "$STEP_DIR/output" "... and 10 more" "and 50 shown"
 
 print_summary

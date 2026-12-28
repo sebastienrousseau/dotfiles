@@ -14,6 +14,7 @@ set -uo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="${REPO_ROOT:-$(cd "$SCRIPT_DIR/../../.." && pwd)}"
 source "$SCRIPT_DIR/../../framework/assertions.sh"
+source "$SCRIPT_DIR/../../framework/config_query.sh"
 source "$SCRIPT_DIR/../../framework/coverage_helpers.sh"
 
 EMIT="$REPO_ROOT/plugins/tool/libexec/env-emit.sh"
@@ -110,7 +111,7 @@ assert_equals "false" "$(jq -r '.tools[1].active' <"$OUTF")" "active defaults to
 assert_true "[[ -n \$(jq -r .host.hostname <'$OUTF') ]]" "host recorded"
 
 test_start "the_manifest_names_the_release_that_wrote_it"
-assert_equals "$(sed -n 's/^dotfiles_version = "\(.*\)"$/\1/p' "$REPO_ROOT/defaults/.chezmoidata.toml")" \
+assert_equals "$(config_query "$REPO_ROOT/defaults/.chezmoidata.toml" 'd["dotfiles_version"]')" \
   "$(jq -r .emitter.version <"$OUTF")" "this checkout's"
 
 test_start "compact_output_is_one_line"

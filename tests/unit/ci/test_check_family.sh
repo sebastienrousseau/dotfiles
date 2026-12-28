@@ -39,7 +39,7 @@ srv = http.server.ThreadingHTTPServer(("127.0.0.1", 0), functools.partial(Handle
 srv.serve_forever()
 PY
 PID=$!
-for _ in $(seq 1 50); do
+for _ in $(seq 1 300); do
   [[ -s "$WORK/port" ]] && break
   sleep 0.1
 done

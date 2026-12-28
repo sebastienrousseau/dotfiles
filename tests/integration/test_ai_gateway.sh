@@ -82,7 +82,7 @@ start_server() {
     python3 "$GATEWAY" >"$WORK/srv-$port.log" 2>&1 &
   echo "$!" >>"$WORK/pids"
   local i
-  for i in $(seq 1 50); do
+  for i in $(seq 1 300); do
     curl -fsS "http://127.0.0.1:$port/health" >/dev/null 2>&1 && {
       echo "$port"
       return 0

@@ -77,10 +77,6 @@ run_installer() { # [env…]
   RC=$?
 }
 
-test_start "installer_exists_and_parses"
-assert_file_exists "$INSTALLER" "installer is committed"
-assert_true "bash -n '$INSTALLER'" "valid bash"
-
 test_start "npm_server_installs_with_npm_ci_and_no_scripts"
 run_installer
 assert_equals 0 "$RC" "rc: $(cat "$WORK/out")"

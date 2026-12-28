@@ -11,12 +11,11 @@ source "$REPO_ROOT/tests/framework/assertions.sh"
 WORK="$(mktemp -d)"
 trap 'rm -rf "$WORK"' EXIT
 
+# The licence each recipe gives its package manager; the .rpm's and the
+# formula's are asked for in test_pkg_recipes.sh, the .deb's below.
 test_start "dual_license_parity_across_all_package_recipes"
-assert_file_contains "$REPO_ROOT/pkg/brew/dot.rb" 'license any_of: ["Apache-2.0", "MIT"]' "Homebrew formula declares Apache-2.0 OR MIT"
-assert_file_contains "$REPO_ROOT/pkg/scoop/dot.json" '"license": "Apache-2.0 OR MIT"' "Scoop manifest declares Apache-2.0 OR MIT"
-assert_file_contains "$REPO_ROOT/pkg/aur/PKGBUILD" "license=('Apache-2.0 OR MIT')" "AUR PKGBUILD declares Apache-2.0 OR MIT"
-assert_file_contains "$REPO_ROOT/pkg/rpm/dot.spec" 'License:        Apache-2.0 OR MIT' "RPM spec declares Apache-2.0 OR MIT"
-assert_file_contains "$REPO_ROOT/pkg/deb/build-deb.sh" 'Apache-2.0 OR MIT' "Debian build script declares Apache-2.0 OR MIT"
+assert_equals "Apache-2.0 OR MIT" "$(jq -r .license "$REPO_ROOT/pkg/scoop/dot.json")" "Scoop"
+assert_equals "Apache-2.0 OR MIT" "$(source "$REPO_ROOT/pkg/aur/PKGBUILD" && printf '%s\n' "${license[@]}")" "AUR"
 
 test_start "build_deb_help_and_validation"
 out="$(bash "$REPO_ROOT/pkg/deb/build-deb.sh" --help 2>&1)"
@@ -67,6 +66,7 @@ assert_file_exists "$staged/DEBIAN/control" "DEBIAN/control generated"
 assert_file_contains "$staged/DEBIAN/control" "Package: dotfiles-cli" "control names dotfiles-cli"
 assert_file_contains "$staged/DEBIAN/control" "Version: 0.2.570" "control sets version"
 assert_file_contains "$staged/DEBIAN/control" "Architecture: all" "control sets Architecture: all"
+assert_file_contains "$staged/DEBIAN/control" "Dual-licensed under Apache-2.0 OR MIT." "control names both licences"
 assert_file_exists "$staged/usr/bin/dot" "usr/bin/dot installed into package root"
 
 test_start "build_deb_has_what_debian_policy_asks_for"
@@ -142,10 +142,5 @@ assert_file_exists "$WORK/rpms/dotfiles-cli-0.2.570-1.noarch.rpm" "which is ther
 assert_contains "pkg_version 0.2.570" "$(cat "$RPM_LOG")" "with the version it was given"
 assert_contains 'dist %{nil}' "$(cat "$RPM_LOG")" "and no Fedora release in the name"
 assert_equals "" "$(ls "$WORK/tmp")" "and removes its work folder"
-
-test_start "rpm_spec_declares_required_sections_and_noarch"
-assert_file_contains "$REPO_ROOT/pkg/rpm/dot.spec" "BuildArch:      noarch" "RPM spec is noarch"
-assert_file_contains "$REPO_ROOT/pkg/rpm/dot.spec" "%license LICENSE-APACHE LICENSE-MIT" "RPM spec ships both license files"
-assert_file_contains "$REPO_ROOT/pkg/rpm/dot.spec" 'make install PREFIX=%{_prefix} DESTDIR=%{buildroot}' "RPM spec delegates to make install"
 
 print_summary

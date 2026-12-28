@@ -11,6 +11,7 @@ set -uo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="${REPO_ROOT:-$(cd "$SCRIPT_DIR/../../.." && pwd)}"
 source "$SCRIPT_DIR/../../framework/assertions.sh"
+source "$SCRIPT_DIR/../../framework/config_query.sh"
 
 WORK="$(mktemp -d -t dot-drill.XXXXXX)"
 trap 'rm -rf "${WORK:?}"' EXIT
@@ -31,7 +32,7 @@ test_start "every_command_block_of_the_guide_is_drilled"
 drill --list
 assert_equals "0|archive checkout release debian fedora arch homebrew nix" "$RC|$(paste -sd' ' - <<<"$OUT")" "on these systems"
 
-version="$(sed -n 's/^dotfiles_version = "\(.*\)"/\1/p' "$REPO_ROOT/defaults/.chezmoidata.toml")"
+version="$(config_query "$REPO_ROOT/defaults/.chezmoidata.toml" 'd["dotfiles_version"]')"
 test_start "the_guide_works_from_a_checkout"
 drill checkout "$version"
 assert_equals "0" "$RC" "make, install and installcheck: $(tail -n 3 <<<"$OUT")"

@@ -6,6 +6,7 @@ set -uo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="${REPO_ROOT:-$(cd "$SCRIPT_DIR/../../.." && pwd)}"
 source "$SCRIPT_DIR/../../framework/assertions.sh"
+source "$SCRIPT_DIR/../../framework/config_query.sh"
 source "$SCRIPT_DIR/../../framework/coverage_helpers.sh"
 
 BUNDLE_SCRIPT="$REPO_ROOT/tools/release/package-policy-bundles.sh"
@@ -17,11 +18,8 @@ WORKFLOW_FILE="$REPO_ROOT/.github/workflows/policy-bundle-release.yml"
 test_start "sbom_bundle_script_exists"
 assert_file_exists "$BUNDLE_SCRIPT" "package-policy-bundles.sh should exist"
 
-test_start "sbom_workflow_has_syft_step"
-assert_file_contains "$WORKFLOW_FILE" "uses: ./.github/actions/setup-anchore" "workflow should install syft"
-
-test_start "sbom_workflow_has_verification_step"
-assert_file_contains "$WORKFLOW_FILE" "Verify SBOM presence" "workflow should verify SBOM"
+test_start "sbom_workflow_installs_syft_before_packaging"
+assert_equals "true" "$(config_query "$WORKFLOW_FILE" '(lambda s: [x.get("uses") for x in s].index("./.github/actions/setup-anchore") < [x.get("id") for x in s].index("bundle"))(steps("package-policy-bundle"))')"
 
 # Build a bundle into a temp dir and check what it contains.
 BUNDLE_OUT="$(mktemp -d -t dot-policy-bundle.XXXXXX)"
@@ -78,9 +76,39 @@ PATH="$BUNDLE_OUT/no-syft" bash "$BUNDLE_SCRIPT" -o "$BUNDLE_OUT/mac" -v 1 >/dev
 assert_equals "0|sum-from--a-256  policy-bundles-1.tar.gz" "$rc|$(cat "$BUNDLE_OUT/mac/policy-bundles-1.sha256" 2>/dev/null)" "macOS uses shasum"
 
 test_start "the_attested_bundle_is_the_uploaded_one"
-attest="$(sed -n '/^  attest-policy-bundle:/,/^  policy-bundle-summary:/p' "$WORKFLOW_FILE")"
-assert_contains "uses: actions/download-artifact@" "$attest" "the attest job takes the artifact"
-assert_not_contains "package-policy-bundles.sh" "$attest" "and builds no other"
+uploaded="$(config_query "$WORKFLOW_FILE" 'next(s["with"]["name"] for s in steps("package-policy-bundle") if s.get("uses", "").startswith("actions/upload-artifact@"))')"
+assert_equals "$uploaded dist" "$(config_query "$WORKFLOW_FILE" 'next(s["with"]["name"] + " " + s["with"]["path"] for s in steps("attest-policy-bundle") if s.get("uses", "").startswith("actions/download-artifact@"))')" \
+  "the attest job takes the artifact"
+assert_equals "dist/policy-bundles-\${{ inputs.bundle_version }}.tar.gz" "$(config_query "$WORKFLOW_FILE" 'next(s["with"]["subject-path"] for s in steps("attest-policy-bundle") if s.get("uses", "").startswith("actions/attest-build-provenance@"))')" \
+  "and attests that file"
+
+# The steps themselves, with the bundle in a folder of the test.
+test_start "bundle_workflow_steps_pass_on_the_bundle_and_stop_on_another"
+if runner_tools; then
+  STEP_DIR="$BUNDLE_OUT/step"
+  mkdir -p "$STEP_DIR" "$BUNDLE_OUT/run"
+  export OUTPUT_DIR="$BUNDLE_OUT/run/dist"
+  cd "$REPO_ROOT" || exit 1
+  workflow_step "$WORKFLOW_FILE" package-policy-bundle "Package policy bundle" BUNDLE_VERSION=2031.08
+  assert_equals "0|archive=$OUTPUT_DIR/policy-bundles-2031.08.tar.gz checksum=$OUTPUT_DIR/policy-bundles-2031.08.sha256" \
+    "$RC|$(xargs <"$STEP_DIR/output")" "it builds the version asked for"
+  cd "$BUNDLE_OUT/run" || exit 1
+  workflow_step "$WORKFLOW_FILE" attest-policy-bundle "Verify checksum" BUNDLE_VERSION=2031.08
+  assert_equals "0" "$RC" "the checksum holds: $OUT"
+  workflow_step "$WORKFLOW_FILE" attest-policy-bundle "Verify SBOM presence" BUNDLE_VERSION=2031.08
+  assert_equals "0" "$RC" "and the SBOM is in it: $OUT"
+  mkdir -p policy-bundles-2031.08
+  echo '{}' >policy-bundles-2031.08/sbom.cyclonedx.json
+  tar -czf "$OUTPUT_DIR/policy-bundles-2031.08.tar.gz" policy-bundles-2031.08
+  workflow_step "$WORKFLOW_FILE" attest-policy-bundle "Verify checksum" BUNDLE_VERSION=2031.08
+  assert_equals "1" "$RC" "another archive fails the checksum"
+  workflow_step "$WORKFLOW_FILE" attest-policy-bundle "Verify SBOM presence" BUNDLE_VERSION=2031.08
+  assert_equals "1" "$RC" "and one with no real SBOM is refused"
+  unset OUTPUT_DIR
+  cd "$REPO_ROOT" || exit 1
+else
+  assert_true "true" "skipped: no bash 4 with GNU tools here, which the steps run on"
+fi
 
 test_start "bundle_needs_every_artifact"
 mkdir -p "$BUNDLE_OUT/tree/dot_config/dotfiles"

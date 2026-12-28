@@ -20,11 +20,9 @@ mkdir -p "$WORK/home/.ssh" "$WORK/bin"
 printf '#!/bin/sh\n[ "$2" = KNOWN ]\n' >"$WORK/bin/gpg"
 chmod +x "$WORK/bin/gpg"
 
-# The section's two functions, read once here: BSD sed (the macOS runners)
-# rejects a multi-range script passed through the inner shell's quotes.
-SIGNING_FUNCS="$(sed -n -e '/^_doctor_signing_key() {/,/^}/p' \
-  -e '/^_doctor_git_signing() {/,/^}/p' "$DOCTOR")"
-export SIGNING_FUNCS
+# The section's two functions alone: doctor.sh runs every section.
+sed -n -e '/^_doctor_signing_key() {/,/^}/p' \
+  -e '/^_doctor_git_signing() {/,/^}/p' "$DOCTOR" >"$WORK/signing.sh"
 
 # signing KEY=VALUE...: the section's report lines for a global git config
 # holding the given settings.
@@ -39,8 +37,8 @@ signing() {
     _fail() { echo "fail $1: $2"; }
     # A tilde from a variable: bash 3.2 keeps the backslash of ${x/#a/\~}.
     pretty_path() { local t="~"; printf "%s" "${1/#$HOME/$t}"; }
-    eval "$SIGNING_FUNCS"
-    _doctor_git_signing' | paste -sd '|' -
+    source "$1"
+    _doctor_git_signing' _ "$WORK/signing.sh" | paste -sd '|' -
 }
 
 test_start "no_key_is_not_a_problem"
@@ -59,7 +57,12 @@ assert_contains "ok signing key: gpg KNOWN" "$(signing user.signingkey=KNOWN)" "
 assert_contains "warn signing key: gpg key not in the keyring: OTHER" "$(signing user.signingkey=OTHER)" "one that is not"
 
 test_start "doctor_runs_the_section"
-assert_equals "1" "$(grep -c '^  _doctor_git_signing$' "$DOCTOR")" "listed once in the report order"
+mkdir -p "$WORK/run"
+: >"$WORK/gitconfig"
+report="$(env -i HOME="$WORK/run" XDG_CONFIG_HOME="$WORK/run/.config" XDG_DATA_HOME="$WORK/run/.local/share" \
+  XDG_STATE_HOME="$WORK/run/.local/state" XDG_CACHE_HOME="$WORK/run/.cache" XDG_RUNTIME_DIR="$WORK/run" ZDOTDIR="$WORK/run" \
+  GIT_CONFIG_GLOBAL="$WORK/gitconfig" PATH="$WORK/bin:/usr/bin:/bin" NO_COLOR=1 TERM=dumb bash "$DOCTOR" </dev/null 2>&1)"
+assert_equals "1" "$(grep -c 'signing key  *none configured (optional)' <<<"$report")" "once in the whole report"
 
 echo ""
 echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"

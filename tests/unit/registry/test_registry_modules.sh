@@ -59,7 +59,7 @@ assert_true "cmp -s '$WORK/a/docs/registry.json' '$WORK/b/docs/registry.json'" "
 # older versions stay committed (a cached index may name them) but are no
 # longer built.
 for f in "$WORK"/a/docs/registry/modules/*.tar.gz; do
-  assert_true "cmp -s '$REPO_ROOT/docs/registry/modules/${f##*/}' '$f'" "${f##*/}: the committed bytes"
+  assert_equals "$(cksum <"$REPO_ROOT/docs/registry/modules/${f##*/}")" "$(cksum <"$f")" "${f##*/}: the committed bytes"
   assert_true "cmp -s '$f' '$WORK/b/docs/registry/modules/${f##*/}'" "${f##*/}: the same bytes again"
 done
 assert_equals "2026-11-11T00:00:00Z" "$(jq -r .updated "$WORK/a/docs/registry.json")" "updated as given"

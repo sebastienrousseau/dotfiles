@@ -31,9 +31,10 @@ mutant() {
   mkdir -p "$tree/scripts"
   cp -R "$REPO_ROOT/lib" "$tree/lib"
   cp "$REPO_ROOT/scripts/version-sync.sh" "$tree/scripts/"
-  sed "$2" "$REPO_ROOT/$1" >"$tree/$1"
+  cp "$tree/$1" "$tree/before"
+  sed "$2" "$tree/before" >"$tree/$1"
   test_start "mutant_of_$1: $2"
-  assert_equals "1" "$(cmp -s "$REPO_ROOT/$1" "$tree/$1" && echo 0 || echo 1)" "the change applies"
+  assert_equals "1" "$(cmp -s "$tree/before" "$tree/$1" && echo 0 || echo 1)" "the change applies"
   PROPERTY_ROOT="$tree" python3 "$PROPERTIES" "Validation.$3" >/dev/null 2>&1 || rc=$?
   assert_equals "1" "$rc" "$3 notices it"
 }

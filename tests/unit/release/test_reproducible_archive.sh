@@ -11,6 +11,7 @@ set -uo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="${REPO_ROOT:-$(cd "$SCRIPT_DIR/../../.." && pwd)}"
 source "$SCRIPT_DIR/../../framework/assertions.sh"
+source "$SCRIPT_DIR/../../framework/config_query.sh"
 
 WORK="$(mktemp -d -t dot-reproducible.XXXXXX)"
 trap 'rm -rf "${WORK:?}"' EXIT
@@ -75,7 +76,7 @@ copy_repo() {
 }
 
 test_start "two_builds_of_one_tree_are_identical"
-version="$(sed -n 's/^dotfiles_version = "\(.*\)"/\1/p' "$REPO_ROOT/defaults/.chezmoidata.toml")"
+version="$(config_query "$REPO_ROOT/defaults/.chezmoidata.toml" 'd["dotfiles_version"]')"
 copy_repo "$WORK/one/repo"
 (umask 077 && copy_repo "$WORK/a much longer path/two")
 (cd "$WORK/one/repo" && TZ=UTC bash tools/release/pack-dot.sh --version "$version" --output "$WORK/first") >/dev/null 2>&1

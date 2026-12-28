@@ -11,6 +11,7 @@ set -uo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="${REPO_ROOT:-$(cd "$SCRIPT_DIR/../../.." && pwd)}"
 source "$SCRIPT_DIR/../../framework/assertions.sh"
+source "$SCRIPT_DIR/../../framework/config_query.sh"
 
 DEFAULTS="$REPO_ROOT/defaults"
 PLIST_TEMPLATE="$DEFAULTS/private_Library/LaunchAgents/com.sebastienrousseau.ollama.plist.tmpl"
@@ -88,7 +89,7 @@ assert_equals "" "$(cat "$WORK/agent-off.plist")" "server = false renders nothin
 
 test_start "ollama_agent_loader_reruns_on_a_pin_bump"
 render "$LOADER_TEMPLATE" darwin "$WORK/loader.sh"
-pin="$(sed -n 's/^"aqua:ollama\/ollama" = "\(.*\)"$/\1/p' "$DEFAULTS/.chezmoidata.toml")"
+pin="$(config_query "$DEFAULTS/.chezmoidata.toml" 'next(t["aqua:ollama/ollama"] for t in d.values() if isinstance(t, dict) and "aqua:ollama/ollama" in t)')"
 assert_contains "pin $pin" "$(sed -n 4p "$WORK/loader.sh")" "the loader's run_onchange hash covers the ollama pin"
 
 # Stubs: launchctl records; dscl answers the account home; lsof lists the
@@ -143,9 +144,9 @@ spawn() { # start a child that stands in for a listener; prints its pid
 
 test_start "ollama_agent_loader_takes_the_port_from_a_stray_server"
 spawn
-stray="${CHILDREN[-1]}"
+stray="${CHILDREN[${#CHILDREN[@]} - 1]}"
 spawn
-other="${CHILDREN[-1]}"
+other="${CHILDREN[${#CHILDREN[@]} - 1]}"
 run_loader "$WORK/loader.sh" FAKE_LISTENERS="$stray $other" FAKE_OLLAMA_PID="$stray"
 assert_equals 0 $? "loader exits 0: $(cat "$WORK/err")"
 kill -0 "$stray" 2>/dev/null && alive=yes || alive=no
@@ -172,7 +173,7 @@ assert_equals "" "$(cat "$CALLS/launchctl" 2>/dev/null)" "the login GUI domain i
 test_start "ollama_agent_loader_only_unloads_when_disabled"
 render "$LOADER_TEMPLATE" darwin "$WORK/loader-off.sh" "$SERVER_OFF"
 spawn
-kept="${CHILDREN[-1]}"
+kept="${CHILDREN[${#CHILDREN[@]} - 1]}"
 run_loader "$WORK/loader-off.sh" FAKE_LISTENERS="$kept" FAKE_OLLAMA_PID="$kept"
 assert_equals 0 $? "loader exits 0"
 assert_equals "bootout gui/$(id -u)/com.sebastienrousseau.ollama" "$(cat "$CALLS/launchctl")" \

@@ -113,7 +113,7 @@ record linux "$REPO_ROOT" --only 'dot *no-such-word' >/dev/null
 record darwin "$REPO_ROOT" --only 'dot *no-such-word' >/dev/null
 out="$(compare linux darwin)"
 assert_equals 0 $? "an unknown word in every domain ($out)"
-assert_equals "$(grep -c '^dom|' "$REPO_ROOT/lib/dot/data/commands.txt")" \
+assert_equals "$(bash "$REPO_ROOT/bin/dot" help --json | jq '.domains | length')" \
   "$(jq '.cases | length' "$WORK/linux.json")" "each domain was asked"
 assert_equals 127 "$(jq '.cases["dot doctor no-such-word"].rc' "$WORK/linux.json")" "and refused it"
 

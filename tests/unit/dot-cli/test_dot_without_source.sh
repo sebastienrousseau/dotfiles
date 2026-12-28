@@ -139,7 +139,7 @@ for topic in "help" "help all" "help --all"; do
   assert_equals "0 Usage: dot <domain> [object] <verb> [args]" "$RC $OUT" "dot $topic falls back to the usage"
 done
 run_dot CHEZMOI_SOURCE_DIR="$C/src" -- help --json
-assert_equals "$(cat "$REPO_ROOT/lib/dot/data/commands.json")" "$OUT" "dot help --json still prints the catalog"
+assert_equals "$(jq -cS . "$REPO_ROOT/lib/dot/data/commands.json")" "$(jq -cS . <<<"$OUT")" "dot help --json still prints the catalog"
 
 test_start "help_topic_without_the_help_library"
 run_dot CHEZMOI_SOURCE_DIR="$C/src" -- help version

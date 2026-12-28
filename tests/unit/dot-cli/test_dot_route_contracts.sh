@@ -24,7 +24,7 @@ BASH_BIN="$(command -v bash)"
 WORK="$(mktemp -d "${TMPDIR:-/tmp}/dot-route.XXXXXX")"
 trap 'rm -rf "$WORK"' EXIT
 
-# Pull one top-level function out of bin/dot, by name.
+# Copy one top-level function of bin/dot, by name, into $WORK/route.sh.
 _extract_fn() {
   awk -v fn="$1" '
     $0 ~ "^" fn "\\(\\) \\{" {
@@ -35,14 +35,12 @@ _extract_fn() {
     }
     inside { print }
     inside && /^\}/ { exit }
-  ' "$DOT_CLI"
+  ' "$DOT_CLI" >>"$WORK/route.sh"
 }
-{
-  printf '_DOT_SRC=%q\n' "$REPO_ROOT"
-  _extract_fn _dot_data
-  _extract_fn _dot_command_routes
-  _extract_fn _dot_command_route
-} >"$WORK/route.sh"
+printf '_DOT_SRC=%q\n' "$REPO_ROOT" >"$WORK/route.sh"
+_extract_fn _dot_data
+_extract_fn _dot_command_routes
+_extract_fn _dot_command_route
 
 # route <name> — run _dot_command_route in a fresh bash; stdout to $WORK/out.
 route() {

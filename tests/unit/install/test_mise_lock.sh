@@ -7,6 +7,7 @@ set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="${REPO_ROOT:-$(cd "$SCRIPT_DIR/../../.." && pwd)}"
 source "$SCRIPT_DIR/../../framework/assertions.sh"
+source "$SCRIPT_DIR/../../framework/config_query.sh"
 
 config="$REPO_ROOT/mise.toml"
 lock="$REPO_ROOT/mise.lock"
@@ -16,16 +17,11 @@ test_start "mise_lock_exists"
 assert_file_exists "$lock" "cross-platform mise lockfile exists"
 
 test_start "mise_lock_enabled"
-assert_file_contains "$config" "lockfile = true" "mise consumes the committed lockfile"
+assert_equals "true" "$(config_query "$config" 'd["settings"]["lockfile"]')" "mise consumes the committed lockfile"
 
 test_start "mise_project_config_has_no_mutable_versions"
-if grep -En '= "(latest|nightly|lts)"' "$config" >/dev/null; then
-  ((TESTS_FAILED++)) || true
-  printf '%b\n' "  ${RED}✗${NC} $CURRENT_TEST"
-else
-  ((TESTS_PASSED++)) || true
-  printf '%b\n' "  ${GREEN}✓${NC} $CURRENT_TEST"
-fi
+assert_equals "" "$(config_query "$config" '[t for t, v in d["tools"].items() if not re.match(r"\d", str(v["version"] if isinstance(v, dict) else v))]')" \
+  "each tool names a version, not latest, nightly or lts"
 
 # The release-age gate: a floating version resolves to a release at least
 # seven days old, and nothing installs behind a shim call. A tool the gate
@@ -66,22 +62,14 @@ PY
 )"
 assert_equals "" "$floating" "npm/pipx/go/github packages and age, minisign, uv name an exact version" || true
 
-# Print the body of one top-level TOML table ([env], [settings], ...).
-toml_table() {
-  awk -v want="[$2]" '/^\[/ { on = ($0 == want); next } on' "$1"
-}
-
 # [env] values are exported to every process mise launches, so a gh token
 # must never be resolved there. [settings] is read by mise alone.
-test_start "mise_global_config_env_table_is_parsed"
-assert_output_contains 'MISE_EXPERIMENTAL' "toml_table '$global_config' env"
-
 test_start "mise_global_config_does_not_materialize_gh_token"
-assert_output_not_contains "gh auth token" "toml_table '$global_config' env"
+assert_equals "" "$(config_query "$global_config" '[k for k, v in d["env"].items() if "gh auth token" in str(v) or re.search("TOKEN", k)]')" \
+  "no variable of [env] holds one"
 
 test_start "mise_global_config_authenticates_mise_in_process"
-assert_output_contains 'github.credential_command = "gh auth token"' \
-  "toml_table '$global_config' settings"
+assert_equals "gh auth token" "$(config_query "$global_config" 'd["settings"]["github"]["credential_command"]')" "it asks gh itself"
 
 # Neither config may give mise a rust: mise's rust exports RUSTUP_TOOLCHAIN,
 # which outranks every project's rust-toolchain.toml, and a toolchain pinned
@@ -104,24 +92,17 @@ else
   echo "  - skipped: mise not installed"
 fi
 
-for tool in node go bun starship wasmtime sops yazi zellij; do
-  test_start "mise_lock_contains_${tool}"
-  assert_file_contains "$lock" "[[tools.$tool]]" "lock contains $tool"
-done
+test_start "mise_lock_covers_every_tool_of_the_config"
+assert_equals "" "$(python3 - "$config" "$lock" <<'PY'
+import sys, tomllib
+config, lock = (tomllib.load(open(f, "rb"))["tools"] for f in sys.argv[1:])
+print("\n".join(sorted(set(config) - set(lock))))
+PY
+)" "each has its versions locked"
 
-for platform in linux-arm64 linux-x64 macos-arm64 macos-x64 windows-x64; do
-  test_start "mise_lock_contains_${platform}"
-  assert_file_contains "$lock" "platforms.$platform" "lock contains $platform metadata"
-done
+# What a machine or a runner downloads through mise, for each system we have.
+test_start "mise_lock_has_a_sha256_for_each_system"
+assert_equals "" "$(config_query "$lock" '[t + " " + p for t, builds in d["tools"].items() for b in builds for p in args if not re.fullmatch("sha256:[0-9a-f]{64}", b.get("platforms." + p, {}).get("checksum", ""))]' \
+  linux-arm64 linux-x64 macos-arm64 macos-x64 windows-x64)" "of every tool"
 
-test_start "mise_lock_has_sha256_metadata"
-checksum_count="$(grep -Ec '^checksum = "sha256:[0-9a-f]{64}"$' "$lock" || true)"
-if [[ "$checksum_count" -ge 50 ]]; then
-  ((TESTS_PASSED++)) || true
-  printf '%b\n' "  ${GREEN}✓${NC} $CURRENT_TEST"
-else
-  ((TESTS_FAILED++)) || true
-  printf '%b\n' "  ${RED}✗${NC} $CURRENT_TEST: insufficient checksum records"
-fi
-
-echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"
+print_summary

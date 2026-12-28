@@ -19,22 +19,32 @@ test_start "always_run_script_exists_so_the_guard_is_load_bearing"
 assert_file_exists "$REPO_ROOT/defaults/run_before_macos-icloud-symlinks.sh.tmpl" \
   "the always-run hook this guard exists for is still in the tree"
 
-# file|expected number of chezmoi status/verify calls|expected with --exclude=always
-while IFS='|' read -r rel calls; do
-  test_start "drift_caller_excludes_always_$(basename "$rel" .sh | tr -c 'a-z0-9\n' '_')"
-  f="$REPO_ROOT/$rel"
-  # Comment lines are not calls.
-  total="$(grep -vE '^[[:space:]]*#' "$f" | grep -cE 'chezmoi (status|verify)\b' || true)"
-  excl="$(grep -vE '^[[:space:]]*#' "$f" | grep -cE 'chezmoi (status|verify) --exclude=always\b' || true)"
-  assert_equals "$calls" "$total" "$rel: expected $calls chezmoi status/verify call(s)"
-  assert_equals "$total" "$excl" "$rel: every chezmoi status/verify call passes --exclude=always"
-done <<'LIST'
-scripts/diagnostics/doctor.sh|1
-scripts/diagnostics/health.sh|1
-scripts/diagnostics/scorecard.sh|1
-scripts/diagnostics/drift-dashboard.sh|1
-plugins/fleet/libexec/fleet.sh|1
-plugins/fleet/libexec/fleet/drift.sh|1
-LIST
+# A chezmoi that lists the always-run script as pending unless told not to,
+# as the real one does, and records what it was asked.
+CALLS="$DOTFILES_COV_TMPDIR/chezmoi.calls"
+mkdir -p "$DOTFILES_COV_TMPDIR/drift-bin"
+cat >"$DOTFILES_COV_TMPDIR/drift-bin/chezmoi" <<SH
+#!/bin/sh
+echo "\$*" >>"$CALLS"
+case "\$*" in
+  *--exclude=always*) ;;
+  status*) echo " R macos-icloud-symlinks.sh" ;;
+  verify*) exit 1 ;;
+  source-path) echo "$REPO_ROOT/defaults" ;;
+esac
+SH
+chmod +x "${DOTFILES_COV_TMPDIR:?}/drift-bin/chezmoi"
+
+for caller in scripts/diagnostics/doctor.sh scripts/diagnostics/health.sh scripts/diagnostics/scorecard.sh \
+  scripts/diagnostics/drift-dashboard.sh "bin/dot fleet status" "bin/dot fleet drift"; do
+  test_start "drift_caller_excludes_always_$(tr -c 'a-z0-9\n' '_' <<<"${caller##*/}")"
+  read -r -a words <<<"$caller"
+  : >"$CALLS"
+  PATH="$DOTFILES_COV_TMPDIR/drift-bin:/usr/bin:/bin" NO_COLOR=1 DOTFILES_NONINTERACTIVE=1 \
+    bash "$REPO_ROOT/${words[0]}" ${words[@]+"${words[@]:1}"} </dev/null >/dev/null 2>&1 || true
+  asked="$(awk '$1 == "status" || $1 == "verify"' "$CALLS")"
+  assert_not_empty "$asked" "$caller asks chezmoi"
+  assert_equals "" "$(grep -v -- '--exclude=always' <<<"$asked")" "and never about always-run scripts"
+done
 
 print_summary

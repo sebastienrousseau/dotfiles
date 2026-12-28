@@ -20,6 +20,7 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="${REPO_ROOT:-$(cd "$SCRIPT_DIR/../.." && pwd)}"
 # shellcheck source=../framework/assertions.sh
 source "$SCRIPT_DIR/../framework/assertions.sh"
+source "$SCRIPT_DIR/../framework/config_query.sh"
 
 # Guarantee a RESULTS: line even if `assert_*` leaks `set -e` back
 # on and an unhandled non-zero terminates the script. Framework
@@ -42,34 +43,15 @@ WORKFLOW="$REPO_ROOT/.github/workflows/compliance-guard.yml"
 test_start "workflow_exists"
 assert_file_exists "$WORKFLOW" "compliance-guard workflow should exist"
 
+portability() { config_query "$WORKFLOW" "d['jobs']['portability-shell-lint']$1"; }
 test_start "portability_invokes_shell_lint"
-assert_file_contains "$WORKFLOW" "reusable-shell-lint.yml" \
-  "portability check must invoke the reusable shell-lint workflow"
-
-extract_portability_block() {
-  # Capture lines from `portability-shell-lint:` until the next sibling job
-  # (a line at the same indent that ends in `:` and isn't a key inside the
-  # block). Two-space-indented top-level job headers.
-  awk '
-    /^  portability-shell-lint:/ { capture = 1; print; next }
-    capture && /^  [a-z][a-z0-9_-]*:[[:space:]]*$/ { exit }
-    capture { print }
-  ' "$WORKFLOW"
-}
+assert_equals "./.github/workflows/reusable-shell-lint.yml" "$(portability "['uses']")" "the job is the reusable shell lint"
 
 test_start "portability_hard_fail"
-if extract_portability_block | grep -Eq 'fail_on_shellcheck: *true'; then
-  assert_exit_code 0 "true"
-else
-  assert_exit_code 0 "false  # portability shell-lint is still soft-fail (#857 regression)"
-fi
+assert_equals "true" "$(portability "['with']['fail_on_shellcheck']")" "a finding fails it (#857)"
 
 test_start "portability_severity_warning"
-if extract_portability_block | grep -Eq 'shellcheck_severity: *warning'; then
-  assert_exit_code 0 "true"
-else
-  assert_exit_code 0 "false  # severity widened (warning) is the policy"
-fi
+assert_equals "warning" "$(portability "['with']['shellcheck_severity']")" "from warning severity up"
 
 # -----------------------------------------------------------------------------
 # Behavioural: a synthetic portability bug must cause the same shellcheck

@@ -119,7 +119,9 @@ assert_equals "" "$(find "$WORK/cache" -name 'zsh-bench-*' -o -name 'download.*'
 # A fake zsh-bench stands in at the verified cache path, so fetch returns
 # it without the network. FAKE_MODE=hang models the CI failure: the
 # benchmarked shell never reads its input and zsh-bench waits forever.
-commit="$(sed -n 's/^readonly ZSH_BENCH_COMMIT="\(.*\)"$/\1/p' "$BENCH")"
+# The refusal above names the commit the wrapper pins.
+commit="${OUT##*checksum mismatch for zsh-bench }"
+commit="${commit%%;*}"
 fake_dir="$WORK/runcache/dotfiles/zsh-bench/zsh-bench-$commit"
 mkdir -p "$fake_dir"
 cat >"$fake_dir/zsh-bench" <<'FAKE'

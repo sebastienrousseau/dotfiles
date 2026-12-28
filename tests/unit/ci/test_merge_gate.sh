@@ -9,52 +9,33 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="${REPO_ROOT:-$(cd "$SCRIPT_DIR/../../.." && pwd)}"
 # shellcheck source=../../framework/assertions.sh
 source "$REPO_ROOT/tests/framework/assertions.sh"
+source "$REPO_ROOT/tests/framework/config_query.sh"
 
 WORKFLOWS="$REPO_ROOT/.github/workflows"
 
-# jobs FILE: its jobs. needs FILE JOB: what the job waits for. One per line.
-jobs() { awk '/^jobs:/ { on = 1; next } on && /^  [a-z][a-z0-9-]*:/ { gsub(/[ :]/, ""); print }' "$1" | LC_ALL=C sort; }
-needs() {
-  awk -v job="  $2:" '
-    $0 == job { on = 1; next }
-    on && /^  [a-z]/ { exit }
-    on && /^    needs:/ { list = 1 }
-    list { gsub(/needs:|[][, ]+/, " "); n = split($0, names, " "); for (i = 1; i <= n; i++) print names[i] }
-    list && /\]/ { exit }
-  ' "$1" | grep -E '^[a-z][a-z0-9-]*$' | LC_ALL=C sort
-}
-# run_of FILE STEP: the script of a step.
-run_of() {
-  awk -v step="      - name: $2" '
-    $0 == step { on = 1; next }
-    on && /^        run: \|/ { body = 1; next }
-    body && /^ {0,9}[^ ]/ { exit }
-    body { sub(/^          /, ""); print }
-  ' "$1"
-}
-
 test_start "merge_gate_waits_for_every_job_of_its_workflow"
-unseen="$(LC_ALL=C comm -23 <(jobs "$WORKFLOWS/ci-enforced.yml") <(needs "$WORKFLOWS/ci-enforced.yml" merge-gate) | tr '\n' ' ')"
-assert_equals "merge-gate nightly " "$unseen" "all but itself and the nightly jobs"
+unseen="$(config_query "$WORKFLOWS/ci-enforced.yml" '" ".join(sorted(set(d["jobs"]) - set(d["jobs"]["merge-gate"]["needs"])))')"
+assert_equals "merge-gate nightly" "$unseen" "all but itself and the nightly jobs"
 
 test_start "coverage_contracts_and_speed_are_among_them"
 for name in coverage core-contracts perf-baseline dot-cli-bench; do
-  assert_equals "1" "$(grep -c "^    uses: ./.github/workflows/$name.yml\$" "$WORKFLOWS/ci-enforced.yml")" "$name.yml is called"
-  assert_equals "0" "$(grep -c '^  pull_request:' "$WORKFLOWS/$name.yml")" "and does not run a second time by itself"
+  assert_equals "1" "$(config_query "$WORKFLOWS/ci-enforced.yml" '[j.get("uses") for j in d["jobs"].values()].count(args[0])' "./.github/workflows/$name.yml")" "$name.yml is called"
+  assert_equals "false" "$(config_query "$WORKFLOWS/$name.yml" '"pull_request" in d["on"]')" "and does not run a second time by itself"
   # In a called workflow github.workflow is the caller, whose run a shared
   # group would cancel.
-  assert_equals "0" "$(grep -c 'group:.*github\.workflow ' "$WORKFLOWS/$name.yml")" "and cannot cancel its caller"
+  assert_equals "false" "$(config_query "$WORKFLOWS/$name.yml" '"github.workflow " in str((d.get("concurrency") or {}).get("group", ""))')" "and cannot cancel its caller"
 done
 
 test_start "a_release_is_rehearsed_before_it_can_merge"
-assert_equals "1" "$(grep -c "^    uses: ./.github/workflows/install-routes.yml\$" "$WORKFLOWS/ci-enforced.yml")" "install-routes.yml is called"
+calls() { config_query "$WORKFLOWS/$1" '[j.get("uses") for j in d["jobs"].values()].count(args[0])' "./.github/workflows/$2"; }
+assert_equals "1" "$(calls ci-enforced.yml install-routes.yml)" "install-routes.yml is called"
 for name in install-routes release-package-dot; do
-  assert_equals "1" "$(grep -c "^    uses: ./.github/workflows/release-build.yml\$" "$WORKFLOWS/$name.yml")" "$name.yml works on what release-build.yml builds"
+  assert_equals "1" "$(calls "$name.yml" release-build.yml)" "$name.yml works on what release-build.yml builds"
 done
-assert_equals "0" "$(grep -c '^  pull_request:' "$WORKFLOWS/install-routes.yml")" "and does not run a second time by itself"
-assert_equals "0" "$(grep -c 'group:.*github\.workflow ' "$WORKFLOWS/install-routes.yml")" "and cannot cancel its caller"
+assert_equals "false" "$(config_query "$WORKFLOWS/install-routes.yml" '"pull_request" in d["on"]')" "and does not run a second time by itself"
+assert_equals "false" "$(config_query "$WORKFLOWS/install-routes.yml" '"github.workflow " in str((d.get("concurrency") or {}).get("group", ""))')" "and cannot cancel its caller"
 
-GATE="$(run_of "$WORKFLOWS/ci-enforced.yml" "All checks passed")"
+GATE="$(workflow_run "$WORKFLOWS/ci-enforced.yml" merge-gate "All checks passed")"
 gate() {
   RC=0
   OUT="$(RESULTS="$1" bash -c "$GATE" 2>&1)" || RC=$?
@@ -69,7 +50,7 @@ for result in failure cancelled; do
 done
 
 # The other required gate, over every system the CLI is compared on.
-CROSS="$(run_of "$WORKFLOWS/cross-platform-test.yml" "Verify cross-platform results")"
+CROSS="$(workflow_run "$WORKFLOWS/cross-platform-test.yml" gate "Verify cross-platform results")"
 cross() { # RECORD CONTAINER COMPARE
   local script="${CROSS//'${{ needs.cli-differential-record.result }}'/$1}"
   script="${script//'${{ needs.cli-differential-container.result }}'/$2}"

@@ -127,7 +127,7 @@ test_start "json_catalog"
 rc=0
 dot help --json || rc=$?
 assert_equals "0" "$rc" "exits 0"
-assert_true "cmp -s '$WORK/out' '$REPO_ROOT/lib/dot/data/commands.json'" "prints lib/dot/data/commands.json"
+assert_equals "$(cksum <"$REPO_ROOT/lib/dot/data/commands.json")" "$(cksum <"$WORK/out")" "prints lib/dot/data/commands.json"
 assert_equals "cli/catalog.v1 17" "$(python3 -c 'import json,sys; d=json.load(open(sys.argv[1])); print(d["schema"], len(d["domains"]))' "$WORK/out")" "a versioned catalog of the 17 domains"
 
 test_start "search_finds_new_and_old_names"
