@@ -19,8 +19,6 @@
 ## # Keybindings (inside fzf)
 ##   Enter       Switch to session
 ##   Ctrl-X      Kill selected session
-##   Ctrl-N      New session from directory
-##   Ctrl-R      Refresh list
 
 set -euo pipefail
 
