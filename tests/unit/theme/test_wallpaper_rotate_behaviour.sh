@@ -66,6 +66,13 @@ $BG picture-uri-dark file://$WALLS/sea-dark.jpg
 gsettings set org.gnome.desktop.screensaver picture-uri file://$WALLS/sea-light.jpg
 $BG picture-options zoom" "$(cat "$CALLS")" "light, dark and lock screen"
 
+test_start "the_lock_screen_of_a_pair_follows_the_mode"
+: >"$CALLS"
+rotate --once --dark
+assert_equals "gsettings set org.gnome.desktop.screensaver picture-uri file://$WALLS/sea-dark.jpg" \
+  "$(grep screensaver "$CALLS")" "a dark desktop has a dark lock screen"
+assert_contains "$BG picture-uri file://$WALLS/sea-light.jpg" "$(cat "$CALLS")" "the light picture stays the light one"
+
 test_start "gnome_gets_a_single_picture_for_everything"
 setup sea-dark.jpg
 stub gsettings ':'

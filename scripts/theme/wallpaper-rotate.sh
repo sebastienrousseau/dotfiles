@@ -103,7 +103,7 @@ APPLESCRIPT
         if [[ -f "$light_wp" ]] && [[ -f "$dark_wp" ]]; then
           gsettings set org.gnome.desktop.background picture-uri "file://${light_wp}"
           gsettings set org.gnome.desktop.background picture-uri-dark "file://${dark_wp}"
-          gsettings set org.gnome.desktop.screensaver picture-uri "file://${light_wp}"
+          gsettings set org.gnome.desktop.screensaver picture-uri "file://${wp}"
         else
           local wp_uri="file://${wp}"
           gsettings set org.gnome.desktop.background picture-uri "$wp_uri"
