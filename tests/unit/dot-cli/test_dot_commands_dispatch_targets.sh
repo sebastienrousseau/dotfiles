@@ -190,6 +190,8 @@ while IFS='|' read -r words target; do
 done <<'ROUTES'
 policy show|security/enforce-policies.sh
 disk show|security/encryption-check.sh
+status|security/settings-show.sh all
+firewall show|security/settings-show.sh firewall
 score show|diagnostics/security-score.sh
 firewall apply|security/firewall.sh
 telemetry apply|security/telemetry-kill.sh
@@ -199,7 +201,7 @@ usb apply|security/usb-safety.sh
 ROUTES
 
 test_start "security_entry_refuses_an_undeclared_spelling"
-for words in "" "status" "firewall show" "firewall" "bogus words"; do
+for words in "" "score apply" "firewall" "bogus words"; do
   # shellcheck disable=SC2086 # words
   rc="$(dispatch "$SECURITY_ENTRY" $words)"
   assert_equals "127" "$rc" "dot security $words is not built in the entry"
