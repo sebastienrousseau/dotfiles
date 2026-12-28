@@ -48,7 +48,7 @@ parse_args() {
       --excludes=*) EXCLUDES="${arg#*=}" ;;
       --no-spdx-value) CHECK_SPDX_VALUE=0 ;;
       -h | --help)
-        sed -n '2,14p' "$0" | sed 's/^# \{0,1\}//'
+        sed -n '4,/^$/{s/^# \{0,1\}//;p;}' "$0"
         exit 0
         ;;
       *)
