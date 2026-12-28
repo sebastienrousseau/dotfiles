@@ -144,8 +144,9 @@ bind r source-file ~/.config/tmux/tmux.conf \; display "tmux.conf reloaded"
 bind T display-popup -E -w 80% -h 80% -T " Theme " "~/.local/bin/dot theme"
 bind C-t run-shell -b "~/.local/bin/dot theme random >/dev/null 2>&1" \; display "theme: random wallpaper theme…"
 
-# Sessionizer (fuzzy session switcher)
-bind f run-shell "~/.local/bin/tmux-sessionizer"
+# Sessionizer (fuzzy session switcher). In a popup: run-shell has no terminal
+# for the picker.
+bind f display-popup -E -w 80% -h 80% -T " Sessions " "~/.local/bin/tmux-sessionizer"
 
 # Window Management
 bind -r C-h previous-window
