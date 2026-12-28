@@ -15,6 +15,11 @@ REAL_BASH="$(command -v bash)"
 WORK="$(mktemp -d)"
 trap 'rm -rf "$WORK"' EXIT
 N=0
+# The coverage runner's tracing, when it is on: env -i would drop it.
+COV_ENV=()
+for v in BASH_ENV PS4 COV_TRACE_FILE COV_ROOT; do
+  [[ -z "${!v:-}" ]] || COV_ENV+=("$v=${!v}")
+done
 
 # Every stub is written once, into its own directory, and each case builds
 # PATH from the tools it wants; behaviour comes from environment variables.
@@ -54,6 +59,7 @@ esac; exit 0'
 mkstub magick 'case "${MAGICK_MODE:-}" in
   fail) exit 1 ;;
   extractfail) [ "$1" = identify ] || exit 1 ;;
+  oneimage) [ "$1" = identify ] || { echo x >"${!#}"; exit 0; } ;;
   extractempty) [ "$1" = identify ] || { : >"${!#}"; exit 0; } ;;
 esac
 case "$1" in
@@ -105,7 +111,7 @@ use() { TOOLS="$TOOLS $*"; }
 ws() {
   local t path=""
   for t in $TOOLS; do path="$path$WORK/t/$t:"; done
-  OUT="$(env -i HOME="$W/h" PATH="${path}$SYS" TERM=dumb NO_COLOR=1 CALLS="$W/calls" \
+  OUT="$(env -i ${COV_ENV[@]+"${COV_ENV[@]}"} HOME="$W/h" PATH="${path}$SYS" TERM=dumb NO_COLOR=1 CALLS="$W/calls" \
     STUB_OS="$OS" DOTFILES_THEME_SYSTEM_ROOT="$W/sys" ${ENVS[@]+"${ENVS[@]}"} "$REAL_BASH" "$WS" </dev/null 2>&1)"
   RC=$?
 }
@@ -227,11 +233,25 @@ ENVS+=(GS_SCHEME=prefer-dark)
 ws
 assert_equals "yes" "$(applied q-dark.png)" "gsettings color-scheme"
 
+test_start "wallpaper_gsettings_without_a_preference_is_light"
+setup Linux "" q-light.png q-dark.png
+use gsettings
+ws
+assert_equals "yes" "$(applied q-light.png)" "GNOME's default colour scheme is the light one"
+
 test_start "wallpaper_linux_without_gsettings_defaults_dark"
 setup Linux "" q-dark.png q-light.png
 use feh
 ws
 assert_equals "yes:yes" "$(applied q-dark.png):$(called 'feh --bg-fill')" "dark, applied with feh"
+
+test_start "wallpaper_without_shuf_picks_one_of_the_mode"
+setup Darwin nomatch-dark a-dark.png b-dark.jpg c-light.png
+TOOLS="${TOOLS/ shuf/}"
+ws
+assert_equals "0:yes:no" \
+  "$RC:$([[ "$(applied a-dark.png)$(applied b-dark.jpg)" == *yes* ]] && echo yes):$(applied c-light.png)" \
+  "macOS has no shuf: one of the two dark files, never the light one"
 
 # ── appliers ─────────────────────────────────────────────────────────────
 test_start "wallpaper_macos_restarts_the_agent_and_reasserts"
@@ -411,6 +431,20 @@ use gsettings
 mkdir -p "$W/sys/usr/share/wallpapers/x" && : >"$W/sys/usr/share/wallpapers/x/Green-Hill.jpg"
 ws
 assert_equals "yes" "$(applied Green-Hill.jpg)" "backgrounds/ absent, wallpapers/ searched by keyword"
+
+test_start "wallpaper_linux_no_system_wallpaper_matches"
+setup Linux macos-hill-dark
+use gsettings
+mkdir -p "$W/sys/usr/share/backgrounds" && : >"$W/sys/usr/share/backgrounds/Desert.jpg"
+ws
+assert_equals "0:yes" "$RC:$([[ "$OUT" == *"no wallpaper for macos-hill-dark"* ]] && echo yes)" "another picture is not taken instead"
+
+test_start "wallpaper_linux_magick_converts_a_single_image_heic"
+setup Linux one-dark one-dark.heic
+use gsettings magick
+ENVS+=(MAGICK_MODE=oneimage)
+ws
+assert_equals "yes" "$(called 'picture-uri file://'"$W"'/h/Pictures/Wallpapers/one-dark.png')" "the one image is applied as a png"
 
 # ── HEIC conversion failures and the macOS frame cache ──────────────────
 test_start "wallpaper_linux_magick_failure_falls_back_to_the_heic"
