@@ -4,6 +4,7 @@
 -/
 import Dotfiles.Aliases
 import Dotfiles.Checks
+import Dotfiles.Cost
 import Dotfiles.Dispatch
 import Dotfiles.DispatchFacts
 import Dotfiles.Download

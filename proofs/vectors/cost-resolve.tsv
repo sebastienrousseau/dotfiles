@@ -1,0 +1,744 @@
+agent	4
+agentq	5
+agent zz --x	7
+ai	5
+aiq	5
+ai zz --x	9
+attest	4
+attestq	5
+attest zz --x	7
+cli	14
+cliq	5
+cli zz --x	8
+config	13
+configq	5
+config zz --x	8
+doctor	5
+doctorq	5
+doctor zz --x	9
+fleet	4
+fleetq	5
+fleet zz --x	7
+mcp	4
+mcpq	5
+mcp zz --x	7
+secret	9
+secretq	5
+secret zz --x	6
+security	9
+securityq	5
+security zz --x	6
+session	10
+sessionq	5
+session zz --x	6
+shell	12
+shellq	5
+shell zz --x	8
+system	5
+systemq	5
+system zz --x	9
+theme	4
+themeq	5
+theme zz --x	7
+tool	5
+toolq	5
+tool zz --x	9
+top	4
+topq	5
+top zz --x	7
+ui	9
+uiq	5
+ui zz --x	6
+agent mode	15
+agent modeq	7
+agent mode zz --x	8
+agent context	15
+agent contextq	7
+agent context zz --x	8
+agent card	15
+agent cardq	7
+agent card zz --x	8
+agent log	15
+agent logq	7
+agent log zz --x	8
+agent checkpoint	15
+agent checkpointq	7
+agent checkpoint zz --x	8
+agent policy	15
+agent policyq	7
+agent policy zz --x	8
+agent budget	14
+agent budgetq	7
+agent budget zz --x	8
+agent delegate	15
+agent delegateq	7
+agent delegate zz --x	8
+ai pattern	19
+ai patternq	9
+ai pattern zz --x	10
+ai cost	19
+ai costq	9
+ai cost zz --x	10
+ai gateway	19
+ai gatewayq	9
+ai gateway zz --x	10
+ai inventory	19
+ai inventoryq	9
+ai inventory zz --x	10
+ai policy	19
+ai policyq	9
+ai policy zz --x	10
+cli completion	19
+cli completionq	8
+cli completion zz --x	10
+cli registry	19
+cli registryq	8
+cli registry zz --x	10
+cli hook	19
+cli hookq	8
+cli hook zz --x	10
+config path	19
+config pathq	8
+config path zz --x	10
+config profile	19
+config profileq	8
+config profile zz --x	10
+doctor score	19
+doctor scoreq	9
+doctor score zz --x	10
+doctor snapshot	18
+doctor snapshotq	9
+doctor snapshot zz --x	10
+doctor perf	22
+doctor perfq	9
+doctor perf zz --x	12
+doctor drift	19
+doctor driftq	9
+doctor drift zz --x	10
+doctor conflict	19
+doctor conflictq	9
+doctor conflict zz --x	10
+doctor metric	19
+doctor metricq	9
+doctor metric zz --x	10
+doctor report	18
+doctor reportq	9
+doctor report zz --x	10
+fleet drift	15
+fleet driftq	7
+fleet drift zz --x	8
+fleet namespace	15
+fleet namespaceq	7
+fleet namespace zz --x	8
+fleet log	15
+fleet logq	7
+fleet log zz --x	8
+fleet policy	15
+fleet policyq	7
+fleet policy zz --x	8
+fleet posture	15
+fleet postureq	7
+fleet posture zz --x	8
+secret key	14
+secret keyq	6
+secret key zz --x	8
+secret cert	15
+secret certq	6
+secret cert zz --x	8
+secret provider	15
+secret providerq	6
+secret provider zz --x	8
+security policy	15
+security policyq	6
+security policy zz --x	8
+security disk	15
+security diskq	6
+security disk zz --x	8
+security firewall	14
+security firewallq	6
+security firewall zz --x	8
+security telemetry	14
+security telemetryq	6
+security telemetry zz --x	8
+security dns	14
+security dnsq	6
+security dns zz --x	8
+security lock	14
+security lockq	6
+security lock zz --x	8
+security usb	14
+security usbq	6
+security usb zz --x	8
+security score	15
+security scoreq	6
+security score zz --x	8
+shell history	19
+shell historyq	8
+shell history zz --x	10
+shell alias	19
+shell aliasq	8
+shell alias zz --x	10
+system schedule	19
+system scheduleq	9
+system schedule zz --x	10
+system settings	18
+system settingsq	9
+system settings zz --x	10
+system icloud	19
+system icloudq	9
+system icloud zz --x	10
+theme wallpaper	13
+theme wallpaperq	7
+theme wallpaper zz --x	8
+theme font	14
+theme fontq	7
+theme font zz --x	8
+top report	14
+top reportq	7
+top report zz --x	8
+ui table	14
+ui tableq	6
+ui table zz --x	8
+agent status	7
+agent statusq	7
+agent status zz --x	8
+agent check	7
+agent checkq	7
+agent check zz --x	8
+agent run	7
+agent runq	7
+agent run zz --x	8
+agent suspend	8
+agent suspendq	7
+agent suspend zz --x	9
+agent resume	8
+agent resumeq	7
+agent resume zz --x	9
+agent export	8
+agent exportq	7
+agent export zz --x	9
+agent mode list	9
+agent mode listq	8
+agent mode list zz --x	10
+agent mode show	9
+agent mode showq	8
+agent mode show zz --x	10
+agent mode set	9
+agent mode setq	8
+agent mode set zz --x	10
+agent context show	9
+agent context showq	8
+agent context show zz --x	10
+agent card show	9
+agent card showq	8
+agent card show zz --x	10
+agent log show	9
+agent log showq	8
+agent log show zz --x	10
+agent checkpoint list	9
+agent checkpoint listq	8
+agent checkpoint list zz --x	10
+agent checkpoint save	9
+agent checkpoint saveq	8
+agent checkpoint save zz --x	10
+agent policy show	9
+agent policy showq	8
+agent policy show zz --x	10
+agent budget show	9
+agent budget showq	8
+agent budget show zz --x	10
+agent delegate list	9
+agent delegate listq	8
+agent delegate list zz --x	10
+agent delegate run	9
+agent delegate runq	8
+agent delegate run zz --x	10
+agent context check	9
+agent context checkq	8
+agent context check zz --x	10
+agent context apply	9
+agent context applyq	8
+agent context apply zz --x	10
+agent mode run	9
+agent mode runq	8
+agent mode run zz --x	10
+agent card check	9
+agent card checkq	8
+agent card check zz --x	10
+ai list	9
+ai listq	9
+ai list zz --x	10
+ai install	10
+ai installq	9
+ai install zz --x	12
+ai update	9
+ai updateq	9
+ai update zz --x	10
+ai start	9
+ai startq	9
+ai start zz --x	10
+ai run	9
+ai runq	9
+ai run zz --x	10
+ai gateway serve	11
+ai gateway serveq	10
+ai gateway serve zz --x	12
+ai login	9
+ai loginq	9
+ai login zz --x	10
+ai check	9
+ai checkq	9
+ai check zz --x	10
+ai ask	9
+ai askq	9
+ai ask zz --x	10
+ai pattern list	11
+ai pattern listq	10
+ai pattern list zz --x	12
+ai cost show	11
+ai cost showq	10
+ai cost show zz --x	12
+ai gateway show	11
+ai gateway showq	10
+ai gateway show zz --x	12
+ai gateway export	11
+ai gateway exportq	10
+ai gateway export zz --x	12
+ai inventory show	11
+ai inventory showq	10
+ai inventory show zz --x	12
+ai pattern show	11
+ai pattern showq	10
+ai pattern show zz --x	12
+ai pattern edit	11
+ai pattern editq	10
+ai pattern edit zz --x	12
+ai policy show	11
+ai policy showq	10
+ai policy show zz --x	12
+ai policy check	11
+ai policy checkq	10
+ai policy check zz --x	12
+ai pattern export	11
+ai pattern exportq	10
+ai pattern export zz --x	12
+ai send	9
+ai sendq	9
+ai send zz --x	10
+ai wait	9
+ai waitq	9
+ai wait zz --x	10
+attest show	7
+attest showq	7
+attest show zz --x	8
+attest export	7
+attest exportq	7
+attest export zz --x	8
+attest verify	7
+attest verifyq	7
+attest verify zz --x	8
+cli list	10
+cli listq	8
+cli list zz --x	12
+cli show	9
+cli showq	8
+cli show zz --x	10
+cli install	9
+cli installq	8
+cli install zz --x	10
+cli update	9
+cli updateq	8
+cli update zz --x	10
+cli remove	9
+cli removeq	8
+cli remove zz --x	10
+cli verify	9
+cli verifyq	8
+cli verify zz --x	10
+cli new	9
+cli newq	8
+cli new zz --x	10
+cli completion show	11
+cli completion showq	10
+cli completion show zz --x	12
+cli registry show	11
+cli registry showq	10
+cli registry show zz --x	12
+cli registry set	11
+cli registry setq	10
+cli registry set zz --x	12
+cli hook status	11
+cli hook statusq	10
+cli hook status zz --x	12
+cli hook run	11
+cli hook runq	10
+cli hook run zz --x	12
+cli hook check	11
+cli hook checkq	10
+cli hook check zz --x	12
+cli hook install	11
+cli hook installq	10
+cli hook install zz --x	12
+cli hook remove	11
+cli hook removeq	10
+cli hook remove zz --x	12
+config status	9
+config statusq	8
+config status zz --x	10
+config diff	9
+config diffq	8
+config diff zz --x	10
+config apply	10
+config applyq	8
+config apply zz --x	12
+config sync	9
+config syncq	8
+config sync zz --x	10
+config update	9
+config updateq	8
+config update zz --x	10
+config edit	9
+config editq	8
+config edit zz --x	10
+config add	9
+config addq	8
+config add zz --x	10
+config save	9
+config saveq	8
+config save zz --x	10
+config init	9
+config initq	8
+config init zz --x	10
+config check	9
+config checkq	8
+config check zz --x	10
+config export	9
+config exportq	8
+config export zz --x	10
+config uninstall	9
+config uninstallq	8
+config uninstall zz --x	10
+config path show	11
+config path showq	10
+config path show zz --x	12
+config profile show	11
+config profile showq	10
+config profile show zz --x	12
+config profile set	11
+config profile setq	10
+config profile set zz --x	12
+config import	9
+config importq	8
+config import zz --x	10
+doctor status	9
+doctor statusq	9
+doctor status zz --x	10
+doctor check	9
+doctor checkq	9
+doctor check zz --x	10
+doctor fix	9
+doctor fixq	9
+doctor fix zz --x	10
+doctor backup	9
+doctor backupq	9
+doctor backup zz --x	10
+doctor restore	9
+doctor restoreq	9
+doctor restore zz --x	10
+doctor rollback	9
+doctor rollbackq	9
+doctor rollback zz --x	10
+doctor score show	11
+doctor score showq	10
+doctor score show zz --x	12
+doctor snapshot list	11
+doctor snapshot listq	10
+doctor snapshot list zz --x	12
+doctor snapshot new	11
+doctor snapshot newq	10
+doctor snapshot new zz --x	12
+doctor perf show	13
+doctor perf showq	12
+doctor perf show zz --x	14
+doctor perf measure	13
+doctor perf measureq	12
+doctor perf measure zz --x	14
+doctor drift show	11
+doctor drift showq	10
+doctor drift show zz --x	12
+doctor conflict list	11
+doctor conflict listq	10
+doctor conflict list zz --x	12
+doctor metric list	11
+doctor metric listq	10
+doctor metric list zz --x	12
+doctor report show	11
+doctor report showq	10
+doctor report show zz --x	12
+fleet status	7
+fleet statusq	7
+fleet status zz --x	8
+fleet apply	7
+fleet applyq	7
+fleet apply zz --x	8
+fleet push	7
+fleet pushq	7
+fleet push zz --x	8
+fleet drift show	9
+fleet drift showq	8
+fleet drift show zz --x	10
+fleet namespace list	9
+fleet namespace listq	8
+fleet namespace list zz --x	10
+fleet log show	9
+fleet log showq	8
+fleet log show zz --x	10
+fleet policy show	9
+fleet policy showq	8
+fleet policy show zz --x	10
+fleet policy set	9
+fleet policy setq	8
+fleet policy set zz --x	10
+fleet posture show	9
+fleet posture showq	8
+fleet posture show zz --x	10
+fleet posture export	9
+fleet posture exportq	8
+fleet posture export zz --x	10
+fleet posture verify	9
+fleet posture verifyq	8
+fleet posture verify zz --x	10
+mcp list	7
+mcp listq	7
+mcp list zz --x	8
+mcp check	7
+mcp checkq	7
+mcp check zz --x	8
+mcp serve	7
+mcp serveq	7
+mcp serve zz --x	8
+secret status	7
+secret statusq	6
+secret status zz --x	8
+secret init	7
+secret initq	6
+secret init zz --x	8
+secret edit	7
+secret editq	6
+secret edit zz --x	8
+secret new	7
+secret newq	6
+secret new zz --x	8
+secret list	7
+secret listq	6
+secret list zz --x	8
+secret show	7
+secret showq	6
+secret show zz --x	8
+secret set	7
+secret setq	6
+secret set zz --x	8
+secret export	7
+secret exportq	6
+secret export zz --x	8
+secret check	7
+secret checkq	6
+secret check zz --x	8
+secret key list	9
+secret key listq	8
+secret key list zz --x	10
+secret key new	9
+secret key newq	8
+secret key new zz --x	10
+secret cert list	9
+secret cert listq	8
+secret cert list zz --x	10
+secret cert new	9
+secret cert newq	8
+secret cert new zz --x	10
+secret provider show	9
+secret provider showq	8
+secret provider show zz --x	10
+secret provider set	9
+secret provider setq	8
+secret provider set zz --x	10
+secret cert remove	9
+secret cert removeq	8
+secret cert remove zz --x	10
+security status	7
+security statusq	6
+security status zz --x	8
+security policy show	9
+security policy showq	8
+security policy show zz --x	10
+security disk show	9
+security disk showq	8
+security disk show zz --x	10
+security score show	9
+security score showq	8
+security score show zz --x	10
+security firewall show	9
+security firewall showq	8
+security firewall show zz --x	10
+security firewall apply	9
+security firewall applyq	8
+security firewall apply zz --x	10
+security telemetry show	9
+security telemetry showq	8
+security telemetry show zz --x	10
+security telemetry apply	9
+security telemetry applyq	8
+security telemetry apply zz --x	10
+security dns show	9
+security dns showq	8
+security dns show zz --x	10
+security dns apply	9
+security dns applyq	8
+security dns apply zz --x	10
+security lock show	9
+security lock showq	8
+security lock show zz --x	10
+security lock apply	9
+security lock applyq	8
+security lock apply zz --x	10
+security usb show	9
+security usb showq	8
+security usb show zz --x	10
+security usb apply	9
+security usb applyq	8
+security usb apply zz --x	10
+session select	7
+session selectq	6
+session select zz --x	8
+session list	7
+session listq	6
+session list zz --x	8
+session new	7
+session newq	6
+session new zz --x	8
+session open	7
+session openq	6
+session open zz --x	8
+session stop	7
+session stopq	6
+session stop zz --x	8
+session restore	7
+session restoreq	6
+session restore zz --x	8
+shell status	9
+shell statusq	8
+shell status zz --x	10
+shell update	10
+shell updateq	8
+shell update zz --x	12
+shell clean	9
+shell cleanq	8
+shell clean zz --x	10
+shell history list	11
+shell history listq	10
+shell history list zz --x	12
+shell alias list	11
+shell alias listq	10
+shell alias list zz --x	12
+shell alias check	11
+shell alias checkq	10
+shell alias check zz --x	12
+shell alias show	11
+shell alias showq	10
+shell alias show zz --x	12
+shell alias status	11
+shell alias statusq	10
+shell alias status zz --x	12
+shell alias export	11
+shell alias exportq	10
+shell alias export zz --x	12
+system status	9
+system statusq	9
+system status zz --x	10
+system update	9
+system updateq	9
+system update zz --x	10
+system clean	10
+system cleanq	9
+system clean zz --x	12
+system show	10
+system showq	9
+system show zz --x	11
+system schedule list	11
+system schedule listq	10
+system schedule list zz --x	12
+system schedule set	11
+system schedule setq	10
+system schedule set zz --x	12
+system schedule run	11
+system schedule runq	10
+system schedule run zz --x	12
+system settings show	11
+system settings showq	10
+system settings show zz --x	12
+system settings apply	11
+system settings applyq	10
+system settings apply zz --x	12
+system icloud status	11
+system icloud statusq	10
+system icloud status zz --x	12
+system icloud apply	11
+system icloud applyq	10
+system icloud apply zz --x	12
+theme show	7
+theme showq	7
+theme show zz --x	8
+theme list	7
+theme listq	7
+theme list zz --x	8
+theme set	7
+theme setq	7
+theme set zz --x	8
+theme wallpaper set	9
+theme wallpaper setq	8
+theme wallpaper set zz --x	10
+theme font list	9
+theme font listq	8
+theme font list zz --x	10
+theme font install	9
+theme font installq	8
+theme font install zz --x	10
+tool list	10
+tool listq	9
+tool list zz --x	12
+tool install	9
+tool installq	9
+tool install zz --x	10
+tool update	9
+tool updateq	9
+tool update zz --x	10
+tool remove	9
+tool removeq	9
+tool remove zz --x	10
+tool set	9
+tool setq	9
+tool set zz --x	10
+tool export	9
+tool exportq	9
+tool export zz --x	10
+tool new	9
+tool newq	9
+tool new zz --x	10
+top measure	8
+top measureq	7
+top measure zz --x	9
+top report show	9
+top report showq	8
+top report show zz --x	10
+ui show	7
+ui showq	6
+ui show zz --x	8
+ui select	7
+ui selectq	6
+ui select zz --x	8
+ui run	7
+ui runq	6
+ui run zz --x	8
+ui table show	9
+ui table showq	8
+ui table show zz --x	10

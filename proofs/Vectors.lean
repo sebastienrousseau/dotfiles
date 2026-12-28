@@ -8,6 +8,7 @@
 -/
 import Vectors.Aliases
 import Vectors.Checks
+import Vectors.Cost
 import Vectors.Dispatch
 import Vectors.Download
 import Vectors.Events
@@ -60,6 +61,7 @@ def main : IO Unit := do
   write "theme-contrast" ThemeVectors.contrasts
   write "theme-rollback" ThemeVectors.undone
   write "prompt" PromptVectors.rows
+  write "cost-resolve" CostVectors.rows
   write "generations-prune" GenerationVectors.pruned
   write "generations-settle" GenerationVectors.settled
   write "rollback" RollbackVectors.rows
