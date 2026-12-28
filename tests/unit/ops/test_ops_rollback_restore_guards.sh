@@ -45,7 +45,7 @@ rb backup
 assert_not_contains "Backing up:" "$(cat "$WORK/out")" "not by default"
 rb backup --verbose
 assert_file_contains "$WORK/out" "Backing up: .vimrc" "with --verbose"
-rm -rf "${H:?}/.vimrc" "${H:?}"/.local/share/dotfiles/backups/backup_*_manual
+rm -rf "${H:?}/.vimrc" "${H:?}"/.local/share/dotfiles/backups/backup_*_manual*
 
 test_start "backup_that_cannot_be_saved_is_a_failure"
 printf '#!/bin/sh\necho "No space left on device" >&2\nexit 1\n' >"$WORK/stubs/cp"
@@ -110,6 +110,14 @@ rb restore .bashrc
 assert_equals "1" "$?" "exit 1"
 assert_file_contains "$WORK/out" "is damaged" "the refusal says the backup is damaged"
 assert_equals "current" "$(cat "$H/.bashrc")" "the file is left as it is"
+for option in "" --dry-run --force "--force --verbose"; do
+  # shellcheck disable=SC2086 # none, one or two options
+  rb rollback-to 1 $option
+  assert_equals "1" "$?" "rollback-to 1 $option: exit 1"
+  assert_file_contains "$WORK/out" "is damaged" "rollback-to 1 $option: for the same reason"
+  assert_not_contains "No answer" "$(cat "$WORK/out")" "rollback-to 1 $option: without asking first"
+done
+assert_equals "current" "$(cat "$H/.bashrc")" "and nothing is rolled back"
 rm "$BK/.backup_manifest"
 
 test_start "restore_into_a_missing_directory"
