@@ -57,4 +57,10 @@ switch three
 assert_equals $'THEME=two\n# mine' "$(cat "$zshrc")" ".zshrc keeps the added line"
 assert_contains "name = Someone" "$(cat "$HOME/.gitconfig")" ".gitconfig keeps the added name"
 
+test_start "nor_is_one_chezmoi_cannot_judge"
+chezmoi apply --force
+chezmoi() { return 1; }
+_theme_unedited "$zshrc"
+assert_equals "1" "$?" "a failing status is not a sign that nobody edited it"
+
 print_summary

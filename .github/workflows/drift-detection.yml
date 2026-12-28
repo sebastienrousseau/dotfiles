@@ -117,10 +117,10 @@ jobs:
               --label "type:chore,drift,priority:medium"
           fi
 
-  # Drill A2: what somebody does in a day, with the real commands, in the
+  # What somebody does in a day, with the real commands, in the
   # runner's own home. The first unexpected result fails the job.
   scripted-day:
-    name: Drill A2 / ${{ matrix.os }}
+    name: Scripted day / ${{ matrix.os }}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 30
     permissions:

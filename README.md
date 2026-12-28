@@ -68,7 +68,7 @@ Not published on its own: `lib/dot`, the Bash library behind `dot`, is the SDK i
 
 ```bash
 installer_dir="$(mktemp -d)" && curl -fsSLo "$installer_dir/dotfiles-install.sh" https://github.com/sebastienrousseau/dotfiles/releases/download/v0.2.577/dotfiles-install-0.2.577.sh
-echo "6000e0a7cbee76ba79010b7133afc3acb5b75a498a3d9dd3f4b2f91dde93447c  $installer_dir/dotfiles-install.sh" | $(command -v sha256sum || echo shasum -a 256) -c - && bash "$installer_dir/dotfiles-install.sh" --provision
+echo "e20c9724331452d897f5b1788aa88756bbd5335b51cd3d1fd2e6d872bd496875  $installer_dir/dotfiles-install.sh" | $(command -v sha256sum || echo shasum -a 256) -c - && bash "$installer_dir/dotfiles-install.sh" --provision
 ```
 
 It needs `git` and `curl`, clones the release to `~/.dotfiles`, applies it and puts `dot` in `~/.local/bin`; `--provision` also installs the toolchain (packages, fonts, the tools `dot doctor` checks): the shell is ready within five minutes, and what a slow connection has not brought by then is installed in the background. mise (`mise use -g github:sebastienrousseau/dotfiles`, then the release's own `install.sh`; `dot system update` moves the pin), Homebrew (`brew install sebastienrousseau/tap/dot`), AUR (`paru -S dot-cli-git`), Scoop, Nix, npm (`npx -p @sebastienrousseau/dotfiles dotfiles-install`) and from-source installs each have a section in the manual's [install methods](docs/manual/02-tutorials/07-install-methods.md).

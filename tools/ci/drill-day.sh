@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: Apache-2.0 OR MIT
 # Copyright (c) 2015-2026 Sebastien Rousseau
-# Drill A2, the scripted day: on a fresh machine, what somebody who uses these
+# The scripted day: on a fresh machine, what somebody who uses these
 # dotfiles does in a day, with the real commands and the real $HOME. Each
 # step checks what the command did, not only its exit status, and the drill
 # stops at the first result that is not the expected one.

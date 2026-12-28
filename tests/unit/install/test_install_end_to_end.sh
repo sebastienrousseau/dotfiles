@@ -118,7 +118,7 @@ assert_dir_exists "$C/home/.dotfiles/.git" "from the cloned release"
 assert_contains "git clone --depth 1 --branch v" "$(cat "$C/calls")" "cloned by its tag"
 assert_contains "Success!" "$OUT" "the end is reached"
 assert_contains "No git identity detected" "$OUT" "with a hint for a missing git identity"
-assert_contains "set git_name and git_email in " "$OUT" "kept where the next apply does not drop it"
+assert_contains "set git_name and git_email under [data] in " "$OUT" "kept where the next apply does not drop it"
 assert_equals "" "$(find "$C" -maxdepth 1 -name 'tmp.*' -print)" "no temporary directory is left"
 
 test_start "each_platform_downloads_its_own_archive"

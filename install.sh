@@ -472,7 +472,7 @@ print_identity_hint() {
     ! grep -q '^email' "$CHEZMOI_CONFIG_FILE" 2>/dev/null; then
     step "No git identity detected. Set yours so commits are attributed:"
     # Not `git config --global`: chezmoi writes ~/.gitconfig, and would drop it.
-    printf '   %s\n' "set git_name and git_email in $CHEZMOI_CONFIG_FILE" "then run: dot sync"
+    printf '   %s\n' "set git_name and git_email under [data] in $CHEZMOI_CONFIG_FILE" "then run: dot sync"
   fi
 }
 

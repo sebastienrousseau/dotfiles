@@ -38,9 +38,11 @@ _theme_chezmoi_target() {
 }
 
 # _theme_unedited FILE: FILE is as chezmoi last wrote it: the first column of
-# its status is empty, whatever the new theme changes in it.
+# its status is empty, whatever the new theme changes in it. False when
+# chezmoi cannot say: better an old theme than a lost edit.
 _theme_unedited() {
-  [[ "$(chezmoi status "$1" 2>/dev/null || true)" != [MAD]* ]]
+  local status
+  status="$(chezmoi status "$1" 2>/dev/null)" && [[ "$status" != [MAD]* ]]
 }
 
 # _theme_valid_targets: THEME_VALID_TARGETS, the transaction's targets the

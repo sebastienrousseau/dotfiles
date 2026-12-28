@@ -6,6 +6,9 @@ This file documents all notable changes to this project. The format follows [Kee
 
 ### Added
 
+- The errors that commands share end with a stable id such as `[dot.cli.E0004]`, and `docs/reference/ERRORS.md` says what each one means. An id is never given to another error.
+- The flake offers a home-manager module: `programs.dot.enable`.
+- Every night CI lives a day with the dotfiles on Ubuntu and macOS: it installs, adds a file, syncs, changes the theme, stores a secret, previews an update and rolls back.
 - `docs/ECOSYSTEM.md` shows which repository of the family has which file, from the security policy to the issue forms. A pull request and a weekly job compare the table with the repositories.
 - Anyone can add a command to `dot` without changing dot. A module that installs `dot-<word>` answers as `dot <word>`. Its signature, archive and files are checked before every run, and it does not run if anything changed.
 - The comparison between systems now includes Windows Subsystem for Linux.
@@ -31,6 +34,7 @@ This file documents all notable changes to this project. The format follows [Kee
 
 ### Changed
 
+- The table of what works on Windows is made from what CI runs there.
 - `dot system update` and `dot config update` check who signed the dotfiles before applying anything, and refuse what no known signer signed. A fork still updates, with a note. `DOTFILES_INSECURE=1` skips the check.
 - A setup installs `dot`'s own programs from the signed release instead of compiling them, also on machines without Go. When it has to compile or leave one out, it says why.
 - Node.js, Starship and Wasmtime move to versions without known security advisories. CI now asks osv.dev about every pinned version.
@@ -56,6 +60,11 @@ This file documents all notable changes to this project. The format follows [Kee
 
 ### Fixed
 
+- `dot theme set` also switches `.zshrc` and `.gitconfig`, unless you changed them. They kept the old theme, and `dot doctor` reported a failure until the next sync.
+- `dot status`, `dot diff`, `dot config apply` and `dot sync` work on Windows without `uname`.
+- The installer names the settings for your git identity that a sync keeps. It named `git config --global`, whose result the next apply removed.
+- A mistyped command is called "not a command". It was called "not available yet".
+- `llms.txt` no longer names removed commands or dead links.
 - The bookmark shortcuts `bml`, `bmu`, `bmr` and `bmg` list, update, remove and go to a bookmark. Each used to add one named `list`, `update`, `remove` or `goto`, because `bm` is itself an alias for `bm add`.
 - The shell lint reads every tracked file. It skipped the 149 alias and function files in `defaults/.chezmoitemplates`, whose folder starts with a dot.
 - Every command refuses an option it does not have, before it does anything, and says so with exit code 64. 69 commands used to ignore one: a mistyped `--dry-run` then did what it was meant to preview. `dot config update` and `dot tool remove` now do the dry run.
