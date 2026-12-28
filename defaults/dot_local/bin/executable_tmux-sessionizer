@@ -4,7 +4,7 @@
 ## tmux-sessionizer — Fuzzy project session manager for tmux.
 ##
 ## Combines zoxide frecency, project directories, and active sessions
-## into a single fzf picker with live previews.
+## into a single fzf picker.
 ##
 ## # Usage
 ##   tmux-sessionizer                     # Interactive picker
@@ -222,36 +222,6 @@ kill_session() {
     echo "${RED}Killed:${NC} $selected"
   fi
 }
-
-# --- Preview command for fzf ---
-preview_cmd() {
-  local line="$1"
-  local clean
-  clean=$(echo "$line" | sed 's/\x1b\[[0-9;]*m//g')
-  local name path
-  name=$(echo "$clean" | awk '{print $2}')
-  path=$(echo "$clean" | awk '{print $3}')
-
-  # If it's an active session, show pane content
-  if tmux has-session -t="$name" 2>/dev/null; then
-    echo "━━━ Session: $name ━━━"
-    tmux list-windows -t "$name" -F "  #I: #W #{?window_active,●,○}" 2>/dev/null
-    echo ""
-    tmux capture-pane -pt "$name" -p 2>/dev/null | head -20
-  elif [[ -n "$path" && -d "$path" ]]; then
-    echo "━━━ Directory: $path ━━━"
-    # Show git info if available
-    if [[ -d "$path/.git" ]]; then
-      echo "  Branch: $(git -C "$path" branch --show-current 2>/dev/null)"
-      echo "  Commits: $(git -C "$path" rev-list --count HEAD 2>/dev/null)"
-      echo ""
-    fi
-    ls -la "$path" 2>/dev/null | head -15
-  else
-    echo "No preview available"
-  fi
-}
-export -f preview_cmd
 
 # --- Main ---
 main() {
