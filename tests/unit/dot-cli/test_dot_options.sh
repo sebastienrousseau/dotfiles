@@ -18,6 +18,7 @@ mkdir -p "$HOME"
 VERSION=0.0.0
 _DOT_SRC="$REPO_ROOT"
 source "$REPO_ROOT/lib/dot/names.sh"
+source "$REPO_ROOT/lib/dot/options.sh"
 _dot_table_load
 
 # route WORD...: RC and OUT of the router: 0 and the words it would run.
@@ -74,10 +75,11 @@ assert_true "[[ $asked -gt 150 ]]" "$asked options were asked"
 test_start "a_mistyped_option_is_refused"
 refused "config update" --dry-rnu config update --dry-rnu
 refused "fleet apply" --hots fleet apply --cmd uptime --hots b
-refused "secret cert new" --prinicpal secret cert new --ttl 1h --prinicpal me
+refused "secret cert new" --principle secret cert new --ttl 1h --principle me
 refused "system update" --nope update --nope
 refused "doctor drift show" --jso doctor drift --jso
 refused "cli list" --foo cli list --available --foo
+refused "config update" --d.y-run config update --d.y-run
 
 test_start "the_domain_word_alone_takes_its_default_commands_options"
 taken doctor --heal --dry-run
@@ -95,6 +97,9 @@ taken ai run --no-network claude --any
 taken session new a --any
 taken secret set KEY -value
 taken config diff --any
+RC=0
+(_dot_check_options "cli hook run" --any) || RC=$?
+assert_equals "0" "$RC" "and that is no failure"
 refused "agent run" --any agent run --any claude
 
 test_start "values_and_what_follows_two_dashes_are_not_options"

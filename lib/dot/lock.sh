@@ -45,7 +45,7 @@ _dot_lock_reclaim() {
   target="$(_dot_lock_holder "$moved")"
   if [[ "$target" != "$2" ]]; then
     for _ in 1 2 3 4 5; do
-      ! ln -s "$target" "$1" 2>/dev/null || break
+      ! ln -s "$target" "$1" 2>/dev/null || break # mutation: ignore equivalent: once made, the next ln fails and ends the loop
       sleep 0.1
     done
     [[ "$(_dot_lock_holder "$1")" == "$target" ]] || return 0

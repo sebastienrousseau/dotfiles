@@ -44,7 +44,7 @@ is listed as one, not as working.
 
 | Domain | Without bash | Git Bash: report | Git Bash: no report | Git Bash: `--help` only | Git Bash: no case |
 |---|---|---|---|---|---|
-| `agent` | `dot agent context check`, `dot agent context show` | `card show`, `budget show`, `skill list`, `skill check`, `card check` | — | `status`, `check`, `export`, `mode list`, `mode show`, `context show`, `log show`, `checkpoint list`, `policy show`, `delegate list`, `context check` | `run`, `suspend`, `resume`, `mode set`, `checkpoint save`, `skill install`, `delegate run`, `context apply`, `mode run` |
+| `agent` | `dot agent context check`, `dot agent context show` | `card show`, `skill list`, `skill check`, `card check` | `budget show` (no `dot-policy`) | `status`, `check`, `export`, `mode list`, `mode show`, `context show`, `log show`, `checkpoint list`, `policy show`, `delegate list`, `context check` | `run`, `suspend`, `resume`, `mode set`, `checkpoint save`, `skill install`, `delegate run`, `context apply`, `mode run` |
 | `ai` | — | `inventory show` | `cost show` (no `dot-ai-tui`), `gateway show` (no gateway token), `gateway export` (no `--output`) | `list`, `gateway serve`, `check`, `ask`, `pattern list`, `pattern show`, `policy show`, `policy check`, `pattern export`, `wait` | `install`, `update`, `start`, `run`, `login`, `pattern edit`, `send` |
 | `attest` | — | `show`, `export` | `verify` (no wasmtime) | — | — |
 | `cli` | — | — | `hook status` (no agent session) | `list`, `show`, `verify`, `completion show`, `registry show`, `hook check` | `install`, `update`, `remove`, `new`, `registry set`, `hook run`, `hook install`, `hook remove` |
@@ -56,7 +56,7 @@ is listed as one, not as working.
 | `security` | — | `status`, `score show`, `firewall show`, `telemetry show`, `dns show`, `lock show`, `usb show` | — | `policy show`, `disk show` | `firewall apply`, `telemetry apply`, `dns apply`, `lock apply`, `usb apply` |
 | `session` | — | — | — | `select`, `list`, `open` | `new`, `stop`, `restore` |
 | `shell` | — | `status` | — | `history list`, `alias list`, `alias check`, `alias show`, `alias status`, `alias export` | `update`, `clean` |
-| `system` | — | `show`, `settings show` | `icloud status` (no dotfiles source) | `status`, `schedule list` | `update`, `clean`, `schedule set`, `schedule run`, `settings apply`, `icloud apply` |
+| `system` | — | `show` | `settings show` (macOS and Linux only), `icloud status` (no dotfiles source) | `status`, `schedule list` | `update`, `clean`, `schedule set`, `schedule run`, `settings apply`, `icloud apply` |
 | `theme` | — | `font list` | — | `show`, `list` | `set`, `wallpaper set`, `font install` |
 | `tool` | — | — | `list` (no mise) | `export` | `install`, `update`, `remove`, `set`, `new` |
 | `top` | — | — | — | — | — |

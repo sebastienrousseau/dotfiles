@@ -97,3 +97,6 @@ if ($Failures.Count -gt 0) {
     exit 1
 }
 Write-Host "windows-native-commands: $($Listed.Count) commands answer without bash"
+# Its own answer: GitHub ends the step with the exit code of the last program,
+# which is the 2 of the command nobody knows.
+exit 0

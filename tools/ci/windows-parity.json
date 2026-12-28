@@ -16,6 +16,7 @@
   ],
   "no_report": {
     "attest verify": "no wasmtime",
+    "agent budget show": "no `dot-policy`",
     "cli hook status": "no agent session",
     "ai cost show": "no `dot-ai-tui`",
     "ai gateway show": "no gateway token",
@@ -23,6 +24,7 @@
     "fleet posture export": "no signing key",
     "fleet posture verify": "no file named",
     "system icloud status": "no dotfiles source",
+    "system settings show": "macOS and Linux only",
     "tool list": "no mise"
   }
 }
