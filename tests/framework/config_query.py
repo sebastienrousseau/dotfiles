@@ -5,9 +5,10 @@
 
     config_query.py FILE EXPRESSION [ARGUMENT...]
 
-EXPRESSION is Python: `d` is the parsed file, `args` the arguments and
-`steps()` every step of a workflow, or of the jobs named. A list prints one
-item a line, true and false in lower case, None nothing, a table as JSON.
+EXPRESSION is Python: `d` is the parsed file, `args` the arguments, `steps()`
+every step of a workflow, or of the jobs named, and `script()` what a runner
+would run for one. A list prints one item a line, true and false in lower
+case, None nothing, a table as JSON.
 """
 
 from __future__ import annotations
@@ -59,6 +60,28 @@ def steps_of(data):
     return steps
 
 
+# What a runner sets itself.
+RUNNER = re.compile(r"(GITHUB|RUNNER)_[A-Z_]+|HOME|PATH")
+
+
+def script_of(data):
+    def script(job: str, name: str, *given: str) -> str:
+        """The script of a step, for a sandbox: in its folder, with a
+        repository name and its own /tmp. A variable a test gives but the
+        workflow does not set is an error: the step would not have it."""
+        body = data["jobs"][job]
+        step = next(s for s in body["steps"] if s.get("name") == name)
+        known = [key for part in (data, body, step) for key in part.get("env", {})]
+        for variable in given:
+            if variable not in known and not RUNNER.fullmatch(variable):
+                sys.exit(f"{job} / {name}: the workflow does not set {variable}")
+        run = step["run"].replace("${{ github.repository }}", "octo/dotfiles")
+        run = re.sub(r"(?<![\w/}])/tmp/", '"$RUNNER_TEMP"/', run)
+        return f"cd '{step.get('working-directory', '.')}'\n{run}"
+
+    return script
+
+
 def shown(value) -> str:
     if value is None:
         return ""
@@ -72,8 +95,9 @@ def shown(value) -> str:
 def main(argv: list[str]) -> int:
     path, expression, *args = argv
     data = load(Path(path))
-    names = {"d": data, "args": args, "steps": steps_of(data), "json": json, "re": re}
-    print(shown(eval(expression, names)))  # noqa: S307 the expression is the test's own
+    names = {"d": data, "args": args, "steps": steps_of(data),
+             "script": script_of(data), "json": json, "re": re}
+    print(shown(eval(expression, names)))
     return 0
 
 
