@@ -48,5 +48,14 @@ summary = "End a session"
 [[commands]]
 verb = "restore"
 effect = "write"
-planned = true
-summary = "Restore saved sessions"
+summary = "Start again the sessions that ended by themselves"
+
+[[commands.flags]]
+long = "yes"
+short = "y"
+summary = "Start them without asking"
+
+[[commands.flags]]
+long = "dry-run"
+short = "n"
+summary = "Only list them"
