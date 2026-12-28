@@ -239,6 +239,14 @@ assert_dir_exists "$tools_tmp/work/demo_project" "tools deep branches created sa
   bash "$TOOL_FILE" tools install node >/dev/null
 ) || true
 
+# Packer has no lock file: that is no reason to stop.
+test_start "tool_new_of_a_language_without_a_lock_file"
+_new_rc=0
+_new_out="$(cd "$tools_tmp/work" && PATH="$tools_tmp/bin:$PATH" HOME="$tools_tmp/home" CHEZMOI_SOURCE_DIR="$REPO_ROOT" \
+  bash "$TOOL_FILE" new packer images 2>&1)" || _new_rc=$?
+assert_equals "0" "$_new_rc" "exits 0"
+assert_contains "Created packer project at " "$_new_out" "and says where the project is"
+
 # ── tools docs ───────────────────────────────────────────────────────
 # Regression: cmd_tools looked for <src>/docs/TOOLS.md and <src>/docs/UTILS.md.
 # Both documents live under docs/reference/, so `dot tool list --nix docs` answered

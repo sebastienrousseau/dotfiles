@@ -43,6 +43,13 @@ assert_equals "0" "$DOT_FIXTURE_RC" "an installed tool should be launched"
 assert_contains "claude" "$DOT_FIXTURE_OUT" \
   "the short name 'cl' should resolve to the claude binary"
 
+test_start "ai_chat_opens_the_repository_s_session"
+printf '#!/bin/sh\necho "session $*"\n' >"$FX/stubs/dot-agent-session"
+chmod +x "$FX/stubs/dot-agent-session"
+ai_run ai chat cl --continue
+assert_contains "session claude --continue" "$DOT_FIXTURE_OUT" "with the agent and its arguments"
+rm "$FX/stubs/dot-agent-session"
+
 # cursor-agent is not offered (its installer runs an unverified binary,
 # docs/AI.md): even installed, `cursor` is not a tool dot ai launches.
 test_start "ai_chat_does_not_offer_cursor"
@@ -59,6 +66,14 @@ assert_contains "install failed" "$DOT_FIXTURE_OUT" \
   "a failing install should be reported without aborting the run"
 assert_equals "1" "$DOT_FIXTURE_RC" "a failed install must not end in success"
 assert_contains "1 tool(s) not installed" "$DOT_FIXTURE_OUT" "the failure count is reported"
+
+test_start "ai_install_of_all_asks_first"
+for set in "" all; do
+  # shellcheck disable=SC2086 # no argument when it is empty
+  ai_run ai install $set
+  assert_equals "0" "$DOT_FIXTURE_RC" "install ${set:-}: no answer is a no"
+  assert_contains "nothing installed" "$DOT_FIXTURE_OUT" "and it says so"
+done
 
 # The tools with an installer of their own need no mise, so a fresh setup
 # installs them while mise works.

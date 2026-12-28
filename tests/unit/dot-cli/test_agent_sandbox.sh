@@ -417,6 +417,14 @@ assert_equals "no no" "$(allows network-outbound "ip:1.2.3.4") $(allows mach-loo
   "--no-network cuts it, and another command has no keychain"
 STUBS="$WORK/mac" in_ws env TMPDIR="$WORK/none" bash "$REPO_ROOT/lib/dot/agent-sandbox.sh" --workspace "$WS" -- echo started
 assert_equals "1 " "$RC $(grep -x started <<<"$OUT")" "without a temp directory nothing starts, and the run fails"
+# recorded FLAG: the sandbox that the checkpoint of `dot agent run` names.
+recorded() {
+  rm -rf "${H:?}/.local/state/dot/agent/checkpoints"
+  STUBS="$WORK/mac" dot agent run "$1" sh -c true
+  find "$H/.local/state/dot/agent/checkpoints" -name '*.json' -exec jq -r .env.sandbox {} +
+}
+assert_equals "on no-network off" "$(recorded --sandbox) $(recorded --no-network) $(recorded --no-sandbox)" \
+  "the checkpoint keeps which it was, for a replay"
 mkdir -p "$WORK/a \"b\" \\c"
 DIR="$WORK/a \"b\" \\c" STUBS="$WORK/mac" dot agent run --sandbox sh -c true
 assert_equals "yes no" "$(allows file-write-data "$WORK/a \"b\" \\c/x") $(allows file-write-data "$WORK/a/x")" \
