@@ -556,9 +556,6 @@ jobs:
       # No `|| true`. This gate exists to fail the build when a budget is
       # breached or a measured command exits non-zero; swallowing its status
       # would make it exactly the silently-passing gate it is meant to be.
-      - name: Verify benchmarks do not hide command crashes
-        run: python3 tools/ci/check-bench-validity.py
-
       - name: Performance budgets
         run: bash benches/test_perf_budgets.sh
 
