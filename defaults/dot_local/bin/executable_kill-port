@@ -28,10 +28,15 @@ fi
 
 PORT="$1"
 FORCE=false
-[[ "${2:-}" == "--force" || "${2:-}" == "-f" ]] && FORCE=true
+case "${2:-}" in
+  --force | -f) FORCE=true ;;
+esac
 
-# Validate port number
-if ! [[ "$PORT" =~ ^[0-9]+$ ]] || [[ "$PORT" -lt 1 ]] || [[ "$PORT" -gt 65535 ]]; then
+valid_port() {
+  [[ "$1" =~ ^[0-9]+$ ]] && [[ "$1" -ge 1 ]] && [[ "$1" -le 65535 ]]
+}
+
+if ! valid_port "$PORT"; then
   echo "Error: Invalid port number: $PORT"
   exit 1
 fi
@@ -39,15 +44,37 @@ fi
 # Find process using the port
 find_pid() {
   if command -v lsof >/dev/null 2>&1; then
-    lsof -ti ":$PORT" 2>/dev/null
+    # lsof exits 1 when nothing uses the port.
+    lsof -ti ":$PORT" 2>/dev/null || true
   elif command -v ss >/dev/null 2>&1; then
     ss -tlnp "sport = :$PORT" 2>/dev/null | awk 'NR>1 {match($0, /pid=([0-9]+)/, a); print a[1]}'
   elif command -v netstat >/dev/null 2>&1; then
     netstat -tlnp 2>/dev/null | awk -v port=":$PORT" '$4 ~ port {split($7, a, "/"); print a[1]}'
   else
-    echo "Error: No supported tool found (lsof, ss, or netstat required)"
+    echo "Error: No supported tool found (lsof, ss, or netstat required)" >&2
     exit 1
   fi
+}
+
+show_processes() {
+  local pid
+  echo "Found process(es) on port $PORT:"
+  for pid in $PIDS; do
+    ps -p "$pid" -o pid,comm,args --no-headers 2>/dev/null || echo "  PID: $pid"
+  done
+}
+
+kill_processes() {
+  local pid signal="-15"
+  if $FORCE; then
+    signal="-9"
+    echo "Force killing..."
+  else
+    echo "Sending SIGTERM..."
+  fi
+  for pid in $PIDS; do
+    kill "$signal" "$pid" 2>/dev/null && echo "Killed PID $pid" || echo "Failed to kill PID $pid"
+  done
 }
 
 PIDS=$(find_pid)
@@ -57,19 +84,5 @@ if [[ -z "$PIDS" ]]; then
   exit 0
 fi
 
-echo "Found process(es) on port $PORT:"
-for pid in $PIDS; do
-  ps -p "$pid" -o pid,comm,args --no-headers 2>/dev/null || echo "  PID: $pid"
-done
-
-if $FORCE; then
-  SIGNAL="-9"
-  echo "Force killing..."
-else
-  SIGNAL="-15"
-  echo "Sending SIGTERM..."
-fi
-
-for pid in $PIDS; do
-  kill $SIGNAL "$pid" 2>/dev/null && echo "Killed PID $pid" || echo "Failed to kill PID $pid"
-done
+show_processes
+kill_processes

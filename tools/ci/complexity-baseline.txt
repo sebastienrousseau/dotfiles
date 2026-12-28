@@ -7,21 +7,6 @@
   12   19   21.7   83    94 .devcontainer/install-lite.sh::<top>
   32   27   57.7  154   218 benches/dot_command_bench.sh::<top>
   26   32   45.4   82    82 benches/test_help_gates_wall_clock.sh::<top>
-  14   19   22.0   53    67 defaults/dot_local/bin/executable_b64::<top>
-  16   18   25.9   68    78 defaults/dot_local/bin/executable_bm::<top>
-  20   38   28.6   36    43 defaults/dot_local/bin/executable_cb::<top>
-  17   21   27.5   58    58 defaults/dot_local/bin/executable_epoch::<top>
-  13   11   28.2   49    55 defaults/dot_local/bin/executable_gbd::<top>
-  22   18   32.1  107   124 defaults/dot_local/bin/executable_git-ai-commit::<top>
-  20   14   23.2  107   124 defaults/dot_local/bin/executable_git-ai-diff::<top>
-  17   13   20.8   78   129 defaults/dot_local/bin/executable_hash::<top>
-  18   14   21.0   84   124 defaults/dot_local/bin/executable_hashsum::<top>
-  20   20   30.5   70    86 defaults/dot_local/bin/executable_hex::<top>
-  14   13   16.7   32    44 defaults/dot_local/bin/executable_kill-port::<top>
-  11   13   15.4   63    93 defaults/dot_local/bin/executable_lorem::<top>
-  18   20   24.7   84   100 defaults/dot_local/bin/executable_regex::<top>
-  13   21   27.2   38     0 defaults/dot_local/bin/executable_tmux-sessionizer::build_list
-  18   17   21.1  141   141 defaults/dot_local/bin/executable_tour::<top>
   17   19   19.9   36     0 install/lib/installers.sh::archive_paths_are_safe
   21   22   36.0   59    80 install/provision/run_onchange_50-install-fonts.sh::<top>
   22   22   36.8  109   109 scripts/diagnostics/attest-verify.sh::<top>
