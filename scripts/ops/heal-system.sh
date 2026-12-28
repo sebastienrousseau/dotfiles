@@ -15,24 +15,47 @@ _heal_rm_link() {
   return 1
 }
 
-heal_broken_symlinks() {
-  local broken=()
-
+# _find_broken_links: fill the caller's broken with the dangling symlinks
+# near the top of HOME, except those that dangle by design (Chrome's locks).
+_find_broken_links() {
+  local link
   while IFS= read -r -d '' link; do
-    local filename
-    filename=$(basename "$link")
-
-    # Skip known false positives (e.g., Chrome lock files in backups)
-    [[ "$link" == *"google-chrome-backup"* ]] && continue
-    [[ "$filename" == "SingletonLock" || "$filename" == "SingletonCookie" || "$filename" == "SingletonSocket" ]] && continue
-
+    case "$link" in
+      *google-chrome-backup* | */SingletonLock | */SingletonCookie | */SingletonSocket) continue ;;
+    esac
     if [[ ! -e "$link" ]]; then
       broken+=("$link")
     fi
   done < <(find "$HOME" -maxdepth 3 -type l -print0 2>/dev/null || true)
+}
 
-  # Special handling for common transient/app locks that dot doctor reported
-  local lock_patterns=("SingletonLock" "SingletonCookie")
+# _confirm_link_removal <link> <target>: ask, unless forced, non-interactive,
+# or the link is an application's stale lock.
+_confirm_link_removal() {
+  local response
+  case "$(basename "$1")" in
+    *SingletonLock* | *SingletonCookie*) return 0 ;;
+  esac
+  if [[ "$FORCE" == "1" || "${DOTFILES_NONINTERACTIVE:-0}" == "1" ]]; then
+    return 0
+  fi
+  read -rp "Remove broken symlink $1 -> $2? [y/N] " response
+  [[ "$response" =~ ^[Yy]$ ]]
+}
+
+_remove_broken_link() {
+  if _heal_rm_link "$1"; then
+    printf '  \033[38;5;42m✓\033[0m removed %s\n' "$1"
+    FIXES_APPLIED=$((FIXES_APPLIED + 1))
+    persist_log "HEAL: removed broken symlink $1"
+  else
+    printf '  \033[38;5;214m⚠\033[0m could not remove %s\n' "$1"
+  fi
+}
+
+heal_broken_symlinks() {
+  local broken=() link target
+  _find_broken_links
 
   if [[ ${#broken[@]} -eq 0 ]]; then
     printf '  \033[38;5;42m✓\033[0m symlinks\n'
@@ -42,35 +65,11 @@ heal_broken_symlinks() {
   ISSUES_FOUND=$((ISSUES_FOUND + ${#broken[@]}))
 
   for link in "${broken[@]}"; do
-    local target
     target=$(readlink "$link" 2>/dev/null || echo "unknown")
-    local filename
-    filename=$(basename "$link")
-
-    local is_lock=0
-    for pat in "${lock_patterns[@]}"; do
-      if [[ "$filename" == *"$pat"* ]]; then
-        is_lock=1
-        break
-      fi
-    done
-
     if [[ "$DRY_RUN" == "1" ]]; then
       log_dry "remove broken symlink: $link -> $target"
-    else
-      if [[ "$is_lock" == "0" ]] && [[ "$FORCE" != "1" ]] && [[ "${DOTFILES_NONINTERACTIVE:-0}" != "1" ]]; then
-        read -rp "Remove broken symlink $link -> $target? [y/N] " response
-        if [[ ! "$response" =~ ^[Yy]$ ]]; then
-          continue
-        fi
-      fi
-      if _heal_rm_link "$link"; then
-        printf '  \033[38;5;42m✓\033[0m removed %s\n' "$link"
-        FIXES_APPLIED=$((FIXES_APPLIED + 1))
-        persist_log "HEAL: removed broken symlink $link"
-      else
-        printf '  \033[38;5;214m⚠\033[0m could not remove %s\n' "$link"
-      fi
+    elif _confirm_link_removal "$link" "$target"; then
+      _remove_broken_link "$link"
     fi
   done
 }
