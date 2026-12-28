@@ -38,4 +38,24 @@ rc=0
 python3 "$GEN" --root "$WORK" --check >/dev/null 2>&1 || rc=$?
 assert_equals 1 "$rc" "--check fails when API.md drifts"
 
+test_start "a_summary_is_the_whole_first_sentence"
+printf '# long_fn <a> — Says a thing that needs\n# two lines, e.g. this one. And more.\nlong_fn() {\n  :\n}\n' >"$WORK/lib/dot/long.sh"
+python3 "$GEN" --root "$WORK" >/dev/null
+assert_file_contains "$WORK/docs/reference/API.md" 'Says a thing that needs two lines, e.g. this one. |' "it goes on to the full stop"
+
+test_start "an_undocumented_function_fails"
+printf '# head_fn <x> — Documented in the header.\n\nhead_fn() {\n  :\n}\n\nbare_fn() (\n  :\n)\n\n_private_fn() {\n  :\n}\n' >"$WORK/lib/dot/bare.sh"
+out="$(python3 "$GEN" --root "$WORK" 2>&1)"
+rc=0
+out="$(python3 "$GEN" --root "$WORK" --check 2>&1)" || rc=$?
+assert_equals 1 "$rc" "--check fails although API.md is fresh"
+assert_equals "gen_api_reference: lib/dot/bare.sh: bare_fn has no comment: put \`# name <args> — what it does\` above it" \
+  "$out" "and names that function alone, with what to write"
+
+printf '# bare_fn — Says what it does.\nbare_fn() (\n  :\n)\n' >"$WORK/lib/dot/bare.sh"
+python3 "$GEN" --root "$WORK" >/dev/null
+rc=0
+python3 "$GEN" --root "$WORK" --check >/dev/null 2>&1 || rc=$?
+assert_equals 0 "$rc" "a comment is enough"
+
 print_summary

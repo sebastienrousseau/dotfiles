@@ -55,6 +55,7 @@ dot_now_ms() {
   printf '%s\n' "$((t / 1000000))"
 }
 
+# dot_agent_checkpoint_dir — print the folder of the agent checkpoints.
 dot_agent_checkpoint_dir() {
   printf '%s\n' "${XDG_STATE_HOME:-$HOME/.local/state}/dot/agent/checkpoints"
 }
@@ -371,11 +372,16 @@ _dot_agent_checkpoint_write() {
 # Convenience wrappers for human-readable log output.
 # Source this file and call log_info/log_warn/log_error/log_success instead of
 # ui_info/ui_warn/ui_err/ui_ok when the caller prefers semantic log names.
+# log_info <text...> — ui_info with all arguments as one label.
 log_info() { ui_info "$*"; }
+# log_warn <text...> — ui_warn with all arguments as one label.
 log_warn() { ui_warn "$*"; }
+# log_error <text...> — ui_err with all arguments as one label.
 log_error() { ui_err "$*"; }
+# log_success <text...> — ui_ok with all arguments as one label.
 log_success() { ui_ok "$*"; }
 
+# dot_agent_checkpoint_tail [count] — print the last COUNT checkpoints (20) by file name.
 dot_agent_checkpoint_tail() {
   local count="${1:-20}"
   local checkpoint_dir file

@@ -25,6 +25,7 @@ if ! declare -F dot_is_wsl >/dev/null; then
   }
 fi
 
+# dot_platform_id — print macos, linux, wsl, bsd or unknown; kept for later calls.
 dot_platform_id() {
   if [[ -n "${_DOT_PLATFORM_ID:-}" ]]; then
     printf "%s\n" "$_DOT_PLATFORM_ID"
@@ -45,6 +46,7 @@ dot_platform_id() {
   printf "%s\n" "$_DOT_PLATFORM_ID"
 }
 
+# dot_host_os — print the system the machine runs: as dot_platform_id, but windows under WSL.
 dot_host_os() {
   if [[ -n "${_DOT_HOST_OS:-}" ]]; then
     printf "%s\n" "$_DOT_HOST_OS"
@@ -103,6 +105,7 @@ dot_path_to_native() {
   printf "%s\n" "$p"
 }
 
+# dot_open_path <path|url> — open it with the platform's own opener; 1 without an argument.
 dot_open_path() {
   local target="${1:-}"
   [[ -n "$target" ]] || return 1
@@ -127,6 +130,7 @@ dot_open_path() {
   esac
 }
 
+# dot_require_platform <id...> — exit 2 with a message unless dot_platform_id is one of them.
 dot_require_platform() {
   local current
   current="$(dot_platform_id)"

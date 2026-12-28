@@ -20,21 +20,21 @@ Generated reference for the shell SDK (`lib/dot/`), CLI JSON schemas (`schemas/c
 | `dot_rt_name_ok` | dot\_rt\_name\_ok NAME: hc's rule, 1-32 of a-z 0-9 - \_, which tmux takes too. |
 | `dot_rt_names` | dot\_rt\_names BACKEND: the live terminals' names, one per line. |
 | `dot_rt_free_name` | dot\_rt\_free\_name BACKEND BASE: BASE-1, BASE-2, ... the first not in use. |
-| `dot_rt_start` | dot\_rt\_start BACKEND KIND NAME CWD [CMD...]: start CMD (the shell when |
-| `dot_rt_send` | dot\_rt\_send BACKEND NAME TEXT: paste TEXT and press Enter; the time is |
+| `dot_rt_start` | dot\_rt\_start BACKEND KIND NAME CWD [CMD...]: start CMD (the shell when none) in a new terminal NAME and return at once; CWD may be empty. |
+| `dot_rt_send` | dot\_rt\_send BACKEND NAME TEXT: paste TEXT and press Enter; the time is kept, so a tmux wait after it waits for the turn it started. |
 | `dot_rt_open` | dot\_rt\_open BACKEND NAME: put this terminal on NAME. |
 | `dot_rt_stop` | dot\_rt\_stop BACKEND NAME: end NAME's program. |
 | `dot_rt_list` | dot\_rt\_list BACKEND: the live terminals, as the backend lists them. |
-| `dot_rt_ready` | dot\_rt\_ready BACKEND NAME TIMEOUT: wait up to TIMEOUT seconds for the |
-| `dot_rt_wait` | dot\_rt\_wait BACKEND TIMEOUT [NAME]: block until NAME (else every agent dot |
+| `dot_rt_ready` | dot\_rt\_ready BACKEND NAME TIMEOUT: wait up to TIMEOUT seconds for the agent in NAME to report its first state, so text sent next is not typed into a program still starting; 1 when it never did (send anyway: an agent without hooks never reports). |
+| `dot_rt_wait` | dot\_rt\_wait BACKEND TIMEOUT [NAME]: block until NAME (else every agent dot started: hc's children of this terminal) stops working, at most TIMEOUT seconds; prints "NAME: STATE". 124 when still working, 1 on an error. |
 
 ### `lib/dot/agent-sandbox.sh`
 
 | Function | Summary |
 | --- | --- |
 | `dot_sandbox_flag` | dot\_sandbox\_flag WORD: take WORD when it is a sandbox option, else 1. |
-| `dot_sandbox_setting` | on or off: $DOT\_AGENT\_SANDBOX, else what dot agent |
-| `dot_sandbox_prepare` | dot\_sandbox\_prepare BIN [DIR]: set DOT\_SANDBOX for running BIN with DIR as |
+| `dot_sandbox_setting` | on or off: $DOT\_AGENT\_SANDBOX, else what dot agent mode set kept. |
+| `dot_sandbox_prepare` | dot\_sandbox\_prepare BIN [DIR]: set DOT\_SANDBOX for running BIN with DIR as its workspace (default: here), by the options taken and the setting. |
 
 ### `lib/dot/ai-roster.sh`
 
@@ -43,116 +43,123 @@ Generated reference for the shell SDK (`lib/dot/`), CLI JSON schemas (`schemas/c
 | `ai_roster_bin` | ai\_roster\_bin `<name\|alias>`: the tool's binary; 1 for a name not in the roster. |
 | `ai_roster_package` | ai\_roster\_package `<binary>`: its mise package; 1 when it has none. |
 | `ai_roster_native` | ai\_roster\_native `<binary>`: its native installer function; 1 when it has none. |
-| `ai_roster_login` | ai\_roster\_login `<binary>`: the command `dot ai login` runs for it; 1 when |
-| `ai_roster_list` | ai\_roster\_list `<STATE\|PROTECT\|SIGN_IN\|KEYS>` `<binary>`: that list for the |
+| `ai_roster_login` | ai\_roster\_login `<binary>`: the command `dot ai login` runs for it; 1 when it has none (signing in happens on first use). |
+| `ai_roster_list` | ai\_roster\_list `<STATE\|PROTECT\|SIGN_IN\|KEYS>` `<binary>`: that list for the sandbox (agent-sandbox.sh), one item per line; nothing when it has none. |
 
 ### `lib/dot/fleet-hosts.sh`
 
 | Function | Summary |
 | --- | --- |
 | `fleet_hosts_file` | the hosts file's path. |
-| `fleet_hosts` | one "`<name>`\t`<ssh-target>`\t`<profile>`" line per host, in |
-| `fleet_host_check` | fleet\_host\_check NAME TARGET: 0 when both are plain; else 1, with why on |
-| `fleet_ssh` | fleet\_ssh TARGET COMMAND: run COMMAND on TARGET with no prompt (batch |
-| `fleet_agents` | fleet\_agents NAME: the agents host NAME runs, space-separated: its own |
+| `fleet_hosts` | one "`<name>`\t`<ssh-target>`\t`<profile>`" line per host, in file order; nothing when there is no hosts file. |
+| `fleet_host_check` | fleet\_host\_check NAME TARGET: 0 when both are plain; else 1, with why on stdout. |
+| `fleet_ssh` | fleet\_ssh TARGET COMMAND: run COMMAND on TARGET with no prompt (batch mode), giving up on a host that does not answer in 10 s. |
+| `fleet_agents` | fleet\_agents NAME: the agents host NAME runs, space-separated: its own `agents = [...]`, else the file's top-level one; nothing when neither says. |
 
 ### `lib/dot/generations.sh`
 
 | Function | Summary |
 | --- | --- |
-| `dot_gen_root` | — |
-| `dot_gen_lock` | one writer of generations at a time, for as long as this |
+| `dot_gen_root` | print the folder that holds the generations (the backups an apply makes). |
+| `dot_gen_lock` | one writer of generations at a time, for as long as this process runs. |
 | `dot_gen_meta` | dot\_gen\_meta NAME KEY: a value from a generation's .backup\_meta, or nothing. |
-| `dot_gen_record_apply` | dot\_gen\_record\_apply REASON ARG...: save what `chezmoi apply ARG...` would |
-| `dot_gen_list` | every backup's name, newest first: by seq, then, for those of |
-| `dot_gen_default` | what a rollback without a number goes back to: the newest |
-| `dot_gen_prune` | keep the newest DOTFILES\_MAX\_BACKUPS (10) and the two an |
+| `dot_gen_record` | dot\_gen\_record REASON: save the paths on stdin (one\|tree`<TAB>`REL) as a new generation and print its name. |
+| `dot_gen_record_apply` | dot\_gen\_record\_apply REASON ARG...: save what `chezmoi apply ARG...` would change. |
+| `dot_gen_list` | every backup's name, newest first: by seq, then, for those of older versions, by the time in the name (backup-`<time>` is one of them too). |
+| `dot_gen_default` | what a rollback without a number goes back to: the newest generation no rollback has gone past. |
+| `dot_gen_prune` | keep the newest DOTFILES\_MAX\_BACKUPS (10) and the two an unfinished rollback needs. |
 | `dot_gen_pending` | the generation an interrupted rollback was going to. |
 | `dot_gen_manifest` | dot\_gen\_manifest NAME: its manifest, checked against .backup\_meta. |
-| `dot_gen_diff` | dot\_gen\_diff NAME: what a rollback to NAME would do now, one line for each |
-| `dot_gen_rollback` | dot\_gen\_rollback NAME: put back what NAME saved and verify it. Returns 1 |
-| `dot_gen_restore_file` | dot\_gen\_restore\_file NAME REL: put back one saved file, checked against the |
-| `dot_gen_hook` | called by defaults/run\_before\_00-generation.sh.tmpl, so before |
+| `dot_gen_diff` | dot\_gen\_diff NAME: what a rollback to NAME would do now, one line for each path that differs: restore`<TAB>`PATH or remove`<TAB>`PATH. |
+| `dot_gen_rollback` | dot\_gen\_rollback NAME: put back what NAME saved and verify it. |
+| `dot_gen_restore_file` | dot\_gen\_restore\_file NAME REL: put back one saved file, checked against the manifest. |
+| `dot_gen_hook` | called by defaults/run\_before\_00-generation.sh.tmpl, so before every full `chezmoi apply`, whichever command started it. |
 
 ### `lib/dot/hooks.sh`
 
 | Function | Summary |
 | --- | --- |
-| `dot_hooks_run` | dot\_hooks\_run `<event>`: run each plugin's hook for the event. Hooks get |
+| `dot_hooks_run` | dot\_hooks\_run `<event>`: run each plugin's hook for the event. |
+
+### `lib/dot/install-go-helper.sh`
+
+| Function | Summary |
+| --- | --- |
+| `dot_install_prebuilt_go_helper` | dot\_install\_prebuilt\_go\_helper `<name>` `<version>` `<dest_path>` Returns 0 when verified pre-built binary is atomically installed at `<dest_path>`. |
 
 ### `lib/dot/installer-digest.sh`
 
 | Function | Summary |
 | --- | --- |
-| `dot_installer_source` | dot\_installer\_source `<root>` `<version>`: tag, tree, or unknown (a shallow |
-| `dot_installer_digest` | dot\_installer\_digest `<root>` `<version>`: the SHA-256 of the installer |
-| `dot_installer_digest_known` | dot\_installer\_digest\_known `<root>` `<version>`: fail, saying why and what to |
+| `dot_installer_source` | dot\_installer\_source `<root>` `<version>`: tag, tree, or unknown (a shallow clone of `<root>` without the v`<version>` tag). |
+| `dot_installer_digest` | dot\_installer\_digest `<root>` `<version>`: the SHA-256 of the installer published as v`<version>`; nothing when the source is unknown or there is no install.sh to hash. |
+| `dot_installer_digest_known` | dot\_installer\_digest\_known `<root>` `<version>`: fail, saying why and what to run, when the v`<version>` installer digest cannot be known. version-sync.sh calls it before writing, so a shallow clone never leaves the previous release's digest in the README. |
 
 ### `lib/dot/lock.sh`
 
 | Function | Summary |
 | --- | --- |
-| `dot_lock_link` | dot\_lock\_link LINK: the same kind of lock at a path of the caller's choice, |
-| `dot_lock` | — |
+| `dot_lock_link` | dot\_lock\_link LINK: the same kind of lock at a path of the caller's choice, for a script that flock cannot serve (macOS has none). |
+| `dot_lock` | dot\_lock `<domain>` — hold $XDG\_STATE\_HOME/dot/`<domain>`/lock for as long as this process runs. |
 
 ### `lib/dot/log.sh`
 
 | Function | Summary |
 | --- | --- |
-| `dot_now_ms` | milliseconds since the epoch. bash 5's EPOCHREALTIME costs no |
-| `dot_agent_checkpoint_dir` | — |
-| `dot_jsonl_append` | dot\_jsonl\_append FILE PAYLOAD: append PAYLOAD to FILE in cli/legacy, where |
-| `dot_log_path` | dot\_log\_path DOMAIN: where DOMAIN's log.v1 events go; 64 for a DOMAIN |
-| `dot_log_record` | dot\_log\_record LEVEL EVENT [KEY=VALUE...]: one log.v1 line on stdout. The |
-| `dot_log` | dot\_log LEVEL EVENT [KEY=VALUE...]: append a log.v1 event to the domain's |
-| `dot_log_tail` | dot\_log\_tail DOMAIN [COUNT] [EVENT\_PREFIX]: the last COUNT (20) events of |
-| `dot_log_prune` | dot\_log\_prune [DAYS]: drop records older than DAYS (DOT\_LOG\_RETENTION\_DAYS, |
-| `dot_log_pointer` | dot\_log\_pointer FILE WRITER: a text\_log event naming FILE and the WRITER |
+| `dot_now_ms` | milliseconds since the epoch. bash 5's EPOCHREALTIME costs no fork; else date's %N where it gives nanoseconds; else whole seconds. |
+| `dot_agent_checkpoint_dir` | print the folder of the agent checkpoints. |
+| `dot_jsonl_append` | dot\_jsonl\_append FILE PAYLOAD: append PAYLOAD to FILE in cli/legacy, where the state migration puts the logs that predate log.v1. |
+| `dot_log_path` | dot\_log\_path DOMAIN: where DOMAIN's log.v1 events go; 64 for a DOMAIN that is not a plain name, which could otherwise climb out with `..`. |
+| `dot_log_record` | dot\_log\_record LEVEL EVENT [KEY=VALUE...]: one log.v1 line on stdout. |
+| `dot_log` | dot\_log LEVEL EVENT [KEY=VALUE...]: append a log.v1 event to the domain's log; with DOTFILES\_JSON\_LOG=1, print it on stdout too. |
+| `dot_log_tail` | dot\_log\_tail DOMAIN [COUNT] [EVENT\_PREFIX]: the last COUNT (20) events of DOMAIN's log, those whose event starts with EVENT\_PREFIX when given. |
+| `dot_log_prune` | dot\_log\_prune [DAYS]: drop records older than DAYS (DOT\_LOG\_RETENTION\_DAYS, else 30) from every domain's log. |
+| `dot_log_pointer` | dot\_log\_pointer FILE WRITER: a text\_log event naming FILE and the WRITER that appends to it, once per process and file. |
 | `dot_metric` | dot\_metric NAME VALUE [UNIT]: a "metric" event (unit ms by default). |
-| `dot_metrics_summary` | dot\_metrics\_summary [COUNT]: the last COUNT (20) metric events of every |
-| `dot_agent_session_log` | dot\_agent\_session\_log EVENT PROFILE [STATUS] [KEY=VALUE...]: an agent |
+| `dot_metrics_summary` | dot\_metrics\_summary [COUNT]: the last COUNT (20) metric events of every domain, oldest first (`dot doctor metric list`). |
+| `dot_agent_session_log` | dot\_agent\_session\_log EVENT PROFILE [STATUS] [KEY=VALUE...]: an agent session event in the agent domain's log. |
 | `dot_agent_session_tail` | dot\_agent\_session\_tail [COUNT]: the last COUNT (20) agent session events. |
-| `dot_agent_checkpoint_create` | dot\_agent\_checkpoint\_create PROFILE [STATUS] [ARGV...]: write a checkpoint |
-| `log_info` | Convenience wrappers for human-readable log output. |
-| `log_warn` | — |
-| `log_error` | — |
-| `log_success` | — |
-| `dot_agent_checkpoint_tail` | — |
+| `dot_agent_checkpoint_create` | dot\_agent\_checkpoint\_create PROFILE [STATUS] [ARGV...]: write a checkpoint and print its path. |
+| `log_info` | log\_info `<text...>` — ui\_info with all arguments as one label. |
+| `log_warn` | log\_warn `<text...>` — ui\_warn with all arguments as one label. |
+| `log_error` | log\_error `<text...>` — ui\_err with all arguments as one label. |
+| `log_success` | log\_success `<text...>` — ui\_ok with all arguments as one label. |
+| `dot_agent_checkpoint_tail` | dot\_agent\_checkpoint\_tail [count] — print the last COUNT checkpoints (20) by file name. |
 
 ### `lib/dot/names.sh`
 
 | Function | Summary |
 | --- | --- |
-| `dot_not_a_command` | dot\_not\_a\_command TOPIC WORDS: the one message for a spelling that runs |
+| `dot_not_a_command` | dot\_not\_a\_command TOPIC WORDS: the one message for a spelling that runs nothing (ADR-020 N10, D7): it names `dot WORDS` and the help to read, on stderr, and exits 127. |
 
 ### `lib/dot/platform.sh`
 
 | Function | Summary |
 | --- | --- |
-| `dot_platform_id` | — |
-| `dot_host_os` | — |
+| `dot_platform_id` | print macos, linux, wsl, bsd or unknown; kept for later calls. |
+| `dot_host_os` | print the system the machine runs: as dot\_platform\_id, but windows under WSL. |
 | `dot_path_to_unix` | Convert host-native path into Linux path when inside WSL. |
 | `dot_path_to_native` | Convert Linux path into host-native path when inside WSL. |
-| `dot_open_path` | — |
-| `dot_require_platform` | — |
+| `dot_open_path` | dot\_open\_path `<path\|url>` — open it with the platform's own opener; 1 without an argument. |
+| `dot_require_platform` | dot\_require\_platform `<id...>` — exit 2 with a message unless dot\_platform\_id is one of them. |
 
 ### `lib/dot/preflight.sh`
 
 | Function | Summary |
 | --- | --- |
 | `dot_can_ask` | a person is at a terminal to answer. |
-| `dot_consent` | dot\_consent `<question>`: 0 for yes. Never yes by default. |
+| `dot_consent` | dot\_consent `<question>`: 0 for yes. |
 | `dot_apply_yes_flag` | dot\_apply\_yes\_flag `<args...>`: -y/--yes anywhere means DOTFILES\_YES=1. |
-| `dot_mise_install_method` | how mise would be installed here (brew, release) |
-| `dot_install_mise` | dot\_install\_mise [method]: install mise by the method above, or the one |
+| `dot_mise_install_method` | how mise would be installed here (brew, release) or nothing when it cannot be. |
+| `dot_install_mise` | dot\_install\_mise [method]: install mise by the method above, or the one named (brew, release). 0 when it is on PATH. |
 | `dot_ensure_mise` | dot\_ensure\_mise `<why>`: mise present, or offered and installed with consent. |
 
 ### `lib/dot/probe.sh`
 
 | Function | Summary |
 | --- | --- |
-| `dot_probe` | — |
-| `dot_bounded` | — |
+| `dot_probe` | dot\_probe `<seconds>` `<command…>` — run a query of another tool (a version, a list) with stdin closed, stderr dropped and a wall-clock limit. |
+| `dot_bounded` | dot\_bounded `<seconds>` `<command…>` — the same limit and exit codes for a command that is not a query: stdin and stderr stay the caller's. |
 
 ### `lib/dot/sdk.sh`
 
@@ -161,23 +168,23 @@ Generated reference for the shell SDK (`lib/dot/`), CLI JSON schemas (`schemas/c
 | `resolve_source_dir` | Locate the dotfiles source tree. |
 | `run_script` | Resolve source dir, find a script, exec it (never returns). |
 | `require_source_dir` | Print source dir path or exit 1 if not found. |
-| `resolve_chezmoi_source_dir` | Print the path chezmoi treats as its |
+| `resolve_chezmoi_source_dir` | Print the path chezmoi treats as its source root. |
 | `has_command` | has\_command `<name>` — Return 0 if `<name>` is on PATH, 1 otherwise. |
 | `validate_name` | validate\_name `<name>` [label] — Die if name contains unsafe characters. |
 | `die` | die `<message>` [code] — Print error to stderr and exit (default code 1). |
-| `dot_usage_error` | dot\_usage\_error `<message>` [usage] — A usage error (ADR-020 N10): print |
-| `dot_unknown_command` | dot\_unknown\_command `<help-topic>` `<words>` — WORDS name no command: print |
-| `dot_build_root` | the private build-cache root mise points Go, pip, uv and |
+| `dot_usage_error` | dot\_usage\_error `<message>` [usage] — A usage error (ADR-020 N10): print "dot: `<message>`" and, when given, the usage line to stderr, then exit 64. |
+| `dot_unknown_command` | dot\_unknown\_command `<help-topic>` `<words>` — WORDS name no command: print the one message lib/dot/names.sh gives for that and exit 127 (N10). |
+| `dot_build_root` | the private build-cache root mise points Go, pip, uv and Zig at (DOT\_BUILD\_ROOT, else $XDG\_CACHE\_HOME/dot/builds). |
 | `dot_build_cache_kb` | dot\_build\_cache\_kb `<dir>` — DIR's size in KiB; 0 when it does not exist. |
-| `dot_build_cache_stamp` | where the last measurement of the build caches is |
+| `dot_build_cache_stamp` | where the last measurement of the build caches is kept: one line, "`<epoch>` `<KiB>` `<root it measured>`". |
 | `dot_build_cache_refresh` | measure the build caches now and record it. |
-| `dot_build_cache_warn` | warn (ui\_warn) when the build caches exceed |
+| `dot_build_cache_warn` | warn (ui\_warn) when the build caches exceed DOT\_BUILD\_CACHE\_WARN\_GB (10) GiB, with the command that prunes them (P9). |
 | `warn` | Print warning message |
 | `info` | Print info message |
 | `ui_logo_once` | Print the dot logo once per process for interactive sessions. |
-| `dotfiles_version` | — |
-| `dot_command_summary` | dot\_command\_summary CMD: the command table's summary for CMD: the plugin's |
-| `dot_ui_command_banner` | — |
+| `dotfiles_version` | print the version in package.json, else $DOTFILES\_VERSION, else unknown. |
+| `dot_command_summary` | dot\_command\_summary CMD: the command table's summary for CMD: the plugin's own `<domain> CMD` (bin/dot passes the domain as DOT\_DOMAIN), else a domain or full command spelled CMD; a generic line when the table has none. |
+| `dot_ui_command_banner` | dot\_ui\_command\_banner `<section>` [command] [args...] — print the logo and what the command does; nothing with --json. |
 
 ### `lib/dot/theme-browsers.sh`
 
@@ -214,7 +221,7 @@ Generated reference for the shell SDK (`lib/dot/`), CLI JSON schemas (`schemas/c
 
 | Function | Summary |
 | --- | --- |
-| `theme_transaction_targets` | All files directly or indirectly owned by one theme operation. Existing |
+| `theme_transaction_targets` | All files directly or indirectly owned by one theme operation. |
 | `emit_theme_plan_json` | the plan as the versioned JSON contract. |
 | `emit_theme_plan_human` | the plan as a short report. |
 
@@ -230,81 +237,81 @@ Generated reference for the shell SDK (`lib/dot/`), CLI JSON schemas (`schemas/c
 
 | Function | Summary |
 | --- | --- |
-| `theme_data_value` | Read a key from chezmoi.toml's [data] section, then fall back to the |
+| `theme_data_value` | Read a key from chezmoi.toml's [data] section, then fall back to the repository defaults. |
 | `current_theme` | the active theme's name. |
 | `current_theme_family` | the active theme's family, else its name without -dark or -light. |
 | `current_theme_mode` | auto, dark or light: the stored preference, else the name's. |
-| `set_machine_data_value` | Atomically set a quoted key in chezmoi.toml's [data] table, creating the |
-| `write_theme` | write\_theme `<theme>` [auto\|manual]: store it as this machine's choice. The |
-| `theme_app_value` | Extract a value from [themes.`<name>`.app] section in themes.toml |
-| `theme_value` | Extract a top-level value from [themes.`<name>`] section in themes.toml |
+| `set_machine_data_value` | Atomically set a quoted key in chezmoi.toml's [data] table, creating the table when needed. |
+| `write_theme` | write\_theme `<theme>` [auto\|manual]: store it as this machine's choice. |
+| `theme_app_value` | Extract a value from [themes.`<name>`.app] section in themes.toml Usage: theme\_app\_value `<theme>` `<key>` |
+| `theme_value` | Extract a top-level value from [themes.`<name>`] section in themes.toml Usage: theme\_value `<theme>` `<key>` |
 
 ### `lib/dot/theme-terminals.sh`
 
 | Function | Summary |
 | --- | --- |
 | `reload_ghostty` | reload Ghostty over DBus, else with SIGUSR2. |
-| `reload_kitty` | Without this a theme change leaves running kitty windows on the old palette |
+| `reload_kitty` | Without this a theme change leaves running kitty windows on the old palette until they are restarted. |
 | `reload_tmux` | source tmux's config and redraw every client. |
 
 ### `lib/dot/theme-transaction.sh`
 
 | Function | Summary |
 | --- | --- |
-| `emit_theme_plan` | emit\_theme\_plan `<json?>` `<target>` `<preference>` `<operation id>` |
+| `emit_theme_plan` | emit\_theme\_plan `<json?>` `<target>` `<preference>` `<operation id>` Prints the pure --plan report through dot-theme-sync's JSON or human emitter. |
 
 ### `lib/dot/ui-steps.sh`
 
 | Function | Summary |
 | --- | --- |
-| `ui_steps_begin` | — |
+| `ui_steps_begin` | ui\_steps\_begin `<title>` [subtitle] — start a list of steps; ui\_step fills it. |
 | `ui_step` | ui\_step `<id>` `<label>` `<state>` [detail]   state: run\|ok\|skip\|fail\|warn\|na |
-| `ui_step_progress` | — |
+| `ui_step_progress` | ui\_step\_progress `<current>` `<total>` — move the progress bar; only dot-ui has one. |
 | `ui_step_wait` | Indeterminate wait line (spinner + label) — rich mode only. |
-| `ui_steps_end` | — |
+| `ui_steps_end` | ui\_steps\_end [summary] — close the list with the summary. |
 
 ### `lib/dot/ui-table.sh`
 
 | Function | Summary |
 | --- | --- |
-| `ui_table_header` | — |
-| `ui_table_row` | — |
-| `ui_table_sep` | — |
-| `ui_table_begin` | — |
-| `ui_table_add` | — |
-| `ui_table_end` | — |
+| `ui_table_header` | ui\_table\_header `<title...>` — print the titles now and set the column widths from them. |
+| `ui_table_row` | ui\_table\_row `<cell...>` — print one row at the widths ui\_table\_header set. |
+| `ui_table_sep` | print a line as wide as the columns. |
+| `ui_table_begin` | ui\_table\_begin `<title...>` — start a table that is drawn as a whole by ui\_table\_end. |
+| `ui_table_add` | ui\_table\_add `<cell...>` — add a row to it; 1 when no table was started. |
+| `ui_table_end` | draw the table with dot-ui, gum or plain text, whichever is there. |
 
 ### `lib/dot/ui.sh`
 
 | Function | Summary |
 | --- | --- |
 | `ui_init` | Initialisation (called once, guard-protected) |
-| `ui_header` | — |
-| `ui_section` | — |
-| `ui_status` | — |
-| `ui_ok` | — |
-| `ui_warn` | — |
-| `ui_err` | Errors are diagnostics, so they go to stderr (ADR-020 N14: results on |
-| `ui_fail` | A failed row of a report or step list is a result, not a diagnostic: it |
-| `ui_info` | — |
-| `ui_meta` | — |
-| `ui_cmd` | — |
-| `ui_bullet` | — |
-| `ui_kv` | — |
-| `ui_key_value` | — |
-| `ui_clear_line` | — |
-| `ui_hide_cursor` | — |
-| `ui_show_cursor` | — |
-| `ui_spinner_start` | — |
-| `ui_spinner_stop` | — |
-| `ui_progress` | — |
-| `ui_run_cmd` | — |
+| `ui_header` | ui\_header `<text>` — print a main heading. |
+| `ui_section` | ui\_section `<text>` — print a heading one level below ui\_header. |
+| `ui_status` | ui\_status `<symbol>` `<word>` `<label>` [detail] [colour] [width] — print one status line; the word replaces the symbol with DOTFILES\_ACCESSIBILITY=1. |
+| `ui_ok` | ui\_ok `<label>` [detail] — print a line that says it went well. |
+| `ui_warn` | ui\_warn `<label>` [detail] — print a warning line. |
+| `ui_err` | Errors are diagnostics, so they go to stderr (ADR-020 N14: results on stdout, logs on stderr), coloured only when stderr is a terminal. |
+| `ui_fail` | A failed row of a report or step list is a result, not a diagnostic: it stays on stdout with the rows around it, so `dot doctor >file` or `\| grep ✗` still sees every failure and its summary line. |
+| `ui_info` | ui\_info `<label>` [detail] — print a line of plain information. |
+| `ui_meta` | ui\_meta `<label>` [detail] — ui\_info with a narrow label column. |
+| `ui_cmd` | ui\_cmd `<command>` `<description>` [width] — print one line of a command list. |
+| `ui_bullet` | ui\_bullet `<text>` — print one bullet point. |
+| `ui_kv` | ui\_kv `<key>` `<value>` [width] — print a key and its value in columns. |
+| `ui_key_value` | ui\_key\_value `<key>` `<value>` [width] — another name for ui\_kv. |
+| `ui_clear_line` | clear the current line and return to its start. |
+| `ui_hide_cursor` | hide the cursor; on a terminal only. |
+| `ui_show_cursor` | show the cursor again; on a terminal only. |
+| `ui_spinner_start` | ui\_spinner\_start [label] — start a spinner in the background; without a terminal, print the label once. |
+| `ui_spinner_stop` | stop it, clear its line and show the cursor. |
+| `ui_progress` | ui\_progress `<current>` `<total>` [width] — print a progress bar, WIDTH characters wide (20). |
+| `ui_run_cmd` | ui\_run\_cmd `<label>` `<completed>` `<total>` `<command...>` — run the command with its output hidden behind a progress line. |
 | `ui_pick` | Interactive picker — themed dot-ui list with fzf/gum/plain fallback |
-| `ui_confirm` | — |
-| `ui_toast` | — |
-| `ui_logo_dot` | — |
-| `ui_product_banner` | — |
-| `ui_dot_banner` | — |
+| `ui_confirm` | ui\_confirm `<question>` [y\|n] — ask yes or no; the default (y) answers where nobody can. |
+| `ui_toast` | ui\_toast `<level>` `<text>` — print the text as success, error, warn or info. |
+| `ui_logo_dot` | ui\_logo\_dot [title] — print the logo, with the title below it. |
+| `ui_product_banner` | ui\_product\_banner [title] — print the logo once per command; not with DOTFILES\_SHOW\_LOGO=0. |
+| `ui_dot_banner` | ui\_dot\_banner [section] — ui\_product\_banner with "Dot • section" as its title. |
 
 ### `lib/dot/utils.sh`
 
@@ -314,8 +321,16 @@ Generated reference for the shell SDK (`lib/dot/`), CLI JSON schemas (`schemas/c
 | `check_cmd` | Test whether a command is invocable. |
 | `validate_xdg_path` | validate\_xdg\_path `<var_name>` `<path>` — Warn and return 1 if path is not absolute. |
 | `is_help_flag` | True (rc=0) iff any arg is --help or -h. |
-| `dot_show_help` | Print the canonical help for a subcommand and |
-| `handle_help_flag` | Convenience wrapper for the common case: |
+| `dot_show_help` | Print the canonical help for a subcommand and return 0. |
+| `handle_help_flag` | Convenience wrapper for the common case: if `--help`/`-h` in "$@", print help and return 0 to caller. |
+
+### `lib/dot/verified-download.sh`
+
+| Function | Summary |
+| --- | --- |
+| `download_verified_script` | download\_verified\_script `<url>` `<destination>` [max\_bytes] [user\_agent]: Download an installer whose SHA-256 is pinned in security/remote-installers.sha256. |
+| `download_verified_asset` | download\_verified\_asset `<url>` `<checksum_url>` `<asset_name>` `<destination>` [max\_bytes]: Download a release asset and check it against the release's checksum list. |
+| `download_verified_sigstore_asset` | download\_verified\_sigstore\_asset `<url>` `<bundle_url>` `<destination>` [id\_regexp] [max\_bytes]: Download an asset and verify its Sigstore bundle with cosign fail-closed, pinned to sebastienrousseau/* GitHub Actions OIDC identity. |
 
 ## CLI JSON Schemas (`schemas/cli/`)
 

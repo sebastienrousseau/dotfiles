@@ -40,6 +40,7 @@ _DOT_GEN_CHEZMOI=(chezmoi)
 DOT_GEN_SAFETY=""
 DOT_GEN_KEPT=()
 
+# dot_gen_root — print the folder that holds the generations (the backups an apply makes).
 dot_gen_root() {
   printf '%s/dotfiles/backups\n' "${XDG_DATA_HOME:-$HOME/.local/share}"
 }
