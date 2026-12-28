@@ -61,29 +61,19 @@ declare -a RESULTS=()
 ui_init
 use_ui="$UI_ENABLED"
 
-header() {
-  local text="$1"
+# _health_title <ui-function> <plain-line> <text>
+_health_title() {
   if $JSON_OUTPUT; then
     return
   fi
   if [[ "$use_ui" = "1" ]]; then
-    ui_header "$text"
+    "$1" "$3"
   else
-    printf '%b\n' "${CYAN}${text}${NC}"
+    printf '%b\n' "$2"
   fi
 }
-
-section() {
-  local text="$1"
-  if $JSON_OUTPUT; then
-    return
-  fi
-  if [[ "$use_ui" = "1" ]]; then
-    ui_section "$text"
-  else
-    printf '%b\n' "\n${BLUE}▸ $text${NC}"
-  fi
-}
+header() { _health_title ui_header "${CYAN}$1${NC}" "$1"; }
+section() { _health_title ui_section "\n${BLUE}▸ $1${NC}" "$1"; }
 
 # _health_plain <color> <glyph> <label> <name> <message>: one plain-text
 # warning/failure row.
@@ -134,6 +124,18 @@ check() {
   fi
 }
 
+# check_that <name> <status-otherwise> <message-otherwise> <command>...:
+# pass when the command succeeds. Its output is not shown.
+check_that() {
+  local name="$1" status="$2" message="$3"
+  shift 3
+  if "$@" >/dev/null 2>&1; then
+    check "$name" "pass"
+  else
+    check "$name" "$status" "$message"
+  fi
+}
+
 print_header() {
   if ! $JSON_OUTPUT; then
     echo ""
@@ -169,11 +171,7 @@ check_dotfiles_core() {
 
   if has_command git; then
     check "Git installed" "pass"
-    if git config user.email >/dev/null 2>&1; then
-      check "Git user configured" "pass"
-    else
-      check "Git user configured" "warn" "Email not set"
-    fi
+    check_that "Git user configured" "warn" "Email not set" git config user.email
   else
     check "Git installed" "fail"
   fi
@@ -207,11 +205,7 @@ check_shell_env() {
     check "Zinit plugin manager" "pass" "Not required for $default_shell"
   fi
 
-  if has_command starship; then
-    check "Starship prompt" "pass"
-  else
-    check "Starship prompt" "warn" "Not installed"
-  fi
+  check_that "Starship prompt" "warn" "Not installed" has_command starship
 }
 
 check_dev_tools() {
@@ -250,17 +244,9 @@ check_dev_tools() {
     check "Python" "warn" "Not installed"
   fi
 
-  if has_command rustc; then
-    check "Rust toolchain" "pass"
-  else
-    check "Rust toolchain" "warn" "Not installed"
-  fi
+  check_that "Rust toolchain" "warn" "Not installed" has_command rustc
 
-  if has_command go; then
-    check "Go" "pass"
-  else
-    check "Go" "warn" "Not installed"
-  fi
+  check_that "Go" "warn" "Not installed" has_command go
 }
 
 check_cli_tools() {
@@ -270,26 +256,19 @@ check_cli_tools() {
   for tool in "${tools[@]}"; do
     local name="${tool%%:*}"
     local cmd="${tool##*:}"
-    if has_command "$cmd"; then
-      check "$name" "pass"
-    else
-      check "$name" "warn" "Not installed"
-    fi
+    check_that "$name" "warn" "Not installed" has_command "$cmd"
   done
 }
 
 check_editors() {
   check_section "Editors"
 
-  if has_command nvim; then
-    check "Neovim" "pass"
-    if [[ -d "${XDG_DATA_HOME:-$HOME/.local/share}/nvim/lazy" ]]; then
-      check "Neovim plugins (lazy.nvim)" "pass"
-    else
-      check "Neovim plugins" "warn" "Lazy.nvim not found"
-    fi
+  check_that "Neovim" "warn" "Not installed" has_command nvim
+  has_command nvim || return 0
+  if [[ -d "${XDG_DATA_HOME:-$HOME/.local/share}/nvim/lazy" ]]; then
+    check "Neovim plugins (lazy.nvim)" "pass"
   else
-    check "Neovim" "warn" "Not installed"
+    check "Neovim plugins" "warn" "Lazy.nvim not found"
   fi
 }
 
@@ -315,29 +294,18 @@ check_terminal() {
     check "Ghostty terminal" "warn" "Not installed"
   fi
 
-  if _health_nerd_font; then
-    check "Nerd Font available" "pass"
-  else
-    check "Nerd Font available" "warn" "Not installed"
-  fi
+  check_that "Nerd Font available" "warn" "Not installed" _health_nerd_font
 }
 
 _health_check_age() {
   local age_identity="${HOME}/.config/chezmoi/key.txt" configured_identity=""
-  if ! has_command age; then
-    check "Age encryption" "warn" "Not installed"
-    return 0
-  fi
-  check "Age encryption" "pass"
+  check_that "Age encryption" "warn" "Not installed" has_command age
+  has_command age || return 0
   if has_command chezmoi && has_command jq; then
     configured_identity=$(chezmoi dump-config --format=json 2>/dev/null | jq -r '.age.identity // empty' 2>/dev/null || true)
     [[ -z "$configured_identity" ]] || age_identity="${configured_identity/#\~/$HOME}"
   fi
-  if [[ -f "$age_identity" ]]; then
-    check "Age key configured" "pass"
-  else
-    check "Age key configured" "warn" "Key not found"
-  fi
+  check_that "Age key configured" "warn" "Key not found" test -f "$age_identity"
 }
 
 # Fills the caller's ssh_keys: the conventional names, then every private
@@ -590,12 +558,9 @@ _health_score_bar() {
       "$empty_bar" \
       "$score"
   else
-    printf "  Health Score: ["
-    printf '%s' "$(_health_band "$score" "${GREEN}" "${YELLOW}" "${RED}")"
-    printf '%s' "$filled_bar"
-    printf '%s' "${NC}"
-    printf '%s' "$empty_bar"
-    printf "] %s%%\n\n" "${score}"
+    printf "  Health Score: [%s%s%s%s] %s%%\n\n" \
+      "$(_health_band "$score" "${GREEN}" "${YELLOW}" "${RED}")" \
+      "$filled_bar" "${NC}" "$empty_bar" "$score"
   fi
 }
 
