@@ -103,10 +103,8 @@ says "" "on Linux it says nothing"
 new_case Darwin
 provision "$MAS"
 says "mas not installed; skipping Mac App Store apps." "no mas"
-stub mas 'case "$1" in account) exit 1 ;; *) echo "$*" >>"$CALLS" ;; esac'
-provision "$MAS"
-says "mas not signed in; run 'mas signin <apple-id>' and re-apply." "not signed in"
-stub mas 'case "$1" in account) ;; *) echo "$*" >>"$CALLS"; exit 1 ;; esac'
+# mas 5 has no account command, and no way to ask who is signed in.
+stub mas 'case "$1" in install) echo "$*" >>"$CALLS"; [[ "$2" != 111 ]] ;; *) echo "Error: Unexpected argument" >&2; exit 64 ;; esac'
 provision "$MAS"
 says "No MAS app list found at $H/.config/mas/masapps.txt." "no list"
 printf '# none\n\n' | list mas/masapps.txt
@@ -118,6 +116,8 @@ printf 'One 111\nTwo 222\n' | list mas/masapps.txt
 provision "$MAS"
 assert_equals "0" "$RC" "one app that cannot be installed does not fail the run"
 assert_equals "install 111|install 222" "$(paste -sd'|' - <"$CALLS")" "and the next is tried"
+assert_contains "Not installed: One 111 (is an Apple Account signed in to the App Store?)" "$OUT" "the one that failed is named"
+assert_not_contains "Not installed: Two" "$OUT" "the other is not"
 
 # ── default applications ────────────────────────────────────────────────
 DUTI=run_onchange_40-darwin-default-apps.sh
