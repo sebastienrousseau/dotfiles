@@ -106,7 +106,7 @@ apilatency_parse_arguments() {
   fi
 
   # Validate count
-  if ! [[ "$count" =~ ^[0-9]+$ ]]; then
+  if ! [[ "$count" =~ ^[1-9][0-9]*$ ]]; then
     printf '%b\n' "\e[31m[ERROR]\e[0m COUNT must be a positive integer."
     return 1
   fi
