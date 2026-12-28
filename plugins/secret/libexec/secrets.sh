@@ -205,10 +205,10 @@ _env_print_posix() {
 }
 
 _env_print_fish() {
-  local i esc
+  local i esc quote="'"
   for i in "${!keys[@]}"; do
     esc="${values[$i]//\\/\\\\}"
-    esc="${esc//\'/\\\'}" # fish single-quote escaping
+    esc="${esc//$quote/\\$quote}" # a literal \' here comes out as \\' in bash 3.2
     printf "set -gx %s '%s'\n" "${keys[$i]}" "$esc"
   done
 }
