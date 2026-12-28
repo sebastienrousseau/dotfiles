@@ -107,7 +107,7 @@ local = "bash tools/ci/bench-devcontainer.sh"
 
 [workflows."doc-drift.yml"]
 local = "make check-drift (with jsonschema installed)"
-jobs.readme-template = "python3 tools/ci/check-readme-template.py --enforce && python3 tools/docs/gen_ecosystem.py --check && python3 tools/docs/gen_ci_gates.py --check && python3 tools/docs/gen_windows_parity.py --check && python3 tools/docs/gen_error_reference.py --check && python3 tools/ci/check-implementation-plan.py"
+jobs.readme-template = "python3 tools/ci/check-readme-template.py --enforce && python3 tools/docs/gen_ecosystem.py --check && python3 tools/docs/gen_ci_gates.py --check && python3 tools/docs/gen_windows_parity.py --check && python3 tools/docs/gen_error_reference.py --check && python3 tools/ci/check-llms-txt.py && python3 tools/ci/check-implementation-plan.py"
 jobs.version-consistency = "bash scripts/verify-release-versions && python3 tools/ci/check-readme-toolchain.py"
 
 [workflows."docs-link-check.yml"]
