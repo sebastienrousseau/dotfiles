@@ -1,129 +1,69 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: Apache-2.0 OR MIT
 # Copyright (c) 2015-2026 Sebastien Rousseau
-# shellcheck disable=SC1090,SC1091,SC2034
-#
-# Regression for: egress-block rollout after doc-drift validation.
-# Keep low-risk local verification workflows in block mode once their
-# network shape is known.
+# shellcheck disable=SC1091
+# The workflows whose network needs are known let their jobs reach those
+# hosts and no others.
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="${REPO_ROOT:-$(cd "$SCRIPT_DIR/../../.." && pwd)}"
 source "$SCRIPT_DIR/../../framework/assertions.sh"
+source "$SCRIPT_DIR/../../framework/config_query.sh"
 
-# The harden-runner pin is derived from the workflows, never hardcoded here.
-#
-# The properties worth protecting are that harden-runner is pinned to a full
-# commit SHA rather than a floating tag, and that every block-mode workflow
-# agrees on the same one. Naming a specific SHA in this file protected
-# neither: it only asserted "still on the release I was written against", so
-# every harden-runner bump broke this test until someone edited it by hand.
-# That is exactly what stalled the v2.20.1 -> v2.21.0 bump for two days.
-harden_runner_refs() {
-  grep -oE 'step-security/harden-runner@[^[:space:]]+' "$1" | sed 's|.*@||' | sort -u
+# hardened FILE EXPRESSION: over `s`, each harden-runner step of a workflow,
+# with `hosts`, the endpoints it allows.
+hardened() {
+  config_query "$REPO_ROOT/.github/workflows/$1" \
+    "[(lambda hosts: ${2})(s['with'].get('allowed-endpoints', '').split()) for s in steps() if s.get('uses', '').startswith('step-security/harden-runner@')]"
 }
-CHECKOUT_ENDPOINTS=(
-  "github.com:443"
-  "api.github.com:443"
-  "codeload.github.com:443"
-  "objects.githubusercontent.com:443"
-  "release-assets.githubusercontent.com:443"
-)
-BLOCKED_WORKFLOWS=(
-  ".github/workflows/dco.yml"
-  ".github/workflows/doc-drift.yml"
-  ".github/workflows/release-distribute-aur.yml"
-  ".github/workflows/release-distribute-homebrew.yml"
-  ".github/workflows/release-distribute-scoop.yml"
-  ".github/workflows/reusable-security-baseline.yml"
-  ".github/workflows/sync-versions.yml"
-  ".github/workflows/verify-tag-signature.yml"
-)
-CHECKOUT_WORKFLOWS=(
-  ".github/workflows/dco.yml"
-  ".github/workflows/doc-drift.yml"
-  ".github/workflows/reusable-security-baseline.yml"
-  ".github/workflows/verify-tag-signature.yml"
-)
-
-ALL_PINS=""
-
-test_start "egress_block_workflows_use_pinned_harden_runner"
-for rel in "${BLOCKED_WORKFLOWS[@]}"; do
-  refs="$(harden_runner_refs "$REPO_ROOT/$rel")"
-  assert_not_empty "$refs" "$rel references harden-runner"
-  while IFS= read -r ref; do
-    [[ -n "$ref" ]] || continue
-    ALL_PINS="$ALL_PINS$ref
-"
-    if printf '%s' "$ref" | grep -qE '^[0-9a-f]{40}$'; then
-      ((TESTS_PASSED++)) || true
-      printf '%b\n' "  ${GREEN}✓${NC} $CURRENT_TEST: $rel pins harden-runner to a full commit SHA"
-    else
-      ((TESTS_FAILED++)) || true
-      printf '%b\n' "  ${RED}✗${NC} $CURRENT_TEST: $rel pins harden-runner to '$ref', which is not a 40-character commit SHA"
-    fi
-  done <<EOF
-$refs
-EOF
-done
-
-# A per-file SHA check alone would pass if two workflows pinned different
-# releases, which is the state a partial bump leaves behind.
-test_start "egress_block_workflows_agree_on_one_harden_runner_pin"
-unique_pins="$(printf '%s' "$ALL_PINS" | grep -v '^$' | sort -u)"
-unique_count="$(printf '%s\n' "$unique_pins" | grep -c . || true)"
-assert_equals "1" "$unique_count" \
-  "all block-mode workflows pin the same harden-runner SHA (found: $(printf '%s' "$unique_pins" | tr '\n' ' '))"
-
-test_start "egress_block_workflows_do_not_use_audit_mode"
-for rel in "${BLOCKED_WORKFLOWS[@]}"; do
-  if grep -q 'egress-policy: audit' "$REPO_ROOT/$rel"; then
-    ((TESTS_FAILED++)) || true
-    printf '%b\n' "  ${RED}✗${NC} $CURRENT_TEST: $rel still uses audit mode"
-  else
-    ((TESTS_PASSED++)) || true
-    printf '%b\n' "  ${GREEN}✓${NC} $CURRENT_TEST: $rel has no audit-mode egress policy"
-  fi
-done
-
-test_start "egress_block_workflows_block_each_harden_step"
-for rel in "${BLOCKED_WORKFLOWS[@]}"; do
-  workflow="$REPO_ROOT/$rel"
-  harden_steps="$(grep -c 'step-security/harden-runner@' "$workflow" || true)"
-  block_policies="$(grep -c 'egress-policy: block' "$workflow" || true)"
-  assert_equals "$harden_steps" "$block_policies" "$rel blocks every harden-runner step"
-done
-
-test_start "egress_block_checkout_workflows_keep_github_allowlist"
-for rel in "${CHECKOUT_WORKFLOWS[@]}"; do
-  for endpoint in "${CHECKOUT_ENDPOINTS[@]}"; do
-    assert_file_contains "$REPO_ROOT/$rel" "$endpoint" "$rel allows $endpoint"
+# allows FILE HOST...: every such step of it allows every host.
+allows() {
+  local file="$1" host
+  shift
+  for host in "$@"; do
+    assert_equals "true" "$(hardened "$file" "'$host' in hosts" | sort -u)" "$file allows $host in every job"
   done
+}
+
+BLOCKED=(dco doc-drift release-distribute-aur release-distribute-homebrew
+  release-distribute-scoop reusable-security-baseline sync-versions verify-tag-signature)
+
+test_start "egress_every_job_starts_hardened"
+for name in "${BLOCKED[@]}"; do
+  assert_equals "true" "$(config_query "$REPO_ROOT/.github/workflows/$name.yml" \
+    'sorted({j["steps"][0].get("uses", "").startswith("step-security/harden-runner@") for j in d["jobs"].values() if "steps" in j})')" "$name"
+done
+
+test_start "egress_is_blocked_but_for_named_hosts"
+for name in "${BLOCKED[@]}"; do
+  assert_equals "block" "$(hardened "$name.yml" "s['with']['egress-policy']" | sort -u)" "$name blocks in every job"
+  assert_equals "" "$(hardened "$name.yml" "[h for h in hosts if not re.fullmatch(r'[a-z0-9.-]*[a-z][a-z0-9.-]*:[0-9]+', h)]" | tr -d '\n')" \
+    "$name names each host: no wildcard, no address range"
+done
+
+# A bump that reaches only some of them leaves two pins behind.
+test_start "egress_workflows_agree_on_one_harden_runner_pin"
+pins="$(for name in "${BLOCKED[@]}"; do hardened "$name.yml" "s['uses'].split('@')[1].split()[0]"; done | sort -u)"
+assert_equals "$pins" "$(grep -E '^[0-9a-f]{40}$' <<<"$pins")" "a full commit"
+assert_equals "1" "$(grep -c . <<<"$pins")" "and the same one"
+
+test_start "egress_checkout_workflows_reach_github"
+for name in dco doc-drift reusable-security-baseline verify-tag-signature; do
+  allows "$name.yml" github.com:443 api.github.com:443 codeload.github.com:443 \
+    objects.githubusercontent.com:443 release-assets.githubusercontent.com:443
 done
 
 # install-tools.sh fetches ripgrep with apt, which the runner's mirror list
 # sends to security.ubuntu.com, and falls back to a pinned GitHub release,
 # which redirects to release-assets. Blocking either let the install hang
 # until the job timeout cancelled Verify Version Sync on #1439.
-test_start "egress_block_install_tools_workflows_allow_apt_and_release_fallback"
-rel=".github/workflows/sync-versions.yml"
-steps="$(grep -c 'step-security/harden-runner@' "$REPO_ROOT/$rel" || true)"
-for endpoint in security.ubuntu.com:80 security.ubuntu.com:443 \
-  objects.githubusercontent.com:443 release-assets.githubusercontent.com:443; do
-  assert_equals "$steps" "$(grep -c "^ *$endpoint\$" "$REPO_ROOT/$rel" || true)" \
-    "$rel allows $endpoint in every harden-runner step"
-done
+test_start "egress_install_tools_reaches_apt_and_the_release_fallback"
+allows sync-versions.yml security.ubuntu.com:80 security.ubuntu.com:443 \
+  objects.githubusercontent.com:443 release-assets.githubusercontent.com:443
 
-test_start "egress_block_rollout_avoids_wildcards"
-for rel in "${BLOCKED_WORKFLOWS[@]}"; do
-  if grep -Eq '(^|[[:space:]])(\*|0\.0\.0\.0/0|::/0)([[:space:]]|$)' "$REPO_ROOT/$rel"; then
-    ((TESTS_FAILED++)) || true
-    printf '%b\n' "  ${RED}✗${NC} $CURRENT_TEST: $rel contains wildcard egress"
-  else
-    ((TESTS_PASSED++)) || true
-    printf '%b\n' "  ${GREEN}✓${NC} $CURRENT_TEST: $rel has no wildcard egress"
-  fi
-done
+# A check added to another's job would share its network and its verdict.
+test_start "doc_drift_has_a_job_for_each_check"
+assert_equals "5" "$(hardened doc-drift.yml "1" | grep -c 1)" \
+  "command index, versions, man page, completions and README"
 
-echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"
+print_summary
