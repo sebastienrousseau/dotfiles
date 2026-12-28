@@ -68,7 +68,7 @@ if [[ "$1" == "clone" ]]; then
   dest="${*: -1}"
   mkdir -p "$dest/.git" "$dest/defaults" "$dest/install/provision" "$dest/install/lib" "$dest/lib/dot"
   cp "$PROVISION_SRC/install/lib/provision.sh" "$dest/install/lib/"
-  cp "$PROVISION_SRC/lib/dot/provision-state.sh" "$dest/lib/dot/"
+  cp "$PROVISION_SRC/lib/dot/provision-state.sh" "$PROVISION_SRC/lib/dot/lock.sh" "$dest/lib/dot/"
   printf "profile = \"default\"\n" >"$dest/defaults/.chezmoidata.toml"
   printf "#!/usr/bin/env bash\necho ran >>\"\$HOME/provisioned\"\n" \
     >"$dest/install/provision/run_onchange_10-mark.sh"

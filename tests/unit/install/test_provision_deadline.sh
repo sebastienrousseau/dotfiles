@@ -130,6 +130,27 @@ assert_contains "end of the first" "$OUT" "it shows what the first one prints"
 assert_equals "run_onchange_10-linux-packages run_onchange_30-new" "$(paste -sd' ' "$RUNS")" \
   "then runs what is new since"
 
+test_start "two_setups_started_together_run_nothing_twice"
+fresh
+script run_onchange_10-linux-packages.sh 'echo "start" >>"'"$WORK"'/order"; sleep 1; echo "end" >>"'"$WORK"'/order"'
+for _ in 1 2 3; do
+  (provision 20 && echo "$RC" >>"$WORK/codes") &
+done
+wait
+assert_equals "0 0 0" "$(paste -sd' ' "$WORK/codes")" "none takes another's start for its own failure"
+assert_equals "start end" "$(paste -sd' ' "$WORK/order")" "one runs it, the others follow and find it done"
+assert_file_not_exists "$STATE/claim" "and none leaves its claim"
+ln -s "$$" "$STATE/claim"
+script run_onchange_30-new.sh 'exit 0'
+provision 1
+assert_equals "0:start" "$RC:$(head -n 1 "$WORK/order")" "one that is still starting holds nobody past the deadline"
+assert_contains "Another setup is starting" "$OUT" "and is named"
+assert_equals "1" "$(grep -c . "$RUNS")" "nothing ran beside it"
+rm -f "$STATE/claim"
+bash -c 'ln -s "$$" "$1"' _ "$STATE/claim"
+provision 5
+assert_equals "run_onchange_30-new" "$(tail -n 1 "$RUNS")" "one that died while starting holds nobody"
+
 test_start "zero_waits_for_everything"
 fresh
 script run_onchange_10-linux-packages.sh 'sleep 2; echo waited'
