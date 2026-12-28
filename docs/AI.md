@@ -369,6 +369,25 @@ What it does not do:
 dot agent export >ai-bom.json
 ```
 
+## Risks and controls
+
+The [OWASP Top 10 for Agentic Applications 2026](https://genai.owasp.org/resource/owasp-top-10-for-agentic-applications-for-2026/), what `dot` does about each, and the test that shows it. The [policy](#enforced-policy) and the [sandbox](#sandbox) are off until you turn them on, so a row that rests on them is empty before that.
+
+| Risk | Control | Not covered | Shown by |
+| --- | --- | --- | --- |
+| ASI01 Agent Goal Hijack | Limits what a hijacked agent can do: policy and sandbox. Hidden text in an MCP server's tool descriptions is reported (`dot mcp check --tools`) | Nothing recognises an injected instruction in a file or a page | [sandbox](../tests/unit/dot-cli/test_agent_sandbox.sh), [tool descriptions](../tests/unit/diagnostics/test_mcp_tools.sh) |
+| ASI02 Tool Misuse and Exploitation | The policy allows tools, paths, hosts and commands for each mode; the system guard always refuses changes to system directories | A script the agent writes and then runs is not looked into | [hook](../tests/unit/dot-cli/test_dot_cli_hook_check.sh), [rules](../defaults/dot_local/share/dot-policy/eval_test.go), [system guard](../defaults/dot_local/share/dot-policy/system_test.go) |
+| ASI03 Identity and Privilege Abuse | The sandbox hides credential stores and drops variables that look like secrets; delegation cannot reach a mode the role may not use | An agent acts as you, and can read its own sign-in | [sandbox](../tests/unit/dot-cli/test_agent_sandbox.sh), [delegation](../tests/unit/dot-cli/test_dot_agent_delegation.sh) |
+| ASI04 Agentic Supply Chain Vulnerabilities | Installers checked against a pinned digest; MCP servers locked by version and digest, their tools compared with the approved ones; a bill of materials | What a skill or a plugin you add tells the agent to do | [installers](../tests/unit/dot-cli/test_lib_installer_digest.sh), [lock](../tests/unit/diagnostics/test_mcp_doctor_lock.sh), [tools](../tests/unit/diagnostics/test_mcp_tools.sh), [export](../tests/unit/dot-cli/test_agent_export.sh) |
+| ASI05 Unexpected Code Execution | In the sandbox, code writes only to the workspace and cannot reach other programs | What it leaves in the workspace and you run later, outside | [sandbox](../tests/unit/dot-cli/test_agent_sandbox.sh) |
+| ASI06 Memory and Context Poisoning | In the sandbox an agent cannot change its settings, instructions or skills; `dot agent skill check` finds a copy that differs | The memory and transcripts an agent keeps in its own folder | [sandbox](../tests/unit/dot-cli/test_agent_sandbox.sh), [skills](../tests/unit/dot-cli/test_agent_skill.sh) |
+| ASI07 Insecure Inter-Agent Communication | Not covered | Agents pass each other files and command output, and nothing proves who wrote them | none |
+| ASI08 Cascading Failures | Budgets block the next prompt when they are spent; `dot agent suspend --all` stops every agent at once | A wrong result that one agent hands to the next | [budgets](../defaults/dot_local/share/dot-policy/budget_test.go), [suspend](../tests/unit/dot-cli/test_agent_suspend.sh) |
+| ASI09 Human-Agent Trust Exploitation | Not covered | Nothing checks what an agent tells you: read the diff, not its summary | none |
+| ASI10 Rogue Agents | `dot ai status` shows every session, `dot ai inventory show` an agent off its pin, and `dot agent suspend` stops it and keeps the evidence | Nothing detects that an agent has gone wrong | [sessions](../tests/unit/dot-cli/test_dot_cli_hook.sh), [inventory](../tests/unit/dot-cli/test_ai_inventory.sh), [suspend](../tests/unit/dot-cli/test_agent_suspend.sh) |
+
+`tests/unit/docs/test_agentic_risk_table.sh` fails when a risk is missing, a control names no test, or a test named here is gone.
+
 ## What `dot ai` contacts
 
 `dot ai` sends no telemetry. By itself it contacts these hosts, and only for the command named:
