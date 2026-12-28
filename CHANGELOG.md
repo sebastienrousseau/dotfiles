@@ -30,6 +30,7 @@ This file documents all notable changes to this project. The format follows [Kee
 - macOS's bash 3.2 no longer prints a syntax error at every start.
 - The first prompt of a new bash is starship's, and direnv has loaded the directory's settings by then. Both used to start at the second prompt.
 - A setup no longer removes Homebrew's rustup while Homebrew is working, which could make every remaining formula fail, or before the new rustup is in place.
+- Antigravity installs again: its installer changed, and the new one is reviewed and pinned.
 - The mise command in the install guide follows each release.
 
 ### Removed
