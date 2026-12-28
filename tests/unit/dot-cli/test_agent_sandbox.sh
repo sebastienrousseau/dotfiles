@@ -297,6 +297,9 @@ dot agent policy show nobody
 assert_false "[[ '$RC' == 0 ]]" "an unknown agent"
 in_ws bash "$REPO_ROOT/lib/dot/agent-sandbox.sh" --workspace "$WS"
 assert_equals "2" "$RC" "no command"
+in_ws bash "$REPO_ROOT/lib/dot/agent-sandbox.sh" --workspace "$WORK/none" -- echo started
+assert_equals "1 " "$RC $(grep -x started <<<"$OUT")" "nor a workspace that is not there"
+assert_contains "no such directory: $WORK/none" "$OUT" "which is named"
 
 # ── macOS: the profile, read back by the rules sandbox-exec follows ──────
 test_start "macos_profile"

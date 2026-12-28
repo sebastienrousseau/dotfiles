@@ -232,19 +232,33 @@ resign '.node.node_id = "a\u001b[2Jb"'
 posture verify "$WORK/q.json"
 assert_not_contains $'\033[2J' "$OUT" "no control character reaches the terminal"
 
+test_start "the_key_can_be_the_public_key_itself"
+eval "$(ssh-agent -a "$WORK/agent" -s)" >/dev/null
+ssh-add -q "$WORK/laptop"
+gitcfg "key::$(cut -d' ' -f1,2 "$WORK/laptop.pub")"
+COV_ENV+=(SSH_AUTH_SOCK="$SSH_AUTH_SOCK")
+posture export --json --output "$WORK/agent.json"
+assert_equals "0" "$RC" "ssh-agent signs: $OUT"
+posture verify "$WORK/agent.json"
+assert_equals "0" "$RC" "and it verifies"
+ssh-agent -k >/dev/null
+
 test_start "export_refuses_without_an_ssh_key"
 printf '[user]\n\tname = x\n' >"$H/.gitconfig"
 posture export --output "$WORK/n.json"
 assert_equals "2" "$RC" "no key configured"
 assert_contains "signing key" "$OUT" "says so"
 assert_file_not_exists "$WORK/n.json" "writes nothing"
+gitcfg ""
+posture export
+assert_equals "2" "$RC" "SSH signing without a key"
 gitcfg "$WORK/gone"
 posture export --output "$WORK/n.json"
 assert_equals "2" "$RC" "a key that is not there"
 assert_file_not_exists "$WORK/n.json" "writes nothing"
 
 test_start "usage_errors"
-for a in "verify" "verify $WORK/p.json --max-age x" "verify $WORK/p.json --max-age x5" "verify $WORK/p.json extra" "show --bogus" "bogus" "export --output"; do
+for a in "verify" "verify $WORK/p.json --max-age x" "verify $WORK/p.json --max-age x5" "verify $WORK/p.json extra" "show --bogus" "bogus" "export --output" "export extra"; do
   posture $a
   assert_equals "64" "$RC" "posture $a"
 done

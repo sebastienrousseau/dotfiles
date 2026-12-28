@@ -140,6 +140,18 @@ assert_equals "0 v1" "$RC $(cat "$H/.bashrc")" "git-reset applies the older sour
 assert_equals "1" "$(generations _pre_git_reset)" "and saved the home first"
 in_home bash "$ROLLBACK" --force
 assert_equals "$BEFORE" "$(home_is)" "so a rollback gives it back"
+
+# A cp that fails, as on a full disk.
+test_start "nothing_is_applied_when_it_cannot_be_saved"
+printf '#!/bin/sh\necho "No space left on device" >&2\nexit 1\n' >"$WORK/bin/cp"
+chmod +x "${WORK:?}/bin/cp"
+# The branch the first reset kept is named after the second it ran in.
+g "$H/.local/share/chezmoi" for-each-ref --format='delete %(refname)' refs/heads/rollback-backup |
+  g "$H/.local/share/chezmoi" update-ref --stdin
+in_home bash "$ROLLBACK" git-reset --force
+assert_equals "1" "$RC" "git-reset fails"
+assert_contains "could not be saved" "$OUT" "and says why"
+assert_equals "$BEFORE" "$(home_is)" "the home is as it was"
 EXTRA=()
 
 test_start "dot_config_init_of_a_source_without_the_hook"
@@ -147,6 +159,10 @@ git -C "$H/.local/share/chezmoi" checkout -q -b main 2>/dev/null
 git clone -q "$H/.local/share/chezmoi" "$WORK/foreign"
 rm -rf "${H:?}/.local/share/chezmoi" "$H/.config/chezmoi" # chezmoi was never here
 EXTRA=(GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0="url.$WORK/foreign.insteadOf" GIT_CONFIG_VALUE_0=https://github.com/alice/dotfiles.git)
+in_home bash "$REPO_ROOT/plugins/config/libexec/init.sh" alice --yes
+assert_equals "1 $BEFORE" "$RC $(home_is)" "when the home cannot be saved, it applies nothing"
+assert_contains "nothing was applied" "$OUT" "and says so"
+rm -rf "${WORK:?}/bin/cp" "${H:?}/.local/share/chezmoi" "${H:?}/.config/chezmoi"
 in_home bash "$REPO_ROOT/plugins/config/libexec/init.sh" alice --yes
 EXTRA=()
 assert_equals "0 v1 1" "$RC $(cat "$H/.bashrc") $(generations _pre_init)" "it applies, and saved the home first"
