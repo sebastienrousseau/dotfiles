@@ -81,12 +81,13 @@ assert_contains "rustup component add rust-analyzer" "$(calls)" "then installs c
 
 test_start "the_installer_is_this_platforms_rustup_init"
 run
-assert_contains "https://static.rust-lang.org/rustup/dist/$(case "$(uname -s)-$(uname -m)" in
-  Linux-x86_64) echo x86_64-unknown-linux-gnu ;;
-  Linux-aarch64 | Linux-arm64) echo aarch64-unknown-linux-gnu ;;
-  Darwin-arm64) echo aarch64-apple-darwin ;;
-  Darwin-x86_64) echo x86_64-apple-darwin ;;
-esac)/rustup-init" "$(calls)" "the rustup-init binary for this OS and CPU"
+case "$(uname -s)-$(uname -m)" in
+  Linux-x86_64) target=x86_64-unknown-linux-gnu ;;
+  Linux-aarch64 | Linux-arm64) target=aarch64-unknown-linux-gnu ;;
+  Darwin-arm64) target=aarch64-apple-darwin ;;
+  Darwin-x86_64) target=x86_64-apple-darwin ;;
+esac
+assert_contains "https://static.rust-lang.org/rustup/dist/$target/rustup-init" "$(calls)" "the rustup-init binary for this OS and CPU"
 
 for platform in "Linux x86_64 x86_64-unknown-linux-gnu" "Linux aarch64 aarch64-unknown-linux-gnu" \
   "Darwin arm64 aarch64-apple-darwin" "Darwin x86_64 x86_64-apple-darwin"; do

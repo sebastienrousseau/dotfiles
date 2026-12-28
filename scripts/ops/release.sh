@@ -149,22 +149,29 @@ acquire_release_lock() {
   fi
 }
 
+# insert_before <start> <file> <text>: put text above the first line that
+# begins with start. sed's i command drops a last empty line on macOS.
+insert_before() {
+  local out
+  out="$(TEXT="$3" awk -v start="$1" \
+    '!done && index($0, start) == 1 { print ENVIRON["TEXT"]; done = 1 } { print }' "$2")"
+  printf '%s\n' "$out" >"$2"
+}
+
 _update_changelog() {
   local changelog="$1" current_version="$2" new_version="$3" today="$4"
   if [[ ! -f "$changelog" ]]; then
     log_warn "CHANGELOG.md not found, skipping"
     return 0
   fi
-  sed_in_place "/^## \[${current_version}\]/i\\
-## [${new_version}] - ${today}\\
-\\
-### Changed\\
-\\
-- Version bump to v${new_version}.\\
-" "$changelog"
-  sed_in_place "/^\[${current_version}\]:/i\\
-[${new_version}]: https://github.com/sebastienrousseau/dotfiles/compare/v${current_version}...v${new_version}
-" "$changelog"
+  insert_before "## [${current_version}]" "$changelog" "## [${new_version}] - ${today}
+
+### Changed
+
+- Version bump to v${new_version}.
+"
+  insert_before "[${current_version}]:" "$changelog" \
+    "[${new_version}]: https://github.com/sebastienrousseau/dotfiles/compare/v${current_version}...v${new_version}"
   log_success "Added [${new_version}] section to CHANGELOG.md"
 }
 

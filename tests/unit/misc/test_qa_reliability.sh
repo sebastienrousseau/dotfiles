@@ -80,6 +80,7 @@ _qa_run() {
 _qa_audit_repo() {
   local dir
   dir="$(_qa_fixture)"
+  mkdir -p "$dir/tests/unit/dot-cli"
   mkdir -p "$dir/scripts/qa" "$dir/tests/framework"
   fake_root_init "$REPO_ROOT" "$dir" "$dir.stubs"
   cat >"$dir/tests/framework/test_runner.sh" <<'EOF'

@@ -908,7 +908,7 @@ if [[ -n "$CHEZMOI_BIN" ]]; then
   assert_equals "0" "$(grep -cE '%A|%Y|%d' "$RENDER/tmux-dark.conf")" "no date anywhere"
   assert_equals "0" "$(grep -c 'client_width' "$RENDER/tmux-dark.conf")" \
     "no element depends on the window width, so half and full screen match"
-  assert_file_contains "$RENDER/tmux-dark.conf" $'#[fg=#{?client_prefix,#000000,#{@dot_session_text}},bg=#{?client_prefix,#ff2255,#{@dot_session_colour}},bold] #{?client_prefix,\uf11c PREFIX,#{?pane_in_mode,COPY,\uf489 #S}} ' \
+  assert_file_contains "$RENDER/tmux-dark.conf" $'#[fg=#{?client_prefix,#000000,#{@dot_session_text}},bg=#{?client_prefix,#ff2255,#{@dot_session_colour}},bold] #{?client_prefix,\xef\x84\x9c PREFIX,#{?pane_in_mode,COPY,\xef\x92\x89 #S}} ' \
     "the mode badge: session with the terminal icon, PREFIX (keyboard, alert colour) or COPY, named in text"
   assert_file_contains "$RENDER/tmux-dark.conf" 'set -g pane-active-border-style "fg=#000000,bg=#000000"' \
     "the active top-bar border blends into the black block, so the bar starts at the edge"

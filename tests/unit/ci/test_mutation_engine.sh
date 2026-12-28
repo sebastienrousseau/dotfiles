@@ -158,6 +158,19 @@ git -C "$d" add -A && git -C "$d" -c user.email=t@t -c user.name=t -c commit.gpg
 run_engine "$d" --min-score 100
 assert_equals "killed" "$(status_of "$d" 4)" "a sibling sourced by basename is judged by the parent's test"
 
+test_start "mutation_a_command_s_module_inherits_its_tests"
+# dot-theme-sync's way: a command of bin/, with no .sh to its name.
+mkdir -p "$d/bin"
+git -C "$d" mv scripts/main.sh bin/main
+for f in "$d"/tests/unit/test_*.sh "$d/bin/main"; do
+  sed 's|scripts/main.sh|bin/main|g; s|"$SCRIPT_DIR/check.sh"|"$SCRIPT_DIR/../scripts/check.sh"|' "$f" >"$d/new"
+  cat "$d/new" >"$f"
+done
+rm -f "${d:?}/new"
+git -C "$d" add -A && git -C "$d" -c user.email=t@t -c user.name=t -c commit.gpgsign=false commit -qm command
+mut "$d" --full scripts/check.sh
+assert_equals "killed" "$(status_of "$d" 4)" "the module of a command is judged by the command's test"
+
 test_start "mutation_changed_lines_only"
 d="$(fixture changed test_strong.sh)"
 sed -i.bak 's/^  return 0$/  return 0 # touched/' "$d/scripts/check.sh" && rm "$d/scripts/check.sh.bak"

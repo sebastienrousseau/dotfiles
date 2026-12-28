@@ -153,7 +153,8 @@ validate_config() {
   # Source and validate environment
   # shellcheck source=/dev/null
   # shellcheck disable=SC1091
-  if source "$ENV_LOCAL" 2>/dev/null; then
+  # Parsed first: a file that does not parse ends bash 3.2, not just `source`.
+  if bash -n "$ENV_LOCAL" 2>/dev/null && source "$ENV_LOCAL" 2>/dev/null; then
     log_success ".env.local loads successfully"
   else
     log_error ".env.local has syntax errors"

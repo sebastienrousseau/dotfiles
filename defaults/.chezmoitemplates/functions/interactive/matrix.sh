@@ -53,6 +53,21 @@ _matrix_parse() {
   done
 }
 
+# _matrix_background: the terminal's background as "1111/2222/3333"; nothing
+# when it does not say within a tenth of a second. dd waits for the answer:
+# bash 3.2 refuses `read -t 0.1`.
+_matrix_background() {
+  local modes answer
+  modes="$({ stty -g </dev/tty; } 2>/dev/null)" || return 0
+  stty -icanon -echo min 0 time 1 </dev/tty
+  printf '\e]11;?\e\\' >/dev/tty
+  answer="$({ dd bs=64 count=1 </dev/tty; } 2>/dev/null)"
+  stty "$modes" </dev/tty
+  [[ "$answer" == *rgb:* ]] || return 0
+  answer="${answer##*rgb:}"
+  printf '%s' "${answer%%[!0-9a-fA-F/]*}"
+}
+
 # _matrix_native: run cmatrix, the native C version: smooth, with proper
 # signal handling.
 _matrix_native() {
@@ -73,11 +88,8 @@ _matrix_native() {
   # Query terminal's actual background color via OSC 11 and remap
   # ANSI color 0 to match, so ncurses uses the real background
   # (preserving transparency if the terminal supports it).
-  if printf '\e]11;?\e\\' >/dev/tty 2>/dev/null; then
-    IFS= read -rs -t 0.1 -d $'\\' _bg </dev/tty 2>/dev/null || true
-    _bg="${_bg##*rgb:}"
-    [[ -n "$_bg" ]] && printf '\e]4;0;rgb:%s\e\\' "$_bg"
-  fi
+  _bg="$(_matrix_background)"
+  [[ -z "$_bg" ]] || printf '\e]4;0;rgb:%s\e\\' "$_bg"
   cmatrix "${cmatrix_args[@]}" || rc=$?
   printf '\e]104;0\e\\' # Restore color 0 to terminal default
   return "$rc"

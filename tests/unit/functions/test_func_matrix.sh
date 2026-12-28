@@ -132,6 +132,7 @@ shell, function, keys = sys.argv[1:]
 pid, fd = pty.fork()
 if pid == 0:
     signal.signal(signal.SIGPIPE, signal.SIG_DFL)
+    signal.signal(signal.SIGINT, signal.SIG_DFL)  # a test run in the background ignores it
     os.environ.update(PATH=os.environ["RUN_PATH"], TERM="xterm", PS1="$ ")
     flags = ["-f", "-i"] if shell.endswith("zsh") else ["--norc", "--noprofile", "-i"]
     os.execv(shell, [shell] + flags)

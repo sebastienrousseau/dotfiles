@@ -329,6 +329,10 @@ def structural_marker(text: str) -> tuple[bool, list[str]]:
     return False, []
 
 
+# What starts a line that loads a module: `source`, `.`, or ui.sh's loader.
+LOADS = r"^\s*(?:source|\.|_ui_load_later)\s+"
+
+
 class TestIndex:
     def __init__(self, root: Path, extra: dict[str, list[str]]):
         self.root = root
@@ -354,7 +358,8 @@ class TestIndex:
         return self._text[t]
 
     def parents(self, rel: str) -> list[str]:
-        """Scripts that `source` (or `.`) rel, matched by its last two path
+        """Scripts, the commands of bin/ too, that `source` (or `.`) rel, or have
+        ui.sh's `_ui_load_later` source it on its first use, matched by its last two path
         parts, or by its basename from a script in the same directory (the
         `"$SCRIPT_DIR/module.sh"` form). A module split out of a script is
         exercised through it, so it inherits that script's tests."""
@@ -362,18 +367,20 @@ class TestIndex:
         if len(parts) < 2:
             return []
         pat = re.compile(
-            r"^\s*(?:source|\.)\s+[^\n#]*" + re.escape("/".join(parts[-2:])) + r"\b",
+            LOADS + r"[^\n#]*" + re.escape("/".join(parts[-2:])) + r"\b",
             re.MULTILINE,
         )
         sibling = re.compile(
-            r"^\s*(?:source|\.)\s+[^\n#]*/" + re.escape(parts[-1]) + r"\b", re.MULTILINE
+            LOADS + r"(?:[^\n#]*/)?" + re.escape(parts[-1]) + r"\b", re.MULTILINE
         )
         here = str(Path(rel).parent)
         if not hasattr(self, "_sources"):
             self._sources = sorted(
                 str(p.relative_to(self.root))
-                for p in self.root.rglob("*.sh")
-                if p.is_file() and "tests" not in p.relative_to(self.root).parts
+                for p in [*self.root.rglob("*.sh"), *self.root.glob("bin/*")]
+                if p.is_file()
+                and "tests" not in p.relative_to(self.root).parts
+                and is_shell_file(p)
             )
         out = []
         for src in self._sources:

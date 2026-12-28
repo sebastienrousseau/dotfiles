@@ -12,7 +12,7 @@ source "$REPO_ROOT/tests/framework/assertions.sh"
 
 BUILD_SCRIPT="$REPO_ROOT/tools/release/build-go-helpers.sh"
 INSTALL_LIB="$REPO_ROOT/lib/dot/install-go-helper.sh"
-WORK="$(mktemp -d "${TMPDIR:-/tmp}/go-helpers-test.XXXXXX")"
+WORK="$(cd "$(mktemp -d "${TMPDIR:-/tmp}/go-helpers-test.XXXXXX")" && pwd)"
 trap 'rm -rf "$WORK"' EXIT
 export TMPDIR="$WORK"
 

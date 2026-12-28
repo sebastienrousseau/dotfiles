@@ -129,6 +129,14 @@ traceability_gate() {
   bash ./scripts/qa/traceability-coverage.sh
 }
 
+test_step() {
+  if [ "$mode" = "quick" ]; then
+    run_step "Tests of what changed" quick_tests
+  else
+    run_step "Unit suite" unit_tests
+  fi
+}
+
 while [ "$#" -gt 0 ]; do
   case "$1" in
     --quick)
@@ -162,11 +170,7 @@ printf 'Platform: %s\n' "$(platform_name)"
 printf 'Executable module-mapping floor: %s%%\n' "$min_coverage"
 
 run_step "Shell syntax" shell_syntax
-if [ "$mode" = "quick" ]; then
-  run_step "Tests of what changed" quick_tests
-else
-  run_step "Unit suite" unit_tests
-fi
+test_step
 run_step "Executable module mapping" coverage_gate
 run_step "Docs coverage" docs_coverage_gate
 run_step "Traceability coverage" traceability_gate

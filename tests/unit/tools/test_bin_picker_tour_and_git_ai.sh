@@ -42,9 +42,7 @@ test_sessionizer_list() {
   test_start "sessionizer_list"
   TMUX_SESSIONIZER_DIRS="$WORK/src" run_tool executable_tmux-sessionizer >/dev/null
   assert_equals "0" "$?" "leaving the picker is not an error"
-  assert_equals "● open  2w attached
-◆ my_app  $WORK/src/my.app
-○ plain  $WORK/src/plain" \
+  assert_equals $'●\topen\t2w attached\n◆\tmy_app\t'"$WORK"$'/src/my.app\n○\tplain\t'"$WORK/src/plain" \
     "$(sed $'s/\033\\[[0-9;]*m//g' "$WORK/list")" \
     "each project once, under the first group that has it"
 }

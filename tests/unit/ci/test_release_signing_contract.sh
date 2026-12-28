@@ -61,7 +61,7 @@ assert_file_contains "$PKG" 'dotfiles-install-${VERSION}.sh.sigstore.json' "stan
 test_start "release_carries_signed_deb_and_rpm"
 for package in 'dotfiles-cli_${VERSION}_all.deb' 'dotfiles-cli-${VERSION}-1.noarch.rpm'; do
   assert_file_contains "$PKG" "$package.sigstore.json" "$package has a Sigstore bundle"
-  assert_file_contains "$PKG" "${package/VERSION/{ steps.ver.outputs.version \}}" "and build provenance"
+  assert_file_contains "$PKG" "${package%%\$*}\${{ steps.ver.outputs.version }}${package#*\}}" "and build provenance"
   assert_file_contains "$SEC" "${package/VERSION/version}" "and the signed manifest waits for it"
 done
 

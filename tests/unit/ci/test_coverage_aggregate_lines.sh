@@ -22,8 +22,9 @@ trap 'rm -rf "$SANDBOX"' EXIT
 SANDBOX="$(cd "$SANDBOX" && pwd -P)"
 mkdir -p "$SANDBOX/src" "$SANDBOX/traces"
 
-# measured <traced line>...: "<line>:<hits> ..." for the script on stdin,
-# with one trace record per traced line.
+# measured <traced line>...: MEASURED="<line>:<hits> ..." for the script on
+# stdin, with one trace record per traced line. Not in a $( ): bash 3.2 reads
+# the parentheses of a here-document inside one as its own.
 measured() {
   local n
   cat >"$SANDBOX/src/probe.sh"
@@ -32,12 +33,11 @@ measured() {
     printf '+@COV@:%s:src/probe.sh:@ x\n' "$n" >>"$SANDBOX/traces/probe.trace"
   done
   python3 "$AGGREGATE" "$SANDBOX/lcov.info" "$SANDBOX/traces" "$SANDBOX" "$SANDBOX/src" 2>/dev/null
-  sed -n 's/^DA:\([0-9]*\),\([0-9]*\)$/\1:\2/p' "$SANDBOX/lcov.info" | tr '\n' ' '
+  MEASURED="$(sed -n 's/^DA:\([0-9]*\),\([0-9]*\)$/\1:\2/p' "$SANDBOX/lcov.info" | tr '\n' ' ')"
 }
 
 test_start "exclusion_markers_leave_the_denominator"
-assert_equals "2:0 7:0 " "$(
-  measured <<'EOF'
+measured <<'EOF'
 #!/usr/bin/env bash
 echo kept
 echo dropped # LCOV_EXCL_LINE
@@ -46,40 +46,36 @@ echo dropped
 # LCOV_EXCL_STOP
 echo kept
 EOF
-)" "a marked line, and a marked block with its markers, are not measured"
+assert_equals "2:0 7:0 " "$MEASURED" "a marked line, and a marked block with its markers, are not measured"
 
 test_start "nothing_is_measured_after_xtrace_goes_off"
-assert_equals "2:0 " "$(
-  measured <<'EOF'
+measured <<'EOF'
 #!/usr/bin/env bash
 echo traced
 set +x
 echo silent
 EOF
-)" "set +x ends the measurable part"
-assert_equals "2:0 " "$(
-  measured <<'EOF'
+assert_equals "2:0 " "$MEASURED" "set +x ends the measurable part"
+measured <<'EOF'
 #!/usr/bin/env bash
 echo traced
   set +o xtrace
 echo silent
 EOF
-)" "set +o xtrace too"
+assert_equals "2:0 " "$MEASURED" "set +o xtrace too"
 
 test_start "here_strings_and_shifts_open_no_here_document"
-assert_equals "2:0 3:0 4:0 5:0 " "$(
-  measured <<'EOF'
+measured <<'EOF'
 #!/usr/bin/env bash
 cat <<<word
 echo $((1 << 2))
 ((n = 1 << 3))
 echo after
 EOF
-)" "<<< and an arithmetic << leave the next lines measured"
+assert_equals "2:0 3:0 4:0 5:0 " "$MEASURED" "<<< and an arithmetic << leave the next lines measured"
 
 test_start "queued_here_documents_fold_onto_their_command"
-assert_equals "2:3 9:1 " "$(
-  measured 2 3 6 9 <<'EOF'
+measured 2 3 6 9 <<'EOF'
 #!/usr/bin/env bash
 cat <<ONE - <<-'TWO'
 echo body one
@@ -90,11 +86,10 @@ ONE
 	TWO
 echo after
 EOF
-)" "both bodies count for line 2, and <<- alone strips tabs"
+assert_equals "2:3 9:1 " "$MEASURED" "both bodies count for line 2, and <<- alone strips tabs"
 
 test_start "quotes_and_substitutions_nest"
-assert_equals "2:1 5:1 8:1 10:0 11:0 14:0 " "$(
-  measured 4 7 9 <<'EOF'
+measured 4 7 9 <<'EOF'
 #!/usr/bin/env bash
 a="$(
   echo ")" ')' # )
@@ -110,11 +105,10 @@ tee >(
 ) <<<x
 echo done\ # not a comment \
 EOF
-)" "a record on any line of a statement counts on its first line"
+assert_equals "2:1 5:1 8:1 10:0 11:0 14:0 " "$MEASURED" "a record on any line of a statement counts on its first line"
 
 test_start "case_labels_and_function_headers_are_not_measured"
-assert_equals "2:0 3:0 7:0 13:0 14:0 15:0 " "$(
-  measured <<'EOF'
+measured <<'EOF'
 #!/usr/bin/env bash
 (echo sub)
 case $x in
@@ -131,11 +125,10 @@ g() { # header
   echo b; }
 [[ $x == y ]]
 EOF
-)" "labels and headers go; an unmatched paren outside a case stays"
+assert_equals "2:0 3:0 7:0 13:0 14:0 15:0 " "$MEASURED" "labels and headers go; an unmatched paren outside a case stays"
 
 test_start "empty_case_arms_are_not_measured"
-assert_equals "2:0 6:0 8:0 9:0 " "$(
-  measured <<'EOF'
+measured <<'EOF'
 #!/usr/bin/env bash
 case $x in
   a) ;;
@@ -146,11 +139,10 @@ case $x in
   *) : ;;
 esac; echo done
 EOF
-)" "an arm without a command goes, one with a command stays"
+assert_equals "2:0 6:0 8:0 9:0 " "$MEASURED" "an arm without a command goes, one with a command stays"
 
 test_start "case_patterns_over_lines_are_not_measured"
-assert_equals "2:0 5:0 6:0 7:0 8:0 10:0 11:0 12:0 13:0 " "$(
-  measured <<'EOF'
+measured <<'EOF'
 #!/usr/bin/env bash
 case $x in
   a | \
@@ -169,11 +161,10 @@ case $x in
     l) ;;
 esac
 EOF
-)" "only the line that holds the command of the arm counts"
+assert_equals "2:0 5:0 6:0 7:0 8:0 10:0 11:0 12:0 13:0 " "$MEASURED" "only the line that holds the command of the arm counts"
 
 test_start "a_test_over_lines_counts_once"
-assert_equals "2:1 4:1 5:0 7:2 9:0 10:0 13:0 14:1 " "$(
-  measured 3 4 8 8 14 <<'EOF'
+measured 3 4 8 8 14 <<'EOF'
 #!/usr/bin/env bash
 if [[ $x == a ||
   $x == [[:alpha:]] ]]; then
@@ -189,11 +180,10 @@ fi
 echo "[[ a"
 echo [[a
 EOF
-)" "bash reports it on its last line, and that is a hit for the first"
+assert_equals "2:1 4:1 5:0 7:2 9:0 10:0 13:0 14:1 " "$MEASURED" "bash reports it on its last line, and that is a hit for the first"
 
 test_start "headers_of_subshell_functions_are_not_measured"
-assert_equals "3:0 6:0 8:0 " "$(
-  measured <<'EOF'
+measured <<'EOF'
 #!/usr/bin/env bash
 f() ( # header
   echo f
@@ -203,11 +193,10 @@ function g (
 )
 h() (echo h)
 EOF
-)" "the header goes, a body on its line keeps it"
+assert_equals "3:0 6:0 8:0 " "$MEASURED" "the header goes, a body on its line keeps it"
 
 test_start "terminators_are_measured_only_with_a_command"
-assert_equals "2:0 3:0 5:0 6:0 7:0 8:0 9:0 10:0 11:0 12:0 16:0 17:0 " "$(
-  measured <<'EOF'
+measured <<'EOF'
 #!/usr/bin/env bash
 while read -r l; do
   echo "$l"
@@ -227,11 +216,10 @@ while read -r l <&3; do
   echo "$l"
 done 3< <(sort in)
 EOF
-)" "a redirection alone goes; a command or a substitution keeps the line"
+assert_equals "2:0 3:0 5:0 6:0 7:0 8:0 9:0 10:0 11:0 12:0 16:0 17:0 " "$MEASURED" "a redirection alone goes; a command or a substitution keeps the line"
 
 test_start "continuations_are_measured_when_they_start_a_command"
-assert_equals "2:1 5:0 6:0 7:0 8:0 10:0 11:0 13:0 " "$(
-  measured 3 <<'EOF'
+measured 3 <<'EOF'
 #!/usr/bin/env bash
 echo a \
   b
@@ -246,7 +234,7 @@ echo f | \
 false \
   || true
 EOF
-)" "an operator at either side of the join starts a command"
+assert_equals "2:1 5:0 6:0 7:0 8:0 10:0 11:0 13:0 " "$MEASURED" "an operator at either side of the join starts a command"
 
 echo ""
 echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"
