@@ -292,15 +292,10 @@ _registry_extract() {
   _REGISTRY_MODULE_ROOT="$module_root"
 }
 
-_registry_install() (
-  local name="$1"
-  local apply="${2:-0}"
-  local index metadata version tmp archive module_root destination
-
-  [[ "$name" =~ ^[a-z0-9][a-z0-9-]{0,31}$ ]] || {
-    ui_err "install" "invalid module name: $name"
-    return 1
-  }
+## _registry_module_metadata <name> — the module's entry in the verified
+## index, as one line of JSON. Diagnostics: stderr.
+_registry_module_metadata() {
+  local name="$1" index metadata
   _registry_require_jq || return $?
   index="$(_registry_fetch)" || return $?
   _registry_validate_index "$index" "$(_registry_url)" || {
@@ -312,6 +307,30 @@ _registry_install() (
     ui_err "install" "module not found: $name"
     return 1
   }
+  printf '%s\n' "$metadata"
+}
+
+## _registry_commit <metadata> <module root> <destination> <tmp> — move the
+## previewed module into place, apply it and record it.
+_registry_commit() {
+  local metadata="$1" module_root="$2" destination="$3" tmp="$4"
+  mkdir -p "$(dirname "$destination")" || return $?
+  rm -rf "$destination" || return $?
+  mv "$module_root" "$destination" || return $?
+  _registry_apply "$destination" "$tmp" || return $?
+  _registry_installed_record "$metadata" "$destination" >"$(dirname "$destination")/installed.json"
+}
+
+_registry_install() (
+  local name="$1"
+  local apply="${2:-0}"
+  local metadata version tmp archive
+
+  [[ "$name" =~ ^[a-z0-9][a-z0-9-]{0,31}$ ]] || {
+    ui_err "install" "invalid module name: $name"
+    return 1
+  }
+  metadata="$(_registry_module_metadata "$name")" || return $?
   version="$(jq -r '.version' <<<"$metadata")"
 
   tmp="$(mktemp -d -t dot-registry.XXXXXX)"
@@ -322,20 +341,13 @@ _registry_install() (
     "$(jq -r '.sha256' <<<"$metadata")" "$name@$version" || return $?
   _registry_archive_is_safe "$archive" || return $?
   _registry_extract "$archive" "$tmp/source" || return $?
-  module_root="$_REGISTRY_MODULE_ROOT"
 
-  _registry_preview "$archive" "$module_root"
+  _registry_preview "$archive" "$_REGISTRY_MODULE_ROOT"
   if [[ "$apply" != "1" ]]; then
     ui_info "Preview only" "rerun with --yes to install and apply"
     return 0
   fi
-
-  destination="$(_registry_data_dir)/$name/$version"
-  mkdir -p "$(dirname "$destination")"
-  rm -rf "$destination"
-  mv "$module_root" "$destination"
-  _registry_apply "$destination" "$tmp" || return $?
-  _registry_installed_record "$metadata" "$destination" >"$(dirname "$destination")/installed.json"
+  _registry_commit "$metadata" "$_REGISTRY_MODULE_ROOT" "$(_registry_data_dir)/$name/$version" "$tmp" || return $?
   ui_ok "Installed" "$name@$version"
 )
 
@@ -396,129 +408,130 @@ Default registry: $(_registry_default_url)
 EOF
 }
 
+## _registry_set_url <url> — persist the registry URL to the user config.
+_registry_set_url() {
+  local new_url="${1:-}" cfg tmp
+  [[ -n "$new_url" ]] || {
+    ui_err "set-url" "missing URL"
+    return 1
+  }
+  # Refuse non-HTTPS schemes. The index is also minisign-verified on
+  # every fetch; HTTPS keeps it confidential and fresh. The `file://`
+  # exemption is for local testing only (the bench-script and unit
+  # tests use it, with DOTFILES_REGISTRY_UNSIGNED=1).
+  if [[ ! "$new_url" =~ ^(https://|file://) ]]; then
+    ui_err "set-url" "registry URL must use https:// (or file:// for local testing) — got: $new_url"
+    return 1
+  fi
+  cfg="$(_registry_config_file)"
+  mkdir -p "$(dirname "$cfg")"
+  # Atomic write so a concurrent invocation can't read a half-written file.
+  tmp="$(mktemp "${cfg}.XXXXXX")"
+  if ! printf 'url = "%s"\n' "$new_url" >"$tmp"; then
+    rm -f "$tmp"
+    ui_err "set-url" "failed to write $cfg"
+    return 1
+  fi
+  if ! mv "$tmp" "$cfg"; then
+    rm -f "$tmp"
+    ui_err "set-url" "failed to commit $cfg"
+    return 1
+  fi
+  ui_ok "registry" "set to $new_url ($cfg)"
+}
+
+_registry_list() {
+  local index
+  _registry_require_jq || return $?
+  index="$(_registry_fetch)" || return $?
+  ui_header "Registry modules"
+  ui_info "Source" "$(_registry_url)"
+  echo ""
+  if ! jq -e '.modules | length > 0' "$index" >/dev/null 2>&1; then
+    ui_warn "registry" "no modules published yet — see docs/operations/REGISTRY.md to contribute one"
+    return 0
+  fi
+  _registry_table "$index"
+}
+
+_registry_search() {
+  local q="${1:-}" index
+  _registry_require_jq || return $?
+  [[ -n "$q" ]] || {
+    ui_err "search" "missing query"
+    return 1
+  }
+  index="$(_registry_fetch)" || return $?
+  ui_header "Registry search: $q"
+  echo ""
+  _registry_table "$index" "$q"
+}
+
+_registry_info() {
+  local name="${1:-}" index found key value
+  _registry_require_jq || return $?
+  [[ -n "$name" ]] || {
+    ui_err "info" "missing module name"
+    return 1
+  }
+  index="$(_registry_fetch)" || return $?
+  found="$(jq -r --arg n "$name" '.modules[] | select(.name == $n) | "OK"' "$index" 2>/dev/null)"
+  if [[ "$found" != "OK" ]]; then
+    ui_err "info" "module not found: $name"
+    return 1
+  fi
+  _registry_info_rows "$index" "$name" |
+    while IFS=$'\t' read -r key value; do
+      ui_ok "$key" "$value"
+    done
+}
+
+## _registry_install_args <name> [--yes|--dry-run] — read the arguments of
+## `install`, then install or preview.
+_registry_install_args() {
+  local name="${1:-}" apply=0
+  [[ -n "$name" ]] || {
+    ui_err "install" "missing module name"
+    return 1
+  }
+  case "${2:-}" in
+    "" | --dry-run | -n) ;;
+    --yes | -y) apply=1 ;;
+    *)
+      ui_err "install" "unknown option: $2"
+      return 2
+      ;;
+  esac
+  _registry_install "$name" "$apply"
+}
+
+_registry_installed() {
+  local modules_dir module version description
+  _registry_require_jq || return $?
+  modules_dir="$(_registry_data_dir)"
+  if [[ ! -d "$modules_dir" ]]; then
+    ui_info "registry" "no modules installed"
+    return 0
+  fi
+  find "$modules_dir" -name installed.json -type f -exec jq -r "$_REGISTRY_JQ_CLEAN"'"\(.name | clean)\t\(.version | clean)\t\(.description | clean)"' {} \; |
+    while IFS=$'\t' read -r module version description; do
+      ui_ok "$module" "v$version — $description"
+    done
+}
+
 cmd_registry() {
   local subcommand="${1:-list}"
   shift || true
 
   case "$subcommand" in
-    url)
-      printf '%s\n' "$(_registry_url)"
-      ;;
-    set-url)
-      local new_url="${1:-}"
-      [[ -n "$new_url" ]] || {
-        ui_err "set-url" "missing URL"
-        return 1
-      }
-      # Refuse non-HTTPS schemes. The index is also minisign-verified on
-      # every fetch; HTTPS keeps it confidential and fresh. The `file://`
-      # exemption is for local testing only (the bench-script and unit
-      # tests use it, with DOTFILES_REGISTRY_UNSIGNED=1).
-      if [[ ! "$new_url" =~ ^(https://|file://) ]]; then
-        ui_err "set-url" "registry URL must use https:// (or file:// for local testing) — got: $new_url"
-        return 1
-      fi
-      local cfg
-      cfg="$(_registry_config_file)"
-      mkdir -p "$(dirname "$cfg")"
-      # Atomic write so a concurrent invocation can't read a half-
-      # written file. Explicit if/else (avoid SC2015 A && B || C).
-      local _tmp
-      _tmp="$(mktemp "${cfg}.XXXXXX")"
-      if printf 'url = "%s"\n' "$new_url" >"$_tmp"; then
-        if ! mv "$_tmp" "$cfg"; then
-          rm -f "$_tmp"
-          ui_err "set-url" "failed to commit $cfg"
-          return 1
-        fi
-      else
-        rm -f "$_tmp"
-        ui_err "set-url" "failed to write $cfg"
-        return 1
-      fi
-      ui_ok "registry" "set to $new_url ($cfg)"
-      ;;
-    list)
-      _registry_require_jq || return $?
-      local index
-      index="$(_registry_fetch)" || return $?
-      ui_header "Registry modules"
-      ui_info "Source" "$(_registry_url)"
-      echo ""
-      if ! jq -e '.modules | length > 0' "$index" >/dev/null 2>&1; then
-        ui_warn "registry" "no modules published yet — see docs/operations/REGISTRY.md to contribute one"
-        return 0
-      fi
-      _registry_table "$index"
-      ;;
-    search)
-      _registry_require_jq || return $?
-      local q="${1:-}"
-      [[ -n "$q" ]] || {
-        ui_err "search" "missing query"
-        return 1
-      }
-      local index
-      index="$(_registry_fetch)" || return $?
-      ui_header "Registry search: $q"
-      echo ""
-      _registry_table "$index" "$q"
-      ;;
-    info)
-      _registry_require_jq || return $?
-      local name="${1:-}"
-      [[ -n "$name" ]] || {
-        ui_err "info" "missing module name"
-        return 1
-      }
-      local index
-      index="$(_registry_fetch)" || return $?
-      local found
-      found="$(jq -r --arg n "$name" '.modules[] | select(.name == $n) | "OK"' "$index" 2>/dev/null)"
-      if [[ "$found" != "OK" ]]; then
-        ui_err "info" "module not found: $name"
-        return 1
-      fi
-      _registry_info_rows "$index" "$name" |
-        while IFS=$'\t' read -r key value; do
-          ui_ok "$key" "$value"
-        done
-      ;;
-    install)
-      local name="${1:-}"
-      [[ -n "$name" ]] || {
-        ui_err "install" "missing module name"
-        return 1
-      }
-      shift || true
-      local apply=0
-      case "${1:-}" in
-        "") ;;
-        --yes | -y) apply=1 ;;
-        --dry-run | -n) apply=0 ;;
-        *)
-          ui_err "install" "unknown option: $1"
-          return 2
-          ;;
-      esac
-      _registry_install "$name" "$apply"
-      ;;
-    installed)
-      _registry_require_jq || return $?
-      local modules_dir
-      modules_dir="$(_registry_data_dir)"
-      if [[ ! -d "$modules_dir" ]]; then
-        ui_info "registry" "no modules installed"
-        return 0
-      fi
-      find "$modules_dir" -name installed.json -type f -exec jq -r "$_REGISTRY_JQ_CLEAN"'"\(.name | clean)\t\(.version | clean)\t\(.description | clean)"' {} \; |
-        while IFS=$'\t' read -r module version description; do
-          ui_ok "$module" "v$version — $description"
-        done
-      ;;
-    --help | -h | help)
-      _registry_help
-      ;;
+    url) printf '%s\n' "$(_registry_url)" ;;
+    set-url) _registry_set_url "$@" ;;
+    list) _registry_list ;;
+    search) _registry_search "$@" ;;
+    info) _registry_info "$@" ;;
+    install) _registry_install_args "$@" ;;
+    installed) _registry_installed ;;
+    --help | -h | help) _registry_help ;;
     *)
       ui_err "Unknown subcommand" "$subcommand"
       echo "Run 'dot help cli' for usage." >&2
