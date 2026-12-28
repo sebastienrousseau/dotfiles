@@ -326,7 +326,8 @@ assert_equals 0 "$RC" "rc"
 called "niri msg action spawn -- ghostty --new-window"
 
 # ── corralctl-sync ──────────────────────────────────────────────────────
-CORRAL="$BIN_DIR/executable_corralctl-sync.sh"
+# The full path links this file to the script for the mutation check.
+CORRAL="$REPO_ROOT/defaults/dot_local/bin/executable_corralctl-sync.sh"
 LOG="$HOME/Library/Logs/corralctl.log"
 mkdir -p "$HOME/Library/Logs" "$HOME/.local/share/mise/shims"
 cat >"$HOME/.local/share/mise/shims/corralctl" <<STUB
