@@ -1,0 +1,45 @@
+none		taken	me	
+none	live	busy	none	live
+none	live live	busy	none	live live
+none	live live live	busy	none	live live live
+none	live live dead	busy	none	live live dead
+none	live dead	busy	none	live dead
+none	live dead live	busy	none	live dead live
+none	live dead dead	busy	none	live dead dead
+none	dead	taken	me	
+none	dead live	busy	none	live
+none	dead live live	busy	none	live live
+none	dead live dead	busy	none	live dead
+none	dead dead	taken	me	
+none	dead dead live	busy	none	live
+none	dead dead dead	taken	me	
+live		busy	live	
+live	live	busy	live	live
+live	live live	busy	live	live live
+live	live live live	busy	live	live live live
+live	live live dead	busy	live	live live dead
+live	live dead	busy	live	live dead
+live	live dead live	busy	live	live dead live
+live	live dead dead	busy	live	live dead dead
+live	dead	busy	live	dead
+live	dead live	busy	live	dead live
+live	dead live live	busy	live	dead live live
+live	dead live dead	busy	live	dead live dead
+live	dead dead	busy	live	dead dead
+live	dead dead live	busy	live	dead dead live
+live	dead dead dead	busy	live	dead dead dead
+dead		taken	me	
+dead	live	busy	none	live
+dead	live live	busy	none	live live
+dead	live live live	busy	none	live live live
+dead	live live dead	busy	none	live live dead
+dead	live dead	busy	none	live dead
+dead	live dead live	busy	none	live dead live
+dead	live dead dead	busy	none	live dead dead
+dead	dead	taken	me	
+dead	dead live	busy	none	live
+dead	dead live live	busy	none	live live
+dead	dead live dead	busy	none	live dead
+dead	dead dead	taken	me	
+dead	dead dead live	busy	none	live
+dead	dead dead dead	taken	me	

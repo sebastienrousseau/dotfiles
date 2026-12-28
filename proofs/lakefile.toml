@@ -6,6 +6,11 @@ defaultTargets = ["Dotfiles", "vectors"]
 [[lean_lib]]
 name = "Dotfiles"
 
+[[lean_lib]]
+name = "VectorRows"
+roots = ["Vectors"]
+globs = ["Vectors.+"]
+
 [[lean_exe]]
 name = "vectors"
 root = "Vectors"
