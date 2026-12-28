@@ -54,21 +54,28 @@ _ui_kept() {
   return "$rc"
 }
 
-# ui_cmd_run [--label TEXT] COMMAND...: its output is kept back, and shown
-# when it fails. The exit status is the command's.
+# ui_cmd_run [--label TEXT] COMMAND...
 ui_cmd_run() {
-  local label="" log rc=0
+  local label=""
   case "${1:-}" in
     --label) label="${2:-}" && shift "$(($# > 1 ? 2 : 1))" ;;
     --label=*) label="${1#*=}" && shift ;;
   esac
   [[ "${1:-}" != -- ]] || shift
   [[ $# -gt 0 ]] || dot_usage_error "no command to run" "dot ui run [--label TEXT] COMMAND [ARG...]"
+  _ui_run_quietly "${label:-$1}" "$@"
+}
+
+# _ui_run_quietly LABEL COMMAND...: its output is kept back, and shown when it
+# fails. The exit status is the command's.
+_ui_run_quietly() {
+  local label="$1" log rc=0
+  shift
   log="$(umask 077 && mktemp "${TMPDIR:-/tmp}/dot-ui-run.XXXXXX")" || return 1
-  ui_run_cmd "${label:-$1}" 0 0 _ui_kept "$log" "$@" || {
+  if ! ui_run_cmd "$label" 0 0 _ui_kept "$log" "$@"; then
     rc="$(cat "$log.rc" 2>/dev/null || echo 1)"
     cat "$log" >&2
-  }
+  fi
   rm -f "$log" "$log.rc"
   return "$rc"
 }

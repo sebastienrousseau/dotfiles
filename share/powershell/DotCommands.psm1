@@ -1252,9 +1252,9 @@ function Invoke-DotSystemSchedule {
 function Invoke-DotUi {
     <#
     .SYNOPSIS
-    Run a command behind one line, and show its output if it fails
+    Run a command behind one line; show its output if it fails
     .DESCRIPTION
-    Runs `dot ui run`: Run a command behind one line, and show its output if it fails. Effect: write; arguments pass through.
+    Runs `dot ui run`: Run a command behind one line; show its output if it fails. Effect: write; arguments pass through.
     #>
     [CmdletBinding()]
     param([Parameter(ValueFromRemainingArguments = $true)] [string[]] $Arguments = @())

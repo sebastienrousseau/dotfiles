@@ -3423,7 +3423,7 @@
     {
      "spelling": "ui run",
      "effect": "write",
-     "summary": "Run a command behind one line, and show its output if it fails",
+     "summary": "Run a command behind one line; show its output if it fails",
      "built": true,
      "flags": [
       {

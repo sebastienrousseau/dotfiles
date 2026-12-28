@@ -271,7 +271,7 @@ def commands : List Row :=
    ⟨"tool new", "@tool new", "write", "Create a project from a template"⟩,
    ⟨"ui show", "@ui show", "read", "The primitives on offer"⟩,
    ⟨"ui select", "@ui select", "read", "Pick one of the lines on standard input"⟩,
-   ⟨"ui run", "@ui run", "write", "Run a command behind one line, and show its output if it fails"⟩,
+   ⟨"ui run", "@ui run", "write", "Run a command behind one line; show its output if it fails"⟩,
    ⟨"ui table show", "@ui table show", "read", "Draw tab-separated lines as a table"⟩]
 
 /-- The `run` records -/

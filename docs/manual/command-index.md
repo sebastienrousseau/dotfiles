@@ -193,7 +193,7 @@ file is stale. `dot help <command>` shows one command and its flags.
 | `dot top` | What the machine and its agents are doing |
 | `dot ui show` | The primitives on offer |
 | `dot ui select` | Pick one of the lines on standard input |
-| `dot ui run` | Run a command behind one line, and show its output if it fails |
+| `dot ui run` | Run a command behind one line; show its output if it fails |
 | `dot ui table show` | Draw tab-separated lines as a table |
 
 ## Shortcuts

@@ -310,7 +310,7 @@ Toolchains, packages, project templates.
 
 What `dot` draws its own screens with, for your scripts. In a pipe it is plain text.
 
-| Command | Description | Old name |
+| Command | Description | Was |
 |---------|-------------|----------|
 | `dot ui show` | The primitives, with an example of each |  |
 | `dot ui select` | Pick one of the lines on standard input; exits 1 when none was picked |  |

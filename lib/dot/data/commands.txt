@@ -256,7 +256,7 @@ dom|ui|show||primitives for scripts
 obj|ui table|show||render a table
 cmd|ui show|@ui show|read|The primitives on offer
 cmd|ui select|@ui select|read|Pick one of the lines on standard input
-cmd|ui run|@ui run|write|Run a command behind one line, and show its output if it fails
+cmd|ui run|@ui run|write|Run a command behind one line; show its output if it fails
 cmd|ui table show|@ui table show|read|Draw tab-separated lines as a table
 run|ai install --interactive|@ai install --interactive||
 run|cli list --available|@cli list --available||
