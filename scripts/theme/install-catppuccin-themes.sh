@@ -240,7 +240,7 @@ refresh_gtk() {
   fi
 
   # Reload GNOME Shell (if running)
-  if [ "$XDG_CURRENT_DESKTOP" = "GNOME" ] && command -v gnome-shell &>/dev/null; then
+  if [ "${XDG_CURRENT_DESKTOP:-}" = "GNOME" ] && command -v gnome-shell &>/dev/null; then
     log "Reloading GNOME Shell..."
     # Alt+F2, r, Enter - but we'll use dbus for safety
     if command -v busctl &>/dev/null; then

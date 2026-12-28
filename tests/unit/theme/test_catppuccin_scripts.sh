@@ -120,6 +120,9 @@ run "$INSTALL" refresh
 assert_equals 0 "$RC" "exit status"
 assert_contains "GTK theme cache refreshed" "$OUT" "it reports the refresh"
 assert_equals "" "$(calls git)" "no repository is cloned"
+RC=0
+OUT="$(env -u XDG_CURRENT_DESKTOP HOME="$H" PATH="$WORK/stubs:$SYS" "$REAL_BASH" "$INSTALL" refresh </dev/null 2>&1)" || RC=$?
+assert_equals 0 "$RC" "and works outside a desktop session"
 
 test_start "install_wallpapers_system_wide_with_sudo"
 if [[ -w /usr/share/backgrounds/catppuccin ]]; then
