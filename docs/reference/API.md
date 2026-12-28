@@ -265,11 +265,15 @@ Generated reference for the shell SDK (`lib/dot/`), CLI JSON schemas (`schemas/c
 
 | File | Exported symbols |
 | --- | --- |
-| `core/host/host.go` | `Apply`, `ApplyContained`, `Manifest`, `Register`, `RegisterWithAssurance`, `Write` |
+| `core/host/host.go` | `Apply`, `ApplyContained`, `Manifest`, `Register`, `RegisterWithAssurance` |
+| `core/host/session.go` | `Write` |
 | `core/protocol/protocol.go` | `Artifact`, `Effect`, `Identity`, `Initialize`, `Materialize`, `Materialized`, `Message`, `Proposal`, `Read`, `Strict`, `Validated`, `Value`, `Write` |
 | `core/sandbox/run_linux.go` | `Run` |
 | `core/sandbox/run_other.go` | `Run` |
+| `core/transaction/archive.go` | `Archive` |
+| `core/transaction/commit.go` | `Commit`, `Recover` |
 | `core/transaction/effects.go` | `ApplyEffects` |
-| `core/transaction/engine.go` | `Close`, `Commit`, `Engine`, `Init`, `Observe`, `Open`, `Prepare`, `ReadArtifact`, `ReadState`, `Recover`, `Status` |
-| `core/transaction/lifecycle.go` | `Archive`, `DiscardAbandoned`, `PlanID`, `Ready` |
+| `core/transaction/engine.go` | `Close`, `Engine`, `Init`, `Observe`, `Open`, `ReadArtifact`, `ReadState`, `Status` |
+| `core/transaction/lifecycle.go` | `DiscardAbandoned`, `PlanID`, `Ready` |
+| `core/transaction/prepare.go` | `Prepare` |
 | `core/transaction/types.go` | `Canonical`, `Digest`, `Effect`, `Operation`, `Plan`, `Seal`, `Sealed`, `Snapshot` |

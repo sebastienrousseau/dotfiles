@@ -7,15 +7,11 @@
 package host
 
 import (
-	"bufio"
 	"context"
-	"crypto/rand"
-	"encoding/hex"
 	"fmt"
 	"io"
 	"os"
 	"path/filepath"
-	"sync"
 	"time"
 
 	"github.com/sebastienrousseau/dot-core/protocol"
@@ -30,6 +26,12 @@ type Manifest struct {
 	Assurance string `json:"assurance"`
 }
 
+// fits reports whether the manifest is of the hello plugin, registered for
+// the required assurance.
+func (m Manifest) fits(requiredAssurance string) bool {
+	return m.ID == "org.dot.hello" && m.Protocol == 1 && m.Profile == protocol.HelloProfile && m.Assurance == requiredAssurance
+}
+
 func binary(path string) ([]byte, error) {
 	f, b, err := openBinary(path)
 	if f != nil {
@@ -38,12 +40,18 @@ func binary(path string) ([]byte, error) {
 	return b, err
 }
 
+// executable reports whether the file is a bounded regular file that only its
+// owner can change.
+func executable(i os.FileInfo) bool {
+	return i.Mode().IsRegular() && i.Size() <= 16<<20 && i.Mode().Perm()&0022 == 0
+}
+
 func openBinary(path string) (*os.File, []byte, error) {
 	i, err := os.Lstat(path)
 	if err != nil {
 		return nil, nil, err
 	}
-	if !i.Mode().IsRegular() || i.Size() > 16<<20 || i.Mode().Perm()&0022 != 0 {
+	if !executable(i) {
 		return nil, nil, fmt.Errorf("DOT_E_PLUGIN_IDENTITY: binary type/mode/size")
 	}
 	f, err := os.Open(path)
@@ -51,8 +59,7 @@ func openBinary(path string) (*os.File, []byte, error) {
 		return nil, nil, err
 	}
 	opened, err := f.Stat()
-	if err != nil || !os.SameFile(i, opened) || !opened.Mode().IsRegular() ||
-		opened.Size() > 16<<20 || opened.Mode().Perm()&0022 != 0 {
+	if err != nil || !os.SameFile(i, opened) || !executable(opened) {
 		f.Close()
 		return nil, nil, fmt.Errorf("DOT_E_PLUGIN_IDENTITY: executable changed")
 	}
@@ -83,30 +90,14 @@ func RegisterWithAssurance(e *transaction.Engine, source, assurance string) erro
 	if err != nil {
 		return err
 	}
-	f, err := e.Root.OpenFile(".dot-plugin", os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0500)
-	if err != nil {
-		return err
-	}
-	if _, err = f.Write(b); err == nil {
-		err = f.Sync()
-	}
-	f.Close()
-	if err != nil {
+	if err = createSynced(e.Root, ".dot-plugin", b, 0500); err != nil {
 		return err
 	}
 	m := Manifest{
 		ID: "org.dot.hello", SHA256: transaction.Digest(b), Protocol: 1,
 		Profile: protocol.HelloProfile, Assurance: assurance,
 	}
-	f, err = e.Root.OpenFile(".dot-plugin.json", os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0600)
-	if err != nil {
-		return err
-	}
-	if _, err = f.Write(protocol.Value(m)); err == nil {
-		err = f.Sync()
-	}
-	f.Close()
-	if err != nil {
+	if err = createSynced(e.Root, ".dot-plugin.json", protocol.Value(m), 0600); err != nil {
 		return err
 	}
 	d, err := e.Root.Open(".")
@@ -117,24 +108,17 @@ func RegisterWithAssurance(e *transaction.Engine, source, assurance string) erro
 	return d.Sync()
 }
 
-type boundedLog struct {
-	mu       sync.Mutex
-	n        int
-	overflow bool
-}
-
-// Write keeps draining past the budget and only records the overflow.
-// Returning an error would stop exec's copy goroutine, leaving the plugin
-// blocked on (or killed by) a full stderr pipe instead of being rejected
-// for the overflow once it exits.
-func (l *boundedLog) Write(b []byte) (int, error) {
-	l.mu.Lock()
-	defer l.mu.Unlock()
-	l.n += len(b)
-	if l.n > 8192 {
-		l.overflow = true
+// createSynced writes a file that must not exist yet, and flushes it.
+func createSynced(root *os.Root, name string, content []byte, mode os.FileMode) error {
+	f, err := root.OpenFile(name, os.O_CREATE|os.O_EXCL|os.O_WRONLY, mode)
+	if err != nil {
+		return err
 	}
-	return len(b), nil
+	defer f.Close()
+	if _, err = f.Write(content); err != nil {
+		return err
+	}
+	return f.Sync()
 }
 
 func Apply(ctx context.Context, e *transaction.Engine, allowAudit bool) error {
@@ -152,229 +136,140 @@ func apply(ctx context.Context, e *transaction.Engine, requiredAssurance string)
 	if err := e.Ready(); err != nil {
 		return err
 	}
-	info, err := e.Root.Lstat(".dot-plugin.json")
+	m, err := readManifest(e.Root, requiredAssurance)
 	if err != nil {
 		return err
 	}
-	if !info.Mode().IsRegular() || info.Mode().Perm() != 0600 || info.Size() > protocol.MaxFrame {
-		return fmt.Errorf("DOT_E_PLUGIN_IDENTITY: manifest file")
-	}
-	mf, err := e.Root.Open(".dot-plugin.json")
-	if err != nil {
-		return err
-	}
-	metadata, err := io.ReadAll(io.LimitReader(mf, protocol.MaxFrame+1))
-	mf.Close()
-	if err != nil {
-		return err
-	}
-	var m Manifest
-	if err = protocol.Strict(metadata, &m); err != nil {
-		return err
-	}
-	if m.ID != "org.dot.hello" || m.Protocol != 1 || m.Profile != protocol.HelloProfile || m.Assurance != requiredAssurance {
-		return fmt.Errorf("DOT_E_PLUGIN_IDENTITY: manifest policy")
-	}
-	path := filepath.Join(e.Root.Name(), ".dot-plugin")
-	plugin, b, err := openBinary(path)
+	plugin, err := openRegistered(e, m)
 	if err != nil {
 		return err
 	}
 	defer plugin.Close()
-	if transaction.Digest(b) != m.SHA256 {
-		return fmt.Errorf("DOT_E_PLUGIN_IDENTITY: digest")
-	}
 	if err = e.Root.Mkdir(".dot-stage", 0700); err != nil {
 		return err
 	}
-	stage := filepath.Join(e.Root.Name(), ".dot-stage")
 	ctx, cancel := context.WithTimeout(ctx, 5*time.Second)
 	defer cancel()
-	cmd, closeCommand, err := pluginCommand(ctx, plugin, stage, requiredAssurance)
+	s, err := launch(ctx, cancel, plugin, filepath.Join(e.Root.Name(), ".dot-stage"), requiredAssurance)
 	if err != nil {
 		return err
 	}
-	defer closeCommand()
-	stopGroup, err := configureProcess(cmd)
+	defer s.close()
+	p, described, err := s.converse(e, m)
 	if err != nil {
 		return err
 	}
-	cmd.Dir = stage
-	cmd.Env = []string{"LANG=C", "DOT_STAGE_ROOT=" + stage}
-	cmd.WaitDelay = time.Second
-	var log boundedLog
-	cmd.Stderr = &log
-	in, err := cmd.StdinPipe()
+	if err = s.finish(); err != nil {
+		return err
+	}
+	artifacts, err := collect(e.Root, p.Operations, described)
 	if err != nil {
 		return err
 	}
-	out, err := cmd.StdoutPipe()
+	return commit(ctx, e, p, artifacts)
+}
+
+// readManifest reads the manifest Register wrote and checks its policy.
+func readManifest(root *os.Root, requiredAssurance string) (Manifest, error) {
+	var m Manifest
+	info, err := root.Lstat(".dot-plugin.json")
 	if err != nil {
-		return err
+		return m, err
 	}
-	if err = cmd.Start(); err != nil {
-		return err
+	if !info.Mode().IsRegular() || info.Mode().Perm() != 0600 || info.Size() > protocol.MaxFrame {
+		return m, fmt.Errorf("DOT_E_PLUGIN_IDENTITY: manifest file")
 	}
-	// A descendant holding stdout must not defeat the parent's deadline.
-	go func() { <-ctx.Done(); in.Close(); out.Close() }()
-	stopped := false
-	defer func() {
-		in.Close()
-		if !stopped {
-			cancel()
-			stopGroup()
-			cmd.Wait()
-		}
-	}()
-	r := bufio.NewReaderSize(io.LimitReader(out, 8*protocol.MaxFrame), 128)
-	requestID := 0
-	call := func(method string, params any, result any) error {
-		requestID++
-		if err := protocol.Write(in, protocol.Message{JSONRPC: "2.0", ID: requestID, Method: method, Params: protocol.Value(params)}); err != nil {
-			return err
-		}
-		response, err := protocol.Read(r)
-		if err != nil {
-			return err
-		}
-		if response.ID != requestID || response.Method != "" || len(response.Params) != 0 || len(response.Result) == 0 {
-			return fmt.Errorf("DOT_E_PROTOCOL: response correlation")
-		}
-		return protocol.Strict(response.Result, result)
-	}
-	var nonce [32]byte
-	if _, err = rand.Read(nonce[:]); err != nil {
-		return err
-	}
-	nonceText := hex.EncodeToString(nonce[:])
-	initialize := protocol.Initialize{
-		Protocol: 1, Profile: protocol.HelloProfile,
-		RequiredAssurance: requiredAssurance,
-		Capabilities:      append([]string(nil), protocol.HelloCapabilities...), Nonce: nonceText,
-	}
-	var identity protocol.Identity
-	if err = call("dot.initialize", initialize, &identity); err != nil {
-		return err
-	}
-	if err = validateIdentity(m, initialize, identity); err != nil {
-		return err
-	}
-	var proposal protocol.Proposal
-	if err = call("dot.plan", struct{}{}, &proposal); err != nil {
-		return err
-	}
-	if len(proposal.Names) != 2 || proposal.Names[0] != "hello.txt" || proposal.Names[1] != "welcome.txt" {
-		return fmt.Errorf("DOT_E_POLICY: hello allowlist")
-	}
-	if len(proposal.Effects) != 1 || proposal.Effects[0] != (protocol.Effect{Kind: "sync", Target: "managed-root", FailurePolicy: "required"}) {
-		return fmt.Errorf("DOT_E_POLICY: hello effect allowlist")
-	}
-	p := transaction.Plan{Version: 1, RootID: e.ID, Nonce: nonceText, PluginDigest: m.SHA256}
-	for _, name := range proposal.Names {
-		before, err := e.Observe(name)
-		if err != nil {
-			return err
-		}
-		p.Operations = append(p.Operations, transaction.Operation{Name: name, Before: before})
-	}
-	for _, effect := range proposal.Effects {
-		p.Effects = append(p.Effects, transaction.Effect{
-			Kind: effect.Kind, Target: effect.Target, FailurePolicy: effect.FailurePolicy,
-		})
-	}
-	proposalBytes, err := transaction.Canonical(p)
+	f, err := root.Open(".dot-plugin.json")
 	if err != nil {
-		return err
+		return m, err
 	}
-	p.ProposalID = transaction.Digest(proposalBytes)
-	var materialized protocol.Materialized
-	if err = call("dot.materialize", protocol.Materialize{Stage: stage}, &materialized); err != nil {
-		return err
-	}
-	var validated protocol.Validated
-	if err = call("dot.validate", struct{}{}, &validated); err != nil {
-		return err
-	}
-	if !validated.Valid {
-		return fmt.Errorf("DOT_E_VALIDATION: plugin rejected stage")
-	}
-	if err = call("dot.shutdown", struct{}{}, &validated); err != nil {
-		return err
-	}
-	in.Close()
-	_, err = r.ReadByte()
-	if err != io.EOF {
-		return fmt.Errorf("DOT_E_PROTOCOL: trailing stdout")
-	}
-	// Kill the group before reaping its leader, so its PID cannot be reused
-	// between Wait and a later group signal. This also cleans up background
-	// children that closed their protocol descriptors before the leader exited.
-	if err = stopGroup(); err != nil {
-		return fmt.Errorf("DOT_E_POLICY: plugin group cleanup failed: %w", err)
-	}
-	err = cmd.Wait()
-	stopped = true
-	if log.overflow {
-		return fmt.Errorf("DOT_E_PROTOCOL: stderr budget")
-	}
+	defer f.Close()
+	metadata, err := io.ReadAll(io.LimitReader(f, protocol.MaxFrame+1))
 	if err != nil {
-		return fmt.Errorf("DOT_E_PROTOCOL: plugin failed")
+		return m, err
 	}
-	if len(materialized.Artifacts) != len(p.Operations) {
-		return fmt.Errorf("DOT_E_ARTIFACT_MISMATCH: count")
+	if err = protocol.Strict(metadata, &m); err != nil {
+		return m, err
 	}
-	stageInfo, err := e.Root.Lstat(".dot-stage")
+	if !m.fits(requiredAssurance) {
+		return m, fmt.Errorf("DOT_E_PLUGIN_IDENTITY: manifest policy")
+	}
+	return m, nil
+}
+
+// openRegistered opens the registered plugin if it still has the digest that
+// the manifest pins.
+func openRegistered(e *transaction.Engine, m Manifest) (*os.File, error) {
+	plugin, b, err := openBinary(filepath.Join(e.Root.Name(), ".dot-plugin"))
 	if err != nil {
-		return err
+		return nil, err
 	}
-	if !stageInfo.IsDir() || stageInfo.Mode().Perm() != 0700 {
-		return fmt.Errorf("DOT_E_PATH_ESCAPE: stage replaced")
+	if transaction.Digest(b) != m.SHA256 {
+		plugin.Close()
+		return nil, fmt.Errorf("DOT_E_PLUGIN_IDENTITY: digest")
 	}
-	sr, err := e.Root.OpenRoot(".dot-stage")
+	return plugin, nil
+}
+
+// collect reads the staged artifacts, which must be what the plugin
+// described, and completes the operations with their snapshots.
+func collect(root *os.Root, operations []transaction.Operation, described []protocol.Artifact) ([][]byte, error) {
+	if len(described) != len(operations) {
+		return nil, fmt.Errorf("DOT_E_ARTIFACT_MISMATCH: count")
+	}
+	info, err := root.Lstat(".dot-stage")
 	if err != nil {
-		return err
+		return nil, err
 	}
-	defer sr.Close()
+	if !info.IsDir() || info.Mode().Perm() != 0700 {
+		return nil, fmt.Errorf("DOT_E_PATH_ESCAPE: stage replaced")
+	}
+	stage, err := root.OpenRoot(".dot-stage")
+	if err != nil {
+		return nil, err
+	}
+	defer stage.Close()
 	artifacts := [][]byte{}
-	for i, a := range materialized.Artifacts {
-		if a.Name != p.Operations[i].Name || a.Size < 1 || a.Size > transaction.MaxFile {
-			return fmt.Errorf("DOT_E_ARTIFACT_MISMATCH: slots")
-		}
-		data, s, err := transaction.ReadArtifact(sr, a.Name)
+	for i, a := range described {
+		data, s, err := readDescribed(stage, a, operations[i].Name)
 		if err != nil {
-			return err
+			return nil, err
 		}
-		if s.Digest != a.SHA256 || len(data) != a.Size || s.Mode != 0600 {
-			return fmt.Errorf("DOT_E_ARTIFACT_MISMATCH: sealed bytes")
-		}
-		p.Operations[i].After = s
+		operations[i].After = s
 		artifacts = append(artifacts, data)
 	}
-	if err = ctx.Err(); err != nil {
+	return artifacts, nil
+}
+
+// readDescribed reads one artifact, which must fill the slot called name.
+func readDescribed(stage *os.Root, a protocol.Artifact, name string) ([]byte, transaction.Snapshot, error) {
+	if a.Name != name || a.Size < 1 || a.Size > transaction.MaxFile {
+		return nil, transaction.Snapshot{}, fmt.Errorf("DOT_E_ARTIFACT_MISMATCH: slots")
+	}
+	data, s, err := transaction.ReadArtifact(stage, a.Name)
+	if err != nil {
+		return nil, s, err
+	}
+	if s.Digest != a.SHA256 || len(data) != a.Size || s.Mode != 0600 {
+		return nil, s, fmt.Errorf("DOT_E_ARTIFACT_MISMATCH: sealed bytes")
+	}
+	return data, s, nil
+}
+
+// commit runs the transaction, unless the deadline passed. The deadline does
+// not interrupt a commit that began.
+func commit(ctx context.Context, e *transaction.Engine, p transaction.Plan, artifacts [][]byte) error {
+	if err := ctx.Err(); err != nil {
 		return fmt.Errorf("DOT_E_TIMEOUT: before transaction prepare: %w", err)
 	}
-	if _, err = e.Prepare(p, artifacts); err != nil {
+	if _, err := e.Prepare(p, artifacts); err != nil {
 		return err
 	}
-	if err = ctx.Err(); err != nil {
+	if err := ctx.Err(); err != nil {
 		return fmt.Errorf("DOT_E_TIMEOUT: before transaction commit; recover retained prepared evidence: %w", err)
 	}
-	if err = e.Commit(); err != nil {
+	if err := e.Commit(); err != nil {
 		return err
 	}
 	return e.ApplyEffects()
-}
-
-func validateIdentity(m Manifest, request protocol.Initialize, identity protocol.Identity) error {
-	if identity.ID != m.ID || identity.Protocol != request.Protocol || identity.Profile != request.Profile ||
-		identity.Assurance != request.RequiredAssurance || identity.Nonce != request.Nonce ||
-		len(identity.Capabilities) != len(request.Capabilities) {
-		return fmt.Errorf("DOT_E_PLUGIN_IDENTITY: handshake downgrade or mismatch")
-	}
-	for i := range request.Capabilities {
-		if identity.Capabilities[i] != request.Capabilities[i] {
-			return fmt.Errorf("DOT_E_PLUGIN_IDENTITY: capability mismatch")
-		}
-	}
-	return nil
 }

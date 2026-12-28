@@ -62,22 +62,34 @@ func FuzzGatewayGate(f *testing.F) {
 	f.Add(" LOCALHOST:1 ", uint16(1), "k", "k ", "BEARER  k")
 	f.Fuzz(func(t *testing.T, host string, port uint16, key, xAPIKey, authorization string) {
 		if gatewayHostAllowed(host, port) {
-			h := strings.ToLower(strings.TrimSpace(host))
-			name := h[:strings.LastIndex(h, ":")]
-			if name != "127.0.0.1" && name != "localhost" && name != "[::1]" {
-				t.Fatalf("allowed non-loopback Host %q", host)
-			}
-			if h[strings.LastIndex(h, ":")+1:] != fmt.Sprint(port) {
-				t.Fatalf("allowed Host %q for another port than %d", host, port)
-			}
+			assertLoopbackHost(t, host, port)
 		}
 		if gatewayAuthed(key, xAPIKey, authorization) {
-			if key == "" {
-				t.Fatal("an empty key authenticated a request")
-			}
-			if strings.TrimSpace(xAPIKey) != key && !strings.Contains(authorization, key) {
-				t.Fatalf("authenticated without presenting the key: %q %q", xAPIKey, authorization)
-			}
+			assertKeyPresented(t, key, xAPIKey, authorization)
 		}
 	})
+}
+
+// assertLoopbackHost: an allowed Host names this machine and this port.
+func assertLoopbackHost(t *testing.T, host string, port uint16) {
+	t.Helper()
+	h := strings.ToLower(strings.TrimSpace(host))
+	colon := strings.LastIndex(h, ":")
+	if name := h[:colon]; name != "127.0.0.1" && name != "localhost" && name != "[::1]" {
+		t.Fatalf("allowed non-loopback Host %q", host)
+	}
+	if h[colon+1:] != fmt.Sprint(port) {
+		t.Fatalf("allowed Host %q for another port than %d", host, port)
+	}
+}
+
+// assertKeyPresented: an authenticated request carried the non-empty key.
+func assertKeyPresented(t *testing.T, key, xAPIKey, authorization string) {
+	t.Helper()
+	if key == "" {
+		t.Fatal("an empty key authenticated a request")
+	}
+	if strings.TrimSpace(xAPIKey) != key && !strings.Contains(authorization, key) {
+		t.Fatalf("authenticated without presenting the key: %q %q", xAPIKey, authorization)
+	}
 }

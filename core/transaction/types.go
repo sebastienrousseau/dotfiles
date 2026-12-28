@@ -9,7 +9,8 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"fmt"
-	"sort"
+	"maps"
+	"slices"
 	"strconv"
 )
 
@@ -62,80 +63,92 @@ func Canonical(v any) ([]byte, error) {
 	if err := d.Decode(&value); err != nil {
 		return nil, err
 	}
-	var out bytes.Buffer
-	var emit func(any) error
-	emit = func(v any) error {
-		switch x := v.(type) {
-		case nil:
-			out.WriteString("null")
-			return nil
-		case bool:
-			out.WriteString(strconv.FormatBool(x))
-			return nil
-		case string:
-			for _, c := range x {
-				if c < 32 || c > 126 {
-					return fmt.Errorf("DOT_E_VALIDATION: hello profile requires printable ASCII")
-				}
-			}
-			e := json.NewEncoder(&out)
-			e.SetEscapeHTML(false)
-			if err := e.Encode(x); err != nil {
-				return err
-			}
-			bs := out.Bytes()
-			if len(bs) > 0 && bs[len(bs)-1] == '\n' {
-				out.Truncate(len(bs) - 1)
-			}
-			return nil
-		case json.Number:
-			n, err := strconv.ParseUint(string(x), 10, 53)
-			if err != nil {
-				return fmt.Errorf("DOT_E_VALIDATION: integer profile")
-			}
-			out.WriteString(strconv.FormatUint(n, 10))
-			return nil
-		case []any:
-			out.WriteByte('[')
-			for i, item := range x {
-				if i > 0 {
-					out.WriteByte(',')
-				}
-				if err := emit(item); err != nil {
-					return err
-				}
-			}
-			out.WriteByte(']')
-			return nil
-		case map[string]any:
-			keys := make([]string, 0, len(x))
-			for k := range x {
-				keys = append(keys, k)
-			}
-			sort.Strings(keys)
-			out.WriteByte('{')
-			for i, k := range keys {
-				if i > 0 {
-					out.WriteByte(',')
-				}
-				if err := emit(k); err != nil {
-					return err
-				}
-				out.WriteByte(':')
-				if err := emit(x[k]); err != nil {
-					return err
-				}
-			}
-			out.WriteByte('}')
-			return nil
-		default:
-			return fmt.Errorf("DOT_E_VALIDATION: unsupported canonical value")
-		}
-	}
-	if err := emit(value); err != nil {
+	var out canonicalWriter
+	if err := out.value(value); err != nil {
 		return nil, err
 	}
 	return out.Bytes(), nil
+}
+
+// canonicalWriter collects the canonical form of a decoded JSON value.
+type canonicalWriter struct{ bytes.Buffer }
+
+func (w *canonicalWriter) value(v any) error {
+	switch x := v.(type) {
+	case nil:
+		w.WriteString("null")
+		return nil
+	case bool:
+		w.WriteString(strconv.FormatBool(x))
+		return nil
+	case string:
+		return w.text(x)
+	case json.Number:
+		return w.number(x)
+	case []any:
+		return w.array(x)
+	case map[string]any:
+		return w.object(x)
+	default:
+		return fmt.Errorf("DOT_E_VALIDATION: unsupported canonical value")
+	}
+}
+
+func (w *canonicalWriter) text(s string) error {
+	for _, c := range s {
+		if c < 32 || c > 126 {
+			return fmt.Errorf("DOT_E_VALIDATION: hello profile requires printable ASCII")
+		}
+	}
+	e := json.NewEncoder(w)
+	e.SetEscapeHTML(false)
+	if err := e.Encode(s); err != nil {
+		return err
+	}
+	// Encode ends each value with a newline, which is not canonical.
+	w.Truncate(w.Len() - 1)
+	return nil
+}
+
+func (w *canonicalWriter) number(x json.Number) error {
+	n, err := strconv.ParseUint(string(x), 10, 53)
+	if err != nil {
+		return fmt.Errorf("DOT_E_VALIDATION: integer profile")
+	}
+	w.WriteString(strconv.FormatUint(n, 10))
+	return nil
+}
+
+func (w *canonicalWriter) array(items []any) error {
+	w.WriteByte('[')
+	for i, item := range items {
+		if i > 0 {
+			w.WriteByte(',')
+		}
+		if err := w.value(item); err != nil {
+			return err
+		}
+	}
+	w.WriteByte(']')
+	return nil
+}
+
+func (w *canonicalWriter) object(members map[string]any) error {
+	w.WriteByte('{')
+	for i, k := range slices.Sorted(maps.Keys(members)) {
+		if i > 0 {
+			w.WriteByte(',')
+		}
+		if err := w.text(k); err != nil {
+			return err
+		}
+		w.WriteByte(':')
+		if err := w.value(members[k]); err != nil {
+			return err
+		}
+	}
+	w.WriteByte('}')
+	return nil
 }
 
 func Seal(p Plan) (Sealed, error) { b, err := Canonical(p); return Sealed{Plan: p, ID: Digest(b)}, err }

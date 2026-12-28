@@ -56,76 +56,103 @@ func Strict(data []byte, dst any) error {
 	if !utf8.Valid(data) || len(data) > MaxFrame {
 		return fmt.Errorf("DOT_E_PROTOCOL: encoding or size")
 	}
-	d := json.NewDecoder(bytes.NewReader(data))
-	var walk func(int) error
-	walk = func(depth int) error {
-		if depth > 16 {
-			return fmt.Errorf("DOT_E_PROTOCOL: nesting")
-		}
-		t, err := d.Token()
-		if err != nil {
-			return err
-		}
-		if delim, ok := t.(json.Delim); ok {
-			switch delim {
-			case '{':
-				seen := map[string]bool{}
-				for d.More() {
-					k, err := d.Token()
-					if err != nil {
-						return err
-					}
-					key, ok := k.(string)
-					if !ok || seen[foldKey(key)] {
-						return fmt.Errorf("DOT_E_PROTOCOL: duplicate key")
-					}
-					seen[foldKey(key)] = true
-					if err := walk(depth + 1); err != nil {
-						return err
-					}
-				}
-			case '[':
-				for d.More() {
-					if err := walk(depth + 1); err != nil {
-						return err
-					}
-				}
-			default:
-				return fmt.Errorf("DOT_E_PROTOCOL: delimiter")
-			}
-			_, err = d.Token()
-			return err
-		}
-		return nil
-	}
-	if err := walk(0); err != nil {
+	d := keyChecker{json.NewDecoder(bytes.NewReader(data))}
+	if err := d.value(0); err != nil {
 		return err
 	}
 	if _, err := d.Token(); err != io.EOF {
 		return fmt.Errorf("DOT_E_PROTOCOL: trailing JSON")
 	}
-	d = json.NewDecoder(bytes.NewReader(data))
-	d.DisallowUnknownFields()
-	return d.Decode(dst)
+	fields := json.NewDecoder(bytes.NewReader(data))
+	fields.DisallowUnknownFields()
+	return fields.Decode(dst)
+}
+
+// keyChecker reads a JSON text token by token to find duplicate keys and
+// excessive nesting, which json.Unmarshal accepts.
+type keyChecker struct{ *json.Decoder }
+
+func (d keyChecker) value(depth int) error {
+	if depth > 16 {
+		return fmt.Errorf("DOT_E_PROTOCOL: nesting")
+	}
+	t, err := d.Token()
+	if err != nil {
+		return err
+	}
+	delim, ok := t.(json.Delim)
+	if !ok {
+		return nil
+	}
+	switch delim {
+	case '{':
+		err = d.members(depth + 1)
+	case '[':
+		err = d.elements(depth + 1)
+	default:
+		err = fmt.Errorf("DOT_E_PROTOCOL: delimiter")
+	}
+	if err != nil {
+		return err
+	}
+	_, err = d.Token()
+	return err
+}
+
+func (d keyChecker) members(depth int) error {
+	seen := map[string]bool{}
+	for d.More() {
+		k, err := d.Token()
+		if err != nil {
+			return err
+		}
+		key, ok := k.(string)
+		if !ok || seen[foldKey(key)] {
+			return fmt.Errorf("DOT_E_PROTOCOL: duplicate key")
+		}
+		seen[foldKey(key)] = true
+		if err := d.value(depth); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func (d keyChecker) elements(depth int) error {
+	for d.More() {
+		if err := d.value(depth); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// readLength reads the only header a frame may have, and the blank line.
+func readLength(r *bufio.Reader) (int, error) {
+	line, err := r.ReadSlice('\n')
+	if err != nil || len(line) > 64 || !bytes.HasSuffix(line, []byte("\r\n")) {
+		return 0, fmt.Errorf("DOT_E_PROTOCOL: header")
+	}
+	length, ok := strings.CutPrefix(strings.TrimSuffix(string(line), "\r\n"), "Content-Length: ")
+	if !ok {
+		return 0, fmt.Errorf("DOT_E_PROTOCOL: framing")
+	}
+	n, err := strconv.Atoi(length)
+	if err != nil || n < 1 || n > MaxFrame {
+		return 0, fmt.Errorf("DOT_E_PROTOCOL: length")
+	}
+	blank, err := r.ReadSlice('\n')
+	if err != nil || string(blank) != "\r\n" {
+		return 0, fmt.Errorf("DOT_E_PROTOCOL: extra header")
+	}
+	return n, nil
 }
 
 func Read(r *bufio.Reader) (Message, error) {
 	var m Message
-	line, err := r.ReadSlice('\n')
-	if err != nil || len(line) > 64 || !bytes.HasSuffix(line, []byte("\r\n")) {
-		return m, fmt.Errorf("DOT_E_PROTOCOL: header")
-	}
-	s := strings.TrimSuffix(string(line), "\r\n")
-	if !strings.HasPrefix(s, "Content-Length: ") {
-		return m, fmt.Errorf("DOT_E_PROTOCOL: framing")
-	}
-	n, err := strconv.Atoi(strings.TrimPrefix(s, "Content-Length: "))
-	if err != nil || n < 1 || n > MaxFrame {
-		return m, fmt.Errorf("DOT_E_PROTOCOL: length")
-	}
-	blank, err := r.ReadSlice('\n')
-	if err != nil || string(blank) != "\r\n" {
-		return m, fmt.Errorf("DOT_E_PROTOCOL: extra header")
+	n, err := readLength(r)
+	if err != nil {
+		return m, err
 	}
 	data := make([]byte, n)
 	if _, err := io.ReadFull(r, data); err != nil {

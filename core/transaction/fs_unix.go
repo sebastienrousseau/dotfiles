@@ -26,8 +26,8 @@ func read(root *os.Root, name string) ([]byte, Snapshot, error) {
 	if err != nil {
 		return nil, s, err
 	}
-	st, ok := i.Sys().(*syscall.Stat_t)
-	if !ok || !i.Mode().IsRegular() || st.Nlink != 1 || i.Size() > MaxFile || i.Mode()&0077 != 0 || i.Mode()&0400 == 0 || i.Mode()&(os.ModeSetuid|os.ModeSetgid|os.ModeSticky) != 0 || st.Uid != uint32(os.Getuid()) {
+	st, ok := privateFile(i)
+	if !ok {
 		return nil, s, fmt.Errorf("DOT_E_POLICY: not a private owned regular file")
 	}
 	b, err := io.ReadAll(io.LimitReader(f, MaxFile+1))
@@ -36,6 +36,22 @@ func read(root *os.Root, name string) ([]byte, Snapshot, error) {
 	}
 	s = Snapshot{true, Digest(b), uint32(i.Mode().Perm()), st.Uid, st.Gid}
 	return b, s, nil
+}
+
+// privateFile returns the owner data of a bounded regular file that only the
+// current user can reach, by this name alone.
+func privateFile(i os.FileInfo) (*syscall.Stat_t, bool) {
+	st, ok := i.Sys().(*syscall.Stat_t)
+	if !ok || st.Nlink != 1 || st.Uid != uint32(os.Getuid()) {
+		return nil, false
+	}
+	return st, i.Mode().IsRegular() && i.Size() <= MaxFile && privateMode(i.Mode())
+}
+
+// privateMode requires an owner-readable mode without group, other or
+// special bits.
+func privateMode(mode os.FileMode) bool {
+	return mode&0077 == 0 && mode&0400 != 0 && mode&(os.ModeSetuid|os.ModeSetgid|os.ModeSticky) == 0
 }
 
 func lock(root *os.Root) (*os.File, error) {

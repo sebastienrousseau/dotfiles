@@ -55,23 +55,11 @@ func ResolveInitURL(in string) string {
 	// plugins/config/libexec/init.sh which uses pattern `git@*:*`
 	// (requires the colon after git@; without it the SSH form is
 	// malformed and downstream tools reject it anyway).
-	if strings.HasPrefix(in, "git@") {
-		if !strings.Contains(in[4:], ":") {
-			return ""
+	if strings.HasPrefix(in, "git@") || strings.Contains(in, "://") {
+		if acceptedFullURL(in) {
+			return in
 		}
-		return in
-	}
-	if strings.HasPrefix(in, "https://") || strings.HasPrefix(in, "ssh://") {
-		if _, err := url.Parse(in); err != nil {
-			return ""
-		}
-		return in
-	}
-	if strings.HasPrefix(in, "http://") {
-		return "" // refuse plain HTTP per R3 §7.3 N5
-	}
-	if strings.Contains(in, "://") {
-		return "" // unknown scheme
+		return ""
 	}
 
 	// Bare user or owner/repo.
@@ -85,6 +73,20 @@ func ResolveInitURL(in string) string {
 		repo = m[3]
 	}
 	return "https://github.com/" + owner + "/" + repo + ".git"
+}
+
+// acceptedFullURL is the full-URL half of the shell case statement: the SSH
+// form needs its colon, and https:// and ssh:// must parse. Any other scheme
+// is refused, plain http:// included (R3 §7.3 N5).
+func acceptedFullURL(in string) bool {
+	if rest, ssh := strings.CutPrefix(in, "git@"); ssh {
+		return strings.Contains(rest, ":")
+	}
+	if !strings.HasPrefix(in, "https://") && !strings.HasPrefix(in, "ssh://") {
+		return false
+	}
+	_, err := url.Parse(in)
+	return err == nil
 }
 
 var dangerousChars = ";&|`$\\<>\"' \t\n\r"

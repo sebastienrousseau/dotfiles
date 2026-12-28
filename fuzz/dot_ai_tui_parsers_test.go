@@ -95,20 +95,26 @@ func FuzzAISessionFile(f *testing.F) {
 				t.Fatalf("terminal control survived: %+v", l)
 			}
 		}
-		b, err := json.Marshal(got)
-		if err != nil {
-			t.Fatalf("marshal: %v", err)
-		}
-		again := ParseAISession(b)
-		if len(again) != len(got) {
-			t.Fatalf("round-trip changed length: %d -> %d", len(got), len(again))
-		}
-		for i := range got {
-			if got[i] != again[i] {
-				t.Fatalf("round-trip changed line %d: %+v -> %+v", i, got[i], again[i])
-			}
-		}
+		assertAISessionRoundTrip(t, got)
 	})
+}
+
+// assertAISessionRoundTrip: a saved session loads as the same transcript.
+func assertAISessionRoundTrip(t *testing.T, got []AISessLine) {
+	t.Helper()
+	b, err := json.Marshal(got)
+	if err != nil {
+		t.Fatalf("marshal: %v", err)
+	}
+	again := ParseAISession(b)
+	if len(again) != len(got) {
+		t.Fatalf("round-trip changed length: %d -> %d", len(got), len(again))
+	}
+	for i := range got {
+		if got[i] != again[i] {
+			t.Fatalf("round-trip changed line %d: %+v -> %+v", i, got[i], again[i])
+		}
+	}
 }
 
 // FilterAISqliteOutput mirrors the cockpit's filterSqliteOutput. sqlite3
@@ -202,21 +208,9 @@ func FuzzAIFenceTag(f *testing.F) {
 	f.Fuzz(func(t *testing.T, text string) {
 		langs, prose := SplitAIFences(text)
 		for _, lang := range langs {
-			if !ValidAILangTag(lang) {
-				continue // refused: chroma is given "" and uses plaintext
-			}
-			if n := len(lang); n < 1 || n > 32 {
-				t.Fatalf("accepted fence tag of length %d: %q", n, lang)
-			}
-			for _, r := range lang {
-				if !strings.ContainsRune("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_+#.-", r) {
-					t.Fatalf("accepted fence tag with %q: %q", r, lang)
-				}
-			}
-			for _, c := range aiDangerousChars {
-				if strings.ContainsRune(lang, c) {
-					t.Fatalf("accepted fence tag contains %q: %q", c, lang)
-				}
+			// A refused tag is safe: chroma is given "" and uses plaintext.
+			if ValidAILangTag(lang) {
+				assertAILangTag(t, lang)
 			}
 		}
 		for _, p := range prose {
@@ -225,6 +219,22 @@ func FuzzAIFenceTag(f *testing.F) {
 			}
 		}
 	})
+}
+
+// assertAILangTag: an accepted tag is a short identifier.
+func assertAILangTag(t *testing.T, lang string) {
+	t.Helper()
+	if n := len(lang); n < 1 || n > 32 {
+		t.Fatalf("accepted fence tag of length %d: %q", n, lang)
+	}
+	for _, r := range lang {
+		if !strings.ContainsRune("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_+#.-", r) {
+			t.Fatalf("accepted fence tag with %q: %q", r, lang)
+		}
+	}
+	if i := strings.IndexAny(lang, aiDangerousChars); i >= 0 {
+		t.Fatalf("accepted fence tag contains %q: %q", lang[i], lang)
+	}
 }
 
 // AIGatewayURL mirrors the cockpit's gatewayURL: DOT_AI_HOST / DOT_AI_PORT

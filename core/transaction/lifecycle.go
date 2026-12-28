@@ -23,6 +23,13 @@ type discardDirectory struct {
 	entries []string
 }
 
+// close drops the handle of an inspected directory, if there is one.
+func (d *discardDirectory) close() {
+	if d != nil {
+		d.root.Close()
+	}
+}
+
 type archiveIntent struct {
 	PlanID string `json:"plan_id"`
 	Stage  bool   `json:"stage"`
@@ -40,12 +47,7 @@ func privateRoot(parent *os.Root, name string) (*os.Root, error) {
 	if err != nil {
 		return nil, err
 	}
-	f, err := r.Open(".")
-	if err == nil {
-		err = privateDir(f)
-		f.Close()
-	}
-	if err != nil {
+	if err = privateSelf(r); err != nil {
 		r.Close()
 		return nil, err
 	}
@@ -198,228 +200,37 @@ func (e *Engine) DiscardAbandoned() error {
 	} else if pending {
 		return fmt.Errorf("DOT_E_RECOVERY_REQUIRED: finish interrupted archive first")
 	}
-	txn, err := inspectDiscardDirectory(e.Root, ".dot-txn", "transaction", 34)
+	txn, err := e.unpreparedTransaction()
 	if err != nil {
 		return err
-	}
-	if txn != nil {
-		prepared, err := durablePrepare(txn.root)
-		if err != nil {
-			txn.root.Close()
-			return err
-		}
-		if prepared {
-			txn.root.Close()
-			return fmt.Errorf("DOT_E_RECOVERY_REQUIRED: transaction reached durable PREPARED; use recover")
-		}
 	}
 	stage, err := inspectDiscardDirectory(e.Root, ".dot-stage", "stage", 16)
-	if err != nil {
-		if txn != nil {
-			txn.root.Close()
-		}
-		return err
+	if err == nil {
+		err = e.discardDirectory(stage, "discard-stage")
 	}
-	if err = e.discardDirectory(stage, "discard-stage"); err != nil {
-		if txn != nil {
-			txn.root.Close()
-		}
+	if err != nil {
+		txn.close()
 		return err
 	}
 	return e.discardDirectory(txn, "discard-transaction")
 }
 
-func (e *Engine) terminal(r *os.Root, id string, targets bool) (Sealed, error) {
-	s, state, err := load(r)
-	if err != nil {
-		return s, err
+// unpreparedTransaction inspects the transaction directory, if there is one,
+// and refuses it once it reached durable PREPARED.
+func (e *Engine) unpreparedTransaction() (*discardDirectory, error) {
+	txn, err := inspectDiscardDirectory(e.Root, ".dot-txn", "transaction", 34)
+	if err != nil || txn == nil {
+		return nil, err
 	}
-	if s.ID != id || s.Plan.RootID != e.ID || (state != "COMMITTED" && state != "ROLLED_BACK") {
-		return s, fmt.Errorf("DOT_E_RECOVERY_REQUIRED: archive requires matching terminal plan")
-	}
-	effectState, err := effectsState(r, s)
-	if err != nil {
-		return s, err
-	}
-	if state == "COMMITTED" && effectState != "COMMITTED" {
-		return s, fmt.Errorf("DOT_E_POST_COMMIT: complete required effects before archive")
-	}
-	for i, o := range s.Plan.Operations {
-		_, a, err := read(r, fmt.Sprintf("artifact-%d", i))
-		if err != nil || a != o.After {
-			return s, fmt.Errorf("DOT_E_RECOVERY_REQUIRED: artifact evidence mismatch")
-		}
-		_, b, err := read(r, fmt.Sprintf("backup-%d", i))
-		if err != nil || b != o.Before {
-			return s, fmt.Errorf("DOT_E_RECOVERY_REQUIRED: backup evidence mismatch")
-		}
-		if targets {
-			want := o.After
-			if state == "ROLLED_BACK" {
-				want = o.Before
-			}
-			now, err := e.Observe(o.Name)
-			if err != nil || now != want {
-				return s, fmt.Errorf("DOT_E_CONFLICT: changed target; retain transaction")
-			}
-		}
-	}
-	return s, nil
-}
-
-func checkStage(parent *os.Root, name string, p Plan) (bool, error) {
-	r, err := privateRoot(parent, name)
-	if os.IsNotExist(err) {
-		return false, nil
+	prepared, err := durablePrepare(txn.root)
+	if err == nil && prepared {
+		err = fmt.Errorf("DOT_E_RECOVERY_REQUIRED: transaction reached durable PREPARED; use recover")
 	}
 	if err != nil {
-		return false, err
+		txn.close()
+		return nil, err
 	}
-	defer r.Close()
-	names, err := entries(r, len(p.Operations))
-	if err != nil || len(names) != len(p.Operations) {
-		return true, fmt.Errorf("DOT_E_RECOVERY_REQUIRED: unexpected stage entries")
-	}
-	for _, o := range p.Operations {
-		_, s, err := read(r, o.Name)
-		if err != nil || s != o.After {
-			return true, fmt.Errorf("DOT_E_RECOVERY_REQUIRED: changed stage evidence")
-		}
-	}
-	return true, nil
-}
-
-// Archive retains a terminal transaction by sealed ID. A durable intent covers
-// the two renames; Recover resumes it. No target or backup content is deleted.
-func (e *Engine) Archive(id string) error {
-	if !hashPattern.MatchString(id) {
-		return fmt.Errorf("DOT_E_POLICY: exact --plan-id required")
-	}
-	intent, pending, err := e.archiveIntent()
-	if err != nil {
-		return err
-	}
-	if pending && intent.PlanID != id {
-		return fmt.Errorf("DOT_E_CONFLICT: different archive in progress")
-	}
-	if err = e.Root.Mkdir(".dot-history", 0700); err != nil && !os.IsExist(err) {
-		return err
-	}
-	h, err := privateRoot(e.Root, ".dot-history")
-	if err != nil {
-		return err
-	}
-	defer h.Close()
-	names, err := entries(h, MaxHistory)
-	if err != nil {
-		return err
-	}
-	for _, name := range names {
-		if !name.IsDir() || !hashPattern.MatchString(name.Name()) {
-			return fmt.Errorf("DOT_E_POLICY: unexpected history entry")
-		}
-	}
-	r, err := e.txn()
-	if os.IsNotExist(err) {
-		// Either the rename completed before a crash or this is an idempotent retry.
-		r, err = privateRoot(h, id)
-		if err != nil {
-			return err
-		}
-		defer r.Close()
-		s, err := e.terminal(r, id, pending)
-		if err != nil {
-			return err
-		}
-		stage, err := checkStage(r, "stage", s.Plan)
-		if err != nil || (pending && stage != intent.Stage) {
-			return fmt.Errorf("DOT_E_RECOVERY_REQUIRED: archived stage mismatch")
-		}
-		if pending {
-			if _, err := e.Root.Lstat(".dot-stage"); !os.IsNotExist(err) {
-				return fmt.Errorf("DOT_E_RECOVERY_REQUIRED: unexpected stage after archive rename")
-			}
-			return e.finishArchive(h)
-		}
-		return nil
-	}
-	if err != nil {
-		return err
-	}
-	defer r.Close()
-	s, err := e.terminal(r, id, true)
-	if err != nil {
-		return err
-	}
-	if _, err = h.Lstat(id); !os.IsNotExist(err) {
-		return fmt.Errorf("DOT_E_CONFLICT: archive destination exists")
-	}
-	if len(names) >= MaxHistory {
-		return fmt.Errorf("DOT_E_POLICY: history full; retain evidence, no automatic pruning")
-	}
-	stage, err := checkStage(e.Root, ".dot-stage", s.Plan)
-	if err != nil {
-		return err
-	}
-	retained, err := checkStage(r, "stage", s.Plan)
-	if err != nil {
-		return err
-	}
-	if (!pending && retained) || (pending && (intent.Stage != (stage || retained) || (stage && retained))) {
-		return fmt.Errorf("DOT_E_RECOVERY_REQUIRED: ambiguous stage state")
-	}
-	if !pending {
-		intent = archiveIntent{PlanID: id, Stage: stage}
-		if err = write(e.Root, ".dot-archive", protocol.Value(intent), 0600); err != nil {
-			return err
-		}
-		if err = syncDir(e.Root); err != nil {
-			return err
-		}
-		if err = e.hit("archive-intent"); err != nil {
-			return err
-		}
-	}
-	if stage {
-		if err = e.Root.Rename(".dot-stage", ".dot-txn/stage"); err != nil {
-			return err
-		}
-	}
-	if err = syncDir(r); err != nil {
-		return err
-	}
-	if err = syncDir(e.Root); err != nil {
-		return err
-	}
-	if err = e.hit("archive-stage"); err != nil {
-		return err
-	}
-	if err = e.Root.Rename(".dot-txn", ".dot-history/"+id); err != nil {
-		return err
-	}
-	if err = e.hit("archive-rename"); err != nil {
-		return err
-	}
-	return e.finishArchive(h)
-}
-
-func (e *Engine) finishArchive(history *os.Root) error {
-	if err := syncDir(history); err != nil {
-		return err
-	}
-	if err := syncDir(e.Root); err != nil {
-		return err
-	}
-	if err := e.hit("archive-durable"); err != nil {
-		return err
-	}
-	if err := e.Root.Remove(".dot-archive"); err != nil {
-		return err
-	}
-	if err := syncDir(e.Root); err != nil {
-		return err
-	}
-	return e.hit("archive-finished")
+	return txn, nil
 }
 
 func (e *Engine) PlanID() (string, error) {
@@ -428,9 +239,6 @@ func (e *Engine) PlanID() (string, error) {
 		return "", err
 	}
 	defer r.Close()
-	s, _, err := load(r)
-	if err == nil && s.Plan.RootID != e.ID {
-		return "", fmt.Errorf("DOT_E_RECOVERY_REQUIRED: root identity mismatch")
-	}
+	s, _, err := e.loadOwned(r)
 	return s.ID, err
 }
