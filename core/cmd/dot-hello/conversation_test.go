@@ -16,8 +16,6 @@ import (
 	"github.com/sebastienrousseau/dot-core/protocol"
 )
 
-const greeting = "Hello from an unprivileged calculation plugin.\n"
-
 // host plays the core side of the conversation with run().
 type host struct {
 	t        *testing.T
@@ -125,7 +123,7 @@ func TestConversation(t *testing.T) {
 		must(t, err)
 		info, err := os.Stat(path)
 		must(t, err)
-		if string(b) != greeting || info.Mode().Perm() != 0600 {
+		if string(b) != "Hello from an unprivileged calculation plugin.\n" || info.Mode().Perm() != 0600 {
 			t.Fatalf("%s holds %q with mode %v", name, b, info.Mode())
 		}
 	}

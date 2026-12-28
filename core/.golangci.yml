@@ -48,15 +48,6 @@ linters:
           - errcheck
       # BEGIN complexity baseline: generated from tools/ci/complexity-baseline-go.txt
       # by tools/ci/complexity_polyglot.py --write-baseline; do not edit.
-      - path: ^cmd/dot-core/main\.go$
-        source: '^func run\b'
-        linters: [funlen, gocognit, gocyclo]
-      - path: ^cmd/dot-hello/main\.go$
-        source: '^func run\b'
-        linters: [funlen, gocognit, gocyclo]
-      - path: ^cmd/dot-hello/main_test\.go$
-        source: '^func TestNegotiation\b'
-        linters: [funlen, gocognit, gocyclo]
       - path: ^transaction/abandoned_test\.go$
         source: '^func TestDiscardAbandonedPrepareBoundaries\b'
         linters: [funlen, gocognit, gocyclo]

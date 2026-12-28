@@ -2,9 +2,6 @@
 #   tools/ci/complexity_polyglot.py --lang go --write-baseline
 # Columns: cc cog nloc path::function. Limits: cc 10, cog 15, nloc 60.
 # A row may only go down or go away; new functions must stay under the limits.
-  32   23   80 core/cmd/dot-core/main.go::run
-  25   55   83 core/cmd/dot-hello/main.go::run
-  15   11   39 core/cmd/dot-hello/main_test.go::TestNegotiation
   13   29   29 core/transaction/abandoned_test.go::TestDiscardAbandonedPrepareBoundaries
   23   48   77 core/transaction/abandoned_test.go::TestDiscardAbandonedPreservesRecoveryAndUnknownEvidence
   11   21   41 core/transaction/abandoned_test.go::TestDiscardAbandonedProcessCrash
