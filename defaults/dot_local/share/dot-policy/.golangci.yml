@@ -47,12 +47,6 @@ linters:
           - errcheck
       # BEGIN complexity baseline: generated from tools/ci/complexity-baseline-go.txt
       # by tools/ci/complexity_polyglot.py --write-baseline; do not edit.
-      - path: ^gateway_test\.go$
-        source: '^func TestRunGateway\b'
-        linters: [funlen, gocognit, gocyclo]
-      - path: ^show_test\.go$
-        source: '^func TestShow\b'
-        linters: [funlen, gocognit, gocyclo]
       # END complexity baseline
 
 formatters:

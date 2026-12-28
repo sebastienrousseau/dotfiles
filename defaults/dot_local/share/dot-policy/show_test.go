@@ -9,11 +9,7 @@ import (
 )
 
 func TestShow(t *testing.T) {
-	f := newFixture(t, "")
-	if code, out, _ := f.run("", "show"); code != 0 || !strings.HasSuffix(out, "ai-policy.toml: none, so nothing is enforced\n") {
-		t.Fatalf("no policy: %d %q", code, out)
-	}
-	f = newFixture(t, samplePolicy)
+	f := newFixture(t, samplePolicy)
 	f.env["DOT_AGENT_PROFILE"] = "apply"
 	code, out, _ := f.run("", "show", "--agent", "codex")
 	want := "policy          " + f.home + "/.config/dotfiles/ai-policy.toml\n" +
@@ -31,14 +27,29 @@ func TestShow(t *testing.T) {
 	if _, out, _ := f.run("", "show", "--mode", "ask"); !strings.Contains(out, "active          ask, for claude\ntools           read, search\n") {
 		t.Fatalf("--mode: %q", out)
 	}
-	if code, _, errw := f.run("", "show", "--mode", "nope"); code != 1 || !strings.Contains(errw, `mode "nope" has no rules`) {
-		t.Fatalf("an undefined mode: %d %q", code, errw)
+}
+
+func TestShowWithoutAPolicy(t *testing.T) {
+	code, out, _ := newFixture(t, "").run("", "show")
+	if code != 0 || !strings.HasSuffix(out, "ai-policy.toml: none, so nothing is enforced\n") {
+		t.Fatalf("no policy: %d %q", code, out)
 	}
-	f = newFixture(t, "schema = \"x\"\n")
-	if code, _, errw := f.run("", "show"); code != 1 || !strings.Contains(errw, `schema is "x"`) {
-		t.Fatalf("invalid: %d %q", code, errw)
-	}
-	if code, _, _ := f.run("", "show", "--nope"); code != 2 {
-		t.Fatalf("a bad flag: %d", code)
+}
+
+func TestShowErrors(t *testing.T) {
+	for _, tc := range []struct {
+		name, policy string
+		args         []string
+		code         int
+		stderr       string
+	}{
+		{"an undefined mode", samplePolicy, []string{"--mode", "nope"}, 1, `mode "nope" has no rules`},
+		{"invalid", "schema = \"x\"\n", nil, 1, `schema is "x"`},
+		{"a bad flag", samplePolicy, []string{"--nope"}, 2, "nope"},
+	} {
+		code, _, errw := newFixture(t, tc.policy).run("", append([]string{"show"}, tc.args...)...)
+		if code != tc.code || !strings.Contains(errw, tc.stderr) {
+			t.Errorf("%s: %d %q, want %d and %q", tc.name, code, errw, tc.code, tc.stderr)
+		}
 	}
 }
