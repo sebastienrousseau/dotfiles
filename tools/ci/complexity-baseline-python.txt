@@ -3,4 +3,3 @@
 # Columns: cc branches statements path::function. Limits: cc 10, branches 12, statements 50.
 # A row may only go down or go away; new functions must stay under the limits.
   12   11   32 scripts/theme/extract-theme.py::_compute_support_colours
-  11    7   22 scripts/theme/sync-ai-cli-themes.py::merge_json
