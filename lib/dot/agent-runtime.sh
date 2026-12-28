@@ -95,7 +95,8 @@ dot_rt_start() {
     _dot_rt_hc run --bg --name "$name" ${cwd:+--cwd "$cwd"} --label "dot=$kind" -- "$@" >/dev/null
   else
     _dot_rt_mark "$name" ge
-    _dot_rt_tmux new-session -d -s "$name" ${cwd:+-c "$cwd"} "$@" || return
+    # tmux expands -c, so #(...) in a directory name would run: ## is a plain #.
+    _dot_rt_tmux new-session -d -s "$name" ${cwd:+-c "${cwd//[#]/##}"} "$@" || return
     [[ "$kind" != agent ]] || _dot_rt_tmux set-option -q -t "=$name:" @dot_agent 1
   fi
 }

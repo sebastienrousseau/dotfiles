@@ -138,7 +138,8 @@ ensure_repo_session() {
   shift 2
   "$tmux_bin" list-sessions >/dev/null 2>&1 || server_up=0
   if ! "$tmux_bin" has-session -t "=$SESSION_NAME:" 2>/dev/null; then
-    "$tmux_bin" new-session -d -s "$SESSION_NAME" -c "$SESSION_DIR"
+    # tmux expands -c, so #(...) in a directory name would run: ## is a plain #.
+    "$tmux_bin" new-session -d -s "$SESSION_NAME" -c "${SESSION_DIR//[#]/##}"
     "$tmux_bin" send-keys -t "=$SESSION_NAME:" "$(quote_cmd "$bin" ${EXTRA_FLAGS[@]+"${EXTRA_FLAGS[@]}"} "$@")" C-m
   fi
   [[ "$server_up" -eq 1 ]] || wait_for_continuum_restore "$tmux_bin"

@@ -183,7 +183,8 @@ switch_to() {
     dir)
       session_name=$(format_name "$value")
       if ! tmux has-session -t="$session_name" 2>/dev/null; then
-        tmux new-session -ds "$session_name" -c "$value"
+        # tmux expands -c, so #(...) in a directory name would run: ## is a plain #.
+        tmux new-session -ds "$session_name" -c "${value//[#]/##}"
         # Record in zoxide
         command -v zoxide &>/dev/null && zoxide add "$value" 2>/dev/null || true
       fi
