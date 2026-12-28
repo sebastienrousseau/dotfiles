@@ -74,6 +74,13 @@ jobs:
           shfmt --version
           shellcheck --version | head -2
 
+      # The macOS 15 image has no Go, and the tests of what Go builds need it.
+      - name: Set up Go
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: core/go.mod
+          cache: false
+
       - name: Reliability audit
         run: bash ./scripts/qa/reliability-audit.sh --with-integration
 
