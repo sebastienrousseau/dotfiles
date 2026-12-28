@@ -14,16 +14,19 @@ ARG DEBIAN_FRONTEND=noninteractive
 RUN apt-get update -qq && apt-get install -y --no-install-recommends \
     age \
     bat \
+    bubblewrap \
     curl \
     fd-find \
     fzf \
     git \
     jq \
     neovim \
+    python3 \
     ripgrep \
     shellcheck \
     tmux \
     unzip \
+    xxd \
     zsh \
     && rm -rf /var/lib/apt/lists/*
 

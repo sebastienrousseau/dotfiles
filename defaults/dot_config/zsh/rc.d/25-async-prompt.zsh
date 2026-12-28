@@ -1,3 +1,5 @@
+# shellcheck shell=bash disable=all
+# preamble:skip - sourced as a Zsh startup fragment
 # Copyright (c) 2015-2026 Dotfiles. All rights reserved.
 #
 # Prompt without waiting: starship and mise answer while you already type.
