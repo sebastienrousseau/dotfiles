@@ -9,11 +9,11 @@ source "$SCRIPT_DIR/../../framework/assertions.sh"
 
 CANONICAL="$REPO_ROOT/ROADMAP.md"
 STUBS=(
-  "docs/operations/ROADMAP.md"
-  "docs/operations/ROADMAP_2026.md"
-  "docs/operations/ARCHITECTURE_ROADMAP.md"
-  "docs/operations/ROADMAP_V0_2_503.md"
-  "docs/archive/LEGACY_ROADMAP.md"
+  "$REPO_ROOT/docs/operations/ROADMAP.md"
+  "$REPO_ROOT/docs/operations/ROADMAP_2026.md"
+  "$REPO_ROOT/docs/operations/ARCHITECTURE_ROADMAP.md"
+  "$REPO_ROOT/docs/operations/ROADMAP_V0_2_503.md"
+  "$REPO_ROOT/docs/archive/LEGACY_ROADMAP.md"
 )
 
 test_start "roadmap_root_is_canonical"
@@ -21,19 +21,19 @@ assert_file_contains "$CANONICAL" "This is the canonical roadmap" \
   "root ROADMAP.md declares canonical status"
 
 test_start "roadmap_stubs_redirect_to_canonical"
-for rel in "${STUBS[@]}"; do
-  assert_file_contains "$REPO_ROOT/$rel" "../../ROADMAP.md" "$rel links to canonical roadmap"
+for stub in "${STUBS[@]}"; do
+  assert_file_contains "$stub" "../../ROADMAP.md" "${stub##*/} links to canonical roadmap"
 done
 
 test_start "roadmap_stubs_do_not_carry_active_plans"
-for rel in "${STUBS[@]}"; do
-  line_count="$(wc -l <"$REPO_ROOT/$rel" | tr -d ' ')"
+for stub in "${STUBS[@]}"; do
+  line_count="$(wc -l <"$stub" | tr -d ' ')"
   if [[ "$line_count" -le 12 ]]; then
     ((TESTS_PASSED++)) || true
-    printf '%b\n' "  ${GREEN}✓${NC} $CURRENT_TEST: $rel is a short compatibility stub"
+    printf '%b\n' "  ${GREEN}✓${NC} $CURRENT_TEST: ${stub##*/} is a short compatibility stub"
   else
     ((TESTS_FAILED++)) || true
-    printf '%b\n' "  ${RED}✗${NC} $CURRENT_TEST: $rel has $line_count lines; keep active roadmap content in ROADMAP.md"
+    printf '%b\n' "  ${RED}✗${NC} $CURRENT_TEST: ${stub##*/} has $line_count lines; keep active roadmap content in ROADMAP.md"
   fi
 done
 

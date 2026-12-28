@@ -31,7 +31,7 @@ for manifest in "$REPO_ROOT"/plugins/*/dot-plugin.toml; do
 done
 
 test_start "the_fragments_merge_to_the_table"
-grep -v '^#' "$TABLE" >"$WORK/table"
+awk '!/^#/' "$TABLE" >"$WORK/table"
 fragments | tr '\n' '\0' | xargs -0 awk -f "$MERGE" >"$WORK/merged"
 assert_equals "" "$(diff "$WORK/table" "$WORK/merged")" "awk merge of the shipped fragments is the table"
 

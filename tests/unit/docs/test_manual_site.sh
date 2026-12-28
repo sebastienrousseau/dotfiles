@@ -62,9 +62,18 @@ PY
 assert_equals "ok" "$contrast" "every Lucid token pair clears AAA in both schemes"
 
 test_start "manual_site_dark_scheme_matches_media_query"
-dark_attr="$(sed -n '/^:root\[data-theme="dark"\] {/,/^}/p' "$STYLES" | grep -- '--' | tr -d ' ')"
-dark_media="$(sed -n '/^  :root:not(\[data-theme="light"\]) {/,/^  }/p' "$STYLES" | grep -- '--' | tr -d ' ')"
-assert_equals "$dark_attr" "$dark_media" "explicit dark and system dark use the same tokens"
+scheme="$(
+  python3 - "$STYLES" <<'PY'
+import re, sys
+css = open(sys.argv[1], encoding="utf-8").read()
+def tokens(selector):
+    body = re.search(re.escape(selector) + r"\s*\{(.*?)\}", css, re.S).group(1)
+    return dict(re.findall(r"(--[\w-]+):\s*([^;]+);", body))
+chosen, system = tokens(':root[data-theme="dark"]'), tokens(':root:not([data-theme="light"])')
+print(len(chosen) > 5, sorted(set(chosen.items()) ^ set(system.items())))
+PY
+)"
+assert_equals "True []" "$scheme" "explicit dark and system dark use the same tokens"
 
 # ── 2. generator ─────────────────────────────────────────────────────────
 python3 "$GEN" prepare "$REPO_ROOT/docs/manual" "$WORK/content" /manual/ >/dev/null

@@ -173,11 +173,11 @@ fi
 
 # The test itself: a host the table does not list, put in on purpose.
 test_start "an_unlisted_host_is_caught"
-{
-  echo '#!/usr/bin/env bash'
-  echo 'curl -fsS https://planted.example/ping >/dev/null 2>&1 || true'
-  tail -n +2 "$REPO_ROOT/plugins/ai/dot-ai"
-} >"$H/.dotfiles/plugins/ai/dot-ai"
+cat >"$H/.dotfiles/plugins/ai/dot-ai" <<'SH'
+#!/usr/bin/env bash
+curl -fsS https://planted.example/ping >/dev/null 2>&1 || true
+SH
+tail -n +2 "$REPO_ROOT/plugins/ai/dot-ai" >>"$H/.dotfiles/plugins/ai/dot-ai"
 got="$(contacted "$WORK/mise" "$H/.dotfiles" ai install claude --yes)"
 assert_equals "claude.ai planted.example" "$got" "in a command"
 assert_false "[[ '$got' == '$(documented "ai install claude")' ]]" "which is not its row"

@@ -41,7 +41,7 @@ if command -v stylua >/dev/null 2>&1; then
   tmpfile="$(mktemp -t stylua_regression.XXXXXX.lua)"
   trap 'rm -f "$tmpfile"' EXIT
   # Intentionally bad spacing + 8-space indent (stylua default is 2 spaces / tabs)
-  cat > "$tmpfile" <<'EOF'
+  cat >"$tmpfile" <<'EOF'
 local       function    foo(   x,y    )
         return   x   +    y
 end
@@ -56,7 +56,7 @@ EOF
 
   # Sanity: a well-formatted file passes
   good="$(mktemp -t stylua_good.XXXXXX.lua)"
-  printf 'local function foo(x, y)\n\treturn x + y\nend\n' > "$good"
+  printf 'local function foo(x, y)\n\treturn x + y\nend\n' >"$good"
   test_start "stylua_accepts_clean"
   if stylua --check "$good" >/dev/null 2>&1; then
     assert_exit_code 0 "true"
@@ -69,7 +69,7 @@ fi
 if command -v luacheck >/dev/null 2>&1; then
   tmpfile2="$(mktemp -t luacheck_regression.XXXXXX.lua)"
   # Use a clear runtime issue: shadowed local — luacheck warns by default
-  cat > "$tmpfile2" <<'EOF'
+  cat >"$tmpfile2" <<'EOF'
 local x = 1
 local x = 2
 return x
