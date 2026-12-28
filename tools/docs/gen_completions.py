@@ -61,6 +61,20 @@ def _add_child(model: Model, key: str, summary: str) -> None:
     model.children.setdefault(parent, []).append((word, summary))
 
 
+def _offered(rows: list[list[str]]) -> list[list[str]]:
+    """The rows without what `dot` answers with 127: the planned commands
+    (no route), their flags, and the objects that have no other command."""
+    planned = {r[1] for r in rows if r[0] == "cmd" and not r[2]}
+    built = [r[1] for r in rows if r[0] == "cmd" and r[2]]
+
+    def keep(row: list[str]) -> bool:
+        if row[0] == "obj":
+            return bool(row[3]) or any(key.startswith(row[1] + " ") for key in built)
+        return row[1] not in planned
+
+    return [r for r in rows if keep(r)]
+
+
 def _load_row(model: Model, summaries: dict, row: list[str]) -> None:
     kind, key = row[0], row[1]
     if kind in ("dom", "obj", "cmd"):
@@ -78,7 +92,7 @@ def _load_row(model: Model, summaries: dict, row: list[str]) -> None:
 
 def load(root: pathlib.Path) -> Model:
     model, summaries = Model(), {}
-    for row in _rows(root):
+    for row in _offered(_rows(root)):
         _load_row(model, summaries, row)
     builtins = json.loads((root / "schemas/cli/domains.json").read_text())["builtins"]
     model.children[""] += [(name, summaries.get(target, target)) for name, target in model.shortcuts.items()]
