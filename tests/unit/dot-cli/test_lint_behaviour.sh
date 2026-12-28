@@ -61,9 +61,17 @@ SH
   chmod +x "$W/stubs/"*
 }
 
+# env -i would drop the coverage run's tracer as well: pass it on.
+COV_ENV=()
+for v in BASH_ENV PS4 COV_TRACE_FILE COV_ROOT; do
+  [[ -z "${!v:-}" ]] || COV_ENV+=("$v=${!v}")
+done
+
+# lint ARGS...: the checkout's lint.sh; DOT_SDK, in the copy, makes that copy
+# the tree it checks.
 lint() {
-  OUT="$(cd "$W" && env -i HOME="$W" PATH="$W/stubs:$SYS" TERM=dumb NO_COLOR=1 \
-    "$REAL_BASH" t/plugins/config/libexec/lint.sh "$@" </dev/null 2>&1)"
+  OUT="$(cd "$W" && env -i ${COV_ENV[@]+"${COV_ENV[@]}"} HOME="$W" PATH="$W/stubs:$SYS" TERM=dumb NO_COLOR=1 \
+    DOT_SDK="$W/t/lib/dot" "$REAL_BASH" "$REPO_ROOT/plugins/config/libexec/lint.sh" "$@" </dev/null 2>&1)"
   RC=$?
 }
 has() { if [[ "$OUT" == *"$1"* ]]; then echo yes; else echo no; fi; }
@@ -121,5 +129,17 @@ setup FMT
 rm "$W/stubs/shfmt"
 lint --fix
 assert_equals "1:yes" "$RC:$(has 'cannot auto-fix')" "--fix needs shfmt"
+
+test_start "lint_through_the_dispatcher"
+setup SC
+lint lint --check
+assert_equals "1:yes" "$RC:$(has '1 file(s) with errors')" "the command's own name is not a mode"
+
+test_start "lint_with_nothing_to_check"
+W="$WORK/empty"
+mkdir -p "$W/t/lib" "$W/stubs"
+cp -R "$REPO_ROOT/lib/dot" "$W/t/lib/dot"
+lint --check
+assert_equals "0:yes" "$RC:$(has 'No shell scripts found to lint')" "an empty tree is not a failure"
 
 echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"
