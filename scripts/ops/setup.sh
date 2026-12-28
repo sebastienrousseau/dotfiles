@@ -133,7 +133,7 @@ main() {
   strict_mode=false
   confirm "Enable strict alias governance?" && strict_mode=true
 
-  secrets_provider=$(choose "Secrets provider" auto sops onepassword bitwarden)
+  secrets_provider=$(choose "Secrets provider" auto macos-keychain pass plain-enc)
 
   theme=$(choose "Theme" "${theme_choices[@]}")
 
