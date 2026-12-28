@@ -249,8 +249,9 @@ does not exist.
 | `cross-platform-test.yml` | Scheduled maintenance on ${{ matrix.os }} | `bash -n over every .sh, then bash scripts/diagnostics/health.sh` | unrestricted | — |
 | `cross-platform-test.yml` | Compatibility Report | `bash -n over every .sh, then bash scripts/diagnostics/health.sh` | unrestricted | — |
 | `cross-platform-test.yml` | Cross-Platform Tests | none: aggregates the jobs above | unrestricted | — |
-| `cross-platform-test.yml` | CLI Differential / ${{ matrix.label }} | `bash -n over every .sh, then bash scripts/diagnostics/health.sh` | unrestricted | — |
-| `cross-platform-test.yml` | CLI Differential / Compare | `bash -n over every .sh, then bash scripts/diagnostics/health.sh` | unrestricted | — |
+| `cross-platform-test.yml` | CLI Differential / ${{ matrix.label }} | `python3 tools/ci/diff-cli-transcripts.py record --os here --out here.json` | unrestricted | — |
+| `cross-platform-test.yml` | CLI Differential / ${{ matrix.label }} | `python3 tools/ci/diff-cli-transcripts.py record --os here --out here.json` (in the container) | unrestricted | — |
+| `cross-platform-test.yml` | CLI Differential / Compare | `python3 tools/ci/diff-cli-transcripts.py compare linux.json here.json` | unrestricted | — |
 | `dco.yml` | Check sign-off | `git log --format='%(trailers:key=Signed-off-by)' origin/main..HEAD` (no empty lines) | allow-listed | — |
 | `dependency-review.yml` | Security / Dependency Review | none: pull-request only, run by GitHub | unrestricted | — |
 | `deps-dev-validation.yml` | deps.dev / direct deps | `bash tools/ci/check-deps-dev.sh` | unrestricted | — |
