@@ -98,6 +98,14 @@ finding "an undocumented command" "commands referenced but not documented in CLI
 assert_contains "    - dot frobnicate" "$out" "the command is listed"
 assert_not_contains "    - dot sync" "$out" "a documented one is not"
 
+test_start "without_the_cli_reference"
+reset_manual
+rm "$MANUAL/03-reference/01-dot-cli.md"
+check
+assert_equals "1" "$rc" "the missing page fails"
+assert_contains "WARN: CLI reference missing" "$out" "the command check says that it cannot compare"
+assert_not_contains "referenced commands" "$out" "and claims nothing"
+
 test_start "lint_findings"
 reset_manual
 printf '#!/bin/sh\necho "MD001 heading levels"\nexit 1\n' >"$STUBS/markdownlint-cli2"
