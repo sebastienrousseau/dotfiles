@@ -7,17 +7,6 @@
   12   19   21.7   83    94 .devcontainer/install-lite.sh::<top>
   32   27   57.7  154   218 benches/dot_command_bench.sh::<top>
   26   32   45.4   82    82 benches/test_help_gates_wall_clock.sh::<top>
-  19   19    4.2   94    94 defaults/.chezmoitemplates/aliases/ai/ai.aliases.sh::<top>
-  19   27   29.6   53     0 defaults/.chezmoitemplates/aliases/cd/cd-core.aliases.sh::cd_with_history
-  16   15    4.0   22    22 defaults/.chezmoitemplates/aliases/cd/cd-shortcuts.aliases.sh::<top>
-  19   27   29.6   53     0 defaults/.chezmoitemplates/aliases/cd/cd.aliases.sh::cd_with_history
-   9    8    5.5  126   187 defaults/.chezmoitemplates/aliases/docker/docker.aliases.sh::<top>
-  13   20    7.7   57    72 defaults/.chezmoitemplates/aliases/editor/editor.aliases.sh::<top>
-   2    1    2.0   79    79 defaults/.chezmoitemplates/aliases/gcloud/gcloud.aliases.sh::<top>
-   6    9    4.4   91   150 defaults/.chezmoitemplates/aliases/git/git.aliases.sh::<top>
-  14   13    3.7   61   119 defaults/.chezmoitemplates/aliases/modern/modern.aliases.sh::<top>
-   3    2    2.1   79    79 defaults/.chezmoitemplates/aliases/rust/rust.aliases.sh::<top>
-  19   20   17.0   46    46 defaults/.chezmoitemplates/aliases/security/security.aliases.sh::<top>
   20   32   19.1   78     0 defaults/.chezmoitemplates/functions/api/apihealth.sh::parse_arguments
   15   21   33.5   87     0 defaults/.chezmoitemplates/functions/files/backup.sh::backup
   18   18   21.4   43     0 defaults/.chezmoitemplates/functions/files/rd.sh::rd
