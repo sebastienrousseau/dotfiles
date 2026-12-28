@@ -129,7 +129,7 @@ jobs:
         run: |
           state="$HOME/.local/state/dot"
           cat "$state"/dot-theme-*.lock.d/owner || true
-          ps -axo pid,ppid,etime,stat,command | grep -v ' /System/\| /usr/libexec/' | tail -n 80 || true
+          ps -axo pid,ppid,etime,stat,command | awk '!/ \/(System|usr\/libexec)\//' | tail -n 80 || true
           tail -n 40 "$HOME/Library/Logs/dot-theme-auto.log" || true
           tail -n 40 "$state/provision/log" || true
 
