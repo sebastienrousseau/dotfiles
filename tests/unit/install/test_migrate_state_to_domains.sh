@@ -12,7 +12,7 @@ REPO_ROOT="${REPO_ROOT:-$(cd "$SCRIPT_DIR/../../.." && pwd)}"
 source "$SCRIPT_DIR/../../framework/assertions.sh"
 
 MIGRATE="$REPO_ROOT/install/migrate/migrate-state-to-domains.sh"
-ROLLBACK="$REPO_ROOT/install/migrate/rollback-state-to-domains.sh"
+ROLLBACK="$REPO_ROOT/scripts/ops/rollback.sh" # what dot doctor rollback runs
 WORK="$(mktemp -d)"
 SLEEPER=""
 trap '[[ -z "$SLEEPER" ]] || kill "$SLEEPER" 2>/dev/null; rm -rf "$WORK"' EXIT
@@ -215,31 +215,33 @@ echo a >"$O/eval-timings.jsonl"
 echo b >"$S/dot/shell/eval-timings.jsonl"
 run "$MIGRATE"
 assert_equals "0" "$RC" "migrated"
-run "$ROLLBACK" --dry-run
+run "$ROLLBACK" state-layout --dry-run
 assert_equals "0" "$RC" "a dry rollback exits 0"
 assert_contains "move $S/dot/doctor/heal.log -> $O/heal.log" "$OUT" "and lists the move back"
 assert_true "[[ -f '$S/dot/doctor/heal.log' ]]" "without making it"
-run "$ROLLBACK"
+run "$ROLLBACK" state-layout
 assert_equals "3" "$RC" "a prepended log cannot be split: exits 3"
 assert_contains "prepended" "$OUT" "and says so"
 assert_equals "h" "$(cat "$O/heal.log")" "a moved file is back"
 assert_true "[[ -d '$O/snapshots/s1' && ! -e '$S/dot/config/snapshots' ]]" "a moved dir is back"
 assert_false "[[ -e '$S/dot/cli/migrations/state-domains.done' ]]" "the marker is gone, so apply migrates again"
-run "$ROLLBACK"
+run "$ROLLBACK" state-layout
 assert_equals "0" "$RC" "a second rollback has nothing to do"
+assert_contains "nothing to undo" "$OUT" "and says so"
 
-test_start "a_clean_rollback_is_silent_and_skips_blank_lines"
+test_start "a_clean_rollback_skips_blank_lines"
 fresh
 echo h >"$O/heal.log"
 run "$MIGRATE"
 printf '\n' >>"$S/dot/cli/migrations/state-domains.manifest"
-run "$ROLLBACK"
-assert_equals "0|" "$RC|$OUT" "everything back, nothing printed, a blank line is not an entry"
+run "$ROLLBACK" state-layout
+assert_equals "0|rollback-state: downgrade before the next apply, or it moves the state again" "$RC|$OUT" \
+  "everything back, a blank line is not an entry, and what to do next"
 assert_equals "h" "$(cat "$O/heal.log")" "the file is back"
 
 test_start "rollback_bad_usage_exits_1"
 fresh
-run "$ROLLBACK" --bogus
+run "$REPO_ROOT/install/migrate/rollback-state-to-domains.sh" --bogus
 assert_equals "1" "$RC" "an unknown option exits 1"
 assert_contains "unknown option --bogus" "$OUT" "and says which"
 
@@ -249,7 +251,7 @@ mkdir -p "$S/dot/doctor"
 echo old >"$O/orphans"
 echo new >"$S/dot/doctor/orphans"
 run "$MIGRATE"
-run "$ROLLBACK"
+run "$ROLLBACK" state-layout
 assert_equals "0|old|new" "$RC|$(cat "$O/orphans")|$(cat "$S/dot/doctor/orphans")" \
   "the old copy is back where it was, the new one untouched"
 
@@ -258,7 +260,7 @@ fresh
 echo h >"$O/heal.log"
 run "$MIGRATE"
 echo newer >"$O/heal.log"
-run "$ROLLBACK"
+run "$ROLLBACK" state-layout
 assert_equals "3|newer|h" "$RC|$(cat "$O/heal.log")|$(cat "$S/dot/doctor/heal.log")" \
   "neither file is overwritten"
 
@@ -300,28 +302,6 @@ if command -v chezmoi >/dev/null 2>&1; then
 else
   echo "  (skip) chezmoi not available: the apply hook is not rendered"
 fi
-
-test_start "install_sh_runs_the_migration_from_the_checkout_that_has_it"
-mkdir -p "$WORK/src-a" "$WORK/src-b/install/migrate"
-printf 'echo "ran b $*"\nexit 3\n' >"$WORK/src-b/install/migrate/m.sh"
-# install_run SCRIPT [NOTICE]: run_migration from install.sh, sourced in a
-# subshell.
-install_run() {
-  (
-    source "$REPO_ROOT/install.sh" >/dev/null 2>&1
-    SOURCE_DIR="$WORK/src-a" LEGACY_SOURCE_DIR="$WORK/src-b"
-    run_migration "$1" "it warned" "${2:-}"
-  ) 2>&1
-}
-assert_equals "ran b |   it warned" "$(install_run m.sh | tr '\n' '|' | sed 's/|$//')" \
-  "the first checkout with the script runs it, and a failure only warns"
-assert_equals "" "$(install_run absent.sh)" "no checkout with it: nothing runs, nothing printed"
-assert_equals "   running m|ran b |   it warned" "$(install_run m.sh "running m" | tr '\n' '|' | sed 's/|$//')" \
-  "the notice comes first"
-assert_equals "" "$(install_run absent.sh "running absent")" "and only when there is a script to run"
-rc=0
-install_run m.sh >/dev/null || rc=$?
-assert_equals "0" "$rc" "a failed migration never fails the install"
 
 echo ""
 echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"

@@ -553,8 +553,7 @@ cmd_clean() {
 cmd_state_layout() {
   local -a args=()
   [[ "$DRY_RUN" != "1" ]] || args=(--dry-run)
-  bash "$REPO_ROOT/install/migrate/rollback-state-to-domains.sh" ${args[@]+"${args[@]}"} || return $?
-  log_info "Downgrade before the next apply: an apply of this version moves the state again."
+  bash "$REPO_ROOT/install/migrate/rollback-state-to-domains.sh" ${args[@]+"${args[@]}"}
 }
 
 main() {

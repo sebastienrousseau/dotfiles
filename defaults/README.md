@@ -36,12 +36,10 @@ Repo-only material (`bin/`, `lib/`, `plugins/`, `scripts/`, `tools/`,
 ## History
 
 The move into `defaults/` shipped in v0.2.503. Users upgrading from <!-- version-sync:keep -->
-an older layout are migrated by
-`install/migrate/migrate-v0_2-to-v0_2_503.sh`, which `install.sh` runs
-before the first apply.
+an older layout need nothing but `git pull` and an apply: chezmoi reads
+`.chezmoiroot` and leaves files already deployed in place.
 
 ## See also
 
 - [RFC: v0.2.503 reorganization](../docs/operations/RFC_v0_2_503_reorganization.md): the original plan. <!-- version-sync:keep -->
-- [`install/migrate/README.md`](../install/migrate/README.md): user-facing migration doc.
-- `../install/migrate/migrate-v0_2-to-v0_2_503.sh`: the migration tool.
+- [`install/migrate/README.md`](../install/migrate/README.md): the one-time migrations and their hooks.

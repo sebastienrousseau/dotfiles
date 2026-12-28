@@ -4,9 +4,10 @@
 #
 # Unregisters the tools the dotfiles retired from mise's global config
 # (install/migrate/retire-mise-tools.sh), so `mise install` stops failing on
-# one whose installer is gone. Runs again whenever that script changes.
+# one whose installer is gone. Runs after every apply: when mise is missing or
+# refuses, the next apply tries again. It reads one file when there is
+# nothing to do.
 {{- if ne .chezmoi.os "windows" }}
-# retire-mise-tools.sh: {{ include (joinPath .chezmoi.sourceDir ".." "install" "migrate" "retire-mise-tools.sh") | sha256sum }}
 
 set -euo pipefail
 

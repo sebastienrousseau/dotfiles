@@ -10,7 +10,7 @@
 # `mise install` and `dot upgrade` fails on it. Each entry below is a tool
 # the dotfiles retired; a declaration of it is unregistered with
 # `mise unuse -g --no-prune` (the installed files stay). It never stops the
-# apply. defaults/run_onchange_after_33-retire-mise-tools.sh.tmpl runs it.
+# apply. defaults/run_after_33-retire-mise-tools.sh.tmpl runs it after each.
 
 set -euo pipefail
 

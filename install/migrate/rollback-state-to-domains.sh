@@ -7,12 +7,12 @@
 # where the migration put it and its old name is free. The done marker and
 # the manifest then go, so the next apply migrates again.
 #
-#   bash install/migrate/rollback-state-to-domains.sh [--dry-run]
+#   dot doctor rollback state-layout [--dry-run]
 #
 # A log the migration prepended to an existing one cannot be split again:
-# it stays in the new file, and is listed. Downgrade first (to a release
-# that writes $XDG_STATE_HOME/dotfiles/) and roll back after, or the next
-# apply moves everything again.
+# it stays in the new file, and is listed. Run it with this release, then
+# downgrade (to one that writes $XDG_STATE_HOME/dotfiles/) before the next
+# apply, which would move everything again.
 #
 # Exit codes: 0 rolled back or nothing to do; 1 bad usage; 3 something
 # stayed (listed on stderr).
@@ -57,12 +57,16 @@ main() {
       return 1
       ;;
   esac
-  [[ -f "$MANIFEST" ]] || return 0
+  [[ -f "$MANIFEST" ]] || {
+    printf 'rollback-state: nothing to undo: no move is recorded in %s\n' "$MIGRATIONS"
+    return 0
+  }
   while IFS=$'\t' read -r src dst kind; do
     [[ -n "$src" && -n "$dst" ]] && undo_one "$src" "$dst" "$kind"
   done < <(tac "$MANIFEST" 2>/dev/null || tail -r "$MANIFEST")
   [[ "$DRY_RUN" == 0 ]] || return 0
   rm -f "$MARKER" "$MANIFEST"
+  printf 'rollback-state: downgrade before the next apply, or it moves the state again\n'
   [[ "$STAYED" == 0 ]] || return 3
 }
 

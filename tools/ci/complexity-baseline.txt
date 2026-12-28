@@ -53,7 +53,6 @@
   13   21   27.2   38     0 defaults/dot_local/bin/executable_tmux-sessionizer::build_list
   18   17   21.1  141   141 defaults/dot_local/bin/executable_tour::<top>
   17   19   19.9   36     0 install/lib/installers.sh::archive_paths_are_safe
-  16   13   28.1   51   115 install/migrate/migrate-v0_2-to-v0_2_503.sh::<top>
   21   22   36.0   59    80 install/provision/run_onchange_50-install-fonts.sh::<top>
   17   21   34.7   36     0 lib/dot/sdk.sh::resolve_source_dir
    2    1    4.2   28   673 lib/dot/ui.sh::<top>

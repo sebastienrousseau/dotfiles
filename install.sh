@@ -219,18 +219,6 @@ backup_managed_files() {
   fi
 }
 
-# run_migration SCRIPT WARNING [NOTICE]: run the first checkout's install/migrate/SCRIPT.
-run_migration() {
-  local src script
-  for src in "$SOURCE_DIR" "$LEGACY_SOURCE_DIR"; do
-    script="$src/install/migrate/$1"
-    [[ -f "$script" ]] || continue
-    [[ -z "${3:-}" ]] || echo "   $3"
-    bash "$script" || echo "   $2"
-    return 0
-  done
-}
-
 show_help() {
   cat <<EOF
 Usage: install.sh [version] [options]
@@ -582,11 +570,6 @@ main() {
   [[ $minimal -eq 0 && "${DOTFILES_MINIMAL:-0}" != "1" ]] || want_minimal=1
 
   step "Applying Configuration..."
-  # Auto-migration for the 0.2.503 reorg, then the state move (N12), before
-  # apply, so the reorg's source-path moves don't delete deployed files.
-  run_migration migrate-v0_2-to-v0_2_503.sh "migration exited non-zero — continuing apply" \
-    "Running the 0.2.503 layout migration (idempotent; safe on fresh installs)..."
-  run_migration migrate-state-to-domains.sh "some state stays in the old directory; the next apply tries again"
   deploy_source "$want_minimal"
   provision_toolchain "$provision" "$want_minimal" "$provision_all"
   success "Configuration loaded. Please restart your shell."
