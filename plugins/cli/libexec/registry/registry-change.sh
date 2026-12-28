@@ -145,18 +145,20 @@ _registry_remove() {
       return 1
     }
   done <<<"$plan"
-  rm -rf -- "${_CHANGE_FOLDER:?}" || return $?
+  # The left-over copy first: without the module it would be put back.
+  rm -rf -- "${_CHANGE_OLD:?}" "${_CHANGE_NEW:?}" && rm -rf -- "${_CHANGE_FOLDER:?}" || return $?
   ui_ok "Removed" "$_CHANGE_NAME@$_CHANGE_VERSION"
 }
 
 # --- update -------------------------------------------------------------------
 
-## _registry_older <a> <b> — a's MAJOR.MINOR.PATCH is below b's.
+## _registry_older <a> <b> — a's MAJOR.MINOR.PATCH is below b's, or the same
+## and only a is a pre-release (1.2.0-rc1 comes before 1.2.0).
 _registry_older() {
-  awk -v a="${1%%[-+]*}" -v b="${2%%[-+]*}" 'BEGIN {
+  awk -v a="${1%%[-+]*}" -v b="${2%%[-+]*}" -v early="$([[ "${1%%+*}" == *-* && "${2%%+*}" != *-* ]] && echo 1)" 'BEGIN {
     split(a, x, "."); split(b, y, ".")
     for (i = 1; i <= 3; i++) if (x[i] + 0 != y[i] + 0) exit !(x[i] + 0 < y[i] + 0)
-    exit 1
+    exit early != 1
   }'
 }
 
@@ -306,7 +308,8 @@ _registry_update_end() {
       exit "$rc"
     fi
   fi
-  rm -rf -- "${_CHANGE_NEW:?}" "${_CHANGE_OLD:?}" "${1:?}"
+  # What is left over harms nothing, and the next update deletes it.
+  rm -rf -- "${_CHANGE_NEW:?}" "${_CHANGE_OLD:?}" "${1:?}" || ui_warn "$_CHANGE_NAME" "could not delete its working files"
   exit "$rc"
 }
 

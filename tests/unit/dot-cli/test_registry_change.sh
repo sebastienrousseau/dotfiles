@@ -124,6 +124,7 @@ rm -f "${SANDBOX_HOME:?}/.local/share/tool/new"
 echo changed >"$SANDBOX_HOME/.local/bin/dot-tool"
 before="$(state)"
 fails "a program that changed" "changed or missing"
+assert_contains "puts the module's files back" "$OUT$ERR" "and how to mend it"
 echo one >"$SANDBOX_HOME/.local/bin/dot-tool"
 printf x >>"$MODULES/tool/proof/module.tar.gz"
 before="$(state)"
@@ -148,6 +149,49 @@ publish tool=1.0.0
 sandbox_dot cli update tool --yes
 assert_contains "is newer than the registry's v1.0.0" "$OUT" "never back to an older version"
 assert_equals "1.1.0" "$(installed tool)" "still 1.1.0"
+publish tool=1.1.0-rc1
+sandbox_dot cli update tool --yes
+assert_equals "1.1.0" "$(installed tool)" "nor to the release candidate before it"
+
+# A disk that fills, or a file that cannot be written, at any one step: the
+# Nth call of one command fails. Until no call is left to fail, HOME is
+# either the old version, whole, with exit 1, or the new one with exit 0.
+test_start "an_update_that_fails_at_any_step_is_undone"
+module tool dot_local/bin/executable_dot-tool=three dot_config/tool.conf=three dot_local/share/tool/newer=three
+publish tool=1.2.0
+before="$(state)"
+undone=0 wrong=""
+cp -R "$SANDBOX_HOME" "$WORK/home.before"
+for command in cp rm mv mkdir; do
+  for ((nth = 1; nth <= 60; nth++)); do
+    echo "$nth" >"$WORK/left"
+    sandbox_stub "$command" <<EOF
+read -r left <"\$WORK/left"
+if [ "\$left" -gt 0 ]; then
+  echo \$((left - 1)) >"\$WORK/left"
+  [ "\$left" != 1 ] || { echo "No space left on device" >&2; exit 1; }
+fi
+exec "\$WORK/base/$command" "\$@"
+EOF
+    sandbox_dot cli update tool --yes
+    left="$(cat "$WORK/left")"
+    if [[ "$RC" == 0 ]]; then
+      [[ "$(installed tool) $(cat "$SANDBOX_HOME/.local/bin/dot-tool") $(ls "$SANDBOX_HOME/.local/share/tool")" == "1.2.0 three newer" ]] ||
+        wrong+="$command $nth: exit 0 without the new version"$'\n'
+      rm -rf "${SANDBOX_HOME:?}"
+      cp -R "$WORK/home.before" "$SANDBOX_HOME"
+    else
+      undone=$((undone + 1))
+      # 75: the lock of a run that has ended could not be cleared, so none began
+      [[ ("$RC" == 1 || "$RC" == 75) && "$(state)" == "$before" ]] ||
+        wrong+="$command $nth: exit $RC, and the old version is not whole"$'\n'
+    fi
+    [[ "$left" == 0 ]] || break
+  done
+  sandbox_unstub "$command"
+done
+assert_equals "" "$wrong" "old or new, never between"
+assert_true "[[ $undone -ge 15 ]]" "$undone steps were made to fail"
 
 test_start "remove"
 module other dot_local/share/tool/new=two dot_local/share/other=two
@@ -160,13 +204,23 @@ assert_contains "Preview only" "$OUT" "it says so"
 assert_equals "$before" "$(state)" "and changes nothing"
 sandbox_dot cli remove tool --yes --dry-run
 assert_equals "$before" "$(state)" "--dry-run after --yes is a preview"
+sandbox_stub rm <<'EOF'
+case "$*" in *dot-tool*) exit 1 ;; esac
+exec "$WORK/base/rm" "$@"
+EOF
+sandbox_dot cli remove tool --yes
+sandbox_unstub rm
+assert_equals "1" "$RC" "a file that cannot be deleted is a failure"
+assert_contains "could not remove ~/.local/bin/dot-tool" "$ERR" "which names it"
+assert_equals "$before" "$(state)" "and stops there"
+cp -R "$MODULES/tool" "$MODULES/.tool.old" # an update could not delete it
 sandbox_dot cli remove tool --yes
 assert_equals "0" "$RC" "removed"
 assert_file_not_exists "$SANDBOX_HOME/.local/bin/dot-tool" "the program is gone"
 assert_equals "mine" "$(cat "$SANDBOX_HOME/.config/tool.conf")" "an edited file stays"
 assert_contains "not what the module installed" "$OUT" "and is named"
 assert_equals "two" "$(cat "$SANDBOX_HOME/.local/share/tool/new")" "a file another module has stays"
-assert_equals "other" "$(ls -A "$MODULES")" "the record is gone, the other's is not"
+assert_equals "other" "$(ls -A "$MODULES")" "the record is gone, a left-over copy too, the other's is not"
 
 test_start "remove_only_what_dot_installed"
 mkdir -p "$MODULES/stranger"
@@ -185,14 +239,18 @@ assert_equals "1" "$RC" "a path out of HOME is refused"
 assert_equals "x" "$(cat "$WORK/victim")" "and nothing there is deleted"
 echo '{"name":"bad","version":"../other"}' >"$MODULES/bad/installed.json"
 sandbox_dot cli remove bad --yes
-assert_contains "damaged" "$ERR" "a version that is a path is refused"
+assert_equals "1" "$RC" "a version that is a path is refused"
+assert_contains "damaged" "$ERR" "as a damaged record"
+assert_not_contains "Remove" "$OUT" "before any plan is made"
 
 test_start "refusals"
 sandbox_dot cli remove --yes
 assert_equals "64" "$RC" "remove needs a name"
+assert_contains "dot cli remove <name>" "$ERR" "and shows how"
 sandbox_dot cli remove ../x --yes
 assert_equals "64" "$RC" "a name that is a path"
 sandbox_dot cli update other extra
 assert_equals "64" "$RC" "one module at a time"
+assert_contains "dot cli update [<name>]" "$ERR" "with its own usage"
 
 echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"
