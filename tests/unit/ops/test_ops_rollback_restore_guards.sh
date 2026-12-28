@@ -78,6 +78,16 @@ assert_equals "0" "$?" "exit 0"
 assert_equals "from-backup" "$(cat "$H/.bashrc")" "backup content restored"
 assert_equals "current" "$(cat "$H"/.bashrc.rollback.*)" "previous content kept aside"
 
+test_start "restore_refuses_a_damaged_backup"
+# A manifest nobody recorded a checksum for is one that was tampered with.
+printf 'current\n' >"$H/.bashrc"
+printf 'file\t644\t0\t.bashrc\n' >"$BK/.backup_manifest"
+rb restore .bashrc
+assert_equals "1" "$?" "exit 1"
+assert_file_contains "$WORK/out" "is damaged" "the refusal says the backup is damaged"
+assert_equals "current" "$(cat "$H/.bashrc")" "the file is left as it is"
+rm "$BK/.backup_manifest"
+
 test_start "restore_into_a_missing_directory"
 rm -rf "$H/evil"
 rb restore evil/x
