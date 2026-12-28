@@ -22,7 +22,7 @@ assert_output_not_contains '"defaults/"' "cat '$REPO_ROOT/package.json'"
 
 test_start "npm_pack_matches_allowlist"
 if command -v node >/dev/null 2>&1 && command -v npm >/dev/null 2>&1; then
-  assert_exit_code 0 "cd '$REPO_ROOT' && node scripts/qa/verify-npm-package.mjs"
+  assert_exit_code 0 "cd '$REPO_ROOT' && node tools/ci/verify-npm-package.mjs"
 else
   ((TESTS_PASSED++)) || true
   printf '%b\n' "  ${GREEN}✓${NC} $CURRENT_TEST: skipped (node/npm unavailable)"

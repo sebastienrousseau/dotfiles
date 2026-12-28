@@ -41,8 +41,14 @@ main() {
   cp "$archive" "$work/SOURCES/dot-$version.tar.gz"
   # No %{?dist} in the name: the package holds scripts only, and the same file
   # installs on every Fedora.
+  # With SOURCE_DATE_EPOCH set, the build date and every file's date come from
+  # it (the two spellings are for rpm before and after 4.20), and the package
+  # does not name the machine that built it: same archive, same bytes.
   rpmbuild -bb --define "_topdir $work" --define "pkg_version $version" \
-    --define 'dist %{nil}' "$spec" >&2
+    --define 'dist %{nil}' --define '_buildhost localhost' \
+    --define 'use_source_date_epoch_as_buildtime 1' \
+    --define 'clamp_mtime_to_source_date_epoch 1' \
+    --define 'build_mtime_policy clamp_to_source_date_epoch' "$spec" >&2
   cp "$work/RPMS/noarch/dotfiles-cli-$version-1.noarch.rpm" "$out/"
   printf '%s\n' "$out/dotfiles-cli-$version-1.noarch.rpm"
 }

@@ -38,7 +38,3 @@ addFilter(r"only-non-binary-in-usr-lib")
 # The version comes from `--define pkg_version` at build time; the release
 # history is CHANGELOG.md, shipped as %doc.
 addFilter(r"incoherent-version-in-changelog")
-
-# dot-ui, dot-mcp and dot-ai-tui are separate Go modules (own go.mod,
-# package main), so each carries its own copy of the FEATURES.md test.
-addFilter(r"files-duplicate /usr/lib/dotfiles/defaults/dot_local/share/dot-[a-z-]+/features_test\.go")

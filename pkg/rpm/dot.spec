@@ -19,6 +19,7 @@ BuildArch:      noarch
 BuildRequires:  make
 Requires:       bash >= 3.2
 Requires:       git >= 2.34
+Recommends:     chezmoi
 Recommends:     jq
 Recommends:     zsh
 Suggests:       fish
@@ -26,7 +27,7 @@ Suggests:       fzf
 
 %description
 dot is a cross-platform dotfiles control plane built on chezmoi, providing
-diagnostics, security audits, theming, AI tool orchestration, and shell
+diagnostics, security audits, themes, AI tool orchestration, and shell
 configuration management.
 
 %prep

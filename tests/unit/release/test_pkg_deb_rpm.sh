@@ -49,13 +49,19 @@ assert_equals 2 "$rc" "invalid Debian version exits 2"
 
 test_start "build_deb_stage_only_produces_valid_fhs_and_control"
 mkdir -p "$WORK/src"
+cp "$REPO_ROOT/LICENSE-MIT" "$WORK/src/"
 cat >"$WORK/src/Makefile" <<'EOF'
 install:
-	mkdir -p "$(DESTDIR)$(PREFIX)/bin" "$(DESTDIR)$(PREFIX)/share/doc/dotfiles"
+	mkdir -p "$(DESTDIR)$(PREFIX)/bin" "$(DESTDIR)$(DOCDIR)" "$(DESTDIR)$(BASHCOMPDIR)" "$(DESTDIR)$(PREFIX)/share/man/man1"
 	printf '#!/usr/bin/env bash\necho 0.2.570\n' >"$(DESTDIR)$(PREFIX)/bin/dot"
 	chmod 0755 "$(DESTDIR)$(PREFIX)/bin/dot"
+	echo page >"$(DESTDIR)$(PREFIX)/share/man/man1/dot.1"
+	echo page >"$(DESTDIR)$(PREFIX)/share/man/man1/dot-ai.1"
+	echo complete >"$(DESTDIR)$(BASHCOMPDIR)/dot"
+	cp LICENSE-MIT "$(DESTDIR)$(DOCDIR)/"
+	echo changes >"$(DESTDIR)$(DOCDIR)/CHANGELOG.md"
 EOF
-staged="$(bash "$REPO_ROOT/pkg/deb/build-deb.sh" --source "$WORK/src" --version 0.2.570 --output "$WORK/out" --stage-only)"
+staged="$(SOURCE_DATE_EPOCH=1700000000 bash "$REPO_ROOT/pkg/deb/build-deb.sh" --source "$WORK/src" --version 0.2.570 --output "$WORK/out" --stage-only)"
 assert_equals 0 $? "build-deb.sh --stage-only succeeds"
 assert_file_exists "$staged/DEBIAN/control" "DEBIAN/control generated"
 assert_file_contains "$staged/DEBIAN/control" "Package: dotfiles-cli" "control names dotfiles-cli"
@@ -63,10 +69,24 @@ assert_file_contains "$staged/DEBIAN/control" "Version: 0.2.570" "control sets v
 assert_file_contains "$staged/DEBIAN/control" "Architecture: all" "control sets Architecture: all"
 assert_file_exists "$staged/usr/bin/dot" "usr/bin/dot installed into package root"
 
+test_start "build_deb_has_what_debian_policy_asks_for"
+doc="$staged/usr/share/doc/dotfiles-cli"
+assert_equals "CHANGELOG.md.gz changelog.gz copyright" "$(LC_ALL=C ls "$doc" | paste -sd' ' -)" "its documents"
+assert_equals "dotfiles-cli (0.2.570) unstable; urgency=medium" "$(gzip -dc "$doc/changelog.gz" | head -n 1)" "a changelog that names the release"
+assert_equals " -- Sebastien Rousseau <sebastienrousseau@users.noreply.github.com>  Tue, 14 Nov 2023 22:13:20 +0000" \
+  "$(gzip -dc "$doc/changelog.gz" | tail -n 1)" "dated by the commit, not the build"
+assert_equals "$(sed -n '/^Permission is hereby/,$p' "$REPO_ROOT/LICENSE-MIT")" \
+  "$(sed -n '/^License: Expat$/,$p' "$doc/copyright" | sed '1d; s/^ \.$//; s/^ //')" "and the whole of the MIT licence"
+assert_equals "dot-ai.1.gz dot.1.gz" "$(LC_ALL=C ls "$staged/usr/share/man/man1" | paste -sd' ' -)" "man pages are compressed"
+assert_equals "/etc/bash_completion.d/dot" "$(cat "$staged/DEBIAN/conffiles")" "an edit to the file in /etc outlives an upgrade"
+assert_true '[[ -f "$staged/etc/bash_completion.d/dot" ]]' "which the package has"
+size="$(sed -n 's/^Installed-Size: //p' "$staged/DEBIAN/control")"
+assert_equals "$((($(find "$staged/usr" -type f -exec cat {} + | wc -c) + 1023) / 1024))" "$size" "its size is that of its files, on any file system"
+
 test_start "build_deb_fails_when_dpkg_deb_missing"
 nodpkg="$WORK/nodpkg"
 mkdir -p "$nodpkg"
-for t in bash make mkdir cp du awk chmod mktemp rm printf cat; do
+for t in bash make mkdir cp find gzip date wc awk chmod mktemp rm printf cat; do
   p="$(command -v "$t")"
   ln -s "$p" "$nodpkg/$t"
 done

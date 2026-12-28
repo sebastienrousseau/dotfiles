@@ -4,7 +4,8 @@
 #
 # Build a Debian binary package (.deb) for the `dot` CLI from a staged
 # release tree (dot-<version>/) using native dpkg-deb and `make install`.
-# Zero third-party packaging dependencies.
+# Zero third-party packaging dependencies. The same tree and the same
+# SOURCE_DATE_EPOCH give the same bytes.
 set -euo pipefail
 
 usage() {
@@ -20,6 +21,7 @@ Options:
 EOF
 }
 
+MAINTAINER="Sebastien Rousseau <sebastienrousseau@users.noreply.github.com>"
 SOURCE_DIR=""
 VERSION=""
 OUT_DIR="."
@@ -73,6 +75,60 @@ _validate_inputs() {
   fi
 }
 
+# _rfc_date <epoch>: as a Debian changelog writes it. GNU date, or BSD's.
+_rfc_date() {
+  local format='+%a, %d %b %Y %H:%M:%S +0000'
+  LC_ALL=C date -u -d "@$1" "$format" 2>/dev/null || LC_ALL=C date -u -r "$1" "$format"
+}
+
+# _copyright <LICENSE-MIT>: in Debian's machine-readable form. The licence's
+# own words are indented, with a dot for an empty line, and without the title
+# and copyright lines above them.
+_copyright() {
+  cat <<'EOF'
+Format: https://www.debian.org/doc/packaging-manuals/copyright-format/1.0/
+Upstream-Name: dotfiles
+Source: https://github.com/sebastienrousseau/dotfiles
+
+Files: *
+Copyright: 2015-2026 Sebastien Rousseau
+License: Apache-2.0 or Expat
+
+License: Apache-2.0
+ The full text is in /usr/share/common-licenses/Apache-2.0.
+
+License: Expat
+EOF
+  awk '/^Permission is hereby granted/ { on = 1 } on { print ($0 == "" ? " ." : " " $0) }' "$1"
+}
+
+# _changelog: Debian's own, which names the release; the project's is beside it.
+_changelog() {
+  printf 'dotfiles-cli (%s) unstable; urgency=medium\n\n' "$VERSION"
+  printf '  * Release %s. CHANGELOG.md.gz in this folder says what changed.\n\n' "$VERSION"
+  printf ' -- %s  %s\n' "$MAINTAINER" "$(_rfc_date "${SOURCE_DATE_EPOCH:-$(date +%s)}")"
+}
+
+# _debian_files <package root>: what Debian policy asks for beyond
+# `make install`: copyright and changelog, compressed man pages, and the one
+# file under /etc declared as the administrator's to change.
+_debian_files() {
+  local doc="$1/usr/share/doc/dotfiles-cli"
+  _copyright "$SOURCE_DIR/LICENSE-MIT" >"$doc/copyright"
+  _changelog | gzip -9n >"$doc/changelog.gz"
+  rm -f "$doc/LICENSE-APACHE" "$doc/LICENSE-MIT"
+  gzip -9n "$doc/CHANGELOG.md" "$1"/usr/share/man/man1/*.1
+  echo /etc/bash_completion.d/dot >"$1/DEBIAN/conffiles"
+}
+
+# _installed_kib <folder>: the size of its files. Not du, whose answer
+# depends on the file system the package is built on.
+_installed_kib() {
+  local bytes
+  bytes="$(find "$1" -type f -exec cat {} + | wc -c)"
+  echo $(((bytes + 1023) / 1024))
+}
+
 _write_control() {
   local pkg_root="$1" installed_size="$2"
   cat >"$pkg_root/DEBIAN/control" <<EOF
@@ -81,27 +137,31 @@ Version: ${VERSION}
 Section: utils
 Priority: optional
 Architecture: all
-Maintainer: Sebastien Rousseau <sebastienrousseau@users.noreply.github.com>
+Maintainer: ${MAINTAINER}
 Homepage: https://github.com/sebastienrousseau/dotfiles
 Installed-Size: ${installed_size}
 Depends: bash (>= 3.2), git (>= 2.34)
-Recommends: jq, zsh
-Suggests: fish, fzf
+Recommends: curl, jq, python3, zsh
+Suggests: chezmoi, fish, fzf
 Description: Declarative dotfiles CLI for macOS, Linux, WSL, and PowerShell
  dot is a cross-platform dotfiles control plane built on chezmoi, providing
  diagnostics, security audits, theming, AI tool orchestration, and shell
  configuration management.
  .
+ Applying a configuration needs chezmoi, which Debian and Ubuntu do not
+ package: see https://www.chezmoi.io/install/.
+ .
  Dual-licensed under Apache-2.0 OR MIT.
 EOF
-  chmod 0755 "$pkg_root/DEBIAN"
-  chmod 0644 "$pkg_root/DEBIAN/control"
+  chmod 0755 "${pkg_root:?}/DEBIAN"
+  chmod 0644 "${pkg_root:?}"/DEBIAN/*
 }
 
 main() {
   _parse_args "$@"
   _validate_inputs
 
+  umask 022
   mkdir -p "$OUT_DIR"
   local pkg_root installed_size deb_path
   work="$(mktemp -d)" # not local: the trap runs after main returns
@@ -112,8 +172,10 @@ main() {
 
   # Avoid colliding with Ubuntu/Debian's bash-completion package, which owns
   # /usr/share/bash-completion/completions/dot (for Graphviz).
-  make -C "$SOURCE_DIR" install PREFIX=/usr BASHCOMPDIR=/etc/bash_completion.d DESTDIR="$pkg_root" >&2
-  installed_size="$(du -sk "$pkg_root/usr" | awk '{print $1}')"
+  make -C "$SOURCE_DIR" install PREFIX=/usr BASHCOMPDIR=/etc/bash_completion.d \
+    DOCDIR=/usr/share/doc/dotfiles-cli DESTDIR="$pkg_root" >&2
+  _debian_files "$pkg_root"
+  installed_size="$(_installed_kib "$pkg_root/usr")"
   _write_control "$pkg_root" "$installed_size"
 
   if [[ "$STAGE_ONLY" -eq 1 ]]; then
@@ -128,7 +190,9 @@ main() {
   }
 
   deb_path="$OUT_DIR/dotfiles-cli_${VERSION}_all.deb"
-  dpkg-deb --root-owner-group --build "$pkg_root" "$deb_path" >/dev/null
+  # xz whatever the builder's default: Ubuntu's is zstd, which Debian 11
+  # cannot read. With SOURCE_DATE_EPOCH set, dpkg-deb dates every file by it.
+  dpkg-deb --root-owner-group -Zxz --build "$pkg_root" "$deb_path" >/dev/null
   printf '%s\n' "$deb_path"
 }
 
