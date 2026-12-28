@@ -39,7 +39,7 @@ assert_file_exists "$REPO_ROOT/scripts/ops/heal-tools.sh" "heal-tools.sh exists"
 
 # Core utilities only: host package managers, mise and chezmoi stay invisible.
 mkdir -p "$TOOLS" "$STUBS"
-for t in awk sed grep sort head tail tr cut mktemp mv cp cat date dirname basename \
+for t in sh awk sed grep sort head tail tr cut mktemp mv cp cat date dirname basename \
   readlink rm mkdir rmdir ln chmod find wc id uname touch ls env sleep tput \
   sha256sum shasum perl; do
   p="$(command -v "$t" 2>/dev/null || true)"
@@ -76,11 +76,16 @@ reset_home() {
   : >"$CALLS"
 }
 
+# env -i would drop the coverage run's tracer as well: pass it on.
+COV_ENV=()
+for v in BASH_ENV PS4 COV_TRACE_FILE COV_ROOT; do
+  [[ -z "${!v:-}" ]] || COV_ENV+=("$v=${!v}")
+done
 # heal <snippet> — source the heal libraries with heal.sh's shared state, run
 # the snippet, then print the counters. Output lands in $OUT; the snippet's
 # exit status is returned.
 heal() {
-  command env -i HOME="$SANDBOX_HOME" PATH="$STUBS:$TOOLS" TERM=dumb NO_COLOR=1 \
+  command env -i ${COV_ENV[@]+"${COV_ENV[@]}"} HOME="$SANDBOX_HOME" PATH="$STUBS:$TOOLS" TERM=dumb NO_COLOR=1 \
     XDG_DATA_HOME="$SANDBOX_HOME/.local/share" XDG_STATE_HOME="$SANDBOX_HOME/.local/state" \
     DRY_RUN="${DRY_RUN:-0}" FORCE="${FORCE:-0}" DOTFILES_NONINTERACTIVE=1 LANG=C \
     FAKE_STATUS="${FAKE_STATUS:-}" FAKE_STATUS_AFTER="${FAKE_STATUS_AFTER:-}" \
@@ -377,6 +382,132 @@ assert_equals "no" "$([[ -e "$WORK/executed" ]] && echo yes || echo no)" "an unv
 assert_contains "failed starship" "$(output)" "a tampered starship installer fails the install"
 assert_contains "sudo apt-get install -y -qq sops" "$(calls)" "mise-mapped tools fall back to the package manager"
 assert_contains "sudo apt-get install -y -qq ripgrep" "$(calls)" "the rest go through the package manager"
+unstub_all
+
+# The commands `sudo` and the managers are asked to run, per manager.
+test_start "install_package_with_each_manager"
+while IFS='|' read -r manager command id expected; do
+  reset_home
+  stub "$command"
+  heal detect_pkg_manager
+  assert_equals "$manager" "$(head -1 "$OUT")" "$command means $manager"
+  heal 'install_package jq'
+  case "$id" in
+    root)
+      assert_equals "1" "$?" "$manager without sudo fails"
+      assert_contains "sudo not found — cannot install 'jq' via $manager" "$(output)" "and says why"
+      assert_equals "" "$(calls)" "nothing is installed"
+      ;;
+    any)
+      assert_equals "0" "$?" "$manager runs without sudo"
+      assert_equals "$expected" "$(calls)" "as this user"
+      ;;
+  esac
+  if [[ "$manager" != nix ]]; then
+    : >"$CALLS"
+    stub sudo
+    heal 'install_package jq'
+    assert_equals "sudo $expected" "$(calls)" "$manager installs through sudo"
+  fi
+  unstub_all
+done <<'MANAGERS'
+dnf|dnf|root|dnf install -y -q jq
+pacman|pacman|root|pacman -S --noconfirm --quiet jq
+zypper|zypper|root|zypper --quiet install -y jq
+apk|apk|any|apk add --quiet jq
+pkg|pkg|any|pkg install -y jq
+nix|nix-env|any|nix-env -iA nixpkgs.jq
+MANAGERS
+
+test_start "do_install_runs_a_verified_installer"
+reset_home
+heal 'download_verified_script() { printf "echo \"\$0 \$*\" >>\"$WORK/calls\"; exit %s\n" "${INSTALLER_RC:-0}" >"$2"; }
+  _do_install starship apt && _do_install atuin apt && echo both
+  INSTALLER_RC=3
+  _do_install starship apt || echo "starship $?"
+  _do_install atuin apt || echo "atuin $?"'
+assert_contains "both" "$(output)" "starship and atuin install"
+assert_equals "4" "$(grep -c -- ' --yes$' "$CALLS")" "each installer runs without questions"
+assert_contains "starship 3" "$(output)" "starship's exit code is returned"
+assert_contains "atuin 3" "$(output)" "so is atuin's"
+assert_equals "" "$(sed 's/ --yes$//' "$CALLS" | while IFS= read -r f; do [[ ! -e "$f" ]] || echo "$f"; done)" \
+  "the downloaded scripts are deleted"
+
+test_start "do_install_prefers_mise_for_its_tools"
+reset_home
+stub mise
+heal '_do_install sops apt'
+assert_equals "0" "$?" "a mise install is enough"
+assert_contains "mise install sops@" "$(calls)" "mise installs it"
+unstub_all
+
+# deps SNIPPET: heal_missing_dependencies with every dependency present but
+# the ones in $MISSING.
+deps() {
+  heal "check_cmd() { [[ ' $MISSING ' != *\" \$1 \"* ]]; }
+    _pkg_install() { shift 3; \"\$@\"; }
+    $1"
+}
+
+test_start "missing_dependencies_dry_run"
+reset_home
+MISSING="fzf nu"
+DRY_RUN=1 deps heal_missing_dependencies
+assert_equals "0" "$?" "a dry run succeeds"
+assert_contains "DRY: install 'fzf'" "$(output)" "names a missing tool"
+assert_contains "DRY: install 'nushell'" "$(output)" "nushell is found by its command, nu"
+assert_contains "ISSUES=2 FIXES=0" "$(output)" "both are issues, nothing is fixed"
+assert_equals "" "$(calls)" "nothing is installed"
+
+test_start "missing_dependencies_without_a_manager"
+reset_home
+MISSING="fzf"
+deps 'heal_missing_dependencies; echo "failed=$REPAIRS_FAILED"'
+assert_contains "fzf (no package manager)" "$(output)" "says why"
+assert_contains "failed=1" "$(output)" "and counts a failed repair"
+assert_contains "Installed 0/1 packages" "$(output)" "the summary agrees"
+
+test_start "missing_bat_on_debian_links_batcat"
+reset_home
+stub apt-get
+# apt installs bat as batcat.
+stub sudo "printf '#!/bin/sh\n' >'$STUBS/batcat'; chmod +x '$STUBS/batcat'"
+MISSING="bat batcat"
+deps heal_missing_dependencies
+assert_contains "sudo apt-get install -y -qq bat" "$(calls)" "apt installs it"
+assert_equals "$STUBS/batcat" "$(readlink "$SANDBOX_HOME/.local/bin/bat")" "bat is a link to batcat"
+assert_contains "ISSUES=1 FIXES=1" "$(output)" "one issue, one fix"
+unstub_all
+
+test_start "missing_atuin_is_on_path_after_its_install"
+reset_home
+stub apt-get
+MISSING="atuin"
+deps 'download_verified_script() { echo "exit 0" >"$2"; }; heal_missing_dependencies; echo "path=$PATH"'
+assert_contains "path=$SANDBOX_HOME/.atuin/bin:" "$(output)" "the rest of the run finds it"
+unstub_all
+
+test_start "heal_mise_tools_installs_only_when_needed"
+reset_home
+heal heal_mise_tools
+assert_equals "0:" "$?:$(calls)" "without mise there is nothing to do"
+stub mise
+heal heal_mise_tools
+assert_equals "0:" "$?:$(calls)" "nor when no dependency is missing"
+DRY_RUN=1 heal 'MISSING_DEPS_FOUND=1; heal_mise_tools'
+assert_contains "DRY: run 'mise install'" "$(output)" "a dry run says what it would do"
+assert_equals "" "$(calls)" "and does not do it"
+
+test_start "heal_mise_tools_starts_the_pueue_daemon"
+stub pueue 'exit 1'
+stub pueued
+heal '_pkg_install() { shift 3; "$@"; }; MISSING_DEPS_FOUND=1; heal_mise_tools'
+assert_equals "mise install
+pueue status
+pueued -d" "$(calls)" "a daemon that is not running is started"
+stub mise 'exit 1'
+heal '_pkg_install() { shift 3; "$@"; }; MISSING_DEPS_FOUND=1; heal_mise_tools'
+assert_equals "1" "$?" "a failed mise install is returned"
 unstub_all
 
 echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"

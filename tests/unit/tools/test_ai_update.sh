@@ -65,14 +65,31 @@ aiu() {
       # first round: mise (called after the keepalive starts) waits up to
       # 10 s for a refresh. /bin/sleep, as `sleep` is the stub.
       sleep-short) mk sleep 'exit 0' && mk mise "for _ in {1..1000}; do grep -q '^sudo -n true' '$d/calls' && break; /bin/sleep 0.01; done; exit 0" ;;
+      # A source whose download helper hands over a canned file, so the
+      # steps after a verified download run without the network.
+      fake-verifier) mkdir -p "$d/src/lib/dot" && mk chezmoi "echo '$d/src/defaults'" &&
+        printf '%s\n' "download_verified_script() { echo \"script \$1 \${3:-}\" >>'$d/calls'; echo 'echo ran CONFIGURE=\$CONFIGURE >>\"$d/calls\"; exit ${AIU_INSTALLER_RC:-0}' >\"\$2\"; }" \
+          "download_verified_asset() { echo \"asset \$1 \$3\" >>'$d/calls'; echo archive >\"\$4\"; }" \
+          >"$d/src/lib/dot/verified-download.sh" ;;
+      no-verifier) mk chezmoi "echo '$d/gone/defaults'" ;;
+      # GitHub's answer to "which release is the latest".
+      release) mk curl "printf 'HTTP/2 302\r\nlocation: https://github.com/ollama/ollama/releases/tag/v9.8.7\r\n'" ;;
+      # sudo that authenticates but fails one command.
+      sudo-notar) mk sudo 'case "$1" in tar) exit 1 ;; esac; cat >/dev/null; exit 0' ;;
+      sudo-noapt) mk sudo 'case "$*" in "apt install"*) exit 1 ;; esac; exit 0' ;;
       *) mk "$t" 'exit 0' ;;
     esac
   done
   rc=0
-  out="$(env -i HOME="$d/home" PATH="$d/stubs:$d/mise/shims:$d/tools:$SYS" TERM=dumb TMPDIR="$d" \
+  out="$(env -i ${COV_ENV[@]+"${COV_ENV[@]}"} HOME="$d/home" PATH="$d/stubs:$d/mise/shims:$d/tools:$SYS" TERM=dumb TMPDIR="$d" \
     "$REAL_BASH" "$AIU" </dev/null 2>&1)" || rc=$?
 }
 
+# env -i would drop the coverage run's tracer as well: pass it on.
+COV_ENV=()
+for v in BASH_ENV PS4 COV_TRACE_FILE COV_ROOT; do
+  [[ -z "${!v:-}" ]] || COV_ENV+=("$v=${!v}")
+done
 test_start "ai_update_clean_run_exits_0"
 aiu Darwin "mise brew node pipx claude" ""
 assert_equals "0" "$rc" "every updater succeeded"
@@ -182,5 +199,44 @@ assert_equals "0:yes" "$rc:$([[ "$out" == *"unsupported arch"* ]] && echo yes)" 
 
 test_start "ai_update_linux_ollama_unsupported_arch_does_not_stop_the_run"
 assert_contains "Dotfiles Environment Ready" "$out" "the summary still prints"
+
+test_start "ai_update_without_the_download_helper_stops"
+aiu Darwin "no-verifier brew" ""
+assert_equals "1" "$rc" "exits 1"
+assert_contains "verified installer helper not found; run dot sync first" "$out" "says what to do"
+assert_equals "" "$(grep '^brew' "$WORK/case/calls")" "and updates nothing"
+
+test_start "ai_update_linux_mise_from_apt"
+aiu Linux "mise pacman dpkg" "pacman"
+assert_file_contains "$WORK/case/calls" "sudo apt install --only-upgrade -y mise" "apt upgrades the package it installed"
+assert_equals "0" "$rc" "the run succeeds"
+aiu Linux "mise pacman dpkg sudo-noapt" "pacman"
+assert_equals "1" "$rc" "a failed apt upgrade fails the run"
+assert_contains "apt could not upgrade mise" "$out" "and is named"
+
+test_start "ai_update_reruns_the_verified_installer"
+aiu Darwin "local-goose fake-verifier" ""
+assert_file_contains "$WORK/case/calls" "script https://github.com/block/goose/releases/download/stable/download_cli.sh" "goose's installer is fetched"
+assert_file_contains "$WORK/case/calls" "ran CONFIGURE=false" "and run without its setup questions"
+AIU_INSTALLER_RC=1 aiu Darwin "local-goose fake-verifier" ""
+assert_contains "installer failed" "$out" "an installer that fails is reported"
+
+test_start "ai_update_linux_ollama_deploys_the_latest_release"
+AIU_ARCH=aarch64 aiu Linux "ollama release fake-verifier zstd systemctl" ""
+base=https://github.com/ollama/ollama/releases/download/v9.8.7
+assert_equals "0" "$rc" "the run succeeds"
+assert_file_contains "$WORK/case/calls" "asset $base/ollama-linux-arm64.tar.zst ollama-linux-arm64.tar.zst" "the archive for this machine is verified"
+assert_equals "sudo systemctl stop ollama
+sudo tar -x -C /usr/local
+sudo chmod +x /usr/local/bin/ollama
+sudo systemctl daemon-reload
+sudo systemctl start ollama" "$(grep -E '^sudo (systemctl|tar|chmod)' "$WORK/case/calls")" \
+  "the service stops, the archive is unpacked, the service starts"
+
+test_start "ai_update_linux_ollama_reports_a_failed_unpack"
+aiu Linux "ollama release fake-verifier zstd systemctl sudo-notar" ""
+assert_equals "1" "$rc" "the run fails"
+assert_contains "Ollama installation failed" "$out" "and says why"
+assert_equals "" "$(grep 'systemctl start' "$WORK/case/calls")" "the service is not started on a broken install"
 
 echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"

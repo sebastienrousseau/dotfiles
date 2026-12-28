@@ -49,12 +49,10 @@ trap 'rm -rf "$tmpdir"' EXIT
   git init -q
   git config user.name "test"
   git config user.email "test@example.com"
-  git config commit.gpgsign false  # signing is tested elsewhere
-  echo "x" > a.txt
+  git config commit.gpgsign false # signing is tested elsewhere
+  echo "x" >a.txt
   git add a.txt
   git commit -q -m "initial"
-  cp "$HOOK" .git/hooks/pre-push
-  chmod +x .git/hooks/pre-push
 )
 
 # Synthetic input that the hook reads on stdin: <local_ref local_sha remote_ref remote_sha>
@@ -74,7 +72,7 @@ output=$(
   cd "$tmpdir" || exit 1
   XDG_STATE_HOME="$tmpdir/.state" \
     DOTFILES_SKIP_PRE_PUSH_AUDIT=1 \
-    bash .git/hooks/pre-push <<<"$STDIN_LINE" 2>&1 || true
+    bash "$HOOK" <<<"$STDIN_LINE" 2>&1 || true
 )
 if echo "$output" | grep -q "DOTFILES_SKIP_PRE_PUSH_AUDIT is no longer honored"; then
   assert_exit_code 0 "true"
@@ -86,10 +84,10 @@ fi
 # Test 2: legacy var → must exit non-zero
 test_start "legacy_var_exits_nonzero"
 set +e
-(cd "$tmpdir" && \
+(cd "$tmpdir" &&
   XDG_STATE_HOME="$tmpdir/.state" \
-  DOTFILES_SKIP_PRE_PUSH_AUDIT=1 \
-  bash .git/hooks/pre-push <<<"$STDIN_LINE" >/dev/null 2>&1)
+    DOTFILES_SKIP_PRE_PUSH_AUDIT=1 \
+    bash "$HOOK" <<<"$STDIN_LINE" >/dev/null 2>&1)
 rc=$?
 set -e
 if [[ $rc -ne 0 ]]; then
@@ -106,7 +104,7 @@ rm -rf "$tmpdir/.state"
   XDG_STATE_HOME="$tmpdir/.state" \
     DOTFILES_ALLOW_UNSKIPPED_PUSH=1 \
     DOTFILES_BYPASS_REASON="test fixture" \
-    bash .git/hooks/pre-push <<<"$STDIN_LINE" >/dev/null 2>&1
+    bash "$HOOK" <<<"$STDIN_LINE" >/dev/null 2>&1
 ) || true
 log="$tmpdir/.state/dot/security/audit-bypass.log"
 if [[ -s "$log" ]] && grep -q "reason=test fixture" "$log"; then
@@ -127,7 +125,7 @@ set +e
 (cd "$tmpdir" &&
   XDG_STATE_HOME="$tmpdir/.state" \
     DOTFILES_ALLOW_UNSKIPPED_PUSH=1 \
-    bash .git/hooks/pre-push <<<"$STDIN_LINE" >/dev/null 2>&1)
+    bash "$HOOK" <<<"$STDIN_LINE" >/dev/null 2>&1)
 rc=$?
 set -e
 assert_equals "0" "$rc" "DOTFILES_ALLOW_UNSKIPPED_PUSH=1 lets the push proceed"
@@ -139,12 +137,24 @@ rm -rf "$tmpdir/.state"
   cd "$tmpdir" || exit 1
   XDG_STATE_HOME="$tmpdir/.state" \
     DOTFILES_ALLOW_UNSKIPPED_PUSH=1 \
-    bash .git/hooks/pre-push <<<"$STDIN_LINE" >/dev/null 2>&1
+    bash "$HOOK" <<<"$STDIN_LINE" >/dev/null 2>&1
 ) || true
 if grep -q "reason=no reason given" "$tmpdir/.state/dot/security/audit-bypass.log"; then
   assert_exit_code 0 "true"
 else
   assert_exit_code 0 "false  # default reason not recorded"
 fi
+
+# Test 5: what the log keeps, and what the user sees
+test_start "bypass_log_names_the_branch_and_the_remote"
+rm -rf "$tmpdir/.state"
+git -C "$tmpdir" remote add origin https://example.invalid/repo.git
+warning="$(
+  cd "$tmpdir" || exit 1
+  XDG_STATE_HOME="$tmpdir/.state" DOTFILES_ALLOW_UNSKIPPED_PUSH=1 bash "$HOOK" <<<"$STDIN_LINE" 2>&1
+)" || true
+branch="$(git -C "$tmpdir" rev-parse --abbrev-ref HEAD)"
+assert_contains "	branch=$branch	remote=https://example.invalid/repo.git	reason=" "$(cat "$log")" "one tab-separated record"
+assert_equals "WARN: pre-push audit bypassed (logged to $log)" "$warning" "and a warning with the log's path"
 
 echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"

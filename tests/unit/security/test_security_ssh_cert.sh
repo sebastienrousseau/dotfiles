@@ -1,177 +1,138 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: Apache-2.0 OR MIT
 # Copyright (c) 2015-2026 Sebastien Rousseau
-# shellcheck disable=SC1090,SC1091,SC2034
-# Unit tests for ssh-cert security script
+# shellcheck disable=SC1091
+# scripts/security/ssh-cert.sh against stub ssh-keygen and step commands:
+# issue signs with step-ca when a CA URL is set, else with the local CA key,
+# and explains the choice when there is neither; status tells a valid
+# certificate from an expired one; revoke tells the CA and deletes the file.
+set -uo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="${REPO_ROOT:-$(cd "$SCRIPT_DIR/../../.." && pwd)}"
 source "$SCRIPT_DIR/../../framework/assertions.sh"
-source "$SCRIPT_DIR/../../framework/mocks.sh"
-source "$SCRIPT_DIR/../../framework/coverage_helpers.sh"
 
-CERT_FILE="$REPO_ROOT/scripts/security/ssh-cert.sh"
+CERT_SCRIPT="$REPO_ROOT/scripts/security/ssh-cert.sh"
+WORK="$(mktemp -d -t dot-ssh-cert.XXXXXX)"
+trap 'rm -rf "$WORK"' EXIT
+SSH="$WORK/home/.ssh"
+CERT="$SSH/id_ed25519-cert.pub"
+STUBS="$WORK/stubs"
+mkdir -p "$STUBS" "$SSH"
 
-trap cov_teardown_sandbox EXIT
-cov_setup_sandbox
+# The stubs log their arguments; ssh-keygen -L describes a certificate that
+# is valid until the date in $WORK/until.
+cat >"$STUBS/ssh-keygen" <<EOF
+#!/usr/bin/env bash
+printf 'ssh-keygen %s\n' "\$*" >>"$WORK/calls"
+[[ "\$1" != -L ]] || printf '        Valid: from 2001-01-01T00:00:00 to %s\n' "\$(cat "$WORK/until")"
+EOF
+cat >"$STUBS/step" <<EOF
+#!/usr/bin/env bash
+printf 'step %s\n' "\$*" >>"$WORK/calls"
+[[ "\$2" != revoke ]] || exit 1
+EOF
+printf '#!/bin/sh\necho testhost\n' >"$STUBS/hostname"
+chmod +x "$STUBS/ssh-keygen" "$STUBS/step" "$STUBS/hostname"
+echo 2099-01-01T00:00:00 >"$WORK/until"
 
-# Test: ssh-cert.sh file exists
-test_start "ssh_cert_file_exists"
-assert_file_exists "$CERT_FILE" "ssh-cert.sh should exist"
+# cert [VAR=value...] -- ARGS...: run the script; sets OUT, RC and CALLS.
+cert() {
+  local -a vars=()
+  while [[ "$1" != -- ]]; do
+    vars+=("$1")
+    shift
+  done
+  shift
+  : >"$WORK/calls"
+  RC=0
+  OUT="$(env -i PATH="$STUBS:/usr/bin:/bin" HOME="$WORK/home" USER=alice NO_COLOR=1 \
+    BASH_ENV="${BASH_ENV:-}" PS4="$PS4" COV_ROOT="${COV_ROOT:-}" COV_TRACE_FILE="${COV_TRACE_FILE:-}" \
+    ${vars[@]+"${vars[@]}"} bash "$CERT_SCRIPT" "$@" 2>&1 </dev/null)" || RC=$?
+  CALLS="$(cat "$WORK/calls")"
+}
 
-# Test: ssh-cert.sh is executable
-test_start "ssh_cert_is_executable"
-if [[ -x "$CERT_FILE" ]]; then
-  ((TESTS_PASSED++)) || true
-  printf '%b\n' "  ${GREEN}✓${NC} $CURRENT_TEST: ssh-cert.sh is executable"
-else
-  ((TESTS_FAILED++)) || true
-  printf '%b\n' "  ${RED}✗${NC} $CURRENT_TEST: ssh-cert.sh should be executable"
-fi
+test_start "issue_needs_an_ssh_key"
+cert -- issue
+assert_equals "1" "$RC" "exits 1"
+assert_contains "SSH key not found at $SSH/id_ed25519" "$OUT" "says where it looked"
+assert_empty "$CALLS" "and signs nothing"
+: >"$SSH/id_ed25519"
 
-# Test: ssh-cert.sh is valid shell syntax
-test_start "ssh_cert_syntax_valid"
-if bash -n "$CERT_FILE" 2>/dev/null; then
-  ((TESTS_PASSED++)) || true
-  printf '%b\n' "  ${GREEN}✓${NC} $CURRENT_TEST: ssh-cert.sh has valid syntax"
-else
-  ((TESTS_FAILED++)) || true
-  printf '%b\n' "  ${RED}✗${NC} $CURRENT_TEST: ssh-cert.sh has syntax errors"
-fi
+test_start "issue_without_a_ca_explains_the_options"
+cert -- issue
+assert_equals "1" "$RC" "exits 1"
+assert_contains "No step-ca configured and no local CA key found" "$OUT" "says what is missing"
+assert_contains "export SSH_CERT_CA_URL=" "$OUT" "how to use step-ca"
+assert_contains "ssh-keygen -t ed25519 -f ~/.ssh/ca_key" "$OUT" "and how to use a local CA"
+assert_empty "$CALLS" "nothing is signed"
 
-# Test: uses strict mode
-test_start "ssh_cert_strict_mode"
-if grep -q 'set -euo pipefail' "$CERT_FILE" 2>/dev/null; then
-  ((TESTS_PASSED++)) || true
-  printf '%b\n' "  ${GREEN}✓${NC} $CURRENT_TEST: uses set -euo pipefail"
-else
-  ((TESTS_FAILED++)) || true
-  printf '%b\n' "  ${RED}✗${NC} $CURRENT_TEST: should use set -euo pipefail"
-fi
+test_start "issue_signs_with_the_local_ca_key"
+: >"$SSH/ca_key"
+cert -- issue
+assert_equals "0" "$RC" "exits 0"
+assert_contains "ssh-keygen -s $SSH/ca_key -I alice@testhost-" "$CALLS" "the CA key signs, the identity names user and host"
+assert_contains " -n alice -V -16h:+16h $SSH/id_ed25519.pub" "$CALLS" "for the default principal and 16 hours"
+assert_contains "Expires automatically after 16h" "$OUT" "and says when it ends"
 
-# Test: defines cmd_issue function
-test_start "ssh_cert_defines_issue"
-if grep -q 'cmd_issue' "$CERT_FILE" 2>/dev/null; then
-  ((TESTS_PASSED++)) || true
-  printf '%b\n' "  ${GREEN}✓${NC} $CURRENT_TEST: defines cmd_issue function"
-else
-  ((TESTS_FAILED++)) || true
-  printf '%b\n' "  ${RED}✗${NC} $CURRENT_TEST: should define cmd_issue function"
-fi
+test_start "issue_options_and_environment"
+cert -- issue --ttl 2h --principal deploy
+assert_contains " -n deploy -V -2h:+2h " "$CALLS" "--ttl and --principal are used"
+cert SSH_CERT_TTL=30m SSH_CERT_PRINCIPAL=ci -- issue
+assert_contains " -n ci -V -30m:+30m " "$CALLS" "as are SSH_CERT_TTL and SSH_CERT_PRINCIPAL"
 
-# Test: defines cmd_status function
-test_start "ssh_cert_defines_status"
-if grep -q 'cmd_status' "$CERT_FILE" 2>/dev/null; then
-  ((TESTS_PASSED++)) || true
-  printf '%b\n' "  ${GREEN}✓${NC} $CURRENT_TEST: defines cmd_status function"
-else
-  ((TESTS_FAILED++)) || true
-  printf '%b\n' "  ${RED}✗${NC} $CURRENT_TEST: should define cmd_status function"
-fi
+test_start "issue_rejects_an_unknown_option"
+cert -- issue --forever
+assert_equals "1" "$RC" "exits 1"
+assert_contains "Unknown option: --forever" "$OUT" "names it"
+assert_empty "$CALLS" "and signs nothing"
 
-# Test: defines cmd_revoke function
-test_start "ssh_cert_defines_revoke"
-if grep -q 'cmd_revoke' "$CERT_FILE" 2>/dev/null; then
-  ((TESTS_PASSED++)) || true
-  printf '%b\n' "  ${GREEN}✓${NC} $CURRENT_TEST: defines cmd_revoke function"
-else
-  ((TESTS_FAILED++)) || true
-  printf '%b\n' "  ${RED}✗${NC} $CURRENT_TEST: should define cmd_revoke function"
-fi
+test_start "issue_prefers_step_ca_when_a_url_is_set"
+cert SSH_CERT_CA_URL=https://ca.invalid -- issue --ttl 1h
+assert_equals "0" "$RC" "exits 0"
+assert_equals "step ssh certificate alice $SSH/id_ed25519 --sign --not-after 1h --ca-url https://ca.invalid --force
+step ssh inspect $CERT" "$CALLS" "step-ca signs; the local CA key is not used"
+cert SSH_CERT_CA_URL=https://ca.invalid SSH_CERT_CA_PROVISIONER=admin -- issue
+assert_contains "--force --provisioner admin" "$CALLS" "the provisioner is passed on"
 
-# Test: supports --ttl option
-test_start "ssh_cert_ttl_option"
-if grep -q -- '--ttl' "$CERT_FILE" 2>/dev/null; then
-  ((TESTS_PASSED++)) || true
-  printf '%b\n' "  ${GREEN}✓${NC} $CURRENT_TEST: supports --ttl option"
-else
-  ((TESTS_FAILED++)) || true
-  printf '%b\n' "  ${RED}✗${NC} $CURRENT_TEST: should support --ttl option"
-fi
+test_start "commands_without_a_certificate"
+cert -- status
+assert_equals "0" "$RC" "status exits 0"
+assert_contains "No SSH certificate found at $CERT" "$OUT" "status says so"
+cert -- revoke
+assert_equals "0" "$RC" "revoke exits 0"
+assert_contains "No certificate to revoke" "$OUT" "revoke says so"
+: >"$CERT"
 
-# Test: supports --principal option
-test_start "ssh_cert_principal_option"
-if grep -q -- '--principal' "$CERT_FILE" 2>/dev/null; then
-  ((TESTS_PASSED++)) || true
-  printf '%b\n' "  ${GREEN}✓${NC} $CURRENT_TEST: supports --principal option"
-else
-  ((TESTS_FAILED++)) || true
-  printf '%b\n' "  ${RED}✗${NC} $CURRENT_TEST: should support --principal option"
-fi
+test_start "status_of_a_valid_certificate"
+cert -- status
+assert_equals "0" "$RC" "exits 0"
+assert_contains "ssh-keygen -L -f $CERT" "$CALLS" "reads the certificate"
+assert_true '[[ "$OUT" =~ valid\ for\ ~[1-9][0-9]*h ]]' "says how long is left"
 
-# Test: respects SSH_CERT_CA_URL env var
-test_start "ssh_cert_ca_url_env"
-if grep -q 'SSH_CERT_CA_URL' "$CERT_FILE" 2>/dev/null; then
-  ((TESTS_PASSED++)) || true
-  printf '%b\n' "  ${GREEN}✓${NC} $CURRENT_TEST: respects SSH_CERT_CA_URL env var"
-else
-  ((TESTS_FAILED++)) || true
-  printf '%b\n' "  ${RED}✗${NC} $CURRENT_TEST: should respect SSH_CERT_CA_URL"
-fi
+test_start "status_of_an_expired_certificate"
+echo 2002-01-01T00:00:00 >"$WORK/until"
+cert -- status
+assert_equals "1" "$RC" "exits 1"
+assert_contains "Certificate has EXPIRED" "$OUT" "says so"
 
-# Test: respects SSH_CERT_TTL env var
-test_start "ssh_cert_ttl_env"
-if grep -q 'SSH_CERT_TTL' "$CERT_FILE" 2>/dev/null; then
-  ((TESTS_PASSED++)) || true
-  printf '%b\n' "  ${GREEN}✓${NC} $CURRENT_TEST: respects SSH_CERT_TTL env var"
-else
-  ((TESTS_FAILED++)) || true
-  printf '%b\n' "  ${RED}✗${NC} $CURRENT_TEST: should respect SSH_CERT_TTL"
-fi
+test_start "revoke_deletes_the_certificate"
+cert -- revoke
+assert_equals "0" "$RC" "exits 0"
+assert_file_not_exists "$CERT" "the file is gone"
+assert_empty "$CALLS" "no CA is asked without a CA URL"
+assert_file_exists "$SSH/id_ed25519" "the key stays"
 
-# Test: supports step-ca (Smallstep)
-test_start "ssh_cert_step_ca_support"
-if grep -qE 'step.*ssh|step-ca|ca-url' "$CERT_FILE" 2>/dev/null; then
-  ((TESTS_PASSED++)) || true
-  printf '%b\n' "  ${GREEN}✓${NC} $CURRENT_TEST: supports step-ca integration"
-else
-  ((TESTS_FAILED++)) || true
-  printf '%b\n' "  ${RED}✗${NC} $CURRENT_TEST: should support step-ca"
-fi
+test_start "revoke_tells_the_ca"
+: >"$CERT"
+cert SSH_CERT_CA_URL=https://ca.invalid -- revoke
+assert_equals "step ssh revoke $CERT --ca-url https://ca.invalid" "$CALLS" "step-ca is told"
+assert_equals "0" "$RC" "a CA that fails does not stop it"
+assert_file_not_exists "$CERT" "the file is gone all the same"
 
-# Test: supports local CA key fallback
-test_start "ssh_cert_local_ca_support"
-if grep -q 'ca_key' "$CERT_FILE" 2>/dev/null; then
-  ((TESTS_PASSED++)) || true
-  printf '%b\n' "  ${GREEN}✓${NC} $CURRENT_TEST: supports local CA key fallback"
-else
-  ((TESTS_FAILED++)) || true
-  printf '%b\n' "  ${RED}✗${NC} $CURRENT_TEST: should support local CA key"
-fi
+test_start "usage"
+cert --
+assert_equals "0" "$RC" "exits 0"
+assert_contains "Usage: dot secret cert new|list|remove" "$OUT" "prints the usage"
 
-# Test: checks for missing SSH key
-test_start "ssh_cert_checks_missing_key"
-if grep -qE 'KEY_FILE.*not.*found|! -f.*KEY_FILE|error.*SSH key' "$CERT_FILE" 2>/dev/null; then
-  ((TESTS_PASSED++)) || true
-  printf '%b\n' "  ${GREEN}✓${NC} $CURRENT_TEST: checks for missing SSH key"
-else
-  ((TESTS_FAILED++)) || true
-  printf '%b\n' "  ${RED}✗${NC} $CURRENT_TEST: should check for missing SSH key"
-fi
-
-# Test: help/usage output
-test_start "ssh_cert_usage_output"
-output=$(bash "$CERT_FILE" 2>&1 || true)
-if echo "$output" | grep -qi 'usage\|ssh-cert'; then
-  ((TESTS_PASSED++)) || true
-  printf '%b\n' "  ${GREEN}✓${NC} $CURRENT_TEST: shows usage when called without args"
-else
-  ((TESTS_FAILED++)) || true
-  printf '%b\n' "  ${RED}✗${NC} $CURRENT_TEST: should show usage without args"
-fi
-
-# Test: no dangerous commands
-test_start "ssh_cert_no_dangerous_rm"
-if grep -qE 'rm -rf /[^$]' "$CERT_FILE" 2>/dev/null; then
-  ((TESTS_FAILED++)) || true
-  printf '%b\n' "  ${RED}✗${NC} $CURRENT_TEST: has dangerous rm -rf commands"
-else
-  ((TESTS_PASSED++)) || true
-  printf '%b\n' "  ${GREEN}✓${NC} $CURRENT_TEST: no dangerous rm commands"
-fi
-
-# Test: shellcheck compliance
-echo ""
-echo "SSH certificate security tests completed."
-
-echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"
+print_summary
