@@ -3,7 +3,9 @@
 # Copyright (c) 2015-2026 Sebastien Rousseau
 set -euo pipefail
 
-# Scheduled corralctl sync of sebastienrousseau repos into ~/Code.
+# Scheduled corralctl sync of sebastienrousseau repos into ~/Code, and of
+# the organisations this machine names: CORRAL_SYNC_ORGS="org1 org2" in
+# ~/.config/corral-sync.env, unset by default.
 # Invoked by the launchd agent com.sebastienrousseau.corralctl (daily 00:00).
 # Logs every run; posts a macOS notification only when a run has failures.
 
@@ -25,22 +27,49 @@ LOG="$HOME/Library/Logs/corralctl.log"
 
 ts() { date '+%Y-%m-%d %H:%M:%S'; }
 
-{
-  echo "===== corralctl sync started $(ts) ====="
-  set +e
+# extra_orgs: CORRAL_SYNC_ORGS from the env file. Read in a subshell, because
+# the file also holds a Gitea token that corralctl has no use for.
+extra_orgs() (
+  env_file="$HOME/.config/corral-sync.env"
+  [[ -r "$env_file" ]] || exit 0
+  set +u
+  # shellcheck source=/dev/null
+  . "$env_file" >/dev/null
+  printf '%s' "${CORRAL_SYNC_ORGS:-}"
+)
+
+code=0 errors=0 synced=0
+
+# sync_owner <owner> [flags...]: sync one owner and add its result to the
+# run's. A failure is counted, not returned, so the next owner still runs.
+sync_owner() {
+  local out rc=0
   # Forks are left out: a nightly re-clone of every fork brought back ~11 GB
   # that had been deleted on purpose. Clone a fork by hand when it is needed.
-  out="$(corralctl "$OWNER" -c 8 --include-forks=false 2>&1)"
-  code=$?
-  set -e
+  out="$(corralctl "$@" -c 8 --include-forks=false 2>&1)" || rc=$?
   printf '%s\n' "$out"
-  errors="$(printf '%s\n' "$out" | grep -c '✗ \[ERROR\]' || true)"
-  synced="$(printf '%s\n' "$out" | grep -c '✓ \[SYNC\]' || true)"
+  [[ $rc -eq 0 ]] || {
+    echo "corralctl $1: exit $rc"
+    code=$rc
+  }
+  errors=$((errors + $(printf '%s\n' "$out" | grep -c '✗ \[ERROR\]' || true)))
+  synced=$((synced + $(printf '%s\n' "$out" | grep -c '✓ \[SYNC\]' || true)))
+}
+
+{
+  echo "===== corralctl sync started $(ts) ====="
+  sync_owner "$OWNER"
+  # An organisation gets a directory of its own, ~/Code/<org>, on the first
+  # run too: without --layout, corralctl files it among $OWNER's clones or
+  # refuses until that directory holds some.
+  for org in $(extra_orgs || true); do
+    sync_owner "$org" --layout by-owner
+  done
   echo "----- finished $(ts): exit=$code synced=$synced errors=$errors -----"
 } >>"$LOG" 2>&1
 
 # Notify only on failure (non-zero exit or any per-repo error).
-if [[ "$code" -ne 0 || "${errors:-0}" -gt 0 ]]; then
+if [[ "$code" -ne 0 || "$errors" -gt 0 ]]; then
   # The text goes in as arguments, so a quote in $HOME cannot end the string.
   /usr/bin/osascript -e 'on run argv' \
     -e 'display notification (item 1 of argv) with title "corralctl sync failed" sound name "Basso"' \
