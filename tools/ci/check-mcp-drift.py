@@ -1,63 +1,91 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: Apache-2.0 OR MIT
 # Copyright (c) 2015-2026 Sebastien Rousseau
-"""MCP supply-chain pin and tool-definition drift auditor (P2.18 / WP-N2).
+"""MCP server pin and drift check (P2.18 / WP-N2).
 
-Verifies every server in an MCP registry JSON file pins an explicit version
-(rejecting 'latest', '*', or empty versions) and optionally checks a SHA-256
-digest of the canonicalized registry to catch silent tool-definition drift.
+Every server in the MCP registry that names a package must pin one exact
+version of it. A server the registry calls hash-pinned must be in the package
+lock, and both must name the same version: `dot doctor mcp` verifies hashes
+against the lock, so a registry that moved on without it attests to a package
+nobody verified. A remote server has no package, and must use https.
 """
 
 from __future__ import annotations
 
 import argparse
-import hashlib
 import json
 import pathlib
+import re
 import sys
 
-UNPINNED = {"", "latest", "*", "main", "master", "head"}
+# name==1.2.3 (PyPI), @scope/name@1.2.3 (npm), host/owner/repo@v1.2.3 (release)
+EXACT = re.compile(r"^.+(==|@)v?\d+(\.\d+)+([-+.][0-9A-Za-z.-]+)?$")
 
 
-def _iter_servers(data: object) -> list[tuple[str, dict]]:
-    if isinstance(data, dict):
-        if isinstance(data.get("servers"), dict):
-            return [(k, v) for k, v in sorted(data["servers"].items()) if isinstance(v, dict)]
-        if isinstance(data.get("servers"), list):
-            return [(str(s.get("name", i)), s) for i, s in enumerate(data["servers"]) if isinstance(s, dict)]
-        return [(k, v) for k, v in sorted(data.items()) if isinstance(v, dict)]
-    return []
+def check_server(name: str, entry: dict, locked: dict) -> list[str]:
+    """Return what is wrong with one registry entry."""
+    package = str(entry.get("package") or "")
+    if not package:
+        url = str(entry.get("url") or "")
+        return (
+            []
+            if url.startswith("https://")
+            else [f"'{name}' names no package and no https url"]
+        )
+    errors = (
+        []
+        if EXACT.match(package)
+        else [f"'{name}' does not pin one version: {package!r}"]
+    )
+    if name in locked:
+        want = locked[name].get("package")
+        if want != package:
+            errors.append(
+                f"'{name}' drifted: the registry names {package!r}, the lock {want!r}"
+            )
+    elif entry.get("verification") == "hash-pinned-package":
+        errors.append(f"'{name}' is called hash-pinned but is not in the lock")
+    return errors
 
 
-def audit_registry(path: pathlib.Path) -> tuple[str, int, list[str]]:
-    data = json.loads(path.read_text(encoding="utf-8"))
-    canonical = json.dumps(data, sort_keys=True, separators=(",", ":")).encode("utf-8")
-    digest = hashlib.sha256(canonical).hexdigest()
-    servers = _iter_servers(data)
-    errors: list[str] = []
+def check(registry: dict, lock: dict) -> list[str]:
+    """Return every pin and drift error across the registry and the lock."""
+    servers = registry.get("servers") or {}
+    locked = lock.get("packages") or {}
     if not servers:
-        errors.append(f"{path}: no MCP server entries found")
-    for name, entry in servers:
-        ver = str(entry.get("version") or entry.get("pin") or "").strip().lower()
-        if ver in UNPINNED:
-            errors.append(f"{path}: server '{name}' has unpinned version {ver!r}")
-    return digest, len(servers), errors
+        return ["the registry lists no servers"]
+    errors = [
+        e
+        for name, entry in sorted(servers.items())
+        for e in check_server(name, entry, locked)
+    ]
+    errors += [
+        f"'{name}' is in the lock but not in the registry"
+        for name in sorted(set(locked) - set(servers))
+    ]
+    return errors
 
 
 def main(argv: list[str]) -> int:
-    ap = argparse.ArgumentParser(description="Audit MCP registry pins and detect tool-definition drift.")
-    ap.add_argument("registry", help="Path to MCP registry JSON file")
-    ap.add_argument("--expected-sha256", default="", help="Expected canonical SHA-256 digest")
+    ap = argparse.ArgumentParser(
+        description="Check that MCP servers are pinned and match the package lock."
+    )
+    ap.add_argument(
+        "registry", type=pathlib.Path, help="the MCP registry (mcp-registry.json)"
+    )
+    ap.add_argument(
+        "lock", type=pathlib.Path, help="the MCP package lock (mcp-lock.json)"
+    )
     args = ap.parse_args(argv)
-
-    digest, count, errors = audit_registry(pathlib.Path(args.registry))
-    if args.expected_sha256 and digest != args.expected_sha256:
-        errors.append(f"tool-definition drift detected: got {digest}, expected {args.expected_sha256}")
+    registry, lock = (
+        json.loads(p.read_text(encoding="utf-8")) for p in (args.registry, args.lock)
+    )
+    errors = check(registry, lock)
+    for e in errors:
+        print(f"check-mcp-drift: {e}", file=sys.stderr)
     if errors:
-        for e in errors:
-            print(f"check-mcp-drift: {e}", file=sys.stderr)
         return 1
-    print(f"check-mcp-drift: OK ({count} server(s), sha256={digest})")
+    print(f"check-mcp-drift: OK ({len(registry['servers'])} servers)")
     return 0
 
 

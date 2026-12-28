@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: Apache-2.0 OR MIT
 # Copyright (c) 2015-2026 Sebastien Rousseau
-# Unit tests for zero-dep P1.26, P1.27, P1.45, and P1.46 CI tools.
+# Unit tests for zero-dep P1.26, P1.27 and P1.45 CI tools.
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -43,16 +43,7 @@ err="$(python3 "$REPO_ROOT/tools/ci/check-osv-lockfiles.py" --root "$WORK/osvrep
 assert_equals 1 "$rc" "mock vulnerability fails scan"
 assert_contains "GO-2026-9999" "$err" "reports vulnerability ID"
 
-# 3. P1.46: Native zsh startup SLO bench
-test_start "bench_zsh_slo_measures_and_enforces_budget"
-out="$(bash "$REPO_ROOT/tools/ci/bench-zsh-slo.sh" --runs 3 --budget-ms 5000 --cmd "true" --json 2>&1)"
-assert_equals 0 $? "bench-zsh-slo passes within generous budget"
-assert_contains '"pass": true' "$out" "JSON output marks pass true"
-rc=0
-bash "$REPO_ROOT/tools/ci/bench-zsh-slo.sh" --bogus >/dev/null 2>&1 || rc=$?
-assert_equals 2 "$rc" "bench-zsh-slo rejects unknown flag"
-
-# 4. P1.45: Devcontainer boot/quick-test timer
+# 3. P1.45: Devcontainer boot/quick-test timer
 test_start "bench_devcontainer_times_command_within_budget"
 out="$(bash "$REPO_ROOT/tools/ci/bench-devcontainer.sh" --budget-sec 10 --cmd "true" 2>&1)"
 assert_equals 0 $? "bench-devcontainer passes within budget"

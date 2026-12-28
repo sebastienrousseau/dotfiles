@@ -59,6 +59,20 @@ rc=0
 PATH="$WORK/netns-stub:$PATH" bash "$REPO_ROOT/tools/ci/check-egress-isolation.sh" --netns --cmd "false" >/dev/null 2>&1 || rc=$?
 assert_equals 1 "$rc" "--netns propagates failing command exit code"
 
+# The commands that only read this machine. The kernel cuts the network off
+# too where it allows that (Linux with user namespaces); elsewhere the
+# stand-ins for curl, wget, nc, ssh and scp report an attempt.
+test_start "p2_15_local_commands_stay_offline"
+NETNS=()
+! unshare -rn true 2>/dev/null || NETNS=(--netns)
+mkdir -p "$WORK/offline-home"
+for c in version help "ai status" "ai inventory show" "secret list" "cli hook status" "agent mode"; do
+  rc=0
+  out="$(HOME="$WORK/offline-home" bash "$REPO_ROOT/tools/ci/check-egress-isolation.sh" ${NETNS[@]+"${NETNS[@]}"} \
+    --cmd "bash '$REPO_ROOT/bin/dot' $c" 2>&1)" || rc=$?
+  assert_equals "0" "$rc" "dot $c: $out"
+done
+
 # 3. P2.17: Sandboxed agent policy & execution
 test_start "p2_17_agent_sandbox_enforces_asi_policy_and_runs_in_workspace"
 source "$REPO_ROOT/lib/dot/agent-sandbox.sh"
