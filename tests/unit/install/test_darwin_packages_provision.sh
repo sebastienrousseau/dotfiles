@@ -56,4 +56,25 @@ assert_equals "0|Brewfile.cli Brewfile.cask " \
   "$(provision '{"chezmoi":{"os":"darwin"},"features":{"gui_apps":true}}')" \
   "Brewfile.cli, then Brewfile.cask"
 
+# One provider per tool: a formula whose command mise's conf.d already
+# installs is downloaded twice, and mise's copy is the one on PATH. These stay
+# in Homebrew on purpose: chezmoi, fzf (zsh reads its shell files from there),
+# starship (the prompt), uv and go (used before mise's are on PATH), ripgrep,
+# fd and age (used by jobs whose PATH has no mise), and gum (install.sh).
+test_start "homebrew_does_not_install_what_mise_provides"
+twice="$(
+  python3 - "$REPO_ROOT/defaults" <<'PY'
+import pathlib, re, sys, tomllib
+root = pathlib.Path(sys.argv[1])
+keep = {"chezmoi", "fzf", "starship", "uv", "go", "ripgrep", "fd", "age", "gum"}
+alias = {"delta": "git-delta"}
+tools = tomllib.loads((root / "dot_config/mise/conf.d/00-dotfiles.toml").read_text())["tools"]
+names = {re.split(r"[:/]", t)[-1].lower() for t in tools}
+names = {alias.get(n, n) for n in names}
+brews = re.findall(r'^brew "([^"]+)"', (root / "dot_config/shell/Brewfile.cli").read_text(), re.M)
+print(" ".join(sorted(set(brews) & names - keep)))
+PY
+)"
+assert_equals "" "$twice" "no formula duplicates a mise tool"
+
 echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"

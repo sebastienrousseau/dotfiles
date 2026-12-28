@@ -108,9 +108,10 @@ _dot_install_mise_release() {
   return "$rc"
 }
 
-# dot_install_mise: install mise by the method above. 0 when it is on PATH.
+# dot_install_mise [method]: install mise by the method above, or the one
+# named (brew, release). 0 when it is on PATH.
 dot_install_mise() {
-  case "$(dot_mise_install_method)" in
+  case "${1:-$(dot_mise_install_method)}" in
     brew) brew install mise ;;
     release) _dot_install_mise_release ;;
     *) return 1 ;;

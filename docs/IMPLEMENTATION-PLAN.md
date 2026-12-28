@@ -579,7 +579,7 @@ Every item is marked Kept, Modified, Added or Cut against plan 4.5 (2026-12-07).
 | P1.45 Devcontainer boot time measured (WP-G8.4) | Kept | Partial | Time `devcontainer up` plus `make test-quick` cold (`tools/ci/bench-devcontainer.sh`) | **Partial:** built in v0.2.571; no command or workflow uses it yet (2026-12-28) |
 | P1.46 Speed SLOs measured with zsh-bench (WP-SP1) | Kept | Done | Native zero-dep zsh startup latency SLO benchmark (`tools/ci/bench-zsh-slo.sh`) | **Done (v0.2.571)** **v0.2.576:** `bench-zsh-slo.sh` removed, never run in CI; `tools/ci/perf-ab-shells.sh` compares every shell with `main` on each PR |
 | P1.47 Benchmark history with confidence intervals (WP-SP2) | Kept | Done | Gate on instruction count and peak RSS; 30 runs, median and 95% CI history | **Done (v0.2.570)** |
-| P1.48 Fresh machine to working shell in 5 minutes (WP-UX1) | Kept | Open | Profile Drill A1; slow steps behind flags; use P1.16's binaries; budget from 20 to 5 min | Drill A1 passes at 5 min on Ubuntu and macOS |
+| P1.48 Fresh machine to working shell in 5 minutes (WP-UX1) | Kept | Open | Profile Drill A1; slow steps behind flags; use P1.16's binaries; budget from 20 to 5 min | Drill A1 passes at 5 min on Ubuntu and macOS. Work done twice is gone, stages that do not need each other overlap, and the drill can time a branch; the time itself is not measured yet |
 
 ### P2: Differentiators Backed by Research (M7 to M10, from 0.2.575 and when unblocked)
 

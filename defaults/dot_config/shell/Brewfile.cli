@@ -1,6 +1,11 @@
 # =============================================================================
 # Brewfile.cli - Core CLI Tools (Cross-Platform)
 # Optimized for performance and development workflows
+#
+# Not here: what mise already installs from ~/.config/mise/conf.d (bat, eza,
+# atuin, zoxide, lazygit, delta, ollama, ...). Its copy is first on PATH, so
+# Homebrew's was a second download nobody ran. A formula you already have
+# stays installed.
 # =============================================================================
 
 # -----------------------------------------------------------------------------
@@ -13,8 +18,6 @@ brew "yq"
 brew "ripgrep"
 brew "fd"
 brew "fzf"
-brew "bat"
-brew "eza"
 brew "dust"
 brew "duf"
 brew "tree"
@@ -25,17 +28,8 @@ brew "rename"
 # Shell & Prompt
 # -----------------------------------------------------------------------------
 brew "zsh"
-brew "nushell"
 brew "starship"
-brew "zoxide"
-brew "atuin"
 brew "direnv"
-
-# -----------------------------------------------------------------------------
-# Advanced Utilities
-# -----------------------------------------------------------------------------
-brew "pueue"
-brew "wasmtime"
 
 # -----------------------------------------------------------------------------
 # Development
@@ -43,9 +37,6 @@ brew "wasmtime"
 brew "neovim"
 brew "vim"
 brew "tmux"
-brew "zellij"
-brew "lazygit"
-brew "git-delta"
 brew "gh"
 brew "glab"
 brew "shellcheck"
@@ -64,14 +55,12 @@ brew "go"
 brew "lua"
 brew "luajit"
 brew "luarocks"
-brew "stylua"
 
 # -----------------------------------------------------------------------------
 # System Monitoring
 # -----------------------------------------------------------------------------
 brew "btop"
 brew "procs"
-brew "gping"
 brew "hyperfine"
 brew "fastfetch"
 
@@ -79,7 +68,6 @@ brew "fastfetch"
 # Security & Encryption
 # -----------------------------------------------------------------------------
 brew "age"
-brew "sops"
 brew "gnupg"
 brew "pinentry-mac"
 brew "git-crypt"
@@ -89,17 +77,13 @@ brew "lynis"
 # -----------------------------------------------------------------------------
 # AI & LLM Tools
 # -----------------------------------------------------------------------------
-brew "ollama"
 brew "aichat"
-brew "mods"
 brew "fabric-ai"
 
 # -----------------------------------------------------------------------------
 # File & Text Processing
 # -----------------------------------------------------------------------------
-brew "yazi"
 brew "hexyl"
-brew "glow"
 brew "gum"
 brew "tlrc"
 brew "imagemagick"

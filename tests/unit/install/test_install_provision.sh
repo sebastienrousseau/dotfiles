@@ -103,6 +103,71 @@ assert_contains "run_onchange_40-tmpl.sh.tmpl could not be rendered" "$OUT" "say
 assert_contains "run_onchange_40-tmpl.sh.tmpl (exit 1)" "$OUT" "and names it among the failures"
 assert_file_contains "$STATE/status" "run_onchange_40-tmpl.sh.tmpl 1" "a render failure is recorded as exit 1"
 
+# Scripts beside each other: started together, reported in order. The barrier
+# scripts pass only when both run at once: each waits for the other's mark.
+rm -f "$PROV"/run_on* "$STATE/hashes"
+FAKE_OS=Linux
+printf '#!/bin/sh\n[ "$1" = -s ] && echo "$FAKE_OS" && exit\nexec /usr/bin/uname "$@"\n' >"$WORK/bin/uname"
+chmod +x "$WORK/bin/uname"
+export FAKE_OS
+# meet <mine> <other>: succeeds once <other> has made its mark too (10 s).
+meet() {
+  printf 'touch "%s/mark-%s"; i=0; until [ -e "%s/mark-%s" ]; do i=$((i + 1)); [ $i -lt 100 ] || exit 9; sleep 0.1; done; echo "out %s"' \
+    "$WORK" "$1" "$WORK" "$2" "$1"
+}
+script run_onchange_10-linux-packages.sh "[ ! -e '$WORK/mark-25' ] || exit 8"
+script run_onchange_15-ai.sh "$(meet 15 26)"
+script run_onchange_25-python.sh "touch '$WORK/mark-25'"
+script run_onchange_26-rust.sh "$(meet 26 15)"
+script run_onchange_27-go.sh 'echo "go broke"; exit 4'
+script run_onchange_30-last.sh "[ -e '$WORK/mark-26' ]"
+
+test_start "independent_scripts_run_at_the_same_time"
+provision
+assert_file_contains "$STATE/status" "run_onchange_10-linux-packages.sh 0" "the packages had Linux to themselves"
+assert_file_contains "$STATE/status" "run_onchange_15-ai.sh 0" "the AI tools met the Rust tools"
+assert_file_contains "$STATE/status" "run_onchange_26-rust.sh 0" "and the other way round"
+assert_file_contains "$STATE/status" "run_onchange_30-last.sh 0" "a later script waits for them"
+
+test_start "a_background_failure_is_shown_and_fails_the_run"
+assert_not_equals "0" "$RC" "the run fails"
+assert_contains "go broke" "$OUT" "with the script's own output"
+assert_contains "run_onchange_27-go.sh (exit 4)" "$OUT" "and its name and status"
+
+test_start "background_output_stays_in_order"
+assert_equals "15-ai 25-python 26-rust 27-go 30-last" \
+  "$(sed -n 's/.*← run_onchange_\(..-[a-z]*\).sh (rc.*/\1/p' <<<"$OUT" | tr '\n' ' ' | sed 's/ $//')" \
+  "each script is reported once, in its place"
+
+test_start "every_background_success_is_recorded"
+provision
+assert_equals "run_onchange_27-go" "$(cat "$RUNS")" "only the failed one runs again"
+
+test_start "macos_runs_homebrew_beside_the_ai_tools"
+rm -f "$PROV"/run_on* "$STATE/hashes" "$WORK"/mark-*
+FAKE_OS=Darwin
+script run_onchange_10-darwin-packages.sh "$(meet 10 15); touch '$WORK/brewed'"
+script run_onchange_15-ai.sh "$(meet 15 10)"
+script run_onchange_25-python.sh "[ -e '$WORK/brewed' ] || exit 7; $(meet 25 27)"
+script run_onchange_27-go.sh "[ -e '$WORK/brewed' ] || exit 7; $(meet 27 25)"
+provision
+assert_equals "0" "$RC" "Homebrew met the AI tools; Python and Go met after Homebrew: $OUT"
+
+test_start "an_interrupt_stops_the_background_scripts"
+rm -f "$PROV"/run_on* "$STATE/hashes" "$WORK"/mark-*
+FAKE_OS=Linux
+script run_onchange_15-ai.sh "touch '$WORK/mark-15'; sleep 30"
+script run_onchange_26-rust.sh "echo \$\$ >'$WORK/bgpid'; sleep 31"
+(source "$REPO_ROOT/install/lib/provision.sh" && run_provision "$SRC" >/dev/null 2>&1 </dev/null) &
+runner=$!
+for _ in {1..100}; do [[ -s "$WORK/bgpid" && -e "$WORK/mark-15" ]] && break || sleep 0.1; done
+pkill -P "$runner" -f run_onchange_15 2>/dev/null
+kill -TERM "$runner"
+wait "$runner"
+assert_equals "130" "$?" "the run ends as interrupted"
+sleep 0.2
+assert_false "kill -0 '$(cat "$WORK/bgpid")' 2>/dev/null" "the background script is gone"
+
 test_start "no_provision_directory_is_a_no_op"
 OUT="$(source "$REPO_ROOT/install/lib/provision.sh" && run_provision "$WORK/empty" 2>&1)"
 assert_equals "0" "$?" "a source without install/provision succeeds"

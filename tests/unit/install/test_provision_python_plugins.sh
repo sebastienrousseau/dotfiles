@@ -42,4 +42,22 @@ test_start "pipx_injects_the_coverage_plugin_into_pytest"
 assert_equals "pipx install --force pytest|pipx inject pytest pytest-cov" \
   "$(run pipx)" "pytest, then pytest-cov injected into it"
 
+# mise's conf.d pins aider (on Python 3.12), poetry and ruff. Installed here
+# too, aider was built on the newest Python, where it cannot work, and failed.
+test_start "tools_mise_pins_are_not_installed_twice"
+run uv >/dev/null
+assert_equals "" "$(grep -E ' (aider-chat|poetry|ruff)$' "$WORK/calls")" "aider, poetry and ruff are mise's"
+
+# The newest Python has no ready-made wheels for months, so uv compiled them.
+# pythons [VAR=value]: the UV_PYTHON values the script's uv calls saw.
+pythons() {
+  rm -f "$WORK/python"
+  env -i HOME="$WORK/home" PATH="$WORK/path:/usr/bin:/bin" "$@" bash "$WORK/run.sh" >/dev/null 2>&1
+  sort -u "$WORK/python"
+}
+printf '#!/bin/sh\necho "$UV_PYTHON" >>"%s/python"\n' "$WORK" >"$WORK/path/uv"
+test_start "uv_tools_use_a_python_that_has_wheels"
+assert_equals "3.14" "$(pythons)" "every uv call names Python 3.14"
+assert_equals "3.13" "$(pythons UV_PYTHON=3.13)" "unless the user chose one"
+
 echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"

@@ -12,7 +12,7 @@ log_error() { printf '\n[ERROR] %s\n' "$*" >&2; }
 # The AI tools come from the roster (plugins/ai/roster.toml) through
 # `dot ai install`: which tools, how each installs (mise or its native
 # installer, verified by checksum) and at which pinned version. This script
-# names no tool of its own. --yes also installs mise when it is missing.
+# names no tool of its own.
 DOT_BIN="${DOTFILES_SOURCE_DIR:?install.sh must export DOTFILES_SOURCE_DIR}/bin/dot"
 ai_install() {
   log_info "Installing the AI tools (dot ai install)..."
@@ -31,22 +31,25 @@ mise_install() {
   (cd "$HOME" && mise install) || log_error "Some mise tools were not installed (continuing...). Retry with: dot system update"
 }
 
-# The runtimes first: the AI tools that run on node or python need mise's
-# node and python installed, and `dot ai install` failed each of them when it
-# ran before `mise install`. Without mise, `dot ai install --yes` installs it,
-# so the AI tools are installed again once the runtimes exist.
-if command -v mise >/dev/null 2>&1; then
+# get_mise: the pinned, checksum-verified release into ~/.local/bin. Not
+# Homebrew's: on a Mac this script runs beside `brew bundle`
+# (install/lib/provision.sh), and two brews wait for each other.
+get_mise() {
+  command -v mise >/dev/null 2>&1 && return 0
+  log_info "Installing mise..."
+  # shellcheck source=../../lib/dot/preflight.sh disable=SC1091
+  source "$DOTFILES_SOURCE_DIR/lib/dot/preflight.sh"
+  dot_install_mise release
+}
+
+# mise, then the runtimes, then the AI tools: the ones that run on node or
+# python fail to install before `mise install` has run.
+if get_mise; then
   mise_install
-  ai_install
 else
-  ai_install
-  if command -v mise >/dev/null 2>&1; then
-    mise_install
-    ai_install
-  else
-    log_info "mise not found — skipping the conf.d tools"
-  fi
+  log_error "mise was not installed, nor the tools it provides. Retry with: dot system update"
 fi
+ai_install
 
 log_info "AI tools and dev tools installation complete!"
 log_info "List the AI tools with 'dot ai list'; 'dot update' keeps them updated."

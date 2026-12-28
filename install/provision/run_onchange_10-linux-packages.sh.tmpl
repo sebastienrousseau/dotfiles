@@ -277,19 +277,11 @@ fi
 {{- end }}
 
 # ── Rust Toolchain ───────────────────────────────────────────
-# rustup, and the cargo tools that need it (cargo-update, stylua), are
-# installed by run_onchange_26-rust-tools.sh on every OS. A second copy
-# here fetched a rustup-init.sh checksum rust-lang.org does not publish (a
-# 404), then sourced the ~/.cargo/env that was never made, and exited.
-
-if ! command -v delta >/dev/null; then
-  if command -v cargo >/dev/null; then
-    log_info "Installing Delta via cargo..."
-    cargo install --locked --version {{ index .rust_tools "git-delta" | quote }} git-delta
-  else
-    log_info "Skipping Delta install: cargo not found."
-  fi
-fi
+# rustup is installed by run_onchange_26-rust-tools.sh on every OS. A second
+# copy here fetched a rustup-init.sh checksum rust-lang.org does not publish
+# (a 404), then sourced the ~/.cargo/env that was never made, and exited.
+# delta and aider are not here either: mise installs both ready-made from
+# conf.d (00-dotfiles.toml), and building delta with cargo took two minutes.
 
 # ── Python/Go/AI Tools ──────────────────────────────────────
 
@@ -343,22 +335,6 @@ if ! command -v mods >/dev/null; then
   url="$(github_asset_url "charmbracelet/mods" "mods_${MODS_TAG#v}_${target}.tar.gz" "$MODS_TAG")"
   sha_url="https://github.com/charmbracelet/mods/releases/download/${MODS_TAG}/checksums.txt"
   install_from_tarball_checksums "$url" "$sha_url" "mods" "$HOME/.local/bin" "$(pinned_sha256 MODS)"
-fi
-
-# Aider (Python-based)
-if ! command -v aider >/dev/null; then
-  log_info "Installing Aider..."
-  # Pinned per Scorecard's Pinned-Dependencies check. Refresh on
-  # each aider-chat release. The pin uses `==`, not `>=`, so a
-  # yanked version is a hard fail rather than a silent upgrade.
-  AIDER_PIN="aider-chat==0.86.2"
-  if command -v uv >/dev/null; then
-    uv tool install "$AIDER_PIN" || log_warn "Aider install via uv failed. Install manually with: pip install $AIDER_PIN"
-  elif command -v pip3 >/dev/null; then
-    python3 -m pip install --user "$AIDER_PIN" || log_warn "Aider install via pip failed."
-  else
-    log_info "Skipping Aider install: neither uv nor pip found."
-  fi
 fi
 
 # Ghostty (manual install required on Linux)

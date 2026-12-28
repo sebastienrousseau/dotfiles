@@ -5,9 +5,9 @@
 # refactor it, then rewrite this file. New units must stay under LIMITS.
    4    3    7.4   62    62 .clusterfuzzlite/build.sh::<top>
   12   19   21.7   83    94 .devcontainer/install-lite.sh::<top>
-  32   27   57.7  154   218 benches/dot_command_bench.sh::<top>
+  32   27   57.7  154   221 benches/dot_command_bench.sh::<top>
   26   32   45.4   82    82 benches/test_help_gates_wall_clock.sh::<top>
-   9    9   22.5   33  1554 bin/dot-theme-sync::<top>
+   9    9   23.4   34  1554 bin/dot-theme-sync::<top>
   25   18   28.6   37     0 bin/dot-theme-sync::_apply_gnome_family_desktop
   42   37   46.0   65     0 bin/dot-theme-sync::_apply_kde_desktop
   25   19   31.6   32     0 bin/dot-theme-sync::_apply_wlroots_desktop
@@ -19,7 +19,7 @@
   32   36   34.0  118     0 bin/dot-theme-sync::reload_desktop
   17   19   28.7   43     0 bin/dot-theme-sync::reload_ghostty
   20   24   31.1   39     0 bin/dot::_resolve_source_dir
-  19   19    4.2   94    94 defaults/.chezmoitemplates/aliases/ai/ai.aliases.sh::<top>
+  19   19    4.3   94    94 defaults/.chezmoitemplates/aliases/ai/ai.aliases.sh::<top>
   19   27   29.6   53     0 defaults/.chezmoitemplates/aliases/cd/cd-core.aliases.sh::cd_with_history
   16   15    4.0   22    22 defaults/.chezmoitemplates/aliases/cd/cd-shortcuts.aliases.sh::<top>
   19   27   29.6   53     0 defaults/.chezmoitemplates/aliases/cd/cd.aliases.sh::cd_with_history
@@ -44,8 +44,8 @@
   13   11   28.2   49    55 defaults/dot_local/bin/executable_gbd::<top>
   22   18   32.1  107   124 defaults/dot_local/bin/executable_git-ai-commit::<top>
   20   14   23.2  107   124 defaults/dot_local/bin/executable_git-ai-diff::<top>
-  17   13   20.8   78   144 defaults/dot_local/bin/executable_hash::<top>
-  18   14   21.0   84   125 defaults/dot_local/bin/executable_hashsum::<top>
+  17   13   20.8   78   129 defaults/dot_local/bin/executable_hash::<top>
+  18   14   21.0   84   124 defaults/dot_local/bin/executable_hashsum::<top>
   20   20   30.5   70    86 defaults/dot_local/bin/executable_hex::<top>
   14   13   16.7   32    44 defaults/dot_local/bin/executable_kill-port::<top>
   11   13   15.4   63    93 defaults/dot_local/bin/executable_lorem::<top>
@@ -56,19 +56,19 @@
   16   13   28.1   51   115 install/migrate/migrate-v0_2-to-v0_2_503.sh::<top>
   21   22   36.0   59    80 install/provision/run_onchange_50-install-fonts.sh::<top>
   17   21   34.7   36     0 lib/dot/sdk.sh::resolve_source_dir
-   2    1    4.2   28   687 lib/dot/ui.sh::<top>
+   2    1    4.2   28   673 lib/dot/ui.sh::<top>
   13   16   47.8   47     0 lib/dot/ui.sh::_ui_table_printf_fallback
   20   18   30.8   57     0 lib/dot/ui.sh::ui_pick
    7   11   40.0   50     0 lib/dot/ui.sh::ui_run_cmd
   16   19   29.6   38     0 lib/dot/ui.sh::ui_steps_begin
   12   11   35.2   53     0 lib/dot/verified-download.sh::download_verified_asset
    9    8   32.9   46     0 lib/dot/verified-download.sh::download_verified_script
-   1    0    1.0    1   517 plugins/agent/libexec/agent.sh::<top>
+   1    0    1.0    1   514 plugins/agent/libexec/agent.sh::<top>
   18   21   42.8  161     0 plugins/agent/libexec/agents.sh::cmd_agents
-  31   16   27.7   25     0 plugins/ai/libexec/ai/ai-commands.sh::_ai_invoke_provider
+  31   16   28.7   25     0 plugins/ai/libexec/ai/ai-commands.sh::_ai_invoke_provider
   11   10   33.7   42     0 plugins/cli/libexec/registry.sh::_registry_install
   33   34   43.5  123     0 plugins/cli/libexec/registry.sh::cmd_registry
-  22   21   28.7  102     0 plugins/config/libexec/init.sh::cmd_init
+  22   21   28.9  102     0 plugins/config/libexec/init.sh::cmd_init
   19   25   27.4   53     0 plugins/mcp/libexec/mcp.sh::cmd_mcp
   21   12   30.8   69   252 plugins/secret/libexec/secrets.sh::<top>
   16   16   23.8   61     0 plugins/secret/libexec/secrets.sh::cmd_env_load
@@ -82,24 +82,24 @@
    4    4   14.4   20   536 scripts/diagnostics/health.sh::<top>
    5    5   17.0   65    65 scripts/diagnostics/history-analysis.sh::<top>
   17   19   27.8   40    44 scripts/diagnostics/secret-governance.sh::<top>
-  22   32   29.5   53     0 scripts/diagnostics/security-score.sh::check_system
+  22   32   29.7   53     0 scripts/diagnostics/security-score.sh::check_system
   13   14   21.3   54    69 scripts/diagnostics/version-locks.sh::<top>
   25   27   43.1  135   218 scripts/diagnostics/workstation-attestation.sh::<top>
   17   38   24.9   54     0 scripts/dot/commands/meta.sh::cmd_keys
-  12   19   29.5   75   123 scripts/git-hooks/pre-commit-audit.sh::<top>
+  12   19   29.5   75   133 scripts/git-hooks/pre-commit-audit.sh::<top>
   13   12   29.0   59   102 scripts/ops/bundle.sh::<top>
   19   30   32.9   48     0 scripts/ops/heal-system.sh::heal_broken_symlinks
   16   22   29.0   53     0 scripts/ops/heal-tools.sh::heal_missing_dependencies
   15   15   31.5   55     0 scripts/ops/heal-tools.sh::install_package
-  13   15   26.2   66   166 scripts/ops/heal.sh::<top>
+  13   15   26.2   66   170 scripts/ops/heal.sh::<top>
   16   15   36.5  102     0 scripts/ops/release.sh::main
   35   33   45.3  100     0 scripts/ops/rollback.sh::main
   15   21   30.8   50     0 scripts/ops/rollback.sh::perform_rollback
   23   22   37.5   57     0 scripts/ops/rollback.sh::restore_file
   11   12   18.7   86   108 scripts/ops/setup.sh::<top>
   11   12   30.8   89    89 scripts/qa/scorecard-snapshot.sh::<top>
-  13   12   30.1   45    63 scripts/security/check-disclosure-key-expiry.sh::<top>
-  11   22   23.6   48    48 scripts/security/encryption-check.sh::<top>
+  13   12   30.1   45    76 scripts/security/check-disclosure-key-expiry.sh::<top>
+  11   22   24.4   48    48 scripts/security/encryption-check.sh::<top>
   12   14   39.6   56     0 scripts/security/enforce-policies.sh::main
   15   23   30.5   50     0 scripts/security/enforce-policies.sh::scan_secrets
   13   21   15.2   49    49 scripts/security/lock-configs.sh::<top>
@@ -108,10 +108,10 @@
   14   13   24.0   36    39 scripts/security/telemetry-kill.sh::<top>
   21   26   33.6   59     0 scripts/theme/apply-gnome-theme.sh::apply_wallpaper
   22   25   38.6   67    67 scripts/theme/extract-heic-frames.sh::<top>
-  13    6   17.8   58   263 scripts/theme/install-catppuccin-themes.sh::<top>
-  12   17   20.3   49   103 scripts/theme/merge-wallpaper.sh::<top>
+  13    6   17.8   58   267 scripts/theme/install-catppuccin-themes.sh::<top>
+  12   17   20.3   49   110 scripts/theme/merge-wallpaper.sh::<top>
   11    7   21.3   91    99 scripts/tuning/linux.sh::<top>
-  14   11   23.6   45    93 tools/ci/check-copyright-headers.sh::<top>
+  14   11   23.6   45   118 tools/ci/check-copyright-headers.sh::<top>
   16   18   35.6   52    52 tools/ci/check-fuzz-harness-self-contained.sh::<top>
   13   15   25.8   36    41 tools/ci/check-remote-installers.sh::<top>
   12   15   28.1   42    42 tools/ci/lint-reusable-pins.sh::<top>
@@ -122,4 +122,4 @@
    1    0    6.5   90     0 tools/docs/build-manual.sh::build_search_index
    1    0    2.0  446     0 tools/docs/build-manual.sh::write_css
   10   11   35.1   93   119 tools/release/package-policy-bundles.sh::<top>
-  13    8   29.9   31    58 tools/release/stage-dot.sh::<top>
+  13    8   29.9   31    63 tools/release/stage-dot.sh::<top>

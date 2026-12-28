@@ -8,6 +8,10 @@ set -euo pipefail
 log_info() { printf '\n[INFO] %s\n' "$*"; }
 log_error() { printf '\n[ERROR] %s\n' "$*" >&2; }
 
+# uv takes the newest Python it finds, and for months after a release most
+# packages have no ready-made wheel for it, so uv compiles them (or fails).
+export UV_PYTHON="${UV_PYTHON:-3.14}"
+
 install_python_tool() {
   local tool="$1"
 
@@ -55,8 +59,10 @@ install_python_plugin() {
 
 log_info "Python tools: starting setup..."
 
+# ruff, poetry and aider are mise's: exact or gated versions in conf.d
+# (~/.config/mise/conf.d/00-dotfiles.toml), aider on the Python it supports.
+
 # Linting & formatting
-install_python_tool "ruff"
 install_python_tool "black"
 
 # Type checking
@@ -74,15 +80,13 @@ install_python_tool "pip-audit"
 # Development
 install_python_tool "debugpy"
 install_python_tool "ipython"
-install_python_tool "poetry"
 
 # Infrastructure
 install_python_tool "ansible-lint"
 install_python_tool "checkov"
 install_python_tool "molecule"
 
-# AI coding assistants
-install_python_tool "aider-chat"
+# HTTP client
 install_python_tool "posting"
 
 {{- end -}}

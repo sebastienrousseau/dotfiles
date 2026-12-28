@@ -62,6 +62,8 @@ go = "latest"
 # `go = "latest"` upgrade drops it off PATH; as a mise tool it stays. The
 # version is CI's (tools/ci/complexity_polyglot.py PINNED).
 "aqua:golangci/golangci-lint" = "2.16.0"
+# stylua formats the Neovim config. cargo compiled it on every fresh install.
+"aqua:JohnnyMorganz/StyLua" = "2.5.2"
 
 # Rust -- deliberately NOT managed by mise.
 #
