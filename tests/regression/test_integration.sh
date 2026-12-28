@@ -315,9 +315,9 @@ assert_file_not_exists "$IT_CACHE/zsh/mise-init.zsh" "prewarm leaves mise's zsh 
 test_start "integration_prewarm_handles_zsh"
 assert_equals "# starship init zsh" "$(cat "$IT_CACHE/zsh/starship-init.zsh" 2>/dev/null)" "zsh cache holds the zsh init"
 test_start "integration_prewarm_handles_bash"
-assert_equals "# starship init bash" "$(cat "$IT_CACHE/bash/starship-init.bash" 2>/dev/null)" "bash cache holds the bash init"
+assert_equals "# starship init bash --print-full-init" "$(cat "$IT_CACHE/bash/starship-init.bash" 2>/dev/null)" "bash cache holds the whole bash init"
 test_start "integration_prewarm_handles_fish"
-assert_equals "# starship init fish" "$(cat "$IT_CACHE/fish/starship-init.fish" 2>/dev/null)" "fish cache holds the fish init"
+assert_equals "# starship init fish --print-full-init" "$(cat "$IT_CACHE/fish/starship-init.fish" 2>/dev/null)" "fish cache holds the whole fish init"
 test_start "integration_prewarm_handles_nushell"
 assert_equals "# starship init nu" "$(cat "$IT_CACHE/nushell/starship.nu" 2>/dev/null)" "nushell cache holds the nu init"
 

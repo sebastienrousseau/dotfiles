@@ -37,6 +37,21 @@ function _cached_eval_log_timing --description 'Append a timing event for dot do
         >>"$logfile" 2>/dev/null; or true
 end
 
+# _cached_eval_stable_dir <binary>: for a binary in mise's
+# installs/<tool>/<version>, print the directory that keeps holding the tool
+# when mise upgrades it and prunes <version>: installs/<tool>/latest where
+# that is this version, else mise's shims. Print nothing for any other binary.
+function _cached_eval_stable_dir --description 'A directory that outlasts a mise tool version'
+    set -l m (string match -r '^(.*)/installs/([^/]+)/([^/]+)((?:/[^/]+)*)/([^/]+)$' -- $argv[1])
+    or return 0
+    set -l latest "$m[2]/installs/$m[3]/latest"
+    if test (realpath -- $latest 2>/dev/null; or echo none) = (realpath -- "$m[2]/installs/$m[3]/$m[4]")
+        echo "$latest$m[5]"
+    else if test -x "$m[2]/shims/$m[6]"
+        echo "$m[2]/shims"
+    end
+end
+
 # _cached_eval_generate <tool path> <init args...>: run an init command as a
 # shell that has not run it would, and print its output with PATH unpinned.
 #
@@ -46,9 +61,27 @@ end
 # builds PATH from __MISE_ORIG_PATH. Cached verbatim, every later shell would
 # start from that snapshot. So mise runs without its session and against a
 # PATH no real one equals, which the cache then refers to as $PATH.
+#
+# Plain `starship init fish` prints a line that runs starship again, by the
+# path of the first copy on PATH; cached, that broke every new shell once mise
+# pruned the version. So starship prints the whole script, with a directory
+# that outlasts the version first on PATH.
 function _cached_eval_generate --description 'Run an init command as a new shell would'
     set -l tool_path $argv[1]
-    if test (string replace -r '.*/' '' -- $tool_path) != mise
+    set -l tool (string replace -r '.*/' '' -- $tool_path)
+    if test "$tool" = starship
+        if string match -q '*/shims/starship' -- $tool_path
+            set tool_path (mise which starship 2>/dev/null; or echo $tool_path)
+        end
+        set tool_path (realpath -- $tool_path 2>/dev/null; or echo $tool_path)
+        set -l dir (_cached_eval_stable_dir $tool_path)
+        if test -z "$dir"
+            set tool_path $argv[1]
+        end
+        env PATH=(string join : -- $dir $PATH) $tool_path $argv[2..] --print-full-init 2>/dev/null
+        return $status
+    end
+    if test "$tool" != mise
         command $argv 2>/dev/null
         return $status
     end
@@ -89,10 +122,13 @@ function _cached_eval_impl
 
     set -l real_bin (realpath -- "$tool_path" 2>/dev/null; or echo "$tool_path")
 
-    # Cache valid when: present non-empty, binary not newer, recorded realpath
-    # still matches, and no file-path argument modified since cache write.
+    # Cache valid when: present non-empty, neither the binary nor this file
+    # (the code that wrote it) newer, recorded realpath still matches, and no
+    # file-path argument modified since cache write.
     set -l stale 0
     if not test -s "$cache_file"
+        set stale 1
+    else if test (status filename) -nt "$cache_file"
         set stale 1
     else if test "$tool_path" -nt "$cache_file"
         set stale 1

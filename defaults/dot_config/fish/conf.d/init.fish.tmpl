@@ -30,29 +30,8 @@ if test "$DOTFILES_ARTIFACT_MODE" = "1"
 end
 
 # ── Starship (eager — must survive cache clears) ────────────────
-function _dotfiles_source_cached_init --argument-names tool file
-    if test -n "$XDG_CACHE_HOME"
-        set -l cache_root "$XDG_CACHE_HOME"
-    else
-        set -l cache_root "$HOME/.cache"
-    end
-
-    set -l cache_file "$cache_root/fish/$file"
-    if test -s "$cache_file"
-        source "$cache_file"
-        return 0
-    end
-
-    if command -v $tool >/dev/null 2>&1
-        _cached_eval $tool init fish
-        return $status
-    end
-
-    return 1
-end
-
 if test "$DOTFILES_ARTIFACT_MODE" = "0"; and command -v starship >/dev/null
-    if not _dotfiles_source_cached_init starship starship-init.fish
+    if not _cached_eval starship init fish
         starship init fish | source
     end
     # Transient Prompt: collapse past prompts to the [character] glyph
