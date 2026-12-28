@@ -204,12 +204,13 @@ check_secrets() {
 
   local violations=0
 
-  # Define patterns to search for
+  # Define patterns to search for: a name, then a value in either quote
+  local value="\\s*=\\s*[\"'][^\"']*[\"']"
   local patterns=(
-    'password\s*=\s*["\047][^"\047]*["\047]'
-    'token\s*=\s*["\047][^"\047]*["\047]'
-    'secret\s*=\s*["\047][^"\047]*["\047]'
-    'key\s*=\s*["\047][^"\047]*["\047]'
+    "password$value"
+    "token$value"
+    "secret$value"
+    "key$value"
     'AKIA[0-9A-Z]{16}'     # AWS Access Key
     'ghp_[A-Za-z0-9_]{36}' # GitHub Personal Access Token
     '[0-9a-f]{32,64}'      # Potential hash/token

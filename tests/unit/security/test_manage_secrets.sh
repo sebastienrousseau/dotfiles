@@ -136,6 +136,13 @@ assert_contains "$FIX/config.toml:1:" "$OUT" "and the line"
 assert_contains "Found 1 potential hardcoded secrets" "$OUT" \
   "git's own files, other file types and the template are not scanned"
 
+test_start "check_finds_either_quote"
+printf '%s\n' "password='abc'" 'secret="abc"' >"$FIX/config.toml"
+manage check
+assert_contains "config.toml:1:password='abc'" "$OUT" "single quotes"
+assert_contains 'config.toml:2:secret="abc"' "$OUT" "double quotes"
+printf 'token = "%s"\n' abc >"$FIX/config.toml"
+
 # The number of findings was the exit status, which has eight bits: 256 passed.
 test_start "check_fails_on_256_findings"
 mkdir "$FIX/many"
