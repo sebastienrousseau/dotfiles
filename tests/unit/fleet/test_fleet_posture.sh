@@ -199,6 +199,11 @@ assert_equals "2" "$RC" "exit 2"
 posture verify "$WORK/p.json" --signers "$WORK/none"
 assert_equals "2" "$RC" "no signers file"
 assert_contains "allowed signers" "$OUT" "says so"
+cp "$H/.gitconfig" "$WORK/gitconfig.kept"
+: >"$H/.gitconfig"
+posture verify "$WORK/p.json"
+cp "$WORK/gitconfig.kept" "$H/.gitconfig"
+assert_contains "at git's gpg.ssh.allowedSignersFile (not set)" "$OUT" "and which git setting names one"
 
 test_start "a_stale_or_future_report_is_rejected"
 resign '.generated_at = "2020-01-01T00:00:00Z"'

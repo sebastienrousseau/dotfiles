@@ -251,7 +251,7 @@ posture_judge() {
   jq -j .report "$1" >"$WORK/report"
   jq -r .signature "$1" >"$WORK/report.sig"
   if [[ ! -f "$2" ]]; then
-    WHY="no allowed signers file at ${2:-git\'s gpg.ssh.allowedSignersFile (not set)}"
+    WHY="no allowed signers file at ${2:-"git's gpg.ssh.allowedSignersFile (not set)"}"
     return 1
   fi
   posture_signer "$2" && posture_age "$3"

@@ -63,7 +63,9 @@ v0.2.575 shipped on 2026-12-28. A check of this plan against the code found item
 
 **v0.2.576** takes: the starship prompt after a mise prune, extra organisations in the nightly corralctl sync, agent hooks that called a deleted `dot`, the zsh start that waited for the standards check (271 ms on an M1 Mac with drift), a test for each of the last three nightly mutants, and the MCP and offline checks on real files.
 
-**Next:** P1.48 (Drill A1 takes 626 to 695 s on Ubuntu and 821 to 1188 s on macOS against a 5 minute target), then P2.17, wired into `dot ai`. Waiting for the owner: P1.13, P1.24, P2.1.
+**v0.2.577** closes these: P2.3, P2.14, P2.15, P2.20 and P2.21 are Done and P2.6 is Dropped, each with its evidence in section 7. P1.45 and P2.17 stay Partial, and P1.48 stays Open until the drill is within 5 minutes on both systems.
+
+**Next:** P1.48 on macOS, then a run of P2.17 on a Mac. Waiting for the owner: P1.13, P1.24, P2.1.
 
 ### Status on 2026-12-18
 
@@ -250,7 +252,7 @@ Figures are carried over from plan 4.5 with their original dates; none was re-ch
 | Omarchy 4 | About 45.1k stars (2026-10-18), USD 18.5M (plan 2) | Polished product distro, agents pre-wired, theme engine | Arch and Hyprland only; dotfiles is cross-platform and neutral |
 | chezmoi 2.73.2 | About 22.0k stars (2026-10-18) | Cross-OS templating, about 15 secret backends | dotfiles is built on it and inherits this layer |
 | mise v2026.10.13 | About 35.1k stars, 731 contributors (2026-10-18) | Pinned cosign identities, SLSA verification, release-age delay | The bar for dotfiles' own supply chain |
-| Nix home-manager, nix-darwin | 10.4k and 5.9k stars (2026-09) | Atomic generations, whole-closure rollback | Rollback is file-level until generations land (P2.20) |
+| Nix home-manager, nix-darwin | 10.4k and 5.9k stars (2026-09) | Atomic generations, whole-closure rollback | `dot doctor rollback` puts back the files an apply changed, in one command (P2.20); packages are not covered |
 | Claude Code, Codex, Copilot CLI | 148k, 126k, 11k stars (2026-09) | Native sandboxes, plugin marketplaces | Each governs only itself; dotfiles governs all of them |
 | claude-squad, Agent of Empires, agent-deck, workmux | Not measured | Worktree plus tmux per agent, dashboards | claude-squad is AGPL; none governs policy or cost |
 | Coder, Bifrost Edge, Nightfall, Noma | Funded | Agent firewalls, MCP inventory through MDM | Enterprise and MDM-bound; dotfiles governs locally and exports to Fleet |
@@ -301,9 +303,8 @@ Figures are carried over from plan 4.5 with their original dates; none was re-ch
 
 - No third-party plugin can be installed: no `dot cli install`, no template (F63, P2.2).
 - No cross-OS differential job; toolchain floors never run (F4, F14).
-- No migration framework for the split (F64, P2.6); `docs/ECOSYSTEM.md:10` still says "single repository, deliberately" against D10 (F49).
 - `dot-ai-tui` (about 4.4k lines) still lives in the distro (F51, P2.9).
-- Rollback is file-level, not generations (P2.20).
+- Rollback covers files, not packages or `run_` scripts (P2.20).
 
 **Plan blind spots.** Plan 4.5 counted portability (C13) and design consistency (C17) as product rows with estimated scores; neither has a gate, so this category is capped by trust.
 

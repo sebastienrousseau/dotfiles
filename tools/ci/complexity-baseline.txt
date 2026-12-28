@@ -62,9 +62,8 @@
   16   19   29.6   38     0 lib/dot/ui.sh::ui_steps_begin
   12   11   35.2   53     0 lib/dot/verified-download.sh::download_verified_asset
    9    8   32.9   46     0 lib/dot/verified-download.sh::download_verified_script
-   1    0    1.0    1   514 plugins/agent/libexec/agent.sh::<top>
   18   21   42.8  161     0 plugins/agent/libexec/agents.sh::cmd_agents
-  31   16   28.7   25     0 plugins/ai/libexec/ai/ai-commands.sh::_ai_invoke_provider
+  31   16   15.3   25     0 plugins/ai/libexec/ai/ai-commands.sh::_ai_invoke_provider
   11   10   33.7   42     0 plugins/cli/libexec/registry.sh::_registry_install
   33   34   43.5  123     0 plugins/cli/libexec/registry.sh::cmd_registry
   19   15   27.6   89     0 plugins/config/libexec/init.sh::cmd_init
