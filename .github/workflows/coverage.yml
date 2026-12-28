@@ -22,6 +22,7 @@ on:
       - 'defaults/dot_local/bin/**'
       - 'tools/ci/coverage_aggregate.py'
       - 'tools/ci/run-coverage.sh'
+      - 'tools/ci/shell_lexer.py'
       - 'tools/ci/shell_trace_lines.py'
       - '.github/workflows/coverage.yml'
   push:
