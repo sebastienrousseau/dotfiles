@@ -84,6 +84,22 @@ setup "$GUM:$HOST" ""
 assert_equals "0" "$RC" "exits 0"
 assert_contains "Not installed" "$OUT" "names the missing chezmoi"
 
+# choose_typed ANSWERS: choose alone, without gum; sets RC, and CHOSEN and ASKED
+# from its stdout and stderr.
+choose_typed() {
+  RC=0
+  CHOSEN="$(printf '%b' "$1" | PATH="$HOST" HOME="$WORK/home" XDG_CONFIG_HOME="$WORK/config" NO_COLOR=1 \
+    bash -c 'source "$1"; choose "Select profile" laptop desktop' _ "$SETUP" 2>"$WORK/asked")" || RC=$?
+  ASKED="$(cat "$WORK/asked")"
+}
+
+# The question went to stdout with the answer, and so into the config.
+test_start "without_gum_only_the_choice_is_the_answer"
+choose_typed '2\n'
+assert_equals "0:desktop" "$RC:$CHOSEN" "stdout is the choice alone"
+assert_contains "Select profile" "$ASKED" "the question is on stderr"
+assert_contains "1) laptop" "$ASKED" "with the menu"
+
 # profile, five features, alias profile, strict mode, provider, theme, apply
 test_start "without_gum_the_answers_are_typed"
 setup "$APPLY:$HOST" '1\ny\nn\nY\n\ny\n1\nn\n1\n1\ny\n'

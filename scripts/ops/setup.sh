@@ -16,7 +16,6 @@ ui_init
 CONFIG_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/chezmoi"
 CONFIG_FILE="$CONFIG_DIR/chezmoi.toml"
 BACKUP_FILE="$CONFIG_DIR/chezmoi.toml.bak.$(date +%Y%m%d_%H%M%S)"
-mkdir -p "$CONFIG_DIR"
 
 choose() {
   local prompt="$1"
@@ -24,7 +23,7 @@ choose() {
   if command -v gum >/dev/null 2>&1; then
     gum choose --cursor.foreground=212 --selected.foreground=212 --header "$prompt" "$@"
   else
-    echo "$prompt"
+    echo "$prompt" >&2
     select opt in "$@"; do
       echo "$opt"
       return
@@ -44,6 +43,7 @@ confirm() {
 
 # write_config: CONFIG_FILE from the answers below.
 write_config() {
+  mkdir -p "$CONFIG_DIR"
   cat >"$CONFIG_FILE" <<TOML
 [data]
 profile = "$profile"
@@ -110,38 +110,44 @@ theme_choices=(
   macos-yellow-dark macos-yellow-light
 )
 
-ui_header "Dotfiles Setup"
+main() {
+  ui_header "Dotfiles Setup"
 
-profile=$(choose "Select profile" laptop desktop server minimal)
+  profile=$(choose "Select profile" laptop desktop server minimal)
 
-feature_zsh=true
-feature_nvim=true
-feature_tmux=true
-feature_gui=true
-feature_secrets=true
+  feature_zsh=true
+  feature_nvim=true
+  feature_tmux=true
+  feature_gui=true
+  feature_secrets=true
 
-confirm "Enable Zsh config?" || feature_zsh=false
-confirm "Enable Neovim config?" || feature_nvim=false
-confirm "Enable tmux config?" || feature_tmux=false
-confirm "Enable GUI extras (fonts/themes)?" || feature_gui=false
-confirm "Enable secrets integration?" || feature_secrets=false
+  confirm "Enable Zsh config?" || feature_zsh=false
+  confirm "Enable Neovim config?" || feature_nvim=false
+  confirm "Enable tmux config?" || feature_tmux=false
+  confirm "Enable GUI extras (fonts/themes)?" || feature_gui=false
+  confirm "Enable secrets integration?" || feature_secrets=false
 
-alias_profile=$(choose "Alias profile" standard minimal)
-strict_mode=false
-confirm "Enable strict alias governance?" && strict_mode=true
+  alias_profile=$(choose "Alias profile" standard minimal)
+  strict_mode=false
+  confirm "Enable strict alias governance?" && strict_mode=true
 
-secrets_provider=$(choose "Secrets provider" auto sops onepassword bitwarden)
+  secrets_provider=$(choose "Secrets provider" auto sops onepassword bitwarden)
 
-theme=$(choose "Theme" "${theme_choices[@]}")
+  theme=$(choose "Theme" "${theme_choices[@]}")
 
-if [[ -f "$CONFIG_FILE" ]]; then
-  cp "$CONFIG_FILE" "$BACKUP_FILE"
-  ui_info "Backup" "$BACKUP_FILE"
-fi
+  if [[ -f "$CONFIG_FILE" ]]; then
+    cp "$CONFIG_FILE" "$BACKUP_FILE"
+    ui_info "Backup" "$BACKUP_FILE"
+  fi
 
-write_config
-ui_ok "Config" "Updated $CONFIG_FILE"
+  write_config
+  ui_ok "Config" "Updated $CONFIG_FILE"
 
-if confirm "Apply dotfiles now?"; then
-  apply_dotfiles
+  if confirm "Apply dotfiles now?"; then
+    apply_dotfiles
+  fi
+}
+
+if [[ "${BASH_SOURCE[0]}" == "$0" ]]; then
+  main
 fi
