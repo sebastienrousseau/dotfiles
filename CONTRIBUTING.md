@@ -124,6 +124,15 @@ Examples:
 - `fix: harden fish alias bridging`
 - `docs: simplify install guide`
 
+## Tests
+
+New functionality must come with automated tests that run it, in the same pull
+request. A bug fix must come with a test that fails without the fix. Reading a
+script's text is not a test of it. Changes to documentation only need none.
+
+CI enforces a coverage floor, runs planted faults against the tests of changed
+scripts, and rejects tests that only search source text.
+
 ## Regression tests
 
 Files under `tests/regression/` must include a trace header within

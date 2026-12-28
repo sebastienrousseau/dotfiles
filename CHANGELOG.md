@@ -2,6 +2,33 @@
 
 This file documents all notable changes to this project. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.2.576] - 2026-12-28
+
+### Added
+
+- The nightly corralctl sync also covers the organisations named in `CORRAL_SYNC_ORGS`, each in its own folder of the workspace. One owner failing no longer stops the rest (#1570).
+- `dot doctor` fails when an agent hook calls a `dot` that is gone, because the AI policy check has then stopped, and each update repairs such a hook by changing only its path. Codex asks you to trust a changed hook again in `/hooks`.
+
+### Changed
+
+- A new zsh no longer waits for the daily standards check, which took 271 ms of every start on an M1 Mac whose standards had drifted. The check runs in the background, and the next shell shows what it found.
+- `~/Code` is seeded from standards 0.0.27.
+- Every file of a release is attached and signed before the release is published, not in the minutes after.
+- The oss-fuzz builder image, `charmbracelet/x/ansi` and eight Neovim plugins move to their current versions (#1563, #1564, #1567, #1568).
+
+### Fixed
+
+- The prompt keeps working after `mise prune`: zsh, bash, fish and nushell no longer call starship and other tools by the versioned path that it deletes (#1566).
+- The weekly benchmark leaves the first shell start, which builds every cache, out of its average, and a slow result no longer stops the benchmarks after it (#1565).
+
+### Security
+
+- tmux sessions and downloads treat names that come from outside, such as a directory's or a server's, as plain text.
+
+### Removed
+
+- `tools/ci/check-theme-contrast.py` and `tools/ci/bench-zsh-slo.sh`: `audit-palettes.py` and `perf-ab-shells.sh` check the same things on every change.
+
 ## [0.2.575] - 2026-12-28
 
 ### Fixed
@@ -2496,6 +2523,7 @@ verified by `dot lint` + the existing test matrix.
 
 - See the release notes and commit history for detailed changes.
 
+[0.2.576]: https://github.com/sebastienrousseau/dotfiles/compare/v0.2.575...v0.2.576
 [0.2.575]: https://github.com/sebastienrousseau/dotfiles/compare/v0.2.574...v0.2.575
 [0.2.574]: https://github.com/sebastienrousseau/dotfiles/compare/v0.2.573...v0.2.574
 [0.2.573]: https://github.com/sebastienrousseau/dotfiles/compare/v0.2.572...v0.2.573

@@ -6,7 +6,7 @@
 schema = "cli/manifest.v1"
 name = "security"
 domain = "security"
-version = "0.2.575"
+version = "0.2.576"
 summary = "OS hardening"
 default = "status"
 

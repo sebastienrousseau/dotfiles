@@ -187,15 +187,19 @@ headers) is deleted.
   to 160 characters, unique per page.
 - **One `h1`** per page; content headings start at `h2`.
 - **A diagram for every article.** Every new article carries at least one
-  Mermaid diagram that supports its argument: the flow, sequence,
-  architecture or decision the text explains, placed beside the section it
-  illustrates. It is written as a fenced `mermaid` block, not an image, so
-  its text stays searchable, translatable and themable, and every locale
-  carries it with translated labels. The prose still states what the
-  diagram shows, so the article reads without it. It renders under the
-  site's CSP in light and dark mode with no unstyled shape and no clipped
-  or overflowing label. The site's build fails an article dated on or after
-  the date it adopted this rule that has no diagram.
+  Mermaid diagram conforming to `~/Code/DIAGRAM-STANDARD.md`: the right
+  Mermaid type for the data (`flowchart`, `sequenceDiagram`,
+  `stateDiagram-v2`, `erDiagram`, `xychart-beta`), placed beside the
+  section it illustrates. It is written as a fenced `mermaid` block, not
+  an image or ASCII box art, so its text stays searchable, translatable
+  and themable, and every locale carries it with translated labels. It
+  applies golden-ratio spacing, crisp vector icon tiles, a tinted parent
+  container with zero dashed borders, WCAG 2.2 AAA contrast (`>= 7:1`) in
+  both light and dark modes, and a semantic `<figure>` caption with color
+  and connector legend swatches plus an acronym and unit glossary. The
+  prose still states what the diagram shows, so the article reads without
+  it. The site's build fails an article dated on or after the date it
+  adopted this rule that has no diagram.
 - **Index control.** The 404 page, form thank-you pages and every retired
   path carry `<meta name="robots" content="noindex, follow">` and are left
   out of the sitemap.

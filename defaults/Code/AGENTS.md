@@ -1026,3 +1026,35 @@ standard differ, the standard wins.
    listing's build configuration in the owner's signed-in session when
    asked. Installing the Glama GitHub App, claims, Boost and anything
    that grants access or costs money are carried out by the owner.
+
+---
+
+## 16. Diagrams
+
+Every diagram in every repository under `sebastienrousseau`, `beonux` and
+`~/Code` (websites, READMEs, documentation, ADRs, RFCs and runbooks)
+follows `~/Code/DIAGRAM-STANDARD.md`. Where a diagram and the standard
+differ, the standard wins.
+
+1. **MermaidJS only, matched to the data.** Use fenced `mermaid` blocks
+   with the exact diagram type the information requires (`flowchart`,
+   `sequenceDiagram`, `stateDiagram-v2`, `erDiagram`, `xychart-beta`).
+   ASCII box art, raster diagram screenshots and unstyled inline SVGs are
+   prohibited.
+2. **Golden-ratio balance, icon cards and clean containers.** Apply
+   golden-ratio spacing (`phi = 1.618`), vibrant `44px` vector icon tiles
+   constructed via safe DOM APIs, tinted parent diagram containers with
+   zero dashed borders and no nested box-in-a-box wrapping on single-zone
+   diagrams, and at most two wide cards per horizontal tier so scale stays
+   uniformly legible.
+3. **Light and dark mode with WCAG 2.2 AAA contrast.** Support both
+   `[data-theme]` toggles and `prefers-color-scheme: dark` with `>= 7:1`
+   text contrast in both modes, rewriting Mermaid `classDef` fills and
+   sequence phase bands before render in dark mode.
+4. **Mandatory figure captions, legends and glossaries.** Every diagram
+   carries a numbered figure caption, color and connector legend swatches,
+   and an academic `Terms & units:` glossary defining every acronym,
+   sub-label and measurement unit shown.
+5. **Verified in both modes.** Visually verify rendered diagrams in
+   headless Chromium in both light and dark modes before declaring the
+   change complete.

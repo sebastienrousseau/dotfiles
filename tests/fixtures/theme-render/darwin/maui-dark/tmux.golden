@@ -137,17 +137,19 @@ bind S setw synchronize-panes \; display "Sync panes: #{?synchronize-panes,ON,OF
 
 # AI cockpit — launch a provider in a named window rooted at the active pane.
 # The status bar detects these sessions and labels the active provider.
+# The pane id, never its path: the menu puts the value into a command tmux
+# parses again, where #(...) in a directory name would run.
 bind A display-menu -T "#[align=centre] AI CLI cockpit " -x C -y C \
-  "Cockpit" a "run-shell '~/.local/bin/tmux-ai launch cockpit #{q:pane_current_path}'" \
+  "Cockpit" a "run-shell '~/.local/bin/tmux-ai launch cockpit #{pane_id}'" \
   "" \
-  "Claude Code" c "run-shell '~/.local/bin/tmux-ai launch claude #{q:pane_current_path}'" \
-  "Codex" x "run-shell '~/.local/bin/tmux-ai launch codex #{q:pane_current_path}'" \
-  "Copilot" p "run-shell '~/.local/bin/tmux-ai launch copilot #{q:pane_current_path}'" \
-  "OpenCode" o "run-shell '~/.local/bin/tmux-ai launch opencode #{q:pane_current_path}'" \
-  "Aider" i "run-shell '~/.local/bin/tmux-ai launch aider #{q:pane_current_path}'" \
-  "Goose" g "run-shell '~/.local/bin/tmux-ai launch goose #{q:pane_current_path}'" \
-  "Kimi" k "run-shell '~/.local/bin/tmux-ai launch kimi #{q:pane_current_path}'" \
-  "Qwen" q "run-shell '~/.local/bin/tmux-ai launch qwen #{q:pane_current_path}'"
+  "Claude Code" c "run-shell '~/.local/bin/tmux-ai launch claude #{pane_id}'" \
+  "Codex" x "run-shell '~/.local/bin/tmux-ai launch codex #{pane_id}'" \
+  "Copilot" p "run-shell '~/.local/bin/tmux-ai launch copilot #{pane_id}'" \
+  "OpenCode" o "run-shell '~/.local/bin/tmux-ai launch opencode #{pane_id}'" \
+  "Aider" i "run-shell '~/.local/bin/tmux-ai launch aider #{pane_id}'" \
+  "Goose" g "run-shell '~/.local/bin/tmux-ai launch goose #{pane_id}'" \
+  "Kimi" k "run-shell '~/.local/bin/tmux-ai launch kimi #{pane_id}'" \
+  "Qwen" q "run-shell '~/.local/bin/tmux-ai launch qwen #{pane_id}'"
 
 # Session Management
 bind C-c new-session

@@ -39,6 +39,7 @@ assert_equals 1 $? "restore_file returns 1 when backup dir cannot be resolved"
 
 test_start "rollback_interactive_yes_proceeds"
 mkdir -p "$WORK/rb_int/.local/share" "$WORK/rb_int/.local/state"
+export XDG_RUNTIME_DIR="$WORK" # the rollback lock is here, not the machine's
 printf 'restored-content\n' >"$WORK/rb_int/.zshrc"
 HOME="$WORK/rb_int" XDG_DATA_HOME="$WORK/rb_int/.local/share" XDG_STATE_HOME="$WORK/rb_int/.local/state" \
   NO_COLOR=1 bash "$REPO_ROOT/scripts/ops/rollback.sh" backup >/dev/null 2>&1
@@ -72,16 +73,24 @@ assert_equals 0 $? "plain-enc detect returns 0; missing key and unknown provider
 # --- 3. plugins/secret/libexec/secrets.sh:55 (existing DOTFILES_SECRETS_AUTO_LOAD preserved) ---
 test_start "secrets_policy_does_not_overwrite_existing_auto_load_env"
 (
-  mkdir -p "$WORK/sec_cfg/.config/dotfiles"
-  printf 'auto_load: false\n' >"$WORK/sec_cfg/.config/dotfiles/secrets-policy.yaml"
+  mkdir -p "$WORK/sec_cfg"
   export HOME="$WORK/sec_cfg"
   export XDG_CONFIG_HOME="$HOME/.config"
   export DOTFILES_SECRETS_AUTO_LOAD="1"
-  source <(sed -e "s|dirname \"\${BASH_SOURCE\[0\]}\"|printf '%s' '$REPO_ROOT/plugins/secret/libexec'|" \
-    -e '/^case "\$top" in$/,$d' "$REPO_ROOT/plugins/secret/libexec/secrets.sh")
-  [[ "$DOTFILES_SECRETS_AUTO_LOAD" == "1" ]]
+  # A file, not `source <(…)`: macOS's bash 3.2 can stop at the first part of
+  # a pipe and leave the function undefined.
+  sed -e "s|dirname \"\${BASH_SOURCE\[0\]}\"|printf '%s' '$REPO_ROOT/plugins/secret/libexec'|" \
+    -e '/^case "\$top" in$/,$d' "$REPO_ROOT/plugins/secret/libexec/secrets.sh" >"$WORK/secrets.sh"
+  source "$WORK/secrets.sh"
+  printf '[secrets.policy]\nauto_load = false\n' >"$WORK/policy.toml"
+  dot_data_file() { printf '%s\n' "$WORK/policy.toml"; }
+  dot_load_secrets_policy_env
+  [[ "$DOTFILES_SECRETS_AUTO_LOAD" == "1" ]] || exit 1
+  unset DOTFILES_SECRETS_AUTO_LOAD
+  dot_load_secrets_policy_env
+  [[ "$DOTFILES_SECRETS_AUTO_LOAD" == "0" ]] || exit 2
 )
-assert_equals 0 $? "pre-set DOTFILES_SECRETS_AUTO_LOAD is not overwritten by policy"
+assert_equals 0 $? "the policy sets DOTFILES_SECRETS_AUTO_LOAD, but not over a value already there"
 
 # --- 4. bin/dot:80 (skip candidate lacking lib/dot/ui.sh) ---
 test_start "bin_dot_resolves_grandparent_when_parent_lacks_ui_sh"
@@ -94,6 +103,13 @@ out="$(HOME="$WORK/dot_home" CHEZMOI_SOURCE_DIR="" NO_COLOR=1 bash "$WORK/dot_tr
 rc=$?
 assert_equals 0 "$rc" "bin/dot skips candidate without lib/dot/ui.sh and finds grandparent"
 assert_contains '"name":"dot"' "$out" "prints dot version JSON"
+
+# --- bin/dot:108 (a source directory without lib/dot/ui.sh) ---
+test_start "bin_dot_does_not_source_a_ui_sh_that_is_not_there"
+mkdir -p "$WORK/bare/bin" "$WORK/bare_home/.dotfiles"
+cp "$REPO_ROOT/bin/dot" "$WORK/bare/bin/dot"
+out="$(HOME="$WORK/bare_home" CHEZMOI_SOURCE_DIR="" NO_COLOR=1 bash "$WORK/bare/bin/dot" help 2>&1)" || true
+assert_not_contains "ui.sh" "$out" "an incomplete source directory takes the fallback"
 
 # --- 5. plugins/cli/libexec/registry.sh:290 (empty module archive fails) ---
 test_start "registry_extract_rejects_empty_module_archive"

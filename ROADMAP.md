@@ -56,6 +56,25 @@ reliable cross-platform shell distribution.
 - Track provider-specific install, doctor, routing, and cost behaviours through
   docs, tests, and regression cases.
 
+## 2027: What We Will And Will Not Do
+
+We intend to:
+
+- Finish the open items of the implementation plan, starting with a new
+  machine ready in five minutes and a real sandbox for AI agents.
+- Publish releases that cannot be changed afterwards.
+- Offer the package to Linux distributions that accept it.
+- Move the test suite to behavioural tests and a 98% floor for them.
+- Keep the 0.2.x series compatible, with a migration for each breaking change.
+
+We do not intend to:
+
+- Collect usage data, or need an account or a cloud service.
+- Replace chezmoi or mise, or support Windows shells other than PowerShell.
+- Raise Nushell above its current support level.
+- Translate the command line or its documentation.
+- Maintain releases older than the latest one.
+
 ## Near-Term Priorities
 
 1. **Plugin platform** - every domain runs its own plugin
@@ -66,7 +85,7 @@ reliable cross-platform shell distribution.
    - P2.2, in progress: plugin SDK v1, cutting the remaining coupling edges
      between plugins and the core, `dot cli hook`, and agent events.
    - P2.3, next: the fail-closed trust path, including user plugin directories.
-2. **Coverage floor** - hold the CI floor at 98% (96% for behavioural tests
+2. **Coverage floor** - hold the CI floor at 98% (97% for behavioural tests
    only) and keep moving tests from exercise-only probes to behavioural
    assertions.
 3. **Egress hardening** - keep expanding `egress-policy: block` from local-only

@@ -39,7 +39,7 @@ What the repository can show today:
 - **Unit, integration, and regression suites**, a golden-snapshot suite for `dot --help` / `version` /
   `doctor` / `perf` / `health`, and an `install.sh` fuzz harness —
   see [`tests/README.md`](https://github.com/sebastienrousseau/dotfiles/blob/main/tests/README.md).
-- **Bash line coverage floor 98%** (96% for behavioural tests
+- **Bash line coverage floor 98%** (97% for behavioural tests
   alone) measured by pure `xtrace`, no kcov, ratcheted up slice by
   slice with the history recorded in
   [`coverage.yml`](https://github.com/sebastienrousseau/dotfiles/blob/main/.github/workflows/coverage.yml).
@@ -65,6 +65,44 @@ coverage history is in
 [`coverage.yml`](https://github.com/sebastienrousseau/dotfiles/blob/main/.github/workflows/coverage.yml), and
 [`docs/STRUCTURE.md`](STRUCTURE.md) maps every top-level path
 to the component that owns it.
+
+## The security argument
+
+The claim is that installing, updating or using the dotfiles does not let
+someone other than the user run code or read secrets on the machine. The
+[threat model](security/THREAT_MODEL.md) draws the trust boundary: the
+user's own account is trusted, and everything that arrives over the network
+or is named by someone else is not. Each step of the argument rests on the
+sections below it.
+
+| Someone could | Why it fails | Shown by |
+| --- | --- | --- |
+| Tamper with a download | The installer, the vendors' install scripts and the tools mise installs are checked against pinned SHA-256 sums, and a mismatch stops the run | Installer controls, below; `tests/unit/security/` |
+| Publish a false release | Tags are signed by keys embedded in the installer, and files carry Sigstore signatures and SLSA provenance | [`VERIFY_RELEASE.md`](security/VERIFY_RELEASE.md) |
+| Merge harmful code | Commits are signed, required checks gate `main`, and actions are pinned to a commit | Supply chain, below |
+| Hide a command in a name, archive or setting | Outside text is passed as data, archives with links or path traversal are refused, and parsers are fuzzed | [`FUZZING.md`](security/FUZZING.md); `tests/unit/security/test_untrusted_names.sh` |
+| Read stored secrets | Secrets stay in the keychain or encrypted with age, and files that hold them are readable only by the user | Secrets, below |
+| Misuse an AI agent | Commands pass a policy check first, and MCP servers must be on a list | Agents and MCP, below |
+
+Secure design principles, and where each one is applied:
+
+- **Fail closed:** a check that cannot run counts as a failure.
+- **Least privilege:** CI tokens are read-only unless a job needs more, and
+  the CLI runs as the user; a step that needs root asks for it with `sudo`.
+- **Complete mediation:** remote install scripts go through one verifier, and
+  CI rejects a script that pipes a download to a shell instead.
+- **Open design:** the checks, keys and gaps are public; only the private
+  keys are secret.
+- **Economy of mechanism:** encryption is left to age, SSH, Sigstore and TLS.
+  The project writes none of its own.
+- **Separate duties:** building, signing and publishing a release are separate
+  jobs. One person still approves all of them, which is the largest gap.
+
+Common weaknesses are countered by tools on every pull request: shellcheck
+for quoting and word splitting, CodeQL and Checkov for injection and unsafe
+settings, secret scanners for credentials, and `set -euo pipefail` for ignored
+errors. What the argument does not cover is listed under the gaps above and
+under residual risks in the threat model.
 
 ## Installer and remote-execution controls
 

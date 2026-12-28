@@ -9,56 +9,55 @@ End-to-end flow from a signed release tag to a fully signed,
 distributed release on GitHub, npm, Homebrew, Scoop and the AUR.
 
 Pushing a tag does not create a GitHub Release. The maintainer cuts a
-release in two steps:
+release in three steps:
 
 ```sh
 # 1. Signed annotated tag, pushed (scripts/ops/release.sh does both)
 git tag -s vX.Y.Z -m "dotfiles vX.Y.Z"
 git push origin vX.Y.Z
 
-# 2. Create the Release from that tag. --verify-tag aborts if the tag
-#    is not already on the remote, so gh never creates a tag itself.
-gh release create vX.Y.Z --verify-tag --title "dotfiles X.Y.Z" --notes-file NOTES.md
+# 2. A draft release, filled with every file and its signed manifest
+tools/release/publish-release.sh vX.Y.Z NOTES.md
+
+# 3. Read the draft on GitHub, then make it public
+tools/release/publish-release.sh --publish vX.Y.Z
 ```
 
 The tag push runs `verify-tag-signature.yml`, which fails if the tag is
-lightweight or unsigned. `gh release create` without `--draft` creates
-the Release already published, so GitHub fires `release.created` and
-`release.published` together. Packaging starts at creation; publishing,
-distribution and the security chain start at publication and run in
-parallel where dependencies allow.
+lightweight or unsigned.
+
+Every file goes on while the release is a draft, because a published release
+takes none when immutable releases are on. GitHub starts no workflow for a
+draft, so step 2 starts them itself, on the tag, and waits. A failure leaves
+the draft as it is, seen only by maintainers: fix the cause and run step 2
+again. Step 3 refuses a draft that holds a file its signed manifest does not
+list. Do not create a release any other way: nothing would fill it.
 
 ```
-   git tag -s + git push origin <tag>                (you)
+   git tag -s + git push origin <tag>                       (you)
                   │
                   ├── on: push tags v*  → verify-tag-signature.yml
                   ▼
-   gh release create <tag> --verify-tag               (you)
+   publish-release.sh <tag> <notes>        draft release    (you)
                   │
-         ├── on: release.created
-         │       └── release-package-dot.yml
-         │           → dot-VERSION.{tar.gz,zip} + installer,
-         │             sigstore bundles, CycloneDX SBOM, checksums
-         │
-         └── on: release.published
-                 │
-                 ├──────────────────────┬───────────────────────────┐
-                 ▼                      ▼                           ▼
-   ┌───────────────────────────┐ ┌──────────────────────┐ ┌───────────────────────┐
-   │ release-distribute-*.yml  │ │ security-release.yml │ │ manual-publish.yml    │
-   │  homebrew → tap PR        │ │ → SPDX SBOM + sig    │ │ → manual bundle +     │
-   │  scoop    → bucket PR     │ │ → SLSA provenance    │ │   SHA256SUMS          │
-   │  aur      → AUR push      │ │ → ALL_SHA256SUMS     │ ├───────────────────────┤
-   ├───────────────────────────┤ │   + sig + cert       │ │ npm-publish.yml       │
-   │ release-install-smoke.yml │ │ → verify full bundle │ │ → npm + GitHub        │
-   │  clean install, Linux+mac │ └──────────────────────┘ │   Packages            │
-   └───────────────────────────┘                          └───────────────────────┘
-                 │
-                 ▼
-        ┌─────────────────────────────┐
-        │  release-attestation-check  │ (Mondays + on demand)
-        │  → opens issue if missing   │
-        └─────────────────────────────┘
+                  ├── release-package-dot.yml → archives, installer,
+                  │                             helpers, SBOM, bundles
+                  ├── manual-publish.yml      → manual bundle + SHA256SUMS
+                  ▼   both finished
+                  ├── security-release.yml    → SPDX SBOM + SLSA provenance
+                  │                           → ALL_SHA256SUMS over every
+                  │                             file, signed, then verified
+                  ▼
+   publish-release.sh --publish <tag>      public release   (you)
+                  │
+                  └── on: release.published
+                          ├── release-distribute-*.yml  → Homebrew, Scoop, AUR
+                          ├── npm-publish.yml           → npm, GitHub Packages
+                          ├── release-install-smoke.yml → clean install
+                          └── release-notes-audit.yml   → title and checksums
+
+   release-attestation-check.yml: Mondays and on demand, opens an
+   issue when a release lacks its signed files
 ```
 
 ## Workflows
@@ -66,12 +65,12 @@ parallel where dependencies allow.
 | Workflow | Trigger | Owns | Outputs |
 |---|---|---|---|
 | `verify-tag-signature.yml` | push of a `v*` tag | Fail unless the tag is annotated and carries a PGP or SSH signature. | Pass or fail on the tag push. |
-| `release-package-dot.yml` | `release.created`, dispatch (`dry_run` defaults to true) | Build deterministic `dot-VERSION.{tar.gz,zip}` from `tools/release/stage-dot.sh`: the CLI tree (`bin/`, `lib/`, `scripts/`, `plugins/`, `defaults/`), man page, completions, licences. Stage `install.sh` as the standalone installer. Sign both archives and the installer with Cosign keyless bundles; attest build provenance with `actions/attest-build-provenance`. | Nine release assets: `dot-VERSION.tar.gz`, `.zip`, `.tar.gz.sigstore.json`, `.zip.sigstore.json`, `.cyclonedx.json`, `.SHA256SUMS`, `dotfiles-install-VERSION.sh`, `.sh.sha256`, `.sh.sigstore.json`. Plus a GitHub build-provenance attestation over the archives and installer. |
-| `manual-publish.yml` (attach-release job) | `release.published` (the build also runs on manual changes pushed to `main` and on PRs) | Build the manual in every format and attach it. | `dotfiles.{pdf,epub,html,html.gz,txt,txt.gz}`, `html.tar.gz`, `dotfiles-md.tar.gz`, `search-index.json`, `SHA256SUMS`. |
+| `release-package-dot.yml` | dispatch (`dry_run` defaults to true) | Build deterministic `dot-VERSION.{tar.gz,zip}` from `tools/release/stage-dot.sh`: the CLI tree (`bin/`, `lib/`, `scripts/`, `plugins/`, `defaults/`), man page, completions, licences. Stage `install.sh` as the standalone installer. Sign both archives and the installer with Cosign keyless bundles; attest build provenance with `actions/attest-build-provenance`. | Nine release assets: `dot-VERSION.tar.gz`, `.zip`, `.tar.gz.sigstore.json`, `.zip.sigstore.json`, `.cyclonedx.json`, `.SHA256SUMS`, `dotfiles-install-VERSION.sh`, `.sh.sha256`, `.sh.sigstore.json`. Plus a GitHub build-provenance attestation over the archives and installer. |
+| `manual-publish.yml` (attach-release job) | dispatch with `release_tag` (the build also runs on manual changes pushed to `main` and on PRs) | Build the manual in every format and attach it. | `dotfiles.{pdf,epub,html,html.gz,txt,txt.gz}`, `html.tar.gz`, `dotfiles-md.tar.gz`, `search-index.json`, `SHA256SUMS`. |
 | `npm-publish.yml` | `release.published`, dispatch | Publish `@sebastienrousseau/dotfiles` to npmjs.com through OIDC Trusted Publishing with `--provenance`, and to GitHub Packages if that version is not there yet. | npm and GitHub Packages versions. |
-| `security-release.yml` (sbom job) | `release.published`, dispatch | Generate SPDX SBOM via anchore/sbom-action. Cosign keyless sign the SBOM. | `dotfiles-sbom.spdx.json` + `.sig` + `.pem`. |
+| `security-release.yml` (sbom job) | dispatch (`dry_run` defaults to true) | Generate SPDX SBOM via anchore/sbom-action. Cosign keyless sign the SBOM. | `dotfiles-sbom.spdx.json` + `.sig` + `.pem`. |
 | `security-release.yml` (provenance job) | needs sbom | SLSA L3 provenance via slsa-framework/slsa-github-generator. | `dotfiles-sbom.spdx.json.intoto.jsonl`. |
-| `security-release.yml` (manifest job) | needs sbom + provenance, then waits for the complete asset set | Build `ALL_SHA256SUMS` over every release asset and Cosign-sign it. | `ALL_SHA256SUMS` + `.sig` + `.pem`. |
+| `security-release.yml` (manifest job) | needs sbom + provenance, then waits for the complete asset set | Attach the provenance. Build `ALL_SHA256SUMS` over every release asset and Cosign-sign it. | `ALL_SHA256SUMS` + `.sig` + `.pem`. |
 | `security-release.yml` (verify-release-integrity job) | needs sbom + provenance + manifest | Check the SBOM hash, the provenance asset, the SBOM signature, the manifest signature and every digest the manifest records. | Pass or fail. |
 | `release-distribute-homebrew.yml` | `release.published`, dispatch | Hash `dot-VERSION.tar.gz`, regenerate `pkg/brew/dot.rb`, push branch + PR to `sebastienrousseau/homebrew-tap`. | One PR on the tap repo. |
 | `release-distribute-scoop.yml` | `release.published`, dispatch | Hash `dot-VERSION.zip`, rewrite `pkg/scoop/dot.json` via jq (both 64bit + arm64 point at same zip), PR to `sebastienrousseau/scoop-bucket`. | One PR on the bucket repo. |
@@ -79,31 +78,24 @@ parallel where dependencies allow.
 | `release-install-smoke.yml` | `release.published`, dispatch | On `ubuntu-latest` and `macos-15`: download `dot-VERSION.tar.gz`, `gh attestation verify` it, then `make smoke`, `make install` into an empty prefix, run `dot version`, and `make uninstall`. | Pass or fail. |
 | `release-attestation-check.yml` | weekly cron (Monday 07:00 UTC) + dispatch | Verify the latest (or given) release carries the SBOM bundle and the signed manifest: `dotfiles-sbom.spdx.json` + `.sig` + `.pem` + `.intoto.jsonl`, `ALL_SHA256SUMS` + `.sig` + `.pem`. It does not check the package assets or their sigstore bundles. | Opens or comments on a tracking issue. |
 
-## Event ownership and readiness
+## Order and readiness
 
-GitHub fires `release.created` the moment a Release record exists.
-That starts the packaging step, which depends only on source bytes at
-the tag and does not need other assets to be present.
+`publish-release.sh` starts the signing workflow only after the packages and
+the manual are on the draft, so `ALL_SHA256SUMS` covers every file. The
+manifest job still checks that all 16 required assets are present before it
+signs: five package and installer assets (`dot-VERSION.tar.gz`,
+`dot-VERSION.zip`, `dotfiles-install-VERSION.sh` and its `.sha256` and
+`.sigstore.json`), six manual formats plus their `SHA256SUMS`, and the four
+SBOM, signature and provenance assets. A failed manual build therefore blocks
+the signed manifest. The integrity job then verifies the manifest's Cosign
+identity and every recorded digest, on the draft.
 
-`release.published` fires when a Release becomes public. With
-`gh release create` (no `--draft`) both events fire together; with a
-draft Release it fires later, when a human publishes it. Distribution,
-the npm publish, the manual upload and the security chain start from
-this event. Publication does not mean independently triggered asset
-publishers have finished, so the manifest job polls (20 attempts, 15 s
-apart) until all 16 required assets are present before it downloads
-or signs the bundle: five package and installer assets
-(`dot-VERSION.tar.gz`, `dot-VERSION.zip`, `dotfiles-install-VERSION.sh`
-and its `.sha256` and `.sigstore.json`), six manual formats plus their
-`SHA256SUMS`, and the four SBOM, signature and provenance assets. A
-failed manual build therefore blocks the signed manifest. The final
-integrity job then verifies the manifest's Cosign identity and every
-recorded digest.
+`release.published` fires once, when the draft becomes public. Distribution,
+the npm publish, the install smoke test and the notes audit start from it.
 
-Both release and dispatch paths of `security-release.yml` are
-idempotent: re-running the manifest job after late asset uploads picks
-up the new state and the `--clobber` flag overwrites the previous
-manifest sig + cert.
+The three workflows can run again on a draft: `--clobber` replaces the files,
+and the manifest is signed again over the new set. A published release is
+final; a mistake in one is corrected by the next version.
 
 ## Secrets used
 

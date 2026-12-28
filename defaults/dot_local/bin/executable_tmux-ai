@@ -87,9 +87,14 @@ launch_provider() {
       return 2
       ;;
   esac
-  [[ -d "$cwd" ]] || cwd="$PWD"
   command -v tmux >/dev/null 2>&1 || return 127
-  tmux new-window -n "$title" -c "$cwd" "$launch_command"
+  # The menu names its pane (%3); the directory is asked for here.
+  if [[ "$cwd" =~ ^%[0-9]+$ ]]; then
+    cwd="$(tmux display-message -p -t "$cwd" '#{pane_current_path}' 2>/dev/null)" || cwd=""
+  fi
+  [[ -d "$cwd" ]] || cwd="$PWD"
+  # tmux expands -c, so #(...) in a directory name would run: ## is a plain #.
+  tmux new-window -n "$title" -c "${cwd//[#]/##}" "$launch_command"
 }
 
 case "${1:-status}" in
@@ -103,7 +108,7 @@ case "${1:-status}" in
     ;;
   --help | -h)
     printf 'Usage: tmux-ai status <command> <pane-pid>\n'
-    printf '       tmux-ai launch <provider|cockpit> [working-directory]\n'
+    printf '       tmux-ai launch <provider|cockpit> [working-directory|%%pane-id]\n'
     ;;
   *)
     printf 'tmux-ai: unknown command: %s\n' "$1" >&2

@@ -16,7 +16,7 @@ mkdir "$fixture/build" "$fixture/download"
 
 # Materialize exactly the release upload allowlist. Any checksum entry omitted
 # by the workflow then fails at generation or at consumer verification.
-upload_list="$(sed -n 's|^[[:space:]]*_build/manual/\([^ /]*\)$|\1|p' "$WORKFLOW")"
+upload_list="$(sed -n 's|^[[:space:]]*_build/manual/\([^ /]*\) \\$|\1|p' "$WORKFLOW")"
 while IFS= read -r asset; do
   [[ $asset == SHA256SUMS ]] && continue
   printf 'fixture for %s\n' "$asset" >"$fixture/build/$asset"
@@ -86,7 +86,8 @@ test_start "unknown_checksum_mode_is_rejected"
 assert_exit_code 2 "bash '$CHECKSUM' '$fixture/build' --unknown"
 
 test_start "upload_is_fail_closed"
-assert_file_contains "$WORKFLOW" 'fail_on_unmatched_files: true' "missing formats stop publication"
+# gh refuses the whole upload when a named file is missing.
+assert_file_contains "$WORKFLOW" 'gh release upload "$RELEASE_TAG"' "missing formats stop publication"
 
 test_start "downloaded_assets_are_verified_before_upload"
 assert_file_contains "$WORKFLOW" 'run: sha256sum --check --strict SHA256SUMS' "verify transferred build outputs"

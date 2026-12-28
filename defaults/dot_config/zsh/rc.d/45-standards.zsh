@@ -4,15 +4,25 @@
 
 : "${DOTFILES_STANDARDS_CHECK:=1}"
 
-# standards-sync is a Python process (~50ms, a third of zsh startup), so a
-# passing check is reused for a day. Drift leaves the stamp untouched: the
-# warning repeats in every new shell until the standards are back in sync.
+# standards-sync is a Python process (100 to 300 ms), so no shell waits for
+# it: it runs in the background, and what it finds is for the next shells. A
+# pass is good for a day. Drift is shown, and checked again, in every new
+# shell until a check passes.
 () {
   [[ "$DOTFILES_STANDARDS_CHECK" == "1" ]] || return 0
   command -v standards-sync >/dev/null 2>&1 || return 0
-  local stamp="${XDG_CACHE_HOME:-$HOME/.cache}/dotfiles/standards-check.stamp"
+  local dir="${XDG_CACHE_HOME:-$HOME/.cache}/dotfiles"
+  local stamp="$dir/standards-check.stamp" drift="$dir/standards-check.drift" found
+  [[ -s "$drift" ]] && print -ru2 -- "$(<"$drift")"
   local -a fresh=($stamp(N.mh-24))
   (( $#fresh )) && return 0
-  standards-sync --check --quiet || return 0
-  mkdir -p "${stamp:h}" && : >|"$stamp"
+  {
+    mkdir -p "$dir"
+    if found="$(standards-sync --check --quiet 2>&1)"; then
+      rm -f "$drift"
+      : >|"$stamp"
+    else
+      print -r -- "${found:-standards-sync --check failed}" >|"$drift.$$" && mv -f "$drift.$$" "$drift"
+    fi
+  } </dev/null >/dev/null 2>&1 &!
 }

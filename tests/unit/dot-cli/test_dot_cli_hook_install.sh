@@ -56,6 +56,7 @@ chmod 0640 "$S"
 run install --agent claude
 assert_equals "0" "$RC" "installs"
 assert_contains "claude: hook installed in $S" "$OUT" "and says where"
+assert_not_contains "trust the changed hooks" "$OUT" "only Codex asks for trust"
 want="$(printf "$CLAUDE" "$B")"
 for e in SessionStart UserPromptSubmit PreToolUse PostToolUse PermissionRequest Notification Elicitation Stop StopFailure SessionEnd; do
   assert_contains "$want" "$(cmds "$S" "$e")" "$e runs the receiver"
@@ -273,6 +274,85 @@ printf '#!/bin/sh\nexit 1\n' >"$H/.local/bin/dot"
 chmod +x "$H/.local/bin/dot"
 run install --agent claude
 assert_equals "$(printf "$CLAUDE" "$B")" "$(cmds "$S" SessionStart)" "the dot on PATH, not a launcher that fails"
+
+# helper MODE...: hook-install.sh MODE itself, as dot doctor and the apply
+# step call it; sets RC and OUT.
+helper() {
+  RC=0
+  OUT="$(env -i ${COV_ENV[@]+"${COV_ENV[@]}"} HOME="$H" PATH="$B:$JQ_DIR:/usr/bin:/bin" \
+    bash "$REPO_ROOT/plugins/cli/libexec/hook-install.sh" "$@" 2>&1)" || RC=$?
+}
+# launcher: the ~/.local/bin/dot that chezmoi writes.
+launcher() {
+  mkdir -p "${H:?}/.local/bin"
+  printf '#!/bin/sh\nexec bash "%s/bin/dot" "$@"\n' "$REPO_ROOT" >"${H:?}/.local/bin/dot"
+  chmod +x "${H:?}/.local/bin/dot"
+}
+# point FILE DOT: FILE, wired to the launcher, now calls DOT.
+point() {
+  local text
+  text="$(sed "s|$H/.local/bin/dot|$2|g" "$1")"
+  printf '%s\n' "$text" >"$1"
+}
+# wired_to DOT: the three agents hooked to DOT, as an older install left them.
+wired_to() {
+  launcher
+  run install
+  local f
+  for f in .claude/settings.json .gemini/settings.json .codex/hooks.json .codex/config.toml; do point "$H/$f" "$1"; done
+}
+OLD=.local/share/mise/installs/github-sebastienrousseau-dotfiles/0.2.570/bin/dot
+
+test_start "broken_lists_the_agents_whose_dot_is_gone"
+fresh claude codex gemini
+helper broken
+assert_equals "0|" "$RC|$OUT" "agents that were never hooked are not broken"
+wired_to "$H/$OLD"
+helper broken
+assert_equals "0|claude gemini codex" "$RC|$(tr '\n' ' ' <<<"$OUT" | sed 's/ $//')" "all three call a dot that is gone"
+mkdir -p "$H/${OLD%/*}" && cp "$H/.local/bin/dot" "$H/$OLD"
+helper broken
+assert_equals "0|" "$RC|$OUT" "none while that version is still installed"
+
+test_start "repair_points_old_hooks_at_the_launcher"
+# mise prunes a version after the update, so its path is replaced while it
+# still works.
+helper repair
+assert_equals "0" "$RC" "repairs"
+assert_equals "0" "$(cat "$H/.claude/settings.json" "$H/.gemini/settings.json" "$H/.codex/hooks.json" "$H/.codex/config.toml" | grep -c 0.2.570)" "no agent keeps the versioned path"
+assert_equals "$(printf "$CLAUDE" "$H/.local/bin")" "$(cmds "$H/.claude/settings.json" SessionStart)" "claude calls the launcher"
+assert_contains "trust the changed hooks" "$OUT" "Codex has to be told to trust the changed hook"
+helper unwired
+assert_equals "0|" "$RC|$OUT" "nothing is left to install"
+helper repair
+assert_equals "0|" "$RC|$OUT" "a second repair has nothing to do or say"
+
+test_start "repair_adds_no_hook_nobody_asked_for"
+fresh claude codex gemini
+launcher
+printf '{"model":"x"}\n' >"$H/.claude/settings.json"
+helper repair
+assert_equals "0|" "$RC|$OUT" "agents without our hooks are left alone"
+assert_equals '{"model":"x"}' "$(cat "$H/.claude/settings.json")" "their settings are not rewritten"
+assert_false "[[ -e '$H/.gemini/settings.json' || -e '$H/.codex/config.toml' || -e '$H/.codex/hooks.json' ]]" "and none are created"
+
+test_start "repair_keeps_a_dot_someone_chose"
+fresh claude
+launcher
+mkdir -p "$H/src/bin" && cp "$H/.local/bin/dot" "$H/src/bin/dot"
+run install --agent claude
+point "$H/.claude/settings.json" "$H/src/bin/dot"
+helper repair
+assert_equals "0|" "$RC|$OUT" "a checkout's dot that works is kept"
+assert_equals "$(printf "$CLAUDE" "$H/src/bin")" "$(cmds "$H/.claude/settings.json" SessionStart)" "as it was"
+
+test_start "repair_keeps_the_events_someone_took_out"
+fresh claude
+launcher
+jq -n --arg c "'$H/$OLD' cli hook check --agent claude" '{hooks: {PreToolUse: [{hooks: [{type: "command", command: $c}, {type: "command", command: "other"}]}]}}' >"$H/.claude/settings.json"
+helper repair
+assert_equals "PreToolUse" "$(jq -r '.hooks | keys | join(" ")' "$H/.claude/settings.json")" "only the path changes"
+assert_equals "'$H/.local/bin/dot' cli hook check --agent claude|other" "$(cmds "$H/.claude/settings.json" PreToolUse | paste -sd'|' -)" "and other hooks stay"
 
 test_start "bad_usage_exits_1"
 fresh claude

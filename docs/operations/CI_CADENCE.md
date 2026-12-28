@@ -67,14 +67,14 @@ trigger is path-filtered.
 | `release-attestation-check.yml` | schedule + dispatch | Mon 07:00 (weekly) | Checks the latest Release still carries its attestation bundle. |
 | `release-distribute-aur.yml`, `-homebrew.yml`, `-scoop.yml` | release published, dispatch | — | Publish each Release to its channel. |
 | `release-install-smoke.yml` | release published, dispatch | — | Clean install of each published Release. |
-| `release-package-dot.yml` | release created, dispatch | — | Builds the release archives; never scheduled. |
+| `release-package-dot.yml` | dispatch | — | Builds the release archives; never scheduled. |
 | `reliability-gate.yml` | PR, push `main`, dispatch | — | Reliability audit on every PR; no scheduled cadence. |
 | `reusable-*.yml` (×7) | `workflow_call` | — | Called by other workflows; not directly triggered. |
 | `rust.yml` | push `main` (paths), PR (paths), dispatch | — | Rust `dot-sys` build and tests, only when that code changes. |
 | `sbom-diff.yml` | PR | — | Generates SBOM diff per PR. |
 | `scorecard.yml` | branch-protection change, schedule, push `main`, dispatch | Mon 06:00 (weekly) | OpenSSF Scorecard. |
 | `security-enhanced.yml` | push `main` (paths), PR (paths), merge queue, schedule, dispatch | **Sun 02:00 (weekly)** | Was daily; reduced to weekly in earlier hardening. Per-PR runs cover the active-change case. |
-| `security-release.yml` | release published, dispatch | — | SBOM, SLSA provenance and the signed manifest for each Release; never scheduled. |
+| `security-release.yml` | dispatch | — | SBOM, SLSA provenance and the signed manifest for each Release; never scheduled. |
 | `sync-versions.yml` | push `main` + `feat/v*` (paths), PR (paths), dispatch | — | Verifies version references on `main` and PRs; syncs and commits them on `feat/v*`. |
 | `theme-contracts.yml` | push `main`, PR, dispatch | — | Theme rendering contracts on every change. |
 | `update-deps.yml` | schedule + dispatch | Mon 08:00 (weekly) | Dependabot is the primary path; this is a belt-and-suspenders weekly sweep. |

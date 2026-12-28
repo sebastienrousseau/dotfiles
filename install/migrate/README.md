@@ -64,8 +64,9 @@ installer is gone too, `mise install` fails on it.
 
 ## ~/Code standards are plain copies
 
-`AGENTS.md`, `GEMINI.md`, `IMPLEMENTATION-PLAN-TEMPLATE.md`,
-`MCP-SERVER-STANDARD.md`, `PR-TEMPLATE.md`, `README-TEMPLATE.md`,
+`AGENTS.md`, `DIAGRAM-STANDARD.md`, `GEMINI.md`,
+`IMPLEMENTATION-PLAN-TEMPLATE.md`, `MCP-SERVER-STANDARD.md`,
+`PR-TEMPLATE.md`, `README-TEMPLATE.md`,
 `REPO-STANDARD.md` and `WEBSITE-STANDARD.md` in `~/Code` are regular files
 holding the released standards, never links into a standards clone,
 because a clone can carry unreleased text (decision D1, standards ADR 0007;

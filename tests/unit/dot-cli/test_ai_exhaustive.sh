@@ -23,8 +23,12 @@ source "$SCRIPT_DIR/../../framework/coverage_helpers.sh"
 
 AI_SCRIPT="$REPO_ROOT/plugins/ai/libexec/ai.sh"
 
-trap cov_teardown_sandbox EXIT
 cov_setup_sandbox
+# A tmux server of its own: `delegate` starts a session, and must not start it
+# beside the ones the person running the tests has open.
+export TMUX_TMPDIR="$DOTFILES_COV_TMPDIR"
+unset TMUX TMUX_PANE
+trap 'tmux kill-server 2>/dev/null || true; cov_teardown_sandbox' EXIT
 
 MB="$DOTFILES_COV_TMPDIR/bin"
 AI_TOOLS=(claude codex copilot goose crush amp opencode aider
@@ -91,7 +95,8 @@ ex oneshot_crush ai crush "hi"         # dot ai <newtool> → _ai_oneshot routin
 ex bareprompt ai "summarise"           # _ai_oneshot bare prompt
 ex style ai --style architect "tune"   # steering-pattern path
 ex ask ai ask "2+2"                    # cmd_ai_query
-ex delegate ai delegate "write a test" # cmd_ai_delegate
+# cmd_ai_delegate, waiting 1 s for an answer, not 180.
+ex delegate ai delegate "write a test" 0 claude 1
 ex login ai login                      # cmd_ai_setup
 ex help ai --help                      # bridge usage
 ex agent_status ai status              # cmd_ai_agent_status
