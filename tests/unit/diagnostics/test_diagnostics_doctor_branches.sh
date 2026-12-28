@@ -537,6 +537,13 @@ _expect "s3_alt_tool_paths" \
   "[FAIL] fish_plugins" "[WARN] portability" "2 hardcoded paths" \
   "[OK] shell caches" "[WARN] startup latency" "caches already fresh"
 _expect_absent "s3_no_wsl" "(WSL)"
+# The same machine after mise pruned the version its hooks name.
+gone="$S_HOME/.local/share/mise/installs/github-sebastienrousseau-dotfiles/0.2.570/bin/dot"
+printf 'notify = ["%s", "cli", "hook", "run", "--agent", "codex"]\n' "$gone" >"$S_HOME/.codex/config.toml"
+_run_doctor
+_expect "s3_hooks_that_call_a_missing_dot" \
+  "[FAIL] agent hooks" "the AI policy check is not running for codex" "run dot cli hook install"
+_expect_absent "s3_broken_is_not_called_unwired" "not wired for codex"
 
 # =======================================================================
 # S4 — Linux, warnings only (exit 0): dot elsewhere on PATH, atuin

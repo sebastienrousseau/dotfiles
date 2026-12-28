@@ -1,0 +1,20 @@
+#!/usr/bin/env bash
+# SPDX-License-Identifier: Apache-2.0 OR MIT
+# Copyright (c) 2015-2026 Sebastien Rousseau
+#
+# Points agent hooks wired to one version of dot, or to a dot that is gone, at
+# ~/.local/bin/dot (plugins/cli/libexec/hook-install.sh repair). Such a hook
+# fails once mise prunes the version, and the AI policy check stops with it.
+# It adds no hook. Runs again with each release, before the prune.
+{{- if ne .chezmoi.os "windows" }}
+{{- $script := joinPath .chezmoi.workingTree "plugins" "cli" "libexec" "hook-install.sh" }}
+# hook-install.sh: {{ include $script | sha256sum }}
+# version: {{ .dotfiles_version }}
+
+set -euo pipefail
+
+script={{ $script | quote }}
+[[ -f "$script" ]] || exit 0
+bash "$script" repair || true
+exit 0
+{{- end }}

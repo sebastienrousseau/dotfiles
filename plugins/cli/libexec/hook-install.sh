@@ -4,6 +4,8 @@
 # dot cli hook install [--agent <id>]... [--dry-run]
 # dot cli hook remove [--agent <id>]... [--dry-run]
 # hook-install.sh unwired [--agent <id>]...
+# hook-install.sh broken [--agent <id>]...
+# hook-install.sh repair [--agent <id>]... [--dry-run]
 #
 # Wire `dot cli hook run` (the state receiver) and `dot cli hook check`
 # (the policy check, ADR-025) into each agent's own configuration, or take
@@ -27,6 +29,12 @@
 #
 # unwired prints, one per line, each agent whose hook an install would add
 # or change, and writes nothing: dot doctor and dot system update read it.
+#
+# broken prints, one per line, each agent with a hook of ours that calls a dot
+# that is gone: every event fails and the policy check does not run. repair
+# points those hooks, and those that name one version of a mise install, at
+# the dot an install would use. It changes only the path, so an agent without
+# our hooks gets none; each apply runs it, before mise prunes the old version.
 #
 # Exit codes: 0 done (or nothing to do); 1 bad usage; 2 jq is missing;
 # 3 an agent was left as it was (listed on stderr).
@@ -142,6 +150,14 @@ hi_json() {
   hi_apply "$1" "$2" "$before" "$after" "$4"
 }
 
+# hi_changed AGENT FILE MODE: say what was done. Codex records which hooks its
+# user trusts, so a changed one has to be trusted again.
+hi_changed() {
+  say "$1: hook ${3/%e/}ed in $2"
+  [[ "$3" == remove || "$2" != */hooks.json ]] ||
+    say "codex: open /hooks in Codex and trust the changed hooks; until then it may skip the policy check"
+}
+
 # hi_apply AGENT FILE BEFORE AFTER MODE: write AFTER when it differs.
 hi_apply() {
   if [[ "$DRY_RUN" == unwired ]]; then
@@ -155,7 +171,7 @@ hi_apply() {
   elif [[ "$DRY_RUN" == 1 ]]; then
     say "$1: would ${5} the hook in $2"
   elif hi_write "$2" "$4"; then
-    say "$1: hook ${5/%e/}ed in $2"
+    hi_changed "$1" "$2" "$5"
   else
     left "$1" "could not write $2"
   fi
@@ -203,6 +219,59 @@ hi_agent() {
   esac
 }
 
+# hi_files AGENT: the files that can hold a hook of ours for AGENT.
+hi_files() {
+  case "$1" in
+    codex) printf '%s\n' "$HOME/.codex/config.toml" "$HOME/.codex/hooks.json" ;;
+    *) printf '%s\n' "$HOME/.$1/settings.json" ;;
+  esac
+}
+
+# hi_dots AGENT FILE: the dot each hook of ours for AGENT in FILE calls, as
+# the absolute path an install writes; anything else is not ours to judge.
+hi_dots() {
+  [[ -f "$2" ]] || return 0
+  if [[ "$2" == *.toml ]]; then
+    sed -n 's/^[[:space:]]*notify[[:space:]]*=[[:space:]]*\["\(.*\)", "cli", "hook", "run".*/\1/p' "$2"
+  else
+    jq -r --arg end "' cli hook (run|check) --agent $1\$" '
+      .hooks[]?[]?.hooks[]?.command // empty | capture("^\u0027(?<dot>.*)" + $end).dot' "$2" 2>/dev/null
+  fi | grep '^/' | sort -u
+}
+
+# hi_broken AGENT: AGENT, when a hook of ours calls a dot that is gone.
+hi_broken() {
+  local file dot
+  while IFS= read -r file; do
+    while IFS= read -r dot; do
+      [[ -x "$dot" ]] || {
+        say "$1"
+        return 0
+      }
+    done < <(hi_dots "$1" "$file")
+  done < <(hi_files "$1")
+}
+
+# hi_moves DOT: a hook should stop calling DOT: it is gone, or it is one
+# version of a mise install, which is gone at the next prune.
+hi_moves() {
+  [[ ! -x "$1" || "$1" == */installs/*dotfiles/[0-9]*/bin/dot ]]
+}
+
+# hi_repair AGENT: point AGENT's hooks that call such a dot at hi_dot's.
+hi_repair() {
+  local file dot new before after
+  new="$(hi_dot)"
+  while IFS= read -r file; do
+    before="$(cat "$file" 2>/dev/null)" || continue
+    after="$before"
+    while IFS= read -r dot; do
+      ! hi_moves "$dot" || after=${after//"$dot"/"$new"}
+    done < <(hi_dots "$1" "$file")
+    [[ "$before" == "$after" ]] || hi_apply "$1" "$file" "$before" "$after" repair
+  done < <(hi_files "$1")
+}
+
 # hi_parse ARG...: set AGENTS and DRY_RUN; bad usage exits 1.
 hi_parse() {
   while (($#)); do
@@ -233,10 +302,10 @@ hi_default_agents() {
   done
 }
 
-# hi_none MODE: no agent is configured. Said in a sentence, except by
-# unwired, whose output is a list.
+# hi_none MODE: no agent is configured. Said in a sentence, except by the
+# modes dot itself runs.
 hi_none() {
-  [[ "$DRY_RUN" == unwired ]] ||
+  [[ "$DRY_RUN" == unwired || "$1" == broken || "$1" == repair ]] ||
     say "No agent configuration found (~/.claude, ~/.gemini, ~/.codex): nothing to $1."
 }
 
@@ -254,7 +323,12 @@ main() {
     printf 'dot cli hook: jq is needed to edit the agents'"'"' hook files; install it with mise or your package manager\n' >&2
     return 2
   fi
-  for a in "${AGENTS[@]}"; do hi_agent "$a" "$mode" || LEFT=1; done
+  for a in "${AGENTS[@]}"; do
+    case "$mode" in
+      broken | repair) "hi_$mode" "$a" ;;
+      *) hi_agent "$a" "$mode" ;;
+    esac || LEFT=1
+  done
   [[ "$LEFT" == 0 ]] || return 3
 }
 
