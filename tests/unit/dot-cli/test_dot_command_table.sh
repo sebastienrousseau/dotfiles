@@ -25,6 +25,7 @@ trap 'rm -rf "$WORK"' EXIT
 # deprecation path whatever the release under test.
 source "$SCRIPT_DIR/../../framework/pinned_dot.sh"
 DOT_CLI="$(pinned_dot "$WORK/pinned" 0.2.537)"
+pin_planned "$WORK/pinned" "secret status" "secret key list" "agent budget show"
 
 printf '_DOT_SRC=%q\nVERSION=0.2.537\nsource %q\n' "$WORK/pinned" \
   "$REPO_ROOT/lib/dot/names.sh" >"$WORK/names.sh"

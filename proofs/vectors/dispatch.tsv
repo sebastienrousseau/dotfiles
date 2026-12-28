@@ -38,26 +38,26 @@ mcp|zz|a b	entry|mcp|zz|a b	-
 mcpq	refused|127	-
 mcp|--help	shown	-
 mcp|--|--help	entry|mcp|--|--help	-
-secret	shown	-
+secret	entry|secret|status	-
 secret|zz|a b	refused|127	-
 secretq	refused|127	-
 secret|--help	shown	-
-secret|--|--help	shown	-
-security	shown	-
+secret|--|--help	entry|secret|status|--|--help	-
+security	entry|security|status	-
 security|zz|a b	refused|127	-
 securityq	refused|127	-
 security|--help	shown	-
-security|--|--help	shown	-
+security|--|--help	entry|security|status|--|--help	-
 session	entry|session|select	-
 session|zz|a b	refused|127	-
 sessionq	refused|127	-
 session|--help	shown	-
 session|--|--help	entry|session|select|--|--help	-
-shell	shown	-
+shell	entry|shell|status	-
 shell|zz|a b	refused|127	-
 shellq	refused|127	-
 shell|--help	shown	-
-shell|--|--help	shown	-
+shell|--|--help	entry|shell|status|--|--help	-
 system	entry|system	-
 system|zz|a b	entry|system|zz|a b	-
 systemq	refused|127	-
@@ -178,11 +178,11 @@ doctor|score|zz|a b	refused|127	-
 doctor|scoreq	entry|doctor|scoreq	-
 doctor|score|--help	shown	-
 doctor|score|--|--help	entry|doctor|score|show|--|--help	-
-doctor|snapshot	entry|doctor|snapshot	-
+doctor|snapshot	entry|doctor|snapshot|list	-
 doctor|snapshot|zz|a b	refused|127	-
 doctor|snapshotq	entry|doctor|snapshotq	-
 doctor|snapshot|--help	shown	-
-doctor|snapshot|--|--help	entry|doctor|snapshot|--|--help	-
+doctor|snapshot|--|--help	entry|doctor|snapshot|list|--|--help	-
 doctor|perf	entry|doctor|perf|show	-
 doctor|perf|zz|a b	refused|127	-
 doctor|perfq	entry|doctor|perfq	-
@@ -203,11 +203,11 @@ doctor|metric|zz|a b	refused|127	-
 doctor|metricq	entry|doctor|metricq	-
 doctor|metric|--help	shown	-
 doctor|metric|--|--help	entry|doctor|metric|list|--|--help	-
-doctor|report	entry|doctor|report	-
+doctor|report	entry|doctor|report|show	-
 doctor|report|zz|a b	refused|127	-
 doctor|reportq	entry|doctor|reportq	-
 doctor|report|--help	shown	-
-doctor|report|--|--help	entry|doctor|report|--|--help	-
+doctor|report|--|--help	entry|doctor|report|show|--|--help	-
 fleet|drift	entry|fleet|drift|show	-
 fleet|drift|zz|a b	entry|fleet|drift|zz|a b	-
 fleet|driftq	entry|fleet|driftq	-
@@ -233,11 +233,11 @@ fleet|posture|zz|a b	refused|127	-
 fleet|postureq	entry|fleet|postureq	-
 fleet|posture|--help	shown	-
 fleet|posture|--|--help	entry|fleet|posture|show|--|--help	-
-secret|key	refused|127	-
+secret|key	entry|secret|key|list	-
 secret|key|zz|a b	refused|127	-
 secret|keyq	refused|127	-
 secret|key|--help	shown	-
-secret|key|--|--help	refused|127	-
+secret|key|--|--help	entry|secret|key|list|--|--help	-
 secret|cert	entry|secret|cert|list	-
 secret|cert|zz|a b	refused|127	-
 secret|certq	refused|127	-
@@ -258,31 +258,31 @@ security|disk|zz|a b	refused|127	-
 security|diskq	refused|127	-
 security|disk|--help	shown	-
 security|disk|--|--help	entry|security|disk|show|--|--help	-
-security|firewall	refused|127	-
+security|firewall	entry|security|firewall|show	-
 security|firewall|zz|a b	refused|127	-
 security|firewallq	refused|127	-
 security|firewall|--help	shown	-
-security|firewall|--|--help	refused|127	-
-security|telemetry	refused|127	-
+security|firewall|--|--help	entry|security|firewall|show|--|--help	-
+security|telemetry	entry|security|telemetry|show	-
 security|telemetry|zz|a b	refused|127	-
 security|telemetryq	refused|127	-
 security|telemetry|--help	shown	-
-security|telemetry|--|--help	refused|127	-
-security|dns	refused|127	-
+security|telemetry|--|--help	entry|security|telemetry|show|--|--help	-
+security|dns	entry|security|dns|show	-
 security|dns|zz|a b	refused|127	-
 security|dnsq	refused|127	-
 security|dns|--help	shown	-
-security|dns|--|--help	refused|127	-
-security|lock	refused|127	-
+security|dns|--|--help	entry|security|dns|show|--|--help	-
+security|lock	entry|security|lock|show	-
 security|lock|zz|a b	refused|127	-
 security|lockq	refused|127	-
 security|lock|--help	shown	-
-security|lock|--|--help	refused|127	-
-security|usb	refused|127	-
+security|lock|--|--help	entry|security|lock|show|--|--help	-
+security|usb	entry|security|usb|show	-
 security|usb|zz|a b	refused|127	-
 security|usbq	refused|127	-
 security|usb|--help	shown	-
-security|usb|--|--help	refused|127	-
+security|usb|--|--help	entry|security|usb|show|--|--help	-
 security|score	entry|security|score|show	-
 security|score|zz|a b	refused|127	-
 security|scoreq	refused|127	-
@@ -303,11 +303,11 @@ system|schedule|zz|a b	entry|system|schedule|zz|a b	-
 system|scheduleq	entry|system|scheduleq	-
 system|schedule|--help	shown	-
 system|schedule|--|--help	entry|system|schedule|list|--|--help	-
-system|settings	entry|system|settings	-
+system|settings	entry|system|settings|show	-
 system|settings|zz|a b	refused|127	-
 system|settingsq	entry|system|settingsq	-
 system|settings|--help	shown	-
-system|settings|--|--help	entry|system|settings|--|--help	-
+system|settings|--|--help	entry|system|settings|show|--|--help	-
 system|icloud	entry|system|icloud|status	-
 system|icloud|zz|a b	refused|127	-
 system|icloudq	entry|system|icloudq	-
@@ -318,16 +318,11 @@ theme|wallpaper|zz|a b	refused|127	-
 theme|wallpaperq	entry|theme|wallpaperq	-
 theme|wallpaper|--help	shown	-
 theme|wallpaper|--|--help	entry|theme|wallpaper|--|--help	-
-theme|font	entry|theme|font	-
+theme|font	entry|theme|font|list	-
 theme|font|zz|a b	refused|127	-
 theme|fontq	entry|theme|fontq	-
 theme|font|--help	shown	-
-theme|font|--|--help	entry|theme|font|--|--help	-
-top|report	entry|top|report	-
-top|report|zz|a b	refused|127	-
-top|reportq	entry|top|reportq	-
-top|report|--help	shown	-
-top|report|--|--help	entry|top|report|--|--help	-
+theme|font|--|--help	entry|theme|font|list|--|--help	-
 ui|table	refused|127	-
 ui|table|zz|a b	refused|127	-
 ui|tableq	refused|127	-
@@ -578,16 +573,16 @@ cli|install|zz|a b	entry|cli|install|zz|a b	cli
 cli|installq	refused|127	-
 cli|install|--help	shown	-
 cli|install|--|--help	entry|cli|install|--|--help	cli
-cli|update	refused|127	-
-cli|update|zz|a b	refused|127	-
+cli|update	entry|cli|update	cli
+cli|update|zz|a b	entry|cli|update|zz|a b	cli
 cli|updateq	refused|127	-
 cli|update|--help	shown	-
-cli|update|--|--help	refused|127	-
-cli|remove	refused|127	-
-cli|remove|zz|a b	refused|127	-
+cli|update|--|--help	entry|cli|update|--|--help	cli
+cli|remove	entry|cli|remove	cli
+cli|remove|zz|a b	entry|cli|remove|zz|a b	cli
 cli|removeq	refused|127	-
 cli|remove|--help	shown	-
-cli|remove|--|--help	refused|127	-
+cli|remove|--|--help	entry|cli|remove|--|--help	cli
 cli|verify	entry|cli|verify	-
 cli|verify|zz|a b	entry|cli|verify|zz|a b	-
 cli|verifyq	refused|127	-
@@ -753,11 +748,11 @@ doctor|score|show|zz|a b	entry|doctor|score|show|zz|a b	-
 doctor|score|showq	refused|127	-
 doctor|score|show|--help	shown	-
 doctor|score|show|--|--help	entry|doctor|score|show|--|--help	-
-doctor|snapshot|list	refused|127	-
-doctor|snapshot|list|zz|a b	refused|127	-
+doctor|snapshot|list	entry|doctor|snapshot|list	-
+doctor|snapshot|list|zz|a b	entry|doctor|snapshot|list|zz|a b	-
 doctor|snapshot|listq	refused|127	-
 doctor|snapshot|list|--help	shown	-
-doctor|snapshot|list|--|--help	refused|127	-
+doctor|snapshot|list|--|--help	entry|doctor|snapshot|list|--|--help	-
 doctor|snapshot|new	entry|doctor|snapshot|new	doctor
 doctor|snapshot|new|zz|a b	entry|doctor|snapshot|new|zz|a b	doctor
 doctor|snapshot|newq	refused|127	-
@@ -788,11 +783,11 @@ doctor|metric|list|zz|a b	entry|doctor|metric|list|zz|a b	-
 doctor|metric|listq	refused|127	-
 doctor|metric|list|--help	shown	-
 doctor|metric|list|--|--help	entry|doctor|metric|list|--|--help	-
-doctor|report|show	refused|127	-
-doctor|report|show|zz|a b	refused|127	-
+doctor|report|show	entry|doctor|report|show	-
+doctor|report|show|zz|a b	entry|doctor|report|show|zz|a b	-
 doctor|report|showq	refused|127	-
 doctor|report|show|--help	shown	-
-doctor|report|show|--|--help	refused|127	-
+doctor|report|show|--|--help	entry|doctor|report|show|--|--help	-
 fleet|status	entry|fleet|status	-
 fleet|status|zz|a b	entry|fleet|status|zz|a b	-
 fleet|statusq	entry|fleet|statusq	-
@@ -863,11 +858,11 @@ mcp|serve|zz|a b	entry|mcp|serve|zz|a b	-
 mcp|serveq	entry|mcp|serveq	-
 mcp|serve|--help	shown	-
 mcp|serve|--|--help	entry|mcp|serve|--|--help	-
-secret|status	refused|127	-
-secret|status|zz|a b	refused|127	-
+secret|status	entry|secret|status	-
+secret|status|zz|a b	entry|secret|status|zz|a b	-
 secret|statusq	refused|127	-
 secret|status|--help	shown	-
-secret|status|--|--help	refused|127	-
+secret|status|--|--help	entry|secret|status|--|--help	-
 secret|init	entry|secret|init	secret
 secret|init|zz|a b	entry|secret|init|zz|a b	secret
 secret|initq	refused|127	-
@@ -908,11 +903,11 @@ secret|check|zz|a b	entry|secret|check|zz|a b	-
 secret|checkq	refused|127	-
 secret|check|--help	shown	-
 secret|check|--|--help	entry|secret|check|--|--help	-
-secret|key|list	refused|127	-
-secret|key|list|zz|a b	refused|127	-
+secret|key|list	entry|secret|key|list	-
+secret|key|list|zz|a b	entry|secret|key|list|zz|a b	-
 secret|key|listq	refused|127	-
 secret|key|list|--help	shown	-
-secret|key|list|--|--help	refused|127	-
+secret|key|list|--|--help	entry|secret|key|list|--|--help	-
 secret|key|new	entry|secret|key|new	secret
 secret|key|new|zz|a b	entry|secret|key|new|zz|a b	secret
 secret|key|newq	refused|127	-
@@ -943,11 +938,11 @@ secret|cert|remove|zz|a b	entry|secret|cert|remove|zz|a b	secret
 secret|cert|removeq	refused|127	-
 secret|cert|remove|--help	shown	-
 secret|cert|remove|--|--help	entry|secret|cert|remove|--|--help	secret
-security|status	refused|127	-
-security|status|zz|a b	refused|127	-
+security|status	entry|security|status	-
+security|status|zz|a b	entry|security|status|zz|a b	-
 security|statusq	refused|127	-
 security|status|--help	shown	-
-security|status|--|--help	refused|127	-
+security|status|--|--help	entry|security|status|--|--help	-
 security|policy|show	entry|security|policy|show	-
 security|policy|show|zz|a b	entry|security|policy|show|zz|a b	-
 security|policy|showq	refused|127	-
@@ -963,51 +958,51 @@ security|score|show|zz|a b	entry|security|score|show|zz|a b	-
 security|score|showq	refused|127	-
 security|score|show|--help	shown	-
 security|score|show|--|--help	entry|security|score|show|--|--help	-
-security|firewall|show	refused|127	-
-security|firewall|show|zz|a b	refused|127	-
+security|firewall|show	entry|security|firewall|show	-
+security|firewall|show|zz|a b	entry|security|firewall|show|zz|a b	-
 security|firewall|showq	refused|127	-
 security|firewall|show|--help	shown	-
-security|firewall|show|--|--help	refused|127	-
+security|firewall|show|--|--help	entry|security|firewall|show|--|--help	-
 security|firewall|apply	entry|security|firewall|apply	security
 security|firewall|apply|zz|a b	entry|security|firewall|apply|zz|a b	security
 security|firewall|applyq	refused|127	-
 security|firewall|apply|--help	shown	-
 security|firewall|apply|--|--help	entry|security|firewall|apply|--|--help	security
-security|telemetry|show	refused|127	-
-security|telemetry|show|zz|a b	refused|127	-
+security|telemetry|show	entry|security|telemetry|show	-
+security|telemetry|show|zz|a b	entry|security|telemetry|show|zz|a b	-
 security|telemetry|showq	refused|127	-
 security|telemetry|show|--help	shown	-
-security|telemetry|show|--|--help	refused|127	-
+security|telemetry|show|--|--help	entry|security|telemetry|show|--|--help	-
 security|telemetry|apply	entry|security|telemetry|apply	security
 security|telemetry|apply|zz|a b	entry|security|telemetry|apply|zz|a b	security
 security|telemetry|applyq	refused|127	-
 security|telemetry|apply|--help	shown	-
 security|telemetry|apply|--|--help	entry|security|telemetry|apply|--|--help	security
-security|dns|show	refused|127	-
-security|dns|show|zz|a b	refused|127	-
+security|dns|show	entry|security|dns|show	-
+security|dns|show|zz|a b	entry|security|dns|show|zz|a b	-
 security|dns|showq	refused|127	-
 security|dns|show|--help	shown	-
-security|dns|show|--|--help	refused|127	-
+security|dns|show|--|--help	entry|security|dns|show|--|--help	-
 security|dns|apply	entry|security|dns|apply	security
 security|dns|apply|zz|a b	entry|security|dns|apply|zz|a b	security
 security|dns|applyq	refused|127	-
 security|dns|apply|--help	shown	-
 security|dns|apply|--|--help	entry|security|dns|apply|--|--help	security
-security|lock|show	refused|127	-
-security|lock|show|zz|a b	refused|127	-
+security|lock|show	entry|security|lock|show	-
+security|lock|show|zz|a b	entry|security|lock|show|zz|a b	-
 security|lock|showq	refused|127	-
 security|lock|show|--help	shown	-
-security|lock|show|--|--help	refused|127	-
+security|lock|show|--|--help	entry|security|lock|show|--|--help	-
 security|lock|apply	entry|security|lock|apply	security
 security|lock|apply|zz|a b	entry|security|lock|apply|zz|a b	security
 security|lock|applyq	refused|127	-
 security|lock|apply|--help	shown	-
 security|lock|apply|--|--help	entry|security|lock|apply|--|--help	security
-security|usb|show	refused|127	-
-security|usb|show|zz|a b	refused|127	-
+security|usb|show	entry|security|usb|show	-
+security|usb|show|zz|a b	entry|security|usb|show|zz|a b	-
 security|usb|showq	refused|127	-
 security|usb|show|--help	shown	-
-security|usb|show|--|--help	refused|127	-
+security|usb|show|--|--help	entry|security|usb|show|--|--help	-
 security|usb|apply	entry|security|usb|apply	security
 security|usb|apply|zz|a b	entry|security|usb|apply|zz|a b	security
 security|usb|applyq	refused|127	-
@@ -1038,16 +1033,16 @@ session|stop|zz|a b	entry|session|stop|zz|a b	session
 session|stopq	refused|127	-
 session|stop|--help	shown	-
 session|stop|--|--help	entry|session|stop|--|--help	session
-session|restore	refused|127	-
-session|restore|zz|a b	refused|127	-
+session|restore	entry|session|restore	session
+session|restore|zz|a b	entry|session|restore|zz|a b	session
 session|restoreq	refused|127	-
 session|restore|--help	shown	-
-session|restore|--|--help	refused|127	-
-shell|status	refused|127	-
-shell|status|zz|a b	refused|127	-
+session|restore|--|--help	entry|session|restore|--|--help	session
+shell|status	entry|shell|status	-
+shell|status|zz|a b	entry|shell|status|zz|a b	-
 shell|statusq	refused|127	-
 shell|status|--help	shown	-
-shell|status|--|--help	refused|127	-
+shell|status|--|--help	entry|shell|status|--|--help	-
 shell|update	entry|shell|update	shell
 shell|update|zz|a b	entry|shell|update|zz|a b	shell
 shell|updateq	refused|127	-
@@ -1103,11 +1098,11 @@ system|clean|zz|a b	entry|system|clean|zz|a b	system
 system|cleanq	entry|system|cleanq	-
 system|clean|--help	shown	-
 system|clean|--|--help	entry|system|clean|--|--help	system
-system|show	refused|127	-
-system|show|zz|a b	refused|127	-
+system|show	entry|system|show	-
+system|show|zz|a b	entry|system|show|zz|a b	-
 system|showq	entry|system|showq	-
 system|show|--help	shown	-
-system|show|--|--help	refused|127	-
+system|show|--|--help	entry|system|show|--|--help	-
 system|schedule|list	entry|system|schedule|list	-
 system|schedule|list|zz|a b	entry|system|schedule|list|zz|a b	-
 system|schedule|listq	entry|system|schedule|listq	-
@@ -1123,11 +1118,11 @@ system|schedule|run|zz|a b	entry|system|schedule|run|zz|a b	system
 system|schedule|runq	entry|system|schedule|runq	-
 system|schedule|run|--help	shown	-
 system|schedule|run|--|--help	entry|system|schedule|run|--|--help	system
-system|settings|show	refused|127	-
-system|settings|show|zz|a b	refused|127	-
+system|settings|show	entry|system|settings|show	-
+system|settings|show|zz|a b	entry|system|settings|show|zz|a b	-
 system|settings|showq	refused|127	-
 system|settings|show|--help	shown	-
-system|settings|show|--|--help	refused|127	-
+system|settings|show|--|--help	entry|system|settings|show|--|--help	-
 system|settings|apply	entry|system|settings|apply	system
 system|settings|apply|zz|a b	entry|system|settings|apply|zz|a b	system
 system|settings|applyq	refused|127	-
@@ -1163,11 +1158,11 @@ theme|wallpaper|set|zz|a b	entry|theme|wallpaper|set|zz|a b	theme
 theme|wallpaper|setq	refused|127	-
 theme|wallpaper|set|--help	shown	-
 theme|wallpaper|set|--|--help	entry|theme|wallpaper|set|--|--help	theme
-theme|font|list	refused|127	-
-theme|font|list|zz|a b	refused|127	-
+theme|font|list	entry|theme|font|list	-
+theme|font|list|zz|a b	entry|theme|font|list|zz|a b	-
 theme|font|listq	refused|127	-
 theme|font|list|--help	shown	-
-theme|font|list|--|--help	refused|127	-
+theme|font|list|--|--help	entry|theme|font|list|--|--help	-
 theme|font|install	entry|theme|font|install	theme
 theme|font|install|zz|a b	entry|theme|font|install|zz|a b	theme
 theme|font|installq	refused|127	-
@@ -1208,16 +1203,6 @@ tool|new|zz|a b	entry|tool|new|zz|a b	tool
 tool|newq	entry|tool|newq	-
 tool|new|--help	shown	-
 tool|new|--|--help	entry|tool|new|--|--help	tool
-top|measure	refused|127	-
-top|measure|zz|a b	refused|127	-
-top|measureq	entry|top|measureq	-
-top|measure|--help	shown	-
-top|measure|--|--help	refused|127	-
-top|report|show	refused|127	-
-top|report|show|zz|a b	refused|127	-
-top|report|showq	refused|127	-
-top|report|show|--help	shown	-
-top|report|show|--|--help	refused|127	-
 ui|show	refused|127	-
 ui|show|zz|a b	refused|127	-
 ui|showq	refused|127	-
@@ -1510,16 +1495,16 @@ mcp|--foo	refused|64	-
 mcp|	entry|mcp|	-
 help|secret	shown	-
 help|secret|zz	refused|127	-
--v|secret	shown	-
+-v|secret	entry|secret|status	-
 secret|-h|x	refused|127	-
 secret|--foo	refused|64	-
-secret|	shown	-
+secret|	entry|secret|status|	-
 help|security	shown	-
 help|security|zz	refused|127	-
--v|security	shown	-
+-v|security	entry|security|status	-
 security|-h|x	refused|127	-
 security|--foo	refused|64	-
-security|	shown	-
+security|	entry|security|status|	-
 help|session	shown	-
 help|session|zz	refused|127	-
 -v|session	entry|session|select	-
@@ -1528,10 +1513,10 @@ session|--foo	refused|64	-
 session|	entry|session|select|	-
 help|shell	shown	-
 help|shell|zz	refused|127	-
--v|shell	shown	-
+-v|shell	entry|shell|status	-
 shell|-h|x	refused|127	-
 shell|--foo	refused|64	-
-shell|	shown	-
+shell|	entry|shell|status|	-
 help|system	shown	-
 help|system|zz	refused|127	-
 -v|system	entry|system	-
@@ -2335,12 +2320,12 @@ cli|show|--|-Z	entry|cli|show|--|-Z	-
 cli|install|--no-such-option	refused|64	-
 cli|install|a|-Z	refused|64	-
 cli|install|--|-Z	entry|cli|install|--|-Z	cli
-cli|update|--no-such-option	refused|127	-
-cli|update|a|-Z	refused|127	-
-cli|update|--|-Z	refused|127	-
-cli|remove|--no-such-option	refused|127	-
-cli|remove|a|-Z	refused|127	-
-cli|remove|--|-Z	refused|127	-
+cli|update|--no-such-option	refused|64	-
+cli|update|a|-Z	refused|64	-
+cli|update|--|-Z	entry|cli|update|--|-Z	cli
+cli|remove|--no-such-option	refused|64	-
+cli|remove|a|-Z	refused|64	-
+cli|remove|--|-Z	entry|cli|remove|--|-Z	cli
 cli|verify|--no-such-option	refused|64	-
 cli|verify|a|-Z	refused|64	-
 cli|verify|--|-Z	entry|cli|verify|--|-Z	-
@@ -2440,9 +2425,9 @@ doctor|rollback|--|-Z	entry|doctor|rollback|--|-Z	doctor
 doctor|score|show|--no-such-option	refused|64	-
 doctor|score|show|a|-Z	refused|64	-
 doctor|score|show|--|-Z	entry|doctor|score|show|--|-Z	-
-doctor|snapshot|list|--no-such-option	refused|127	-
-doctor|snapshot|list|a|-Z	refused|127	-
-doctor|snapshot|list|--|-Z	refused|127	-
+doctor|snapshot|list|--no-such-option	refused|64	-
+doctor|snapshot|list|a|-Z	refused|64	-
+doctor|snapshot|list|--|-Z	entry|doctor|snapshot|list|--|-Z	-
 doctor|snapshot|new|--no-such-option	refused|64	-
 doctor|snapshot|new|a|-Z	refused|64	-
 doctor|snapshot|new|--|-Z	entry|doctor|snapshot|new|--|-Z	doctor
@@ -2461,9 +2446,9 @@ doctor|conflict|list|--|-Z	entry|doctor|conflict|list|--|-Z	-
 doctor|metric|list|--no-such-option	refused|64	-
 doctor|metric|list|a|-Z	refused|64	-
 doctor|metric|list|--|-Z	entry|doctor|metric|list|--|-Z	-
-doctor|report|show|--no-such-option	refused|127	-
-doctor|report|show|a|-Z	refused|127	-
-doctor|report|show|--|-Z	refused|127	-
+doctor|report|show|--no-such-option	refused|64	-
+doctor|report|show|a|-Z	refused|64	-
+doctor|report|show|--|-Z	entry|doctor|report|show|--|-Z	-
 fleet|status|--no-such-option	refused|64	-
 fleet|status|a|-Z	refused|64	-
 fleet|status|--|-Z	entry|fleet|status|--|-Z	-
@@ -2506,9 +2491,9 @@ mcp|check|--|-Z	entry|mcp|check|--|-Z	-
 mcp|serve|--no-such-option	entry|mcp|serve|--no-such-option	-
 mcp|serve|a|-Z	entry|mcp|serve|a|-Z	-
 mcp|serve|--|-Z	entry|mcp|serve|--|-Z	-
-secret|status|--no-such-option	refused|127	-
-secret|status|a|-Z	refused|127	-
-secret|status|--|-Z	refused|127	-
+secret|status|--no-such-option	refused|64	-
+secret|status|a|-Z	refused|64	-
+secret|status|--|-Z	entry|secret|status|--|-Z	-
 secret|init|--no-such-option	refused|64	-
 secret|init|a|-Z	refused|64	-
 secret|init|--|-Z	entry|secret|init|--|-Z	secret
@@ -2533,9 +2518,9 @@ secret|export|--|-Z	entry|secret|export|--|-Z	-
 secret|check|--no-such-option	refused|64	-
 secret|check|a|-Z	refused|64	-
 secret|check|--|-Z	entry|secret|check|--|-Z	-
-secret|key|list|--no-such-option	refused|127	-
-secret|key|list|a|-Z	refused|127	-
-secret|key|list|--|-Z	refused|127	-
+secret|key|list|--no-such-option	refused|64	-
+secret|key|list|a|-Z	refused|64	-
+secret|key|list|--|-Z	entry|secret|key|list|--|-Z	-
 secret|key|new|--no-such-option	refused|64	-
 secret|key|new|a|-Z	refused|64	-
 secret|key|new|--|-Z	entry|secret|key|new|--|-Z	secret
@@ -2554,9 +2539,9 @@ secret|provider|set|--|-Z	refused|127	-
 secret|cert|remove|--no-such-option	refused|64	-
 secret|cert|remove|a|-Z	refused|64	-
 secret|cert|remove|--|-Z	entry|secret|cert|remove|--|-Z	secret
-security|status|--no-such-option	refused|127	-
-security|status|a|-Z	refused|127	-
-security|status|--|-Z	refused|127	-
+security|status|--no-such-option	refused|64	-
+security|status|a|-Z	refused|64	-
+security|status|--|-Z	entry|security|status|--|-Z	-
 security|policy|show|--no-such-option	refused|64	-
 security|policy|show|a|-Z	refused|64	-
 security|policy|show|--|-Z	entry|security|policy|show|--|-Z	-
@@ -2566,33 +2551,33 @@ security|disk|show|--|-Z	entry|security|disk|show|--|-Z	-
 security|score|show|--no-such-option	refused|64	-
 security|score|show|a|-Z	refused|64	-
 security|score|show|--|-Z	entry|security|score|show|--|-Z	-
-security|firewall|show|--no-such-option	refused|127	-
-security|firewall|show|a|-Z	refused|127	-
-security|firewall|show|--|-Z	refused|127	-
+security|firewall|show|--no-such-option	refused|64	-
+security|firewall|show|a|-Z	refused|64	-
+security|firewall|show|--|-Z	entry|security|firewall|show|--|-Z	-
 security|firewall|apply|--no-such-option	refused|64	-
 security|firewall|apply|a|-Z	refused|64	-
 security|firewall|apply|--|-Z	entry|security|firewall|apply|--|-Z	security
-security|telemetry|show|--no-such-option	refused|127	-
-security|telemetry|show|a|-Z	refused|127	-
-security|telemetry|show|--|-Z	refused|127	-
+security|telemetry|show|--no-such-option	refused|64	-
+security|telemetry|show|a|-Z	refused|64	-
+security|telemetry|show|--|-Z	entry|security|telemetry|show|--|-Z	-
 security|telemetry|apply|--no-such-option	refused|64	-
 security|telemetry|apply|a|-Z	refused|64	-
 security|telemetry|apply|--|-Z	entry|security|telemetry|apply|--|-Z	security
-security|dns|show|--no-such-option	refused|127	-
-security|dns|show|a|-Z	refused|127	-
-security|dns|show|--|-Z	refused|127	-
+security|dns|show|--no-such-option	refused|64	-
+security|dns|show|a|-Z	refused|64	-
+security|dns|show|--|-Z	entry|security|dns|show|--|-Z	-
 security|dns|apply|--no-such-option	refused|64	-
 security|dns|apply|a|-Z	refused|64	-
 security|dns|apply|--|-Z	entry|security|dns|apply|--|-Z	security
-security|lock|show|--no-such-option	refused|127	-
-security|lock|show|a|-Z	refused|127	-
-security|lock|show|--|-Z	refused|127	-
+security|lock|show|--no-such-option	refused|64	-
+security|lock|show|a|-Z	refused|64	-
+security|lock|show|--|-Z	entry|security|lock|show|--|-Z	-
 security|lock|apply|--no-such-option	refused|64	-
 security|lock|apply|a|-Z	refused|64	-
 security|lock|apply|--|-Z	entry|security|lock|apply|--|-Z	security
-security|usb|show|--no-such-option	refused|127	-
-security|usb|show|a|-Z	refused|127	-
-security|usb|show|--|-Z	refused|127	-
+security|usb|show|--no-such-option	refused|64	-
+security|usb|show|a|-Z	refused|64	-
+security|usb|show|--|-Z	entry|security|usb|show|--|-Z	-
 security|usb|apply|--no-such-option	refused|64	-
 security|usb|apply|a|-Z	refused|64	-
 security|usb|apply|--|-Z	entry|security|usb|apply|--|-Z	security
@@ -2611,12 +2596,12 @@ session|open|--|-Z	entry|session|open|--|-Z	-
 session|stop|--no-such-option	refused|64	-
 session|stop|a|-Z	refused|64	-
 session|stop|--|-Z	entry|session|stop|--|-Z	session
-session|restore|--no-such-option	refused|127	-
-session|restore|a|-Z	refused|127	-
-session|restore|--|-Z	refused|127	-
-shell|status|--no-such-option	refused|127	-
-shell|status|a|-Z	refused|127	-
-shell|status|--|-Z	refused|127	-
+session|restore|--no-such-option	refused|64	-
+session|restore|a|-Z	refused|64	-
+session|restore|--|-Z	entry|session|restore|--|-Z	session
+shell|status|--no-such-option	refused|64	-
+shell|status|a|-Z	refused|64	-
+shell|status|--|-Z	entry|shell|status|--|-Z	-
 shell|update|--no-such-option	refused|64	-
 shell|update|a|-Z	refused|64	-
 shell|update|--|-Z	entry|shell|update|--|-Z	shell
@@ -2650,9 +2635,9 @@ system|update|--|-Z	entry|system|update|--|-Z	system
 system|clean|--no-such-option	refused|64	-
 system|clean|a|-Z	refused|64	-
 system|clean|--|-Z	entry|system|clean|--|-Z	system
-system|show|--no-such-option	refused|127	-
-system|show|a|-Z	refused|127	-
-system|show|--|-Z	refused|127	-
+system|show|--no-such-option	refused|64	-
+system|show|a|-Z	refused|64	-
+system|show|--|-Z	entry|system|show|--|-Z	-
 system|schedule|list|--no-such-option	refused|64	-
 system|schedule|list|a|-Z	refused|64	-
 system|schedule|list|--|-Z	entry|system|schedule|list|--|-Z	-
@@ -2662,9 +2647,9 @@ system|schedule|set|--|-Z	entry|system|schedule|set|--|-Z	system
 system|schedule|run|--no-such-option	refused|64	-
 system|schedule|run|a|-Z	refused|64	-
 system|schedule|run|--|-Z	entry|system|schedule|run|--|-Z	system
-system|settings|show|--no-such-option	refused|127	-
-system|settings|show|a|-Z	refused|127	-
-system|settings|show|--|-Z	refused|127	-
+system|settings|show|--no-such-option	refused|64	-
+system|settings|show|a|-Z	refused|64	-
+system|settings|show|--|-Z	entry|system|settings|show|--|-Z	-
 system|settings|apply|--no-such-option	refused|64	-
 system|settings|apply|a|-Z	refused|64	-
 system|settings|apply|--|-Z	entry|system|settings|apply|--|-Z	system
@@ -2686,9 +2671,9 @@ theme|set|--|-Z	entry|theme|set|--|-Z	theme
 theme|wallpaper|set|--no-such-option	refused|64	-
 theme|wallpaper|set|a|-Z	refused|64	-
 theme|wallpaper|set|--|-Z	entry|theme|wallpaper|set|--|-Z	theme
-theme|font|list|--no-such-option	refused|127	-
-theme|font|list|a|-Z	refused|127	-
-theme|font|list|--|-Z	refused|127	-
+theme|font|list|--no-such-option	refused|64	-
+theme|font|list|a|-Z	refused|64	-
+theme|font|list|--|-Z	entry|theme|font|list|--|-Z	-
 theme|font|install|--no-such-option	refused|64	-
 theme|font|install|a|-Z	refused|64	-
 theme|font|install|--|-Z	entry|theme|font|install|--|-Z	theme
@@ -2713,12 +2698,6 @@ tool|export|--|-Z	entry|tool|export|--|-Z	-
 tool|new|--no-such-option	refused|64	-
 tool|new|a|-Z	refused|64	-
 tool|new|--|-Z	entry|tool|new|--|-Z	tool
-top|measure|--no-such-option	refused|127	-
-top|measure|a|-Z	refused|127	-
-top|measure|--|-Z	refused|127	-
-top|report|show|--no-such-option	refused|127	-
-top|report|show|a|-Z	refused|127	-
-top|report|show|--|-Z	refused|127	-
 ui|show|--no-such-option	refused|127	-
 ui|show|a|-Z	refused|127	-
 ui|show|--|-Z	refused|127	-
@@ -2755,16 +2734,16 @@ fleet|--yes=1	refused|64	-
 mcp|--json	entry|mcp|--json	-
 mcp|-n|x	refused|64	-
 mcp|--yes=1	refused|64	-
-secret|--json	refused|64	-
+secret|--json	entry|secret|status|--json	-
 secret|-n|x	refused|64	-
 secret|--yes=1	refused|64	-
-security|--json	refused|64	-
+security|--json	entry|security|status|--json	-
 security|-n|x	refused|64	-
 security|--yes=1	refused|64	-
 session|--json	refused|64	-
 session|-n|x	refused|64	-
 session|--yes=1	refused|64	-
-shell|--json	refused|64	-
+shell|--json	entry|shell|status|--json	-
 shell|-n|x	refused|64	-
 shell|--yes=1	refused|64	-
 system|--json	refused|64	-
@@ -3048,6 +3027,30 @@ cli|install|--dry-run=-Z|x	entry|cli|install|--dry-run=-Z|x	cli
 cli|install|--dry-runx	refused|64	-
 cli|install|-n	entry|cli|install|-n	cli
 cli|install|y|-n|x	entry|cli|install|y|-n|x	cli
+cli|update|--yes	entry|cli|update|--yes	cli
+cli|update|--yes|-Z	refused|64	-
+cli|update|--yes=-Z|x	entry|cli|update|--yes=-Z|x	cli
+cli|update|--yesx	refused|64	-
+cli|update|-y	entry|cli|update|-y	cli
+cli|update|y|-y|x	entry|cli|update|y|-y|x	cli
+cli|update|--dry-run	entry|cli|update|--dry-run	cli
+cli|update|--dry-run|-Z	refused|64	-
+cli|update|--dry-run=-Z|x	entry|cli|update|--dry-run=-Z|x	cli
+cli|update|--dry-runx	refused|64	-
+cli|update|-n	entry|cli|update|-n	cli
+cli|update|y|-n|x	entry|cli|update|y|-n|x	cli
+cli|remove|--yes	entry|cli|remove|--yes	cli
+cli|remove|--yes|-Z	refused|64	-
+cli|remove|--yes=-Z|x	entry|cli|remove|--yes=-Z|x	cli
+cli|remove|--yesx	refused|64	-
+cli|remove|-y	entry|cli|remove|-y	cli
+cli|remove|y|-y|x	entry|cli|remove|y|-y|x	cli
+cli|remove|--dry-run	entry|cli|remove|--dry-run	cli
+cli|remove|--dry-run|-Z	refused|64	-
+cli|remove|--dry-run=-Z|x	entry|cli|remove|--dry-run=-Z|x	cli
+cli|remove|--dry-runx	refused|64	-
+cli|remove|-n	entry|cli|remove|-n	cli
+cli|remove|y|-n|x	entry|cli|remove|y|-n|x	cli
 cli|new|--lang	entry|cli|new|--lang	cli
 cli|new|--lang|-Z	entry|cli|new|--lang|-Z	cli
 cli|new|--lang=-Z|x	entry|cli|new|--lang=-Z|x	cli
@@ -3308,6 +3311,10 @@ doctor|score|show|--json=-Z|x	entry|doctor|score|show|--json=-Z|x	-
 doctor|score|show|--jsonx	refused|64	-
 doctor|score|show|-j	entry|doctor|score|show|-j	-
 doctor|score|show|y|-j|x	entry|doctor|score|show|y|-j|x	-
+doctor|snapshot|list|--json	entry|doctor|snapshot|list|--json	-
+doctor|snapshot|list|--json|-Z	refused|64	-
+doctor|snapshot|list|--json=-Z|x	entry|doctor|snapshot|list|--json=-Z|x	-
+doctor|snapshot|list|--jsonx	refused|64	-
 doctor|snapshot|new|--baseline	entry|doctor|snapshot|new|--baseline	doctor
 doctor|snapshot|new|--baseline|-Z	refused|64	-
 doctor|snapshot|new|--baseline=-Z|x	entry|doctor|snapshot|new|--baseline=-Z|x	doctor
@@ -3402,6 +3409,10 @@ doctor|drift|show|--diff=-Z|x	entry|doctor|drift|show|--diff=-Z|x	-
 doctor|drift|show|--diffx	refused|64	-
 doctor|drift|show|-d	entry|doctor|drift|show|-d	-
 doctor|drift|show|y|-d|x	entry|doctor|drift|show|y|-d|x	-
+doctor|report|show|--json	entry|doctor|report|show|--json	-
+doctor|report|show|--json|-Z	refused|64	-
+doctor|report|show|--json=-Z|x	entry|doctor|report|show|--json=-Z|x	-
+doctor|report|show|--jsonx	refused|64	-
 fleet|status|--json	entry|fleet|status|--json	-
 fleet|status|--json|-Z	refused|64	-
 fleet|status|--json=-Z|x	entry|fleet|status|--json=-Z|x	-
@@ -3524,6 +3535,10 @@ mcp|check|--tools=-Z|x	entry|mcp|check|--tools=-Z|x	-
 mcp|check|--toolsx	refused|64	-
 mcp|check|-t	entry|mcp|check|-t	-
 mcp|check|y|-t|x	entry|mcp|check|y|-t|x	-
+secret|status|--json	entry|secret|status|--json	-
+secret|status|--json|-Z	refused|64	-
+secret|status|--json=-Z|x	entry|secret|status|--json=-Z|x	-
+secret|status|--jsonx	refused|64	-
 secret|show|--raw	entry|secret|show|--raw	-
 secret|show|--raw|-Z	refused|64	-
 secret|show|--raw=-Z|x	entry|secret|show|--raw=-Z|x	-
@@ -3532,6 +3547,10 @@ secret|export|--shell	entry|secret|export|--shell	-
 secret|export|--shell|-Z	entry|secret|export|--shell|-Z	-
 secret|export|--shell=-Z|x	entry|secret|export|--shell=-Z|x	-
 secret|export|--shellx	refused|64	-
+secret|key|list|--json	entry|secret|key|list|--json	-
+secret|key|list|--json|-Z	refused|64	-
+secret|key|list|--json=-Z|x	entry|secret|key|list|--json=-Z|x	-
+secret|key|list|--jsonx	refused|64	-
 secret|cert|new|--ttl	entry|secret|cert|new|--ttl	secret
 secret|cert|new|--ttl|-Z	entry|secret|cert|new|--ttl|-Z	secret
 secret|cert|new|--ttl=-Z|x	entry|secret|cert|new|--ttl=-Z|x	secret
@@ -3540,6 +3559,10 @@ secret|cert|new|--principal	entry|secret|cert|new|--principal	secret
 secret|cert|new|--principal|-Z	entry|secret|cert|new|--principal|-Z	secret
 secret|cert|new|--principal=-Z|x	entry|secret|cert|new|--principal=-Z|x	secret
 secret|cert|new|--principalx	refused|64	-
+security|status|--json	entry|security|status|--json	-
+security|status|--json|-Z	refused|64	-
+security|status|--json=-Z|x	entry|security|status|--json=-Z|x	-
+security|status|--jsonx	refused|64	-
 security|score|show|--verbose	entry|security|score|show|--verbose	-
 security|score|show|--verbose|-Z	refused|64	-
 security|score|show|--verbose=-Z|x	entry|security|score|show|--verbose=-Z|x	-
@@ -3558,30 +3581,50 @@ security|score|show|--json=-Z|x	entry|security|score|show|--json=-Z|x	-
 security|score|show|--jsonx	refused|64	-
 security|score|show|-j	entry|security|score|show|-j	-
 security|score|show|y|-j|x	entry|security|score|show|y|-j|x	-
+security|firewall|show|--json	entry|security|firewall|show|--json	-
+security|firewall|show|--json|-Z	refused|64	-
+security|firewall|show|--json=-Z|x	entry|security|firewall|show|--json=-Z|x	-
+security|firewall|show|--jsonx	refused|64	-
 security|firewall|apply|--dry-run	entry|security|firewall|apply|--dry-run	security
 security|firewall|apply|--dry-run|-Z	refused|64	-
 security|firewall|apply|--dry-run=-Z|x	entry|security|firewall|apply|--dry-run=-Z|x	security
 security|firewall|apply|--dry-runx	refused|64	-
 security|firewall|apply|-n	entry|security|firewall|apply|-n	security
 security|firewall|apply|y|-n|x	entry|security|firewall|apply|y|-n|x	security
+security|telemetry|show|--json	entry|security|telemetry|show|--json	-
+security|telemetry|show|--json|-Z	refused|64	-
+security|telemetry|show|--json=-Z|x	entry|security|telemetry|show|--json=-Z|x	-
+security|telemetry|show|--jsonx	refused|64	-
 security|telemetry|apply|--dry-run	entry|security|telemetry|apply|--dry-run	security
 security|telemetry|apply|--dry-run|-Z	refused|64	-
 security|telemetry|apply|--dry-run=-Z|x	entry|security|telemetry|apply|--dry-run=-Z|x	security
 security|telemetry|apply|--dry-runx	refused|64	-
 security|telemetry|apply|-n	entry|security|telemetry|apply|-n	security
 security|telemetry|apply|y|-n|x	entry|security|telemetry|apply|y|-n|x	security
+security|dns|show|--json	entry|security|dns|show|--json	-
+security|dns|show|--json|-Z	refused|64	-
+security|dns|show|--json=-Z|x	entry|security|dns|show|--json=-Z|x	-
+security|dns|show|--jsonx	refused|64	-
 security|dns|apply|--dry-run	entry|security|dns|apply|--dry-run	security
 security|dns|apply|--dry-run|-Z	refused|64	-
 security|dns|apply|--dry-run=-Z|x	entry|security|dns|apply|--dry-run=-Z|x	security
 security|dns|apply|--dry-runx	refused|64	-
 security|dns|apply|-n	entry|security|dns|apply|-n	security
 security|dns|apply|y|-n|x	entry|security|dns|apply|y|-n|x	security
+security|lock|show|--json	entry|security|lock|show|--json	-
+security|lock|show|--json|-Z	refused|64	-
+security|lock|show|--json=-Z|x	entry|security|lock|show|--json=-Z|x	-
+security|lock|show|--jsonx	refused|64	-
 security|lock|apply|--dry-run	entry|security|lock|apply|--dry-run	security
 security|lock|apply|--dry-run|-Z	refused|64	-
 security|lock|apply|--dry-run=-Z|x	entry|security|lock|apply|--dry-run=-Z|x	security
 security|lock|apply|--dry-runx	refused|64	-
 security|lock|apply|-n	entry|security|lock|apply|-n	security
 security|lock|apply|y|-n|x	entry|security|lock|apply|y|-n|x	security
+security|usb|show|--json	entry|security|usb|show|--json	-
+security|usb|show|--json|-Z	refused|64	-
+security|usb|show|--json=-Z|x	entry|security|usb|show|--json=-Z|x	-
+security|usb|show|--jsonx	refused|64	-
 security|usb|apply|--dry-run	entry|security|usb|apply|--dry-run	security
 security|usb|apply|--dry-run|-Z	refused|64	-
 security|usb|apply|--dry-run=-Z|x	entry|security|usb|apply|--dry-run=-Z|x	security
@@ -3592,6 +3635,22 @@ session|new|--cwd	entry|session|new|--cwd	session
 session|new|--cwd|-Z	entry|session|new|--cwd|-Z	session
 session|new|--cwd=-Z|x	entry|session|new|--cwd=-Z|x	session
 session|new|--cwdx	refused|64	-
+session|restore|--yes	entry|session|restore|--yes	session
+session|restore|--yes|-Z	refused|64	-
+session|restore|--yes=-Z|x	entry|session|restore|--yes=-Z|x	session
+session|restore|--yesx	refused|64	-
+session|restore|-y	entry|session|restore|-y	session
+session|restore|y|-y|x	entry|session|restore|y|-y|x	session
+session|restore|--dry-run	entry|session|restore|--dry-run	session
+session|restore|--dry-run|-Z	refused|64	-
+session|restore|--dry-run=-Z|x	entry|session|restore|--dry-run=-Z|x	session
+session|restore|--dry-runx	refused|64	-
+session|restore|-n	entry|session|restore|-n	session
+session|restore|y|-n|x	entry|session|restore|y|-n|x	session
+shell|status|--json	entry|shell|status|--json	-
+shell|status|--json|-Z	refused|64	-
+shell|status|--json=-Z|x	entry|shell|status|--json=-Z|x	-
+shell|status|--jsonx	refused|64	-
 shell|alias|status|--tiers|-Z	refused|64	-
 shell|alias|status|--tiers=-Z|x	entry|shell|alias|status|--tiers=-Z|x	-
 shell|alias|status|--tiersx	refused|64	-
@@ -3624,6 +3683,14 @@ system|clean|--yes=-Z|x	entry|system|clean|--yes=-Z|x	system
 system|clean|--yesx	refused|64	-
 system|clean|-y	entry|system|clean|-y	system
 system|clean|y|-y|x	entry|system|clean|y|-y|x	system
+system|show|--json	entry|system|show|--json	-
+system|show|--json|-Z	refused|64	-
+system|show|--json=-Z|x	entry|system|show|--json=-Z|x	-
+system|show|--jsonx	refused|64	-
+system|settings|show|--json	entry|system|settings|show|--json	-
+system|settings|show|--json|-Z	refused|64	-
+system|settings|show|--json=-Z|x	entry|system|settings|show|--json=-Z|x	-
+system|settings|show|--jsonx	refused|64	-
 system|icloud|status|--json	entry|system|icloud|status|--json	-
 system|icloud|status|--json|-Z	refused|64	-
 system|icloud|status|--json=-Z|x	entry|system|icloud|status|--json=-Z|x	-
@@ -3644,6 +3711,10 @@ theme|wallpaper|set|--dark	entry|theme|wallpaper|set|--dark	theme
 theme|wallpaper|set|--dark|-Z	refused|64	-
 theme|wallpaper|set|--dark=-Z|x	entry|theme|wallpaper|set|--dark=-Z|x	theme
 theme|wallpaper|set|--darkx	refused|64	-
+theme|font|list|--json	entry|theme|font|list|--json	-
+theme|font|list|--json|-Z	refused|64	-
+theme|font|list|--json=-Z|x	entry|theme|font|list|--json=-Z|x	-
+theme|font|list|--jsonx	refused|64	-
 tool|list|--json	entry|tool|list|--json	-
 tool|list|--json|-Z	refused|64	-
 tool|list|--json=-Z|x	entry|tool|list|--json=-Z|x	-

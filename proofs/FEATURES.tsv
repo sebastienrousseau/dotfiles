@@ -70,9 +70,9 @@ object: cli hook	Dotfiles.Dispatch.unknown_verb_runs_nothing	dispatch	tests/unit
 command: cli list	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
 command: cli show	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
 command: cli install	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
-command: cli update	Dotfiles.Dispatch.planned_command_runs_nothing	dispatch	tests/unit/proofs/test_dispatch_model.sh
-command: cli remove	Dotfiles.Dispatch.planned_command_runs_nothing	dispatch	tests/unit/proofs/test_dispatch_model.sh
-command: cli verify	Dotfiles.Dispatch.planned_command_runs_nothing	dispatch	tests/unit/proofs/test_dispatch_model.sh
+command: cli update	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
+command: cli remove	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
+command: cli verify	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
 command: cli new	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
 command: cli completion show	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
 command: cli registry show	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
@@ -116,14 +116,14 @@ command: doctor backup	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests
 command: doctor restore	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
 command: doctor rollback	Dotfiles.Rollback.rollback_restores,Dotfiles.Rollback.success_means_restored,Dotfiles.Rollback.interrupted_rollback_finishes,Dotfiles.Generations.next_is_one_further_back,Dotfiles.Generations.safety_copy_undoes_the_rollback	rollback,generations-settle	tests/unit/proofs/test_generations_model.sh
 command: doctor score show	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
-command: doctor snapshot list	Dotfiles.Dispatch.planned_command_runs_nothing	dispatch	tests/unit/proofs/test_dispatch_model.sh
+command: doctor snapshot list	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
 command: doctor snapshot new	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
 command: doctor perf show	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
 command: doctor perf measure	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
 command: doctor drift show	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
 command: doctor conflict list	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
 command: doctor metric list	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
-command: doctor report show	Dotfiles.Dispatch.planned_command_runs_nothing	dispatch	tests/unit/proofs/test_dispatch_model.sh
+command: doctor report show	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
 domain: fleet	Dotfiles.Dispatch.dispatch_domain	dispatch	tests/unit/proofs/test_dispatch_model.sh
 object: fleet drift	Dotfiles.Dispatch.unknown_verb_runs_nothing	dispatch	tests/unit/proofs/test_dispatch_model.sh
 object: fleet namespace	Dotfiles.Dispatch.unknown_verb_runs_nothing	dispatch	tests/unit/proofs/test_dispatch_model.sh
@@ -149,7 +149,7 @@ domain: secret	Dotfiles.Dispatch.dispatch_domain	dispatch	tests/unit/proofs/test
 object: secret key	Dotfiles.Dispatch.unknown_verb_runs_nothing	dispatch	tests/unit/proofs/test_dispatch_model.sh
 object: secret cert	Dotfiles.Dispatch.unknown_verb_runs_nothing	dispatch	tests/unit/proofs/test_dispatch_model.sh
 object: secret provider	Dotfiles.Dispatch.unknown_verb_runs_nothing	dispatch	tests/unit/proofs/test_dispatch_model.sh
-command: secret status	Dotfiles.Dispatch.planned_command_runs_nothing	dispatch	tests/unit/proofs/test_dispatch_model.sh
+command: secret status	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
 command: secret init	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
 command: secret edit	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
 command: secret new	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
@@ -158,7 +158,7 @@ command: secret show	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/u
 command: secret set	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
 command: secret export	Dotfiles.Quote.posix_round_trip,Dotfiles.Quote.fish_round_trip,Dotfiles.Quote.nu_round_trip	quote	tests/unit/proofs/test_quote_model.sh
 command: secret check	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
-command: secret key list	Dotfiles.Dispatch.planned_command_runs_nothing	dispatch	tests/unit/proofs/test_dispatch_model.sh
+command: secret key list	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
 command: secret key new	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
 command: secret cert list	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
 command: secret cert new	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
@@ -174,19 +174,19 @@ object: security dns	Dotfiles.Dispatch.unknown_verb_runs_nothing	dispatch	tests/
 object: security lock	Dotfiles.Dispatch.unknown_verb_runs_nothing	dispatch	tests/unit/proofs/test_dispatch_model.sh
 object: security usb	Dotfiles.Dispatch.unknown_verb_runs_nothing	dispatch	tests/unit/proofs/test_dispatch_model.sh
 object: security score	Dotfiles.Dispatch.unknown_verb_runs_nothing	dispatch	tests/unit/proofs/test_dispatch_model.sh
-command: security status	Dotfiles.Dispatch.planned_command_runs_nothing	dispatch	tests/unit/proofs/test_dispatch_model.sh
+command: security status	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
 command: security policy show	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
 command: security disk show	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
 command: security score show	Dotfiles.Checks.security_is_a_percentage,Dotfiles.Checks.more_points_never_lower_it,Dotfiles.Checks.grade_is_monotone	checks-points	tests/unit/proofs/test_checks_model.sh
-command: security firewall show	Dotfiles.Dispatch.planned_command_runs_nothing	dispatch	tests/unit/proofs/test_dispatch_model.sh
+command: security firewall show	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
 command: security firewall apply	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
-command: security telemetry show	Dotfiles.Dispatch.planned_command_runs_nothing	dispatch	tests/unit/proofs/test_dispatch_model.sh
+command: security telemetry show	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
 command: security telemetry apply	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
-command: security dns show	Dotfiles.Dispatch.planned_command_runs_nothing	dispatch	tests/unit/proofs/test_dispatch_model.sh
+command: security dns show	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
 command: security dns apply	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
-command: security lock show	Dotfiles.Dispatch.planned_command_runs_nothing	dispatch	tests/unit/proofs/test_dispatch_model.sh
+command: security lock show	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
 command: security lock apply	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
-command: security usb show	Dotfiles.Dispatch.planned_command_runs_nothing	dispatch	tests/unit/proofs/test_dispatch_model.sh
+command: security usb show	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
 command: security usb apply	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
 domain: session	Dotfiles.Dispatch.dispatch_domain	dispatch	tests/unit/proofs/test_dispatch_model.sh
 command: session select	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
@@ -194,11 +194,11 @@ command: session list	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/
 command: session new	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
 command: session open	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
 command: session stop	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
-command: session restore	Dotfiles.Dispatch.planned_command_runs_nothing	dispatch	tests/unit/proofs/test_dispatch_model.sh
+command: session restore	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
 domain: shell	Dotfiles.Dispatch.dispatch_domain	dispatch	tests/unit/proofs/test_dispatch_model.sh
 object: shell history	Dotfiles.Dispatch.unknown_verb_runs_nothing	dispatch	tests/unit/proofs/test_dispatch_model.sh
 object: shell alias	Dotfiles.Dispatch.unknown_verb_runs_nothing	dispatch	tests/unit/proofs/test_dispatch_model.sh
-command: shell status	Dotfiles.Dispatch.planned_command_runs_nothing	dispatch	tests/unit/proofs/test_dispatch_model.sh
+command: shell status	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
 command: shell update	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
 command: shell clean	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
 command: shell history list	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
@@ -214,11 +214,11 @@ object: system icloud	Dotfiles.Dispatch.unknown_verb_runs_nothing	dispatch	tests
 command: system status	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
 command: system update	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
 command: system clean	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
-command: system show	Dotfiles.Dispatch.planned_command_runs_nothing	dispatch	tests/unit/proofs/test_dispatch_model.sh
+command: system show	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
 command: system schedule list	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
 command: system schedule set	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
 command: system schedule run	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
-command: system settings show	Dotfiles.Dispatch.planned_command_runs_nothing	dispatch	tests/unit/proofs/test_dispatch_model.sh
+command: system settings show	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
 command: system settings apply	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
 command: system icloud status	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
 command: system icloud apply	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
@@ -229,7 +229,7 @@ command: theme show	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/un
 command: theme list	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
 command: theme set	Dotfiles.Theme.rollback_undoes_the_switch	theme-rollback	tests/unit/proofs/test_theme_model.sh
 command: theme wallpaper set	Dotfiles.Theme.result_can_be_read,Dotfiles.Theme.readable_is_unchanged,Dotfiles.Theme.further_is_never_worse,Dotfiles.Theme.last_resort_can_be_read,Dotfiles.Theme.legible_is_bounded	theme-contrast	tests/unit/proofs/test_theme_model.sh
-command: theme font list	Dotfiles.Dispatch.planned_command_runs_nothing	dispatch	tests/unit/proofs/test_dispatch_model.sh
+command: theme font list	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
 command: theme font install	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
 domain: tool	Dotfiles.Dispatch.dispatch_domain	dispatch	tests/unit/proofs/test_dispatch_model.sh
 command: tool list	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
@@ -240,9 +240,6 @@ command: tool set	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit
 command: tool export	Dotfiles.Export.manifest_is_what_is_installed,Dotfiles.Export.one_record_each	tool-export	tests/unit/proofs/test_posture_model.sh
 command: tool new	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
 domain: top	Dotfiles.Dispatch.dispatch_domain	dispatch	tests/unit/proofs/test_dispatch_model.sh
-object: top report	Dotfiles.Dispatch.unknown_verb_runs_nothing	dispatch	tests/unit/proofs/test_dispatch_model.sh
-command: top measure	Dotfiles.Dispatch.planned_command_runs_nothing	dispatch	tests/unit/proofs/test_dispatch_model.sh
-command: top report show	Dotfiles.Dispatch.planned_command_runs_nothing	dispatch	tests/unit/proofs/test_dispatch_model.sh
 domain: ui	Dotfiles.Dispatch.dispatch_domain	dispatch	tests/unit/proofs/test_dispatch_model.sh
 object: ui table	Dotfiles.Dispatch.unknown_verb_runs_nothing	dispatch	tests/unit/proofs/test_dispatch_model.sh
 command: ui show	Dotfiles.Dispatch.planned_command_runs_nothing	dispatch	tests/unit/proofs/test_dispatch_model.sh
@@ -968,3 +965,23 @@ option: fleet push --jobs	Dotfiles.Dispatch.command_runs_its_handler	dispatch	te
 option: fleet push --dry-run	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
 option: fleet push --verify-hosts	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
 option: secret show --raw	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
+option: cli update --yes	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
+option: cli update --dry-run	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
+option: cli remove --yes	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
+option: cli remove --dry-run	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
+option: doctor snapshot list --json	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
+option: doctor report show --json	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
+option: secret status --json	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
+option: secret key list --json	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
+option: security status --json	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
+option: security firewall show --json	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
+option: security telemetry show --json	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
+option: security dns show --json	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
+option: security lock show --json	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
+option: security usb show --json	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
+option: session restore --yes	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
+option: session restore --dry-run	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
+option: shell status --json	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
+option: system show --json	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
+option: system settings show --json	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
+option: theme font list --json	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh

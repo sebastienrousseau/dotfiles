@@ -51,9 +51,7 @@ doctor drift show
 doctor metric list
 doctor perf measure
 doctor perf show
-doctor report show
 doctor score show
-doctor snapshot list
 doctor status
 fleet drift show
 fleet log show
@@ -66,20 +64,12 @@ mcp serve
 secret cert list
 secret check
 secret export
-secret key list
 secret list
 secret provider show
 secret show
-secret status
 security disk show
-security dns show
-security firewall show
-security lock show
 security policy show
 security score show
-security status
-security telemetry show
-security usb show
 session list
 session open
 session select
@@ -89,17 +79,11 @@ shell alias list
 shell alias show
 shell alias status
 shell history list
-shell status
 system schedule list
-system settings show
-system show
 system status
-theme font list
 theme list
 theme show
 tool export
-top measure
-top report show
 ui select
 ui show
 ui table show

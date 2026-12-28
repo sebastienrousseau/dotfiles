@@ -61,8 +61,8 @@ file is stale. `dot help <command>` shows one command and its flags.
 | `dot cli list` | Installed plugins |
 | `dot cli show` | One plugin in detail |
 | `dot cli install` | Install a plugin |
-| `dot cli update` | Update dot and its plugins *(planned)* |
-| `dot cli remove` | Remove a plugin *(planned)* |
+| `dot cli update` | Update one installed plugin, or all of them |
+| `dot cli remove` | Remove a plugin dot installed |
 | `dot cli verify` | Check installed plugins against what was published |
 | `dot cli new` | Create a plugin that runs, in a checkout |
 | `dot cli completion show` | Print a completion script |
@@ -96,14 +96,14 @@ file is stale. `dot help <command>` shows one command and its flags.
 | `dot doctor restore` | Restore from a backup |
 | `dot doctor rollback` | Put back the files the last apply changed |
 | `dot doctor score show` | The setup score |
-| `dot doctor snapshot list` | Snapshots *(planned)* |
+| `dot doctor snapshot list` | The snapshots taken so far |
 | `dot doctor snapshot new` | Take a snapshot |
 | `dot doctor perf show` | Startup timings |
 | `dot doctor perf measure` | Benchmark startup |
 | `dot doctor drift show` | Drift from the source |
 | `dot doctor conflict list` | Conflicting files |
 | `dot doctor metric list` | Recorded metrics |
-| `dot doctor report show` | Weekly posture report *(planned)* |
+| `dot doctor report show` | What the checks recorded in the last seven days |
 | `dot fleet status` | Posture across hosts |
 | `dot fleet apply` | Apply the fleet configuration |
 | `dot fleet push` | Send configuration to a host |
@@ -118,7 +118,7 @@ file is stale. `dot help <command>` shows one command and its flags.
 | `dot mcp list` | Configured MCP servers |
 | `dot mcp check` | Check servers and pins |
 | `dot mcp serve` | Run dot's read-only MCP server |
-| `dot secret status` | Provider, vault state and key counts *(planned)* |
+| `dot secret status` | Which provider holds the secrets, and what there is |
 | `dot secret init` | Set up the secret provider |
 | `dot secret edit` | Edit the encrypted secrets file |
 | `dot secret new` | Create the secrets file |
@@ -127,34 +127,34 @@ file is stale. `dot help <command>` shows one command and its flags.
 | `dot secret set` | Store one secret |
 | `dot secret export` | Print secrets as environment |
 | `dot secret check` | Audit secret hygiene |
-| `dot secret key list` | Keys without their values *(planned)* |
+| `dot secret key list` | SSH keys with their fingerprints, and the age key |
 | `dot secret key new` | Encrypt an SSH key with age |
 | `dot secret cert list` | Certificates and expiry |
 | `dot secret cert new` | Issue a short-lived SSH certificate |
 | `dot secret provider show` | The active provider |
 | `dot secret provider set` | Switch provider *(planned)* |
 | `dot secret cert remove` | Revoke the current SSH certificate |
-| `dot security status` | Hardening summary *(planned)* |
+| `dot security status` | Firewall, telemetry, DNS, lock, USB and disk encryption |
 | `dot security policy show` | The security policy |
 | `dot security disk show` | Disk encryption state |
 | `dot security score show` | The security score |
-| `dot security firewall show` | Current firewall setting *(planned)* |
+| `dot security firewall show` | Is the firewall on |
 | `dot security firewall apply` | Harden the firewall setting |
-| `dot security telemetry show` | Current telemetry setting *(planned)* |
+| `dot security telemetry show` | Does the system send reports or analytics |
 | `dot security telemetry apply` | Harden the telemetry setting |
-| `dot security dns show` | Current dns setting *(planned)* |
+| `dot security dns show` | Is DNS encrypted |
 | `dot security dns apply` | Harden the dns setting |
-| `dot security lock show` | Current lock setting *(planned)* |
+| `dot security lock show` | Does the screen lock by itself |
 | `dot security lock apply` | Harden the lock setting |
-| `dot security usb show` | Current usb setting *(planned)* |
+| `dot security usb show` | Are removable media mounted by themselves |
 | `dot security usb apply` | Harden the usb setting |
 | `dot session select` | Pick a session to open |
 | `dot session list` | Sessions on this machine |
 | `dot session new` | Start a named session |
 | `dot session open` | Attach to a session |
 | `dot session stop` | End a session |
-| `dot session restore` | Restore saved sessions *(planned)* |
-| `dot shell status` | Shell, startup time and cache state *(planned)* |
+| `dot session restore` | Start again the sessions that ended by themselves |
+| `dot shell status` | Login shell, last measured startup, init caches |
 | `dot shell update` | Regenerate the startup caches |
 | `dot shell clean` | Clear the startup caches |
 | `dot shell history list` | Recent history |
@@ -166,11 +166,11 @@ file is stale. `dot help <command>` shows one command and its flags.
 | `dot system status` | OS, disk, schedule and last run |
 | `dot system update` | Update everything, asking first |
 | `dot system clean` | Reclaim space, asking first |
-| `dot system show` | Hardware and host details *(planned)* |
+| `dot system show` | Hardware and host details |
 | `dot system schedule list` | Scheduled jobs |
 | `dot system schedule set` | Set the maintenance schedule |
 | `dot system schedule run` | Run scheduled maintenance now |
-| `dot system settings show` | Current OS settings *(planned)* |
+| `dot system settings show` | The managed OS settings as they are now |
 | `dot system settings apply` | Apply the managed OS settings |
 | `dot system icloud status` | Which home folders link to iCloud Drive, and why not |
 | `dot system icloud apply` | Link every home folder that is safe to link now |
@@ -178,7 +178,7 @@ file is stale. `dot help <command>` shows one command and its flags.
 | `dot theme list` | Available themes |
 | `dot theme set` | Switch theme everywhere |
 | `dot theme wallpaper set` | Set the wallpaper and derive a palette |
-| `dot theme font list` | Installed terminal fonts *(planned)* |
+| `dot theme font list` | Installed terminal fonts, and the one configured |
 | `dot theme font install` | Install the configured fonts |
 | `dot tool list` | Toolchains and their versions |
 | `dot tool install` | Install the configured toolchains |
@@ -187,8 +187,6 @@ file is stale. `dot help <command>` shows one command and its flags.
 | `dot tool set` | Pin a toolchain version |
 | `dot tool export` | Print the tool environment |
 | `dot tool new` | Create a project from a template |
-| `dot top measure` | Sample once and print the result *(planned)* |
-| `dot top report show` | Usage report *(planned)* |
 | `dot ui show` | The primitives on offer *(planned)* |
 | `dot ui select` | Interactive picker for scripts *(planned)* |
 | `dot ui run` | Run a command with progress *(planned)* |

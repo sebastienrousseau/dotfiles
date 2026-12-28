@@ -953,14 +953,38 @@
     {
      "spelling": "cli update",
      "effect": "write",
-     "summary": "Update dot and its plugins",
-     "built": false
+     "summary": "Update one installed plugin, or all of them",
+     "built": true,
+     "flags": [
+      {
+       "long": "yes",
+       "short": "y",
+       "summary": "Update (without it, only preview)"
+      },
+      {
+       "long": "dry-run",
+       "short": "n",
+       "summary": "Only preview (the default)"
+      }
+     ]
     },
     {
      "spelling": "cli remove",
      "effect": "write",
-     "summary": "Remove a plugin",
-     "built": false
+     "summary": "Remove a plugin dot installed",
+     "built": true,
+     "flags": [
+      {
+       "long": "yes",
+       "short": "y",
+       "summary": "Remove it (without it, only preview)"
+      },
+      {
+       "long": "dry-run",
+       "short": "n",
+       "summary": "Only preview (the default)"
+      }
+     ]
     },
     {
      "spelling": "cli verify",
@@ -1442,7 +1466,7 @@
     },
     {
      "name": "report",
-     "summary": "the weekly posture report",
+     "summary": "what the last week's checks recorded",
      "default": "show"
     }
    ],
@@ -1637,8 +1661,15 @@
     {
      "spelling": "doctor snapshot list",
      "effect": "read",
-     "summary": "Snapshots",
-     "built": false
+     "summary": "The snapshots taken so far",
+     "built": true,
+     "flags": [
+      {
+       "long": "json",
+       "summary": "Print the result as JSON with a versioned schema"
+      }
+     ],
+     "output": "doctor/snapshots.v1"
     },
     {
      "spelling": "doctor snapshot new",
@@ -1771,8 +1802,15 @@
     {
      "spelling": "doctor report show",
      "effect": "read",
-     "summary": "Weekly posture report",
-     "built": false
+     "summary": "What the checks recorded in the last seven days",
+     "built": true,
+     "flags": [
+      {
+       "long": "json",
+       "summary": "Print the result as JSON with a versioned schema"
+      }
+     ],
+     "output": "doctor/report.v1"
     }
    ],
    "aliases": [
@@ -2195,8 +2233,15 @@
     {
      "spelling": "secret status",
      "effect": "read",
-     "summary": "Provider, vault state and key counts",
-     "built": false
+     "summary": "Which provider holds the secrets, and what there is",
+     "built": true,
+     "flags": [
+      {
+       "long": "json",
+       "summary": "Print the result as JSON with a versioned schema"
+      }
+     ],
+     "output": "secret/status.v1"
     },
     {
      "spelling": "secret init",
@@ -2263,8 +2308,15 @@
     {
      "spelling": "secret key list",
      "effect": "read",
-     "summary": "Keys without their values",
-     "built": false
+     "summary": "SSH keys with their fingerprints, and the age key",
+     "built": true,
+     "flags": [
+      {
+       "long": "json",
+       "summary": "Print the result as JSON with a versioned schema"
+      }
+     ],
+     "output": "secret/keys.v1"
     },
     {
      "spelling": "secret key new",
@@ -2405,8 +2457,15 @@
     {
      "spelling": "security status",
      "effect": "read",
-     "summary": "Hardening summary",
-     "built": false
+     "summary": "Firewall, telemetry, DNS, lock, USB and disk encryption",
+     "built": true,
+     "flags": [
+      {
+       "long": "json",
+       "summary": "Print the result as JSON with a versioned schema"
+      }
+     ],
+     "output": "security/status.v1"
     },
     {
      "spelling": "security policy show",
@@ -2446,8 +2505,15 @@
     {
      "spelling": "security firewall show",
      "effect": "read",
-     "summary": "Current firewall setting",
-     "built": false
+     "summary": "Is the firewall on",
+     "built": true,
+     "flags": [
+      {
+       "long": "json",
+       "summary": "Print the result as JSON with a versioned schema"
+      }
+     ],
+     "output": "security/status.v1"
     },
     {
      "spelling": "security firewall apply",
@@ -2465,8 +2531,15 @@
     {
      "spelling": "security telemetry show",
      "effect": "read",
-     "summary": "Current telemetry setting",
-     "built": false
+     "summary": "Does the system send reports or analytics",
+     "built": true,
+     "flags": [
+      {
+       "long": "json",
+       "summary": "Print the result as JSON with a versioned schema"
+      }
+     ],
+     "output": "security/status.v1"
     },
     {
      "spelling": "security telemetry apply",
@@ -2484,8 +2557,15 @@
     {
      "spelling": "security dns show",
      "effect": "read",
-     "summary": "Current dns setting",
-     "built": false
+     "summary": "Is DNS encrypted",
+     "built": true,
+     "flags": [
+      {
+       "long": "json",
+       "summary": "Print the result as JSON with a versioned schema"
+      }
+     ],
+     "output": "security/status.v1"
     },
     {
      "spelling": "security dns apply",
@@ -2503,8 +2583,15 @@
     {
      "spelling": "security lock show",
      "effect": "read",
-     "summary": "Current lock setting",
-     "built": false
+     "summary": "Does the screen lock by itself",
+     "built": true,
+     "flags": [
+      {
+       "long": "json",
+       "summary": "Print the result as JSON with a versioned schema"
+      }
+     ],
+     "output": "security/status.v1"
     },
     {
      "spelling": "security lock apply",
@@ -2522,8 +2609,15 @@
     {
      "spelling": "security usb show",
      "effect": "read",
-     "summary": "Current usb setting",
-     "built": false
+     "summary": "Are removable media mounted by themselves",
+     "built": true,
+     "flags": [
+      {
+       "long": "json",
+       "summary": "Print the result as JSON with a versioned schema"
+      }
+     ],
+     "output": "security/status.v1"
     },
     {
      "spelling": "security usb apply",
@@ -2638,8 +2732,20 @@
     {
      "spelling": "session restore",
      "effect": "write",
-     "summary": "Restore saved sessions",
-     "built": false
+     "summary": "Start again the sessions that ended by themselves",
+     "built": true,
+     "flags": [
+      {
+       "long": "yes",
+       "short": "y",
+       "summary": "Start them without asking"
+      },
+      {
+       "long": "dry-run",
+       "short": "n",
+       "summary": "Only list them"
+      }
+     ]
     }
    ],
    "aliases": []
@@ -2665,8 +2771,15 @@
     {
      "spelling": "shell status",
      "effect": "read",
-     "summary": "Shell, startup time and cache state",
-     "built": false
+     "summary": "Login shell, last measured startup, init caches",
+     "built": true,
+     "flags": [
+      {
+       "long": "json",
+       "summary": "Print the result as JSON with a versioned schema"
+      }
+     ],
+     "output": "shell/status.v1"
     },
     {
      "spelling": "shell update",
@@ -2846,7 +2959,14 @@
      "spelling": "system show",
      "effect": "read",
      "summary": "Hardware and host details",
-     "built": false
+     "built": true,
+     "flags": [
+      {
+       "long": "json",
+       "summary": "Print the result as JSON with a versioned schema"
+      }
+     ],
+     "output": "system/host.v1"
     },
     {
      "spelling": "system schedule list",
@@ -2876,8 +2996,15 @@
     {
      "spelling": "system settings show",
      "effect": "read",
-     "summary": "Current OS settings",
-     "built": false
+     "summary": "The managed OS settings as they are now",
+     "built": true,
+     "flags": [
+      {
+       "long": "json",
+       "summary": "Print the result as JSON with a versioned schema"
+      }
+     ],
+     "output": "system/settings.v1"
     },
     {
      "spelling": "system settings apply",
@@ -2996,8 +3123,15 @@
     {
      "spelling": "theme font list",
      "effect": "read",
-     "summary": "Installed terminal fonts",
-     "built": false
+     "summary": "Installed terminal fonts, and the one configured",
+     "built": true,
+     "flags": [
+      {
+       "long": "json",
+       "summary": "Print the result as JSON with a versioned schema"
+      }
+     ],
+     "output": "theme/fonts.v1"
     },
     {
      "spelling": "theme font install",
@@ -3162,27 +3296,8 @@
    "group": "sessions",
    "summary": "what the machine and its agents are doing",
    "default": "tui",
-   "objects": [
-    {
-     "name": "report",
-     "summary": "usage by model, agent or project",
-     "default": "show"
-    }
-   ],
-   "commands": [
-    {
-     "spelling": "top measure",
-     "effect": "read",
-     "summary": "Sample once and print the result",
-     "built": false
-    },
-    {
-     "spelling": "top report show",
-     "effect": "read",
-     "summary": "Usage report",
-     "built": false
-    }
-   ],
+   "objects": [],
+   "commands": [],
    "aliases": [
     {
      "name": "intelligence",

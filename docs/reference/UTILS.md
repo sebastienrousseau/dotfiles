@@ -94,6 +94,8 @@ Plugins, updates, completions.
 | `dot cli list` | Installed plugins | `dot registry installed` |
 | `dot cli show` | One plugin in detail | `dot registry info` |
 | `dot cli install` | Install a plugin | `dot registry install` |
+| `dot cli update` | Update one installed plugin, or all of them |  |
+| `dot cli remove` | Remove a plugin dot installed |  |
 | `dot cli verify` | Check installed plugins against what was published |  |
 | `dot cli new` | Create a plugin that runs, in a checkout |  |
 | `dot cli completion show` | Print a completion script | `dot completion` |
@@ -142,11 +144,13 @@ Health, repair, backup and rollback.
 | `dot doctor rollback` | Put back the files the last apply changed | `dot rollback` |
 | `dot doctor score show` | The setup score | `dot scorecard` |
 | `dot doctor snapshot new` | Take a snapshot | `dot snapshot` |
+| `dot doctor snapshot list` | The snapshots taken so far |  |
 | `dot doctor perf show` | Startup timings | `dot perf` |
 | `dot doctor perf measure` | Benchmark startup | `dot benchmark` |
 | `dot doctor drift show` | Drift from the source | `dot drift` |
 | `dot doctor conflict list` | Conflicting files | `dot conflicts` |
 | `dot doctor metric list` | Recorded metrics | `dot metrics` |
+| `dot doctor report show` | What the checks recorded in the last seven days |  |
 
 ### dot fleet
 
@@ -182,6 +186,7 @@ Secrets, keys and SSH certificates.
 
 | Command | Description | Was |
 |---------|-------------|-----|
+| `dot secret status` | Which provider holds the secrets, and what there is |  |
 | `dot secret init` | Set up the secret provider | `dot secrets-init` |
 | `dot secret edit` | Edit the encrypted secrets file | `dot secrets`, `dot secrets edit` |
 | `dot secret new` | Create the secrets file | `dot secrets-create` |
@@ -190,6 +195,7 @@ Secrets, keys and SSH certificates.
 | `dot secret set` | Store one secret | `dot secrets set` |
 | `dot secret export` | Print secrets as environment | `dot secrets load` |
 | `dot secret check` | Audit secret hygiene | `dot secret-audit` |
+| `dot secret key list` | SSH keys with their fingerprints, and the age key |  |
 | `dot secret key new` | Encrypt an SSH key with age | `dot ssh-key` |
 | `dot secret cert list` | Certificates and expiry | `dot ssh-cert status` |
 | `dot secret cert new` | Issue a short-lived SSH certificate | `dot ssh-cert`, `dot ssh-cert issue` |
@@ -202,9 +208,15 @@ OS hardening.
 
 | Command | Description | Was |
 |---------|-------------|-----|
+| `dot security status` | Firewall, telemetry, DNS, lock, USB and disk encryption |  |
 | `dot security policy show` | The security policy | `dot policy` |
 | `dot security disk show` | Disk encryption state | `dot encrypt-check` |
 | `dot security score show` | The security score | `dot security-score` |
+| `dot security firewall show` | Is the firewall on |  |
+| `dot security telemetry show` | Does the system send reports or analytics |  |
+| `dot security dns show` | Is DNS encrypted |  |
+| `dot security lock show` | Does the screen lock by itself |  |
+| `dot security usb show` | Are removable media mounted by themselves |  |
 | `dot security firewall apply` | Harden the firewall setting | `dot firewall` |
 | `dot security telemetry apply` | Harden the telemetry setting | `dot telemetry` |
 | `dot security dns apply` | Harden the dns setting | `dot dns-doh` |
@@ -222,6 +234,7 @@ Named terminals that outlive the shell, on herdr-core, else tmux.
 | `dot session new` | Start a named session |  |
 | `dot session open` | Attach to a session |  |
 | `dot session stop` | End a session |  |
+| `dot session restore` | Start again the sessions that ended by themselves |  |
 
 ### dot shell
 
@@ -229,6 +242,7 @@ Aliases, history, startup caches.
 
 | Command | Description | Was |
 |---------|-------------|-----|
+| `dot shell status` | Login shell, last measured startup, init caches |  |
 | `dot shell update` | Regenerate the startup caches | `dot cache-refresh` |
 | `dot shell clean` | Clear the startup caches | `dot clean-cache` |
 | `dot shell history list` | Recent history | `dot history` |
@@ -247,9 +261,11 @@ Updates, cleanup, scheduled maintenance.
 | `dot system status` | OS, disk, schedule and last run |  |
 | `dot system update` | Update everything, asking first | `dot upgrade` |
 | `dot system clean` | Reclaim space, asking first: prune the Go, pip and uv build caches; --logs rotates the logs; --yes skips the question | `dot log-rotate` (now `--logs`) |
+| `dot system show` | Hardware and host details |  |
 | `dot system schedule list` | Scheduled jobs |  |
 | `dot system schedule set` | Set the maintenance schedule |  |
 | `dot system schedule run` | Run scheduled maintenance now |  |
+| `dot system settings show` | The managed OS settings as they are now |  |
 | `dot system settings apply` | Apply the managed OS settings | `dot tune` |
 | `dot system icloud status` | Which home folders link to iCloud Drive, and why not |  |
 | `dot system icloud apply` | Link every home folder that is safe to link now |  |
@@ -264,6 +280,7 @@ One palette for every app.
 | `dot theme list` | Available themes |  |
 | `dot theme set` | Switch theme everywhere |  |
 | `dot theme wallpaper set` | Set the wallpaper and derive a palette | `dot wallpaper` |
+| `dot theme font list` | Installed terminal fonts, and the one configured |  |
 | `dot theme font install` | Install the configured fonts | `dot fonts` |
 
 Themes are auto-generated from wallpapers — `themes.toml` is not hand-edited. See [Theming Guide](../guides/THEMING.md) for the K-Means CIELAB extraction model and Apple-compatible dynamic HEIC support.

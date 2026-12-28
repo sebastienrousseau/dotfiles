@@ -22,16 +22,16 @@ fleet zz --x	7
 mcp	4
 mcpq	5
 mcp zz --x	7
-secret	9
+secret	10
 secretq	5
 secret zz --x	6
-security	9
+security	10
 securityq	5
 security zz --x	6
 session	10
 sessionq	5
 session zz --x	6
-shell	12
+shell	13
 shellq	5
 shell zz --x	8
 system	5
@@ -43,9 +43,9 @@ theme zz --x	7
 tool	5
 toolq	5
 tool zz --x	9
-top	4
+top	3
 topq	5
-top zz --x	7
+top zz --x	5
 ui	9
 uiq	5
 ui zz --x	6
@@ -106,7 +106,7 @@ config profile zz --x	10
 doctor score	19
 doctor scoreq	9
 doctor score zz --x	10
-doctor snapshot	18
+doctor snapshot	19
 doctor snapshotq	9
 doctor snapshot zz --x	10
 doctor perf	22
@@ -121,7 +121,7 @@ doctor conflict zz --x	10
 doctor metric	19
 doctor metricq	9
 doctor metric zz --x	10
-doctor report	18
+doctor report	19
 doctor reportq	9
 doctor report zz --x	10
 fleet drift	15
@@ -139,7 +139,7 @@ fleet policy zz --x	8
 fleet posture	15
 fleet postureq	7
 fleet posture zz --x	8
-secret key	14
+secret key	15
 secret keyq	6
 secret key zz --x	8
 secret cert	15
@@ -154,19 +154,19 @@ security policy zz --x	8
 security disk	15
 security diskq	6
 security disk zz --x	8
-security firewall	14
+security firewall	15
 security firewallq	6
 security firewall zz --x	8
-security telemetry	14
+security telemetry	15
 security telemetryq	6
 security telemetry zz --x	8
-security dns	14
+security dns	15
 security dnsq	6
 security dns zz --x	8
-security lock	14
+security lock	15
 security lockq	6
 security lock zz --x	8
-security usb	14
+security usb	15
 security usbq	6
 security usb zz --x	8
 security score	15
@@ -181,7 +181,7 @@ shell alias zz --x	10
 system schedule	19
 system scheduleq	9
 system schedule zz --x	10
-system settings	18
+system settings	19
 system settingsq	9
 system settings zz --x	10
 system icloud	19
@@ -190,12 +190,9 @@ system icloud zz --x	10
 theme wallpaper	13
 theme wallpaperq	7
 theme wallpaper zz --x	8
-theme font	14
+theme font	15
 theme fontq	7
 theme font zz --x	8
-top report	14
-top reportq	7
-top report zz --x	8
 ui table	14
 ui tableq	6
 ui table zz --x	8
@@ -661,9 +658,9 @@ system update zz --x	10
 system clean	10
 system cleanq	9
 system clean zz --x	12
-system show	10
+system show	9
 system showq	9
-system show zz --x	11
+system show zz --x	10
 system schedule list	11
 system schedule listq	10
 system schedule list zz --x	12
@@ -724,12 +721,6 @@ tool export zz --x	10
 tool new	9
 tool newq	9
 tool new zz --x	10
-top measure	8
-top measureq	7
-top measure zz --x	9
-top report show	9
-top report showq	8
-top report show zz --x	10
 ui show	7
 ui showq	6
 ui show zz --x	8
