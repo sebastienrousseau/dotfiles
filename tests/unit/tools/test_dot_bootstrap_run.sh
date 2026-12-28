@@ -50,6 +50,7 @@ case " $* " in
   *" clone "*) mkdir -p "${@: -1}" ;;
   *" for-each-ref "*) exec "$REAL_GIT" -C "$TAGS" "${@:3}" ;;
   *" verify-tag "*) for a in "$@"; do case "$a" in gpg.ssh.allowedSignersFile=*) cp "${a#*=}" "$CASE/signers" ;; esac; done ;;
+  *" cat-file tag "*) printf "object x\ntag %s\n\nmessage\n" "${@: -1}" ;;
 esac
 exit 0'
 }
@@ -110,6 +111,7 @@ refused() {
   *\" clone \"*) mkdir -p \"\${@: -1}\" ;;
   *\" $2 \"*) $3 ;;
   *\" for-each-ref \"*) echo v0.10.0 ;;
+  *\" cat-file tag \"*) echo tag v0.10.0 ;;
 esac"
   run_bootstrap
   assert_equals "1" "$RC" "$1: the bootstrap fails"

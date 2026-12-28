@@ -174,7 +174,7 @@ When you push a commit to main, each host pulls independently:
 dot config update
 ```
 
-`dot config update` runs `chezmoi update --force`: it pulls the source in `~/.dotfiles` and applies it, overwriting local edits to managed files without asking (set `DOTFILES_INTERACTIVE_APPLY=1` to be asked). `dot update` is a different command: it updates the whole system (packages and tools), asking first.
+`dot config update` pulls the source in `~/.dotfiles`, [checks who signed it](../../security/UPDATE_VERIFICATION.md) and applies it, overwriting local edits to managed files without asking (set `DOTFILES_INTERACTIVE_APPLY=1` to be asked). `dot update` is a different command: it updates the whole system (packages and tools), asking first.
 
 To update every host from one machine over SSH, list them in `~/.config/dotfiles/fleet.toml`:
 

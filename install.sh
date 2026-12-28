@@ -357,16 +357,28 @@ sebastienrousseau@users.noreply.github.com namespaces="git" ssh-ed25519 AAAAC3Nz
 sebastienrousseau@users.noreply.github.com namespaces="git" ecdsa-sha2-nistp256 AAAAE2VjZHNhLXNoYTItbmlzdHAyNTYAAAAIbmlzdHAyNTYAAABBBPreWyAFLkagDnH3b494TeKWSaFWAhpZEvF5QZKxBZygMT1vbfbfLf4HPRwnmAp0lODna8RLaO7uG5D0c885V6M= sebastienrousseau@users.noreply.github.com
 sebastienrousseau@users.noreply.github.com namespaces="git" ecdsa-sha2-nistp256 AAAAE2VjZHNhLXNoYTItbmlzdHAyNTYAAAAIbmlzdHAyNTYAAABBBNgIce/UP/A2RFoKtywReEHblXrq5/KAwQJcwQKXwzRROkp7BxQcAw1BvsMef+vtKzKR6843aHpwQBkuevgGQjk= sebastienrousseau@users.noreply.github.com'
 
-# verify_release_tag <repo_dir> <tag> [allowed_signers]: <tag> has a good signature
-# from an allowed signer (default: embedded) and HEAD is exactly its commit.
-verify_release_tag() {
-  local dir="$1" tag="$2" signers_text="${3:-$DOTFILES_ALLOWED_SIGNERS}"
-  local signers rc=0 head want
+# signed_by_maintainer <repo_dir> <tag|commit> <name> [allowed_signers]: it has a
+# good SSH signature from an allowed signer (default: embedded). An OpenPGP one
+# never counts: git would accept any key of the user's own keyring. A tag must
+# also call itself <name>, so an old release cannot stand in for a new one.
+# Updates use this too (lib/dot/source-verify.sh).
+signed_by_maintainer() {
+  local dir="$1" kind="$2" name="$3" signers_text="${4:-$DOTFILES_ALLOWED_SIGNERS}" signers rc=0
   signers="$(umask 077 && mktemp)"
   printf '%s\n' "$signers_text" >"$signers"
-  (cd "$dir" && git -c gpg.ssh.allowedSignersFile="$signers" verify-tag "$tag") >/dev/null 2>&1 || rc=1
+  (cd "$dir" && git -c gpg.ssh.allowedSignersFile="$signers" -c gpg.ssh.program=ssh-keygen \
+    -c gpg.program=false -c gpg.openpgp.program=false -c gpg.x509.program=false \
+    "verify-$kind" "$name") >/dev/null 2>&1 || rc=1
   rm -f "$signers"
-  [[ $rc -eq 0 ]] || return 1
+  [[ $rc -eq 0 && "$kind" == tag ]] || return "$rc"
+  [[ "$(cd "$dir" && git cat-file tag "$name" | sed -n '1,/^$/s/^tag //p')" == "$name" ]]
+}
+
+# verify_release_tag <repo_dir> <tag> [allowed_signers]: signed_by_maintainer
+# accepts <tag>, and HEAD is exactly its commit.
+verify_release_tag() {
+  local dir="$1" tag="$2" head want
+  signed_by_maintainer "$dir" tag "$tag" "${3:-$DOTFILES_ALLOWED_SIGNERS}" || return 1
   head="$(cd "$dir" && git rev-parse HEAD)" || return 1
   want="$(cd "$dir" && git rev-parse "$tag^{commit}")" || return 1
   [[ -n "$head" && "$head" == "$want" ]]

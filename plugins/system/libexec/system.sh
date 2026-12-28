@@ -22,6 +22,8 @@ source "$SCRIPT_DIR/system/upgrade.sh"
 source "$SCRIPT_DIR/system/clean.sh"
 # shellcheck source=../../../lib/dot/log.sh
 source "${DOT_SDK:-$SCRIPT_DIR/../../../lib/dot}/log.sh"
+# shellcheck source=../../../lib/dot/source-verify.sh
+source "${DOT_SDK:-$SCRIPT_DIR/../../../lib/dot}/source-verify.sh"
 # shellcheck source=system/mise-source.sh
 source "$SCRIPT_DIR/system/mise-source.sh"
 
@@ -60,7 +62,7 @@ _upgrade_failure_tail() {
   ui_err "$1" "log tail:"
   tail -n 15 "$2" | sed 's/^/    /'
   if grep -q 'has changed since chezmoi last wrote it' "$2"; then
-    ui_info "Hint" "a managed file was edited locally — run 'chezmoi apply' to choose per file, or 'chezmoi update --force' to overwrite"
+    ui_info "Hint" "a managed file was edited locally — run 'chezmoi apply' to choose per file, or 'dot config update' to overwrite"
   fi
 }
 
@@ -80,43 +82,42 @@ _upgrade_dotfiles_mise() {
 
 # _upgrade_dotfiles: the Dotfiles phase of cmd_upgrade. A mise-installed
 # source moves its pin (_upgrade_dotfiles_mise). A checkout pulls and applies
-# with chezmoi update, unless it is in a state a pull would break or
-# rewrite: those return EX_TEMPFAIL (75) with the reason as the last line.
+# only what an accepted signer signed (lib/dot/source-verify.sh), unless it is
+# in a state a pull would break or rewrite: those return EX_TEMPFAIL (75) with
+# the reason as the last line. A source without git is chezmoi's to update.
 _upgrade_dotfiles() {
-  local update_source branch
+  local update_source
   update_source="$(chezmoi source-path 2>/dev/null)" || update_source=""
   if dot_source_is_mise "$update_source"; then
     _upgrade_dotfiles_mise
     return
   fi
-  if [[ -d "$update_source" ]] && git -C "$update_source" rev-parse --is-inside-work-tree >/dev/null 2>&1; then
-    branch="$(git -C "$update_source" symbolic-ref --quiet --short HEAD)" || {
-      printf 'Dotfiles checkout is detached; switch to a tracked branch before upgrading.\n' >&2
-      return 1
-    }
-    if ! git -C "$update_source" rev-parse --verify '@{upstream}' >/dev/null 2>&1; then
-      printf 'Dotfiles branch %s has no upstream. Push it with -u or explicitly select a tracked branch; no files were changed.\n' "$branch" >&2
-      return 1
-    fi
-    # A dirty checkout is a working state, not a fault: editing the
-    # dotfiles is what a dotfiles repo is for. Decline the pull (a
-    # rebase over local edits is not something to do unasked) and let
-    # the other phases run, with the reason on the step line.
-    if [[ -n "$(git -C "$update_source" status --porcelain)" ]]; then
-      printf 'uncommitted changes; commit or stash them, then rerun\n' >&2
-      return "${EX_TEMPFAIL:-75}"
-    fi
-    # Commits not yet on the upstream are work too. chezmoi update pulls
-    # with --rebase, which rewrites them unasked (a merge commit comes back
-    # flattened). Decline the same way.
-    local ahead
-    ahead="$(git -C "$update_source" rev-list --count '@{upstream}..HEAD' 2>/dev/null)" || ahead=0
-    if [[ "$ahead" -gt 0 ]]; then
-      printf '%s has %s commit(s) not on its upstream; push them or rebase by hand, then rerun\n' "$branch" "$ahead" >&2
-      return "${EX_TEMPFAIL:-75}"
-    fi
+  if ! dot_source_is_checkout "$update_source"; then
+    chezmoi update --no-tty
+    return
   fi
-  chezmoi update --no-tty
+  _upgrade_checkout_is_clean "$update_source" || return $?
+  dot_source_update "$update_source" || return $?
+  chezmoi apply --no-tty
+}
+
+# _upgrade_checkout_is_clean <source>: succeed when nothing local is in the
+# way. A dirty checkout is a working state, not a fault: editing the dotfiles
+# is what a dotfiles repo is for. Decline the pull (a rebase over local edits is
+# not something to do unasked) and let the other phases run, with the reason on
+# the step line. Commits not yet on the upstream are work too, and the rebase
+# would rewrite them (a merge commit comes back flattened).
+_upgrade_checkout_is_clean() {
+  local ahead
+  if [[ -n "$(git -C "$1" status --porcelain)" ]]; then
+    printf 'uncommitted changes; commit or stash them, then rerun\n' >&2
+    return "${EX_TEMPFAIL:-75}"
+  fi
+  ahead="$(git -C "$1" rev-list --count '@{upstream}..HEAD' 2>/dev/null)" || ahead=0
+  [[ "$ahead" -gt 0 ]] || return 0
+  printf '%s has %s commit(s) not on its upstream; push them or rebase by hand, then rerun\n' \
+    "$(git -C "$1" symbolic-ref --quiet --short HEAD)" "$ahead" >&2
+  return "${EX_TEMPFAIL:-75}"
 }
 
 cmd_upgrade() {

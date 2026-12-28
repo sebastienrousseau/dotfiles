@@ -179,6 +179,13 @@ Generated reference for the shell SDK (`lib/dot/`), CLI JSON schemas (`schemas/c
 | `dot_command_summary` | dot\_command\_summary CMD: the command table's summary for CMD: the plugin's |
 | `dot_ui_command_banner` | — |
 
+### `lib/dot/source-verify.sh`
+
+| Function | Summary |
+| --- | --- |
+| `dot_source_is_checkout` | dot\_source\_is\_checkout `<path>`: succeed when `<path>` lies in a git checkout, one |
+| `dot_source_update` | dot\_source\_update `<dir>`: update the checkout `<dir>` lies in. 0 when it is up |
+
 ### `lib/dot/theme-browsers.sh`
 
 | Function | Summary |

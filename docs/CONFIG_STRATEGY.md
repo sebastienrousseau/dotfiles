@@ -100,7 +100,7 @@ chezmoi init https://github.com/<user>/dotfiles.git
 chezmoi apply
 
 # On existing machine
-chezmoi update
+dot config update
 ```
 
 ## Anti-Patterns to Avoid
@@ -121,6 +121,6 @@ chezmoi update
 
 ## Maintenance Schedule
 
-- **Weekly:** `chezmoi update` to sync remote changes
+- **Weekly:** `dot config update` to sync remote changes
 - **Monthly:** Review `chezmoi unmanaged` for new configs to add
 - **Quarterly:** Audit `.chezmoiignore` patterns

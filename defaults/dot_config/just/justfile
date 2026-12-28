@@ -63,7 +63,7 @@ dots-apply:
 
 # Update dotfiles from source
 dots-update:
-    chezmoi update
+    dot config update
 
 # Check dotfiles diff
 dots-diff:

@@ -24,6 +24,18 @@ cat >"$WORK/bin/mise" <<'STUB'
 echo "mise $*" >>"$CALLS"
 [[ "$1" == where && -n "${WHERE_RC:-}" ]] && exit "$WHERE_RC"
 [[ "$1" == where ]] && printf '%s\n' "$INSTALLS/$WHERE_VERSION"
+[[ "$1" == latest ]] && printf '%s\n' "${LATEST-$WHERE_VERSION}"
+if [[ "$1" == lock ]]; then
+  { # what mise records; the provenance only of a release that is attested
+    printf '[tools."github:o/r"."platforms.x"]\nchecksum = "sha256:0a"\n'
+    printf 'url = "https://github.com/o/r/releases/download/v%s/dot-%s.tar.gz"\n' "$WHERE_VERSION" "$WHERE_VERSION"
+    [[ -n "${UNATTESTED:-}" ]] || printf 'provenance = "github-attestations"\n'
+  } >"$MISE_CONFIG_DIR/mise.lock"
+fi
+if [[ "$1" == install ]]; then
+  echo "locked=$MISE_LOCKED $(grep checksum "$MISE_CONFIG_DIR/mise.lock")" >>"$CALLS"
+  exit "${INSTALL_RC:-0}"
+fi
 exit "${MISE_RC:-0}"
 STUB
 cat >"$WORK/bin/chezmoi" <<'STUB'
@@ -53,11 +65,29 @@ config_source() { sed -n 's/^sourceDir = "\(.*\)"$/\1/p' "$CONFIG"; }
 
 test_start "a_mise_source_moves_its_pin_and_applies"
 assert_equals "0" "$(phase)" "the phase succeeds"
-assert_equals "mise use -g --pin github:sebastienrousseau/dotfiles[asset_pattern=dot-*.tar.gz,minimum_release_age=0s]@latest
+assert_equals "mise latest github:sebastienrousseau/dotfiles[asset_pattern=dot-*.tar.gz,minimum_release_age=0s]
+mise lock --global --platform $(source "$REPO_ROOT/lib/dot/verified-download.sh" && _dot_mise_platform)
+mise install
+locked=1 checksum = \"sha256:0a\"
+mise use -g --pin github:sebastienrousseau/dotfiles[asset_pattern=dot-*.tar.gz,minimum_release_age=0s]@0.2.568
 mise where github:sebastienrousseau/dotfiles
-chezmoi apply --no-tty" "$(cat "$WORK/calls")" "pin the newest release, find it, apply; no git"
+chezmoi apply --no-tty" "$(cat "$WORK/calls")" "install the newest release from the file its attestation names, pin it, find it, apply; no git"
 assert_equals "$INSTALLS/0.2.568" "$(config_source)" "chezmoi's sourceDir follows the new install"
 assert_contains 'email = "me@example.invalid"' "$(cat "$CONFIG")" "the rest of the chezmoi config is kept"
+
+test_start "a_release_that_is_not_attested_is_not_installed"
+printf 'sourceDir = "%s"\n' "$INSTALLS/0.2.567" >"$CONFIG"
+for bad in UNATTESTED=1 INSTALL_RC=1 LATEST=0.2.569; do
+  assert_equals "1" "$(phase "$bad")" "$bad: the phase fails"
+  assert_not_contains "mise use" "$(cat "$WORK/calls")" "$bad: the pin stays"
+  assert_not_contains "chezmoi apply" "$(cat "$WORK/calls")" "$bad: nothing is applied"
+  assert_equals "$INSTALLS/0.2.567" "$(config_source)" "$bad: sourceDir is left alone"
+  assert_contains "no valid GitHub build attestation" "$(cat "$WORK/out")" "$bad: and it says why"
+done
+assert_equals "1" "$(phase LATEST=)" "nor when mise cannot name one"
+assert_contains "could not name the newest release" "$(cat "$WORK/out")" "which it says"
+assert_equals "0" "$(phase UNATTESTED=1 DOTFILES_INSECURE=1)" "DOTFILES_INSECURE=1 goes on"
+assert_contains "WARNING: DOTFILES_INSECURE=1" "$(cat "$WORK/out")" "with a warning"
 
 test_start "a_release_without_a_chezmoi_source_is_not_applied"
 printf 'sourceDir = "%s"\n' "$INSTALLS/0.2.567" >"$CONFIG"

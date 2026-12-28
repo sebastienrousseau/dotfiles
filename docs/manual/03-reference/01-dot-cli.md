@@ -108,7 +108,8 @@ Every question is asked before anything runs:
    ask, it names those casks and upgrades everything else.
 
 Then it runs, as tracked steps: the Nix flake update and garbage collection
-(when a flake is present), `chezmoi update` (pull and apply the dotfiles),
+(when a flake is present), the dotfiles (pull, [check who signed
+them](../../security/UPDATE_VERIFICATION.md), apply),
 `mise install` and `mise upgrade` (plus `mise self-update` for a mise that
 `dot` installed), the Neovim plugin sync, and the system-package upgrade you
 agreed to. A step that cannot run is shown as skipped with the reason.
@@ -121,7 +122,7 @@ floated: they are exact pins (`npm:` in mise's conf.d, `[rust_tools]`).
 
 ### `dot config update`
 
-Pull the source and apply the dotfiles only, without the tool and package steps of `dot system update`.
+Pull the source, [check who signed it](../../security/UPDATE_VERIFICATION.md) and apply the dotfiles only, without the tool and package steps of `dot system update`.
 
 ### `dot config save`
 
