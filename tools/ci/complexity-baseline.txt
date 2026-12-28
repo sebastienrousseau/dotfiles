@@ -7,7 +7,6 @@
   12   19   21.7   83    94 .devcontainer/install-lite.sh::<top>
   32   27   57.7  154   218 benches/dot_command_bench.sh::<top>
   26   32   45.4   82    82 benches/test_help_gates_wall_clock.sh::<top>
-  20   24   31.1   39     0 bin/dot::_resolve_source_dir
   19   19    4.2   94    94 defaults/.chezmoitemplates/aliases/ai/ai.aliases.sh::<top>
   19   27   29.6   53     0 defaults/.chezmoitemplates/aliases/cd/cd-core.aliases.sh::cd_with_history
   16   15    4.0   22    22 defaults/.chezmoitemplates/aliases/cd/cd-shortcuts.aliases.sh::<top>
@@ -43,9 +42,6 @@
   18   17   21.1  141   141 defaults/dot_local/bin/executable_tour::<top>
   17   19   19.9   36     0 install/lib/installers.sh::archive_paths_are_safe
   21   22   36.0   59    80 install/provision/run_onchange_50-install-fonts.sh::<top>
-  17   21   34.7   36     0 lib/dot/sdk.sh::resolve_source_dir
-  12   11   35.2   53     0 lib/dot/verified-download.sh::download_verified_asset
-   9    8   32.9   46     0 lib/dot/verified-download.sh::download_verified_script
   18   21   42.8  161     0 plugins/agent/libexec/agents.sh::cmd_agents
   31   16   15.3   25     0 plugins/ai/libexec/ai/ai-commands.sh::_ai_invoke_provider
   11   10   33.7   42     0 plugins/cli/libexec/registry.sh::_registry_install
