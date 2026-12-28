@@ -9,10 +9,9 @@ REPO_ROOT="${REPO_ROOT:-$(cd "$SCRIPT_DIR/../../.." && pwd)}"
 source "$SCRIPT_DIR/../../framework/assertions.sh"
 
 DOT_CLI="$REPO_ROOT/bin/dot"
-STATE_ROOT="/tmp/dotfiles-agent-log-test-$$"
+STATE_ROOT="$(mktemp -d /tmp/dotfiles-agent-log-test.XXXXXX)"
 RUN_STATE_DIR="$STATE_ROOT/run"
 REPLAY_STATE_DIR="$STATE_ROOT/replay"
-rm -rf "$STATE_ROOT"
 mkdir -p "$RUN_STATE_DIR" "$REPLAY_STATE_DIR"
 trap 'rm -rf "$STATE_ROOT"' EXIT
 

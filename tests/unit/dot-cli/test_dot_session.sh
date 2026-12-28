@@ -13,7 +13,9 @@ REPO_ROOT="${REPO_ROOT:-$(cd "$SCRIPT_DIR/../../.." && pwd)}"
 source "$SCRIPT_DIR/../../framework/assertions.sh"
 
 WORK="$(mktemp -d /tmp/dot-ses.XXXXXX)"
-SOCK="dot-ses-$$"
+# From the directory's name: in a PID namespace of its own (the mutation run)
+# two of these tests have the same $$, and one ended the other's server.
+SOCK="dot-ses-${WORK##*.}"
 trap 'tmux -L "$SOCK" kill-server 2>/dev/null; rm -rf "$WORK"' EXIT
 mkdir -p "$WORK/bin" "$WORK/home"
 cat >"$WORK/bin/herdr-core" <<'EOF2'
