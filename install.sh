@@ -124,7 +124,9 @@ chezmoi_checksums_agree() {
 }
 
 # Succeed in a devcontainer, Codespace or Docker container. $1: a fixture root.
+# DOTFILES_CONTAINER=0 says it is none: a container that is somebody's machine.
 detect_container_env() {
+  [[ "${DOTFILES_CONTAINER:-}" != 0 ]] || return 1
   [[ -f "${1:-}/.dockerenv" || -n "${CODESPACES:-}" || -n "${REMOTE_CONTAINERS:-}" ]]
 }
 

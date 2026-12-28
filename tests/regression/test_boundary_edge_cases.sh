@@ -151,6 +151,10 @@ assert_file_contains "$REPO_ROOT/defaults/.chezmoitemplates/aliases/default/defa
 test_start "edge_clipboard_unification_wsl"
 assert_file_contains "$REPO_ROOT/defaults/.chezmoitemplates/aliases/default/default.aliases.sh" "clip.exe" "clipboard must support WSL"
 
+# ═══════════════════════════════════════════════════════════════
+# 7. DEVCONTAINER / MINIMAL PROFILE
+# ═══════════════════════════════════════════════════════════════
+
 test_start "edge_devcontainer_detection"
 assert_file_contains "$REPO_ROOT/install.sh" "CODESPACES" "installer must detect container environments"
 

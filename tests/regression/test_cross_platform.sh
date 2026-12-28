@@ -70,7 +70,7 @@ _xp_container_rc() {
   (
     local root="$1" kv
     shift
-    unset CODESPACES REMOTE_CONTAINERS
+    unset CODESPACES REMOTE_CONTAINERS DOTFILES_CONTAINER
     for kv in "$@"; do export "${kv?}"; done
     source "$REPO_ROOT/install.sh"
     set +e
@@ -475,6 +475,9 @@ assert_equals "0" "$(_xp_container_rc "$root_empty" CODESPACES=true)" "installer
 
 test_start "platform_devcontainer_remote_containers"
 assert_equals "0" "$(_xp_container_rc "$root_empty" REMOTE_CONTAINERS=true)" "installer detects VS Code dev containers"
+
+test_start "platform_container_that_is_a_machine"
+assert_equals "1" "$(_xp_container_rc "$root_docker" CODESPACES=true DOTFILES_CONTAINER=0)" "DOTFILES_CONTAINER=0 says it is no container"
 
 test_start "platform_devcontainer_dockerenv"
 assert_equals "0" "$(_xp_container_rc "$root_docker")" "installer detects Docker from /.dockerenv"

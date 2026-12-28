@@ -121,11 +121,11 @@ assert_file_not_exists "$PROV_CASE/home/provisioned" "DOTFILES_MINIMAL=1 does no
 
 test_start "container_minimal_profile_skips_provisioning"
 prov_case prov-container
-CODESPACES=1 run_install "$PROV_CASE"
+DOTFILES_CONTAINER='' CODESPACES=1 run_install "$PROV_CASE"
 assert_equals "0" "$?" "install.sh succeeds"
 assert_false 'grep -q "install.sh\" --provision" "$PROV_CASE/out"' "a container is not offered the provisioning hint"
 prov_case prov-container2
-CODESPACES=1 run_install "$PROV_CASE" --provision
+DOTFILES_CONTAINER='' CODESPACES=1 run_install "$PROV_CASE" --provision
 assert_file_not_exists "$PROV_CASE/home/provisioned" "a container does not provision"
 
 test_summary

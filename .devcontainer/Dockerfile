@@ -37,22 +37,6 @@ COPY tools/ci/install-chezmoi-verified.sh /tmp/install-chezmoi-verified.sh
 RUN bash /tmp/install-chezmoi-verified.sh "${CHEZMOI_VERSION}" /usr/local/bin \
     && rm -f /tmp/install-chezmoi-verified.sh
 
-# Install starship prompt — pinned release tarball with SHA256
-# verification, the same release and hashes as STARSHIP_TAG and
-# STARSHIP_SHA256_* in defaults/dot_config/dotfiles/versions.env.
-# Source: https://github.com/starship/starship/releases/download/v1.24.2/starship-x86_64-unknown-linux-musl.tar.gz.sha256
-ARG STARSHIP_VERSION=1.24.2
-ARG STARSHIP_SHA256_X86_64=00ff3c1f8ffb59b5c15d4b44c076bcca04d92cf0055c86b916248c14f3ae714a
-ARG STARSHIP_SHA256_AARCH64=56b9ff412bbf374d29b99e5ac09a849124cb37a0a13121e8470df32de53c1ea6
-RUN set -eu \
-    && case "$(uname -m)" in aarch64) sum="$STARSHIP_SHA256_AARCH64" ;; *) sum="$STARSHIP_SHA256_X86_64" ;; esac \
-    && url="https://github.com/starship/starship/releases/download/v${STARSHIP_VERSION}/starship-$(uname -m)-unknown-linux-musl.tar.gz" \
-    && curl -fsSL "$url" -o /tmp/starship.tar.gz \
-    && echo "$sum  /tmp/starship.tar.gz" | sha256sum -c - \
-    && tar -xzf /tmp/starship.tar.gz -C /tmp starship \
-    && install -m 0755 /tmp/starship /usr/local/bin/starship \
-    && rm -f /tmp/starship /tmp/starship.tar.gz
-
 # Install eza (modern ls). apt's signed-by trusts every primary key in the
 # keyring, so it must hold exactly the pinned one. Fingerprint read from
 # https://raw.githubusercontent.com/eza-community/eza/main/deb.asc on
@@ -70,42 +54,25 @@ RUN set -eu \
     && apt-get update -qq && apt-get install -y --no-install-recommends eza \
     && rm -rf /var/lib/apt/lists/* /tmp/eza.asc
 
-# Install zoxide — pinned release tarball with SHA256 verification.
-# The previous `curl … | sh` pattern fetched a moving `main`-branch
-# install.sh and ran it without any integrity check, which Scorecard
-# flags as `downloadThenRun not pinned by hash`. Refresh recipe:
-#   curl -fsSL https://api.github.com/repos/ajeetdsouza/zoxide/releases/latest \
-#     | jq -r .tag_name
-#   curl -fsSL https://github.com/.../zoxide-X.Y.Z-x86_64-unknown-linux-musl.tar.gz \
-#     | sha256sum
-ARG ZOXIDE_VERSION=0.9.9
-ARG ZOXIDE_SHA256_X86_64=4ff057d3c4d957946937274c2b8be7af2a9bbae7f90a1b5e9baaa7cb65a20caa
-ARG ZOXIDE_SHA256_AARCH64=96e6ea2e47a71db42cb7ad5a36e9209c8cb3708f8ae00f6945573d0d93315cb0
+# starship, zoxide and mise: the releases and SHA-256 that the installer uses,
+# for this machine's architecture.
+COPY defaults/dot_config/dotfiles/versions.env /tmp/versions.env
 RUN set -eu \
-    && case "$(uname -m)" in aarch64) sum="$ZOXIDE_SHA256_AARCH64" ;; *) sum="$ZOXIDE_SHA256_X86_64" ;; esac \
-    && url="https://github.com/ajeetdsouza/zoxide/releases/download/v${ZOXIDE_VERSION}/zoxide-${ZOXIDE_VERSION}-$(uname -m)-unknown-linux-musl.tar.gz" \
-    && curl -fsSL "$url" -o /tmp/zoxide.tar.gz \
-    && echo "$sum  /tmp/zoxide.tar.gz" | sha256sum -c - \
-    && tar -xzf /tmp/zoxide.tar.gz -C /tmp \
-    && install -m 0755 /tmp/zoxide /usr/local/bin/zoxide \
-    && rm -rf /tmp/zoxide /tmp/zoxide.tar.gz /tmp/man /tmp/completions
-
-# Install mise (universal version manager) — pinned release binary
-# with SHA256 verification. Refresh recipe:
-#   curl -fsSL https://api.github.com/repos/jdx/mise/releases/latest \
-#     | jq -r .tag_name
-#   curl -fsSL https://github.com/jdx/mise/releases/download/<TAG>/SHASUMS256.txt \
-#     | grep mise-<TAG>-linux-x64$
-ARG MISE_VERSION=2026.5.7
-ARG MISE_SHA256_X64=f70272c144e6a3da52cea68d544bb43ef5410905efe6f3bfc2c9d448949e1ce5
-ARG MISE_SHA256_ARM64=d3b10593349a370c4dce5c1f199d1e993582c3e4df6bf7e672d1a71820be15ed
-RUN set -eu \
-    && case "$(uname -m)" in aarch64) cpu=arm64 sum="$MISE_SHA256_ARM64" ;; *) cpu=x64 sum="$MISE_SHA256_X64" ;; esac \
-    && url="https://github.com/jdx/mise/releases/download/v${MISE_VERSION}/mise-v${MISE_VERSION}-linux-$cpu" \
-    && curl -fsSL "$url" -o /tmp/mise \
-    && echo "$sum  /tmp/mise" | sha256sum -c - \
-    && install -m 0755 /tmp/mise /usr/local/bin/mise \
-    && rm /tmp/mise
+    && . /tmp/versions.env \
+    && arch="$(uname -m)" && gh=https://github.com && triple="$arch-unknown-linux-musl" \
+    && if [ "$arch" = aarch64 ]; then \
+         cpu=arm64 starship="$STARSHIP_SHA256_AARCH64" zoxide="$ZOXIDE_SHA256_AARCH64" mise="$MISE_SHA256_AARCH64"; \
+       else \
+         cpu=x64 starship="$STARSHIP_SHA256_X86_64" zoxide="$ZOXIDE_SHA256_X86_64" mise="$MISE_SHA256_X86_64"; \
+       fi \
+    && mkdir /tmp/tools && cd /tmp/tools \
+    && curl -fsSL -o starship.tar.gz "$gh/starship/starship/releases/download/$STARSHIP_TAG/starship-$triple.tar.gz" \
+    && curl -fsSL -o zoxide.tar.gz "$gh/ajeetdsouza/zoxide/releases/download/v$ZOXIDE_TAG/zoxide-$ZOXIDE_TAG-$triple.tar.gz" \
+    && curl -fsSL -o mise.tar.gz "$gh/jdx/mise/releases/download/$MISE_TAG/mise-$MISE_TAG-linux-$cpu.tar.gz" \
+    && printf '%s  %s.tar.gz\n' "$starship" starship "$zoxide" zoxide "$mise" mise | sha256sum -c - \
+    && tar -xzf starship.tar.gz && tar -xzf zoxide.tar.gz && tar -xzf mise.tar.gz \
+    && install -m 0755 starship zoxide mise/bin/mise /usr/local/bin/ \
+    && cd / && rm -rf /tmp/tools /tmp/versions.env
 
 # fd-find and bat are named differently on Debian/Ubuntu
 RUN ln -sf /usr/bin/fdfind /usr/local/bin/fd 2>/dev/null || true

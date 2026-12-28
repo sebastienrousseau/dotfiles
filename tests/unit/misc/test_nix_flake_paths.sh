@@ -38,7 +38,7 @@ fi
 if command -v nix >/dev/null 2>&1; then
   test_start "nix_overlay_includes_optional_packages"
   names="$(cd "$FLAKE_DIR" && nix --extra-experimental-features 'nix-command flakes' eval --raw --impure --expr \
-    'let f = builtins.getFlake (toString ./.); pkgs = import f.inputs.nixpkgs { overlays = [ f.overlays.chezmoi-features ]; }; in toString (map (p: p.pname or p.name) pkgs.dotfiles-conditional.paths)' 2>&1)"
+    'let f = builtins.getFlake (toString ./.); pkgs = import f.inputs.nixpkgs { overlays = [ f.overlays.chezmoi-features ]; }; in builtins.unsafeDiscardStringContext pkgs.dotfiles-conditional.pkgs' 2>&1)"
   assert_contains "starship" "$names" "starship is in the conditional env"
 fi
 

@@ -212,7 +212,7 @@ assert_equals "" "$(cat "$C/calls")" "before anything ran"
 test_start "a_container_gets_the_minimal_profile"
 new_case container
 with_chezmoi
-run_install CODESPACES=true -- --provision
+run_install DOTFILES_CONTAINER= CODESPACES=true -- --provision
 assert_equals "0" "$RC" "install.sh succeeds"
 assert_contains "Detected container environment" "$OUT" "and says so"
 assert_file_contains "$C/home/.config/chezmoi/chezmoi.toml" 'profile = "minimal"' "the profile is in the host's config"

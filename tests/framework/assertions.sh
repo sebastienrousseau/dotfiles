@@ -26,6 +26,10 @@ CURRENT_TEST=""
 # DOTFILES_DIR is the shell's own checkout (00-core-paths.sh exports it):
 # test_runner.sh drops it, and so must a test file run on its own.
 unset DOTFILES_AI DOTFILES_DIR
+# Nor what the dev container sets, or that the suite runs in a container: a
+# test of a terminal took it for a session nobody answers.
+unset DOTFILES_NONINTERACTIVE DOTFILES_PROFILE CODESPACES REMOTE_CONTAINERS
+export DOTFILES_CONTAINER=0
 # Nor may the developer's XDG base directories. A test that sandboxed only
 # HOME still passed an exported XDG_CACHE_HOME through, and prewarm.sh wrote
 # shell init caches carrying the test's PATH into the real ~/.cache. With
