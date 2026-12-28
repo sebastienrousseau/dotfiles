@@ -58,6 +58,15 @@ measure_time_ms() {
   fi
 }
 
+# start_shell SHELL: one start of SHELL as the benchmark measures it.
+start_shell() {
+  if [[ "$1" == "fish" ]]; then
+    fish -c 'exit'
+  else
+    "$1" -i -c 'exit'
+  fi
+}
+
 # Benchmark a single shell's startup time
 benchmark_single_shell() {
   local shell_name="$1"
@@ -72,13 +81,13 @@ benchmark_single_shell() {
   local total=0
   local iterations=5
 
+  # The first start after an apply builds the caches the later ones read, so
+  # it is not part of the average.
+  start_shell "$shell_cmd" >/dev/null 2>&1 || true
+
   for ((i = 1; i <= iterations; i++)); do
     local time_ms
-    if [[ "$shell_cmd" == "fish" ]]; then
-      time_ms=$(measure_time_ms fish -c 'exit')
-    else
-      time_ms=$(measure_time_ms "$shell_cmd" -i -c 'exit')
-    fi
+    time_ms=$(measure_time_ms start_shell "$shell_cmd")
     total=$((total + time_ms))
   done
 
@@ -89,7 +98,7 @@ benchmark_single_shell() {
     status="FAIL"
     printf '%b\n' "  ${RED}✗ FAIL${NC}: $shell_name startup ${avg}ms exceeds ${threshold}ms"
     store_result "${shell_name}_startup" "$avg" "$threshold" "$status"
-    ((BENCH_FAILURES++))
+    BENCH_FAILURES=$((BENCH_FAILURES + 1))
   else
     status="PASS"
     printf '%b\n' "  ${GREEN}✓ PASS${NC}: $shell_name startup ${avg}ms (threshold: ${threshold}ms)"
@@ -170,7 +179,7 @@ benchmark_memory_usage() {
     status="FAIL"
     printf '%b\n' "  ${RED}✗ FAIL${NC}: Memory usage ${diff_mb}MB exceeds 50MB threshold"
     store_result "memory_usage_kb" "$diff_kb" "51200" "$status"
-    ((BENCH_FAILURES++))
+    BENCH_FAILURES=$((BENCH_FAILURES + 1))
   else
     status="PASS"
     printf '%b\n' "  ${GREEN}✓ PASS${NC}: Memory usage within acceptable limits"
@@ -205,7 +214,7 @@ check_regression() {
       local pct_change=$(((value - baseline_value) * 100 / baseline_value))
       if [[ $pct_change -gt $regression_threshold ]]; then
         printf '%b\n' "  ${RED}⚠ REGRESSION${NC}: $metric increased ${pct_change}% (${baseline_value}ms -> ${value}ms)"
-        ((BENCH_FAILURES++))
+        BENCH_FAILURES=$((BENCH_FAILURES + 1))
       elif [[ $pct_change -lt -5 ]]; then
         printf '%b\n' "  ${GREEN}✓ IMPROVEMENT${NC}: $metric decreased ${pct_change#-}% (${baseline_value}ms -> ${value}ms)"
       fi
