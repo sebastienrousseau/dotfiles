@@ -320,7 +320,7 @@ _theme_txn_begin() {
   shift 4
 
   THEME_TXN_OPERATION_ID="${DOT_THEME_OPERATION_ID:-$(_theme_txn_new_id)}"
-  if [[ -z "$THEME_TXN_OPERATION_ID" || ${#THEME_TXN_OPERATION_ID} -gt 128 || "$THEME_TXN_OPERATION_ID" =~ [^a-zA-Z0-9._-] ]]; then
+  if [[ -z "$THEME_TXN_OPERATION_ID" || ${#THEME_TXN_OPERATION_ID} -gt 128 || "$THEME_TXN_OPERATION_ID" =~ ^\.|[^a-zA-Z0-9._-] ]]; then
     printf 'dot-theme-sync: invalid operation ID\n' >&2
     return 2
   fi

@@ -54,7 +54,7 @@ is a bug in one of them.
 
 | Harness | Mirrors | What it proves |
 |---------|---------|----------------|
-| `FuzzValidateName` | `lib/dot/utils.sh:186` (`validate_name`) | Every accepted name contains only `[a-zA-Z0-9._-]`; no shell metacharacter slips through; empty input refused. |
+| `FuzzValidateName` | `lib/dot/utils.sh:186` (`validate_name`) | Every accepted name contains only `[a-zA-Z0-9._-]` and starts with no dot; no shell metacharacter slips through; empty input refused. |
 | `FuzzInitURLResolver` | `plugins/config/libexec/init.sh` (URL construction in `dot config init <user\|owner/repo\|url>`) | Accepted URLs use `https://` / `git@` / `ssh://` only; plain HTTP refused; no shell metacharacters in constructed URLs; one input shape per acceptable form. |
 | `FuzzFleetInputs` | `plugins/fleet/libexec/fleet.sh` (`cmd_fleet_apply` input gates) | An accepted host name joined as `<dir>/<name>.out` stays inside `dir`; an accepted SSH target never starts with `-` and carries no shell metacharacter; `--jobs` is a positive integer. |
 | `FuzzSecretKey` | `plugins/secret/libexec/secret/secrets_provider.sh` (`dot_secrets_valid_key`, `dot_secrets_valid_env_key`) | An accepted storage key stays a direct child of the store and never starts with `-` or `.`; an accepted env key is a POSIX shell identifier. |
