@@ -225,7 +225,7 @@ rc="$(aliases "HOME='$CHECK_HOME' cmd_alias_check")"
 assert_equals "0" "$rc" "a complete alias set passes"
 assert_file_contains "$OUT" "All core aliases present" "the pass summary is printed"
 assert_file_contains "$OUT" "auto-ls sourced" "the auto-ls hook is checked"
-assert_file_not_contains "$OUT" "not referenced in zshrc" "and is there"
+assert_not_contains "not referenced in zshrc" "$(cat "$OUT")" "and is there"
 echo "# nothing" >"$CHECK_HOME/.config/zsh/.zshrc"
 aliases "HOME='$CHECK_HOME' cmd_alias_check" >/dev/null
 assert_file_contains "$OUT" "not referenced in zshrc" "a .zshrc that does not load it is reported"
