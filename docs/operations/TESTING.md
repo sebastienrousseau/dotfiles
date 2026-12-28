@@ -188,10 +188,20 @@ checks the engine itself fails a weak suite.
 `assert_file_contains "$SCRIPT" "main()"` proves the text is there, not
 that the behaviour holds: it passes with a guard inverted and fails when a
 line is reworded. `tools/ci/check-source-grep-tests.py` finds assertions
-whose operand is a repository source file (a text tool or a file-content
-assertion on a path under `scripts/`, `lib/`, `bin/`, `defaults/`,
-`install.sh` and so on, directly, through a variable, or inside an
-assignment's command substitution such as `first=$(head -n 1 "$SCRIPT")`).
+whose operand is a repository source file: a text tool or a file-content
+assertion on it, directly, through a variable or a loop, or inside a
+command substitution such as `first=$(head -n 1 "$SCRIPT")`. Every tracked
+file is source, except the tests and the documents for people, so a new
+folder counts from its first day.
+
+A workflow, a TOML table or another settings file is data. Parse it with
+`tests/framework/config_query.sh` and assert on the structure, or run the
+step itself:
+
+```bash
+config_query "$REPO_ROOT/defaults/.chezmoidata.toml" 'd["dotfiles_version"]'
+STEP_DIR="$WORK" workflow_step .github/workflows/sbom-diff.yml generate-sbom "Generate SBOM diff"
+```
 
 ```bash
 python3 tools/ci/check-source-grep-tests.py            # what CI runs
@@ -199,11 +209,8 @@ python3 tools/ci/check-source-grep-tests.py --report   # counts only
 python3 tools/ci/check-source-grep-tests.py --write-baseline
 ```
 
-The suite carries hundreds of these from before the mutation gate, so the
-lint is a ratchet. `tools/ci/source-grep-baseline.txt` records the ceiling
-per file; a new file or a file above its ceiling fails CI. When you
-rewrite a case to run the code, rerun `--write-baseline` so the ceiling
-drops. A test whose purpose is the source text (a lint, a naming rule, a
+`tools/ci/source-grep-baseline.txt` can hold a ceiling per file. It is
+empty and stays empty: any finding fails CI. A test whose purpose is the source text (a lint, a naming rule, a
 header check) declares `# test-kind: structural` and is skipped.
 
 A test that runs the code but throws away what it did is no better:

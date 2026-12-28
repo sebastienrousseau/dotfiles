@@ -13,10 +13,8 @@ suite built from them reports coverage it does not have.
     tools/ci/check-source-grep-tests.py --report          # counts only
     tools/ci/check-source-grep-tests.py --write-baseline  # ratchet down
 
-The suite already carries hundreds of these, so the lint is a ratchet:
-tools/ci/source-grep-baseline.txt records how many lines each file may
-have. A new file, or a file above its recorded count, fails. Fixing a
-test and rewriting the baseline lowers the ceiling; it never rises.
+tools/ci/source-grep-baseline.txt can record how many lines a file may
+have. A file it does not name, or one above its count, fails. It is empty.
 
 A test whose job *is* the source text (a lint, a naming convention, a
 header check) declares it in its first 30 lines:
@@ -32,13 +30,18 @@ separate list to keep in step.
 What counts as inspecting source text: a text tool (grep, rg, awk, sed,
 cat, head, tail, wc, diff, cmp, shellcheck, shfmt, `bash -n`) or a
 file-content assertion (assert_file_contains, assert_file_not_contains)
-whose operand is a repository source path: a literal under scripts/,
-lib/, bin/, tools/, core/, install/, defaults/, .chezmoitemplates/ or
-install.sh, rooted at $REPO_ROOT (or ROOT, PROJECT_ROOT, DOTFILES_ROOT,
-SRC_DIR, SOURCE_DIR, or a $SCRIPT_DIR/../.. walk), or a variable the
-test assigned such a path to. Running the file (`bash "$X"`, `source`,
-`"$X" args`), copying it into a fixture, or testing that it exists is
-not inspection.
+whose operand is a repository source path: a literal rooted at
+$REPO_ROOT (or ROOT, REPO, PROJECT_ROOT, DOTFILES_ROOT, SRC_DIR,
+SOURCE_DIR, or a $SCRIPT_DIR/../.. walk), or a variable the test
+assigned such a path to or loops over such files with. Every path of the repository is source except
+prose and the tests themselves (PROSE_RE), so a new folder is covered
+the day it is added. A tool in a `$(...)`, or in a string, counts when an
+assertion or a `[[ ]]` judges what it prints. Running the file (`bash "$X"`, `source`,
+`"$X" args`), copying it into a fixture, writing to it, or testing that
+it exists is not inspection. A workflow or another configuration file is
+read as data: tests/framework/config_query.sh parses it, and the test
+asserts on the structure or runs the step. The lint reads lines, not
+shell: a path handed to a function as an argument escapes it.
 
 A second rule covers the feature-matrix suites: a `fm_expect_rc_in 0 1`
 row whose test function asserts nothing about the output passes whether
@@ -48,6 +51,7 @@ the command worked or failed, so it is reported the same way.
 from __future__ import annotations
 
 import argparse
+import posixpath
 import re
 import sys
 from pathlib import Path
@@ -55,18 +59,43 @@ from pathlib import Path
 MARKER_RE = re.compile(r"^#\s*test-kind:\s*structural\b(?:\s+except\s+(.+))?\s*$")
 
 ROOT_VARS = r"(?:REPO_ROOT|ROOT|PROJECT_ROOT|DOTFILES_ROOT|DOTFILES_DIR|SRC_DIR|SOURCE_DIR|REPO)"
-SOURCE_DIRS = r"(?:scripts|lib|bin|tools|core|install|defaults|\.chezmoitemplates)/[^\s\"'|;&)]*|install\.sh"
 # "$REPO_ROOT/scripts/x.sh", ${ROOT}/lib/y, $SCRIPT_DIR/../../scripts/z
 SOURCE_PATH_RE = re.compile(
-    r"(?:\$\{?" + ROOT_VARS + r"\}?/|\$\{?SCRIPT_DIR\}?(?:/\.\.)+/)(" + SOURCE_DIRS + r")"
+    r"\$\{?(?:(?P<root>" + ROOT_VARS + r")\}?|SCRIPT_DIR\}?(?P<walk>(?:/\.\.)+))\"?/"
+    r"(?P<path>[A-Za-z0-9_.$][^\s\"'|;&)]*)"
 )
+# What git tracks besides source: the tests, and documents for people. A
+# test may compare output with a document; it proves nothing about the code
+# by reading the code.
+PROSE_RE = re.compile(
+    r"(?:tests|LICENSES)(?:/|$)|docs(?:$|/$|/.*\.md$)|(?:[^/]+\.md|LICENSE-\w+|CITATION\.cff|DCO|llms\.txt)$"
+)
+# for f in "$REPO_ROOT"/scripts/*.sh; do … done
+# while read -r f; do … done < <(find "$REPO_ROOT/scripts" -name "*.sh")
+READ_RE = re.compile(r"^\s*while\s.*\bread\s(?:.*\s)?(\w+)\s*;\s*do\b")
+LOOP_RE = re.compile(r"^\s*(?:for|while|until|select)\s.*;\s*do$")
+DONE_RE = re.compile(r"^\s*done\b(.*)$")
+FOR_RE = re.compile(r"^\s*for\s+(\w+)\s+in\s(.*)$")
 ASSIGN_RE = re.compile(r"^\s*(?:local\s+|readonly\s+|declare\s+-?\w*\s+)?([A-Za-z_][A-Za-z0-9_]*)=(.*)$")
+
+# `>"$X"` writes the file it names.
+WRITE_RE = re.compile(r">>?\s*\"?\$[^\s\"]*\"?")
+COPY_TOOLS = {"sed", "awk", "gawk", "cat", "head", "tail"}
+COPY_RE = re.compile(r"(?<![\d&])>>?\s*\"?\$[^\s\"]*\"?\s*$")
+# One record a line, with no other parser than awk.
+TABLE_RE = re.compile(r"\.(?:sha256|tsv|txt|asc)$")
+OUTPUT_RE = re.compile(r"`|\$\((?!cd\s[^&;]*&&\s*pwd\b)")
+FIXTURE_RE = re.compile(r"\"?\$\{?(?!" + ROOT_VARS + r"\b|SCRIPT_DIR\b)[A-Za-z_]\w*\}?/")
+# Where a line judges a value: what a $(...) after it prints is the verdict.
+JUDGE_RE = re.compile(r"(?:^|[;&|({!]|\b(?:if|elif|while|until|then|else|do))\s*(?:assert_\w+|\[\[?)\s")
 
 TEXT_TOOLS = {
     "grep", "egrep", "fgrep", "rg", "awk", "gawk", "sed", "cat", "head", "tail",
     "wc", "diff", "cmp", "shellcheck", "shfmt", "assert_file_contains",
     "assert_file_not_contains",
 }
+# assert_true "grep -q x '$F'"
+STRING_RE = re.compile(r"\"(?:!\s+)?((?:" + "|".join(sorted(TEXT_TOOLS)) + r")\s.*?)(?<!\\)\"(?=\s|$)")
 BASH_SYNTAX_RE = re.compile(r"\bbash\s+-n\b")
 # The operand is executed, sourced, copied or existence-tested: fine.
 NOT_INSPECTION_RE = re.compile(
@@ -108,6 +137,8 @@ def split_commands(line: str) -> list[str]:
 SUBSTITUTION_RE = re.compile(r'^[A-Za-z_][A-Za-z0-9_]*=\$?"?\$\((.*)$')
 
 
+# awk '... or "$(sed -n ' with the program still open at the end of the line.
+MULTILINE_RE = re.compile(r"\b(awk|sed)\s[^|;]*'[^']*$")
 KEYWORDS_RE = re.compile(r"^(?:(?:if|elif|while|until|then|else|do|!)\s+)+")
 
 
@@ -119,27 +150,62 @@ def unwrap(cmd: str) -> str:
     return m.group(1) if m and m.group(1).split() else cmd
 
 
-def source_operand(cmd: str, source_vars: set[str]) -> str | None:
-    """The source path `cmd` names, or the `$variable` that holds one."""
-    path = SOURCE_PATH_RE.search(cmd)
-    if path:
-        return path.group(1)
-    for v in source_vars:
-        if re.search(r"\$\{?" + re.escape(v) + r"\}?(?![A-Za-z0-9_])", cmd):
-            return f"${v}"
-    return None
+class Scope:
+    """What a test's variables hold: repository source, or a sandbox."""
+
+    def __init__(self, folder: str) -> None:
+        self.folder = folder  # of the test: its $SCRIPT_DIR
+        self.sources: dict[str, str] = {}
+        self.sandboxes: set[str] = set()
+
+    def path(self, text: str) -> str | None:
+        """The first repository source path `text` spells out."""
+        for m in SOURCE_PATH_RE.finditer(text):
+            if m["root"] in self.sandboxes:
+                continue
+            base = self.folder + m["walk"] if m["walk"] else ""
+            path = posixpath.normpath(posixpath.join(base, m["path"]))
+            if path != "." and not path.startswith("..") and not PROSE_RE.match(path):
+                return path
+        return None
+
+    def operand(self, cmd: str) -> str | None:
+        """The source path `cmd` reads, or the `$variable` that holds one."""
+        cmd = WRITE_RE.sub(" ", cmd)
+        held = (v for v in self.sources if re.search(rf"\$\{{?{v}\}}?(?![A-Za-z0-9_])", cmd))
+        return self.path(cmd) or next((f"${v}" for v in held), None)
+
+    def assign(self, name: str, value: str) -> None:
+        # REPO="$WORK/repo" is a fixture under a root's name. REPO_ROOT is
+        # not taken over this way: a subshell may set it for a few lines.
+        if re.fullmatch(ROOT_VARS, name) and name != "REPO_ROOT":
+            fixture = "mktemp" in value or FIXTURE_RE.match(value)
+            (self.sandboxes.add if fixture else self.sandboxes.discard)(name)
+        # Not what a command printed, unless it is `cd ... && pwd`.
+        path = None if OUTPUT_RE.search(value) else self.path(value)
+        if path:
+            self.sources[name] = path
+
+    def feed(self, name: str, listing: str) -> None:
+        """`name` runs over the files that `find` lists below a source path."""
+        path = self.path(listing) if re.search(r"\bfind\s", listing) else None
+        if path:
+            self.sources[name] = path
 
 
-def runs_awk_program(tool: str, cmd: str, operand: str) -> bool:
-    """`awk -f prog.awk data` runs prog.awk as the program: that is
-    executing the source, like `bash script.sh`, not reading it."""
+def uses(tool: str, cmd: str, operand: str, path: str) -> bool:
+    """Whether a text tool uses the file for something other than a verdict
+    on its text: `awk -f prog.awk data` runs prog.awk, awk is the parser of a
+    line table, and part of a script written to a file is there to be run."""
+    if tool in COPY_TOOLS and COPY_RE.search(cmd):
+        return True
     name = re.escape(operand.lstrip("$").split("/")[-1])
-    return tool in ("awk", "gawk", "mawk") and bool(
-        re.search(r"(?:^|\s)-f\s+\"?[^\s\"]*" + name, cmd)
+    return tool in ("awk", "gawk") and bool(
+        TABLE_RE.search(path) or re.search(r"(?:^|\s)-f\s+\"?[^\s\"]*" + name, cmd)
     )
 
 
-def inspection(cmd: str, source_vars: set[str]) -> str | None:
+def inspection(cmd: str, scope: Scope) -> str | None:
     """How one command inspects source text, or None when it does not."""
     cmd = unwrap(cmd)
     tool = cmd.split()[0]
@@ -150,30 +216,110 @@ def inspection(cmd: str, source_vars: set[str]) -> str | None:
     )
     if not is_text_tool and not checks_syntax:
         return None
-    operand = source_operand(cmd, source_vars)
-    if operand is None or runs_awk_program(tool, cmd, operand):
+    operand = scope.operand(cmd)
+    if operand is None:
+        return None
+    if uses(tool, cmd, operand, scope.sources.get(operand.lstrip("$"), operand)):
         return None
     return f"{tool if is_text_tool else 'bash -n'} reads source {operand}"
 
 
-def lint_file(path: Path) -> list[tuple[int, str]]:
+def without_comment(line: str) -> str:
+    """`line` up to a `#` that starts a word outside quotes."""
+    q = ""
+    for i, c in enumerate(line):
+        if q:
+            q = "" if c == q else q
+        elif c in "\"'":
+            q = c
+        elif c == "#" and (i == 0 or line[i - 1].isspace()):
+            return line[:i]
+    return line
+
+
+def logical_lines(lines: list[str]) -> list[tuple[int, str]]:
+    """Each command line with the number it starts on: a trailing backslash
+    joins it to the next, and an awk or sed program that spans lines is
+    joined to the operands after its closing quote."""
+    out: list[tuple[int, str]] = []
+    start, buf, program = 0, "", ""
+    for n, raw in enumerate(lines, 1):
+        line = without_comment(raw)
+        if program:
+            if raw.count("'") % 2:
+                out.append((n, program + " " + without_comment(raw.split("'", 1)[1])))
+                program = ""
+            continue
+        buf, start = (buf + " " + line, start) if buf else (line, n)
+        if buf.endswith("\\"):
+            buf = buf[:-1]
+            continue
+        opened = MULTILINE_RE.search(buf)
+        if opened and buf.count("'") % 2:
+            program = opened.group(1)
+        out.append((start, buf))
+        buf = ""
+    return out
+
+
+def judged_commands(line: str) -> list[str]:
+    """The body of each `$(...)` in an assertion or a `[[ ]]`, and each
+    command an assertion is given as a string."""
+    judge = JUDGE_RE.search(line)
+    if not judge:
+        return []
+    bodies = STRING_RE.findall(line, judge.end())
+    for m in re.finditer(r"\$\((?!\()", line[judge.end():]):
+        rest = line[judge.end() + m.end():]
+        depth = 1
+        for i, c in enumerate(rest):
+            depth += (c == "(") - (c == ")")
+            if not depth:
+                rest = rest[:i]
+                break
+        bodies.append(rest)
+    return bodies
+
+
+def read_loops(lines: list[tuple[int, str]]) -> dict[int, tuple[str, str]]:
+    """Each `while read` loop, by the line it starts on: the last variable it
+    reads and what feeds it, which stands after its `done`."""
+    fed: dict[int, tuple[str, str]] = {}
+    opened: list[tuple[int, str]] = []
+    for n, line in lines:
+        reads = READ_RE.match(line)
+        if reads or LOOP_RE.match(line.rstrip()):
+            opened.append((n, reads.group(1) if reads else ""))
+        done = DONE_RE.match(line)
+        if done and opened:
+            start, name = opened.pop()
+            if name:
+                fed[start] = (name, done.group(1))
+    return fed
+
+
+def lint_file(path: Path, root: Path) -> list[tuple[int, str]]:
     lines = path.read_text(encoding="utf-8", errors="replace").split("\n")
     is_structural, _ = structural(lines)
     if is_structural:
         return []
-    source_vars: set[str] = set()
+    scope = Scope(path.relative_to(root).parent.as_posix())
     findings = permissive_rows(lines)
-    for n, raw in enumerate(lines, 1):
-        line = raw.split("#", 1)[0]
-        m = ASSIGN_RE.match(line)
-        if m and SOURCE_PATH_RE.search(m.group(2)):
-            source_vars.add(m.group(1))
-            continue
+    joined = logical_lines(lines)
+    loops = read_loops(joined)
+    for n, line in joined:
+        if n in loops:
+            scope.feed(*loops[n])
+        commands = split_commands(line)
+        for body in judged_commands(line):
+            commands += split_commands(body)
         # One finding per line: the first command that inspects.
-        hows = (inspection(cmd, source_vars) for cmd in split_commands(line))
-        how = next(filter(None, hows), None)
+        how = next(filter(None, (inspection(cmd, scope) for cmd in commands)), None)
+        m = ASSIGN_RE.match(line) or FOR_RE.match(line)
         if how:
             findings.append((n, how))
+        elif m:
+            scope.assign(m.group(1), m.group(2))
     return sorted(findings)
 
 
@@ -295,7 +441,7 @@ def main(argv: list[str] | None = None) -> int:
     tests = tests_to_lint(root, args.files)
     found: Findings = {}
     for t in tests:
-        findings = lint_file(t)
+        findings = lint_file(t, root)
         if findings:
             found[str(t.relative_to(root))] = findings
     total = sum(len(v) for v in found.values())

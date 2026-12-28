@@ -173,6 +173,77 @@ assert_equals "3: grep reads source \$THING
 9: wc reads source install.sh" "$(sed 's/^[^:]*://' "$WORK/shapes.out")" \
   "comments, copies and other variables pass; a path wins over a variable"
 
+# ── Every place the product keeps code or configuration counts ──────
+# lint_lines: leaves in HITS the numbers of the lines, given on stdin, that
+# the lint reports.
+REACH="$WORK/reach"
+mkdir -p "$REACH/tests/unit/deep" "$REACH/tools/ci"
+lint_lines() {
+  cat >"$REACH/tests/unit/deep/test_reach.sh"
+  HITS="$(cd "$REACH" && python3 "$LINT" 2>/dev/null | sed 's/^[^:]*:\([0-9]*\):.*/\1/' | tr '\n' ' ')"
+}
+
+# One grep of each tracked file. What the lint passes over is written out, so
+# a new folder is either covered or shows up here.
+test_start "srcgrep_every_tracked_file_is_source_but_prose"
+(cd "$REPO_ROOT" && git ls-files) | grep -v '[^A-Za-z0-9_./@+-]' >"$WORK/tracked"
+assert_true "[[ $(wc -l <"$WORK/tracked") -gt 1000 ]]" "the list of tracked files is there"
+sed 's|.*|grep -q x "$REPO_ROOT/&"|' "$WORK/tracked" >"$WORK/greps"
+lint_lines <"$WORK/greps"
+tr ' ' '\n' <<<"$HITS" >"$WORK/reported"
+awk 'NR == FNR { seen[$1] = 1; next } !(FNR in seen)' "$WORK/reported" "$WORK/tracked" >"$WORK/passed"
+assert_equals "" "$(grep -vE '^(tests|LICENSES)/|^docs/.*\.md$|^[^/]*\.md$|^(CITATION\.cff|DCO|LICENSE-[A-Z]+|llms\.txt)$' "$WORK/passed")" \
+  "nothing else is passed over"
+assert_equals "0" "$(grep -cE '^(plugins|benches|share|pkg|nix|registry|security|templates|fuzz|\.github|\.devcontainer)/|^install\.sh$' "$WORK/passed")" \
+  "the folders the lint once left out are covered"
+
+test_start "srcgrep_a_folder_added_today_is_source"
+lint_lines <<'EOF'
+grep -q x "$REPO_ROOT/brand-new-folder/tool.sh"
+assert_file_contains "$REPO_ROOT/newfile.toml" "x"
+EOF
+assert_equals "1 2 " "$HITS" "with no list to add it to"
+
+test_start "srcgrep_sees_through_the_shape_of_a_line"
+lint_lines <<'EOF'
+assert_file_contains \
+  "$REPO_ROOT/share/x.toml" "x"
+v="$(grep '#' "$REPO_ROOT/share/x.toml")"
+assert_equals "1" "$(grep -c x "$REPO_ROOT/share/x.toml")"
+assert_true "grep -q x '$REPO_ROOT/share/x.toml'"
+for f in "$REPO_ROOT"/share/*.toml; do
+  grep -q x "$f"
+done
+while IFS= read -r g; do
+  grep -q x "$g"
+done < <(find "$REPO_ROOT/share" -name '*.toml')
+awk '
+  /x/ { print }' "$REPO_ROOT/share/x.toml"
+EOF
+assert_equals "1 3 4 5 7 10 13 " "$HITS" "continued, quoted, substituted, looped over and spanning lines"
+
+test_start "srcgrep_a_path_put_together_is_source"
+lint_lines <<'EOF'
+rel=share/x.toml
+grep -q x "$REPO_ROOT/$rel"
+grep -q x "$SCRIPT_DIR/../../../pkg/x.spec"
+grep -q x "$SCRIPT_DIR/../../fixtures/x.txt"
+EOF
+assert_equals "2 3 " "$HITS" "from a variable or by walking up; the tests' own files are not"
+
+test_start "srcgrep_a_copy_an_output_and_a_table_are_no_source"
+lint_lines <<'EOF'
+sed -n '/^f()/,/^}/p' "$REPO_ROOT/lib/x.sh" >"$WORK/f.sh"
+cat "$WORK/in" >"$REPO_ROOT/out/x"
+printed="$(bash "$REPO_ROOT/lib/x.sh")"
+grep -q x "$printed"
+awk '{ print $1 }' "$REPO_ROOT/share/sums.sha256"
+grep -q x "$REPO_ROOT/docs/guide.md"
+REPO="$WORK/repo"
+grep -q x "$REPO/lib/x.sh"
+EOF
+assert_equals "" "$HITS" "part of a script taken out to run it, a file written, a sandbox under a root's name"
+
 test_start "srcgrep_empty_baseline_has_only_its_header"
 : >"$SHAPES/tests/unit/test_shapes.sh"
 assert_equals "baseline: 0 file(s), 0 line(s) -> tools/ci/source-grep-baseline.txt" \
