@@ -211,7 +211,7 @@ local = "none: builds and signs release archives (workflow_dispatch with dry_run
 [workflows."reliability-gate.yml"]
 local = "bash scripts/qa/reliability-audit.sh --with-integration"
 jobs.examples-contract = "make examples"
-jobs.feature-matrix = "bash scripts/qa/check-feature-matrix.sh"
+jobs.feature-matrix = "bash scripts/qa/check-feature-matrix.sh, then python3 tools/ci/feature-matrix.py --pairwise --strict"
 jobs.wsl-contract = "bash scripts/qa/wsl-contract.sh"
 jobs.powershell-contract = "pwsh scripts/qa/powershell-contract.ps1"
 jobs.reliability-summary = "none: aggregates the jobs above"

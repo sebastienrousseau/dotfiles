@@ -326,7 +326,7 @@ does not exist.
 | `release-package-dot.yml` | Build & attest pre-built Go helpers (P1.11) | none: builds and signs release archives (workflow_dispatch with dry_run builds without publishing) | unrestricted | — |
 | `reliability-gate.yml` | Reliability / ${{ matrix.os }} | `bash scripts/qa/reliability-audit.sh --with-integration` | unrestricted | — |
 | `reliability-gate.yml` | Examples Contract | `make examples` | unrestricted | — |
-| `reliability-gate.yml` | Feature Matrix | `bash scripts/qa/check-feature-matrix.sh` | unrestricted | — |
+| `reliability-gate.yml` | Feature Matrix | `bash scripts/qa/check-feature-matrix.sh, then python3 tools/ci/feature-matrix.py --pairwise --strict` | unrestricted | — |
 | `reliability-gate.yml` | WSL Contract | `bash scripts/qa/wsl-contract.sh` | unrestricted | — |
 | `reliability-gate.yml` | PowerShell Contract | `pwsh scripts/qa/powershell-contract.ps1` | unrestricted | — |
 | `reliability-gate.yml` | Reliability Summary | none: aggregates the jobs above | unrestricted | — |
