@@ -5,17 +5,17 @@
 
 Implementation Plan · Workstation Distro and Agent Governance
 
-Every category meets 9 of 10 on the release branch of 0.2.577. What is left needs a decision by the owner, a second maintainer, a distribution, or work in dot-top.
+Every category meets 9 of 10 in 0.2.577. What is left needs a decision by the owner, a second maintainer, a distribution, or work in dot-top.
 
-This plan, version 6, tracks `sebastienrousseau/dotfiles` at v0.2.576 (2026-12-28) and its release branch `feat/v0.2.577` (#1572). The five engineering categories and the eight Repository Standard categories score 9 each, measured on that branch: `main` reaches them when the pull request is merged. No category is a 10. Version 0.2.577 turned claims into checks: where a tool existed that nothing ran, a gate now runs it.
+This plan, version 6, tracks `sebastienrousseau/dotfiles` at v0.2.577 (#1572). The five engineering categories and the eight Repository Standard categories score 9 each, measured on its release branch before the merge. No category is a 10. Version 0.2.577 turned claims into checks: where a tool existed that nothing ran, a gate now runs it.
 
-**Status** Accepted · **As of** 2026-12-28 (v0.2.576 released; `feat/v0.2.577`, #1572) · **Baseline** v0.2.576 · **Owner** Sebastien Rousseau · **Next review** 2027-01-14 · **Plan version** 6
+**Status** Accepted · **As of** 2026-12-28 (v0.2.577, #1572) · **Baseline** v0.2.576 · **Owner** Sebastien Rousseau · **Next review** 2027-01-14 · **Plan version** 6
 
 **9.0** engineering average and **9.0** Repository Standard average on the release branch, scored 2026-12-28 (was 8.6 and 8.5)
 
-**95.0%** nightly core mutation score on the release branch (99.2% on `main`), its six survivors tested since; **98.09%** of shell lines run by behaviour tests
+**95.8%** nightly core mutation score on the release branch, its five survivors tested since; **98.23%** of shell lines run by behaviour tests
 
-**152 s** from a fresh Mac to a working shell, **174 s** on Ubuntu; the drill fails above 300 s
+**205 s** from a fresh Mac to a working shell, **187 s** on Ubuntu; the drill fails above 300 s
 
 ## Engineering Scorecard, Today Against 10
 
@@ -51,7 +51,7 @@ Solid: score on the release branch. Scored by Claude on 2026-12-28; not re-score
 
 ### Status on 2026-12-28
 
-v0.2.576 shipped on 2026-12-28. The release branch `feat/v0.2.577` (#1572) carries the work below; it is not merged. This version checked every Done row against the code. Some were Done in name only: the tool existed, but nothing ran it, or it ran and could not fail. Section 7 says for each what runs now.
+v0.2.576 shipped on 2026-12-28. v0.2.577 (#1572) carries the work below. This version checked every Done row against the code. Some were Done in name only: the tool existed, but nothing ran it, or it ran and could not fail. Section 7 says for each what runs now.
 
 | Measure | Value | How It Was Measured |
 | --- | --- | --- |
@@ -61,12 +61,12 @@ v0.2.576 shipped on 2026-12-28. The release branch `feat/v0.2.577` (#1572) carri
 | Required checks | 42; Merge Gate among them waits for 22 jobs | Branch protection API; `ci-enforced.yml`, 2026-12-28 |
 | OpenSSF Scorecard | 8.3: Code-Review 0, Contributors 0, Branch-Protection 3, CII-Best-Practices 5, SAST 9, Pinned-Dependencies 9, others 10 | `api.securityscorecards.dev`, 2026-12-28T12:54Z |
 | OpenSSF Best Practices | Passing 100%, silver 98%, gold 35% | bestpractices.dev, project 12840, 2026-12-28 |
-| Fresh machine to working shell | macOS 152 s, Ubuntu 174 s (macOS up to 258 s in earlier runs that day); 300 s is the limit | `drill-newcomer.yml` at `7cb1600e`, 2026-12-28 |
+| Fresh machine to working shell | macOS 205 s, Ubuntu 187 s (macOS up to 258 s in earlier runs that day); 300 s is the limit | `drill-newcomer.yml` at `a8081c2c`, 2026-12-28 |
 | First prompt, command lag, `dot --version` | macOS 39.1 ms, 0.3 ms, 6.8 ms; Ubuntu 17.9 ms, 1.8 ms, 1.2 ms (limits 50, 10, 10) | `perf-baseline.yml` at `e90595d2`, 30 runs each, 2026-12-28 |
-| Line coverage, shell | 98.09% in one lane of behaviour tests (limit 98%) | `coverage.yml`, 2026-12-28 |
-| Nightly core mutation score | Release branch 95.0%: 114 of 120 noticed; the other six have tests since. `main` 99.2% | `mutation-nightly.yml` runs 52376238345 and 52316334479, 2026-12-28 |
-| Mutation score per plugin | Eleven plugins with code of their own scored, from 85.0% (`system`) to 100% (`mcp`) | `tools/ci/mutation-test.py --full --max-mutants 40`, 2026-12-28 |
-| Mutants in this release's changes | 661 of 668 killed (99.0%) over 49 files | `tools/ci/mutation-test.py --base origin/main`, 2026-12-28 |
+| Line coverage, shell | 98.23% in one lane of behaviour tests (limit 98%) | `coverage.yml`, 2026-12-28 |
+| Nightly core mutation score | Release branch 95.8%: 115 of 120 noticed; the other five have tests since. `main` 99.2% | `mutation-nightly.yml` runs 52387531312 and 52316334479, 2026-12-28 |
+| Mutation score per plugin | Eleven plugins with code of their own scored, from 92.5% (`system`) to 100% (`config`, `fleet`, `mcp`, `session`) | `tools/ci/mutation-test.py --full --max-mutants 40`, 2026-12-28 |
+| Mutants in this release's changes | 661 of 668 killed (99.0%) over 49 files; the commands added after that, measured in two runs: 95.4% and 91.2% | `tools/ci/mutation-test.py --base origin/main`, 2026-12-28 |
 | Flake detector | The last 25 nights are green, 5 runs per system and night | `gh run list -w flake-detector.yml -L 25`, 2026-12-28 |
 | Baselines | Source-grep 0, complexity 0 in shell, Go and Python | `tools/ci/*baseline*.txt`, 2026-12-28 |
 | Development container | Ready and tested in 3 min 52 s (limit 5 min) | `devcontainer-prebuild.yml` run 52374643828, 2026-12-28 |
@@ -78,8 +78,8 @@ v0.2.576 shipped on 2026-12-28. The release branch `feat/v0.2.577` (#1572) carri
 | P1.24, P1.25 Distribution submissions and the Repology badge | Blocked | The owner: on hold by their choice of 2026-12-28 |
 | P2.1 Shared `.github` repository | Blocked | The owner: its content is written and waits for the repository |
 | P1.32 No fault unnoticed in core | Partial | Seven nights of `mutation-nightly.yml` |
-| P2.7 Docs site per domain | Partial | The owner: it needs the organisation's repository (P2.1). The home-manager module waits for its first CI run |
-| P2.17 Sandbox for agents | Partial | The first macOS CI run of its probes; the owner, to make it the default |
+| P2.7 Docs site per domain | Partial | The owner: it needs the organisation's repository (P2.1). |
+| P2.17 Sandbox for agents | Partial | The owner, to make it the default |
 | `dot secret provider set` | Open | The owner: the AI policy on this machine refused to let an agent write it |
 | P1.42 Scorecard above 8.6 | Partial | A second maintainer, for Code-Review, Contributors and Branch-Protection |
 | P2.8, P2.9, P2.10, P2.22 `dot top` | Partial, Open | Work in the `dot-top` repository, 36 to 50 days by this plan's own estimate; nothing in dotfiles waits for it |
@@ -247,7 +247,7 @@ None — D1, D2, and D4 were decided on 2026-12-15 and moved to `Made` below.
 | Pillar | Answer |
 | --- | --- |
 | What | A neutral, cross-platform workstation distro whose `dot` CLI installs, sandboxes, governs and monitors every coding agent under one policy, with a signed record of what each did and cost. The open core is everything local. If D1 changes, a paid tier could begin only at a hosted team service (central policy, audit retention, fleet cost dashboards, SSO), never in the local tool |
-| Why us | Eleven years of the repository (copyright 2015 to 2026); 998 test files with a nightly mutation gate at 90% (99.2% on 2026-12-28); an enforced AI policy at three agents' pre-tool hooks (ADR-025); herdr-core integration; a signed module registry; SLSA provenance, Sigstore and SBOMs that most dotfiles projects lack |
+| Why us | Eleven years of the repository (copyright 2015 to 2026); 1,001 test files with a nightly mutation gate at 90% (99.2% on 2026-12-28); an enforced AI policy at three agents' pre-tool hooks (ADR-025); herdr-core integration; a signed module registry; SLSA provenance, Sigstore and SBOMs that most dotfiles projects lack |
 | Why now | herdr (48.9k stars, read 2026-11-07, Claimed) owns the terminal runtime but states it is "not a sandbox or a permission broker"; Claude Code, Codex and Copilot each govern only themselves; Agent Plugins 1.0 (2026-08-06) and MCP spec 2026-07-28 are fresh; EU CRA reporting applies from 2026-09-11 and full obligations from 2027-12-11 to commercial distributors |
 | Why this investment | M4 and M5 (P1.10 to P1.27) lift the lowest categories (packaging, releases, install) that block adoption by packagers and auditors; extraction (M9) is gated on D4 because it multiplies upkeep. Work that adds features without lifting a category, such as a multiplexer or a Rust rewrite, is excluded (section 9) |
 | Expected returns | Under D11, adoption and trust, measured without telemetry: stars (88 on 2026-12-28), forks (16), release downloads, mise and Homebrew installs, third-party plugins and themes, issues closed against opened, time to fix a security report. Under D1 option B, a team service would add revenue and make the project a CRA manufacturer |
@@ -311,7 +311,7 @@ Scored by Claude on 2026-12-28 on the release branch `feat/v0.2.577`; not re-sco
 | --- | --- | --- | --- |
 | Architecture and Features | 9/10 | The cockpit (`dot-ai-tui`) is still in the distro, and `dot top` is thin (F51) | The cutover in `dot-top` (P2.9) |
 | Performance and Resources | 9/10 | The instruction and memory gate runs on Linux only | A macOS counter, which the shared runners do not offer |
-| Security and Supply Chain | 9/10 | Agents start outside the sandbox unless told otherwise, and no CI run has shown it on macOS yet; Scorecard 8.3 | The owner makes the sandbox the default (P2.17); a second maintainer |
+| Security and Supply Chain | 9/10 | Agents start outside the sandbox unless told otherwise; Scorecard 8.3 | The owner makes the sandbox the default (P2.17); a second maintainer |
 | Verification and Reliability | 9/10 | The nightly mutation run still finds faults no test notices in core files | Seven nights in a row without one (P1.32) |
 | Product, DX and Observability | 9/10 | No distribution carries the package (F38) | Submissions (P1.24) |
 
@@ -326,7 +326,7 @@ Scored by Claude on 2026-12-28 on the release branch `feat/v0.2.577`; not re-sco
 
 **Plan blind spots.** A third-party module is checked, not contained: it runs with the user's rights.
 
-**The 10/10 bar.** (1) `dot cli new` renders a plugin that passes every family gate, and a third-party plugin ships without touching core (P2.2): met. (2) The contract suite gives identical exit codes on macOS, glibc, musl, WSL and PowerShell 7 (P1.28): met, 184 cases. (3) One registry generates help, completions, man pages and reference tables: met. (4) Transactional generations with crash-injection tests (P2.20): met. (5) The cockpit has left the distro (P2.9): not met. **Gate:** Core and delivery contracts, Cross-Platform Portability (required).
+**The 10/10 bar.** (1) `dot cli new` renders a plugin that passes every family gate, and a third-party plugin ships without touching core (P2.2): met. (2) The contract suite gives identical exit codes on macOS, glibc, musl, WSL and PowerShell 7 (P1.28): met, 231 cases. (3) One registry generates help, completions, man pages and reference tables: met. (4) Transactional generations with crash-injection tests (P2.20): met. (5) The cockpit has left the distro (P2.9): not met. **Gate:** Core and delivery contracts, Cross-Platform Portability (required).
 
 ### Performance and Resources 9 → 10
 
@@ -348,7 +348,6 @@ Scored by Claude on 2026-12-28 on the release branch `feat/v0.2.577`; not re-sco
 **Blockers.**
 
 - The agent sandbox is off unless asked for; making it the default changes how agents reach the network and credentials, and is the owner's decision (P2.17).
-- The sandbox probes run on macOS in CI from this version on; until that run is green, only Linux is proven.
 - Scorecard 8.3, about 8.6 at most with one maintainer (P1.42, D24).
 - The files carry SLSA Build Level 2 provenance; only the list of components has Level 3.
 
@@ -358,17 +357,17 @@ Scored by Claude on 2026-12-28 on the release branch `feat/v0.2.577`; not re-sco
 
 ### Verification and Reliability 9 → 10
 
-**Strong.** 98.09% of shell lines run in one lane of behaviour tests; no test reads source text instead of running it; complexity baselines are empty; 25 green nights of five runs per system. Lean proves the command line's own rules: 999 of 999 features are covered by 101 theorems, 58 of them about a decision of their own and 941 about being routed, parsed, refused or set correctly.
+**Strong.** 98.23% of shell lines run in one lane of behaviour tests; no test reads source text instead of running it; complexity baselines are empty; 25 green nights of five runs per system. Lean proves the command line's own rules: 999 of 999 features are covered by 101 theorems, 58 of them about a decision of their own and 941 about being routed, parsed, refused or set correctly.
 
 **Blockers.**
 
-- The core files can carry 737 planted faults, and the nightly run looked at the same 120 every night. On the release branch it scored 95.0% and named six; each has a test now. From this version the sample moves on each night, so a week sees them all (P1.32).
+- The core files can carry 737 planted faults, and the nightly run looked at the same 120 every night. On the release branch two samples scored 95.0% and 95.8% and named eleven; each has a test now. From this version the sample moves on each night, so a week sees them all (P1.32).
 - Seven mutants in `scripts/ops/setup.sh` and `lib/dot/theme-state.sh` have no test: the AI policy on this machine refused the test that would write such a file.
 - The mutation gate needs Linux (F71).
 
 **Plan blind spots.** 294 lines in 67 test files checked source text while the gate for it reported 0; it only looked in a list of folders. It now reads every tracked file.
 
-**The 10/10 bar.** (1) No nightly survivor in core, every plugin at least 80%, pull requests at 90% (P1.32): the last two met (eleven plugins with code of their own scored, from 85.0% (`system`) to 100% (`mcp`)); the first not yet. (2) One behaviour lane at 98% (P1.30): met. (3) Flake rate under 0.1% over 50 runs (P1.31): met. (4) Breakage checks against the last release (P1.33): met. (5) Empty complexity baselines (P1.35): met. **Gate:** Merge Gate, Test / Mutation, Reliability (required).
+**The 10/10 bar.** (1) No nightly survivor in core, every plugin at least 80%, pull requests at 90% (P1.32): the last two met (eleven plugins with code of their own scored, from 92.5% (`system`) to 100% (`config`, `fleet`, `mcp`, `session`)); the first not yet. (2) One behaviour lane at 98% (P1.30): met. (3) Flake rate under 0.1% over 50 runs (P1.31): met. (4) Breakage checks against the last release (P1.33): met. (5) Empty complexity baselines (P1.35): met. **Gate:** Merge Gate, Test / Mutation, Reliability (required).
 
 ### Product, DX and Observability 9 → 10
 
@@ -573,11 +572,11 @@ Every item is marked Kept, Modified, Added or Cut against plan 4.5 (2026-12-07).
 | P1.25 Repology badge (WP-P5.8) | Kept | Blocked | Add the badge once two distributions are tracked | Badge replaces the text mention. Blocked on P1.24 |
 | P1.26 `supply-chain/` holds real state (WP-S7.2) | Kept | Done | Zero-dep `supply-chain/rust-policy.toml` + `tools/ci/check-rust-supply-chain.py` | **Done (v0.2.577):** an allow-list by name and source; a swap of source fails too |
 | P1.27 OSV-Scanner across every lockfile (WP-S7.3) | Kept | Done | Zero-dep `tools/ci/check-osv-lockfiles.py` over `go.sum` and `Cargo.lock` | **Done (v0.2.577):** asks osv.dev on pull requests and weekly; an advisory, or no answer, fails. Covers `go.sum`, `Cargo.lock`, npm, PyPI and `mise.lock`; OSV has no data for `flake.lock` |
-| P1.28 Cross-OS differential job (WP-Q6.1) | Kept | Done | Contract suite on macOS, Ubuntu, Alpine, Windows; diff exit codes and output | **Done (v0.2.577):** 184 cases (help, `--json` shape, unknown commands and options, exit codes, stderr) are compared across Ubuntu, macOS, Alpine, Windows, PowerShell 7 and WSL 2; every allowed difference has a reason |
+| P1.28 Cross-OS differential job (WP-Q6.1) | Kept | Done | Contract suite on macOS, Ubuntu, Alpine, Windows; diff exit codes and output | **Done (v0.2.577):** 231 cases (help, `--json` shape, unknown commands and options, exit codes, stderr) are compared across Ubuntu, macOS, Alpine, Windows, PowerShell 7 and WSL 2; every allowed difference has a reason |
 | P1.29 Source-grep baseline from 51 to 0 (WP-Q6.2) | Kept | Done | Replace greps with sandboxed runs, rendered templates, and `# test-kind: structural` | **Done (v0.2.577):** the gate had reported 0 while 294 such lines stood in 67 files, because it read only a list of folders. It now treats every tracked file as source, and all 294 are converted or removed. Limit: it reads lines, so a path passed as an argument escapes it |
 | P1.30 One honest coverage lane (WP-Q6.3) | Kept | Done | Drop `cov_exercise_*` from coverage; one behavioural lane at 98% | **Done (v0.2.577):** 98.13% (16,594 of 16,910 lines) by behavioural tests alone; the 333 junk-argument files lost those runs, the 176 that did nothing else are gone, and `Coverage / kcov` is the only lane |
 | P1.31 Flake detector reaches its 50-rerun bar (WP-Q6.4) | Kept | Done | Keep 5 runs per OS nightly until 50; expire quarantine entries | **Done (v0.2.577):** the last 25 nights are green, 125 runs per system; `check-quarantine.py` in Merge Gate fails an expired quarantine entry |
-| P1.32 Mutation: 0 core survivors, 90% on PRs, plugins included (WP-Q6.5) | Kept | Partial | A test per survivor; PR gate raised from 80% to 90% | **Partial (v0.2.577):** pull requests held at 90%, 99.0% in this release (661 of 668); every plugin has a nightly job of its own with a floor of 80% (eleven plugins with code of their own scored, from 85.0% (`system`) to 100% (`mcp`)); the core sample moves on each night. It scored 95.0% on the release branch, and its six survivors have tests now. Left: a week without a survivor, and tests for 7 mutants in `scripts/ops/setup.sh` and `lib/dot/theme-state.sh` that the AI policy refused to let an agent write |
+| P1.32 Mutation: 0 core survivors, 90% on PRs, plugins included (WP-Q6.5) | Kept | Partial | A test per survivor; PR gate raised from 80% to 90% | **Partial (v0.2.577):** pull requests held at 90%, 99.0% in this release (661 of 668); every plugin has a nightly job of its own with a floor of 80% (eleven plugins with code of their own scored, from 92.5% (`system`) to 100% (`config`, `fleet`, `mcp`, `session`)); the core sample moves on each night. Two samples scored 95.0% and 95.8% on the release branch, and their eleven survivors have tests now. Left: a week without a survivor, and tests for 7 mutants in `scripts/ops/setup.sh` and `lib/dot/theme-state.sh` that the AI policy refused to let an agent write |
 | P1.33 Breakage checks against the last release (WP-Q6.7) | Kept | Done | Manifest diff, `--json` schema compatibility, apidiff per Go module | **Done (v0.2.577):** commands, aliases, flags, `--json` schemas and the exported Go API are compared with the last release; an intended break needs an entry with a reason in `tools/ci/breakage-allowed.toml` |
 | P1.34 Each feature flag per push, pairwise nightly (WP-Q6.8) | Kept | Done | Read flags from `.chezmoidata.toml`; each alone per push, pairs nightly | **Done (v0.2.577):** each flag alone and every pair is rendered and parsed on each pull request |
 | P1.35 Complexity backlog to 0 (WP-Q6.9) | Kept | Done | Worst first, at least 10 offenders per release, one commit each | **Done (v0.2.577):** all three baselines are empty, and CI keeps them so |
@@ -605,7 +604,7 @@ Every item is marked Kept, Modified, Added or Cut against plan 4.5 (2026-12-07).
 | P2.4 Standards track S0 to S3 (WP-S0) | Kept | Done | Every standard a page names has evidence in `docs/security/claims.toml`; the SBOM is validated; the manual is checked for WCAG 2.2 AA | **Done (v0.2.577):** a malformed SBOM fails the release, and a claim without evidence fails every pull request. The claim of SLSA Level 3 for the files was false and is gone. Left to the owner: self-certifying to OpenChain (D20) |
 | P2.5 PRIVACY.md and retention (WP-X1) | Kept | Done | `PRIVACY.md` + D22 14d/90d log retention in `log-rotate.sh` | **Done (v0.2.577):** `PRIVACY.md` lists every file kept and for how long; `dot config apply`, `dot sync`, `dot system clean --logs` and the maintenance job remove what is past its time (`test_log_retention_policy.sh`). `dot` makes no recordings |
 | P2.6 Migration framework for the split (WP-X2) | Kept | Dropped | None: chezmoi's `run_before`, `run_after` and `run_onchange` hooks already order, record and retry the scripts in `install/migrate/` | **Dropped (2026-12-28):** `lib/dot/migrations.sh` had no caller and added nothing to them, so it was removed. The gaps that were real are closed: `dot doctor rollback state-layout` undoes the state move, and a mise tool that could not be unregistered is retried at the next apply |
-| P2.7 Remaining cross-cutting gaps (WP-X3) | Kept | Partial | Windows parity table, family Nix flake, aggregated docs, scripted day, error ids, `llms.txt`, PATH shadow check | Each item's check in CI. **Done (v0.2.577):** parity table from what CI runs (`gen_windows_parity.py`), error ids on standard error (`test_error_ids.sh`, `check-breakage.py`), `llms.txt` (`check-llms-txt.py`), nightly scripted day (`drill-day.sh`), PATH shadow check, `cli/catalog.v1`, `lib/dot/lock.sh`, `log.v1`. **Added, awaiting its first CI run:** home-manager module (`checks.home-module`). **Open:** `dot-top` in the flake; `doc.dotfiles.io/<domain>/`, which needs an organisation-level repository from the owner. Of the 28 commands that were announced and not built, 25 are built, 2 are withdrawn (`dot top`), and `dot secret provider set` is open |
+| P2.7 Remaining cross-cutting gaps (WP-X3) | Kept | Partial | Windows parity table, family Nix flake, aggregated docs, scripted day, error ids, `llms.txt`, PATH shadow check | Each item's check in CI. **Done (v0.2.577):** parity table from what CI runs (`gen_windows_parity.py`), error ids on standard error (`test_error_ids.sh`, `check-breakage.py`), `llms.txt` (`check-llms-txt.py`), nightly scripted day (`drill-day.sh`), PATH shadow check, home-manager module (`checks.home-module`), `cli/catalog.v1`, `lib/dot/lock.sh`, `log.v1`. **Open:** `dot-top` in the flake; `doc.dotfiles.io/<domain>/`, which needs an organisation-level repository from the owner. Of the 28 commands that were announced and not built, 25 are built, 2 are withdrawn (`dot top`), and `dot secret provider set` is open |
 | P2.8 dot-top foundation (WP-T1) | Kept | Partial | Collectors with differential tests; process collector; layout, themes; distro pins it | A signed release installs with mise and stays within 1% of a core and 20 MiB. **Partial:** v0.2.567 is a scheduler, a store and a graph (735 lines of Go); no processes yet |
 | P2.9 Processes, agents, control, and the cutover (WP-T2) | Kept | Open | Process table, signals, agents box, prompt-cache health; `dot ai` opens `dot top --view agents`; `dot-ai-tui` leaves the distro | About 4.4k lines and one workflow removed from the monorepo. Work in the `dot-top` repository |
 | P2.10 Hardware depth and history (WP-T3) | Kept | Open | GPU, power, sensors, PSI; recorder with keyframes; reports | 24 h soak within 30 MB per day. Work in the `dot-top` repository |
@@ -615,7 +614,7 @@ Every item is marked Kept, Modified, Added or Cut against plan 4.5 (2026-12-07).
 | P2.14 OTel GenAI usage export (WP-A1) | Modified: the signed agent audit log is not built, and F56 stays open | Done | `dot ai gateway export`: the gateway's usage log as OTLP JSON spans with the GenAI attribute names, to a file or standard output; nothing is sent | Valid OTLP JSON from a log the gateway's own meter wrote, with no prompt or reply text (`tests/unit/dot-cli/test_ai_gateway_export.sh`). **Done 2026-12-28** (v0.2.577): `export-otel-genai.py`, which read a log nothing writes, is deleted. Not claimed: tamper evidence. A chain kept beside the log can be rewritten by any program running as the user, so it needs an anchor off the machine |
 | P2.15 Egress test for the trust promise (WP-A2) | Kept | Done | `tests/unit/qa/test_ai_egress.sh` runs every `dot ai` command in a network of its own (`check-egress-isolation.sh --netns`) and holds the hosts it tries to the table in `docs/AI.md` | **Done (v0.2.577):** a planted unlisted host fails it (F57). Not covered: what the agents, mise and the vendors' installers contact themselves, redirects, and macOS; `docs/AI.md` says so |
 | P2.16 Cost detail without the /vibe Python (WP-A3) | Kept | Done | Fold delegate-run detail into `dot ai cost show` in Go | **Done (v0.2.577):** `dot ai cost show --runs`; the skill's own report script is deleted |
-| P2.17 Sandboxed agents by default and format translation (WP-N1) | Kept | Partial | Sandbox, incident mode, AI-BOM, budgets, one skill for four agents, controls mapped to ASI01 to ASI10 | A sandboxed agent cannot write outside its worktree, on macOS and Linux. **Built:** `--sandbox` on `dot ai run`, `dot ai start` and `dot agent run` (bubblewrap, `sandbox-exec`); `dot agent mode set MODE --sandbox` makes it the default for you. **v0.2.577:** `dot agent suspend` and `resume`, `export` (CycloneDX), `budget show`, `skill list`, `check` and `install`, and the controls mapped to ASI01 to ASI10. No translation needed: the four agents read one SKILL.md. **Dropped:** egress allow-list, which an agent can ignore; per-directory data classification, which `paths_deny` covers. **Left:** a green macOS run of the sandbox probes; on by default, the owner's choice |
+| P2.17 Sandboxed agents by default and format translation (WP-N1) | Kept | Partial | Sandbox, incident mode, AI-BOM, budgets, one skill for four agents, controls mapped to ASI01 to ASI10 | A sandboxed agent cannot write outside its worktree, on macOS and Linux. **Built:** `--sandbox` on `dot ai run`, `dot ai start` and `dot agent run` (bubblewrap, `sandbox-exec`); `dot agent mode set MODE --sandbox` makes it the default for you. **v0.2.577:** `dot agent suspend` and `resume`, `export` (CycloneDX), `budget show`, `skill list`, `check` and `install`, and the controls mapped to ASI01 to ASI10. No translation needed: the four agents read one SKILL.md. **Dropped:** egress allow-list, which an agent can ignore; per-directory data classification, which `paths_deny` covers. The sandbox probes pass on Linux and macOS in CI. **Left:** on by default, the owner's choice |
 | P2.18 MCP as supply chain (WP-N2) | Kept | Done | `tools/ci/check-mcp-drift.py` version-pin and canonical SHA-256 tool-definition drift auditor | **Done (v0.2.577):** the tool definitions of dot, git and memory are on record; `dot mcp check --tools` reports drift and hidden text, and CI asks our own server. CIMD, RFC 9207 and gateway routing are not built |
 | P2.19 Accessible theming everywhere (WP-N3) | Kept | Done | `tools/ci/check-theme-contrast.py` W3C WCAG 2.2 AA/AAA contrast validator | **Done (v0.2.576):** `scripts/theme/audit-palettes.py` holds all 296 themes to AAA in the suite |
 | P2.20 Transactional generations (WP-N4) | Kept | Done | Every apply route saves what it changes; `dot doctor rollback` puts it back in one command, checks it, and finishes after a kill (`lib/dot/generations.sh`) | **Done (v0.2.577):** crash-injection tests kill the recording and the rollback at every write; files only, not packages or `run_` scripts. In bash, not `core/transaction`, which is limited to its 16-file demo |
@@ -1620,8 +1619,9 @@ The plan is complete when:
 | `gh pr list`; alerts API | 1 open (#1509, to `main`); 0, 0, 0 | 2026-12-10 |
 | `gh run view 52316334479 --log` (mutation nightly, `main`) | 99.2%: killed 119, survived 1 | 2026-12-28 |
 | `gh run view 52376238345 --log` (the same, release branch) | 95.0%: killed 113, timeout 1, survived 6 | 2026-12-28 |
+| `gh run view 52387531312 --log` (the next sample) | 95.8%: killed 115, survived 5 | 2026-12-28 |
 | `python3 tools/release/check-family.py`; `check-family-files.py` | dot-top, dotfiles.github.io and dotfiles.io at 0.2.567; files as the table says | 2026-12-28 |
-| `bash tests/framework/test_runner.sh` | 22,410 checks: 22,406 passed; the four that failed, in two files, pass on the commit after | 2026-12-28 |
+| `bash tests/framework/test_runner.sh` | 22,541 checks, all passed | 2026-12-28 |
 
 ## 12. Family Members
 
