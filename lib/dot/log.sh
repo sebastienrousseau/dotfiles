@@ -229,9 +229,9 @@ _dot_log_cutoff() {
   [[ "$1" =~ ^[0-9]+$ ]] || return 64
   date -u -v"-${1}d" +%Y-%m-%dT%H:%M:%SZ 2>/dev/null ||
     date -u -d "@$(($(date +%s) - 86400 * 10#$1))" +%Y-%m-%dT%H:%M:%SZ 2>/dev/null || {
-    echo "dot log: this date understands neither -d nor -v; the logs were not pruned" >&2
-    return 1
-  }
+      echo "dot log: this date understands neither -d nor -v; the logs were not pruned" >&2
+      return 1
+    }
 }
 
 # dot_log_prune_dated DAYS FILE...: drop what is older than DAYS from logs that
