@@ -67,7 +67,6 @@
   23   19   31.2  148     0 plugins/tool/libexec/env-emit.sh::dot_env_emit
   23   21   25.3   84     0 plugins/tool/libexec/tool.sh::apply_template_security_baseline
   17   26   28.3   77     0 plugins/tool/libexec/tool.sh::cmd_env_mise
-  22   25   38.6   67    67 scripts/theme/extract-heic-frames.sh::<top>
   13    6   17.8   58   263 scripts/theme/install-catppuccin-themes.sh::<top>
   12   17   20.3   49   103 scripts/theme/merge-wallpaper.sh::<top>
   11    7   21.3   91    99 scripts/tuning/linux.sh::<top>
