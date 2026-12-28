@@ -24,7 +24,9 @@ sections = ["Added", "Changed", "Deprecated", "Removed", "Fixed", "Security"]
 
 for trial in range(20):
     n = rng.randint(1, 5)
-    vers = sorted({f"{rng.randint(0,9)}.{rng.randint(0,20)}.{rng.randint(0,99)}" for _ in range(n)}, reverse=True)
+    # By number: as text, 4.9.0 would come above 4.14.0, which is not newest first.
+    numbers = sorted({(rng.randint(0,9), rng.randint(0,20), rng.randint(0,99)) for _ in range(n)}, reverse=True)
+    vers = [".".join(map(str, number)) for number in numbers]
     lines = ["# Changelog", ""]
     for v in vers:
         sec = rng.choice(sections)
