@@ -32,6 +32,13 @@ rb() {
     bash "$ROLLBACK" "$@" </dev/null >"$WORK/out" 2>&1
 }
 
+test_start "backup_refuses_a_reason_that_is_no_name"
+# It becomes part of the backup's directory name.
+rb backup ../escape
+assert_equals "1" "$?" "exit 1"
+assert_file_contains "$WORK/out" "Invalid backup reason: ../escape" "the reason is named"
+assert_equals "backup_20260101_000000" "$(ls "$H/.local/share/dotfiles/backups")" "and nothing is saved"
+
 test_start "restore_rejects_dotdot_before_resolving"
 rb restore ../outside/x
 assert_equals "1" "$?" "exit 1"
