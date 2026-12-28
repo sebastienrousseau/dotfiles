@@ -501,38 +501,34 @@ _doctor_symlinks() {
 }
 
 # --- Portability ---
+# One pass over every file: a pipeline for each took eight seconds on a Mac.
 _doctor_portability() {
-  ghost_paths=0
-  if command -v chezmoi >/dev/null 2>&1; then
-    while IFS= read -r managed_path; do
-      [[ "$managed_path" == "$HOME/.config/"* ]] || continue
-      [[ -f "$managed_path" ]] || continue
-      grep -Iq . "$managed_path" 2>/dev/null || continue
-
-      match_count=$(
-        grep -nE '"/home/(linuxbrew)?[^$]|/Users/[^$]' "$managed_path" 2>/dev/null |
-          grep -v "linuxbrew" |
-          grep -v "/mozilla/firefox" |
-          grep -v "/google-chrome" |
-          grep -v "/chromium" |
-          grep -v "/chezmoi/chezmoi.toml" |
-          grep -v "/bun/" |
-          grep -v "/.bun/" |
-          grep -v "/noctalia/" |
-          grep -c -v -- "-backup/" ||
-          true
-      )
-
-      ghost_paths=$((ghost_paths + ${match_count:-0}))
-    done < <(chezmoi managed --path-style=absolute 2>/dev/null || true)
-
-    if [[ $ghost_paths -gt 0 ]]; then
-      _warn "portability" "$ghost_paths hardcoded paths in managed ~/.config files"
-    else
-      _ok "portability" "no hardcoded paths in managed ~/.config files"
-    fi
-  else
+  local managed_path ghost_paths
+  local -a files=(/dev/null)
+  if ! command -v chezmoi >/dev/null 2>&1; then
     _warn "portability" "chezmoi not found (scan skipped)"
+    return 0
+  fi
+  while IFS= read -r managed_path; do
+    [[ "$managed_path" != "$HOME/.config/"* || ! -f "$managed_path" ]] || files+=("$managed_path")
+  done < <(chezmoi managed --path-style=absolute 2>/dev/null || true)
+  ghost_paths=$(
+    grep -IhE '"/home/(linuxbrew)?[^$]|/Users/[^$]' "${files[@]}" 2>/dev/null |
+      grep -v "linuxbrew" |
+      grep -v "/mozilla/firefox" |
+      grep -v "/google-chrome" |
+      grep -v "/chromium" |
+      grep -v "/chezmoi/chezmoi.toml" |
+      grep -v "/bun/" |
+      grep -v "/.bun/" |
+      grep -v "/noctalia/" |
+      grep -c -v -- "-backup/" ||
+      true
+  )
+  if [[ "${ghost_paths:-0}" -gt 0 ]]; then
+    _warn "portability" "$ghost_paths hardcoded paths in managed ~/.config files"
+  else
+    _ok "portability" "no hardcoded paths in managed ~/.config files"
   fi
 }
 

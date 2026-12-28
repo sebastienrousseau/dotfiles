@@ -24,7 +24,6 @@ cp "$REPO_ROOT/install.sh" "$WORK/installer/install.sh"
 
 read -r -d '' CASE <<'CASE_EOF'
 source "$INSTALLER" >/dev/null 2>&1
-bootstrap_gum() { :; }
 install_chezmoi_verified_embedded() {
   echo "verified $*" >>"$CALLS"
   printf '#!/bin/sh\necho "chezmoi version v%s, commit new"\n' "$1" >"$2/chezmoi"
@@ -106,7 +105,7 @@ rc=0
 # shellcheck disable=SC2016
 out="$(env -i HOME="$C/home" TMPDIR="$C" PATH="$C/path:/usr/bin:/bin" CHEZMOI_SHA256="$(printf '0%.0s' {1..64})" \
   INSTALLER="$WORK/installer/install.sh" "$BASH" --norc --noprofile -c \
-  'source "$INSTALLER"; bootstrap_gum() { :; }; bootstrap_tools; echo went-on' 2>&1)" || rc=$?
+  'source "$INSTALLER"; bootstrap_tools; echo went-on' 2>&1)" || rc=$?
 assert_equals "1" "$rc" "the real verified install fails when nothing downloads"
 assert_contains "chezmoi installation failed" "$out" "and says so"
 assert_not_contains "went-on" "$out" "instead of applying with the old chezmoi"

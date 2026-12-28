@@ -220,6 +220,12 @@ fastfetch = { version = "latest", os = ["macos"] }
 [env]
 # Environment variables to set
 MISE_EXPERIMENTAL = "1"
+# autohand's postinstall also downloads an 80 MB tracer, another agent (Zit) and
+# a driver that controls the screen, and asks macOS for permission to use it.
+# Not by default: set one to 0 and reinstall autohand to have it (docs/AI.md).
+AUTOHAND_SKIP_COMPUTER_CONTROL_INSTALL = "{{ get_env(name='AUTOHAND_SKIP_COMPUTER_CONTROL_INSTALL', default='1') }}"
+AUTOHAND_SKIP_ZIT_INSTALL = "{{ get_env(name='AUTOHAND_SKIP_ZIT_INSTALL', default='1') }}"
+AUTOHAND_SKIP_AHTRACES_INSTALL = "{{ get_env(name='AUTOHAND_SKIP_AHTRACES_INSTALL', default='1') }}"
 # Authentication is deliberately task-scoped. Do not export a GitHub token
 # from this global workstation config: every process launched under mise would
 # inherit it, including untrusted build and test commands. GitHub-aware tools

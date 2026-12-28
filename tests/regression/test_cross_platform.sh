@@ -63,24 +63,7 @@ _xp_root() { # name file[=content]...
 _xp_wsl_kernel="Linux version 5.15.153.1-microsoft-standard-WSL2 (gcc) #1 SMP"
 _xp_linux_kernel="Linux version 6.8.0-45-generic (buildd@ubuntu) #45-Ubuntu SMP"
 root_empty="$(_xp_root empty)"
-root_plain="$(_xp_root plain "proc/version=$_xp_linux_kernel")"
-root_debian="$(_xp_root debian "proc/version=$_xp_linux_kernel" "etc/debian_version=12.7")"
-root_fedora="$(_xp_root fedora "proc/version=$_xp_linux_kernel" "etc/fedora-release=Fedora release 40")"
-root_arch="$(_xp_root arch "proc/version=$_xp_linux_kernel" "etc/arch-release=")"
-root_wsl="$(_xp_root wsl "proc/version=$_xp_wsl_kernel" "etc/debian_version=12.7")"
 root_docker="$(_xp_root docker ".dockerenv=")"
-
-# install.sh's detect_target_os under a stubbed kernel name and fixture root.
-# Sourcing install.sh defines its functions without running main.
-_xp_install_os() { # uname root
-  (
-    export FAKE_UNAME="$1"
-    PATH="$_xp_bin:$PATH"
-    source "$REPO_ROOT/install.sh"
-    set +e
-    detect_target_os "$2"
-  ) 2>&1
-}
 
 # install.sh's detect_container_env exit status: root then NAME=value words.
 _xp_container_rc() {
@@ -208,24 +191,6 @@ assert_equals "0" "$failures" "no unguarded GNU-only flags in changed scripts"
 # ═══════════════════════════════════════════════════════════════
 # 2. PLATFORM DETECTION — must handle all targets
 # ═══════════════════════════════════════════════════════════════
-
-test_start "platform_installer_detects_debian"
-assert_equals "debian" "$(_xp_install_os Linux "$root_debian")" "installer detects Debian from /etc/debian_version"
-
-test_start "platform_installer_detects_arch"
-assert_equals "arch" "$(_xp_install_os Linux "$root_arch")" "installer detects Arch from /etc/arch-release"
-
-test_start "platform_installer_detects_macos"
-assert_equals "macos" "$(_xp_install_os Darwin "$root_debian")" "installer detects macOS from uname Darwin"
-
-test_start "platform_installer_detects_wsl"
-assert_equals "wsl2" "$(_xp_install_os Linux "$root_wsl")" "installer detects WSL ahead of the Debian userland it ships"
-
-test_start "platform_installer_detects_generic_linux"
-assert_equals "linux" "$(_xp_install_os Linux "$root_plain")" "installer falls back to generic Linux"
-
-test_start "platform_installer_unknown_os"
-assert_equals "unknown" "$(_xp_install_os FreeBSD "$root_debian")" "installer reports an unsupported kernel as unknown"
 
 test_start "platform_chezmoidata_supports_linux"
 if [[ $_xp_cz_ok -eq 1 ]]; then
@@ -685,9 +650,6 @@ test_start "platform_atuin_config_exists"
 # Post-Phase-4b the atuin config is a chezmoi template under defaults/
 # so it can branch on platform/profile.
 assert_file_exists "$REPO_ROOT/defaults/dot_config/atuin/config.toml.tmpl" "atuin config must exist for cross-platform history"
-
-test_start "platform_installer_detects_fedora"
-assert_equals "fedora" "$(_xp_install_os Linux "$root_fedora")" "installer detects Fedora/RHEL from /etc/fedora-release"
 
 # ═══════════════════════════════════════════════════════════════
 # 14. NEOVIM — no platform-specific hardcoding

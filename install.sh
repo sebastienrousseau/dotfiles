@@ -94,30 +94,6 @@ apply_minimal_profile_overrides() {
     }'
 }
 
-# Charm apt key, pinned against a swapped gpg.key: primary fingerprint read from
-# https://repo.charm.sh/apt/gpg.key on 2026-10-08 (the old C026D31B... pin
-# matched no served key). If Charm rotates, update it and note it in CHANGELOG.md.
-CHARM_GPG_EXPECTED_FPR="ED927B38BE981E53CA09153D03BBF595D4DFD35C" # pragma: allowlist secret
-
-# charm_keyring_verify <keyring>: apt trusts every primary key in a signed-by
-# file, so it must hold exactly the pinned one; else say why, remove it, return 1.
-charm_keyring_verify() {
-  local keyring="$1" keys pub_count primary_fpr h why
-  h="$(mktemp -d)" # throwaway GnuPG home: with a broken ~/.gnupg, gpg listed 0 keys
-  keys="$(GNUPGHOME="$h" gpg --batch --no-default-keyring --keyring "$keyring" --with-colons --list-keys 2>"$h/err" || true)"
-  pub_count="$(grep -c '^pub:' <<<"$keys" || true)"
-  primary_fpr="$(awk -F: '/^pub:/ { pub = 1; next } pub && /^fpr:/ { print $10; exit }' <<<"$keys")"
-  why="$(grep -v -m 1 'trustdb created' "$h/err" || true)"
-  rm -rf "$h"
-  [[ "$pub_count" != 1 || "$primary_fpr" != "$CHARM_GPG_EXPECTED_FPR" ]] || return 0
-  echo "Error: Charm keyring must hold only $CHARM_GPG_EXPECTED_FPR (found ${pub_count:-0} key(s), first ${primary_fpr:-none})" >&2
-  echo "  keyring: $(stat -c '%A owner %u:%g, %s bytes' "$keyring" 2>/dev/null ||
-    stat -f '%Sp owner %u:%g, %z bytes' "$keyring" 2>&1)" >&2
-  [[ -z "$why" ]] || echo "  $why" >&2
-  sudo rm -f "$keyring"
-  return 1
-}
-
 # chezmoi_release_sha256 <asset>: reviewed SHA-256 (else $CHEZMOI_SHA256), in step
 # with tools/ci/install-chezmoi-verified.sh; from chezmoi_2.75.0_checksums.txt.
 chezmoi_release_sha256() {
@@ -145,22 +121,6 @@ chezmoi_checksums_agree() {
   [[ -z "$published" || "$published" == "$3" ]] && return 0
   echo "Release checksums file disagrees with the pinned SHA-256 for $2" >&2
   return 1
-}
-
-# Print macos, wsl2, debian, fedora, arch, linux or unknown. $1: fixture root.
-detect_target_os() {
-  local root="${1:-}" os="linux"
-  case "$(uname -s)" in
-    Darwin) os="macos" ;;
-    Linux) # Later checks win: wsl2 > debian > fedora > arch > linux.
-      [ -f "$root/etc/arch-release" ] && os="arch"
-      [ -f "$root/etc/fedora-release" ] && os="fedora"
-      [ -f "$root/etc/debian_version" ] && os="debian"
-      grep -qi microsoft "$root/proc/version" 2>/dev/null && os="wsl2"
-      ;;
-    *) os="unknown" ;;
-  esac
-  echo "$os"
 }
 
 # Succeed in a devcontainer, Codespace or Docker container. $1: a fixture root.
@@ -241,31 +201,6 @@ Options:
 EOF
 }
 
-# Bootstrap gum for a better UI if available or install it
-bootstrap_gum() {
-  if command -v gum >/dev/null 2>&1; then return 0; fi
-  if [[ "${DOTFILES_SILENT:-0}" == "1" ]]; then return 0; fi
-
-  echo "   Bootstrapping UI components (gum)..."
-  if [[ "$OS" == "Darwin" ]] && command -v brew >/dev/null; then
-    brew install gum >/dev/null 2>&1
-  elif [[ "$target_os" == "debian" || "$target_os" == "wsl2" ]]; then
-    sudo install -d -m 0755 /etc/apt/keyrings
-    charm_key_tmp="$(mktemp -t charm-key.XXXXXX)"
-    if ! curl --proto '=https' --tlsv1.2 -fsSL -o "$charm_key_tmp" https://repo.charm.sh/apt/gpg.key; then
-      rm -f "$charm_key_tmp"
-      return 1
-    fi
-    sudo gpg --batch --yes --dearmor -o "$charm_key_tmp.gpg" "$charm_key_tmp"
-    sudo install -m 0644 "$charm_key_tmp.gpg" /etc/apt/keyrings/charm.gpg # readable whatever root's umask
-    sudo rm -f "$charm_key_tmp" "$charm_key_tmp.gpg"
-    charm_keyring_verify /etc/apt/keyrings/charm.gpg || return 1
-    echo "deb [signed-by=/etc/apt/keyrings/charm.gpg] https://repo.charm.sh/apt/ * *" | sudo tee /etc/apt/sources.list.d/charm.list
-    # Charm's index alone: all of them took 39 s on a slow mirror.
-    sudo apt-get update -o Dir::Etc::sourcelist=sources.list.d/charm.list -o Dir::Etc::sourceparts=- -o APT::Get::List-Cleanup=0 && sudo apt-get install gum -y >/dev/null 2>&1
-  fi
-}
-
 # chezmoi_platform: the release's <os>_<arch> for this machine, or fail saying why.
 chezmoi_platform() {
   local os arch
@@ -321,9 +256,10 @@ chezmoi_older_than() {
   [[ "$(printf '%s\n' "$1" "${BASH_REMATCH[1]}" | sort -t. -k1,1n -k2,2n -k3,3n | head -n 1)" != "$1" ]]
 }
 
-# Install chezmoi, or replace one too old for the templates (brew would leave it).
-# Without brew, only a SHA-256-verified install: the helper script beside this
-# file, else the embedded verifier. Never an unverified script (the get.chezmoi.io
+# Install chezmoi, or replace one too old for the templates.
+# Always the SHA-256-verified release, a second's download where Homebrew took
+# eight, by the helper script beside this file, else the embedded verifier.
+# Never an unverified script (the get.chezmoi.io
 # fallback was a hole), so a failure refuses rather than falling back.
 install_chezmoi() {
   local bin_dir="$HOME/.local/bin" version="${CHEZMOI_VERSION:-2.75.0}" verified_installer found
@@ -334,10 +270,6 @@ install_chezmoi() {
       return 0
     fi
     echo "   $(command -v chezmoi) is older than $version, which these dotfiles need: $found"
-  elif command -v brew >/dev/null; then
-    echo "   Installing chezmoi via Homebrew..."
-    brew install chezmoi >"${TMPDIR:-/tmp}/dotfiles-brew-chezmoi.log" 2>&1 && return 0
-    echo "   Homebrew could not install chezmoi (${TMPDIR:-/tmp}/dotfiles-brew-chezmoi.log); using the verified binary."
   fi
   mkdir -p "$bin_dir"
   echo "   Installing chezmoi via binary download..."
@@ -520,18 +452,11 @@ print_identity_hint() {
   fi
 }
 
-# bootstrap_tools: gum (optional) and chezmoi (required), in parallel.
+# bootstrap_tools: chezmoi, first on PATH, so the version check sees the one the
+# rest of the script runs.
 bootstrap_tools() {
-  local pid_gum pid_cm
-  # First, so the version check sees the chezmoi the rest of the script runs.
-  local bin_dir="$HOME/.local/bin"
-  export PATH="$bin_dir:$PATH"
-  (bootstrap_gum) &
-  pid_gum=$!
-  (install_chezmoi) &
-  pid_cm=$!
-  wait "$pid_gum" || true # gum is optional
-  wait "$pid_cm" || error "chezmoi installation failed"
+  export PATH="$HOME/.local/bin:$PATH"
+  install_chezmoi || error "chezmoi installation failed"
 }
 
 # backup_existing: point chezmoi at an existing source and back up what it would
@@ -553,8 +478,6 @@ main() {
   parse_install_args "$@"
 
   step "Checking Prerequisites..."
-  OS="$(uname -s)"
-  target_os="$(detect_target_os "")" # "": the real filesystem root
   bootstrap_tools
 
   step "Preparing source directory..."
