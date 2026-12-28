@@ -182,24 +182,10 @@ else
     ui_init
     printf "  %s•%s %-35s %s\n" "$GRAY" "$NORMAL" "$1" "${2:-}"
   }
-  ui_meta() {
-    ui_init
-    printf "  %s•%s %-14s %s\n" "$GRAY" "$NORMAL" "$1" "${2:-}"
-  }
-  ui_kv() {
-    ui_init
-    printf "  %s%-14s%s %s\n" "$BOLD" "$1" "$NORMAL" "$2"
-  }
-  ui_warn() {
-    ui_init
-    printf "  %s⚠%s %-35s %s\n" "$YELLOW" "$NORMAL" "$1" "${2:-}"
-  }
   ui_err() {
     ui_init
     printf "  %s✗%s %-35s %s\n" "$RED" "$NORMAL" "$1" "${2:-}" >&2
   }
-  ui_clear_line() { printf '\r\033[K'; }
-  ui_toast() { case "$1" in success | ok) ui_ok "$2" ;; error | err) ui_err "$2" ;; warn) ui_warn "$2" ;; *) ui_info "$2" ;; esac }
 fi
 
 # Alias ui_fail → ui_err for backward compatibility in this script
@@ -209,10 +195,6 @@ ui_dot_banner() {
   local section="${1:-Dot}"
   if declare -F ui_product_banner >/dev/null 2>&1; then
     ui_product_banner "Dot • $section"
-    return 0
-  fi
-  if declare -F ui_logo_dot >/dev/null 2>&1; then
-    ui_logo_dot "Dot • $section"
   fi
 }
 
@@ -273,9 +255,6 @@ _dot_command_routes() { _dot_data routes.txt; }
 
 _dot_command_route() {
   local command_name="${1:-}"
-  if [[ -z "$command_name" ]]; then
-    return 1
-  fi
   # Pure-bash scan of the route table — avoids the extra awk fork on the hot
   # path of every invocation (routes stay in _dot_command_routes for the
   # tooling/tests that parse them from source).
@@ -372,8 +351,6 @@ show_help() {
       ;;
   esac
 }
-
-resolve_source_dir() { _resolve_source_dir; }
 
 # ─── Dispatcher ───────────────────────────────────────────────────────────────
 # Routes COMMAND to the appropriate command module in scripts/dot/commands/.
@@ -473,8 +450,6 @@ _dot_set_route() {
 #
 # Excluded from the intercept:
 #   - `help` itself — `dot help --help` short-circuits to `dot help`.
-#   - `search` — searching for the literal string "--help" is
-#     surreal but we honour it if requested.
 #   - top-level `--help`/`-h` (COMMAND=="--help") already handled
 #     by the shebang-block long-option case.
 _has_help_flag() {
@@ -489,17 +464,10 @@ _has_help_flag() {
 }
 
 _dot_set_route "$@"
-if [[ -n "$route" ]] && [[ "$route" != "help" ]] && [[ "$route" != "search" ]] &&
+if [[ -n "$route" ]] && [[ "$route" != "help" ]] &&
   _has_help_flag "$@"; then
   exec bash "${BASH_SOURCE[0]}" help "$COMMAND"
 fi
-
-# _dot_search TERM: `dot help <term>` for a term that is no spelling.
-_dot_search() {
-  [[ -n "${1:-}" ]] || _dot_usage "search needs a term" "dot help <term>"
-  _dot_help_search "$1" || echo "No commands matching '$1'"
-  exit 0
-}
 
 # _dot_run ARGS...: run the route _dot_set_route chose.
 _dot_run() {
@@ -508,7 +476,6 @@ _dot_run() {
       _dispatch "$route" "$@"
       ;;
     manual | patterns | system) _dispatch_args "$route" "$@" ;;
-    search) _dot_search "${1:-}" ;;
     help) show_help "$@" ;;
     version) show_version "$@" ;;
     # A word the table does not know: the deprecated user commands

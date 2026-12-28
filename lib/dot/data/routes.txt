@@ -4,7 +4,6 @@ docs|meta
 learn|meta
 keys|meta
 manual|manual
-search|search
 help|help
 --help|help
 -h|help
