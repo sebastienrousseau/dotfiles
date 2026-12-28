@@ -79,16 +79,15 @@ _provision_scripts() {
 # _provision_beside <name>: the numbers of the scripts to start in the
 # background when <name> starts. None of them reads the terminal or uses sudo,
 # and none needs what <name>, or another one beside it, installs.
-#   macOS: Homebrew (10) takes as long as all the rest and shares nothing with
-#   mise and the AI tools (15) or the fonts (50). The Python, Rust and Go tools
-#   (25, 26, 27) need Homebrew's uv and go.
+#   macOS: Homebrew (10) takes as long as all the rest. mise and its go and uv
+#   (05) come before it, so the AI (15), Python, Rust and Go tools (25, 26, 27)
+#   and the fonts (50) need nothing from it.
 #   Linux: the packages (10) come first, alone: they bring curl, uv and go.
 _provision_beside() {
   local os
   os="$(uname -s)"
   case "$os:$1" in
-    Darwin:run_onchange_10-darwin-*) echo "15 50" ;;
-    Darwin:run_onchange_25-*) echo "26 27" ;;
+    Darwin:run_onchange_10-darwin-*) echo "15 25 26 27 50" ;;
     Linux:run_onchange_15-*) echo "25 26 27 50" ;;
   esac
 }

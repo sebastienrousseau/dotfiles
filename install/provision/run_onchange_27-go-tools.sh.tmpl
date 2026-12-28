@@ -2,7 +2,7 @@
 
 # run_onchange_27-go-tools.sh.tmpl
 # Go toolchain and tools provisioning
-{{- if lookPath "go" }}
+{{- if or (lookPath "go") (eq .chezmoi.os "darwin") }}
 
 set -euo pipefail
 
@@ -12,6 +12,16 @@ log_warn() { printf '\n[WARN] %s\n' "$*"; }
 # Skip in containers unless explicitly enabled
 if [[ "${DOTFILES_CONTAINER:-0}" = "1" && "${DOTFILES_GO_IN_CONTAINER:-0}" != "1" ]]; then
   log_info "Skipping Go tools in container environment"
+  exit 0
+fi
+
+# go comes from mise when nothing else has put it on PATH: on a Mac this runs
+# beside `brew bundle`, which may not have reached its copy (run_onchange_05 has).
+if ! command -v go >/dev/null 2>&1 && command -v mise >/dev/null 2>&1; then
+  bin="$(cd "$HOME" && mise which go 2>/dev/null)" && PATH="$PATH:${bin%/*}"
+fi
+if ! command -v go >/dev/null 2>&1; then
+  log_warn "Skipping Go tools: go is not installed"
   exit 0
 fi
 

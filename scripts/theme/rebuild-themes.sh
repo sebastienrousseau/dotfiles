@@ -292,7 +292,7 @@ _rt_check_deps() {
     exit 1
   fi
   if ! command -v magick &>/dev/null; then
-    echo "Error: ImageMagick (magick) required" >&2
+    echo "Error: ImageMagick (magick) required: install the imagemagick package (macOS: brew install imagemagick)" >&2
     exit 1
   fi
 }

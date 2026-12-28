@@ -143,15 +143,16 @@ test_start "every_background_success_is_recorded"
 provision
 assert_equals "run_onchange_27-go" "$(cat "$RUNS")" "only the failed one runs again"
 
-test_start "macos_runs_homebrew_beside_the_ai_tools"
+test_start "macos_runs_everything_else_beside_homebrew"
 rm -f "$PROV"/run_on* "$STATE/hashes" "$WORK"/mark-*
 FAKE_OS=Darwin
-script run_onchange_10-darwin-packages.sh "$(meet 10 15); touch '$WORK/brewed'"
-script run_onchange_15-ai.sh "$(meet 15 10)"
-script run_onchange_25-python.sh "[ -e '$WORK/brewed' ] || exit 7; $(meet 25 27)"
-script run_onchange_27-go.sh "[ -e '$WORK/brewed' ] || exit 7; $(meet 27 25)"
+script run_onchange_05-darwin-runtimes.sh "[ ! -e '$WORK/mark-15' ] && touch '$WORK/runtimes'"
+script run_onchange_10-darwin-packages.sh "$(meet 10 15)"
+script run_onchange_15-ai.sh "[ -e '$WORK/runtimes' ] || exit 7; $(meet 15 25)"
+script run_onchange_25-python.sh "[ -e '$WORK/runtimes' ] || exit 7; $(meet 25 27)"
+script run_onchange_27-go.sh "[ -e '$WORK/runtimes' ] || exit 7; $(meet 27 10)"
 provision
-assert_equals "0" "$RC" "Homebrew met the AI tools; Python and Go met after Homebrew: $OUT"
+assert_equals "0" "$RC" "after the runtimes, Homebrew, the AI, Python and Go tools all met: $OUT"
 
 test_start "an_interrupt_stops_the_background_scripts"
 rm -f "$PROV"/run_on* "$STATE/hashes" "$WORK"/mark-*
