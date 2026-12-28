@@ -6,6 +6,11 @@ This file documents all notable changes to this project. The format follows [Kee
 
 ### Added
 
+- `dot cli update` and `dot cli remove` update and remove installed modules. Both only preview without `--yes`, a failed update puts the old version back, and files you changed are kept.
+- `dot security status`, and `show` for the firewall, telemetry, DNS, the screen lock and USB, say what is set now, and "unknown" when it cannot be read.
+- `dot secret status` and `dot secret key list` show the provider and your SSH keys, never a secret.
+- `dot session restore` starts again the sessions that a crash or a reboot ended.
+- `dot doctor snapshot list`, `dot doctor report show`, `dot shell status`, `dot system show`, `dot system settings show` and `dot theme font list`.
 - `dot agent suspend` pauses running agents and everything they started, and `dot agent resume` lets exactly those go on. It keeps a private record of each, without prompts or arguments.
 - `dot agent export` prints an inventory of your agents, models, MCP servers and skills (CycloneDX 1.6).
 - `dot agent budget show` prints the limits of the AI policy and what is spent of them.
@@ -39,6 +44,7 @@ This file documents all notable changes to this project. The format follows [Kee
 
 ### Changed
 
+- `dot security` and `dot secret` alone show their status. They listed their commands.
 - The table of what works on Windows is made from what CI runs there.
 - `dot system update` and `dot config update` check who signed the dotfiles before applying anything, and refuse what no known signer signed. A fork still updates, with a note. `DOTFILES_INSECURE=1` skips the check.
 - A setup installs `dot`'s own programs from the signed release instead of compiling them, also on machines without Go. When it has to compile or leave one out, it says why.
@@ -65,6 +71,11 @@ This file documents all notable changes to this project. The format follows [Kee
 
 ### Fixed
 
+- `dot security dns apply` encrypts DNS on Linux. It called a `resolvectl` command that does not exist. It now sets DNS over TLS in `systemd-resolved`, which stays after a restart.
+- `dot system settings apply` keeps all it sets for the next boot. It left out the swappiness and the TCP buffers, and kept the wrong cache pressure for servers.
+- The security score no longer counts `ufw` as on when it is only installed.
+- `dot security disk show` looks at the disk below the system and your home. Any encrypted disk was enough before. It exits 2 when it cannot tell.
+- `dot config setup` offered secret providers that do not exist.
 - `dot theme set` also switches `.zshrc` and `.gitconfig`, unless you changed them. They kept the old theme, and `dot doctor` reported a failure until the next sync.
 - `dot status`, `dot diff`, `dot config apply` and `dot sync` work on Windows without `uname`.
 - The installer names the settings for your git identity that a sync keeps. It named `git config --global`, whose result the next apply removed.
@@ -144,6 +155,7 @@ This file documents all notable changes to this project. The format follows [Kee
 
 ### Removed
 
+- `dot top measure` and `dot top report show`, which were announced and never built: `dot top` prints a sample, and `dot ai cost show` the usage.
 - 23 tests that could not fail. The tests written in their place found the faults in `jsonv`, `gbd` and the text tools above, and a check now refuses a test that only looks whether files exist.
 - The unused migration framework and the old backup code, which `dot doctor rollback` replaces. Older backups can still be restored.
 - `install-catppuccin-themes.sh` and `apply-gnome-theme.sh`, which `dot theme` replaces, seven install libraries that nothing ran, and an empty alias file.

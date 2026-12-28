@@ -96,7 +96,7 @@ setup_slides() {
     " " \
     "dot security firewall apply      # Firewall hardening" \
     "dot security telemetry apply     # Disable OS telemetry" \
-    "dot security dns apply       # DNS‑over‑HTTPS (Linux)" \
+    "dot security dns apply       # Encrypted DNS (Linux)" \
     "dot security lock apply   # Idle lock settings" \
     "dot security usb apply    # Disable automount" \
     "dot security disk show # Disk encryption status"

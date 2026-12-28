@@ -18,7 +18,7 @@ How dotfiles handles security and system modifications.
 |---|---|---|---|
 | Firewall | `DOTFILES_FIREWALL` | Enables `socketfilterfw` + Stealth Mode | Configures UFW |
 | Telemetry | `DOTFILES_TELEMETRY` | Disables Diagnostic plists | Disables `whoopsie`/`apport` |
-| DNS-over-HTTPS | `DOTFILES_DOH` | Browser-level settings | Configures `resolvectl` |
+| Encrypted DNS | `DOTFILES_DOH` | Browser-level settings | DNS over TLS in `systemd-resolved` |
 | Idle Security | `DOTFILES_LOCK` | Sets screensaver idle time | Sets GNOME/KDE idle-delay |
 | USB Safety | `DOTFILES_USB_SAFETY` | No CLI toggle; points to System Settings | Disables GNOME automount for removable media |
 

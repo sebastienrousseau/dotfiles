@@ -4,7 +4,7 @@
 # shellcheck disable=SC1090,SC1091,SC2034
 #
 # Branch coverage for scripts/security/dns-doh.sh. The platform is
-# pinned through _DOT_PLATFORM_ID and `resolvectl` / `sudo` are PATH
+# pinned through _DOT_PLATFORM_ID and `systemctl` / `sudo` are PATH
 # shims, so the systemd-resolved arm runs (dry-run and apply) without
 # changing any resolver on the host.
 #
@@ -38,21 +38,26 @@ _base="$DOTFILES_COV_TMPDIR/base"
 mkdir -p "$_base"
 _link_real_tools "$_base" bash dirname uname tput cat grep sed awk head tr mkdir date
 
-# resolvectl + sudo shims that record their argv so the apply path
-# can be asserted without touching systemd-resolved.
+# sudo records what it is asked to run, and what goes to tee. systemctl says
+# whether resolved is active, and fails to restart it when told so.
 _sysd="$DOTFILES_COV_TMPDIR/sysd"
 mkdir -p "$_sysd"
-cat >"$_sysd/resolvectl" <<'SHIM'
+cat >"$_sysd/systemctl" <<'SHIM'
 #!/usr/bin/env bash
-printf 'resolvectl %s\n' "$*" >>"${DOH_SHIM_LOG:?}"
+[[ "$1" != is-active ]] || exit "${DNS_INACTIVE:-0}"
+exit "${DNS_BROKEN:-0}"
 SHIM
 cat >"$_sysd/sudo" <<'SHIM'
 #!/usr/bin/env bash
-printf 'sudo %s\n' "$*" >>"${DOH_SHIM_LOG:?}"
-exec "$@"
+printf 'sudo %s\n' "$*" >>"${DNS_LOG:?}"
+case "$1" in
+  tee) cat >>"$DNS_LOG" ;;
+  systemctl) exec "$@" ;;
+esac
 SHIM
-chmod +x "$_sysd/resolvectl" "$_sysd/sudo"
-export DOH_SHIM_LOG="$DOTFILES_COV_TMPDIR/doh.log"
+chmod +x "$_sysd/systemctl" "$_sysd/sudo"
+export DNS_LOG="$DOTFILES_COV_TMPDIR/dns.log"
+CONF=/etc/systemd/resolved.conf.d/99-dotfiles-dns.conf
 
 _run() { # <platform> <path> [args]
   local platform="$1" path="$2"
@@ -68,34 +73,50 @@ assert_contains "disabled by default" "$_out" "opt-in hint printed"
 assert_contains "DOTFILES_DOH=1" "$_out" "re-run hint printed"
 
 test_start "dry_run_linux_prints_planned_commands"
-: >"$DOH_SHIM_LOG"
+: >"$DNS_LOG"
 _out="$(_run linux "$_sysd:$_base" --dry-run)"
 _rc=$?
 assert_equals 0 "$_rc" "dry-run exits 0"
 assert_contains "dry-run (no changes will be made)" "$_out" "dry-run mode announced"
-assert_contains "sudo resolvectl dns-over-https on" "$_out" "planned command printed"
-assert_equals "" "$(cat "$DOH_SHIM_LOG")" "dry-run never invokes resolvectl"
+assert_contains "$CONF" "$_out" "the file it would write"
+assert_contains "DNSOverTLS=yes" "$_out" "and what is in it"
+assert_equals "" "$(cat "$DNS_LOG")" "dry-run never invokes sudo"
 
-test_start "apply_linux_runs_resolvectl_through_sudo"
-: >"$DOH_SHIM_LOG"
+test_start "apply_linux_sets_resolved_for_good"
 _out="$(DOTFILES_DOH=1 _run linux "$_sysd:$_base")"
 _rc=$?
 assert_equals 0 "$_rc" "apply exits 0"
-assert_contains "systemd-resolved DoH" "$_out" "enable message printed"
-assert_contains "sudo resolvectl dns-over-https on" "$(cat "$DOH_SHIM_LOG")" "DoH toggled via sudo"
-assert_contains "resolvectl dns 1.1.1.1 1.0.0.1" "$(cat "$DOH_SHIM_LOG")" "resolvers set via sudo"
+assert_equals "sudo mkdir -p ${CONF%/*}
+sudo tee $CONF
+# dot security dns apply
+[Resolve]
+DNS=1.1.1.1#cloudflare-dns.com 1.0.0.1#cloudflare-dns.com
+DNSOverTLS=yes
+Domains=~.
+sudo systemctl restart systemd-resolved" "$(cat "$DNS_LOG")" "a file resolved reads at each start, then a restart"
+assert_contains "sudo rm $CONF" "$_out" "and the way back is named"
 
-test_start "apply_wsl_without_resolvectl_exits_1"
-_out="$(DOTFILES_DOH=1 _run wsl "$_base")"
+test_start "a_resolved_that_does_not_start_is_put_back"
+: >"$DNS_LOG"
+_out="$(DNS_BROKEN=1 DOTFILES_DOH=1 _run linux "$_sysd:$_base")"
 _rc=$?
-assert_equals 1 "$_rc" "missing resolvectl exits 1"
-assert_contains "systemd-resolved" "$_out" "resolved not detected reported"
+assert_equals 1 "$_rc" "exits 1"
+assert_equals "sudo rm -f $CONF
+sudo systemctl restart systemd-resolved" "$(tail -n 2 "$DNS_LOG")" "the file goes and resolved starts without it"
+
+test_start "without_a_running_resolved_nothing_changes"
+: >"$DNS_LOG"
+_out="$(DNS_INACTIVE=3 DOTFILES_DOH=1 _run wsl "$_sysd:$_base")"
+_rc=$?
+assert_equals 1 "$_rc" "exits 1"
+assert_contains "not running" "$_out" "says why"
+assert_equals "" "$(cat "$DNS_LOG")" "and never invokes sudo"
 
 test_start "macos_points_at_browser_exits_0"
 _out="$(DOTFILES_DOH=1 _run macos "$_base")"
 _rc=$?
 assert_equals 0 "$_rc" "macos exits 0"
-assert_contains "DoH in your browser" "$_out" "browser hint printed"
+assert_contains "DNS over HTTPS in your browser" "$_out" "browser hint printed"
 
 test_start "unsupported_platform_exits_1"
 _out="$(DOTFILES_DOH=1 _run bsd "$_base")"

@@ -70,4 +70,4 @@ The GPG public key for encrypted reports is
 - **Signing:** Signed commits required on `main` by branch protection; SSH ED25519 recommended
 - **Scanning:** Gitleaks in the pre-commit config and in CI (`Security / Secrets Scan`) catches credential leaks
 - **Telemetry:** Disabled by default, no data leaves your machine
-- **Hardening:** Opt-in firewall, DNS-over-HTTPS, lock-screen, USB safety
+- **Hardening:** Opt-in firewall, encrypted DNS, lock-screen, USB safety
