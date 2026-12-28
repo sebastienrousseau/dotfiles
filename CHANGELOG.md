@@ -6,6 +6,7 @@ This file documents all notable changes to this project. The format follows [Kee
 
 ### Added
 
+- `docs/ECOSYSTEM.md` shows which repository of the family has which file, from the security policy to the issue forms. A pull request and a weekly job compare the table with the repositories.
 - Anyone can add a command to `dot` without changing dot. A module that installs `dot-<word>` answers as `dot <word>`. Its signature, archive and files are checked before every run, and it does not run if anything changed.
 - The comparison between systems now includes Windows Subsystem for Linux.
 - `dot doctor rollback` undoes any full apply, whichever command ran it: the files it changed, their modes and symlinks come back, the ones it created go, and each is checked. Packages and `run_` scripts are not undone. An apply stops when it cannot save what it is about to change.

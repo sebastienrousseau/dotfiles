@@ -1,11 +1,10 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: Apache-2.0 OR MIT
 # Copyright (c) 2015-2026 Sebastien Rousseau
-"""Render docs/ecosystem.toml into the generated table of docs/ECOSYSTEM.md.
+"""Render docs/ecosystem.toml and docs/family-files.toml into docs/ECOSYSTEM.md.
 
-The table sits between the `BEGIN GENERATED: docs/ecosystem.toml` and
-`END GENERATED` comments; the prose around it is written by hand and left
-alone. Every home path must exist, so the map cannot point at code that
+Each table sits between its `BEGIN GENERATED: <source>` and `END GENERATED`
+comments; the prose around them is written by hand and left alone. Every home path must exist, so the map cannot point at code that
 moved.
 
     tools/docs/gen_ecosystem.py           # rewrite the table
@@ -22,8 +21,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 SOURCE = Path("docs/ecosystem.toml")
+FILES = Path("docs/family-files.toml")
 TARGET = Path("docs/ECOSYSTEM.md")
-BEGIN = "<!-- BEGIN GENERATED: docs/ecosystem.toml -->"
 END = "<!-- END GENERATED -->"
 WAVES = {1: "1", 2: "2", 3: "3", 4: "final split"}
 
@@ -37,18 +36,46 @@ def row(c: dict) -> str:
     )
 
 
-def table(components: list[dict]) -> str:
+def begin(source: Path) -> str:
+    return f"<!-- BEGIN GENERATED: {source} -->"
+
+
+def block(source: Path, heads: list[str], rows: list[str]) -> str:
     lines = [
-        BEGIN,
-        "<!-- Do not edit: run `make generate` after changing docs/ecosystem.toml. -->",
+        begin(source),
+        f"<!-- Do not edit: run `make generate` after changing {source}. -->",
         "",
-        "| Repository | Command | Kind | Lives today in | Extraction wave | Latest release |",
-        "|---|---|---|---|---|---|",
-        *(row(c) for c in components),
+        "| " + " | ".join(heads) + " |",
+        "|" + "---|" * len(heads),
+        *rows,
         "",
         END,
     ]
     return "\n".join(lines)
+
+
+def table(components: list[dict]) -> str:
+    heads = ["Repository", "Command", "Kind", "Lives today in", "Extraction wave", "Latest release"]
+    return block(SOURCE, heads, [row(c) for c in components])
+
+
+def files_table(family: dict) -> str:
+    """One row per file, one column per repository: yes, or why not."""
+    members = family["member"]
+    rows = [
+        f"| {entry['name']} | "
+        + " | ".join(m.get("without", {}).get(entry["name"], "yes") for m in members)
+        + " |"
+        for entry in family["file"]
+    ]
+    return block(FILES, ["File", *(f"`{m['repo']}`" for m in members)], rows)
+
+
+def put(doc: str, source: Path, fresh: str) -> tuple[str, list[str]]:
+    pattern = re.compile(re.escape(begin(source)) + r".*?" + re.escape(END), re.DOTALL)
+    if not pattern.search(doc):
+        return doc, [f"{TARGET} has no {begin(source)} ... {END} block"]
+    return pattern.sub(lambda _: fresh, doc, count=1), []
 
 
 def missing_homes(root: Path, components: list[dict]) -> list[str]:
@@ -59,13 +86,11 @@ def render(root: Path) -> tuple[str, str, list[str]]:
     """(current document, document with a fresh table, problems)."""
     components = tomllib.loads((root / SOURCE).read_text())["component"]
     doc = (root / TARGET).read_text()
-    pattern = re.compile(re.escape(BEGIN) + r".*?" + re.escape(END), re.DOTALL)
-    if not pattern.search(doc):
-        return doc, doc, [f"{TARGET} has no {BEGIN} ... {END} block"]
-    fresh = pattern.sub(lambda _: table(components), doc, count=1)
-    problems = [
-        f"{SOURCE}: home {h} does not exist" for h in missing_homes(root, components)
-    ]
+    fresh, problems = put(doc, SOURCE, table(components))
+    if (root / FILES).exists():
+        fresh, more = put(fresh, FILES, files_table(tomllib.loads((root / FILES).read_text())))
+        problems += more
+    problems += [f"{SOURCE}: home {h} does not exist" for h in missing_homes(root, components)]
     return doc, fresh, problems
 
 

@@ -257,6 +257,9 @@ jobs:
       # (docs/security/claims.toml).
       - name: Claims have their evidence
         run: python3 tools/ci/check-claims.py
+      # Here and not in Doc Drift, whose path filter would not see a file go.
+      - name: This repository has the files docs/family-files.toml says
+        run: python3 tools/release/check-family-files.py --offline
 
   # chezmoi run_* scripts install with the user's privileges on every apply,
   # so each install must be pinned: no @latest, cargo install --locked, no

@@ -141,3 +141,9 @@ jobs:
           } >>"$GITHUB_STEP_SUMMARY"
           [[ "$rc" -eq 0 ]] || echo "::error::the family is not released at one version (docs/operations/RELEASE_PIPELINE.md, step 3)"
           exit "$rc"
+
+      - name: Compare the table of the family's files with the repositories
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 tools/release/check-family-files.py

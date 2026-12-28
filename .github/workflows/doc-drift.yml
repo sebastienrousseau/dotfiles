@@ -64,6 +64,7 @@ on:
       - 'docs/ECOSYSTEM.md'
       - 'docs/ecosystem.toml'
       - 'tools/docs/gen_ecosystem.py'
+      - 'docs/family-files.toml'
       - 'DEVELOPMENT.md'
       - 'docs/ci-gates.toml'
       - 'tools/docs/gen_ci_gates.py'

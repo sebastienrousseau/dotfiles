@@ -1,0 +1,120 @@
+# SPDX-License-Identifier: Apache-2.0 OR MIT
+# Copyright (c) 2015-2026 Sebastien Rousseau
+#
+# Which repository of the family has which file a contributor, a packager or
+# an auditor looks for. tools/docs/gen_ecosystem.py renders it into
+# docs/ECOSYSTEM.md, and tools/release/check-family-files.py compares it with
+# the repositories every week: a file that is missing without a reason here
+# fails, and so does a reason for a file that is there.
+#
+# A file counts at the root, in .github/ or in docs/. `any` lists the names
+# that serve, a folder ending in "/". `shared = true` marks the files GitHub
+# also takes from the owner's `.github` repository, once there is one.
+
+[[file]]
+name = "Licence texts"
+any = ["LICENSE-APACHE", "LICENSES/"]
+
+[[file]]
+name = "SECURITY.md"
+any = ["SECURITY.md"]
+shared = true
+
+[[file]]
+name = "CONTRIBUTING.md"
+any = ["CONTRIBUTING.md"]
+shared = true
+
+[[file]]
+name = "CODE_OF_CONDUCT.md"
+any = ["CODE_OF_CONDUCT.md"]
+shared = true
+
+[[file]]
+name = "GOVERNANCE.md"
+any = ["GOVERNANCE.md"]
+shared = true
+
+[[file]]
+name = "SUPPORT.md"
+any = ["SUPPORT.md"]
+shared = true
+
+[[file]]
+name = "AGENTS.md"
+any = ["AGENTS.md"]
+
+[[file]]
+name = "CHANGELOG.md"
+any = ["CHANGELOG.md"]
+
+[[file]]
+name = "DEVELOPMENT.md"
+any = ["DEVELOPMENT.md"]
+
+[[file]]
+name = "CITATION.cff"
+any = ["CITATION.cff"]
+
+[[file]]
+name = "Issue forms"
+any = ["ISSUE_TEMPLATE/"]
+shared = true
+
+[[file]]
+name = "Pull request template"
+any = ["PULL_REQUEST_TEMPLATE.md"]
+shared = true
+
+[[file]]
+name = "Dependabot"
+any = ["dependabot.yml"]
+
+[[file]]
+name = ".editorconfig"
+any = [".editorconfig"]
+
+[[file]]
+name = "Pre-commit hooks"
+any = [".pre-commit-config.yaml"]
+
+[[file]]
+name = "Release keys"
+any = ["KEYS.asc"]
+
+[[file]]
+name = "PRIVACY.md"
+any = ["PRIVACY.md"]
+
+# Reasons, one per file a repository does not have.
+[[member]]
+repo = "dotfiles"
+
+[[member]]
+repo = "dot-top"
+[member.without]
+"SUPPORT.md" = "waits for the shared .github repository (P2.1)"
+"CITATION.cff" = "cite dotfiles, which ships it"
+"Issue forms" = "waits for the shared .github repository (P2.1)"
+"Pull request template" = "waits for the shared .github repository (P2.1)"
+"Pre-commit hooks" = "its CI runs the checks"
+"Release keys" = "signed with the keys in dotfiles' KEYS.asc"
+"PRIVACY.md" = "stores nothing"
+
+[[member]]
+repo = "dotfiles.github.io"
+[member.without]
+"SECURITY.md" = "waits for the shared .github repository (P2.1)"
+"CONTRIBUTING.md" = "waits for the shared .github repository (P2.1)"
+"CODE_OF_CONDUCT.md" = "waits for the shared .github repository (P2.1)"
+"GOVERNANCE.md" = "governed by dotfiles"
+"SUPPORT.md" = "waits for the shared .github repository (P2.1)"
+"AGENTS.md" = "the rules of dotfiles apply"
+"CHANGELOG.md" = "its releases follow those of dotfiles"
+"DEVELOPMENT.md" = "one build command, in the README"
+"CITATION.cff" = "cite dotfiles, which it presents"
+"Issue forms" = "waits for the shared .github repository (P2.1)"
+"Pull request template" = "waits for the shared .github repository (P2.1)"
+"Pre-commit hooks" = "its CI runs the checks"
+"Release keys" = "signed with the keys in dotfiles' KEYS.asc"
+"PRIVACY.md" = "a page of the site: dotfiles.io/privacy"
