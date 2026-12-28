@@ -64,6 +64,13 @@ DOT_ALLOW_PATH_PLUGINS=1 dot_run zznothing
 assert_equals "127" "$RC" "exit 127"
 assert_equals "0" "$(grep -c 'running' <<<"$ERR")" "and nothing is said to run"
 
+test_start "a_domain_is_not_a_user_command"
+mv "${WORK:?}/bin/dot-zzpath" "${WORK:?}/bin/dot-ui"
+dot_run ui
+assert_equals "0::" "$RC:$(cat "$MARK"):$ERR" "dot ui lists its commands and does not name the helper dot-ui"
+DOT_ALLOW_PATH_PLUGINS=1 dot_run ui
+assert_equals "0::" "$RC:$(cat "$MARK"):$ERR" "nor does it run it, opted in"
+
 # The function itself, in a child bash whose $0 is a stand-in bin/dot, for
 # the copy beside bin/dot and for words that are not plain names.
 user_command() {

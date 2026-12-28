@@ -431,12 +431,12 @@ _dot_unknown() {
 # dot-WORD beside bin/dot or on PATH. Each is user-writable, and ADR-016
 # rules out discovering what to run that way, so one runs only with
 # DOT_ALLOW_PATH_PLUGINS=1, with a deprecation warning (user plugins come
-# with P2.3's trust path). Without it, the file found is named and the
-# caller reports the word unknown. Returns when nothing runs.
+# with P2.3's trust path). Without it, the file found is named and the word
+# is unknown. Returns when nothing runs, as for a domain (`dot ui`, dot-ui).
 _dot_user_command() {
   local word="$1" user cmd self
   shift
-  [[ "$word" =~ ^[a-z0-9][a-z0-9_-]*$ ]] || return 0
+  [[ "$_NAME_KIND" != dom && "$word" =~ ^[a-z0-9][a-z0-9_-]*$ ]] || return 0
   user="${XDG_CONFIG_HOME:-$HOME/.config}/dotfiles/commands/$word.sh"
   self="$(cd "$(dirname "$(readlink -f "$0" 2>/dev/null || echo "$0")")" && pwd)"
   if [[ -f "$user" ]]; then
