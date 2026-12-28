@@ -59,8 +59,8 @@ run_row() {
   : >"$state/status"
   _provision_prepare "$src" "$state" 0 "$work"
   _provision_all "$src" "$state" "$work" >"$WORK/printed" 2>/dev/null || rc=$?
-  printed="$(sed -n 's/^   ⇉ \([^ ]*\) .*/+\1/p; s/^   → \(.*\)/=\1/p' "$WORK/printed" \
-    | sed -E 's/^(.)run_(onchange|once)_([0-9]+-|install_)/\1/; s/\.sh(\.tmpl)?$//' | paste -sd' ' -)"
+  printed="$(sed -n 's/^   ⇉ \([^ ]*\) .*/+\1/p; s/^   → \(.*\)/=\1/p' "$WORK/printed" |
+    sed -E 's/^(.)run_(onchange|once)_([0-9]+-|install_)/\1/; s/\.sh(\.tmpl)?$//' | paste -sd' ' -)"
   printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n' "$1" "$2" "$3" "$4" "$printed" \
     "$(provision_left "$state")" "$(provision_failed "$state")" "$rc"
 }

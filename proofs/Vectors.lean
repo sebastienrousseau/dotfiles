@@ -6,14 +6,19 @@
   tests/unit/proofs/ replay each file against the real functions, so a model
   and the code it stands for cannot drift apart unnoticed.
 -/
+import Vectors.Checks
 import Vectors.Dispatch
 import Vectors.Download
 import Vectors.Generations
 import Vectors.Listing
 import Vectors.Lock
+import Vectors.Log
+import Vectors.Names
 import Vectors.Policy
 import Vectors.Quote
+import Vectors.Sandbox
 import Vectors.Setup
+import Vectors.Version
 
 def write (name : String) (rows : Vectors.Rows) : IO Unit := do
   IO.FS.writeFile s!"vectors/{name}.tsv" (String.join (rows.map fun r => "\t".intercalate r ++ "\n"))
@@ -28,6 +33,20 @@ def main : IO Unit := do
   write "policy-hook" PolicyVectors.hooks
   write "policy-gateway" PolicyVectors.requests
   write "policy-budget" PolicyVectors.budgets
+  write "checks" ChecksVectors.rows
+  write "checks-points" ChecksVectors.points
+  write "log-strings" LogVectors.strings
+  write "log-fields" LogVectors.fields
+  write "log-levels" LogVectors.written_
+  write "log-prune" LogVectors.pruned
+  write "log-dated" LogVectors.dated
+  write "names" NamesVectors.rows
+  write "names-hooks" NamesVectors.hooks
+  write "sandbox-start" SandboxVectors.starts
+  write "sandbox-mounts" SandboxVectors.mounts
+  write "sandbox-variables" SandboxVectors.variables
+  write "sandbox-workspace" SandboxVectors.workspaces
+  write "versions" VersionVectors.rows
   write "generations-prune" GenerationVectors.pruned
   write "generations-settle" GenerationVectors.settled
   write "rollback" RollbackVectors.rows

@@ -1,0 +1,120 @@
+pass	100	0
+pass pass	100	0
+pass pass pass	100	0
+pass pass pass pass	100	0
+pass pass pass warn	75	0
+pass pass pass fail	75	1
+pass pass warn	66	0
+pass pass warn pass	75	0
+pass pass warn warn	50	0
+pass pass warn fail	50	1
+pass pass fail	66	1
+pass pass fail pass	75	1
+pass pass fail warn	50	1
+pass pass fail fail	50	1
+pass warn	50	0
+pass warn pass	66	0
+pass warn pass pass	75	0
+pass warn pass warn	50	0
+pass warn pass fail	50	1
+pass warn warn	33	0
+pass warn warn pass	50	0
+pass warn warn warn	25	0
+pass warn warn fail	25	1
+pass warn fail	33	1
+pass warn fail pass	50	1
+pass warn fail warn	25	1
+pass warn fail fail	25	1
+pass fail	50	1
+pass fail pass	66	1
+pass fail pass pass	75	1
+pass fail pass warn	50	1
+pass fail pass fail	50	1
+pass fail warn	33	1
+pass fail warn pass	50	1
+pass fail warn warn	25	1
+pass fail warn fail	25	1
+pass fail fail	33	1
+pass fail fail pass	50	1
+pass fail fail warn	25	1
+pass fail fail fail	25	1
+warn	0	0
+warn pass	50	0
+warn pass pass	66	0
+warn pass pass pass	75	0
+warn pass pass warn	50	0
+warn pass pass fail	50	1
+warn pass warn	33	0
+warn pass warn pass	50	0
+warn pass warn warn	25	0
+warn pass warn fail	25	1
+warn pass fail	33	1
+warn pass fail pass	50	1
+warn pass fail warn	25	1
+warn pass fail fail	25	1
+warn warn	0	0
+warn warn pass	33	0
+warn warn pass pass	50	0
+warn warn pass warn	25	0
+warn warn pass fail	25	1
+warn warn warn	0	0
+warn warn warn pass	25	0
+warn warn warn warn	0	0
+warn warn warn fail	0	1
+warn warn fail	0	1
+warn warn fail pass	25	1
+warn warn fail warn	0	1
+warn warn fail fail	0	1
+warn fail	0	1
+warn fail pass	33	1
+warn fail pass pass	50	1
+warn fail pass warn	25	1
+warn fail pass fail	25	1
+warn fail warn	0	1
+warn fail warn pass	25	1
+warn fail warn warn	0	1
+warn fail warn fail	0	1
+warn fail fail	0	1
+warn fail fail pass	25	1
+warn fail fail warn	0	1
+warn fail fail fail	0	1
+fail	0	1
+fail pass	50	1
+fail pass pass	66	1
+fail pass pass pass	75	1
+fail pass pass warn	50	1
+fail pass pass fail	50	1
+fail pass warn	33	1
+fail pass warn pass	50	1
+fail pass warn warn	25	1
+fail pass warn fail	25	1
+fail pass fail	33	1
+fail pass fail pass	50	1
+fail pass fail warn	25	1
+fail pass fail fail	25	1
+fail warn	0	1
+fail warn pass	33	1
+fail warn pass pass	50	1
+fail warn pass warn	25	1
+fail warn pass fail	25	1
+fail warn warn	0	1
+fail warn warn pass	25	1
+fail warn warn warn	0	1
+fail warn warn fail	0	1
+fail warn fail	0	1
+fail warn fail pass	25	1
+fail warn fail warn	0	1
+fail warn fail fail	0	1
+fail fail	0	1
+fail fail pass	33	1
+fail fail pass pass	50	1
+fail fail pass warn	25	1
+fail fail pass fail	25	1
+fail fail warn	0	1
+fail fail warn pass	25	1
+fail fail warn warn	0	1
+fail fail warn fail	0	1
+fail fail fail	0	1
+fail fail fail pass	25	1
+fail fail fail warn	0	1
+fail fail fail fail	0	1

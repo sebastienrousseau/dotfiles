@@ -138,7 +138,7 @@ installer_row() {
   local rc=0 placed=no
   rm -rf "${WORK:?}/placed"
   # The file names of a release, as the curl above looks them up.
-  curl_name() { case "$1" in *checksums.txt) echo sums ;; *) echo asset ;; esac }
+  curl_name() { case "$1" in *checksums.txt) echo sums ;; *) echo asset ;; esac; }
   # shellcheck disable=SC2086 # the answers of a row are words
   "${1}_case" $2 >/dev/null 2>&1 || rc=$?
   [[ "$rc" != 0 ]] || placed=yes
