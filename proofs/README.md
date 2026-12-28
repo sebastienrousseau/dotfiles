@@ -51,7 +51,7 @@ A theorem about a decision of a feature is not a proof of the whole feature.
 
 | Module | In short |
 |---|---|
-| `Dispatch`, `DispatchFacts` | Every command reaches its own handler with its arguments unchanged; an old name leads to a current one in one step; an unknown word, an unknown verb and a planned command run nothing and exit 127; help and the version only print |
+| `Dispatch`, `DispatchFacts` | Every command reaches its own handler with its arguments unchanged; an option it does not declare runs nothing and exits 64; an old name leads to a current one in one step; an unknown word, an unknown verb and a planned command run nothing and exit 127; help and the version only print |
 | `Listing` | Help lists each built command once; completions offer every built command, and nothing that leads nowhere |
 | `Setup` | A setup is ready by its deadline plus one turn of the wait, rendering, typing a password and a tail, whatever the network does; side by side is never slower than one after the other; every planned script has its turn, is started once, and starts only after what comes before it unless it is named to run beside it |
 | `SetupState` | At every moment a script is finished or left; a failure is never lost; a success is not repeated until the script changes; no two setups run scripts at once |

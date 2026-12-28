@@ -29,6 +29,11 @@ cmd|security usb apply|@security usb apply|write|Harden the usb setting
 flag|security score show|verbose|v||Show detailed scoring
 flag|security score show|quiet|q||Reduce output
 flag|security score show|json|j||Print a JSON summary
+flag|security firewall apply|dry-run|n||Print the commands and run none
+flag|security telemetry apply|dry-run|n||Print the commands and run none
+flag|security dns apply|dry-run|n||Print the commands and run none
+flag|security lock apply|dry-run|n||Print the commands and run none
+flag|security usb apply|dry-run|n||Print the commands and run none
 alias|policy|removed|security policy|0.2.538
 alias|encrypt-check|removed|security disk|0.2.538
 alias|firewall|removed|security firewall apply|0.2.538

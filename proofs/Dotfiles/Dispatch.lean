@@ -29,6 +29,9 @@ structure Tables where
   aliases : List Row
   nolocks : List Row
   entries : List Row
+  options : List Row
+  passes : List Row
+  defaults : List Row
   routes : List (String × String)
   topics : List String
   version : Nat × Nat × Nat
@@ -38,6 +41,7 @@ stops working, and the table has none (`no_name_waits_for_a_version`). -/
 def real : Tables :=
   { domains := Table.domains, objects := Table.objects, commands := Table.commands, runs := Table.runs,
     legacy := Table.legacy, aliases := Table.aliases, nolocks := Table.nolocks, entries := Table.entries,
+    options := Table.options, passes := Table.passes, defaults := Table.defaults,
     routes := Table.routes, topics := Table.topics, version := (0, 0, 0) }
 
 inductive Outcome
@@ -113,18 +117,21 @@ def longestGo (l : List Row) :
 def longest (l : List Row) (ws : List String) : String × Nat :=
   longestGo l 6 "" 0 ("", 0) ws
 
-/-- `_BEST`, `_BEST_LEN`, and the command whose effect decides the lock. -/
+/-- `_BEST`, `_BEST_LEN`, the command whose effect decides the lock, and
+`_CMD_SPELLED` and `_CMD_LEN`, whose options are checked. -/
 structure Built where
   run : String
   used : Nat
   command : Option Row
+  spelled : String × Nat
   deriving DecidableEq
 
 /-- `_dot_built`. -/
 def built (t : Tables) (ws : List String) : Built :=
   let c := longest t.commands ws
   let r := longest t.runs ws
-  if r.2 < c.2 then ⟨c.1, c.2, record t.commands (joined (ws.take c.2))⟩ else ⟨r.1, r.2, none⟩
+  let s := (joined (ws.take c.2), c.2)
+  if r.2 < c.2 then ⟨c.1, c.2, record t.commands s.1, s⟩ else ⟨r.1, r.2, none, s⟩
 
 /-- Word `n`, empty when there is none. -/
 def word (ws : List String) (n : Nat) : String := ws.getD n ""
@@ -132,7 +139,7 @@ def word (ws : List String) (n : Nat) : String := ws.getD n ""
 /-- No word there, or an option. -/
 def noVerb (w : String) : Bool := w = "" || starts w "-"
 
-def nothing : Built := ⟨"", 0, none⟩
+def nothing : Built := ⟨"", 0, none, ("", 0)⟩
 
 /-- `_dot_resolve`. -/
 def resolve (t : Tables) (ws : List String) : Built :=
@@ -142,7 +149,7 @@ def resolve (t : Tables) (ws : List String) : Built :=
   let b := built t ws
   if 0 < b.used then b
   else if noVerb (word ws 1) then
-    if bare ≠ "" then ⟨bare, 1, none⟩
+    if bare ≠ "" then ⟨bare, 1, none, ("", 0)⟩
     else
       let b := built t [d, (dom.map (·.a)).getD ""]
       if 0 < b.used then { b with used := 1 } else nothing
@@ -153,7 +160,7 @@ def resolve (t : Tables) (ws : List String) : Built :=
         if 0 < b.used then { b with used := 2 } else nothing
       else nothing
     | none =>
-      if bare ≠ "" && !someKey t.commands (join d (word ws 1)) then ⟨bare, 1, none⟩ else nothing
+      if bare ≠ "" && !someKey t.commands (join d (word ws 1)) then ⟨bare, 1, none, ("", 0)⟩ else nothing
 
 /-- `_dot_lock_domain`: a write takes its domain's lock. -/
 def lockOf (t : Tables) (domain : String) (b : Built) : Option String :=
@@ -162,6 +169,50 @@ def lockOf (t : Tables) (domain : String) (b : Built) : Option String :=
     if (r.b = "write" || r.b = "destructive") && (record t.nolocks r.key).isNone then some domain
     else none
   | none => none
+
+/-! ## Options (N18, `lib/dot/options.sh`) -/
+
+/-- `_dot_flag_known`: whether `w` is an option of the command `key`, and
+then whether the word after it is its value. -/
+def optionKnown (t : Tables) (key w : String) : Option Bool :=
+  let name := w.toList.takeWhile (· ≠ '=')
+  if [['-', 'h'], ['-', '-', 'h', 'e', 'l', 'p'], ['-', 'v'], ['-', '-', 'v', 'e', 'r', 'b', 'o', 's', 'e']].contains name
+  then some false
+  else match t.options.find? fun r =>
+      same r.key key && (name == '-' :: '-' :: r.a.toList || (r.b ≠ "" && name == '-' :: r.b.toList)) with
+    | some r => some (r.c ≠ "" && !w.toList.contains '=')
+    | none => if (record t.runs (key ++ " " ++ String.ofList name)).isSome then some false else none
+
+/-- `_dot_check_options` meets an option it must refuse. `skip`: the next
+word is a value. `pass`: the first plain word ends the command's own words. -/
+def meetsUnknown (t : Tables) (key : String) (pass : Bool) : Bool → List String → Bool
+  | _, [] => false
+  | true, _ :: ws => meetsUnknown t key pass false ws
+  | false, w :: ws =>
+    if w = "--" then false
+    else if starts w "-" && w ≠ "-" then
+      match optionKnown t key w with
+      | none => true
+      | some takes => meetsUnknown t key pass takes ws
+    else if pass then false
+    else meetsUnknown t key pass false ws
+
+/-- `_dot_check_options`: `dot key args...` exits 64. -/
+def refuses (t : Tables) (key : String) (args : List String) : Bool :=
+  match record t.passes key with
+  | some r => r.a ≠ "options" && meetsUnknown t key (r.a = "words") false args
+  | none => meetsUnknown t key false false args
+
+/-- `_dot_domain_command`: whose options the domain word alone takes. -/
+def ownCommand (t : Tables) (d : String) : String :=
+  let verb := (((record t.defaults d).orElse fun _ => record t.domains d).map (·.a)).getD ""
+  if (record t.commands (d ++ " " ++ verb)).isSome then d ++ " " ++ verb else d
+
+/-- `_dot_check_words`, for what `_dot_resolve` chose. -/
+def badOption (t : Tables) (ws : List String) (b : Built) : Bool :=
+  if b.spelled.1 ≠ "" then
+    refuses t b.spelled.1 (ws.drop (if b.command.isSome then b.used else b.spelled.2))
+  else starts (word ws 1) "-" && refuses t (ownCommand t (word ws 0)) ws.tail
 
 /-! ## Help -/
 
@@ -308,8 +359,11 @@ def domain (t : Tables) (user : String → Bool) (again : List String → Outcom
   else if helpFlag ws && helpSpelling t (spelledWords ws) then .shown
   else
     let b := resolve t ws
-    if b.run ≠ "" then finish t user again true (words b.run ++ ws.drop b.used) (lockOf t d b)
+    if b.run ≠ "" then
+      if badOption t ws b then .refused 64
+      else finish t user again true (words b.run ++ ws.drop b.used) (lockOf t d b)
     else if stops t true ws then .refused 127
+    else if badOption t ws b then .refused 64
     else
       let bare := ((record t.domains d).map (·.b)).getD ""
       finish t user again true (if starts bare "@" then bare :: ws.tail else ws) none

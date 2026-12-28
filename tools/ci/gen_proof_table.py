@@ -49,7 +49,8 @@ structure Row where
 
 # The kinds of record the dispatcher looks up, and the list each becomes.
 KINDS = {"dom": "domains", "obj": "objects", "cmd": "commands", "run": "runs", "leg": "legacy",
-         "alias": "aliases", "nolock": "nolocks", "ent": "entries"}
+         "alias": "aliases", "nolock": "nolocks", "ent": "entries", "flag": "options", "pass": "passes",
+         "opt": "defaults"}
 
 
 def rows(path: pathlib.Path) -> list[list[str]]:

@@ -93,7 +93,7 @@ back() { cat "$WORK/saved" >"$1"; }
 test_start "nothing_that_changed_since_runs"
 for file in .local/bin/dot-hello .local/share/hello/greeting; do
   swap "$H/$file" '# changed'
-  refused "$file" "~/$file"
+  refused "$file" "$H/$file"
   back "$H/$file"
 done
 swap "$MODULES/hello/proof/module.tar.gz" x

@@ -73,6 +73,7 @@ verb = "run"
 effect = "write"
 lock = false
 summary = "Run an agent task"
+passes = "words"
 
 [[commands.flags]]
 long = "sandbox"
@@ -142,6 +143,11 @@ verb = "show"
 effect = "read"
 summary = "The agent card"
 
+[[commands.flags]]
+long = "json"
+short = "j"
+summary = "Print the card as JSON"
+
 [[commands]]
 object = "log"
 verb = "show"
@@ -159,6 +165,7 @@ object = "checkpoint"
 verb = "save"
 effect = "write"
 summary = "Save a checkpoint"
+passes = "words"
 
 [[commands]]
 object = "policy"
@@ -193,6 +200,7 @@ verb = "run"
 effect = "write"
 lock = false
 summary = "Run a command as a delegate"
+passes = "words"
 
 [[commands]]
 object = "context"
@@ -212,12 +220,35 @@ verb = "run"
 effect = "write"
 lock = false
 summary = "Run a command under a mode"
+passes = "words"
+
+[[commands.flags]]
+long = "sandbox"
+summary = "Run it inside the sandbox"
+
+[[commands.flags]]
+long = "no-sandbox"
+summary = "Run it without the sandbox the mode asks for"
+
+[[commands.flags]]
+long = "no-network"
+summary = "Give it no network (in the sandbox)"
 
 [[commands]]
 object = "card"
 verb = "check"
 effect = "read"
 summary = "Check the card against the A2A spec"
+
+[[commands.flags]]
+long = "json"
+short = "j"
+summary = "Print the result as JSON"
+
+[[commands.flags]]
+long = "strict"
+short = "s"
+summary = "Fail on a warning too"
 
 [[aliases]]
 name = "mode"

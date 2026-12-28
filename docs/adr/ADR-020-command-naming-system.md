@@ -126,13 +126,22 @@ and a destructive one asks first (`ShouldProcess`).
   `write` command that runs the user's own process (an agent session, an
   editor) declares `lock = false`: it would otherwise hold the domain for
   as long as that process runs.
+- Options (N18): a command refuses an option its manifest does not declare,
+  with exit 64 and before anything runs. A mistyped `--dry-run` would
+  otherwise do what it was meant to preview. bin/dot does it for every
+  command (`lib/dot/options.sh`), so a plugin has nothing to repeat; the
+  domain word alone takes its default verb's options, and what follows `--`
+  is no option. A command that hands words to another program says which:
+  `passes = "options"` (`dot config apply`: chezmoi checks them) or
+  `passes = "words"` (`dot agent run`: all that follows the first word).
 
 ### Manifest v1
 
 Each plugin declares its names in `dot-plugin.toml`, validated by
 [`schemas/cli/manifest.v1.schema.json`](https://github.com/sebastienrousseau/dotfiles/blob/main/schemas/cli/manifest.v1.schema.json):
 `domain`, `default`, `ps_noun`, `objects`, `commands` (each an optional
-object, a verb, an effect and an optional `--json` output schema id) and
+object, a verb, an effect, its options and an optional `--json` output schema
+id) and
 `aliases` (shortcut, deprecated with an `until` release, or removed).
 [`schemas/cli/examples/dot-plugin.toml`](https://github.com/sebastienrousseau/dotfiles/blob/main/schemas/cli/examples/dot-plugin.toml)
 shows the secret domain. The plugin host, trust and hook fields are

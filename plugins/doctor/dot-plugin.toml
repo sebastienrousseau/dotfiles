@@ -13,6 +13,8 @@ default = "status"
 [entry]
 command = "dot-doctor"
 fallback = true
+# The word alone runs this, so it takes its options.
+options = "check"
 # The only words outside the table dot-doctor runs; any other is not a command.
 words = []
 
@@ -96,10 +98,50 @@ long = "ai"
 short = "A"
 summary = "Include AI diagnostics"
 
+[[commands.flags]]
+long = "audit"
+short = "a"
+summary = "Run the health checks in full"
+
+[[commands.flags]]
+long = "smoke"
+short = "m"
+summary = "Run the smoke test"
+
+[[commands.flags]]
+long = "drift"
+short = "d"
+summary = "Show drift from the source"
+
+[[commands.flags]]
+long = "benchmark"
+short = "b"
+summary = "Measure the startup time"
+
+[[commands.flags]]
+long = "dry-run"
+short = "n"
+summary = "With --heal: say what would be repaired"
+
+[[commands.flags]]
+long = "force"
+short = "f"
+summary = "With --heal: repair without asking"
+
 [[commands]]
 verb = "fix"
 effect = "write"
 summary = "Repair what check found"
+
+[[commands.flags]]
+long = "dry-run"
+short = "n"
+summary = "Say what would be repaired and repair nothing"
+
+[[commands.flags]]
+long = "force"
+short = "f"
+summary = "Repair without asking"
 
 [[commands]]
 verb = "backup"
@@ -167,6 +209,11 @@ verb = "show"
 effect = "read"
 summary = "The setup score"
 
+[[commands.flags]]
+long = "json"
+short = "j"
+summary = "Print the score as JSON"
+
 [[commands]]
 object = "snapshot"
 verb = "list"
@@ -218,17 +265,69 @@ short = "t"
 value = "ms"
 summary = "Timing target in milliseconds"
 
+[[commands.flags]]
+long = "shell"
+short = "s"
+value = "name"
+summary = "The shell to measure"
+
+[[commands.flags]]
+long = "by-tool"
+summary = "Show what each tool costs"
+
+[[commands.flags]]
+long = "baseline"
+summary = "Record these times as the baseline"
+
+[[commands.flags]]
+long = "no-baseline-check"
+summary = "Do not compare with a baseline"
+
+[[commands.flags]]
+long = "reset"
+summary = "Forget the recorded measurements"
+
 [[commands]]
 object = "perf"
 verb = "measure"
 effect = "read"
 summary = "Benchmark startup"
 
+[[commands.flags]]
+long = "detailed"
+short = "d"
+summary = "Measure each step"
+
+[[commands.flags]]
+long = "profile"
+short = "p"
+summary = "Profile the shell's start"
+
+[[commands.flags]]
+long = "compare"
+short = "c"
+summary = "Compare the shells"
+
+[[commands.flags]]
+long = "waterfall"
+short = "w"
+summary = "Show the steps over time"
+
 [[commands]]
 object = "drift"
 verb = "show"
 effect = "read"
 summary = "Drift from the source"
+
+[[commands.flags]]
+long = "json"
+short = "j"
+summary = "Print the drift as JSON"
+
+[[commands.flags]]
+long = "diff"
+short = "d"
+summary = "Show the changed lines too"
 
 [[commands]]
 object = "conflict"

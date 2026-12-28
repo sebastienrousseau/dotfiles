@@ -79,6 +79,12 @@ verb = "export"
 effect = "read"
 summary = "Write the alias cheatsheet"
 
+[[commands.flags]]
+long = "output"
+short = "o"
+value = "file"
+summary = "Write it to this file"
+
 [[aliases]]
 name = "cd"
 target = "config path"

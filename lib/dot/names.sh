@@ -20,7 +20,7 @@
 # fragments reads lib/dot/data/commands.txt, the generated merge of the
 # bundled fragments, which the build tools read too.
 _DOT_TABLE=""
-_DOT_TABLE_FORMAT="dot-cli-table/3"
+_DOT_TABLE_FORMAT="dot-cli-table/4"
 
 # _dot_table_fragments SRC: set _DOT_FRAGS to SRC's fragments, groups first,
 # then the plugins in byte order; false when SRC has none.
@@ -171,61 +171,13 @@ _dot_built() {
   return 0
 }
 
-# _dot_flag_known COMMAND OPTION: the command's manifest declares the option.
-# Sets _FLAG_TAKES to what a value after it is called, empty when it takes none.
-_dot_flag_known() {
-  local name="${2%%=*}" rows re
-  _FLAG_TAKES=""
-  case "$name" in -h | --help | -v | --verbose) return 0 ;; esac
-  [[ "$name" =~ ^--?[a-z][a-z-]*$ ]] || return 1
-  if [[ "$name" == --* ]]; then
-    re=$'\n'"flag\|$1\|${name#--}\|[^|]*\|([^|]*)\|"
-  else
-    re=$'\n'"flag\|$1\|[^|]*\|${name#-}\|([^|]*)\|"
-  fi
-  if [[ "$_DOT_TABLE" =~ $re ]]; then
-    [[ "$2" == *=* ]] || _FLAG_TAKES="${BASH_REMATCH[1]}"
-    return 0
-  fi
-  _dot_record run "$1 $name" # an option that is part of a spelling
-}
-
-# _dot_check_options COMMAND ARGS...: refuse, with exit 64 and before anything
-# runs, an option the command does not declare: a mistyped --dry-run must not
-# run it. What follows `--` is no option. A command that hands its words to
-# another program (a pass record) is checked up to its first word.
-_dot_check_options() {
-  local key="$1" passes=0
-  shift
-  ! _dot_record pass "$key" || passes=1
-  while (($#)); do
-    case "$1" in
-      --) return 0 ;;
-      -?*)
-        if ! _dot_flag_known "$key" "$1"; then
-          if [[ -n "${DOT_OPTLOG:-}" ]]; then echo "$key|${1%%=*}|$passes" >>"$DOT_OPTLOG"; else
-          echo "dot: unknown option '$1' for 'dot $key'; run 'dot help $key'" >&2
-          exit 64
-          fi
-        fi
-        [[ -z "$_FLAG_TAKES" ]] || shift
-        ;;
-      *) ((!passes)) || return 0 ;;
-    esac
-    shift || return 0
-  done
-}
-
-# _dot_check_words DOMAIN WORD...: check the options of what _dot_resolve
-# chose: a command, spelled out or a default verb, or the domain's own route.
+# _dot_check_words DOMAIN WORD...: refuse an option the command does not
+# declare (options.sh, read only when the words hold one).
 _dot_check_words() {
-  local used="$_RUN_USED"
-  if [[ -z "$_CMD_SPELLED" ]]; then
-    [[ "${2:-}" != -* ]] || _dot_check_options "$@"
-    return 0
-  fi
-  [[ -n "$_CMD_KEY" ]] || used="$_CMD_LEN"
-  _dot_check_options "$_CMD_SPELLED" "${@:used+1}"
+  [[ " $* " == *" -"* ]] || return 0
+  # shellcheck source=options.sh
+  source "${BASH_SOURCE[0]%/*}/options.sh"
+  _dot_check_words "$@"
 }
 
 # _dot_lock_domain DOMAIN: set _DOT_LOCK_DOMAIN to DOMAIN when the command
@@ -407,6 +359,14 @@ _dot_names_spelling() {
   _dot_record alias "$1" && [[ "${_REC%%|*}" == shortcut ]]
 }
 
+# _dot_ready WORD...: what a built command needs before it runs: options it
+# declares (N18), and its domain's lock (N17).
+_dot_ready() {
+  [[ "$_NAME_KIND" == dom ]] || return 0
+  _dot_check_words "$@"
+  _dot_lock_domain "$1"
+}
+
 # _dot_spelled WORD...: `dot <domain> ...` and `dot help <term>` become the
 # route that runs them today. Sets _ARGV.
 _dot_spelled() {
@@ -418,8 +378,7 @@ _dot_spelled() {
   if [[ -n "$_RUN" ]]; then
     # shellcheck disable=SC2206 # a route and its leading arguments
     _ARGV=($_RUN "${@:$((_RUN_USED + 1))}")
-    [[ "$_NAME_KIND" != dom ]] || _dot_lock_domain "$1"
-    [[ "$_NAME_KIND" != dom ]] || _dot_check_words "$@"
+    _dot_ready "$@"
     return 0
   fi
   _dot_stop_unbuilt "$@"
@@ -441,6 +400,7 @@ _dot_help_term() {
 _dot_entry_rest() {
   [[ "$_NAME_KIND" == dom ]] && _dot_record dom "$1" || return 0
   local bare="${_REC#*|}"
+  _dot_check_words "$@"
   bare="${bare%%|*}"
   [[ "$bare" != @* ]] || _ARGV=("$bare" "${@:2}")
   return 0

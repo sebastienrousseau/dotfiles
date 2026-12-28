@@ -36,6 +36,14 @@ flag|doctor check|heal|H||Repair common issues
 flag|doctor check|score|s||Show the score
 flag|doctor check|json|j||Print a JSON summary
 flag|doctor check|ai|A||Include AI diagnostics
+flag|doctor check|audit|a||Run the health checks in full
+flag|doctor check|smoke|m||Run the smoke test
+flag|doctor check|drift|d||Show drift from the source
+flag|doctor check|benchmark|b||Measure the startup time
+flag|doctor check|dry-run|n||With --heal: say what would be repaired
+flag|doctor check|force|f||With --heal: repair without asking
+flag|doctor fix|dry-run|n||Say what would be repaired and repair nothing
+flag|doctor fix|force|f||Repair without asking
 flag|doctor restore|list|l||List available backups
 flag|doctor restore|latest|L||Restore the latest backup
 flag|doctor restore|git|g|ref|Restore from a git ref
@@ -45,12 +53,25 @@ flag|doctor rollback|force|f||Do not ask first
 flag|doctor rollback|dry-run|n||Show what would change, and change nothing
 flag|doctor rollback|verbose|v||Show each path
 arg|doctor rollback|status backup restore rollback-to git-reset state-layout clean||
+flag|doctor score show|json|j||Print the score as JSON
 flag|doctor snapshot new|baseline|b||Capture the baseline snapshot
 flag|doctor snapshot new|force|f||Overwrite an existing snapshot
 flag|doctor perf show|json|j||Print JSON
 flag|doctor perf show|profile|p||Include profile output
 flag|doctor perf show|runs|r|count|Number of runs
 flag|doctor perf show|target|t|ms|Timing target in milliseconds
+flag|doctor perf show|shell|s|name|The shell to measure
+flag|doctor perf show|by-tool|||Show what each tool costs
+flag|doctor perf show|baseline|||Record these times as the baseline
+flag|doctor perf show|no-baseline-check|||Do not compare with a baseline
+flag|doctor perf show|reset|||Forget the recorded measurements
+flag|doctor perf measure|detailed|d||Measure each step
+flag|doctor perf measure|profile|p||Profile the shell's start
+flag|doctor perf measure|compare|c||Compare the shells
+flag|doctor perf measure|waterfall|w||Show the steps over time
+flag|doctor drift show|json|j||Print the drift as JSON
+flag|doctor drift show|diff|d||Show the changed lines too
+opt|doctor|check||
 alias|health|removed|doctor|0.2.538
 alias|health-check|removed|doctor|0.2.538
 alias|scorecard|removed|doctor score|0.2.538

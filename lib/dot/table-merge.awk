@@ -29,7 +29,7 @@ $1 == "run" {
   if (!($2 in ran)) { ran[$2] = 1; run[++nr] = $0 }
   next
 }
-$1 == "flag" || $1 == "arg" { comp[++nc] = $0; next }
+$1 == "flag" || $1 == "arg" || $1 == "pass" || $1 == "opt" { comp[++nc] = $0; next }
 $1 == "alias" { alias[++na] = $0; next }
 $1 == "hook" { hook[++nh] = $0; next }
 $1 == "nolock" { nolock[++nl] = $0; next }

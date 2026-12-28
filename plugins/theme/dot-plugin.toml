@@ -40,12 +40,30 @@ summary = "Available themes"
 verb = "set"
 effect = "write"
 summary = "Switch theme everywhere"
+passes = "options"
 
 [[commands]]
 object = "wallpaper"
 verb = "set"
 effect = "write"
 summary = "Set the wallpaper and derive a palette"
+
+[[commands.flags]]
+long = "interval"
+value = "seconds"
+summary = "With rotate: how long each one stays"
+
+[[commands.flags]]
+long = "once"
+summary = "With rotate: change it one time"
+
+[[commands.flags]]
+long = "light"
+summary = "With rotate: light ones only"
+
+[[commands.flags]]
+long = "dark"
+summary = "With rotate: dark ones only"
 
 [[commands]]
 object = "font"

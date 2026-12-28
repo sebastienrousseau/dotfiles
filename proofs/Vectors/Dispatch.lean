@@ -39,6 +39,18 @@ def others : List (List String) :=
      ["agent", "a2a-card"], ["agent", "conformance", "--strict"], ["fleet", "events", "5"], ["fleet", "ns"],
      ["fleet", "enforce", "set", "strict"], ["shell", "alias", "status", "--tiers"]]
 
+/-- Options: one that nothing declares, in each place it can stand, and every
+declared one, alone, with a value and with a misspelling. -/
+def optionLines : List (List String) :=
+  (keys real.commands).flatMap (fun ws => [ws ++ ["--no-such-option"], ws ++ ["a", "-Z"], ws ++ ["--", "-Z"]]) ++
+  (keys real.domains).flatMap (fun ws => [ws ++ ["--json"], ws ++ ["-n", "x"], ws ++ ["--yes=1"]]) ++
+  real.options.flatMap (fun o =>
+    let ws := words o.key
+    [ws ++ ["--" ++ o.a], ws ++ ["--" ++ o.a, "-Z"], ws ++ ["--" ++ o.a ++ "=-Z", "x"], ws ++ ["--" ++ o.a ++ "x"]] ++
+      if o.b = "" then [] else [ws ++ ["-" ++ o.b], ws ++ ["y", "-" ++ o.b, "x"]]) ++
+  [["config", "apply", "--sandbox", "-Z"], ["config", "apply", "-Z"], ["doctor", "perf", "--ready", "--pty", "--foo"],
+   ["update", "--dry-rnu"], ["shell", "clean", "-"], ["shell", "clean", "--="], ["shell", "clean", "-1"], ["theme", "undo", "-Z"]]
+
 def show_ : Outcome → List String
   | .entry d args lock => [bar ("entry" :: d :: args), lock.getD "-"]
   | .module m args lock => [bar ("module" :: m :: args), lock.getD "-"]
@@ -50,7 +62,7 @@ def show_ : Outcome → List String
 def users (w : String) : Bool := w = "user-word" || w = "ui"
 
 def rows : List (List String) :=
-  (spellings.flatMap nearMisses ++ otherNames.flatMap (fun ws => [ws, ws ++ ["zz"]]) ++ others).eraseDups.map fun ws =>
+  (spellings.flatMap nearMisses ++ otherNames.flatMap (fun ws => [ws, ws ++ ["zz"]]) ++ others ++ optionLines).eraseDups.map fun ws =>
     bar ws :: show_ (dispatch real users ws)
 
 end DispatchVectors

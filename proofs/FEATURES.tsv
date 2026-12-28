@@ -271,87 +271,87 @@ option: agent run --no-sandbox	Dotfiles.Sandbox.never_silently_unconfined	sandbo
 option: agent run --no-network	Dotfiles.Sandbox.no_network_means_none	sandbox-start	tests/unit/proofs/test_sandbox_model.sh
 option: agent mode set --sandbox	Dotfiles.Sandbox.never_silently_unconfined,Dotfiles.Sandbox.hidden_is_hidden,Dotfiles.Sandbox.protected_is_not_writable,Dotfiles.Sandbox.only_the_plan_is_writable	sandbox-start,sandbox-mounts	tests/unit/proofs/test_sandbox_model.sh
 option: agent mode set --no-sandbox	Dotfiles.Sandbox.never_silently_unconfined	sandbox-start	tests/unit/proofs/test_sandbox_model.sh
-option: agent policy show --no-network	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
-option: ai update --check	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
-option: ai update --yes	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
-option: ai start --bg	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
-option: ai start --name	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
-option: ai start --cwd	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
+option: agent policy show --no-network	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
+option: ai update --check	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
+option: ai update --yes	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
+option: ai start --bg	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
+option: ai start --name	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
+option: ai start --cwd	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
 option: ai start --sandbox	Dotfiles.Sandbox.never_silently_unconfined,Dotfiles.Sandbox.hidden_is_hidden,Dotfiles.Sandbox.protected_is_not_writable,Dotfiles.Sandbox.only_the_plan_is_writable	sandbox-start,sandbox-mounts	tests/unit/proofs/test_sandbox_model.sh
 option: ai start --no-sandbox	Dotfiles.Sandbox.never_silently_unconfined	sandbox-start	tests/unit/proofs/test_sandbox_model.sh
 option: ai start --no-network	Dotfiles.Sandbox.no_network_means_none	sandbox-start	tests/unit/proofs/test_sandbox_model.sh
-option: ai run --style	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
+option: ai run --style	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
 option: ai run --sandbox	Dotfiles.Sandbox.never_silently_unconfined,Dotfiles.Sandbox.hidden_is_hidden,Dotfiles.Sandbox.protected_is_not_writable,Dotfiles.Sandbox.only_the_plan_is_writable	sandbox-start,sandbox-mounts	tests/unit/proofs/test_sandbox_model.sh
 option: ai run --no-sandbox	Dotfiles.Sandbox.never_silently_unconfined	sandbox-start	tests/unit/proofs/test_sandbox_model.sh
 option: ai run --no-network	Dotfiles.Sandbox.no_network_means_none	sandbox-start	tests/unit/proofs/test_sandbox_model.sh
-option: ai check --on	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
-option: ai cost show --by	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
-option: ai cost show --session	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
-option: ai cost show --days	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
-option: ai cost show --json	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
-option: ai gateway show --json	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
-option: ai gateway export --output	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
-option: ai gateway export --since	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
-option: ai gateway export --json	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
-option: ai inventory show --json	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
-option: ai policy show --agent	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
-option: ai policy show --mode	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
-option: ai policy show --policy	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
-option: ai policy check --policy	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
-option: ai pattern export --hc	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
-option: ai pattern export --agent	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
-option: ai wait --timeout	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
-option: attest show --json	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
-option: attest show --write	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
-option: cli new --lang	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
-option: cli new --dir	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
-option: config check --check	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
-option: config check --fix	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
-option: config profile show --json	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
-option: config import --yes	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
+option: ai check --on	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
+option: ai cost show --by	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
+option: ai cost show --session	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
+option: ai cost show --days	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
+option: ai cost show --json	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
+option: ai gateway show --json	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
+option: ai gateway export --output	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
+option: ai gateway export --since	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
+option: ai gateway export --json	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
+option: ai inventory show --json	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
+option: ai policy show --agent	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
+option: ai policy show --mode	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
+option: ai policy show --policy	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
+option: ai policy check --policy	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
+option: ai pattern export --hc	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
+option: ai pattern export --agent	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
+option: ai wait --timeout	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
+option: attest show --json	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
+option: attest show --write	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
+option: cli new --lang	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
+option: cli new --dir	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
+option: config check --check	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
+option: config check --fix	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
+option: config profile show --json	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
+option: config import --yes	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
 option: doctor status --json	Dotfiles.Checks.exit_says_a_check_failed,Dotfiles.Checks.score_is_a_percentage,Dotfiles.Checks.full_score_means_all_passed,Dotfiles.Checks.a_repair_never_lowers_the_score	checks	tests/unit/proofs/test_checks_model.sh
-option: doctor status --fix	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
-option: doctor status --force	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
-option: doctor check --heal	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
-option: doctor check --score	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
+option: doctor status --fix	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
+option: doctor status --force	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
+option: doctor check --heal	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
+option: doctor check --score	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
 option: doctor check --json	Dotfiles.Checks.exit_says_a_check_failed,Dotfiles.Checks.all_are_counted	checks	tests/unit/proofs/test_checks_model.sh
-option: doctor check --ai	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
-option: doctor restore --list	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
-option: doctor restore --latest	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
-option: doctor restore --git	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
-option: doctor restore --diff	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
-option: doctor restore --dry-run	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
-option: doctor rollback --force	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
-option: doctor rollback --dry-run	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
-option: doctor rollback --verbose	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
-option: doctor snapshot new --baseline	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
-option: doctor snapshot new --force	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
-option: doctor perf show --json	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
-option: doctor perf show --profile	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
-option: doctor perf show --runs	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
-option: doctor perf show --target	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
-option: fleet apply --agents	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
-option: fleet drift show --agents	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
-option: fleet posture show --json	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
-option: fleet posture export --output	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
-option: fleet posture export --json	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
+option: doctor check --ai	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
+option: doctor restore --list	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
+option: doctor restore --latest	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
+option: doctor restore --git	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
+option: doctor restore --diff	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
+option: doctor restore --dry-run	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
+option: doctor rollback --force	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
+option: doctor rollback --dry-run	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
+option: doctor rollback --verbose	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
+option: doctor snapshot new --baseline	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
+option: doctor snapshot new --force	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
+option: doctor perf show --json	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
+option: doctor perf show --profile	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
+option: doctor perf show --runs	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
+option: doctor perf show --target	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
+option: fleet apply --agents	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
+option: fleet drift show --agents	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
+option: fleet posture show --json	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
+option: fleet posture export --output	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
+option: fleet posture export --json	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
 option: fleet posture verify --signers	Dotfiles.Posture.believed_means_signed_and_fresh	posture-judged	tests/unit/proofs/test_posture_model.sh
 option: fleet posture verify --max-age	Dotfiles.Posture.believed_means_signed_and_fresh	posture-judged	tests/unit/proofs/test_posture_model.sh
-option: fleet posture verify --json	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
-option: mcp check --strict	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
-option: mcp check --json	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
-option: security score show --verbose	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
-option: security score show --quiet	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
+option: fleet posture verify --json	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
+option: mcp check --strict	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
+option: mcp check --json	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
+option: security score show --verbose	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
+option: security score show --quiet	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
 option: security score show --json	Dotfiles.Checks.security_is_a_percentage,Dotfiles.Checks.more_points_never_lower_it,Dotfiles.Checks.grade_is_monotone	checks-points	tests/unit/proofs/test_checks_model.sh
-option: session new --cwd	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
-option: shell alias status --tiers	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
-option: system update --yes	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
-option: system update --globals	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
-option: system clean --caches	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
-option: system clean --logs	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
-option: system clean --yes	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
-option: system icloud status --json	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
-option: tool list --json	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
+option: session new --cwd	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
+option: shell alias status --tiers	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
+option: system update --yes	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
+option: system update --globals	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
+option: system clean --caches	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
+option: system clean --logs	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
+option: system clean --yes	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
+option: system icloud status --json	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
+option: tool list --json	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
 old name: mode	Dotfiles.Dispatch.removed_name_runs_nothing	dispatch	tests/unit/proofs/test_dispatch_model.sh
 old name: agents	Dotfiles.Dispatch.removed_name_runs_nothing	dispatch	tests/unit/proofs/test_dispatch_model.sh
 old name: ai-setup	Dotfiles.Dispatch.removed_name_runs_nothing	dispatch	tests/unit/proofs/test_dispatch_model.sh
@@ -878,4 +878,84 @@ area: rollback	Dotfiles.Rollback.rollback_restores,Dotfiles.Rollback.success_mea
 area: secret quoting	Dotfiles.Quote.posix_round_trip,Dotfiles.Quote.fish_round_trip,Dotfiles.Quote.nu_round_trip	quote	tests/unit/proofs/test_quote_model.sh
 area: theme engine	Dotfiles.Theme.contrast_is_symmetric,Dotfiles.Theme.further_is_never_worse,Dotfiles.Theme.result_can_be_read,Dotfiles.Theme.readable_is_unchanged,Dotfiles.Theme.last_resort_can_be_read,Dotfiles.Theme.rollback_undoes_the_switch	theme-contrast,theme-rollback	tests/unit/proofs/test_theme_model.sh
 area: version comparison	Dotfiles.Version.versions_are_ordered	versions	tests/unit/proofs/test_checks_model.sh
-option: mcp check --tools	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
+option: mcp check --tools	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
+option: agent card show --json	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
+option: agent mode run --sandbox	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
+option: agent mode run --no-sandbox	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
+option: agent mode run --no-network	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
+option: agent card check --json	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
+option: agent card check --strict	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
+option: ai install --yes	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
+option: attest show --max-age	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
+option: attest show --verify	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
+option: attest show --fleet-store	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
+option: attest show --fleet-id	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
+option: attest export --json	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
+option: attest export --fleet-store	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
+option: attest export --fleet-id	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
+option: attest verify --json	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
+option: attest verify --max-age	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
+option: cli install --yes	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
+option: cli install --dry-run	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
+option: cli hook status --json	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
+option: cli hook install --agent	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
+option: cli hook install --dry-run	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
+option: cli hook remove --agent	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
+option: cli hook remove --dry-run	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
+option: config sync --check	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
+option: config sync --pull	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
+option: config update --async	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
+option: config update --dry-run	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
+option: config save --provider	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
+option: config save --edit	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
+option: config init --dry-run	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
+option: config init --yes	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
+option: config init --no-apply	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
+option: config init --force	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
+option: config uninstall --force	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
+option: doctor check --audit	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
+option: doctor check --smoke	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
+option: doctor check --drift	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
+option: doctor check --benchmark	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
+option: doctor check --dry-run	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
+option: doctor check --force	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
+option: doctor fix --dry-run	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
+option: doctor fix --force	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
+option: doctor score show --json	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
+option: doctor perf show --shell	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
+option: doctor perf show --by-tool	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
+option: doctor perf show --baseline	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
+option: doctor perf show --no-baseline-check	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
+option: doctor perf show --reset	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
+option: doctor perf measure --detailed	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
+option: doctor perf measure --profile	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
+option: doctor perf measure --compare	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
+option: doctor perf measure --waterfall	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
+option: doctor drift show --json	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
+option: doctor drift show --diff	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
+option: fleet status --json	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
+option: fleet apply --host	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
+option: fleet apply --cmd	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
+option: fleet apply --jobs	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
+option: fleet apply --dry-run	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
+option: fleet apply --verify-hosts	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
+option: mcp list --json	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
+option: secret export --shell	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
+option: secret cert new --ttl	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
+option: secret cert new --principal	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
+option: security firewall apply --dry-run	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
+option: security telemetry apply --dry-run	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
+option: security dns apply --dry-run	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
+option: security lock apply --dry-run	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
+option: security usb apply --dry-run	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
+option: shell alias export --output	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
+option: theme wallpaper set --interval	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
+option: theme wallpaper set --once	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
+option: theme wallpaper set --light	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
+option: theme wallpaper set --dark	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
+option: tool remove --yes	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
+option: tool remove --dry-run	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
+option: tool export --format	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
+option: tool export --output	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
+option: tool export --pretty	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
+option: tool export --compact	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh

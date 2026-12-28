@@ -11,3 +11,8 @@
 #
 # An entry counts against that release only, so old ones may stay as a record.
 # Announce each break in CHANGELOG.md too.
+
+[[break]]
+base = "v0.2.576"
+what = "'attest show' --write now needs a value"
+reason = "it always needed the file to write; the manifest left the value out, so help and completions were wrong"

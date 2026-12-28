@@ -8,5 +8,14 @@ cmd|attest show|@attest show|read|The workstation attestation
 cmd|attest export|@attest export|read|Write attestation evidence
 cmd|attest verify|@attest verify|read|Verify evidence
 flag|attest show|json|j||Print JSON
-flag|attest show|write|w||Write the attestation to a file
+flag|attest show|write|w|file|Write the attestation to a file
+flag|attest show|max-age|a|seconds|Refuse a stored attestation older than this
+flag|attest show|verify|||Check the stored attestation instead of making one
+flag|attest show|fleet-store|F|directory|Write it to the fleet store
+flag|attest show|fleet-id|I|name|Name of this host in the fleet store
+flag|attest export|json|j||Print it as JSON too
+flag|attest export|fleet-store|F|directory|Write it to the fleet store
+flag|attest export|fleet-id|I|name|Name of this host in the fleet store
+flag|attest verify|json|j||Print the result as JSON
+flag|attest verify|max-age|a|seconds|Refuse an attestation older than this
 alias|attestation|removed|attest|0.2.538

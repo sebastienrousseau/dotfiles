@@ -50,6 +50,11 @@ verb = "install"
 effect = "write"
 summary = "Install agents"
 
+[[commands.flags]]
+long = "yes"
+short = "y"
+summary = "Install what is missing without asking"
+
 [[commands]]
 verb = "update"
 effect = "write"
@@ -69,6 +74,7 @@ verb = "start"
 effect = "write"
 lock = false
 summary = "Start an agent"
+passes = "words"
 
 [[commands.flags]]
 long = "bg"
@@ -105,6 +111,7 @@ verb = "run"
 effect = "write"
 lock = false
 summary = "Run an agent once"
+passes = "words"
 
 [[commands.flags]]
 long = "style"
@@ -133,6 +140,7 @@ object = "gateway"
 verb = "serve"
 effect = "read"
 summary = "Run the gateway in the foreground"
+passes = "options"
 
 [[commands]]
 verb = "login"
@@ -154,6 +162,7 @@ summary = "Run the check on a host in fleet.toml"
 verb = "ask"
 effect = "read"
 summary = "Ask about the local context"
+passes = "words"
 
 [[commands]]
 object = "pattern"
@@ -392,6 +401,7 @@ verb = "send"
 effect = "write"
 lock = false
 summary = "Give a background agent text and submit it"
+passes = "words"
 
 [[commands]]
 verb = "wait"

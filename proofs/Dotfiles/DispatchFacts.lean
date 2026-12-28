@@ -161,11 +161,13 @@ def expectedLock (r : Row) : Option String :=
 
 /-- **Every command reaches its own handler, with whatever arguments follow
 it, unchanged and in order**, and a command that writes holds its domain's
-lock. No user command can take its place. -/
-theorem command_runs_its_handler (user : String → Bool) (r : Row) (hr : r ∈ commands) (rest : List String)
-    (hh : helpFlag rest = false) (hn : ends r.key rest) :
+lock. No user command can take its place. The one exception is an option its
+manifest does not declare: then nothing runs, and the exit code is 64. -/
+theorem command_runs_its_handler_or_refuses (user : String → Bool) (r : Row) (hr : r ∈ commands)
+    (rest : List String) (hh : helpFlag rest = false) (hn : ends r.key rest) :
     dispatch real user (words r.key ++ rest) =
-      .entry (word (words r.key) 0) ((words r.key).tail ++ rest) (expectedLock r) := by
+      if refuses real r.key rest then .refused 64
+      else .entry (word (words r.key) 0) ((words r.key).tail ++ rest) (expectedLock r) := by
   have hs := commands_are_sound r hr
   simp only [sound, Bool.and_eq_true, decide_eq_true_eq, Bool.not_eq_true'] at hs
   obtain ⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨hlen, hjoin⟩, hcmd⟩, hrun⟩, hplain⟩, h0⟩, h1⟩, h2⟩, h3⟩, h4⟩, hdom⟩, hne⟩, hwords⟩, hat⟩,
@@ -177,8 +179,8 @@ theorem command_runs_its_handler (user : String → Bool) (r : Row) (hr : r ∈ 
     rw [longest_append _ _ _ (hn.imp id fun h => by rw [hjoin]; exact h.1), hcmd]
   have hu : longest real.runs (words r.key ++ rest) = longest real.runs (words r.key) :=
     longest_append _ _ _ (hn.imp id fun h => by rw [hjoin]; exact h.2)
-  have hb : resolve real (words r.key ++ rest) = ⟨r.a, (words r.key).length, some r⟩ := by
-    have : built real (words r.key ++ rest) = ⟨r.a, (words r.key).length, some r⟩ := by
+  have hb : resolve real (words r.key ++ rest) = ⟨r.a, (words r.key).length, some r, (r.key, (words r.key).length)⟩ := by
+    have : built real (words r.key ++ rest) = ⟨r.a, (words r.key).length, some r, (r.key, (words r.key).length)⟩ := by
       simp only [built, hc, hu, hrun, ite_true, List.take_left, hjoin, hrec]
     simp only [resolve, this, hlen, ite_true]
   have ha : helpFlag ((words r.key).tail ++ rest) = false := by
@@ -186,18 +188,61 @@ theorem command_runs_its_handler (user : String → Bool) (r : Row) (hr : r ∈ 
       cases hk : words r.key with
       | nil => rfl
       | cons a b => rw [hk] at hplain; simp only [List.all_cons, Bool.and_eq_true] at hplain; exact hplain.2), hh]
-  have hl : lockOf real (word (words r.key ++ rest) 0) ⟨r.a, (words r.key).length, some r⟩ = expectedLock r := by
+  have hl : lockOf real (word (words r.key ++ rest) 0) ⟨r.a, (words r.key).length, some r, (r.key, (words r.key).length)⟩ = expectedLock r := by
     rw [hw]; rfl
   obtain ⟨d, hdd⟩ := Option.isSome_iff_exists.mp hdom
   rw [dispatch_domain (d := d) (by rw [hw]; exact hdd)]
+  have hkey : r.key ≠ "" := by rintro e; rw [e] at hlen; revert hlen; decide
   simp only [domain, hf, hb, hl, hwords, finish, Bool.false_and, Bool.false_eq_true, ite_false, hne, ne_eq,
-    not_false_eq_true, ite_true, List.drop_left, List.cons_append, word_cons, List.tail_cons, ha, hat, hdrop]
+    not_false_eq_true, ite_true, List.drop_left, List.cons_append, word_cons, List.tail_cons, ha, hat, hdrop,
+    badOption, hkey, Option.isSome_some]
+
+/-- **Every command reaches its own handler** when its options are its own. -/
+theorem command_runs_its_handler (user : String → Bool) (r : Row) (hr : r ∈ commands) (rest : List String)
+    (hh : helpFlag rest = false) (hn : ends r.key rest) (ho : refuses real r.key rest = false) :
+    dispatch real user (words r.key ++ rest) =
+      .entry (word (words r.key) 0) ((words r.key).tail ++ rest) (expectedLock r) := by
+  rw [command_runs_its_handler_or_refuses user r hr rest hh hn, ho]; rfl
+
+/-- **An option that a command does not declare runs nothing**, whatever
+stands around it: a mistyped `--dry-run` cannot do what it was to preview. -/
+theorem undeclared_option_runs_nothing (user : String → Bool) (r : Row) (hr : r ∈ commands) (rest : List String)
+    (hh : helpFlag rest = false) (hn : ends r.key rest) (ho : refuses real r.key rest = true) :
+    dispatch real user (words r.key ++ rest) = .refused 64 := by
+  rw [command_runs_its_handler_or_refuses user r hr rest hh hn, ho]; rfl
+
+/-- What `refuses` finds, for a command that hands no words on: an option no
+record declares, behind any plain words. -/
+theorem refuses_undeclared (t : Tables) (key w : String) (before rest : List String)
+    (hp : record t.passes key = none) (hb : before.all fun b => !starts b "-") (hw : starts w "-" = true)
+    (h1 : w ≠ "-") (h2 : w ≠ "--") (hu : optionKnown t key w = none) :
+    refuses t key (before ++ w :: rest) = true := by
+  simp only [refuses, hp]
+  induction before with
+  | nil => simp [meetsUnknown, h1, h2, hw, hu]
+  | cons b bs ih =>
+    simp only [List.all_cons, Bool.and_eq_true, Bool.not_eq_true'] at hb
+    have hne : b ≠ "--" := by rintro rfl; exact absurd hb.1 (by decide +kernel)
+    simp [meetsUnknown, hne, hb.1, ih hb.2]
+
+/-- What follows `--` is never an option. -/
+theorem after_dashes_nothing_is_refused (t : Tables) (key : String) (rest : List String) :
+    refuses t key ("--" :: rest) = false := by
+  simp only [refuses]
+  split <;> simp [meetsUnknown]
+
+/-- **Every option a manifest declares is taken**, in both spellings, by a
+command that is built. -/
+theorem declared_options_are_taken :
+    ∀ o ∈ real.options, refuses real o.key ["--" ++ o.a] = false ∧ (o.b = "" ∨ refuses real o.key ["-" ++ o.b] = false) := by
+  decide +kernel
 
 /-- Without arguments, for all of them at once. -/
 theorem command_alone_runs_its_handler (r : Row) (hr : r ∈ commands) :
     dispatch real noUser (words r.key) =
       .entry (word (words r.key) 0) (words r.key).tail (expectedLock r) := by
-  have := command_runs_its_handler noUser r hr [] rfl (.inl rfl)
+  have ho : refuses real r.key [] = false := by simp only [refuses]; split <;> simp [meetsUnknown]
+  have := command_runs_its_handler noUser r hr [] rfl (.inl rfl) ho
   simpa using this
 
 /-! ## Old names -/
@@ -263,6 +308,14 @@ theorem entry_name_is_refused (t : Tables) (user : String → Bool) (w : String)
   have e : word (w :: rest) 0 = w := rfl
   simp [dispatch, step, start, e, n0, n1, n2, n3, h]
 
+theorem joined_nil : joined [] = "" := rfl
+
+/-- Words after a word that is no option are not checked for the domain. -/
+theorem no_bad_option {t : Tables} {d v : String} {rest : List String} {run : String} {used : Nat} {c : Option Row}
+    (hv : noVerb v = false) : badOption t (d :: v :: rest) ⟨run, used, c, ("", 0)⟩ = false := by
+  simp only [noVerb, Bool.or_eq_false_iff] at hv
+  simp [badOption, word_cons1, hv.2]
+
 /-- The domains whose entry takes no word its table lacks. -/
 def closed : List Row := real.domains.filter (·.b = "")
 
@@ -289,11 +342,11 @@ theorem unknown_verb_runs_nothing (user : String → Bool) (r : Row) (hr : r ∈
       real.routes.find? (·.1 = r.key) = none ∧ starts "" "@" = false := by decide +kernel
   obtain ⟨hd, hb, hj, h5, h6, h7, h8⟩ := key r hr
   have b0 : built real (r.key :: v :: rest) = nothing := by
-    simp [built, longest_none real.commands r.key v rest hj h5 hc, longest_none real.runs r.key v rest hj h6 hu, nothing]
+    simp [built, longest_none real.commands r.key v rest hj h5 hc, longest_none real.runs r.key v rest hj h6 hu, nothing, joined_nil]
   have rs : resolve real (r.key :: v :: rest) = nothing := by
     simp [resolve, b0, word_cons, word_cons1, hv, ho, hd, hb, nothing]
   rw [dispatch_domain (d := r) (by rw [word_cons]; exact hd)]
-  simp only [word_cons, hd, domain, hh, rs, nothing, finish,
+  simp only [word_cons, hd, domain, hh, rs, nothing, finish, no_bad_option hv,
     Option.map_some, Option.getD_some, hb, h8, runRoute, List.tail_cons]
   have h4 := (starts_of_keyOk (keyOk_of_record hd)).2.2.2.2
   simp [word_cons, h4, h7, hv]
@@ -312,13 +365,13 @@ theorem unknown_verb_goes_to_the_plugin (user : String → Bool) (r : Row) (hr :
     decide +kernel
   obtain ⟨hd, hw, hj, h5, h6, h7, h8, h9⟩ := key r hr hopen
   have b0 : built real (r.key :: v :: rest) = nothing := by
-    simp [built, longest_none real.commands r.key v rest hj h5 hc, longest_none real.runs r.key v rest hj h6 hu, nothing]
-  have rs : resolve real (r.key :: v :: rest) = ⟨r.b, 1, none⟩ := by
+    simp [built, longest_none real.commands r.key v rest hj h5 hc, longest_none real.runs r.key v rest hj h6 hu, nothing, joined_nil]
+  have rs : resolve real (r.key :: v :: rest) = ⟨r.b, 1, none, ("", 0)⟩ := by
     simp [resolve, b0, word_cons, word_cons1, hv, ho, hd, hopen, hc, nothing]
   have hf : helpFlag (v :: rest) = false := by
     rw [← helpFlag_append [r.key] (v :: rest) (by simp [h9]), List.singleton_append, hh]
   rw [dispatch_domain (d := r) (by rw [word_cons]; exact hd)]
-  simp only [word_cons, domain, hh, rs, hw, finish, List.drop_succ_cons, List.drop_zero, List.singleton_append,
+  simp only [word_cons, domain, hh, rs, hw, finish, no_bad_option hv, List.drop_succ_cons, List.drop_zero, List.singleton_append,
     List.tail_cons, h7, hf, h8, lockOf]
   simp [hopen]
 

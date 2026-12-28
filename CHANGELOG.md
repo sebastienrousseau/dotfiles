@@ -54,6 +54,8 @@ This file documents all notable changes to this project. The format follows [Kee
 
 ### Fixed
 
+- Every command refuses an option it does not have, before it does anything, and says so with exit code 64. 69 commands used to ignore one: a mistyped `--dry-run` then did what it was meant to preview. `dot config update` and `dot tool remove` now do the dry run.
+- A release cannot be made with a malformed list of its components (SBOM); the weekly check of the published release reads both lists too.
 - Two commands can no longer hold the same lock when a third takes over a dead holder's.
 - `dot secret export` prints values that zsh and sh read back exactly, a leading `=` included.
 - The AI policy denies a path with a line break below a denied folder.
@@ -61,7 +63,6 @@ This file documents all notable changes to this project. The format follows [Kee
 - `aliases.buckets.svn` and `system` set to false now turn those aliases off.
 - `dot doctor status --json` stays valid when a message holds a backslash.
 - Theme text lighter than a light surface is made readable instead of white.
-- A command that changes or deletes something refuses an option it does not have. `dot system update`, `dot config update`, `dot secret cert remove`, `dot session stop`, `dot shell clean` and `dot tool remove --yes` ran in full when given `--dry-run`, or a mistyped one. `dot config update` and `dot tool remove` now do the dry run.
 - `dot top` shows only what it reads from your machine. It printed fixed lines such as "Hardened" and "Vault Synced", whatever the machine's state.
 - In the dev container, a git name with a quote in it no longer breaks the setup.
 - The commands in the packaging guide work as written, and CI runs them.

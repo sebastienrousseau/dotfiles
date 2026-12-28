@@ -56,7 +56,7 @@ _registry_proof_files() {
   while IFS=$'\t' read -r rel target; do
     [[ "$target" != .config/* ]] || continue
     cmp -s "$1/$rel" "$HOME/$target" && continue
-    ui_err "changed or missing" "$(_registry_clean_stream <<<"~/$target")" >&2
+    ui_err "changed or missing" "$(_registry_clean_stream <<<"$HOME/$target")" >&2
     return 1
   done < <(_registry_module_targets "$1")
 }

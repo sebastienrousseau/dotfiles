@@ -105,6 +105,11 @@ verb = "apply"
 effect = "write"
 summary = "Harden the firewall setting"
 
+[[commands.flags]]
+long = "dry-run"
+short = "n"
+summary = "Print the commands and run none"
+
 [[commands]]
 object = "telemetry"
 verb = "show"
@@ -117,6 +122,11 @@ object = "telemetry"
 verb = "apply"
 effect = "write"
 summary = "Harden the telemetry setting"
+
+[[commands.flags]]
+long = "dry-run"
+short = "n"
+summary = "Print the commands and run none"
 
 [[commands]]
 object = "dns"
@@ -131,6 +141,11 @@ verb = "apply"
 effect = "write"
 summary = "Harden the dns setting"
 
+[[commands.flags]]
+long = "dry-run"
+short = "n"
+summary = "Print the commands and run none"
+
 [[commands]]
 object = "lock"
 verb = "show"
@@ -144,6 +159,11 @@ verb = "apply"
 effect = "write"
 summary = "Harden the lock setting"
 
+[[commands.flags]]
+long = "dry-run"
+short = "n"
+summary = "Print the commands and run none"
+
 [[commands]]
 object = "usb"
 verb = "show"
@@ -156,6 +176,11 @@ object = "usb"
 verb = "apply"
 effect = "write"
 summary = "Harden the usb setting"
+
+[[commands.flags]]
+long = "dry-run"
+short = "n"
+summary = "Print the commands and run none"
 
 [[aliases]]
 name = "policy"

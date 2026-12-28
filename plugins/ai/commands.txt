@@ -31,6 +31,7 @@ cmd|ai pattern export|@ai pattern export|read|Write patterns as herdr-core templ
 cmd|ai send|@ai send|write|Give a background agent text and submit it
 cmd|ai wait|@ai wait|read|Wait until a background agent stops working
 run|ai install --interactive|@ai install --interactive||
+flag|ai install|yes|y||Install what is missing without asking
 flag|ai update|check|||List the pins with a newer release; change nothing
 flag|ai update|yes|y||Update every installed AI tool without asking
 flag|ai start|bg|||In its own terminal (herdr-core or tmux)
@@ -40,12 +41,16 @@ flag|ai start|sandbox|||In the OS sandbox: writes only here, credentials hidden
 flag|ai start|no-sandbox|||Without the sandbox, when it is your default
 flag|ai start|no-network|||In the sandbox, with the network cut
 arg|ai start|claude codex copilot goose crush amp continue kimi perplexity agy ollama opencode aider autohand qwen||
+pass|ai start|words||
 flag|ai run|style|p|pattern|Steering pattern (--pattern is the old name)
 flag|ai run|sandbox|||In the OS sandbox: writes only here, credentials hidden
 flag|ai run|no-sandbox|||Without the sandbox, when it is your default
 flag|ai run|no-network|||In the sandbox, with the network cut
 arg|ai run|claude codex copilot goose crush amp continue kimi perplexity agy ollama opencode aider autohand qwen||
+pass|ai run|words||
+pass|ai gateway serve|options||
 flag|ai check|on||host|Run the check on a host in fleet.toml
+pass|ai ask|words||
 flag|ai cost show|by||group|Group by agent, host, day, model or session (default agent)
 flag|ai cost show|session||id|One session (an id or a unique prefix), by model
 flag|ai cost show|days||n|Today and the days before it (default 30)
@@ -61,6 +66,7 @@ flag|ai policy show|policy||file|Policy file (default ~/.config/dotfiles/ai-poli
 flag|ai policy check|policy||file|Policy file (default ~/.config/dotfiles/ai-policy.toml)
 flag|ai pattern export|hc|||To ~/.config/herdr-core/templates (required)
 flag|ai pattern export|agent||name|Agent the template runs (default claude)
+pass|ai send|words||
 flag|ai wait|timeout||seconds|Stop waiting after this long (default 180)
 alias|ai-setup|removed|ai install --interactive|0.2.538
 alias|ai-query|removed|ai ask|0.2.538

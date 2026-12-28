@@ -28,6 +28,7 @@ summary = "Sessions on this machine"
 verb = "new"
 effect = "write"
 summary = "Start a named session"
+passes = "words"
 
 [[commands.flags]]
 long = "cwd"

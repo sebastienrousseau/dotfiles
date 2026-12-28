@@ -48,6 +48,11 @@ verb = "status"
 effect = "read"
 summary = "Posture across hosts"
 
+[[commands.flags]]
+long = "json"
+short = "j"
+summary = "Print the status as JSON"
+
 [[commands]]
 verb = "apply"
 effect = "write"
@@ -56,6 +61,31 @@ summary = "Apply the fleet configuration"
 [[commands.flags]]
 long = "agents"
 summary = "Also install agents, AI policy and hooks on each host"
+
+[[commands.flags]]
+long = "host"
+value = "name"
+summary = "Only this host (can be repeated)"
+
+[[commands.flags]]
+long = "cmd"
+value = "command"
+summary = "Run this command instead of an update"
+
+[[commands.flags]]
+long = "jobs"
+short = "j"
+value = "n"
+summary = "How many hosts at once"
+
+[[commands.flags]]
+long = "dry-run"
+short = "n"
+summary = "Print the plan and connect to no host"
+
+[[commands.flags]]
+long = "verify-hosts"
+summary = "Refuse a host whose key is not known"
 
 [[commands]]
 verb = "push"

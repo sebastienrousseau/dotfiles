@@ -20,7 +20,13 @@ cmd|fleet policy set|@fleet policy set|write|Enforce a fleet policy
 cmd|fleet posture show|@fleet posture show|read|This machine's own checks, control by control
 cmd|fleet posture export|@fleet posture export|read|Sign the report with git's SSH signing key
 cmd|fleet posture verify|@fleet posture verify|read|Check another machine's signed report
+flag|fleet status|json|j||Print the status as JSON
 flag|fleet apply|agents|||Also install agents, AI policy and hooks on each host
+flag|fleet apply|host||name|Only this host (can be repeated)
+flag|fleet apply|cmd||command|Run this command instead of an update
+flag|fleet apply|jobs|j|n|How many hosts at once
+flag|fleet apply|dry-run|n||Print the plan and connect to no host
+flag|fleet apply|verify-hosts|||Refuse a host whose key is not known
 flag|fleet drift show|agents|||Each host's agent versions, hooks and AI policy
 flag|fleet posture show|json|j||Print the report as JSON
 flag|fleet posture export|output|o|file|Write it to a file (default stdout)
