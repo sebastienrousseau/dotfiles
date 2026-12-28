@@ -286,10 +286,11 @@ dot session                          # pick a session and open it (select)
 dot session list                     # the live ones
 dot session new <name> [--cwd DIR] [command...]   # start one, detached
 dot session open <name>              # put this terminal on it
-dot session stop <name>              # end its program
+dot session stop <name>              # end its program, and forget it
+dot session restore [<name>]         # start again those a crash or reboot ended (asks; --yes)
 ```
 
-Sessions are the terminals `dot ai start --bg` runs agents in: herdr-core's when it is installed (`hc ls`, `hc attach`, `hc kill`), else tmux sessions. `new` starts the shell when no command is given. `restore` is planned.
+Sessions are the terminals `dot ai start --bg` runs agents in: herdr-core's when it is installed (`hc ls`, `hc attach`, `hc kill`), else tmux sessions. `new` starts the shell when no command is given, and keeps the folder and the command (readable by you only) for `restore`; an agent's session is not kept.
 
 ### `dot mcp`
 

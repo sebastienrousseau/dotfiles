@@ -21,6 +21,7 @@ mkdir -p "$HOME"
 mkdir -p "$WORK/tree/scripts/diagnostics"
 ln -s "$REPO_ROOT/lib" "$WORK/tree/lib"
 ln -s "$REPO_ROOT/scripts/diagnostics/doctor" "$WORK/tree/scripts/diagnostics/doctor"
+ln -s "$REPO_ROOT/scripts/security" "$WORK/tree/scripts/security"
 
 # without_main SCRIPT FROM: a copy in WORK/tree without its lines from FROM on,
 # which run it, so that its functions can be called.

@@ -50,7 +50,7 @@ default = "list"
 
 [[objects]]
 name = "report"
-summary = "the weekly posture report"
+summary = "what the last week's checks recorded"
 default = "show"
 
 [[commands]]
@@ -218,8 +218,12 @@ summary = "Print the score as JSON"
 object = "snapshot"
 verb = "list"
 effect = "read"
-planned = true
-summary = "Snapshots"
+output = "doctor/snapshots.v1"
+summary = "The snapshots taken so far"
+
+[[commands.flags]]
+long = "json"
+summary = "Print the result as JSON with a versioned schema"
 
 [[commands]]
 object = "snapshot"
@@ -345,8 +349,12 @@ summary = "Recorded metrics"
 object = "report"
 verb = "show"
 effect = "read"
-planned = true
-summary = "Weekly posture report"
+output = "doctor/report.v1"
+summary = "What the checks recorded in the last seven days"
+
+[[commands.flags]]
+long = "json"
+summary = "Print the result as JSON with a versioned schema"
 
 [[aliases]]
 name = "health"

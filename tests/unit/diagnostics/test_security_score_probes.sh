@@ -21,8 +21,7 @@ WORK="$(mktemp -d -t security-score.XXXXXX)"
 trap 'rm -rf "$WORK"' EXIT
 dot_fixture_basebin "$WORK/base" git
 
-# probe NAME OUTPUT: a stub NAME that prints OUTPUT. sudo runs its command
-# without -n.
+# probe NAME OUTPUT: a stub NAME that prints OUTPUT.
 probe() {
   printf '#!/bin/sh\nprintf "%%s\\n" "%s"\n' "$2" >"$STUBS/$1"
   chmod +x "$STUBS/$1"
@@ -34,24 +33,21 @@ fresh() {
   STUBS="$(mktemp -d "$WORK/stubs.XXXXXX")"
   probe uname Linux
   printf '#!/bin/sh\nexit 1\n' >"$STUBS/systemctl"
-  cat >"$STUBS/sudo" <<'EOF'
-#!/bin/sh
-[ "$1" = -n ] && shift
-exec "$@"
-EOF
-  chmod +x "$STUBS/systemctl" "$STUBS/sudo"
+  chmod +x "$STUBS/systemctl"
   GITCONFIG="$STUBS/gitconfig"
   : >"$GITCONFIG"
   SYSFS="$(mktemp -d "$WORK/sys.XXXXXX")"
+  ETC="$(mktemp -d "$WORK/etc.XXXXXX")"
 }
 
 # score: run the script; OUT holds what it printed. DOT_SYSFS points at
 # $SYSFS, empty unless a case adds to it: the runner's own /sys (a dm-0
-# device, a VM's DMI name) would decide the disk encryption line.
+# device, a VM's DMI name) would decide the disk encryption line. DOT_ETC
+# does the same for its /etc/ufw.
 score() {
   local home
   home="$(mktemp -d "$WORK/home.XXXXXX")"
-  OUT="$(env -i HOME="$home" PATH="$STUBS:$WORK/base" GIT_CONFIG_GLOBAL="$GITCONFIG" DOT_SYSFS="$SYSFS" \
+  OUT="$(env -i HOME="$home" PATH="$STUBS:$WORK/base" GIT_CONFIG_GLOBAL="$GITCONFIG" DOT_SYSFS="$SYSFS" DOT_ETC="$ETC" \
     bash "$SCORE" 2>&1)" || true
 }
 
@@ -73,23 +69,29 @@ probe gpg "sec   ed25519 2026-01-01 [SC]"
 score
 assert_contains "Signing key configured (GPG) (10/10 pts)" "$OUT" "a secret key: 10 points"
 
+# ufw ENABLED POLICY: an installed ufw whose unit systemd reports active, as
+# it does also while ufw is off.
+ufw() {
+  mkdir -p "$ETC/ufw" "$ETC/default"
+  printf 'ENABLED=%s\n' "$1" >"$ETC/ufw/ufw.conf"
+  printf 'DEFAULT_INPUT_POLICY="%s"\n' "$2" >"$ETC/default/ufw"
+  printf '#!/bin/sh\nprintf "LoadState=loaded\\nActiveState=active\\nUnitFileState=enabled\\n"\n' >"$STUBS/systemctl"
+}
+
 test_start "ufw_installed_but_inactive_is_no_firewall"
 fresh
-probe ufw "Status: inactive"
+ufw no DROP
 score
-assert_contains "Firewall enabled (0/5 pts)" "$OUT" "ufw inactive: 0 points"
+assert_contains "Firewall enabled (0/5 pts)" "$OUT" "ufw off, its unit active: 0 points"
 
 test_start "ufw_active_is_a_firewall"
 fresh
-probe ufw "Status: active"
+ufw yes DROP
 score
-assert_contains "Firewall enabled (5/5 pts)" "$OUT" "ufw active: 5 points"
-
-test_start "ufw_s_unit_says_so_without_sudo"
-fresh
-printf '#!/bin/sh\n[ "$*" = "is-active --quiet ufw" ]\n' >"$STUBS/systemctl"
+assert_contains "Firewall enabled (5/5 pts)" "$OUT" "ufw on: 5 points"
+ufw yes ACCEPT
 score
-assert_contains "Firewall enabled (5/5 pts)" "$OUT" "an active unit is enough"
+assert_contains "Firewall enabled (0/5 pts)" "$OUT" "ufw on, letting everything in: 0 points"
 
 if [[ -e /usr/libexec/ApplicationFirewall/socketfilterfw ]]; then
   echo "  (this Mac's own firewall would answer: Little Snitch not checked)"
@@ -111,7 +113,8 @@ assert_contains "Firewall enabled (0/5 pts)" "$OUT" "firewalld stopped: 0 points
 
 test_start "firewalld_running_is_a_firewall"
 fresh
-probe firewall-cmd "running"
+printf '#!/bin/sh\n[ "$1" = --state ] && echo running || echo public\n' >"$STUBS/firewall-cmd"
+chmod +x "$STUBS/firewall-cmd"
 score
 assert_contains "Firewall enabled (5/5 pts)" "$OUT" "firewalld running: 5 points"
 

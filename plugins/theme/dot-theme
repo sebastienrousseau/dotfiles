@@ -14,7 +14,7 @@ _THEME_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck source-path=SCRIPTDIR source=../../lib/dot/sdk.sh
 source "${DOT_SDK:-$_THEME_DIR/../../lib/dot}/sdk.sh"
 
-dot_ui_command_banner "Theme" "theme"
+dot_ui_command_banner "Theme" "theme" "$@"
 
 # theme_wallpaper_set [sync|rotate] ARGS...: set the wallpaper from the
 # library and derive a palette; anything else is passed to sync.
@@ -54,6 +54,9 @@ case "${1:-} ${2:-}" in
     ;;
   "wallpaper set")
     theme_wallpaper_set "${@:3}"
+    ;;
+  "font list")
+    run_script "scripts/fonts/list-fonts.sh" "Font list script" "${@:3}"
     ;;
   "font install")
     theme_font_install "${@:3}"

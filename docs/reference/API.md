@@ -370,6 +370,8 @@ Generated reference for the shell SDK (`lib/dot/`), CLI JSON schemas (`schemas/c
 | `schemas/cli/ai-gateway-usage.v1.schema.json` | dot ai gateway usage v1 (the local gateway's counters) | `budget`, `by_model`, `cost_usd`, `errors`, `images`, `input_tokens`, `object`, `output_tokens`, `requests`, `schema`, `streamed`, `tool_calls`, `uptime_seconds` |
 | `schemas/cli/ai-inventory.v1.schema.json` | dot ai inventory v1 (one machine's agents and their drift) | `agents`, `drift`, `host`, `policy`, `schema`, `time` |
 | `schemas/cli/config-profile.v1.schema.json` | dot config profile v1 | `features`, `profile`, `schema` |
+| `schemas/cli/doctor-report.v1.schema.json` | dot doctor report show v1 | `days`, `events`, `from`, `metrics`, `schema`, `to` |
+| `schemas/cli/doctor-snapshots.v1.schema.json` | dot doctor snapshot list v1 | `directory`, `schema`, `snapshots` |
 | `schemas/cli/doctor.v1.schema.json` | dot doctor --json output (doctor.v1) | `failures`, `passed`, `results`, `status`, `total`, `verdict`, `warnings` |
 | `schemas/cli/fleet-posture-check.v1.schema.json` | dot fleet posture check v1 (whether a signed report can be trusted) | `age_seconds`, `key`, `reason`, `report`, `schema`, `signer`, `verdict` |
 | `schemas/cli/fleet-posture.v1.schema.json` | dot fleet posture v1 (one machine's checks, control by control) | `agents`, `ai_policy_sha256`, `controls`, `doctor`, `generated_at`, `node`, `schema` |
@@ -377,7 +379,14 @@ Generated reference for the shell SDK (`lib/dot/`), CLI JSON schemas (`schemas/c
 | `schemas/cli/log.v1.schema.json` | dot log record v1 (one line of $XDG\_STATE\_HOME/dot/`<domain>`/log.jsonl) | `command`, `data`, `domain`, `event`, `level`, `pid`, `schema`, `time`, `trace_id` |
 | `schemas/cli/manifest.v1.schema.json` | dot plugin manifest v1 (dot-plugin.toml), naming fields from ADR-020 | `aliases`, `capabilities`, `commands`, `completions`, `config`, `default`, `domain`, `dot_api`, `entry`, `hooks`, `legacy`, `license`, `name`, `objects`, `platforms`, `provenance`, `ps_noun`, `schema`, `summary`, `version` |
 | `schemas/cli/registry.v1.schema.json` | dot naming registries (ADR-020): domains, verbs, flags and exit codes | — |
+| `schemas/cli/secret-keys.v1.schema.json` | dot secret key list v1 | `age_key`, `keys`, `schema` |
+| `schemas/cli/secret-status.v1.schema.json` | dot secret status v1 | `age_key`, `chosen_by`, `detail`, `provider`, `ready`, `schema`, `secrets`, `ssh_certificate`, `ssh_keys` |
+| `schemas/cli/security-status.v1.schema.json` | dot security status v1 | `controls`, `platform`, `schema` |
+| `schemas/cli/shell-status.v1.schema.json` | dot shell status v1 | `caches`, `login_shell`, `schema`, `startup_measured`, `startup_ms`, `version` |
+| `schemas/cli/system-host.v1.schema.json` | dot system show v1 | `arch`, `cores`, `cpu`, `disk_bytes`, `disk_free_bytes`, `hostname`, `kernel`, `memory_bytes`, `model`, `os`, `platform`, `schema`, `uptime_seconds` |
 | `schemas/cli/system-icloud.v1.schema.json` | dot system icloud status v1 | `counts`, `folders`, `opted_out`, `schema`, `skipped`, `supported` |
+| `schemas/cli/system-settings.v1.schema.json` | dot system settings show v1 | `platform`, `profile`, `schema`, `settings` |
+| `schemas/cli/theme-fonts.v1.schema.json` | dot theme font list v1 | `configured`, `configured_installed`, `fonts`, `schema` |
 | `schemas/cli/tool-list.v1.schema.json` | dot tool list v1 | `schema`, `tools` |
 | `schemas/cli/version.v1.schema.json` | dot version v1 | `name`, `schema`, `source`, `version` |
 

@@ -35,6 +35,13 @@ doctor_object() {
   esac
 }
 
+# doctor_records OBJECT VERB ARGS... — what earlier runs left behind.
+doctor_records() {
+  case "${1:-} ${2:-}" in
+    "snapshot list" | "report show") exec bash "$_DOCTOR_DIR/libexec/records.sh" "$1-$2" "${@:3}" ;;
+  esac
+}
+
 # doctor_verb VERB ARGS... — the domain's own verbs.
 doctor_verb() {
   case "${1:-}" in
@@ -53,6 +60,7 @@ doctor_unknown() {
 }
 
 doctor_object "$@"
+doctor_records "$@"
 doctor_verb "$@"
 [[ -z "${1:-}" || "${1:-}" == -* ]] || doctor_unknown "$1"
 doctor_module doctor "$@"

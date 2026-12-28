@@ -6,7 +6,7 @@
 dom|shell|status||aliases, history, startup caches
 obj|shell history|list||shell history
 obj|shell alias|list||aliases and their sources
-cmd|shell status||read|Shell, startup time and cache state
+cmd|shell status|@shell status|read|Login shell, last measured startup, init caches
 cmd|shell update|@shell update|write|Regenerate the startup caches
 cmd|shell clean|@shell clean|write|Clear the startup caches
 cmd|shell history list|@shell history list|read|Recent history
@@ -16,6 +16,7 @@ cmd|shell alias show|@shell alias show|read|Where one alias comes from
 cmd|shell alias status|@shell alias status|read|Alias counts; --tiers for the ecosystem tiers
 cmd|shell alias export|@shell alias export|read|Write the alias cheatsheet
 run|shell update --prewarm|@shell update --prewarm||
+flag|shell status|json|||Print the result as JSON with a versioned schema
 flag|shell alias status|tiers|||Show which ecosystem tiers are enabled
 flag|shell alias export|output|o|file|Write it to this file
 alias|cd|shortcut|config path|

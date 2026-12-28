@@ -9,6 +9,8 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck source=../../lib/dot/ui.sh
 # shellcheck disable=SC1091
 source "$SCRIPT_DIR/../../lib/dot/ui.sh"
+# shellcheck source=settings.sh
+source "$SCRIPT_DIR/settings.sh"
 
 ui_init
 ui_header "macOS Tuning"
@@ -25,32 +27,16 @@ fi
 
 ui_info "Applying" "macOS tuning"
 
-# Faster key repeat (requires logout/login to fully apply)
-defaults write -g InitialKeyRepeat -int 15
-defaults write -g KeyRepeat -int 2
+# restart PROGRAM: it reads its settings when it starts.
+restart() { [[ -z "$1" ]] || killall "$1" >/dev/null 2>&1 || true; }
 
-# Finder: show all filename extensions
-defaults write NSGlobalDomain AppleShowAllExtensions -bool true
-
-# Finder: use list view by default in all Finder windows
-# Four-letter codes for view modes: `icnv`, `clmv`, `glyv`, `Nlsv` (list)
-defaults write com.apple.finder FXPreferredViewStyle -string "Nlsv"
-
-# Finder: show path bar
-defaults write com.apple.finder ShowPathbar -bool true
-
-# Finder: show status bar
-defaults write com.apple.finder ShowStatusBar -bool true
-
-# Finder: keep folders on top when sorting by name
-defaults write com.apple.finder _FXSortFoldersFirst -bool true
-
-# Restart Finder to apply changes
-killall Finder >/dev/null 2>&1 || true
-
-# Dock: reduce show/hide delay
-defaults write com.apple.dock autohide-delay -float 0
-defaults write com.apple.dock autohide-time-modifier -float 0.2
-killall Dock >/dev/null 2>&1 || true
+# The key repeat needs a new login to apply fully.
+last=""
+while IFS='|' read -r program domain key type value <&3; do
+  [[ "$program" == "$last" ]] || restart "$last"
+  last="$program"
+  defaults write "$domain" "$key" "-$type" "$value"
+done 3< <(tuning_macos)
+restart "$last"
 
 ui_ok "macOS tuning" "complete"

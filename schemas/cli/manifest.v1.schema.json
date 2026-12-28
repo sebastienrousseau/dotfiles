@@ -34,7 +34,7 @@
     },
     "commands": {
       "type": "array",
-      "minItems": 1,
+      "description": "Empty only when an entry with fallback runs the domain word alone",
       "items": {
         "type": "object",
         "additionalProperties": false,
@@ -126,6 +126,8 @@
     "config": { "type": "object", "description": "Reserved for P2.2" },
     "provenance": { "type": "object", "description": "Reserved for P2.3" }
   },
+  "if": { "not": { "required": ["entry"], "properties": { "entry": { "required": ["fallback"], "properties": { "fallback": { "const": true } } } } } },
+  "then": { "properties": { "commands": { "minItems": 1 } } },
   "$defs": {
     "word": { "type": "string", "pattern": "^[a-z]+$" },
     "legacy": { "type": "string", "pattern": "^[a-z][a-z-]*( [a-z-]+)*$", "description": "Today's monorepo route and arguments that run this (N0.3); dropped when the domain is extracted" },

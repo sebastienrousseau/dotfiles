@@ -48,17 +48,22 @@ ran() {
   grep '^ran ' "$WORK/out" | head -1
 }
 
+# The same dispatcher with a planned command in the theme domain.
+source "$SCRIPT_DIR/../../framework/pinned_dot.sh"
+PLANNED="$(pinned_dot "$WORK/planned" "$(sed -n 's/^VERSION="\(.*\)"$/\1/p' "$REPO_ROOT/bin/dot")")"
+pin_planned "$WORK/planned" "theme font list"
+
 # resolve <words...> — "<route words>|<words replaced>" from the resolver.
 resolve() {
   "$REAL_BASH" -c '_DOT_SRC="$1" VERSION=0; shift; source "$_DOT_SRC/lib/dot/names.sh"
-    _dot_resolve "$@"; printf "%s|%s\n" "$_RUN" "$_RUN_USED"' _ "$REPO_ROOT" "$@"
+    _dot_resolve "$@"; printf "%s|%s\n" "$_RUN" "$_RUN_USED"' _ "${RESOLVE_IN:-$REPO_ROOT}" "$@"
 }
 
 test_start "entry_routes_come_from_the_manifest"
 assert_equals "@theme|1" "$(resolve theme)" "the bare domain runs the entry"
 assert_equals "@theme show|2" "$(resolve theme show)" "a built verb runs the entry with its spelling"
 assert_equals "@theme wallpaper set|3" "$(resolve theme wallpaper set rotate)" "domain, object and verb"
-assert_equals "|0" "$(resolve theme font list)" "a planned command has no route"
+assert_equals "|0" "$(RESOLVE_IN="$WORK/planned" resolve theme font list)" "a planned command has no route"
 
 test_start "declared_spellings_run_the_entry"
 assert_equals "ran theme/switch.sh current" "$(ran theme show)" "dot theme show is the current theme"
@@ -71,14 +76,14 @@ test_start "other_words_reach_the_entry"
 assert_equals "ran theme/switch.sh " "$(ran theme)" "dot theme alone opens the picker"
 assert_equals "ran theme/switch.sh toggle" "$(ran theme toggle)" "an undeclared word goes to the switcher"
 assert_equals "ran theme/switch.sh dracula" "$(ran theme dracula)" "a theme name switches to it"
-assert_equals "ran theme/switch.sh font" "$(ran theme font)" "an object with no built default goes to the entry"
+assert_equals "ran theme/switch.sh font" "$(DOT_BIN="$PLANNED" ran theme font)" "an object with no built default goes to the entry"
 
 test_start "the_entry_status_is_the_command_status"
 DISPATCH_RC=3 dot theme set nope
 assert_equals "3" "$RC" "the script's exit status comes back through bin/dot"
 
 test_start "planned_and_unknown_words_never_reach_the_entry"
-dot theme font list
+DOT_BIN="$PLANNED" dot theme font list
 assert_equals "127" "$RC" "a planned command exits 127 (N10)"
 assert_contains "not available yet" "$(cat "$WORK/err")" "and says so"
 assert_equals "" "$(grep '^ran ' "$WORK/out")" "the entry did not run"

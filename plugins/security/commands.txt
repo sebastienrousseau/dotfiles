@@ -12,27 +12,33 @@ obj|security dns|show||encrypted DNS
 obj|security lock|show||the lock screen
 obj|security usb|show||removable media
 obj|security score|show||the security score
-cmd|security status||read|Hardening summary
+cmd|security status|@security status|read|Firewall, telemetry, DNS, lock, USB and disk encryption
 cmd|security policy show|@security policy show|read|The security policy
 cmd|security disk show|@security disk show|read|Disk encryption state
 cmd|security score show|@security score show|read|The security score
-cmd|security firewall show||read|Current firewall setting
+cmd|security firewall show|@security firewall show|read|Is the firewall on
 cmd|security firewall apply|@security firewall apply|write|Harden the firewall setting
-cmd|security telemetry show||read|Current telemetry setting
+cmd|security telemetry show|@security telemetry show|read|Does the system send reports or analytics
 cmd|security telemetry apply|@security telemetry apply|write|Harden the telemetry setting
-cmd|security dns show||read|Current dns setting
+cmd|security dns show|@security dns show|read|Is DNS encrypted
 cmd|security dns apply|@security dns apply|write|Harden the dns setting
-cmd|security lock show||read|Current lock setting
+cmd|security lock show|@security lock show|read|Does the screen lock by itself
 cmd|security lock apply|@security lock apply|write|Harden the lock setting
-cmd|security usb show||read|Current usb setting
+cmd|security usb show|@security usb show|read|Are removable media mounted by themselves
 cmd|security usb apply|@security usb apply|write|Harden the usb setting
+flag|security status|json|||Print the result as JSON with a versioned schema
 flag|security score show|verbose|v||Show detailed scoring
 flag|security score show|quiet|q||Reduce output
 flag|security score show|json|j||Print a JSON summary
+flag|security firewall show|json|||Print the result as JSON with a versioned schema
 flag|security firewall apply|dry-run|n||Print the commands and run none
+flag|security telemetry show|json|||Print the result as JSON with a versioned schema
 flag|security telemetry apply|dry-run|n||Print the commands and run none
+flag|security dns show|json|||Print the result as JSON with a versioned schema
 flag|security dns apply|dry-run|n||Print the commands and run none
+flag|security lock show|json|||Print the result as JSON with a versioned schema
 flag|security lock apply|dry-run|n||Print the commands and run none
+flag|security usb show|json|||Print the result as JSON with a versioned schema
 flag|security usb apply|dry-run|n||Print the commands and run none
 alias|policy|removed|security policy|0.2.538
 alias|encrypt-check|removed|security disk|0.2.538

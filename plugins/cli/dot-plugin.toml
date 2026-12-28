@@ -56,14 +56,32 @@ summary = "Only preview (the default)"
 [[commands]]
 verb = "update"
 effect = "write"
-planned = true
-summary = "Update dot and its plugins"
+summary = "Update one installed plugin, or all of them"
+
+[[commands.flags]]
+long = "yes"
+short = "y"
+summary = "Update (without it, only preview)"
+
+[[commands.flags]]
+long = "dry-run"
+short = "n"
+summary = "Only preview (the default)"
 
 [[commands]]
 verb = "remove"
 effect = "write"
-planned = true
-summary = "Remove a plugin"
+summary = "Remove a plugin dot installed"
+
+[[commands.flags]]
+long = "yes"
+short = "y"
+summary = "Remove it (without it, only preview)"
+
+[[commands.flags]]
+long = "dry-run"
+short = "n"
+summary = "Only preview (the default)"
 
 [[commands]]
 verb = "verify"

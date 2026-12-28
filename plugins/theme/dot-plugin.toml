@@ -69,8 +69,12 @@ summary = "With rotate: dark ones only"
 object = "font"
 verb = "list"
 effect = "read"
-planned = true
-summary = "Installed terminal fonts"
+output = "theme/fonts.v1"
+summary = "Installed terminal fonts, and the one configured"
+
+[[commands.flags]]
+long = "json"
+summary = "Print the result as JSON with a versioned schema"
 
 [[commands]]
 object = "font"

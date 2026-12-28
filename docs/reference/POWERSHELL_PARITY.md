@@ -47,17 +47,17 @@ is listed as one, not as working.
 | `agent` | `dot agent context check`, `dot agent context show` | `card show`, `budget show`, `skill list`, `skill check`, `card check` | — | `status`, `check`, `export`, `mode list`, `mode show`, `context show`, `log show`, `checkpoint list`, `policy show`, `delegate list`, `context check` | `run`, `suspend`, `resume`, `mode set`, `checkpoint save`, `skill install`, `delegate run`, `context apply`, `mode run` |
 | `ai` | — | `inventory show` | `cost show` (no `dot-ai-tui`), `gateway show` (no gateway token), `gateway export` (no `--output`) | `list`, `gateway serve`, `check`, `ask`, `pattern list`, `pattern show`, `policy show`, `policy check`, `pattern export`, `wait` | `install`, `update`, `start`, `run`, `login`, `pattern edit`, `send` |
 | `attest` | — | `show`, `export` | `verify` (no wasmtime) | — | — |
-| `cli` | — | — | `hook status` (no agent session) | `list`, `show`, `verify`, `completion show`, `registry show`, `hook check` | `install`, `new`, `registry set`, `hook run`, `hook install`, `hook remove` |
+| `cli` | — | — | `hook status` (no agent session) | `list`, `show`, `verify`, `completion show`, `registry show`, `hook check` | `install`, `update`, `remove`, `new`, `registry set`, `hook run`, `hook install`, `hook remove` |
 | `config` | `dot status`, `dot diff`, `dot apply`, `dot sync`, `dot cd` | `profile show` | — | `status`, `diff`, `check`, `export`, `path show` | `apply`, `sync`, `update`, `edit`, `add`, `save`, `init`, `uninstall`, `profile set`, `import` |
-| `doctor` | `dot doctor` | `status`, `check`, `score show`, `perf show`, `drift show` | — | `perf measure`, `conflict list`, `metric list` | `fix`, `backup`, `restore`, `rollback`, `snapshot new` |
+| `doctor` | `dot doctor` | `status`, `check`, `score show`, `snapshot list`, `perf show`, `drift show`, `report show` | — | `perf measure`, `conflict list`, `metric list` | `fix`, `backup`, `restore`, `rollback`, `snapshot new` |
 | `fleet` | `dot fleet status` | `status`, `posture show` | `posture export` (no signing key), `posture verify` (no file named) | `drift show`, `namespace list`, `log show`, `policy show` | `apply`, `push`, `policy set` |
 | `mcp` | — | `list`, `check` | — | `serve` | — |
-| `secret` | — | — | — | `list`, `show`, `export`, `check`, `cert list`, `provider show` | `init`, `edit`, `new`, `set`, `key new`, `cert new`, `cert remove` |
-| `security` | — | `score show` | — | `policy show`, `disk show` | `firewall apply`, `telemetry apply`, `dns apply`, `lock apply`, `usb apply` |
-| `session` | — | — | — | `select`, `list`, `open` | `new`, `stop` |
-| `shell` | — | — | — | `history list`, `alias list`, `alias check`, `alias show`, `alias status`, `alias export` | `update`, `clean` |
-| `system` | — | — | `icloud status` (no dotfiles source) | `status`, `schedule list` | `update`, `clean`, `schedule set`, `schedule run`, `settings apply`, `icloud apply` |
-| `theme` | — | — | — | `show`, `list` | `set`, `wallpaper set`, `font install` |
+| `secret` | — | `status`, `key list` | — | `list`, `show`, `export`, `check`, `cert list`, `provider show` | `init`, `edit`, `new`, `set`, `key new`, `cert new`, `cert remove` |
+| `security` | — | `status`, `score show`, `firewall show`, `telemetry show`, `dns show`, `lock show`, `usb show` | — | `policy show`, `disk show` | `firewall apply`, `telemetry apply`, `dns apply`, `lock apply`, `usb apply` |
+| `session` | — | — | — | `select`, `list`, `open` | `new`, `stop`, `restore` |
+| `shell` | — | `status` | — | `history list`, `alias list`, `alias check`, `alias show`, `alias status`, `alias export` | `update`, `clean` |
+| `system` | — | `show`, `settings show` | `icloud status` (no dotfiles source) | `status`, `schedule list` | `update`, `clean`, `schedule set`, `schedule run`, `settings apply`, `icloud apply` |
+| `theme` | — | `font list` | — | `show`, `list` | `set`, `wallpaper set`, `font install` |
 | `tool` | — | — | `list` (no mise) | `export` | `install`, `update`, `remove`, `set`, `new` |
 | `top` | — | — | — | — | — |
 | `ui` | — | — | — | — | — |

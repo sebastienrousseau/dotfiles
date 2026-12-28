@@ -9,28 +9,13 @@ domain = "top"
 version = "0.2.577"
 summary = "what the machine and its agents are doing"
 default = "tui"
+# `dot top` alone prints a status card; it has no other command. Usage by
+# model, agent and project is `dot ai cost show`.
+commands = []
 
 [entry]
 command = "dot-top"
 fallback = true
-
-[[objects]]
-name = "report"
-summary = "usage by model, agent or project"
-default = "show"
-
-[[commands]]
-verb = "measure"
-effect = "read"
-planned = true
-summary = "Sample once and print the result"
-
-[[commands]]
-object = "report"
-verb = "show"
-effect = "read"
-planned = true
-summary = "Usage report"
 
 [[aliases]]
 name = "intelligence"

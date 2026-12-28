@@ -178,26 +178,27 @@ test_fm_backup() {
 }
 
 test_fm_encrypt_check() {
-  # The real check probes the host disk — fdesetup on macOS, lsblk on Linux —
-  # so both probes are stubbed. The row pins how each verdict is parsed and
+  # The real check probes the host disk — fdesetup on macOS, findmnt and lsblk
+  # on Linux — so the probes are stubbed. The row pins how each verdict is parsed and
   # signalled, not whether this particular machine happens to be encrypted.
   fm_stub fdesetup "printf 'FileVault is On.\\n'"
-  fm_stub lsblk "printf 'NAME FSTYPE\\nsda1 crypto_LUKS\\n'"
+  fm_stub findmnt "echo /dev/mapper/root"
+  fm_stub lsblk "printf 'crypt\\npart\\ndisk\\n'"
   test_start "fm_encrypt_check"
   fm_run security disk show
   fm_expect_rc 0
   test_start "fm_encrypt_check_reports_an_encrypted_verdict"
-  fm_expect_out_matches 'FileVault +On|LUKS +encrypted block device detected'
+  fm_expect_out_matches 'FileVault is on|on an encrypted disk'
 
   # The negative verdict must reach the caller as rc=1, not be swallowed.
   fm_stub fdesetup "printf 'FileVault is Off.\\n'"
-  fm_stub lsblk "printf 'NAME FSTYPE\\nsda1 ext4\\n'"
+  fm_stub lsblk "printf 'part\\ndisk\\n'"
   test_start "fm_encrypt_check_unencrypted"
   fm_run security disk show
   fm_expect_rc 1
   test_start "fm_encrypt_check_unencrypted_says_so"
-  fm_expect_out_matches 'FileVault +appears to be off|LUKS +no crypto volume detected'
-  rm -f "$FM_SANDBOX/bin/fdesetup" "$FM_SANDBOX/bin/lsblk"
+  fm_expect_out_matches 'FileVault is off|not on an encrypted disk'
+  rm -f "$FM_SANDBOX/bin/fdesetup" "$FM_SANDBOX/bin/findmnt" "$FM_SANDBOX/bin/lsblk"
 }
 
 test_fm_encrypt_check_undetermined() {
@@ -214,9 +215,9 @@ test_fm_encrypt_check_undetermined() {
   PATH="$no_lsblk" fm_run security disk show
   fm_expect_rc 2
   test_start "fm_encrypt_check_undetermined_says_so"
-  fm_expect_out_matches 'lsblk +not found; cannot determine encryption status'
+  fm_expect_out 'cannot tell: the disk below the file systems could not be read'
   test_start "fm_encrypt_check_undetermined_claims_no_verdict"
-  if [[ "$FM_OUT" == *"encrypted block device detected"* || "$FM_OUT" == *"no crypto volume detected"* ]]; then
+  if [[ "$FM_OUT" == *"encrypted disk"* ]]; then
     fm_fail "a verdict was reported without a probe"
   else
     fm_pass "no verdict"

@@ -1,0 +1,42 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://dotfiles.io/schemas/cli/doctor-report.v1.schema.json",
+  "title": "dot doctor report show v1",
+  "description": "Printed by `dot doctor report show --json`: what the checks and applies of the last seven days wrote to the log.v1 logs. No check runs for it.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "days", "from", "to", "metrics", "events"],
+  "properties": {
+    "schema": { "const": "doctor/report.v1" },
+    "days": { "type": "integer", "minimum": 1 },
+    "from": { "type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$" },
+    "to": { "type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$" },
+    "metrics": {
+      "type": "array",
+      "description": "Empty when nothing was recorded",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["name", "unit", "runs", "first", "last"],
+        "properties": {
+          "name": { "type": "string", "minLength": 1, "description": "health_score, doctor_errors, shell_startup_mean..." },
+          "unit": { "type": "string" },
+          "runs": { "type": "integer", "minimum": 1, "description": "How many times it was recorded" },
+          "first": { "type": "number" },
+          "last": { "type": "number" }
+        }
+      }
+    },
+    "events": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["applies", "rollbacks", "repairs", "errors"],
+      "properties": {
+        "applies": { "type": "integer", "minimum": 0 },
+        "rollbacks": { "type": "integer", "minimum": 0 },
+        "repairs": { "type": "integer", "minimum": 0, "description": "dot doctor fix runs that finished" },
+        "errors": { "type": "integer", "minimum": 0, "description": "Records at level error" }
+      }
+    }
+  }
+}

@@ -38,6 +38,7 @@ case "${1:-}" in
   list) cli_registry installed "${@:2}" ;;
   show) cli_registry info "${@:2}" ;;
   install) cli_registry install "${@:2}" ;;
+  update | remove) cli_registry "$@" ;;
   verify) cli_registry verify "${@:2}" ;;
   new) exec bash "$_CLI_DIR/libexec/new.sh" "${@:2}" ;;
 esac

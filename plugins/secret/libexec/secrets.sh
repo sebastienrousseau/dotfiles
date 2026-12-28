@@ -12,7 +12,7 @@ source "${DOT_SDK:-$SCRIPT_DIR/../../../lib/dot}/sdk.sh"
 # shellcheck source=secret/secrets_provider.sh
 source "$SCRIPT_DIR/secret/secrets_provider.sh"
 
-dot_ui_command_banner "Secrets" "${1:-}"
+dot_ui_command_banner "Secrets" "${1:-}" "$@"
 
 dot_data_file() {
   local src_dir
@@ -47,6 +47,11 @@ _secrets_policy() {
 dot_load_secrets_policy_env() {
   local provider auto_load
   provider="$(_secrets_policy provider)"
+  # Who chose the provider (dot secret status): the environment, the policy,
+  # or dot itself (auto) when neither names one.
+  SECRETS_PROVIDER_FROM=auto
+  [[ -z "$provider" || "$provider" == auto ]] || SECRETS_PROVIDER_FROM=policy
+  [[ -z "${DOTFILES_SECRETS_PROVIDER:-}" ]] || SECRETS_PROVIDER_FROM=environment
   auto_load="$(_secrets_policy auto_load)"
 
   if [[ -n "$provider" && -z "${DOTFILES_SECRETS_PROVIDER:-}" ]]; then
@@ -262,7 +267,8 @@ _secrets_usage() {
 Usage: secrets.sh <command> [args...]
 
 Commands:
-  secrets-init, secrets, secrets-create, ssh-key, ssh-cert, env
+  secrets-init, secrets, secrets-create, ssh-key, ssh-cert, env,
+  status, key-list
 EOF
 }
 
@@ -291,6 +297,13 @@ cmd_env() {
   esac
 }
 
+# secrets_inventory status|key-list ARGS...
+secrets_inventory() {
+  # shellcheck source=secret/inventory.sh
+  source "$SCRIPT_DIR/secret/inventory.sh"
+  if [[ "$1" == status ]]; then cmd_secrets_status "$SECRETS_PROVIDER_FROM" "${@:2}"; else cmd_secrets_key_list "${@:2}"; fi
+}
+
 # Dispatch
 top="${1:-}"
 shift "$(($# > 0))"
@@ -303,8 +316,8 @@ case "$top" in
   secrets-init) cmd_secrets_init "$@" ;;
   secrets) cmd_secrets "$@" ;;
   secrets-create) cmd_secrets_create "$@" ;;
-  ssh-key) cmd_ssh_key "$@" ;;
-  ssh-cert) cmd_ssh_cert "$@" ;;
+  status | key-list) secrets_inventory "$top" "$@" ;;
+  ssh-key | ssh-cert) "cmd_${top/-/_}" "$@" ;;
   env) cmd_env "$@" ;;
   *)
     echo "Unknown secrets command: $top" >&2

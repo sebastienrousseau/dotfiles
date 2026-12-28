@@ -5,7 +5,7 @@
 #
 # Branch coverage for scripts/security/encryption-check.sh. The
 # platform is pinned through _DOT_PLATFORM_ID (honoured by
-# lib/dot/platform.sh) and the probes (`fdesetup`, `lsblk`, `rg`)
+# lib/dot/platform.sh) and the probes (`fdesetup`, `findmnt`, `lsblk`)
 # are PATH shims, so every arm of the case statement runs on any
 # host without reading real disk-encryption state.
 #
@@ -28,8 +28,8 @@ trap cov_teardown_sandbox EXIT
 cov_setup_sandbox
 
 # A PATH that carries only the tools ui.sh/platform.sh need, plus
-# whatever shim a case adds. Lets a test remove `fdesetup`, `rg` or
-# `lsblk` from view on hosts that ship them.
+# whatever shim a case adds. Lets a test remove `fdesetup` or `lsblk` from
+# view on hosts that ship them.
 _link_real_tools() {
   local dir="$1" t p
   shift
@@ -54,64 +54,53 @@ _run() { # <platform> <path> [args]
   _DOT_PLATFORM_ID="$platform" PATH="$path" "$BASH_BIN" "$SCRIPT_FILE" "$@" 2>&1
 }
 
-test_start "macos_filevault_on_exits_0"
-_d="$DOTFILES_COV_TMPDIR/fv-on"
+# _case <dir>: a fresh shim folder.
+_case() { _d="$DOTFILES_COV_TMPDIR/$1" && mkdir -p "$_d"; }
+
+# _verdict <platform> <rc> <text> <message>: the shims in _d decide.
+_verdict() {
+  local out rc=0
+  out="$(_run "$1" "$_d:$_base")" || rc=$?
+  assert_equals "$2" "$rc" "$4: exit code"
+  assert_contains "$3" "$out" "$4: verdict"
+}
+
+test_start "macos_filevault"
+_case fv
 _mk_shim "$_d" fdesetup 'echo "FileVault is On."'
-_out="$(_run macos "$_d:$_base")"
-_rc=$?
-assert_equals 0 "$_rc" "FileVault on exits 0"
-assert_contains "FileVault is On" "$_out" "fdesetup status echoed"
-
-test_start "macos_filevault_off_exits_1"
-_d="$DOTFILES_COV_TMPDIR/fv-off"
+_verdict macos 0 "FileVault is on" "on"
 _mk_shim "$_d" fdesetup 'echo "FileVault is Off."'
-_out="$(_run macos "$_d:$_base")"
-_rc=$?
-assert_equals 1 "$_rc" "FileVault off exits 1"
-assert_contains "appears to be off" "$_out" "off warning printed"
+_verdict macos 1 "FileVault is off" "off"
+_mk_shim "$_d" fdesetup 'exit 1'
+_verdict macos 2 "cannot tell" "no answer"
+_case fv-none
+_verdict macos 2 "cannot tell" "no fdesetup"
 
-test_start "macos_without_fdesetup_exits_1"
-_out="$(_run macos "$_base")"
-_rc=$?
-assert_equals 1 "$_rc" "no fdesetup exits 1"
-assert_contains "not found" "$_out" "missing fdesetup reported"
+test_start "linux_reads_the_disk_below_the_system_and_home"
+_case luks
+_mk_shim "$_d" findmnt 'echo /dev/mapper/root'
+_mk_shim "$_d" lsblk 'printf "crypt\npart\ndisk\n"'
+_verdict linux 0 "on an encrypted disk" "LUKS under both"
+_verdict wsl 0 "on an encrypted disk" "and on WSL"
+_mk_shim "$_d" lsblk 'printf "part\ndisk\n"'
+_verdict linux 1 "your home is not on an encrypted disk" "no crypt layer"
+_verdict wsl 2 "BitLocker" "on WSL, Windows decides"
 
-test_start "linux_luks_detected_via_rg_exits_0"
-_d="$DOTFILES_COV_TMPDIR/luks-rg"
-_mk_shim "$_d" lsblk 'printf "NAME FSTYPE\nsda1 crypto_LUKS\n"'
-_mk_shim "$_d" rg 'exec grep -Ei "${@: -1}"'
-_out="$(_run linux "$_d:$_base")"
-_rc=$?
-assert_equals 0 "$_rc" "LUKS via rg exits 0"
-assert_contains "encrypted block device detected" "$_out" "LUKS reported"
+test_start "a_luks_stick_does_not_encrypt_the_system"
+_case mixed
+_mk_shim "$_d" findmnt '[ "${@: -1}" = / ] && echo /dev/sda2 || echo /dev/mapper/home'
+_mk_shim "$_d" lsblk 'case "${@: -1}" in /dev/mapper/*) printf "crypt\ndisk\n" ;; *) printf "part\ndisk\n" ;; esac'
+_verdict linux 1 "your home is encrypted, the system is not" "only one of the two"
 
-test_start "linux_luks_detected_via_grep_exits_0"
-_d="$DOTFILES_COV_TMPDIR/luks-grep"
-_mk_shim "$_d" lsblk 'printf "NAME FSTYPE\nnvme0n1p2 crypto_LUKS\n"'
-_out="$(_run wsl "$_d:$_base")"
-_rc=$?
-assert_equals 0 "$_rc" "LUKS via grep exits 0"
-assert_contains "encrypted block device detected" "$_out" "LUKS reported without rg"
-
-test_start "linux_no_crypto_volume_exits_1"
-_d="$DOTFILES_COV_TMPDIR/nocrypto"
-_mk_shim "$_d" lsblk 'printf "NAME FSTYPE\nsda1 ext4\n"'
-_mk_shim "$_d" rg 'exec grep -Ei "${@: -1}"'
-_out="$(_run linux "$_d:$_base")"
-_rc=$?
-assert_equals 1 "$_rc" "no crypto volume exits 1"
-assert_contains "no crypto volume detected" "$_out" "warning printed"
-
-test_start "linux_without_lsblk_cannot_determine_exits_2"
-_out="$(_run linux "$_base")"
-_rc=$?
-assert_equals 2 "$_rc" "no lsblk is an undetermined verdict, rc 2"
-assert_contains "cannot determine encryption status" "$_out" "undetermined verdict printed"
+test_start "linux_that_cannot_be_read_exits_2"
+_case nothing
+_verdict linux 2 "cannot tell" "neither findmnt nor lsblk"
+_mk_shim "$_d" findmnt 'echo zroot/ROOT/default'
+_mk_shim "$_d" lsblk 'exit 1'
+_verdict linux 2 "cannot tell" "a file system on no block device"
 
 test_start "unsupported_platform_exits_1"
-_out="$(_run bsd "$_base")"
-_rc=$?
-assert_equals 1 "$_rc" "unsupported platform exits 1"
-assert_contains "Unsupported OS" "$_out" "unsupported platform reported"
+_case bsd
+_verdict bsd 1 "Unsupported OS" "bsd"
 
 echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"

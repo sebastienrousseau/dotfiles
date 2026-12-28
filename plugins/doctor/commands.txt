@@ -10,7 +10,7 @@ obj|doctor perf|show||startup performance
 obj|doctor drift|show||drift from the source
 obj|doctor conflict|list||conflicting files
 obj|doctor metric|list||recorded metrics
-obj|doctor report|show||the weekly posture report
+obj|doctor report|show||what the last week's checks recorded
 cmd|doctor status|@doctor status|read|Health summary
 cmd|doctor check|@doctor check|read|Run every health check
 cmd|doctor fix|@doctor fix|write|Repair what check found
@@ -18,14 +18,14 @@ cmd|doctor backup|@doctor backup|write|Back up the setup
 cmd|doctor restore|@doctor restore|write|Restore from a backup
 cmd|doctor rollback|@doctor rollback|write|Put back the files the last apply changed
 cmd|doctor score show|@doctor score show|read|The setup score
-cmd|doctor snapshot list||read|Snapshots
+cmd|doctor snapshot list|@doctor snapshot list|read|The snapshots taken so far
 cmd|doctor snapshot new|@doctor snapshot new|write|Take a snapshot
 cmd|doctor perf show|@doctor perf show|read|Startup timings
 cmd|doctor perf measure|@doctor perf measure|read|Benchmark startup
 cmd|doctor drift show|@doctor drift show|read|Drift from the source
 cmd|doctor conflict list|@doctor conflict list|read|Conflicting files
 cmd|doctor metric list|@doctor metric list|read|Recorded metrics
-cmd|doctor report show||read|Weekly posture report
+cmd|doctor report show|@doctor report show|read|What the checks recorded in the last seven days
 run|doctor perf --profile|@doctor perf --profile||
 run|doctor perf --ready|@doctor perf --ready||
 run|doctor perf --ready --pty|@doctor perf --ready --pty||
@@ -54,6 +54,7 @@ flag|doctor rollback|dry-run|n||Show what would change, and change nothing
 flag|doctor rollback|verbose|v||Show each path
 arg|doctor rollback|status backup restore rollback-to git-reset state-layout clean||
 flag|doctor score show|json|j||Print the score as JSON
+flag|doctor snapshot list|json|||Print the result as JSON with a versioned schema
 flag|doctor snapshot new|baseline|b||Capture the baseline snapshot
 flag|doctor snapshot new|force|f||Overwrite an existing snapshot
 flag|doctor perf show|json|j||Print JSON
@@ -71,6 +72,7 @@ flag|doctor perf measure|compare|c||Compare the shells
 flag|doctor perf measure|waterfall|w||Show the steps over time
 flag|doctor drift show|json|j||Print the drift as JSON
 flag|doctor drift show|diff|d||Show the changed lines too
+flag|doctor report show|json|||Print the result as JSON with a versioned schema
 opt|doctor|check||
 alias|health|removed|doctor|0.2.538
 alias|health-check|removed|doctor|0.2.538

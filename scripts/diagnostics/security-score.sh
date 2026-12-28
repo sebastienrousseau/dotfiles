@@ -18,7 +18,7 @@
 ##
 ## # Platform Notes
 ## - macOS: Checks socketfilterfw, FileVault, Little Snitch
-## - Linux: Checks ufw/firewalld, LUKS encryption
+## - Linux: Checks ufw/firewalld (scripts/security/settings.sh), LUKS encryption
 ## - WSL: Checks host encryption, virtualization detection
 ##
 ## # Security
@@ -34,6 +34,8 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck source=../../lib/dot/ui.sh
 # shellcheck disable=SC1091
 source "$SCRIPT_DIR/../../lib/dot/ui.sh"
+# shellcheck source=../security/settings.sh
+source "$SCRIPT_DIR/../security/settings.sh"
 
 # Parse arguments
 VERBOSE=true
@@ -270,8 +272,10 @@ check_git() {
   fi
 }
 
+# The firewall is read as `dot security firewall show` reads it.
 _check_firewall_macos() {
-  if _out_has enabled /usr/libexec/ApplicationFirewall/socketfilterfw --getglobalstate; then
+  security_read firewall
+  if [[ "$SEC_STATUS" == pass ]]; then
     add_points "system" 5 5 "Firewall enabled"
   elif pgrep -x "Little Snitch" >/dev/null 2>&1 || [[ -d "/Applications/Little Snitch.app" ]]; then
     add_points "system" 5 5 "Firewall enabled (Little Snitch)"
@@ -280,20 +284,9 @@ _check_firewall_macos() {
   fi
 }
 
-# Whether ufw or firewalld is active. systemctl first: it needs no sudo.
-_linux_firewall_active() {
-  if systemctl is-active --quiet ufw 2>/dev/null; then
-    return 0
-  fi
-  if command -v ufw >/dev/null 2>&1 && _out_has "Status: active" sudo -n ufw status; then
-    return 0
-  fi
-  # firewall-cmd --state prints "running" or "not running".
-  command -v firewall-cmd >/dev/null 2>&1 && _out_has '^running$' firewall-cmd --state
-}
-
 _check_firewall_linux() {
-  if _linux_firewall_active; then
+  security_read firewall
+  if [[ "$SEC_STATUS" == pass ]]; then
     add_points "system" 5 5 "Firewall enabled"
   else
     add_points "system" 0 5 "Firewall enabled"

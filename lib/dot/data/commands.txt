@@ -82,8 +82,8 @@ obj|cli hook|status||agent hook events (agent-event.v1)
 cmd|cli list|@cli list|read|Installed plugins
 cmd|cli show|@cli show|read|One plugin in detail
 cmd|cli install|@cli install|write|Install a plugin
-cmd|cli update||write|Update dot and its plugins
-cmd|cli remove||write|Remove a plugin
+cmd|cli update|@cli update|write|Update one installed plugin, or all of them
+cmd|cli remove|@cli remove|write|Remove a plugin dot installed
 cmd|cli verify|@cli verify|read|Check installed plugins against what was published
 cmd|cli new|@cli new|write|Create a plugin that runs, in a checkout
 cmd|cli completion show|@cli completion show|read|Print a completion script
@@ -120,7 +120,7 @@ obj|doctor perf|show||startup performance
 obj|doctor drift|show||drift from the source
 obj|doctor conflict|list||conflicting files
 obj|doctor metric|list||recorded metrics
-obj|doctor report|show||the weekly posture report
+obj|doctor report|show||what the last week's checks recorded
 cmd|doctor status|@doctor status|read|Health summary
 cmd|doctor check|@doctor check|read|Run every health check
 cmd|doctor fix|@doctor fix|write|Repair what check found
@@ -128,14 +128,14 @@ cmd|doctor backup|@doctor backup|write|Back up the setup
 cmd|doctor restore|@doctor restore|write|Restore from a backup
 cmd|doctor rollback|@doctor rollback|write|Put back the files the last apply changed
 cmd|doctor score show|@doctor score show|read|The setup score
-cmd|doctor snapshot list||read|Snapshots
+cmd|doctor snapshot list|@doctor snapshot list|read|The snapshots taken so far
 cmd|doctor snapshot new|@doctor snapshot new|write|Take a snapshot
 cmd|doctor perf show|@doctor perf show|read|Startup timings
 cmd|doctor perf measure|@doctor perf measure|read|Benchmark startup
 cmd|doctor drift show|@doctor drift show|read|Drift from the source
 cmd|doctor conflict list|@doctor conflict list|read|Conflicting files
 cmd|doctor metric list|@doctor metric list|read|Recorded metrics
-cmd|doctor report show||read|Weekly posture report
+cmd|doctor report show|@doctor report show|read|What the checks recorded in the last seven days
 dom|fleet|status|@fleet|many hosts
 obj|fleet drift|show|@fleet|drift across hosts
 obj|fleet namespace|list|@fleet|fleet namespaces
@@ -161,7 +161,7 @@ dom|secret|status||secrets, keys and SSH certificates
 obj|secret key|list||SSH signing and authentication keys
 obj|secret cert|list||short-lived SSH certificates
 obj|secret provider|show||the secret provider
-cmd|secret status||read|Provider, vault state and key counts
+cmd|secret status|@secret status|read|Which provider holds the secrets, and what there is
 cmd|secret init|@secret init|write|Set up the secret provider
 cmd|secret edit|@secret edit|write|Edit the encrypted secrets file
 cmd|secret new|@secret new|write|Create the secrets file
@@ -170,7 +170,7 @@ cmd|secret show|@secret show|read|One secret
 cmd|secret set|@secret set|write|Store one secret
 cmd|secret export|@secret export|read|Print secrets as environment
 cmd|secret check|@secret check|read|Audit secret hygiene
-cmd|secret key list||read|Keys without their values
+cmd|secret key list|@secret key list|read|SSH keys with their fingerprints, and the age key
 cmd|secret key new|@secret key new|write|Encrypt an SSH key with age
 cmd|secret cert list|@secret cert list|read|Certificates and expiry
 cmd|secret cert new|@secret cert new|write|Issue a short-lived SSH certificate
@@ -186,19 +186,19 @@ obj|security dns|show||encrypted DNS
 obj|security lock|show||the lock screen
 obj|security usb|show||removable media
 obj|security score|show||the security score
-cmd|security status||read|Hardening summary
+cmd|security status|@security status|read|Firewall, telemetry, DNS, lock, USB and disk encryption
 cmd|security policy show|@security policy show|read|The security policy
 cmd|security disk show|@security disk show|read|Disk encryption state
 cmd|security score show|@security score show|read|The security score
-cmd|security firewall show||read|Current firewall setting
+cmd|security firewall show|@security firewall show|read|Is the firewall on
 cmd|security firewall apply|@security firewall apply|write|Harden the firewall setting
-cmd|security telemetry show||read|Current telemetry setting
+cmd|security telemetry show|@security telemetry show|read|Does the system send reports or analytics
 cmd|security telemetry apply|@security telemetry apply|write|Harden the telemetry setting
-cmd|security dns show||read|Current dns setting
+cmd|security dns show|@security dns show|read|Is DNS encrypted
 cmd|security dns apply|@security dns apply|write|Harden the dns setting
-cmd|security lock show||read|Current lock setting
+cmd|security lock show|@security lock show|read|Does the screen lock by itself
 cmd|security lock apply|@security lock apply|write|Harden the lock setting
-cmd|security usb show||read|Current usb setting
+cmd|security usb show|@security usb show|read|Are removable media mounted by themselves
 cmd|security usb apply|@security usb apply|write|Harden the usb setting
 dom|session|select||find, open and restore terminal sessions
 cmd|session select|@session select|read|Pick a session to open
@@ -206,11 +206,11 @@ cmd|session list|@session list|read|Sessions on this machine
 cmd|session new|@session new|write|Start a named session
 cmd|session open|@session open|read|Attach to a session
 cmd|session stop|@session stop|write|End a session
-cmd|session restore||write|Restore saved sessions
+cmd|session restore|@session restore|write|Start again the sessions that ended by themselves
 dom|shell|status||aliases, history, startup caches
 obj|shell history|list||shell history
 obj|shell alias|list||aliases and their sources
-cmd|shell status||read|Shell, startup time and cache state
+cmd|shell status|@shell status|read|Login shell, last measured startup, init caches
 cmd|shell update|@shell update|write|Regenerate the startup caches
 cmd|shell clean|@shell clean|write|Clear the startup caches
 cmd|shell history list|@shell history list|read|Recent history
@@ -226,11 +226,11 @@ obj|system icloud|status||iCloud Drive links for the macOS home folders
 cmd|system status|@system status|read|OS, disk, schedule and last run
 cmd|system update|@system update|write|Update everything, asking first
 cmd|system clean|@system clean|write|Reclaim space, asking first
-cmd|system show||read|Hardware and host details
+cmd|system show|@system show|read|Hardware and host details
 cmd|system schedule list|@system schedule list|read|Scheduled jobs
 cmd|system schedule set|@system schedule set|write|Set the maintenance schedule
 cmd|system schedule run|@system schedule run|write|Run scheduled maintenance now
-cmd|system settings show||read|Current OS settings
+cmd|system settings show|@system settings show|read|The managed OS settings as they are now
 cmd|system settings apply|@system settings apply|write|Apply the managed OS settings
 cmd|system icloud status|@system icloud status|read|Which home folders link to iCloud Drive, and why not
 cmd|system icloud apply|@system icloud apply|write|Link every home folder that is safe to link now
@@ -241,7 +241,7 @@ cmd|theme show|@theme show|read|Current theme and palette
 cmd|theme list|@theme list|read|Available themes
 cmd|theme set|@theme set|write|Switch theme everywhere
 cmd|theme wallpaper set|@theme wallpaper set|write|Set the wallpaper and derive a palette
-cmd|theme font list||read|Installed terminal fonts
+cmd|theme font list|@theme font list|read|Installed terminal fonts, and the one configured
 cmd|theme font install|@theme font install|write|Install the configured fonts
 dom|tool|list|@tool|toolchains, packages, project templates
 cmd|tool list|@tool list|read|Toolchains and their versions
@@ -252,9 +252,6 @@ cmd|tool set|@tool set|write|Pin a toolchain version
 cmd|tool export|@tool export|read|Print the tool environment
 cmd|tool new|@tool new|write|Create a project from a template
 dom|top|tui|@top|what the machine and its agents are doing
-obj|top report|show||usage by model, agent or project
-cmd|top measure||read|Sample once and print the result
-cmd|top report show||read|Usage report
 dom|ui|show||primitives for scripts
 obj|ui table|show||render a table
 cmd|ui show||read|The primitives on offer
@@ -356,6 +353,10 @@ flag|attest verify|json|j||Print the result as JSON
 flag|attest verify|max-age|a|seconds|Refuse an attestation older than this
 flag|cli install|yes|y||Install it (without it, only preview)
 flag|cli install|dry-run|n||Only preview (the default)
+flag|cli update|yes|y||Update (without it, only preview)
+flag|cli update|dry-run|n||Only preview (the default)
+flag|cli remove|yes|y||Remove it (without it, only preview)
+flag|cli remove|dry-run|n||Only preview (the default)
 flag|cli new|lang||language|bash (the default), go or rust
 flag|cli new|dir||checkout|The dotfiles checkout it joins
 flag|cli hook status|json|||Print the sessions as cli/agent-event.v1
@@ -411,6 +412,7 @@ flag|doctor rollback|dry-run|n||Show what would change, and change nothing
 flag|doctor rollback|verbose|v||Show each path
 arg|doctor rollback|status backup restore rollback-to git-reset state-layout clean||
 flag|doctor score show|json|j||Print the score as JSON
+flag|doctor snapshot list|json|||Print the result as JSON with a versioned schema
 flag|doctor snapshot new|baseline|b||Capture the baseline snapshot
 flag|doctor snapshot new|force|f||Overwrite an existing snapshot
 flag|doctor perf show|json|j||Print JSON
@@ -428,6 +430,7 @@ flag|doctor perf measure|compare|c||Compare the shells
 flag|doctor perf measure|waterfall|w||Show the steps over time
 flag|doctor drift show|json|j||Print the drift as JSON
 flag|doctor drift show|diff|d||Show the changed lines too
+flag|doctor report show|json|||Print the result as JSON with a versioned schema
 opt|doctor|check||
 flag|fleet status|json|j||Print the status as JSON
 flag|fleet apply|agents|||Also install agents, AI policy and hooks on each host
@@ -455,21 +458,32 @@ flag|mcp check|json|j||Print a JSON summary
 flag|mcp check|tools|t||Compare each server's tools with the approved ones
 pass|mcp serve|options||
 opt|mcp|check||
+flag|secret status|json|||Print the result as JSON with a versioned schema
 flag|secret show|raw|||Only the value, with nothing around it
 pass|secret set|words||
 flag|secret export|shell||name|Print it in this shell's syntax
+flag|secret key list|json|||Print the result as JSON with a versioned schema
 flag|secret cert new|ttl||time|How long the certificate is valid
 flag|secret cert new|principal||name|The user name it is valid for
+flag|security status|json|||Print the result as JSON with a versioned schema
 flag|security score show|verbose|v||Show detailed scoring
 flag|security score show|quiet|q||Reduce output
 flag|security score show|json|j||Print a JSON summary
+flag|security firewall show|json|||Print the result as JSON with a versioned schema
 flag|security firewall apply|dry-run|n||Print the commands and run none
+flag|security telemetry show|json|||Print the result as JSON with a versioned schema
 flag|security telemetry apply|dry-run|n||Print the commands and run none
+flag|security dns show|json|||Print the result as JSON with a versioned schema
 flag|security dns apply|dry-run|n||Print the commands and run none
+flag|security lock show|json|||Print the result as JSON with a versioned schema
 flag|security lock apply|dry-run|n||Print the commands and run none
+flag|security usb show|json|||Print the result as JSON with a versioned schema
 flag|security usb apply|dry-run|n||Print the commands and run none
 flag|session new|cwd||dir|The directory it starts in
 pass|session new|words||
+flag|session restore|yes|y||Start them without asking
+flag|session restore|dry-run|n||Only list them
+flag|shell status|json|||Print the result as JSON with a versioned schema
 flag|shell alias status|tiers|||Show which ecosystem tiers are enabled
 flag|shell alias export|output|o|file|Write it to this file
 flag|system update|yes|y||Answer yes to every question
@@ -477,13 +491,16 @@ flag|system update|globals|||Also upgrade pipx globals (npm and cargo tools are 
 flag|system clean|caches|||Prune the Go, pip and uv build caches (the default)
 flag|system clean|logs|||Rotate the logs instead
 flag|system clean|yes|y||Prune without asking
+flag|system show|json|||Print the result as JSON with a versioned schema
 arg|system schedule set|weekly daily off||
+flag|system settings show|json|||Print the result as JSON with a versioned schema
 flag|system icloud status|json|||Print the result as JSON with a versioned schema
 pass|theme set|options||
 flag|theme wallpaper set|interval||seconds|With rotate: how long each one stays
 flag|theme wallpaper set|once|||With rotate: change it one time
 flag|theme wallpaper set|light|||With rotate: light ones only
 flag|theme wallpaper set|dark|||With rotate: dark ones only
+flag|theme font list|json|||Print the result as JSON with a versioned schema
 flag|tool list|json|j||Print the toolchains as JSON
 pass|tool install|options||
 pass|tool update|options||

@@ -29,6 +29,10 @@ dot cli list --available                   # list every published module
 dot cli show ai-policy-pack                # full metadata for one module
 dot cli install ai-policy-pack             # verify and preview changes
 dot cli install ai-policy-pack --yes       # verify, persist, and apply
+dot cli update                             # preview newer versions of what is installed
+dot cli update ai-policy-pack --yes        # update one module
+dot cli remove ai-policy-pack              # preview what a removal deletes
+dot cli remove ai-policy-pack --yes        # remove it
 dot cli list                               # list locally installed modules
 dot cli registry show                      # show active registry URL
 dot cli registry set <url>                 # point at a different registry
@@ -100,6 +104,14 @@ A module of this repository's own is a directory `registry/modules/<name>/` with
 6. With `--yes`, persist it at `${XDG_DATA_HOME:-~/.local/share}/dotfiles/modules/<name>/<version>` and apply that exact verified source with `chezmoi apply --config /dev/null --config-format toml` and a throwaway persistent state and cache, so your chezmoi config, hooks, data and script history are never involved. `installed.json` records every target path the module wrote, and `proof/` keeps the archive, the index and its signature, which the module's commands are checked against.
 
 `dot cli verify [<name>]` checks what is installed, one module or all: it fetches the archive the signed index names, checks its SHA-256, and compares it with the kept copy and with the files in `$HOME`. It names every file that differs and exits 1. For a version the index no longer lists, it checks against `installed.json`, which is not signed, and says so.
+
+## Update and remove
+
+`dot cli update [<name>]` and `dot cli remove <name>` preview too, and change something only with `--yes`. Both act only on modules `dot cli install` put here.
+
+An update goes to the version the signed index names, through the same checks as an install. It first checks the installed version against its kept archive and signature, and refuses a module whose files changed, or one whose new version adds a file you already have with other content. A file you edited in `~/.config` is kept as you left it; a file the new version no longer has is deleted. If any step fails or is interrupted, the old files, record and proof are put back and the command exits 1. An older version in the index is never installed.
+
+A removal deletes the files the module installed that are still as it installed them, then its record. It names and keeps every file you changed and every file another installed module has too. Folders stay, even when empty.
 
 ## Security model
 
