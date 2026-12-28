@@ -37,10 +37,8 @@ if ! declare -f log_error >/dev/null 2>&1; then
   unset _keygen_dir
 fi
 
-keygen() {
-  # Display help menu
-  if [[ "$1" == "--help" ]]; then
-    cat <<'EOH'
+_keygen_help() {
+  cat <<'EOH'
 SSH Key Generator (keygen)
 
 Description:
@@ -82,59 +80,35 @@ Notes:
   - The private key is never exposed; keep it secure.
 
 EOH
-    return 0
-  fi
+}
 
-  # Ensure ~/.ssh directory exists
-  if ! mkdir -p ~/.ssh; then
-    log_error "Failed to create ~/.ssh directory."
-    return 1
-  fi
-  chmod 700 ~/.ssh
+# The steps below read and set keygen's name, email, key_type and key_bits
+# (bash's and zsh's dynamic scope).
 
-  # Collect inputs
-  local name email key_type key_bits
-  if [[ $# -eq 0 ]]; then
-    echo "Enter a unique name for the SSH key (e.g., 'myserver' or 'username'):"
-    read -r name
-    echo "Enter an email address associated with the key:"
-    read -r email
-    echo "Enter key type (ed25519, rsa, ecdsa) [default: ed25519]:"
-    read -r key_type
-    key_type="${key_type:-ed25519}"
-
-    if [[ "${key_type}" != "ed25519" ]]; then
-      case "${key_type}" in
-        "rsa") echo "Enter RSA key length (2048-8192) [default: 4096]:" && read -r key_bits ;;
-        "ecdsa") echo "Enter ECDSA key length (256/384/521) [default: 256]:" && read -r key_bits ;;
-        *)
-          log_error "Invalid key type: ${key_type}"
-          return 1
-          ;;
-      esac
-    fi
-  elif [[ $# -ge 2 ]]; then
-    name="$1"
-    email="$2"
-    key_type="${3:-ed25519}"
-    key_bits="$4"
-  else
-    log_error "Usage: keygen [name] [email] [type] [bits] or keygen --help"
-    return 1
-  fi
-
-  # Validate inputs
-  if [[ ! "${name}" =~ ^[a-zA-Z0-9_-]+$ ]]; then
-    log_error "Invalid name format. Only alphanumeric, _, and - are allowed."
-    return 1
-  fi
-  if [[ ! "${email}" =~ ^[^@]+@[^@]+\.[^@]+$ ]]; then
-    log_error "Invalid email format."
-    return 1
-  fi
-
-  # Key validation
+# _keygen_ask: prompt for them.
+_keygen_ask() {
+  echo "Enter a unique name for the SSH key (e.g., 'myserver' or 'username'):"
+  read -r name
+  echo "Enter an email address associated with the key:"
+  read -r email
+  echo "Enter key type (ed25519, rsa, ecdsa) [default: ed25519]:"
+  read -r key_type
   key_type="${key_type:-ed25519}"
+
+  case "${key_type}" in
+    "ed25519") ;;
+    "rsa") echo "Enter RSA key length (2048-8192) [default: 4096]:" && read -r key_bits ;;
+    "ecdsa") echo "Enter ECDSA key length (256/384/521) [default: 256]:" && read -r key_bits ;;
+    *)
+      log_error "Invalid key type: ${key_type}"
+      return 1
+      ;;
+  esac
+}
+
+# _keygen_check_bits: the key length suits the type; the type's default when
+# none was given.
+_keygen_check_bits() {
   case "${key_type}" in
     "ed25519") ;;
     "rsa")
@@ -160,39 +134,74 @@ EOH
       return 1
       ;;
   esac
+}
 
-  # Set file paths
-  local key_path="${HOME}/.ssh/id_${key_type}_${name}"
-
-  # Check if key already exists
-  if [[ -f "${key_path}" ]]; then
-    log_warning "Key already exists at ${key_path}. Skipping generation."
-    return 0
+_keygen_validate() {
+  if [[ ! "${name}" =~ ^[a-zA-Z0-9_-]+$ ]]; then
+    log_error "Invalid name format. Only alphanumeric, _, and - are allowed."
+    return 1
   fi
+  if [[ ! "${email}" =~ ^[^@]+@[^@]+\.[^@]+$ ]]; then
+    log_error "Invalid email format."
+    return 1
+  fi
+  _keygen_check_bits
+}
 
-  # Generate key pair
+# _keygen_create <key path>: the key pair, with its permissions.
+_keygen_create() {
+  local key_path="$1"
   log_info "Generating ${key_type} SSH key named '${name}'..."
   if [[ "${key_type}" == "ed25519" ]]; then
     ssh-keygen -t ed25519 -f "${key_path}" -C "${email}"
   else
     ssh-keygen -t "${key_type}" -b "${key_bits}" -f "${key_path}" -C "${email}"
   fi
-
-  # Set permissions
   chmod 600 "${key_path}" && chmod 644 "${key_path}.pub"
+}
 
-  # Add to SSH agent (use --apple-use-keychain on macOS)
+# _keygen_add_to_agent <key path>: with the keychain on macOS.
+_keygen_add_to_agent() {
+  local -a add_command=(ssh-add)
   if [[ "$(uname -s)" == "Darwin" ]]; then
-    if ! ssh-add --apple-use-keychain "${key_path}" &>/dev/null; then
-      log_warning "SSH agent not running. Start it and run 'ssh-add --apple-use-keychain ${key_path}'."
-    fi
-  else
-    if ! ssh-add "${key_path}" &>/dev/null; then
-      log_warning "SSH agent not running. Start it and run 'ssh-add ${key_path}'."
-    fi
+    add_command+=(--apple-use-keychain)
+  fi
+  if ! "${add_command[@]}" "$1" &>/dev/null; then
+    log_warning "SSH agent not running. Start it and run '${add_command[*]} $1'."
+  fi
+}
+
+keygen() {
+  if [[ "$1" == "--help" ]]; then
+    _keygen_help
+    return 0
   fi
 
-  # Copy to clipboard
+  # Ensure ~/.ssh directory exists
+  if ! mkdir -p ~/.ssh; then
+    log_error "Failed to create ~/.ssh directory."
+    return 1
+  fi
+  chmod 700 ~/.ssh
+
+  # Collect inputs
+  local name="$1" email="$2" key_type="${3:-ed25519}" key_bits="$4" key_path
+  if [[ $# -eq 0 ]]; then
+    _keygen_ask || return 1
+  elif [[ $# -lt 2 ]]; then
+    log_error "Usage: keygen [name] [email] [type] [bits] or keygen --help"
+    return 1
+  fi
+  _keygen_validate || return 1
+
+  key_path="${HOME}/.ssh/id_${key_type}_${name}"
+  if [[ -f "${key_path}" ]]; then
+    log_warning "Key already exists at ${key_path}. Skipping generation."
+    return 0
+  fi
+
+  _keygen_create "${key_path}"
+  _keygen_add_to_agent "${key_path}"
   copy_to_clipboard "${key_path}.pub"
 
   # Display success message
