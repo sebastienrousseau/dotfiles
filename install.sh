@@ -471,8 +471,8 @@ print_identity_hint() {
   if [[ -z "$(git config --global user.email 2>/dev/null || true)" ]] &&
     ! grep -q '^email' "$CHEZMOI_CONFIG_FILE" 2>/dev/null; then
     step "No git identity detected. Set yours so commits are attributed:"
-    echo "   git config --global user.name  \"Your Name\""
-    printf '   %s\n' 'git config --global user.email "you@example.com"' "then re-run: chezmoi apply"
+    # Not `git config --global`: chezmoi writes ~/.gitconfig, and would drop it.
+    printf '   %s\n' "set git_name and git_email in $CHEZMOI_CONFIG_FILE" "then run: dot sync"
   fi
 }
 
