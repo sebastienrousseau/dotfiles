@@ -1,0 +1,29 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://dotfiles.io/schemas/cli/doctor-snapshots.v1.schema.json",
+  "title": "dot doctor snapshot list v1",
+  "description": "Printed by `dot doctor snapshot list --json`: the snapshots `dot doctor snapshot new` and the first apply took, the baseline first, then oldest to newest.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "directory", "snapshots"],
+  "properties": {
+    "schema": { "const": "doctor/snapshots.v1" },
+    "directory": { "type": "string", "minLength": 1, "description": "Where they are kept" },
+    "snapshots": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["name", "baseline", "time", "os", "kernel", "dotfiles_version"],
+        "properties": {
+          "name": { "type": "string", "minLength": 1, "description": "The file's name without .json" },
+          "baseline": { "type": "boolean", "description": "true for the one the first apply took" },
+          "time": { "type": ["string", "null"], "description": "When it was taken; null when the file cannot be read as a snapshot" },
+          "os": { "type": ["string", "null"] },
+          "kernel": { "type": ["string", "null"] },
+          "dotfiles_version": { "type": ["string", "null"] }
+        }
+      }
+    }
+  }
+}
