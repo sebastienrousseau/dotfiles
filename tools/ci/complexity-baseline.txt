@@ -67,7 +67,6 @@
   23   19   31.2  148     0 plugins/tool/libexec/env-emit.sh::dot_env_emit
   23   21   25.3   84     0 plugins/tool/libexec/tool.sh::apply_template_security_baseline
   17   26   28.3   77     0 plugins/tool/libexec/tool.sh::cmd_env_mise
-  13   12   29.0   59   102 scripts/ops/bundle.sh::<top>
   19   30   32.9   48     0 scripts/ops/heal-system.sh::heal_broken_symlinks
   16   22   29.0   53     0 scripts/ops/heal-tools.sh::heal_missing_dependencies
   15   15   31.5   55     0 scripts/ops/heal-tools.sh::install_package
