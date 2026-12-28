@@ -73,6 +73,11 @@
      "default": "show"
     },
     {
+     "name": "skill",
+     "summary": "skills shared by the agents",
+     "default": "check"
+    },
+    {
      "name": "delegate",
      "summary": "agents a profile may hand work to",
      "default": "list"
@@ -257,6 +262,32 @@
        "summary": "Print them as JSON (agent/budget.v1)"
       }
      ]
+    },
+    {
+     "spelling": "agent skill check",
+     "effect": "read",
+     "summary": "Check each skill's form, and which agents read it",
+     "built": true
+    },
+    {
+     "spelling": "agent skill install",
+     "effect": "write",
+     "summary": "Install one skill folder for every agent",
+     "built": true,
+     "flags": [
+      {
+       "long": "force",
+       "summary": "Replace a different skill of that name"
+      },
+      {
+       "long": "dry-run",
+       "short": "n",
+       "summary": "Say what would be copied and copy nothing"
+      }
+     ],
+     "args": {
+      "complete": "files"
+     }
     },
     {
      "spelling": "agent delegate list",

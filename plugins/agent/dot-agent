@@ -15,6 +15,7 @@ case "${1:-} ${2:-}" in
   "context show") exec bash "$_AGENT_DIR/libexec/agents.sh" list "${@:3}" ;;
   "context check") exec bash "$_AGENT_DIR/libexec/agents.sh" check "${@:3}" ;;
   "context apply") exec bash "$_AGENT_DIR/libexec/agents.sh" render "${@:3}" ;;
+  "skill check" | "skill install") exec bash "$_AGENT_DIR/libexec/skill.sh" "${@:2}" ;;
   "budget show") exec bash "$_AGENT_DIR/libexec/budget.sh" "${@:3}" ;;
 esac
 

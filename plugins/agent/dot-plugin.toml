@@ -53,6 +53,11 @@ summary = "spend budgets"
 default = "show"
 
 [[objects]]
+name = "skill"
+summary = "skills shared by the agents"
+default = "check"
+
+[[objects]]
 name = "delegate"
 summary = "agents a profile may hand work to"
 default = "list"
@@ -202,6 +207,30 @@ summary = "The AI policy's budgets and what is spent of them"
 [[commands.flags]]
 long = "json"
 summary = "Print them as JSON (agent/budget.v1)"
+
+[[commands]]
+object = "skill"
+verb = "check"
+effect = "read"
+summary = "Check each skill's form, and which agents read it"
+
+[[commands]]
+object = "skill"
+verb = "install"
+effect = "write"
+summary = "Install one skill folder for every agent"
+
+[commands.args]
+complete = "files"
+
+[[commands.flags]]
+long = "force"
+summary = "Replace a different skill of that name"
+
+[[commands.flags]]
+long = "dry-run"
+short = "n"
+summary = "Say what would be copied and copy nothing"
 
 [[commands]]
 object = "delegate"

@@ -70,6 +70,9 @@ agent policy zz --x	8
 agent budget	15
 agent budgetq	7
 agent budget zz --x	8
+agent skill	15
+agent skillq	7
+agent skill zz --x	8
 agent delegate	15
 agent delegateq	7
 agent delegate zz --x	8
@@ -247,6 +250,12 @@ agent policy show zz --x	10
 agent budget show	9
 agent budget showq	8
 agent budget show zz --x	10
+agent skill check	9
+agent skill checkq	8
+agent skill check zz --x	10
+agent skill install	9
+agent skill installq	8
+agent skill install zz --x	10
 agent delegate list	9
 agent delegate listq	8
 agent delegate list zz --x	10

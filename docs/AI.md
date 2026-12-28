@@ -319,6 +319,24 @@ What it does not do:
 
 The macOS profile is tested as text, by the rule that the last match wins; it has not been run on a Mac yet.
 
+## Skills
+
+Claude Code, Codex, Copilot and OpenCode read the same skill: a folder with a `SKILL.md` ([Agent Skills](https://agentskills.io/specification)). There is nothing to translate; they differ in where they look. Two folders reach all four:
+
+| Folder | Read by |
+| --- | --- |
+| `~/.claude/skills` | Claude Code, OpenCode |
+| `~/.agents/skills` | Codex, Copilot, OpenCode |
+
+```bash
+dot agent skill install ./my-skill   # copy it to both (--dry-run; --force replaces a different one)
+dot agent skill check                # each skill's form, who reads it, and copies that differ
+```
+
+`install` refuses a skill that breaks the format, which some agents forgive and others do not: the name must be its folder's, in lower-case letters, digits and single hyphens, and the description 1 to 1,024 characters. It makes copies, because Copilot does not say that it follows links; `check` finds a copy that has changed, and installing the right one with `--force` mends it. A skill that names one agent's own tools still only works there. Read a skill before you install it: an agent follows it as instructions.
+
+MCP servers have no such shared file. Each agent's own command adds one (`claude mcp add`, `codex mcp add` and so on), and `dot mcp check` reads what Claude Code has.
+
 ## Incident mode
 
 When an agent does something it should not, stop everything first and look afterwards:

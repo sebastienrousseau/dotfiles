@@ -889,6 +889,18 @@ function Initialize-DotSecret {
     dot secret init @Arguments
 }
 
+function Install-DotAgentSkill {
+    <#
+    .SYNOPSIS
+    Install one skill folder for every agent
+    .DESCRIPTION
+    Runs `dot agent skill install`: Install one skill folder for every agent. Effect: write; arguments pass through.
+    #>
+    [CmdletBinding()]
+    param([Parameter(ValueFromRemainingArguments = $true)] [string[]] $Arguments = @())
+    dot agent skill install @Arguments
+}
+
 function Install-DotAi {
     <#
     .SYNOPSIS
@@ -1609,6 +1621,18 @@ function Test-DotAgentContext {
     dot agent context check @Arguments
 }
 
+function Test-DotAgentSkill {
+    <#
+    .SYNOPSIS
+    Check each skill's form, and which agents read it
+    .DESCRIPTION
+    Runs `dot agent skill check`: Check each skill's form, and which agents read it. Effect: read; arguments pass through.
+    #>
+    [CmdletBinding()]
+    param([Parameter(ValueFromRemainingArguments = $true)] [string[]] $Arguments = @())
+    dot agent skill check @Arguments
+}
+
 function Test-DotAi {
     <#
     .SYNOPSIS
@@ -1876,6 +1900,7 @@ Export-ModuleMember -Function @(
     'Import-DotConfig'
     'Initialize-DotConfig'
     'Initialize-DotSecret'
+    'Install-DotAgentSkill'
     'Install-DotAi'
     'Install-DotCli'
     'Install-DotCliHook'
@@ -1936,6 +1961,7 @@ Export-ModuleMember -Function @(
     'Test-DotAgent'
     'Test-DotAgentCard'
     'Test-DotAgentContext'
+    'Test-DotAgentSkill'
     'Test-DotAi'
     'Test-DotAiPolicy'
     'Test-DotCliHook'

@@ -118,6 +118,11 @@ agent|budget|zz|a b	refused|127	-
 agent|budgetq	entry|agent|budgetq	-
 agent|budget|--help	shown	-
 agent|budget|--|--help	entry|agent|budget|show|--|--help	-
+agent|skill	entry|agent|skill|check	-
+agent|skill|zz|a b	refused|127	-
+agent|skillq	entry|agent|skillq	-
+agent|skill|--help	shown	-
+agent|skill|--|--help	entry|agent|skill|check|--|--help	-
 agent|delegate	entry|agent|delegate|list	-
 agent|delegate|zz|a b	entry|agent|delegate|zz|a b	-
 agent|delegateq	entry|agent|delegateq	-
@@ -413,6 +418,16 @@ agent|budget|show|zz|a b	entry|agent|budget|show|zz|a b	-
 agent|budget|showq	refused|127	-
 agent|budget|show|--help	shown	-
 agent|budget|show|--|--help	entry|agent|budget|show|--|--help	-
+agent|skill|check	entry|agent|skill|check	-
+agent|skill|check|zz|a b	entry|agent|skill|check|zz|a b	-
+agent|skill|checkq	refused|127	-
+agent|skill|check|--help	shown	-
+agent|skill|check|--|--help	entry|agent|skill|check|--|--help	-
+agent|skill|install	entry|agent|skill|install	agent
+agent|skill|install|zz|a b	entry|agent|skill|install|zz|a b	agent
+agent|skill|installq	refused|127	-
+agent|skill|install|--help	shown	-
+agent|skill|install|--|--help	entry|agent|skill|install|--|--help	agent
 agent|delegate|list	entry|agent|delegate|list	-
 agent|delegate|list|zz|a b	entry|agent|delegate|list|zz|a b	-
 agent|delegate|listq	entry|agent|delegate|listq	-
@@ -2236,6 +2251,12 @@ agent|policy|show|--|-Z	entry|agent|policy|show|--|-Z	-
 agent|budget|show|--no-such-option	refused|64	-
 agent|budget|show|a|-Z	refused|64	-
 agent|budget|show|--|-Z	entry|agent|budget|show|--|-Z	-
+agent|skill|check|--no-such-option	refused|64	-
+agent|skill|check|a|-Z	refused|64	-
+agent|skill|check|--|-Z	entry|agent|skill|check|--|-Z	-
+agent|skill|install|--no-such-option	refused|64	-
+agent|skill|install|a|-Z	refused|64	-
+agent|skill|install|--|-Z	entry|agent|skill|install|--|-Z	agent
 agent|delegate|list|--no-such-option	refused|64	-
 agent|delegate|list|a|-Z	refused|64	-
 agent|delegate|list|--|-Z	entry|agent|delegate|list|--|-Z	-
@@ -2832,6 +2853,16 @@ agent|budget|show|--json	entry|agent|budget|show|--json	-
 agent|budget|show|--json|-Z	refused|64	-
 agent|budget|show|--json=-Z|x	entry|agent|budget|show|--json=-Z|x	-
 agent|budget|show|--jsonx	refused|64	-
+agent|skill|install|--force	entry|agent|skill|install|--force	agent
+agent|skill|install|--force|-Z	refused|64	-
+agent|skill|install|--force=-Z|x	entry|agent|skill|install|--force=-Z|x	agent
+agent|skill|install|--forcex	refused|64	-
+agent|skill|install|--dry-run	entry|agent|skill|install|--dry-run	agent
+agent|skill|install|--dry-run|-Z	refused|64	-
+agent|skill|install|--dry-run=-Z|x	entry|agent|skill|install|--dry-run=-Z|x	agent
+agent|skill|install|--dry-runx	refused|64	-
+agent|skill|install|-n	entry|agent|skill|install|-n	agent
+agent|skill|install|y|-n|x	entry|agent|skill|install|y|-n|x	agent
 agent|mode|run|--sandbox	entry|agent|mode|run|--sandbox	-
 agent|mode|run|--sandbox|-Z	refused|64	-
 agent|mode|run|--sandbox=-Z|x	entry|agent|mode|run|--sandbox=-Z|x	-
