@@ -173,6 +173,20 @@ rm -f "${d:?}/report.json"
 run_engine "$d"
 assert_equals "killed" "$(status_of "$d" 4)" "the module of a command is judged by the command's test"
 
+test_start "mutation_a_tool_is_known_by_its_name"
+# A test that puts the path of an executable_<tool> together itself.
+d="$(fixture tool)"
+git -C "$d" mv scripts/check.sh scripts/executable_check
+for name in check checks; do
+  printf '#!/usr/bin/env bash\nrun() { source "$REPO_ROOT/scripts/executable_$1" >/dev/null; }\nrun %s\nvalid_name abc && ! valid_name "a;b" && ! valid_name x1\n' \
+    "$name" >"$d/tests/unit/test_tool.sh"
+  git -C "$d" add -A && git -C "$d" -c user.email=t@t -c user.name=t -c commit.gpgsign=false commit -qm "$name"
+  rm -f "${d:?}/report.json"
+  run_engine "$d"
+  case "$name" in check) want=killed why="is judged by it" ;; *) want=no-tests why="not by one of another tool" ;; esac
+  assert_equals "$want" "$(status_of "$d" 4)" "$why"
+done
+
 test_start "mutation_changed_lines_only"
 d="$(fixture changed test_strong.sh)"
 sed -i.bak 's/^  return 0$/  return 0 # touched/' "$d/scripts/check.sh" && rm "$d/scripts/check.sh.bak"

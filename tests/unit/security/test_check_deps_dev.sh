@@ -110,7 +110,7 @@ scan DEPS_DEV_SEVERITY_THRESHOLD=MODERATE
 assert_equals "1" "$rc" "and fails MODERATE, another name for MEDIUM"
 
 advisory GHSA-1 0.1
-scan DEPS_DEV_SEVERITY_THRESHOLD=HIHG
+scan DEPS_DEV_SEVERITY_THRESHOLD=BOGUS
 assert_equals "1" "$rc" "a misspelt threshold lets nothing pass"
 
 test_start "a_severity_that_cannot_be_told_is_a_finding"

@@ -48,6 +48,10 @@ import time
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
+from mutation_select import TestIndex, is_shell_file, load_map
+
 # ---------------------------------------------------------------------------
 # Operators. Order is priority: the first operator that applies to a line
 # is the one mutant for that line. Each is (name, pattern, replacement,
@@ -103,7 +107,6 @@ def _sandbox_prefix() -> list[str]:
 
 IGNORE_RE = re.compile(r"#\s*mutation:\s*ignore\b(.*)$")
 HEREDOC_RE = re.compile(r"<<-?\s*(['\"]?)([A-Za-z_][A-Za-z0-9_]*)\1")
-SHEBANG_RE = re.compile(r"^#!.*\b(ba)?sh\b")
 NOOP_RHS_RE = re.compile(r"\s*(true|:)\s*($|[;)#&|])")
 RESULTS_FAIL_RE = re.compile(r"^RESULTS:[0-9]+:[0-9]+:[1-9]", re.MULTILINE)
 
@@ -185,19 +188,6 @@ def mutate_line(line: str) -> tuple[str, str, str] | None:
     return None
 
 
-def is_shell_file(path: Path) -> bool:
-    if path.suffix == ".tmpl":
-        return False
-    if path.suffix in (".sh", ".bash"):
-        return True
-    try:
-        with path.open("rb") as fh:
-            first = fh.readline(200).decode("utf-8", "replace")
-    except OSError:
-        return False
-    return bool(SHEBANG_RE.match(first)) and "python" not in first
-
-
 def eligible(rel: str, root: Path) -> bool:
     if rel.startswith(("tests/", "fuzz/", "docs/", "archive", ".github/")):
         return False
@@ -267,142 +257,6 @@ def changed_lines(root: Path, base: str) -> dict[str, set[int]]:
                 start, count = int(m.group(1)), int(m.group(2) or 1)
                 res[cur].update(range(start, start + count))
     return {k: v for k, v in res.items() if v}
-
-
-# ---------------------------------------------------------------------------
-# Test selection
-# ---------------------------------------------------------------------------
-def needles_for(rel: str) -> list[str]:
-    p = Path(rel)
-    parts = p.parts
-    out = {rel}
-    if len(parts) >= 2:
-        out.add("/".join(parts[-2:]))
-    name = p.name
-    if name.startswith("executable_"):
-        deployed = name[len("executable_") :]
-        out.update({f"bin/{deployed}", f"/{deployed}"})
-    if len(parts) >= 2 and parts[-2] == "commands" and name.endswith(".sh"):
-        cmd = name[:-3]
-        out.update({f"dot {cmd}", f"cmd_{cmd}"})
-    if len(parts) >= 3 and parts[0] == "plugins":
-        # A bundled plugin (P2.1): its entry and the modules in its libexec/
-        # are driven as `dot <domain>`, `dot-<domain>` or cmd_<module>.
-        domain = parts[1]
-        out.update({f"dot {domain}", f"dot-{domain}"})
-        if parts[-2] == "libexec" and name.endswith(".sh"):
-            out.add(f"cmd_{name[:-3]}")
-    if rel == "bin/dot":
-        out.add("bin/dot")
-    return sorted(out)
-
-
-def load_list(path: Path) -> list[str]:
-    if not path.is_file():
-        return []
-    return [
-        ln.split("#", 1)[0].strip()
-        for ln in path.read_text().splitlines()
-        if ln.split("#", 1)[0].strip()
-    ]
-
-
-def load_map(path: Path) -> dict[str, list[str]]:
-    res: dict[str, list[str]] = {}
-    for ln in load_list(path):
-        key, *rest = ln.split()
-        res.setdefault(key, []).extend(rest)
-    return res
-
-
-STRUCTURAL_MARKER_RE = re.compile(
-    r"^#\s*test-kind:\s*structural\b(?:\s+except\s+(.+))?\s*$"
-)
-
-
-def structural_marker(text: str) -> tuple[bool, list[str]]:
-    """(declared structural, sources it is still behavioural for)."""
-    for ln in text.split("\n")[:30]:
-        m = STRUCTURAL_MARKER_RE.match(ln.strip())
-        if m:
-            return True, (m.group(1) or "").split()
-    return False, []
-
-
-# What starts a line that loads a module: `source`, `.`, or ui.sh's loader.
-LOADS = r"^\s*(?:source|\.|_ui_load_later)\s+"
-
-
-class TestIndex:
-    def __init__(self, root: Path, extra: dict[str, list[str]]):
-        self.root = root
-        self.extra = extra
-        self.files = sorted(
-            str(p.relative_to(root))
-            for p in (root / "tests").rglob("test_*.sh")
-            if p.is_file() and "framework" not in p.parts and "fixtures" not in p.parts
-        )
-        self._text: dict[str, str] = {}
-
-    def is_structural(self, t: str, rel: str) -> bool:
-        if t.startswith("tests/structural/"):
-            return True
-        declared, behavioural_for = structural_marker(self.text(t))
-        return declared and rel not in behavioural_for
-
-    def text(self, t: str) -> str:
-        if t not in self._text:
-            self._text[t] = (self.root / t).read_text(
-                encoding="utf-8", errors="replace"
-            )
-        return self._text[t]
-
-    def parents(self, rel: str) -> list[str]:
-        """Scripts, the commands of bin/ too, that `source` (or `.`) rel, or have
-        ui.sh's `_ui_load_later` source it on its first use, matched by its last two path
-        parts, or by its basename from a script in the same directory (the
-        `"$SCRIPT_DIR/module.sh"` form). A module split out of a script is
-        exercised through it, so it inherits that script's tests."""
-        parts = Path(rel).parts
-        if len(parts) < 2:
-            return []
-        pat = re.compile(
-            LOADS + r"[^\n#]*" + re.escape("/".join(parts[-2:])) + r"\b",
-            re.MULTILINE,
-        )
-        sibling = re.compile(
-            LOADS + r"(?:[^\n#]*/)?" + re.escape(parts[-1]) + r"\b", re.MULTILINE
-        )
-        here = str(Path(rel).parent)
-        if not hasattr(self, "_sources"):
-            self._sources = sorted(
-                str(p.relative_to(self.root))
-                for p in [*self.root.rglob("*.sh"), *self.root.glob("bin/*")]
-                if p.is_file()
-                and "tests" not in p.relative_to(self.root).parts
-                and is_shell_file(p)
-            )
-        out = []
-        for src in self._sources:
-            if src == rel:
-                continue
-            try:
-                text = (self.root / src).read_text(encoding="utf-8", errors="replace")
-            except OSError:
-                continue
-            if pat.search(text) or (
-                str(Path(src).parent) == here and sibling.search(text)
-            ):
-                out.append(src)
-        return out
-
-    def related(self, rel: str) -> list[str]:
-        needles = set(needles_for(rel))
-        for parent in self.parents(rel):
-            needles.update(needles_for(parent))
-        out = [t for t in self.files if any(n in self.text(t) for n in needles)]
-        out += [t for t in self.extra.get(rel, []) if (self.root / t).is_file()]
-        return sorted({t for t in out if not self.is_structural(t, rel)})
 
 
 # ---------------------------------------------------------------------------
