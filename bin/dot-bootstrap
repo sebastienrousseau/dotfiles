@@ -93,7 +93,9 @@ SIGNERS
 checkout_signed_release() {
   local dir="$1" tag signers rc=0
   git -C "$dir" fetch --quiet --tags origin || error "Could not fetch release tags"
-  tag="$(git -C "$dir" tag --list 'v*' --sort=-v:refname | head -n 1)"
+  # Not `git tag | head`: with pipefail a git still writing when head leaves
+  # would end the script.
+  tag="$(git -C "$dir" for-each-ref --count=1 --sort=-v:refname --format='%(refname:short)' 'refs/tags/v*')"
   [[ -n "$tag" ]] || error "No release tag found in $dir"
   signers="$(umask 077 && mktemp)"
   release_signers >"$signers"

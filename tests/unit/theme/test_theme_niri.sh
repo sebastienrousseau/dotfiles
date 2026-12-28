@@ -46,6 +46,12 @@ FAKE_MANAGED="$WORK/home/.config/niri/other.kdl"
 assert_false "_theme_niri_managed '$TARGET'" "another path listed does not count"
 FAKE_MANAGED=""
 assert_false "_theme_niri_managed '$TARGET'" "nothing listed: not managed"
+FAKE_MANAGED="$TARGET"$'\n'"$(printf '/a/managed/file/%s\n' {1..20000})"
+(
+  set -o pipefail
+  _theme_niri_managed "$TARGET"
+)
+assert_equals 0 "$?" "first of a long list: managed"
 
 test_start "niri_unmanaged_config_is_rendered_from_the_template"
 : >"$NOTES"
