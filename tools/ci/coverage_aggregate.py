@@ -234,8 +234,9 @@ for trace_path in sorted(trace_dir.glob("*.trace")):
 #      `fi >/dev/null`, `} >/dev/null` emit nothing — the redirection is
 #      set up by the compound command, which was already traced at its
 #      head. `done | cat` IS traced (the pipeline's next element runs
-#      there) and `done < <(cmd)` IS traced (the process substitution's
-#      body runs there), so both stay.
+#      there), so it stays. `done < <(cmd)` is traced there only outside
+#      a function: inside one, bash reports `cmd` at the function's first
+#      line, so no test could ever cover the line.
 #
 # Deliberately NOT excluded — see the report in #883 for the evidence:
 #   * `(` / `)` of a bare subshell group and `{` / `}` of a brace group:
@@ -261,6 +262,7 @@ xtrace_off_re = re.compile(r"^\s*set\s+(\+x|\+o\s+xtrace)\b")
 structural_re = re.compile(
     r"^\s*("
     r"fi|done|else|elif|esac|then|do|in|"
+    r"done\s+<\s*<\(.*\)|"  # see 5 above
     r"\}|\{|\(|"
     r"\)\s*;?;?\s*$|"  # bare `)` (subshell / case-pattern close)
     r";;&?\s*$|"       # `;;` / `;;&` case-clause terminators
@@ -617,8 +619,7 @@ def analyze(path):
         # whole `done < <( … )` region with no record at all. Excluded, so
         # the denominator agrees across versions.
         #
-        # The single-line `done < <(cmd)` IS traced on both (observed), so
-        # the classify() rule keeps it — only the spanning form is dropped.
+        # classify() drops the single-line `done < <(cmd)`.
         if (
             verdict == "exec"
             and is_start

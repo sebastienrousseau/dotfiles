@@ -180,8 +180,19 @@ for i in 1 2; do
   echo "loop=$i"
 done | cat >/dev/null
 rm -f "$src"
+# Inside a function, bash reports the command of `< <( )` at the function's
+# first line.
+in_function() {
+  while IFS= read -r line; do
+    echo "read=$line" >/dev/null
+  done < <(printf 'a\nb\n' | sort)
+  while IFS= read -r line; do
+    echo "piped=$line"
+  done < <(printf 'a\n') | cat >/dev/null
+}
+in_function
 FIXTURE
-EXPECT_terminators="2 3 4 5 7 8 11 13 14 15 16"
+EXPECT_terminators="2 3 4 5 7 8 11 13 14 15 16 20 21 23 24 25 27"
 
 # Ordinary code plus here-documents, to prove the classifier still counts
 # real statements and still drops here-doc bodies.
