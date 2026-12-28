@@ -27,12 +27,14 @@ cat >"$STUBS/fzf" <<EOF
 sed \$'s/\\033\\\\[[0-9;]*m//g' >"$WORK/list"
 grep -m1 -- "\${PICK:-}" "$WORK/list"
 EOF
-# tmux: \$SESSIONS holds "name|2w|attached" records, one a word.
+# tmux: \$SESSIONS holds "name|2w|attached" records, one a word; with $BLANK
+# set, _ in a name is a blank.
 cat >"$STUBS/tmux" <<EOF
 #!/usr/bin/env bash
 case "\$1" in
   list-sessions)
     for s in \${SESSIONS:-}; do
+      [[ -z "\${BLANK:-}" ]] || s="\${s//_/ }"
       if [[ "\$3" == "#{session_name}" ]]; then echo "\${s%%|*}"; else echo "\$s"; fi
     done
     [[ -n "\${SESSIONS:-}" ]]
@@ -71,12 +73,10 @@ test_start "the_list_has_sessions_then_folders_once"
 sess PICK=nothing-matches 'SESSIONS=web|2w|attached notes|1w|' \
   "FRECENT=$WORK/src/web\n$WORK/src/api.v2\n$WORK/gone\n" --
 assert_equals "0:" "$RC:$CALLS" "leaving the picker changes nothing"
-assert_equals "● web  2w attached
-● notes  1w
-◆ api_v2  $WORK/src/api.v2" "$(sed -n 1,3p <<<"$LIST")" \
+assert_equals $'●\tweb\t2w attached\n●\tnotes\t1w\n◆\tapi_v2\t'"$WORK/src/api.v2" "$(sed -n 1,3p <<<"$LIST")" \
   "sessions first, then zoxide's folders, without the open or missing ones"
 assert_equals "1" "$(grep -c '○' <<<"$LIST")" "of the project folders, only the one not listed yet"
-assert_contains "○ cmd  $WORK/src/api.v2/cmd" "$LIST" "two levels down"
+assert_contains $'○\tcmd\t'"$WORK/src/api.v2/cmd" "$LIST" "two levels down"
 
 test_start "a_session_is_attached_or_switched_to"
 sess PICK=notes 'SESSIONS=web|2w|attached notes|1w|' --
@@ -85,7 +85,7 @@ sess PICK=notes 'SESSIONS=notes|1w|' TMUX=/tmp/sock,1,0 --
 assert_equals "tmux switch-client -t notes" "$CALLS" "inside tmux the client switches"
 
 test_start "a_folder_becomes_a_session"
-sess PICK='api_v2 ' --
+sess PICK='api.v2$' --
 assert_equals "tmux new-session -ds api_v2 -c $WORK/src/api.v2
 tmux attach-session -t api_v2" "$CALLS" "named after it, dots replaced, rooted there"
 sess -- "$WORK/src/web"
@@ -93,16 +93,24 @@ assert_equals "tmux new-session -ds web -c $WORK/src/web
 tmux attach-session -t web" "$CALLS" "a folder on the command line skips the picker"
 assert_empty "$LIST" "fzf is not started"
 
-test_start "a_blank_in_the_parent_folder"
+# The path was cut at the first blank, and the session opened in whatever
+# folder the picker ran in.
+test_start "names_with_blanks"
 sess PICK=app "TMUX_SESSIONIZER_DIRS=$WORK/my code" --
-assert_contains "tmux new-session -ds app -c $WORK/my code/app" "$CALLS" "the folder is found again by name"
+assert_equals "tmux new-session -ds app -c $WORK/my code/app
+tmux attach-session -t app" "$CALLS" "a blank in the parent folder"
+sess PICK=mycode "FRECENT=$WORK/my code\n" --
+assert_equals "tmux new-session -ds mycode -c $WORK/my code
+tmux attach-session -t mycode" "$CALLS" "or in the folder itself"
+sess PICK=notes 'SESSIONS=my_notes|1w|' BLANK=1 --
+assert_equals "tmux attach-session -t my notes" "$CALLS" "or in a session's name"
 
 test_start "a_folder_that_moved_after_it_was_listed"
 # fzf returns a line whose folder is gone: zoxide may know the new place.
 cat >"$STUBS/fzf.moved" <<'EOF'
 #!/usr/bin/env bash
 cat >/dev/null
-echo "○ moved  /nonexistent/moved"
+printf '○\tmoved\t/nonexistent/moved\n'
 EOF
 chmod +x "$STUBS/fzf.moved"
 mkdir "$WORK/moved-bin"

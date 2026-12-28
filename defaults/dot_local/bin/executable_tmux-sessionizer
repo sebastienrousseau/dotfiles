@@ -72,6 +72,12 @@ session_name_of() {
   basename "$1" | tr '.' '_' | tr -cd '[:alnum:]._-'
 }
 
+# list_line <icon> <name> <detail>: the detail is a folder's path or a
+# session's windows. Tabs separate the three: names and paths can hold blanks.
+list_line() {
+  printf '%s\t%s\t%s\n' "$1$NC" "$2$NC" "$3$NC"
+}
+
 # Active sessions (green icon)
 list_sessions() {
   local sessions name windows attached suffix
@@ -80,7 +86,7 @@ list_sessions() {
   while IFS='|' read -r name windows attached; do
     suffix="${DIM}${windows}${NC}"
     [[ -n "$attached" ]] && suffix="${suffix} ${GREEN}${attached}${NC}"
-    printf '%b\n' "${GREEN}● ${NC}${BOLD}${name}${NC}  ${suffix}"
+    list_line "${GREEN}●" "${BOLD}${name}" "$suffix"
   done <<<"$sessions"
 }
 
@@ -89,7 +95,7 @@ list_dir() {
   local name
   name=$(session_name_of "$2")
   if ! tmux has-session -t="$name" 2>/dev/null; then
-    printf '%b\n' "$1${NC}${name}  ${DIM}$2${NC}"
+    list_line "$1" "$name" "${DIM}$2"
   fi
 }
 
@@ -102,12 +108,12 @@ build_list() {
 
   zoxide_dirs=$(get_zoxide_dirs)
   while IFS= read -r dir; do
-    [[ ! -d "$dir" ]] || list_dir "${BLUE}◆ " "$dir"
+    [[ ! -d "$dir" ]] || list_dir "${BLUE}◆" "$dir"
   done <<<"$zoxide_dirs"
 
   while IFS= read -r dir; do
     if [[ -n "$dir" ]] && ! grep -qF "$dir" <<<"$zoxide_dirs"; then
-      list_dir "${DIM}○ " "$dir"
+      list_dir "${DIM}○" "$dir"
     fi
   done <<<"$(get_project_dirs)"
 }
@@ -118,40 +124,24 @@ format_name() {
   session_name_of "$1" | head -c 32
 }
 
-# Resolve the actual path from a selection line
+# Resolve a line of the list to session:NAME, dir:PATH or name:NAME
 resolve_selection() {
   [[ -n "${1:-}" ]] || return 1 # R5: validate input
-  local line="$1"
+  local icon name path found
   # Strip ANSI codes
-  local clean
-  clean=$(echo "$line" | sed 's/\x1b\[[0-9;]*m//g')
+  IFS=$'\t' read -r icon name path < <(sed $'s/\033\\[[0-9;]*m//g' <<<"$1")
 
-  # Extract the name (second field after icon)
-  local name path
-  name=$(echo "$clean" | awk '{print $2}')
-  path=$(echo "$clean" | awk '{print $3}')
-
-  # If it's an active session, just return the name
-  if tmux has-session -t="$name" 2>/dev/null; then
+  if [[ "$icon" == "●" ]]; then
     echo "session:$name"
     return
   fi
 
-  # If path exists, return it
-  if [[ -n "$path" && -d "$path" ]]; then
+  if [[ -d "$path" ]]; then
     echo "dir:$path"
     return
   fi
 
-  # Try to find the directory by name
-  local found
-  found=$(get_project_dirs 2>/dev/null | grep "/${name}$" | head -1)
-  if [[ -n "$found" ]]; then
-    echo "dir:$found"
-    return
-  fi
-
-  # Try zoxide
+  # The folder is gone since it was listed: zoxide may know where it went
   if command -v zoxide &>/dev/null; then
     found=$(zoxide query "$name" 2>/dev/null || true)
     if [[ -n "$found" && -d "$found" ]]; then
@@ -266,8 +256,10 @@ main() {
   local selected relist
   relist="bash $(printf '%q' "$0") --list"
   selected=$(
-    printf '%b\n' "$list" | fzf \
+    printf '%s\n' "$list" | fzf \
       --ansi \
+      --delimiter '\t' \
+      --tabstop 4 \
       --header "tmux sessions  (Ctrl-X: kill)" \
       --prompt "❱ " \
       --height 60% \
