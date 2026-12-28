@@ -58,6 +58,14 @@ SANDBOX_PATHS = ("state", "protect", "sign_in")
 MARKER = re.compile(r"^\s*# roster: (?P<kind>[a-z-]+)\s*$")
 
 
+def check_sandbox_paths(tool: dict) -> None:
+    """Raise ValueError when a sandbox path is not one inside the home directory."""
+    bad = [path for key in SANDBOX_PATHS for path in tool[key]
+           if path.startswith(("/", "~")) or ":" in path or ".." in path]
+    if bad:
+        raise ValueError(f"{ROSTER}: {tool['name']} needs paths from the home directory: {bad[0]}")
+
+
 def load(root: pathlib.Path) -> list[dict]:
     """Read the roster and fill in the defaults; raise ValueError when invalid."""
     data = tomllib.loads((root / ROSTER).read_text())
@@ -78,10 +86,7 @@ def load(root: pathlib.Path) -> list[dict]:
                 "sign_in": tool.get("state", []), "keys": [], "keychain": False, **tool}
         if not isinstance(tool["login"], str):
             raise ValueError(f"{ROSTER}: {tool['name']} login must be a string of words")
-        bad = [path for key in SANDBOX_PATHS for path in tool[key]
-               if path.startswith(("/", "~")) or ":" in path or ".." in path]
-        if bad:
-            raise ValueError(f"{ROSTER}: {tool['name']} needs paths from the home directory: {bad[0]}")
+        check_sandbox_paths(tool)
         for key in [tool["name"], *tool["aliases"]]:
             if key in seen:
                 raise ValueError(f"{ROSTER}: {key} names two tools")
