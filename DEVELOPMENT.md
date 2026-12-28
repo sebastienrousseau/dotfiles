@@ -201,6 +201,7 @@ does not exist.
 | `ci-enforced.yml` | Test / Mutation | `python3 tools/ci/mutation-test.py --base origin/main --min-score 80` | unrestricted | — |
 | `ci-enforced.yml` | Security / Policy Script | `bash scripts/security/enforce-policies.sh` | unrestricted | — |
 | `ci-enforced.yml` | Toolchain / mise install (Linux) | `mise install` | unrestricted | — |
+| `ci-enforced.yml` | Proofs | `make proofs` | unrestricted | — |
 | `ci-enforced.yml` | Coverage | `make lint` | reusable | — |
 | `ci-enforced.yml` | Contracts | `make lint` | reusable | — |
 | `ci-enforced.yml` | Performance | `make lint` | reusable | — |

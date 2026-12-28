@@ -1,0 +1,2173 @@
+agent	entry|agent	-
+agent|zz|a b	entry|agent|zz|a b	-
+agentq	refused|127	-
+agent|--help	shown	-
+agent|--|--help	entry|agent|--|--help	-
+ai	entry|ai	-
+ai|zz|a b	entry|ai|zz|a b	-
+aiq	refused|127	-
+ai|--help	shown	-
+ai|--|--help	entry|ai|--|--help	-
+attest	entry|attest	-
+attest|zz|a b	entry|attest|zz|a b	-
+attestq	refused|127	-
+attest|--help	shown	-
+attest|--|--help	entry|attest|--|--help	-
+cli	entry|cli|list	-
+cli|zz|a b	refused|127	-
+cliq	refused|127	-
+cli|--help	shown	-
+cli|--|--help	entry|cli|list|--|--help	-
+config	entry|config|status	-
+config|zz|a b	refused|127	-
+configq	refused|127	-
+config|--help	shown	-
+config|--|--help	entry|config|status|--|--help	-
+doctor	entry|doctor	-
+doctor|zz|a b	entry|doctor|zz|a b	-
+doctorq	refused|127	-
+doctor|--help	shown	-
+doctor|--|--help	entry|doctor|--|--help	-
+fleet	entry|fleet	-
+fleet|zz|a b	entry|fleet|zz|a b	-
+fleetq	refused|127	-
+fleet|--help	shown	-
+fleet|--|--help	entry|fleet|--|--help	-
+mcp	entry|mcp	-
+mcp|zz|a b	entry|mcp|zz|a b	-
+mcpq	refused|127	-
+mcp|--help	shown	-
+mcp|--|--help	entry|mcp|--|--help	-
+secret	shown	-
+secret|zz|a b	refused|127	-
+secretq	refused|127	-
+secret|--help	shown	-
+secret|--|--help	shown	-
+security	shown	-
+security|zz|a b	refused|127	-
+securityq	refused|127	-
+security|--help	shown	-
+security|--|--help	shown	-
+session	entry|session|select	-
+session|zz|a b	refused|127	-
+sessionq	refused|127	-
+session|--help	shown	-
+session|--|--help	entry|session|select|--|--help	-
+shell	shown	-
+shell|zz|a b	refused|127	-
+shellq	refused|127	-
+shell|--help	shown	-
+shell|--|--help	shown	-
+system	entry|system	-
+system|zz|a b	entry|system|zz|a b	-
+systemq	refused|127	-
+system|--help	shown	-
+system|--|--help	entry|system|--|--help	-
+theme	entry|theme	-
+theme|zz|a b	entry|theme|zz|a b	-
+themeq	refused|127	-
+theme|--help	shown	-
+theme|--|--help	entry|theme|--|--help	-
+tool	entry|tool	-
+tool|zz|a b	entry|tool|zz|a b	-
+toolq	refused|127	-
+tool|--help	shown	-
+tool|--|--help	entry|tool|--|--help	-
+top	entry|top	-
+top|zz|a b	entry|top|zz|a b	-
+topq	refused|127	-
+top|--help	shown	-
+top|--|--help	entry|top|--|--help	-
+ui	shown	-
+ui|zz|a b	refused|127	-
+uiq	refused|127	-
+ui|--help	shown	-
+ui|--|--help	shown	-
+agent|mode	entry|agent|mode|list	-
+agent|mode|zz|a b	refused|127	-
+agent|modeq	entry|agent|modeq	-
+agent|mode|--help	shown	-
+agent|mode|--|--help	entry|agent|mode|list|--|--help	-
+agent|context	entry|agent|context|show	-
+agent|context|zz|a b	refused|127	-
+agent|contextq	entry|agent|contextq	-
+agent|context|--help	shown	-
+agent|context|--|--help	entry|agent|context|show|--|--help	-
+agent|card	entry|agent|card|show	-
+agent|card|zz|a b	entry|agent|card|zz|a b	-
+agent|cardq	entry|agent|cardq	-
+agent|card|--help	shown	-
+agent|card|--|--help	entry|agent|card|show|--|--help	-
+agent|log	entry|agent|log|show	-
+agent|log|zz|a b	entry|agent|log|zz|a b	-
+agent|logq	entry|agent|logq	-
+agent|log|--help	shown	-
+agent|log|--|--help	entry|agent|log|show|--|--help	-
+agent|checkpoint	entry|agent|checkpoint|list	-
+agent|checkpoint|zz|a b	entry|agent|checkpoint|zz|a b	-
+agent|checkpointq	entry|agent|checkpointq	-
+agent|checkpoint|--help	shown	-
+agent|checkpoint|--|--help	entry|agent|checkpoint|list|--|--help	-
+agent|policy	entry|agent|policy|show	-
+agent|policy|zz|a b	refused|127	-
+agent|policyq	entry|agent|policyq	-
+agent|policy|--help	shown	-
+agent|policy|--|--help	entry|agent|policy|show|--|--help	-
+agent|budget	entry|agent|budget	-
+agent|budget|zz|a b	refused|127	-
+agent|budgetq	entry|agent|budgetq	-
+agent|budget|--help	shown	-
+agent|budget|--|--help	entry|agent|budget|--|--help	-
+agent|delegate	entry|agent|delegate|list	-
+agent|delegate|zz|a b	entry|agent|delegate|zz|a b	-
+agent|delegateq	entry|agent|delegateq	-
+agent|delegate|--help	shown	-
+agent|delegate|--|--help	entry|agent|delegate|list|--|--help	-
+ai|pattern	entry|ai|pattern|list	-
+ai|pattern|zz|a b	refused|127	-
+ai|patternq	entry|ai|patternq	-
+ai|pattern|--help	shown	-
+ai|pattern|--|--help	entry|ai|pattern|list|--|--help	-
+ai|cost	entry|ai|cost|show	-
+ai|cost|zz|a b	entry|ai|cost|zz|a b	-
+ai|costq	entry|ai|costq	-
+ai|cost|--help	shown	-
+ai|cost|--|--help	entry|ai|cost|show|--|--help	-
+ai|gateway	entry|ai|gateway|show	-
+ai|gateway|zz|a b	refused|127	-
+ai|gatewayq	entry|ai|gatewayq	-
+ai|gateway|--help	shown	-
+ai|gateway|--|--help	entry|ai|gateway|show|--|--help	-
+ai|inventory	entry|ai|inventory|show	-
+ai|inventory|zz|a b	refused|127	-
+ai|inventoryq	entry|ai|inventoryq	-
+ai|inventory|--help	shown	-
+ai|inventory|--|--help	entry|ai|inventory|show|--|--help	-
+ai|policy	entry|ai|policy|show	-
+ai|policy|zz|a b	refused|127	-
+ai|policyq	entry|ai|policyq	-
+ai|policy|--help	shown	-
+ai|policy|--|--help	entry|ai|policy|show|--|--help	-
+cli|completion	entry|cli|completion|show	-
+cli|completion|zz|a b	refused|127	-
+cli|completionq	refused|127	-
+cli|completion|--help	shown	-
+cli|completion|--|--help	entry|cli|completion|show|--|--help	-
+cli|registry	entry|cli|registry|show	-
+cli|registry|zz|a b	refused|127	-
+cli|registryq	refused|127	-
+cli|registry|--help	shown	-
+cli|registry|--|--help	entry|cli|registry|show|--|--help	-
+cli|hook	entry|cli|hook|status	-
+cli|hook|zz|a b	refused|127	-
+cli|hookq	refused|127	-
+cli|hook|--help	shown	-
+cli|hook|--|--help	entry|cli|hook|status|--|--help	-
+config|path	entry|config|path|show	-
+config|path|zz|a b	refused|127	-
+config|pathq	refused|127	-
+config|path|--help	shown	-
+config|path|--|--help	entry|config|path|show|--|--help	-
+config|profile	entry|config|profile|show	-
+config|profile|zz|a b	refused|127	-
+config|profileq	refused|127	-
+config|profile|--help	shown	-
+config|profile|--|--help	entry|config|profile|show|--|--help	-
+doctor|score	entry|doctor|score|show	-
+doctor|score|zz|a b	refused|127	-
+doctor|scoreq	entry|doctor|scoreq	-
+doctor|score|--help	shown	-
+doctor|score|--|--help	entry|doctor|score|show|--|--help	-
+doctor|snapshot	entry|doctor|snapshot	-
+doctor|snapshot|zz|a b	refused|127	-
+doctor|snapshotq	entry|doctor|snapshotq	-
+doctor|snapshot|--help	shown	-
+doctor|snapshot|--|--help	entry|doctor|snapshot|--|--help	-
+doctor|perf	entry|doctor|perf|show	-
+doctor|perf|zz|a b	refused|127	-
+doctor|perfq	entry|doctor|perfq	-
+doctor|perf|--help	shown	-
+doctor|perf|--|--help	entry|doctor|perf|show|--|--help	-
+doctor|drift	entry|doctor|drift|show	-
+doctor|drift|zz|a b	refused|127	-
+doctor|driftq	entry|doctor|driftq	-
+doctor|drift|--help	shown	-
+doctor|drift|--|--help	entry|doctor|drift|show|--|--help	-
+doctor|conflict	entry|doctor|conflict|list	-
+doctor|conflict|zz|a b	refused|127	-
+doctor|conflictq	entry|doctor|conflictq	-
+doctor|conflict|--help	shown	-
+doctor|conflict|--|--help	entry|doctor|conflict|list|--|--help	-
+doctor|metric	entry|doctor|metric|list	-
+doctor|metric|zz|a b	refused|127	-
+doctor|metricq	entry|doctor|metricq	-
+doctor|metric|--help	shown	-
+doctor|metric|--|--help	entry|doctor|metric|list|--|--help	-
+doctor|report	entry|doctor|report	-
+doctor|report|zz|a b	refused|127	-
+doctor|reportq	entry|doctor|reportq	-
+doctor|report|--help	shown	-
+doctor|report|--|--help	entry|doctor|report|--|--help	-
+fleet|drift	entry|fleet|drift|show	-
+fleet|drift|zz|a b	entry|fleet|drift|zz|a b	-
+fleet|driftq	entry|fleet|driftq	-
+fleet|drift|--help	shown	-
+fleet|drift|--|--help	entry|fleet|drift|show|--|--help	-
+fleet|namespace	entry|fleet|namespace|list	-
+fleet|namespace|zz|a b	entry|fleet|namespace|zz|a b	-
+fleet|namespaceq	entry|fleet|namespaceq	-
+fleet|namespace|--help	shown	-
+fleet|namespace|--|--help	entry|fleet|namespace|list|--|--help	-
+fleet|log	entry|fleet|log|show	-
+fleet|log|zz|a b	refused|127	-
+fleet|logq	entry|fleet|logq	-
+fleet|log|--help	shown	-
+fleet|log|--|--help	entry|fleet|log|show|--|--help	-
+fleet|policy	entry|fleet|policy|show	-
+fleet|policy|zz|a b	refused|127	-
+fleet|policyq	entry|fleet|policyq	-
+fleet|policy|--help	shown	-
+fleet|policy|--|--help	entry|fleet|policy|show|--|--help	-
+fleet|posture	entry|fleet|posture|show	-
+fleet|posture|zz|a b	refused|127	-
+fleet|postureq	entry|fleet|postureq	-
+fleet|posture|--help	shown	-
+fleet|posture|--|--help	entry|fleet|posture|show|--|--help	-
+secret|key	refused|127	-
+secret|key|zz|a b	refused|127	-
+secret|keyq	refused|127	-
+secret|key|--help	shown	-
+secret|key|--|--help	refused|127	-
+secret|cert	entry|secret|cert|list	-
+secret|cert|zz|a b	refused|127	-
+secret|certq	refused|127	-
+secret|cert|--help	shown	-
+secret|cert|--|--help	entry|secret|cert|list|--|--help	-
+secret|provider	entry|secret|provider|show	-
+secret|provider|zz|a b	refused|127	-
+secret|providerq	refused|127	-
+secret|provider|--help	shown	-
+secret|provider|--|--help	entry|secret|provider|show|--|--help	-
+security|policy	entry|security|policy|show	-
+security|policy|zz|a b	refused|127	-
+security|policyq	refused|127	-
+security|policy|--help	shown	-
+security|policy|--|--help	entry|security|policy|show|--|--help	-
+security|disk	entry|security|disk|show	-
+security|disk|zz|a b	refused|127	-
+security|diskq	refused|127	-
+security|disk|--help	shown	-
+security|disk|--|--help	entry|security|disk|show|--|--help	-
+security|firewall	refused|127	-
+security|firewall|zz|a b	refused|127	-
+security|firewallq	refused|127	-
+security|firewall|--help	shown	-
+security|firewall|--|--help	refused|127	-
+security|telemetry	refused|127	-
+security|telemetry|zz|a b	refused|127	-
+security|telemetryq	refused|127	-
+security|telemetry|--help	shown	-
+security|telemetry|--|--help	refused|127	-
+security|dns	refused|127	-
+security|dns|zz|a b	refused|127	-
+security|dnsq	refused|127	-
+security|dns|--help	shown	-
+security|dns|--|--help	refused|127	-
+security|lock	refused|127	-
+security|lock|zz|a b	refused|127	-
+security|lockq	refused|127	-
+security|lock|--help	shown	-
+security|lock|--|--help	refused|127	-
+security|usb	refused|127	-
+security|usb|zz|a b	refused|127	-
+security|usbq	refused|127	-
+security|usb|--help	shown	-
+security|usb|--|--help	refused|127	-
+security|score	entry|security|score|show	-
+security|score|zz|a b	refused|127	-
+security|scoreq	refused|127	-
+security|score|--help	shown	-
+security|score|--|--help	entry|security|score|show|--|--help	-
+shell|history	entry|shell|history|list	-
+shell|history|zz|a b	refused|127	-
+shell|historyq	refused|127	-
+shell|history|--help	shown	-
+shell|history|--|--help	entry|shell|history|list|--|--help	-
+shell|alias	entry|shell|alias|list	-
+shell|alias|zz|a b	refused|127	-
+shell|aliasq	refused|127	-
+shell|alias|--help	shown	-
+shell|alias|--|--help	entry|shell|alias|list|--|--help	-
+system|schedule	entry|system|schedule|list	-
+system|schedule|zz|a b	entry|system|schedule|zz|a b	-
+system|scheduleq	entry|system|scheduleq	-
+system|schedule|--help	shown	-
+system|schedule|--|--help	entry|system|schedule|list|--|--help	-
+system|settings	entry|system|settings	-
+system|settings|zz|a b	refused|127	-
+system|settingsq	entry|system|settingsq	-
+system|settings|--help	shown	-
+system|settings|--|--help	entry|system|settings|--|--help	-
+system|icloud	entry|system|icloud|status	-
+system|icloud|zz|a b	refused|127	-
+system|icloudq	entry|system|icloudq	-
+system|icloud|--help	shown	-
+system|icloud|--|--help	entry|system|icloud|status|--|--help	-
+theme|wallpaper	entry|theme|wallpaper	-
+theme|wallpaper|zz|a b	refused|127	-
+theme|wallpaperq	entry|theme|wallpaperq	-
+theme|wallpaper|--help	shown	-
+theme|wallpaper|--|--help	entry|theme|wallpaper|--|--help	-
+theme|font	entry|theme|font	-
+theme|font|zz|a b	refused|127	-
+theme|fontq	entry|theme|fontq	-
+theme|font|--help	shown	-
+theme|font|--|--help	entry|theme|font|--|--help	-
+top|report	entry|top|report	-
+top|report|zz|a b	refused|127	-
+top|reportq	entry|top|reportq	-
+top|report|--help	shown	-
+top|report|--|--help	entry|top|report|--|--help	-
+ui|table	refused|127	-
+ui|table|zz|a b	refused|127	-
+ui|tableq	refused|127	-
+ui|table|--help	shown	-
+ui|table|--|--help	refused|127	-
+agent|status	entry|agent|status	-
+agent|status|zz|a b	entry|agent|status|zz|a b	-
+agent|statusq	entry|agent|statusq	-
+agent|status|--help	shown	-
+agent|status|--|--help	entry|agent|status|--|--help	-
+agent|check	entry|agent|check	-
+agent|check|zz|a b	entry|agent|check|zz|a b	-
+agent|checkq	entry|agent|checkq	-
+agent|check|--help	shown	-
+agent|check|--|--help	entry|agent|check|--|--help	-
+agent|run	entry|agent|run	-
+agent|run|zz|a b	entry|agent|run|zz|a b	-
+agent|runq	entry|agent|runq	-
+agent|run|--help	shown	-
+agent|run|--|--help	entry|agent|run|--|--help	-
+agent|suspend	refused|127	-
+agent|suspend|zz|a b	refused|127	-
+agent|suspendq	entry|agent|suspendq	-
+agent|suspend|--help	shown	-
+agent|suspend|--|--help	refused|127	-
+agent|resume	refused|127	-
+agent|resume|zz|a b	refused|127	-
+agent|resumeq	entry|agent|resumeq	-
+agent|resume|--help	shown	-
+agent|resume|--|--help	refused|127	-
+agent|export	refused|127	-
+agent|export|zz|a b	refused|127	-
+agent|exportq	entry|agent|exportq	-
+agent|export|--help	shown	-
+agent|export|--|--help	refused|127	-
+agent|mode|list	entry|agent|mode|list	-
+agent|mode|list|zz|a b	entry|agent|mode|list|zz|a b	-
+agent|mode|listq	refused|127	-
+agent|mode|list|--help	shown	-
+agent|mode|list|--|--help	entry|agent|mode|list|--|--help	-
+agent|mode|show	entry|agent|mode|show	-
+agent|mode|show|zz|a b	entry|agent|mode|show|zz|a b	-
+agent|mode|showq	refused|127	-
+agent|mode|show|--help	shown	-
+agent|mode|show|--|--help	entry|agent|mode|show|--|--help	-
+agent|mode|set	entry|agent|mode|set	agent
+agent|mode|set|zz|a b	entry|agent|mode|set|zz|a b	agent
+agent|mode|setq	refused|127	-
+agent|mode|set|--help	shown	-
+agent|mode|set|--|--help	entry|agent|mode|set|--|--help	agent
+agent|context|show	entry|agent|context|show	-
+agent|context|show|zz|a b	entry|agent|context|show|zz|a b	-
+agent|context|showq	refused|127	-
+agent|context|show|--help	shown	-
+agent|context|show|--|--help	entry|agent|context|show|--|--help	-
+agent|card|show	entry|agent|card|show	-
+agent|card|show|zz|a b	entry|agent|card|show|zz|a b	-
+agent|card|showq	entry|agent|card|showq	-
+agent|card|show|--help	shown	-
+agent|card|show|--|--help	entry|agent|card|show|--|--help	-
+agent|log|show	entry|agent|log|show	-
+agent|log|show|zz|a b	entry|agent|log|show|zz|a b	-
+agent|log|showq	entry|agent|log|showq	-
+agent|log|show|--help	shown	-
+agent|log|show|--|--help	entry|agent|log|show|--|--help	-
+agent|checkpoint|list	entry|agent|checkpoint|list	-
+agent|checkpoint|list|zz|a b	entry|agent|checkpoint|list|zz|a b	-
+agent|checkpoint|listq	entry|agent|checkpoint|listq	-
+agent|checkpoint|list|--help	shown	-
+agent|checkpoint|list|--|--help	entry|agent|checkpoint|list|--|--help	-
+agent|checkpoint|save	entry|agent|checkpoint|save	agent
+agent|checkpoint|save|zz|a b	entry|agent|checkpoint|save|zz|a b	agent
+agent|checkpoint|saveq	entry|agent|checkpoint|saveq	-
+agent|checkpoint|save|--help	shown	-
+agent|checkpoint|save|--|--help	entry|agent|checkpoint|save|--|--help	agent
+agent|policy|show	entry|agent|policy|show	-
+agent|policy|show|zz|a b	entry|agent|policy|show|zz|a b	-
+agent|policy|showq	refused|127	-
+agent|policy|show|--help	shown	-
+agent|policy|show|--|--help	entry|agent|policy|show|--|--help	-
+agent|budget|show	refused|127	-
+agent|budget|show|zz|a b	refused|127	-
+agent|budget|showq	refused|127	-
+agent|budget|show|--help	shown	-
+agent|budget|show|--|--help	refused|127	-
+agent|delegate|list	entry|agent|delegate|list	-
+agent|delegate|list|zz|a b	entry|agent|delegate|list|zz|a b	-
+agent|delegate|listq	entry|agent|delegate|listq	-
+agent|delegate|list|--help	shown	-
+agent|delegate|list|--|--help	entry|agent|delegate|list|--|--help	-
+agent|delegate|run	entry|agent|delegate|run	-
+agent|delegate|run|zz|a b	entry|agent|delegate|run|zz|a b	-
+agent|delegate|runq	entry|agent|delegate|runq	-
+agent|delegate|run|--help	shown	-
+agent|delegate|run|--|--help	entry|agent|delegate|run|--|--help	-
+agent|context|check	entry|agent|context|check	-
+agent|context|check|zz|a b	entry|agent|context|check|zz|a b	-
+agent|context|checkq	refused|127	-
+agent|context|check|--help	shown	-
+agent|context|check|--|--help	entry|agent|context|check|--|--help	-
+agent|context|apply	entry|agent|context|apply	agent
+agent|context|apply|zz|a b	entry|agent|context|apply|zz|a b	agent
+agent|context|applyq	refused|127	-
+agent|context|apply|--help	shown	-
+agent|context|apply|--|--help	entry|agent|context|apply|--|--help	agent
+agent|mode|run	entry|agent|mode|run	-
+agent|mode|run|zz|a b	entry|agent|mode|run|zz|a b	-
+agent|mode|runq	refused|127	-
+agent|mode|run|--help	shown	-
+agent|mode|run|--|--help	entry|agent|mode|run|--|--help	-
+agent|card|check	entry|agent|card|check	-
+agent|card|check|zz|a b	entry|agent|card|check|zz|a b	-
+agent|card|checkq	entry|agent|card|checkq	-
+agent|card|check|--help	shown	-
+agent|card|check|--|--help	entry|agent|card|check|--|--help	-
+ai|list	entry|ai|list	-
+ai|list|zz|a b	entry|ai|list|zz|a b	-
+ai|listq	entry|ai|listq	-
+ai|list|--help	shown	-
+ai|list|--|--help	entry|ai|list|--|--help	-
+ai|install	entry|ai|install	ai
+ai|install|zz|a b	entry|ai|install|zz|a b	ai
+ai|installq	entry|ai|installq	-
+ai|install|--help	shown	-
+ai|install|--|--help	entry|ai|install|--|--help	ai
+ai|update	entry|ai|update	ai
+ai|update|zz|a b	entry|ai|update|zz|a b	ai
+ai|updateq	entry|ai|updateq	-
+ai|update|--help	shown	-
+ai|update|--|--help	entry|ai|update|--|--help	ai
+ai|start	entry|ai|start	-
+ai|start|zz|a b	entry|ai|start|zz|a b	-
+ai|startq	entry|ai|startq	-
+ai|start|--help	shown	-
+ai|start|--|--help	entry|ai|start|--|--help	-
+ai|run	entry|ai|run	-
+ai|run|zz|a b	entry|ai|run|zz|a b	-
+ai|runq	entry|ai|runq	-
+ai|run|--help	shown	-
+ai|run|--|--help	entry|ai|run|--|--help	-
+ai|gateway|serve	entry|ai|gateway|serve	-
+ai|gateway|serve|zz|a b	entry|ai|gateway|serve|zz|a b	-
+ai|gateway|serveq	refused|127	-
+ai|gateway|serve|--help	shown	-
+ai|gateway|serve|--|--help	entry|ai|gateway|serve|--|--help	-
+ai|login	entry|ai|login	-
+ai|login|zz|a b	entry|ai|login|zz|a b	-
+ai|loginq	entry|ai|loginq	-
+ai|login|--help	shown	-
+ai|login|--|--help	entry|ai|login|--|--help	-
+ai|check	entry|ai|check	-
+ai|check|zz|a b	entry|ai|check|zz|a b	-
+ai|checkq	entry|ai|checkq	-
+ai|check|--help	shown	-
+ai|check|--|--help	entry|ai|check|--|--help	-
+ai|ask	entry|ai|ask	-
+ai|ask|zz|a b	entry|ai|ask|zz|a b	-
+ai|askq	entry|ai|askq	-
+ai|ask|--help	shown	-
+ai|ask|--|--help	entry|ai|ask|--|--help	-
+ai|pattern|list	entry|ai|pattern|list	-
+ai|pattern|list|zz|a b	entry|ai|pattern|list|zz|a b	-
+ai|pattern|listq	refused|127	-
+ai|pattern|list|--help	shown	-
+ai|pattern|list|--|--help	entry|ai|pattern|list|--|--help	-
+ai|cost|show	entry|ai|cost|show	-
+ai|cost|show|zz|a b	entry|ai|cost|show|zz|a b	-
+ai|cost|showq	entry|ai|cost|showq	-
+ai|cost|show|--help	shown	-
+ai|cost|show|--|--help	entry|ai|cost|show|--|--help	-
+ai|gateway|show	entry|ai|gateway|show	-
+ai|gateway|show|zz|a b	entry|ai|gateway|show|zz|a b	-
+ai|gateway|showq	refused|127	-
+ai|gateway|show|--help	shown	-
+ai|gateway|show|--|--help	entry|ai|gateway|show|--|--help	-
+ai|gateway|export	entry|ai|gateway|export	-
+ai|gateway|export|zz|a b	entry|ai|gateway|export|zz|a b	-
+ai|gateway|exportq	refused|127	-
+ai|gateway|export|--help	shown	-
+ai|gateway|export|--|--help	entry|ai|gateway|export|--|--help	-
+ai|inventory|show	entry|ai|inventory|show	-
+ai|inventory|show|zz|a b	entry|ai|inventory|show|zz|a b	-
+ai|inventory|showq	refused|127	-
+ai|inventory|show|--help	shown	-
+ai|inventory|show|--|--help	entry|ai|inventory|show|--|--help	-
+ai|pattern|show	entry|ai|pattern|show	-
+ai|pattern|show|zz|a b	entry|ai|pattern|show|zz|a b	-
+ai|pattern|showq	refused|127	-
+ai|pattern|show|--help	shown	-
+ai|pattern|show|--|--help	entry|ai|pattern|show|--|--help	-
+ai|pattern|edit	entry|ai|pattern|edit	-
+ai|pattern|edit|zz|a b	entry|ai|pattern|edit|zz|a b	-
+ai|pattern|editq	refused|127	-
+ai|pattern|edit|--help	shown	-
+ai|pattern|edit|--|--help	entry|ai|pattern|edit|--|--help	-
+ai|policy|show	entry|ai|policy|show	-
+ai|policy|show|zz|a b	entry|ai|policy|show|zz|a b	-
+ai|policy|showq	refused|127	-
+ai|policy|show|--help	shown	-
+ai|policy|show|--|--help	entry|ai|policy|show|--|--help	-
+ai|policy|check	entry|ai|policy|check	-
+ai|policy|check|zz|a b	entry|ai|policy|check|zz|a b	-
+ai|policy|checkq	refused|127	-
+ai|policy|check|--help	shown	-
+ai|policy|check|--|--help	entry|ai|policy|check|--|--help	-
+ai|pattern|export	entry|ai|pattern|export	-
+ai|pattern|export|zz|a b	entry|ai|pattern|export|zz|a b	-
+ai|pattern|exportq	refused|127	-
+ai|pattern|export|--help	shown	-
+ai|pattern|export|--|--help	entry|ai|pattern|export|--|--help	-
+ai|send	entry|ai|send	-
+ai|send|zz|a b	entry|ai|send|zz|a b	-
+ai|sendq	entry|ai|sendq	-
+ai|send|--help	shown	-
+ai|send|--|--help	entry|ai|send|--|--help	-
+ai|wait	entry|ai|wait	-
+ai|wait|zz|a b	entry|ai|wait|zz|a b	-
+ai|waitq	entry|ai|waitq	-
+ai|wait|--help	shown	-
+ai|wait|--|--help	entry|ai|wait|--|--help	-
+attest|show	entry|attest|show	-
+attest|show|zz|a b	entry|attest|show|zz|a b	-
+attest|showq	entry|attest|showq	-
+attest|show|--help	shown	-
+attest|show|--|--help	entry|attest|show|--|--help	-
+attest|export	entry|attest|export	-
+attest|export|zz|a b	entry|attest|export|zz|a b	-
+attest|exportq	entry|attest|exportq	-
+attest|export|--help	shown	-
+attest|export|--|--help	entry|attest|export|--|--help	-
+attest|verify	entry|attest|verify	-
+attest|verify|zz|a b	entry|attest|verify|zz|a b	-
+attest|verifyq	entry|attest|verifyq	-
+attest|verify|--help	shown	-
+attest|verify|--|--help	entry|attest|verify|--|--help	-
+cli|list	entry|cli|list	-
+cli|list|zz|a b	entry|cli|list|zz|a b	-
+cli|listq	refused|127	-
+cli|list|--help	shown	-
+cli|list|--|--help	entry|cli|list|--|--help	-
+cli|show	entry|cli|show	-
+cli|show|zz|a b	entry|cli|show|zz|a b	-
+cli|showq	refused|127	-
+cli|show|--help	shown	-
+cli|show|--|--help	entry|cli|show|--|--help	-
+cli|install	entry|cli|install	cli
+cli|install|zz|a b	entry|cli|install|zz|a b	cli
+cli|installq	refused|127	-
+cli|install|--help	shown	-
+cli|install|--|--help	entry|cli|install|--|--help	cli
+cli|update	refused|127	-
+cli|update|zz|a b	refused|127	-
+cli|updateq	refused|127	-
+cli|update|--help	shown	-
+cli|update|--|--help	refused|127	-
+cli|remove	refused|127	-
+cli|remove|zz|a b	refused|127	-
+cli|removeq	refused|127	-
+cli|remove|--help	shown	-
+cli|remove|--|--help	refused|127	-
+cli|verify	refused|127	-
+cli|verify|zz|a b	refused|127	-
+cli|verifyq	refused|127	-
+cli|verify|--help	shown	-
+cli|verify|--|--help	refused|127	-
+cli|new	entry|cli|new	cli
+cli|new|zz|a b	entry|cli|new|zz|a b	cli
+cli|newq	refused|127	-
+cli|new|--help	shown	-
+cli|new|--|--help	entry|cli|new|--|--help	cli
+cli|completion|show	entry|cli|completion|show	-
+cli|completion|show|zz|a b	entry|cli|completion|show|zz|a b	-
+cli|completion|showq	refused|127	-
+cli|completion|show|--help	shown	-
+cli|completion|show|--|--help	entry|cli|completion|show|--|--help	-
+cli|registry|show	entry|cli|registry|show	-
+cli|registry|show|zz|a b	entry|cli|registry|show|zz|a b	-
+cli|registry|showq	refused|127	-
+cli|registry|show|--help	shown	-
+cli|registry|show|--|--help	entry|cli|registry|show|--|--help	-
+cli|registry|set	entry|cli|registry|set	cli
+cli|registry|set|zz|a b	entry|cli|registry|set|zz|a b	cli
+cli|registry|setq	refused|127	-
+cli|registry|set|--help	shown	-
+cli|registry|set|--|--help	entry|cli|registry|set|--|--help	cli
+cli|hook|status	entry|cli|hook|status	-
+cli|hook|status|zz|a b	entry|cli|hook|status|zz|a b	-
+cli|hook|statusq	refused|127	-
+cli|hook|status|--help	shown	-
+cli|hook|status|--|--help	entry|cli|hook|status|--|--help	-
+cli|hook|run	entry|cli|hook|run	-
+cli|hook|run|zz|a b	entry|cli|hook|run|zz|a b	-
+cli|hook|runq	refused|127	-
+cli|hook|run|--help	shown	-
+cli|hook|run|--|--help	entry|cli|hook|run|--|--help	-
+cli|hook|check	entry|cli|hook|check	-
+cli|hook|check|zz|a b	entry|cli|hook|check|zz|a b	-
+cli|hook|checkq	refused|127	-
+cli|hook|check|--help	shown	-
+cli|hook|check|--|--help	entry|cli|hook|check|--|--help	-
+cli|hook|install	entry|cli|hook|install	cli
+cli|hook|install|zz|a b	entry|cli|hook|install|zz|a b	cli
+cli|hook|installq	refused|127	-
+cli|hook|install|--help	shown	-
+cli|hook|install|--|--help	entry|cli|hook|install|--|--help	cli
+cli|hook|remove	entry|cli|hook|remove	cli
+cli|hook|remove|zz|a b	entry|cli|hook|remove|zz|a b	cli
+cli|hook|removeq	refused|127	-
+cli|hook|remove|--help	shown	-
+cli|hook|remove|--|--help	entry|cli|hook|remove|--|--help	cli
+config|status	entry|config|status	-
+config|status|zz|a b	entry|config|status|zz|a b	-
+config|statusq	refused|127	-
+config|status|--help	shown	-
+config|status|--|--help	entry|config|status|--|--help	-
+config|diff	entry|config|diff	-
+config|diff|zz|a b	entry|config|diff|zz|a b	-
+config|diffq	refused|127	-
+config|diff|--help	shown	-
+config|diff|--|--help	entry|config|diff|--|--help	-
+config|apply	entry|config|apply	config
+config|apply|zz|a b	entry|config|apply|zz|a b	config
+config|applyq	refused|127	-
+config|apply|--help	shown	-
+config|apply|--|--help	entry|config|apply|--|--help	config
+config|sync	entry|config|sync	config
+config|sync|zz|a b	entry|config|sync|zz|a b	config
+config|syncq	refused|127	-
+config|sync|--help	shown	-
+config|sync|--|--help	entry|config|sync|--|--help	config
+config|update	entry|config|update	config
+config|update|zz|a b	entry|config|update|zz|a b	config
+config|updateq	refused|127	-
+config|update|--help	shown	-
+config|update|--|--help	entry|config|update|--|--help	config
+config|edit	entry|config|edit	-
+config|edit|zz|a b	entry|config|edit|zz|a b	-
+config|editq	refused|127	-
+config|edit|--help	shown	-
+config|edit|--|--help	entry|config|edit|--|--help	-
+config|add	entry|config|add	config
+config|add|zz|a b	entry|config|add|zz|a b	config
+config|addq	refused|127	-
+config|add|--help	shown	-
+config|add|--|--help	entry|config|add|--|--help	config
+config|save	entry|config|save	config
+config|save|zz|a b	entry|config|save|zz|a b	config
+config|saveq	refused|127	-
+config|save|--help	shown	-
+config|save|--|--help	entry|config|save|--|--help	config
+config|init	entry|config|init	config
+config|init|zz|a b	entry|config|init|zz|a b	config
+config|initq	refused|127	-
+config|init|--help	shown	-
+config|init|--|--help	entry|config|init|--|--help	config
+config|check	entry|config|check	-
+config|check|zz|a b	entry|config|check|zz|a b	-
+config|checkq	refused|127	-
+config|check|--help	shown	-
+config|check|--|--help	entry|config|check|--|--help	-
+config|export	entry|config|export	-
+config|export|zz|a b	entry|config|export|zz|a b	-
+config|exportq	refused|127	-
+config|export|--help	shown	-
+config|export|--|--help	entry|config|export|--|--help	-
+config|uninstall	entry|config|uninstall	config
+config|uninstall|zz|a b	entry|config|uninstall|zz|a b	config
+config|uninstallq	refused|127	-
+config|uninstall|--help	shown	-
+config|uninstall|--|--help	entry|config|uninstall|--|--help	config
+config|path|show	entry|config|path|show	-
+config|path|show|zz|a b	entry|config|path|show|zz|a b	-
+config|path|showq	refused|127	-
+config|path|show|--help	shown	-
+config|path|show|--|--help	entry|config|path|show|--|--help	-
+config|profile|show	entry|config|profile|show	-
+config|profile|show|zz|a b	entry|config|profile|show|zz|a b	-
+config|profile|showq	refused|127	-
+config|profile|show|--help	shown	-
+config|profile|show|--|--help	entry|config|profile|show|--|--help	-
+config|profile|set	entry|config|profile|set	config
+config|profile|set|zz|a b	entry|config|profile|set|zz|a b	config
+config|profile|setq	refused|127	-
+config|profile|set|--help	shown	-
+config|profile|set|--|--help	entry|config|profile|set|--|--help	config
+config|import	entry|config|import	config
+config|import|zz|a b	entry|config|import|zz|a b	config
+config|importq	refused|127	-
+config|import|--help	shown	-
+config|import|--|--help	entry|config|import|--|--help	config
+doctor|status	entry|doctor|status	-
+doctor|status|zz|a b	entry|doctor|status|zz|a b	-
+doctor|statusq	entry|doctor|statusq	-
+doctor|status|--help	shown	-
+doctor|status|--|--help	entry|doctor|status|--|--help	-
+doctor|check	entry|doctor|check	-
+doctor|check|zz|a b	entry|doctor|check|zz|a b	-
+doctor|checkq	entry|doctor|checkq	-
+doctor|check|--help	shown	-
+doctor|check|--|--help	entry|doctor|check|--|--help	-
+doctor|fix	entry|doctor|fix	doctor
+doctor|fix|zz|a b	entry|doctor|fix|zz|a b	doctor
+doctor|fixq	entry|doctor|fixq	-
+doctor|fix|--help	shown	-
+doctor|fix|--|--help	entry|doctor|fix|--|--help	doctor
+doctor|backup	entry|doctor|backup	doctor
+doctor|backup|zz|a b	entry|doctor|backup|zz|a b	doctor
+doctor|backupq	entry|doctor|backupq	-
+doctor|backup|--help	shown	-
+doctor|backup|--|--help	entry|doctor|backup|--|--help	doctor
+doctor|restore	entry|doctor|restore	doctor
+doctor|restore|zz|a b	entry|doctor|restore|zz|a b	doctor
+doctor|restoreq	entry|doctor|restoreq	-
+doctor|restore|--help	shown	-
+doctor|restore|--|--help	entry|doctor|restore|--|--help	doctor
+doctor|rollback	entry|doctor|rollback	doctor
+doctor|rollback|zz|a b	entry|doctor|rollback|zz|a b	doctor
+doctor|rollbackq	entry|doctor|rollbackq	-
+doctor|rollback|--help	shown	-
+doctor|rollback|--|--help	entry|doctor|rollback|--|--help	doctor
+doctor|score|show	entry|doctor|score|show	-
+doctor|score|show|zz|a b	entry|doctor|score|show|zz|a b	-
+doctor|score|showq	refused|127	-
+doctor|score|show|--help	shown	-
+doctor|score|show|--|--help	entry|doctor|score|show|--|--help	-
+doctor|snapshot|list	refused|127	-
+doctor|snapshot|list|zz|a b	refused|127	-
+doctor|snapshot|listq	refused|127	-
+doctor|snapshot|list|--help	shown	-
+doctor|snapshot|list|--|--help	refused|127	-
+doctor|snapshot|new	entry|doctor|snapshot|new	doctor
+doctor|snapshot|new|zz|a b	entry|doctor|snapshot|new|zz|a b	doctor
+doctor|snapshot|newq	refused|127	-
+doctor|snapshot|new|--help	shown	-
+doctor|snapshot|new|--|--help	entry|doctor|snapshot|new|--|--help	doctor
+doctor|perf|show	entry|doctor|perf|show	-
+doctor|perf|show|zz|a b	entry|doctor|perf|show|zz|a b	-
+doctor|perf|showq	refused|127	-
+doctor|perf|show|--help	shown	-
+doctor|perf|show|--|--help	entry|doctor|perf|show|--|--help	-
+doctor|perf|measure	entry|doctor|perf|measure	-
+doctor|perf|measure|zz|a b	entry|doctor|perf|measure|zz|a b	-
+doctor|perf|measureq	refused|127	-
+doctor|perf|measure|--help	shown	-
+doctor|perf|measure|--|--help	entry|doctor|perf|measure|--|--help	-
+doctor|drift|show	entry|doctor|drift|show	-
+doctor|drift|show|zz|a b	entry|doctor|drift|show|zz|a b	-
+doctor|drift|showq	refused|127	-
+doctor|drift|show|--help	shown	-
+doctor|drift|show|--|--help	entry|doctor|drift|show|--|--help	-
+doctor|conflict|list	entry|doctor|conflict|list	-
+doctor|conflict|list|zz|a b	entry|doctor|conflict|list|zz|a b	-
+doctor|conflict|listq	refused|127	-
+doctor|conflict|list|--help	shown	-
+doctor|conflict|list|--|--help	entry|doctor|conflict|list|--|--help	-
+doctor|metric|list	entry|doctor|metric|list	-
+doctor|metric|list|zz|a b	entry|doctor|metric|list|zz|a b	-
+doctor|metric|listq	refused|127	-
+doctor|metric|list|--help	shown	-
+doctor|metric|list|--|--help	entry|doctor|metric|list|--|--help	-
+doctor|report|show	refused|127	-
+doctor|report|show|zz|a b	refused|127	-
+doctor|report|showq	refused|127	-
+doctor|report|show|--help	shown	-
+doctor|report|show|--|--help	refused|127	-
+fleet|status	entry|fleet|status	-
+fleet|status|zz|a b	entry|fleet|status|zz|a b	-
+fleet|statusq	entry|fleet|statusq	-
+fleet|status|--help	shown	-
+fleet|status|--|--help	entry|fleet|status|--|--help	-
+fleet|apply	entry|fleet|apply	fleet
+fleet|apply|zz|a b	entry|fleet|apply|zz|a b	fleet
+fleet|applyq	entry|fleet|applyq	-
+fleet|apply|--help	shown	-
+fleet|apply|--|--help	entry|fleet|apply|--|--help	fleet
+fleet|push	entry|fleet|push	fleet
+fleet|push|zz|a b	entry|fleet|push|zz|a b	fleet
+fleet|pushq	entry|fleet|pushq	-
+fleet|push|--help	shown	-
+fleet|push|--|--help	entry|fleet|push|--|--help	fleet
+fleet|drift|show	entry|fleet|drift|show	-
+fleet|drift|show|zz|a b	entry|fleet|drift|show|zz|a b	-
+fleet|drift|showq	entry|fleet|drift|showq	-
+fleet|drift|show|--help	shown	-
+fleet|drift|show|--|--help	entry|fleet|drift|show|--|--help	-
+fleet|namespace|list	entry|fleet|namespace|list	-
+fleet|namespace|list|zz|a b	entry|fleet|namespace|list|zz|a b	-
+fleet|namespace|listq	entry|fleet|namespace|listq	-
+fleet|namespace|list|--help	shown	-
+fleet|namespace|list|--|--help	entry|fleet|namespace|list|--|--help	-
+fleet|log|show	entry|fleet|log|show	-
+fleet|log|show|zz|a b	entry|fleet|log|show|zz|a b	-
+fleet|log|showq	refused|127	-
+fleet|log|show|--help	shown	-
+fleet|log|show|--|--help	entry|fleet|log|show|--|--help	-
+fleet|policy|show	entry|fleet|policy|show	-
+fleet|policy|show|zz|a b	entry|fleet|policy|show|zz|a b	-
+fleet|policy|showq	refused|127	-
+fleet|policy|show|--help	shown	-
+fleet|policy|show|--|--help	entry|fleet|policy|show|--|--help	-
+fleet|policy|set	entry|fleet|policy|set	fleet
+fleet|policy|set|zz|a b	entry|fleet|policy|set|zz|a b	fleet
+fleet|policy|setq	refused|127	-
+fleet|policy|set|--help	shown	-
+fleet|policy|set|--|--help	entry|fleet|policy|set|--|--help	fleet
+fleet|posture|show	entry|fleet|posture|show	-
+fleet|posture|show|zz|a b	entry|fleet|posture|show|zz|a b	-
+fleet|posture|showq	refused|127	-
+fleet|posture|show|--help	shown	-
+fleet|posture|show|--|--help	entry|fleet|posture|show|--|--help	-
+fleet|posture|export	entry|fleet|posture|export	-
+fleet|posture|export|zz|a b	entry|fleet|posture|export|zz|a b	-
+fleet|posture|exportq	refused|127	-
+fleet|posture|export|--help	shown	-
+fleet|posture|export|--|--help	entry|fleet|posture|export|--|--help	-
+fleet|posture|verify	entry|fleet|posture|verify	-
+fleet|posture|verify|zz|a b	entry|fleet|posture|verify|zz|a b	-
+fleet|posture|verifyq	refused|127	-
+fleet|posture|verify|--help	shown	-
+fleet|posture|verify|--|--help	entry|fleet|posture|verify|--|--help	-
+mcp|list	entry|mcp|list	-
+mcp|list|zz|a b	entry|mcp|list|zz|a b	-
+mcp|listq	entry|mcp|listq	-
+mcp|list|--help	shown	-
+mcp|list|--|--help	entry|mcp|list|--|--help	-
+mcp|check	entry|mcp|check	-
+mcp|check|zz|a b	entry|mcp|check|zz|a b	-
+mcp|checkq	entry|mcp|checkq	-
+mcp|check|--help	shown	-
+mcp|check|--|--help	entry|mcp|check|--|--help	-
+mcp|serve	entry|mcp|serve	-
+mcp|serve|zz|a b	entry|mcp|serve|zz|a b	-
+mcp|serveq	entry|mcp|serveq	-
+mcp|serve|--help	shown	-
+mcp|serve|--|--help	entry|mcp|serve|--|--help	-
+secret|status	refused|127	-
+secret|status|zz|a b	refused|127	-
+secret|statusq	refused|127	-
+secret|status|--help	shown	-
+secret|status|--|--help	refused|127	-
+secret|init	entry|secret|init	secret
+secret|init|zz|a b	entry|secret|init|zz|a b	secret
+secret|initq	refused|127	-
+secret|init|--help	shown	-
+secret|init|--|--help	entry|secret|init|--|--help	secret
+secret|edit	entry|secret|edit	secret
+secret|edit|zz|a b	entry|secret|edit|zz|a b	secret
+secret|editq	refused|127	-
+secret|edit|--help	shown	-
+secret|edit|--|--help	entry|secret|edit|--|--help	secret
+secret|new	entry|secret|new	secret
+secret|new|zz|a b	entry|secret|new|zz|a b	secret
+secret|newq	refused|127	-
+secret|new|--help	shown	-
+secret|new|--|--help	entry|secret|new|--|--help	secret
+secret|list	entry|secret|list	-
+secret|list|zz|a b	entry|secret|list|zz|a b	-
+secret|listq	refused|127	-
+secret|list|--help	shown	-
+secret|list|--|--help	entry|secret|list|--|--help	-
+secret|show	entry|secret|show	-
+secret|show|zz|a b	entry|secret|show|zz|a b	-
+secret|showq	refused|127	-
+secret|show|--help	shown	-
+secret|show|--|--help	entry|secret|show|--|--help	-
+secret|set	entry|secret|set	secret
+secret|set|zz|a b	entry|secret|set|zz|a b	secret
+secret|setq	refused|127	-
+secret|set|--help	shown	-
+secret|set|--|--help	entry|secret|set|--|--help	secret
+secret|export	entry|secret|export	-
+secret|export|zz|a b	entry|secret|export|zz|a b	-
+secret|exportq	refused|127	-
+secret|export|--help	shown	-
+secret|export|--|--help	entry|secret|export|--|--help	-
+secret|check	entry|secret|check	-
+secret|check|zz|a b	entry|secret|check|zz|a b	-
+secret|checkq	refused|127	-
+secret|check|--help	shown	-
+secret|check|--|--help	entry|secret|check|--|--help	-
+secret|key|list	refused|127	-
+secret|key|list|zz|a b	refused|127	-
+secret|key|listq	refused|127	-
+secret|key|list|--help	shown	-
+secret|key|list|--|--help	refused|127	-
+secret|key|new	entry|secret|key|new	secret
+secret|key|new|zz|a b	entry|secret|key|new|zz|a b	secret
+secret|key|newq	refused|127	-
+secret|key|new|--help	shown	-
+secret|key|new|--|--help	entry|secret|key|new|--|--help	secret
+secret|cert|list	entry|secret|cert|list	-
+secret|cert|list|zz|a b	entry|secret|cert|list|zz|a b	-
+secret|cert|listq	refused|127	-
+secret|cert|list|--help	shown	-
+secret|cert|list|--|--help	entry|secret|cert|list|--|--help	-
+secret|cert|new	entry|secret|cert|new	secret
+secret|cert|new|zz|a b	entry|secret|cert|new|zz|a b	secret
+secret|cert|newq	refused|127	-
+secret|cert|new|--help	shown	-
+secret|cert|new|--|--help	entry|secret|cert|new|--|--help	secret
+secret|provider|show	entry|secret|provider|show	-
+secret|provider|show|zz|a b	entry|secret|provider|show|zz|a b	-
+secret|provider|showq	refused|127	-
+secret|provider|show|--help	shown	-
+secret|provider|show|--|--help	entry|secret|provider|show|--|--help	-
+secret|provider|set	refused|127	-
+secret|provider|set|zz|a b	refused|127	-
+secret|provider|setq	refused|127	-
+secret|provider|set|--help	shown	-
+secret|provider|set|--|--help	refused|127	-
+secret|cert|remove	entry|secret|cert|remove	secret
+secret|cert|remove|zz|a b	entry|secret|cert|remove|zz|a b	secret
+secret|cert|removeq	refused|127	-
+secret|cert|remove|--help	shown	-
+secret|cert|remove|--|--help	entry|secret|cert|remove|--|--help	secret
+security|status	refused|127	-
+security|status|zz|a b	refused|127	-
+security|statusq	refused|127	-
+security|status|--help	shown	-
+security|status|--|--help	refused|127	-
+security|policy|show	entry|security|policy|show	-
+security|policy|show|zz|a b	entry|security|policy|show|zz|a b	-
+security|policy|showq	refused|127	-
+security|policy|show|--help	shown	-
+security|policy|show|--|--help	entry|security|policy|show|--|--help	-
+security|disk|show	entry|security|disk|show	-
+security|disk|show|zz|a b	entry|security|disk|show|zz|a b	-
+security|disk|showq	refused|127	-
+security|disk|show|--help	shown	-
+security|disk|show|--|--help	entry|security|disk|show|--|--help	-
+security|score|show	entry|security|score|show	-
+security|score|show|zz|a b	entry|security|score|show|zz|a b	-
+security|score|showq	refused|127	-
+security|score|show|--help	shown	-
+security|score|show|--|--help	entry|security|score|show|--|--help	-
+security|firewall|show	refused|127	-
+security|firewall|show|zz|a b	refused|127	-
+security|firewall|showq	refused|127	-
+security|firewall|show|--help	shown	-
+security|firewall|show|--|--help	refused|127	-
+security|firewall|apply	entry|security|firewall|apply	security
+security|firewall|apply|zz|a b	entry|security|firewall|apply|zz|a b	security
+security|firewall|applyq	refused|127	-
+security|firewall|apply|--help	shown	-
+security|firewall|apply|--|--help	entry|security|firewall|apply|--|--help	security
+security|telemetry|show	refused|127	-
+security|telemetry|show|zz|a b	refused|127	-
+security|telemetry|showq	refused|127	-
+security|telemetry|show|--help	shown	-
+security|telemetry|show|--|--help	refused|127	-
+security|telemetry|apply	entry|security|telemetry|apply	security
+security|telemetry|apply|zz|a b	entry|security|telemetry|apply|zz|a b	security
+security|telemetry|applyq	refused|127	-
+security|telemetry|apply|--help	shown	-
+security|telemetry|apply|--|--help	entry|security|telemetry|apply|--|--help	security
+security|dns|show	refused|127	-
+security|dns|show|zz|a b	refused|127	-
+security|dns|showq	refused|127	-
+security|dns|show|--help	shown	-
+security|dns|show|--|--help	refused|127	-
+security|dns|apply	entry|security|dns|apply	security
+security|dns|apply|zz|a b	entry|security|dns|apply|zz|a b	security
+security|dns|applyq	refused|127	-
+security|dns|apply|--help	shown	-
+security|dns|apply|--|--help	entry|security|dns|apply|--|--help	security
+security|lock|show	refused|127	-
+security|lock|show|zz|a b	refused|127	-
+security|lock|showq	refused|127	-
+security|lock|show|--help	shown	-
+security|lock|show|--|--help	refused|127	-
+security|lock|apply	entry|security|lock|apply	security
+security|lock|apply|zz|a b	entry|security|lock|apply|zz|a b	security
+security|lock|applyq	refused|127	-
+security|lock|apply|--help	shown	-
+security|lock|apply|--|--help	entry|security|lock|apply|--|--help	security
+security|usb|show	refused|127	-
+security|usb|show|zz|a b	refused|127	-
+security|usb|showq	refused|127	-
+security|usb|show|--help	shown	-
+security|usb|show|--|--help	refused|127	-
+security|usb|apply	entry|security|usb|apply	security
+security|usb|apply|zz|a b	entry|security|usb|apply|zz|a b	security
+security|usb|applyq	refused|127	-
+security|usb|apply|--help	shown	-
+security|usb|apply|--|--help	entry|security|usb|apply|--|--help	security
+session|select	entry|session|select	-
+session|select|zz|a b	entry|session|select|zz|a b	-
+session|selectq	refused|127	-
+session|select|--help	shown	-
+session|select|--|--help	entry|session|select|--|--help	-
+session|list	entry|session|list	-
+session|list|zz|a b	entry|session|list|zz|a b	-
+session|listq	refused|127	-
+session|list|--help	shown	-
+session|list|--|--help	entry|session|list|--|--help	-
+session|new	entry|session|new	session
+session|new|zz|a b	entry|session|new|zz|a b	session
+session|newq	refused|127	-
+session|new|--help	shown	-
+session|new|--|--help	entry|session|new|--|--help	session
+session|open	entry|session|open	-
+session|open|zz|a b	entry|session|open|zz|a b	-
+session|openq	refused|127	-
+session|open|--help	shown	-
+session|open|--|--help	entry|session|open|--|--help	-
+session|stop	entry|session|stop	session
+session|stop|zz|a b	entry|session|stop|zz|a b	session
+session|stopq	refused|127	-
+session|stop|--help	shown	-
+session|stop|--|--help	entry|session|stop|--|--help	session
+session|restore	refused|127	-
+session|restore|zz|a b	refused|127	-
+session|restoreq	refused|127	-
+session|restore|--help	shown	-
+session|restore|--|--help	refused|127	-
+shell|status	refused|127	-
+shell|status|zz|a b	refused|127	-
+shell|statusq	refused|127	-
+shell|status|--help	shown	-
+shell|status|--|--help	refused|127	-
+shell|update	entry|shell|update	shell
+shell|update|zz|a b	entry|shell|update|zz|a b	shell
+shell|updateq	refused|127	-
+shell|update|--help	shown	-
+shell|update|--|--help	entry|shell|update|--|--help	shell
+shell|clean	entry|shell|clean	shell
+shell|clean|zz|a b	entry|shell|clean|zz|a b	shell
+shell|cleanq	refused|127	-
+shell|clean|--help	shown	-
+shell|clean|--|--help	entry|shell|clean|--|--help	shell
+shell|history|list	entry|shell|history|list	-
+shell|history|list|zz|a b	entry|shell|history|list|zz|a b	-
+shell|history|listq	refused|127	-
+shell|history|list|--help	shown	-
+shell|history|list|--|--help	entry|shell|history|list|--|--help	-
+shell|alias|list	entry|shell|alias|list	-
+shell|alias|list|zz|a b	entry|shell|alias|list|zz|a b	-
+shell|alias|listq	refused|127	-
+shell|alias|list|--help	shown	-
+shell|alias|list|--|--help	entry|shell|alias|list|--|--help	-
+shell|alias|check	entry|shell|alias|check	-
+shell|alias|check|zz|a b	entry|shell|alias|check|zz|a b	-
+shell|alias|checkq	refused|127	-
+shell|alias|check|--help	shown	-
+shell|alias|check|--|--help	entry|shell|alias|check|--|--help	-
+shell|alias|show	entry|shell|alias|show	-
+shell|alias|show|zz|a b	entry|shell|alias|show|zz|a b	-
+shell|alias|showq	refused|127	-
+shell|alias|show|--help	shown	-
+shell|alias|show|--|--help	entry|shell|alias|show|--|--help	-
+shell|alias|status	entry|shell|alias|status	-
+shell|alias|status|zz|a b	entry|shell|alias|status|zz|a b	-
+shell|alias|statusq	refused|127	-
+shell|alias|status|--help	shown	-
+shell|alias|status|--|--help	entry|shell|alias|status|--|--help	-
+shell|alias|export	entry|shell|alias|export	-
+shell|alias|export|zz|a b	entry|shell|alias|export|zz|a b	-
+shell|alias|exportq	refused|127	-
+shell|alias|export|--help	shown	-
+shell|alias|export|--|--help	entry|shell|alias|export|--|--help	-
+system|status	entry|system|status	-
+system|status|zz|a b	entry|system|status|zz|a b	-
+system|statusq	entry|system|statusq	-
+system|status|--help	shown	-
+system|status|--|--help	entry|system|status|--|--help	-
+system|update	entry|system|update	system
+system|update|zz|a b	entry|system|update|zz|a b	system
+system|updateq	entry|system|updateq	-
+system|update|--help	shown	-
+system|update|--|--help	entry|system|update|--|--help	system
+system|clean	entry|system|clean	system
+system|clean|zz|a b	entry|system|clean|zz|a b	system
+system|cleanq	entry|system|cleanq	-
+system|clean|--help	shown	-
+system|clean|--|--help	entry|system|clean|--|--help	system
+system|show	refused|127	-
+system|show|zz|a b	refused|127	-
+system|showq	entry|system|showq	-
+system|show|--help	shown	-
+system|show|--|--help	refused|127	-
+system|schedule|list	entry|system|schedule|list	-
+system|schedule|list|zz|a b	entry|system|schedule|list|zz|a b	-
+system|schedule|listq	entry|system|schedule|listq	-
+system|schedule|list|--help	shown	-
+system|schedule|list|--|--help	entry|system|schedule|list|--|--help	-
+system|schedule|set	entry|system|schedule|set	system
+system|schedule|set|zz|a b	entry|system|schedule|set|zz|a b	system
+system|schedule|setq	entry|system|schedule|setq	-
+system|schedule|set|--help	shown	-
+system|schedule|set|--|--help	entry|system|schedule|set|--|--help	system
+system|schedule|run	entry|system|schedule|run	system
+system|schedule|run|zz|a b	entry|system|schedule|run|zz|a b	system
+system|schedule|runq	entry|system|schedule|runq	-
+system|schedule|run|--help	shown	-
+system|schedule|run|--|--help	entry|system|schedule|run|--|--help	system
+system|settings|show	refused|127	-
+system|settings|show|zz|a b	refused|127	-
+system|settings|showq	refused|127	-
+system|settings|show|--help	shown	-
+system|settings|show|--|--help	refused|127	-
+system|settings|apply	entry|system|settings|apply	system
+system|settings|apply|zz|a b	entry|system|settings|apply|zz|a b	system
+system|settings|applyq	refused|127	-
+system|settings|apply|--help	shown	-
+system|settings|apply|--|--help	entry|system|settings|apply|--|--help	system
+system|icloud|status	entry|system|icloud|status	-
+system|icloud|status|zz|a b	entry|system|icloud|status|zz|a b	-
+system|icloud|statusq	refused|127	-
+system|icloud|status|--help	shown	-
+system|icloud|status|--|--help	entry|system|icloud|status|--|--help	-
+system|icloud|apply	entry|system|icloud|apply	system
+system|icloud|apply|zz|a b	entry|system|icloud|apply|zz|a b	system
+system|icloud|applyq	refused|127	-
+system|icloud|apply|--help	shown	-
+system|icloud|apply|--|--help	entry|system|icloud|apply|--|--help	system
+theme|show	entry|theme|show	-
+theme|show|zz|a b	entry|theme|show|zz|a b	-
+theme|showq	entry|theme|showq	-
+theme|show|--help	shown	-
+theme|show|--|--help	entry|theme|show|--|--help	-
+theme|list	entry|theme|list	-
+theme|list|zz|a b	entry|theme|list|zz|a b	-
+theme|listq	entry|theme|listq	-
+theme|list|--help	shown	-
+theme|list|--|--help	entry|theme|list|--|--help	-
+theme|set	entry|theme|set	theme
+theme|set|zz|a b	entry|theme|set|zz|a b	theme
+theme|setq	entry|theme|setq	-
+theme|set|--help	shown	-
+theme|set|--|--help	entry|theme|set|--|--help	theme
+theme|wallpaper|set	entry|theme|wallpaper|set	theme
+theme|wallpaper|set|zz|a b	entry|theme|wallpaper|set|zz|a b	theme
+theme|wallpaper|setq	refused|127	-
+theme|wallpaper|set|--help	shown	-
+theme|wallpaper|set|--|--help	entry|theme|wallpaper|set|--|--help	theme
+theme|font|list	refused|127	-
+theme|font|list|zz|a b	refused|127	-
+theme|font|listq	refused|127	-
+theme|font|list|--help	shown	-
+theme|font|list|--|--help	refused|127	-
+theme|font|install	entry|theme|font|install	theme
+theme|font|install|zz|a b	entry|theme|font|install|zz|a b	theme
+theme|font|installq	refused|127	-
+theme|font|install|--help	shown	-
+theme|font|install|--|--help	entry|theme|font|install|--|--help	theme
+tool|list	entry|tool|list	-
+tool|list|zz|a b	entry|tool|list|zz|a b	-
+tool|listq	entry|tool|listq	-
+tool|list|--help	shown	-
+tool|list|--|--help	entry|tool|list|--|--help	-
+tool|install	entry|tool|install	tool
+tool|install|zz|a b	entry|tool|install|zz|a b	tool
+tool|installq	entry|tool|installq	-
+tool|install|--help	shown	-
+tool|install|--|--help	entry|tool|install|--|--help	tool
+tool|update	entry|tool|update	tool
+tool|update|zz|a b	entry|tool|update|zz|a b	tool
+tool|updateq	entry|tool|updateq	-
+tool|update|--help	shown	-
+tool|update|--|--help	entry|tool|update|--|--help	tool
+tool|remove	entry|tool|remove	tool
+tool|remove|zz|a b	entry|tool|remove|zz|a b	tool
+tool|removeq	entry|tool|removeq	-
+tool|remove|--help	shown	-
+tool|remove|--|--help	entry|tool|remove|--|--help	tool
+tool|set	entry|tool|set	tool
+tool|set|zz|a b	entry|tool|set|zz|a b	tool
+tool|setq	entry|tool|setq	-
+tool|set|--help	shown	-
+tool|set|--|--help	entry|tool|set|--|--help	tool
+tool|export	entry|tool|export	-
+tool|export|zz|a b	entry|tool|export|zz|a b	-
+tool|exportq	entry|tool|exportq	-
+tool|export|--help	shown	-
+tool|export|--|--help	entry|tool|export|--|--help	-
+tool|new	entry|tool|new	tool
+tool|new|zz|a b	entry|tool|new|zz|a b	tool
+tool|newq	entry|tool|newq	-
+tool|new|--help	shown	-
+tool|new|--|--help	entry|tool|new|--|--help	tool
+top|measure	refused|127	-
+top|measure|zz|a b	refused|127	-
+top|measureq	entry|top|measureq	-
+top|measure|--help	shown	-
+top|measure|--|--help	refused|127	-
+top|report|show	refused|127	-
+top|report|show|zz|a b	refused|127	-
+top|report|showq	refused|127	-
+top|report|show|--help	shown	-
+top|report|show|--|--help	refused|127	-
+ui|show	refused|127	-
+ui|show|zz|a b	refused|127	-
+ui|showq	refused|127	-
+ui|show|--help	shown	-
+ui|show|--|--help	refused|127	-
+ui|select	refused|127	-
+ui|select|zz|a b	refused|127	-
+ui|selectq	refused|127	-
+ui|select|--help	shown	-
+ui|select|--|--help	refused|127	-
+ui|run	refused|127	-
+ui|run|zz|a b	refused|127	-
+ui|runq	refused|127	-
+ui|run|--help	shown	-
+ui|run|--|--help	refused|127	-
+ui|table|show	refused|127	-
+ui|table|show|zz|a b	refused|127	-
+ui|table|showq	refused|127	-
+ui|table|show|--help	shown	-
+ui|table|show|--|--help	refused|127	-
+ai|install|--interactive	entry|ai|install|--interactive	-
+ai|install|--interactive|zz	entry|ai|install|--interactive|zz	-
+cli|list|--available	entry|cli|list|--available	-
+cli|list|--available|zz	entry|cli|list|--available|zz	-
+help|--manual	module|manual	-
+help|--manual|zz	module|manual|zz	-
+help|--readme	module|meta|docs	-
+help|--readme|zz	module|meta|docs|zz	-
+help|tour	module|meta|learn	-
+help|tour|zz	module|meta|learn|zz	-
+config|apply|--sandbox	entry|config|apply|--sandbox	-
+config|apply|--sandbox|zz	entry|config|apply|--sandbox|zz	-
+doctor|perf|--profile	entry|doctor|perf|--profile	-
+doctor|perf|--profile|zz	entry|doctor|perf|--profile|zz	-
+doctor|perf|--ready	entry|doctor|perf|--ready	-
+doctor|perf|--ready|zz	entry|doctor|perf|--ready|zz	-
+doctor|perf|--ready|--pty	entry|doctor|perf|--ready|--pty	-
+doctor|perf|--ready|--pty|zz	entry|doctor|perf|--ready|--pty|zz	-
+shell|update|--prewarm	entry|shell|update|--prewarm	-
+shell|update|--prewarm|zz	entry|shell|update|--prewarm|zz	-
+system|clean|--logs	entry|system|clean|--logs	-
+system|clean|--logs|zz	entry|system|clean|--logs|zz	-
+tool|list|--nix	entry|tool|list|--nix	-
+tool|list|--nix|zz	entry|tool|list|--nix|zz	-
+tool|list|--packages	entry|tool|list|--packages	-
+tool|list|--packages|zz	entry|tool|list|--packages|zz	-
+tool|list|--locked	entry|tool|list|--locked	-
+tool|list|--locked|zz	entry|tool|list|--locked|zz	-
+mode	refused|127	-
+mode|zz	refused|127	-
+agents	refused|127	-
+agents|zz	refused|127	-
+ai-setup	refused|127	-
+ai-setup|zz	refused|127	-
+ai-query	refused|127	-
+ai-query|zz	refused|127	-
+patterns	refused|127	-
+patterns|zz	refused|127	-
+cl	refused|127	-
+cl|zz	refused|127	-
+claude	refused|127	-
+claude|zz	refused|127	-
+codex	refused|127	-
+codex|zz	refused|127	-
+copilot	refused|127	-
+copilot|zz	refused|127	-
+kimi	refused|127	-
+kimi|zz	refused|127	-
+agy	refused|127	-
+agy|zz	refused|127	-
+goose	refused|127	-
+goose|zz	refused|127	-
+ollama	refused|127	-
+ollama|zz	refused|127	-
+opencode	refused|127	-
+opencode|zz	refused|127	-
+aider	refused|127	-
+aider|zz	refused|127	-
+autohand	refused|127	-
+autohand|zz	refused|127	-
+qwen	refused|127	-
+qwen|zz	refused|127	-
+attestation	refused|127	-
+attestation|zz	refused|127	-
+completion	refused|127	-
+completion|zz	refused|127	-
+registry	refused|127	-
+registry|zz	refused|127	-
+search	refused|127	-
+search|zz	refused|127	-
+manual	refused|127	-
+manual|zz	refused|127	-
+docs	refused|127	-
+docs|zz	refused|127	-
+learn	refused|127	-
+learn|zz	refused|127	-
+apply	entry|config|apply	config
+apply|zz	entry|config|apply|zz	config
+sync	entry|config|sync	config
+sync|zz	entry|config|sync|zz	config
+diff	entry|config|diff	-
+diff|zz	entry|config|diff|zz	-
+status	entry|config|status	-
+status|zz	entry|config|status|zz	-
+edit	entry|config|edit	-
+edit|zz	entry|config|edit|zz	-
+add	refused|127	-
+add|zz	refused|127	-
+commit	refused|127	-
+commit|zz	refused|127	-
+uninstall	refused|127	-
+uninstall|zz	refused|127	-
+init	refused|127	-
+init|zz	refused|127	-
+setup	refused|127	-
+setup|zz	refused|127	-
+profile	refused|127	-
+profile|zz	refused|127	-
+sandbox	refused|127	-
+sandbox|zz	refused|127	-
+bundle	refused|127	-
+bundle|zz	refused|127	-
+lint	refused|127	-
+lint|zz	refused|127	-
+health	refused|127	-
+health|zz	refused|127	-
+health-check	refused|127	-
+health-check|zz	refused|127	-
+scorecard	refused|127	-
+scorecard|zz	refused|127	-
+score	refused|127	-
+score|zz	refused|127	-
+snapshot	refused|127	-
+snapshot|zz	refused|127	-
+perf	refused|127	-
+perf|zz	refused|127	-
+benchmark	refused|127	-
+benchmark|zz	refused|127	-
+load-bench	refused|127	-
+load-bench|zz	refused|127	-
+load-bench-pty	refused|127	-
+load-bench-pty|zz	refused|127	-
+rollback	refused|127	-
+rollback|zz	refused|127	-
+heal	refused|127	-
+heal|zz	refused|127	-
+drift	refused|127	-
+drift|zz	refused|127	-
+conflicts	refused|127	-
+conflicts|zz	refused|127	-
+restore	refused|127	-
+restore|zz	refused|127	-
+metrics	refused|127	-
+metrics|zz	refused|127	-
+backup	refused|127	-
+backup|zz	refused|127	-
+chaos	refused|127	-
+chaos|zz	refused|127	-
+smoke-test	refused|127	-
+smoke-test|zz	refused|127	-
+keys	refused|127	-
+keys|zz	refused|127	-
+teleport	refused|127	-
+teleport|zz	refused|127	-
+secrets-init	refused|127	-
+secrets-init|zz	refused|127	-
+secrets	refused|127	-
+secrets|zz	refused|127	-
+secrets-create	refused|127	-
+secrets-create|zz	refused|127	-
+ssh-key	refused|127	-
+ssh-key|zz	refused|127	-
+ssh-cert	refused|127	-
+ssh-cert|zz	refused|127	-
+secret-audit	refused|127	-
+secret-audit|zz	refused|127	-
+policy	refused|127	-
+policy|zz	refused|127	-
+encrypt-check	refused|127	-
+encrypt-check|zz	refused|127	-
+firewall	refused|127	-
+firewall|zz	refused|127	-
+telemetry	refused|127	-
+telemetry|zz	refused|127	-
+dns-doh	refused|127	-
+dns-doh|zz	refused|127	-
+lock-screen	refused|127	-
+lock-screen|zz	refused|127	-
+usb-safety	refused|127	-
+usb-safety|zz	refused|127	-
+security-score	refused|127	-
+security-score|zz	refused|127	-
+cd	entry|config|path|show	-
+cd|zz	refused|127	-
+history	refused|127	-
+history|zz	refused|127	-
+aliases	refused|127	-
+aliases|zz	refused|127	-
+alias-check	refused|127	-
+alias-check|zz	refused|127	-
+cache-refresh	refused|127	-
+cache-refresh|zz	refused|127	-
+prewarm	refused|127	-
+prewarm|zz	refused|127	-
+clean-cache	refused|127	-
+clean-cache|zz	refused|127	-
+update	entry|system|update	system
+update|zz	entry|system|update|zz	system
+upgrade	refused|127	-
+upgrade|zz	refused|127	-
+tune	refused|127	-
+tune|zz	refused|127	-
+log-rotate	refused|127	-
+log-rotate|zz	refused|127	-
+wallpaper	refused|127	-
+wallpaper|zz	refused|127	-
+fonts	refused|127	-
+fonts|zz	refused|127	-
+env	refused|127	-
+env|zz	refused|127	-
+tools	refused|127	-
+tools|zz	refused|127	-
+packages	refused|127	-
+packages|zz	refused|127	-
+locks	refused|127	-
+locks|zz	refused|127	-
+new	refused|127	-
+new|zz	refused|127	-
+intelligence	refused|127	-
+intelligence|zz	refused|127	-
+help	shown	-
+help|zz	refused|64	-
+--help	shown	-
+--help|zz	refused|64	-
+-h	shown	-
+-h|zz	refused|64	-
+--version	shown	-
+--version|zz	shown	-
+-V	shown	-
+-V|zz	shown	-
+version	shown	-
+version|zz	shown	-
+help|agent	shown	-
+help|agent|zz	shown	-
+-v|agent	entry|agent	-
+agent|-h|x	shown	-
+agent|--foo	entry|agent|--foo	-
+agent|	entry|agent|	-
+help|ai	shown	-
+help|ai|zz	shown	-
+-v|ai	entry|ai	-
+ai|-h|x	shown	-
+ai|--foo	entry|ai|--foo	-
+ai|	entry|ai|	-
+help|attest	shown	-
+help|attest|zz	shown	-
+-v|attest	entry|attest	-
+attest|-h|x	shown	-
+attest|--foo	entry|attest|--foo	-
+attest|	entry|attest|	-
+help|cli	shown	-
+help|cli|zz	refused|127	-
+-v|cli	entry|cli|list	-
+cli|-h|x	refused|127	-
+cli|--foo	entry|cli|list|--foo	-
+cli|	entry|cli|list|	-
+help|config	shown	-
+help|config|zz	refused|127	-
+-v|config	entry|config|status	-
+config|-h|x	refused|127	-
+config|--foo	entry|config|status|--foo	-
+config|	entry|config|status|	-
+help|doctor	shown	-
+help|doctor|zz	refused|127	-
+-v|doctor	entry|doctor	-
+doctor|-h|x	refused|127	-
+doctor|--foo	entry|doctor|--foo	-
+doctor|	entry|doctor|	-
+help|fleet	shown	-
+help|fleet|zz	refused|127	-
+-v|fleet	entry|fleet	-
+fleet|-h|x	refused|127	-
+fleet|--foo	entry|fleet|--foo	-
+fleet|	entry|fleet|	-
+help|mcp	shown	-
+help|mcp|zz	shown	-
+-v|mcp	entry|mcp	-
+mcp|-h|x	shown	-
+mcp|--foo	entry|mcp|--foo	-
+mcp|	entry|mcp|	-
+help|secret	shown	-
+help|secret|zz	refused|127	-
+-v|secret	shown	-
+secret|-h|x	refused|127	-
+secret|--foo	shown	-
+secret|	shown	-
+help|security	shown	-
+help|security|zz	refused|127	-
+-v|security	shown	-
+security|-h|x	refused|127	-
+security|--foo	shown	-
+security|	shown	-
+help|session	shown	-
+help|session|zz	refused|127	-
+-v|session	entry|session|select	-
+session|-h|x	refused|127	-
+session|--foo	entry|session|select|--foo	-
+session|	entry|session|select|	-
+help|shell	shown	-
+help|shell|zz	refused|127	-
+-v|shell	shown	-
+shell|-h|x	refused|127	-
+shell|--foo	shown	-
+shell|	shown	-
+help|system	shown	-
+help|system|zz	refused|127	-
+-v|system	entry|system	-
+system|-h|x	refused|127	-
+system|--foo	entry|system|--foo	-
+system|	entry|system|	-
+help|theme	shown	-
+help|theme|zz	refused|127	-
+-v|theme	entry|theme	-
+theme|-h|x	refused|127	-
+theme|--foo	entry|theme|--foo	-
+theme|	entry|theme|	-
+help|tool	shown	-
+help|tool|zz	refused|127	-
+-v|tool	entry|tool	-
+tool|-h|x	refused|127	-
+tool|--foo	entry|tool|--foo	-
+tool|	entry|tool|	-
+help|top	shown	-
+help|top|zz	shown	-
+-v|top	entry|top	-
+top|-h|x	shown	-
+top|--foo	entry|top|--foo	-
+top|	entry|top|	-
+help|ui	shown	-
+help|ui|zz	refused|127	-
+-v|ui	shown	-
+ui|-h|x	refused|127	-
+ui|--foo	shown	-
+ui|	shown	-
+help|mode	shown	-
+help|mode|zz	shown	-
+-v|mode	refused|127	-
+mode|-h|x	refused|127	-
+mode|--foo	refused|127	-
+mode|	refused|127	-
+help|agents	shown	-
+help|agents|zz	shown	-
+-v|agents	refused|127	-
+agents|-h|x	refused|127	-
+agents|--foo	refused|127	-
+agents|	refused|127	-
+help|ai-setup	shown	-
+help|ai-setup|zz	shown	-
+-v|ai-setup	refused|127	-
+ai-setup|-h|x	refused|127	-
+ai-setup|--foo	refused|127	-
+ai-setup|	refused|127	-
+help|ai-query	shown	-
+help|ai-query|zz	shown	-
+-v|ai-query	refused|127	-
+ai-query|-h|x	refused|127	-
+ai-query|--foo	refused|127	-
+ai-query|	refused|127	-
+help|patterns	shown	-
+help|patterns|zz	shown	-
+-v|patterns	refused|127	-
+patterns|-h|x	refused|127	-
+patterns|--foo	refused|127	-
+patterns|	refused|127	-
+help|cl	shown	-
+help|cl|zz	shown	-
+-v|cl	refused|127	-
+cl|-h|x	refused|127	-
+cl|--foo	refused|127	-
+cl|	refused|127	-
+help|claude	shown	-
+help|claude|zz	shown	-
+-v|claude	refused|127	-
+claude|-h|x	refused|127	-
+claude|--foo	refused|127	-
+claude|	refused|127	-
+help|codex	shown	-
+help|codex|zz	shown	-
+-v|codex	refused|127	-
+codex|-h|x	refused|127	-
+codex|--foo	refused|127	-
+codex|	refused|127	-
+help|copilot	shown	-
+help|copilot|zz	shown	-
+-v|copilot	refused|127	-
+copilot|-h|x	refused|127	-
+copilot|--foo	refused|127	-
+copilot|	refused|127	-
+help|kimi	shown	-
+help|kimi|zz	shown	-
+-v|kimi	refused|127	-
+kimi|-h|x	refused|127	-
+kimi|--foo	refused|127	-
+kimi|	refused|127	-
+help|agy	shown	-
+help|agy|zz	shown	-
+-v|agy	refused|127	-
+agy|-h|x	refused|127	-
+agy|--foo	refused|127	-
+agy|	refused|127	-
+help|goose	shown	-
+help|goose|zz	shown	-
+-v|goose	refused|127	-
+goose|-h|x	refused|127	-
+goose|--foo	refused|127	-
+goose|	refused|127	-
+help|ollama	shown	-
+help|ollama|zz	shown	-
+-v|ollama	refused|127	-
+ollama|-h|x	refused|127	-
+ollama|--foo	refused|127	-
+ollama|	refused|127	-
+help|opencode	shown	-
+help|opencode|zz	shown	-
+-v|opencode	refused|127	-
+opencode|-h|x	refused|127	-
+opencode|--foo	refused|127	-
+opencode|	refused|127	-
+help|aider	shown	-
+help|aider|zz	shown	-
+-v|aider	refused|127	-
+aider|-h|x	refused|127	-
+aider|--foo	refused|127	-
+aider|	refused|127	-
+help|autohand	shown	-
+help|autohand|zz	shown	-
+-v|autohand	refused|127	-
+autohand|-h|x	refused|127	-
+autohand|--foo	refused|127	-
+autohand|	refused|127	-
+help|qwen	shown	-
+help|qwen|zz	shown	-
+-v|qwen	refused|127	-
+qwen|-h|x	refused|127	-
+qwen|--foo	refused|127	-
+qwen|	refused|127	-
+help|attestation	shown	-
+help|attestation|zz	shown	-
+-v|attestation	refused|127	-
+attestation|-h|x	refused|127	-
+attestation|--foo	refused|127	-
+attestation|	refused|127	-
+help|completion	shown	-
+help|completion|zz	shown	-
+-v|completion	refused|127	-
+completion|-h|x	refused|127	-
+completion|--foo	refused|127	-
+completion|	refused|127	-
+help|registry	shown	-
+help|registry|zz	shown	-
+-v|registry	refused|127	-
+registry|-h|x	refused|127	-
+registry|--foo	refused|127	-
+registry|	refused|127	-
+help|search	shown	-
+help|search|zz	shown	-
+-v|search	refused|127	-
+search|-h|x	refused|127	-
+search|--foo	refused|127	-
+search|	refused|127	-
+help|manual	shown	-
+help|manual|zz	shown	-
+-v|manual	refused|127	-
+manual|-h|x	refused|127	-
+manual|--foo	refused|127	-
+manual|	refused|127	-
+help|docs	shown	-
+help|docs|zz	shown	-
+-v|docs	refused|127	-
+docs|-h|x	refused|127	-
+docs|--foo	refused|127	-
+docs|	refused|127	-
+help|learn	shown	-
+help|learn|zz	shown	-
+-v|learn	refused|127	-
+learn|-h|x	refused|127	-
+learn|--foo	refused|127	-
+learn|	refused|127	-
+help|apply	shown	-
+help|apply|zz	shown	-
+-v|apply	entry|config|apply	config
+apply|-h|x	shown	-
+apply|--foo	entry|config|apply|--foo	config
+apply|	entry|config|apply|	config
+help|sync	shown	-
+help|sync|zz	shown	-
+-v|sync	entry|config|sync	config
+sync|-h|x	shown	-
+sync|--foo	entry|config|sync|--foo	config
+sync|	entry|config|sync|	config
+help|diff	shown	-
+help|diff|zz	shown	-
+-v|diff	entry|config|diff	-
+diff|-h|x	shown	-
+diff|--foo	entry|config|diff|--foo	-
+diff|	entry|config|diff|	-
+help|status	shown	-
+help|status|zz	shown	-
+-v|status	entry|config|status	-
+status|-h|x	shown	-
+status|--foo	entry|config|status|--foo	-
+status|	entry|config|status|	-
+help|edit	shown	-
+help|edit|zz	shown	-
+-v|edit	entry|config|edit	-
+edit|-h|x	shown	-
+edit|--foo	entry|config|edit|--foo	-
+edit|	entry|config|edit|	-
+help|add	shown	-
+help|add|zz	shown	-
+-v|add	refused|127	-
+add|-h|x	refused|127	-
+add|--foo	refused|127	-
+add|	refused|127	-
+help|commit	shown	-
+help|commit|zz	shown	-
+-v|commit	refused|127	-
+commit|-h|x	refused|127	-
+commit|--foo	refused|127	-
+commit|	refused|127	-
+help|uninstall	shown	-
+help|uninstall|zz	shown	-
+-v|uninstall	refused|127	-
+uninstall|-h|x	refused|127	-
+uninstall|--foo	refused|127	-
+uninstall|	refused|127	-
+help|init	shown	-
+help|init|zz	shown	-
+-v|init	refused|127	-
+init|-h|x	refused|127	-
+init|--foo	refused|127	-
+init|	refused|127	-
+help|setup	shown	-
+help|setup|zz	shown	-
+-v|setup	refused|127	-
+setup|-h|x	refused|127	-
+setup|--foo	refused|127	-
+setup|	refused|127	-
+help|profile	shown	-
+help|profile|zz	shown	-
+-v|profile	refused|127	-
+profile|-h|x	refused|127	-
+profile|--foo	refused|127	-
+profile|	refused|127	-
+help|sandbox	shown	-
+help|sandbox|zz	shown	-
+-v|sandbox	refused|127	-
+sandbox|-h|x	refused|127	-
+sandbox|--foo	refused|127	-
+sandbox|	refused|127	-
+help|bundle	shown	-
+help|bundle|zz	shown	-
+-v|bundle	refused|127	-
+bundle|-h|x	refused|127	-
+bundle|--foo	refused|127	-
+bundle|	refused|127	-
+help|lint	shown	-
+help|lint|zz	shown	-
+-v|lint	refused|127	-
+lint|-h|x	refused|127	-
+lint|--foo	refused|127	-
+lint|	refused|127	-
+help|health	shown	-
+help|health|zz	shown	-
+-v|health	refused|127	-
+health|-h|x	refused|127	-
+health|--foo	refused|127	-
+health|	refused|127	-
+help|health-check	shown	-
+help|health-check|zz	shown	-
+-v|health-check	refused|127	-
+health-check|-h|x	refused|127	-
+health-check|--foo	refused|127	-
+health-check|	refused|127	-
+help|scorecard	shown	-
+help|scorecard|zz	shown	-
+-v|scorecard	refused|127	-
+scorecard|-h|x	refused|127	-
+scorecard|--foo	refused|127	-
+scorecard|	refused|127	-
+help|score	shown	-
+help|score|zz	shown	-
+-v|score	refused|127	-
+score|-h|x	refused|127	-
+score|--foo	refused|127	-
+score|	refused|127	-
+help|snapshot	shown	-
+help|snapshot|zz	shown	-
+-v|snapshot	refused|127	-
+snapshot|-h|x	refused|127	-
+snapshot|--foo	refused|127	-
+snapshot|	refused|127	-
+help|perf	shown	-
+help|perf|zz	shown	-
+-v|perf	refused|127	-
+perf|-h|x	refused|127	-
+perf|--foo	refused|127	-
+perf|	refused|127	-
+help|benchmark	shown	-
+help|benchmark|zz	shown	-
+-v|benchmark	refused|127	-
+benchmark|-h|x	refused|127	-
+benchmark|--foo	refused|127	-
+benchmark|	refused|127	-
+help|load-bench	shown	-
+help|load-bench|zz	shown	-
+-v|load-bench	refused|127	-
+load-bench|-h|x	refused|127	-
+load-bench|--foo	refused|127	-
+load-bench|	refused|127	-
+help|load-bench-pty	shown	-
+help|load-bench-pty|zz	shown	-
+-v|load-bench-pty	refused|127	-
+load-bench-pty|-h|x	refused|127	-
+load-bench-pty|--foo	refused|127	-
+load-bench-pty|	refused|127	-
+help|rollback	shown	-
+help|rollback|zz	shown	-
+-v|rollback	refused|127	-
+rollback|-h|x	refused|127	-
+rollback|--foo	refused|127	-
+rollback|	refused|127	-
+help|heal	shown	-
+help|heal|zz	shown	-
+-v|heal	refused|127	-
+heal|-h|x	refused|127	-
+heal|--foo	refused|127	-
+heal|	refused|127	-
+help|drift	shown	-
+help|drift|zz	shown	-
+-v|drift	refused|127	-
+drift|-h|x	refused|127	-
+drift|--foo	refused|127	-
+drift|	refused|127	-
+help|conflicts	shown	-
+help|conflicts|zz	shown	-
+-v|conflicts	refused|127	-
+conflicts|-h|x	refused|127	-
+conflicts|--foo	refused|127	-
+conflicts|	refused|127	-
+help|restore	shown	-
+help|restore|zz	shown	-
+-v|restore	refused|127	-
+restore|-h|x	refused|127	-
+restore|--foo	refused|127	-
+restore|	refused|127	-
+help|metrics	shown	-
+help|metrics|zz	shown	-
+-v|metrics	refused|127	-
+metrics|-h|x	refused|127	-
+metrics|--foo	refused|127	-
+metrics|	refused|127	-
+help|backup	shown	-
+help|backup|zz	shown	-
+-v|backup	refused|127	-
+backup|-h|x	refused|127	-
+backup|--foo	refused|127	-
+backup|	refused|127	-
+help|chaos	shown	-
+help|chaos|zz	shown	-
+-v|chaos	refused|127	-
+chaos|-h|x	refused|127	-
+chaos|--foo	refused|127	-
+chaos|	refused|127	-
+help|smoke-test	shown	-
+help|smoke-test|zz	shown	-
+-v|smoke-test	refused|127	-
+smoke-test|-h|x	refused|127	-
+smoke-test|--foo	refused|127	-
+smoke-test|	refused|127	-
+help|keys	shown	-
+help|keys|zz	shown	-
+-v|keys	refused|127	-
+keys|-h|x	refused|127	-
+keys|--foo	refused|127	-
+keys|	refused|127	-
+help|teleport	shown	-
+help|teleport|zz	shown	-
+-v|teleport	refused|127	-
+teleport|-h|x	refused|127	-
+teleport|--foo	refused|127	-
+teleport|	refused|127	-
+help|secrets-init	shown	-
+help|secrets-init|zz	shown	-
+-v|secrets-init	refused|127	-
+secrets-init|-h|x	refused|127	-
+secrets-init|--foo	refused|127	-
+secrets-init|	refused|127	-
+help|secrets	shown	-
+help|secrets|zz	shown	-
+-v|secrets	refused|127	-
+secrets|-h|x	refused|127	-
+secrets|--foo	refused|127	-
+secrets|	refused|127	-
+help|secrets-create	shown	-
+help|secrets-create|zz	shown	-
+-v|secrets-create	refused|127	-
+secrets-create|-h|x	refused|127	-
+secrets-create|--foo	refused|127	-
+secrets-create|	refused|127	-
+help|ssh-key	shown	-
+help|ssh-key|zz	shown	-
+-v|ssh-key	refused|127	-
+ssh-key|-h|x	refused|127	-
+ssh-key|--foo	refused|127	-
+ssh-key|	refused|127	-
+help|ssh-cert	shown	-
+help|ssh-cert|zz	shown	-
+-v|ssh-cert	refused|127	-
+ssh-cert|-h|x	refused|127	-
+ssh-cert|--foo	refused|127	-
+ssh-cert|	refused|127	-
+help|secret-audit	shown	-
+help|secret-audit|zz	shown	-
+-v|secret-audit	refused|127	-
+secret-audit|-h|x	refused|127	-
+secret-audit|--foo	refused|127	-
+secret-audit|	refused|127	-
+help|policy	shown	-
+help|policy|zz	shown	-
+-v|policy	refused|127	-
+policy|-h|x	refused|127	-
+policy|--foo	refused|127	-
+policy|	refused|127	-
+help|encrypt-check	shown	-
+help|encrypt-check|zz	shown	-
+-v|encrypt-check	refused|127	-
+encrypt-check|-h|x	refused|127	-
+encrypt-check|--foo	refused|127	-
+encrypt-check|	refused|127	-
+help|firewall	shown	-
+help|firewall|zz	shown	-
+-v|firewall	refused|127	-
+firewall|-h|x	refused|127	-
+firewall|--foo	refused|127	-
+firewall|	refused|127	-
+help|telemetry	shown	-
+help|telemetry|zz	shown	-
+-v|telemetry	refused|127	-
+telemetry|-h|x	refused|127	-
+telemetry|--foo	refused|127	-
+telemetry|	refused|127	-
+help|dns-doh	shown	-
+help|dns-doh|zz	shown	-
+-v|dns-doh	refused|127	-
+dns-doh|-h|x	refused|127	-
+dns-doh|--foo	refused|127	-
+dns-doh|	refused|127	-
+help|lock-screen	shown	-
+help|lock-screen|zz	shown	-
+-v|lock-screen	refused|127	-
+lock-screen|-h|x	refused|127	-
+lock-screen|--foo	refused|127	-
+lock-screen|	refused|127	-
+help|usb-safety	shown	-
+help|usb-safety|zz	shown	-
+-v|usb-safety	refused|127	-
+usb-safety|-h|x	refused|127	-
+usb-safety|--foo	refused|127	-
+usb-safety|	refused|127	-
+help|security-score	shown	-
+help|security-score|zz	shown	-
+-v|security-score	refused|127	-
+security-score|-h|x	refused|127	-
+security-score|--foo	refused|127	-
+security-score|	refused|127	-
+help|cd	shown	-
+help|cd|zz	shown	-
+-v|cd	entry|config|path|show	-
+cd|-h|x	refused|127	-
+cd|--foo	entry|config|path|show|--foo	-
+cd|	entry|config|path|show|	-
+help|history	shown	-
+help|history|zz	shown	-
+-v|history	refused|127	-
+history|-h|x	refused|127	-
+history|--foo	refused|127	-
+history|	refused|127	-
+help|aliases	shown	-
+help|aliases|zz	shown	-
+-v|aliases	refused|127	-
+aliases|-h|x	refused|127	-
+aliases|--foo	refused|127	-
+aliases|	refused|127	-
+help|alias-check	shown	-
+help|alias-check|zz	shown	-
+-v|alias-check	refused|127	-
+alias-check|-h|x	refused|127	-
+alias-check|--foo	refused|127	-
+alias-check|	refused|127	-
+help|cache-refresh	shown	-
+help|cache-refresh|zz	shown	-
+-v|cache-refresh	refused|127	-
+cache-refresh|-h|x	refused|127	-
+cache-refresh|--foo	refused|127	-
+cache-refresh|	refused|127	-
+help|prewarm	shown	-
+help|prewarm|zz	shown	-
+-v|prewarm	refused|127	-
+prewarm|-h|x	refused|127	-
+prewarm|--foo	refused|127	-
+prewarm|	refused|127	-
+help|clean-cache	shown	-
+help|clean-cache|zz	shown	-
+-v|clean-cache	refused|127	-
+clean-cache|-h|x	refused|127	-
+clean-cache|--foo	refused|127	-
+clean-cache|	refused|127	-
+help|update	shown	-
+help|update|zz	shown	-
+-v|update	entry|system|update	system
+update|-h|x	shown	-
+update|--foo	entry|system|update|--foo	system
+update|	entry|system|update|	system
+help|upgrade	shown	-
+help|upgrade|zz	shown	-
+-v|upgrade	refused|127	-
+upgrade|-h|x	refused|127	-
+upgrade|--foo	refused|127	-
+upgrade|	refused|127	-
+help|tune	shown	-
+help|tune|zz	shown	-
+-v|tune	refused|127	-
+tune|-h|x	refused|127	-
+tune|--foo	refused|127	-
+tune|	refused|127	-
+help|log-rotate	shown	-
+help|log-rotate|zz	shown	-
+-v|log-rotate	refused|127	-
+log-rotate|-h|x	refused|127	-
+log-rotate|--foo	refused|127	-
+log-rotate|	refused|127	-
+help|wallpaper	shown	-
+help|wallpaper|zz	shown	-
+-v|wallpaper	refused|127	-
+wallpaper|-h|x	refused|127	-
+wallpaper|--foo	refused|127	-
+wallpaper|	refused|127	-
+help|fonts	shown	-
+help|fonts|zz	shown	-
+-v|fonts	refused|127	-
+fonts|-h|x	refused|127	-
+fonts|--foo	refused|127	-
+fonts|	refused|127	-
+help|env	shown	-
+help|env|zz	shown	-
+-v|env	refused|127	-
+env|-h|x	refused|127	-
+env|--foo	refused|127	-
+env|	refused|127	-
+help|tools	shown	-
+help|tools|zz	shown	-
+-v|tools	refused|127	-
+tools|-h|x	refused|127	-
+tools|--foo	refused|127	-
+tools|	refused|127	-
+help|packages	shown	-
+help|packages|zz	shown	-
+-v|packages	refused|127	-
+packages|-h|x	refused|127	-
+packages|--foo	refused|127	-
+packages|	refused|127	-
+help|locks	shown	-
+help|locks|zz	shown	-
+-v|locks	refused|127	-
+locks|-h|x	refused|127	-
+locks|--foo	refused|127	-
+locks|	refused|127	-
+help|new	shown	-
+help|new|zz	shown	-
+-v|new	refused|127	-
+new|-h|x	refused|127	-
+new|--foo	refused|127	-
+new|	refused|127	-
+help|intelligence	shown	-
+help|intelligence|zz	shown	-
+-v|intelligence	refused|127	-
+intelligence|-h|x	refused|127	-
+intelligence|--foo	refused|127	-
+intelligence|	refused|127	-
+help|help	shown	-
+help|help|zz	shown	-
+-v|help	shown	-
+help|-h|x	refused|64	-
+help|--foo	refused|64	-
+help|	shown	-
+help|--help	refused|64	-
+help|--help|zz	refused|64	-
+-v|--help	shown	-
+--help|-h|x	refused|64	-
+--help|--foo	refused|64	-
+--help|	shown	-
+help|-h	refused|64	-
+help|-h|zz	refused|64	-
+-v|-h	shown	-
+-h|-h|x	refused|64	-
+-h|--foo	refused|64	-
+-h|	shown	-
+help|--version	shown	-
+help|--version|zz	shown	-
+-v|--version	shown	-
+--version|-h|x	shown	-
+--version|--foo	shown	-
+--version|	shown	-
+help|-V	shown	-
+help|-V|zz	shown	-
+-v|-V	shown	-
+-V|-h|x	shown	-
+-V|--foo	shown	-
+-V|	shown	-
+help|version	shown	-
+help|version|zz	shown	-
+-v|version	shown	-
+version|-h|x	shown	-
+version|--foo	shown	-
+version|	shown	-
+	shown	-
+	shown	-
+|theme	shown	-
+-v	shown	-
+-V|x	shown	-
+--version|--help	shown	-
+--foo	refused|127	-
+-x|theme	refused|127	-
+@theme	refused|127	-
+@theme|set	refused|127	-
+Theme	refused|127	-
+theme 	refused|127	-
+user-word	user|user-word	-
+user-word|a|--b	user|user-word|a|--b	-
+../x	refused|127	-
+help|all	shown	-
+help|--all	shown	-
+help|--json	shown	-
+help|palette	shown	-
+help|PALETTE	shown	-
+help|nosuchword	refused|64	-
+help|theme|wallpaper|set	shown	-
+theme|wallpaper|set|x|--help	shown	-
+theme|wallpaper|zz|--help	refused|127	-
+theme|--help|zz	refused|127	-
+sync|zz|--help	shown	-
+help||x	shown	-

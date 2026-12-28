@@ -18,7 +18,7 @@ FUZZTIME ?=
         lint lint-shell lint-shell-all lint-docs lint-pins lint-copyright \
         lint-workflows lint-links lint-reuse lint-spdx \
         docs docs-serve manual-site manual-site-serve man completions generate check-drift verify-versions \
-        audit-palettes sbom bench fuzz coverage clean check
+        audit-palettes sbom bench fuzz coverage proofs proof-check clean check
 
 help: ## Show this help
 	@awk 'BEGIN{FS=":.*## "} /^[a-zA-Z_-]+:.*## /{printf "  %-18s %s\n", $$1, $$2}' $(MAKEFILE_LIST)
@@ -160,6 +160,16 @@ fuzz: ## Replay seed + regression corpus; set FUZZTIME=30s to also mutate
 	    go test -run TestNothing -fuzz="^$$h\$$" -fuzztime=$(FUZZTIME) ./... || exit 1; \
 	  done; \
 	fi
+
+# ── Proofs ─────────────────────────────────────────────────────────────
+proof-check: ## Check that the proofs' data is what the code reads (no Lean needed)
+	python3 ./tools/ci/gen_proof_table.py --check
+
+# Needs elan, which installs the Lean version in proofs/lean-toolchain.
+proofs: proof-check ## Build the Lean proofs and check the committed vectors
+	cd proofs && lake build && ./.lake/build/bin/vectors
+	git diff --exit-code -- proofs/vectors
+	test -z "$$(git ls-files --others --exclude-standard -- proofs/vectors)"
 
 # ── Housekeeping ───────────────────────────────────────────────────────
 clean: ## Remove build products

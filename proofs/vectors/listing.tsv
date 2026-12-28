@@ -1,0 +1,217 @@
+help	agent status
+help	agent check
+help	agent run
+help	agent mode list
+help	agent mode show
+help	agent mode set
+help	agent context show
+help	agent card show
+help	agent log show
+help	agent checkpoint list
+help	agent checkpoint save
+help	agent policy show
+help	agent delegate list
+help	agent delegate run
+help	agent context check
+help	agent context apply
+help	agent mode run
+help	agent card check
+help	ai list
+help	ai install
+help	ai update
+help	ai start
+help	ai run
+help	ai gateway serve
+help	ai login
+help	ai check
+help	ai ask
+help	ai pattern list
+help	ai cost show
+help	ai gateway show
+help	ai gateway export
+help	ai inventory show
+help	ai pattern show
+help	ai pattern edit
+help	ai policy show
+help	ai policy check
+help	ai pattern export
+help	ai send
+help	ai wait
+help	attest show
+help	attest export
+help	attest verify
+help	cli list
+help	cli show
+help	cli install
+help	cli new
+help	cli completion show
+help	cli registry show
+help	cli registry set
+help	cli hook status
+help	cli hook run
+help	cli hook check
+help	cli hook install
+help	cli hook remove
+help	config status
+help	config diff
+help	config apply
+help	config sync
+help	config update
+help	config edit
+help	config add
+help	config save
+help	config init
+help	config check
+help	config export
+help	config uninstall
+help	config path show
+help	config profile show
+help	config profile set
+help	config import
+help	doctor status
+help	doctor check
+help	doctor fix
+help	doctor backup
+help	doctor restore
+help	doctor rollback
+help	doctor score show
+help	doctor snapshot new
+help	doctor perf show
+help	doctor perf measure
+help	doctor drift show
+help	doctor conflict list
+help	doctor metric list
+help	fleet status
+help	fleet apply
+help	fleet push
+help	fleet drift show
+help	fleet namespace list
+help	fleet log show
+help	fleet policy show
+help	fleet policy set
+help	fleet posture show
+help	fleet posture export
+help	fleet posture verify
+help	mcp list
+help	mcp check
+help	mcp serve
+help	secret init
+help	secret edit
+help	secret new
+help	secret list
+help	secret show
+help	secret set
+help	secret export
+help	secret check
+help	secret key new
+help	secret cert list
+help	secret cert new
+help	secret provider show
+help	secret cert remove
+help	security policy show
+help	security disk show
+help	security score show
+help	security firewall apply
+help	security telemetry apply
+help	security dns apply
+help	security lock apply
+help	security usb apply
+help	session select
+help	session list
+help	session new
+help	session open
+help	session stop
+help	shell update
+help	shell clean
+help	shell history list
+help	shell alias list
+help	shell alias check
+help	shell alias show
+help	shell alias status
+help	shell alias export
+help	system status
+help	system update
+help	system clean
+help	system schedule list
+help	system schedule set
+help	system schedule run
+help	system settings apply
+help	system icloud status
+help	system icloud apply
+help	theme show
+help	theme list
+help	theme set
+help	theme wallpaper set
+help	theme font install
+help	tool list
+help	tool install
+help	tool update
+help	tool remove
+help	tool set
+help	tool export
+help	tool new
+planned	29
+offer		agent ai attest cli config doctor fleet mcp secret security session shell system theme tool top ui apply sync diff status edit cd update help version
+offer	help	
+offer	theme wallpaper set	
+offer	agent	mode context card log checkpoint policy delegate status check run
+offer	ai	pattern cost gateway inventory policy list install update start run login check ask send wait
+offer	attest	show export verify
+offer	cli	completion registry hook list show install new
+offer	config	path profile status diff apply sync update edit add save init check export uninstall import
+offer	doctor	score snapshot perf drift conflict metric status check fix backup restore rollback
+offer	fleet	drift namespace log policy posture status apply push
+offer	mcp	list check serve
+offer	secret	key cert provider init edit new list show set export check
+offer	security	policy disk firewall telemetry dns lock usb score
+offer	session	select list new open stop
+offer	shell	history alias update clean
+offer	system	schedule settings icloud status update clean
+offer	theme	wallpaper font show list set
+offer	tool	list install update remove set export new
+offer	agent mode	list show set run
+offer	agent context	show check apply
+offer	agent card	show check
+offer	agent log	show
+offer	agent checkpoint	list save
+offer	agent policy	show
+offer	agent delegate	list run
+offer	ai pattern	list show edit export
+offer	ai cost	show
+offer	ai gateway	serve show export
+offer	ai inventory	show
+offer	ai policy	show check
+offer	cli completion	show
+offer	cli registry	show set
+offer	cli hook	status run check install remove
+offer	config path	show
+offer	config profile	show set
+offer	doctor score	show
+offer	doctor snapshot	new
+offer	doctor perf	show measure
+offer	doctor drift	show
+offer	doctor conflict	list
+offer	doctor metric	list
+offer	fleet drift	show
+offer	fleet namespace	list
+offer	fleet log	show
+offer	fleet policy	show set
+offer	fleet posture	show export verify
+offer	secret key	new
+offer	secret cert	list new remove
+offer	secret provider	show
+offer	security policy	show
+offer	security disk	show
+offer	security firewall	apply
+offer	security telemetry	apply
+offer	security dns	apply
+offer	security lock	apply
+offer	security usb	apply
+offer	security score	show
+offer	shell history	list
+offer	shell alias	list check show status export
+offer	system schedule	list set run
+offer	system settings	apply
+offer	system icloud	status apply
+offer	theme wallpaper	set
+offer	theme font	install
