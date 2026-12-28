@@ -5,6 +5,7 @@ package main
 import (
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -53,6 +54,16 @@ func onlySession(t *testing.T, got []AgentSession) AgentSession {
 	return got[0]
 }
 
+// checkSession compares a scanned session with want, whose Path and Last
+// are taken from the file.
+func checkSession(t *testing.T, step string, got, want AgentSession) {
+	t.Helper()
+	want.Path, want.Last = got.Path, got.Last
+	if got != want {
+		t.Fatalf("%s:\n got %+v\nwant %+v", step, got, want)
+	}
+}
+
 const (
 	claudePrompt  = `{"type":"user","cwd":"/work/proj","gitBranch":"main","message":{"role":"user","content":"fix the bug"}}`
 	claudeThink   = `{"type":"assistant","cwd":"/work/proj","gitBranch":"main","message":{"id":"m1","model":"claude-opus-5-5","stop_reason":null,"usage":{"input_tokens":10,"cache_creation_input_tokens":100,"cache_read_input_tokens":1000,"output_tokens":50},"content":[{"type":"thinking","thinking":"secret"}]}}`
@@ -68,26 +79,15 @@ func TestScanClaudeSessionFoldsMetadataAndTokens(t *testing.T) {
 	writeLines(t, filepath.Join(proj, "s1.jsonl"),
 		claudePrompt, claudeThink, claudeToolUse, claudeSide, claudeResult, claudeDone, claudeTitle, `{not json`)
 
-	s := onlySession(t, sc.Scan())
-	if s.Agent != "claude" || s.ID != "s1" || s.CWD != "/work/proj" || s.Branch != "main" {
-		t.Fatalf("identity: %+v", s)
-	}
-	if s.Model != "claude-opus-5-5" || s.Title != "Fix the parser bug" {
-		t.Fatalf("model/title: %+v", s)
-	}
-	if s.State != stateIdle || s.Tool != "" {
-		t.Fatalf("finished turn must be idle, got %q/%q", s.State, s.Tool)
-	}
-	// m1 is logged twice with the same usage and must count once; the sidechain is ignored.
-	if s.InTok != 10+100+5+20 || s.CacheTok != 1000+1110 || s.OutTok != 50+30 {
-		t.Fatalf("tokens in=%d cache=%d out=%d", s.InTok, s.CacheTok, s.OutTok)
-	}
-	if s.CtxTok != 5+20+1110 {
-		t.Fatalf("context = latest prompt size, got %d", s.CtxTok)
-	}
-	if s.Partial {
-		t.Fatal("whole file was read; totals are not partial")
-	}
+	// The turn is finished, so it is idle with no tool. m1 is logged twice
+	// with the same usage and must count once; the sidechain is ignored. The
+	// context is the latest prompt size. The whole file was read, so the
+	// totals are not partial.
+	checkSession(t, "finished turn", onlySession(t, sc.Scan()), AgentSession{
+		Agent: "claude", ID: "s1", CWD: "/work/proj", Branch: "main",
+		Model: "claude-opus-5-5", Title: "Fix the parser bug", State: stateIdle,
+		InTok: 10 + 100 + 5 + 20, CacheTok: 1000 + 1110, OutTok: 50 + 30, CtxTok: 5 + 20 + 1110,
+	})
 }
 
 func TestScanClaudeStateFollowsTheTurn(t *testing.T) {
@@ -126,33 +126,23 @@ func TestScanCodexSessionTailsAppendedLines(t *testing.T) {
 	sc, _, day := newTestScanner(t)
 	path := filepath.Join(day, "rollout-2026-10-18T09-00-00-cx-1.jsonl")
 	writeLines(t, path, codexMeta, codexTurn, codexStart, codexCall, codexTokens)
-
-	s := onlySession(t, sc.Scan())
-	if s.Agent != "codex" || s.ID != "cx-1" || s.CWD != "/work/rust" || s.Branch != "feat/x" || s.Model != "gpt-5.5-codex" {
-		t.Fatalf("identity: %+v", s)
+	want := AgentSession{
+		Agent: "codex", ID: "cx-1", CWD: "/work/rust", Branch: "feat/x", Model: "gpt-5.5-codex",
+		State: stateTool, Tool: "exec_command",
+		InTok: 1000, CacheTok: 4000, OutTok: 300, CtxTok: 1000, CtxWin: 10000,
 	}
-	if s.State != stateTool || s.Tool != "exec_command" {
-		t.Fatalf("pending call: %q/%q", s.State, s.Tool)
-	}
-	if s.InTok != 1000 || s.CacheTok != 4000 || s.OutTok != 300 || s.CtxTok != 1000 || s.CtxWin != 10000 {
-		t.Fatalf("tokens: %+v", s)
-	}
+	checkSession(t, "pending call", onlySession(t, sc.Scan()), want)
 	offset := sc.files[path].offset
 
+	// What earlier reads found persists while new lines change the state.
 	writeLines(t, path, codexOutput)
-	if s = onlySession(t, sc.Scan()); s.State != stateWorking || s.Tool != "" {
-		t.Fatalf("after call output: %q/%q", s.State, s.Tool)
-	}
+	want.State, want.Tool = stateWorking, ""
+	checkSession(t, "after call output", onlySession(t, sc.Scan()), want)
 	writeLines(t, path, codexDoneEvt)
-	s = onlySession(t, sc.Scan())
-	if s.State != stateIdle || s.Tool != "" {
-		t.Fatalf("after task_complete: %q/%q", s.State, s.Tool)
-	}
+	want.State = stateIdle
+	checkSession(t, "after task_complete", onlySession(t, sc.Scan()), want)
 	if got := sc.files[path].offset; got <= offset {
 		t.Fatalf("offset did not advance: %d -> %d", offset, got)
-	}
-	if s.ID != "cx-1" || s.Model != "gpt-5.5-codex" {
-		t.Fatal("state from earlier reads must persist across scans")
 	}
 }
 
@@ -202,18 +192,19 @@ func TestScanTailReadsLargeFiles(t *testing.T) {
 	writeLines(t, filepath.Join(proj, "big.jsonl"), claudePrompt, claudeToolUse, claudeResult, claudeDone)
 	writeLines(t, filepath.Join(day, "rollout-big.jsonl"), codexMeta, codexTurn, codexStart, codexDoneEvt)
 
+	byAgent := map[string]AgentSession{}
 	for _, s := range sc.Scan() {
-		switch s.Agent {
-		case "claude":
-			if !s.Partial || s.OutTok != 30 || s.State != stateIdle {
-				t.Fatalf("claude tail: %+v", s)
-			}
-		case "codex":
-			// session_meta is read from the head even when the body is tailed.
-			if s.ID != "cx-1" || s.Branch != "feat/x" || s.State != stateIdle || s.Partial {
-				t.Fatalf("codex tail: %+v", s)
-			}
-		}
+		byAgent[s.Agent] = s
+	}
+	if len(byAgent) != 2 {
+		t.Fatalf("want one session an agent, got %+v", byAgent)
+	}
+	if s := byAgent["claude"]; !s.Partial || s.OutTok != 30 || s.State != stateIdle {
+		t.Fatalf("claude tail: %+v", s)
+	}
+	// session_meta is read from the head even when the body is tailed.
+	if s := byAgent["codex"]; s.ID != "cx-1" || s.Branch != "feat/x" || s.State != stateIdle || s.Partial {
+		t.Fatalf("codex tail: %+v", s)
 	}
 }
 
@@ -282,25 +273,27 @@ func TestRenderSessionRowsFiltersAndSanitises(t *testing.T) {
 			Title: "evil\x1b]52;c;aGk=\x07title\nnext", CtxTok: 70_000, OutTok: 1500, Last: now.Add(-3 * time.Second)},
 		{Agent: "codex", CWD: "/work/rust", State: stateIdle, CtxTok: 1000, CtxWin: 10000, Last: now.Add(-2 * time.Hour)},
 	}
-	rows := renderSessionRows(sessions, "claude", now)
-	out := strings.Join(rows, "\n")
-	if !strings.Contains(out, "proj") || strings.Contains(out, "rust") {
-		t.Fatalf("claude filter: %q", out)
+	for _, tc := range []struct {
+		name, agent  string
+		sessions     []AgentSession
+		shows, hides []string
+	}{
+		{name: "claude", agent: "claude", sessions: sessions,
+			shows: []string{"proj", "tool:Bash", "70k", "3s"},
+			hides: []string{"rust", "\x1b]52", "\x07", "title\nnext"}}, // the title is sanitised
+		{name: "codex", agent: "codex", sessions: sessions, shows: []string{"1k/10k 10%", "2h"}, hides: []string{"proj"}},
+		{name: "none", agent: "claude", shows: []string{"no claude sessions"}},
+	} {
+		out := strings.Join(renderSessionRows(tc.sessions, tc.agent, now), "\n")
+		missing := func(s string) bool { return !strings.Contains(out, s) }
+		if slices.ContainsFunc(tc.shows, missing) || !allOf(tc.hides, missing) {
+			t.Errorf("%s: want %q and none of %q in %q", tc.name, tc.shows, tc.hides, out)
+		}
 	}
-	if strings.Contains(out, "\x1b]52") || strings.Contains(out, "\x07") || strings.Contains(out, "title\nnext") {
-		t.Fatalf("title not sanitised: %q", out)
-	}
-	if !strings.Contains(out, "tool:Bash") || !strings.Contains(out, "70k") || !strings.Contains(out, "3s") {
-		t.Fatalf("columns: %q", out)
-	}
+}
 
-	out = strings.Join(renderSessionRows(sessions, "codex", now), "\n")
-	if !strings.Contains(out, "1k/10k 10%") || !strings.Contains(out, "2h") {
-		t.Fatalf("codex context: %q", out)
-	}
-	if out := strings.Join(renderSessionRows(nil, "claude", now), "\n"); !strings.Contains(out, "no claude sessions") {
-		t.Fatalf("empty state: %q", out)
-	}
+func allOf(ss []string, ok func(string) bool) bool {
+	return !slices.ContainsFunc(ss, func(s string) bool { return !ok(s) })
 }
 
 func TestSessionsMsgStoresAndRearmsTheTick(t *testing.T) {

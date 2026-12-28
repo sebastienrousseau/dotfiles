@@ -8,9 +8,12 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 	"unicode/utf8"
+
+	tea "github.com/charmbracelet/bubbletea"
 )
 
 func TestBrailleSparkline(t *testing.T) {
@@ -202,11 +205,16 @@ func TestSampleEcosystemAndFormatBtopBar(t *testing.T) {
 	}
 }
 
-func TestBtopDeckAndControlCentre(t *testing.T) {
+// stubActions makes every command print "action-ok".
+func stubActions(t *testing.T) {
+	t.Helper()
 	orig := execCommand
-	defer func() { execCommand = orig }()
+	t.Cleanup(func() { execCommand = orig })
 	execCommand = func(string, ...string) *exec.Cmd { return exec.Command("printf", "action-ok") }
+}
 
+func TestBtopDeckAndControlCentre(t *testing.T) {
+	stubActions(t)
 	m := sized()
 	// Fallback when ecoSnap and cpuHist are zeroed
 	m.ecoSnap = EcosystemSnapshot{}
@@ -215,78 +223,84 @@ func TestBtopDeckAndControlCentre(t *testing.T) {
 	if !strings.Contains(deck, "CPU") || !strings.Contains(deck, "SCI n/a") {
 		t.Fatalf("btop deck missing gauges: %q", deck)
 	}
-	m = upd(m, btopTickMsg{})
-	if got := m.renderEcosystemControlCentre(80, 0); strings.Count(got, "\n") != 0 {
+	if got := m.renderEcosystemControlCentre(80, 0); strings.Contains(got, "\n") {
 		t.Fatal("h<1 clamp failed")
 	}
 
 	// Jump to corralctl ('c'), passmcp ('v'), draft ('d') and render their Control Centres
-	for _, tc := range []struct {
-		k, want string
-	}{
-		{"c", "CORRALCTL"},
-		{"v", "PASSMCP"},
-		{"d", "DRAFT"},
-	} {
-		m = upd(m, key(tc.k))
-		view := m.View()
-		if !strings.Contains(view, tc.want) {
-			t.Fatalf("key %q view missing %q:\n%s", tc.k, tc.want, view)
+	for k, want := range map[string]string{"c": "CORRALCTL", "v": "PASSMCP", "d": "DRAFT"} {
+		m = upd(m, key(k))
+		if view := m.View(); !strings.Contains(view, want) {
+			t.Fatalf("key %q view missing %q:\n%s", k, want, view)
 		}
-		// Also test squeezed height truncation on ecosystem control centre
-		_ = m.renderEcosystemControlCentre(60, 3)
+		if got := strings.Count(m.renderEcosystemControlCentre(60, 3), "\n") + 1; got != 3 {
+			t.Fatalf("key %q: %d rows in a pane of 3", k, got)
+		}
 	}
+}
 
-	// Action navigation (h/l/left/right), btop toggle (b), and console clear (0)
-	m = upd(m, key("l"))
-	if m.actionIdx != 1 {
-		t.Fatalf("l should advance actionIdx, got %d", m.actionIdx)
+func TestActionAndDeckKeys(t *testing.T) {
+	m := sized()
+	for i, want := range []struct {
+		key    string
+		action int
+	}{{"l", 1}, {"h", 0}, {"h", 0}} {
+		if m = upd(m, key(want.key)); m.actionIdx != want.action {
+			t.Fatalf("step %d (%s): action %d, want %d", i, want.key, m.actionIdx, want.action)
+		}
 	}
-	m = upd(m, key("h"))
-	if m.actionIdx != 0 {
-		t.Fatalf("h should decrement actionIdx, got %d", m.actionIdx)
-	}
-	m = upd(m, key("b"))
-	if !m.hideBtop {
+	if m = upd(m, key("b")); !m.hideBtop || strings.Contains(m.View(), "cpu/uma") {
 		t.Fatal("b should hide btop deck")
 	}
-	_ = m.View()
-	m = upd(m, key("b"))
-	if m.hideBtop {
+	if m = upd(m, key("b")); m.hideBtop || !strings.Contains(m.View(), "cpu/uma") {
 		t.Fatal("b again should show btop deck")
 	}
+}
 
-	// Trigger action '1' on draft -> executes startActionCmd and handles actionResultMsg
+func TestActionResultFillsTheConsole(t *testing.T) {
+	stubActions(t)
+	m := upd(sized(), key("d"))
 	mm, cmd := m.Update(key("1"))
 	m = mm.(model)
 	if !m.running || cmd == nil {
 		t.Fatal("pressing 1 should start Control Centre action")
 	}
-	actMsg := startActionCmd("draft", toolActions(tool{name: "draft"})[0])()
-	m = upd(m, actMsg)
-	if m.running || len(m.transcript) == 0 {
-		t.Fatal("actionResultMsg should populate transcript and stop running")
+	done := startActionCmd("draft", toolActions(tool{name: "draft"})[0])()
+	for _, tc := range []struct {
+		msg   tea.Msg
+		wants []line
+	}{
+		{done, []line{{"sys", "[draft · Pipeline Help]"}, {"draft", "action-ok"}}},
+		{actionResultMsg{tool: "draft", label: "Verify", err: errors.New("verify failed")},
+			[]line{{"sys", "[draft · Verify]"}, {"draft", "error: verify failed"}}},
+		{actionResultMsg{tool: "draft", label: "Empty"},
+			[]line{{"sys", "[draft · Empty]"}, {"draft", "(completed with no output)"}}},
+	} {
+		m.transcript = nil
+		if m = upd(m, tc.msg); m.running || !slices.Equal(m.transcript, tc.wants) {
+			t.Fatalf("running %v, transcript %+v, want %+v", m.running, m.transcript, tc.wants)
+		}
 	}
-	// Error and empty branches of handleActionResult
-	m = upd(m, actionResultMsg{tool: "draft", label: "Verify", output: "", err: errors.New("verify failed")})
-	m = upd(m, actionResultMsg{tool: "draft", label: "Empty", output: "", err: nil})
-	m = upd(m, key("0"))
-	if len(m.transcript) != 0 {
+	if m = upd(m, key("0")); len(m.transcript) != 0 {
 		t.Fatal("key 0 should clear console transcript")
 	}
+}
 
-	// Agent actions: '5' (interactive session) and '6' (focus input) on claude
-	m.cursor = 0
-	if _, c := m.Update(key("5")); c == nil {
+// Agent actions: '5' opens a session, '6' focuses the input.
+func TestAgentActionsLeaveTheConsole(t *testing.T) {
+	stubActions(t)
+	m := sized()
+	if mm, c := m.Update(key("5")); c == nil || mm.(model).running {
 		t.Fatal("agent action 5 should return dotExec cmd")
 	}
-	m = upd(m, key("6"))
-	if m.focus != "input" {
+	if m = upd(m, key("6")); m.focus != "input" {
 		t.Fatal("agent action 6 should focus input")
 	}
-	m = upd(m, key("esc"))
+}
 
-	// Process table parsing, rendering, and [x] termination
+// Process table parsing and rendering. x / kill behaviour is covered in
+// kill_test.go.
+func TestProcessTable(t *testing.T) {
 	if parsePsProcesses(nil) != nil {
 		t.Fatal("nil ps output should return nil")
 	}
@@ -302,7 +316,8 @@ func TestBtopDeckAndControlCentre(t *testing.T) {
 		t.Fatalf("parsePsProcesses mismatch: %+v", procs)
 	}
 
-	// Render agent control centre + active process table with >6 processes and kill ('x')
+	// More than six processes: the table keeps the six busiest.
+	m := sized()
 	m.refreshed = true
 	m.ecoSnap.ActiveProcs = append(procs,
 		AIProcess{PID: 50001, Name: "codex", Role: "agent", CPUPct: 0.5, MemMB: 40, Elapsed: "01:00"},
@@ -313,10 +328,13 @@ func TestBtopDeckAndControlCentre(t *testing.T) {
 	if v := m.View(); !strings.Contains(v, "agent control centre") || !strings.Contains(v, "48210") {
 		t.Fatalf("agent control centre or PID missing in View:\n%s", v)
 	}
+	table := strings.Join(m.renderProcTableRows(m.tools[0], m.ecoSnap), "\n")
+	if !strings.Contains(table, "50002") || strings.Contains(table, "50003") {
+		t.Fatalf("want the six busiest processes:\n%s", table)
+	}
+}
 
-	// x / kill behaviour is covered in kill_test.go.
-
-	// Snapshot with DOT_AI_TOOL=corralctl
+func TestSnapshotOfOneTool(t *testing.T) {
 	t.Setenv("DOT_AI_SNAPSHOT", "1")
 	t.Setenv("DOT_AI_TOOL", "corralctl")
 	t.Setenv("DOT_AI_HOST", "127.0.0.1")
