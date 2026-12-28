@@ -54,15 +54,14 @@ apply_settings() {
 
 # persist_settings: the same table for the next boot.
 persist_settings() {
-  local group key value last=""
-  {
-    printf '# Dotfiles system tuning, %s profile - auto-generated\n# https://github.com/sebastienrousseau/dotfiles\n' "$PROFILE"
-    while IFS='|' read -r group key value; do
-      [[ "$group" == "$last" ]] || printf '\n# %s\n' "$group"
-      last="$group"
-      printf '%s = %s\n' "$key" "$value"
-    done < <(tuning_linux "$PROFILE")
-  } | sudo tee /etc/sysctl.d/99-dotfiles.conf >/dev/null
+  local group key value last="" text
+  text="# Dotfiles system tuning, $PROFILE profile - auto-generated"$'\n'"# https://github.com/sebastienrousseau/dotfiles"
+  while IFS='|' read -r group key value; do
+    [[ "$group" == "$last" ]] || text+=$'\n\n'"# $group"
+    last="$group"
+    text+=$'\n'"$key = $value"
+  done < <(tuning_linux "$PROFILE")
+  sudo tee /etc/sysctl.d/99-dotfiles.conf >/dev/null <<<"$text"
 }
 
 if ! command -v sudo >/dev/null; then

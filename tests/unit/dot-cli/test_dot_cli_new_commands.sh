@@ -61,6 +61,9 @@ done
 
 # bash on PATH is the interpreter running this suite (not /bin/bash 3.2).
 ln -s "$REAL_BASH" "$STUBS/bash"
+# chezmoi only has to be there: the leaf scripts that call it are stubs.
+printf '#!%s\nexit 0\n' "$REAL_BASH" >"$STUBS/chezmoi"
+chmod +x "$STUBS/chezmoi"
 # mise: `ls --json` reports one tool; everything else is recorded.
 cat >"$STUBS/mise" <<EOF
 #!$REAL_BASH

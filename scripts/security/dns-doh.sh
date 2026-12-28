@@ -49,7 +49,7 @@ apply_resolved() {
     ui_info "[dry-run]" "write $CONF"
     dns_conf
   else
-    dns_conf | sudo tee "$CONF" >/dev/null
+    sudo tee "$CONF" >/dev/null <<<"$(dns_conf)"
   fi
   _run_cmd sudo systemctl restart systemd-resolved || dns_undo
   ui_info "Check" "dot security dns show"

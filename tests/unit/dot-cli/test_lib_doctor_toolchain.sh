@@ -143,7 +143,7 @@ out="$(cat "$EVENTS")"
 assert_contains "OK:nix:optional (not installed)" "$out" "nix is optional ok"
 assert_contains "OK:pueue daemon:running" "$out" "reports running pueue"
 
-# Case 2: pueue not running, pueued starts it
+# Case 2: pueue not running: said, and not started, since doctor only reads
 : >"$EVENTS"
 cat >"$WORK/bin/pueued" <<EOF
 #!/usr/bin/env bash
@@ -153,7 +153,8 @@ EOF
 chmod +x "$WORK/bin/pueued"
 rm -f "$WORK/pueue-up"
 PATH="$WORK/bin:$PATH" FAKE_PUEUE_RUNNING="$WORK/pueue-up" _doctor_infrastructure
-assert_contains "OK:pueue daemon:started" "$(cat "$EVENTS")" "starts pueue daemon when stopped"
+assert_contains "WARN:pueue daemon:not running (pueued -d)" "$(cat "$EVENTS")" "says that the daemon is stopped"
+assert_false "[[ -e '$WORK/pueue-up' ]]" "and does not start it"
 
 # Case 3: pueue not running and no pueued available
 : >"$EVENTS"

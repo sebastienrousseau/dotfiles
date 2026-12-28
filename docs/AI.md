@@ -350,7 +350,7 @@ dot agent suspend --all --dry-run    # which ones, since when and where, and pau
 dot agent resume                     # let them go on; or name them
 ```
 
-`suspend` sends SIGSTOP to each agent and everything it started, and looks again until nothing new has started. They keep their memory and open files, and do nothing. `resume` continues exactly the processes it paused: a process has to have the same PID and start time, so that a PID another program has since got is left alone, and one that you had stopped before stays stopped. An agent started from a shell gives you the prompt back; after `resume`, type `fg` there.
+`suspend` sends the `STOP` signal to each agent and everything it started, and looks again until nothing new has started. They keep their memory and open files, and do nothing. `resume` continues exactly the processes it paused: a process has to have the same PID and start time, so that a PID another program has since got is left alone, and one that you had stopped before stays stopped. An agent started from a shell gives you the prompt back; after `resume`, type `fg` there.
 
 Each incident leaves a folder only you can read, `~/.local/state/dot/agent/incidents/<time>-<pid>/`: `incident.json` ([schema](../schemas/cli/agent-incident.v1.schema.json)) with each agent, its processes, the directory it worked in, since when, and the mode and sandbox setting in force; and a copy of the AI policy. No command line, prompt, environment or secret is in it. Delete the folder when you are done.
 
