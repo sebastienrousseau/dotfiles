@@ -248,7 +248,7 @@ dot ai run "fix the auth bug"        # one-shot on Claude
 dot ai run codex "add tests"         # one-shot on a named tool
 dot ai start [tool]                  # interactive session
 dot ai list                          # installed agents
-dot ai install [all|<tool>]          # install fleet tools
+dot ai install [all|native|<tool>]   # install fleet tools (native: those that need no mise)
 dot ai gateway serve [stop|status|logs|setup]  # local Claude gateway (start also routes the fleet)
 dot ai gateway show [--json]         # the gateway's requests, tokens and cost
 dot ai inventory show [--json]       # agents, versions, pins, sign-in, hooks and drift

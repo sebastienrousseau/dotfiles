@@ -60,6 +60,25 @@ assert_contains "install failed" "$DOT_FIXTURE_OUT" \
 assert_equals "1" "$DOT_FIXTURE_RC" "a failed install must not end in success"
 assert_contains "1 tool(s) not installed" "$DOT_FIXTURE_OUT" "the failure count is reported"
 
+# The tools with an installer of their own need no mise, so a fresh setup
+# installs them while mise works.
+test_start "ai_install_native_leaves_mise_s_tools_alone"
+rm -f "$FX/stubs/claude"
+ai_run ai install native --yes
+assert_equals "1" "$DOT_FIXTURE_RC" "they need curl, which is not here"
+assert_contains "native installers" "$DOT_FIXTURE_OUT" "and it says so"
+assert_not_contains "mise" "$DOT_FIXTURE_OUT" "nothing goes through mise"
+# Where each installer puts its tool; not on this PATH, as in the shell that
+# has just run the installers.
+mkdir -p "$FX/home/.local/bin" "$FX/home/.kimi-code/bin"
+for t in claude goose amp perplexity agy hc herdr-core; do dot_fixture_stub "$FX/home/.local/bin" "$t" 0; done
+dot_fixture_stub "$FX/home/.kimi-code/bin" kimi 0
+ai_run ai install native --yes
+assert_equals "0" "$DOT_FIXTURE_RC" "nothing is left to install"
+assert_contains "already installed" "$DOT_FIXTURE_OUT" "a tool off this PATH is not installed twice"
+rm -rf "${FX:?}/home/.local/bin" "${FX:?}/home/.kimi-code"
+dot_fixture_stub "$FX/stubs" claude 0
+
 test_start "ai_install_reports_a_missing_package_manager"
 rm -f "$FX/stubs/mise"
 ai_run ai install codex

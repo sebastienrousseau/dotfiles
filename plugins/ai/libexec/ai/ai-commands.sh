@@ -240,7 +240,8 @@ cmd_ai_query() {
   run_script "dot_local/bin/executable_dot-ai" "AI RAG script" "$@"
 }
 
-# cmd_ai_install [all|<tool>] [--yes] — install missing roster tools, or one.
+# cmd_ai_install [all|native|<tool>] [--yes] — install missing roster tools,
+# those with an installer of their own (they need no mise), or one.
 # Prerequisites (mise, curl) are offered first; a bulk install asks once for
 # the whole list. Non-zero when any tool failed to install.
 _ai_install_batch() {
@@ -266,18 +267,18 @@ cmd_ai_install() {
   for arg in "$@"; do [[ "$arg" == -* ]] || target="${target:-$arg}"; done
   _ai_install_todo "${target:-all}" || return 0
   ai_prepare "${todo[@]}" || return 1
-  if [[ "${target:-all}" == all ]] && ! dot_consent "Install ${#todo[@]} AI tool(s): ${todo[*]}?"; then
+  if [[ "${target:-all}" =~ ^(all|native)$ ]] && ! dot_consent "Install ${#todo[@]} AI tool(s): ${todo[*]}?"; then
     ui_info "AI roster" "nothing installed — rerun with --yes, or: dot ai install <tool>"
     return 0
   fi
   _ai_install_batch "${todo[@]}"
 }
 
-# _ai_install_todo <all|tool>: fill the caller's todo with what is missing.
+# _ai_install_todo <all|native|tool>: fill the caller's todo with what is missing.
 # Returns 1 (having said so) when there is nothing to install.
 _ai_install_todo() {
   local b
-  if [[ "$1" != all ]]; then
+  if [[ "$1" != all && "$1" != native ]]; then
     b="$(ai_roster_bin "$1")" || b="$1"
     has_command "$b" && {
       ui_ok "$b" "already installed"
@@ -287,7 +288,9 @@ _ai_install_todo() {
     return 0
   fi
   for b in "${AI_ROSTER_BINS[@]}"; do
-    has_command "$b" || todo+=("$b")
+    [[ "$1" == all ]] || ai_roster_native "$b" >/dev/null || continue
+    # Not has_command: a new tool's directory is not on this PATH yet.
+    _ai_tool_present "$b" || todo+=("$b")
   done
   [[ ${#todo[@]} -gt 0 ]] && return 0
   ui_ok "AI roster" "all tools already installed"

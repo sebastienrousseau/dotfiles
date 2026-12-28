@@ -57,7 +57,7 @@ The interface follows ADR-020 (`dot ai <verb>`), modelled on the Claude CLI: bar
 | `dot ai <tool> "<prompt>"` | One-shot prompt on a named tool (e.g. `dot ai codex "add tests"`) |
 | `dot ai start [tool]` | Open an interactive session (picker if no tool) (`dot ai chat`) |
 | `dot ai list` | Install status of the roster, with an install picker (`dot ai tools`) |
-| `dot ai install [all\|<tool>] [--yes]` | Install all missing tools, or one, with what they need (asks first) |
+| `dot ai install [all\|native\|<tool>] [--yes]` | Install all missing tools, those with an installer of their own, or one, with what they need (asks first) |
 | `dot ai gateway serve [stop\|status]` | Start the local Claude gateway (API key by default) **and** route the other tools through it (`dot ai serve`) |
 | `dot ai gateway show [--json]` | The running gateway's requests, tokens, tool calls and cost |
 | `dot ai inventory show [--json]` | Each installed agent's version, pin, sign-in and hooks, the policy's digest, and the drift among them |
