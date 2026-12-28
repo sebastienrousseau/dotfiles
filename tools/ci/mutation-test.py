@@ -216,26 +216,25 @@ def generate(
             if line.strip() == heredoc_end:
                 heredoc_end = None
             continue
-        hd = HEREDOC_RE.search(line)
         stripped = line.strip()
-        if n == 1 and stripped.startswith("#!"):
-            continue
         if not stripped or stripped.startswith("#"):
-            pass
-        elif lines is None or n in lines:
-            ig = IGNORE_RE.search(line)
-            if ig:
-                if not ig.group(1).strip():
-                    report.ignored_without_reason.append(f"{rel}:{n}")
-                else:
-                    continue
-            res = mutate_line(line)
-            if res:
-                op, desc, mutated = res
-                mid = hashlib.sha1(f"{rel}:{n}:{op}".encode()).hexdigest()[:8]
-                out.append(Mutant(mid, rel, n, op, desc, line, mutated))
+            continue
+        # An ignored line still opens its here-document.
+        hd = HEREDOC_RE.search(line)
         if hd and not re.search(r"<<<", line):
             heredoc_end = hd.group(2)
+        if lines is not None and n not in lines:
+            continue
+        ig = IGNORE_RE.search(line)
+        if ig and ig.group(1).strip():
+            continue
+        if ig:
+            report.ignored_without_reason.append(f"{rel}:{n}")
+        res = mutate_line(line)
+        if res:
+            op, desc, mutated = res
+            mid = hashlib.sha1(f"{rel}:{n}:{op}".encode()).hexdigest()[:8]
+            out.append(Mutant(mid, rel, n, op, desc, line, mutated))
     return out
 
 

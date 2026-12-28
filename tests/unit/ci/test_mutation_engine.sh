@@ -174,6 +174,24 @@ sed -i.bak 's/# mutation: ignore$/# mutation: ignore equivalent: last statement/
 out="$(python3 "$ENGINE" --root "$d" --full --list-mutants)"
 assert_equals "1" "$(printf '%s\n' "$out" | wc -l | tr -d ' ')" "an ignore with a reason skips the line"
 
+test_start "mutation_ignored_line_still_opens_its_heredoc"
+d="$(fixture ignoredoc test_strong.sh)"
+cat >"$d/scripts/check.sh" <<'EOF'
+#!/usr/bin/env bash
+cat <<DOC || exit 1 # mutation: ignore equivalent: cat cannot fail here
+usage: return 0
+DOC
+return 0
+EOF
+out="$(python3 "$ENGINE" --root "$d" --full --list-mutants)"
+assert_equals "scripts/check.sh:5	success	return 1" "$out" "the body of an ignored line's here-document is text, not code"
+
+test_start "mutation_commented_heredoc_hides_nothing"
+d="$(fixture commentdoc test_strong.sh)"
+printf '#!/usr/bin/env bash\n# usage: cat <<EOF\nreturn 0\n' >"$d/scripts/check.sh"
+out="$(python3 "$ENGINE" --root "$d" --full --list-mutants)"
+assert_equals "scripts/check.sh:3	success	return 1" "$out" "a comment opens no here-document"
+
 test_start "mutation_scope_takes_only_eligible_files"
 # Lines named by the shebang, a comment, or a file that is no script give no
 # mutant; a file list narrows the scope with --full and with --base.

@@ -5,7 +5,6 @@
    5    2   54 scripts/theme/audit-palettes.py::audit_theme
   12   11   32 scripts/theme/extract-theme.py::_compute_support_colours
   11    7   22 scripts/theme/sync-ai-cli-themes.py::merge_json
-  11   11   27 tools/ci/mutation-test.py::generate
   13   13   58 tools/ci/mutation-test.py::main
   13   14   38 tools/docs/build-manual-site.py::build_pages
   15   14   31 tools/docs/build-manual-site.py::finalize
