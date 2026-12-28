@@ -67,7 +67,6 @@
   23   19   31.2  148     0 plugins/tool/libexec/env-emit.sh::dot_env_emit
   23   21   25.3   84     0 plugins/tool/libexec/tool.sh::apply_template_security_baseline
   17   26   28.3   77     0 plugins/tool/libexec/tool.sh::cmd_env_mise
-  15   16   23.5   40    43 scripts/security/lock-screen.sh::<top>
    5    2    7.8   92     0 scripts/security/manage-secrets.sh::rotate_secrets
   14   13   24.0   36    39 scripts/security/telemetry-kill.sh::<top>
   21   26   33.6   59     0 scripts/theme/apply-gnome-theme.sh::apply_wallpaper
