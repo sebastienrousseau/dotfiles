@@ -81,9 +81,10 @@ main() {
     printf 'check-egress-isolation: --allow needs --netns\n' >&2
     exit 2
   fi
-  local work spy
+  local spy
+  # work is global: the EXIT trap runs after main has returned.
   work="$(mktemp -d "${TMPDIR:-/tmp}/egress-check.XXXXXX")"
-  trap 'rm -rf "${work:-}"' EXIT
+  trap 'rm -rf "${work:?}"' EXIT
   spy="$work/egress.log"
   : >"$spy"
   _install_egress_stubs "$work/stubs" "$spy"

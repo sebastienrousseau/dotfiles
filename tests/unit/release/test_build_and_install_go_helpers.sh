@@ -91,6 +91,8 @@ assert_equals "1" "$rc" "a helper that does not compile fails the command"
 assert_contains "compile error" "$out" "with the compiler's message"
 assert_equals "" "$(ls "$WORK/failed")" "and leaves no archive"
 
+assert_equals "" "$(find "$WORK" -maxdepth 1 -name 'dot-helpers-build.*')" "no build, good or failed, leaves its work folder"
+
 test_start "build_go_helpers_needs_every_module"
 mkdir -p "$WORK/tree/tools" "$WORK/tree/defaults/dot_local/share/dot-ui"
 ln -s "$REPO_ROOT/tools/release" "$WORK/tree/tools/release"

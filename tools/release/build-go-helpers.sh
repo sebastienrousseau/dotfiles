@@ -108,9 +108,10 @@ main() {
   }
 
   mkdir -p "$OUT_DIR"
-  local work target
+  local target
+  # work is global: the EXIT trap runs after main has returned.
   work="$(mktemp -d "${TMPDIR:-/tmp}/dot-helpers-build.XXXXXX")"
-  trap 'rm -rf "${work:-}"' EXIT
+  trap 'rm -rf "${work:?}"' EXIT
 
   for target in $TARGETS; do
     _build_target "$target" "$work"
