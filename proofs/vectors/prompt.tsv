@@ -1,0 +1,160 @@
+p0 c p0	0:0 0:0	plain
+p0 c p0 p0	0:0 0:0	plain
+p0 c p1 m	0:0 0:0	plain
+p0 c p0 s	0:0 0:0	full(0,0)
+p0 ce p0	0:0 0:1	plain
+p0 ce p0 p0	0:0 0:1	plain
+p0 ce p1 m	0:0 0:1	plain
+p0 ce p0 s	0:0 0:1	full(0,0)
+p0 c1 p0	0:0 1:0	plain
+p0 c1 p0 p0	0:0 1:0	plain
+p0 c1 p1 m	0:0 1:0	plain
+p0 c1 p0 s	0:0 1:0	full(1,0)
+p0 ce1 p0	0:0 1:1	plain
+p0 ce1 p0 p0	0:0 1:1	plain
+p0 ce1 p1 m	0:0 1:1	plain
+p0 ce1 p0 s	0:0 1:1	full(1,0)
+p0 m c p0	0:0 0:0	plain
+p0 m c p0 p0	0:0 0:0	plain
+p0 m c p1 m	0:0 0:0	plain
+p0 m c p0 s	0:0 0:0	full(0,0)
+p0 m ce p0	0:0 0:1	plain
+p0 m ce p0 p0	0:0 0:1	plain
+p0 m ce p1 m	0:0 0:1	plain
+p0 m ce p0 s	0:0 0:1	full(0,0)
+p0 m c1 p0	0:0 1:0	plain
+p0 m c1 p0 p0	0:0 1:0	plain
+p0 m c1 p1 m	0:0 1:0	plain
+p0 m c1 p0 s	0:0 1:0	full(1,0)
+p0 m ce1 p0	0:0 1:1	plain
+p0 m ce1 p0 p0	0:0 1:1	plain
+p0 m ce1 p1 m	0:0 1:1	plain
+p0 m ce1 p0 s	0:0 1:1	full(1,0)
+p0 s c p0	0:0 0:0	full(0,0)
+p0 s c p0 p0	0:0 0:0	full(0,0)
+p0 s c p1 m	0:0 0:0	full(0,0)
+p0 s c p0 s	0:0 0:0	full(0,0)
+p0 s ce p0	0:0 0:1	full(0,0)
+p0 s ce p0 p0	0:0 0:1	full(0,0)
+p0 s ce p1 m	0:0 0:1	full(0,0)
+p0 s ce p0 s	0:0 0:1	full(0,0)
+p0 s c1 p0	0:0 1:0	plain
+p0 s c1 p0 p0	0:0 1:0	plain
+p0 s c1 p1 m	0:0 1:0	plain
+p0 s c1 p0 s	0:0 1:0	full(1,0)
+p0 s ce1 p0	0:0 1:1	plain
+p0 s ce1 p0 p0	0:0 1:1	plain
+p0 s ce1 p1 m	0:0 1:1	plain
+p0 s ce1 p0 s	0:0 1:1	full(1,0)
+p0 m s c p0	0:0 0:0	full(0,0)
+p0 m s c p0 p0	0:0 0:0	full(0,0)
+p0 m s c p1 m	0:0 0:0	full(0,0)
+p0 m s c p0 s	0:0 0:0	full(0,0)
+p0 m s ce p0	0:0 0:1	full(0,0)
+p0 m s ce p0 p0	0:0 0:1	full(0,0)
+p0 m s ce p1 m	0:0 0:1	full(0,0)
+p0 m s ce p0 s	0:0 0:1	full(0,0)
+p0 m s c1 p0	0:0 1:0	plain
+p0 m s c1 p0 p0	0:0 1:0	plain
+p0 m s c1 p1 m	0:0 1:0	plain
+p0 m s c1 p0 s	0:0 1:0	full(1,0)
+p0 m s ce1 p0	0:0 1:1	plain
+p0 m s ce1 p0 p0	0:0 1:1	plain
+p0 m s ce1 p1 m	0:0 1:1	plain
+p0 m s ce1 p0 s	0:0 1:1	full(1,0)
+p0 s m c p0	0:0 0:0	full(0,0)
+p0 s m c p0 p0	0:0 0:0	full(0,0)
+p0 s m c p1 m	0:0 0:0	full(0,0)
+p0 s m c p0 s	0:0 0:0	full(0,0)
+p0 s m ce p0	0:0 0:1	full(0,0)
+p0 s m ce p0 p0	0:0 0:1	full(0,0)
+p0 s m ce p1 m	0:0 0:1	full(0,0)
+p0 s m ce p0 s	0:0 0:1	full(0,0)
+p0 s m c1 p0	0:0 1:0	plain
+p0 s m c1 p0 p0	0:0 1:0	plain
+p0 s m c1 p1 m	0:0 1:0	plain
+p0 s m c1 p0 s	0:0 1:0	full(1,0)
+p0 s m ce1 p0	0:0 1:1	plain
+p0 s m ce1 p0 p0	0:0 1:1	plain
+p0 s m ce1 p1 m	0:0 1:1	plain
+p0 s m ce1 p0 s	0:0 1:1	full(1,0)
+p1 c p0	0:0 0:0	plain
+p1 c p0 p0	0:0 0:0	plain
+p1 c p1 m	0:0 0:0	plain
+p1 c p0 s	0:0 0:0	full(0,0)
+p1 ce p0	0:0 0:1	plain
+p1 ce p0 p0	0:0 0:1	plain
+p1 ce p1 m	0:0 0:1	plain
+p1 ce p0 s	0:0 0:1	full(0,0)
+p1 c1 p0	0:0 1:0	plain
+p1 c1 p0 p0	0:0 1:0	plain
+p1 c1 p1 m	0:0 1:0	plain
+p1 c1 p0 s	0:0 1:0	full(1,0)
+p1 ce1 p0	0:0 1:1	plain
+p1 ce1 p0 p0	0:0 1:1	plain
+p1 ce1 p1 m	0:0 1:1	plain
+p1 ce1 p0 s	0:0 1:1	full(1,0)
+p1 m c p0	0:0 0:0	plain
+p1 m c p0 p0	0:0 0:0	plain
+p1 m c p1 m	0:0 0:0	plain
+p1 m c p0 s	0:0 0:0	full(0,0)
+p1 m ce p0	0:0 0:1	plain
+p1 m ce p0 p0	0:0 0:1	plain
+p1 m ce p1 m	0:0 0:1	plain
+p1 m ce p0 s	0:0 0:1	full(0,0)
+p1 m c1 p0	0:0 1:0	plain
+p1 m c1 p0 p0	0:0 1:0	plain
+p1 m c1 p1 m	0:0 1:0	plain
+p1 m c1 p0 s	0:0 1:0	full(1,0)
+p1 m ce1 p0	0:0 1:1	plain
+p1 m ce1 p0 p0	0:0 1:1	plain
+p1 m ce1 p1 m	0:0 1:1	plain
+p1 m ce1 p0 s	0:0 1:1	full(1,0)
+p1 s c p0	0:0 0:0	plain
+p1 s c p0 p0	0:0 0:0	plain
+p1 s c p1 m	0:0 0:0	plain
+p1 s c p0 s	0:0 0:0	full(0,0)
+p1 s ce p0	0:0 0:1	plain
+p1 s ce p0 p0	0:0 0:1	plain
+p1 s ce p1 m	0:0 0:1	plain
+p1 s ce p0 s	0:0 0:1	full(0,0)
+p1 s c1 p0	0:0 1:0	plain
+p1 s c1 p0 p0	0:0 1:0	plain
+p1 s c1 p1 m	0:0 1:0	plain
+p1 s c1 p0 s	0:0 1:0	full(1,0)
+p1 s ce1 p0	0:0 1:1	plain
+p1 s ce1 p0 p0	0:0 1:1	plain
+p1 s ce1 p1 m	0:0 1:1	plain
+p1 s ce1 p0 s	0:0 1:1	full(1,0)
+p1 m s c p0	0:0 0:0	plain
+p1 m s c p0 p0	0:0 0:0	plain
+p1 m s c p1 m	0:0 0:0	plain
+p1 m s c p0 s	0:0 0:0	full(0,0)
+p1 m s ce p0	0:0 0:1	plain
+p1 m s ce p0 p0	0:0 0:1	plain
+p1 m s ce p1 m	0:0 0:1	plain
+p1 m s ce p0 s	0:0 0:1	full(0,0)
+p1 m s c1 p0	0:0 1:0	plain
+p1 m s c1 p0 p0	0:0 1:0	plain
+p1 m s c1 p1 m	0:0 1:0	plain
+p1 m s c1 p0 s	0:0 1:0	full(1,0)
+p1 m s ce1 p0	0:0 1:1	plain
+p1 m s ce1 p0 p0	0:0 1:1	plain
+p1 m s ce1 p1 m	0:0 1:1	plain
+p1 m s ce1 p0 s	0:0 1:1	full(1,0)
+p1 s m c p0	0:0 0:0	plain
+p1 s m c p0 p0	0:0 0:0	plain
+p1 s m c p1 m	0:0 0:0	plain
+p1 s m c p0 s	0:0 0:0	full(0,0)
+p1 s m ce p0	0:0 0:1	plain
+p1 s m ce p0 p0	0:0 0:1	plain
+p1 s m ce p1 m	0:0 0:1	plain
+p1 s m ce p0 s	0:0 0:1	full(0,0)
+p1 s m c1 p0	0:0 1:0	plain
+p1 s m c1 p0 p0	0:0 1:0	plain
+p1 s m c1 p1 m	0:0 1:0	plain
+p1 s m c1 p0 s	0:0 1:0	full(1,0)
+p1 s m ce1 p0	0:0 1:1	plain
+p1 s m ce1 p0 p0	0:0 1:1	plain
+p1 s m ce1 p1 m	0:0 1:1	plain
+p1 s m ce1 p0 s	0:0 1:1	full(1,0)

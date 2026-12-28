@@ -7,7 +7,9 @@ The theorems in proofs/Dotfiles/Dispatch.lean are about the table `dot`
 reads, not about an example, so the table is generated from the files the
 dispatcher and `dot help` use: lib/dot/data/commands.txt, routes.txt,
 help-details.txt and help-specs.txt. The names of the provisioning scripts
-are there too, for proofs/Dotfiles/SetupState.lean.
+are there too, for proofs/Dotfiles/SetupState.lean, the [features] flags with
+their defaults, for Flags.lean, and the brightness of the 256 values of a
+colour channel, as scripts/theme/aaa.py computes it, for Theme.lean.
 
     tools/ci/gen_proof_table.py            # rewrite it
     tools/ci/gen_proof_table.py --check    # exit 1 when it is stale
@@ -19,6 +21,7 @@ import argparse
 import json
 import pathlib
 import sys
+import tomllib
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 OUT = pathlib.Path("proofs/Dotfiles/Table.lean")
@@ -74,6 +77,19 @@ def provisioning(root: pathlib.Path) -> list[str]:
     return [p.name for pattern in ("run_onchange_*", "run_once_install_*") for p in sorted(folder.glob(pattern))]
 
 
+def flags(root: pathlib.Path) -> list[tuple[str, bool]]:
+    """The [features] flags and their defaults; a table's as `table.flag`."""
+    data = tomllib.loads((root / "defaults/.chezmoidata.toml").read_text())["features"]
+    nested = [(f"{key}.{name}", on) for key, table in data.items() if isinstance(table, dict) for name, on in table.items()]
+    return [(key, value) for key, value in data.items() if isinstance(value, bool)] + nested
+
+
+def linear(value: int) -> int:
+    """aaa.py's _linear in units of 1e-12 (WCAG 2.2, relative luminance)."""
+    c = value / 255.0
+    return round((c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4) * 10**12)
+
+
 def listing(name: str, kind: str, doc: str, items: list[str]) -> str:
     body = ",\n   ".join(items)
     return f"/-- {doc} -/\ndef {name} : List {kind} :=\n  [{body}]\n\n"
@@ -94,6 +110,10 @@ def render(root: pathlib.Path) -> str:
                       ["[" + ", ".join(lean_str(d) for d in r[3].split()) + "]" for r in table if r[0] == "grp"])
             + listing("provisioning", "String", "`install/provision`, in the order of `_provision_scripts`",
                       [lean_str(n) for n in provisioning(root)])
+            + listing("flags", "(String × Bool)", "`[features]` of `defaults/.chezmoidata.toml`",
+                      [f"({lean_str(name)}, {str(on).lower()})" for name, on in flags(root)])
+            + listing("linear", "Nat", "`_linear` of `scripts/theme/aaa.py`, in units of 1e-12",
+                      [str(linear(v)) for v in range(256)])
             + "end Dotfiles.Table\n")
 
 

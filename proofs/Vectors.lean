@@ -6,18 +6,24 @@
   tests/unit/proofs/ replay each file against the real functions, so a model
   and the code it stands for cannot drift apart unnoticed.
 -/
+import Vectors.Aliases
 import Vectors.Checks
 import Vectors.Dispatch
 import Vectors.Download
+import Vectors.Events
+import Vectors.Flags
 import Vectors.Generations
 import Vectors.Listing
 import Vectors.Lock
 import Vectors.Log
+import Vectors.Merge
 import Vectors.Names
 import Vectors.Policy
+import Vectors.Prompt
 import Vectors.Quote
 import Vectors.Sandbox
 import Vectors.Setup
+import Vectors.Theme
 import Vectors.Version
 
 def write (name : String) (rows : Vectors.Rows) : IO Unit := do
@@ -47,6 +53,13 @@ def main : IO Unit := do
   write "sandbox-variables" SandboxVectors.variables
   write "sandbox-workspace" SandboxVectors.workspaces
   write "versions" VersionVectors.rows
+  write "aliases" AliasesVectors.rows
+  write "merge" MergeVectors.rows
+  write "agent-events" EventsVectors.rows
+  write "flags" FlagsVectors.rows
+  write "theme-contrast" ThemeVectors.contrasts
+  write "theme-rollback" ThemeVectors.undone
+  write "prompt" PromptVectors.rows
   write "generations-prune" GenerationVectors.pruned
   write "generations-settle" GenerationVectors.settled
   write "rollback" RollbackVectors.rows
