@@ -47,12 +47,3 @@
   10   20   34 defaults/dot_local/share/dot-ui/fuzz_test.go::FuzzStepApply
   13   19   37 defaults/dot_local/share/dot-ui/pick.go::(pickModel).Update
   11   16   38 defaults/dot_local/share/dot-ui/run.go::(stepModel).View
-  12   29   33 fuzz/dot_ai_tui_parsers_test.go::FuzzAIFenceTag
-   9   17   33 fuzz/dot_ai_tui_parsers_test.go::FuzzAISessionFile
-  13   23   47 fuzz/dot_ui_parsers_test.go::FuzzUIEventLine
-  10   18   27 fuzz/dot_ui_parsers_test.go::FuzzUIHexColor
-  10   21   36 fuzz/dot_ui_parsers_test.go::FuzzUIPickFilter
-  17   40   53 fuzz/dot_ui_parsers_test.go::FuzzUITableRows
-  13   28   39 fuzz/fleet_inputs_test.go::FuzzFleetInputs
-  10   18   26 fuzz/gateway_gate_test.go::FuzzGatewayGate
-  11   12   30 fuzz/init_url_resolver_test.go::ResolveInitURL

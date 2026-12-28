@@ -71,29 +71,47 @@ func FuzzFleetInputs(f *testing.F) {
 	}
 	f.Fuzz(func(t *testing.T, name, target, jobs string) {
 		if fleetNameOK(name) {
-			dir := "/tmp/dotfiles-fleet.XXXX"
-			out := filepath.Join(dir, name+".out")
-			if !strings.HasPrefix(out, dir+"/") {
-				t.Fatalf("accepted host name %q escapes %s: %s", name, dir, out)
-			}
+			assertFleetName(t, name)
 		}
 		if fleetTargetOK(target) {
-			if strings.HasPrefix(target, "-") {
-				t.Fatalf("accepted option-like target %q", target)
-			}
-			if strings.ContainsAny(target, " \t\n;|&$`'\"\\()<>*?!{}[]~#") {
-				t.Fatalf("accepted target with a shell metacharacter %q", target)
-			}
+			assertFleetTarget(t, target)
 		}
 		if fleetJobsOK(jobs) {
-			if jobs[0] < '1' || jobs[0] > '9' {
-				t.Fatalf("accepted non-positive jobs %q", jobs)
-			}
-			for _, c := range jobs {
-				if c < '0' || c > '9' {
-					t.Fatalf("accepted non-decimal jobs %q", jobs)
-				}
-			}
+			assertFleetJobs(t, jobs)
 		}
 	})
+}
+
+// assertFleetName is invariant 1.
+func assertFleetName(t *testing.T, name string) {
+	t.Helper()
+	dir := "/tmp/dotfiles-fleet.XXXX"
+	out := filepath.Join(dir, name+".out")
+	if !strings.HasPrefix(out, dir+"/") {
+		t.Fatalf("accepted host name %q escapes %s: %s", name, dir, out)
+	}
+}
+
+// assertFleetTarget is invariant 2.
+func assertFleetTarget(t *testing.T, target string) {
+	t.Helper()
+	if strings.HasPrefix(target, "-") {
+		t.Fatalf("accepted option-like target %q", target)
+	}
+	if strings.ContainsAny(target, " \t\n;|&$`'\"\\()<>*?!{}[]~#") {
+		t.Fatalf("accepted target with a shell metacharacter %q", target)
+	}
+}
+
+// assertFleetJobs is invariant 3.
+func assertFleetJobs(t *testing.T, jobs string) {
+	t.Helper()
+	if jobs[0] < '1' || jobs[0] > '9' {
+		t.Fatalf("accepted non-positive jobs %q", jobs)
+	}
+	for _, c := range jobs {
+		if c < '0' || c > '9' {
+			t.Fatalf("accepted non-decimal jobs %q", jobs)
+		}
+	}
 }

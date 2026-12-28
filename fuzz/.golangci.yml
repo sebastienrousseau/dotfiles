@@ -48,33 +48,6 @@ linters:
           - errcheck
       # BEGIN complexity baseline: generated from tools/ci/complexity-baseline-go.txt
       # by tools/ci/complexity_polyglot.py --write-baseline; do not edit.
-      - path: ^dot_ai_tui_parsers_test\.go$
-        source: '^func FuzzAIFenceTag\b'
-        linters: [funlen, gocognit, gocyclo]
-      - path: ^dot_ai_tui_parsers_test\.go$
-        source: '^func FuzzAISessionFile\b'
-        linters: [funlen, gocognit, gocyclo]
-      - path: ^dot_ui_parsers_test\.go$
-        source: '^func FuzzUIEventLine\b'
-        linters: [funlen, gocognit, gocyclo]
-      - path: ^dot_ui_parsers_test\.go$
-        source: '^func FuzzUIHexColor\b'
-        linters: [funlen, gocognit, gocyclo]
-      - path: ^dot_ui_parsers_test\.go$
-        source: '^func FuzzUIPickFilter\b'
-        linters: [funlen, gocognit, gocyclo]
-      - path: ^dot_ui_parsers_test\.go$
-        source: '^func FuzzUITableRows\b'
-        linters: [funlen, gocognit, gocyclo]
-      - path: ^fleet_inputs_test\.go$
-        source: '^func FuzzFleetInputs\b'
-        linters: [funlen, gocognit, gocyclo]
-      - path: ^gateway_gate_test\.go$
-        source: '^func FuzzGatewayGate\b'
-        linters: [funlen, gocognit, gocyclo]
-      - path: ^init_url_resolver_test\.go$
-        source: '^func ResolveInitURL\b'
-        linters: [funlen, gocognit, gocyclo]
       # END complexity baseline
 
 formatters:
