@@ -26,6 +26,8 @@
 
 # shellcheck source=../../lib/dot/provision-state.sh disable=SC1091
 source "$(dirname "${BASH_SOURCE[0]}")/../../lib/dot/provision-state.sh"
+# shellcheck source=../../lib/dot/lock.sh disable=SC1091
+source "$(dirname "${BASH_SOURCE[0]}")/../../lib/dot/lock.sh"
 
 _provision_sha256() {
   if command -v sha256sum >/dev/null 2>&1; then
@@ -229,6 +231,7 @@ _provision_start() {
     _provision_all "$dir" "$state" "$work" || rc=$?
     printf '%s\n' "$rc" >"$state/result.tmp"
     mv "$state/result.tmp" "$state/result"
+    exit "$rc"
   ) >>"$state/log" 2>&1 <&4 4<&- &
   _PROVISION_PID=$!
   exec 4<&-
@@ -281,7 +284,7 @@ _provision_follow() {
   _PROVISION_SHOWN=0
   while provision_running "$1"; do
     _provision_show "$1/log"
-    if ((_PROVISION_DEADLINE > 0 && SECONDS >= _PROVISION_DEADLINE)); then
+    if _provision_late; then
       _provision_hand_over "$1"
       return 1
     fi
@@ -321,6 +324,28 @@ _provision_stop() {
   exit 130
 }
 
+# _provision_late: whether the deadline has passed.
+_provision_late() { ((_PROVISION_DEADLINE > 0 && SECONDS >= _PROVISION_DEADLINE)); }
+
+# _provision_turn <state>: wait until no run is going, and take <state>/claim,
+# which the caller removes once its own run is written down: between the look
+# and that moment another setup would see none either, and run the same
+# scripts. Fails when the deadline passes first. A state directory that cannot
+# be written has no claims to wait for.
+_provision_turn() {
+  until [[ ! -w "$1" ]] || dot_lock_link "$1/claim"; do
+    ! _provision_late || {
+      echo "   Another setup is starting: not waiting for it. 'dot doctor' says how far it is."
+      return 1
+    }
+    sleep 0.3
+  done
+  provision_running "$1" || return 0
+  rm -f "${1:?}/claim"
+  echo "   An earlier setup is still installing: following it."
+  _provision_follow "$1" && _provision_turn "$1"
+}
+
 # run_provision <source_dir> [--all]: run the source's provisioning scripts,
 # and wait for them until the deadline. When they have all ended by then, it
 # returns non-zero if any failed, after naming each one. At the deadline it
@@ -336,16 +361,14 @@ run_provision() {
   [[ "$_PROVISION_DEADLINE" =~ ^[0-9]+$ ]] || _PROVISION_DEADLINE=150
   state="$(provision_state_dir)"
   mkdir -p "$state"
-  if provision_running "$state"; then
-    echo "   An earlier setup is still installing: following it."
-    _provision_follow "$state" || return 0
-  fi
+  _provision_turn "$state" || return 0
   trap _provision_stop INT TERM
   _provision_start "$1" "$all" "$state"
+  rm -f "${state:?}/claim"
   _provision_follow "$state" || {
     trap - INT TERM
     return 0
   }
   trap - INT TERM
-  return "$(cat "$state/result" 2>/dev/null || echo 1)"
+  wait "$_PROVISION_PID" # not $state/result: a setup that waited for this one may have begun
 }
