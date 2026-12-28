@@ -19,12 +19,6 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="${REPO_ROOT:-$(cd "$SCRIPT_DIR/../../.." && pwd)}"
 source "$SCRIPT_DIR/../../framework/assertions.sh"
 
-if ! command -v chezmoi >/dev/null 2>&1; then
-  echo "SKIP: chezmoi is required"
-  echo "RESULTS:0:0:0"
-  exit 0
-fi
-
 SANDBOX="$(cd "$(mktemp -d)" && pwd -P)"
 trap 'rm -rf "${SANDBOX:?}"' EXIT
 H="$SANDBOX/home"
@@ -40,8 +34,16 @@ render() {
     chezmoi --config "$SANDBOX/chezmoi.toml" --source "$D" \
     --persistent-state "$SANDBOX/state.boltdb" execute-template <"$1"
 }
-render "$D/dot_config/zsh/dot_zshrc.tmpl" >"$H/.zshrc"
-render "$D/dot_config/fish/conf.d/init.fish.tmpl" >"$FISH/conf.d/init.fish"
+# Only zsh and fish start from templates: bash, nushell and prewarm are tested
+# without chezmoi too, as in the coverage job.
+shells=(bash)
+if command -v chezmoi >/dev/null 2>&1; then
+  shells=(zsh bash fish)
+  render "$D/dot_config/zsh/dot_zshrc.tmpl" >"$H/.zshrc"
+  render "$D/dot_config/fish/conf.d/init.fish.tmpl" >"$FISH/conf.d/init.fish"
+else
+  echo "SKIP: zsh and fish need chezmoi"
+fi
 cp "$D/dot_bashrc" "$H/.bashrc"
 cp "$D"/dot_config/fish/functions/_cached_eval*.fish "$FISH/functions/"
 cp "$D/dot_config/nushell/cached_eval.nu" "$H/.config/nushell/"
@@ -118,15 +120,15 @@ draw() {
   local -a flags=(-i)
   [[ "${2:-}" != upgrade ]] || up="/bin/sh $SANDBOX/upgrade.sh"
   case "$shell" in
-  zsh)
-    flags=(-f -i)
-    code="source ~/.zshrc; $up; print -rP -- \"\$PROMPT\""
-    ;;
-  bash)
-    flags=(--norc -i)
-    code="source ~/.bashrc; _deferred_hydration; $up; draw"
-    ;;
-  fish) code="$up; fish_prompt" ;;
+    zsh)
+      flags=(-f -i)
+      code="source ~/.zshrc; $up; print -rP -- \"\$PROMPT\""
+      ;;
+    bash)
+      flags=(--norc -i)
+      code="source ~/.bashrc; _deferred_hydration; $up; draw"
+      ;;
+    fish) code="$up; fish_prompt" ;;
   esac
   env -i HOME="$H" PATH="$M/shims:$M/bin:/usr/bin:/bin" TERM=dumb \
     "$(command -v "$shell")" "${flags[@]}" -c "$code" 2>"$SANDBOX/err" </dev/null | tail -n 1 >"$SANDBOX/out"
@@ -134,7 +136,7 @@ draw() {
   if [[ -s "$SANDBOX/version-error" ]]; then cat "$SANDBOX/version-error"; else cat "$SANDBOX/out"; fi
 }
 
-for shell in zsh bash fish; do
+for shell in "${shells[@]}"; do
   if ! command -v "$shell" >/dev/null 2>&1; then
     echo "SKIP: $shell is not installed"
     continue
