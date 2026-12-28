@@ -37,6 +37,9 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 TABLE = "lib/dot/data/commands.txt"
 ALLOWED = ROOT / "tools/ci/cli-differential-allowed.json"
+# Fields that hold a map of what the system has, such as the settings of its own
+# firewall: which keys are there describes the machine.
+MAPS = ("values",)
 PARTS = ("rc", "stdout", "stderr", "json")
 GENERAL = [
     [], ["--version"], ["-V"], ["version"], ["version", "--json"],
@@ -203,6 +206,12 @@ def is_map(*objects: dict) -> bool:
     return bool(items) and all(isinstance(item, dict) and same_shape(items[0], item) for item in items)
 
 
+def one_kind(*objects: object) -> bool:
+    """Maps whose items, whichever they are, are all alike."""
+    items = [item for each in objects if isinstance(each, dict) for item in each.values()]
+    return all(isinstance(each, dict) for each in objects) and all(same_shape(items[0], item) for item in items)
+
+
 def same_shape(a: object, b: object) -> bool:
     """Equal, or one of them had nothing to show: null, or an empty list."""
     if a in ("null", []) or b in ("null", []):
@@ -210,7 +219,7 @@ def same_shape(a: object, b: object) -> bool:
     if isinstance(a, dict) and isinstance(b, dict):
         if is_map(a, b):
             return True
-        return a.keys() == b.keys() and all(same_shape(a[k], b[k]) for k in a)
+        return a.keys() == b.keys() and all(k in MAPS and one_kind(a[k], b[k]) or same_shape(a[k], b[k]) for k in a)
     if isinstance(a, list) and isinstance(b, list):
         return all(any(same_shape(x, y) for y in b) for x in a) and all(any(same_shape(x, y) for x in a) for y in b)
     return a == b

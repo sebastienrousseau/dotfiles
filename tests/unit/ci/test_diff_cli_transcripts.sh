@@ -83,6 +83,20 @@ change 'cases["dot demo show --json"]["json"].update(items=[], none="string")'
 out="$(compare one other)"
 assert_equals 0 $? "an empty list and a null say nothing about the shape ($out)"
 
+test_start "a_map_of_what_the_system_has"
+both='cases["dot demo show --json"]["json"]["items"] = [{"n": "number", "values": {"ufw": "string"}}]'
+cp "$WORK/one.json" "$WORK/kept.json"
+change "$both"
+mv "$WORK/other.json" "$WORK/one.json"
+change "${both/ufw/pf}"
+out="$(compare one other)"
+assert_equals 0 $? "its keys may be others ($out)"
+change "${both/\{\"ufw\": \"string\"\}/{\}}"
+out="$(compare one other)"
+assert_equals 0 $? "or none ($out)"
+differs "${both/\"string\"/\"number\"}" "'dot demo show --json' json"
+mv "$WORK/kept.json" "$WORK/one.json"
+
 test_start "a_difference_may_be_allowed_with_a_reason"
 ALLOWED="$WORK/allowed.json"
 allow() { # <case> <system> <reason>
