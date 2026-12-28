@@ -303,9 +303,10 @@ cmd_ai_install() {
   local -a todo=()
   dot_apply_yes_flag "$@"
   for arg in "$@"; do [[ "$arg" == -* ]] || target="${target:-$arg}"; done
-  _ai_install_todo "${target:-all}" || return 0
+  target="${target:-all}"
+  _ai_install_todo "$target" || return 0
   ai_prepare "${todo[@]}" || return 1
-  if [[ "${target:-all}" =~ ^(all|native)$ ]] && ! dot_consent "Install ${#todo[@]} AI tool(s): ${todo[*]}?"; then
+  if [[ "$target" == all || "$target" == native ]] && ! dot_consent "Install ${#todo[@]} AI tool(s): ${todo[*]}?"; then
     ui_info "AI roster" "nothing installed — rerun with --yes, or: dot ai install <tool>"
     return 0
   fi

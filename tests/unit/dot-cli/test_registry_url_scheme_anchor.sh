@@ -82,5 +82,15 @@ refuse_case "embedded_https_after_ftp_scheme" "ftp://x/https://y"
 refuse_case "embedded_https_after_evil_scheme" "evil://https://"
 refuse_case "embedded_file_after_ftp_scheme" "ftp://x/file:///tmp/index.json"
 
+# The same rule where the URL is saved: a refused one never reaches the file.
+unset DOTFILES_REGISTRY_URL
+for url in "ftp://x/https://y" "evil://file:///tmp/index.json"; do
+  test_start "set_url_refuses_${url%%:*}_with_an_embedded_scheme"
+  rc="$(run set-url "$url")"
+  assert_equals "1" "$rc" "set-url must fail for $url"
+  assert_file_contains "$ERR" "must use https://" "the refusal explains the requirement"
+  assert_file_not_exists "$(_registry_config_file)" "$url is not saved"
+done
+
 echo ""
 echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"

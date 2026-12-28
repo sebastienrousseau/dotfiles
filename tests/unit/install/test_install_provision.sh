@@ -11,6 +11,7 @@ set -uo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="${REPO_ROOT:-$(cd "$SCRIPT_DIR/../../.." && pwd)}"
 source "$SCRIPT_DIR/../../framework/assertions.sh"
+source "$SCRIPT_DIR/../../framework/host_path.sh"
 
 WORK="$(mktemp -d -t dot-provision.XXXXXX)"
 trap 'rm -rf "$WORK"' EXIT
@@ -154,6 +155,21 @@ script run_onchange_15-ai.sh "$(meet 15 26)"
 script run_onchange_26-rust.sh "$(meet 26 10)"
 provision
 assert_equals "0" "$RC" "the packages, the AI and the Rust tools all met: $OUT"
+
+# With libatomic but no curl or no unzip, the tools beside the packages
+# could not be downloaded or unpacked.
+host_path="$PATH"
+for tool in curl unzip; do
+  test_start "linux_without_${tool}_installs_its_packages_first"
+  rm -f "$PROV"/run_on* "$STATE/hashes" "$WORK"/mark-*
+  script run_onchange_10-linux-packages.sh "sleep 0.5; [ ! -e '$WORK/mark-26' ] || exit 8; touch '$WORK/mark-10'"
+  script run_onchange_26-rust.sh "[ -e '$WORK/mark-10' ] && touch '$WORK/mark-26'"
+  PATH="$WORK/bin:$(host_path_without "$WORK/no-$tool" "$tool")"
+  provision
+  PATH="$host_path"
+  assert_equals "0" "$RC" "the packages had Linux to themselves: $OUT"
+  assert_file_exists "$WORK/mark-26" "and the Rust tools came after them"
+done
 
 test_start "macos_runs_everything_else_beside_homebrew"
 rm -f "$PROV"/run_on* "$STATE/hashes" "$WORK"/mark-*

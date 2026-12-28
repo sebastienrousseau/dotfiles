@@ -101,8 +101,15 @@ assert_equals "0" "$rc" "the check succeeds"
 assert_contains "updating v1 -> v2" "$report" "pre-commit's newer hooks are listed"
 assert_contains "1 potential updates found" "$report" "and counted"
 assert_equals "repos: []" "$(cat "$CU/.pre-commit-config.yaml")" "the configuration is not changed"
-assert_contains "Shellcheck: 0.99.0" "$report" "ShellCheck's version"
-assert_contains "shfmt: v9.8.7" "$report" "and shfmt's are listed"
+assert_equals "Shellcheck: 0.99.0
+shfmt: v9.8.7" "$(grep -A1 '^Shellcheck' <<<"$report")" "ShellCheck's version and shfmt's"
+
+test_start "check_updates_survives_a_shellcheck_that_fails"
+printf '#!/bin/sh\necho "no version is set" >&2\nexit 1\n' >"$CU/bin/shellcheck"
+cu_run 2.72.2
+assert_equals "0" "$rc" "the check succeeds"
+assert_equals "Shellcheck: unknown
+shfmt: v9.8.7" "$(grep -A1 '^Shellcheck' <<<"$report")" "its version is not known, and the report goes on"
 
 test_start "check_updates_without_curl_or_pre_commit"
 cu_tree 'CHEZMOI_VERSION: "2.72.2"'

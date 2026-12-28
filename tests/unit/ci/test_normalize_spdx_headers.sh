@@ -56,4 +56,23 @@ assert_contains "BSD-3-Clause" "$(cat "$REPO/vendor.sh")" "preserves third-party
 REPO_ROOT="$REPO" bash "$SCRIPT" --check >/dev/null 2>&1
 assert_equals 0 $? "--check passes once normalized"
 
+test_start "normalize_spdx_check_names_forty_files"
+# stale FROM TO: tracked files with an old header.
+stale() {
+  local i
+  for ((i = $1; i <= $2; i++)); do
+    # REUSE-IgnoreStart -- fixture text, not a declaration
+    printf '# SPDX-License-Identifier: MIT\n' >"$REPO/old$i.sh"
+    # REUSE-IgnoreEnd
+  done
+  git -C "$REPO" add -A
+}
+stale 1 40
+out="$(REPO_ROOT="$REPO" bash "$SCRIPT" --check 2>&1)"
+assert_equals "40" "$(grep -c '^  old' <<<"$out")" "forty are all named"
+assert_not_contains "more" "$out" "with nothing left out"
+stale 41 42
+out="$(REPO_ROOT="$REPO" bash "$SCRIPT" --check 2>&1)"
+assert_equals "40|  ... and 2 more" "$(grep -c '^  old' <<<"$out")|$(tail -n 1 <<<"$out")" "of more, the rest is counted"
+
 test_summary

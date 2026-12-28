@@ -71,13 +71,7 @@ _cannot_verify() {
   exit 0
 }
 
-_require_gpg() {
-  command -v gpg >/dev/null 2>&1 && return 0
-  [[ "${CI:-}" != "true" ]] || _cannot_verify "gpg not installed in CI — cannot verify key expiry"
-  _cannot_verify "gpg not installed — cannot verify key expiry"
-}
-
-_require_gpg
+command -v gpg >/dev/null 2>&1 || _cannot_verify "gpg not installed — cannot verify key expiry"
 
 # Import into a throwaway keyring so we don't pollute the user's real one.
 GNUPGHOME="$(mktemp -d -t dot-disclosure-key.XXXXXX)"
@@ -85,17 +79,19 @@ export GNUPGHOME
 chmod 700 "$GNUPGHOME"
 trap 'rm -rf "$GNUPGHOME"' EXIT
 
-# gpg can emit harmless warnings ("keyboxd older than us", "gpg-agent
-# IPC failed" in fresh GNUPGHOME, etc.) and exit non-zero under
-# `set -e` even when the import itself succeeded. Verify success by
-# checking the err log for the literal `imported: N` (N >= 1) line
-# rather than trusting gpg's exit code.
-gpg --batch --import "$ASC" >/dev/null 2>"$GNUPGHOME/import.err" || true
-if ! grep -qE '^gpg:[[:space:]]*imported: [1-9]' "$GNUPGHOME/import.err"; then
-  echo "::error::gpg import failed for $ASC" >&2
-  cat "$GNUPGHOME/import.err" >&2
-  exit 2
-fi
+# _import_key: gpg can emit harmless warnings ("keyboxd older than us",
+# "gpg-agent IPC failed" in a fresh GNUPGHOME, etc.) and exit non-zero even
+# when the import itself succeeded, so its log decides: `imported: N` with
+# N >= 1.
+_import_key() {
+  gpg --batch --import "$ASC" >/dev/null 2>"$GNUPGHOME/import.err" || true
+  if ! grep -qE '^gpg:[[:space:]]*imported: [1-9]' "$GNUPGHOME/import.err"; then
+    echo "::error::gpg import failed for $ASC" >&2
+    cat "$GNUPGHOME/import.err" >&2
+    exit 2
+  fi
+}
+_import_key
 
 # `--with-colons` field 7 of the `pub:` line is the expiry in Unix
 # seconds; 0 means no expiry.

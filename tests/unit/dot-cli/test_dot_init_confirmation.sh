@@ -78,10 +78,24 @@ rc="$(DOTFILES_NONINTERACTIVE=1 init_no_tty alice --no-apply)"
 assert_equals "1|" "$rc|$(cat "$WORK/chezmoi-calls.log")" \
   "DOTFILES_NONINTERACTIVE is not consent either, even for a clone only"
 
+test_start "init_dry_run_shows_the_plan"
+assert_equals "0" "$(init_no_tty alice --dry-run)" "it needs no consent"
+assert_true "grep -Eq 'Apply after\? +yes' '$WORK/headless.out'" "it would apply"
+assert_equals "0" "$(init_no_tty alice --dry-run --no-apply)" "nor with --no-apply"
+assert_true "grep -Eq 'Apply after\? +no' '$WORK/headless.out'" "and then it would not"
+
 test_start "init_without_tty_proceeds_with_yes"
 rc="$(init_no_tty alice --yes)"
 assert_equals "0" "$rc" "--yes is explicit consent"
 assert_contains "init" "$(cat "$WORK/chezmoi-calls.log")" "and chezmoi is run"
+
+test_start "init_reports_an_apply_that_fails"
+printf '#!/bin/sh\n[ "$1" != apply ] || exit 3\n' >"$WORK/stubs/chezmoi"
+rm -rf "${WORK:?}/headless-state" # the lock of the run above names this process
+assert_equals "3" "$(init_no_tty alice --yes)" "with chezmoi's status"
+assert_contains "chezmoi exited 3" "$(cat "$WORK/headless.out")" "and says so"
+assert_not_contains "complete" "$(cat "$WORK/headless.out")" "it is not complete"
+printf '#!/bin/sh\necho "chezmoi $*"\necho "chezmoi $*" >>"%s"\n' "$WORK/chezmoi-calls.log" >"$WORK/stubs/chezmoi"
 
 # ── 3. The trust prompt, on a real terminal ────────────────────────────────
 TTY_FORM=""

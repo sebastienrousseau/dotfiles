@@ -36,6 +36,17 @@ assert_equals "5:cmatrix -b -C red -r -a" "$RC:$OUT" "colour, rainbow and async 
 saver "$WORK/host"
 assert_equals "1:cmatrix not installed. Install it via brew/apt." "$RC:$OUT" "says when it is missing"
 
+# Input that is no terminal has no keys, so it does not end the pipes: the
+# third wait does.
+test_start "pipes_without_a_terminal_keeps_drawing"
+printf '#!/bin/sh\necho >>"%s"\n[ "$(wc -l <"%s")" -lt 3 ] || kill -TERM "$PPID"\n' "$WORK/waits" "$WORK/waits" >"$WORK/stubs/sleep"
+chmod +x "$WORK/stubs/sleep"
+RC=0
+: >"$WORK/waits"
+PATH="$WORK/stubs:$PATH" bash "$REPO_ROOT/scripts/tools/pipes.sh" </dev/null >/dev/null 2>&1 || RC=$?
+rm "$WORK/stubs/sleep"
+assert_equals "143 3" "$RC $(wc -l <"$WORK/waits" | tr -d ' ')" "until it is stopped"
+
 PY3="$(command -v python3 || true)"
 if [[ -z "$PY3" ]]; then
   echo "  (skip) pipes: python3 not available for a pseudo-terminal"

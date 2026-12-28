@@ -65,7 +65,6 @@ check_reference() {
         return 0
       fi
       ;;
-    *) return 0 ;;
   esac
   checked_count=$((checked_count + 1))
 }

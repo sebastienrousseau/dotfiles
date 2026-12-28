@@ -77,7 +77,7 @@ pick_wallpaper() {
   done < <(find "$WALLPAPER_DIR" -maxdepth 1 -type f -iname "*-${mode}.jpg")
 
   if [[ ${#files[@]} -eq 0 ]]; then
-    [[ -n "$shown" ]] || return 1
+    [[ -n "$shown" ]] || return
     files=("$shown")
   fi
 

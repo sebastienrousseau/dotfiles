@@ -1,7 +1,6 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: Apache-2.0 OR MIT
 # Copyright (c) 2015-2026 Sebastien Rousseau
-# test-kind: structural
 # shellcheck disable=SC1090,SC1091,SC2034
 #
 # Contract tests for same-commit local reusable workflows and immutable
@@ -92,6 +91,29 @@ assert_lint_fails 'jobs:
   audit:
     uses: example/security-workflows/.github/workflows/audit.yml@v1
 ' "external tag is mutable"
+
+test_start "lint_fails_on_a_branch_that_ends_like_a_sha"
+assert_lint_fails 'jobs:
+  audit:
+    uses: example/security-workflows/.github/workflows/audit.yml@release-b0615f8fb5c0f3826f58904a5567eff11b6c500e
+' "a name with a SHA at its end is still a branch"
+
+test_start "lint_names_every_bad_reference"
+rc=0
+out="$(run_lint_with 'jobs:
+  a:
+    uses: sebastienrousseau/dotfiles/.github/workflows/lint.yml@main
+  b:
+    uses: example/x/.github/workflows/audit.yml@v1
+  c:
+    uses: ./.github/workflows/lint.yml
+  d:
+    uses: example/x/.github/workflows/audit.yml@b0615f8fb5c0f3826f58904a5567eff11b6c500e # v1
+' 2>&1)" || rc=$?
+assert_equals "2" "$rc" "one failure for each"
+assert_contains "test.yml,line=3::same-repository reusable workflow must use ./.github/workflows/" "$out" "the first, with its line"
+assert_contains "test.yml,line=5::external reusable workflow must be pinned" "$out" "the second does not hide behind it"
+assert_contains "checked 2 call site(s), 2 failure(s)" "$out" "and the good ones are counted"
 
 test_start "lint_needs_a_workflows_directory"
 empty="$(mktemp -d -t reusable-reference.XXXXXX)"

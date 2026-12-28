@@ -97,9 +97,8 @@ _ui_steps_emit() {
     trap '' PIPE
     printf '%s\n' "$1" >&"$_UI_STEPS_FD"
   ) 2>/dev/null; then
-    if [[ "$_UI_STEPS_FD" =~ ^[0-9]+$ ]]; then
-      eval "exec ${_UI_STEPS_FD}>&-" 2>/dev/null || true
-    fi
+    # The number that `exec {_UI_STEPS_FD}>` chose.
+    eval "exec ${_UI_STEPS_FD}>&-" 2>/dev/null || true
     _UI_STEPS_FD=""
     _UI_STEPS_RICH=0
     if [[ -n "$_UI_STEPS_PID" ]] && ! kill -0 "$_UI_STEPS_PID" 2>/dev/null; then
@@ -114,9 +113,8 @@ _ui_steps_emit() {
 _ui_steps_rich_ok() {
   # Dynamic file descriptors require Bash 4.1. Stock macOS Bash must select
   # plain output before `exec {fd}>` can terminate it as an invalid command.
-  ((BASH_VERSINFO[0] > 4 || (BASH_VERSINFO[0] == 4 && BASH_VERSINFO[1] >= 1))) || return 1
-  [[ -t 1 ]] || return 1
-  _ui_dot_ui_ok
+  ((BASH_VERSINFO[0] * 100 + BASH_VERSINFO[1] >= 401)) &&
+    [[ -t 1 ]] && _ui_dot_ui_ok
 }
 
 # _ui_steps_private_dir: a new folder only this user can enter, in the
@@ -124,9 +122,8 @@ _ui_steps_rich_ok() {
 _ui_steps_private_dir() {
   local base
   for base in "${XDG_RUNTIME_DIR:-${TMPDIR:-/tmp}}" "${TMPDIR:-/tmp}"; do
-    (umask 077 && mktemp -d "$base/dot-ui.XXXXXX" 2>/dev/null) && return 0
+    (umask 077 && mktemp -d "$base/dot-ui.XXXXXX" 2>/dev/null) && return
   done
-  return 1
 }
 
 # _ui_steps_connect <fifo>: start dot-ui on a new FIFO and hold its writing
@@ -169,11 +166,10 @@ ui_steps_begin() {
   if _ui_steps_open; then
     _UI_STEPS_RICH=1
     _ui_steps_emit "{\"t\":\"header\",\"title\":\"$(_ui_json_esc "$title")\",\"subtitle\":\"$(_ui_json_esc "$subtitle")\"}"
-    return 0
+  else
+    _UI_STEPS_RICH=0
+    [[ -z "$title" ]] || ui_section "$title${subtitle:+ · $subtitle}"
   fi
-
-  _UI_STEPS_RICH=0
-  [[ -z "$title" ]] || ui_section "$title${subtitle:+ · $subtitle}"
   return 0
 }
 
@@ -220,8 +216,7 @@ ui_steps_end() {
   [[ "$_UI_STEPS_ACTIVE" == "1" ]] || return 0
 
   if [[ "$_UI_STEPS_RICH" == "1" ]]; then
-    local elapsed=0
-    [[ -n "$_UI_STEPS_START" ]] && elapsed=$(($(_ui_now_ms) - _UI_STEPS_START))
+    local elapsed=$(($(_ui_now_ms) - _UI_STEPS_START))
     _ui_steps_emit "{\"t\":\"done\",\"elapsed_ms\":${elapsed},\"summary\":\"$(_ui_json_esc "$summary")\"}"
     [[ -n "$_UI_STEPS_FD" ]] && exec {_UI_STEPS_FD}>&-
     [[ -n "$_UI_STEPS_PID" ]] && wait "$_UI_STEPS_PID" 2>/dev/null || true

@@ -274,7 +274,7 @@ _set_xsetting() {
 # value was taken; returns 1 without gsettings.
 _apply_gnome_family_desktop() {
   local mode="$1" gtk_theme="$2" gtk_icon="$3" color_scheme="$4"
-  command -v gsettings >/dev/null 2>&1 || return 1
+  command -v gsettings >/dev/null 2>&1 || return
   local changed=0 lock_wp
   _resolve_fonts
   _resolve_gnome_shell_theme "$gtk_theme"
@@ -393,7 +393,7 @@ _set_xfce_wallpaper() {
 # from the GTK theme itself), so we skip that step here.
 _apply_xfce_desktop() {
   local mode="$1" gtk_theme="$2" gtk_icon="$3"
-  command -v xfconf-query >/dev/null 2>&1 || return 1
+  command -v xfconf-query >/dev/null 2>&1 || return
   local changed=0 prefer_dark=false
   [[ "$mode" != "dark" ]] || prefer_dark=true
   _resolve_fonts

@@ -160,6 +160,10 @@ assert_equals "3" "$rc" "an advisory that cannot be read is not dropped"
 assert_contains "NPM:examplepkg@1.2.3 :: GHSA-1" "$out" "but named"
 assert_file_not_exists "$WORK/partial.sarif" "a partial report is not written: uploaded, it would close open alerts"
 
+test_start "without_a_work_directory_nothing_is_scanned"
+scan TMPDIR="$WORK/none"
+assert_equals "3" "$rc" "it is not a clean scan"
+
 test_start "a_finding_counts_more_than_a_missing_answer"
 version examplepkg@1.2.3 GHSA-1 GHSA-2
 scan

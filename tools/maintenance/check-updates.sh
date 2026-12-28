@@ -82,7 +82,9 @@ check_security_tools_updates() {
 
   # Check shellcheck version
   if command -v shellcheck &>/dev/null; then
-    SHELLCHECK_VERSION=$(shellcheck --version | grep version: | cut -d' ' -f2)
+    # One that fails (a version manager's shim with nothing behind it) must
+    # not end the report.
+    SHELLCHECK_VERSION=$(shellcheck --version | sed -n 's/^version: //p' || echo "unknown")
     echo "Shellcheck: $SHELLCHECK_VERSION" >>"$REPORT_DIR/updates.txt"
   fi
 

@@ -51,7 +51,12 @@ cat >"$STUB_BIN/dot-ui" <<'STUB'
 #!/usr/bin/env bash
 printf '%s\n' "$*" >>"${STUB_CALLS_DIR:?}/dot-ui.calls"
 case "${1:-}" in
-  run) cat >"${STUB_CALLS_DIR}/dot-ui.events" ;;
+  run)
+    # DOT_UI_RUN=gone: stops reading, but stays a while.
+    if [[ "${DOT_UI_RUN:-}" == gone ]]; then exec <&-; else cat >"${STUB_CALLS_DIR}/dot-ui.events"; fi
+    sleep "${DOT_UI_LINGER:-0}"
+    : >"${STUB_CALLS_DIR}/dot-ui.finished"
+    ;;
   pick)
     input="$(cat)"
     if [[ "${DOT_UI_PICK_RC:-0}" == "0" ]]; then printf '%s\n' "$input" | head -n 1; fi
@@ -268,11 +273,49 @@ else
 fi
 
 test_start "tty_steps_rich_falls_back_when_mkfifo_fails"
-if TMPDIR="$WORK/nope" tty_run 'mkfifo() { return 1; }; ui_steps_begin "T"; echo "rich=$_UI_STEPS_RICH"; ui_steps_end'; then
+if tty_run 'mkfifo() { return 1; }; ui_steps_begin "T"; echo "rich=$_UI_STEPS_RICH"; ui_step a "Alpha" ok "fine"; ui_steps_end'; then
   assert_file_contains "$TTY_OUT" "rich=0" "fifo creation failure → plain mode"
+  assert_file_contains "$TTY_OUT" "fine" "and the steps are still printed"
 else
   _fail "pty run failed"
 fi
+if XDG_RUNTIME_DIR="$WORK/nope" TMPDIR="$WORK/nope" tty_run 'ui_steps_begin "T"; echo "rich=$_UI_STEPS_RICH"; ui_steps_end'; then
+  assert_file_contains "$TTY_OUT" "rich=0" "no directory for the fifo → plain mode"
+else
+  _fail "pty run failed"
+fi
+
+test_start "steps_are_plain_where_the_output_is_no_terminal"
+out="$(in_ui 'ui_steps_begin "T"; echo "rich=$_UI_STEPS_RICH"; ui_steps_end')"
+assert_contains "rich=0" "$out" "dot-ui is there, but a pipe gets plain lines"
+
+if [[ "$PTY_BASH_HAS_VARFD" == 1 ]]; then
+  test_start "tty_steps_wait_for_the_last_frame"
+  rm -f "$WORK/dot-ui.finished"
+  if DOT_UI_LINGER=0.4 tty_run 'set -eo pipefail; ui_steps_begin "T"; sleep 0.1; ui_steps_end "x"; [[ -e "$STUB_CALLS_DIR/dot-ui.finished" ]] && echo drawn'; then
+    assert_file_contains "$TTY_OUT" "drawn" "the renderer is done before the caller goes on, under set -e too"
+    elapsed="$(sed -n 's/.*"elapsed_ms":\([0-9]*\).*/\1/p' "$WORK/dot-ui.events")"
+    assert_true "((${elapsed:-0} >= 100))" "the steps took ${elapsed}ms, 100 or more"
+  else
+    _fail "pty run failed"
+  fi
+
+  test_start "tty_steps_do_not_wait_for_a_renderer_that_stopped_reading"
+  rm -f "$WORK/dot-ui.finished"
+  if DOT_UI_RUN=gone DOT_UI_LINGER=5 tty_run 'ui_steps_begin "T"; for i in 1 2 3 4 5 6 7 8 9 10; do ui_step s$i "Step $i" ok; sleep 0.1; done; echo "rich=$_UI_STEPS_RICH"; [[ -e "$STUB_CALLS_DIR/dot-ui.finished" ]] || echo "not waited"; kill "$_UI_STEPS_PID"'; then
+    assert_file_contains "$TTY_OUT" "rich=0" "plain lines take over"
+    assert_file_contains "$TTY_OUT" "Step 10" "every later step is printed"
+    assert_file_contains "$TTY_OUT" "not waited" "at once"
+  else
+    _fail "pty run failed"
+  fi
+fi
+
+test_start "now_ms_with_and_without_nanoseconds"
+assert_equals "1700000000123 1700000000000" \
+  "$(in_ui 'date() { case "$1" in +%s%N) echo "$NS" ;; *) echo 1700000000 ;; esac; }
+source "'"${SCRIPT_FILE%.sh}-steps.sh"'"; NS=1700000000123456789; a="$(_ui_now_ms)"; NS=1700000000N; echo "$a $(_ui_now_ms)"')" \
+  "GNU date gives milliseconds, a date without %N whole seconds"
 
 test_start "tty_table_end_prefers_dot_ui_then_gum_then_printf"
 rm -f "$WORK/dot-ui.table" "$WORK/gum.calls"
@@ -293,10 +336,17 @@ if DOT_UI_TABLE_RC=1 GUM_TABLE_RC=1 tty_run 'ui_table_begin "Tool" "Ver"; ui_tab
 else
   _fail "pty run (printf) failed"
 fi
-if DOT_UI_TABLE_RC=1 tty_run 'ui_table_begin "Only"; ui_table_end'; then
-  assert_file_contains "$WORK/gum.calls" "table --print" "zero-row table still rendered"
+rm -f "$WORK/gum.calls" "$WORK/dot-ui.table"
+if tty_run 'set -eo pipefail; ui_table_begin "Only"; ui_table_end'; then
+  assert_equals "Only" "$(cat "$WORK/dot-ui.table")" "a table without rows has its header"
+  assert_file_not_exists "$WORK/gum.calls" "and is drawn once"
 else
   _fail "pty run (zero rows) failed"
+fi
+if PATH="$NOGUM_BIN:$SYS" tty_run 'ui_table_begin "Tool" "Ver"; ui_table_add "rg" "14"; ui_table_end'; then
+  assert_file_contains "$TTY_OUT" "rg" "with neither dot-ui nor gum the table is printed"
+else
+  _fail "pty run (no renderer) failed"
 fi
 
 test_start "tty_pick_uses_fzf_then_gum_when_dot_ui_cannot_run"

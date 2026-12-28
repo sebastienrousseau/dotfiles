@@ -149,6 +149,10 @@ assert_equals "10" "$(find "$BKROOT" -maxdepth 1 -name 'backup_*' | wc -l | tr -
 assert_dir_not_exists "$BKROOT/backup_20260101_000000" "oldest removed"
 assert_dir_exists "$BKROOT/backup_20260111_000000" "newest kept"
 assert_file_contains "$WORK/out" "Cleaned up 1 old backup(s)" "reports the count"
+assert_not_contains "Removed:" "$(cat "$WORK/out")" "and no more than that"
+backup 20260112_000000 v12
+rb '' clean --verbose
+assert_file_contains "$WORK/out" "Removed: backup_20260102_000000" "with --verbose, the name"
 
 echo ""
 echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"

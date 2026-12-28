@@ -227,7 +227,7 @@ _agent_mode_current() {
   ui_ok "Filesystem" "$(_agent_profile_field "$current" "filesystem")"
   ui_ok "Network" "$(_agent_profile_field "$current" "network")"
   ui_ok "MCP" "$(_agent_profile_field "$current" "mcpProfile")"
-  ui_ok "Sandbox" "$(dot_sandbox_setting)"
+  ui_ok "Sandbox" "$(dot_sandbox_setting || echo unknown)"
 }
 
 # dot agent mode show

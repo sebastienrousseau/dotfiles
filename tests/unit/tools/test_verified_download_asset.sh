@@ -50,8 +50,10 @@ while [ \$# -gt 0 ]; do
     *) shift ;;
   esac
 done
+printf '%s\n' "\$url" >>"$WORK/requested.log"
 case "\$url" in
   *checksums*)
+    [ -n "\${VD_MANIFEST_FAILS:-}" ] && exit 22
     cat "\${VD_MANIFEST:-$WORK/manifest.txt}" >"\$out"
     ;;
   *)
@@ -70,6 +72,7 @@ vd_run() {
   local tools="$1"
   shift
   VD_RC=0
+  : >"$WORK/requested.log"
   VD_OUT="$(
     PATH="$WORK/stubs:$tools" "${BASH:-bash}" -c '
       set -uo pipefail
@@ -137,5 +140,38 @@ VD_MANIFEST="$WORK/manifest-ambiguous.txt" vd_run "$WORK/shasum-only"
 assert_contains "VD_RC=1" "$VD_OUT" "two entries for one asset should be refused"
 assert_file_not_exists "$WORK/out/asset.tar.gz" \
   "an ambiguous manifest must not leave a download behind"
+
+# ── 6. No usable checksum: the asset itself is never downloaded ───────────
+# refused_before_the_asset <case>: the last vd_run failed and asked for the
+# checksum list only, so nothing unverifiable reached the machine.
+refused_before_the_asset() {
+  assert_contains "VD_RC=1" "$VD_OUT" "$1 should return 1"
+  assert_equals "https://example.invalid/checksums.txt" "$(cat "$WORK/requested.log")" \
+    "$1 should stop before the asset is requested"
+  assert_file_not_exists "$WORK/out/asset.tar.gz" "$1 must leave nothing behind"
+}
+
+test_start "verified_download_stops_when_the_checksum_list_cannot_be_fetched"
+rm -f "$WORK/out/asset.tar.gz"
+VD_MANIFEST_FAILS=1 vd_run "$WORK/shasum-only"
+refused_before_the_asset "a checksum list that cannot be fetched"
+
+test_start "verified_download_stops_when_the_checksum_list_is_oversized"
+rm -f "$WORK/out/asset.tar.gz"
+{
+  cat "$WORK/manifest.txt"
+  head -c 2097152 /dev/zero | tr '\0' '#'
+} >"$WORK/manifest-huge.txt"
+VD_MANIFEST="$WORK/manifest-huge.txt" vd_run "$WORK/shasum-only"
+refused_before_the_asset "a checksum list over 2 MiB"
+assert_contains "exceeds the 2 MiB safety limit" "$VD_OUT" "the limit should be named"
+
+test_start "verified_download_stops_when_the_checksum_list_omits_the_asset"
+rm -f "$WORK/out/asset.tar.gz"
+printf '%s  other.tar.gz\n' "$PAYLOAD_SHA" >"$WORK/manifest-other.txt"
+VD_MANIFEST="$WORK/manifest-other.txt" vd_run "$WORK/shasum-only"
+refused_before_the_asset "a checksum list without the asset"
+assert_contains "absent or ambiguous in checksum manifest: asset.tar.gz" "$VD_OUT" \
+  "the missing asset should be named"
 
 print_summary

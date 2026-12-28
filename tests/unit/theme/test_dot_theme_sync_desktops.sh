@@ -42,6 +42,29 @@ assert_call gsettings "set org.gnome.desktop.background picture-uri-dark file://
 assert_call gsettings "set org.gnome.desktop.screensaver picture-uri file://$H/walls/fix-1.jpg" "the lock screen follows the mode"
 assert_contains "gnome: dark, Fix-Gtk-Dark" "$OUT" "the desktop line names the desktop and theme"
 
+test_start "a_theme_with_a_picture_of_its_own"
+fixture_reset
+log_stub gsettings
+sed "s|^macos_accent = 5|&\\nwallpaper = \"$H/own.jpg\"|" "$THEMES" >"$WORK/themes.new"
+cat "$WORK/themes.new" >"$THEMES"
+ts_run XDG_CURRENT_DESKTOP=GNOME -- fix-dark --force
+assert_equals "" "$(calls gsettings | grep picture-uri)" "one that is not there is not set"
+: >"$H/own.jpg"
+ts_run XDG_CURRENT_DESKTOP=GNOME -- fix-dark --force
+assert_call gsettings "set org.gnome.desktop.background picture-uri-dark file://$H/own.jpg" "one that is there is"
+
+test_start "the_shell_theme_of_the_gtk_theme_is_only_a_fallback"
+fixture_reset
+log_stub gsettings
+mkdir -p "$H/.themes/Fix-Gtk-Dark/gnome-shell" "$H/.themes/Fix-Gtk-Light/gnome-shell"
+ts_run XDG_CURRENT_DESKTOP=GNOME -- fix-dark --force
+assert_equals "set org.gnome.shell.extensions.user-theme name Fix-Shell" "$(calls gsettings | grep user-theme)" \
+  "a theme that names one keeps it"
+rm -f "${CALLS:?}/gsettings"
+ts_run XDG_CURRENT_DESKTOP=GNOME -- fix-light --force
+assert_equals "set org.gnome.shell.extensions.user-theme name Fix-Gtk-Light" "$(calls gsettings | grep user-theme)" \
+  "one that names none gets its GTK theme's"
+
 test_start "a_cursor_theme_that_is_not_installed_is_not_set"
 fixture_reset
 log_stub gsettings
@@ -121,6 +144,21 @@ ts_run XDG_CURRENT_DESKTOP=KDE DOT_THEME_SEQUENTIAL=1 -- fix-light --force
 assert_equals "0 fix-light fix light light" "$RC $(ts_active)" "the theme is active"
 assert_equals "BreezeLight" "$(calls plasma-apply-colorscheme)" "Plasma's own tool sets the scheme"
 
+test_start "kde_without_any_of_its_tools_changed_nothing"
+reset_with_walls
+ts_run XDG_CURRENT_DESKTOP=KDE -- fix-light --force
+assert_equals 0 "$RC" "the switch succeeds"
+assert_contains "kde: no changes applied" "$OUT" "the wallpaper is not said to be set"
+
+test_start "dms_settings_count_as_a_desktop_change"
+fixture_reset
+stub dms <<<'exit 0'
+mkdir -p "$H/.config/DankMaterialShell"
+echo '{"currentThemeName": "blue"}' >"$H/.config/DankMaterialShell/settings.json"
+ts_run XDG_CURRENT_DESKTOP=niri -- fix-light --force
+assert_file_contains "$H/.config/DankMaterialShell/settings.json" '"currentThemeName": "dynamic"' "its colours follow the wallpaper"
+assert_contains "niri: light, Fix-Gtk-Light" "$OUT" "and the desktop is reported as switched"
+
 test_start "sway_sets_the_wallpaper_with_a_running_swww"
 reset_with_walls
 log_stub gsettings
@@ -138,6 +176,13 @@ ts_run XDG_CURRENT_DESKTOP=Hyprland FAKE_PROCS="Hyprland 1" -- fix-dark --force
 assert_equals "hyprpaper preload $H/walls/fix-1.jpg
 hyprpaper wallpaper ,$H/walls/fix-1.jpg" "$(calls hyprctl)" "the picture is loaded, then shown"
 assert_contains "hyprland: dark, Fix-Gtk-Dark" "$OUT" "the desktop line names Hyprland"
+
+test_start "hyprctl_is_not_asked_where_hyprland_does_not_run"
+reset_with_walls
+log_stub hyprctl
+ts_run XDG_CURRENT_DESKTOP=sway -- fix-dark --force
+assert_equals "" "$(calls hyprctl)" "it is installed, but another compositor runs"
+assert_contains "sway: no changes applied" "$OUT" "and no picture is said to be shown"
 
 # With no XDG_CURRENT_DESKTOP (a plain ssh or tty session), the running
 # shell process says which desktop it is.

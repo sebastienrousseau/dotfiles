@@ -36,11 +36,18 @@ dot_sandbox_flag() {
 }
 
 # dot_sandbox_setting: on or off: $DOT_AGENT_SANDBOX, else what dot agent
-# mode set kept. Any word but off counts as on: a typo must not unlock.
+# mode set kept. Any word but off counts as on: a typo must not unlock, and
+# nor must a file that cannot be read: 1, having said so.
 dot_sandbox_setting() {
   local value="${DOT_AGENT_SANDBOX:-}"
   local file="${AGENT_STATE_FILE:-$HOME/.config/dotfiles/agent-mode.env}"
-  [[ -n "$value" || ! -f "$file" ]] || value="$(sed -n 's/^DOT_AGENT_SANDBOX=//p' "$file" | tail -n 1)"
+  if [[ -z "$value" && -f "$file" ]]; then
+    [[ -r "$file" ]] || {
+      _sbx_err "cannot read $file, which says whether agents run in the sandbox"
+      return 1
+    }
+    value="$(sed -n 's/^DOT_AGENT_SANDBOX=//p' "$file" | tail -n 1)"
+  fi
   case "$value" in
     "" | off | 0) printf 'off\n' ;;
     *) printf 'on\n' ;;
@@ -179,8 +186,8 @@ _sbx_linked() {
 _sbx_worktree_git() {
   local dir
   dir="$(_sbx_linked "$SBX_WS/.git")" || return 1
-  [[ "${dir%/*}" == */worktrees && -f "$dir/gitdir" ]] || return 1
-  [[ "$(_sbx_linked "$dir/gitdir" parent)" == "$SBX_WS" ]] || return 1
+  [[ "${dir%/*}" == */worktrees && -f "$dir/gitdir" ]] || return
+  [[ "$(_sbx_linked "$dir/gitdir" parent)" == "$SBX_WS" ]] || return
   SBX_PROTECT+=("$dir/config.worktree")
   SBX_GIT="${dir%/worktrees/*}"
 }
@@ -394,8 +401,7 @@ _sbx_darwin() {
   trap 'rm -rf "${SBX_TMP:?}"' EXIT
   SBX_TMP="$(_sbx_real "$SBX_TMP")"
   _sbx_env "$SBX_TMP"
-  cd "$SBX_WS" || return 1
-  sandbox-exec -p "$(_sbx_profile "$SBX_TMP")" "$@" || rc=$?
+  cd "$SBX_WS" && sandbox-exec -p "$(_sbx_profile "$SBX_TMP")" "$@" || rc=$?
   return "$rc"
 }
 
@@ -448,7 +454,7 @@ _sbx_show() {
   _sbx_env /tmp
   [[ "$SBX_NET" != on ]] || net="open, this machine's own services included (--no-network cuts it)"
   printf '%-11s %s\n' backend "$(_sbx_backend 2>/dev/null || echo none), $state" \
-    default "$(dot_sandbox_setting)" agent "${SBX_AGENT:-none}"
+    default "$(dot_sandbox_setting || echo unknown)" agent "${SBX_AGENT:-none}"
   _sbx_rows writes "${SBX_WRITE[@]}"
   printf '%-11s %s\n' "" "a temporary directory of its own"
   _sbx_rows read-only ${SBX_PROTECT[@]+"${SBX_PROTECT[@]}"}
