@@ -53,8 +53,7 @@ JOBS="${JOBS:-$(nproc 2>/dev/null || sysctl -n hw.ncpu 2>/dev/null || echo 4)}"
 #
 # This used to be 60s, which was *below* the real cost of the heavier
 # suites once they run under xtrace with the sweep's own parallelism
-# competing for CPU (test_auto_doctor.sh, test_auto_dot_driver.sh,
-# test_version_sync_exec.sh and ~25 others). Those tests were SIGTERMed
+# competing for CPU (test_version_sync_exec.sh and ~25 others). Those tests were SIGTERMed
 # mid-run and contributed nothing to the denominator's numerator, so the
 # reported percentage silently tracked machine load: the same tree
 # measured twice could differ by whole points and individual files could
@@ -62,7 +61,7 @@ JOBS="${JOBS:-$(nproc 2>/dev/null || sysctl -n hw.ncpu 2>/dev/null || echo 4)}"
 #
 # 300s is ~2x the slowest test measured over a full sweep at `JOBS=3` on
 # a contended 10-core laptop: regression/test_dot_help_flag_universal.sh
-# at 157s, unit/auto/test_auto_dot_driver.sh at 112s. The one test that
+# at 157s. The one test that
 # came closer, unit/theme/test_themes_toml.sh at 273s, is slow only on a
 # developer machine — it runs `magick identify` over the user's real
 # ~/Pictures/Wallpapers library, which does not exist on a CI runner.

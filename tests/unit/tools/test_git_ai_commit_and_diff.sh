@@ -3,8 +3,8 @@
 # Copyright (c) 2015-2026 Sebastien Rousseau
 # shellcheck disable=SC1090,SC1091
 # git-ai-commit and git-ai-diff in a real repository, with a provider that
-# answers from a file: what gets committed, what each refusal exits with, and
-# that the message being edited is private.
+# answers from a file: what gets committed, what each refusal exits with, how
+# each provider is found and asked, and that the message being edited is private.
 set -uo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -15,7 +15,7 @@ BIN="$REPO_ROOT/defaults/dot_local/bin"
 WORK="$(mktemp -d "${TMPDIR:-/tmp}/git-ai.XXXXXX")"
 trap 'rm -rf "${WORK:?}"' EXIT
 export HOME="$WORK/home" GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL="$WORK/home/.gitconfig" TMPDIR="$WORK/tmp"
-unset GIT_AI_PROVIDER
+unset GIT_AI_PROVIDER OLLAMA_MODEL
 mkdir -p "$HOME" "$WORK/stubs" "$WORK/tmp" "$WORK/repo"
 git config --global user.name t
 git config --global user.email t@example.org
@@ -114,6 +114,78 @@ assert_contains "Unknown provider: nobody" "$OUT" "and is named"
 ai git-ai-diff "" --provider claude
 assert_equals "1" "$RC" "an empty answer exits 1"
 assert_contains "Failed to analyze" "$OUT" "and says so"
+
+test_start "diff_compares_with_what_it_is_given"
+echo "Looks fine." >"$HOME/answer"
+git -C "$REPO" commit -qam five
+echo six >>"$REPO/f" && git -C "$REPO" add f
+echo seven >>"$REPO/f"
+for option in -s --staged; do
+  ai git-ai-diff "" --provider claude "$option"
+  assert_contains "Analyzing staged changes using claude" "$OUT" "$option says what it reviews"
+  assert_contains "+six" "$(cat "$HOME/asked")" "the staged change"
+  assert_not_contains "+seven" "$(cat "$HOME/asked")" "and no other"
+done
+ai git-ai-diff "" --provider claude HEAD~1
+assert_contains "Analyzing changes compared to HEAD~1 using claude" "$OUT" "a commit is named"
+assert_contains "+five" "$(cat "$HOME/asked")" "and what came after it reviewed"
+assert_contains "+seven" "$(cat "$HOME/asked")" "with what is not staged"
+
+# Only what the scripts call, so that no provider of this machine is found.
+mkdir -p "$WORK/base" "$WORK/providers"
+for tool in bash cat git head mktemp rm sed sh tail; do
+  ln -s "$(command -v "$tool")" "$WORK/base/$tool"
+done
+# Each provider answers with its name and arguments, and keeps its stdin.
+for tool in claude aider agy sgpt ollama; do
+  cat >"$WORK/providers/$tool" <<'EOF'
+#!/bin/sh
+cat >"$HOME/stdin"
+echo "${0##*/} $*"
+EOF
+  chmod +x "${WORK:?}/providers/$tool"
+done
+
+test_start "provider_is_found"
+ai_alone() { PATH="$WORK/found:$WORK/base" ai git-ai-diff "" "$@"; }
+mkdir -p "$WORK/found"
+ai_alone
+assert_equals "1" "$RC" "no provider exits 1"
+assert_contains "No AI provider found" "$OUT" "and says so"
+for tool in ollama sgpt agy aider claude; do
+  ln -s "$WORK/providers/$tool" "$WORK/found/$tool"
+  ai_alone
+  assert_contains "using $tool..." "$OUT" "$tool is preferred to the ones before"
+done
+GIT_AI_PROVIDER=sgpt ai_alone
+assert_contains "using sgpt..." "$OUT" "GIT_AI_PROVIDER is preferred to them all"
+GIT_AI_PROVIDER=sgpt ai_alone -p agy
+assert_contains "using agy..." "$OUT" "and -p to that"
+
+test_start "provider_is_asked"
+while IFS='|' read -r tool model answer; do
+  OLLAMA_MODEL="$model" ai_alone -p "$tool"
+  assert_contains "
+$answer" "$OUT" "$tool gets its arguments"
+  [[ "$tool" == sgpt || "$tool" == aider ]] && continue
+  assert_contains "+seven" "$(cat "$HOME/stdin")" "and the change on stdin"
+done <<'EOF'
+claude||claude --print
+agy||agy
+sgpt||sgpt You are an expert code reviewer.
+aider||aider --message You are an expert code reviewer.
+ollama||ollama run llama3.2
+ollama|mine|ollama run mine
+EOF
+
+test_start "help"
+for command in commit diff; do
+  for option in -h --help; do
+    ai "git-ai-$command" "" "$option"
+    assert_equals "0" "$RC" "$command $option is no failure"
+    assert_contains "Usage: git ai-$command [" "${OUT%%$'\n'*}" "and prints the usage"
+  done
+done
 
 echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"
 [[ "$TESTS_FAILED" -eq 0 ]]
