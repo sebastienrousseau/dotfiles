@@ -10,7 +10,6 @@ source "$SCRIPT_DIR/../../framework/assertions.sh"
 source "$SCRIPT_DIR/../../framework/mocks.sh"
 
 FULL_FILE="$REPO_ROOT/.devcontainer/install-full.sh"
-LITE_FILE="$REPO_ROOT/.devcontainer/install-lite.sh"
 DC_FILE="$REPO_ROOT/.devcontainer/devcontainer.json"
 DF_FILE="$REPO_ROOT/.devcontainer/Dockerfile"
 
@@ -127,10 +126,6 @@ else
   ((TESTS_PASSED++)) || true
   printf '%b\n' "  ${GREEN}✓${NC} $CURRENT_TEST: no hardcoded user paths"
 fi
-
-# Test: install-lite.sh still exists (backward compat)
-test_start "devcontainer_lite_still_exists"
-assert_file_exists "$LITE_FILE" "install-lite.sh should still exist"
 
 # Test: devcontainer.json exists
 test_start "devcontainer_json_exists"

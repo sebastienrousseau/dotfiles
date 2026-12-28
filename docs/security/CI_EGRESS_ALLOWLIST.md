@@ -121,12 +121,9 @@ Polls multiple `github.com/<repo>/releases/latest` endpoints to find
 new tool versions. Allowlist needs to include `api.github.com:443`
 and the raw-content domain for sed-replacing version strings.
 
-### `devcontainer-prebuild.yml` — registry push
+### `devcontainer-prebuild.yml` — container registries
 
-Pushes to `ghcr.io:443` with the `packages: write` token. The egress
-allowlist for that job is the standard set plus `ghcr.io` writes.
-
-The `boot` job has a read-only token and writes nowhere. It reads
+It has a read-only token and writes nowhere. It reads
 `registry.npmjs.org` (the devcontainer CLI), `mcr.microsoft.com` and
 `ghcr.io` (image and features), and whatever the container's own setup
 installs (apt, GitHub releases, Nix, mise tools).
