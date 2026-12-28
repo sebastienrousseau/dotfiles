@@ -353,6 +353,7 @@ flag|fleet posture verify|max-age||seconds|Reject an older report (default 60480
 flag|fleet posture verify|json|j||Print the verdict as JSON
 flag|mcp check|strict|s||Treat policy warnings as errors
 flag|mcp check|json|j||Print a JSON summary
+flag|mcp check|tools|t||Compare each server's tools with the approved ones
 flag|security score show|verbose|v||Show detailed scoring
 flag|security score show|quiet|q||Reduce output
 flag|security score show|json|j||Print a JSON summary

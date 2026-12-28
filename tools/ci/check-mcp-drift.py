@@ -8,11 +8,19 @@ version of it. A server the registry calls hash-pinned must be in the package
 lock, and both must name the same version: `dot doctor mcp` verifies hashes
 against the lock, so a registry that moved on without it attests to a package
 nobody verified. A remote server has no package, and must use https.
+
+With the record of approved tools (mcp-tools.json), every locked server must
+have one, made for the very package the lock names, so a server cannot move on
+before somebody has read what it now tells the model. The recorded definitions
+are scanned for text a reviewer would not see. No server is started here:
+third-party ones only run on the machines that use them, where
+`dot mcp check --tools` compares them with this record.
 """
 
 from __future__ import annotations
 
 import argparse
+import importlib.util
 import json
 import pathlib
 import re
@@ -66,6 +74,35 @@ def check(registry: dict, lock: dict) -> list[str]:
     return errors
 
 
+def tool_scanner():
+    """scan_all() of scripts/diagnostics/mcp-tools.py."""
+    path = pathlib.Path(__file__).parents[2] / "scripts/diagnostics/mcp-tools.py"
+    spec = importlib.util.spec_from_file_location("mcp_tools", path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module.scan_all
+
+
+def check_tools(record: dict, lock: dict) -> list[str]:
+    """Return what is wrong with the record of approved tools."""
+    servers = record.get("servers") or {}
+    scan_all = tool_scanner()
+    errors = []
+    for name, entry in sorted((lock.get("packages") or {}).items()):
+        have = servers.get(name, {}).get("package")
+        if have != entry.get("package"):
+            errors.append(
+                f"'{name}': its tools were approved for {have!r}, the lock has "
+                f"{entry.get('package')!r}; read them and record them again "
+                "(docs/security/MCP_POLICY.md)"
+            )
+    for name, entry in sorted(servers.items()):
+        if not entry.get("tools"):
+            errors.append(f"'{name}': the record lists no tools")
+        errors += [f"'{name}': {what}" for what in scan_all(entry)]
+    return errors
+
+
 def main(argv: list[str]) -> int:
     ap = argparse.ArgumentParser(
         description="Check that MCP servers are pinned and match the package lock."
@@ -76,11 +113,19 @@ def main(argv: list[str]) -> int:
     ap.add_argument(
         "lock", type=pathlib.Path, help="the MCP package lock (mcp-lock.json)"
     )
+    ap.add_argument(
+        "tools",
+        type=pathlib.Path,
+        nargs="?",
+        help="the record of approved tools (mcp-tools.json)",
+    )
     args = ap.parse_args(argv)
     registry, lock = (
         json.loads(p.read_text(encoding="utf-8")) for p in (args.registry, args.lock)
     )
     errors = check(registry, lock)
+    if args.tools:
+        errors += check_tools(json.loads(args.tools.read_text(encoding="utf-8")), lock)
     for e in errors:
         print(f"check-mcp-drift: {e}", file=sys.stderr)
     if errors:

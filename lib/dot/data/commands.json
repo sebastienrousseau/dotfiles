@@ -1751,6 +1751,11 @@
        "long": "json",
        "short": "j",
        "summary": "Print a JSON summary"
+      },
+      {
+       "long": "tools",
+       "short": "t",
+       "summary": "Compare each server's tools with the approved ones"
       }
      ]
     },
