@@ -17,30 +17,33 @@ CRITICAL_FILES=(
   "$HOME/.profile"
 )
 
+# require_chattr: chattr +i requires root; fail loudly when sudo is missing
+# rather than printing a confusing error per file in automation.
+require_chattr() {
+  if ! command -v chattr >/dev/null; then
+    echo " 'chattr' not found. Cannot set immutability on Linux without it." >&2
+    exit 1
+  fi
+  if ! command -v sudo >/dev/null; then
+    echo " 'sudo' not found; chattr requires root. Aborting." >&2
+    exit 1
+  fi
+  if ! sudo -n true 2>/dev/null && [[ ! -t 0 ]]; then
+    echo " sudo requires a password but no TTY is attached. Aborting." >&2
+    exit 1
+  fi
+}
+
 # Determine OS command for immutability
 if [[ "$OSTYPE" == "darwin"* ]]; then
   LOCK_CMD="chflags uchg"
   UNLOCK_CMD="chflags nouchg"
   CHECK_CMD="ls -lO"
 else
-  # Linux (chattr +i requires root; fail loudly when sudo is missing
-  # rather than printing a confusing error per file in automation)
-  if command -v chattr >/dev/null; then
-    if ! command -v sudo >/dev/null; then
-      echo " 'sudo' not found; chattr requires root. Aborting." >&2
-      exit 1
-    fi
-    if ! sudo -n true 2>/dev/null && [[ ! -t 0 ]]; then
-      echo " sudo requires a password but no TTY is attached. Aborting." >&2
-      exit 1
-    fi
-    LOCK_CMD="sudo chattr +i"
-    UNLOCK_CMD="sudo chattr -i"
-    CHECK_CMD="lsattr"
-  else
-    echo " 'chattr' not found. Cannot set immutability on Linux without it." >&2
-    exit 1
-  fi
+  require_chattr
+  LOCK_CMD="sudo chattr +i"
+  UNLOCK_CMD="sudo chattr -i"
+  CHECK_CMD="lsattr"
 fi
 
 if [[ "$ACTION" == "lock" ]]; then
