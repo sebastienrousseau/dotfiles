@@ -742,6 +742,16 @@ EOF
 assert_contains "no supported browsers detected" "$(cat "$OUT")" "absence is reported"
 assert_contains "SKIPPED=browsers" "$(cat "$OUT")" "browsers are recorded as skipped"
 
+if [[ ! -d /Applications ]]; then
+  test_start "a_mac_without_browsers_names_none"
+  reset_home
+  reset_calls
+  run_fn Darwin <<'EOF'
+reload_browsers fixture-dark
+EOF
+  assert_contains "no supported browsers detected" "$(cat "$OUT")" "Safari and Chrome are looked for, not assumed"
+fi
+
 # Neovim: the reload must work under macOS /bin/bash 3.2 as well as the
 # test's bash; `reload_nvim` once used `local -A`, which 3.2 rejects and
 # which silently dropped the reload.

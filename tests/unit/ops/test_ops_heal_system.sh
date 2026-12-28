@@ -118,6 +118,12 @@ assert_contains "removed broken symlink" "$(cat "$HEAL_LOG")" "removal persisted
 _left="$(find "$HOME" -maxdepth 1 -type l -name 'dead-*' | wc -l | tr -d ' ')"
 assert_equals 1 "$_left" "exactly one broken link remains"
 
+test_start "symlinks_prompt_takes_y_alone_for_a_yes"
+_fresh_home prompt_other
+ln -s /nonexistent/one "$HOME/dead-1"
+_out="$(printf 'only\n' | _run heal_broken_symlinks)"
+assert_contains "ISSUES=1 FIXES=0" "$_out" "an answer that ends in y is not one"
+
 test_start "symlinks_lock_pattern_removed_without_prompt"
 _fresh_home lockpat
 ln -s /nonexistent/x "$HOME/app.SingletonLock.stale"

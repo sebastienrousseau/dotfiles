@@ -20,6 +20,7 @@ make_stub_repo() {
 set -euo pipefail
 printf 'test_runner:%s\n' "$*" >>"${LOG_FILE:?}"
 [[ -z "${TEST_FILES_FROM:-}" ]] || sed 's/^/file:/' "$TEST_FILES_FROM" >>"${LOG_FILE:?}"
+exit "${RUNNER_RC:-0}"
 EOF
   chmod +x "$dir/tests/framework/test_runner.sh"
 
@@ -97,6 +98,20 @@ test_start "quick_runs_a_changed_test_and_a_new_one"
 echo true >>"$stub_repo/tests/unit/ops/test_other.sh"
 echo true >"$stub_repo/tests/unit/ops/test_new.sh"
 assert_equals "tests/unit/ops/test_healing.sh tests/unit/ops/test_new.sh tests/unit/ops/test_other.sh " "$(quick)" "committed or not"
+test_start "quick_looks_for_names_of_four_letters_and_more"
+git -C "$stub_repo" checkout -q -- .
+rm "$stub_repo/tests/unit/ops/test_new.sh"
+echo 'bash a.sh; cat abc' >"$stub_repo/tests/unit/ops/test_short.sh"
+git -C "$stub_repo" add -A
+git -C "$stub_repo" -c user.name=t -c user.email=t@example.invalid -c commit.gpgsign=false commit -qm short
+echo ok >"$stub_repo/scripts/abc"
+assert_equals "tests/unit/dot-cli/test_dot.sh " "$(quick)" "three would be in every test"
+echo ok >"$stub_repo/scripts/a.sh"
+assert_equals "tests/unit/ops/test_short.sh " "$(quick)" "four are looked for"
+test_start "quick_fails_when_a_test_does"
+rc=0
+LOG_FILE="$log_file" RUNNER_RC=3 bash "$stub_repo/scripts/qa/reliability-audit.sh" --quick >/dev/null 2>&1 || rc=$?
+assert_equals "3" "$rc" "with the runner's status"
 rm -rf "${stub_repo:?}"
 
 test_start "qa_reliability_with_integration_runs_integration"
