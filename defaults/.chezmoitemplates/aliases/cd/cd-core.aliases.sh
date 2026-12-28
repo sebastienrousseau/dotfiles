@@ -39,10 +39,7 @@ _cd_remember_pwd() {
     [[ "${recent}" != "${PWD}" ]] || return 0
   done
   RECENT_DIRS=("${PWD}" "${RECENT_DIRS[@]}")
-  # Limit array size
-  if [[ ${#RECENT_DIRS[@]} -gt ${MAX_RECENT_DIRS} ]]; then
-    RECENT_DIRS=("${RECENT_DIRS[@]:0:${MAX_RECENT_DIRS}}")
-  fi
+  RECENT_DIRS=("${RECENT_DIRS[@]:0:${MAX_RECENT_DIRS}}")
 }
 
 # _cd_auto_list: list the directory just entered, if enabled and not large.

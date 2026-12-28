@@ -69,6 +69,16 @@ for sh in "${shells[@]}"; do
   assert_contains $'\033[38;5;46m' "$(run_matrix "$sh" fallback --color teal)" "an unknown color is green"
 done
 
+# The shell draws from 0 to 63 for 32 letters; the rest are no letter.
+test_start "fallback_draws_only_letters"
+for column in 0 999; do
+  stub fallback awk "printf '24 80 5 3\n24 80 9 $column\n24 80 7 3\n' | /usr/bin/awk \"\$@\"; exit 0"
+  out="$(run_matrix bash fallback)"
+  assert_contains "[1;5H" "$out" "a letter falls"
+  assert_not_contains "[1;9H" "$out" "number $column is no letter and draws nothing"
+done
+stub fallback awk 'printf "24 80 5 3\n24 80 9 3\n" | /usr/bin/awk "$@"; exit 0'
+
 test_start "fallback_speed"
 speeds=""
 for flag in "" --slow --fast; do

@@ -49,6 +49,8 @@ This file documents all notable changes to this project. The format follows [Kee
 - The security checks no longer pass by mistake. `dot secrets` finds private keys, values in single quotes and values that start with dashes, and a find makes it fail. The scan of archives reads the files inside, and every form of an SSH certificate's validity is read.
 - `dot theme` finishes a full Catppuccin install, matches the lock screen to light or dark, finds cursor themes in either folder, and works outside a desktop.
 - In tmux, prefix f opens the project picker in a popup. It could not draw before. The picker lists every project folder, opens names with a blank, and shows the sessions again after Ctrl-X.
+- `kill-port` stops only the program that listens on the port. It could also stop one connected to it, such as your browser, or take port 8080 for port 80, and found nothing on Ubuntu without `lsof`.
+- `git ai-commit` keeps the blank line after the subject. Without it, git took the whole message for the subject.
 - `apihealth --help` and `apihealth --version` exit 0; they exited 1.
 - `......` goes up five folders; it opened a new shell instead. `up 4` and `up 5` no longer go one too far, and `RESTORE_LAST_DIR=true` works.
 - `matrix` ends on q and Ctrl-C without closing the shell or leaving the cursor hidden, and on macOS it uses the terminal's own background.

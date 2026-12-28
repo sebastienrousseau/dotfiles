@@ -107,6 +107,26 @@ ts_run -- fix-light
 assert_equals 0 "$RC" "a host with no managed theme config can switch"
 assert_contains "no managed configs found" "$OUT" "and is told so"
 
+# The summary carries what each step reported, from the parallel run and from
+# the one DOT_THEME_SEQUENTIAL=1 asks for, which has DMS right after the desktop.
+test_start "the_summary_names_every_app_once"
+fixture_reset
+stub kitty <<<'exit 0'
+mkdir -p "$H/.config/kitty"
+ts_run -- fix-light
+assert_contains "Skipped: ghostty, kitty, tmux, niri, desktop, wallpaper, browsers, nvim, dms" "$OUT" "in parallel"
+ts_run DOT_THEME_SEQUENTIAL=1 -- fix-dark
+assert_contains "Skipped: ghostty, kitty, tmux, niri, desktop, dms, wallpaper, browsers, nvim" "$OUT" "one after the other"
+assert_contains "no running apps to reload" "$OUT" "and none was reloaded"
+
+test_start "a_recorded_theme_that_is_gone_is_an_error"
+fixture_reset
+printf 'theme = "gone-dark"\ntheme_family = "gone"\ntheme_mode = "dark"\n' >"$SRC/.chezmoidata.toml"
+ts_run -- --force
+assert_equals 1 "$RC" "syncing it fails"
+assert_contains "theme 'gone-dark'" "$OUT" "and names it"
+assert_not_contains "Done" "$OUT" "and nothing is reported done"
+
 test_start "an_empty_argument_is_ignored"
 fixture_reset
 ts_run -- "" fix-dark

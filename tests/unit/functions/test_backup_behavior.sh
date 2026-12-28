@@ -187,6 +187,9 @@ for option in --keep --max-size; do
   assert_equals "1" "$?" "$option alone is refused"
   assert_equals "[ERROR] $option requires a value" "$out" "and says why"
 done
+test_start "backup_value_without_a_file"
+out="$(bash -c '. "$1"; backup --keep 3' _ "$FUNC_FILE" 2>&1)"
+assert_not_contains "requires a value" "$out" "a value given last is not a missing one"
 
 mock_cleanup
 

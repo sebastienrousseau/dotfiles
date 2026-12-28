@@ -93,7 +93,10 @@ while IFS='|' read -r option value why; do
 done <<'EOF'
 --header|no colon|Invalid header format: 'no colon'
 --header|Key:|Invalid header format: 'Key:'
+--header|:Key: value|Invalid header format: ':Key: value'
 --timeout|soon|Timeout must be a positive integer
+--timeout|x5|Timeout must be a positive integer
+--timeout|5x|Timeout must be a positive integer
 --timeout|5s|Timeout must be a positive integer
 --method|-x|--method requires a non-empty option argument
 --expect||--expect requires a non-empty option argument

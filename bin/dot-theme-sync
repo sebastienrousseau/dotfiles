@@ -451,27 +451,25 @@ _theme_sync_render() {
   _ok "Chezmoi" "full apply completed"
 }
 
+# _theme_names NAME...: the names with a comma between them.
+_theme_names() {
+  local names="$*"
+  printf '%s' "${names// /, }"
+}
+
 # _theme_sync_summary: how long it took, what reloaded and what was skipped.
 _theme_sync_summary() {
   local elapsed names
   echo ""
   elapsed="$(_elapsed_ms)"
-  if [[ ${#RELOADED[@]} -gt 0 ]]; then
-    names="$(
-      IFS=', '
-      echo "${RELOADED[*]}"
-    )"
+  names="$(_theme_names ${RELOADED[@]+"${RELOADED[@]}"})"
+  if [[ -n "$names" ]]; then
     printf '%s\n' "${GREEN}${BOLD}Done${RESET} ${DIM}in ${elapsed}ms${RESET} — reloaded ${BOLD}${names}${RESET}"
   else
     printf '%s\n' "${YELLOW}${BOLD}Done${RESET} ${DIM}in ${elapsed}ms${RESET} — no running apps to reload"
   fi
-  if [[ ${#SKIPPED[@]} -gt 0 ]]; then
-    names="$(
-      IFS=', '
-      echo "${SKIPPED[*]}"
-    )"
-    printf '%s\n' "${DIM}Skipped: ${names}${RESET}"
-  fi
+  names="$(_theme_names ${SKIPPED[@]+"${SKIPPED[@]}"})"
+  [[ -z "$names" ]] || printf '%s\n' "${DIM}Skipped: ${names}${RESET}"
 }
 
 # _theme_sync_apply: the switch itself, under the transaction.
