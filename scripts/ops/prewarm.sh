@@ -76,6 +76,40 @@ warm_tool() {
   fi
 }
 
+# _starship_dir BIN: for a starship in mise's installs/<tool>/<version>, the
+# directory that keeps holding it when mise prunes that version:
+# installs/<tool>/latest where that is this version, else mise's shims. The
+# shells' own _cached_eval_stable_dir does the same.
+_starship_dir() {
+  [[ "$1" == */installs/*/*/* ]] || return 0
+  local root="${1%/installs/*}" rest="${1##*/installs/}"
+  local tool="${rest%%/*}" sub
+  rest="${rest#*/}"
+  sub="/${rest#*/}"
+  if [[ "$root/installs/$tool/latest" -ef "$root/installs/$tool/${rest%%/*}" ]]; then
+    printf '%s\n' "$root/installs/$tool/latest${sub%/*}"
+  elif [[ -x "$root/shims/${1##*/}" ]]; then
+    printf '%s\n' "$root/shims"
+  fi
+}
+
+# starship writes the first copy of itself on PATH into the init it prints. A
+# version's own directory there breaks the prompt once mise prunes it, so
+# STARSHIP runs it with one that outlasts the version first on PATH.
+STARSHIP=starship
+_find_starship() {
+  local bin dir
+  bin="$(command -v starship)" || return 0
+  if [[ "$bin" == */shims/starship ]]; then
+    bin="$(dot_probe "$PREWARM_TIMEOUT" mise which starship)" || return 0
+  fi
+  bin="$(readlink -f -- "$bin" 2>/dev/null || printf '%s' "$bin")"
+  dir="$(_starship_dir "$bin")"
+  # shellcheck disable=SC2016 # $PATH expands when warm_tool runs the command
+  [[ -z "$dir" ]] || STARSHIP="$(printf 'PATH=%q:"$PATH" %q' "$dir" "$bin")"
+}
+_find_starship
+
 ui_section "Zsh"
 # Not mise, in any shell: its activation embeds the PATH of the shell that
 # ran it. zsh and fish write their mise cache themselves, with that PATH
@@ -103,14 +137,14 @@ _warm_mise() {
   fi
 }
 _warm_mise zsh zsh -i -c '_cached_eval mise-init mise activate zsh'
-warm_tool "starship" "starship init zsh" "zsh" "zsh"
+warm_tool "starship" "$STARSHIP init zsh" "zsh" "zsh"
 warm_tool "zoxide" "zoxide init zsh" "zsh" "zsh"
 warm_tool "atuin" "atuin init zsh --disable-up-arrow" "zsh" "zsh"
 warm_tool "fzf" "fzf --zsh" "zsh" "zsh"
 warm_tool "direnv" "direnv hook zsh" "zsh" "zsh"
 
 ui_section "Bash"
-warm_tool "starship" "starship init bash" "bash" "bash"
+warm_tool "starship" "$STARSHIP init bash --print-full-init" "bash" "bash"
 warm_tool "zoxide" "zoxide init bash" "bash" "bash"
 warm_tool "atuin" "atuin init bash --disable-up-arrow" "bash" "bash"
 warm_tool "fzf" "fzf --bash" "bash" "bash"
@@ -118,7 +152,7 @@ warm_tool "direnv" "direnv hook bash" "bash" "bash"
 
 ui_section "Fish"
 _warm_mise fish fish -c '_cached_eval mise activate fish'
-warm_tool "starship" "starship init fish" "fish" "fish"
+warm_tool "starship" "$STARSHIP init fish --print-full-init" "fish" "fish"
 warm_tool "zoxide" "zoxide init fish" "fish" "fish"
 warm_tool "atuin" "atuin init fish" "fish" "fish"
 warm_tool "fzf" "fzf --fish" "fish" "fish"
@@ -138,7 +172,7 @@ _warm_nu() {
     ui_warn "$1" "Failed to cache for nushell"
   fi
 }
-_warm_nu starship "starship init nu" starship.nu
+_warm_nu starship "$STARSHIP init nu" starship.nu
 _warm_nu zoxide "zoxide init nushell" zoxide.nu
 _warm_nu atuin "atuin init nu" atuin.nu
 

@@ -23,6 +23,42 @@ export def --env _cached_eval_cache_dir [] {
     }
 }
 
+# _cached_eval_stable_dir — for a binary in mise's installs/<tool>/<version>,
+# the directory that keeps holding the tool when mise upgrades it and prunes
+# <version>: installs/<tool>/latest where that is this version, else mise's
+# shims. An empty string for any other binary.
+export def _cached_eval_stable_dir [bin: string] {
+    let m = ($bin | parse --regex '^(?<root>.*)/installs/(?<tool>[^/]+)/(?<ver>[^/]+)(?<sub>(?:/[^/]+)*)/(?<name>[^/]+)$' | get -o 0)
+    if $m == null { return "" }
+    let latest = $"($m.root)/installs/($m.tool)/latest"
+    if ($latest | path exists) and ($latest | path expand) == ($"($m.root)/installs/($m.tool)/($m.ver)" | path expand) {
+        $"($latest)($m.sub)"
+    } else if ($"($m.root)/shims/($m.name)" | path exists) {
+        $"($m.root)/shims"
+    } else {
+        ""
+    }
+}
+
+# _cached_eval_starship — run starship with a directory that outlasts its
+# version first on PATH. starship writes the first copy of itself on PATH into
+# the prompt, which broke once mise pruned that version.
+def _cached_eval_starship [path: string, ...args: string] {
+    let picked = if ($path | str ends-with "/shims/starship") {
+        let r = (^mise which starship | complete)
+        if $r.exit_code == 0 { $r.stdout | str trim } else { $path }
+    } else {
+        $path
+    }
+    let bin = ($picked | path expand)
+    let dir = (_cached_eval_stable_dir $bin)
+    if ($dir | is-empty) {
+        ^$path ...$args | complete
+    } else {
+        with-env { PATH: ($env.PATH | prepend $dir) } { ^$bin ...$args | complete }
+    }
+}
+
 # _cached_eval — cache the output of `<tool> <args...>` to disk and
 # print the cached path. The caller is responsible for `source`-ing
 # the result (Nushell `source` is parse-time, so this can't be
@@ -36,7 +72,8 @@ export def _cached_eval [tool: string, ...args: string] {
     let label = ($tool + "-" + ($args | str join "-") | str replace --all "/" "_" | str replace --all " " "-")
     let cache_file = $"($cache_dir)/($label).nu"
 
-    # Check binary mtime against cache mtime for invalidation.
+    # Check the binary's mtime, and this file's (the code that writes the
+    # cache), against the cache's for invalidation.
     let tool_path = (which $tool | get -o 0.path)
     if $tool_path == null {
         return ""
@@ -45,8 +82,9 @@ export def _cached_eval [tool: string, ...args: string] {
     let fresh = if ($cache_file | path exists) {
         let tool_mtime = (ls $tool_path | get -o 0.modified)
         let cache_mtime = (ls $cache_file | get -o 0.modified)
+        let self_mtime = (try { ls ~/.config/nushell/cached_eval.nu | get 0.modified } catch { null })
         if $tool_mtime != null and $cache_mtime != null {
-            $cache_mtime > $tool_mtime
+            $cache_mtime > $tool_mtime and ($self_mtime == null or $cache_mtime > $self_mtime)
         } else {
             false
         }
@@ -55,7 +93,9 @@ export def _cached_eval [tool: string, ...args: string] {
     }
 
     if not $fresh {
-        let output = (try { run-external $tool ...$args | complete } catch { { stdout: "", exit_code: 1 } })
+        let output = (try {
+            if $tool == "starship" { _cached_eval_starship $tool_path ...$args } else { run-external $tool ...$args | complete }
+        } catch { { stdout: "", exit_code: 1 } })
         if $output.exit_code == 0 and ($output.stdout | str length) > 0 {
             $output.stdout | save -f $cache_file
         } else {
