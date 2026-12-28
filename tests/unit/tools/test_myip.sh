@@ -27,7 +27,7 @@ EOF
 cat >"$WORK/ip/ip" <<'EOF'
 #!/bin/sh
 [ -z "$OFFLINE" ] || exit 2
-echo "1.0.0.0 via 192.0.2.1 dev eth0 src 192.0.2.10 uid 1000"
+echo "1.0.0.0 ${ROUTE:-via 192.0.2.1 dev eth0} src 192.0.2.10 uid 1000"
 EOF
 cat >"$WORK/ifconfig/ifconfig" <<'EOF'
 #!/bin/sh
@@ -60,6 +60,12 @@ Local IP:   192.0.2.10" "$OUT" "as text"
 assert_equals "https://api.ipify.org" "$CALLS" "one service is enough"
 myip ip https://api.ipify.org --json
 assert_equals '{"public": "203.0.113.7", "local": "192.0.2.10"}' "$OUT" "as JSON"
+
+# The seventh word was printed: the address only behind a gateway.
+export ROUTE="dev tun0"
+myip ip https://api.ipify.org
+unset ROUTE
+assert_contains "Local IP:   192.0.2.10" "$OUT" "on a route without a gateway, such as a VPN"
 
 test_start "the_next_service_is_asked"
 myip ip https://icanhazip.com
