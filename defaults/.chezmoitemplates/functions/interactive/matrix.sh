@@ -114,10 +114,12 @@ _matrix_escape() {
 # of its own.
 _matrix_draw() {
   # shellcheck disable=SC2016
-  awk -v color="$1" -v rainbow="$2" -v reset='\033[0m' '{
-      letters="日ﾊﾐﾋｰｳｼﾅﾐﾆｻﾜﾂｵﾘｱﾎﾃﾏｹﾒｴｶｷﾑﾕﾗｾﾈｽﾀﾇﾍ";
-      c=$4; if (c <= 0 || c > length(letters)) next;
-      letter=substr(letters, c, 1); a[$3] = 0;
+  awk -v color="$1" -v rainbow="$2" -v reset='\033[0m' '
+    # A list: the awk of macOS cuts a string in bytes, not in letters.
+    BEGIN { split("日 ﾊ ﾐ ﾋ ｰ ｳ ｼ ﾅ ﾐ ﾆ ｻ ﾜ ﾂ ｵ ﾘ ｱ ﾎ ﾃ ﾏ ｹ ﾒ ｴ ｶ ｷ ﾑ ﾕ ﾗ ｾ ﾈ ｽ ﾀ ﾇ ﾍ", letters, " ") }
+    {
+      letter=letters[$4]; if (letter == "") next;
+      a[$3] = 0;
       for (x in a) {
         o = a[x]; a[x]++;
         rc = rainbow ? "\033[38;5;" int(rand() * 255) "m" : color;

@@ -50,12 +50,13 @@ fi
 pipes() {
   printf '%s\nunset RANDOM\nRANDOM=%s\n' "${BASH_ENV:+source \"$BASH_ENV\"}" "$1" >"$WORK/env"
   OUT="$(BASH_ENV="$WORK/env" PATH="$WORK/stubs:$PATH" "$PY3" - "$REPO_ROOT/scripts/tools/pipes.sh" "$2" "$WORK/end" <<'PY'
-import fcntl, os, pty, select, subprocess, sys, termios, time
+import fcntl, os, pty, select, signal, subprocess, sys, termios, time
 script, keys, report = sys.argv[1:]
 master, slave = pty.openpty()
-before = termios.tcgetattr(slave)
+before = termios.tcgetattr(master)  # macOS closes the slave with its session
 def own_terminal():
     os.setsid()
+    signal.signal(signal.SIGINT, signal.SIG_DFL)  # a test run in the background ignores it
     fcntl.ioctl(0, termios.TIOCSCTTY, 0)
 child = subprocess.Popen(["bash", script], stdin=slave, stdout=slave, stderr=slave, preexec_fn=own_terminal)
 out = b""
@@ -79,7 +80,7 @@ else:
     child.wait()
 read_until(lambda: False, 0.1)
 with open(report, "w") as f:
-    print(ended, "same modes" if termios.tcgetattr(slave) == before else "other modes", sep="\n", file=f)
+    print(ended, "same modes" if termios.tcgetattr(master) == before else "other modes", sep="\n", file=f)
 sys.stdout.buffer.write(out.replace(b"\r\n", b"\n"))
 PY
   )"

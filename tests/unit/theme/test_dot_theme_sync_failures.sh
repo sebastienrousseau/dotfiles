@@ -70,6 +70,9 @@ ts_run -- fix-light --plan
 assert_equals 0 "$RC" "a plan succeeds"
 assert_contains "fix-light (light)" "$OUT" "it names the theme"
 assert_contains "2 installed target(s)" "$OUT" "it counts the state file and the one installed config"
+assert_equals "$H/.config/starship.toml" "$(ts_run -- fix-light --plan --json && printf '%s' "$OUT" | python3 -c '
+import json, sys
+print(*[c["target"] for c in json.load(sys.stdin)["changes"] if "starship" in c["target"]])')" "the JSON plan lists the config"
 assert_contains "no writes, reloads, or network access" "$OUT" "it says it is only a preview"
 assert_equals "" "$(calls chezmoi)" "nothing is rendered"
 assert_equals "$START" "$(ts_active)" "nothing is switched"
@@ -84,6 +87,7 @@ assert_equals "CHEZMOI_NOT_FOUND" \
 test_start "an_apply_without_chezmoi_is_rolled_back"
 ts_run -- fix-light
 assert_contains "not installed" "$OUT" "the missing renderer is named"
+assert_equals 1 "$RC" "and the command fails"
 assert_rolled_back "no chezmoi"
 
 test_start "lock_timeout_is_checked"
@@ -118,6 +122,14 @@ assert_contains "Skipped: ghostty, kitty, tmux, niri, desktop, wallpaper, browse
 ts_run DOT_THEME_SEQUENTIAL=1 -- fix-dark
 assert_contains "Skipped: ghostty, kitty, tmux, niri, desktop, dms, wallpaper, browsers, nvim" "$OUT" "one after the other"
 assert_contains "no running apps to reload" "$OUT" "and none was reloaded"
+
+test_start "dms_follows_the_theme_on_linux"
+fixture_reset
+stub dms <<<'exit 0'
+ts_run -- fix-light
+assert_contains "settings updated" "$OUT" "it is told"
+ts_run FAKE_OS=Darwin -- fix-dark
+assert_contains "not Linux" "$OUT" "and is no concern of a Mac"
 
 test_start "a_recorded_theme_that_is_gone_is_an_error"
 fixture_reset

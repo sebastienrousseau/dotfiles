@@ -97,6 +97,13 @@ ai git-ai-diff "" --provider claude
 assert_equals "0" "$RC" "it reviews: $OUT"
 assert_contains "Looks fine." "$OUT" "and prints the answer"
 assert_contains "+four" "$(cat "$HOME/asked")" "the provider was sent the change"
+echo unstaged >>"$REPO/f"
+ai git-ai-diff "" --provider claude --staged
+assert_contains "staged changes" "$OUT" "--staged says what it reviews"
+assert_not_contains "+unstaged" "$(cat "$HOME/asked")" "and sends only that"
+ai git-ai-diff "" --provider claude
+assert_contains "+unstaged" "$(cat "$HOME/asked")" "without it everything is sent"
+git -C "$REPO" checkout -q -- f
 git -C "$REPO" commit -qm four
 ai git-ai-diff "" --provider claude
 assert_equals "0" "$RC" "no change is not an error"
