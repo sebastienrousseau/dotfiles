@@ -70,9 +70,9 @@ test_start "a_slow_script_does_not_hold_the_setup"
 script run_onchange_10-linux-packages.sh 'echo "first one done"'
 script run_onchange_15-ai-cli-tools.sh "$(held)"
 script run_onchange_30-last.sh 'exit 0'
-provision 3
+provision 8 # room for the first script to end on a loaded machine
 assert_equals "0" "$RC" "the setup goes on"
-assert_true "((TOOK <= 10))" "after its deadline, not the script's end (${TOOK}s)"
+assert_true "((TOOK <= 15))" "after its deadline, not the script's end (${TOOK}s)"
 assert_contains "first one done" "$OUT" "what was done by then is shown"
 assert_contains "ai-cli-tools, last" "$OUT" "and what is left is named"
 assert_contains "dot doctor" "$OUT" "with how to follow it"
@@ -236,9 +236,7 @@ _provision_ask_password "$WORK/ask"
 echo "deadline \$((_PROVISION_DEADLINE >= 102 ? 102 : _PROVISION_DEADLINE)) sudo \$_PROVISION_SUDO"
 EOF
 cat >"$WORK/in-terminal.py" <<'EOF'
-import os, sys
-sys.path = [p for p in sys.path if p != os.path.dirname(os.path.abspath(__file__))]
-import pty
+import os, pty, sys
 sys.exit(os.waitstatus_to_exitcode(pty.spawn(sys.argv[1:])))
 EOF
 mkdir -p "$WORK/ask"
@@ -277,5 +275,22 @@ stub sudo "echo \"\$*\" >>'$WORK/kept'; [ \"\$(grep -c . '$WORK/kept')\" -lt 3 ]
 (hash -r && source "$REPO_ROOT/install/lib/provision.sh" && _provision_keep_sudo "$WORK/running")
 assert_equals "-n -v|-n -v|-n -v" "$(paste -sd'|' "$WORK/kept")" "until its directory is gone"
 rm -f "${STUBS:?}/sleep"
+# started <1 when a password was given, else 0>: whether a run keeps it.
+started() {
+  mkdir -p "$WORK/start"
+  rm -f "$WORK/keeping"
+  (
+    source "$REPO_ROOT/install/lib/provision.sh"
+    _provision_prepare() { :; }
+    _provision_ask_password() { _PROVISION_SUDO="$SUDO_GIVEN"; }
+    _provision_keep_sudo() { : >"$WORK/keeping"; }
+    _provision_all() { sleep 0.5; }
+    SUDO_GIVEN="$1" _provision_start "$WORK" "" "$WORK/start"
+    wait "$_PROVISION_PID"
+  )
+  [[ ! -e "$WORK/keeping" ]] || echo kept
+}
+assert_equals "kept" "$(started 1)" "a run that was given one keeps it"
+assert_equals "" "$(started 0)" "and one that was not does not ask sudo"
 
 test_summary

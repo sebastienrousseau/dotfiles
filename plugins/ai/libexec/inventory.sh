@@ -31,7 +31,7 @@ inv_usage() {
 # elsewhere, or in a directory that names no exact version.
 inv_mise_version() {
   local path
-  path="$(command -v "$1")" || return 1
+  path="$(command -v "$1" || true)"
   if [[ "$path" == */mise/shims/* ]]; then
     path="$(cd "$HOME" && mise which "$1" 2>/dev/null)" || return 1
   fi
