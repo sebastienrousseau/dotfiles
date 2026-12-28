@@ -43,7 +43,18 @@ EOF2
 cat >"$WORK/stub/time" <<'EOF2'
 #!/usr/bin/env bash
 [[ "$1 $2 $3" == "-f %M -o" ]] || exit 2
-for a in "$@"; do case "$a" in */bin/dot) cat "${a%/bin/dot}/memory" >"$4" ;; esac done
+for a in "$@"; do case "$a" in */bin/dot) tree="${a%/bin/dot}" ;; esac done
+n=1
+[[ ! -e "$tree/unsteady" ]] || {
+  n="$(($(cat "$tree/unsteady") + 1))"
+  echo "$n" >"$tree/unsteady"
+}
+# Unsteady: every fifth run reports 10% less, and every fifth 10% more.
+case $((n % 5)) in
+  2) awk '{ print int($1 * 0.9) }' "$tree/memory" >"$4" ;;
+  3) awk '{ print int($1 * 1.1) }' "$tree/memory" >"$4" ;;
+  *) cat "$tree/memory" >"$4" ;;
+esac
 EOF2
 chmod +x "$WORK/stub/valgrind" "$WORK/stub/time"
 export GNU_TIME="$WORK/stub/time"
@@ -55,6 +66,16 @@ echo 8400 >"$WORK/head/memory"
 cost -- --version
 assert_equals "0" "$RC" "5% more is the limit, not over it"
 assert_contains "ok dot --version: instructions 1,000,000 -> 1,050,000 (+5.0%, limit +5%)" "$OUT" "every process counts"
+
+# The lowest of three runs once failed a change that cost nothing.
+test_start "one_low_reading_is_not_an_increase"
+echo 8000 >"$WORK/head/memory"
+echo 0 >"$WORK/base/unsteady"
+cost -- --version
+assert_equals "0" "$RC" "the middle reading counts"
+assert_contains "peak memory (KiB) 8,000 -> 8,000 (+0.0%" "$OUT" "not the lowest or the highest"
+rm -f "$WORK/base/unsteady"
+echo 8400 >"$WORK/head/memory"
 
 test_start "cost_over_five_percent_fails"
 echo 1060000 >"$WORK/head/instructions"

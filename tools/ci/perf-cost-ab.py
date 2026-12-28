@@ -19,11 +19,16 @@ from __future__ import annotations
 import argparse
 import os
 import re
+import statistics
 import subprocess
 import sys
 import tempfile
 from pathlib import Path
 
+# Linux counts resident pages per CPU and adds them up late, so one run's peak
+# moves by 7%, and the lowest of a few by 5%, the limit. The middle one of this
+# many moves by under 1%.
+MEMORY_RUNS = 21
 GNU_TIME = os.environ.get("GNU_TIME", "/usr/bin/time")
 REFS = re.compile(r"I\s+refs:\s+([\d,]+)")
 
@@ -68,7 +73,7 @@ def cost(tree: str, case: str) -> dict[str, int]:
         if code != 0:
             raise RuntimeError(f"dot {case} exited {code} in {tree}")
         return {
-            "peak memory (KiB)": min(peak_memory(command, home) for _ in range(3)),
+            "peak memory (KiB)": int(statistics.median(peak_memory(command, home) for _ in range(MEMORY_RUNS))),
             "instructions": min(instructions(command, home) for _ in range(2)),
         }
 
