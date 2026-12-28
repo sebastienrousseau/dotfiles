@@ -67,6 +67,7 @@ case "$1" in
     mkdir -p "${@: -1}/.git" "${@: -1}/install/lib"
     cp "$CASE/provision.sh" "${@: -1}/install/lib/" 2>/dev/null
     ;;
+  cat-file) printf "object x\ntag %s\n\nmessage\n" "$3" ;;
   rev-parse) echo 0123456789abcdef0123456789abcdef01234567 ;;
   config) exit 1 ;;
 esac

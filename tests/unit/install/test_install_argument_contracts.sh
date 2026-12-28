@@ -51,6 +51,7 @@ if [[ "${1:-}" == "clone" ]]; then
   mkdir -p "${@: -1}/.git"
 fi
 # HEAD and the tag resolve to the same commit (verify-tag answers 0 below).
+[[ "${1:-} ${2:-}" == "cat-file tag" ]] && printf 'object x\ntag %s\n\nmessage\n' "$3" && exit 0
 [[ "${1:-}" == "rev-parse" ]] && echo 0123456789abcdef0123456789abcdef01234567 && exit 0
 # `git config --global user.X` answers from STUB_GIT_<X> (unset = no value).
 if [[ "${1:-} ${2:-}" == "config --global" ]]; then

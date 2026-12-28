@@ -37,6 +37,7 @@ if [[ "$1" == "clone" ]]; then
   printf "profile = \"default\"\n" >"$dest/defaults/.chezmoidata.toml"
 fi
 [[ "$1" == "describe" ]] && exit 1
+[[ "$1" == "cat-file" ]] && printf "object x\\ntag %s\\n\\nmessage\\n" "$3"
 [[ "$1" == "rev-parse" ]] && echo v0.2.500
 exit 0'
   stub "$C/bin" chezmoi '

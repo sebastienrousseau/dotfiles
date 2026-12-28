@@ -61,13 +61,19 @@ script_stub() {
 }
 
 # ── upgrade: preflight on the chezmoi checkout ─────────────────────────────
-# git answers are staged per case through files in $WORK.
+# git answers are staged per case through files in $WORK. The checkout follows
+# a fork that has nothing new; test_source_update_verification.sh has the rest.
 script_stub git '
 case "$*" in
   *"rev-parse --is-inside-work-tree"*) exit 0 ;;
   *"symbolic-ref"*) [[ -f '"$WORK"'/detached ]] && exit 1; echo main ;;
   *"rev-list --count"*) [[ -f '"$WORK"'/ahead ]] && echo 2 || echo 0 ;;
-  *"@{upstream}"*) [[ -f '"$WORK"'/noupstream ]] && exit 1; exit 0 ;;
+  *"rev-parse --show-toplevel"*) echo '"$WORK"'/src-checkout ;;
+  *"describe --tags"* | *dotfiles.allowedSigners*) exit 1 ;;
+  *"config branch.main.remote"*) echo origin ;;
+  *"config remote.origin.url"*) echo https://github.com/someone/dotfiles.git ;;
+  *FETCH_HEAD*) echo 0123456789abcdef0123456789abcdef01234567 ;;
+  *"@{upstream}"*) [[ -f '"$WORK"'/noupstream ]] && exit 1; echo 0123456789abcdef0123456789abcdef01234567 ;;
   *"status --porcelain"*) [[ -f '"$WORK"'/dirty ]] && echo " M file"; exit 0 ;;
 esac
 exit 0'
@@ -75,7 +81,7 @@ mkdir -p "$WORK/src-checkout"
 script_stub chezmoi '
 case "$1" in
   source-path) echo '"$WORK"'/src-checkout ;;
-  update) [[ -f '"$WORK"'/prompt ]] && { echo "x has changed since chezmoi last wrote it?"; exit 1; }; echo "updated ok" ;;
+  apply) [[ -f '"$WORK"'/prompt ]] && { echo "x has changed since chezmoi last wrote it?"; exit 1; }; echo "updated ok" ;;
 esac
 exit 0'
 
