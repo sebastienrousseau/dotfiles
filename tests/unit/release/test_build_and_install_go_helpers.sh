@@ -39,10 +39,25 @@ PATH="$WORK/nogo" /bin/bash "$BUILD_SCRIPT" --version 0.2.571 --output "$WORK/di
 assert_equals 1 "$rc" "missing go toolchain exits 1"
 
 # With a stub go that writes what it was asked to build: no compiler runs.
-mkdir -p "$WORK/gobin"
+# Its modules: one with a licence, one that states its licence in its README.
+mkdir -p "$WORK/gobin" "$WORK/mod/licensed" "$WORK/mod/readme" "$WORK/mod/silent" "$WORK/goroot"
+echo "Go terms" >"$WORK/goroot/LICENSE"
+echo "terms of licensed" >"$WORK/mod/licensed/LICENSE.txt"
+printf 'readme\n\n## License\n\nMIT\n' >"$WORK/mod/readme/README.md"
+echo "says nothing" >"$WORK/mod/silent/README.md"
+export MODULES="$WORK/mod"
 cat >"$WORK/gobin/go" <<'SH'
 #!/usr/bin/env bash
 [[ "${GO_FAILS:-}" != "${PWD##*/}" ]] || { echo "compile error" >&2; exit 1; }
+case "$1" in
+  env) printf '%s\n' "${MODULES%/mod}/goroot"; exit ;;
+  list)
+    printf 'example.com/licensed@v1.0.0 %s\n\n' "$MODULES/licensed"
+    [[ "$GOOS" != windows ]] || printf 'example.com/readme@v0.1.0 %s\n' "$MODULES/readme"
+    [[ -z "${GO_SILENT:-}" ]] || printf 'example.com/silent@v0.1.0 %s\n' "$MODULES/silent"
+    exit
+    ;;
+esac
 args="$*"
 while [[ "$1" != -o ]]; do shift; done
 printf '%s %s/%s cgo=%s %s\n' "${PWD##*/}" "$GOOS" "$GOARCH" "$CGO_ENABLED" "${args%% -o *}" >"$2"
@@ -63,7 +78,8 @@ assert_equals "built $WORK/dist/dot-helpers-1.2.3-linux-amd64.tar.gz
 built $WORK/dist/dot-helpers-1.2.3-darwin-arm64.tar.gz" "$out" "and are named"
 mkdir -p "$WORK/unpacked"
 tar -xzf "$WORK/dist/dot-helpers-1.2.3-darwin-arm64.tar.gz" -C "$WORK/unpacked"
-assert_equals "dot-ai-tui dot-mcp dot-policy dot-ui" "$(ls "$WORK/unpacked" | paste -sd' ' -)" "an archive has the four helpers"
+assert_equals "LICENSE-APACHE LICENSE-MIT THIRD-PARTY-LICENSES.txt dot-ai-tui dot-mcp dot-policy dot-ui" \
+  "$(LC_ALL=C ls "$WORK/unpacked" | paste -sd' ' -)" "an archive has the four helpers and their licences"
 assert_equals "dot-mcp darwin/arm64 cgo=0 build -trimpath -ldflags=-s -w -X main.version=1.2.3" "$(cat "$WORK/unpacked/dot-mcp")" \
   "each built from its own module for that target and version"
 assert_true '[[ -x "$WORK/unpacked/dot-ui" ]]' "and executable"
@@ -73,10 +89,22 @@ go_build "$WORK/win" --targets windows/arm64
 assert_equals "0" "$rc" "the target builds"
 mkdir -p "$WORK/unpacked-win"
 tar -xzf "$WORK/win/dot-helpers-1.2.3-windows-arm64.tar.gz" -C "$WORK/unpacked-win"
-assert_equals "dot-ai-tui.exe dot-mcp.exe dot-policy.exe dot-ui.exe" "$(ls "$WORK/unpacked-win" | paste -sd' ' -)" \
+assert_equals "dot-ai-tui.exe dot-mcp.exe dot-policy.exe dot-ui.exe" "$(cd "$WORK/unpacked-win" && ls dot-* | paste -sd' ' -)" \
   "its programs are named .exe, in the same layout"
 assert_equals "dot-ui windows/arm64 cgo=0 build -trimpath -ldflags=-s -w -X main.version=1.2.3" "$(cat "$WORK/unpacked-win/dot-ui.exe")" \
   "and are built for Windows"
+
+test_start "build_go_helpers_carries_the_terms_of_what_is_linked"
+assert_true 'cmp -s "$REPO_ROOT/LICENSE-MIT" "$WORK/unpacked/LICENSE-MIT"' "this project's licence, whole"
+notices="$WORK/unpacked/THIRD-PARTY-LICENSES.txt"
+assert_equals "1" "$(grep -c '^Go terms$' "$notices")" "the Go standard library's"
+assert_equals "1" "$(grep -c '^terms of licensed$' "$notices")" "a module's, once, though four programs link it"
+assert_equals "0" "$(grep -c 'example.com/readme' "$notices")" "and none of a module only Windows links"
+assert_equals "1" "$(grep -c '^MIT$' "$WORK/unpacked-win/THIRD-PARTY-LICENSES.txt")" "a module without a licence file gives its README's"
+GO_SILENT=1 go_build "$WORK/silent" --targets linux/amd64
+assert_equals "1" "$rc" "a module that states no terms stops the build"
+assert_contains "no licence text in example.com/silent@v0.1.0" "$out" "and is named"
+assert_equals "" "$(ls "$WORK/silent")" "with no archive written"
 
 test_start "build_go_helpers_default_targets"
 go_build "$WORK/all"
