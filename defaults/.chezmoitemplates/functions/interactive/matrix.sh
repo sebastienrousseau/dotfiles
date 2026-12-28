@@ -127,31 +127,41 @@ _matrix_fallback() {
     fast) sleep_val=0.02 ;;
   esac
 
+  # A subshell, so that its traps and the terminal's modes end with it.
   (
+    local _modes
+    _modes="$({ stty -g </dev/tty; } 2>/dev/null)"
     _matrix_cleanup() {
+      [[ -z "$_modes" ]] || stty "$_modes" </dev/tty
       printf '\e[?25h'
       tput cnorm 2>/dev/null
       tput rmcup 2>/dev/null
     }
     trap '_matrix_cleanup' EXIT
+    trap 'exit 130' INT
+    trap 'exit 143' TERM
 
     tput smcup
     printf '\e[?25l\e[0m'
     clear
+    # A read returns at once, with the key that was typed or with nothing.
+    [[ -z "$_modes" ]] || stty -icanon -echo min 0 time 0 </dev/tty
 
-    local _cols=${COLUMNS:-$(tput cols 2>/dev/null || echo 80)}
-    local _rows=${LINES:-$(tput lines 2>/dev/null || echo 40)}
-
-    # 'q' key listener — reads directly from terminal
-    { while IFS= read -rsn1 _k </dev/tty 2>/dev/null; do
-      [[ "$_k" == "q" || "$_k" == "Q" ]] && kill $$ 2>/dev/null && break
-    done; } &
-
-    while true; do
-      echo "$_rows $_cols $((RANDOM % _cols)) $((RANDOM % 72))"
-      sleep "$sleep_val"
-    done | _matrix_draw "$esc_color" "$rainbow"
+    # In brackets: zsh forgets the traps when Ctrl-C ends a function there.
+    _matrix_frames "$sleep_val" | (_matrix_draw "$esc_color" "$rainbow")
   )
+}
+
+# _matrix_frames <seconds>: a drop a frame, until q is typed. dd reads the key
+# because neither bash 3.2 nor zsh has bash's `read -n 1 -t 0.01`.
+_matrix_frames() {
+  local cols="${COLUMNS:-$(tput cols 2>/dev/null || echo 80)}"
+  local rows="${LINES:-$(tput lines 2>/dev/null || echo 40)}" key=""
+  while [[ "$key" != [qQ] ]]; do
+    echo "$rows $cols $((RANDOM % cols)) $((RANDOM % 72))"
+    sleep "$1"
+    key="$({ dd bs=1 count=1 </dev/tty; } 2>/dev/null)"
+  done
 }
 
 matrix() {
