@@ -26,7 +26,7 @@ assert_file_contains "$SEC" "id-token: write" "OIDC token for keyless signing"
 
 test_start "release_signing_asset_manifest"
 assert_file_contains "$SEC" "ALL_SHA256SUMS" "builds a SHA256SUMS manifest over release assets"
-assert_file_contains "$SEC" "types: [created]" "uses one mutating security run per release"
+assert_file_contains "$SEC" "upload-assets: false" "leaves the draft release to this workflow, not the generator"
 assert_file_contains "$SEC" "All \${#required[@]} prerequisite release assets are present." "waits for the complete release bundle"
 assert_file_contains "$SEC" "needs: [sbom, provenance, manifest]" "integrity verification waits for manifest upload"
 assert_file_contains "$SEC" "sha256sum -c ALL_SHA256SUMS" "verifies every manifest-covered release asset"
@@ -46,7 +46,7 @@ assert_file_contains \
   "signed manifest waits for provenance upload"
 assert_file_contains \
   "$SEC" \
-  "RELEASE_TAG: \${{ inputs.release_tag || github.event.release.tag_name }}" \
+  "RELEASE_TAG: \${{ inputs.release_tag }}" \
   "dispatch integrity check targets the requested release"
 
 test_start "release_provenance_attestation"

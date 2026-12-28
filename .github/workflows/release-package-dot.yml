@@ -20,8 +20,9 @@ name: Release / Package dot CLI
 # exact layout — keep them in lockstep.
 
 on:
-  release:
-    types: [created]
+  # Started by tools/release/publish-release.sh on the tag, while the release is
+  # a draft: GitHub fires no event for a draft, and an immutable release takes
+  # no files once it is public.
   workflow_dispatch:
     inputs:
       release_tag:

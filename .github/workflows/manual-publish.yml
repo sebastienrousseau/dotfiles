@@ -15,10 +15,14 @@ on:
       - 'tools/docs/**'
       - '.github/workflows/manual-publish.yml'
       - 'tests/unit/docs/test_manual_release_assets.sh'
-  release:
-    types: [created]
+  # tools/release/publish-release.sh starts it with release_tag, while the
+  # release is a draft.
   workflow_dispatch:
     inputs:
+      release_tag:
+        description: "Release tag to attach the manual to (e.g., v0.2.576)"
+        required: false
+        type: string
       dry_run:
         description: "Build and verify manual without uploading to a release"
         required: false
@@ -74,7 +78,6 @@ jobs:
     name: Build Manual (9 formats)
     needs: validate
     if: >-
-      github.event_name == 'release' ||
       github.event_name == 'workflow_dispatch' ||
       (github.event_name == 'push' && github.ref == 'refs/heads/main')
     runs-on: ubuntu-latest
@@ -160,7 +163,7 @@ jobs:
 
   attach-release:
     name: Attach to Release
-    if: github.event_name == 'release' && inputs.dry_run != true
+    if: inputs.release_tag != '' && inputs.dry_run != true
     needs: build
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -181,18 +184,23 @@ jobs:
         working-directory: _build/manual
         run: sha256sum --check --strict SHA256SUMS
 
+      # gh finds a draft by its tag; actions that ask the API for the tag do not.
       - name: Upload to release
-        uses: softprops/action-gh-release@b8fc24e13ab96efed5a0dd7ec0e96411a26065e3 # v3.1.0
-        with:
-          files: |
-            _build/manual/dotfiles.pdf
-            _build/manual/dotfiles.epub
-            _build/manual/dotfiles.html
-            _build/manual/dotfiles.html.gz
-            _build/manual/html.tar.gz
-            _build/manual/dotfiles.txt.gz
-            _build/manual/dotfiles.txt
-            _build/manual/dotfiles-md.tar.gz
-            _build/manual/search-index.json
-            _build/manual/SHA256SUMS
-          fail_on_unmatched_files: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RELEASE_TAG: ${{ inputs.release_tag }}
+        run: |
+          set -euo pipefail
+          gh release upload "$RELEASE_TAG" \
+            _build/manual/dotfiles.pdf \
+            _build/manual/dotfiles.epub \
+            _build/manual/dotfiles.html \
+            _build/manual/dotfiles.html.gz \
+            _build/manual/html.tar.gz \
+            _build/manual/dotfiles.txt.gz \
+            _build/manual/dotfiles.txt \
+            _build/manual/dotfiles-md.tar.gz \
+            _build/manual/search-index.json \
+            _build/manual/SHA256SUMS \
+            --clobber
