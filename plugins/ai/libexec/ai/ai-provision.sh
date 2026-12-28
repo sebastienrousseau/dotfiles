@@ -120,7 +120,7 @@ _ai_mise_install() {
 # held a whole setup for two minutes. The user's own settings (a proxy) are
 # read too, and win.
 _ai_native_install() {
-  local dir rc=0 own
+  local dir own
   dir="$(mktemp -d "${TMPDIR:-/tmp}/dot-ai-curl.XXXXXX")" || return 1
   printf '%s\n' "connect-timeout = 10" "speed-limit = 1000" "speed-time = 20" "retry = 2" >"$dir/.curlrc"
   for own in "${CURL_HOME:-$HOME}/.curlrc" "${XDG_CONFIG_HOME:-$HOME/.config}/curlrc" "$HOME/.curlrc"; do
@@ -128,9 +128,9 @@ _ai_native_install() {
     cat "$own" >>"$dir/.curlrc"
     break
   done
-  CURL_HOME="$dir" "$1" "$2" || rc=$?
+  # Its status says nothing: the caller looks for the tool.
+  CURL_HOME="$dir" "$1" "$2" || true
   rm -rf "$dir"
-  return "$rc"
 }
 
 # ai_install_tool <bin> [label]: install one tool. 0 installed, 1 failed,
