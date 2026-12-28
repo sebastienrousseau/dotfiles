@@ -47,6 +47,7 @@ All verification activities are executed through automated CI pipelines, pre-com
 | VR-13 | CI pipelines execute successfully | GitHub Actions workflow status across all triggers | `ci.yml`, `ci-enforced.yml`, `compliance-guard.yml`, `cross-platform-test.yml`, `security-enhanced.yml`, `codeql.yml` | Pass |
 | VR-14 | Pre-commit hooks functional | Hook execution via `pre-commit run --all-files` | `config/pre-commit-config.yaml` | Pass |
 | VR-15 | Age encryption operational | Chezmoi age-encrypted file decryption during apply | `chezmoi apply --dry-run` (encrypted targets), integration tests | Pass |
+| VR-16 | Decisions of the CLI and installer hold for every input of their model | Lean 4 proofs, and replay of each model's answers against the real code | `ci-enforced.yml` (`make proofs`), `tests/unit/proofs/test_*_model.sh` | Pass locally; the CI job is new |
 
 ---
 

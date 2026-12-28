@@ -91,6 +91,7 @@ and [`docs/STRUCTURE.md`](docs/STRUCTURE.md). The parts you touch most:
 | `benches/` | Benchmarks. Smoke-run, not asserted. |
 | `fuzz/` | Go fuzz harnesses, committed regression corpus, OSS-Fuzz scaffolding. |
 | `pkg/` | One directory per packaging format, rendered per release. |
+| `proofs/` | Lean 4 proofs about the decisions `dot` makes, and the vectors that tie them to the code. |
 | `tools/` | Repo-only ops: CI helpers, doc generators, release staging. Never ships to users. |
 | `supply-chain/` | Provenance policy and the allowlists CI enforces. |
 
@@ -142,6 +143,16 @@ Coverage is gated at **98%** (`MIN_COVERAGE_PCT` in `coverage.yml`), and only
 tests that assert something count. The floor history is recorded there: each floor is
 ratcheted deliberately from what CI measured, rather than an
 aspirational number that would be permanently red.
+
+### Proofs
+
+`proofs/` models what `dot` decides and proves statements about the models;
+the tests in `tests/unit/proofs/` replay the models' answers against the real
+code. When you change a modelled function, its replay fails: change the model
+too, run `make proofs` and commit the new vectors. A new command, option or
+flag needs a line in `proofs/FEATURES.tsv`, which
+`python3 tools/ci/check-proof-coverage.py --add` writes. `make proof-check`
+needs no Lean. See [`proofs/README.md`](proofs/README.md).
 
 ---
 
@@ -417,6 +428,8 @@ gated against drift. Never hand-edit the outputs:
 | `docs/manual/command-index.md` | `tools/docs/generate-command-index.sh` | `doc-drift.yml` |
 | `examples/command-reference.txt` | `tools/docs/generate-command-reference.sh` | `doc-drift.yml` |
 | `share/powershell/DotCommands.psm1` | `tools/docs/gen_cmdlets.py` | `doc-drift.yml` |
+| `proofs/Dotfiles/Table.lean` | `tools/ci/gen_proof_table.py` | `ci-enforced.yml` (`make proofs`) |
+| `proofs/vectors/*.tsv` | `make proofs` | `ci-enforced.yml` (`make proofs`) |
 | `AGENTS.md` and the per-harness stubs | `dot agent context apply` (from `CLAUDE.md`) | `dot agent context check` |
 
 ```bash

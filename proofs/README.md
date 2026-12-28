@@ -24,14 +24,67 @@ cannot be proved here. Where a theorem needs something from one of them, it
 is a named assumption of that theorem. Bounds on work are counts of steps
 under such assumptions; milliseconds are measured by CI, not proved.
 
+## How much of the product
+
+`FEATURES.tsv` has one line for each feature the product names: the domains,
+objects, commands, options and old names of the command table, the rows of
+[FEATURE-MATRIX.md](../docs/reference/FEATURE-MATRIX.md), the `[features]`
+flags, and eighteen parts that are no single command, such as the installer
+and the lock. A line gives the theorems, the vectors and the test.
+`tools/ci/check-proof-coverage.py` fails when a feature has no line, or a line
+names something that is not there, and asks Lean which axioms each theorem
+rests on.
+
+Every feature has a line, but the lines are not worth the same, and the
+report counts them apart:
+
+- **58 features have a theorem about a decision of their own**, such as which
+  generation a rollback restores. All eighteen parts are among them.
+- **819 have one only about the way there**: the command is reached with its
+  arguments, a wrong word is refused, an old name is explained, a flag has the
+  value the host gave it. What such a command then does is tested, not proved.
+  `dot mcp`, `dot session` and `dot config profile` are of this kind.
+
+A theorem about a decision of a feature is not a proof of the whole feature.
+
 ## What is proved
 
 | Module | In short |
 |---|---|
-| `Dispatch`, `DispatchFacts` | Every command reaches its own handler with its arguments unchanged; an old name leads to a current one in one step; an unknown word, an unknown verb and a planned command run nothing and exit 127 |
+| `Dispatch`, `DispatchFacts` | Every command reaches its own handler with its arguments unchanged; an old name leads to a current one in one step; an unknown word, an unknown verb and a planned command run nothing and exit 127; help and the version only print |
 | `Listing` | Help lists each built command once; completions offer every built command, and nothing that leads nowhere |
 | `Setup` | A setup is ready by its deadline plus one turn of the wait, rendering, typing a password and a tail, whatever the network does; side by side is never slower than one after the other; every planned script has its turn, is started once, and starts only after what comes before it unless it is named to run beside it |
 | `SetupState` | At every moment a script is finished or left; a failure is never lost; a success is not repeated until the script changes; no two setups run scripts at once |
+| `Lock` | At most one command holds a lock, whatever the order of their steps; the lock of a command that died can be taken, that of a running one cannot |
+| `Generations` | The list is complete, in one order, and a new generation is first; pruning keeps the newest and what an unfinished rollback needs; a rollback goes one further back each time, and its safety copy undoes it |
+| `Rollback` | A rollback that reports success has put back exactly what was saved, but for a directory the apply made that is not empty; one that was killed is finished by running it again |
+| `Download` | No script, release file, chezmoi or source is used unless its checksum or signature was right; only a signature check can be switched off, by name |
+| `Quote` | What `dot secret export` prints is read back as the same value by POSIX shells, fish and Nushell |
+| `Glob`, `Segments`, `Policy` | With a policy, an AI agent's call is allowed only when every part of it is allowed and none is denied; a broken policy or a missing answer denies; a spent budget blocks; a denied folder covers everything below it |
+| `Sandbox` | An agent never runs unconfined where the sandbox was asked for, unless `--no-sandbox` says so; `--no-network` leaves none open; hidden paths stay hidden, only planned ones are writable, and a secret reaches only its own agent |
+| `Names` | An accepted name is one entry of its directory, never above it, and never read as an option |
+| `Checks`, `Version` | The exit status says whether a check failed; every score is between 0 and 100, a repair never lowers it, and 100 means all passed; versions are ordered |
+| `Posture`, `Export` | No answer is never a pass; only a fresh report signed by a trusted key is believed; the tool manifest has each installed version once |
+| `Log` | An event is one line and reads back as given, less control characters; the value of a field named as a secret is never written; pruning drops only what is old, and keeps what is written meanwhile |
+| `Merge` | Merging settings applies the whole patch and leaves every other key as it was |
+| `Aliases`, `Flags` | Each alias file is read at most once, and only when its tier, ecosystem and bucket are on; a host's setting decides each flag |
+| `Theme` | Text is made readable wherever white or black would be, and left alone if it is; a theme switch that is rolled back leaves every target as it was |
+| `Events`, `Prompt` | The last event decides an agent's state; a command always runs with the environment of its directory |
+
+## How much work
+
+| What | Bound | Whatever |
+|---|---|---|
+| Finding a command (`Cost.resolve_is_bounded`) | 40 passes over the table; 22 is the most today | the number of commands and words |
+| Drawing a prompt (`Prompt.prompt_waits_for_nothing`) | waits for no program; a command waits for one at most | the size of the repository |
+| Merging settings (`Merge.merge_is_linear`) | one look for each key of the patch | the size of the user's file |
+| Making a colour readable (`Theme.legible_is_bounded`) | 202 colours tried | the colour and the surface |
+| Being ready to work (`Setup.ready_within_300_seconds`) | 300 seconds | the network, and what is left for later |
+
+The passes, the looks and the colours are also counted in the real code, and
+the counts compared. A pass reads the whole table, so a larger table still makes a pass
+longer. No bound is proved for searching help, comparing files, pruning or
+reading the plugin registry.
 
 `Setup.ready_within_300_seconds` rests on three measured bounds, written as
 its hypotheses: provisioning begins within 150 seconds, a turn of the wait
@@ -42,13 +95,37 @@ the background.
 `Table.lean` is the real command table, generated from `lib/dot/data` by
 `tools/ci/gen_proof_table.py`, so these theorems are about what `dot` reads.
 
+## What the models leave out
+
+- **Lock:** a process id used again by another program; looking at a renamed
+  link and taking it is one step.
+- **Rollback:** full disks, directories that cannot be written and directories
+  that are links. The order of the journal's writes is tested by killing the
+  real program, in `test_generations_crash.sh`.
+- **Policy:** the guard's own list is a yes or no from outside. A missing
+  policy file allows on purpose, and only that list then applies.
+- **Sandbox:** what is asked of bubblewrap is proved; that it and the kernel
+  do it is not. The macOS profile is not modelled.
+- **Downloads:** SHA-256, `cosign` and `git` signatures are taken to be sound.
+- **Log:** an event written between the last read and the rename of a prune.
+- **Theme:** the walk through lighter and darker colours is a list from
+  outside, and luminance is rounded to twelve places.
+- **Dispatch:** words holding `|` or a line break.
+- **Aliases, Flags:** what a flag turns on is up to the template that reads it.
+- **Prompt:** starship and mise are taken to answer for the directory they
+  were asked about.
+
 ## Running it
 
 ```sh
-make proofs       # build the proofs, write the vectors, check they are current
-make proof-check  # check the generated data; needs no Lean
+make proofs       # build the proofs, check their coverage and the vectors
+make proof-check  # the checks that need no Lean
 ```
 
 `make proofs` needs [elan](https://github.com/leanprover/elan), which installs
 the Lean version in `lean-toolchain`. To change a modelled function, change
 its model too, run `make proofs`, and commit the new vectors.
+
+A new command, option, flag or row of the feature matrix needs a line in
+`FEATURES.tsv`. `python3 tools/ci/check-proof-coverage.py --add` writes the
+routing lines; name a theorem of its own where the feature decides something.
