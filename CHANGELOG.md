@@ -2554,6 +2554,7 @@ verified by `dot lint` + the existing test matrix.
 
 - See the release notes and commit history for detailed changes.
 
+[0.2.577]: https://github.com/sebastienrousseau/dotfiles/compare/v0.2.576...v0.2.577
 [0.2.576]: https://github.com/sebastienrousseau/dotfiles/compare/v0.2.575...v0.2.576
 [0.2.575]: https://github.com/sebastienrousseau/dotfiles/compare/v0.2.574...v0.2.575
 [0.2.574]: https://github.com/sebastienrousseau/dotfiles/compare/v0.2.573...v0.2.574
