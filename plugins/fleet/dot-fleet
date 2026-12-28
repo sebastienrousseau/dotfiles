@@ -22,5 +22,6 @@ case "${1:-} ${2:-}" in
   "log show") fleet_module events "${@:3}" ;;
   "policy show") fleet_module enforce status "${@:3}" ;;
   "policy set") fleet_module enforce set "${@:3}" ;;
+  "posture "*) exec bash "$_FLEET_DIR/libexec/posture.sh" "${@:2}" ;;
 esac
 fleet_module "$@"

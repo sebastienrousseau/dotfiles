@@ -1,0 +1,196 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://dotfiles.io/schemas/cli/fleet-posture.v1.schema.json",
+  "title": "dot fleet posture v1 (one machine's checks, control by control)",
+  "description": "Printed by `dot fleet posture show --json`, and what `dot fleet posture export` signs. Holds no file path, credential or sign-in; it does name the host, its versions and its weak spots.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "generated_at",
+    "node",
+    "controls",
+    "doctor",
+    "agents",
+    "ai_policy_sha256"
+  ],
+  "properties": {
+    "schema": {
+      "const": "fleet/posture.v1"
+    },
+    "generated_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "node": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "node_id",
+        "namespace",
+        "version",
+        "os",
+        "kernel",
+        "last_apply"
+      ],
+      "properties": {
+        "node_id": {
+          "type": "string",
+          "description": "The fleet node_id, else the short hostname: the machine's own claim"
+        },
+        "namespace": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "version": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "os": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "kernel": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "last_apply": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      }
+    },
+    "controls": {
+      "type": "array",
+      "minItems": 6,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name",
+          "status",
+          "detail"
+        ],
+        "properties": {
+          "name": {
+            "enum": [
+              "doctor",
+              "drift",
+              "commit_signing",
+              "agent_pins",
+              "agent_hooks",
+              "ai_policy"
+            ]
+          },
+          "status": {
+            "enum": [
+              "pass",
+              "fail",
+              "unknown"
+            ],
+            "description": "unknown: the check did not run, or its answer could not be read"
+          },
+          "detail": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "doctor": {
+      "description": "dot doctor's counts and the names of the checks that failed or warned, without their text; null when it gave no answer",
+      "type": [
+        "object",
+        "null"
+      ],
+      "additionalProperties": false,
+      "required": [
+        "passed",
+        "warnings",
+        "failures",
+        "failed",
+        "warned"
+      ],
+      "properties": {
+        "passed": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "warnings": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "failures": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "failed": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "warned": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "agents": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name",
+          "version",
+          "pin",
+          "hooks"
+        ],
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "version": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "pin": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "hooks": {
+            "enum": [
+              "wired",
+              "missing",
+              "unknown",
+              "n/a"
+            ]
+          }
+        }
+      }
+    },
+    "ai_policy_sha256": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "pattern": "^[0-9a-f]{64}$"
+    }
+  }
+}

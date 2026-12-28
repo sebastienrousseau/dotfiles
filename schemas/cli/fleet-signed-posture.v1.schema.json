@@ -1,0 +1,26 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://dotfiles.io/schemas/cli/fleet-signed-posture.v1.schema.json",
+  "title": "dot fleet signed posture v1 (a posture report and its signature)",
+  "description": "Written by `dot fleet posture export`. `signature` is an OpenSSH signature (ssh-keygen -Y sign, namespace dot-fleet-posture) over the exact bytes of `report`, a fleet/posture.v1 document as a string.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "report",
+    "signature"
+  ],
+  "properties": {
+    "schema": {
+      "const": "fleet/signed-posture.v1"
+    },
+    "report": {
+      "type": "string",
+      "minLength": 2
+    },
+    "signature": {
+      "type": "string",
+      "pattern": "^-----BEGIN SSH SIGNATURE-----"
+    }
+  }
+}

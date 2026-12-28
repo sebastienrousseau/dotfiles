@@ -111,6 +111,9 @@ file is stale. `dot help <command>` shows one command and its flags.
 | `dot fleet log show` | Fleet events |
 | `dot fleet policy show` | Fleet policy |
 | `dot fleet policy set` | Enforce a fleet policy |
+| `dot fleet posture show` | This machine's own checks, control by control |
+| `dot fleet posture export` | Sign the report with git's SSH signing key |
+| `dot fleet posture verify` | Check another machine's signed report |
 | `dot mcp list` | Configured MCP servers |
 | `dot mcp check` | Check servers and pins |
 | `dot mcp serve` | Run dot's read-only MCP server |

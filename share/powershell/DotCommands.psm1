@@ -73,6 +73,18 @@ function Confirm-DotAttest {
     dot attest verify @Arguments
 }
 
+function Confirm-DotFleetPosture {
+    <#
+    .SYNOPSIS
+    Check another machine's signed report
+    .DESCRIPTION
+    Runs `dot fleet posture verify`: Check another machine's signed report. Effect: read; arguments pass through.
+    #>
+    [CmdletBinding()]
+    param([Parameter(ValueFromRemainingArguments = $true)] [string[]] $Arguments = @())
+    dot fleet posture verify @Arguments
+}
+
 function Connect-DotAi {
     <#
     .SYNOPSIS
@@ -155,6 +167,18 @@ function Export-DotConfig {
     [CmdletBinding()]
     param([Parameter(ValueFromRemainingArguments = $true)] [string[]] $Arguments = @())
     dot config export @Arguments
+}
+
+function Export-DotFleetPosture {
+    <#
+    .SYNOPSIS
+    Sign the report with git's SSH signing key
+    .DESCRIPTION
+    Runs `dot fleet posture export`: Sign the report with git's SSH signing key. Effect: read; arguments pass through.
+    #>
+    [CmdletBinding()]
+    param([Parameter(ValueFromRemainingArguments = $true)] [string[]] $Arguments = @())
+    dot fleet posture export @Arguments
 }
 
 function Export-DotSecret {
@@ -563,6 +587,18 @@ function Get-DotFleetPolicy {
     [CmdletBinding()]
     param([Parameter(ValueFromRemainingArguments = $true)] [string[]] $Arguments = @())
     dot fleet policy show @Arguments
+}
+
+function Get-DotFleetPosture {
+    <#
+    .SYNOPSIS
+    This machine's own checks, control by control
+    .DESCRIPTION
+    Runs `dot fleet posture show`: This machine's own checks, control by control. Effect: read; arguments pass through.
+    #>
+    [CmdletBinding()]
+    param([Parameter(ValueFromRemainingArguments = $true)] [string[]] $Arguments = @())
+    dot fleet posture show @Arguments
 }
 
 function Get-DotFleetStatus {
@@ -1688,6 +1724,7 @@ Export-ModuleMember -Function @(
     'Clear-DotSystem'
     'Compare-DotConfig'
     'Confirm-DotAttest'
+    'Confirm-DotFleetPosture'
     'Connect-DotAi'
     'Edit-DotAiPattern'
     'Edit-DotConfig'
@@ -1695,6 +1732,7 @@ Export-ModuleMember -Function @(
     'Export-DotAiPattern'
     'Export-DotAttest'
     'Export-DotConfig'
+    'Export-DotFleetPosture'
     'Export-DotSecret'
     'Export-DotShellAlias'
     'Export-DotTool'
@@ -1729,6 +1767,7 @@ Export-ModuleMember -Function @(
     'Get-DotFleetLog'
     'Get-DotFleetNamespace'
     'Get-DotFleetPolicy'
+    'Get-DotFleetPosture'
     'Get-DotFleetStatus'
     'Get-DotMcp'
     'Get-DotSecret'

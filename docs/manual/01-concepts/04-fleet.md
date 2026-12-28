@@ -82,6 +82,35 @@ dot attest show --fleet-store /mnt/fleet --fleet-id home
 
 `DOTFILES_FLEET_STORE` and `DOTFILES_FLEET_ID` set the same values from the environment. There is no command that compares the records across hosts: review them side by side, or run the verifier on each (see [Trust Model](02-trust-model.md#verifying-an-attestation)). The records are unsigned.
 
+## Signed Posture Reports
+
+An attestation record says how a machine is configured and is unsigned. A posture report says what the machine's own checks found, and is signed, so that another machine can tell who made it and that nobody changed it since:
+
+```sh
+# on the laptop
+dot fleet posture export --output laptop.json
+
+# carry the file across, then on the machine that reviews it
+dot fleet posture verify laptop.json
+```
+
+| Control | Passes when |
+|:---|:---|
+| `doctor` | `dot doctor` has no failure (warnings are counted and named) |
+| `drift` | `chezmoi status` reports no difference from the source |
+| `commit_signing` | git's `commit.gpgsign` is on and a signing key is set |
+| `agent_pins` | every installed agent with a pin is at it (`dot ai inventory show`) |
+| `agent_hooks` | dot's hooks are wired into every agent that takes them |
+| `ai_policy` | an AI policy file is in place and `dot ai policy check` accepts it |
+
+A check that did not run, or whose answer cannot be read, is `unknown`, and only six passes make a passing report. The three agent controls pass when no agent is installed. Disk encryption and the firewall are not among them: see `dot security score show`.
+
+**Signing.** The signature is made by `ssh-keygen -Y sign` with git's own SSH signing key (`user.signingkey`, with `gpg.format = ssh`), through the agent when the key is there. Without such a key `export` writes nothing. `verify` accepts a report only when its key is in the allowed signers file (git's `gpg.ssh.allowedSignersFile`, or `--signers <file>`), the report is byte for byte what was signed, and it is at most 7 days old (`--max-age <seconds>`). An allowed signers line restricted with `namespaces="git"` does not cover posture reports: add `dot-fleet-posture` to its list, or drop the restriction.
+
+**What a verified report does not prove.** The machine reports on itself. Whoever controls it, or its signing key, can sign a false report. The host name is the machine's own claim; the signer is what was checked. An older report still verifies until it is over the age limit.
+
+**What the file reveals.** The host name and fleet namespace, the dotfiles, OS and kernel versions, the time of the last apply, each AI agent with its version, the names of the `dot doctor` checks that warned or failed, and the AI policy's SHA-256: enough to tell an attacker where the machine is weak, so share it like an audit result. It holds no file path, key, token, address or sign-in state. The signature carries the public key, which identifies you wherever you have published it. Nothing is sent anywhere: the file goes only where you take it.
+
 ## Fleet Deployment Workflow
 
 Recommended rollout procedure for fleet-wide changes:
@@ -126,8 +155,9 @@ Only the host with the matching Age private key can decrypt. Other hosts see the
 
 | Command | Purpose |
 |:---|:---|
-| `dot fleet status` | This node's ID, namespace, version, OS, shell, drift state and last apply (`--json` for machine output) |
+| `dot fleet status` | This node's ID, namespace, version, OS, shell, drift state (`unknown` when chezmoi cannot say) and last apply (`--json` for machine output) |
 | `dot fleet drift show` | This node's drift, recorded in the drift history; `--agents` asks every host in `fleet.toml` instead for its agents' drift (versions off their pins, hooks missing) and an AI policy that is not this machine's |
+| `dot fleet posture show` / `export` / `verify` | This machine's checks as a report, signed for another machine to verify ([above](#signed-posture-reports)) |
 | `dot fleet apply` | SSH to every host in `~/.config/dotfiles/fleet.toml` and run a command there (`--host`, `--cmd`, `--dry-run`, `--jobs`, `--verify-hosts`) |
 | `dot fleet push <user@host>` | Stream `chezmoi archive` from this host into the remote `$HOME` over SSH (without a `user@host`, it behaves like `dot fleet apply`) |
 | `dot fleet namespace list` | The active namespace and the `[namespaces.*]` defined in `.chezmoidata.toml` |

@@ -136,6 +136,7 @@ obj|fleet drift|show|@fleet|drift across hosts
 obj|fleet namespace|list|@fleet|fleet namespaces
 obj|fleet log|show||fleet events
 obj|fleet policy|show||fleet policy
+obj|fleet posture|show||this machine's checks as a signed report
 cmd|fleet status|@fleet status|read|Posture across hosts
 cmd|fleet apply|@fleet apply|write|Apply the fleet configuration
 cmd|fleet push|@fleet push|write|Send configuration to a host
@@ -144,6 +145,9 @@ cmd|fleet namespace list|@fleet namespace list|read|Namespaces
 cmd|fleet log show|@fleet log show|read|Fleet events
 cmd|fleet policy show|@fleet policy show|read|Fleet policy
 cmd|fleet policy set|@fleet policy set|write|Enforce a fleet policy
+cmd|fleet posture show|@fleet posture show|read|This machine's own checks, control by control
+cmd|fleet posture export|@fleet posture export|read|Sign the report with git's SSH signing key
+cmd|fleet posture verify|@fleet posture verify|read|Check another machine's signed report
 dom|mcp|list|@mcp|MCP servers as supply chain
 cmd|mcp list|@mcp list|read|Configured MCP servers
 cmd|mcp check|@mcp check|read|Check servers and pins
@@ -318,6 +322,12 @@ flag|doctor perf show|runs|r|count|Number of runs
 flag|doctor perf show|target|t|ms|Timing target in milliseconds
 flag|fleet apply|agents|||Also install agents, AI policy and hooks on each host
 flag|fleet drift show|agents|||Each host's agent versions, hooks and AI policy
+flag|fleet posture show|json|j||Print the report as JSON
+flag|fleet posture export|output|o|file|Write it to a file (default stdout)
+flag|fleet posture export|json|j||Accepted; the export is always JSON
+flag|fleet posture verify|signers||file|Allowed signers file (default git's own)
+flag|fleet posture verify|max-age||seconds|Reject an older report (default 604800, 7 days)
+flag|fleet posture verify|json|j||Print the verdict as JSON
 flag|mcp check|strict|s||Treat policy warnings as errors
 flag|mcp check|json|j||Print a JSON summary
 flag|security score show|verbose|v||Show detailed scoring

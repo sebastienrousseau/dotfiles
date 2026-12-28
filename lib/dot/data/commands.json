@@ -1450,6 +1450,11 @@
      "name": "policy",
      "summary": "fleet policy",
      "default": "show"
+    },
+    {
+     "name": "posture",
+     "summary": "this machine's checks as a signed report",
+     "default": "show"
     }
    ],
    "commands": [
@@ -1512,6 +1517,64 @@
      "effect": "write",
      "summary": "Enforce a fleet policy",
      "built": true
+    },
+    {
+     "spelling": "fleet posture show",
+     "effect": "read",
+     "summary": "This machine's own checks, control by control",
+     "built": true,
+     "flags": [
+      {
+       "long": "json",
+       "short": "j",
+       "summary": "Print the report as JSON"
+      }
+     ],
+     "output": "fleet/posture.v1"
+    },
+    {
+     "spelling": "fleet posture export",
+     "effect": "read",
+     "summary": "Sign the report with git's SSH signing key",
+     "built": true,
+     "flags": [
+      {
+       "long": "output",
+       "short": "o",
+       "value": "file",
+       "summary": "Write it to a file (default stdout)"
+      },
+      {
+       "long": "json",
+       "short": "j",
+       "summary": "Accepted; the export is always JSON"
+      }
+     ],
+     "output": "fleet/signed-posture.v1"
+    },
+    {
+     "spelling": "fleet posture verify",
+     "effect": "read",
+     "summary": "Check another machine's signed report",
+     "built": true,
+     "flags": [
+      {
+       "long": "signers",
+       "value": "file",
+       "summary": "Allowed signers file (default git's own)"
+      },
+      {
+       "long": "max-age",
+       "value": "seconds",
+       "summary": "Reject an older report (default 604800, 7 days)"
+      },
+      {
+       "long": "json",
+       "short": "j",
+       "summary": "Print the verdict as JSON"
+      }
+     ],
+     "output": "fleet/posture-check.v1"
     }
    ],
    "aliases": [

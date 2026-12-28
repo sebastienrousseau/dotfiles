@@ -413,7 +413,12 @@ dot fleet log show          # recent fleet events
 dot fleet namespace list    # the active namespace
 dot fleet push [user@host]  # push to one host, or to every host like 'apply'
 dot fleet apply             # SSH out to every host in fleet.toml: pull, apply, check
+dot fleet posture show [--json]             # this machine's checks, control by control
+dot fleet posture export [--output <file>]  # the same report, signed with git's SSH signing key
+dot fleet posture verify <file> [--signers <file>] [--max-age <secs>] [--json]  # check another machine's
 ```
+
+`dot fleet posture` reports six controls, each `pass`, `fail` or `unknown` (the check did not run, or gave no answer): `doctor`, `drift`, `commit_signing`, `agent_pins`, `agent_hooks` and `ai_policy`. `show` and `verify` exit 0 when all six pass and 1 otherwise; `verify` exits 2 when it rejects the file, and `export` exits 2 when it cannot sign. What a verified report proves, and what the file reveals, is in [Fleet Architecture](../01-concepts/04-fleet.md#signed-posture-reports).
 
 Fleet hosts are configured in `~/.config/dotfiles/fleet.toml` (`DOTFILES_FLEET_HOSTS` overrides the path). To collect attestations into a shared store, run `dot attest show --fleet-store <dir>` on each host.
 

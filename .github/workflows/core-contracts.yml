@@ -24,6 +24,9 @@ on:
       # ai/inventory.v1: dot ai inventory show and its test
       - 'plugins/ai/libexec/inventory.sh'
       - 'tests/unit/dot-cli/test_ai_inventory.sh'
+      # fleet/posture.v1 and its signed form: dot fleet posture and its test
+      # (plugins/** covers the command)
+      - 'tests/unit/fleet/test_fleet_posture.sh'
       # CLI-contract lint (ADR-020): manifests, routes, the command table
       # and its generator, the binary it runs, and the version that expires
       # deprecated names.
@@ -142,6 +145,7 @@ jobs:
       - run: python tests/unit/dot-cli/test_cost_report_schema.py
       - run: bash tests/unit/dot-cli/test_ai_fleet.sh
       - run: bash tests/unit/dot-cli/test_ai_inventory.sh
+      - run: bash tests/unit/fleet/test_fleet_posture.sh
       - run: python tools/ci/check-cli-contract.py
       - run: python tests/unit/dot-cli/test_cli_contract_lint.py
       - run: bash tests/unit/dot-cli/test_dot_command_table.sh

@@ -38,6 +38,11 @@ name = "policy"
 summary = "fleet policy"
 default = "show"
 
+[[objects]]
+name = "posture"
+summary = "this machine's checks as a signed report"
+default = "show"
+
 [[commands]]
 verb = "status"
 effect = "read"
@@ -90,6 +95,58 @@ object = "policy"
 verb = "set"
 effect = "write"
 summary = "Enforce a fleet policy"
+
+[[commands]]
+object = "posture"
+verb = "show"
+effect = "read"
+output = "fleet/posture.v1"
+summary = "This machine's own checks, control by control"
+
+[[commands.flags]]
+long = "json"
+short = "j"
+summary = "Print the report as JSON"
+
+[[commands]]
+object = "posture"
+verb = "export"
+effect = "read"
+output = "fleet/signed-posture.v1"
+summary = "Sign the report with git's SSH signing key"
+
+[[commands.flags]]
+long = "output"
+short = "o"
+value = "file"
+summary = "Write it to a file (default stdout)"
+
+[[commands.flags]]
+long = "json"
+short = "j"
+summary = "Accepted; the export is always JSON"
+
+[[commands]]
+object = "posture"
+verb = "verify"
+effect = "read"
+output = "fleet/posture-check.v1"
+summary = "Check another machine's signed report"
+
+[[commands.flags]]
+long = "signers"
+value = "file"
+summary = "Allowed signers file (default git's own)"
+
+[[commands.flags]]
+long = "max-age"
+value = "seconds"
+summary = "Reject an older report (default 604800, 7 days)"
+
+[[commands.flags]]
+long = "json"
+short = "j"
+summary = "Print the verdict as JSON"
 
 [[aliases]]
 name = "teleport"

@@ -103,25 +103,4 @@ rc=0
 dot_migrate_rollback "$WORK/migs-fail" "001-bad" >/dev/null 2>&1 || rc=$?
 assert_equals 1 "$rc" "failing down rollback returns 1"
 
-# 3. P2.21: Signed Fleet posture report + tamper detection
-test_start "p2_21_fleet_posture_signed_and_tamper_rejected"
-printf 'super-secret-hmac-key\n' >"$WORK/hmac.key"
-python3 "$REPO_ROOT/tools/ci/fleet-posture.py" generate --output "$WORK/posture.json" --hmac-key "$WORK/hmac.key" >/dev/null
-assert_equals 0 $? "generates HMAC-signed posture report"
-
-python3 "$REPO_ROOT/tools/ci/fleet-posture.py" verify "$WORK/posture.json" --hmac-key "$WORK/hmac.key" >/dev/null
-assert_equals 0 $? "valid HMAC signature verifies"
-
-# Tamper with report body -> fails closed
-sed 's/"git_signing": true/"git_signing": false/' "$WORK/posture.json" >"$WORK/tampered.json"
-rc=0
-python3 "$REPO_ROOT/tools/ci/fleet-posture.py" verify "$WORK/tampered.json" --hmac-key "$WORK/hmac.key" >/dev/null 2>&1 || rc=$?
-assert_equals 1 "$rc" "tampered posture report is rejected"
-
-# Wrong key -> fails closed
-printf 'wrong-key\n' >"$WORK/wrong.key"
-rc=0
-python3 "$REPO_ROOT/tools/ci/fleet-posture.py" verify "$WORK/posture.json" --hmac-key "$WORK/wrong.key" >/dev/null 2>&1 || rc=$?
-assert_equals 1 "$rc" "wrong HMAC key is rejected"
-
 print_summary

@@ -247,6 +247,9 @@ Generated reference for the shell SDK (`lib/dot/`), CLI JSON schemas (`schemas/c
 | `schemas/cli/ai-inventory.v1.schema.json` | dot ai inventory v1 (one machine's agents and their drift) | `agents`, `drift`, `host`, `policy`, `schema`, `time` |
 | `schemas/cli/config-profile.v1.schema.json` | dot config profile v1 | `features`, `profile`, `schema` |
 | `schemas/cli/doctor.v1.schema.json` | dot doctor --json output (doctor.v1) | `failures`, `passed`, `results`, `status`, `total`, `verdict`, `warnings` |
+| `schemas/cli/fleet-posture-check.v1.schema.json` | dot fleet posture check v1 (whether a signed report can be trusted) | `age_seconds`, `key`, `reason`, `report`, `schema`, `signer`, `verdict` |
+| `schemas/cli/fleet-posture.v1.schema.json` | dot fleet posture v1 (one machine's checks, control by control) | `agents`, `ai_policy_sha256`, `controls`, `doctor`, `generated_at`, `node`, `schema` |
+| `schemas/cli/fleet-signed-posture.v1.schema.json` | dot fleet signed posture v1 (a posture report and its signature) | `report`, `schema`, `signature` |
 | `schemas/cli/log.v1.schema.json` | dot log record v1 (one line of $XDG\_STATE\_HOME/dot/`<domain>`/log.jsonl) | `command`, `data`, `domain`, `event`, `level`, `pid`, `schema`, `time`, `trace_id` |
 | `schemas/cli/manifest.v1.schema.json` | dot plugin manifest v1 (dot-plugin.toml), naming fields from ADR-020 | `aliases`, `capabilities`, `commands`, `completions`, `config`, `default`, `domain`, `dot_api`, `entry`, `hooks`, `legacy`, `license`, `name`, `objects`, `platforms`, `provenance`, `ps_noun`, `schema`, `summary`, `version` |
 | `schemas/cli/registry.v1.schema.json` | dot naming registries (ADR-020): domains, verbs, flags and exit codes | — |

@@ -46,7 +46,10 @@ _fleet_drift_check() {
     return 1
   fi
 
-  drift_output="$(chezmoi status --exclude=always 2>/dev/null || true)"
+  if ! drift_output="$(chezmoi status --exclude=always 2>/dev/null)"; then
+    ui_err "Status" "unknown: chezmoi status failed (run it to see why)"
+    return 1
+  fi
 
   _fleet_drift_append_history "$drift_output"
 

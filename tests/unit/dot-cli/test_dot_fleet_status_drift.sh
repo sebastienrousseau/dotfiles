@@ -77,7 +77,10 @@ export PATH="$PATH_FULL"
 cat >"$TMP/bin/chezmoi" <<'SHIM'
 #!/usr/bin/env bash
 case "${1:-}" in
-  status) [[ -n "${FAKE_CHEZMOI_STATUS:-}" ]] && cat "$FAKE_CHEZMOI_STATUS" ;;
+  status)
+    [[ -z "${FAKE_CHEZMOI_STATUS:-}" ]] || cat "$FAKE_CHEZMOI_STATUS"
+    exit "${FAKE_CHEZMOI_RC:-0}"
+    ;;
   --version | version) echo "chezmoi version 2.47.1" ;;
   *) : ;;
 esac
@@ -129,6 +132,12 @@ assert_equals 0 "$rc" "status --json exits 0"
 assert_contains '"node_id":"node-a"' "$out" "json carries node_id from data file"
 assert_contains '"namespace":"team"' "$out" "json carries namespace from data file"
 assert_contains '"drift":"clean"' "$out" "no chezmoi output means clean"
+
+test_start "fleet_status_drift_is_unknown_when_nobody_looked"
+out="$(PATH="$PATH_NO_CHEZMOI" fleet status --json 2>&1)"
+assert_contains '"drift":"unknown"' "$out" "no chezmoi to ask"
+out="$(FAKE_CHEZMOI_RC=1 fleet status --json 2>&1)"
+assert_contains '"drift":"unknown"' "$out" "chezmoi status failed"
 
 test_start "fleet_status_short_flag_is_json"
 out="$(fleet status -j 2>&1)"
@@ -242,6 +251,14 @@ out="$(fleet drift 2>&1)"
 assert_contains "Fleet Drift Report" "$out" "bare drift runs check"
 out="$(fleet drift --verbose 2>&1)"
 assert_contains "Fleet Drift Report" "$out" "flag-only argv runs check"
+
+test_start "fleet_drift_check_says_when_chezmoi_cannot_tell"
+rm -f "$HISTORY"
+out="$(FAKE_CHEZMOI_RC=1 fleet drift check 2>&1)"
+rc=$?
+assert_equals 1 "$rc" "a failed chezmoi status is exit 1"
+assert_not_contains "No drift detected" "$out" "never reported as no drift"
+assert_file_not_exists "$HISTORY" "nor recorded as clean"
 
 test_start "fleet_drift_check_without_chezmoi_fails"
 out="$(PATH="$PATH_NO_CHEZMOI" fleet drift check 2>&1)"
