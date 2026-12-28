@@ -25,12 +25,12 @@ files into `/nix/store`. This framework renders writable files into
 
 ## 1. Back up and record your current generation
 
-Record your active Home Manager generation and archive any mutable files
-before detaching `/nix/store` symlinks:
+Record your active Home Manager generation and archive your files before
+detaching the `/nix/store` symlinks (`-h` stores what the links point to):
 
 ```sh
 home-manager generations | head -5 > ~/hm-last-generation.txt
-tar -czf ~/hm-backup-$(date +%F).tar.gz -C "$HOME" \
+tar -czhf ~/hm-backup-$(date +%F).tar.gz -C "$HOME" \
   .config/home-manager .bashrc .zshrc .gitconfig 2>/dev/null || true
 ```
 
@@ -60,12 +60,14 @@ dot doctor --json
 
 ## Rolling back
 
-Re-activate your recorded Home Manager generation and remove this
-framework's state:
+Remove this framework's state and activate your Home Manager
+configuration again. Home Manager will not link over the real files the
+framework left, so `-b` renames them to `<name>.dotfiles`:
 
 ```sh
 dot config uninstall --force
-nix run home-manager/master -- switch
+rm -f ~/.zshenv    # the framework's: it points zsh at ~/.config/zsh, not ~/.zshrc
+nix run home-manager/master -- switch -b dotfiles
 ```
 
 ## What you gain, what you lose

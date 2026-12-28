@@ -62,7 +62,8 @@ Uninstall the framework and restore your archived Omarchy tree:
 
 ```sh
 dot config uninstall --force
-tar -xzf ~/omarchy-backup-<date>.tar.gz -C "$HOME"
+rm -f ~/.zshenv    # the framework's: it points zsh at ~/.config/zsh, not ~/.zshrc
+tar -xzf "$(ls -t ~/omarchy-backup-*.tar.gz | head -n 1)" -C "$HOME"
 ```
 
 ## What you gain, what you lose

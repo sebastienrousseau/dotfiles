@@ -21,27 +21,28 @@ parity across Zsh, Bash, Fish, Nushell, and PowerShell.
 | `ZSH_THEME` / `zstyle ':prezto:module:prompt' theme` | Starship (`defaults/dot_config/starship.toml`) + `dot theme set` |
 | `omz update` / `zprezto-update` | `dot system update` |
 | `~/.oh-my-zsh/custom/*.zsh` | `~/.zshrc.local` (personal overrides) or `dot config edit` |
-| Manual `time zsh -i -c exit` | `dot doctor perf measure` / `dot shell status` |
+| Manual `time zsh -i -c exit` | `dot doctor perf measure` |
 
 ## 1. Back up custom plugins and aliases
 
-Archive your existing Zsh setup and any custom snippets under
-`~/.oh-my-zsh/custom` or `~/.zpreztorc`:
+Archive your existing Zsh setup, with the whole plugin tree: step 3
+deletes it, and a restored `~/.zshrc` needs it:
 
 ```sh
 tar -czf ~/zsh-framework-backup-$(date +%F).tar.gz -C "$HOME" \
-  .zshrc .zpreztorc .zshenv .zprofile .oh-my-zsh/custom 2>/dev/null || true
+  .zshrc .zpreztorc .zshenv .zprofile .oh-my-zsh .zprezto 2>/dev/null || true
 ```
 
 ## 2. Install and preserve personal overrides
 
 Run the verified release installer (`docs/guides/INSTALL.md`), then move
 machine-local aliases or exports into `~/.zshrc.local`, which runs last
-and stays untouched across framework updates:
+and stays untouched across framework updates (Prezto has no `custom`
+folder: copy your own lines from `~/.zshrc` by hand):
 
 ```sh
 bash "$installer_dir/dotfiles-install.sh"
-cp ~/.oh-my-zsh/custom/*.zsh ~/.zshrc.local 2>/dev/null || true
+cat ~/.oh-my-zsh/custom/*.zsh >> ~/.zshrc.local
 dot shell update --prewarm
 ```
 
@@ -51,7 +52,6 @@ Verify alias health and interactive startup latency before deleting the
 legacy plugin directory:
 
 ```sh
-dot shell status
 dot shell alias check
 dot doctor perf measure
 dot doctor --json
@@ -64,7 +64,8 @@ Restore your archived Zsh files and remove the framework:
 
 ```sh
 dot config uninstall --force
-tar -xzf ~/zsh-framework-backup-<date>.tar.gz -C "$HOME"
+rm -f ~/.zshenv    # the framework's: it points zsh at ~/.config/zsh, not ~/.zshrc
+tar -xzf "$(ls -t ~/zsh-framework-backup-*.tar.gz | head -n 1)" -C "$HOME"
 exec zsh -l
 ```
 
