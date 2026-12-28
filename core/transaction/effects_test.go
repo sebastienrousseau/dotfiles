@@ -30,59 +30,43 @@ func committedEffectFixture(t *testing.T) (*Engine, string) {
 
 func TestEffectsRetryAndArchiveGate(t *testing.T) {
 	e, id := committedEffectFixture(t)
-	if state, err := e.Status(); err != nil || state != "POST_COMMIT_PENDING" {
-		t.Fatal(state, err)
-	}
+	wantStatus(t, e, "POST_COMMIT_PENDING")
 	if err := e.Archive(id); err == nil {
 		t.Fatal("archived before required effect completed")
 	}
-	e.Fault = func(point string) error {
-		if point == "effect-run-0" {
-			return errors.New("reload unavailable")
-		}
-		return nil
-	}
+	e.Fault = faultAt("effect-run-0")
 	if err := e.ApplyEffects(); err == nil {
 		t.Fatal("required effect failure ignored")
 	}
-	if state, err := e.Status(); err != nil || state != "POST_COMMIT_FAILED" {
-		t.Fatal(state, err)
-	}
+	wantStatus(t, e, "POST_COMMIT_FAILED")
 	e.Fault = nil
+	must(t, e.ApplyEffects())
+	wantLedger(t, e, id, 4)
 	if err := e.ApplyEffects(); err != nil {
-		t.Fatal(err)
+		t.Fatal("completed effect not idempotent", err)
 	}
-	r, err := e.txn()
-	if err != nil {
-		t.Fatal(err)
-	}
+	wantLedger(t, e, id, 4)
+	must(t, e.Archive(id))
+}
+
+// wantLedger requires one effect that succeeded after the given number of
+// records, which all carry its one idempotency key.
+func wantLedger(t *testing.T, e *Engine, id string, want int) {
+	t.Helper()
+	r := mustTxn(t, e)
 	sealed, _, err := load(r)
-	if err != nil {
-		t.Fatal(err)
-	}
+	must(t, err)
 	states, entries, err := effectLedger(r, sealed)
-	ledger, _, readErr := read(r, "effects.wal")
-	r.Close()
-	if err != nil || readErr != nil || entries != 4 || len(states) != 1 || states[0] != "SUCCEEDED" {
-		t.Fatal(states, entries, err, readErr)
+	if err != nil || entries != want || len(states) != 1 || states[0] != "SUCCEEDED" {
+		t.Fatal(states, entries, err)
 	}
+	ledger, _, err := read(r, "effects.wal")
+	must(t, err)
 	for _, line := range bytes.Split(bytes.TrimSpace(ledger), []byte{'\n'}) {
 		var entry effectEntry
 		if err = json.Unmarshal(line, &entry); err != nil || entry.IdempotencyKey != effectKey(id, 0) {
 			t.Fatal("effect retry did not retain its idempotency key", entry, err)
 		}
-	}
-	if err = e.ApplyEffects(); err != nil {
-		t.Fatal("completed effect not idempotent", err)
-	}
-	r, _ = e.txn()
-	_, entriesAfter, err := effectLedger(r, sealed)
-	r.Close()
-	if err != nil || entriesAfter != entries {
-		t.Fatal("idempotent retry appended effect records", entriesAfter, err)
-	}
-	if err = e.Archive(id); err != nil {
-		t.Fatal(err)
 	}
 }
 
@@ -135,65 +119,46 @@ func TestEffectCrashAfterDurableSuccessIsComplete(t *testing.T) {
 	}
 }
 
-func TestEffectPolicyAndLedgerTamper(t *testing.T) {
-	for _, kind := range []string{"kind", "target", "failure-policy", "extra", "bad-key", "result-without-attempt", "unexpected-ledger"} {
+func TestEffectPolicy(t *testing.T) {
+	for kind, effects := range map[string][]Effect{
+		"kind":           {{Kind: "shell", Target: "managed-root", FailurePolicy: "required"}},
+		"target":         {{Kind: "sync", Target: "/tmp", FailurePolicy: "required"}},
+		"failure-policy": {{Kind: "sync", Target: "managed-root", FailurePolicy: "ignore"}},
+		"extra":          make([]Effect, 5),
+	} {
 		t.Run(kind, func(t *testing.T) {
-			if kind == "kind" || kind == "target" || kind == "failure-policy" || kind == "extra" {
-				e, plan, artifacts := setup(t)
-				effect := Effect{Kind: "sync", Target: "managed-root", FailurePolicy: "required"}
-				switch kind {
-				case "kind":
-					effect.Kind = "shell"
-				case "target":
-					effect.Target = "/tmp"
-				case "failure-policy":
-					effect.FailurePolicy = "ignore"
-				case "extra":
-					plan.Effects = make([]Effect, 5)
-				}
-				if kind != "extra" {
-					plan.Effects = []Effect{effect}
-				}
-				if _, err := e.Prepare(plan, artifacts); err == nil {
-					t.Fatal("unsafe effect accepted")
-				}
-				return
-			}
-			if kind == "unexpected-ledger" {
-				e, plan, artifacts := setup(t)
-				id, err := e.Prepare(plan, artifacts)
-				if err != nil {
-					t.Fatal(id, err)
-				}
-				if err = e.Commit(); err != nil {
-					t.Fatal(err)
-				}
-				if err = recordEffect(mustTxn(t, e), effectEntry{Index: 0, IdempotencyKey: effectKey(id, 0), State: "ATTEMPTED"}); err != nil {
-					t.Fatal(err)
-				}
-				if _, err = e.Status(); err == nil {
-					t.Fatal("unexpected effect ledger accepted")
-				}
-				return
-			}
-			e, id := committedEffectFixture(t)
-			entry := effectEntry{Index: 0, IdempotencyKey: effectKey(id, 0), State: "ATTEMPTED"}
-			if kind == "bad-key" {
-				entry.IdempotencyKey = Digest([]byte("wrong"))
-			} else {
-				entry.State = "SUCCEEDED"
-			}
-			if err := recordEffect(mustTxn(t, e), entry); err != nil {
-				t.Fatal(err)
-			}
-			if _, err := e.Status(); err == nil {
-				t.Fatal("tampered effect ledger accepted")
-			}
-			if _, err := os.Stat(filepath.Join(e.Root.Name(), "hello.txt")); err != nil {
-				t.Fatal("committed target lost", err)
+			e, plan, artifacts := setup(t)
+			plan.Effects = effects
+			if _, err := e.Prepare(plan, artifacts); err == nil {
+				t.Fatal("unsafe effect accepted")
 			}
 		})
 	}
+}
+
+func TestEffectLedgerTamper(t *testing.T) {
+	refused := func(t *testing.T, e *Engine, entry effectEntry) {
+		t.Helper()
+		must(t, recordEffect(mustTxn(t, e), entry))
+		if _, err := e.Status(); err == nil {
+			t.Fatal("tampered effect ledger accepted")
+		}
+		if _, err := os.Stat(filepath.Join(e.Root.Name(), "hello.txt")); err != nil {
+			t.Fatal("committed target lost", err)
+		}
+	}
+	t.Run("bad-key", func(t *testing.T) {
+		e, _ := committedEffectFixture(t)
+		refused(t, e, effectEntry{Index: 0, IdempotencyKey: Digest([]byte("wrong")), State: "ATTEMPTED"})
+	})
+	t.Run("result-without-attempt", func(t *testing.T) {
+		e, id := committedEffectFixture(t)
+		refused(t, e, effectEntry{Index: 0, IdempotencyKey: effectKey(id, 0), State: "SUCCEEDED"})
+	})
+	t.Run("unexpected-ledger", func(t *testing.T) {
+		e, _, _, id := terminalFixture(t, false, false)
+		refused(t, e, effectEntry{Index: 0, IdempotencyKey: effectKey(id, 0), State: "ATTEMPTED"})
+	})
 }
 
 func mustTxn(t *testing.T, e *Engine) *os.Root {

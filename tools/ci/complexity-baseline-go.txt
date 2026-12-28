@@ -2,18 +2,6 @@
 #   tools/ci/complexity_polyglot.py --lang go --write-baseline
 # Columns: cc cog nloc path::function. Limits: cc 10, cog 15, nloc 60.
 # A row may only go down or go away; new functions must stay under the limits.
-  13   29   29 core/transaction/abandoned_test.go::TestDiscardAbandonedPrepareBoundaries
-  23   48   77 core/transaction/abandoned_test.go::TestDiscardAbandonedPreservesRecoveryAndUnknownEvidence
-  11   21   41 core/transaction/abandoned_test.go::TestDiscardAbandonedProcessCrash
-  21   49   58 core/transaction/effects_test.go::TestEffectPolicyAndLedgerTamper
-  23   21   55 core/transaction/effects_test.go::TestEffectsRetryAndArchiveGate
-  12   15   33 core/transaction/engine_test.go::TestConflictAndTamper
-   9   25   36 core/transaction/engine_test.go::TestCrashBoundaries
-   9   22   25 core/transaction/engine_test.go::TestModePolicy
-  12   48   38 core/transaction/lifecycle_test.go::TestArchiveCrashBoundaries
-  17   41   44 core/transaction/lifecycle_test.go::TestArchiveGenerations
-  20   29   46 core/transaction/lifecycle_test.go::TestArchiveRefusals
-  12   26   31 core/transaction/lifecycle_test.go::TestInterruptedArchiveConflicts
   11    9   35 defaults/dot_local/share/dot-ai-tui/control.go::(model).renderEcosystemControlCentre
   13   15   45 defaults/dot_local/share/dot-ai-tui/cov_test.go::TestCoverageGaps
   11    9   23 defaults/dot_local/share/dot-ai-tui/cov_test.go::TestModelPicker

@@ -58,130 +58,109 @@ func TestArchiveGenerations(t *testing.T) {
 			if err := e.Ready(); err == nil {
 				t.Fatal("silently discarded terminal transaction")
 			}
-			if err := e.Archive(id); err != nil {
-				t.Fatal(err)
-			}
+			must(t, e.Archive(id))
 			if err := e.Archive(id); err != nil {
 				t.Fatal("not idempotent", err)
 			}
-			if state, err := e.Status(); err != nil || state != "IDLE" {
-				t.Fatal(state, err)
-			}
+			wantStatus(t, e, "IDLE")
 			if _, err := os.Stat(filepath.Join(e.Root.Name(), ".dot-history", id, "stage", "hello.txt")); err != nil {
 				t.Fatal("stage evidence lost", err)
 			}
-			p.Nonce = strings.Repeat("d", 64)
-			for i, o := range p.Operations {
-				var err error
-				p.Operations[i].Before, err = e.Observe(o.Name)
-				if err != nil {
-					t.Fatal(err)
-				}
-			}
-			second, err := e.Prepare(p, data)
-			if err != nil || second == id {
-				t.Fatal(second, err)
-			}
-			if err = e.Archive(id); err == nil {
-				t.Fatal("old ID selected a new active transaction")
-			}
-			if err = e.Commit(); err != nil {
-				t.Fatal(err)
-			}
-			if err = e.Archive(second); err != nil {
-				t.Fatal(err)
-			}
+			archiveSecond(t, e, p, data, id)
 		})
 	}
 }
 
+// archiveSecond runs a second generation and archives it by its own ID only.
+func archiveSecond(t *testing.T, e *Engine, p Plan, data [][]byte, first string) {
+	t.Helper()
+	p.Nonce = strings.Repeat("d", 64)
+	for i, o := range p.Operations {
+		before, err := e.Observe(o.Name)
+		must(t, err)
+		p.Operations[i].Before = before
+	}
+	second, err := e.Prepare(p, data)
+	if err != nil || second == first {
+		t.Fatal(second, err)
+	}
+	if err = e.Archive(first); err == nil {
+		t.Fatal("old ID selected a new active transaction")
+	}
+	must(t, e.Commit())
+	must(t, e.Archive(second))
+}
+
 func TestArchiveCrashBoundaries(t *testing.T) {
-	for _, stage := range []bool{false, true} {
-		for _, rollback := range []bool{false, true} {
-			for _, point := range []string{"archive-intent", "archive-stage", "archive-rename", "archive-durable", "archive-finished"} {
-				t.Run(fmt.Sprintf("stage=%t/rollback=%t/%s", stage, rollback, point), func(t *testing.T) {
-					e, _, _, id := terminalFixture(t, stage, rollback)
-					e.Fault = func(where string) error {
-						if where == point {
-							return errors.New("interruption")
-						}
-						return nil
-					}
-					if err := e.Archive(id); err == nil {
-						t.Fatal("fault not reached")
-					}
-					e.Close()
-					r, err := Open(e.Root.Name())
-					if err != nil {
-						t.Fatal(err)
-					}
-					defer r.Close()
-					for i := 0; i < 2; i++ {
-						if err = r.Recover(false); err != nil {
-							t.Fatal(err)
-						}
-					}
-					if err = r.Ready(); err != nil {
-						t.Fatal(err)
-					}
-					if rollback {
-						restored(t, r)
-					}
-					if err = r.Archive(id); err != nil {
-						t.Fatal("evidence not reusable", err)
-					}
-				})
-			}
+	for _, point := range []string{"archive-intent", "archive-stage", "archive-rename", "archive-durable", "archive-finished"} {
+		for _, c := range []struct{ stage, rollback bool }{{false, false}, {false, true}, {true, false}, {true, true}} {
+			t.Run(fmt.Sprintf("stage=%t/rollback=%t/%s", c.stage, c.rollback, point), func(t *testing.T) {
+				archiveInterrupted(t, c.stage, c.rollback, point)
+			})
 		}
 	}
 }
 
+// archiveInterrupted interrupts an archive at one point and requires the
+// reopened root to finish it, twice over, with the evidence intact.
+func archiveInterrupted(t *testing.T, stage, rollback bool, point string) {
+	t.Helper()
+	e, _, _, id := terminalFixture(t, stage, rollback)
+	e.Fault = faultAt(point)
+	if err := e.Archive(id); err == nil {
+		t.Fatal("fault not reached")
+	}
+	e.Close()
+	r := reopen(t, e)
+	must(t, r.Recover(false))
+	must(t, r.Recover(false))
+	must(t, r.Ready())
+	if rollback {
+		restored(t, r)
+	}
+	if err := r.Archive(id); err != nil {
+		t.Fatal("evidence not reusable", err)
+	}
+}
+
 func TestArchiveRefusals(t *testing.T) {
-	for _, kind := range []string{"wrong-id", "target-edit", "stage-edit", "extra-stage", "stage-symlink", "history-symlink", "history-full", "destination", "backup", "intent"} {
+	for kind, spoil := range map[string]func(t *testing.T, e *Engine){
+		"target-edit": func(t *testing.T, e *Engine) { overwrite(t, e, "hello.txt", "user edit") },
+		"stage-edit":  func(t *testing.T, e *Engine) { overwrite(t, e, ".dot-stage/hello.txt", "changed") },
+		"extra-stage": func(t *testing.T, e *Engine) { overwrite(t, e, ".dot-stage/extra.txt", "extra") },
+		"stage-symlink": func(t *testing.T, e *Engine) {
+			must(t, e.Root.Rename(".dot-stage", "original-stage"))
+			must(t, e.Root.Symlink("original-stage", ".dot-stage"))
+		},
+		"history-symlink": func(t *testing.T, e *Engine) { must(t, e.Root.Symlink(".dot-stage", ".dot-history")) },
+		"history-full":    func(t *testing.T, e *Engine) { fillHistory(t, e, MaxHistory) },
+		"destination": func(t *testing.T, e *Engine) {
+			id, err := e.PlanID()
+			must(t, err)
+			must(t, e.Root.MkdirAll(".dot-history/"+id, 0700))
+		},
+		"backup": func(t *testing.T, e *Engine) { overwrite(t, e, ".dot-txn/backup-0", "changed") },
+		"intent": func(t *testing.T, e *Engine) { overwrite(t, e, ".dot-archive", `{"plan_id":"broken"}`) },
+	} {
 		t.Run(kind, func(t *testing.T) {
 			e, _, _, id := terminalFixture(t, true, false)
-			root := e.Root.Name()
-			var err error
-			switch kind {
-			case "wrong-id":
-				id = strings.Repeat("f", 64)
-			case "target-edit":
-				err = os.WriteFile(filepath.Join(root, "hello.txt"), []byte("user edit"), 0600)
-			case "stage-edit":
-				err = os.WriteFile(filepath.Join(root, ".dot-stage/hello.txt"), []byte("changed"), 0600)
-			case "extra-stage":
-				err = write(e.Root, ".dot-stage/extra.txt", []byte("extra"), 0600)
-			case "stage-symlink":
-				err = e.Root.Rename(".dot-stage", "original-stage")
-				if err == nil {
-					err = e.Root.Symlink("original-stage", ".dot-stage")
-				}
-			case "history-symlink":
-				err = e.Root.Symlink(".dot-stage", ".dot-history")
-			case "history-full", "destination":
-				err = e.Root.Mkdir(".dot-history", 0700)
-				if err == nil && kind == "destination" {
-					err = e.Root.Mkdir(".dot-history/"+id, 0700)
-				} else if err == nil {
-					for i := 0; i < MaxHistory && err == nil; i++ {
-						err = e.Root.Mkdir(fmt.Sprintf(".dot-history/%064x", i), 0700)
-					}
-				}
-			case "backup":
-				err = os.WriteFile(filepath.Join(root, ".dot-txn/backup-0"), []byte("changed"), 0600)
-			case "intent":
-				err = write(e.Root, ".dot-archive", []byte(`{"plan_id":"broken"}`), 0600)
-			}
-			if err != nil {
-				t.Fatal(err)
-			}
-			if err = e.Archive(id); err == nil {
-				t.Fatal("unsafe archive accepted")
-			}
-			if _, err = e.Root.Lstat(".dot-txn"); err != nil {
-				t.Fatal("active evidence lost", err)
-			}
+			spoil(t, e)
+			refuseArchive(t, e, id)
 		})
+	}
+	t.Run("wrong-id", func(t *testing.T) {
+		e, _, _, _ := terminalFixture(t, true, false)
+		refuseArchive(t, e, strings.Repeat("f", 64))
+	})
+}
+
+func refuseArchive(t *testing.T, e *Engine, id string) {
+	t.Helper()
+	if err := e.Archive(id); err == nil {
+		t.Fatal("unsafe archive accepted")
+	}
+	if _, err := e.Root.Lstat(".dot-txn"); err != nil {
+		t.Fatal("active evidence lost", err)
 	}
 }
 
@@ -206,25 +185,16 @@ func TestInterruptedArchiveConflicts(t *testing.T) {
 	for _, point := range []string{"archive-intent", "archive-stage", "archive-rename"} {
 		t.Run(point, func(t *testing.T) {
 			e, _, _, id := terminalFixture(t, true, false)
-			e.Fault = func(where string) error {
-				if where == point {
-					return errors.New("interruption")
-				}
-				return nil
-			}
+			e.Fault = faultAt(point)
 			if err := e.Archive(id); err == nil {
 				t.Fatal("fault not reached")
 			}
 			e.Fault = nil
-			if state, err := e.Status(); err != nil || state != "ARCHIVING" {
-				t.Fatal(state, err)
-			}
+			wantStatus(t, e, "ARCHIVING")
 			if e.Ready() == nil || e.Recover(true) == nil {
 				t.Fatal("pending archive allowed apply/rollback")
 			}
-			if err := os.WriteFile(filepath.Join(e.Root.Name(), "hello.txt"), []byte("user edit"), 0600); err != nil {
-				t.Fatal(err)
-			}
+			overwrite(t, e, "hello.txt", "user edit")
 			if err := e.Recover(false); err == nil {
 				t.Fatal("concurrent edit not detected")
 			}

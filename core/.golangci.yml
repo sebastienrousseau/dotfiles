@@ -48,42 +48,6 @@ linters:
           - errcheck
       # BEGIN complexity baseline: generated from tools/ci/complexity-baseline-go.txt
       # by tools/ci/complexity_polyglot.py --write-baseline; do not edit.
-      - path: ^transaction/abandoned_test\.go$
-        source: '^func TestDiscardAbandonedPrepareBoundaries\b'
-        linters: [funlen, gocognit, gocyclo]
-      - path: ^transaction/abandoned_test\.go$
-        source: '^func TestDiscardAbandonedPreservesRecoveryAndUnknownEvidence\b'
-        linters: [funlen, gocognit, gocyclo]
-      - path: ^transaction/abandoned_test\.go$
-        source: '^func TestDiscardAbandonedProcessCrash\b'
-        linters: [funlen, gocognit, gocyclo]
-      - path: ^transaction/effects_test\.go$
-        source: '^func TestEffectPolicyAndLedgerTamper\b'
-        linters: [funlen, gocognit, gocyclo]
-      - path: ^transaction/effects_test\.go$
-        source: '^func TestEffectsRetryAndArchiveGate\b'
-        linters: [funlen, gocognit, gocyclo]
-      - path: ^transaction/engine_test\.go$
-        source: '^func TestConflictAndTamper\b'
-        linters: [funlen, gocognit, gocyclo]
-      - path: ^transaction/engine_test\.go$
-        source: '^func TestCrashBoundaries\b'
-        linters: [funlen, gocognit, gocyclo]
-      - path: ^transaction/engine_test\.go$
-        source: '^func TestModePolicy\b'
-        linters: [funlen, gocognit, gocyclo]
-      - path: ^transaction/lifecycle_test\.go$
-        source: '^func TestArchiveCrashBoundaries\b'
-        linters: [funlen, gocognit, gocyclo]
-      - path: ^transaction/lifecycle_test\.go$
-        source: '^func TestArchiveGenerations\b'
-        linters: [funlen, gocognit, gocyclo]
-      - path: ^transaction/lifecycle_test\.go$
-        source: '^func TestArchiveRefusals\b'
-        linters: [funlen, gocognit, gocyclo]
-      - path: ^transaction/lifecycle_test\.go$
-        source: '^func TestInterruptedArchiveConflicts\b'
-        linters: [funlen, gocognit, gocyclo]
       # END complexity baseline
 
 formatters:
