@@ -20,6 +20,27 @@ ai_install() {
     log_error "Some AI tools were not installed (continuing...). Retry with: dot ai install"
 }
 
+# run_for SECONDS COMMAND [ARG...]: the command, stopped if it runs longer.
+# A server that trickles a few bytes keeps mise waiting past its own limits:
+# one npm package held a setup for four minutes. A second `mise install` keeps
+# what the first one downloaded, and has no limit, for slow connections.
+# macOS has no timeout(1).
+run_for() {
+  local deadline=$((SECONDS + $1)) pid
+  shift
+  "$@" &
+  pid=$!
+  while kill -0 "$pid" 2>/dev/null; do
+    if ((SECONDS >= deadline)); then
+      log_info "$* is taking long: starting it again. What it downloaded is kept."
+      kill "$pid" 2>/dev/null || true
+      break
+    fi
+    sleep 1
+  done
+  wait "$pid"
+}
+
 # Editor tooling (eslint_d, prettierd, typescript, typescript-language-server)
 # and every other tool are exact `npm:`/aqua pins in mise's conf.d
 # (~/.config/mise/conf.d/00-dotfiles.toml). As mise tools they survive a Node
@@ -28,7 +49,8 @@ ai_install() {
 # $HOME so the global config applies rather than a project's pins.
 mise_install() {
   log_info "Installing the mise tools pinned in conf.d (mise install)..."
-  (cd "$HOME" && mise install) || log_error "Some mise tools were not installed (continuing...). Retry with: dot system update"
+  (cd "$HOME" && { run_for "${DOT_MISE_FIRST_TRY_SECONDS:-150}" mise install || mise install; }) ||
+    log_error "Some mise tools were not installed (continuing...). Retry with: dot system update"
 }
 
 # get_mise: the pinned, checksum-verified release into ~/.local/bin. Not

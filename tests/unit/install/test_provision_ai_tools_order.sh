@@ -75,6 +75,25 @@ test_start "without_mise_it_is_installed_first_and_dot_ai_runs_once"
 assert_equals "get mise (release)|mise install|dot ai install all --yes" "$(run no)" \
   "mise, then the runtimes, then dot ai install, each once"
 
+# One npm download that trickled held a setup for four minutes. The stub's
+# first install never ends; the one after it succeeds.
+test_start "a_mise_install_that_hangs_is_stopped_and_run_again"
+run no >/dev/null
+rm -f "$WORK/calls"
+cat >"$WORK/path/mise" <<EOF
+#!/usr/bin/env bash
+echo "mise \$*" >>"$WORK/calls"
+[ "\$(grep -c '^mise install' "$WORK/calls")" -gt 1 ] || exec sleep 60
+EOF
+started=$SECONDS
+env -i HOME="$WORK/home" PATH="$WORK/path:$sys_path" DOTFILES_SOURCE_DIR="$WORK/src" \
+  DOT_MISE_FIRST_TRY_SECONDS=2 bash "$WORK/run.sh" >"$WORK/out" 2>&1
+assert_equals "0" "$?" "the script succeeds"
+assert_equals "mise install|mise install|dot ai install all --yes" "$(paste -sd '|' "$WORK/calls")" \
+  "the second install, then the AI tools"
+assert_true "((SECONDS - started < 30))" "without waiting for the first"
+assert_contains "starting it again" "$(cat "$WORK/out")" "and it says so"
+
 test_start "a_failed_mise_install_is_reported_and_the_rest_still_runs"
 assert_equals "get mise (release)|dot ai install all --yes" "$(MISE_FAILS=1 run no)" \
   "dot ai install still installs what needs no mise"
