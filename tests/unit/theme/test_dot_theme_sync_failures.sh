@@ -258,6 +258,15 @@ assert_equals 0 "$RC" "the switch succeeds"
 assert_contains "--server $WORK/run/nvim.1.0 --remote-expr" "$(calls nvim)" "the server was asked"
 assert_contains "all 1 instance(s) failed" "$OUT" "and its refusal is reported"
 
+test_start "only_neovim_servers_that_failed_are_counted_as_failed"
+python3 -c 'import socket, sys; socket.socket(socket.AF_UNIX).bind(sys.argv[1])' "$WORK/run/nvim.2.0"
+stub nvim <<<'[[ "$2" == *nvim.1.0 ]]'
+ts_run -- fix-dark --force
+assert_contains "1 instance(s), 1 failed" "$OUT" "one of two"
+stub nvim <<<':'
+ts_run -- fix-dark --force
+assert_equals 1 "$(printf '%s\n' "$OUT" | grep -c '2 instance(s)$')" "none of two: no failed count"
+
 test_start "the_elapsed_time_works_without_nanoseconds"
 fixture_reset
 stub date <<STUB
