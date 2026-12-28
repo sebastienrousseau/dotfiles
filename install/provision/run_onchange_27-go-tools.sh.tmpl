@@ -1,10 +1,7 @@
 #!/usr/bin/env bash
 
 # run_onchange_27-go-tools.sh.tmpl
-# Go development tools, compiled from source, so opt-in: features.go_dev_tools
-# in the per-host chezmoi config, or a host that already has them. Turning it
-# on changes this script, so the next apply runs it.
-{{- if or .features.go_dev_tools (lookPath "gopls") (stat (joinPath .chezmoi.homeDir "go/bin/gopls")) }}
+# Compiles dot's own Go helpers ahead of time, then the Go development tools.
 
 set -euo pipefail
 
@@ -17,8 +14,8 @@ if [[ "${DOTFILES_CONTAINER:-0}" = "1" && "${DOTFILES_GO_IN_CONTAINER:-0}" != "1
   exit 0
 fi
 
-# go comes from mise when nothing else has put it on PATH: on a Mac this runs
-# beside `brew bundle`, which may not have reached its copy (run_onchange_05 has).
+# go comes from mise when nothing else has put it on PATH: this runs beside
+# the packages, which may not have reached theirs (run_onchange_05 has).
 if ! command -v go >/dev/null 2>&1 && command -v mise >/dev/null 2>&1; then
   bin="$(cd "$HOME" && mise which go 2>/dev/null)" && PATH="$PATH:${bin%/*}"
 fi
@@ -26,6 +23,28 @@ if ! command -v go >/dev/null 2>&1; then
   log_warn "Skipping Go tools: go is not installed"
   exit 0
 fi
+
+# compile_dot_helpers: fill go's cache for the helpers a first setup builds at
+# its end, when nothing else runs (run_onchange_24 to 27 in defaults, with
+# the settings of go-build-command). Compiled here, beside the packages, they
+# take no time there. With cosign they are downloaded instead.
+compile_dot_helpers() {
+  local name src
+  ! command -v cosign >/dev/null 2>&1 || return 0
+  for name in dot-ui dot-ai-tui dot-mcp dot-policy; do
+    src="$HOME/.local/share/$name"
+    [[ -f "$src/main.go" && ! -x "$HOME/.local/bin/$name" ]] || continue
+    log_info "Compiling $name..."
+    (cd "$src" && GOROOT="" GOTOOLCHAIN=local go build -o /dev/null .) ||
+      log_warn "Could not compile $name yet; the setup tries again at its end."
+  done
+}
+compile_dot_helpers
+
+# Go development tools, compiled from source, so opt-in: features.go_dev_tools
+# in the per-host chezmoi config, or a host that already has them. Turning it
+# on changes this script, so the next apply runs it.
+{{- if or .features.go_dev_tools (lookPath "gopls") (stat (joinPath .chezmoi.homeDir "go/bin/gopls")) }}
 
 log_info "Go tools: starting setup..."
 
