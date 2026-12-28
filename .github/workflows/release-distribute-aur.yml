@@ -106,16 +106,6 @@ jobs:
           fi
           echo "asset_path=${ASSET_PATH}" >> "$GITHUB_OUTPUT"
 
-      - name: Compute SHA256 of tarball
-        id: compute-sha256
-        env:
-          ASSET_PATH: ${{ steps.download-asset.outputs.asset_path }}
-        run: |
-          set -euo pipefail
-          SHA256=$(sha256sum "$ASSET_PATH" | awk '{print $1}')
-          echo "sha256=${SHA256}" >> "$GITHUB_OUTPUT"
-          echo "SHA256: ${SHA256}"
-
       - name: Configure AUR SSH
         env:
           AUR_SSH_KEY: ${{ secrets.AUR_SSH_KEY }}
@@ -163,15 +153,13 @@ jobs:
           echo "https://aur.archlinux.org/packages"
           exit 1
 
+      # The same renderer install-routes.yml builds and installs from.
       - name: Update PKGBUILD
         env:
-          VERSION: ${{ steps.resolve-tag.outputs.version }}
-          SHA256: ${{ steps.compute-sha256.outputs.sha256 }}
+          ASSET_PATH: ${{ steps.download-asset.outputs.asset_path }}
         run: |
           set -euo pipefail
-          cp pkg/aur/PKGBUILD aur-pkg/PKGBUILD
-          sed -i "s/^pkgver=.*/pkgver=${VERSION}/" aur-pkg/PKGBUILD
-          sed -i "s/^sha256sums=(.*)$/sha256sums=('${SHA256}')/" aur-pkg/PKGBUILD
+          bash tools/ci/render-route.sh aur pkg/aur/PKGBUILD "$ASSET_PATH" > aur-pkg/PKGBUILD
           echo "Updated PKGBUILD:"
           cat aur-pkg/PKGBUILD
 
