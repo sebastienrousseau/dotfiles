@@ -17,7 +17,7 @@ test_start "corralctl_sync_targets_owner"
 assert_file_contains "$SCRIPT_FILE" 'OWNER="sebastienrousseau"' "wrapper must target the configured GitHub owner"
 
 test_start "corralctl_sync_limits_concurrency"
-assert_file_contains "$SCRIPT_FILE" "corralctl \"\$OWNER\" -c 8" "wrapper must bound repository concurrency"
+assert_file_contains "$SCRIPT_FILE" "corralctl \"\$@\" -c 8" "wrapper must bound repository concurrency"
 
 test_start "corralctl_sync_writes_user_log"
 assert_file_contains "$SCRIPT_FILE" 'Library/Logs/corralctl.log' "wrapper must write a stable user log"
