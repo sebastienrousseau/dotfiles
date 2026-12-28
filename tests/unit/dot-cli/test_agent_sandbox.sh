@@ -341,6 +341,25 @@ STUBS="$WORK/broken" dot agent policy show
 assert_equals "1" "$RC" "dot agent policy show fails too"
 assert_contains "bwrap, does not start here" "$OUT" "and says why"
 
+if [[ "$(id -u)" != 0 ]]; then # root can read any file
+  test_start "a_choice_that_cannot_be_read_is_not_taken_for_off"
+  mkdir -p "$H/.config/dotfiles"
+  echo 'DOT_AGENT_SANDBOX=on' >"$H/.config/dotfiles/agent-mode.env"
+  chmod 000 "${H:?}/.config/dotfiles/agent-mode.env"
+  dot ai run claude probe
+  assert_equals "1" "$RC" "the run fails"
+  assert_equals "" "$(worked)$(refused)" "and the agent never started"
+  assert_contains "cannot read $H/.config/dotfiles/agent-mode.env" "$OUT" "the file is named"
+  in_ws bash "$REPO_ROOT/lib/dot/agent-sandbox.sh" --workspace "$WS" --show
+  assert_equals "unknown" "$(sed -n 's/^default *//p' <<<"$OUT")" "nor does policy show guess"
+  dot agent status
+  assert_contains "unknown" "$(grep Sandbox <<<"$OUT")" "nor does dot agent status"
+  dot ai run --no-sandbox claude probe
+  assert_equals "" "$(refused)" "one that asks for no sandbox does not need the file"
+  clean
+  rm -f "${H:?}/.config/dotfiles/agent-mode.env"
+fi
+
 test_start "refusals"
 DIR="$H" dot ai run --sandbox claude probe
 assert_equals "" "$(worked)" "the home directory is no workspace"
