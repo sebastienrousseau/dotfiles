@@ -79,7 +79,7 @@ def main(argv: list[str] | None = None) -> int:
         return 2
     hollow = [path for path in tests if is_hollow(path.read_text(encoding="utf-8", errors="replace"))]
     for path in hollow:
-        print(f"{path}: asserts only that files exist or that true is true")
+        print(f"{path}: asserts only that files exist or that true is true", flush=True)
     print(f"hollow tests: {len(hollow)} of {len(tests)} checked", file=sys.stderr)
     if hollow:
         print(

@@ -45,6 +45,12 @@ unset ZDOTDIR
 # push script exports that socket). CI runners have no agent; a test that
 # needs one starts or names its own.
 unset SSH_AUTH_SOCK
+# And their tmux server: a test that started an agent left its session there.
+# In /tmp, as the path of a socket has to be short; tmux goes back to its
+# usual folder when this one does not exist.
+unset TMUX TMUX_PANE
+export TMUX_TMPDIR="/tmp/dotfiles-test-tmux-$(id -u)"
+mkdir -p -m 700 "$TMUX_TMPDIR"
 # A test run from a hook in a linked worktree must not write into the real
 # repository; see git_env.sh.
 # shellcheck source=git_env.sh disable=SC1091
