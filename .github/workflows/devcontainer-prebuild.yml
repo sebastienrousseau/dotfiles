@@ -6,6 +6,7 @@ on:
     paths:
       - '.devcontainer/**'
       - '.github/workflows/devcontainer-prebuild.yml'
+      - 'tools/ci/bench-devcontainer.sh'
   pull_request:
     branches: [main]
     paths:
@@ -15,6 +16,10 @@ on:
   schedule:
     - cron: '0 3 * * 1'
   workflow_dispatch:
+
+# build publishes the image CI uses. boot measures what a contributor waits
+# for: .devcontainer/devcontainer.json itself, on a runner with nothing
+# cached, from `devcontainer up` to the end of `make test-quick` inside it.
 
 # Least-privilege top-level — `packages: write` is needed only by
 # the build job (to push to ghcr.io). Scorecard's Token-Permissions
@@ -83,3 +88,49 @@ jobs:
           runCmd: |
             zsh --version
             git --version
+
+  boot:
+    name: Time a Cold Start and the Quick Tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    permissions:
+      contents: read
+    steps:
+      - name: Harden runner (audit mode)
+        uses: step-security/harden-runner@2729a7c62761011636927c1fdd6ae297c79cf96c # v2.24.1
+        with:
+          egress-policy: audit
+
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v6
+        with:
+          node-version: '24'
+
+      - name: Install the devcontainer CLI
+        env:
+          CLI_VERSION: 0.93.0
+          # sha512 of the npm tarball (the registry's dist.integrity, in hex)
+          CLI_SHA512: ea868aaf71da910494df7444a8e44b42e90c3d2f341c72188959c19ab48f65b794956420424174bce7a12f5b71881dc8f3882fedab09d15b778dbf2b9a69a1b0
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP"
+          curl --proto '=https' --tlsv1.2 -fsSL -o devcontainer-cli.tgz \
+            "https://registry.npmjs.org/@devcontainers/cli/-/cli-${CLI_VERSION}.tgz"
+          echo "${CLI_SHA512}  devcontainer-cli.tgz" | sha512sum -c -
+          npm install --global --offline --ignore-scripts ./devcontainer-cli.tgz
+
+      # devcontainer.json mounts both from the host; the runner may lack them.
+      - name: Provide the mounted files
+        run: |
+          mkdir -p "$HOME/.ssh"
+          touch "$HOME/.gitconfig"
+
+      # 0 reports the time and never fails on it. Set the budget from the job
+      # summaries of the first runs; the plan's target is 300 (P1.45).
+      - name: Time the start and the tests
+        run: bash tools/ci/bench-devcontainer.sh --budget-sec 0

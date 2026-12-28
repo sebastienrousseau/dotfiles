@@ -253,6 +253,7 @@ does not exist.
 | `dependency-review.yml` | Security / Dependency Review | none: pull-request only, run by GitHub | unrestricted | — |
 | `deps-dev-validation.yml` | deps.dev / direct deps | `bash tools/ci/check-deps-dev.sh` | unrestricted | — |
 | `devcontainer-prebuild.yml` | Build Devcontainer Image | none: scheduled devcontainer image build | unrestricted | — |
+| `devcontainer-prebuild.yml` | Time a Cold Start and the Quick Tests | `bash tools/ci/bench-devcontainer.sh` | unrestricted | — |
 | `doc-drift.yml` | Generators / command-index | `make check-drift` (with jsonschema installed) | allow-listed | — |
 | `doc-drift.yml` | Generators / README template | `python3 tools/ci/check-readme-template.py --enforce && python3 tools/docs/gen_ecosystem.py --check && python3 tools/docs/gen_ci_gates.py --check && python3 tools/ci/check-implementation-plan.py` | allow-listed | — |
 | `doc-drift.yml` | Generators / version-consistency | `bash scripts/verify-release-versions && python3 tools/ci/check-readme-toolchain.py` | allow-listed | — |

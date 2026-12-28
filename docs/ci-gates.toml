@@ -101,6 +101,9 @@ local = "bash tools/ci/check-deps-dev.sh"
 [workflows."devcontainer-prebuild.yml"]
 local = "none: scheduled devcontainer image build"
 
+[workflows."devcontainer-prebuild.yml".jobs]
+boot = "bash tools/ci/bench-devcontainer.sh"
+
 [workflows."doc-drift.yml"]
 local = "make check-drift (with jsonschema installed)"
 jobs.readme-template = "python3 tools/ci/check-readme-template.py --enforce && python3 tools/docs/gen_ecosystem.py --check && python3 tools/docs/gen_ci_gates.py --check && python3 tools/ci/check-implementation-plan.py"
