@@ -95,7 +95,7 @@ def _package_lock(path: pathlib.Path) -> list[Pin]:
 
 
 def _requirements(path: pathlib.Path) -> list[Pin]:
-    pin = re.compile(r"^([A-Za-z0-9._-]+)(?:\[[^]]*\])?==([^\s;\\]+)", re.M)
+    pin = re.compile(r"^([A-Za-z0-9._-]+)(?:\[[^]]*\])?==([^\s;\\]+)", re.MULTILINE)
     return [("PyPI", n, v) for n, v in pin.findall(path.read_text(encoding="utf-8"))]
 
 
@@ -184,7 +184,7 @@ def findings(
     accepted: dict[tuple[str, str], datetime.date],
 ) -> list[str]:
     """Return a line for each advisory nobody has accepted."""
-    today = datetime.datetime.now(datetime.timezone.utc).date()
+    today = datetime.datetime.now(datetime.UTC).date()
     lines: list[str] = []
     for (ecosystem, name, version), result in zip(found, results):
         files = ", ".join(found[ecosystem, name, version])
@@ -232,10 +232,12 @@ def main(argv: list[str]) -> int:
     try:
         results = query(args.url, list(found), args.retry_pause)
     except Unreachable as error:
-        _say([
-            f"osv.dev could not be asked ({error}).",
-            "Nothing was checked, so this is a failure and not a pass. Run it again.",
-        ])
+        _say(
+            [
+                f"osv.dev could not be asked ({error}).",
+                "Nothing was checked, so this is a failure and not a pass. Run it again.",
+            ]
+        )
         return 2
     if lines := findings(found, results, accepted):
         _say(lines)
