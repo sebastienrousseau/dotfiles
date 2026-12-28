@@ -5,8 +5,8 @@ name: Perf Baseline
 # Triggers:
 #   - schedule (Sunday 03:00 UTC): full flow — measure, record, upload
 #     new baseline artifact, open/comment regression issue.
-#   - PR and push (feat/**, paths-filtered): fail on a zsh regression
-#     against origin/main; does not touch baseline or issues.
+#   - PR and push (feat/**, paths-filtered): fail on a regression of any
+#     shell against origin/main; does not touch baseline or issues.
 #
 # Per-push runs catch regressions at PR time; weekly cron is still the
 # source of truth for the recorded baseline so PR churn can't quietly
@@ -147,9 +147,9 @@ jobs:
           cat /tmp/perf-current.json
 
       # Interleaved A/B on this runner, so runner speed cannot pass for a
-      # regression (P1.47 / F70, #1555). PRs and pushes compare zsh with
-      # origin/main and fail; weekly runs compare every shell with the commit
-      # of the last recorded baseline and open an issue.
+      # regression (P1.47 / F70, #1555). PRs and pushes compare every shell
+      # with origin/main and fail; weekly runs compare with the commit of the
+      # last recorded baseline, by a lower limit, and open an issue.
       - name: Same-runner interleaved A/B
         id: ab
         timeout-minutes: 10
@@ -158,7 +158,8 @@ jobs:
           BASE_SHA: ${{ inputs.base || steps.restore.outputs.base_sha }}
         run: |
           set -euo pipefail
-          shells=(zsh)
+          shells=(zsh bash fish)
+          if command -v pwsh >/dev/null; then shells+=(pwsh); fi
           base=main
           if [[ "$WEEKLY" == true ]]; then
             if [[ -z "$BASE_SHA" ]]; then
@@ -167,8 +168,6 @@ jobs:
               exit 0
             fi
             base="$BASE_SHA"
-            shells=(zsh bash fish)
-            if command -v pwsh >/dev/null; then shells+=(pwsh); fi
             export MAX_RATIO=1.10 MIN_DELTA_MS=3
           fi
           git fetch --no-tags --depth=1 origin "$base"

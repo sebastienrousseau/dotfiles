@@ -70,4 +70,34 @@ assert_contains "tools/ci/perf-ab-shells.sh" "$workflow_text" "A/B step runs the
 assert_contains "perf.sh --json --no-baseline-check" "$workflow_text" "raw timings are not compared across runners"
 assert_not_contains "steps.measure.outputs" "$workflow_text" "no step gates on cross-runner timings"
 
+# The A/B step itself, run with a stand-in for git and for the comparison.
+awk '/- name: Same-runner interleaved A\/B/ { step = 1 }
+  step && /^        run: \|/ { body = 1; next }
+  body && !/^          / && NF { exit }
+  body { print substr($0, 11) }' "$WORKFLOW" >"$WORK/step.sh"
+mkdir -p "$WORK/stubs" "$WORK/tree/tools/ci"
+printf '#!/bin/sh\nexit 0\n' >"$WORK/stubs/git"
+cp "$WORK/stubs/git" "$WORK/stubs/pwsh"
+chmod +x "${WORK:?}/stubs/git" "${WORK:?}/stubs/pwsh"
+# shellcheck disable=SC2016
+printf '%s\n' 'shift 3; echo "$* ${MAX_RATIO:-default}" >"$RUNNER_TEMP/shells"; exit "$AB_RC"' \
+  >"$WORK/tree/tools/ci/perf-ab-shells.sh"
+
+# ab_step <weekly> <status of the comparison>: runs the step; sets rc.
+ab_step() {
+  rc=0
+  (cd "$WORK/tree" && PATH="$WORK/stubs:$PATH" RUNNER_TEMP="$WORK" GITHUB_WORKSPACE="$WORK/tree" \
+    GITHUB_OUTPUT="$WORK/output" WEEKLY="$1" BASE_SHA=abc AB_RC="$2" bash "$WORK/step.sh" >/dev/null 2>&1) || rc=$?
+}
+
+test_start "a_pull_request_compares_every_shell"
+ab_step false 1
+assert_equals "zsh bash fish pwsh default" "$(cat "$WORK/shells")" "all four shells"
+assert_equals 1 "$rc" "and a slower one fails it"
+
+test_start "a_weekly_run_compares_them_by_a_lower_limit"
+ab_step true 2
+assert_equals "zsh bash fish pwsh 1.10" "$(cat "$WORK/shells")" "all four shells"
+assert_equals 2 "$rc" "no measurement fails it"
+
 print_summary

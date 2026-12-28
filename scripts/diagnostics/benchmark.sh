@@ -309,8 +309,18 @@ record_results() {
   dot_metric "shell_startup_mean" "$mean_ms" "ms"
 }
 
+# A zsh that stops at once is quick: refuse to time one that fails.
+require_zsh_starts() {
+  local rc=0
+  zsh -i -c 'exit 0' </dev/null >/dev/null 2>&1 || rc=$?
+  [[ "$rc" == 0 ]] && return 0
+  ui_err "zsh startup" "zsh -i exits with $rc, so there is nothing to time"
+  return 1
+}
+
 # Run hyperfine benchmark
 run_hyperfine() {
+  require_zsh_starts
   local latest="$BENCHMARK_DIR/latest.json"
   if ! command -v hyperfine >/dev/null 2>&1; then
     run_basic_timing
@@ -320,9 +330,9 @@ run_hyperfine() {
   echo ""
   ui_header "Running hyperfine benchmark"
   echo ""
-  hyperfine --warmup 3 --runs 10 --shell=none --ignore-failure \
+  hyperfine --warmup 3 --runs 10 --shell=none \
     --export-json "$latest" \
-    'zsh -i -c exit'
+    "zsh -i -c 'exit 0'"
 
   if [[ -f "$latest" ]]; then
     record_results "$latest"
