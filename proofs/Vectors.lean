@@ -20,6 +20,7 @@ import Vectors.Log
 import Vectors.Merge
 import Vectors.Names
 import Vectors.Policy
+import Vectors.Posture
 import Vectors.Prompt
 import Vectors.Quote
 import Vectors.Sandbox
@@ -62,6 +63,10 @@ def main : IO Unit := do
   write "theme-rollback" ThemeVectors.undone
   write "prompt" PromptVectors.rows
   write "cost-resolve" CostVectors.rows
+  write "posture-controls" PostureVectors.controls
+  write "posture-read" PostureVectors.read
+  write "posture-judged" PostureVectors.judged
+  write "tool-export" PostureVectors.exported
   write "generations-prune" GenerationVectors.pruned
   write "generations-settle" GenerationVectors.settled
   write "rollback" RollbackVectors.rows

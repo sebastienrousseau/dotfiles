@@ -9,6 +9,7 @@ import Dotfiles.Dispatch
 import Dotfiles.DispatchFacts
 import Dotfiles.Download
 import Dotfiles.Events
+import Dotfiles.Export
 import Dotfiles.Flags
 import Dotfiles.Generations
 import Dotfiles.Glob
@@ -18,6 +19,7 @@ import Dotfiles.Log
 import Dotfiles.Merge
 import Dotfiles.Names
 import Dotfiles.Policy
+import Dotfiles.Posture
 import Dotfiles.Prompt
 import Dotfiles.Quote
 import Dotfiles.Rollback
