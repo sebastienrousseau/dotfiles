@@ -546,7 +546,7 @@ test_fm_intelligence() {
   test_start "fm_intelligence_renders_surface"
   fm_expect_out "D O T F I L E S"
   test_start "fm_intelligence_names_the_platform"
-  fm_expect_out_matches 'Platform.*@ (macOS|Linux|WSL)'
+  fm_expect_out_matches 'Platform.*@.* \((macOS|Linux|WSL) '
 }
 
 # ── restore ────────────────────────────────────────────────────────────────

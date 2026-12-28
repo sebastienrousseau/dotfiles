@@ -6,6 +6,9 @@
 #   rpmbuild -bb --define "pkg_version 0.2.570" --define "_sourcedir $PWD/dist" pkg/rpm/dot.spec
 
 %{!?pkg_version: %define pkg_version 0.2.569}
+# rpmbuild reads needs from the scripts' first lines. bin/dot.ps1 is there for
+# whoever has PowerShell; dot does not need it.
+%global __requires_exclude ^/usr/bin/pwsh
 
 Name:           dotfiles-cli
 Version:        %{pkg_version}
