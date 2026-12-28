@@ -68,7 +68,7 @@ render() {
 }
 
 # The value of every flag of the model, with nothing, yes and no said of all.
-names="$(cut -f2 "$PROOF_VECTORS/flags.tsv" | sort -u)"
+names="$(awk -F'\t' '!seen[$2]++ { print $2 }' "$PROOF_VECTORS/flags.tsv")"
 flag_rows() {
   local said name word
   for said in - yes no; do
@@ -83,9 +83,8 @@ flag_rows() {
   done
 }
 test_start "a_host_sets_a_flag_as_in_the_model"
-flag_rows | sort >"$WORK/flags"
-sort "$PROOF_VECTORS/flags.tsv" >"$WORK/flags-want"
-assert_equals "" "$(diff "$WORK/flags-want" "$WORK/flags" | head -n 12)" "every flag, as chezmoi gives it to a template"
+flag_rows >"$WORK/flags"
+proof_differences flags "$WORK/flags"
 
 # A source of the same categories, each with one line that names it.
 SOURCE="$WORK/source"

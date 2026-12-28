@@ -2171,3 +2171,20 @@ theme|wallpaper|zz|--help	refused|127	-
 theme|--help|zz	refused|127	-
 sync|zz|--help	shown	-
 help||x	shown	-
+ai|tools	entry|ai|tools	-
+ai|tools|install	entry|ai|tools|install	-
+ai|status	entry|ai|status	-
+ai|doctor	entry|ai|doctor	-
+ai|delegate|a b	entry|ai|delegate|a b	-
+ai|chat	entry|ai|chat	-
+ai|serve	entry|ai|serve	-
+ai|run|claude|a b	entry|ai|run|claude|a b	-
+mcp|doctor	entry|mcp|doctor	-
+mcp|doctor|--json	entry|mcp|doctor|--json	-
+mcp|registry	entry|mcp|registry	-
+agent|a2a-card	entry|agent|a2a-card	-
+agent|conformance|--strict	entry|agent|conformance|--strict	-
+fleet|events|5	entry|fleet|events|5	-
+fleet|ns	entry|fleet|ns	-
+fleet|enforce|set|strict	entry|fleet|enforce|set|strict	-
+shell|alias|status|--tiers	entry|shell|alias|status|--tiers	-

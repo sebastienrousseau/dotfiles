@@ -32,7 +32,12 @@ def others : List (List String) :=
      ["@theme"], ["@theme", "set"], ["Theme"], ["theme "], ["user-word"], ["user-word", "a", "--b"], ["../x"],
      ["help", "all"], ["help", "--all"], ["help", "--json"], ["help", "palette"], ["help", "PALETTE"],
      ["help", "nosuchword"], ["help", "theme", "wallpaper", "set"], ["theme", "wallpaper", "set", "x", "--help"],
-     ["theme", "wallpaper", "zz", "--help"], ["theme", "--help", "zz"], ["sync", "zz", "--help"], ["help", "", "x"]]
+     ["theme", "wallpaper", "zz", "--help"], ["theme", "--help", "zz"], ["sync", "zz", "--help"], ["help", "", "x"]] ++
+    -- Words of FEATURE-MATRIX.md that a plugin resolves by itself.
+    [["ai", "tools"], ["ai", "tools", "install"], ["ai", "status"], ["ai", "doctor"], ["ai", "delegate", "a b"], ["ai", "chat"],
+     ["ai", "serve"], ["ai", "run", "claude", "a b"], ["mcp", "doctor"], ["mcp", "doctor", "--json"], ["mcp", "registry"],
+     ["agent", "a2a-card"], ["agent", "conformance", "--strict"], ["fleet", "events", "5"], ["fleet", "ns"],
+     ["fleet", "enforce", "set", "strict"], ["shell", "alias", "status", "--tiers"]]
 
 def show_ : Outcome → List String
   | .entry d args lock => [bar ("entry" :: d :: args), lock.getD "-"]
