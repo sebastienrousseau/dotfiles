@@ -20,8 +20,8 @@ set -euo pipefail
 # (Homebrew, MacPorts, mise), and fail with a clear, actionable message
 # otherwise rather than corrupting a half-built themes.toml.
 _rt_require_bash4() {
-  ((BASH_VERSINFO[0] < 4)) || return 0
   local newer
+  ((BASH_VERSINFO[0] < 4)) || return 0
   for newer in /opt/homebrew/bin/bash /usr/local/bin/bash "${HOMEBREW_PREFIX:-}/bin/bash" bash; do
     # A path that is not there fails like an old bash does.
     "$newer" -c '((BASH_VERSINFO[0] >= 4))' 2>/dev/null && exec "$newer" "$0" "$@" # mutation: ignore bash < 4 only; CI runs bash 5, so this line never executes there

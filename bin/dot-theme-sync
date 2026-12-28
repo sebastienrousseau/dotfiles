@@ -368,9 +368,9 @@ _theme_sync_parse() {
 # configs pass --force; scripts that fire `dot theme set X` repeatedly don't
 # pay the ~700 ms tax per call.
 _theme_sync_is_active() {
-  [[ -n "$new_theme" && "$new_theme" == "$prev_theme" &&
-    "$requested_preference" == "$prev_preference" &&
-    "$do_full" == false && "$do_force" == false ]]
+  [[ "$do_full" == false && "$do_force" == false ]] || return 1
+  [[ -n "$new_theme" && "$new_theme" == "$prev_theme" ]] || return 1
+  [[ "$requested_preference" == "$prev_preference" ]]
 }
 
 # _theme_sync_dry_run: print what would change, mutating nothing.
