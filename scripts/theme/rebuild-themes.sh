@@ -20,20 +20,14 @@ set -euo pipefail
 # (Homebrew, MacPorts, mise), and fail with a clear, actionable message
 # otherwise rather than corrupting a half-built themes.toml.
 _rt_require_bash4() {
-  local newer
   ((BASH_VERSINFO[0] < 4)) || return 0
-  for newer in \
-    /opt/homebrew/bin/bash \
-    /usr/local/bin/bash \
-    "${HOMEBREW_PREFIX:-}/bin/bash" \
-    "$(command -v bash 2>/dev/null || true)"; do
-    if [[ -n "$newer" && -x "$newer" ]] && # mutation: ignore bash < 4 only; CI runs bash 5, so this line never executes there
-      "$newer" -c '((BASH_VERSINFO[0] >= 4))' 2>/dev/null; then
-      exec "$newer" "$0" "$@"
-    fi
+  local newer
+  for newer in /opt/homebrew/bin/bash /usr/local/bin/bash "${HOMEBREW_PREFIX:-}/bin/bash" bash; do
+    # A path that is not there fails like an old bash does.
+    "$newer" -c '((BASH_VERSINFO[0] >= 4))' 2>/dev/null && exec "$newer" "$0" "$@" # mutation: ignore bash < 4 only; CI runs bash 5, so this line never executes there
   done
-  echo "Error: 'dot theme rebuild' needs bash >= 4 (macOS ships bash 3.2)." >&2
-  echo "       Install a newer bash and retry:  brew install bash" >&2
+  printf '%s\n' "Error: 'dot theme rebuild' needs bash >= 4 (macOS ships bash 3.2)." \
+    "       Install a newer bash and retry:  brew install bash" >&2
   exit 1
 }
 _rt_require_bash4 "$@"
@@ -400,8 +394,8 @@ _rt_build_work() {
     [[ -n "${WALLPAPERS[$name]+x}" ]] || continue
     wp_path="${WALLPAPERS[$name]}"
     cache_file="$CACHE_DIR/${name}.toml"
-    if [[ "$FORCE" != "true" && "$GENERATOR_STALE" != "true" &&
-      -f "$cache_file" && "$cache_file" -nt "$wp_path" ]]; then
+    # A cache file that is not there is not newer either.
+    if [[ "$FORCE$GENERATOR_STALE" != *true* && "$cache_file" -nt "$wp_path" ]]; then
       CACHED=$((CACHED + 1))
       continue
     fi
