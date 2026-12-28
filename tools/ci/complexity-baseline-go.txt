@@ -5,13 +5,6 @@
   32   23   80 core/cmd/dot-core/main.go::run
   25   55   83 core/cmd/dot-hello/main.go::run
   15   11   39 core/cmd/dot-hello/main_test.go::TestNegotiation
-  12   11   42 core/host/host.go::RegisterWithAssurance
-  66   65  210 core/host/host.go::apply
-  13    8   27 core/host/host.go::openBinary
-  14   29   50 core/host/host_test.go::TestChildGroupCleanup
-  12    9   43 core/host/host_test.go::TestIdentityNegotiation
-  27   71   83 core/host/host_test.go::TestLifecycle
-  11   17   27 core/host/process_darwin_test.go::TestGroupExitTransition
   13   29   29 core/transaction/abandoned_test.go::TestDiscardAbandonedPrepareBoundaries
   23   48   77 core/transaction/abandoned_test.go::TestDiscardAbandonedPreservesRecoveryAndUnknownEvidence
   11   21   41 core/transaction/abandoned_test.go::TestDiscardAbandonedProcessCrash

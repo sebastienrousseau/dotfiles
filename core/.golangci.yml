@@ -57,27 +57,6 @@ linters:
       - path: ^cmd/dot-hello/main_test\.go$
         source: '^func TestNegotiation\b'
         linters: [funlen, gocognit, gocyclo]
-      - path: ^host/host\.go$
-        source: '^func RegisterWithAssurance\b'
-        linters: [funlen, gocognit, gocyclo]
-      - path: ^host/host\.go$
-        source: '^func apply\b'
-        linters: [funlen, gocognit, gocyclo]
-      - path: ^host/host\.go$
-        source: '^func openBinary\b'
-        linters: [funlen, gocognit, gocyclo]
-      - path: ^host/host_test\.go$
-        source: '^func TestChildGroupCleanup\b'
-        linters: [funlen, gocognit, gocyclo]
-      - path: ^host/host_test\.go$
-        source: '^func TestIdentityNegotiation\b'
-        linters: [funlen, gocognit, gocyclo]
-      - path: ^host/host_test\.go$
-        source: '^func TestLifecycle\b'
-        linters: [funlen, gocognit, gocyclo]
-      - path: ^host/process_darwin_test\.go$
-        source: '^func TestGroupExitTransition\b'
-        linters: [funlen, gocognit, gocyclo]
       - path: ^transaction/abandoned_test\.go$
         source: '^func TestDiscardAbandonedPrepareBoundaries\b'
         linters: [funlen, gocognit, gocyclo]
