@@ -331,6 +331,8 @@ assert_equals "yes yes" "$(allows network-outbound "ip:1.2.3.4") $(allows mach-l
 STUBS="$WORK/mac" dot agent run --no-network sh -c true
 assert_equals "no no" "$(allows network-outbound "ip:1.2.3.4") $(allows mach-lookup com.apple.SecurityServer)" \
   "--no-network cuts it, and another command has no keychain"
+STUBS="$WORK/mac" in_ws env TMPDIR="$WORK/none" bash "$REPO_ROOT/lib/dot/agent-sandbox.sh" --workspace "$WS" -- echo started
+assert_equals "1 " "$RC $(grep -x started <<<"$OUT")" "without a temp directory nothing starts, and the run fails"
 mkdir -p "$WORK/a \"b\" \\c"
 DIR="$WORK/a \"b\" \\c" STUBS="$WORK/mac" dot agent run --sandbox sh -c true
 assert_equals "yes no" "$(allows file-write-data "$WORK/a \"b\" \\c/x") $(allows file-write-data "$WORK/a/x")" \
