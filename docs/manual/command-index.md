@@ -15,8 +15,8 @@ file is stale. `dot help <command>` shows one command and its flags.
 | `dot agent status` | Mode, policy and budgets |
 | `dot agent check` | Check modes and policy |
 | `dot agent run` | Run an agent task |
-| `dot agent suspend` | Pause running agents *(planned)* |
-| `dot agent resume` | Resume paused agents *(planned)* |
+| `dot agent suspend` | Pause running agents and what they started |
+| `dot agent resume` | Resume the agents that suspend paused |
 | `dot agent export` | Export the AI bill of materials *(planned)* |
 | `dot agent mode list` | Available modes |
 | `dot agent mode show` | One mode in detail |

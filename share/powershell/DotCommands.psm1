@@ -1213,6 +1213,18 @@ function Restore-DotDoctor {
     dot doctor restore @Arguments
 }
 
+function Resume-DotAgent {
+    <#
+    .SYNOPSIS
+    Resume the agents that suspend paused
+    .DESCRIPTION
+    Runs `dot agent resume`: Resume the agents that suspend paused. Effect: write; arguments pass through.
+    #>
+    [CmdletBinding()]
+    param([Parameter(ValueFromRemainingArguments = $true)] [string[]] $Arguments = @())
+    dot agent resume @Arguments
+}
+
 function Save-DotAgentCheckpoint {
     <#
     .SYNOPSIS
@@ -1535,6 +1547,18 @@ function Stop-DotSession {
     [CmdletBinding()]
     param([Parameter(ValueFromRemainingArguments = $true)] [string[]] $Arguments = @())
     dot session stop @Arguments
+}
+
+function Suspend-DotAgent {
+    <#
+    .SYNOPSIS
+    Pause running agents and what they started
+    .DESCRIPTION
+    Runs `dot agent suspend`: Pause running agents and what they started. Effect: write; arguments pass through.
+    #>
+    [CmdletBinding()]
+    param([Parameter(ValueFromRemainingArguments = $true)] [string[]] $Arguments = @())
+    dot agent suspend @Arguments
 }
 
 function Sync-DotConfig {
@@ -1879,6 +1903,7 @@ Export-ModuleMember -Function @(
     'Repair-DotDoctor'
     'Request-DotAi'
     'Restore-DotDoctor'
+    'Resume-DotAgent'
     'Save-DotAgentCheckpoint'
     'Save-DotConfig'
     'Select-DotSession'
@@ -1906,6 +1931,7 @@ Export-ModuleMember -Function @(
     'Start-DotAiGateway'
     'Start-DotMcp'
     'Stop-DotSession'
+    'Suspend-DotAgent'
     'Sync-DotConfig'
     'Test-DotAgent'
     'Test-DotAgentCard'

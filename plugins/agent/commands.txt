@@ -15,8 +15,8 @@ obj|agent delegate|list|@agent|agents a profile may hand work to
 cmd|agent status|@agent status|read|Mode, policy and budgets
 cmd|agent check|@agent check|read|Check modes and policy
 cmd|agent run|@agent run|write|Run an agent task
-cmd|agent suspend||write|Pause running agents
-cmd|agent resume||write|Resume paused agents
+cmd|agent suspend|@agent suspend|write|Pause running agents and what they started
+cmd|agent resume|@agent resume|write|Resume the agents that suspend paused
 cmd|agent export||read|Export the AI bill of materials
 cmd|agent mode list|@agent mode list|read|Available modes
 cmd|agent mode show|@agent mode show|read|One mode in detail
@@ -38,6 +38,9 @@ flag|agent run|sandbox|||In the OS sandbox: writes only here, credentials hidden
 flag|agent run|no-sandbox|||Without the sandbox, when it is your default
 flag|agent run|no-network|||In the sandbox, with the network cut
 pass|agent run|words||
+flag|agent suspend|all|||Every agent of yours, not only those named by PID or name
+flag|agent suspend|dry-run|n||List the agents and pause none
+flag|agent resume|dry-run|n||List the agents and resume none
 flag|agent mode set|sandbox|||Run agents in the OS sandbox by default
 flag|agent mode set|no-sandbox|||Run agents without the sandbox by default
 flag|agent card show|json|j||Print the card as JSON

@@ -319,6 +319,27 @@ What it does not do:
 
 The macOS profile is tested as text, by the rule that the last match wins; it has not been run on a Mac yet.
 
+## Incident mode
+
+When an agent does something it should not, stop everything first and look afterwards:
+
+```bash
+dot agent suspend --all              # pause every agent of yours; or name them: claude, 4242
+dot agent suspend --all --dry-run    # which ones, since when and where, and pause none
+dot agent resume                     # let them go on; or name them
+```
+
+`suspend` sends SIGSTOP to each agent and everything it started, and looks again until nothing new has started. They keep their memory and open files, and do nothing. `resume` continues exactly the processes it paused: a process has to have the same PID and start time, so that a PID another program has since got is left alone, and one that you had stopped before stays stopped. An agent started from a shell gives you the prompt back; after `resume`, type `fg` there.
+
+Each incident leaves a folder only you can read, `~/.local/state/dot/agent/incidents/<time>-<pid>/`: `incident.json` ([schema](../schemas/cli/agent-incident.v1.schema.json)) with each agent, its processes, the directory it worked in, since when, and the mode and sandbox setting in force; and a copy of the AI policy. No command line, prompt, environment or secret is in it. Delete the folder when you are done.
+
+What it does not do:
+
+- It finds an agent by the name of its program, or of the script that `node`, `bun`, `deno` or Python runs, from the [roster](#the-roster). An agent under another name is not found, and another program with an agent's name is; `--dry-run` shows both.
+- A process that an agent detached, so that it is no longer below it (a daemon, a tmux session), goes on. So does work on the vendor's servers.
+- It cannot pause the agent it is run from, and says nothing about it. Use a terminal of your own.
+- Ollama is not paused: it answers agents and takes no action itself.
+
 ## What `dot ai` contacts
 
 `dot ai` sends no telemetry. By itself it contacts these hosts, and only for the command named:

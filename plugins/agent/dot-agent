@@ -24,6 +24,8 @@ source "${DOT_SDK:-$_AGENT_DIR/../../lib/dot}/sdk.sh"
 source "${DOT_SDK:-$_AGENT_DIR/../../lib/dot}/log.sh"
 # shellcheck source-path=SCRIPTDIR source=libexec/agent.sh
 source "$_AGENT_DIR/libexec/agent.sh"
+# shellcheck source-path=SCRIPTDIR source=libexec/incident.sh
+source "$_AGENT_DIR/libexec/incident.sh"
 
 dot_ui_command_banner "AI and Agents" "agent" "$@"
 
@@ -37,6 +39,8 @@ agent_spelling() {
     "log show") cmd_mode log "${@:3}" ;;
     "status "*) cmd_mode current "${@:2}" ;;
     "policy show") _agent_policy_show "${@:3}" ;;
+    "suspend "*) agent_suspend "${@:2}" ;;
+    "resume "*) agent_resume "${@:2}" ;;
     "check "*) cmd_mode doctor "${@:2}" ;;
     *) cmd_mode "$@" ;;
   esac

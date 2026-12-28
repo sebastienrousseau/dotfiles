@@ -90,14 +90,26 @@ summary = "In the sandbox, with the network cut"
 [[commands]]
 verb = "suspend"
 effect = "write"
-planned = true
-summary = "Pause running agents"
+summary = "Pause running agents and what they started"
+
+[[commands.flags]]
+long = "all"
+summary = "Every agent of yours, not only those named by PID or name"
+
+[[commands.flags]]
+long = "dry-run"
+short = "n"
+summary = "List the agents and pause none"
 
 [[commands]]
 verb = "resume"
 effect = "write"
-planned = true
-summary = "Resume paused agents"
+summary = "Resume the agents that suspend paused"
+
+[[commands.flags]]
+long = "dry-run"
+short = "n"
+summary = "List the agents and resume none"
 
 [[commands]]
 verb = "export"

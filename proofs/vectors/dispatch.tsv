@@ -348,16 +348,16 @@ agent|run|zz|a b	entry|agent|run|zz|a b	-
 agent|runq	entry|agent|runq	-
 agent|run|--help	shown	-
 agent|run|--|--help	entry|agent|run|--|--help	-
-agent|suspend	refused|127	-
-agent|suspend|zz|a b	refused|127	-
+agent|suspend	entry|agent|suspend	agent
+agent|suspend|zz|a b	entry|agent|suspend|zz|a b	agent
 agent|suspendq	entry|agent|suspendq	-
 agent|suspend|--help	shown	-
-agent|suspend|--|--help	refused|127	-
-agent|resume	refused|127	-
-agent|resume|zz|a b	refused|127	-
+agent|suspend|--|--help	entry|agent|suspend|--|--help	agent
+agent|resume	entry|agent|resume	agent
+agent|resume|zz|a b	entry|agent|resume|zz|a b	agent
 agent|resumeq	entry|agent|resumeq	-
 agent|resume|--help	shown	-
-agent|resume|--|--help	refused|127	-
+agent|resume|--|--help	entry|agent|resume|--|--help	agent
 agent|export	refused|127	-
 agent|export|zz|a b	refused|127	-
 agent|exportq	entry|agent|exportq	-
@@ -2197,12 +2197,12 @@ agent|check|--|-Z	entry|agent|check|--|-Z	-
 agent|run|--no-such-option	refused|64	-
 agent|run|a|-Z	entry|agent|run|a|-Z	-
 agent|run|--|-Z	entry|agent|run|--|-Z	-
-agent|suspend|--no-such-option	refused|127	-
-agent|suspend|a|-Z	refused|127	-
-agent|suspend|--|-Z	refused|127	-
-agent|resume|--no-such-option	refused|127	-
-agent|resume|a|-Z	refused|127	-
-agent|resume|--|-Z	refused|127	-
+agent|suspend|--no-such-option	refused|64	-
+agent|suspend|a|-Z	refused|64	-
+agent|suspend|--|-Z	entry|agent|suspend|--|-Z	agent
+agent|resume|--no-such-option	refused|64	-
+agent|resume|a|-Z	refused|64	-
+agent|resume|--|-Z	entry|agent|resume|--|-Z	agent
 agent|export|--no-such-option	refused|127	-
 agent|export|a|-Z	refused|127	-
 agent|export|--|-Z	refused|127	-
@@ -2794,6 +2794,22 @@ agent|run|--no-network	entry|agent|run|--no-network	-
 agent|run|--no-network|-Z	refused|64	-
 agent|run|--no-network=-Z|x	entry|agent|run|--no-network=-Z|x	-
 agent|run|--no-networkx	refused|64	-
+agent|suspend|--all	entry|agent|suspend|--all	agent
+agent|suspend|--all|-Z	refused|64	-
+agent|suspend|--all=-Z|x	entry|agent|suspend|--all=-Z|x	agent
+agent|suspend|--allx	refused|64	-
+agent|suspend|--dry-run	entry|agent|suspend|--dry-run	agent
+agent|suspend|--dry-run|-Z	refused|64	-
+agent|suspend|--dry-run=-Z|x	entry|agent|suspend|--dry-run=-Z|x	agent
+agent|suspend|--dry-runx	refused|64	-
+agent|suspend|-n	entry|agent|suspend|-n	agent
+agent|suspend|y|-n|x	entry|agent|suspend|y|-n|x	agent
+agent|resume|--dry-run	entry|agent|resume|--dry-run	agent
+agent|resume|--dry-run|-Z	refused|64	-
+agent|resume|--dry-run=-Z|x	entry|agent|resume|--dry-run=-Z|x	agent
+agent|resume|--dry-runx	refused|64	-
+agent|resume|-n	entry|agent|resume|-n	agent
+agent|resume|y|-n|x	entry|agent|resume|y|-n|x	agent
 agent|mode|set|--sandbox	entry|agent|mode|set|--sandbox	agent
 agent|mode|set|--sandbox|-Z	refused|64	-
 agent|mode|set|--sandbox=-Z|x	entry|agent|mode|set|--sandbox=-Z|x	agent

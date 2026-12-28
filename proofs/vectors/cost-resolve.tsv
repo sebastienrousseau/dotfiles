@@ -208,12 +208,12 @@ agent check zz --x	8
 agent run	7
 agent runq	7
 agent run zz --x	8
-agent suspend	8
+agent suspend	7
 agent suspendq	7
-agent suspend zz --x	9
-agent resume	8
+agent suspend zz --x	8
+agent resume	7
 agent resumeq	7
-agent resume zz --x	9
+agent resume zz --x	8
 agent export	8
 agent exportq	7
 agent export zz --x	9

@@ -344,6 +344,8 @@ Agent metadata, logs, checkpoints, incident mode, skills and the AI bill of mate
 
 ```
 dot agent status              # current agent state
+dot agent suspend --all       # pause every running agent and what it started (or name them; --dry-run)
+dot agent resume              # let the paused ones go on
 dot agent budget show [--json]  # the AI policy's budgets and what is spent of them
 dot agent log show [<n>]      # last n agent log entries (default 20)
 dot agent checkpoint list     # saved checkpoints
