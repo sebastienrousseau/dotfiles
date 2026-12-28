@@ -293,3 +293,68 @@ jobs:
             rpm -e dotfiles-cli
             test ! -e /usr/bin/dot
           '
+
+  # The rows of docs/MINIMUM-TOOLCHAIN.md that no runner image covers: the
+  # versions the table claims, the release archive, and the zsh prompt.
+  distro:
+    name: Install routes / ${{ matrix.name }}
+    needs: archive
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Ubuntu 22.04
+            image: ubuntu:22.04@sha256:f8094bc50f643efc04935a4bc01e4050c7e117cfaefc6653c8215aa876f7762f
+            versions: bash=5.1 zsh=5.8 git=2.34
+          - name: Debian 12
+            image: debian:12@sha256:b67460dbc208490b4a9bc304fbf64bdbba683ac535343686e2fe5639eeffd9e6
+            versions: bash=5.2 zsh=5.9 git=2.39
+          - name: Debian 13
+            image: debian:13@sha256:db311a288aef4e4e0a3c2c1de9a948150774c7a16ac449fc117c899faff8902c
+            versions: bash=5.2 zsh=5.9 git=2.47
+          - name: Alma 9
+            image: almalinux:9@sha256:02df05719ef287ebd0df0a1eedb9172a00bd70703aed7b25660e426b8e0d6047
+            versions: bash=5.1 zsh=5.8 git=2.4
+          - name: Alma 10
+            image: almalinux:10@sha256:ccf217024b3d5e268cc208d1edb384a1edee6359370cf6ea1ecbc42254e57375
+            versions: bash=5.2 zsh=5.9 git=2.4
+    env:
+      VERSION: ${{ needs.archive.outputs.version }}
+      IMAGE: ${{ matrix.image }}
+      VERSIONS: ${{ matrix.versions }}
+    steps:
+      - name: Harden runner (audit mode)
+        uses: step-security/harden-runner@2729a7c62761011636927c1fdd6ae297c79cf96c # v2.24.1
+        with:
+          egress-policy: audit
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: archives
+          path: dist
+      - name: Check the versions, the installed release and the prompt
+        run: |
+          set -euo pipefail
+          docker run --rm -e VERSION -e VERSIONS -v "$PWD:/src:ro" -w /src "$IMAGE" bash -euo pipefail -c '
+            packages="bash zsh git make tar gzip gawk findutils diffutils procps"
+            if command -v apt-get >/dev/null; then
+              apt-get update -qq
+              apt-get install -y -qq --no-install-recommends $packages >/dev/null
+            else
+              dnf install -y -q ${packages/procps/procps-ng}
+            fi
+            for want in $VERSIONS; do
+              have="$("${want%%=*}" --version | head -n 1)"
+              echo "$want: $have"
+              [[ "$have" == *"${want#*=}"* ]]
+            done
+            bash tools/ci/install-smoke.sh "dist/dot-${VERSION}.tar.gz" "$VERSION"
+            for test in shell/test_zsh_async_atuin dot-cli/test_dot_start_cost; do
+              bash "tests/unit/$test.sh" | tee /tmp/out
+              grep -qE "^RESULTS:[1-9][0-9]*:[1-9][0-9]*:0$" /tmp/out
+            done
+          '
