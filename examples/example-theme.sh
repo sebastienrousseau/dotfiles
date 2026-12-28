@@ -17,7 +17,6 @@ printf 'Set the desktop wallpaper:        dot wallpaper ~/Pictures/wall.jpg\n'
 printf 'Theme switch engine:  %s\n' "$repo_root/scripts/theme/switch.sh"
 printf 'Rebuild themes:       %s\n' "$repo_root/scripts/theme/rebuild-themes.sh"
 printf 'Merge wallpaper:      %s\n' "$repo_root/scripts/theme/merge-wallpaper.sh"
-printf 'GNOME theme apply:    %s\n' "$repo_root/scripts/theme/apply-gnome-theme.sh"
 printf 'Extract HEIC frames:  %s\n' "$repo_root/scripts/theme/extract-heic-frames.sh"
 
 # The active theme is declared in .chezmoidata.toml:
