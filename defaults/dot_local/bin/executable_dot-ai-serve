@@ -40,6 +40,7 @@ import subprocess
 import sys
 import tempfile
 import threading
+import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 # The gateway's modules live in ~/.local/share/dot-ai-serve, which is
@@ -630,12 +631,13 @@ class Handler(BaseHTTPRequestHandler):
     def _answer(self, protocol, shaped, stream):
         model, run_model = shaped.model, resolve_model(shaped.model)
         args = (run_model, shaped.system, shaped.prompt, shaped.images, shaped.tools)
+        started = time.monotonic()
         if stream:
 
             done = {}
 
             def on_done(inp, out, err):
-                record(run_model, inp, out, True, err, done.get("usage"))
+                record(run_model, inp, out, True, err, done.get("usage"), started)
 
             sse = anthropic_sse if protocol == "anthropic" else openai_sse
             return self._send_sse(sse(model, _counted(stream_claude(*args), done), on_done))
@@ -643,7 +645,7 @@ class Handler(BaseHTTPRequestHandler):
         text, usage, err, calls = run_claude(*args)
         _count("tool_calls", len(calls))
         inp, out = _usage_pair(usage)
-        record(run_model, inp, out, False, err, usage)
+        record(run_model, inp, out, False, err, usage, started)
         if err:
             return self._error(502, f"claude engine: {err}")
         build = anthropic_response if protocol == "anthropic" else openai_response

@@ -243,6 +243,7 @@ Generated reference for the shell SDK (`lib/dot/`), CLI JSON schemas (`schemas/c
 | `schemas/cli/agent-event.v1.schema.json` | dot agent event v1 (an agent session's last state) | `agent`, `cwd`, `event`, `pane`, `schema`, `session`, `state`, `time` |
 | `schemas/cli/ai-cost-report.v1.schema.json` | dot ai cost report v1 (what agent sessions cost) | `agent`, `by`, `days`, `generated`, `host`, `rows`, `schema`, `session`, `total`, `unpriced_models` |
 | `schemas/cli/ai-fleet-status.v1.schema.json` | dot ai fleet status v1 (one host's live agent sessions) | `error`, `host`, `reachable`, `schema`, `sessions` |
+| `schemas/cli/ai-gateway-export.v1.schema.json` | dot ai gateway export v1 (what an export wrote) | `file`, `schema`, `skipped`, `spans` |
 | `schemas/cli/ai-gateway-usage.v1.schema.json` | dot ai gateway usage v1 (the local gateway's counters) | `budget`, `by_model`, `cost_usd`, `errors`, `images`, `input_tokens`, `object`, `output_tokens`, `requests`, `schema`, `streamed`, `tool_calls`, `uptime_seconds` |
 | `schemas/cli/ai-inventory.v1.schema.json` | dot ai inventory v1 (one machine's agents and their drift) | `agents`, `drift`, `host`, `policy`, `schema`, `time` |
 | `schemas/cli/config-profile.v1.schema.json` | dot config profile v1 | `features`, `profile`, `schema` |

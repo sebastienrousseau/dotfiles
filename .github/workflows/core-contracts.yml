@@ -15,6 +15,10 @@ on:
       # ai/gateway-usage.v1: the gateway and its schema test
       - 'defaults/dot_local/bin/executable_dot-ai-serve'
       - 'tests/unit/dot-cli/test_gateway_usage_schema.py'
+      # ai/gateway-export.v1: the usage log's writer and the export's test
+      # (plugins/** covers the command)
+      - 'defaults/dot_local/share/dot-ai-serve/gateway_meter.py'
+      - 'tests/unit/dot-cli/test_ai_gateway_export.sh'
       # ai/cost-report.v1: the cockpit's report fixture and its schema test
       - 'defaults/dot_local/share/dot-ai-tui/testdata/cost-report.json'
       - 'tests/unit/dot-cli/test_cost_report_schema.py'
@@ -145,6 +149,7 @@ jobs:
       - run: python tests/unit/dot-cli/test_cost_report_schema.py
       - run: bash tests/unit/dot-cli/test_ai_fleet.sh
       - run: bash tests/unit/dot-cli/test_ai_inventory.sh
+      - run: bash tests/unit/dot-cli/test_ai_gateway_export.sh
       - run: bash tests/unit/fleet/test_fleet_posture.sh
       - run: python tools/ci/check-cli-contract.py
       - run: python tests/unit/dot-cli/test_cli_contract_lint.py

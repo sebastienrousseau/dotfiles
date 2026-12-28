@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: Apache-2.0 OR MIT
 # Copyright (c) 2015-2026 Sebastien Rousseau
-# Unit tests for P2.14 (OTel GenAI exporter), P2.15 (egress isolation), and
-# P2.17 (sandboxed agent policy & execution).
+# Unit tests for P2.15 (egress isolation) and P2.17 (sandboxed agent policy
+# & execution).
 # shellcheck disable=SC1090,SC1091,SC2034
 set -euo pipefail
 
@@ -12,20 +12,6 @@ source "$REPO_ROOT/tests/framework/assertions.sh"
 
 WORK="$(mktemp -d "${TMPDIR:-/tmp}/p2-gov.XXXXXX")"
 trap 'rm -rf "$WORK"' EXIT
-
-# 1. P2.14: OpenTelemetry GenAI semantic conventions JSONL exporter
-test_start "p2_14_otel_genai_exporter_emits_valid_spans"
-cat >"$WORK/audit.jsonl" <<'JSONL'
-{"provider":"anthropic","model":"claude-sonnet-4","operation":"chat","timestamp_ns":1700000000000000000,"duration_ns":42000000,"input_tokens":120,"output_tokens":45}
-JSONL
-out="$(python3 "$REPO_ROOT/tools/ci/export-otel-genai.py" "$WORK/audit.jsonl" --output "$WORK/spans.json" 2>&1)"
-assert_equals 0 $? "export-otel-genai exits 0"
-assert_file_exists "$WORK/spans.json" "writes spans JSON"
-assert_file_contains "$WORK/spans.json" '"gen_ai.system"' "emits gen_ai.system attribute"
-assert_file_contains "$WORK/spans.json" '"claude-sonnet-4"' "emits model name"
-rc=0
-python3 "$REPO_ROOT/tools/ci/export-otel-genai.py" "$WORK/missing.jsonl" >/dev/null 2>&1 || rc=$?
-assert_equals 2 "$rc" "missing input exits 2"
 
 # 2. P2.15: Egress isolation harness
 test_start "p2_15_egress_isolation_passes_local_and_blocks_curl"

@@ -448,6 +448,30 @@
      "output": "ai/gateway-usage.v1"
     },
     {
+     "spelling": "ai gateway export",
+     "effect": "read",
+     "summary": "The usage log as OpenTelemetry spans",
+     "built": true,
+     "flags": [
+      {
+       "long": "output",
+       "short": "o",
+       "value": "file",
+       "summary": "Write here (default standard output)"
+      },
+      {
+       "long": "since",
+       "value": "date",
+       "summary": "Only requests from this day on (UTC)"
+      },
+      {
+       "long": "json",
+       "summary": "Describe the file written, as JSON"
+      }
+     ],
+     "output": "ai/gateway-export.v1"
+    },
+    {
      "spelling": "ai inventory show",
      "effect": "read",
      "summary": "Agents, versions, pins, sign-in, hooks and drift",

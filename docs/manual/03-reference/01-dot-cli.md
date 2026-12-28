@@ -251,6 +251,7 @@ dot ai list                          # installed agents
 dot ai install [all|<tool>]          # install fleet tools
 dot ai gateway serve [stop|status|logs|setup]  # local Claude gateway (start also routes the fleet)
 dot ai gateway show [--json]         # the gateway's requests, tokens and cost
+dot ai gateway export [--output F] [--since DATE] [--json]  # its usage log as OpenTelemetry spans
 dot ai inventory show [--json]       # agents, versions, pins, sign-in, hooks and drift
 dot ai cost show [--by day] [--json]  # what agent sessions cost
 dot ai policy show [--agent A]       # the AI policy rules in force

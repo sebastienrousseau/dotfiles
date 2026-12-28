@@ -133,6 +133,18 @@ function Edit-DotSecret {
     dot secret edit @Arguments
 }
 
+function Export-DotAiGateway {
+    <#
+    .SYNOPSIS
+    The usage log as OpenTelemetry spans
+    .DESCRIPTION
+    Runs `dot ai gateway export`: The usage log as OpenTelemetry spans. Effect: read; arguments pass through.
+    #>
+    [CmdletBinding()]
+    param([Parameter(ValueFromRemainingArguments = $true)] [string[]] $Arguments = @())
+    dot ai gateway export @Arguments
+}
+
 function Export-DotAiPattern {
     <#
     .SYNOPSIS
@@ -1729,6 +1741,7 @@ Export-ModuleMember -Function @(
     'Edit-DotAiPattern'
     'Edit-DotConfig'
     'Edit-DotSecret'
+    'Export-DotAiGateway'
     'Export-DotAiPattern'
     'Export-DotAttest'
     'Export-DotConfig'

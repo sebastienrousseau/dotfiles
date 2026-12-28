@@ -97,8 +97,14 @@ class UsageLog(Server):
         self.post("/v1/messages", stream=True)
         lines = self.lines()
         self.assertEqual(2, len(lines))
+        self.assertEqual([False, True], [ln["stream"] for ln in lines])
         for ln in lines:
-            self.assertEqual({"time", "model", "tokens", "cost_usd"}, set(ln))
+            self.assertEqual({"time", "model", "request_model", "tokens", "cost_usd", "duration_ms", "stream", "error"},
+                             set(ln))
+            self.assertEqual("haiku", ln["request_model"], "what the engine was asked for")
+            self.assertIs(int, type(ln["duration_ms"]))
+            self.assertGreater(ln["duration_ms"], 0, "the engine is a process: it takes a while")
+            self.assertIs(False, ln["error"])
             self.assertRegex(ln["time"], r"^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ$")
             self.assertEqual("claude-haiku-5-5", ln["model"], "the model's own id")
             self.assertEqual({"input": 1000, "cache_write_5m": 0, "cache_write_1h": 0, "cache_read": 0, "output": 20},
@@ -156,6 +162,15 @@ class MeterUnits(unittest.TestCase):
         line = json.loads(self.log.read_text())
         self.assertEqual({"input": 1, "cache_write_5m": 20, "cache_write_1h": 30, "cache_read": 7, "output": 2},
                          line["tokens"])
+
+    def test_the_log_times_a_request_and_marks_an_error(self):
+        self.m.record("haiku", 1, 0, True, "the prompt said hi", None, time.monotonic() - 1.5)
+        self.m.record("haiku", 1, 1, False, None)
+        failed, untimed = [json.loads(ln) for ln in self.log.read_text().splitlines()]
+        self.assertAlmostEqual(1500, failed["duration_ms"], delta=200)
+        self.assertEqual((True, True), (failed["error"], failed["stream"]))
+        self.assertNotIn("prompt", self.log.read_text(), "that it failed, never the text")
+        self.assertIsNone(untimed["duration_ms"], "no start given: unknown, not zero")
 
     def test_a_log_is_set_aside_at_exactly_its_limit(self):
         self.m.record("haiku", 1, 1, False, None)

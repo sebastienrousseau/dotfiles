@@ -4,9 +4,11 @@
 all and per model, against an optional daily budget. /v1/usage
 (ai/gateway-usage.v1) and /metrics report them.
 
-Each request is also a line of a usage log, which dot ai cost show reads:
-its time, the model's id, its tokens and the CLI's own cost for it (null
-when the CLI gave none: the reader prices it). Never a prompt or an answer.
+Each request is also a line of a usage log, which dot ai cost show and dot
+ai gateway export read: when it ended and how long it took, the model asked
+for and the id of the one that answered, its tokens, whether it was streamed
+or failed, and the CLI's own cost for it (null when the CLI gave none: the
+reader prices it). Never a prompt, an answer or an error's text.
 The log is set aside under a dated name once it reaches log_max bytes.
 
 One Meter per gateway: dot-ai-serve makes it with its prices, budget and log
@@ -66,10 +68,11 @@ class Meter:
         with self.lock:
             self.metrics[name] += n
 
-    def record(self, model, inp, out, streamed, error, usage=None):
+    def record(self, model, inp, out, streamed, error, usage=None, started=None):
         """Fold one request into the counters and the day's spend. Its cost
         is the CLI's own figure (usage["cost_usd"]) when it gave one, else
-        the price table's."""
+        the price table's. started is time.monotonic() when it began; the
+        log's duration is null without it."""
         usage = usage or {}
         reported = usage.get("cost_usd")
         cost = reported if isinstance(reported, float) else self.estimate(model, inp, out)
@@ -88,10 +91,17 @@ class Meter:
             bm["cost"] += cost
             self.roll_day()
             self.budget["spent"] += cost
-            self._log(usage.get("model") or model, usage, reported if isinstance(reported, float) else None)
+            self._log(usage, {
+                "model": usage.get("model") or model,
+                "request_model": model,
+                "cost_usd": reported if isinstance(reported, float) else None,
+                "duration_ms": None if started is None else round((time.monotonic() - started) * 1000),
+                "stream": bool(streamed),
+                "error": bool(error),
+            })
         return cost
 
-    def _log(self, model, usage, cost):
+    def _log(self, usage, fields):
         """Append the request to the usage log (0600); a log that cannot be
         written only goes unrecorded."""
         if not self.log_path:
@@ -105,8 +115,7 @@ class Meter:
             "cache_read": usage.get("cache_read_input_tokens", 0),
             "output": usage.get("output_tokens", 0),
         }
-        line = {"time": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), "model": model,
-                "tokens": tokens, "cost_usd": cost}
+        line = {"time": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), "tokens": tokens, **fields}
         try:
             self._rotate()
             fd = os.open(self.log_path, os.O_WRONLY | os.O_APPEND | os.O_CREAT, 0o600)

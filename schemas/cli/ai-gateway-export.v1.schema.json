@@ -1,0 +1,15 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://dotfiles.io/schemas/cli/ai-gateway-export.v1.schema.json",
+  "title": "dot ai gateway export v1 (what an export wrote)",
+  "description": "Printed by `dot ai gateway export --output FILE --json`. It describes the file; the file itself is OTLP JSON, whose form OpenTelemetry sets.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "file", "spans", "skipped"],
+  "properties": {
+    "schema": { "const": "ai/gateway-export.v1" },
+    "file": { "type": "string", "minLength": 1, "description": "The file written, absolute" },
+    "spans": { "type": "integer", "minimum": 0, "description": "Requests exported" },
+    "skipped": { "type": "integer", "minimum": 0, "description": "Log lines this version could not read as a request, left out" }
+  }
+}

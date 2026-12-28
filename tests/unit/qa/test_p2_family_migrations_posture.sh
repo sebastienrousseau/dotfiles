@@ -1,8 +1,7 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: Apache-2.0 OR MIT
 # Copyright (c) 2015-2026 Sebastien Rousseau
-# Unit tests for P2.3 (family release driver), P2.6 (numbered migrations),
-# and P2.21 (signed Fleet posture report).
+# Unit tests for P2.3 (family release driver), P2.6 (numbered migrations).
 # shellcheck disable=SC1090,SC1091,SC2034
 set -euo pipefail
 

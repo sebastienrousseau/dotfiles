@@ -175,6 +175,28 @@ long = "json"
 summary = "Print the usage report as JSON"
 
 [[commands]]
+object = "gateway"
+verb = "export"
+effect = "read"
+output = "ai/gateway-export.v1"
+summary = "The usage log as OpenTelemetry spans"
+
+[[commands.flags]]
+long = "output"
+short = "o"
+value = "file"
+summary = "Write here (default standard output)"
+
+[[commands.flags]]
+long = "since"
+value = "date"
+summary = "Only requests from this day on (UTC)"
+
+[[commands.flags]]
+long = "json"
+summary = "Describe the file written, as JSON"
+
+[[commands]]
 object = "inventory"
 verb = "show"
 effect = "read"
