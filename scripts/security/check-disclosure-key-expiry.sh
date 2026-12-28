@@ -71,13 +71,7 @@ _cannot_verify() {
   exit 0
 }
 
-_require_gpg() {
-  command -v gpg >/dev/null 2>&1 && return 0
-  [[ "${CI:-}" != "true" ]] || _cannot_verify "gpg not installed in CI — cannot verify key expiry"
-  _cannot_verify "gpg not installed — cannot verify key expiry"
-}
-
-_require_gpg
+command -v gpg >/dev/null 2>&1 || _cannot_verify "gpg not installed — cannot verify key expiry"
 
 # Import into a throwaway keyring so we don't pollute the user's real one.
 GNUPGHOME="$(mktemp -d -t dot-disclosure-key.XXXXXX)"

@@ -126,10 +126,11 @@ assert_contains "::warning::Disclosure key expires in" "$_out" "warn annotation 
 assert_contains "warn threshold: 90 days" "$_out" "warn threshold echoed"
 
 test_start "healthy_expiry_exits_0_without_annotations"
-_out="$(GPG_SHIM_EXPIRES="$(_days_from_now 400)" "$BASH_BIN" "$SCRIPT_FILE" 2>&1)"
+# 2100-02-03 00:00:00 UTC: a fixed day, so the date printed is known.
+_out="$(GPG_SHIM_EXPIRES=4105296000 "$BASH_BIN" "$SCRIPT_FILE" 2>&1)"
 _rc=$?
 assert_equals 0 "$_rc" "healthy key exits 0"
-assert_contains "Disclosure key expires:" "$_out" "expiry summary printed"
+assert_contains "Disclosure key expires: 2100-02-03 (" "$_out" "the day it expires is printed"
 if [[ "$_out" != *"::warning::"* && "$_out" != *"::error::"* ]]; then
   ((TESTS_PASSED++)) || true
   printf '%b\n' "  ${GREEN}✓${NC} $CURRENT_TEST: no annotations"
