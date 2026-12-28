@@ -280,6 +280,8 @@ The active mode is the one `dot agent mode set` chose. `dot cli hook install` wi
 
 **Budgets.** With a `[budget]`, each prompt is checked before the agent works on it, against what `dot ai cost show` reports: today's spend across every session (`daily_usd`) and the session's own (`session_usd`), at API list prices; 0 or a missing key is no cap. From 80% of a cap the prompt goes ahead with a warning; at 100% it is blocked, with the reason, such as `dot ai policy: the daily budget of $20.00 is spent ($20.41 today)`, and nothing is sent to the model. Raise the cap, or wait for tomorrow. Budgets need the cockpit binary (`dot-ai-tui`), which reads the spend; a budget whose spend cannot be read blocks every prompt, as a policy that cannot be checked does. Codex and Gemini CLI read the same verdicts in their own forms; Claude Code's was tried with the real CLI (2.1.319), theirs were not. The gateway keeps its own daily cap (`DOT_AI_DAILY_BUDGET`).
 
+`dot agent budget show` prints the caps, today's spend and each of today's sessions, judged as the check judges them; `--json` prints `agent/budget.v1` ([schema](../schemas/cli/agent-budget.v1.schema.json)). It exits 1 when a cap is set and the spend cannot be read, which is when prompts are blocked.
+
 **Presets and the status line.** Two signed registry modules ([REGISTRY.md](operations/REGISTRY.md)) build on this. `dot cli install ai-policy-pack --yes` puts three ready policies in `~/.config/dotfiles/ai-policy.d/`: `standard` (apply mode works freely inside the project; secrets, force pushes, `sudo` and piped installers are denied in every mode), `strict` (apply writes only inside the project, runs no network commands or MCP tools, and fetches only from GitHub) and `regulated` (audit mode by default; apply runs only allow-listed build and test commands, reaches no network and uses no MCP tools). Each defines every agent mode and a budget; none is enforced until you copy it to `~/.config/dotfiles/ai-policy.toml`. `dot cli install claude-statusline --yes` puts `dot-claude-statusline` in `~/.local/bin`: a Claude Code status line showing the model, the folder, the active mode and the session's cost against `session_usd`, yellow from 80% and red at 100%, where the next prompt is blocked.
 
 It fails closed: a file with an error or an unknown key, a mode it has no rules for, or a missing `dot-policy` binary (chezmoi builds it when Go is installed) denies every tool call, and blocks every prompt, until fixed. It is a guardrail, not a sandbox: commands are split at `;`, `&&`, `|` and `$(`, but a script the agent writes and runs is not looked into, and neither is a target passed through `xargs`. For limits the agent cannot argue with, add the [sandbox](#sandbox).
@@ -315,7 +317,76 @@ What it does not do:
 - Sign in first, outside: a browser cannot be opened from inside. Start at the top of a repository, or commits fail; in a submodule they always do. Caches are empty at each start.
 - On macOS other programs' temporary files are readable, and an agent that starts a `sandbox-exec` of its own (Codex) must have that turned off, because they do not nest.
 
-The macOS profile is tested as text, by the rule that the last match wins; it has not been run on a Mac yet.
+CI runs the same probes on Linux and macOS: a stand-in agent that tries each of these things, first without the sandbox, where every one must work, then in it. A runner without a working sandbox fails the test and does not skip it.
+
+There is no list of allowed hosts, and none is planned: the network is open or cut. A proxy that agents are merely asked to use can be ignored, and one they cannot avoid needs the network cut and a bridge through it on each system, with a host list to maintain for every agent. `hosts_allow` in the [policy](#enforced-policy) limits an agent's own fetch tool, not the commands it runs. If you need such a list, Anthropic's [sandbox-runtime](https://github.com/anthropics/sandbox-runtime) has one.
+
+## Skills
+
+Claude Code, Codex, Copilot and OpenCode read the same skill: a folder with a `SKILL.md` ([Agent Skills](https://agentskills.io/specification)). There is nothing to translate; they differ in where they look. Two folders reach all four:
+
+| Folder | Read by |
+| --- | --- |
+| `~/.claude/skills` | Claude Code, OpenCode |
+| `~/.agents/skills` | Codex, Copilot, OpenCode |
+
+```bash
+dot agent skill install ./my-skill   # copy it to both (--dry-run; --force replaces a different one)
+dot agent skill list                 # your skills, and who reads each
+dot agent skill check                # each skill's form, and copies that differ
+```
+
+`install` refuses a skill that breaks the format, which some agents forgive and others do not: the name must be its folder's, in lower-case letters, digits and single hyphens, and the description 1 to 1,024 characters. It makes copies, because Copilot does not say that it follows links; `check` finds a copy that has changed, and installing the right one with `--force` mends it. A skill that names one agent's own tools still only works there. Read a skill before you install it: an agent follows it as instructions.
+
+MCP servers have no such shared file. Each agent's own command adds one (`claude mcp add`, `codex mcp add` and so on), and `dot mcp check` reads what Claude Code has.
+
+## Incident mode
+
+When an agent does something it should not, stop everything first and look afterwards:
+
+```bash
+dot agent suspend --all              # pause every agent of yours; or name them: claude, 4242
+dot agent suspend --all --dry-run    # which ones, since when and where, and pause none
+dot agent resume                     # let them go on; or name them
+```
+
+`suspend` sends SIGSTOP to each agent and everything it started, and looks again until nothing new has started. They keep their memory and open files, and do nothing. `resume` continues exactly the processes it paused: a process has to have the same PID and start time, so that a PID another program has since got is left alone, and one that you had stopped before stays stopped. An agent started from a shell gives you the prompt back; after `resume`, type `fg` there.
+
+Each incident leaves a folder only you can read, `~/.local/state/dot/agent/incidents/<time>-<pid>/`: `incident.json` ([schema](../schemas/cli/agent-incident.v1.schema.json)) with each agent, its processes, the directory it worked in, since when, and the mode and sandbox setting in force; and a copy of the AI policy. No command line, prompt, environment or secret is in it. Delete the folder when you are done.
+
+What it does not do:
+
+- It finds an agent by the name of its program, or of the script that `node`, `bun`, `deno` or Python runs, from the [roster](#the-roster). An agent under another name is not found, and another program with an agent's name is; `--dry-run` shows both.
+- A process that an agent detached, so that it is no longer below it (a daemon, a tmux session), goes on. So does work on the vendor's servers.
+- It cannot pause the agent it is run from, and says nothing about it. Use a terminal of your own.
+- Ollama is not paused: it answers agents and takes no action itself.
+
+## AI bill of materials
+
+`dot agent export` prints what AI this machine runs as [CycloneDX](https://cyclonedx.org/) 1.6 JSON: the agents with their versions, the models their settings name and those Ollama holds, the MCP servers with version and digest where `dot`'s lock has one, and the skills, with which agent uses what. It holds no host or user name, no path, no secret, and of a server's command line only a package and its version. An agent whose settings name no model uses its vendor's default, which is not listed; a server or skill that belongs to one project is listed only if Claude Code has it on record.
+
+```bash
+dot agent export >ai-bom.json
+```
+
+## Risks and controls
+
+The [OWASP Top 10 for Agentic Applications 2026](https://genai.owasp.org/resource/owasp-top-10-for-agentic-applications-for-2026/), what `dot` does about each, and the test that shows it. The [policy](#enforced-policy) and the [sandbox](#sandbox) are off until you turn them on, so a row that rests on them is empty before that.
+
+| Risk | Control | Not covered | Shown by |
+| --- | --- | --- | --- |
+| ASI01 Agent Goal Hijack | Limits what a hijacked agent can do: policy and sandbox. Hidden text in an MCP server's tool descriptions is reported (`dot mcp check --tools`) | Nothing recognises an injected instruction in a file or a page | [sandbox](../tests/unit/dot-cli/test_agent_sandbox.sh), [tool descriptions](../tests/unit/diagnostics/test_mcp_tools.sh) |
+| ASI02 Tool Misuse and Exploitation | The policy allows tools, paths, hosts and commands for each mode; the system guard always refuses changes to system directories | A script the agent writes and then runs is not looked into | [hook](../tests/unit/dot-cli/test_dot_cli_hook_check.sh), [rules](../defaults/dot_local/share/dot-policy/eval_test.go), [system guard](../defaults/dot_local/share/dot-policy/system_test.go) |
+| ASI03 Identity and Privilege Abuse | The sandbox hides credential stores and drops variables that look like secrets; delegation cannot reach a mode the role may not use | An agent acts as you, and can read its own sign-in | [sandbox](../tests/unit/dot-cli/test_agent_sandbox.sh), [delegation](../tests/unit/dot-cli/test_dot_agent_delegation.sh) |
+| ASI04 Agentic Supply Chain Vulnerabilities | Installers checked against a pinned digest; MCP servers locked by version and digest, their tools compared with the approved ones; a bill of materials | What a skill or a plugin you add tells the agent to do | [installers](../tests/unit/dot-cli/test_lib_installer_digest.sh), [lock](../tests/unit/diagnostics/test_mcp_doctor_lock.sh), [tools](../tests/unit/diagnostics/test_mcp_tools.sh), [export](../tests/unit/dot-cli/test_agent_export.sh) |
+| ASI05 Unexpected Code Execution | In the sandbox, code writes only to the workspace and cannot reach other programs | What it leaves in the workspace and you run later, outside | [sandbox](../tests/unit/dot-cli/test_agent_sandbox.sh) |
+| ASI06 Memory and Context Poisoning | In the sandbox an agent cannot change its settings, instructions or skills; `dot agent skill check` finds a copy that differs | The memory and transcripts an agent keeps in its own folder | [sandbox](../tests/unit/dot-cli/test_agent_sandbox.sh), [skills](../tests/unit/dot-cli/test_agent_skill.sh) |
+| ASI07 Insecure Inter-Agent Communication | Not covered | Agents pass each other files and command output, and nothing proves who wrote them | none |
+| ASI08 Cascading Failures | Budgets block the next prompt when they are spent; `dot agent suspend --all` stops every agent at once | A wrong result that one agent hands to the next | [budgets](../defaults/dot_local/share/dot-policy/budget_test.go), [suspend](../tests/unit/dot-cli/test_agent_suspend.sh) |
+| ASI09 Human-Agent Trust Exploitation | Not covered | Nothing checks what an agent tells you: read the diff, not its summary | none |
+| ASI10 Rogue Agents | `dot ai status` shows every session, `dot ai inventory show` an agent off its pin, and `dot agent suspend` stops it and keeps the evidence | Nothing detects that an agent has gone wrong | [sessions](../tests/unit/dot-cli/test_dot_cli_hook.sh), [inventory](../tests/unit/dot-cli/test_ai_inventory.sh), [suspend](../tests/unit/dot-cli/test_agent_suspend.sh) |
+
+`tests/unit/docs/test_agentic_risk_table.sh` fails when a risk is missing, a control names no test, or a test named here is gone.
 
 ## What `dot ai` contacts
 

@@ -1,0 +1,26 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://dotfiles.io/schemas/cli/agent-skills.v1.schema.json",
+  "title": "dot agent skills v1 (the skills in the home folder)",
+  "description": "Printed by `dot agent skill list --json` and `dot agent skill check --json`: each skill once, the agents that read it, and what is wrong with it. check exits 1 when one has a problem.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "skills"],
+  "properties": {
+    "schema": { "const": "agent/skills.v1" },
+    "skills": {
+      "type": "array",
+      "description": "By name",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["name", "agents", "problems"],
+        "properties": {
+          "name": { "type": "string", "minLength": 1, "description": "Its folder's name" },
+          "agents": { "type": "array", "uniqueItems": true, "items": { "enum": ["claude", "codex", "copilot", "opencode"] }, "description": "Which agents look where it is; empty for one that is not installed" },
+          "problems": { "type": "array", "items": { "type": "string", "minLength": 1 }, "description": "What the Agent Skills format forbids, a copy that differs, or that it is not installed" }
+        }
+      }
+    }
+  }
+}

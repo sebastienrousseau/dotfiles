@@ -289,6 +289,17 @@ jobs:
           ./tests/framework/test_runner.sh --unit-only --jobs auto 'dot_commands_*'
           ./tests/framework/test_runner.sh --unit-only --jobs auto 'diagnostics_*'
 
+      # The sandbox, suspend, skills and export rest on what each system's own
+      # tools do (sandbox-exec, ps, signals). macOS always has sandbox-exec, so
+      # there the probes may not skip; reusable-test-suite.yml does the same
+      # for bubblewrap on Linux.
+      - name: Run the agent tests
+        env:
+          DOT_REQUIRE_SANDBOX: ${{ runner.os == 'macOS' && '1' || '' }}
+        run: |
+          ./tests/framework/test_runner.sh --unit-only --jobs auto 'agent_s*'
+          ./tests/framework/test_runner.sh --unit-only --jobs auto 'agent_export'
+
       - name: Test critical scripts runtime
         run: |
           echo "=== Testing critical scripts runtime ==="

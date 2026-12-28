@@ -360,7 +360,10 @@ Generated reference for the shell SDK (`lib/dot/`), CLI JSON schemas (`schemas/c
 
 | Schema | Title | Top-level properties |
 | --- | --- | --- |
+| `schemas/cli/agent-budget.v1.schema.json` | dot agent budget v1 (the AI policy's budgets and what is spent of them) | `daily`, `policy`, `schema`, `session_limit_usd`, `sessions` |
 | `schemas/cli/agent-event.v1.schema.json` | dot agent event v1 (an agent session's last state) | `agent`, `cwd`, `event`, `pane`, `schema`, `session`, `state`, `time` |
+| `schemas/cli/agent-incident.v1.schema.json` | dot agent incident v1 (what dot agent suspend paused) | `agents`, `dot`, `mode`, `policy_sha256`, `sandbox_default`, `schema`, `time` |
+| `schemas/cli/agent-skills.v1.schema.json` | dot agent skills v1 (the skills in the home folder) | `schema`, `skills` |
 | `schemas/cli/ai-cost-report.v1.schema.json` | dot ai cost report v1 (what agent sessions cost) | `agent`, `by`, `days`, `generated`, `host`, `rows`, `runs`, `schema`, `session`, `total`, `unpriced_models` |
 | `schemas/cli/ai-fleet-status.v1.schema.json` | dot ai fleet status v1 (one host's live agent sessions) | `error`, `host`, `reachable`, `schema`, `sessions` |
 | `schemas/cli/ai-gateway-export.v1.schema.json` | dot ai gateway export v1 (what an export wrote) | `file`, `schema`, `skipped`, `spans` |

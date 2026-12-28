@@ -31,6 +31,13 @@ Modes, policy, sandbox, budgets.
 | `dot agent status` | Mode, policy and budgets | `dot mode current` |
 | `dot agent check` | Check modes and policy | `dot mode doctor` |
 | `dot agent run` | Run an agent task |  |
+| `dot agent suspend` | Pause running agents and what they started |  |
+| `dot agent resume` | Resume the agents that suspend paused |  |
+| `dot agent export` | The AI bill of materials, as CycloneDX JSON |  |
+| `dot agent budget show` | The AI policy's budgets and what is spent of them |  |
+| `dot agent skill list` | Your skills, and which agents read each |  |
+| `dot agent skill check` | Check each skill's form, and that its copies agree |  |
+| `dot agent skill install` | Install one skill folder for every agent |  |
 | `dot agent mode list` | Available modes | `dot mode list` |
 | `dot agent mode show` | One mode in detail | `dot mode show` |
 | `dot agent mode set` | Switch mode | `dot mode set` |

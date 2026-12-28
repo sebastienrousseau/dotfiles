@@ -145,6 +145,18 @@ function Edit-DotSecret {
     dot secret edit @Arguments
 }
 
+function Export-DotAgent {
+    <#
+    .SYNOPSIS
+    The AI bill of materials, as CycloneDX JSON
+    .DESCRIPTION
+    Runs `dot agent export`: The AI bill of materials, as CycloneDX JSON. Effect: read; arguments pass through.
+    #>
+    [CmdletBinding()]
+    param([Parameter(ValueFromRemainingArguments = $true)] [string[]] $Arguments = @())
+    dot agent export @Arguments
+}
+
 function Export-DotAiGateway {
     <#
     .SYNOPSIS
@@ -241,6 +253,18 @@ function Export-DotTool {
     dot tool export @Arguments
 }
 
+function Get-DotAgentBudget {
+    <#
+    .SYNOPSIS
+    The AI policy's budgets and what is spent of them
+    .DESCRIPTION
+    Runs `dot agent budget show`: The AI policy's budgets and what is spent of them. Effect: read; arguments pass through.
+    #>
+    [CmdletBinding()]
+    param([Parameter(ValueFromRemainingArguments = $true)] [string[]] $Arguments = @())
+    dot agent budget show @Arguments
+}
+
 function Get-DotAgentCard {
     <#
     .SYNOPSIS
@@ -323,6 +347,18 @@ function Get-DotAgentPolicy {
     [CmdletBinding()]
     param([Parameter(ValueFromRemainingArguments = $true)] [string[]] $Arguments = @())
     dot agent policy show @Arguments
+}
+
+function Get-DotAgentSkill {
+    <#
+    .SYNOPSIS
+    Your skills, and which agents read each
+    .DESCRIPTION
+    Runs `dot agent skill list`: Your skills, and which agents read each. Effect: read; arguments pass through.
+    #>
+    [CmdletBinding()]
+    param([Parameter(ValueFromRemainingArguments = $true)] [string[]] $Arguments = @())
+    dot agent skill list @Arguments
 }
 
 function Get-DotAgentStatus {
@@ -877,6 +913,18 @@ function Initialize-DotSecret {
     dot secret init @Arguments
 }
 
+function Install-DotAgentSkill {
+    <#
+    .SYNOPSIS
+    Install one skill folder for every agent
+    .DESCRIPTION
+    Runs `dot agent skill install`: Install one skill folder for every agent. Effect: write; arguments pass through.
+    #>
+    [CmdletBinding()]
+    param([Parameter(ValueFromRemainingArguments = $true)] [string[]] $Arguments = @())
+    dot agent skill install @Arguments
+}
+
 function Install-DotAi {
     <#
     .SYNOPSIS
@@ -1199,6 +1247,18 @@ function Restore-DotDoctor {
     [CmdletBinding()]
     param([Parameter(ValueFromRemainingArguments = $true)] [string[]] $Arguments = @())
     dot doctor restore @Arguments
+}
+
+function Resume-DotAgent {
+    <#
+    .SYNOPSIS
+    Resume the agents that suspend paused
+    .DESCRIPTION
+    Runs `dot agent resume`: Resume the agents that suspend paused. Effect: write; arguments pass through.
+    #>
+    [CmdletBinding()]
+    param([Parameter(ValueFromRemainingArguments = $true)] [string[]] $Arguments = @())
+    dot agent resume @Arguments
 }
 
 function Save-DotAgentCheckpoint {
@@ -1525,6 +1585,18 @@ function Stop-DotSession {
     dot session stop @Arguments
 }
 
+function Suspend-DotAgent {
+    <#
+    .SYNOPSIS
+    Pause running agents and what they started
+    .DESCRIPTION
+    Runs `dot agent suspend`: Pause running agents and what they started. Effect: write; arguments pass through.
+    #>
+    [CmdletBinding()]
+    param([Parameter(ValueFromRemainingArguments = $true)] [string[]] $Arguments = @())
+    dot agent suspend @Arguments
+}
+
 function Sync-DotConfig {
     <#
     .SYNOPSIS
@@ -1571,6 +1643,18 @@ function Test-DotAgentContext {
     [CmdletBinding()]
     param([Parameter(ValueFromRemainingArguments = $true)] [string[]] $Arguments = @())
     dot agent context check @Arguments
+}
+
+function Test-DotAgentSkill {
+    <#
+    .SYNOPSIS
+    Check each skill's form, and that its copies agree
+    .DESCRIPTION
+    Runs `dot agent skill check`: Check each skill's form, and that its copies agree. Effect: read; arguments pass through.
+    #>
+    [CmdletBinding()]
+    param([Parameter(ValueFromRemainingArguments = $true)] [string[]] $Arguments = @())
+    dot agent skill check @Arguments
 }
 
 function Test-DotAi {
@@ -1778,6 +1862,7 @@ Export-ModuleMember -Function @(
     'Edit-DotAiPattern'
     'Edit-DotConfig'
     'Edit-DotSecret'
+    'Export-DotAgent'
     'Export-DotAiGateway'
     'Export-DotAiPattern'
     'Export-DotAttest'
@@ -1786,6 +1871,7 @@ Export-ModuleMember -Function @(
     'Export-DotSecret'
     'Export-DotShellAlias'
     'Export-DotTool'
+    'Get-DotAgentBudget'
     'Get-DotAgentCard'
     'Get-DotAgentCheckpoint'
     'Get-DotAgentContext'
@@ -1793,6 +1879,7 @@ Export-ModuleMember -Function @(
     'Get-DotAgentLog'
     'Get-DotAgentMode'
     'Get-DotAgentPolicy'
+    'Get-DotAgentSkill'
     'Get-DotAgentStatus'
     'Get-DotAi'
     'Get-DotAiCost'
@@ -1839,6 +1926,7 @@ Export-ModuleMember -Function @(
     'Import-DotConfig'
     'Initialize-DotConfig'
     'Initialize-DotSecret'
+    'Install-DotAgentSkill'
     'Install-DotAi'
     'Install-DotCli'
     'Install-DotCliHook'
@@ -1866,6 +1954,7 @@ Export-ModuleMember -Function @(
     'Repair-DotDoctor'
     'Request-DotAi'
     'Restore-DotDoctor'
+    'Resume-DotAgent'
     'Save-DotAgentCheckpoint'
     'Save-DotConfig'
     'Select-DotSession'
@@ -1893,10 +1982,12 @@ Export-ModuleMember -Function @(
     'Start-DotAiGateway'
     'Start-DotMcp'
     'Stop-DotSession'
+    'Suspend-DotAgent'
     'Sync-DotConfig'
     'Test-DotAgent'
     'Test-DotAgentCard'
     'Test-DotAgentContext'
+    'Test-DotAgentSkill'
     'Test-DotAi'
     'Test-DotAiPolicy'
     'Test-DotCliHook'

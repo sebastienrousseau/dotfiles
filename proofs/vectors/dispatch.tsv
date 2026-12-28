@@ -113,11 +113,16 @@ agent|policy|zz|a b	refused|127	-
 agent|policyq	entry|agent|policyq	-
 agent|policy|--help	shown	-
 agent|policy|--|--help	entry|agent|policy|show|--|--help	-
-agent|budget	entry|agent|budget	-
+agent|budget	entry|agent|budget|show	-
 agent|budget|zz|a b	refused|127	-
 agent|budgetq	entry|agent|budgetq	-
 agent|budget|--help	shown	-
-agent|budget|--|--help	entry|agent|budget|--|--help	-
+agent|budget|--|--help	entry|agent|budget|show|--|--help	-
+agent|skill	entry|agent|skill|list	-
+agent|skill|zz|a b	refused|127	-
+agent|skillq	entry|agent|skillq	-
+agent|skill|--help	shown	-
+agent|skill|--|--help	entry|agent|skill|list|--|--help	-
 agent|delegate	entry|agent|delegate|list	-
 agent|delegate|zz|a b	entry|agent|delegate|zz|a b	-
 agent|delegateq	entry|agent|delegateq	-
@@ -348,21 +353,21 @@ agent|run|zz|a b	entry|agent|run|zz|a b	-
 agent|runq	entry|agent|runq	-
 agent|run|--help	shown	-
 agent|run|--|--help	entry|agent|run|--|--help	-
-agent|suspend	refused|127	-
-agent|suspend|zz|a b	refused|127	-
+agent|suspend	entry|agent|suspend	agent
+agent|suspend|zz|a b	entry|agent|suspend|zz|a b	agent
 agent|suspendq	entry|agent|suspendq	-
 agent|suspend|--help	shown	-
-agent|suspend|--|--help	refused|127	-
-agent|resume	refused|127	-
-agent|resume|zz|a b	refused|127	-
+agent|suspend|--|--help	entry|agent|suspend|--|--help	agent
+agent|resume	entry|agent|resume	agent
+agent|resume|zz|a b	entry|agent|resume|zz|a b	agent
 agent|resumeq	entry|agent|resumeq	-
 agent|resume|--help	shown	-
-agent|resume|--|--help	refused|127	-
-agent|export	refused|127	-
-agent|export|zz|a b	refused|127	-
+agent|resume|--|--help	entry|agent|resume|--|--help	agent
+agent|export	entry|agent|export	-
+agent|export|zz|a b	entry|agent|export|zz|a b	-
 agent|exportq	entry|agent|exportq	-
 agent|export|--help	shown	-
-agent|export|--|--help	refused|127	-
+agent|export|--|--help	entry|agent|export|--|--help	-
 agent|mode|list	entry|agent|mode|list	-
 agent|mode|list|zz|a b	entry|agent|mode|list|zz|a b	-
 agent|mode|listq	refused|127	-
@@ -408,11 +413,26 @@ agent|policy|show|zz|a b	entry|agent|policy|show|zz|a b	-
 agent|policy|showq	refused|127	-
 agent|policy|show|--help	shown	-
 agent|policy|show|--|--help	entry|agent|policy|show|--|--help	-
-agent|budget|show	refused|127	-
-agent|budget|show|zz|a b	refused|127	-
+agent|budget|show	entry|agent|budget|show	-
+agent|budget|show|zz|a b	entry|agent|budget|show|zz|a b	-
 agent|budget|showq	refused|127	-
 agent|budget|show|--help	shown	-
-agent|budget|show|--|--help	refused|127	-
+agent|budget|show|--|--help	entry|agent|budget|show|--|--help	-
+agent|skill|list	entry|agent|skill|list	-
+agent|skill|list|zz|a b	entry|agent|skill|list|zz|a b	-
+agent|skill|listq	refused|127	-
+agent|skill|list|--help	shown	-
+agent|skill|list|--|--help	entry|agent|skill|list|--|--help	-
+agent|skill|check	entry|agent|skill|check	-
+agent|skill|check|zz|a b	entry|agent|skill|check|zz|a b	-
+agent|skill|checkq	refused|127	-
+agent|skill|check|--help	shown	-
+agent|skill|check|--|--help	entry|agent|skill|check|--|--help	-
+agent|skill|install	entry|agent|skill|install	agent
+agent|skill|install|zz|a b	entry|agent|skill|install|zz|a b	agent
+agent|skill|installq	refused|127	-
+agent|skill|install|--help	shown	-
+agent|skill|install|--|--help	entry|agent|skill|install|--|--help	agent
 agent|delegate|list	entry|agent|delegate|list	-
 agent|delegate|list|zz|a b	entry|agent|delegate|list|zz|a b	-
 agent|delegate|listq	entry|agent|delegate|listq	-
@@ -2197,15 +2217,15 @@ agent|check|--|-Z	entry|agent|check|--|-Z	-
 agent|run|--no-such-option	refused|64	-
 agent|run|a|-Z	entry|agent|run|a|-Z	-
 agent|run|--|-Z	entry|agent|run|--|-Z	-
-agent|suspend|--no-such-option	refused|127	-
-agent|suspend|a|-Z	refused|127	-
-agent|suspend|--|-Z	refused|127	-
-agent|resume|--no-such-option	refused|127	-
-agent|resume|a|-Z	refused|127	-
-agent|resume|--|-Z	refused|127	-
-agent|export|--no-such-option	refused|127	-
-agent|export|a|-Z	refused|127	-
-agent|export|--|-Z	refused|127	-
+agent|suspend|--no-such-option	refused|64	-
+agent|suspend|a|-Z	refused|64	-
+agent|suspend|--|-Z	entry|agent|suspend|--|-Z	agent
+agent|resume|--no-such-option	refused|64	-
+agent|resume|a|-Z	refused|64	-
+agent|resume|--|-Z	entry|agent|resume|--|-Z	agent
+agent|export|--no-such-option	refused|64	-
+agent|export|a|-Z	refused|64	-
+agent|export|--|-Z	entry|agent|export|--|-Z	-
 agent|mode|list|--no-such-option	refused|64	-
 agent|mode|list|a|-Z	refused|64	-
 agent|mode|list|--|-Z	entry|agent|mode|list|--|-Z	-
@@ -2233,9 +2253,18 @@ agent|checkpoint|save|--|-Z	entry|agent|checkpoint|save|--|-Z	agent
 agent|policy|show|--no-such-option	refused|64	-
 agent|policy|show|a|-Z	refused|64	-
 agent|policy|show|--|-Z	entry|agent|policy|show|--|-Z	-
-agent|budget|show|--no-such-option	refused|127	-
-agent|budget|show|a|-Z	refused|127	-
-agent|budget|show|--|-Z	refused|127	-
+agent|budget|show|--no-such-option	refused|64	-
+agent|budget|show|a|-Z	refused|64	-
+agent|budget|show|--|-Z	entry|agent|budget|show|--|-Z	-
+agent|skill|list|--no-such-option	refused|64	-
+agent|skill|list|a|-Z	refused|64	-
+agent|skill|list|--|-Z	entry|agent|skill|list|--|-Z	-
+agent|skill|check|--no-such-option	refused|64	-
+agent|skill|check|a|-Z	refused|64	-
+agent|skill|check|--|-Z	entry|agent|skill|check|--|-Z	-
+agent|skill|install|--no-such-option	refused|64	-
+agent|skill|install|a|-Z	refused|64	-
+agent|skill|install|--|-Z	entry|agent|skill|install|--|-Z	agent
 agent|delegate|list|--no-such-option	refused|64	-
 agent|delegate|list|a|-Z	refused|64	-
 agent|delegate|list|--|-Z	entry|agent|delegate|list|--|-Z	-
@@ -2794,6 +2823,22 @@ agent|run|--no-network	entry|agent|run|--no-network	-
 agent|run|--no-network|-Z	refused|64	-
 agent|run|--no-network=-Z|x	entry|agent|run|--no-network=-Z|x	-
 agent|run|--no-networkx	refused|64	-
+agent|suspend|--all	entry|agent|suspend|--all	agent
+agent|suspend|--all|-Z	refused|64	-
+agent|suspend|--all=-Z|x	entry|agent|suspend|--all=-Z|x	agent
+agent|suspend|--allx	refused|64	-
+agent|suspend|--dry-run	entry|agent|suspend|--dry-run	agent
+agent|suspend|--dry-run|-Z	refused|64	-
+agent|suspend|--dry-run=-Z|x	entry|agent|suspend|--dry-run=-Z|x	agent
+agent|suspend|--dry-runx	refused|64	-
+agent|suspend|-n	entry|agent|suspend|-n	agent
+agent|suspend|y|-n|x	entry|agent|suspend|y|-n|x	agent
+agent|resume|--dry-run	entry|agent|resume|--dry-run	agent
+agent|resume|--dry-run|-Z	refused|64	-
+agent|resume|--dry-run=-Z|x	entry|agent|resume|--dry-run=-Z|x	agent
+agent|resume|--dry-runx	refused|64	-
+agent|resume|-n	entry|agent|resume|-n	agent
+agent|resume|y|-n|x	entry|agent|resume|y|-n|x	agent
 agent|mode|set|--sandbox	entry|agent|mode|set|--sandbox	agent
 agent|mode|set|--sandbox|-Z	refused|64	-
 agent|mode|set|--sandbox=-Z|x	entry|agent|mode|set|--sandbox=-Z|x	agent
@@ -2812,6 +2857,28 @@ agent|policy|show|--no-network	entry|agent|policy|show|--no-network	-
 agent|policy|show|--no-network|-Z	refused|64	-
 agent|policy|show|--no-network=-Z|x	entry|agent|policy|show|--no-network=-Z|x	-
 agent|policy|show|--no-networkx	refused|64	-
+agent|budget|show|--json	entry|agent|budget|show|--json	-
+agent|budget|show|--json|-Z	refused|64	-
+agent|budget|show|--json=-Z|x	entry|agent|budget|show|--json=-Z|x	-
+agent|budget|show|--jsonx	refused|64	-
+agent|skill|list|--json	entry|agent|skill|list|--json	-
+agent|skill|list|--json|-Z	refused|64	-
+agent|skill|list|--json=-Z|x	entry|agent|skill|list|--json=-Z|x	-
+agent|skill|list|--jsonx	refused|64	-
+agent|skill|check|--json	entry|agent|skill|check|--json	-
+agent|skill|check|--json|-Z	refused|64	-
+agent|skill|check|--json=-Z|x	entry|agent|skill|check|--json=-Z|x	-
+agent|skill|check|--jsonx	refused|64	-
+agent|skill|install|--force	entry|agent|skill|install|--force	agent
+agent|skill|install|--force|-Z	refused|64	-
+agent|skill|install|--force=-Z|x	entry|agent|skill|install|--force=-Z|x	agent
+agent|skill|install|--forcex	refused|64	-
+agent|skill|install|--dry-run	entry|agent|skill|install|--dry-run	agent
+agent|skill|install|--dry-run|-Z	refused|64	-
+agent|skill|install|--dry-run=-Z|x	entry|agent|skill|install|--dry-run=-Z|x	agent
+agent|skill|install|--dry-runx	refused|64	-
+agent|skill|install|-n	entry|agent|skill|install|-n	agent
+agent|skill|install|y|-n|x	entry|agent|skill|install|y|-n|x	agent
 agent|mode|run|--sandbox	entry|agent|mode|run|--sandbox	-
 agent|mode|run|--sandbox|-Z	refused|64	-
 agent|mode|run|--sandbox=-Z|x	entry|agent|mode|run|--sandbox=-Z|x	-

@@ -15,9 +15,9 @@ file is stale. `dot help <command>` shows one command and its flags.
 | `dot agent status` | Mode, policy and budgets |
 | `dot agent check` | Check modes and policy |
 | `dot agent run` | Run an agent task |
-| `dot agent suspend` | Pause running agents *(planned)* |
-| `dot agent resume` | Resume paused agents *(planned)* |
-| `dot agent export` | Export the AI bill of materials *(planned)* |
+| `dot agent suspend` | Pause running agents and what they started |
+| `dot agent resume` | Resume the agents that suspend paused |
+| `dot agent export` | The AI bill of materials, as CycloneDX JSON |
 | `dot agent mode list` | Available modes |
 | `dot agent mode show` | One mode in detail |
 | `dot agent mode set` | Switch mode |
@@ -27,7 +27,10 @@ file is stale. `dot help <command>` shows one command and its flags.
 | `dot agent checkpoint list` | Saved checkpoints |
 | `dot agent checkpoint save` | Save a checkpoint |
 | `dot agent policy show` | What the sandbox lets an agent do here |
-| `dot agent budget show` | Budgets and spend *(planned)* |
+| `dot agent budget show` | The AI policy's budgets and what is spent of them |
+| `dot agent skill list` | Your skills, and which agents read each |
+| `dot agent skill check` | Check each skill's form, and that its copies agree |
+| `dot agent skill install` | Install one skill folder for every agent |
 | `dot agent delegate list` | Configured delegates |
 | `dot agent delegate run` | Run a command as a delegate |
 | `dot agent context check` | Check the rendered context files are current |

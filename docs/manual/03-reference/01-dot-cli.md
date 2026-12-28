@@ -342,15 +342,24 @@ The modes are `ask` (the default), `plan`, `apply` and `audit`, defined in `defa
 
 ### `dot agent`
 
-Agent metadata, logs, checkpoints, and conformance reports.
+Agent metadata, logs, checkpoints, incident mode, skills and the AI bill of materials.
 
 ```
 dot agent status              # current agent state
+dot agent suspend --all       # pause every running agent and what it started (or name them; --dry-run)
+dot agent resume              # let the paused ones go on
+dot agent budget show [--json]  # the AI policy's budgets and what is spent of them
+dot agent skill install <folder>  # one skill for Claude Code, Codex, Copilot and OpenCode (--dry-run, --force)
+dot agent skill list [--json]   # your skills, and which agents read each
+dot agent skill check [--json]  # each skill's form, and copies that differ
+dot agent export              # the AI bill of materials, as CycloneDX JSON
 dot agent log show [<n>]      # last n agent log entries (default 20)
 dot agent checkpoint list     # saved checkpoints
 dot agent card show           # the agent card
 dot agent card check          # check the agent card against the A2A spec
 ```
+
+`suspend` writes an evidence folder with metadata only; see [Incident mode](../../AI.md#incident-mode), [Skills](../../AI.md#skills) and [AI bill of materials](../../AI.md#ai-bill-of-materials).
 
 ## Configuration
 

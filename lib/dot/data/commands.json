@@ -73,6 +73,11 @@
      "default": "show"
     },
     {
+     "name": "skill",
+     "summary": "skills shared by the agents",
+     "default": "list"
+    },
+    {
      "name": "delegate",
      "summary": "agents a profile may hand work to",
      "default": "list"
@@ -116,20 +121,38 @@
     {
      "spelling": "agent suspend",
      "effect": "write",
-     "summary": "Pause running agents",
-     "built": false
+     "summary": "Pause running agents and what they started",
+     "built": true,
+     "flags": [
+      {
+       "long": "all",
+       "summary": "Every agent of yours, not only those named by PID or name"
+      },
+      {
+       "long": "dry-run",
+       "short": "n",
+       "summary": "List the agents and pause none"
+      }
+     ]
     },
     {
      "spelling": "agent resume",
      "effect": "write",
-     "summary": "Resume paused agents",
-     "built": false
+     "summary": "Resume the agents that suspend paused",
+     "built": true,
+     "flags": [
+      {
+       "long": "dry-run",
+       "short": "n",
+       "summary": "List the agents and resume none"
+      }
+     ]
     },
     {
      "spelling": "agent export",
      "effect": "read",
-     "summary": "Export the AI bill of materials",
-     "built": false
+     "summary": "The AI bill of materials, as CycloneDX JSON",
+     "built": true
     },
     {
      "spelling": "agent mode list",
@@ -231,8 +254,61 @@
     {
      "spelling": "agent budget show",
      "effect": "read",
-     "summary": "Budgets and spend",
-     "built": false
+     "summary": "The AI policy's budgets and what is spent of them",
+     "built": true,
+     "flags": [
+      {
+       "long": "json",
+       "summary": "Print them as JSON (agent/budget.v1)"
+      }
+     ],
+     "output": "agent/budget.v1"
+    },
+    {
+     "spelling": "agent skill list",
+     "effect": "read",
+     "summary": "Your skills, and which agents read each",
+     "built": true,
+     "flags": [
+      {
+       "long": "json",
+       "summary": "Print them as JSON (agent/skills.v1)"
+      }
+     ],
+     "output": "agent/skills.v1"
+    },
+    {
+     "spelling": "agent skill check",
+     "effect": "read",
+     "summary": "Check each skill's form, and that its copies agree",
+     "built": true,
+     "flags": [
+      {
+       "long": "json",
+       "summary": "Print them as JSON (agent/skills.v1)"
+      }
+     ],
+     "output": "agent/skills.v1"
+    },
+    {
+     "spelling": "agent skill install",
+     "effect": "write",
+     "summary": "Install one skill folder for every agent",
+     "built": true,
+     "flags": [
+      {
+       "long": "force",
+       "summary": "Replace a different skill of that name"
+      },
+      {
+       "long": "dry-run",
+       "short": "n",
+       "summary": "Say what would be copied and copy nothing"
+      }
+     ],
+     "args": {
+      "complete": "files"
+     }
     },
     {
      "spelling": "agent delegate list",

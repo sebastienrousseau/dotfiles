@@ -53,6 +53,11 @@ summary = "spend budgets"
 default = "show"
 
 [[objects]]
+name = "skill"
+summary = "skills shared by the agents"
+default = "list"
+
+[[objects]]
 name = "delegate"
 summary = "agents a profile may hand work to"
 default = "list"
@@ -90,20 +95,31 @@ summary = "In the sandbox, with the network cut"
 [[commands]]
 verb = "suspend"
 effect = "write"
-planned = true
-summary = "Pause running agents"
+summary = "Pause running agents and what they started"
+
+[[commands.flags]]
+long = "all"
+summary = "Every agent of yours, not only those named by PID or name"
+
+[[commands.flags]]
+long = "dry-run"
+short = "n"
+summary = "List the agents and pause none"
 
 [[commands]]
 verb = "resume"
 effect = "write"
-planned = true
-summary = "Resume paused agents"
+summary = "Resume the agents that suspend paused"
+
+[[commands.flags]]
+long = "dry-run"
+short = "n"
+summary = "List the agents and resume none"
 
 [[commands]]
 verb = "export"
 effect = "read"
-planned = true
-summary = "Export the AI bill of materials"
+summary = "The AI bill of materials, as CycloneDX JSON"
 
 [[commands]]
 object = "mode"
@@ -185,8 +201,52 @@ values = ["claude", "codex", "copilot", "goose", "crush", "amp", "continue", "ki
 object = "budget"
 verb = "show"
 effect = "read"
-planned = true
-summary = "Budgets and spend"
+output = "agent/budget.v1"
+summary = "The AI policy's budgets and what is spent of them"
+
+[[commands.flags]]
+long = "json"
+summary = "Print them as JSON (agent/budget.v1)"
+
+[[commands]]
+object = "skill"
+verb = "list"
+effect = "read"
+output = "agent/skills.v1"
+summary = "Your skills, and which agents read each"
+
+[[commands.flags]]
+long = "json"
+summary = "Print them as JSON (agent/skills.v1)"
+
+[[commands]]
+object = "skill"
+verb = "check"
+effect = "read"
+output = "agent/skills.v1"
+summary = "Check each skill's form, and that its copies agree"
+
+[[commands.flags]]
+long = "json"
+summary = "Print them as JSON (agent/skills.v1)"
+
+[[commands]]
+object = "skill"
+verb = "install"
+effect = "write"
+summary = "Install one skill folder for every agent"
+
+[commands.args]
+complete = "files"
+
+[[commands.flags]]
+long = "force"
+summary = "Replace a different skill of that name"
+
+[[commands.flags]]
+long = "dry-run"
+short = "n"
+summary = "Say what would be copied and copy nothing"
 
 [[commands]]
 object = "delegate"
