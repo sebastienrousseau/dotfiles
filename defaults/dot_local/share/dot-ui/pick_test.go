@@ -358,6 +358,8 @@ func TestPickKeysChangeTheModel(t *testing.T) {
 		{"a pasted word", "a", 1, key("xy"), state{query: "a", cursor: 1}},
 		{"a key without text", "a", 1, tea.KeyMsg{Type: tea.KeyHome}, state{query: "a", cursor: 1}},
 		{"backspace", "ab", 0, key("backspace"), state{query: "a"}},
+		{"backspace after an accent", "aé", 0, key("backspace"), state{query: "a"}},
+		{"backspace after an emoji", "🟢", 0, key("backspace"), state{}},
 		{"backspace with no query", "", 2, key("backspace"), state{cursor: 2}},
 	} {
 		m := newPickModel(NewStyles(LoadPalette()), "", "", []string{"a", "ab", "b"})

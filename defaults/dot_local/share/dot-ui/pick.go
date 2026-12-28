@@ -17,6 +17,7 @@ import (
 	"io"
 	"os"
 	"strings"
+	"unicode/utf8"
 
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/lipgloss"
@@ -109,7 +110,8 @@ func (m *pickModel) press(msg tea.KeyMsg) bool {
 		m.cursor = max(min(m.cursor+1, len(m.filtered)-1), 0)
 	case "backspace":
 		if m.query != "" {
-			m.query = m.query[:len(m.query)-1]
+			_, size := utf8.DecodeLastRuneInString(m.query)
+			m.query = m.query[:len(m.query)-size]
 			m.refilter()
 		}
 	default:
