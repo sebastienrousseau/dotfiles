@@ -575,7 +575,7 @@ def select_sample(mutants: list[Mutant], cap: int) -> list[Mutant]:
     )[:cap]
 
 
-def main(argv: list[str] | None = None) -> int:
+def parse_args(argv: list[str] | None) -> argparse.Namespace:
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     ap.add_argument("files", nargs="*", help="limit to these repo-relative files")
     ap.add_argument("--root", default=".", help="repository root (default: .)")
@@ -597,48 +597,36 @@ def main(argv: list[str] | None = None) -> int:
         "--list-mutants", action="store_true", help="print mutants and exit"
     )
     args = ap.parse_args(argv)
-
-    root = Path(args.root).resolve()
     if not args.base and not args.full:
         ap.error("pass --base REF (changed lines) or --full (every line)")
-    report = Report()
+    return args
 
+
+def tracked_files(root: Path) -> list[str]:
+    return subprocess.run(
+        ["git", "-C", str(root), "ls-files"],
+        check=True,
+        capture_output=True,
+        text=True,
+    ).stdout.split()
+
+
+def scope_of(args: argparse.Namespace, root: Path) -> dict[str, set[int] | None]:
+    """The eligible files to mutate, each with its lines (None: every line)."""
+    scope: dict[str, set[int] | None]
     if args.base:
-        scope = changed_lines(root, args.base)
+        scope = dict(changed_lines(root, args.base))
         if args.files:
             scope = {k: v for k, v in scope.items() if k in args.files}
     else:
-        if args.files:
-            names = args.files
-        else:
-            names = subprocess.run(
-                ["git", "-C", str(root), "ls-files"],
-                check=True,
-                capture_output=True,
-                text=True,
-            ).stdout.split()
-        scope = {f: None for f in names}  # type: ignore[misc]
-    scope = {f: ln for f, ln in scope.items() if eligible(f, root)}
+        scope = dict.fromkeys(args.files or tracked_files(root))
+    return {f: ln for f, ln in scope.items() if eligible(f, root)}
 
-    mutants: list[Mutant] = []
-    for f in sorted(scope):
-        mutants += generate(root, f, scope[f], report)
-    if report.ignored_without_reason:
-        for loc in report.ignored_without_reason:
-            print(f"error: {loc}: '# mutation: ignore' needs a reason", file=sys.stderr)
-        return 2
-    mutants = select_sample(mutants, args.max_mutants)
 
-    if args.list_mutants:
-        for m in mutants:
-            print(f"{m.path}:{m.line}\t{m.operator}\t{m.mutated.strip()}")
-        return 0
-
-    report.mutants = mutants
-    if not mutants:
-        print("mutation: no eligible mutants in scope")
-        return _finish(report, args)
-
+def judge(
+    root: Path, mutants: list[Mutant], args: argparse.Namespace, report: Report
+) -> None:
+    """Run every mutant against its file's related tests, fastest first."""
     extra = load_map(root / "tools/ci/mutation-map.txt")
     index = TestIndex(root, extra)
     per_file = {f: index.related(f) for f in {m.path for m in mutants}}
@@ -672,6 +660,31 @@ def main(argv: list[str] | None = None) -> int:
         with cf.ThreadPoolExecutor(args.jobs) as ex:
             list(ex.map(work, mutants))
 
+
+def main(argv: list[str] | None = None) -> int:
+    args = parse_args(argv)
+    root = Path(args.root).resolve()
+    report = Report()
+
+    mutants: list[Mutant] = []
+    for f, lines in sorted(scope_of(args, root).items()):
+        mutants += generate(root, f, lines, report)
+    if report.ignored_without_reason:
+        for loc in report.ignored_without_reason:
+            print(f"error: {loc}: '# mutation: ignore' needs a reason", file=sys.stderr)
+        return 2
+    mutants = select_sample(mutants, args.max_mutants)
+
+    if args.list_mutants:
+        for m in mutants:
+            print(f"{m.path}:{m.line}\t{m.operator}\t{m.mutated.strip()}")
+        return 0
+
+    report.mutants = mutants
+    if mutants:
+        judge(root, mutants, args, report)
+    else:
+        print("mutation: no eligible mutants in scope")
     return _finish(report, args)
 
 
