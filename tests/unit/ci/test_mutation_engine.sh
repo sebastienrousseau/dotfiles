@@ -162,11 +162,12 @@ test_start "mutation_a_command_s_module_inherits_its_tests"
 # dot-theme-sync's way: a command of bin/, with no .sh to its name.
 mkdir -p "$d/bin"
 git -C "$d" mv scripts/main.sh bin/main
-for f in "$d"/tests/unit/test_*.sh "$d/bin/main"; do
-  sed 's|scripts/main.sh|bin/main|g; s|"$SCRIPT_DIR/check.sh"|"$SCRIPT_DIR/../scripts/check.sh"|' "$f" >"$d/new"
-  cat "$d/new" >"$f"
-done
-rm -f "${d:?}/new"
+printf '#!/usr/bin/env bash\nsource "$(dirname "${BASH_SOURCE[0]}")/../scripts/check.sh"\n' >"$d/bin/main"
+cat >"$d/tests/unit/test_via_main.sh" <<'EOF'
+#!/usr/bin/env bash
+source "$REPO_ROOT/bin/main" >/dev/null
+valid_name abc && ! valid_name 'a;b' && ! valid_name 'x1'
+EOF
 git -C "$d" add -A && git -C "$d" -c user.email=t@t -c user.name=t -c commit.gpgsign=false commit -qm command
 mut "$d" --full scripts/check.sh
 assert_equals "killed" "$(status_of "$d" 4)" "the module of a command is judged by the command's test"

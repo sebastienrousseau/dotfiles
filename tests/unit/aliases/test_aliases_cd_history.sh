@@ -4,7 +4,7 @@
 # shellcheck disable=SC1091,SC2016
 # dirhistory in bash and zsh, which count arrays from 0 and from 1: it lists
 # the folders that were left, and the number typed leads to the one it stands
-# for (cd-history.aliases.sh).
+# for (cd/cd-history.aliases.sh).
 set -uo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"

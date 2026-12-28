@@ -13,6 +13,9 @@ This file documents all notable changes to this project. The format follows [Kee
 - `dot ai install native` installs only the agents that have an installer of their own.
 - `docs/AI.md` lists the hosts that `dot ai` contacts, and a test holds the code to the list.
 - Each release carries a `.deb` and an `.rpm`, signed and attested like the other files.
+- The `dot` helpers are built for Windows too, on Intel and ARM.
+- The dev container builds on ARM as well, and installs the same versions of mise, starship and zoxide as `install.sh`. `DOTFILES_CONTAINER=0` tells `install.sh` that a container is a machine of yours, so it installs your full profile there.
+- `make test-quick` runs the tests of what you changed. It used to run the whole unit suite.
 
 ### Changed
 
@@ -24,6 +27,8 @@ This file documents all notable changes to this project. The format follows [Kee
 - autohand's own install script no longer runs, so it does not add a tracer, another agent or a screen driver. `docs/AI.md` says how to add the driver.
 - The documentation site is built with every warning denied, and its build checks each script and stylesheet against its integrity hash.
 - An agent installer whose server does not answer gives up after 10 seconds, instead of waiting without a limit.
+- A VS Code extension that cannot be installed is reported as a failure.
+- The `cd` aliases have one definition. Every shell used to read a second copy of all of them.
 
 ### Fixed
 
@@ -40,10 +45,22 @@ This file documents all notable changes to this project. The format follows [Kee
 - The PDF manual shows its diagrams, ticks and warning signs again: its font did not have them, and the build hid the error.
 - The mise command in the install guide follows each release.
 - The prompt shows the number of queued pueue tasks again. It asked a command that pueue 4 no longer answers, which took 200 ms each time.
+- The security checks no longer pass by mistake. `dot secrets` finds private keys, values in single quotes and values that start with dashes, and a find makes it fail. The scan of archives reads the files inside, and every form of an SSH certificate's validity is read.
+- `dot theme` finishes a full Catppuccin install, matches the lock screen to light or dark, finds cursor themes in either folder, and works outside a desktop.
+- In tmux, prefix f opens the project picker in a popup. It could not draw before. The picker lists every project folder, opens names with a blank, and shows the sessions again after Ctrl-X.
+- `......` goes up five folders; it opened a new shell instead. `up 4` and `up 5` no longer go one too far, and `RESTORE_LAST_DIR=true` works.
+- `matrix` ends on q and Ctrl-C without closing the shell or leaving the cursor hidden, and on macOS it uses the terminal's own background.
+- `dirhistory` works in zsh, `myip` answers without a network and with a VPN, and `regex` lists the options it has.
+- `dot setup` asks again for a choice that is not on its list.
+- On a new Mac, a setup installs Homebrew: its download address had no pinned checksum, so our own check refused it. App Store apps install with mas 5.
+- `dot` answers when its source tree is missing.
+- The first install no longer stops when GitHub lists many releases, and a failed download leaves nothing behind.
+- `dot secrets` reports a `.env.local` that does not parse. On macOS the check stopped without a word.
 
 ### Removed
 
 - The unused migration framework and the old backup code, which `dot doctor rollback` replaces. Older backups can still be restored.
+- `install-catppuccin-themes.sh` and `apply-gnome-theme.sh`, which `dot theme` replaces, seven install libraries that nothing ran, and an empty alias file.
 
 ## [0.2.576] - 2026-12-28
 

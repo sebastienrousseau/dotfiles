@@ -122,6 +122,21 @@ done <<'EOF'
 --rainbow||0.04
 EOF
 
+# The effect, letter by letter: a drop shows from its second frame on, one row
+# lower each time with its trail cleared; at the last row it starts again.
+test_start "matrix_moves_each_drop_down"
+# drawn RAINBOW: "row;column" of each letter drawn in its colour, in order of
+# column and row.
+drawn() {
+  bash -c 'source "$1"; _matrix_draw "<c>" "$2"' _ "$FUNC_FILE" "$1" |
+    sed $'s/\033\\[38;5;[0-9]*m/<rainbow>/g; s/\033\\[\\([0-9;]*\\)H/\\\n\\1/g' |
+    sed -n 's/^\([0-9;]*\)<\(.*\)>.*/\1 \2/p' | sort -t ';' -k 2n -k 1n | tr '\n' ','
+}
+assert_equals "1;5 c,1;6 c,1;7 c,2;5 c,2;6 c," "$(printf '3 9 5 2\n3 9 6 2\n3 9 7 2\n3 9 8 2\n' | drawn 0 | tr ',' '\n' | sort | tr '\n' ',')" \
+  "a row a frame, and none on the last row"
+assert_equals "1;5 rainbow," "$(printf '3 9 5 2\n3 9 0 2\n' | drawn 1)" "in colours of their own with rainbow, and never in column 0"
+assert_equals "" "$(printf '3 9 5 0\n3 9 5 99\n3 9 5 2\n' | drawn 0)" "a letter there is not draws nothing"
+
 # at_prompt SHELL KEYS: matrix, typed at the prompt of an interactive shell,
 # gets KEYS once it draws. Prints what the shell answers afterwards: whether
 # it is the same one, and whether the terminal's modes are back.

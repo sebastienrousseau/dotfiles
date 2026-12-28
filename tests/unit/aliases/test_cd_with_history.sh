@@ -3,8 +3,8 @@
 # Copyright (c) 2015-2026 Sebastien Rousseau
 # cd_with_history, mkcd, proj, the parent shortcuts and RESTORE_LAST_DIR, run
 # in bash and zsh with all of cd-*.aliases.sh loaded, as a shell loads them:
-# cd-config.aliases.sh cd-core.aliases.sh cd-init.aliases.sh
-# cd-navigation.aliases.sh cd-shortcuts.aliases.sh cd-utils.aliases.sh
+# cd/cd-config.aliases.sh cd/cd-core.aliases.sh cd/cd-init.aliases.sh
+# cd/cd-navigation.aliases.sh cd/cd-shortcuts.aliases.sh cd/cd-utils.aliases.sh
 set -uo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -103,6 +103,18 @@ ls -lh" "$(in_cd "$sh" 'LS_COLOR_OPT= LS_GROUP_DIRS=
   assert_equals "/1/2/3/4 /1/2/3 /1/2 /1 " "$(in_cd "$sh" 'mkdir -p 1/2/3/4/5; top="$PWD"
     for up in .. ... .... .....; do cd "$top/1/2/3/4/5"; eval "$up"; printf "%s " "${PWD#$top}"; done')" "one level a dot"
   assert_equals "$SANDBOX" "$(in_cd "$sh" 'cd 1/2/3/4/5; eval "......"; echo "$PWD"')" "up to five"
+
+  # An alias to a directory is there only while the directory is.
+  test_start "directory_aliases_${sh}"
+  names="app cod dsk doc dotf dotd dwn hom mus pic vid etc var tmp usr"
+  defined='for n in '"$names"'; do ! alias "$n" >/dev/null 2>&1 || printf "%s " "$n"; done'
+  assert_equals "$names " "$(in_cd "$sh" 'unalias -a
+    mkdir -p ~/Applications ~/Code ~/Desktop ~/Documents ~/.dotfiles ~/Downloads ~/Music ~/Pictures ~/Videos
+    . "$1/cd-shortcuts.aliases.sh"; '"$defined")" "all of them with every directory there"
+  assert_equals "hom etc var tmp usr " "$(in_cd "$sh" "$defined")" "in a bare home only those that lead somewhere"
+  assert_equals "" "$(in_cd "$sh" 'unalias -a; APP_DIR=/no CODE_DIR=/no DESK_DIR=/no DOCS_DIR=/no DOTF_DIR=/no
+    DOWN_DIR=/no HOME_DIR=/no MUSIC_DIR=/no PICS_DIR=/no VIDS_DIR=/no
+    _cd_work_aliases; _cd_media_aliases; '"$defined")" "none without them"
 
   test_start "restore_last_dir_${sh}"
   assert_equals "$SANDBOX/c 1" "$(in_cd "$sh" 'echo "$PWD ${DOTFILES_INIT_DONE:-}"' RESTORE_LAST_DIR=true)" "a new shell starts in the last directory"
