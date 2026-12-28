@@ -428,12 +428,16 @@ def run_mutant(pool: Pool, m: Mutant, tests: list[str], timeout: int) -> None:
 # ---------------------------------------------------------------------------
 # CLI
 # ---------------------------------------------------------------------------
-def select_sample(mutants: list[Mutant], cap: int) -> list[Mutant]:
+def select_sample(mutants: list[Mutant], cap: int, turn: int = 0) -> list[Mutant]:
+    """CAP mutants in a fixed, mixed order, from where turn TURN - 1 stopped:
+    len(mutants) / CAP turns in a row, rounded up, look at every one."""
     if cap <= 0 or len(mutants) <= cap:
         return mutants
-    return sorted(
+    ordered = sorted(
         mutants, key=lambda m: hashlib.sha1(f"{m.path}:{m.line}".encode()).hexdigest()
-    )[:cap]
+    )
+    start = turn * cap % len(ordered)
+    return (ordered + ordered)[start : start + cap]
 
 
 def workers(value: str | None = None) -> int:
@@ -456,6 +460,9 @@ def parse_args(argv: list[str] | None) -> argparse.Namespace:
     )
     ap.add_argument(
         "--max-mutants", type=int, default=0, help="deterministic sample cap (0 = all)"
+    )
+    ap.add_argument(
+        "--turn", type=int, default=0, help="which sample: count up to see them all"
     )
     ap.add_argument("--jobs", type=workers, default="", help="default: MUTATION_WORKERS, else 4 in CI and 2 elsewhere")
     ap.add_argument("--timeout", type=int, default=180, help="seconds per test run")
@@ -543,7 +550,7 @@ def main(argv: list[str] | None = None) -> int:
         for loc in report.ignored_without_reason:
             print(f"error: {loc}: '# mutation: ignore' needs a reason", file=sys.stderr)
         return 2
-    mutants = select_sample(mutants, args.max_mutants)
+    mutants = select_sample(mutants, args.max_mutants, args.turn)
 
     if args.list_mutants:
         for m in mutants:

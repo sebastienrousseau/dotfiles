@@ -245,6 +245,11 @@ assert_equals "scripts/other.sh:4 scripts/other.sh:5" \
   "$(python3 "$ENGINE" --root "$d" --full --list-mutants scripts/other.sh scripts/notes.txt | cut -f1 | paste -sd' ' -)" "only the named files"
 assert_equals "" "$(python3 "$ENGINE" --root "$d" --base HEAD~1 --list-mutants scripts/check.sh)" "a named file with no change has none"
 assert_equals "1" "$(python3 "$ENGINE" --root "$d" --full --list-mutants --max-mutants 1 | wc -l | tr -d ' ')" "the sample cap holds"
+turns() { for t in "$@"; do python3 "$ENGINE" --root "$d" --full --list-mutants --max-mutants 2 --turn "$t"; done; }
+assert_equals "$(turns 0)" "$(turns 0)" "a turn is the same sample each time"
+all="$(python3 "$ENGINE" --root "$d" --full --list-mutants | sort)"
+count="$(wc -l <<<"$all")"
+assert_equals "$all" "$(turns $(seq 7 $((7 + (count + 1) / 2 - 1))) | sort -u)" "and the turns that follow each other see every mutant"
 
 test_start "mutation_without_mutants_passes"
 printf '{"stale": true}' >"$d/report.json"

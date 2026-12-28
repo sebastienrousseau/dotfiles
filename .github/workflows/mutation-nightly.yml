@@ -7,6 +7,8 @@ name: Mutation (nightly)
 # line that cannot be killed is opted out in place with
 # `# mutation: ignore <reason>`.
 #
+# Each night takes the next 120 mutants, so a week looks at every line.
+#
 # The second job scores each plugin on its own, floor 80%: a sample across
 # all of them would hide one that has no tests worth the name.
 
@@ -16,7 +18,7 @@ on:
   workflow_dispatch:
     inputs:
       max_mutants:
-        description: Deterministic sample size (0 = every eligible line)
+        description: Sample size (0 = every eligible line)
         default: '120'
 
 permissions:
@@ -58,11 +60,12 @@ jobs:
         run: |
           set -euo pipefail
           chmod +x tests/framework/*.sh
+          turn=$(($(date -u +%s) / 86400))
           mapfile -t core < <(grep -vE '^\s*(#|$)' tools/ci/mutation-core.txt)
           python3 tools/ci/mutation-test.py \
             --full \
             --min-score 90 \
-            --max-mutants "$MAX_MUTANTS" \
+            --max-mutants "$MAX_MUTANTS" --turn "$turn" \
             --timeout 240 \
             --github \
             --json mutation-core.json \
@@ -134,11 +137,12 @@ jobs:
         run: |
           set -euo pipefail
           chmod +x tests/framework/*.sh
+          turn=$(($(date -u +%s) / 86400))
           mapfile -t files < <(git ls-files "plugins/$PLUGIN/*.sh")
           python3 tools/ci/mutation-test.py \
             --full \
             --min-score 80 \
-            --max-mutants 40 \
+            --max-mutants 40 --turn "$turn" \
             --timeout 240 \
             --github \
             --json mutation-plugin.json \
