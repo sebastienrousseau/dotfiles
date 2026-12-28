@@ -235,7 +235,7 @@ SECONDS=0 _PROVISION_DEADLINE=\${READY:-100} _PROVISION_SUDO=0
 _provision_ask_password "$WORK/ask"
 echo "deadline \$((_PROVISION_DEADLINE >= 102 ? 102 : _PROVISION_DEADLINE)) sudo \$_PROVISION_SUDO"
 EOF
-cat >"$WORK/pty.py" <<'EOF'
+cat >"$WORK/in-terminal.py" <<'EOF'
 import os, sys
 sys.path = [p for p in sys.path if p != os.path.dirname(os.path.abspath(__file__))]
 import pty
@@ -249,7 +249,7 @@ asked() {
   local run=(/usr/bin/env bash "$WORK/ask.sh")
   : >"$WORK/sudo.calls"
   printf 'run_onchange_10-%s-packages.sh\n' "$4" >"$WORK/ask/plan"
-  [[ "${5:-tty}" != tty ]] || run=(python3 "$WORK/pty.py" "${run[@]}")
+  [[ "${5:-tty}" != tty ]] || run=(python3 "$WORK/in-terminal.py" "${run[@]}")
   FAKE_OS="$1" FAKE_ID="$2" SUDO_ASKS="$3" PATH="$STUBS:$NO_BREW" "${run[@]}" 2>&1 </dev/null | tr -d '\r' | tail -n 1
 }
 
