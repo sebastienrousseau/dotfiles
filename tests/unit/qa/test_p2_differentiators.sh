@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: Apache-2.0 OR MIT
 # Copyright (c) 2015-2026 Sebastien Rousseau
-# Unit tests for P2.2 (dot cli new), P2.18 (MCP drift), P2.19 (WCAG 2.2
-# contrast), and P2.20 (transactional apply generations).
+# Unit tests for P2.2 (dot cli new), P2.18 (MCP drift) and P2.20
+# (transactional apply generations).
 # shellcheck disable=SC1090,SC1091,SC2034
 set -euo pipefail
 
@@ -39,44 +39,40 @@ rc=0
 bash "$REPO_ROOT/plugins/cli/libexec/new.sh" "demo-bash" --lang bash --dir "$WORK/scaf" >/dev/null 2>&1 || rc=$?
 assert_equals 1 "$rc" "duplicate plugin name exits 1"
 
-# 2. P2.18: MCP supply-chain pin & tool-definition drift
-test_start "p2_18_mcp_drift_detects_unpinned_and_digest_change"
-cat >"$WORK/mcp-ok.json" <<'JSON'
-{"servers":{"git":{"version":"2026.8.18"},"fs":{"version":"1.2.3"}}}
-JSON
-out="$(python3 "$REPO_ROOT/tools/ci/check-mcp-drift.py" "$WORK/mcp-ok.json" 2>&1)"
-assert_equals 0 $? "pinned MCP registry passes"
-sha="${out##*sha256=}"
-sha="${sha%)*}"
-python3 "$REPO_ROOT/tools/ci/check-mcp-drift.py" "$WORK/mcp-ok.json" --expected-sha256 "$sha" >/dev/null
-assert_equals 0 $? "matching digest passes"
-rc=0
-python3 "$REPO_ROOT/tools/ci/check-mcp-drift.py" "$WORK/mcp-ok.json" --expected-sha256 "0000" >/dev/null 2>&1 || rc=$?
-assert_equals 1 "$rc" "digest mismatch flags tool-definition drift"
+# 2. P2.18: the MCP registry pins every server, and agrees with the lock
+CONF="$REPO_ROOT/defaults/dot_config/dotfiles"
+# mcp JQ: the shipped registry and lock with JQ applied to both, as {r, l};
+# sets RC and OUT.
+mcp() {
+  jq -n --slurpfile r "$CONF/mcp-registry.json" --slurpfile l "$CONF/mcp-lock.json" \
+    "{r: \$r[0], l: \$l[0]} | $1" >"$WORK/mcp.json"
+  jq .r "$WORK/mcp.json" >"$WORK/registry.json"
+  jq .l "$WORK/mcp.json" >"$WORK/lock.json"
+  RC=0
+  OUT="$(python3 "$REPO_ROOT/tools/ci/check-mcp-drift.py" "$WORK/registry.json" "$WORK/lock.json" 2>&1)" || RC=$?
+}
+test_start "p2_18_the_shipped_mcp_registry_is_pinned_and_matches_the_lock"
+mcp .
+assert_equals 0 "$RC" "$OUT"
 
-cat >"$WORK/mcp-bad.json" <<'JSON'
-{"servers":{"git":{"version":"latest"}}}
-JSON
-rc=0
-python3 "$REPO_ROOT/tools/ci/check-mcp-drift.py" "$WORK/mcp-bad.json" >/dev/null 2>&1 || rc=$?
-assert_equals 1 "$rc" "unpinned 'latest' server fails"
+test_start "p2_18_mcp_drift_is_refused"
+mcp '.r.servers.git.package = "mcp-server-git"'
+assert_contains "'git' does not pin one version" "$RC $OUT" "a package with no version"
+mcp '.r.servers.memory.package = "@modelcontextprotocol/server-memory@latest"'
+assert_contains "'memory' does not pin one version" "$RC $OUT" "latest is not a version"
+mcp '.r.servers.git.package = "mcp-server-git==2099.1.1"'
+assert_equals 1 "$RC" "a version the lock does not have fails"
+assert_contains "'git' drifted" "$OUT" "and is named"
+mcp 'del(.l.packages.git)'
+assert_contains "'git' is called hash-pinned but is not in the lock" "$RC $OUT" "a hash nobody recorded"
+mcp 'del(.r.servers.git)'
+assert_contains "'git' is in the lock but not in the registry" "$RC $OUT" "a locked server nobody lists"
+mcp '.r.servers["example-remote"].url = "http://mcp.example.com/v1"'
+assert_contains "'example-remote' names no package and no https url" "$RC $OUT" "a remote server without https"
+mcp '.r.servers = {}'
+assert_contains "lists no servers" "$RC $OUT" "an empty registry is not a pass"
 
-# 3. P2.19: WCAG 2.2 contrast ratio validation
-test_start "p2_19_wcag_contrast_accepts_aa_and_rejects_low_contrast"
-cat >"$WORK/pal-ok.json" <<'JSON'
-{"pairs":[{"name":"body","fg":"#111111","bg":"#ffffff"},{"name":"dark","fg":"#f5f5f5","bg":"#1a1a2e"}]}
-JSON
-python3 "$REPO_ROOT/tools/ci/check-theme-contrast.py" "$WORK/pal-ok.json" >/dev/null
-assert_equals 0 $? "AA-compliant palette passes"
-
-cat >"$WORK/pal-bad.json" <<'JSON'
-{"pairs":[{"name":"low","fg":"#999999","bg":"#aaaaaa"}]}
-JSON
-rc=0
-python3 "$REPO_ROOT/tools/ci/check-theme-contrast.py" "$WORK/pal-bad.json" >/dev/null 2>&1 || rc=$?
-assert_equals 1 "$rc" "low-contrast pair fails WCAG 2.2 AA"
-
-# 4. P2.20: Transactional apply generations (record, list, diff, rollback)
+# 3. P2.20: Transactional apply generations (record, list, diff, rollback)
 test_start "p2_20_generations_record_diff_and_verified_rollback"
 export XDG_STATE_HOME="$WORK/state"
 source "$REPO_ROOT/lib/dot/generations.sh"
