@@ -176,6 +176,25 @@ def headings(body: str) -> list[tuple[str, str]]:
     return out
 
 
+def sub_links(body: str, repl) -> str:
+    """BODY with REPL applied to its links, except in code blocks.
+
+    A link's text may wrap, so a paragraph is rewritten as a whole.
+    """
+    out, paragraph, fenced = [], [], False
+    for line in [*body.splitlines(), ""]:
+        fence = FENCE.match(line.strip())
+        if not (fenced or fence) and line.strip():
+            paragraph.append(line)
+            continue
+        if paragraph:
+            out.append(MD_LINK.sub(repl, "\n".join(paragraph)))
+            paragraph = []
+        fenced = fenced != bool(fence)
+        out.append(line)
+    return "\n".join(out[:-1]) + "\n"
+
+
 def rewrite_links(
     page: Page,
     pages: dict[PurePosixPath, Page],
@@ -211,19 +230,7 @@ def rewrite_links(
             url += "#" + frag
         return f"[{label}]({url}{title})"
 
-    # A link's text may wrap, so a paragraph is rewritten as a whole.
-    out, paragraph, fenced = [], [], False
-    for line in [*page.body.splitlines(), ""]:
-        fence = FENCE.match(line.strip())
-        if not (fenced or fence) and line.strip():
-            paragraph.append(line)
-            continue
-        if paragraph:
-            out.append(MD_LINK.sub(repl, "\n".join(paragraph)))
-            paragraph = []
-        fenced = fenced != bool(fence)
-        out.append(line)
-    return "\n".join(out[:-1]) + "\n"
+    return sub_links(page.body, repl)
 
 
 # ── HTML fragments carried in front matter ───────────────────────────────
