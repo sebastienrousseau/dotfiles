@@ -15,7 +15,8 @@
 # and the plymouth stub restores it. The subshell runs on the left of
 # `||`, where errexit is suspended, so the arms after the refused writes
 # still execute and are asserted. A probe checks the fd-limit guarantee
-# first. Root-only cases are skipped when not root.
+# first. Without root, the root-only cases run in a user namespace where
+# the host allows one.
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="${REPO_ROOT:-$(cd "$SCRIPT_DIR/../../.." && pwd)}"
@@ -87,6 +88,18 @@ if [[ $EUID -ne 0 ]]; then
   assert_contains "Please run with sudo" "$out" "asks for sudo"
   assert_contains "rc=1" "$out" "exits 1"
   assert_equals "" "$(cat "$LOG")" "nothing touched"
+
+  # The root-only cases, as root of a user namespace: the script sees
+  # EUID 0, and the system directories stay as closed as they are to this
+  # user.
+  test_start "root_cases_in_a_user_namespace"
+  if [[ "$(unshare -Ur "$BASH" -c 'echo $EUID' 2>/dev/null)" == 0 ]]; then
+    out="$(IN_USER_NS=1 unshare -Ur "$BASH" "$SCRIPT_DIR/${BASH_SOURCE[0]##*/}" 2>&1)"
+    assert_equals "0" "$?" "every root-only case passes: $(printf '%s\n' "$out" | grep -F '✗')"
+    assert_contains "apply_with" "$out" "and they did run"
+  else
+    printf '  · skipped: no unprivileged user namespaces here\n'
+  fi
 else
   test_start "apply_without_plymouth"
   : >"$LOG"
@@ -120,7 +133,7 @@ fi
 # reached by dropping to nobody with setpriv (Linux). The coverage
 # trace descriptor is exported so the unprivileged child can still
 # write its xtrace records to the already-open file.
-if [[ $EUID -eq 0 ]]; then
+if [[ $EUID -eq 0 && -z "${IN_USER_NS:-}" ]]; then
   test_start "apply_refused_for_non_root"
   if command -v setpriv >/dev/null 2>&1 && id nobody >/dev/null 2>&1; then
     chmod 755 "$SANDBOX"
@@ -135,3 +148,4 @@ if [[ $EUID -eq 0 ]]; then
 fi
 
 echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"
+[[ "$TESTS_FAILED" -eq 0 ]]
