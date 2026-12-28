@@ -80,7 +80,8 @@ assert_contains "Unresolved merge markers found in staged files:" "$OUT" "says w
 assert_contains "      notes.txt" "$OUT" "and where"
 
 test_start "one_result_per_line"
-plain="$(sed $'s/\x1b\\[[0-9;]*m//g' <<<"$OUT")"
+esc="$(printf '\033')"
+plain="$(sed "s/$esc\[[0-9;]*m//g" <<<"$OUT")"
 assert_equals "0" "$(grep -cF '\n' <<<"$plain")" "no line shows a backslash and an n"
 assert_equals "1" "$(grep -cE 'hardcoded paths\.\.\. PASSED$' <<<"$plain")" "a result ends its line"
 
