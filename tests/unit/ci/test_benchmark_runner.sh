@@ -71,4 +71,33 @@ out="$(
 assert_equals 0 $? "memory benchmark succeeds with real functions"
 assert_contains "Memory usage" "$out" "prints memory usage result"
 
+# A stub shell: its first start takes FIRST seconds, as one that builds its
+# caches does, and later ones REST.
+bench_shell() {
+  rm -rf "$WORK/shell"
+  mkdir -p "$WORK/shell"
+  printf '#!/bin/sh\n[ -e "%s" ] && exec sleep %s\n: >"%s"\nexec sleep %s\n' \
+    "$WORK/shell/started" "$2" "$WORK/shell/started" "$1" >"$WORK/shell/stubsh"
+  chmod +x "$WORK/shell/stubsh"
+  PATH="$WORK/shell:$PATH" bash -c "
+    source '$FUNCS'
+    store_result() { :; }
+    benchmark_single_shell stubsh stubsh 300
+    echo \"failures=\$BENCH_FAILURES\"
+  " 2>&1
+}
+
+test_start "benchmark_leaves_out_the_first_start"
+rc=0
+out="$(bench_shell 3 0)" || rc=$?
+assert_equals 0 "$rc" "the benchmark runs"
+assert_contains "PASS" "$out" "a shell that is only slow the first time passes"
+
+test_start "benchmark_fails_a_slow_shell_and_carries_on"
+rc=0
+out="$(bench_shell 0.5 0.5)" || rc=$?
+assert_equals 0 "$rc" "a failure does not stop the remaining benchmarks"
+assert_contains "exceeds 300ms" "$out" "a shell that is always slow fails"
+assert_contains "failures=1" "$out" "and is counted"
+
 print_summary
