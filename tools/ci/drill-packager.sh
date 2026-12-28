@@ -56,8 +56,11 @@ systems() { blocks | awk '$0 != "all" && !/^skip/ && !seen[$0]++'; }
 
 # copy_source <folder>: the files of this repository, without its history.
 copy_source() {
+  local file
   if git -C "$ROOT" rev-parse --git-dir >/dev/null 2>&1; then
-    git -C "$ROOT" ls-files -z | (cd "$ROOT" && tar --null -T - -cf -) | tar -xf - -C "$1"
+    git -C "$ROOT" ls-files -z | (cd "$ROOT" && while IFS= read -r -d '' file; do
+      [[ ! -e "$file" && ! -L "$file" ]] || printf '%s\0' "$file"
+    done | tar --null -T - -cf -) | tar -xf - -C "$1"
   else
     (cd "$ROOT" && tar --exclude=./.git -cf - .) | tar -xf - -C "$1"
   fi

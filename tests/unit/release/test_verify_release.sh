@@ -106,7 +106,7 @@ release() {
 verify() {
   RC=0
   OUT="$(PATH="$WORK/bin:$PATH" bash "$REPO_ROOT/tools/release/verify-release.sh" "$@" 2>&1)" || RC=$?
-  FAILS="$(sed -n 's/^FAIL  //p' <<<"$OUT")"
+  FAILS="$(printf '%s\n' "$OUT" | sed -n 's/^FAIL  //p')"
 }
 
 test_start "a_good_release_verifies"

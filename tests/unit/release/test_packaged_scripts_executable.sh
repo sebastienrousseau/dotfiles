@@ -3,7 +3,8 @@
 # Copyright (c) 2015-2026 Sebastien Rousseau
 # shellcheck disable=SC1090,SC1091
 # rpmlint refuses the .rpm when a packaged script that starts with #! cannot be
-# run. pkg/rpm/dot.rpmlintrc excepts the two folders that are only sourced.
+# run. pkg/rpm/dot.rpmlintrc excepts the two folders that are only sourced and
+# the templates `dot cli new` makes a plugin from.
 set -uo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -14,7 +15,8 @@ source "$SCRIPT_DIR/../../framework/assertions.sh"
 # start with #! and have no executable bit.
 not_executable() {
   local file start
-  find "$1/plugins" "$1/scripts" "$1/bin" -type f ! -perm -u+x ! -path '*/scripts/tuning/*' 2>/dev/null |
+  find "$1/plugins" "$1/scripts" "$1/bin" -type f ! -perm -u+x ! -path '*/scripts/tuning/*' \
+    ! -path '*/plugins/cli/templates/*.tmpl' 2>/dev/null |
     while IFS= read -r file; do
       IFS= read -r -n 2 start <"$file" || true
       [[ "$start" != '#!' ]] || printf '%s\n' "${file#"$1"/}"
@@ -27,9 +29,9 @@ assert_equals "" "$(not_executable "$REPO_ROOT")" "every script with a #! line i
 test_start "a_script_that_cannot_be_run_is_named"
 WORK="$(mktemp -d "${TMPDIR:-/tmp}/packaged-scripts.XXXXXX")"
 trap 'rm -rf "${WORK:?}"' EXIT
-mkdir -p "$WORK/plugins/new" "$WORK/scripts/tuning"
-printf '#!/bin/sh\n' | tee "$WORK/plugins/new/a.sh" "$WORK/scripts/tuning/b.sh" >/dev/null
+mkdir -p "$WORK/plugins/new" "$WORK/plugins/cli/templates" "$WORK/scripts/tuning"
+printf '#!/bin/sh\n' | tee "$WORK/plugins/new/a.sh" "$WORK/scripts/tuning/b.sh" "$WORK/plugins/cli/templates/entry.tmpl" >/dev/null
 printf 'text\n' >"$WORK/plugins/new/notes.txt"
-assert_equals "plugins/new/a.sh" "$(not_executable "$WORK")" "not the sourced one, nor a text file"
+assert_equals "plugins/new/a.sh" "$(not_executable "$WORK")" "not the sourced one, a template or a text file"
 
 echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"
