@@ -37,6 +37,12 @@ build "$WORK/no-such-ssg"
 assert_equals "127" "$B_RC" "with no arguments the usage checks pass and the missing ssg stops it"
 assert_contains "build-site: ssg not found" "$B_ERR" "the missing ssg is named"
 
+test_start "build_site_help"
+B_RC=0
+out="$(bash "$BUILD" --help 2>&1)" || B_RC=$?
+assert_equals "0" "$B_RC" "--help exits 0"
+assert_contains "Usage: tools/docs/build-site.sh [--out DIR]" "$out" "with the usage"
+
 test_start "build_site_out_with_directory_reaches_ssg_check"
 build "$WORK/no-such-ssg" --out "$WORK/out"
 assert_equals "127" "$B_RC" "--out DIR is accepted"
