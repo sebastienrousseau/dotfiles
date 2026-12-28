@@ -158,7 +158,8 @@ verifier can check any of them independently:
   We do not re-tag older releases (would break consumer pins). The
   OSSF Scorecard score climbs naturally as new releases land.
 - **Rehearsal**: run `release-package-dot.yml` by hand with
-  `dry_run` left at its default (`true`). It builds, checksums,
+  `dry_run` left at its default (`true`), on the branch to try, with the next
+  release tag as `release_tag`: the tag need not exist. It builds, checksums,
   signs and verifies the artefacts, skips attestation and upload, and
   keeps the results as a workflow artifact. A `-rc` tag is not a
   rehearsal path: `release-install-smoke.yml` accepts only `vX.Y.Z`
