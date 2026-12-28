@@ -160,6 +160,8 @@ has_command() {
 ## in paths or eval contexts. Exit: 0 if valid, calls die() if invalid.
 validate_name() {
   local name="$1" label="${2:-name}"
+  # In another locale the ranges take in letters such as é.
+  local LC_ALL=C
   if [[ ! "$name" =~ ^[a-zA-Z0-9._-]+$ ]]; then
     die "Invalid $label: $name (only alphanumeric, dash, underscore, dot allowed)"
   fi

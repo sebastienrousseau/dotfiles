@@ -5,6 +5,7 @@
 
 from __future__ import annotations
 
+import itertools
 import pathlib
 import re
 import sys
@@ -63,6 +64,10 @@ def check_changelog(path: pathlib.Path) -> list[str]:
     errors.extend(heading_errors)
     if not versions:
         errors.append("no versioned release headings found")
+    order = [tuple(map(int, ver.split("."))) for ver in versions]
+    for newer, older in itertools.pairwise(order):
+        if newer < older:
+            errors.append(f"[{'.'.join(map(str, older))}] is below an older release")
     links = {m.group(1) for line in lines if (m := LINK_RE.match(line))}
     for ver in versions:
         if ver not in links:
