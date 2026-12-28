@@ -49,10 +49,9 @@ This directory contains security documentation for the dotfiles project.
 
 | Document | Description |
 |----------|-------------|
-| [COMPLIANCE.md](COMPLIANCE.md) | SOC 2, ISO 27001, GDPR, HIPAA mapping |
+| [COMPLIANCE.md](COMPLIANCE.md) | What is claimed about each standard, and the evidence |
 | [AI_ACT_COMPLIANCE.md](AI_ACT_COMPLIANCE.md) | EU AI Act risk classification and exemption analysis |
 | [FMEA.md](FMEA.md) | Failure mode and effects analysis |
-| [VERIFICATION_VALIDATION.md](VERIFICATION_VALIDATION.md) | Verification and validation report |
 | [SOUP_REGISTER.md](SOUP_REGISTER.md) | Software of unknown pedigree register |
 | [SECURITY_CHECKLIST.md](SECURITY_CHECKLIST.md) | Pre-release security verification |
 

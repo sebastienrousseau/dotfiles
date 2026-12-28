@@ -176,9 +176,9 @@ under residual risks in the threat model.
   `branch-drift-guard.yml`, with the jobs proven local-only in
   egress-block mode and an explicit endpoint list
   ([`docs/security/CI_EGRESS_ALLOWLIST.md`](security/CI_EGRESS_ALLOWLIST.md)).
-- **Releases carry provenance:** SLSA L3 build attestation on the
-  `dot` archive (`gh attestation verify`), an SPDX SBOM signed with
-  Cosign keyless (Fulcio + Rekor), and one signed `ALL_SHA256SUMS`
+- **Releases carry provenance:** SLSA build provenance (Level 2) on
+  every installable file (`gh attestation verify`), Level 3 for the SBOM,
+  which is signed with Cosign keyless (Fulcio + Rekor), and one signed `ALL_SHA256SUMS`
   manifest covering every asset; the verification recipe is
   [`docs/security/VERIFY_RELEASE.md`](security/VERIFY_RELEASE.md).
 - **Signed everything:** SSH ed25519 commit signatures enforced on

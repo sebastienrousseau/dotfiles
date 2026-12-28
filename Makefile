@@ -125,6 +125,7 @@ check-drift: ## Fail if any generated artefact is stale (what doc-drift.yml runs
 	python3 ./tools/docs/gen_ecosystem.py --check
 	python3 ./tools/docs/gen_ci_gates.py --check
 	python3 ./tools/ci/check-implementation-plan.py
+	python3 ./tools/ci/check-claims.py
 	bash ./scripts/verify-release-versions
 	bash ./scripts/release-preflight --development
 

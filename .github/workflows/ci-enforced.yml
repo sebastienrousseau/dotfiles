@@ -253,6 +253,10 @@ jobs:
       # A benchmark that goes on after a crash reports it as a fast run.
       - name: Benchmarks do not hide failures
         run: python3 tools/ci/check-bench-validity.py
+      # Every standard a page names has evidence that still exists
+      # (docs/security/claims.toml).
+      - name: Claims have their evidence
+        run: python3 tools/ci/check-claims.py
 
   # chezmoi run_* scripts install with the user's privileges on every apply,
   # so each install must be pinned: no @latest, cargo install --locked, no

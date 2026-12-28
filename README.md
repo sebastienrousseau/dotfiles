@@ -137,7 +137,7 @@ command that produced it, is in [`docs/ASSURANCE.md`](docs/ASSURANCE.md).
 
 | Area | Capability | Status |
 | :--- | :--- | :--- |
-| Wallpaper-driven themes | K-Means clustering in CIELAB extracts terminal palettes from any wallpaper; WCAG AAA enforced; Apple-compatible dynamic HEIC dark/light; 296 generated themes; `dot theme rebuild` | Stable |
+| Wallpaper-driven themes | K-Means clustering in CIELAB extracts terminal palettes from any wallpaper; [WCAG AAA](docs/security/COMPLIANCE.md) contrast enforced; Apple-compatible dynamic HEIC dark/light; 296 generated themes; `dot theme rebuild` | Stable |
 | AI and MCP native | Agent profiles (`dot agent mode`), MCP policy and registry audit (`dot mcp`), agent card, checkpoints and conformance (`dot agent`), AI commit messages (`dot config save`), the `dot ai` cockpit and local gateway | Stable |
 | Cryptographic attestation | Signed commits and tags, machine-readable workstation evidence (`dot attest`), policy-bundle releases, the signing check in `dot doctor`, `dot secret check` | Stable |
 | Fleet management | Multi-node status, drift, events, namespaces and RBAC enforcement mode (`dot fleet`); `dot fleet apply` over SSH; `dot fleet push` to bring up a remote host | Stable |
@@ -148,7 +148,7 @@ command that produced it, is in [`docs/ASSURANCE.md`](docs/ASSURANCE.md).
 | Encrypted secrets | age and SOPS at rest; macOS Keychain, `pass`, or age-encrypted store selected by policy; `dot secret`, `dot secret check`, `dot secret key new`, `dot secret cert` | Stable |
 | Portable runtimes | mise for managed toolchains with a cross-platform `mise.lock`; Nix flake for strict reproducibility; `dot tool`, `dot system update` | Stable |
 | Schema-validated config | `.chezmoidata.toml` checked against a JSON Schema in CI; `dot tool export` writes a v1-schema environment manifest; the registry index has its own schema | Stable |
-| Supply chain | SHA-pinned actions, Harden Runner, SLSA L3 provenance, Cosign keyless signing, SPDX SBOM, OpenSSF Scorecard and Best Practices, gitleaks + detect-secrets + TruffleHog, dependency review, CodeQL, Checkov | Stable |
+| Supply chain | SHA-pinned actions, Harden Runner, SLSA build provenance, Cosign keyless signing, SPDX SBOM, OpenSSF Scorecard and Best Practices ([evidence for each](docs/security/COMPLIANCE.md)), gitleaks + detect-secrets + TruffleHog, dependency review, CodeQL, Checkov | Stable |
 
 ---
 

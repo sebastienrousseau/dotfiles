@@ -32,7 +32,7 @@ This plan defines the detection, triage, containment, eradication, recovery, and
 
 ## Severity Classification Matrix
 
-Severity levels and response times align with the Vulnerability Response SLA defined in [COMPLIANCE.md](COMPLIANCE.md).
+Severity levels and response times align with the response times in the [security policy](../../SECURITY.md#response-sla).
 
 | Severity | Definition | Examples | Initial Response | Resolution Target |
 |----------|------------|----------|------------------|-------------------|
@@ -583,7 +583,7 @@ Conduct a review within 5 business days of resolution. Copy the template below i
 ## References
 
 - [NIST SP 800-61 Rev. 2 — Computer Security Incident Handling Guide](https://csrc.nist.gov/pubs/sp/800/61/r2/final)
-- [COMPLIANCE.md — Vulnerability Response SLA](COMPLIANCE.md)
+- [Response SLA](../../SECURITY.md#response-sla)
 - [THREAT_MODEL.md — Attack Surfaces and Mitigations](THREAT_MODEL.md)
 - [SECURITY.md — Security Controls and Hardening](SECURITY.md)
 - [SLSA Framework](https://slsa.dev/)

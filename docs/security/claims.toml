@@ -1,0 +1,114 @@
+# SPDX-License-Identifier: Apache-2.0 OR MIT
+# Copyright (c) 2015-2026 Sebastien Rousseau
+#
+# Every standard this project names in public, what it may say about it, and
+# what proves it. tools/ci/check-claims.py (Merge Gate) fails when a page
+# names a standard that is not here, says more than `status` allows, or when
+# the evidence is gone.
+#
+#   names      regex: the words that name the standard
+#   status     met      the evidence below shows it
+#              aligned  used as a guide; "not certified" must stand beside it
+#              external somebody else's published score or badge
+#              none     no claim: a page may name it only to say so
+#   says       what may be said, in one sentence
+#   overstates regexes no page may match, unless `except` matches the line too
+#   evidence   { file, has }: the file exists and holds these words
+#   job        { workflow, name }: the job that fails when it stops being true
+
+[[claim]]
+names = "SLSA"
+status = "met"
+says = "Every installable file has SLSA build provenance (Level 2). The SBOM's provenance is Level 3."
+overstates = ["(?i)SLSA[ -](v1 )?(Build )?(L|Level )[34]"]
+except = "(?i)level 3 for the SBOM|SBOM's provenance is level 3"
+evidence = [
+  { file = ".github/workflows/release-package-dot.yml", has = "actions/attest-build-provenance@" },
+  { file = ".github/workflows/security-release.yml", has = "generator_generic_slsa3.yml@" },
+  { file = "tools/release/verify-release.sh", has = "gh attestation verify" },
+]
+job = { workflow = "release-attestation-check.yml", name = "Verify the latest release" }
+
+[[claim]]
+names = "SPDX (SBOM|2\\.)|CycloneDX|\\bSBOM"
+status = "met"
+says = "Each release has an SPDX and a CycloneDX list of its components; a malformed one stops the release."
+evidence = [
+  { file = "tools/release/check-sbom.py", has = "SPDX" },
+  { file = "tests/unit/release/test_check_sbom.sh", has = "check-sbom.py" },
+]
+job = { workflow = "security-release.yml", name = "Release / SBOM" }
+
+[[claim]]
+names = "Sigstore|sigstore|Cosign|cosign"
+status = "met"
+says = "Release files are signed without a stored key, by the workflow that made them."
+evidence = [{ file = "tools/release/verify-release.sh", has = "cosign verify-blob" }]
+job = { workflow = "release-attestation-check.yml", name = "Verify the latest release" }
+
+[[claim]]
+names = "OpenSSF Scorecard|Scorecard"
+status = "external"
+says = "The published score, and the ceiling one maintainer can reach."
+overstates = ["(?i)scorecard[^|.]{0,20}\\b10 ?/ ?10"]
+evidence = [
+  { file = "docs/security/SCORECARD.md", has = "scorecard.dev" },
+  { file = "SECURITY.md", has = "OpenSSF Scorecard ceiling" },
+]
+job = { workflow = "scorecard.yml", name = "Scorecard / Regression Tracker" }
+
+[[claim]]
+names = "Best Practices"
+status = "external"
+says = "The passing badge, project 12840 on bestpractices.dev."
+overstates = ["(?i)best practices[^|.]{0,20}\\b(silver|gold)\\b"]
+evidence = [{ file = "README.md", has = "bestpractices.dev/projects/12840" }]
+
+[[claim]]
+names = "WCAG"
+status = "met"
+says = "Terminal themes keep AAA contrast. The documentation site is built with ssg's WCAG 2.2 AA checks, and a finding fails the build. No person has audited it."
+evidence = [
+  { file = "tools/docs/ssg-build.py", has = "a11y" },
+  { file = "scripts/theme/audit-palettes.py", has = "contrast" },
+]
+job = { workflow = "pages.yml", name = "Build site (ssg + Lucid)" }
+
+[[claim]]
+names = "ISO/IEC 29147|ISO/IEC 30111"
+status = "aligned"
+says = "The disclosure policy and the handling of reports follow their structure; not certified."
+evidence = [
+  { file = "SECURITY.md", has = "Response SLA" },
+  { file = "docs/security/DISCLOSURE.md", has = "Encrypt your report" },
+  { file = "docs/security/INCIDENT_RESPONSE.md", has = "Severity" },
+]
+
+[[claim]]
+names = "ISO( |/IEC )?27001|SOC 2"
+status = "aligned"
+says = "The project's controls are listed against theirs as a guide; not certified and not audited."
+evidence = [{ file = "docs/security/COMPLIANCE.md", has = "not certified" }]
+
+[[claim]]
+names = "GDPR"
+status = "aligned"
+says = "The project collects no personal data."
+evidence = [{ file = "PRIVACY.md", has = "telemetry" }]
+
+[[claim]]
+names = "Cyber Resilience Act|\\bCRA\\b"
+status = "aligned"
+says = "The maintainer's own reading of its scope; not legal advice."
+evidence = [{ file = "SECURITY.md", has = "Regulatory status" }]
+
+[[claim]]
+names = "EU AI Act|AI Act"
+status = "aligned"
+says = "The maintainer's own reading of its scope; not legal advice."
+evidence = [{ file = "docs/security/AI_ACT_COMPLIANCE.md", has = "Article" }]
+
+[[claim]]
+names = "OpenChain|ISO/IEC (5230|18974)|HIPAA|PCI[ -]DSS|FIPS|ISO 13485"
+status = "none"
+says = "Nothing."
