@@ -32,7 +32,7 @@ printf '# Introduction\n\nStart with [trust](01-concepts/02-trust.md).\n\n## Why
   >"$MANUAL/00-introduction.md"
 printf '# Trust\n\n## Signed releases\n\nEvery release.\n\n### Keys\n\nOne key. See [the start](../01-concepts/02-trust.md#keys).\n' \
   >"$MANUAL/01-concepts/02-trust.md"
-printf '# First install\n\n## A clean machine\n\nRun it.\n' >"$MANUAL/02-tutorials/01-first.md"
+printf -- '---\nrender_with_liquid: false\n---\n\n# First `install` & <run>\n\n## A clean machine\n\nRun it.\n' >"$MANUAL/02-tutorials/01-first.md"
 printf '# Command Index\n\nwritten by its own generator\n' >"$MANUAL/command-index.md"
 for page in 03-reference/01-cli 04-cookbook/01-recipes 05-appendices/A-licence; do
   echo "# Page $page" >"$MANUAL/$page.md"
@@ -115,7 +115,7 @@ test_start "the_single_page_has_every_chapter_in_order"
 page="$(cat "$OUT/dotfiles.html")"
 assert_equals "# Introduction
 # Trust
-# First install
+# First \`install\` & <run>
 # Big
 # Page 03-reference/01-cli
 # Page 04-cookbook/01-recipes
@@ -125,6 +125,23 @@ assert_contains 'version: 9.8.7' "$page" "with the version"
 assert_contains 'Skip to main content' "$page" "and a link past the navigation"
 assert_contains '<main id="main" role="main">' "$page" "to the text"
 assert_file_not_exists "$OUT/dotfiles.html.bak" "no backup is left"
+
+test_start "the_contents_names_each_chapter"
+index="$(cat "$OUT/html/index.html")"
+assert_contains '<a href="01-concepts/02-trust.html">Trust</a>' "$index" "by its first heading"
+assert_contains '<a href="02-tutorials/01-first.html">First <code>install</code> &amp; &lt;run></a>' "$index" "also after front matter, as HTML"
+
+test_start "the_licence_is_the_one_the_repository_has"
+for f in index.html html/index.html; do
+  page="$(cat "$OUT/$f")"
+  # Each licence file linked must be in the repository.
+  links="$(grep -o 'blob/main/LICENSE[A-Z-]*' "$OUT/$f" | sort -u | sed 's|blob/main/||')"
+  assert_equals "LICENSE-APACHE LICENSE-MIT" "$(echo $links)" "$f links to both licences"
+  for l in $links; do assert_file_exists "$REPO_ROOT/$l" "$l is a file"; done
+  assert_not_contains "MIT License" "$page" "$f does not name one alone"
+done
+assert_contains "rights: Apache-2.0 OR MIT" "$(cat "$OUT/dotfiles.html")" "the metadata has the SPDX expression"
+assert_contains "--metadata rights=Apache-2.0 OR MIT" "$(cat "$WORK/pandoc.log")" "and so has the EPUB"
 
 test_start "each_page_links_back"
 sub="$(cat "$OUT/html/01-concepts/02-trust.html")"
@@ -188,6 +205,13 @@ for format in html5 pdf epub3 plain; do
   assert_equals "3" "$B_RC" "a warning in $format fails the build"
   assert_contains "Missing character" "$B_OUT" "and is shown"
 done
+
+test_start "a_tree_without_history_builds"
+mv "$TREE/.git" "$WORK/history"
+build GIT_CEILING_DIRECTORIES="$WORK" -- --fast
+assert_equals "0" "$B_RC" "a release tarball builds"
+assert_contains "Last updated: $(date +%Y)-" "$(cat "$OUT/html/00-introduction.html" 2>/dev/null)" "its pages have the build date"
+mv "$WORK/history" "$TREE/.git"
 
 test_start "a_failed_checksum_leaves_no_manifest"
 printf '#!/bin/sh\nexit 1\n' | tee "$STUBS/sha256sum" >"$STUBS/shasum"
