@@ -39,6 +39,7 @@ in_installer() {
     # sourcing that ran the installer could never reach the real sudo.
     sudo() { "$@"; }
     set --
+    # shellcheck source=../../../tools/ci/install-tools.sh
     source "$INSTALLER"
     eval "$code"
   )
@@ -134,6 +135,35 @@ assert_equals "absent" "$([[ "$out" == *"Installed tampered-pkg"* ]] && echo pre
 test_start "a_tool_already_present_skips_apt_and_the_fallback"
 out="$(in_installer 'apt_install_missing() { echo APT-RAN; }; main sh' 2>&1)"
 assert_contains "skipping apt entirely" "$out" "nothing is installed"
+
+# As CI runs it: a command, with a stub sudo that records what it is asked.
+# tool_run ARGS...: sets rc and out.
+mkdir -p "$WORK/stub"
+cat >"$WORK/stub/sudo" <<'EOF'
+#!/bin/sh
+echo "$*" >>"$SUDO_LOG"
+case "$*" in *"apt-get update"*) exit 100 ;; esac
+EOF
+chmod +x "$WORK/stub/sudo"
+tool_run() {
+  rc=0
+  : >"$WORK/sudo.log"
+  out="$(PATH="$WORK/stub:$PATH" SUDO_LOG="$WORK/sudo.log" bash "$INSTALLER" "$@" 2>&1)" || rc=$?
+}
+
+test_start "missing_tools_are_installed_with_apt"
+tool_run sh one-pkg:no-such-tool-1 no-such-tool-2
+assert_equals "0" "$rc" "a failed index refresh does not stop the install"
+assert_contains "Installed: one-pkg no-such-tool-2" "$out" "the log lists what was missing"
+assert_equals "timeout 60 apt-get update -qq
+timeout 120 apt-get install -y -qq --no-install-recommends one-pkg no-such-tool-2" "$(cat "$WORK/sudo.log")" \
+  "apt gets the packages that were missing, with a time limit"
+
+test_start "no_tool_named"
+tool_run
+assert_equals "2" "$rc" "exits 2"
+assert_contains "usage: " "$out" "with the usage"
+assert_equals "" "$(cat "$WORK/sudo.log")" "and never calls sudo"
 
 echo ""
 echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"

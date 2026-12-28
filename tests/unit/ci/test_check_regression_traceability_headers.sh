@@ -35,6 +35,17 @@ test_start "an_untraced_regression_test_fails"
 check tests/regression/test_untraced.sh
 assert_equals "1" "$RC" "exit 1"
 assert_contains "MISSING trace header: tests/regression/test_untraced.sh" "$OUT" "names the file"
+assert_contains "# Regression for: pre-history" "$OUT" "and shows the accepted forms"
+
+test_start "with_no_file_every_tracked_regression_test_is_checked"
+git -C "$WORK" init -q
+git -C "$WORK" add tests/regression/test_traced.sh
+check
+assert_equals "0" "$RC" "the tracked ones are traced"
+git -C "$WORK" add tests/regression/test_untraced.sh
+check
+assert_equals "1" "$RC" "one that is not fails the run"
+assert_contains "MISSING trace header: tests/regression/test_untraced.sh" "$OUT" "and is named"
 
 test_start "a_file_outside_tests_regression_is_not_checked"
 check tests/unit/test_unit.sh

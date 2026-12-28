@@ -84,19 +84,11 @@ structural:
   fork for the host it ran on; the others remain "uncovered"
   forever from that one run's perspective. CI runs both macOS and
   Linux but reports them separately.
-- **Interactive UIs** — `fzf`, `gum`, `cmatrix`, `niri`, and the
-  Ghostty/Tmux reload helpers can't return to the test under
-  `bash -x` within a timeout budget. These are excluded at the
-  aggregator level.
-- **Animated demo helpers** — same as interactive UIs.
-
-`tools/ci/coverage_aggregate.py` has a `SKIP_PATHS` set that removes
-genuinely-untestable scripts from the lcov denominator. Within the
-files that remain, individual mutation-only function bodies are
-fenced with `# LCOV_EXCL_START` / `# LCOV_EXCL_STOP` and a one-line
-rationale comment. Every exclusion line names the reason (`rm -rf
-real $HOME`, `signals live apps`, `gpg keystore`, etc.) so future
-maintainers can re-evaluate if the test infrastructure changes.
+Lines that no test can reach are fenced in the script itself with
+`# LCOV_EXCL_START` / `# LCOV_EXCL_STOP` and a comment that names the reason.
+Until v0.2.577 a list in the aggregator also left out 46 whole files, and
+`bin/`, `install/`, `install.sh` and `tools/` were not measured: the figure
+said 98% of what it looked at, which was 85% of the shell code.
 
 The honest floor is the achievable one.
 
@@ -173,17 +165,14 @@ threshold to get two independent signals.
 Only files under `COV_INCLUDE_DIRS` are reported. Its default, set at
 the top of `tools/ci/run-coverage.sh` as a colon-separated list, is:
 
-- `scripts/`
-- `lib/`
-- `plugins/`
+- `bin/`, `install/`, `install.sh`
+- `lib/`, `plugins/`, `scripts/`, `tools/`
 - `defaults/dot_local/bin/`
 - `defaults/.chezmoitemplates/functions/`
 
-Everything else (`tests/`, `tools/`, `.git/`, `node_modules/`) is
-therefore not measured. On top of that, the `SKIP_PATHS` set in
-`tools/ci/coverage_aggregate.py` drops named files from the
-denominator (interactive helpers, CI gates, system-mutation scripts),
-each with its reason.
+`tests/` and files that are templates until chezmoi renders them are not
+measured. To see one file's missing lines while writing its test, name the
+test: `bash tools/ci/run-coverage.sh tests/unit/ops/test_x.sh`.
 
 Override the include list by exporting `COV_INCLUDE_DIRS`.
 

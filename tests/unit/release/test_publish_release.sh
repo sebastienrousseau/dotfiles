@@ -48,6 +48,13 @@ case "$1 $2" in
     echo "${f##*.}" | grep . || echo 0
     ;;
   "run view")
+    if [[ -f "$STATE/unreachable" ]]; then exit 1; fi
+    if [[ -s "$STATE/busy" ]]; then
+      sed 1d "$STATE/busy" >"$STATE/busy.new"
+      mv "$STATE/busy.new" "$STATE/busy"
+      echo "in_progress "
+      exit 0
+    fi
     wf="$(cat "$STATE/run.$3")"
     if [[ "$wf" == "$(cat "$STATE/fails" 2>/dev/null)" ]]; then echo "completed failure"; else echo "completed success"; fi
     ;;
@@ -86,6 +93,21 @@ echo manual-publish.yml >"$STATE/fails"
 run v1.2.3 "$WORK/notes.md"
 assert_equals 1 "$?" "a failed manual fails the command"
 assert_file_contains "$WORK/out" "manual-publish.yml ended with 'failure' (run 2)" "and names the run"
+assert_equals 0 "$(called 'workflow run security-release.yml')" "nothing is signed"
+
+test_start "fill_waits_for_a_workflow_that_is_running"
+fresh
+printf '1\n2\n' >"$STATE/busy"
+run v1.2.3 "$WORK/notes.md"
+assert_equals 0 "$?" "it looks again until the run is done"
+assert_equals 5 "$(called 'run view')" "two looks more than the three runs need"
+
+test_start "fill_gives_up_on_a_workflow_that_never_ends"
+fresh
+touch "$STATE/unreachable"
+DOTFILES_RELEASE_TIMEOUT=1 run v1.2.3 "$WORK/notes.md"
+assert_equals 1 "$?" "the wait ends, and the command fails"
+assert_file_contains "$WORK/out" "release-package-dot.yml did not finish in 1 s (run 1); the draft is not published" "and names the run"
 assert_equals 0 "$(called 'workflow run security-release.yml')" "nothing is signed"
 
 test_start "fill_gives_up_on_a_workflow_that_never_starts"
@@ -130,5 +152,8 @@ run 1.2.3 "$WORK/notes.md"
 assert_equals 2 "$?" "a tag starts with v"
 run v1.2.3 "$WORK/none.md"
 assert_equals 1 "$?" "the notes must exist"
+run v1.2.3
+assert_equals 2 "$?" "both arguments are needed"
+assert_file_contains "$WORK/out" "usage: publish-release.sh <tag> <notes-file> | --publish <tag>" "and the usage says so"
 
 echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"

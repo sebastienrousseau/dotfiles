@@ -76,45 +76,52 @@ assert_not_equals "0" "$rc" "a crashing dot command exits non-zero"
 assert_contains "exited" "$out" "and the log names the failing run"
 
 # The checkout's bin/dot wins over a `dot` on PATH; PATH's is the fallback
-# only when the checkout's is not executable. A fixture tree holds a copy of
-# the bench and a stub bin/dot; another stub `dot` sits on PATH.
+# only when the checkout's is not executable. A fixture tree holds a link to
+# the bench, run by its path from there so that coverage counts it, and a
+# stub bin/dot; another stub `dot` sits on PATH.
 test_start "prefers_the_checkout_dot_over_path"
 fx="$XDG_CACHE_HOME/bench-fx"
 mkdir -p "$fx/tools/ci" "$fx/bin" "$fx/path"
-cp "$SCRIPT_FILE" "$fx/tools/ci/dot-cli-startup-bench.sh"
+ln -s "$SCRIPT_FILE" "$fx/tools/ci/dot-cli-startup-bench.sh"
 printf '#!/bin/sh\nexit 0\n' | tee "$fx/bin/dot" >"$fx/path/dot"
 chmod +x "$fx/bin/dot" "$fx/path/dot"
 bench_binary() {
-  DOT_BENCH_BASELINE="$fx/baseline.txt" PATH="$fx/path:$PATH" \
-    bash "$fx/tools/ci/dot-cli-startup-bench.sh" --runs 1 --budget-ms 100000 2>&1 |
+  (cd "$fx" && DOT_BENCH_BASELINE="$fx/baseline.txt" PATH="$fx/path:$PATH" \
+    bash tools/ci/dot-cli-startup-bench.sh --runs 1 --budget-ms 100000 2>&1) |
     sed -n 's/^  binary : //p'
 }
 assert_equals "$fx/bin/dot" "$(bench_binary)" "an executable checkout dot is used"
 chmod -x "$fx/bin/dot"
 assert_equals "$fx/path/dot" "$(bench_binary)" "a non-executable one falls back to PATH"
 
-# A stub dot that is slow (1.5 s) for its first SLOW calls, then fast: it
-# stands in for a cold disk cache, and for one noisy-runner stall. The gap to
-# the 1 s budget is wide, because a busy macOS runner took over 0.3 s for a
-# stub that does nothing.
+# A stub dot that is slow (1.5 s) for its first SLOW calls, then takes 20 ms:
+# it stands in for a cold disk cache, and for one noisy-runner stall. The time
+# is a file of milliseconds that the stub moves on and a stub `date` reads, so
+# the figures are exact and nothing sleeps. $EPOCHREALTIME is unset, as in an
+# older bash, for the bench to ask `date`.
 slow_fx="$XDG_CACHE_HOME/bench-slow"
-mkdir -p "$slow_fx/tools/ci" "$slow_fx/bin"
-cp "$SCRIPT_FILE" "$slow_fx/tools/ci/dot-cli-startup-bench.sh"
+mkdir -p "$slow_fx/tools/ci" "$slow_fx/bin" "$slow_fx/path"
+ln -s "$SCRIPT_FILE" "$slow_fx/tools/ci/dot-cli-startup-bench.sh"
 cat >"$slow_fx/bin/dot" <<STUB
 #!/bin/sh
 n=\$(cat "$slow_fx/count" 2>/dev/null || echo 0)
 n=\$((n + 1))
 echo "\$n" >"$slow_fx/count"
-[ "\$n" -le "\$(cat "$slow_fx/slow")" ] && sleep 1.5
-exit 0
+took=20
+[ "\$n" -le "\$(cat "$slow_fx/slow")" ] && took=1500
+echo \$((\$(cat "$slow_fx/now") + took)) >"$slow_fx/now.new"
+mv "$slow_fx/now.new" "$slow_fx/now"
 STUB
-chmod +x "$slow_fx/bin/dot"
+printf '#!/bin/sh\necho "$(cat "%s")000000"\n' "$slow_fx/now" >"$slow_fx/path/date"
+chmod +x "$slow_fx/bin/dot" "$slow_fx/path/date"
 # slow_bench SLOW ARGS...: reset the stub's call count and run the bench.
 slow_bench() {
   echo "$1" >"$slow_fx/slow"
+  echo 1700000000000 >"$slow_fx/now"
   rm -f "$slow_fx/count"
   shift
-  DOT_BENCH_BASELINE="$slow_fx/baseline.txt" bash "$slow_fx/tools/ci/dot-cli-startup-bench.sh" "$@" 2>&1
+  (cd "$slow_fx" && DOT_BENCH_BASELINE="$slow_fx/baseline.txt" PATH="$slow_fx/path:$PATH" \
+    bash -c 'unset EPOCHREALTIME; . tools/ci/dot-cli-startup-bench.sh' _ "$@" 2>&1)
 }
 
 # Two cold calls land in the default warm-up; the one timed run is fast.
@@ -131,13 +138,50 @@ test_start "the_fastest_timed_run_counts"
 rc=0
 out="$(slow_bench 3 --warmup 0 --runs 4 --budget-ms 1000)" || rc=$?
 assert_equals "0" "$rc" "one fast run passes the gate"
-assert_contains "best: " "$out" "the fastest run is reported"
+assert_contains "best: 20ms  median: 1500ms  budget: 1000ms" "$out" "the fastest run is reported with the median"
+assert_equals "20" "$(cat "$slow_fx/baseline.txt")" "and recorded as the baseline"
 
 # Every run slow is a real regression and still fails.
 test_start "every_run_slow_fails_the_gate"
 rc=0
 out="$(slow_bench 9 --warmup 0 --runs 3 --budget-ms 1000)" || rc=$?
 assert_not_equals "0" "$rc" "a uniformly slow dot fails"
-assert_contains "fastest of 3 runs" "$out" "and the error names the fastest run"
+assert_contains "fastest of 3 runs 1500ms > budget 1000ms" "$out" "and the error names the fastest run"
+
+test_start "no_dot_at_all_is_a_usage_error"
+rm "$fx/bin/dot"
+rc=0
+out="$(cd "$fx" && PATH="$(path_without "$fx/nodot" dot)" bash tools/ci/dot-cli-startup-bench.sh 2>&1)" || rc=$?
+assert_equals "2" "$rc" "nothing to time exits 2"
+assert_contains "::error::dot binary not found at $fx/bin/dot" "$out" "and names the path"
+
+# The clock a machine has: bash 5 has its own; an older bash (its variable
+# unset here) uses GNU date's nanoseconds, then python3, then whole seconds.
+# A stub date with no %N stands for BSD's.
+printf '#!/bin/sh\nexit 0\n' >"$fx/bin/dot"
+mkdir -p "$fx/bsd"
+printf '#!/bin/sh\n[ "$1" = "+%%s" ] && echo 1700000000 || echo 1700000000N\n' >"$fx/bsd/date"
+printf '#!/bin/sh\necho 1700000000123456789\n' >"$fx/path/date"
+chmod +x "$fx/bin/dot" "$fx/bsd/date" "$fx/path/date"
+# old_bash_bench PATH: one timed run without $EPOCHREALTIME; sets rc and out.
+old_bash_bench() {
+  rc=0
+  out="$(cd "$fx" && DOT_BENCH_BASELINE="$fx/baseline.txt" PATH="$1" bash -c \
+    'unset EPOCHREALTIME; . tools/ci/dot-cli-startup-bench.sh' _ --runs 1 --warmup 0 --budget-ms 100000 2>&1)" || rc=$?
+}
+
+test_start "an_older_bash_still_times_the_runs"
+old_bash_bench "$fx/path:$PATH"
+assert_equals "0" "$rc" "GNU date times the run"
+assert_contains "run  1: 0ms" "$out" "from its nanoseconds"
+printf '#!/bin/sh\necho 5000\n' >"$fx/bsd/python3"
+chmod +x "$fx/bsd/python3"
+old_bash_bench "$fx/bsd:$PATH"
+assert_equals "0" "$rc" "python3 does where date has none"
+assert_not_contains "::warning::" "$out" "to the millisecond"
+rm "$fx/bsd/python3"
+old_bash_bench "$fx/bsd:$(path_without "$fx/nopy" python3 date)"
+assert_equals "0" "$rc" "whole seconds are the last resort"
+assert_contains "::warning::no high-resolution clock; using whole-second precision" "$out" "and the log says so"
 
 echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"

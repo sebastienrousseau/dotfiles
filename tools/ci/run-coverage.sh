@@ -45,9 +45,9 @@ TESTS_DIR="${TESTS_DIR:-$REPO_ROOT/tests}"
 COVERAGE_DIR="${COVERAGE_DIR:-$REPO_ROOT/coverage}"
 COVERAGE_OUT="${COVERAGE_OUT:-$COVERAGE_DIR/lcov.info}"
 MIN_COVERAGE_PCT="${MIN_COVERAGE_PCT:-0}" # initial floor; tighten per slice
-# plugins/ holds the bundled plugins' entries and libexec/ modules (P2.1),
-# which were scripts/dot/commands/ before; leaving it out unmeasured them.
-COV_INCLUDE_DIRS="${COV_INCLUDE_DIRS:-$REPO_ROOT/scripts:$REPO_ROOT/lib:$REPO_ROOT/plugins:$REPO_ROOT/defaults/dot_local/bin:$REPO_ROOT/defaults/.chezmoitemplates/functions}"
+# Every folder that holds shell scripts, and the installer. Until v0.2.577
+# bin/, install/, install.sh and tools/ were not measured.
+COV_INCLUDE_DIRS="${COV_INCLUDE_DIRS:-$REPO_ROOT/scripts:$REPO_ROOT/lib:$REPO_ROOT/plugins:$REPO_ROOT/defaults/dot_local/bin:$REPO_ROOT/defaults/.chezmoitemplates/functions:$REPO_ROOT/bin:$REPO_ROOT/install:$REPO_ROOT/tools:$REPO_ROOT/install.sh}"
 JOBS="${JOBS:-$(nproc 2>/dev/null || sysctl -n hw.ncpu 2>/dev/null || echo 4)}"
 # Per-test wall-clock budget.
 #
@@ -272,7 +272,8 @@ PROBE
 }
 
 # -----------------------------------------------------------------------------
-# Collect test files (mirror tests/framework/test_runner.sh discovery).
+# Collect test files (mirror tests/framework/test_runner.sh discovery), or take
+# the ones named: run-coverage.sh tests/unit/x/test_y.sh measures only those.
 # -----------------------------------------------------------------------------
 # Portable read — `mapfile` is bash 4 only and this runner documents
 # macOS support, where /bin/bash is 3.2.
@@ -290,7 +291,13 @@ _cov_collect_tests() {
         ;;
     esac
     test_files+=("$_line")
-  done < <(find "$TESTS_DIR/unit" "$TESTS_DIR/regression" -name 'test_*.sh' -type f | sort)
+  done < <(
+    if [[ $# -gt 0 ]]; then
+      for _line in "$@"; do printf '%s/%s\n' "$(cd "$(dirname "$_line")" && pwd)" "${_line##*/}"; done
+    else
+      find "$TESTS_DIR/unit" "$TESTS_DIR/regression" -name 'test_*.sh' -type f | sort
+    fi
+  )
 
   if [[ "${#test_files[@]}" -eq 0 ]]; then
     echo "::error::no unit or regression test files discovered under $TESTS_DIR" >&2
@@ -560,7 +567,7 @@ _cov_main() {
   _cov_setup_dirs
   _cov_write_bash_env
   _cov_probe
-  _cov_collect_tests
+  _cov_collect_tests "$@"
   _cov_sweep
   _cov_audit_completeness
   _cov_audit_timeouts

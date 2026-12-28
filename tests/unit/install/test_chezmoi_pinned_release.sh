@@ -120,6 +120,38 @@ rm -f "$REL/chezmoi_9.9.9_checksums.txt"
 rc="$(run_installer 9.9.9 "$WORK/bin5" CHEZMOI_SHA256="$GOOD_SHA")"
 assert_equals "0" "$rc" "the pin alone is enough when the cross-check file is absent"
 
+# The pinned release has an archive for each system and CPU, and each has its
+# own pin: a file served in its place is refused.
+test_start "each_platform_has_its_own_archive_and_pin"
+pins=""
+while read -r kernel machine asset; do
+  set_uname "$kernel" "$machine"
+  echo "not $asset" >"$REL/$asset"
+  rc="$(run_installer 2.75.0 "$WORK/bin12")"
+  assert_equals "1|https://github.com/twpayne/chezmoi/releases/download/v2.75.0/$asset" "$rc|$(cat "$WORK/urls.log")" \
+    "$kernel $machine gets $asset, and a wrong one is refused"
+  assert_contains "Checksum verification failed for $asset" "$(cat "$WORK/out.txt")" "by its checksum"
+  pins="$pins$(sed -n 's/^  pinned: //p' "$WORK/out.txt")"$'\n'
+done <<'EOF'
+Linux aarch64 chezmoi_2.75.0_linux_arm64.tar.gz
+Darwin x86_64 chezmoi_2.75.0_darwin_amd64.tar.gz
+Darwin arm64 chezmoi_2.75.0_darwin_arm64.tar.gz
+MINGW64_NT-10.0 x86_64 chezmoi_2.75.0_windows_amd64.zip
+MINGW64_NT-10.0 arm64 chezmoi_2.75.0_windows_arm64.zip
+EOF
+assert_equals "5" "$(printf '%s' "$pins" | sort -u | wc -l | tr -d ' ')" "five different pins"
+assert_dir_not_exists "$WORK/bin12" "nothing is installed"
+set_uname Linux x86_64
+
+test_start "shasum_verifies_where_there_is_no_sha256sum"
+SHASUM="$WORK/shasum"
+mkdir -p "$SHASUM"
+command -v shasum >/dev/null 2>&1 ||
+  printf '#!/bin/sh\nshift 2\nexec "%s" "$@"\n' "$(command -v sha256sum)" >"$SHASUM/shasum"
+chmod +x "$SHASUM"/* 2>/dev/null || true
+rc="$(PATH="$SHASUM:$(path_without "$WORK/nosha" sha256sum)" run_installer 9.9.9 "$WORK/bin13" CHEZMOI_SHA256="$GOOD_SHA")"
+assert_equals "0|tampered-chezmoi" "$rc|$("$WORK/bin13/chezmoi" 2>/dev/null)" "macOS has shasum: the same pin is accepted"
+
 # Windows (Git Bash): the zip release, verified the same way.
 if command -v python3 >/dev/null 2>&1 && command -v unzip >/dev/null 2>&1; then
   set_uname MINGW64_NT-10.0-20348 x86_64

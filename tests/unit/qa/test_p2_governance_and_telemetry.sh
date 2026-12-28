@@ -11,6 +11,7 @@ source "$REPO_ROOT/tests/framework/assertions.sh"
 
 WORK="$(mktemp -d "${TMPDIR:-/tmp}/p2-gov.XXXXXX")"
 trap 'rm -rf "$WORK"' EXIT
+export TMPDIR="$WORK"
 
 # 2. P2.15: Egress isolation harness
 test_start "p2_15_egress_isolation_passes_local_and_blocks_curl"
@@ -37,6 +38,11 @@ assert_equals 2 "$rc" "unknown flag exits 2"
 rc=0
 bash "$REPO_ROOT/tools/ci/check-egress-isolation.sh" --allow example.invalid --cmd true >/dev/null 2>&1 || rc=$?
 assert_equals 2 "$rc" "--allow without --netns is refused: the stand-ins cannot tell hosts apart"
+
+rc=0
+out="$(bash "$REPO_ROOT/tools/ci/check-egress-isolation.sh" --help 2>&1)" || rc=$?
+assert_equals 0 "$rc" "--help exits 0"
+assert_contains 'Usage: check-egress-isolation.sh [--netns [--allow HOST[:PORT]]...] --cmd "<command>"' "$out" "with the usage"
 
 # What --netns records is tested in test_ai_egress.sh, where it can run.
 mkdir -p "$WORK/no-netns"

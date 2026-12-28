@@ -5,7 +5,8 @@
 # tools/ci/check-unpinned-installs.sh: a chezmoi run_* script that installs
 # something unpinned (@latest, cargo install without --locked, a git clone
 # of a moving branch) fails the lint. Each fixture is a throwaway tree with a
-# copy of the checker and one run_* script.
+# link to the checker and one run_* script; the checker runs by its path from
+# there, which coverage traces resolve against the repository.
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="${REPO_ROOT:-$(cd "$SCRIPT_DIR/../../.." && pwd)}"
@@ -20,9 +21,9 @@ trap 'rm -rf "$WORK"' EXIT
 fixture() {
   local root="$WORK/$1" rc=0
   mkdir -p "$root/tools/ci" "$(dirname "$root/$2")"
-  cp "$checker" "$root/tools/ci/check-unpinned-installs.sh"
+  ln -s "$checker" "$root/tools/ci/check-unpinned-installs.sh"
   printf '#!/usr/bin/env bash\n%s\n' "$3" >"$root/$2"
-  bash "$root/tools/ci/check-unpinned-installs.sh" >"$root.out" 2>&1 || rc=$?
+  (cd "$root" && bash tools/ci/check-unpinned-installs.sh) >"$root.out" 2>&1 || rc=$?
   printf '%s' "$rc"
 }
 
@@ -63,10 +64,10 @@ assert_equals "1" "$(fixture defaults defaults/run_onchange_after_x.sh.tmpl 'npm
 
 test_start "flags_last_line_without_newline"
 mkdir -p "$WORK/nonl/tools/ci" "$WORK/nonl/install/provision"
-cp "$checker" "$WORK/nonl/tools/ci/check-unpinned-installs.sh"
+ln -s "$checker" "$WORK/nonl/tools/ci/check-unpinned-installs.sh"
 printf '#!/usr/bin/env bash\ngo install x@latest' >"$WORK/nonl/install/provision/run_onchange_97-n.sh"
 rc=0
-bash "$WORK/nonl/tools/ci/check-unpinned-installs.sh" >"$WORK/nonl.out" 2>&1 || rc=$?
+(cd "$WORK/nonl" && bash tools/ci/check-unpinned-installs.sh) >"$WORK/nonl.out" 2>&1 || rc=$?
 assert_equals "1" "$rc" "a final line with no newline is still checked"
 
 test_start "report_names_file_line_and_summary"

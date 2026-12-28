@@ -191,6 +191,30 @@ assert_equals "130" "$?" "the run ends as interrupted"
 sleep 0.2
 assert_false "kill -0 '$(cat "$WORK/bgpid")' 2>/dev/null" "the background script is gone"
 
+# Two scripts can finish at the same moment: the one that finds the hash file
+# locked waits for the lock and then records its success.
+test_start "a_success_is_recorded_after_another_one"
+rm -f "$PROV"/run_on* "$STATE/hashes" "$WORK"/mark-*
+script run_onchange_10-ok.sh "mkdir '$STATE/hashes.lock'
+(sleep 0.3 && echo 'other 123' >>'$STATE/hashes' && rmdir '$STATE/hashes.lock') >/dev/null 2>&1 &"
+provision
+assert_equals "0" "$RC" "the run succeeds"
+assert_equals "other run_onchange_10-ok.sh" "$(awk '{print $1}' "$STATE/hashes" | paste -sd' ' -)" "and keeps both entries"
+assert_dir_not_exists "$STATE/hashes.lock" "the lock is free again"
+
+test_start "a_mac_without_sha256sum"
+rm -f "$PROV"/run_on* "$STATE/hashes"
+script run_onchange_10-ok.sh 'exit 0'
+mkdir -p "$WORK/shabin"
+printf '#!/bin/sh\n[ "$1 $2" = "-a 256" ] && cat >/dev/null && echo "from-shasum  -"\n' >"$WORK/shabin/shasum"
+chmod +x "$WORK/shabin/shasum"
+host_path="$PATH"
+PATH="$WORK/shabin:$(path_without "$WORK/nosha" sha256sum shasum)"
+provision
+PATH="$host_path"
+assert_equals "0" "$RC" "the run succeeds"
+assert_equals "run_onchange_10-ok.sh from-shasum" "$(cat "$STATE/hashes")" "shasum gives the hash"
+
 test_start "no_provision_directory_is_a_no_op"
 OUT="$(source "$REPO_ROOT/install/lib/provision.sh" && run_provision "$WORK/empty" 2>&1)"
 assert_equals "0" "$?" "a source without install/provision succeeds"

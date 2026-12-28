@@ -93,4 +93,12 @@ assert_lint_fails 'jobs:
     uses: example/security-workflows/.github/workflows/audit.yml@v1
 ' "external tag is mutable"
 
+test_start "lint_needs_a_workflows_directory"
+empty="$(mktemp -d -t reusable-reference.XXXXXX)"
+rc=0
+out="$(REPO_ROOT="$empty" bash "$LINT" 2>&1)" || rc=$?
+rm -rf "$empty"
+assert_equals "1" "$rc" "nothing to lint is a failure, not a pass"
+assert_contains "::error::workflows directory not found at $empty/.github/workflows" "$out" "and the path is named"
+
 echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"

@@ -2,8 +2,8 @@
 # SPDX-License-Identifier: Apache-2.0 OR MIT
 # Copyright (c) 2015-2026 Sebastien Rousseau
 # shellcheck disable=SC1090,SC1091,SC2016
-# tools/ci/hook-bench.sh: the agent hook's p95 gate. It runs in a copy of
-# the tree whose bin/dot is a stub that writes the session's state file and
+# tools/ci/hook-bench.sh: the agent hook's p95 gate. It runs, through a link
+# and by its path from there, in a tree whose bin/dot is a stub that writes the session's state file and
 # takes STUB_MS to do it, so a pass, a fail and the guard against timing a
 # hook that wrote nothing are each chosen by the fixture.
 set -uo pipefail
@@ -16,7 +16,7 @@ WORK="$(mktemp -d "${TMPDIR:-/tmp}/hook-bench-test.XXXXXX")"
 trap 'rm -rf "$WORK"' EXIT
 T="$WORK/tree"
 mkdir -p "$T/tools/ci" "$T/bin"
-cp "$REPO_ROOT/tools/ci/hook-bench.sh" "$T/tools/ci/"
+ln -s "$REPO_ROOT/tools/ci/hook-bench.sh" "$T/tools/ci/"
 # The stub: like the hook, it records the session named on stdin.
 cat >"$T/bin/dot" <<'EOF'
 session="$(sed -n 's/.*"session_id":"\([^"]*\)".*/\1/p')"
@@ -51,7 +51,7 @@ bench() {
   done
   shift
   RC=0
-  OUT="$(env ${vars[@]+"${vars[@]}"} "$BASH5" "$T/tools/ci/hook-bench.sh" "$@" 2>&1)" || RC=$?
+  OUT="$(cd "$T" && env ${vars[@]+"${vars[@]}"} "$BASH5" tools/ci/hook-bench.sh "$@" 2>&1)" || RC=$?
 }
 
 test_start "a_fast_hook_passes"
@@ -91,8 +91,14 @@ test_start "bad_usage_and_old_bash_exit_2"
 bench -- --bogus
 assert_equals "2" "$RC" "an unknown argument"
 RC=0
-OUT="$("$BASH5" -c 'unset EPOCHREALTIME; . "$0" --runs 1' "$T/tools/ci/hook-bench.sh" 2>&1)" || RC=$?
+OUT="$(cd "$T" && "$BASH5" -c 'unset EPOCHREALTIME; . "$0" --runs 1' tools/ci/hook-bench.sh 2>&1)" || RC=$?
 assert_equals "2" "$RC" "a bash without EPOCHREALTIME"
 assert_contains "needs bash 5" "$OUT" "is named"
+
+test_start "help_says_what_it_measures"
+bench -- --help
+assert_equals "0" "$RC" "--help exits 0"
+assert_contains "p95 gate for the agent hook" "$OUT" "with the purpose"
+assert_contains "--budget-ms" "$OUT" "and the options"
 
 print_summary

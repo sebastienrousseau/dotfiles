@@ -14,6 +14,7 @@ BUILD_SCRIPT="$REPO_ROOT/tools/release/build-go-helpers.sh"
 INSTALL_LIB="$REPO_ROOT/lib/dot/install-go-helper.sh"
 WORK="$(mktemp -d "${TMPDIR:-/tmp}/go-helpers-test.XXXXXX")"
 trap 'rm -rf "$WORK"' EXIT
+export TMPDIR="$WORK"
 
 test_start "build_go_helpers_help_and_validation"
 out="$(bash "$BUILD_SCRIPT" --help 2>&1)"
@@ -36,6 +37,68 @@ done
 rc=0
 PATH="$WORK/nogo" /bin/bash "$BUILD_SCRIPT" --version 0.2.571 --output "$WORK/dist" >/dev/null 2>&1 || rc=$?
 assert_equals 1 "$rc" "missing go toolchain exits 1"
+
+# With a stub go that writes what it was asked to build: no compiler runs.
+mkdir -p "$WORK/gobin"
+cat >"$WORK/gobin/go" <<'SH'
+#!/usr/bin/env bash
+[[ "${GO_FAILS:-}" != "${PWD##*/}" ]] || { echo "compile error" >&2; exit 1; }
+args="$*"
+while [[ "$1" != -o ]]; do shift; done
+printf '%s %s/%s cgo=%s %s\n' "${PWD##*/}" "$GOOS" "$GOARCH" "$CGO_ENABLED" "${args%% -o *}" >"$2"
+SH
+chmod +x "$WORK/gobin/go"
+# go_build DIR ARGS...: build into DIR; sets rc and out.
+go_build() {
+  local dir="$1"
+  shift
+  rc=0
+  out="$(PATH="$WORK/gobin:$PATH" bash "$BUILD_SCRIPT" --version 1.2.3 --output "$dir" "$@" 2>&1)" || rc=$?
+}
+
+test_start "build_go_helpers_makes_an_archive_per_target"
+go_build "$WORK/dist" --targets "linux/amd64 darwin/arm64"
+assert_equals "0" "$rc" "both targets build"
+assert_equals "built $WORK/dist/dot-helpers-1.2.3-linux-amd64.tar.gz
+built $WORK/dist/dot-helpers-1.2.3-darwin-arm64.tar.gz" "$out" "and are named"
+mkdir -p "$WORK/unpacked"
+tar -xzf "$WORK/dist/dot-helpers-1.2.3-darwin-arm64.tar.gz" -C "$WORK/unpacked"
+assert_equals "dot-ai-tui dot-mcp dot-policy dot-ui" "$(ls "$WORK/unpacked" | paste -sd' ' -)" "an archive has the four helpers"
+assert_equals "dot-mcp darwin/arm64 cgo=0 build -trimpath -ldflags=-s -w -X main.version=1.2.3" "$(cat "$WORK/unpacked/dot-mcp")" \
+  "each built from its own module for that target and version"
+assert_true '[[ -x "$WORK/unpacked/dot-ui" ]]' "and executable"
+
+test_start "build_go_helpers_checksums"
+sums() { if command -v sha256sum >/dev/null 2>&1; then sha256sum "$@"; else shasum -a 256 "$@"; fi; }
+assert_equals "2" "$(wc -l <"$WORK/dist/dot-helpers-1.2.3.SHA256SUMS" | tr -d ' ')" "one for each archive"
+assert_true '(cd "$WORK/dist" && sums -c dot-helpers-1.2.3.SHA256SUMS >/dev/null 2>&1)' "that verify where the files are"
+
+test_start "build_go_helpers_is_reproducible"
+printf '#!/bin/sh\necho "shasum $*" >>"%s"\n' "$WORK/shasum.log" >"$WORK/gobin/shasum"
+chmod +x "$WORK/gobin/shasum"
+rc=0
+PATH="$WORK/gobin:$(path_without "$WORK/no-sha256sum" sha256sum go shasum)" \
+  bash "$BUILD_SCRIPT" --version 1.2.3 --output "$WORK/again" --targets linux/amd64 >/dev/null 2>&1 || rc=$?
+assert_equals "0" "$rc" "a second build succeeds"
+assert_true 'cmp -s "$WORK/dist/dot-helpers-1.2.3-linux-amd64.tar.gz" "$WORK/again/dot-helpers-1.2.3-linux-amd64.tar.gz"' \
+  "the same input gives the same archive"
+assert_equals "shasum -a 256 dot-helpers-1.2.3-linux-amd64.tar.gz" "$(cat "$WORK/shasum.log")" "macOS makes the checksums with shasum"
+
+test_start "build_go_helpers_stops_at_a_failed_build"
+rc=0
+GO_FAILS=dot-mcp go_build "$WORK/failed" --targets linux/amd64
+assert_equals "1" "$rc" "a helper that does not compile fails the command"
+assert_contains "compile error" "$out" "with the compiler's message"
+assert_equals "" "$(ls "$WORK/failed")" "and leaves no archive"
+
+test_start "build_go_helpers_needs_every_module"
+mkdir -p "$WORK/tree/tools" "$WORK/tree/defaults/dot_local/share/dot-ui"
+ln -s "$REPO_ROOT/tools/release" "$WORK/tree/tools/release"
+: >"$WORK/tree/defaults/dot_local/share/dot-ui/go.mod"
+rc=0
+out="$(cd "$WORK/tree" && PATH="$WORK/gobin:$PATH" bash tools/release/build-go-helpers.sh --version 1.2.3 --targets linux/amd64 2>&1)" || rc=$?
+assert_equals "1" "$rc" "a tree without one of the helpers fails"
+assert_contains "missing Go module: $WORK/tree/defaults/dot_local/share/dot-ai-tui" "$out" "and names it"
 
 test_start "install_prebuilt_respects_source_override_and_installs_verified_archive"
 source "$INSTALL_LIB"

@@ -65,4 +65,17 @@ cp "$tmp_zero/.github/workflows/ci.yml" "$tmp_zero/.github/workflows/security-en
 assert_exit_code 1 "cd '$tmp_zero' && bash '$GUARD_SCRIPT'"
 rm -rf "$tmp_zero"
 
+test_start "guard_gitleaks_checkout_fails_without_a_checkout"
+tmp_none="$(mktemp -d)"
+mk_workflows "$tmp_none"
+printf 'jobs:\n  test:\n    steps:\n      - uses: gitleaks/gitleaks-action@v2\n' |
+  tee "$tmp_none/.github/workflows/ci.yml" >"$tmp_none/.github/workflows/security-enhanced.yml"
+rc=0
+out="$(cd "$tmp_none" && bash "$GUARD_SCRIPT" 2>&1)" || rc=$?
+rm -rf "$tmp_none"
+assert_equals "1" "$rc" "gitleaks with nothing checked out fails"
+assert_contains "ERROR: .github/workflows/ci.yml:4 missing nearby checkout for gitleaks step." "$out" "names the line"
+assert_contains "ERROR: .github/workflows/security-enhanced.yml:4 missing" "$out" "in both workflows"
+assert_contains "Gitleaks checkout guard failed." "$out" "and the result"
+
 echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"
