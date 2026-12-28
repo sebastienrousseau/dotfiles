@@ -16,30 +16,34 @@ BASE_PATH="/manual/"
 SITE_URL="https://doc.dotfiles.io"
 MIN_SSG="0.0.63"
 
-while [[ $# -gt 0 ]]; do
-  case "$1" in
-    --out)
-      OUT="$2"
-      shift 2
-      ;;
-    --base-path)
-      BASE_PATH="$2"
-      shift 2
-      ;;
-    -h | --help)
-      sed -n '4,9p' "$0" | sed 's/^# \{0,1\}//'
-      exit 0
-      ;;
-    *)
-      echo "build-manual-site: unknown argument: $1" >&2
-      exit 64
-      ;;
-  esac
-done
-[[ "$BASE_PATH" == /*/ || "$BASE_PATH" == / ]] || {
-  echo "build-manual-site: --base-path must start and end with '/'" >&2
-  exit 64
+# parse_args ARGS...: set OUT and BASE_PATH.
+parse_args() {
+  while [[ $# -gt 0 ]]; do
+    case "$1" in
+      --out)
+        OUT="$2"
+        shift 2
+        ;;
+      --base-path)
+        BASE_PATH="$2"
+        shift 2
+        ;;
+      -h | --help)
+        sed -n '4,9p' "$0" | sed 's/^# \{0,1\}//'
+        exit 0
+        ;;
+      *)
+        echo "build-manual-site: unknown argument: $1" >&2
+        exit 64
+        ;;
+    esac
+  done
+  [[ "$BASE_PATH" == /*/ || "$BASE_PATH" == / ]] || {
+    echo "build-manual-site: --base-path must start and end with '/'" >&2
+    exit 64
+  }
 }
+parse_args "$@"
 
 SSG="${SSG:-ssg}"
 command -v "$SSG" >/dev/null 2>&1 || {
