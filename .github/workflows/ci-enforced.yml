@@ -546,6 +546,32 @@ jobs:
         with:
           github-token: ${{ github.token }}
 
+  # Called rather than started by the pull request themselves: only what this
+  # workflow runs is in Merge Gate, and a check outside it cannot stop a merge.
+  coverage:
+    name: Coverage
+    if: github.event_name == 'pull_request'
+    uses: ./.github/workflows/coverage.yml
+
+  core-contracts:
+    name: Contracts
+    if: github.event_name == 'pull_request'
+    uses: ./.github/workflows/core-contracts.yml
+
+  perf-baseline:
+    name: Performance
+    if: github.event_name == 'pull_request'
+    permissions:
+      contents: read
+      actions: read
+      issues: write # its weekly run opens an issue; a caller must allow it
+    uses: ./.github/workflows/perf-baseline.yml
+
+  dot-cli-bench:
+    name: CLI speed
+    if: github.event_name == 'pull_request'
+    uses: ./.github/workflows/dot-cli-bench.yml
+
   # ============================================================================
   # STAGE 4: MERGE GATE (All checks must pass)
   # ============================================================================
@@ -570,6 +596,10 @@ jobs:
       lint-complexity-go,
       test-mutation,
       toolchain-mise,
+      coverage,
+      core-contracts,
+      perf-baseline,
+      dot-cli-bench,
     ]
     # Run even when a dependency fails. Without this the gate is *skipped*
     # when test-unit fails, and GitHub counts a skipped required check as

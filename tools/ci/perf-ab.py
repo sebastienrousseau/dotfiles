@@ -144,11 +144,8 @@ def cmd_compare(args: argparse.Namespace) -> int:
     return 0 if ok else 1
 
 
-def cmd_measure(args: argparse.Namespace) -> int:
-    # Started directly, as a shell starts it: a bash -c around it adds a second
-    # start, 4 to 6 ms on a Mac.
-    argv = shlex.split(args.cmd)
-    time_argv(argv)
+def measure_round(argv: list[str], args: argparse.Namespace) -> tuple[bool, dict, str]:
+    """Time argv args.iters times: (within the target, figures, verdict line)."""
     spawns, samples = [], []
     for _ in range(args.iters):
         spawns.append(spawn_once())
@@ -156,16 +153,33 @@ def cmd_measure(args: argparse.Namespace) -> int:
     median = round(statistics.median(samples), 2)
     ci95 = [round(x, 2) for x in bootstrap_ci(samples)]
     factor = runner_factor(spawns)
-    print(json.dumps({args.name: median, f"{args.name}_ci95": ci95, "runner": factor}))
+    figures = {args.name: median, f"{args.name}_ci95": ci95, "runner": factor}
     if factor > CAP:
-        print(f"FAIL {args.name}: this machine is {factor}x slower than the reference, too slow to judge",
-              file=sys.stderr)
-        return 1
+        return False, figures, (
+            f"FAIL {args.name}: this machine is {factor}x slower than the reference, too slow to judge")
     limit = round(args.max_ms * factor, 1)
-    verdict = "ok" if median <= limit else "FAIL"
-    print(f"{verdict} {args.name}: median {median} ms (target {args.max_ms:g} ms, here {limit:g} at {factor}x)",
-          file=sys.stderr)
-    return 0 if median <= limit else 1
+    ok = median <= limit
+    return ok, figures, (
+        f"{'ok' if ok else 'FAIL'} {args.name}: median {median} ms "
+        f"(target {args.max_ms:g} ms, here {limit:g} at {factor}x)")
+
+
+def cmd_measure(args: argparse.Namespace) -> int:
+    # Started directly, as a shell starts it: a bash -c around it adds a second
+    # start, 4 to 6 ms on a Mac.
+    argv = shlex.split(args.cmd)
+    time_argv(argv)
+    ok, figures, verdict = measure_round(argv, args)
+    # A slow command is slow every time; a shared machine's slow spell is not.
+    for again in range(2, args.rounds + 1):
+        if ok:
+            break
+        print(f"{verdict}; round {again} of {args.rounds}", file=sys.stderr)
+        time.sleep(args.pause)
+        ok, figures, verdict = measure_round(argv, args)
+    print(json.dumps(figures))
+    print(verdict, file=sys.stderr)
+    return 0 if ok else 1
 
 
 def cmd_runner(args: argparse.Namespace) -> int:
@@ -197,6 +211,8 @@ def main(argv: list[str] | None = None) -> int:
     p_one.add_argument("--cmd", required=True)
     p_one.add_argument("--iters", type=int, default=30)
     p_one.add_argument("--max-ms", type=float, required=True)
+    p_one.add_argument("--rounds", type=int, default=1, help="fail only when this many rounds in a row do")
+    p_one.add_argument("--pause", type=float, default=10.0, help="seconds between two rounds")
     p_one.set_defaults(func=cmd_measure)
 
     p_fac = sub.add_parser("runner", help="print the runner factor")

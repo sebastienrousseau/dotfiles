@@ -30,6 +30,8 @@ This file documents all notable changes to this project. The format follows [Kee
 - An agent installer whose server does not answer gives up after 10 seconds, instead of waiting without a limit.
 - A VS Code extension that cannot be installed is reported as a failure.
 - The `cd` aliases have one definition. Every shell used to read a second copy of all of them.
+- A pull request can no longer be merged when test coverage, startup speed, the command contracts or the comparison between Linux, macOS and Windows fail: these checks ran but did not count.
+- The dev container must start and pass its quick tests within five minutes on Intel and ARM.
 
 ### Fixed
 

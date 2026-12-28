@@ -18,6 +18,9 @@ addFilter(r"zero-length /usr/lib/dotfiles/defaults/(.*/)?(remove_[^/]+|\.keep)$"
 # check-shebang-scripts-are-executable for the same reason.
 addFilter(r"non-executable-script /usr/lib/dotfiles/(lib/dot|scripts/tuning)/")
 
+# What `dot cli new` fills in to write a plugin: a script only once written.
+addFilter(r"non-executable-script /usr/lib/dotfiles/plugins/cli/templates/.*\.tmpl ")
+
 # bin/dot.ps1 is a PowerShell entry point; .gitattributes keeps *.ps1 CRLF.
 addFilter(r"wrong-script-end-of-line-encoding /usr/lib/dotfiles/bin/dot\.ps1")
 

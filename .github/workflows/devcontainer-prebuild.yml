@@ -72,7 +72,6 @@ jobs:
           mkdir -p "$HOME/.ssh"
           touch "$HOME/.gitconfig"
 
-      # 0 reports the time and never fails on it. Set the budget from the job
-      # summaries of the first runs; the plan's target is 300 (P1.45).
+      # The plan's target (P1.45); 3m25s on Arm and 4m12s on x64 on 2026-12-28.
       - name: Time the start and the tests
-        run: bash tools/ci/bench-devcontainer.sh --budget-sec 0
+        run: bash tools/ci/bench-devcontainer.sh --budget-sec 300

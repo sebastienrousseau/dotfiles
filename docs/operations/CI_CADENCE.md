@@ -39,8 +39,8 @@ trigger is path-filtered.
 | `cockpit-test.yml` | push `main` (paths), PR (paths) | — | Go gates for the `dot ai` cockpit (`dot-ai-tui`), only when its source changes. |
 | `codeql.yml` | push `main`, PR (paths), merge queue, schedule | Mon 06:00 (weekly) | Source-code SAST. Weekly schedule catches new CodeQL rule packs. |
 | `compliance-guard.yml` | PR, merge queue, push `main` (paths) | — | Policy enforcement on every PR; no need to schedule. |
-| `core-contracts.yml` | PR (paths), push `main`, dispatch | — | Core and delivery contracts on change. |
-| `coverage.yml` | PR (paths), push `main`, dispatch | — | Coverage gate on change. |
+| `core-contracts.yml` | PR (called by `ci-enforced.yml`), push `main`, dispatch | — | Core and delivery contracts on change. |
+| `coverage.yml` | PR (called by `ci-enforced.yml`), push `main`, dispatch | — | Coverage gate on change. |
 | `cross-platform-test.yml` | PR, push `main` (paths), merge queue, schedule, dispatch | Sun 07:00 (weekly) | Validates BSD vs GNU tool divergence on every PR; weekly catches GitHub-hosted-runner image updates. |
 | `dco.yml` | PR | — | Sign-off check on every PR commit. |
 | `dependency-review.yml` | PR | — | Dependency diff review per PR. |
@@ -48,7 +48,7 @@ trigger is path-filtered.
 | `devcontainer-prebuild.yml` | push `main` (paths), PR (paths), schedule, dispatch | Mon 03:00 (weekly) | Time a cold start of the dev container plus `make test-quick`, on Intel and ARM (job summary). |
 | `doc-drift.yml` | push `main`, PR (paths), dispatch | — | Generated docs (command index, man page, completions, version stamps) on change. |
 | `docs-link-check.yml` | push `main`, PR, schedule, dispatch | Mon 06:00 (weekly) | External links rot without a code change. |
-| `dot-cli-bench.yml` | push `main` (paths), PR (paths) | — | CLI cold-start bench when the CLI changes. |
+| `dot-cli-bench.yml` | PR (called by `ci-enforced.yml`), push `main` (paths) | — | CLI cold-start bench when the CLI changes. |
 | `dot-ui-test.yml` | push `main` (paths), PR (paths) | — | Go tests for `dot-ui`, only when its code changes. |
 | `drift-detection.yml` | schedule + dispatch | **Daily 04:00** | Source-vs-deployed drift on `main`; opens or updates a tracking issue. Daily because the check is cheap. |
 | `fuzz.yml` | push `main`, PR (paths), dispatch | — | Native Go fuzz harnesses. |
@@ -60,7 +60,7 @@ trigger is path-filtered.
 | `nightly.yml` | schedule + dispatch | **Sun 02:00 (weekly)** | Was daily; flipped to weekly under [#861](https://github.com/sebastienrousseau/dotfiles/issues/861). Jobs (dependency updates, test suite, extended OS matrix on macOS 13/14/15-intel/latest, beta tools, extended security, performance tracking) don't need daily cadence. |
 | `npm-publish.yml` | release published, dispatch | — | Publishes the npm package for each Release. |
 | `pages.yml` | push `main` (paths), dispatch | — | Deploys the docs site when its sources change. |
-| `perf-baseline.yml` | schedule, push `feat/**` (paths), dispatch | Sun 03:00 (weekly) | Weekly run records the baseline; per-commit runs on feature branches catch startup regressions early. |
+| `perf-baseline.yml` | PR (called by `ci-enforced.yml`), schedule, push `feat/**` (paths), dispatch | Sun 03:00 (weekly) | Weekly run records the baseline; per-commit runs on feature branches catch startup regressions early. |
 | `policy-bundle-release.yml` | dispatch | — | Manual only: packages a policy bundle at a given version. |
 | `pre-commit.yml` | PR, push `main`, merge queue | — | The pre-commit hooks, in CI. |
 | `regression-trace-audit.yml` | schedule + dispatch | Mon 05:00 (weekly) | Checks every `# Regression for: GH-NNN` reference still resolves to a real issue; runs after Dependabot. |

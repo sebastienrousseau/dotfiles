@@ -102,6 +102,17 @@ measure --cmd 'sleep 0.05' --max-ms 20
 assert_equals "1" "$RC" "over it"
 assert_contains "(target 20 ms, here " "$OUT" "and says by how much"
 
+test_start "a_slow_spell_is_measured_again_and_a_slow_command_still_fails"
+measure --cmd 'sleep 0.05' --max-ms 20 --rounds 3 --pause 0
+assert_equals "1" "$RC" "slow in every round"
+assert_equals "2" "$(grep -c '; round [23] of 3$' <<<"$OUT")" "after two more"
+# Slow for its first six starts: the warm-up and the first round.
+printf '#!/bin/sh\necho x >>"%s"\n[ "$(wc -l <"%s")" -gt 6 ] || sleep 0.05\n' "$WORK/starts" "$WORK/starts" >"$WORK/spell"
+chmod +x "${WORK:?}/spell"
+measure --cmd "$WORK/spell" --max-ms 40 --rounds 3 --pause 0
+assert_equals "0" "$RC" "slow in the first round only: $OUT"
+assert_equals "1" "$(grep -c '^{' <<<"$OUT")" "and one set of figures is kept, that of the last"
+
 unset PERF_CALIBRATION_REF_US
 
 test_start "history_keeps_one_line_a_run"

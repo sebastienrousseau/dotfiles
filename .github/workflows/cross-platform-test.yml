@@ -394,7 +394,7 @@ jobs:
   # ============================================================================
   gate:
     name: Cross-Platform Tests
-    needs: [changes, cross-platform-test, schedule-live]
+    needs: [changes, cross-platform-test, schedule-live, cli-differential-record, cli-differential-compare]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 2
@@ -409,6 +409,7 @@ jobs:
           detect='${{ needs.changes.result }}'
           tests='${{ needs.cross-platform-test.result }}'
           schedule='${{ needs.schedule-live.result }}'
+          differential='${{ needs.cli-differential-record.result }} ${{ needs.cli-differential-compare.result }}'
           echo "detect-changes=$detect  cross-platform-test=$tests"
           if [[ "$detect" == "failure" || "$detect" == "cancelled" ]]; then
             echo "::error::change detection did not complete ($detect)"
@@ -420,6 +421,10 @@ jobs:
           fi
           if [[ "$schedule" == "failure" || "$schedule" == "cancelled" ]]; then
             echo "::error::scheduled maintenance failed ($schedule)"
+            exit 1
+          fi
+          if [[ "$differential" == *failure* || "$differential" == *cancelled* ]]; then
+            echo "::error::the CLI answers differently on another system ($differential)"
             exit 1
           fi
           # 'success' (matrix ran and passed) or 'skipped' (no relevant

@@ -201,6 +201,10 @@ does not exist.
 | `ci-enforced.yml` | Test / Mutation | `python3 tools/ci/mutation-test.py --base origin/main --min-score 80` | unrestricted | — |
 | `ci-enforced.yml` | Security / Policy Script | `bash scripts/security/enforce-policies.sh` | unrestricted | — |
 | `ci-enforced.yml` | Toolchain / mise install (Linux) | `mise install` | unrestricted | — |
+| `ci-enforced.yml` | Coverage | `make lint` | reusable | — |
+| `ci-enforced.yml` | Contracts | `make lint` | reusable | — |
+| `ci-enforced.yml` | Performance | `make lint` | reusable | — |
+| `ci-enforced.yml` | CLI speed | `make lint` | reusable | — |
 | `ci-enforced.yml` | Merge Gate | none: aggregates the jobs above | unrestricted | — |
 | `ci.yml` | Detect Changes | none: path filter for the jobs below | unrestricted | — |
 | `ci.yml` | Lint / Shell | `make lint-shell` | reusable | — |

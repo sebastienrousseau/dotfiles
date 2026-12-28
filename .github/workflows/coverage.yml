@@ -10,21 +10,8 @@ name: Coverage
 # for the why-not-kcov note.
 
 on:
-  pull_request:
-    branches: [main]
-    paths:
-      - 'bin/**'
-      - 'lib/**'
-      - 'plugins/**'
-      - 'scripts/**'
-      - 'tests/**'
-      - 'defaults/.chezmoitemplates/**'
-      - 'defaults/dot_local/bin/**'
-      - 'tools/ci/coverage_aggregate.py'
-      - 'tools/ci/run-coverage.sh'
-      - 'tools/ci/shell_lexer.py'
-      - 'tools/ci/shell_trace_lines.py'
-      - '.github/workflows/coverage.yml'
+  # On a pull request ci-enforced.yml calls it, so Merge Gate waits for it.
+  workflow_call:
   push:
     branches: [main]
   workflow_dispatch:
@@ -33,7 +20,8 @@ permissions:
   contents: read
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
+  # A called workflow has its caller's name: named here, it cannot cancel it.
+  group: coverage-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:

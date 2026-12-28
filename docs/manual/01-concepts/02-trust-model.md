@@ -170,7 +170,7 @@ The required status checks on `main` are Merge Gate (`ci-enforced.yml`), Reliabi
 | Unit tests, test matrix, mutation, complexity ratchet | `ci-enforced.yml` (Merge Gate) | Yes |
 | Reliability (Ubuntu + macOS) | `reliability-gate.yml` | Yes |
 | Checkov infrastructure scan | `ci-enforced.yml` (Merge Gate) | Yes (`soft_fail: false`) |
-| Measured Bash line coverage | `coverage.yml` | Not a required check; ratcheted floor, see `docs/operations/COVERAGE.md` |
+| Measured Bash line coverage | `coverage.yml` | Yes, through Merge Gate; 98% floor, see `docs/operations/COVERAGE.md` |
 | TruffleHog verified secrets | `ci.yml` | No (not a required check) |
 | SBOM (CycloneDX) | `ci.yml` | No (informational) |
 | Grype CVE scan | `ci.yml` | No (`fail-build: false`, reports CRITICAL) |
