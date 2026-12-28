@@ -317,7 +317,9 @@ What it does not do:
 - Sign in first, outside: a browser cannot be opened from inside. Start at the top of a repository, or commits fail; in a submodule they always do. Caches are empty at each start.
 - On macOS other programs' temporary files are readable, and an agent that starts a `sandbox-exec` of its own (Codex) must have that turned off, because they do not nest.
 
-The macOS profile is tested as text, by the rule that the last match wins; it has not been run on a Mac yet.
+CI runs the same probes on Linux and macOS: a stand-in agent that tries each of these things, first without the sandbox, where every one must work, then in it. A runner without a working sandbox fails the test and does not skip it.
+
+There is no list of allowed hosts, and none is planned: the network is open or cut. A proxy that agents are merely asked to use can be ignored, and one they cannot avoid needs the network cut and a bridge through it on each system, with a host list to maintain for every agent. `hosts_allow` in the [policy](#enforced-policy) limits an agent's own fetch tool, not the commands it runs. If you need such a list, Anthropic's [sandbox-runtime](https://github.com/anthropics/sandbox-runtime) has one.
 
 ## Skills
 
