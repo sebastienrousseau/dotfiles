@@ -20,6 +20,7 @@
 [[ "${_DOT_PROVISION_STATE_LOADED:-0}" == "1" ]] && return 0
 _DOT_PROVISION_STATE_LOADED=1
 
+# provision_state_dir — print the folder where a setup in the background notes how far it is.
 provision_state_dir() {
   printf '%s/dot/provision' "${XDG_STATE_HOME:-$HOME/.local/state}"
 }

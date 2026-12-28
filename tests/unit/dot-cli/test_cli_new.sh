@@ -24,6 +24,10 @@ mkdir -p "$HOME" "$TREE"
 (cd "$REPO_ROOT" && tar -cf - bin lib plugins schemas defaults/.chezmoidata.toml tools/ci tests/framework) |
   tar -xf - -C "$TREE"
 
+# A coverage run counts lines by their path under COV_ROOT, so this makes those
+# of the copy count for the originals.
+[[ -z "${COV_ROOT:-}" ]] || export COV_ROOT="$TREE"
+
 # new ARGS...: dot cli new in the copy; sets RC and OUT.
 new() {
   RC=0

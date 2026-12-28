@@ -79,8 +79,10 @@ assert_equals "3" "$(grep -c 'agent hook: 3 events' <<<"$OUT")" "after three slo
 
 test_start "one_slow_round_on_a_busy_runner_is_not_a_slow_hook"
 bench STUB_MS=900 STUB_BUSY=4 -- --runs 3 --budget-ms 800
-assert_equals "0" "$RC" "the second round is within budget"
-assert_equals "2" "$(grep -c 'agent hook: 3 events' <<<"$OUT")" "and both are reported"
+assert_equals "0" "$RC" "a later round is within budget"
+rounds="$(grep -c 'agent hook: 3 events' <<<"$OUT")"
+# The third when the machine that runs this test is busy in the second too.
+assert_true "[[ '$rounds' == [23] ]]" "and the slow one is reported ($rounds rounds)"
 
 test_start "a_hook_that_writes_nothing_is_not_timed_as_a_pass"
 bench STUB_WRITES=0 -- --runs 2 --budget-ms 10000

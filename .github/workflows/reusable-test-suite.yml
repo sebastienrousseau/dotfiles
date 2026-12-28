@@ -75,11 +75,12 @@ jobs:
       # The agent sandbox (bubblewrap) and the egress test (unshare) need user
       # namespaces, which Ubuntu 24.04's AppArmor knob takes from programs
       # without a profile. DOT_REQUIRE_SANDBOX fails their tests, not skips.
-      - name: Install bubblewrap and allow user namespaces
+      # The zsh tests skip without zsh, and two others without ripgrep.
+      - name: Install zsh, ripgrep and bubblewrap, and allow user namespaces
         run: |
           set -euo pipefail
           sudo apt-get update -q
-          sudo apt-get install -y --no-install-recommends bubblewrap
+          sudo apt-get install -y --no-install-recommends bubblewrap ripgrep zsh
           knob=/proc/sys/kernel/apparmor_restrict_unprivileged_userns
           if [[ -e "$knob" ]]; then
             sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
@@ -93,7 +94,7 @@ jobs:
         if: inputs.run_integration == true
         run: |
           set -euo pipefail
-          sudo apt-get install -y --no-install-recommends age gnupg rsync stow yadm zsh
+          sudo apt-get install -y --no-install-recommends age gnupg rsync stow yadm
           echo "DOT_REQUIRE_MIGRATION_TOOLS=1" >>"$GITHUB_ENV"
 
       - name: Unit tests (zero-failure policy)
@@ -124,6 +125,7 @@ jobs:
             exit 1
           fi
 
+          bash tools/ci/check-test-skips.sh test_output.log
           echo "✅ All tests passed"
 
       - name: Enforce module coverage

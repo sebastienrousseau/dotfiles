@@ -65,6 +65,15 @@ printf 'exec python3 "$SCRIPT_DIR/units.py"\n' >"$CASE"
 lint
 assert_equals "0 hollow tests: 0 of 1 checked" "$GOT" "a wrapper of a Python test has no assertion"
 
+test_start "an_assertion_nobody_defines_is_named"
+printf 'assert_equals "0" "$rc"\n  assert_nothing_at_all "$out" "a b"\n' >"$CASE"
+lint
+assert_equals "1" "${GOT%% *}" "it fails: bash only prints that it cannot find it"
+assert_contains "calls assert_nothing_at_all, which nothing defines" "$GOT" "by name"
+printf 'assert_mine() { assert_equals "$1" "$2"; }\nassert_mine 0 "$rc"\nassert_count=0\n' >"$CASE"
+lint
+assert_equals "0 hollow tests: 0 of 1 checked" "$GOT" "one of the test's own, or a variable, is fine"
+
 test_start "only_tests_are_checked"
 rm -f "${WORK:?}/tests/unit/test_case.sh"
 lint

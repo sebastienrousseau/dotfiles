@@ -17,6 +17,9 @@ that judge in another way are not read as hollow: those that count
 TESTS_PASSED or TESTS_FAILED themselves, use the feature-matrix checks
 (fm_expect_*), or have no assertion and leave the verdict to an exit status,
 like the wrappers of a Python test.
+
+A call of an assertion that neither the test nor tests/framework defines fails
+too: bash prints "command not found", counts nothing and goes on.
 """
 
 from __future__ import annotations
@@ -39,6 +42,7 @@ EMPTY_CHECKS = {
     "assert_false": FALSE_RE,
     "assert_equals": SAME_RE,
 }
+DEFINED_RE = re.compile(r"^[ \t]*(assert_\w+)[ \t]*\(\)", re.MULTILINE)
 OWN_VERDICT_RE = re.compile(r"TESTS_(?:PASSED|FAILED)(?:\+\+|\+?=)|\bfm_expect_\w+")
 
 
@@ -59,6 +63,19 @@ def is_hollow(text: str) -> bool:
     return bool(found) and all(is_empty(name, rest) for name, rest in found)
 
 
+def unknown_assertions(text: str, known: set[str]) -> list[str]:
+    """The assertions a test calls that are defined neither in it nor in KNOWN."""
+    text = COMMENT_RE.sub("", text)
+    called = {name for name, rest in ASSERT_RE.findall(text) if not rest.startswith(("=", "("))}
+    return sorted(called - known - set(DEFINED_RE.findall(text)))
+
+
+def framework_assertions() -> set[str]:
+    """What tests/framework defines, beside this script's own tree."""
+    framework = Path(__file__).resolve().parents[2] / "tests" / "framework"
+    return {name for path in framework.glob("*.sh") for name in DEFINED_RE.findall(path.read_text(encoding="utf-8"))}
+
+
 def tests_in(root: Path) -> list[Path]:
     return sorted(
         path
@@ -77,9 +94,14 @@ def main(argv: list[str] | None = None) -> int:
     if not tests:
         print(f"no tests/**/test_*.sh in {args.root.resolve()}", file=sys.stderr)
         return 2
-    hollow = [path for path in tests if is_hollow(path.read_text(encoding="utf-8", errors="replace"))]
+    texts = {path: path.read_text(encoding="utf-8", errors="replace") for path in tests}
+    hollow = [path for path in tests if is_hollow(texts[path])]
+    known = framework_assertions()
+    unknown = [(path, name) for path in tests for name in unknown_assertions(texts[path], known)]
     for path in hollow:
         print(f"{path}: asserts only that files exist or that true is true", flush=True)
+    for path, name in unknown:
+        print(f"{path}: calls {name}, which nothing defines", flush=True)
     print(f"hollow tests: {len(hollow)} of {len(tests)} checked", file=sys.stderr)
     if hollow:
         print(
@@ -87,7 +109,7 @@ def main(argv: list[str] | None = None) -> int:
             "test if another proves the same.",
             file=sys.stderr,
         )
-    return 1 if hollow else 0
+    return 1 if hollow or unknown else 0
 
 
 if __name__ == "__main__":

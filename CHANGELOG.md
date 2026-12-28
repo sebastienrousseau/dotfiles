@@ -18,6 +18,8 @@ This file documents all notable changes to this project. The format follows [Kee
 - `dot cli new` adds a plugin in Bash, Go or Rust to a checkout, ready to run. It was listed, but answered "not available yet".
 - `proofs/` holds Lean 4 proofs of what `dot` decides, starting with which program each command runs. A check rebuilds them and compares their answers with the real code before a merge.
 - `dot cli verify` checks installed plugins against what was published.
+- The migration guides are tested: CI runs their commands. All nine needed corrections.
+- The API reference describes every public shell function.
 - `dot mcp check --tools` tells you when an MCP server changes what it tells the model, or hides text in it.
 - `tools/release/verify-release.sh` downloads a published release and checks every file of it: the signed manifest, who signed it, and that it can no longer be changed. CI runs it when a release is published and every week.
 - The release archive has `make installcheck`.
@@ -40,6 +42,8 @@ This file documents all notable changes to this project. The format follows [Kee
 - autohand's own install script no longer runs, so it does not add a tracer, another agent or a screen driver. `docs/AI.md` says how to add the driver.
 - The documentation site is built with every warning denied, and its build checks each script and stylesheet against its integrity hash.
 - `dot doctor` answers sooner. It reads the version of an agent that mise installed instead of starting the agent, and measures the shell's start five times instead of ten.
+- `dot` on PowerShell no longer ignores options it does not know, uses the same `--json` field names as on other systems, and exits 2 when a command needs bash and there is none.
+- The release check finds removed flags, aliases, JSON fields and Go functions, not only removed commands.
 - An agent installer whose server does not answer gives up after 10 seconds, instead of waiting without a limit.
 - A VS Code extension that cannot be installed is reported as a failure.
 - The `cd` aliases have one definition. Every shell used to read a second copy of all of them.
@@ -51,6 +55,12 @@ This file documents all notable changes to this project. The format follows [Kee
 - The commands in the packaging guide work as written, and CI runs them.
 - The `.deb` and `.rpm` declare what they really need, no longer pull in Node.js, and carry a licence and a changelog. The AUR package declares Python.
 - `dot-ai-tui --version` answers.
+- `dot sync` no longer stops with "Already running" because of a program that an earlier run left behind.
+- Uninstalling removes compiled zsh files, so zsh uses the `.zshrc` you restore.
+- `dot shell alias check` works again.
+- `dot doctor perf measure` says when zsh fails to start. It called that "0 ms, Excellent".
+- Registry modules with `..` paths, pipes or device files are refused, and names and versions take plain ASCII only, in every locale.
+- Themes no longer pick unreadable text on some mid-dark colours.
 - `dot doctor` no longer reports drift when `dot` is started without mise's tools on `PATH`, for example from a background job.
 - `dot fleet status` and `dot fleet drift` no longer call a machine clean when chezmoi is missing or fails.
 - A retired mise tool that could not be unregistered is tried again on the next apply.

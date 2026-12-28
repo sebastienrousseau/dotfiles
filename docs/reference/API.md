@@ -168,7 +168,7 @@ Generated reference for the shell SDK (`lib/dot/`), CLI JSON schemas (`schemas/c
 
 | Function | Summary |
 | --- | --- |
-| `provision_state_dir` |  |
+| `provision_state_dir` | print the folder where a setup in the background notes how far it is. |
 | `provision_born` | provision\_born `<pid>`: when that process started, in the system's own words. |
 | `provision_running` | provision\_running `<state>`: whether the latest run is still going. |
 | `provision_left` | provision\_left `<state>`: the scripts the latest run has not finished, as "ai-cli-tools, fonts"; nothing when it has done them all. |

@@ -111,7 +111,8 @@ update() {
   else
     set -- "$@" bash "$WORK/tree/scripts/ops/chezmoi-update.sh"
   fi
-  OUT="$(env PATH="$WORK/bin:$PATH" CHECKOUT="$CHECKOUT" CALLS="$WORK/calls" GNUPGHOME="$WORK/home/.gnupg" "$@" 2>&1 </dev/null)" || RC=$?
+  # A coverage run counts the copy's lines for the originals, by COV_ROOT.
+  OUT="$(env COV_ROOT="$WORK/tree" PATH="$WORK/bin:$PATH" CHECKOUT="$CHECKOUT" CALLS="$WORK/calls" GNUPGHOME="$WORK/home/.gnupg" "$@" 2>&1 </dev/null)" || RC=$?
   CALLED="$(cat "$WORK/calls")"
 }
 refused() { # refused WHAT REASON: nothing moved, nothing applied, and it says why
