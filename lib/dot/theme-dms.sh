@@ -113,3 +113,46 @@ _dms_link_browser_css() {
   fi
   printf '@import url("file://%s");\n' "$css_file" >>"$user_chrome"
 }
+
+# _dms_follow_theme <theme>: prefer dynamic theme colours generated from the
+# current wallpaper instead of forcing a stock palette, and realign the
+# session with the theme. Adds to the caller's `changed` (bash's dynamic
+# scope) when settings.json was rewritten.
+_dms_follow_theme() {
+  command -v dms &>/dev/null || return 0
+  # DMS FileView watches settings.json and triggers onLoaded →
+  # applyStoredTheme. mv (atomic write) breaks the inotify watch, so sed -i.
+  local settings="${XDG_CONFIG_HOME:-$HOME/.config}/DankMaterialShell/settings.json"
+  local session="${XDG_STATE_HOME:-$HOME/.local/state}/DankMaterialShell/session.json"
+  if [[ -f "$settings" ]]; then
+    _sed_i \
+      -e 's/"currentThemeName": *"[^"]*"/"currentThemeName": "dynamic"/' \
+      -e 's/"currentThemeCategory": *"[^"]*"/"currentThemeCategory": "dynamic"/' \
+      "$settings"
+    changed=$((changed + 1))
+  fi
+  if [[ -f "$session" ]]; then
+    _dms_sync_session "$1" "$session" "${DOTFILES_WALLPAPER_DIR:-$HOME/Pictures/Wallpapers}" || true
+  fi
+}
+
+# reload_dms: note that DMS picks the settings up by itself.
+reload_dms() {
+  if [[ "$PLATFORM" != "Linux" ]]; then
+    SKIPPED+=("dms")
+    _skip "DMS" "not Linux"
+    return
+  fi
+
+  if ! command -v dms &>/dev/null; then
+    SKIPPED+=("dms")
+    _skip "DMS" "not installed"
+    return
+  fi
+
+  # DMS picks up settings.json changes via inotify (written by
+  # reload_desktop's sed -i). No service restart needed — restarting
+  # kills wallpaper state and races with wallpaper-sync IPC calls.
+  RELOADED+=("dms")
+  _ok "DMS" "settings updated (inotify)"
+}

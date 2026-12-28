@@ -8,18 +8,12 @@ REPO_ROOT="${REPO_ROOT:-$(cd "$SCRIPT_DIR/../../.." && pwd)}"
 python3 - "$REPO_ROOT" "${BASH:-bash}" <<'PY'
 import os
 from pathlib import Path
-import re
 import subprocess
 import sys
 import tempfile
 
-source = (Path(sys.argv[1]) / "bin/dot-theme-sync").read_text()
-names = ("_theme_target_adapter", "_theme_chezmoi_target", "_theme_chezmoi_apply", "_theme_valid_targets",
-         "_theme_apply_counted", "apply_theme_configs")
-functions = "\n".join(re.search(r"^" + name + r"\(\) \{.*?^\}", source, re.M | re.S)[0] for name in names)
-# Substitute only the home-root token in these pure fixture functions, leaving
-# the process's real HOME and all application state untouched.
-functions = functions.replace("$HOME", "$TEST_HOME")
+root_lib = Path(sys.argv[1]) / "lib/dot"
+libraries = "\n".join(f'source "{root_lib}/{name}"' for name in ("theme-plan.sh", "theme-render.sh"))
 checks = []
 with tempfile.TemporaryDirectory(prefix="dot-native-target-") as temporary:
     root = Path(temporary)
@@ -30,7 +24,7 @@ with tempfile.TemporaryDirectory(prefix="dot-native-target-") as temporary:
     for target in (native, managed, stale):
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_text("original\n")
-    script = '''
+    script = libraries + '''
 set -euo pipefail
 _ok() { printf '%s: %s\n' "$1" "$2"; }
 _err() { printf '%s: %s\n' "$1" "$2"; }
@@ -48,8 +42,9 @@ chezmoi() {
     return 17
   fi
 }
-''' + functions + '\nif apply_theme_configs; then exit 0; else exit 1; fi\n'
-    env = dict(os.environ, TEST_HOME=str(root), PLATFORM="Darwin", CHEZMOI_CFG=str(root / "chezmoi.toml"),
+if apply_theme_configs; then exit 0; else exit 1; fi
+'''
+    env = dict(os.environ, HOME=str(root), PLATFORM="Darwin", CHEZMOI_CFG=str(root / "chezmoi.toml"),
                CHEZMOI_SRC=str(root), SRC_DIR=str(root), THEME_TXN_OPERATION_DIR=str(root),
                MANAGED=str(managed), NATIVE=str(native), STALE=str(stale), CALLS=str(root / "calls"),
                PALETTE_FILE=str(root / ".config/dotfiles/palette.env"))

@@ -179,6 +179,74 @@ Generated reference for the shell SDK (`lib/dot/`), CLI JSON schemas (`schemas/c
 | `dot_command_summary` | dot\_command\_summary CMD: the command table's summary for CMD: the plugin's |
 | `dot_ui_command_banner` | — |
 
+### `lib/dot/theme-browsers.sh`
+
+| Function | Summary |
+| --- | --- |
+| `firefox_profile_roots` | the folder that holds this user's Firefox profiles. |
+| `reload_browsers` | report the browsers that follow the theme. |
+
+### `lib/dot/theme-desktop.sh`
+
+| Function | Summary |
+| --- | --- |
+| `reload_desktop` | set the desktop's scheme, themes, accent and wallpaper. |
+
+### `lib/dot/theme-dms.sh`
+
+| Function | Summary |
+| --- | --- |
+| `reload_dms` | note that DMS picks the settings up by itself. |
+
+### `lib/dot/theme-niri.sh`
+
+| Function | Summary |
+| --- | --- |
+| `reload_niri` | reload niri's config, then run its screen transition. |
+
+### `lib/dot/theme-nvim.sh`
+
+| Function | Summary |
+| --- | --- |
+| `reload_nvim` | switch the colourscheme of this user's Neovim servers. |
+
+### `lib/dot/theme-plan.sh`
+
+| Function | Summary |
+| --- | --- |
+| `theme_transaction_targets` | All files directly or indirectly owned by one theme operation. Existing |
+| `emit_theme_plan_json` | the plan as the versioned JSON contract. |
+| `emit_theme_plan_human` | the plan as a short report. |
+
+### `lib/dot/theme-render.sh`
+
+| Function | Summary |
+| --- | --- |
+| `apply_theme_configs` | render the theme's installed configs through chezmoi. |
+| `sync_ai_cli_themes` | give the AI CLIs their provider themes; never fatal. |
+| `sync_ghostty_macos_config` | copy Ghostty's config to where macOS reads it. |
+
+### `lib/dot/theme-state.sh`
+
+| Function | Summary |
+| --- | --- |
+| `theme_data_value` | Read a key from chezmoi.toml's [data] section, then fall back to the |
+| `current_theme` | the active theme's name. |
+| `current_theme_family` | the active theme's family, else its name without -dark or -light. |
+| `current_theme_mode` | auto, dark or light: the stored preference, else the name's. |
+| `set_machine_data_value` | Atomically set a quoted key in chezmoi.toml's [data] table, creating the |
+| `write_theme` | check a theme name, then store it as this machine's choice. |
+| `theme_app_value` | Extract a value from [themes.`<name>`.app] section in themes.toml |
+| `theme_value` | Extract a top-level value from [themes.`<name>`] section in themes.toml |
+
+### `lib/dot/theme-terminals.sh`
+
+| Function | Summary |
+| --- | --- |
+| `reload_ghostty` | reload Ghostty over DBus, else with SIGUSR2. |
+| `reload_kitty` | Ported from main during the v0.2.520 reconciliation: this branch had no |
+| `reload_tmux` | source tmux's config and redraw every client. |
+
 ### `lib/dot/theme-transaction.sh`
 
 | Function | Summary |
