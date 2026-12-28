@@ -161,6 +161,8 @@ has_command() {
 ## in paths or eval contexts. Exit: 0 if valid, calls die() if invalid.
 validate_name() {
   local name="$1" label="${2:-name}"
+  # In another locale the ranges take in letters such as é.
+  local LC_ALL=C
   if [[ ! "$name" =~ ^[a-zA-Z0-9._-]+$ ]]; then
     die "Invalid $label: $name (only alphanumeric, dash, underscore, dot allowed)"
   fi
@@ -268,6 +270,7 @@ ui_logo_once() {
   ui_product_banner "$title"
 }
 
+## dotfiles_version — print the version in package.json, else $DOTFILES_VERSION, else unknown.
 dotfiles_version() {
   local src_dir version=""
   src_dir="$(resolve_source_dir)"
@@ -302,6 +305,7 @@ dot_command_summary() {
   printf '%s\n' "${summary:-Run a dotfiles command.}"
 }
 
+## dot_ui_command_banner <section> [command] [args...] — print the logo and what the command does; nothing with --json.
 dot_ui_command_banner() {
   local section="${1:-Dot}"
   local cmd="${2:-}"

@@ -29,6 +29,7 @@ MANAGED=(
   .local/share/zsh/completions/_dot .local/share/bash-completion/completions/dot
   .config/fish/completions/dot.fish .local/share/dot/completions/dot.ps1
   .local/share/man/man1/dot.1 .local/share/man/man1/dot-doctor.1
+  .zshrc.zwc .config/zsh/.zshrc.zwc .config/zsh/rc.d/10-env.zsh.zwc .config/shell/aliases.sh.zwc
 )
 # nushell's completions.nu stays: config.nu sources it, and nushell does not
 # start when a sourced file is missing. dot-other.1 is someone else's page.

@@ -90,10 +90,12 @@ done < ~/bare-inventory.txt
 dot status
 ```
 
-Where the framework ships a path as a template (`~/.gitconfig` is
-`defaults/modify_dot_gitconfig`), `dot config add` asks whether to remove
-the template attribute; yes replaces the framework's template with your
-plain file, no keeps the template for you to merge into.
+Where the framework ships a path as a template (`~/.config/starship.toml`
+is `defaults/dot_config/starship.toml.tmpl`), `dot config add` asks whether
+to remove the template attribute; yes replaces the framework's template
+with your plain file, no keeps the template for you to merge into.
+`~/.gitconfig` is replaced without a question: to keep the framework's
+`defaults/modify_dot_gitconfig`, leave that file out of the loop.
 
 ## 5. Collapse branches into templates
 
@@ -111,11 +113,11 @@ export HOMEBREW_NO_ANALYTICS=1
 {{ end }}
 ```
 
-`chezmoi chattr +template ~/.bashrc` turns the added
-`defaults/dot_bashrc` into `defaults/dot_bashrc.tmpl`. Rendering is
-testable without applying:
+`chezmoi chattr +template` turns the added `defaults/dot_bashrc` into
+`defaults/dot_bashrc.tmpl`. Rendering is testable without applying:
 
 ```sh
+chezmoi chattr +template ~/.bashrc
 chezmoi execute-template < ~/.dotfiles/defaults/dot_bashrc.tmpl
 ```
 
@@ -148,6 +150,7 @@ somewhere and used it for a while.
 
 ```sh
 bash ~/.dotfiles/scripts/uninstall.sh --force
+rm -f ~/.zshenv    # the framework's: it points zsh at ~/.config/zsh, not ~/.zshrc
 mv "$HOME/.dotfiles.bare.bak" "$HOME/.dotfiles"
 git --git-dir=$HOME/.dotfiles --work-tree=$HOME checkout -- .
 ```

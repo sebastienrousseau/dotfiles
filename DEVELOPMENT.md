@@ -244,15 +244,16 @@ does not exist.
 | `core-contracts.yml` | contracts | `python3 tools/ci/check-cli-contract.py` (with jsonschema installed) | unrestricted | — |
 | `core-contracts.yml` | visual | `python3 tools/ci/check-cli-contract.py` (with jsonschema installed) | unrestricted | — |
 | `core-contracts.yml` | npm-consumer | `python3 tools/ci/check-cli-contract.py` (with jsonschema installed) | unrestricted | — |
-| `core-contracts.yml` | API & Schema Breakage Check | `python3 tools/ci/check-cli-contract.py` (with jsonschema installed) | unrestricted | — |
+| `core-contracts.yml` | API & Schema Breakage Check | `python3 tools/ci/check-breakage.py` (needs go and the release tags) | unrestricted | — |
 | `coverage.yml` | Coverage / kcov | `MIN_COVERAGE_PCT=98 bash tools/ci/run-coverage.sh` | unrestricted | — |
 | `cross-platform-test.yml` | Detect Changes | none: path filter for the jobs below | unrestricted | — |
 | `cross-platform-test.yml` | Test on ${{ matrix.os }} | `bash -n over every .sh, then bash scripts/diagnostics/health.sh` | unrestricted | — |
 | `cross-platform-test.yml` | Scheduled maintenance on ${{ matrix.os }} | `bash -n over every .sh, then bash scripts/diagnostics/health.sh` | unrestricted | — |
 | `cross-platform-test.yml` | Compatibility Report | `bash -n over every .sh, then bash scripts/diagnostics/health.sh` | unrestricted | — |
 | `cross-platform-test.yml` | Cross-Platform Tests | none: aggregates the jobs above | unrestricted | — |
-| `cross-platform-test.yml` | CLI Differential / ${{ matrix.label }} | `bash -n over every .sh, then bash scripts/diagnostics/health.sh` | unrestricted | — |
-| `cross-platform-test.yml` | CLI Differential / Compare | `bash -n over every .sh, then bash scripts/diagnostics/health.sh` | unrestricted | — |
+| `cross-platform-test.yml` | CLI Differential / ${{ matrix.label }} | `python3 tools/ci/diff-cli-transcripts.py record --os here --out here.json` | unrestricted | — |
+| `cross-platform-test.yml` | CLI Differential / ${{ matrix.label }} | `python3 tools/ci/diff-cli-transcripts.py record --os here --out here.json` (in the container) | unrestricted | — |
+| `cross-platform-test.yml` | CLI Differential / Compare | `python3 tools/ci/diff-cli-transcripts.py compare linux.json here.json` | unrestricted | — |
 | `dco.yml` | Check sign-off | `git log --format='%(trailers:key=Signed-off-by)' origin/main..HEAD` (no empty lines) | allow-listed | — |
 | `dependency-review.yml` | Security / Dependency Review | none: pull-request only, run by GitHub | unrestricted | — |
 | `deps-dev-validation.yml` | deps.dev / direct deps | `bash tools/ci/check-deps-dev.sh` | unrestricted | — |
@@ -333,7 +334,7 @@ does not exist.
 | `release-package-dot.yml` | Sign and publish the Go helpers (P1.11) | none: signs and publishes what release-build.yml builds (dry_run publishes nothing) | unrestricted | — |
 | `reliability-gate.yml` | Reliability / ${{ matrix.os }} | `bash scripts/qa/reliability-audit.sh --with-integration` | unrestricted | — |
 | `reliability-gate.yml` | Examples Contract | `make examples` | unrestricted | — |
-| `reliability-gate.yml` | Feature Matrix | `bash scripts/qa/check-feature-matrix.sh` | unrestricted | — |
+| `reliability-gate.yml` | Feature Matrix | `bash scripts/qa/check-feature-matrix.sh, then python3 tools/ci/feature-matrix.py --pairwise --strict` | unrestricted | — |
 | `reliability-gate.yml` | WSL Contract | `bash scripts/qa/wsl-contract.sh` | unrestricted | — |
 | `reliability-gate.yml` | PowerShell Contract | `pwsh scripts/qa/powershell-contract.ps1` | unrestricted | — |
 | `reliability-gate.yml` | Reliability Summary | none: aggregates the jobs above | unrestricted | — |

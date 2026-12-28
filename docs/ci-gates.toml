@@ -80,6 +80,7 @@ jobs.compliance-summary = "none: aggregates the jobs above"
 
 [workflows."core-contracts.yml"]
 local = "python3 tools/ci/check-cli-contract.py (with jsonschema installed)"
+jobs.api-breakage = "python3 tools/ci/check-breakage.py (needs go and the release tags)"
 
 [workflows."coverage.yml"]
 local = "MIN_COVERAGE_PCT=98 bash tools/ci/run-coverage.sh"
@@ -88,6 +89,9 @@ local = "MIN_COVERAGE_PCT=98 bash tools/ci/run-coverage.sh"
 local = "bash -n over every .sh, then bash scripts/diagnostics/health.sh"
 jobs.changes = "none: path filter for the jobs below"
 jobs.gate = "none: aggregates the jobs above"
+jobs.cli-differential-record = "python3 tools/ci/diff-cli-transcripts.py record --os here --out here.json"
+jobs.cli-differential-container = "python3 tools/ci/diff-cli-transcripts.py record --os here --out here.json (in the container)"
+jobs.cli-differential-compare = "python3 tools/ci/diff-cli-transcripts.py compare linux.json here.json"
 
 [workflows."dco.yml"]
 local = "git log --format='%(trailers:key=Signed-off-by)' origin/main..HEAD (no empty lines)"
@@ -217,7 +221,7 @@ local = "none: signs and publishes what release-build.yml builds (dry_run publis
 [workflows."reliability-gate.yml"]
 local = "bash scripts/qa/reliability-audit.sh --with-integration"
 jobs.examples-contract = "make examples"
-jobs.feature-matrix = "bash scripts/qa/check-feature-matrix.sh"
+jobs.feature-matrix = "bash scripts/qa/check-feature-matrix.sh, then python3 tools/ci/feature-matrix.py --pairwise --strict"
 jobs.wsl-contract = "bash scripts/qa/wsl-contract.sh"
 jobs.powershell-contract = "pwsh scripts/qa/powershell-contract.ps1"
 jobs.reliability-summary = "none: aggregates the jobs above"

@@ -129,19 +129,20 @@ _registry_data_dir() {
 ## Archives must be https://, as the schema says; file:// archives are
 ## accepted only from an index that itself came from file:// (local
 ## development), so a remote index can never point at a local path.
+## \z, not $, which also matches before a final newline.
 _registry_validate_index() {
   local index="$1" archive_re='^https://'
   [[ "${2:-}" == file://* ]] && archive_re='^(https|file)://'
   jq -e --arg archive_re "$archive_re" '
     .version == 1 and
-    (.updated == null or (.updated | type == "string" and test("^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$"))) and
+    (.updated == null or (.updated | type == "string" and test("^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z\\z"))) and
     (.modules | type == "array") and
     all(.modules[];
-      (.name | test("^[a-z0-9][a-z0-9-]{0,31}$")) and
-      (.version | test("^[0-9]+\\.[0-9]+\\.[0-9]+([+-][0-9A-Za-z.-]+)?$")) and
+      (.name | test("^[a-z0-9][a-z0-9-]{0,31}\\z")) and
+      (.version | test("^[0-9]+\\.[0-9]+\\.[0-9]+([+-][0-9A-Za-z.-]+)?\\z")) and
       (.description | type == "string" and length <= 200) and
       (.archive_url | test($archive_re)) and
-      (.sha256 | test("^[0-9a-f]{64}$"))
+      (.sha256 | test("^[0-9a-f]{64}\\z"))
     )
   ' "$index" >/dev/null 2>&1
 }
@@ -235,14 +236,15 @@ _registry_require_jq() {
   }
 }
 
-## _registry_archive_is_safe <archive> — refuse traversal, links and any
-## chezmoi-active name (see _registry_forbidden_component), before anything
-## is extracted and before chezmoi is ever called.
+## _registry_archive_is_safe <archive> — refuse traversal, anything but plain
+## files and folders, and any chezmoi-active name (see
+## _registry_forbidden_component), before anything is extracted and before
+## chezmoi is ever called.
 _registry_archive_is_safe() {
   local archive="$1" entry component
   while IFS= read -r entry; do
     [[ -n "$entry" ]] || continue
-    if [[ "$entry" == /* || "$entry" == ../* || "$entry" == *"/../"* || "$entry" == *"/.." ]]; then
+    if [[ "$entry" == /* || "$entry" == .. || "$entry" == ../* || "$entry" == *"/../"* || "$entry" == *"/.." ]]; then
       ui_err "registry" "archive contains unsafe path: $(_registry_clean_stream <<<"$entry")"
       return 1
     fi
@@ -251,8 +253,8 @@ _registry_archive_is_safe() {
       return 1
     fi
   done < <(tar -tzf "$archive")
-  if tar -tvzf "$archive" | awk 'substr($1,1,1) == "l" || substr($1,1,1) == "h" { found=1 } END { exit !found }'; then
-    ui_err "registry" "archive contains links; links are forbidden in registry modules"
+  if tar -tvzf "$archive" | awk 'substr($1,1,1) != "-" && substr($1,1,1) != "d" { found=1 } END { exit !found }'; then
+    ui_err "registry" "archive contains links or special files, which are forbidden in registry modules"
     return 1
   fi
 }

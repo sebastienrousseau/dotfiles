@@ -118,6 +118,7 @@ ui_init() {
 # Layout primitives
 # ═══════════════════════════════════════════════════════════════════════
 
+## ui_header <text> — print a main heading.
 ui_header() {
   local text="$1"
   ui_init
@@ -130,6 +131,7 @@ ui_header() {
   fi
 }
 
+## ui_section <text> — print a heading one level below ui_header.
 ui_section() {
   local text="$1"
   ui_init
@@ -146,6 +148,7 @@ ui_section() {
 # Status primitives (✓ ✗ ⚠ •)
 # ═══════════════════════════════════════════════════════════════════════
 
+## ui_status <symbol> <word> <label> [detail] [colour] [width] — print one status line; the word replaces the symbol with DOTFILES_ACCESSIBILITY=1.
 ui_status() {
   local symbol="$1"
   local alt_symbol="$2"
@@ -169,7 +172,9 @@ ui_status() {
   fi
 }
 
+## ui_ok <label> [detail] — print a line that says it went well.
 ui_ok() { ui_status "$_GL_OK" "[OK]" "$1" "${2:-}" "$GREEN"; }
+## ui_warn <label> [detail] — print a warning line.
 ui_warn() { ui_status "$_GL_WARN" "[WARN]" "$1" "${2:-}" "$YELLOW"; }
 # Errors are diagnostics, so they go to stderr (ADR-020 N14: results on
 # stdout, logs on stderr), coloured only when stderr is a terminal.
@@ -178,13 +183,16 @@ ui_err() { ui_status "$_GL_FAIL" "[FAIL]" "$1" "${2:-}" "$([[ ! -t 2 ]] || print
 # stays on stdout with the rows around it, so `dot doctor >file` or
 # `| grep ✗` still sees every failure and its summary line.
 ui_fail() { ui_status "$_GL_FAIL" "[FAIL]" "$1" "${2:-}" "$RED"; }
+## ui_info <label> [detail] — print a line of plain information.
 ui_info() { ui_status "$_GL_INFO" "[INFO]" "$1" "${2:-}" "$GRAY"; }
+## ui_meta <label> [detail] — ui_info with a narrow label column.
 ui_meta() { ui_status "$_GL_INFO" "[INFO]" "$1" "${2:-}" "$GRAY" 14; }
 
 # ═══════════════════════════════════════════════════════════════════════
 # Help / key-value primitives
 # ═══════════════════════════════════════════════════════════════════════
 
+## ui_cmd <command> <description> [width] — print one line of a command list.
 ui_cmd() {
   local cmd="$1"
   local desc="$2"
@@ -205,6 +213,7 @@ ui_cmd() {
   fi
 }
 
+## ui_bullet <text> — print one bullet point.
 ui_bullet() {
   local text="$1"
   ui_init
@@ -215,6 +224,7 @@ ui_bullet() {
   fi
 }
 
+## ui_kv <key> <value> [width] — print a key and its value in columns.
 ui_kv() {
   local key="$1"
   local val="$2"
@@ -227,14 +237,18 @@ ui_kv() {
   fi
 }
 
+## ui_key_value <key> <value> [width] — another name for ui_kv.
 ui_key_value() { ui_kv "$@"; }
 
 # ═══════════════════════════════════════════════════════════════════════
 # Cursor control
 # ═══════════════════════════════════════════════════════════════════════
 
+## ui_clear_line — clear the current line and return to its start.
 ui_clear_line() { printf '\r\033[K'; }
+## ui_hide_cursor — hide the cursor; on a terminal only.
 ui_hide_cursor() { [[ -t 1 ]] && printf '\033[?25l'; }
+## ui_show_cursor — show the cursor again; on a terminal only.
 ui_show_cursor() { [[ -t 1 ]] && printf '\033[?25h'; }
 
 # ═══════════════════════════════════════════════════════════════════════
@@ -246,6 +260,7 @@ ui_show_cursor() { [[ -t 1 ]] && printf '\033[?25h'; }
 # ═══════════════════════════════════════════════════════════════════════
 _UI_SPINNER_PID=""
 
+## ui_spinner_start [label] — start a spinner in the background; without a terminal, print the label once.
 ui_spinner_start() {
   local label="${1:-Working}"
   ui_init
@@ -271,6 +286,7 @@ ui_spinner_start() {
   _UI_SPINNER_PID=$!
 }
 
+## ui_spinner_stop — stop it, clear its line and show the cursor.
 ui_spinner_stop() {
   if [[ -n "$_UI_SPINNER_PID" ]]; then
     kill "$_UI_SPINNER_PID" 2>/dev/null
@@ -294,6 +310,7 @@ ui_spinner_stop() {
 #   ui_progress 10 10         # done
 # ═══════════════════════════════════════════════════════════════════════
 
+## ui_progress <current> <total> [width] — print a progress bar, WIDTH characters wide (20).
 ui_progress() {
   local current="${1:?}" total="${2:?}" width="${3:-20}"
   [[ "$total" -eq 0 ]] && return
@@ -359,6 +376,7 @@ _ui_run_animate() {
   done
 }
 
+## ui_run_cmd <label> <completed> <total> <command...> — run the command with its output hidden behind a progress line.
 ui_run_cmd() {
   local label="$1" completed="$2" total="$3"
   shift 3
@@ -524,6 +542,7 @@ _ui_pick_fzf() {
 #   ui_confirm "Destroy?" "n"          # default No
 # ═══════════════════════════════════════════════════════════════════════
 
+## ui_confirm <question> [y|n] — ask yes or no; the default (y) answers where nobody can.
 ui_confirm() {
   local prompt="${1:?}" default="${2:-y}"
   ui_init
@@ -558,6 +577,7 @@ ui_confirm() {
 #   ui_toast "warn"    "3 optional tools missing"
 # ═══════════════════════════════════════════════════════════════════════
 
+## ui_toast <level> <text> — print the text as success, error, warn or info.
 ui_toast() {
   local level="${1:?}" msg="${2:?}"
   ui_init
@@ -573,6 +593,7 @@ ui_toast() {
 # Logo
 # ═══════════════════════════════════════════════════════════════════════
 
+## ui_logo_dot [title] — print the logo, with the title below it.
 ui_logo_dot() {
   local title="${1:-}"
   ui_init
@@ -595,6 +616,7 @@ ui_logo_dot() {
   fi
 }
 
+## ui_product_banner [title] — print the logo once per command; not with DOTFILES_SHOW_LOGO=0.
 ui_product_banner() {
   local title="${1:-Dot}"
   ui_init
@@ -609,6 +631,7 @@ ui_product_banner() {
   export DOTFILES_LOGO_PRINTED
 }
 
+## ui_dot_banner [section] — ui_product_banner with "Dot • section" as its title.
 ui_dot_banner() {
   local section="${1:-Dot}"
   ui_product_banner "Dot • $section"

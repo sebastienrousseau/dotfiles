@@ -68,24 +68,27 @@ for result in failure cancelled; do
   assert_contains "coverage: $result" "$OUT" "and it is named"
 done
 
-# The other required gate, over the three systems.
+# The other required gate, over every system the CLI is compared on.
 CROSS="$(run_of "$WORKFLOWS/cross-platform-test.yml" "Verify cross-platform results")"
-cross() { # RECORD COMPARE
+cross() { # RECORD CONTAINER COMPARE
   local script="${CROSS//'${{ needs.cli-differential-record.result }}'/$1}"
-  script="${script//'${{ needs.cli-differential-compare.result }}'/$2}"
+  script="${script//'${{ needs.cli-differential-container.result }}'/$2}"
+  script="${script//'${{ needs.cli-differential-compare.result }}'/$3}"
   RC=0
   OUT="$(bash -c "$(sed 's/\${{ needs\.[a-z-]*\.result }}/success/g' <<<"$script")" 2>&1)" || RC=$?
 }
 test_start "a_system_that_answers_differently_blocks_the_merge"
-cross success success
+cross success success success
 assert_equals "0" "$RC" "the same everywhere: $OUT"
-cross skipped skipped
+cross skipped skipped skipped
 assert_equals "0" "$RC" "nothing to compare"
-cross success failure
+cross success success failure
 assert_equals "1" "$RC" "a difference"
-cross failure skipped
+cross failure success skipped
 assert_equals "1" "$RC" "a system that gave no answers, so that nothing was compared"
-assert_contains "failure skipped" "$OUT" "and it says which"
+assert_contains "failure success skipped" "$OUT" "and it says which"
+cross success cancelled skipped
+assert_equals "1" "$RC" "a container that never finished"
 
 echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"
 [[ "$TESTS_FAILED" -eq 0 ]]

@@ -68,7 +68,7 @@ warm_tool() {
   local tmp_file="${cache_file}.tmp.$$"
 
   if command -v "$tool" >/dev/null 2>&1; then
-    if dot_probe "$PREWARM_TIMEOUT" bash -c "$cmd" >"$tmp_file" && [ -s "$tmp_file" ]; then
+    if dot_probe "$PREWARM_TIMEOUT" bash -c "$cmd" >"$tmp_file" 9>&- && [ -s "$tmp_file" ]; then
       mv "$tmp_file" "$cache_file"
       ui_ok "$tool" "Cached for $shell"
     else
@@ -131,7 +131,7 @@ _warm_mise() {
   local shell="$1"
   shift
   command -v mise >/dev/null 2>&1 && command -v "$shell" >/dev/null 2>&1 || return 0
-  dot_probe "$PREWARM_TIMEOUT" "$@" >/dev/null || true
+  dot_probe "$PREWARM_TIMEOUT" "$@" >/dev/null 9>&- || true
   if [ -s "$CACHE_DIR/$shell/mise-init.$shell" ]; then
     ui_ok "mise" "Cached for $shell"
   else

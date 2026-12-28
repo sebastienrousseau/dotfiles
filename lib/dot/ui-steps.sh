@@ -157,6 +157,7 @@ _ui_steps_open() {
   return "$rc"
 }
 
+# ui_steps_begin <title> [subtitle] — start a list of steps; ui_step fills it.
 ui_steps_begin() {
   local title="${1:-}" subtitle="${2:-}"
   ui_init
@@ -201,6 +202,7 @@ ui_step() {
   return 0
 }
 
+# ui_step_progress <current> <total> — move the progress bar; only dot-ui has one.
 ui_step_progress() {
   [[ "$_UI_STEPS_ACTIVE" == "1" && "$_UI_STEPS_RICH" == "1" ]] || return 0
   _ui_steps_emit "{\"t\":\"progress\",\"cur\":${1:-0},\"total\":${2:-0}}"
@@ -212,6 +214,7 @@ ui_step_wait() {
   _ui_steps_emit "{\"t\":\"wait\",\"label\":\"$(_ui_json_esc "${1:-}")\"}"
 }
 
+# ui_steps_end [summary] — close the list with the summary.
 ui_steps_end() {
   local summary="${1:-}"
   [[ "$_UI_STEPS_ACTIVE" == "1" ]] || return 0

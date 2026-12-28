@@ -79,11 +79,16 @@ mv "$old_source" ~/chezmoi-source-old
 # Download and verify the release installer per docs/guides/INSTALL.md first.
 bash "$installer_dir/dotfiles-install.sh"
 
+# chezmoi refuses two sources for one file (dot_gitconfig beside
+# modify_dot_gitconfig), so drop the framework's copy of each file you bring.
+while read -r f; do
+  shipped="$(chezmoi source-path "$HOME/$f" 2>/dev/null)" || continue
+  if [ -f "$shipped" ]; then rm "${shipped:?}"; fi
+done < ~/chezmoi-managed.txt
+
 # Copy your source files under defaults/, preserving chezmoi's naming.
 # The metadata files are left out here and merged by hand below.
-rsync -av --exclude '.git' --exclude '.chezmoidata.toml' \
-  --exclude '.chezmoiignore' --exclude '.chezmoi.toml.tmpl' \
-  --exclude '.chezmoitemplates' \
+rsync -av --exclude '.git' --include '.chezmoiscripts' --exclude '.chezmoi*' \
   ~/chezmoi-source-old/ ~/.dotfiles/defaults/
 ```
 
@@ -94,10 +99,12 @@ the framework's rather than overwriting:
 | File | What to do |
 |---|---|
 | `.chezmoidata.toml` | **Merge.** The framework's carries `dotfiles_version`, `profile`, and `features`; keep those and add your keys. |
-| `.chezmoiignore` | Merge; the framework's entries are feature-flag-gated. |
+| `.chezmoiignore` | Merge into `.chezmoiignore.tmpl`; the framework's entries are feature-flag-gated. |
+| `.chezmoiexternal.*` | Merge into `.chezmoiexternal.toml.tmpl`. |
 | `.chezmoi.toml.tmpl` | Merge your prompts into the framework's. |
 | `.chezmoitemplates/` | Merge; name collisions are the only risk. |
-| `.chezmoiscripts/`, `run_*` | Copy across as-is. |
+| `.chezmoiscripts/`, `run_*` | Already copied as they are. |
+| A folder under another name, such as `private_dot_config/` beside `dot_config/` | Rename yours to the framework's, or chezmoi stops with "inconsistent state". |
 
 Sanity-check the merge before applying anything:
 
@@ -120,7 +127,7 @@ Confirm nothing was dropped:
 
 ```sh
 while read -r f; do
-  [ -e "$f" ] || echo "MISSING: $f"
+  [ -e "$HOME/$f" ] || echo "MISSING: $f"
 done < ~/chezmoi-managed.txt
 ```
 
@@ -138,19 +145,22 @@ dot cli completion show fish > ~/.config/fish/completions/dot.fish
 ## Rolling back
 
 The gentlest rollback of any of these guides, because chezmoi is still
-the engine:
+the engine. `uninstall.sh` removes `~/.local/share/chezmoi` and
+`chezmoi.toml`, so your source goes back after it, and `chezmoi init`
+writes the config again from your own `.chezmoi.toml.tmpl`, if you have
+one:
 
 ```sh
-chezmoi --source ~/chezmoi-source-backup-<date> apply
 bash ~/.dotfiles/scripts/uninstall.sh --force
-# uninstall.sh removes ~/.local/share/chezmoi, so restore your source after it
+rm -f ~/.zshenv    # the framework's: it points zsh at ~/.config/zsh, not ~/.zshrc
 mv ~/chezmoi-source-old ~/.local/share/chezmoi
+chezmoi init --apply
 ```
 
 Or simply point chezmoi back at your old source and carry on:
 
 ```sh
-chezmoi init --source ~/chezmoi-source-backup-<date>
+chezmoi init --source "$(ls -dt ~/chezmoi-source-backup-* | head -n 1)"
 ```
 
 ## What you gain, what you lose

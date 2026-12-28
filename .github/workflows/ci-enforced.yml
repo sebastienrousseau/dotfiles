@@ -250,6 +250,9 @@ jobs:
       # its expiry; an expired entry fails here and in the runner.
       - name: Quarantine entries are current
         run: python3 tools/ci/check-quarantine.py
+      # A benchmark that goes on after a crash reports it as a fast run.
+      - name: Benchmarks do not hide failures
+        run: python3 tools/ci/check-bench-validity.py
 
   # chezmoi run_* scripts install with the user's privileges on every apply,
   # so each install must be pinned: no @latest, cargo install --locked, no

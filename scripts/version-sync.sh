@@ -95,6 +95,8 @@ get_canonical_version() {
 
 validate_version() {
   local version="$1"
+  # In another locale the ranges take in the digits of other scripts.
+  local LC_ALL=C
   if [[ ! $version =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
     log_error "Invalid version format: $version (expected: x.y.z)"
     exit 1

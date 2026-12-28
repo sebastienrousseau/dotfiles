@@ -87,6 +87,15 @@ jobs:
           bwrap --unshare-user --ro-bind / / --proc /proc true
           echo "DOT_REQUIRE_SANDBOX=1" >>"$GITHUB_ENV"
 
+      # tests/integration/test_migration_guides.sh runs the commands of the
+      # migration guides; without these tools it would skip them.
+      - name: Install the tools the migration guides start from
+        if: inputs.run_integration == true
+        run: |
+          set -euo pipefail
+          sudo apt-get install -y --no-install-recommends age gnupg rsync stow yadm zsh
+          echo "DOT_REQUIRE_MIGRATION_TOOLS=1" >>"$GITHUB_ENV"
+
       - name: Unit tests (zero-failure policy)
         run: |
           set -euo pipefail

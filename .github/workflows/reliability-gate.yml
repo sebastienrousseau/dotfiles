@@ -135,8 +135,15 @@ jobs:
       - name: Setup Chezmoi
         uses: ./.github/actions/setup-chezmoi
 
-      - name: Dry-run every boolean feature flag singly (P1.34)
-        run: python3 tools/ci/feature-matrix.py
+      - name: Install the shells whose files are parsed
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq zsh fish
+
+      # About a minute, so every pull request gets the pairs too (P1.34).
+      - name: Render every feature flag alone and in pairs, and parse the result
+        run: python3 tools/ci/feature-matrix.py --pairwise --strict
 
   wsl-contract:
     name: WSL Contract

@@ -9,7 +9,9 @@ render_with_liquid: false
 
 Coming from another dotfiles manager. One guide per tool, each with
 real commands, a rollback path, and an honest section on what you lose
-by switching.
+by switching. A test runs the commands of every guide, rollback included,
+in a throwaway home (`tests/integration/test_migration_guides.sh`); Home
+Manager, Nix and Mackup are stand-ins there.
 
 | You use | Guide | Rough effort |
 |---|---|---|
@@ -42,8 +44,15 @@ overwrites every file the defaults manage (`~/.bashrc`, `~/.zshrc`,
 each existing file it is about to overwrite to
 `~/.dotfiles.bak.<timestamp>`, keeping its path under `$HOME`. Every
 guide below still starts with your own backup, of exactly what your old
-tool manages, so you can restore it on its own terms. After the install, `dot diff` and `dot sync --check`
-preview changes without writing.
+tool manages, so you can restore it on its own terms. After the install,
+open a new shell so that `dot` is on your `PATH`; `dot diff` and
+`dot sync --check` preview changes without writing.
+
+**zsh reads `~/.config/zsh` here.** The framework's `~/.zshenv` sets
+`ZDOTDIR`, so zsh no longer reads your `~/.zshrc`, even after you add it.
+Put your own zsh lines in `~/.zshrc.local`, which runs last. The rollback
+in each guide removes that `~/.zshenv`; if you had one, it is in your
+backup and in `~/.dotfiles.bak.<timestamp>`.
 
 **You can leave.** `dot config uninstall --force` removes the repo, the
 chezmoi config (keeping your age key), state and cache, and the dotfiles
@@ -65,8 +74,8 @@ bash "$installer_dir/dotfiles-install.sh"
 
 # 3. Restore your own files from the backup, then bring them under
 #    management one at a time (each replaces the default for that path).
-tar -xzf ~/dotfiles-backup-<date>.tar.gz -C "$HOME" .config/nvim
-dot config add ~/.config/nvim
+tar -xzf "$(ls -t ~/dotfiles-backup-*.tar.gz | head -n 1)" -C "$HOME" .config/nvim/init.lua
+dot config add ~/.config/nvim/init.lua
 
 # 4. Preview, then apply.
 dot diff

@@ -115,6 +115,10 @@ runs weekly on Sunday at 03:00 UTC on `ubuntu-latest`. It:
    which do not depend on the runner's load, and fails over 5%.
 5. Uploads the new measurement as the next week's restore source.
 
+A pull request runs the same comparison for zsh, bash, fish and PowerShell
+against `main`, and fails when a shell is over 15% and 10 ms slower with
+separate intervals.
+
 Its `targets` job runs on Linux and macOS with starship, mise, direnv, zoxide,
 fzf and atuin installed, and fails above the targets in
 [`PERFORMANCE_BUDGETS.md`](PERFORMANCE_BUDGETS.md). Each figure is the median of

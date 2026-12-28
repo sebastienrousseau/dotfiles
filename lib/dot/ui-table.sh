@@ -29,6 +29,7 @@ _ui_table_titles() {
   printf '%s\n' "$out"
 }
 
+# ui_table_header <title...> — print the titles now and set the column widths from them.
 ui_table_header() {
   ui_init
   _UI_TABLE_WIDTHS=()
@@ -41,6 +42,7 @@ ui_table_header() {
   _ui_table_titles "$@"
 }
 
+# ui_table_row <cell...> — print one row at the widths ui_table_header set.
 ui_table_row() {
   local out="  " i=0 col w
   for col in "$@"; do
@@ -51,6 +53,7 @@ ui_table_row() {
   printf '%s\n' "$out"
 }
 
+# ui_table_sep — print a line as wide as the columns.
 ui_table_sep() {
   local total=2 w i
   # Same bash 3.2 empty-array hazard as ui_table_end: _UI_TABLE_WIDTHS
@@ -84,11 +87,13 @@ ui_table_sep() {
 _UI_TABLE_HEADERS=()
 _UI_TABLE_ROWS=()
 
+# ui_table_begin <title...> — start a table that is drawn as a whole by ui_table_end.
 ui_table_begin() {
   _UI_TABLE_HEADERS=("$@")
   _UI_TABLE_ROWS=()
 }
 
+# ui_table_add <cell...> — add a row to it; 1 when no table was started.
 ui_table_add() {
   if [[ "${#_UI_TABLE_HEADERS[@]}" -eq 0 ]]; then
     return 1
@@ -124,6 +129,7 @@ _ui_table_try_gum() {
     --padding="0 1" 2>/dev/null
 }
 
+# ui_table_end — draw the table with dot-ui, gum or plain text, whichever is there.
 ui_table_end() {
   [[ "${#_UI_TABLE_HEADERS[@]}" -gt 0 ]] || return 0
   if _ui_table_try_dot_ui; then

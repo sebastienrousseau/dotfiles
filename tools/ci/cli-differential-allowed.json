@@ -1,0 +1,23 @@
+{
+  "about": "Differences between systems that tools/ci/diff-cli-transcripts.py accepts, each with the reason. One that nothing needs any more fails, so the list only shrinks.",
+  "allowed": [
+    {
+      "cases": ["dot", "dot help", "dot -h", "dot --help"],
+      "systems": ["windows-powershell", "powershell-7.5"],
+      "parts": ["stdout"],
+      "reason": "Without bash only some commands work, so the native help lists those and points at `dot help all`."
+    },
+    {
+      "cases": ["dot version"],
+      "systems": ["windows-powershell", "powershell-7.5"],
+      "parts": ["stdout"],
+      "reason": "Get-DotVersion returns the bare number, for use in PowerShell; -V and --json are the same everywhere."
+    },
+    {
+      "cases": ["dot tool list --json"],
+      "systems": ["windows-powershell", "powershell-7.5"],
+      "parts": ["stderr"],
+      "reason": "Without mise both fail with status 1; the native command words the message itself."
+    }
+  ]
+}

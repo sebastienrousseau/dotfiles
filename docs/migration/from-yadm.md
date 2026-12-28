@@ -53,6 +53,7 @@ dot version
 If you want to bring your *own* dotfiles repo rather than the
 maintainer's defaults, use `dot config init` instead:
 
+<!-- not tested: clones your own repository from GitHub -->
 ```sh
 dot config init yourusername --dry-run    # prints the resolved URL and target dir
 dot config init yourusername
@@ -64,7 +65,7 @@ Plain (non-alternate) files first. Put your own versions back over
 the defaults the installer wrote, then add them:
 
 ```sh
-tar -xzf ~/yadm-backup-<date>.tar.gz -C "$HOME"   # your copies, from step 1
+tar -xzf "$(ls -t ~/yadm-backup-*.tar.gz | head -n 1)" -C "$HOME"   # your copies, from step 1
 while read -r f; do
   case "$f" in
     *##*) continue ;;            # alternates handled in step 4
@@ -75,10 +76,13 @@ done < ~/yadm-inventory.txt
 
 `dot config add` wraps `chezmoi add`, so a file in `~/.config/foo/bar` lands
 at `defaults/dot_config/foo/bar`. Where the framework already ships that
-path as a template (`~/.gitconfig` is `defaults/modify_dot_gitconfig`),
-chezmoi asks whether to remove the template attribute; answering yes
-replaces the framework's template with your plain file. To keep the
-template, answer no and merge your settings into it as in step 4.
+path as a template (`~/.config/starship.toml` is
+`defaults/dot_config/starship.toml.tmpl`), chezmoi asks whether to remove
+the template attribute; answering yes replaces the framework's template
+with your plain file. To keep the template, answer no and merge your
+settings into it as in step 4. A plain `~/.gitconfig` replaces
+`defaults/modify_dot_gitconfig` without a question: leave it out of the
+loop if you want to merge instead.
 
 ## 4. Translate alternates into templates
 
@@ -133,19 +137,28 @@ yadm uses GPG; this framework uses age via sops. There is no automatic
 converter, and that is deliberate — re-encrypting secrets is a step
 you should perform consciously.
 
+`yadm decrypt` writes the files to their own places under `$HOME`,
+wherever you run it. List them first, so you know what to remove after:
+
 ```sh
-# Decrypt with yadm, in a directory that is not the repo.
-mkdir -p /tmp/secrets-migration && cd /tmp/secrets-migration
+yadm decrypt -l > ~/yadm-secrets.txt    # names only
 yadm decrypt
 
-# Set up age and re-encrypt.
-dot secret init                    # generates the age key
-dot secret new                  # creates the encrypted store
-dot secret set GITHUB_TOKEN        # one per secret, prompts for the value
-dot secret list
-
-cd - && rm -rf /tmp/secrets-migration
+dot secret init      # generates the age key
+dot secret new       # creates the encrypted store
 ```
+
+Then store each value. The command asks for it, so it stays out of your
+shell history:
+
+<!-- not tested: asks for a secret value at the terminal -->
+```sh
+dot secret set GITHUB_TOKEN
+dot secret list
+```
+
+Delete the files named in `~/yadm-secrets.txt` that you no longer need in
+plain text.
 
 Details and the provider model: [`../security/SECRETS.md`](../security/SECRETS.md).
 
@@ -182,7 +195,8 @@ At any point before step 7, yadm is untouched:
 
 ```sh
 bash ~/.dotfiles/scripts/uninstall.sh --force
-tar -xzf ~/yadm-backup-<date>.tar.gz -C "$HOME"
+rm -f ~/.zshenv    # the framework's: it points zsh at ~/.config/zsh, not ~/.zshrc
+tar -xzf "$(ls -t ~/yadm-backup-*.tar.gz | head -n 1)" -C "$HOME"
 yadm status
 ```
 

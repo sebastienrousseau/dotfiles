@@ -284,6 +284,28 @@ _apply_retention() {
   mkdir -p "${stamp%/*}" && : >"$stamp"
 }
 
+# Everything the lock protects. It runs without the lock's descriptor 9, which
+# a program left running in the background would keep, and the lock with it.
+_apply_locked() {
+  dot_log info "apply_start"
+  _APPLY_T0="$(dot_now_ms)"
+  ui_header "Applying dotfiles"
+  _apply_governance
+  _apply_backup
+  run_step "Chezmoi apply" env "DOT_GENERATION=$DOT_GENERATION" chezmoi apply ${args[@]+"${args[@]}"}
+  _apply_snapshot
+
+  DOT_HOOK_INTERACTIVE="$INTERACTIVE" dot_hooks_run on-apply
+
+  _apply_status
+  _apply_repair
+  _apply_prewarm
+  _apply_retention
+
+  printf "\n"
+  ui_info "Shell reload" "Run 'exec zsh' or restart your terminal to reload aliases/functions."
+}
+
 # --- main ---
 case "${1:-}" in
   -h | --help)
@@ -298,20 +320,4 @@ _apply_interactive
 ui_init
 _apply_lock
 
-dot_log info "apply_start"
-_APPLY_T0="$(dot_now_ms)"
-ui_header "Applying dotfiles"
-_apply_governance
-_apply_backup
-run_step "Chezmoi apply" env "DOT_GENERATION=$DOT_GENERATION" chezmoi apply ${args[@]+"${args[@]}"}
-_apply_snapshot
-
-DOT_HOOK_INTERACTIVE="$INTERACTIVE" dot_hooks_run on-apply
-
-_apply_status
-_apply_repair
-_apply_prewarm
-_apply_retention
-
-printf "\n"
-ui_info "Shell reload" "Run 'exec zsh' or restart your terminal to reload aliases/functions."
+_apply_locked 9>&-
