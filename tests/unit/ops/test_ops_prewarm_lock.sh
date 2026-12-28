@@ -57,14 +57,20 @@ assert_equals "0" "$PW_RC" "an uncontended run should exit 0"
 assert_false "[[ \"\$PW_OUT\" == *'Already running'* ]]" \
   "an uncontended run should not claim another instance is active"
 
-# ── 3. No flock: the portable lock-directory fallback ──────────────────────
-test_start "prewarm_falls_back_to_a_lock_directory"
+# ── 3. No flock: a link that names its holder ──────────────────────────────
+test_start "prewarm_falls_back_to_a_link"
 rm -f "$WORK/stubs/flock"
-mkdir -p "$WORK/run/dotfiles-prewarm.lock.d"
+ln -s "$$" "$WORK/run/dotfiles-prewarm.lock.pid"
 pw_run
-assert_equals "0" "$PW_RC" "a held lock directory should stand down cleanly"
+assert_equals "0" "$PW_RC" "a held link should stand down cleanly"
 assert_contains "Already running" "$PW_OUT" "and say why it did nothing"
-rmdir "$WORK/run/dotfiles-prewarm.lock.d"
+sleep 0 &
+dead=$!
+wait "$dead"
+ln -sfn "$dead" "$WORK/run/dotfiles-prewarm.lock.pid"
+pw_run
+assert_false "[[ \"\$PW_OUT\" == *'Already running'* ]]" "one left by a killed run does not"
+assert_false "[[ -L '$WORK/run/dotfiles-prewarm.lock.pid' ]]" "and it is released at the end"
 
 # ── 4. No XDG_RUNTIME_DIR (every Mac): the lock is the cache's own ─────────
 # It sat at /tmp/dotfiles-prewarm.lock for everyone, so any prewarm on the
@@ -78,12 +84,13 @@ pw_cache() {
       XDG_CACHE_HOME="$1" "${BASH:-bash}" "$PREWARM" 2>&1 </dev/null
   )" || PW_RC=$?
 }
-mkdir -p "$WORK/cache-a/dotfiles-prewarm.lock.d" "$WORK/cache-b"
+mkdir -p "$WORK/cache-a" "$WORK/cache-b"
+ln -s "$$" "$WORK/cache-a/dotfiles-prewarm.lock.pid"
 pw_cache "$WORK/cache-a"
 assert_contains "Already running" "$PW_OUT" "a lock held in this cache stops a second run"
 pw_cache "$WORK/cache-b"
 assert_false "[[ \"\$PW_OUT\" == *'Already running'* ]]" "a lock held for another cache does not"
 assert_true "[[ -d '$WORK/cache-b/zsh' ]]" "and that run warms its own cache"
-rmdir "$WORK/cache-a/dotfiles-prewarm.lock.d"
+rm "$WORK/cache-a/dotfiles-prewarm.lock.pid"
 
 print_summary

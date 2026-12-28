@@ -29,12 +29,12 @@ export DOT_COMMAND="apply"
 # (macOS) expanding an empty array under `set -u` is an "unbound
 # variable" error, which would fire on every clean `dot sync`.
 _TMPFILES=()
-_LOCK_DIR=""
+_LOCK_LINK=""
 _APPLY_T0=""
 cleanup() {
   set +u
   rm -f "${_TMPFILES[@]}" 2>/dev/null
-  [[ -n "$_LOCK_DIR" ]] && rmdir "$_LOCK_DIR" 2>/dev/null
+  [[ -n "$_LOCK_LINK" ]] && rm -f "$_LOCK_LINK"
   set -u
 }
 
@@ -130,7 +130,8 @@ _apply_interactive() {
 # Prevent concurrent execution. flock(1) is Linux-only — it does not exist
 # on macOS, where `! flock` previously took the "already running" branch and
 # made `dot apply` a silent no-op. Use flock where present, otherwise fall
-# back to an atomic mkdir lock (portable to macOS/BSD).
+# back to a link that names this process (lib/dot/lock.sh). It was a directory
+# before: an apply that was killed left it, and every later one stood down.
 _apply_lock() {
   local lock_base="${XDG_RUNTIME_DIR:-${TMPDIR:-/tmp}}/dotfiles-chezmoi-apply"
   if command -v flock >/dev/null 2>&1; then
@@ -139,11 +140,11 @@ _apply_lock() {
       ui_warn "Already running" "Another instance is active"
       exit 0
     fi
-  elif ! mkdir "${lock_base}.lock.d" 2>/dev/null; then
+  elif dot_lock_link "${lock_base}.lock.pid"; then
+    _LOCK_LINK="${lock_base}.lock.pid" # removed by cleanup() on exit
+  else
     ui_warn "Already running" "Another instance is active"
     exit 0
-  else
-    _LOCK_DIR="${lock_base}.lock.d" # removed by cleanup() on exit
   fi
 }
 

@@ -98,6 +98,20 @@ XDG_STATE_HOME="$S" bash -c 'source "$1/lib/dot/lock.sh"; _dot_lock_reclaim "$2"
 assert_equals "0|$HOLDER|0" "$RC|$(link theme)|$(find "$S/dot/theme" -name 'lock.stale.*' | wc -l | tr -d ' ')" \
   "the live holder's link is restored, and nothing is left behind"
 
+test_start "a_lock_at_a_path_of_its_own"
+# path_lock: dot_lock_link $WORK/own.pid in a child bash; its status and
+# whether the link names that child.
+path_lock() {
+  bash -c 'source "$1/lib/dot/lock.sh"; rc=0; dot_lock_link "$2" || rc=$?
+    [ "$(readlink "$2")" = "$$" ] && echo "$rc taken" || echo "$rc no"' _ "$REPO_ROOT" "${1:-$WORK/own.pid}" 2>&1
+}
+assert_equals "0 taken" "$(path_lock)" "a free one is taken"
+assert_equals "0 taken" "$(path_lock)" "and taken over from a process that has ended"
+ln -sfn "$HOLDER" "$WORK/own.pid"
+assert_equals "1 no" "$(path_lock)" "a running holder keeps it"
+assert_equals "$HOLDER" "$(readlink "$WORK/own.pid")" "and stays named"
+assert_equals "1 no" "$(path_lock "$WORK/none/own.pid")" "no lock where none can be made"
+
 test_start "other_domains_are_independent"
 rm -f "$S/dot/theme/lock"
 holder config

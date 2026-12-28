@@ -12,6 +12,8 @@ source "$SCRIPT_DIR/../lib/dot/ui.sh"
 source "$SCRIPT_DIR/../lib/dot/log.sh"
 # shellcheck disable=SC1091
 source "$SCRIPT_DIR/../lib/dot/probe.sh" # dot_probe
+# shellcheck disable=SC1091
+source "$SCRIPT_DIR/../lib/dot/lock.sh" # dot_lock_link
 # Every host tool below runs under this wall-clock limit (seconds): one that
 # never answers is skipped instead of stalling `chezmoi apply` or a test.
 PREWARM_TIMEOUT="${DOTFILES_PREWARM_TIMEOUT:-30}"
@@ -33,7 +35,7 @@ _prewarm_lock_base() {
 }
 
 # _prewarm_lock: 0 when this run holds the lock. flock where it exists; a
-# lock directory where it does not (macOS ships no flock).
+# link that names this process where it does not (macOS ships no flock).
 _prewarm_lock() {
   local file
   file="$(_prewarm_lock_base)/dotfiles-prewarm.lock"
@@ -42,9 +44,9 @@ _prewarm_lock() {
     flock -n 9
     return
   fi
-  LOCK_DIR="$file.d"
-  mkdir "$LOCK_DIR" 2>/dev/null || return 1
-  trap 'rmdir "$LOCK_DIR" 2>/dev/null || true' EXIT
+  LOCK_LINK="$file.pid"
+  dot_lock_link "$LOCK_LINK" || return 1
+  trap 'rm -f "$LOCK_LINK"' EXIT
 }
 
 if ! _prewarm_lock; then

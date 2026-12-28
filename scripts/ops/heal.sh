@@ -11,12 +11,10 @@
 set -euo pipefail
 
 _cleanup_files=()
-LOCK_DIR=""
+LOCK_LINK=""
 cleanup() {
   rm -f "${_cleanup_files[@]:-}"
-  if [[ -n "$LOCK_DIR" ]]; then
-    rmdir "$LOCK_DIR" 2>/dev/null || true
-  fi
+  [[ -z "$LOCK_LINK" ]] || rm -f "$LOCK_LINK"
 }
 trap cleanup EXIT
 
@@ -32,6 +30,8 @@ source "$SCRIPT_DIR/../../lib/dot/log.sh"
 # shellcheck disable=SC1091
 # check_cmd, for scripts/ops/heal-tools.sh which this file sources.
 source "$SCRIPT_DIR/../../lib/dot/utils.sh"
+# shellcheck source=../../lib/dot/lock.sh
+source "$SCRIPT_DIR/../../lib/dot/lock.sh"
 DOT_COMMAND="heal"
 REPO_ROOT="$(dirname "$(dirname "$SCRIPT_DIR")")"
 DOTFILES_SOURCE="$REPO_ROOT"
@@ -121,22 +121,19 @@ if [[ -n "${XDG_RUNTIME_DIR:-}" ]] && [[ -d "${XDG_RUNTIME_DIR}" ]] && [[ -w "${
   LOCK_BASE="${XDG_RUNTIME_DIR}"
 fi
 LOCK_FILE="${LOCK_BASE}/dotfiles-heal.lock"
-LOCK_DIR="${LOCK_FILE}.d"
-if command -v flock >/dev/null 2>&1; then
-  exec 9>"$LOCK_FILE"
-  if ! flock -n 9; then
-    # Fallback path for systems where flock exists but cannot lock reliably.
-    if ! mkdir "$LOCK_DIR" 2>/dev/null; then
-      ui_warn "Already running" "Another instance is active"
-      exit 0
-    fi
+# _heal_lock: 0 when this run holds the lock: flock, or a link that names this
+# process where there is no flock (macOS) or it cannot lock reliably.
+_heal_lock() {
+  if command -v flock >/dev/null 2>&1; then
+    exec 9>"$LOCK_FILE"
+    ! flock -n 9 || return 0
   fi
-else
-  # Portable fallback when flock is unavailable (e.g. default macOS envs).
-  if ! mkdir "$LOCK_DIR" 2>/dev/null; then
-    ui_warn "Already running" "Another instance is active"
-    exit 0
-  fi
+  dot_lock_link "$LOCK_FILE.pid" || return 1
+  LOCK_LINK="$LOCK_FILE.pid" # removed by cleanup() on exit
+}
+if ! _heal_lock; then
+  ui_warn "Already running" "Another instance is active"
+  exit 0
 fi
 
 # =============================================================================

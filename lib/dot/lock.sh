@@ -39,6 +39,21 @@ _dot_lock_reclaim() {
   [[ "$target" == "$2" ]] || ln -s "$target" "$1" 2>/dev/null || true
 }
 
+# dot_lock_link LINK: the same kind of lock at a path of the caller's choice,
+# for a script that flock cannot serve (macOS has none). Does not wait: 1 when
+# a running process holds it. The caller removes LINK when it ends; if it is
+# killed first, the next run takes the lock over.
+dot_lock_link() {
+  local holder
+  for _ in 1 2 3; do
+    ! ln -s "$$" "$1" 2>/dev/null || return 0
+    holder="$(readlink "$1" 2>/dev/null || true)"
+    ! _dot_lock_alive "$holder" || return 1
+    _dot_lock_reclaim "$1" "$holder"
+  done
+  return 1
+}
+
 dot_lock() {
   local domain="$1" link holder ticks=0 limit="${DOT_LOCK_WAIT:-0}"
   [[ "$domain" =~ ^[a-z][a-z0-9-]*$ ]] || return 64

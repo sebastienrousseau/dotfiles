@@ -123,6 +123,19 @@ new_case
 apply
 assert_equals "0:yes" "$RC:$(yes_no called 'chezmoi apply --force')" "a free lock applies with --force"
 
+test_start "without_flock_a_running_apply_holds_the_lock"
+new_case
+rm "${D:?}/stubs/flock"
+rm -f "${SYS:?}/flock" # as on macOS; the later cases stub it again
+ln -s "$$" "$D/run/dotfiles-chezmoi-apply.lock.pid"
+apply
+assert_equals "0:yes:no" "$RC:$(yes_no has 'Already running'):$(yes_no called 'chezmoi apply')" "this one stands down"
+assert_equals "$$" "$(readlink "$D/run/dotfiles-chezmoi-apply.lock.pid")" "and leaves the lock"
+rm "$D/run/dotfiles-chezmoi-apply.lock.pid"
+apply
+assert_equals "0:yes" "$RC:$(yes_no called 'chezmoi apply --force')" "without it, the apply runs"
+assert_equals "" "$(ls "$D/run")" "and releases its own"
+
 # ── run_step ──────────────────────────────────────────────────────────
 test_start "apply_failure_shows_the_captured_output_and_exits_1"
 new_case

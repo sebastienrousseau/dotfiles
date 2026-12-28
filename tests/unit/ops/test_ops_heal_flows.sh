@@ -60,7 +60,7 @@ export PATH="$_deps:$PATH"
 # /tmp/dotfiles-heal.lock.
 export XDG_RUNTIME_DIR="$DOTFILES_COV_TMPDIR/run"
 mkdir -p "$XDG_RUNTIME_DIR"
-_lock_dir="$XDG_RUNTIME_DIR/dotfiles-heal.lock.d"
+_lock_link="$XDG_RUNTIME_DIR/dotfiles-heal.lock.pid"
 
 _heal() { # [args]  (stdin passes through)
   "$BASH_BIN" "$HEAL_FILE" "$@" 2>&1
@@ -174,32 +174,41 @@ assert_equals 0 "$_rc" "flock path exits 0"
 assert_contains "Healthy." "$_out" "run proceeds after flock"
 assert_file_exists "$XDG_RUNTIME_DIR/dotfiles-heal.lock" "lock file opened in XDG_RUNTIME_DIR"
 
-test_start "flock_contended_and_lock_dir_held_reports_already_running"
+test_start "flock_contended_and_link_held_reports_already_running"
 _flockno="$DOTFILES_COV_TMPDIR/flock-no"
 mkdir -p "$_flockno"
 printf '#!/usr/bin/env bash\nexit 1\n' >"$_flockno/flock"
 chmod +x "$_flockno/flock"
-mkdir -p "$_lock_dir"
+ln -s "$$" "$_lock_link"
 _out="$(PATH="$_flockno:$PATH" _heal -n)"
 _rc=$?
 assert_equals 0 "$_rc" "contended lock exits 0"
 assert_contains "Already running" "$_out" "already-running warning printed"
 _refute_contains "Dotfiles Heal" "$_out" "the banner is suppressed"
-rmdir "$_lock_dir"
+rm "$_lock_link"
 
-test_start "without_flock_held_lock_dir_reports_already_running"
+test_start "without_flock_a_held_link_reports_already_running"
 _noflock="$DOTFILES_COV_TMPDIR/noflock"
 mkdir -p "$_noflock"
-for _t in bash env dirname basename find readlink date mkdir rmdir rm cat sed awk grep head tail tr wc sort uname tput touch cp mv chmod stat printf; do
+for _t in bash env dirname basename find readlink date mkdir rmdir rm ln cat sed awk grep head tail tr wc sort uname tput touch cp mv chmod stat printf; do
   _p="$(command -v "$_t" 2>/dev/null || true)"
   [[ -n "$_p" ]] && ln -sf "$_p" "$_noflock/$_t"
 done
-mkdir -p "$_lock_dir"
+ln -s "$$" "$_lock_link"
 _out="$(PATH="$_deps:$_noflock" _heal -n)"
 _rc=$?
-assert_equals 0 "$_rc" "held lock dir exits 0"
+assert_equals 0 "$_rc" "a held link exits 0"
 assert_contains "Already running" "$_out" "already-running warning printed"
-rmdir "$_lock_dir"
+assert_equals "$$" "$(readlink "$_lock_link")" "and the holder keeps its lock"
+
+test_start "without_flock_a_killed_run_does_not_block_the_next"
+sleep 0 &
+_dead=$!
+wait "$_dead"
+ln -sfn "$_dead" "$_lock_link"
+_out="$(PATH="$_deps:$_noflock" _heal -n)"
+_refute_contains "Already running" "$_out" "the lock of a process that is gone is taken over"
+assert_false "[[ -L '$_lock_link' ]]" "and released at the end"
 
 # _missing_age BREW_RC MISE_RC: run heal --force with age missing, brew
 # (the package manager heal finds first) exiting BREW_RC and `mise`

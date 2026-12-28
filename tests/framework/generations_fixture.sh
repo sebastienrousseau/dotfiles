@@ -12,7 +12,8 @@ ROLLBACK="$REPO_ROOT/scripts/ops/rollback.sh"
 REAL_BASH="$(command -v bash)"
 WORK="$(mktemp -d "${TMPDIR:-/tmp}/dot-gen.XXXXXX")"
 trap 'chmod -R u+rwx "${WORK:?}"; rm -rf "${WORK:?}"' EXIT
-SYS="$(host_path_without "$WORK/sys" gum chezmoi mise dot)"
+# Without flock, as on macOS: there a killed run leaves its lock behind.
+SYS="$(host_path_without "$WORK/sys" gum chezmoi mise dot flock)"
 # The coverage runner's tracing, when it is on: env -i would drop it.
 COV_ENV=()
 for v in BASH_ENV PS4 COV_TRACE_FILE COV_ROOT; do

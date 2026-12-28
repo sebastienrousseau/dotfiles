@@ -31,6 +31,7 @@ This file documents all notable changes to this project. The format follows [Kee
 - The first prompt of a new bash is starship's, and direnv has loaded the directory's settings by then. Both used to start at the second prompt.
 - A setup no longer removes Homebrew's rustup while Homebrew is working, which could make every remaining formula fail, or before the new rustup is in place.
 - Antigravity installs again: its installer changed, and the new one is reviewed and pinned.
+- On macOS, `dot config apply`, `dot doctor fix` and the cache warm-up work again after a run that was killed. Its lock stayed, and every later run said "Already running" and changed nothing.
 - The mise command in the install guide follows each release.
 
 ### Removed
