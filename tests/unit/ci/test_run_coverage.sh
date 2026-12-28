@@ -179,6 +179,21 @@ assert_equals "0" "$COV_RC" "perl does where there is neither"
 assert_equals "0" "$(cut -f1 "$FX/one-cov/status/unit__test_lib.sh.status")" "and passes on the test's status"
 assert_true 'grep -q "3/5 lines = 60.00%" "$FX/one.log"' "its lines are counted"
 
+# What a sweep starts for each test. Run by hand it needs the settings the
+# sweep exports.
+test_start "run_coverage_traces_one_test"
+mkdir -p "$FX/w/trace" "$FX/w/status" "$FX/w/tests/unit"
+printf 'printf "%%s|" "$PS4" "$BASH_ENV" "${COV_TRACE_FILE##*/}" >"%s"\necho to-stderr >&2\nexit 7\n' "$FX/w/seen" \
+  >"$FX/w/tests/unit/test_x.sh"
+: >"$FX/w/env.sh"
+rc=0
+out="$(COV_TRACE_DIR="$FX/w/trace" COV_STATUS_DIR="$FX/w/status" COV_BASH_ENV="$FX/w/env.sh" COV_TESTS_DIR="$FX/w/tests" \
+  COV_TEST_TIMEOUT=5 COV_TIMEOUT_CMD='' TESTS_DIR="$FX/w/tests" COVERAGE_DIR="$FX/w/cov" bash "$RUNNER" --run-one "$FX/w/tests/unit/test_x.sh" 2>&1)" || rc=$?
+assert_equals "0|" "$rc|$out" "the worker succeeds and is silent: the test's status is data"
+assert_equals "7|unit/test_x.sh" "$(cut -f1,3 "$FX/w/status/unit__test_x.sh.status" 2>/dev/null | tr '\t' '|')" "the status names the test"
+assert_equals "to-stderr" "$(cat "$FX/w/trace/unit__test_x.sh.trace" 2>/dev/null)" "stderr goes to the trace"
+assert_equals "$(bash "$RUNNER" --print-ps4)|$FX/w/env.sh|unit__test_x.sh.trace|" "$(cat "$FX/w/seen" 2>/dev/null)" "and the test is traced"
+
 test_start "run_coverage_names_a_test_that_hangs"
 mkdir -p "$FX/hang/unit" "$FX/hang/regression"
 printf '#!/usr/bin/env bash\nexec sleep 20\n' >"$FX/hang/unit/test_hang.sh"
