@@ -72,5 +72,4 @@
   10    9   18.0  174     0 tools/docs/build-manual.sh::build_landing
    1    0    6.5   90     0 tools/docs/build-manual.sh::build_search_index
    1    0    2.0  446     0 tools/docs/build-manual.sh::write_css
-  10   11   35.1   93   119 tools/release/package-policy-bundles.sh::<top>
   13    8   29.9   31    58 tools/release/stage-dot.sh::<top>

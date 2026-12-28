@@ -79,58 +79,64 @@ files=(
   "docs/interop/A2A.md"
 )
 
-for file in "${files[@]}"; do
-  src="$REPO_ROOT/$file"
-  [[ -f "$src" ]] || src="$CHEZMOI_ROOT/$file"
+# copy_artifact <file>: into the bundle, from the repo root or else from the
+# chezmoi tree.
+copy_artifact() {
+  local src="$REPO_ROOT/$1"
+  [[ -f "$src" ]] || src="$CHEZMOI_ROOT/$1"
   [[ -f "$src" ]] || {
-    echo "Missing required policy bundle artifact: $file" >&2
+    echo "Missing required policy bundle artifact: $1" >&2
     exit 1
   }
-  mkdir -p "$bundle_root/$(dirname "$file")"
-  cp "$src" "$bundle_root/$file"
+  mkdir -p "$bundle_root/$(dirname "$1")"
+  cp "$src" "$bundle_root/$1"
+}
+for file in "${files[@]}"; do
+  copy_artifact "$file"
 done
 
-jq empty "$bundle_root/dot_config/dotfiles/policy-bundles.json" >/dev/null
-jq empty "$bundle_root/dot_config/dotfiles/model-registry.json" >/dev/null
-jq empty "$bundle_root/dot_config/dotfiles/prompt-registry.json" >/dev/null
-jq empty "$bundle_root/dot_config/dotfiles/agent-profiles.json" >/dev/null
-jq empty "$bundle_root/dot_config/dotfiles/agent-card.json" >/dev/null
-jq empty "$bundle_root/dot_config/dotfiles/mcp-policy.json" >/dev/null
-jq empty "$bundle_root/dot_config/dotfiles/mcp-registry.json" >/dev/null
-jq empty "$bundle_root/dot_config/dotfiles/mcp-lock.json" >/dev/null
-jq empty "$bundle_root/.well-known/agent.json" >/dev/null
+# Every bundled registry must parse.
+for file in "$bundle_root"/dot_config/dotfiles/*.json "$bundle_root/.well-known/agent.json"; do
+  jq empty "$file" >/dev/null
+done
 
-tar -C "$OUTPUT_DIR" -czf "$archive_file" "policy-bundles-$BUNDLE_VERSION"
-sha256sum "$archive_file" >"$checksum_file"
+# write_archive: the tarball of the bundle and its checksum.
+write_archive() {
+  tar -C "$OUTPUT_DIR" -czf "$archive_file" "policy-bundles-$BUNDLE_VERSION"
+  sha256sum "$archive_file" >"$checksum_file"
+}
+write_archive
 
 # Generate CycloneDX SBOM
 sbom_file="$bundle_root/sbom.cyclonedx.json"
-if command -v syft >/dev/null 2>&1; then
-  syft dir:"$bundle_root" -o cyclonedx-json >"$sbom_file" 2>/dev/null
-else
-  # Minimal CycloneDX manifest via jq
-  jq -n \
-    --arg version "$BUNDLE_VERSION" \
-    --arg timestamp "$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
-    '{
-      bomFormat: "CycloneDX",
-      specVersion: "1.5",
-      version: 1,
-      metadata: {
-        timestamp: $timestamp,
-        component: {
-          type: "application",
-          name: "dotfiles-policy-bundles",
-          version: $version
-        }
-      },
-      components: []
-    }' >"$sbom_file"
-fi
+write_sbom() {
+  if command -v syft >/dev/null 2>&1; then
+    syft dir:"$bundle_root" -o cyclonedx-json >"$sbom_file" 2>/dev/null
+  else
+    # Minimal CycloneDX manifest via jq
+    jq -n \
+      --arg version "$BUNDLE_VERSION" \
+      --arg timestamp "$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
+      '{
+        bomFormat: "CycloneDX",
+        specVersion: "1.5",
+        version: 1,
+        metadata: {
+          timestamp: $timestamp,
+          component: {
+            type: "application",
+            name: "dotfiles-policy-bundles",
+            version: $version
+          }
+        },
+        components: []
+      }' >"$sbom_file"
+  fi
+}
+write_sbom
 
 # Re-create archive with SBOM included
-tar -C "$OUTPUT_DIR" -czf "$archive_file" "policy-bundles-$BUNDLE_VERSION"
-sha256sum "$archive_file" >"$checksum_file"
+write_archive
 
 if [[ "$JSON_MODE" -eq 1 ]]; then
   jq -n \
