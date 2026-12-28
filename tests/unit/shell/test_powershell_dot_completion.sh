@@ -68,7 +68,22 @@ load >/dev/null
 assert_not_equals "$before" "$(mtime "$OUT")" "the table changed, so the copy is rewritten"
 
 test_start "profile_dot_sources_the_loader"
-PROFILE="$REPO_ROOT/defaults/dot_config/powershell/Microsoft.PowerShell_profile.ps1.tmpl"
-assert_true "grep -q 'scripts/dot/powershell/DotCompletion.ps1' '$PROFILE'" "the profile loads completion through it"
+if command -v chezmoi >/dev/null 2>&1; then
+  H="$WORK/home"
+  mkdir -p "$H"
+  ln -s "$TREE" "$H/.dotfiles"
+  : >"$WORK/chezmoi.toml"
+  HOME="$H" chezmoi --config "$WORK/chezmoi.toml" --source "$REPO_ROOT" --destination "$H" --cache "$WORK/cz" \
+    --persistent-state "$WORK/state.db" execute-template \
+    <"$REPO_ROOT/defaults/dot_config/powershell/Microsoft.PowerShell_profile.ps1.tmpl" >"$WORK/profile.ps1"
+  out="$(env -i HOME="$H" XDG_CONFIG_HOME="$H/.config" XDG_DATA_HOME="$H/.local/share" XDG_CACHE_HOME="$H/.cache" \
+    XDG_STATE_HOME="$H/.local/state" PATH="$(dirname "$PWSH"):$(dirname "$(command -v python3)"):/usr/bin:/bin" \
+    MISE_DATA_DIR="${MISE_DATA_DIR:-$HOME/.local/share/mise}" MISE_OFFLINE=1 "$PWSH" -NoProfile -Command \
+    ". '$WORK/profile.ps1'; (TabExpansion2 -inputScript 'dot sys' -cursorColumn 7).CompletionMatches.CompletionText" 2>&1)"
+  assert_contains "system" "$out" "the profile, rendered and loaded, completes dot sys<Tab>"
+  assert_not_empty "$(find "$H" -name dot.ps1)" "from a copy in the user's own folder"
+else
+  assert_true "true" "chezmoi not installed; skipped"
+fi
 
 echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"

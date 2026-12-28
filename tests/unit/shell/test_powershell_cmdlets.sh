@@ -31,14 +31,6 @@ rc=0
 python3 "$REPO_ROOT/tools/docs/gen_cmdlets.py" --root "$WORK/tree" --check 2>"$WORK/err" || rc=$?
 assert_equals "1" "$rc" "an edited module fails --check"
 
-test_start "every_built_command_has_a_cmdlet"
-missing=""
-while IFS='|' read -r rec key legacy _; do
-  [[ "$rec" == cmd && -n "$legacy" ]] || continue
-  grep -qF "dot $key " "$MODULE" || missing="$missing $key"
-done <"$REPO_ROOT/lib/dot/data/commands.txt"
-assert_equals "" "$missing" "each built spelling is run by some cmdlet"
-
 test_start "cmdlets_run_their_spelling"
 if ! command -v pwsh >/dev/null 2>&1; then
   assert_true "true" "pwsh not installed; skipped"
@@ -60,6 +52,26 @@ PS
   assert_file_contains "$WORK/out" "warnings=0" "every verb is an approved PowerShell verb"
   assert_file_contains "$WORK/out" "calls=doctor status|system update --yes|ai list|secret key new|agent mode list|agent mode show ask|agent mode list --json" \
     "each runs its spelling with its arguments; -Name picks show; -WhatIf stops a destructive one"
+
+  test_start "every_built_command_has_a_cmdlet"
+  cat >"$WORK/all.ps1" <<'PS'
+param([string]$Module)
+function global:dot { "$args" }
+Import-Module $Module -Force -WarningAction SilentlyContinue
+foreach ($c in Get-Command -Module DotCommands) {
+  $sure = @{}
+  if ($c.Parameters.ContainsKey('Confirm')) { $sure = @{ Confirm = $false } }
+  & $c @sure
+  if ($c.Parameters.ContainsKey('Name')) { & $c -Name x @sure }
+}
+PS
+  pwsh -NoProfile -File "$WORK/all.ps1" -Module "$MODULE" >"$WORK/calls" 2>&1
+  missing=""
+  while IFS='|' read -r rec key legacy _; do
+    [[ "$rec" == cmd && -n "$legacy" ]] || continue
+    grep -qxE "$key( x)?" "$WORK/calls" || missing="$missing $key,"
+  done <"$REPO_ROOT/lib/dot/data/commands.txt"
+  assert_equals "" "$missing" "each built spelling is run by some cmdlet"
 fi
 
 echo ""
