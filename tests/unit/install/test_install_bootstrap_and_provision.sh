@@ -46,6 +46,7 @@ run_install "$OS_CASE"
 rc=$?
 assert_not_equals "0" "$rc" "install.sh fails"
 assert_file_contains "$OS_CASE/out" "Unsupported OS for chezmoi bootstrap: freebsd" "and names the OS"
+assert_not_contains "No pinned SHA-256" "$(cat "$OS_CASE/out")" "and stops there, without looking for a release to download"
 cloned=no
 grep -q '^git clone' "$OS_CASE/log" && cloned=yes
 assert_equals "no" "$cloned" "nothing is cloned without chezmoi"
