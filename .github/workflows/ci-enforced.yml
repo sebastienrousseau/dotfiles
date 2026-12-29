@@ -258,6 +258,10 @@ jobs:
       # A benchmark that goes on after a crash reports it as a fast run.
       - name: Benchmarks do not hide failures
         run: python3 tools/ci/check-bench-validity.py
+      # A function says what it does and a test what is true, in whole words
+      # and once in the repository (section 18 of the owner's standard).
+      - name: Names say what they mean
+        run: python3 tools/ci/check-names.py
       # Every standard a page names has evidence that still exists
       # (docs/security/claims.toml).
       - name: Claims have their evidence

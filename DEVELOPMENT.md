@@ -205,7 +205,7 @@ does not exist.
 | `ci-enforced.yml` | Security / Infrastructure Scan | `checkov -d . --framework dockerfile,yaml,secrets --skip-path fuzz/oss-fuzz/` | unrestricted | — |
 | `ci-enforced.yml` | Test / ${{ matrix.os }} | `make test` | unrestricted | — |
 | `ci-enforced.yml` | Test / Unit Tests | `make test-unit` | reusable | — |
-| `ci-enforced.yml` | Lint / Tests run the code | `python3 tools/ci/check-source-grep-tests.py && python3 tools/ci/check-hollow-tests.py` | unrestricted | — |
+| `ci-enforced.yml` | Lint / Tests run the code | `python3 tools/ci/check-source-grep-tests.py && python3 tools/ci/check-hollow-tests.py && python3 tools/ci/check-names.py` | unrestricted | — |
 | `ci-enforced.yml` | Lint / Install pins | `make lint` | unrestricted | — |
 | `ci-enforced.yml` | Lint / Complexity ratchet | `python3 tools/ci/complexity.py && python3 tools/ci/complexity_polyglot.py --lang python` | unrestricted | — |
 | `ci-enforced.yml` | Lint / Complexity ratchet (Go) | `python3 tools/ci/complexity_polyglot.py --lang go` | unrestricted | — |
