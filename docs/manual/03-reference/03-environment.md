@@ -30,7 +30,7 @@ A default of `0` means off, and `1` means on.
 | `DOTFILES_SILENT` | `0` | `1` makes `install.sh` print errors only, as `install.sh --silent` does. | installer |
 | `DOT_QUIET` | `0` | `1` leaves out the banner, spinners and progress notes, as `--quiet` does. | `dot` |
 | `DOTFILES_NO_TUI` | `0` | `1` prints plain tables instead of boxes and opens no screen or list, as `--plain` does. | `dot` and others |
-| `DOTFILES_NO_MOTION` | `0` | `1` stops spinners and other moving parts, as `--no-motion` does. | `dot` |
+| `DOTFILES_NO_MOTION` | `0` | `1` stops spinners and other moving parts, as `--no-motion` does. | `dot`, `dot-ai-tui` |
 | `DOTFILES_ACCESSIBILITY` | `0` | `1` prints plain ASCII: no symbols, boxes or menus. | `dot` |
 | `DOTFILES_SHOW_LOGO` | `1` | `0` leaves out the `dot` logo above a command's output. | `dot` |
 | `DOTFILES_ALIAS_WRAPPER` | the `features.alias_wrapper` key | `1` makes zsh print the list of `alias` as a table, `0` as zsh does. | shells |

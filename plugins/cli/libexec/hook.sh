@@ -38,14 +38,27 @@ set -uo pipefail
 # built in place (inside herdr, one ps finds the agent's terminal). tools/ci/hook-bench.sh holds it to its
 # p95 budget.
 
-# _hook_field JSON NAME: the string value of top-level key NAME; empty when
-# absent. jq when installed; else the first "NAME": "value" pair.
+# _hook_clean TEXT: TEXT in REPLY without control characters, those of two
+# bytes included: an agent can write the files this reads, and what they say
+# goes to the terminal.
+_hook_clean() {
+  local LC_ALL=C
+  REPLY="${1//[[:cntrl:]]/}"
+  REPLY="${REPLY//$'\302'[$'\200'-$'\237']/}"
+}
+
+# _hook_field JSON NAME: the string value of top-level key NAME, clean; empty
+# when absent. jq when installed; else the first "NAME": "value" pair.
 _hook_field() {
+  local REPLY
+  _hook_clean "$1"
   if command -v jq >/dev/null 2>&1; then
-    jq -r --arg k "$2" '.[$k] // empty | strings' <<<"$1" 2>/dev/null
+    REPLY="$(jq -r --arg k "$2" '.[$k] // empty | strings' <<<"$REPLY" 2>/dev/null)"
   else
-    sed -n "s/.*\"$2\"[[:space:]]*:[[:space:]]*\"\\([^\"]*\\)\".*/\\1/p" <<<"$1" | head -n 1
+    REPLY="$(sed -n "s/.*\"$2\"[[:space:]]*:[[:space:]]*\"\\([^\"]*\\)\".*/\\1/p" <<<"$REPLY" | head -n 1)"
   fi
+  _hook_clean "$REPLY"
+  printf '%s\n' "$REPLY"
 }
 
 # _hook_fields JSON: sets H_EVENT, H_SESSION, H_NTYPE and H_CWD from the
@@ -290,7 +303,7 @@ _hook_status_table() {
 # newest first; --json prints the records, one per line, and nothing when
 # there are none.
 hook_status() {
-  local json="" live="" costs=""
+  local json="" live="" costs="" f REPLY
   while [[ $# -gt 0 ]]; do
     case "$1" in
       --json) json=1 ;;
@@ -313,7 +326,10 @@ hook_status() {
     return "$H_UNREAD"
   fi
   if [[ -n "$json" ]]; then
-    cat "${H_FILES[@]}"
+    for f in "${H_FILES[@]}"; do
+      _hook_clean "$(cat "$f")"
+      printf '%s\n' "$REPLY"
+    done
   else
     _hook_status_table "$costs"
   fi

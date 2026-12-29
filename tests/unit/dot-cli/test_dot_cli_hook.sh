@@ -230,4 +230,16 @@ rm -f "$L/codex/now.json"
 OUT="$(live)"
 assert_contains "No agent sessions in the last 24 hours" "$OUT" "with none live, it says so"
 
+test_start "a_record_cannot_drive_the_terminal"
+# An agent in the sandbox can write these files.
+esc=$'\033'
+jq -cn --arg t "$now_iso" --arg e "$esc" '{schema:"cli/agent-event.v1",time:$t,agent:"codex",session:("a"+$e+"[2Jb"),
+  state:($e+"]0;x\u0007run\u009bning"),event:"E",cwd:"/p"}' >"$L/codex/evil.json"
+printf '{"schema":"cli/agent-event.v1","time":"%s","agent":"codex","session":"raw%s[31m","state":"idle","event":"E"}\n' "$now_iso" "$esc" >"$L/codex/raw.json"
+for flag in "" --json; do
+  OUT="$(live ${flag:+"$flag"})"
+  assert_equals "" "$(LC_ALL=C.UTF-8 grep -aP '[\x00-\x08\x0b-\x1f\x7f]|\xc2[\x80-\x9f]' <<<"$OUT" | cat -v)" "no control character comes out${flag:+ with $flag}"
+done
+assert_contains "a[2Jb" "$(live)" "the rest of the record is shown"
+
 print_summary

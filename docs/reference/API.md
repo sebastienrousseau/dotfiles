@@ -142,6 +142,7 @@ Generated reference for the shell SDK (`lib/dot/`), CLI JSON schemas (`schemas/c
 | `dot_agent_checkpoint_dir` | print the folder of the agent checkpoints. |
 | `dot_jsonl_append` | dot\_jsonl\_append FILE PAYLOAD: append PAYLOAD to FILE in cli/legacy, where the state migration puts the logs that predate log.v1. |
 | `dot_log_path` | dot\_log\_path DOMAIN: where DOMAIN's log.v1 events go; 64 for a DOMAIN that is not a plain name, which could otherwise climb out with `..`. |
+| `dot_masked` | dot\_masked ARGS...: ARGS in MASKED, with *** in the place of each secret that can be told by its name: --password=X, --api-key X, TOKEN=X and an Authorization header. |
 | `dot_log_record` | dot\_log\_record LEVEL EVENT [KEY=VALUE...]: one log.v1 line on stdout. |
 | `dot_log` | dot\_log LEVEL EVENT [KEY=VALUE...]: append a log.v1 event to the domain's log; with DOTFILES\_JSON\_LOG=1, print it on stdout too. |
 | `dot_log_tail` | dot\_log\_tail DOMAIN [COUNT] [EVENT\_PREFIX]: the last COUNT (20) events of DOMAIN's log, those whose event starts with EVENT\_PREFIX when given. |

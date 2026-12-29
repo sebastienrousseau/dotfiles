@@ -294,11 +294,12 @@ _agent_mode_run() {
   fi
   [[ $# -gt 0 ]] || dot_usage_error "missing argument" "dot ${DOT_COMMAND:-agent mode run} [profile] <command> [args...]"
   _agent_ready "$name" "$1" || return
-  local checkpoint_file checkpoint_id
+  local checkpoint_file checkpoint_id MASKED
+  dot_masked "$@"
   checkpoint_file="$(dot_agent_checkpoint_create "$name" "ready" "$@")"
   checkpoint_id="$(basename "$checkpoint_file" .json)"
   ui_info "Agent mode" "$name"
-  dot_agent_session_log "run_start" "$name" "running" "argv=$*" "checkpoint_id=$checkpoint_id"
+  dot_agent_session_log "run_start" "$name" "running" "argv=${MASKED[*]}" "checkpoint_id=$checkpoint_id"
   # Run inside the `if` condition (errexit is suspended there) and
   # read `$?` in the else-branch: it holds the command's own status.
   # `if ! cmd; then exit_code=$?` reads the negation's status (0) and
@@ -392,6 +393,15 @@ _agent_checkpoint_show() {
   done
 }
 
+# _agent_is_masked WORD...: whether dot_masked took a secret out of these.
+_agent_is_masked() {
+  local word
+  for word in "$@"; do
+    case "$word" in '***' | *'=***' | *': ***') return 0 ;; esac
+  done
+  return 1
+}
+
 # dot agent mode checkpoint replay
 _agent_checkpoint_replay() {
   local checkpoint_id="${1:-}" checkpoint_file replay_profile words item
@@ -410,6 +420,8 @@ _agent_checkpoint_replay() {
     printf -v item '%b.' "${item#=}"
     replay_argv+=("${item%.}")
   done <<<"$words"
+  ! _agent_is_masked ${replay_argv[@]+"${replay_argv[@]}"} ||
+    die "Checkpoint $checkpoint_id had a secret that was not kept: run its command yourself"
   [[ "${#replay_argv[@]}" -gt 0 ]] || die "Checkpoint has no replayable command: $checkpoint_id"
   _agent_sandbox_replay "$checkpoint_file"
   _agent_ready "$replay_profile" "${replay_argv[0]}" || return

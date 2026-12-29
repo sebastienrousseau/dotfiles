@@ -48,7 +48,7 @@ CODE = re.compile(
     r"|core|GNUmakefile|Makefile)(?:/|$)"
 )
 NOT_CODE = re.compile(
-    r"\.(?:md|toml|lock|json|tsv)$|_test\.go$|/testdata/|/tests/.*\.rs$|^defaults/Code/"
+    r"\.(?:md|toml|lock|json|tsv)$|_test\.go$|/testdata/|/tests(?:/.*)?\.rs$|^defaults/Code/"
     r"|^tools/docs/gen_settings\.py$"
 )
 NAME = r"((?:DOT|DOTFILES)_[A-Z0-9_]*[A-Z0-9])"

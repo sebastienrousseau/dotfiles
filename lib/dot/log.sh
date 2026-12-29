@@ -126,6 +126,38 @@ _dot_log_secret_key() {
   return "$rc"
 }
 
+# dot_masked ARGS...: ARGS in MASKED, with *** in the place of each secret
+# that can be told by its name: --password=X, --api-key X, TOKEN=X and an
+# Authorization header.
+dot_masked() {
+  local word next="" name
+  MASKED=()
+  for word in "$@"; do
+    name="${word%%=*}"
+    if [[ -n "$next" && "$word" != -* ]]; then
+      word="***"
+    elif [[ "$word" == [Aa]uthorization:* ]]; then
+      word="${word%%:*}: ***"
+    elif [[ "$word" == *=* ]] && _dot_names_a_secret "$name"; then
+      word="$name=***"
+    fi
+    next=""
+    [[ "$word" != -* || "$word" == *=* ]] || ! _dot_names_a_secret "$word" || next=1
+    MASKED+=("$word")
+  done
+}
+
+# _dot_names_a_secret NAME: whether an option or a variable of this name holds
+# one. By its end: --max-tokens and --author hold none.
+_dot_names_a_secret() {
+  local was=-s rc=1
+  shopt -q nocasematch || was=-u
+  shopt -s nocasematch
+  [[ "$1" =~ (^|[-_])(token|secret|password|passwd|passphrase|pwd|api[-_]?key|(access|secret|private)[-_]key|credentials?|auth)$ ]] && rc=0
+  shopt "$was" nocasematch
+  return "$rc"
+}
+
 # _dot_log_time: the time now, as a log.v1 line writes it, in REPLY.
 _dot_log_time() {
   if ((BASH_VERSINFO[0] >= 5)); then
@@ -366,7 +398,7 @@ dot_agent_session_tail() {
 
 # dot_agent_checkpoint_create PROFILE [STATUS] [ARGV...]: write a checkpoint
 # and print its path. Private, like the logs: it records cwd, argv and the
-# agent settings.
+# agent settings; a secret in argv is masked.
 dot_agent_checkpoint_create() {
   (umask 077 && _dot_agent_checkpoint_write "$@")
 }
@@ -376,7 +408,8 @@ _dot_agent_checkpoint_write() {
   shift 2 || true
 
   local checkpoint_dir checkpoint_id checkpoint_file created_at
-  local argv_json='[]'
+  local argv_json='[]' MASKED
+  dot_masked "$@"
   checkpoint_dir="$(dot_agent_checkpoint_dir)"
   checkpoint_id="${DOT_AGENT_CHECKPOINT_ID:-$(date -u +%Y%m%dT%H%M%SZ)-${DOT_TRACE_ID}}"
   checkpoint_file="$checkpoint_dir/${checkpoint_id}.json"
@@ -386,7 +419,7 @@ _dot_agent_checkpoint_write() {
 
   if [[ "$#" -gt 0 ]] && command -v jq >/dev/null 2>&1; then
     # Each word as it is: one can hold a newline.
-    argv_json="$(jq -cn '$ARGS.positional' --args -- "$@")"
+    argv_json="$(jq -cn '$ARGS.positional' --args -- "${MASKED[@]}")"
   fi
 
   if command -v jq >/dev/null 2>&1; then
