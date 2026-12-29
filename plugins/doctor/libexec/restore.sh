@@ -69,7 +69,7 @@ list_backups() {
 # A fresh `git init` has no history: git log exits 128 there.
 git_history() {
   if git -C "$1" rev-parse -q --verify HEAD >/dev/null; then
-    git -C "$1" log --oneline -10
+    git -C "$1" --no-pager log --oneline -10
   else
     echo "  (no commits yet)"
   fi
@@ -189,7 +189,7 @@ restore_from_git() {
 
   if $dry_run; then
     log_info "Dry run - showing changes:"
-    git -C "$SOURCE" diff "$GIT_COMMIT" --stat --
+    git -C "$SOURCE" --no-pager diff "$GIT_COMMIT" --stat --
     return 0
   fi
 

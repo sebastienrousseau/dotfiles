@@ -67,6 +67,15 @@ _run() { # answers typed at a terminal ('' for no terminal), then args
   ${ask[@]+"${ask[@]}"} bash "$ROLLBACK_FILE" git-reset "$@" >"$_tmp/out" 2>&1 </dev/null
 }
 
+# ── The commits it lists must not stop in a pager ───────────────────
+# One that waits for a key also ate the answer to the next question.
+test_start "git_reset_lists_the_commits_without_a_pager"
+_setup
+GIT_PAGER="sh -c 'echo PAGED; cat'" _run 'y' --dry-run
+assert_contains "Would reset to" "$(cat "$_tmp/out")" "a dry run at a terminal"
+assert_contains "1 file changed" "$(cat "$_tmp/out")" "shows what would change"
+assert_not_contains "PAGED" "$(cat "$_tmp/out")" "all without a pager"
+
 # ── Declining the stash must abort, not reset ───────────────────────
 test_start "git_reset_decline_stash_keeps_dirty_tree"
 _setup

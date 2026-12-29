@@ -323,7 +323,7 @@ git_reset() {
 
   # Show recent commits
   log_info "Recent commits:"
-  git log --oneline -5
+  git --no-pager log --oneline -5
   echo ""
 
   # Find last good commit (last tag or HEAD~1)
@@ -334,7 +334,7 @@ git_reset() {
 
   if [[ "$DRY_RUN" == "1" ]]; then
     log_info "[DRY-RUN] Would reset to: $target_commit"
-    git diff --stat HEAD "$target_commit"
+    git --no-pager diff --stat HEAD "$target_commit"
     return 0
   fi
 
