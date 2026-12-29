@@ -292,10 +292,10 @@ _validate_tool_spec() {
 
 # _tool_table: every version mise lists, as a table.
 _tool_table() {
-  local tool ver source req
+  local tool ver source req tilde='~' # bash 3.2 keeps the backslash of \~
   ui_table_begin "Tool" "Version" "Source" "Requested"
   while IFS=$'\t' read -r tool ver source req; do
-    ui_table_add "$tool" "$ver" "${source/$HOME/\~}" "$req"
+    ui_table_add "$tool" "$ver" "${source/#$HOME/$tilde}" "$req"
   done < <(MISE_OFFLINE=1 mise ls --json 2>/dev/null | jq -r '
     to_entries[] as $t
     | $t.value[]

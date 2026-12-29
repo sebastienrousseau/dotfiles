@@ -163,9 +163,9 @@ _section() {
 }
 
 pretty_path() {
-  local value="${1:-}"
+  local value="${1:-}" tilde='~' # bash 3.2 keeps the backslash of \~
   if [[ -n "$value" ]]; then
-    printf '%s' "${value/#$HOME/\~}"
+    printf '%s' "${value/#$HOME/$tilde}"
   fi
 }
 

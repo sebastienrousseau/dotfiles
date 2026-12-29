@@ -33,7 +33,7 @@ cd "$REPO_ROOT" || exit 1
 # Directories whose scripts must run under bash 3.2. tests/ is excluded
 # deliberately: the suite is run with whatever bash the runner picks,
 # and test helpers are free to assume a modern bash.
-PORTABLE_DIRS=(lib scripts tools install bin)
+PORTABLE_DIRS=(lib scripts tools install bin plugins)
 
 _scan() {
   local pattern="$1"
@@ -99,6 +99,12 @@ else
   printf '%b\n' "  ${RED}✗${NC} $CURRENT_TEST: case-conversion expansion is bash 4 only"
   printf '%s\n' "$hits" | sed 's/^/      /'
 fi
+
+# ── "${x/$HOME/\~}" ──────────────────────────────────────────────────
+# Inside double quotes bash 3.2 keeps that backslash and shows \~/.config; an
+# unquoted ~ is the home folder again. A variable holding ~ works in both.
+test_start "no_escaped_tilde_as_a_replacement"
+assert_equals "" "$(_scan '\$\{[^}]*/[^/}]+/\\?~\}')" "a path is shortened with a variable holding ~"
 
 # ── bash 4 associative arrays ────────────────────────────────────────
 # A script may legitimately use them if it declares the requirement and
