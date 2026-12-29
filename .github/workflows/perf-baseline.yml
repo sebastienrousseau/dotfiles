@@ -322,23 +322,38 @@ jobs:
             --cmd "bash bin/dot --version" --max-ms 10 --rounds 3 | tee "$RUNNER_TEMP/version.json"
 
       # Each shell against the target `dot doctor perf show` holds it to
-      # (scripts/diagnostics/perf.sh). PowerShell needs about 1,150 ms on Linux
-      # and misses its 600: until it is faster, 1500 keeps it from getting worse.
-      # A shell that is not installed fails the step.
+      # (scripts/diagnostics/perf.sh). Every median goes to the log and to the
+      # run's summary, in time or not. The last row is PowerShell without our
+      # profile, for comparison only. A shell that is not installed fails the step.
       - name: Shell starts
         if: ${{ !cancelled() }}
-        env:
-          DOTFILES_PERF_TARGET_PWSH_MS: '1500'
         run: |
           set -euo pipefail
           targets="$(bash scripts/diagnostics/perf.sh --json --no-baseline-check --runs 1)"
           failed=0
+          row() { echo "| $1 | $2 | $3 | $4 |" | tee -a "$GITHUB_STEP_SUMMARY"; }
+          # median <command> <target> <rounds>: time it and print its row.
+          median() {
+            local figures rc=0
+            figures="$(python3 tools/ci/perf-ab.py measure --name start_ms --iters 10 \
+              --cmd "$1" --max-ms "$2" --rounds "$3" </dev/null)" || rc=$?
+            row "$1" "$(jq -r .start_ms <<<"$figures")" "$4" "$(jq -r .runner <<<"$figures")"
+            return "$rc"
+          }
+          row Start "Median ms" "Target ms" "Runner factor"
+          row --- --- --- ---
           for start in "bash -i -c 'exit 0'" "fish -i -c 'exit 0'" "nu -c 'exit 0'" "pwsh -Command 'exit 0'"; do
             shell="${start%% *}"
-            target="$(jq -er --arg s "$shell" '.shells[$s].target_ms' <<<"$targets")"
-            python3 tools/ci/perf-ab.py measure --name "${shell}_start_ms" --iters 10 \
-              --cmd "$start" --max-ms "$target" --rounds 3 </dev/null || failed=1
+            target="$(jq -r --arg s "$shell" '.shells[$s].target_ms // empty' <<<"$targets")"
+            if [[ -z "$target" ]]; then
+              echo "::error::$shell is not installed, so its start was not timed"
+              row "$start" "not installed" - -
+              failed=1
+              continue
+            fi
+            median "$start" "$target" 3 "$target" || failed=1
           done
+          median "pwsh -NoProfile -Command 'exit 0'" 60000 1 - || true
           exit "$failed"
 
       - name: Add the run to the history
