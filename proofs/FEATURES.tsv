@@ -87,8 +87,8 @@ object: config path	Dotfiles.Dispatch.unknown_verb_runs_nothing	dispatch	tests/u
 object: config profile	Dotfiles.Dispatch.unknown_verb_runs_nothing	dispatch	tests/unit/proofs/test_dispatch_model.sh
 command: config status	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
 command: config diff	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
-command: config apply	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
-command: config sync	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
+command: config apply	Dotfiles.Capture.every_change_is_saved,Dotfiles.Capture.a_rollback_undoes_the_apply,Dotfiles.Capture.an_odd_line_is_a_refusal,Dotfiles.Capture.record_steps,Dotfiles.Dispatch.command_runs_its_handler	capture,capture-lines	tests/unit/proofs/test_generations_model.sh
+command: config sync	Dotfiles.Capture.every_change_is_saved,Dotfiles.Capture.a_rollback_undoes_the_apply,Dotfiles.Capture.an_odd_line_is_a_refusal,Dotfiles.Capture.record_steps,Dotfiles.Dispatch.command_runs_its_handler	capture,capture-lines	tests/unit/proofs/test_generations_model.sh
 command: config update	Dotfiles.Source.nothing_unsigned_is_taken,Dotfiles.Source.an_older_commit_is_never_an_update,Dotfiles.Source.no_answer_is_a_refusal,Dotfiles.Source.asked_signers_are_required,Dotfiles.Source.a_release_is_signed,Dotfiles.Source.a_release_never_goes_back,Dotfiles.Source.an_update_goes_forward,Dotfiles.Source.updating_twice_is_once,Dotfiles.Dispatch.command_runs_its_handler	source,source-release	tests/unit/proofs/test_source_model.sh
 command: config edit	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
 command: config add	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
@@ -459,7 +459,7 @@ matrix: dot help: ~/.config/dotfiles/commands/<name>.sh user command (with DOT_A
 matrix: dot help: DOTFILES_SHOW_LOGO=0 suppresses the product banner	Dotfiles.Dispatch.help_and_version_only_show	dispatch	tests/unit/proofs/test_dispatch_model.sh
 matrix: dot help: NO_COLOR=1 strips ANSI from non-TTY output	Dotfiles.Dispatch.help_and_version_only_show	dispatch	tests/unit/proofs/test_dispatch_model.sh
 matrix: dot sync: (default, --check/--pull passthrough)	Dotfiles.Dispatch.shortcut_is_its_target	dispatch	tests/unit/proofs/test_dispatch_model.sh
-matrix: dot apply: alias of sync	Dotfiles.Dispatch.shortcut_is_its_target	dispatch	tests/unit/proofs/test_dispatch_model.sh
+matrix: dot apply: alias of sync	Dotfiles.Capture.every_change_is_saved,Dotfiles.Capture.a_rollback_undoes_the_apply,Dotfiles.Capture.an_odd_line_is_a_refusal,Dotfiles.Capture.record_steps,Dotfiles.Dispatch.shortcut_is_its_target	capture,capture-lines	tests/unit/proofs/test_generations_model.sh
 matrix: dot update: alias (chezmoi update)	Dotfiles.Source.nothing_unsigned_is_taken,Dotfiles.Source.an_older_commit_is_never_an_update,Dotfiles.Source.no_answer_is_a_refusal,Dotfiles.Source.asked_signers_are_required,Dotfiles.Source.a_release_is_signed,Dotfiles.Source.a_release_never_goes_back,Dotfiles.Source.an_update_goes_forward,Dotfiles.Source.updating_twice_is_once,Dotfiles.Dispatch.shortcut_is_its_target	source,source-release	tests/unit/proofs/test_source_model.sh
 matrix: dot add → dot config add: <file>	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
 matrix: dot add → dot config add: (no file, exit 1)	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
@@ -862,7 +862,7 @@ area: configuration merge	Dotfiles.Merge.others_are_untouched,Dotfiles.Merge.pat
 area: containment of paths	Dotfiles.Names.name_stays_in_its_directory,Dotfiles.Names.hook_stays_in_its_plugin,Dotfiles.Names.name_is_plain_text,Dotfiles.Names.target_is_no_option	names,names-hooks	tests/unit/proofs/test_names_model.sh
 area: downloads	Dotfiles.Download.script_is_verified,Dotfiles.Download.asset_is_verified,Dotfiles.Download.signed_is_verified,Dotfiles.Download.status_says_what_is_left	download	tests/unit/proofs/test_download_model.sh
 area: environment	Dotfiles.Export.manifest_is_what_is_installed,Dotfiles.Export.one_record_each	tool-export	tests/unit/proofs/test_posture_model.sh
-area: generations	Dotfiles.Generations.order_is_total,Dotfiles.Generations.list_is_complete,Dotfiles.Generations.new_one_is_first,Dotfiles.Generations.prune_keeps_what_is_needed,Dotfiles.Generations.prune_keeps_the_newest,Dotfiles.Generations.prune_leaves_few	generations-prune	tests/unit/proofs/test_generations_model.sh
+area: generations	Dotfiles.Generations.order_is_total,Dotfiles.Generations.list_is_complete,Dotfiles.Generations.new_one_is_first,Dotfiles.Generations.prune_keeps_what_is_needed,Dotfiles.Generations.prune_keeps_the_newest,Dotfiles.Generations.prune_leaves_few,Dotfiles.Capture.every_change_is_saved,Dotfiles.Capture.a_rollback_undoes_the_apply,Dotfiles.Capture.an_odd_line_is_a_refusal	generations-prune,capture,capture-lines	tests/unit/proofs/test_generations_model.sh
 area: hooks	Dotfiles.Names.hook_stays_in_its_plugin	names-hooks	tests/unit/proofs/test_names_model.sh
 area: installer	Dotfiles.Download.bootstrap_is_verified,Dotfiles.Download.source_is_signed	installer	tests/unit/proofs/test_download_model.sh
 area: lock	Dotfiles.Lock.at_most_one_holder,Dotfiles.Lock.dead_holders_lock_can_be_taken,Dotfiles.Lock.running_holder_keeps_it	lock	tests/unit/proofs/test_lock_model.sh

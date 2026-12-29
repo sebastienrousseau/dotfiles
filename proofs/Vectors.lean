@@ -32,6 +32,7 @@ import Vectors.Profile
 import Vectors.Uninstall
 import Vectors.Incident
 import Vectors.Consent
+import Vectors.Capture
 
 def write (name : String) (rows : Vectors.Rows) : IO Unit := do
   IO.FS.writeFile s!"vectors/{name}.tsv" (String.join (rows.map fun r => "\t".intercalate r ++ "\n"))
@@ -94,3 +95,5 @@ def main : IO Unit := do
   write "incident-sent" IncidentVectors.sent
   write "incident-signals" IncidentVectors.signals
   write "consent" ConsentVectors.rows
+  write "capture" CaptureVectors.rows
+  write "capture-lines" CaptureVectors.lines

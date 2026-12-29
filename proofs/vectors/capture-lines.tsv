@@ -1,0 +1,70 @@
+   d	-
+ A d	d
+ D d	d
+ M d	d
+ R d	-
+ ? d	refused
+ x d	refused
+A  d	-
+AA d	d
+AD d	d
+AM d	d
+AR d	-
+A? d	refused
+Ax d	refused
+D  d	-
+DA d	d
+DD d	d
+DM d	d
+DR d	-
+D? d	refused
+Dx d	refused
+M  d	-
+MA d	d
+MD d	d
+MM d	d
+MR d	-
+M? d	refused
+Mx d	refused
+R  d	refused
+RA d	refused
+RD d	refused
+RM d	refused
+RR d	refused
+R? d	refused
+Rx d	refused
+?  d	refused
+?A d	refused
+?D d	refused
+?M d	refused
+?R d	refused
+?? d	refused
+?x d	refused
+x  d	refused
+xA d	refused
+xD d	refused
+xM d	refused
+xR d	refused
+x? d	refused
+xx d	refused
+ M	refused
+ M 	refused
+ M  d	 d
+ M /d	refused
+ M /home/d	refused
+  M d	refused
+M d	refused
+ M<tab>d	refused
+ Md	refused
+ M a b	a b
+ M -d	-d
+ M *	*
+ M a//b	a//b
+ M d 	d 
+ M é	é
+ M a\b	a\b
+ A "d"	"d"
+ M .	.
+d	refused
+ 	refused
+M	refused

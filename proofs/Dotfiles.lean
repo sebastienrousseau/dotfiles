@@ -35,3 +35,4 @@ import Dotfiles.Profile
 import Dotfiles.Uninstall
 import Dotfiles.Incident
 import Dotfiles.Consent
+import Dotfiles.Capture

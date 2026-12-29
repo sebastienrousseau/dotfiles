@@ -56,6 +56,12 @@ Generated reference for the shell SDK (`lib/dot/`), CLI JSON schemas (`schemas/c
 | `fleet_ssh` | fleet\_ssh TARGET COMMAND: run COMMAND on TARGET with no prompt (batch mode), giving up on a host that does not answer in 10 s. |
 | `fleet_agents` | fleet\_agents NAME: the agents host NAME runs, space-separated: its own `agents = [...]`, else the file's top-level one; nothing when neither says. |
 
+### `lib/dot/generations-status.sh`
+
+| Function | Summary |
+| --- | --- |
+| `dot_gen_record_apply` | dot\_gen\_record\_apply REASON ARG...: save what `chezmoi apply ARG...` would change. |
+
 ### `lib/dot/generations.sh`
 
 | Function | Summary |
@@ -64,7 +70,6 @@ Generated reference for the shell SDK (`lib/dot/`), CLI JSON schemas (`schemas/c
 | `dot_gen_lock` | one writer of generations at a time, for as long as this process runs. |
 | `dot_gen_meta` | dot\_gen\_meta NAME KEY: a value from a generation's .backup\_meta, or nothing. |
 | `dot_gen_record` | dot\_gen\_record REASON: save the paths on stdin (one\|tree`<TAB>`REL) as a new generation and print its name. |
-| `dot_gen_record_apply` | dot\_gen\_record\_apply REASON ARG...: save what `chezmoi apply ARG...` would change. |
 | `dot_gen_list` | every backup's name, newest first: by seq, then, for those of older versions, by the time in the name (backup-`<time>` is one of them too). |
 | `dot_gen_default` | what a rollback without a number goes back to: the newest generation no rollback has gone past. |
 | `dot_gen_prune` | keep the newest DOTFILES\_MAX\_BACKUPS (10) and the two an unfinished rollback needs. |

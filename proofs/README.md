@@ -38,9 +38,9 @@ rests on.
 Every feature has a line, but the lines are not worth the same, and the
 report counts them apart:
 
-- **77 features have a theorem about a decision of their own**, such as which
+- **80 features have a theorem about a decision of their own**, such as which
   generation a rollback restores. All eighteen parts are among them.
-- **923 have one only about the way there**: the command is reached with its
+- **920 have one only about the way there**: the command is reached with its
   arguments, a wrong word is refused, an old name is explained, a flag has the
   value the host gave it. What such a command then does is tested, not proved.
   `dot mcp`, `dot session` and `dot config profile` are of this kind.
@@ -75,6 +75,7 @@ A theorem about a decision of a feature is not a proof of the whole feature.
 | `Profile` | The rules dot gives to macOS's `sandbox-exec`, the last that matches deciding: they grant what the Linux mounts grant; a hidden or protected path cannot be written or moved away; nothing can be started outside, and no other program's socket reached |
 | `Uninstall` | A checkout is deleted exactly when all it holds is at the remote: no changed, new, ignored or hidden file, no stash, no commit that only a branch, a tag of yours, a detached HEAD or the reflog holds; no answer from git keeps it; a command goes only when it is as dot wrote it |
 | `Incident` | A suspend pauses every agent, each once, with all it started and parents first, and never the command itself; a resume wakes what dot had stopped and nothing else, never a process that got a used number |
+| `Capture` | What an apply changes is saved before it runs: every path that `chezmoi status` names is in the generation as it was, or lies below a link or file that is, so a rollback that reports success undoes the whole apply; a line of the status that is not understood stops the apply |
 
 ## How much work
 
@@ -84,9 +85,10 @@ A theorem about a decision of a feature is not a proof of the whole feature.
 | Drawing a prompt (`Prompt.prompt_waits_for_nothing`) | waits for no program; a command waits for one at most | the size of the repository |
 | Merging settings (`Merge.merge_is_linear`) | one look for each key of the patch | the size of the user's file |
 | Making a colour readable (`Theme.legible_is_bounded`) | 202 colours tried | the colour and the surface |
+| Saving what an apply changes (`Capture.record_steps`) | for each line of the status, one look at each path there is, and one more | how the folders are nested |
 | Being ready to work (`Setup.ready_within_300_seconds`) | 300 seconds | the network, and what is left for later |
 
-The passes, the looks and the colours are also counted in the real code, and
+The passes, the looks (of an apply too) and the colours are also counted in the real code, and
 the counts compared. A pass reads the whole table, so a larger table still makes a pass
 longer. No bound is proved for searching help, comparing files, pruning or
 reading the plugin registry.
@@ -108,6 +110,9 @@ the background.
   that are links. The order of the journal's writes is tested by killing the
   real program, in `test_generations_crash.sh` and
   `test_generations_crash_rollback.sh`.
+- **Capture:** that `chezmoi status` names all the apply changes is chezmoi's
+  word. What scripts change is not in it, nor are sockets and pipes. A name
+  with a tab at an end is refused too, which is tested, not proved.
 - **Policy:** the guard's own list is a yes or no from outside. A missing
   policy file allows on purpose, and only that list then applies. How a
   command hides itself further (a script file, a quoted value with a blank

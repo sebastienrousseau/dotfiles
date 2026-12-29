@@ -2,9 +2,10 @@
 # SPDX-License-Identifier: Apache-2.0 OR MIT
 # Copyright (c) 2015-2026 Sebastien Rousseau
 # shellcheck disable=SC1090,SC1091,SC2317,SC2329
-# proofs/Dotfiles/Generations.lean and Rollback.lean say in which order the
-# generations are, which a rollback goes to, which ones pruning leaves, and
-# what a rollback does to a home folder. Here lib/dot/generations.sh does it.
+# proofs/Dotfiles/Generations.lean, Rollback.lean and Capture.lean say in which
+# order the generations are, which a rollback goes to, which ones pruning
+# leaves, what a rollback does to a home folder, and what of it an apply saves.
+# Here lib/dot/generations.sh does it.
 set -uo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -105,5 +106,59 @@ rollback_row() {
 }
 test_start "a_rollback_leaves_the_home_the_model_says"
 proof_replay rollback rollback_row
+
+# A chezmoi whose status is LINES and whose directories are DIRS. As with a
+# status.pathStyle of the user's own, paths are whole unless asked for relative.
+chezmoi_says() {
+  local all=" $* "
+  case "$1" in
+    status) printf '%s' "$LINES_" ;;
+    managed) printf '%s' "$DIRS" ;;
+  esac | if [[ "$all" == *" --path-style=relative "* ]]; then cat; else sed "s|^\(..\) |\1 $HOME/|"; fi
+}
+_DOT_GEN_CHEZMOI=(chezmoi_says)
+# Every path that is looked at to save it is counted.
+eval "$(declare -f _dot_gen_put | sed '1s/_dot_gen_put/_real_put/')"
+_dot_gen_put() {
+  echo "$2" >>"$WORK/looked"
+  _real_put "$@"
+}
+# saved_in NAME: what that generation holds.
+saved_in() {
+  local type mode rel
+  while IFS=$'\t' read -r type mode _ rel; do
+    case "$type" in
+      file) type="file:$mode:$(cat "$ROOT/$1/$rel")" ;;
+      link) type="link:$(readlink "$ROOT/$1/$rel")" ;;
+      dir) type="dir:$mode" ;;
+    esac
+    echo "$rel=$type"
+  done <"$ROOT/$1/.backup_manifest" | LC_ALL=C sort -u | one_line
+}
+capture_row() {
+  local name="" held=refused
+  rm -rf "${ROOT:?}"
+  : >"$WORK/looked"
+  home "$1"
+  DIRS="$(tr ' ' '\n' <<<"$2")" LINES_="$(tr ';' '\n' <<<"$3")"
+  if name="$(dot_gen_record_apply pre_apply 2>/dev/null)"; then
+    held=""
+    [[ -z "$name" ]] || held="$(saved_in "$name")"
+  fi
+  printf '%s\t%s\t%s\t%s\t%s\n' "$1" "$2" "$3" "$held" "$(grep -c . "$WORK/looked")"
+}
+test_start "an_apply_saves_what_the_model_says"
+proof_replay capture capture_row
+
+line_row() {
+  local line="${1//<tab>/$'\t'}" out
+  rm -rf "${HOME:?}"
+  mkdir -p "$HOME"
+  out="$(_dot_gen_from_status <<<"$line" 2>/dev/null)" || out=refused
+  [[ -n "$out" ]] || out=-
+  printf '%s\t%s\n' "$1" "${out#*$'\t'}"
+}
+test_start "a_line_of_the_status_is_read_as_the_model_says"
+proof_replay capture-lines line_row
 
 print_summary

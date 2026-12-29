@@ -23,13 +23,11 @@ command: cli registry set
 command: cli remove
 command: cli update
 command: config add
-command: config apply
 command: config edit
 command: config import
 command: config init
 command: config profile set
 command: config save
-command: config sync
 command: doctor backup
 command: doctor fix
 command: doctor restore

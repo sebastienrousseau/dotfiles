@@ -32,6 +32,8 @@ _DOT_GENERATIONS_LOADED=1
 source "$(dirname "${BASH_SOURCE[0]}")/lock.sh"
 # shellcheck source=source-tree.sh
 source "$(dirname "${BASH_SOURCE[0]}")/source-tree.sh"
+# shellcheck source=generations-status.sh
+source "$(dirname "${BASH_SOURCE[0]}")/generations-status.sh"
 
 _DOT_GEN_MANIFEST=.backup_manifest
 _DOT_GEN_META=.backup_meta
@@ -124,10 +126,11 @@ _dot_gen_copy() {
 # _dot_gen_put DIR REL: save $HOME/REL as it is now in DIR.
 _dot_gen_put() {
   local src="$HOME/$2" type mode=- sum=-
-  if [[ "$2" == *$'\n'* ]]; then
-    _dot_gen_err "cannot save a name with a line break: $src"
+  case "$2" in *$'\n'* | $'\t'* | *$'\t')
+    _dot_gen_err "cannot save a name with a line break, or with a tab at its start or end: $src"
     return 1
-  fi
+    ;;
+  esac
   type="$(_dot_gen_type "$src")"
   case "$type" in
     special) return 0 ;; # a socket or a pipe: nothing to put back
@@ -169,10 +172,11 @@ _dot_gen_under_link() {
 
 # _dot_gen_fill DIR: save each path on stdin, lines of one|tree<TAB>REL.
 _dot_gen_fill() {
-  local kind rel links=$'\n'
+  local line kind rel links=$'\n'
   : >"$1/$_DOT_GEN_MANIFEST" || return 1 # mutation: ignore equivalent: _dot_gen_seal fails on a missing manifest too
-  while IFS=$'\t' read -r kind rel; do
-    [[ -n "$rel" ]] || continue
+  while IFS= read -r line; do
+    kind="${line%%$'\t'*}" rel="${line#*$'\t'}"
+    [[ -n "$line" && -n "$rel" ]] || continue
     ! _dot_gen_under_link "$links" "$rel" || continue
     [[ ! -L "$HOME/$rel" ]] || links+="$rel"$'\n'
     if [[ "$kind" == tree ]]; then
@@ -268,63 +272,6 @@ dot_gen_record() (
   _dot_gen_err "could not save a generation in $root"
   exit 1
 )
-
-# _dot_gen_dir_goes REL: REL is a directory now and will not be one after
-# the apply, so all it holds goes with it.
-_dot_gen_dir_goes() {
-  [[ -d "$HOME/$1" && ! -L "$HOME/$1" ]] || return 1
-  ! "${_DOT_GEN_CHEZMOI[@]}" managed --include=dirs 2>/dev/null | grep -Fx -- "$1" >/dev/null
-}
-
-# _dot_gen_from_status: `chezmoi status` on stdin, as dot_gen_record's input.
-# The second column is what an apply does: A creates, D deletes, M modifies.
-_dot_gen_from_status() {
-  local line rel kind
-  while IFS= read -r line; do
-    rel="${line:3}"
-    case "${line:1:1}" in
-      A) kind=one ;;
-      D) kind=tree ;;
-      M) if _dot_gen_dir_goes "$rel"; then kind=tree; else kind=one; fi ;;
-      *) continue ;;
-    esac
-    printf '%s\t%s\n' "$kind" "$rel"
-  done
-}
-
-# _dot_gen_status ARG...: `chezmoi status ARG...`. A failure is chezmoi's own
-# message and 1, unless the apply goes on after errors too (--keep-going):
-# what the status cannot work out, that apply cannot change.
-_dot_gen_status() {
-  local out
-  if ! out="$("${_DOT_GEN_CHEZMOI[@]}" status --exclude=scripts "$@" 2>/dev/null)"; then
-    if [[ " $* " != *" --keep-going "* && " $* " != *" -k "* ]]; then
-      "${_DOT_GEN_CHEZMOI[@]}" status --exclude=scripts "$@" >/dev/null || true
-      return 1
-    fi
-  fi
-  [[ -z "$out" ]] || printf '%s\n' "$out"
-}
-
-# dot_gen_record_apply REASON ARG...: save what `chezmoi apply ARG...` would
-# change. Prints the generation's name, or nothing when there is nothing to
-# change. Returns 1, and the apply must not run, when it cannot be saved or
-# an interrupted rollback has not been finished.
-dot_gen_record_apply() {
-  local reason="$1" status lines
-  shift
-  if [[ -n "$(dot_gen_pending)" ]]; then
-    _dot_gen_err "a rollback to $(dot_gen_pending) was interrupted; finish it first: dot doctor rollback"
-    return 1
-  fi
-  status="$(_dot_gen_status "$@")" || {
-    _dot_gen_err "chezmoi cannot tell what the apply changes, so nothing was saved"
-    return 1
-  }
-  lines="$(_dot_gen_from_status <<<"$status")"
-  [[ -n "$lines" ]] || return 0
-  dot_gen_record "$reason" <<<"$lines"
-}
 
 # --- Choosing and pruning ---------------------------------------------------
 

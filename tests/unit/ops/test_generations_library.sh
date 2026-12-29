@@ -87,6 +87,34 @@ lib 'for i in 1 2 3; do dot_gen_record pre_apply <<<"one	.rc" >/dev/null; done
   DOTFILES_MAX_BACKUPS=2 dot_gen_prune >/dev/null; dot_gen_list | grep -c .'
 assert_equals "2" "$OUT" "and two means two"
 
+# applies STATUS: an apply that changes .rc, as chezmoi's STATUS tells it, and
+# a rollback. As with a status.pathStyle of the user's own, a path is whole
+# unless it is asked for relative.
+applies() {
+  lib 'says() {
+      local home="$HOME/"
+      [[ " $* " != *" --path-style=relative "* ]] || home=""
+      [[ "$1" != status ]] || printf "$STATUS" "$home"
+    }
+    _DOT_GEN_CHEZMOI=(says) STATUS="$1"
+    dot_gen_record_apply pre_apply >"$HOME/name" || exit 3
+    echo applied >"$HOME/.rc"
+    dot_gen_rollback "$(cat "$HOME/name")"' "$1"
+}
+test_start "an_apply_is_saved_whatever_the_path_style"
+applies ' M %s.rc\n'
+assert_equals "0 new" "$RC $(rc_file)" "the rollback that says it is done is: $OUT"
+
+test_start "no_apply_when_a_name_cannot_be_saved"
+applies ' M %s.rc\n M two\nlines\n'
+assert_equals "3 new" "$RC $(rc_file)" "a name with a line break"
+assert_contains "the status has a line that is not understood: lines" "$OUT" "and it names the line"
+for name in '\t.rc' '.rc\t'; do
+  applies " M %s.rc\n M $name\n"
+  assert_equals "3 new" "$RC $(rc_file)" "a tab at an end of the name: $name"
+  assert_contains "cannot save a name" "$OUT" "and it says why"
+done
+
 # hook SETUP: the hook as chezmoi runs it, with a chezmoi that notes what it
 # is asked.
 hook() {
