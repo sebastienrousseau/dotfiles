@@ -1,0 +1,8 @@
+// SPDX-License-Identifier: Apache-2.0 OR MIT
+// Copyright (c) 2015-2026 Sebastien Rousseau
+
+//! `dot ai`: threads with any coding agent, in the terminal; and the
+//! commands without a screen that share its data (`cost`, `watch`,
+//! `--log-event`).
+
+pub mod json;

@@ -1,0 +1,39 @@
+# SPDX-License-Identifier: Apache-2.0 OR MIT
+# Copyright (c) 2015-2026 Sebastien Rousseau
+
+[package]
+name = "dot-ai-tui"
+version = "0.0.0" # the release sets DOT_VERSION, which --version prints
+edition = "2024"
+rust-version = "1.86"
+license = "Apache-2.0 OR MIT"
+description = "The screen of `dot ai`: threads with any coding agent, in the terminal"
+repository = "https://github.com/sebastienrousseau/dotfiles"
+publish = false
+
+[lib]
+name = "dot_ai"
+path = "src/lib.rs"
+
+[[bin]]
+name = "dot-ai-tui"
+path = "src/main.rs"
+
+[dependencies]
+# The one dependency, which has none itself: this is compiled on the user's
+# machine when a release has no binary for it.
+petitcarnets = "=0.0.12"
+
+[profile.release]
+codegen-units = 1
+lto = "fat"
+strip = true
+
+[lints.rust]
+missing_docs = "deny"
+unsafe_code = "forbid"
+unused_must_use = "deny"
+
+[lints.clippy]
+all = { level = "deny", priority = -1 }
+pedantic = { level = "deny", priority = -1 }
