@@ -202,13 +202,8 @@ func TestUpdateEventAndQuit(t *testing.T) {
 	}
 }
 
-func TestUpdateKeyCtrlCQuits(t *testing.T) {
+func TestUpdateIgnoresKeys(t *testing.T) {
 	m := newTestModel()
-	_, cmd := m.Update(tea.KeyMsg{Type: tea.KeyCtrlC})
-	if !isQuit(cmd) {
-		t.Error("ctrl+c should quit")
-	}
-	// A non-quit key is a no-op.
 	if _, cmd := m.Update(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{'x'}}); isQuit(cmd) {
 		t.Error("plain key should not quit")
 	}

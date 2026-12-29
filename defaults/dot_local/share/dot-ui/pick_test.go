@@ -237,11 +237,6 @@ func TestPickUpAndCtrlKeys(t *testing.T) {
 	if c := mm.(pickModel).cursor; c != 0 {
 		t.Fatalf("ctrl+p → cursor=%d want 0", c)
 	}
-	// Multi-rune keys (e.g. paste) are ignored by the query.
-	mm, _ = mm.Update(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune("ab")})
-	if q := mm.(pickModel).query; q != "" {
-		t.Fatalf("multi-rune key should be ignored, query=%q", q)
-	}
 	// Backspace on an empty query is a no-op.
 	mm, _ = mm.Update(key("backspace"))
 	if len(mm.(pickModel).filtered) != 4 {
@@ -355,7 +350,9 @@ func TestPickKeysChangeTheModel(t *testing.T) {
 		{"ctrl+c", "", 2, tea.KeyMsg{Type: tea.KeyCtrlC}, state{cursor: 2, cancelled: true, quit: true}},
 		{"a letter", "a", 1, key("b"), state{query: "ab"}},
 		{"a space", "a", 1, tea.KeyMsg{Type: tea.KeySpace, Runes: []rune(" ")}, state{query: "a "}},
-		{"a pasted word", "a", 1, key("xy"), state{query: "a", cursor: 1}},
+		{"two letters at once", "a", 0, tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune("bc")}, state{query: "abc"}},
+		{"letters that spell a key", "", 1, tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune("up")}, state{query: "up"}},
+		{"a pasted word", "", 1, tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune("ab\r\n"), Paste: true}, state{query: "ab"}},
 		{"a key without text", "a", 1, tea.KeyMsg{Type: tea.KeyHome}, state{query: "a", cursor: 1}},
 		{"backspace", "ab", 0, key("backspace"), state{query: "a"}},
 		{"backspace after an accent", "aé", 0, key("backspace"), state{query: "a"}},

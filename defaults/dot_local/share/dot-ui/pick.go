@@ -97,6 +97,13 @@ func (m pickModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 
 // press applies a key and reports whether it ends the pick.
 func (m *pickModel) press(msg tea.KeyMsg) bool {
+	// Text comes first, however much of it arrives at once: a paste, or fast
+	// typing over a slow line. Its String() can look like a key's name ("up").
+	if len(msg.Runes) > 0 {
+		m.query += clean(strings.NewReplacer("\r", "", "\n", "").Replace(string(msg.Runes)))
+		m.refilter()
+		return false
+	}
 	switch msg.String() {
 	case "ctrl+c", "esc":
 		m.cancelled = true
@@ -112,11 +119,6 @@ func (m *pickModel) press(msg tea.KeyMsg) bool {
 		if m.query != "" {
 			_, size := utf8.DecodeLastRuneInString(m.query)
 			m.query = m.query[:len(m.query)-size]
-			m.refilter()
-		}
-	default:
-		if len(msg.Runes) == 1 {
-			m.query += string(msg.Runes)
 			m.refilter()
 		}
 	}
