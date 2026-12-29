@@ -21,6 +21,10 @@ Agents MUST read the nearest repository `AGENTS.md` and consult these master fil
 
 All commands that the user needs to run MUST ALWAYS be provided as a self-contained executable script located at `/tmp/<repo-name>/<script-name>.sh` (for example, for a repo named `pain001`, the script will be created at `/tmp/pain001/<script-name>.sh`). Never output raw or multiline terminal command blocks directly in chat for copy-pasting. Handover commands MUST ALWAYS be presented as a single execution command working from any directory: `zsh /tmp/<repo-name>/<script-name>.sh`.
 
+## Questions to the User
+
+Every question, approval, choice or request for feedback MUST be a form the user can tap on a phone, never prose, a numbered list or a table in chat: one decision per question, ready answers with the recommended one first, and room for the user's own words ([`AGENTS.md`](AGENTS.md) §10.3).
+
 ## Dependencies and Code Quality
 
 Add no third-party dependency of any kind (runtime, build, test, CI

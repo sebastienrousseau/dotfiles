@@ -167,7 +167,8 @@ status, what is next.}}
 
 ## 2. Decisions
 
-<!-- Open decisions first: only the owner can make them. -->
+<!-- Open decisions first: only the owner can make them. This table records
+     them; an agent asks each one with a form (AGENTS.md section 10.3). -->
 
 ### Open
 
