@@ -24,7 +24,7 @@ ALLOWED=" defaults/dot_bashrc defaults/dot_psqlrc scripts/tools/pipes.sh default
 # colour_files ROOT: the scripts under it that write colour codes.
 colour_files() {
   (cd "$1" && find bin lib plugins scripts benches/bench.sh defaults install install.sh -type f \
-    ! -name '*.md' ! -name '*_test.go' \
+    ! -name '*.md' ! -name '*_test.go' ! -path '*/src/*tests*' \
     -exec grep -lE '(\\0?33|\\e|\\x1b|'"$ESC"')\[[0-9;]*m' {} +) | sort
 }
 

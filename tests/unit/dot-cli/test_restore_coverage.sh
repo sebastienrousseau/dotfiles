@@ -18,7 +18,7 @@ source "$REPO_ROOT/tests/framework/assertions.sh"
 RESTORE="$REPO_ROOT/plugins/doctor/libexec/restore.sh"
 REAL_BASH="${BASH:-$(command -v bash)}"
 
-WORK="$(mktemp -d "${TMPDIR:-/tmp}/restore-cov.XXXXXX")"
+WORK="$(cd "$(mktemp -d "${TMPDIR:-/tmp}/restore-cov.XXXXXX")" && pwd -P)"
 trap 'rm -rf "$WORK"' EXIT
 BIN="$WORK/bin"
 NOCZ_BIN="$WORK/bin-nochezmoi"
