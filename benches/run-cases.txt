@@ -102,7 +102,7 @@ security-status|security status|0/1
 security-score|security score show|0
 security-score-json|security score show --json|0
 encrypt-check|security disk show|0
-policy|security policy show|0/1
+policy|security policy show|0
 telemetry|security telemetry apply|1
 telemetry-show|security telemetry show|0/1
 security-firewall-show|security firewall show|0/1

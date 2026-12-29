@@ -32,7 +32,7 @@ dot_ui_command_banner "Security" "security" "$@"
 check_options "$@"
 security_show "$@"
 case "${1:-} ${2:-}" in
-  "policy show") run_script "scripts/security/enforce-policies.sh" "Policy enforcement script" "${@:3}" ;;
+  "policy show") run_script "scripts/security/policy-show.sh" "Security policy" "${@:3}" ;;
   "disk show") run_script "scripts/security/encryption-check.sh" "Encryption check script" "${@:3}" ;;
   "score show") run_script "scripts/diagnostics/security-score.sh" "Security score" "${@:3}" ;;
   "firewall apply") run_script "scripts/security/firewall.sh" "Firewall script" "${@:3}" ;;

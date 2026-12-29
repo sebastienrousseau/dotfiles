@@ -32,22 +32,24 @@ test_start "enforce_policies_catches_world_writable_and_exec_text"
 _run_pol_repo() {
   local dir="$1" file="$2" mode="$3"
   mkdir -p "$dir/scripts/security" "$dir/lib/dot" "$WORK/pol-home"
-  cp "$REPO_ROOT/scripts/security/enforce-policies.sh" "$dir/scripts/security/enforce-policies.sh"
+  cp "$REPO_ROOT/scripts/security/enforce-policies.sh" "$REPO_ROOT/scripts/security/policy-checks.sh" "$dir/scripts/security/"
   cp "$REPO_ROOT/lib/dot/"ui*.sh "$dir/lib/dot/"
   git -C "$dir" init -q
   printf '#!/usr/bin/env bash\nset -euo pipefail\necho a\n' >"$dir/$file"
   chmod "$mode" "$dir/$file"
   git -C "$dir" add "$file"
-  HOME="$WORK/pol-home" XDG_STATE_HOME="$WORK/pol-home/state" bash "$dir/scripts/security/enforce-policies.sh" >/dev/null 2>&1
+  HOME="$WORK/pol-home" XDG_STATE_HOME="$WORK/pol-home/state" bash "$dir/scripts/security/enforce-policies.sh" >"$WORK/pol.out" 2>&1
 }
 
 rc=0
 _run_pol_repo "$WORK/pol-ww" "world.sh" 666 || rc=$?
 assert_not_equals 0 "$rc" "world-writable file alone fails enforce-policies"
+assert_contains "World-writable file: world.sh" "$(cat "$WORK/pol.out")" "for that reason"
 
 rc=0
 _run_pol_repo "$WORK/pol-ex" "readme.md" 755 || rc=$?
 assert_not_equals 0 "$rc" "executable text file alone fails enforce-policies"
+assert_contains "Executable text file: readme.md" "$(cat "$WORK/pol.out")" "for that reason"
 
 # 3. agent.sh::cmd_mode dispatches list and rejects unknown subcommand
 test_start "agent_cmd_mode_dispatch_and_rejects_unknown"

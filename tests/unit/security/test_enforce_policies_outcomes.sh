@@ -20,6 +20,7 @@ FIX="$WORK/fixture-repo"
 STUBS="$WORK/stubs"
 fake_root_init "$REPO_ROOT" "$FIX" "$STUBS"
 mkdir -p "$FIX/scripts/security" "$FIX/.github/security-policies" "$FIX/docs" "$WORK/tools"
+cp "$REPO_ROOT/scripts/security/policy-checks.sh" "$FIX/scripts/security/"
 printf 'package security\n' >"$FIX/.github/security-policies/security.rego"
 printf 'echo ok\n' >"$FIX/good.sh"
 printf 'notes\n' >"$FIX/docs/notes.md"
@@ -70,6 +71,26 @@ assert_equals "5" "$(grep -c '^- ✅' <<<"$REPORT")" "all five checks have a tic
 assert_contains "gitleaks detect --source=$FIX --config=$FIX/config/gitleaks.toml --redact" "$CALLS" "gitleaks scans the repository, redacted"
 assert_contains "shellcheck -S error -x $FIX/good.sh" "$CALLS" "shellcheck reads the tracked script"
 assert_contains "opa test $FIX/.github/security-policies" "$CALLS" "opa tests the policies"
+
+assert_not_contains " UTC]" "$OUT" "the screen has rows, not log lines"
+assert_contains " UTC] [INFO]" "$(cat "$LOG")" "the audit log has the times"
+
+test_start "policy_show_prints_the_policy_and_checks_nothing"
+: >"$WORK/calls"
+rm -rf "${WORK:?}/state" "${FIX:?}/security-report.md"
+RC=0
+OUT="$(env PATH="$ALL:$PATH" HOME="$WORK/home" XDG_STATE_HOME="$WORK/state" NO_COLOR=1 \
+  bash "$REPO_ROOT/scripts/security/policy-show.sh" 2>&1)" || RC=$?
+assert_equals "0" "$RC" "exits 0"
+assert_empty "$(cat "$WORK/calls")" "no tool runs"
+assert_false '[[ -e "$WORK/state/dot/security" ]]' "nothing is written"
+# shellcheck source=../../../scripts/security/policy-checks.sh
+source "$REPO_ROOT/scripts/security/policy-checks.sh"
+while IFS='|' read -r check _ name rule; do
+  assert_contains "$name" "$OUT" "shows $name"
+  assert_contains "$rule" "$OUT" "and what it asks"
+  assert_contains "$check() {" "$(cat "$POLICIES")" "which the scan has"
+done < <(security_policy_checks)
 
 test_start "gitleaks_findings_fail_the_gate"
 policies "$ALL" FAIL=gitleaks
@@ -172,7 +193,7 @@ printf 'xoxb-%s\n' 0123456789 | tee "$FIX/.first" "$FIX/lots/1500" >"$FIX/lots/2
 git -C "$FIX" add -f lots .first
 policies "$ALL"
 assert_equals ".first|lots/1500|lots/2099" \
-  "$(sed -nE 's/.*\[WARN\]      (.*)$/\1/p' <<<"$OUT" | paste -sd'|' -)" "one in each batch, and no other file"
+  "$(sed -nE 's/^     ([^ ].*)$/\1/p' <<<"$OUT" | paste -sd'|' -)" "one in each batch, and no other file"
 git -C "$FIX" rm -q -r --cached lots .first
 rm -rf "${FIX:?}/lots" "$FIX/.first"
 

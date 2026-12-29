@@ -74,7 +74,7 @@ run_scenario() {
 
   mkdir -p "$dir/scripts/security" "$dir/lib/dot" "$dir/config" \
     "$dir/.github/security-policies"
-  cp "$SCRIPT" "$dir/scripts/security/"
+  cp "$SCRIPT" "$REPO_ROOT/scripts/security/policy-checks.sh" "$dir/scripts/security/"
   cp "$REPO_ROOT/lib/dot/"ui*.sh "$dir/lib/dot/"
   [[ -f "$REPO_ROOT/config/gitleaks.toml" ]] &&
     cp "$REPO_ROOT/config/gitleaks.toml" "$dir/config/"
@@ -119,7 +119,7 @@ assert_contains "Security policy enforcement completed successfully" "$RUN_OUT" 
   "and should say so explicitly"
 assert_equals "1" "$RUN_REPORT_IN_ROOT" "a checkout keeps its report at the root"
 
-# A packaged install's root is read-only: `dot security policy show` died
+# A packaged install's root is read-only: the script died
 # there writing the report. It now goes beside the audit log.
 test_start "read_only_install_writes_the_report_to_the_state_dir"
 rm -f "$WORKDIR/state/dot/security/security-report.md"
