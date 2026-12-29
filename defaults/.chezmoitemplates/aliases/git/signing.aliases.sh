@@ -12,12 +12,16 @@ enable_signing_fn() {
   echo "2) SSH (Modern/GitHub)"
   echo "3) Cancel"
 
-  read -r -p "Select signing method [1-3]: " choice
+  # Not `read -p`: in zsh that reads from a coprocess.
+  local choice
+  printf 'Select signing method [1-3]: ' >&2
+  read -r choice
 
   case "$choice" in
     1)
       local key_id
-      read -r -p "Enter GPG Key ID: " key_id
+      printf 'Enter GPG Key ID: ' >&2
+      read -r key_id
       if [[ -n "$key_id" ]]; then
         git config --global user.signingkey "$key_id"
         git config --global commit.gpgsign true
@@ -28,7 +32,8 @@ enable_signing_fn() {
       ;;
     2)
       local key_path
-      read -r -p "Enter path to SSH public key (default: ~/.ssh/id_ed25519.pub): " key_path
+      printf 'Enter path to SSH public key (default: ~/.ssh/id_ed25519.pub): ' >&2
+      read -r key_path
       key_path="${key_path:-$HOME/.ssh/id_ed25519.pub}"
       if [[ -f "$key_path" ]]; then
         git config --global gpg.format ssh

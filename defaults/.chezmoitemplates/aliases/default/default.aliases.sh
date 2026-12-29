@@ -84,7 +84,10 @@ clear_asl_logs() {
     return 1
   fi
   echo "[WARNING] This will delete all ASL logs in /private/var/log/asl/"
-  read -r -p "Continue? [y/N] " confirm
+  # Not `read -p`: in zsh that reads from a coprocess.
+  local confirm=""
+  printf 'Continue? [y/N] ' >&2
+  read -r confirm
   [[ "$confirm" == [yY]* ]] || {
     echo "Aborted."
     return 1

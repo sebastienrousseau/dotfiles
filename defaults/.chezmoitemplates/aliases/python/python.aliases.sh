@@ -50,10 +50,10 @@ if command -v 'python3' >/dev/null; then
   }
 
   # Basic Python Commands
-  alias py='python'             # Quick Python access
-  alias ipy='ipython'           # Interactive Python shell
-  alias pyv='python --version'  # Show Python version
-  alias pydoc='python -m pydoc' # Python documentation
+  alias py='python'                                      # Quick Python access
+  ! command -v ipython >/dev/null || alias ipy='ipython' # Interactive Python shell
+  alias pyv='python --version'                           # Show Python version
+  alias pydoc='python -m pydoc'                          # Python documentation
 
   # Package Management
   alias pipi='pip install'                     # Install packages
@@ -65,16 +65,18 @@ if command -v 'python3' >/dev/null; then
   alias pipout='pip freeze > requirements.txt' # Save requirements
 
   # Development Tools
-  alias pep8='autopep8'         # Code formatting
-  alias lint='pylint'           # Code linting
-  alias black='python -m black' # Code formatting with black
-  alias mypy='python -m mypy'   # Static type checking
-  alias ruff='python -m ruff'   # Fast Python linter
-  alias rf='ruff check --fix'   # Ruff auto-fix lint pass
-  alias rfmt='ruff format'      # Ruff formatter
+  ! command -v autopep8 >/dev/null || alias pep8='autopep8' # Code formatting
+  ! command -v pylint >/dev/null || alias lint='pylint'     # Code linting
+  # As a module of the Python in use, unless the program itself is there: mise,
+  # uv and pipx install it without a module that python could run.
+  for _py_tool in black mypy pytest ruff; do
+    command -v "$_py_tool" >/dev/null || alias "$_py_tool=python -m $_py_tool"
+  done
+  unset _py_tool
+  alias rf='ruff check --fix' # Ruff auto-fix lint pass
+  alias rfmt='ruff format'    # Ruff formatter
 
   # Testing
-  alias pytest='python -m pytest'     # Run tests
   alias pytestv='pytest -v'           # Verbose test output
   alias pytestc='pytest --cov'        # Test coverage
   alias unittest='python -m unittest' # Run unittest

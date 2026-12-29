@@ -2,8 +2,6 @@
 # SPDX-License-Identifier: Apache-2.0 OR MIT
 # Copyright (c) 2015-2026 Sebastien Rousseau
 # SSH Tunnels & Forwarding
-[[ -n "${_SSH_TUNNELS_LOADED:-}" ]] && return 0
-_SSH_TUNNELS_LOADED=1
 
 sshtunl() {
   [[ -z "$1" || -z "$2" || -z "$3" || -z "$4" ]] && {
@@ -37,5 +35,6 @@ sshtunnel() {
     echo "Example: sshtunnel 8000 8080 user@server"
     return 1
   }
-  ssh -N -L "$1:localhost:$2" "$3"
+  # Braces: zsh reads $1:l as $1 in lower case.
+  ssh -N -L "${1}:localhost:$2" "$3"
 }

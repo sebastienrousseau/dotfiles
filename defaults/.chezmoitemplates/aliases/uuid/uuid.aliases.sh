@@ -21,8 +21,13 @@ uuid_copy() {
   local value=""
   if command -v uuidgen >/dev/null 2>&1; then
     value="$(uuidgen | tr -d '\n' | tr '[:upper:]' '[:lower:]')"
-  elif command -v uuid >/dev/null 2>&1; then
-    value="$(uuid | tr -d '\n' | tr '[:upper:]' '[:lower:]')"
+  # The program, not the alias below: zsh expands an alias in `$( )` when that
+  # runs, so uuid called itself, and each call the next, without end.
+  elif (
+    unalias uuid 2>/dev/null || true
+    command -v uuid
+  ) >/dev/null 2>&1; then
+    value="$(command uuid | tr -d '\n' | tr '[:upper:]' '[:lower:]')"
   else
     echo "uuid/uuidgen not available" >&2
     return 1

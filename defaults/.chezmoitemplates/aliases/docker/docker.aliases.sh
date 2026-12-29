@@ -126,8 +126,7 @@ if command -v 'docker' &>/dev/null; then
     containers=$(docker ps -q)
     if [[ -n "$containers" ]]; then
       echo "Stopping all containers..."
-      # shellcheck disable=SC2086
-      docker stop $containers
+      printf '%s\n' "$containers" | xargs docker stop
     else
       echo "No running containers."
     fi
@@ -140,8 +139,7 @@ if command -v 'docker' &>/dev/null; then
     containers=$(docker ps -aq)
     if [[ -n "$containers" ]]; then
       echo "Removing all containers..."
-      # shellcheck disable=SC2086
-      docker rm -f $containers
+      printf '%s\n' "$containers" | xargs docker rm -f
     else
       echo "No containers to remove."
     fi
@@ -154,8 +152,7 @@ if command -v 'docker' &>/dev/null; then
     images=$(docker images -q)
     if [[ -n "$images" ]]; then
       echo "Removing all images..."
-      # shellcheck disable=SC2086
-      docker rmi -f $images
+      printf '%s\n' "$images" | xargs docker rmi -f
     else
       echo "No images to remove."
     fi
