@@ -187,7 +187,7 @@ dot_env_emit() {
     ui_err "mise required (the manifest's source of truth)"
     return 2
   }
-  mise_raw="$(mise ls --json 2>/dev/null)" || {
+  mise_raw="$(MISE_OFFLINE=1 mise ls --json 2>/dev/null)" || {
     ui_err "mise ls --json failed"
     return 3
   }

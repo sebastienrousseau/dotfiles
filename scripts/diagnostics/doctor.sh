@@ -185,7 +185,7 @@ get_cmd_path() {
   if command -v "$cmd" &>/dev/null; then
     command -v "$cmd"
   else
-    mise which "$cmd" 2>/dev/null || echo "$cmd"
+    MISE_OFFLINE=1 mise which "$cmd" 2>/dev/null || echo "$cmd"
   fi
 }
 

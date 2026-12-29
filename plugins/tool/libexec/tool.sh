@@ -294,7 +294,7 @@ _tool_table() {
   ui_table_begin "Tool" "Version" "Source" "Requested"
   while IFS=$'\t' read -r tool ver source req; do
     ui_table_add "$tool" "$ver" "${source/$HOME/\~}" "$req"
-  done < <(mise ls --json 2>/dev/null | jq -r '
+  done < <(MISE_OFFLINE=1 mise ls --json 2>/dev/null | jq -r '
     to_entries[] as $t
     | $t.value[]
     | [
@@ -317,7 +317,7 @@ _tool_list() {
   # Surface orphan installs (tool versions on disk that no active config
   # claims). `--dry-run-code` exits 1 iff there is something to prune;
   # the call is fast (no I/O beyond reading the tracked-configs index).
-  if ! mise prune --dry-run-code --quiet >/dev/null 2>&1; then
+  if ! MISE_OFFLINE=1 mise prune --dry-run-code --quiet >/dev/null 2>&1; then
     echo ""
     ui_warn "orphan installs" "tool versions on disk are not requested by any config"
     ui_info "to clean" "run 'dot tool remove' (dry-run) or 'dot tool remove --yes' to commit"
@@ -377,7 +377,7 @@ cmd_env_mise() {
 cmd_tool_list_json() {
   dot_need_tool mise "dot tool"
   has_command jq || die "jq is required for --json"
-  mise ls --json 2>/dev/null | jq -c '{schema: "tool/list.v1", tools: [to_entries[] as $t | $t.value[]
+  MISE_OFFLINE=1 mise ls --json 2>/dev/null | jq -c '{schema: "tool/list.v1", tools: [to_entries[] as $t | $t.value[]
     | {name: $t.key, version: (.version // ""), requested: (.requested_version // null),
        source: (.source.path // null), installed: (.installed // false), active: (.active // false)}]}'
 }
