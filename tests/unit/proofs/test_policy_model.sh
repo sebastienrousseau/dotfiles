@@ -49,10 +49,14 @@ proof_replay policy decide_row
 
 READ='{"tool_name":"Read","tool_input":{"file_path":"/w/a"},"cwd":"/w"}'
 RUN='{"tool_name":"Bash","tool_input":{"command":"ls"},"cwd":"/w"}'
+ln -s "$WORK/gone.env" "$WORK/link"
 closed_row() {
-  local call answer=deny
+  local call answer=deny mode=(--mode "$2") kept="$WORK/none"
   rm -f "${POLICY:?}"
+  # The mode is asked for by name, but for a mode file that leads nowhere.
+  [[ "$2" != unreadable ]] || { mode=() && kept="$WORK/link"; }
   case "$1" in
+    unreachable) ln -s "$WORK/gone.toml" "$POLICY" ;;
     broken) echo 'schema = "other"' >"$POLICY" ;;
     valid)
       cat >"$POLICY" <<'EOF'
@@ -70,7 +74,7 @@ EOF
       ;;
   esac
   case "$4" in read) call="$READ" ;; shell) call="$RUN" ;; *) call='{"tool' ;; esac
-  [[ -n "$(printf '%s' "$call" | "$BIN" check --policy "$POLICY" --mode "$2" --agent "$3")" ]] || answer=allow
+  [[ -n "$(printf '%s' "$call" | AGENT_STATE_FILE="$kept" "$BIN" check --policy "$POLICY" ${mode[@]+"${mode[@]}"} --agent "$3")" ]] || answer=allow
   printf '%s\t%s\t%s\t%s\t%s\n' "$1" "$2" "$3" "$4" "$answer"
 }
 test_start "it_fails_closed_where_the_model_does"
@@ -82,15 +86,20 @@ cat >"$WORK/fake" <<'EOF'
 #!/usr/bin/env bash
 answer="$RUNS"
 [[ " $* " != *" --mode floor "* ]] || answer="$FLOOR"
-case "$answer" in deny) echo '{"denied":1}' ;; none) exit 1 ;; esac
+case "$answer" in deny) echo '{"denied":1}' ;; fails) exit 1 ;; esac
 EOF
 chmod +x "$WORK/fake"
 hook_row() {
-  local answer=deny
+  local answer=deny asked="$2" bin="$WORK/fake"
   rm -f "${POLICY:?}"
-  [[ "$1" == no ]] || : >"$POLICY"
+  case "$1" in
+    none) asked="$3" ;;
+    there) : >"$POLICY" ;;
+    unreachable) ln -s "$WORK/gone.toml" "$POLICY" ;;
+  esac
+  [[ "$asked" != missing ]] || bin="$WORK/no-dot-policy"
   : >"$WORK/floor"
-  [[ -n "$(printf '%s' "$RUN" | RUNS="$2" FLOOR="$3" DOT_POLICY_BIN="$WORK/fake" DOT_AI_POLICY="$POLICY" \
+  [[ -n "$(printf '%s' "$RUN" | RUNS="$2" FLOOR="$3" DOT_POLICY_BIN="$bin" DOT_AI_POLICY="$POLICY" \
     DOT_AI_POLICY_FLOOR="$WORK/floor" bash "$REPO_ROOT/plugins/cli/libexec/hook-check.sh")" ]] || answer=allow
   printf '%s\t%s\t%s\t%s\n' "$1" "$2" "$3" "$answer"
 }

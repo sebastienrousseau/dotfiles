@@ -22,6 +22,12 @@ missing	none	claude	garbage	allow
 missing	none	codex	read	allow
 missing	none	codex	shell	allow
 missing	none	codex	garbage	allow
+missing	unreadable	claude	read	allow
+missing	unreadable	claude	shell	allow
+missing	unreadable	claude	garbage	allow
+missing	unreadable	codex	read	allow
+missing	unreadable	codex	shell	allow
+missing	unreadable	codex	garbage	allow
 broken		claude	read	deny
 broken		claude	shell	deny
 broken		claude	garbage	deny
@@ -46,6 +52,42 @@ broken	none	claude	garbage	deny
 broken	none	codex	read	deny
 broken	none	codex	shell	deny
 broken	none	codex	garbage	deny
+broken	unreadable	claude	read	deny
+broken	unreadable	claude	shell	deny
+broken	unreadable	claude	garbage	deny
+broken	unreadable	codex	read	deny
+broken	unreadable	codex	shell	deny
+broken	unreadable	codex	garbage	deny
+unreachable		claude	read	deny
+unreachable		claude	shell	deny
+unreachable		claude	garbage	deny
+unreachable		codex	read	deny
+unreachable		codex	shell	deny
+unreachable		codex	garbage	deny
+unreachable	ask	claude	read	deny
+unreachable	ask	claude	shell	deny
+unreachable	ask	claude	garbage	deny
+unreachable	ask	codex	read	deny
+unreachable	ask	codex	shell	deny
+unreachable	ask	codex	garbage	deny
+unreachable	free	claude	read	deny
+unreachable	free	claude	shell	deny
+unreachable	free	claude	garbage	deny
+unreachable	free	codex	read	deny
+unreachable	free	codex	shell	deny
+unreachable	free	codex	garbage	deny
+unreachable	none	claude	read	deny
+unreachable	none	claude	shell	deny
+unreachable	none	claude	garbage	deny
+unreachable	none	codex	read	deny
+unreachable	none	codex	shell	deny
+unreachable	none	codex	garbage	deny
+unreachable	unreadable	claude	read	deny
+unreachable	unreadable	claude	shell	deny
+unreachable	unreadable	claude	garbage	deny
+unreachable	unreadable	codex	read	deny
+unreachable	unreadable	codex	shell	deny
+unreachable	unreadable	codex	garbage	deny
 valid		claude	read	allow
 valid		claude	shell	deny
 valid		claude	garbage	deny
@@ -70,3 +112,9 @@ valid	none	claude	garbage	deny
 valid	none	codex	read	deny
 valid	none	codex	shell	deny
 valid	none	codex	garbage	deny
+valid	unreadable	claude	read	deny
+valid	unreadable	claude	shell	deny
+valid	unreadable	claude	garbage	deny
+valid	unreadable	codex	read	deny
+valid	unreadable	codex	shell	deny
+valid	unreadable	codex	garbage	deny

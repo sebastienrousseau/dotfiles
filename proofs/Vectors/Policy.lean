@@ -97,7 +97,7 @@ def rows : Rows :=
 def files : List (String × File) :=
   let ask : Rules := { tools := ["read"] }
   let free : Rules := { tools := ["*"] }
-  [("missing", .missing), ("broken", .broken),
+  [("missing", .missing), ("broken", .broken), ("unreachable", .broken),
    ("valid", .valid "ask" [("ask", ask), ("free", free)]
      [(("codex", "free"), { toolsDeny := some ["shell"] }), (("codex", "ask"), { tools := some [] })])]
 
@@ -106,16 +106,18 @@ def closedCalls : List (String × Option Call) :=
    ("shell", some { tool := "Bash", kind := "shell", command := some "ls", parts := ["ls"] }), ("garbage", none)]
 
 def closed : Rows :=
-  files.flatMap fun (name, f) => ["", "ask", "free", "none"].flatMap fun mode => ["claude", "codex"].flatMap fun agent =>
-    closedCalls.map fun (what, c) =>
-      [name, mode, agent, what, if decideCall f agent mode c false = .allow then "allow" else "deny"]
+  files.flatMap fun (name, f) => ["", "ask", "free", "none", "unreadable"].flatMap fun mode =>
+    ["claude", "codex"].flatMap fun agent => closedCalls.map fun (what, c) =>
+      let kept := if mode = "unreadable" then none else some mode
+      [name, mode, agent, what, if decideCall f agent kept c false = .allow then "allow" else "deny"]
 
-/-- A policy is there; dot-policy's answer; the floor's answer. -/
+/-- Whether a policy is there, or may be; dot-policy's answer by it; and by
+the floor. -/
 def hooks : Rows :=
-  let answers := [some Said.allow, some Said.deny, none]
-  let say := fun | some Said.allow => "allow" | some Said.deny => "deny" | none => "none"
-  bools.flatMap fun p => answers.flatMap fun r => answers.map fun f =>
-    [flag p, say r, say f, if hook p r f = .allow then "allow" else "deny"]
+  let answers := [("allow", Answer.said .allow), ("deny", .said .deny), ("fails", .failed), ("missing", .notInstalled)]
+  [("none", true), ("there", false), ("unreachable", false)].flatMap fun (what, noPolicy) =>
+    answers.flatMap fun (run, r) => answers.map fun (say, f) =>
+      [what, run, say, if hook noPolicy r f = .allow then "allow" else "deny"]
 
 def requests : Rows :=
   [[], ["haiku"], ["claude-*", "so?net"]].flatMap fun models => [0, 100].flatMap fun limit =>

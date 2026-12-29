@@ -202,18 +202,21 @@ def Rules.with (r : Rules) (o : Override) : Rules :=
    o.hostsAllow.getD r.hostsAllow, o.hostsDeny.getD r.hostsDeny, o.commandsAllow.getD r.commandsAllow,
    o.commandsDeny.getD r.commandsDeny⟩
 
-/-- The policy file, as read: not there, not valid, or its modes. -/
+/-- The policy file, as read: certainly not there, not valid or not to be
+read (a link that leads nowhere, a closed folder), or its modes. -/
 inductive File
   | missing
   | broken
   | valid (default_ : String) (modes : List (String × Rules)) (agents : List ((String × String) × Override))
 
-/-- `decideCall`: `none` is a call that could not be read. -/
-def decideCall (f : File) (agent mode : String) (c : Option Call) (guard : Bool) : Verdict :=
-  match f with
-  | .missing => .allow
-  | .broken => .invalid
-  | .valid default_ modes agents =>
+/-- `decideCall`. `mode` is the one asked for or kept, `""` when none is, and
+`none` when the file that keeps it cannot be read; `none` for `c` is a call
+that could not be read. -/
+def decideCall (f : File) (agent : String) (mode : Option String) (c : Option Call) (guard : Bool) : Verdict :=
+  match f, mode with
+  | .missing, _ => .allow
+  | .broken, _ | .valid .., none => .invalid
+  | .valid default_ modes agents, some mode =>
     let mode := if mode = "" then default_ else mode
     match modes.lookup mode with
     | none => .invalid
@@ -222,14 +225,16 @@ def decideCall (f : File) (agent mode : String) (c : Option Call) (guard : Bool)
       | none => .invalid
       | some c => decide_ (r.with ((agents.lookup (agent, mode)).getD {})) c guard
 
-/-- **It fails closed**: with a policy file there, a broken one, a mode it
-does not have and a call that cannot be read are all refused. -/
+/-- **It fails closed**: with a policy file there, one that is broken or out
+of reach, a mode that cannot be read, a mode it does not have and a call that
+cannot be read are all refused. -/
 theorem fails_closed (agent mode : String) (c : Option Call) (guard : Bool) :
-    decideCall .broken agent mode c guard ≠ .allow ∧
+    (∀ m, decideCall .broken agent m c guard ≠ .allow) ∧
+      (∀ d ms as, decideCall (.valid d ms as) agent none c guard ≠ .allow) ∧
       (∀ d ms as, ms.lookup (if mode = "" then d else mode) = none →
-        decideCall (.valid d ms as) agent mode c guard ≠ .allow) ∧
-      ∀ d ms as, decideCall (.valid d ms as) agent mode none guard ≠ .allow := by
-  refine ⟨by simp [decideCall], fun d ms as h => by simp [decideCall, h], fun d ms as => ?_⟩
+        decideCall (.valid d ms as) agent (some mode) c guard ≠ .allow) ∧
+      ∀ d ms as, decideCall (.valid d ms as) agent (some mode) none guard ≠ .allow := by
+  refine ⟨by simp [decideCall], by simp [decideCall], fun d ms as h => by simp [decideCall, h], fun d ms as => ?_⟩
   simp only [decideCall]
   split <;> simp
 
@@ -238,19 +243,27 @@ theorem fails_closed (agent mode : String) (c : Option Call) (guard : Bool) :
 inductive Said | allow | deny
   deriving DecidableEq, Repr
 
-/-- `check_main` for a tool call. `runs` is dot-policy's own answer, `none`
-when it is not there or did not end well; `floor` its answer by the deny-only
-floor, used when the user has no policy. -/
-def hook (policyThere : Bool) (runs floor : Option Said) : Said :=
-  if policyThere then runs.getD .deny else floor.getD .allow
+/-- What running dot-policy gives: its word, no good end, or no program. -/
+inductive Answer | said (s : Said) | failed | notInstalled
+  deriving DecidableEq, Repr
 
-/-- **With a policy, only dot-policy's own "allow" allows**: one that is not
-installed, or crashes, denies. Without a policy the floor decides; without
-that too, nothing is enforced, on purpose. -/
-theorem hook_fails_closed (runs floor : Option Said) (h : hook true runs floor = .allow) : runs = some .allow := by
-  cases runs with
-  | none => cases h
-  | some s => simpa [hook] using h
+/-- `check_main` for a tool call. `noPolicy` is that there is certainly no
+policy file (`_check_absent`); `runs` is dot-policy's answer by the policy and
+`floor` its answer by the deny-only floor, used when the user has none. -/
+def hook (noPolicy : Bool) (runs floor : Answer) : Said :=
+  match noPolicy, runs, floor with
+  | true, _, .said s | false, .said s, _ => s
+  | true, _, .notInstalled => .allow
+  | _, _, _ => .deny
+
+/-- **Unless there is certainly no policy, only dot-policy's own "allow"
+allows**: one that is not installed, or crashes, denies. Without a policy the
+floor decides, and a dot-policy that is there and fails denies too; without
+dot-policy nothing is enforced, on purpose. -/
+theorem hook_fails_closed (runs floor : Answer) :
+    (hook false runs floor = .allow → runs = .said .allow) ∧
+      (hook true runs floor = .allow → floor = .said .allow ∨ floor = .notInstalled) := by
+  cases runs <;> cases floor <;> simp [hook]
 
 /-! ## The gateway and the budget -/
 

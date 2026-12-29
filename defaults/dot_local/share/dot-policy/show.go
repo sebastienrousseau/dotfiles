@@ -41,8 +41,7 @@ func runShow(args []string, out, errw io.Writer, getenv func(string) string) int
 }
 
 func showPolicy(out io.Writer, p *Policy, path string, o opts, getenv func(string) string) error {
-	mode := activeMode(o, p, getenv)
-	rules, err := p.RulesFor(o.agent, mode)
+	mode, rules, err := rulesInForce(o, p, getenv)
 	if err != nil {
 		return err
 	}

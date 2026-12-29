@@ -680,14 +680,18 @@ def _shape(body):
 
 def policy_refusal(run_model, tokens):
     """Why the AI policy refuses this request, or None (plan P1.2, ADR-025).
-    With no policy file nothing is checked; with one, dot-policy decides by
+    With certainly no policy file nothing is checked (a link that leads
+    nowhere or a closed folder is not that); with one, dot-policy decides by
     its [gateway] table, and a dot-policy that is missing or fails refuses
     every request (fail closed). Its argv carries the resolved model (one of
     our own literals), a number and a path: nothing the request wrote."""
     path = os.environ.get("DOT_AI_POLICY") or os.path.join(
         os.environ.get("XDG_CONFIG_HOME") or os.path.expanduser("~/.config"), "dotfiles", "ai-policy.toml"
     )
-    if not os.path.exists(path):
+    at = path = os.path.abspath(path)
+    while not os.path.lexists(at):
+        at = os.path.dirname(at)
+    if at != path and os.path.isdir(at) and os.access(at, os.X_OK):
         return None
     cmd = [
         os.environ.get("DOT_POLICY_BIN") or os.path.expanduser("~/.local/bin/dot-policy"),
