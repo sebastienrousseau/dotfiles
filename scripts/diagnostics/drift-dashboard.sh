@@ -22,8 +22,10 @@
 #      `chezmoi apply` will silently revert it. Reverse-drift trap.
 #
 # Output is JSON when --json is passed, otherwise the existing
-# ui-formatted summary. Exit code: 0 if every section is clean; 1 if
-# any drift is found; 2 if a prerequisite (chezmoi, git) is missing.
+# ui-formatted summary; a class that chezmoi could not compare is null
+# there and "unknown" here. Exit code: 0 if every section is clean; 1 if
+# any drift is found or a class is unknown; 2 if a prerequisite (chezmoi,
+# git) is missing.
 #
 # Closes #875.
 # =============================================================================
@@ -87,8 +89,14 @@ _dd_count() {
 # -----------------------------------------------------------------------------
 _dd_managed() {
   # --exclude=always: always-run scripts are pending by design, not drift.
-  cm_status="$(chezmoi status --exclude=always 2>/dev/null || true)"
-  cm_count="$(_dd_count "$cm_status")"
+  local errors
+  errors="$(mktemp)"
+  if cm_status="$(chezmoi status --exclude=always 2>"$errors")"; then
+    cm_count="$(_dd_count "$cm_status")"
+  else
+    cm_count=null cm_why="$(<"$errors")"
+  fi
+  rm -f "${errors:?}"
 }
 
 # -----------------------------------------------------------------------------
@@ -120,14 +128,16 @@ _dd_stale_target() {
 }
 
 _dd_stale() {
-  local target
+  local target managed
   stale_list=""
   stale_count=0
-  if [[ -n "$src_dir" ]]; then
+  if ! managed="$(chezmoi managed 2>/dev/null)"; then
+    stale_count=null
+  elif [[ -n "$src_dir" ]]; then
     while IFS= read -r target; do
       [[ -z "$target" ]] && continue
       _dd_stale_target "$target"
-    done < <(chezmoi managed 2>/dev/null | head -200 | while IFS= read -r rel; do
+    done < <(head -200 <<<"$managed" | while IFS= read -r rel; do
       printf '%s\n' "$HOME/$rel"
     done)
   fi
@@ -156,19 +166,21 @@ _dd_json() {
   python3 - <<PY
 import json, sys
 print(json.dumps({
-    "managed_drift": $cm_count,
+    "managed_drift": json.loads("$cm_count"),
     "untracked_source": $untracked_count,
     "orphan_deployed": $orphan_count,
-    "stale_source": $stale_count,
-    "total": $total
+    "stale_source": json.loads("$stale_count"),
+    "total": json.loads("$total")
 }))
 PY
 }
 
 # _dd_section <count> <label> <message> [<detail>]: a warning with its detail
-# lines when the count is non-zero, else "clean".
+# lines when the count is non-zero, "unknown" when it is null, else "clean".
 _dd_section() {
-  if (($1 > 0)); then
+  if [[ "$1" == null ]]; then
+    ui_warn "$2" "unknown: chezmoi could not compare the files"
+  elif (($1 > 0)); then
     echo ""
     ui_warn "$2" "$3"
     if (($# > 3)); then
@@ -191,13 +203,16 @@ _dd_report() {
   _dd_section "$stale_count" "Stale source" "$stale_count target(s) newer than source — next \`chezmoi apply\` would revert" "$stale_list"
 
   echo ""
-  if ((total > 0)); then
+  if [[ "$total" == null ]]; then
+    ui_warn "Total" "unknown"
+    [[ -z "$cm_why" ]] || printf '\n%s\n' "$cm_why"
+  elif ((total > 0)); then
     ui_warn "Total drift signals" "$total"
   else
     ui_ok "Total" "no drift detected"
   fi
 
-  if [[ "$SHOW_DIFF" = "1" && $cm_count -gt 0 ]]; then
+  if [[ "$SHOW_DIFF" = "1" && -n "$cm_status" ]]; then
     echo ""
     ui_header "chezmoi diff (excluding scripts/install/tests)"
     chezmoi diff --exclude scripts --exclude install --exclude tests || true
@@ -205,6 +220,7 @@ _dd_report() {
 }
 
 _dd_main() {
+  cm_why="" # what chezmoi said when it could not compare
   _dd_parse_args "$@"
   ui_init
   _dd_require_chezmoi
@@ -213,14 +229,13 @@ _dd_main() {
   _dd_untracked
   _dd_stale
   _dd_orphans
-  total=$((cm_count + untracked_count + orphan_count + stale_count))
-
-  if [[ $JSON_MODE -eq 1 ]]; then
-    _dd_json
-    if ((total > 0)); then exit 1; else exit 0; fi
+  total=null
+  if [[ "$cm_count$stale_count" != *null* ]]; then
+    total=$((cm_count + untracked_count + orphan_count + stale_count))
   fi
-  _dd_report
-  ((total > 0)) && exit 1 || exit 0
+
+  if [[ $JSON_MODE -eq 1 ]]; then _dd_json; else _dd_report; fi
+  [[ "$total" == 0 ]]
 }
 
 _dd_main "$@"

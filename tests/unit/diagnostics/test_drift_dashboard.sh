@@ -32,7 +32,14 @@ assert_file_exists "$DASH" "drift-dashboard.sh should exist"
 # JSON contract: keys, types, and exit code semantics
 # -----------------------------------------------------------------------------
 
-if command -v chezmoi >/dev/null 2>&1 && command -v python3 >/dev/null 2>&1; then
+# A chezmoi that compares and finds nothing: the numbers, not this machine's.
+STUBS="$(mktemp -d)"
+trap 'rm -rf "${STUBS:?}"' EXIT
+printf '#!/bin/sh\nexit 0\n' >"$STUBS/chezmoi"
+chmod +x "$STUBS/chezmoi"
+export PATH="$STUBS:$PATH"
+
+if command -v python3 >/dev/null 2>&1; then
   test_start "json_has_required_keys"
   json="$(bash "$DASH" --json 2>/dev/null || true)"
   required_keys="managed_drift untracked_source orphan_deployed stale_source total"
@@ -46,12 +53,13 @@ if command -v chezmoi >/dev/null 2>&1 && command -v python3 >/dev/null 2>&1; the
   assert_exit_code 0 "true"
 
   test_start "json_values_are_integers"
-  if python3 <<PY; then
+  if python3 <<PY
 import json, sys
 d = json.loads('''$json''')
 ok = all(isinstance(d[k], int) for k in ("managed_drift", "untracked_source", "orphan_deployed", "stale_source", "total"))
 sys.exit(0 if ok else 1)
 PY
+  then
     assert_exit_code 0 "true"
   else
     echo "Non-integer field in $json" >&2
@@ -59,12 +67,13 @@ PY
   fi
 
   test_start "total_equals_sum_of_classes"
-  if python3 <<PY; then
+  if python3 <<PY
 import json, sys
 d = json.loads('''$json''')
 expected = d["managed_drift"] + d["untracked_source"] + d["orphan_deployed"] + d["stale_source"]
 sys.exit(0 if expected == d["total"] else 1)
 PY
+  then
     assert_exit_code 0 "true"
   else
     echo "Total mismatch in $json" >&2
@@ -79,7 +88,7 @@ fi
 # `dot doctor drift show --json` must reach this dashboard: the same document, with the
 # same four classes and their total.
 DOT_BIN="$REPO_ROOT/bin/dot"
-if command -v chezmoi >/dev/null 2>&1 && command -v python3 >/dev/null 2>&1; then
+if command -v python3 >/dev/null 2>&1; then
   test_start "dot_drift_runs_the_dashboard"
   drift_json="$(bash "$DOT_BIN" doctor drift show --json 2>/dev/null || true)"
   assert_equals "ok" "$(python3 -c 'import json,sys; d=json.loads(sys.stdin.read()); print("ok" if {"managed_drift","untracked_source","orphan_deployed","stale_source","total"} <= set(d) else "missing keys")' <<<"$drift_json" 2>&1)" \

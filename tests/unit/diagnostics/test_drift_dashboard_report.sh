@@ -31,7 +31,7 @@ mkdir -p "$SRC/.git"
 cat >"$BIN/chezmoi" <<'STUB'
 #!/usr/bin/env bash
 case "${1:-}" in
-  status)      cat "$DRIFT_FIX/status" 2>/dev/null ;;
+  status)      cat "$DRIFT_FIX/status" 2>/dev/null; [[ ! -f "$DRIFT_FIX/fails" ]] || { echo "chezmoi: no such host" >&2; exit 1; } ;;
   source-path)
     if [[ -n "${2:-}" ]]; then
       cat "$DRIFT_FIX/source-path" 2>/dev/null
@@ -39,7 +39,7 @@ case "${1:-}" in
       cat "$DRIFT_FIX/src-dir" 2>/dev/null
     fi
     ;;
-  managed)     cat "$DRIFT_FIX/managed" 2>/dev/null ;;
+  managed)     cat "$DRIFT_FIX/managed" 2>/dev/null; [[ ! -f "$DRIFT_FIX/fails" ]] || exit 1 ;;
   diff)        echo "stub chezmoi diff $*" ;;
   *)           : ;;
 esac
@@ -104,6 +104,18 @@ assert_equals 0 "$RC" "rc"
 assert_equals "0" "$(jq -r .total <"$OUTF")" "total"
 assert_equals "0" "$(jq -r .managed_drift <"$OUTF")" "managed"
 assert_equals "0" "$(jq -r .stale_source <"$OUTF")" "stale"
+
+test_start "nothing_compared_is_unknown_not_clean"
+: >"$DRIFT_FIX/fails"
+drift
+assert_equals 1 "$RC" "rc"
+out_has "unknown: chezmoi could not compare the files" "says so"
+out_has "chezmoi: no such host" "with chezmoi's own reason"
+assert_false "grep -q 'no drift detected' '$OUTF'" "and does not call it clean"
+drift --json
+assert_equals 1 "$RC" "rc of --json"
+assert_equals "null null null 0" "$(jq -r '"\(.managed_drift) \(.stale_source) \(.total) \(.orphan_deployed)"' <"$OUTF")" "null where unknown"
+rm -f "${DRIFT_FIX:?}/fails"
 
 test_start "managed_drift_is_counted_and_listed"
 printf 'MM .zshrc\nMM .gitconfig\n' >"$DRIFT_FIX/status"
