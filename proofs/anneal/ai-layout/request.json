@@ -1,0 +1,53 @@
+{
+  "schema_version": 1,
+  "compilation": {
+    "source_root": ".",
+    "crate_root": "lib.rs",
+    "crate_name": "decide",
+    "source_files": [
+      "lib.rs"
+    ]
+  },
+  "scope": {
+    "kind": "selected_unit",
+    "roots": [
+      "rank",
+      "has_room",
+      "panel",
+      "head",
+      "foot",
+      "joined",
+      "later"
+    ]
+  },
+  "proof": {
+    "source_root": ".",
+    "sources": [
+      {
+        "module": "Spec.Returns",
+        "path": "Spec/Returns.lean",
+        "role": "specification"
+      },
+      {
+        "module": "Spec",
+        "path": "Spec.lean",
+        "role": "specification"
+      },
+      {
+        "module": "Proof.Values",
+        "path": "Proof/Values.lean",
+        "role": "proof"
+      },
+      {
+        "module": "Proof.Ways",
+        "path": "Proof/Ways.lean",
+        "role": "proof"
+      },
+      {
+        "module": "Proof",
+        "path": "Proof.lean",
+        "role": "proof"
+      }
+    ]
+  }
+}
