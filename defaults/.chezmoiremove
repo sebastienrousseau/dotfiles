@@ -10,3 +10,18 @@
 .local/bin/standards-sync
 # `dot ai cost show --runs` took its place in 0.2.577.
 .claude/skills/vibe/tools/delegate-report
+# What older releases installed and this one does not (.chezmoitemplates/
+# dropped-files), where it is still exactly as we shipped it. The apply that
+# removes one saves it first, like any file it changes: `dot doctor rollback`.
+{{- range includeTemplate "dropped-files" . | trim | splitList "\n" }}
+{{-   $words := splitList " " . }}
+{{-   $path := joinPath $.chezmoi.homeDir (first $words) }}
+{{-   $found := lstat $path }}
+{{-   if and (ne (first $words) "#") $found }}
+{{-     if and (eq $found.type "file") (ge (int $found.perm) 256) }}{{/* 256: 0400, so it can be read */}}
+{{-       if has (include $path | sha256sum) (rest $words) }}
+{{ first $words }}
+{{-       end }}
+{{-     end }}
+{{-   end }}
+{{- end }}

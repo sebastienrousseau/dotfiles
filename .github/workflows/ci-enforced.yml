@@ -250,6 +250,10 @@ jobs:
       # its expiry; an expired entry fails here and in the runner.
       - name: Quarantine entries are current
         run: python3 tools/ci/check-quarantine.py
+      # A file that a release stops installing stays in every home, and a
+      # command among them hides the system's, unless something removes it.
+      - name: Dropped files are removed from the homes
+        run: python3 tools/ci/check-dropped-targets.py
       # A benchmark that goes on after a crash reports it as a fast run.
       - name: Benchmarks do not hide failures
         run: python3 tools/ci/check-bench-validity.py

@@ -24,7 +24,9 @@ cov_setup_sandbox
 BIN="$DOTFILES_COV_TMPDIR/bin"
 OUTF="$DOTFILES_COV_TMPDIR/drift-out.txt"
 SRC="$DOTFILES_COV_TMPDIR/src"
-mkdir -p "$SRC/.git"
+# As in a real checkout: chezmoi's source is defaults/, and .git is above it.
+mkdir -p "$SRC/.git" "$SRC/defaults/.chezmoitemplates"
+echo defaults >"$SRC/.chezmoiroot"
 
 # Stub chezmoi: each subcommand's answer comes from a file we rewrite per
 # test, so one stub covers every drift shape.
@@ -32,14 +34,7 @@ cat >"$BIN/chezmoi" <<'STUB'
 #!/usr/bin/env bash
 case "${1:-}" in
   status)      cat "$DRIFT_FIX/status" 2>/dev/null ;;
-  source-path)
-    if [[ -n "${2:-}" ]]; then
-      cat "$DRIFT_FIX/source-path" 2>/dev/null
-    else
-      cat "$DRIFT_FIX/src-dir" 2>/dev/null
-    fi
-    ;;
-  managed)     cat "$DRIFT_FIX/managed" 2>/dev/null ;;
+  source-path) cat "$DRIFT_FIX/src-dir" 2>/dev/null ;;
   diff)        echo "stub chezmoi diff $*" ;;
   *)           : ;;
 esac
@@ -50,9 +45,7 @@ chmod +x "$BIN/chezmoi"
 export DRIFT_FIX="$DOTFILES_COV_TMPDIR/fix"
 mkdir -p "$DRIFT_FIX"
 : >"$DRIFT_FIX/status"
-: >"$DRIFT_FIX/managed"
-: >"$DRIFT_FIX/source-path"
-printf '%s\n' "$SRC" >"$DRIFT_FIX/src-dir"
+printf '%s\n' "$SRC/defaults" >"$DRIFT_FIX/src-dir"
 
 # Stub git so `git -C <src> ls-files --others` reports what we choose.
 cat >"$BIN/git" <<'STUB'
@@ -67,9 +60,6 @@ exit 0
 STUB
 chmod +x "$BIN/git"
 : >"$DRIFT_FIX/untracked"
-
-ORPHANS="$XDG_STATE_HOME/dot/doctor/orphans"
-mkdir -p "$(dirname "$ORPHANS")"
 
 drift() {
   bash "$DRIFT" "$@" >"$OUTF" </dev/null
@@ -106,7 +96,7 @@ assert_equals "0" "$(jq -r .managed_drift <"$OUTF")" "managed"
 assert_equals "0" "$(jq -r .stale_source <"$OUTF")" "stale"
 
 test_start "managed_drift_is_counted_and_listed"
-printf 'MM .zshrc\nMM .gitconfig\n' >"$DRIFT_FIX/status"
+printf ' M .zshrc\n A .gitconfig\n' >"$DRIFT_FIX/status"
 drift
 assert_equals 1 "$RC" "any drift exits 1"
 out_has "2 file(s)" "count"
@@ -138,36 +128,32 @@ assert_equals 1 "$RC" "rc"
 out_has "2 file(s) in chezmoi source not tracked by git" "warning"
 out_has "wip.sh" "file listed"
 
-test_start "orphan_file_is_counted"
+test_start "a_file_of_an_older_release_is_an_orphan"
 : >"$DRIFT_FIX/untracked"
-printf '%s\n' ".config/gone.conf" >"$ORPHANS"
+printf '# about\n.local/bin/old abc def\n.local/bin/gone abc\n' >"$SRC/defaults/.chezmoitemplates/dropped-files"
+mkdir -p "$HOME/.local/bin" && echo mine >"$HOME/.local/bin/old"
 drift
 assert_equals 1 "$RC" "rc"
-out_has "1 file(s) — review ~/" "orphan warning names the file, relative to ~"
+out_has "1 file(s) of an older release" "the one that is there"
+out_has ".local/bin/old" "by name"
+rm -f "$HOME/.local/bin/old"
 
-test_start "stale_source_is_detected_by_mtime"
-rm -f "$ORPHANS"
-printf 'deployed.conf\n' >"$DRIFT_FIX/managed"
-SRC_FILE="$SRC/deployed.conf"
-printf 'source\n' >"$SRC_FILE"
-printf '%s\n' "$SRC_FILE" >"$DRIFT_FIX/source-path"
-printf 'deployed\n' >"$HOME/deployed.conf"
-touch -t 202001010000 "$SRC_FILE"
-drift
-assert_equals 1 "$RC" "rc"
-out_has "1 target(s) newer than source" "stale warning"
-out_has "deployed.conf" "path listed"
-
-test_start "stale_source_is_counted_in_json"
+test_start "a_change_of_yours_that_the_next_apply_overwrites_is_stale"
+printf ' M .updated\nMM .edited\nDA .deleted\nM  .same\n R scripts/x.sh\n' >"$DRIFT_FIX/status"
 drift --json
-assert_equals 1 "$RC" "rc"
-assert_equals "1" "$(jq -r .stale_source <"$OUTF")" "stale count"
-
-test_start "an_up_to_date_source_is_not_stale"
-touch "$SRC_FILE"
+assert_equals "3 2 5" "$(jq -r '"\(.managed_drift) \(.stale_source) \(.total)"' <"$OUTF")" "each file once"
 drift
-assert_equals 0 "$RC" "rc"
-out_has "Stale source" "row"
+assert_equals 1 "$RC" "rc"
+out_has "2 file(s) you changed" "stale warning"
+assert_equals ".edited .deleted" "$(sed -n '/you changed/,/^$/p' "$OUTF" | grep '^\.' | paste -sd' ' -)" "with their names"
+
+test_start "a_home_that_was_just_applied_has_no_drift"
+: >"$DRIFT_FIX/status"
+printf 'deployed.conf\n' >"$DRIFT_FIX/managed"
+echo source >"$SRC/defaults/deployed.conf" && touch -t 202001010000 "$SRC/defaults/deployed.conf"
+echo source >"$HOME/deployed.conf"
+drift
+assert_equals 0 "$RC" "every file is newer than its source, and that is no drift"
 out_has "no drift detected" "clean"
 
 test_start "missing_chezmoi_is_a_prerequisite_failure"
