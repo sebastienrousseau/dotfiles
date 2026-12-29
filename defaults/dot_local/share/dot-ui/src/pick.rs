@@ -3,6 +3,7 @@
 
 //! A list to choose one line from: type to narrow it down, move, press Enter.
 
+use crate::decide;
 use crate::palette::{Background, Palette, Styles};
 use crate::terminal::{self, Profile};
 use crate::text::{cleaned, lines, painted};
@@ -11,12 +12,6 @@ use petitcarnets::{
     request_background_color,
 };
 use std::io::Read;
-
-/// The rows the list takes at least and at most.
-const ROWS: (usize, usize) = (3, 20);
-
-/// The rows around the list: header, prompt, help and the line below.
-const OTHER_ROWS: usize = 4;
 
 /// How a pick ended.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -101,12 +96,16 @@ impl Picker {
         } else if key.matches("enter") {
             self.outcome = Some(self.chosen());
         } else if key.matches_any(&["up", "ctrl+p"]) {
-            self.cursor = self.cursor.saturating_sub(1);
+            self.move_cursor(false);
         } else if key.matches_any(&["down", "ctrl+n"]) {
-            self.cursor = (self.cursor + 1).min(self.matching.len().saturating_sub(1));
+            self.move_cursor(true);
         } else if key.matches("backspace") && self.query.pop().is_some() {
             self.narrow();
         }
+    }
+
+    fn move_cursor(&mut self, is_downward: bool) {
+        self.cursor = decide::cursor_after(self.cursor, self.matching.len(), is_downward);
     }
 
     /// The choice under the cursor; there is none when nothing matches.
@@ -120,13 +119,12 @@ impl Picker {
 
     /// The rows of the list that fit.
     fn rows(&self) -> usize {
-        self.height.saturating_sub(OTHER_ROWS).clamp(ROWS.0, ROWS.1)
+        decide::list_rows(self.height)
     }
 
     /// Moves the part that is shown to where the cursor is.
     fn scroll(&mut self) {
-        let first = (self.cursor + 1).saturating_sub(self.rows());
-        self.top = self.top.clamp(first, self.cursor);
+        self.top = decide::first_shown(self.top, self.cursor, self.rows());
     }
 
     /// The rows of the list that are shown.

@@ -1,0 +1,75 @@
+// SPDX-License-Identifier: Apache-2.0 OR MIT
+// Copyright (c) 2015-2026 Sebastien Rousseau
+
+//! Whether a letter answers the agent's question. What decides is in
+//! `decide.rs`; here is what it is told.
+
+use super::layout::Layout;
+use super::{Focus, Screen, frame};
+use crate::decide;
+use crate::provider::{Answer, Question};
+
+/// What tells a yes from a letter that was meant for something else.
+#[derive(Default)]
+pub(super) struct Asked {
+    /// The question the thread shown waits on, with the thread's name.
+    pub question: Option<(String, Question)>,
+    /// The ticks since it came into sight.
+    pub shown: u32,
+    /// The ticks since a letter was typed.
+    pub quiet: u32,
+}
+
+impl Screen {
+    /// A question that is new here has not been in sight yet, nor has one in a
+    /// window that the person has left.
+    pub(super) fn notice_question(&mut self) {
+        let talk = &self.live[self.at].talk;
+        let old = self.asked.question.as_ref();
+        let old = old.map(|(thread, question)| (thread, question));
+        let now = talk.questions.front().map(|q| (&talk.head.id, q));
+        if !self.focused || old != now {
+            self.asked.question = now.map(|(thread, q)| (thread.clone(), q.clone()));
+            self.asked.shown = 0;
+        }
+    }
+
+    /// Whether the person sees the question of the thread shown.
+    pub(super) fn sees_the_question(&self) -> bool {
+        let is_covered = self.menu.is_some() || self.page.is_some();
+        let is_drawn = !is_covered && frame::has_room(self) && self.shows_the_conversation();
+        !self.talk().questions.is_empty() && is_drawn && self.focused
+    }
+
+    /// Whether a letter typed now would be the first of a message.
+    fn box_is_ready(&self) -> bool {
+        self.focus == Focus::Composer && self.composer.value().is_empty()
+    }
+
+    /// What the letter `key` says to the question, if it is meant for it.
+    pub(super) fn answer_of(&self, key: char) -> Option<Answer> {
+        let question = self.talk().questions.front()?;
+        Answer::from_number(decide::answer(
+            key.into(),
+            question.lasting,
+            self.sees_the_question(),
+            self.box_is_ready(),
+            decide::milliseconds(self.asked.shown),
+            decide::milliseconds(self.asked.quiet),
+        ))
+    }
+
+    /// Whether a letter typed now is meant for the question.
+    pub(super) fn is_deliberate(&self) -> bool {
+        decide::is_deliberate(
+            self.sees_the_question(),
+            self.box_is_ready(),
+            decide::milliseconds(self.asked.shown),
+            decide::milliseconds(self.asked.quiet),
+        )
+    }
+
+    fn shows_the_conversation(&self) -> bool {
+        Layout::columns(self).main > 0
+    }
+}

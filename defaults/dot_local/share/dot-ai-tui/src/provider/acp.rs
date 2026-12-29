@@ -10,7 +10,7 @@ use super::{
     Answer, Event, Kind, Model, Outcome, Progress, Question, Reply, Setup, Tool, Wire, first_line,
     text_of,
 };
-use crate::decide::{Verdict, passes_unasked, verdict};
+use crate::decide::{self, passes_unasked};
 use crate::json::Value;
 use std::path::{Component, Path, PathBuf};
 
@@ -197,7 +197,7 @@ impl Acp {
         self.open
             .push((id.clone(), v.get("id").clone(), options.clone()));
         let leaves = leaves(&self.setup.folder, call);
-        if passes_unasked(self.setup.access, asked.kind, leaves) {
+        if passes_unasked(self.setup.access as u8, asked.kind as u8, leaves) {
             out.lines.extend(self.answer(&id, Answer::Once).lines);
             return;
         }
@@ -340,10 +340,10 @@ fn chosen(options: &Value, answer: Answer) -> Option<&str> {
         Answer::Decline => choice(options, "reject_always"),
         Answer::Once | Answer::Session => choice(options, "allow_always"),
     };
-    match verdict(answer, once.is_some(), always.is_some()) {
-        Verdict::AllowOnce | Verdict::RejectOnce => once,
-        Verdict::AllowAlways | Verdict::RejectAlways => always,
-        Verdict::Cancel => None,
+    match decide::verdict(answer as u8, once.is_some(), always.is_some()) {
+        decide::ALLOW_ONCE | decide::REJECT_ONCE => once,
+        decide::ALLOW_ALWAYS | decide::REJECT_ALWAYS => always,
+        _ => None,
     }
 }
 

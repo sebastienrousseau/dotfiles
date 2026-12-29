@@ -8,7 +8,7 @@ use super::layout::Layout;
 use super::menu::Source;
 use super::timeline::Action;
 use super::{Command, Focus, Message, Screen};
-use crate::decide::{answer_of, is_deliberate};
+use crate::decide;
 use crate::threads::Item;
 use petitcarnets as tea;
 
@@ -189,10 +189,9 @@ impl Screen {
         let (Some(letter), None) = (letters.next(), letters.next()) else {
             return false;
         };
-        let now = self.moment();
-        if let Some(answer) = answer_of(letter, now) {
+        if let Some(answer) = self.answer_of(letter) {
             self.answer(answer);
-        } else if letter == 'v' && is_deliberate(now) {
+        } else if letter == 'v' && self.is_deliberate() {
             self.open_question();
         } else {
             return false;
@@ -273,9 +272,7 @@ impl Screen {
             }
             return;
         }
-        let rows = Layout::of(self).rows;
-        let most = self.timeline.rows().len().saturating_sub(rows);
-        self.up = self.up.saturating_add_signed(by).min(most);
+        self.up = decide::scrolled(self.up, by.unsigned_abs(), by > 0, self.most_up());
     }
 
     /// Shows the thread above or below in the list.

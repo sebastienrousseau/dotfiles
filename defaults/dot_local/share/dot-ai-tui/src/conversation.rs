@@ -5,6 +5,7 @@
 //! out as [`Item`]s. It knows no screen and starts no process: it says what
 //! has to be done, as [`Step`]s.
 
+use crate::decide;
 use crate::provider::{
     Answer, Event, Model, Outcome, Progress, Protocol, Question, Reply, Setup, Tool, Wire,
     protocol, wire,
@@ -32,16 +33,30 @@ pub enum Step {
 
 /// What a thread is doing.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+#[repr(u8)]
 pub enum State {
     /// Nothing.
     #[default]
-    Idle,
+    Idle = decide::IDLE,
     /// The agent works.
-    Working,
+    Working = decide::WORKING,
     /// The agent waits for an answer.
-    Asking,
+    Asking = decide::ASKING,
     /// The last turn failed.
-    Failed,
+    Failed = decide::FAILED,
+}
+
+impl State {
+    /// All of them.
+    pub const ALL: [Self; 4] = [Self::Idle, Self::Working, Self::Asking, Self::Failed];
+
+    /// This state with so many questions left to answer.
+    #[must_use]
+    pub fn with_questions(self, left: usize) -> Self {
+        let number = decide::state_with_questions(self as u8, left);
+        let mut all = Self::ALL.into_iter();
+        all.find(|state| *state as u8 == number).unwrap_or(self)
+    }
 }
 
 /// A thread at work.
@@ -91,7 +106,7 @@ impl Conversation {
     /// Whether a turn is running.
     #[must_use]
     pub fn is_busy(&self) -> bool {
-        matches!(self.state, State::Working | State::Asking)
+        decide::is_busy(self.state as u8)
     }
 
     /// Whether a message now reaches the turn that runs.
@@ -173,9 +188,7 @@ impl Conversation {
             self.items
                 .push(Item::Note(format!("Declined: {}", question.title)));
         }
-        if self.questions.is_empty() {
-            self.state = State::Working;
-        }
+        self.state = self.state.with_questions(self.questions.len());
         self.with_wire(|w| w.answer(&question.id, answer))
     }
 
@@ -291,9 +304,7 @@ impl Conversation {
             }
             Event::Withdrawn(id) => {
                 self.questions.retain(|q| q.id != id);
-                if self.questions.is_empty() && self.state == State::Asking {
-                    self.state = State::Working;
-                }
+                self.state = self.state.with_questions(self.questions.len());
             }
             Event::Done(outcome) => self.end_turn(outcome),
         }

@@ -2,66 +2,106 @@
 // Copyright (c) 2015-2026 Sebastien Rousseau
 
 //! What is decided, apart from all that is drawn, read and sent: what an
-//! agent may do unasked, and what counts as the person's yes.
+//! agent may do unasked, what counts as the person's yes, what follows a
+//! turn, and how a window is shared.
 //!
-//! Each function takes numbers, flags and plain enums and gives one back, so
-//! that a test can try every input there is, and a proof can cover them.
+//! This file stands on its own, to be proved: it uses nothing but numbers and
+//! flags. A choice is a number with a name here, and its caller has a test
+//! that each of its own variants gets the right one.
 
-use crate::provider::{Access, Answer, Kind};
+/// Access: the agent asks before each change and command.
+pub const SUPERVISED: u8 = 0;
+/// Access: it edits files, and asks before the rest.
+pub const EDITS: u8 = 1;
+/// Access: the agent's own reviewer decides what needs asking.
+pub const AUTO: u8 = 2;
+/// Access: it asks nothing.
+pub const FULL: u8 = 3;
+
+/// A call that reads or searches files.
+pub const READ: u8 = 0;
+/// A call that changes files.
+pub const EDIT: u8 = 1;
+/// A call that runs a command.
+pub const RUN: u8 = 2;
+/// A call that reaches the network.
+pub const FETCH: u8 = 3;
+/// Any other call.
+pub const OTHER: u8 = 4;
 
 /// Whether a call passes without a question, where dot answers for the
-/// person. `leaves` is whether it names a file that is not the project's.
+/// person. `leaves` is whether it may touch files that are not the project's.
 #[must_use]
-pub const fn passes_unasked(access: Access, kind: Kind, leaves: bool) -> bool {
-    match access {
-        Access::Full => true,
-        Access::Edits => !leaves && matches!(kind, Kind::Edit | Kind::Read),
-        Access::Supervised | Access::Auto => false,
+pub const fn passes_unasked(access: u8, kind: u8, leaves: bool) -> bool {
+    if access == EDITS {
+        !leaves && (kind == READ || kind == EDIT)
+    } else {
+        access == FULL
     }
 }
 
 /// The access of a thread that is read from disk. Full access is chosen each
 /// time: a file must not be able to give it.
 #[must_use]
-pub const fn access_from_disk(kept: Access) -> Access {
-    match kept {
-        Access::Full => Access::Supervised,
-        other => other,
+pub const fn access_from_disk(kept: u8) -> u8 {
+    if kept == EDITS || kept == AUTO {
+        kept
+    } else {
+        SUPERVISED
     }
 }
 
-/// What an agent offers for its question, and what it is told: one of these.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Verdict {
-    /// Allowed this time.
-    AllowOnce,
-    /// Allowed from now on.
-    AllowAlways,
-    /// Refused this time.
-    RejectOnce,
-    /// Refused from now on.
-    RejectAlways,
-    /// None of its choices, which allows nothing.
-    Cancel,
-}
+/// No answer: the letter is text.
+pub const NO_ANSWER: u8 = 0;
+/// The answer: allowed this time.
+pub const ONCE: u8 = 1;
+/// The answer: allowed for the rest of the session.
+pub const SESSION: u8 = 2;
+/// The answer: no.
+pub const DECLINE: u8 = 3;
+
+/// The agent is told none of its choices, which allows nothing.
+pub const CANCEL: u8 = 0;
+/// The agent is told: allowed this time.
+pub const ALLOW_ONCE: u8 = 1;
+/// The agent is told: allowed from now on.
+pub const ALLOW_ALWAYS: u8 = 2;
+/// The agent is told: refused this time.
+pub const REJECT_ONCE: u8 = 3;
+/// The agent is told: refused from now on.
+pub const REJECT_ALWAYS: u8 = 4;
 
 /// The choice that says what the person said, and never more than that: "this
 /// time" is not "from now on". `once` and `always` are whether the agent
-/// offers that choice, to allow or to refuse as the answer does.
+/// offers that choice, to refuse for a no and to allow for a yes.
 #[must_use]
-pub const fn verdict(answer: Answer, once: bool, always: bool) -> Verdict {
-    match (answer, once, always) {
-        (Answer::Session, _, true) => Verdict::AllowAlways,
-        (Answer::Once | Answer::Session, true, _) => Verdict::AllowOnce,
-        (Answer::Decline, true, _) => Verdict::RejectOnce,
-        (Answer::Decline, false, true) => Verdict::RejectAlways,
-        _ => Verdict::Cancel,
+pub const fn verdict(answer: u8, once: bool, always: bool) -> u8 {
+    if answer == DECLINE {
+        if once {
+            REJECT_ONCE
+        } else if always {
+            REJECT_ALWAYS
+        } else {
+            CANCEL
+        }
+    } else if answer == SESSION && always {
+        ALLOW_ALWAYS
+    } else if (answer == ONCE || answer == SESSION) && once {
+        ALLOW_ONCE
+    } else {
+        CANCEL
     }
 }
 
-/// How often the screen's clock ticks, in milliseconds. Between `n` ticks lie
-/// at least `n - 1` times as many.
+/// How often the screen's clock ticks, in milliseconds.
 pub const TICK: u32 = 100;
+
+/// The milliseconds that have gone by for certain when the clock has ticked
+/// `ticks` times: the first tick may come at once.
+#[must_use]
+pub const fn milliseconds(ticks: u32) -> u32 {
+    ticks.saturating_sub(1).saturating_mul(TICK)
+}
 
 /// How long a question has to be in sight before a letter allows it, in
 /// milliseconds: a key that comes sooner was meant for something else, the
@@ -72,47 +112,106 @@ pub const SEEN: u32 = 700;
 /// milliseconds: a letter among others is part of a word.
 pub const QUIET: u32 = 300;
 
-/// What a letter meets on the screen.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct Moment {
-    /// A question is drawn, in the thread shown, in a window with the focus.
-    pub in_sight: bool,
-    /// The box has the keys, and nothing is written in it.
-    pub box_is_ready: bool,
-    /// The agent offers to allow it for the session.
-    pub lasting: bool,
-    /// The ticks since the question came into sight.
-    pub shown: u32,
-    /// The ticks since another letter was typed.
-    pub quiet: u32,
-}
-
-/// Whether `ticks` ticks are more than `least` milliseconds.
-const fn is_past(ticks: u32, least: u32) -> bool {
-    ticks > least / TICK
-}
-
-/// Whether a letter is for the question at all, and not part of a message.
+/// Whether a letter is meant for the question and may allow it. `in_sight` is
+/// whether the question is drawn, in the thread shown, in a window with the
+/// focus; `box_is_ready`, whether the box has the keys and nothing is written
+/// in it; `shown` and `quiet`, the milliseconds since the question came and
+/// since another letter.
 #[must_use]
-pub const fn is_for_the_question(now: Moment) -> bool {
-    now.in_sight && now.box_is_ready
+pub const fn is_deliberate(in_sight: bool, box_is_ready: bool, shown: u32, quiet: u32) -> bool {
+    in_sight && box_is_ready && shown >= SEEN && quiet >= QUIET
 }
 
-/// Whether the question was there to be read, and the letter stands alone.
+/// The number of the letter y.
+const LETTER_Y: u32 = 121;
+/// The number of the letter a.
+const LETTER_A: u32 = 97;
+/// The number of the letter n.
+const LETTER_N: u32 = 110;
+
+/// The answer that `letter`, a character's number, gives. A no may come at
+/// once: it allows nothing. `lasting` is whether the agent offers to allow it
+/// for the session; the others are those of [`is_deliberate`].
 #[must_use]
-pub const fn is_deliberate(now: Moment) -> bool {
-    is_for_the_question(now) && is_past(now.shown, SEEN) && is_past(now.quiet, QUIET)
+pub const fn answer(
+    letter: u32,
+    lasting: bool,
+    in_sight: bool,
+    box_is_ready: bool,
+    shown: u32,
+    quiet: u32,
+) -> u8 {
+    let may_allow = is_deliberate(in_sight, box_is_ready, shown, quiet);
+    if letter == LETTER_N && in_sight && box_is_ready {
+        DECLINE
+    } else if letter == LETTER_Y && may_allow {
+        ONCE
+    } else if letter == LETTER_A && may_allow && lasting {
+        SESSION
+    } else {
+        NO_ANSWER
+    }
 }
 
-/// The answer the letter `key` gives at this moment, or `None` when it is text
-/// for the box. A no may come at once: it allows nothing.
+/// A thread's state: nothing happens.
+pub const IDLE: u8 = 0;
+/// A thread's state: the agent works.
+pub const WORKING: u8 = 1;
+/// A thread's state: the agent waits for an answer.
+pub const ASKING: u8 = 2;
+/// A thread's state: the last turn failed.
+pub const FAILED: u8 = 3;
+
+/// Whether a turn is running.
 #[must_use]
-pub const fn answer_of(key: char, now: Moment) -> Option<Answer> {
-    match key {
-        'n' if is_for_the_question(now) => Some(Answer::Decline),
-        'y' if is_deliberate(now) => Some(Answer::Once),
-        'a' if is_deliberate(now) && now.lasting => Some(Answer::Session),
-        _ => None,
+pub const fn is_busy(state: u8) -> bool {
+    state == WORKING || state == ASKING
+}
+
+/// The state once an answer was given or a question taken back, with so many
+/// questions left.
+#[must_use]
+pub const fn state_with_questions(state: u8, left: usize) -> u8 {
+    if is_busy(state) {
+        if left == 0 { WORKING } else { ASKING }
+    } else {
+        state
+    }
+}
+
+/// Whether the message that waits goes out by itself after a turn: only when
+/// the turn went well. After a stop or a failure nothing runs that the person
+/// has not sent again.
+#[must_use]
+pub const fn sends_the_next(state: u8, was_stopped: bool, waiting: usize) -> bool {
+    state == IDLE && !was_stopped && waiting > 0
+}
+
+/// A thread wants nothing of the person.
+pub const NOTHING: u8 = 0;
+/// A thread wants an answer: this comes before all else.
+pub const AN_ANSWER: u8 = 1;
+/// A thread wants a look at what failed.
+pub const A_FAILURE: u8 = 2;
+/// A thread wants a look at what is done.
+pub const A_RESULT: u8 = 3;
+/// A thread wants patience.
+pub const PATIENCE: u8 = 4;
+
+/// What a thread wants of the person: the smaller, the more urgent, but for
+/// [`NOTHING`].
+#[must_use]
+pub const fn urgency(state: u8, unseen: bool) -> u8 {
+    if state == ASKING {
+        AN_ANSWER
+    } else if state == FAILED {
+        A_FAILURE
+    } else if state == WORKING {
+        PATIENCE
+    } else if unseen {
+        A_RESULT
+    } else {
+        NOTHING
     }
 }
 
@@ -120,102 +219,163 @@ pub const fn answer_of(key: char, now: Moment) -> Option<Answer> {
 /// last among their own.
 #[must_use]
 pub const fn rank(pinned: bool, settled: bool) -> u8 {
-    match (pinned, settled) {
-        (true, false) => 0,
-        (true, true) => 1,
-        (false, false) => 2,
-        (false, true) => 3,
+    if pinned {
+        if settled { 1 } else { 0 }
+    } else if settled {
+        3
+    } else {
+        2
     }
+}
+
+/// How much of its room a conversation takes, in percent, at most 100.
+#[must_use]
+pub const fn percent(used: u64, size: u64) -> u64 {
+    if used >= size {
+        if size == 0 { 0 } else { 100 }
+    } else if used <= u64::MAX / 100 {
+        used * 100 / size
+    } else {
+        // So large that a hundredth of the size is exact enough.
+        used / (size / 100)
+    }
+}
+
+/// `value`, or the nearer end of `least` to `most`.
+#[must_use]
+pub const fn within(value: usize, least: usize, most: usize) -> usize {
+    if value < least {
+        least
+    } else if value > most {
+        most
+    } else {
+        value
+    }
+}
+
+/// The least columns of a window there is room in.
+pub const LEAST_COLUMNS: usize = 24;
+/// The least rows of a window there is room in.
+pub const LEAST_ROWS: usize = 10;
+/// The list of threads stands beside the conversation from this width.
+pub const WIDE: usize = 80;
+/// The panel stands beside a conversation at least this wide.
+pub const ROOMY: usize = 72;
+/// The columns of the panel.
+pub const PANEL: usize = 34;
+/// The most columns of a line: a longer one is hard to follow.
+pub const TEXT: usize = 100;
+/// Below this height the blank lines go.
+pub const TALL: usize = 24;
+/// Below this height the line of keys goes.
+pub const KEYS: usize = 16;
+
+/// Whether the window is large enough to show anything.
+#[must_use]
+pub const fn has_room(columns: usize, rows: usize) -> bool {
+    columns >= LEAST_COLUMNS && rows >= LEAST_ROWS
+}
+
+/// The columns of the list of threads, 0 for none. In a narrow window it takes
+/// all while the person is in it.
+#[must_use]
+pub const fn sidebar(columns: usize, is_wanted: bool, has_keys: bool) -> usize {
+    if is_wanted && columns >= WIDE {
+        within(columns / 4, 24, 34)
+    } else if has_keys {
+        columns
+    } else {
+        0
+    }
+}
+
+/// The columns beside a part that takes `part` of them and a line; all of
+/// them when there is no such part.
+#[must_use]
+pub const fn beside(columns: usize, part: usize) -> usize {
+    if part == 0 {
+        columns
+    } else {
+        columns.saturating_sub(part).saturating_sub(1)
+    }
+}
+
+/// The columns of the panel, 0 for none, where `room` columns are left.
+#[must_use]
+pub const fn panel(room: usize, is_wanted: bool) -> usize {
+    if is_wanted && room > ROOMY + PANEL {
+        PANEL
+    } else {
+        0
+    }
+}
+
+/// The columns of the text in a conversation `main` columns wide.
+#[must_use]
+pub const fn text(main: usize) -> usize {
+    let edge = if main < 60 { 2 } else { 4 };
+    within(main.saturating_sub(edge), 1, TEXT)
+}
+
+/// The columns left of the text, which stands in the middle.
+#[must_use]
+pub const fn margin(main: usize, text: usize) -> usize {
+    main.saturating_sub(text) / 2
+}
+
+/// The rows above the conversation.
+#[must_use]
+pub const fn head(rows: usize) -> usize {
+    if rows < TALL { 1 } else { 3 }
+}
+
+/// The rows of the line of keys, which also says what the person has to know.
+#[must_use]
+pub const fn foot(rows: usize, has_notice: bool) -> usize {
+    if rows >= KEYS || has_notice { 1 } else { 0 }
+}
+
+/// The most rows the text in the box may have.
+#[must_use]
+pub const fn box_rows(rows: usize) -> usize {
+    within(rows / 5, 1, 10)
+}
+
+/// The most the conversation can be scrolled up: `all` rows, `shown` of them
+/// in sight.
+#[must_use]
+pub const fn most_up(all: usize, shown: usize) -> usize {
+    all.saturating_sub(shown)
+}
+
+/// How far up it is after a move by `by` rows.
+#[must_use]
+pub const fn scrolled(up: usize, by: usize, is_upward: bool, most: usize) -> usize {
+    let to = if is_upward {
+        up.saturating_add(by)
+    } else {
+        up.saturating_sub(by)
+    };
+    within(to, 0, most)
+}
+
+/// How far up it is once `before` rows have become `now`: a person who has
+/// scrolled up keeps their place, and one at the end stays there.
+#[must_use]
+pub const fn kept_in_place(up: usize, before: usize, now: usize) -> usize {
+    if up == 0 || before == 0 {
+        up
+    } else {
+        up.saturating_add(now).saturating_sub(before)
+    }
+}
+
+/// The first of the rows shown, so that `chosen` is among them.
+#[must_use]
+pub const fn first_shown(chosen: usize, shown: usize) -> usize {
+    chosen.saturating_sub(shown.saturating_sub(1))
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    const KINDS: [Kind; 5] = [Kind::Read, Kind::Edit, Kind::Run, Kind::Fetch, Kind::Other];
-
-    #[test]
-    fn nothing_passes_unasked_but_edits_in_the_project_and_full_access() {
-        for (kind, leaves) in KINDS.into_iter().flat_map(|k| [(k, true), (k, false)]) {
-            assert!(!passes_unasked(Access::Supervised, kind, leaves));
-            assert!(!passes_unasked(Access::Auto, kind, leaves));
-            assert!(passes_unasked(Access::Full, kind, leaves));
-            let harmless = !leaves && matches!(kind, Kind::Edit | Kind::Read);
-            assert_eq!(passes_unasked(Access::Edits, kind, leaves), harmless);
-        }
-    }
-
-    #[test]
-    fn full_access_does_not_come_from_a_file() {
-        assert_eq!(access_from_disk(Access::Full), Access::Supervised);
-        for access in [Access::Supervised, Access::Edits, Access::Auto] {
-            assert_eq!(access_from_disk(access), access);
-        }
-    }
-
-    #[test]
-    fn the_agent_is_never_told_more_than_the_person_said() {
-        use Verdict::{AllowAlways, AllowOnce, Cancel, RejectAlways, RejectOnce};
-        for (once, always, said) in [
-            (true, true, [AllowOnce, AllowAlways, RejectOnce]),
-            (true, false, [AllowOnce, AllowOnce, RejectOnce]),
-            (false, true, [Cancel, AllowAlways, RejectAlways]),
-            (false, false, [Cancel; 3]),
-        ] {
-            let answers = [Answer::Once, Answer::Session, Answer::Decline];
-            assert_eq!(answers.map(|a| verdict(a, once, always)), said);
-        }
-    }
-
-    /// Every moment with these ticks: each flag there and not.
-    fn moments(shown: u32, quiet: u32) -> impl Iterator<Item = Moment> {
-        (0..8_u8).map(move |bits| Moment {
-            in_sight: bits & 1 > 0,
-            box_is_ready: bits & 2 > 0,
-            lasting: bits & 4 > 0,
-            shown,
-            quiet,
-        })
-    }
-
-    #[test]
-    fn a_letter_allows_only_what_was_there_to_read() {
-        for (shown, quiet, late) in [
-            (0, 0, false),
-            (7, u32::MAX, false),
-            (u32::MAX, 3, false),
-            (8, 4, true),
-            (u32::MAX, u32::MAX, true),
-        ] {
-            for now in moments(shown, quiet) {
-                let ours = now.in_sight && now.box_is_ready;
-                let yes = ours && late;
-                let is = |key, answer, holds: bool| {
-                    assert_eq!(
-                        answer_of(key, now),
-                        holds.then_some(answer),
-                        "{key} {now:?}"
-                    );
-                };
-                is('y', Answer::Once, yes);
-                is('a', Answer::Session, yes && now.lasting);
-                is('n', Answer::Decline, ours);
-            }
-        }
-    }
-
-    #[test]
-    fn no_other_letter_is_an_answer() {
-        let now = moments(9, 9).last().unwrap();
-        let answers = (0..=u32::from(char::MAX))
-            .filter_map(char::from_u32)
-            .filter(|key| answer_of(*key, now).is_some());
-        assert_eq!(answers.collect::<String>(), "any");
-    }
-
-    #[test]
-    fn pinned_ranks_before_all_and_settled_after() {
-        let ranks = [(true, false), (true, true), (false, false), (false, true)];
-        assert_eq!(ranks.map(|(p, s)| rank(p, s)), [0, 1, 2, 3]);
-    }
-}
+#[path = "decide_tests.rs"]
+mod tests;

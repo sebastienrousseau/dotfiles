@@ -4,11 +4,12 @@
 //! The whole picture: where each part goes, and what a click on it means.
 
 use super::commands::Command;
-use super::layout::{LEAST, Layout};
+use super::layout::Layout;
 use super::rich::{cut, ends, fill, flow, shown, span};
 use super::sidebar::age;
 use super::timeline::{Action, counts};
 use super::{Focus, Screen};
+use crate::decide;
 use crate::provider::Answer;
 use crate::threads::Item;
 use petitcarnets::style::{Style, width};
@@ -105,7 +106,7 @@ impl Frame {
 
 /// Whether the window is large enough to show anything.
 pub(super) fn has_room(screen: &Screen) -> bool {
-    usize::from(screen.size.width) >= LEAST.0 && usize::from(screen.size.height) >= LEAST.1
+    decide::has_room(screen.size.width.into(), screen.size.height.into())
 }
 
 pub(super) fn draw(screen: &Screen) -> Frame {
@@ -240,18 +241,16 @@ fn header(screen: &Screen, layout: Layout, part: &mut Part) {
 fn others(screen: &Screen) -> Option<String> {
     let here = &screen.talk().head.id;
     let others = screen.live.iter().filter(|l| l.talk.head.id != *here);
-    let says: Vec<_> = others
-        .filter_map(|l| super::status(l.talk.state, l.unseen))
-        .collect();
+    let wishes = others.map(|l| decide::urgency(l.talk.state as u8, l.unseen));
     let theme = &screen.theme;
     let words = [
-        ("Approval", theme.warning, "waiting"),
-        ("Failed", theme.bad, "failed"),
-        ("Done", theme.good, "done"),
-        ("Working", theme.accent, "working"),
+        (decide::AN_ANSWER, theme.warning, "waiting"),
+        (decide::A_FAILURE, theme.bad, "failed"),
+        (decide::A_RESULT, theme.good, "done"),
+        (decide::PATIENCE, theme.accent, "working"),
     ];
-    words.iter().find_map(|(status, style, word)| {
-        let count = says.iter().filter(|s| *s == status).count();
+    words.iter().find_map(|(wish, style, word)| {
+        let count = wishes.clone().filter(|w| w == wish).count();
         (count > 0).then(|| style.paint(&format!("{count} {word} ")))
     })
 }
@@ -335,7 +334,7 @@ fn panel_part(screen: &Screen, columns: usize) -> Part {
     if let Some((used, size)) = talk.context.filter(|c| c.1 > 0) {
         part.line(&label(
             "Context",
-            &format!("{}% of {}k", (used * 100 / size).min(100), size / 1000),
+            &format!("{}% of {}k", decide::percent(used, size), size / 1000),
         ));
     }
     if talk.head.updated > 0 {

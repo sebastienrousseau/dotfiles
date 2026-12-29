@@ -15,6 +15,7 @@ mod keys;
 mod layout;
 pub mod markdown;
 mod menu;
+mod question;
 pub mod rich;
 mod sidebar;
 pub mod theme;
@@ -25,13 +26,14 @@ pub use commands::Command;
 
 use crate::changes::File;
 use crate::conversation::{Conversation, State, Step};
-use crate::decide::{self, Moment};
+use crate::decide;
 use crate::process::{Process, Signal};
-use crate::provider::{Access, Question};
+use crate::provider::Access;
 use crate::threads::{Head, Store};
 use menu::Menu;
 use petitcarnets as tea;
 use petitcarnets::bubbles::textarea;
+use question::Asked;
 use std::collections::HashSet;
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -149,17 +151,6 @@ struct Page {
     title: String,
     lines: Vec<String>,
     from: usize,
-}
-
-/// What tells a yes from a letter that was meant for something else.
-#[derive(Default)]
-struct Asked {
-    /// The question the thread shown waits on, with the thread's name.
-    question: Option<(String, Question)>,
-    /// The ticks since it came into sight.
-    shown: u32,
-    /// The ticks since a letter was typed.
-    quiet: u32,
 }
 
 /// Where a [`Screen`] is told how to be woken.
@@ -336,42 +327,15 @@ impl Screen {
             running,
         };
         self.timeline.draw(&live.talk.items, look);
-        if self.up > 0 && before > 0 {
-            self.up = (self.up + self.timeline.rows().len()).saturating_sub(before);
-        }
-        let rows = layout::Layout::of(self).rows;
-        self.up = self.up.min(self.timeline.rows().len().saturating_sub(rows));
+        let now = self.timeline.rows().len();
+        self.up = decide::kept_in_place(self.up, before, now);
+        self.up = self.up.min(self.most_up());
     }
 
-    /// A question that is new here has not been in sight yet, nor has one in a
-    /// window that the person has left.
-    fn notice_question(&mut self) {
-        let talk = &self.live[self.at].talk;
-        let old = self.asked.question.as_ref();
-        let old = old.map(|(thread, question)| (thread, question));
-        let now = talk.questions.front().map(|q| (&talk.head.id, q));
-        if !self.focused || old != now {
-            self.asked.question = now.map(|(thread, q)| (thread.clone(), q.clone()));
-            self.asked.shown = 0;
-        }
-    }
-
-    /// What a letter typed now meets.
-    fn moment(&self) -> Moment {
-        let question = self.talk().questions.front();
-        let is_covered = self.menu.is_some() || self.page.is_some();
-        let is_drawn = !is_covered && frame::has_room(self) && self.shows_the_conversation();
-        Moment {
-            in_sight: question.is_some() && is_drawn && self.focused,
-            box_is_ready: self.focus == Focus::Composer && self.composer.value().is_empty(),
-            lasting: question.is_some_and(|q| q.lasting),
-            shown: self.asked.shown,
-            quiet: self.asked.quiet,
-        }
-    }
-
-    fn shows_the_conversation(&self) -> bool {
-        layout::Layout::columns(self).main > 0
+    /// The most the conversation can be scrolled up.
+    fn most_up(&self) -> usize {
+        let shown = layout::Layout::of(self).rows;
+        decide::most_up(self.timeline.rows().len(), shown)
     }
 
     /// The clock has ticked: the moving sign moves, and time has gone by.
@@ -379,14 +343,14 @@ impl Screen {
         self.ticking = false;
         self.ticks += 1;
         self.asked.quiet = self.asked.quiet.saturating_add(1);
-        if self.moment().in_sight {
+        if self.sees_the_question() {
             self.asked.shown = self.asked.shown.saturating_add(1);
         }
     }
 
     /// Gives the box its size, when the window has another one.
     fn fit_composer(&mut self) {
-        let rows = layout::box_rows(self.size.height);
+        let rows = decide::box_rows(self.size.height.into());
         let columns = layout::Layout::columns(self).text;
         let columns = columns.saturating_sub(4).max(1);
         if self.composer.max_height != rows || self.composer.width() != columns {
@@ -477,11 +441,12 @@ impl tea::Model for Screen {
 
 /// What a thread's line says at its end, and whether it asks for the person.
 fn status(state: State, unseen: bool) -> Option<&'static str> {
-    match state {
-        State::Asking => Some("Approval"),
-        State::Working => Some("Working"),
-        State::Failed => Some("Failed"),
-        State::Idle => unseen.then_some("Done"),
+    match decide::urgency(state as u8, unseen) {
+        decide::AN_ANSWER => Some("Approval"),
+        decide::A_FAILURE => Some("Failed"),
+        decide::A_RESULT => Some("Done"),
+        decide::PATIENCE => Some("Working"),
+        _ => None,
     }
 }
 

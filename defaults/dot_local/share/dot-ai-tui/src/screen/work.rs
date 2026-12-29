@@ -6,6 +6,7 @@
 use super::{Live, Message, News, Screen};
 use crate::changes;
 use crate::conversation::{Conversation, State, Step};
+use crate::decide;
 use crate::process::{Process, Signal};
 use crate::threads::{Head, Item, sort};
 use petitcarnets as tea;
@@ -182,7 +183,8 @@ impl Screen {
             .push(Item::Worked(now.saturating_sub(live.began)));
         live.talk.head.updated = now;
         live.unseen = !shown;
-        if live.talk.state != State::Idle || self.stopped(at) {
+        let (state, waiting) = (live.talk.state as u8, live.talk.queue.len());
+        if !decide::sends_the_next(state, self.stopped(at), waiting) {
             self.return_queue(at);
         }
         let live = &mut self.live[at];

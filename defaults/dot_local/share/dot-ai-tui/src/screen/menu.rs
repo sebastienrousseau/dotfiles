@@ -6,6 +6,7 @@
 
 use super::Screen;
 use super::commands::Command;
+use crate::decide::first_shown;
 use crate::provider::{Access, accesses};
 
 /// The most entries shown at once.
@@ -84,7 +85,7 @@ impl Menu {
 
     /// The first entry shown, so that the chosen one is.
     pub fn first(&self, rows: usize) -> usize {
-        self.row.saturating_sub(rows.saturating_sub(1))
+        first_shown(self.row, rows)
     }
 
     pub fn move_by(&mut self, by: isize) {

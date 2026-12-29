@@ -12,20 +12,22 @@ pub mod claude;
 pub mod codex;
 pub mod text;
 
+use crate::decide;
 use crate::json::Value;
 
 /// What an agent may do without asking.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+#[repr(u8)]
 pub enum Access {
     /// It asks before each change and command.
     #[default]
-    Supervised,
+    Supervised = decide::SUPERVISED,
     /// It edits files, and asks before the rest.
-    Edits,
+    Edits = decide::EDITS,
     /// The agent's own reviewer decides what needs asking.
-    Auto,
+    Auto = decide::AUTO,
     /// It asks nothing. dot's sandbox still holds it.
-    Full,
+    Full = decide::FULL,
 }
 
 impl Access {
@@ -52,6 +54,14 @@ impl Access {
             .unwrap_or_default()
     }
 
+    /// The access that a thread's file gives with that word.
+    #[must_use]
+    pub fn from_disk(word: &str) -> Self {
+        let number = decide::access_from_disk(Self::from_word(word) as u8);
+        let mut all = Self::ALL.into_iter();
+        all.find(|a| *a as u8 == number).unwrap_or_default()
+    }
+
     /// What the person reads.
     #[must_use]
     pub fn label(self) -> &'static str {
@@ -66,17 +76,18 @@ impl Access {
 
 /// What a tool call does, for its sign and for what may pass unasked.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[repr(u8)]
 pub enum Kind {
     /// Reads or searches files.
-    Read,
+    Read = decide::READ,
     /// Changes files.
-    Edit,
+    Edit = decide::EDIT,
     /// Runs a command.
-    Run,
+    Run = decide::RUN,
     /// Reaches the network.
-    Fetch,
+    Fetch = decide::FETCH,
     /// Anything else.
-    Other,
+    Other = decide::OTHER,
 }
 
 /// How far a tool call is.
@@ -139,13 +150,23 @@ impl Question {
 
 /// The person's answer.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[repr(u8)]
 pub enum Answer {
     /// This time.
-    Once,
+    Once = decide::ONCE,
     /// For the rest of the session.
-    Session,
+    Session = decide::SESSION,
     /// No.
-    Decline,
+    Decline = decide::DECLINE,
+}
+
+impl Answer {
+    /// The answer of that number, if it is one.
+    #[must_use]
+    pub fn from_number(number: u8) -> Option<Self> {
+        let mut all = [Self::Once, Self::Session, Self::Decline].into_iter();
+        all.find(|answer| *answer as u8 == number)
+    }
 }
 
 /// A model on offer.
@@ -339,6 +360,35 @@ mod tests {
             assert_ne!(a.label(), "");
         }
         assert_eq!(Access::from_word("root"), Access::Supervised);
+    }
+
+    #[test]
+    fn each_choice_has_the_number_it_is_decided_by() {
+        let access = [
+            Access::Supervised,
+            Access::Edits,
+            Access::Auto,
+            Access::Full,
+        ];
+        assert_eq!(access.map(|a| a as u8), [0, 1, 2, 3]);
+        assert_eq!(access, Access::ALL);
+        let kinds = [Kind::Read, Kind::Edit, Kind::Run, Kind::Fetch, Kind::Other];
+        assert_eq!(kinds.map(|k| k as u8), [0, 1, 2, 3, 4]);
+        let answers = [0, 1, 2, 3, 4].map(Answer::from_number);
+        assert_eq!(
+            answers,
+            [
+                None,
+                Some(Answer::Once),
+                Some(Answer::Session),
+                Some(Answer::Decline),
+                None
+            ]
+        );
+        for access in Access::ALL {
+            let kept = Access::from_disk(access.word());
+            assert_eq!(kept == access, access != Access::Full);
+        }
     }
 
     #[test]

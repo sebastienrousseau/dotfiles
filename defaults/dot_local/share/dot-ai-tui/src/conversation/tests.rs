@@ -298,3 +298,12 @@ fn a_session_or_model_that_is_an_option_is_not_given_to_the_agent() {
         "without a session it is told what was said"
     );
 }
+
+#[test]
+fn each_state_has_the_number_it_is_decided_by() {
+    assert_eq!(State::ALL.map(|s| s as u8), [0, 1, 2, 3]);
+    let with = |left| State::ALL.map(|s| s.with_questions(left));
+    let (idle, failed) = (State::Idle, State::Failed);
+    assert_eq!(with(0), [idle, State::Working, State::Working, failed]);
+    assert_eq!(with(2), [idle, State::Asking, State::Asking, failed]);
+}

@@ -15,6 +15,7 @@
 //! | `pick` | one choice a line | a list, on `/dev/tty` |
 
 pub mod colour;
+pub mod decide;
 pub mod event;
 mod hsluv;
 pub mod json;

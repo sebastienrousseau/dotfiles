@@ -3,6 +3,7 @@
 
 //! The steps of a command: what the events add up to, and how it looks.
 
+use crate::decide;
 use crate::event::{Ending, Event, StepNews};
 use crate::palette::Styles;
 use crate::text::{self, painted, without_tabs};
@@ -11,27 +12,29 @@ use std::io::{self, Read, Write};
 /// The frames of the spinner.
 pub const SPINNER: [&str; 10] = ["⠋", "⠙", "⠹", "⠸", "⠼", "⠴", "⠦", "⠧", "⠇", "⠏"];
 
-/// The cells of the progress bar, as a length and as a number to reckon with.
-const BAR: (usize, i128) = (24, 24);
-
 /// The cells between the widest label and the details.
 const GAP: usize = 2;
 
 /// How a step is doing.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[repr(u8)]
 enum State {
-    Running,
-    Succeeded,
-    Skipped,
-    Failed,
-    Warned,
+    Running = decide::RUNNING,
+    Succeeded = decide::SUCCEEDED,
+    Skipped = decide::SKIPPED,
+    Failed = decide::FAILED,
+    Warned = decide::WARNED,
     /// It turned out not to apply here, and is not shown.
-    Hidden,
+    Hidden = decide::HIDDEN,
     /// A state this does not know, drawn as if it ran.
-    Unknown,
+    Unknown = decide::UNKNOWN,
 }
 
 impl State {
+    const fn is_shown(self) -> bool {
+        decide::is_shown(self as u8)
+    }
+
     /// The state `name` stands for in an event; `None` for "".
     fn named(name: &str) -> Option<Self> {
         Some(match name {
@@ -101,7 +104,7 @@ impl Steps {
         self.waiting_for.clear();
         let state = State::named(&news.state);
         let known = self.known.iter().position(|step| step.id == news.id);
-        if known.is_none() && state == Some(State::Hidden) {
+        if known.is_none() && state.is_some_and(|s| !s.is_shown()) {
             return;
         }
         let at = known.unwrap_or_else(|| {
@@ -118,7 +121,7 @@ impl Steps {
                 *field = news;
             }
         }
-        if step.state != State::Hidden {
+        if step.state.is_shown() {
             self.widest_label = self.widest_label.max(label_width(&step.label));
         }
     }
@@ -144,7 +147,7 @@ impl Steps {
     #[must_use]
     pub fn frame(&self, styles: &Styles, spinner: &str) -> String {
         let mut parts = vec![self.heading(styles)];
-        for step in self.known.iter().filter(|s| s.state != State::Hidden) {
+        for step in self.known.iter().filter(|s| s.state.is_shown()) {
             parts.push(self.step_line(step, styles, spinner) + "\n");
         }
         if !self.waiting_for.is_empty() {
@@ -220,14 +223,14 @@ impl Steps {
     /// The progress bar. The events may say less than nothing is done, or more
     /// than everything.
     fn bar(&self, styles: &Styles) -> String {
-        let (current, total) = (i128::from(self.current), i128::from(self.total));
-        let full = (1..=BAR.1)
-            .take_while(|cell| current * BAR.1 >= cell * total)
-            .count();
+        let number = |n: i64| u64::try_from(n).unwrap_or(0);
+        let (current, total) = (self.current, self.total);
+        let full = decide::filled(number(current), number(total));
+        let cells = |n: u64| "━".repeat(usize::try_from(n).unwrap_or(0));
         format!(
             "{}{}  {}",
-            styles.accent.paint(&"━".repeat(full)),
-            styles.border.paint(&"━".repeat(BAR.0 - full)),
+            styles.accent.paint(&cells(full)),
+            styles.border.paint(&cells(decide::BAR - full)),
             styles.detail.paint(&format!("{current}/{total}")),
         )
     }
@@ -266,7 +269,7 @@ pub fn draw_last_frame(
     }
     steps.finish();
     for step in &mut steps.known {
-        if step.state == State::Running {
+        if decide::state_at_the_end(step.state as u8) == decide::SKIPPED {
             step.state = State::Skipped;
         }
     }
@@ -290,6 +293,13 @@ mod tests {
     /// How that looks without colours.
     fn drawn(events: &[&str]) -> String {
         after(events).frame(&Styles::default(), SPINNER[0])
+    }
+
+    #[test]
+    fn each_state_has_the_number_it_is_decided_by() {
+        let names = ["run", "ok", "skip", "fail", "warn", "na", "new"];
+        let numbers = names.map(|n| State::named(n).unwrap() as u8);
+        assert_eq!(numbers, [0, 1, 2, 3, 4, 5, 6]);
     }
 
     /// Every part the view may show, whole.

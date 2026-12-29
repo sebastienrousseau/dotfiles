@@ -6,12 +6,13 @@
 
 use super::super::*;
 use super::stage::{AGENT, Stage, click, press, send, text, wait};
+use crate::decide::{LEAST_COLUMNS, LEAST_ROWS};
 use crate::threads::Item;
 use petitcarnets::testing::TestProgram;
 
 /// Columns and rows of the tiles of a laptop's and a large screen.
 fn tiles() -> Vec<(u16, u16)> {
-    let mut tiles = vec![super::super::layout::LEAST]
+    let mut tiles = vec![(LEAST_COLUMNS, LEAST_ROWS)]
         .into_iter()
         .map(|(c, r)| (u16::try_from(c).unwrap(), u16::try_from(r).unwrap()))
         .collect::<Vec<_>>();

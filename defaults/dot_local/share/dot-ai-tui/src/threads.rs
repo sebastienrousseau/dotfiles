@@ -9,7 +9,7 @@
 //! long threads; and a crash can cost the last line, never the thread.
 
 use crate::changes::File;
-use crate::decide::{access_from_disk, rank};
+use crate::decide::rank;
 use crate::json::Value;
 use crate::provider::{Access, Kind, Progress, Tool};
 use crate::runlog::is_agent_name;
@@ -93,7 +93,7 @@ impl Head {
             title: text("title"),
             agent: text("agent"),
             model: text("model"),
-            access: access_from_disk(Access::from_word(v.get("access").as_str())),
+            access: Access::from_disk(v.get("access").as_str()),
             folder: text("folder"),
             branch: text("branch"),
             session: text("session"),
