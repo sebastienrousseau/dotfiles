@@ -21,8 +21,8 @@ source "$SCRIPT_DIR/../../lib/dot/source-tree.sh"
 # Deliberately NOT lib/dot/utils.sh's has_command, though it is identical.
 # health.sh has to run against a minimal tree: the matrix test in
 # tests/unit/diagnostics/test_diagnostics_health_matrix.sh builds one that
-# symlinks ui.sh, log.sh and source-tree.sh and nothing else, because a health check whose
-# own dependencies are missing is worth very little. Sourcing utils.sh here
+# symlinks ui.sh, log.sh, probe.sh and source-tree.sh and nothing else, because
+# a health check whose own dependencies are missing is worth very little. Sourcing utils.sh here
 # would pull in platform.sh, preflight.sh and the rest of the SDK and
 # break in exactly the degraded tree this script exists to diagnose.
 has_command() { command -v "$1" >/dev/null 2>&1; }
@@ -64,14 +64,13 @@ reset_stats() {
 reset_stats
 declare -a RESULTS=()
 ui_init
-use_ui="$UI_ENABLED"
 
 # _health_title <ui-function> <plain-line> <text>
 _health_title() {
   if $JSON_OUTPUT; then
     return
   fi
-  if [[ "$use_ui" = "1" ]]; then
+  if [[ "$UI_ENABLED" = "1" ]]; then
     "$1" "$3"
   else
     printf '%b\n' "$2"
@@ -91,7 +90,7 @@ _health_plain() {
 # _health_render <name> <status> <message>: one result row.
 _health_render() {
   local name="$1" status="$2" message="$3"
-  if [[ "$use_ui" = "1" ]]; then
+  if [[ "$UI_ENABLED" = "1" ]]; then
     case "$status" in
       pass) ui_ok "$name" ;;
       warn) ui_warn "$name" "$message" ;;
@@ -155,7 +154,7 @@ check_section() {
   if ! $JSON_OUTPUT; then
     echo ""
     section "$1"
-    [[ "$use_ui" = "1" ]] || ui_rule
+    [[ "$UI_ENABLED" = "1" ]] || ui_rule
   fi
 }
 
@@ -522,7 +521,7 @@ _health_summary_json() {
 }
 
 _health_summary_counts() {
-  if [[ "$use_ui" = "1" ]]; then
+  if [[ "$UI_ENABLED" = "1" ]]; then
     printf "  %-12s %s\n" "Total checks:" "${TOTAL_CHECKS}"
     printf "  %-12s %s\n" "Passed:" "$(gum style --foreground 2 "$PASSED_CHECKS")"
     printf "  %-12s %s\n" "Warnings:" "$(gum style --foreground 3 "$WARNINGS")"
@@ -560,7 +559,7 @@ _health_score_bar() {
     empty_bar+="${_GL_BAR_EMPTY}"
   done
 
-  if [[ "$use_ui" = "1" ]]; then
+  if [[ "$UI_ENABLED" = "1" ]]; then
     printf "  Health Score: [%s%s] %s%%\n\n" \
       "$(gum style --foreground "$(_health_band "$score" 2 3 1)" "$filled_bar")" \
       "$empty_bar" \
