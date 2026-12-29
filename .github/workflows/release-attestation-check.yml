@@ -1,16 +1,21 @@
 name: Release Attestation Check
 
-# Independent watchdog: every Monday, scan the most recent release and
-# confirm it carries the full attestation bundle (SBOM, Cosign cert+sig,
-# SLSA provenance, signed asset manifest). Opens / comments a tracking
-# issue if anything is missing.
+# Independent watchdog: when a release is published and every Monday, download
+# the latest release and verify it as a user would (tools/release/
+# verify-release.sh): it is immutable, every file matches the signed manifest,
+# and each installable file was signed and attested by this repository's
+# packaging workflow on this tag. Opens or comments on a tracking issue if not.
 #
-# Why a separate workflow: security-release.yml runs at release time and
-# might pass even when an asset upload silently fails (network blip,
-# rate limit, etc). This is the after-the-fact integrity check that
-# catches drift between intent and reality.
+# Why a separate workflow: the release workflows check what they built, while
+# the release is a draft. This one checks what the public gets.
+#
+# The family job asks the next question (ADR-021): did dot-top, the site's
+# repository and the install command on dotfiles.io reach the release too?
+# dotfiles cannot release them, so nothing here would notice otherwise.
 
 on:
+  release:
+    types: [published]
   schedule:
     - cron: '0 7 * * 1'  # Monday 07:00 UTC
   workflow_dispatch:
@@ -25,112 +30,120 @@ permissions:
 
 jobs:
   check:
-    name: Verify last release has full attestation bundle
+    name: Verify the latest release
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 15
     permissions:
       contents: read
-      issues: write       # open/comment if attestation missing
+      attestations: read
+      issues: write       # open/comment if it does not verify
     steps:
       - name: Harden runner (audit mode)
         uses: step-security/harden-runner@2729a7c62761011636927c1fdd6ae297c79cf96c # v2.24.1
         with:
           egress-policy: audit
 
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
       - name: Resolve target release
         id: target
         env:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
-          INPUT_TAG: ${{ inputs.release_tag }}
+          INPUT_TAG: ${{ github.event.release.tag_name || inputs.release_tag }}
         run: |
           set -euo pipefail
-          if [[ -n "$INPUT_TAG" ]]; then
-            tag="$INPUT_TAG"
-          else
-            tag=$(gh release list --repo "$REPO" --limit 1 --json tagName --jq '.[0].tagName')
-          fi
-          [[ -z "$tag" ]] && { echo "::error::no releases found"; exit 1; }
+          tag="${INPUT_TAG:-$(gh release view --repo "$REPO" --json tagName --jq .tagName)}"
+          [[ "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "::error::not a release tag: $tag"; exit 1; }
           echo "tag=$tag" >> "$GITHUB_OUTPUT"
-          echo "Checking release: $tag"
 
-      - name: Verify attestation assets present
+      - name: Install Cosign
+        uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
+        with:
+          cosign-release: v2.4.1
+
+      # A failed download or an unreachable service fails here too, so look
+      # twice before calling a release bad.
+      - name: Verify every file of the release
         id: verify
         env:
           GH_TOKEN: ${{ github.token }}
-          REPO: ${{ github.repository }}
+          DOTFILES_RELEASE_REPO: ${{ github.repository }}
           TAG: ${{ steps.target.outputs.tag }}
         run: |
           set -euo pipefail
-          mapfile -t assets < <(gh release view "$TAG" --repo "$REPO" --json assets --jq '.assets[].name')
-          echo "Assets on $TAG (${#assets[@]}):"
-          printf '  %s\n' "${assets[@]}"
-
-          # Required per VERIFY_RELEASE.md contract
-          required=(
-            "dotfiles-sbom.spdx.json"
-            "dotfiles-sbom.spdx.json.sig"
-            "dotfiles-sbom.spdx.json.pem"
-            "dotfiles-sbom.spdx.json.intoto.jsonl"
-            "ALL_SHA256SUMS"
-            "ALL_SHA256SUMS.sig"
-            "ALL_SHA256SUMS.pem"
-          )
-
-          missing=()
-          for r in "${required[@]}"; do
-            found=0
-            for a in "${assets[@]}"; do
-              [[ "$a" == "$r" ]] && { found=1; break; }
-            done
-            [[ "$found" -eq 0 ]] && missing+=("$r")
+          report="$RUNNER_TEMP/report.txt"
+          for attempt in 1 2; do
+            if bash tools/release/verify-release.sh "$TAG" 2>&1 | tee "$report"; then
+              exit 0
+            fi
+            [[ "$attempt" -eq 2 ]] || sleep 60
           done
-
-          {
-            echo "missing<<MISSING_EOF"
-            printf '%s\n' "${missing[@]+"${missing[@]}"}"
-            echo "MISSING_EOF"
-            echo "count=${#missing[@]}"
-          } >> "$GITHUB_OUTPUT"
-
-          if [[ "${#missing[@]}" -gt 0 ]]; then
-            echo "::error::Release $TAG is missing ${#missing[@]} required attestation asset(s)"
-            printf '  - %s\n' "${missing[@]}"
-            exit 1
-          fi
-          echo "Release $TAG has the full attestation bundle"
+          echo "::error::release $TAG does not verify"
+          exit 1
 
       - name: Open or comment tracking issue
-        if: failure() && steps.verify.outputs.count != '0'
+        if: failure() && steps.verify.outcome == 'failure'
         env:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
           TAG: ${{ steps.target.outputs.tag }}
-          MISSING: ${{ steps.verify.outputs.missing }}
         run: |
           set -euo pipefail
-          title="Release attestation incomplete: $TAG"
-          body=$(cat <<EOF
-          Automated watchdog detected missing attestation assets on the latest release.
-
-          **Release:** [$TAG](https://github.com/$REPO/releases/tag/$TAG)
-          **Missing assets:**
-          \`\`\`
-          $MISSING
-          \`\`\`
-
-          ## Triage
-          1. Check the \`Release / Security Attestation\` workflow run for \`$TAG\` — was there a failure?
-          2. If the workflow ran but upload failed, re-run via:
-             \`gh workflow run security-release.yml -f release_tag=$TAG\`
-          3. Re-run this watchdog to confirm: \`gh workflow run release-attestation-check.yml -f release_tag=$TAG\`
-
-          See \`docs/security/VERIFY_RELEASE.md\` for the full attestation contract.
-          EOF
-          )
-          existing=$(gh issue list --repo "$REPO" --search "Release attestation incomplete in:title" --state open --json number --jq '.[0].number' 2>/dev/null || true)
+          title="Release does not verify: $TAG"
+          body="$RUNNER_TEMP/body.md"
+          {
+            printf '[%s](https://github.com/%s/releases/tag/%s) does not pass tools/release/verify-release.sh:\n\n' "$TAG" "$REPO" "$TAG"
+            printf '~~~text\n'
+            grep -v '^ok ' "$RUNNER_TEMP/report.txt" || true
+            printf '~~~\n\n'
+            printf 'Run it again by hand first: a line can fail because GitHub or Sigstore did not answer.\n'
+            printf 'A published release cannot be repaired. If the failure is real, say so on the release, and publish the next version.\n'
+          } >"$body"
+          existing="$(gh issue list --repo "$REPO" --search "Release does not verify in:title" --state open --json number --jq '.[0].number // empty')"
           if [[ -n "$existing" ]]; then
-            gh issue comment "$existing" --repo "$REPO" --body "$body"
+            gh issue comment "$existing" --repo "$REPO" --body-file "$body"
           else
-            gh issue create --repo "$REPO" --title "$title" --body "$body" --label "type:security,priority:high"
+            gh issue create --repo "$REPO" --title "$title" --body-file "$body" --label "type:security,priority:high"
           fi
+
+  family:
+    name: Verify the family is released at one version
+    # dot-top and the site follow after the release, so not at its publishing.
+    if: github.event_name != 'release'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - name: Harden runner (audit mode)
+        uses: step-security/harden-runner@2729a7c62761011636927c1fdd6ae297c79cf96c # v2.24.1
+        with:
+          egress-policy: audit
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Compare the published releases and the site
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          rc=0
+          report="$(python3 tools/release/check-family.py 2>&1)" || rc=$?
+          printf '%s\n' "$report"
+          {
+            echo "## The family's published releases"
+            printf '~~~text\n%s\n~~~\n' "$report"
+          } >>"$GITHUB_STEP_SUMMARY"
+          [[ "$rc" -eq 0 ]] || echo "::error::the family is not released at one version (docs/operations/RELEASE_PIPELINE.md, step 3)"
+          exit "$rc"
+
+      - name: Compare the table of the family's files with the repositories
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 tools/release/check-family-files.py

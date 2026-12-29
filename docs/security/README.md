@@ -40,6 +40,7 @@ This directory contains security documentation for the dotfiles project.
 | [SCORECARD.md](SCORECARD.md) | OpenSSF Scorecard posture and open findings |
 | [FUZZING.md](FUZZING.md) | Fuzz harnesses and how they run |
 | [INSTALL_VERIFICATION.md](INSTALL_VERIFICATION.md) | Verifying the installer before running it |
+| [UPDATE_VERIFICATION.md](UPDATE_VERIFICATION.md) | What `dot system update` and `dot config update` check |
 | [VERIFY_RELEASE.md](VERIFY_RELEASE.md) | Verifying a release |
 | [POLICY_RELEASES.md](POLICY_RELEASES.md) | Policy bundle releases |
 | [MCP_POLICY.md](MCP_POLICY.md) | MCP server policy |
@@ -48,10 +49,9 @@ This directory contains security documentation for the dotfiles project.
 
 | Document | Description |
 |----------|-------------|
-| [COMPLIANCE.md](COMPLIANCE.md) | SOC 2, ISO 27001, GDPR, HIPAA mapping |
+| [COMPLIANCE.md](COMPLIANCE.md) | What is claimed about each standard, and the evidence |
 | [AI_ACT_COMPLIANCE.md](AI_ACT_COMPLIANCE.md) | EU AI Act risk classification and exemption analysis |
 | [FMEA.md](FMEA.md) | Failure mode and effects analysis |
-| [VERIFICATION_VALIDATION.md](VERIFICATION_VALIDATION.md) | Verification and validation report |
 | [SOUP_REGISTER.md](SOUP_REGISTER.md) | Software of unknown pedigree register |
 | [SECURITY_CHECKLIST.md](SECURITY_CHECKLIST.md) | Pre-release security verification |
 
@@ -70,4 +70,4 @@ The GPG public key for encrypted reports is
 - **Signing:** Signed commits required on `main` by branch protection; SSH ED25519 recommended
 - **Scanning:** Gitleaks in the pre-commit config and in CI (`Security / Secrets Scan`) catches credential leaks
 - **Telemetry:** Disabled by default, no data leaves your machine
-- **Hardening:** Opt-in firewall, DNS-over-HTTPS, lock-screen, USB safety
+- **Hardening:** Opt-in firewall, encrypted DNS, lock-screen, USB safety

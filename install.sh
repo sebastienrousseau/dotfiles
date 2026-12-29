@@ -94,30 +94,6 @@ apply_minimal_profile_overrides() {
     }'
 }
 
-# Charm apt key, pinned against a swapped gpg.key: primary fingerprint read from
-# https://repo.charm.sh/apt/gpg.key on 2026-10-08 (the old C026D31B... pin
-# matched no served key). If Charm rotates, update it and note it in CHANGELOG.md.
-CHARM_GPG_EXPECTED_FPR="ED927B38BE981E53CA09153D03BBF595D4DFD35C" # pragma: allowlist secret
-
-# charm_keyring_verify <keyring>: apt trusts every primary key in a signed-by
-# file, so it must hold exactly the pinned one; else say why, remove it, return 1.
-charm_keyring_verify() {
-  local keyring="$1" keys pub_count primary_fpr h why
-  h="$(mktemp -d)" # throwaway GnuPG home: with a broken ~/.gnupg, gpg listed 0 keys
-  keys="$(GNUPGHOME="$h" gpg --batch --no-default-keyring --keyring "$keyring" --with-colons --list-keys 2>"$h/err" || true)"
-  pub_count="$(grep -c '^pub:' <<<"$keys" || true)"
-  primary_fpr="$(awk -F: '/^pub:/ { pub = 1; next } pub && /^fpr:/ { print $10; exit }' <<<"$keys")"
-  why="$(grep -v -m 1 'trustdb created' "$h/err" || true)"
-  rm -rf "$h"
-  [[ "$pub_count" != 1 || "$primary_fpr" != "$CHARM_GPG_EXPECTED_FPR" ]] || return 0
-  echo "Error: Charm keyring must hold only $CHARM_GPG_EXPECTED_FPR (found ${pub_count:-0} key(s), first ${primary_fpr:-none})" >&2
-  echo "  keyring: $(stat -c '%A owner %u:%g, %s bytes' "$keyring" 2>/dev/null ||
-    stat -f '%Sp owner %u:%g, %z bytes' "$keyring" 2>&1)" >&2
-  [[ -z "$why" ]] || echo "  $why" >&2
-  sudo rm -f "$keyring"
-  return 1
-}
-
 # chezmoi_release_sha256 <asset>: reviewed SHA-256 (else $CHEZMOI_SHA256), in step
 # with tools/ci/install-chezmoi-verified.sh; from chezmoi_2.75.0_checksums.txt.
 chezmoi_release_sha256() {
@@ -147,30 +123,16 @@ chezmoi_checksums_agree() {
   return 1
 }
 
-# Print macos, wsl2, debian, fedora, arch, linux or unknown. $1: fixture root.
-detect_target_os() {
-  local root="${1:-}" os="linux"
-  case "$(uname -s)" in
-    Darwin) os="macos" ;;
-    Linux) # Later checks win: wsl2 > debian > fedora > arch > linux.
-      [ -f "$root/etc/arch-release" ] && os="arch"
-      [ -f "$root/etc/fedora-release" ] && os="fedora"
-      [ -f "$root/etc/debian_version" ] && os="debian"
-      grep -qi microsoft "$root/proc/version" 2>/dev/null && os="wsl2"
-      ;;
-    *) os="unknown" ;;
-  esac
-  echo "$os"
-}
-
 # Succeed in a devcontainer, Codespace or Docker container. $1: a fixture root.
+# DOTFILES_CONTAINER=0 says it is none: a container that is somebody's machine.
 detect_container_env() {
+  [[ "${DOTFILES_CONTAINER:-}" != 0 ]] || return 1
   [[ -f "${1:-}/.dockerenv" || -n "${CODESPACES:-}" || -n "${REMOTE_CONTAINERS:-}" ]]
 }
 
-# apply_source <want_minimal>: seed the git identity, the minimal overrides if 1, apply.
+# apply_source <want_minimal>: seed this machine's data, the minimal overrides if 1, apply.
 apply_source() {
-  seed_git_identity
+  seed_machine_data
   if [[ "$1" -eq 1 ]]; then
     step "Applying minimal profile overrides..."
     apply_minimal_profile_overrides
@@ -196,7 +158,7 @@ _backup_one() {
   local rel="${1#"$HOME"/}"
   [[ -n "$1" && -e "$1" ]] || return 1
   [[ ! -d "$1" || -L "$1" ]] || return 1
-  mkdir -p "$BACKUP_DIR/$(dirname "$rel")"
+  (umask 077 && mkdir -p "$BACKUP_DIR/$(dirname "$rel")") # dotfiles can be private
   cp -a "$1" "$BACKUP_DIR/$rel"
 }
 
@@ -219,24 +181,12 @@ backup_managed_files() {
   fi
 }
 
-# run_migration SCRIPT WARNING [NOTICE]: run the first checkout's install/migrate/SCRIPT.
-run_migration() {
-  local src script
-  for src in "$SOURCE_DIR" "$LEGACY_SOURCE_DIR"; do
-    script="$src/install/migrate/$1"
-    [[ -f "$script" ]] || continue
-    [[ -z "${3:-}" ]] || echo "   $3"
-    bash "$script" || echo "   $2"
-    return 0
-  done
-}
-
 show_help() {
   cat <<EOF
 Usage: install.sh [version] [options]
 
 Arguments:
-  version       The version (tag or branch) to install (default: v0.2.576)
+  version       The version (tag or branch) to install (default: v0.2.577)
 
 Options:
   --help        Show this help message
@@ -247,34 +197,12 @@ Options:
                 fonts, language tools) via the install/provision scripts.
                 Also enabled by DOTFILES_PROVISION=1. Opt-in because it
                 installs packages and may change OS defaults. Runs only the
-                scripts changed since their last successful run.
+                scripts changed since their last successful run. Waits for
+                them for DOTFILES_READY_SECONDS (150; 0: until all are done);
+                the rest goes on in the background, as "dot doctor" shows.
   --all         With --provision, run every provisioning script.
 
 EOF
-}
-
-# Bootstrap gum for a better UI if available or install it
-bootstrap_gum() {
-  if command -v gum >/dev/null 2>&1; then return 0; fi
-  if [[ "${DOTFILES_SILENT:-0}" == "1" ]]; then return 0; fi
-
-  echo "   Bootstrapping UI components (gum)..."
-  if [[ "$OS" == "Darwin" ]] && command -v brew >/dev/null; then
-    brew install gum >/dev/null 2>&1
-  elif [[ "$target_os" == "debian" || "$target_os" == "wsl2" ]]; then
-    sudo install -d -m 0755 /etc/apt/keyrings
-    charm_key_tmp="$(mktemp -t charm-key.XXXXXX)"
-    if ! curl --proto '=https' --tlsv1.2 -fsSL -o "$charm_key_tmp" https://repo.charm.sh/apt/gpg.key; then
-      rm -f "$charm_key_tmp"
-      return 1
-    fi
-    sudo gpg --batch --yes --dearmor -o "$charm_key_tmp.gpg" "$charm_key_tmp"
-    sudo install -m 0644 "$charm_key_tmp.gpg" /etc/apt/keyrings/charm.gpg # readable whatever root's umask
-    sudo rm -f "$charm_key_tmp" "$charm_key_tmp.gpg"
-    charm_keyring_verify /etc/apt/keyrings/charm.gpg || return 1
-    echo "deb [signed-by=/etc/apt/keyrings/charm.gpg] https://repo.charm.sh/apt/ * *" | sudo tee /etc/apt/sources.list.d/charm.list
-    sudo apt-get update && sudo apt-get install gum -y >/dev/null 2>&1
-  fi
 }
 
 # chezmoi_platform: the release's <os>_<arch> for this machine, or fail saying why.
@@ -332,9 +260,10 @@ chezmoi_older_than() {
   [[ "$(printf '%s\n' "$1" "${BASH_REMATCH[1]}" | sort -t. -k1,1n -k2,2n -k3,3n | head -n 1)" != "$1" ]]
 }
 
-# Install chezmoi, or replace one too old for the templates (brew would leave it).
-# Without brew, only a SHA-256-verified install: the helper script beside this
-# file, else the embedded verifier. Never an unverified script (the get.chezmoi.io
+# Install chezmoi, or replace one too old for the templates.
+# Always the SHA-256-verified release, a second's download where Homebrew took
+# eight, by the helper script beside this file, else the embedded verifier.
+# Never an unverified script (the get.chezmoi.io
 # fallback was a hole), so a failure refuses rather than falling back.
 install_chezmoi() {
   local bin_dir="$HOME/.local/bin" version="${CHEZMOI_VERSION:-2.75.0}" verified_installer found
@@ -345,10 +274,6 @@ install_chezmoi() {
       return 0
     fi
     echo "   $(command -v chezmoi) is older than $version, which these dotfiles need: $found"
-  elif command -v brew >/dev/null; then
-    echo "   Installing chezmoi via Homebrew..."
-    brew install chezmoi >"${TMPDIR:-/tmp}/dotfiles-brew-chezmoi.log" 2>&1 && return 0
-    echo "   Homebrew could not install chezmoi (${TMPDIR:-/tmp}/dotfiles-brew-chezmoi.log); using the verified binary."
   fi
   mkdir -p "$bin_dir"
   echo "   Installing chezmoi via binary download..."
@@ -373,25 +298,31 @@ _toml_line() {
   [[ -z "$2" ]] || printf '%s = "%s"\n' "$1" "$(toml_escape "$2")"
 }
 
-# Seed git name/email/signingkey from `git config --global` into chezmoi data:
-# sourceDir setup skips chezmoi init's prompts, and an empty identity would
-# yield a ~/.gitconfig with no [user] ("Author identity unknown"). Idempotent.
-seed_git_identity() {
-  local cfg="$CHEZMOI_CONFIG_FILE"
+# first_theme: the light default on a Mac that shows light, so that the auto-theme
+# agent has nothing to switch while the setup still runs. Dark is the default.
+first_theme() {
+  [[ "$(uname -s)" == Darwin ]] && ! defaults read -g AppleInterfaceStyle >/dev/null 2>&1 || return 0
+  sed -n 's/^theme = "\(.*\)-dark"$/\1-light/p' "$SOURCE_DIR/defaults/.chezmoidata.toml" 2>/dev/null || true
+}
+
+# Seed chezmoi's data, once: name/email/signingkey from `git config --global`,
+# since sourceDir setup skips chezmoi init's prompts and an empty identity would
+# yield a ~/.gitconfig with no [user] ("Author identity unknown"); first_theme.
+seed_machine_data() {
+  local cfg="$CHEZMOI_CONFIG_FILE" gname gemail data
   [[ -f "$cfg" ]] || return 0
   grep -q '^\[data\]' "$cfg" 2>/dev/null && return 0
-  local gname gemail gkey
   gname="$(git config --global user.name 2>/dev/null || true)"
   gemail="$(git config --global user.email 2>/dev/null || true)"
-  gkey="$(git config --global user.signingkey 2>/dev/null || true)"
-  [[ -z "$gname" && -z "$gemail" ]] && return 0
-  {
-    printf '\n[data]\n'
+  data="$(
     _toml_line name "$gname"
     _toml_line email "$gemail"
-    _toml_line signingkey "$gkey"
-  } >>"$cfg"
-  echo "   Seeded git identity ($gname <$gemail>) into chezmoi data."
+    [[ -z "$gname$gemail" ]] || _toml_line signingkey "$(git config --global user.signingkey 2>/dev/null || true)"
+    _toml_line theme "$(first_theme)"
+  )"
+  [[ -n "$data" ]] || return 0
+  printf '\n[data]\n%s\n' "$data" >>"$cfg"
+  [[ -z "$gname$gemail" ]] || echo "   Seeded git identity ($gname <$gemail>) into chezmoi data."
 }
 
 # parse_install_args "$@": sets the caller's version, version_set, minimal,
@@ -419,7 +350,7 @@ parse_install_args() {
 set_version_arg() {
   [[ $version_set -eq 0 ]] || error "Multiple versions specified: $version and $1"
   if [[ ! "$1" =~ ^v?[0-9]+\.[0-9]+\.[0-9]+([-+][a-zA-Z0-9.-]+)?$ ]]; then
-    error "Unrecognized positional argument '$1' — expected a semver version (e.g. v0.2.576)."
+    error "Unrecognized positional argument '$1' — expected a semver version (e.g. v0.2.577)."
   fi
   version="$1"
   version_set=1
@@ -434,16 +365,28 @@ sebastienrousseau@users.noreply.github.com namespaces="git" ssh-ed25519 AAAAC3Nz
 sebastienrousseau@users.noreply.github.com namespaces="git" ecdsa-sha2-nistp256 AAAAE2VjZHNhLXNoYTItbmlzdHAyNTYAAAAIbmlzdHAyNTYAAABBBPreWyAFLkagDnH3b494TeKWSaFWAhpZEvF5QZKxBZygMT1vbfbfLf4HPRwnmAp0lODna8RLaO7uG5D0c885V6M= sebastienrousseau@users.noreply.github.com
 sebastienrousseau@users.noreply.github.com namespaces="git" ecdsa-sha2-nistp256 AAAAE2VjZHNhLXNoYTItbmlzdHAyNTYAAAAIbmlzdHAyNTYAAABBBNgIce/UP/A2RFoKtywReEHblXrq5/KAwQJcwQKXwzRROkp7BxQcAw1BvsMef+vtKzKR6843aHpwQBkuevgGQjk= sebastienrousseau@users.noreply.github.com'
 
-# verify_release_tag <repo_dir> <tag> [allowed_signers]: <tag> has a good signature
-# from an allowed signer (default: embedded) and HEAD is exactly its commit.
-verify_release_tag() {
-  local dir="$1" tag="$2" signers_text="${3:-$DOTFILES_ALLOWED_SIGNERS}"
-  local signers rc=0 head want
+# signed_by_maintainer <repo_dir> <tag|commit> <name> [allowed_signers]: it has a
+# good SSH signature from an allowed signer (default: embedded). An OpenPGP one
+# never counts: git would accept any key of the user's own keyring. A tag must
+# also call itself <name>, so an old release cannot stand in for a new one.
+# Updates use this too (lib/dot/source-verify.sh).
+signed_by_maintainer() {
+  local dir="$1" kind="$2" name="$3" signers_text="${4:-$DOTFILES_ALLOWED_SIGNERS}" signers rc=0
   signers="$(umask 077 && mktemp)"
   printf '%s\n' "$signers_text" >"$signers"
-  (cd "$dir" && git -c gpg.ssh.allowedSignersFile="$signers" verify-tag "$tag") >/dev/null 2>&1 || rc=1
+  (cd "$dir" && git -c gpg.ssh.allowedSignersFile="$signers" -c gpg.ssh.program=ssh-keygen \
+    -c gpg.program=false -c gpg.openpgp.program=false -c gpg.x509.program=false \
+    "verify-$kind" "$name") >/dev/null 2>&1 || rc=1
   rm -f "$signers"
-  [[ $rc -eq 0 ]] || return 1
+  [[ $rc -eq 0 && "$kind" == tag ]] || return "$rc"
+  [[ "$(cd "$dir" && git cat-file tag "$name" | sed -n '1,/^$/s/^tag //p')" == "$name" ]]
+}
+
+# verify_release_tag <repo_dir> <tag> [allowed_signers]: signed_by_maintainer
+# accepts <tag>, and HEAD is exactly its commit.
+verify_release_tag() {
+  local dir="$1" tag="$2" head want
+  signed_by_maintainer "$dir" tag "$tag" "${3:-$DOTFILES_ALLOWED_SIGNERS}" || return 1
   head="$(cd "$dir" && git rev-parse HEAD)" || return 1
   want="$(cd "$dir" && git rev-parse "$tag^{commit}")" || return 1
   [[ -n "$head" && "$head" == "$want" ]]
@@ -512,6 +455,8 @@ provision_toolchain() {
       error "Provisioning failed (above). Fix it, then re-run: bash \"$SOURCE_DIR/install.sh\" --provision"
     # New tools change what templates render. --force: since the first
     # apply, only vendor installers (a PATH line in .bashrc) changed files.
+    # mise's tools too, or the dot helpers written in Go are not built.
+    export PATH="${MISE_DATA_DIR:-${XDG_DATA_HOME:-$HOME/.local/share}/mise}/shims:$PATH"
     step "Applying the dotfiles with the new toolchain..."
     chezmoi_apply --force
   else
@@ -526,24 +471,16 @@ print_identity_hint() {
   if [[ -z "$(git config --global user.email 2>/dev/null || true)" ]] &&
     ! grep -q '^email' "$CHEZMOI_CONFIG_FILE" 2>/dev/null; then
     step "No git identity detected. Set yours so commits are attributed:"
-    echo "   git config --global user.name  \"Your Name\""
-    echo "   git config --global user.email \"you@example.com\""
-    echo "   then re-run: chezmoi apply"
+    # Not `git config --global`: chezmoi writes ~/.gitconfig, and would drop it.
+    printf '   %s\n' "set git_name and git_email under [data] in $CHEZMOI_CONFIG_FILE" "then run: dot sync"
   fi
 }
 
-# bootstrap_tools: gum (optional) and chezmoi (required), in parallel.
+# bootstrap_tools: chezmoi, first on PATH, so the version check sees the one the
+# rest of the script runs.
 bootstrap_tools() {
-  local pid_gum pid_cm
-  # First, so the version check sees the chezmoi the rest of the script runs.
-  local bin_dir="$HOME/.local/bin"
-  export PATH="$bin_dir:$PATH"
-  (bootstrap_gum) &
-  pid_gum=$!
-  (install_chezmoi) &
-  pid_cm=$!
-  wait "$pid_gum" || true # gum is optional
-  wait "$pid_cm" || error "chezmoi installation failed"
+  export PATH="$HOME/.local/bin:$PATH"
+  install_chezmoi || error "chezmoi installation failed"
 }
 
 # backup_existing: point chezmoi at an existing source and back up what it would
@@ -560,13 +497,11 @@ backup_existing() {
 }
 
 main() {
-  local version="v0.2.576" version_set=0 minimal=0 want_minimal=0
+  local version="v0.2.577" version_set=0 minimal=0 want_minimal=0
   local provision="${DOTFILES_PROVISION:-0}" provision_all=""
   parse_install_args "$@"
 
   step "Checking Prerequisites..."
-  OS="$(uname -s)"
-  target_os="$(detect_target_os "")" # "": the real filesystem root
   bootstrap_tools
 
   step "Preparing source directory..."
@@ -582,11 +517,6 @@ main() {
   [[ $minimal -eq 0 && "${DOTFILES_MINIMAL:-0}" != "1" ]] || want_minimal=1
 
   step "Applying Configuration..."
-  # Auto-migration for the 0.2.503 reorg, then the state move (N12), before
-  # apply, so the reorg's source-path moves don't delete deployed files.
-  run_migration migrate-v0_2-to-v0_2_503.sh "migration exited non-zero — continuing apply" \
-    "Running the 0.2.503 layout migration (idempotent; safe on fresh installs)..."
-  run_migration migrate-state-to-domains.sh "some state stays in the old directory; the next apply tries again"
   deploy_source "$want_minimal"
   provision_toolchain "$provision" "$want_minimal" "$provision_all"
   success "Configuration loaded. Please restart your shell."

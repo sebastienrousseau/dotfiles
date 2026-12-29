@@ -42,6 +42,8 @@ source "$SCRIPT_DIR/../../lib/dot/ai-roster.sh" # AI_ROSTER_BINS
 # shellcheck source=../../lib/dot/probe.sh
 # shellcheck disable=SC1091
 source "$SCRIPT_DIR/../../lib/dot/probe.sh" # dot_probe
+# shellcheck source=../../lib/dot/generations.sh
+source "$SCRIPT_DIR/../../lib/dot/generations.sh" # dot_gen_pending
 # shellcheck source=../../lib/dot/doctor-toolchain.sh
 # shellcheck disable=SC1091
 source "$SCRIPT_DIR/../../lib/dot/doctor-toolchain.sh" # the toolchain sections
@@ -182,16 +184,8 @@ get_cmd_path() {
   local cmd="$1"
   if command -v "$cmd" &>/dev/null; then
     command -v "$cmd"
-  elif command -v mise &>/dev/null; then
-    local bin_path
-    bin_path=$(mise bin-paths 2>/dev/null | grep -E "/$cmd(/|$)" | head -n 1)
-    if [ -n "$bin_path" ]; then
-      echo "$bin_path/$cmd"
-    else
-      echo "$cmd"
-    fi
   else
-    echo "$cmd"
+    mise which "$cmd" 2>/dev/null || echo "$cmd"
   fi
 }
 
@@ -290,6 +284,16 @@ _doctor_state_layout() {
   fi
 }
 
+# --- Generations: a rollback that was interrupted ---
+# Until it is finished the home is part old, part new, and no apply runs.
+_doctor_rollback() {
+  local target
+  target="$(dot_gen_pending)"
+  if [[ -n "$target" ]]; then
+    _fail "rollback" "to $target was interrupted; finish it with dot doctor rollback"
+  fi
+}
+
 # --- Agent hooks: dot cli hook run wired into each agent present ---
 # plugins/cli/libexec/hook-install.sh unwired names the agents an install
 # would change; without the hook an agent's state never reaches dot. broken
@@ -323,7 +327,7 @@ _doctor_agent_hooks() {
 # hooks are _doctor_agent_hooks' to report.
 _doctor_ai_pins() {
   local inventory="$SCRIPT_DIR/../../plugins/ai/libexec/inventory.sh" out off line
-  out="$(bash "$inventory" show --json 2>/dev/null)" || out=""
+  out="$(INV_PINNED_ONLY=1 bash "$inventory" show --json 2>/dev/null)" || out=""
   if [[ "$out" != *'"schema":"ai/inventory.v1"'* ]]; then
     ui_info "AI pins" "not checked (dot ai inventory show needs jq)"
     return 0
@@ -346,7 +350,7 @@ _doctor_pre_push_audit_bypass_log() {
   if [[ -s "$bypass_log" ]]; then
     # Count entries in the last 7 days (timestamps are ISO-8601 UTC).
     seven_days_ago=$(date -u -v-7d +%Y-%m-%dT00:00:00Z 2>/dev/null ||
-      date -u -d '7 days ago' +%Y-%m-%dT00:00:00Z 2>/dev/null ||
+      date -u -d "@$(($(date +%s) - 7 * 86400))" +%Y-%m-%dT00:00:00Z 2>/dev/null ||
       echo "1970-01-01T00:00:00Z")
     recent=$(awk -v cutoff="$seven_days_ago" '$1 >= cutoff' "$bypass_log" | wc -l | tr -d ' ')
     if ((recent > 0)); then
@@ -443,17 +447,6 @@ _doctor_update_tooling() {
   else
     _fail "fish_plugins" "missing (~/.config/fish/fish_plugins)"
   fi
-
-  # Only meaningful when there is a cargo for `dot update --globals`; a
-  # machine without a Rust toolchain has nothing to update, so warning about
-  # the missing helper there is noise that never goes away.
-  if command -v cargo-install-update >/dev/null 2>&1; then
-    _ok "cargo-install-update" "$(pretty_path "$(command -v cargo-install-update)")"
-  elif command -v cargo >/dev/null 2>&1; then
-    _warn "cargo-install-update" "missing (install: cargo install cargo-update)"
-  else
-    _ok "cargo-install-update" "not needed (cargo not installed)"
-  fi
 }
 
 # --- Symlinks ---
@@ -500,38 +493,34 @@ _doctor_symlinks() {
 }
 
 # --- Portability ---
+# One pass over every file: a pipeline for each took eight seconds on a Mac.
 _doctor_portability() {
-  ghost_paths=0
-  if command -v chezmoi >/dev/null 2>&1; then
-    while IFS= read -r managed_path; do
-      [[ "$managed_path" == "$HOME/.config/"* ]] || continue
-      [[ -f "$managed_path" ]] || continue
-      grep -Iq . "$managed_path" 2>/dev/null || continue
-
-      match_count=$(
-        grep -nE '"/home/(linuxbrew)?[^$]|/Users/[^$]' "$managed_path" 2>/dev/null |
-          grep -v "linuxbrew" |
-          grep -v "/mozilla/firefox" |
-          grep -v "/google-chrome" |
-          grep -v "/chromium" |
-          grep -v "/chezmoi/chezmoi.toml" |
-          grep -v "/bun/" |
-          grep -v "/.bun/" |
-          grep -v "/noctalia/" |
-          grep -c -v -- "-backup/" ||
-          true
-      )
-
-      ghost_paths=$((ghost_paths + ${match_count:-0}))
-    done < <(chezmoi managed --path-style=absolute 2>/dev/null || true)
-
-    if [[ $ghost_paths -gt 0 ]]; then
-      _warn "portability" "$ghost_paths hardcoded paths in managed ~/.config files"
-    else
-      _ok "portability" "no hardcoded paths in managed ~/.config files"
-    fi
-  else
+  local managed_path ghost_paths
+  local -a files=(/dev/null)
+  if ! command -v chezmoi >/dev/null 2>&1; then
     _warn "portability" "chezmoi not found (scan skipped)"
+    return 0
+  fi
+  while IFS= read -r managed_path; do
+    [[ "$managed_path" != "$HOME/.config/"* || ! -f "$managed_path" ]] || files+=("$managed_path")
+  done < <(chezmoi managed --path-style=absolute 2>/dev/null || true)
+  ghost_paths=$(
+    grep -IhE '"/home/(linuxbrew)?[^$]|/Users/[^$]' "${files[@]}" 2>/dev/null |
+      grep -v "linuxbrew" |
+      grep -v "/mozilla/firefox" |
+      grep -v "/google-chrome" |
+      grep -v "/chromium" |
+      grep -v "/chezmoi/chezmoi.toml" |
+      grep -v "/bun/" |
+      grep -v "/.bun/" |
+      grep -v "/noctalia/" |
+      grep -c -v -- "-backup/" ||
+      true
+  )
+  if [[ "${ghost_paths:-0}" -gt 0 ]]; then
+    _warn "portability" "$ghost_paths hardcoded paths in managed ~/.config files"
+  else
+    _ok "portability" "no hardcoded paths in managed ~/.config files"
   fi
 }
 
@@ -595,6 +584,7 @@ _doctor_main() {
   _doctor_os_specific_detection
   _doctor_state
   _doctor_state_layout
+  _doctor_rollback
   _doctor_agent_hooks
   _doctor_ai_pins
   _doctor_pre_push_audit_bypass_log

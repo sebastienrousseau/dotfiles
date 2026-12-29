@@ -43,6 +43,13 @@ assert_equals "0" "$DOT_FIXTURE_RC" "an installed tool should be launched"
 assert_contains "claude" "$DOT_FIXTURE_OUT" \
   "the short name 'cl' should resolve to the claude binary"
 
+test_start "ai_chat_opens_the_repository_s_session"
+printf '#!/bin/sh\necho "session $*"\n' >"$FX/stubs/dot-agent-session"
+chmod +x "$FX/stubs/dot-agent-session"
+ai_run ai chat cl --continue
+assert_contains "session claude --continue" "$DOT_FIXTURE_OUT" "with the agent and its arguments"
+rm "$FX/stubs/dot-agent-session"
+
 # cursor-agent is not offered (its installer runs an unverified binary,
 # docs/AI.md): even installed, `cursor` is not a tool dot ai launches.
 test_start "ai_chat_does_not_offer_cursor"
@@ -59,6 +66,46 @@ assert_contains "install failed" "$DOT_FIXTURE_OUT" \
   "a failing install should be reported without aborting the run"
 assert_equals "1" "$DOT_FIXTURE_RC" "a failed install must not end in success"
 assert_contains "1 tool(s) not installed" "$DOT_FIXTURE_OUT" "the failure count is reported"
+
+test_start "ai_install_of_all_asks_first"
+for set in "" all; do
+  # shellcheck disable=SC2086 # no argument when it is empty
+  ai_run ai install $set
+  assert_equals "0" "$DOT_FIXTURE_RC" "install ${set:-}: no answer is a no"
+  assert_contains "nothing installed" "$DOT_FIXTURE_OUT" "and it says so"
+done
+
+# The tools with an installer of their own need no mise, so a fresh setup
+# installs them while mise works.
+test_start "ai_install_native_leaves_mise_s_tools_alone"
+rm -f "$FX/stubs/claude"
+ai_run ai install native --yes
+assert_equals "1" "$DOT_FIXTURE_RC" "they need curl, which is not here"
+assert_contains "native installers" "$DOT_FIXTURE_OUT" "and it says so"
+assert_not_contains "mise" "$DOT_FIXTURE_OUT" "nothing goes through mise"
+# Where each installer puts its tool; not on this PATH, as in the shell that
+# has just run the installers.
+mkdir -p "$FX/home/.local/bin" "$FX/home/.kimi-code/bin"
+for t in claude goose amp perplexity agy hc herdr-core; do dot_fixture_stub "$FX/home/.local/bin" "$t" 0; done
+dot_fixture_stub "$FX/home/.kimi-code/bin" kimi 0
+ai_run ai install native --yes
+assert_equals "0" "$DOT_FIXTURE_RC" "nothing is left to install"
+assert_contains "already installed" "$DOT_FIXTURE_OUT" "a tool off this PATH is not installed twice"
+rm -rf "${FX:?}/home/.local/bin" "${FX:?}/home/.kimi-code"
+
+# Kimi's server once never answered, and the setup waited two minutes.
+test_start "ai_install_native_does_not_wait_for_a_dead_server"
+printf '#!/bin/sh\ncat "$CURL_HOME/.curlrc" >"%s/limits"\nexit 28\n' "$FX" >"$FX/stubs/curl"
+chmod +x "$FX/stubs/curl"
+[[ -e "$FX/security" ]] || ln -s "$REPO_ROOT/security" "$FX/security"
+printf 'proxy = "http://proxy.test:3128"\n' >"$FX/home/.curlrc"
+CURL_HOME="$FX/home" ai_run ai install kimi --yes
+assert_equals "1" "$DOT_FIXTURE_RC" "an installer that cannot be fetched is a failure"
+assert_contains "connect-timeout = 10" "$(cat "$FX/limits")" "curl gives up on a server that does not answer"
+assert_contains "speed-time = 20" "$(cat "$FX/limits")" "and on a download that stalls"
+assert_equals 'proxy = "http://proxy.test:3128"' "$(tail -1 "$FX/limits")" "the user's own settings come last, and win"
+rm -f "$FX/stubs/curl" "$FX/home/.curlrc"
+dot_fixture_stub "$FX/stubs" claude 0
 
 test_start "ai_install_reports_a_missing_package_manager"
 rm -f "$FX/stubs/mise"

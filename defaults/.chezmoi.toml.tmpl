@@ -65,6 +65,13 @@ sourceDir = "{{ .chezmoi.homeDir }}/.dotfiles"
        keeps what is configured; it used to offer the fallback, and Enter
        replaced a configured identity with "Your Name"/"you@example.com". */}}
 {{- $fallback := dict "profile" "laptop" "theme" "maui-dark" "git_name" "" "git_email" "" "git_signingkey" "~/.ssh/id_ed25519" "git_signingformat" "ssh" }}
+{{- /* A Mac that shows light starts with the light theme (install.sh does the
+       same), or the auto-theme agent switches it right after the first apply. */}}
+{{- if eq .chezmoi.os "darwin" }}
+{{-   if not (output "sh" "-c" "defaults read -g AppleInterfaceStyle 2>/dev/null || true" | trim) }}
+{{-     $_ := set $fallback "theme" "maui-light" }}
+{{-   end }}
+{{- end }}
 {{- $answer := dict }}
 {{- range $k := list "profile" "theme" "git_name" "git_email" "git_signingkey" "git_signingformat" }}
 {{-   $v := coalesce (env (printf "CHEZMOI_%s" (upper $k))) (get $stored $k) | default (get $fallback $k) }}

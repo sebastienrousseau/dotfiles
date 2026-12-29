@@ -1,0 +1,24 @@
+#!/usr/bin/env bash
+# SPDX-License-Identifier: Apache-2.0 OR MIT
+# Copyright (c) 2015-2026 Sebastien Rousseau
+#
+# Saves the files this apply is about to change, so `dot doctor rollback` can
+# put them back (lib/dot/generations.sh). It is part of the source so that no
+# route goes round it: dot config apply and update, dot system update, dot
+# doctor fix, the installer and a plain `chezmoi apply` all run it. The 00
+# makes it the first script. When the files cannot be saved it fails, and
+# chezmoi stops before changing any. chezmoi runs no scripts with
+# --exclude=scripts or a target, so those two are not saved here.
+{{- if ne .chezmoi.os "windows" }}
+
+set -euo pipefail
+
+lib={{ joinPath .chezmoi.sourceDir ".." "lib" "dot" "generations.sh" | quote }}
+if [[ ! -f "$lib" ]]; then
+  echo "dot: $lib is missing, so this apply could not be undone: stopped before changing anything" >&2
+  exit 1
+fi
+# shellcheck source=/dev/null
+source "$lib"
+dot_gen_hook
+{{- end }}

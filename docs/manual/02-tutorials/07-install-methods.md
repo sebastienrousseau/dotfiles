@@ -15,7 +15,7 @@ lives in mise's global config, and `dot system update` moves it to the
 newest release and applies that, with no git involved:
 
 ```bash
-mise use -g --pin 'github:sebastienrousseau/dotfiles[asset_pattern=dot-*.tar.gz,minimum_release_age=0s]@0.2.576'
+mise use -g --pin 'github:sebastienrousseau/dotfiles[asset_pattern=dot-*.tar.gz,minimum_release_age=0s]@0.2.577'
 export SOURCE_DIR="$(mise where github:sebastienrousseau/dotfiles)"
 bash "$SOURCE_DIR/install.sh"
 ```
@@ -36,10 +36,10 @@ directory. The archive
 carries SLSA build provenance (keyless, via Fulcio + Rekor):
 
 ```bash
-gh release download v0.2.576 --repo sebastienrousseau/dotfiles --pattern 'dot-*.tar.gz'
-gh attestation verify dot-0.2.576.tar.gz --repo sebastienrousseau/dotfiles
-tar -xzf dot-0.2.576.tar.gz
-make -C dot-0.2.576 install PREFIX=/usr/local
+gh release download v0.2.577 --repo sebastienrousseau/dotfiles --pattern 'dot-*.tar.gz'
+gh attestation verify dot-0.2.577.tar.gz --repo sebastienrousseau/dotfiles
+tar -xzf dot-0.2.577.tar.gz
+make -C dot-0.2.577 install PREFIX=/usr/local
 ```
 
 [`release-install-smoke.yml`](../../../.github/workflows/release-install-smoke.yml)

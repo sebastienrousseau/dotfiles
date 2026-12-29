@@ -34,7 +34,7 @@ For SSH signatures, the trust anchor is the signer's public key in `~/.config/gi
 
 ### Verified Chezmoi Installer
 
-When chezmoi is missing and Homebrew is not available, `install.sh` installs it with `tools/ci/install-chezmoi-verified.sh` (or an embedded copy of the same verifier), which:
+When chezmoi is missing, `install.sh` installs it with `tools/ci/install-chezmoi-verified.sh` (or an embedded copy of the same verifier), which:
 
 1. Downloads chezmoi from the upstream release URL
 2. Verifies the SHA256 checksum against a hardcoded, version-pinned value
@@ -136,7 +136,7 @@ The policy is checked, not enforced per tool call: an agent that loads an MCP se
 
 The record is:
 
-- Not signed: it is evidence to check, not a signed statement
+- Not signed: it is evidence to check, not a signed statement (for one, see [Signed Posture Reports](04-fleet.md#signed-posture-reports))
 - Written to `~/.local/state/dot/attest/attestations/workstation-attestation.json` by `dot attest show` (without `--json`), or to a path of your choice with `dot attest export <path>`
 - Written per host with `dot attest show --fleet-store <dir> [--fleet-id <id>]`, to `<dir>/<id>/<hostname>/workstation-attestation.json` plus a timestamped copy
 
@@ -170,7 +170,7 @@ The required status checks on `main` are Merge Gate (`ci-enforced.yml`), Reliabi
 | Unit tests, test matrix, mutation, complexity ratchet | `ci-enforced.yml` (Merge Gate) | Yes |
 | Reliability (Ubuntu + macOS) | `reliability-gate.yml` | Yes |
 | Checkov infrastructure scan | `ci-enforced.yml` (Merge Gate) | Yes (`soft_fail: false`) |
-| Measured Bash line coverage | `coverage.yml` | Not a required check; ratcheted floor, see `docs/operations/COVERAGE.md` |
+| Measured Bash line coverage | `coverage.yml` | Yes, through Merge Gate; 98% floor, see `docs/operations/COVERAGE.md` |
 | TruffleHog verified secrets | `ci.yml` | No (not a required check) |
 | SBOM (CycloneDX) | `ci.yml` | No (informational) |
 | Grype CVE scan | `ci.yml` | No (`fail-build: false`, reports CRITICAL) |
@@ -181,7 +181,7 @@ The required status checks on `main` are Merge Gate (`ci-enforced.yml`), Reliabi
 - **Local-first** — nothing leaves the workstation unless the user opts in
 - **Zero trust in transit** — every network-fetched artifact is checksum-verified
 - **Machine-readable evidence** — human-readable summaries are backed by JSON a sandboxed verifier can check
-- **Reversible** — `dot doctor rollback rollback` restores the most recent backup of the core dotfiles
+- **Reversible**: `dot doctor rollback` puts back the files the last apply changed
 
 ## See Also
 

@@ -90,57 +90,76 @@ download_and_verify_sha256() {
   verify_pinned_sha256 "$dest" "$pin" "$name" "${dest}.sha256"
 }
 
+# list_archive <kind> <archive>: one entry name per line.
+list_archive() {
+  case "$1" in
+    tar) tar -tf "$2" ;;
+    zip) unzip -Z -1 "$2" ;;
+  esac
+}
+
+# reject_unsafe_entry <entry>: an absolute, parent, ambiguous or drive path,
+# or a control character, ends the install.
+reject_unsafe_entry() {
+  case "$1" in
+    /* | .. | ../* | */../* | */.. | *//* | */./* | */. | *\\* | *:*) die "Archive contains unsafe path: $1" ;;
+  esac
+  if LC_ALL=C grep -q '[^ -~]' <<<"$1"; then
+    die "Archive contains control characters."
+  fi
+}
+
+# reject_tar_links <archive>: only regular files and directories.
+reject_tar_links() {
+  local metadata
+  metadata="$(tar -tvf "$1")" || die "Cannot inspect archive metadata."
+  if printf '%s\n' "$metadata" | awk 'substr($1,1,1) != "-" && substr($1,1,1) != "d" { found=1 } END { exit !found }'; then
+    die "Archive contains links or special files; refusing extraction."
+  fi
+}
+
+reject_zip_links() {
+  local metadata
+  command -v zipinfo >/dev/null 2>&1 || die "zipinfo is required for safe ZIP extraction."
+  metadata="$(zipinfo -l "$1")" || die "Cannot inspect ZIP metadata."
+  if printf '%s\n' "$metadata" | awk '$1 ~ /^[lbcps?][-rwxstST?]{9}$/ { found=1 } END { exit !found }'; then
+    die "ZIP archive contains links or special files; refusing extraction."
+  fi
+}
+
+# archive_paths_are_safe <tar|zip> <archive>: ends the install unless every
+# entry is a plain file or folder that stays inside the target folder.
 archive_paths_are_safe() {
-  local kind="$1" archive="$2" entry listing metadata
-  local list_cmd=()
+  local kind="$1" archive="$2" entry listing
   case "$kind" in
-    tar) list_cmd=(tar -tf "$archive") ;;
-    zip) list_cmd=(unzip -Z -1 "$archive") ;;
+    tar | zip) ;;
     *) die "Unsupported archive type: $kind" ;;
   esac
   # Capture status explicitly: process substitution does not propagate a corrupt
   # archive's listing failure to the loop. Reject ambiguous/control-character names.
-  listing="$("${list_cmd[@]}")" || die "Cannot list archive; refusing extraction."
+  listing="$(list_archive "$kind" "$archive")" || die "Cannot list archive; refusing extraction."
   [[ -n "$listing" ]] || die "Empty archive; refusing extraction."
   while IFS= read -r entry; do
-    [[ -n "$entry" ]] || continue
-    case "$entry" in
-      /* | .. | ../* | */../* | */.. | *//* | */./* | */. | *\\* | *:*) die "Archive contains unsafe path: $entry" ;;
-    esac
-    if LC_ALL=C grep -q '[^ -~]' <<<"$entry"; then
-      die "Archive contains control characters."
-    fi
+    [[ -z "$entry" ]] || reject_unsafe_entry "$entry"
   done <<<"$listing"
   if [[ -n "$(printf '%s\n' "$listing" | sed 's|^\./||;s|/$||' | LC_ALL=C sort | uniq -d)" ]]; then
     die "Archive contains duplicate paths; refusing extraction."
   fi
-  if [[ "$kind" == "tar" ]]; then
-    metadata="$(tar -tvf "$archive")" || die "Cannot inspect archive metadata."
-    if printf '%s\n' "$metadata" | awk 'substr($1,1,1) != "-" && substr($1,1,1) != "d" { found=1 } END { exit !found }'; then
-      die "Archive contains links or special files; refusing extraction."
-    fi
-  fi
-  if [[ "$kind" == "zip" ]]; then
-    command -v zipinfo >/dev/null 2>&1 || die "zipinfo is required for safe ZIP extraction."
-    metadata="$(zipinfo -l "$archive")" || die "Cannot inspect ZIP metadata."
-    if printf '%s\n' "$metadata" | awk '$1 ~ /^[lbcps?][-rwxstST?]{9}$/ { found=1 } END { exit !found }'; then
-      die "ZIP archive contains links or special files; refusing extraction."
-    fi
-  fi
+  "reject_${kind}_links" "$archive"
 }
 
 # Fetch GitHub release JSON for a repo/tag
 github_release_json() {
   local repo="$1"
   local tag="${2:-latest}"
-  local auth_header=()
+  local auth_header=() # bash 3.2 calls an empty array unset, hence the +
   if [[ -n "${GITHUB_TOKEN:-}" ]]; then
     auth_header=(-H "Authorization: Bearer ${GITHUB_TOKEN}")
   fi
   if [[ "$tag" = "latest" ]]; then
-    curl --proto '=https' --tlsv1.2 -fsSL "${auth_header[@]}" "https://api.github.com/repos/$repo/releases/latest"
+    curl --proto '=https' --tlsv1.2 -fsSL ${auth_header[@]+"${auth_header[@]}"} "https://api.github.com/repos/$repo/releases/latest"
   else
-    curl --proto '=https' --tlsv1.2 -fsSL "${auth_header[@]}" "https://api.github.com/repos/$repo/releases/tags/$tag"
+    curl --proto '=https' --tlsv1.2 -fsSL ${auth_header[@]+"${auth_header[@]}"} "https://api.github.com/repos/$repo/releases/tags/$tag"
   fi
 }
 
@@ -179,16 +198,17 @@ warn_unpinned() {
 }
 
 # Download, verify against <pin>, extract a tarball and install one binary.
+# A subshell, here and for a zip: its trap removes the download however it ends.
 # <checksum_url> may be empty: it is only the cross-check.
-install_from_tarball() {
+install_from_tarball() (
   local url="$1"
   local checksum_url="$2"
   local bin_name="$3"
   local install_dir="$4"
   local pin="${5:-}"
 
-  local tmp_dir
   tmp_dir="$(umask 077 && mktemp -d)"
+  trap 'rm -rf "$tmp_dir"' EXIT
   download_and_verify_sha256 "$url" "$checksum_url" "$tmp_dir/archive.tar.gz" "$pin"
   archive_paths_are_safe tar "$tmp_dir/archive.tar.gz"
   tar -xzf "$tmp_dir/archive.tar.gz" -C "$tmp_dir"
@@ -199,13 +219,11 @@ install_from_tarball() {
     bin_path="$(find "$tmp_dir" -type f -name "$bin_name" -perm -u+x 2>/dev/null | head -n1)"
   fi
   if [[ -z "$bin_path" ]] || [[ ! -f "$bin_path" ]]; then
-    rm -rf "$tmp_dir"
     die "Expected binary $bin_name not found in archive."
   fi
   mkdir -p "$install_dir"
   install -m 0755 "$bin_path" "$install_dir/$bin_name"
-  rm -rf "$tmp_dir"
-}
+)
 
 # Same, for releases that publish one multi-file checksums.txt: the archive's
 # line in it is the cross-check, the pin is what is trusted.
@@ -214,7 +232,7 @@ install_from_tarball_checksums() {
 }
 
 # Download, verify against <pin>, extract a zip archive and install binaries
-install_from_zip() {
+install_from_zip() (
   local url="$1"
   local checksum_url="$2"
   local install_dir="$3"
@@ -222,8 +240,8 @@ install_from_zip() {
   shift 4
   local bin_names=("$@")
 
-  local tmp_dir
   tmp_dir="$(umask 077 && mktemp -d)"
+  trap 'rm -rf "$tmp_dir"' EXIT
   download_and_verify_sha256 "$url" "$checksum_url" "$tmp_dir/archive.zip" "$pin"
   archive_paths_are_safe zip "$tmp_dir/archive.zip"
   unzip -o "$tmp_dir/archive.zip" -d "$tmp_dir"
@@ -238,8 +256,7 @@ install_from_zip() {
       log_warn "$bin_name not found in zip archive."
     fi
   done
-  rm -rf "$tmp_dir"
-}
+)
 
 # Resolve architecture to a target triple fragment
 resolve_arch() {

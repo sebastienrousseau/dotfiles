@@ -20,13 +20,4 @@ else
   printf '%b\n' "  ${RED}✗${NC} $CURRENT_TEST: should not be empty"
 fi
 
-test_start "fish_conf_functions_no_bash_syntax"
-if ! grep -qE '^\s*(if \[\[|then$|fi$|esac$|done$)' "$CONF_FILE" 2>/dev/null; then
-  ((TESTS_PASSED++))
-  printf '%b\n' "  ${GREEN}✓${NC} $CURRENT_TEST: no bash syntax"
-else
-  ((TESTS_FAILED++))
-  printf '%b\n' "  ${RED}✗${NC} $CURRENT_TEST: contains bash syntax"
-fi
-
 echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"

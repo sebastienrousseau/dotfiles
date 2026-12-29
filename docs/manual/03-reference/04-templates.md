@@ -13,7 +13,7 @@ Flat top-level keys (values as shipped, before any `chezmoi.toml` override):
 
 | Variable | Type | Example |
 |:---|:---|:---|
-| `.dotfiles_version` | string | `"0.2.576"` |
+| `.dotfiles_version` | string | `"0.2.577"` |
 | `.theme` | string | `"maui-dark"` |
 | `.theme_family` | string | `"maui"` |
 | `.theme_mode` | string | `"auto"` |
@@ -126,7 +126,7 @@ Named partials, included with `template` or `includeTemplate`:
 Available partials:
 
 - `theme-name`: resolve the active theme name, with the `fallback-dark` fallback
-- `go-build-command`: the build step shared by the `run_onchange_24/25/26-build-*` scripts (dot-ui, dot-ai-tui, dot-mcp)
+- `go-build-command`: the step shared by the `run_onchange_24` to `27-build-*` scripts (dot-ui, dot-ai-tui, dot-mcp, dot-policy): install the release's signed binary, else compile the source
 - `desktop/shell-theme.dconf.tmpl`: GNOME Shell theme settings
 
 The same directory holds the alias and function sources: `aliases/<group>/*.aliases.sh` are gathered by `dot_config/shell/91-ux-aliases-lazy.sh.tmpl` with `glob`, and `functions/<group>/*.sh` are listed in `functions/groups.json` for the fish and nushell function files.

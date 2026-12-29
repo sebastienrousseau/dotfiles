@@ -6,9 +6,12 @@
 schema = "cli/manifest.v1"
 name = "ui"
 domain = "ui"
-version = "0.2.576"
+version = "0.2.577"
 summary = "primitives for scripts"
 default = "show"
+
+[entry]
+command = "dot-ui"
 
 [[objects]]
 name = "table"
@@ -23,16 +26,32 @@ summary = "The primitives on offer"
 [[commands]]
 verb = "select"
 effect = "read"
-summary = "Interactive picker for scripts"
+summary = "Pick one of the lines on standard input"
+
+[[commands.flags]]
+long = "header"
+value = "text"
+summary = "The line above the list"
+
+[[commands.flags]]
+long = "prompt"
+value = "text"
+summary = "What stands before the search"
 
 [[commands]]
 verb = "run"
 effect = "write"
 lock = false
-summary = "Run a command with progress"
+summary = "Run a command behind one line; show its output if it fails"
+passes = "words"
+
+[[commands.flags]]
+long = "label"
+value = "text"
+summary = "What the line says"
 
 [[commands]]
 object = "table"
 verb = "show"
 effect = "read"
-summary = "Render rows as a table"
+summary = "Draw tab-separated lines as a table"

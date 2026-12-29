@@ -2,8 +2,6 @@
 # SPDX-License-Identifier: Apache-2.0 OR MIT
 # Copyright (c) 2015-2026 Sebastien Rousseau
 # CD Navigation - Configuration and Variables
-[[ -n "${_CD_CONFIG_LOADED:-}" ]] && :
-_CD_CONFIG_LOADED=1
 
 # Script configuration (exported: used by other cd-*.aliases.sh modules).
 # DOTFILES_VERSION comes from the shell rc, not from here.
@@ -20,19 +18,16 @@ case "${DOTFILES_OS}" in
     # macOS specific settings - no group directories option
     export LS_COLOR_OPT="-G"
     export LS_GROUP_DIRS=""
-    export SED_INPLACE="sed -i ''"
     ;;
   Linux*)
     # Linux specific settings
     export LS_COLOR_OPT="--color=auto"
     export LS_GROUP_DIRS="--group-directories-first"
-    export SED_INPLACE="sed -i"
     ;;
   *)
     # Default settings for other systems
     export LS_COLOR_OPT=""
     export LS_GROUP_DIRS=""
-    export SED_INPLACE="sed -i"
     ;;
 esac
 

@@ -31,6 +31,7 @@ Quick jumps into the Manual:
 ## Daily use
 
 - [Utilities and `dot` CLI](reference/UTILS.md)
+- [Error ids](reference/ERRORS.md)
 - [Operations](operations/OPERATIONS.md)
 - [Trusted agent workstation](operations/TRUSTED_AGENT_WORKSTATION.md)
 - [Workstation attestation](operations/ATTESTATION.md)

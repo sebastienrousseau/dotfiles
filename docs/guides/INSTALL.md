@@ -4,7 +4,12 @@ render_with_liquid: false
 
 # Install
 
-Set up on macOS, Linux, or WSL in 3 to 5 minutes.
+Set up on macOS, Linux, or WSL in 3 to 5 minutes, however slow your
+connection: `--provision` waits 150 seconds for the packages, fonts and
+tools, then hands you a working shell and installs the rest in the
+background. `dot doctor` lists what is still being installed and, once it has
+ended, anything that failed. Set `DOTFILES_READY_SECONDS=0` to wait for
+everything, or to another number of seconds.
 
 **You will need:** `git` and `curl`.
 

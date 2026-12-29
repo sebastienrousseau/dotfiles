@@ -69,34 +69,135 @@ else
     "and it is a well-formed lowercase uuid"
 fi
 
-# ── 2. kill-port walks its lookup tools ────────────────────────────────────
+# lsof answers "nothing there" with exit 1, which used to end the script
+# before it could say so.
+test_start "kill_port_reports_a_free_port_with_lsof"
+printf '#!/bin/sh\nexit 1\n' >"$WORK/stubs/lsof"
+chmod +x "$WORK/stubs/lsof"
+uk_run executable_kill-port 3000
+assert_equals "0 No process found on port 3000" "$UK_RC $UK_OUT" "a free port is not an error"
+rm -f "$WORK/stubs/lsof"
+
+test_start "kill_port_names_the_missing_tools"
+uk_run executable_kill-port 3000
+assert_equals "1 Error: No supported tool found (lsof, ss, or netstat required)" "$UK_RC $UK_OUT" \
+  "without any lookup tool it says which it needs"
+
+# ── 2. kill-port: the listener, and nothing else ───────────────────────────
 #
-# Each stub prints nothing, so find_pid reports no process and kill-port
-# stops before signalling anything.
-# The lookup command's stderr is discarded by the script, so each stub
-# records that it ran by touching a file instead.
-test_start "kill_port_uses_ss_when_lsof_is_absent"
-printf '#!/bin/sh\ntouch "%s"\nexit 0\n' "$WORK/ss-ran" >"$WORK/stubs/ss"
-chmod +x "$WORK/stubs/ss"
-uk_run executable_kill-port 3000
-assert_file_exists "$WORK/ss-ran" "ss should be the tool consulted"
-# The ss arm parses with GNU awk's three-argument match(), which BSD awk
-# rejects — so what the run prints after consulting ss is platform-dependent.
-# What holds everywhere is that nothing was signalled.
-assert_false "[[ \"\$UK_OUT\" == *'Killed PID'* ]]" \
-  "no process should be signalled when the lookup found nothing"
+# A real server and a real client connected to it. ss and netstat answer with
+# the lines they print on Linux, so this holds on macOS and with any awk.
+cat >"$WORK/pair.py" <<'EOF'
+import os, socket, sys, time
+server = socket.socket()
+server.bind(("127.0.0.1", 0))
+server.listen(5)
+port = server.getsockname()[1]
+if os.fork() == 0:
+    client = socket.create_connection(("127.0.0.1", port))
+    server.close()
+    open(sys.argv[1] + "/client", "w").write("%d\n" % os.getpid())
+    time.sleep(60)
+    os._exit(0)
+peer = server.accept()
+open(sys.argv[1] + "/server", "w").write("%d %d\n" % (os.getpid(), port))
+time.sleep(60)
+EOF
+SERVER="" CLIENT="" PORT=""
 
-test_start "kill_port_uses_netstat_when_ss_is_absent_too"
+# start_pair: a server on a free port and a client of it.
+start_pair() {
+  rm -f "$WORK/server" "$WORK/client"
+  python3 "$WORK/pair.py" "$WORK" &
+  for _ in $(seq 100); do
+    [[ -s "$WORK/server" && -s "$WORK/client" ]] && break
+    sleep 0.1
+  done
+  read -r SERVER PORT <"$WORK/server"
+  CLIENT="$(cat "$WORK/client")"
+}
+
+# judge TOOL: the server is gone, the client is not.
+judge() {
+  local gone=no
+  for _ in $(seq 50); do
+    kill -0 "$SERVER" 2>/dev/null || gone=yes
+    [[ "$gone" == no ]] || break
+    sleep 0.1
+  done
+  assert_equals "yes" "$gone" "$1: the process that listens is stopped"
+  assert_contains "Killed PID $SERVER" "$UK_OUT" "and named"
+  assert_not_contains "PID $CLIENT" "$UK_OUT" "the one connected to it is not"
+  assert_true "kill -0 $CLIENT" "and still runs"
+  kill "$CLIENT" 2>/dev/null
+}
+
+# stub NAME TEXT: a lookup tool that prints TEXT.
+stub() {
+  printf '#!/bin/sh\ncat <<"EOF"\n%s\nEOF\n' "$2" >"$WORK/stubs/$1"
+  chmod +x "$WORK/stubs/$1"
+}
+
+test_start "kill_port_stops_only_the_listener_with_lsof"
+if command -v lsof >/dev/null; then
+  start_pair
+  ln -s "$(command -v lsof)" "$WORK/stubs/lsof"
+  uk_run executable_kill-port "$PORT"
+  judge lsof
+  rm -f "$WORK/stubs/lsof"
+else
+  echo "  lsof not installed: skipped"
+fi
+
+test_start "kill_port_stops_only_the_listener_with_ss"
+start_pair
+stub ss "State  Recv-Q Send-Q Local Address:Port Peer Address:Port Process
+LISTEN 0      5          127.0.0.1:$PORT      0.0.0.0:*    users:((\"python3\",pid=$SERVER,fd=3),(\"python3\",pid=$SERVER,fd=4))"
+uk_run executable_kill-port "$PORT"
+judge ss
+assert_equals "1" "$(grep -c "Killed PID" <<<"$UK_OUT")" "a process with two sockets is stopped once"
+stub ss "State  Recv-Q Send-Q Local Address:Port Peer Address:Port Process"
+uk_run executable_kill-port 3000
+assert_equals "0 No process found on port 3000" "$UK_RC $UK_OUT" "a free port is not an error"
 rm -f "$WORK/stubs/ss"
-printf '#!/bin/sh\ntouch "%s"\nexit 0\n' "$WORK/netstat-ran" >"$WORK/stubs/netstat"
-chmod +x "$WORK/stubs/netstat"
-uk_run executable_kill-port 3000
-assert_file_exists "$WORK/netstat-ran" "netstat should be the tool consulted"
 
-test_start "kill_port_stops_without_a_lookup_tool"
+test_start "kill_port_stops_only_the_listener_with_netstat"
+start_pair
+sleep 60 &
+OTHER=$!
+stub netstat "tcp   0  0 127.0.0.1:${PORT}0   0.0.0.0:*   LISTEN   $OTHER/other
+tcp   0  0 127.0.0.1:$PORT   0.0.0.0:*   LISTEN   $SERVER/python3
+tcp   0  0 0.0.0.0:$PORT   0.0.0.0:*   LISTEN   -"
+uk_run executable_kill-port "$PORT"
+judge netstat
+assert_true "kill -0 $OTHER" "a port that starts with the same digits is left alone"
+kill "$OTHER" 2>/dev/null
 rm -f "$WORK/stubs/netstat"
+
+test_start "kill_port_force"
+bash -c 'trap "" TERM; echo ready >"$0/stubborn"; while :; do sleep 0.2; done' "$WORK" &
+STUBBORN=$!
+until [[ -s "$WORK/stubborn" ]]; do sleep 0.1; done
+stub lsof "$STUBBORN"
 uk_run executable_kill-port 3000
-assert_not_equals "0" "$UK_RC" \
-  "with no way to find the process, kill-port must not report success"
+assert_true "kill -0 $STUBBORN" "a process may ignore the first signal"
+uk_run executable_kill-port 3000 --force
+assert_contains "Force killing" "$UK_OUT" "--force says so"
+wait "$STUBBORN" 2>/dev/null
+assert_equals "137" "$?" "and sends the one it cannot ignore"
+assert_contains "Failed to kill PID $STUBBORN" "$(uk_run executable_kill-port 3000 && echo "$UK_OUT")" "a process that has gone is reported"
+assert_contains "PID: $STUBBORN" "$(uk_run executable_kill-port 3000 && echo "$UK_OUT")" "by its number"
+rm -f "$WORK/stubs/lsof"
+
+test_start "kill_port_refuses"
+for bad in 0 65536 x80 80x -1 ""; do
+  uk_run executable_kill-port "$bad"
+  assert_equals "1 Error: Invalid port number: $bad" "$UK_RC $UK_OUT" "'$bad' is not a port"
+done
+stub lsof ""
+for good in 1 65535; do
+  uk_run executable_kill-port "$good"
+  assert_equals "0 No process found on port $good" "$UK_RC $UK_OUT" "$good is one"
+done
 
 print_summary

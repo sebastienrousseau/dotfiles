@@ -232,8 +232,8 @@ _up_at "up_default_is_one_level" "$DEEP" "" "$TMP/util-home/a/b/c/d/e/f"
 _up_at "up_1_is_one_level" "$DEEP" "1" "$TMP/util-home/a/b/c/d/e/f"
 _up_at "up_2_is_two_levels" "$DEEP" "2" "$TMP/util-home/a/b/c/d/e"
 _up_at "up_3_is_three_levels" "$DEEP" "3" "$TMP/util-home/a/b/c/d"
-_up_at "up_4_climbs_five_levels" "$DEEP" "4" "$TMP/util-home/a/b"
-_up_at "up_5_climbs_six_levels" "$DEEP" "5" "$TMP/util-home/a"
+_up_at "up_4_is_four_levels" "$DEEP" "4" "$TMP/util-home/a/b/c"
+_up_at "up_5_is_five_levels" "$DEEP" "5" "$TMP/util-home/a/b"
 _up_at "up_unknown_level_is_one_level" "$DEEP" "nonsense" "$TMP/util-home/a/b/c/d/e/f"
 
 # =======================================================================

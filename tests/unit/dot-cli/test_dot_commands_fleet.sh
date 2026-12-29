@@ -10,24 +10,8 @@ source "$SCRIPT_DIR/../../framework/assertions.sh"
 source "$SCRIPT_DIR/../../framework/mocks.sh"
 source "$SCRIPT_DIR/../../framework/coverage_helpers.sh"
 
-FLEET_FILE="$REPO_ROOT/plugins/fleet/libexec/fleet.sh"
-
 trap cov_teardown_sandbox EXIT
 cov_setup_sandbox
-
-# Test: fleet.sh file exists
-test_start "fleet_cmd_file_exists"
-assert_file_exists "$FLEET_FILE" "fleet.sh should exist"
-
-# Test: fleet.sh is valid shell syntax
-test_start "fleet_cmd_syntax_valid"
-if bash -n "$FLEET_FILE" 2>/dev/null; then
-  ((TESTS_PASSED++)) || true
-  printf '%b\n' "  ${GREEN}✓${NC} $CURRENT_TEST: fleet.sh has valid syntax"
-else
-  ((TESTS_FAILED++)) || true
-  printf '%b\n' "  ${RED}✗${NC} $CURRENT_TEST: fleet.sh has syntax errors"
-fi
 
 # The subcommands run through `dot fleet` with a private state dir; each
 # one is expected to answer and to append its structured event.
@@ -57,19 +41,7 @@ assert_output_contains "drift_check" "XDG_STATE_HOME='$XDG_STATE_HOME' bash '$DO
 test_start "fleet_namespace_reports_active"
 assert_output_contains "Active" "XDG_STATE_HOME='$XDG_STATE_HOME' bash '$DOT_CLI' fleet namespace"
 
-# Test: no hardcoded paths
-test_start "fleet_cmd_no_hardcoded_paths"
-if grep -qE '"/home/[a-z]+' "$FLEET_FILE" 2>/dev/null; then
-  ((TESTS_FAILED++)) || true
-  printf '%b\n' "  ${RED}✗${NC} $CURRENT_TEST: should not have hardcoded paths"
-else
-  ((TESTS_PASSED++)) || true
-  printf '%b\n' "  ${GREEN}✓${NC} $CURRENT_TEST: no hardcoded paths"
-fi
-
 echo ""
 echo "Fleet commands tests completed."
-# Slice 2: drive real line coverage of the script under test
-cov_exercise_script "$FLEET_FILE"
 
 echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"

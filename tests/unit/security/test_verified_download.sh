@@ -44,13 +44,6 @@ export FAKE_CHECKSUM_PAYLOAD="$tmp/checksums.txt"
 export DOTFILES_INSTALLER_MANIFEST="$manifest"
 source "$LIB_FILE"
 
-test_start "verified_download_syntax"
-if bash -n "$LIB_FILE"; then
-  ((TESTS_PASSED++)) || true
-else
-  ((TESTS_FAILED++)) || true
-fi
-
 test_start "verified_download_accepts_matching_hash"
 output="$tmp/verified.sh"
 if download_verified_script "$url" "$output" 1024 && cmp -s "$payload" "$output"; then

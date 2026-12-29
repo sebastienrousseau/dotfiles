@@ -1,16 +1,20 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: Apache-2.0 OR MIT
 # Copyright (c) 2015-2026 Sebastien Rousseau
-# Verify local commands make zero unexpected network egress calls (P2.15).
-# Uses stubbed egress binaries (curl, wget, nc, ssh, scp) with a spy log, and
-# wraps in `unshare -rn` when --netns is requested on Linux.
+# Fail when a command contacts a host it may not (P2.15). With --netns
+# (Linux) it runs in a network of its own that goes nowhere, and every name
+# looked up and every TCP or UDP destination is recorded, whatever program
+# made it (egress_record.py); --allow names the hosts it may contact.
+# Without, stand-ins for curl, wget, nc, ssh and scp report being run, and
+# any other program goes unseen: use it only where --netns cannot run.
 set -euo pipefail
 
 NETNS=0
+ALLOW=()
 CMD=""
 
 usage() {
-  printf 'Usage: check-egress-isolation.sh [--netns] --cmd "<command>"\n'
+  printf 'Usage: check-egress-isolation.sh [--netns [--allow HOST[:PORT]]...] --cmd "<command>"\n'
 }
 
 _parse_args() {
@@ -19,6 +23,10 @@ _parse_args() {
       --netns)
         NETNS=1
         shift
+        ;;
+      --allow)
+        ALLOW+=(--allow "${2:-}")
+        shift 2
         ;;
       --cmd)
         CMD="${2:-}"
@@ -49,25 +57,40 @@ SH
   done
 }
 
+# _run_netns: the command in a network of its own. Never without one: a
+# machine that cannot make it is an error, not a pass.
+_run_netns() {
+  local dir
+  dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+  unshare -rnmpf --mount-proc --kill-child true || {
+    printf 'check-egress-isolation: --netns needs Linux with user namespaces\n' >&2
+    exit 2
+  }
+  exec unshare -rnmpf --mount-proc --kill-child \
+    python3 "$dir/egress_record.py" ${ALLOW[@]+"${ALLOW[@]}"} -- bash -c "$CMD"
+}
+
 main() {
   _parse_args "$@"
   if [[ -z "$CMD" ]]; then
     printf 'check-egress-isolation: --cmd is required\n' >&2
     exit 2
   fi
-  local work spy
+  [[ "$NETNS" -eq 0 ]] || _run_netns
+  if [[ ${#ALLOW[@]} -gt 0 ]]; then
+    printf 'check-egress-isolation: --allow needs --netns\n' >&2
+    exit 2
+  fi
+  local spy
+  # work is global: the EXIT trap runs after main has returned.
   work="$(mktemp -d "${TMPDIR:-/tmp}/egress-check.XXXXXX")"
-  trap 'rm -rf "${work:-}"' EXIT
+  trap 'rm -rf "${work:?}"' EXIT
   spy="$work/egress.log"
   : >"$spy"
   _install_egress_stubs "$work/stubs" "$spy"
 
   local rc=0
-  if [[ "$NETNS" -eq 1 ]] && command -v unshare >/dev/null 2>&1; then
-    PATH="$work/stubs:$PATH" unshare -rn bash -c "$CMD" >/dev/null 2>&1 || rc=$?
-  else
-    PATH="$work/stubs:$PATH" bash -c "$CMD" >/dev/null 2>&1 || rc=$?
-  fi
+  PATH="$work/stubs:$PATH" bash -c "$CMD" >/dev/null 2>&1 || rc=$?
 
   if [[ -s "$spy" ]]; then
     printf 'check-egress-isolation: FAIL — unexpected egress detected:\n' >&2

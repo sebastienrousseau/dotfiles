@@ -139,7 +139,7 @@ for i in 01 02 03 04 05 06 07 08 09 10; do backup "202601${i}_000000" "v$i"; don
 rb '' clean
 assert_equals "0" "$?" "exit 0"
 assert_equals "10" "$(find "$BKROOT" -maxdepth 1 -name 'backup_*' | wc -l | tr -d ' ')" "ten kept"
-assert_output_not_contains "Cleaning up" "cat '$WORK/out'"
+assert_output_not_contains "Cleaned up" "cat '$WORK/out'"
 
 test_start "clean_at_eleven_removes_the_oldest"
 backup 20260111_000000 v11
@@ -148,7 +148,11 @@ assert_equals "0" "$?" "exit 0"
 assert_equals "10" "$(find "$BKROOT" -maxdepth 1 -name 'backup_*' | wc -l | tr -d ' ')" "ten kept"
 assert_dir_not_exists "$BKROOT/backup_20260101_000000" "oldest removed"
 assert_dir_exists "$BKROOT/backup_20260111_000000" "newest kept"
-assert_file_contains "$WORK/out" "Cleaning up 1 old backup(s)" "reports the count"
+assert_file_contains "$WORK/out" "Cleaned up 1 old backup(s)" "reports the count"
+assert_not_contains "Removed:" "$(cat "$WORK/out")" "and no more than that"
+backup 20260112_000000 v12
+rb '' clean --verbose
+assert_file_contains "$WORK/out" "Removed: backup_20260102_000000" "with --verbose, the name"
 
 echo ""
 echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"

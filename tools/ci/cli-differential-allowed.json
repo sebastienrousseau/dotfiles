@@ -1,0 +1,47 @@
+{
+  "about": "Differences between systems that tools/ci/diff-cli-transcripts.py accepts, each with the reason. One that nothing needs any more fails, so the list only shrinks.",
+  "allowed": [
+    {
+      "cases": ["dot", "dot help", "dot -h", "dot --help"],
+      "systems": ["windows-powershell", "powershell-7.5"],
+      "parts": ["stdout"],
+      "reason": "Without bash only some commands work, so the native help lists those and points at `dot help all`."
+    },
+    {
+      "cases": ["dot version"],
+      "systems": ["windows-powershell", "powershell-7.5"],
+      "parts": ["stdout"],
+      "reason": "Get-DotVersion returns the bare number, for use in PowerShell; -V and --json are the same everywhere."
+    },
+    {
+      "cases": ["dot tool list --json"],
+      "systems": ["windows-powershell", "powershell-7.5"],
+      "parts": ["stderr"],
+      "reason": "Without mise both fail with status 1; the native command words the message itself."
+    },
+    {
+      "cases": ["dot security telemetry show --json"],
+      "systems": ["alpine-musl", "floor", "macos", "powershell-7.5", "windows-gitbash", "windows-powershell", "wsl2"],
+      "parts": ["rc"],
+      "reason": "It exits 0 when the system's own reporting is off, which only the Ubuntu runner image has done."
+    },
+    {
+      "cases": ["dot theme font list --json"],
+      "systems": ["alpine-musl", "floor", "powershell-7.5", "windows-gitbash", "windows-powershell", "wsl2"],
+      "parts": ["rc"],
+      "reason": "It exits 1 when it cannot tell which fonts are installed, and these have no fc-list."
+    },
+    {
+      "cases": ["dot secret status --json"],
+      "systems": ["macos"],
+      "parts": ["rc"],
+      "reason": "It exits 0 when the provider can be used: macOS always has the Keychain."
+    },
+    {
+      "cases": ["dot system settings show --json"],
+      "systems": ["windows-gitbash", "windows-powershell"],
+      "parts": ["rc", "stderr", "json"],
+      "reason": "dot sets no Windows settings, and says so."
+    }
+  ]
+}

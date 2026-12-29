@@ -202,35 +202,43 @@ func inspectGitEntry(dir string, out *CorralSummary) {
 	}
 }
 
+// corralRepo is one repository's entry in .corral-state.json.
+type corralRepo struct {
+	Status   string `json:"status"`
+	Dirty    bool   `json:"dirty"`
+	Worktree bool   `json:"worktree"`
+	Archived bool   `json:"archived"`
+}
+
 // parseCorralState parses a corralctl .corral-state.json payload and tallies
 // repository statuses mapped to macOS Finder tag categories.
 func parseCorralState(data []byte) CorralSummary {
-	var raw map[string]struct {
-		Status   string `json:"status"`
-		Dirty    bool   `json:"dirty"`
-		Worktree bool   `json:"worktree"`
-		Archived bool   `json:"archived"`
-	}
+	var raw map[string]corralRepo
 	if len(data) == 0 || json.Unmarshal(data, &raw) != nil {
 		return CorralSummary{}
 	}
 	var out CorralSummary
 	for _, r := range raw {
-		out.TotalRepos++
-		switch {
-		case r.Status == "error" || r.Status == "needs_fix":
-			out.NeedsFix++
-		case r.Worktree:
-			out.Worktree++
-		case r.Dirty || r.Status == "in_flight":
-			out.InFlight++
-		case r.Archived || r.Status == "dormant":
-			out.Dormant++
-		default:
-			out.Pristine++
-		}
+		out.add(r)
 	}
 	return out
+}
+
+// add counts a repository once, under the most pressing state it is in.
+func (c *CorralSummary) add(r corralRepo) {
+	c.TotalRepos++
+	switch {
+	case r.Status == "error" || r.Status == "needs_fix":
+		c.NeedsFix++
+	case r.Worktree:
+		c.Worktree++
+	case r.Dirty || r.Status == "in_flight":
+		c.InFlight++
+	case r.Archived || r.Status == "dormant":
+		c.Dormant++
+	default:
+		c.Pristine++
+	}
 }
 
 // parsePassMCPReport parses a passmcp check JSON scorecard and detects toxic

@@ -64,7 +64,7 @@ SHIM
 cat >"$BIN/chezmoi" <<'SHIM'
 #!/usr/bin/env bash
 printf '%s\n' "$*" >>"${DOTFILES_COV_TMPDIR:?}/chezmoi.calls"
-exit 0
+exit "${CHEZMOI_STUB_RC:-0}"
 SHIM
 chmod +x "$BIN/curl" "$BIN/chezmoi"
 
@@ -189,6 +189,8 @@ assert_dir_not_exists "$(_registry_data_dir)/plain" "nothing was persisted"
 test_start "plain_module_apply_succeeds"
 rc="$(run install plain --yes)"
 assert_equals "0" "$rc" "--yes installs a plain module"
+assert_file_contains "$OUT" "Installed" "the install is confirmed"
+assert_file_contains "$OUT" "plain@1.0.0" "with the module and its version"
 
 test_start "apply_uses_an_empty_config_and_throwaway_state"
 assert_file_exists "$CALLS" "chezmoi was called to apply"
@@ -217,6 +219,15 @@ files="$(jq -r '.files | sort | join(",")' "$installed" 2>/dev/null)"
 assert_equals "$HOME/.config/app/config.toml,$HOME/.profile,$HOME/run_me" "$files" \
   "every target path is recorded, in target form"
 assert_equals "plain" "$(jq -r '.name' "$installed" 2>/dev/null)" "the module metadata is kept"
+
+test_start "a_failed_apply_is_not_an_install"
+rm -rf "$(_registry_data_dir)"
+export CHEZMOI_STUB_RC=3
+rc="$(run install plain --yes)"
+unset CHEZMOI_STUB_RC
+assert_equals "3" "$rc" "chezmoi's failure is the command's"
+assert_not_contains "Installed" "$(cat "$OUT")" "nothing is said to be installed"
+assert_file_not_exists "$installed" "the module is not recorded"
 
 # ===========================================================================
 # Target-name translation, unit level.

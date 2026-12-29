@@ -36,7 +36,7 @@ assert_equals "got $WORK/tmp/dotfiles-release.lock" "$out" "no XDG_RUNTIME_DIR d
 test_start "a_held_lock_stops_a_second_release"
 rc=0
 out="$(lock "$WORK/held" "$WORK/xdg")" || rc=$?
-assert_equals "0" "$rc" "exits 0"
+assert_equals "75" "$rc" "exits 75, so that no script takes it for done"
 assert_contains "Another release is in progress" "$out" "says why"
 assert_false "[[ \"$out\" == *'got '* ]]" "and goes no further"
 

@@ -17,7 +17,7 @@ Core workflows for keeping your dotfiles running across platforms.
 - **Update**:
 
   ```bash
-  chezmoi update
+  dot config update
   ```
 
   This pulls and applies the configuration only; it does not run `brew bundle`. To reconcile packages against the declared Brewfiles, run `brew bundle --file ~/.config/shell/Brewfile.cli` or `bash ~/.dotfiles/install.sh --provision`.
@@ -32,7 +32,7 @@ Core workflows for keeping your dotfiles running across platforms.
 
   ```bash
   sudo apt update && sudo apt upgrade -y
-  chezmoi update
+  dot config update
   ```
 
   On Linux, `chezmoi` focuses on configuration. Package updates work best through the OS package manager to avoid `sudo` conflicts.

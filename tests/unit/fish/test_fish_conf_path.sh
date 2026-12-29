@@ -20,15 +20,6 @@ else
   printf '%b\n' "  ${RED}✗${NC} $CURRENT_TEST: should not be empty"
 fi
 
-test_start "fish_conf_env_has_path_construction"
-if grep -q 'set -p PATH' "$CONF_FILE" 2>/dev/null; then
-  ((TESTS_PASSED++))
-  printf '%b\n' "  ${GREEN}✓${NC} $CURRENT_TEST: contains PATH construction"
-else
-  ((TESTS_FAILED++))
-  printf '%b\n' "  ${RED}✗${NC} $CURRENT_TEST: should contain PATH construction"
-fi
-
 # The system dirs end up in the order 00-core-paths.sh gives bash and zsh
 # (/usr/bin, /bin, /usr/sbin, /sbin), whatever order the parent left them in.
 # On a merged-/usr distro they are one directory, but tools that record the
@@ -40,7 +31,7 @@ trap 'rm -rf "$WORK"' EXIT
 # From the exports the dir list reads ($PIPX_BIN_DIR, $BUN_INSTALL): without
 # them "$BUN_INSTALL/bin" is /bin, which would be moved ahead of /usr/bin.
 PATH_BLOCK="$WORK/path-block.fish"
-sed -n '/^set -gx PIPX_HOME/,/^# Promote mise/p' "$CONF_FILE" | sed '/^{{/d' >"$PATH_BLOCK"
+sed -n -e '/^{{/d' -e '/^set -gx PIPX_HOME/,/^# Promote mise/p' "$CONF_FILE" >"$PATH_BLOCK"
 for start in "/bin:/usr/bin" "/sbin:/usr/sbin:/bin:/usr/bin" "/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin"; do
   test_start "fish_conf_env_system_dirs_follow_core_paths_from_${start//[:\/]/_}"
   if [[ -z "$FISH_BIN" ]]; then

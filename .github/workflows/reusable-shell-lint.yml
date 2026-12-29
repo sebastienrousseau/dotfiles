@@ -52,18 +52,21 @@ jobs:
           persist-credentials: false
 
       - name: Install tools
-        run: bash tools/ci/install-tools.sh shellcheck ripgrep:rg shfmt
+        run: bash tools/ci/install-tools.sh shellcheck shfmt
 
       - name: ShellCheck
         run: |
           set -euo pipefail
           echo "Running ShellCheck..."
 
+          # Every tracked file: a search tool skips folders that start with a
+          # dot, and so missed the 149 alias and function files under
+          # defaults/.chezmoitemplates.
           files=()
           if [[ "${{ inputs.include_tests }}" == "true" ]]; then
-            while IFS= read -r f; do files+=("$f"); done < <(rg --files -g "*.sh")
+            while IFS= read -r f; do files+=("$f"); done < <(git ls-files '*.sh')
           else
-            while IFS= read -r f; do files+=("$f"); done < <(rg --files -g "*.sh" -g "!tests/**")
+            while IFS= read -r f; do files+=("$f"); done < <(git ls-files '*.sh' ':!tests/**')
           fi
 
           if [[ "${#files[@]}" -eq 0 ]]; then

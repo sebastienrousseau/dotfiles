@@ -12,6 +12,8 @@ source "$SCRIPT_DIR/../lib/dot/ui.sh"
 source "$SCRIPT_DIR/../lib/dot/log.sh"
 # shellcheck disable=SC1091
 source "$SCRIPT_DIR/../lib/dot/probe.sh" # dot_probe
+# shellcheck disable=SC1091
+source "$SCRIPT_DIR/../lib/dot/lock.sh" # dot_lock_link
 # Every host tool below runs under this wall-clock limit (seconds): one that
 # never answers is skipped instead of stalling `chezmoi apply` or a test.
 PREWARM_TIMEOUT="${DOTFILES_PREWARM_TIMEOUT:-30}"
@@ -33,7 +35,7 @@ _prewarm_lock_base() {
 }
 
 # _prewarm_lock: 0 when this run holds the lock. flock where it exists; a
-# lock directory where it does not (macOS ships no flock).
+# link that names this process where it does not (macOS ships no flock).
 _prewarm_lock() {
   local file
   file="$(_prewarm_lock_base)/dotfiles-prewarm.lock"
@@ -42,9 +44,9 @@ _prewarm_lock() {
     flock -n 9
     return
   fi
-  LOCK_DIR="$file.d"
-  mkdir "$LOCK_DIR" 2>/dev/null || return 1
-  trap 'rmdir "$LOCK_DIR" 2>/dev/null || true' EXIT
+  LOCK_LINK="$file.pid"
+  dot_lock_link "$LOCK_LINK" || return 1
+  trap 'rm -f "$LOCK_LINK"' EXIT
 }
 
 if ! _prewarm_lock; then
@@ -66,7 +68,7 @@ warm_tool() {
   local tmp_file="${cache_file}.tmp.$$"
 
   if command -v "$tool" >/dev/null 2>&1; then
-    if dot_probe "$PREWARM_TIMEOUT" bash -c "$cmd" >"$tmp_file" && [ -s "$tmp_file" ]; then
+    if dot_probe "$PREWARM_TIMEOUT" bash -c "$cmd" >"$tmp_file" 9>&- && [ -s "$tmp_file" ]; then
       mv "$tmp_file" "$cache_file"
       ui_ok "$tool" "Cached for $shell"
     else
@@ -129,7 +131,7 @@ _warm_mise() {
   local shell="$1"
   shift
   command -v mise >/dev/null 2>&1 && command -v "$shell" >/dev/null 2>&1 || return 0
-  dot_probe "$PREWARM_TIMEOUT" "$@" >/dev/null || true
+  dot_probe "$PREWARM_TIMEOUT" "$@" >/dev/null 9>&- || true
   if [ -s "$CACHE_DIR/$shell/mise-init.$shell" ]; then
     ui_ok "mise" "Cached for $shell"
   else

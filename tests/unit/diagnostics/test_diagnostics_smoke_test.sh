@@ -16,18 +16,6 @@ cov_setup_sandbox
 test_start "smoke_test_exists"
 assert_file_exists "$TEST_SCRIPT" "smoke-test.sh should exist"
 
-test_start "smoke_test_syntax"
-if bash -n "$TEST_SCRIPT" 2>/dev/null; then
-  ((TESTS_PASSED++))
-  printf '%b\n' "  ${GREEN}✓${NC} $CURRENT_TEST: valid syntax"
-else
-  ((TESTS_FAILED++))
-  printf '%b\n' "  ${RED}✗${NC} $CURRENT_TEST: syntax error"
-fi
-
-# Slice 3 (#883): exercise the script under sandbox for line coverage
-cov_exercise_script "$TEST_SCRIPT"
-
 # ── A missing tool must not end the run ──────────────────────────────
 # The script runs under `set -e`; verify_cmd used to return 1 for an
 # absent tool, so on a host without zsh (the ubuntu runners) the run

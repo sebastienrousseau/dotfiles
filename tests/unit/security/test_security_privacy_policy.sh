@@ -12,7 +12,7 @@ source "$SCRIPT_DIR/../../framework/assertions.sh"
 test_start "privacy_md_exists_and_documents_zero_telemetry_and_retention"
 assert_file_exists "$REPO_ROOT/PRIVACY.md" "root PRIVACY.md exists"
 assert_file_contains "$REPO_ROOT/PRIVACY.md" "zero telemetry" "states zero telemetry"
-assert_file_contains "$REPO_ROOT/PRIVACY.md" "14 days" "documents 14-day recordings retention"
+assert_file_contains "$REPO_ROOT/PRIVACY.md" "makes no recordings" "says sessions are not recorded"
 assert_file_contains "$REPO_ROOT/PRIVACY.md" "30 days" "documents 30-day log retention"
 assert_file_contains "$REPO_ROOT/PRIVACY.md" "90 days" "documents 90-day cost/audit retention"
 

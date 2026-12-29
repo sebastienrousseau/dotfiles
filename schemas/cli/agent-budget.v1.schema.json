@@ -1,0 +1,42 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://dotfiles.io/schemas/cli/agent-budget.v1.schema.json",
+  "title": "dot agent budget v1 (the AI policy's budgets and what is spent of them)",
+  "description": "Printed by `dot agent budget show --json`, in US dollars at API list prices. The states are those of the check that runs before each prompt: warning from 80% of a cap, spent from 100%, where prompts are blocked.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "policy", "daily", "session_limit_usd", "sessions"],
+  "properties": {
+    "schema": { "const": "agent/budget.v1" },
+    "policy": { "type": "string", "description": "Where the AI policy is read from" },
+    "daily": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["limit_usd", "spent_usd", "state"],
+      "properties": {
+        "limit_usd": { "type": ["number", "null"], "exclusiveMinimum": 0, "description": "daily_usd; null without a cap" },
+        "spent_usd": { "type": ["number", "null"], "minimum": 0, "description": "Today, every session together; null when it cannot be read" },
+        "state": { "$ref": "#/$defs/state" }
+      }
+    },
+    "session_limit_usd": { "type": ["number", "null"], "exclusiveMinimum": 0, "description": "session_usd; null without a cap" },
+    "sessions": {
+      "type": "array",
+      "description": "Each session that spent something today, dearest first",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["agent", "session", "spent_usd", "state"],
+        "properties": {
+          "agent": { "type": "string" },
+          "session": { "type": "string" },
+          "spent_usd": { "type": "number", "minimum": 0, "description": "Over the last 30 days, as the prompt check counts it" },
+          "state": { "$ref": "#/$defs/state" }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "state": { "enum": ["ok", "warning", "spent", "none", "unknown"], "description": "none: no cap; unknown: the spend cannot be read" }
+  }
+}

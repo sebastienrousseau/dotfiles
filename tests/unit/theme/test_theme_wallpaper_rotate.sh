@@ -15,15 +15,6 @@ cov_setup_sandbox
 test_start "script_exists"
 assert_file_exists "$SCRIPT_FILE" "script should exist"
 
-test_start "script_valid_syntax"
-if bash -n "$SCRIPT_FILE" 2>/dev/null; then
-  ((TESTS_PASSED++))
-  printf '%b\n' "  ${GREEN}✓${NC} $CURRENT_TEST"
-else
-  ((TESTS_FAILED++))
-  printf '%b\n' "  ${RED}✗${NC} $CURRENT_TEST"
-fi
-
 # macOS: the path reaches AppleScript as an argument, never as script text.
 # Runs anywhere: uname says Darwin and osascript is a recording stub.
 test_start "rotate_macos_passes_the_path_to_applescript_as_data"
@@ -40,8 +31,5 @@ assert_contains "on run argv" "$(cat "$ROT/script" 2>/dev/null)" "the script rea
 assert_contains "set picture of every desktop to theFile" "$(cat "$ROT/script" 2>/dev/null)" "and sets every desktop"
 assert_equals "no" "$(grep -qF 'a"b&c' "$ROT/script" 2>/dev/null && echo yes || echo no)" "the file name never appears in the script text"
 rm -rf "$ROT"
-
-# Slice 2: drive real line coverage of the script under test
-cov_exercise_script "$SCRIPT_FILE"
 
 echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"

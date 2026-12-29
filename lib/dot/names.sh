@@ -20,7 +20,7 @@
 # fragments reads lib/dot/data/commands.txt, the generated merge of the
 # bundled fragments, which the build tools read too.
 _DOT_TABLE=""
-_DOT_TABLE_FORMAT="dot-cli-table/3"
+_DOT_TABLE_FORMAT="dot-cli-table/4"
 
 # _dot_table_fragments SRC: set _DOT_FRAGS to SRC's fragments, groups first,
 # then the plugins in byte order; false when SRC has none.
@@ -99,6 +99,8 @@ _dot_record() {
   _REC=""
   [[ "$2" =~ ^[a-z][a-z\ -]*$ ]] || return 1
   _dot_table_load
+  # Bytes will do: in UTF-8 bash converts the whole table for each search.
+  local LC_ALL=C
   local re=$'\n'"$1\\|$2\\|([^"$'\n'"]*)"
   [[ "$_DOT_TABLE" =~ $re ]] || return 1
   _REC="${BASH_REMATCH[1]}"
@@ -150,6 +152,7 @@ _dot_longest() {
 # _dot_built WORD...: the longest built spelling (cmd or run) the words start
 # with, in _BEST and _BEST_LEN. When a cmd record wins, _CMD_KEY is its
 # spelling and _CMD_EFFECT its effect (N16), which decide its lock (N17).
+# _CMD_SPELLED and _CMD_LEN are the longest cmd's even when a run record wins.
 _dot_built() {
   local best="" len=0 key="" effect=""
   _CMD_KEY="" _CMD_EFFECT=""
@@ -161,10 +164,20 @@ _dot_built() {
     effect="${_REC#*|}" effect="${effect%%|*}"
   fi
   _dot_longest run "$@"
+  _CMD_SPELLED="$key" _CMD_LEN="$len"
   if ((len > _BEST_LEN)); then
     _BEST="$best" _BEST_LEN="$len" _CMD_KEY="$key" _CMD_EFFECT="$effect"
   fi
   return 0
+}
+
+# _dot_check_words DOMAIN WORD...: refuse an option the command does not
+# declare (options.sh, read only when the words hold one).
+_dot_check_words() {
+  [[ " $* " == *" -"* ]] || return 0
+  # shellcheck source=options.sh
+  source "${BASH_SOURCE[0]%/*}/options.sh"
+  _dot_check_words "$@"
 }
 
 # _dot_lock_domain DOMAIN: set _DOT_LOCK_DOMAIN to DOMAIN when the command
@@ -261,7 +274,7 @@ _dot_old_name() {
   case "$_NAME_KIND" in
     deprecated | removed)
       if [[ "$_NAME_KIND" == removed ]] || _dot_version_ge "$VERSION" "$_NAME_UNTIL"; then
-        printf "dot: 'dot %s' was removed; use 'dot %s'\n" "$1" "$_NAME_TARGET" >&2
+        printf "dot: 'dot %s' was removed; use 'dot %s' [dot.cli.E0002]\n" "$1" "$_NAME_TARGET" >&2
         exit 127
       fi
       _dot_longest leg "$@" # the spelling of this exact invocation, if any
@@ -346,6 +359,14 @@ _dot_names_spelling() {
   _dot_record alias "$1" && [[ "${_REC%%|*}" == shortcut ]]
 }
 
+# _dot_ready WORD...: what a built command needs before it runs: options it
+# declares (N18), and its domain's lock (N17).
+_dot_ready() {
+  [[ "$_NAME_KIND" == dom ]] || return 0
+  _dot_check_words "$@"
+  _dot_lock_domain "$1"
+}
+
 # _dot_spelled WORD...: `dot <domain> ...` and `dot help <term>` become the
 # route that runs them today. Sets _ARGV.
 _dot_spelled() {
@@ -357,7 +378,7 @@ _dot_spelled() {
   if [[ -n "$_RUN" ]]; then
     # shellcheck disable=SC2206 # a route and its leading arguments
     _ARGV=($_RUN "${@:$((_RUN_USED + 1))}")
-    [[ "$_NAME_KIND" != dom ]] || _dot_lock_domain "$1"
+    _dot_ready "$@"
     return 0
   fi
   _dot_stop_unbuilt "$@"
@@ -379,6 +400,7 @@ _dot_help_term() {
 _dot_entry_rest() {
   [[ "$_NAME_KIND" == dom ]] && _dot_record dom "$1" || return 0
   local bare="${_REC#*|}"
+  _dot_check_words "$@"
   bare="${bare%%|*}"
   [[ "$bare" != @* ]] || _ARGV=("$bare" "${@:2}")
   return 0
@@ -394,6 +416,7 @@ _dot_names() {
     show_help
     exit 0
   fi
+  [[ "$1" != @* ]] || dot_not_a_command "" "$1" # @<domain> is the resolver's own
   _dot_old_name "$@"
   set -- "${_ARGV[@]}"
   _dot_spelled "$@"
@@ -403,7 +426,7 @@ _dot_names() {
 # nothing (ADR-020 N10, D7): it names `dot WORDS` and the help to read, on
 # stderr, and exits 127. An empty TOPIC points at the overview.
 dot_not_a_command() {
-  echo "dot: 'dot $2' is not a command; run 'dot help${1:+ $1}'" >&2
+  echo "dot: 'dot $2' is not a command; run 'dot help${1:+ $1}' [dot.cli.E0001]" >&2
   exit 127
 }
 
@@ -417,44 +440,11 @@ _dot_unknown() {
   fi
   if [[ "$_NAME_KIND" == dom ]]; then
     [[ "${3:-}" =~ ^[a-z]+$ ]] && words="$words $3"
-    echo "dot: 'dot $1 $words' is not available yet; run 'dot help $1'" >&2
+    _dot_planned "$@" || dot_not_a_command "$1" "$1 $words"
+    echo "dot: 'dot $1 $words' is not available yet; run 'dot help $1' [dot.cli.E0003]" >&2
     exit 127
   fi
   dot_not_a_command "" "${1:-}"
-}
-
-# _dot_user_command WORD ARGS...: the user commands from before plugins, for
-# a word the table does not know: ~/.config/dotfiles/commands/WORD.sh, then
-# dot-WORD beside bin/dot or on PATH. Each is user-writable, and ADR-016
-# rules out discovering what to run that way, so one runs only with
-# DOT_ALLOW_PATH_PLUGINS=1, with a deprecation warning (user plugins come
-# with P2.3's trust path). Without it, the file found is named and the
-# caller reports the word unknown. Returns when nothing runs.
-_dot_user_command() {
-  local word="$1" user cmd self
-  shift
-  [[ "$word" =~ ^[a-z0-9][a-z0-9_-]*$ ]] || return 0
-  user="${XDG_CONFIG_HOME:-$HOME/.config}/dotfiles/commands/$word.sh"
-  self="$(cd "$(dirname "$(readlink -f "$0" 2>/dev/null || echo "$0")")" && pwd)"
-  if [[ -f "$user" ]]; then
-    cmd="$user"
-  elif [[ -x "$self/dot-$word" ]]; then
-    cmd="$self/dot-$word"
-  else
-    cmd="$(command -v "dot-$word" 2>/dev/null)" || return 0
-  fi
-  if [[ "${DOT_ALLOW_PATH_PLUGINS:-0}" != 1 ]]; then
-    echo "dot: not running $cmd: user commands are off (DOT_ALLOW_PATH_PLUGINS=1 runs them, deprecated)" >&2
-    return 0
-  fi
-  echo "dot: running $cmd (DOT_ALLOW_PATH_PLUGINS=1; deprecated, user plugins replace it)" >&2
-  # A user command runs in a subshell, so its `exit` does not end dot early.
-  if [[ "$cmd" == "$user" ]]; then
-    # shellcheck disable=SC1090
-    (source "$cmd" "$@")
-    exit $?
-  fi
-  exec "$cmd" "$@"
 }
 
 # _dot_stop_unbuilt WORD...: exit before the domain's own route can take a
@@ -491,6 +481,14 @@ for _dot_fn in _dot_help_overview _dot_help_all _dot_domain_help _dot_command_he
   }"
 done
 unset _dot_fn
+
+# _dot_user_command WORD ARGS...: for a word the table does not know. The
+# stand-in is replaced the same way.
+_dot_user_command() {
+  # shellcheck source=user-commands.sh
+  source "${BASH_SOURCE[0]%/*}/user-commands.sh"
+  _dot_user_command "$@"
+}
 
 # bin/dot sources this file without arguments, so "$@" here is its own
 # command line.

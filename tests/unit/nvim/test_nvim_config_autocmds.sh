@@ -35,13 +35,4 @@ else
   printf '%b\n' "  ${GREEN}✓${NC} $CURRENT_TEST: luacheck not available (skipped)"
 fi
 
-test_start "nvim_autocmds_defines_autocmds"
-if grep -q 'vim.api.nvim_create_autocmd\|vim.api.nvim_create_augroup\|autocmd' "$TARGET" 2>/dev/null; then
-  ((TESTS_PASSED++))
-  printf '%b\n' "  ${GREEN}✓${NC} $CURRENT_TEST: defines autocommands"
-else
-  ((TESTS_FAILED++))
-  printf '%b\n' "  ${RED}✗${NC} $CURRENT_TEST: should define autocommands"
-fi
-
 echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"

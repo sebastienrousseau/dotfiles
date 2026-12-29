@@ -16,7 +16,7 @@ _fleet_drift_append_history() {
     printf '{"time":"%s","status":"clean","files":[]}\n' "$ts" >>"$_DRIFT_HISTORY_FILE" 2>/dev/null || true
   else
     local files_json
-    files_json="$(printf '%s\n' "$drift_output" | awk '{print $NF}' | jq -R . | jq -s . 2>/dev/null || echo '[]')"
+    files_json="$(printf '%s\n' "$drift_output" | awk '{print $NF}' | jq -R . | jq -sc . 2>/dev/null || echo '[]')"
     printf '{"time":"%s","status":"drifted","files":%s}\n' "$ts" "$files_json" >>"$_DRIFT_HISTORY_FILE" 2>/dev/null || true
   fi
 }
@@ -46,7 +46,10 @@ _fleet_drift_check() {
     return 1
   fi
 
-  drift_output="$(chezmoi status --exclude=always 2>/dev/null || true)"
+  if ! drift_output="$(chezmoi status --exclude=always 2>/dev/null)"; then
+    ui_err "Status" "unknown: chezmoi could not compare the files (run chezmoi diff to see why)"
+    return 1
+  fi
 
   _fleet_drift_append_history "$drift_output"
 

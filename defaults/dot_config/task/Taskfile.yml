@@ -58,7 +58,7 @@ tasks:
   dots:update:
     desc: Update dotfiles
     cmds:
-      - chezmoi update
+      - dot config update
 
   dots:diff:
     desc: Show dotfiles diff

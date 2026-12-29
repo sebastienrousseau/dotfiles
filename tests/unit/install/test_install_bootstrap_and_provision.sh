@@ -53,9 +53,9 @@ assert_equals "no" "$cloned" "nothing is cloned without chezmoi"
 
 # ── --provision ─────────────────────────────────────────────────────────
 # prov_case <name>: a case dir whose git stub clones a source with
-# install/lib/provision.sh and one provisioning script that marks
+# the provisioning library and one provisioning script that marks
 # $HOME/provisioned (one line per run).
-export PROVISION_LIB="$REPO_ROOT/install/lib/provision.sh"
+export PROVISION_SRC="$REPO_ROOT"
 prov_case() {
   PROV_CASE="$WORK/$1"
   mkdir -p "$PROV_CASE/bin" "$PROV_CASE/home"
@@ -66,13 +66,15 @@ prov_case() {
   stub "$PROV_CASE/bin" git '
 if [[ "$1" == "clone" ]]; then
   dest="${*: -1}"
-  mkdir -p "$dest/.git" "$dest/defaults" "$dest/install/provision" "$dest/install/lib"
-  cp "$PROVISION_LIB" "$dest/install/lib/" 2>/dev/null
+  mkdir -p "$dest/.git" "$dest/defaults" "$dest/install/provision" "$dest/install/lib" "$dest/lib/dot"
+  cp "$PROVISION_SRC/install/lib/provision.sh" "$dest/install/lib/"
+  cp "$PROVISION_SRC/lib/dot/provision-state.sh" "$PROVISION_SRC/lib/dot/lock.sh" "$dest/lib/dot/"
   printf "profile = \"default\"\n" >"$dest/defaults/.chezmoidata.toml"
   printf "#!/usr/bin/env bash\necho ran >>\"\$HOME/provisioned\"\n" \
     >"$dest/install/provision/run_onchange_10-mark.sh"
 fi
 [[ "$1" == "describe" ]] && exit 1
+[[ "$1" == "cat-file" ]] && printf "object x\\ntag %s\\n\\nmessage\\n" "$3"
 [[ "$1" == "rev-parse" ]] && echo v0.2.500
 exit 0'
 }
@@ -82,6 +84,18 @@ prov_case prov
 run_install "$PROV_CASE" --provision
 assert_equals "0" "$?" "install.sh --provision succeeds"
 assert_file_exists "$PROV_CASE/home/provisioned" "the provisioning script ran"
+
+# What mise installed is on PATH for the apply that follows: the dot helpers
+# are built then, with its go.
+test_start "the_apply_after_provisioning_sees_mise_s_tools"
+prov_case prov-path
+mkdir -p "$PROV_CASE/home/.local/share/mise/shims"
+stub "$PROV_CASE/home/.local/share/mise/shims" newtool 'exit 0'
+stub "$PROV_CASE/bin" chezmoi '[[ "$1" != apply ]] || echo "newtool=$(command -v newtool)" >>"$TMP_LOG"; exit 0'
+run_install "$PROV_CASE" --provision
+assert_equals "newtool=|newtool=$PROV_CASE/home/.local/share/mise/shims/newtool" \
+  "$(grep '^newtool=' "$PROV_CASE/log" | paste -sd'|' -)" "not the first apply, but the one after provisioning"
+PROV_CASE="$WORK/prov"
 
 # A second --provision skips the unchanged script; --all reruns it.
 test_start "provision_reruns_only_changed_scripts_unless_all"
@@ -109,11 +123,11 @@ assert_file_not_exists "$PROV_CASE/home/provisioned" "DOTFILES_MINIMAL=1 does no
 
 test_start "container_minimal_profile_skips_provisioning"
 prov_case prov-container
-CODESPACES=1 run_install "$PROV_CASE"
+DOTFILES_CONTAINER='' CODESPACES=1 run_install "$PROV_CASE"
 assert_equals "0" "$?" "install.sh succeeds"
 assert_false 'grep -q "install.sh\" --provision" "$PROV_CASE/out"' "a container is not offered the provisioning hint"
 prov_case prov-container2
-CODESPACES=1 run_install "$PROV_CASE" --provision
+DOTFILES_CONTAINER='' CODESPACES=1 run_install "$PROV_CASE" --provision
 assert_file_not_exists "$PROV_CASE/home/provisioned" "a container does not provision"
 
 test_summary

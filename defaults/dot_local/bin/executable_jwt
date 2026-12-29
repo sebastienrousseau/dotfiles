@@ -31,12 +31,39 @@ decode_base64url() {
 }
 
 format_json() {
+  local text
+  text=$(cat)
   if command -v jq >/dev/null 2>&1; then
-    jq '.' 2>/dev/null || cat
+    jq '.' <<<"$text" 2>/dev/null || printf '%s\n' "$text"
   elif command -v python3 >/dev/null 2>&1; then
-    python3 -m json.tool 2>/dev/null || cat
+    python3 -m json.tool <<<"$text" 2>/dev/null || printf '%s\n' "$text"
   else
-    cat
+    printf '%s\n' "$text"
+  fi
+}
+
+# claim <name>: the time it has in PAYLOAD, in whole seconds; else nothing. Only
+# digits: [[ -lt ]] would run a command substitution that a token holds.
+claim() {
+  jq -r ".$1 | numbers | floor" <<<"$PAYLOAD" 2>/dev/null | grep -E '^[0-9]+$' || true
+}
+
+format_date() {
+  date -d "@$1" 2>/dev/null || date -r "$1" 2>/dev/null
+}
+
+# show_dates: whether the token has expired, and when it was issued.
+show_dates() {
+  local exp iat
+  exp=$(claim exp)
+  iat=$(claim iat)
+  if [[ -n "$exp" ]] && [[ $exp -lt $(date +%s) ]]; then
+    echo "Token EXPIRED at: $(format_date "$exp")"
+  elif [[ -n "$exp" ]]; then
+    echo "Token expires at: $(format_date "$exp")"
+  fi
+  if [[ -n "$iat" ]]; then
+    echo "  Issued at: $(format_date "$iat")"
   fi
 }
 
@@ -44,7 +71,7 @@ format_json() {
 if [[ $# -gt 0 ]]; then
   TOKEN="$1"
 else
-  read -r TOKEN
+  read -r TOKEN || true # no newline at the end
 fi
 
 # Remove 'Bearer ' prefix if present
@@ -68,26 +95,7 @@ PAYLOAD=$(decode_base64url "${PARTS[1]}")
 echo "$PAYLOAD" | format_json
 echo ""
 
-# Check expiration
-if command -v jq >/dev/null 2>&1; then
-  EXP=$(echo "$PAYLOAD" | jq -r '.exp // empty' 2>/dev/null)
-  IAT=$(echo "$PAYLOAD" | jq -r '.iat // empty' 2>/dev/null)
-
-  if [[ -n "$EXP" ]]; then
-    NOW=$(date +%s)
-    EXP_DATE=$(date -d "@$EXP" 2>/dev/null || date -r "$EXP" 2>/dev/null)
-    if [[ $EXP -lt $NOW ]]; then
-      echo "Token EXPIRED at: $EXP_DATE"
-    else
-      echo "Token expires at: $EXP_DATE"
-    fi
-  fi
-
-  if [[ -n "$IAT" ]]; then
-    IAT_DATE=$(date -d "@$IAT" 2>/dev/null || date -r "$IAT" 2>/dev/null)
-    echo "  Issued at: $IAT_DATE"
-  fi
-fi
+if command -v jq >/dev/null 2>&1; then show_dates; fi
 
 echo ""
 echo "=== Signature ==="

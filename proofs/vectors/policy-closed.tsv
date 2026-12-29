@@ -1,0 +1,72 @@
+missing		claude	read	allow
+missing		claude	shell	allow
+missing		claude	garbage	allow
+missing		codex	read	allow
+missing		codex	shell	allow
+missing		codex	garbage	allow
+missing	ask	claude	read	allow
+missing	ask	claude	shell	allow
+missing	ask	claude	garbage	allow
+missing	ask	codex	read	allow
+missing	ask	codex	shell	allow
+missing	ask	codex	garbage	allow
+missing	free	claude	read	allow
+missing	free	claude	shell	allow
+missing	free	claude	garbage	allow
+missing	free	codex	read	allow
+missing	free	codex	shell	allow
+missing	free	codex	garbage	allow
+missing	none	claude	read	allow
+missing	none	claude	shell	allow
+missing	none	claude	garbage	allow
+missing	none	codex	read	allow
+missing	none	codex	shell	allow
+missing	none	codex	garbage	allow
+broken		claude	read	deny
+broken		claude	shell	deny
+broken		claude	garbage	deny
+broken		codex	read	deny
+broken		codex	shell	deny
+broken		codex	garbage	deny
+broken	ask	claude	read	deny
+broken	ask	claude	shell	deny
+broken	ask	claude	garbage	deny
+broken	ask	codex	read	deny
+broken	ask	codex	shell	deny
+broken	ask	codex	garbage	deny
+broken	free	claude	read	deny
+broken	free	claude	shell	deny
+broken	free	claude	garbage	deny
+broken	free	codex	read	deny
+broken	free	codex	shell	deny
+broken	free	codex	garbage	deny
+broken	none	claude	read	deny
+broken	none	claude	shell	deny
+broken	none	claude	garbage	deny
+broken	none	codex	read	deny
+broken	none	codex	shell	deny
+broken	none	codex	garbage	deny
+valid		claude	read	allow
+valid		claude	shell	deny
+valid		claude	garbage	deny
+valid		codex	read	deny
+valid		codex	shell	deny
+valid		codex	garbage	deny
+valid	ask	claude	read	allow
+valid	ask	claude	shell	deny
+valid	ask	claude	garbage	deny
+valid	ask	codex	read	deny
+valid	ask	codex	shell	deny
+valid	ask	codex	garbage	deny
+valid	free	claude	read	allow
+valid	free	claude	shell	allow
+valid	free	claude	garbage	deny
+valid	free	codex	read	allow
+valid	free	codex	shell	deny
+valid	free	codex	garbage	deny
+valid	none	claude	read	deny
+valid	none	claude	shell	deny
+valid	none	claude	garbage	deny
+valid	none	codex	read	deny
+valid	none	codex	shell	deny
+valid	none	codex	garbage	deny

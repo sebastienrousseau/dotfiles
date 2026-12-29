@@ -32,7 +32,4 @@ _sg_out="$(cd "$_sg_tmp" && bash "$HOOK_FILE" 2>&1 || true)"
 rm -rf "$_sg_tmp"
 assert_contains "Secret governance" "$_sg_out" "pre-commit hook invokes secret governance"
 
-# Slice 3 (#883): exercise the script under sandbox for line coverage
-cov_exercise_script "$PROVIDER_FILE"
-
 echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"

@@ -1,0 +1,33 @@
+#!/usr/bin/env bash
+
+# run_onchange_05-runtimes.sh.tmpl
+{{- if or (eq .chezmoi.os "linux") (eq .chezmoi.os "darwin") }}
+# mise, and its go and uv, before the system's packages: with them the AI,
+# Python and Go steps need nothing that Homebrew, or apt on most machines,
+# installs, so all of them run beside it (install/lib/provision.sh). With them
+# the shell's own tools, a few small ready-made downloads: whatever is still
+# missing when the setup stops waiting, the prompt and the history work.
+
+set -euo pipefail
+
+log_info() { printf '\n[INFO] %s\n' "$*"; }
+log_error() { printf '\n[ERROR] %s\n' "$*" >&2; }
+
+if ! command -v mise >/dev/null 2>&1; then
+  log_info "Installing mise..."
+  # shellcheck source=../../lib/dot/preflight.sh disable=SC1091
+  source "${DOTFILES_SOURCE_DIR:?install.sh must export DOTFILES_SOURCE_DIR}/lib/dot/preflight.sh"
+  dot_install_mise release || {
+    log_error "mise was not installed. Retry with: dot system update"
+    exit 1
+  }
+fi
+
+log_info "Installing go, uv and the shell's tools (mise)..."
+# From $HOME, so the global versions apply rather than a project's.
+cd "$HOME"
+# One of the shell's tools that cannot be had now is no reason to go without
+# go and uv; `mise install` in run_onchange_15 tries it again.
+mise install go uv starship zoxide atuin aqua:junegunn/fzf bat ripgrep ||
+  mise install go uv
+{{- end }}

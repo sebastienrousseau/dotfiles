@@ -1,73 +1,126 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: Apache-2.0 OR MIT
 # Copyright (c) 2015-2026 Sebastien Rousseau
-# Regression test for #1526: verify .github/workflows/perf-baseline.yml only
-# restores canonical schedule/workflow_dispatch baselines and never records,
-# uploads, or opens regression issues on pull_request or push events.
+# shellcheck disable=SC1091,SC2016
+# perf-baseline.yml takes its baseline from weekly and hand-started runs only,
+# and only those record one or open an issue (#1526). Its steps are run here
+# with stand-ins for gh, git and the comparison.
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-REPO_ROOT="$(cd "$SCRIPT_DIR/../../.." && pwd)"
+REPO_ROOT="${REPO_ROOT:-$(cd "$SCRIPT_DIR/../../.." && pwd)}"
 source "$REPO_ROOT/tests/framework/assertions.sh"
+source "$REPO_ROOT/tests/framework/config_query.sh"
 
-WORK="$(mktemp -d "${TMPDIR:-/tmp}/perf-wf.XXXXXX")"
-trap 'rm -rf "$WORK"' EXIT
-
+WORK="$(cd "$(mktemp -d "${TMPDIR:-/tmp}/perf-wf.XXXXXX")" && pwd)"
+trap 'rm -rf "${WORK:?}"' EXIT
+STEP_DIR="$WORK/step"
 WORKFLOW="$REPO_ROOT/.github/workflows/perf-baseline.yml"
-RUN_FILTER="$(sed -n "s/^[[:space:]]*run_filter='\(.*\)'$/\1/p" "$WORKFLOW")"
-
-test_start "restore_filter_ignores_pr_and_push_runs"
-assert_not_equals "" "$RUN_FILTER" "extracts run_filter from perf-baseline.yml"
-cat >"$WORK/runs.json" <<'JSON'
-[
-  {"databaseId": 1001, "event": "pull_request"},
-  {"databaseId": 1002, "event": "push"},
-  {"databaseId": 1003, "event": "schedule"},
-  {"databaseId": 1004, "event": "workflow_dispatch"}
-]
+export CALLS="$WORK/calls"
+mkdir -p "$STEP_DIR" "$WORK/stubs" "$WORK/home" "$WORK/run/tools/ci"
+cat >"$WORK/stubs/gh" <<'SH'
+#!/bin/sh
+# Run 1003 has no artifact any more.
+case "$2" in
+  list) cat <<'JSON'
+[{"databaseId": 1001, "event": "pull_request", "headSha": "a1"},
+ {"databaseId": 1002, "event": "push", "headSha": "a2"},
+ {"databaseId": 1003, "event": "schedule", "headSha": "a3"},
+ {"databaseId": 1004, "event": "workflow_dispatch", "headSha": "a4"},
+ {"databaseId": 1005, "event": "schedule", "headSha": "a5"}]
 JSON
-selected="$(jq -r "$RUN_FILTER" "$WORK/runs.json" | paste -sd, -)"
-assert_equals "1003,1004" "$selected" "selects only schedule and workflow_dispatch baseline runs"
+    ;;
+  download)
+    echo "$3" >>"$CALLS"
+    [ "$3" != 1003 ] || exit 1
+    echo '{}' >"$HOME/.cache/dotfiles/perf-baseline.json"
+    ;;
+esac
+SH
+printf '#!/bin/sh\necho "git $*" >>"$CALLS"\n' >"$WORK/stubs/git"
+chmod +x "$WORK/stubs/gh" "$WORK/stubs/git"
+cat >"$WORK/run/tools/ci/perf-ab-shells.sh" <<'SH'
+shift 2
+echo '{"regression_count": 2}' >"$1"
+shift
+echo "ab $* ${MAX_RATIO:-default}" >>"$CALLS"
+exit "$AB_RC"
+SH
+cd "$WORK/run"
+PATH="$WORK/stubs:$PATH"
 
-test_start "mutation_steps_never_fire_on_pull_request_or_push"
-python3 - "$WORKFLOW" <<'PY'
-import pathlib, re, sys
+# step NAME [VAR=value...]: run it, then print its result and its outputs.
+step() {
+  : >"$CALLS"
+  : >"$STEP_DIR/output"
+  workflow_step "$WORKFLOW" baseline "$@"
+}
 
-text = pathlib.Path(sys.argv[1]).read_text(encoding="utf-8")
-steps = {}
-cur_name = None
-for line in text.splitlines():
-    m_name = re.match(r"^\s*-\s+name:\s+(.+)$", line)
-    if m_name:
-        cur_name = m_name.group(1).strip()
-        continue
-    m_if = re.match(r"^\s*if:\s+(.+)$", line)
-    if m_if and cur_name and cur_name not in steps:
-        steps[cur_name] = m_if.group(1).strip()
+test_start "baseline_comes_from_a_weekly_or_hand_started_run"
+step "Restore previous baseline" HOME="$WORK/home" GH_TOKEN=none
+assert_equals "0" "$RC" "it runs: $OUT"
+assert_equals "1003 1004" "$(xargs <"$CALLS")" "newest first, until one still has its file; never a pull request's or a push's"
+assert_equals "base_sha=a4 has_baseline=true" "$(xargs <"$STEP_DIR/output")" "and its commit is what this run is compared with"
 
-def eval_if(expr: str, event: str, reg_count: str = "2") -> bool:
-    py = (
-        expr.replace("github.event_name", repr(event))
-        .replace("steps.ab.outputs.regression_count", repr(reg_count))
-        .replace("&&", " and ")
-        .replace("||", " or ")
-    )
-    return bool(eval(py, {"__builtins__": {}}, {}))
+test_start "pull_request_is_compared_with_main_and_fails"
+export AB_RC=1
+step "Same-runner interleaved A/B" WEEKLY=false BASE_SHA=
+assert_equals "1" "$RC" "a slower startup stops it"
+assert_contains "git fetch --no-tags --depth=1 origin main" "$(cat "$CALLS")" "with main as the base"
+assert_contains "ab zsh bash fish pwsh default" "$(cat "$CALLS")" "in every shell"
 
-for step_name in ("Open regression issue", "Record new baseline", "Upload new baseline artifact"):
-    assert step_name in steps, f"missing if: on {step_name}"
-    expr = steps[step_name]
-    assert not eval_if(expr, "pull_request"), f"{step_name} fired on pull_request: {expr}"
-    assert not eval_if(expr, "push"), f"{step_name} fired on push: {expr}"
-    assert eval_if(expr, "schedule"), f"{step_name} did not fire on schedule: {expr}"
-    assert eval_if(expr, "workflow_dispatch"), f"{step_name} did not fire on workflow_dispatch: {expr}"
-PY
-assert_equals 0 $? "issue creation and baseline upload fire only on schedule and workflow_dispatch"
+test_start "weekly_run_is_compared_with_the_last_and_reports"
+step "Same-runner interleaved A/B" WEEKLY=true BASE_SHA=a4
+assert_equals "0" "$RC" "a slower startup does not stop it"
+assert_contains "regression_count=2" "$(cat "$STEP_DIR/output")" "but is counted, for the issue"
+assert_contains "origin a4" "$(cat "$CALLS")" "with the last recorded commit as the base"
+assert_contains "ab zsh bash fish" "$(cat "$CALLS")" "in every shell"
+AB_RC=2
+step "Same-runner interleaved A/B" WEEKLY=true BASE_SHA=a4
+assert_equals "2" "$RC" "a comparison that could not be made does stop it"
+step "Same-runner interleaved A/B" WEEKLY=true BASE_SHA=
+assert_equals "0|regression_count=0|" "$RC|$(cat "$STEP_DIR/output")|$(cat "$CALLS")" "a first run has nothing to compare"
 
-test_start "regressions_come_from_the_same_runner_ab"
-workflow_text="$(cat "$WORKFLOW")"
-assert_contains "tools/ci/perf-ab-shells.sh" "$workflow_text" "A/B step runs the isolated comparison"
-assert_contains "perf.sh --json --no-baseline-check" "$workflow_text" "raw timings are not compared across runners"
-assert_not_contains "steps.measure.outputs" "$workflow_text" "no step gates on cross-runner timings"
+test_start "only_weekly_and_hand_started_runs_record_or_report"
+for name in "Open regression issue" "Record new baseline" "Upload new baseline artifact"; do
+  assert_equals "schedule workflow_dispatch" "$(config_query "$WORKFLOW" '" ".join(e for e in ("pull_request", "push", "schedule", "workflow_dispatch") if eval(
+      next(s["if"] for s in steps("baseline") if s.get("name") == args[0])
+      .replace("github.event_name", repr(e)).replace("steps.ab.outputs.regression_count", "\"2\"")
+      .replace("&&", "and").replace("||", "or")))' "$name")" "$name"
+done
+
+# Two runners differ more than two commits do.
+test_start "no_step_depends_on_timings_from_another_runner"
+assert_equals "false" "$(config_query "$WORKFLOW" '"steps.measure.outputs" in json.dumps(d["jobs"])')"
+
+# The A/B step itself, run with a stand-in for git and for the comparison.
+awk '/- name: Same-runner interleaved A\/B/ { step = 1 }
+  step && /^        run: \|/ { body = 1; next }
+  body && !/^          / && NF { exit }
+  body { print substr($0, 11) }' "$WORKFLOW" >"$WORK/step.sh"
+mkdir -p "$WORK/stubs" "$WORK/tree/tools/ci"
+printf '#!/bin/sh\nexit 0\n' >"$WORK/stubs/git"
+cp "$WORK/stubs/git" "$WORK/stubs/pwsh"
+chmod +x "${WORK:?}/stubs/git" "${WORK:?}/stubs/pwsh"
+# shellcheck disable=SC2016
+printf '%s\n' 'shift 3; echo "$* ${MAX_RATIO:-default}" >"$RUNNER_TEMP/shells"; exit "$AB_RC"' \
+  >"$WORK/tree/tools/ci/perf-ab-shells.sh"
+
+# ab_step <weekly> <status of the comparison>: runs the step; sets rc.
+ab_step() {
+  rc=0
+  (cd "$WORK/tree" && PATH="$WORK/stubs:$PATH" RUNNER_TEMP="$WORK" GITHUB_WORKSPACE="$WORK/tree" \
+    GITHUB_OUTPUT="$WORK/output" WEEKLY="$1" BASE_SHA=abc AB_RC="$2" bash "$WORK/step.sh" >/dev/null 2>&1) || rc=$?
+}
+
+test_start "a_pull_request_compares_every_shell"
+ab_step false 1
+assert_equals "zsh bash fish pwsh default" "$(cat "$WORK/shells")" "all four shells"
+assert_equals 1 "$rc" "and a slower one fails it"
+
+test_start "a_weekly_run_compares_them_by_a_lower_limit"
+ab_step true 2
+assert_equals "zsh bash fish pwsh 1.10" "$(cat "$WORK/shells")" "all four shells"
+assert_equals 2 "$rc" "no measurement fails it"
 
 print_summary

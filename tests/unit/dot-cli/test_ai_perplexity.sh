@@ -17,8 +17,8 @@ CALLS="$WORK/calls"
 mkdir -p "$BIN" "$WORK/home"
 : >"$CALLS"
 
-URL="$(grep -oE 'https://releases\.perplexity\.ai/[^"]+' \
-  "$REPO_ROOT/plugins/ai/libexec/ai/ai-install.sh")"
+# The one the manifest pins; the installer must fetch it.
+URL="$(awk '$2 ~ "^https://releases.perplexity.ai/" { print $2 }' "$REPO_ROOT/security/remote-installers.sha256")"
 
 # The fixture installer records its environment, then exits INSTALLER_RC.
 cat >"$WORK/installer.sh" <<SH
@@ -56,8 +56,7 @@ install() {
 sum="$({ sha256sum "$WORK/installer.sh" 2>/dev/null || shasum -a 256 "$WORK/installer.sh"; } | awk '{print $1}')"
 
 test_start "perplexity_installer_is_pinned_to_one_release"
-assert_equals "1" "$(grep -cF "  $URL" "$REPO_ROOT/security/remote-installers.sha256")" \
-  "the installer's URL has a checksum in the manifest"
+assert_equals "1" "$(grep -c . <<<"$URL")" "the manifest has a checksum for one URL"
 assert_contains "-install-build-" "$URL" "the URL names one build, not the installer that changes"
 
 test_start "perplexity_installs_from_the_pinned_installer"

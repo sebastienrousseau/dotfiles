@@ -25,24 +25,6 @@ assert_file_exists "$GOVERNANCE_SCRIPT" "alias governance script should exist"
 test_start "alias_manifest_script_exists"
 assert_file_exists "$MANIFEST_SCRIPT" "alias manifest script should exist"
 
-test_start "alias_governance_syntax"
-if bash -n "$GOVERNANCE_SCRIPT" 2>/dev/null; then
-  ((TESTS_PASSED++)) || true
-  printf '%b\n' "  ${GREEN}✓${NC} $CURRENT_TEST: valid syntax"
-else
-  ((TESTS_FAILED++)) || true
-  printf '%b\n' "  ${RED}✗${NC} $CURRENT_TEST: syntax errors"
-fi
-
-test_start "alias_manifest_syntax"
-if bash -n "$MANIFEST_SCRIPT" 2>/dev/null; then
-  ((TESTS_PASSED++)) || true
-  printf '%b\n' "  ${GREEN}✓${NC} $CURRENT_TEST: valid syntax"
-else
-  ((TESTS_FAILED++)) || true
-  printf '%b\n' "  ${RED}✗${NC} $CURRENT_TEST: syntax errors"
-fi
-
 # `cd` is only replaced on opt-in; otherwise the helper is `cdh`.
 # cd_probe [env...]: the alias names cd-init.aliases.sh defines.
 cd_probe() {
@@ -56,8 +38,5 @@ assert_equals "cdh |cd " "$(cd_probe)|$(cd_probe DOTFILES_ENABLE_CD_ALIAS=1)" "c
 
 # Policy tiers and deprecation enforcement are exercised end to end in
 # test_alias_manifest_governance_fixtures.sh.
-
-# Slice 3 (#883): exercise the script under sandbox for line coverage
-cov_exercise_script "$GOVERNANCE_SCRIPT"
 
 echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"

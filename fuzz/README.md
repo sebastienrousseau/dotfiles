@@ -25,8 +25,8 @@ bash fuzz/install/fuzz_install.sh
 
 1. Create `fuzz/<name>_test.go` with `func Fuzz<Cap>(f *testing.F)` and
    seed it with `f.Add(...)`.
-2. Append a `compile_native_go_fuzzer` call to **both**
-   `fuzz/oss-fuzz/build.sh` and `.clusterfuzzlite/build.sh`.
+2. Append a `compile_native_go_fuzzer` call to `fuzz/oss-fuzz/build.sh`
+   **and** a `build_fuzzer` line to `.clusterfuzzlite/build.sh`.
 3. Add the harness name to the matrix in `.github/workflows/fuzz.yml`, and
    run `bash tools/ci/check-fuzz-harness-self-contained.sh` (the file must
    not use symbols from its sibling test files).

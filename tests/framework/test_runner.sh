@@ -430,8 +430,16 @@ Environment Variables:
   RUN_INTEGRATION=1   Enable integration tests
   VERBOSE=1           Enable verbose output
   TEST_JOBS=N         Default parallelism (overridden by --jobs)
+  TEST_FILES_FROM=F   Run only the files that F lists, one path a line
   TEST_FILE_TIMEOUT=S Kill a test file after S seconds (default 900, 0 = off)
 EOF
+}
+
+# selected: of the NUL-ended paths on stdin, those TEST_FILES_FROM lists; all
+# of them without one.
+selected() {
+  [[ -n "${TEST_FILES_FROM:-}" ]] || exec cat
+  tr '\0' '\n' | sed "s|^${REPO_ROOT}/||" | grep -Fxf "$TEST_FILES_FROM" | tr '\n' '\0'
 }
 
 main() {
@@ -520,7 +528,7 @@ main() {
     local unit_files=()
     while IFS= read -r -d '' f; do
       unit_files+=("$f")
-    done < <(find "$TESTS_DIR"/unit -name "test_${test_pattern}.sh" -type f -print0 | sort -z)
+    done < <(find "$TESTS_DIR"/unit -name "test_${test_pattern}.sh" -type f -print0 | sort -z | selected)
 
     if [[ ${#unit_files[@]} -eq 0 ]]; then
       echo "No unit tests found matching pattern: $test_pattern"
@@ -542,7 +550,7 @@ main() {
     local regression_files=()
     while IFS= read -r -d '' f; do
       regression_files+=("$f")
-    done < <(find "$TESTS_DIR"/regression -name "test_*.sh" -type f -print0 | sort -z)
+    done < <(find "$TESTS_DIR"/regression -name "test_*.sh" -type f -print0 | sort -z | selected)
     if [[ ${#regression_files[@]} -gt 0 ]]; then
       run_test_list "REGRESSION TESTS (${#regression_files[@]} files)" "${regression_files[@]}"
     fi

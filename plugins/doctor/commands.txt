@@ -10,22 +10,22 @@ obj|doctor perf|show||startup performance
 obj|doctor drift|show||drift from the source
 obj|doctor conflict|list||conflicting files
 obj|doctor metric|list||recorded metrics
-obj|doctor report|show||the weekly posture report
+obj|doctor report|show||what the last week's checks recorded
 cmd|doctor status|@doctor status|read|Health summary
 cmd|doctor check|@doctor check|read|Run every health check
 cmd|doctor fix|@doctor fix|write|Repair what check found
 cmd|doctor backup|@doctor backup|write|Back up the setup
 cmd|doctor restore|@doctor restore|write|Restore from a backup
-cmd|doctor rollback|@doctor rollback|write|Return to a previous generation
+cmd|doctor rollback|@doctor rollback|write|Put back the files the last apply changed
 cmd|doctor score show|@doctor score show|read|The setup score
-cmd|doctor snapshot list||read|Snapshots
+cmd|doctor snapshot list|@doctor snapshot list|read|The snapshots taken so far
 cmd|doctor snapshot new|@doctor snapshot new|write|Take a snapshot
 cmd|doctor perf show|@doctor perf show|read|Startup timings
 cmd|doctor perf measure|@doctor perf measure|read|Benchmark startup
 cmd|doctor drift show|@doctor drift show|read|Drift from the source
 cmd|doctor conflict list|@doctor conflict list|read|Conflicting files
 cmd|doctor metric list|@doctor metric list|read|Recorded metrics
-cmd|doctor report show||read|Weekly posture report
+cmd|doctor report show|@doctor report show|read|What the checks recorded in the last seven days
 run|doctor perf --profile|@doctor perf --profile||
 run|doctor perf --ready|@doctor perf --ready||
 run|doctor perf --ready --pty|@doctor perf --ready --pty||
@@ -36,17 +36,44 @@ flag|doctor check|heal|H||Repair common issues
 flag|doctor check|score|s||Show the score
 flag|doctor check|json|j||Print a JSON summary
 flag|doctor check|ai|A||Include AI diagnostics
+flag|doctor check|audit|a||Run the health checks in full
+flag|doctor check|smoke|m||Run the smoke test
+flag|doctor check|drift|d||Show drift from the source
+flag|doctor check|benchmark|b||Measure the startup time
+flag|doctor check|dry-run|n||With --heal: say what would be repaired
+flag|doctor check|force|f||With --heal: repair without asking
+flag|doctor fix|dry-run|n||Say what would be repaired and repair nothing
+flag|doctor fix|force|f||Repair without asking
 flag|doctor restore|list|l||List available backups
 flag|doctor restore|latest|L||Restore the latest backup
 flag|doctor restore|git|g|ref|Restore from a git ref
 flag|doctor restore|diff|d|ref|Show a diff for a git ref
 flag|doctor restore|dry-run|n||Preview the restore
+flag|doctor rollback|force|f||Do not ask first
+flag|doctor rollback|dry-run|n||Show what would change, and change nothing
+flag|doctor rollback|verbose|v||Show each path
+arg|doctor rollback|status backup restore rollback-to git-reset state-layout clean||
+flag|doctor score show|json|j||Print the score as JSON
+flag|doctor snapshot list|json|||Print the result as JSON with a versioned schema
 flag|doctor snapshot new|baseline|b||Capture the baseline snapshot
 flag|doctor snapshot new|force|f||Overwrite an existing snapshot
 flag|doctor perf show|json|j||Print JSON
 flag|doctor perf show|profile|p||Include profile output
 flag|doctor perf show|runs|r|count|Number of runs
 flag|doctor perf show|target|t|ms|Timing target in milliseconds
+flag|doctor perf show|shell|s|name|The shell to measure
+flag|doctor perf show|by-tool|||Show what each tool costs
+flag|doctor perf show|baseline|||Record these times as the baseline
+flag|doctor perf show|no-baseline-check|||Do not compare with a baseline
+flag|doctor perf show|reset|||Forget the recorded measurements
+flag|doctor perf measure|detailed|d||Measure each step
+flag|doctor perf measure|profile|p||Profile the shell's start
+flag|doctor perf measure|compare|c||Compare the shells
+flag|doctor perf measure|waterfall|w||Show the steps over time
+flag|doctor drift show|json|j||Print the drift as JSON
+flag|doctor drift show|diff|d||Show the changed lines too
+flag|doctor report show|json|||Print the result as JSON with a versioned schema
+opt|doctor|check||
 alias|health|removed|doctor|0.2.538
 alias|health-check|removed|doctor|0.2.538
 alias|scorecard|removed|doctor score|0.2.538

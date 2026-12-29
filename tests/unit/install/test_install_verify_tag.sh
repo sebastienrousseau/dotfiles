@@ -41,6 +41,7 @@ printf 'git %s\n' "\$*" >>"\$TMP_LOG"
 case " \$* " in
   *" clone "*) mkdir -p "\${*: -1}/.git"; exit 0 ;;
   *" verify-tag "*) exit $2 ;;
+  *" cat-file tag "*) printf 'object x\ntag %s\n\nmessage\n' "\${*: -1}"; exit 0 ;;
   *" rev-parse HEAD "*) echo $3; exit 0 ;;
   *" rev-parse "*) echo aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa; exit 0 ;;
   *" config --global "*) exit 1 ;;
@@ -105,7 +106,7 @@ secretive="$(awk '/-secretive$/ {print $2, $3}' "$REPO_ROOT/defaults/dot_config/
 assert_not_empty "$secretive" "allowed_signers lists Secretive keys"
 while read -r type key; do
   [[ -n "$key" ]] || continue
-  if grep -qF -- "$type $key" <<<"$embedded"; then
+  if [[ "$embedded" == *"$type $key"* ]]; then
     assert_true true "release signer: ${key:0:40}"
   else
     assert_true false "Secretive key ${key:0:40}... is not an embedded release signer"
@@ -151,6 +152,18 @@ test_start "real_git_rejects_head_off_the_tag"
 g commit -q --allow-empty -m two
 verify v1.0.0
 assert_not_equals "0" "$?" "good tag, but HEAD is another commit"
+
+test_start "real_git_rejects_an_old_tag_under_a_new_name"
+g update-ref refs/tags/v2.0.0 "$(g rev-parse v1.0.0)"
+g checkout -q v1.0.0
+verify v2.0.0
+assert_not_equals "0" "$?" "a good signature, on v1.0.0"
+
+test_start "real_git_rejects_a_checkout_without_a_head"
+g symbolic-ref HEAD refs/heads/not-there
+verify v1.0.0
+assert_not_equals "0" "$?" "a good tag, but nothing says what is checked out"
+g checkout -q v1.0.0
 
 test_start "real_git_default_signers_reject_a_foreign_key"
 (source "$REPO_ROOT/install.sh" >/dev/null 2>&1 && g checkout -q v1.0.0 && verify_release_tag "$R/repo" v1.0.0)

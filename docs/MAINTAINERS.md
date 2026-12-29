@@ -35,7 +35,7 @@ installs continue to work indefinitely without upstream activity.
 
 | Release author | Cadence | Signing |
 |---|---|---|
-| Primary maintainer | ~weekly | Signed annotated git tag + Cosign-signed SBOM + SLSA L3 provenance |
+| Primary maintainer | ~weekly | Signed annotated git tag + Cosign-signed SBOM + SLSA build provenance |
 
 See `docs/operations/HARD_AUDIT_2026.md` Part 7 for the
 disclosure-key generation + WKD publication record.

@@ -25,15 +25,6 @@ RUN_INTEGRATION=1 ./tests/framework/test_runner.sh
 
 # Run unit tests in parallel (parsed per-file output, deterministic order)
 ./tests/framework/test_runner.sh --jobs auto
-
-# Strict mode: promote silent `command not found` / `unbound variable`
-# inside cov_exercise_functions_file to test failures. Default is
-# tolerant (the helper sources dot command files in a clean shell where
-# their lib/dot/ helpers are intentionally unresolved). Use STRICT=1
-# locally before pushing to catch the class of bug that escaped
-# review pre-v0.2.503 (e.g. agent.sh: _agent_repo_root falling
-# through to a missing require_source_dir).
-DOT_STRICT=1 ./tests/framework/test_runner.sh
 ```
 
 The runner's FINAL SUMMARY lists which test files failed (not just
@@ -126,6 +117,12 @@ Test complete workflows like the installation script and end-to-end apply behavi
 
 Measure resource efficiency with shell startup benchmarks and load tests.
 
+### Proof replays (`tests/unit/proofs/`)
+
+Run the real functions on the inputs in `proofs/vectors/` and compare the
+answers with those of the Lean models. They need no Lean; see
+[`proofs/README.md`](https://github.com/sebastienrousseau/dotfiles/blob/main/proofs/README.md).
+
 ## Coverage goals
 
 | Category | Target |
@@ -166,7 +163,7 @@ the file, and counts a mutant as *killed* only if one of them fails.
 
 ```bash
 # What CI runs on a pull request: only the lines the PR changed
-python3 tools/ci/mutation-test.py --base origin/main --min-score 80
+python3 tools/ci/mutation-test.py --base origin/main --min-score 90
 
 # Every eligible line of one file
 python3 tools/ci/mutation-test.py --full scripts/ops/rollback.sh
@@ -197,10 +194,20 @@ checks the engine itself fails a weak suite.
 `assert_file_contains "$SCRIPT" "main()"` proves the text is there, not
 that the behaviour holds: it passes with a guard inverted and fails when a
 line is reworded. `tools/ci/check-source-grep-tests.py` finds assertions
-whose operand is a repository source file (a text tool or a file-content
-assertion on a path under `scripts/`, `lib/`, `bin/`, `defaults/`,
-`install.sh` and so on, directly, through a variable, or inside an
-assignment's command substitution such as `first=$(head -n 1 "$SCRIPT")`).
+whose operand is a repository source file: a text tool or a file-content
+assertion on it, directly, through a variable or a loop, or inside a
+command substitution such as `first=$(head -n 1 "$SCRIPT")`. Every tracked
+file is source, except the tests and the documents for people, so a new
+folder counts from its first day.
+
+A workflow, a TOML table or another settings file is data. Parse it with
+`tests/framework/config_query.sh` and assert on the structure, or run the
+step itself:
+
+```bash
+config_query "$REPO_ROOT/defaults/.chezmoidata.toml" 'd["dotfiles_version"]'
+STEP_DIR="$WORK" workflow_step .github/workflows/sbom-diff.yml generate-sbom "Generate SBOM diff"
+```
 
 ```bash
 python3 tools/ci/check-source-grep-tests.py            # what CI runs
@@ -208,12 +215,16 @@ python3 tools/ci/check-source-grep-tests.py --report   # counts only
 python3 tools/ci/check-source-grep-tests.py --write-baseline
 ```
 
-The suite carries hundreds of these from before the mutation gate, so the
-lint is a ratchet. `tools/ci/source-grep-baseline.txt` records the ceiling
-per file; a new file or a file above its ceiling fails CI. When you
-rewrite a case to run the code, rerun `--write-baseline` so the ceiling
-drops. A test whose purpose is the source text (a lint, a naming rule, a
+`tools/ci/source-grep-baseline.txt` can hold a ceiling per file. It is
+empty and stays empty: any finding fails CI. A test whose purpose is the source text (a lint, a naming rule, a
 header check) declares `# test-kind: structural` and is skipped.
+
+A test that runs the code but throws away what it did is no better:
+`bash "$SCRIPT" >/dev/null || true` followed by `assert_file_exists
+"$SCRIPT"` passes with the script broken. `tools/ci/check-hollow-tests.py`
+fails for a test whose only assertions are that files exist or that `true`
+is true. It has no exception list: assert the output, the exit status or
+what was written, or delete the test if another proves the same.
 
 
 Tests run automatically on every push to main, every pull request, and weekly scheduled runs (Monday 6 AM UTC).

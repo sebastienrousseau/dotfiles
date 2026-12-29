@@ -31,45 +31,8 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck source=../../../lib/dot/sdk.sh
 source "${DOT_SDK:-$SCRIPT_DIR/../../../lib/dot}/sdk.sh"
 
-dot_env_emit() {
-  local format="json"
-  local output=""
-  local pretty=1
-
-  while (($#)); do
-    case "$1" in
-      --format)
-        format="${2:-}"
-        shift 2 || {
-          ui_err "--format needs a value"
-          return 1
-        }
-        ;;
-      --format=*)
-        format="${1#*=}"
-        shift
-        ;;
-      --output | -o)
-        output="${2:-}"
-        shift 2 || {
-          ui_err "--output needs a value"
-          return 1
-        }
-        ;;
-      --output=*)
-        output="${1#*=}"
-        shift
-        ;;
-      --pretty)
-        pretty=1
-        shift
-        ;;
-      --compact)
-        pretty=0
-        shift
-        ;;
-      -h | --help)
-        cat <<-EOF
+_env_emit_usage() {
+  cat <<-EOF
 	Usage: dot tool export [--format <fmt>] [--output <path>] [--pretty|--compact]
 
 	  Render the workstation-environment manifest (v1 schema).
@@ -87,6 +50,32 @@ dot_env_emit() {
 	  dot tool export --output env.json   # write atomically
 	  dot tool export --format ndjson | grep '^{"name":"node"'
 	EOF
+}
+
+# _env_emit_parse <args>: read the arguments into dot_env_emit's locals
+# (bash's dynamic scope): format, output, pretty, and help once the usage was
+# printed.
+_env_emit_parse() {
+  while (($#)); do
+    case "$1" in
+      --format=* | --output=*)
+        set -- "${1%%=*}" "${1#*=}" "${@:2}"
+        ;;
+      --format | --output | -o)
+        (($# > 1)) || {
+          ui_err "${1/#-o/--output} needs a value"
+          return 1
+        }
+        if [[ "$1" == "--format" ]]; then format="$2"; else output="$2"; fi
+        shift 2
+        ;;
+      --pretty | --compact)
+        [[ "$1" == "--pretty" ]] && pretty=1 || pretty=0
+        shift
+        ;;
+      -h | --help)
+        _env_emit_usage
+        help=1
         return 0
         ;;
       *)
@@ -95,6 +84,93 @@ dot_env_emit() {
         ;;
     esac
   done
+}
+
+# _env_emit_version: this checkout's release, else "unknown".
+_env_emit_version() {
+  grep -E '^dotfiles_version[[:space:]]*=' \
+    "$(resolve_chezmoi_source_dir)/.chezmoidata.toml" 2>/dev/null |
+    head -1 | sed -E 's/.*"([^"]+)".*/\1/' || echo "unknown"
+}
+
+# _env_emit_manifest <mise ls --json>: the v1 manifest. jq does the heavy
+# lifting: take the raw `mise ls --json` shape (an object keyed by tool name
+# → array of installed versions) and flatten to a normalised array of tool
+# records. Each record carries: name, version, source (config file or
+# "orphan"), requested (semver/range/latest spec), and install_path
+# (auditable absolute path). The static fields are the schema version, emit
+# timestamp, emitter version, repo URL and the host fingerprint bits chezmoi
+# already records (os, machine).
+_env_emit_manifest() {
+  local version timestamp os_type machine_arch hostname
+  version="$(_env_emit_version)"
+  timestamp="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+  os_type="$(uname -s 2>/dev/null || echo unknown)"
+  machine_arch="$(uname -m 2>/dev/null || echo unknown)"
+  hostname="$(uname -n 2>/dev/null || echo unknown)"
+  printf '%s' "$1" | jq --arg ev "$version" \
+    --arg ts "$timestamp" \
+    --arg os "$os_type" \
+    --arg arch "$machine_arch" \
+    --arg host "$hostname" '
+    {
+      schema_version: "https://sebastienrousseau.github.io/dotfiles/schema/dot-env-v1.json",
+      manifest_version: "1.0.0",
+      emitted_at: $ts,
+      emitter: {
+        name: "dot tool export",
+        version: $ev,
+        repo: "github.com/sebastienrousseau/dotfiles"
+      },
+      host: {
+        hostname: $host,
+        os: $os,
+        arch: $arch
+      },
+      tools: [
+        to_entries[] as $t
+        | $t.value[]
+        | {
+            name: $t.key,
+            version: (.version // null),
+            source: (.source.path // "orphan"),
+            source_type: (.source.type // null),
+            requested_version: (.requested_version // null),
+            install_path: (.install_path // null),
+            active: (.active // false)
+          }
+      ]
+    }
+  '
+}
+
+# _env_emit_render <format> <pretty> <manifest>. NDJSON is the header object
+# on line 1, then one tool per line.
+_env_emit_render() {
+  if [[ "$1" == "ndjson" ]]; then
+    printf '%s' "$3" | jq -c '
+        ({schema_version, manifest_version, emitted_at, emitter, host}),
+        (.tools[])'
+  elif (($2)); then
+    printf '%s' "$3" | jq '.'
+  else
+    printf '%s' "$3" | jq -c '.'
+  fi
+}
+
+# _env_emit_save <path> <rendered manifest>: replace the file in one step.
+_env_emit_save() {
+  local tmp
+  tmp="$(mktemp "${1}.XXXXXX")"
+  printf '%s\n' "$2" >|"$tmp"
+  mv "$tmp" "$1"
+  ui_ok "manifest" "wrote $(printf '%s' "$2" | jq -r '.tools | length' 2>/dev/null || echo '?') tools → $1"
+}
+
+dot_env_emit() {
+  local format="json" output="" pretty=1 help=0 mise_raw body rendered
+  _env_emit_parse "$@" || return $?
+  ((help == 0)) || return 0
 
   case "$format" in
     json | ndjson) ;;
@@ -103,7 +179,6 @@ dot_env_emit() {
       return 1
       ;;
   esac
-
   has_command jq || {
     ui_err "jq required (brew install jq / apt install jq)"
     return 2
@@ -112,91 +187,15 @@ dot_env_emit() {
     ui_err "mise required (the manifest's source of truth)"
     return 2
   }
-
-  local mise_raw
   mise_raw="$(mise ls --json 2>/dev/null)" || {
     ui_err "mise ls --json failed"
     return 3
   }
 
-  # Static fields we want in every manifest: schema version + emit
-  # timestamp + emitter version + repo URL + the host fingerprint
-  # bits chezmoi already records (os, machine).
-  local emitter_version
-  emitter_version="$(grep -E '^dotfiles_version[[:space:]]*=' \
-    "$(resolve_chezmoi_source_dir)/.chezmoidata.toml" 2>/dev/null |
-    head -1 | sed -E 's/.*"([^"]+)".*/\1/' || echo "unknown")"
-  local timestamp
-  timestamp="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
-  local os_type machine_arch
-  os_type="$(uname -s 2>/dev/null || echo unknown)"
-  machine_arch="$(uname -m 2>/dev/null || echo unknown)"
-  local hostname
-  hostname="$(uname -n 2>/dev/null || echo unknown)"
-
-  # Build the manifest. jq does the heavy lifting: take the raw
-  # `mise ls --json` shape (an object keyed by tool name → array of
-  # installed versions) and flatten to a normalised array of tool
-  # records. Each record carries: name, version, source (config
-  # file or "orphan"), requested (semver/range/latest spec), and
-  # install_path (auditable absolute path).
-  local body
-  body="$(printf '%s' "$mise_raw" | jq --arg ev "$emitter_version" \
-    --arg ts "$timestamp" \
-    --arg os "$os_type" \
-    --arg arch "$machine_arch" \
-    --arg host "$hostname" '
-      {
-        schema_version: "https://sebastienrousseau.github.io/dotfiles/schema/dot-env-v1.json",
-        manifest_version: "1.0.0",
-        emitted_at: $ts,
-        emitter: {
-          name: "dot tool export",
-          version: $ev,
-          repo: "github.com/sebastienrousseau/dotfiles"
-        },
-        host: {
-          hostname: $host,
-          os: $os,
-          arch: $arch
-        },
-        tools: [
-          to_entries[] as $t
-          | $t.value[]
-          | {
-              name: $t.key,
-              version: (.version // null),
-              source: (.source.path // "orphan"),
-              source_type: (.source.type // null),
-              requested_version: (.requested_version // null),
-              install_path: (.install_path // null),
-              active: (.active // false)
-            }
-        ]
-      }
-    ')"
-
-  local rendered
-  if [[ "$format" == "ndjson" ]]; then
-    # NDJSON: header object on line 1, one tool per subsequent line.
-    rendered="$(
-      printf '%s' "$body" |
-        jq -c '
-        ({schema_version, manifest_version, emitted_at, emitter, host}),
-        (.tools[])'
-    )"
-  elif ((pretty)); then
-    rendered="$(printf '%s' "$body" | jq '.')"
-  else
-    rendered="$(printf '%s' "$body" | jq -c '.')"
-  fi
-
+  body="$(_env_emit_manifest "$mise_raw")"
+  rendered="$(_env_emit_render "$format" "$pretty" "$body")"
   if [[ -n "$output" ]]; then
-    local tmp
-    tmp="$(mktemp "${output}.XXXXXX")"
-    printf '%s\n' "$rendered" >|"$tmp"
-    mv "$tmp" "$output"
-    ui_ok "manifest" "wrote $(printf '%s' "$rendered" | jq -r '.tools | length' 2>/dev/null || echo '?') tools → $output"
+    _env_emit_save "$output" "$rendered"
   else
     printf '%s\n' "$rendered"
   fi

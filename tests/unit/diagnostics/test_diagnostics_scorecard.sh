@@ -16,15 +16,6 @@ cov_setup_sandbox
 test_start "scorecard_exists"
 assert_file_exists "$TEST_SCRIPT" "scorecard.sh should exist"
 
-test_start "scorecard_syntax"
-if bash -n "$TEST_SCRIPT" 2>/dev/null; then
-  ((TESTS_PASSED++))
-  printf '%b\n' "  ${GREEN}✓${NC} $CURRENT_TEST: valid syntax"
-else
-  ((TESTS_FAILED++))
-  printf '%b\n' "  ${RED}✗${NC} $CURRENT_TEST: syntax error"
-fi
-
 # A fixture tree whose health/security/perf probes print fixed JSON, so the
 # report renders without measuring the host.
 FX="$DOTFILES_COV_TMPDIR/scorecard-fx"
@@ -67,8 +58,5 @@ probe health.sh ''
 run_sc
 assert_equals "1" "$sc_rc" "an empty probe document fails the scorecard"
 assert_contains "failed to collect JSON metrics" "$sc_out" "and says why"
-
-# Slice 3 (#883): exercise the script under sandbox for line coverage
-cov_exercise_script "$TEST_SCRIPT"
 
 echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"

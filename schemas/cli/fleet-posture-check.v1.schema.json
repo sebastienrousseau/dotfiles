@@ -1,0 +1,61 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://dotfiles.io/schemas/cli/fleet-posture-check.v1.schema.json",
+  "title": "dot fleet posture check v1 (whether a signed report can be trusted)",
+  "description": "Printed by `dot fleet posture verify --json`. `report` is null unless the verdict is verified; its controls are the ones this version knows, unknown where the report left one out.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "verdict",
+    "reason",
+    "signer",
+    "key",
+    "age_seconds",
+    "report"
+  ],
+  "properties": {
+    "schema": {
+      "const": "fleet/posture-check.v1"
+    },
+    "verdict": {
+      "enum": [
+        "verified",
+        "rejected"
+      ]
+    },
+    "reason": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Why it was rejected"
+    },
+    "signer": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "The principal in the allowed signers file"
+    },
+    "key": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "The signing key's SHA-256 fingerprint"
+    },
+    "age_seconds": {
+      "type": [
+        "integer",
+        "null"
+      ]
+    },
+    "report": {
+      "type": [
+        "object",
+        "null"
+      ]
+    }
+  }
+}

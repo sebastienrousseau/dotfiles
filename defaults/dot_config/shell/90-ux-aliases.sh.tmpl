@@ -1,4 +1,4 @@
-#!/usr/bin/env bash
+{{ "#!/usr/bin/env bash" }}{{/* a script only once rendered: bash cannot parse this file */}}
 # Sourced by dot_zshrc.tmpl / dot_bashrc / fish bridge; inherits set -euo pipefail from the caller.
 ## WARNING: Alias names must be unique across all alias source files in
 ## .chezmoitemplates/aliases/. Duplicates silently overwrite earlier
@@ -19,9 +19,10 @@
 ## | .aliases.profile | standard | minimal, standard, or full |
 ## | .aliases.buckets | all true | Enable/disable alias categories |
 ##
-## # Core Categories (14)
+## # Core Categories (17)
 ## archives, cd, clear, configuration, default, diagnostics, disk-usage,
-## editor, git, interactive, installer, mkdir, modern, ps, rsync, sudo, system
+## editor, git, interactive, installer, mkdir, modern, rsync, sudo, system,
+## compliance
 ##
 ## # Platform Notes
 ## - macOS-specific aliases excluded from non-Darwin systems
@@ -36,9 +37,10 @@ if [ -n "${ZSH_VERSION:-}" ]; then
   setopt aliases
 fi
 
-{{ $coreCategories := list "archives" "cd" "clear" "configuration" "default" "diagnostics" "disk-usage" "editor" "git" "interactive" "installer" "mkdir" "modern" "ps" "rsync" "sudo" "system" "compliance" -}}
+{{ $coreCategories := list "archives" "cd" "clear" "configuration" "default" "diagnostics" "disk-usage" "editor" "git" "interactive" "installer" "mkdir" "modern" "rsync" "sudo" "system" "compliance" -}}
 {{ $aliasProfile := lower (default "standard" (env "DOTFILES_ALIAS_PROFILE")) -}}
 {{ $aliasBuckets := default (dict) .aliases.buckets -}}
+{{- /* `default true false` is true: false counts as not set. */ -}}
 {{ $globPattern := joinPath .chezmoi.sourceDir ".chezmoitemplates/aliases/**/*.aliases.sh" -}}
 {{ $files := glob $globPattern -}}
 {{ range $files -}}
@@ -46,10 +48,10 @@ fi
   {{ $isCore := false -}}
   {{ $bucketEnabled := true -}}
   {{ if contains "/system/" $name -}}
-    {{ $bucketEnabled = default true (index $aliasBuckets "system") -}}
+    {{ $bucketEnabled = ne (index $aliasBuckets "system" | toString) "false" -}}
   {{ end -}}
   {{ if contains "/subversion/" $name -}}
-    {{ $bucketEnabled = default true (index $aliasBuckets "svn") -}}
+    {{ $bucketEnabled = ne (index $aliasBuckets "svn" | toString) "false" -}}
   {{ end -}}
   {{ $isCoreMinimalExcluded := or (contains "/interactive/" $name) (contains "/sudo/" $name) -}}
   {{ $includeByProfile := true -}}

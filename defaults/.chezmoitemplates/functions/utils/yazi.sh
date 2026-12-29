@@ -4,10 +4,11 @@
 # Yazi wrapper for Zsh/Bash to cd on exit
 
 yy() {
-  local tmp="$(mktemp -t "yazi-cwd.XXXXXX")"
+  local tmp cwd
+  tmp="$(mktemp -t "yazi-cwd.XXXXXX")" || return
   yazi "$@" --cwd-file="$tmp"
   if cwd="$(command cat -- "$tmp")" && [ -n "$cwd" ] && [ "$cwd" != "$PWD" ]; then
-    builtin cd -- "$cwd"
+    builtin cd -- "$cwd" || true # the folder may be gone; the file below still goes
   fi
   rm -f -- "$tmp"
 }

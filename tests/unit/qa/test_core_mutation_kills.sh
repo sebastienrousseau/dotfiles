@@ -66,7 +66,10 @@ test_start "secrets_provider_plain_enc_detect_and_errors"
   rc=$?
   [[ "$rc" -eq 0 && "$prov" == "plain-enc" ]] || exit 11
   if dot_secrets_get_plain_enc "missing_key" >/dev/null 2>&1; then exit 12; fi
-  if DOTFILES_SECRETS_PROVIDER="bogus_provider" dot_secrets_get "mykey" >/dev/null 2>&1; then exit 13; fi
+  # 1, a failure, and not 3, which says the provider has no such secret.
+  rc=0
+  DOTFILES_SECRETS_PROVIDER="bogus_provider" dot_secrets_get "mykey" >/dev/null 2>&1 || rc=$?
+  [[ "$rc" -eq 1 ]] || exit 13
 )
 assert_equals 0 $? "plain-enc detect returns 0; missing key and unknown provider return non-zero"
 
@@ -112,6 +115,16 @@ out="$(HOME="$WORK/bare_home" CHEZMOI_SOURCE_DIR="" NO_COLOR=1 bash "$WORK/bare/
 assert_not_contains "ui.sh" "$out" "an incomplete source directory takes the fallback"
 
 # --- 5. plugins/cli/libexec/registry.sh:290 (empty module archive fails) ---
+test_start "mise_s_name_for_this_machine"
+platform_of() (
+  uname() { if [[ "$1" == -s ]]; then echo "$SYSTEM"; else echo "$MACHINE"; fi; }
+  SYSTEM="$1" MACHINE="$2"
+  source "$REPO_ROOT/lib/dot/verified-download.sh"
+  _dot_mise_platform
+)
+assert_equals "macos-arm64 linux-arm64 linux-x64" \
+  "$(platform_of Darwin arm64) $(platform_of Linux aarch64) $(platform_of Linux x86_64)" "system and processor"
+
 test_start "registry_extract_rejects_empty_module_archive"
 mkdir -p "$WORK/empty_src/mod" "$WORK/empty_dst"
 tar -czf "$WORK/empty.tar.gz" -C "$WORK/empty_src" mod

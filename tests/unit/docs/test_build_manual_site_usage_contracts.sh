@@ -38,6 +38,12 @@ assert_equals "64" "$B_RC" "an unknown argument is EX_USAGE"
 assert_equals "build-manual-site: unknown argument: --bogus" "$B_ERR" \
   "stderr names the offending argument"
 
+test_start "build_manual_site_help"
+B_RC=0
+out="$(bash "$BUILD" --help 2>&1)" || B_RC=$?
+assert_equals "0" "$B_RC" "--help exits 0"
+assert_contains "build-manual-site.sh [--out DIR]" "$out" "with the usage"
+
 test_start "build_manual_site_base_path_without_trailing_slash_exits_64"
 build --base-path /manual
 assert_equals "64" "$B_RC" "a base path without a trailing slash is EX_USAGE"

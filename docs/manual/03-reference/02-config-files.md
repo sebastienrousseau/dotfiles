@@ -40,7 +40,7 @@ Every config file read or written by `.dotfiles`, with its schema and purpose.
 An excerpt of `defaults/.chezmoidata.toml`:
 
 ```toml
-dotfiles_version = "0.2.576"
+dotfiles_version = "0.2.577"
 profile = "laptop"
 
 machine = ""
@@ -181,12 +181,12 @@ An excerpt:
 lockfile = true
 
 [tools]
-node = "26.13.1"
+node = "26.15.1"
 go = "1.26.12"
 bun = "1.3.10"
-starship = "1.24.2"
+starship = "1.28.1"
 sops = "3.13.3"
-wasmtime = "50.0.2"
+wasmtime = "51.0.2"
 # ...
 ```
 
@@ -317,7 +317,7 @@ The card's `version` field follows the release (version-sync updates it), and it
 | `~/.local/state/dot/doctor/rollback.log` | Rollback activity | Append-only |
 | `~/.local/state/dot/attest/attestations/workstation-attestation.json` | Latest attestation | Overwritten each run |
 | `~/.local/state/dot/config/snapshots/*.json` | `dot doctor snapshot new` snapshots | Kept until removed |
-| `~/.local/share/dotfiles/backups/` | `dot doctor rollback` backups | `clean` keeps the newest 10 |
+| `~/.local/share/dotfiles/backups/` | The files each apply changed, for `dot doctor rollback` (0700) | The newest 10 (`DOTFILES_MAX_BACKUPS`) |
 
 ## Cache Files
 

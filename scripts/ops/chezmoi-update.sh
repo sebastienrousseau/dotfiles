@@ -3,6 +3,9 @@
 # Copyright (c) 2015-2026 Sebastien Rousseau
 set -euo pipefail
 
+# shellcheck source=../../lib/dot/source-verify.sh
+source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/../../lib/dot/source-verify.sh"
+
 _build_update_args() {
   local _a _has_force=0
   if [[ -n "${DOTFILES_CHEZMOI_UPDATE_FLAGS:-}" ]]; then
@@ -30,10 +33,16 @@ ASYNC=false
 if [[ "${DOTFILES_ASYNC_UPDATE:-0}" = "1" ]]; then
   ASYNC=true
 fi
-if [[ "${1:-}" == "--async" ]]; then
-  ASYNC=true
-  shift
-fi
+for arg in "$@"; do
+  case "$arg" in
+    --async) ASYNC=true ;;
+    --dry-run | -n) args+=("--dry-run") ;;
+    *)
+      echo "dot: unknown option '$arg' for 'dot config update'" >&2
+      exit 64
+      ;;
+  esac
+done
 
 STATE_DIR="${XDG_STATE_HOME:-$HOME/.local/state}/dot/config/update"
 mkdir -p "$STATE_DIR"
@@ -41,8 +50,36 @@ LOG_FILE="$STATE_DIR/last.log"
 STATUS_FILE="$STATE_DIR/last.status"
 NOTICE_FILE="$STATE_DIR/notice"
 
+# apply_args: args without the flags only `chezmoi update` has; succeeds unless
+# they ask for no apply.
+apply_args() {
+  local a wanted=0 kept=()
+  for a in ${args[@]+"${args[@]}"}; do
+    case "$a" in
+      -a=false | --apply=false) wanted=1 ;;
+      -a | -a=* | --apply | --apply=* | --recurse-submodules | --recurse-submodules=*) ;;
+      *) kept+=("$a") ;;
+    esac
+  done
+  args=(${kept[@]+"${kept[@]}"})
+  return "$wanted"
+}
+
 run_update() {
+  local source_dir
   echo "Updating dotfiles..."
+  # A checkout is updated here, not by chezmoi, which checks no signature.
+  source_dir="$(chezmoi source-path 2>/dev/null)" || source_dir=""
+  if dot_source_is_checkout "$source_dir"; then
+    # A dry run changes nothing, the checkout included.
+    case " ${args[*]+"${args[*]}"} " in
+      *" --dry-run "* | *" -n "*) ;;
+      *) dot_source_update "$source_dir" || return $? ;;
+    esac
+    apply_args || return 0
+    chezmoi apply ${args[@]+"${args[@]}"}
+    return
+  fi
   # `${args[@]+...}`: with DOTFILES_INTERACTIVE_APPLY=1 no flags are added,
   # and bash 3.2 (the system bash on macOS) treats an unguarded empty array
   # expansion under `set -u` as an unbound variable — `dot update` then died

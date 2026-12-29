@@ -13,8 +13,7 @@
 # 7. Swarm
 # 8. Tools (lazydocker, dive, hadolint)
 
-if command -v 'docker' &>/dev/null; then
-
+_docker_container_aliases() {
   # --- Core ---
   # d is dot (system.aliases.sh) when dot is installed.
   alias d >/dev/null 2>&1 || alias d='docker'
@@ -49,7 +48,9 @@ if command -v 'docker' &>/dev/null; then
   alias dkcp='docker cp'
   alias dkw='docker wait'
   alias dkk='docker kill'
+}
 
+_docker_resource_aliases() {
   # --- Images ---
   alias dkim='docker images'
   alias dkima='docker images -a'
@@ -84,7 +85,9 @@ if command -v 'docker' &>/dev/null; then
   alias dknp='docker network prune'
   alias dkncon='docker network connect'
   alias dkndis='docker network disconnect'
+}
 
+_docker_system_aliases() {
   # --- System ---
   alias dksys='docker system'
   alias dksdf='docker system df'
@@ -109,6 +112,12 @@ if command -v 'docker' &>/dev/null; then
   alias dbxrm='docker buildx rm'
   alias dbxstop='docker buildx stop'
   alias dbxmulti='docker buildx build --platform linux/amd64,linux/arm64'
+}
+
+if command -v 'docker' &>/dev/null; then
+  _docker_container_aliases
+  _docker_resource_aliases
+  _docker_system_aliases
 
   # --- Convenience Functions ---
   # Stop all running containers

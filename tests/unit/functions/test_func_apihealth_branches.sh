@@ -70,6 +70,12 @@ assert_equals "1" "$AH_RC" "a mismatched status should fail"
 assert_contains "Some API health checks failed" "$AH_OUT" \
   "a failing run should end with the failing verdict"
 
+test_start "apihealth_says_when_nothing_answers"
+printf '#!/bin/sh\nexit 7\n' >"$WORK/withcurl/curl"
+ah_run "$WORK/withcurl" "https://example.invalid/health"
+assert_equals "1" "$AH_RC" "no response is a failure"
+assert_contains "API health check failed (No response)" "$AH_OUT" "and told from a status"
+
 # ── 2. Options that take a value need one ──────────────────────────────────
 test_start "apihealth_header_requires_a_value"
 ah_curl 200
@@ -83,6 +89,40 @@ ah_run "$WORK/withcurl" --timeout
 assert_equals "1" "$AH_RC" "--timeout with nothing after it should fail"
 assert_contains "--timeout requires a non-empty option argument" "$AH_OUT" \
   "the failure should name the option"
+
+test_start "apihealth_checks_what_an_option_is_given"
+while IFS='|' read -r option value why; do
+  ah_run "$WORK/withcurl" "$option" "$value" "https://example.invalid/health"
+  assert_equals "1" "$AH_RC" "$option '$value' is refused"
+  assert_contains "$why" "$AH_OUT" "and the reason given"
+  assert_not_contains "API is healthy" "$AH_OUT" "before any request"
+done <<'EOF'
+--header|no colon|Invalid header format: 'no colon'
+--header|Key:|Invalid header format: 'Key:'
+--header|:Key: value|Invalid header format: ':Key: value'
+--timeout|soon|Timeout must be a positive integer
+--timeout|x5|Timeout must be a positive integer
+--timeout|5x|Timeout must be a positive integer
+--timeout|5s|Timeout must be a positive integer
+--method|-x|--method requires a non-empty option argument
+--expect||--expect requires a non-empty option argument
+EOF
+for good in "--header X-Key:1" "-t 5" "-m POST"; do
+  # shellcheck disable=SC2086
+  ah_run "$WORK/withcurl" $good "https://example.invalid/health"
+  assert_equals "0" "$AH_RC" "$good is taken"
+done
+
+test_start "apihealth_help_and_version_are_no_failure"
+for option in -h --help -v --version; do
+  ah_run "$WORK/withcurl" "$option"
+  assert_equals "0" "$AH_RC" "$option exits 0"
+  assert_not_contains "health checks" "$AH_OUT" "and checks nothing"
+done
+ah_run "$WORK/withcurl"
+assert_equals "1" "$AH_RC" "no URL is one"
+ah_run "$WORK/withcurl" --nonsense "https://example.invalid/health"
+assert_equals "1" "$AH_RC" "nor is an unknown option taken"
 
 # ── 3. curl is a hard dependency ───────────────────────────────────────────
 test_start "apihealth_requires_curl"

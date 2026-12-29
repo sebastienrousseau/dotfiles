@@ -180,11 +180,20 @@ else
 fi
 rm -rf "$tmp_root"
 
+# An option without its value used to be read again and again for ever.
+for option in --keep --max-size; do
+  test_start "backup_${option#--}_needs_a_value"
+  out="$(timeout 5 bash -c '. "$1"; backup "$2"' _ "$FUNC_FILE" "$option" 2>&1)"
+  assert_equals "1" "$?" "$option alone is refused"
+  assert_equals "[ERROR] $option requires a value" "$out" "and says why"
+done
+test_start "backup_value_without_a_file"
+out="$(bash -c '. "$1"; backup --keep 3' _ "$FUNC_FILE" 2>&1)"
+assert_not_contains "requires a value" "$out" "a value given last is not a missing one"
+
 mock_cleanup
 
 echo ""
 echo "backup behavioral tests completed."
-# Slice 3 (#883): exercise the script under sandbox for line coverage
-cov_exercise_script "$FUNC_FILE"
 
 echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"

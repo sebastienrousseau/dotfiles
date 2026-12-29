@@ -9,12 +9,16 @@
 # windows-smoke-test.ps1 behaviour).
 #
 # Subcommand routing
-#   version | -V | --version  →  Get-DotVersion        (native)
-#   help    | -h | --help     →  Invoke-DotHelp        (native)
-#   status/diff/apply/sync    →  native chezmoi calls
-#   doctor, tool list, fleet  →  native PowerShell views
-#   agent context check/show  →  native PowerShell checks
-#   <anything else>           →  bash executable_dot   (fallback)
+#   version, -V, --version      →  Get-DotVersion      (native)
+#   help, -h, --help            →  Invoke-DotHelp      (native)
+#   status/diff/apply/sync/cd   →  native chezmoi calls
+#   doctor, tool list, fleet status, agent context check|show
+#                               →  native PowerShell views
+#   <anything else>             →  bash bin/dot        (fallback)
+#
+# A native view answers exactly the words above. One word or option more
+# (`dot doctor score show`, `dot tool list --help`) is for bin/dot, which
+# knows every command, so nothing given is ignored.
 #
 # Only ADR-020 spellings are native. Old names (agents, env, add, init,
 # -v, …) and `dot update` (dot system update) go to the bash dispatcher,
@@ -22,8 +26,9 @@
 #
 # Exit codes
 #   0   command succeeded
-#   1   bash fallback failed / bad usage
+#   1   a native command failed
 #   2   bash not on PATH AND command isn't natively supported
+#   *   bin/dot's own, for the commands it runs
 
 #requires -Version 7.0
 
@@ -52,119 +57,68 @@ $env:DOT_REPO_ROOT = $RepoRoot
 
 Import-Module (Join-Path $RepoRoot 'scripts/dot/powershell/Dot.psm1') -Force
 
+function Write-DotError {
+    param([Parameter(Mandatory)][string]$Message)
+    [Console]::Error.WriteLine("dot: $Message")
+}
+
 function Invoke-BashFallback {
-    [CmdletBinding()]
-    param([Parameter(ValueFromRemainingArguments = $true)] $RemainingArgs)
-    $bash = Get-Command bash -ErrorAction SilentlyContinue
-    if (-not $bash) {
-        Write-Error @"
-This subcommand is not yet ported to native PowerShell.
-The bash fallback requires 'bash' on PATH (Git for Windows or WSL).
-
-Native PowerShell commands currently supported:
-  dot version
-  dot help
-  dot status | diff | apply | sync | cd
-  dot doctor
-  dot tool list
-  dot agent context check | show
-  dot fleet status
-
-For everything else, install:
-  scoop install gh git
+    param([string[]]$Words)
+    if (-not (Get-Command bash -ErrorAction SilentlyContinue)) {
+        Write-DotError @"
+'dot $($Words -join ' ')' needs bash (Git for Windows or WSL), and there is none on PATH. [dot.cli.E0009]
+Without bash:
+  dot version | help | status | diff | apply | sync | cd | doctor
+  dot tool list | fleet status | agent context check | agent context show
+For everything else, install Git: scoop install git
 "@
         exit 2
     }
-    $dispatcher = Join-Path $RepoRoot 'bin/dot'
-    & bash $dispatcher @RemainingArgs
+    & bash (Join-Path $RepoRoot 'bin/dot') @Words
     exit $LASTEXITCODE
+}
+
+function Invoke-ContextCheck {
+    if (Test-DotAgentsSync -Verbose:$VerbosePreference) {
+        Write-Host '[OK] AGENTS.md in sync with CLAUDE.md'
+        exit 0
+    }
+    Write-DotError 'AGENTS.md is stale. Run: bash bin/dot agent context apply'
+    exit 1
 }
 
 # Dispatch -------------------------------------------------------------------
 
-if ($args.Count -eq 0) {
-    Invoke-DotHelp
-    exit 0
-}
+# Force-wrap with @() so they stay arrays under Set-StrictMode -Latest:
+# PowerShell unwraps an array of one, which then has no .Count.
+$words = @($args)
+$rest = @($words | Select-Object -Skip 1)
+$asksHelp = [bool]($words | Where-Object { $_ -in '-h', '--help' })
 
-$cmd = $args[0]
-# Force-wrap with @() so single-element slices stay arrays under
-# Set-StrictMode -Latest (otherwise `$rest.Count` and `$rest[0]` fail
-# when `$args.Count -eq 2` because PowerShell auto-unwraps single-element arrays).
-$rest = @(if ($args.Count -gt 1) { $args[1..($args.Count - 1)] } else { @() })
-
-switch ($cmd) {
-    { $_ -in 'version', '-V', '--version' } {
-        Get-DotVersion
+try {
+    switch ($words -join ' ') {
+        { $_ -in '', 'help', '-h', '--help' } { Invoke-DotHelp; exit 0 }
+        'version' { Get-DotVersion; exit 0 }
+        { $_ -in '-V', '--version' } { "dot $(Get-DotVersion)"; exit 0 }
+        { $_ -in 'version --json', 'version -j' } { Get-DotVersion -AsJson; exit 0 }
+        'agent context check' { Invoke-ContextCheck }
+        { $_ -in 'agent context', 'agent context show' } { Get-DotAgents | Format-Table -AutoSize; exit 0 }
+        'status' { Get-DotStatus; exit 0 }
+        'cd' { Get-DotSourcePath; exit 0 }
+        'doctor' { if (Invoke-DotDoctor) { exit 0 } else { exit 1 } }
+        { $_ -in 'tool', 'tool list' } { Get-DotEnvironment; exit 0 }
+        { $_ -in 'tool list --json', 'tool list -j' } { Get-DotEnvironment -AsJson; exit 0 }
+        { $_ -in 'fleet', 'fleet status' } { Get-DotFleetStatus | Format-List; exit 0 }
+        { $_ -in 'fleet status --json', 'fleet status -j' } { Get-DotFleetStatus -AsJson; exit 0 }
+    }
+    if ($words[0] -in 'diff', 'apply', 'sync' -and -not $asksHelp) {
+        $operation = if ($words[0] -eq 'diff') { 'diff' } else { 'apply' }
+        Invoke-DotChezmoi -Operation $operation -Arguments $rest
         exit 0
-    }
-    { $_ -in 'help', '-h', '--help' } {
-        if ($rest.Count -eq 0) {
-            Invoke-DotHelp
-            exit 0
-        }
-        # `dot help all` and `dot help <cmd>` still need bash for now.
-        Invoke-BashFallback help @rest
-    }
-    'agent' {
-        if ($rest.Count -lt 1 -or $rest[0] -ne 'context') {
-            Invoke-BashFallback agent @rest
-        }
-        if ($rest.Count -ge 2 -and $rest[1] -eq 'check') {
-            $ok = Test-DotAgentsSync -Verbose:$VerbosePreference
-            if ($ok) {
-                Write-Host '[OK] AGENTS.md in sync with CLAUDE.md'
-                exit 0
-            }
-            else {
-                Write-Error 'AGENTS.md is stale. Run: bash bin/dot agent context apply'
-                exit 1
-            }
-        }
-        if ($rest.Count -eq 1 -or $rest[1] -eq 'show') {
-            Get-DotAgents | Format-Table -AutoSize
-            exit 0
-        }
-        Invoke-BashFallback agent @rest
-    }
-    'status' {
-        Get-DotStatus
-        exit 0
-    }
-    'diff' {
-        Invoke-DotChezmoi -Operation diff -Arguments $rest
-        exit 0
-    }
-    { $_ -in 'apply', 'sync' } {
-        Invoke-DotChezmoi -Operation apply -Arguments $rest
-        exit 0
-    }
-    'cd' {
-        Get-DotSourcePath
-        exit 0
-    }
-    'doctor' {
-        if (Invoke-DotDoctor) { exit 0 }
-        exit 1
-    }
-    'tool' {
-        if ($rest.Count -eq 0 -or $rest[0] -eq 'list') {
-            $json = $rest -contains '--json'
-            Get-DotEnvironment -AsJson:$json
-            exit 0
-        }
-        Invoke-BashFallback tool @rest
-    }
-    'fleet' {
-        if ($rest.Count -eq 0 -or $rest[0] -eq 'status') {
-            $json = $rest -contains '--json'
-            if ($json) { Get-DotFleetStatus -AsJson }
-            else { Get-DotFleetStatus | Format-List }
-            exit 0
-        }
-        Invoke-BashFallback fleet @rest
-    }
-    default {
-        Invoke-BashFallback $cmd @rest
     }
 }
+catch {
+    Write-DotError $_.Exception.Message
+    exit 1
+}
+Invoke-BashFallback -Words $words

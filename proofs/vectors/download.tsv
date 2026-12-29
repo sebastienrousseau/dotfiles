@@ -1,0 +1,298 @@
+script	yes yes yes yes yes yes	0	new
+script	no yes yes yes yes yes	2	before
+script	yes no yes yes yes yes	2	before
+script	no no yes yes yes yes	2	before
+script	yes yes no yes yes yes	1	nothing
+script	no yes no yes yes yes	2	before
+script	yes no no yes yes yes	2	before
+script	no no no yes yes yes	2	before
+script	yes yes yes no yes yes	1	nothing
+script	no yes yes no yes yes	2	before
+script	yes no yes no yes yes	2	before
+script	no no yes no yes yes	2	before
+script	yes yes no no yes yes	1	nothing
+script	no yes no no yes yes	2	before
+script	yes no no no yes yes	2	before
+script	yes yes yes yes no yes	1	nothing
+script	no yes yes yes no yes	2	before
+script	yes no yes yes no yes	2	before
+script	no no yes yes no yes	2	before
+script	yes yes no yes no yes	1	nothing
+script	no yes no yes no yes	2	before
+script	yes no no yes no yes	2	before
+script	yes yes yes no no yes	1	nothing
+script	no yes yes no no yes	2	before
+script	yes no yes no no yes	2	before
+script	yes yes no no no yes	1	nothing
+script	yes yes yes yes yes no	1	nothing
+script	no yes yes yes yes no	2	before
+script	yes no yes yes yes no	2	before
+script	no no yes yes yes no	2	before
+script	yes yes no yes yes no	1	nothing
+script	no yes no yes yes no	2	before
+script	yes no no yes yes no	2	before
+script	yes yes yes no yes no	1	nothing
+script	no yes yes no yes no	2	before
+script	yes no yes no yes no	2	before
+script	yes yes no no yes no	1	nothing
+script	yes yes yes yes no no	1	nothing
+script	no yes yes yes no no	2	before
+script	yes no yes yes no no	2	before
+script	yes yes no yes no no	1	nothing
+script	yes yes yes no no no	1	nothing
+asset	yes yes yes yes yes yes yes 0	1	nothing
+asset	yes yes yes yes yes yes yes 1	0	new
+asset	yes yes yes yes yes yes yes 2	1	nothing
+asset	no yes yes yes yes yes yes 0	2	before
+asset	no yes yes yes yes yes yes 1	2	before
+asset	no yes yes yes yes yes yes 2	2	before
+asset	yes no yes yes yes yes yes 0	2	before
+asset	yes no yes yes yes yes yes 1	2	before
+asset	yes no yes yes yes yes yes 2	2	before
+asset	no no yes yes yes yes yes 0	2	before
+asset	no no yes yes yes yes yes 1	2	before
+asset	no no yes yes yes yes yes 2	2	before
+asset	yes yes no yes yes yes yes 0	1	nothing
+asset	yes yes no yes yes yes yes 1	1	nothing
+asset	yes yes no yes yes yes yes 2	1	nothing
+asset	no yes no yes yes yes yes 0	2	before
+asset	no yes no yes yes yes yes 1	2	before
+asset	no yes no yes yes yes yes 2	2	before
+asset	yes no no yes yes yes yes 0	2	before
+asset	yes no no yes yes yes yes 1	2	before
+asset	yes no no yes yes yes yes 2	2	before
+asset	no no no yes yes yes yes 0	2	before
+asset	no no no yes yes yes yes 1	2	before
+asset	no no no yes yes yes yes 2	2	before
+asset	yes yes yes no yes yes yes 0	1	nothing
+asset	yes yes yes no yes yes yes 1	1	nothing
+asset	yes yes yes no yes yes yes 2	1	nothing
+asset	no yes yes no yes yes yes 0	2	before
+asset	no yes yes no yes yes yes 1	2	before
+asset	no yes yes no yes yes yes 2	2	before
+asset	yes no yes no yes yes yes 0	2	before
+asset	yes no yes no yes yes yes 1	2	before
+asset	yes no yes no yes yes yes 2	2	before
+asset	no no yes no yes yes yes 0	2	before
+asset	no no yes no yes yes yes 1	2	before
+asset	no no yes no yes yes yes 2	2	before
+asset	yes yes no no yes yes yes 0	1	nothing
+asset	yes yes no no yes yes yes 1	1	nothing
+asset	yes yes no no yes yes yes 2	1	nothing
+asset	no yes no no yes yes yes 0	2	before
+asset	no yes no no yes yes yes 1	2	before
+asset	no yes no no yes yes yes 2	2	before
+asset	yes no no no yes yes yes 0	2	before
+asset	yes no no no yes yes yes 1	2	before
+asset	yes no no no yes yes yes 2	2	before
+asset	yes yes yes yes no yes yes 0	1	nothing
+asset	yes yes yes yes no yes yes 1	1	nothing
+asset	yes yes yes yes no yes yes 2	1	nothing
+asset	no yes yes yes no yes yes 0	2	before
+asset	no yes yes yes no yes yes 1	2	before
+asset	no yes yes yes no yes yes 2	2	before
+asset	yes no yes yes no yes yes 0	2	before
+asset	yes no yes yes no yes yes 1	2	before
+asset	yes no yes yes no yes yes 2	2	before
+asset	no no yes yes no yes yes 0	2	before
+asset	no no yes yes no yes yes 1	2	before
+asset	no no yes yes no yes yes 2	2	before
+asset	yes yes no yes no yes yes 0	1	nothing
+asset	yes yes no yes no yes yes 1	1	nothing
+asset	yes yes no yes no yes yes 2	1	nothing
+asset	no yes no yes no yes yes 0	2	before
+asset	no yes no yes no yes yes 1	2	before
+asset	no yes no yes no yes yes 2	2	before
+asset	yes no no yes no yes yes 0	2	before
+asset	yes no no yes no yes yes 1	2	before
+asset	yes no no yes no yes yes 2	2	before
+asset	yes yes yes no no yes yes 0	1	nothing
+asset	yes yes yes no no yes yes 1	1	nothing
+asset	yes yes yes no no yes yes 2	1	nothing
+asset	no yes yes no no yes yes 0	2	before
+asset	no yes yes no no yes yes 1	2	before
+asset	no yes yes no no yes yes 2	2	before
+asset	yes no yes no no yes yes 0	2	before
+asset	yes no yes no no yes yes 1	2	before
+asset	yes no yes no no yes yes 2	2	before
+asset	yes yes no no no yes yes 0	1	nothing
+asset	yes yes no no no yes yes 1	1	nothing
+asset	yes yes no no no yes yes 2	1	nothing
+asset	yes yes yes yes yes no yes 0	1	nothing
+asset	yes yes yes yes yes no yes 1	1	nothing
+asset	yes yes yes yes yes no yes 2	1	nothing
+asset	no yes yes yes yes no yes 0	2	before
+asset	no yes yes yes yes no yes 1	2	before
+asset	no yes yes yes yes no yes 2	2	before
+asset	yes no yes yes yes no yes 0	2	before
+asset	yes no yes yes yes no yes 1	2	before
+asset	yes no yes yes yes no yes 2	2	before
+asset	no no yes yes yes no yes 0	2	before
+asset	no no yes yes yes no yes 1	2	before
+asset	no no yes yes yes no yes 2	2	before
+asset	yes yes no yes yes no yes 0	1	nothing
+asset	yes yes no yes yes no yes 1	1	nothing
+asset	yes yes no yes yes no yes 2	1	nothing
+asset	no yes no yes yes no yes 0	2	before
+asset	no yes no yes yes no yes 1	2	before
+asset	no yes no yes yes no yes 2	2	before
+asset	yes no no yes yes no yes 0	2	before
+asset	yes no no yes yes no yes 1	2	before
+asset	yes no no yes yes no yes 2	2	before
+asset	yes yes yes no yes no yes 0	1	nothing
+asset	yes yes yes no yes no yes 1	1	nothing
+asset	yes yes yes no yes no yes 2	1	nothing
+asset	no yes yes no yes no yes 0	2	before
+asset	no yes yes no yes no yes 1	2	before
+asset	no yes yes no yes no yes 2	2	before
+asset	yes no yes no yes no yes 0	2	before
+asset	yes no yes no yes no yes 1	2	before
+asset	yes no yes no yes no yes 2	2	before
+asset	yes yes no no yes no yes 0	1	nothing
+asset	yes yes no no yes no yes 1	1	nothing
+asset	yes yes no no yes no yes 2	1	nothing
+asset	yes yes yes yes no no yes 0	1	nothing
+asset	yes yes yes yes no no yes 1	1	nothing
+asset	yes yes yes yes no no yes 2	1	nothing
+asset	no yes yes yes no no yes 0	2	before
+asset	no yes yes yes no no yes 1	2	before
+asset	no yes yes yes no no yes 2	2	before
+asset	yes no yes yes no no yes 0	2	before
+asset	yes no yes yes no no yes 1	2	before
+asset	yes no yes yes no no yes 2	2	before
+asset	yes yes no yes no no yes 0	1	nothing
+asset	yes yes no yes no no yes 1	1	nothing
+asset	yes yes no yes no no yes 2	1	nothing
+asset	yes yes yes no no no yes 0	1	nothing
+asset	yes yes yes no no no yes 1	1	nothing
+asset	yes yes yes no no no yes 2	1	nothing
+asset	yes yes yes yes yes yes no 0	1	nothing
+asset	yes yes yes yes yes yes no 1	1	nothing
+asset	yes yes yes yes yes yes no 2	1	nothing
+asset	no yes yes yes yes yes no 0	2	before
+asset	no yes yes yes yes yes no 1	2	before
+asset	no yes yes yes yes yes no 2	2	before
+asset	yes no yes yes yes yes no 0	2	before
+asset	yes no yes yes yes yes no 1	2	before
+asset	yes no yes yes yes yes no 2	2	before
+asset	no no yes yes yes yes no 0	2	before
+asset	no no yes yes yes yes no 1	2	before
+asset	no no yes yes yes yes no 2	2	before
+asset	yes yes no yes yes yes no 0	1	nothing
+asset	yes yes no yes yes yes no 1	1	nothing
+asset	yes yes no yes yes yes no 2	1	nothing
+asset	no yes no yes yes yes no 0	2	before
+asset	no yes no yes yes yes no 1	2	before
+asset	no yes no yes yes yes no 2	2	before
+asset	yes no no yes yes yes no 0	2	before
+asset	yes no no yes yes yes no 1	2	before
+asset	yes no no yes yes yes no 2	2	before
+asset	yes yes yes no yes yes no 0	1	nothing
+asset	yes yes yes no yes yes no 1	1	nothing
+asset	yes yes yes no yes yes no 2	1	nothing
+asset	no yes yes no yes yes no 0	2	before
+asset	no yes yes no yes yes no 1	2	before
+asset	no yes yes no yes yes no 2	2	before
+asset	yes no yes no yes yes no 0	2	before
+asset	yes no yes no yes yes no 1	2	before
+asset	yes no yes no yes yes no 2	2	before
+asset	yes yes no no yes yes no 0	1	nothing
+asset	yes yes no no yes yes no 1	1	nothing
+asset	yes yes no no yes yes no 2	1	nothing
+asset	yes yes yes yes no yes no 0	1	nothing
+asset	yes yes yes yes no yes no 1	1	nothing
+asset	yes yes yes yes no yes no 2	1	nothing
+asset	no yes yes yes no yes no 0	2	before
+asset	no yes yes yes no yes no 1	2	before
+asset	no yes yes yes no yes no 2	2	before
+asset	yes no yes yes no yes no 0	2	before
+asset	yes no yes yes no yes no 1	2	before
+asset	yes no yes yes no yes no 2	2	before
+asset	yes yes no yes no yes no 0	1	nothing
+asset	yes yes no yes no yes no 1	1	nothing
+asset	yes yes no yes no yes no 2	1	nothing
+asset	yes yes yes no no yes no 0	1	nothing
+asset	yes yes yes no no yes no 1	1	nothing
+asset	yes yes yes no no yes no 2	1	nothing
+asset	yes yes yes yes yes no no 0	1	nothing
+asset	yes yes yes yes yes no no 1	1	nothing
+asset	yes yes yes yes yes no no 2	1	nothing
+asset	no yes yes yes yes no no 0	2	before
+asset	no yes yes yes yes no no 1	2	before
+asset	no yes yes yes yes no no 2	2	before
+asset	yes no yes yes yes no no 0	2	before
+asset	yes no yes yes yes no no 1	2	before
+asset	yes no yes yes yes no no 2	2	before
+asset	yes yes no yes yes no no 0	1	nothing
+asset	yes yes no yes yes no no 1	1	nothing
+asset	yes yes no yes yes no no 2	1	nothing
+asset	yes yes yes no yes no no 0	1	nothing
+asset	yes yes yes no yes no no 1	1	nothing
+asset	yes yes yes no yes no no 2	1	nothing
+asset	yes yes yes yes no no no 0	1	nothing
+asset	yes yes yes yes no no no 1	1	nothing
+asset	yes yes yes yes no no no 2	1	nothing
+signed	yes yes yes yes yes yes yes	0	new
+signed	no yes yes yes yes yes yes	2	before
+signed	yes no yes yes yes yes yes	1	nothing
+signed	no no yes yes yes yes yes	2	before
+signed	yes yes no yes yes yes yes	1	nothing
+signed	no yes no yes yes yes yes	2	before
+signed	yes no no yes yes yes yes	1	nothing
+signed	no no no yes yes yes yes	2	before
+signed	yes yes yes no yes yes yes	0	new
+signed	no yes yes no yes yes yes	2	before
+signed	yes no yes no yes yes yes	1	nothing
+signed	no no yes no yes yes yes	2	before
+signed	yes yes no no yes yes yes	1	nothing
+signed	no yes no no yes yes yes	2	before
+signed	yes no no no yes yes yes	1	nothing
+signed	yes yes yes yes no yes yes	0	new
+signed	no yes yes yes no yes yes	2	before
+signed	yes no yes yes no yes yes	1	nothing
+signed	no no yes yes no yes yes	2	before
+signed	yes yes no yes no yes yes	1	nothing
+signed	no yes no yes no yes yes	2	before
+signed	yes no no yes no yes yes	1	nothing
+signed	yes yes yes no no yes yes	1	nothing
+signed	no yes yes no no yes yes	2	before
+signed	yes no yes no no yes yes	1	nothing
+signed	yes yes no no no yes yes	1	nothing
+signed	yes yes yes yes yes no yes	0	new
+signed	no yes yes yes yes no yes	2	before
+signed	yes no yes yes yes no yes	1	nothing
+signed	no no yes yes yes no yes	2	before
+signed	yes yes no yes yes no yes	1	nothing
+signed	no yes no yes yes no yes	2	before
+signed	yes no no yes yes no yes	1	nothing
+signed	yes yes yes no yes no yes	1	nothing
+signed	no yes yes no yes no yes	2	before
+signed	yes no yes no yes no yes	1	nothing
+signed	yes yes no no yes no yes	1	nothing
+signed	yes yes yes yes no no yes	0	new
+signed	no yes yes yes no no yes	2	before
+signed	yes no yes yes no no yes	1	nothing
+signed	yes yes no yes no no yes	1	nothing
+signed	yes yes yes no no no yes	1	nothing
+signed	yes yes yes yes yes yes no	0	new
+signed	no yes yes yes yes yes no	2	before
+signed	yes no yes yes yes yes no	1	nothing
+signed	no no yes yes yes yes no	2	before
+signed	yes yes no yes yes yes no	1	nothing
+signed	no yes no yes yes yes no	2	before
+signed	yes no no yes yes yes no	1	nothing
+signed	yes yes yes no yes yes no	1	nothing
+signed	no yes yes no yes yes no	2	before
+signed	yes no yes no yes yes no	1	nothing
+signed	yes yes no no yes yes no	1	nothing
+signed	yes yes yes yes no yes no	0	new
+signed	no yes yes yes no yes no	2	before
+signed	yes no yes yes no yes no	1	nothing
+signed	yes yes no yes no yes no	1	nothing
+signed	yes yes yes no no yes no	1	nothing
+signed	yes yes yes yes yes no no	0	new
+signed	no yes yes yes yes no no	2	before
+signed	yes no yes yes yes no no	1	nothing
+signed	yes yes no yes yes no no	1	nothing
+signed	yes yes yes no yes no no	1	nothing
+signed	yes yes yes yes no no no	0	new

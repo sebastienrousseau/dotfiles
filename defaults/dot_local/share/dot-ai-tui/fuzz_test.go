@@ -10,6 +10,8 @@ package main
 import (
 	"encoding/json"
 	"os/exec"
+	"slices"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -164,29 +166,16 @@ func FuzzWindowRows(f *testing.F) {
 	f.Add(30, 100, 7)
 	f.Add(3, 1, -1)
 	f.Fuzz(func(t *testing.T, n, cursor, h int) {
-		n = clampi(n, 0, 500)
-		rows := make([]string, n)
+		rows := make([]string, clampi(n, 0, 500))
 		for i := range rows {
-			rows[i] = strings.Repeat("r", i%7)
+			rows[i] = strconv.Itoa(i)
 		}
 		out := windowRows(rows, cursor, h)
-		want := n
-		if lim := max(h, 1); want > lim {
-			want = lim
+		if want := min(len(rows), max(h, 1)); len(out) != want {
+			t.Fatalf("windowRows(n=%d,cursor=%d,h=%d) → %d rows, want %d", len(rows), cursor, h, len(out), want)
 		}
-		if len(out) != want {
-			t.Fatalf("windowRows(n=%d,cursor=%d,h=%d) → %d rows, want %d", n, cursor, h, len(out), want)
-		}
-		if cursor >= 0 && cursor < n {
-			found := false
-			for i := range out {
-				if &out[i] == &rows[cursor] {
-					found = true
-				}
-			}
-			if !found {
-				t.Fatalf("cursor row %d not visible in window of %d", cursor, len(out))
-			}
+		if cursor >= 0 && cursor < len(rows) && !slices.Contains(out, rows[cursor]) {
+			t.Fatalf("cursor row %d not visible in window of %d", cursor, len(out))
 		}
 	})
 }
@@ -310,6 +299,46 @@ func FuzzGatewayURL(f *testing.F) {
 	})
 }
 
+// fuzzKeys maps the bytes of a key script that stand for a special key.
+var fuzzKeys = map[byte]tea.KeyType{
+	0x03: tea.KeyCtrlC, 0x1b: tea.KeyEsc, '\r': tea.KeyEnter, '\n': tea.KeyEnter, '\t': tea.KeyTab,
+	0x10: tea.KeyCtrlP, 0x0e: tea.KeyCtrlN, 0x7f: tea.KeyBackspace, 'U': tea.KeyUp, 'D': tea.KeyDown,
+}
+
+func fuzzKey(k byte) tea.KeyMsg {
+	if special, ok := fuzzKeys[k]; ok {
+		return tea.KeyMsg{Type: special}
+	}
+	return tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{rune(k)}}
+}
+
+func assertCockpitInvariants(t *testing.T, m model) {
+	t.Helper()
+	if m.cursor < 0 || m.cursor >= len(m.tools) {
+		t.Fatalf("cursor %d escaped the roster", m.cursor)
+	}
+	if m.focus != "roster" && m.focus != "input" {
+		t.Fatalf("focus %q", m.focus)
+	}
+	if m.palSel < 0 {
+		t.Fatalf("palSel %d", m.palSel)
+	}
+}
+
+// finishTurn delivers the rest of a stubbed reply, if one is streaming.
+func finishTurn(m model) model {
+	if m.streamCh == nil {
+		return m
+	}
+	for msg := range m.streamCh {
+		m = upd(m, msg)
+		if msg.done || msg.err != nil {
+			break
+		}
+	}
+	return m
+}
+
 // FuzzModelKeys drives the whole cockpit with an arbitrary key script at an
 // arbitrary terminal size. Invariants: cursor inside the roster, focus is one
 // of the two panes, the palette selection is never negative, and View never
@@ -336,48 +365,10 @@ func FuzzModelKeys(f *testing.F) {
 		m = upd(m, tea.WindowSizeMsg{Width: clampi(w, 0, 300), Height: clampi(h, 0, 100)})
 		m = upd(m, refreshMsg{tools: roster, costToday: "$0.00", recent: []string{"18:00  claude  dotfiles"}})
 		for _, k := range keys {
-			var msg tea.KeyMsg
-			switch k {
-			case 0x03:
-				msg = tea.KeyMsg{Type: tea.KeyCtrlC}
-			case 0x1b:
-				msg = tea.KeyMsg{Type: tea.KeyEsc}
-			case '\r', '\n':
-				msg = tea.KeyMsg{Type: tea.KeyEnter}
-			case '\t':
-				msg = tea.KeyMsg{Type: tea.KeyTab}
-			case 0x10:
-				msg = tea.KeyMsg{Type: tea.KeyCtrlP}
-			case 0x0e:
-				msg = tea.KeyMsg{Type: tea.KeyCtrlN}
-			case 0x7f:
-				msg = tea.KeyMsg{Type: tea.KeyBackspace}
-			case 'U':
-				msg = tea.KeyMsg{Type: tea.KeyUp}
-			case 'D':
-				msg = tea.KeyMsg{Type: tea.KeyDown}
-			default:
-				msg = tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{rune(k)}}
-			}
-			m = upd(m, msg)
-			if m.cursor < 0 || m.cursor >= len(m.tools) {
-				t.Fatalf("cursor %d escaped the roster", m.cursor)
-			}
-			if m.focus != "roster" && m.focus != "input" {
-				t.Fatalf("focus %q", m.focus)
-			}
-			if m.palSel < 0 {
-				t.Fatalf("palSel %d", m.palSel)
-			}
+			m = upd(m, fuzzKey(k))
+			assertCockpitInvariants(t, m)
 			_ = m.View()
-			if m.streamCh != nil { // a send happened: finish the stubbed turn
-				for msg := range m.streamCh {
-					m = upd(m, msg)
-					if msg.done || msg.err != nil {
-						break
-					}
-				}
-			}
+			m = finishTurn(m)
 		}
 	})
 }

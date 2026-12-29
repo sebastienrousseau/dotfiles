@@ -67,11 +67,11 @@
 Not published on its own: `lib/dot`, the Bash library behind `dot`, is the SDK its plugins source. Install the framework with the installer, pinned to a release and refused unless its SHA-256 matches ([why](docs/security/INSTALL_VERIFICATION.md)):
 
 ```bash
-installer_dir="$(mktemp -d)" && curl -fsSLo "$installer_dir/dotfiles-install.sh" https://github.com/sebastienrousseau/dotfiles/releases/download/v0.2.576/dotfiles-install-0.2.576.sh
-echo "a961a9d5c6ffbb47f219aeb98bb199b404f4aa53fdfdc909ee831e6fa2948117  $installer_dir/dotfiles-install.sh" | $(command -v sha256sum || echo shasum -a 256) -c - && bash "$installer_dir/dotfiles-install.sh" --provision
+installer_dir="$(mktemp -d)" && curl -fsSLo "$installer_dir/dotfiles-install.sh" https://github.com/sebastienrousseau/dotfiles/releases/download/v0.2.577/dotfiles-install-0.2.577.sh
+echo "e20c9724331452d897f5b1788aa88756bbd5335b51cd3d1fd2e6d872bd496875  $installer_dir/dotfiles-install.sh" | $(command -v sha256sum || echo shasum -a 256) -c - && bash "$installer_dir/dotfiles-install.sh" --provision
 ```
 
-It needs `git` and `curl`, clones the release to `~/.dotfiles`, applies it and puts `dot` in `~/.local/bin`; `--provision` also installs the toolchain (packages, fonts, the tools `dot doctor` checks). mise (`mise use -g github:sebastienrousseau/dotfiles`, then the release's own `install.sh`; `dot system update` moves the pin), Homebrew (`brew install sebastienrousseau/tap/dot`), AUR (`paru -S dot-cli-git`), Scoop, Nix, npm (`npx -p @sebastienrousseau/dotfiles dotfiles-install`) and from-source installs each have a section in the manual's [install methods](docs/manual/02-tutorials/07-install-methods.md).
+It needs `git` and `curl`, clones the release to `~/.dotfiles`, applies it and puts `dot` in `~/.local/bin`; `--provision` also installs the toolchain (packages, fonts, the tools `dot doctor` checks): the shell is ready within five minutes, and what a slow connection has not brought by then is installed in the background. mise (`mise use -g github:sebastienrousseau/dotfiles`, then the release's own `install.sh`; `dot system update` moves the pin), Homebrew (`brew install sebastienrousseau/tap/dot`), AUR (`paru -S dot-cli-git`), Scoop, Nix, npm (`npx -p @sebastienrousseau/dotfiles dotfiles-install`) and from-source installs each have a section in the manual's [install methods](docs/manual/02-tutorials/07-install-methods.md).
 
 ---
 
@@ -137,7 +137,7 @@ command that produced it, is in [`docs/ASSURANCE.md`](docs/ASSURANCE.md).
 
 | Area | Capability | Status |
 | :--- | :--- | :--- |
-| Wallpaper-driven themes | K-Means clustering in CIELAB extracts terminal palettes from any wallpaper; WCAG AAA enforced; Apple-compatible dynamic HEIC dark/light; 296 generated themes; `dot theme rebuild` | Stable |
+| Wallpaper-driven themes | K-Means clustering in CIELAB extracts terminal palettes from any wallpaper; [WCAG AAA](docs/security/COMPLIANCE.md) contrast enforced; Apple-compatible dynamic HEIC dark/light; 296 generated themes; `dot theme rebuild` | Stable |
 | AI and MCP native | Agent profiles (`dot agent mode`), MCP policy and registry audit (`dot mcp`), agent card, checkpoints and conformance (`dot agent`), AI commit messages (`dot config save`), the `dot ai` cockpit and local gateway | Stable |
 | Cryptographic attestation | Signed commits and tags, machine-readable workstation evidence (`dot attest`), policy-bundle releases, the signing check in `dot doctor`, `dot secret check` | Stable |
 | Fleet management | Multi-node status, drift, events, namespaces and RBAC enforcement mode (`dot fleet`); `dot fleet apply` over SSH; `dot fleet push` to bring up a remote host | Stable |
@@ -148,7 +148,7 @@ command that produced it, is in [`docs/ASSURANCE.md`](docs/ASSURANCE.md).
 | Encrypted secrets | age and SOPS at rest; macOS Keychain, `pass`, or age-encrypted store selected by policy; `dot secret`, `dot secret check`, `dot secret key new`, `dot secret cert` | Stable |
 | Portable runtimes | mise for managed toolchains with a cross-platform `mise.lock`; Nix flake for strict reproducibility; `dot tool`, `dot system update` | Stable |
 | Schema-validated config | `.chezmoidata.toml` checked against a JSON Schema in CI; `dot tool export` writes a v1-schema environment manifest; the registry index has its own schema | Stable |
-| Supply chain | SHA-pinned actions, Harden Runner, SLSA L3 provenance, Cosign keyless signing, SPDX SBOM, OpenSSF Scorecard and Best Practices, gitleaks + detect-secrets + TruffleHog, dependency review, CodeQL, Checkov | Stable |
+| Supply chain | SHA-pinned actions, Harden Runner, SLSA build provenance, Cosign keyless signing, SPDX SBOM, OpenSSF Scorecard and Best Practices ([evidence for each](docs/security/COMPLIANCE.md)), gitleaks + detect-secrets + TruffleHog, dependency review, CodeQL, Checkov | Stable |
 
 ---
 
@@ -196,7 +196,7 @@ See [`docs/BENCHMARKS.md`](docs/BENCHMARKS.md) for methodology and full results.
 | **Shells and navigation** | Zsh loads in stages through small `rc.d` modules, not one startup script. Fish uses `_cached_eval` and deferred loading. Bash ships full parity with zsh for tooling and aliases. Nushell handles structured workflows (Tier 3). PowerShell keeps cross-platform and WSL sessions on the same baseline with a `pwsh` parity contract in CI. Starship, Zoxide, Atuin, and fzf for navigation and recall. Starship Transient Prompt collapses past prompts to a single glyph on fish; the zsh hook is in place for when upstream lands the matching function ([ADR-010](docs/adr/ADR-010-starship-transient-prompt.md)). |
 | **Development and runtimes** | mise manages language versions in user space with a cross-platform `mise.lock` (Linux, macOS, Windows, exact URLs and SHA-256s). Nix Flakes for strict reproducibility when speed is not the priority. Pueue queues long-running tasks instead of extra tabs. Neovim ships as a full Lua editor, not a starter template. Lazygit for terminal git. Build caches (Go, pip, uv, Zig) live under a private `~/.cache/dot/builds`; Cargo keeps a per-project `./target`. `_cached_eval` caches expensive `tool init` output with mtime and realpath invalidation; `EVALCACHE_DISABLE=true` bypasses it. |
 | **AI, agents, and MCP** | Agent profiles (`dot agent mode`): ask, plan, apply, audit. Pattern library (`dot ai pattern`): architect, hardener, refactor, bundled in `dot_config/ai/patterns/`. MCP policy enforcement (`dot mcp`). AI commit messages (`dot config save`). The `dot ai` cockpit installs and runs Codex, Copilot, Antigravity, Aider, OpenCode and friends from one Bubble Tea TUI; `dot ai gateway serve` gives any Anthropic- or OpenAI-protocol tool a local Claude endpoint on your Anthropic API key (subscription routing is an explicit opt-in; see Anthropic's terms in `docs/AI.md`) ([ADR-012](docs/adr/ADR-012-ai-fleet-local-proxy.md), [`docs/AI.md`](docs/AI.md)). Every agent session is logged with a policy hash and an outcome. |
-| **Security, trust, governance** | age and SOPS keep secrets encrypted at rest and out of history. SSH ed25519 signing plus trust metadata back every commit. Gitleaks, detect-secrets, TruffleHog, policy checks, and compliance workflows. `dot attest` records machine state, policy, prompt, and model metadata in tracked JSON. Telemetry controls and local-first defaults (`dot security telemetry apply`, `dot security dns apply`, `dot security firewall apply`, `dot security usb apply`, `dot security lock apply`, `dot security disk show`). SPDX SBOM and Grype CVE scanning in CI. npm releases authenticate through OIDC trusted publishing with provenance, never a long-lived token. |
+| **Security, trust, governance** | age and SOPS keep secrets encrypted at rest and out of history. SSH ed25519 signing plus trust metadata back every commit. Gitleaks, detect-secrets, TruffleHog, policy checks, and compliance workflows. `dot attest` records machine state, policy, prompt, and model metadata in tracked JSON. No telemetry ([PRIVACY.md](PRIVACY.md)), and [a CI test](tests/unit/qa/test_ai_egress.sh) of the hosts `dot ai` contacts. Telemetry controls and local-first defaults (`dot security telemetry apply`, `dot security dns apply`, `dot security firewall apply`, `dot security usb apply`, `dot security lock apply`, `dot security disk show`). SPDX SBOM and Grype CVE scanning in CI. npm releases authenticate through OIDC trusted publishing with provenance, never a long-lived token. |
 | **Themes** | 296 wallpaper-derived themes, dark and light paired; `dot theme`, `dot theme toggle`, `dot theme family`, `dot theme sync` with the OS appearance; `dot theme wallpaper set rotate` and `dot theme wallpaper set sync`. See [Wallpaper-driven themes](docs/manual/01-concepts/03-theme-engine.md#wallpaper-driven-themes). |
 | **Fleet and remote** | `dot fleet` status, drift, events, namespace, RBAC enforce mode; `dot fleet apply` runs `dot sync` (or a custom `--cmd`) on every host in `fleet.toml`; `dot fleet push` deploys the environment to a fresh host over SSH; `dot config export` builds an offline archive. |
 | **Diagnostics** | `dot doctor` (deep audit, `--ai` analysis), `dot doctor status` dashboard, `dot doctor score`, `dot security score show`, `dot fleet drift`, `dot doctor snapshot new`, `dot doctor metric list` (JSONL observability), `dot shell history list`, `dot tool list --packages`. |
@@ -210,7 +210,7 @@ Defaults live in `defaults/.chezmoidata.toml` (schema-checked by `Lint / Chezmoi
 
 ```toml
 # defaults/.chezmoidata.toml — repo-wide defaults
-dotfiles_version = "0.2.576"
+dotfiles_version = "0.2.577"
 
 [features]
 alias_wrapper = false   # confirm destructive aliases
@@ -250,7 +250,7 @@ The [`examples/`](examples/) directory includes runnable walkthroughs for every 
 
 ```bash
 make                    # reliability audit: syntax, unit, module coverage, examples, docs + traceability coverage
-make test-quick         # the same, quick mode
+make test-quick         # the same, with only the tests of what you changed
 make test-unit          # unit only
 make test-integration   # with integration suites
 make examples           # run every example under a timeout

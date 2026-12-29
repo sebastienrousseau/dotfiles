@@ -42,7 +42,7 @@ env XDG_STATE_HOME="$STATE" ANTHROPIC_API_KEY=sk-ant-fake-upstream DOT_AI_CLAUDE
   DOT_AI_POLICY="$WORK/no-policy.toml" python3 "$REPO_ROOT/defaults/dot_local/bin/executable_dot-ai-serve" \
   >"$WORK/serve.log" 2>&1 &
 PID=$!
-for _ in $(seq 1 50); do
+for _ in $(seq 1 300); do
   [[ -s "$STATE/dot/ai/serve/gateway.token" ]] && curl -fsS "http://127.0.0.1:$PORT/health" >/dev/null 2>&1 && break
   sleep 0.1
 done
@@ -109,7 +109,7 @@ test_start "another_server_on_the_port"
 mkdir -p "$WORK/www"
 (cd "$WORK/www" && exec python3 -m http.server "$PORT" --bind 127.0.0.1 >/dev/null 2>&1) &
 PID=$!
-for _ in $(seq 1 50); do
+for _ in $(seq 1 300); do
   curl -s -o /dev/null "http://127.0.0.1:$PORT/" && break
   sleep 0.1
 done

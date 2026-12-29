@@ -14,15 +14,20 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="${REPO_ROOT:-$(cd "$SCRIPT_DIR/../../.." && pwd)}"
 source "$SCRIPT_DIR/../../framework/assertions.sh"
 
-TABLE="$REPO_ROOT/lib/dot/data/commands.txt"
 BASH_BIN="$(command -v bash)"
 WORK="$(mktemp -d "${TMPDIR:-/tmp}/dot-help.XXXXXX")"
 trap 'rm -rf "$WORK"' EXIT
 
+# This release's dispatcher and table, with two commands made planned.
+source "$SCRIPT_DIR/../../framework/pinned_dot.sh"
+DOT_CLI="$(pinned_dot "$WORK/pinned" "$(sed -n 's/^VERSION="\(.*\)"$/\1/p' "$REPO_ROOT/bin/dot")")"
+pin_planned "$WORK/pinned" "secret status" "secret key list"
+TABLE="$WORK/pinned/lib/dot/data/commands.txt"
+
 # dot ARGS...: run the CLI in a sandboxed HOME; stdout to out, stderr to err.
 dot() {
   HOME="$WORK" XDG_STATE_HOME="$WORK/state" NO_COLOR=1 TERM=dumb \
-    "$BASH_BIN" "${DOT_BIN:-$REPO_ROOT/bin/dot}" "$@" >"$WORK/out" 2>"$WORK/err" </dev/null
+    "$BASH_BIN" "${DOT_BIN:-$DOT_CLI}" "$@" >"$WORK/out" 2>"$WORK/err" </dev/null
 }
 # field TYPE N: field N of every TYPE record in the table.
 field() { awk -F'|' -v t="$1" -v n="$2" '$1 == t { print $n }' "$TABLE"; }
@@ -58,7 +63,7 @@ dot help --all
 want="$(field cmd 2 | wc -l | tr -d ' ')"
 got="$(grep -cE '^  dot ' "$WORK/out")"
 assert_equals "$want" "$got" "one line per command"
-assert_equals "$(field dom 2 | wc -l | tr -d ' ')" "$(grep -cE '^dot [a-z]+$' "$WORK/out")" "one heading per domain"
+assert_equals "$(field cmd 2 | cut -d' ' -f1 | uniq)" "$(sed -n 's/^dot \([a-z]*\)$/\1/p' "$WORK/out")" "one heading per domain that has commands"
 assert_not_empty "$(grep -E 'dot secret key list .*\(planned\)' "$WORK/out")" "a planned command is marked"
 
 test_start "command_help_shows_effect_route_and_flags"
@@ -89,6 +94,10 @@ assert_file_contains "$WORK/out" "dot secret · secrets" "under its heading"
 rc=0
 dot help system schedule || rc=$?
 assert_equals "0" "$rc" "dot help <object> exits 0"
+
+test_start "a_domain_that_is_one_command"
+dot help top
+assert_file_contains "$WORK/out" "'dot top' alone runs it" "says that it has no other command"
 
 test_start "help_flag_is_the_same_help"
 dot help secret set
@@ -127,7 +136,7 @@ test_start "json_catalog"
 rc=0
 dot help --json || rc=$?
 assert_equals "0" "$rc" "exits 0"
-assert_true "cmp -s '$WORK/out' '$REPO_ROOT/lib/dot/data/commands.json'" "prints lib/dot/data/commands.json"
+assert_equals "$(cksum <"$REPO_ROOT/lib/dot/data/commands.json")" "$(cksum <"$WORK/out")" "prints lib/dot/data/commands.json"
 assert_equals "cli/catalog.v1 17" "$(python3 -c 'import json,sys; d=json.load(open(sys.argv[1])); print(d["schema"], len(d["domains"]))' "$WORK/out")" "a versioned catalog of the 17 domains"
 
 test_start "search_finds_new_and_old_names"

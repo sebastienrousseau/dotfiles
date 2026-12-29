@@ -17,7 +17,7 @@ exist.
 | Breaking change | RFC in `docs/operations/RFC_<topic>.md` + 2-week comment window + migration script + at least one minor-version deprecation. | Maintainer (with public reasoning) |
 | Security policy | `SECURITY.md` is the canonical reference. Disclosure-key rotation follows `docs/security/KEY_ROTATION.md`. | Maintainer + 30-day public notice |
 | Dependency change | Pre-commit + CI must stay green. New runtime deps require RFC. | Maintainer |
-| Release | Maintainer cuts tags. Convention: signed annotated tag, Cosign-signed SBOM, SLSA L3 provenance. | Maintainer |
+| Release | Maintainer cuts tags. Convention: signed annotated tag, Cosign-signed SBOM, SLSA build provenance. | Maintainer |
 
 ## Contribution flow
 
@@ -83,7 +83,7 @@ review bandwidth, perspective). The project mitigates these by:
   shellcheck/shfmt/typos enforcement.
 - **Documented architecture**: [`STRUCTURE.md`](STRUCTURE.md), `scripts/README.md`,
   `architecture/`, `operations/HARD_AUDIT_2026.md`.
-- **Cryptographic supply chain**: Cosign-signed SBOMs, SLSA L3
+- **Cryptographic supply chain**: Cosign-signed SBOMs, SLSA build
   provenance, signed commits, WKD-published disclosure key.
 - **Permissive license**: Apache-2.0 OR MIT, so anyone can fork and continue.
 - **Active issue triage**: targeted weekly cadence.

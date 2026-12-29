@@ -81,12 +81,13 @@ assert_contains "rustup component add rust-analyzer" "$(calls)" "then installs c
 
 test_start "the_installer_is_this_platforms_rustup_init"
 run
-assert_contains "https://static.rust-lang.org/rustup/dist/$(case "$(uname -s)-$(uname -m)" in
-  Linux-x86_64) echo x86_64-unknown-linux-gnu ;;
-  Linux-aarch64 | Linux-arm64) echo aarch64-unknown-linux-gnu ;;
-  Darwin-arm64) echo aarch64-apple-darwin ;;
-  Darwin-x86_64) echo x86_64-apple-darwin ;;
-esac)/rustup-init" "$(calls)" "the rustup-init binary for this OS and CPU"
+case "$(uname -s)-$(uname -m)" in
+  Linux-x86_64) target=x86_64-unknown-linux-gnu ;;
+  Linux-aarch64 | Linux-arm64) target=aarch64-unknown-linux-gnu ;;
+  Darwin-arm64) target=aarch64-apple-darwin ;;
+  Darwin-x86_64) target=x86_64-apple-darwin ;;
+esac
+assert_contains "https://static.rust-lang.org/rustup/dist/$target/rustup-init" "$(calls)" "the rustup-init binary for this OS and CPU"
 
 for platform in "Linux x86_64 x86_64-unknown-linux-gnu" "Linux aarch64 aarch64-unknown-linux-gnu" \
   "Darwin arm64 aarch64-apple-darwin" "Darwin x86_64 x86_64-apple-darwin"; do
@@ -108,9 +109,25 @@ assert_output_not_contains "cargo install" calls
 test_start "homebrew_rustup_is_replaced_after_verification"
 run BREW_HAS_RUSTUP=1
 assert_equals "0" "$RC" "exits 0"
-dl="$(line_of 'rustup/dist/')" un="$(line_of 'brew uninstall rustup')" init="$(line_of '^rustup-init ')"
-assert_true "(( dl > 0 && un > dl && init > un ))" \
-  "download ($dl), then brew uninstall ($un), then install ($init)"
+add="$(line_of 'rustup component add rust-analyzer')" un="$(line_of 'brew uninstall rustup')" init="$(line_of '^rustup-init ')"
+assert_true "(( init > 0 && add > init && un > add ))" \
+  "install ($init), then the components ($add), then brew uninstall ($un)"
+
+# Beside `brew bundle`, removing rustup's Cellar directory under it once made
+# bundle fail for every formula it had left.
+test_start "homebrew_is_left_alone_until_its_stage_is_done"
+touch "$WORK/homebrew-running"
+(
+  for _ in {1..100}; do grep -q 'component add rust-analyzer' "$CALLS" 2>/dev/null && break || sleep 0.1; done
+  sleep 1.5
+  echo "homebrew done" >>"$CALLS"
+  rm "$WORK/homebrew-running"
+) &
+: >"$CALLS"
+run BREW_HAS_RUSTUP=1 DOTFILES_PROVISION_BESIDE="$WORK/homebrew-running"
+wait
+done_at="$(line_of 'homebrew done')" un="$(line_of 'brew uninstall rustup')"
+assert_true "(( done_at > 0 && un > done_at ))" "Homebrew done ($done_at), then brew uninstall ($un)"
 
 test_start "homebrew_and_standalone_keeps_standalone"
 STANDALONE=1 run BREW_HAS_RUSTUP=1
@@ -123,25 +140,28 @@ run BREW_HAS_RUSTUP=1 CURL_FAIL=1
 assert_equals "0" "$RC" "never fails the apply"
 assert_output_not_contains "brew uninstall" calls
 
+test_start "failed_install_keeps_homebrew_rustup"
+run BREW_HAS_RUSTUP=1 INSTALLER='#!/bin/sh
+exit 1' INSTALLER_SHA="$(printf '#!/bin/sh\nexit 1\n' | { sha256sum 2>/dev/null || shasum -a 256; } | awk '{print $1}')"
+assert_equals "0" "$RC" "never fails the apply"
+assert_output_not_contains "brew uninstall" calls
+
 test_start "standalone_only_is_left_alone"
 STANDALONE=1 run
 assert_output_not_contains "curl" calls
 assert_output_not_contains "brew uninstall" calls
 assert_contains "rustup update stable" "$(calls)" "the existing rustup is used"
 
-# The default install builds only the cargo tools the dotfiles use: stylua
-# (the Lua lint) and cargo-update (`dot update --globals`, checked by
-# `dot doctor`). The seven Rust development tools took 16 of the README
-# drill's 27 minutes to compile, so they wait for features.rust_dev_tools.
+# The default install compiles nothing. stylua comes ready-made from mise, and
+# nothing ran cargo-update; building the two took 140 s of the README drill.
+# The seven Rust development tools took 16 minutes, so they wait for
+# features.rust_dev_tools.
 DEV_TOOLS=(cargo-edit cargo-watch cargo-audit cargo-outdated cargo-expand cargo-nextest cargo-deny)
 
-test_start "default_install_builds_only_the_tools_the_dotfiles_use"
+test_start "default_install_compiles_no_cargo_tool"
 STANDALONE=1 run
-assert_contains "cargo install --locked --version 2.5.2 stylua" "$(calls)" "stylua is installed"
-assert_contains "cargo install --locked --version 22.1.1 cargo-update" "$(calls)" "cargo-update is installed"
-for crate in "${DEV_TOOLS[@]}"; do
-  assert_output_not_contains " $crate" calls
-done
+assert_contains "rustup component add rust-analyzer" "$(calls)" "the Rust toolchain itself is set up"
+assert_output_not_contains "cargo install" calls
 
 test_start "rust_dev_tools_feature_builds_the_development_tools"
 printf '[data.features]\nrust_dev_tools = true\n' >"$WORK/cz/chezmoi.toml"
@@ -149,7 +169,7 @@ env -i HOME="$WORK/cz" PATH="$STUBS:$PATH" chezmoi --config "$WORK/cz/chezmoi.to
   --source "$REPO_ROOT/defaults" --persistent-state "$WORK/cz/state" \
   execute-template <"$REPO_ROOT/install/provision/run_onchange_26-rust-tools.sh.tmpl" >"$WORK/rust.sh"
 STANDALONE=1 run
-for crate in "${DEV_TOOLS[@]}" stylua cargo-update; do
+for crate in "${DEV_TOOLS[@]}"; do
   assert_contains "cargo install --locked --version" "$(grep -e " $crate\$" "$CALLS")" "$crate is installed"
 done
 

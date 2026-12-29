@@ -6,7 +6,7 @@
 schema = "cli/manifest.v1"
 name = "attest"
 domain = "attest"
-version = "0.2.576"
+version = "0.2.577"
 summary = "attestation and verification"
 default = "show"
 
@@ -27,17 +27,68 @@ summary = "Print JSON"
 [[commands.flags]]
 long = "write"
 short = "w"
+value = "file"
 summary = "Write the attestation to a file"
+
+[[commands.flags]]
+long = "max-age"
+short = "a"
+value = "seconds"
+summary = "Refuse a stored attestation older than this"
+
+[[commands.flags]]
+long = "verify"
+summary = "Check the stored attestation instead of making one"
+
+[[commands.flags]]
+long = "fleet-store"
+short = "F"
+value = "directory"
+summary = "Write it to the fleet store"
+
+[[commands.flags]]
+long = "fleet-id"
+short = "I"
+value = "name"
+summary = "Name of this host in the fleet store"
 
 [[commands]]
 verb = "export"
 effect = "read"
 summary = "Write attestation evidence"
 
+[[commands.flags]]
+long = "json"
+short = "j"
+summary = "Print it as JSON too"
+
+[[commands.flags]]
+long = "fleet-store"
+short = "F"
+value = "directory"
+summary = "Write it to the fleet store"
+
+[[commands.flags]]
+long = "fleet-id"
+short = "I"
+value = "name"
+summary = "Name of this host in the fleet store"
+
 [[commands]]
 verb = "verify"
 effect = "read"
 summary = "Verify evidence"
+
+[[commands.flags]]
+long = "json"
+short = "j"
+summary = "Print the result as JSON"
+
+[[commands.flags]]
+long = "max-age"
+short = "a"
+value = "seconds"
+summary = "Refuse an attestation older than this"
 
 [[aliases]]
 name = "attestation"

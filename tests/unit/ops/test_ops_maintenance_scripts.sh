@@ -91,7 +91,8 @@ test_start "interactive_apply_drops_the_force_flag"
 : >"$CHEZMOI_CALLS"
 DOTFILES_INTERACTIVE_APPLY=1 run "$UPDATE"
 assert_equals 0 "$RC" "rc"
-assert_equals "update" "$(cat "$CHEZMOI_CALLS")" "no extra flags"
+assert_equals "source-path
+update" "$(cat "$CHEZMOI_CALLS")" "no extra flags"
 
 test_start "extra_flags_and_verbose_are_appended"
 : >"$CHEZMOI_CALLS"

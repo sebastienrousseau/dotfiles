@@ -12,15 +12,20 @@ set -euo pipefail
 
 info() { printf '\033[1;34m[devcontainer]\033[0m %s\n' "$*"; }
 
+# toml_escape <text>: text for a "..." value; a name may hold a quote.
+toml_escape() { printf '%s' "$1" | sed -e 's/\\/\\\\/g' -e 's/"/\\"/g'; }
+
 # ---------- chezmoi init & apply ------------------------------------------- #
 
 DOTFILES_REPO="https://github.com/sebastienrousseau/dotfiles.git"
 DOTFILES_SOURCE="${HOME}/.dotfiles"
+WORKSPACE="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 
-# Clone dotfiles if not already present (Codespaces clones the repo as workspace)
-if [[ -d "/workspaces/dotfiles" ]]; then
-  info "Using Codespaces workspace as dotfiles source"
-  DOTFILES_SOURCE="/workspaces/dotfiles"
+# The container runs this file from the workspace, which is the checkout
+# whatever its folder is called; clone only when the file came alone.
+if [[ -f "$WORKSPACE/.chezmoiroot" ]]; then
+  info "Using the workspace as dotfiles source"
+  DOTFILES_SOURCE="$WORKSPACE"
 elif [[ ! -d "$DOTFILES_SOURCE" ]]; then
   info "Cloning dotfiles..."
   git clone --depth 1 "$DOTFILES_REPO" "$DOTFILES_SOURCE"
@@ -33,9 +38,8 @@ sourceDir = "${DOTFILES_SOURCE}"
 
 [data]
 profile = "${DOTFILES_PROFILE:-server}"
-theme = "catppuccin-mocha"
-git_name = "$(git config --global user.name 2>/dev/null || echo 'Developer')"
-git_email = "$(git config --global user.email 2>/dev/null || echo 'dev@example.com')"
+git_name = "$(toml_escape "$(git config --global user.name 2>/dev/null || echo Developer)")"
+git_email = "$(toml_escape "$(git config --global user.email 2>/dev/null || echo dev@example.com)")"
 git_signingkey = ""
 git_signingformat = "ssh"
 age_identity = ""
@@ -77,4 +81,4 @@ ZSHRC
 fi
 
 info "Dotfiles bootstrap complete."
-info "Profile: ${DOTFILES_PROFILE:-server} | Theme: catppuccin-mocha"
+info "Profile: ${DOTFILES_PROFILE:-server}"

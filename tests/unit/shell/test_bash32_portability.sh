@@ -195,6 +195,7 @@ if out="$(
     source "$1" || exit 1
     ui_steps_begin "T" ""
     ui_step "install-deps" "Installing deps" run
+    ui_step "install-deps" "Installing more" run
     ui_step "install-deps" "" ok
     ui_step "unlabelled-id" "" ok
     printf "SURVIVED\n"
@@ -215,11 +216,12 @@ out="$(
     set -euo pipefail
     source "$1" || exit 1
     DOTFILES_ACCESSIBILITY=1 ui_steps_begin "" ""
+    ui_step "some-id" "First Label" run
     ui_step "some-id" "Human Label" run
     ui_step "some-id" "" ok
   ' _ "$REPO_ROOT/lib/dot/ui.sh" 2>&1
 )"
-if [[ "$out" == *"Human Label"* ]]; then
+if [[ "$(tail -n 1 <<<"$out")" == *"Human Label"* ]]; then
   ((TESTS_PASSED++)) || true
   printf '%b\n' "  ${GREEN}✓${NC} $CURRENT_TEST: label reused on terminal event"
 else

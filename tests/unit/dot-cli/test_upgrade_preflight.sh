@@ -34,6 +34,7 @@ set -euo pipefail
 source "$1/lib/dot/ui.sh"
 source "$1/lib/dot/preflight.sh"
 source "$1/plugins/system/libexec/system/upgrade.sh"
+source "$1/lib/dot/source-verify.sh"
 source "$1/plugins/system/libexec/system/mise-source.sh"
 require_source_dir() { printf '%s\n' "$UPGRADE_FIXTURE"; }
 has_command() { return 1; }
@@ -67,7 +68,7 @@ chezmoi() {
     result = run()
     checks += [(result.returncode == 0 and (work / "updated").is_file(),
                 "clean tracked checkout can update")]
-    # A commit not yet on the upstream: chezmoi update pulls with --rebase,
+    # A commit not yet on the upstream: the update rebases,
     # which rewrites it (a merge commit comes back flattened). Skip instead.
     (work / "updated").unlink()
     git("branch", "upstream")

@@ -26,24 +26,15 @@ on:
       - 'benches/run-cases.txt'
       - 'docs/reference/FEATURE-MATRIX.md'
       - '.github/workflows/dot-cli-bench.yml'
-  pull_request:
-    paths:
-      - 'bin/dot'
-      - 'lib/dot/**'
-      - 'plugins/**'
-      - 'scripts/dot/**'
-      - 'tools/ci/hook-bench.sh'
-      - 'tools/ci/dot-cli-startup-bench.sh'
-      - 'benches/dot_command_bench.sh'
-      - 'benches/run-cases.txt'
-      - 'docs/reference/FEATURE-MATRIX.md'
-      - '.github/workflows/dot-cli-bench.yml'
+  # On a pull request ci-enforced.yml calls it, so Merge Gate waits for it.
+  workflow_call:
 
 permissions:
   contents: read
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
+  # A called workflow has its caller's name: named here, it cannot cancel it.
+  group: dot-cli-bench-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:

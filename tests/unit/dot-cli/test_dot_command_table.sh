@@ -25,6 +25,7 @@ trap 'rm -rf "$WORK"' EXIT
 # deprecation path whatever the release under test.
 source "$SCRIPT_DIR/../../framework/pinned_dot.sh"
 DOT_CLI="$(pinned_dot "$WORK/pinned" 0.2.537)"
+pin_planned "$WORK/pinned" "secret status" "secret key list" "agent budget show"
 
 printf '_DOT_SRC=%q\nVERSION=0.2.537\nsource %q\n' "$WORK/pinned" \
   "$REPO_ROOT/lib/dot/names.sh" >"$WORK/names.sh"
@@ -201,17 +202,18 @@ dot system schedule S3cret-x || true
 assert_output_not_contains "S3cret" "cat '$WORK/err'" "a value-like word is left out of the error"
 
 test_start "deprecated_name_warns_once_per_session"
+printf '# Pinned readme\n' >"$WORK/pinned/README.md"
 rm -rf "$WORK/home/.local/state/dot"
-dot search zz-no-match || true
-assert_file_contains "$WORK/err" "'dot search' is deprecated; use 'dot help'" "first use warns"
+dot docs || true
+assert_file_contains "$WORK/err" "'dot docs' is deprecated; use 'dot help --readme'" "first use warns"
 assert_file_contains "$WORK/err" "stops working in 0.2.538" "with the release it stops in"
-assert_file_contains "$WORK/out" "No commands matching" "and the command still runs"
-dot search zz-no-match || true
+assert_file_contains "$WORK/out" "Pinned readme" "and the command still runs"
+dot docs || true
 assert_output_not_contains "deprecated" "cat '$WORK/err'" "second use in the same session is quiet"
-assert_file_contains "$WORK/out" "No commands matching" "and still runs"
+assert_file_contains "$WORK/out" "Pinned readme" "and still runs"
 rm -rf "$WORK/home/.local/state/dot"
 rc=0
-dot search --help || rc=$?
+dot docs --help || rc=$?
 assert_equals "0" "$rc" "help on a deprecated name still shows help"
 assert_file_contains "$WORK/err" "deprecated" "help warns too"
 assert_dir_not_exists "$WORK/home/.local/state/dot" "but records nothing: help writes no file"
@@ -220,9 +222,9 @@ test_start "markers_of_old_sessions_are_pruned"
 marks="$WORK/home/.local/state/dot/cli/deprecated"
 rm -rf "$marks"
 mkdir -p "$marks"
-printf 'search\n' >"$marks/999999"
+printf 'docs\n' >"$marks/999999"
 touch -t 202001010000 "$marks/999999"
-dot search zz-no-match || true
+dot docs || true
 assert_file_not_exists "$marks/999999" "a marker from an earlier day is removed"
 assert_file_contains "$WORK/err" "deprecated" "and this session is warned"
 

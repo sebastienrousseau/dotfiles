@@ -6,7 +6,7 @@
 schema = "cli/manifest.v1"
 name = "tool"
 domain = "tool"
-version = "0.2.576"
+version = "0.2.577"
 summary = "toolchains, packages, project templates"
 default = "list"
 
@@ -31,26 +31,58 @@ summary = "Print the toolchains as JSON"
 verb = "install"
 effect = "write"
 summary = "Install the configured toolchains"
+passes = "options"
 
 [[commands]]
 verb = "update"
 effect = "write"
 summary = "Upgrade toolchains"
+passes = "options"
 
 [[commands]]
 verb = "remove"
 effect = "write"
 summary = "Remove orphaned toolchains (a dry run without --yes)"
 
+[[commands.flags]]
+long = "yes"
+short = "y"
+summary = "Remove without asking"
+
+[[commands.flags]]
+long = "dry-run"
+short = "n"
+summary = "Say what would be removed and remove nothing"
+
 [[commands]]
 verb = "set"
 effect = "write"
 summary = "Pin a toolchain version"
+passes = "options"
 
 [[commands]]
 verb = "export"
 effect = "read"
 summary = "Print the tool environment"
+
+[[commands.flags]]
+long = "format"
+value = "name"
+summary = "json, ndjson or another listed format"
+
+[[commands.flags]]
+long = "output"
+short = "o"
+value = "file"
+summary = "Write it to this file"
+
+[[commands.flags]]
+long = "pretty"
+summary = "Print it over several lines"
+
+[[commands.flags]]
+long = "compact"
+summary = "Print it on one line"
 
 [[commands]]
 verb = "new"

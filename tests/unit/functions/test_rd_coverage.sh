@@ -78,6 +78,17 @@ assert_equals "0" "$rc" "confirmed prompt returns 0"
 assert_contains "Successfully deleted: $HOME/project" "$out" "deleted"
 assert_false "[[ -d '$HOME/project' ]]" "directory removed"
 
+# zsh loads this file too, and its `read -p` is something else.
+if command -v zsh >/dev/null 2>&1; then
+  test_start "home_prompt_in_zsh"
+  mkdir -p "$HOME/project"
+  out="$(printf 'n\n' | zsh -c '. "$1"; rd "$2"' _ "$FUNC_FILE" "$HOME/project" 2>&1)"
+  assert_contains "Aborted." "$out" "no keeps the directory"
+  assert_dir_exists "$HOME/project" "directory kept"
+  out="$(printf 'y\n' | zsh -c '. "$1"; rd "$2"' _ "$FUNC_FILE" "$HOME/project" 2>&1)"
+  assert_contains "Successfully deleted: $HOME/project" "$out" "yes deletes it"
+fi
+
 test_start "rm_failure"
 mkdir -p "$SANDBOX/work/stuck"
 out="$(

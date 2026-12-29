@@ -173,7 +173,4 @@ test_start "aliases_cmd_deep_branches_execute"
 assert_file_exists "$aliases_tmp/repo/docs/ALIASES_CHEATSHEET.md" \
   "aliases deep branches generated sandbox cheatsheet"
 
-# Slice 2: drive real line coverage of the script under test
-cov_exercise_script "$ALIASES_FILE"
-
 echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"

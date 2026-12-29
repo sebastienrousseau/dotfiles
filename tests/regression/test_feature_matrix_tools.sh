@@ -18,6 +18,7 @@ set -u
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="${REPO_ROOT:-$(cd "$SCRIPT_DIR/../.." && pwd)}"
 source "$SCRIPT_DIR/../framework/feature_matrix_lib.sh"
+source "$SCRIPT_DIR/../framework/config_query.sh"
 
 trap fm_sandbox_teardown EXIT
 fm_sandbox_setup
@@ -148,7 +149,7 @@ test_fm_env_emit_bad_format() {
 test_fm_env_emit_bad_flag() {
   test_start "fm_env_emit_bad_flag"
   fm_run tool export --zzz-not-a-flag
-  fm_expect_rc 1
+  fm_expect_rc 64
   test_start "fm_env_emit_bad_flag_message"
   fm_expect_any "unknown flag" "zzz-not-a-flag"
 }
@@ -170,8 +171,8 @@ test_fm_env_emit_help() {
   # way tools.sh does, which is what documents --format/--output/--compact.
   test_start "fm_env_emit_help_usage_documents_formats"
   local usage
-  usage="$(awk '/Usage: dot tool export/,/^\t*EOF$/' \
-    "$REPO_ROOT/plugins/tool/libexec/env-emit.sh")"
+  usage="$(bash -c 'source "$1" && dot_env_emit --help' _ \
+    "$REPO_ROOT/plugins/tool/libexec/env-emit.sh" 2>&1)"
   if [[ "$usage" == *"ndjson"* && "$usage" == *"--output"* ]]; then
     fm_pass "usage documents ndjson and --output"
   else
@@ -224,7 +225,7 @@ test_fm_profile_set() {
   fm_run_bin "$repo/bin/dot" config profile show
   fm_expect_out "fm-test-profile"
   test_start "fm_profile_set_did_not_touch_the_checkout"
-  if grep -q 'fm-test-profile' "$REPO_ROOT/defaults/.chezmoidata.toml" 2>/dev/null; then
+  if [[ "$(<"$REPO_ROOT/defaults/.chezmoidata.toml")" == *fm-test-profile* ]]; then
     fm_fail "the real checkout was modified"
   else
     fm_pass "checkout untouched"
@@ -257,8 +258,7 @@ test_fm_config_chezmoidata_profile() {
   fm_expect_rc 0
   test_start "fm_config_chezmoidata_profile_reads_the_features_table"
   local key
-  key="$(awk '/^\[features\]/{f=1;next} f && /^[a-z_]+ *=/{sub(/ *=.*/,"");print;exit}' \
-    "$REPO_ROOT/defaults/.chezmoidata.toml")"
+  key="$(config_query "$REPO_ROOT/defaults/.chezmoidata.toml" 'next(iter(d["features"]), "")')"
   if [[ -z "$key" ]]; then
     fm_pass "skipped — no [features] key in .chezmoidata.toml"
   elif [[ "$FM_OUT" == *"$key"* ]]; then

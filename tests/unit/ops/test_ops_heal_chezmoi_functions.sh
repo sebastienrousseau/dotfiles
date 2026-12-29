@@ -2,12 +2,11 @@
 # SPDX-License-Identifier: Apache-2.0 OR MIT
 # Copyright (c) 2015-2026 Sebastien Rousseau
 # shellcheck disable=SC1090,SC1091,SC2034
-# Behavioural tests for scripts/ops/heal-chezmoi.sh, plus the two one-line
-# ops wrappers scripts/ops/chezmoi-diff.sh and
-# scripts/ci/guard-gitleaks-checkout.sh.
+# Behavioural tests for scripts/ops/heal-chezmoi.sh, plus the one-line
+# ops wrapper scripts/ops/chezmoi-diff.sh.
 #
 # heal-chezmoi.sh is a function library: heal.sh sources it and supplies
-# REPO_ROOT, BACKUP_DIR, DRY_RUN and the counters. These tests source it the
+# REPO_ROOT, DRY_RUN and the counters. These tests source it the
 # same way, with a recording `chezmoi` stub and a sandboxed backup
 # directory, so no drift is ever applied to the host.
 
@@ -20,7 +19,6 @@ source "$SCRIPT_DIR/../../framework/coverage_helpers.sh"
 
 HEAL_CHEZMOI="$REPO_ROOT_REAL/scripts/ops/heal-chezmoi.sh"
 CHEZMOI_DIFF="$REPO_ROOT_REAL/scripts/ops/chezmoi-diff.sh"
-GITLEAKS_GUARD="$REPO_ROOT_REAL/scripts/ci/guard-gitleaks-checkout.sh"
 REAL_BASH="${BASH:-$(command -v bash)}"
 
 trap cov_teardown_sandbox EXIT
@@ -32,7 +30,6 @@ mkdir -p "$WORK"
 test_start "ops_scripts_exist"
 assert_file_exists "$HEAL_CHEZMOI" "scripts/ops/heal-chezmoi.sh must exist"
 assert_file_exists "$CHEZMOI_DIFF" "scripts/ops/chezmoi-diff.sh must exist"
-assert_file_exists "$GITLEAKS_GUARD" "scripts/ci/guard-gitleaks-checkout.sh must exist"
 
 _pass() {
   ((TESTS_PASSED++)) || true
@@ -82,7 +79,6 @@ heal() {
     "$REAL_BASH" -c "
       set +e
       REPO_ROOT='${FAKE_REPO_ROOT:-$WORK/repo}'
-      BACKUP_DIR='$WORK/backups'
       DRY_RUN='${DRY_RUN:-0}'
       ISSUES_FOUND=0
       FIXES_APPLIED=0
@@ -100,7 +96,7 @@ heal() {
 # ===========================================================================
 # create_pre_heal_backup
 # ===========================================================================
-test_start "pre_heal_backup_delegates_to_rollback_when_present"
+test_start "pre_heal_backup_is_taken_by_rollback"
 FAKE_REPO="$WORK/repo"
 mkdir -p "$FAKE_REPO/scripts/ops"
 cat >"$FAKE_REPO/scripts/ops/rollback.sh" <<EOF
@@ -113,32 +109,7 @@ chmod +x "$FAKE_REPO/scripts/ops/rollback.sh"
 rc="$(heal 'create_pre_heal_backup')"
 assert_equals "0" "$rc" "the backup step exits 0"
 assert_file_contains "$OUT" "Creating backup before heal" "the step is announced"
-assert_file_contains "$CALLS" "rollback backup --force" "rollback.sh performs the backup"
-
-test_start "pre_heal_backup_falls_back_to_an_inline_copy"
-rm -f "$FAKE_REPO/scripts/ops/rollback.sh"
-INLINE_HOME="$WORK/inline-home"
-mkdir -p "$INLINE_HOME"
-printf 'export A=1\n' >"$INLINE_HOME/.bashrc"
-printf 'export B=2\n' >"$INLINE_HOME/.zshrc"
-rc=0
-PATH="$BIN:/usr/bin:/bin" HOME="$INLINE_HOME" "$REAL_BASH" -c "
-  set +e
-  REPO_ROOT='$FAKE_REPO'
-  BACKUP_DIR='$WORK/backups'
-  DRY_RUN=0
-  ISSUES_FOUND=0; FIXES_APPLIED=0; CHEZMOI_APPLIED=0
-  log_info() { printf 'log_info %s\n' \"\$*\"; }
-  log_dry() { :; }
-  persist_log() { :; }
-  source '$HEAL_CHEZMOI'
-  create_pre_heal_backup
-" >"$OUT" 2>"$ERR" || rc=$?
-cat "$ERR" >&2
-assert_equals "0" "$rc" "the inline backup exits 0"
-assert_file_contains "$OUT" "Backup created at" "the destination is reported"
-copied="$(find "$WORK/backups" -name '.bashrc' | wc -l | tr -d ' ')"
-assert_equals "1" "$copied" "the shell rc files are copied into the backup"
+assert_file_contains "$CALLS" "rollback backup pre_heal" "rollback.sh performs the backup"
 
 # ===========================================================================
 # heal_chezmoi_drift
@@ -221,28 +192,5 @@ PATH="$BIN:/usr/bin:/bin" DOTFILES_CHEZMOI_DIFF_EXCLUDES="scripts,dot_config" \
 cat "$ERR" >&2
 assert_equals "0" "$rc" "the wrapper exits 0"
 assert_file_contains "$CALLS" "--exclude scripts --exclude dot_config --reverse" "each exclusion becomes a flag and extra arguments are forwarded"
-
-# ===========================================================================
-# guard-gitleaks-checkout.sh (compat shim)
-# ===========================================================================
-test_start "the_gitleaks_guard_shim_delegates_to_the_canonical_script"
-# The shim execs the tools/ci copy; PATH-shadow `bash` to record that
-# hand-off instead of running the real guard.
-cat >"$BIN/bash" <<EOF
-#!$REAL_BASH
-case "\${1:-}" in
-  */tools/ci/guard-gitleaks-checkout.sh)
-    printf 'delegated %s\n' "\${*:2}"
-    exit 0
-    ;;
-esac
-exec "$REAL_BASH" "\$@"
-EOF
-chmod +x "$BIN/bash"
-rc=0
-PATH="$BIN:/usr/bin:/bin" "$REAL_BASH" "$GITLEAKS_GUARD" --check >"$OUT" 2>"$ERR" || rc=$?
-cat "$ERR" >&2
-assert_equals "0" "$rc" "the shim exits 0"
-assert_file_contains "$OUT" "delegated --check" "arguments reach the canonical script"
 
 echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"

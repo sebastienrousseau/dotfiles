@@ -26,6 +26,10 @@ CURRENT_TEST=""
 # DOTFILES_DIR is the shell's own checkout (00-core-paths.sh exports it):
 # test_runner.sh drops it, and so must a test file run on its own.
 unset DOTFILES_AI DOTFILES_DIR
+# Nor what the dev container sets, or that the suite runs in a container: a
+# test of a terminal took it for a session nobody answers.
+unset DOTFILES_NONINTERACTIVE DOTFILES_PROFILE CODESPACES REMOTE_CONTAINERS
+export DOTFILES_CONTAINER=0
 # Nor may the developer's XDG base directories. A test that sandboxed only
 # HOME still passed an exported XDG_CACHE_HOME through, and prewarm.sh wrote
 # shell init caches carrying the test's PATH into the real ~/.cache. With
@@ -41,6 +45,12 @@ unset ZDOTDIR
 # push script exports that socket). CI runners have no agent; a test that
 # needs one starts or names its own.
 unset SSH_AUTH_SOCK
+# And their tmux server: a test that started an agent left its session there.
+# In /tmp, as the path of a socket has to be short; tmux goes back to its
+# usual folder when this one does not exist.
+unset TMUX TMUX_PANE
+export TMUX_TMPDIR="/tmp/dotfiles-test-tmux-$(id -u)"
+mkdir -p -m 700 "$TMUX_TMPDIR"
 # A test run from a hook in a linked worktree must not write into the real
 # repository; see git_env.sh.
 # shellcheck source=git_env.sh disable=SC1091

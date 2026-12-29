@@ -546,7 +546,7 @@ test_fm_intelligence() {
   test_start "fm_intelligence_renders_surface"
   fm_expect_out "D O T F I L E S"
   test_start "fm_intelligence_names_the_platform"
-  fm_expect_out_matches 'Platform.*@ (macOS|Linux|WSL)'
+  fm_expect_out_matches 'Platform.*@.* \((macOS|Linux|WSL) '
 }
 
 # ── restore ────────────────────────────────────────────────────────────────
@@ -631,11 +631,8 @@ test_fm_restore_diff() {
 }
 
 test_fm_restore_latest() {
-  # --latest restores the newest backup by mtime, whichever writer made it.
-  # A `dot doctor rollback backup` taken here is that backup: mtimes have
-  # one-second resolution, so wait one out to make it strictly the newest.
+  # --latest restores the newest backup that no rollback has gone past.
   printf 'fm-restore-v1\n' >"$HOME/.bashrc"
-  sleep 1
   fm_run doctor rollback backup
   test_start "fm_restore_latest_rollback_backup"
   fm_expect_rc 0
@@ -681,7 +678,7 @@ test_fm_restore_usage() {
   # A usage error exits 64 with the usage on stderr (dot_usage_error, v0.2.548).
   fm_expect_rc 64
   test_start "fm_restore_usage_unknown_message"
-  fm_expect_stderr "Usage: dot doctor restore [OPTIONS]"
+  fm_expect_stderr "unknown option '--zzz-not-an-option' for 'dot doctor restore'"
 }
 
 test_fm_env_dotfiles_dir() {

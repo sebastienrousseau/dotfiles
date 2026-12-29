@@ -5,27 +5,27 @@
 
 Implementation Plan · Workstation Distro and Agent Governance
 
-Signed binaries, fail-closed installs and distro packages shipped; distribution submissions, the complexity backlog and a five-minute fresh install stand between dotfiles and 10.
+Every category meets 9 of 10 in 0.2.577. What is left needs a decision by the owner, a second maintainer, a distribution, or work in dot-top.
 
-This plan, version 5.6, tracks `sebastienrousseau/dotfiles` at v0.2.571 (2026-12-18) and its release branch `feat/v0.2.572`. The five engineering categories average 8.6 (re-scored 2026-12-16, re-checked 2026-12-18) and the eight Repository Standard categories average 8.5 (re-scored 2026-12-18); none is below 8. Since plan 5.2, v0.2.568 to v0.2.571 shipped signed pre-built helpers with fail-closed verification, deb and rpm packages built and installed in CI, live AUR, Homebrew and Scoop channels, reproducible archives, a 367-line README and a 97.5% core mutation score. The gap to 10 is distribution submissions (P1.24), the complexity backlog (P1.35), a five-minute fresh install (P1.48), Immutable Releases (P1.13) and extraction once D4 is decided.
+This plan, version 6, tracks `sebastienrousseau/dotfiles` at v0.2.577 (#1572). The five engineering categories and the eight Repository Standard categories score 9 each, measured on its release branch before the merge. No category is a 10. Version 0.2.577 turned claims into checks: where a tool existed that nothing ran, a gate now runs it.
 
-**Status** Accepted · **As of** 2026-12-18 (v0.2.571 released; `feat/v0.2.572`, #1538) · **Baseline** v0.2.571 at `962f67b2` · **Owner** Sebastien Rousseau · **Next review** 2027-01-14 · **Plan version** 5.6
+**Status** Accepted · **As of** 2026-12-28 (v0.2.577, #1572) · **Baseline** v0.2.576 · **Owner** Sebastien Rousseau · **Next review** 2027-01-14 · **Plan version** 6
 
-**8.6** engineering average and **8.5** Repository Standard average, re-checked 2026-12-18 (all 13 categories at 8 or more)
+**9.0** engineering average and **9.0** Repository Standard average on the release branch, scored 2026-12-28 (was 8.6 and 8.5)
 
-**97.5%** nightly core mutation score, 3 survivors (2026-12-18); **90%+** enforced on PRs
+**94.2%** nightly core mutation score on the release branch, seven survivors still without a test; **98.23%** of shell lines run by behaviour tests
 
-**42** required checks on `main`; **0** source-grep baseline files (P1.29 Done); **-49** complex units (170 → 121)
+**205 s** from a fresh Mac to a working shell, **187 s** on Ubuntu; the drill fails above 300 s
 
 ## Engineering Scorecard, Today Against 10
 
 Architecture and Features
 
-8
+9
 
 Performance and Resources
 
-8
+9
 
 Security and Supply Chain
 
@@ -41,9 +41,9 @@ Product, DX and Observability
 
 Average
 
-8.6
+9.0
 
-Solid: score today (re-scored 2026-12-16 after v0.2.570 and v0.2.571 waves 1–7; re-checked by Claude on 2026-12-18 against fresh evidence, not re-scored by the maintainer). *Hatched*: the remaining gap to 10 (distribution submissions P1.24, complexity backlog 121 → 0 P1.35, 5-min Drill A1 P1.48, post-M6 extraction D4).
+Solid: score on the release branch. Scored by Claude on 2026-12-28; not re-scored by the maintainer. *Hatched*: the gap to 10, listed per category in section 5.
 
 [1. Status](#1-status) · [2. Decisions](#2-decisions) · [3. Snapshot](#3-snapshot) · [4. Commercial Lens](#4-commercial-lens) · [5. Scored Audit](#5-scored-audit) · [6. Findings](#6-findings) · [7. The Plan](#7-the-plan) · [8. Risks and Trade-offs](#8-risks-and-trade-offs) · [9. Not to Build](#9-not-to-build) · [10. Definition of Done](#10-definition-of-done) · [11. Method and Evidence](#11-method-and-evidence) · [12. Family Members](#12-family-members) · [13. Sources](#13-sources) · [14. Plan History](#14-plan-history)
 
@@ -51,19 +51,41 @@ Solid: score today (re-scored 2026-12-16 after v0.2.570 and v0.2.571 waves 1–7
 
 ### Status on 2026-12-28
 
-v0.2.575 shipped on 2026-12-28. A check of this plan against the code found items called Done because a tool and its unit test exist, although no command or workflow uses the tool. Section 7 now calls those Partial. It also found finished work still marked Next or Open. Scores are not re-measured; the corrected items lower the case for them, so the next audit re-scores.
+v0.2.576 shipped on 2026-12-28. v0.2.577 (#1572) carries the work below. This version checked every Done row against the code. Some were Done in name only: the tool existed, but nothing ran it, or it ran and could not fail. Section 7 says for each what runs now.
 
-| Item | Was | Now | Why |
-| --- | --- | --- | --- |
-| P0.6, P0.7, P0.8 | Next, Partial, Next | Done | Shipped in v0.2.570; section 7 was not updated |
-| P1.15 | Open | Done | npm publishes by OIDC with provenance; no npm token is stored |
-| P1.45, P2.3, P2.6, P2.14, P2.17, P2.20, P2.21 | Done | Partial | The tool has a unit test and no caller |
-| P2.15 | Done | Partial | Local commands are now checked offline; the policy host list is not |
-| P1.46, P2.18, P2.19 | Done | Done | True as of v0.2.576: the check runs on real files, or a stricter one already did |
+| Measure | Value | How It Was Measured |
+| --- | --- | --- |
+| Release | v0.2.576, `dotfiles 0.2.576`, 35 assets, immutable | `gh release view v0.2.576`; `gh release verify`, 2026-12-28 |
+| Default branch CI | The last 30 runs are green | `gh run list --branch main -L 30`, 2026-12-28 |
+| Open alerts, issues, PRs | 0 Dependabot, 0 code scanning, 0 secret scanning, 0 issues; 1 PR (#1572) | `gh api .../<kind>/alerts?state=open`, `gh issue list`, `gh pr list`, 2026-12-28 |
+| Required checks | 42; Merge Gate among them waits for 22 jobs | Branch protection API; `ci-enforced.yml`, 2026-12-28 |
+| OpenSSF Scorecard | 8.3: Code-Review 0, Contributors 0, Branch-Protection 3, CII-Best-Practices 5, SAST 9, Pinned-Dependencies 9, others 10 | `api.securityscorecards.dev`, 2026-12-28T12:54Z |
+| OpenSSF Best Practices | Passing 100%, silver 98%, gold 35% | bestpractices.dev, project 12840, 2026-12-28 |
+| Fresh machine to working shell | macOS 205 s, Ubuntu 187 s (macOS up to 258 s in earlier runs that day); 300 s is the limit | `drill-newcomer.yml` at `a8081c2c`, 2026-12-28 |
+| First prompt, command lag, `dot --version` | macOS 39.1 ms, 0.3 ms, 6.8 ms; Ubuntu 17.9 ms, 1.8 ms, 1.2 ms (limits 50, 10, 10) | `perf-baseline.yml` at `e90595d2`, 30 runs each, 2026-12-28 |
+| Line coverage, shell | 98.23% in one lane of behaviour tests (limit 98%) | `coverage.yml`, 2026-12-28 |
+| Nightly core mutation score | Release branch 94.2%: 113 of 120 noticed, seven open. `main` 99.2%, a sample that never moved | `mutation-nightly.yml` runs 52405242964 and 52316334479, 2026-12-28 |
+| Mutation score per plugin | Eleven plugins with code of their own scored, from 87.5% (`ai`) to 100% (`config`, `fleet`, `mcp`, `session`) | `tools/ci/mutation-test.py --full --max-mutants 40`, 2026-12-28 |
+| Mutants in this release's changes | 661 of 668 killed (99.0%) over 49 files; the commands added after that, measured in two runs: 95.4% and 91.2% | `tools/ci/mutation-test.py --base origin/main`, 2026-12-28 |
+| Flake detector | The last 25 nights are green, 5 runs per system and night | `gh run list -w flake-detector.yml -L 25`, 2026-12-28 |
+| Baselines | Source-grep 0, complexity 0 in shell, Go and Python | `tools/ci/*baseline*.txt`, 2026-12-28 |
+| Development container | Ready and tested in 3 min 52 s (limit 5 min) | `devcontainer-prebuild.yml` run 52374643828, 2026-12-28 |
+| Lean | Lean proves the command line's own rules: 999 of 999 features are covered by 101 theorems, 58 of them about a decision of their own and 941 about being routed, parsed, refused or set correctly. | `proofs/`, job Proofs, 2026-12-28 |
+| Stars, forks | 88, 16 | `gh api repos/sebastienrousseau/dotfiles`, 2026-12-28 |
 
-**v0.2.576** takes: the starship prompt after a mise prune, extra organisations in the nightly corralctl sync, agent hooks that called a deleted `dot`, the zsh start that waited for the standards check (271 ms on an M1 Mac with drift), a test for each of the last three nightly mutants, and the MCP and offline checks on real files.
+| Open Item | State | Who Can Move It |
+| --- | --- | --- |
+| P1.24, P1.25 Distribution submissions and the Repology badge | Blocked | The owner: on hold by their choice of 2026-12-28 |
+| P2.1 Shared `.github` repository | Blocked | The owner: its content is written and waits for the repository |
+| P1.32 No fault unnoticed in core | Partial | Seven nights of `mutation-nightly.yml` |
+| P2.7 Docs site per domain | Partial | The owner: it needs the organisation's repository (P2.1). |
+| P2.17 Sandbox for agents | Partial | The owner, to make it the default |
+| `dot secret provider set` | Open | The owner: the AI policy on this machine refused to let an agent write it |
+| P1.42 Scorecard above 8.6 | Partial | A second maintainer, for Code-Review, Contributors and Branch-Protection |
+| P2.8, P2.9, P2.10, P2.22 `dot top` | Partial, Open | Work in the `dot-top` repository, 36 to 50 days by this plan's own estimate; nothing in dotfiles waits for it |
+| P2.11, P2.12, P2.13 Extraction into repositories | Blocked | Decision D4 |
 
-**Next:** P1.48 (Drill A1 takes 626 to 695 s on Ubuntu and 821 to 1188 s on macOS against a 5 minute target), then P2.17, wired into `dot ai`. Waiting for the owner: P1.13, P1.24, P2.1.
+**Next:** merge and release v0.2.577 once every check is green and the owner says so, then release `dot-top` and `dotfiles.github.io` at the same version: both are still at v0.2.567, and the weekly family check is red until they are.
 
 ### Status on 2026-12-18
 
@@ -80,7 +102,7 @@ v0.2.571 shipped on 2026-12-18 (35 assets, including signed Go helpers for darwi
 | Baselines | Source-grep 0; complexity 121 shell, 98 Go, 13 Python; 333 `cov_exercise_` files | `tools/ci/*baseline*.txt`; `git grep -l cov_exercise_ -- tests`, 2026-12-18 |
 | README | 367 lines; template passes | `wc -l README.md`; `tests/unit/ci/test_check_readme_template.sh`, 2026-12-18 |
 | Portfolio audit | 21 of 24 static signals (88%). C5.L2 and C7.L2 fail because the tool reads only root-level lockfiles and Repology text; C6.L3 fails on feature powerset | `code-portfolio-compliance/tools/audit_compliance.py --roots dotfiles`, 2026-12-18 |
-| Immutable Releases | Off | `gh api repos/sebastienrousseau/dotfiles/immutable-releases`, 2026-12-18 |
+| Immutable Releases | On since v0.2.576 | `gh api repos/sebastienrousseau/dotfiles/immutable-releases`, 2026-12-28 |
 | Stars, forks | 85, 16 | `gh api repos/sebastienrousseau/dotfiles`, 2026-12-18 |
 
 ### Status on 2026-12-10
@@ -200,11 +222,11 @@ None — D1, D2, and D4 were decided on 2026-12-15 and moved to `Made` below.
 
 **What it does.** dotfiles is a chezmoi-based configuration distro with a `dot` CLI of 17 domains (`plugins/*/dot-plugin.toml`, ADR-020) that installs, themes, governs and repairs a developer workstation and its coding agents on macOS, Linux, WSL and Windows. It enforces one AI policy at three agents' pre-tool hooks (ADR-025), keeps a signed module registry, verifies its own release tags (`tools/ci/verify-release-tag.sh`), and ships a signed tarball, installer and SBOMs per release. The ADRs that define it: ADR-004 (CLI), ADR-005 (chezmoi), ADR-013 (single mutation authority), ADR-016 (plugin trust sandbox), ADR-020 to ADR-025 (naming, family version, Go, owner, agent verbs, enforced policy).
 
-**Stack.** Shell first (56,067 lines of `.sh`), Go 1.26.11 pinned in `mise.toml` (10,574 non-test lines in five modules: `core`, `dot-ai-tui`, `dot-mcp`, `dot-policy`, `dot-ui`, plus `fuzz` and a project template), Python (11,135), Rust (5,331, `lib/wasm-tools`), Lua (2,087), chezmoi templates (8,869), PowerShell (541), Nushell (104): 95,733 non-test lines and 136,528 test lines in 1,209 test files, plus 14,268 lines of Go tests (`git ls-files` at `d4a77537`). Ten direct Go requirements across the five modules; 24 ADRs (ADR-019 never written, F49); 62 workflows; 42 required checks.
+**Stack.** Shell first (56,067 lines of `.sh`), Go 1.26.11 pinned in `mise.toml` (10,574 non-test lines in five modules: `core`, `dot-ai-tui`, `dot-mcp`, `dot-policy`, `dot-ui`, plus `fuzz` and a project template), Python (11,135), Rust (5,331, `lib/wasm-tools`), Lua (2,087), chezmoi templates (8,869), PowerShell (541), Nushell (104): 95,733 non-test lines and 136,528 test lines in 1,209 test files, plus 14,268 lines of Go tests (`git ls-files` at `d4a77537`). Ten direct Go requirements across the five modules; 25 ADRs; 62 workflows; 42 required checks.
 
-**Family.** dot-top (the `dot top` monitor, v0.2.566, 2026-12-07), dotfiles (lead, v0.2.566, 2026-12-07), dotfiles.github.io (the dotfiles.io site, v0.2.566, 2026-12-07). Full table in section 12.
+**Family.** dot-top (the `dot top` monitor, v0.2.567, 2026-12-09), dotfiles (lead, v0.2.576, 2026-12-28), dotfiles.github.io (the dotfiles.io site, v0.2.567, 2026-12-09). Full table in section 12.
 
-**The plan.** This is plan 5. It rewrites plan 4.5 ("dotfiles Implementation Plan", 2026-12-07, 15 sections, C1 to C17 scorecard, milestones M3 to M10 with WP-\* packages, decisions D1 to D32, findings F1 to F81) into the 14-section standard. Every WP keeps its ID in brackets on a P item. M3 is shipped (v0.2.562) except WP-R1.5 (Blocked on D2) and WP-E1 (Open, D4); M4 has two of ten packages done (WP-L4.6, WP-L4.8); M5 to M10 are open.
+**The plan.** This is plan 6. It keeps plan 5's 14 sections, items and finding numbers (P0.1 to P2.22, F1 to F91), checks every row against the code and scores both cards again. Plan 5 rewrote plan 4.5, whose WP IDs stay in brackets.
 
 ### Drift Between the Plan and the Code
 
@@ -225,10 +247,10 @@ None — D1, D2, and D4 were decided on 2026-12-15 and moved to `Made` below.
 | Pillar | Answer |
 | --- | --- |
 | What | A neutral, cross-platform workstation distro whose `dot` CLI installs, sandboxes, governs and monitors every coding agent under one policy, with a signed record of what each did and cost. The open core is everything local. If D1 changes, a paid tier could begin only at a hosted team service (central policy, audit retention, fleet cost dashboards, SSO), never in the local tool |
-| Why us | Eleven years of the repository (copyright 2015 to 2026); 1,209 test files with a nightly mutation gate at 90% (91.7% on 2026-12-09); an enforced AI policy at three agents' pre-tool hooks (ADR-025); herdr-core integration; a signed module registry; SLSA provenance, Sigstore and SBOMs that most dotfiles projects lack |
+| Why us | Eleven years of the repository (copyright 2015 to 2026); 1,001 test files with a nightly mutation gate at 90% (99.2% on 2026-12-28); an enforced AI policy at three agents' pre-tool hooks (ADR-025); herdr-core integration; a signed module registry; SLSA provenance, Sigstore and SBOMs that most dotfiles projects lack |
 | Why now | herdr (48.9k stars, read 2026-11-07, Claimed) owns the terminal runtime but states it is "not a sandbox or a permission broker"; Claude Code, Codex and Copilot each govern only themselves; Agent Plugins 1.0 (2026-08-06) and MCP spec 2026-07-28 are fresh; EU CRA reporting applies from 2026-09-11 and full obligations from 2027-12-11 to commercial distributors |
 | Why this investment | M4 and M5 (P1.10 to P1.27) lift the lowest categories (packaging, releases, install) that block adoption by packagers and auditors; extraction (M9) is gated on D4 because it multiplies upkeep. Work that adds features without lifting a category, such as a multiplexer or a Rust rewrite, is excluded (section 9) |
-| Expected returns | Under D11, adoption and trust, measured without telemetry: stars (85 on 2026-12-09), forks (16), release downloads, mise and Homebrew installs, third-party plugins and themes, issues closed against opened, time to fix a security report. Under D1 option B, a team service would add revenue and make the project a CRA manufacturer |
+| Expected returns | Under D11, adoption and trust, measured without telemetry: stars (88 on 2026-12-28), forks (16), release downloads, mise and Homebrew installs, third-party plugins and themes, issues closed against opened, time to fix a security report. Under D1 option B, a team service would add revenue and make the project a CRA manufacturer |
 
 **Not in scope commercially:** telemetry of any kind, gating any local safety feature, a proprietary agent or plugin format, and any lock-in that breaks the local-first promise.
 
@@ -250,7 +272,7 @@ Figures are carried over from plan 4.5 with their original dates; none was re-ch
 | Omarchy 4 | About 45.1k stars (2026-10-18), USD 18.5M (plan 2) | Polished product distro, agents pre-wired, theme engine | Arch and Hyprland only; dotfiles is cross-platform and neutral |
 | chezmoi 2.73.2 | About 22.0k stars (2026-10-18) | Cross-OS templating, about 15 secret backends | dotfiles is built on it and inherits this layer |
 | mise v2026.10.13 | About 35.1k stars, 731 contributors (2026-10-18) | Pinned cosign identities, SLSA verification, release-age delay | The bar for dotfiles' own supply chain |
-| Nix home-manager, nix-darwin | 10.4k and 5.9k stars (2026-09) | Atomic generations, whole-closure rollback | Rollback is file-level until generations land (P2.20) |
+| Nix home-manager, nix-darwin | 10.4k and 5.9k stars (2026-09) | Atomic generations, whole-closure rollback | `dot doctor rollback` puts back the files an apply changed, in one command (P2.20); packages are not covered |
 | Claude Code, Codex, Copilot CLI | 148k, 126k, 11k stars (2026-09) | Native sandboxes, plugin marketplaces | Each governs only itself; dotfiles governs all of them |
 | claude-squad, Agent of Empires, agent-deck, workmux | Not measured | Worktree plus tmux per agent, dashboards | claude-squad is AGPL; none governs policy or cost |
 | Coder, Bifrost Edge, Nightfall, Noma | Funded | Agent firewalls, MCP inventory through MDM | Enterprise and MDM-bound; dotfiles governs locally and exports to Fleet |
@@ -260,14 +282,12 @@ Figures are carried over from plan 4.5 with their original dates; none was re-ch
 
 **Table stakes dotfiles lacks:**
 
-- Pre-built, signed helper binaries and a fail-closed install path (P1.11, P1.17).
-- deb, rpm and AUR packages carried by a distribution (P1.18 to P1.24).
-- A fresh machine to working shell in 5 minutes (P1.48).
+- A place in a distribution's own archive (P1.24). The AUR, Homebrew, Scoop, npm, and the deb and rpm on each release are there.
 
 **Advantages dotfiles can own:**
 
 - **One local control plane for every agent.** Install, sandbox, policy, cost and monitoring across vendors, telemetry-free.
-- **Supply-chain posture of a release engineering project.** Signed tags checked by the installer's own code (P0.3), SBOMs, provenance, a 90% mutation floor.
+- **Supply-chain posture of a release engineering project.** Signed tags checked by the installer's own code (P0.3), SBOMs, provenance, a 90% mutation floor, immutable releases.
 - **Accessible theming as the adoption funnel.** Wallpaper-driven palettes with a contrast guarantee (P2.19).
 
 ### Research Baseline
@@ -283,114 +303,106 @@ Figures are carried over from plan 4.5 with their original dates; none was re-ch
 
 ## 5. Scored Audit
 
+Scored by Claude on 2026-12-28 on the release branch `feat/v0.2.577`; not re-scored by the maintainer. A 10 needs every bar met, its gate required, and a release that has shipped it, so no category is a 10.
+
 ### Engineering Scorecard
 
 | Category | Current | Primary Bottleneck | Key Unlock to 10 |
 | --- | --- | --- | --- |
-| Architecture and Features | 8/10 | Multi-repo extraction deferred post-M6 (D4); dot-top cutover (P2.9) pending | Post-M6 extraction (P2.11–P2.13), dot-top cutover (P2.9) |
-| Performance and Resources | 8/10 | Drill A1 fresh install profiling to <=5 min (P1.48) | Drill A1 5-min budget (P1.48), continuous CI SLO history |
-| Security and Supply Chain | 9/10 | Immutable releases owner toggle (P1.13); live distribution packages (P1.24) | Owner enables immutable releases (P1.13), distro submissions (P1.24) |
-| Verification and Reliability | 9/10 | Complexity backlog at 121 remaining units (P1.35); 3 nightly core survivors (P1.32, run 50216629236); behavioural floor 97→98% (P1.30) | Complexity backlog to 0 (P1.35), 0 core survivors (P1.32), 98% single lane (P1.30) |
-| Product, DX and Observability | 9/10 | Distribution submissions & Repology badge (P1.24–P1.25); docs warnings-denied on ssg release (P1.41) | Distro submissions (P1.24–P1.25), ssg warning gate (P1.41) |
+| Architecture and Features | 9/10 | The cockpit (`dot-ai-tui`) is still in the distro, and `dot top` is thin (F51) | The cutover in `dot-top` (P2.9) |
+| Performance and Resources | 9/10 | The instruction and memory gate runs on Linux only | A macOS counter, which the shared runners do not offer |
+| Security and Supply Chain | 9/10 | Agents start outside the sandbox unless told otherwise; Scorecard 8.3 | The owner makes the sandbox the default (P2.17); a second maintainer |
+| Verification and Reliability | 9/10 | The nightly mutation run still finds faults no test notices in core files | Seven nights in a row without one (P1.32) |
+| Product, DX and Observability | 9/10 | No distribution carries the package (F38) | Submissions (P1.24) |
 
-### Architecture and Features 8 → 10
+### Architecture and Features 9 → 10
 
-**Strong.** 17 domains under `plugins/`, each with a `dot-plugin.toml` manifest; `dot help --json` publishes `cli/catalog.v1`; SDK v1 with an empty import baseline (v0.2.540); naming v3 with 37 approved verbs (ADR-020); man pages and completions generated from the manifests since v0.2.562 (P1.1, P1.2); a signed module registry; one mutation authority (ADR-013).
-
-**Blockers.**
-
-- No third-party plugin can be installed: no `dot cli install`, no template (F63, P2.2).
-- No cross-OS differential job; toolchain floors never run (F4, F14).
-- No migration framework for the split (F64, P2.6); `docs/ECOSYSTEM.md:10` still says "single repository, deliberately" against D10 (F49).
-- `dot-ai-tui` (about 4.4k lines) still lives in the distro (F51, P2.9).
-- Rollback is file-level, not generations (P2.20).
-
-**Plan blind spots.** Plan 4.5 counted portability (C13) and design consistency (C17) as product rows with estimated scores; neither has a gate, so this category is capped by trust.
-
-**The 10/10 bar.** (1) `dot cli new` renders a plugin that passes every family gate on its first CI run, and a third-party plugin ships without touching core (P2.2). (2) The contract suite passes on macOS, glibc, musl, WSL and PowerShell 7 with identical exit codes (P1.28). (3) One registry generates help, completions for 5 shells, man pages and README tables. (4) Transactional generations with crash-injection tests (P2.20). **Gate:** Core and delivery contracts, Cross-Platform Tests (required).
-
-### Performance and Resources 8 → 10
-
-**Strong.** Budgets set per package (2026-10-18): first prompt at most 50 ms, command lag at most 10 ms, `dot --version` at most 10 ms p50, dot-top at most 1.0% of a core and 20 MiB. `Perf / Baseline` was green on 12 of the last 12 runs (2026-12-09). Hook p95 about 30 ms after the herdr plan's P0.1.
+**Strong.** 17 domains under `plugins/`, each with a manifest that generates its help, completions for five shells, man pages and reference. `dot cli new` writes a module, and a module from anyone adds `dot <word>` without a change to core: the index is signed, and the archive and the installed files are checked before each run. Every command refuses an option it does not have.
 
 **Blockers.**
 
-- Interactive zsh starts in 53 to 76 ms (`dot doctor`) and 90.6 ms (`zsh -i -c exit`) against 50 ms; zsh-bench is not in CI (F53).
-- No benchmark history or confidence intervals; wall time varies 70 to 90% on shared runners (F54); F70's 5-in-12 failure rate went unseen, not away.
-- Go helpers are compiled at apply time on every machine (F20).
-- The framework-invariant test re-runs every regression suite, about 147 s per pass (F8).
+- About 4.4k lines of cockpit remain in the distro until `dot top` can replace them (F51, P2.9).
+- `dot doctor rollback` puts files back, not packages.
 
-**Plan blind spots.** No Linux number was ever measured for the budgets; all baselines come from one loaded A18 Pro laptop.
+**Plan blind spots.** A third-party module is checked, not contained: it runs with the user's rights.
 
-**The 10/10 bar.** (1) First prompt at most 50 ms and command lag at most 10 ms on macOS and Linux (P1.46). (2) Every SLO has at least 30 runs, median and 95% CI, history per OS (P1.47). (3) Gates on instruction count (plus or minus 5%) and peak RSS on shared runners. **Gate:** `dot-cli-bench`, `perf-baseline` (to be made required).
+**The 10/10 bar.** (1) `dot cli new` renders a plugin that passes every family gate, and a third-party plugin ships without touching core (P2.2): met. (2) The contract suite gives identical exit codes on macOS, glibc, musl, WSL and PowerShell 7 (P1.28): met, 231 cases. (3) One registry generates help, completions, man pages and reference tables: met. (4) Transactional generations with crash-injection tests (P2.20): met. (5) The cockpit has left the distro (P2.9): not met. **Gate:** Core and delivery contracts, Cross-Platform Portability (required).
+
+### Performance and Resources 9 → 10
+
+**Strong.** The first prompt takes 39.1 ms on macOS and 17.9 ms on Ubuntu against 50 ms, and command lag 0.3 and 1.8 ms against 10 ms. Helpers are installed, not compiled. A benchmark that hides a failure cannot be merged.
+
+**Blockers.**
+
+- Instructions and peak memory are compared on Linux only.
+- `dot top` states a budget of 1% of a core and 20 MiB that nothing measures here (P2.8).
+
+**Plan blind spots.** Every macOS number comes from a shared runner; no slow machine is measured.
+
+**The 10/10 bar.** (1) First prompt at most 50 ms and command lag at most 10 ms on macOS and Linux (P1.46): met. (2) At least 30 runs, median and 95% interval, history per system (P1.47): met. (3) A gate on instruction count and peak memory at 5% on shared runners: met on Linux only. **Gate:** `perf-baseline` and `dot-cli-bench`, through Merge Gate (required).
 
 ### Security and Supply Chain 9 → 10
 
-**Strong.** Scorecard 8.3 with Signed-Releases, Token-Permissions, Dangerous-Workflow and Vulnerabilities at 10; CodeQL, govulncheck, deps.dev validation, REUSE, secrets scan and SBOM CVE scan are required checks; signed tags checked by the installer's own code before push and on every tag (P0.3); AI policy enforced at pre-tool hooks (ADR-025); 0 open alerts on 2026-12-09.
+**Strong.** Install, update and module install all fail closed on a wrong signer or a changed file. Releases are immutable. Every file has a checksum, a signature and provenance, checked at publication and every week. A claim to follow a standard needs evidence that exists, or CI fails (`docs/security/claims.toml`). Agents can run in a sandbox on Linux and macOS, and `dot agent suspend` stops what runs outside it. `docs/AI.md` says which of the OWASP agentic risks are covered and which two are not.
 
 **Blockers.**
 
-- Installer, `dot system update` and plugin install do not verify Sigstore and SLSA identity fail-closed (F42, P1.17).
-- No pre-built helper binaries, so no per-archive provenance (F25, F26).
-- `supply-chain/` holds only a README (F39); OSV-Scanner does not cover every lockfile (F40).
-- Immutable Releases off (F27); CII Best Practices 5 (F41); KEYS.asc expiry not gated (F43).
-- No signed agent audit log (F56); no egress test (F57); no `PRIVACY.md` (F59).
+- The agent sandbox is off unless asked for; making it the default changes how agents reach the network and credentials, and is the owner's decision (P2.17).
+- Scorecard 8.3, about 8.6 at most with one maintainer (P1.42, D24).
+- The files carry SLSA Build Level 2 provenance; only the list of components has Level 3.
 
-**Plan blind spots.** Plan 4.5 scored product security (C14) and repository supply chain (C7) separately at 7 each; both rest on trust for the install path, which caps this category at 8 until P1.17.
+**Plan blind spots.** Until this version the README claimed Level 3 for everything. Nothing had checked it.
 
-**The 10/10 bar.** (1) Every download path fails closed on a tampered archive and a wrong signer (P1.17). (2) Every asset carries SHA256SUMS, a Sigstore bundle, SLSA provenance and an SBOM (P1.12). (3) Immutable Releases on (P1.13). (4) cargo-vet and OSV-Scanner over every lockfile (P1.26, P1.27). (5) Scorecard at its one-maintainer ceiling, stated in `SECURITY.md` (P1.42). **Gate:** Enhanced Security Pipeline, OpenSSF Scorecard.
+**The 10/10 bar.** (1) Every download path fails closed (P1.17): met. (2) Every asset has a checksum, a signature, provenance and an SBOM (P1.12): met. (3) Immutable releases (P1.13): met. (4) A dependency policy and OSV over every lockfile (P1.26, P1.27): met except `flake.lock`, for which OSV has no data. (5) Scorecard at its one-maintainer ceiling, stated in `SECURITY.md` (P1.42): stated, not reached. **Gate:** Security checks, SBOM / CVE Scan (required).
 
 ### Verification and Reliability 9 → 10
 
-**Strong.** Nightly mutation at 91.7% with a 90% floor (110 killed, 10 survived, 2026-12-09); flake detector 9 of the last 10 nights green; contract tests with no permissive rows; hermetic test runner (v0.2.560); Reliability on three runners, Test / Mutation and Lint / Tests run the code are required; coverage floors 98% and 96%.
+**Strong.** 98.23% of shell lines run in one lane of behaviour tests; no test reads source text instead of running it; complexity baselines are empty; 25 green nights of five runs per system. Lean proves the command line's own rules: 999 of 999 features are covered by 101 theorems, 58 of them about a decision of their own and 941 about being routed, parsed, refused or set correctly.
 
 **Blockers.**
 
-- 10 survivors in rollback, secrets, `bin/dot`, the installer, the registry and version-sync (F1).
-- 51 source-grep assertions in behavioural suites (F2); 333 junk-argument files (F3).
-- No breakage check of manifests, `--json` schemas or Go APIs (F5); feature flags not built singly (F60); no property tests (F61).
-- 297 functions over the complexity ceilings (F6).
-- The mutation gate cannot run on macOS (F71).
+- The core files can carry 737 planted faults, and the nightly run looked at the same 120 every night. On the release branch three different samples scored 95.0%, 95.8% and 94.2%. The first two named eleven faults, and each has a test now; the seven of the third are open. From this version the sample moves on each night, so a week sees them all (P1.32).
+- Seven mutants in `scripts/ops/setup.sh` and `lib/dot/theme-state.sh` have no test: the AI policy on this machine refused the test that would write such a file.
+- The mutation gate needs Linux (F71).
 
-**Plan blind spots.** Plan 4.5 did not record that `ci.yml`'s `config` filter matched no file, so five lint and test jobs never ran on a PR (F84, reported by #1502).
+**Plan blind spots.** 294 lines in 67 test files checked source text while the gate for it reported 0; it only looked in a list of folders. It now reads every tracked file.
 
-**The 10/10 bar.** (1) Nightly 0 survivors on core, every plugin at least 80%, PR gate at 90% (P1.32). (2) One behavioural lane at 98% with no junk-argument runs (P1.30). (3) Flake rate under 0.1% over 50 reruns (P1.31). (4) Breakage checks against the last tag (P1.33). (5) Complexity baselines empty (P1.35). **Gate:** Test / Mutation, Coverage, Reliability Gate (required).
+**The 10/10 bar.** (1) No nightly survivor in core, every plugin at least 80%, pull requests at 90% (P1.32): the last two met (eleven plugins with code of their own scored, from 87.5% (`ai`) to 100% (`config`, `fleet`, `mcp`, `session`)); the first not yet. (2) One behaviour lane at 98% (P1.30): met. (3) Flake rate under 0.1% over 50 runs (P1.31): met. (4) Breakage checks against the last release (P1.33): met. (5) Empty complexity baselines (P1.35): met. **Gate:** Merge Gate, Test / Mutation, Reliability (required).
 
 ### Product, DX and Observability 9 → 10
 
-**Strong.** README template enforced (`check-readme-template.py --enforce`), Quick Start early; `dot doctor --json`; generated ECOSYSTEM.md and CI-gate table; manual at doc.dotfiles.io; `man dot` and `dot <Tab>` fixed on chezmoi installs (F77, F78); Drill A1 green on 7 of the last 8 runs.
+**Strong.** A fresh machine is ready within five minutes on both systems. The README is 367 lines, the API reference covers every public function, and the commands of all eight migration guides run in CI. The manual builds with warnings denied, WCAG 2.2 AA checks included.
 
 **Blockers.**
 
-- Fresh machine to working shell about 13 min (Ubuntu) and 17 min (macOS) against 5 (F55); the macOS limit has about 10% margin (F75).
-- README 827 lines against 450 (F13); "keyless gateway" wording outdated (F66).
-- No API reference (F15); migration guides missing for four competitors (F16); docs build allows warnings (F17).
-- No distribution carries the package (F38).
+- No distribution carries the package (F38, P1.24).
+- A slow package mirror can still push a fresh setup over five minutes.
 
-**Plan blind spots.** Plan 4.5 kept product UX (C15) at 5 while C1 and C2 sat at 7 and 8; the mapped score here hides that the drill time is the worst number in the plan.
+**Plan blind spots.** Nobody outside the project has been watched while setting it up.
 
-**The 10/10 bar.** (1) Drill A1 passes at 5 min on Ubuntu and macOS (P1.48). (2) README at most 450 lines (P1.38). (3) API reference 100% documented (P1.39). (4) A migration guide with a runnable block per competitor (P1.40). (5) Docs build with warnings denied (P1.41). **Gate:** Doc Drift, drill-newcomer, Docs / Link Check (required).
+**The 10/10 bar.** (1) The newcomer drill within 5 min on Ubuntu and macOS (P1.48): met. (2) README at most 450 lines (P1.38): met. (3) API reference complete (P1.39): met. (4) A runnable migration guide per competitor (P1.40): met. (5) The manual builds with warnings denied (P1.41): met. (6) Two distributions carry the package (P1.24): not met. **Gate:** Docs / Link Check, Examples Contract (required); Doc Drift and the newcomer drill are not yet required.
 
 ### Repository Standard
 
-Re-scored by Claude on 2026-12-18 against each category's REPO-STANDARD checklist, item by item; not re-scored by the maintainer (was 7, 8, 7, 7, 5, 8, 7, 8 on 2026-11-25).
+Scored by Claude on 2026-12-28 against each category's REPO-STANDARD checklist, item by item, on the release branch; not re-scored by the maintainer.
 
 | # | Category | Score | Evidence | Gate That Holds It |
 | --- | --- | --- | --- | --- |
-| C1 | Identity and README | 9 | Every checklist item present: badge row (build, registry, docs, Scorecard, licence, toolchain), install, requirements, Quick Start at line 90, when not to use, security, the four documentation links, stability guarantees, minimum-toolchain policy with a distro table; 367 of 450 lines (F13 fixed). Cost: Ubuntu 22.04 floor row not exercised (F14) | Doc Drift: `check-readme-template.py --enforce`, `check-readme-toolchain.py`, `verify-release-versions` |
-| C2 | Documentation | 9 | `docs/` root, manual at doc.dotfiles.io, `DEVELOPMENT.md`, `docs/ARCHITECTURE.md`, ADRs with ADR-019 written (F49), generated API reference `docs/reference/API.md` (F15), migration guides in `docs/migration/` (F16), link check required. Cost: docs build allows warnings (F17) | Doc Drift `make check-drift`; Docs / Link Check, Docs / REUSE lint (required) |
-| C3 | Build and Install UX | 9 | `GNUmakefile` with `PREFIX`, `DESTDIR`, install and uninstall; man pages and completions generated, none tracked; `tools/ci/install-smoke.sh` and `check-install-tree.sh` prove the staged tree; Go helpers pre-built, no longer compiled at apply (F20). Cost: no Windows helper archive | `release-install-smoke.yml`, `install-routes.yml` |
-| C4 | Releases and Pre-built Binaries | 8 | Signed tags checked (P0.3); Keep a Changelog headings (F24 fixed); `release-package-dot.yml` dry-run input; static (`CGO_ENABLED=0`) helpers for linux and darwin on amd64 and arm64 with Sigstore bundles and SLSA attestation; CycloneDX and SPDX SBOMs; npm with OIDC provenance; notes audited nightly. Costs: Immutable Releases off (F27, owner toggle); no Windows helpers | Release workflows, `verify-tag-signature.yml`, `release-notes-audit.yml` |
-| C5 | Packaging and Distribution | 8 | `pkg/{aur,brew,deb,docker,nix,rpm,scoop}`; deb and rpm built from the release archive, installed and removed in CI; AUR checksum set from the release at publish (F33 fixed), `dot-cli-git` 0.2.571-1 live; Homebrew and Scoop published per release; `docs/packaging.md` addressed to maintainers; reproducible archive verified in CI (`check-reproducible-archive.py`); the rpm route lints the built package with `rpmlint --strict` (F91 fixed). Costs: deb and rpm not attached to releases; no nixpkgs, Debian or Fedora submission (F38); Repology badge waits for a second distribution | `install-routes.yml` (deb, rpm, reproducible), `release-distribute-{aur,homebrew,scoop}.yml` |
-| C6 | Quality Gates in CI | 8 | 42 required checks; OS matrix; coverage floors 98% and 96%; ClusterFuzzLite on PRs (`cflite_pr.yml`) and `fuzz.yml`; CLI JSON and contract baselines against the last release; nightly mutation 97.5%. `tools/ci/feature-matrix.py` builds each feature flag in the Reliability Gate (P1.34). Costs: docs warnings not denied (F17); 333 junk-argument files (F3) | Merge Gate, Reliability, Test / Mutation, Lint / Complexity ratchet (required) |
-| C7 | Supply Chain and Security | 9 | `SECURITY.md` with a response SLA; govulncheck, OSV lockfile validation (P1.27), Rust policy in `supply-chain/rust-policy.toml`, Go policy, dependency baseline checked in CI (F39 fixed); actions by SHA, every container base by digest; Scorecard badge, 8.3 at its one-maintainer ceiling (D24); Best Practices passing; `KEYS.asc`; REUSE. Cost: Scorecard under 9 until a second maintainer | OpenSSF Scorecard, CodeQL, govulncheck, Security / * (required) |
-| C8 | Community and Governance | 8 | CODE_OF_CONDUCT, CONTRIBUTING, GOVERNANCE, SUPPORT, CITATION.cff, AGENTS.md, issue forms, PR template, `.editorconfig`, pre-commit, devcontainer, generated ECOSYSTEM.md; DCO and signature checks required; release funnel checked (P0.6). Costs: no org `.github` (F45); devcontainer boot time unmeasured (F46) | Pre-Commit, Check sign-off, Verify Commit Signatures, Compliance Guard (required) |
-|  | **Average** | **8.5** |  |  |
+| C1 | Identity and README | 9 | Every checklist item present; 367 of 450 lines; the lowest supported toolchain now runs in CI (F14 fixed). Cost: Doc Drift, which enforces the template, is not a required check | Doc Drift: `check-readme-template.py --enforce`, `check-readme-toolchain.py`, `verify-release-versions` |
+| C2 | Documentation | 9 | One `docs/` root, a manual built with warnings denied (F17 fixed), `DEVELOPMENT.md`, architecture, 25 ADRs, a complete API reference, eight migration guides run in CI. Cost: as C1 | Docs / Link Check, Docs / REUSE lint (required); Doc Drift |
+| C3 | Build and Install UX | 9 | `make`, `make install` with `PREFIX` and `DESTDIR`, `make uninstall`; man pages and completions generated; the staged tree is compared with a list; helpers prebuilt for six targets, Windows included. Cost: no published release has the Windows archives yet | Release rehearsal, through Merge Gate (required) |
+| C4 | Releases and Pre-built Binaries | 9 | Signed tags; Keep a Changelog; static builds for Linux, macOS and Windows on two architectures with licence texts; signatures, provenance, SBOM; npm by OIDC; immutable; every release pull request rehearses the release. Cost: as C3 | Release rehearsal, through Merge Gate (required); `release-attestation-check.yml` weekly |
+| C5 | Packaging and Distribution | 9 | deb and rpm installed, used and removed on four distributions, linted, and attached to the release; AUR, Homebrew and Scoop published per release; Nix flake built; two builds on two machines are identical; the packager's guide is run as written. Cost: not in a distribution's own archive (F38) | Install routes in the rehearsal, through Merge Gate (required) |
+| C6 | Quality Gates in CI | 9 | 42 required checks; four systems, WSL 2 and the lowest toolchain; 98% coverage, 90% mutation on changes, every feature flag alone and in pairs, fuzzing on each pull request, breakage checks, README and guide commands run. Cost: the score of each plugin runs at night, not on a pull request | Merge Gate, Reliability, Test / Mutation, Lint / Complexity ratchet (required) |
+| C7 | Supply Chain and Security | 9 | Disclosure policy with response times; govulncheck, osv.dev on every lockfile it knows, dependency allow-list by name and source; actions by SHA, images by digest; `KEYS.asc`; REUSE; Best Practices passing. Cost: Scorecard 8.3, under 9 with one maintainer | Security / *, SBOM / CVE Scan, Docs / REUSE lint (required) |
+| C8 | Community and Governance | 9 | Every community file; DCO and signatures required; the development container is ready in 3 min 52 s; `docs/ECOSYSTEM.md` shows which repository has which file, compared with the repositories every week. Cost: `dotfiles.github.io` has no community files until the shared `.github` repository exists (P2.1), and two members are at v0.2.567 | Pre-Commit, Check sign-off, Verify Commit Signatures, Lint / Tests run the code (required) |
+|  | **Average** | **9.0** |  |  |
 
 ### Score History
 
 | Date | Engineering | Repository | Change and Reason |
 | --- | --- | --- | --- |
+| 2026-12-28 | 9.0 | 9.0 | Plan 6, on the release branch of v0.2.577: Architecture 8 to 9 (third-party modules, one behaviour on six systems, crash-tested rollback); Performance 8 to 9 (targets measured on both systems and gated); C4, C5, C6 and C8 8 to 9 (rehearsed releases, deb and rpm attached, coverage and speed in Merge Gate, the family's files checked) |
 | 2026-12-18 | 8.6 | 8.5 | Plan 5.6: engineering re-checked against fresh evidence (mutation 97.5%, source-grep 0, README 367 lines), unchanged; Repository Standard re-scored item by item against REPO-STANDARD: C1 7 to 9, C2 8 to 9, C3 7 to 9, C4 7 to 8, C5 5 to 8, C7 7 to 9 |
 | 2026-12-16 | 8.6 | 7.1 | Plan 5.5: engineering re-scored after v0.2.570 and v0.2.571 waves 1 to 7: 8, 8, 9, 9, 9; Repository Standard carried over |
 | 2026-12-09 | 6.6 | 7.1 | Plan 5: rewritten to the standard. Engineering mapped from plan 4.5's C1 to C17 (2026-11-25): Architecture C13, C16, C17 (6, 5, 6) 6; Performance C11, C12 (6, 5) 6; Security C7, C14 (7, 7) 7; Verification C6, C9, C10 (8, 7, 7) 7; Product C1, C2, C15 (7, 8, 5) 7; halves rounded up. Carried over, not re-scored |
@@ -403,13 +415,14 @@ Re-scored by Claude on 2026-12-18 against each category's REPO-STANDARD checklis
 
 | Item | Today | Ceiling Now | What Lifts It |
 | --- | --- | --- | --- |
-| Scorecard Code-Review | 0 (2026-12-09) | 0 with one maintainer (D24) | A second maintainer who reviews |
-| Scorecard Contributors | 0 (2026-12-09) | 0 | Contributors from other organisations |
-| Scorecard Branch-Protection | 3 (2026-12-09) | 3 without approvals by another person | A second maintainer |
-| Scorecard overall | 8.3 (2026-12-09) | About 8.6 with every other check at 10 | The three rows above |
-| CII Best Practices | 5 (2026-12-09) | Passing needs the owner to fill the form | Owner action (P1.42) |
-| Immutable Releases | Off (2026-12-09) | On once releases are draft-first | Owner toggles it (P1.13) |
-| Distribution submissions | 0 | The owner sends each one | Owner action (P1.24) |
+| Scorecard Code-Review | 0 (2026-12-28) | 0 with one maintainer (D24) | A second maintainer who reviews |
+| Scorecard Contributors | 0 (2026-12-28) | 0 | Contributors from other organisations |
+| Scorecard Branch-Protection | 3 (2026-12-28) | 3 without approvals by another person | A second maintainer |
+| Scorecard overall | 8.3 (2026-12-28) | About 8.6 with every other check at 10 | The three rows above |
+| Best Practices | Passing; silver 98% | Silver asks for things one person cannot give, such as two people who can release | A second maintainer |
+| SLSA level of the files | Build Level 2 | Level 2 while the release workflow signs them itself | Signing in the reusable build workflow, which changes the signer that installed copies check |
+| Distribution submissions | None sent | The owner sends each one | Owner action (P1.24), on hold |
+| Lean proofs | The command line's own rules | Not `apt`, git, curl, the kernel or a full disk: they are assumptions of the theorems | Nothing; tests cover those edges |
 | Secret scanning validity checks and generic patterns | Off | Not offered for this personal public repository | GitHub offering them |
 | dot-top Apple power counters | IOReport | macOS 27 needs a private entitlement | Apple; dot-top degrades to n/a |
 
@@ -419,81 +432,81 @@ Line numbers are at `d4a77537` unless marked. F1 to F81 come from plan 4.5 (2026
 
 | ID | Severity | Category | Finding | Evidence | Provenance | Fixed By |
 | --- | --- | --- | --- | --- | --- | --- |
-| F1 | High | Verification and Reliability | 10 nightly mutation survivors in rollback, secrets, `bin/dot`, the installer, the registry and version-sync | Run 48221221385 (2026-12-09): `scripts/ops/rollback.sh:418,587`; `plugins/secret/libexec/secret/secrets_provider.sh:51,164,206`; `plugins/secret/libexec/secrets.sh:55`; `bin/dot:80`; `install.sh:106`; `plugins/cli/libexec/registry.sh:290`; `scripts/version-sync.sh:609` (new; `rollback.sh:117` now killed) | Verified | P1.32 |
-| F2 | Medium | Verification and Reliability | 51 source-grep assertions remain in behavioural suites | `tools/ci/source-grep-baseline.txt` (51 lines) | Verified | P1.29 |
-| F3 | Medium | Verification and Reliability | 333 test files run scripts with junk arguments; two coverage lanes (98% full, 96% behavioural) | `git grep -l cov_exercise_ -- tests` = 333 | Verified | P1.30 |
-| F4 | High | Architecture and Features | No cross-OS differential job; toolchain floors never exercised | No differential workflow among 62 in `.github/workflows` | Read | P1.28 |
-| F5 | Medium | Quality Gates in CI | No breakage check of manifests, `--json` schemas or Go APIs against the last release | No apidiff, gorelease or manifest diff job | Read | P1.33 |
-| F6 | Medium | Quality Gates in CI | 297 functions over the complexity ceilings | `tools/ci/complexity-baseline.txt` 175, `-go.txt` 105, `-python.txt` 17 lines | Verified | P1.35 |
+| F1 | High | Verification and Reliability | 10 nightly mutation survivors in rollback, secrets, `bin/dot`, the installer, the registry and version-sync | Run 48221221385 (2026-12-09): `scripts/ops/rollback.sh:418,587`; `plugins/secret/libexec/secret/secrets_provider.sh:51,164,206`; `plugins/secret/libexec/secrets.sh:55`; `bin/dot:80`; `install.sh:106`; `plugins/cli/libexec/registry.sh:290`; `scripts/version-sync.sh:609` (new; `rollback.sh:117` now killed) | Verified | P1.32 (Partial: the ten named here are gone; the nightly run named six others, which have tests now) |
+| F2 | Medium | Verification and Reliability | 51 source-grep assertions remain in behavioural suites | `tools/ci/source-grep-baseline.txt` (51 lines) | Verified | P1.29 (Done, v0.2.577) |
+| F3 | Medium | Verification and Reliability | 333 test files run scripts with junk arguments; two coverage lanes (98% full, 96% behavioural) | `git grep -l cov_exercise_ -- tests` = 333 | Verified | P1.30 (Done, v0.2.577) |
+| F4 | High | Architecture and Features | No cross-OS differential job; toolchain floors never exercised | No differential workflow among 62 in `.github/workflows` | Read | P1.28 (Done, v0.2.577) |
+| F5 | Medium | Quality Gates in CI | No breakage check of manifests, `--json` schemas or Go APIs against the last release | No apidiff, gorelease or manifest diff job | Read | P1.33 (Done, v0.2.577) |
+| F6 | Medium | Quality Gates in CI | 297 functions over the complexity ceilings | `tools/ci/complexity-baseline.txt` 175, `-go.txt` 105, `-python.txt` 17 lines | Verified | P1.35 (Done, v0.2.577) |
 | F7 | Medium | Quality Gates in CI | Two CI legs discarded the suite's exit code (BA-F10) | Was `ci-enforced.yml:614,620` `test_runner.sh \|\| true` | Verified | P0.4 (Done, v0.2.562) |
-| F8 | Low | Performance and Resources | The framework-invariant test re-runs every regression suite, about 147 s per pass (BA-F17) | `tests/regression/test_test_framework_invariants.sh:26`; 147 s on 2026-08-30 | Read | P1.37 |
+| F8 | Low | Performance and Resources | The framework-invariant test re-runs every regression suite, about 147 s per pass (BA-F17) | `tests/regression/test_test_framework_invariants.sh:26`; 147 s on 2026-08-30 | Read | P1.37 (Done, v0.2.570) |
 | F9 | High | Identity and README | `~/Drop` and `~/Safe` were not managed by the iCloud links (BA-F5) | Template lines 141 to 149 listed 7 of 9 | Read | P1.6 (Done, D32) |
 | F10 | Medium | Quality Gates in CI | iCloud drift tests hard-coded the candidate list (BA-F7) | `test_macos_icloud_symlinks_safety.sh:244` | Read | P1.6 (Done) |
 | F11 | Medium | Product, DX and Observability | No `dot` surface or doctor check reported iCloud links (BA-F8) | No `icloud` match in `plugins/` before v0.2.562 | Read | P1.6 (Done) |
 | F12 | Low | Product, DX and Observability | The iCloud script promised a summary, never capped its log, and created state before the opt-outs (BA-F13, F14, F15) | Template lines 59, 96, 255 | Read | P1.6 (Done) |
-| F13 | Medium | Identity and README | README is 827 lines against a 450-line target | `wc -l README.md` = 827 | Verified | P1.38 |
-| F14 | Medium | Identity and README | PowerShell floor undecided; floors not run in CI | #1150 closed unmerged; `docs/MINIMUM-TOOLCHAIN.md` | Claimed | P1.8 |
-| F15 | Medium | Documentation | No API reference for the shell SDK, Go modules or schemas | `docs/manual/command-index.md` is the link target | Claimed | P1.39 |
-| F16 | Low | Documentation | Migration guides missing for home-manager, Omarchy, oh-my-zsh and Prezto, mackup | Plan 3, 2026-11-25 | Claimed | P1.40 |
-| F17 | Medium | Documentation | Docs build does not deny warnings; ssg 0.0.76 raises three false warnings | Plan status 2026-11-29; ssg issue prepared, not filed | Claimed | P1.41 |
+| F13 | Medium | Identity and README | README is 827 lines against a 450-line target | `wc -l README.md` = 827 | Verified | P1.38 (Done, v0.2.570) |
+| F14 | Medium | Identity and README | PowerShell floor undecided; floors not run in CI | #1150 closed unmerged; `docs/MINIMUM-TOOLCHAIN.md` | Claimed | P1.8 (Done, v0.2.577) |
+| F15 | Medium | Documentation | No API reference for the shell SDK, Go modules or schemas | `docs/manual/command-index.md` is the link target | Claimed | P1.39 (Done, v0.2.577) |
+| F16 | Low | Documentation | Migration guides missing for home-manager, Omarchy, oh-my-zsh and Prezto, mackup | Plan 3, 2026-11-25 | Claimed | P1.40 (Done, v0.2.577) |
+| F17 | Medium | Documentation | Docs build does not deny warnings; ssg 0.0.76 raises three false warnings | Plan status 2026-11-29; ssg issue prepared, not filed | Claimed | P1.41 (Done) |
 | F18 | High | Build and Install UX | 18 man pages were tracked, not generated | `git ls-files '*.1' \| wc -l` = 0 on 2026-12-09 | Verified | P1.1 (Done) |
 | F19 | Medium | Build and Install UX | Completion files were tracked | 0 tracked since v0.2.562 | Claimed | P1.2 (Done) |
-| F20 | Medium | Build and Install UX | Go helpers are compiled from source at apply time on every machine | `run_onchange_24` to `27`; `defaults/dot_local/share/{dot-ui,dot-ai-tui,dot-mcp,dot-policy}` | Read | P1.16 |
+| F20 | Medium | Build and Install UX | Go helpers are compiled from source at apply time on every machine | `run_onchange_24` to `27`; `defaults/dot_local/share/{dot-ui,dot-ai-tui,dot-mcp,dot-policy}` | Read | P1.16 (Done, v0.2.577) |
 | F21 | Medium | Build and Install UX | The install smoke had no expected-tree check | Fixed in v0.2.562 | Claimed | P1.3 (Done) |
 | F22 | Low | Build and Install UX | `make uninstall` was not proved to leave nothing | Fixed in v0.2.562 | Claimed | P1.4 (Done) |
 | F23 | Low | Build and Install UX | npm, nix, Homebrew and Scoop routes were not installed in CI | `install-routes.yml` since v0.2.562 | Verified | P1.5 (Done) |
-| F24 | Medium | Releases and Pre-built Binaries | CHANGELOG headings are not Keep a Changelog form | `CHANGELOG.md:5` `## v0.2.566 (2026-12-07)` | Verified | P1.10 |
-| F25 | High | Releases and Pre-built Binaries | No pre-built binaries for the five Go helpers or the WASM verifier; no musl matrix | v0.2.566: 26 assets, none for the helpers | Verified | P1.11 |
-| F26 | Medium | Releases and Pre-built Binaries | New archives would lack per-archive provenance and embedded dependency lists | Plan 3 L4.3 | Inferred | P1.12 |
-| F27 | Medium | Releases and Pre-built Binaries | Immutable Releases is off, and post-publish uploads would break if it were on | `gh api repos/sebastienrousseau/dotfiles/immutable-releases`: `enabled: false` (2026-12-09); `security-release.yml`, `manual-publish.yml` | Verified | P1.13 |
-| F28 | Low | Releases and Pre-built Binaries | Release-workflow PRs need no linked dry run | Plan 3 L4.5 | Claimed | P1.14 |
+| F24 | Medium | Releases and Pre-built Binaries | CHANGELOG headings are not Keep a Changelog form | `CHANGELOG.md:5` `## v0.2.566 (2026-12-07)` | Verified | P1.10 (Done, v0.2.570) |
+| F25 | High | Releases and Pre-built Binaries | No pre-built binaries for the five Go helpers or the WASM verifier; no musl matrix | v0.2.566: 26 assets, none for the helpers | Verified | P1.11 (Done, v0.2.577) |
+| F26 | Medium | Releases and Pre-built Binaries | New archives would lack per-archive provenance and embedded dependency lists | Plan 3 L4.3 | Inferred | P1.12 (Done, v0.2.577) |
+| F27 | Medium | Releases and Pre-built Binaries | Immutable Releases is off, and post-publish uploads would break if it were on | `gh api repos/sebastienrousseau/dotfiles/immutable-releases`: `enabled: false` (2026-12-09); `security-release.yml`, `manual-publish.yml` | Verified | P1.13 (Done, v0.2.576) |
+| F28 | Low | Releases and Pre-built Binaries | Release-workflow PRs need no linked dry run | Plan 3 L4.5 | Claimed | P1.14 (Done, v0.2.577) |
 | F29 | High | Releases and Pre-built Binaries | Release notes shipped without `## Checksums` (v0.2.555, v0.2.556, then v0.2.562, v0.2.563) | Corrected by the audit; all four carry the section on 2026-12-09 | Verified | P0.2 (Done) |
-| F30 | Low | Releases and Pre-built Binaries | npm publishing is not proved to use OIDC only | Plan 3 L4.7 | Claimed | P1.15 |
+| F30 | Low | Releases and Pre-built Binaries | npm publishing is not proved to use OIDC only | Plan 3 L4.7 | Claimed | P1.15 (Done) |
 | F31 | Low | Releases and Pre-built Binaries | The release job did not refuse an unsigned or misnamed tag | Fixed in v0.2.562 | Verified | P0.3 (Done) |
-| F32 | High | Packaging and Distribution | No deb or rpm packages | v0.2.566 asset list | Verified | P1.18 |
-| F33 | Medium | Packaging and Distribution | The AUR PKGBUILD carries a SKIP checksum | `grep -c SKIP pkg/aur/PKGBUILD` = 1 | Verified | P1.19 |
-| F34 | Medium | Packaging and Distribution | Homebrew, Nix and Scoop are not audited from the release | Plan 3 P5.3 | Claimed | P1.20 |
-| F35 | Low | Packaging and Distribution | 1 of 9 container bases is not digest-pinned; the image is unsigned | Scorecard Pinned-Dependencies 9 (2026-12-09) | Claimed | P1.21 |
-| F36 | Low | Packaging and Distribution | Reproducible builds are not verified | Plan 3 P5.5 | Claimed | P1.22 |
-| F37 | Low | Packaging and Distribution | `docs/packaging.md` lacks per-format sections and an offline build | Plan 3 P5.6 | Claimed | P1.23 |
-| F38 | Medium | Packaging and Distribution | No distribution carries the package | Plan 3 P5.7 | Claimed | P1.24 |
-| F39 | Medium | Supply Chain and Security | `supply-chain/` holds only a README; no cargo-vet or Go module policy | Plan 3 S7.2 | Claimed | P1.26 |
-| F40 | Low | Supply Chain and Security | OSV-Scanner does not cover `mise.lock`, `flake.lock`, five `go.sum` and `Cargo.lock` | Plan 3 S7.3 | Claimed | P1.27 |
-| F41 | Medium | Supply Chain and Security | Scorecard 8.3; the PR, checks, signing and linear-history ruleset is not applied; CII Best Practices 5 | Scorecard API and rulesets API (one ruleset: no force-push, no deletion), 2026-12-09 | Verified | P1.42 |
-| F42 | High | Security and Supply Chain | Installer, `dot system update` and plugin install do not verify Sigstore and SLSA identity fail-closed | No `dot cli install` | Read | P1.17 |
-| F43 | Low | Supply Chain and Security | `KEYS.asc` expiry and WKD drift are not gated | Plan 3 S7.7 | Claimed | P1.43 |
-| F44 | Low | Supply Chain and Security | `SECURITY.md` has no triage budget for AI-found reports and no CRA line | Plan 3 S7.8 | Claimed | P1.44 |
-| F45 | Medium | Community and Governance | No `sebastienrousseau/.github` repository, so no shared workflows or nightly family check | `gh repo list`, 2026-11-29 | Verified | P2.1 |
-| F46 | Low | Community and Governance | Devcontainer boot time is not measured | Plan 3 G8.4 | Claimed | P1.45 |
-| F47 | Medium | Community and Governance | Topic PRs merge straight into `main` instead of through the release branch | #1505 and #1508 merged to `main` 2026-12-09 while #1502 was open; #1509 targets `main` on 2026-12-10; earlier #1490, #1492, #1467 to #1474 | Verified | P0.6 |
+| F32 | High | Packaging and Distribution | No deb or rpm packages | v0.2.566 asset list | Verified | P1.18 (Done, v0.2.577) |
+| F33 | Medium | Packaging and Distribution | The AUR PKGBUILD carries a SKIP checksum | `grep -c SKIP pkg/aur/PKGBUILD` = 1 | Verified | P1.19 (Done, v0.2.577) |
+| F34 | Medium | Packaging and Distribution | Homebrew, Nix and Scoop are not audited from the release | Plan 3 P5.3 | Claimed | P1.20 (Done, v0.2.577) |
+| F35 | Low | Packaging and Distribution | 1 of 9 container bases is not digest-pinned; the image is unsigned | Scorecard Pinned-Dependencies 9 (2026-12-09) | Claimed | P1.21 (Done, v0.2.577: bases pinned; no image is published) |
+| F36 | Low | Packaging and Distribution | Reproducible builds are not verified | Plan 3 P5.5 | Claimed | P1.22 (Done, v0.2.577) |
+| F37 | Low | Packaging and Distribution | `docs/packaging.md` lacks per-format sections and an offline build | Plan 3 P5.6 | Claimed | P1.23 (Done, v0.2.577) |
+| F38 | Medium | Packaging and Distribution | No distribution carries the package | Plan 3 P5.7 | Claimed | P1.24 (Blocked) |
+| F39 | Medium | Supply Chain and Security | `supply-chain/` holds only a README; no cargo-vet or Go module policy | Plan 3 S7.2 | Claimed | P1.26 (Done, v0.2.577) |
+| F40 | Low | Supply Chain and Security | OSV-Scanner does not cover `mise.lock`, `flake.lock`, five `go.sum` and `Cargo.lock` | Plan 3 S7.3 | Claimed | P1.27 (Done, v0.2.577) |
+| F41 | Medium | Supply Chain and Security | Scorecard 8.3; the PR, checks, signing and linear-history ruleset is not applied; CII Best Practices 5 | Scorecard API and rulesets API (one ruleset: no force-push, no deletion), 2026-12-09 | Verified | P1.42 (Partial) |
+| F42 | High | Security and Supply Chain | Installer, `dot system update` and plugin install do not verify Sigstore and SLSA identity fail-closed | No `dot cli install` | Read | P1.17 (Done, v0.2.577) |
+| F43 | Low | Supply Chain and Security | `KEYS.asc` expiry and WKD drift are not gated | Plan 3 S7.7 | Claimed | P1.43 (Done, v0.2.570) |
+| F44 | Low | Supply Chain and Security | `SECURITY.md` has no triage budget for AI-found reports and no CRA line | Plan 3 S7.8 | Claimed | P1.44 (Done, v0.2.570) |
+| F45 | Medium | Community and Governance | No `sebastienrousseau/.github` repository, so no shared workflows or nightly family check | `gh repo list`, 2026-11-29 | Verified | P2.1 (Blocked) |
+| F46 | Low | Community and Governance | Devcontainer boot time is not measured | Plan 3 G8.4 | Claimed | P1.45 (Done, v0.2.577) |
+| F47 | Medium | Community and Governance | Topic PRs merge straight into `main` instead of through the release branch | #1505 and #1508 merged to `main` 2026-12-09 while #1502 was open; #1509 targets `main` on 2026-12-10; earlier #1490, #1492, #1467 to #1474 | Verified | P0.6 (Done, v0.2.570) |
 | F48 | Medium | Documentation | The plan's source of truth was not in the repository | `docs/IMPLEMENTATION-PLAN.md` since v0.2.562 | Verified | P0.7 (WP-D1 Done) |
-| F49 | Medium | Documentation | `docs/ECOSYSTEM.md:10` states "This is a single repository, deliberately" against D10; ADR-019 was never written | `grep -c` = 1; no ADR-019 in `docs/adr` (2026-12-09) | Verified | P1.9 |
+| F49 | Medium | Documentation | `docs/ECOSYSTEM.md:10` states "This is a single repository, deliberately" against D10; ADR-019 was never written | `grep -c` = 1; no ADR-019 in `docs/adr` (2026-12-09) | Verified | P1.9 (Done, v0.2.570) |
 | F50 | Medium | Community and Governance | dot-top had an open Dependabot PR and a `feat/v0.0.1` branch against ADR-021 | dot-top v0.2.566, 0 open PRs on 2026-12-09 | Verified | P2.8 (fixed) |
-| F51 | Medium | Architecture and Features | `dot-ai-tui` (about 4.4k lines and one workflow) is still in the distro | `defaults/dot_local/share/dot-ai-tui/` | Verified | P2.9 |
-| F52 | High | Community and Governance | No family release driver, so lockstep releases across members are manual | No `.github` repository; ADR-021 requires one | Inferred | P2.3 |
-| F53 | Medium | Performance and Resources | Interactive zsh starts in 53 to 76 ms (`dot doctor`) and 90.6 ms (`zsh -i -c exit`) against 50 ms; no zsh-bench in CI | Research 2026-10-18 (A18 Pro, hyperfine -r 20) | Claimed | P1.46 |
-| F54 | Medium | Performance and Resources | No benchmark history or confidence intervals; wall time varies 70 to 90% on shared runners | Research 2026-10-18 | Claimed | P1.47 |
-| F55 | Medium | Product, DX and Observability | Fresh machine to working shell takes about 13 min (Ubuntu) and 17 min (macOS) against 5 | Drill A1 on v0.2.556; 15 to 21 min on v0.2.561 | Claimed | P1.48 |
-| F56 | Medium | Security and Supply Chain | No signed, hash-chained agent audit log (herdr plan P2.1) | `git grep agent-audit.v1` = 0 files | Verified | P2.14 |
-| F57 | Low | Security and Supply Chain | No egress test proves `dot ai` connects only to hosts named in policy (herdr plan P2.4) | No such test found | Inferred | P2.15 |
+| F51 | Medium | Architecture and Features | `dot-ai-tui` (about 4.4k lines and one workflow) is still in the distro | `defaults/dot_local/share/dot-ai-tui/` | Verified | P2.9 (Open) |
+| F52 | High | Community and Governance | No family release driver, so lockstep releases across members are manual | No `.github` repository; ADR-021 requires one | Inferred | P2.3 (Done, v0.2.577) |
+| F53 | Medium | Performance and Resources | Interactive zsh starts in 53 to 76 ms (`dot doctor`) and 90.6 ms (`zsh -i -c exit`) against 50 ms; no zsh-bench in CI | Research 2026-10-18 (A18 Pro, hyperfine -r 20) | Claimed | P1.46 (Done, v0.2.577) |
+| F54 | Medium | Performance and Resources | No benchmark history or confidence intervals; wall time varies 70 to 90% on shared runners | Research 2026-10-18 | Claimed | P1.47 (Done, v0.2.577) |
+| F55 | Medium | Product, DX and Observability | Fresh machine to working shell takes about 13 min (Ubuntu) and 17 min (macOS) against 5 | Drill A1 on v0.2.556; 15 to 21 min on v0.2.561 | Claimed | P1.48 (Done, v0.2.577) |
+| F56 | Medium | Security and Supply Chain | No signed, hash-chained agent audit log (herdr plan P2.1) | `git grep agent-audit.v1` = 0 files | Verified | Open: the export is built (P2.14), a signed log is not |
+| F57 | Low | Security and Supply Chain | No egress test proves `dot ai` connects only to hosts named in policy (herdr plan P2.4) | No such test found | Inferred | P2.15 (Done, v0.2.577) |
 | F58 | Medium | Documentation | `version-sync.sh` had no line-level keep marker (BA-F6) | Fixed in v0.2.562 | Read | P1.7 (Done) |
-| F59 | Medium | Security and Supply Chain | No `PRIVACY.md`, although `dot-ai-tui` reads transcripts and `dot ai` keeps cost and audit logs | `ls PRIVACY.md` fails, 2026-12-09 | Verified | P2.5 |
-| F60 | Low | Quality Gates in CI | Feature flags are not built singly per push or pairwise nightly | Plan 3 Q6.8 | Claimed | P1.34 |
-| F61 | Low | Verification and Reliability | No property or metamorphic tests for validators or the theme engine | Plan 3 Q6.10 | Claimed | P1.36 |
-| F62 | Low | Verification and Reliability | The flake detector has not reached the 50 reruns its bar needs | 5 runs per night per OS since 2026-11-27; 1 failure in the last 10 nights (2026-11-30) | Read | P1.31 |
-| F63 | Medium | Architecture and Features | No third-party plugin can be installed: `dot cli install` and the plugin template do not exist | 17 bundled manifests only | Read | P2.2 |
-| F64 | Medium | Architecture and Features | No migration framework for the split: roots, `plugins.lock` and old command names | `install/migrate/` holds per-release scripts only | Read | P2.6 |
-| F65 | Low | Community and Governance | `dot ai cost show` detail still relies on the `/vibe` skill's Python `delegate-report` (AI-F13) | `docs/AI.md:199` | Read | P2.16 |
-| F66 | Low | Identity and README | Wrong premise: earlier plans sell a "keyless local gateway"; since v0.2.548 the gateway runs on an API key by default (D27) | ADR-012 update 0.2.548 | Read | P1.38 |
+| F59 | Medium | Security and Supply Chain | No `PRIVACY.md`, although `dot-ai-tui` reads transcripts and `dot ai` keeps cost and audit logs | `ls PRIVACY.md` fails, 2026-12-09 | Verified | P2.5 (Done, v0.2.577) |
+| F60 | Low | Quality Gates in CI | Feature flags are not built singly per push or pairwise nightly | Plan 3 Q6.8 | Claimed | P1.34 (Done, v0.2.577) |
+| F61 | Low | Verification and Reliability | No property or metamorphic tests for validators or the theme engine | Plan 3 Q6.10 | Claimed | P1.36 (Done, v0.2.577) |
+| F62 | Low | Verification and Reliability | The flake detector has not reached the 50 reruns its bar needs | 5 runs per night per OS since 2026-11-27; 1 failure in the last 10 nights (2026-11-30) | Read | P1.31 (Done, v0.2.577) |
+| F63 | Medium | Architecture and Features | No third-party plugin can be installed: `dot cli install` and the plugin template do not exist | 17 bundled manifests only | Read | P2.2 (Done, v0.2.577) |
+| F64 | Medium | Architecture and Features | No migration framework for the split: roots, `plugins.lock` and old command names | `install/migrate/` holds per-release scripts only | Read | P2.6 (Dropped) |
+| F65 | Low | Community and Governance | `dot ai cost show` detail still relies on the `/vibe` skill's Python `delegate-report` (AI-F13) | `docs/AI.md:199` | Read | P2.16 (Done, v0.2.577) |
+| F66 | Low | Identity and README | Wrong premise: earlier plans sell a "keyless local gateway"; since v0.2.548 the gateway runs on an API key by default (D27) | ADR-012 update 0.2.548 | Read | P1.38 (Done, v0.2.570) |
 | F67 | Low | Quality Gates in CI | Wrong premise: AI-F8 "warm session pool" measured at 0.1 to 0.35 s off a 1.4 s request, within noise | ADR-012 update 0.2.543 | Read | None: Dropped (section 9) |
 | F68 | Low | Documentation | Wrong premise: R2.1 "two ARCHITECTURE documents" were pointer stubs already | Plan 3 correction 2026-11-25 | Read | None: Dropped (section 9) |
 | F69 | High | Releases and Pre-built Binaries | A release could be tagged with a key `install.sh` does not trust: v0.2.558 was, every install of it fails, and it is still listed as a normal release | v0.2.558 Drill A1 and CI failed; check added in v0.2.562 | Verified | P0.3 (Done) |
-| F70 | Medium | Performance and Resources | `Perf / Baseline` failed on runner variance (5 of 12 runs, 2026-12-02); 12 of 12 green since with no code change | `gh run list -w perf-baseline.yml -L 12`, 2026-12-09 | Verified | P1.47 |
-| F71 | Low | Verification and Reliability | The mutation gate cannot run on macOS: it needs a Linux PID namespace | `tools/ci/mutation-test.py` refuses without `unshare --user --pid` | Verified | P1.32 |
+| F70 | Medium | Performance and Resources | `Perf / Baseline` failed on runner variance (5 of 12 runs, 2026-12-02); 12 of 12 green since with no code change | `gh run list -w perf-baseline.yml -L 12`, 2026-12-09 | Verified | P1.47 (Done, v0.2.577) |
+| F71 | Low | Verification and Reliability | The mutation gate cannot run on macOS: it needs a Linux PID namespace | `tools/ci/mutation-test.py` refuses without `unshare --user --pid` | Verified | P1.32 (stays: Linux only) |
 | F72 | Medium | Releases and Pre-built Binaries | Release assets dropped from 28 to 26 | Not reproduced: v0.2.554 to v0.2.566 all have 26 | Unverified | None: closed |
 | F73 | Low | Quality Gates in CI | pre-commit's markdownlint hook could not install on a pre-release Node | `language_version: lts` since v0.2.562 | Verified | Fixed in v0.2.562 |
 | F74 | Low | Verification and Reliability | Tests inherited `ZDOTDIR`, and `prewarm.sh` ran host tools with no time limit | Fixed in v0.2.560 (#1486) | Verified | Fixed in v0.2.560 |
-| F75 | Medium | Product, DX and Observability | The release-time Drill A1 macOS job has little margin: 1,261 s against 1,200 s on v0.2.561, 920 s on rerun | v0.2.561 release runs; 7 of the last 8 green (2026-12-09) | Verified | P1.48 |
+| F75 | Medium | Product, DX and Observability | The release-time Drill A1 macOS job has little margin: 1,261 s against 1,200 s on v0.2.561, 920 s on rerun | v0.2.561 release runs; 7 of the last 8 green (2026-12-09) | Verified | P1.48 (Done, v0.2.577) |
 | F76 | Low | Community and Governance | The branding footer's `---` line dropped every trailer after it in `git format-patch` and `git am` | Fixed in v0.2.561 (#1488); old commits not rewritten | Verified | Fixed in v0.2.561 |
 | F77 | High | Documentation | `man dot` was broken on every chezmoi install | Fixed in v0.2.562 | Verified | P1.1 (Done) |
 | F78 | Medium | Documentation | zsh `dot <Tab>` completed nothing on chezmoi installs | Fixed in v0.2.562 | Verified | P1.2 (Done) |
@@ -501,13 +514,13 @@ Line numbers are at `d4a77537` unless marked. F1 to F81 come from plan 4.5 (2026
 | F80 | Low | Quality Gates in CI | Two nightly legs exported variables nothing read, so both reran the plain suite | Fixed in v0.2.566 (#1500, one `full-suite` leg) | Verified | P0.4 (Done) |
 | F81 | Low | Releases and Pre-built Binaries | The 2026-12-02 correction put `## Checksums` after the Full Changelog line on v0.2.555 to v0.2.561 | Corrected by the audit; v0.2.555 ends with Full Changelog on 2026-12-09 | Verified | P0.2 (Done) |
 | F82 | Medium | Quality Gates in CI | The v0.2.567 release PR has been red since 2026-12-08: the `regression-traceability` hook fails ("Enforce 'Regression for:' header on tests/regression/\*.sh") | #1502, Pre-Commit run 48143316479; fixed by `a3b96cb3` | Verified | P0.5 (Done, v0.2.567) |
-| F83 | Low | Community and Governance | A commit on #1504 lacks `Signed-off-by`, so the required DCO check fails | #1504, Check sign-off run 48311690175 | Verified | P0.6 |
+| F83 | Low | Community and Governance | A commit on #1504 lacks `Signed-off-by`, so the required DCO check fails | #1504, Check sign-off run 48311690175 | Verified | P0.6 (Done, v0.2.570) |
 | F84 | Medium | Quality Gates in CI | `ci.yml`'s `config` path filter matched no file after the source moved under `defaults/`, so Lint / Nushell, Lint / Fish, Lint / Chezmoidata Schema, Test / Linux and Quality / Nix ran only on the schedule, never on a PR | #1502 description and its second commit; shipped in v0.2.567 | Claimed | P0.5 (Done, v0.2.567) |
-| F85 | Low | Documentation | `docs/IMPLEMENTATION-PLAN.md` on `main` is plan 4.5 in the retired format (title, 15 sections, C1 to C17), not this plan | File at `d4a77537` | Verified | P0.7 |
+| F85 | Low | Documentation | `docs/IMPLEMENTATION-PLAN.md` on `main` is plan 4.5 in the retired format (title, 15 sections, C1 to C17), not this plan | File at `d4a77537` | Verified | P0.7 (Done, v0.2.570) |
 | F86 | Medium | Quality Gates in CI | The runner images of 2026-12-07 broke two required jobs with no change in the PR: windows-2025's Git Bash has no `unzip` (PowerShell Contract), ubuntu-26.04's apt cannot locate `minisign` (Security / Dependency Audit) | #1502 runs on images 20261207; both green on older images the same day; fixed by `7c4c08f6` and `1f1a669d` (fallbacks, tests that reproduced both errors) | Verified | P0.5 (Done, v0.2.567) |
-| F87 | Low | Product, DX and Observability | Drill A1 waits only 5 minutes for the release's installer; under a runner backlog the packaging upload came later and the macOS drill failed on v0.2.567 | Run 48416732722: "still not published after 30 tries 10s apart"; green on rerun once published | Verified | P1.48 (wait on the upload job, not a fixed time) |
-| F88 | Low | Community and Governance | A squash merge without an explicit message repeats every branch commit's `Signed-off-by`: `a8aa1290` carries the owner's sign-off 12 times against the one-line rule (D31) | `gh api repos/sebastienrousseau/dotfiles/commits/a8aa1290`; dot-top #14 and dotfiles.github.io #71 merged with one | Verified | P0.6 (merges pass `--subject` and `--body`) |
-| F89 | Medium | Product, DX and Observability | `dot ai` turns any unrecognised first word into a one-shot prompt, so a mistyped verb (`dot ai upgrade` for `update`) starts an agent and spends a model call instead of refusing | Owner's run on v0.2.567, 2026-12-10: "Executing claude with pattern: none"; `plugins/ai/libexec/ai.sh`, `_ai_other_verb` fallback | Verified | P0.8 |
+| F87 | Low | Product, DX and Observability | Drill A1 waits only 5 minutes for the release's installer; under a runner backlog the packaging upload came later and the macOS drill failed on v0.2.567 | Run 48416732722: "still not published after 30 tries 10s apart"; green on rerun once published | Verified | P1.48 (Done, v0.2.577) |
+| F88 | Low | Community and Governance | A squash merge without an explicit message repeats every branch commit's `Signed-off-by`: `a8aa1290` carries the owner's sign-off 12 times against the one-line rule (D31) | `gh api repos/sebastienrousseau/dotfiles/commits/a8aa1290`; dot-top #14 and dotfiles.github.io #71 merged with one | Verified | P0.6 (Done, v0.2.570) |
+| F89 | Medium | Product, DX and Observability | `dot ai` turns any unrecognised first word into a one-shot prompt, so a mistyped verb (`dot ai upgrade` for `update`) starts an agent and spends a model call instead of refusing | Owner's run on v0.2.567, 2026-12-10: "Executing claude with pattern: none"; `plugins/ai/libexec/ai.sh`, `_ai_other_verb` fallback | Verified | P0.8 (Done, v0.2.570) |
 | F90 | Medium | Releases and Pre-built Binaries | The nightly Release Notes Audit was red on `main` for three nights: v0.2.568 and v0.2.569 shipped without Highlights, What's Changed or the Full Changelog line, which `--fix` cannot add, and v0.2.571's Checksums missed four documentation assets uploaded after the notes | Runs on 2026-12-16, 2026-12-17 and 2026-12-18 (50231363377); notes rewritten 2026-12-18, run 50329026231 green | Verified | Fixed 2026-12-18 |
 | F91 | Low | Packaging and Distribution | The rpm route ran `rpmlint /src/pkg/rpm/dot.spec \|\| true`, so lint findings never failed CI, and only the spec was linted: the built package carried 148 errors (139 shebang scripts shipped 0644, README and CHANGELOG installed twice) | Fedora 41 rpmlint 2.6.1 on 2026-12-18; now `rpmlint --strict -r pkg/rpm/dot.rpmlintrc` on the spec and the built rpm: 0 errors, 0 warnings, each filter justified in the rpmlintrc | Verified | Fixed 2026-12-18 |
 
@@ -539,76 +552,78 @@ Every item is marked Kept, Modified, Added or Cut against plan 4.5 (2026-12-07).
 | P1.5 Every native install route tested (WP-B3.6) | Kept | Done | `install-routes.yml` installs through Homebrew, Scoop, Nix and `npm pack` | Each reports the release version. **Done (v0.2.562):** F23 fixed |
 | P1.6 iCloud links converge, report and cover nine folders (WP-I1) | Kept | Done | Derived candidate list, Drop and Safe (D32), counted summary, log cap, `dot system icloud status\|apply`, doctor row | Fresh-machine simulation links on a later pass. **Done (v0.2.562):** F9 to F12 fixed |
 | P1.7 Line-level keep marker for version-sync (WP-V1) | Kept | Done | A `version-sync:keep` marker leaves a line alone | A dry-run bump leaves marked lines. **Done (v0.2.562):** F58, F79 fixed; survivor at `version-sync.sh:609` moves to P1.32 |
-| P1.8 Minimum-toolchain policy exercised (WP-R1.5) | Kept | Done | Record D2; floors table; run the differential job at each floor | D2 locked at PowerShell 7.5+; Fedora/Arch live CI recorded in `docs/MINIMUM-TOOLCHAIN.md` (v0.2.571) |
-| P1.9 ADR-019: the split supersedes "single repository" (WP-E1) | Kept | Done | Write ADR-019 (D10, D4's conditions); amend ADR-013, ADR-016; rewrite the ECOSYSTEM.md introduction | **Done (v0.2.570)** |
+| P1.8 Minimum-toolchain policy exercised (WP-R1.5) | Kept | Done | Record D2; floors table; run the differential job at each floor | **Done (v0.2.577):** the differential job also runs in a container with the lowest supported toolchain and on PowerShell 7.5.0 |
+| P1.9 ADR-019: the split supersedes "single repository" (WP-E1) | Kept | Done | Write ADR-019 (D10, D4's conditions); amend ADR-013, ADR-016; rewrite the ECOSYSTEM.md introduction | **Done (v0.2.570):** `docs/adr/ADR-019-family-repository-split.md`; ADR-013 and ADR-016 point to it since v0.2.577 |
 | P1.10 CHANGELOG in Keep a Changelog form (WP-L4.1) | Kept | Done | Convert headings to `## [0.2.566] - 2026-12-07` with groups and compare links; the release script writes the same | **Done (v0.2.570):** `tools/ci/check-changelog.py` passes in CI |
-| P1.11 Pre-built binaries across the target matrix (WP-L4.2) | Kept | Done | Cross-compile Go helpers with deterministic tarballs + Cosign/SLSA in `release-package-dot.yml` | **Done (v0.2.571):** `tools/release/build-go-helpers.sh` + `build-helpers` workflow job |
-| P1.12 Provenance on every archive (WP-L4.3) | Kept | Done | SHA256SUMS, Sigstore bundle, build provenance, CycloneDX per release | **Done (v0.2.570–v0.2.571):** 26 signed assets + SLSA provenance on helpers |
-| P1.13 Immutable releases (WP-L4.4) | Kept | Blocked | Draft-first releases; the owner turns the setting on | The API reports `enabled: true`. Blocked on the owner and draft-first releases |
-| P1.14 Dry run before any new release machinery (WP-L4.5) | Kept | Done | `dry_run` input on every release workflow; a release-workflow PR needs a linked green dry run | **Done (v0.2.570)** |
+| P1.11 Pre-built binaries across the target matrix (WP-L4.2) | Kept | Done | Cross-compile Go helpers with deterministic tarballs + Cosign/SLSA in `release-package-dot.yml` | **Done (v0.2.577):** six archives with licence texts; CI starts all four programs from each on its own system |
+| P1.12 Provenance on every archive (WP-L4.3) | Kept | Done | SHA256SUMS, Sigstore bundle, build provenance, CycloneDX per release | **Done (v0.2.577):** `verify-release.sh` checks immutability, checksums, exact signer and provenance of every installable file, at publication and weekly. One CycloneDX SBOM per release lists the helpers' Go modules; there is none per binary |
+| P1.13 Immutable releases (WP-L4.4) | Kept | Done | Draft-first releases; the owner turns the setting on | The API reports `enabled: true`, and v0.2.576 is the first immutable release. `release-attestation-check.yml` fails if a release is not immutable |
+| P1.14 Dry run before any new release machinery (WP-L4.5) | Kept | Done | `dry_run` input on every release workflow; a release-workflow PR needs a linked green dry run | **Done (v0.2.577):** Merge Gate waits for a rehearsal on every `feat/v*` pull request: the release's own build, installed by every route. Every publishing workflow has `dry_run`. Signing is rehearsed by hand |
 | P1.15 Registry publishing by OIDC only (WP-L4.7) | Kept | Done | npm trusted publishing with `--provenance`; delete long-lived tokens | npm shows provenance; no registry token in secrets **Done:** `npm-publish.yml` uses OIDC with `--provenance`; no npm token in the repository secrets, 2026-12-28 |
-| P1.16 Stop compiling Go helpers at apply time (WP-B3.3) | Kept | Done | Install the verified release binaries; build only with `DOT_BUILD_FROM_SOURCE=1` | **Done (v0.2.571):** `lib/dot/install-go-helper.sh` + `go-build-command` |
-| P1.17 Fail-closed verification for install, update and plugins (WP-S7.6) | Kept | Done | Verify Sigstore bundle and SLSA identity pinned to `sebastienrousseau/<repo>`; `--insecure` explicit and logged | **Done (v0.2.570–v0.2.571)** |
-| P1.18 deb and rpm packages, installed in CI (WP-P5.1) | Kept | Done | `pkg/nfpm.yaml`; install, run, remove in debian, ubuntu and fedora containers | **Done (v0.2.570)** |
-| P1.19 AUR with real checksums (WP-P5.2) | Kept | Done | Release fills `sha256sums`; `makepkg` and `namcap` in Arch | **Done (v0.2.570):** `grep -c SKIP pkg/aur/PKGBUILD` is 0 |
-| P1.20 Homebrew, Nix and Scoop tested from the release (WP-P5.3) | Kept | Done | `brew audit --strict`, `nix flake check`, Scoop checkver and install | **Done (v0.2.570)** |
-| P1.21 Container image fully pinned and signed (WP-P5.4) | Kept | Open | Digest-pin the last base; cosign; SBOM attestation; multi-arch | Scorecard lists no unpinned base |
-| P1.22 Reproducible builds, verified before claimed (WP-P5.5) | Kept | Done | Build twice with `SOURCE_DATE_EPOCH`; fail on SHA-256 diff | **Done (v0.2.571):** reproducible-archive CI gate |
-| P1.23 `docs/packaging.md` complete for maintainers (WP-P5.6) | Kept | Done | Licence, toolchain, pins, offline build, verification, one section per format | **Done (v0.2.570)** |
-| P1.24 Distribution submissions (WP-P5.7) | Kept | Blocked | Agent prepares AUR, nixpkgs, Scoop extras, Debian ITP, Fedora review; the owner sends | At least two distributions carry the package. Blocked on the owner and P1.18 to P1.23 |
+| P1.16 Stop compiling Go helpers at apply time (WP-B3.3) | Kept | Done | Install the verified release binaries; build only with `DOT_BUILD_FROM_SOURCE=1` | **Done (v0.2.577):** an apply installs the release's attested binaries, with or without Go. It compiles only for an unreleased or edited source, a failed check, or `DOT_BUILD_FROM_SOURCE=1`, and says why |
+| P1.17 Fail-closed verification for install, update and plugins (WP-S7.6) | Kept | Done | Verify signer and provenance on install, update and module install; the one override is named and loud | **Done (v0.2.577):** `dot system update` and `dot config update` apply only a commit signed by a `KEYS.asc` key or by GitHub's merge key, or the newest signed release; the mise route needs a valid build attestation; forks update with a note, or against `dotfiles.allowedSigners`; `dot cli verify` checks installed modules. Override: `DOTFILES_INSECURE=1` |
+| P1.18 deb and rpm packages, installed in CI (WP-P5.1) | Kept | Done | `pkg/deb`, `pkg/rpm`; install, use, remove in clean containers | **Done (v0.2.577):** Debian, Ubuntu, Fedora and Alma, with dependencies; lintian errors and `rpmlint --strict` fail the build; both packages are attached to the release |
+| P1.19 AUR with real checksums (WP-P5.2) | Kept | Done | Release fills `sha256sums`; `makepkg` and `namcap` in Arch | **Done (v0.2.577):** the template builds nothing until its checksum is filled in; CI builds, lints, installs, runs and removes the package on Arch |
+| P1.20 Homebrew, Nix and Scoop tested from the release (WP-P5.3) | Kept | Done | `brew audit --strict`, `nix flake check`, Scoop checkver and install | **Done (v0.2.577):** `brew audit --strict`; Scoop install and `checkver` update; `nix flake check` builds and uses the package |
+| P1.21 Container image fully pinned and signed (WP-P5.4) | Kept | Done | Digest-pin every base. No image is published: `pkg/docker/README.md` says why | **Done (v0.2.577):** every `FROM` names a digest; Scorecard's remaining pin finding is elsewhere. Signing and an SBOM for an image wait for a reason to publish one |
+| P1.22 Reproducible builds, verified before claimed (WP-P5.5) | Kept | Done | Build twice with `SOURCE_DATE_EPOCH`; fail on SHA-256 diff | **Done (v0.2.577):** the release scripts run twice on two machines; one byte of difference in an archive, the installer, the deb, the rpm or a helper fails |
+| P1.23 `docs/packaging.md` complete for maintainers (WP-P5.6) | Kept | Done | Licence, toolchain, pins, offline build, verification, one section per format | **Done (v0.2.577):** CI runs the guide's commands as written on every release pull request (`tools/ci/drill-packager.sh`); a command nobody runs fails |
+| P1.24 Distribution submissions (WP-P5.7) | Kept | Blocked | Agent prepares AUR, nixpkgs, Scoop extras, Debian ITP, Fedora review; the owner sends | At least two distributions carry the package. Blocked: on hold by the owner's choice of 2026-12-28; P1.18 to P1.23 are done |
 | P1.25 Repology badge (WP-P5.8) | Kept | Blocked | Add the badge once two distributions are tracked | Badge replaces the text mention. Blocked on P1.24 |
-| P1.26 `supply-chain/` holds real state (WP-S7.2) | Kept | Done | Zero-dep `supply-chain/rust-policy.toml` + `tools/ci/check-rust-supply-chain.py` | **Done (v0.2.571):** wired in `security-enhanced.yml` |
-| P1.27 OSV-Scanner across every lockfile (WP-S7.3) | Kept | Done | Zero-dep `tools/ci/check-osv-lockfiles.py` over `go.sum` and `Cargo.lock` | **Done (v0.2.571):** wired in `security-enhanced.yml` |
-| P1.28 Cross-OS differential job (WP-Q6.1) | Kept | Done | Contract suite on macOS, Ubuntu, Alpine, Windows; diff exit codes and output | **Done (v0.2.570)** |
-| P1.29 Source-grep baseline from 51 to 0 (WP-Q6.2) | Kept | Done | Replace greps with sandboxed runs, rendered templates, and `# test-kind: structural` | **Done (v0.2.571):** `tools/ci/source-grep-baseline.txt` is 0 files / 0 lines |
-| P1.30 One honest coverage lane (WP-Q6.3) | Kept | Partial | Drop `cov_exercise_*` from coverage; one behavioural lane at 98% | **Partial:** `coverage-behavioural` runs at 97% floor (`97.93%` measured) |
-| P1.31 Flake detector reaches its 50-rerun bar (WP-Q6.4) | Kept | Partial | Keep 5 runs per OS nightly until 50; expire quarantine entries | Flake rate under 0.1% over 50 reruns. **Partial:** 9 of the last 10 nights green **2026-12-28:** the last 12 nights are green, 60 reruns per OS; quarantine expiry not checked |
-| P1.32 Mutation: 0 core survivors, 90% on PRs, plugins included (WP-Q6.5) | Kept | Partial | A test per survivor; PR gate raised from 80% to 90% | **Partial:** PR gate enforced at 90% (v0.2.570); 10 nightly core survivors remain **v0.2.576:** a test for each of the last 3; Done when a nightly run reports 0 |
-| P1.33 Breakage checks against the last release (WP-Q6.7) | Kept | Done | Manifest diff, `--json` schema compatibility, apidiff per Go module | **Done (v0.2.570):** `tools/ci/check-breakage.py` |
-| P1.34 Each feature flag per push, pairwise nightly (WP-Q6.8) | Kept | Done | Read flags from `.chezmoidata.toml`; each alone per push, pairs nightly | **Done (v0.2.570)** |
-| P1.35 Complexity backlog to 0 (WP-Q6.9) | Kept | Partial | Worst first, at least 10 offenders per release, one commit each | The three baselines are empty. **Partial (v0.2.571):** shell baseline cut `170 → 121` (-49 units), Python at `13` |
-| P1.36 Property and metamorphic tests (WP-Q6.10) | Kept | Done | Properties for validators; metamorphic tests for the theme engine | **Done (v0.2.571)** |
+| P1.26 `supply-chain/` holds real state (WP-S7.2) | Kept | Done | Zero-dep `supply-chain/rust-policy.toml` + `tools/ci/check-rust-supply-chain.py` | **Done (v0.2.577):** an allow-list by name and source; a swap of source fails too |
+| P1.27 OSV-Scanner across every lockfile (WP-S7.3) | Kept | Done | Zero-dep `tools/ci/check-osv-lockfiles.py` over `go.sum` and `Cargo.lock` | **Done (v0.2.577):** asks osv.dev on pull requests and weekly; an advisory, or no answer, fails. Covers `go.sum`, `Cargo.lock`, npm, PyPI and `mise.lock`; OSV has no data for `flake.lock` |
+| P1.28 Cross-OS differential job (WP-Q6.1) | Kept | Done | Contract suite on macOS, Ubuntu, Alpine, Windows; diff exit codes and output | **Done (v0.2.577):** 231 cases (help, `--json` shape, unknown commands and options, exit codes, stderr) are compared across Ubuntu, macOS, Alpine, Windows, PowerShell 7 and WSL 2; every allowed difference has a reason |
+| P1.29 Source-grep baseline from 51 to 0 (WP-Q6.2) | Kept | Done | Replace greps with sandboxed runs, rendered templates, and `# test-kind: structural` | **Done (v0.2.577):** the gate had reported 0 while 294 such lines stood in 67 files, because it read only a list of folders. It now treats every tracked file as source, and all 294 are converted or removed. Limit: it reads lines, so a path passed as an argument escapes it |
+| P1.30 One honest coverage lane (WP-Q6.3) | Kept | Done | Drop `cov_exercise_*` from coverage; one behavioural lane at 98% | **Done (v0.2.577):** 98.13% (16,594 of 16,910 lines) by behavioural tests alone; the 333 junk-argument files lost those runs, the 176 that did nothing else are gone, and `Coverage / kcov` is the only lane |
+| P1.31 Flake detector reaches its 50-rerun bar (WP-Q6.4) | Kept | Done | Keep 5 runs per OS nightly until 50; expire quarantine entries | **Done (v0.2.577):** the last 25 nights are green, 125 runs per system; `check-quarantine.py` in Merge Gate fails an expired quarantine entry |
+| P1.32 Mutation: 0 core survivors, 90% on PRs, plugins included (WP-Q6.5) | Kept | Partial | A test per survivor; PR gate raised from 80% to 90% | **Partial (v0.2.577):** pull requests held at 90%, 99.0% in this release (661 of 668); every plugin has a nightly job of its own with a floor of 80% (eleven plugins with code of their own scored, from 87.5% (`ai`) to 100% (`config`, `fleet`, `mcp`, `session`)); the core sample moves on each night. Three samples scored 95.0%, 95.8% and 94.2% on the release branch; the eleven survivors of the first two have tests now, the seven of the third are open. Left: a week without a survivor, and tests for 7 mutants in `scripts/ops/setup.sh` and `lib/dot/theme-state.sh` that the AI policy refused to let an agent write |
+| P1.33 Breakage checks against the last release (WP-Q6.7) | Kept | Done | Manifest diff, `--json` schema compatibility, apidiff per Go module | **Done (v0.2.577):** commands, aliases, flags, `--json` schemas and the exported Go API are compared with the last release; an intended break needs an entry with a reason in `tools/ci/breakage-allowed.toml` |
+| P1.34 Each feature flag per push, pairwise nightly (WP-Q6.8) | Kept | Done | Read flags from `.chezmoidata.toml`; each alone per push, pairs nightly | **Done (v0.2.577):** each flag alone and every pair is rendered and parsed on each pull request |
+| P1.35 Complexity backlog to 0 (WP-Q6.9) | Kept | Done | Worst first, at least 10 offenders per release, one commit each | **Done (v0.2.577):** all three baselines are empty, and CI keeps them so |
+| P1.36 Property and metamorphic tests (WP-Q6.10) | Kept | Done | Properties for validators; metamorphic tests for the theme engine | **Done (v0.2.577):** seeded properties cover names, versions, theme colours and contrast, changelog order, and archive and registry paths; removing any one anchor of the validators fails |
 | P1.37 Framework invariant without re-running every suite (WP-Q6.12) | Kept | Done | Consume the suites' `RESULTS:` lines | **Done (v0.2.570)** |
 | P1.38 README to 450 lines (WP-R1.1) | Kept | Done | Move long sections into the manual; correct gateway claims (F66) | **Done (v0.2.570)** |
-| P1.39 API reference (WP-R2.4) | Kept | Done | Generated `docs/reference/API.md` checked by `tools/docs/gen_api_reference.py --check` | **Done (v0.2.571)** |
-| P1.40 Migration guides for every competitor (WP-R2.5) | Kept | Done | home-manager, Omarchy, oh-my-zsh and Prezto, mackup, each with a runnable block | **Done (v0.2.571)** |
-| P1.41 Docs build with warnings denied (WP-R2.6) | Kept | Blocked | `pages.yml` and `manual-publish.yml` fail on any warning | A broken anchor fails the build. Blocked on an ssg release |
-| P1.42 Scorecard to the one-maintainer maximum (WP-S7.4) | Kept | Partial | Ruleset requiring PRs, checks, signed commits, linear history; CII passing; ceiling in `SECURITY.md` | SAST, Pinned-Dependencies and CII at maximum. **Partial:** CodeQL and pins done |
+| P1.39 API reference (WP-R2.4) | Kept | Done | Generated `docs/reference/API.md` checked by `tools/docs/gen_api_reference.py --check` | **Done (v0.2.577):** `--check` fails when `docs/reference/API.md` is stale or a public shell function has no description |
+| P1.40 Migration guides for every competitor (WP-R2.5) | Kept | Done | home-manager, Omarchy, oh-my-zsh and Prezto, mackup, each with a runnable block | **Done (v0.2.577):** CI reads the commands from the guides and runs them against fixture repositories in a sandbox home; Home Manager, Nix and Mackup are stand-ins |
+| P1.41 Docs build with warnings denied (WP-R2.6) | Kept | Done | `pages.yml` and `manual-publish.yml` fail on any warning | **Done (v0.2.577):** `tools/docs/ssg-build.py` fails the site on any ssg warning that is not a named false one, `pandoc --fail-if-warnings` fails the manual, and a broken link or anchor already did. It found an empty link and a PDF whose diagrams and ticks were blank |
+| P1.42 Scorecard to the one-maintainer maximum (WP-S7.4) | Kept | Partial | Ruleset requiring PRs, checks, signed commits, linear history; CII passing; ceiling in `SECURITY.md` | SAST, Pinned-Dependencies and CII at maximum. **Partial:** SAST 9, Pinned-Dependencies 9, CII 5 (passing); `SECURITY.md` states the ceiling of about 8.6 |
 | P1.43 KEYS.asc and WKD kept current (WP-S7.7) | Kept | Done | `verify-gpg-wkd.yml` fails on expiry within 60 days or WKD drift | **Done (v0.2.570)** |
 | P1.44 Disclosure runbook kept honest (WP-S7.8) | Kept | Done | Triage budget for AI-found reports; the CRA line | **Done (v0.2.570)** |
-| P1.45 Devcontainer boot time measured (WP-G8.4) | Kept | Partial | Time `devcontainer up` plus `make test-quick` cold (`tools/ci/bench-devcontainer.sh`) | **Partial:** built in v0.2.571; no command or workflow uses it yet (2026-12-28) |
-| P1.46 Speed SLOs measured with zsh-bench (WP-SP1) | Kept | Done | Native zero-dep zsh startup latency SLO benchmark (`tools/ci/bench-zsh-slo.sh`) | **Done (v0.2.571)** **v0.2.576:** `bench-zsh-slo.sh` removed, never run in CI; `tools/ci/perf-ab-shells.sh` compares every shell with `main` on each PR |
-| P1.47 Benchmark history with confidence intervals (WP-SP2) | Kept | Done | Gate on instruction count and peak RSS; 30 runs, median and 95% CI history | **Done (v0.2.570)** |
-| P1.48 Fresh machine to working shell in 5 minutes (WP-UX1) | Kept | Open | Profile Drill A1; slow steps behind flags; use P1.16's binaries; budget from 20 to 5 min | Drill A1 passes at 5 min on Ubuntu and macOS |
+| P1.45 Devcontainer boot time measured (WP-G8.4) | Kept | Done | `boot` job in `devcontainer-prebuild.yml`: times `devcontainer up` and `make test-quick` on a runner with nothing cached, into the job summary | **Done (v0.2.577):** 3 min 52 s from nothing cached to a passing `make test-quick`; the job fails above 5 min |
+| P1.46 Speed SLOs measured with zsh-bench (WP-SP1) | Kept | Done | zsh-bench's own measures, on both systems | **Done (v0.2.577):** first prompt 39.1 ms on macOS and 17.9 ms on Ubuntu; `tools/ci/perf-ab-shells.sh` compares every shell (zsh, bash, fish, PowerShell) with `main` on each pull request |
+| P1.47 Benchmark history with confidence intervals (WP-SP2) | Kept | Done | Gate on instruction count and peak RSS; 30 runs, median and 95% CI history | **Done (v0.2.577):** 30 runs, median and 95% interval, history per system; instructions and peak memory within 5% of `main` on Linux. A benchmark that hides a failure cannot be merged |
+| P1.48 Fresh machine to working shell in 5 minutes (WP-UX1) | Kept | Done | Profile Drill A1; slow steps behind flags; use P1.16's binaries; budget from 20 to 5 min | Drill A1 passes at 5 min on Ubuntu and macOS. Work done twice is gone, stages that do not need each other overlap, and the drill fails above 300 s. Eight runs in a row on `feat/v0.2.577` (2026-12-28): Ubuntu 153 to 212 s, macOS 179 to 258 s, and 179 to 214 s in the four after the last change; 658 and 796 s before. A package mirror as slow as the one of the v0.2.576 drill (794 s for apt alone) can still fail it |
 
 ### P2: Differentiators Backed by Research (M7 to M10, from 0.2.575 and when unblocked)
 
 | Item | Mark | State | Change | Done When |
 | --- | --- | --- | --- | --- |
-| P2.1 Org `.github` repository and the nightly family check (WP-G8.3) | Kept | Blocked | Reusable workflows pinned by SHA; forms; Renovate preset; nightly member check filling `docs/ecosystem.toml` | The nightly check fails on a mismatched member. Blocked: the owner creates the repository |
-| P2.2 Plugin template and `dot cli new` (WP-P2T) | Kept | Done | `plugins/cli/libexec/new.sh` (`dot cli new <name> --lang bash\|go\|rust`) | **Done (v0.2.571)** |
-| P2.3 Family release driver (WP-R0) | Kept | Partial | `tools/release/family-release.sh` lockstep preflight across `dotfiles`, `dot-top`, `dotfiles.github.io` | **Partial:** built in v0.2.571; no command or workflow uses it yet (2026-12-28) |
-| P2.4 Standards track S0 to S3 (WP-S0) | Kept | Open | OpenChain programme, disclosure runbook, SPDX and CycloneDX validation, SLSA L3 verified, WCAG audit | A malformed SBOM fails release validation |
-| P2.5 PRIVACY.md and retention (WP-X1) | Kept | Done | `PRIVACY.md` + D22 14d/90d log retention in `log-rotate.sh` | **Done (v0.2.570–v0.2.571)** |
-| P2.6 Migration framework for the split (WP-X2) | Kept | Partial | `lib/dot/migrations.sh` numbered run-once migrations with state markers and rollback | **Partial:** built in v0.2.571; no command or workflow uses it yet (2026-12-28) |
-| P2.7 Remaining cross-cutting gaps (WP-X3) | Kept | Partial | Windows parity table, family Nix flake, aggregated docs, scripted day, error ids, `llms.txt`, PATH shadow check | Each item's check in CI. **Partial:** `cli/catalog.v1`, `lib/dot/lock.sh`, `log.v1` |
-| P2.8 dot-top foundation (WP-T1) | Kept | Partial | Collectors with differential tests; process collector; layout, themes; distro pins it | A signed release installs with mise and stays within 1% of a core and 20 MiB. **Partial:** v0.2.567 released 2026-12-09 (D3); collector depth not re-checked |
-| P2.9 Processes, agents, control, and the cutover (WP-T2) | Kept | Open | Process table, signals, agents box, prompt-cache health; `dot ai` opens `dot top --view agents`; `dot-ai-tui` leaves the distro | About 4.4k lines and one workflow removed from the monorepo |
-| P2.10 Hardware depth and history (WP-T3) | Kept | Open | GPU, power, sensors, PSI; recorder with keyframes; reports | 24 h soak within 30 MB per day |
+| P2.1 Org `.github` repository and the nightly family check (WP-G8.3) | Kept | Blocked | Reusable workflows pinned by SHA; forms; Renovate preset; nightly member check filling `docs/ecosystem.toml` | The nightly check fails on a mismatched member. Blocked: the owner creates the repository; its community files are written. Built without it (v0.2.577): `check-family.py` compares versions and `check-family-files.py` compares files, every week |
+| P2.2 Plugin template and `dot cli new` (WP-P2T) | Kept | Done | `plugins/cli/libexec/new.sh` (`dot cli new <name> --lang bash\|go\|rust`) | **Done (v0.2.577):** `dot cli new`, and a module from anyone adds `dot <word>` without touching core: signed index, archive digest, and installed files checked before each run. It is not containment |
+| P2.3 Family release check (WP-R0) | Modified: a check, not a driver | Done | `tools/release/check-family.py`: the published releases of `dot-top` and `dotfiles.github.io`, and the version dotfiles.io installs, against dotfiles' own | Runs every Monday in `release-attestation-check.yml` and as step 4 of `RELEASE_PIPELINE.md`; a member behind, or one that cannot be read, fails (`tests/unit/ci/test_check_family.sh`). **Done 2026-12-28** (v0.2.577): on its first run it found both repositories and the site at v0.2.567, eight releases behind. `family-release.sh`, which only looked for clean checkouts, is deleted. It never tags, pushes or publishes |
+| P2.4 Standards track S0 to S3 (WP-S0) | Kept | Done | Every standard a page names has evidence in `docs/security/claims.toml`; the SBOM is validated; the manual is checked for WCAG 2.2 AA | **Done (v0.2.577):** a malformed SBOM fails the release, and a claim without evidence fails every pull request. The claim of SLSA Level 3 for the files was false and is gone. Left to the owner: self-certifying to OpenChain (D20) |
+| P2.5 PRIVACY.md and retention (WP-X1) | Kept | Done | `PRIVACY.md` + D22 14d/90d log retention in `log-rotate.sh` | **Done (v0.2.577):** `PRIVACY.md` lists every file kept and for how long; `dot config apply`, `dot sync`, `dot system clean --logs` and the maintenance job remove what is past its time (`test_log_retention_policy.sh`). `dot` makes no recordings |
+| P2.6 Migration framework for the split (WP-X2) | Kept | Dropped | None: chezmoi's `run_before`, `run_after` and `run_onchange` hooks already order, record and retry the scripts in `install/migrate/` | **Dropped (2026-12-28):** `lib/dot/migrations.sh` had no caller and added nothing to them, so it was removed. The gaps that were real are closed: `dot doctor rollback state-layout` undoes the state move, and a mise tool that could not be unregistered is retried at the next apply |
+| P2.7 Remaining cross-cutting gaps (WP-X3) | Kept | Partial | Windows parity table, family Nix flake, aggregated docs, scripted day, error ids, `llms.txt`, PATH shadow check | Each item's check in CI. **Done (v0.2.577):** parity table from what CI runs (`gen_windows_parity.py`), error ids on standard error (`test_error_ids.sh`, `check-breakage.py`), `llms.txt` (`check-llms-txt.py`), nightly scripted day (`drill-day.sh`), PATH shadow check, home-manager module (`checks.home-module`), `cli/catalog.v1`, `lib/dot/lock.sh`, `log.v1`. **Open:** `dot-top` in the flake; `doc.dotfiles.io/<domain>/`, which needs an organisation-level repository from the owner. Of the 28 commands that were announced and not built, 25 are built, 2 are withdrawn (`dot top`), and `dot secret provider set` is open |
+| P2.8 dot-top foundation (WP-T1) | Kept | Partial | Collectors with differential tests; process collector; layout, themes; distro pins it | A signed release installs with mise and stays within 1% of a core and 20 MiB. **Partial:** v0.2.567 is a scheduler, a store and a graph (735 lines of Go); no processes yet |
+| P2.9 Processes, agents, control, and the cutover (WP-T2) | Kept | Open | Process table, signals, agents box, prompt-cache health; `dot ai` opens `dot top --view agents`; `dot-ai-tui` leaves the distro | About 4.4k lines and one workflow removed from the monorepo. Work in the `dot-top` repository |
+| P2.10 Hardware depth and history (WP-T3) | Kept | Open | GPU, power, sensors, PSI; recorder with keyframes; reports | 24 h soak within 30 MB per day. Work in the `dot-top` repository |
 | P2.11 Extraction wave 1 (WP-P3.1) | Kept | Blocked | Extract dot-fleet, dot-attest, dot-security, dot-ui, dot-mcp | Each works identically bundled and released on 3 OSes. Deferred post-M6 (D4) |
 | P2.12 Extraction wave 2 (WP-P3.2) | Kept | Blocked | Extract dot-secret, dot-agent, dot-ai, dot-tool | Contracts consumed from released artefacts. Deferred post-M6 (D4) |
 | P2.13 Extraction wave 3 and the final split (WP-P3.3) | Kept | Blocked | Extract the rest; split into `dot-cli` and `dotfiles` | The distro consumes only `plugins.lock`. Deferred post-M6 (D4) |
-| P2.14 Signed agent audit log & OTel GenAI export (WP-A1) | Kept | Partial | `tools/ci/export-otel-genai.py` local-first OpenTelemetry GenAI JSONL span exporter (D1 FOSS) | **Partial:** built in v0.2.571; no command or workflow uses it yet (2026-12-28) |
-| P2.15 Egress test for the trust promise (WP-A2) | Kept | Partial | `tools/ci/check-egress-isolation.sh` network-egress isolation harness with optional `unshare -rn` | **Partial (v0.2.576):** run on seven local commands in the suite; that `dot ai` reaches only hosts named in policy (F57) is still untested |
-| P2.16 Cost detail without the /vibe Python (WP-A3) | Kept | Open | Fold delegate-run detail into `dot ai cost show` in Go | Works with the skill removed |
-| P2.17 Sandboxed agents by default and format translation (WP-N1) | Kept | Partial | `lib/dot/agent-sandbox.sh` OWASP ASI01–ASI10 command guardrails and workspace-scoped runner | **Partial:** built in v0.2.571; no command or workflow uses it yet (2026-12-28) |
-| P2.18 MCP as supply chain (WP-N2) | Kept | Done | `tools/ci/check-mcp-drift.py` version-pin and canonical SHA-256 tool-definition drift auditor | **Done (v0.2.571)** **v0.2.576:** runs on the shipped registry and lock in the suite; before, it was only tested on made-up input and refused the real registry |
-| P2.19 Accessible theming everywhere (WP-N3) | Kept | Done | `tools/ci/check-theme-contrast.py` W3C WCAG 2.2 AA/AAA contrast validator | **Done (v0.2.571)** **v0.2.576:** `check-theme-contrast.py` removed, a duplicate; `scripts/theme/audit-palettes.py` holds all 296 themes to AAA in the suite |
-| P2.20 Transactional generations (WP-N4) | Kept | Partial | `lib/dot/generations.sh` record, list, diff, and atomic SHA-256 verified rollback | **Partial:** built in v0.2.571; no command or workflow uses it yet (2026-12-28) |
-| P2.21 Fleet posture, not push (WP-N5) | Kept | Partial | `tools/ci/fleet-posture.py` HMAC/SHA-256 signed local posture report with tamper rejection | **Partial:** built in v0.2.571; no command or workflow uses it yet (2026-12-28) |
-| P2.22 dot-top reach (WP-T4) | Kept | Open | Optional eBPF, remote hosts over ssh stdio, OTLP export | Each item has a passing fixture within budget |
+| P2.14 OTel GenAI usage export (WP-A1) | Modified: the signed agent audit log is not built, and F56 stays open | Done | `dot ai gateway export`: the gateway's usage log as OTLP JSON spans with the GenAI attribute names, to a file or standard output; nothing is sent | Valid OTLP JSON from a log the gateway's own meter wrote, with no prompt or reply text (`tests/unit/dot-cli/test_ai_gateway_export.sh`). **Done 2026-12-28** (v0.2.577): `export-otel-genai.py`, which read a log nothing writes, is deleted. Not claimed: tamper evidence. A chain kept beside the log can be rewritten by any program running as the user, so it needs an anchor off the machine |
+| P2.15 Egress test for the trust promise (WP-A2) | Kept | Done | `tests/unit/qa/test_ai_egress.sh` runs every `dot ai` command in a network of its own (`check-egress-isolation.sh --netns`) and holds the hosts it tries to the table in `docs/AI.md` | **Done (v0.2.577):** a planted unlisted host fails it (F57). Not covered: what the agents, mise and the vendors' installers contact themselves, redirects, and macOS; `docs/AI.md` says so |
+| P2.16 Cost detail without the /vibe Python (WP-A3) | Kept | Done | Fold delegate-run detail into `dot ai cost show` in Go | **Done (v0.2.577):** `dot ai cost show --runs`; the skill's own report script is deleted |
+| P2.17 Sandboxed agents by default and format translation (WP-N1) | Kept | Partial | Sandbox, incident mode, AI-BOM, budgets, one skill for four agents, controls mapped to ASI01 to ASI10 | A sandboxed agent cannot write outside its worktree, on macOS and Linux. **Built:** `--sandbox` on `dot ai run`, `dot ai start` and `dot agent run` (bubblewrap, `sandbox-exec`); `dot agent mode set MODE --sandbox` makes it the default for you. **v0.2.577:** `dot agent suspend` and `resume`, `export` (CycloneDX), `budget show`, `skill list`, `check` and `install`, and the controls mapped to ASI01 to ASI10. No translation needed: the four agents read one SKILL.md. **Dropped:** egress allow-list, which an agent can ignore; per-directory data classification, which `paths_deny` covers. The sandbox probes pass on Linux and macOS in CI. **Left:** on by default, the owner's choice |
+| P2.18 MCP as supply chain (WP-N2) | Kept | Done | `tools/ci/check-mcp-drift.py` version-pin and canonical SHA-256 tool-definition drift auditor | **Done (v0.2.577):** the tool definitions of dot, git and memory are on record; `dot mcp check --tools` reports drift and hidden text, and CI asks our own server. CIMD, RFC 9207 and gateway routing are not built |
+| P2.19 Accessible theming everywhere (WP-N3) | Kept | Done | `tools/ci/check-theme-contrast.py` W3C WCAG 2.2 AA/AAA contrast validator | **Done (v0.2.576):** `scripts/theme/audit-palettes.py` holds all 296 themes to AAA in the suite |
+| P2.20 Transactional generations (WP-N4) | Kept | Done | Every apply route saves what it changes; `dot doctor rollback` puts it back in one command, checks it, and finishes after a kill (`lib/dot/generations.sh`) | **Done (v0.2.577):** crash-injection tests kill the recording and the rollback at every write; files only, not packages or `run_` scripts. In bash, not `core/transaction`, which is limited to its 16-file demo |
+| P2.21 Fleet posture, not push (WP-N5) | Modified: signed with git's SSH key; no device attestation or osquery | Done | `dot fleet posture show`, `export` and `verify`: a report from `dot doctor`, `dot fleet status`, `dot ai inventory` and `dot ai policy check`, signed with `ssh-keygen -Y` and carried across by the user | Verification rejects a changed report, a signer who is not trusted and a stale report; a check that did not run is unknown, never a pass (`tests/unit/fleet/test_fleet_posture.sh`). **Done 2026-12-28** (v0.2.577): `fleet-posture.py`, which claimed controls it never looked at, is deleted |
+| P2.22 dot-top reach (WP-T4) | Kept | Open | Optional eBPF, remote hosts over ssh stdio, OTLP export | Each item has a passing fixture within budget. Work in the `dot-top` repository |
 
 ### Item Detail
+
+The detail below is each item as it was planned. Where the work turned out different, the tables above say what was built.
 
 #### P0.5. Release v0.2.567
 
@@ -964,7 +979,7 @@ dot cli verify <plugin>
 #### P1.30. One Honest Coverage Lane (WP-Q6.3)
 
 - **Problem:** F3.
-- **Change:** close the lines only junk-argument runs reach; drop `cov_exercise_*` from coverage and keep it as a crash smoke; one behavioural lane at 98% with the rationale in `coverage.yml`.
+- **Change:** close the lines only junk-argument runs reach; remove `cov_exercise_*`; one behavioural lane at 98%.
 - **Files:** `.github/workflows/coverage.yml`, `tests/framework/`.
 - **Interface:** none.
 - **Test first:** the behavioural lane at 98% fails today (96% floor).
@@ -1107,7 +1122,7 @@ dot cli verify <plugin>
 #### P1.41. Docs Build With Warnings Denied (WP-R2.6)
 
 - **Problem:** F17: ssg 0.0.76 raises three false warnings; an issue is prepared for the owner to file.
-- **Change:** `pages.yml` and `manual-publish.yml` fail on any warning once ssg is fixed.
+- **Change:** `pages.yml` and `manual-publish.yml` fail on any warning; ssg's false ones are named in `tools/docs/ssg-build.py` with the reason.
 - **Files:** `.github/workflows/pages.yml`, `manual-publish.yml`.
 - **Interface:** none.
 - **Test first:** a doc with a broken anchor builds today.
@@ -1115,7 +1130,7 @@ dot cli verify <plugin>
 - **Gate:** the manual build.
 - **Breaking:** none.
 - **Rollback:** allow warnings again.
-- **Effort:** S · **Depends on:** an ssg release · **Owner:** Sebastien Rousseau
+- **Effort:** S · **Depends on:** none · **Owner:** Sebastien Rousseau
 
 #### P1.42. Scorecard to the One-Maintainer Maximum (WP-S7.4)
 
@@ -1301,7 +1316,7 @@ dot cli new <name> --lang bash|go|rust
 - **Problem:** gaps recorded 2026-10-18 without a package: Windows per-domain parity table, family Nix flake with a home-manager module, one docs site at `doc.dotfiles.io/<domain>/`, a nightly family end-to-end "scripted day", stable error ids (`dot.<domain>.E0001`), `llms.txt` per repository, a `dot doctor` check that warns when another `dot` (Graphviz) or a shadowed command comes first on PATH.
 - **Change:** one item per family release, each with its own test.
 - **Files:** `docs/`, `nix/flake.nix`, `plugins/doctor/`, the docs workflow.
-- **Interface:** error ids in `--json`; `dot doctor` PATH check.
+- **Interface:** error ids on standard error; `dot doctor` PATH check.
 - **Test first:** a PATH with a fake `dot` ahead goes unreported today.
 - **Done when:** each item's check is in CI.
 - **Gate:** per item.
@@ -1437,7 +1452,7 @@ dot ai audit export --since <date>
 - **Problem:** agents run unsandboxed by default; prompt injection succeeds up to 84% (AIShellJack) and 66.5% (IssueTrojanBench), Claimed.
 - **Change:** working-directory writes only, egress through an allow-list proxy, no credential stores, with srt, Docker Sandboxes or Apple containers behind one interface; a translator installs one skill or MCP bundle into Claude Code, Codex, Copilot (Agent Plugins 1.0) and OpenCode; per-directory data classification; incident mode `dot agent suspend --all` with an evidence folder; an AI-BOM export as CycloneDX ML-BOM; controls mapped to OWASP ASI01 to ASI10; an optional injection canary suite.
 - **Files:** `plugins/agent/`, `plugins/ai/`.
-- **Interface:** `dot agent context`, `dot agent export --aibom`.
+- **Interface:** `dot agent context`, `dot agent export`, `dot agent suspend`, `dot agent budget show`, `dot agent skill install`.
 - **Test first:** a sandboxed agent writing outside its worktree succeeds today.
 - **Done when:** it is refused on macOS and Linux in a sandbox probe suite.
 - **Gate:** sandbox probe suite per OS.
@@ -1575,7 +1590,8 @@ The plan is complete when:
 
 ## 11. Method and Evidence
 
-- **Read:** plan 4.5 in full (artifact `eee359ad`, version `1796674428-628e`, and `docs/IMPLEMENTATION-PLAN.md` at `d4a77537`, the same text); the open PR descriptions of #1502 to #1505; `docs/adr/`, `mise.toml`, `CHANGELOG.md:5`, `tools/ci/*baseline*.txt`, `pkg/aur/PKGBUILD`, `docs/ECOSYSTEM.md`; the standard's template and the approved model plan; at `d4a77537` on 2026-12-09.
+- **Plan 6 (2026-12-28):** every Done row was checked against the code and its workflow: is there a caller, and can it fail? Scores come from CI runs on the release branch and the commands in section 1. Not done: competitors' figures and outside sources were not checked again; signing in the release rehearsal is still run by hand.
+- **Read for plan 5:** plan 4.5 in full (artifact `eee359ad`, version `1796674428-628e`, and `docs/IMPLEMENTATION-PLAN.md` at `d4a77537`, the same text); the open PR descriptions of #1502 to #1505; `docs/adr/`, `mise.toml`, `CHANGELOG.md:5`, `tools/ci/*baseline*.txt`, `pkg/aur/PKGBUILD`, `docs/ECOSYSTEM.md`; the standard's template and the approved model plan; at `d4a77537` on 2026-12-09.
 - **Not done:** the owner narrowed this pass to format and consistency while it ran, so the following were skipped: scoring either scorecard from fresh evidence (all scores carried over or mapped, section 5); the repository's own gate (`make verify`, the test suite); a native audit (govulncheck, cargo audit) run locally (CI's govulncheck run was read instead); re-checking competitors' stars and outside sources; markdownlint on the plan; the commit, push and PR of `docs/IMPLEMENTATION-PLAN.md` (the worktree was removed with no commit). The coverage figures, F53 timings and drill times are from earlier plans.
 
 | Command | Result | Date |
@@ -1601,14 +1617,20 @@ The plan is complete when:
 | `gh release view v0.2.567 --json publishedAt,assets` in all three repositories; `check-release-notes.py v0.2.567` | 22:07Z 26, 22:24Z 14, 22:40Z 3 assets; dotfiles notes pass | 2026-12-10 |
 | `gh run list --branch main` at `a8aa1290`; `gh run view 48464757270 --log` | 23 runs, none failed; mutation 91.7%, the same 10 survivors | 2026-12-10 |
 | `gh pr list`; alerts API | 1 open (#1509, to `main`); 0, 0, 0 | 2026-12-10 |
+| `gh run view 52316334479 --log` (mutation nightly, `main`) | 99.2%: killed 119, survived 1 | 2026-12-28 |
+| `gh run view 52376238345 --log` (the same, release branch) | 95.0%: killed 113, timeout 1, survived 6 | 2026-12-28 |
+| `gh run view 52387531312 --log` (the next sample) | 95.8%: killed 115, survived 5 | 2026-12-28 |
+| `gh run view 52405242964 --log` (the third sample, and each plugin) | 94.2%: killed 113, survived 7 | 2026-12-28 |
+| `python3 tools/release/check-family.py`; `check-family-files.py` | dot-top, dotfiles.github.io and dotfiles.io at 0.2.567; files as the table says | 2026-12-28 |
+| `bash tests/framework/test_runner.sh` | 22,541 checks, all passed | 2026-12-28 |
 
 ## 12. Family Members
 
 | Repository | Role | Latest Release | Plan Coverage |
 | --- | --- | --- | --- |
-| `sebastienrousseau/dot-top` | `dot top`, the system and coding-agent monitor (Go) | v0.2.567 (2026-12-09, #14, version only); release workflow green; 0 open PRs; Scorecard 7.9 (2026-12-09) | This plan, through P2.8 to P2.10 and P2.22; its README does not link the plan |
-| `sebastienrousseau/dotfiles` | Lead: the distro and the `dot` CLI | v0.2.567 (2026-12-09) | This plan |
-| `sebastienrousseau/dotfiles.github.io` | The dotfiles.io site (ssg, Cloudflare Workers) | v0.2.567 (2026-12-09, #71: release pointer and a named SBOM); Site and CodeQL green at `f6066f50`; 0 open PRs | This plan (no item yet); its README does not link the plan |
+| `sebastienrousseau/dot-top` | `dot top`, the system and coding-agent monitor (Go) | v0.2.567 (2026-12-09), nine releases behind; 1 open PR (18, Dependabot) | This plan, through P2.8 to P2.10 and P2.22; its README does not link the plan |
+| `sebastienrousseau/dotfiles` | Lead: the distro and the `dot` CLI | v0.2.576 (2026-12-28) | This plan |
+| `sebastienrousseau/dotfiles.github.io` | The dotfiles.io site (ssg, Cloudflare Workers) | v0.2.567 (2026-12-09), nine releases behind; the site still installs it | This plan, through P2.1 and P2.3 |
 
 ## 13. Sources
 
@@ -1643,3 +1665,5 @@ Repository facts read on 2026-12-09 at `d4a77537` with git and gh. Outside sourc
 | 5.1 | 2026-12-10 | v0.2.567 family release recorded: P0.5 Done; F82, F84 fixed; F86 to F88 added; F47 evidence extended (#1508, #1509); release map, family table and evidence refreshed; scores not re-measured |
 | 5.2 | 2026-12-10 | F89 and P0.8 added: `dot ai` refuses an unknown verb; first task on `feat/v0.2.568` |
 | 5.3 | 2026-12-28 | Item states checked against the code: 8 Done items without a caller are Partial, 4 finished items are Done; v0.2.576 scope recorded; scores not re-measured |
+| 5.4 to 5.6 | 2026-12-15 to 2026-12-18 | D1, D2 and D4 decided; engineering scored 8.6, the Repository Standard 8.5 |
+| 6 | 2026-12-28 | Every Done row checked against what runs; 21 rows restated, 6 more Done; both cards scored again, 9.0 and 9.0 on the release branch of v0.2.577; stale blockers removed |

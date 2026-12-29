@@ -68,7 +68,10 @@ while [[ $# -gt 0 ]]; do
   shift
 done
 STUB
-chmod +x "$WORK/stubs/go"
+# No release has version 7.7.7: say so without the network, so it is compiled.
+printf '#!/bin/sh\nexit 22\n' >"$WORK/stubs/curl"
+printf '#!/bin/sh\nexit 1\n' >"$WORK/stubs/mise"
+chmod +x "${WORK:?}/stubs/go" "${WORK:?}/stubs/curl" "${WORK:?}/stubs/mise"
 
 # tui <name> [VAR=value...]: run the rendered cockpit script in a fresh
 # HOME with the source deployed; sets OUT and H.

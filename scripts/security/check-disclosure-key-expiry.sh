@@ -13,7 +13,7 @@
 #   --warn-days N    Emit a `::warning::` if expiry is < N days away.
 #                    Default 90.
 #   --fail-days N    Exit 1 (CI failure) if expiry is < N days away.
-#                    Default 30.
+#                    Default 60.
 #
 # Usage:
 #   bash scripts/security/check-disclosure-key-expiry.sh
@@ -61,17 +61,17 @@ if [[ ! -f "$ASC" ]]; then
   exit 2
 fi
 
-_require_gpg() {
-  command -v gpg >/dev/null 2>&1 && return 0
+# _cannot_verify <message>: an error in CI, a warning on a workstation.
+_cannot_verify() {
   if [[ "${CI:-}" == "true" ]]; then
-    echo "::error::gpg not installed in CI — cannot verify key expiry" >&2
+    echo "::error::$1" >&2
     exit 1
   fi
-  echo "::warning::gpg not installed — cannot verify key expiry" >&2
+  echo "::warning::$1" >&2
   exit 0
 }
 
-_require_gpg
+command -v gpg >/dev/null 2>&1 || _cannot_verify "gpg not installed — cannot verify key expiry"
 
 # Import into a throwaway keyring so we don't pollute the user's real one.
 GNUPGHOME="$(mktemp -d -t dot-disclosure-key.XXXXXX)"
@@ -79,35 +79,37 @@ export GNUPGHOME
 chmod 700 "$GNUPGHOME"
 trap 'rm -rf "$GNUPGHOME"' EXIT
 
-# gpg can emit harmless warnings ("keyboxd older than us", "gpg-agent
-# IPC failed" in fresh GNUPGHOME, etc.) and exit non-zero under
-# `set -e` even when the import itself succeeded. Verify success by
-# checking the err log for the literal `imported: N` (N >= 1) line
-# rather than trusting gpg's exit code.
-gpg --batch --import "$ASC" >/dev/null 2>"$GNUPGHOME/import.err" || true
-if ! grep -qE '^gpg:[[:space:]]*imported: [1-9]' "$GNUPGHOME/import.err"; then
-  echo "::error::gpg import failed for $ASC" >&2
-  cat "$GNUPGHOME/import.err" >&2
-  exit 2
-fi
+# _import_key: gpg can emit harmless warnings ("keyboxd older than us",
+# "gpg-agent IPC failed" in a fresh GNUPGHOME, etc.) and exit non-zero even
+# when the import itself succeeded, so its log decides: `imported: N` with
+# N >= 1.
+_import_key() {
+  gpg --batch --import "$ASC" >/dev/null 2>"$GNUPGHOME/import.err" || true
+  if ! grep -qE '^gpg:[[:space:]]*imported: [1-9]' "$GNUPGHOME/import.err"; then
+    echo "::error::gpg import failed for $ASC" >&2
+    cat "$GNUPGHOME/import.err" >&2
+    exit 2
+  fi
+}
+_import_key
 
 # `--with-colons` field 7 of the `pub:` line is the expiry in Unix
 # seconds; 0 means no expiry.
 expires=$(gpg --with-colons --fingerprint 2>/dev/null | awk -F: '/^pub:/{print $7; exit}')
 
 if [[ -z "$expires" || "$expires" == "0" ]]; then
-  if [[ "${CI:-}" == "true" ]]; then
-    echo "::error::disclosure key has no expiry — set one per docs/security/KEY_ROTATION.md" >&2
-    exit 1
-  fi
-  echo "::warning::disclosure key has no expiry — set one per docs/security/KEY_ROTATION.md" >&2
-  exit 0
+  _cannot_verify "disclosure key has no expiry — set one per docs/security/KEY_ROTATION.md"
 fi
 
 now=$(date -u +%s)
 remaining_days=$(((expires - now) / 86400))
 
-expires_date=$(date -u -r "$expires" '+%Y-%m-%d' 2>/dev/null || date -u -d "@$expires" '+%Y-%m-%d' 2>/dev/null || echo "(date format unknown)")
+# _utc_date <seconds>: YYYY-MM-DD, on BSD and GNU date.
+_utc_date() {
+  date -u -r "$1" '+%Y-%m-%d' 2>/dev/null || date -u -d "@$1" '+%Y-%m-%d' 2>/dev/null || echo "(date format unknown)"
+}
+
+expires_date=$(_utc_date "$expires")
 
 echo "Disclosure key expires: $expires_date ($remaining_days days from now)"
 echo "  warn threshold: $WARN_DAYS days"

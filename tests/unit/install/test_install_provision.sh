@@ -11,6 +11,7 @@ set -uo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="${REPO_ROOT:-$(cd "$SCRIPT_DIR/../../.." && pwd)}"
 source "$SCRIPT_DIR/../../framework/assertions.sh"
+source "$SCRIPT_DIR/../../framework/host_path.sh"
 
 WORK="$(mktemp -d -t dot-provision.XXXXXX)"
 trap 'rm -rf "$WORK"' EXIT
@@ -36,6 +37,7 @@ script() {
 # provision [args]: run_provision in a subshell; output in $OUT, rc in $RC.
 provision() {
   : >"$RUNS"
+  SECONDS=0
   OUT="$(source "$REPO_ROOT/install/lib/provision.sh" && run_provision "$SRC" "$@" 2>&1 </dev/null)"
   RC=$?
 }
@@ -102,6 +104,133 @@ assert_not_equals "0" "$RC" "a render failure fails the run"
 assert_contains "run_onchange_40-tmpl.sh.tmpl could not be rendered" "$OUT" "says the template did not render"
 assert_contains "run_onchange_40-tmpl.sh.tmpl (exit 1)" "$OUT" "and names it among the failures"
 assert_file_contains "$STATE/status" "run_onchange_40-tmpl.sh.tmpl 1" "a render failure is recorded as exit 1"
+
+# Scripts beside each other: started together, reported in order. The barrier
+# scripts pass only when both run at once: each waits for the other's mark.
+rm -f "$PROV"/run_on* "$STATE/hashes"
+FAKE_OS=Linux
+printf '#!/bin/sh\n[ "$1" = -s ] && echo "$FAKE_OS" && exit\nexec /usr/bin/uname "$@"\n' >"$WORK/bin/uname"
+chmod +x "$WORK/bin/uname"
+export FAKE_OS
+# A Linux without libatomic, which mise's node links: the packages come first.
+export _PROVISION_ROOT="$WORK/root"
+# meet <mine> <other>: succeeds once <other> has made its mark too (10 s).
+meet() {
+  printf 'touch "%s/mark-%s"; i=0; until [ -e "%s/mark-%s" ]; do i=$((i + 1)); [ $i -lt 100 ] || exit 9; sleep 0.1; done; echo "out %s"' \
+    "$WORK" "$1" "$WORK" "$2" "$1"
+}
+script run_onchange_10-linux-packages.sh "[ ! -e '$WORK/mark-25' ] || exit 8"
+script run_onchange_15-ai.sh "$(meet 15 26)"
+script run_onchange_25-python.sh "touch '$WORK/mark-25'"
+script run_onchange_26-rust.sh "$(meet 26 15)"
+script run_onchange_27-go.sh 'echo "go broke"; exit 4'
+script run_onchange_30-last.sh "[ -e '$WORK/mark-26' ]"
+
+test_start "independent_scripts_run_at_the_same_time"
+provision
+assert_file_contains "$STATE/status" "run_onchange_10-linux-packages.sh 0" "the packages had Linux to themselves"
+assert_file_contains "$STATE/status" "run_onchange_15-ai.sh 0" "the AI tools met the Rust tools"
+assert_file_contains "$STATE/status" "run_onchange_26-rust.sh 0" "and the other way round"
+assert_file_contains "$STATE/status" "run_onchange_30-last.sh 0" "a later script waits for them"
+
+test_start "a_background_failure_is_shown_and_fails_the_run"
+assert_not_equals "0" "$RC" "the run fails"
+assert_contains "go broke" "$OUT" "with the script's own output"
+assert_contains "run_onchange_27-go.sh (exit 4)" "$OUT" "and its name and status"
+
+test_start "background_output_stays_in_order"
+assert_equals "15-ai 25-python 26-rust 27-go 30-last" \
+  "$(sed -n 's/.*← run_onchange_\(..-[a-z]*\).sh (rc.*/\1/p' <<<"$OUT" | tr '\n' ' ' | sed 's/ $//')" \
+  "each script is reported once, in its place"
+
+test_start "every_background_success_is_recorded"
+provision
+assert_equals "run_onchange_27-go" "$(cat "$RUNS")" "only the failed one runs again"
+
+test_start "linux_runs_everything_beside_its_packages_when_it_can"
+rm -f "$PROV"/run_on* "$STATE/hashes" "$WORK"/mark-*
+mkdir -p "$WORK/root/usr/lib/x86_64-linux-gnu" && touch "$WORK/root/usr/lib/x86_64-linux-gnu/libatomic.so.1"
+script run_onchange_10-linux-packages.sh "$(meet 10 15)"
+script run_onchange_15-ai.sh "$(meet 15 26)"
+script run_onchange_26-rust.sh "$(meet 26 10)"
+provision
+assert_equals "0" "$RC" "the packages, the AI and the Rust tools all met: $OUT"
+
+# With libatomic but no curl or no unzip, the tools beside the packages
+# could not be downloaded or unpacked.
+host_path="$PATH"
+for tool in curl unzip; do
+  test_start "linux_without_${tool}_installs_its_packages_first"
+  rm -f "$PROV"/run_on* "$STATE/hashes" "$WORK"/mark-*
+  script run_onchange_10-linux-packages.sh "sleep 0.5; [ ! -e '$WORK/mark-26' ] || exit 8; touch '$WORK/mark-10'"
+  script run_onchange_26-rust.sh "[ -e '$WORK/mark-10' ] && touch '$WORK/mark-26'"
+  PATH="$WORK/bin:$(host_path_without "$WORK/no-$tool" "$tool")"
+  provision
+  PATH="$host_path"
+  assert_equals "0" "$RC" "the packages had Linux to themselves: $OUT"
+  assert_file_exists "$WORK/mark-26" "and the Rust tools came after them"
+done
+
+test_start "macos_runs_everything_else_beside_homebrew"
+rm -f "$PROV"/run_on* "$STATE/hashes" "$WORK"/mark-*
+FAKE_OS=Darwin
+script run_onchange_05-runtimes.sh "[ ! -e '$WORK/mark-15' ] && touch '$WORK/runtimes'"
+script run_onchange_10-darwin-packages.sh "$(meet 10 15)"
+script run_onchange_15-ai.sh "[ -e '$WORK/runtimes' ] || exit 7; $(meet 15 25)"
+script run_onchange_25-python.sh "[ -e '$WORK/runtimes' ] || exit 7; $(meet 25 27)"
+script run_onchange_27-go.sh "[ -e '$WORK/runtimes' ] || exit 7; $(meet 27 10)"
+provision
+assert_equals "0" "$RC" "after the runtimes, Homebrew, the AI, Python and Go tools all met: $OUT"
+
+# DOTFILES_PROVISION_BESIDE exists for as long as the script in front runs.
+test_start "a_background_script_can_wait_for_the_one_in_front"
+rm -f "$PROV"/run_on* "$STATE/hashes" "$WORK"/mark-*
+script run_onchange_10-darwin-packages.sh "$(meet 10 26); sleep 0.3; touch '$WORK/mark-homebrew'; exit 5"
+script run_onchange_26-rust.sh "[ -e \"\$DOTFILES_PROVISION_BESIDE\" ] || exit 6
+$(meet 26 10)
+while [ -e \"\$DOTFILES_PROVISION_BESIDE\" ]; do sleep 0.1; done
+[ -e '$WORK/mark-homebrew' ]"
+provision
+assert_file_contains "$STATE/status" "run_onchange_26-rust.sh 0" "it goes on when the other is done, even if that failed"
+
+test_start "an_interrupt_stops_the_background_scripts"
+rm -f "$PROV"/run_on* "$STATE/hashes" "$WORK"/mark-*
+FAKE_OS=Linux
+script run_onchange_15-ai.sh "touch '$WORK/mark-15'; sleep 30"
+script run_onchange_26-rust.sh "echo \$\$ >'$WORK/bgpid'; sleep 31"
+(source "$REPO_ROOT/install/lib/provision.sh" && run_provision "$SRC" >/dev/null 2>&1 </dev/null) &
+runner=$!
+for _ in {1..100}; do [[ -s "$WORK/bgpid" && -e "$WORK/mark-15" ]] && break || sleep 0.1; done
+pkill -P "$runner" -f run_onchange_15 2>/dev/null
+kill -TERM "$runner"
+wait "$runner"
+assert_equals "130" "$?" "the run ends as interrupted"
+sleep 0.2
+assert_false "kill -0 '$(cat "$WORK/bgpid")' 2>/dev/null" "the background script is gone"
+
+# Two scripts can finish at the same moment: the one that finds the hash file
+# locked waits for the lock and then records its success.
+test_start "a_success_is_recorded_after_another_one"
+rm -f "$PROV"/run_on* "$STATE/hashes" "$WORK"/mark-*
+script run_onchange_10-ok.sh "mkdir '$STATE/hashes.lock'
+(sleep 0.3 && echo 'other 123' >>'$STATE/hashes' && rmdir '$STATE/hashes.lock') >/dev/null 2>&1 &"
+provision
+assert_equals "0" "$RC" "the run succeeds"
+assert_equals "other run_onchange_10-ok.sh" "$(awk '{print $1}' "$STATE/hashes" | paste -sd' ' -)" "and keeps both entries"
+assert_dir_not_exists "$STATE/hashes.lock" "the lock is free again"
+
+test_start "a_mac_without_sha256sum"
+rm -f "$PROV"/run_on* "$STATE/hashes"
+script run_onchange_10-ok.sh 'exit 0'
+mkdir -p "$WORK/shabin"
+printf '#!/bin/sh\n[ "$1 $2" = "-a 256" ] && cat >/dev/null && echo "from-shasum  -"\n' >"$WORK/shabin/shasum"
+chmod +x "$WORK/shabin/shasum"
+host_path="$PATH"
+PATH="$WORK/shabin:$(path_without "$WORK/nosha" sha256sum shasum)"
+provision
+PATH="$host_path"
+assert_equals "0" "$RC" "the run succeeds"
+assert_equals "run_onchange_10-ok.sh from-shasum" "$(cat "$STATE/hashes")" "shasum gives the hash"
 
 test_start "no_provision_directory_is_a_no_op"
 OUT="$(source "$REPO_ROOT/install/lib/provision.sh" && run_provision "$WORK/empty" 2>&1)"

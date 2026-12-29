@@ -23,15 +23,6 @@ cov_setup_sandbox
 test_start "bin_exists"
 assert_file_exists "$HASH_BIN" "executable_hash must exist"
 
-test_start "syntax_ok"
-if bash -n "$HASH_BIN" 2>/dev/null; then
-  ((TESTS_PASSED++)) || true
-  printf '%b\n' "  ${GREEN}✓${NC} $CURRENT_TEST"
-else
-  ((TESTS_FAILED++)) || true
-  printf '%b\n' "  ${RED}✗${NC} $CURRENT_TEST"
-fi
-
 # --- one row per algorithm so each `case` arm in main fires
 for spec in "-m hello md5" "-1 hello sha1" "-2 hello sha256" "-5 hello sha512"; do
   read -r flag input algo <<< "$spec"

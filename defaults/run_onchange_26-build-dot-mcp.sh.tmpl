@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
 # run_onchange_26-build-dot-mcp.sh.tmpl
-# Builds the stdio MCP server (`dot mcp serve`) to ~/.local/bin/dot-mcp when
-# its Go source changes. Unlike the cockpit this is not opt-in: the published
-# card at .well-known/mcp/server-card.json advertises `dot mcp serve` as a
-# transport, so any workstation with a Go toolchain should have the server
-# ready. Skips cleanly when no Go toolchain is available (`dot mcp serve` then
-# builds it on demand into the user cache).
+# Installs the stdio MCP server (`dot mcp serve`) as ~/.local/bin/dot-mcp when
+# its Go source or the version changes: the release's signed binary, or a build
+# of the source when there is none (go-build-command). Unlike the cockpit this
+# is not opt-in: the published card at .well-known/mcp/server-card.json
+# advertises `dot mcp serve` as a transport, so every workstation should have
+# the server ready.
 {{- if ne .chezmoi.os "windows" }}
 
 set -euo pipefail
@@ -25,13 +25,17 @@ set -euo pipefail
 # npm lock:     {{ include "dot_local/share/dot-mcp/node/package-lock.json" | sha256sum }}
 # git reqs:     {{ include "dot_local/share/dot-mcp/python/git/requirements.txt" | sha256sum }}
 
-# Whether chezmoi saw a Go toolchain when it rendered this script. Without
-# Go the build is skipped (exit 0) and chezmoi records the script as run;
-# this line changes once Go is installed, so the next apply builds.
+# What chezmoi saw when it rendered this script. Without mise or cosign to check
+# the release binary, and without Go to compile, the helper is left out (exit 0)
+# and chezmoi records the script as run; these lines change once one of them is
+# installed, so the next apply tries again.
+# release check: {{ if lookPath "mise" }}mise{{ else if lookPath "cosign" }}cosign{{ else }}absent{{ end }}
 # go: {{ if lookPath "go" }}present{{ else }}absent{{ end }}
 
 SRC="$HOME/.local/share/dot-mcp"
 OUT="$HOME/.local/bin/dot-mcp"
+WITHOUT="Without it dot mcp serve cannot run."
+DOT_HELPER_LIB={{ joinPath .chezmoi.sourceDir "../lib/dot/install-go-helper.sh" | quote }}
 # The framework version, injected as main.version (`--version`).
 VERSION={{ .dotfiles_version | quote }}
 
@@ -49,19 +53,6 @@ if [[ -x "$SRC/install-servers.sh" ]]; then
     echo "dot-mcp: MCP server install incomplete; re-run $SRC/install-servers.sh" >&2
 fi
 
-# Resolve a Go toolchain (mise shims put `go` on PATH when activated).
-if ! command -v go >/dev/null 2>&1; then
-  echo "dot-mcp: no Go toolchain — install via mise to enable. Skipping."
-  exit 0
-fi
-
-mkdir -p "$HOME/.local/bin"
 {{ template "go-build-command" . }}
-echo "Building dot-mcp (MCP server)…"
-if dot_build_go_binary; then
-  echo "dot-mcp installed: $OUT"
-else
-  echo "dot-mcp: build failed; existing binary preserved. See compiler diagnostics above." >&2
-  exit 1
-fi
+dot_install_go_helper
 {{- end }}

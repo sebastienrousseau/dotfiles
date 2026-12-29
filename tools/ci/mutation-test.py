@@ -10,7 +10,7 @@ code, swap a comparison. Then it runs the behavioural tests that exercise
 the file. A mutant that no test fails on has *survived*: that behaviour is
 unprotected.
 
-    tools/ci/mutation-test.py --base origin/main --min-score 80   # PR gate
+    tools/ci/mutation-test.py --base origin/main --min-score 90   # PR gate
     tools/ci/mutation-test.py --full scripts/ops/rollback.sh       # one file
     tools/ci/mutation-test.py --list-mutants --full FILE           # dry run
 
@@ -47,6 +47,10 @@ import threading
 import time
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
+from mutation_select import TestIndex, is_shell_file, load_map
 
 # ---------------------------------------------------------------------------
 # Operators. Order is priority: the first operator that applies to a line
@@ -103,7 +107,6 @@ def _sandbox_prefix() -> list[str]:
 
 IGNORE_RE = re.compile(r"#\s*mutation:\s*ignore\b(.*)$")
 HEREDOC_RE = re.compile(r"<<-?\s*(['\"]?)([A-Za-z_][A-Za-z0-9_]*)\1")
-SHEBANG_RE = re.compile(r"^#!.*\b(ba)?sh\b")
 NOOP_RHS_RE = re.compile(r"\s*(true|:)\s*($|[;)#&|])")
 RESULTS_FAIL_RE = re.compile(r"^RESULTS:[0-9]+:[0-9]+:[1-9]", re.MULTILINE)
 
@@ -185,19 +188,6 @@ def mutate_line(line: str) -> tuple[str, str, str] | None:
     return None
 
 
-def is_shell_file(path: Path) -> bool:
-    if path.suffix == ".tmpl":
-        return False
-    if path.suffix in (".sh", ".bash"):
-        return True
-    try:
-        with path.open("rb") as fh:
-            first = fh.readline(200).decode("utf-8", "replace")
-    except OSError:
-        return False
-    return bool(SHEBANG_RE.match(first)) and "python" not in first
-
-
 def eligible(rel: str, root: Path) -> bool:
     if rel.startswith(("tests/", "fuzz/", "docs/", "archive", ".github/")):
         return False
@@ -216,26 +206,25 @@ def generate(
             if line.strip() == heredoc_end:
                 heredoc_end = None
             continue
-        hd = HEREDOC_RE.search(line)
         stripped = line.strip()
-        if n == 1 and stripped.startswith("#!"):
-            continue
         if not stripped or stripped.startswith("#"):
-            pass
-        elif lines is None or n in lines:
-            ig = IGNORE_RE.search(line)
-            if ig:
-                if not ig.group(1).strip():
-                    report.ignored_without_reason.append(f"{rel}:{n}")
-                else:
-                    continue
-            res = mutate_line(line)
-            if res:
-                op, desc, mutated = res
-                mid = hashlib.sha1(f"{rel}:{n}:{op}".encode()).hexdigest()[:8]
-                out.append(Mutant(mid, rel, n, op, desc, line, mutated))
+            continue
+        # An ignored line still opens its here-document.
+        hd = HEREDOC_RE.search(line)
         if hd and not re.search(r"<<<", line):
             heredoc_end = hd.group(2)
+        if lines is not None and n not in lines:
+            continue
+        ig = IGNORE_RE.search(line)
+        if ig and ig.group(1).strip():
+            continue
+        if ig:
+            report.ignored_without_reason.append(f"{rel}:{n}")
+        res = mutate_line(line)
+        if res:
+            op, desc, mutated = res
+            mid = hashlib.sha1(f"{rel}:{n}:{op}".encode()).hexdigest()[:8]
+            out.append(Mutant(mid, rel, n, op, desc, line, mutated))
     return out
 
 
@@ -268,135 +257,6 @@ def changed_lines(root: Path, base: str) -> dict[str, set[int]]:
                 start, count = int(m.group(1)), int(m.group(2) or 1)
                 res[cur].update(range(start, start + count))
     return {k: v for k, v in res.items() if v}
-
-
-# ---------------------------------------------------------------------------
-# Test selection
-# ---------------------------------------------------------------------------
-def needles_for(rel: str) -> list[str]:
-    p = Path(rel)
-    parts = p.parts
-    out = {rel}
-    if len(parts) >= 2:
-        out.add("/".join(parts[-2:]))
-    name = p.name
-    if name.startswith("executable_"):
-        deployed = name[len("executable_") :]
-        out.update({f"bin/{deployed}", f"/{deployed}"})
-    if len(parts) >= 2 and parts[-2] == "commands" and name.endswith(".sh"):
-        cmd = name[:-3]
-        out.update({f"dot {cmd}", f"cmd_{cmd}"})
-    if len(parts) >= 3 and parts[0] == "plugins":
-        # A bundled plugin (P2.1): its entry and the modules in its libexec/
-        # are driven as `dot <domain>`, `dot-<domain>` or cmd_<module>.
-        domain = parts[1]
-        out.update({f"dot {domain}", f"dot-{domain}"})
-        if parts[-2] == "libexec" and name.endswith(".sh"):
-            out.add(f"cmd_{name[:-3]}")
-    if rel == "bin/dot":
-        out.add("bin/dot")
-    return sorted(out)
-
-
-def load_list(path: Path) -> list[str]:
-    if not path.is_file():
-        return []
-    return [
-        ln.split("#", 1)[0].strip()
-        for ln in path.read_text().splitlines()
-        if ln.split("#", 1)[0].strip()
-    ]
-
-
-def load_map(path: Path) -> dict[str, list[str]]:
-    res: dict[str, list[str]] = {}
-    for ln in load_list(path):
-        key, *rest = ln.split()
-        res.setdefault(key, []).extend(rest)
-    return res
-
-
-STRUCTURAL_MARKER_RE = re.compile(
-    r"^#\s*test-kind:\s*structural\b(?:\s+except\s+(.+))?\s*$"
-)
-
-
-def structural_marker(text: str) -> tuple[bool, list[str]]:
-    """(declared structural, sources it is still behavioural for)."""
-    for ln in text.split("\n")[:30]:
-        m = STRUCTURAL_MARKER_RE.match(ln.strip())
-        if m:
-            return True, (m.group(1) or "").split()
-    return False, []
-
-
-class TestIndex:
-    def __init__(self, root: Path, extra: dict[str, list[str]]):
-        self.root = root
-        self.extra = extra
-        self.files = sorted(
-            str(p.relative_to(root))
-            for p in (root / "tests").rglob("test_*.sh")
-            if p.is_file() and "framework" not in p.parts and "fixtures" not in p.parts
-        )
-        self._text: dict[str, str] = {}
-
-    def is_structural(self, t: str, rel: str) -> bool:
-        if t.startswith("tests/structural/"):
-            return True
-        declared, behavioural_for = structural_marker(self.text(t))
-        return declared and rel not in behavioural_for
-
-    def text(self, t: str) -> str:
-        if t not in self._text:
-            self._text[t] = (self.root / t).read_text(
-                encoding="utf-8", errors="replace"
-            )
-        return self._text[t]
-
-    def parents(self, rel: str) -> list[str]:
-        """Scripts that `source` (or `.`) rel, matched by its last two path
-        parts, or by its basename from a script in the same directory (the
-        `"$SCRIPT_DIR/module.sh"` form). A module split out of a script is
-        exercised through it, so it inherits that script's tests."""
-        parts = Path(rel).parts
-        if len(parts) < 2:
-            return []
-        pat = re.compile(
-            r"^\s*(?:source|\.)\s+[^\n#]*" + re.escape("/".join(parts[-2:])) + r"\b",
-            re.MULTILINE,
-        )
-        sibling = re.compile(
-            r"^\s*(?:source|\.)\s+[^\n#]*/" + re.escape(parts[-1]) + r"\b", re.MULTILINE
-        )
-        here = str(Path(rel).parent)
-        if not hasattr(self, "_sources"):
-            self._sources = sorted(
-                str(p.relative_to(self.root))
-                for p in self.root.rglob("*.sh")
-                if p.is_file() and "tests" not in p.relative_to(self.root).parts
-            )
-        out = []
-        for src in self._sources:
-            if src == rel:
-                continue
-            try:
-                text = (self.root / src).read_text(encoding="utf-8", errors="replace")
-            except OSError:
-                continue
-            if pat.search(text) or (
-                str(Path(src).parent) == here and sibling.search(text)
-            ):
-                out.append(src)
-        return out
-
-    def related(self, rel: str) -> list[str]:
-        needles = set(needles_for(rel))
-        for parent in self.parents(rel):
-            needles.update(needles_for(parent))
-        out = [t for t in self.files if any(n in self.text(t) for n in needles)]
-        out += [t for t in self.extra.get(rel, []) if (self.root / t).is_file()]
-        return sorted({t for t in out if not self.is_structural(t, rel)})
 
 
 # ---------------------------------------------------------------------------
@@ -568,15 +428,28 @@ def run_mutant(pool: Pool, m: Mutant, tests: list[str], timeout: int) -> None:
 # ---------------------------------------------------------------------------
 # CLI
 # ---------------------------------------------------------------------------
-def select_sample(mutants: list[Mutant], cap: int) -> list[Mutant]:
+def select_sample(mutants: list[Mutant], cap: int, turn: int = 0) -> list[Mutant]:
+    """CAP mutants in a fixed, mixed order, from where turn TURN - 1 stopped:
+    len(mutants) / CAP turns in a row, rounded up, look at every one."""
     if cap <= 0 or len(mutants) <= cap:
         return mutants
-    return sorted(
+    ordered = sorted(
         mutants, key=lambda m: hashlib.sha1(f"{m.path}:{m.line}".encode()).hexdigest()
-    )[:cap]
+    )
+    start = turn * cap % len(ordered)
+    return (ordered + ordered)[start : start + cap]
 
 
-def main(argv: list[str] | None = None) -> int:
+def workers(value: str | None = None) -> int:
+    """How many mutants to test at once: VALUE, else MUTATION_WORKERS, else 4
+    in CI and 2 on a machine that has other work."""
+    value = value or os.environ.get("MUTATION_WORKERS") or ("4" if os.environ.get("CI") else "2")
+    if not re.fullmatch(r"0*[1-9][0-9]*", value):
+        raise argparse.ArgumentTypeError(f"needs at least 1 worker, not {value!r}")
+    return int(value)
+
+
+def parse_args(argv: list[str] | None) -> argparse.Namespace:
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     ap.add_argument("files", nargs="*", help="limit to these repo-relative files")
     ap.add_argument("--root", default=".", help="repository root (default: .)")
@@ -588,7 +461,10 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument(
         "--max-mutants", type=int, default=0, help="deterministic sample cap (0 = all)"
     )
-    ap.add_argument("--jobs", type=int, default=max(1, (os.cpu_count() or 2) // 2))
+    ap.add_argument(
+        "--turn", type=int, default=0, help="which sample: count up to see them all"
+    )
+    ap.add_argument("--jobs", type=workers, default="", help="default: MUTATION_WORKERS, else 4 in CI and 2 elsewhere")
     ap.add_argument("--timeout", type=int, default=180, help="seconds per test run")
     ap.add_argument("--json", help="write the full report here")
     ap.add_argument(
@@ -598,48 +474,36 @@ def main(argv: list[str] | None = None) -> int:
         "--list-mutants", action="store_true", help="print mutants and exit"
     )
     args = ap.parse_args(argv)
-
-    root = Path(args.root).resolve()
     if not args.base and not args.full:
         ap.error("pass --base REF (changed lines) or --full (every line)")
-    report = Report()
+    return args
 
+
+def tracked_files(root: Path) -> list[str]:
+    return subprocess.run(
+        ["git", "-C", str(root), "ls-files"],
+        check=True,
+        capture_output=True,
+        text=True,
+    ).stdout.split()
+
+
+def scope_of(args: argparse.Namespace, root: Path) -> dict[str, set[int] | None]:
+    """The eligible files to mutate, each with its lines (None: every line)."""
+    scope: dict[str, set[int] | None]
     if args.base:
-        scope = changed_lines(root, args.base)
+        scope = dict(changed_lines(root, args.base))
         if args.files:
             scope = {k: v for k, v in scope.items() if k in args.files}
     else:
-        if args.files:
-            names = args.files
-        else:
-            names = subprocess.run(
-                ["git", "-C", str(root), "ls-files"],
-                check=True,
-                capture_output=True,
-                text=True,
-            ).stdout.split()
-        scope = {f: None for f in names}  # type: ignore[misc]
-    scope = {f: ln for f, ln in scope.items() if eligible(f, root)}
+        scope = dict.fromkeys(args.files or tracked_files(root))
+    return {f: ln for f, ln in scope.items() if eligible(f, root)}
 
-    mutants: list[Mutant] = []
-    for f in sorted(scope):
-        mutants += generate(root, f, scope[f], report)
-    if report.ignored_without_reason:
-        for loc in report.ignored_without_reason:
-            print(f"error: {loc}: '# mutation: ignore' needs a reason", file=sys.stderr)
-        return 2
-    mutants = select_sample(mutants, args.max_mutants)
 
-    if args.list_mutants:
-        for m in mutants:
-            print(f"{m.path}:{m.line}\t{m.operator}\t{m.mutated.strip()}")
-        return 0
-
-    report.mutants = mutants
-    if not mutants:
-        print("mutation: no eligible mutants in scope")
-        return _finish(report, args)
-
+def judge(
+    root: Path, mutants: list[Mutant], args: argparse.Namespace, report: Report
+) -> None:
+    """Run every mutant against its file's related tests, fastest first."""
     extra = load_map(root / "tools/ci/mutation-map.txt")
     index = TestIndex(root, extra)
     per_file = {f: index.related(f) for f in {m.path for m in mutants}}
@@ -673,6 +537,31 @@ def main(argv: list[str] | None = None) -> int:
         with cf.ThreadPoolExecutor(args.jobs) as ex:
             list(ex.map(work, mutants))
 
+
+def main(argv: list[str] | None = None) -> int:
+    args = parse_args(argv)
+    root = Path(args.root).resolve()
+    report = Report()
+
+    mutants: list[Mutant] = []
+    for f, lines in sorted(scope_of(args, root).items()):
+        mutants += generate(root, f, lines, report)
+    if report.ignored_without_reason:
+        for loc in report.ignored_without_reason:
+            print(f"error: {loc}: '# mutation: ignore' needs a reason", file=sys.stderr)
+        return 2
+    mutants = select_sample(mutants, args.max_mutants, args.turn)
+
+    if args.list_mutants:
+        for m in mutants:
+            print(f"{m.path}:{m.line}\t{m.operator}\t{m.mutated.strip()}")
+        return 0
+
+    report.mutants = mutants
+    if mutants:
+        judge(root, mutants, args, report)
+    else:
+        print("mutation: no eligible mutants in scope")
     return _finish(report, args)
 
 

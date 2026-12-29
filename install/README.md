@@ -1,17 +1,17 @@
 # `install/`: bootstrap helpers, provisioning and migration
 
 This directory holds the pieces `install.sh` (at the repo root) calls
-on: opt-in toolchain provisioning, shared helpers, and the 0.2.503
-layout migration. The packaging templates for downstream package
+on, and the migrations chezmoi hooks run: opt-in toolchain provisioning,
+shared helpers and one-time changes to files chezmoi does not manage. The packaging templates for downstream package
 managers live in [`../pkg/`](../pkg/README.md).
 
 ## Layout
 
 | Path | Status | Purpose |
 |------|--------|---------|
-| `provision/` | opt-in | Toolchain provisioning: `run_once_install_{zsh,fish}.sh.tmpl`, then the numbered `run_onchange_*` scripts (`10-darwin-packages`, `10-linux-packages`, `12-tmux-plugins`, `15-ai-cli-tools`, `20-darwin-defaults`, `20-linux-flatpak`, `25-python-tools`, `26-rust-tools`, `27-go-tools`, `30-darwin-mas`, `30-vscode-extensions`, `40-darwin-default-apps`, `50-install-fonts`). The directory sits outside `.chezmoiroot` (`defaults`), so `chezmoi apply` never runs any of it. `install.sh --provision` (or `DOTFILES_PROVISION=1`) runs the `run_once_install_*` and `run_onchange_*` scripts in sorted order, rendering `.tmpl` files with `chezmoi execute-template`. |
+| `provision/` | opt-in | Toolchain provisioning: `run_once_install_{zsh,fish}.sh.tmpl`, then the numbered `run_onchange_*` scripts (`05-runtimes`, `10-darwin-packages`, `10-linux-packages`, `12-tmux-plugins`, `15-ai-cli-tools`, `20-darwin-defaults`, `20-linux-flatpak`, `25-python-tools`, `26-rust-tools`, `27-go-tools`, `30-darwin-mas`, `30-vscode-extensions`, `40-darwin-default-apps`, `50-install-fonts`). The directory sits outside `.chezmoiroot` (`defaults`), so `chezmoi apply` never runs any of it. `install.sh --provision` (or `DOTFILES_PROVISION=1`) runs the `run_once_install_*` and `run_onchange_*` scripts in sorted order, rendering `.tmpl` files with `chezmoi execute-template`. |
 | `lib/` | active | Shared helpers sourced by the provisioning scripts. |
-| `migrate/` | active | The 0.2.503 layout migration, run by `install.sh` before apply (inert on a current checkout; its rollback script is retired). See [`migrate/README.md`](migrate/README.md). |
+| `migrate/` | active | One-time changes outside chezmoi's reach (dot's state directories, retired mise tools, the Gemini rules link), run by the `run_*` hooks in `defaults/`. See [`migrate/README.md`](migrate/README.md). |
 
 ## Bootstrap entrypoint
 
@@ -30,21 +30,25 @@ The canonical install path is `install.sh` at the repo root —
    an existing `~/.dotfiles` or `~/.local/share/chezmoi` git checkout
    gets one written for it, and an earlier chezmoi setup may have one.
    On a first install there is no source yet, so the backup runs after
-   the clone in step 4 instead, before anything is applied.
-3. Runs `install/migrate/migrate-v0_2-to-v0_2_503.sh` from whichever
-   of those two checkouts has it.
-4. Picks the source: `~/.dotfiles` if it is a git checkout; else moves
+   the clone in step 3 instead, before anything is applied.
+3. Picks the source: `~/.dotfiles` if it is a git checkout; else moves
    a git checkout at `~/.local/share/chezmoi` to `~/.dotfiles`; else
    clones the requested tag (default: the release the installer
    belongs to; `install.sh --help` names it) into `~/.dotfiles` and
    then backs up what it will overwrite, as in step 2.
-5. Writes `sourceDir` into `~/.config/chezmoi/chezmoi.toml`, keeping
+4. Writes `sourceDir` into `~/.config/chezmoi/chezmoi.toml`, keeping
    the rest of an existing config, and seeds `name`, `email` and
    `signingkey` from `git config --global` when the file has no
    `[data]` table.
-6. Runs `chezmoi apply` (with `--force --no-tty` under `--force`).
-7. With `--provision`, runs `install/provision/` as described above;
-   without it, prints how to.
+5. Runs `chezmoi apply` (with `--force --no-tty` under `--force`).
+6. With `--provision`, runs `install/provision/` as described above,
+   in a process of its own: `05-runtimes` first (mise, go, uv and the
+   shell's tools), then what does not depend on each other side by side.
+   It waits for them until `DOTFILES_READY_SECONDS` (150) after the
+   installer started; the rest goes on in the background, writing to
+   `~/.local/state/dot/provision/` (`lib/dot/provision-state.sh`), where
+   `dot doctor` reads how it is doing. Without `--provision`, prints how
+   to.
 
 `--minimal` writes `profile = "minimal"` into the host's chezmoi
 config and skips provisioning. A container (`/.dockerenv`,
@@ -76,7 +80,7 @@ you need to re-run a single channel out-of-band.
    `git tag -s vX.Y.Z -m "Release vX.Y.Z" && git push origin vX.Y.Z`,
    then `gh release create vX.Y.Z --verify-tag`. A tag push alone
    creates no Release and starts none of the steps below.
-2. **`release-package-dot.yml`** produces `dot-VERSION.tar.gz` + `.zip` on `release.created`.
+2. **`release-package-dot.yml`** produces `dot-VERSION.tar.gz` + `.zip`, the `.deb`, the `.rpm` and the Go helpers.
 3. **`security-release.yml`** generates SBOM + Cosign sig + SLSA provenance + unified `ALL_SHA256SUMS` manifest.
 4. **`release-distribute-*.yml`** fan out:
    - Homebrew: PR to `sebastienrousseau/homebrew-tap` with the regenerated `dot.rb`.

@@ -75,28 +75,15 @@ test_start "install_chezmoi_already_installed_no_install"
 assert_equals "chezmoi --version" "$(cat "$SANDBOX/calls.log")" \
   "with chezmoi present, brew and curl are never called"
 
-# --- Homebrew ---
-
-: >"$SANDBOX/calls.log"
-rc="$(run_install "$SANDBOX/h2" "$SANDBOX/has-brew:$SANDBOX/has-curl:$SYS")"
-
-test_start "install_brew_chezmoi"
-assert_equals "0|brew install chezmoi" "$rc|$(cat "$SANDBOX/calls.log")" \
-  "without chezmoi, Homebrew installs it (and nothing else runs)"
-
-test_start "install_brew_no_local_bin"
-assert_equals "absent" "$([[ -e "$SANDBOX/h2/.local/bin" ]] && echo present || echo absent)" \
-  "the Homebrew path does not create ~/.local/bin"
-
-# --- No Homebrew: checksum-verified installer into ~/.local/bin ---
+# --- The checksum-verified installer into ~/.local/bin, Homebrew or not ---
 
 stub "$INST/tools/ci" install-chezmoi-verified.sh 'exit 0'
 : >"$SANDBOX/calls.log"
-rc="$(run_install "$SANDBOX/h3" "$SANDBOX/has-curl:$SYS")"
+rc="$(run_install "$SANDBOX/h3" "$SANDBOX/has-brew:$SANDBOX/has-curl:$SYS")"
 
 test_start "install_local_bin_path"
 assert_equals "0|install-chezmoi-verified.sh 2.75.0 $SANDBOX/h3/.local/bin" "$rc|$(cat "$SANDBOX/calls.log")" \
-  "without Homebrew, the verified installer targets ~/.local/bin (curl unused)"
+  "the verified installer targets ~/.local/bin; brew and curl are not called"
 
 test_start "install_local_bin_created"
 assert_equals "present" "$([[ -d "$SANDBOX/h3/.local/bin" ]] && echo present || echo absent)" \

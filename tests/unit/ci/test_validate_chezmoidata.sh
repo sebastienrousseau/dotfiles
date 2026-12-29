@@ -1,110 +1,71 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: Apache-2.0 OR MIT
 # Copyright (c) 2015-2026 Sebastien Rousseau
-# shellcheck disable=SC1090,SC1091,SC2034
-# Tests for tools/ci/validate-chezmoidata.sh — the wrapper that
-# validates .chezmoidata.toml against config/chezmoidata.schema.json
-# via taplo. Tests do NOT require taplo to be installed; they exercise
-# the script's missing-dependency path and verify the supporting files.
+# shellcheck disable=SC1091
+# tools/ci/validate-chezmoidata.sh, which has taplo check .chezmoidata.toml
+# against its schema: the wrapper with a stand-in, the schema with taplo
+# itself where it is installed.
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="${REPO_ROOT:-$(cd "$SCRIPT_DIR/../../.." && pwd)}"
 source "$SCRIPT_DIR/../../framework/assertions.sh"
+source "$SCRIPT_DIR/../../framework/config_query.sh"
 
 SCRIPT_FILE="$REPO_ROOT/tools/ci/validate-chezmoidata.sh"
-SCHEMA_FILE="$REPO_ROOT/config/chezmoidata.schema.json"
-TAPLO_CONFIG="$REPO_ROOT/.taplo.toml"
+WORK="$(cd "$(mktemp -d "${TMPDIR:-/tmp}/chezmoidata.XXXXXX")" && pwd)"
+trap 'rm -rf "${WORK:?}"' EXIT
 
-test_start "script_exists"
-assert_file_exists "$SCRIPT_FILE" "tools/ci/validate-chezmoidata.sh must exist"
+test_start "validate_says_that_taplo_is_missing"
+mkdir -p "$WORK/bin"
+for tool in bash dirname cat; do ln -s "$(command -v "$tool")" "$WORK/bin/$tool"; done
+RC=0
+OUT="$(PATH="$WORK/bin" "$SCRIPT_FILE" 2>&1)" || RC=$?
+assert_equals "127" "$RC" "and fails"
+assert_contains "taplo not found" "$OUT" "with how to get it"
 
-test_start "script_is_executable"
-if [[ -x "$SCRIPT_FILE" ]]; then
-  ((TESTS_PASSED++)) || true
-  printf '%b\n' "  ${GREEN}✓${NC} $CURRENT_TEST"
+test_start "validate_runs_taplo_with_our_config"
+printf '#!/usr/bin/env bash\nprintf "%%s\\n" "$*" >"%s/args"\nexit "${TAPLO_RC:-0}"\n' "$WORK" >"$WORK/bin/taplo"
+chmod +x "${WORK:?}/bin/taplo"
+RC=0
+PATH="$WORK/bin" "$SCRIPT_FILE" >/dev/null 2>&1 || RC=$?
+assert_equals "0|check --config config/taplo.toml" "$RC|$(cat "$WORK/args")" "and passes when it does"
+RC=0
+TAPLO_RC=1 PATH="$WORK/bin" "$SCRIPT_FILE" >/dev/null 2>&1 || RC=$?
+assert_equals "1" "$RC" "and fails when it does"
+
+test_start "taplo_configs_agree_on_the_schema"
+rule='[(r["include"], r["schema"]["path"]) for r in d["rule"]]'
+assert_equals "defaults/.chezmoidata.toml
+config/chezmoidata.schema.json" "$(config_query "$REPO_ROOT/config/taplo.toml" "$rule")" "the one CI uses"
+assert_equals "$(config_query "$REPO_ROOT/config/taplo.toml" 'd')" "$(config_query "$REPO_ROOT/.taplo.toml" 'd')" "and the one editors find"
+
+# A copy of the repository's data, schema and configuration to break.
+cp -R "$REPO_ROOT/config" "$WORK/config"
+mkdir -p "$WORK/tools/ci" "$WORK/defaults"
+cp "$SCRIPT_FILE" "$WORK/tools/ci/"
+# checked SED-SCRIPT: RC and OUT of the check of our data changed that way.
+checked() {
+  sed "$1" "$REPO_ROOT/defaults/.chezmoidata.toml" >"$WORK/defaults/.chezmoidata.toml"
+  RC=0
+  OUT="$(HOME="$WORK" "$WORK/tools/ci/validate-chezmoidata.sh" 2>&1)" || RC=$?
+}
+
+test_start "schema_refuses_data_that_is_wrong"
+if command -v taplo >/dev/null 2>&1; then
+  checked ''
+  assert_equals "0" "$RC" "our own is right"
+  for key in dotfiles_version previous_dotfiles_version profile; do
+    checked "/^$key = /d"
+    assert_equals "1" "$RC" "no $key"
+    assert_contains "\"$key\" is a required property" "$OUT" "for that reason"
+  done
+  checked 's/^opencode = .*/opencode = "yes"/'
+  assert_equals "1" "$RC" "a provider override that is not yes or no"
+  assert_contains 'is not of type "boolean"' "$OUT" "for that reason"
 else
-  ((TESTS_FAILED++)) || true
-  printf '%b\n' "  ${RED}✗${NC} $CURRENT_TEST: script must be executable"
+  assert_equals "dotfiles_version
+previous_dotfiles_version
+profile" "$(config_query "$REPO_ROOT/config/chezmoidata.schema.json" 'd["required"]')" "taplo not installed; what the schema requires"
 fi
 
-test_start "script_valid_syntax"
-if bash -n "$SCRIPT_FILE" 2>/dev/null; then
-  ((TESTS_PASSED++)) || true
-  printf '%b\n' "  ${GREEN}✓${NC} $CURRENT_TEST"
-else
-  ((TESTS_FAILED++)) || true
-  printf '%b\n' "  ${RED}✗${NC} $CURRENT_TEST: invalid bash syntax"
-fi
-
-test_start "exits_127_when_taplo_missing_and_runs_taplo_check_when_present"
-_vc_tmp="$(mktemp -d)"
-trap 'rm -rf "$_vc_tmp"' EXIT
-for _t in bash dirname cd; do
-  _p="$(command -v "$_t" 2>/dev/null || true)"
-  [[ -n "$_p" ]] && ln -sf "$_p" "$_vc_tmp/$_t"
-done
-_rc=0
-_err="$(PATH="$_vc_tmp" bash "$SCRIPT_FILE" 2>&1)" || _rc=$?
-assert_equals 127 "$_rc" "missing taplo exits 127"
-assert_contains "taplo not found" "$_err" "reports missing taplo"
-printf '#!/usr/bin/env bash\nprintf "%%s\\n" "$*" >"%s/taplo.args"\n' "$_vc_tmp" >"$_vc_tmp/taplo"
-chmod +x "$_vc_tmp/taplo"
-PATH="$_vc_tmp" bash "$SCRIPT_FILE" >/dev/null 2>&1
-assert_equals 0 $? "exits 0 when taplo check succeeds"
-assert_file_contains "$_vc_tmp/taplo.args" "check --config config/taplo.toml" "passes config/taplo.toml to taplo check"
-
-test_start "schema_file_exists"
-assert_file_exists "$SCHEMA_FILE" "config/chezmoidata.schema.json must exist"
-
-test_start "schema_is_valid_json"
-if command -v python3 >/dev/null 2>&1; then
-  if python3 -c "import json,sys; json.load(open('$SCHEMA_FILE'))" 2>/dev/null; then
-    ((TESTS_PASSED++)) || true
-    printf '%b\n' "  ${GREEN}✓${NC} $CURRENT_TEST"
-  else
-    ((TESTS_FAILED++)) || true
-    printf '%b\n' "  ${RED}✗${NC} $CURRENT_TEST: schema is not valid JSON"
-  fi
-else
-  ((TESTS_PASSED++)) || true
-  printf '%b\n' "  ${GREEN}✓${NC} $CURRENT_TEST: skipped (python3 unavailable)"
-fi
-
-test_start "schema_targets_chezmoidata_toml"
-assert_file_contains "$SCHEMA_FILE" '".chezmoidata.toml"' "schema title must reference .chezmoidata.toml"
-
-test_start "schema_requires_dotfiles_version_and_profile"
-assert_file_contains "$SCHEMA_FILE" '"required"' "schema must declare required keys"
-assert_file_contains "$SCHEMA_FILE" '"dotfiles_version"' "schema must include dotfiles_version property"
-assert_file_contains "$SCHEMA_FILE" '"previous_dotfiles_version"' \
-  "schema must require the immediate predecessor release"
-assert_file_contains "$SCHEMA_FILE" '"profile"' "schema must include profile property"
-
-test_start "taplo_config_exists"
-assert_file_exists "$TAPLO_CONFIG" ".taplo.toml must exist"
-
-test_start "taplo_config_points_at_schema"
-assert_file_contains "$TAPLO_CONFIG" "config/chezmoidata.schema.json" ".taplo.toml must reference schema path"
-
-test_start "schema_allows_typed_ai_provider_overrides"
-assert_file_contains "$SCHEMA_FILE" '"ai_theme_providers"' \
-  "nested AI provider flags must have an explicit schema"
-assert_file_contains "$SCHEMA_FILE" '"opencode": { "type": "boolean" }' \
-  "each supported provider override must remain boolean"
-
-# Exercise the missing-dependency path by stripping cargo/local bin
-# entries from PATH while keeping the standard system bins (so bash
-# itself remains findable).
-test_start "script_exits_127_when_taplo_missing"
-output="$(PATH="/usr/bin:/bin" bash "$SCRIPT_FILE" 2>&1 || true)"
-if printf '%s' "$output" | grep -q "taplo not found"; then
-  ((TESTS_PASSED++)) || true
-  printf '%b\n' "  ${GREEN}✓${NC} $CURRENT_TEST"
-else
-  ((TESTS_FAILED++)) || true
-  printf '%b\n' "  ${RED}✗${NC} $CURRENT_TEST: missing-taplo error message not produced (got: $output)"
-fi
-
-echo ""
-echo "validate-chezmoidata tests completed."
-echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"
+print_summary

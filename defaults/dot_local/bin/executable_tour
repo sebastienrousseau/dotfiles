@@ -4,8 +4,7 @@
 
 set -eu
 
-if ! command -v gum >/dev/null; then
-  echo "Error: 'gum' is not installed."
+install_hint() {
   case "$(uname -s)" in
     Darwin)
       echo "Install: brew install gum"
@@ -21,6 +20,140 @@ if ! command -v gum >/dev/null; then
       echo "Install gum from: https://github.com/charmbracelet/gum"
       ;;
   esac
+}
+
+# Match UI header style
+intro() {
+  # The installed version, read at run time so the banner never goes stale.
+  tour_version="$(dot version 2>/dev/null | sed -n 's/.*\.dotfiles \([0-9][0-9.]*\).*/\1/p' | head -n 1)"
+  banner='██████╗  ██████╗ ████████╗███████╗██╗██╗     ███████╗███████╗
+██╔══██╗██╔═══██╗╚══██╔══╝██╔════╝██║██║     ██╔════╝██╔════╝
+██║  ██║██║   ██║   ██║   █████╗  ██║██║     █████╗  ███████╗
+██║  ██║██║   ██║   ██║   ██╔══╝  ██║██║     ██╔══╝  ╚════██║
+██████╔╝╚██████╔╝   ██║   ██║     ██║███████╗███████╗███████║
+╚═════╝  ╚═════╝    ╚═╝   ╚═╝     ╚═╝╚══════╝╚══════╝╚══════╝
+
+'"${tour_version:+v$tour_version · }"'Infrastructure‑grade shell environment'
+
+  gum style \
+    --foreground 212 --border-foreground 212 --border double \
+    --align center --margin "1 2" --padding "1 2" \
+    "$banner"
+
+  echo ""
+  gum confirm "Start a quick tour?" || exit 0
+  clear
+}
+
+# slide <color> <border> <question> <line>...: one page, and the question that
+# leads to the next one or ends the tour.
+slide() {
+  color="$1"
+  border="$2"
+  question="$3"
+  shift 3
+  gum style \
+    --foreground "$color" --border "$border" --padding "1 2" --margin "1 2" \
+    "$@"
+
+  echo ""
+  gum confirm "$question" || exit 0
+  clear
+}
+
+# Shell and configuration, health, secrets, security
+setup_slides() {
+  slide 99 rounded "Next: Check health" \
+    "Shell & configuration" \
+    "Default shell: Fish. Change it in .chezmoidata.toml." \
+    " " \
+    "dot apply   # Apply dotfiles" \
+    "dot update  # Pull and apply updates" \
+    "dot diff    # Review local changes" \
+    "dot doctor drift show   # Snapshot config drift" \
+    "dot help    # Browse all commands"
+
+  slide 75 rounded "Next: Secrets" \
+    "Check health" \
+    "Know what’s working. See what needs attention." \
+    " " \
+    "dot doctor    # Health checks" \
+    "dot shell history list   # History analysis" \
+    "dot doctor perf measure # Startup timing"
+
+  slide 214 rounded "Next: Security (opt‑in)" \
+    "Secrets (age)" \
+    "Keep sensitive data local and encrypted." \
+    " " \
+    "dot secret init   # Create a key" \
+    "dot secret edit        # Edit secrets" \
+    "dot secret new # New encrypted file" \
+    "dot secret key new        # Encrypt an SSH key"
+
+  slide 150 double "Next: Themes & UX" \
+    "Security (opt‑in)" \
+    "Explicit by design. Nothing changes without your choice." \
+    " " \
+    "dot security firewall apply      # Firewall hardening" \
+    "dot security telemetry apply     # Disable OS telemetry" \
+    "dot security dns apply       # Encrypted DNS (Linux)" \
+    "dot security lock apply   # Idle lock settings" \
+    "dot security usb apply    # Disable automount" \
+    "dot security disk show # Disk encryption status"
+}
+
+# Themes, projects, linting and performance
+workflow_slides() {
+  slide 212 rounded "Next: Projects & Sandbox" \
+    "Themes & UX" \
+    "Make it yours without changing how it works." \
+    " " \
+    "dot theme      # Switch theme" \
+    "dot theme wallpaper set  # Apply wallpaper" \
+    "dot theme font install      # Install Nerd Fonts" \
+    "dot tool list --nix      # Curated utilities" \
+    " " \
+    "Edit defaults/.chezmoidata.toml in your checkout (\$DOTFILES_DIR) for shell, features, and profiles."
+
+  slide 111 rounded "Next: Linting & Performance" \
+    "Projects & sandbox" \
+    "Start quickly. Experiment safely." \
+    " " \
+    "dot tool new <lang> <name>  # Templates: python, go, node" \
+    "dot config apply --sandbox            # Safe preview (Docker/Podman)" \
+    "dot edit               # Open source in editor"
+
+  slide 214 rounded "Next: Finish" \
+    "Linting & Performance" \
+    "Keep your scripts clean and your shell fast." \
+    " " \
+    "dot config check              # ShellCheck + shfmt" \
+    "dot config check --fix        # Auto-format scripts" \
+    "dot config check --check      # CI mode (exit 1 on failure)" \
+    "dot doctor perf measure --waterfall  # Startup waterfall chart" \
+    "dot doctor perf show              # Quick performance timing"
+}
+
+finish() {
+  gum style \
+    --foreground 212 --border double --padding "1 2" --margin "1 2" \
+    "You’re all set!" \
+    " " \
+    "Tip: run ‘dot update’ weekly to stay current."
+
+  echo ""
+  choice=$(gum choose "Run dot doctor" "Run dot doctor perf measure" "Open docs" "Exit")
+  case "$choice" in
+    "Run dot doctor") exec dot doctor ;;
+    "Run dot doctor perf measure") exec dot doctor perf measure ;;
+    "Open docs") exec dot help --readme ;;
+    "Exit") exit 0 ;;
+  esac
+}
+
+if ! command -v gum >/dev/null; then
+  echo "Error: 'gum' is not installed."
+  install_hint
   exit 1
 fi
 
@@ -30,149 +163,7 @@ if [ ! -t 1 ]; then
 fi
 
 clear
-
-# Intro (match UI header style)
-# The installed version, read at run time so the banner never goes stale.
-tour_version="$(dot version 2>/dev/null | sed -n 's/.*\.dotfiles \([0-9][0-9.]*\).*/\1/p' | head -n 1)"
-banner='██████╗  ██████╗ ████████╗███████╗██╗██╗     ███████╗███████╗
-██╔══██╗██╔═══██╗╚══██╔══╝██╔════╝██║██║     ██╔════╝██╔════╝
-██║  ██║██║   ██║   ██║   █████╗  ██║██║     █████╗  ███████╗
-██║  ██║██║   ██║   ██║   ██╔══╝  ██║██║     ██╔══╝  ╚════██║
-██████╔╝╚██████╔╝   ██║   ██║     ██║███████╗███████╗███████║
-╚═════╝  ╚═════╝    ╚═╝   ╚═╝     ╚═╝╚══════╝╚══════╝╚══════╝
-
-'"${tour_version:+v$tour_version · }"'Infrastructure‑grade shell environment'
-
-gum style \
-  --foreground 212 --border-foreground 212 --border double \
-  --align center --margin "1 2" --padding "1 2" \
-  "$banner"
-
-echo ""
-gum confirm "Start a quick tour?" || exit 0
-clear
-
-# Slide 1: Shell & configuration
-gum style \
-  --foreground 99 --border rounded --padding "1 2" --margin "1 2" \
-  "Shell & configuration" \
-  "Default shell: Fish. Change it in .chezmoidata.toml." \
-  " " \
-  "dot apply   # Apply dotfiles" \
-  "dot update  # Pull and apply updates" \
-  "dot diff    # Review local changes" \
-  "dot doctor drift show   # Snapshot config drift" \
-  "dot help    # Browse all commands"
-
-echo ""
-gum confirm "Next: Check health" || exit 0
-clear
-
-# Slide 2: Diagnostics
-gum style \
-  --foreground 75 --border rounded --padding "1 2" --margin "1 2" \
-  "Check health" \
-  "Know what’s working. See what needs attention." \
-  " " \
-  "dot doctor    # Health checks" \
-  "dot shell history list   # History analysis" \
-  "dot doctor perf measure # Startup timing"
-
-echo ""
-gum confirm "Next: Secrets" || exit 0
-clear
-
-# Slide 3: Secrets
-gum style \
-  --foreground 214 --border rounded --padding "1 2" --margin "1 2" \
-  "Secrets (age)" \
-  "Keep sensitive data local and encrypted." \
-  " " \
-  "dot secret init   # Create a key" \
-  "dot secret edit        # Edit secrets" \
-  "dot secret new # New encrypted file" \
-  "dot secret key new        # Encrypt an SSH key"
-
-echo ""
-gum confirm "Next: Security (opt‑in)" || exit 0
-clear
-
-# Slide 4: Security (opt-in)
-gum style \
-  --foreground 150 --border double --padding "1 2" --margin "1 2" \
-  "Security (opt‑in)" \
-  "Explicit by design. Nothing changes without your choice." \
-  " " \
-  "dot security firewall apply      # Firewall hardening" \
-  "dot security telemetry apply     # Disable OS telemetry" \
-  "dot security dns apply       # DNS‑over‑HTTPS (Linux)" \
-  "dot security lock apply   # Idle lock settings" \
-  "dot security usb apply    # Disable automount" \
-  "dot security disk show # Disk encryption status"
-
-echo ""
-gum confirm "Next: Themes & UX" || exit 0
-clear
-
-# Slide 5: Themes & UX
-gum style \
-  --foreground 212 --border rounded --padding "1 2" --margin "1 2" \
-  "Themes & UX" \
-  "Make it yours without changing how it works." \
-  " " \
-  "dot theme      # Switch theme" \
-  "dot theme wallpaper set  # Apply wallpaper" \
-  "dot theme font install      # Install Nerd Fonts" \
-  "dot tool list --nix      # Curated utilities" \
-  " " \
-  "Edit defaults/.chezmoidata.toml in your checkout (\$DOTFILES_DIR) for shell, features, and profiles."
-
-echo ""
-gum confirm "Next: Projects & Sandbox" || exit 0
-clear
-
-# Slide 6: Projects & Sandbox
-gum style \
-  --foreground 111 --border rounded --padding "1 2" --margin "1 2" \
-  "Projects & sandbox" \
-  "Start quickly. Experiment safely." \
-  " " \
-  "dot tool new <lang> <name>  # Templates: python, go, node" \
-  "dot config apply --sandbox            # Safe preview (Docker/Podman)" \
-  "dot edit               # Open source in editor"
-
-echo ""
-gum confirm "Next: Linting & Performance" || exit 0
-clear
-
-# Slide 7: Linting & Performance
-gum style \
-  --foreground 214 --border rounded --padding "1 2" --margin "1 2" \
-  "Linting & Performance" \
-  "Keep your scripts clean and your shell fast." \
-  " " \
-  "dot config check              # ShellCheck + shfmt" \
-  "dot config check --fix        # Auto-format scripts" \
-  "dot config check --check      # CI mode (exit 1 on failure)" \
-  "dot doctor perf measure --waterfall  # Startup waterfall chart" \
-  "dot doctor perf show              # Quick performance timing"
-
-echo ""
-gum confirm "Next: Finish" || exit 0
-clear
-
-# Final summary
-gum style \
-  --foreground 212 --border double --padding "1 2" --margin "1 2" \
-  "You’re all set!" \
-  " " \
-  "Tip: run ‘dot update’ weekly to stay current."
-
-echo ""
-choice=$(gum choose "Run dot doctor" "Run dot doctor perf measure" "Open docs" "Exit")
-case "$choice" in
-  "Run dot doctor") exec dot doctor ;;
-  "Run dot doctor perf measure") exec dot doctor perf measure ;;
-  "Open docs") exec dot help --readme ;;
-  "Exit") exit 0 ;;
-esac
+intro
+setup_slides
+workflow_slides
+finish

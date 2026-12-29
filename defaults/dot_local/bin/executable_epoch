@@ -29,21 +29,48 @@ NC='\033[0m'
 REVERSE=false
 MILLIS=false
 
+usage() {
+  printf '%b\n' "${PURPLE}epoch${NC} ${GRAY}convert to/from unix time${NC}"
+  echo "Usage: epoch [options] [value]"
+  echo "  -r, --reverse   Convert date string to epoch"
+  echo "  -m, --millis    Use milliseconds"
+}
+
+date_to_epoch() {
+  [[ -n "$1" ]] || exit 1
+  date -d "$1" +%s 2>/dev/null || date -j -f "%Y-%m-%d" "$1" +%s 2>/dev/null
+}
+
+epoch_to_date() {
+  local epoch="$1"
+  if ! [[ "$epoch" =~ ^[0-9]+$ ]]; then
+    printf 'Invalid epoch value: %s\n' "$epoch" >&2
+    exit 2
+  fi
+  [[ ${#epoch} -le 10 ]] || epoch=$((epoch / 1000))
+  date -d "@$epoch" 2>/dev/null || date -r "$epoch" 2>/dev/null
+}
+
+now_millis() {
+  # GNU date supports %3N; macOS/BSD emits a literal 'N'. Try gdate, then
+  # a python fallback, before degrading to seconds*1000.
+  if date +%s%3N 2>/dev/null | grep -qE '^[0-9]+$'; then
+    date +%s%3N
+  elif command -v gdate >/dev/null 2>&1; then
+    gdate +%s%3N
+  elif command -v python3 >/dev/null 2>&1; then
+    python3 -c 'import time; print(int(time.time()*1000))'
+  else
+    printf '%s000\n' "$(date +%s)"
+  fi
+}
+
 while [[ $# -gt 0 ]]; do
   case "$1" in
-    -r | --reverse)
-      REVERSE=true
-      shift
-      ;;
-    -m | --millis)
-      MILLIS=true
-      shift
-      ;;
+    -r | --reverse) REVERSE=true ;;
+    -m | --millis) MILLIS=true ;;
     -h | --help)
-      printf '%b\n' "${PURPLE}epoch${NC} ${GRAY}convert to/from unix time${NC}"
-      echo "Usage: epoch [options] [value]"
-      echo "  -r, --reverse   Convert date string to epoch"
-      echo "  -m, --millis    Use milliseconds"
+      usage
       exit 0
       ;;
     -*)
@@ -52,34 +79,15 @@ while [[ $# -gt 0 ]]; do
       ;;
     *) break ;;
   esac
+  shift
 done
 
 if $REVERSE; then
-  STR="${1:-}"
-  [[ -z "$STR" ]] && exit 1
-  date -d "$STR" +%s 2>/dev/null || date -j -f "%Y-%m-%d" "$STR" +%s 2>/dev/null
+  date_to_epoch "${1:-}"
 elif [[ $# -gt 0 ]]; then
-  EPOCH="$1"
-  if ! [[ "$EPOCH" =~ ^[0-9]+$ ]]; then
-    printf 'Invalid epoch value: %s\n' "$EPOCH" >&2
-    exit 2
-  fi
-  [[ ${#EPOCH} -gt 10 ]] && EPOCH=$((EPOCH / 1000))
-  date -d "@$EPOCH" 2>/dev/null || date -r "$EPOCH" 2>/dev/null
+  epoch_to_date "$1"
+elif $MILLIS; then
+  now_millis
 else
-  if $MILLIS; then
-    # GNU date supports %3N; macOS/BSD emits a literal 'N'. Try gdate, then
-    # a python fallback, before degrading to seconds*1000.
-    if date +%s%3N 2>/dev/null | grep -qE '^[0-9]+$'; then
-      date +%s%3N
-    elif command -v gdate >/dev/null 2>&1; then
-      gdate +%s%3N
-    elif command -v python3 >/dev/null 2>&1; then
-      python3 -c 'import time; print(int(time.time()*1000))'
-    else
-      printf '%s000\n' "$(date +%s)"
-    fi
-  else
-    date +%s
-  fi
+  date +%s
 fi

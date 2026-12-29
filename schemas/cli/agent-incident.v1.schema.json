@@ -1,0 +1,49 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://dotfiles.io/schemas/cli/agent-incident.v1.schema.json",
+  "title": "dot agent incident v1 (what dot agent suspend paused)",
+  "description": "Written by `dot agent suspend` to $XDG_STATE_HOME/dot/agent/incidents/<id>/incident.json before it stops anything, and read by `dot agent resume`. Metadata only: never a command line, a prompt, the environment or a secret.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "time", "dot", "mode", "sandbox_default", "policy_sha256", "agents"],
+  "properties": {
+    "schema": { "const": "agent/incident.v1" },
+    "time": { "type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$", "description": "When suspend ran, UTC" },
+    "dot": { "type": "string", "description": "The version of dot" },
+    "mode": { "type": "string", "description": "The agent mode in force (dot agent mode set)" },
+    "sandbox_default": { "enum": ["on", "off", "unknown"], "description": "Whether agents started by dot run in the sandbox by default" },
+    "policy_sha256": { "type": ["string", "null"], "pattern": "^[0-9a-f]{64}$", "description": "SHA-256 of the AI policy, copied beside this file as ai-policy.toml; null without one" },
+    "agents": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["agent", "pid", "started", "cwd", "sandboxed", "resumed", "processes"],
+        "properties": {
+          "agent": { "type": "string", "description": "Its program's name in the AI roster" },
+          "pid": { "type": "integer", "minimum": 2 },
+          "started": { "type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$", "description": "When the agent started, UTC" },
+          "cwd": { "type": ["string", "null"], "description": "The directory it worked in; null when the system does not say" },
+          "sandboxed": { "type": ["boolean", "null"], "description": "Whether it ran in dot's sandbox; null on macOS, where that cannot be seen" },
+          "resumed": { "type": ["string", "null"], "description": "When dot agent resume let it go on, UTC; null while it is paused" },
+          "processes": {
+            "type": "array",
+            "description": "The agent and every process below it, parents first",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["pid", "name", "born", "paused"],
+              "properties": {
+                "pid": { "type": "integer", "minimum": 2 },
+                "name": { "type": "string", "description": "The program's name, without its arguments" },
+                "born": { "type": "string", "minLength": 1, "description": "When it started, in the system's own words: with the PID it tells the process from a later one with that PID" },
+                "paused": { "type": "boolean", "description": "Whether suspend stopped it; false for one that was stopped before, which resume leaves alone" }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

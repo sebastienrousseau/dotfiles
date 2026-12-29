@@ -13,39 +13,65 @@ _DOT_LIB_AI_COMMANDS_LOADED=1
 _AI_COMMANDS_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck source=ai-provision.sh disable=SC1091
 source "$_AI_COMMANDS_DIR/ai-provision.sh"
+# shellcheck source=../../../../lib/dot/agent-sandbox.sh
+source "${DOT_SDK:-$_AI_COMMANDS_DIR/../../../../lib/dot}/agent-sandbox.sh"
 
 # _ai_deprecated <new-command> — one-line stderr hint; the old form still runs.
 _ai_deprecated() {
   ui_warn "deprecated" "use: $1" >&2
 }
 
+# _ai_exec <command…>: run an agent, in the sandbox dot_sandbox_prepare set
+# up when there is one.
+_ai_exec() {
+  ${DOT_SANDBOX[@]+"${DOT_SANDBOX[@]}"} "$@"
+}
+
+# The one-shot incantation of each roster tool, kept here (not in the ai.sh
+# dispatcher) so adding a tool is a single edit and the dispatcher stays
+# under the line budget. Both set _ai_invoke_provider's cmd (bash's dynamic
+# scope), false for a tool they do not know.
+
+# _ai_stdin_command <tool>: the tools that read the prompt on stdin.
+_ai_stdin_command() {
+  case "$1" in
+    cl | claude) cmd=(claude --print) ;;
+    codex) cmd=(codex exec -) ;;
+    agy) cmd=(agy chat) ;;
+    perplexity) cmd=(perplexity computer exec) ;;
+    ollama) cmd=(ollama run "${DOTFILES_OLLAMA_MODEL:-qwen3.5:4b}") ;;
+    *) return 1 ;;
+  esac
+}
+
+# _ai_argument_command <tool> <prompt>: the tools that take it as an argument.
+_ai_argument_command() {
+  case "$1" in
+    copilot) cmd=(copilot -sp "$2") ;;
+    goose) cmd=(goose run -t "$2") ;;
+    crush | opencode) cmd=("$1" run "$2") ;;
+    amp) cmd=(amp -x "$2") ;;
+    kimi) cmd=(kimi -p "$2" --quiet) ;;
+    continue | cn) cmd=(cn -p "$2") ;;
+    aider) cmd=(aider --message "$2") ;;
+    autohand | qwen) cmd=("$1" --prompt "$2") ;;
+    *) return 1 ;;
+  esac
+}
+
 # _ai_invoke_provider <tool> <full_prompt> — run a roster tool headlessly and
-# return its exit code. Each provider has its own one-shot incantation; kept
-# here (not in the ai.sh dispatcher) so adding a tool is a single edit and the
-# dispatcher stays under the line budget.
+# return its exit code.
 _ai_invoke_provider() {
   local tool="$1" full_prompt="$2" rc=0
-  case "$tool" in
-    cl | claude) printf "%s" "$full_prompt" | claude --print || rc=$? ;;
-    codex) printf "%s" "$full_prompt" | codex exec - || rc=$? ;;
-    copilot) copilot -sp "$full_prompt" || rc=$? ;;
-    agy) printf "%s" "$full_prompt" | agy chat || rc=$? ;;
-    goose) goose run -t "$full_prompt" || rc=$? ;;
-    crush) crush run "$full_prompt" || rc=$? ;;
-    amp) amp -x "$full_prompt" || rc=$? ;;
-    kimi) kimi -p "$full_prompt" --quiet || rc=$? ;;
-    perplexity) printf "%s" "$full_prompt" | perplexity computer exec || rc=$? ;;
-    continue | cn) cn -p "$full_prompt" || rc=$? ;;
-    ollama) printf "%s" "$full_prompt" | ollama run "${DOTFILES_OLLAMA_MODEL:-qwen3.5:4b}" || rc=$? ;;
-    opencode) opencode run "$full_prompt" || rc=$? ;;
-    aider) aider --message "$full_prompt" || rc=$? ;;
-    autohand) autohand --prompt "$full_prompt" || rc=$? ;;
-    qwen) qwen --prompt "$full_prompt" || rc=$? ;;
-    *)
-      ui_err "Unsupported tool" "$tool"
-      return 2
-      ;;
-  esac
+  local -a cmd=()
+  if _ai_stdin_command "$tool"; then
+    printf "%s" "$full_prompt" | _ai_exec "${cmd[@]}" || rc=$?
+  elif _ai_argument_command "$tool" "$full_prompt"; then
+    _ai_exec "${cmd[@]}" || rc=$?
+  else
+    ui_err "Unsupported tool" "$tool"
+    return 2
+  fi
   return "$rc"
 }
 
@@ -64,6 +90,7 @@ _ai_cockpit() {
 # the engine behind `dot ai "<prompt>"` and `dot ai <tool> "<prompt>"`.
 _ai_oneshot() {
   local tool="claude"
+  while dot_sandbox_flag "${1:-}"; do shift; done
   if [[ $# -gt 0 ]] && ai_roster_bin "$1" >/dev/null; then
     tool="$1"
     shift
@@ -159,12 +186,13 @@ _ai_serve() {
 
 # cmd_ai_chat [tool] — open an interactive session with a tool. With no
 # tool, fall back to the roster launcher; with --bg, start it in a terminal
-# of its own (runtime.sh).
+# of its own (runtime.sh). The words after the tool are the tool's.
 cmd_ai_chat() {
   if [[ " $* " == *" --bg "* ]]; then
     cmd_ai_start_bg "$@"
     return
   fi
+  while dot_sandbox_flag "${1:-}"; do shift; done
   if [[ $# -eq 0 ]]; then
     cmd_ai_status
     return
@@ -176,8 +204,18 @@ cmd_ai_chat() {
     ui_err "$tool" "not installed — run 'dot ai tools' to install"
     return 1
   fi
-  if [[ "$bin" == "ollama" ]]; then
-    exec ollama run "${DOTFILES_OLLAMA_MODEL:-qwen3.5:4b}" "$@"
+  dot_sandbox_prepare "$bin" || return
+  _ai_chat_exec "$bin" "$@"
+}
+
+# _ai_chat_exec <bin> [args…]: become the tool's session. A sandboxed one
+# runs in this terminal: the repo's tmux session belongs to a server outside.
+_ai_chat_exec() {
+  local bin="$1"
+  shift
+  [[ "$bin" != ollama ]] || set -- run "${DOTFILES_OLLAMA_MODEL:-qwen3.5:4b}" "$@"
+  if [[ ${#DOT_SANDBOX[@]} -gt 0 ]]; then
+    exec "${DOT_SANDBOX[@]}" "$bin" "$@"
   fi
   case "$bin" in
     agy | claude | codex | gemini)
@@ -240,7 +278,8 @@ cmd_ai_query() {
   run_script "dot_local/bin/executable_dot-ai" "AI RAG script" "$@"
 }
 
-# cmd_ai_install [all|<tool>] [--yes] — install missing roster tools, or one.
+# cmd_ai_install [all|native|<tool>] [--yes] — install missing roster tools,
+# those with an installer of their own (they need no mise), or one.
 # Prerequisites (mise, curl) are offered first; a bulk install asks once for
 # the whole list. Non-zero when any tool failed to install.
 _ai_install_batch() {
@@ -264,20 +303,21 @@ cmd_ai_install() {
   local -a todo=()
   dot_apply_yes_flag "$@"
   for arg in "$@"; do [[ "$arg" == -* ]] || target="${target:-$arg}"; done
-  _ai_install_todo "${target:-all}" || return 0
+  target="${target:-all}"
+  _ai_install_todo "$target" || return 0
   ai_prepare "${todo[@]}" || return 1
-  if [[ "${target:-all}" == all ]] && ! dot_consent "Install ${#todo[@]} AI tool(s): ${todo[*]}?"; then
+  if [[ "$target" == all || "$target" == native ]] && ! dot_consent "Install ${#todo[@]} AI tool(s): ${todo[*]}?"; then
     ui_info "AI roster" "nothing installed — rerun with --yes, or: dot ai install <tool>"
     return 0
   fi
   _ai_install_batch "${todo[@]}"
 }
 
-# _ai_install_todo <all|tool>: fill the caller's todo with what is missing.
+# _ai_install_todo <all|native|tool>: fill the caller's todo with what is missing.
 # Returns 1 (having said so) when there is nothing to install.
 _ai_install_todo() {
   local b
-  if [[ "$1" != all ]]; then
+  if [[ "$1" != all && "$1" != native ]]; then
     b="$(ai_roster_bin "$1")" || b="$1"
     has_command "$b" && {
       ui_ok "$b" "already installed"
@@ -287,7 +327,9 @@ _ai_install_todo() {
     return 0
   fi
   for b in "${AI_ROSTER_BINS[@]}"; do
-    has_command "$b" || todo+=("$b")
+    [[ "$1" == all ]] || ai_roster_native "$b" >/dev/null || continue
+    # Not has_command: a new tool's directory is not on this PATH yet.
+    _ai_tool_present "$b" || todo+=("$b")
   done
   [[ ${#todo[@]} -gt 0 ]] && return 0
   ui_ok "AI roster" "all tools already installed"

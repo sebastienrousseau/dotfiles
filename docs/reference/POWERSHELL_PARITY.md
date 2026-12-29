@@ -17,30 +17,59 @@ This document tracks what is supported on Windows-native PowerShell 7.5+ compare
 | **Bash-bridged** | The PowerShell dispatcher delegates to Git Bash or WSL bash and fails clearly when bash is unavailable. Old command names are always bridged, so they warn and expire exactly as on macOS and Linux. | `dot cli list --available`, `dot fleet apply`, Unix-specific diagnostics. |
 | **N/A** | The command targets a Unix-only surface and is not exposed on PowerShell. | Wallpaper-driven theming via macOS `defaults`; the Unix-only `lock-configs` alias (`scripts/security/lock-configs.sh`). |
 
-## Command-by-command matrix
+A native view answers exactly the words in the table below. With one word or option more (`dot doctor score show`, `dot tool list --help`) the command goes to `bin/dot`, so nothing you type is ignored; without bash it says so and exits 2.
 
-| Command | Windows-native | WSL2 | macOS | Linux |
+## Commands per domain
+
+What CI has seen on `windows-latest`, and what it has not. It is generated
+from the plugin manifests and the cases that run, so a command without a case
+is listed as one, not as working.
+
+- **Without bash**: `bin/dot.ps1` answers it itself. `tools/ci/windows-native-commands.ps1`
+  runs each as written here with no bash on `PATH`; `apply` and `sync` with
+  `--dry-run` only. `dot version` and `dot help` belong to no domain and work
+  this way too. `dot tool list` does with mise, which the runner has not.
+- **Git Bash: report**: `--json` printed a report with the fields it has on
+  Linux, from `bin/dot` and through `bin/dot.ps1` (`tools/ci/diff-cli-transcripts.py`).
+  Its values are not compared, and it ran in an empty home.
+- **Git Bash: no report**: `--json` gave the same answer as on Linux, which was
+  no report, because the empty home lacks what is in brackets. That the command
+  works once it is there is not shown.
+- **Git Bash: `--help` only**: the help was the same as on Linux; the command
+  itself did not run.
+- **Git Bash: no case**: a command that changes something. Nothing ran.
+
+<!-- BEGIN GENERATED: tools/docs/gen_windows_parity.py -->
+<!-- Do not edit: run `make generate` after changing a manifest or tools/ci/windows-parity.json. -->
+
+| Domain | Without bash | Git Bash: report | Git Bash: no report | Git Bash: `--help` only | Git Bash: no case |
+|---|---|---|---|---|---|
+| `agent` | `dot agent context check`, `dot agent context show` | `card show`, `skill list`, `skill check`, `card check` | `budget show` (no `dot-policy`) | `status`, `check`, `export`, `mode list`, `mode show`, `context show`, `log show`, `checkpoint list`, `policy show`, `delegate list`, `context check` | `run`, `suspend`, `resume`, `mode set`, `checkpoint save`, `skill install`, `delegate run`, `context apply`, `mode run` |
+| `ai` | — | `inventory show` | `cost show` (no `dot-ai-tui`), `gateway show` (no gateway token), `gateway export` (no `--output`) | `list`, `gateway serve`, `check`, `ask`, `pattern list`, `pattern show`, `policy show`, `policy check`, `pattern export`, `wait` | `install`, `update`, `start`, `run`, `login`, `pattern edit`, `send` |
+| `attest` | — | `show`, `export` | `verify` (no wasmtime) | — | — |
+| `cli` | — | — | `hook status` (no agent session) | `list`, `show`, `verify`, `completion show`, `registry show`, `hook check` | `install`, `update`, `remove`, `new`, `registry set`, `hook run`, `hook install`, `hook remove` |
+| `config` | `dot status`, `dot diff`, `dot apply`, `dot sync`, `dot cd` | `profile show` | — | `status`, `diff`, `check`, `export`, `path show` | `apply`, `sync`, `update`, `edit`, `add`, `save`, `init`, `uninstall`, `profile set`, `import` |
+| `doctor` | `dot doctor` | `status`, `check`, `score show`, `snapshot list`, `perf show`, `drift show`, `report show` | — | `perf measure`, `conflict list`, `metric list` | `fix`, `backup`, `restore`, `rollback`, `snapshot new` |
+| `fleet` | `dot fleet status` | `status`, `posture show` | `posture export` (no signing key), `posture verify` (no file named) | `drift show`, `namespace list`, `log show`, `policy show` | `apply`, `push`, `policy set` |
+| `mcp` | — | `list`, `check` | — | `serve` | — |
+| `secret` | — | `status`, `key list` | — | `list`, `show`, `export`, `check`, `cert list`, `provider show` | `init`, `edit`, `new`, `set`, `key new`, `cert new`, `cert remove` |
+| `security` | — | `status`, `score show`, `firewall show`, `telemetry show`, `dns show`, `lock show`, `usb show` | — | `policy show`, `disk show` | `firewall apply`, `telemetry apply`, `dns apply`, `lock apply`, `usb apply` |
+| `session` | — | — | — | `select`, `list`, `open` | `new`, `stop`, `restore` |
+| `shell` | — | `status` | — | `history list`, `alias list`, `alias check`, `alias show`, `alias status`, `alias export` | `update`, `clean` |
+| `system` | — | `show` | `settings show` (macOS and Linux only), `icloud status` (no dotfiles source) | `status`, `schedule list` | `update`, `clean`, `schedule set`, `schedule run`, `settings apply`, `icloud apply` |
+| `theme` | — | `font list` | — | `show`, `list` | `set`, `wallpaper set`, `font install` |
+| `tool` | — | — | `list` (no mise) | `export` | `install`, `update`, `remove`, `set`, `new` |
+| `top` | — | — | — | — | — |
+| `ui` | — | — | — | `show`, `select`, `table show` | `run` |
+
+<!-- END GENERATED -->
+
+WSL 2 runs the Linux `bin/dot`, and the same cases are compared there.
+
+## Outside `dot`
+
+| What | Windows-native | WSL2 | macOS | Linux |
 |---|---|---|---|---|
-| `dot version` / `dot -V` | **Full (native)** — `Get-DotVersion` cmdlet in `scripts/dot/powershell/Dot.psm1`; reads `.chezmoidata.toml` directly, no bash | Full | Full | Full |
-| `dot help` | **Full (native)** — `Invoke-DotHelp`; detailed Unix command help remains bash-bridged | Full | Full | Full |
-| `dot status` | **Full (native)** — structured clean/drifted result from chezmoi | Full | Full | Full |
-| `dot diff` / `apply` / `sync` | **Full (native)** — direct, exit-code-checked chezmoi operations | Full | Full | Full |
-| `dot cd` | **Full (native)** — source-path lookup | Full | Full | Full |
-| `dot update` (`dot system update`), `dot config add` / `init` | Bash-bridged | Full | Full | Full |
-| `dot doctor` | **Full (native baseline)** — PowerShell, chezmoi, git, repo data, and module checks; Unix-only diagnostics are bash-bridged | Full | Full | Full |
-| `dot agent context check` | **Full (native)** — `Test-DotAgentsSync` cmdlet; CI smoke test runs the cmdlet directly | Full | Full | Full |
-| `dot agent context show` | **Full (native)** — structured harness/path/rendered records | Full | Full | Full |
-| `dot agent context apply` | Bash-bridged | Full | Full | Full |
-| `dot tool list` | **Full (native)** — mise text or JSON inventory | Full | Full | Full |
-| `dot tool export` | Bash-bridged | Full | Full | Full |
-| `dot fleet status` | **Full (native)** — node, version, OS, architecture, and drift | Full | Full | Full |
-| `dot fleet drift` / `events` / `apply` / `namespace` | Bash-bridged | Full | Full | Full |
-| `dot cli list --available` / `show` / `install` | Bash-bridged; Unix path is verified, checksum-pinned, and preview-first | Full | Full | Full |
-| `dot agent` (other than `context`) / AI commands | Bash-bridged | Full | Full | Full |
-| `dot config check` | WSL-bridged (shellcheck/shfmt are Unix-native) | Full | Full | Full |
-| `dot doctor perf show` / `doctor status` / `tool list --nix` | Bash-bridged | Full | Full | Full |
-| `dot theme` / `theme wallpaper set` | N/A on native Windows | Limited | Full | Full (desktop-dependent) |
-| `dot security firewall` | Bash-bridged; no native Defender mutation | N/A | Full (pf) | Full (ufw/firewalld) |
 | `lock-configs` / `unlock-configs` aliases (not a `dot` command) | N/A (Windows ACL model differs; tracked) | N/A | Full (`chflags uchg`) | Full (`sudo chattr +i`) |
 | Shell startup integration | Full (`Microsoft.PowerShell_profile.ps1` ships) | Full (zsh, bash, fish) | Full (zsh, bash, fish, nu) | Full (zsh, bash, fish, nu) |
 
@@ -53,6 +82,8 @@ This document tracks what is supported on Windows-native PowerShell 7.5+ compare
 | `dot agent context check` exits 0 | windows-latest (native), ubuntu-latest, macos-latest, macos-15 |
 | Native module import, agent-body sync, harness inventory, doctor baseline, and chezmoi diff | windows-latest |
 | Native dispatcher version, help, and agent context check | windows-latest |
+| Every command `bin/dot.ps1` answers itself, with no bash on `PATH` (`tools/ci/windows-native-commands.ps1`) | windows-latest |
+| Every read command's `--help` and `--json` fields, and unknown words and options, answer as on Linux (`tools/ci/diff-cli-transcripts.py`) | windows-latest (PowerShell 7.6 and Git Bash), PowerShell 7.5.0, macos-latest, `alpine:3.22`, `ubuntu:22.04` |
 | PowerShell ≥ 7.5 | windows-latest (smoke test at `tools/ci/windows-smoke-test.ps1`) |
 | PSScriptAnalyzer Error-level findings | windows-latest |
 | `chezmoi --version` exits 0 | windows-latest (via scoop), all Unix matrices |

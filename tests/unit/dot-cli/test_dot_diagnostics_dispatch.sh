@@ -18,7 +18,7 @@ source "$SCRIPT_DIR/../../framework/coverage_helpers.sh"
 DIAG="$REPO_ROOT/scripts/dot/commands/diagnostics.sh"
 # The doctor commands moved to the doctor plugin's doctor.sh (P2.1).
 DOCTOR="$REPO_ROOT/plugins/doctor/libexec/doctor.sh"
-DOCTOR_SUBS="doctor heal health health-check scorecard score perf conflicts snapshot rollback drift benchmark restore load-bench load-bench-pty metrics"
+DOCTOR_SUBS="doctor heal health health-check scorecard score perf conflicts snapshot rollback drift benchmark restore load-bench load-bench-pty metrics backup"
 REAL_BASH="$(command -v bash)"
 
 trap cov_teardown_sandbox EXIT
@@ -182,5 +182,38 @@ diag metrics 5
 assert_equals 0 "$RC" "rc"
 out_has "Recent Metrics" "header"
 out_has "shell_startup_mean" "metric row"
+
+# in_source DIR FUNCTION ARGS...: a function of doctor.sh whose source is DIR.
+in_source() {
+  : >"$DISPATCH_LOG"
+  "$REAL_BASH" -c 'dir="$2"; source "$1"; resolve_source_dir() { printf "%s\n" "$dir"; }; "${@:3}"' _ \
+    "$DOCTOR" "$@" >"$OUTF" 2>&1 </dev/null
+  RC=$?
+}
+
+test_start "drift_asks_chezmoi_when_the_source_has_no_dashboard"
+mkdir -p "$DOTFILES_COV_TMPDIR/bare"
+in_source "$DOTFILES_COV_TMPDIR/bare" cmd_drift --json
+assert_equals 0 "$RC" "rc"
+handed_to "chezmoi status --json"
+
+test_start "metrics_without_a_source_fails"
+in_source "" cmd_metrics
+assert_equals 1 "$RC" "rc"
+out_has "Dotfiles source not found." "and says why"
+
+test_start "the_banner_names_the_right_area"
+# An SDK that prints the banner here too: the real one wants a terminal.
+SDK="$DOTFILES_COV_TMPDIR/sdk"
+mkdir -p "$SDK"
+ln -s "$REPO_ROOT/lib/dot/"* "$SDK/"
+rm "${SDK:?}/sdk.sh"
+printf 'source "%s"\ndot_ui_command_banner() { echo "banner: $1"; }\n' "$REPO_ROOT/lib/dot/sdk.sh" >"$SDK/sdk.sh"
+export DOT_SDK="$SDK"
+diag backup
+handed_to "scripts/security/backup.sh"
+out_has "banner: Security" "a backup is a matter of security"
+diag snapshot
+out_has "banner: Diagnostics" "a snapshot is not"
 
 echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"

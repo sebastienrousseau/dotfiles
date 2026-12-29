@@ -49,7 +49,7 @@ hook '{"session_id":"s1","hook_event_name":"UserPromptSubmit","cwd":"/work/proj"
 assert_equals "0||" "$RC|$OUT|$ERR" "exit 0, and nothing on stdout or stderr"
 assert_equals "running" "$(state_of claude s1)" "UserPromptSubmit is running"
 assert_file_contains "$S/dot/cli/agents/claude/s1.json" '"cwd":"/work/proj"' "the working directory is kept"
-assert_file_not_contains "$S/dot/cli/agents/claude/s1.json" "SECRET-PROMPT" "the prompt is not"
+assert_not_contains "SECRET-PROMPT" "$(cat "$S/dot/cli/agents/claude/s1.json")" "the prompt is not"
 assert_equals "600" "$(stat -c '%a' "$S/dot/cli/agents/claude/s1.json" 2>/dev/null || stat -f '%Lp' "$S/dot/cli/agents/claude/s1.json")" \
   "the state file is private"
 
@@ -60,9 +60,9 @@ test_start "the_tmux_pane_is_recorded"
 HOOK_PANE=%7 hook '{"session_id":"p1","hook_event_name":"Stop"}'
 assert_file_contains "$S/dot/cli/agents/claude/p1.json" '"pane":"%7"}' "the pane closes the record"
 HOOK_PANE='%7",' hook '{"session_id":"p2","hook_event_name":"Stop"}'
-assert_file_not_contains "$S/dot/cli/agents/claude/p2.json" '"pane"' "a pane that is not %N is left out"
+assert_not_contains '"pane"' "$(cat "$S/dot/cli/agents/claude/p2.json")" "a pane that is not %N is left out"
 hook '{"session_id":"p3","hook_event_name":"Stop"}'
-assert_file_not_contains "$S/dot/cli/agents/claude/p3.json" '"pane"' "outside tmux there is none"
+assert_not_contains '"pane"' "$(cat "$S/dot/cli/agents/claude/p3.json")" "outside tmux there is none"
 rm -f "$S"/dot/cli/agents/claude/p[123].json
 
 test_start "events_map_to_the_normalised_states"

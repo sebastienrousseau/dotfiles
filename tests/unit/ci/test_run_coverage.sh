@@ -10,8 +10,9 @@
 # subshell and a function no test calls; one test in unit/ and one with the
 # same file name in regression/ each call a different function.
 #
-# Under a coverage sweep (COV_TRACE_DIR is set) the fixture runs are
-# skipped: a nested runner would add its own tracing to the sweep's.
+# Under a coverage sweep the runner is itself traced: it gives its tests a
+# trace file of their own, so the two do not mix. What the sweep exports for
+# its workers is unset here, or the inner run would take it as settings.
 set -uo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -20,9 +21,11 @@ source "$SCRIPT_DIR/../../framework/assertions.sh"
 
 RUNNER="$REPO_ROOT/tools/ci/run-coverage.sh"
 
-if [[ -n "${COV_TRACE_DIR:-}" ]] || ! command -v git >/dev/null 2>&1; then
+unset COV_TRACE_DIR COV_STATUS_DIR COV_PS4 COV_BASH_ENV COV_TESTS_DIR COV_TEST_TIMEOUT COV_TIMEOUT_CMD COV_SKIP_TESTS
+
+if ! command -v git >/dev/null 2>&1; then
   test_start "run_coverage_fixture_skipped"
-  assert_true "true" "skipped: running inside a coverage sweep or without git"
+  assert_true "true" "skipped: no git"
   echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"
   exit 0
 fi
@@ -53,7 +56,7 @@ printf '#!/usr/bin/env bash\nsource "$(dirname "$0")/../../scripts/lib.sh"\nsubs
 printf '#!/usr/bin/env bash\nsource "$(dirname "$0")/../../scripts/lib.sh"\nsubshell_line >/dev/null\necho "RESULTS:1:1:0"\n' \
   >"$FX/repo/tests/regression/test_lib.sh"
 chmod +x "$FX"/repo/tests/*/*.sh "$FX/repo/scripts/lib.sh"
-(cd "$FX/repo" && git init -q . && git add -A && git -c user.email=t@example.com -c user.name=t commit -qm fixture)
+(cd "$FX/repo" && git init -q . && git add -A && git -c user.email=t@example.com -c user.name=t -c commit.gpgsign=false commit -qm fixture)
 
 # run_cov <out-dir> <min-pct>: run the runner on the fixture.
 run_cov() {
@@ -147,5 +150,82 @@ printf '#!/usr/bin/env bash\nsource "%s/repo/scripts/lib.sh"\nsubst_line >/dev/n
 run_tree cut
 assert_equals "4:yes" "$COV_RC:$(grep -q 'trace records for measured files were truncated' "$FX/cut.log" && echo yes)" \
   "the runner exits with the aggregator's status"
+
+test_start "run_coverage_prints_its_record_format"
+rc=0
+out="$(bash "$RUNNER" --print-ps4 2>&1)" || rc=$?
+assert_equals "0" "$rc" "--print-ps4 exits 0"
+printf 'echo traced\n' >"$FX/traced.sh"
+assert_equals "+@COV@:1:traced.sh:@ echo traced" \
+  "$(env -u BASH_ENV -u BASH_XTRACEFD COV_ROOT="$FX" PS4="$out" bash -x "$FX/traced.sh" 2>&1 >/dev/null)" \
+  "as PS4 it records the line and the path from COV_ROOT"
+
+# What stops a test that hangs: timeout, gtimeout (Homebrew) or perl. The
+# stubs record the call and run the test; one test tree serves them all.
+mkdir -p "$FX/one/unit" "$FX/one/regression" "$FX/stubs"
+sed "s|\$(dirname \"\$0\")/../..|$FX/repo|" "$FX/repo/tests/unit/test_lib.sh" >"$FX/one/unit/test_lib.sh"
+BARE="$(path_without "$FX/bare" timeout gtimeout)"
+
+test_start "run_coverage_uses_the_timeout_there_is"
+for tool in timeout gtimeout; do
+  mkdir -p "$FX/stubs/$tool"
+  printf '#!/bin/sh\necho "$0 $1 $2" >>"%s"\nshift 2\nexec "$@"\n' "$FX/$tool.calls" >"$FX/stubs/$tool/$tool"
+  chmod +x "$FX/stubs/$tool/$tool"
+  run_tree one PATH="$FX/stubs/$tool:$BARE" COV_TEST_TIMEOUT=77
+  assert_equals "0|$FX/stubs/$tool/$tool --kill-after=5 77" "$COV_RC|$(cat "$FX/$tool.calls" 2>/dev/null)" "$tool runs the test"
+done
+run_tree one PATH="$BARE" COV_TEST_TIMEOUT=77
+assert_equals "0" "$COV_RC" "perl does where there is neither"
+assert_equals "0" "$(cut -f1 "$FX/one-cov/status/unit__test_lib.sh.status")" "and passes on the test's status"
+assert_true 'grep -q "3/5 lines = 60.00%" "$FX/one.log"' "its lines are counted"
+
+# What a sweep starts for each test. Run by hand it needs the settings the
+# sweep exports.
+test_start "run_coverage_traces_one_test"
+mkdir -p "$FX/w/trace" "$FX/w/status" "$FX/w/tests/unit"
+printf 'printf "%%s|" "$PS4" "$BASH_ENV" "${COV_TRACE_FILE##*/}" >"%s"\necho to-stderr >&2\nexit 7\n' "$FX/w/seen" \
+  >"$FX/w/tests/unit/test_x.sh"
+: >"$FX/w/env.sh"
+rc=0
+out="$(COV_TRACE_DIR="$FX/w/trace" COV_STATUS_DIR="$FX/w/status" COV_BASH_ENV="$FX/w/env.sh" COV_TESTS_DIR="$FX/w/tests" \
+  COV_TEST_TIMEOUT=5 COV_TIMEOUT_CMD='' TESTS_DIR="$FX/w/tests" COVERAGE_DIR="$FX/w/cov" bash "$RUNNER" --run-one "$FX/w/tests/unit/test_x.sh" 2>&1)" || rc=$?
+assert_equals "0|" "$rc|$out" "the worker succeeds and is silent: the test's status is data"
+assert_equals "7|unit/test_x.sh" "$(cut -f1,3 "$FX/w/status/unit__test_x.sh.status" 2>/dev/null | tr '\t' '|')" "the status names the test"
+assert_equals "to-stderr" "$(cat "$FX/w/trace/unit__test_x.sh.trace" 2>/dev/null)" "stderr goes to the trace"
+assert_equals "$(bash "$RUNNER" --print-ps4)|$FX/w/env.sh|unit__test_x.sh.trace|" "$(cat "$FX/w/seen" 2>/dev/null)" "and the test is traced"
+
+test_start "run_coverage_names_a_test_that_hangs"
+mkdir -p "$FX/hang/unit" "$FX/hang/regression"
+printf '#!/usr/bin/env bash\nexec sleep 20\n' >"$FX/hang/unit/test_hang.sh"
+printf '#!/bin/sh\nsleep 1\nexit 124\n' >"$FX/stubs/timeout/timeout"
+run_tree hang PATH="$FX/stubs/timeout:$BARE" COV_TEST_TIMEOUT=1
+assert_equals "3:yes" "$COV_RC:$(grep -q '::error::killed by coverage timeout: unit/test_hang.sh (' "$FX/hang.log" && echo yes)" \
+  "a killed test makes the run invalid"
+
+test_start "run_coverage_names_a_test_it_was_told_to_skip"
+run_tree one COV_SKIP_TESTS=unit/test_lib.sh
+assert_equals "1:yes" "$COV_RC:$(grep -q 'no unit or regression test files discovered' "$FX/one.log" && echo yes)" \
+  "with every test skipped nothing is left"
+
+# A bash whose records are missing or cut (as bash 3.2 cuts a long PS4)
+# stops the run before any test: its number would be wrong.
+REAL_BASH="$(command -v bash)"
+mkdir -p "$FX/stubs/bash"
+# bad_bash BODY: a tree run where the bash on PATH is BODY; -c still works.
+bad_bash() {
+  printf '#!/bin/sh\n[ "$1" != -c ] || exec "%s" "$@"\n%s\n' "$REAL_BASH" "$1" >"$FX/stubs/bash/bash"
+  chmod +x "$FX/stubs/bash/bash"
+  COV_RC=0
+  env REPO_ROOT="$FX/repo" TESTS_DIR="$FX/one" COVERAGE_DIR="$FX/bad-cov" COV_INCLUDE_DIRS="$FX/repo/scripts" \
+    PATH="$FX/stubs/bash:$PATH" "$REAL_BASH" "$RUNNER" >"$FX/bad.log" 2>&1 || COV_RC=$?
+}
+test_start "run_coverage_refuses_a_bash_it_cannot_measure"
+bad_bash 'exit 0'
+assert_equals "2:yes" "$COV_RC:$(grep -q 'xtrace probe captured no usable records via bash' "$FX/bad.log" && echo yes)" \
+  "no records at all"
+bad_bash 'echo "+@COV@:3:x.sh:@ echo" >&2; echo "+@COV@:4:a/very/long/pa" >&2'
+assert_equals "2:yes" "$COV_RC:$(grep -q 'truncates the PS4 expansion' "$FX/bad.log" && echo yes)" "records that are cut"
+assert_true 'grep -q "Use a shorter checkout path" "$FX/bad.log"' "and what to do about it"
+assert_true '[[ ! -e "$FX/bad-cov/lcov.info" ]]' "no report is written"
 
 echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"

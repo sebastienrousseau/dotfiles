@@ -27,38 +27,51 @@ if [[ ! -d "$WORKFLOWS_DIR" ]]; then
   exit 1
 fi
 
+# reject <workflow> <line-no> <line> <reason>
+reject() {
+  echo "::error file=$1,line=$2::$4"
+  echo "    $3"
+  fail_count=$((fail_count + 1))
+}
+
+# pinned <target>: does it end in @<full commit SHA>?
+pinned() {
+  [[ "$1" == *@* && "${1##*@}" =~ ^[0-9a-f]{40}$ ]]
+}
+
+# reference <line>: what a `uses:` line refers to, without comment or spaces.
+reference() {
+  local target="${1#*uses:}"
+  printf '%s' "${target%%#*}" | sed -E 's/^[[:space:]]+//; s/[[:space:]]+$//'
+}
+
+# check_reference <workflow> <line-no> <line>
+check_reference() {
+  local target
+  target="$(reference "$3")"
+  case "$target" in
+    ./.github/workflows/*.yml | ./.github/workflows/*.yaml) ;;
+    # The upstream SLSA bootstrap requires a semver tag and rejects a
+    # commit-SHA caller. Keep this exception exact and pair it with the
+    # release-signing contract test that records the reviewed version.
+    slsa-framework/slsa-github-generator/.github/workflows/generator_generic_slsa3.yml@v2.1.0) ;;
+    "$REPOSITORY"/.github/workflows/*)
+      reject "$@" "same-repository reusable workflow must use ./.github/workflows/<file> so the caller executes the workflow from the commit under test."
+      return 0
+      ;;
+    */.github/workflows/*)
+      if ! pinned "$target"; then
+        reject "$@" "external reusable workflow must be pinned to a full 40-hex commit SHA."
+        return 0
+      fi
+      ;;
+  esac
+  checked_count=$((checked_count + 1))
+}
+
 while IFS= read -r workflow; do
   while IFS=: read -r line_no line; do
-    target="${line#*uses:}"
-    target="${target%%#*}"
-    target="$(printf '%s' "$target" | sed -E 's/^[[:space:]]+//; s/[[:space:]]+$//')"
-
-    case "$target" in
-      ./.github/workflows/*.yml | ./.github/workflows/*.yaml)
-        checked_count=$((checked_count + 1))
-        ;;
-      slsa-framework/slsa-github-generator/.github/workflows/generator_generic_slsa3.yml@v2.1.0)
-        # The upstream SLSA bootstrap requires a semver tag and rejects a
-        # commit-SHA caller. Keep this exception exact and pair it with the
-        # release-signing contract test that records the reviewed version.
-        checked_count=$((checked_count + 1))
-        ;;
-      "$REPOSITORY"/.github/workflows/*)
-        echo "::error file=$workflow,line=$line_no::same-repository reusable workflow must use ./.github/workflows/<file> so the caller executes the workflow from the commit under test."
-        echo "    $line"
-        fail_count=$((fail_count + 1))
-        ;;
-      */.github/workflows/*)
-        ref="${target##*@}"
-        if [[ "$target" == *@* ]] && [[ "$ref" =~ ^[0-9a-f]{40}$ ]]; then
-          checked_count=$((checked_count + 1))
-        else
-          echo "::error file=$workflow,line=$line_no::external reusable workflow must be pinned to a full 40-hex commit SHA."
-          echo "    $line"
-          fail_count=$((fail_count + 1))
-        fi
-        ;;
-    esac
+    check_reference "$workflow" "$line_no" "$line"
   done < <(grep -nE '^[[:space:]]*uses:[[:space:]]*[^#]+/\.github/workflows/' "$workflow" || true)
 done < <(find "$WORKFLOWS_DIR" -maxdepth 1 -type f \( -name '*.yml' -o -name '*.yaml' \) -print)
 

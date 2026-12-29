@@ -114,8 +114,8 @@ dispatch "$THEME" wallpaper set sync --dry-run >/dev/null
 assert_file_contains "$OUT" "dispatched scripts/theme/wallpaper-sync.sh --dry-run" "explicit sync forwards flags"
 
 test_start "theme_wallpaper_set_rotate_routes_to_the_rotator"
-dispatch "$THEME" wallpaper set rotate --next >/dev/null
-assert_file_contains "$OUT" "dispatched scripts/theme/wallpaper-rotate.sh --next" "rotate routes to wallpaper-rotate.sh"
+dispatch "$THEME" wallpaper set rotate --once >/dev/null
+assert_file_contains "$OUT" "dispatched scripts/theme/wallpaper-rotate.sh --once" "rotate routes to wallpaper-rotate.sh"
 
 test_start "theme_wallpaper_set_unknown_argument_falls_back_to_sync"
 dispatch "$THEME" wallpaper set somefile.heic >/dev/null
@@ -146,8 +146,8 @@ done
 assert_file_contains "$ERR" "is not a command; run 'dot help system'" "the error says so, in the one unknown-command format"
 
 test_start "appearance_tune_selects_the_platform_script"
-FAKE_UNAME=Darwin dispatch "$APPEARANCE" tune --dry-run >/dev/null
-assert_file_contains "$OUT" "dispatched scripts/tuning/macos.sh --dry-run" "macOS tunes with the macOS script"
+FAKE_UNAME=Darwin dispatch "$APPEARANCE" tune >/dev/null
+assert_file_contains "$OUT" "dispatched scripts/tuning/macos.sh" "macOS tunes with the macOS script"
 FAKE_UNAME=Linux dispatch "$APPEARANCE" tune >/dev/null
 assert_file_contains "$OUT" "dispatched scripts/tuning/linux.sh" "Linux tunes with the Linux script"
 
@@ -190,6 +190,8 @@ while IFS='|' read -r words target; do
 done <<'ROUTES'
 policy show|security/enforce-policies.sh
 disk show|security/encryption-check.sh
+status|security/settings-show.sh all
+firewall show|security/settings-show.sh firewall
 score show|diagnostics/security-score.sh
 firewall apply|security/firewall.sh
 telemetry apply|security/telemetry-kill.sh
@@ -199,7 +201,7 @@ usb apply|security/usb-safety.sh
 ROUTES
 
 test_start "security_entry_refuses_an_undeclared_spelling"
-for words in "" "status" "firewall show" "firewall" "bogus words"; do
+for words in "" "score apply" "firewall" "bogus words"; do
   # shellcheck disable=SC2086 # words
   rc="$(dispatch "$SECURITY_ENTRY" $words)"
   assert_equals "127" "$rc" "dot security $words is not built in the entry"
@@ -215,7 +217,7 @@ test_start "security_reports_a_missing_target_script"
 # resolver at a tree that has neither.
 EMPTY_TREE="$WORK/empty-tree/lib/dot"
 mkdir -p "$EMPTY_TREE"
-for lib in ui.sh utils.sh sdk.sh platform.sh ai-roster.sh data preflight.sh probe.sh log.sh verified-download.sh; do
+for lib in ui.sh ui-steps.sh ui-table.sh utils.sh sdk.sh platform.sh ai-roster.sh data preflight.sh probe.sh log.sh verified-download.sh; do
   ln -sf "$REPO_ROOT/lib/dot/$lib" "$EMPTY_TREE/$lib"
 done
 mkdir -p "$WORK/empty-tree/plugins/doctor/libexec"

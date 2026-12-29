@@ -6,7 +6,7 @@
 schema = "cli/manifest.v1"
 name = "fleet"
 domain = "fleet"
-version = "0.2.576"
+version = "0.2.577"
 summary = "many hosts"
 default = "status"
 
@@ -38,10 +38,20 @@ name = "policy"
 summary = "fleet policy"
 default = "show"
 
+[[objects]]
+name = "posture"
+summary = "this machine's checks as a signed report"
+default = "show"
+
 [[commands]]
 verb = "status"
 effect = "read"
 summary = "Posture across hosts"
+
+[[commands.flags]]
+long = "json"
+short = "j"
+summary = "Print the status as JSON"
 
 [[commands]]
 verb = "apply"
@@ -52,10 +62,64 @@ summary = "Apply the fleet configuration"
 long = "agents"
 summary = "Also install agents, AI policy and hooks on each host"
 
+[[commands.flags]]
+long = "host"
+value = "name"
+summary = "Only this host (can be repeated)"
+
+[[commands.flags]]
+long = "cmd"
+value = "command"
+summary = "Run this command instead of an update"
+
+[[commands.flags]]
+long = "jobs"
+short = "j"
+value = "n"
+summary = "How many hosts at once"
+
+[[commands.flags]]
+long = "dry-run"
+short = "n"
+summary = "Print the plan and connect to no host"
+
+[[commands.flags]]
+long = "verify-hosts"
+summary = "Refuse a host whose key is not known"
+
 [[commands]]
 verb = "push"
 effect = "write"
 summary = "Send configuration to a host"
+
+[[commands.flags]]
+long = "agents"
+summary = "Also install agents, AI policy and hooks on each host"
+
+[[commands.flags]]
+long = "host"
+value = "name"
+summary = "Only this host (can be repeated)"
+
+[[commands.flags]]
+long = "cmd"
+value = "command"
+summary = "Run this command instead of an update"
+
+[[commands.flags]]
+long = "jobs"
+short = "j"
+value = "n"
+summary = "How many hosts at once"
+
+[[commands.flags]]
+long = "dry-run"
+short = "n"
+summary = "Print the plan and connect to no host"
+
+[[commands.flags]]
+long = "verify-hosts"
+summary = "Refuse a host whose key is not known"
 
 [[commands]]
 object = "drift"
@@ -90,6 +154,58 @@ object = "policy"
 verb = "set"
 effect = "write"
 summary = "Enforce a fleet policy"
+
+[[commands]]
+object = "posture"
+verb = "show"
+effect = "read"
+output = "fleet/posture.v1"
+summary = "This machine's own checks, control by control"
+
+[[commands.flags]]
+long = "json"
+short = "j"
+summary = "Print the report as JSON"
+
+[[commands]]
+object = "posture"
+verb = "export"
+effect = "read"
+output = "fleet/signed-posture.v1"
+summary = "Sign the report with git's SSH signing key"
+
+[[commands.flags]]
+long = "output"
+short = "o"
+value = "file"
+summary = "Write it to a file (default stdout)"
+
+[[commands.flags]]
+long = "json"
+short = "j"
+summary = "Accepted; the export is always JSON"
+
+[[commands]]
+object = "posture"
+verb = "verify"
+effect = "read"
+output = "fleet/posture-check.v1"
+summary = "Check another machine's signed report"
+
+[[commands.flags]]
+long = "signers"
+value = "file"
+summary = "Allowed signers file (default git's own)"
+
+[[commands.flags]]
+long = "max-age"
+value = "seconds"
+summary = "Reject an older report (default 604800, 7 days)"
+
+[[commands.flags]]
+long = "json"
+short = "j"
+summary = "Print the verdict as JSON"
 
 [[aliases]]
 name = "teleport"

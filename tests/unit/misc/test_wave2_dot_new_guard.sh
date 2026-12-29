@@ -35,7 +35,7 @@ for d in "${_path_dirs[@]}"; do
 done
 
 test_start "python_check_before_filesystem_ops"
-(cd "$NEW_TMP/work" && PATH="$NEW_TMP/nopy" CHEZMOI_SOURCE_DIR="$REPO_ROOT" bash "$DOT_CLI" tool new python demo >"$NEW_TMP/out" 2>&1) && rc=0 || rc=$?
+(cd "$NEW_TMP/work" && HOME="$NEW_TMP" PATH="$NEW_TMP/nopy" CHEZMOI_SOURCE_DIR="$REPO_ROOT" bash "$DOT_CLI" tool new python demo >"$NEW_TMP/out" 2>&1) && rc=0 || rc=$?
 assert_equals "1|no" "$([[ $rc -ne 0 ]] && echo 1 || echo 0)|$([[ -e "$NEW_TMP/work/demo" ]] && echo yes || echo no)" "without python, dot tool new fails before creating anything"
 
 test_start "python_error_to_stderr"

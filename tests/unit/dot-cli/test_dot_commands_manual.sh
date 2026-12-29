@@ -15,15 +15,6 @@ cov_setup_sandbox
 test_start "script_exists"
 assert_file_exists "$SCRIPT_FILE" "manual.sh must exist"
 
-test_start "script_valid_syntax"
-if bash -n "$SCRIPT_FILE" 2>/dev/null; then
-  ((TESTS_PASSED++))
-  printf '%b\n' "  ${GREEN}✓${NC} $CURRENT_TEST"
-else
-  ((TESTS_FAILED++))
-  printf '%b\n' "  ${RED}✗${NC} $CURRENT_TEST"
-fi
-
 # Each format resolves to its own file: seed an offline copy, then
 # `download --offline` must copy exactly that file into the cwd.
 MAN_TMP="$DOTFILES_COV_TMPDIR/manual"
@@ -88,8 +79,5 @@ assert_equals "fixture dotfiles.epub" "$(cat "$MAN_TMP/cwd/dotfiles.epub" 2>/dev
 test_start "help_shows_usage_without_license_header"
 assert_equals "dot help --manual — open or download the dotfiles manual in multiple formats.|0" \
   "$(bash "$SCRIPT_FILE" --help | head -1)|$(bash "$SCRIPT_FILE" --help | grep -c SPDX)" "help starts at the usage block"
-
-# Slice 2: drive real line coverage of the script under test
-cov_exercise_script "$SCRIPT_FILE"
 
 echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"

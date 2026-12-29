@@ -2,8 +2,8 @@
 # SPDX-License-Identifier: Apache-2.0 OR MIT
 # Copyright (c) 2015-2026 Sebastien Rousseau
 # shellcheck disable=SC1090,SC1091,SC2016
-# tools/ci/hook-bench.sh: the agent hook's p95 gate. It runs in a copy of
-# the tree whose bin/dot is a stub that writes the session's state file and
+# tools/ci/hook-bench.sh: the agent hook's p95 gate. It runs, through a link
+# and by its path from there, in a tree whose bin/dot is a stub that writes the session's state file and
 # takes STUB_MS to do it, so a pass, a fail and the guard against timing a
 # hook that wrote nothing are each chosen by the fixture.
 set -uo pipefail
@@ -16,14 +16,17 @@ WORK="$(mktemp -d "${TMPDIR:-/tmp}/hook-bench-test.XXXXXX")"
 trap 'rm -rf "$WORK"' EXIT
 T="$WORK/tree"
 mkdir -p "$T/tools/ci" "$T/bin"
-cp "$REPO_ROOT/tools/ci/hook-bench.sh" "$T/tools/ci/"
+ln -s "$REPO_ROOT/tools/ci/hook-bench.sh" "$T/tools/ci/"
 # The stub: like the hook, it records the session named on stdin.
 cat >"$T/bin/dot" <<'EOF'
 session="$(sed -n 's/.*"session_id":"\([^"]*\)".*/\1/p')"
 [[ "${STUB_WRITES:-1}" == 1 ]] || exit 0
 mkdir -p "$XDG_STATE_HOME/dot/cli/agents/claude"
 echo '{}' >"$XDG_STATE_HOME/dot/cli/agents/claude/$session.json"
-[[ "${STUB_MS:-0}" == 0 ]] || sleep "0.$(printf '%03d' "$STUB_MS")"
+# STUB_BUSY N: slow for the first N events only, as on a busy runner.
+echo >>"$XDG_STATE_HOME/calls"
+[[ "$(wc -l <"$XDG_STATE_HOME/calls")" -gt "${STUB_BUSY:-1000000}" ]] ||
+  [[ "${STUB_MS:-0}" == 0 ]] || sleep "0.$(printf '%03d' "$STUB_MS")"
 EOF
 
 # The bench needs bash 5. The suite may run under macOS /bin/bash 3.2, so
@@ -48,7 +51,7 @@ bench() {
   done
   shift
   RC=0
-  OUT="$(env ${vars[@]+"${vars[@]}"} "$BASH5" "$T/tools/ci/hook-bench.sh" "$@" 2>&1)" || RC=$?
+  OUT="$(cd "$T" && env ${vars[@]+"${vars[@]}"} "$BASH5" tools/ci/hook-bench.sh "$@" 2>&1)" || RC=$?
 }
 
 test_start "a_fast_hook_passes"
@@ -72,6 +75,15 @@ assert_equals "1" "$RC" "over budget exits 1"
 assert_contains "::error::agent hook p95" "$OUT" "with a CI error naming the p95"
 assert_contains "> budget 20ms" "$OUT" "and the budget"
 
+assert_equals "3" "$(grep -c 'agent hook: 3 events' <<<"$OUT")" "after three slow rounds"
+
+test_start "one_slow_round_on_a_busy_runner_is_not_a_slow_hook"
+bench STUB_MS=900 STUB_BUSY=4 -- --runs 3 --budget-ms 800
+assert_equals "0" "$RC" "a later round is within budget"
+rounds="$(grep -c 'agent hook: 3 events' <<<"$OUT")"
+# The third when the machine that runs this test is busy in the second too.
+assert_true "[[ '$rounds' == [23] ]]" "and the slow one is reported ($rounds rounds)"
+
 test_start "a_hook_that_writes_nothing_is_not_timed_as_a_pass"
 bench STUB_WRITES=0 -- --runs 2 --budget-ms 10000
 assert_equals "1" "$RC" "no state file fails the gate"
@@ -81,8 +93,14 @@ test_start "bad_usage_and_old_bash_exit_2"
 bench -- --bogus
 assert_equals "2" "$RC" "an unknown argument"
 RC=0
-OUT="$("$BASH5" -c 'unset EPOCHREALTIME; . "$0" --runs 1' "$T/tools/ci/hook-bench.sh" 2>&1)" || RC=$?
+OUT="$(cd "$T" && "$BASH5" -c 'unset EPOCHREALTIME; . "$0" --runs 1' tools/ci/hook-bench.sh 2>&1)" || RC=$?
 assert_equals "2" "$RC" "a bash without EPOCHREALTIME"
 assert_contains "needs bash 5" "$OUT" "is named"
+
+test_start "help_says_what_it_measures"
+bench -- --help
+assert_equals "0" "$RC" "--help exits 0"
+assert_contains "p95 gate for the agent hook" "$OUT" "with the purpose"
+assert_contains "--budget-ms" "$OUT" "and the options"
 
 print_summary

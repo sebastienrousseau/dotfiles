@@ -144,11 +144,55 @@ apihealthealth() {
 }
 
 #######################################
+# Check the value given to an option.
+# Arguments:
+#   $1 - Long option name
+#   $2 - Value
+# Returns:
+#   0 if the option can take it, 1 if not
+#######################################
+_apihealth_check_value() {
+  if [[ -z "$2" || "$2" =~ ^- ]]; then
+    printf '%b\n' "\e[31m[ERROR]\e[0m $1 requires a non-empty option argument."
+    return 1
+  fi
+  case "$1" in
+    --header)
+      [[ "$2" =~ ^[^:]+:[[:space:]]*[^[:space:]]+.*$ ]] && return 0
+      printf '%b\n' "\e[31m[ERROR]\e[0m Invalid header format: '$2'. Expected 'Key: Value'"
+      return 1
+      ;;
+    --timeout)
+      [[ "$2" =~ ^[0-9]+$ ]] && return 0
+      printf '%b\n' "\e[31m[ERROR]\e[0m Timeout must be a positive integer."
+      return 1
+      ;;
+  esac
+}
+
+#######################################
+# Set the variable behind one option that takes a value.
+# Arguments:
+#   $1 - Option, short or long
+#   $2 - Value
+# Returns:
+#   0 if the value was accepted, 1 if not
+#######################################
+_apihealth_set_option() {
+  case "$1" in
+    -m | --method) _apihealth_check_value --method "$2" && METHOD="$2" ;;
+    -e | --expect) _apihealth_check_value --expect "$2" && EXPECT_STATUS="$2" ;;
+    -H | --header) _apihealth_check_value --header "$2" && DOTFILES_HEADERS+=("$2") ;;
+    -t | --timeout) _apihealth_check_value --timeout "$2" && TIMEOUT="$2" ;;
+  esac
+}
+
+#######################################
 # Parse command-line arguments.
 # Arguments:
 #   Command line arguments
 # Returns:
-#   0 if parsing successful, 1 if failed
+#   0 if parsing successful, 1 if failed, 2 if help or version was shown
 #######################################
 parse_arguments() {
   # Initialize variables
@@ -162,55 +206,15 @@ parse_arguments() {
     case "$1" in
       -h | --help)
         print_help
-        return 2 # Special return code for help/version display
+        return 2
         ;;
       -v | --version)
         print_version
-        return 2 # Special return code for help/version display
+        return 2
         ;;
-      -m | --method)
-        if [[ -n "${2:-}" && ! "$2" =~ ^- ]]; then
-          METHOD="$2"
-          shift 2
-        else
-          printf '%b\n' "\e[31m[ERROR]\e[0m --method requires a non-empty option argument."
-          return 1
-        fi
-        ;;
-      -e | --expect)
-        if [[ -n "${2:-}" && ! "$2" =~ ^- ]]; then
-          EXPECT_STATUS="$2"
-          shift 2
-        else
-          printf '%b\n' "\e[31m[ERROR]\e[0m --expect requires a non-empty option argument."
-          return 1
-        fi
-        ;;
-      -H | --header)
-        if [[ -n "${2:-}" && ! "$2" =~ ^- ]]; then
-          if [[ ! "$2" =~ ^[^:]+:[[:space:]]*[^[:space:]]+.*$ ]]; then
-            printf '%b\n' "\e[31m[ERROR]\e[0m Invalid header format: '$2'. Expected 'Key: Value'"
-            return 1
-          fi
-          DOTFILES_HEADERS+=("$2")
-          shift 2
-        else
-          printf '%b\n' "\e[31m[ERROR]\e[0m --header requires a non-empty option argument."
-          return 1
-        fi
-        ;;
-      -t | --timeout)
-        if [[ -n "${2:-}" && ! "$2" =~ ^- ]]; then
-          if ! [[ "$2" =~ ^[0-9]+$ ]]; then
-            printf '%b\n' "\e[31m[ERROR]\e[0m Timeout must be a positive integer."
-            return 1
-          fi
-          TIMEOUT="$2"
-          shift 2
-        else
-          printf '%b\n' "\e[31m[ERROR]\e[0m --timeout requires a non-empty option argument."
-          return 1
-        fi
+      -m | --method | -e | --expect | -H | --header | -t | --timeout)
+        _apihealth_set_option "$1" "${2:-}" || return 1
+        shift 2
         ;;
       -*)
         printf '%b\n' "\e[31m[ERROR]\e[0m Unknown option: $1"
@@ -246,11 +250,13 @@ apihealth_main() {
     return 1
   fi
 
-  if ! parse_arguments "$@"; then
-    return 1
-  fi
-
   local overall_status=0
+  parse_arguments "$@" || overall_status=$?
+  case "$overall_status" in
+    0) ;;
+    2) return 0 ;; # help or the version was asked for, and shown
+    *) return 1 ;;
+  esac
 
   for url in "${URLS[@]}"; do
     if ! apihealthealth "$url" "$METHOD" "$EXPECT_STATUS" "$TIMEOUT"; then

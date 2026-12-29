@@ -1,0 +1,324 @@
+	absent absent	absent absent	absent absent
+	absent absent	absent file2	absent file2
+	absent absent	absent link2	absent link2
+	absent absent	file2 absent	file2 absent
+	absent absent	file2 file2	file2 file2
+	absent absent	file2 link2	file2 link2
+	absent absent	link2 absent	link2 absent
+	absent absent	link2 file2	link2 file2
+	absent absent	link2 link2	link2 link2
+	absent file1	absent absent	absent absent
+	absent file1	absent file2	absent file2
+	absent file1	absent link2	absent link2
+	absent file1	file2 absent	file2 absent
+	absent file1	file2 file2	file2 file2
+	absent file1	file2 link2	file2 link2
+	absent file1	link2 absent	link2 absent
+	absent file1	link2 file2	link2 file2
+	absent file1	link2 link2	link2 link2
+	absent link1	absent absent	absent absent
+	absent link1	absent file2	absent file2
+	absent link1	absent link2	absent link2
+	absent link1	file2 absent	file2 absent
+	absent link1	file2 file2	file2 file2
+	absent link1	file2 link2	file2 link2
+	absent link1	link2 absent	link2 absent
+	absent link1	link2 file2	link2 file2
+	absent link1	link2 link2	link2 link2
+	file1 absent	absent absent	absent absent
+	file1 absent	absent file2	absent file2
+	file1 absent	absent link2	absent link2
+	file1 absent	file2 absent	file2 absent
+	file1 absent	file2 file2	file2 file2
+	file1 absent	file2 link2	file2 link2
+	file1 absent	link2 absent	link2 absent
+	file1 absent	link2 file2	link2 file2
+	file1 absent	link2 link2	link2 link2
+	file1 file1	absent absent	absent absent
+	file1 file1	absent file2	absent file2
+	file1 file1	absent link2	absent link2
+	file1 file1	file2 absent	file2 absent
+	file1 file1	file2 file2	file2 file2
+	file1 file1	file2 link2	file2 link2
+	file1 file1	link2 absent	link2 absent
+	file1 file1	link2 file2	link2 file2
+	file1 file1	link2 link2	link2 link2
+	file1 link1	absent absent	absent absent
+	file1 link1	absent file2	absent file2
+	file1 link1	absent link2	absent link2
+	file1 link1	file2 absent	file2 absent
+	file1 link1	file2 file2	file2 file2
+	file1 link1	file2 link2	file2 link2
+	file1 link1	link2 absent	link2 absent
+	file1 link1	link2 file2	link2 file2
+	file1 link1	link2 link2	link2 link2
+	link1 absent	absent absent	absent absent
+	link1 absent	absent file2	absent file2
+	link1 absent	absent link2	absent link2
+	link1 absent	file2 absent	file2 absent
+	link1 absent	file2 file2	file2 file2
+	link1 absent	file2 link2	file2 link2
+	link1 absent	link2 absent	link2 absent
+	link1 absent	link2 file2	link2 file2
+	link1 absent	link2 link2	link2 link2
+	link1 file1	absent absent	absent absent
+	link1 file1	absent file2	absent file2
+	link1 file1	absent link2	absent link2
+	link1 file1	file2 absent	file2 absent
+	link1 file1	file2 file2	file2 file2
+	link1 file1	file2 link2	file2 link2
+	link1 file1	link2 absent	link2 absent
+	link1 file1	link2 file2	link2 file2
+	link1 file1	link2 link2	link2 link2
+	link1 link1	absent absent	absent absent
+	link1 link1	absent file2	absent file2
+	link1 link1	absent link2	absent link2
+	link1 link1	file2 absent	file2 absent
+	link1 link1	file2 file2	file2 file2
+	link1 link1	file2 link2	file2 link2
+	link1 link1	link2 absent	link2 absent
+	link1 link1	link2 file2	link2 file2
+	link1 link1	link2 link2	link2 link2
+0	absent absent	absent absent	absent absent
+0	absent absent	absent file2	absent file2
+0	absent absent	absent link2	absent link2
+0	absent absent	file2 absent	absent absent
+0	absent absent	file2 file2	absent file2
+0	absent absent	file2 link2	absent link2
+0	absent absent	link2 absent	absent absent
+0	absent absent	link2 file2	absent file2
+0	absent absent	link2 link2	absent link2
+0	absent file1	absent absent	absent absent
+0	absent file1	absent file2	absent file2
+0	absent file1	absent link2	absent link2
+0	absent file1	file2 absent	absent absent
+0	absent file1	file2 file2	absent file2
+0	absent file1	file2 link2	absent link2
+0	absent file1	link2 absent	absent absent
+0	absent file1	link2 file2	absent file2
+0	absent file1	link2 link2	absent link2
+0	absent link1	absent absent	absent absent
+0	absent link1	absent file2	absent file2
+0	absent link1	absent link2	absent link2
+0	absent link1	file2 absent	absent absent
+0	absent link1	file2 file2	absent file2
+0	absent link1	file2 link2	absent link2
+0	absent link1	link2 absent	absent absent
+0	absent link1	link2 file2	absent file2
+0	absent link1	link2 link2	absent link2
+0	file1 absent	absent absent	file1 absent
+0	file1 absent	absent file2	file1 file2
+0	file1 absent	absent link2	file1 link2
+0	file1 absent	file2 absent	file1 absent
+0	file1 absent	file2 file2	file1 file2
+0	file1 absent	file2 link2	file1 link2
+0	file1 absent	link2 absent	file1 absent
+0	file1 absent	link2 file2	file1 file2
+0	file1 absent	link2 link2	file1 link2
+0	file1 file1	absent absent	file1 absent
+0	file1 file1	absent file2	file1 file2
+0	file1 file1	absent link2	file1 link2
+0	file1 file1	file2 absent	file1 absent
+0	file1 file1	file2 file2	file1 file2
+0	file1 file1	file2 link2	file1 link2
+0	file1 file1	link2 absent	file1 absent
+0	file1 file1	link2 file2	file1 file2
+0	file1 file1	link2 link2	file1 link2
+0	file1 link1	absent absent	file1 absent
+0	file1 link1	absent file2	file1 file2
+0	file1 link1	absent link2	file1 link2
+0	file1 link1	file2 absent	file1 absent
+0	file1 link1	file2 file2	file1 file2
+0	file1 link1	file2 link2	file1 link2
+0	file1 link1	link2 absent	file1 absent
+0	file1 link1	link2 file2	file1 file2
+0	file1 link1	link2 link2	file1 link2
+0	link1 absent	absent absent	link1 absent
+0	link1 absent	absent file2	link1 file2
+0	link1 absent	absent link2	link1 link2
+0	link1 absent	file2 absent	link1 absent
+0	link1 absent	file2 file2	link1 file2
+0	link1 absent	file2 link2	link1 link2
+0	link1 absent	link2 absent	link1 absent
+0	link1 absent	link2 file2	link1 file2
+0	link1 absent	link2 link2	link1 link2
+0	link1 file1	absent absent	link1 absent
+0	link1 file1	absent file2	link1 file2
+0	link1 file1	absent link2	link1 link2
+0	link1 file1	file2 absent	link1 absent
+0	link1 file1	file2 file2	link1 file2
+0	link1 file1	file2 link2	link1 link2
+0	link1 file1	link2 absent	link1 absent
+0	link1 file1	link2 file2	link1 file2
+0	link1 file1	link2 link2	link1 link2
+0	link1 link1	absent absent	link1 absent
+0	link1 link1	absent file2	link1 file2
+0	link1 link1	absent link2	link1 link2
+0	link1 link1	file2 absent	link1 absent
+0	link1 link1	file2 file2	link1 file2
+0	link1 link1	file2 link2	link1 link2
+0	link1 link1	link2 absent	link1 absent
+0	link1 link1	link2 file2	link1 file2
+0	link1 link1	link2 link2	link1 link2
+0 1	absent absent	absent absent	absent absent
+0 1	absent absent	absent file2	absent absent
+0 1	absent absent	absent link2	absent absent
+0 1	absent absent	file2 absent	absent absent
+0 1	absent absent	file2 file2	absent absent
+0 1	absent absent	file2 link2	absent absent
+0 1	absent absent	link2 absent	absent absent
+0 1	absent absent	link2 file2	absent absent
+0 1	absent absent	link2 link2	absent absent
+0 1	absent file1	absent absent	absent file1
+0 1	absent file1	absent file2	absent file1
+0 1	absent file1	absent link2	absent file1
+0 1	absent file1	file2 absent	absent file1
+0 1	absent file1	file2 file2	absent file1
+0 1	absent file1	file2 link2	absent file1
+0 1	absent file1	link2 absent	absent file1
+0 1	absent file1	link2 file2	absent file1
+0 1	absent file1	link2 link2	absent file1
+0 1	absent link1	absent absent	absent link1
+0 1	absent link1	absent file2	absent link1
+0 1	absent link1	absent link2	absent link1
+0 1	absent link1	file2 absent	absent link1
+0 1	absent link1	file2 file2	absent link1
+0 1	absent link1	file2 link2	absent link1
+0 1	absent link1	link2 absent	absent link1
+0 1	absent link1	link2 file2	absent link1
+0 1	absent link1	link2 link2	absent link1
+0 1	file1 absent	absent absent	file1 absent
+0 1	file1 absent	absent file2	file1 absent
+0 1	file1 absent	absent link2	file1 absent
+0 1	file1 absent	file2 absent	file1 absent
+0 1	file1 absent	file2 file2	file1 absent
+0 1	file1 absent	file2 link2	file1 absent
+0 1	file1 absent	link2 absent	file1 absent
+0 1	file1 absent	link2 file2	file1 absent
+0 1	file1 absent	link2 link2	file1 absent
+0 1	file1 file1	absent absent	file1 file1
+0 1	file1 file1	absent file2	file1 file1
+0 1	file1 file1	absent link2	file1 file1
+0 1	file1 file1	file2 absent	file1 file1
+0 1	file1 file1	file2 file2	file1 file1
+0 1	file1 file1	file2 link2	file1 file1
+0 1	file1 file1	link2 absent	file1 file1
+0 1	file1 file1	link2 file2	file1 file1
+0 1	file1 file1	link2 link2	file1 file1
+0 1	file1 link1	absent absent	file1 link1
+0 1	file1 link1	absent file2	file1 link1
+0 1	file1 link1	absent link2	file1 link1
+0 1	file1 link1	file2 absent	file1 link1
+0 1	file1 link1	file2 file2	file1 link1
+0 1	file1 link1	file2 link2	file1 link1
+0 1	file1 link1	link2 absent	file1 link1
+0 1	file1 link1	link2 file2	file1 link1
+0 1	file1 link1	link2 link2	file1 link1
+0 1	link1 absent	absent absent	link1 absent
+0 1	link1 absent	absent file2	link1 absent
+0 1	link1 absent	absent link2	link1 absent
+0 1	link1 absent	file2 absent	link1 absent
+0 1	link1 absent	file2 file2	link1 absent
+0 1	link1 absent	file2 link2	link1 absent
+0 1	link1 absent	link2 absent	link1 absent
+0 1	link1 absent	link2 file2	link1 absent
+0 1	link1 absent	link2 link2	link1 absent
+0 1	link1 file1	absent absent	link1 file1
+0 1	link1 file1	absent file2	link1 file1
+0 1	link1 file1	absent link2	link1 file1
+0 1	link1 file1	file2 absent	link1 file1
+0 1	link1 file1	file2 file2	link1 file1
+0 1	link1 file1	file2 link2	link1 file1
+0 1	link1 file1	link2 absent	link1 file1
+0 1	link1 file1	link2 file2	link1 file1
+0 1	link1 file1	link2 link2	link1 file1
+0 1	link1 link1	absent absent	link1 link1
+0 1	link1 link1	absent file2	link1 link1
+0 1	link1 link1	absent link2	link1 link1
+0 1	link1 link1	file2 absent	link1 link1
+0 1	link1 link1	file2 file2	link1 link1
+0 1	link1 link1	file2 link2	link1 link1
+0 1	link1 link1	link2 absent	link1 link1
+0 1	link1 link1	link2 file2	link1 link1
+0 1	link1 link1	link2 link2	link1 link1
+1 0 1	absent absent	absent absent	absent absent
+1 0 1	absent absent	absent file2	absent absent
+1 0 1	absent absent	absent link2	absent absent
+1 0 1	absent absent	file2 absent	absent absent
+1 0 1	absent absent	file2 file2	absent absent
+1 0 1	absent absent	file2 link2	absent absent
+1 0 1	absent absent	link2 absent	absent absent
+1 0 1	absent absent	link2 file2	absent absent
+1 0 1	absent absent	link2 link2	absent absent
+1 0 1	absent file1	absent absent	absent file1
+1 0 1	absent file1	absent file2	absent file1
+1 0 1	absent file1	absent link2	absent file1
+1 0 1	absent file1	file2 absent	absent file1
+1 0 1	absent file1	file2 file2	absent file1
+1 0 1	absent file1	file2 link2	absent file1
+1 0 1	absent file1	link2 absent	absent file1
+1 0 1	absent file1	link2 file2	absent file1
+1 0 1	absent file1	link2 link2	absent file1
+1 0 1	absent link1	absent absent	absent link1
+1 0 1	absent link1	absent file2	absent link1
+1 0 1	absent link1	absent link2	absent link1
+1 0 1	absent link1	file2 absent	absent link1
+1 0 1	absent link1	file2 file2	absent link1
+1 0 1	absent link1	file2 link2	absent link1
+1 0 1	absent link1	link2 absent	absent link1
+1 0 1	absent link1	link2 file2	absent link1
+1 0 1	absent link1	link2 link2	absent link1
+1 0 1	file1 absent	absent absent	file1 absent
+1 0 1	file1 absent	absent file2	file1 absent
+1 0 1	file1 absent	absent link2	file1 absent
+1 0 1	file1 absent	file2 absent	file1 absent
+1 0 1	file1 absent	file2 file2	file1 absent
+1 0 1	file1 absent	file2 link2	file1 absent
+1 0 1	file1 absent	link2 absent	file1 absent
+1 0 1	file1 absent	link2 file2	file1 absent
+1 0 1	file1 absent	link2 link2	file1 absent
+1 0 1	file1 file1	absent absent	file1 file1
+1 0 1	file1 file1	absent file2	file1 file1
+1 0 1	file1 file1	absent link2	file1 file1
+1 0 1	file1 file1	file2 absent	file1 file1
+1 0 1	file1 file1	file2 file2	file1 file1
+1 0 1	file1 file1	file2 link2	file1 file1
+1 0 1	file1 file1	link2 absent	file1 file1
+1 0 1	file1 file1	link2 file2	file1 file1
+1 0 1	file1 file1	link2 link2	file1 file1
+1 0 1	file1 link1	absent absent	file1 link1
+1 0 1	file1 link1	absent file2	file1 link1
+1 0 1	file1 link1	absent link2	file1 link1
+1 0 1	file1 link1	file2 absent	file1 link1
+1 0 1	file1 link1	file2 file2	file1 link1
+1 0 1	file1 link1	file2 link2	file1 link1
+1 0 1	file1 link1	link2 absent	file1 link1
+1 0 1	file1 link1	link2 file2	file1 link1
+1 0 1	file1 link1	link2 link2	file1 link1
+1 0 1	link1 absent	absent absent	link1 absent
+1 0 1	link1 absent	absent file2	link1 absent
+1 0 1	link1 absent	absent link2	link1 absent
+1 0 1	link1 absent	file2 absent	link1 absent
+1 0 1	link1 absent	file2 file2	link1 absent
+1 0 1	link1 absent	file2 link2	link1 absent
+1 0 1	link1 absent	link2 absent	link1 absent
+1 0 1	link1 absent	link2 file2	link1 absent
+1 0 1	link1 absent	link2 link2	link1 absent
+1 0 1	link1 file1	absent absent	link1 file1
+1 0 1	link1 file1	absent file2	link1 file1
+1 0 1	link1 file1	absent link2	link1 file1
+1 0 1	link1 file1	file2 absent	link1 file1
+1 0 1	link1 file1	file2 file2	link1 file1
+1 0 1	link1 file1	file2 link2	link1 file1
+1 0 1	link1 file1	link2 absent	link1 file1
+1 0 1	link1 file1	link2 file2	link1 file1
+1 0 1	link1 file1	link2 link2	link1 file1
+1 0 1	link1 link1	absent absent	link1 link1
+1 0 1	link1 link1	absent file2	link1 link1
+1 0 1	link1 link1	absent link2	link1 link1
+1 0 1	link1 link1	file2 absent	link1 link1
+1 0 1	link1 link1	file2 file2	link1 link1
+1 0 1	link1 link1	file2 link2	link1 link1
+1 0 1	link1 link1	link2 absent	link1 link1
+1 0 1	link1 link1	link2 file2	link1 link1
+1 0 1	link1 link1	link2 link2	link1 link1

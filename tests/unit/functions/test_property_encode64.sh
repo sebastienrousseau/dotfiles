@@ -207,7 +207,5 @@ run_property_test \
 
 echo ""
 echo "encode64 property tests completed."
-# Slice 3 (#883): exercise the script under sandbox for line coverage
-cov_exercise_script "$FUNC_FILE"
 
 echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"

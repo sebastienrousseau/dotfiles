@@ -12,13 +12,14 @@ import pathlib
 import re
 import sys
 
-SH_FN_RE = re.compile(r"^([a-z][a-z0-9_]*)\(\)\s*\{")
+SH_FN_RE = re.compile(r"^([a-z][a-z0-9_]*)\(\)\s*[{(]")
 GO_EXPORT_RE = re.compile(r"^(?:func\s+(?:\([^)]+\)\s+)?([A-Z]\w*)\(|type\s+([A-Z]\w*)\s+)")
 RULE_LINE_RE = re.compile(r"^[\s#═─=\-*_{}]+$")
+SENTENCE_END_RE = re.compile(r"(?<!e\.g)(?<!i\.e)\.(?=\s+[A-Z`]|$)")
 # REUSE-IgnoreStart
 SKIP_COMMENT_RE = re.compile(r"^(?:!|shellcheck\b|SPDX-License-Identifier:|Copyright\b)")
 # REUSE-IgnoreEnd
-ANGLE_TOKEN_RE = re.compile(r"(<[A-Za-z0-9_.|/\-\s?]+>)")
+ANGLE_TOKEN_RE = re.compile(r"(<[A-Za-z0-9_.…|/\-\s?]+>)")
 
 
 def _clean_doc_line(raw: str, fn_name: str) -> str:
@@ -30,32 +31,50 @@ def _clean_doc_line(raw: str, fn_name: str) -> str:
     return text
 
 
-def _collect_docblock(lines: list[str], idx: int) -> list[str]:
+def _comment_above(lines: list[str], idx: int) -> list[str]:
     block: list[str] = []
-    pos = idx - 1
-    while pos >= 0 and lines[pos].lstrip().startswith("#"):
-        body = lines[pos].lstrip()[1:].strip()
-        if SKIP_COMMENT_RE.match(body):
+    for line in reversed(lines[:idx]):
+        body = line.lstrip()
+        if not body.startswith("#") or SKIP_COMMENT_RE.match(body[1:].strip()):
             break
-        block.append(body)
-        pos -= 1
+        block.append(body.lstrip("#").strip())
     block.reverse()
-    return [ln for ln in block if ln and not RULE_LINE_RE.match(ln)]
+    return ["" if RULE_LINE_RE.match(ln) else ln for ln in block]
+
+
+def _comment_in_header(lines: list[str], fn_name: str) -> list[str]:
+    """From the `# name <args> — text` line of a file that documents its
+    functions in its header to the end of that comment."""
+    line_re = re.compile(rf"^#+ {re.escape(fn_name)}(?: [<\[][^—]*)? — ")
+    start = next((i for i, ln in enumerate(lines) if line_re.match(ln)), len(lines))
+    end = next((i for i in range(start, len(lines)) if not lines[i].startswith("#")), len(lines))
+    return [ln.lstrip("#").strip() for ln in lines[start:end]]
+
+
+def _first_sentence(block: list[str]) -> str:
+    """The text up to the first full stop, blank line or fourth line."""
+    end = block.index("") if "" in block else len(block)
+    text = " ".join(block[: min(end, 4)])
+    stop = SENTENCE_END_RE.search(text)
+    return text[: stop.start() + 1] if stop else text
 
 
 def _summarize_fn(lines: list[str], idx: int, fn_name: str) -> str:
-    candidates = _collect_docblock(lines, idx)
-    if not candidates:
+    block = _comment_above(lines, idx)
+    if not any(block):
+        block = _comment_in_header(lines, fn_name)
+    named = [i for i, ln in enumerate(block) if ln.startswith(fn_name)]
+    texts = [i for i, ln in enumerate(block) if ln]
+    if not texts:
         return ""
-    for ln in candidates:
-        if ln.startswith(fn_name):
-            return _clean_doc_line(ln, fn_name)
-    return _clean_doc_line(candidates[0], fn_name)
+    return _clean_doc_line(_first_sentence(block[(named or texts)[0] :]), fn_name)
+
+
+def _undocumented(root: pathlib.Path) -> list[str]:
+    return [f"{rel}: {name}" for rel, fns in _extract_shell_api(root) for name, doc in fns if not doc]
 
 
 def _format_cell(doc: str) -> str:
-    if not doc:
-        return "—"
     parts = doc.split("`")
     for i in range(0, len(parts), 2):
         sub = ANGLE_TOKEN_RE.sub(r"`\1`", parts[i])
@@ -163,6 +182,11 @@ def main(argv: list[str]) -> int:
     root = pathlib.Path(args.root).resolve()
     target = root / "docs" / "reference" / "API.md"
     rendered = render(root)
+    undocumented = _undocumented(root)
+    for item in undocumented:
+        print(f"gen_api_reference: {item} has no comment: put `# name <args> — what it does` above it", file=sys.stderr)
+    if args.check and undocumented:
+        return 1
     if args.check:
         if not target.is_file() or target.read_text(encoding="utf-8") != rendered:
             print("gen_api_reference: docs/reference/API.md is stale; run python3 tools/docs/gen_api_reference.py", file=sys.stderr)

@@ -11,53 +11,46 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck source=../../../lib/dot/sdk.sh
 source "${DOT_SDK:-$SCRIPT_DIR/../../../lib/dot}/sdk.sh"
 
-cmd_mcp() {
-  local subcommand="${1:-doctor}"
-  if [[ "${1:-}" == --* ]] || [[ "${1:-}" == -* ]] || [[ -z "${1:-}" ]]; then
-    subcommand="doctor"
-  else
-    shift || true
+# _mcp_registry [--json]: the MCP servers this checkout knows, as a list, or
+# the registry file itself with --json or without jq.
+_mcp_registry() {
+  local repo_root registry_file name transport launcher target
+  repo_root="$(resolve_chezmoi_source_dir)"
+  [[ -n "$repo_root" ]] || repo_root="$(require_source_dir)"
+  registry_file="${MCP_REGISTRY_CONFIG:-$repo_root/dot_config/dotfiles/mcp-registry.json}"
+  [[ "${1:-}" != "registry" ]] || shift
+  if [[ ! -f "$registry_file" ]]; then
+    die "MCP registry not found: $registry_file"
   fi
+  if [[ "${1:-}" == "--json" || "${1:-}" == "-j" ]] || ! command -v jq >/dev/null 2>&1; then
+    exec cat "$registry_file"
+  fi
+  ui_header "MCP Registry"
+  jq -r '
+    .servers
+    | to_entries[]
+    | "\(.key)\t\(.value.transport)\t\(.value.launcher)\t\(.value.package // .value.url // "local")"
+  ' "$registry_file" | while IFS=$'\t' read -r name transport launcher target; do
+    ui_ok "$name" "$transport via $launcher -> $target"
+  done
+}
+
+cmd_mcp() {
+  local subcommand="doctor"
+  case "${1:-}" in
+    "" | -*) ;;
+    *)
+      subcommand="$1"
+      shift
+      ;;
+  esac
   case "$subcommand" in
     doctor)
-      if [[ "${1:-}" == "doctor" ]]; then
-        shift || true
-      fi
+      [[ "${1:-}" != "doctor" ]] || shift
       run_script "scripts/diagnostics/mcp-doctor.sh" "MCP doctor script" "$@"
       ;;
-    registry)
-      local repo_root registry_file json_mode=0
-      repo_root="$(resolve_chezmoi_source_dir)"
-      [[ -z "$repo_root" ]] && repo_root="$(require_source_dir)"
-      registry_file="${MCP_REGISTRY_CONFIG:-$repo_root/dot_config/dotfiles/mcp-registry.json}"
-      if [[ "${1:-}" == "registry" ]]; then
-        shift || true
-      fi
-      if [[ "${1:-}" == "--json" || "${1:-}" == "-j" ]]; then
-        json_mode=1
-      fi
-      if [[ ! -f "$registry_file" ]]; then
-        die "MCP registry not found: $registry_file"
-      fi
-      if [[ "$json_mode" -eq 1 ]]; then
-        exec cat "$registry_file"
-      fi
-      if command -v jq >/dev/null 2>&1; then
-        ui_header "MCP Registry"
-        jq -r '
-          .servers
-          | to_entries[]
-          | "\(.key)\t\(.value.transport)\t\(.value.launcher)\t\(.value.package // .value.url // "local")"
-        ' "$registry_file" | while IFS=$'\t' read -r name transport launcher target; do
-          ui_ok "$name" "$transport via $launcher -> $target"
-        done
-      else
-        exec cat "$registry_file"
-      fi
-      ;;
-    serve)
-      cmd_mcp_serve "$@"
-      ;;
+    registry) _mcp_registry "$@" ;;
+    serve) cmd_mcp_serve "$@" ;;
     *)
       echo "Usage: dot mcp [doctor|registry|serve]" >&2
       exit 1

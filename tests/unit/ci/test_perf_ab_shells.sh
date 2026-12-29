@@ -66,4 +66,17 @@ assert_file_contains "$WORK/stderr" "no measurement for bash" "says which shell 
 run_ab "$WORK/fast" "$WORK/fast" nosuchshell
 assert_equals 2 $? "an unsupported shell exits 2"
 
+# A stand-in for pwsh: runs its rc file, as the real one runs its profile.
+test_start "powershell_is_measured_too"
+cat >"$WORK/bin/pwsh" <<'STUB'
+#!/bin/sh
+echo "$*" >>"$PWSH_LOG"
+. "$XDG_CONFIG_HOME/rc.sh"
+STUB
+chmod +x "$WORK/bin/pwsh"
+PWSH_LOG="$WORK/pwsh.log" run_ab "$WORK/fast" "$WORK/slow" pwsh
+assert_equals 1 $? "a slower head exits 1"
+assert_equals true "$(jq .shells.pwsh.regressed "$WORK/report.json")" "names the shell"
+assert_equals "-Command exit 0" "$(sort -u "$WORK/pwsh.log")" "it starts with its profile and exits"
+
 print_summary

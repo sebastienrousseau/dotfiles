@@ -6,7 +6,7 @@
 schema = "cli/manifest.v1"
 name = "config"
 domain = "config"
-version = "0.2.576"
+version = "0.2.577"
 summary = "apply, diff and sync the dotfiles"
 default = "status"
 
@@ -27,26 +27,48 @@ default = "show"
 verb = "status"
 effect = "read"
 summary = "Pending changes and last apply"
+passes = "options"
 
 [[commands]]
 verb = "diff"
 effect = "read"
 summary = "What apply would change"
+passes = "options"
 
 [[commands]]
 verb = "apply"
 effect = "write"
 summary = "Write the dotfiles to this machine"
+passes = "options"
 
 [[commands]]
 verb = "sync"
 effect = "write"
 summary = "Apply the dotfiles; --pull pulls first"
+passes = "options"
+
+[[commands.flags]]
+long = "check"
+short = "c"
+summary = "Say what would change and change nothing"
+
+[[commands.flags]]
+long = "pull"
+summary = "Fetch the newest commit first"
 
 [[commands]]
 verb = "update"
 effect = "write"
 summary = "Pull and apply the dotfiles only"
+
+[[commands.flags]]
+long = "async"
+summary = "Update in the background"
+
+[[commands.flags]]
+long = "dry-run"
+short = "n"
+summary = "Say what would change and change nothing"
 
 [[commands]]
 verb = "edit"
@@ -58,6 +80,7 @@ summary = "Open a managed file in $EDITOR"
 verb = "add"
 effect = "write"
 summary = "Start managing an existing file"
+passes = "options"
 
 [commands.args]
 complete = "files"
@@ -67,10 +90,40 @@ verb = "save"
 effect = "write"
 summary = "Commit source changes"
 
+[[commands.flags]]
+long = "provider"
+short = "p"
+value = "name"
+summary = "The agent that writes the message"
+
+[[commands.flags]]
+long = "edit"
+short = "e"
+summary = "Open the message in the editor first"
+
 [[commands]]
 verb = "init"
 effect = "write"
 summary = "First-time setup of the dotfiles"
+
+[[commands.flags]]
+long = "dry-run"
+short = "n"
+summary = "Say what would be done and do nothing"
+
+[[commands.flags]]
+long = "yes"
+short = "y"
+summary = "Ask no question"
+
+[[commands.flags]]
+long = "no-apply"
+summary = "Fetch the source and apply nothing"
+
+[[commands.flags]]
+long = "force"
+short = "f"
+summary = "Replace a source that is already there"
 
 [[commands]]
 verb = "check"
@@ -96,6 +149,11 @@ summary = "Write a portable bundle"
 verb = "uninstall"
 effect = "destructive"
 summary = "Remove the setup, keeping the source"
+
+[[commands.flags]]
+long = "force"
+short = "f"
+summary = "Ask no question"
 
 [[commands]]
 object = "path"

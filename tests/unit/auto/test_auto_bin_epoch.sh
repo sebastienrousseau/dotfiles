@@ -19,15 +19,6 @@ cov_setup_sandbox
 test_start "bin_exists"
 assert_file_exists "$BIN" "executable_epoch must exist"
 
-test_start "syntax_ok"
-if bash -n "$BIN" 2>/dev/null; then
-  ((TESTS_PASSED++)) || true
-  printf '%b\n' "  ${GREEN}✓${NC} $CURRENT_TEST"
-else
-  ((TESTS_FAILED++)) || true
-  printf '%b\n' "  ${RED}✗${NC} $CURRENT_TEST"
-fi
-
 # No-arg: current epoch in seconds.
 test_start "epoch_now_seconds"
 out="$(bash "$BIN" 2>&1 | tail -1 | tr -d '[:space:]')"

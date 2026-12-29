@@ -73,6 +73,8 @@ else
   assert_equals "0" "$RC" "exits 0"
   assert_equals "valid" "$(valid config-profile.v1.schema.json)" "validates"
   assert_contains '"features":{' "$OUT" "with the feature flags"
+  assert_contains ':true' "$OUT" "a flag that is on is a true, not a word"
+  assert_contains ':false' "$OUT" "and one that is off a false"
 fi
 
 test_start "help_overview_forks_no_tr_or_locale"

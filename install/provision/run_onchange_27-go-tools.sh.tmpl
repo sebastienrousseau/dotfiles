@@ -1,8 +1,7 @@
 #!/usr/bin/env bash
 
 # run_onchange_27-go-tools.sh.tmpl
-# Go toolchain and tools provisioning
-{{- if lookPath "go" }}
+# Fetches dot's own Go helpers ahead of time, then the Go development tools.
 
 set -euo pipefail
 
@@ -15,33 +14,76 @@ if [[ "${DOTFILES_CONTAINER:-0}" = "1" && "${DOTFILES_GO_IN_CONTAINER:-0}" != "1
   exit 0
 fi
 
+# go comes from mise when nothing else has put it on PATH: this runs beside
+# the packages, which may not have reached theirs (run_onchange_05 has).
+if ! command -v go >/dev/null 2>&1 && command -v mise >/dev/null 2>&1; then
+  bin="$(cd "$HOME" && mise which go 2>/dev/null)" && PATH="$PATH:${bin%/*}"
+fi
+if ! command -v go >/dev/null 2>&1; then
+  log_warn "Skipping Go tools: go is not installed"
+  exit 0
+fi
+
+# prepare_dot_helpers: get ready what a first setup installs at its end, when
+# nothing else runs (run_onchange_24 to 27 in defaults). Done here, beside the
+# packages, it takes no time there: either the release's signed binaries are
+# downloaded and checked, into the user's cache, or the helpers are compiled
+# into go's. go through mise's shim, as there: mise's settings say where go's
+# cache is.
+DOT_HELPER_LIB={{ joinPath .chezmoi.sourceDir "../lib/dot/install-go-helper.sh" | quote }}
+DOT_VERSION={{ .dotfiles_version | quote }}
+prepare_dot_helpers() {
+  local name src PATH="${MISE_DATA_DIR:-${XDG_DATA_HOME:-$HOME/.local/share}/mise}/shims:$PATH"
+  for name in dot-ui dot-ai-tui dot-mcp dot-policy; do
+    src="$HOME/.local/share/$name"
+    [[ -f "$src/main.go" && ! -x "$HOME/.local/bin/$name" ]] || continue
+    # shellcheck disable=SC1090
+    if (source "$DOT_HELPER_LIB" && dot_prebuilt_go_helper "$name" "$DOT_VERSION" "$src") >/dev/null; then
+      log_info "$name: the signed release binary is ready"
+      continue
+    fi
+    log_info "Compiling $name..."
+    (cd "$src" && GOROOT="" GOTOOLCHAIN=local go build -o /dev/null .) ||
+      log_warn "Could not compile $name yet; the setup tries again at its end."
+  done
+}
+prepare_dot_helpers
+
+# Go development tools, compiled from source, so opt-in: features.go_dev_tools
+# in the per-host chezmoi config, or a host that already has them. Turning it
+# on changes this script, so the next apply runs it.
+{{- if or .features.go_dev_tools (lookPath "gopls") (stat (joinPath .chezmoi.homeDir "go/bin/gopls")) }}
+
 log_info "Go tools: starting setup..."
 
-# Install Go tools
+# install_go_tool <binary> <package@version>: its output is printed in one
+# piece once it is done, because several run at once.
 install_go_tool() {
-  local tool="$1"
-  local package="$2"
+  local tool="$1" package="$2" out
   if [[ ! "$package" =~ @v[0-9] ]]; then
     log_warn "Skipping $tool: $package names no exact version"
-    return 0
-  fi
-  if ! command -v "$tool" >/dev/null 2>&1; then
-    log_info "Installing $tool..."
-    go install "$package" || log_warn "Failed to install $tool"
-  else
+  elif command -v "$tool" >/dev/null 2>&1; then
     log_info "$tool already installed"
+  elif out="$(go install "$package" 2>&1)"; then
+    log_info "Installed $tool"
+  else
+    log_warn "Failed to install $tool: $out"
   fi
 }
+export -f log_info log_warn install_go_tool
 
-# Go development tools (gopls, dlv, gofumpt, golangci-lint, goimports,
-# gomodifytags, impl, gotests, goplay), each at the exact version pinned in
-# [go_tools] in .chezmoidata.toml.
+# Go development tools (gopls, dlv, gofumpt, goimports, gomodifytags, impl,
+# gotests, goplay), each at the exact version pinned in [go_tools] in
+# .chezmoidata.toml, three at a time. golangci-lint is mise's.
 log_info "Installing Go development tools..."
-{{ range $bin, $package := .go_tools }}
-install_go_tool {{ $bin | quote }} {{ $package | quote }}
+xargs -n 2 -P 3 bash -c 'install_go_tool "$@"' _ <<'TOOLS'
+{{- range $bin, $package := .go_tools }}
+{{ $bin }} {{ $package }}
 {{- end }}
+TOOLS
 
-# Copy golangci-lint config to home if not exists
+# golangci-lint reads ~/.golangci.yml for a repository with no config of its
+# own. A link, so it follows the deployed file.
 GOLANGCI_CONFIG="${HOME}/.golangci.yml"
 SOURCE_CONFIG="${HOME}/.config/go/golangci.yml"
 if [[ -f "$SOURCE_CONFIG" ]] && [[ ! -f "$GOLANGCI_CONFIG" ]]; then
@@ -52,6 +94,5 @@ fi
 log_info "Go tools setup complete!"
 
 {{- else }}
-# Go not available or not in features, skipping
-exit 0
+printf '\n[INFO] Go development tools (gopls, dlv, gofumpt, ...): off; set features.go_dev_tools = true to build them\n'
 {{- end }}

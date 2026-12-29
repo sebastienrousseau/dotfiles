@@ -7,5 +7,9 @@ dom|mcp|list|@mcp|MCP servers as supply chain
 cmd|mcp list|@mcp list|read|Configured MCP servers
 cmd|mcp check|@mcp check|read|Check servers and pins
 cmd|mcp serve|@mcp serve|read|Run dot's read-only MCP server
+flag|mcp list|json|j||Print the servers as JSON
 flag|mcp check|strict|s||Treat policy warnings as errors
 flag|mcp check|json|j||Print a JSON summary
+flag|mcp check|tools|t||Compare each server's tools with the approved ones
+pass|mcp serve|options||
+opt|mcp|check||

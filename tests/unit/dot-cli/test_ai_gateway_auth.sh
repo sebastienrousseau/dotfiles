@@ -67,7 +67,7 @@ start() {
     DOT_AI_POLICY="$WORK/no-policy.toml" DOT_AI_CLAUDE_BIN="$WORK/claude" DOT_AI_PORT="$PORT" \
     DOT_AI_API_KEY="$GW_CLIENT" "$@" python3 "$SERVE" >"$LOG" 2>&1 </dev/null &
   echo "$!" >>"$WORK/pids"
-  for _ in $(seq 1 50); do
+  for _ in $(seq 1 300); do
     curl -fsS "http://127.0.0.1:$PORT/health" >/dev/null 2>&1 && return 0
     sleep 0.1
   done

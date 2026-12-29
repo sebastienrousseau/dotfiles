@@ -51,6 +51,7 @@ if [[ "${1:-}" == "clone" ]]; then
   mkdir -p "${@: -1}/.git"
 fi
 # HEAD and the tag resolve to the same commit (verify-tag answers 0 below).
+[[ "${1:-} ${2:-}" == "cat-file tag" ]] && printf 'object x\ntag %s\n\nmessage\n' "$3" && exit 0
 [[ "${1:-}" == "rev-parse" ]] && echo 0123456789abcdef0123456789abcdef01234567 && exit 0
 # `git config --global user.X` answers from STUB_GIT_<X> (unset = no value).
 if [[ "${1:-} ${2:-}" == "config --global" ]]; then
@@ -147,7 +148,7 @@ assert_contains "No existing dotfiles to back up." "$OUT" "zero backups reported
 backups=("$H"/.dotfiles.bak.*)
 assert_equals 0 "${#backups[@]}" "the empty backup directory is removed"
 
-# ── seed_git_identity: the global git identity reaches chezmoi's [data] ──
+# ── seed_machine_data: the global git identity reaches chezmoi's [data] ──
 # The installer configures chezmoi with sourceDir, so the template's prompts
 # never run; without the seed a fresh ~/.gitconfig has no identity. The
 # signing key is written only when one is set.
@@ -168,6 +169,36 @@ assert_equals 0 "$RC" "install exits 0 without a signing key"
 cfg="$H/.config/chezmoi/chezmoi.toml"
 assert_file_contains "$cfg" 'email = "ada@example.com"' "identity still seeded"
 assert_equals "0" "$(grep -c signingkey "$cfg" 2>/dev/null)" "no empty signingkey entry"
+
+# ── the first theme is the one the Mac shows ──
+# macOS starts in light mode. The dark default was installed anyway, and the
+# auto-theme agent then switched all of it, slowly and in the background, just
+# as the README's `dot theme set` wanted the theme for itself (Drill A1).
+# first_data <uname> <AppleInterfaceStyle|""> <git name|""> [data]: what the
+# installer's seeding leaves in a config that starts with [data].
+first_data() {
+  local d
+  d="$(mktemp -d "$WORK/first.XXXXXX")"
+  mkdir -p "$d/stubs" "$d/src/defaults"
+  cp "$REPO_ROOT/defaults/.chezmoidata.toml" "$d/src/defaults/"
+  printf '#!/bin/sh\necho %s\n' "$1" >"$d/stubs/uname"
+  printf '#!/bin/sh\n[ -n "%s" ] && echo %s\n' "$2" "$2" >"$d/stubs/defaults"
+  printf '#!/bin/sh\n[ "$3" = user.name ] && echo "%s"\n' "$3" >"$d/stubs/git"
+  chmod +x "${d:?}"/stubs/*
+  printf '%s' "${4:-}" >"$d/machine"
+  env -i HOME="$d" PATH="$d/stubs:$PATH" bash -c \
+    'source "$1"; SOURCE_DIR="$2/src"; CHEZMOI_CONFIG_FILE="$2/machine"; seed_machine_data >/dev/null' \
+    _ "$REPO_ROOT/install.sh" "$d"
+  paste -sd '|' - <"$d/machine"
+}
+
+test_start "install_starts_with_the_theme_the_mac_shows"
+assert_equals '|[data]|theme = "maui-light"' "$(first_data Darwin "" "")" "a light Mac gets the light one"
+assert_equals "" "$(first_data Darwin Dark "")" "a dark Mac keeps the default"
+assert_equals "" "$(first_data Linux "" "")" "and so does Linux"
+assert_equals '|[data]|name = "Ada"|theme = "maui-light"' "$(first_data Darwin "" Ada)" "beside the git identity"
+assert_equals '[data]|theme = "nord-dark"' "$(first_data Darwin "" Ada $'[data]\ntheme = "nord-dark"\n')" \
+  "a machine that was set up before keeps its own"
 
 # helpers <silent>: success and step from install.sh, colours stripped.
 helpers() {

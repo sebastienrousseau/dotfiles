@@ -5,8 +5,8 @@
 # dot-cli: the entry of the cli plugin (ADR-020 N2). bin/dot runs it with the
 # words after `dot cli`, one of the spellings its manifest declares as built;
 # each becomes the subcommand of libexec/registry.sh or libexec/completion.sh
-# that implements it, or libexec/hook.sh, hook-check.sh and hook-install.sh
-# (dot cli hook).
+# that implements it, libexec/new.sh (dot cli new), or libexec/hook.sh,
+# hook-check.sh and hook-install.sh (dot cli hook).
 
 set -euo pipefail
 
@@ -38,6 +38,9 @@ case "${1:-}" in
   list) cli_registry installed "${@:2}" ;;
   show) cli_registry info "${@:2}" ;;
   install) cli_registry install "${@:2}" ;;
+  update | remove) cli_registry "$@" ;;
+  verify) cli_registry verify "${@:2}" ;;
+  new) exec bash "$_CLI_DIR/libexec/new.sh" "${@:2}" ;;
 esac
 echo "dot: 'dot cli $*' is not a command; run 'dot help cli'" >&2
 exit 127

@@ -4,7 +4,7 @@
 # Copyright (c) 2015-2026 Sebastien Rousseau
 set -euo pipefail
 
-# Dotfiles CLI Entry Point - v0.2.576
+# Dotfiles CLI Entry Point - v0.2.577
 
 # _dot_hook_fast ARGS...: `dot cli hook run` runs on every prompt, tool call
 # and stop of every agent, and `dot cli hook check` (the policy) on every
@@ -32,7 +32,7 @@ _dot_hook_fast() {
 }
 _dot_hook_fast "$@"
 
-VERSION="0.2.576"
+VERSION="0.2.577"
 
 # Fast path for `dot --version` / `dot -V`: zero forks, <= 10 ms p50 (P1.46).
 if [[ $# -eq 1 && ("$1" == "--version" || "$1" == "-V") ]]; then
@@ -46,22 +46,28 @@ fi
 # from that shell sees the script as pending (drift). An explicit 0 stays.
 export DOTFILES_AI="${DOTFILES_AI:-1}"
 
+# The same for mise's tools: templates ask whether go is there, so without
+# mise's directory on PATH (a background job, the shell that ran install.sh)
+# they render differently and doctor sees drift. Last, so it overrides nothing.
+_dot_mise_path() {
+  local shims="${MISE_DATA_DIR:-${XDG_DATA_HOME:-${HOME:-}/.local/share}/mise}/shims"
+  [[ ":$PATH:" == *":$shims:"* || ! -d "$shims" ]] || export PATH="$PATH:$shims"
+}
+_dot_mise_path
+
 COMMAND="${1:-}"
 shift "$(($# > 0))"
 
-# Resolve source directory (needed early for ui.sh sourcing)
-_resolve_source_dir() {
-  local dir=""
-  local script_path=""
-  local script_dir=""
-  local repo_candidate=""
-
-  # Follow symlinks first: `make install` links $(PREFIX)/bin/dot at
-  # $(LIBEXECDIR)/bin/dot, and Homebrew links Cellar/…/bin/dot into
-  # its prefix. Without this the dispatcher would resolve relative to
-  # the link and fall through to ~/.dotfiles (which a packaged install
-  # may not have). Pure-bash loop: `readlink -f` is not on older macOS.
-  script_path="${BASH_SOURCE[0]}"
+# _dot_follow_links: script_path becomes the file its symlinks end at.
+# `make install` links $(PREFIX)/bin/dot at $(LIBEXECDIR)/bin/dot, and
+# Homebrew links Cellar/…/bin/dot into its prefix. Without this the
+# dispatcher would resolve relative to the link and fall through to
+# ~/.dotfiles (which a packaged install may not have). Pure-bash loop:
+# `readlink -f` is not on older macOS. This and the two helpers below set
+# _resolve_source_dir's locals (bash's dynamic scope): a $( ) for each would
+# add a process to every start.
+_dot_follow_links() {
+  local script_dir
   while [ -L "$script_path" ]; do
     script_dir="$(dirname "$script_path")"
     script_path="$(readlink "$script_path")"
@@ -70,35 +76,46 @@ _resolve_source_dir() {
       *) script_path="$script_dir/$script_path" ;;
     esac
   done
-  if script_path="$(cd "$(dirname "$script_path")" && pwd 2>/dev/null)"; then
-    script_dir="$script_path"
-    # Post-v0.2.576: the canonical dispatcher lives at <repo>/bin/dot, so
-    # $script_dir/.. is the repo root. Pre-v0.2.576 (and chezmoi-deployed
-    # wrapper invocations that still exec the canonical) the dispatcher
-    # was at <repo>/dot_local/bin/executable_dot, so $script_dir/../..
-    # was the repo. Probe both to cover the transition.
-    for candidate in "$script_dir/.." "$script_dir/../.."; do
-      if repo_candidate="$(cd "$candidate" && pwd 2>/dev/null)"; then
-        :
-      else
-        repo_candidate=""
-      fi
-      if [ -n "$repo_candidate" ] && [ -f "$repo_candidate/lib/dot/ui.sh" ]; then
-        dir="$repo_candidate"
-        break
-      fi
-    done
-  fi
+}
 
-  if [ -z "$dir" ] && [ -n "${CHEZMOI_SOURCE_DIR:-}" ] && [ -d "$CHEZMOI_SOURCE_DIR" ]; then
+# _dot_checkout_above <dir>: dir becomes the checkout that holds <dir>, when
+# there is one. Post-v0.2.577: the canonical dispatcher lives at
+# <repo>/bin/dot, so <dir>/.. is the repo root. Pre-v0.2.577 (and
+# chezmoi-deployed wrapper invocations that still exec the canonical) the
+# dispatcher was at <repo>/dot_local/bin/executable_dot, so <dir>/../.. was
+# the repo. Probe both to cover the transition.
+_dot_checkout_above() {
+  local candidate repo_candidate
+  for candidate in "$1/.." "$1/../.."; do
+    repo_candidate="$(cd "$candidate" && pwd 2>/dev/null)" || continue
+    if [ -n "$repo_candidate" ] && [ -f "$repo_candidate/lib/dot/ui.sh" ]; then
+      dir="$repo_candidate"
+      return 0
+    fi
+  done
+}
+
+# _dot_installed_source: dir becomes the source folder of an installed host.
+_dot_installed_source() {
+  if [ -n "${CHEZMOI_SOURCE_DIR:-}" ] && [ -d "$CHEZMOI_SOURCE_DIR" ]; then
     dir="$CHEZMOI_SOURCE_DIR"
-  elif [ -z "$dir" ] && [ -d "$HOME/.dotfiles" ]; then
+  elif [ -d "$HOME/.dotfiles" ]; then
     dir="$HOME/.dotfiles"
-  elif [ -z "$dir" ] && [ -d "$HOME/.local/share/chezmoi" ]; then
+  elif [ -d "$HOME/.local/share/chezmoi" ]; then
     dir="$HOME/.local/share/chezmoi"
-  elif [ -z "$dir" ] && [ -f "package.json" ] && grep -q '"name": "dotfiles"' package.json 2>/dev/null; then
+  elif [ -f "package.json" ] && grep -q '"name": "dotfiles"' package.json 2>/dev/null; then
     dir="$(pwd)"
   fi
+}
+
+# Resolve source directory (needed early for ui.sh sourcing)
+_resolve_source_dir() {
+  local dir="" script_path="${BASH_SOURCE[0]}"
+  _dot_follow_links
+  if script_path="$(cd "$(dirname "$script_path")" && pwd 2>/dev/null)"; then
+    _dot_checkout_above "$script_path"
+  fi
+  [ -n "$dir" ] || _dot_installed_source
   echo "$dir"
 }
 
@@ -118,12 +135,15 @@ else
   _dot_names() {
     [[ -n "$1" ]] || show_help
     [[ -n "$1" ]] || exit 0
+    [[ "$1" != @* ]] || _dot_unknown "$1"
     _ARGV=("$@")
   }
   _dot_unknown() {
-    echo "dot: 'dot ${1:-}' is not a command; run 'dot help'" >&2
+    echo "dot: 'dot ${1:-}' is not a command; run 'dot help' [dot.cli.E0001]" >&2
     exit 127
   }
+  _dot_user_command() { :; }
+  _dot_help_search() { return 1; }
   # Minimal fallback when source dir is not available (e.g. first install)
   # shellcheck disable=SC2034
   UI_COLOR=0
@@ -139,7 +159,7 @@ else
   ui_init() {
     if [[ -t 1 ]] && [[ -z "${NO_COLOR:-}" ]]; then
       UI_COLOR=1
-      BASH_BOLD=$'\033[1m'
+      BOLD=$'\033[1m'
       NORMAL=$'\033[0m'
       RED=$'\033[38;5;196m'
       GREEN=$'\033[38;5;42m'
@@ -170,24 +190,10 @@ else
     ui_init
     printf "  %s•%s %-35s %s\n" "$GRAY" "$NORMAL" "$1" "${2:-}"
   }
-  ui_meta() {
-    ui_init
-    printf "  %s•%s %-14s %s\n" "$GRAY" "$NORMAL" "$1" "${2:-}"
-  }
-  ui_kv() {
-    ui_init
-    printf "  %s%-14s%s %s\n" "$BOLD" "$1" "$NORMAL" "$2"
-  }
-  ui_warn() {
-    ui_init
-    printf "  %s⚠%s %-35s %s\n" "$YELLOW" "$NORMAL" "$1" "${2:-}"
-  }
   ui_err() {
     ui_init
     printf "  %s✗%s %-35s %s\n" "$RED" "$NORMAL" "$1" "${2:-}" >&2
   }
-  ui_clear_line() { printf '\r\033[K'; }
-  ui_toast() { case "$1" in success | ok) ui_ok "$2" ;; error | err) ui_err "$2" ;; warn) ui_warn "$2" ;; *) ui_info "$2" ;; esac }
 fi
 
 # Alias ui_fail → ui_err for backward compatibility in this script
@@ -197,10 +203,6 @@ ui_dot_banner() {
   local section="${1:-Dot}"
   if declare -F ui_product_banner >/dev/null 2>&1; then
     ui_product_banner "Dot • $section"
-    return 0
-  fi
-  if declare -F ui_logo_dot >/dev/null 2>&1; then
-    ui_logo_dot "Dot • $section"
   fi
 }
 
@@ -226,8 +228,13 @@ show_version() {
 # source. _dot_data prints a table without forking, and stops at the first
 # failed write: where SIGPIPE is ignored (CI, git hooks) a reader that exits
 # early would otherwise get one "write error" per remaining line.
+# With no tables there are only the routes bin/dot runs by itself.
 _dot_data() {
   local line
+  if [[ ! -f "${_DOT_SRC:-.}/lib/dot/data/$1" ]]; then
+    [[ "$1" != routes.txt ]] || printf '%s\n' 'help|help' '--help|help' '-h|help' 'version|version' 2>/dev/null || true
+    return 0
+  fi
   while IFS= read -r line || [[ -n "$line" ]]; do
     printf '%s\n' "$line" 2>/dev/null || return 0
   done <"${_DOT_SRC:-.}/lib/dot/data/$1"
@@ -256,9 +263,6 @@ _dot_command_routes() { _dot_data routes.txt; }
 
 _dot_command_route() {
   local command_name="${1:-}"
-  if [[ -z "$command_name" ]]; then
-    return 1
-  fi
   # Pure-bash scan of the route table — avoids the extra awk fork on the hot
   # path of every invocation (routes stay in _dot_command_routes for the
   # tooling/tests that parse them from source).
@@ -280,7 +284,7 @@ _dot_usage() {
     source "$_DOT_SRC/lib/dot/sdk.sh"
     dot_usage_error "$@"
   fi
-  printf 'dot: %s\n' "$1" >&2
+  printf 'dot: %s [dot.cli.E0005]\n' "$1" >&2
   exit 64
 }
 
@@ -355,8 +359,6 @@ show_help() {
       ;;
   esac
 }
-
-resolve_source_dir() { _resolve_source_dir; }
 
 # ─── Dispatcher ───────────────────────────────────────────────────────────────
 # Routes COMMAND to the appropriate command module in scripts/dot/commands/.
@@ -456,8 +458,6 @@ _dot_set_route() {
 #
 # Excluded from the intercept:
 #   - `help` itself — `dot help --help` short-circuits to `dot help`.
-#   - `search` — searching for the literal string "--help" is
-#     surreal but we honour it if requested.
 #   - top-level `--help`/`-h` (COMMAND=="--help") already handled
 #     by the shebang-block long-option case.
 _has_help_flag() {
@@ -472,17 +472,10 @@ _has_help_flag() {
 }
 
 _dot_set_route "$@"
-if [[ -n "$route" ]] && [[ "$route" != "help" ]] && [[ "$route" != "search" ]] &&
+if [[ -n "$route" ]] && [[ "$route" != "help" ]] &&
   _has_help_flag "$@"; then
-  exec bash "$_SOURCE_DIR/bin/dot" help "$COMMAND"
+  exec bash "${BASH_SOURCE[0]}" help "$COMMAND"
 fi
-
-# _dot_search TERM: `dot help <term>` for a term that is no spelling.
-_dot_search() {
-  [[ -n "${1:-}" ]] || _dot_usage "search needs a term" "dot help <term>"
-  _dot_help_search "$1" || echo "No commands matching '$1'"
-  exit 0
-}
 
 # _dot_run ARGS...: run the route _dot_set_route chose.
 _dot_run() {
@@ -491,11 +484,10 @@ _dot_run() {
       _dispatch "$route" "$@"
       ;;
     manual | patterns | system) _dispatch_args "$route" "$@" ;;
-    search) _dot_search "${1:-}" ;;
     help) show_help "$@" ;;
     version) show_version "$@" ;;
-    # A word the table does not know: the deprecated user commands
-    # (lib/dot/names.sh _dot_user_command), else unknown.
+    # A word the table does not know: an installed module's command, or the
+    # deprecated user commands (lib/dot/user-commands.sh), else unknown.
     *)
       _dot_user_command "$COMMAND" "$@"
       _dot_unknown "$COMMAND" "$@"

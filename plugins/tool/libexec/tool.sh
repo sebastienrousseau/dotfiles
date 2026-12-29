@@ -21,13 +21,15 @@ ensure_line_in_file() {
   fi
 }
 
-apply_template_security_baseline() {
-  local dest="$1"
-  local template_lang="$2"
+# _template_default <path>: write stdin there, unless the template has one.
+_template_default() {
+  [[ -f "$1" ]] || cat >"$1"
+}
 
-  # Baseline repo hygiene defaults
-  if [[ ! -f "$dest/.editorconfig" ]]; then
-    cat >"$dest/.editorconfig" <<'EOF'
+# _template_repo_files <dest>: baseline repo hygiene defaults.
+_template_repo_files() {
+  local dest="$1" pattern
+  _template_default "$dest/.editorconfig" <<'EOF'
 root = true
 
 [*]
@@ -38,29 +40,22 @@ indent_style = space
 indent_size = 2
 trim_trailing_whitespace = true
 EOF
-  fi
-
-  if [[ ! -f "$dest/.gitattributes" ]]; then
-    cat >"$dest/.gitattributes" <<'EOF'
+  _template_default "$dest/.gitattributes" <<'EOF'
 * text=auto eol=lf
 *.sh text eol=lf
 *.yml text eol=lf
 *.yaml text eol=lf
 EOF
-  fi
+  _template_default "$dest/.gitignore" </dev/null
+  for pattern in ".env" ".env.*" "*.pem" "*.key" "*.p12" "*.agekey"; do
+    ensure_line_in_file "$dest/.gitignore" "$pattern"
+  done
+}
 
-  if [[ ! -f "$dest/.gitignore" ]]; then
-    : >"$dest/.gitignore"
-  fi
-  ensure_line_in_file "$dest/.gitignore" ".env"
-  ensure_line_in_file "$dest/.gitignore" ".env.*"
-  ensure_line_in_file "$dest/.gitignore" "*.pem"
-  ensure_line_in_file "$dest/.gitignore" "*.key"
-  ensure_line_in_file "$dest/.gitignore" "*.p12"
-  ensure_line_in_file "$dest/.gitignore" "*.agekey"
-
-  if [[ ! -f "$dest/SECURITY.md" ]]; then
-    cat >"$dest/SECURITY.md" <<'EOF'
+# _template_security_files <dest>: the policy and the secret-scanning CI.
+_template_security_files() {
+  local dest="$1"
+  _template_default "$dest/SECURITY.md" <<'EOF'
 # Security Policy
 
 ## Reporting
@@ -75,11 +70,8 @@ Open a private security advisory or contact maintainers directly.
 - Keep dependencies and lockfiles up to date.
 - Enable secret scanning in CI.
 EOF
-  fi
-
   mkdir -p "$dest/.github/workflows"
-  if [[ ! -f "$dest/.github/workflows/security.yml" ]]; then
-    cat >"$dest/.github/workflows/security.yml" <<'EOF'
+  _template_default "$dest/.github/workflows/security.yml" <<'EOF'
 name: Security Baseline
 
 on:
@@ -103,26 +95,37 @@ jobs:
         with:
           extra_args: --only-verified
 EOF
-  fi
+}
 
-  # Best-effort lockfile generation to improve reproducibility.
-  case "$template_lang" in
+# _template_lockfile <dest> <lang>: best-effort lockfile generation to improve
+# reproducibility.
+_template_lockfile() {
+  local dest="$1" manifest lock=""
+  local -a cmd
+  case "$2" in
     node)
-      if has_command npm && [[ -f "$dest/package.json" ]] && [[ ! -f "$dest/package-lock.json" ]]; then
-        (cd "$dest" && npm install --package-lock-only --ignore-scripts --silent >/dev/null 2>&1) || true
-      fi
+      manifest="package.json" lock="package-lock.json"
+      cmd=(npm install --package-lock-only --ignore-scripts --silent)
       ;;
     python)
-      if has_command uv && [[ -f "$dest/pyproject.toml" ]] && [[ ! -f "$dest/uv.lock" ]]; then
-        (cd "$dest" && uv lock >/dev/null 2>&1) || true
-      fi
+      manifest="pyproject.toml" lock="uv.lock"
+      cmd=(uv lock)
       ;;
     go)
-      if has_command go && [[ -f "$dest/go.mod" ]]; then
-        (cd "$dest" && go mod tidy >/dev/null 2>&1) || true
-      fi
+      manifest="go.mod"
+      cmd=(go mod tidy)
       ;;
+    *) return 0 ;;
   esac
+  has_command "${cmd[0]}" && [[ -f "$dest/$manifest" ]] || return 0
+  [[ -z "$lock" || ! -f "$dest/$lock" ]] || return 0
+  (cd "$dest" && "${cmd[@]}" >/dev/null 2>&1) || true
+}
+
+apply_template_security_baseline() {
+  _template_repo_files "$1"
+  _template_security_files "$1"
+  _template_lockfile "$1" "$2"
 }
 
 _cmd_tools_install() {
@@ -285,6 +288,70 @@ _validate_tool_spec() {
   fi
 }
 
+# _tool_table: every version mise lists, as a table.
+_tool_table() {
+  local tool ver source req
+  ui_table_begin "Tool" "Version" "Source" "Requested"
+  while IFS=$'\t' read -r tool ver source req; do
+    ui_table_add "$tool" "$ver" "${source/$HOME/\~}" "$req"
+  done < <(mise ls --json 2>/dev/null | jq -r '
+    to_entries[] as $t
+    | $t.value[]
+    | [
+        $t.key,
+        (.version // "-"),
+        (.source.path // ""),
+        (.requested_version // "")
+      ]
+    | @tsv
+  ')
+  ui_table_end
+}
+
+_tool_list() {
+  if has_command jq; then
+    _tool_table
+  else
+    mise ls
+  fi
+  # Surface orphan installs (tool versions on disk that no active config
+  # claims). `--dry-run-code` exits 1 iff there is something to prune;
+  # the call is fast (no I/O beyond reading the tracked-configs index).
+  if ! mise prune --dry-run-code --quiet >/dev/null 2>&1; then
+    echo ""
+    ui_warn "orphan installs" "tool versions on disk are not requested by any config"
+    ui_info "to clean" "run 'dot tool remove' (dry-run) or 'dot tool remove --yes' to commit"
+  fi
+}
+
+# _tool_prune [--yes] [--dry-run]: uninstall what no config asks for; a dry
+# run without --yes, or with --dry-run.
+_tool_prune() {
+  dot_check_options "dot tool remove" "--yes -y --dry-run -n" "$@"
+  case " $* " in
+    *" --dry-run "* | *" -n "*) ;;
+    *" --yes "* | *" -y "*)
+      mise prune
+      return
+      ;;
+  esac
+  ui_info "dry-run" "showing what 'mise prune' would remove (pass --yes to commit)"
+  echo ""
+  mise prune --dry-run
+  echo ""
+  ui_info "next" "re-run with 'dot tool remove --yes' to actually uninstall"
+}
+
+# _tool_with_specs install|use <args>: mise, after every tool spec in the
+# arguments is checked.
+_tool_with_specs() {
+  local arg
+  for arg in "${@:2}"; do
+    [[ "$arg" == -* ]] || _validate_tool_spec "$arg"
+  done
+  mise "$@"
+}
+
 cmd_env_mise() {
   # `dot tool export` is a separate sub-handler — it doesn't need mise
   # at command-time, only when actually invoked (the script checks).
@@ -296,76 +363,11 @@ cmd_env_mise() {
     return $?
   fi
 
-  if ! has_command mise; then
-    ui_err "mise not installed (required for dot tool)"
-    exit 1
-  fi
+  dot_need_tool mise "dot tool"
   case "${1:-list}" in
-    list | ls)
-      if has_command jq; then
-        ui_table_begin "Tool" "Version" "Source" "Requested"
-        while IFS=$'\t' read -r tool ver source req; do
-          ui_table_add "$tool" "$ver" "${source/$HOME/\~}" "$req"
-        done < <(mise ls --json 2>/dev/null | jq -r '
-          to_entries[] as $t
-          | $t.value[]
-          | [
-              $t.key,
-              (.version // "-"),
-              (.source.path // ""),
-              (.requested_version // "")
-            ]
-          | @tsv
-        ')
-        ui_table_end
-      else
-        mise ls
-      fi
-      # Surface orphan installs (tool versions on disk that no active config
-      # claims). `--dry-run-code` exits 1 iff there is something to prune;
-      # the call is fast (no I/O beyond reading the tracked-configs index).
-      if mise prune --dry-run-code --quiet >/dev/null 2>&1; then
-        :
-      else
-        echo ""
-        ui_warn "orphan installs" "tool versions on disk are not requested by any config"
-        ui_info "to clean" "run 'dot tool remove' (dry-run) or 'dot tool remove --yes' to commit"
-      fi
-      ;;
-    prune)
-      shift
-      local commit=0
-      for arg in "$@"; do
-        case "$arg" in
-          --yes | -y) commit=1 ;;
-        esac
-      done
-      if ((commit)); then
-        mise prune
-      else
-        ui_info "dry-run" "showing what 'mise prune' would remove (pass --yes to commit)"
-        echo ""
-        mise prune --dry-run
-        echo ""
-        ui_info "next" "re-run with 'dot tool remove --yes' to actually uninstall"
-      fi
-      ;;
-    install)
-      shift
-      for arg in "$@"; do
-        [[ "$arg" == -* ]] && continue
-        _validate_tool_spec "$arg"
-      done
-      mise install "$@"
-      ;;
-    use)
-      shift
-      for arg in "$@"; do
-        [[ "$arg" == -* ]] && continue
-        _validate_tool_spec "$arg"
-      done
-      mise use "$@"
-      ;;
+    list | ls) _tool_list ;;
+    prune) _tool_prune "${@:2}" ;;
+    install | use) _tool_with_specs "$@" ;;
     *) mise "$@" ;;
   esac
 }
@@ -373,7 +375,7 @@ cmd_env_mise() {
 # cmd_tool_list_json: `dot tool list --json`, one tool/list.v1 object
 # (schemas/cli/tool-list.v1.schema.json): each version mise lists.
 cmd_tool_list_json() {
-  has_command mise || die "mise not installed (required for dot tool)"
+  dot_need_tool mise "dot tool"
   has_command jq || die "jq is required for --json"
   mise ls --json 2>/dev/null | jq -c '{schema: "tool/list.v1", tools: [to_entries[] as $t | $t.value[]
     | {name: $t.key, version: (.version // ""), requested: (.requested_version // null),

@@ -26,6 +26,8 @@
 
 #![cfg(not(miri))]
 
+mod common;
+
 use std::path::PathBuf;
 use std::process::{Command, Stdio};
 
@@ -223,16 +225,9 @@ fn the_module_and_the_host_binary_agree_on_the_verdict() {
     let Some(wasm) = run(&["verify", "--json", "--now", STAMPED], BAD) else {
         return;
     };
-    let native = assert_cmd::Command::cargo_bin("dot-sys")
-        .expect("host binary")
-        .args(["verify", "--json", "--now", STAMPED])
-        .write_stdin(BAD)
-        .assert()
-        .code(1)
-        .get_output()
-        .stdout
-        .clone();
-    let native = String::from_utf8(native).expect("utf-8");
+    let native = common::dot_sys(&["verify", "--json", "--now", STAMPED], BAD);
+    assert_eq!((native.code, native.stderr.as_str()), (Some(1), ""));
+    let native = native.stdout;
 
     // The verdicts differ in exactly one byte range — the engine name —
     // which is what makes the engine field evidence rather than decoration.

@@ -5,12 +5,15 @@
 core/go.sum	1
 defaults/dot_local/share/dot-ai-tui/go.sum	29
 defaults/dot_local/share/dot-mcp/node/package-lock.json	95
+defaults/dot_local/share/dot-mcp/python/git/requirements.txt	32
 defaults/dot_local/share/dot-policy/go.sum	1
 defaults/dot_local/share/dot-ui/go.sum	25
 flake.lock	5
 fuzz/go.sum	2
-lib/wasm-tools/Cargo.lock	61
+lib/wasm-tools/Cargo.lock	53
+lib/wasm-tools/fuzz/Cargo.lock	17
 mise.lock	198
 nix/flake.lock	3
+requirements-contracts.txt	6
 templates/projects/go/go.sum	0
 templates/projects/node/package-lock.json	0

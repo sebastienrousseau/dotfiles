@@ -103,7 +103,11 @@ check_dependencies() {
   log "INFO" "Dependency check complete"
 }
 
-# Scan for hardcoded secrets
+# What the running check found. A check returns 1 when it found something and
+# leaves the number here: an exit status has eight bits, so 256 returned as a
+# status would read as none.
+FOUND=0
+
 # repo_files [pattern] — NUL-separated list of TRACKED files.
 #
 # Every check below used to walk the working tree with `find`, which pulls in
@@ -113,123 +117,148 @@ check_dependencies() {
 # about the repository should examine the repository, so this asks git.
 #
 # Falls back to find when run outside a work tree (a tarball, say), with the
-# same exclusions spelled out rather than assumed.
+# same exclusions spelled out rather than assumed. Either way the paths are
+# relative to REPO_ROOT, and the pattern is a file name at any depth: a plain
+# pathspec `id_rsa` would match only at the root, hence `**/`.
 repo_files() {
   local pattern="${1:-}"
-  if git -C "${REPO_ROOT}" rev-parse --is-inside-work-tree >/dev/null 2>&1; then
-    if [[ -n "$pattern" ]]; then
-      git -C "${REPO_ROOT}" ls-files -z -- "$pattern"
-    else
-      git -C "${REPO_ROOT}" ls-files -z
-    fi
+  if ! git -C "${REPO_ROOT}" rev-parse --is-inside-work-tree >/dev/null 2>&1; then
+    _found_files "${pattern:-*}"
+  elif [[ -n "$pattern" ]]; then
+    git -C "${REPO_ROOT}" ls-files -z -- ":(glob)**/$pattern"
   else
-    if [[ -n "$pattern" ]]; then
-      find "${REPO_ROOT}" -name "$pattern" -type f \
-        -not -path "*/.git/*" -not -path "*/coverage/*" -not -path "*/node_modules/*" -print0
-    else
-      find "${REPO_ROOT}" -type f \
-        -not -path "*/.git/*" -not -path "*/coverage/*" -not -path "*/node_modules/*" -print0
-    fi
+    git -C "${REPO_ROOT}" ls-files -z
   fi
 }
 
-scan_secrets() {
-  log "INFO" "Scanning for hardcoded secrets..."
+# _found_files <name-pattern>: the same list from find.
+_found_files() {
+  local file
+  while IFS= read -r -d '' file; do
+    printf '%s\0' "${file#"${REPO_ROOT}/"}"
+  done < <(find "${REPO_ROOT}" -name "$1" -type f \
+    -not -path "*/.git/*" -not -path "*/coverage/*" -not -path "*/node_modules/*" -print0)
+}
 
-  local violations=0
-
-  # gitleaks in GIT mode, not --no-git.
-  #
-  # --no-git scanned the working tree, which meant gitignored build output
-  # (coverage/, 165 MB) and, worse, it cannot honour .gitleaksignore: those
-  # entries are fingerprinted `<commit>:<file>:<rule>:<line>`, and with no
-  # commit to key on, every allowlisted false positive came back. That is how
-  # this reported "potential secrets" while `gitleaks detect` over all 2278
-  # commits reported none.
-  #
-  # Git mode is also ~18x faster here: 10s against 3m0s.
-  local gl_out
+# _scan_gitleaks: 1 when it finds something; a missing gitleaks is a skip.
+#
+# gitleaks in GIT mode, not --no-git.
+#
+# --no-git scanned the working tree, which meant gitignored build output
+# (coverage/, 165 MB) and, worse, it cannot honour .gitleaksignore: those
+# entries are fingerprinted `<commit>:<file>:<rule>:<line>`, and with no
+# commit to key on, every allowlisted false positive came back. That is how
+# this reported "potential secrets" while `gitleaks detect` over all 2278
+# commits reported none.
+#
+# Git mode is also ~18x faster here: 10s against 3m0s.
+_scan_gitleaks() {
+  local gl_out line
   if ! have_tool gitleaks; then
     log "WARN" "⏭  gitleaks SKIPPED (not installed) — pattern scan still runs"
   elif gl_out="$(gitleaks detect --source="${REPO_ROOT}" \
     --config="${REPO_ROOT}/config/gitleaks.toml" \
-    --redact --no-banner 2>&1)"; then
+    --redact --verbose --no-banner --no-color 2>&1)"; then
     log "INFO" "✅ No secrets detected by gitleaks"
   else
     log "WARN" "❌ Potential secrets detected by gitleaks"
-    printf '%s\n' "$gl_out" | grep -E '^(Finding|File|RuleID|Commit):' | head -40 >>"${LOG_FILE}" 2>/dev/null || true
-    violations=$((violations + 1))
+    # Where, never what: --redact hides the value.
+    while IFS= read -r line; do log "WARN" "   $line"; done < <(
+      grep -E '^(File|Line|RuleID|Commit|Fingerprint):|ERR|FTL' <<<"$gl_out" | head -40
+    )
+    return 1
   fi
+}
 
-  # A short list of patterns that are unambiguous on sight, scanned over
-  # TRACKED files only.
-  #
-  # The previous list could not pass on any real repository. `[0-9a-f]{32,}`
-  # matches every git SHA, checksum and fingerprint in the tree, so it fired
-  # unconditionally; and `key\s*=\s*"..."` matches documentation, test
-  # fixtures and any config key whose name ends in "key". Four of the six
-  # patterns reported a violation on a clean checkout, which trains a reader
-  # to ignore the output — the opposite of what a gate is for.
-  #
-  # What survives is the shapes that do not occur by accident. Everything
-  # else is gitleaks' job, and it does it with entropy analysis and an
-  # allowlist rather than a bare grep.
-  local secret_patterns=(
-    'AKIA[0-9A-Z]{16}'                   # AWS access key id
-    'ASIA[0-9A-Z]{16}'                   # AWS temporary access key id
-    '-----BEGIN [A-Z ]*PRIVATE KEY-----' # any PEM private key block
-    'xox[baprs]-[0-9A-Za-z-]{10,}'       # Slack token
-    'ghp_[0-9A-Za-z]{36}'                # GitHub personal access token
-    'AIza[0-9A-Za-z_-]{35}'              # Google API key
-  )
+# A short list of patterns that are unambiguous on sight, scanned over
+# TRACKED files only.
+#
+# The previous list could not pass on any real repository. `[0-9a-f]{32,}`
+# matches every git SHA, checksum and fingerprint in the tree, so it fired
+# unconditionally; and `key\s*=\s*"..."` matches documentation, test
+# fixtures and any config key whose name ends in "key". Four of the six
+# patterns reported a violation on a clean checkout, which trains a reader
+# to ignore the output — the opposite of what a gate is for.
+#
+# What survives is the shapes that do not occur by accident. Everything
+# else is gitleaks' job, and it does it with entropy analysis and an
+# allowlist rather than a bare grep.
+SECRET_PATTERNS=(
+  'AKIA[0-9A-Z]{16}'                   # AWS access key id
+  'ASIA[0-9A-Z]{16}'                   # AWS temporary access key id
+  '-----BEGIN [A-Z ]*PRIVATE KEY-----' # any PEM private key block
+  'xox[baprs]-[0-9A-Za-z-]{10,}'       # Slack token
+  'ghp_[0-9A-Za-z]{36}'                # GitHub personal access token
+  'AIza[0-9A-Za-z_-]{35}'              # Google API key
+)
 
-  # Two kinds of file contain these shapes on purpose, and both already
-  # declare it using gitleaks' own conventions rather than a list kept here:
-  #
-  #   * the gitleaks config itself — it allowlists a fake AWS key by value,
-  #     so a rule-definition file necessarily holds the shape its rules
-  #     match. (Deliberately not quoted here: writing the literal out made
-  #     THIS file match its own pattern, which is the same self-match the
-  #     original guarded against with --exclude=enforce-policies.sh);
-  #   * fixtures that test secret detection — the atuin history filter's test
-  #     carries `export AWS_SECRET_ACCESS_KEY=ASIA...  # gitleaks:allow`,
-  #     because the point of the test is that such a line gets filtered.
-  #
-  # Honouring `gitleaks:allow` means one convention, already understood by
-  # contributors and by gitleaks, instead of a second exclusion list here
-  # that would drift out of step with the first.
-  local pattern hits f line
-  for pattern in "${secret_patterns[@]}"; do
-    hits=""
-    while IFS= read -r -d '' f; do
-      case "$f" in
-        config/gitleaks.toml | .gitleaks.toml) continue ;;
-      esac
-      [[ -f "${REPO_ROOT}/$f" ]] || continue
-      while IFS= read -r line; do
-        [[ "$line" == *"gitleaks:allow"* ]] && continue
-        hits="${hits}${f}\n"
-        break
-      done < <(LC_ALL=C grep -E "${pattern}" "${REPO_ROOT}/$f" 2>/dev/null || true)
-    done < <(repo_files)
-    if [[ -n "$hits" ]]; then
-      log "WARN" "❌ Credential pattern ${pattern} found in:"
-      printf '%b' "$hits" | head -10 | while IFS= read -r h; do
-        [[ -n "$h" ]] && log "WARN" "     ${h}"
-      done
-      violations=$((violations + 1))
+# _has_unmarked_match <pattern> <file>: a match on a line that does not carry
+# the gitleaks:allow marker.
+_has_unmarked_match() {
+  local line
+  while IFS= read -r line; do
+    [[ "$line" == *"gitleaks:allow"* ]] || return 0
+  done < <(LC_ALL=C grep -E -e "$1" -- "$2" 2>/dev/null || true)
+  return 1
+}
+
+# _files_with_secret <pattern>: the tracked files that hold it, one per line.
+#
+# Two kinds of file contain these shapes on purpose, and both already
+# declare it using gitleaks' own conventions rather than a list kept here:
+#
+#   * the gitleaks config itself — it allowlists a fake AWS key by value,
+#     so a rule-definition file necessarily holds the shape its rules
+#     match. (Deliberately not quoted here: writing the literal out made
+#     THIS file match its own pattern, which is the same self-match the
+#     original guarded against with --exclude=enforce-policies.sh);
+#   * fixtures that test secret detection — the atuin history filter's test
+#     carries `export AWS_SECRET_ACCESS_KEY=ASIA...  # gitleaks:allow`,
+#     because the point of the test is that such a line gets filtered.
+#
+# Honouring `gitleaks:allow` means one convention, already understood by
+# contributors and by gitleaks, instead of a second exclusion list here
+# that would drift out of step with the first.
+_files_with_secret() {
+  local f
+  while IFS= read -r -d '' f; do
+    case "$f" in
+      config/gitleaks.toml | .gitleaks.toml) continue ;;
+    esac
+    [[ -f "${REPO_ROOT}/$f" ]] || continue
+    if _has_unmarked_match "$1" "${REPO_ROOT}/$f"; then
+      printf '%s\n' "$f"
     fi
+  done < <(repo_files)
+}
+
+# _none_found <message>: log it and succeed when nothing was found, else fail.
+_none_found() {
+  [[ $FOUND -eq 0 ]] || return 1
+  log "INFO" "$1"
+}
+
+scan_secrets() {
+  local pattern hits h
+  log "INFO" "Scanning for hardcoded secrets..."
+
+  FOUND=0
+  _scan_gitleaks || FOUND=1
+  for pattern in "${SECRET_PATTERNS[@]}"; do
+    hits="$(_files_with_secret "$pattern")"
+    [[ -n "$hits" ]] || continue
+    log "WARN" "❌ Credential pattern ${pattern} found in:"
+    head -10 <<<"$hits" | while IFS= read -r h; do
+      log "WARN" "     ${h}"
+    done
+    FOUND=$((FOUND + 1))
   done
 
-  if [[ $violations -eq 0 ]]; then
-    log "INFO" "✅ No hardcoded secrets detected"
-  fi
-
-  return $violations
+  _none_found "✅ No hardcoded secrets detected"
 }
 
 _check_world_writable_files() {
-  local file perms abs count=0
+  local file perms abs
   while IFS= read -r -d '' file; do
     abs="${REPO_ROOT}/${file}"
     [[ -L "$abs" ]] && continue
@@ -237,37 +266,31 @@ _check_world_writable_files() {
     perms=$(stat -c %a "$abs" 2>/dev/null || stat -f %OLp "$abs" 2>/dev/null) || continue
     if ((8#${perms} & 8#0002)); then
       log "WARN" "❌ World-writable file: ${file} (${perms})"
-      count=$((count + 1))
+      FOUND=$((FOUND + 1))
     fi
   done < <(repo_files)
-  return "$count"
 }
 
 _check_exec_text_files() {
-  local ext file count=0
+  local ext file
   for ext in md txt json yaml yml toml; do
     while IFS= read -r -d '' file; do
       [[ -L "${REPO_ROOT}/${file}" ]] && continue
       if [[ -x "${REPO_ROOT}/${file}" ]]; then
         log "WARN" "❌ Executable text file: ${file}"
-        count=$((count + 1))
+        FOUND=$((FOUND + 1))
       fi
     done < <(repo_files "*.${ext}")
   done
-  return "$count"
 }
 
 # Check file permissions
 check_file_permissions() {
   log "INFO" "Checking file permissions..."
-  local violations=0 v1=0 v2=0
-  _check_world_writable_files || v1=$?
-  _check_exec_text_files || v2=$?
-  violations=$((v1 + v2))
-  if [[ $violations -eq 0 ]]; then
-    log "INFO" "✅ File permissions are appropriate"
-  fi
-  return "$violations"
+  FOUND=0
+  _check_world_writable_files
+  _check_exec_text_files
+  _none_found "✅ File permissions are appropriate"
 }
 
 # Validate shell scripts
@@ -279,8 +302,7 @@ validate_shell_scripts() {
     return 2
   fi
 
-  local violations=0
-
+  FOUND=0
   # Tracked scripts only, at the severity CI gates on. Running plain
   # `shellcheck` here contradicted tools/ci and the Shell Lint workflow,
   # which use `-S error` / `-S warning`, so this reported "violations" for
@@ -290,15 +312,11 @@ validate_shell_scripts() {
     [[ -f "${REPO_ROOT}/${script}" ]] || continue
     if ! shellcheck -S error -x "${REPO_ROOT}/${script}" >/dev/null 2>&1; then
       log "WARN" "❌ ShellCheck errors in: ${script}"
-      violations=$((violations + 1))
+      FOUND=$((FOUND + 1))
     fi
   done < <(repo_files "*.sh")
 
-  if [[ $violations -eq 0 ]]; then
-    log "INFO" "✅ All shell scripts pass validation"
-  fi
-
-  return $violations
+  _none_found "✅ All shell scripts pass validation"
 }
 
 # check_environment_variables() was removed here.
@@ -319,6 +337,7 @@ validate_shell_scripts() {
 # Validate OPA policies
 validate_policies() {
   log "INFO" "Validating OPA policies..."
+  FOUND=1
 
   if [[ ! -f "${POLICIES_DIR}/security.rego" ]]; then
     log "WARN" "❌ Security policy file not found"
@@ -343,7 +362,7 @@ validate_policies() {
 check_sensitive_files() {
   log "INFO" "Checking for sensitive files..."
 
-  local violations=0
+  FOUND=0
   local sensitive_patterns=(
     "*.key"
     "*.pem"
@@ -366,29 +385,19 @@ check_sensitive_files() {
   # flagging it trains people to ignore the check. What matters is whether
   # such a file is committed.
   #
-  # Each name is queried at the root AND at any depth. A git pathspec with a
-  # wildcard (`*.key`) already matches at any depth, because `*` spans `/` in
-  # pathspecs; a bare name (`id_rsa`, `.env`) matches ONLY at the repository
-  # root. Without the `*/` form, a committed `.ssh/id_rsa` — the likeliest
-  # place for a private key to appear — would not have been reported at all.
+  # Each name is meant at any depth: a committed `.ssh/id_rsa` is the
+  # likeliest place for a private key to appear. repo_files sees to that.
   local pattern file
   for pattern in "${sensitive_patterns[@]}"; do
     while IFS= read -r -d '' file; do
       if [[ ! "$file" =~ (environment-template\.env|\.pub$|KEYS\.asc$) ]]; then
         log "WARN" "❌ Sensitive file committed: ${file}"
-        violations=$((violations + 1))
+        FOUND=$((FOUND + 1))
       fi
-    done < <(
-      repo_files "${pattern}"
-      repo_files "*/${pattern}"
-    )
+    done < <(repo_files "${pattern}")
   done
 
-  if [[ $violations -eq 0 ]]; then
-    log "INFO" "✅ No sensitive files detected"
-  fi
-
-  return $violations
+  _none_found "✅ No sensitive files detected"
 }
 
 # Render the checklist from what actually ran, so a failing check cannot show
@@ -452,6 +461,36 @@ EOF
   log "INFO" "Security report generated: ${report_file}"
 }
 
+# _run_check <label> <tool> <function>: run it, record the outcome and add
+# its violations to main's total. When the <tool> that backs the check is
+# absent the check has said so itself: a skip adds nothing to the count and is
+# rendered as SKIPPED, never as a tick; DOTFILES_POLICY_STRICT=1 makes it an
+# error instead. An empty <tool> means the check always runs.
+_run_check() {
+  local count=0
+  "$3" || count=$FOUND
+  if [[ -n "$2" ]] && ! have_tool "$2"; then
+    record_check "$1" "SKIPPED"
+    return 0
+  fi
+  record_check "$1" "$count"
+  total_violations=$((total_violations + count))
+}
+
+# _finish <violations>: print the verdict and end the script with it.
+_finish() {
+  if [[ $1 -eq 0 ]]; then
+    ui_ok "All security checks passed"
+    log "INFO" "Security policy enforcement completed successfully"
+    exit 0
+  fi
+  ui_err "$1 violations" "Security policy enforcement failed"
+  ui_warn "Details" "Check ${LOG_FILE}"
+  ui_warn "Report" "Review ${REPORT_FILE}"
+  log "ERROR" "Security policy enforcement failed with $1 violations"
+  exit 1
+}
+
 # Main execution
 main() {
   log "INFO" "Starting security policy enforcement..."
@@ -480,66 +519,17 @@ main() {
   fi
 
   local total_violations=0
+  local secrets_label="Secrets scanning (gitleaks + high-signal patterns)"
+  have_tool gitleaks || secrets_label="Secrets scanning (pattern scan only, gitleaks absent)"
 
-  # Run all checks, recording each outcome for the report.
-  local rc
+  _run_check "$secrets_label" "" scan_secrets
+  _run_check "File permissions validation" "" check_file_permissions
+  _run_check "Shell script analysis (shellcheck)" shellcheck validate_shell_scripts
+  _run_check "OPA policy validation" opa validate_policies
+  _run_check "Sensitive files detection" "" check_sensitive_files
 
-  local label
-
-  rc=0
-  scan_secrets || rc=$?
-  label="Secrets scanning (gitleaks + high-signal patterns)"
-  have_tool gitleaks || label="Secrets scanning (pattern scan only, gitleaks absent)"
-  record_check "$label" "$rc"
-  total_violations=$((total_violations + rc))
-
-  rc=0
-  check_file_permissions || rc=$?
-  record_check "File permissions validation" "$rc"
-  total_violations=$((total_violations + rc))
-
-  # rc 2 is the skip sentinel: the tool that backs this check is absent. A skip
-  # adds nothing to the violation count and is rendered as SKIPPED, never as a
-  # tick — use DOTFILES_POLICY_STRICT=1 to make it an error instead.
-  rc=0
-  validate_shell_scripts || rc=$?
-  if have_tool shellcheck; then
-    record_check "Shell script analysis (shellcheck)" "$rc"
-    total_violations=$((total_violations + rc))
-  else
-    record_check "Shell script analysis (shellcheck)" "SKIPPED"
-  fi
-
-  rc=0
-  validate_policies || rc=$?
-  if have_tool opa; then
-    [[ $rc -ne 0 ]] && rc=1
-    record_check "OPA policy validation" "$rc"
-    total_violations=$((total_violations + rc))
-  else
-    record_check "OPA policy validation" "SKIPPED"
-  fi
-
-  rc=0
-  check_sensitive_files || rc=$?
-  record_check "Sensitive files detection" "$rc"
-  total_violations=$((total_violations + rc))
-
-  # Generate report
   generate_report "$total_violations"
-
-  # Final result
-  if [[ $total_violations -eq 0 ]]; then
-    ui_ok "All security checks passed"
-    log "INFO" "Security policy enforcement completed successfully"
-    exit 0
-  else
-    ui_err "$total_violations violations" "Security policy enforcement failed"
-    ui_warn "Details" "Check ${LOG_FILE}"
-    ui_warn "Report" "Review ${REPORT_FILE}"
-    log "ERROR" "Security policy enforcement failed with ${total_violations} violations"
-    exit 1
-  fi
+  _finish "$total_violations"
 }
 
 # Script entry point

@@ -43,6 +43,15 @@ What the repository can show today:
   alone) measured by pure `xtrace`, no kcov, ratcheted up slice by
   slice with the history recorded in
   [`coverage.yml`](https://github.com/sebastienrousseau/dotfiles/blob/main/.github/workflows/coverage.yml).
+- **Lean 4 proofs of the decisions that matter most**, with no `sorry`:
+  routing, locks, rollbacks, downloads, the AI policy and sandbox, secret
+  quoting and more. Each is about a model, tied to the real code by
+  vectors a test replays. All 877 features have a theorem, but only 58
+  have one about a decision of their own; for the others it is about
+  being reached, refused or set correctly. `make proofs` prints the
+  figures, and
+  [`proofs/README.md`](https://github.com/sebastienrousseau/dotfiles/blob/main/proofs/README.md)
+  says what is left out.
 - **Every third-party action SHA-pinned**, and Harden Runner in
   every workflow except `branch-drift-guard.yml`.
 
@@ -107,8 +116,7 @@ under residual risks in the threat model.
 ## Installer and remote-execution controls
 
 - **No unverified download runs.** Where `chezmoi` is missing,
-  `install.sh` installs it with Homebrew when `brew` is present;
-  otherwise it fetches the release tarball through
+  `install.sh` fetches the release tarball through
   `tools/ci/install-chezmoi-verified.sh`, or, when that helper is not
   beside it, an embedded verifier that checks the tarball against a
   pinned SHA-256 (and the upstream checksum file when it can fetch
@@ -168,9 +176,9 @@ under residual risks in the threat model.
   `branch-drift-guard.yml`, with the jobs proven local-only in
   egress-block mode and an explicit endpoint list
   ([`docs/security/CI_EGRESS_ALLOWLIST.md`](security/CI_EGRESS_ALLOWLIST.md)).
-- **Releases carry provenance:** SLSA L3 build attestation on the
-  `dot` archive (`gh attestation verify`), an SPDX SBOM signed with
-  Cosign keyless (Fulcio + Rekor), and one signed `ALL_SHA256SUMS`
+- **Releases carry provenance:** SLSA build provenance (Level 2) on
+  every installable file (`gh attestation verify`), Level 3 for the SBOM,
+  which is signed with Cosign keyless (Fulcio + Rekor), and one signed `ALL_SHA256SUMS`
   manifest covering every asset; the verification recipe is
   [`docs/security/VERIFY_RELEASE.md`](security/VERIFY_RELEASE.md).
 - **Signed everything:** SSH ed25519 commit signatures enforced on

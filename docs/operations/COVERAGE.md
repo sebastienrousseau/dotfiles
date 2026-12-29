@@ -43,15 +43,14 @@ matches and emits standard `lcov.info` that Codecov ingests natively.
 
 | Surface | What runs |
 |---|---|
-| **PR + push to main** | `.github/workflows/coverage.yml` → `Coverage / kcov` job → uploads lcov.info to Codecov and fails the build below `MIN_COVERAGE_PCT` (currently `98`, ratcheted up after measured integer-floor gains). `Coverage / behavioural tests only` repeats the run with `DOTFILES_COV_EXERCISE=0` and a floor of `96`. |
+| **PR + push to main** | `.github/workflows/coverage.yml` → `Coverage / kcov` job → uploads lcov.info to Codecov and fails the build below `MIN_COVERAGE_PCT` (currently `98`, ratcheted up after measured integer-floor gains). |
 | **Local dev** | `bash tools/ci/run-coverage.sh` — works on Linux + macOS (xtrace is a bash primitive, no platform tools needed). |
 | **macOS dev** | Supported. xtrace-based instrumentation runs on macOS bash 3.2+ and Homebrew bash 5.x, with a Perl alarm fallback when GNU `timeout`/`gtimeout` is unavailable. |
 
 ## The current floor
 
-`MIN_COVERAGE_PCT` is set per job in `.github/workflows/coverage.yml`:
-`98` for `Coverage / kcov` (the full run) and `96` for
-`Coverage / behavioural tests only`. `tools/ci/run-coverage.sh` itself
+`MIN_COVERAGE_PCT` is `98` for `Coverage / kcov` in
+`.github/workflows/coverage.yml`. `tools/ci/run-coverage.sh` itself
 defaults it to `0`, so a local run gates nothing unless you export it.
 
 Slice 1 of [#883](https://github.com/sebastienrousseau/dotfiles/issues/883)
@@ -85,41 +84,22 @@ structural:
   fork for the host it ran on; the others remain "uncovered"
   forever from that one run's perspective. CI runs both macOS and
   Linux but reports them separately.
-- **Interactive UIs** — `fzf`, `gum`, `cmatrix`, `niri`, and the
-  Ghostty/Tmux reload helpers can't return to the test under
-  `bash -x` within a timeout budget. These are excluded at the
-  aggregator level.
-- **Animated demo helpers** — same as interactive UIs.
-
-`tools/ci/coverage_aggregate.py` has a `SKIP_PATHS` set that removes
-genuinely-untestable scripts from the lcov denominator. Within the
-files that remain, individual mutation-only function bodies are
-fenced with `# LCOV_EXCL_START` / `# LCOV_EXCL_STOP` and a one-line
-rationale comment. Every exclusion line names the reason (`rm -rf
-real $HOME`, `signals live apps`, `gpg keystore`, etc.) so future
-maintainers can re-evaluate if the test infrastructure changes.
+Lines that no test can reach are fenced in the script itself with
+`# LCOV_EXCL_START` / `# LCOV_EXCL_STOP` and a comment that names the reason.
+Until v0.2.577 a list in the aggregator also left out 46 whole files, and
+`bin/`, `install/`, `install.sh` and `tools/` were not measured: the figure
+said 98% of what it looked at, which was 85% of the shell code.
 
 The honest floor is the achievable one.
 
-## The behavioural-only number
+## Only behavioural tests count
 
-Most test files also call `cov_exercise_script` or
-`cov_exercise_functions_file` from `tests/framework/coverage_helpers.sh`.
-Those run a script with `--help`, no arguments and a bad flag inside the
-sandbox and assert nothing: they exist to raise line counts. The lines they
-add say nothing about what the suite would catch, which is how the figure
-above reached 98% while the mutation score sat at 67%.
-
-`DOTFILES_COV_EXERCISE=0` turns every exercise helper into a no-op. The
-`Coverage / behavioural tests only` job in `coverage.yml` runs the same
-measurement with the switch off. Its first observation on `main` was
-97.93% against 98.72% for the full run, so the exercise probes add under
-a point; the job's floor is 96% and ratchets like the full run's. The 98%
-floor on the full run stays as the regression guard for line reach.
-
-```bash
-DOTFILES_COV_EXERCISE=0 bash tools/ci/run-coverage.sh   # behavioural only
-```
+Until v0.2.577 most test files also ran their script with `--help`, no
+arguments and a bad flag, and asserted nothing: that raised the line count
+without saying what the suite would catch, and the figure read 98% while the
+mutation score sat at 67%. Those runs are gone. The number is now the share of
+lines that a test with an assertion executes. `tests/unit/ci/test_every_script_parses.sh`
+keeps the one thing the generated files did check.
 
 ## Running locally
 
@@ -185,17 +165,14 @@ threshold to get two independent signals.
 Only files under `COV_INCLUDE_DIRS` are reported. Its default, set at
 the top of `tools/ci/run-coverage.sh` as a colon-separated list, is:
 
-- `scripts/`
-- `lib/`
-- `plugins/`
+- `bin/`, `install/`, `install.sh`
+- `lib/`, `plugins/`, `scripts/`, `tools/`
 - `defaults/dot_local/bin/`
 - `defaults/.chezmoitemplates/functions/`
 
-Everything else (`tests/`, `tools/`, `.git/`, `node_modules/`) is
-therefore not measured. On top of that, the `SKIP_PATHS` set in
-`tools/ci/coverage_aggregate.py` drops named files from the
-denominator (interactive helpers, CI gates, system-mutation scripts),
-each with its reason.
+`tests/` and files that are templates until chezmoi renders them are not
+measured. To see one file's missing lines while writing its test, name the
+test: `bash tools/ci/run-coverage.sh tests/unit/ops/test_x.sh`.
 
 Override the include list by exporting `COV_INCLUDE_DIRS`.
 

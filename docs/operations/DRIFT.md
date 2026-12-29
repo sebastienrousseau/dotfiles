@@ -58,6 +58,11 @@ The workflow itself ignores the failing exit code (`|| true`) for the
 dashboard step — the actionable signal is the issue, not a red CI
 indicator.
 
+The same workflow then runs `tools/ci/drill-day.sh` on Ubuntu and macOS:
+install, new shell, doctor, add a file, sync, theme, tool, secret, update
+dry run and rollback, with the real commands in the runner's own home. That
+job does go red, at the first result that is not the expected one.
+
 ## Force a local drift check
 
 ```bash

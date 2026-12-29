@@ -1,9 +1,9 @@
-#!/usr/bin/env bash
+{{ "#!/usr/bin/env bash" }}{{/* a script only once rendered: bash cannot parse this file */}}
 # run_onchange_25-build-dot-ai-tui.sh.tmpl
-# Builds the `dot ai` cockpit (Bubble Tea) to ~/.local/bin/dot-ai when its
-# Go source changes. Opt-in: only builds when DOTFILES_AI=1, or when
-# the cockpit is already installed (so existing users get rebuilds). Skips
-# cleanly when no Go toolchain is available.
+# Installs the `dot ai` cockpit (Bubble Tea) as ~/.local/bin/dot-ai-tui when
+# its Go source or the version changes: the release's signed binary, or a build
+# of the source when there is none (go-build-command). Opt-in: only when
+# DOTFILES_AI=1, or when the cockpit is already installed, to keep it fresh.
 {{- if ne .chezmoi.os "windows" }}
 
 set -euo pipefail
@@ -19,9 +19,11 @@ set -euo pipefail
 # go.mod:       {{ include "dot_local/share/dot-ai-tui/go.mod" | sha256sum }}
 # go.sum:       {{ include "dot_local/share/dot-ai-tui/go.sum" | sha256sum }}
 
-# Whether chezmoi saw a Go toolchain when it rendered this script. Without
-# Go the build is skipped (exit 0) and chezmoi records the script as run;
-# this line changes once Go is installed, so the next apply builds.
+# What chezmoi saw when it rendered this script. Without mise or cosign to check
+# the release binary, and without Go to compile, the helper is left out (exit 0)
+# and chezmoi records the script as run; these lines change once one of them is
+# installed, so the next apply tries again.
+# release check: {{ if lookPath "mise" }}mise{{ else if lookPath "cosign" }}cosign{{ else }}absent{{ end }}
 # go: {{ if lookPath "go" }}present{{ else }}absent{{ end }}
 # The opt-in below is read from the environment, so it is rendered here too:
 # setting DOTFILES_AI=1 later changes this line and the next apply builds.
@@ -29,6 +31,10 @@ set -euo pipefail
 
 SRC="$HOME/.local/share/dot-ai-tui"
 OUT="$HOME/.local/bin/dot-ai-tui"
+# The framework version, injected as main.version.
+VERSION={{ .dotfiles_version | quote }}
+WITHOUT="Without it there is no dot ai cockpit."
+DOT_HELPER_LIB={{ joinPath .chezmoi.sourceDir "../lib/dot/install-go-helper.sh" | quote }}
 
 # Opt-in gate: build only if the fleet is in use (DOTFILES_AI=1; 0 or
 # unset is off) or the cockpit is already installed (keep it fresh
@@ -43,19 +49,6 @@ fi
   exit 0
 }
 
-# Resolve a Go toolchain (mise shims put `go` on PATH when activated).
-if ! command -v go >/dev/null 2>&1; then
-  echo "dot-ai cockpit: no Go toolchain — install via mise to enable. Skipping."
-  exit 0
-fi
-
-mkdir -p "$HOME/.local/bin"
 {{ template "go-build-command" . }}
-echo "Building dot-ai cockpit…"
-if dot_build_go_binary; then
-  echo "dot-ai-tui cockpit installed: $OUT"
-else
-  echo "dot-ai cockpit: build failed; existing binary preserved. See compiler diagnostics above." >&2
-  exit 1
-fi
+dot_install_go_helper
 {{- end }}

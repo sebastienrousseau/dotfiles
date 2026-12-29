@@ -15,15 +15,6 @@ cov_setup_sandbox
 test_start "script_exists"
 assert_file_exists "$SCRIPT_FILE" "extract-heic-frames.sh should exist"
 
-test_start "script_valid_syntax"
-if bash -n "$SCRIPT_FILE" 2>/dev/null; then
-  ((TESTS_PASSED++))
-  printf '%b\n' "  ${GREEN}✓${NC} $CURRENT_TEST"
-else
-  ((TESTS_FAILED++))
-  printf '%b\n' "  ${RED}✗${NC} $CURRENT_TEST"
-fi
-
 test_start "script_executable"
 if [[ -x "$SCRIPT_FILE" ]]; then
   ((TESTS_PASSED++))
@@ -92,7 +83,5 @@ assert_equals "1" "$rc" "a failed decode exits 1 and is listed"
 test_start "missing_wallpaper_dir_fails"
 out=$(DOTFILES_WALLPAPER_DIR="$HX/nope" PATH="$HX/bin:$PATH" bash "$SCRIPT_FILE" 2>&1) && rc=0 || rc=$?
 assert_equals "1" "$rc" "an absent wallpaper dir is an error"
-
-cov_exercise_script "$SCRIPT_FILE"
 
 echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"

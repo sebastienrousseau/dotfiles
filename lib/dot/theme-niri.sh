@@ -14,7 +14,9 @@
 # on disk is usually unmanaged, and applying it through chezmoi fails with
 # "not managed", a failure that once rolled back every switch here.
 _theme_niri_managed() {
-  chezmoi managed --include files --path-style absolute 2>/dev/null | grep -Fxq -- "$1"
+  # Not grep -q: it leaves at the match, and with pipefail a chezmoi that is
+  # still writing would turn "managed" into a failure.
+  chezmoi managed --include files --path-style absolute 2>/dev/null | grep -Fx -- "$1" >/dev/null
 }
 
 # _theme_render_niri_template <target>: render the niri template straight
@@ -46,4 +48,27 @@ _theme_render_niri_template() {
   rm -f "$tmp_file"
   _skip "Niri" "the rendered config.kdl could not replace the current one"
   return 1
+}
+
+# reload_niri: reload niri's config, then run its screen transition.
+reload_niri() {
+  if ! command -v niri &>/dev/null; then
+    SKIPPED+=("niri")
+    _skip "Niri" "not installed"
+    return
+  fi
+  if ! pgrep -x niri &>/dev/null; then
+    SKIPPED+=("niri")
+    _skip "Niri" "not running"
+    return
+  fi
+  # Reload config (picks up new colors) then trigger visual transition
+  niri msg action load-config-file 2>/dev/null || true
+  if niri msg action do-screen-transition 2>/dev/null; then
+    RELOADED+=("niri")
+    _ok "Niri" "config reloaded + transition"
+  else
+    SKIPPED+=("niri")
+    _skip "Niri" "IPC unavailable"
+  fi
 }

@@ -11,6 +11,11 @@ on:
         description: "Git ref to package"
         required: false
         type: string
+      dry_run:
+        description: "Build, checksum and check the SBOM, but attest nothing"
+        required: false
+        default: true
+        type: boolean
 
 permissions:
   contents: read
@@ -95,37 +100,38 @@ jobs:
         with:
           egress-policy: audit
 
-      - name: Checkout source
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      # The bundle that was uploaded, not a second build: two builds differ
+      # in their timestamps, so the attestation would name a file nobody has.
+      - name: Download the uploaded bundle
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          persist-credentials: false
-          ref: ${{ inputs.ref || github.ref }}
+          name: policy-bundle-${{ inputs.bundle_version }}
+          path: dist
 
-      - name: Rebuild bundle for attestation
+      - name: Verify checksum
         env:
           BUNDLE_VERSION: ${{ inputs.bundle_version }}
         run: |
           set -euo pipefail
-          bash tools/release/package-policy-bundles.sh --json >/tmp/policy-bundle.json
+          cd dist
+          sha256sum --check --strict "policy-bundles-${BUNDLE_VERSION}.sha256"
 
       - name: Verify SBOM presence
         env:
           BUNDLE_VERSION: ${{ inputs.bundle_version }}
         run: |
           set -euo pipefail
-          sbom_path="dist/policy-bundles/policy-bundles-${BUNDLE_VERSION}/sbom.cyclonedx.json"
-          if [[ -f "$sbom_path" ]]; then
-            jq empty "$sbom_path"
-            echo "SBOM verified: $sbom_path"
-          else
-            echo "::error::SBOM not found in policy bundle"
+          sbom="policy-bundles-${BUNDLE_VERSION}/sbom.cyclonedx.json"
+          tar -xzOf "dist/policy-bundles-${BUNDLE_VERSION}.tar.gz" "$sbom" | jq -e '.bomFormat == "CycloneDX"' || {
+            echo "::error::no CycloneDX SBOM in the policy bundle"
             exit 1
-          fi
+          }
 
       - name: Attest policy bundle
+        if: ${{ inputs.dry_run != true }}
         uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
         with:
-          subject-path: dist/policy-bundles/policy-bundles-${{ inputs.bundle_version }}.tar.gz
+          subject-path: dist/policy-bundles-${{ inputs.bundle_version }}.tar.gz
 
   policy-bundle-summary:
     name: Policy Bundle Release Summary
@@ -140,6 +146,8 @@ jobs:
           egress-policy: audit
 
       - name: Policy bundle summary
+        env:
+          DRY_RUN: ${{ inputs.dry_run }}
         run: |
           for result in \
             "${{ needs.package-policy-bundle.result }}" \
@@ -149,4 +157,8 @@ jobs:
               exit 1
             fi
           done
-          echo "Policy bundle release passed"
+          if [[ "$DRY_RUN" == true ]]; then
+            echo "::notice::DRY RUN passed: the bundle was built and checked, and not attested"
+          else
+            echo "Policy bundle release passed"
+          fi

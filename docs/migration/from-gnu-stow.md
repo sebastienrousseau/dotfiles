@@ -35,13 +35,6 @@ Symlinks are self-describing, which makes this the easiest inventory
 of any migration:
 
 ```sh
-find "$HOME" -maxdepth 3 -type l -lname "*dotfiles*" \
-  -printf '%p -> %l\n' 2>/dev/null | tee ~/stow-inventory.txt
-```
-
-On macOS (BSD `find` has no `-printf`):
-
-```sh
 find "$HOME" -maxdepth 3 -type l | while read -r l; do
   case "$(readlink "$l")" in *dotfiles*) echo "$l -> $(readlink "$l")";; esac
 done | tee ~/stow-inventory.txt
@@ -98,10 +91,12 @@ for pkg in */; do
 done
 ```
 
-Where the framework ships a path as a template (`~/.gitconfig` is
-`defaults/modify_dot_gitconfig`), `dot config add` asks whether to remove
-the template attribute; yes replaces the framework's template with your
-plain file, no keeps the template for you to merge into.
+Where the framework ships a path as a template (`~/.config/starship.toml`
+is `defaults/dot_config/starship.toml.tmpl`), `dot config add` asks whether
+to remove the template attribute; yes replaces the framework's template
+with your plain file, no keeps the template for you to merge into.
+`~/.gitconfig` is replaced without a question: to keep the framework's
+`defaults/modify_dot_gitconfig`, leave that file out of the loop.
 
 Review before committing anything — this is a good moment to drop the
 files you have not opened in three years:
@@ -125,12 +120,12 @@ Available variables: `.chezmoi.os`, `.chezmoi.arch`, `.chezmoi.hostname`,
 `.chezmoi.username`, `.chezmoi.osRelease.id`, plus this project's
 `.profile` and `.features.*` from `defaults/.chezmoidata.toml`.
 
-To turn an added file into a template, `chezmoi chattr +template
-~/.bashrc` renames `defaults/dot_bashrc` to `defaults/dot_bashrc.tmpl`;
-then edit it with `dot config edit ~/.bashrc`. Test a template without
-applying:
+To turn an added file into a template, `chezmoi chattr +template`
+renames `defaults/dot_bashrc` to `defaults/dot_bashrc.tmpl`; then edit it
+with `dot config edit ~/.bashrc`. Test a template without applying:
 
 ```sh
+chezmoi chattr +template ~/.bashrc
 chezmoi execute-template < ~/.dotfiles/defaults/dot_bashrc.tmpl
 ```
 
@@ -156,10 +151,18 @@ mv ~/dotfiles ~/dotfiles.stow.bak     # rename, do not delete
 
 ## Rolling back
 
+Stow refuses to link over a real file, and the framework left real files
+in `$HOME`, so remove those your packages hold first:
+
 ```sh
 bash ~/.dotfiles/scripts/uninstall.sh --force
-mv ~/dotfiles.stow.bak ~/dotfiles     # if you renamed it
-cd ~/dotfiles && stow */
+rm -f ~/.zshenv    # the framework's: it points zsh at ~/.config/zsh, not ~/.zshrc
+[ -d ~/dotfiles ] || mv ~/dotfiles.stow.bak ~/dotfiles   # if you renamed it
+cd ~/dotfiles
+for pkg in */; do
+  ( cd "$pkg" && find . -type f ) | while read -r rel; do rm -f "$HOME/${rel:?}"; done
+done
+stow */
 ```
 
 ## What you gain, what you lose

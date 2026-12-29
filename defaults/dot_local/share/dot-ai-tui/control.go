@@ -11,6 +11,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"runtime"
 	"strconv"
 	"strings"
 	"syscall"
@@ -66,6 +67,29 @@ func scanSessions(sc *sessionScanner) tea.Cmd {
 	return func() tea.Msg { return sessionsMsg(sc.Scan()) }
 }
 
+// handleSample stores what the background samplers send back: the refresh,
+// the process table, the agent count and the sessions. Each sessionsMsg
+// re-arms the tick that starts the next round.
+func (m model) handleSample(msg tea.Msg) (tea.Model, tea.Cmd) {
+	switch msg := msg.(type) {
+	case refreshMsg:
+		m.tools, m.gatewayUp, m.gatewayMsg = msg.tools, msg.gatewayUp, msg.gatewayMsg
+		m.costToday, m.recent, m.status = msg.costToday, msg.recent, ""
+		m.refreshed = true
+		m = m.withEco(msg.ecoSnap)
+	case btopTickMsg:
+		return m, tea.Batch(scanSessions(m.scanner), sampleEcosystemCmd, loadAgents)
+	case agentsMsg:
+		m.agents = msg
+	case ecoMsg:
+		m = m.withEco(EcosystemSnapshot(msg))
+	case sessionsMsg:
+		m.sessions = msg
+		return m, tickBtop()
+	}
+	return m, nil
+}
+
 // withEco stores a process sample and appends it to the bounded CPU history.
 func (m model) withEco(snap EcosystemSnapshot) model {
 	if snap.NumCPU == 0 {
@@ -79,9 +103,17 @@ func (m model) withEco(snap EcosystemSnapshot) model {
 	return m
 }
 
-// killProcess sends SIGTERM to a PID (indirected for deterministic unit testing).
+// killProcess asks a PID to end with SIGTERM (indirected for deterministic unit
+// testing). Windows has no such request: there the process is ended.
 var killProcess = func(pid int) error {
-	return syscall.Kill(pid, syscall.SIGTERM)
+	process, err := os.FindProcess(pid)
+	if err != nil {
+		return err
+	}
+	if runtime.GOOS == "windows" {
+		return process.Kill()
+	}
+	return process.Signal(syscall.SIGTERM)
 }
 
 // toolActions returns the 6 keyboard-accessible Control Centre actions ([1]..[6])
@@ -315,22 +347,7 @@ func (m model) renderEcosystemControlCentre(w, h int) string {
 	if snap.NumCPU == 0 {
 		snap = sampleEcosystem()
 	}
-	var rows []string
-	switch t.name {
-	case "corralctl":
-		rows = m.renderCorralCentre(snap)
-	case "passmcp":
-		rows = m.renderPassMCPCentre(snap)
-	case "draft":
-		rows = m.renderDraftCentre(snap)
-	default:
-		rows = m.renderAgentCentre(t, snap)
-		if t.name == "claude" || t.name == "codex" {
-			rows = append(rows, "")
-			rows = append(rows, renderSessionRows(m.sessions, t.name, time.Now())...)
-		}
-	}
-	rows = append(rows, "")
+	rows := append(m.renderToolCentre(t, snap), "")
 	rows = append(rows, m.renderProcTableRows(t, snap)...)
 	for i := range rows {
 		rows[i] = ansi.Truncate(rows[i], w, "…")
@@ -342,6 +359,24 @@ func (m model) renderEcosystemControlCentre(w, h int) string {
 		rows = rows[:h]
 	}
 	return strings.Join(rows, "\n")
+}
+
+// renderToolCentre returns the selected tool's own rows. Claude and Codex
+// also list their sessions, the only ones whose transcripts are read.
+func (m model) renderToolCentre(t tool, snap EcosystemSnapshot) []string {
+	switch t.name {
+	case "corralctl":
+		return m.renderCorralCentre(snap)
+	case "passmcp":
+		return m.renderPassMCPCentre(snap)
+	case "draft":
+		return m.renderDraftCentre(snap)
+	case "claude", "codex":
+		rows := append(m.renderAgentCentre(t, snap), "")
+		return append(rows, renderSessionRows(m.sessions, t.name, time.Now())...)
+	default:
+		return m.renderAgentCentre(t, snap)
+	}
 }
 
 func (m model) renderAgentCentre(t tool, snap EcosystemSnapshot) []string {

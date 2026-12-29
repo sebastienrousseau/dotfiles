@@ -18,7 +18,7 @@ FUZZTIME ?=
         lint lint-shell lint-shell-all lint-docs lint-pins lint-copyright \
         lint-workflows lint-links lint-reuse lint-spdx \
         docs docs-serve manual-site manual-site-serve man completions generate check-drift verify-versions \
-        audit-palettes sbom bench fuzz coverage clean check
+        audit-palettes sbom bench fuzz coverage proofs proof-check clean check
 
 help: ## Show this help
 	@awk 'BEGIN{FS=":.*## "} /^[a-zA-Z_-]+:.*## /{printf "  %-18s %s\n", $$1, $$2}' $(MAKEFILE_LIST)
@@ -33,7 +33,7 @@ test-unit: ## Unit tests only
 test-integration: ## Unit + integration tests
 	bash ./scripts/qa/reliability-audit.sh --with-integration
 
-test-quick: ## Fast subset for pre-commit loops
+test-quick: ## The audit with only the tests of what you changed
 	bash ./scripts/qa/reliability-audit.sh --quick
 
 examples: ## Execute every example under examples/ (docs that run)
@@ -61,7 +61,7 @@ lint: lint-shell lint-docs lint-pins lint-copyright lint-workflows \
 # change, not bundled into unrelated work.
 SHFMT_TARGETS ?= scripts plugins lib tools/ci install.sh defaults/.chezmoitemplates
 
-# `*.sh` only, matching reusable-shell-lint.yml's `rg --files -g "*.sh"`.
+# `*.sh` only, matching reusable-shell-lint.yml's `git ls-files '*.sh'`.
 # Extensionless scripts (bin/dot, bin/dot-*) are covered by the
 # preamble and copyright gates; some of them are Python, which
 # shellcheck refuses outright.
@@ -116,6 +116,8 @@ generate: ## Regenerate every manifest-derived artefact
 	bash ./tools/docs/generate-command-reference.sh
 	python3 ./tools/docs/gen_ecosystem.py
 	python3 ./tools/docs/gen_ci_gates.py
+	python3 ./tools/docs/gen_windows_parity.py
+	python3 ./tools/docs/gen_error_reference.py
 
 check-drift: ## Fail if any generated artefact is stale (what doc-drift.yml runs)
 	python3 ./tools/ci/check-cli-contract.py
@@ -123,8 +125,13 @@ check-drift: ## Fail if any generated artefact is stale (what doc-drift.yml runs
 	bash ./tools/docs/generate-command-index.sh --check
 	bash ./tools/docs/generate-command-reference.sh --check
 	python3 ./tools/docs/gen_ecosystem.py --check
+	python3 ./tools/release/check-family-files.py --offline
 	python3 ./tools/docs/gen_ci_gates.py --check
+	python3 ./tools/docs/gen_windows_parity.py --check
+	python3 ./tools/docs/gen_error_reference.py --check
+	python3 ./tools/ci/check-llms-txt.py
 	python3 ./tools/ci/check-implementation-plan.py
+	python3 ./tools/ci/check-claims.py
 	bash ./scripts/verify-release-versions
 	bash ./scripts/release-preflight --development
 
@@ -160,6 +167,18 @@ fuzz: ## Replay seed + regression corpus; set FUZZTIME=30s to also mutate
 	    go test -run TestNothing -fuzz="^$$h\$$" -fuzztime=$(FUZZTIME) ./... || exit 1; \
 	  done; \
 	fi
+
+# ── Proofs ─────────────────────────────────────────────────────────────
+proof-check: ## Check the proofs' data and that each feature has a proof (no Lean needed)
+	python3 ./tools/ci/gen_proof_table.py --check
+	python3 ./tools/ci/check-proof-coverage.py --no-lean
+
+# Needs elan, which installs the Lean version in proofs/lean-toolchain.
+proofs: proof-check ## Build the Lean proofs, check their coverage and the committed vectors
+	cd proofs && lake build && ./.lake/build/bin/vectors
+	python3 ./tools/ci/check-proof-coverage.py
+	git diff --exit-code -- proofs/vectors
+	test -z "$$(git ls-files --others --exclude-standard -- proofs/vectors)"
 
 # ── Housekeeping ───────────────────────────────────────────────────────
 clean: ## Remove build products

@@ -241,6 +241,12 @@ TOML
 # Helpers
 # ---------------------------------------------------------------------------
 EXTRA_ENV=()
+# `env -i` keeps the host out; the coverage runner's trace variables, when
+# set, still go through so its runs are measured.
+COV_ENV=()
+for v in BASH_ENV PS4 COV_TRACE_FILE COV_ROOT; do
+  [[ -z "${!v:-}" ]] || COV_ENV+=("$v=${!v}")
+done
 reset_calls() {
   rm -rf "$CALLS"
   mkdir -p "$CALLS"
@@ -265,6 +271,7 @@ run_sync() { # <platform> [args...]
     XDG_CONFIG_HOME="$XDG_CONFIG_HOME" XDG_STATE_HOME="$XDG_STATE_HOME" \
     XDG_RUNTIME_DIR="$WORK/run" TMPDIR="$WORK/tmp" LANG=C LC_ALL=C \
     CHEZMOI_SOURCE_DIR="$SRC" DOT_THEME_LOCK_ROOT="$WORK/lock" CALLS="$CALLS" \
+    ${COV_ENV[@]+"${COV_ENV[@]}"} \
     ${EXTRA_ENV[@]+"${EXTRA_ENV[@]}"} \
     "$REAL_BASH" "$SCRIPT_FILE" "$@" >"$OUT" 2>"$ERR"
 }
@@ -278,6 +285,7 @@ run_fn() { # <platform> [shell]
     XDG_CONFIG_HOME="$XDG_CONFIG_HOME" XDG_STATE_HOME="$XDG_STATE_HOME" \
     XDG_RUNTIME_DIR="$WORK/run" TMPDIR="$WORK/tmp" LANG=C LC_ALL=C \
     CHEZMOI_SOURCE_DIR="$SRC" DOT_THEME_LOCK_ROOT="$WORK/lock" CALLS="$CALLS" \
+    ${COV_ENV[@]+"${COV_ENV[@]}"} \
     ${EXTRA_ENV[@]+"${EXTRA_ENV[@]}"} \
     "$shell" -c 'source "$1"; source "$2"' _ "$SCRIPT_FILE" "$WORK/case.sh" >"$OUT" 2>"$ERR"
 }
@@ -571,6 +579,27 @@ EOF
 assert_equals "" "$(calls kill)" "no signal without a target"
 assert_contains "SKIPPED=ghostty" "$(cat "$OUT")" "ghostty is recorded as skipped"
 
+# SIGUSR2 ends a process that has no handler for it, so the fallback asks
+# /proc first. Masks are SigCgt's: bit n-1 is signal n.
+if [[ -r "/proc/$$/status" ]]; then
+  for mask in "0000000000000800|-SIGUSR2|reloaded" "0000000000000400||skipped" "||skipped"; do
+    test_start "ghostty_is_signalled_only_when_it_handles_sigusr2 (${mask%%|*})"
+    reset_calls
+    want="${mask#*|}"
+    run_fn Linux <<EOF
+busctl() { return 1; }
+pgrep() { echo "\$\$"; }
+awk() { printf '%s\n' "${mask%%|*}"; }
+kill() { printf '%s\n' "\$1" >>"\$CALLS/kill"; }
+reload_ghostty
+[[ -z "\${RELOADED[*]:-}" ]] || echo reloaded
+[[ -z "\${SKIPPED[*]:-}" ]] || echo skipped
+EOF
+    assert_equals "${want%%|*}" "$(calls kill)" "signal sent for the mask '${mask%%|*}'"
+    assert_equals "${want#*|}" "$(tail -1 "$OUT")" "and reported"
+  done
+fi
+
 test_start "kitty_reloads_macos_app_bundle_with_sigusr1"
 reset_calls
 run_fn Darwin <<'EOF'
@@ -712,6 +741,16 @@ printf 'SKIPPED=%s\n' "${SKIPPED[*]:-}"
 EOF
 assert_contains "no supported browsers detected" "$(cat "$OUT")" "absence is reported"
 assert_contains "SKIPPED=browsers" "$(cat "$OUT")" "browsers are recorded as skipped"
+
+if [[ ! -d /Applications ]]; then
+  test_start "a_mac_without_browsers_names_none"
+  reset_home
+  reset_calls
+  run_fn Darwin <<'EOF'
+reload_browsers fixture-dark
+EOF
+  assert_contains "no supported browsers detected" "$(cat "$OUT")" "Safari and Chrome are looked for, not assumed"
+fi
 
 # Neovim: the reload must work under macOS /bin/bash 3.2 as well as the
 # test's bash; `reload_nvim` once used `local -A`, which 3.2 rejects and
@@ -879,7 +918,7 @@ if [[ -n "$CHEZMOI_BIN" ]]; then
   assert_equals "0" "$(grep -cE '%A|%Y|%d' "$RENDER/tmux-dark.conf")" "no date anywhere"
   assert_equals "0" "$(grep -c 'client_width' "$RENDER/tmux-dark.conf")" \
     "no element depends on the window width, so half and full screen match"
-  assert_file_contains "$RENDER/tmux-dark.conf" $'#[fg=#{?client_prefix,#000000,#{@dot_session_text}},bg=#{?client_prefix,#ff2255,#{@dot_session_colour}},bold] #{?client_prefix,\uf11c PREFIX,#{?pane_in_mode,COPY,\uf489 #S}} ' \
+  assert_file_contains "$RENDER/tmux-dark.conf" $'#[fg=#{?client_prefix,#000000,#{@dot_session_text}},bg=#{?client_prefix,#ff2255,#{@dot_session_colour}},bold] #{?client_prefix,\xef\x84\x9c PREFIX,#{?pane_in_mode,COPY,\xef\x92\x89 #S}} ' \
     "the mode badge: session with the terminal icon, PREFIX (keyboard, alert colour) or COPY, named in text"
   assert_file_contains "$RENDER/tmux-dark.conf" 'set -g pane-active-border-style "fg=#000000,bg=#000000"' \
     "the active top-bar border blends into the black block, so the bar starts at the edge"
@@ -913,6 +952,7 @@ d = plistlib.load(open(sys.argv[1], "rb"))
 print(" ".join(d["ProgramArguments"]))
 print(" ".join(d["WatchPaths"]))
 print(d["EnvironmentVariables"]["PATH"])
+print(d["ProcessType"])
 PY
   )"
   assert_equals "/DOT_HOME/.local/bin/dot theme sync --if-auto" "$(printf '%s\n' "$agent" | sed -n 1p)" \
@@ -920,6 +960,9 @@ PY
   assert_equals "/DOT_HOME/Library/Preferences/.GlobalPreferences.plist" "$(printf '%s\n' "$agent" | sed -n 2p)" \
     "agent watches the macOS appearance preference file"
   assert_contains "/opt/homebrew/bin" "$(printf '%s\n' "$agent" | sed -n 3p)" "agent exposes Homebrew tools under launchd"
+  # Throttled as a background job, one switch held the theme lock for over
+  # two minutes on a busy Mac, and `dot theme set` gave up waiting for it.
+  assert_equals "Interactive" "$(printf '%s\n' "$agent" | sed -n 4p)" "macOS does not slow the switch down"
 
   test_start "macos_auto_theme_installer_bootstraps_launchagent"
   render_template "$INSTALLER_TEMPLATE" darwin fixture-dark "$RENDER/install-agent.sh"

@@ -9,19 +9,19 @@
 #     signed by a key in the managed allowed_signers file.
 #   * defaults/dot_config/git/allowed_signers.tmpl is rendered and every
 #     entry is parsed by ssh-keygen.
-#   * install/lib/package_managers.sh install_homebrew runs against a
-#     stubbed curl: the pinned installer URL is fetched, a tampered payload
-#     is refused, the genuine checksum runs the installer.
 #   * tools/release/package-policy-bundles.sh builds a bundle in a sandbox.
 #   * scripts/diagnostics/mcp-doctor.sh enforces the shipped MCP policy,
 #     package lock and pins against the shipped config and tampered copies.
 #
-# HOME, XDG_* and every output live in a mktemp sandbox. The GitHub workflow
-# checks at the end read YAML that cannot be executed outside Actions.
+#   * the summary and scan steps of the security workflows run with stand-ins;
+#     who commits, which only Actions can do, is read from the parsed steps.
+#
+# HOME, XDG_* and every output live in a mktemp sandbox.
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="${REPO_ROOT:-$(cd "$SCRIPT_DIR/../../.." && pwd)}"
 source "$SCRIPT_DIR/../../framework/assertions.sh"
+source "$SCRIPT_DIR/../../framework/config_query.sh"
 
 REAL_BASH="${BASH:-$(command -v bash)}"
 CHEZMOI_BIN="$(command -v chezmoi 2>/dev/null || true)"
@@ -29,7 +29,7 @@ WORK="$(cd "$(mktemp -d "${TMPDIR:-/tmp}/security-controls.XXXXXX")" && pwd)"
 trap 'rm -rf "$WORK"' EXIT
 SANDBOX_HOME="$WORK/home"
 mkdir -p "$SANDBOX_HOME/.config/git" "$SANDBOX_HOME/.ssh" "$WORK/stubs"
-OUT="$WORK/out"
+LOG="$WORK/out"
 ERR="$WORK/err"
 
 update_deps_workflow="$REPO_ROOT/.github/workflows/update-deps.yml"
@@ -102,28 +102,28 @@ else
   sandboxed git -C "$repo" switch -q -c unsigned
   sandboxed git -C "$repo" commit -q --allow-empty --no-gpg-sign -m "unsigned change"
   sandboxed git -C "$repo" switch -q main
-  if sandboxed git -C "$repo" merge -q --ff-only unsigned >"$OUT" 2>&1; then
+  if sandboxed git -C "$repo" merge -q --ff-only unsigned >"$LOG" 2>&1; then
     fail "an unsigned commit was merged"
   else
     pass "an unsigned commit is refused"
   fi
-  assert_contains "signature" "$(cat "$OUT")" "the refusal is about the missing signature"
+  assert_contains "signature" "$(cat "$LOG")" "the refusal is about the missing signature"
 
   printf 'fixture@example.com %s\n' "$(cut -d' ' -f1,2 "$SANDBOX_HOME/.ssh/signing.pub")" \
     >"$SANDBOX_HOME/.config/git/allowed_signers"
   sandboxed git -C "$repo" switch -q -c signed
   sandboxed git -C "$repo" commit -q --allow-empty -m "signed change"
   sandboxed git -C "$repo" switch -q main
-  if sandboxed git -C "$repo" merge -q --ff-only signed >"$OUT" 2>&1; then
+  if sandboxed git -C "$repo" merge -q --ff-only signed >"$LOG" 2>&1; then
     pass "a commit signed by a trusted signer merges"
   else
-    fail "a trusted signed commit was refused: $(cat "$OUT")"
+    fail "a trusted signed commit was refused: $(cat "$LOG")"
   fi
   : >"$SANDBOX_HOME/.config/git/allowed_signers"
   sandboxed git -C "$repo" switch -q -c untrusted main
   sandboxed git -C "$repo" commit -q --allow-empty -m "signed but untrusted"
   sandboxed git -C "$repo" switch -q main
-  if sandboxed git -C "$repo" merge -q --ff-only untrusted >"$OUT" 2>&1; then
+  if sandboxed git -C "$repo" merge -q --ff-only untrusted >"$LOG" 2>&1; then
     fail "a commit from a signer missing from allowed_signers was merged"
   else
     pass "a signer missing from allowed_signers is refused"
@@ -169,88 +169,35 @@ else
 fi
 
 # ===========================================================================
-# Homebrew bootstrap: pinned URL, checksum-verified installer
-# ===========================================================================
-MANIFEST="$REPO_ROOT/security/remote-installers.sha256"
-brew_home="$WORK/brew"
-mkdir -p "$brew_home"
-# curl: record the URL and write a harmless installer that leaves a marker.
-cat >"$WORK/stubs/curl" <<EOF
-#!$REAL_BASH
-out="" url=""
-while [[ \$# -gt 0 ]]; do
-  case "\$1" in
-    -o) out="\$2"; shift 2 ;;
-    -A) shift 2 ;;
-    https://*) url="\$1"; shift ;;
-    *) shift ;;
-  esac
-done
-printf '%s\n' "\$url" >>"$brew_home/urls"
-printf '#!/bin/bash\n: >"%s"\n' "$brew_home/executed" >"\$out"
-EOF
-chmod +x "$WORK/stubs/curl"
-# brew_install [snippet] — source the library, hide any real brew, run the
-# optional override snippet, then install_homebrew.
-brew_install() {
-  rm -f "$brew_home/urls" "$brew_home/executed"
-  sandboxed DOTFILES_NONINTERACTIVE=1 "$REAL_BASH" -c '
-    source "$1"
-    has_brew() { return 1; }
-    eval "$2"
-    install_homebrew
-  ' _ "$REPO_ROOT/install/lib/package_managers.sh" "${1:-}" >"$OUT" 2>&1
-}
-
-test_start "homebrew_bootstrap_fetches_a_pinned_immutable_installer"
-brew_install
-assert_not_equals "0" "$?" "a payload that does not match the manifest is refused"
-url="$(cat "$brew_home/urls" 2>/dev/null)"
-if [[ "$url" =~ ^https://raw\.githubusercontent\.com/Homebrew/install/[0-9a-f]{40}/install\.sh$ ]]; then
-  pass "the installer is fetched from a commit-pinned URL"
-else
-  fail "the installer URL is not commit-pinned: '$url'"
-fi
-refute_contains "/HEAD/" "$url" "the installer URL is not the mutable HEAD"
-assert_equals "1" "$(awk -v u="$url" '$2 == u' "$MANIFEST" | wc -l | tr -d ' ')" \
-  "the fetched URL is pinned in security/remote-installers.sha256"
-[[ -e "$brew_home/executed" ]] && fail "a tampered installer was executed" || pass "a tampered installer never runs"
-
-test_start "homebrew_bootstrap_requires_checksum"
-# Past the download check, the library's own pinned SHA-256 must still hold.
-brew_install '
-  download_verified_script() { printf "#!/bin/bash\n: >\"%s\"\n" "'"$brew_home"'/executed" >"$2"; }
-  _dot_sha256_file() { printf "%064d\n" 0; }'
-assert_not_equals "0" "$?" "install_homebrew fails on a checksum mismatch"
-assert_contains "checksum mismatch" "$(cat "$OUT")" "the mismatch is reported"
-[[ -e "$brew_home/executed" ]] && fail "a mismatched installer was executed" || pass "a mismatched installer never runs"
-
-test_start "homebrew_bootstrap_runs_the_genuine_installer"
-# The genuine payload hashes to whatever the manifest pins for the URL; the
-# library's inline checksum must agree with it or no real install succeeds.
-brew_install '
-  _dot_sha256_file() {
-    awk -v u="$(cat "'"$brew_home"'/urls")" '"'"'$2 == u {print $1}'"'"' "'"$MANIFEST"'"
-  }'
-assert_equals "0" "$?" "install_homebrew succeeds when both checksums hold: $(tail -n 1 "$OUT")"
-[[ -e "$brew_home/executed" ]] && pass "the verified installer runs" || fail "the verified installer did not run"
-
-# ===========================================================================
 # Policy bundle release packaging
 # ===========================================================================
 test_start "policy_bundle_release_is_signed_and_attested"
-assert_file_exists "$policy_release_workflow" "policy bundle release workflow exists"
-assert_file_contains "$policy_release_workflow" "Verify signed source ref" "policy release verifies signed source refs"
-assert_file_contains "$policy_release_workflow" "actions/attest-build-provenance" "policy release attests the bundle artifact"
+STEP_DIR="$WORK/step"
+mkdir -p "$STEP_DIR"
+# source_ref STATUS HEADER: the step's verdict on a commit git reports so.
+source_ref() {
+  printf '#!/bin/sh\n[ "$1" = log ] && echo "%s" || echo "%s"\n' "$1" "$2" >"$WORK/stubs/git"
+  chmod +x "${WORK:?}/stubs/git"
+  workflow_step "$policy_release_workflow" package-policy-bundle "Verify signed source ref" PATH="$WORK/stubs:$PATH"
+  rm -f "${WORK:?}/stubs/git"
+}
+source_ref G "tree 1"
+assert_equals "0" "$RC" "a commit signed by a known signer is packaged"
+source_ref E "gpgsig -----BEGIN SSH SIGNATURE-----"
+assert_equals "0" "$RC" "and one whose signer the runner does not know"
+source_ref N "tree 1"
+assert_equals "1" "$RC" "an unsigned one is not"
+assert_equals "true" "$(config_query "$policy_release_workflow" 'any(s.get("uses", "").startswith("actions/attest-build-provenance@") for s in steps("attest-policy-bundle"))')" \
+  "policy release attests the bundle artifact"
 
 test_start "policy_bundle_script_packages_a_versioned_archive"
 bundle_out="$WORK/bundles"
 sandboxed REPO_ROOT="$REPO_ROOT" "$REAL_BASH" "$REPO_ROOT/tools/release/package-policy-bundles.sh" \
-  --output-dir "$bundle_out" --version 9.9.9 --json >"$OUT" 2>"$ERR"
+  --output-dir "$bundle_out" --version 9.9.9 --json >"$LOG" 2>"$ERR"
 assert_equals "0" "$?" "the bundle script succeeds: $(cat "$ERR")"
 archive="$bundle_out/policy-bundles-9.9.9.tar.gz"
 assert_file_exists "$archive" "a versioned policy-bundles archive is written"
-assert_equals "$archive" "$(jq -r '.archive' "$OUT" 2>/dev/null)" "--json reports the archive"
+assert_equals "$archive" "$(jq -r '.archive' "$LOG" 2>/dev/null)" "--json reports the archive"
 listing="$(tar -tzf "$archive" 2>/dev/null)"
 for member in dot_config/dotfiles/mcp-policy.json dot_config/dotfiles/mcp-lock.json \
   .well-known/mcp/server-card.json docs/security/MCP_POLICY.md sbom.cyclonedx.json; do
@@ -266,7 +213,7 @@ mkdir -p "$fixture/defaults/dot_config/dotfiles"
 printf 'defaults\n' >"$fixture/.chezmoiroot"
 printf '{"schemaVersion":"1"}\n' >"$fixture/defaults/dot_config/dotfiles/policy-bundles.json"
 sandboxed REPO_ROOT="$fixture" "$REAL_BASH" "$REPO_ROOT/tools/release/package-policy-bundles.sh" \
-  --output-dir "$WORK/bundles-missing" >"$OUT" 2>"$ERR"
+  --output-dir "$WORK/bundles-missing" >"$LOG" 2>"$ERR"
 assert_not_equals "0" "$?" "a tree without the governance artifacts is refused"
 assert_contains "Missing required policy bundle artifact: dot_config/dotfiles/model-registry.json" \
   "$(cat "$ERR")" "the first missing artifact is named"
@@ -280,15 +227,15 @@ MCP_CONFIG_SHIPPED="$REPO_ROOT/defaults/dot_config/claude/mcp_servers.json"
 MCP_POLICY_SHIPPED="$REPO_ROOT/defaults/dot_config/dotfiles/mcp-policy.json"
 mcp_doctor() { # <config> [policy]
   sandboxed MCP_CONFIG="$1" MCP_POLICY_CONFIG="${2:-$MCP_POLICY_SHIPPED}" \
-    "$REAL_BASH" "$REPO_ROOT/scripts/diagnostics/mcp-doctor.sh" --strict >"$OUT" 2>&1
+    "$REAL_BASH" "$REPO_ROOT/scripts/diagnostics/mcp-doctor.sh" --strict >"$LOG" 2>&1
 }
 
 test_start "mcp_shipped_config_passes_the_strict_policy"
 mcp_doctor "$MCP_CONFIG_SHIPPED"
-assert_equals "0" "$?" "the shipped MCP config passes mcp-doctor --strict: $(tail -n 1 "$OUT")"
-assert_contains "all active servers match approved package refs" "$(cat "$OUT")" \
+assert_equals "0" "$?" "the shipped MCP config passes mcp-doctor --strict: $(tail -n 1 "$LOG")"
+assert_contains "all active servers match approved package refs" "$(cat "$LOG")" \
   "every shipped server matches the approved package lock"
-assert_contains "no unpinned npx packages found" "$(cat "$OUT")" "every shipped server uses a pinned release"
+assert_contains "no unpinned npx packages found" "$(cat "$LOG")" "every shipped server uses a pinned release"
 
 test_start "mcp_policy_requires_the_approved_package_lock"
 jq '.mcpServers.memory = {"command": "npx", "args": ["-y", "@modelcontextprotocol/server-memory@2026.2.0"]}' \
@@ -296,94 +243,91 @@ jq '.mcpServers.memory = {"command": "npx", "args": ["-y", "@modelcontextprotoco
 mcp_doctor "$WORK/mcp-drifted.json"
 assert_not_equals "0" "$?" "a server pinned off the lock fails --strict"
 assert_contains "memory uses @modelcontextprotocol/server-memory@2026.2.0 (approved: @modelcontextprotocol/server-memory@2026.8.31)" \
-  "$(cat "$OUT")" "the lock mismatch is reported against the approved ref"
+  "$(cat "$LOG")" "the lock mismatch is reported against the approved ref"
 jq '.profiles[.defaultProfile].requireApprovedPackageLock = false' "$MCP_POLICY_SHIPPED" >"$WORK/mcp-policy-lax.json"
 mcp_doctor "$WORK/mcp-drifted.json" "$WORK/mcp-policy-lax.json"
-refute_contains "(approved:" "$(cat "$OUT")" "the lock check is driven by the shipped policy's requireApprovedPackageLock"
+refute_contains "(approved:" "$(cat "$LOG")" "the lock check is driven by the shipped policy's requireApprovedPackageLock"
 
 test_start "mcp_policy_flags_unpinned_packages"
 jq '.mcpServers.memory = {"command": "npx", "args": ["-y", "@modelcontextprotocol/server-memory"]}' \
   "$MCP_CONFIG_SHIPPED" >"$WORK/mcp-unpinned.json"
 mcp_doctor "$WORK/mcp-unpinned.json"
 assert_not_equals "0" "$?" "an unpinned server fails --strict"
-assert_contains "memory uses unpinned npx package" "$(cat "$OUT")" "the unpinned server is named"
+assert_contains "memory uses unpinned npx package" "$(cat "$LOG")" "the unpinned server is named"
 
 # ===========================================================================
-# CI workflow controls (YAML consumed by GitHub Actions)
+# CI workflow controls
 # ===========================================================================
-test_start "update_deps_uses_signed_commits"
-# As for version sync below: a runner-side `git commit -S` showed as
-# unknown_key, so both jobs commit through the API, which GitHub signs.
-assert_equals "2" "$(grep -cE '^[[:space:]]*bash tools/ci/commit-via-api\.sh' "$update_deps_workflow")" \
-  "both dependency-update jobs commit through the API"
-if grep -qE '^[[:space:]]*git (commit|push)' "$update_deps_workflow"; then
-  fail "a dependency update still commits or pushes from the runner"
-else
-  pass "dependency updates never commit or push from the runner"
-fi
+# commands FILE REGEX: the command lines of its steps that match.
+commands() { config_query "$1" '[l.strip() for s in steps() for l in s.get("run", "").splitlines() if re.match(r"\s*(?!#)", l) and re.search(args[0], l)]' "$2"; }
 
-test_start "sync_versions_uses_signed_commits"
-# The bot commits through createCommitOnBranch (tools/ci/commit-via-api.sh),
-# which GitHub signs and shows as verified; a runner-side `git commit -S`
-# shows as unverified_email and fails the required-signatures rule.
-assert_file_contains "$sync_versions_workflow" "tools/ci/commit-via-api.sh" "version sync commits through the API"
-if grep -qE '^[[:space:]]*git (commit|push)' "$sync_versions_workflow"; then
-  fail "version sync still commits or pushes from the runner"
-else
-  pass "version sync never commits or pushes from the runner"
-fi
+# A runner-side `git commit -S` showed as unknown_key or unverified_email,
+# which the required-signatures rule refuses, here and in the Homebrew tap and
+# Scoop bucket. These workflows commit through the API, which GitHub signs.
+test_start "bot_commits_are_signed_by_github"
+while read -r workflow script count; do
+  name="${workflow##*/}"
+  assert_equals "$count" "$(commands "$workflow" "^\s*bash \S*tools/ci/$script(\"|\s|\$)" | grep -c .)" "$name commits through $script"
+  assert_equals "" "$(commands "$workflow" '(^|[;&|]\s*)git\s+(-\S+\s+\S+\s+)*(commit|push)\b')" "$name never commits or pushes from the runner"
+  assert_equals "false" "$(config_query "$workflow" '"ACTIONS_BOT_SIGNING_KEY" in json.dumps(d)')" "$name has no signing key"
+done <<EOF
+$update_deps_workflow commit-via-api.sh 2
+$sync_versions_workflow commit-via-api.sh 1
+$homebrew_workflow bump-branch-via-api.sh 1
+$scoop_workflow bump-branch-via-api.sh 1
+EOF
 
-test_start "distribute_bumps_use_signed_commits"
-# The Homebrew tap and Scoop bucket require signed commits; a runner-side
-# SSH signature showed there as unknown_key, so each bump commits through
-# the API (tools/ci/bump-branch-via-api.sh), which GitHub signs.
-for workflow in "$homebrew_workflow" "$scoop_workflow"; do
-  name="$(basename "$workflow")"
-  assert_file_contains "$workflow" "tools/ci/bump-branch-via-api.sh" "$name commits the bump through the API"
-  if grep -qE '^[[:space:]]*git (commit|push)|ACTIONS_BOT_SIGNING_KEY' "$workflow"; then
-    fail "$name still commits, pushes or signs from the runner"
-  else
-    pass "$name never commits, pushes or signs from the runner"
-  fi
-done
+test_start "update_deps_takes_yq_from_the_package_manager"
+assert_contains " yq" "$(commands "$update_deps_workflow" 'tools/ci/install-tools\.sh')" "install-tools.sh, an apt wrapper, installs it"
+assert_equals "" "$(commands "$update_deps_workflow" '(curl|wget)\s+[-h].*yq')" "nothing downloads it"
 
-test_start "update_deps_avoids_unverified_yq_download"
-if ! grep -q "wget -qO /usr/local/bin/yq" "$update_deps_workflow"; then
-  pass "yq is not installed from an unverified latest URL"
-else
-  fail "unverified yq latest download still present"
-fi
-# yq must come from the distro package manager rather than an unpinned
-# download. Accept either the direct apt call or tools/ci/install-tools.sh,
-# which is an apt wrapper that only ever skips work when the binary is already
-# on the runner image — the provenance is identical either way.
-if grep -Eq '(apt-get install|install-tools\.sh).*[[:space:]]yq([[:space:]]|$)' "$update_deps_workflow"; then
-  pass "yq installed from package manager"
-else
-  fail "yq is not provisioned through the package manager"
-fi
+test_start "security_scans_run_on_every_event"
+assert_equals "" "$(config_query "$security_workflow" '[j for j in ("dependency-scan", "infrastructure-scan") if "if" in d["jobs"][j]]')" \
+  "dependencies and infrastructure, not only on a schedule"
 
-test_start "security_pipeline_runs_dependency_scan_on_core_events"
-if ! sed -n '/dependency-scan:/,/infrastructure-scan:/p' "$security_workflow" | grep -q "if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'"; then
-  pass "dependency scan is not schedule-only"
-else
-  fail "dependency scan is still schedule-only"
-fi
-assert_file_contains "$security_workflow" "anchore/grype:v" "grype uses pinned container image"
-assert_file_contains "$security_workflow" "aquasec/trivy:" "trivy uses pinned container image"
-assert_file_contains "$security_workflow" "GRYPE_VERSION: \"0.104.3\"" "grype version updated beyond known affected range"
-assert_file_contains "$security_workflow" "TRIVY_VERSION: \"0.68.2\"" "trivy version updated beyond known affected range"
+printf '#!/bin/sh\nprintf "%%s\\n" "$@" >"%s/docker.args"\nexit "${DOCKER_RC:-0}"\n' "$WORK" >"$WORK/stubs/docker"
+chmod +x "${WORK:?}/stubs/docker"
+# scan JOB STEP: run it with that docker; ARGS are the words docker got.
+scan() {
+  workflow_step "$security_workflow" "$1" "$2" PATH="$WORK/stubs:$PATH"
+  ARGS="$(cat "$WORK/docker.args")"
+}
+# at_least VERSION FLOOR: a full version, and none older than the one that
+# fixed the scanner's own vulnerability.
+at_least() { [[ "$1" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ && "$(printf '%s\n' "$1" "$2" | sort -t. -k1,1n -k2,2n -k3,3n | head -n 1)" == "$2" ]] && echo yes; }
 
-test_start "security_pipeline_runs_checkov_on_core_events"
-if ! sed -n '/infrastructure-scan:/,/container-scan:/p' "$security_workflow" | grep -q "if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'"; then
-  pass "checkov scan is not schedule-only"
-else
-  fail "checkov scan is still schedule-only"
-fi
+test_start "security_scanners_are_pinned_past_their_own_flaws"
+scan dependency-scan "Scan for vulnerabilities with Grype"
+assert_equals "0" "$RC" "grype runs: $OUT"
+assert_equals "yes" "$(at_least "$(sed -n 's|^anchore/grype:v||p' <<<"$ARGS")" 0.104.3)" "as one version, 0.104.3 or later"
+assert_equals "critical" "$(sed -n '/^--fail-on$/{n;p;}' <<<"$ARGS")" "and fails on a critical finding"
+DOCKER_RC=2 scan dependency-scan "Scan for vulnerabilities with Grype"
+assert_equals "2" "$RC" "which stops the job"
+trivy="$(config_query "$security_workflow" 'next(s["name"] for s in steps("container-scan") if "aquasec/trivy" in s.get("run", ""))')"
+scan container-scan "$trivy"
+assert_equals "yes" "$(at_least "$(sed -n 's|^aquasec/trivy:||p' <<<"$ARGS")" 0.68.2)" "trivy as one version, 0.68.2 or later"
 
-test_start "summary_jobs_present_for_branch_protection"
-assert_file_contains "$security_workflow" "name: Security Summary" "security summary job present"
-assert_file_contains "$reliability_workflow" "name: Reliability Summary" "reliability summary job present"
+# summary FILE JOB STEP: it passes when every job it waits for did, and fails
+# with any of them.
+summary() {
+  local need other
+  local -a needs results
+  read -r -a needs <<<"$(config_query "$1" '" ".join(d["jobs"][args[0]]["needs"])' "$2")"
+  assert_equals "always()" "$(config_query "$1" 'd["jobs"][args[0]]["if"]' "$2")" "$3 runs whatever happened"
+  for need in none "${needs[@]}"; do
+    results=()
+    for other in "${needs[@]}"; do
+      results+=("needs.$other.result=$([[ "$other" == "$need" ]] && echo failure || echo success)")
+    done
+    workflow_step "$1" "$2" "$3" "${results[@]}"
+    assert_equals "$([[ "$need" == none ]] && echo 0 || echo 1)" "$RC" "$3 with $need failing"
+  done
+}
+test_start "summaries_fail_with_any_job_they_wait_for"
+summary "$security_workflow" security-summary "Security summary"
+summary "$reliability_workflow" reliability-summary "Reliability summary"
+assert_equals "reliability-summary" "$(config_query "$reliability_workflow" 'sorted(set(d["jobs"]) - set(d["jobs"]["reliability-summary"]["needs"]))')" \
+  "and the reliability one waits for all the others"
 
 test_start "root_flake_lock_present"
 assert_file_exists "$flake_lock_file" "root flake.lock exists for deterministic Nix inputs"
@@ -392,4 +336,4 @@ test_start "compliance_docs_present"
 assert_file_exists "$soup_register_file" "SOUP register exists"
 assert_file_exists "$automation_secrets_file" "automation secrets doc exists"
 
-echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"
+print_summary

@@ -12,13 +12,15 @@ audit_script="$REPO_ROOT/scripts/qa/reliability-audit.sh"
 make_stub_repo() {
   local dir
   dir="$(mktemp -d)"
-  mkdir -p "$dir/scripts/qa" "$dir/tests/framework" "$dir/examples"
+  mkdir -p "$dir/scripts/qa" "$dir/tests/framework" "$dir/tests/unit/dot-cli" "$dir/examples"
   cp "$audit_script" "$dir/scripts/qa/reliability-audit.sh"
 
   cat >"$dir/tests/framework/test_runner.sh" <<'EOF'
 #!/usr/bin/env bash
 set -euo pipefail
 printf 'test_runner:%s\n' "$*" >>"${LOG_FILE:?}"
+[[ -z "${TEST_FILES_FROM:-}" ]] || sed 's/^/file:/' "$TEST_FILES_FROM" >>"${LOG_FILE:?}"
+exit "${RUNNER_RC:-0}"
 EOF
   chmod +x "$dir/tests/framework/test_runner.sh"
 
@@ -70,10 +72,52 @@ else
 fi
 rm -rf "$stub_repo"
 
+# ── quick: the tests of what changed ──
+stub_repo="$(make_stub_repo)"
+log_file="$stub_repo/run.log"
+mkdir -p "$stub_repo/tests/unit/dot-cli" "$stub_repo/tests/unit/ops" "$stub_repo/scripts/ops"
+echo 'bash scripts/ops/heal-it.sh' >"$stub_repo/tests/unit/ops/test_healing.sh"
+echo 'bash bin/dot' >"$stub_repo/tests/unit/dot-cli/test_dot.sh"
+echo 'bash other.sh' >"$stub_repo/tests/unit/ops/test_other.sh"
+echo ok >"$stub_repo/scripts/ops/heal-it.sh"
+git -C "$stub_repo" init -q
+git -C "$stub_repo" add -A
+git -C "$stub_repo" -c user.name=t -c user.email=t@example.invalid -c commit.gpgsign=false commit -qm base
+quick() {
+  : >"$log_file"
+  LOG_FILE="$log_file" bash "$stub_repo/scripts/qa/reliability-audit.sh" --quick >/dev/null 2>&1
+  sed -n 's/^file://p' "$log_file" | tr '\n' ' '
+}
+echo run.log >"$stub_repo/.git/info/exclude"
+test_start "quick_runs_the_command_s_tests_when_nothing_changed"
+assert_equals "tests/unit/dot-cli/test_dot.sh " "$(quick)" "those of dot"
+test_start "quick_runs_the_tests_that_name_a_changed_file"
+echo changed >>"$stub_repo/scripts/ops/heal-it.sh"
+assert_equals "tests/unit/ops/test_healing.sh " "$(quick)" "and no other"
+test_start "quick_runs_a_changed_test_and_a_new_one"
+echo true >>"$stub_repo/tests/unit/ops/test_other.sh"
+echo true >"$stub_repo/tests/unit/ops/test_new.sh"
+assert_equals "tests/unit/ops/test_healing.sh tests/unit/ops/test_new.sh tests/unit/ops/test_other.sh " "$(quick)" "committed or not"
+test_start "quick_looks_for_names_of_four_letters_and_more"
+git -C "$stub_repo" checkout -q -- .
+rm "$stub_repo/tests/unit/ops/test_new.sh"
+echo 'bash a.sh; cat abc' >"$stub_repo/tests/unit/ops/test_short.sh"
+git -C "$stub_repo" add -A
+git -C "$stub_repo" -c user.name=t -c user.email=t@example.invalid -c commit.gpgsign=false commit -qm short
+echo ok >"$stub_repo/scripts/abc"
+assert_equals "tests/unit/dot-cli/test_dot.sh " "$(quick)" "three would be in every test"
+echo ok >"$stub_repo/scripts/a.sh"
+assert_equals "tests/unit/ops/test_short.sh " "$(quick)" "four are looked for"
+test_start "quick_fails_when_a_test_does"
+rc=0
+LOG_FILE="$log_file" RUNNER_RC=3 bash "$stub_repo/scripts/qa/reliability-audit.sh" --quick >/dev/null 2>&1 || rc=$?
+assert_equals "3" "$rc" "with the runner's status"
+rm -rf "${stub_repo:?}"
+
 test_start "qa_reliability_with_integration_runs_integration"
 stub_repo="$(make_stub_repo)"
 log_file="$stub_repo/run.log"
-if LOG_FILE="$log_file" bash "$stub_repo/scripts/qa/reliability-audit.sh" --with-integration >/dev/null 2>&1; then
+if LOG_FILE="$log_file" bash "$stub_repo/scripts/qa/reliability-audit.sh" --with-integration >"$log_file.out" 2>&1; then
   if grep -q "test_runner:--jobs auto --integration-only" "$log_file" && grep -q "docs_coverage" "$log_file" && grep -q "traceability_coverage" "$log_file"; then
     ((TESTS_PASSED++))
     printf '%b\n' "  ${GREEN}✓${NC} $CURRENT_TEST: integration flag runs integration-only suite with docs and traceability coverage"
@@ -84,6 +128,7 @@ if LOG_FILE="$log_file" bash "$stub_repo/scripts/qa/reliability-audit.sh" --with
 else
   ((TESTS_FAILED++))
   printf '%b\n' "  ${RED}✗${NC} $CURRENT_TEST: integration mode exited non-zero"
+  cat "$log_file.out"
 fi
 rm -rf "$stub_repo"
 

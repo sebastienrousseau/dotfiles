@@ -66,4 +66,27 @@ assert_equals "0" "$BK_RC" "an uncompressed backup should succeed"
 assert_contains "No compression required" "$BK_OUT" \
   "the decision not to compress should be reported"
 
+# ── 4. The options ─────────────────────────────────────────────────────────
+test_start "backup_refuses_a_size_it_cannot_read"
+bk_run "$WORK/base" --max-size 5X file.txt
+assert_equals "1" "$BK_RC" "an unknown unit fails"
+assert_contains "Invalid unit in --max-size" "$BK_OUT" "and says why"
+assert_not_contains "completed successfully" "$BK_OUT" "without claiming a backup"
+
+test_start "backup_options_need_a_value"
+for option in --max-size --keep; do
+  bk_run "$WORK/base" "$option"
+  assert_equals "1:[ERROR] $option requires a value" "$BK_RC:$BK_OUT" "$option alone is refused"
+done
+
+test_start "backup_size_units"
+while read -r size bytes; do
+  assert_equals "$bytes" "$(convert_size_to_bytes "$size")" "$size"
+done <<'EOF'
+7 7
+2k 2048
+2K 2048
+3m 3145728
+EOF
+
 print_summary

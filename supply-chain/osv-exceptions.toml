@@ -1,0 +1,12 @@
+# SPDX-License-Identifier: Apache-2.0 OR MIT
+# Copyright (c) 2015-2026 Sebastien Rousseau
+#
+# Advisories accepted for now, read by tools/ci/check-osv-lockfiles.py. Move
+# the version instead whenever a fixed one exists. An entry stops working on
+# the day after `expires`, and the check then fails again. Example:
+#
+# [[exception]]
+# id = "GO-2026-0000"                 # as osv.dev names it
+# package = "example.com/module"      # as the check prints it
+# expires = 2027-03-31
+# reason = "Only the server half is affected; we ship the client."

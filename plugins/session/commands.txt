@@ -9,5 +9,8 @@ cmd|session list|@session list|read|Sessions on this machine
 cmd|session new|@session new|write|Start a named session
 cmd|session open|@session open|read|Attach to a session
 cmd|session stop|@session stop|write|End a session
-cmd|session restore||write|Restore saved sessions
+cmd|session restore|@session restore|write|Start again the sessions that ended by themselves
 flag|session new|cwd||dir|The directory it starts in
+pass|session new|words||
+flag|session restore|yes|y||Start them without asking
+flag|session restore|dry-run|n||Only list them

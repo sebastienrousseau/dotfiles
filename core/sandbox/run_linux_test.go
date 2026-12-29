@@ -13,42 +13,42 @@ import (
 	"testing"
 )
 
+func must(t *testing.T, err error) {
+	t.Helper()
+	if err != nil {
+		t.Fatal(err)
+	}
+}
+
+func wantContent(t *testing.T, path, want string) {
+	t.Helper()
+	if b, err := os.ReadFile(path); err != nil || string(b) != want {
+		t.Fatalf("%s holds %q, want %q (%v)", path, b, want, err)
+	}
+}
+
 func TestLinuxContainment(t *testing.T) {
 	parent := t.TempDir()
 	stage := filepath.Join(parent, "stage")
-	if err := os.Mkdir(stage, 0700); err != nil {
-		t.Fatal(err)
-	}
 	outside := filepath.Join(parent, "outside")
-	if err := os.WriteFile(outside, []byte("original\n"), 0600); err != nil {
-		t.Fatal(err)
-	}
-	if err := os.WriteFile(filepath.Join(stage, "outside-path"), []byte(outside+"\n"), 0600); err != nil {
-		t.Fatal(err)
-	}
+	must(t, os.Mkdir(stage, 0700))
+	must(t, os.WriteFile(outside, []byte("original\n"), 0600))
+	must(t, os.WriteFile(filepath.Join(stage, "outside-path"), []byte(outside+"\n"), 0600))
 	probe, runner := buildProbe(t, parent)
-	// Stand-ins for the runner and plugin images core passes as fds 3 and 4.
-	var inherited []*os.File
-	for range 2 {
-		f, err := os.Open(outside)
-		if err != nil {
-			t.Fatal(err)
-		}
-		defer f.Close()
-		inherited = append(inherited, f)
-	}
 	cmd := exec.Command(runner, probe, stage)
 	cmd.Env = []string{"LANG=C", "DOT_STAGE_ROOT=" + stage}
-	cmd.ExtraFiles = inherited
+	// Stand-ins for the runner and plugin images core passes as fds 3 and 4.
+	for range 2 {
+		f, err := os.Open(outside)
+		must(t, err)
+		defer f.Close()
+		cmd.ExtraFiles = append(cmd.ExtraFiles, f)
+	}
 	if b, err := cmd.CombinedOutput(); err != nil || strings.TrimSpace(string(b)) != "contained" {
 		t.Fatalf("sandbox: %s %v", b, err)
 	}
-	if b, err := os.ReadFile(outside); err != nil || string(b) != "original\n" {
-		t.Fatal("outside target changed", string(b), err)
-	}
-	if b, err := os.ReadFile(filepath.Join(stage, "contained")); err != nil || string(b) != "ok\n" {
-		t.Fatal("stage write missing", string(b), err)
-	}
+	wantContent(t, outside, "original\n")
+	wantContent(t, filepath.Join(stage, "contained"), "ok\n")
 }
 
 func buildProbe(t *testing.T, dir string) (probe, runner string) {
@@ -66,44 +66,34 @@ func buildProbe(t *testing.T, dir string) (probe, runner string) {
 }
 
 func TestValidationFailsClosed(t *testing.T) {
-	parent := t.TempDir()
-	plugin := filepath.Join(parent, "plugin")
-	stage := filepath.Join(parent, "stage")
-	if err := os.WriteFile(plugin, []byte("binary"), 0500); err != nil {
-		t.Fatal(err)
-	}
-	if err := os.Mkdir(stage, 0700); err != nil {
-		t.Fatal(err)
-	}
-	t.Setenv("DOT_STAGE_ROOT", stage)
-
-	if err := validate("relative", stage); err == nil || !strings.Contains(err.Error(), "DOT_E_POLICY") {
-		t.Fatal("relative plugin accepted", err)
-	}
-	t.Setenv("DOT_STAGE_ROOT", parent)
-	if err := validate(plugin, stage); err == nil || !strings.Contains(err.Error(), "DOT_E_POLICY") {
-		t.Fatal("stage environment mismatch accepted", err)
-	}
-	t.Setenv("DOT_STAGE_ROOT", stage)
-	if err := os.Chmod(plugin, 0722); err != nil {
-		t.Fatal(err)
-	}
-	if err := validate(plugin, stage); err == nil || !strings.Contains(err.Error(), "DOT_E_PLUGIN_IDENTITY") {
-		t.Fatal("writable plugin accepted", err)
-	}
-	if err := os.Chmod(plugin, 0500); err != nil {
-		t.Fatal(err)
-	}
-	if err := os.Chmod(stage, 0755); err != nil {
-		t.Fatal(err)
-	}
-	if err := validate(plugin, stage); err == nil || !strings.Contains(err.Error(), "DOT_E_PATH_ESCAPE") {
-		t.Fatal("non-private stage accepted", err)
-	}
-	if err := os.Chmod(stage, 0700); err != nil {
-		t.Fatal(err)
-	}
-	if err := validate(plugin, stage); err == nil || !strings.Contains(err.Error(), "must be an ELF executable") {
-		t.Fatal("non-ELF plugin accepted", err)
+	for _, c := range []struct {
+		name, want string
+		change     func(t *testing.T, plugin, stage *string)
+	}{
+		{"relative plugin", "DOT_E_POLICY", func(_ *testing.T, plugin, _ *string) { *plugin = "relative" }},
+		{"stage environment mismatch", "DOT_E_POLICY", func(t *testing.T, _, stage *string) {
+			t.Setenv("DOT_STAGE_ROOT", filepath.Dir(*stage))
+		}},
+		{"writable plugin", "DOT_E_PLUGIN_IDENTITY: sandbox executable policy", func(t *testing.T, plugin, _ *string) {
+			must(t, os.Chmod(*plugin, 0722))
+		}},
+		{"plugin link", "DOT_E_PLUGIN_IDENTITY: sandbox executable policy", func(t *testing.T, plugin, _ *string) {
+			must(t, os.Symlink(*plugin, *plugin+"-link"))
+			*plugin += "-link"
+		}},
+		{"non-private stage", "DOT_E_PATH_ESCAPE", func(t *testing.T, _, stage *string) { must(t, os.Chmod(*stage, 0755)) }},
+		{"non-ELF plugin", "must be an ELF executable", func(*testing.T, *string, *string) {}},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			parent := t.TempDir()
+			plugin, stage := filepath.Join(parent, "plugin"), filepath.Join(parent, "stage")
+			must(t, os.WriteFile(plugin, []byte("binary"), 0500))
+			must(t, os.Mkdir(stage, 0700))
+			t.Setenv("DOT_STAGE_ROOT", stage)
+			c.change(t, &plugin, &stage)
+			if err := validate(plugin, stage); err == nil || !strings.Contains(err.Error(), c.want) {
+				t.Fatalf("got error %v, want %q", err, c.want)
+			}
+		})
 	}
 }

@@ -2,6 +2,168 @@
 
 This file documents all notable changes to this project. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.2.577] - 2026-12-28
+
+### Added
+
+- `dot ui select`, `dot ui run` and `dot ui table` give your own scripts the picker, the progress line and the tables that `dot` draws with.
+- `dot cli update` and `dot cli remove` update and remove installed modules. Both only preview without `--yes`, a failed update puts the old version back, and files you changed are kept.
+- `dot security status`, and `show` for the firewall, telemetry, DNS, the screen lock and USB, say what is set now, and "unknown" when it cannot be read.
+- `dot secret status` and `dot secret key list` show the provider and your SSH keys, never a secret.
+- `dot session restore` starts again the sessions that a crash or a reboot ended.
+- `dot doctor snapshot list`, `dot doctor report show`, `dot shell status`, `dot system show`, `dot system settings show` and `dot theme font list`.
+- `dot agent suspend` pauses running agents and everything they started, and `dot agent resume` lets exactly those go on. It keeps a private record of each, without prompts or arguments.
+- `dot agent export` prints an inventory of your agents, models, MCP servers and skills (CycloneDX 1.6).
+- `dot agent budget show` prints the limits of the AI policy and what is spent of them.
+- `dot agent skill install` puts one skill where Claude Code, Codex, Copilot and OpenCode read it. `skill list` and `skill check` say who reads which, and which copies differ.
+- `docs/AI.md` compares the controls with the OWASP Top 10 for agentic applications, and names the two risks that are not covered.
+- The errors that commands share end with a stable id such as `[dot.cli.E0004]`, and `docs/reference/ERRORS.md` says what each one means. An id is never given to another error.
+- The flake offers a home-manager module: `programs.dot.enable`.
+- Every night CI lives a day with the dotfiles on Ubuntu and macOS: it installs, adds a file, syncs, changes the theme, stores a secret, previews an update and rolls back.
+- `docs/ECOSYSTEM.md` shows which repository of the family has which file, from the security policy to the issue forms. A pull request and a weekly job compare the table with the repositories.
+- Anyone can add a command to `dot` without changing dot. A module that installs `dot-<word>` answers as `dot <word>`. Its signature, archive and files are checked before every run, and it does not run if anything changed.
+- The comparison between systems now includes Windows Subsystem for Linux.
+- `dot doctor rollback` undoes any full apply, whichever command ran it: the files it changed, their modes and symlinks come back, the ones it created go, and each is checked. Packages and `run_` scripts are not undone. An apply stops when it cannot save what it is about to change.
+- `--sandbox` on `dot ai run`, `dot ai start` and `dot agent run` keeps an agent to its workspace, away from your credentials (bubblewrap on Linux, sandbox-exec on macOS); `--no-network` cuts the network. It is off unless you choose it.
+- `dot fleet posture` reports six controls of a machine as pass, fail or unknown, signed with your git SSH key, and verifies such a report.
+- `dot ai cost show --runs` says how the runs in the run log went, per agent: failures, timeouts, files changed and time, with the latest that failed. It replaces the /vibe skill's Python script.
+- `dot ai gateway export` turns the gateway's usage log into OpenTelemetry spans, without prompts or answers.
+- `dot ai install native` installs only the agents that have an installer of their own.
+- `docs/AI.md` lists the hosts that `dot ai` contacts, and a test holds the code to the list.
+- Each release carries a `.deb` and an `.rpm`, signed and attested like the other files.
+- The `dot` helpers are built for Windows too, on Intel and ARM.
+- The dev container builds on ARM as well, and installs the same versions of mise, starship and zoxide as `install.sh`. `DOTFILES_CONTAINER=0` tells `install.sh` that a container is a machine of yours, so it installs your full profile there.
+- `dot cli new` adds a plugin in Bash, Go or Rust to a checkout, ready to run. It was listed, but answered "not available yet".
+- `proofs/` holds Lean 4 proofs of what `dot` decides, starting with which program each command runs. A check rebuilds them and compares their answers with the real code before a merge.
+- `dot cli verify` checks installed plugins against what was published.
+- The migration guides are tested: CI runs their commands. All nine needed corrections.
+- The API reference describes every public shell function.
+- `dot mcp check --tools` tells you when an MCP server changes what it tells the model, or hides text in it.
+- `tools/release/verify-release.sh` downloads a published release and checks every file of it: the signed manifest, who signed it, and that it can no longer be changed. CI runs it when a release is published and every week.
+- The release archive has `make installcheck`.
+- `make test-quick` runs the tests of what you changed. It used to run the whole unit suite.
+
+### Changed
+
+- Every night CI plants faults in each plugin and in the next part of the core scripts, and counts what the tests notice. It took the same 120 lines of the core every night, and no plugin had a score of its own.
+- `dot security` and `dot secret` alone show their status. They listed their commands.
+- The table of what works on Windows is made from what CI runs there.
+- `dot system update` and `dot config update` check who signed the dotfiles before applying anything, and refuse what no known signer signed. A fork still updates, with a note. `DOTFILES_INSECURE=1` skips the check.
+- A setup installs `dot`'s own programs from the signed release instead of compiling them, also on machines without Go. When it has to compile or leave one out, it says why.
+- Node.js, Starship and Wasmtime move to versions without known security advisories. CI now asks osv.dev about every pinned version.
+- A release can no longer be merged until its own files have been built twice with the same result, and installed on every supported route.
+- The archives of `dot`'s Go programs include the licence texts.
+- The Nix package brings the tools `dot` needs.
+- The dev container no longer installs Nix, which took 90 of the 200 seconds it needed to start.
+- The zsh prompt appears at once, and starship, mise and atuin work behind it. After each command they took 185 ms on a current Linux machine and about 100 ms on GitHub's Macs. A command typed before mise has answered waits for it, so it never runs with another directory's tools. `DOTFILES_PROMPT_ASYNC=0` brings the old behaviour back.
+- `dot` does up to 16% less work before it answers.
+- A first setup with `--provision` gives you a working shell within five minutes. After 150 seconds (`DOTFILES_READY_SECONDS`) it stops waiting, and the rest is installed in the background: closing the terminal does not end it, and `dot doctor` lists what is left and what failed. The prompt, the history and the file tools come first, and Ollama, 1.7 GB, comes last. It used to take a quarter of an hour. A check on fresh Ubuntu and macOS machines fails above 300 seconds, or when anything is still missing at the end.
+- A first setup installs fewer tools. Java, Ruby, Zig, Deno, Bun, PowerShell and pandoc are behind `features.extra_runtimes`, the Go development tools behind `go_dev_tools`, and containers, infrastructure and their scanners behind `infra_tools`. A machine that already has them keeps them. imagemagick and ffmpeg are installed only when you want to make themes from your own wallpapers.
+- `install.sh` always uses the chezmoi whose checksum it verifies. It no longer installs gum or adds Charm's apt source.
+- autohand's own install script no longer runs, so it does not add a tracer, another agent or a screen driver. `docs/AI.md` says how to add the driver.
+- The documentation site is built with every warning denied, and its build checks each script and stylesheet against its integrity hash.
+- `dot doctor` answers sooner. It reads the version of an agent that mise installed instead of starting the agent, and measures the shell's start five times instead of ten.
+- `dot` on PowerShell no longer ignores options it does not know, uses the same `--json` field names as on other systems, and exits 2 when a command needs bash and there is none.
+- The release check finds removed flags, aliases, JSON fields and Go functions, not only removed commands.
+- An agent installer whose server does not answer gives up after 10 seconds, instead of waiting without a limit.
+- A VS Code extension that cannot be installed is reported as a failure.
+- The `cd` aliases have one definition. Every shell used to read a second copy of all of them.
+- A pull request can no longer be merged when test coverage, startup speed, the command contracts or the comparison between Linux, macOS and Windows fail: these checks ran but did not count.
+- The dev container must start and pass its quick tests within five minutes on Intel and ARM.
+
+### Fixed
+
+- `dot cli update` no longer ends with an error, or leaves the old copy where `dot cli remove` would bring it back, when only its clean-up fails, and no longer goes from a release back to its own release candidate.
+- On Alpine Linux, old log entries are pruned after their promised time, and `dot doctor report show` works. Its `date` did not understand how `dot` asked for "7 days ago", so nothing was ever removed.
+- `dot security dns apply` encrypts DNS on Linux. It called a `resolvectl` command that does not exist. It now sets DNS over TLS in `systemd-resolved`, which stays after a restart.
+- `dot system settings apply` keeps all it sets for the next boot. It left out the swappiness and the TCP buffers, and kept the wrong cache pressure for servers.
+- The security score no longer counts `ufw` as on when it is only installed.
+- `dot security disk show` looks at the disk below the system and your home. Any encrypted disk was enough before. It exits 2 when it cannot tell.
+- `scripts/ops/setup.sh` offered secret providers that do not exist.
+- `dot theme set` also switches `.zshrc` and `.gitconfig`, unless you changed them. They kept the old theme, and `dot doctor` reported a failure until the next sync.
+- `dot status`, `dot diff`, `dot config apply` and `dot sync` work on Windows without `uname`.
+- The installer names the settings for your git identity that a sync keeps. It named `git config --global`, whose result the next apply removed.
+- A mistyped command is called "not a command". It was called "not available yet".
+- `llms.txt` no longer names removed commands or dead links.
+- The bookmark shortcuts `bml`, `bmu`, `bmr` and `bmg` list, update, remove and go to a bookmark. Each used to add one named `list`, `update`, `remove` or `goto`, because `bm` is itself an alias for `bm add`.
+- The shell lint reads every tracked file. It skipped the 149 alias and function files in `defaults/.chezmoitemplates`, whose folder starts with a dot.
+- Every command refuses an option it does not have, before it does anything, and says so with exit code 64. 69 commands used to ignore one: a mistyped `--dry-run` then did what it was meant to preview. `dot config update` and `dot tool remove` now do the dry run.
+- The README said that releases have SLSA Level 3 provenance. That is true of the list of components only; the files themselves have Level 2. Every standard the project names now has its evidence listed in `docs/security/claims.toml`, and CI refuses a claim without it.
+- `dot sync`, `dot config apply`, `dot doctor fix` and `dot config export` exit with code 75 when another run is active. They did nothing and reported success.
+- `dot doctor` only looks: it no longer starts the pueue daemon. `dot doctor fix` still does.
+- `dot fleet push user@host --dry-run` sent your files: with a host named, no option was read. It now refuses and sends nothing.
+- A release cannot be made with a malformed list of its components (SBOM); the weekly check of the published release reads both lists too.
+- Two commands can no longer hold the same lock when a third takes over a dead holder's.
+- `dot secret export` prints values that zsh and sh read back exactly, a leading `=` included.
+- The AI policy denies a path with a line break below a denied folder.
+- `..` is refused as a name and as a theme operation id.
+- `aliases.buckets.svn` and `system` set to false now turn those aliases off.
+- `dot doctor status --json` stays valid when a message holds a backslash.
+- Theme text lighter than a light surface is made readable instead of white.
+- `dot top` shows only what it reads from your machine. It printed fixed lines such as "Hardened" and "Vault Synced", whatever the machine's state.
+- In the dev container, a git name with a quote in it no longer breaks the setup.
+- The commands in the packaging guide work as written, and CI runs them.
+- The `.deb` and `.rpm` declare what they really need, no longer pull in Node.js, and carry a licence and a changelog. The AUR package declares Python.
+- `dot-ai-tui --version` answers.
+- `dot sync` no longer stops with "Already running" because of a program that an earlier run left behind.
+- Uninstalling removes compiled zsh files, so zsh uses the `.zshrc` you restore.
+- `dot shell alias check` works again.
+- If the file that says whether agents run in the sandbox cannot be read, `dot ai run` and `dot agent run` stop. They started the agent without the sandbox.
+- Without a themes manifest, a light theme is no longer reported to browsers as dark.
+- `dot doctor perf measure` says when zsh fails to start. It called that "0 ms, Excellent".
+- Registry modules with `..` paths, pipes or device files are refused, and names and versions take plain ASCII only, in every locale.
+- Themes no longer pick unreadable text on some mid-dark colours.
+- `dot doctor` no longer reports drift when `dot` is started without mise's tools on `PATH`, for example from a background job.
+- `dot fleet status` and `dot fleet drift` no longer call a machine clean when chezmoi is missing or fails.
+- A retired mise tool that could not be unregistered is tried again on the next apply.
+- `dot config apply -- <target>` works again.
+- macOS's bash 3.2 no longer prints a syntax error at every start.
+- The first prompt of a new bash is starship's, and direnv has loaded the directory's settings by then. Both used to start at the second prompt.
+- A setup no longer removes Homebrew's rustup while Homebrew is working, which could make every remaining formula fail, or before the new rustup is in place.
+- Antigravity installs again: its installer changed, and the new one is reviewed and pinned.
+- On macOS, `dot config apply`, `dot doctor fix` and the cache warm-up work again after a run that was killed. Its lock stayed, and every later run said "Already running" and changed nothing.
+- A setup no longer waits minutes for one stalled download: mise's first install is stopped after 150 seconds and run again, keeping what it has.
+- The PDF manual shows its diagrams, ticks and warning signs again: its font did not have them, and the build hid the error.
+- The mise command in the install guide follows each release.
+- The prompt shows the number of queued pueue tasks again. It asked a command that pueue 4 no longer answers, which took 200 ms each time.
+- The security checks no longer pass by mistake. `dot secrets` finds private keys, values in single quotes and values that start with dashes, and a find makes it fail. The scan of archives reads the files inside, and every form of an SSH certificate's validity is read.
+- `dot theme` finishes a full Catppuccin install, matches the lock screen to light or dark, finds cursor themes in either folder, and works outside a desktop.
+- In tmux, prefix f opens the project picker in a popup. It could not draw before. The picker lists every project folder, opens names with a blank, and shows the sessions again after Ctrl-X.
+- `kill-port` stops only the program that listens on the port. It could also stop one connected to it, such as your browser, or take port 8080 for port 80, and found nothing on Ubuntu without `lsof`.
+- `git ai-commit` keeps the blank line after the subject. Without it, git took the whole message for the subject.
+- The built-in `matrix` animation draws whole letters on macOS.
+- `apihealth --help` and `apihealth --version` exit 0; they exited 1.
+- `......` goes up five folders; it opened a new shell instead. `up 4` and `up 5` no longer go one too far, and `RESTORE_LAST_DIR=true` works.
+- `matrix` ends on q and Ctrl-C without closing the shell or leaving the cursor hidden, and on macOS it uses the terminal's own background.
+- `dirhistory` works in zsh, `myip` answers without a network and with a VPN, and `regex` lists the options it has.
+- `dot setup` asks again for a choice that is not on its list.
+- On a new Mac, a setup installs Homebrew: its download address had no pinned checksum, so our own check refused it. App Store apps install with mas 5.
+- `dot` answers when its source tree is missing.
+- The first install no longer stops when GitHub lists many releases, and a failed download leaves nothing behind.
+- Logs are kept no longer than `PRIVACY.md` says. The AI gateway's usage log and the drift history grew without a limit, and most machines never cleaned up at all, since only the maintenance job did. `dot config apply` and `dot sync` now do it once a day: 30 days for `dot`'s own logs, 90 (`DOT_AUDIT_RETENTION_DAYS`) for the gateway's usage, the security logs, the drift history and the checkpoints of agent runs. Older ones are deleted.
+- `dot fleet drift history` and `predict` read the checks that found a change. They were written over several lines, which neither could read.
+- A Mac in light mode starts with the light theme. It got the dark one, and a background job then switched everything while you were already using it, so `dot theme set` could wait two minutes and give up. That job is no longer slowed down by macOS either.
+- A copy installed at a release can be updated with `dot system update`.
+- The installer refuses an old release offered under a new version number.
+- Two setups started at the same moment no longer run each script twice; the second follows the first.
+- `dot ui` no longer starts the `dot-ui` helper, which is not that command.
+- Shell completion no longer offers commands that are planned but not built.
+- `dot secret export --shell fish` quotes a value with `'` correctly on macOS.
+- `gbd` skips branches that are checked out in another worktree and works on a detached HEAD. It spares only the current branch and the main one, and no longer every branch whose name contains theirs, so it can delete more than before.
+- The git shortcuts that go to the main branch use `master` in a repository that has no `main`.
+- `jsonv` no longer runs the document as Python code when jq is missing. It accepts escapes such as `\n` and documents that are `null` or `false`, and refuses to format an empty one.
+- `hashsum`, `hex` and `jwt` read input that has no final newline. `hashsum`, `hex` and `regex` take `-n` as text, and `hex` and `jsonv` report a missing file.
+- `jwt` prints a payload that is not JSON and ignores times that are not numbers.
+- `apiload` and `apilatency` refuse 0 requests.
+- `dot secrets` reports a `.env.local` that does not parse. On macOS the check stopped without a word.
+
+### Removed
+
+- `dot top measure` and `dot top report show`, which were announced and never built: `dot top` prints a sample, and `dot ai cost show` the usage.
+- 23 tests that could not fail. The tests written in their place found the faults in `jsonv`, `gbd` and the text tools above, and a check now refuses a test that only looks whether files exist.
+- The unused migration framework and the old backup code, which `dot doctor rollback` replaces. Older backups can still be restored.
+- `install-catppuccin-themes.sh` and `apply-gnome-theme.sh`, which `dot theme` replaces, seven install libraries that nothing ran, and an empty alias file.
+
 ## [0.2.576] - 2026-12-28
 
 ### Added
@@ -2523,6 +2685,7 @@ verified by `dot lint` + the existing test matrix.
 
 - See the release notes and commit history for detailed changes.
 
+[0.2.577]: https://github.com/sebastienrousseau/dotfiles/compare/v0.2.576...v0.2.577
 [0.2.576]: https://github.com/sebastienrousseau/dotfiles/compare/v0.2.575...v0.2.576
 [0.2.575]: https://github.com/sebastienrousseau/dotfiles/compare/v0.2.574...v0.2.575
 [0.2.574]: https://github.com/sebastienrousseau/dotfiles/compare/v0.2.573...v0.2.574

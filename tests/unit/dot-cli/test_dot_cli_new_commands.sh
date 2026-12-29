@@ -61,6 +61,9 @@ done
 
 # bash on PATH is the interpreter running this suite (not /bin/bash 3.2).
 ln -s "$REAL_BASH" "$STUBS/bash"
+# chezmoi only has to be there: the leaf scripts that call it are stubs.
+printf '#!%s\nexit 0\n' "$REAL_BASH" >"$STUBS/chezmoi"
+chmod +x "$STUBS/chezmoi"
 # mise: `ls --json` reports one tool; everything else is recorded.
 cat >"$STUBS/mise" <<EOF
 #!$REAL_BASH
@@ -113,8 +116,8 @@ test_start "dot_cli_routes_scorecard_and_score"
 dot doctor score show --json
 assert_equals "0" "$?" "dot doctor score show exits 0"
 assert_contains "ran scripts/diagnostics/scorecard.sh --json" "$(out)" "scorecard runs scorecard.sh"
-dot doctor score -q
-assert_contains "ran scripts/diagnostics/scorecard.sh -q" "$(out)" "score is an alias of scorecard"
+dot doctor score -j
+assert_contains "ran scripts/diagnostics/scorecard.sh -j" "$(out)" "score is an alias of scorecard"
 STUB_RC=3 dot doctor score
 assert_equals "3" "$?" "the scorecard exit status is dot's exit status"
 

@@ -13,6 +13,8 @@ set -uo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="${REPO_ROOT:-$(cd "$SCRIPT_DIR/../../.." && pwd)}"
 source "$SCRIPT_DIR/../../framework/assertions.sh"
+source "$SCRIPT_DIR/../../framework/config_query.sh"
+source "$SCRIPT_DIR/../../framework/fake_root.sh"
 
 audit_script="$REPO_ROOT/scripts/qa/reliability-audit.sh"
 examples_script="$REPO_ROOT/scripts/qa/validate-examples.sh"
@@ -74,11 +76,14 @@ _qa_run() {
 # reliability-audit.sh
 # ═══════════════════════════════════════════════════════════════
 
+# The audit itself runs, led to the fixture by fake_root.sh. The time limit
+# is for the day it no longer is: it would then run this whole suite.
 _qa_audit_repo() {
   local dir
   dir="$(_qa_fixture)"
+  mkdir -p "$dir/tests/unit/dot-cli"
   mkdir -p "$dir/scripts/qa" "$dir/tests/framework"
-  cp "$audit_script" "$dir/scripts/qa/reliability-audit.sh"
+  fake_root_init "$REPO_ROOT" "$dir" "$dir.stubs"
   cat >"$dir/tests/framework/test_runner.sh" <<'EOF'
 #!/usr/bin/env bash
 set -euo pipefail
@@ -104,7 +109,7 @@ _qa_audit() {
   QA_OUT="$(
     unset MIN_COVERAGE
     export LOG_FILE="$dir/run.log" FAKE_UNAME="${FAKE_UNAME:-Linux}"
-    PATH="$_qa_bin:$PATH" bash "$dir/scripts/qa/reliability-audit.sh" "$@" 2>&1
+    PATH="$dir.stubs:$_qa_bin:$PATH" run_with_timeout 60 bash "$audit_script" "$@" 2>&1
   )"
   QA_RC=$?
   QA_LOG="$(<"$dir/run.log")"
@@ -145,7 +150,7 @@ test_start "qa_reliability_min_coverage_forwarded"
 : >"$fx/run.log"
 QA_LOG="$(
   export LOG_FILE="$fx/run.log" FAKE_UNAME=Linux MIN_COVERAGE=87
-  PATH="$_qa_bin:$PATH" bash "$fx/scripts/qa/reliability-audit.sh" --quick >/dev/null 2>&1
+  PATH="$fx.stubs:$_qa_bin:$PATH" run_with_timeout 60 bash "$audit_script" --quick >/dev/null 2>&1
   printf '%s' "$(<"$fx/run.log")"
 )"
 assert_contains "module_coverage:87" "$QA_LOG" "MIN_COVERAGE reaches the module-coverage gate"
@@ -171,6 +176,10 @@ assert_equals "fail|yes|" "$([[ $QA_RC -ne 0 ]] && echo fail)|$([[ "$QA_OUT" == 
 test_start "qa_reliability_platform_macos"
 FAKE_UNAME=Darwin _qa_audit "$fx" --quick
 assert_contains "Platform: macOS" "$QA_OUT" "Darwin reports macOS"
+
+test_start "qa_reliability_platform_unknown"
+FAKE_UNAME=Plan9 _qa_audit "$fx" --quick
+assert_contains "Platform: Unknown" "$QA_OUT" "any other system is not guessed at"
 
 test_start "qa_reliability_platform_linux"
 FAKE_PROC_VERSION="$_qa_tmp/proc-version-linux" FAKE_UNAME=Linux _qa_audit "$fx" --quick
@@ -373,33 +382,35 @@ assert_file_exists "$wsl_contract_script" "wsl contract script exists"
 fx_wsl="$(_qa_fixture)"
 mkdir -p "$fx_wsl/scripts/qa"
 cp "$wsl_contract_script" "$fx_wsl/scripts/qa/wsl-contract.sh"
-_qa_stub "$fx_wsl/tests/unit/install/test_os_detection_comprehensive.sh" os_detection
+_qa_stub "$fx_wsl/tests/unit/misc/test_platform_coverage.sh" platform_library
 _qa_stub "$fx_wsl/tests/unit/functions/test_platform_detection_behavior.sh" platform_behavior
 
 test_start "qa_wsl_contract_runs_both_suites"
 : >"$fx_wsl/run.log"
 LOG_FILE="$fx_wsl/run.log" bash "$fx_wsl/scripts/qa/wsl-contract.sh" >/dev/null 2>&1
 QA_RC=$?
-assert_equals "0|os_detection"$'\n'"platform_behavior" "$QA_RC|$(<"$fx_wsl/run.log")" \
-  "the contract runs OS detection then platform behaviour coverage"
+assert_equals "0|platform_library"$'\n'"platform_behavior" "$QA_RC|$(<"$fx_wsl/run.log")" \
+  "the contract runs the platform library then platform behaviour coverage"
 
 test_start "qa_wsl_contract_fails_when_a_suite_fails"
 : >"$fx_wsl/run.log"
-FAIL_STEP=os_detection LOG_FILE="$fx_wsl/run.log" bash "$fx_wsl/scripts/qa/wsl-contract.sh" >/dev/null 2>&1
+FAIL_STEP=platform_library LOG_FILE="$fx_wsl/run.log" bash "$fx_wsl/scripts/qa/wsl-contract.sh" >/dev/null 2>&1
 QA_RC=$?
-assert_equals "fail|os_detection" "$([[ $QA_RC -ne 0 ]] && echo fail)|$(<"$fx_wsl/run.log")" \
+assert_equals "fail|platform_library" "$([[ $QA_RC -ne 0 ]] && echo fail)|$(<"$fx_wsl/run.log")" \
   "a failing suite fails the contract and stops it"
 
-test_start "qa_wsl_contract_os_detection_suite_exists"
-assert_file_exists "$REPO_ROOT/tests/unit/install/test_os_detection_comprehensive.sh" \
-  "the OS detection suite the contract runs is present"
+test_start "qa_wsl_contract_platform_library_suite_exists"
+assert_file_exists "$REPO_ROOT/tests/unit/misc/test_platform_coverage.sh" \
+  "the platform library suite the contract runs is present"
 
 test_start "qa_wsl_contract_platform_suite_exists"
 assert_file_exists "$REPO_ROOT/tests/unit/functions/test_platform_detection_behavior.sh" \
   "the platform behaviour suite the contract runs is present"
 
 test_start "qa_reliability_workflow_contract_jobs"
-assert_file_contains "$reliability_workflow" "name: Examples Contract" "reliability workflow includes examples contract"
-assert_file_contains "$reliability_workflow" "name: WSL Contract" "reliability workflow includes wsl contract"
+for pair in examples-contract:validate-examples wsl-contract:wsl-contract; do
+  assert_equals "1" "$(config_query "$reliability_workflow" '[s.get("run") for s in steps(args[0])].count(args[1])' \
+    "${pair%%:*}" "bash ./scripts/qa/${pair#*:}.sh")" "the ${pair%%:*} job runs ${pair#*:}.sh"
+done
 
 echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"

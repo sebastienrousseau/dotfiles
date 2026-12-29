@@ -49,6 +49,7 @@ cat >"$STUBS/uv" <<'SH'
 #!/usr/bin/env bash
 printf 'uv %s\n' "$*" >>"$DOT_TEST_LOG"
 if [[ "$1" == "venv" ]]; then
+  [[ -n "${DOT_TEST_UV_NO_314:-}" && " $* " == *" --python 3.14 "* ]] && exit 2
   for a in "$@"; do last="$a"; done
   mkdir -p "$last/bin" && : >"$last/bin/python"
   exit 0
@@ -76,10 +77,6 @@ run_installer() { # [env…]
   RC=$?
 }
 
-test_start "installer_exists_and_parses"
-assert_file_exists "$INSTALLER" "installer is committed"
-assert_true "bash -n '$INSTALLER'" "valid bash"
-
 test_start "npm_server_installs_with_npm_ci_and_no_scripts"
 run_installer
 assert_equals 0 "$RC" "rc: $(cat "$WORK/out")"
@@ -93,6 +90,16 @@ for s in git; do
     "$(cat "$LOG")" "$s installs from its hash-pinned requirements"
 done
 refute_contains "--no-cache" "$(cat "$LOG")" "a clean install uses the cache"
+
+# uv takes the newest Python it finds. On a Mac that was 3.15, for which
+# pydantic-core has no wheel, and compiling it took 102 s.
+test_start "python_servers_run_on_a_python_that_has_wheels"
+assert_contains "uv venv --quiet --python 3.14 $ROOT/python/git/venv" "$(cat "$LOG")" "the venv names Python 3.14"
+
+test_start "without_that_python_any_other_is_used"
+run_installer DOT_TEST_UV_NO_314=1
+assert_equals 0 "$RC" "rc: $(cat "$WORK/out")"
+assert_file_exists "$ROOT/python/git/venv/bin/python" "the server is still installed"
 
 test_start "a_rejected_python_install_leaves_no_venv_and_fails"
 run_installer DOT_TEST_UV_RC=1

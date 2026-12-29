@@ -11,7 +11,8 @@
 #   dot session list                  the live ones
 #   dot session new <name> [--cwd D] [command...]   start one, detached
 #   dot session open <name>           put this terminal on it
-#   dot session stop <name>           end its program
+#   dot session stop <name>           end its program, and forget it
+#   dot session restore [<name>]      start again those that ended by themselves
 
 set -euo pipefail
 
@@ -20,6 +21,8 @@ _SESSION_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 source "${DOT_SDK:-$_SESSION_DIR/../../lib/dot}/sdk.sh"
 # shellcheck source-path=SCRIPTDIR source=../../lib/dot/agent-runtime.sh
 source "${DOT_SDK:-$_SESSION_DIR/../../lib/dot}/agent-runtime.sh"
+# shellcheck source-path=SCRIPTDIR source=libexec/saved.sh
+source "$_SESSION_DIR/libexec/saved.sh"
 
 # _session_usage LINE: the usage error, status 1.
 _session_usage() {
@@ -48,6 +51,8 @@ session_new() {
     ui_err "$name" "could not start (is the name taken? dot session list)" >&2
     exit 1
   }
+  saved_keep "$name" "$(cd "${cwd:-.}" 2>/dev/null && pwd || printf '%s' "$cwd")" "$@" ||
+    ui_warn "$name" "could not be saved for dot session restore" >&2
   printf 'Started %s (on %s): dot session open %s\n' "$name" "$BACKEND" "$name"
 }
 
@@ -63,6 +68,24 @@ session_select() {
   [[ -z "$pick" ]] || dot_rt_open "$BACKEND" "$pick"
 }
 
+# session_stop NAME: end it and forget it; one that ended already is only
+# forgotten.
+session_stop() {
+  local rc=0
+  dot_rt_stop "$BACKEND" "$1" || rc=$?
+  if ((rc == 0)); then
+    saved_forget "$1" || true
+  elif ! grep -qxF -e "$1" <<<"$(dot_rt_names "$BACKEND")" && saved_forget "$1"; then
+    echo "$1 had ended; it is forgotten."
+  else
+    return "$rc"
+  fi
+}
+
+case "${1:-select}" in
+  select | list | open | stop) dot_check_options "dot session ${1:-select}" "" "${@:2}" ;;
+esac
+
 BACKEND="$(dot_rt_backend)" || {
   ui_err "dot session" "needs herdr-core (dot ai install hc) or tmux" >&2
   exit 1
@@ -71,9 +94,10 @@ case "${1:-select}" in
   select) session_select ;;
   list) dot_rt_list "$BACKEND" ;;
   new) session_new "${@:2}" ;;
+  restore) saved_restore "$BACKEND" "${@:2}" ;;
   open | stop)
     _session_name "${2:-}" "dot session $1 <name>"
-    if [[ "$1" == open ]]; then dot_rt_open "$BACKEND" "$2"; else dot_rt_stop "$BACKEND" "$2"; fi
+    if [[ "$1" == open ]]; then dot_rt_open "$BACKEND" "$2"; else session_stop "$2"; fi
     ;;
   *)
     printf "dot: unknown 'dot session' command; see 'dot help session'\n" >&2

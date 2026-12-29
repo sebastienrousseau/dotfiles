@@ -30,6 +30,8 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 source "${DOT_SDK:-$SCRIPT_DIR/../../../lib/dot}/ui.sh"
 # shellcheck source=../../../lib/dot/sdk.sh disable=SC1091
 source "${DOT_SDK:-$SCRIPT_DIR/../../../lib/dot}/sdk.sh"
+# shellcheck source=../../../lib/dot/generations.sh disable=SC1091
+source "${DOT_SDK:-$SCRIPT_DIR/../../../lib/dot}/generations.sh"
 
 _init_resolve_url() {
   local arg="$1"
@@ -80,28 +82,53 @@ _init_confirm() {
   return 1
 }
 
-cmd_init() {
-  local user_arg="" dry_run=0 apply=1 force=0 yes=0
-  while [[ $# -gt 0 ]]; do
-    case "$1" in
-      --dry-run | -n)
-        dry_run=1
-        shift
-        ;;
-      --yes | -y)
-        yes=1
-        shift
-        ;;
-      --no-apply)
-        apply=0
-        shift
-        ;;
-      --force | -f)
-        force=1
-        shift
-        ;;
-      --help | -h)
-        cat <<EOF
+# _init_consent URL SOURCE FORCE YES: SOURCE is free, or FORCE is 1, and the
+# user trusts URL.
+_init_consent() {
+  if [[ -e "$2" ]] && [[ "$3" -ne 1 ]]; then
+    ui_err "Refusing" "$2 already exists; pass --force to overwrite"
+    return 1
+  fi
+  ui_warn "Trust" "The target repo's scripts will run with your user privileges."
+  ui_warn "Trust" "Inspect $1 before proceeding if you don't know the author."
+  _init_confirm "$4"
+}
+
+# _init_apply SOURCE: save what the first apply changes, then apply. A foreign
+# source has no hook that would save it (defaults/run_before_00-generation).
+_init_apply() {
+  local name
+  _DOT_GEN_CHEZMOI=(chezmoi --source "$1")
+  dot_gen_lock || return $?
+  name="$(dot_gen_record_apply pre_init)" || {
+    ui_err "Init" "cloned to $1, but nothing was applied"
+    return 1
+  }
+  dot_gen_prune >/dev/null
+  DOT_GENERATION="${name:-none}" chezmoi apply --source "$1" || return $?
+  [[ -z "$name" ]] || ui_info "Undo" "dot doctor rollback puts the files it replaced back"
+}
+
+# _init_run URL SOURCE APPLY: clone URL into SOURCE and, when APPLY is 1, apply.
+_init_run() {
+  local rc=0
+  ui_info "chezmoi" "init --source $2 $1"
+  chezmoi init --source "$2" "$1" || rc=$?
+  if [[ "$rc" -eq 0 && "$3" -eq 1 ]]; then _init_apply "$2" || rc=$?; fi
+  if [[ "$rc" -ne 0 ]]; then
+    ui_err "Init" "chezmoi exited $rc"
+    return "$rc"
+  fi
+  ui_ok "Init" "complete"
+  if [[ "$3" -eq 1 ]]; then
+    ui_info "Hint" "run 'dot doctor' to validate the new environment"
+  else
+    ui_info "Hint" "run 'chezmoi diff' then 'chezmoi apply' when ready"
+  fi
+}
+
+_init_usage() {
+  cat <<EOF
 Usage: dot config init <github-user|owner/repo|url> [--dry-run] [--no-apply] [--force] [--yes]
 
 Bootstrap a foreign dotfiles repo through chezmoi + the dot harness.
@@ -119,13 +146,28 @@ Flags:
   --force,   -f   Overwrite an existing chezmoi source dir.
   --yes,     -y   Trust the repository without the prompt. Required with
                   no terminal (CI, pipes, agents).
+
+Before the apply, the files it changes are saved: 'dot doctor rollback'
+puts them back. What the repository's own scripts do is not undone.
 EOF
+}
+
+# _init_parse <args>: read the arguments into cmd_init's locals (bash's
+# dynamic scope): user_arg, dry_run, apply, force, yes, and help once the
+# usage was printed.
+_init_parse() {
+  while [[ $# -gt 0 ]]; do
+    case "$1" in
+      --dry-run | -n) dry_run=1 ;;
+      --yes | -y) yes=1 ;;
+      --no-apply) apply=0 ;;
+      --force | -f) force=1 ;;
+      --help | -h)
+        _init_usage
+        help=1
         return 0
         ;;
-      --)
-        shift
-        break
-        ;;
+      --) return 0 ;;
       -*)
         dot_usage_error "unknown flag '$1'" "dot config init <github-user|owner/repo|url> [--dry-run] [--no-apply] [--force] [--yes]"
         ;;
@@ -135,65 +177,47 @@ EOF
           return 1
         fi
         user_arg="$1"
-        shift
         ;;
     esac
+    shift
   done
+}
+
+# _init_print_plan <user|repo|url> <url> <source dir> <apply>
+_init_print_plan() {
+  local apply_label="no"
+  [[ "$4" -ne 1 ]] || apply_label="yes"
+  ui_header "Bootstrap dotfiles from $1"
+  ui_info "Source URL" "$2"
+  ui_info "Target dir" "$3"
+  ui_info "Apply after?" "$apply_label"
+}
+
+cmd_init() {
+  local user_arg="" dry_run=0 apply=1 force=0 yes=0 help=0 url source_dir
+  _init_parse "$@" || return $?
+  [[ "$help" -eq 0 ]] || return 0
 
   [[ -n "$user_arg" ]] || {
     ui_err "init" "missing <user|repo|url>"
     return 1
   }
-
-  local url
   url="$(_init_resolve_url "$user_arg")" || return $?
 
   if ! command -v chezmoi >/dev/null 2>&1; then
     ui_err "chezmoi" "not installed — run install.sh first"
     return 127
   fi
-
-  local source_dir
   source_dir="${CHEZMOI_SOURCE_DIR:-$(chezmoi source-path 2>/dev/null || echo "$HOME/.local/share/chezmoi")}"
 
-  ui_header "Bootstrap dotfiles from $user_arg"
-  ui_info "Source URL" "$url"
-  ui_info "Target dir" "$source_dir"
-  local _apply_label="no"
-  [[ "$apply" -eq 1 ]] && _apply_label="yes"
-  ui_info "Apply after?" "$_apply_label"
-
+  _init_print_plan "$user_arg" "$url" "$source_dir" "$apply"
   if [[ "$dry_run" -eq 1 ]]; then
     ui_ok "Dry-run" "no changes made"
     return 0
   fi
 
-  if [[ -e "$source_dir" ]] && [[ "$force" -ne 1 ]]; then
-    ui_err "Refusing" "$source_dir already exists; pass --force to overwrite"
-    return 1
-  fi
-
-  ui_warn "Trust" "The target repo's scripts will run with your user privileges."
-  ui_warn "Trust" "Inspect $url before proceeding if you don't know the author."
-  _init_confirm "$yes" || return 1
-
-  local chezmoi_args=(init --source "$source_dir")
-  [[ "$apply" -eq 1 ]] && chezmoi_args+=(--apply)
-  chezmoi_args+=("$url")
-
-  ui_info "chezmoi" "${chezmoi_args[*]}"
-  if chezmoi "${chezmoi_args[@]}"; then
-    ui_ok "Init" "complete"
-    if [[ "$apply" -eq 1 ]]; then
-      ui_info "Hint" "run 'dot doctor' to validate the new environment"
-    else
-      ui_info "Hint" "run 'chezmoi diff' then 'chezmoi apply' when ready"
-    fi
-  else
-    local rc=$?
-    ui_err "Init" "chezmoi exited $rc"
-    return "$rc"
-  fi
+  _init_consent "$url" "$source_dir" "$force" "$yes" || return 1
+  _init_run "$url" "$source_dir" "$apply"
 }
 
 if [[ "${BASH_SOURCE[0]}" == "${0}" ]]; then

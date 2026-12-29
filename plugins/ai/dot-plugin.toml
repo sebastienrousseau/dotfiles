@@ -6,7 +6,7 @@
 schema = "cli/manifest.v1"
 name = "ai"
 domain = "ai"
-version = "0.2.576"
+version = "0.2.577"
 summary = "install, route and run coding agents"
 default = "tui"
 
@@ -50,6 +50,11 @@ verb = "install"
 effect = "write"
 summary = "Install agents"
 
+[[commands.flags]]
+long = "yes"
+short = "y"
+summary = "Install what is missing without asking"
+
 [[commands]]
 verb = "update"
 effect = "write"
@@ -69,6 +74,7 @@ verb = "start"
 effect = "write"
 lock = false
 summary = "Start an agent"
+passes = "words"
 
 [[commands.flags]]
 long = "bg"
@@ -84,6 +90,18 @@ long = "cwd"
 value = "dir"
 summary = "With --bg: the directory it starts in"
 
+[[commands.flags]]
+long = "sandbox"
+summary = "In the OS sandbox: writes only here, credentials hidden"
+
+[[commands.flags]]
+long = "no-sandbox"
+summary = "Without the sandbox, when it is your default"
+
+[[commands.flags]]
+long = "no-network"
+summary = "In the sandbox, with the network cut"
+
 [commands.args]
 # roster: values
 values = ["claude", "codex", "copilot", "goose", "crush", "amp", "continue", "kimi", "perplexity", "agy", "ollama", "opencode", "aider", "autohand", "qwen"]
@@ -93,12 +111,25 @@ verb = "run"
 effect = "write"
 lock = false
 summary = "Run an agent once"
+passes = "words"
 
 [[commands.flags]]
 long = "style"
 short = "p"
 value = "pattern"
 summary = "Steering pattern (--pattern is the old name)"
+
+[[commands.flags]]
+long = "sandbox"
+summary = "In the OS sandbox: writes only here, credentials hidden"
+
+[[commands.flags]]
+long = "no-sandbox"
+summary = "Without the sandbox, when it is your default"
+
+[[commands.flags]]
+long = "no-network"
+summary = "In the sandbox, with the network cut"
 
 [commands.args]
 # roster: values
@@ -109,6 +140,7 @@ object = "gateway"
 verb = "serve"
 effect = "read"
 summary = "Run the gateway in the foreground"
+passes = "options"
 
 [[commands]]
 verb = "login"
@@ -130,6 +162,7 @@ summary = "Run the check on a host in fleet.toml"
 verb = "ask"
 effect = "read"
 summary = "Ask about the local context"
+passes = "words"
 
 [[commands]]
 object = "pattern"
@@ -155,9 +188,18 @@ value = "id"
 summary = "One session (an id or a unique prefix), by model"
 
 [[commands.flags]]
+long = "runs"
+summary = "How the logged runs went, and the latest that failed"
+
+[[commands.flags]]
 long = "days"
 value = "n"
 summary = "Today and the days before it (default 30)"
+
+[[commands.flags]]
+long = "since"
+value = "n"
+summary = "The same as --days"
 
 [[commands.flags]]
 long = "json"
@@ -173,6 +215,28 @@ summary = "Gateway statistics"
 [[commands.flags]]
 long = "json"
 summary = "Print the usage report as JSON"
+
+[[commands]]
+object = "gateway"
+verb = "export"
+effect = "read"
+output = "ai/gateway-export.v1"
+summary = "The usage log as OpenTelemetry spans"
+
+[[commands.flags]]
+long = "output"
+short = "o"
+value = "file"
+summary = "Write here (default standard output)"
+
+[[commands.flags]]
+long = "since"
+value = "date"
+summary = "Only requests from this day on (UTC)"
+
+[[commands.flags]]
+long = "json"
+summary = "Describe the file written, as JSON"
 
 [[commands]]
 object = "inventory"
@@ -346,6 +410,7 @@ verb = "send"
 effect = "write"
 lock = false
 summary = "Give a background agent text and submit it"
+passes = "words"
 
 [[commands]]
 verb = "wait"

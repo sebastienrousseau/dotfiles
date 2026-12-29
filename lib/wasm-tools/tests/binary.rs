@@ -9,9 +9,11 @@
 
 #![cfg(not(miri))]
 
+mod common;
+
 use std::time::{SystemTime, UNIX_EPOCH};
 
-use assert_cmd::Command;
+use common::dot_sys;
 use dot_sys::{cli, Status, ENGINE, ENGINE_NATIVE};
 
 /// An evidence record that satisfies every check at [`STAMPED`].
@@ -20,9 +22,9 @@ const GOOD: &str = include_str!("data/compliant.json");
 /// Unix time of the `generated_at` in `data/compliant.json`.
 const STAMPED: &str = "1788955200";
 
-fn dot_sys() -> Command {
-    Command::cargo_bin("dot-sys").expect("binary built by cargo")
-}
+const SUCCESS: Option<i32> = Some(cli::EXIT_SUCCESS as i32);
+const FAILURE: Option<i32> = Some(cli::EXIT_FAILURE as i32);
+const USAGE: Option<i32> = Some(cli::EXIT_USAGE as i32);
 
 #[test]
 fn the_host_binary_reports_the_native_engine() {
@@ -38,20 +40,17 @@ fn prints_one_valid_record_and_exits_zero() {
         .duration_since(UNIX_EPOCH)
         .unwrap()
         .as_secs();
-    let output = dot_sys()
-        .assert()
-        .success()
-        .code(i32::from(cli::EXIT_SUCCESS))
-        .get_output()
-        .clone();
+    let run = dot_sys(&[], "");
     let after = SystemTime::now()
         .duration_since(UNIX_EPOCH)
         .unwrap()
         .as_secs();
 
-    assert!(output.stderr.is_empty(), "stderr: {:?}", output.stderr);
-    let stdout = String::from_utf8(output.stdout).expect("utf-8");
-    let line = stdout.strip_suffix('\n').expect("single trailing newline");
+    assert_eq!((run.code, run.stderr.as_str()), (SUCCESS, ""));
+    let line = run
+        .stdout
+        .strip_suffix('\n')
+        .expect("single trailing newline");
     assert!(!line.contains('\n'), "exactly one line");
 
     let status = Status::parse(line).expect("stdout parses as a Status record");
@@ -69,8 +68,9 @@ fn output_is_byte_identical_to_historic_format() {
     // The pre-0.2 binary was literally
     //   println!(r#"{{"status": "ok", "timestamp": {}, "engine": "wasm"}}"#, now);
     // Assert the exact bytes around the timestamp, not just parseability.
-    let output = dot_sys().assert().success().get_output().stdout.clone();
-    let text = String::from_utf8(output).expect("utf-8");
+    let run = dot_sys(&[], "");
+    assert_eq!(run.code, SUCCESS);
+    let text = run.stdout;
     let prefix = r#"{"status": "ok", "timestamp": "#;
     let suffix = format!(", \"engine\": \"{ENGINE}\"}}\n");
     assert!(text.starts_with(prefix), "prefix mismatch: {text:?}");
@@ -94,32 +94,23 @@ fn output_is_byte_identical_to_historic_format() {
 #[test]
 fn help_and_version_are_available() {
     for flag in ["--help", "-h"] {
-        let out = dot_sys().arg(flag).assert().success().get_output().clone();
-        assert_eq!(String::from_utf8_lossy(&out.stderr), "");
-        assert_eq!(String::from_utf8(out.stdout).unwrap(), cli::USAGE);
+        let run = dot_sys(&[flag], "");
+        assert_eq!((run.code, run.stderr.as_str()), (SUCCESS, ""));
+        assert_eq!(run.stdout, cli::USAGE);
     }
-    let out = dot_sys()
-        .arg("--version")
-        .assert()
-        .success()
-        .get_output()
-        .clone();
-    let text = String::from_utf8(out.stdout).unwrap();
+    let run = dot_sys(&["--version"], "");
+    assert_eq!(run.code, SUCCESS);
+    let text = run.stdout;
     assert!(text.starts_with("dot-sys "), "{text}");
     assert!(text.trim_end().ends_with(&format!("({ENGINE})")), "{text}");
 }
 
 #[test]
 fn an_unknown_argument_is_a_usage_error() {
-    let out = dot_sys()
-        .args(["--anything", "goes"])
-        .write_stdin("ignored")
-        .assert()
-        .code(i32::from(cli::EXIT_USAGE))
-        .get_output()
-        .clone();
-    assert_eq!(String::from_utf8_lossy(&out.stdout), "");
-    let err = String::from_utf8(out.stderr).unwrap();
+    let run = dot_sys(&["--anything", "goes"], "ignored");
+    assert_eq!(run.code, USAGE);
+    assert_eq!(run.stdout, "");
+    let err = run.stderr;
     assert!(
         err.starts_with("dot-sys: unknown argument \"--anything\""),
         "{err}"
@@ -129,15 +120,10 @@ fn an_unknown_argument_is_a_usage_error() {
 
 #[test]
 fn verify_reads_stdin_and_passes_a_compliant_record() {
-    let out = dot_sys()
-        .args(["verify", "--now", STAMPED])
-        .write_stdin(GOOD)
-        .assert()
-        .code(i32::from(cli::EXIT_SUCCESS))
-        .get_output()
-        .clone();
-    assert_eq!(String::from_utf8_lossy(&out.stderr), "");
-    let text = String::from_utf8(out.stdout).unwrap();
+    let run = dot_sys(&["verify", "--now", STAMPED], GOOD);
+    assert_eq!(run.code, SUCCESS);
+    assert_eq!(run.stderr, "");
+    let text = run.stdout;
     assert!(text.starts_with("pass  generated_at"), "{text}");
     assert!(
         text.ends_with(&format!("checks passed on {ENGINE}\n")),
@@ -147,14 +133,9 @@ fn verify_reads_stdin_and_passes_a_compliant_record() {
 
 #[test]
 fn verify_json_round_trips_through_the_process_boundary() {
-    let out = dot_sys()
-        .args(["verify", "--json", "--now", STAMPED])
-        .write_stdin(GOOD)
-        .assert()
-        .code(i32::from(cli::EXIT_SUCCESS))
-        .get_output()
-        .clone();
-    let text = String::from_utf8(out.stdout).unwrap();
+    let run = dot_sys(&["verify", "--json", "--now", STAMPED], GOOD);
+    assert_eq!(run.code, SUCCESS);
+    let text = run.stdout;
     let line = text.strip_suffix('\n').expect("one trailing newline");
     dot_sys::json::validate(line).expect("stdout is well-formed JSON");
     let summary = dot_sys::json::get(line, "summary").expect("summary present");
@@ -170,15 +151,10 @@ fn verify_fails_loudly_on_a_non_compliant_record() {
         "\"merge_verify_signatures\": true",
         "\"merge_verify_signatures\": false",
     );
-    let out = dot_sys()
-        .args(["verify", "--now", STAMPED])
-        .write_stdin(broken)
-        .assert()
-        .code(i32::from(cli::EXIT_FAILURE))
-        .get_output()
-        .clone();
-    assert_eq!(String::from_utf8_lossy(&out.stderr), "");
-    let text = String::from_utf8(out.stdout).unwrap();
+    let run = dot_sys(&["verify", "--now", STAMPED], &broken);
+    assert_eq!(run.code, FAILURE);
+    assert_eq!(run.stderr, "");
+    let text = run.stdout;
     assert!(
         text.contains("fail  git_signing.merge_verify_signatures"),
         "{text}"
@@ -187,18 +163,10 @@ fn verify_fails_loudly_on_a_non_compliant_record() {
 
 #[test]
 fn verify_rejects_input_that_is_not_json() {
-    let out = dot_sys()
-        .arg("verify")
-        .write_stdin("definitely not json")
-        .assert()
-        .code(i32::from(cli::EXIT_USAGE))
-        .get_output()
-        .clone();
-    assert_eq!(String::from_utf8_lossy(&out.stdout), "");
-    assert_eq!(
-        String::from_utf8(out.stderr).unwrap(),
-        "dot-sys: expected a JSON value at byte 0\n"
-    );
+    let run = dot_sys(&["verify"], "definitely not json");
+    assert_eq!(run.code, USAGE);
+    assert_eq!(run.stdout, "");
+    assert_eq!(run.stderr, "dot-sys: expected a JSON value at byte 0\n");
 }
 
 #[test]
@@ -208,14 +176,9 @@ fn verify_rejects_a_record_that_repeats_a_checked_member() {
     // healthy. Both readings cannot be right, so the verifier must fail.
     let body = GOOD.trim_end().strip_suffix('}').expect("object");
     let doubled = format!("{body},\n  \"mcp\": {{\"doctor\": {{\"status\": \"degraded\"}}}}\n}}\n");
-    let out = dot_sys()
-        .args(["verify", "--now", STAMPED])
-        .write_stdin(doubled)
-        .assert()
-        .code(i32::from(cli::EXIT_FAILURE))
-        .get_output()
-        .clone();
-    let text = String::from_utf8(out.stdout).unwrap();
+    let run = dot_sys(&["verify", "--now", STAMPED], &doubled);
+    assert_eq!(run.code, FAILURE);
+    let text = run.stdout;
     assert!(text.contains("fail  mcp.doctor.status"), "{text}");
     assert!(text.contains("duplicate member \"mcp\""), "{text}");
 }

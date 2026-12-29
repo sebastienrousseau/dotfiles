@@ -1,4 +1,4 @@
-#!/usr/bin/env bash
+{{ "#!/usr/bin/env bash" }}{{/* a script only once rendered: bash cannot parse this file */}}
 # SPDX-License-Identifier: Apache-2.0 OR MIT
 # Copyright (c) 2015-2026 Sebastien Rousseau
 # GitHub -> Gitea mirror timer: {{ include "dot_config/systemd/user/corralctl.service" | sha256sum }} {{ include "dot_config/systemd/user/corralctl.timer" | sha256sum }}

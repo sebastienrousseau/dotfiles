@@ -13,6 +13,7 @@ EDITOR="${EDITOR:-vi}"
 # Reserve `dot` for the CLI so navigation shortcuts do not shadow it.
 if [[ -x "$HOME/.local/bin/dot" ]]; then
   unalias dot 2>/dev/null || true
+  # shellcheck disable=SC2139 # the path is meant to be fixed when the shell starts
   alias dot="$HOME/.local/bin/dot"
 fi
 

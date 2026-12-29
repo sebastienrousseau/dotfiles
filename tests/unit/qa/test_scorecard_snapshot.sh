@@ -3,8 +3,8 @@
 # Copyright (c) 2015-2026 Sebastien Rousseau
 # Test: scripts/qa/scorecard-snapshot.sh
 #
-# Verifies the snapshot script is syntactically valid, accepts
-# the documented flags, and refuses unknown ones.
+# Verifies the snapshot script accepts the documented flags and refuses
+# unknown ones.
 #
 # Network-dependent assertions are SKIPPED — the script fetches
 # api.scorecard.dev which CI runners may not reach.
@@ -35,12 +35,6 @@ _fail() {
   exit 1
 }
 _pass "script_exists"
-
-if bash -n "$SCRIPT" 2>/dev/null; then
-  _pass "syntax_valid"
-else
-  _fail "syntax_valid" "bash -n failed"
-fi
 
 if bash "$SCRIPT" --help 2>&1 | grep -q 'Fetch'; then
   _pass "help_flag_works"

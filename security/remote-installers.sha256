@@ -1,14 +1,13 @@
 # SHA-256 allowlist for remotely executed installer scripts.
 # Format: SHA256<two spaces>HTTPS_URL
 # Update intentionally after reviewing the upstream diff.
-62966c07365423bd4dc209355060744058fb30d60f5323e2d360e39de64e5042  https://antigravity.google/cli/install.sh
+588bcc376fb7c3ba60f3720bccb3c431644e1e19aebffb32db2be857dcbd15d5  https://antigravity.google/cli/install.sh
 8cd4cf2cbffe417c9f81e8d2bc9d0b0ea86023805ea5d129291ec9e057d060cc  https://github.com/block/goose/releases/download/stable/download_cli.sh
 2c5506d110560bf618bbe88f678f2c2a0047c86a9c6585fc84976120b1de0b44  https://claude.ai/install.sh
 270a86f2d2304529b6d8a3783fca9534874ebaeecb6cfcc1aebcdb6ce20ae1d7  https://code.kimi.com/kimi-code/install.sh
 83b0a61b09cb653b92e47e039e3aba8bda60c62c0eea6e1467c1b1b12c258cc9  https://ampcode.com/install.sh
 9d29a920d796d11b00fde9ab0958b616179d88acc25edf0fde8b574bde0227d2  https://releases.herdr.dev/core/install.sh
 a23b549c627af6ebea715e01dd5eed51d419444ed981b7031ff33f47ff49e444  https://releases.perplexity.ai/artifacts/pplx-maven/com/perplexity/devx/perplexity/2026.12.23.1797984783+5211dfa/perplexity-2026.12.23.1797984783+5211dfa-install-build-dd5cbc85b2d46bad380a7f793f542ba5.sh
-75de125a45a82b53c16546db7057052e98c11866ded27c4b6f95a51f59432e7b  https://get.chezmoi.io
 12479a24be3f5307eecac7cde670fad7118640f031229e964f544b1367b52a41  https://raw.githubusercontent.com/Homebrew/install/24173182915f24bdd52a22fd073e421953b2a252/install.sh
 52c64f14a558034ebeb1907ea9364e802b32474576fd3e68265f73bc33cc8fbb  https://starship.rs/install.sh
 9467a9ab89f6993c00593fee6442d0d97483526a657a5af747c404c48d694f1d  https://setup.atuin.sh

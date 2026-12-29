@@ -50,6 +50,49 @@ printf 'abc123\n' >"$XDG_STATE_HOME/dot/provision/hashes"
 _missing "starship"
 assert_contains "FAIL:starship:missing" "$(cat "$EVENTS")" "fails after provisioning"
 
+# ── a setup that goes on in the background (install/lib/provision.sh) ───
+STATE="$XDG_STATE_HOME/dot/provision"
+# setup_says: what the doctor says of the setup and of a missing tool.
+setup_says() {
+  : >"$EVENTS"
+  _TOOLCHAIN_INSTALLING=""
+  _doctor_setup
+  _missing "starship"
+  cat "$EVENTS"
+}
+
+test_start "doctor_setup_says_nothing_of_a_machine_never_provisioned"
+assert_equals "FAIL:starship:missing" "$(setup_says)" "only the missing tool"
+
+test_start "doctor_setup_names_what_is_still_installing"
+printf 'run_onchange_10-linux-packages.sh.tmpl\nrun_onchange_50-install-fonts.sh\nrun_once_install_zsh.sh.tmpl\n' >"$STATE/plan"
+printf 'run_onchange_10-linux-packages.sh.tmpl 0\n' >"$STATE/status"
+echo "$$ $(provision_born "$$")" >"$STATE/run"
+out="$(setup_says)"
+assert_contains "WARN:setup:still installing in the background: install-fonts, zsh (log: $STATE/log)" "$out" "the steps left"
+assert_contains "WARN:starship:being installed in the background" "$out" "a missing tool is on its way, not a failure"
+
+printf 'run_onchange_50-install-fonts.sh 4\n' >>"$STATE/status"
+assert_contains "in the background: zsh; failed so far: install-fonts (exit 4) (log:" "$(setup_says)" "a step that failed is named before the rest ends"
+printf 'run_onchange_10-linux-packages.sh.tmpl 0\n' >"$STATE/status"
+
+test_start "doctor_setup_fails_when_it_was_cut_short"
+echo "$$ long ago" >"$STATE/run"
+out="$(setup_says)"
+assert_contains "FAIL:setup:stopped before it installed: install-fonts, zsh" "$out" "a reboot in the middle"
+assert_contains "FAIL:starship:missing" "$out" "a missing tool is missing again"
+
+test_start "doctor_setup_names_what_failed"
+printf 'run_onchange_50-install-fonts.sh 4\nrun_once_install_zsh.sh.tmpl skipped\n' >>"$STATE/status"
+echo 1 >"$STATE/result"
+assert_contains "FAIL:setup:not installed: install-fonts (exit 4) (log: $STATE/log); retry with: bash ~/.dotfiles/install.sh --provision" \
+  "$(setup_says)" "with how to retry"
+
+test_start "doctor_setup_is_well_when_all_is_installed"
+printf 'run_onchange_10-linux-packages.sh.tmpl 0\n' >"$STATE/status"
+echo 0 >"$STATE/result"
+assert_contains "OK:setup:everything was installed" "$(setup_says)" "nothing is left"
+
 test_start "doctor_core_shells_all_branches"
 : >"$EVENTS"
 FAKE_PRESENT="zsh starship nu"
@@ -100,7 +143,7 @@ out="$(cat "$EVENTS")"
 assert_contains "OK:nix:optional (not installed)" "$out" "nix is optional ok"
 assert_contains "OK:pueue daemon:running" "$out" "reports running pueue"
 
-# Case 2: pueue not running, pueued starts it
+# Case 2: pueue not running: said, and not started, since doctor only reads
 : >"$EVENTS"
 cat >"$WORK/bin/pueued" <<EOF
 #!/usr/bin/env bash
@@ -110,7 +153,8 @@ EOF
 chmod +x "$WORK/bin/pueued"
 rm -f "$WORK/pueue-up"
 PATH="$WORK/bin:$PATH" FAKE_PUEUE_RUNNING="$WORK/pueue-up" _doctor_infrastructure
-assert_contains "OK:pueue daemon:started" "$(cat "$EVENTS")" "starts pueue daemon when stopped"
+assert_contains "WARN:pueue daemon:not running (pueued -d)" "$(cat "$EVENTS")" "says that the daemon is stopped"
+assert_false "[[ -e '$WORK/pueue-up' ]]" "and does not start it"
 
 # Case 3: pueue not running and no pueued available
 : >"$EVENTS"

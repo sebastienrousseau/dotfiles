@@ -17,13 +17,14 @@ obj|agent log|show|@agent|the agent log
 obj|agent checkpoint|list|@agent|saved checkpoints
 obj|agent policy|show||sandbox policy
 obj|agent budget|show||spend budgets
+obj|agent skill|list||skills shared by the agents
 obj|agent delegate|list|@agent|agents a profile may hand work to
 cmd|agent status|@agent status|read|Mode, policy and budgets
 cmd|agent check|@agent check|read|Check modes and policy
 cmd|agent run|@agent run|write|Run an agent task
-cmd|agent suspend||write|Pause running agents
-cmd|agent resume||write|Resume paused agents
-cmd|agent export||read|Export the AI bill of materials
+cmd|agent suspend|@agent suspend|write|Pause running agents and what they started
+cmd|agent resume|@agent resume|write|Resume the agents that suspend paused
+cmd|agent export|@agent export|read|The AI bill of materials, as CycloneDX JSON
 cmd|agent mode list|@agent mode list|read|Available modes
 cmd|agent mode show|@agent mode show|read|One mode in detail
 cmd|agent mode set|@agent mode set|write|Switch mode
@@ -32,8 +33,11 @@ cmd|agent card show|@agent card show|read|The agent card
 cmd|agent log show|@agent log show|read|The agent log
 cmd|agent checkpoint list|@agent checkpoint list|read|Saved checkpoints
 cmd|agent checkpoint save|@agent checkpoint save|write|Save a checkpoint
-cmd|agent policy show||read|The sandbox policy
-cmd|agent budget show||read|Budgets and spend
+cmd|agent policy show|@agent policy show|read|What the sandbox lets an agent do here
+cmd|agent budget show|@agent budget show|read|The AI policy's budgets and what is spent of them
+cmd|agent skill list|@agent skill list|read|Your skills, and which agents read each
+cmd|agent skill check|@agent skill check|read|Check each skill's form, and that its copies agree
+cmd|agent skill install|@agent skill install|write|Install one skill folder for every agent
 cmd|agent delegate list|@agent delegate list|read|Configured delegates
 cmd|agent delegate run|@agent delegate run|write|Run a command as a delegate
 cmd|agent context check|@agent context check|read|Check the rendered context files are current
@@ -58,6 +62,7 @@ cmd|ai ask|@ai ask|read|Ask about the local context
 cmd|ai pattern list|@ai pattern list|read|Prompt patterns
 cmd|ai cost show|@ai cost show|read|Spend by agent and model
 cmd|ai gateway show|@ai gateway show|read|Gateway statistics
+cmd|ai gateway export|@ai gateway export|read|The usage log as OpenTelemetry spans
 cmd|ai inventory show|@ai inventory show|read|Agents, versions, pins, sign-in, hooks and drift
 cmd|ai pattern show|@ai pattern show|read|One prompt pattern
 cmd|ai pattern edit|@ai pattern edit|write|Edit a prompt pattern
@@ -77,10 +82,10 @@ obj|cli hook|status||agent hook events (agent-event.v1)
 cmd|cli list|@cli list|read|Installed plugins
 cmd|cli show|@cli show|read|One plugin in detail
 cmd|cli install|@cli install|write|Install a plugin
-cmd|cli update||write|Update dot and its plugins
-cmd|cli remove||write|Remove a plugin
-cmd|cli verify||read|Verify plugin provenance
-cmd|cli new||write|Create a plugin from the template
+cmd|cli update|@cli update|write|Update one installed plugin, or all of them
+cmd|cli remove|@cli remove|write|Remove a plugin dot installed
+cmd|cli verify|@cli verify|read|Check installed plugins against what was published
+cmd|cli new|@cli new|write|Create a plugin that runs, in a checkout
 cmd|cli completion show|@cli completion show|read|Print a completion script
 cmd|cli registry show|@cli registry show|read|The plugin registry URL
 cmd|cli registry set|@cli registry set|write|Point at another plugin registry
@@ -115,27 +120,28 @@ obj|doctor perf|show||startup performance
 obj|doctor drift|show||drift from the source
 obj|doctor conflict|list||conflicting files
 obj|doctor metric|list||recorded metrics
-obj|doctor report|show||the weekly posture report
+obj|doctor report|show||what the last week's checks recorded
 cmd|doctor status|@doctor status|read|Health summary
 cmd|doctor check|@doctor check|read|Run every health check
 cmd|doctor fix|@doctor fix|write|Repair what check found
 cmd|doctor backup|@doctor backup|write|Back up the setup
 cmd|doctor restore|@doctor restore|write|Restore from a backup
-cmd|doctor rollback|@doctor rollback|write|Return to a previous generation
+cmd|doctor rollback|@doctor rollback|write|Put back the files the last apply changed
 cmd|doctor score show|@doctor score show|read|The setup score
-cmd|doctor snapshot list||read|Snapshots
+cmd|doctor snapshot list|@doctor snapshot list|read|The snapshots taken so far
 cmd|doctor snapshot new|@doctor snapshot new|write|Take a snapshot
 cmd|doctor perf show|@doctor perf show|read|Startup timings
 cmd|doctor perf measure|@doctor perf measure|read|Benchmark startup
 cmd|doctor drift show|@doctor drift show|read|Drift from the source
 cmd|doctor conflict list|@doctor conflict list|read|Conflicting files
 cmd|doctor metric list|@doctor metric list|read|Recorded metrics
-cmd|doctor report show||read|Weekly posture report
+cmd|doctor report show|@doctor report show|read|What the checks recorded in the last seven days
 dom|fleet|status|@fleet|many hosts
 obj|fleet drift|show|@fleet|drift across hosts
 obj|fleet namespace|list|@fleet|fleet namespaces
 obj|fleet log|show||fleet events
 obj|fleet policy|show||fleet policy
+obj|fleet posture|show||this machine's checks as a signed report
 cmd|fleet status|@fleet status|read|Posture across hosts
 cmd|fleet apply|@fleet apply|write|Apply the fleet configuration
 cmd|fleet push|@fleet push|write|Send configuration to a host
@@ -144,6 +150,9 @@ cmd|fleet namespace list|@fleet namespace list|read|Namespaces
 cmd|fleet log show|@fleet log show|read|Fleet events
 cmd|fleet policy show|@fleet policy show|read|Fleet policy
 cmd|fleet policy set|@fleet policy set|write|Enforce a fleet policy
+cmd|fleet posture show|@fleet posture show|read|This machine's own checks, control by control
+cmd|fleet posture export|@fleet posture export|read|Sign the report with git's SSH signing key
+cmd|fleet posture verify|@fleet posture verify|read|Check another machine's signed report
 dom|mcp|list|@mcp|MCP servers as supply chain
 cmd|mcp list|@mcp list|read|Configured MCP servers
 cmd|mcp check|@mcp check|read|Check servers and pins
@@ -152,7 +161,7 @@ dom|secret|status||secrets, keys and SSH certificates
 obj|secret key|list||SSH signing and authentication keys
 obj|secret cert|list||short-lived SSH certificates
 obj|secret provider|show||the secret provider
-cmd|secret status||read|Provider, vault state and key counts
+cmd|secret status|@secret status|read|Which provider holds the secrets, and what there is
 cmd|secret init|@secret init|write|Set up the secret provider
 cmd|secret edit|@secret edit|write|Edit the encrypted secrets file
 cmd|secret new|@secret new|write|Create the secrets file
@@ -161,7 +170,7 @@ cmd|secret show|@secret show|read|One secret
 cmd|secret set|@secret set|write|Store one secret
 cmd|secret export|@secret export|read|Print secrets as environment
 cmd|secret check|@secret check|read|Audit secret hygiene
-cmd|secret key list||read|Keys without their values
+cmd|secret key list|@secret key list|read|SSH keys with their fingerprints, and the age key
 cmd|secret key new|@secret key new|write|Encrypt an SSH key with age
 cmd|secret cert list|@secret cert list|read|Certificates and expiry
 cmd|secret cert new|@secret cert new|write|Issue a short-lived SSH certificate
@@ -177,19 +186,19 @@ obj|security dns|show||encrypted DNS
 obj|security lock|show||the lock screen
 obj|security usb|show||removable media
 obj|security score|show||the security score
-cmd|security status||read|Hardening summary
+cmd|security status|@security status|read|Firewall, telemetry, DNS, lock, USB and disk encryption
 cmd|security policy show|@security policy show|read|The security policy
 cmd|security disk show|@security disk show|read|Disk encryption state
 cmd|security score show|@security score show|read|The security score
-cmd|security firewall show||read|Current firewall setting
+cmd|security firewall show|@security firewall show|read|Is the firewall on
 cmd|security firewall apply|@security firewall apply|write|Harden the firewall setting
-cmd|security telemetry show||read|Current telemetry setting
+cmd|security telemetry show|@security telemetry show|read|Does the system send reports or analytics
 cmd|security telemetry apply|@security telemetry apply|write|Harden the telemetry setting
-cmd|security dns show||read|Current dns setting
+cmd|security dns show|@security dns show|read|Is DNS encrypted
 cmd|security dns apply|@security dns apply|write|Harden the dns setting
-cmd|security lock show||read|Current lock setting
+cmd|security lock show|@security lock show|read|Does the screen lock by itself
 cmd|security lock apply|@security lock apply|write|Harden the lock setting
-cmd|security usb show||read|Current usb setting
+cmd|security usb show|@security usb show|read|Are removable media mounted by themselves
 cmd|security usb apply|@security usb apply|write|Harden the usb setting
 dom|session|select||find, open and restore terminal sessions
 cmd|session select|@session select|read|Pick a session to open
@@ -197,11 +206,11 @@ cmd|session list|@session list|read|Sessions on this machine
 cmd|session new|@session new|write|Start a named session
 cmd|session open|@session open|read|Attach to a session
 cmd|session stop|@session stop|write|End a session
-cmd|session restore||write|Restore saved sessions
+cmd|session restore|@session restore|write|Start again the sessions that ended by themselves
 dom|shell|status||aliases, history, startup caches
 obj|shell history|list||shell history
 obj|shell alias|list||aliases and their sources
-cmd|shell status||read|Shell, startup time and cache state
+cmd|shell status|@shell status|read|Login shell, last measured startup, init caches
 cmd|shell update|@shell update|write|Regenerate the startup caches
 cmd|shell clean|@shell clean|write|Clear the startup caches
 cmd|shell history list|@shell history list|read|Recent history
@@ -217,11 +226,11 @@ obj|system icloud|status||iCloud Drive links for the macOS home folders
 cmd|system status|@system status|read|OS, disk, schedule and last run
 cmd|system update|@system update|write|Update everything, asking first
 cmd|system clean|@system clean|write|Reclaim space, asking first
-cmd|system show||read|Hardware and host details
+cmd|system show|@system show|read|Hardware and host details
 cmd|system schedule list|@system schedule list|read|Scheduled jobs
 cmd|system schedule set|@system schedule set|write|Set the maintenance schedule
 cmd|system schedule run|@system schedule run|write|Run scheduled maintenance now
-cmd|system settings show||read|Current OS settings
+cmd|system settings show|@system settings show|read|The managed OS settings as they are now
 cmd|system settings apply|@system settings apply|write|Apply the managed OS settings
 cmd|system icloud status|@system icloud status|read|Which home folders link to iCloud Drive, and why not
 cmd|system icloud apply|@system icloud apply|write|Link every home folder that is safe to link now
@@ -232,7 +241,7 @@ cmd|theme show|@theme show|read|Current theme and palette
 cmd|theme list|@theme list|read|Available themes
 cmd|theme set|@theme set|write|Switch theme everywhere
 cmd|theme wallpaper set|@theme wallpaper set|write|Set the wallpaper and derive a palette
-cmd|theme font list||read|Installed terminal fonts
+cmd|theme font list|@theme font list|read|Installed terminal fonts, and the one configured
 cmd|theme font install|@theme font install|write|Install the configured fonts
 dom|tool|list|@tool|toolchains, packages, project templates
 cmd|tool list|@tool list|read|Toolchains and their versions
@@ -243,15 +252,12 @@ cmd|tool set|@tool set|write|Pin a toolchain version
 cmd|tool export|@tool export|read|Print the tool environment
 cmd|tool new|@tool new|write|Create a project from a template
 dom|top|tui|@top|what the machine and its agents are doing
-obj|top report|show||usage by model, agent or project
-cmd|top measure||read|Sample once and print the result
-cmd|top report show||read|Usage report
 dom|ui|show||primitives for scripts
 obj|ui table|show||render a table
-cmd|ui show||read|The primitives on offer
-cmd|ui select||read|Interactive picker for scripts
-cmd|ui run||write|Run a command with progress
-cmd|ui table show||read|Render rows as a table
+cmd|ui show|@ui show|read|The primitives on offer
+cmd|ui select|@ui select|read|Pick one of the lines on standard input
+cmd|ui run|@ui run|write|Run a command behind one line; show its output if it fails
+cmd|ui table show|@ui table show|read|Draw tab-separated lines as a table
 run|ai install --interactive|@ai install --interactive||
 run|cli list --available|@cli list --available||
 run|help --manual|manual||
@@ -269,20 +275,62 @@ run|tool list --locked|@tool list --locked||
 leg|manual|help --manual||
 leg|docs|help --readme||
 leg|learn|help tour||
+flag|agent run|sandbox|||In the OS sandbox: writes only here, credentials hidden
+flag|agent run|no-sandbox|||Without the sandbox, when it is your default
+flag|agent run|no-network|||In the sandbox, with the network cut
+pass|agent run|words||
+flag|agent suspend|all|||Every agent of yours, not only those named by PID or name
+flag|agent suspend|dry-run|n||List the agents and pause none
+flag|agent resume|dry-run|n||List the agents and resume none
+flag|agent mode set|sandbox|||Run agents in the OS sandbox by default
+flag|agent mode set|no-sandbox|||Run agents without the sandbox by default
+flag|agent card show|json|j||Print the card as JSON
+pass|agent checkpoint save|words||
+flag|agent policy show|no-network|||With the network cut
+arg|agent policy show|claude codex copilot goose crush amp continue kimi perplexity agy ollama opencode aider autohand qwen||
+flag|agent budget show|json|||Print them as JSON (agent/budget.v1)
+flag|agent skill list|json|||Print them as JSON (agent/skills.v1)
+flag|agent skill check|json|||Print them as JSON (agent/skills.v1)
+flag|agent skill install|force|||Replace a different skill of that name
+flag|agent skill install|dry-run|n||Say what would be copied and copy nothing
+arg|agent skill install||files|
+pass|agent delegate run|words||
+flag|agent mode run|sandbox|||Run it inside the sandbox
+flag|agent mode run|no-sandbox|||Run it without the sandbox the mode asks for
+flag|agent mode run|no-network|||Give it no network (in the sandbox)
+pass|agent mode run|words||
+flag|agent card check|json|j||Print the result as JSON
+flag|agent card check|strict|s||Fail on a warning too
+flag|ai install|yes|y||Install what is missing without asking
 flag|ai update|check|||List the pins with a newer release; change nothing
 flag|ai update|yes|y||Update every installed AI tool without asking
 flag|ai start|bg|||In its own terminal (herdr-core or tmux)
 flag|ai start|name||name|With --bg: its name (default <agent>-<n>)
 flag|ai start|cwd||dir|With --bg: the directory it starts in
+flag|ai start|sandbox|||In the OS sandbox: writes only here, credentials hidden
+flag|ai start|no-sandbox|||Without the sandbox, when it is your default
+flag|ai start|no-network|||In the sandbox, with the network cut
 arg|ai start|claude codex copilot goose crush amp continue kimi perplexity agy ollama opencode aider autohand qwen||
+pass|ai start|words||
 flag|ai run|style|p|pattern|Steering pattern (--pattern is the old name)
+flag|ai run|sandbox|||In the OS sandbox: writes only here, credentials hidden
+flag|ai run|no-sandbox|||Without the sandbox, when it is your default
+flag|ai run|no-network|||In the sandbox, with the network cut
 arg|ai run|claude codex copilot goose crush amp continue kimi perplexity agy ollama opencode aider autohand qwen||
+pass|ai run|words||
+pass|ai gateway serve|options||
 flag|ai check|on||host|Run the check on a host in fleet.toml
+pass|ai ask|words||
 flag|ai cost show|by||group|Group by agent, host, day, model or session (default agent)
 flag|ai cost show|session||id|One session (an id or a unique prefix), by model
+flag|ai cost show|runs|||How the logged runs went, and the latest that failed
 flag|ai cost show|days||n|Today and the days before it (default 30)
+flag|ai cost show|since||n|The same as --days
 flag|ai cost show|json|||Print the report as JSON
 flag|ai gateway show|json|||Print the usage report as JSON
+flag|ai gateway export|output|o|file|Write here (default standard output)
+flag|ai gateway export|since||date|Only requests from this day on (UTC)
+flag|ai gateway export|json|||Describe the file written, as JSON
 flag|ai inventory show|json|||Print the inventory as JSON
 flag|ai policy show|agent||name|Agent whose rules to show (default claude)
 flag|ai policy show|mode||name|Mode to show (default the active one)
@@ -290,12 +338,53 @@ flag|ai policy show|policy||file|Policy file (default ~/.config/dotfiles/ai-poli
 flag|ai policy check|policy||file|Policy file (default ~/.config/dotfiles/ai-policy.toml)
 flag|ai pattern export|hc|||To ~/.config/herdr-core/templates (required)
 flag|ai pattern export|agent||name|Agent the template runs (default claude)
+pass|ai send|words||
 flag|ai wait|timeout||seconds|Stop waiting after this long (default 180)
 flag|attest show|json|j||Print JSON
-flag|attest show|write|w||Write the attestation to a file
+flag|attest show|write|w|file|Write the attestation to a file
+flag|attest show|max-age|a|seconds|Refuse a stored attestation older than this
+flag|attest show|verify|||Check the stored attestation instead of making one
+flag|attest show|fleet-store|F|directory|Write it to the fleet store
+flag|attest show|fleet-id|I|name|Name of this host in the fleet store
+flag|attest export|json|j||Print it as JSON too
+flag|attest export|fleet-store|F|directory|Write it to the fleet store
+flag|attest export|fleet-id|I|name|Name of this host in the fleet store
+flag|attest verify|json|j||Print the result as JSON
+flag|attest verify|max-age|a|seconds|Refuse an attestation older than this
+flag|cli install|yes|y||Install it (without it, only preview)
+flag|cli install|dry-run|n||Only preview (the default)
+flag|cli update|yes|y||Update (without it, only preview)
+flag|cli update|dry-run|n||Only preview (the default)
+flag|cli remove|yes|y||Remove it (without it, only preview)
+flag|cli remove|dry-run|n||Only preview (the default)
+flag|cli new|lang||language|bash (the default), go or rust
+flag|cli new|dir||checkout|The dotfiles checkout it joins
+flag|cli hook status|json|||Print the sessions as cli/agent-event.v1
+pass|cli hook run|options||
+pass|cli hook check|options||
+flag|cli hook install|agent||name|Only for this agent
+flag|cli hook install|dry-run|n||Print the change and make none
+flag|cli hook remove|agent||name|Only for this agent
+flag|cli hook remove|dry-run|n||Print the change and make none
+pass|config status|options||
+pass|config diff|options||
+pass|config apply|options||
+flag|config sync|check|c||Say what would change and change nothing
+flag|config sync|pull|||Fetch the newest commit first
+pass|config sync|options||
+flag|config update|async|||Update in the background
+flag|config update|dry-run|n||Say what would change and change nothing
 arg|config add||files|
+pass|config add|options||
+flag|config save|provider|p|name|The agent that writes the message
+flag|config save|edit|e||Open the message in the editor first
+flag|config init|dry-run|n||Say what would be done and do nothing
+flag|config init|yes|y||Ask no question
+flag|config init|no-apply|||Fetch the source and apply nothing
+flag|config init|force|f||Replace a source that is already there
 flag|config check|check|c||Check only
 flag|config check|fix|f||Apply safe fixes
+flag|config uninstall|force|f||Ask no question
 flag|config profile show|json|j||Print the profile and feature flags as JSON
 flag|config import|yes|y||Restore without asking
 flag|doctor status|json|j||Print a JSON summary
@@ -305,35 +394,128 @@ flag|doctor check|heal|H||Repair common issues
 flag|doctor check|score|s||Show the score
 flag|doctor check|json|j||Print a JSON summary
 flag|doctor check|ai|A||Include AI diagnostics
+flag|doctor check|audit|a||Run the health checks in full
+flag|doctor check|smoke|m||Run the smoke test
+flag|doctor check|drift|d||Show drift from the source
+flag|doctor check|benchmark|b||Measure the startup time
+flag|doctor check|dry-run|n||With --heal: say what would be repaired
+flag|doctor check|force|f||With --heal: repair without asking
+flag|doctor fix|dry-run|n||Say what would be repaired and repair nothing
+flag|doctor fix|force|f||Repair without asking
 flag|doctor restore|list|l||List available backups
 flag|doctor restore|latest|L||Restore the latest backup
 flag|doctor restore|git|g|ref|Restore from a git ref
 flag|doctor restore|diff|d|ref|Show a diff for a git ref
 flag|doctor restore|dry-run|n||Preview the restore
+flag|doctor rollback|force|f||Do not ask first
+flag|doctor rollback|dry-run|n||Show what would change, and change nothing
+flag|doctor rollback|verbose|v||Show each path
+arg|doctor rollback|status backup restore rollback-to git-reset state-layout clean||
+flag|doctor score show|json|j||Print the score as JSON
+flag|doctor snapshot list|json|||Print the result as JSON with a versioned schema
 flag|doctor snapshot new|baseline|b||Capture the baseline snapshot
 flag|doctor snapshot new|force|f||Overwrite an existing snapshot
 flag|doctor perf show|json|j||Print JSON
 flag|doctor perf show|profile|p||Include profile output
 flag|doctor perf show|runs|r|count|Number of runs
 flag|doctor perf show|target|t|ms|Timing target in milliseconds
+flag|doctor perf show|shell|s|name|The shell to measure
+flag|doctor perf show|by-tool|||Show what each tool costs
+flag|doctor perf show|baseline|||Record these times as the baseline
+flag|doctor perf show|no-baseline-check|||Do not compare with a baseline
+flag|doctor perf show|reset|||Forget the recorded measurements
+flag|doctor perf measure|detailed|d||Measure each step
+flag|doctor perf measure|profile|p||Profile the shell's start
+flag|doctor perf measure|compare|c||Compare the shells
+flag|doctor perf measure|waterfall|w||Show the steps over time
+flag|doctor drift show|json|j||Print the drift as JSON
+flag|doctor drift show|diff|d||Show the changed lines too
+flag|doctor report show|json|||Print the result as JSON with a versioned schema
+opt|doctor|check||
+flag|fleet status|json|j||Print the status as JSON
 flag|fleet apply|agents|||Also install agents, AI policy and hooks on each host
+flag|fleet apply|host||name|Only this host (can be repeated)
+flag|fleet apply|cmd||command|Run this command instead of an update
+flag|fleet apply|jobs|j|n|How many hosts at once
+flag|fleet apply|dry-run|n||Print the plan and connect to no host
+flag|fleet apply|verify-hosts|||Refuse a host whose key is not known
+flag|fleet push|agents|||Also install agents, AI policy and hooks on each host
+flag|fleet push|host||name|Only this host (can be repeated)
+flag|fleet push|cmd||command|Run this command instead of an update
+flag|fleet push|jobs|j|n|How many hosts at once
+flag|fleet push|dry-run|n||Print the plan and connect to no host
+flag|fleet push|verify-hosts|||Refuse a host whose key is not known
 flag|fleet drift show|agents|||Each host's agent versions, hooks and AI policy
+flag|fleet posture show|json|j||Print the report as JSON
+flag|fleet posture export|output|o|file|Write it to a file (default stdout)
+flag|fleet posture export|json|j||Accepted; the export is always JSON
+flag|fleet posture verify|signers||file|Allowed signers file (default git's own)
+flag|fleet posture verify|max-age||seconds|Reject an older report (default 604800, 7 days)
+flag|fleet posture verify|json|j||Print the verdict as JSON
+flag|mcp list|json|j||Print the servers as JSON
 flag|mcp check|strict|s||Treat policy warnings as errors
 flag|mcp check|json|j||Print a JSON summary
+flag|mcp check|tools|t||Compare each server's tools with the approved ones
+pass|mcp serve|options||
+opt|mcp|check||
+flag|secret status|json|||Print the result as JSON with a versioned schema
+flag|secret show|raw|||Only the value, with nothing around it
+pass|secret set|words||
+flag|secret export|shell||name|Print it in this shell's syntax
+flag|secret key list|json|||Print the result as JSON with a versioned schema
+flag|secret cert new|ttl||time|How long the certificate is valid
+flag|secret cert new|principal||name|The user name it is valid for
+flag|security status|json|||Print the result as JSON with a versioned schema
 flag|security score show|verbose|v||Show detailed scoring
 flag|security score show|quiet|q||Reduce output
 flag|security score show|json|j||Print a JSON summary
+flag|security firewall show|json|||Print the result as JSON with a versioned schema
+flag|security firewall apply|dry-run|n||Print the commands and run none
+flag|security telemetry show|json|||Print the result as JSON with a versioned schema
+flag|security telemetry apply|dry-run|n||Print the commands and run none
+flag|security dns show|json|||Print the result as JSON with a versioned schema
+flag|security dns apply|dry-run|n||Print the commands and run none
+flag|security lock show|json|||Print the result as JSON with a versioned schema
+flag|security lock apply|dry-run|n||Print the commands and run none
+flag|security usb show|json|||Print the result as JSON with a versioned schema
+flag|security usb apply|dry-run|n||Print the commands and run none
 flag|session new|cwd||dir|The directory it starts in
+pass|session new|words||
+flag|session restore|yes|y||Start them without asking
+flag|session restore|dry-run|n||Only list them
+flag|shell status|json|||Print the result as JSON with a versioned schema
 flag|shell alias status|tiers|||Show which ecosystem tiers are enabled
+flag|shell alias export|output|o|file|Write it to this file
 flag|system update|yes|y||Answer yes to every question
 flag|system update|globals|||Also upgrade pipx globals (npm and cargo tools are pinned)
 flag|system clean|caches|||Prune the Go, pip and uv build caches (the default)
 flag|system clean|logs|||Rotate the logs instead
 flag|system clean|yes|y||Prune without asking
+flag|system show|json|||Print the result as JSON with a versioned schema
 arg|system schedule set|weekly daily off||
+flag|system settings show|json|||Print the result as JSON with a versioned schema
 flag|system icloud status|json|||Print the result as JSON with a versioned schema
+pass|theme set|options||
+flag|theme wallpaper set|interval||seconds|With rotate: how long each one stays
+flag|theme wallpaper set|once|||With rotate: change it one time
+flag|theme wallpaper set|light|||With rotate: light ones only
+flag|theme wallpaper set|dark|||With rotate: dark ones only
+flag|theme font list|json|||Print the result as JSON with a versioned schema
 flag|tool list|json|j||Print the toolchains as JSON
+pass|tool install|options||
+pass|tool update|options||
+flag|tool remove|yes|y||Remove without asking
+flag|tool remove|dry-run|n||Say what would be removed and remove nothing
+pass|tool set|options||
+flag|tool export|format||name|json, ndjson or another listed format
+flag|tool export|output|o|file|Write it to this file
+flag|tool export|pretty|||Print it over several lines
+flag|tool export|compact|||Print it on one line
 arg|tool new|python go node packer molecule||
+flag|ui select|header||text|The line above the list
+flag|ui select|prompt||text|What stands before the search
+flag|ui run|label||text|What the line says
+pass|ui run|words||
 alias|mode|removed|agent mode|0.2.538
 alias|agents|removed|agent context|0.2.538
 alias|ai-setup|removed|ai install --interactive|0.2.538

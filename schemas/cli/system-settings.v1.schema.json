@@ -1,0 +1,72 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://dotfiles.io/schemas/cli/system-settings.v1.schema.json",
+  "title": "dot system settings show v1",
+  "description": "Printed by `dot system settings show --json`: each setting `dot system settings apply` sets, as it is now and as it would be.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "platform",
+    "profile",
+    "settings"
+  ],
+  "properties": {
+    "schema": {
+      "const": "system/settings.v1"
+    },
+    "platform": {
+      "enum": [
+        "macos",
+        "linux",
+        "wsl"
+      ]
+    },
+    "profile": {
+      "enum": [
+        "laptop",
+        "desktop",
+        "server",
+        null
+      ],
+      "description": "DOTFILES_PROFILE, which picks the Linux values; null on macOS"
+    },
+    "settings": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name",
+          "now",
+          "wanted",
+          "status"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "now": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "null when it cannot be read; default when macOS has no value for it"
+          },
+          "wanted": {
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "applied",
+              "differs",
+              "unknown"
+            ]
+          }
+        }
+      },
+      "minItems": 1
+    }
+  }
+}

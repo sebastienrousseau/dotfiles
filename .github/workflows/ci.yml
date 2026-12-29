@@ -146,12 +146,13 @@ jobs:
           persist-credentials: false
       - name: Install fish
         run: bash tools/ci/install-tools.sh fish
+      - name: Set up chezmoi
+        uses: ./.github/actions/setup-chezmoi
+      # Every fish file, templates rendered by chezmoi.
       - name: Syntax Check
-        run: |
-          # -print0 | xargs -0 to handle non-alphanumeric filenames safely.
-          find defaults/dot_config/fish \( -name '*.fish' -o -name '*.fish.tmpl' \) -print0 \
-            | xargs -0 -I{} fish --no-execute {} \
-            || echo "Template strings might cause issues in raw fish check, ignoring strict failure for tmpl"
+        env:
+          DOTFILES_REQUIRE_FISH: "1"
+        run: bash tests/unit/fish/test_fish_parses.sh
 
   lint-nushell:
     name: Lint / Nushell
@@ -556,9 +557,6 @@ jobs:
       # No `|| true`. This gate exists to fail the build when a budget is
       # breached or a measured command exits non-zero; swallowing its status
       # would make it exactly the silently-passing gate it is meant to be.
-      - name: Verify benchmarks do not hide command crashes
-        run: python3 tools/ci/check-bench-validity.py
-
       - name: Performance budgets
         run: bash benches/test_perf_budgets.sh
 

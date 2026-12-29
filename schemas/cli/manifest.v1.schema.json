@@ -34,7 +34,7 @@
     },
     "commands": {
       "type": "array",
-      "minItems": 1,
+      "description": "Empty only when an entry with fallback runs the domain word alone",
       "items": {
         "type": "object",
         "additionalProperties": false,
@@ -47,6 +47,7 @@
           "planned": { "const": true, "description": "Declared but not built yet, in a plugin with an entry" },
           "lock": { "const": false, "description": "A write command that runs the user's own process (an agent session, an editor) takes no domain lock (N17)" },
           "summary": { "$ref": "#/$defs/summary" },
+          "passes": { "enum": ["options", "words"], "description": "What the command hands to another program unread (N18): every option, which that program checks, or all that follows the first word" },
           "output": { "type": "string", "pattern": "^[a-z]{2,8}/[a-z][a-z0-9-]*\\.v[0-9]+$", "description": "Schema id of the --json output (N13, N14)" },
           "flags": {
             "type": "array",
@@ -102,7 +103,8 @@
       "properties": {
         "command": { "type": "string", "pattern": "^dot-[a-z]{2,8}$" },
         "fallback": { "type": "boolean", "description": "The domain word alone, and words that are not its verbs or objects, also go to the entry, as they went to the domain's legacy route" },
-        "words": { "type": "array", "uniqueItems": true, "items": { "type": "string", "pattern": "^[a-z][a-z0-9-]*$" }, "description": "With fallback: the only words outside the table the entry runs (its legacy subcommands); any other word is not a command, also before --help. Absent, the entry takes any word" }
+        "words": { "type": "array", "uniqueItems": true, "items": { "type": "string", "pattern": "^[a-z][a-z0-9-]*$" }, "description": "With fallback: the only words outside the table the entry runs (its legacy subcommands); any other word is not a command, also before --help. Absent, the entry takes any word" },
+        "options": { "$ref": "#/$defs/word", "description": "With fallback: the verb whose options the domain word alone takes, when it is not the default verb (N18)" }
       }
     },
     "capabilities": { "type": "object", "description": "Reserved for P2.3 (ADR-016 trust path)" },
@@ -124,6 +126,8 @@
     "config": { "type": "object", "description": "Reserved for P2.2" },
     "provenance": { "type": "object", "description": "Reserved for P2.3" }
   },
+  "if": { "not": { "required": ["entry"], "properties": { "entry": { "required": ["fallback"], "properties": { "fallback": { "const": true } } } } } },
+  "then": { "properties": { "commands": { "minItems": 1 } } },
   "$defs": {
     "word": { "type": "string", "pattern": "^[a-z]+$" },
     "legacy": { "type": "string", "pattern": "^[a-z][a-z-]*( [a-z-]+)*$", "description": "Today's monorepo route and arguments that run this (N0.3); dropped when the domain is extracted" },

@@ -115,67 +115,65 @@ _agents_body() {
     '
 }
 
-cmd_agents() {
-  local subcommand="${1:-list}"
-  shift || true
+_agents_list() {
+  local harness path
+  ui_header "Agent harness targets"
+  echo ""
+  ui_table_begin "Harness" "Target Path" "Status"
+  while IFS=$'\t' read -r harness path; do
+    if [[ -f "$path" ]]; then
+      ui_table_add "$harness" "$path" "rendered"
+    else
+      ui_table_add "$harness" "$path" "not yet rendered"
+    fi
+  done < <(_agents_targets)
+  ui_table_end
+}
 
-  case "$subcommand" in
-    list)
-      ui_header "Agent harness targets"
-      echo ""
-      ui_table_begin "Harness" "Target Path" "Status"
-      while IFS=$'\t' read -r harness path; do
-        if [[ -f "$path" ]]; then
-          ui_table_add "$harness" "$path" "rendered"
-        else
-          ui_table_add "$harness" "$path" "not yet rendered"
-        fi
-      done < <(_agents_targets)
-      ui_table_end
-      ;;
-    check)
-      local claude_md agents_md
-      claude_md="$(_agents_canonical)"
-      agents_md="$(_agents_repo_root)/AGENTS.md"
-      if [[ ! -f "$claude_md" ]]; then
-        ui_err "CLAUDE.md" "not found at $claude_md"
-        return 2
-      fi
-      if [[ ! -f "$agents_md" ]]; then
-        ui_warn "AGENTS.md" "missing — run 'dot agent context apply'"
-        return 1
-      fi
-      # Compare the bodies (header comments differ by design), ignoring
-      # blank lines: the rendered file carries an extra one after its
-      # header block. This deliberately does NOT lean on
-      # `diff -q --ignore-blank-lines` — some BSD diff builds (macOS 14's,
-      # for one) short-circuit `-q` to a byte comparison and drop the
-      # ignore flags, which made `check` report drift on a tree it had
-      # just rendered. Stripping the blank lines here is implementation-
-      # independent.
-      local _claude_body _agents_body_text
-      _claude_body="$(_agents_body "$claude_md" | grep -v '^[[:space:]]*$')"
-      _agents_body_text="$(_agents_body "$agents_md" | grep -v '^[[:space:]]*$')"
-      if [[ "$_claude_body" == "$_agents_body_text" ]]; then
-        ui_ok "AGENTS.md" "in sync with CLAUDE.md"
-        return 0
-      fi
-      ui_warn "AGENTS.md" "drifted from CLAUDE.md — run 'dot agent context apply'"
-      return 1
-      ;;
-    render)
-      local claude_md root
-      claude_md="$(_agents_canonical)"
-      root="$(_agents_repo_root)"
-      [[ -f "$claude_md" ]] || {
-        ui_err "CLAUDE.md" "not found at $claude_md"
-        return 2
-      }
+# _agents_check: 0 when AGENTS.md tracks CLAUDE.md, 1 when it is missing or
+# drifted, 2 without a CLAUDE.md.
+_agents_check() {
+  local claude_md agents_md claude_body agents_body
+  claude_md="$(_agents_canonical)"
+  agents_md="$(_agents_repo_root)/AGENTS.md"
+  if [[ ! -f "$claude_md" ]]; then
+    ui_err "CLAUDE.md" "not found at $claude_md"
+    return 2
+  fi
+  if [[ ! -f "$agents_md" ]]; then
+    ui_warn "AGENTS.md" "missing — run 'dot agent context apply'"
+    return 1
+  fi
+  # Compare the bodies (header comments differ by design), ignoring
+  # blank lines: the rendered file carries an extra one after its
+  # header block. This deliberately does NOT lean on
+  # `diff -q --ignore-blank-lines` — some BSD diff builds (macOS 14's,
+  # for one) short-circuit `-q` to a byte comparison and drop the
+  # ignore flags, which made `check` report drift on a tree it had
+  # just rendered. Stripping the blank lines here is implementation-
+  # independent.
+  claude_body="$(_agents_body "$claude_md" | grep -v '^[[:space:]]*$')"
+  agents_body="$(_agents_body "$agents_md" | grep -v '^[[:space:]]*$')"
+  if [[ "$claude_body" == "$agents_body" ]]; then
+    ui_ok "AGENTS.md" "in sync with CLAUDE.md"
+    return 0
+  fi
+  ui_warn "AGENTS.md" "drifted from CLAUDE.md — run 'dot agent context apply'"
+  return 1
+}
 
-      # 1. AGENTS.md — body of CLAUDE.md + AGENTS.md cross-reference header.
-      local agents_md="$root/AGENTS.md"
-      {
-        cat <<'HEADER'
+# _agents_rendered <harness> <path>: finish a file that was just written.
+_agents_rendered() {
+  chmod 0644 "$2" 2>/dev/null || true
+  ui_ok "$1" "rendered → $2"
+}
+
+# _agents_render_agents_md <CLAUDE.md> <root>: the body of CLAUDE.md under
+# the AGENTS.md cross-reference header.
+_agents_render_agents_md() {
+  local claude_md="$1" agents_md="$2/AGENTS.md"
+  {
+    cat <<'HEADER'
 <!--
   AGENTS.md — Cross-harness AI agent guidelines for this repository.
 
@@ -190,31 +188,54 @@ cmd_agents() {
 -->
 
 HEADER
-        # The title is emitted, not substituted. This used to be
-        #
-        #     _agents_body … | sed '1s/^# CLAUDE\.md.*/# AGENTS.md — …/'
-        #
-        # but _agents_body drops the H1 by design (the two files differ
-        # there), so line 1 of its output was never the CLAUDE.md title and
-        # the substitution could not fire: the rendered file carried no title
-        # at all. `check` is unaffected either way — it compares bodies with
-        # the H1 stripped from both sides.
-        printf '# AGENTS.md — AI Assistant Guidelines\n'
-        _agents_body "$claude_md"
-        cat <<'FOOTER'
+    # The title is emitted, not substituted. This used to be
+    #
+    #     _agents_body … | sed '1s/^# CLAUDE\.md.*/# AGENTS.md — …/'
+    #
+    # but _agents_body drops the H1 by design (the two files differ
+    # there), so line 1 of its output was never the CLAUDE.md title and
+    # the substitution could not fire: the rendered file carried no title
+    # at all. `check` is unaffected either way — it compares bodies with
+    # the H1 stripped from both sides.
+    printf '# AGENTS.md — AI Assistant Guidelines\n'
+    _agents_body "$claude_md"
+    cat <<'FOOTER'
 
 ---
 
 **Need richer context?** This file is the cross-harness summary. Claude Code reads the full canonical version from [`CLAUDE.md`](./CLAUDE.md). Both files are kept in sync via `dot agent context apply`.
 FOOTER
-      } >"$agents_md"
-      chmod 0644 "$agents_md" 2>/dev/null || true
-      ui_ok "AGENTS.md" "rendered → $agents_md"
+  } >"$agents_md"
+  _agents_rendered "AGENTS.md" "$agents_md"
+}
 
-      # 2. Cursor rules — MDC format, points at CLAUDE.md/AGENTS.md.
-      local cursor_dir="$root/.cursor/rules"
-      mkdir -p "$cursor_dir"
-      cat >"$cursor_dir/dotfiles.mdc" <<'MDC'
+# _agents_render_rules <CLAUDE.md> <path> <harness> <header>: a rules file
+# with the body of CLAUDE.md, so a single edit reaches every harness. The
+# header differs, so each tool sees the syntax it expects.
+_agents_render_rules() {
+  local claude_md="$1" path="$2" harness="$3" header="$4"
+  mkdir -p "$(dirname "$path")"
+  {
+    printf '%s\n\n' "$header"
+    _agents_body "$claude_md"
+    # Heredoc instead of printf — Codacy/shellcheck flags
+    # printf-with-backticks-in-single-quotes (SC2016) as
+    # ambiguous even when the backticks are literal Markdown.
+    cat <<'FOOTER'
+
+---
+
+**Canonical source:** [`CLAUDE.md`](./CLAUDE.md) — keep in sync via `dot agent context apply`.
+FOOTER
+  } >"$path"
+  _agents_rendered "$harness" "$path"
+}
+
+# _agents_render_cursor <root>: MDC format, points at CLAUDE.md/AGENTS.md.
+_agents_render_cursor() {
+  local cursor_dir="$1/.cursor/rules"
+  mkdir -p "$cursor_dir"
+  cat >"$cursor_dir/dotfiles.mdc" <<'MDC'
 ---
 description: Repo conventions for the dotfiles project (sourced from CLAUDE.md/AGENTS.md)
 globs:
@@ -227,104 +248,80 @@ project conventions, repository layout, testing, and CI policy. This
 Cursor rule file exists so Cursor's rule engine picks up the same
 context; do not duplicate content here — keep CLAUDE.md canonical.
 MDC
-      chmod 0644 "$cursor_dir/dotfiles.mdc" 2>/dev/null || true
-      ui_ok "Cursor" "rendered → $cursor_dir/dotfiles.mdc"
+  _agents_rendered "Cursor" "$cursor_dir/dotfiles.mdc"
+}
 
-      # 3. Codex CLI config stub — declares the AGENTS.md path.
-      local codex_dir="$root/.codex"
-      mkdir -p "$codex_dir"
-      cat >"$codex_dir/config.toml" <<'TOML'
+# _agents_render_codex <root>: the Codex CLI stub that declares AGENTS.md.
+_agents_render_codex() {
+  local codex_dir="$1/.codex"
+  mkdir -p "$codex_dir"
+  cat >"$codex_dir/config.toml" <<'TOML'
 # Codex CLI config — points at the AGENTS.md cross-harness context.
 # Codex reads AGENTS.md natively; this file is a project-scoped pin so
 # the CLI prefers the in-repo guidance over any global default.
 project_context = "AGENTS.md"
 TOML
-      chmod 0644 "$codex_dir/config.toml" 2>/dev/null || true
-      ui_ok "Codex" "rendered → $codex_dir/config.toml"
+  _agents_rendered "Codex" "$codex_dir/config.toml"
+}
 
-      # 4-11. Per-harness rules files. All eight emitters reuse the
-      # same body extracted from CLAUDE.md so a single edit propagates
-      # consistently. The header differs per harness so each tool sees
-      # syntax it expects (front-matter style, comment block, etc.).
-      _agents_render_markdown_with_header() {
-        local _path="$1" _harness="$2" _header="$3"
-        mkdir -p "$(dirname "$_path")"
-        {
-          printf '%s\n\n' "$_header"
-          _agents_body "$claude_md"
-          # Heredoc instead of printf — Codacy/shellcheck flags
-          # printf-with-backticks-in-single-quotes (SC2016) as
-          # ambiguous even when the backticks are literal Markdown.
-          cat <<'FOOTER'
-
----
-
-**Canonical source:** [`CLAUDE.md`](./CLAUDE.md) — keep in sync via `dot agent context apply`.
-FOOTER
-        } >"$_path"
-        chmod 0644 "$_path" 2>/dev/null || true
-        ui_ok "$_harness" "rendered → $_path"
-      }
-
-      # 4. Windsurf — looks for `.windsurf/rules.md`.
-      _agents_render_markdown_with_header "$root/.windsurf/rules.md" \
-        "Windsurf" "# Windsurf project rules
-
-These rules govern Cascade and the Windsurf agent inside this repository."
-
-      # 5. Roo — looks for `.roo/rules.md`.
-      _agents_render_markdown_with_header "$root/.roo/rules.md" \
-        "Roo" "# Roo project rules"
-
-      # 6. Cline — looks for `.clinerules` (no extension).
-      _agents_render_markdown_with_header "$root/.clinerules" \
-        "Cline" "# Cline workspace rules"
-
-      # 7. Jules — looks for `.jules/system.md`.
-      _agents_render_markdown_with_header "$root/.jules/system.md" \
-        "Jules" "# Jules system prompt"
-
-      # 8. Antigravity — looks for `.agy/AGY.md`.
-      _agents_render_markdown_with_header "$root/.agy/AGY.md" \
-        "Antigravity" "# Antigravity agent rules"
-
-      # 9. Zed — config pointer (TOML).
-      local zed_dir="$root/.zed"
-      mkdir -p "$zed_dir"
-      cat >"$zed_dir/agent-config.toml" <<'TOML'
+# _agents_render_pointers <root>: Zed, Aider and Continue read a config that
+# names AGENTS.md instead of a copy of the rules.
+_agents_render_pointers() {
+  local root="$1" zed_dir="$1/.zed"
+  mkdir -p "$zed_dir"
+  cat >"$zed_dir/agent-config.toml" <<'TOML'
 # Zed agent config — points at AGENTS.md for the cross-harness body.
 # Zed reads this file when its agent mode is enabled; the actual rule
 # body lives in AGENTS.md (which `dot agent context apply` keeps current).
 agent_context = "AGENTS.md"
 TOML
-      chmod 0644 "$zed_dir/agent-config.toml" 2>/dev/null || true
-      ui_ok "Zed" "rendered → $zed_dir/agent-config.toml"
+  _agents_rendered "Zed" "$zed_dir/agent-config.toml"
 
-      # 10. Aider — YAML pointer to AGENTS.md / CLAUDE.md.
-      cat >"$root/.aider.conf.yml" <<'YML'
+  cat >"$root/.aider.conf.yml" <<'YML'
 # Aider config — surfaces the cross-harness context bundle.
 # Aider's `--read` flag pulls in AGENTS.md / CLAUDE.md per session.
 read:
   - AGENTS.md
   - CLAUDE.md
 YML
-      chmod 0644 "$root/.aider.conf.yml" 2>/dev/null || true
-      ui_ok "Aider" "rendered → $root/.aider.conf.yml"
+  _agents_rendered "Aider" "$root/.aider.conf.yml"
 
-      # 11. Continue — JSON pointer used by VS Code / JetBrains plugin.
-      cat >"$root/.continuerc.json" <<'JSON'
+  cat >"$root/.continuerc.json" <<'JSON'
 {
   "_comment": "Continue config pointer — see AGENTS.md for the full body.",
   "systemMessage": "Apply the rules in AGENTS.md (canonical source: CLAUDE.md). Run `dot agent context apply` if the two drift."
 }
 JSON
-      chmod 0644 "$root/.continuerc.json" 2>/dev/null || true
-      ui_ok "Continue" "rendered → $root/.continuerc.json"
+  _agents_rendered "Continue" "$root/.continuerc.json"
+}
 
-      ui_info "Hint" "commit AGENTS.md alongside CLAUDE.md changes (or add to your pre-commit hook)"
-      ;;
-    --help | -h | help)
-      cat <<EOF
+_agents_render() {
+  local claude_md root
+  claude_md="$(_agents_canonical)"
+  root="$(_agents_repo_root)"
+  [[ -f "$claude_md" ]] || {
+    ui_err "CLAUDE.md" "not found at $claude_md"
+    return 2
+  }
+
+  _agents_render_agents_md "$claude_md" "$root"
+  _agents_render_cursor "$root"
+  _agents_render_codex "$root"
+  _agents_render_rules "$claude_md" "$root/.windsurf/rules.md" \
+    "Windsurf" "# Windsurf project rules
+
+These rules govern Cascade and the Windsurf agent inside this repository."
+  _agents_render_rules "$claude_md" "$root/.roo/rules.md" "Roo" "# Roo project rules"
+  _agents_render_rules "$claude_md" "$root/.clinerules" "Cline" "# Cline workspace rules"
+  _agents_render_rules "$claude_md" "$root/.jules/system.md" "Jules" "# Jules system prompt"
+  _agents_render_rules "$claude_md" "$root/.agy/AGY.md" "Antigravity" "# Antigravity agent rules"
+  _agents_render_pointers "$root"
+
+  ui_info "Hint" "commit AGENTS.md alongside CLAUDE.md changes (or add to your pre-commit hook)"
+}
+
+_agents_usage() {
+  cat <<EOF
 Usage: dot agent context <subcommand>
 
 Subcommands:
@@ -339,10 +336,18 @@ Harnesses covered by 'render':
   agents-md, cursor, codex, windsurf, zed, roo, cline,
   aider, continue, jules, agy.
 EOF
-      ;;
-    *)
-      dot_unknown_command "agent context" "agent context $subcommand"
-      ;;
+}
+
+cmd_agents() {
+  local subcommand="${1:-list}"
+  shift || true
+
+  case "$subcommand" in
+    list) _agents_list ;;
+    check) _agents_check ;;
+    render) _agents_render ;;
+    --help | -h | help) _agents_usage ;;
+    *) dot_unknown_command "agent context" "agent context $subcommand" ;;
   esac
 }
 

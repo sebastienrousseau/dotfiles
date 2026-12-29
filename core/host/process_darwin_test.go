@@ -26,29 +26,40 @@ func TestOnlyZombies(t *testing.T) {
 }
 
 func TestGroupExitTransition(t *testing.T) {
-	for _, kind := range []string{"exiting", "gone", "live", "unknown", "query-error", "permission-settles", "permission-live"} {
-		t.Run(kind, func(t *testing.T) {
+	for _, c := range []struct {
+		kind       string
+		settles    bool
+		permission bool
+	}{
+		{kind: "exiting", settles: true},
+		{kind: "gone", settles: true},
+		{kind: "live"},
+		{kind: "unknown"},
+		{kind: "query-error"},
+		{kind: "permission-settles", settles: true, permission: true},
+		{kind: "permission-live", permission: true},
+	} {
+		t.Run(c.kind, func(t *testing.T) {
 			calls, signals, pauses := 0, 0, 0
-			permission := kind == "permission-settles" || kind == "permission-live"
+			var signalErr error
+			if c.permission {
+				signalErr = syscall.EPERM
+			}
 			err := settleGroup(func() ([]unix.KinfoProc, error) {
 				calls++
-				return fakeGroup(kind, calls)
+				return fakeGroup(c.kind, calls)
 			}, func() error {
 				signals++
-				if permission {
-					return syscall.EPERM
-				}
-				return nil
+				return signalErr
 			}, func() { pauses++ })
-			wantSuccess := kind == "exiting" || kind == "gone" || kind == "permission-settles"
-			if (err == nil) != wantSuccess {
+			if (err == nil) != c.settles {
 				t.Fatalf("unexpected result: %v", err)
 			}
 			wantSignals := calls
-			if permission {
+			if c.permission {
 				wantSignals = 1
 			}
-			if calls != wantGroupQueries(kind) || pauses != calls-1 || signals != wantSignals {
+			if calls != wantGroupQueries(c.kind) || pauses != calls-1 || signals != wantSignals {
 				t.Fatalf("unexpected bound: %d queries, %d signals, %d pauses", calls, signals, pauses)
 			}
 		})

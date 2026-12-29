@@ -6,7 +6,7 @@
 schema = "cli/manifest.v1"
 name = "system"
 domain = "system"
-version = "0.2.576"
+version = "0.2.577"
 summary = "updates, cleanup, scheduled maintenance"
 default = "status"
 
@@ -72,8 +72,12 @@ summary = "Prune without asking"
 [[commands]]
 verb = "show"
 effect = "read"
-planned = true
+output = "system/host.v1"
 summary = "Hardware and host details"
+
+[[commands.flags]]
+long = "json"
+summary = "Print the result as JSON with a versioned schema"
 
 [[commands]]
 object = "schedule"
@@ -100,8 +104,12 @@ summary = "Run scheduled maintenance now"
 object = "settings"
 verb = "show"
 effect = "read"
-planned = true
-summary = "Current OS settings"
+output = "system/settings.v1"
+summary = "The managed OS settings as they are now"
+
+[[commands.flags]]
+long = "json"
+summary = "Print the result as JSON with a versioned schema"
 
 [[commands]]
 object = "settings"

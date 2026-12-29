@@ -26,16 +26,17 @@ jobs.lint-lua = "luacheck . && stylua --check ."
 jobs.lint-nix = "nix flake check (root and nix/)"
 jobs.lint-copyright = "make lint-copyright"
 jobs.security-secrets = "gitleaks detect --config config/gitleaks.toml"
-jobs.security-dependency-audit = "make sbom"
+jobs.security-dependency-audit = "python3 tools/ci/check-osv-lockfiles.py && python3 tools/ci/check-rust-supply-chain.py"
 jobs.security-infrastructure = "checkov -d . --framework dockerfile,yaml,secrets --skip-path fuzz/oss-fuzz/"
 jobs.test-matrix = "make test"
 jobs.test-unit = "make test-unit"
-jobs.lint-tests = "python3 tools/ci/check-source-grep-tests.py"
+jobs.lint-tests = "python3 tools/ci/check-source-grep-tests.py && python3 tools/ci/check-hollow-tests.py"
 jobs.lint-complexity = "python3 tools/ci/complexity.py && python3 tools/ci/complexity_polyglot.py --lang python"
 jobs.lint-complexity-go = "python3 tools/ci/complexity_polyglot.py --lang go"
-jobs.test-mutation = "python3 tools/ci/mutation-test.py --base origin/main --min-score 80"
+jobs.test-mutation = "python3 tools/ci/mutation-test.py --base origin/main --min-score 90"
 jobs.security-policy-script = "bash scripts/security/enforce-policies.sh"
 jobs.toolchain-mise = "mise install"
+jobs.proofs = "make proofs"
 jobs.merge-gate = "none: aggregates the jobs above"
 jobs.nightly = "make test"
 
@@ -79,15 +80,19 @@ jobs.compliance-summary = "none: aggregates the jobs above"
 
 [workflows."core-contracts.yml"]
 local = "python3 tools/ci/check-cli-contract.py (with jsonschema installed)"
+jobs.api-breakage = "python3 tools/ci/check-breakage.py (needs go and the release tags)"
 
 [workflows."coverage.yml"]
 local = "MIN_COVERAGE_PCT=98 bash tools/ci/run-coverage.sh"
-jobs.coverage-behavioural = "DOTFILES_COV_EXERCISE=0 MIN_COVERAGE_PCT=96 bash tools/ci/run-coverage.sh"
 
 [workflows."cross-platform-test.yml"]
 local = "bash -n over every .sh, then bash scripts/diagnostics/health.sh"
 jobs.changes = "none: path filter for the jobs below"
 jobs.gate = "none: aggregates the jobs above"
+jobs.cli-differential-record = "python3 tools/ci/diff-cli-transcripts.py record --os here --out here.json"
+jobs.cli-differential-container = "python3 tools/ci/diff-cli-transcripts.py record --os here --out here.json (in the container)"
+jobs.cli-differential-wsl = "python3 tools/ci/diff-cli-transcripts.py record --os wsl2 --out here.json (inside a WSL 2)"
+jobs.cli-differential-compare = "python3 tools/ci/diff-cli-transcripts.py compare linux.json here.json"
 
 [workflows."dco.yml"]
 local = "git log --format='%(trailers:key=Signed-off-by)' origin/main..HEAD (no empty lines)"
@@ -99,11 +104,11 @@ local = "none: pull-request only, run by GitHub"
 local = "bash tools/ci/check-deps-dev.sh"
 
 [workflows."devcontainer-prebuild.yml"]
-local = "none: scheduled devcontainer image build"
+local = "bash tools/ci/bench-devcontainer.sh"
 
 [workflows."doc-drift.yml"]
 local = "make check-drift (with jsonschema installed)"
-jobs.readme-template = "python3 tools/ci/check-readme-template.py --enforce && python3 tools/docs/gen_ecosystem.py --check && python3 tools/docs/gen_ci_gates.py --check && python3 tools/ci/check-implementation-plan.py"
+jobs.readme-template = "python3 tools/ci/check-readme-template.py --enforce && python3 tools/docs/gen_ecosystem.py --check && python3 tools/docs/gen_ci_gates.py --check && python3 tools/docs/gen_windows_parity.py --check && python3 tools/docs/gen_error_reference.py --check && python3 tools/ci/check-llms-txt.py && python3 tools/ci/check-implementation-plan.py"
 jobs.version-consistency = "bash scripts/verify-release-versions && python3 tools/ci/check-readme-toolchain.py"
 
 [workflows."docs-link-check.yml"]
@@ -121,6 +126,7 @@ local = "bash tools/ci/drill-newcomer.sh --print (the drill itself installs into
 
 [workflows."drift-detection.yml"]
 local = "none: scheduled housekeeping"
+jobs.scripted-day = "bash tools/ci/drill-day.sh --list (the drill itself installs into $HOME: run it only on a disposable machine)"
 
 [workflows."flake-detector.yml"]
 local = "./tests/framework/test_runner.sh --jobs auto, several times, then python3 tools/ci/flake-report.py <logs>"
@@ -138,8 +144,11 @@ jobs.report-failure = "none: opens an issue when the scheduled run fails"
 
 [workflows."install-routes.yml"]
 local = "bash tests/unit/release/test_install_routes.sh (the render and version-check helpers)"
-jobs.archive = "bash tools/release/stage-dot.sh dot-<version>, then tar and zip it"
-jobs.nix = "nix build .#dot && ./result/bin/dot --version"
+jobs.release = "bash tools/release/build-release.sh --version <version>"
+jobs.nix = "nix flake check && nix build .#dot && ./result/bin/dot --version"
+jobs.arch = "bash tools/ci/build-aur-package.sh dot-<version>.tar.gz (as root in an Arch container)"
+jobs.package = "bash tools/ci/package-smoke.sh <package> <version> (as root in a container of the system)"
+jobs.packaging-guide = "bash tools/ci/drill-packager.sh archive <version> dot-<version>.tar.gz"
 jobs.npm = "npm pack, then npm install -g --prefix <scratch> on the tarball"
 
 [workflows."manual-publish.yml"]
@@ -154,6 +163,8 @@ local = "mise install"
 
 [workflows."mutation-nightly.yml"]
 local = "python3 tools/ci/mutation-test.py --full --min-score 90 $(grep -vE '^\\s*(#|$)' tools/ci/mutation-core.txt)"
+jobs.plugins = "none: lists the plugins for the job below"
+jobs.mutation-plugin = "python3 tools/ci/mutation-test.py --full --min-score 80 --max-mutants 40 $(git ls-files 'plugins/<name>/*.sh')"
 
 [workflows."nightly.yml"]
 local = "make test && make bench"
@@ -170,7 +181,7 @@ jobs.deploy = "none: deploys to GitHub Pages"
 local = "bash scripts/diagnostics/perf.sh --json"
 
 [workflows."policy-bundle-release.yml"]
-local = "none: packages policy bundles on release (bash tools/release/package-policy-bundles.sh builds them)"
+local = "none: attests policy bundles, unless dry_run (bash tools/release/package-policy-bundles.sh builds them)"
 
 [workflows."policy-test.yml"]
 local = "cd defaults/dot_local/share/dot-policy && go test ./... && go vet ./..."
@@ -182,7 +193,16 @@ local = "pre-commit run --all-files --config config/pre-commit-config.yaml"
 local = "bash tools/ci/check-regression-traceability.sh"
 
 [workflows."release-attestation-check.yml"]
-local = "none: checks a published release's attestations"
+local = "bash tools/release/verify-release.sh v<version>"
+
+[workflows."release-attestation-check.yml".jobs]
+family = "python3 tools/release/check-family.py"
+
+[workflows."release-build.yml"]
+local = "bash tools/release/build-release.sh --version <version>"
+jobs.helpers = "bash tools/release/build-go-helpers.sh --version <version>"
+jobs.reproduce = "bash tools/ci/compare-release-builds.sh <first> <second> (after two builds)"
+jobs.helpers-run = "bash tools/ci/run-go-helpers.sh dot-helpers-<version>-<os>-<arch>.tar.gz <version>"
 
 [workflows."release-distribute-aur.yml"]
 local = "none: publishes to the AUR on release"
@@ -200,12 +220,12 @@ local = "bash tests/unit/release/test_install_tree.sh (stages an archive, runs t
 local = "python3 tools/ci/check-release-notes.py <tag> (add --fix to correct the Checksums section)"
 
 [workflows."release-package-dot.yml"]
-local = "none: builds and signs release archives (workflow_dispatch with dry_run builds without publishing)"
+local = "none: signs and publishes what release-build.yml builds (dry_run publishes nothing)"
 
 [workflows."reliability-gate.yml"]
 local = "bash scripts/qa/reliability-audit.sh --with-integration"
 jobs.examples-contract = "make examples"
-jobs.feature-matrix = "bash scripts/qa/check-feature-matrix.sh"
+jobs.feature-matrix = "bash scripts/qa/check-feature-matrix.sh, then python3 tools/ci/feature-matrix.py --pairwise --strict"
 jobs.wsl-contract = "bash scripts/qa/wsl-contract.sh"
 jobs.powershell-contract = "pwsh scripts/qa/powershell-contract.ps1"
 jobs.reliability-summary = "none: aggregates the jobs above"
@@ -250,6 +270,7 @@ jobs.track-regression = "none: compares the result with the last snapshot"
 [workflows."security-enhanced.yml"]
 local = "detect-secrets scan --baseline .secrets.baseline"
 jobs.secrets-trufflehog = "trufflehog filesystem ."
+jobs.dependency-scan = "python3 tools/ci/check-dependency-baseline.py && python3 tools/ci/check-rust-supply-chain.py && python3 tools/ci/check-osv-lockfiles.py"
 jobs.infrastructure-scan = "checkov -d . --framework dockerfile,yaml,secrets --skip-path fuzz/oss-fuzz/"
 jobs.policy-enforcement = "bash scripts/security/enforce-policies.sh"
 jobs.security-summary = "none: aggregates the jobs above"

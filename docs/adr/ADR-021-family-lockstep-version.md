@@ -1,6 +1,8 @@
 # ADR-021: One version for the whole dot family
 
 Status: Accepted 2026-10-18; the family release driver is pending (plan v3, R0).
+Since 2026-12-28 `tools/release/check-family.py` reports a member that did not
+release, after the fact: a release step and a weekly job, not a block.
 
 ## Context
 

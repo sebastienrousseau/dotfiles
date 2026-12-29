@@ -15,15 +15,51 @@
 [[ "${_DOT_LIB_DOCTOR_TOOLCHAIN_LOADED:-0}" == "1" ]] && return 0
 _DOT_LIB_DOCTOR_TOOLCHAIN_LOADED=1
 
+# shellcheck source=provision-state.sh disable=SC1091
+source "$(dirname "${BASH_SOURCE[0]}")/provision-state.sh"
+
+# _toolchain_installing: whether install.sh --provision is still at work in
+# the background: what is missing then is on its way. Asked once per doctor.
+_toolchain_installing() {
+  [[ -n "${_TOOLCHAIN_INSTALLING:-}" ]] || {
+    _TOOLCHAIN_INSTALLING=no
+    ! provision_running "$(provision_state_dir)" || _TOOLCHAIN_INSTALLING=yes
+  }
+  [[ "$_TOOLCHAIN_INSTALLING" == yes ]]
+}
+
+# _doctor_setup: how the latest install.sh --provision is doing, or how it
+# ended when it did not install everything.
+_doctor_setup() {
+  local state again="retry with: bash ~/.dotfiles/install.sh --provision" installing=no left bad
+  state="$(provision_state_dir)"
+  [[ -r "$state/run" ]] || return 0
+  # In this order: what ends or fails in between is reported twice at most.
+  ! _toolchain_installing || installing=yes
+  left="$(provision_left "$state")"
+  bad="$(provision_failed "$state")"
+  if [[ "$installing" == yes ]]; then
+    _warn "setup" "still installing in the background: $left${bad:+; failed so far: $bad} (log: $state/log)"
+  elif [[ -n "$bad" ]]; then
+    _fail "setup" "not installed: $bad (log: $state/log); $again"
+  elif [[ ! -e "$state/result" ]]; then
+    _fail "setup" "stopped before it installed: $left; $again"
+  else
+    _ok "setup" "everything was installed"
+  fi
+}
+
 # _toolchain_provisioned: whether `install.sh --provision` has succeeded here,
 # by the state run_provision keeps.
 _toolchain_provisioned() {
-  [[ -s "${XDG_STATE_HOME:-$HOME/.local/state}/dot/provision/hashes" ]]
+  [[ -s "$(provision_state_dir)/hashes" ]]
 }
 
 # _missing <cmd>: report a toolchain command that is not installed.
 _missing() {
-  if _toolchain_provisioned; then
+  if _toolchain_installing; then
+    _warn "$1" "being installed in the background"
+  elif _toolchain_provisioned; then
     _fail "$1" "missing"
   else
     _warn "$1" "not installed (toolchain not provisioned: install.sh --provision)"
@@ -33,6 +69,7 @@ _missing() {
 # --- Core Shells ---
 _doctor_core_shells() {
   _section "Core Shells"
+  _doctor_setup
   for cmd in zsh fish starship; do
     if check_cmd "$cmd"; then
       cmd_path="$(get_cmd_path "$cmd")"
@@ -89,10 +126,6 @@ _doctor_infrastructure() {
   if check_cmd pueue; then
     if "$(get_cmd_path pueue)" status >/dev/null 2>&1; then
       _ok "pueue daemon" "running"
-    # 3>&-: in --json mode fd 3 is the caller's stdout; a daemon that
-    # inherits it holds `$(doctor --json)` open for its whole lifetime.
-    elif command -v pueued >/dev/null 2>&1 && pueued -d >/dev/null 2>&1 3>&- && "$(get_cmd_path pueue)" status >/dev/null 2>&1; then
-      _ok "pueue daemon" "started"
     else
       _warn "pueue daemon" "not running (pueued -d)"
     fi

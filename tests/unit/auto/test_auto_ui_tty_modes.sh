@@ -289,6 +289,16 @@ else
   _fail "pty run failed"
 fi
 
+# A RETURN trap set in ui_run_cmd outlived it and fired again in its caller,
+# where the file name it read was unset: `dot heal` stopped under set -u.
+test_start "tty_run_cmd_leaves_no_trap_in_its_caller"
+if tty_run '(set -u; f() { ui_run_cmd "good" 0 1 true; }; f; echo "caller goes on"); trap -p RETURN'; then
+  assert_file_contains "$TTY_OUT" "caller goes on" "the caller returns normally"
+  assert_equals "" "$(grep -E 'unbound|RETURN' "$TTY_OUT")" "no trap is left behind"
+else
+  _fail "pty run failed"
+fi
+
 test_start "tty_progress_colour_bar"
 if tty_run 'ui_progress 2 4 8; echo; echo "done"'; then
   assert_file_contains "$TTY_OUT" "￭￭￭￭" "filled segment rendered"

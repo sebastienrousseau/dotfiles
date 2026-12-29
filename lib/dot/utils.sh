@@ -51,6 +51,8 @@ check_cmd() {
     return 0
   fi
   if command -v mise >/dev/null 2>&1; then
+    # By the command's name, which is not always the tool's (rg, ripgrep).
+    [[ -z "$(mise which "$cmd" 2>/dev/null || true)" ]] || return 0
     # Exact tool name: `go` must not match `golangci-lint`, and the name
     # is data, not a regex. Backends prefix it (aqua:owner/name, npm:name).
     if mise ls --installed 2>/dev/null | awk -v c="$cmd" '

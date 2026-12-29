@@ -1,0 +1,275 @@
+			read read read read
+		a	none none none read
+		a/b	read none none read
+		a/b/c	read read none read
+		d	read read read none
+	a		read read read read
+	a	a	none none none read
+	a	a/b	read none none read
+	a	a/b/c	read read none read
+	a	d	read read read none
+	a/b		read read read read
+	a/b	a	none none none read
+	a/b	a/b	read none none read
+	a/b	a/b/c	read read none read
+	a/b	d	read read read none
+	a/b/c		read read read read
+	a/b/c	a	none none none read
+	a/b/c	a/b	read none none read
+	a/b/c	a/b/c	read read none read
+	a/b/c	d	read read read none
+	d		read read read read
+	d	a	none none none read
+	d	a/b	read none none read
+	d	a/b/c	read read none read
+	d	d	read read read none
+a			write write write read
+a		a	none none none read
+a		a/b	write none none read
+a		a/b/c	write write none read
+a		d	write write write none
+a	a		read read read read
+a	a	a	none none none read
+a	a	a/b	read none none read
+a	a	a/b/c	read read none read
+a	a	d	read read read none
+a	a/b		write read read read
+a	a/b	a	none none none read
+a	a/b	a/b	write none none read
+a	a/b	a/b/c	write read none read
+a	a/b	d	write read read none
+a	a/b/c		write write read read
+a	a/b/c	a	none none none read
+a	a/b/c	a/b	write none none read
+a	a/b/c	a/b/c	write write none read
+a	a/b/c	d	write write read none
+a	d		write write write read
+a	d	a	none none none read
+a	d	a/b	write none none read
+a	d	a/b/c	write write none read
+a	d	d	write write write none
+a/b			read write write read
+a/b		a	none none none read
+a/b		a/b	read none none read
+a/b		a/b/c	read write none read
+a/b		d	read write write none
+a/b	a		read read read read
+a/b	a	a	none none none read
+a/b	a	a/b	read none none read
+a/b	a	a/b/c	read read none read
+a/b	a	d	read read read none
+a/b	a/b		read read read read
+a/b	a/b	a	none none none read
+a/b	a/b	a/b	read none none read
+a/b	a/b	a/b/c	read read none read
+a/b	a/b	d	read read read none
+a/b	a/b/c		read write read read
+a/b	a/b/c	a	none none none read
+a/b	a/b/c	a/b	read none none read
+a/b	a/b/c	a/b/c	read write none read
+a/b	a/b/c	d	read write read none
+a/b	d		read write write read
+a/b	d	a	none none none read
+a/b	d	a/b	read none none read
+a/b	d	a/b/c	read write none read
+a/b	d	d	read write write none
+a a/b			write write write read
+a a/b		a	none none none read
+a a/b		a/b	write none none read
+a a/b		a/b/c	write write none read
+a a/b		d	write write write none
+a a/b	a		read read read read
+a a/b	a	a	none none none read
+a a/b	a	a/b	read none none read
+a a/b	a	a/b/c	read read none read
+a a/b	a	d	read read read none
+a a/b	a/b		write read read read
+a a/b	a/b	a	none none none read
+a a/b	a/b	a/b	write none none read
+a a/b	a/b	a/b/c	write read none read
+a a/b	a/b	d	write read read none
+a a/b	a/b/c		write write read read
+a a/b	a/b/c	a	none none none read
+a a/b	a/b/c	a/b	write none none read
+a a/b	a/b/c	a/b/c	write write none read
+a a/b	a/b/c	d	write write read none
+a a/b	d		write write write read
+a a/b	d	a	none none none read
+a a/b	d	a/b	write none none read
+a a/b	d	a/b/c	write write none read
+a a/b	d	d	write write write none
+a/b/c			read read write read
+a/b/c		a	none none none read
+a/b/c		a/b	read none none read
+a/b/c		a/b/c	read read none read
+a/b/c		d	read read write none
+a/b/c	a		read read read read
+a/b/c	a	a	none none none read
+a/b/c	a	a/b	read none none read
+a/b/c	a	a/b/c	read read none read
+a/b/c	a	d	read read read none
+a/b/c	a/b		read read read read
+a/b/c	a/b	a	none none none read
+a/b/c	a/b	a/b	read none none read
+a/b/c	a/b	a/b/c	read read none read
+a/b/c	a/b	d	read read read none
+a/b/c	a/b/c		read read read read
+a/b/c	a/b/c	a	none none none read
+a/b/c	a/b/c	a/b	read none none read
+a/b/c	a/b/c	a/b/c	read read none read
+a/b/c	a/b/c	d	read read read none
+a/b/c	d		read read write read
+a/b/c	d	a	none none none read
+a/b/c	d	a/b	read none none read
+a/b/c	d	a/b/c	read read none read
+a/b/c	d	d	read read write none
+a a/b/c			write write write read
+a a/b/c		a	none none none read
+a a/b/c		a/b	write none none read
+a a/b/c		a/b/c	write write none read
+a a/b/c		d	write write write none
+a a/b/c	a		read read read read
+a a/b/c	a	a	none none none read
+a a/b/c	a	a/b	read none none read
+a a/b/c	a	a/b/c	read read none read
+a a/b/c	a	d	read read read none
+a a/b/c	a/b		write read read read
+a a/b/c	a/b	a	none none none read
+a a/b/c	a/b	a/b	write none none read
+a a/b/c	a/b	a/b/c	write read none read
+a a/b/c	a/b	d	write read read none
+a a/b/c	a/b/c		write write read read
+a a/b/c	a/b/c	a	none none none read
+a a/b/c	a/b/c	a/b	write none none read
+a a/b/c	a/b/c	a/b/c	write write none read
+a a/b/c	a/b/c	d	write write read none
+a a/b/c	d		write write write read
+a a/b/c	d	a	none none none read
+a a/b/c	d	a/b	write none none read
+a a/b/c	d	a/b/c	write write none read
+a a/b/c	d	d	write write write none
+a/b a/b/c			read write write read
+a/b a/b/c		a	none none none read
+a/b a/b/c		a/b	read none none read
+a/b a/b/c		a/b/c	read write none read
+a/b a/b/c		d	read write write none
+a/b a/b/c	a		read read read read
+a/b a/b/c	a	a	none none none read
+a/b a/b/c	a	a/b	read none none read
+a/b a/b/c	a	a/b/c	read read none read
+a/b a/b/c	a	d	read read read none
+a/b a/b/c	a/b		read read read read
+a/b a/b/c	a/b	a	none none none read
+a/b a/b/c	a/b	a/b	read none none read
+a/b a/b/c	a/b	a/b/c	read read none read
+a/b a/b/c	a/b	d	read read read none
+a/b a/b/c	a/b/c		read write read read
+a/b a/b/c	a/b/c	a	none none none read
+a/b a/b/c	a/b/c	a/b	read none none read
+a/b a/b/c	a/b/c	a/b/c	read write none read
+a/b a/b/c	a/b/c	d	read write read none
+a/b a/b/c	d		read write write read
+a/b a/b/c	d	a	none none none read
+a/b a/b/c	d	a/b	read none none read
+a/b a/b/c	d	a/b/c	read write none read
+a/b a/b/c	d	d	read write write none
+d			read read read write
+d		a	none none none write
+d		a/b	read none none write
+d		a/b/c	read read none write
+d		d	read read read none
+d	a		read read read write
+d	a	a	none none none write
+d	a	a/b	read none none write
+d	a	a/b/c	read read none write
+d	a	d	read read read none
+d	a/b		read read read write
+d	a/b	a	none none none write
+d	a/b	a/b	read none none write
+d	a/b	a/b/c	read read none write
+d	a/b	d	read read read none
+d	a/b/c		read read read write
+d	a/b/c	a	none none none write
+d	a/b/c	a/b	read none none write
+d	a/b/c	a/b/c	read read none write
+d	a/b/c	d	read read read none
+d	d		read read read read
+d	d	a	none none none read
+d	d	a/b	read none none read
+d	d	a/b/c	read read none read
+d	d	d	read read read none
+a d			write write write write
+a d		a	none none none write
+a d		a/b	write none none write
+a d		a/b/c	write write none write
+a d		d	write write write none
+a d	a		read read read write
+a d	a	a	none none none write
+a d	a	a/b	read none none write
+a d	a	a/b/c	read read none write
+a d	a	d	read read read none
+a d	a/b		write read read write
+a d	a/b	a	none none none write
+a d	a/b	a/b	write none none write
+a d	a/b	a/b/c	write read none write
+a d	a/b	d	write read read none
+a d	a/b/c		write write read write
+a d	a/b/c	a	none none none write
+a d	a/b/c	a/b	write none none write
+a d	a/b/c	a/b/c	write write none write
+a d	a/b/c	d	write write read none
+a d	d		write write write read
+a d	d	a	none none none read
+a d	d	a/b	write none none read
+a d	d	a/b/c	write write none read
+a d	d	d	write write write none
+a/b d			read write write write
+a/b d		a	none none none write
+a/b d		a/b	read none none write
+a/b d		a/b/c	read write none write
+a/b d		d	read write write none
+a/b d	a		read read read write
+a/b d	a	a	none none none write
+a/b d	a	a/b	read none none write
+a/b d	a	a/b/c	read read none write
+a/b d	a	d	read read read none
+a/b d	a/b		read read read write
+a/b d	a/b	a	none none none write
+a/b d	a/b	a/b	read none none write
+a/b d	a/b	a/b/c	read read none write
+a/b d	a/b	d	read read read none
+a/b d	a/b/c		read write read write
+a/b d	a/b/c	a	none none none write
+a/b d	a/b/c	a/b	read none none write
+a/b d	a/b/c	a/b/c	read write none write
+a/b d	a/b/c	d	read write read none
+a/b d	d		read write write read
+a/b d	d	a	none none none read
+a/b d	d	a/b	read none none read
+a/b d	d	a/b/c	read write none read
+a/b d	d	d	read write write none
+a/b/c d			read read write write
+a/b/c d		a	none none none write
+a/b/c d		a/b	read none none write
+a/b/c d		a/b/c	read read none write
+a/b/c d		d	read read write none
+a/b/c d	a		read read read write
+a/b/c d	a	a	none none none write
+a/b/c d	a	a/b	read none none write
+a/b/c d	a	a/b/c	read read none write
+a/b/c d	a	d	read read read none
+a/b/c d	a/b		read read read write
+a/b/c d	a/b	a	none none none write
+a/b/c d	a/b	a/b	read none none write
+a/b/c d	a/b	a/b/c	read read none write
+a/b/c d	a/b	d	read read read none
+a/b/c d	a/b/c		read read read write
+a/b/c d	a/b/c	a	none none none write
+a/b/c d	a/b/c	a/b	read none none write
+a/b/c d	a/b/c	a/b/c	read read none write
+a/b/c d	a/b/c	d	read read read none
+a/b/c d	d		read read write read
+a/b/c d	d	a	none none none read
+a/b/c d	d	a/b	read none none read
+a/b/c d	d	a/b/c	read read none read
+a/b/c d	d	d	read read write none

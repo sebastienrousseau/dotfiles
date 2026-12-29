@@ -18,6 +18,10 @@ name: Release / Package dot CLI
 #
 # The Homebrew formula in pkg/brew/dot.rb installs from this
 # exact layout — keep them in lockstep.
+#
+# release-build.yml builds the files, twice, with no permission but to read.
+# The jobs here only sign, attest and upload what it built: the certificate on
+# every file names this workflow, and verify-release.sh accepts no other.
 
 on:
   # Started by tools/release/publish-release.sh on the tag, while the release is
@@ -39,10 +43,41 @@ permissions:
   contents: read
 
 jobs:
-  package:
-    name: Package dot CLI tarball + zip
+  # What is built is the commit the run was started on.
+  tag:
+    name: Check that a release is built from its tag
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    steps:
+      - name: Harden runner (audit mode)
+        uses: step-security/harden-runner@2729a7c62761011636927c1fdd6ae297c79cf96c # v2.24.1
+        with:
+          egress-policy: audit
+
+      - name: Compare the ref with the release
+        env:
+          DRY_RUN: ${{ inputs.dry_run }}
+          RELEASE_TAG: ${{ inputs.release_tag }}
+        run: |
+          set -euo pipefail
+          [[ "$DRY_RUN" != true ]] || exit 0
+          [[ "$GITHUB_REF" == "refs/tags/$RELEASE_TAG" ]] || {
+            echo "::error::start this on $RELEASE_TAG, not on $GITHUB_REF"
+            exit 1
+          }
+
+  build:
+    name: Build, compare and try
+    needs: tag
+    uses: ./.github/workflows/release-build.yml
+    with:
+      release_tag: ${{ inputs.release_tag }}
+
+  package:
+    name: Sign and publish the CLI archives, .deb and .rpm
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
     permissions:
       contents: write      # upload release assets
       id-token: write      # OIDC for keyless build-provenance attestation
@@ -53,112 +88,31 @@ jobs:
         with:
           egress-policy: audit
 
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-          ref: ${{ inputs.release_tag || github.ref }}
-
-      - name: Resolve version
-        id: ver
-        env:
-          INPUT_TAG: ${{ inputs.release_tag }}
-        run: |
-          set -euo pipefail
-          tag="${INPUT_TAG:-${GITHUB_REF#refs/tags/}}"
-          version="${tag#v}"
-          echo "tag=$tag" >> "$GITHUB_OUTPUT"
-          echo "version=$version" >> "$GITHUB_OUTPUT"
-
-      - name: Stage standalone installer
-        env:
-          VERSION: ${{ steps.ver.outputs.version }}
-        run: |
-          set -euo pipefail
-          install -m 755 install.sh "dotfiles-install-${VERSION}.sh"
-          sha256sum "dotfiles-install-${VERSION}.sh" \
-            > "dotfiles-install-${VERSION}.sh.sha256"
-
-      - name: Stage layout for distribution
-        env:
-          VERSION: ${{ steps.ver.outputs.version }}
-        run: |
-          set -euo pipefail
-          stage="dot-${VERSION}"
-          bash tools/release/stage-dot.sh "$stage"
-
-          # cmd.exe launcher for Scoop.
-          {
-            printf '@echo off\r\n'
-            printf 'powershell -ExecutionPolicy Bypass -NoProfile -File "%%~dp0dot.ps1" %%*\r\n'
-          } > "$stage/bin/dot.cmd"
-
-          echo "=== staged layout ==="
-          find "$stage" -type f | sort
-
       - name: Note run mode
         env:
           DRY_RUN: ${{ inputs.dry_run }}
         run: |
           set -euo pipefail
           if [[ "${DRY_RUN:-false}" == "true" ]]; then
-            echo "::notice::DRY RUN — every build, checksum and SBOM step runs; attestation and upload are skipped."
+            echo "::notice::DRY RUN — every build, checksum, SBOM and signing step runs; attestation and upload are skipped."
           else
             echo "::notice::LIVE — artefacts will be attested and uploaded to the release."
           fi
 
-      - name: Build tarball (deterministic)
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: release-cli
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: release-sbom
+
+      - name: Check what was built
         env:
-          VERSION: ${{ steps.ver.outputs.version }}
+          VERSION: ${{ needs.build.outputs.version }}
         run: |
           set -euo pipefail
-          stage="dot-${VERSION}"
-          # ZIP stores DOS timestamps. Normalize the complete tree to the
-          # earliest portable ZIP timestamp before either archive is built.
-          find "$stage" -exec touch -h -d '1980-01-01 00:00:00 UTC' {} +
-          # GNU tar deterministic flags + gzip -n (strip header MTIME/filename):
-          # stable mtime, owner, sort order, and zeroed gzip header timestamp.
-          # Without these, byte-for-byte hashes drift across runs.
-          TZ=UTC tar --sort=name \
-            --mtime='1970-01-01 00:00:00 UTC' \
-            --owner=0 --group=0 --numeric-owner \
-            -cf - "$stage" | gzip -n -9 > "dot-${VERSION}.tar.gz"
-
-          # Windows-friendly zip variant for Scoop. zip's `-X` strips
-          # extra file attrs; `-D` skips directory entries for stable
-          # hashing.
-          find "$stage" -type f -print | LC_ALL=C sort \
-            | zip -X -D "dot-${VERSION}.zip" -@
-
-          echo "=== artefact sizes ==="
-          ls -la "dot-${VERSION}".{tar.gz,zip}
-
-      # Checksums over the archives, available immediately next to them
-      # for consumers who only want to check their download.
-      #
-      # Deliberately NOT named `SHA256SUMS`: that asset name is already
-      # taken by manual-publish.yml for the documentation bundle, and
-      # security-release.yml waits for it. Uploading ours under that
-      # name with --clobber would silently destroy the docs manifest.
-      # The release-wide signed manifest remains ALL_SHA256SUMS.
-      - name: Write checksums
-        env:
-          VERSION: ${{ steps.ver.outputs.version }}
-        run: |
-          set -euo pipefail
-          sha256sum "dot-${VERSION}.tar.gz" "dot-${VERSION}.zip" \
-            > "dot-${VERSION}.SHA256SUMS"
-          cat "dot-${VERSION}.SHA256SUMS"
-
-      # CycloneDX SBOM of the staged tree. security-release.yml emits
-      # SPDX; both formats are attached because ecosystems differ in
-      # which they consume.
-      - name: Set up syft and grype
-        uses: ./.github/actions/setup-anchore
-
-      - name: Generate CycloneDX SBOM
-        env:
-          VERSION: ${{ steps.ver.outputs.version }}
-        run: syft scan "dir:dot-${VERSION}" -o "cyclonedx-json=dot-${VERSION}.cyclonedx.json"
+          sha256sum --strict -c "dot-${VERSION}.SHA256SUMS" "dotfiles-install-${VERSION}.sh.sha256"
+          test -s "dot-${VERSION}.cyclonedx.json"
 
       - name: Install cosign
         uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
@@ -169,13 +123,15 @@ jobs:
       # with cosign alone — no gh CLI, no GitHub API.
       - name: Sign installable assets (sigstore keyless)
         env:
-          VERSION: ${{ steps.ver.outputs.version }}
+          VERSION: ${{ needs.build.outputs.version }}
         run: |
           set -euo pipefail
           for asset in \
             "dot-${VERSION}.tar.gz" \
             "dot-${VERSION}.zip" \
-            "dotfiles-install-${VERSION}.sh"; do
+            "dotfiles-install-${VERSION}.sh" \
+            "dotfiles-cli_${VERSION}_all.deb" \
+            "dotfiles-cli-${VERSION}-1.noarch.rpm"; do
             cosign sign-blob --yes \
               --bundle "${asset}.sigstore.json" \
               "$asset"
@@ -184,19 +140,21 @@ jobs:
 
       - name: Verify the bundles we just produced
         env:
-          VERSION: ${{ steps.ver.outputs.version }}
-          REPOSITORY: ${{ github.repository }}
+          VERSION: ${{ needs.build.outputs.version }}
         run: |
           set -euo pipefail
           # A signature that is never verified is a signature nobody has
           # tested. Fail the build here rather than on a consumer's machine.
+          # The identity is this workflow at this ref: on a release, the tag.
           for asset in \
             "dot-${VERSION}.tar.gz" \
             "dot-${VERSION}.zip" \
-            "dotfiles-install-${VERSION}.sh"; do
+            "dotfiles-install-${VERSION}.sh" \
+            "dotfiles-cli_${VERSION}_all.deb" \
+            "dotfiles-cli-${VERSION}-1.noarch.rpm"; do
             cosign verify-blob \
               --bundle "${asset}.sigstore.json" \
-              --certificate-identity-regexp "^https://github.com/${REPOSITORY}/" \
+              --certificate-identity "https://github.com/${GITHUB_WORKFLOW_REF}" \
               --certificate-oidc-issuer https://token.actions.githubusercontent.com \
               "$asset"
           done
@@ -210,16 +168,19 @@ jobs:
         uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
         with:
           subject-path: |
-            dot-${{ steps.ver.outputs.version }}.tar.gz
-            dot-${{ steps.ver.outputs.version }}.zip
-            dotfiles-install-${{ steps.ver.outputs.version }}.sh
+            dot-${{ needs.build.outputs.version }}.tar.gz
+            dot-${{ needs.build.outputs.version }}.zip
+            dotfiles-install-${{ needs.build.outputs.version }}.sh
+            dotfiles-cli_${{ needs.build.outputs.version }}_all.deb
+            dotfiles-cli-${{ needs.build.outputs.version }}-1.noarch.rpm
 
       - name: Upload to release
         if: ${{ inputs.dry_run != true }}
         env:
           GH_TOKEN: ${{ github.token }}
-          RELEASE_TAG: ${{ steps.ver.outputs.tag }}
-          VERSION: ${{ steps.ver.outputs.version }}
+          GH_REPO: ${{ github.repository }}
+          RELEASE_TAG: ${{ inputs.release_tag }}
+          VERSION: ${{ needs.build.outputs.version }}
         run: |
           set -euo pipefail
           gh release upload "$RELEASE_TAG" \
@@ -232,6 +193,10 @@ jobs:
             "dotfiles-install-${VERSION}.sh" \
             "dotfiles-install-${VERSION}.sh.sha256" \
             "dotfiles-install-${VERSION}.sh.sigstore.json" \
+            "dotfiles-cli_${VERSION}_all.deb" \
+            "dotfiles-cli_${VERSION}_all.deb.sigstore.json" \
+            "dotfiles-cli-${VERSION}-1.noarch.rpm" \
+            "dotfiles-cli-${VERSION}-1.noarch.rpm.sigstore.json" \
             --clobber
 
       # Dry runs still publish the artefacts somewhere inspectable —
@@ -240,21 +205,24 @@ jobs:
         if: ${{ inputs.dry_run == true }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: dry-run-dot-${{ steps.ver.outputs.version }}
+          name: dry-run-dot-${{ needs.build.outputs.version }}
           path: |
-            dot-${{ steps.ver.outputs.version }}.tar.gz
-            dot-${{ steps.ver.outputs.version }}.zip
-            dot-${{ steps.ver.outputs.version }}.tar.gz.sigstore.json
-            dot-${{ steps.ver.outputs.version }}.zip.sigstore.json
-            dot-${{ steps.ver.outputs.version }}.cyclonedx.json
-            dot-${{ steps.ver.outputs.version }}.SHA256SUMS
-            dotfiles-install-${{ steps.ver.outputs.version }}.sh
-            dotfiles-install-${{ steps.ver.outputs.version }}.sh.sha256
-            dotfiles-install-${{ steps.ver.outputs.version }}.sh.sigstore.json
+            dot-${{ needs.build.outputs.version }}.tar.gz
+            dot-${{ needs.build.outputs.version }}.zip
+            dot-${{ needs.build.outputs.version }}.tar.gz.sigstore.json
+            dot-${{ needs.build.outputs.version }}.zip.sigstore.json
+            dot-${{ needs.build.outputs.version }}.cyclonedx.json
+            dot-${{ needs.build.outputs.version }}.SHA256SUMS
+            dotfiles-install-${{ needs.build.outputs.version }}.sh
+            dotfiles-install-${{ needs.build.outputs.version }}.sh.sha256
+            dotfiles-install-${{ needs.build.outputs.version }}.sh.sigstore.json
+            dotfiles-cli_${{ needs.build.outputs.version }}_all.deb*
+            dotfiles-cli-${{ needs.build.outputs.version }}-1.noarch.rpm*
           retention-days: 7
 
   build-helpers:
-    name: Build & attest pre-built Go helpers (P1.11)
+    name: Sign and publish the Go helpers (P1.11)
+    needs: build
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
@@ -267,31 +235,18 @@ jobs:
         with:
           egress-policy: audit
 
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          persist-credentials: false
-          ref: ${{ inputs.release_tag || github.ref }}
+          name: release-helpers
+          path: dist-helpers
 
-      - name: Set up Go
-        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
-        with:
-          go-version-file: defaults/dot_local/share/dot-ui/go.mod
-
-      - name: Resolve version
-        id: ver
+      - name: Check what was built
         env:
-          INPUT_TAG: ${{ inputs.release_tag }}
+          VERSION: ${{ needs.build.outputs.version }}
         run: |
           set -euo pipefail
-          tag="${INPUT_TAG:-${GITHUB_REF#refs/tags/}}"
-          version="${tag#v}"
-          echo "tag=$tag" >> "$GITHUB_OUTPUT"
-          echo "version=$version" >> "$GITHUB_OUTPUT"
-
-      - name: Cross-compile Go helper bundles
-        env:
-          VERSION: ${{ steps.ver.outputs.version }}
-        run: bash tools/release/build-go-helpers.sh --version "$VERSION" --output dist-helpers
+          cd dist-helpers
+          sha256sum --strict -c "dot-helpers-${VERSION}.SHA256SUMS"
 
       - name: Install Cosign
         if: ${{ inputs.dry_run != true }}
@@ -302,7 +257,7 @@ jobs:
       - name: Sign helper tarballs (keyless Sigstore bundles)
         if: ${{ inputs.dry_run != true }}
         env:
-          VERSION: ${{ steps.ver.outputs.version }}
+          VERSION: ${{ needs.build.outputs.version }}
         run: |
           set -euo pipefail
           for asset in dist-helpers/dot-helpers-"${VERSION}"-*.tar.gz; do
@@ -313,19 +268,12 @@ jobs:
         if: ${{ inputs.dry_run != true }}
         uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
         with:
-          subject-path: "dist-helpers/dot-helpers-${{ steps.ver.outputs.version }}-*.tar.gz"
+          subject-path: "dist-helpers/dot-helpers-${{ needs.build.outputs.version }}-*.tar.gz"
 
       - name: Upload helper bundles to release
         if: ${{ inputs.dry_run != true }}
         env:
           GH_TOKEN: ${{ github.token }}
-          RELEASE_TAG: ${{ steps.ver.outputs.tag }}
+          GH_REPO: ${{ github.repository }}
+          RELEASE_TAG: ${{ inputs.release_tag }}
         run: gh release upload "$RELEASE_TAG" dist-helpers/* --clobber
-
-      - name: Upload helper bundles for inspection (dry run)
-        if: ${{ inputs.dry_run == true }}
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: dry-run-go-helpers-${{ steps.ver.outputs.version }}
-          path: dist-helpers/
-          retention-days: 7

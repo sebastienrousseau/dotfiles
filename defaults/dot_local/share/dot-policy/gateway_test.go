@@ -54,23 +54,34 @@ func TestGatewayValidation(t *testing.T) {
 }
 
 func TestRunGateway(t *testing.T) {
-	f := newFixture(t, "")
-	if code, out, _ := f.run("", "gateway", "--model", "opus", "--input-tokens", "9"); code != 0 || out != "" {
-		t.Fatalf("no policy allows: %d %q", code, out)
+	for _, tc := range []struct {
+		name, policy  string
+		model, tokens string
+		code          int
+		out           string
+	}{
+		{"no policy allows", "", "opus", "9", 0, ""},
+		{"allowed", gatewayPolicy, "haiku", "9", 0, ""},
+		{"denied", gatewayPolicy, "opus", "9", 1, "dot ai policy: model \"opus\" is not in gateway.models\n"},
+		{"over the cap", gatewayPolicy, "haiku", "1001", 1,
+			"dot ai policy: about 1001 input tokens, over gateway.max_input_tokens (1000)\n"},
+	} {
+		code, out, _ := newFixture(t, tc.policy).run("", "gateway", "--model", tc.model, "--input-tokens", tc.tokens)
+		if code != tc.code || out != tc.out {
+			t.Errorf("%s: %d %q, want %d %q", tc.name, code, out, tc.code, tc.out)
+		}
 	}
-	f = newFixture(t, gatewayPolicy)
-	if code, out, _ := f.run("", "gateway", "--model", "haiku", "--input-tokens", "9"); code != 0 || out != "" {
-		t.Fatalf("allowed: %d %q", code, out)
-	}
-	code, out, _ := f.run("", "gateway", "--model", "opus", "--input-tokens", "9")
-	if code != 1 || out != "dot ai policy: model \"opus\" is not in gateway.models\n" {
-		t.Fatalf("denied: %d %q", code, out)
-	}
-	f = newFixture(t, "schema = \"x\"\n")
-	code, out, _ = f.run("", "gateway", "--model", "haiku")
+}
+
+func TestRunGatewayFailsClosed(t *testing.T) {
+	code, out, _ := newFixture(t, "schema = \"x\"\n").run("", "gateway", "--model", "haiku")
 	if code != 1 || !strings.Contains(out, "is invalid") || !strings.Contains(out, "every request is refused") {
-		t.Fatalf("an invalid policy refuses (fail closed): %d %q", code, out)
+		t.Fatalf("an invalid policy refuses: %d %q", code, out)
 	}
+}
+
+func TestRunGatewayUsage(t *testing.T) {
+	f := newFixture(t, "")
 	if code, _, _ := f.run("", "gateway", "--nope"); code != 2 {
 		t.Fatalf("a bad flag: %d", code)
 	}

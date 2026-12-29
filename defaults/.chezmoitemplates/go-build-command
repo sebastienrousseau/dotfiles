@@ -8,15 +8,6 @@
 dot_build_go_binary() (
   set -euo pipefail
   umask 077
-  local helper_name helper_script
-  helper_name="$(basename "$OUT")"
-  helper_script="${HOME}/.dotfiles/lib/dot/install-go-helper.sh"
-  if [[ "${DOT_BUILD_FROM_SOURCE:-0}" != "1" && -f "$helper_script" ]]; then
-    # shellcheck disable=SC1090
-    if source "$helper_script" && dot_install_prebuilt_go_helper "$helper_name" "${VERSION:-dev}" "$OUT"; then
-      exit 0
-    fi
-  fi
   dot_build_dir="$(mktemp -d "${OUT}.build.XXXXXX")" || exit 1
   trap 'rm -rf -- "$dot_build_dir"' EXIT
   cd "$SRC" || exit 1
@@ -25,3 +16,36 @@ dot_build_go_binary() (
   chmod 755 "$dot_build_dir/binary" || exit 1
   mv -f "$dot_build_dir/binary" "$OUT" || exit 1
 )
+
+# _dot_use_release_binary: install the release's signed binary as $OUT, or
+# fail having said why not.
+_dot_use_release_binary() (
+  if [[ ! -f "${DOT_HELPER_LIB:-}" ]]; then
+    echo "The release binary is not used: ${DOT_HELPER_LIB:-lib/dot/install-go-helper.sh} is missing." >&2
+    exit 1
+  fi
+  # shellcheck disable=SC1090
+  source "$DOT_HELPER_LIB"
+  dot_install_prebuilt_go_helper "$(basename "$OUT")" "$VERSION" "$OUT" "$SRC"
+)
+
+# dot_install_go_helper: install $OUT, at $VERSION, from the release's signed
+# binary, whether or not Go is here; else compile $SRC; else leave it out and
+# say what $WITHOUT it is like. A failed compile is the only failure.
+dot_install_go_helper() {
+  local name
+  name="$(basename "$OUT")"
+  mkdir -p "$(dirname "$OUT")"
+  if _dot_use_release_binary; then
+    echo "$name $VERSION: installed the signed release binary, $OUT"
+  elif ! command -v go >/dev/null 2>&1; then
+    echo "$name: NOT installed, and there is no Go to compile it. $WITHOUT It is tried again once Go or mise is installed, and at the next version." >&2
+  else
+    echo "$name: compiling it instead…"
+    if ! dot_build_go_binary; then
+      echo "$name: build failed; existing binary preserved. See compiler diagnostics above." >&2
+      return 1
+    fi
+    echo "$name $VERSION: compiled $OUT"
+  fi
+}

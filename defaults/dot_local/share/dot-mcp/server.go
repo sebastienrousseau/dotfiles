@@ -148,33 +148,35 @@ func (s *Server) handleNotification(req *request) {
 	}
 }
 
+// methods maps each request this server answers to its handler. A method not
+// listed here is answered with "method not found".
+var methods = map[string]func(*Server, json.RawMessage) (any, *rpcError){
+	"initialize":               (*Server).handleInitialize,
+	"ping":                     (*Server).handlePing,
+	"tools/list":               (*Server).handleToolsList,
+	"tools/call":               (*Server).handleToolsCall,
+	"resources/list":           (*Server).handleResourcesList,
+	"resources/templates/list": (*Server).handleResourceTemplatesList,
+	"resources/read":           (*Server).handleResourcesRead,
+	"logging/setLevel":         (*Server).handleSetLevel,
+}
+
 // handleRequest dispatches a request that expects a response.
 func (s *Server) handleRequest(req *request) (any, *rpcError) {
 	if req.Method != "initialize" && req.Method != "ping" && !s.initialized {
 		return nil, newRPCError(codeInvalidRequest, "server not initialized",
 			fmt.Sprintf("%s was called before the initialize handshake completed", req.Method))
 	}
-	switch req.Method {
-	case "initialize":
-		return s.handleInitialize(req.Params)
-	case "ping":
-		return map[string]any{}, nil
-	case "tools/list":
-		return s.handleToolsList()
-	case "tools/call":
-		return s.handleToolsCall(req.Params)
-	case "resources/list":
-		return s.handleResourcesList()
-	case "resources/templates/list":
-		// No templated resources: every URI this server serves is fixed.
-		return map[string]any{"resourceTemplates": []any{}}, nil
-	case "resources/read":
-		return s.handleResourcesRead(req.Params)
-	case "logging/setLevel":
-		return s.handleSetLevel(req.Params)
-	default:
+	handle, ok := methods[req.Method]
+	if !ok {
 		return nil, newRPCError(codeMethodNotFound, "method not found", req.Method)
 	}
+	return handle(s, req.Params)
+}
+
+// handlePing answers a liveness probe with an empty result.
+func (s *Server) handlePing(json.RawMessage) (any, *rpcError) {
+	return map[string]any{}, nil
 }
 
 // initializeParams is the subset of the initialize request this server reads.
@@ -231,7 +233,7 @@ func orUnknown(s string) string {
 
 // handleToolsList returns the manifest. Order is the registry's order, which
 // is stable, so a client diffing two sessions sees no spurious change.
-func (s *Server) handleToolsList() (any, *rpcError) {
+func (s *Server) handleToolsList(json.RawMessage) (any, *rpcError) {
 	out := make([]toolDescriptor, 0, len(s.tools))
 	for _, t := range s.tools {
 		out = append(out, t.descriptor())
@@ -304,8 +306,14 @@ func (s *Server) childEnv() []string {
 }
 
 // handleResourcesList returns the resource table.
-func (s *Server) handleResourcesList() (any, *rpcError) {
+func (s *Server) handleResourcesList(json.RawMessage) (any, *rpcError) {
 	return map[string]any{"resources": s.resources}, nil
+}
+
+// handleResourceTemplatesList returns no templates: every URI this server
+// serves is fixed.
+func (s *Server) handleResourceTemplatesList(json.RawMessage) (any, *rpcError) {
+	return map[string]any{"resourceTemplates": []any{}}, nil
 }
 
 // readParams is the resources/read request payload.

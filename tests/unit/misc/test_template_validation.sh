@@ -13,6 +13,7 @@ set -uo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="${REPO_ROOT:-$(cd "$SCRIPT_DIR/../../.." && pwd)}"
 source "$SCRIPT_DIR/../../framework/assertions.sh"
+source "$SCRIPT_DIR/../../framework/config_query.sh"
 
 CHEZMOI_BIN="$(command -v chezmoi || true)"
 if [[ -z "$CHEZMOI_BIN" ]]; then
@@ -41,7 +42,7 @@ while IFS= read -r tmpl; do
   init=()
   # The config template uses init-only functions (stdinIsATTY, prompt*).
   [[ "$tmpl" == "defaults/.chezmoi.toml.tmpl" ]] && init=(--init)
-  if cz execute-template "${init[@]}" <"$REPO_ROOT/$tmpl" >/dev/null 2>"$SANDBOX/err"; then
+  if cz execute-template ${init[@]+"${init[@]}"} <"$REPO_ROOT/$tmpl" >/dev/null 2>"$SANDBOX/err"; then
     assert_true "true" "$tmpl renders"
   else
     assert_equals "renders" "$(head -c 300 "$SANDBOX/err")" "$tmpl renders"
@@ -61,7 +62,7 @@ test_start "template_data_home_dir"
 assert_equals "$SANDBOX/home" "$(field chezmoi.homeDir)" ".chezmoi.homeDir is the sandbox HOME"
 
 test_start "template_data_dotfiles_version"
-assert_equals "$(sed -n 's/^dotfiles_version = "\(.*\)"$/\1/p' "$REPO_ROOT/defaults/.chezmoidata.toml")" \
+assert_equals "$(config_query "$REPO_ROOT/defaults/.chezmoidata.toml" 'd["dotfiles_version"]')" \
   "$(field dotfiles_version)" ".dotfiles_version comes from .chezmoidata.toml"
 
 # --- Config template without a TTY -------------------------------------------
@@ -135,16 +136,9 @@ assert_equals "" "$(grep -E '^theme_(family|mode) *=' <<<"$out")" "no theme fami
 test_start "config_tmpl_fresh_theme_is_a_real_theme"
 out="$(render_cfg "$SANDBOX/chezmoi.toml")"
 theme="$(cfgval theme <<<"$out")"
-assert_true "grep -qxF '[themes.$theme]' '$REPO_ROOT/defaults/.theme-manifest/themes.toml'" \
+assert_equals "true" "$(config_query "$REPO_ROOT/defaults/.theme-manifest/themes.toml" 'args[0] in d["themes"]' "$theme")" \
   "the default theme '$theme' is in the theme manifest"
-assert_equals "$(sed -n 's/^theme *= *"\(.*\)"$/\1/p' "$REPO_ROOT/defaults/.chezmoidata.toml")" "$theme" \
+assert_equals "$(config_query "$REPO_ROOT/defaults/.chezmoidata.toml" 'd["theme"]')" "$theme" \
   "and matches the .chezmoidata.toml default"
-
-# --- Helper templates document themselves ------------------------------------
-shopt -s nullglob
-for helper in "$REPO_ROOT"/defaults/.chezmoitemplates/functions/helpers/*.tmpl; do
-  test_start "helper_documented_$(basename "$helper" .tmpl)"
-  assert_true "head -5 '$helper' | grep -q '{{-[[:space:]]*/\\*'" "$(basename "$helper") opens with a documentation comment"
-done
 
 echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"

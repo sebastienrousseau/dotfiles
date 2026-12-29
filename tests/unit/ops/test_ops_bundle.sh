@@ -40,7 +40,4 @@ assert_equals "true" "$([[ $tar_args =~ $bundle_re ]] && echo true || echo false
 assert_equals "false" "$([[ $tar_args == *.local/share/mise* ]] && echo true || echo false)" \
   "a missing path is left out"
 
-# Slice 2: drive real line coverage of the script under test
-cov_exercise_script "$TEST_SCRIPT"
-
 echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"

@@ -10,10 +10,10 @@ obj|cli hook|status||agent hook events (agent-event.v1)
 cmd|cli list|@cli list|read|Installed plugins
 cmd|cli show|@cli show|read|One plugin in detail
 cmd|cli install|@cli install|write|Install a plugin
-cmd|cli update||write|Update dot and its plugins
-cmd|cli remove||write|Remove a plugin
-cmd|cli verify||read|Verify plugin provenance
-cmd|cli new||write|Create a plugin from the template
+cmd|cli update|@cli update|write|Update one installed plugin, or all of them
+cmd|cli remove|@cli remove|write|Remove a plugin dot installed
+cmd|cli verify|@cli verify|read|Check installed plugins against what was published
+cmd|cli new|@cli new|write|Create a plugin that runs, in a checkout
 cmd|cli completion show|@cli completion show|read|Print a completion script
 cmd|cli registry show|@cli registry show|read|The plugin registry URL
 cmd|cli registry set|@cli registry set|write|Point at another plugin registry
@@ -26,6 +26,21 @@ run|cli list --available|@cli list --available||
 run|help --manual|manual||
 run|help --readme|docs||
 run|help tour|learn||
+flag|cli install|yes|y||Install it (without it, only preview)
+flag|cli install|dry-run|n||Only preview (the default)
+flag|cli update|yes|y||Update (without it, only preview)
+flag|cli update|dry-run|n||Only preview (the default)
+flag|cli remove|yes|y||Remove it (without it, only preview)
+flag|cli remove|dry-run|n||Only preview (the default)
+flag|cli new|lang||language|bash (the default), go or rust
+flag|cli new|dir||checkout|The dotfiles checkout it joins
+flag|cli hook status|json|||Print the sessions as cli/agent-event.v1
+pass|cli hook run|options||
+pass|cli hook check|options||
+flag|cli hook install|agent||name|Only for this agent
+flag|cli hook install|dry-run|n||Print the change and make none
+flag|cli hook remove|agent||name|Only for this agent
+flag|cli hook remove|dry-run|n||Print the change and make none
 alias|completion|removed|cli completion|0.2.538
 alias|registry|removed|cli list --available|0.2.538
 alias|search|removed|help|0.2.538

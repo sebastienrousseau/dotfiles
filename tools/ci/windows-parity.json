@@ -1,0 +1,30 @@
+{
+  "about": "What tools/docs/gen_windows_parity.py cannot read from the command table. native: the commands bin/dot.ps1 answers without bash, each run that way by tools/ci/windows-native-commands.ps1 on a Windows runner, with the status it must exit with. no_report: the --json cases of tools/ci/diff-cli-transcripts.py that give no report in its empty home, for want of what the text names; the Compare job checks this against what Windows answered.",
+  "native": [
+    {"run": "version", "exit": 0},
+    {"run": "help", "exit": 0},
+    {"run": "status", "exit": 0},
+    {"run": "diff", "exit": 0},
+    {"run": "apply", "exit": 0, "with": ["--dry-run", "--no-tty", "--keep-going"]},
+    {"run": "sync", "exit": 0, "with": ["--dry-run", "--no-tty", "--keep-going"]},
+    {"run": "cd", "exit": 0},
+    {"run": "doctor", "exit": 0},
+    {"run": "tool list", "exit": 1, "because": "the runner has no mise"},
+    {"run": "fleet status", "exit": 0},
+    {"run": "agent context check", "exit": 0},
+    {"run": "agent context show", "exit": 0}
+  ],
+  "no_report": {
+    "attest verify": "no wasmtime",
+    "agent budget show": "no `dot-policy`",
+    "cli hook status": "no agent session",
+    "ai cost show": "no `dot-ai-tui`",
+    "ai gateway show": "no gateway token",
+    "ai gateway export": "no `--output`",
+    "fleet posture export": "no signing key",
+    "fleet posture verify": "no file named",
+    "system icloud status": "no dotfiles source",
+    "system settings show": "macOS and Linux only",
+    "tool list": "no mise"
+  }
+}

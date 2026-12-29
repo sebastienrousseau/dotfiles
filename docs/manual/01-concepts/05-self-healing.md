@@ -105,81 +105,39 @@ No CI workflow runs the chaos test; the unit test `tests/unit/ops/test_ops_chaos
 
 ## Rollback
 
-`dot doctor rollback` (`scripts/ops/rollback.sh`) works from backups in `~/.local/share/dotfiles/backups/backup_<YYYYMMDD_HHMMSS>_<reason>/`. `dot doctor fix` makes one before it repairs anything (`pre_heal`), a rollback makes one before it restores (`pre_rollback`), and you can make one by hand. `dot apply` does not.
-
 ```sh
-dot doctor rollback                    # same as 'status'
+dot doctor rollback                    # go back to before the last apply
+dot doctor rollback --dry-run          # show what that would change
 dot doctor rollback status             # current state and numbered backups
-dot doctor rollback backup             # back up now
-dot doctor rollback rollback           # restore the most recent backup
-dot doctor rollback rollback-to 3      # restore backup #3 from the status list
-dot doctor rollback restore .bashrc    # restore one file from the latest backup
-dot doctor rollback git-reset          # hard-reset the source to its last tag (HEAD~1 without one)
-dot doctor rollback clean              # keep only the 10 newest backups
+dot doctor rollback rollback-to 3      # go back to backup #3 of that list
+dot doctor rollback restore .bashrc    # one file, from the newest backup that has it
 ```
 
-`git-reset` stashes uncommitted source changes first and keeps the old HEAD on a `rollback-backup/*` branch. `-f`/`--force` skips the prompts, `-n`/`--dry-run` shows what would happen and `-v`/`--verbose` lists each file.
+Before an apply changes anything, the files it is about to change are saved in `~/.local/share/dotfiles/backups/backup_<time>_<reason>/`: content, permissions and symlinks, and the names of the files it will create. A script in the source (`defaults/run_before_00-generation.sh.tmpl`) does it, so it happens for `dot config apply`, `sync` and `update`, `dot system update`, `dot doctor fix`, the installer and a plain `chezmoi apply`. `dot config init`, whose source is someone else's, does it itself. An apply that changes no file saves nothing. If the files cannot be saved, the apply stops before it changes any; `DOTFILES_BACKUP_ON_APPLY=0` applies without a way back.
 
-A backup includes:
+`dot doctor rollback` then puts back every one of those files, removes the ones the apply created, and checks the result. Run it again and it goes one apply further back. It first saves what is there now, and prints the `rollback-to` command that undoes it.
 
-- `~/.bashrc`, `~/.zshrc`, `~/.zshenv`, `~/.profile`, `~/.inputrc`, `~/.vimrc` and `~/.gitconfig`
-- `~/.config/shell`, `~/.config/nvim`, `~/.config/git`, `~/.config/tmux` and `~/.config/chezmoi`
-- A `.backup_meta` file with the chezmoi version and the source's Git commit
+- **Interrupted.** Each file is replaced in one step. If a rollback is killed half way, run it again and it finishes; until then no apply runs, and `dot doctor` reports it. This is tested by killing it at every step. A power cut is not tested: the system may lose writes it had not yet put on disk.
+- **Damaged.** Each saved file has a SHA-256. If one does not match, the rollback refuses and changes nothing. This finds damage, not an attacker: someone who can write to your home can also rewrite the checksums.
+- **Private.** The backups can hold private files, so the directory is 0700. They are not encrypted.
+- **Kept.** The newest 10 backups (`DOTFILES_MAX_BACKUPS`), and those `dot doctor restore` made in older versions.
 
-It does **not** include:
+A rollback does **not** undo:
 
-- Any other managed file
-- Generated caches (`~/.cache/`)
-- Tool binaries (Mise-managed)
-- External state (databases, remote repos)
+- Packages and tools, or anything else a `run_` script or hook did
+- The dotfiles source: the next apply brings the same change back, so fix or pin the source first (`dot doctor rollback git-reset` goes back to its last tag)
+- `chezmoi apply` run directly with `--exclude=scripts` or with a target, because chezmoi then runs no scripts; theme switches do that, and undo themselves when they fail
+- An apply to another directory (`--destination`), or any apply on native Windows
+- For a backup from an older release: the files its apply created, because it has no list of them
 
-`dot doctor snapshot new` is a different thing: it records the system and tooling state as JSON in `~/.local/state/dot/config/snapshots/` (the first `dot apply` writes `baseline.json`), and nothing restores from it.
+After a rollback chezmoi sees files that differ from what it last wrote. `dot config apply` and `update` replace them; `dot system update` and a plain `chezmoi apply` ask first, or stop when there is no terminal.
 
-## `dot config export` — Offline Recovery
-
-`dot config export [<dir>]` (`scripts/ops/bundle.sh`) writes a `tar --zstd` archive, `dotfiles_offline_bundle_<YYYYMMDD_HHMMSS>.tar.zst`, to `<dir>` (default `~/Downloads`). It needs `tar` and `zstd`, and stores these paths as absolute paths:
-
-- the source checkout: `$DOTFILES_DIR`, which the shells export, else `~/.dotfiles`
-- `~/.config/chezmoi` (your chezmoi config), without the age identity: any file there with an `AGE-SECRET-KEY` line is left out and named, for you to carry to the other machine separately
-- `~/.local/share/mise` (installed toolchains)
-- With `DOTFILES_BUNDLE_NIX=1`: `/nix/store`, `/nix/var/nix` and `~/.nix-profile`
-
-The age key stays out, so the encrypted secrets in the archive stay sealed until you bring the key. The rest (your chezmoi config and the checkout as it stands) is in the clear: keep the archive private.
-
-Restore on the offline machine with the commands the export prints:
-
-```sh
-tar --zstd -xf dotfiles_offline_bundle_<stamp>.tar.zst -P
-cd ~/.dotfiles && ./install.sh --force   # the export prints your checkout's path
-```
-
-On a machine that already has `dot`, `dot config import <bundle>` restores it: it lists what it will overwrite and asks first (`--yes` skips the question), and refuses a file that is not such a bundle or holds anything outside those three paths of your home. For a checkout outside `~/.dotfiles`, set `DOTFILES_DIR` to where it goes; one that holds the home itself (`/`, `$HOME`) is refused.
-
-## Observability
-
-### Health Score
-
-`dot doctor score show` reports three separate scores out of 100 (health, security and performance) plus the managed drift count, then a status line for each score (`--json` for machine output):
-
-```
-== Scores ==
-  Health         93/100
-  Security       92/100
-  Performance    100/100 (avg 34ms, target 250ms)
-  Drift          25 file(s)
-  ⚠    Security                            Run 'dot security score show' to reach 100/100
-  ✓    Performance                         100/100
-  ⚠    Health                              Warnings detected (run 'dot doctor fix')
-```
-
-### Metrics
-
-`dot doctor metric list [<n>]` prints the last `n` (default 20) `metric` events across the domains' logs, `~/.local/state/dot/<domain>/log.jsonl` (log.v1: each a JSON line whose `data` holds the metric's `name`, `value` and `unit`). The recorded metrics are shell startup times, `chezmoi apply` duration, doctor error and warning counts, the scorecard scores and bundle size.
+`git-reset` stashes uncommitted source changes first and keeps the old HEAD on a `rollback-backup/*` branch.
 
 ## Design Principles
 
 1. **Idempotent** — running `dot apply` or `dot doctor fix` twice has the same effect as once
-2. **Reversible**: `dot doctor fix` and a rollback back up the core dotfiles first; before a risky `dot apply`, run `dot doctor rollback backup` yourself
+2. **Reversible**: every apply and every rollback first saves the files it changes; `dot doctor rollback` puts them back
 3. **Observable** — failures produce actionable error messages with exit codes
 4. **Offline-capable**: detection and rollback work without network; `dot doctor fix` needs it only to install missing tools
 5. **Minimally invasive** — repairs are scoped to the smallest unit that fixes the problem
@@ -190,8 +148,6 @@ On a machine that already has `dot`, `dot config import <bundle>` restores it: i
 - [Tutorial: First Install](../02-tutorials/01-first-install.md)
 - [Cookbook: Troubleshooting](../04-cookbook/02-troubleshooting.md)
 
-<!-- The section below moved from the README (wave 2, R2.3); the text is unchanged. -->
-
 ## Self-healing and rollback
 
 The CLI is idempotent, and it checks its own work.
@@ -199,7 +155,7 @@ The CLI is idempotent, and it checks its own work.
 ```bash
 dot doctor                # deep audit: tools, paths, portability, AI analysis
 dot doctor fix            # auto-fix tools, chezmoi drift, broken symlinks, missing files
-dot doctor rollback       # return to a previous known-good state
+dot doctor rollback       # put back the files the last apply changed
 dot doctor snapshot new   # capture a baseline to compare against later
 ```
 

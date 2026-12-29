@@ -21,6 +21,7 @@ set -uo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="${REPO_ROOT:-$(cd "$SCRIPT_DIR/../../.." && pwd)}"
 source "$SCRIPT_DIR/../../framework/assertions.sh"
+source "$SCRIPT_DIR/../../framework/config_query.sh"
 
 WORK="$(mktemp -d "${TMPDIR:-/tmp}/site-build.XXXXXX")"
 trap 'rm -rf "$WORK"' EXIT
@@ -43,13 +44,13 @@ assert_equals "0" "$rc" "build-site.sh succeeds, including the whole-site link c
 
 test_start "site_publishes_the_registry_index"
 # `dot cli list --available` fetches https://doc.dotfiles.io/registry.json; the site must ship it.
-assert_equals "$(cat "$REPO_ROOT/docs/registry.json")" "$(cat "$SITE/registry.json" 2>/dev/null)" "registry.json at the site root"
+assert_equals "$(cksum <"$REPO_ROOT/docs/registry.json")" "$(cksum <"$SITE/registry.json" 2>/dev/null)" "registry.json at the site root"
 for f in "$REPO_ROOT"/docs/registry/modules/*.tar.gz; do
-  assert_true "cmp -s '$f' '$SITE/registry/modules/${f##*/}'" "registry/modules/${f##*/}: the archive the index pins, as committed"
+  assert_equals "$(cksum <"$f")" "$(cksum <"$SITE/registry/modules/${f##*/}" 2>/dev/null)" "registry/modules/${f##*/}: the archive the index pins, as committed"
 done
 
 test_start "site_has_one_page_per_toc_entry"
-toc_n="$(grep -cE '^      - ' "$REPO_ROOT/docs/_toc.yml")"
+toc_n="$(config_query "$REPO_ROOT/docs/_toc.yml" 'sum(len(s["files"]) for s in d["sections"])')"
 manual_n="$(find "$SITE/manual" -name index.html | wc -l | tr -d ' ')"
 all_n="$(find "$SITE" -name index.html | wc -l | tr -d ' ')"
 assert_equals "$((toc_n + 1 + manual_n))" "$all_n" "toc pages + landing + manual pages"
@@ -118,7 +119,7 @@ test_start "site_ships_a_favicon_ico"
 favicon="missing"
 if [[ -s "$SITE/favicon.ico" ]]; then
   favicon="differs"
-  cmp -s "$REPO_ROOT/docs/site/themes/lucid/_layouts/favicon.ico" "$SITE/favicon.ico" && favicon="theme"
+  [[ "$(cksum <"$REPO_ROOT/docs/site/themes/lucid/_layouts/favicon.ico")" != "$(cksum <"$SITE/favicon.ico")" ]] || favicon="theme"
 fi
 assert_equals "theme" "$favicon" "the theme's favicon.ico at the root"
 

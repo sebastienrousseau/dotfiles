@@ -25,15 +25,6 @@ else
   printf '%b\n' "  ${RED}✗${NC} $CURRENT_TEST: $invalid invalid"
 fi
 
-test_start "alias_no_hardcoded_paths"
-if grep -rqE '"/home/[a-z]+' "$ALIASES_DIR" 2>/dev/null; then
-  ((TESTS_FAILED++))
-  printf '%b\n' "  ${RED}✗${NC} $CURRENT_TEST"
-else
-  ((TESTS_PASSED++))
-  printf '%b\n' "  ${GREEN}✓${NC} $CURRENT_TEST"
-fi
-
 # diag_alias <name>: the alias definition a bash shell gets from the
 # diagnostics aliases, with chezmoi on PATH (the helpers need it).
 diag_alias() {

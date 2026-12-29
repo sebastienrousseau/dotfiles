@@ -33,6 +33,7 @@ case "${1:-} ${2:-}" in
 esac
 case "${1:-}" in
   update) shell_module cache-refresh "${@:2}" ;;
+  status) exec bash "$_SHELL_DIR/libexec/status.sh" "${@:2}" ;;
   clean) shell_module clean-cache "${@:2}" ;;
 esac
 echo "dot: 'dot shell $*' is not a command; run 'dot help shell'" >&2

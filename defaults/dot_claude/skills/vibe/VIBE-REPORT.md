@@ -1,6 +1,6 @@
 ---
 name: vibe-report
-description: Show Vibe usage report — token/cost/failure stats. Usage: /vibe-report [--since N] [--project NAME] [--fails]
+description: Show how delegate runs went (runs, failures, files changed, logged cost). Usage: /vibe-report [--days N]
 license: MIT
 user-invocable: true
 allowed-tools:
@@ -9,15 +9,10 @@ allowed-tools:
 
 # /vibe-report
 
-Run `~/.claude/skills/vibe/tools/delegate-report` with any flags
-extracted from the arguments and display output verbatim. (Also
-exposed as `dot ai cost` for terminal use outside Claude Code:
-both call the same script.)
+Run `dot ai cost show --runs`, with `--days N` when the arguments name a
+period, and display the output verbatim.
 
-| User says | Flag |
-|-----------|------|
-| "last 7 days", "7d" | `--since 7` |
-| "last 30 days", "30d" | `--since 30` |
-| "project foo" | `--project foo` |
-| "only failures", "fails", "bugs" | `--fails` |
-| (nothing) | (no flags — full report) |
+| User says | Command |
+|-----------|---------|
+| "last 7 days", "7d" | `dot ai cost show --runs --days 7` |
+| (nothing) | `dot ai cost show --runs` (the last 30 days) |

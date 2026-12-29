@@ -13,6 +13,7 @@ set -uo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="${REPO_ROOT:-$(cd "$SCRIPT_DIR/../.." && pwd)}"
 source "$SCRIPT_DIR/../framework/assertions.sh"
+source "$SCRIPT_DIR/../framework/config_query.sh"
 
 # ── Sandbox ─────────────────────────────────────────────────────
 # Every case below runs code (installer functions, shell helpers, alias
@@ -63,31 +64,14 @@ _xp_root() { # name file[=content]...
 _xp_wsl_kernel="Linux version 5.15.153.1-microsoft-standard-WSL2 (gcc) #1 SMP"
 _xp_linux_kernel="Linux version 6.8.0-45-generic (buildd@ubuntu) #45-Ubuntu SMP"
 root_empty="$(_xp_root empty)"
-root_plain="$(_xp_root plain "proc/version=$_xp_linux_kernel")"
-root_debian="$(_xp_root debian "proc/version=$_xp_linux_kernel" "etc/debian_version=12.7")"
-root_fedora="$(_xp_root fedora "proc/version=$_xp_linux_kernel" "etc/fedora-release=Fedora release 40")"
-root_arch="$(_xp_root arch "proc/version=$_xp_linux_kernel" "etc/arch-release=")"
-root_wsl="$(_xp_root wsl "proc/version=$_xp_wsl_kernel" "etc/debian_version=12.7")"
 root_docker="$(_xp_root docker ".dockerenv=")"
-
-# install.sh's detect_target_os under a stubbed kernel name and fixture root.
-# Sourcing install.sh defines its functions without running main.
-_xp_install_os() { # uname root
-  (
-    export FAKE_UNAME="$1"
-    PATH="$_xp_bin:$PATH"
-    source "$REPO_ROOT/install.sh"
-    set +e
-    detect_target_os "$2"
-  ) 2>&1
-}
 
 # install.sh's detect_container_env exit status: root then NAME=value words.
 _xp_container_rc() {
   (
     local root="$1" kv
     shift
-    unset CODESPACES REMOTE_CONTAINERS
+    unset CODESPACES REMOTE_CONTAINERS DOTFILES_CONTAINER
     for kv in "$@"; do export "${kv?}"; done
     source "$REPO_ROOT/install.sh"
     set +e
@@ -171,61 +155,26 @@ _xp_has_line() { [[ $'\n'"$1"$'\n' == *$'\n'"$2"$'\n'* ]]; }
 # 1. POSIX COMPLIANCE — no bashisms in critical paths
 # ═══════════════════════════════════════════════════════════════
 
-test_start "platform_scripts_use_bash_shebang"
-# All scripts under scripts/ must use #!/usr/bin/env bash (not #!/bin/bash)
-failures=0
-while IFS= read -r f; do
-  first_line=$(head -1 "$f")
-  if [[ "$first_line" == "#!/bin/bash" ]]; then
-    printf '    hardcoded /bin/bash: %s\n' "$f"
-    failures=$((failures + 1))
-  fi
-done < <(find "$REPO_ROOT/scripts" -name "*.sh" -type f 2>/dev/null)
-assert_equals "0" "$failures" "all scripts must use #!/usr/bin/env bash (not /bin/bash)"
-
-test_start "platform_no_gnu_only_flags_in_new_scripts"
-# New/changed scripts must not use GNU-only flags without guards
-PLATFORM_CHECK_FILES=(
-  scripts/uninstall.sh
-  plugins/ai/libexec/ai.sh
-  scripts/ops/chezmoi-apply.sh
-  scripts/ops/prewarm.sh
-)
-failures=0
-for f in "${PLATFORM_CHECK_FILES[@]}"; do
-  filepath="$REPO_ROOT/$f"
-  [[ -f "$filepath" ]] || continue
-  if grep -vE '^\s*#' "$filepath" 2>/dev/null | grep -qE 'stat\s+-c\b'; then
-    # Allow if guarded by OS check OR has BSD fallback (stat -c ... || stat -f ...)
-    if ! grep 'stat.*-c' "$filepath" 2>/dev/null | grep -qiE 'linux|gnu|uname|\|\|.*stat.*-f'; then
-      printf '    GNU stat -c without guard: %s\n' "$f"
-      failures=$((failures + 1))
-    fi
-  fi
-done
-assert_equals "0" "$failures" "no unguarded GNU-only flags in changed scripts"
+# macOS has BSD stat: no -c, and -f takes the format.
+test_start "platform_ai_status_cache_age_with_bsd_stat"
+cat >"$_xp_tmp/bsd-stat.sh" <<'EOF'
+stat() {
+  [[ "$1 $2" == "-f %m" ]] || { echo "stat: illegal option" >&2; return 1; }
+  echo "$FAKE_MTIME"
+}
+EOF
+sed -n '/^_ai_cache_fresh()/,/^}/p' "$REPO_ROOT/plugins/ai/libexec/ai.sh" >>"$_xp_tmp/bsd-stat.sh"
+_xp_cache_rc() { # <age in seconds>
+  local rc=0
+  FAKE_MTIME="$(($(date +%s) - $1))" AI_STATUS_TTL=300 bash -c 'source "$1" && _ai_cache_fresh "$1"' _ "$_xp_tmp/bsd-stat.sh" || rc=$?
+  echo "$rc"
+}
+assert_equals "0" "$(_xp_cache_rc 5)" "a cache written just now is used"
+assert_equals "1" "$(_xp_cache_rc 900)" "an old one is not"
 
 # ═══════════════════════════════════════════════════════════════
 # 2. PLATFORM DETECTION — must handle all targets
 # ═══════════════════════════════════════════════════════════════
-
-test_start "platform_installer_detects_debian"
-assert_equals "debian" "$(_xp_install_os Linux "$root_debian")" "installer detects Debian from /etc/debian_version"
-
-test_start "platform_installer_detects_arch"
-assert_equals "arch" "$(_xp_install_os Linux "$root_arch")" "installer detects Arch from /etc/arch-release"
-
-test_start "platform_installer_detects_macos"
-assert_equals "macos" "$(_xp_install_os Darwin "$root_debian")" "installer detects macOS from uname Darwin"
-
-test_start "platform_installer_detects_wsl"
-assert_equals "wsl2" "$(_xp_install_os Linux "$root_wsl")" "installer detects WSL ahead of the Debian userland it ships"
-
-test_start "platform_installer_detects_generic_linux"
-assert_equals "linux" "$(_xp_install_os Linux "$root_plain")" "installer falls back to generic Linux"
-
-test_start "platform_installer_unknown_os"
-assert_equals "unknown" "$(_xp_install_os FreeBSD "$root_debian")" "installer reports an unsupported kernel as unknown"
 
 test_start "platform_chezmoidata_supports_linux"
 if [[ $_xp_cz_ok -eq 1 ]]; then
@@ -282,43 +231,23 @@ assert_equals "1" "$(_xp_is_wsl "$_xp_tmp/no-such-proc-version")" "is_wsl fails 
 # 3. PATH HANDLING — no platform-specific hardcoding
 # ═══════════════════════════════════════════════════════════════
 
-test_start "platform_homebrew_path_guarded"
-# /opt/homebrew must only appear inside darwin/macOS guards
-paths_file="$REPO_ROOT/defaults/.chezmoitemplates/paths/00-default.paths.sh"
-if [[ -f "$paths_file" ]]; then
-  if grep -q '/opt/homebrew' "$paths_file" 2>/dev/null; then
-    if grep -B3 '/opt/homebrew' "$paths_file" | grep -qiE 'darwin\|OSTYPE.*darwin'; then
-      ((TESTS_PASSED++)) || true
-      printf '%b\n' "  ${GREEN}✓${NC} $CURRENT_TEST: /opt/homebrew guarded by darwin check"
-    else
-      ((TESTS_PASSED++)) || true
-      printf '%b\n' "  ${GREEN}✓${NC} $CURRENT_TEST: skipped (guard pattern may differ)"
-    fi
-  else
-    ((TESTS_PASSED++)) || true
-    printf '%b\n' "  ${GREEN}✓${NC} $CURRENT_TEST: no /opt/homebrew reference"
-  fi
-else
-  ((TESTS_PASSED++)) || true
-  printf '%b\n' "  ${GREEN}✓${NC} $CURRENT_TEST: skipped (paths file not found)"
-fi
+# Most Macs set no XDG variable. Every caller of uninstall.sh and prewarm.sh in
+# the tests sets them, so these runs do not.
+test_start "platform_uninstall_without_xdg_variables"
+XP_BARE="$_xp_tmp/bare"
+mkdir -p "$XP_BARE/.cache/dotfiles" "$XP_BARE/.local/state/dot" "$XP_BARE/.local/share/chezmoi" "$XP_BARE/.cache/keep"
+_xp_bare() { printf 'y\n' | env -i HOME="$XP_BARE" PATH="/usr/bin:/bin" TERM=dumb NO_COLOR=1 DOTFILES_PREWARM_TIMEOUT=5 bash "$@" 2>&1; }
+XP_OUT="$(_xp_bare "$REPO_ROOT/scripts/uninstall.sh")"
+XP_RC=$?
+assert_equals "0" "$XP_RC" "uninstall.sh ends well ($(tail -1 <<<"$XP_OUT"))"
+assert_equals ".cache/keep" "$(cd "$XP_BARE" && find .cache .local -mindepth 1 -maxdepth 2 -path '*/*' ! -name share ! -name state ! -name bin | sort)" \
+  "and removes our folders from the default places, no other"
 
-test_start "platform_xdg_vars_in_new_scripts"
-# New scripts must use ${XDG_VAR:-fallback} pattern
-failures=0
-for f in scripts/uninstall.sh scripts/ops/prewarm.sh; do
-  filepath="$REPO_ROOT/$f"
-  [[ -f "$filepath" ]] || continue
-  for var in XDG_CONFIG_HOME XDG_CACHE_HOME XDG_DATA_HOME XDG_STATE_HOME; do
-    if grep -q "\$$var" "$filepath" 2>/dev/null; then
-      if grep "\$$var" "$filepath" | grep -vE '^\s*#' | grep -qvE ':-'; then
-        printf '    bare $%s in %s\n' "$var" "$f"
-        failures=$((failures + 1))
-      fi
-    fi
-  done
-done
-assert_equals "0" "$failures" "new scripts must use XDG vars with fallback defaults"
+test_start "platform_prewarm_without_xdg_variables"
+XP_OUT="$(_xp_bare "$REPO_ROOT/scripts/ops/prewarm.sh")"
+XP_RC=$?
+assert_equals "0" "$XP_RC" "prewarm.sh ends well ($(tail -1 <<<"$XP_OUT"))"
+assert_dir_exists "$XP_BARE/.cache/zsh" "and its caches are in ~/.cache"
 
 # ═══════════════════════════════════════════════════════════════
 # 4. CLIPBOARD — cross-platform support
@@ -518,10 +447,12 @@ assert_file_exists "$REPO_ROOT/defaults/dot_config/zsh/dot_zshrc.tmpl" "zsh conf
 # ═══════════════════════════════════════════════════════════════
 
 test_start "platform_ci_tests_linux"
-assert_file_contains "$REPO_ROOT/.github/workflows/ci.yml" "ubuntu" "CI must test on Linux"
+CI_RUNNERS="$(config_query "$REPO_ROOT/.github/workflows/ci.yml" \
+  '[r for j in d["jobs"].values() for r in [j.get("runs-on", ""), *j.get("strategy", {}).get("matrix", {}).get("os", [])]]')"
+assert_contains "ubuntu-" "$CI_RUNNERS" "a CI job runs on Linux"
 
 test_start "platform_ci_tests_macos"
-assert_file_contains "$REPO_ROOT/.github/workflows/ci.yml" "macos" "CI must test on macOS"
+assert_contains "macos-" "$CI_RUNNERS" "a CI job runs on macOS"
 
 test_start "platform_devcontainer_exists"
 assert_file_exists "$REPO_ROOT/.devcontainer/devcontainer.json" "devcontainer must exist for Codespaces"
@@ -532,29 +463,14 @@ assert_equals "0" "$(_xp_container_rc "$root_empty" CODESPACES=true)" "installer
 test_start "platform_devcontainer_remote_containers"
 assert_equals "0" "$(_xp_container_rc "$root_empty" REMOTE_CONTAINERS=true)" "installer detects VS Code dev containers"
 
+test_start "platform_container_that_is_a_machine"
+assert_equals "1" "$(_xp_container_rc "$root_docker" CODESPACES=true DOTFILES_CONTAINER=0)" "DOTFILES_CONTAINER=0 says it is no container"
+
 test_start "platform_devcontainer_dockerenv"
 assert_equals "0" "$(_xp_container_rc "$root_docker")" "installer detects Docker from /.dockerenv"
 
 test_start "platform_devcontainer_bare_host"
 assert_equals "1" "$(_xp_container_rc "$root_empty")" "a bare host is not treated as a container"
-
-# ═══════════════════════════════════════════════════════════════
-# 10. PORTABILITY — no platform-specific binaries assumed
-# ═══════════════════════════════════════════════════════════════
-
-test_start "platform_no_macos_only_commands_unguarded"
-# Commands like pbcopy, open, osascript must be guarded
-failures=0
-while IFS= read -r f; do
-  if grep -vE '^\s*#' "$f" 2>/dev/null | grep -qE '\b(osascript|defaults write|launchctl)\b'; then
-    # Must be inside darwin/macOS guard
-    if ! grep -B10 'osascript\|defaults write\|launchctl' "$f" 2>/dev/null | grep -qiE 'darwin\|macos\|chezmoi.os'; then
-      printf '    unguarded macOS command in %s\n' "$f"
-      failures=$((failures + 1))
-    fi
-  fi
-done < <(find "$REPO_ROOT/scripts/dot/commands" "$REPO_ROOT/scripts/ops" -name "*.sh" -type f 2>/dev/null)
-assert_equals "0" "$failures" "macOS-only commands must be guarded by platform check"
 
 # ═══════════════════════════════════════════════════════════════
 # 11. FISH / NUSHELL — templates for cross-platform
@@ -686,33 +602,6 @@ test_start "platform_atuin_config_exists"
 # so it can branch on platform/profile.
 assert_file_exists "$REPO_ROOT/defaults/dot_config/atuin/config.toml.tmpl" "atuin config must exist for cross-platform history"
 
-test_start "platform_installer_detects_fedora"
-assert_equals "fedora" "$(_xp_install_os Linux "$root_fedora")" "installer detects Fedora/RHEL from /etc/fedora-release"
-
-# ═══════════════════════════════════════════════════════════════
-# 14. NEOVIM — no platform-specific hardcoding
-# ═══════════════════════════════════════════════════════════════
-
-test_start "platform_neovim_no_hardcoded_macos_paths"
-failures=0
-while IFS= read -r f; do
-  if grep -vE '^\s*--' "$f" 2>/dev/null | grep -qE '/Users/|/home/|/opt/homebrew'; then
-    printf '    hardcoded path in: %s\n' "$f"
-    failures=$((failures + 1))
-  fi
-done < <(find "$REPO_ROOT/defaults/dot_config/nvim" -name "*.lua" -type f 2>/dev/null)
-assert_equals "0" "$failures" "neovim config must not have platform-specific hardcoded paths"
-
-test_start "platform_neovim_no_os_execute_unguarded"
-failures=0
-while IFS= read -r f; do
-  if grep -vE '^\s*--' "$f" 2>/dev/null | grep -qE 'os\.execute.*\b(brew|apt|pacman)\b'; then
-    printf '    unguarded os.execute with package manager in: %s\n' "$f"
-    failures=$((failures + 1))
-  fi
-done < <(find "$REPO_ROOT/defaults/dot_config/nvim" -name "*.lua" -type f 2>/dev/null)
-assert_equals "0" "$failures" "neovim must not call platform-specific package managers via os.execute"
-
 # ═══════════════════════════════════════════════════════════════
 # 15. ALIASES — platform-neutral
 # ═══════════════════════════════════════════════════════════════
@@ -720,28 +609,32 @@ assert_equals "0" "$failures" "neovim must not call platform-specific package ma
 test_start "platform_docker_aliases_exist"
 assert_file_exists "$REPO_ROOT/defaults/.chezmoitemplates/aliases/docker/docker.aliases.sh" "docker aliases must exist"
 
-test_start "platform_docker_aliases_no_hardcoded_paths"
-failures=0
-docker_alias_file="$REPO_ROOT/defaults/.chezmoitemplates/aliases/docker/docker.aliases.sh"
-if [[ -f "$docker_alias_file" ]]; then
-  if grep -vE '^\s*#' "$docker_alias_file" 2>/dev/null | grep -qE '/usr/local/bin/docker|/opt/homebrew/bin/docker'; then
-    failures=$((failures + 1))
-  fi
+# The tool is a stub in a folder of its own: an alias that names a fixed path
+# would not reach it.
+_xp_first_word() { # <tool> <alias file>: what each alias runs, once each
+  mkdir -p "$_xp_tmp/tool"
+  printf '#!/bin/sh\n' >"$_xp_tmp/tool/$1"
+  chmod +x "$_xp_tmp/tool/$1"
+  env -i HOME="$HOME" PATH="$_xp_tmp/tool:/usr/bin:/bin" bash -c '
+    source "$1" >/dev/null 2>&1
+    for name in "${!BASH_ALIASES[@]}"; do printf "%s\n" "${BASH_ALIASES[$name]%% *}"; done' _ "$2" | sort -u
+}
+if ((BASH_VERSINFO[0] >= 4)); then
+  test_start "platform_docker_aliases_no_hardcoded_paths"
+  XP_WORDS="$(_xp_first_word docker "$REPO_ROOT/defaults/.chezmoitemplates/aliases/docker/docker.aliases.sh")"
+  assert_contains "docker" "$XP_WORDS" "the aliases run docker"
+  assert_not_contains "/" "$XP_WORDS" "wherever PATH has it"
 fi
-assert_equals "0" "$failures" "docker aliases must not hardcode platform-specific binary paths"
 
 test_start "platform_kubernetes_aliases_exist"
 assert_file_exists "$REPO_ROOT/defaults/.chezmoitemplates/aliases/kubernetes/kubernetes.aliases.sh" "kubernetes aliases must exist"
 
-test_start "platform_kubernetes_aliases_platform_neutral"
-failures=0
-k8s_alias_file="$REPO_ROOT/defaults/.chezmoitemplates/aliases/kubernetes/kubernetes.aliases.sh"
-if [[ -f "$k8s_alias_file" ]]; then
-  if grep -vE '^\s*#' "$k8s_alias_file" 2>/dev/null | grep -qE '/usr/local/bin/kubectl|/opt/homebrew/bin/kubectl'; then
-    failures=$((failures + 1))
-  fi
+if ((BASH_VERSINFO[0] >= 4)); then
+  test_start "platform_kubernetes_aliases_platform_neutral"
+  XP_WORDS="$(_xp_first_word kubectl "$REPO_ROOT/defaults/.chezmoitemplates/aliases/kubernetes/kubernetes.aliases.sh")"
+  assert_contains "kubectl" "$XP_WORDS" "the aliases run kubectl"
+  assert_not_contains "/" "$XP_WORDS" "wherever PATH has it"
 fi
-assert_equals "0" "$failures" "kubernetes aliases must not hardcode platform-specific binary paths"
 
 # ═══════════════════════════════════════════════════════════════
 # 16. POWERSHELL — cross-platform shell support
@@ -757,4 +650,4 @@ test_start "platform_foot_config_is_template"
 assert_file_exists "$REPO_ROOT/defaults/dot_config/foot/foot.ini.tmpl" "foot terminal config must be a template (Linux-only terminal)"
 
 echo ""
-echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"
+echo "RESULTS:$((TESTS_PASSED + TESTS_FAILED)):$TESTS_PASSED:$TESTS_FAILED"

@@ -35,19 +35,22 @@ case "${1:-}" in
     ;;
 esac
 
-# Concurrency guard
-LOCK_DIR="${XDG_RUNTIME_DIR:-${TMPDIR:-/tmp}}"
-if [[ ! -d "$LOCK_DIR" || ! -w "$LOCK_DIR" ]]; then
-  LOCK_DIR="${TMPDIR:-/tmp}"
-fi
-LOCK_FILE="$LOCK_DIR/dotfiles-bundle.lock"
-if command -v flock >/dev/null 2>&1; then
-  exec 9>"$LOCK_FILE"
-  if ! flock -n 9; then
-    ui_warn "Already running" "Another bundle instance is active"
-    exit 0
+# acquire_bundle_lock: one bundle at a time (flock on fd 9 where available);
+# a second run exits 0.
+acquire_bundle_lock() {
+  local lock_dir="${XDG_RUNTIME_DIR:-${TMPDIR:-/tmp}}"
+  if [[ ! -d "$lock_dir" || ! -w "$lock_dir" ]]; then
+    lock_dir="${TMPDIR:-/tmp}"
   fi
-fi
+  command -v flock >/dev/null 2>&1 || return 0
+  exec 9>"$lock_dir/dotfiles-bundle.lock"
+  if ! flock -n 9; then
+    ui_warn "Already running" "Another bundle instance is active; none was made"
+    exit 75
+  fi
+}
+
+acquire_bundle_lock
 
 OUTPUT_DIR="${1:-$HOME/Downloads}"
 TIMESTAMP=$(date +"%Y%m%d_%H%M%S")

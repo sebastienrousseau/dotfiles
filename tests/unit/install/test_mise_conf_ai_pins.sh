@@ -52,24 +52,21 @@ assert_equals "npm:example-cli conf.d=latest pin=1.0.0" "$drift" \
   "a floating pinned tool is named; a matching one through the roster and an unpinned one are not"
 
 # mise installs npm: tools through its embedded aube, which runs no package's
-# lifecycle scripts unless the tool's `allow_builds` names it, and refuses a
-# package under 1000 weekly downloads unless `allow_low_downloads` approves
-# it. autohand-cli needs both: its postinstall marks node-pty's spawn-helper
-# executable, and it is below the download threshold. The grant stays scoped
-# to that one package; a blanket `allow_builds = true` would run every
-# dependency's scripts.
-build_grants() {
+# lifecycle scripts unless the tool's `allow_builds` names it. None is named:
+# autohand-cli's fetched three more programs. The two that repair its
+# dependencies are run by name instead.
+install_scripts() {
   python3 - "$1" <<'PY'
-import sys, tomllib
+import re, sys, tomllib
 for name, spec in tomllib.load(open(sys.argv[1], "rb"))["tools"].items():
-    if isinstance(spec, dict) and "allow_builds" in spec:
-        print(f"{name} builds={spec['allow_builds']} low={spec.get('allow_low_downloads', False)}")
+    if isinstance(spec, dict) and ("allow_builds" in spec or "postinstall" in spec):
+        print(name, spec.get("allow_builds"), *re.findall(r"node (\S+)", spec.get("postinstall", "")))
 PY
 }
 
-test_start "autohand_alone_may_run_its_install_scripts"
-assert_equals "npm:autohand-cli builds=['autohand-cli'] low=True" "$(build_grants "$CONF")" \
-  "only autohand-cli is granted install scripts, scoped to its own package"
+test_start "no_npm_package_runs_its_own_install_scripts"
+assert_equals "npm:autohand-cli None ensure-node-pty-helper-permissions.mjs ensure-ink-cursor-intent.mjs" \
+  "$(install_scripts "$CONF")" "autohand's two repairs, and nothing else, run after an install"
 
 # aube also refuses, on a fresh machine, any package under its weekly
 # download threshold; the CI toolchain job caught tldr (822). Each

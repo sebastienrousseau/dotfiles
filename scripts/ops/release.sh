@@ -144,9 +144,18 @@ acquire_release_lock() {
     exec 9>"$LOCK_FILE"
     if ! flock -n 9; then
       ui_warn "Already running" "Another release is in progress"
-      exit 0
+      exit 75
     fi
   fi
+}
+
+# insert_before <start> <file> <text>: put text above the first line that
+# begins with start. sed's i command drops a last empty line on macOS.
+insert_before() {
+  local out
+  out="$(TEXT="$3" awk -v start="$1" \
+    '!done && index($0, start) == 1 { print ENVIRON["TEXT"]; done = 1 } { print }' "$2")"
+  printf '%s\n' "$out" >"$2"
 }
 
 _update_changelog() {
@@ -155,24 +164,19 @@ _update_changelog() {
     log_warn "CHANGELOG.md not found, skipping"
     return 0
   fi
-  sed_in_place "/^## \[${current_version}\]/i\\
-## [${new_version}] - ${today}\\
-\\
-### Changed\\
-\\
-- Version bump to v${new_version}.\\
-" "$changelog"
-  sed_in_place "/^\[${current_version}\]:/i\\
-[${new_version}]: https://github.com/sebastienrousseau/dotfiles/compare/v${current_version}...v${new_version}
-" "$changelog"
+  insert_before "## [${current_version}]" "$changelog" "## [${new_version}] - ${today}
+
+### Changed
+
+- Version bump to v${new_version}.
+"
+  insert_before "[${current_version}]:" "$changelog" \
+    "[${new_version}]: https://github.com/sebastienrousseau/dotfiles/compare/v${current_version}...v${new_version}"
   log_success "Added [${new_version}] section to CHANGELOG.md"
 }
 
-main() {
-  local bump_type="patch"
-  local dry_run=0
-
-  # Parse arguments
+# parse_release_args <argument>...: set main's bump_type and dry_run.
+parse_release_args() {
   while [[ $# -gt 0 ]]; do
     case "$1" in
       patch | minor)
@@ -194,40 +198,40 @@ main() {
         ;;
     esac
   done
+}
 
-  acquire_release_lock
-
-  cd "$PROJECT_ROOT"
-  dot_log info "release_start" "bump_type=$bump_type"
-
-  local current_version new_version
+# resolve_versions: set main's current_version and new_version.
+resolve_versions() {
   current_version=$(get_version)
   if [[ ! "$current_version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
     log_error "Invalid or missing canonical dotfiles_version: ${current_version:-<empty>}"
     exit 1
   fi
   new_version=$(bump_version "$current_version" "$bump_type")
+}
 
+print_release_banner() {
   printf '%b\n' "${BOLD}Dotfiles Release${NC}"
   echo "  Current:  v${current_version}"
   echo "  Next:     v${new_version} (${bump_type})"
   echo ""
-
   if [[ "$dry_run" == "1" ]]; then
     log_warn "DRY-RUN MODE — no changes will be made"
     echo ""
   fi
+}
 
-  # ── Step 1: Preflight checks ─────────────────────────────────
-  log_step "Preflight checks"
-
+require_clean_tree() {
   if [[ -n "$(git status --porcelain)" ]]; then
     log_error "Working tree is not clean. Commit or stash changes first."
     exit 1
   fi
   log_success "Working tree clean"
+}
 
-  local branch
+# confirm_release_branch: set main's branch; ask when it is not the usual one.
+confirm_release_branch() {
+  local response
   branch=$(git branch --show-current)
   if [[ "$branch" != "master" && "$branch" != "main" ]]; then
     log_warn "On branch '$branch' — releases typically happen from master/main"
@@ -235,46 +239,81 @@ main() {
     [[ "$response" =~ ^[Yy]$ ]] || exit 0
   fi
   log_success "On branch: $branch"
+}
 
-  git fetch origin "$branch" --quiet
+# require_current_branch <branch>: nothing on origin that is not here.
+require_current_branch() {
   local behind
-  behind=$(git rev-list --count "HEAD..origin/$branch" 2>/dev/null || echo "0")
+  git fetch origin "$1" --quiet
+  behind=$(git rev-list --count "HEAD..origin/$1" 2>/dev/null || echo "0")
   if [[ "$behind" -gt 0 ]]; then
     log_error "Branch is $behind commit(s) behind origin. Pull first."
     exit 1
   fi
   log_success "Branch is up to date with origin"
+}
 
-  if git show-ref --verify --quiet "refs/tags/v${new_version}"; then
-    local existing_release_commit
-    existing_release_commit="$(git rev-list -n 1 "v${new_version}")"
-    log_error "Tag v${new_version} already exists at ${existing_release_commit}; release tags are immutable."
+# require_unused_tag <version>
+require_unused_tag() {
+  local existing_release_commit
+  if git show-ref --verify --quiet "refs/tags/v$1"; then
+    existing_release_commit="$(git rev-list -n 1 "v$1")"
+    log_error "Tag v$1 already exists at ${existing_release_commit}; release tags are immutable."
     exit 1
   fi
-  log_success "Tag v${new_version} is available"
+  log_success "Tag v$1 is available"
+}
+
+# print_release_plan <current> <new>: what a dry run would have done.
+print_release_plan() {
+  log_step "Would perform the following"
+  log_info "1. Set canonical dotfiles_version: $1 → $2"
+  log_info "2. Regenerate version surfaces with version-sync.sh"
+  log_info "3. Add v$2 header to CHANGELOG.md"
+  log_info "4. Commit: 'chore(release): v$2'"
+  log_info "5. Tag: v$2 (signed)"
+  log_info "6. Push commit and tag to origin"
+  echo ""
+  log_success "Dry run complete"
+}
+
+# sync_version <current> <new>: the canonical version and generated surfaces.
+sync_version() {
+  log_step "Update canonical version and regenerate release metadata"
+  if [[ ! -x "$SCRIPT_DIR/../version-sync.sh" ]]; then
+    log_error "version-sync.sh not found"
+    exit 1
+  fi
+  bash "$SCRIPT_DIR/../version-sync.sh" --force "$2" 2>&1 | tail -3
+  log_success "Canonical version and generated surfaces: $1 → $2"
+}
+
+main() {
+  local bump_type="patch" dry_run=0
+  local current_version="" new_version="" branch=""
+
+  parse_release_args "$@"
+  acquire_release_lock
+
+  cd "$PROJECT_ROOT"
+  dot_log info "release_start" "bump_type=$bump_type"
+  resolve_versions
+  print_release_banner
+
+  # ── Step 1: Preflight checks ─────────────────────────────────
+  log_step "Preflight checks"
+  require_clean_tree
+  confirm_release_branch
+  require_current_branch "$branch"
+  require_unused_tag "$new_version"
 
   if [[ "$dry_run" == "1" ]]; then
-    log_step "Would perform the following"
-    log_info "1. Set canonical dotfiles_version: $current_version → $new_version"
-    log_info "2. Regenerate version surfaces with version-sync.sh"
-    log_info "3. Add v${new_version} header to CHANGELOG.md"
-    log_info "4. Commit: 'chore(release): v${new_version}'"
-    log_info "5. Tag: v${new_version} (signed)"
-    log_info "6. Push commit and tag to origin"
-    echo ""
-    log_success "Dry run complete"
+    print_release_plan "$current_version" "$new_version"
     exit 0
   fi
 
   # ── Step 2: Update the canonical version and generated surfaces ─
-  log_step "Update canonical version and regenerate release metadata"
-  if [[ -x "$SCRIPT_DIR/../version-sync.sh" ]]; then
-    bash "$SCRIPT_DIR/../version-sync.sh" --force "$new_version" 2>&1 | tail -3
-    log_success "Canonical version and generated surfaces: $current_version → $new_version"
-  else
-    log_error "version-sync.sh not found"
-    exit 1
-  fi
+  sync_version "$current_version" "$new_version"
 
   # ── Step 3: Update CHANGELOG ──────────────────────────────────
   log_step "Update CHANGELOG.md"

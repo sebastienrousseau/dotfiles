@@ -5,7 +5,6 @@ Tools|docs|Show repo README|Open the main documentation.
 Fleet|fleet drift|Check for configuration drift across managed files|Drift detection and reporting.
 Fleet|fleet namespace|Show or set the active namespace for multi-tenant isolation|Namespace management.
 Fleet|fleet events|Show recent fleet events from local event log|Fleet observability.
-Meta|search|Find commands by keyword|Find the right command quickly.
 Meta|version|Show version information.|Matches `dot --version`.
 Meta|help|Show this help message|Overview or focused command help.
 Fleet|fleet status|Show this node's fleet status: id, namespace, version, OS, drift, last apply|Subcommand — e.g. dot fleet status --json

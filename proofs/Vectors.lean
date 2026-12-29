@@ -1,0 +1,80 @@
+/-
+  SPDX-License-Identifier: Apache-2.0 OR MIT
+  Copyright (c) 2015-2026 Sebastien Rousseau
+
+  Writes what the proved models answer to `vectors/*.tsv`. The tests in
+  tests/unit/proofs/ replay each file against the real functions, so a model
+  and the code it stands for cannot drift apart unnoticed.
+-/
+import Vectors.Aliases
+import Vectors.Checks
+import Vectors.Cost
+import Vectors.Dispatch
+import Vectors.Download
+import Vectors.Events
+import Vectors.Flags
+import Vectors.Generations
+import Vectors.Listing
+import Vectors.Lock
+import Vectors.Log
+import Vectors.Merge
+import Vectors.Names
+import Vectors.Policy
+import Vectors.Posture
+import Vectors.Prompt
+import Vectors.Quote
+import Vectors.Sandbox
+import Vectors.Setup
+import Vectors.Theme
+import Vectors.Version
+
+def write (name : String) (rows : Vectors.Rows) : IO Unit := do
+  IO.FS.writeFile s!"vectors/{name}.tsv" (String.join (rows.map fun r => "\t".intercalate r ++ "\n"))
+  IO.println s!"{name}: {rows.length}"
+
+def main : IO Unit := do
+  write "download" DownloadVectors.rows
+  write "installer" DownloadVectors.installer
+  write "quote" QuoteVectors.rows
+  write "policy" PolicyVectors.rows
+  write "policy-closed" PolicyVectors.closed
+  write "policy-hook" PolicyVectors.hooks
+  write "policy-gateway" PolicyVectors.requests
+  write "policy-budget" PolicyVectors.budgets
+  write "checks" ChecksVectors.rows
+  write "checks-points" ChecksVectors.points
+  write "log-strings" LogVectors.strings
+  write "log-fields" LogVectors.fields
+  write "log-levels" LogVectors.written_
+  write "log-prune" LogVectors.pruned
+  write "log-dated" LogVectors.dated
+  write "names" NamesVectors.rows
+  write "names-hooks" NamesVectors.hooks
+  write "sandbox-start" SandboxVectors.starts
+  write "sandbox-mounts" SandboxVectors.mounts
+  write "sandbox-variables" SandboxVectors.variables
+  write "sandbox-workspace" SandboxVectors.workspaces
+  write "versions" VersionVectors.rows
+  write "aliases" AliasesVectors.rows
+  write "merge" MergeVectors.rows
+  write "agent-events" EventsVectors.rows
+  write "flags" FlagsVectors.rows
+  write "theme-contrast" ThemeVectors.contrasts
+  write "theme-rollback" ThemeVectors.undone
+  write "prompt" PromptVectors.rows
+  write "cost-resolve" CostVectors.rows
+  write "posture-controls" PostureVectors.controls
+  write "posture-read" PostureVectors.read
+  write "posture-judged" PostureVectors.judged
+  write "tool-export" PostureVectors.exported
+  write "generations-prune" GenerationVectors.pruned
+  write "generations-settle" GenerationVectors.settled
+  write "rollback" RollbackVectors.rows
+  write "lock" LockVectors.rows
+  write "setup-wait" SetupVectors.waits
+  write "setup-beside" SetupVectors.besides
+  write "setup-run" SetupVectors.runs
+  write "setup-state" SetupVectors.states
+  write "setup-prepare" SetupVectors.prepared
+  write "listing" ListingVectors.rows
+  write "dispatch" DispatchVectors.rows

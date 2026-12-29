@@ -25,15 +25,6 @@ else
   printf '%b\n' "  ${RED}✗${NC} $CURRENT_TEST: $invalid invalid"
 fi
 
-test_start "alias_no_hardcoded_paths"
-if grep -rqE '"/home/[a-z]+' "$ALIASES_DIR" 2>/dev/null; then
-  ((TESTS_FAILED++))
-  printf '%b\n' "  ${RED}✗${NC} $CURRENT_TEST"
-else
-  ((TESTS_PASSED++))
-  printf '%b\n' "  ${GREEN}✓${NC} $CURRENT_TEST"
-fi
-
 # tmux_calls <command>: run <command> in bash with the tmux aliases loaded
 # and a tmux stub that records its arguments and has no server running.
 tmux_calls() {

@@ -6,18 +6,25 @@
 schema = "cli/manifest.v1"
 name = "mcp"
 domain = "mcp"
-version = "0.2.576"
+version = "0.2.577"
 summary = "MCP servers as supply chain"
 default = "list"
 
 [entry]
 command = "dot-mcp"
 fallback = true
+# The word alone runs this, so it takes its options.
+options = "check"
 
 [[commands]]
 verb = "list"
 effect = "read"
 summary = "Configured MCP servers"
+
+[[commands.flags]]
+long = "json"
+short = "j"
+summary = "Print the servers as JSON"
 
 [[commands]]
 verb = "check"
@@ -34,7 +41,13 @@ long = "json"
 short = "j"
 summary = "Print a JSON summary"
 
+[[commands.flags]]
+long = "tools"
+short = "t"
+summary = "Compare each server's tools with the approved ones"
+
 [[commands]]
 verb = "serve"
 effect = "read"
 summary = "Run dot's read-only MCP server"
+passes = "options"

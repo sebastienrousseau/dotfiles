@@ -109,6 +109,12 @@ _out="$(_call "$APILATENCY" apilatency https://example.test three)"
 assert_equals 1 "$?" "a non-numeric count exits 1"
 assert_contains "COUNT must be a positive integer" "$_out" "count requirement explained"
 
+: >"$LOG"
+_out="$(_call "$APILATENCY" apilatency https://example.test 0)"
+assert_equals 1 "$?" "a count of 0 exits 1"
+assert_contains "COUNT must be a positive integer" "$_out" "0 is not positive"
+assert_equals "" "$(cat "$LOG")" "and nothing is requested"
+
 _out="$(_call "$APILATENCY" apilatency https://example.test 2 soon)"
 assert_equals 1 "$?" "a non-numeric interval exits 1"
 assert_contains "INTERVAL must be a positive number" "$_out" "interval requirement explained"

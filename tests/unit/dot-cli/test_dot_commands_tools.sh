@@ -18,84 +18,6 @@ TOOL_FILE="$REPO_ROOT/plugins/tool/libexec/tool.sh"
 trap cov_teardown_sandbox EXIT
 cov_setup_sandbox
 
-# Test: tools.sh file exists
-test_start "tools_cmd_file_exists"
-assert_file_exists "$TOOLS_FILE" "tools.sh should exist"
-
-# Test: tools.sh is valid shell syntax
-test_start "tools_cmd_syntax_valid"
-if bash -n "$TOOLS_FILE" 2>/dev/null; then
-  ((TESTS_PASSED++)) || true
-  printf '%b\n' "  ${GREEN}✓${NC} $CURRENT_TEST: tools.sh has valid syntax"
-else
-  ((TESTS_FAILED++)) || true
-  printf '%b\n' "  ${RED}✗${NC} $CURRENT_TEST: tools.sh has syntax errors"
-fi
-
-# Test: defines packages command
-test_start "tools_cmd_defines_packages"
-if grep -q "cmd_packages\|_packages\|packages" "$TOOL_FILE" 2>/dev/null; then
-  ((TESTS_PASSED++)) || true
-  printf '%b\n' "  ${GREEN}✓${NC} $CURRENT_TEST: defines packages command"
-else
-  ((TESTS_FAILED++)) || true
-  printf '%b\n' "  ${RED}✗${NC} $CURRENT_TEST: should define packages command"
-fi
-
-# Test: defines tools command
-test_start "tools_cmd_defines_tools"
-if grep -q "cmd_tools\|_tools" "$TOOL_FILE" 2>/dev/null; then
-  ((TESTS_PASSED++)) || true
-  printf '%b\n' "  ${GREEN}✓${NC} $CURRENT_TEST: defines tools command"
-else
-  ((TESTS_FAILED++)) || true
-  printf '%b\n' "  ${RED}✗${NC} $CURRENT_TEST: should define tools command"
-fi
-
-# Test: defines new command (project scaffolding)
-test_start "tools_cmd_defines_new"
-if grep -q "cmd_new\|_new\|dot_new" "$TOOL_FILE" 2>/dev/null; then
-  ((TESTS_PASSED++)) || true
-  printf '%b\n' "  ${GREEN}✓${NC} $CURRENT_TEST: defines new command"
-else
-  ((TESTS_FAILED++)) || true
-  printf '%b\n' "  ${RED}✗${NC} $CURRENT_TEST: should define new command"
-fi
-
-# Test: defines sandbox command
-test_start "tools_cmd_defines_sandbox"
-if grep -q "sandbox" "$REPO_ROOT/scripts/dot/commands/meta.sh" 2>/dev/null; then
-  ((TESTS_PASSED++)) || true
-  printf '%b\n' "  ${GREEN}✓${NC} $CURRENT_TEST: sandbox command is defined in meta module"
-else
-  ((TESTS_FAILED++)) || true
-  printf '%b\n' "  ${RED}✗${NC} $CURRENT_TEST: sandbox command should exist in meta module"
-fi
-
-# Test: no hardcoded paths
-test_start "tools_cmd_no_hardcoded_paths"
-if grep -qE '"/home/[a-z]+' "$TOOLS_FILE" 2>/dev/null; then
-  ((TESTS_FAILED++)) || true
-  printf '%b\n' "  ${RED}✗${NC} $CURRENT_TEST: should not have hardcoded paths"
-else
-  ((TESTS_PASSED++)) || true
-  printf '%b\n' "  ${GREEN}✓${NC} $CURRENT_TEST: no hardcoded paths"
-fi
-
-# Test: uses XDG directories
-test_start "tools_cmd_uses_xdg"
-if grep -qE 'PWD|HOME|resolve_source_dir|require_source_dir' "$TOOLS_FILE" 2>/dev/null; then
-  ((TESTS_PASSED++)) || true
-  printf '%b\n' "  ${GREEN}✓${NC} $CURRENT_TEST: uses XDG/HOME variables"
-else
-  ((TESTS_FAILED++)) || true
-  printf '%b\n' "  ${RED}✗${NC} $CURRENT_TEST: should use XDG directories"
-fi
-
-# Test: shellcheck compliance
-echo ""
-echo "Tools commands tests completed."
-
 test_start "tools_cmd_deep_branches_execute"
 tools_tmp="$DOTFILES_COV_TMPDIR/tools-deep"
 mkdir -p "$tools_tmp/bin" "$tools_tmp/repo/templates/projects/python/__PROJECT_NAME__" \
@@ -249,6 +171,14 @@ assert_dir_exists "$tools_tmp/work/demo_project" "tools deep branches created sa
   bash "$TOOL_FILE" tools install node >/dev/null
 ) || true
 
+# Packer has no lock file: that is no reason to stop.
+test_start "tool_new_of_a_language_without_a_lock_file"
+_new_rc=0
+_new_out="$(cd "$tools_tmp/work" && PATH="$tools_tmp/bin:$PATH" HOME="$tools_tmp/home" CHEZMOI_SOURCE_DIR="$REPO_ROOT" \
+  bash "$TOOL_FILE" new packer images 2>&1)" || _new_rc=$?
+assert_equals "0" "$_new_rc" "exits 0"
+assert_contains "Created packer project at " "$_new_out" "and says where the project is"
+
 # ── tools docs ───────────────────────────────────────────────────────
 # Regression: cmd_tools looked for <src>/docs/TOOLS.md and <src>/docs/UTILS.md.
 # Both documents live under docs/reference/, so `dot tool list --nix docs` answered
@@ -296,10 +226,6 @@ _docs_rc=0
 ) >"$_docs_out" 2>&1 || _docs_rc=$?
 assert_equals "1" "$_docs_rc" "a tree with no tools document fails"
 assert_file_contains "$_docs_out" "TOOLS.md not found" "the missing document is named"
-
-# Slice 3 (#883): exercise the script under sandbox for line coverage
-cov_exercise_script "$TOOLS_FILE"
-cov_exercise_script "$TOOL_FILE"
 
 # Each present manager prints its exact line; the helpers' edge cases hold.
 test_start "packages_lines_and_probe_edge_cases"

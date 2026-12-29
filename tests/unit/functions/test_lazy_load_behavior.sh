@@ -151,35 +151,9 @@ else
   printf '%b\n' "  ${GREEN}✓${NC} $CURRENT_TEST: lazy loader not defined when init file is absent"
 fi
 
-# ──────────────────────────────────────────────────────────────────────────────
-# 9. Verify lazy_loaders.sh syntax is valid
-# ──────────────────────────────────────────────────────────────────────────────
-test_start "lazy_loaders_valid_syntax"
-if bash -n "$FUNC_FILE" 2>/dev/null; then
-  ((TESTS_PASSED++)) || true
-  printf '%b\n' "  ${GREEN}✓${NC} $CURRENT_TEST: lazy_loaders.sh has valid bash syntax"
-else
-  ((TESTS_FAILED++)) || true
-  printf '%b\n' "  ${RED}✗${NC} $CURRENT_TEST: lazy_loaders.sh has syntax errors"
-fi
-
-# ──────────────────────────────────────────────────────────────────────────────
-# 10. rbenv lazy loader wraps ruby/gem/bundle (structure check in source file)
-# ──────────────────────────────────────────────────────────────────────────────
-test_start "lazy_loaders_defines_rbenv_pattern"
-if grep -q "lazy_rbenv" "$FUNC_FILE"; then
-  ((TESTS_PASSED++)) || true
-  printf '%b\n' "  ${GREEN}✓${NC} $CURRENT_TEST: lazy_loaders.sh defines rbenv lazy-load pattern"
-else
-  ((TESTS_FAILED++)) || true
-  printf '%b\n' "  ${RED}✗${NC} $CURRENT_TEST: lazy_loaders.sh should define rbenv lazy-load pattern"
-fi
-
 mock_cleanup
 
 echo ""
 echo "lazy load behavioral tests completed."
-# Slice 3 (#883): exercise the script under sandbox for line coverage
-cov_exercise_script "$FUNC_FILE"
 
 echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"

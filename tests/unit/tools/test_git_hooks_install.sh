@@ -88,7 +88,6 @@ assert_equals "2|kept" "$rc|$(planted)" "an unknown argument fails and installs 
 
 test_start "git_hooks_install_is_never_exercised_by_the_coverage_sweep"
 plant
-cov_exercise_script "$FX/scripts/git-hooks/install.sh" >/dev/null 2>&1
 assert_equals "kept" "$(planted)" "the sweep leaves the hooks alone"
 
 print_summary

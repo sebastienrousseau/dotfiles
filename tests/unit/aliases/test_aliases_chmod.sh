@@ -25,15 +25,6 @@ else
   printf '%b\n' "  ${RED}✗${NC} $CURRENT_TEST: $invalid invalid"
 fi
 
-test_start "alias_no_hardcoded_paths"
-if grep -rqE '"/home/[a-z]+' "$ALIASES_DIR" 2>/dev/null; then
-  ((TESTS_FAILED++))
-  printf '%b\n' "  ${RED}✗${NC} $CURRENT_TEST"
-else
-  ((TESTS_PASSED++))
-  printf '%b\n' "  ${GREEN}✓${NC} $CURRENT_TEST"
-fi
-
 # chmod_run <function> <mode> <expected-octal>: run a chmod helper on a
 # fresh 644 file in bash; print its status and whether the mode matches.
 chmod_run() {

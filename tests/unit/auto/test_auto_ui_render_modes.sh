@@ -139,7 +139,7 @@ _fail() {
 # in_ui <bash snippet> — source ui.sh fresh in a child bash and run the
 # snippet; stdout is captured, xtrace (stderr) is passed through.
 in_ui() {
-  bash -c "set +e; source '$SCRIPT_FILE'; $1"
+  bash -c "set +e; source '$SCRIPT_FILE'; source '${SCRIPT_FILE%.sh}-steps.sh'; $1"
 }
 
 # tty_run <bash snippet> [stdin-text] — run the snippet with stdout AND
@@ -242,6 +242,20 @@ assert_contains "two" "$out" "unknown id falls back to the id itself"
 test_start "ui_table_end_without_header_is_noop"
 out="$(in_ui 'ui_table_end; echo "rc=$?"')"
 assert_equals "rc=0" "$out" "ui_table_end before ui_table_begin returns 0 silently"
+
+test_start "ui_table_plain_fits_uneven_rows"
+out="$(in_ui 'ui_table_header One Two; ui_table_begin A "Long header" B; ui_table_add x; ui_table_add "a longer cell" 2 3 4; ui_table_add "" "" ""; ui_table_end; ui_table_row p q' | sed 's/ *$//')"
+assert_equals "$(
+  cat <<'EOF'
+  One         Two
+  A              Long header  B
+  ────────────────────────────────────
+  x
+  a longer cell  2            3
+
+  p           q
+EOF
+)" "$out" "columns fit the widest cell, extra cells drop, the unbuffered widths stay"
 
 test_start "ui_table_add_without_header_fails"
 out="$(in_ui 'ui_table_add a b; echo "rc=$?"')"

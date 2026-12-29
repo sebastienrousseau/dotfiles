@@ -30,25 +30,8 @@ CRATE_DIR="$REPO_ROOT/lib/wasm-tools"
 WASM_TARGET="wasm32-wasip1"
 DEFAULT_MODULE="$CRATE_DIR/target/$WASM_TARGET/release/dot-sys.wasm"
 
-JSON_MODE=0
-MAX_AGE=""
-EVIDENCE_FILE=""
-while [[ $# -gt 0 ]]; do
-  case "$1" in
-    --json | -j)
-      JSON_MODE=1
-      shift
-      ;;
-    --max-age | -a)
-      MAX_AGE="${2:-}"
-      shift 2
-      ;;
-    --verify | -V)
-      # Accepted so the flag can be forwarded verbatim from `dot attest`.
-      shift
-      ;;
-    --help | -h)
-      cat <<'USAGE'
+usage() {
+  cat <<'USAGE'
 Usage: dot attest --verify [--json|-j] [--max-age SECS] [FILE]
 
 Runs the wasm32-wasip1 build of lib/wasm-tools under wasmtime and checks an
@@ -62,53 +45,80 @@ fresh `dot attest --json` when given neither.
 Exit codes: 0 every check passed, 1 a check failed, 2 unusable input or
 toolchain.
 USAGE
-      exit 0
-      ;;
-    --)
-      shift
-      # Operands after `--` are still the evidence FILE, never options.
-      [[ $# -gt 0 ]] && EVIDENCE_FILE="$1"
-      break
-      ;;
-    -*)
-      echo "attest-verify: unknown option $1" >&2
-      exit 2
-      ;;
-    *)
-      EVIDENCE_FILE="$1"
-      shift
-      ;;
-  esac
-done
+}
+
+JSON_MODE=0
+MAX_AGE=""
+EVIDENCE_FILE=""
+
+parse_args() {
+  while [[ $# -gt 0 ]]; do
+    case "$1" in
+      --json | -j)
+        JSON_MODE=1
+        shift
+        ;;
+      --max-age | -a)
+        MAX_AGE="${2:-}"
+        shift 2
+        ;;
+      --verify | -V)
+        # Accepted so the flag can be forwarded verbatim from `dot attest`.
+        shift
+        ;;
+      --help | -h)
+        usage
+        exit 0
+        ;;
+      --)
+        shift
+        # Operands after `--` are still the evidence FILE, never options.
+        [[ $# -gt 0 ]] && EVIDENCE_FILE="$1"
+        break
+        ;;
+      -*)
+        echo "attest-verify: unknown option $1" >&2
+        exit 2
+        ;;
+      *)
+        EVIDENCE_FILE="$1"
+        shift
+        ;;
+    esac
+  done
+}
 
 # Collect the evidence before resolving the runtime or module. Explicit input
 # errors must be reported as input errors without requiring a working Wasm
-# toolchain (or attempting an unnecessary build) first.
-evidence=""
-if [[ -n "$EVIDENCE_FILE" ]]; then
-  if [[ ! -f "$EVIDENCE_FILE" ]]; then
-    echo "attest-verify: no such evidence file: $EVIDENCE_FILE" >&2
-    exit 2
+# toolchain (or attempting an unnecessary build) first. Sets EVIDENCE.
+collect_evidence() {
+  if [[ -n "$EVIDENCE_FILE" ]]; then
+    if [[ ! -f "$EVIDENCE_FILE" ]]; then
+      echo "attest-verify: no such evidence file: $EVIDENCE_FILE" >&2
+      exit 2
+    fi
+    EVIDENCE="$(cat "$EVIDENCE_FILE")"
+  elif [[ ! -t 0 ]]; then
+    EVIDENCE="$(cat)"
+  else
+    EVIDENCE="$(bash "$SCRIPT_DIR/workstation-attestation.sh" --json)"
   fi
-  evidence="$(cat "$EVIDENCE_FILE")"
-elif [[ ! -t 0 ]]; then
-  evidence="$(cat)"
-else
-  evidence="$(bash "$SCRIPT_DIR/workstation-attestation.sh" --json)"
-fi
+}
 
 # Resolve the WebAssembly runtime. `wasmtime` is pinned in mise.toml, shipped
 # by flake.nix and the Brewfile, and checked by `dot doctor`.
-WASMTIME_BIN="${WASMTIME:-wasmtime}"
-if ! command -v "$WASMTIME_BIN" >/dev/null 2>&1; then
+require_runtime() {
+  WASMTIME_BIN="${WASMTIME:-wasmtime}"
+  command -v "$WASMTIME_BIN" >/dev/null 2>&1 && return 0
   echo "attest-verify: no WebAssembly runtime found (looked for '$WASMTIME_BIN')." >&2
   echo "attest-verify: install it with 'mise install wasmtime' or set WASMTIME." >&2
   exit 2
-fi
+}
 
 # Resolve the module, building it on demand when a Rust toolchain is present.
-MODULE="${DOT_SYS_WASM:-$DEFAULT_MODULE}"
-if [[ ! -f "$MODULE" ]]; then
+require_module() {
+  MODULE="${DOT_SYS_WASM:-$DEFAULT_MODULE}"
+  [[ ! -f "$MODULE" ]] || return 0
   if [[ -n "${DOT_SYS_WASM:-}" ]]; then
     echo "attest-verify: DOT_SYS_WASM points at a missing file: $MODULE" >&2
     exit 2
@@ -122,14 +132,33 @@ if [[ ! -f "$MODULE" ]]; then
   echo "attest-verify: building the verifier for $WASM_TARGET ..." >&2
   cargo build --quiet --release --target "$WASM_TARGET" \
     --manifest-path "$CRATE_DIR/Cargo.toml" --bin dot-sys >&2
-fi
+}
+
+# print_verdict <verdict> <status>
+print_verdict() {
+  ui_init
+  ui_dot_banner "Diagnostics"
+  ui_header "Attestation Verification"
+  printf '%s\n' "$1"
+  if [[ "$2" -eq 0 ]]; then
+    ui_ok "Verdict" "every check passed"
+  else
+    ui_err "Verdict" "see the failed checks above"
+  fi
+  ui_info "Verifier" "$MODULE (wasm32-wasip1, $("$WASMTIME_BIN" --version | head -n 1))"
+}
+
+parse_args "$@"
+collect_evidence
+require_runtime
+require_module
 
 module_args=(verify)
 [[ "$JSON_MODE" -eq 1 ]] && module_args+=(--json)
 [[ -n "$MAX_AGE" ]] && module_args+=(--max-age "$MAX_AGE")
 
 set +e
-verdict="$(printf '%s' "$evidence" | "$WASMTIME_BIN" run "$MODULE" "${module_args[@]}")"
+verdict="$(printf '%s' "$EVIDENCE" | "$WASMTIME_BIN" run "$MODULE" "${module_args[@]}")"
 status=$?
 set -e
 
@@ -138,14 +167,5 @@ if [[ "$JSON_MODE" -eq 1 ]]; then
   exit "$status"
 fi
 
-ui_init
-ui_dot_banner "Diagnostics"
-ui_header "Attestation Verification"
-printf '%s\n' "$verdict"
-if [[ "$status" -eq 0 ]]; then
-  ui_ok "Verdict" "every check passed"
-else
-  ui_err "Verdict" "see the failed checks above"
-fi
-ui_info "Verifier" "$MODULE (wasm32-wasip1, $("$WASMTIME_BIN" --version | head -n 1))"
+print_verdict "$verdict" "$status"
 exit "$status"

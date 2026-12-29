@@ -7,6 +7,7 @@ set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="${REPO_ROOT:-$(cd "$SCRIPT_DIR/../../.." && pwd)}"
 source "$SCRIPT_DIR/../../framework/assertions.sh"
+source "$SCRIPT_DIR/../../framework/config_query.sh"
 
 CHECKSUM="$REPO_ROOT/tools/docs/checksum-manual.sh"
 WORKFLOW="$REPO_ROOT/.github/workflows/manual-publish.yml"
@@ -16,7 +17,18 @@ mkdir "$fixture/build" "$fixture/download"
 
 # Materialize exactly the release upload allowlist. Any checksum entry omitted
 # by the workflow then fails at generation or at consumer verification.
-upload_list="$(sed -n 's|^[[:space:]]*_build/manual/\([^ /]*\) \\$|\1|p' "$WORKFLOW")"
+mkdir "$fixture/step" "$fixture/stubs"
+STEP_DIR="$fixture/step"
+printf '#!/bin/sh\nprintf "%%s\\n" "$@" >>"%s/calls"\n' "$fixture" >"$fixture/stubs/gh"
+chmod +x "${fixture:?}/stubs/gh"
+workflow_step "$WORKFLOW" attach-release "Upload to release" \
+  PATH="$fixture/stubs:$PATH" RELEASE_TAG=v1.2.3 GH_TOKEN=none GH_REPO=octo/dotfiles
+upload_list="$(sed -n 's|^_build/manual/||p' "$fixture/calls")"
+
+test_start "upload_is_one_call_for_the_tag"
+# gh refuses the whole upload when a named file is missing.
+assert_equals "0|release upload v1.2.3" "$RC|$(sed '/^_build/d; /^--clobber$/d' "$fixture/calls" | xargs)" "so a missing format stops publication"
+
 while IFS= read -r asset; do
   [[ $asset == SHA256SUMS ]] && continue
   printf 'fixture for %s\n' "$asset" >"$fixture/build/$asset"
@@ -85,12 +97,19 @@ assert_exit_code 1 "bash '$CHECKSUM' '$fixture/build'"
 test_start "unknown_checksum_mode_is_rejected"
 assert_exit_code 2 "bash '$CHECKSUM' '$fixture/build' --unknown"
 
-test_start "upload_is_fail_closed"
-# gh refuses the whole upload when a named file is missing.
-assert_file_contains "$WORKFLOW" 'gh release upload "$RELEASE_TAG"' "missing formats stop publication"
-
 test_start "downloaded_assets_are_verified_before_upload"
-assert_file_contains "$WORKFLOW" 'run: sha256sum --check --strict SHA256SUMS' "verify transferred build outputs"
+assert_equals "true" "$(config_query "$WORKFLOW" '(lambda n: n.index("Verify downloaded manual assets") < n.index("Upload to release"))([s.get("name") for s in steps("attach-release")])')" \
+  "the check comes first"
+if command -v sha256sum >/dev/null 2>&1; then
+  mkdir -p "$fixture/transfer/_build"
+  cp -R "$fixture/download" "$fixture/transfer/_build/manual"
+  cd "$fixture/transfer"
+  workflow_step "$WORKFLOW" attach-release "Verify downloaded manual assets"
+  assert_equals "1" "$RC" "a file changed on the way stops the job"
+  cp "$fixture/build/dotfiles.html" _build/manual/
+  workflow_step "$WORKFLOW" attach-release "Verify downloaded manual assets"
+  assert_equals "0" "$RC" "and the files as built pass: $OUT"
+fi
 
 echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"
 [[ $TESTS_FAILED -eq 0 ]]

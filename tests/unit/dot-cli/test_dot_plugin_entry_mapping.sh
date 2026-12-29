@@ -78,6 +78,8 @@ expect secret "show KEY" "module secrets.sh secrets get KEY"
 expect secret "set KEY" "module secrets.sh secrets set KEY"
 expect secret "export --shell fish" "module secrets.sh secrets load --shell fish"
 expect secret "provider show" "module secrets.sh secrets provider"
+expect secret "status --json" "module secrets.sh status --json"
+expect secret "key list" "module secrets.sh key-list"
 expect secret "key new" "module secrets.sh ssh-key"
 expect secret "cert list" "module secrets.sh ssh-cert status"
 expect secret "cert new --ttl 1h" "module secrets.sh ssh-cert issue --ttl 1h"
@@ -85,7 +87,7 @@ expect secret "cert remove" "module secrets.sh ssh-cert revoke"
 expect secret "check" "ran diagnostics/secret-governance.sh "
 
 test_start "secret_refuses_an_undeclared_spelling"
-for words in "" "status" "key list" "provider set" "bogus"; do
+for words in "" "provider set" "bogus"; do
   # shellcheck disable=SC2086 # words
   run "$REPO_ROOT/plugins/secret/dot-secret" $words
   assert_equals "127" "$RC" "dot secret $words is not built in the entry"
@@ -168,11 +170,14 @@ expect agent "context show" "module agents.sh list"
 expect agent "context check" "module agents.sh check"
 expect agent "context apply --dry-run" "module agents.sh render --dry-run"
 
-test_start "top_runs_the_intelligence_surface"
+test_start "top_prints_the_status_card_and_takes_no_words"
 expect top "" "ran bento.sh "
-expect top "--json" "ran bento.sh --json"
+run "$REPO_ROOT/plugins/top/dot-top" --json
+assert_equals "64|" "$RC|$OUT" "an option it does not have is refused"
+run "$REPO_ROOT/plugins/top/dot-top" no-such-word
+assert_equals "127|" "$RC|$OUT" "and so is a word"
 run "$REPO_ROOT/plugins/top/dot-top" report
-assert_equals "127" "$RC" "dot top report is not available yet"
+assert_equals "127" "$RC" "dot top has no report"
 assert_equals "" "$OUT" "and runs nothing"
 
 # The agent entry sources libexec/agent.sh and calls cmd_mode in-process, so
@@ -221,8 +226,6 @@ run "$REPO_ROOT/bin/dot" secret bogus
 assert_equals "127" "$RC" "secret has no fallback: an unknown word exits 127"
 assert_equals "" "$OUT" "and runs nothing"
 run "$REPO_ROOT/bin/dot" security
-assert_equals "0" "$RC" "bare security lists its commands"
-assert_equals "" "$OUT" "and runs nothing"
-assert_contains "dot security" "$(cat "$WORK/out")" "the listing names the domain"
+assert_equals "ran security/settings-show.sh all" "$OUT" "bare security is its status"
 
 test_summary

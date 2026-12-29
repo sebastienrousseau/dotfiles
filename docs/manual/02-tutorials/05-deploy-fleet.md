@@ -124,6 +124,15 @@ dot attest show --fleet-store ~/Sync/attestations --fleet-id home
 
 This writes `~/Sync/attestations/home/<hostname>/workstation-attestation.json`, plus a timestamped copy. Each record is unsigned JSON with the dotfiles version, platform, git signing settings, agent mode and MCP posture, so compare `dotfiles_version` and `git_signing` across hosts.
 
+For evidence you can check, sign a report of the host's own checks there and verify it here, where the host's key is already in `allowed_signers` (Step 2):
+
+```sh
+dot fleet posture export --output surface-pro.json   # on the host
+dot fleet posture verify surface-pro.json            # on yours, once you have carried it across
+```
+
+The report names the host and its failing checks, so treat the file as confidential ([what it reveals](../01-concepts/04-fleet.md#signed-posture-reports)).
+
 If a host shows drift:
 
 ```sh
@@ -165,7 +174,7 @@ When you push a commit to main, each host pulls independently:
 dot config update
 ```
 
-`dot config update` runs `chezmoi update --force`: it pulls the source in `~/.dotfiles` and applies it, overwriting local edits to managed files without asking (set `DOTFILES_INTERACTIVE_APPLY=1` to be asked). `dot update` is a different command: it updates the whole system (packages and tools), asking first.
+`dot config update` pulls the source in `~/.dotfiles`, [checks who signed it](../../security/UPDATE_VERIFICATION.md) and applies it, overwriting local edits to managed files without asking (set `DOTFILES_INTERACTIVE_APPLY=1` to be asked). `dot update` is a different command: it updates the whole system (packages and tools), asking first.
 
 To update every host from one machine over SSH, list them in `~/.config/dotfiles/fleet.toml`:
 

@@ -26,6 +26,8 @@ func TestGlob(t *testing.T) {
 		{"rm -rf *", "rm -rf /tmp/x", false, true},
 		{"rm -rf ?", "rm -rf /", false, true},
 		{"café/*", "café/x", true, true},
+		{"/a/**", "/a/b\nc", true, true},
+		{"/a/*", "/a/b\nc", true, true},
 	}
 	for _, tc := range cases {
 		if got := globRegexp(tc.pat, tc.slash).MatchString(tc.s); got != tc.want {

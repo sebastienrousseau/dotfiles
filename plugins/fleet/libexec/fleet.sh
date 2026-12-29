@@ -82,18 +82,18 @@ _fleet_emit_event() {
   fi
 }
 
-# "clean" or "drifted", from `chezmoi status` when chezmoi is installed.
+# "clean" or "drifted", from `chezmoi status`; "unknown" when there is no
+# chezmoi or it could not say: silence from a check that failed is not clean.
 _fleet_drift_state() {
   local drift_output
-  if has_command chezmoi; then
-    # --exclude=always: always-run scripts are pending by design, not drift.
-    drift_output="$(chezmoi status --exclude=always 2>/dev/null || true)"
-    if [[ -n "$drift_output" ]]; then
-      echo drifted
-      return 0
-    fi
+  # --exclude=always: always-run scripts are pending by design, not drift.
+  if ! has_command chezmoi || ! drift_output="$(chezmoi status --exclude=always 2>/dev/null)"; then
+    echo unknown
+  elif [[ -n "$drift_output" ]]; then
+    echo drifted
+  else
+    echo clean
   fi
-  echo clean
 }
 
 # The time of the last apply: the newest apply_end event the apply step
@@ -273,6 +273,7 @@ cmd_fleet_enforce() {
       ;;
     set)
       local mode="${1:-}"
+      dot_check_options "dot fleet policy set" "" "$@"
       [[ -n "$mode" ]] || dot_usage_error "missing argument" "dot fleet enforce set <advisory|strict>"
       case "$mode" in
         advisory | strict) ;;
@@ -334,6 +335,7 @@ _fleet_print_commands() {
   ui_ok "events" "Show recent fleet events"
   ui_ok "namespace" "Show or set the active namespace"
   ui_ok "enforce" "Show or set RBAC enforcement mode (advisory|strict)"
+  ui_ok "posture" "This machine's checks as a signed report (show|export|verify)"
   ui_ok "apply" "SSH out to every host in fleet.toml to pull, apply and check"
 }
 

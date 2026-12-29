@@ -41,7 +41,7 @@ bad=""
 for f in "$REPO_ROOT"/defaults/Code/*.md; do
   [[ "$(basename "$f")" == GEMINI.md ]] && continue
   dst="$HOME_DIR/Code/$(basename "$f")"
-  if [[ -L "$dst" || ! -f "$dst" ]] || ! cmp -s "$f" "$dst"; then bad+=" $(basename "$f")"; fi
+  if [[ -L "$dst" || ! -f "$dst" ]] || [[ "$(cksum <"$f")" != "$(cksum <"$dst")" ]]; then bad+=" $(basename "$f")"; fi
 done
 assert_equals "0|" "$rc|$bad" "each missing or linked standard becomes a regular file with the released text"
 

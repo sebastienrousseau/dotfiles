@@ -121,6 +121,14 @@ assert_equals "1|1" "$(grep -c '"old"' "$pr/state/dot/theme/log.jsonl")|$(grep -
   "the log is put back whole, with the record written meanwhile"
 assert_equals "0" "$(find "$pr/state/dot/theme" -name 'log.jsonl.*' | wc -l | tr -d ' ')" "and nothing temporary is left"
 
+test_start "a_prune_that_cannot_read_the_end_restores_the_log"
+printf '%s\n' '{"schema":"cli/log.v1","time":"2020-01-01T00:00:00Z","event":"old"}' >"$pr/state/dot/theme/log.jsonl"
+mkdir -p "$pr/notail"
+printf '#!/bin/sh\nexit 1\n' >"$pr/notail/tail"
+chmod +x "$pr/notail/tail"
+PATH="$pr/notail:$PATH" lib "$pr/state" 'dot_log_prune' >/dev/null
+assert_equals "1" "$(grep -c '"old"' "$pr/state/dot/theme/log.jsonl")" "what was written during the prune is unknown, so all of it stays"
+
 test_start "logs_and_checkpoints_are_private"
 mode() { stat -c '%a' "$1" 2>/dev/null || stat -f '%Lp' "$1"; }
 (umask 022 && lib "$WORK/perm" 'dot_log info e; DOT_AGENT_CHECKPOINT_ID=cpp dot_agent_checkpoint_create plan; umask') >"$WORK/perm.out"
@@ -131,8 +139,9 @@ assert_equals "0022" "$(tail -n 1 "$WORK/perm.out")" "and the caller's umask is 
 test_start "an_orphan_whose_suffix_is_not_a_pid_is_left"
 mkdir -p "$WORK/orph/dot/theme"
 printf '%s\n' '{"event":"keep"}' >"$WORK/orph/dot/theme/log.jsonl"
-printf '%s\n' '{"event":"odd"}' >"$WORK/orph/dot/theme/log.jsonl.prune.abc"
+printf '%s\n' '{"event":"odd"}' | tee "$WORK/orph/dot/theme/log.jsonl.prune.a1" >"$WORK/orph/dot/theme/log.jsonl.prune.abc"
 lib "$WORK/orph" 'dot_log_prune' >/dev/null
+assert_file_exists "$WORK/orph/dot/theme/log.jsonl.prune.a1" "nor is one that only ends like a PID"
 assert_file_exists "$WORK/orph/dot/theme/log.jsonl.prune.abc" "a suffix that is not a PID is never passed to kill"
 assert_equals "0" "$(grep -c odd "$WORK/orph/dot/theme/log.jsonl")" "and its file is not adopted"
 
@@ -160,6 +169,7 @@ assert_empty "$out" "silent without DOTFILES_JSON_LOG"
 
 test_start "metrics_and_summary"
 out="$(lib "$WORK/fresh" 'dot_metrics_summary')"
+assert_equals "0" "$?" "no metrics is no failure"
 assert_contains "No metrics collected yet." "$out" "empty metrics state"
 lib "$S" 'dot_metric startup 142; dot_metric size 3 kb' >/dev/null
 out="$(lib "$S" 'dot_metrics_summary 1')"

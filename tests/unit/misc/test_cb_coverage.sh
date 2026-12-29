@@ -114,6 +114,12 @@ out="$(_tty "$d:$BASE" "$CB")"
 assert_equals "0" "$?" "exits 0"
 assert_contains "xclip:-selection clipboard -o" "$out" "xclip asked to output"
 
+test_start "wl_paste_needs_a_wayland_session"
+_stub "$d" wl-paste 'echo from-wl-paste'
+_stub "$d" wl-copy 'cat >/dev/null'
+out="$(WAYLAND_DISPLAY='' _tty "$d:$BASE" "$CB")"
+assert_contains "xclip:-selection clipboard -o" "$out" "an X11 session uses xclip though wl-clipboard is installed"
+
 test_start "xsel_paste"
 d="$(_case xsel Linux 1)"
 _stub "$d" xsel 'echo "xsel:$*"'

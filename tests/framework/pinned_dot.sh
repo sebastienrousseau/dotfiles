@@ -72,3 +72,17 @@ pin_plugins() {
     [[ ! -f "$plugin/commands.txt" ]] || pin_records "$plugin/commands.txt" "$2" >"$1/${plugin##*/}/commands.txt"
   done
 }
+
+# pin_planned DIR SPELLING...: in the tree pinned_dot made in DIR, declare
+# these commands planned, whichever of them are built today: a command with
+# no route in its record is one.
+pin_planned() {
+  local dir="$1" file spelling
+  shift
+  for spelling in "$@"; do
+    for file in "$dir/lib/dot/data/commands.txt" "$dir/plugins/${spelling%% *}/commands.txt"; do
+      awk -F'|' -v OFS='|' -v name="$spelling" '$1 == "cmd" && $2 == name { $3 = "" } { print }' "$file" >"$file.new" &&
+        mv "$file.new" "$file"
+    done
+  done
+}

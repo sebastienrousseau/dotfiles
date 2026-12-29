@@ -15,15 +15,6 @@ cov_setup_sandbox
 test_start "script_exists"
 assert_file_exists "$SCRIPT_FILE" "script should exist"
 
-test_start "script_valid_syntax"
-if bash -n "$SCRIPT_FILE" 2>/dev/null; then
-  ((TESTS_PASSED++))
-  printf '%b\n' "  ${GREEN}✓${NC} $CURRENT_TEST"
-else
-  ((TESTS_FAILED++))
-  printf '%b\n' "  ${RED}✗${NC} $CURRENT_TEST"
-fi
-
 # The maintenance job's rotation step prunes the log.v1 logs to the
 # retention window, even when the installer log it also rotates is absent.
 test_start "rotation_prunes_the_log_v1_logs"
@@ -49,8 +40,5 @@ HOME="$rot_home" XDG_STATE_HOME="$rot_home/state" bash "$SCRIPT_FILE"
 assert_equals "yes|0" "$([[ -f "$rot_home/.local/share/dotfiles.log.1.gz" ]] && echo yes || echo no)|$(wc -c <"$rot_home/.local/share/dotfiles.log" | tr -d ' ')" \
   "1 MiB exactly is rotated, and the log starts empty"
 rm -rf "$rot_home"
-
-# Slice 3 (#883): exercise the script under sandbox for line coverage
-cov_exercise_script "$SCRIPT_FILE"
 
 echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"

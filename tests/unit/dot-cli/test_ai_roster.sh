@@ -26,7 +26,7 @@ fixture_root() {
   local root path
   root="$(mktemp -d "$_rt_tmp/root.XXXXXX")"
   for path in plugins/ai/roster.toml plugins/ai/roster.json plugins/ai/dot-plugin.toml \
-    defaults/.chezmoidata.toml lib/dot/data/ai-roster.sh defaults/dot_local/bin/executable_tmux-ai \
+    plugins/agent/dot-plugin.toml defaults/.chezmoidata.toml lib/dot/data/ai-roster.sh defaults/dot_local/bin/executable_tmux-ai \
     defaults/dot_local/share/dot-ai-tui/roster_gen.go; do
     mkdir -p "$root/$(dirname "$path")"
     cp "$REPO_ROOT/$path" "$root/$path"
@@ -99,6 +99,21 @@ rc=0
 err="$(python3 "$GEN" --check --root "$root" 2>&1)" || rc=$?
 assert_equals "2" "$rc" "a login given as a list is refused"
 assert_contains "listy login must be a string" "$err" "the error names the tool"
+
+test_start "roster_paths_for_the_sandbox_start_at_the_home_directory"
+for bad in /etc ../x a:b '~'/x; do
+  root="$(fixture_root)"
+  printf '\n[[tool]]\nname = "roamer"\nbin = "roamer"\ntitle = "R"\nsummary = "x"\ngroup = "coding"\nrole = "coding"\nstate = ["%s"]\n' "$bad" \
+    >>"$root/plugins/ai/roster.toml"
+  rc=0
+  err="$(python3 "$GEN" --check --root "$root" 2>&1)" || rc=$?
+  assert_equals "2" "$rc" "$bad is refused"
+  assert_contains "roamer needs paths from the home directory: $bad" "$err" "and named"
+done
+assert_equals $'.claude/\n.claude.json' "$(ai_roster_list STATE claude)" "what an agent writes, one path per line"
+assert_equals ".codex/auth.json" "$(ai_roster_list SIGN_IN codex)" "its sign-in file"
+assert_equals ".qwen/" "$(ai_roster_list SIGN_IN qwen)" "or, not told, all its state"
+assert_equals "" "$(ai_roster_list STATE nosuchtool)" "nothing for a name not in the roster"
 
 test_start "roster_rejects_the_old_fleet_key"
 root="$(fixture_root)"

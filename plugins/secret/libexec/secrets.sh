@@ -12,7 +12,7 @@ source "${DOT_SDK:-$SCRIPT_DIR/../../../lib/dot}/sdk.sh"
 # shellcheck source=secret/secrets_provider.sh
 source "$SCRIPT_DIR/secret/secrets_provider.sh"
 
-dot_ui_command_banner "Secrets" "${1:-}"
+dot_ui_command_banner "Secrets" "${1:-}" "$@"
 
 dot_data_file() {
   local src_dir
@@ -47,6 +47,11 @@ _secrets_policy() {
 dot_load_secrets_policy_env() {
   local provider auto_load
   provider="$(_secrets_policy provider)"
+  # Who chose the provider (dot secret status): the environment, the policy,
+  # or dot itself (auto) when neither names one.
+  SECRETS_PROVIDER_FROM=auto
+  [[ -z "$provider" || "$provider" == auto ]] || SECRETS_PROVIDER_FROM=policy
+  [[ -z "${DOTFILES_SECRETS_PROVIDER:-}" ]] || SECRETS_PROVIDER_FROM=environment
   auto_load="$(_secrets_policy auto_load)"
 
   if [[ -n "$provider" && -z "${DOTFILES_SECRETS_PROVIDER:-}" ]]; then
@@ -112,6 +117,7 @@ cmd_ssh_key() {
 }
 
 cmd_ssh_cert() {
+  [[ "${1:-}" != revoke ]] || dot_check_options "dot secret cert remove" "" "$@"
   run_script "scripts/security/ssh-cert.sh" "SSH cert script" "$@"
 }
 
@@ -162,15 +168,9 @@ cmd_secrets_list() {
   fi
 }
 
-cmd_env_load() {
-  # Usage: dot secret export [<bucket>] [--shell posix|fish|nu]
-  # Emits shell code to set the bucket's secrets as env vars, in the target
-  # shell's dialect so it works beyond POSIX:
-  #   posix (default):  eval "$(dot secret export ai)"
-  #   fish:             dot secret export ai --shell fish | source
-  #   nu:               load-env (dot secret export ai --shell nu | from nuon)
-  local bucket="ai" dialect="posix" data_file key value count=0
-  local -a keys=() values=()
+# _env_parse_args <args>: read `dot secret export`'s arguments into
+# cmd_env_load's bucket and dialect (bash's dynamic scope).
+_env_parse_args() {
   while [[ $# -gt 0 ]]; do
     case "$1" in
       --shell)
@@ -188,50 +188,73 @@ cmd_env_load() {
         ;;
     esac
   done
+}
+
+# _env_read_bucket <data file> <bucket>: cmd_env_load's keys and values, the
+# bucket's keys that have a secret.
+_env_read_bucket() {
+  local key value
+  while IFS= read -r key; do
+    value="$(dot_secrets_get "$key" || true)"
+    [[ -n "$value" ]] || continue
+    keys+=("$key")
+    values+=("$value")
+  done < <(dot_secrets_bucket_keys "$1" "$2")
+}
+
+# The three writers print cmd_env_load's keys and values in one dialect.
+# proofs/Dotfiles/Quote.lean proves that each shell reads every value back.
+# Single quotes, not printf %q: zsh takes =word after an = for a command's
+# path, and sh has no $'...'.
+_env_print_posix() {
+  local i quote="'" escaped="'\\''"
+  for i in "${!keys[@]}"; do
+    printf "export %s='%s'\n" "${keys[$i]}" "${values[$i]//$quote/$escaped}"
+  done
+}
+
+_env_print_fish() {
+  local i esc quote="'"
+  for i in "${!keys[@]}"; do
+    esc="${values[$i]//\\/\\\\}"
+    esc="${esc//$quote/\\$quote}" # a literal \' here comes out as \\' in bash 3.2
+    printf "set -gx %s '%s'\n" "${keys[$i]}" "$esc"
+  done
+}
+
+# A NUON record for: load-env (dot secret export <bucket> --shell nu | from nuon)
+_env_print_nu() {
+  local i esc
+  printf '{\n'
+  for i in "${!keys[@]}"; do
+    esc="${values[$i]//\\/\\\\}"
+    esc="${esc//\"/\\\"}" # double-quote escaping
+    printf '  "%s": "%s"\n' "${keys[$i]}" "$esc"
+  done
+  printf '}\n'
+}
+
+cmd_env_load() {
+  # Usage: dot secret export [<bucket>] [--shell posix|fish|nu]
+  # Emits shell code to set the bucket's secrets as env vars, in the target
+  # shell's dialect so it works beyond POSIX:
+  #   posix (default):  eval "$(dot secret export ai)"
+  #   fish:             dot secret export ai --shell fish | source
+  #   nu:               load-env (dot secret export ai --shell nu | from nuon)
+  local bucket="ai" dialect="posix" data_file
+  local -a keys=() values=()
+  _env_parse_args "$@"
 
   data_file="$(dot_data_file)"
   [[ -f "$data_file" ]] || die "Missing data file: $data_file"
+  _env_read_bucket "$data_file" "$bucket"
+  [[ "${#keys[@]}" -gt 0 ]] || die "No secrets loaded for bucket: $bucket"
 
-  while IFS= read -r key; do
-    value="$(dot_secrets_get "$key" || true)"
-    if [[ -n "$value" ]]; then
-      keys+=("$key")
-      values+=("$value")
-      count=$((count + 1))
-    fi
-  done < <(dot_secrets_bucket_keys "$data_file" "$bucket")
-
-  [[ "$count" -gt 0 ]] || die "No secrets loaded for bucket: $bucket"
-
-  local i k v esc
   case "$dialect" in
-    posix | sh | bash | zsh)
-      for i in "${!keys[@]}"; do
-        printf 'export %s=%q\n' "${keys[$i]}" "${values[$i]}"
-      done
-      ;;
-    fish)
-      for i in "${!keys[@]}"; do
-        v="${values[$i]}"
-        esc="${v//\\/\\\\}"
-        esc="${esc//\'/\\\'}" # fish single-quote escaping
-        printf "set -gx %s '%s'\n" "${keys[$i]}" "$esc"
-      done
-      ;;
-    nu | nushell)
-      # Emit a NUON record for: load-env (dot secret export <bucket> --shell nu | from nuon)
-      printf '{\n'
-      for i in "${!keys[@]}"; do
-        v="${values[$i]}"
-        esc="${v//\\/\\\\}"
-        esc="${esc//\"/\\\"}" # double-quote escaping
-        printf '  "%s": "%s"\n' "${keys[$i]}" "$esc"
-      done
-      printf '}\n'
-      ;;
-    *)
-      die "Unknown shell dialect: $dialect (want: posix|fish|nu)"
-      ;;
+    posix | sh | bash | zsh) _env_print_posix ;;
+    fish) _env_print_fish ;;
+    nu | nushell) _env_print_nu ;;
+    *) die "Unknown shell dialect: $dialect (want: posix|fish|nu)" ;;
   esac
 }
 
@@ -239,69 +262,65 @@ cmd_secrets_load() {
   cmd_env_load "$@"
 }
 
+_secrets_usage() {
+  cat <<'EOF'
+Usage: secrets.sh <command> [args...]
+
+Commands:
+  secrets-init, secrets, secrets-create, ssh-key, ssh-cert, env,
+  status, key-list
+EOF
+}
+
+cmd_secrets() {
+  local sub="${1:-edit}"
+  if [[ $# -gt 0 ]]; then shift; fi
+  case "$sub" in
+    edit) cmd_secrets_edit "$@" ;;
+    set) cmd_secrets_set "$@" ;;
+    get) cmd_secrets_get "$@" ;;
+    list) cmd_secrets_list "$@" ;;
+    load) cmd_secrets_load "$@" ;;
+    provider) cmd_secrets_provider "$@" ;;
+    *)
+      die "Usage: dot secret list|show|set|edit|export|provider show"
+      ;;
+  esac
+}
+
+cmd_env() {
+  local sub="${1:-load}"
+  if [[ $# -gt 0 ]]; then shift; fi
+  case "$sub" in
+    load) cmd_env_load "$@" ;;
+    *) die "Usage: dot secret export <bucket>" ;;
+  esac
+}
+
+# secrets_inventory status|key-list ARGS...
+secrets_inventory() {
+  # shellcheck source=secret/inventory.sh
+  source "$SCRIPT_DIR/secret/inventory.sh"
+  if [[ "$1" == status ]]; then cmd_secrets_status "$SECRETS_PROVIDER_FROM" "${@:2}"; else cmd_secrets_key_list "${@:2}"; fi
+}
+
 # Dispatch
 top="${1:-}"
+shift "$(($# > 0))"
 case "$top" in
-  --help | -h | help)
-    cat <<'EOF'
-Usage: secrets.sh <command> [args...]
-
-Commands:
-  secrets-init, secrets, secrets-create, ssh-key, ssh-cert, env
-EOF
-    ;;
+  --help | -h | help) _secrets_usage ;;
   "")
-    cat <<'EOF'
-Usage: secrets.sh <command> [args...]
-
-Commands:
-  secrets-init, secrets, secrets-create, ssh-key, ssh-cert, env
-EOF
+    _secrets_usage
     exit 1
     ;;
-  secrets-init)
-    shift
-    cmd_secrets_init "$@"
-    ;;
-  secrets)
-    shift || true
-    sub="${1:-edit}"
-    if [[ $# -gt 0 ]]; then shift; fi
-    case "$sub" in
-      edit) cmd_secrets_edit "$@" ;;
-      set) cmd_secrets_set "$@" ;;
-      get) cmd_secrets_get "$@" ;;
-      list) cmd_secrets_list "$@" ;;
-      load) cmd_secrets_load "$@" ;;
-      provider) cmd_secrets_provider "$@" ;;
-      *)
-        die "Usage: dot secret list|show|set|edit|export|provider show"
-        ;;
-    esac
-    ;;
-  secrets-create)
-    shift
-    cmd_secrets_create "$@"
-    ;;
-  ssh-key)
-    shift
-    cmd_ssh_key "$@"
-    ;;
-  ssh-cert)
-    shift
-    cmd_ssh_cert "$@"
-    ;;
-  env)
-    shift || true
-    sub="${1:-load}"
-    if [[ $# -gt 0 ]]; then shift; fi
-    case "$sub" in
-      load) cmd_env_load "$@" ;;
-      *) die "Usage: dot secret export <bucket>" ;;
-    esac
-    ;;
+  secrets-init) cmd_secrets_init "$@" ;;
+  secrets) cmd_secrets "$@" ;;
+  secrets-create) cmd_secrets_create "$@" ;;
+  status | key-list) secrets_inventory "$top" "$@" ;;
+  ssh-key | ssh-cert) "cmd_${top/-/_}" "$@" ;;
+  env) cmd_env "$@" ;;
   *)
-    echo "Unknown secrets command: ${1:-}" >&2
+    echo "Unknown secrets command: $top" >&2
     exit 1
     ;;
 esac

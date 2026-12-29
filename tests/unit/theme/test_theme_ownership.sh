@@ -9,7 +9,6 @@ python3 - "$REPO_ROOT" "${BASH:-bash}" <<'PY'
 import json
 import os
 from pathlib import Path
-import re
 import subprocess
 import sys
 
@@ -42,9 +41,6 @@ for target in data["targets"]:
     identities.append((target["platform"], path))
 check(len(identities) == len(set(identities)), "no duplicate ownership entries")
 
-text = (root / "bin/dot-theme-sync").read_text()
-functions = "\n".join(re.findall(r"^theme_transaction_targets\(\) \{.*?^\}|^_theme_target_adapter\(\) \{.*?^\}", text, re.M | re.S))
-check(len(functions) > 0, "compatibility functions exist")
 home = os.environ["HOME"]
 config, state = "/DOT_CONFIG", "/DOT_STATE"
 replacements = {
@@ -63,7 +59,7 @@ for platform in ("Darwin", "Linux", "MINGW64_NT"):
             path = path.replace(token, value)
         check("$" not in path, "all path roots are recognized")
         expected.add(target["adapter"] + "|" + path)
-    script = functions + '\ntheme_transaction_targets | while IFS= read -r target; do _theme_target_adapter "$target"; printf "%s|%s\\n" "$THEME_TARGET_ADAPTER" "$target"; done\n'
+    script = f'source "{root}/lib/dot/theme-plan.sh"\n' + 'theme_transaction_targets | while IFS= read -r target; do _theme_target_adapter "$target"; printf "%s|%s\\n" "$THEME_TARGET_ADAPTER" "$target"; done\n'
     output = subprocess.run([bash, "-c", script], check=True, capture_output=True, text=True, timeout=10,
                             env=dict(os.environ, PLATFORM=platform, XDG_CONFIG_HOME=config, XDG_STATE_HOME=state,
                                      CHEZMOI_CFG=config + "/chezmoi/chezmoi.toml"))

@@ -29,6 +29,7 @@ STUBS="$WORK/stubs"
 CALLS="$WORK/calls.log"
 mkdir -p "$STUBS" "$WORK/cz" "$WORK/home"
 dot_fixture_basebin "$WORK/base"
+ln -s "$(command -v xargs)" "$WORK/base/xargs"
 : >"$WORK/cz/chezmoi.toml"
 
 # stub <name> [body]: records "<name> <args>" in $CALLS, then runs <body>.
@@ -55,17 +56,59 @@ run_rendered() {
 }
 
 # ── go tools ────────────────────────────────────────────────────────────────
+# Compiled from source, so only with features.go_dev_tools, or on a host that
+# already has them.
 stub go
+test_start "go_tools_are_opt_in"
 render "$PROV/run_onchange_27-go-tools.sh.tmpl" "$WORK/go.sh"
+rc="$(run_rendered "$WORK/go.sh")"
+assert_equals "0|0" "$rc|$(grep -c '^go install ' "$CALLS")" "a fresh host compiles none"
+assert_contains "features.go_dev_tools = true" "$(cat "$WORK/out.txt")" "and says how to have them"
+mkdir -p "$WORK/cz/go/bin" && touch "$WORK/cz/go/bin/gopls"
+render "$PROV/run_onchange_27-go-tools.sh.tmpl" "$WORK/go.sh"
+run_rendered "$WORK/go.sh" >/dev/null
+assert_equals "8" "$(grep -c '^go install ' "$CALLS")" "a host that has gopls keeps them up to date"
+rm "$WORK/cz/go/bin/gopls"
+printf '[data.features]\ngo_dev_tools = true\n' >"$WORK/cz/chezmoi.toml"
+render "$PROV/run_onchange_27-go-tools.sh.tmpl" "$WORK/go.sh"
+: >"$WORK/cz/chezmoi.toml"
 rc="$(run_rendered "$WORK/go.sh")"
 
 test_start "go_tools_install_exact_versions"
-assert_equals "0|9|0" \
+assert_equals "0|8|0" \
   "$rc|$(grep -c '^go install ' "$CALLS")|$(grep '^go install ' "$CALLS" | grep -cvE '@v[0-9]+\.[0-9]+\.[0-9]+$')" \
-  "nine go tools, each at an exact @vX.Y.Z"
+  "eight go tools, each at an exact @vX.Y.Z"
+
+# mise's conf.d pins golangci-lint v2; the copy built here was v1, took 44 s
+# and shadowed it wherever ~/go/bin came first.
+test_start "go_tools_leave_golangci_lint_to_mise"
+assert_equals "0" "$(grep -c 'golangci-lint' "$CALLS")" "no second golangci-lint is compiled"
+
+# A few at a time, but a tool that fails is still named.
+stub go 'case "$*" in *gopls*) echo "gopls: no such module" >&2; exit 1 ;; esac'
+rc="$(run_rendered "$WORK/go.sh")"
+test_start "a_failed_go_tool_is_named_and_the_rest_install"
+assert_equals "0|8" "$rc|$(grep -c '^go install ' "$CALLS")" "every tool is tried"
+assert_contains "Failed to install gopls" "$(cat "$WORK/out.txt")" "the failed one is named"
+assert_contains "no such module" "$(cat "$WORK/out.txt")" "with go's own error"
+stub go
+rc="$(run_rendered "$WORK/go.sh")"
 
 test_start "go_tools_use_the_data_versions"
 assert_contains "go install golang.org/x/tools/gopls@v0.23.0" "$(cat "$CALLS")" "gopls comes from [go_tools]"
+
+# ~/.golangci.yml links to the shipped config, and golangci-lint 2 refuses to
+# run on a version 1 file: in every repository without a config of its own.
+test_start "golangci_config_is_in_the_installed_version_s_format"
+majors="$(python3 - "$REPO_ROOT/defaults/dot_config" <<'PY'
+import pathlib, re, sys, tomllib
+root = pathlib.Path(sys.argv[1])
+tools = tomllib.loads((root / "mise/conf.d/00-dotfiles.toml").read_text())["tools"]
+found = re.search(r'^version: "(\d+)"$', (root / "go/golangci.yml").read_text(), re.M)
+print(tools["aqua:golangci/golangci-lint"].split(".")[0], found.group(1) if found else 1)
+PY
+)"
+assert_equals "2 2" "$majors" "golangci-lint's major version, then the config's"
 
 # ── rust tools ──────────────────────────────────────────────────────────────
 stub rustup 'case "$1 $2" in "component list") echo "clippy rustfmt rust-src rust-analyzer" | tr " " "\n" ;; esac'
@@ -77,9 +120,9 @@ render "$PROV/run_onchange_26-rust-tools.sh.tmpl" "$WORK/rust.sh"
 rc="$(run_rendered "$WORK/rust.sh")"
 
 test_start "rust_tools_locked_exact_versions"
-assert_equals "0|9|0" \
+assert_equals "0|7|0" \
   "$rc|$(grep -c '^cargo install ' "$CALLS")|$(grep '^cargo install ' "$CALLS" | grep -cvE '^cargo install --locked --version [0-9]+\.[0-9]+\.[0-9]+ [a-z-]+$')" \
-  "nine crates (stylua included), each --locked at an exact --version"
+  "seven crates, each --locked at an exact --version"
 
 test_start "rust_tools_use_the_data_versions"
 assert_contains "cargo install --locked --version 0.13.13 cargo-edit" "$(cat "$CALLS")" "cargo-edit comes from [rust_tools]"

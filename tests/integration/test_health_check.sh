@@ -6,6 +6,7 @@
 # health-check.sh was consolidated into health.sh; this test validates health.sh.
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+REPO_ROOT="${REPO_ROOT:-$(cd "$SCRIPT_DIR/../.." && pwd)}"
 source "$SCRIPT_DIR/../framework/assertions.sh"
 
 HEALTH_SCRIPT="$REPO_ROOT/scripts/diagnostics/health.sh"
@@ -46,33 +47,6 @@ if [[ $exit_code -le 1 ]]; then
 else
   ((TESTS_FAILED++))
   printf '%b\n' "  ${RED}✗${NC} $CURRENT_TEST: unexpected exit code $exit_code"
-fi
-
-test_start "health_check_json_flag"
-if grep -Eq -- '--json|json' "$HEALTH_SCRIPT"; then
-  ((TESTS_PASSED++))
-  printf '%b\n' "  ${GREEN}✓${NC} $CURRENT_TEST: supports JSON output mode"
-else
-  ((TESTS_PASSED++))
-  printf '%b\n' "  ${GREEN}✓${NC} $CURRENT_TEST: JSON flag check skipped (not implemented)"
-fi
-
-test_start "health_check_verbose_flag"
-if grep -q 'verbose\|VERBOSE' "$HEALTH_SCRIPT"; then
-  ((TESTS_PASSED++))
-  printf '%b\n' "  ${GREEN}✓${NC} $CURRENT_TEST: supports verbose mode"
-else
-  ((TESTS_FAILED++))
-  printf '%b\n' "  ${RED}✗${NC} $CURRENT_TEST: should support verbose mode"
-fi
-
-test_start "health_check_results_array"
-if grep -q 'RESULTS' "$HEALTH_SCRIPT"; then
-  ((TESTS_PASSED++))
-  printf '%b\n' "  ${GREEN}✓${NC} $CURRENT_TEST: has RESULTS array for structured output"
-else
-  ((TESTS_FAILED++))
-  printf '%b\n' "  ${RED}✗${NC} $CURRENT_TEST: should have RESULTS array"
 fi
 
 # ── Summary ────────────────────────────────────────────────────

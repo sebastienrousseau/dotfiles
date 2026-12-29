@@ -7,7 +7,10 @@
 # directory) and, when it needs them, the other SDK files beside it:
 # ui.sh, log.sh, platform.sh, preflight.sh, probe.sh, verified-download.sh,
 # ai-roster.sh, lock.sh, agent-runtime.sh (the ai and session plugins
-# share it) and fleet-hosts.sh (the fleet and ai plugins share it).
+# share it), agent-sandbox.sh (the ai and agent plugins share it),
+# fleet-hosts.sh (the fleet and ai plugins share it), generations.sh (the
+# config and doctor plugins share it) and source-verify.sh (dot system update
+# shares it with scripts/ops/chezmoi-update.sh).
 # tools/ci/check-plugin-imports.py fails a plugin that sources
 # anything else outside its own directory.
 #
@@ -32,6 +35,44 @@ source "$_DOT_SDK_DIR/preflight.sh"
 
 _DOT_SOURCE_DIR_CACHE=""
 
+# The three helpers below set resolve_source_dir's `dir` (bash's dynamic
+# scope): a $( ) for each would add a process to every command.
+
+# _dot_sdk_checkout: dir becomes the checkout this file is in. Post-Phase 1:
+# lib lives at lib/dot/, so repo root is two levels up. Pre-Phase 1 it was
+# scripts/dot/lib/ (three levels up). Probe both for safety while older
+# deployments may still have the legacy layout.
+_dot_sdk_checkout() {
+  local candidate repo_candidate
+  for candidate in "$_DOT_SDK_DIR/../.." "$_DOT_SDK_DIR/../../.."; do
+    repo_candidate="$(cd "$candidate" && pwd 2>/dev/null)" || continue
+    if [[ -n "$repo_candidate" && -f "$repo_candidate/lib/dot/ui.sh" ]]; then
+      dir="$repo_candidate"
+      break
+    fi
+  done
+}
+
+# _dot_sdk_installed: dir becomes the source folder of an installed host.
+_dot_sdk_installed() {
+  if [ -n "${CHEZMOI_SOURCE_DIR:-}" ] && [ -d "$CHEZMOI_SOURCE_DIR" ]; then
+    dir="$CHEZMOI_SOURCE_DIR"
+  elif [ -d "$HOME/.dotfiles" ]; then
+    dir="$HOME/.dotfiles"
+  elif [ -d "$HOME/.local/share/chezmoi" ]; then
+    dir="$HOME/.local/share/chezmoi"
+  fi
+}
+
+# _dot_sdk_real_path: resolve dir's symlinks for consistent path handling.
+_dot_sdk_real_path() {
+  if command -v realpath >/dev/null 2>&1; then
+    dir="$(realpath "$dir")"
+  elif command -v readlink >/dev/null 2>&1; then
+    dir="$(readlink -f "$dir" 2>/dev/null || echo "$dir")"
+  fi
+}
+
 ## resolve_source_dir — Locate the dotfiles source tree.
 ## Checks (in order): relative to this script, $CHEZMOI_SOURCE_DIR,
 ## ~/.dotfiles, ~/.local/share/chezmoi. Caches the result for the process.
@@ -43,41 +84,13 @@ resolve_source_dir() {
   fi
 
   local dir=""
-  local repo_candidate=""
-
-  # Post-Phase 1: lib lives at lib/dot/, so repo root is two levels up.
-  # Pre-Phase 1 it was scripts/dot/lib/ (three levels up). Probe both for
-  # safety while older deployments may still have the legacy layout.
-  for candidate in "$_DOT_SDK_DIR/../.." "$_DOT_SDK_DIR/../../.."; do
-    if repo_candidate="$(cd "$candidate" && pwd 2>/dev/null)"; then
-      if [[ -n "$repo_candidate" && -f "$repo_candidate/lib/dot/ui.sh" ]]; then
-        dir="$repo_candidate"
-        break
-      fi
-    fi
-  done
+  _dot_sdk_checkout
+  [[ -n "$dir" ]] || _dot_sdk_installed
   if [[ -n "$dir" ]]; then
-    :
-  elif [ -n "${CHEZMOI_SOURCE_DIR:-}" ] && [ -d "$CHEZMOI_SOURCE_DIR" ]; then
-    dir="$CHEZMOI_SOURCE_DIR"
-  elif [ -d "$HOME/.dotfiles" ]; then
-    dir="$HOME/.dotfiles"
-  elif [ -d "$HOME/.local/share/chezmoi" ]; then
-    dir="$HOME/.local/share/chezmoi"
-  fi
-
-  if [ -n "$dir" ]; then
-    # Resolve symlinks for consistent path handling
-    if command -v realpath >/dev/null 2>&1; then
-      dir="$(realpath "$dir")"
-    elif command -v readlink >/dev/null 2>&1; then
-      dir="$(readlink -f "$dir" 2>/dev/null || echo "$dir")"
-    fi
+    _dot_sdk_real_path
     _DOT_SOURCE_DIR_CACHE="$dir"
-    printf "%s\n" "$dir"
-  else
-    printf "%s\n" ""
   fi
+  printf "%s\n" "$dir"
 }
 
 ## run_script — Resolve source dir, find a script, exec it (never returns).
@@ -90,7 +103,7 @@ run_script() {
   local src_dir cm_src_dir
   src_dir="$(resolve_source_dir)"
   if [ -z "$src_dir" ]; then
-    echo "Dotfiles source not found." >&2
+    echo "Dotfiles source not found. [dot.cli.E0008]" >&2
     exit 1
   fi
   # Post-Phase-4b (v0.2.503) chezmoi-tracked content (dot_config/,
@@ -114,7 +127,7 @@ require_source_dir() {
   local src_dir
   src_dir="$(resolve_source_dir)"
   if [ -z "$src_dir" ]; then
-    echo "Dotfiles source not found." >&2
+    echo "Dotfiles source not found. [dot.cli.E0008]" >&2
     exit 1
   fi
   echo "$src_dir"
@@ -143,13 +156,21 @@ has_command() {
   command -v "$1" >/dev/null 2>&1
 }
 
+## dot_need_tool <tool> <what needs it> — die unless <tool> is on PATH.
+dot_need_tool() {
+  has_command "$1" || die "$1 not installed (required for $2) [dot.cli.E0009]"
+}
+
 ## validate_name <name> [label] — Die if name contains unsafe characters.
-## Allowed: [a-zA-Z0-9._-]. This prevents shell injection when names appear
-## in paths or eval contexts. Exit: 0 if valid, calls die() if invalid.
+## Allowed: [a-zA-Z0-9._-], with no leading '.': `..` is a path, not a name.
+## This prevents shell injection when names appear in paths or eval contexts.
+## Exit: 0 if valid, calls die() if invalid.
 validate_name() {
   local name="$1" label="${2:-name}"
-  if [[ ! "$name" =~ ^[a-zA-Z0-9._-]+$ ]]; then
-    die "Invalid $label: $name (only alphanumeric, dash, underscore, dot allowed)"
+  # In another locale the ranges take in letters such as é.
+  local LC_ALL=C
+  if [[ ! "$name" =~ ^[a-zA-Z0-9_-][a-zA-Z0-9._-]*$ ]]; then
+    die "Invalid $label: $name (only alphanumeric, dash, underscore, dot allowed, no leading dot)"
   fi
 }
 
@@ -164,9 +185,28 @@ die() {
 ## For a bad flag, a missing argument or an argument out of range; a word
 ## that is not a command is dot_unknown_command's.
 dot_usage_error() {
-  printf 'dot: %s\n' "$1" >&2
-  [[ -z "${2:-}" ]] || printf 'usage: %s\n' "$2" >&2
+  _dot_usage_exit dot.cli.E0005 "$@"
+}
+
+# _dot_usage_exit ID MESSAGE [USAGE]: a usage error under its error id.
+_dot_usage_exit() {
+  printf 'dot: %s [%s]\n' "$2" "$1" >&2
+  [[ -z "${3:-}" ]] || printf 'usage: %s\n' "$3" >&2
   exit 64
+}
+
+## dot_check_options <command> <options> [args...] — refuse, with exit 64,
+## an option among the args that is not one of <options> (words in one
+## string). For a command that changes or deletes something: a mistyped
+## --dry-run must not run it. What follows `--` is not an option.
+dot_check_options() {
+  local command="$1" options="$2" arg
+  shift 2
+  for arg in "$@"; do
+    [[ "$arg" != -- ]] || return 0
+    [[ "$arg" != -* || " $options " == *" $arg "* ]] ||
+      _dot_usage_exit dot.cli.E0004 "unknown option '$arg' for '$command'" "$command${options:+ [${options// /] [}]}"
+  done
 }
 
 ## dot_unknown_command <help-topic> <words> — WORDS name no command: print
@@ -255,6 +295,7 @@ ui_logo_once() {
   ui_product_banner "$title"
 }
 
+## dotfiles_version — print the version in package.json, else $DOTFILES_VERSION, else unknown.
 dotfiles_version() {
   local src_dir version=""
   src_dir="$(resolve_source_dir)"
@@ -289,6 +330,7 @@ dot_command_summary() {
   printf '%s\n' "${summary:-Run a dotfiles command.}"
 }
 
+## dot_ui_command_banner <section> [command] [args...] — print the logo and what the command does; nothing with --json.
 dot_ui_command_banner() {
   local section="${1:-Dot}"
   local cmd="${2:-}"

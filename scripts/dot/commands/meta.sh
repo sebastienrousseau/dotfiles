@@ -56,68 +56,80 @@ cmd_learn() {
   run_script "scripts/ops/tour.sh" "Tour script" "$@"
 }
 
+# _keys_check_signing_key KEY FORMAT — whether the configured key is there: a
+# file for SSH, an entry in the keyring for GPG.
+_keys_check_signing_key() {
+  local signing_key="$1" key_file="${1/#\~/$HOME}"
+  if [[ "$2" == "ssh" ]]; then
+    if [[ -f "$key_file" ]]; then
+      ui_info "Status" "SSH key file exists: $key_file"
+    else
+      ui_warn "SSH key file not found: $key_file"
+    fi
+  elif has_command gpg && gpg --list-keys "$signing_key" >/dev/null 2>&1; then
+    ui_info "Status" "GPG key found in keyring"
+  else
+    ui_warn "GPG key not found in keyring: $signing_key"
+  fi
+}
+
+_keys_sign_check() {
+  local signing_key format
+  ui_header "Git Signing Status"
+  signing_key="$(git config --global user.signingkey 2>/dev/null || true)"
+  format="$(git config --global gpg.format 2>/dev/null || true)"
+  if [[ -z "$signing_key" ]]; then
+    ui_warn "No signing key configured (git config --global user.signingkey)"
+    return 0
+  fi
+  ui_info "Key" "$signing_key"
+  ui_info "Format" "${format:-gpg}"
+  _keys_check_signing_key "$signing_key" "$format"
+}
+
+# _keys_document SRC — the keybindings document, or nothing. It lives at
+# docs/security/KEYS.md. Probing only docs/KEYS.md meant every `dot keys`
+# fell through to scripts/diagnostics/keys.sh, which is not in the tree
+# either, so the command could only ever report "Keys script not found". The
+# legacy path stays in the list for trees that predate the move.
+_keys_document() {
+  local candidate
+  [[ -n "$1" ]] || return 0
+  for candidate in docs/security/KEYS.md docs/KEYS.md; do
+    if [[ -f "$1/$candidate" ]]; then
+      printf '%s\n' "$1/$candidate"
+      return 0
+    fi
+  done
+}
+
+# _keys_search TEXT FILE — ripgrep is not installed everywhere (the CI
+# runners have none), and a bare `rg` there printed nothing at all while
+# exiting 0.
+_keys_search() {
+  if has_command rg; then
+    rg -i --fixed-strings --context 1 "$1" "$2" || true
+  else
+    grep -i -F -C 1 -- "$1" "$2" || true
+  fi
+}
+
 cmd_keys() {
-  local src_dir
+  local src_dir keys_doc
   src_dir="$(resolve_source_dir)"
 
   if [[ "${1:-}" == "sign-check" ]]; then
-    ui_header "Git Signing Status"
-    local signing_key="" format="" key_file=""
-    signing_key="$(git config --global user.signingkey 2>/dev/null || true)"
-    format="$(git config --global gpg.format 2>/dev/null || true)"
-    if [[ -z "$signing_key" ]]; then
-      ui_warn "No signing key configured (git config --global user.signingkey)"
-    else
-      ui_info "Key" "$signing_key"
-      ui_info "Format" "${format:-gpg}"
-      if [[ "$format" == "ssh" ]]; then
-        key_file="${signing_key/#\~/$HOME}"
-        if [[ -f "$key_file" ]]; then
-          ui_info "Status" "SSH key file exists: $key_file"
-        else
-          ui_warn "SSH key file not found: $key_file"
-        fi
-      else
-        if has_command gpg && gpg --list-keys "$signing_key" >/dev/null 2>&1; then
-          ui_info "Status" "GPG key found in keyring"
-        else
-          ui_warn "GPG key not found in keyring: $signing_key"
-        fi
-      fi
-    fi
+    _keys_sign_check
     return 0
   fi
 
-  # The keybindings document lives at docs/security/KEYS.md. Probing only
-  # docs/KEYS.md meant every `dot keys` fell through to
-  # scripts/diagnostics/keys.sh, which is not in the tree either, so the
-  # command could only ever report "Keys script not found". The legacy path
-  # stays in the list for trees that predate the move.
-  local keys_doc=""
-  if [ -n "$src_dir" ]; then
-    local candidate
-    for candidate in docs/security/KEYS.md docs/KEYS.md; do
-      if [ -f "$src_dir/$candidate" ]; then
-        keys_doc="$src_dir/$candidate"
-        break
-      fi
-    done
-  fi
-
-  if [ -n "$keys_doc" ]; then
-    if [ -n "${1:-}" ]; then
-      # ripgrep is not installed everywhere (the CI runners have none), and
-      # a bare `rg` there printed nothing at all while exiting 0.
-      if has_command rg; then
-        rg -i --fixed-strings --context 1 "${1:-}" "$keys_doc" || true
-      else
-        grep -i -F -C 1 -- "${1:-}" "$keys_doc" || true
-      fi
-    else
-      exec cat "$keys_doc"
-    fi
-  else
+  keys_doc="$(_keys_document "$src_dir")"
+  if [[ -z "$keys_doc" ]]; then
     run_script "scripts/diagnostics/keys.sh" "Keys script" "$@"
+  elif [[ -n "${1:-}" ]]; then
+    _keys_search "$1" "$keys_doc"
+  else
+    exec cat "$keys_doc"
   fi
 }
 

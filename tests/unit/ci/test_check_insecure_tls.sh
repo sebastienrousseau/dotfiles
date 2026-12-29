@@ -27,15 +27,6 @@ else
   printf '%b\n' "  ${RED}✗${NC} $CURRENT_TEST: must be executable"
 fi
 
-test_start "script_valid_syntax"
-if bash -n "$SCRIPT_FILE" 2>/dev/null; then
-  ((TESTS_PASSED++)) || true
-  printf '%b\n' "  ${GREEN}✓${NC} $CURRENT_TEST"
-else
-  ((TESTS_FAILED++)) || true
-  printf '%b\n' "  ${RED}✗${NC} $CURRENT_TEST"
-fi
-
 # tls_case <name> <relative file> <line> <want rc>: scan a one-file tree.
 tls_case() {
   local name="$1" rel="$2" line="$3" want="$4" dir="$DOTFILES_COV_TMPDIR/tls-$1" rc=0
@@ -90,7 +81,5 @@ else
   ((TESTS_FAILED++)) || true
   printf '%b\n' "  ${RED}✗${NC} $CURRENT_TEST: should exit non-zero on curl -k"
 fi
-
-cov_exercise_script "$SCRIPT_FILE"
 
 echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"

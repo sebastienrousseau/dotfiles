@@ -126,6 +126,12 @@ jobs:
           # piped, command or process substitution), comments and tests excluded.
           bash tools/ci/check-remote-installers.sh
           bash tools/ci/check-registry.sh
+      # Exit 1: an advisory applies. Exit 2: osv.dev gave no answer, so nothing
+      # was checked; run the job again.
+      - name: Ask osv.dev about every locked version
+        run: python3 tools/ci/check-osv-lockfiles.py
+      - name: Hold Cargo.lock to the accepted crates
+        run: python3 tools/ci/check-rust-supply-chain.py
       # `${{ }}` expanded inside run: scripts (tags, refs, inputs, step
       # outputs, secrets) and read-only checkouts that keep the token in
       # git config. Legacy findings are held by
@@ -237,10 +243,23 @@ jobs:
           persist-credentials: false
       - name: Source-grep ratchet
         run: python3 tools/ci/check-source-grep-tests.py
+      # A test that only asserts that files exist passes with the script broken.
+      - name: No hollow tests
+        run: python3 tools/ci/check-hollow-tests.py
       # Every quarantined test is owned, explained and within 60 days of
       # its expiry; an expired entry fails here and in the runner.
       - name: Quarantine entries are current
         run: python3 tools/ci/check-quarantine.py
+      # A benchmark that goes on after a crash reports it as a fast run.
+      - name: Benchmarks do not hide failures
+        run: python3 tools/ci/check-bench-validity.py
+      # Every standard a page names has evidence that still exists
+      # (docs/security/claims.toml).
+      - name: Claims have their evidence
+        run: python3 tools/ci/check-claims.py
+      # Here and not in Doc Drift, whose path filter would not see a file go.
+      - name: This repository has the files docs/family-files.toml says
+        run: python3 tools/release/check-family-files.py --offline
 
   # chezmoi run_* scripts install with the user's privileges on every apply,
   # so each install must be pinned: no @latest, cargo install --locked, no
@@ -421,7 +440,6 @@ jobs:
             --base "origin/${{ github.base_ref }}" \
             --min-score 90 \
             --max-mutants 60 \
-            --jobs 4 \
             --timeout 240 \
             --github \
             --json mutation-report.json
@@ -504,7 +522,7 @@ jobs:
 
       - name: Upload security report
         if: always()
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v4.6.2
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: security-policy-report
           path: |
@@ -546,9 +564,80 @@ jobs:
         with:
           github-token: ${{ github.token }}
 
+  # The Lean proofs in proofs/, and the vectors that tie them to the code. The
+  # replays are ordinary tests (tests/unit/proofs/). What only this job can say
+  # is that Lean accepts the proofs, and that the committed vectors are what
+  # the proved models answer, not something edited by hand.
+  proofs:
+    name: Proofs
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      # Keep in step with proofs/lean-toolchain; the hash is the digest GitHub
+      # records for the release asset.
+      LEAN_VERSION: "4.37.1"
+      LEAN_SHA256: dd354d8f12414de3ca9c53290c70c38f4272bd6d6c9b659da24fd3438873bea1
+    steps:
+      - name: Harden runner (audit mode)
+        uses: step-security/harden-runner@2729a7c62761011636927c1fdd6ae297c79cf96c # v2.24.1
+        with:
+          egress-policy: audit
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install Lean (pinned release, SHA-256 verified)
+        run: |
+          set -euo pipefail
+          [[ "$(<proofs/lean-toolchain)" == "leanprover/lean4:v$LEAN_VERSION" ]]
+          asset="lean-${LEAN_VERSION}-linux"
+          curl --proto '=https' --tlsv1.2 -fsSL -o "$RUNNER_TEMP/lean.tar.zst" \
+            "https://github.com/leanprover/lean4/releases/download/v${LEAN_VERSION}/${asset}.tar.zst"
+          echo "${LEAN_SHA256}  $RUNNER_TEMP/lean.tar.zst" | sha256sum --check --strict
+          tar --zstd -xf "$RUNNER_TEMP/lean.tar.zst" -C "$RUNNER_TEMP"
+          echo "$RUNNER_TEMP/$asset/bin" >>"$GITHUB_PATH"
+      - name: Build the proofs and compare the vectors
+        run: make proofs
+
+  # Called rather than started by the pull request themselves: only what this
+  # workflow runs is in Merge Gate, and a check outside it cannot stop a merge.
+  coverage:
+    name: Coverage
+    if: github.event_name == 'pull_request'
+    uses: ./.github/workflows/coverage.yml
+
+  core-contracts:
+    name: Contracts
+    if: github.event_name == 'pull_request'
+    uses: ./.github/workflows/core-contracts.yml
+
+  perf-baseline:
+    name: Performance
+    if: github.event_name == 'pull_request'
+    permissions:
+      contents: read
+      actions: read
+      issues: write # its weekly run opens an issue; a caller must allow it
+    uses: ./.github/workflows/perf-baseline.yml
+
+  dot-cli-bench:
+    name: CLI speed
+    if: github.event_name == 'pull_request'
+    uses: ./.github/workflows/dot-cli-bench.yml
+
   # ============================================================================
   # STAGE 4: MERGE GATE (All checks must pass)
   # ============================================================================
+  # The green dry run every release needs (P1.14): the release's own build,
+  # and every install route from what it built, on the release pull request.
+  release-rehearsal:
+    name: Release rehearsal
+    if: github.event_name == 'pull_request' && startsWith(github.head_ref, 'feat/v')
+    permissions:
+      contents: read
+      attestations: read   # the packaging guide verifies the last release
+    uses: ./.github/workflows/install-routes.yml
+
   merge-gate:
     name: Merge Gate
     runs-on: ubuntu-latest
@@ -570,6 +659,12 @@ jobs:
       lint-complexity-go,
       test-mutation,
       toolchain-mise,
+      coverage,
+      core-contracts,
+      perf-baseline,
+      dot-cli-bench,
+      proofs,
+      release-rehearsal,
     ]
     # Run even when a dependency fails. Without this the gate is *skipped*
     # when test-unit fails, and GitHub counts a skipped required check as

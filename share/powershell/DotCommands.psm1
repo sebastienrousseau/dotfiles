@@ -73,6 +73,30 @@ function Confirm-DotAttest {
     dot attest verify @Arguments
 }
 
+function Confirm-DotCli {
+    <#
+    .SYNOPSIS
+    Check installed plugins against what was published
+    .DESCRIPTION
+    Runs `dot cli verify`: Check installed plugins against what was published. Effect: read; arguments pass through.
+    #>
+    [CmdletBinding()]
+    param([Parameter(ValueFromRemainingArguments = $true)] [string[]] $Arguments = @())
+    dot cli verify @Arguments
+}
+
+function Confirm-DotFleetPosture {
+    <#
+    .SYNOPSIS
+    Check another machine's signed report
+    .DESCRIPTION
+    Runs `dot fleet posture verify`: Check another machine's signed report. Effect: read; arguments pass through.
+    #>
+    [CmdletBinding()]
+    param([Parameter(ValueFromRemainingArguments = $true)] [string[]] $Arguments = @())
+    dot fleet posture verify @Arguments
+}
+
 function Connect-DotAi {
     <#
     .SYNOPSIS
@@ -121,6 +145,30 @@ function Edit-DotSecret {
     dot secret edit @Arguments
 }
 
+function Export-DotAgent {
+    <#
+    .SYNOPSIS
+    The AI bill of materials, as CycloneDX JSON
+    .DESCRIPTION
+    Runs `dot agent export`: The AI bill of materials, as CycloneDX JSON. Effect: read; arguments pass through.
+    #>
+    [CmdletBinding()]
+    param([Parameter(ValueFromRemainingArguments = $true)] [string[]] $Arguments = @())
+    dot agent export @Arguments
+}
+
+function Export-DotAiGateway {
+    <#
+    .SYNOPSIS
+    The usage log as OpenTelemetry spans
+    .DESCRIPTION
+    Runs `dot ai gateway export`: The usage log as OpenTelemetry spans. Effect: read; arguments pass through.
+    #>
+    [CmdletBinding()]
+    param([Parameter(ValueFromRemainingArguments = $true)] [string[]] $Arguments = @())
+    dot ai gateway export @Arguments
+}
+
 function Export-DotAiPattern {
     <#
     .SYNOPSIS
@@ -157,6 +205,18 @@ function Export-DotConfig {
     dot config export @Arguments
 }
 
+function Export-DotFleetPosture {
+    <#
+    .SYNOPSIS
+    Sign the report with git's SSH signing key
+    .DESCRIPTION
+    Runs `dot fleet posture export`: Sign the report with git's SSH signing key. Effect: read; arguments pass through.
+    #>
+    [CmdletBinding()]
+    param([Parameter(ValueFromRemainingArguments = $true)] [string[]] $Arguments = @())
+    dot fleet posture export @Arguments
+}
+
 function Export-DotSecret {
     <#
     .SYNOPSIS
@@ -191,6 +251,18 @@ function Export-DotTool {
     [CmdletBinding()]
     param([Parameter(ValueFromRemainingArguments = $true)] [string[]] $Arguments = @())
     dot tool export @Arguments
+}
+
+function Get-DotAgentBudget {
+    <#
+    .SYNOPSIS
+    The AI policy's budgets and what is spent of them
+    .DESCRIPTION
+    Runs `dot agent budget show`: The AI policy's budgets and what is spent of them. Effect: read; arguments pass through.
+    #>
+    [CmdletBinding()]
+    param([Parameter(ValueFromRemainingArguments = $true)] [string[]] $Arguments = @())
+    dot agent budget show @Arguments
 }
 
 function Get-DotAgentCard {
@@ -263,6 +335,30 @@ function Get-DotAgentMode {
     [CmdletBinding(PositionalBinding = $false)]
     param([string] $Name, [Parameter(ValueFromRemainingArguments = $true)] [string[]] $Arguments = @())
     if ($Name) { dot agent mode show $Name @Arguments } else { dot agent mode list @Arguments }
+}
+
+function Get-DotAgentPolicy {
+    <#
+    .SYNOPSIS
+    What the sandbox lets an agent do here
+    .DESCRIPTION
+    Runs `dot agent policy show`: What the sandbox lets an agent do here. Effect: read; arguments pass through.
+    #>
+    [CmdletBinding()]
+    param([Parameter(ValueFromRemainingArguments = $true)] [string[]] $Arguments = @())
+    dot agent policy show @Arguments
+}
+
+function Get-DotAgentSkill {
+    <#
+    .SYNOPSIS
+    Your skills, and which agents read each
+    .DESCRIPTION
+    Runs `dot agent skill list`: Your skills, and which agents read each. Effect: read; arguments pass through.
+    #>
+    [CmdletBinding()]
+    param([Parameter(ValueFromRemainingArguments = $true)] [string[]] $Arguments = @())
+    dot agent skill list @Arguments
 }
 
 function Get-DotAgentStatus {
@@ -493,6 +589,18 @@ function Get-DotDoctorPerf {
     dot doctor perf show @Arguments
 }
 
+function Get-DotDoctorReport {
+    <#
+    .SYNOPSIS
+    What the checks recorded in the last seven days
+    .DESCRIPTION
+    Runs `dot doctor report show`: What the checks recorded in the last seven days. Effect: read; arguments pass through.
+    #>
+    [CmdletBinding()]
+    param([Parameter(ValueFromRemainingArguments = $true)] [string[]] $Arguments = @())
+    dot doctor report show @Arguments
+}
+
 function Get-DotDoctorScore {
     <#
     .SYNOPSIS
@@ -503,6 +611,18 @@ function Get-DotDoctorScore {
     [CmdletBinding()]
     param([Parameter(ValueFromRemainingArguments = $true)] [string[]] $Arguments = @())
     dot doctor score show @Arguments
+}
+
+function Get-DotDoctorSnapshot {
+    <#
+    .SYNOPSIS
+    The snapshots taken so far
+    .DESCRIPTION
+    Runs `dot doctor snapshot list`: The snapshots taken so far. Effect: read; arguments pass through.
+    #>
+    [CmdletBinding()]
+    param([Parameter(ValueFromRemainingArguments = $true)] [string[]] $Arguments = @())
+    dot doctor snapshot list @Arguments
 }
 
 function Get-DotDoctorStatus {
@@ -565,6 +685,18 @@ function Get-DotFleetPolicy {
     dot fleet policy show @Arguments
 }
 
+function Get-DotFleetPosture {
+    <#
+    .SYNOPSIS
+    This machine's own checks, control by control
+    .DESCRIPTION
+    Runs `dot fleet posture show`: This machine's own checks, control by control. Effect: read; arguments pass through.
+    #>
+    [CmdletBinding()]
+    param([Parameter(ValueFromRemainingArguments = $true)] [string[]] $Arguments = @())
+    dot fleet posture show @Arguments
+}
+
 function Get-DotFleetStatus {
     <#
     .SYNOPSIS
@@ -613,6 +745,18 @@ function Get-DotSecretCert {
     dot secret cert list @Arguments
 }
 
+function Get-DotSecretKey {
+    <#
+    .SYNOPSIS
+    SSH keys with their fingerprints, and the age key
+    .DESCRIPTION
+    Runs `dot secret key list`: SSH keys with their fingerprints, and the age key. Effect: read; arguments pass through.
+    #>
+    [CmdletBinding()]
+    param([Parameter(ValueFromRemainingArguments = $true)] [string[]] $Arguments = @())
+    dot secret key list @Arguments
+}
+
 function Get-DotSecretProvider {
     <#
     .SYNOPSIS
@@ -625,6 +769,18 @@ function Get-DotSecretProvider {
     dot secret provider show @Arguments
 }
 
+function Get-DotSecretStatus {
+    <#
+    .SYNOPSIS
+    Which provider holds the secrets, and what there is
+    .DESCRIPTION
+    Runs `dot secret status`: Which provider holds the secrets, and what there is. Effect: read; arguments pass through.
+    #>
+    [CmdletBinding()]
+    param([Parameter(ValueFromRemainingArguments = $true)] [string[]] $Arguments = @())
+    dot secret status @Arguments
+}
+
 function Get-DotSecurityDisk {
     <#
     .SYNOPSIS
@@ -635,6 +791,42 @@ function Get-DotSecurityDisk {
     [CmdletBinding()]
     param([Parameter(ValueFromRemainingArguments = $true)] [string[]] $Arguments = @())
     dot security disk show @Arguments
+}
+
+function Get-DotSecurityDns {
+    <#
+    .SYNOPSIS
+    Is DNS encrypted
+    .DESCRIPTION
+    Runs `dot security dns show`: Is DNS encrypted. Effect: read; arguments pass through.
+    #>
+    [CmdletBinding()]
+    param([Parameter(ValueFromRemainingArguments = $true)] [string[]] $Arguments = @())
+    dot security dns show @Arguments
+}
+
+function Get-DotSecurityFirewall {
+    <#
+    .SYNOPSIS
+    Is the firewall on
+    .DESCRIPTION
+    Runs `dot security firewall show`: Is the firewall on. Effect: read; arguments pass through.
+    #>
+    [CmdletBinding()]
+    param([Parameter(ValueFromRemainingArguments = $true)] [string[]] $Arguments = @())
+    dot security firewall show @Arguments
+}
+
+function Get-DotSecurityLock {
+    <#
+    .SYNOPSIS
+    Does the screen lock by itself
+    .DESCRIPTION
+    Runs `dot security lock show`: Does the screen lock by itself. Effect: read; arguments pass through.
+    #>
+    [CmdletBinding()]
+    param([Parameter(ValueFromRemainingArguments = $true)] [string[]] $Arguments = @())
+    dot security lock show @Arguments
 }
 
 function Get-DotSecurityPolicy {
@@ -659,6 +851,42 @@ function Get-DotSecurityScore {
     [CmdletBinding()]
     param([Parameter(ValueFromRemainingArguments = $true)] [string[]] $Arguments = @())
     dot security score show @Arguments
+}
+
+function Get-DotSecurityStatus {
+    <#
+    .SYNOPSIS
+    Firewall, telemetry, DNS, lock, USB and disk encryption
+    .DESCRIPTION
+    Runs `dot security status`: Firewall, telemetry, DNS, lock, USB and disk encryption. Effect: read; arguments pass through.
+    #>
+    [CmdletBinding()]
+    param([Parameter(ValueFromRemainingArguments = $true)] [string[]] $Arguments = @())
+    dot security status @Arguments
+}
+
+function Get-DotSecurityTelemetry {
+    <#
+    .SYNOPSIS
+    Does the system send reports or analytics
+    .DESCRIPTION
+    Runs `dot security telemetry show`: Does the system send reports or analytics. Effect: read; arguments pass through.
+    #>
+    [CmdletBinding()]
+    param([Parameter(ValueFromRemainingArguments = $true)] [string[]] $Arguments = @())
+    dot security telemetry show @Arguments
+}
+
+function Get-DotSecurityUsb {
+    <#
+    .SYNOPSIS
+    Are removable media mounted by themselves
+    .DESCRIPTION
+    Runs `dot security usb show`: Are removable media mounted by themselves. Effect: read; arguments pass through.
+    #>
+    [CmdletBinding()]
+    param([Parameter(ValueFromRemainingArguments = $true)] [string[]] $Arguments = @())
+    dot security usb show @Arguments
 }
 
 function Get-DotSession {
@@ -709,6 +937,30 @@ function Get-DotShellHistory {
     dot shell history list @Arguments
 }
 
+function Get-DotShellStatus {
+    <#
+    .SYNOPSIS
+    Login shell, last measured startup, init caches
+    .DESCRIPTION
+    Runs `dot shell status`: Login shell, last measured startup, init caches. Effect: read; arguments pass through.
+    #>
+    [CmdletBinding()]
+    param([Parameter(ValueFromRemainingArguments = $true)] [string[]] $Arguments = @())
+    dot shell status @Arguments
+}
+
+function Get-DotSystem {
+    <#
+    .SYNOPSIS
+    Hardware and host details
+    .DESCRIPTION
+    Runs `dot system show`: Hardware and host details. Effect: read; arguments pass through.
+    #>
+    [CmdletBinding()]
+    param([Parameter(ValueFromRemainingArguments = $true)] [string[]] $Arguments = @())
+    dot system show @Arguments
+}
+
 function Get-DotSystemIcloudStatus {
     <#
     .SYNOPSIS
@@ -731,6 +983,18 @@ function Get-DotSystemSchedule {
     [CmdletBinding()]
     param([Parameter(ValueFromRemainingArguments = $true)] [string[]] $Arguments = @())
     dot system schedule list @Arguments
+}
+
+function Get-DotSystemSettings {
+    <#
+    .SYNOPSIS
+    The managed OS settings as they are now
+    .DESCRIPTION
+    Runs `dot system settings show`: The managed OS settings as they are now. Effect: read; arguments pass through.
+    #>
+    [CmdletBinding()]
+    param([Parameter(ValueFromRemainingArguments = $true)] [string[]] $Arguments = @())
+    dot system settings show @Arguments
 }
 
 function Get-DotSystemStatus {
@@ -757,6 +1021,18 @@ function Get-DotTheme {
     if ($Name) { dot theme show $Name @Arguments } else { dot theme list @Arguments }
 }
 
+function Get-DotThemeFont {
+    <#
+    .SYNOPSIS
+    Installed terminal fonts, and the one configured
+    .DESCRIPTION
+    Runs `dot theme font list`: Installed terminal fonts, and the one configured. Effect: read; arguments pass through.
+    #>
+    [CmdletBinding()]
+    param([Parameter(ValueFromRemainingArguments = $true)] [string[]] $Arguments = @())
+    dot theme font list @Arguments
+}
+
 function Get-DotTool {
     <#
     .SYNOPSIS
@@ -767,6 +1043,30 @@ function Get-DotTool {
     [CmdletBinding()]
     param([Parameter(ValueFromRemainingArguments = $true)] [string[]] $Arguments = @())
     dot tool list @Arguments
+}
+
+function Get-DotUi {
+    <#
+    .SYNOPSIS
+    The primitives on offer
+    .DESCRIPTION
+    Runs `dot ui show`: The primitives on offer. Effect: read; arguments pass through.
+    #>
+    [CmdletBinding()]
+    param([Parameter(ValueFromRemainingArguments = $true)] [string[]] $Arguments = @())
+    dot ui show @Arguments
+}
+
+function Get-DotUiTable {
+    <#
+    .SYNOPSIS
+    Draw tab-separated lines as a table
+    .DESCRIPTION
+    Runs `dot ui table show`: Draw tab-separated lines as a table. Effect: read; arguments pass through.
+    #>
+    [CmdletBinding()]
+    param([Parameter(ValueFromRemainingArguments = $true)] [string[]] $Arguments = @())
+    dot ui table show @Arguments
 }
 
 function Import-DotConfig {
@@ -803,6 +1103,18 @@ function Initialize-DotSecret {
     [CmdletBinding()]
     param([Parameter(ValueFromRemainingArguments = $true)] [string[]] $Arguments = @())
     dot secret init @Arguments
+}
+
+function Install-DotAgentSkill {
+    <#
+    .SYNOPSIS
+    Install one skill folder for every agent
+    .DESCRIPTION
+    Runs `dot agent skill install`: Install one skill folder for every agent. Effect: write; arguments pass through.
+    #>
+    [CmdletBinding()]
+    param([Parameter(ValueFromRemainingArguments = $true)] [string[]] $Arguments = @())
+    dot agent skill install @Arguments
 }
 
 function Install-DotAi {
@@ -937,6 +1249,18 @@ function Invoke-DotSystemSchedule {
     dot system schedule run @Arguments
 }
 
+function Invoke-DotUi {
+    <#
+    .SYNOPSIS
+    Run a command behind one line; show its output if it fails
+    .DESCRIPTION
+    Runs `dot ui run`: Run a command behind one line; show its output if it fails. Effect: write; arguments pass through.
+    #>
+    [CmdletBinding()]
+    param([Parameter(ValueFromRemainingArguments = $true)] [string[]] $Arguments = @())
+    dot ui run @Arguments
+}
+
 function Measure-DotDoctorPerf {
     <#
     .SYNOPSIS
@@ -947,6 +1271,18 @@ function Measure-DotDoctorPerf {
     [CmdletBinding()]
     param([Parameter(ValueFromRemainingArguments = $true)] [string[]] $Arguments = @())
     dot doctor perf measure @Arguments
+}
+
+function New-DotCli {
+    <#
+    .SYNOPSIS
+    Create a plugin that runs, in a checkout
+    .DESCRIPTION
+    Runs `dot cli new`: Create a plugin that runs, in a checkout. Effect: write; arguments pass through.
+    #>
+    [CmdletBinding()]
+    param([Parameter(ValueFromRemainingArguments = $true)] [string[]] $Arguments = @())
+    dot cli new @Arguments
 }
 
 function New-DotDoctorSnapshot {
@@ -1045,6 +1381,18 @@ function Push-DotFleet {
     dot fleet push @Arguments
 }
 
+function Remove-DotCli {
+    <#
+    .SYNOPSIS
+    Remove a plugin dot installed
+    .DESCRIPTION
+    Runs `dot cli remove`: Remove a plugin dot installed. Effect: write; arguments pass through.
+    #>
+    [CmdletBinding()]
+    param([Parameter(ValueFromRemainingArguments = $true)] [string[]] $Arguments = @())
+    dot cli remove @Arguments
+}
+
 function Remove-DotCliHook {
     <#
     .SYNOPSIS
@@ -1117,6 +1465,30 @@ function Restore-DotDoctor {
     dot doctor restore @Arguments
 }
 
+function Restore-DotSession {
+    <#
+    .SYNOPSIS
+    Start again the sessions that ended by themselves
+    .DESCRIPTION
+    Runs `dot session restore`: Start again the sessions that ended by themselves. Effect: write; arguments pass through.
+    #>
+    [CmdletBinding()]
+    param([Parameter(ValueFromRemainingArguments = $true)] [string[]] $Arguments = @())
+    dot session restore @Arguments
+}
+
+function Resume-DotAgent {
+    <#
+    .SYNOPSIS
+    Resume the agents that suspend paused
+    .DESCRIPTION
+    Runs `dot agent resume`: Resume the agents that suspend paused. Effect: write; arguments pass through.
+    #>
+    [CmdletBinding()]
+    param([Parameter(ValueFromRemainingArguments = $true)] [string[]] $Arguments = @())
+    dot agent resume @Arguments
+}
+
 function Save-DotAgentCheckpoint {
     <#
     .SYNOPSIS
@@ -1151,6 +1523,18 @@ function Select-DotSession {
     [CmdletBinding()]
     param([Parameter(ValueFromRemainingArguments = $true)] [string[]] $Arguments = @())
     dot session select @Arguments
+}
+
+function Select-DotUi {
+    <#
+    .SYNOPSIS
+    Pick one of the lines on standard input
+    .DESCRIPTION
+    Runs `dot ui select`: Pick one of the lines on standard input. Effect: read; arguments pass through.
+    #>
+    [CmdletBinding()]
+    param([Parameter(ValueFromRemainingArguments = $true)] [string[]] $Arguments = @())
+    dot ui select @Arguments
 }
 
 function Send-DotAi {
@@ -1441,6 +1825,18 @@ function Stop-DotSession {
     dot session stop @Arguments
 }
 
+function Suspend-DotAgent {
+    <#
+    .SYNOPSIS
+    Pause running agents and what they started
+    .DESCRIPTION
+    Runs `dot agent suspend`: Pause running agents and what they started. Effect: write; arguments pass through.
+    #>
+    [CmdletBinding()]
+    param([Parameter(ValueFromRemainingArguments = $true)] [string[]] $Arguments = @())
+    dot agent suspend @Arguments
+}
+
 function Sync-DotConfig {
     <#
     .SYNOPSIS
@@ -1487,6 +1883,18 @@ function Test-DotAgentContext {
     [CmdletBinding()]
     param([Parameter(ValueFromRemainingArguments = $true)] [string[]] $Arguments = @())
     dot agent context check @Arguments
+}
+
+function Test-DotAgentSkill {
+    <#
+    .SYNOPSIS
+    Check each skill's form, and that its copies agree
+    .DESCRIPTION
+    Runs `dot agent skill check`: Check each skill's form, and that its copies agree. Effect: read; arguments pass through.
+    #>
+    [CmdletBinding()]
+    param([Parameter(ValueFromRemainingArguments = $true)] [string[]] $Arguments = @())
+    dot agent skill check @Arguments
 }
 
 function Test-DotAi {
@@ -1588,9 +1996,9 @@ function Test-DotShellAlias {
 function Undo-DotDoctor {
     <#
     .SYNOPSIS
-    Return to a previous generation
+    Put back the files the last apply changed
     .DESCRIPTION
-    Runs `dot doctor rollback`: Return to a previous generation. Effect: write; arguments pass through.
+    Runs `dot doctor rollback`: Put back the files the last apply changed. Effect: write; arguments pass through.
     #>
     [CmdletBinding()]
     param([Parameter(ValueFromRemainingArguments = $true)] [string[]] $Arguments = @())
@@ -1619,6 +2027,18 @@ function Update-DotAi {
     [CmdletBinding()]
     param([Parameter(ValueFromRemainingArguments = $true)] [string[]] $Arguments = @())
     dot ai update @Arguments
+}
+
+function Update-DotCli {
+    <#
+    .SYNOPSIS
+    Update one installed plugin, or all of them
+    .DESCRIPTION
+    Runs `dot cli update`: Update one installed plugin, or all of them. Effect: write; arguments pass through.
+    #>
+    [CmdletBinding()]
+    param([Parameter(ValueFromRemainingArguments = $true)] [string[]] $Arguments = @())
+    dot cli update @Arguments
 }
 
 function Update-DotConfig {
@@ -1688,22 +2108,30 @@ Export-ModuleMember -Function @(
     'Clear-DotSystem'
     'Compare-DotConfig'
     'Confirm-DotAttest'
+    'Confirm-DotCli'
+    'Confirm-DotFleetPosture'
     'Connect-DotAi'
     'Edit-DotAiPattern'
     'Edit-DotConfig'
     'Edit-DotSecret'
+    'Export-DotAgent'
+    'Export-DotAiGateway'
     'Export-DotAiPattern'
     'Export-DotAttest'
     'Export-DotConfig'
+    'Export-DotFleetPosture'
     'Export-DotSecret'
     'Export-DotShellAlias'
     'Export-DotTool'
+    'Get-DotAgentBudget'
     'Get-DotAgentCard'
     'Get-DotAgentCheckpoint'
     'Get-DotAgentContext'
     'Get-DotAgentDelegate'
     'Get-DotAgentLog'
     'Get-DotAgentMode'
+    'Get-DotAgentPolicy'
+    'Get-DotAgentSkill'
     'Get-DotAgentStatus'
     'Get-DotAi'
     'Get-DotAiCost'
@@ -1723,32 +2151,50 @@ Export-ModuleMember -Function @(
     'Get-DotDoctorDrift'
     'Get-DotDoctorMetric'
     'Get-DotDoctorPerf'
+    'Get-DotDoctorReport'
     'Get-DotDoctorScore'
+    'Get-DotDoctorSnapshot'
     'Get-DotDoctorStatus'
     'Get-DotFleetDrift'
     'Get-DotFleetLog'
     'Get-DotFleetNamespace'
     'Get-DotFleetPolicy'
+    'Get-DotFleetPosture'
     'Get-DotFleetStatus'
     'Get-DotMcp'
     'Get-DotSecret'
     'Get-DotSecretCert'
+    'Get-DotSecretKey'
     'Get-DotSecretProvider'
+    'Get-DotSecretStatus'
     'Get-DotSecurityDisk'
+    'Get-DotSecurityDns'
+    'Get-DotSecurityFirewall'
+    'Get-DotSecurityLock'
     'Get-DotSecurityPolicy'
     'Get-DotSecurityScore'
+    'Get-DotSecurityStatus'
+    'Get-DotSecurityTelemetry'
+    'Get-DotSecurityUsb'
     'Get-DotSession'
     'Get-DotShellAlias'
     'Get-DotShellAliasStatus'
     'Get-DotShellHistory'
+    'Get-DotShellStatus'
+    'Get-DotSystem'
     'Get-DotSystemIcloudStatus'
     'Get-DotSystemSchedule'
+    'Get-DotSystemSettings'
     'Get-DotSystemStatus'
     'Get-DotTheme'
+    'Get-DotThemeFont'
     'Get-DotTool'
+    'Get-DotUi'
+    'Get-DotUiTable'
     'Import-DotConfig'
     'Initialize-DotConfig'
     'Initialize-DotSecret'
+    'Install-DotAgentSkill'
     'Install-DotAi'
     'Install-DotCli'
     'Install-DotCliHook'
@@ -1760,7 +2206,9 @@ Export-ModuleMember -Function @(
     'Invoke-DotAi'
     'Invoke-DotCliHook'
     'Invoke-DotSystemSchedule'
+    'Invoke-DotUi'
     'Measure-DotDoctorPerf'
+    'New-DotCli'
     'New-DotDoctorSnapshot'
     'New-DotSecret'
     'New-DotSecretCert'
@@ -1769,15 +2217,19 @@ Export-ModuleMember -Function @(
     'New-DotTool'
     'Open-DotSession'
     'Push-DotFleet'
+    'Remove-DotCli'
     'Remove-DotCliHook'
     'Remove-DotSecretCert'
     'Remove-DotTool'
     'Repair-DotDoctor'
     'Request-DotAi'
     'Restore-DotDoctor'
+    'Restore-DotSession'
+    'Resume-DotAgent'
     'Save-DotAgentCheckpoint'
     'Save-DotConfig'
     'Select-DotSession'
+    'Select-DotUi'
     'Send-DotAi'
     'Set-DotAgentContext'
     'Set-DotAgentMode'
@@ -1802,10 +2254,12 @@ Export-ModuleMember -Function @(
     'Start-DotAiGateway'
     'Start-DotMcp'
     'Stop-DotSession'
+    'Suspend-DotAgent'
     'Sync-DotConfig'
     'Test-DotAgent'
     'Test-DotAgentCard'
     'Test-DotAgentContext'
+    'Test-DotAgentSkill'
     'Test-DotAi'
     'Test-DotAiPolicy'
     'Test-DotCliHook'
@@ -1817,6 +2271,7 @@ Export-ModuleMember -Function @(
     'Undo-DotDoctor'
     'Uninstall-DotConfig'
     'Update-DotAi'
+    'Update-DotCli'
     'Update-DotConfig'
     'Update-DotShell'
     'Update-DotSystem'

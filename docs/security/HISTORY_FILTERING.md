@@ -118,7 +118,7 @@ around:
   `docs/security/ENCRYPTION.md`.
 - Pre-commit `gitleaks` / `detect-secrets` scans — see
   `config/pre-commit-config.yaml`.
-- Server-side audit logging — see `docs/security/COMPLIANCE.md`.
+- Server-side audit logging, which this project does not provide.
 
 It's the last line of defence against accidental command-line capture,
 not the first.

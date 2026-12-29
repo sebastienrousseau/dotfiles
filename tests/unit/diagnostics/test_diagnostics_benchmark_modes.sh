@@ -39,7 +39,7 @@ cat >"$MB/zsh" <<'SHIM'
 #!/usr/bin/env bash
 case "$*" in
   *zprof*) printf 'num  calls  time  self  name\n 1)  1  0.10  0.10  compinit\n' ;;
-  *) : ;;
+  *) exit "${BENCH_ZSH_RC:-0}" ;;
 esac
 exit 0
 SHIM
@@ -155,6 +155,16 @@ assert_contains "hyperfine not installed" "$OUT" "falls back to basic timing"
 assert_contains "Average startup time: 7ms" "$OUT" "average from deterministic clock"
 assert_contains "dot doctor perf measure --compare" "$OUT" "prints history tip"
 
+test_start "benchmark_refuses_a_zsh_that_fails"
+export BENCH_ZSH_RC=3
+for p in "$PATH_NO_HF" "$PATH_HF"; do
+  run_bench "$p"
+  assert_equals 1 "$RC" "a zsh that fails is not timed"
+  assert_contains "zsh -i exits with 3" "$OUT" "and the status is named"
+  assert_not_contains "Excellent" "$OUT" "nor rated"
+done
+unset BENCH_ZSH_RC
+
 # ── hyperfine timing + every performance rating ─────────────────────
 test_start "benchmark_hyperfine_excellent"
 run_bench "$PATH_HF"
@@ -184,6 +194,14 @@ assert_contains "Acceptable (<500ms)" "$OUT" "rating acceptable"
 test_start "benchmark_hyperfine_slow"
 BENCH_MEAN_S=0.7 run_bench "$PATH_HF"
 assert_contains "Slow (>500ms)" "$OUT" "rating slow"
+
+test_start "benchmark_hyperfine_limits"
+BENCH_MEAN_S=0.1 run_bench "$PATH_HF"
+assert_contains "Good (<200ms)" "$OUT" "100 ms is not below 100 ms"
+BENCH_MEAN_S=0.2 run_bench "$PATH_HF"
+assert_contains "Acceptable (<500ms)" "$OUT" "200 ms is not below 200 ms"
+BENCH_MEAN_S=0.5 run_bench "$PATH_HF"
+assert_contains "Slow (>500ms)" "$OUT" "500 ms is not below 500 ms"
 
 # ── --detailed ──────────────────────────────────────────────────────
 test_start "benchmark_detailed"

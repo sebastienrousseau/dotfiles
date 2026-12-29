@@ -134,6 +134,38 @@ stub codex "unknown build"
 inv show --json
 assert_equals "null|0" "$(jq -c '(.agents[] | select(.name == "codex") | .version)' <<<"$OUT")|$(jq '.drift | length' <<<"$OUT")" "no version, no drift"
 
+# A tool mise installed is not started: its directory says the version. The
+# stubs fail the test if they run.
+test_start "mise_s_own_tools_are_not_started"
+stub codex "started"
+M="$H/.local/share/mise"
+for d in codex/0.0.7/bin npm-qwen/3.2.1~aube~1f/node_modules/.bin crush/latest/bin; do mkdir -p "$M/installs/$d"; done
+printf '#!/bin/sh\necho "started 6.6.6"\n' | tee "$M/installs/codex/0.0.7/bin/codex" "$M/installs/npm-qwen/3.2.1~aube~1f/node_modules/.bin/qwen" \
+  "$M/installs/crush/latest/bin/crush" >/dev/null
+chmod +x "$M"/installs/*/*/bin/* "$M/installs/npm-qwen/3.2.1~aube~1f/node_modules/.bin/qwen"
+version_of() { jq -r --arg n "$1" '.agents[] | select(.name == $n) | .version' <<<"$OUT"; }
+mkdir -p "$M/shims"
+ln -s "$WORK/bin/crush" "$M/shims/qwen"
+cat >"$WORK/bin/mise" <<EOF
+#!/bin/sh
+[ "\$1 \$2" = "which qwen" ] && echo "$M/installs/npm-qwen/3.2.1~aube~1f/node_modules/.bin/qwen"
+EOF
+chmod +x "${WORK:?}/bin/mise"
+RC=0
+OUT="$(env -i HOME="$H" PATH="$M/shims:$M/installs/codex/0.0.7/bin:$M/installs/crush/latest/bin:$WORK/bin:$JQ_DIR:/usr/bin:/bin" \
+  bash "$REPO_ROOT/bin/dot" ai inventory show --json 2>&1 </dev/null)" || RC=$?
+assert_equals "0.0.7" "$(version_of codex)" "from the directory on PATH"
+assert_equals "3.2.1" "$(version_of qwen)" "through a shim, without the package's suffix"
+assert_equals "6.6.6" "$(version_of crush)" "a directory without a version: the tool is asked"
+assert_equals "2.1.0" "$(version_of claude)" "and so is one mise did not install"
+rm -rf "${M:?}" "${WORK:?}/bin/mise"
+
+test_start "only_pinned_agents_for_the_doctor"
+E=(INV_PINNED_ONLY=1)
+inv show --json
+assert_equals "codex crush" "$(jq -r '[.agents[].name] | sort | join(" ")' <<<"$OUT")" "claude has no pin to be off"
+E=()
+
 test_start "no_jq"
 mkdir -p "$WORK/nojq"
 for t in bash dirname basename cat awk sed tr mktemp rm uname date hostname head tail grep env ls mkdir; do

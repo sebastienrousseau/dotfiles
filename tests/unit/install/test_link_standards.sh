@@ -64,6 +64,11 @@ ln -s "$WORK/elsewhere" "$HOME_SANDBOX/.gemini/GEMINI.md"
 run
 assert_equals "$CODE/GEMINI.md" "$(link_of "$HOME_SANDBOX/.gemini/GEMINI.md")" "a link elsewhere is repointed"
 
+test_start "a_second_run_says_nothing"
+run
+assert_equals "0|" "$RC|$OUT" "a link that is already right is left alone"
+assert_equals "$CODE/GEMINI.md" "$(link_of "$HOME_SANDBOX/.gemini/GEMINI.md")" "and still there"
+
 test_start "edited_agy_global_rule_is_kept"
 fresh
 printf 'custom rule\n' >"$HOME_SANDBOX/.gemini/config/GEMINI.md"

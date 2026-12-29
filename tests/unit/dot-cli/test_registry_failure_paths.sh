@@ -265,7 +265,7 @@ export DOTFILES_REGISTRY_URL="file://$MISSING_ARCHIVE_INDEX"
 clear_cache
 rc="$(run install good-module)"
 assert_equals "1" "$rc" "a missing archive fails the install"
-assert_file_contains "$ERR" "could not download" "the error names the download"
+assert_contains "could not download" "$(tail -n 1 "$ERR")" "the error names the download, and nothing goes on after it"
 assert_output_not_contains "archive is empty" "cat '$OUT'"
 
 test_start "install_refuses_a_checksum_mismatch"

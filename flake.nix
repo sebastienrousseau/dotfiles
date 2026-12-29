@@ -69,6 +69,20 @@
           pay-respects
           carapace
         ];
+        # The tools dot itself runs; the other packages declare the same ones.
+        runtimeTools = with pkgs; [
+          bash
+          chezmoi
+          coreutils
+          curl
+          findutils
+          gawk
+          git
+          gnugrep
+          gnused
+          jq
+          python3
+        ];
         linuxOnlyBuildInputs = with pkgs; [
           wl-clipboard
           xclip
@@ -82,7 +96,7 @@
           pname = "dot";
           version = (builtins.fromTOML (builtins.readFile ./defaults/.chezmoidata.toml)).dotfiles_version;
           src = self;
-          nativeBuildInputs = with pkgs; [ bash gnumake python3 ];
+          nativeBuildInputs = with pkgs; [ bash gnumake makeWrapper python3 ];
           dontConfigure = true;
           dontBuild = true;
           # The build sandbox has no /usr/bin/env, and `make install` runs
@@ -94,9 +108,57 @@
           installPhase = ''
             runHook preInstall
             make install PREFIX="$out"
+            # What dot calls, after the user's own tools: a Nix system may
+            # have none of them on PATH.
+            rm "''${out:?}/bin/dot"
+            makeWrapper "$out/lib/dotfiles/bin/dot" "$out/bin/dot" \
+              --suffix PATH : "${pkgs.lib.makeBinPath runtimeTools}"
             runHook postInstall
           '';
+          meta = {
+            description = "Declarative dotfiles CLI for macOS, Linux and WSL";
+            homepage = "https://github.com/sebastienrousseau/dotfiles";
+            changelog = "https://github.com/sebastienrousseau/dotfiles/blob/main/CHANGELOG.md";
+            license = with pkgs.lib.licenses; [ asl20 mit ];
+            mainProgram = "dot";
+            platforms = pkgs.lib.platforms.unix;
+          };
         };
+
+        # `nix flake check` uses the package as somebody with nothing else
+        # installed: the version, dot doctor, the man page and a completion.
+        checks.dot = pkgs.runCommand "dot-check" { nativeBuildInputs = [ pkgs.jq ]; } ''
+          dot=${self.packages.${system}.dot}
+          export PATH="$dot/bin:$PATH"
+          bash ${self}/tools/ci/check-installed-dot.sh nix ${self.packages.${system}.dot.version} "$dot/bin/dot"
+          test -s "$dot/share/man/man1/dot.1.gz"
+          test -s "$dot/share/zsh/site-functions/_dot"
+          touch "$out"
+        '';
+
+        # The home-manager module without home-manager, which would be one
+        # more input: evaluated beside a stand-in for the one option it sets.
+        checks.home-module =
+          let
+            packages = settings: (pkgs.lib.evalModules {
+              specialArgs = { inherit pkgs; };
+              modules = [
+                self.homeManagerModules.default
+                {
+                  options.home.packages = pkgs.lib.mkOption {
+                    type = pkgs.lib.types.listOf pkgs.lib.types.package;
+                    default = [ ];
+                  };
+                }
+                settings
+              ];
+            }).config.home.packages;
+          in
+          assert packages { } == [ ];
+          assert packages { programs.dot.enable = true; } == [ self.packages.${system}.dot ];
+          pkgs.runCommand "dot-home-module-check" { } ''
+            touch "$out"
+          '';
 
         devShells.default = pkgs.mkShell {
           buildInputs =
@@ -119,5 +181,23 @@
           '';
         };
       }
-    );
+    )
+    // {
+      # `programs.dot.enable = true;` in a home-manager configuration installs
+      # the CLI. The files in the home stay chezmoi's.
+      homeManagerModules.default = { config, lib, pkgs, ... }: {
+        options.programs.dot = {
+          enable = lib.mkEnableOption "the dot command line";
+          package = lib.mkOption {
+            type = lib.types.package;
+            default = self.packages.${pkgs.stdenv.hostPlatform.system}.dot;
+            defaultText = lib.literalExpression "dotfiles.packages.\${system}.dot";
+            description = "The dot package to install.";
+          };
+        };
+        config = lib.mkIf config.programs.dot.enable {
+          home.packages = [ config.programs.dot.package ];
+        };
+      };
+    };
 }

@@ -37,6 +37,7 @@ if [[ "$1" == "clone" ]]; then
   printf "profile = \"default\"\n" >"$dest/defaults/.chezmoidata.toml"
 fi
 [[ "$1" == "describe" ]] && exit 1
+[[ "$1" == "cat-file" ]] && printf "object x\\ntag %s\\n\\nmessage\\n" "$3"
 [[ "$1" == "rev-parse" ]] && echo v0.2.500
 exit 0'
   stub "$C/bin" chezmoi '
@@ -73,6 +74,7 @@ assert_equals "0" "$RC" "install.sh succeeds"
 assert_equals "framework" "$(cat "$C/home/.zshrc")" "apply wrote the framework's ~/.zshrc"
 assert_equals "mine" "$(backup_of .zshrc)" "and the user's own is in the backup"
 assert_equals "my identity" "$(backup_of .gitconfig)" "so is ~/.gitconfig"
+assert_equals "drwx------" "$(ls -ld "$C"/home/.dotfiles.bak.* | cut -c1-10)" "in a directory nobody else can read"
 assert_contains "Backed up 2 files" "$(cat "$C/out")" "and the user is told how many"
 assert_contains "chezmoi apply --force --no-tty" "$(cat "$C/log")" "a non-interactive install applies without prompting"
 

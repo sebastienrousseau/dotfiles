@@ -3,9 +3,8 @@
 # Copyright (c) 2015-2026 Sebastien Rousseau
 # Test: plugins/tool/libexec/env-emit.sh (the `dot tool export` handler).
 #
-# Verifies the v1 manifest emitter is syntactically valid, that the
-# dispatch arm in tools.sh wires it up, and that the env-emit module
-# defines the expected dot_env_emit() function.
+# Runs the v1 manifest emitter through `dot tool export` and through its
+# own options.
 
 set -euo pipefail
 
@@ -33,18 +32,6 @@ _fail() {
   exit 1
 }
 _pass "env_emit_exists"
-
-if bash -n "$ENV_EMIT" 2>/dev/null; then
-  _pass "env_emit_syntax_valid"
-else
-  _fail "env_emit_syntax_valid" "bash -n failed"
-fi
-
-if grep -q '^dot_env_emit()' "$ENV_EMIT"; then
-  _pass "exports_dot_env_emit_function"
-else
-  _fail "exports_dot_env_emit_function" "function not found"
-fi
 
 if [[ -f "$REPO_ROOT/docs/schema/dot-env-v1.json" ]]; then
   _pass "v1_schema_present"

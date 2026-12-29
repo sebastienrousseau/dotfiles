@@ -8,6 +8,7 @@ set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="${REPO_ROOT:-$(cd "$SCRIPT_DIR/../../.." && pwd)}"
 source "$SCRIPT_DIR/../../framework/assertions.sh"
+source "$SCRIPT_DIR/../../framework/config_query.sh"
 
 PREFLIGHT="$REPO_ROOT/scripts/release-preflight"
 FIXTURES=()
@@ -78,11 +79,12 @@ assert_contains "not eligible to reuse this tag" "$output" "development does not
 # The pre-commit hook runs on README/CHANGELOG/manpage edits between
 # releases; its configured entry must accept a published ancestor tag.
 test_start "release_preflight_precommit_hook_accepts_published_ancestor"
-hook_entry="$(awk '/id: version-consistency/{f=1} f && /entry:/{sub(/.*entry:[[:space:]]*/, ""); print; exit}' \
-  "$REPO_ROOT/config/pre-commit-config.yaml")"
+hook_entry="$(config_query "$REPO_ROOT/config/pre-commit-config.yaml" \
+  'next(h["entry"] for r in d["repos"] for h in r["hooks"] if h["id"] == "version-consistency")')"
 read -r -a hook_argv <<<"$hook_entry"
 rc=0
-output="$(REPO_ROOT="$root" bash "$REPO_ROOT/${hook_argv[0]}" "${hook_argv[@]:1}" 2>&1)" || rc=$?
+hook_script="$REPO_ROOT/${hook_argv[0]}"
+output="$(REPO_ROOT="$root" bash "$hook_script" "${hook_argv[@]:1}" 2>&1)" || rc=$?
 assert_equals 0 "$rc" "hook entry '$hook_entry' passes after a published release"
 
 test_start "release_preflight_development_cannot_weaken_creation"

@@ -102,7 +102,7 @@ the endpoints that particular job actually touches.
 
 | Endpoint | Used by | Why |
 |---|---|---|
-| `api.osv.dev:443` | grype / scorecard | OSV vuln database |
+| `api.osv.dev:443` | `check-osv-lockfiles.py` (`ci-enforced.yml`, `security-enhanced.yml`), grype, scorecard | OSV vuln database |
 | `vulners.com:443` | grype | vulnerability metadata |
 | `grype.anchore.io:443` | grype (setup-anchore) | vulnerability database |
 | `api.deps.dev:443` | future deps.dev integration (#877) | package metadata |
@@ -121,10 +121,12 @@ Polls multiple `github.com/<repo>/releases/latest` endpoints to find
 new tool versions. Allowlist needs to include `api.github.com:443`
 and the raw-content domain for sed-replacing version strings.
 
-### `devcontainer-prebuild.yml` — registry push
+### `devcontainer-prebuild.yml` — container registries
 
-Pushes to `ghcr.io:443` with the `packages: write` token. The egress
-allowlist for that job is the standard set plus `ghcr.io` writes.
+It has a read-only token and writes nowhere. It reads
+`registry.npmjs.org` (the devcontainer CLI), `mcr.microsoft.com` and
+`ghcr.io` (image and features), and whatever the container's own setup
+installs (apt, GitHub releases, Nix, mise tools).
 
 ### `nightly.yml` — `Beta/Nightly Tools Test` job
 

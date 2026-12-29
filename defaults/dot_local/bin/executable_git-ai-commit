@@ -33,74 +33,72 @@ NC='\033[0m'
 EDIT_MODE=false
 PROVIDER=""
 
-# Parse arguments
-while [[ $# -gt 0 ]]; do
-  case $1 in
-    --provider | -p)
-      PROVIDER="$2"
-      shift 2
-      ;;
-    --edit | -e)
-      EDIT_MODE=true
-      shift
-      ;;
-    --help | -h)
-      echo "Usage: git ai-commit [--provider <provider>] [--edit]"
-      echo ""
-      echo "Options:"
-      echo "  --provider, -p  AI provider: claude, agy, sgpt, ollama, aider"
-      echo "  --edit, -e      Open editor to modify generated message"
-      echo ""
-      echo "Environment:"
-      echo "  GIT_AI_PROVIDER  Default AI provider"
-      exit 0
-      ;;
-    *)
-      printf '%b\n' "${RED}Unknown option: $1${NC}"
-      exit 1
-      ;;
-  esac
-done
+usage() {
+  echo "Usage: git ai-commit [--provider <provider>] [--edit]"
+  echo ""
+  echo "Options:"
+  echo "  --provider, -p  AI provider: claude, agy, sgpt, ollama, aider"
+  echo "  --edit, -e      Open editor to modify generated message"
+  echo ""
+  echo "Environment:"
+  echo "  GIT_AI_PROVIDER  Default AI provider"
+}
+
+parse_args() {
+  while [[ $# -gt 0 ]]; do
+    case $1 in
+      --provider | -p)
+        PROVIDER="$2"
+        shift
+        ;;
+      --edit | -e) EDIT_MODE=true ;;
+      --help | -h)
+        usage
+        exit 0
+        ;;
+      *)
+        printf '%b\n' "${RED}Unknown option: $1${NC}"
+        exit 1
+        ;;
+    esac
+    shift
+  done
+}
 
 # Auto-detect provider if not specified
 detect_provider() {
+  local provider
   if [[ -n "${GIT_AI_PROVIDER:-}" ]]; then
     echo "$GIT_AI_PROVIDER"
-  elif command -v claude >/dev/null 2>&1; then
-    echo "claude"
-  elif command -v aider >/dev/null 2>&1; then
-    echo "aider"
-  elif command -v agy >/dev/null 2>&1; then
-    echo "agy"
-  elif command -v sgpt >/dev/null 2>&1; then
-    echo "sgpt"
-  elif command -v ollama >/dev/null 2>&1; then
-    echo "ollama"
-  else
-    echo ""
+    return
+  fi
+  for provider in claude aider agy sgpt ollama; do
+    if command -v "$provider" >/dev/null 2>&1; then
+      echo "$provider"
+      return
+    fi
+  done
+}
+
+choose_provider() {
+  PROVIDER="${PROVIDER:-$(detect_provider)}"
+  if [[ -z "$PROVIDER" ]]; then
+    printf '%b\n' "${RED}Error: No AI provider found. Install claude, agy, sgpt, aider, or ollama.${NC}"
+    exit 1
   fi
 }
 
-PROVIDER="${PROVIDER:-$(detect_provider)}"
-
-if [[ -z "$PROVIDER" ]]; then
-  printf '%b\n' "${RED}Error: No AI provider found. Install claude, agy, sgpt, aider, or ollama.${NC}"
-  exit 1
-fi
-
-# Check if there are staged changes
-if ! git diff --cached --quiet; then
+# build_prompt: the request for a message for the staged changes, in PROMPT.
+build_prompt() {
+  local DIFF DIFF_CONTENT
+  if git diff --cached --quiet; then
+    printf '%b\n' "${YELLOW}No staged changes. Stage changes with 'git add' first.${NC}"
+    exit 1
+  fi
   DIFF=$(git diff --cached --stat)
   DIFF_CONTENT=$(git diff --cached)
-else
-  printf '%b\n' "${YELLOW}No staged changes. Stage changes with 'git add' first.${NC}"
-  exit 1
-fi
 
-printf '%b\n' "${BLUE}Generating commit message using ${PROVIDER}...${NC}"
-
-# Prompt for commit message generation
-PROMPT="Generate a concise, conventional commit message for the following git diff.
+  PROMPT="Generate a concise, conventional commit message for the following git diff.
 
 Rules:
 1. Use conventional commits format: type(scope): description
@@ -116,33 +114,49 @@ Diff content:
 $DIFF_CONTENT
 
 Return ONLY the commit message, no explanations or markdown formatting."
+}
 
-# Generate message based on provider
-case "$PROVIDER" in
-  claude)
-    MESSAGE=$(echo "$PROMPT" | claude --print 2>/dev/null || echo "")
-    ;;
-  aider)
-    MESSAGE=$(echo "$PROMPT" | aider --message "$PROMPT" --no-git --yes 2>/dev/null | tail -20 || echo "")
-    ;;
-  agy)
-    MESSAGE=$(echo "$PROMPT" | agy 2>/dev/null || echo "")
-    ;;
-  sgpt)
-    MESSAGE=$(sgpt "$PROMPT" 2>/dev/null || echo "")
-    ;;
-  ollama)
-    MODEL="${OLLAMA_MODEL:-llama3.2}"
-    MESSAGE=$(echo "$PROMPT" | ollama run "$MODEL" 2>/dev/null || echo "")
-    ;;
-  *)
-    printf '%b\n' "${RED}Unknown provider: $PROVIDER${NC}"
-    exit 1
-    ;;
-esac
+# ask_provider <prompt>: print the provider's answer.
+ask_provider() {
+  case "$PROVIDER" in
+    claude) echo "$1" | claude --print ;;
+    aider) echo "$1" | aider --message "$1" --no-git --yes | tail -20 ;;
+    agy) echo "$1" | agy ;;
+    sgpt) sgpt "$1" ;;
+    ollama) echo "$1" | ollama run "${OLLAMA_MODEL:-llama3.2}" ;;
+  esac
+}
 
-# Clean up the message
-MESSAGE=$(echo "$MESSAGE" | sed 's/^```[a-z]*//g' | sed 's/```$//g' | sed '/^$/d' | head -20)
+# generate_message: ask the provider, and clean up its answer into MESSAGE.
+generate_message() {
+  case "$PROVIDER" in
+    claude | aider | agy | sgpt | ollama) ;;
+    *)
+      printf '%b\n' "${RED}Unknown provider: $PROVIDER${NC}"
+      exit 1
+      ;;
+  esac
+  MESSAGE=$(ask_provider "$PROMPT" 2>/dev/null || true)
+  # Drop a code fence and blank lines before the subject; the one after it
+  # is what separates it from the body.
+  MESSAGE=$(echo "$MESSAGE" | sed -e '/^```[a-z]*$/d' -e 's/^```//' -e 's/```$//' | sed '/./,$!d' | head -40)
+}
+
+# edit_message: open MESSAGE in the editor.
+edit_message() {
+  local TMPFILE
+  TMPFILE=$(umask 077 && mktemp)
+  echo "$MESSAGE" >"$TMPFILE"
+  ${EDITOR:-vim} "$TMPFILE"
+  MESSAGE=$(cat "$TMPFILE")
+  rm -f "$TMPFILE"
+}
+
+parse_args "$@"
+choose_provider
+build_prompt
+printf '%b\n' "${BLUE}Generating commit message using ${PROVIDER}...${NC}"
+generate_message
 
 if [[ -z "$MESSAGE" ]]; then
   printf '%b\n' "${RED}Failed to generate commit message.${NC}"
@@ -154,14 +168,7 @@ echo "---"
 echo "$MESSAGE"
 echo "---"
 
-if [[ "$EDIT_MODE" == "true" ]]; then
-  # Create temp file for editing
-  TMPFILE=$(umask 077 && mktemp)
-  echo "$MESSAGE" >"$TMPFILE"
-  ${EDITOR:-vim} "$TMPFILE"
-  MESSAGE=$(cat "$TMPFILE")
-  rm -f "$TMPFILE"
-fi
+[[ "$EDIT_MODE" != "true" ]] || edit_message
 
 # Confirm and commit
 echo ""

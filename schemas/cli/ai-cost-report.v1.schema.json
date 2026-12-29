@@ -35,6 +35,50 @@
     "agent": { "type": "string", "description": "With --session: its agent" },
     "rows": { "type": "array", "items": { "$ref": "#/$defs/row", "required": ["key"] } },
     "total": { "$ref": "#/$defs/row" },
-    "unpriced_models": { "type": "array", "items": { "type": "string" } }
+    "unpriced_models": { "type": "array", "items": { "type": "string" } },
+    "runs": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["agents", "failed"],
+      "description": "With --runs: how the runs in the run log went",
+      "properties": {
+        "agents": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["agent", "runs", "failed", "timed_out", "wrote_nothing", "files_changed", "seconds", "cost_usd"],
+            "properties": {
+              "agent": { "type": "string", "minLength": 1 },
+              "runs": { "$ref": "#/$defs/count" },
+              "failed": { "$ref": "#/$defs/count", "description": "Runs that exited with an error or timed out" },
+              "timed_out": { "$ref": "#/$defs/count" },
+              "wrote_nothing": { "$ref": "#/$defs/count", "description": "Runs that changed no file though they should; 0 when the launcher does not log it" },
+              "files_changed": { "$ref": "#/$defs/count" },
+              "seconds": { "type": "number", "minimum": 0 },
+              "cost_usd": { "type": "number", "minimum": 0, "description": "What the launcher logged" }
+            }
+          }
+        },
+        "failed": {
+          "type": "array",
+          "maxItems": 10,
+          "description": "The latest runs that failed, newest first",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["time", "agent", "project", "exit", "timed_out", "seconds"],
+            "properties": {
+              "time": { "type": "string" },
+              "agent": { "type": "string", "minLength": 1 },
+              "project": { "type": "string" },
+              "exit": { "type": "integer" },
+              "timed_out": { "type": "boolean" },
+              "seconds": { "type": "number", "minimum": 0 }
+            }
+          }
+        }
+      }
+    }
   }
 }

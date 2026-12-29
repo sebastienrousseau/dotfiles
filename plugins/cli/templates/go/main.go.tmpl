@@ -1,0 +1,31 @@
+// SPDX-License-Identifier: Apache-2.0 OR MIT
+// Copyright (c) 2015-2026 Sebastien Rousseau
+
+// Command dot-@NAME@ is what `dot @NAME@` runs.
+package main
+
+import (
+	"fmt"
+	"io"
+	"os"
+	"strings"
+)
+
+func main() { os.Exit(run(os.Args[1:], os.Stdout, os.Stderr)) }
+
+func run(args []string, out, errs io.Writer) int {
+	switch strings.Join(args, " ") {
+	case "", "status":
+		fmt.Fprintln(out, "@NAME@: ready")
+	case "status --json", "status -j":
+		fmt.Fprintln(out, `{"schema":"@NAME@/status.v1","ready":true}`)
+	default:
+		if args[0] == "status" {
+			fmt.Fprintln(errs, "dot: unknown option; usage: dot @NAME@ status [--json]")
+			return 64
+		}
+		fmt.Fprintf(errs, "dot: 'dot @NAME@ %s' is not a command; run 'dot help @NAME@'\n", strings.Join(args, " "))
+		return 127
+	}
+	return 0
+}

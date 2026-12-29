@@ -15,6 +15,9 @@ alias_wrapper = false
 dms = true
 zellij = false
 rust_dev_tools = false
+extra_runtimes = false
+go_dev_tools = false
+infra_tools = false
 static_sites = false
 gui_apps = false
 ai_theme_sync = true
@@ -89,9 +92,21 @@ Requires: macOS and Homebrew, which `--provision` installs.
 
 ### `rust_dev_tools`: Rust Development Tools
 
-When `true`, `install.sh --provision` (and the next `chezmoi apply`) also builds cargo-edit, cargo-watch, cargo-audit, cargo-outdated, cargo-expand, cargo-nextest and cargo-deny with `cargo install --locked` at the versions pinned in `[rust_tools]`. They compile from source, about 16 minutes on a CI runner, so a fresh install leaves them out. stylua (the Lua lint) and cargo-update (`dot update --globals`) are installed either way. Turning the flag on changes the provisioning script, so the next apply runs it; turning it off removes nothing.
+When `true`, `install.sh --provision` (and the next `chezmoi apply`) also builds cargo-edit, cargo-watch, cargo-audit, cargo-outdated, cargo-expand, cargo-nextest and cargo-deny with `cargo install --locked` at the versions pinned in `[rust_tools]`. They compile from source, about 16 minutes on a CI runner, so a fresh install leaves them out. No other Rust tool is compiled. Turning the flag on changes the provisioning script, so the next apply runs it; turning it off removes nothing.
 
 Requires: rustup, which `--provision` installs.
+
+### `extra_runtimes`: Runtimes the Dotfiles Do Not Use
+
+When `true`, chezmoi deploys `~/.config/mise/conf.d/20-runtimes.toml`, which has Java, Ruby, Zig, Deno, Bun, PowerShell, Python 3.15 and pandoc; the next `mise install` installs them. They took about a fifth of a fresh setup, so it leaves them out. A host that already has them (Java in mise) keeps the file whatever the flag says.
+
+### `go_dev_tools`: Go Development Tools
+
+When `true`, `install.sh --provision` (and the next `chezmoi apply`) builds gopls, dlv, gofumpt, goimports, gomodifytags, impl, gotests and goplay at the versions pinned in `[go_tools]`, and chezmoi deploys `~/.config/mise/conf.d/21-go-tools.toml`, which has govulncheck. They compile from source, up to four minutes on a small machine, so a fresh install leaves them out. A host that already has them keeps them.
+
+### `infra_tools`: Containers and Infrastructure
+
+When `true`, `install.sh --provision` also installs podman, terraform, terraform-docs, tflint, trivy, packer, vagrant, ansible and sccache on Linux, those the distribution has, and ansible-lint, checkov and molecule on Linux and macOS. On Ubuntu they were 85 of the 119 MB of packages. Turning the flag off removes nothing.
 
 ### `static_sites`: Static-Site Toolchain
 
@@ -152,6 +167,9 @@ linux_desktop = false
 mako = false
 niri = false
 rust_dev_tools = false
+extra_runtimes = false
+go_dev_tools = false
+infra_tools = false
 static_sites = false
 surface = false
 t2 = false

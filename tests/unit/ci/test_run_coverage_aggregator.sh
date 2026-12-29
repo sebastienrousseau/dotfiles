@@ -180,8 +180,19 @@ for i in 1 2; do
   echo "loop=$i"
 done | cat >/dev/null
 rm -f "$src"
+# Inside a function, bash reports the command of `< <( )` at the function's
+# first line.
+in_function() {
+  while IFS= read -r line; do
+    echo "read=$line" >/dev/null
+  done < <(printf 'a\nb\n' | sort)
+  while IFS= read -r line; do
+    echo "piped=$line"
+  done < <(printf 'a\n') | cat >/dev/null
+}
+in_function
 FIXTURE
-EXPECT_terminators="2 3 4 5 7 8 11 13 14 15 16"
+EXPECT_terminators="2 3 4 5 7 8 11 13 14 15 16 20 21 23 24 25 27"
 
 # Ordinary code plus here-documents, to prove the classifier still counts
 # real statements and still drops here-doc bodies.
@@ -222,7 +233,37 @@ echo "captured-done"
 FIXTURE
 EXPECT_captured="3 4 6 7"
 
-FIXTURES="funcs cases subst contin terminators plain captured"
+# Lines that run without a record: an arm with no command, a pattern over
+# two lines, the header of a subshell function, `done 3< <(…)`, and a `[[`
+# over two lines, whose record is on the last.
+cat >"$SANDBOX/src/silent.sh" <<'FIXTURE'
+#!/usr/bin/env bash
+sub() (
+  echo "sub"
+)
+sub
+for word in a b c d; do
+  case "$word" in
+    a) ;;
+    b | \
+      c) ;;
+    x | \
+      d)
+      echo "pattern"
+      ;;
+  esac
+done
+if [[ $word == d &&
+  $word != a ]]; then
+  echo "test"
+fi
+while IFS= read -r word <&3; do
+  echo "$word"
+done 3< <(echo one)
+FIXTURE
+EXPECT_silent="3 5 6 7 13 17 19 21 22"
+
+FIXTURES="funcs cases subst contin terminators plain captured silent"
 
 # Driver: runs every fixture so that all of their statements execute.
 {
@@ -549,9 +590,5 @@ assert_file_contains "$SANDBOX/runner-silent.log" "timeout 300s/test" \
 test_start "killed_tests_are_summarised"
 assert_file_contains "$SANDBOX/runner-timeout.log" "killed-by-timeout: 1 test(s): unit/test_hangs.sh" \
   "the runner prints a summary line naming the killed file"
-
-# Note: do NOT add cov_exercise_script here. This test asserts properties of
-# the coverage runner itself; running the runner during a coverage run would
-# spawn nested traces and pollute the parent's aggregation.
 
 echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"

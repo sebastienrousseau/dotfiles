@@ -14,6 +14,8 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 source "${DOT_SDK:-$SCRIPT_DIR/../../../lib/dot}/sdk.sh"
 # shellcheck source=../../../lib/dot/ai-roster.sh
 source "${DOT_SDK:-$SCRIPT_DIR/../../../lib/dot}/ai-roster.sh"
+# shellcheck source=../../../lib/dot/agent-sandbox.sh
+source "${DOT_SDK:-$SCRIPT_DIR/../../../lib/dot}/agent-sandbox.sh"
 # shellcheck source-path=SCRIPTDIR source=ai/ai-commands.sh
 source "$SCRIPT_DIR/ai/ai-commands.sh"
 # shellcheck source-path=SCRIPTDIR source=ai/ai-provision.sh
@@ -65,6 +67,7 @@ _show_ai_bridge_usage() {
   echo "       dot ai <tool> --style <name> \"<prompt>\""
   echo "       dot ai chat [tool]             # interactive session"
   echo "       dot ai start --bg <tool> [task]  # in a terminal of its own (herdr-core, else tmux)"
+  echo "       dot ai start|run --sandbox <tool> ...  # writes only here, credentials hidden (docs/AI.md)"
   echo "       dot ai send <name> <text>      # give a background agent more work"
   echo "       dot ai wait [<name>]           # until it stops working (--timeout S, default 180)"
   echo "       dot ai install [tool] [--yes]  # install tools and what they need (asks first)"
@@ -199,6 +202,10 @@ _ai_bridge_args() {
         pattern_name="$2"
         shift 2
         ;;
+      --sandbox | --no-sandbox | --no-network)
+        dot_sandbox_flag "$1"
+        shift
+        ;;
       *)
         prompt="$1"
         shift
@@ -298,6 +305,7 @@ run_ai_with_context() {
   # Resolve the binary name for the tool; install it via mise if missing.
   tool_bin="$(_ai_tool_bin "$tool")"
   _ai_ensure_installed "$tool" "$tool_bin"
+  dot_sandbox_prepare "$tool_bin" || exit
   [[ -n "${DOT_AI_RAW:-}" ]] || ui_info "Executing $tool with pattern: ${pattern_name:-none}"
   _ai_gateway_env "$tool"
 

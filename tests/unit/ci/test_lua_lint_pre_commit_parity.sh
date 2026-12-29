@@ -13,53 +13,24 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="${REPO_ROOT:-$(cd "$SCRIPT_DIR/../../.." && pwd)}"
 # shellcheck source=../../framework/assertions.sh
 source "$SCRIPT_DIR/../../framework/assertions.sh"
+source "$SCRIPT_DIR/../../framework/config_query.sh"
 
 PRECOMMIT_CFG="$REPO_ROOT/config/pre-commit-config.yaml"
 CI_REUSABLE="$REPO_ROOT/.github/workflows/reusable-lua-lint.yml"
 
-# -----------------------------------------------------------------------------
-# Structural: hooks present and pinned
-# -----------------------------------------------------------------------------
+# hook REPO FIELD: a field of the pre-commit entry for that repository.
+hook() { config_query "$PRECOMMIT_CFG" '[r["rev"].lstrip("v") if args[1] == "rev" else h.get(args[1]) for r in d["repos"] if r["repo"].endswith("/" + args[0]) for h in r["hooks"]]' "$1" "$2"; }
+# ci_version TOOL: the version CI's Lua job uses unless told otherwise.
+ci_version() { config_query "$CI_REUSABLE" 'str(d["on"]["workflow_call"]["inputs"][args[0] + "_version"]["default"]).lstrip("v")' "$1"; }
 
-test_start "precommit_has_luacheck"
-assert_file_contains "$PRECOMMIT_CFG" "lunarmodules/luacheck" \
-  "pre-commit config must include the luacheck hook"
-
-test_start "precommit_has_stylua"
-assert_file_contains "$PRECOMMIT_CFG" "JohnnyMorganz/StyLua" \
-  "pre-commit config must include the stylua hook"
-
-test_start "precommit_scopes_to_lua"
-# Both hooks must restrict themselves to .lua files. Use fgrep to avoid
-# nested-backslash quoting headaches between bash, awk, and grep regex.
-count=$(grep -Fc 'files: \.lua$' "$PRECOMMIT_CFG" || true)
-if (( count >= 2 )); then
-  assert_exit_code 0 "true"
-else
-  assert_exit_code 0 "false  # expected ≥2 lua-scoped hooks; got $count"
-fi
-
-# -----------------------------------------------------------------------------
-# Version-parity: same pinned versions in pre-commit and CI
-# -----------------------------------------------------------------------------
-
-test_start "luacheck_version_matches"
-pc_lua=$(awk '/lunarmodules\/luacheck/,/rev:/' "$PRECOMMIT_CFG" | awk '/rev:/ {gsub(/[v"]/,"",$2); print $2; exit}')
-ci_lua=$(awk '/luacheck_version:/,/type:/' "$CI_REUSABLE" | awk '/default:/ {gsub(/["v]/,"",$2); print $2; exit}')
-if [[ -n "$pc_lua" && "$pc_lua" == "$ci_lua" ]]; then
-  assert_exit_code 0 "true"
-else
-  assert_exit_code 0 "false  # luacheck versions differ: pre-commit=$pc_lua ci=$ci_lua"
-fi
-
-test_start "stylua_version_matches"
-pc_sl=$(awk '/JohnnyMorganz\/StyLua/,/rev:/' "$PRECOMMIT_CFG" | awk '/rev:/ {gsub(/[v"]/,"",$2); print $2; exit}')
-ci_sl=$(awk '/stylua_version:/,/type:/' "$CI_REUSABLE" | awk '/default:/ {gsub(/["v]/,"",$2); print $2; exit}')
-if [[ -n "$pc_sl" && "$pc_sl" == "$ci_sl" ]]; then
-  assert_exit_code 0 "true"
-else
-  assert_exit_code 0 "false  # stylua versions differ: pre-commit=$pc_sl ci=$ci_sl"
-fi
+for pair in "lunarmodules/luacheck luacheck" "JohnnyMorganz/StyLua stylua"; do
+  read -r repo tool <<<"$pair"
+  test_start "precommit_runs_${tool}_on_lua_alone"
+  assert_equals '\.lua$' "$(hook "$repo" files)" "one hook, for .lua files"
+  test_start "${tool}_version_matches"
+  assert_not_empty "$(ci_version "$tool")" "CI pins it"
+  assert_equals "$(ci_version "$tool")" "$(hook "$repo" rev)" "and pre-commit pins the same"
+done
 
 # -----------------------------------------------------------------------------
 # Behavioural: deliberately-misformatted Lua is rejected by stylua.
@@ -70,7 +41,7 @@ if command -v stylua >/dev/null 2>&1; then
   tmpfile="$(mktemp -t stylua_regression.XXXXXX.lua)"
   trap 'rm -f "$tmpfile"' EXIT
   # Intentionally bad spacing + 8-space indent (stylua default is 2 spaces / tabs)
-  cat > "$tmpfile" <<'EOF'
+  cat >"$tmpfile" <<'EOF'
 local       function    foo(   x,y    )
         return   x   +    y
 end
@@ -85,7 +56,7 @@ EOF
 
   # Sanity: a well-formatted file passes
   good="$(mktemp -t stylua_good.XXXXXX.lua)"
-  printf 'local function foo(x, y)\n\treturn x + y\nend\n' > "$good"
+  printf 'local function foo(x, y)\n\treturn x + y\nend\n' >"$good"
   test_start "stylua_accepts_clean"
   if stylua --check "$good" >/dev/null 2>&1; then
     assert_exit_code 0 "true"
@@ -98,7 +69,7 @@ fi
 if command -v luacheck >/dev/null 2>&1; then
   tmpfile2="$(mktemp -t luacheck_regression.XXXXXX.lua)"
   # Use a clear runtime issue: shadowed local — luacheck warns by default
-  cat > "$tmpfile2" <<'EOF'
+  cat >"$tmpfile2" <<'EOF'
 local x = 1
 local x = 2
 return x

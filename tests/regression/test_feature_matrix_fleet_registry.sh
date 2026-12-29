@@ -236,7 +236,7 @@ test_fm_fleet_namespace_set() {
   fm_run_bin "$repo/bin/dot" fleet namespace
   fm_expect_out "fm-engineering"
   test_start "fm_fleet_namespace_set_did_not_touch_the_checkout"
-  if grep -q 'fm-engineering' "$REPO_ROOT/defaults/.chezmoidata.toml" 2>/dev/null; then
+  if [[ "$(<"$REPO_ROOT/defaults/.chezmoidata.toml")" == *fm-engineering* ]]; then
     fm_fail "the real checkout was modified"
   else
     fm_pass "checkout untouched"
@@ -394,7 +394,7 @@ test_fm_fleet_apply_host_unknown() {
   # A usage error exits 64 with the usage on stderr (dot_usage_error, v0.2.548).
   fm_expect_rc 64
   test_start "fm_fleet_apply_unknown_flag_message"
-  fm_expect_stderr "unknown flag '--zzz-not-a-flag' for 'dot fleet apply'"
+  fm_expect_stderr "unknown option '--zzz-not-a-flag' for 'dot fleet apply'"
 }
 
 test_fm_fleet_apply_verify_hosts() {
@@ -842,7 +842,7 @@ test_fm_registry_install_errors() {
     fm_expect_rc 1
     test_start "fm_registry_install_errors_unknown_option"
     DOTFILES_REGISTRY_URL="$url" fm_run cli install fm-demo-mod --zzz-not-an-option
-    fm_expect_rc 2
+    fm_expect_rc 64
   fi
 }
 
@@ -1165,7 +1165,7 @@ test_fm_init_usage() {
   # A usage error exits 64 with the usage on stderr (dot_usage_error, v0.2.548).
   fm_expect_rc 64
   test_start "fm_init_usage_unknown_flag_message"
-  fm_expect_stderr "unknown flag '--zzz-not-a-flag'"
+  fm_expect_stderr "unknown option '--zzz-not-a-flag' for 'dot config init'"
   test_start "fm_init_usage_too_many_args"
   fm_run config init alice bob
   fm_expect_rc 1

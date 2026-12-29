@@ -1,0 +1,147 @@
+#!/usr/bin/env bash
+# SPDX-License-Identifier: Apache-2.0 OR MIT
+# Copyright (c) 2015-2026 Sebastien Rousseau
+# shellcheck disable=SC1091,SC2016
+# tools/ci/check-proof-coverage.py fails when a feature of the product has no
+# line in proofs/FEATURES.tsv, or a line names what does not exist: run on a
+# small product, broken in one way at a time.
+set -uo pipefail
+
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+REPO_ROOT="${REPO_ROOT:-$(cd "$SCRIPT_DIR/../../.." && pwd)}"
+source "$SCRIPT_DIR/../../framework/assertions.sh"
+
+WORK="$(mktemp -d "${TMPDIR:-/tmp}/proof-coverage.XXXXXX")"
+trap 'rm -rf "${WORK:?}"' EXIT
+CHECK="$REPO_ROOT/tools/ci/check-proof-coverage.py"
+TEST=tests/unit/proofs/test_x_model.sh
+
+# product: a product of one domain, one command, one matrix row and one flag,
+# with a line for each and for every area.
+product() {
+  rm -rf "${WORK:?}/p"
+  mkdir -p "$WORK/p/lib/dot/data" "$WORK/p/docs/reference" "$WORK/p/defaults" "$WORK/p/proofs/vectors" \
+    "$WORK/p/tests/unit/proofs"
+  printf 'dom|theme|list|@theme\ncmd|theme list|@theme list|read|Themes\n' >"$WORK/p/lib/dot/data/commands.txt"
+  echo '| `dot theme list` | (default) | c | d | e | f | g |' >"$WORK/p/docs/reference/FEATURE-MATRIX.md"
+  printf '[features]\ndms = true\n' >"$WORK/p/defaults/.chezmoidata.toml"
+  printf 'a\tb\n' >"$WORK/p/proofs/vectors/x.tsv"
+  echo 'proof_replay x row' >"$WORK/p/$TEST"
+  LINES="$WORK/p/proofs/FEATURES.tsv"
+  {
+    echo '# A comment.'
+    printf '%s\n' 'domain: theme' 'command: theme list' 'matrix: dot theme list: (default)' 'flag: dms' |
+      while IFS= read -r name; do printf '%s\tDotfiles.Dispatch.t\tx\t%s\n' "$name" "$TEST"; done
+    PYTHONPATH="$REPO_ROOT/tools/ci" python3 -c 'import importlib, sys
+for area in importlib.import_module("check-proof-coverage").AREAS:
+    print(f"area: {area}", "Dotfiles.Lock.t", "x", sys.argv[1], sep="\t")' "$TEST"
+  } >"$LINES"
+}
+
+# check [ARG...]: its exit status and what it said, in RC and OUT.
+check() {
+  RC=0
+  OUT="$(python3 "$CHECK" --root "$WORK/p" "$@" 2>&1)" || RC=$?
+}
+
+# refuses WHAT MESSAGE: the check fails now, and says MESSAGE.
+refuses() {
+  check --no-lean
+  assert_equals "1" "$RC" "$1"
+  assert_contains "$2" "$OUT" "and says so"
+}
+
+test_start "proof_coverage_passes_when_every_feature_has_a_line"
+product
+check --no-lean
+assert_equals "0" "$RC" "$OUT"
+assert_contains "22 of 22 features (100.0%)" "$OUT" "all of them are counted"
+assert_contains "18 have a theorem about a decision of their own" "$OUT" "and those with a theorem of their own"
+assert_contains "4 only about being routed" "$OUT" "apart from the others"
+
+test_start "proof_coverage_fails_for_a_feature_without_a_line"
+echo 'cmd|theme set|@theme set|write|Set' >>"$WORK/p/lib/dot/data/commands.txt"
+refuses "a new command" "no line for: command: theme set"
+product
+echo 'zellij = false' >>"$WORK/p/defaults/.chezmoidata.toml"
+refuses "a new flag" "no line for: flag: zellij"
+product
+echo '| `dot theme list` | --json | c | d | e | f | g |' >>"$WORK/p/docs/reference/FEATURE-MATRIX.md"
+refuses "a new row of the matrix" "no line for: matrix: dot theme list: --json"
+
+test_start "proof_coverage_writes_the_missing_routing_lines"
+echo 'cmd|theme set|@theme set|write|Set' >>"$WORK/p/lib/dot/data/commands.txt"
+printf 'a\tb\n' >"$WORK/p/proofs/vectors/dispatch.tsv"
+echo 'proof_replay dispatch row' >"$WORK/p/tests/unit/proofs/test_dispatch_model.sh"
+check --no-lean --add
+assert_equals "0" "$RC" "with --add: $OUT"
+assert_file_contains "$LINES" "command: theme set	Dotfiles.Dispatch.command_runs_its_handler" "the command's"
+
+test_start "proof_coverage_fails_for_a_line_about_nothing"
+product
+printf 'command: theme gone\tDotfiles.Dispatch.t\tx\t%s\n' "$TEST" >>"$LINES"
+refuses "a feature that is gone" "no such feature: command: theme gone"
+product
+printf 'flag: dms\tDotfiles.Dispatch.t\tx\t%s\n' "$TEST" >>"$LINES"
+refuses "a second line" "a line is there twice: flag: dms"
+product
+echo 'flag: other' >>"$LINES"
+refuses "a line with a column missing" "want feature, theorems, vectors and test"
+
+test_start "proof_coverage_fails_without_evidence"
+product
+: >"$WORK/p/proofs/vectors/x.tsv"
+refuses "empty vectors" "no vectors x"
+product
+echo '# proof_replay x row' >"$WORK/p/$TEST"
+refuses "a test that does not replay them" "does not replay x"
+product
+rm "$WORK/p/$TEST"
+refuses "no test" "no test $TEST"
+product
+sed 's/^\(area: lock\).*Lock.t/\1	Dotfiles.Dispatch.t/' "$LINES" >"$LINES.new" && mv "$LINES.new" "$LINES"
+refuses "an area with a routing theorem only" "only routing is proved for area: lock"
+
+# Lean's answers, from a stand-in: the real ones come in `make proofs`.
+test_start "proof_coverage_asks_lean_about_each_theorem"
+product
+mkdir -p "$WORK/bin"
+cat >"$WORK/bin/lake" <<'EOF'
+#!/bin/sh
+cat >/dev/null
+echo "'Dotfiles.Dispatch.t' does not depend on any axioms"
+printf '%s\n' "$SAYS"
+exit "${LAKE_RC:-0}"
+EOF
+chmod +x "${WORK:?}/bin/lake"
+export PATH="$WORK/bin:$PATH"
+SAYS="'Dotfiles.Lock.t' depends on axioms: [propext,
+ Quot.sound]" check
+assert_equals "0" "$RC" "Lean's own axioms are fine: $OUT"
+SAYS="'Dotfiles.Lock.t' depends on axioms: [propext, sorryAx]" check
+assert_equals "1" "$RC" "an unfinished proof"
+assert_contains "theorem Dotfiles.Lock.t: sorryAx" "$OUT" "is named"
+SAYS="<stdin>:9:0: error: not a theorem" LAKE_RC=1 check
+assert_equals "1" "$RC" "a theorem that is not there"
+assert_contains "theorem Dotfiles.Lock.t: unknown to Lean" "$OUT" "is named"
+
+# The other half of `make proof-check`: the table the theorems are about.
+test_start "proof_table_check_fails_when_the_code_moved_on"
+rm -rf "${WORK:?}/p"
+mkdir -p "$WORK/p/lib/dot" "$WORK/p/defaults" "$WORK/p/install" "$WORK/p/proofs/Dotfiles"
+cp -R "$REPO_ROOT/lib/dot/data" "$WORK/p/lib/dot/data"
+cp -R "$REPO_ROOT/install/provision" "$WORK/p/install/provision"
+cp "$REPO_ROOT/defaults/.chezmoidata.toml" "$WORK/p/defaults/"
+cp "$REPO_ROOT/proofs/Dotfiles/Table.lean" "$WORK/p/proofs/Dotfiles/"
+CHECK="$REPO_ROOT/tools/ci/gen_proof_table.py"
+check --check
+assert_equals "0" "$RC" "the committed table is what the code reads: $OUT"
+echo 'cmd|theme zz|@theme zz|read|New' >>"$WORK/p/lib/dot/data/commands.txt"
+check --check
+assert_equals "1" "$RC" "a new command"
+assert_contains "Table.lean is stale" "$OUT" "is named"
+check
+check --check
+assert_equals "0" "$RC" "and written without --check"
+
+print_summary

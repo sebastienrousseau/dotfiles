@@ -1,16 +1,19 @@
 # Migration
 
-This directory holds one-time migrations: the per-domain state move
-(below) and the v0.2.503 repository reorganisation. You should never <!-- version-sync:keep -->
-need to read it unless something goes wrong.
+This directory holds the one-time changes to files chezmoi does not
+manage. Each is a script that does nothing once its work is done, run by a
+chezmoi hook in `defaults/`: the hooks give the order and the retry, so
+there is no migration framework beside them. A new migration is a script
+here and a hook there. You should never need to read this unless something
+goes wrong.
 
 ## State in per-domain directories
 
 `migrate-state-to-domains.sh` moves the dot CLI's state from
 `$XDG_STATE_HOME/dotfiles/` to `$XDG_STATE_HOME/dot/<domain>/`, the
 layout of ADR-020 N12. `defaults/run_before_migrate-state.sh.tmpl` runs
-it before every `chezmoi apply`, and `install.sh` runs it before its
-apply; once the move is done, a marker at
+it before every `chezmoi apply`, the installer's included; once the move
+is done, a marker at
 `$XDG_STATE_HOME/dot/cli/migrations/state-domains.done` makes it a
 no-op.
 
@@ -40,13 +43,15 @@ the old directory.
 
 ```sh
 bash install/migrate/migrate-state-to-domains.sh --dry-run   # list the moves
-bash install/migrate/rollback-state-to-domains.sh            # undo them
+dot doctor rollback state-layout --dry-run                   # list the moves back
+dot doctor rollback state-layout                             # undo them
 ```
 
 The rollback reverses each move recorded in
 `$XDG_STATE_HOME/dot/cli/migrations/state-domains.manifest`, except a
-log prepended to another, and removes the marker. Downgrade first, or
-the next apply moves everything again.
+log prepended to another, and removes the marker. Run it with this
+release, then downgrade before the next apply, which would move
+everything again. `dot doctor` shows the state of the move.
 
 ## Tools the dotfiles retired
 
@@ -58,8 +63,9 @@ a tool that leaves the roster stays declared there, and once its
 installer is gone too, `mise install` fails on it.
 `retire-mise-tools.sh` unregisters each retired tool it finds there with
 `mise unuse -g --no-prune`, leaving the installed files.
-`defaults/run_onchange_after_33-retire-mise-tools.sh.tmpl` runs it after
-`chezmoi apply` whenever the list changes. Retiring a tool that
+`defaults/run_after_33-retire-mise-tools.sh.tmpl` runs it after every
+`chezmoi apply`, so when mise is missing or refuses, the next apply tries
+again. Retiring a tool that
 `mise use -g` may have written means adding it to the list.
 
 ## ~/Code standards are plain copies
@@ -82,113 +88,17 @@ clone alone. The retired `standards_repo` key is dropped on the next
 `~/.gemini/config/GEMINI.md` (when those directories exist) to
 `~/Code/GEMINI.md`. A file there that differs, edited in place, is kept and
 named. `defaults/run_onchange_after_35-link-standards.sh.tmpl` runs it after
-`chezmoi apply` when the script changes.
+`chezmoi apply` when the script changes or one of those directories appears.
 
 ## The v0.2.503 reorganisation <!-- version-sync:keep -->
 
-### How it works
-
-When you upgrade to v0.2.503 or later (the v0.2.503 repository <!-- version-sync:keep -->
-reorganisation per
-`docs/operations/RFC_v0_2_503_reorganization.md`), two paths run the
-migration:
-
-1. **`install.sh` upgrade path.** If you re-run `install.sh` (the
-   standard upgrade flow), it runs `migrate-v0_2-to-v0_2_503.sh`
-   from `~/.dotfiles` or `~/.local/share/chezmoi`, whichever has it
-   and is executable, BEFORE invoking `chezmoi apply`. It does no
-   version detection of its own; the script decides whether there is
-   work to do, and a non-zero exit only prints a warning.
-2. **Manual invocation.** If you want explicit control:
-
-   ```sh
-   bash install/migrate/migrate-v0_2-to-v0_2_503.sh --verbose
-   bash install/migrate/migrate-v0_2-to-v0_2_503.sh --dry-run
-   ```
-
-Both paths converge on the same script. The script's first
-action is checking the state file
-`~/.local/state/dotfiles/v0_2_503-migration/.complete`. If that
-file exists, the script exits 0 immediately (pass `--force` to run
-it again).
-
-### What the migration does
-
-`v0.2.503` moves chezmoi-managed source paths: <!-- version-sync:keep -->
-
-| Phase | From | To |
-|---|---|---|
-| 2 | `dot_local/bin/executable_dot` (old chezmoi-tracked path) | `bin/dot` (canonical) + thin chezmoi wrapper that execs it |
-| 3 | `dot_local/share/man/man1/dot.1` | `share/man/man1/dot.1` |
-| 3 | `dot_local/share/zsh/completions/_dot` | `share/completions/zsh/_dot` |
-| 4 | `dot_*`, `dot_config/`, etc. | `defaults/...` (via `.chezmoiroot`) |
-
-The RFC expected chezmoi to treat the old paths as "deleted from
-source" and remove the deployed files at `~/.local/bin/dot`,
-`~/.local/share/man/...`, etc. It does not: chezmoi leaves a deployed
-file in place when its source entry disappears (unless
-`.chezmoiremove` or an `exact_` directory says otherwise).
-
-The migration:
-
-1. Marks itself complete and exits if chezmoi is missing, has no
-   source configured, or neither `~/.local/bin/dot` nor
-   `~/.local/share/man/man1/dot.1` exists (a fresh install).
-2. Writes a snapshot log, `snapshot-<UTC timestamp>.log`, next to the
-   state file.
-3. Detects which phases are active by looking for their target files
-   (`bin/dot`, `share/man/man1/dot.1`, `.chezmoiroot`) under
-   `chezmoi source-path`.
-4. Calls `chezmoi forget --force` on the corresponding deployed
-   paths. This deletes their entries from the chezmoi source state
-   without deleting the deployed file. `chezmoi apply` then proceeds normally; the old
-   (now-untracked) deployed files remain on disk until you remove
-   them.
-5. Writes the `.complete` state file (except under `--dry-run`).
-
-Once `.chezmoiroot` is in effect, `chezmoi source-path` prints
-`~/.dotfiles/defaults`, not the repo root, so the phase checks in
-step 3 do not find their target files and the script forgets nothing.
-That is now the intended behaviour: `~/.local/bin/dot` is managed
-again (by `defaults/dot_local/bin/executable_dot.tmpl`), and
-`chezmoi forget` deletes the source entry of the path it forgets, so
-a Phase 2 that fired would remove that file from your checkout.
-Since chezmoi leaves deployed files in place anyway (see above),
-nothing is lost.
-
-### Rollback
-
-`rollback-v0_2_503.sh` is retired. It never worked (it read a
-`current ver:` snapshot line the migration never writes, and expected
-`chezmoi source-path` to be the git checkout), so it now changes
-nothing, prints the steps below and exits 1.
-
-To go back to a pre-0.2.503 release by hand:
-
-```sh
-cd ~/.dotfiles
-git fetch --tags origin
-git checkout v0.2.502 # version-sync:keep
-chezmoi apply
-```
-
-### What if the migration script isn't present?
-
-Your checkout predates v0.2.503, so it has no <!-- version-sync:keep -->
-`install/migrate/` directory. Two recovery paths:
-
-1. Manually fetch + run the script:
-
-   ```sh
-   url=https://raw.githubusercontent.com/sebastienrousseau/dotfiles/v0.2.504/install/migrate/migrate-v0_2-to-v0_2_503.sh # version-sync:keep
-   curl -fsSL "$url" | bash
-   ```
-
-2. Or update the checkout first (`git -C ~/.dotfiles pull`), then
-   re-run `install.sh`, which picks up the script automatically.
+Its migration and rollback scripts were removed: under `.chezmoiroot` the
+migration found nothing to do, and the rollback never worked. chezmoi
+leaves a deployed file in place when its source entry moves, so a checkout
+from before the reorganisation needs only `git pull` and `chezmoi apply`.
+`$XDG_STATE_HOME/dotfiles/v0_2_503-migration/`, the old script's log, can
+be deleted.
 
 ## See also
 
-- `docs/operations/RFC_v0_2_503_reorganization.md` — the full RFC.
-- `migrate-v0_2-to-v0_2_503.sh` — the migration script source.
-- `install.sh`: the upgrade path that runs it.
+- `docs/operations/RFC_v0_2_503_reorganization.md`: the RFC of that reorganisation.

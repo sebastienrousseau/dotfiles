@@ -1,0 +1,50 @@
+; SPDX-License-Identifier: Apache-2.0 OR MIT
+; Copyright (c) 2015-2026 Sebastien Rousseau
+; The fixed part of the macOS profile lib/dot/agent-sandbox.sh gives to
+; sandbox-exec; the script appends the paths and the network rules. The last
+; rule that matches wins, so its denials come after what they narrow.
+;
+; Closed by default. What is left out matters: job-creation, lsopen and
+; appleevent-send, and the mach services behind them, would each start a
+; program outside the sandbox (launchctl, open, osascript).
+(version 1)
+(deny default)
+
+; Processes: start any, but see and signal only those in this sandbox.
+(allow process-exec process-fork)
+(allow process-info* signal mach-priv-task-port (target same-sandbox))
+
+(allow file-read*)
+(allow file-write* file-ioctl
+  (literal "/dev/null") (literal "/dev/zero") (literal "/dev/tty") (literal "/dev/ptmx")
+  (literal "/dev/dtracehelper") (regex #"^/dev/ttys[0-9]+$") (regex #"^/dev/fd/[0-9]+$"))
+(allow pseudo-tty)
+; TIOCSTI types into the terminal as the user would, outside the sandbox.
+(deny file-ioctl (ioctl-command 2147578994))
+
+(allow ipc-posix-sem ipc-posix-shm user-preference-read iokit-get-properties)
+(allow iokit-open (iokit-registry-entry-class "RootDomainUserClient"))
+
+; By name: kern.procargs2, left out, holds other programs' environments.
+(allow sysctl-read
+  (sysctl-name-prefix "hw.") (sysctl-name-prefix "machdep.") (sysctl-name-prefix "net.routetable")
+  (sysctl-name-prefix "sysctl.") (sysctl-name-prefix "kern.proc.pid.")
+  (sysctl-name-prefix "kern.proc.pgrp.") (sysctl-name-prefix "kern.proc.all")
+  (sysctl-name "kern.argmax") (sysctl-name "kern.bootargs") (sysctl-name "kern.boottime")
+  (sysctl-name "kern.clockrate") (sysctl-name "kern.hostname") (sysctl-name "kern.maxfilesperproc")
+  (sysctl-name "kern.maxproc") (sysctl-name "kern.ngroups") (sysctl-name "kern.osproductversion")
+  (sysctl-name "kern.osrelease") (sysctl-name "kern.ostype") (sysctl-name "kern.osvariant_status")
+  (sysctl-name "kern.osversion") (sysctl-name "kern.secure_kernel") (sysctl-name "kern.tcsm_available")
+  (sysctl-name "kern.tcsm_enable") (sysctl-name "kern.usrstack64") (sysctl-name "kern.version")
+  (sysctl-name "kern.willshutdown") (sysctl-name "security.mac.lockdown_mode_state")
+  (sysctl-name "vm.loadavg"))
+(allow sysctl-write (sysctl-name "kern.tcsm_enable"))
+
+(allow mach-lookup
+  (global-name "com.apple.bsd.dirhelper")
+  (global-name "com.apple.logd")
+  (global-name "com.apple.system.logger")
+  (global-name "com.apple.system.notification_center")
+  (global-name "com.apple.system.opendirectoryd.libinfo")
+  (global-name "com.apple.system.opendirectoryd.membership")
+  (global-name "com.apple.PowerManagement.control"))

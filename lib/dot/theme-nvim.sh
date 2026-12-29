@@ -58,3 +58,56 @@ _theme_nvim_lua_cmd() {
   esac
   printf '%s\n' "${setup:+$setup }vim.cmd.colorscheme('${scheme}')"
 }
+
+# reload_nvim: switch the colourscheme of this user's Neovim servers.
+reload_nvim() {
+  local theme="$1"
+  local nvim_colorscheme nvim_style lua_cmd
+  nvim_colorscheme="$(_theme_nvim_scheme "$theme")"
+  nvim_style="$(theme_app_value "$theme" "nvim_style" 2>/dev/null || true)"
+
+  if [[ -z "$nvim_colorscheme" ]]; then
+    SKIPPED+=("nvim")
+    _skip "Neovim" "no nvim colorscheme for theme '$theme'"
+    return
+  fi
+  # Both values end up inside a Lua string literal.
+  if ! _theme_nvim_safe "$nvim_colorscheme" "$nvim_style"; then
+    SKIPPED+=("nvim")
+    _skip "Neovim" "colorscheme or style for theme '$theme' is not a plain name"
+    return
+  fi
+  lua_cmd="$(_theme_nvim_lua_cmd "$nvim_colorscheme" "$nvim_style")"
+
+  # This user's own Neovim 0.10+ servers (lib/dot/theme-nvim.sh). Not
+  # `local -A` for a dedupe: macOS /bin/bash 3.2 rejects it.
+  local sockets=() sock
+  local runtime_dir="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}"
+  while IFS= read -r sock; do
+    sockets+=("$sock")
+  done < <(_theme_own_nvim_sockets "$runtime_dir")
+
+  if [[ ${#sockets[@]} -eq 0 ]]; then
+    SKIPPED+=("nvim")
+    _skip "Neovim" "no server sockets found"
+    return
+  fi
+
+  local count=0
+  local failed=0 note=""
+  for sock in "${sockets[@]}"; do
+    if nvim --server "$sock" --remote-expr "luaeval(\"(function() ${lua_cmd} return 'ok' end)()\")" &>/dev/null; then
+      count=$((count + 1))
+    else
+      failed=$((failed + 1))
+    fi
+  done
+
+  if [[ $count -gt 0 ]]; then
+    RELOADED+=("nvim")
+    [[ $failed -eq 0 ]] || note=", ${failed} failed"
+    _ok "Neovim" "${nvim_colorscheme} → ${count} instance(s)${note}"
+  else
+    _err "Neovim" "all ${failed} instance(s) failed"
+  fi
+}

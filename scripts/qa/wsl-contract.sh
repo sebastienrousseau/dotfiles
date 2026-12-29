@@ -8,5 +8,5 @@ REPO_ROOT="$(cd "$SCRIPT_DIR/../.." && pwd)"
 
 cd "$REPO_ROOT"
 
-bash tests/unit/install/test_os_detection_comprehensive.sh
+bash tests/unit/misc/test_platform_coverage.sh
 bash tests/unit/functions/test_platform_detection_behavior.sh

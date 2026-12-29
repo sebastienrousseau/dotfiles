@@ -1,0 +1,30 @@
+-	yes	-	unknown	unknown
+-	yes	yes	unknown	pass
+-	yes	no	unknown	fail
+-	no	-	unknown	fail
+-	no	yes	unknown	fail
+-	no	no	unknown	fail
+0 0	yes	-	unknown	unknown
+0 0	yes	yes	unknown	pass
+0 0	yes	no	unknown	fail
+0 0	no	-	unknown	fail
+0 0	no	yes	unknown	fail
+0 0	no	no	unknown	fail
+3 0	yes	-	pass	unknown
+3 0	yes	yes	pass	pass
+3 0	yes	no	pass	fail
+3 0	no	-	pass	fail
+3 0	no	yes	pass	fail
+3 0	no	no	pass	fail
+3 2	yes	-	fail	unknown
+3 2	yes	yes	fail	pass
+3 2	yes	no	fail	fail
+3 2	no	-	fail	fail
+3 2	no	yes	fail	fail
+3 2	no	no	fail	fail
+0 1	yes	-	fail	unknown
+0 1	yes	yes	fail	pass
+0 1	yes	no	fail	fail
+0 1	no	-	fail	fail
+0 1	no	yes	fail	fail
+0 1	no	no	fail	fail

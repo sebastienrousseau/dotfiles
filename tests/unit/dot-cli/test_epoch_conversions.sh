@@ -145,6 +145,12 @@ _ep_expect "short_help_flag" 0 "Usage: epoch [options] [value]"
 _run_epoch --nope
 _ep_expect "unknown_option_exits_2" 2 "Unknown option: --nope"
 
+_run_epoch x1705276800
+_ep_expect "a_number_after_a_letter_is_refused" 2 "Invalid epoch value: x1705276800"
+
+_run_epoch 1705276800x
+_ep_expect "a_number_before_a_letter_is_refused" 2 "Invalid epoch value: 1705276800x"
+
 # =======================================================================
 # 2. Current time, seconds and milliseconds, across the fallback chain.
 # =======================================================================

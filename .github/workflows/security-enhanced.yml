@@ -18,6 +18,7 @@ on:
       - '**/requirements*.txt'
       - '**/go.sum'
       - '**/Cargo.lock'
+      - 'mise.lock'
   pull_request:
     branches: [main]
     paths:
@@ -34,6 +35,7 @@ on:
       - '**/requirements*.txt'
       - '**/go.sum'
       - '**/Cargo.lock'
+      - 'mise.lock'
   merge_group:
     branches: [main]
     # NOTE: `paths:` is ignored under merge_group; merge-queue runs
@@ -133,11 +135,13 @@ jobs:
       - name: Enforce third-party dependency baseline ratchet (AGENTS.md §11)
         run: python3 tools/ci/check-dependency-baseline.py
 
-      - name: Audit Rust Cargo.lock supply-chain policy (P1.26)
+      # Pull requests run both in ci-enforced.yml, before Merge Gate. Here they
+      # run every week, for an advisory published since the last change.
+      - name: Hold Cargo.lock to the accepted crates
         run: python3 tools/ci/check-rust-supply-chain.py
 
-      - name: Validate Go and Rust lockfiles for OSV scanning (P1.27)
-        run: python3 tools/ci/check-osv-lockfiles.py --offline
+      - name: Ask osv.dev about every locked version
+        run: python3 tools/ci/check-osv-lockfiles.py
 
       - name: Scan for vulnerabilities with Grype
         run: |
@@ -320,8 +324,10 @@ jobs:
     timeout-minutes: 5
     needs:
       - secrets-scan
+      - secrets-trufflehog
       - dependency-scan
       - infrastructure-scan
+      - container-scan
       - policy-enforcement
     if: always()
     steps:
@@ -334,8 +340,10 @@ jobs:
         run: |
           for result in \
             "${{ needs.secrets-scan.result }}" \
+            "${{ needs.secrets-trufflehog.result }}" \
             "${{ needs.dependency-scan.result }}" \
             "${{ needs.infrastructure-scan.result }}" \
+            "${{ needs.container-scan.result }}" \
             "${{ needs.policy-enforcement.result }}"; do
             if [[ "$result" != "success" && "$result" != "skipped" ]]; then
               echo "::error::Security workflow contains a failing mandatory job"

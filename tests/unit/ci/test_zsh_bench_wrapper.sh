@@ -28,6 +28,12 @@ assert_equals "6.5" "$(json_get first_command_lag_ms <<<"$out")" "even count: th
 assert_equals "3" "$(json_get iters <<<"$out")" "iterations counted"
 assert_equals "None" "$(json_get creates_tty <<<"$out")" "non-latency fields are not reported"
 
+test_start "summarize_gives_each_median_its_95_percent_interval"
+out="$(summarize 'first_prompt_lag_ms=( 16 15 14 13 12 11 10 9 8 7 6 5 4 3 2 1 )\n')"
+assert_equals "[4.0, 13.0]" "$(json_get first_prompt_lag_ms_ci95 <<<"$out")" "ranks 4 and 13 of 16"
+out="$(summarize 'first_prompt_lag_ms=( 7 5 )\n')"
+assert_equals "[5.0, 7.0]" "$(json_get first_prompt_lag_ms_ci95 <<<"$out")" "with few runs, all of them"
+
 # ── compare ─────────────────────────────────────────────────────────────
 printf '{"first_prompt_lag_ms": 100, "first_command_lag_ms": 40}\n' >"$WORK/base.json"
 compare() {
@@ -54,6 +60,36 @@ assert_equals "1" "$RC" "+16 ms and +40% fails"
 test_start "compare_fails_when_a_gated_metric_is_missing"
 compare '{"first_prompt_lag_ms": 90}'
 assert_equals "1" "$RC" "a missing measurement is not a pass"
+
+# ── limit ───────────────────────────────────────────────────────────────
+limit() {
+  printf '%s\n' "$1" >"$WORK/cur.json"
+  RC=0
+  OUT="$(bash "$BENCH" limit "$WORK/cur.json" 2>&1)" || RC=$?
+}
+
+test_start "limit_holds_the_absolute_targets"
+limit '{"first_prompt_lag_ms": 50, "command_lag_ms": 10}'
+assert_equals "0" "$RC" "at the targets"
+limit '{"first_prompt_lag_ms": 50.2, "command_lag_ms": 1}'
+assert_equals "1" "$RC" "a first prompt above 50 ms fails"
+assert_contains "FAIL first_prompt_lag_ms: 50.2 ms (target 50 ms, here 50 at 1x)" "$OUT" "and says by how much"
+limit '{"first_prompt_lag_ms": 20, "command_lag_ms": 10.2}'
+assert_equals "1" "$RC" "so does a command above 10 ms"
+limit '{"first_prompt_lag_ms": 99, "command_lag_ms": 19, "runner": 2}'
+assert_equals "0" "$RC" "a runner half as fast gets twice the time"
+limit '{"first_prompt_lag_ms": 101, "command_lag_ms": 19, "runner": 2}'
+assert_equals "1" "$RC" "and no more"
+limit '{"first_prompt_lag_ms": 45, "command_lag_ms": 5, "runner": 0.5}'
+assert_equals "0" "$RC" "a faster one keeps the targets"
+limit '{"first_prompt_lag_ms": 1, "command_lag_ms": 1, "runner": 4.1}'
+assert_equals "1" "$RC" "above four times nothing is judged"
+assert_contains "too slow to judge" "$OUT" "and it says so"
+limit '{"first_prompt_lag_ms": 20}'
+assert_equals "1" "$RC" "a missing measurement is not a pass"
+RC=0
+bash "$BENCH" limit "$WORK/none.json" 2>/dev/null || RC=$?
+assert_equals "2" "$RC" "no file to read is a usage error"
 
 test_start "compare_threshold_is_configurable"
 printf '{"first_prompt_lag_ms": 112, "first_command_lag_ms": 40}\n' >"$WORK/cur.json"
@@ -83,7 +119,9 @@ assert_equals "" "$(find "$WORK/cache" -name 'zsh-bench-*' -o -name 'download.*'
 # A fake zsh-bench stands in at the verified cache path, so fetch returns
 # it without the network. FAKE_MODE=hang models the CI failure: the
 # benchmarked shell never reads its input and zsh-bench waits forever.
-commit="$(sed -n 's/^readonly ZSH_BENCH_COMMIT="\(.*\)"$/\1/p' "$BENCH")"
+# The refusal above names the commit the wrapper pins.
+commit="${OUT##*checksum mismatch for zsh-bench }"
+commit="${commit%%;*}"
 fake_dir="$WORK/runcache/dotfiles/zsh-bench/zsh-bench-$commit"
 mkdir -p "$fake_dir"
 cat >"$fake_dir/zsh-bench" <<'FAKE'

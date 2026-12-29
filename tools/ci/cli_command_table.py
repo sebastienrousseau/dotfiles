@@ -14,6 +14,10 @@ the dispatcher resolves ADR-020 spellings without parsing TOML:
   grp|<group id>|<title>|<domains, space-separated>|  (help order)
   flag|<spelling>|<long>|<short>|<value>|<summary>
   arg|<spelling>|<words, space-separated>|<files or ai-patterns>|
+  pass|<spelling>|<options or words>||  (another program's: every option, or
+                                         all that follows the first word)
+  opt|<domain>|<verb>||  (whose options the domain word alone takes, when it
+                          is not the default verb)
   alias|<name>|<shortcut, deprecated or removed>|<target>|<until or empty>
   hook|<event>|<domain>|<script under plugins/<domain>/>|<summary>
   nolock|<spelling>||  (a write command that takes no domain lock, N17)
@@ -39,11 +43,11 @@ catalog for agents and tools (`dot help --json`).
 
 Route fragments (P2.1): each plugin's records are also written to
 plugins/<domain>/commands.txt, its dom, obj, cmd, run (from its own
-aliases), flag, arg, alias and hook records, and the family's grp records to
+aliases), flag, arg, pass, opt, alias and hook records, and the family's grp records to
 lib/dot/data/groups.txt. lib/dot/table-merge.awk merges the fragments
 back into the table: grp, then every dom/obj/cmd in domain order, the run
 records (the first of each invocation), the leg records derived from
-them, flag and arg, then alias, then hook, then nolock, then ent. `merge()` is the same merge in Python; a
+them, flag, arg, pass and opt, then alias, then hook, then nolock, then ent. `merge()` is the same merge in Python; a
 fragment set must merge to exactly the table above. The fragment format
 is the contract a plugin's loader reads (ADR-020).
 
@@ -104,6 +108,10 @@ def plugin_completion_records(domain: str, manifest: dict) -> list[str]:
         args = command.get("args", {})
         if args:
             rows.append(f"arg|{key}|{' '.join(args.get('values', []))}|{args.get('complete', '')}|")
+        if "passes" in command:
+            rows.append(f"pass|{key}|{command['passes']}||")
+    if "options" in manifest.get("entry", {}):
+        rows.append(f"opt|{domain}|{manifest['entry']['options']}||")
     return rows
 
 
@@ -209,7 +217,7 @@ def group_records(family: dict) -> list[str]:
 def catalog_command(domain: str, manifest: dict, command: dict) -> dict:
     entry = {"spelling": spelling(domain, command), "effect": command["effect"],
              "summary": command["summary"], "built": bool(route(domain, manifest, command))}
-    for key in ("flags", "args", "output", "lock"):
+    for key in ("flags", "args", "passes", "output", "lock"):
         if key in command:
             entry[key] = command[key]
     return entry
@@ -287,7 +295,8 @@ def merge(fragments: list[str]) -> list[str]:
                     runs.add(key)
                     buckets["run"].append(row)
             else:
-                bucket = {"dom": "body", "obj": "body", "cmd": "body", "flag": "comp", "arg": "comp"}.get(kind, kind)
+                bucket = {"dom": "body", "obj": "body", "cmd": "body", "flag": "comp", "arg": "comp",
+                          "pass": "comp", "opt": "comp"}.get(kind, kind)
                 buckets[bucket].append(row)
     body = buckets["body"] + buckets["run"]
     return buckets["grp"] + body + legacy_records(body) + buckets["comp"] + buckets["alias"] + buckets["hook"] + buckets["nolock"] + buckets["ent"]

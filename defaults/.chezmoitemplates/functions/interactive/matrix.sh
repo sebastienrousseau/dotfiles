@@ -32,6 +32,155 @@ show_version() {
   echo "Matrix Effect Generator v${VERSION}"
 }
 
+# _matrix_parse <args>: read the options into matrix's color, speed and
+# rainbow (bash's and zsh's dynamic scope).
+_matrix_parse() {
+  while [[ $# -gt 0 ]]; do
+    case "$1" in
+      --color)
+        color="${2:-green}"
+        # --color as the last word means the default color.
+        if [[ $# -gt 1 ]]; then shift; fi
+        ;;
+      --rainbow) rainbow=1 ;;
+      --slow | --fast) speed="${1#--}" ;;
+      *)
+        echo "Unknown option: '$1'" >&2
+        return 1
+        ;;
+    esac
+    shift
+  done
+}
+
+# _matrix_background: the terminal's background as "1111/2222/3333"; nothing
+# when it does not say within a tenth of a second. dd waits for the answer:
+# bash 3.2 refuses `read -t 0.1`.
+_matrix_background() {
+  local modes answer
+  modes="$({ stty -g </dev/tty; } 2>/dev/null)" || return 0
+  stty -icanon -echo min 0 time 1 </dev/tty
+  printf '\e]11;?\e\\' >/dev/tty
+  answer="$({ dd bs=64 count=1 </dev/tty; } 2>/dev/null)"
+  stty "$modes" </dev/tty
+  [[ "$answer" == *rgb:* ]] || return 0
+  answer="${answer##*rgb:}"
+  printf '%s' "${answer%%[!0-9a-fA-F/]*}"
+}
+
+# _matrix_native: run cmatrix, the native C version: smooth, with proper
+# signal handling.
+_matrix_native() {
+  local rc=0 _bg=""
+  local -a cmatrix_args=(-b)
+  case "$speed" in
+    slow) cmatrix_args+=(-u 8) ;;
+    fast) cmatrix_args+=(-u 2) ;;
+  esac
+  if [[ "$rainbow" -eq 1 ]]; then
+    cmatrix_args+=(-r)
+  else
+    case "$color" in
+      purple | magenta) cmatrix_args+=(-C magenta) ;;
+      green | red | blue | white | yellow) cmatrix_args+=(-C "$color") ;;
+    esac
+  fi
+  # Query terminal's actual background color via OSC 11 and remap
+  # ANSI color 0 to match, so ncurses uses the real background
+  # (preserving transparency if the terminal supports it).
+  _bg="$(_matrix_background)"
+  [[ -z "$_bg" ]] || printf '\e]4;0;rgb:%s\e\\' "$_bg"
+  cmatrix "${cmatrix_args[@]}" || rc=$?
+  printf '\e]104;0\e\\' # Restore color 0 to terminal default
+  return "$rc"
+}
+
+# _matrix_escape <color>: its escape sequence. Plain `case` rather than
+# `declare -A` (associative arrays are bash 4+; macOS ships bash 3.2).
+# Default is green for any unknown colour.
+_matrix_escape() {
+  case "$1" in
+    purple) echo '\033[38;5;55m' ;;
+    red) echo '\033[38;5;196m' ;;
+    blue) echo '\033[38;5;33m' ;;
+    white) echo '\033[38;5;15m' ;;
+    yellow) echo '\033[38;5;226m' ;;
+    *) echo '\033[38;5;46m' ;; # green (default)
+  esac
+}
+
+# _matrix_draw <escape> <rainbow>: place the drops read on stdin, one
+# "rows cols column letter" line each. With rainbow every letter gets a color
+# of its own.
+_matrix_draw() {
+  # shellcheck disable=SC2016
+  awk -v color="$1" -v rainbow="$2" -v reset='\033[0m' '
+    # A list: the awk of macOS cuts a string in bytes, not in letters.
+    BEGIN { split("日 ﾊ ﾐ ﾋ ｰ ｳ ｼ ﾅ ﾐ ﾆ ｻ ﾜ ﾂ ｵ ﾘ ｱ ﾎ ﾃ ﾏ ｹ ﾒ ｴ ｶ ｷ ﾑ ﾕ ﾗ ｾ ﾈ ｽ ﾀ ﾇ ﾍ", letters, " ") }
+    {
+      letter=letters[$4]; if (letter == "") next;
+      a[$3] = 0;
+      for (x in a) {
+        o = a[x]; a[x]++;
+        rc = rainbow ? "\033[38;5;" int(rand() * 255) "m" : color;
+        if (o > 0 && x > 0) {
+          printf "\033[%d;%dH%s%s%s", o, x, rc, letter, reset;
+          printf "\033[%d;%dH%s%s%s", a[x], x, reset, letter, reset;
+        }
+        if (a[x] >= $1) a[x] = 0;
+      }
+    }'
+}
+
+# _matrix_fallback: the shell + awk implementation.
+_matrix_fallback() {
+  local esc_color sleep_val=0.04
+  esc_color="$(_matrix_escape "$color")"
+  case "$speed" in
+    slow) sleep_val=0.08 ;;
+    fast) sleep_val=0.02 ;;
+  esac
+
+  # A subshell, so that its traps and the terminal's modes end with it.
+  (
+    local _modes
+    _modes="$({ stty -g </dev/tty; } 2>/dev/null)"
+    _matrix_cleanup() {
+      # After Ctrl-C bash 3.2 has the terminal back already, and would stop us
+      # for setting its modes.
+      trap '' TTOU
+      [[ -z "$_modes" ]] || stty "$_modes" </dev/tty
+      printf '\e[?25h'
+      tput cnorm 2>/dev/null
+      tput rmcup 2>/dev/null
+    }
+    trap '_matrix_cleanup' EXIT
+    trap 'exit 130' INT
+    trap 'exit 143' TERM
+
+    tput smcup
+    printf '\e[?25l\e[0m'
+    clear
+    # A read returns at once, with the key that was typed or with nothing.
+    [[ -z "$_modes" ]] || stty -icanon -echo min 0 time 0 </dev/tty
+
+    # In brackets: zsh forgets the traps when Ctrl-C ends a function there.
+    _matrix_frames "$sleep_val" | (_matrix_draw "$esc_color" "$rainbow")
+  )
+}
+
+# _matrix_frames <seconds>: a drop a frame, until q is typed. dd reads the key
+# because neither bash 3.2 nor zsh has bash's `read -n 1 -t 0.01`.
+_matrix_frames() {
+  local cols="${COLUMNS:-$(tput cols 2>/dev/null || echo 80)}"
+  local rows="${LINES:-$(tput lines 2>/dev/null || echo 40)}" key=""
+  while [[ "$key" != [qQ] ]]; do
+    echo "$rows $cols $((RANDOM % cols)) $((RANDOM % 72))"
+    sleep "$1"
+    key="$({ dd bs=1 count=1 </dev/tty; } 2>/dev/null)"
+  done
+}
+
 matrix() {
   case "${1:-}" in
     --help)
@@ -44,134 +193,11 @@ matrix() {
       ;;
   esac
 
-  local color="green" speed="" rainbow=false bold="-b"
-  while [[ $# -gt 0 ]]; do
-    case "$1" in
-      --color)
-        color="${2:-green}"
-        shift 2
-        ;;
-      --rainbow)
-        rainbow=true
-        shift
-        ;;
-      --slow)
-        speed="-u 8"
-        shift
-        ;;
-      --fast)
-        speed="-u 2"
-        shift
-        ;;
-      *)
-        echo "Unknown option: '$1'" >&2
-        return 1
-        ;;
-    esac
-  done
-
-  # Prefer cmatrix if available — native C, smooth, proper signal handling
+  local color="green" speed="" rainbow=0
+  _matrix_parse "$@" || return 1
   if command -v cmatrix >/dev/null 2>&1; then
-    local cmatrix_args=($bold $speed)
-    if $rainbow; then
-      cmatrix_args+=("-r")
-    else
-      case "$color" in
-        green) cmatrix_args+=("-C" "green") ;;
-        purple | magenta) cmatrix_args+=("-C" "magenta") ;;
-        red) cmatrix_args+=("-C" "red") ;;
-        blue) cmatrix_args+=("-C" "blue") ;;
-        white) cmatrix_args+=("-C" "white") ;;
-        yellow) cmatrix_args+=("-C" "yellow") ;;
-      esac
-    fi
-    # Query terminal's actual background color via OSC 11 and remap
-    # ANSI color 0 to match, so ncurses uses the real background
-    # (preserving transparency if the terminal supports it).
-    local _bg=""
-    if printf '\e]11;?\e\\' >/dev/tty 2>/dev/null; then
-      IFS= read -rs -t 0.1 -d $'\\' _bg </dev/tty 2>/dev/null || true
-      _bg="${_bg##*rgb:}"
-      [[ -n "$_bg" ]] && printf '\e]4;0;rgb:%s\e\\' "$_bg"
-    fi
-    cmatrix "${cmatrix_args[@]}"
-    local rc=$?
-    printf '\e]104;0\e\\' # Restore color 0 to terminal default
-    return $rc
-  fi
-
-  # Fallback: bash + awk implementation.
-  # Plain `case` rather than `declare -A` (associative arrays are bash 4+;
-  # macOS ships bash 3.2). Default is green for any unknown colour.
-  local esc_color
-  case "$color" in
-    purple) esc_color='\033[38;5;55m' ;;
-    red) esc_color='\033[38;5;196m' ;;
-    blue) esc_color='\033[38;5;33m' ;;
-    white) esc_color='\033[38;5;15m' ;;
-    yellow) esc_color='\033[38;5;226m' ;;
-    *) esc_color='\033[38;5;46m' ;; # green (default)
-  esac
-  local sleep_val=0.04
-  [[ -n "$speed" ]] && case "$speed" in *8*) sleep_val=0.08 ;; *2*) sleep_val=0.02 ;; esac
-
-  local _awk_script
-  if $rainbow; then
-    # shellcheck disable=SC2016
-    _awk_script='{
-      letters="日ﾊﾐﾋｰｳｼﾅﾐﾆｻﾜﾂｵﾘｱﾎﾃﾏｹﾒｴｶｷﾑﾕﾗｾﾈｽﾀﾇﾍ";
-      c=$4; if (c <= 0 || c > length(letters)) next;
-      letter=substr(letters, c, 1); a[$3] = 0;
-      for (x in a) {
-        o = a[x]; a[x]++;
-        rc = "\033[38;5;" int(rand() * 255) "m";
-        if (o > 0 && x > 0) {
-          printf "\033[%d;%dH%s%s%s", o, x, rc, letter, reset;
-          printf "\033[%d;%dH%s%s%s", a[x], x, reset, letter, reset;
-        }
-        if (a[x] >= $1) a[x] = 0;
-      }
-    }'
+    _matrix_native
   else
-    # shellcheck disable=SC2016
-    _awk_script='{
-      letters="日ﾊﾐﾋｰｳｼﾅﾐﾆｻﾜﾂｵﾘｱﾎﾃﾏｹﾒｴｶｷﾑﾕﾗｾﾈｽﾀﾇﾍ";
-      c=$4; if (c <= 0 || c > length(letters)) next;
-      letter=substr(letters, c, 1); a[$3] = 0;
-      for (x in a) {
-        o = a[x]; a[x]++;
-        if (o > 0 && x > 0) {
-          printf "\033[%d;%dH%s%s%s", o, x, color, letter, reset;
-          printf "\033[%d;%dH%s%s%s", a[x], x, reset, letter, reset;
-        }
-        if (a[x] >= $1) a[x] = 0;
-      }
-    }'
+    _matrix_fallback
   fi
-
-  (
-    _matrix_cleanup() {
-      printf '\e[?25h'
-      tput cnorm 2>/dev/null
-      tput rmcup 2>/dev/null
-    }
-    trap '_matrix_cleanup' EXIT
-
-    tput smcup
-    printf '\e[?25l\e[0m'
-    clear
-
-    local _cols=${COLUMNS:-$(tput cols 2>/dev/null || echo 80)}
-    local _rows=${LINES:-$(tput lines 2>/dev/null || echo 40)}
-
-    # 'q' key listener — reads directly from terminal
-    { while IFS= read -rsn1 _k </dev/tty 2>/dev/null; do
-      [[ "$_k" == "q" || "$_k" == "Q" ]] && kill $$ 2>/dev/null && break
-    done; } &
-
-    while true; do
-      echo "$_rows $_cols $((RANDOM % _cols)) $((RANDOM % 72))"
-      sleep "$sleep_val"
-    done | awk -v color="$esc_color" -v reset='\033[0m' "$_awk_script"
-  )
 }

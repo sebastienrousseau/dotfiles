@@ -74,49 +74,59 @@ generate_paragraph() {
   echo "$paragraph"
 }
 
+generate_words() {
+  local i word
+  for ((i = 0; i < $1; i++)); do
+    word=$(random_word)
+    if [[ $i -eq 0 ]]; then
+      echo -n "${word^}"
+    else
+      echo -n " $word"
+    fi
+  done
+  echo
+}
+
+generate_sentences() {
+  local i
+  for ((i = 0; i < $1; i++)); do
+    generate_sentence
+  done
+}
+
+# generate_paragraphs <count>: with an empty line between them.
+generate_paragraphs() {
+  local i
+  for ((i = 0; i < $1; i++)); do
+    [[ $i -eq 0 ]] || echo
+    generate_paragraph
+  done
+}
+
+usage() {
+  echo "Usage: lorem [type] [count]"
+  echo ""
+  echo "Types:"
+  echo "  words, w        Generate words"
+  echo "  sentences, s    Generate sentences"
+  echo "  paragraphs, p   Generate paragraphs (default)"
+  echo ""
+  echo "Examples:"
+  echo "  lorem               # 1 paragraph"
+  echo "  lorem p 3           # 3 paragraphs"
+  echo "  lorem words 10      # 10 words"
+  echo "  lorem sentences 5   # 5 sentences"
+}
+
 # Parse arguments
 TYPE="${1:-paragraphs}"
 COUNT="${2:-1}"
 
 case "$TYPE" in
-  w | word | words)
-    for ((i = 0; i < COUNT; i++)); do
-      if [[ $i -eq 0 ]]; then
-        word=$(random_word)
-        echo -n "${word^}"
-      else
-        echo -n " $(random_word)"
-      fi
-    done
-    echo
-    ;;
-  s | sentence | sentences)
-    for ((i = 0; i < COUNT; i++)); do
-      generate_sentence
-    done
-    ;;
-  p | paragraph | paragraphs)
-    for ((i = 0; i < COUNT; i++)); do
-      generate_paragraph
-      # `|| true`: on the last iteration the test is false, and as the final
-      # command of the script that made `lorem` (and `lorem p N`) exit 1.
-      [[ $i -lt $((COUNT - 1)) ]] && echo || true
-    done
-    ;;
-  -h | --help)
-    echo "Usage: lorem [type] [count]"
-    echo ""
-    echo "Types:"
-    echo "  words, w        Generate words"
-    echo "  sentences, s    Generate sentences"
-    echo "  paragraphs, p   Generate paragraphs (default)"
-    echo ""
-    echo "Examples:"
-    echo "  lorem               # 1 paragraph"
-    echo "  lorem p 3           # 3 paragraphs"
-    echo "  lorem words 10      # 10 words"
-    echo "  lorem sentences 5   # 5 sentences"
-    ;;
+  w | word | words) generate_words "$COUNT" ;;
+  s | sentence | sentences) generate_sentences "$COUNT" ;;
+  p | paragraph | paragraphs) generate_paragraphs "$COUNT" ;;
+  -h | --help) usage ;;
   *)
     echo "Unknown type: $TYPE"
     echo "Use: words, sentences, or paragraphs"

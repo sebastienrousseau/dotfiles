@@ -25,6 +25,7 @@ package fuzz
 import (
 	"encoding/json"
 	"regexp"
+	"slices"
 	"strings"
 	"testing"
 	"unicode"
@@ -147,19 +148,25 @@ func FuzzUIEventLine(f *testing.F) {
 		if !json.Valid([]byte(strings.TrimSpace(line))) {
 			t.Fatalf("accepted invalid JSON: %q", line)
 		}
-		b, err := json.Marshal(e)
-		if err != nil {
-			t.Fatalf("marshal: %v", err)
-		}
-		if e2, ok2 := ParseUIEvent(string(b)); !ok2 || e2 != e {
-			t.Fatalf("round-trip mismatch: %+v vs %+v", e, e2)
-		}
-		const w = 24
-		if got := UIProgressWidth(e.Cur, e.Total, w); got < 0 || got > w {
-			t.Fatalf("progress width %d outside [0,%d] for cur=%d total=%d",
-				got, w, e.Cur, e.Total)
-		}
+		assertUIEvent(t, e)
 	})
+}
+
+// assertUIEvent: an accepted event round-trips and its bar can be drawn.
+func assertUIEvent(t *testing.T, e UIEvent) {
+	t.Helper()
+	b, err := json.Marshal(e)
+	if err != nil {
+		t.Fatalf("marshal: %v", err)
+	}
+	if e2, ok2 := ParseUIEvent(string(b)); !ok2 || e2 != e {
+		t.Fatalf("round-trip mismatch: %+v vs %+v", e, e2)
+	}
+	const w = 24
+	if got := UIProgressWidth(e.Cur, e.Total, w); got < 0 || got > w {
+		t.Fatalf("progress width %d outside [0,%d] for cur=%d total=%d",
+			got, w, e.Cur, e.Total)
+	}
 }
 
 // ── port of defaults/dot_local/share/dot-ui/theme.go ────────────────────────
@@ -196,10 +203,8 @@ func FuzzUIHexColor(f *testing.F) {
 				t.Fatalf("accepted non-hex byte %q at %d in %q", v[i], i, v)
 			}
 		}
-		for _, c := range uiDangerousChars {
-			if strings.ContainsRune(v, c) {
-				t.Fatalf("accepted colour contains %q: %q", c, v)
-			}
+		if i := strings.IndexAny(v, uiDangerousChars); i >= 0 {
+			t.Fatalf("accepted colour contains %q: %q", v[i], v)
 		}
 	})
 }
@@ -256,25 +261,38 @@ func FuzzUIPickFilter(f *testing.F) {
 			t.Fatalf("reader invented rows: %d from %d lines", len(items), strings.Count(in, "\n")+1)
 		}
 		for _, it := range items {
-			if strings.TrimSpace(it) == "" {
-				t.Fatalf("blank candidate survived: %q", it)
-			}
-			if strings.Contains(it, "\n") {
-				t.Fatalf("candidate spans lines: %q", it)
-			}
-			uiAssertInert(t, it)
-			if !UIFuzzyMatch(it, "") {
-				t.Fatalf("empty query must match %q", it)
-			}
-			if !UIFuzzyMatch(it, it) {
-				t.Fatalf("%q must match itself", it)
-			}
-			if UIFuzzyMatch(it, query) &&
-				len([]rune(strings.ToLower(query))) > len([]rune(strings.ToLower(it))) {
-				t.Fatalf("query %q longer than candidate %q matched", query, it)
-			}
+			assertUICandidate(t, it)
+			assertUIMatches(t, it, query)
 		}
 	})
+}
+
+// assertUICandidate: a candidate is one inert, non-blank line.
+func assertUICandidate(t *testing.T, it string) {
+	t.Helper()
+	if strings.TrimSpace(it) == "" {
+		t.Fatalf("blank candidate survived: %q", it)
+	}
+	if strings.Contains(it, "\n") {
+		t.Fatalf("candidate spans lines: %q", it)
+	}
+	uiAssertInert(t, it)
+}
+
+// assertUIMatches: a candidate matches the empty query and itself, and never
+// a query longer than itself.
+func assertUIMatches(t *testing.T, it, query string) {
+	t.Helper()
+	if !UIFuzzyMatch(it, "") {
+		t.Fatalf("empty query must match %q", it)
+	}
+	if !UIFuzzyMatch(it, it) {
+		t.Fatalf("%q must match itself", it)
+	}
+	if UIFuzzyMatch(it, query) &&
+		len([]rune(strings.ToLower(query))) > len([]rune(strings.ToLower(it))) {
+		t.Fatalf("query %q longer than candidate %q matched", query, it)
+	}
 }
 
 // ── port of defaults/dot_local/share/dot-ui/main.go ─────────────────────────
@@ -377,41 +395,42 @@ func FuzzUITableRows(f *testing.F) {
 			return
 		}
 		for _, r := range rows {
-			for _, cell := range r {
-				uiAssertInert(t, cell)
-				if strings.Contains(cell, unitSep) || strings.Contains(cell, "\n") {
-					t.Fatalf("cell still contains a delimiter: %q", cell)
-				}
-			}
+			assertUICells(t, r)
 		}
-		// The split is reversible: re-joining every row with the separator
-		// and re-splitting yields exactly the same grid, so no cell can be
-		// merged into, or leak across, a neighbouring column.
-		lines := []string{strings.Join(headers, unitSep)}
-		for _, r := range rows {
-			lines = append(lines, strings.Join(r, unitSep))
-		}
-		h2, r2 := SplitUITable(strings.Join(lines, "\n"))
-		if len(h2) != len(headers) {
-			t.Fatalf("header re-split into %d cells, want %d", len(h2), len(headers))
-		}
-		for i := range headers {
-			if h2[i] != headers[i] {
-				t.Fatalf("header cell %d changed: %q -> %q", i, headers[i], h2[i])
-			}
-		}
-		if len(r2) != len(rows) {
-			t.Fatalf("re-split produced %d rows, want %d", len(r2), len(rows))
-		}
-		for i := range rows {
-			if len(r2[i]) != len(rows[i]) {
-				t.Fatalf("row %d re-split into %d cells, want %d", i, len(r2[i]), len(rows[i]))
-			}
-			for j := range rows[i] {
-				if r2[i][j] != rows[i][j] {
-					t.Fatalf("cell [%d][%d] changed: %q -> %q", i, j, rows[i][j], r2[i][j])
-				}
-			}
-		}
+		assertUITableRoundTrip(t, headers, rows)
 	})
+}
+
+// assertUICells: a cell is inert and holds no delimiter.
+func assertUICells(t *testing.T, row []string) {
+	t.Helper()
+	for _, cell := range row {
+		uiAssertInert(t, cell)
+		if strings.Contains(cell, unitSep) || strings.Contains(cell, "\n") {
+			t.Fatalf("cell still contains a delimiter: %q", cell)
+		}
+	}
+}
+
+// assertUITableRoundTrip: the split is reversible. Re-joining every row with
+// the separator and re-splitting yields exactly the same grid, so no cell can
+// be merged into, or leak across, a neighbouring column.
+func assertUITableRoundTrip(t *testing.T, headers []string, rows [][]string) {
+	t.Helper()
+	lines := []string{strings.Join(headers, unitSep)}
+	for _, r := range rows {
+		lines = append(lines, strings.Join(r, unitSep))
+	}
+	h2, r2 := SplitUITable(strings.Join(lines, "\n"))
+	if !slices.Equal(h2, headers) {
+		t.Fatalf("header changed: %q -> %q", headers, h2)
+	}
+	if len(r2) != len(rows) {
+		t.Fatalf("re-split produced %d rows, want %d", len(r2), len(rows))
+	}
+	for i := range rows {
+		if !slices.Equal(r2[i], rows[i]) {
+			t.Fatalf("row %d changed: %q -> %q", i, rows[i], r2[i])
+		}
+	}
 }

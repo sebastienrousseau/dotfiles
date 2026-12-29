@@ -27,11 +27,6 @@ for function in Get-DotVersion Invoke-DotHelp Test-DotAgentsSync \
   assert_file_contains "$MODULE" "$function" "module exposes $function"
 done
 
-for command in status diff apply sync cd doctor tool fleet agent; do
-  test_start "powershell_dispatches_${command}"
-  assert_file_contains "$DISPATCHER" "'$command'" "dispatcher handles $command"
-done
-
 test_start "powershell_ci_analyzes_module"
 assert_file_contains "$SMOKE" "scripts/dot/powershell/Dot.psm1" \
   "PSScriptAnalyzer covers the native module"
@@ -58,19 +53,70 @@ if [[ "$pwsh_version" =~ ^[0-9]+$ ]]; then
   done
 fi
 
+PS_WORK="$(mktemp -d "${TMPDIR:-/tmp}/dot-ps1.XXXXXX")"
+trap 'rm -rf "${PS_WORK:?}"' EXIT
+mkdir -p "$PS_WORK/home"
+
 # Routing, run for real: only ADR-020 spellings are native; old names and
 # `dot update` go to bin/dot, so they behave as on macOS and Linux.
 if [[ "$pwsh_version" =~ ^[0-9]+$ ]]; then
   ps1() { CHEZMOI_SOURCE_DIR="$REPO_ROOT" pwsh -NoProfile -File "$DISPATCHER" "$@" 2>&1; }
   test_start "powershell_routes_new_spellings_natively"
-  assert_equals "$(bash "$REPO_ROOT/bin/dot" version 2>/dev/null | grep -Eo '[0-9]+\.[0-9]+\.[0-9]+' | head -1)" \
-    "$(ps1 -V | tr -d '[:space:]')" "-V prints the version"
+  assert_equals "$(bash "$REPO_ROOT/bin/dot" -V)" "$(ps1 -V)" "-V prints the same line"
+  assert_equals "$(bash "$REPO_ROOT/bin/dot" -V)" "dot $(ps1 version)" "version alone prints the number"
   assert_contains "[OK] AGENTS.md in sync with CLAUDE.md" "$(ps1 agent context check)" "agent context check is native"
   test_start "powershell_sends_old_names_to_bin_dot"
   assert_contains "'dot agents' was removed; use 'dot agent context'" "$(ps1 agents check)" \
     "an old name is refused, as bin/dot refuses it"
   assert_contains "dot update is short for dot system update" "$(ps1 update --help)" \
     "dot update is dot system update, not chezmoi update"
+
+  # A native view must not swallow what it does not know: `dot doctor score
+  # show`, `dot apply --help` and the like ran the bare command before.
+  test_start "powershell_gives_bin_dot_every_word_it_does_not_answer_itself"
+  export HOME="$PS_WORK/home" XDG_CONFIG_HOME="$PS_WORK/home/.config" XDG_STATE_HOME="$PS_WORK/home/.state" \
+    XDG_CACHE_HOME="$PS_WORK/home/.cache" XDG_DATA_HOME="$PS_WORK/home/.data"
+  for line in "doctor --help" "doctor score show --help" "doctor no-such-word" "apply --help" "diff -h" \
+    "status --help" "cd --help" "tool list --help" "fleet status --help" "agent context check --help" \
+    "help no-such-topic"; do
+    read -ra words <<<"$line"
+    want="$(bash "$REPO_ROOT/bin/dot" "${words[@]}" 2>&1)" && want_rc=0 || want_rc=$?
+    got="$(ps1 "${words[@]}")" && rc=0 || rc=$?
+    assert_equals "$want_rc:$want" "$rc:$got" "dot $line"
+  done
+
+  # Stand-ins for the tools the native views call.
+  STUBS="$PS_WORK/stubs"
+  mkdir -p "$STUBS"
+  printf '#!/bin/sh\necho "$*" >>"%s/calls"\n' "$PS_WORK" >"$STUBS/chezmoi"
+  cat >"$STUBS/mise" <<'SH'
+#!/bin/sh
+echo '{"go":[{"version":"1.26.1","requested_version":"1.26","installed":true,"active":true,"source":{"type":"mise.toml","path":"/x"}},{"version":"1.25.0","installed":true,"active":false}]}'
+SH
+  chmod +x "${STUBS:?}/chezmoi" "${STUBS:?}/mise"
+  with_tools() { PATH="$STUBS:$PATH" "$@"; }
+
+  test_start "powershell_prints_the_same_json"
+  assert_equals "$(bash "$REPO_ROOT/bin/dot" version --json | jq -S .)" "$(ps1 version --json | jq -S .)" "version --json"
+  assert_equals "$(with_tools bash "$REPO_ROOT/bin/dot" tool list --json | jq -S .)" \
+    "$(with_tools ps1 tool list --json | jq -S .)" "tool list --json, item by item"
+  assert_equals "$(with_tools bash "$REPO_ROOT/bin/dot" fleet status --json | jq -c 'keys')" \
+    "$(with_tools ps1 fleet status --json | jq -c 'keys')" "fleet status --json has the same fields"
+
+  test_start "powershell_hands_options_to_chezmoi"
+  : >"$PS_WORK/calls"
+  with_tools ps1 apply --dry-run --verbose >/dev/null
+  assert_equals "apply --dry-run --verbose" "$(cat "$PS_WORK/calls")" "apply keeps its options"
+
+  test_start "powershell_without_bash_says_so"
+  mkdir -p "$PS_WORK/nobash"
+  pwsh_path="$(command -v pwsh)"
+  rc=0
+  out="$(PATH="$PS_WORK/nobash" "$pwsh_path" -NoProfile -File "$DISPATCHER" doctor score show 2>&1)" || rc=$?
+  assert_equals 2 "$rc" "it exits 2"
+  assert_contains "'dot doctor score show' needs bash" "$out" "and names the command and what it needs"
+else
+  echo "  skipped: PowerShell is not installed, so its routing was not run"
 fi
 
 echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"

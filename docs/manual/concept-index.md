@@ -11,6 +11,7 @@ Alphabetical list of concepts covered in the manual.
 - Agent Policy Enforcement
 - Agents
 - AI & Agents
+- AI and agents
 - Algorithms
 - Apache License 2.0
 - Apply / Sync
@@ -19,6 +20,7 @@ Alphabetical list of concepts covered in the manual.
 - Auto-Populated
 - Bibliography
 - Build Artifacts
+- Build from source
 - Built-in Chezmoi Functions
 - Built-in Chezmoi Variables
 - Cache Files
@@ -31,9 +33,11 @@ Alphabetical list of concepts covered in the manual.
 - CI-Specific
 - Color Science
 - Configuration
+- Configuration commands
 - Contributions
 - Cross-Host Trust
 - Cryptography
+- Daily use
 - Daily Use
 - Data Flow
 - Design Principles
@@ -51,6 +55,8 @@ Alphabetical list of concepts covered in the manual.
 - Flag Catalogue
 - Flag Deprecation
 - Fleet
+- Fleet and performance
+- Fleet apply
 - Fleet Attestation
 - Fleet Deployment Workflow
 - Fleet Operational Commands
@@ -69,6 +75,7 @@ Alphabetical list of concepts covered in the manual.
 - Identity and Signing
 - Ignored Files
 - Incident Response
+- Inspect and repair
 - Inspect & Repair
 - Installation
 - Installation & Update
@@ -80,7 +87,6 @@ Alphabetical list of concepts covered in the manual.
 - Manual
 - MIT License
 - Next
-- Observability
 - Ongoing (monthly)
 - Ongoing (quarterly)
 - Operational Rules
@@ -89,14 +95,17 @@ Alphabetical list of concepts covered in the manual.
 - Option B: Dynamic HEIC (Recommended)
 - Option C: Golden Ratio Brightness (Advanced)
 - Option D: Use System Wallpapers
+- Package managers
 - Performance
 - Per-Host Overrides (`~/.config/chezmoi/chezmoi.toml`)
 - Per-Machine Profiles
 - Philosophy
 - Post-Install
+- Pre-built release archive
 - Pre-Install
 - Prerequisites
 - Principles
+- Profiles and session flags
 - Protocols
 - Read by Tools
 - Recovery
@@ -108,9 +117,12 @@ Alphabetical list of concepts covered in the manual.
 - Secret-Related
 - Secrets
 - See Also
+- Self-healing and rollback
 - Shell Performance
+- Signed Posture Reports
 - Single Source, Many Hosts
 - Source Repository
+- Start here
 - Start Here
 - Startup Order
 - Startup Performance Model
@@ -169,5 +181,8 @@ Alphabetical list of concepts covered in the manual.
 - Verifying No Plaintext Leaks
 - Verifying the Result
 - Wallpaper Discovery
+- Wallpaper-driven themes
 - What Got Installed
 - When to Use a Preset
+- With chezmoi directly
+- With mise

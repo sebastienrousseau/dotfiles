@@ -6,6 +6,8 @@
 # and per model, from its /v1/usage. The key is the gateway's own:
 # DOT_AI_API_KEY, else the token file dot-ai-serve keeps. --json prints the
 # report as it is (schema ai/gateway-usage.v1).
+# dot ai gateway export [--output FILE] [--since DATE] [--json]: its usage
+# log as OpenTelemetry spans (gateway_export.py, plan P2.14).
 
 set -euo pipefail
 
@@ -80,5 +82,12 @@ gw_show() {
 
 case "${1:-}:${2:-}" in
   show: | show:--json) gw_show "${2:-}" ;;
+  export:*)
+    command -v python3 >/dev/null 2>&1 || {
+      ui_err "dot ai gateway" "export needs python3, as the gateway does" >&2
+      exit 1
+    }
+    exec python3 "$SCRIPT_DIR/gateway_export.py" "${@:2}"
+    ;;
   *) gw_usage ;;
 esac

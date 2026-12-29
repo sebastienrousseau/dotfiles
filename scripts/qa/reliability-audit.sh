@@ -32,7 +32,8 @@ Usage:
   reliability-audit.sh [--quick] [--unit-only] [--with-integration]
 
 Options:
-  --quick             Run syntax, unit, coverage, and examples
+  --quick             The same with the tests of what you changed, or those of
+                      the dot command when nothing did
   --unit-only         Run syntax, unit, coverage, and examples
   --with-integration  Include integration tests
 EOF
@@ -68,6 +69,41 @@ unit_tests() {
   ./tests/framework/test_runner.sh --jobs auto
 }
 
+# changed_files: what differs from origin/main, committed or not.
+changed_files() {
+  local base
+  base="$(git merge-base HEAD origin/main 2>/dev/null)" || base=HEAD
+  git diff --name-only --diff-filter=d "$base" 2>/dev/null || true
+  git ls-files --others --exclude-standard 2>/dev/null || true
+}
+
+# tests_of FILE...: each test among them, and the tests that name one of the
+# others. No name shorter than four letters: it would be in every test.
+tests_of() {
+  local file name
+  for file in "$@"; do
+    name="${file##*/}" name="${name#executable_}" name="${name%.tmpl}"
+    case "$file" in
+      tests/*/test_*.sh) printf '%s\n' "$file" ;;
+      *) [[ ${#name} -lt 4 ]] || grep -rlwF --include='test_*.sh' -- "$name" tests || true ;;
+    esac
+  done | sort -u
+}
+
+quick_tests() {
+  cd "$REPO_ROOT"
+  local list file files=()
+  while IFS= read -r file; do files+=("$file"); done < <(changed_files)
+  list="$(mktemp)"
+  tests_of ${files[@]+"${files[@]}"} >"$list"
+  [[ -s "$list" ]] || find tests/unit/dot-cli -name 'test_*.sh' | sort >"$list"
+  printf '%s test files for %s changed files; make test-unit runs them all\n' "$(grep -c . "$list")" "${#files[@]}"
+  local rc=0
+  TEST_FILES_FROM="$list" ./tests/framework/test_runner.sh --jobs auto || rc=$?
+  rm -f "$list"
+  return "$rc"
+}
+
 integration_tests() {
   cd "$REPO_ROOT"
   ./tests/framework/test_runner.sh --jobs auto --integration-only
@@ -91,6 +127,14 @@ docs_coverage_gate() {
 traceability_gate() {
   cd "$REPO_ROOT"
   bash ./scripts/qa/traceability-coverage.sh
+}
+
+test_step() {
+  if [ "$mode" = "quick" ]; then
+    run_step "Tests of what changed" quick_tests
+  else
+    run_step "Unit suite" unit_tests
+  fi
 }
 
 while [ "$#" -gt 0 ]; do
@@ -126,7 +170,7 @@ printf 'Platform: %s\n' "$(platform_name)"
 printf 'Executable module-mapping floor: %s%%\n' "$min_coverage"
 
 run_step "Shell syntax" shell_syntax
-run_step "Unit suite" unit_tests
+test_step
 run_step "Executable module mapping" coverage_gate
 run_step "Docs coverage" docs_coverage_gate
 run_step "Traceability coverage" traceability_gate

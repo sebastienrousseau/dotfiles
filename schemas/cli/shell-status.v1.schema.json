@@ -1,0 +1,81 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://dotfiles.io/schemas/cli/shell-status.v1.schema.json",
+  "title": "dot shell status v1",
+  "description": "Printed by `dot shell status --json`. Nothing is measured: the startup time is the last one `dot doctor perf` recorded.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "login_shell",
+    "version",
+    "startup_ms",
+    "startup_measured",
+    "caches"
+  ],
+  "properties": {
+    "schema": {
+      "const": "shell/status.v1"
+    },
+    "login_shell": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "$SHELL"
+    },
+    "version": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "null when the shell does not say"
+    },
+    "startup_ms": {
+      "type": [
+        "number",
+        "null"
+      ],
+      "minimum": 0,
+      "description": "null when none was recorded"
+    },
+    "startup_measured": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "When, in UTC"
+    },
+    "caches": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "shell",
+          "files",
+          "oldest_days"
+        ],
+        "properties": {
+          "shell": {
+            "enum": [
+              "zsh",
+              "bash",
+              "fish",
+              "nushell"
+            ]
+          },
+          "files": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "oldest_days": {
+            "type": "integer",
+            "description": "Age of the oldest one, in whole days"
+          }
+        }
+      },
+      "description": "Init caches, for the shells that have any"
+    }
+  }
+}

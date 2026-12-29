@@ -11,24 +11,6 @@ ALIAS_FILE="$REPO_ROOT/defaults/.chezmoitemplates/aliases/cd/cd-config.aliases.s
 test_start "cd_config_file_exists"
 assert_file_exists "$ALIAS_FILE" "cd/cd-config.aliases.sh should exist"
 
-test_start "cd_config_valid_syntax"
-if bash -n "$ALIAS_FILE" 2>/dev/null; then
-  ((TESTS_PASSED++))
-  printf '%b\n' "  ${GREEN}✓${NC} $CURRENT_TEST: valid syntax"
-else
-  ((TESTS_FAILED++))
-  printf '%b\n' "  ${RED}✗${NC} $CURRENT_TEST: syntax error"
-fi
-
-test_start "cd_config_defines_content"
-if grep -qE 'alias |function |^[a-z_]+\(\)|_LOADED=' "$ALIAS_FILE" 2>/dev/null; then
-  ((TESTS_PASSED++))
-  printf '%b\n' "  ${GREEN}✓${NC} $CURRENT_TEST: defines aliases or functions"
-else
-  ((TESTS_FAILED++))
-  printf '%b\n' "  ${RED}✗${NC} $CURRENT_TEST: should define aliases or functions"
-fi
-
 # DOTFILES_VERSION comes from the shell rc (zsh's 10-env renders it from
 # .chezmoidata.toml); the cd alias files must not overwrite it with a
 # hard-coded release. version_after <file> [preset]: the value after sourcing.

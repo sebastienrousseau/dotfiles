@@ -1,0 +1,13 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://dotfiles.io/schemas/cli/@NAME@-status.v1.schema.json",
+  "title": "dot @NAME@ status v1",
+  "description": "Printed by `dot @NAME@ status --json`.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "ready"],
+  "properties": {
+    "schema": { "const": "@NAME@/status.v1" },
+    "ready": { "type": "boolean" }
+  }
+}

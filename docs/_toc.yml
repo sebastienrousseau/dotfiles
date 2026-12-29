@@ -31,6 +31,7 @@ sections:
       - reference/SCRIPTS.md
       - reference/SUPPORT_MATRIX.md
       - reference/POWERSHELL_PARITY.md
+      - reference/ERRORS.md
       - reference/SCREENSHOTS.md
 
   - group: "Architecture"
@@ -119,7 +120,7 @@ sections:
       - security/SHELL_EXEMPTIONS.md
       - security/SOUP_REGISTER.md
       - security/THREAT_MODEL.md
-      - security/VERIFICATION_VALIDATION.md
+      - security/UPDATE_VERIFICATION.md
       - security/VERIFY_RELEASE.md
 
   - group: "Decisions"

@@ -88,6 +88,14 @@ macOS audit execution still has a same-UID pathname window; and macOS/Windows ne
 their native containment implementations. Production trust-root
 rotation, signature verification and read-only system registry precedence are
 separate follow-ups.
-User plugin directories join the command table (ADR-020) only through
-this path, in P2.3; until then the table merges the bundled plugins alone.
+No user plugin directory joins the command table (ADR-020): it merges the
+bundled plugins alone. Since 0.2.577 a module installed with `dot cli
+install` can bring a command. `dot` runs it only while the index signature,
+the archive digest and the installed files agree, checked before each run.
+That binds what runs to what was published and reviewed. It is not
+containment: the command runs with the user's privileges, and a same-UID
+process could still replace the file between the check and the start.
 This reconciles ADR-003 without falsely promoting declarations to enforcement.
+
+Related: [ADR-019](ADR-019-family-repository-split.md): this rule also binds plugins that live in their own
+repository.

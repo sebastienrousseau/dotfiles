@@ -90,101 +90,90 @@ func TestCrossRootPlanRejected(t *testing.T) {
 }
 
 func TestModePolicy(t *testing.T) {
-	for _, mode := range []os.FileMode{0500, os.ModeSetuid | 0600, os.ModeSetgid | 0600, os.ModeSticky | 0600, 0300} {
+	for _, mode := range []os.FileMode{os.ModeSetuid | 0600, os.ModeSetgid | 0600, os.ModeSticky | 0600, 0300} {
 		t.Run(mode.String(), func(t *testing.T) {
-			e, p, data := setup(t)
-			if err := e.Root.Chmod("hello.txt", mode); err != nil {
-				if errors.Is(err, os.ErrPermission) && mode&(os.ModeSetuid|os.ModeSetgid) != 0 {
-					t.Skip("filesystem already refuses privilege bits")
-				}
-				t.Fatal(err)
+			e, _, _ := setup(t)
+			err := e.Root.Chmod("hello.txt", mode)
+			if errors.Is(err, os.ErrPermission) && mode&(os.ModeSetuid|os.ModeSetgid) != 0 {
+				t.Skip("filesystem already refuses privilege bits")
 			}
-			s, err := e.Observe("hello.txt")
-			if mode != 0500 {
-				if err == nil {
-					t.Fatal("unsafe file mode accepted")
-				}
-				return
-			}
-			if err != nil {
-				t.Fatal(err)
-			}
-			p.Operations[0].Before = s
-			if _, err = e.Prepare(p, data); err != nil {
-				t.Fatal(err)
+			must(t, err)
+			if _, err = e.Observe("hello.txt"); err == nil {
+				t.Fatal("unsafe file mode accepted")
 			}
 		})
 	}
+	t.Run(os.FileMode(0500).String(), func(t *testing.T) {
+		e, p, data := setup(t)
+		must(t, e.Root.Chmod("hello.txt", 0500))
+		s, err := e.Observe("hello.txt")
+		must(t, err)
+		p.Operations[0].Before = s
+		_, err = e.Prepare(p, data)
+		must(t, err)
+	})
 }
 
 func TestCrashBoundaries(t *testing.T) {
-	for _, point := range []string{"prepared", "committing", "flushed-0", "renamed-0", "flushed-1", "renamed-1", "committed"} {
+	for _, point := range []string{"prepared", "committing", "flushed-0", "renamed-0", "flushed-1", "renamed-1"} {
 		t.Run(point, func(t *testing.T) {
-			e, p, b := setup(t)
-			e.Fault = func(where string) error {
-				if where == point {
-					return errors.New("power-loss simulation")
-				}
-				return nil
-			}
-			_, err := e.Prepare(p, b)
-			if err == nil {
-				err = e.Commit()
-			}
-			if err == nil {
-				t.Fatal("fault not reached")
-			}
-			e.Fault = nil
-			e.Close()
-			reopened, err := Open(e.Root.Name())
-			if err != nil {
-				t.Fatal(err)
-			}
-			defer reopened.Close()
-			if err = reopened.Recover(false); err != nil {
-				t.Fatal(err)
-			}
-			if point == "committed" {
-				state, _ := reopened.Status()
-				if state != "COMMITTED" {
-					t.Fatal(state)
-				}
-			} else {
-				restored(t, reopened)
-			}
+			restored(t, crashAndRecover(t, point))
 		})
 	}
+	t.Run("committed", func(t *testing.T) {
+		if state, err := crashAndRecover(t, "committed").Status(); err != nil || state != "COMMITTED" {
+			t.Fatal(state, err)
+		}
+	})
+}
+
+// crashAndRecover interrupts a transaction at one point, reopens the root and
+// recovers it.
+func crashAndRecover(t *testing.T, point string) *Engine {
+	t.Helper()
+	e, p, b := setup(t)
+	e.Fault = faultAt(point)
+	_, err := e.Prepare(p, b)
+	if err == nil {
+		err = e.Commit()
+	}
+	if err == nil {
+		t.Fatal("fault not reached")
+	}
+	e.Fault = nil
+	e.Close()
+	reopened := reopen(t, e)
+	must(t, reopened.Recover(false))
+	return reopened
+}
+
+// reopen opens the root of a closed engine again.
+func reopen(t *testing.T, closed *Engine) *Engine {
+	t.Helper()
+	e, err := Open(closed.Root.Name())
+	must(t, err)
+	t.Cleanup(e.Close)
+	return e
 }
 
 func TestConflictAndTamper(t *testing.T) {
-	for _, kind := range []string{"precondition", "artifact", "plan", "symlink", "hardlink", "mode", "disk-full"} {
+	for kind, tamper := range map[string]func(t *testing.T, e *Engine){
+		"precondition": func(t *testing.T, e *Engine) { overwrite(t, e, "hello.txt", "user edit") },
+		"artifact":     func(t *testing.T, e *Engine) { overwrite(t, e, ".dot-txn/artifact-0", "tampered") },
+		"plan":         func(t *testing.T, e *Engine) { overwrite(t, e, ".dot-txn/plan.json", "{}") },
+		"symlink": func(t *testing.T, e *Engine) {
+			must(t, e.Root.Remove("hello.txt"))
+			must(t, e.Root.Symlink(".dot-root", "hello.txt"))
+		},
+		"hardlink":  func(t *testing.T, e *Engine) { must(t, e.Root.Link("hello.txt", "extra")) },
+		"mode":      func(t *testing.T, e *Engine) { must(t, e.Root.Chmod("hello.txt", 0644)) },
+		"disk-full": func(_ *testing.T, e *Engine) { e.Fault = faultAt("flushed-0") },
+	} {
 		t.Run(kind, func(t *testing.T) {
 			e, p, b := setup(t)
-			if _, err := e.Prepare(p, b); err != nil {
-				t.Fatal(err)
-			}
-			switch kind {
-			case "precondition":
-				os.WriteFile(filepath.Join(e.Root.Name(), "hello.txt"), []byte("user edit"), 0600)
-			case "artifact":
-				os.WriteFile(filepath.Join(e.Root.Name(), ".dot-txn/artifact-0"), []byte("tampered"), 0600)
-			case "plan":
-				os.WriteFile(filepath.Join(e.Root.Name(), ".dot-txn/plan.json"), []byte(`{}`), 0600)
-			case "symlink":
-				e.Root.Remove("hello.txt")
-				e.Root.Symlink(".dot-root", "hello.txt")
-			case "hardlink":
-				e.Root.Link("hello.txt", "extra")
-			case "mode":
-				e.Root.Chmod("hello.txt", 0644)
-			case "disk-full":
-				e.Fault = func(point string) error {
-					if point == "flushed-0" {
-						return errors.New("ENOSPC")
-					}
-					return nil
-				}
-			}
+			_, err := e.Prepare(p, b)
+			must(t, err)
+			tamper(t, e)
 			if err := e.Commit(); err == nil {
 				t.Fatal("unsafe commit succeeded")
 			}

@@ -17,6 +17,13 @@ REPO=sebastienrousseau/dotfiles
 VERSION="${TAG#v}"
 ```
 
+From v0.2.576 <!-- version-sync:keep --> on, one script in a checkout of this
+repository does all of it, for every file of a release:
+
+```sh
+bash tools/release/verify-release.sh v0.2.576 # version-sync:keep
+```
+
 ## 1. Build provenance (fastest, one command)
 
 Proves the archive was built by this repository's CI, from this tag,
@@ -35,8 +42,8 @@ Expected: `✓ Verification succeeded!` naming
 
 Four checksum files exist and they cover different things:
 
-- `dot-<version>.SHA256SUMS` — the two release archives, written by
-  the packaging workflow alongside them.
+- `dot-<version>.SHA256SUMS` — the two release archives, the `.deb` and
+  the `.rpm`, written by the packaging workflow alongside them.
 - `dotfiles-install-<version>.sh.sha256`: the standalone installer
   only, from the same workflow.
 - `SHA256SUMS` — the **documentation** bundle, written by
@@ -54,7 +61,7 @@ gh release download "$TAG" --repo "$REPO" \
 cosign verify-blob \
   --certificate ALL_SHA256SUMS.pem \
   --signature   ALL_SHA256SUMS.sig \
-  --certificate-identity-regexp "^https://github.com/$REPO/" \
+  --certificate-identity "https://github.com/$REPO/.github/workflows/security-release.yml@refs/tags/$TAG" \
   --certificate-oidc-issuer https://token.actions.githubusercontent.com \
   ALL_SHA256SUMS
 
@@ -66,10 +73,11 @@ sha256sum -c ALL_SHA256SUMS
 
 ## 3. Sigstore signature on the archive
 
-The packaging workflow also emits a standalone sigstore bundle for the
-tarball, the zip and the standalone installer
-(`dotfiles-install-<version>.sh.sigstore.json`), so you can verify
-without the `gh` CLI (`gh` is only used here to download):
+The packaging workflow also emits a standalone sigstore bundle for each
+archive, package, helper and the standalone installer (`<file>.sigstore.json`),
+so you can verify without the `gh` CLI (`gh` is only used here to download).
+The certificate must name that workflow on that tag; a pattern that accepts
+the whole repository would also accept a file signed on any branch:
 
 ```sh
 gh release download "$TAG" --repo "$REPO" \
@@ -78,7 +86,7 @@ gh release download "$TAG" --repo "$REPO" \
 
 cosign verify-blob \
   --bundle "dot-${VERSION}.tar.gz.sigstore.json" \
-  --certificate-identity-regexp "^https://github.com/$REPO/" \
+  --certificate-identity "https://github.com/$REPO/.github/workflows/release-package-dot.yml@refs/tags/$TAG" \
   --certificate-oidc-issuer https://token.actions.githubusercontent.com \
   "dot-${VERSION}.tar.gz"
 ```
@@ -164,11 +172,14 @@ report it privately per [`../SECURITY.md`](../SECURITY.md).
 | SLSA build provenance (`gh attestation verify`) | v0.2.503 <!-- version-sync:keep --> |
 | `dot-<version>.SHA256SUMS`, CycloneDX SBOM, standalone sigstore bundles for the archives | v0.2.520 <!-- version-sync:keep --> |
 | Standalone installer `dotfiles-install-<version>.sh` with `.sha256` and sigstore bundle | v0.2.521 <!-- version-sync:keep --> |
+| Immutable release, `gh release verify` | v0.2.576 <!-- version-sync:keep --> |
+| `.deb`, `.rpm` and Windows helpers, signed and attested like the archives | v0.2.577 <!-- version-sync:keep --> |
 
 Earlier releases carry only what the table says; the additions are
 forward-only, because re-tagging would break consumers pinned to
-existing digests. Weekly, `release-attestation-check.yml` verifies the
-latest release still carries the SPDX SBOM with its signature,
-certificate and SLSA provenance, and the signed `ALL_SHA256SUMS`
-manifest, and opens an issue if not. It does not check the archives,
-the installer or their sigstore bundles.
+existing digests. When a release is published and
+weekly after that, `release-attestation-check.yml` runs
+`tools/release/verify-release.sh` on the latest one: it is immutable, every
+file matches the signed manifest, and every archive, package, helper and the
+installer has a bundle and provenance from the packaging workflow on that tag.
+It opens an issue if not.

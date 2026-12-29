@@ -109,8 +109,32 @@ printf 'x\n' >"$WORK/9.8.7.tar.gz"
 run bash "$RENDER" brew "$REPO_ROOT/pkg/brew/dot.rb" "$WORK/9.8.7.tar.gz" "file://$WORK/9.8.7.tar.gz"
 assert_equals "2" "$RC" "the dot- prefix is part of the name"
 
+# field FILE EXPRESSION: what bash, as makepkg does, reads from a PKGBUILD.
+field() { bash -c 'source "$1" && eval "printf %s \"$2\""' _ "$1" "$2"; }
+
+test_start "aur_pkgbuild_carries_the_version_and_hash"
+run bash "$RENDER" aur "$REPO_ROOT/pkg/aur/PKGBUILD" "$WORK/dot-9.8.7.tar.gz"
+printf '%s\n' "$OUT" >"$WORK/PKGBUILD"
+assert_equals "0|9.8.7|$SHA" "$RC|$(field "$WORK/PKGBUILD" '$pkgver')|$(field "$WORK/PKGBUILD" '${sha256sums[*]}')" "from the archive"
+assert_equals "dot-9.8.7.tar.gz::https://github.com/sebastienrousseau/dotfiles/releases/download/v9.8.7/dot-9.8.7.tar.gz" \
+  "$(field "$WORK/PKGBUILD" '${source[*]}')" "and names that release's archive"
+
+test_start "aur_template_matches_no_archive"
+assert_equals "$(printf '0%.0s' {1..64})" "$(field "$REPO_ROOT/pkg/aur/PKGBUILD" '${sha256sums[*]}')" "it does not tell makepkg to skip the check"
+
+test_start "aur_pkgbuild_without_its_lines_is_refused"
+for line in 'pkgver=1.0.0' "sha256sums=('SKIP')"; do
+  printf '%s\n' "$line" >"$WORK/bad"
+  run bash "$RENDER" aur "$WORK/bad" "$WORK/dot-9.8.7.tar.gz"
+  assert_equals "1" "$RC" "only $line"
+done
+
 test_start "render_usage_error"
 run bash "$RENDER" aur "$REPO_ROOT/pkg/aur/PKGBUILD" "$WORK/dot-9.8.7.tar.gz" "file://x"
-assert_equals "2" "$RC" "brew or scoop"
+assert_equals "2" "$RC" "a PKGBUILD names its own url"
+run bash "$RENDER" brew "$REPO_ROOT/pkg/brew/dot.rb" "$WORK/dot-9.8.7.tar.gz"
+assert_equals "2" "$RC" "a formula needs one"
+run bash "$RENDER" apt "$REPO_ROOT/pkg/aur/PKGBUILD" "$WORK/dot-9.8.7.tar.gz"
+assert_equals "2" "$RC" "an unknown route"
 
 echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"

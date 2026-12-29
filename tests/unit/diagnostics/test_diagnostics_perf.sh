@@ -16,15 +16,6 @@ cov_setup_sandbox
 test_start "perf_exists"
 assert_file_exists "$TEST_SCRIPT" "perf.sh should exist"
 
-test_start "perf_syntax"
-if bash -n "$TEST_SCRIPT" 2>/dev/null; then
-  ((TESTS_PASSED++))
-  printf '%b\n' "  ${GREEN}✓${NC} $CURRENT_TEST: valid syntax"
-else
-  ((TESTS_FAILED++))
-  printf '%b\n' "  ${RED}✗${NC} $CURRENT_TEST: syntax error"
-fi
-
 # Each short flag does what its long form does. Timings differ run to run,
 # so the JSON is compared by what the flags set (runs, target_ms, keys).
 perf_json_fields() {
@@ -39,8 +30,5 @@ perf_profile_marker() { bash "$TEST_SCRIPT" "$@" 2>&1 | grep -c 'Top contributor
 assert_equals "0" "$(perf_profile_marker -r 1)" "no profile without the flag"
 assert_equals "1" "$(perf_profile_marker --profile -r 1)" "--profile adds the zprof section"
 assert_equals "1" "$(perf_profile_marker -p -r 1)" "-p does the same"
-
-# Slice 2: drive real line coverage of the script under test
-cov_exercise_script "$TEST_SCRIPT"
 
 echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"

@@ -28,8 +28,12 @@ if (-not (Test-Path $ProfileSrc)) {
 # In CI, chezmoi is on PATH (installed by setup-chezmoi composite).
 $Rendered = Join-Path $env:TEMP 'Microsoft.PowerShell_profile.ps1'
 if (Get-Command chezmoi -ErrorAction SilentlyContinue) {
-    & chezmoi execute-template --init --promptString version=0.2.501 `
-        --in $ProfileSrc | Set-Content -Path $Rendered -NoNewline
+    $text = & chezmoi execute-template --source $RepoRoot --file $ProfileSrc | Out-String
+    if ($LASTEXITCODE -ne 0) {
+        Write-Output "FAIL: chezmoi could not render $ProfileSrc"
+        exit 1
+    }
+    Set-Content -Path $Rendered -Value $text -NoNewline
 } else {
     # Fallback: strip chezmoi template syntax with a simple regex so the
     # contract still runs locally without chezmoi installed.

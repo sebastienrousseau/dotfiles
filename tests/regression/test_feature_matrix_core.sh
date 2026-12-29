@@ -132,7 +132,7 @@ test_fm_help_unknown_topic() {
   fm_run help definitely-not-a-command
   fm_expect_rc 64 # a usage error (ADR-020 N10)
   test_start "fm_help_unknown_topic_says_so"
-  assert_equals "dot: no help topic or command matches 'definitely-not-a-command'
+  assert_equals "dot: no help topic or command matches 'definitely-not-a-command' [dot.cli.E0005]
 usage: dot help [<domain>|all|<term>]" "$FM_ERR" "the error and usage line, on stderr"
   assert_equals "" "$FM_OUT" "nothing on stdout"
 }
@@ -209,7 +209,7 @@ test_fm_unknown_command() {
   fm_run zzz-not-a-command
   fm_expect_rc 127 # N10: unknown command
   test_start "fm_unknown_command_message"
-  assert_equals "dot: 'dot zzz-not-a-command' is not a command; run 'dot help'" "$FM_ERR" "the one message, on stderr"
+  assert_equals "dot: 'dot zzz-not-a-command' is not a command; run 'dot help' [dot.cli.E0001]" "$FM_ERR" "the one message, on stderr"
 }
 
 test_fm_user_custom_command() {

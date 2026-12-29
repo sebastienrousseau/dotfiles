@@ -148,13 +148,19 @@ test_fm_secrets_set_invalid_key() {
   # a path separator or a leading '-'/'.' is refused before any provider
   # runs, so nothing is written outside the store.
   local key
-  for key in '../escape' 'a/b' '-flag' '.hidden'; do
+  for key in '../escape' 'a/b' '.hidden'; do
     test_start "fm_secrets_set_invalid_key_${key//[^a-z]/_}"
     DOTFILES_SECRETS_PROVIDER=plain-enc fm_run secret set "$key" value
     fm_expect_rc 1
   done
   test_start "fm_secrets_set_invalid_key_message"
   fm_expect_any "invalid key"
+  test_start "fm_secrets_set_a_key_like_an_option"
+  DOTFILES_SECRETS_PROVIDER=plain-enc fm_run secret set -flag value
+  fm_expect_rc 64
+  test_start "fm_secrets_set_a_key_like_an_option_after_dashes"
+  DOTFILES_SECRETS_PROVIDER=plain-enc fm_run secret set -- -flag value
+  fm_expect_rc 1
   test_start "fm_secrets_set_invalid_key_writes_nothing"
   if find "$FM_SANDBOX" -name 'escape.age' 2>/dev/null | grep -q .; then
     fm_fail "a file was written for a path-like key"
@@ -276,7 +282,7 @@ test_fm_secrets_load() {
   fm_run_bin "$repo/bin/dot" secret export ai
   fm_expect_rc 0
   test_start "fm_secrets_load_posix_exports_the_bucket"
-  fm_expect_out "export FM_DEMO_KEY=fm-demo-value"
+  fm_expect_out "export FM_DEMO_KEY='fm-demo-value'"
 }
 
 test_fm_secrets_load_fish() {
@@ -345,9 +351,9 @@ test_fm_secrets_load_empty() {
   fm_expect_any "No secrets loaded" "fm-no-such-bucket"
   test_start "fm_secrets_load_rejects_unknown_flag"
   fm_run secret export ai --zzz-not-a-flag
-  fm_expect_rc 1
+  fm_expect_rc 64
   test_start "fm_secrets_load_unknown_flag_message"
-  fm_expect_any "Unknown flag" "usage"
+  fm_expect_any "unknown option"
 }
 
 test_fm_secrets_env_load() {

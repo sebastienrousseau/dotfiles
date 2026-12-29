@@ -7,7 +7,7 @@
 schema = "cli/manifest.v1"
 name = "session"
 domain = "session"
-version = "0.2.576"
+version = "0.2.577"
 summary = "find, open and restore terminal sessions"
 default = "select"
 
@@ -28,6 +28,7 @@ summary = "Sessions on this machine"
 verb = "new"
 effect = "write"
 summary = "Start a named session"
+passes = "words"
 
 [[commands.flags]]
 long = "cwd"
@@ -47,5 +48,14 @@ summary = "End a session"
 [[commands]]
 verb = "restore"
 effect = "write"
-planned = true
-summary = "Restore saved sessions"
+summary = "Start again the sessions that ended by themselves"
+
+[[commands.flags]]
+long = "yes"
+short = "y"
+summary = "Start them without asking"
+
+[[commands.flags]]
+long = "dry-run"
+short = "n"
+summary = "Only list them"

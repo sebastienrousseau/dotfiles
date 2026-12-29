@@ -212,7 +212,7 @@ _zsh "1 1"
 _tool fish starship nu rg bat fzf zoxide atuin yazi zellij \
   pueue pueued wasmtime nix sops age \
   claude copilot kimi agy sgpt ollama opencode aider \
-  cargo-install-update mise direnv pyenv fnm kubectl pwsh \
+  mise direnv pyenv fnm kubectl pwsh \
   sw_vers sysctl vm_stat system_profiler brew
 _bench 10
 _shim chezmoi <<EOF
@@ -313,7 +313,7 @@ _expect "s1_all_probes_ok" \
   "[OK] zsh" "[OK] nu" "[OK] bat" "[OK] nix" "[OK] pueue daemon" \
   "[OK] XDG_CONFIG_HOME" "[OK] PIPX_HOME" "[OK] chezmoi" "[OK] .zshrc" \
   "[OK] dot" "[OK] state layout" "[OK] agent hooks" "no agent configured" "[OK] audit bypass" "[OK] history_filter" "[OK] antigravity wrapper" \
-  "[OK] fish_plugins" "[OK] cargo-install-update" "[OK] symlinks" \
+  "[OK] fish_plugins" "[OK] symlinks" \
   "[OK] portability" "[OK] shell caches" "[OK] uncached slow-init tools" \
   "[OK] .zcompdump" "[OK] PATH length" "[OK] shell coverage" "[OK] zsh hooks" \
   "[OK] startup latency" "[OK] perf baseline" "[OK] perf top-tools" \
@@ -366,11 +366,11 @@ _shim mise <<'EOF'
 #!/usr/bin/env bash
 case "${1:-}" in
   ls) echo "starship 1.20.0" ;;
-  bin-paths) echo "/usr/bin/starship" ;;
+  which) [[ "$2" == starship ]] && echo /usr/bin/starship || exit 1 ;;
 esac
 exit 0
 EOF
-# pueue: status fails until pueued has been started.
+# pueue: status fails until pueued has been started, which doctor does not do.
 _shim pueue <<EOF
 #!/usr/bin/env bash
 [[ -f "$S_HOME/pueued.started" ]] && exit 0
@@ -424,9 +424,9 @@ _expect "s2_linux_wsl_platform" \
   "1920x1080" "3 (dpkg)" "Windows Desktop (WSL)" "Windows Terminal" \
   "3 hours, 2 minutes" "[OK] WSL bridge" "[OK] WSL filesystem"
 _expect "s2_tool_resolution" \
-  "[OK] starship" "/usr/bin/starship/starship (system)" "[WARN] fish" "[OK] zsh" \
+  "[OK] starship" "/usr/bin/starship (system)" "[WARN] fish" "[OK] zsh" \
   "[WARN] nu" "[OK] bat" "(batcat)" "[FAIL] chezmoi" "[OK] nix optional (not installed)" "[FAIL] sops" \
-  "[OK] pueue daemon" "started" "[INFO] claude optional (not installed)"
+  "[WARN] pueue daemon" "not running (pueued -d)" "[INFO] claude optional (not installed)"
 _expect "s2_environment_and_state" \
   "[WARN] XDG_CONFIG_HOME" "[WARN] XDG_DATA_HOME" "not absolute: relative/data" \
   "[WARN] PIPX_HOME" "[FAIL] chezmoi" "drifted" "[FAIL] .zshrc" "[OK] dot" \
@@ -434,7 +434,7 @@ _expect "s2_environment_and_state" \
   "[WARN] agent hooks" "not wired for codex; run dot cli hook install" "[WARN] audit bypass" "1 push(es) bypassed" \
   "[WARN] history_filter" "1 patterns" \
   "[WARN] antigravity wrapper" "expected ~/.local/bin/antigravity" \
-  "[WARN] fish_plugins" "missing jorgebucaran/fisher" "[WARN] cargo-install-update" \
+  "[WARN] fish_plugins" "missing jorgebucaran/fisher" \
   "[WARN] symlinks" "1 broken: $_HOME_TILDE/.config/dangling" \
   "[WARN] portability" "scan skipped"
 _expect "s2_performance_warnings" \
@@ -455,7 +455,7 @@ _uname Linux
 _zsh "1 1"
 _tool fish nushell rg bat fzf zoxide atuin yazi zellij pueue wasmtime nix \
   sops age hyperfine claude copilot kimi agy sgpt ollama opencode aider \
-  cargo-install-update mise xrandr rpm
+  mise xrandr rpm
 _bench 9999
 _linux_os_release
 mkdir -p "$S_HOME/proc" "$S_HOME/sys" "$S_HOME/.config/atuin" "$S_HOME/.config/zsh" \
@@ -478,7 +478,7 @@ _shim mise <<EOF
 #!/usr/bin/env bash
 case "\${1:-}" in
   ls) echo "starship 1.20.0" ;;
-  bin-paths) echo "$S_HOME/.local/share/mise/installs/starship/1.20.0/bin" ;;
+  which) [[ "\$2" == starship ]] && echo "$S_HOME/.local/share/mise/installs/starship/1.20.0/bin/starship" || exit 1 ;;
 esac
 exit 0
 EOF
@@ -544,6 +544,13 @@ _run_doctor
 _expect "s3_hooks_that_call_a_missing_dot" \
   "[FAIL] agent hooks" "the AI policy check is not running for codex" "run dot cli hook install"
 _expect_absent "s3_broken_is_not_called_unwired" "not wired for codex"
+_expect_absent "s3_no_rollback_line_without_one" "rollback"
+# And after a rollback was killed half way: lib/dot/generations.sh's journal.
+mkdir -p "$S_HOME/.local/share/dotfiles/backups/backup_1_pre_apply"
+printf 'backup_1_pre_apply\nbackup_2_pre_rollback\n' >"$S_HOME/.local/share/dotfiles/backups/.rollback"
+_run_doctor
+_expect "s3_an_interrupted_rollback" \
+  "[FAIL] rollback" "to backup_1_pre_apply was interrupted; finish it with dot doctor rollback"
 
 # =======================================================================
 # S4 — Linux, warnings only (exit 0): dot elsewhere on PATH, atuin
@@ -633,7 +640,7 @@ _expect "s5_unknown_os_fallback" \
   "DE: n/a" "[FAIL] zsh" "[WARN] fish" "[FAIL] starship" "[WARN] nu" \
   "[FAIL] rg" "[OK] nix" "optional (not installed)" "[FAIL] age" "[INFO] claude optional (not installed)" \
   "[FAIL] chezmoi" "[FAIL] .zshrc" "[FAIL] dot" "[WARN] antigravity" \
-  "[FAIL] fish_plugins" "[OK] cargo-install-update" "not needed (cargo not installed)" \
+  "[FAIL] fish_plugins" \
   "[OK] symlinks" "[WARN] portability" "[OK] shell caches" "[OK] PATH length" \
   "[WARN] hyperfine" "[WARN] agent hooks" "jq is needed to check them" \
   "Run 'dot doctor fix' to repair."

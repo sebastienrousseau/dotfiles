@@ -1,22 +1,25 @@
 # =============================================================================
 # Brewfile.cli - Core CLI Tools (Cross-Platform)
 # Optimized for performance and development workflows
+#
+# Not here: what mise already installs from ~/.config/mise/conf.d (bat, fzf,
+# ripgrep, starship, go, uv, neovim, ...). Its copy is first on PATH, so
+# Homebrew's was a second download nobody ran. Nor chezmoi, which install.sh
+# brings, nor curl and vim, which macOS has (Homebrew does not even link its
+# curl), nor httpie, a Python tool.
+# A formula you already have stays installed.
+#
+# Nor imagemagick and ffmpeg: they bring 25 of what were 125 formulae, a fifth
+# of a new Mac's setup, and only making themes from your own wallpapers uses
+# ImageMagick. That command says so, and Brewfile has both.
 # =============================================================================
 
 # -----------------------------------------------------------------------------
 # Core Utilities
 # -----------------------------------------------------------------------------
 brew "git"
-brew "chezmoi"
 brew "jq"
 brew "yq"
-brew "ripgrep"
-brew "fd"
-brew "fzf"
-brew "bat"
-brew "eza"
-brew "dust"
-brew "duf"
 brew "tree"
 brew "trash"
 brew "rename"
@@ -25,92 +28,44 @@ brew "rename"
 # Shell & Prompt
 # -----------------------------------------------------------------------------
 brew "zsh"
-brew "nushell"
-brew "starship"
-brew "zoxide"
-brew "atuin"
-brew "direnv"
-
-# -----------------------------------------------------------------------------
-# Advanced Utilities
-# -----------------------------------------------------------------------------
-brew "pueue"
-brew "wasmtime"
 
 # -----------------------------------------------------------------------------
 # Development
 # -----------------------------------------------------------------------------
-brew "neovim"
-brew "vim"
 brew "tmux"
-brew "zellij"
-brew "lazygit"
-brew "git-delta"
 brew "gh"
 brew "glab"
-brew "shellcheck"
-brew "shfmt"
-
-# -----------------------------------------------------------------------------
-# Languages & Runtimes (mise itself is the standalone build, see mise.run)
-# -----------------------------------------------------------------------------
-brew "uv"                    # Fast Python package manager
-brew "sccache"                # Shared compilation cache; see ~/.cargo/config.toml
-brew "go"
 
 # -----------------------------------------------------------------------------
 # Lua (for Neovim)
 # -----------------------------------------------------------------------------
 brew "lua"
-brew "luajit"
 brew "luarocks"
-brew "stylua"
 
 # -----------------------------------------------------------------------------
 # System Monitoring
 # -----------------------------------------------------------------------------
 brew "btop"
 brew "procs"
-brew "gping"
 brew "hyperfine"
-brew "fastfetch"
 
 # -----------------------------------------------------------------------------
 # Security & Encryption
 # -----------------------------------------------------------------------------
-brew "age"
-brew "sops"
 brew "gnupg"
 brew "pinentry-mac"
 brew "git-crypt"
-brew "mkcert"
 brew "lynis"
 
 # -----------------------------------------------------------------------------
 # AI & LLM Tools
 # -----------------------------------------------------------------------------
-brew "ollama"
-brew "aichat"
-brew "mods"
 brew "fabric-ai"
-
-# -----------------------------------------------------------------------------
-# File & Text Processing
-# -----------------------------------------------------------------------------
-brew "yazi"
-brew "hexyl"
-brew "glow"
-brew "gum"
-brew "tlrc"
-brew "imagemagick"
-brew "ffmpeg"
 
 # -----------------------------------------------------------------------------
 # Networking
 # -----------------------------------------------------------------------------
-brew "curl"
 brew "wget"
-brew "httpie"
 brew "mtr"
 
 # -----------------------------------------------------------------------------
@@ -122,6 +77,5 @@ brew "duti"
 # -----------------------------------------------------------------------------
 # Archive & Compression
 # -----------------------------------------------------------------------------
-brew "p7zip"
 brew "unar"
 brew "sevenzip"

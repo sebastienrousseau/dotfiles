@@ -49,21 +49,13 @@ func TestDiscardAbandonedPrepareBoundaries(t *testing.T) {
 	for _, point := range []string{"prepare-created", "prepare-artifact-0", "prepare-artifact-1", "prepare-sealed"} {
 		t.Run(point, func(t *testing.T) {
 			e := abandonPrepare(t, point)
-			if state, err := e.Status(); err != nil || state != "ABANDONED" {
-				t.Fatal(state, err)
-			}
-			if err := os.WriteFile(filepath.Join(e.Root.Name(), "hello.txt"), []byte("user edit\n"), 0600); err != nil {
-				t.Fatal(err)
-			}
-			if err := e.DiscardAbandoned(); err != nil {
-				t.Fatal(err)
-			}
+			wantStatus(t, e, "ABANDONED")
+			overwrite(t, e, "hello.txt", "user edit\n")
+			must(t, e.DiscardAbandoned())
 			if err := e.DiscardAbandoned(); err != nil {
 				t.Fatal("discard is not idempotent", err)
 			}
-			if state, err := e.Status(); err != nil || state != "IDLE" {
-				t.Fatal(state, err)
-			}
+			wantStatus(t, e, "IDLE")
 			got, err := os.ReadFile(filepath.Join(e.Root.Name(), "hello.txt"))
 			if err != nil || string(got) != "user edit\n" {
 				t.Fatal("managed target changed", string(got), err)
@@ -74,6 +66,13 @@ func TestDiscardAbandonedPrepareBoundaries(t *testing.T) {
 				}
 			}
 		})
+	}
+}
+
+func wantStatus(t *testing.T, e *Engine, want string) {
+	t.Helper()
+	if state, err := e.Status(); err != nil || state != want {
+		t.Fatalf("status is %q, want %q (%v)", state, want, err)
 	}
 }
 
@@ -138,122 +137,102 @@ func TestDiscardAbandonedResumesAfterEveryBoundary(t *testing.T) {
 
 func TestDiscardAbandonedProcessCrash(t *testing.T) {
 	if root := os.Getenv("DOT_TEST_DISCARD_ROOT"); root != "" {
-		e, err := Open(root)
-		if err != nil {
-			os.Exit(90)
-		}
-		point := os.Getenv("DOT_TEST_DISCARD_POINT")
-		e.Fault = func(where string) error {
-			if where == point {
-				os.Exit(77)
-			}
-			return nil
-		}
-		e.DiscardAbandoned()
-		os.Exit(91)
+		discardAndExit(root, os.Getenv("DOT_TEST_DISCARD_POINT"))
 	}
 	for _, point := range []string{"discard-stage-entries", "discard-stage", "discard-transaction-entries", "discard-transaction"} {
 		t.Run(point, func(t *testing.T) {
 			e := abandonPrepare(t, "prepare-sealed")
-			root := e.Root.Name()
 			e.Close()
 			cmd := exec.Command(os.Args[0], "-test.run=^TestDiscardAbandonedProcessCrash$/"+point+"$")
-			cmd.Env = append(os.Environ(), "DOT_TEST_DISCARD_ROOT="+root, "DOT_TEST_DISCARD_POINT="+point)
+			cmd.Env = append(os.Environ(), "DOT_TEST_DISCARD_ROOT="+e.Root.Name(), "DOT_TEST_DISCARD_POINT="+point)
 			err := cmd.Run()
 			var exit *exec.ExitError
 			if !errors.As(err, &exit) || exit.ExitCode() != 77 {
 				t.Fatal("unexpected child result", err)
 			}
-			reopened, err := Open(root)
-			if err != nil {
-				t.Fatal(err)
-			}
-			defer reopened.Close()
+			reopened := reopen(t, e)
 			if err = reopened.DiscardAbandoned(); err != nil {
 				t.Fatal("discard did not recover after process exit", err)
 			}
-			if state, err := reopened.Status(); err != nil || state != "IDLE" {
-				t.Fatal(state, err)
-			}
+			wantStatus(t, reopened, "IDLE")
 			restored(t, reopened)
 		})
 	}
 }
 
-func TestDiscardAbandonedPreservesRecoveryAndUnknownEvidence(t *testing.T) {
+// discardAndExit is the child process: it exits with 77 inside the discard.
+func discardAndExit(root, point string) {
+	e, err := Open(root)
+	if err != nil {
+		os.Exit(90)
+	}
+	e.Fault = func(where string) error {
+		if where == point {
+			os.Exit(77)
+		}
+		return nil
+	}
+	e.DiscardAbandoned()
+	os.Exit(91)
+}
+
+func TestDiscardAbandonedPreservesRecovery(t *testing.T) {
+	refused := func(t *testing.T, e *Engine, evidence string) {
+		t.Helper()
+		if err := e.DiscardAbandoned(); err == nil {
+			t.Fatal("recovery evidence discarded")
+		}
+		if _, err := e.Root.Lstat(evidence); err != nil {
+			t.Fatal("recovery evidence lost", err)
+		}
+		must(t, e.Recover(false))
+	}
 	t.Run("prepared", func(t *testing.T) {
 		e, p, data := setup(t)
 		addAbandonedStage(t, e)
-		if _, err := e.Prepare(p, data); err != nil {
-			t.Fatal(err)
-		}
-		if err := e.DiscardAbandoned(); err == nil {
-			t.Fatal("durable PREPARED evidence discarded")
-		}
-		if _, err := e.Root.Lstat(".dot-txn"); err != nil {
-			t.Fatal("transaction evidence lost", err)
-		}
-		if err := e.Recover(false); err != nil {
-			t.Fatal(err)
-		}
+		_, err := e.Prepare(p, data)
+		must(t, err)
+		refused(t, e, ".dot-txn")
 	})
 	t.Run("archive-intent", func(t *testing.T) {
 		e, _, _, id := terminalFixture(t, true, false)
-		e.Fault = func(where string) error {
-			if where == "archive-intent" {
-				return errors.New("power loss during archive")
-			}
-			return nil
-		}
+		e.Fault = faultAt("archive-intent")
 		if err := e.Archive(id); err == nil {
 			t.Fatal("archive fault not reached")
 		}
 		e.Fault = nil
-		if err := e.DiscardAbandoned(); err == nil {
-			t.Fatal("archive evidence discarded")
-		}
-		if _, err := e.Root.Lstat(".dot-archive"); err != nil {
-			t.Fatal("archive intent lost", err)
-		}
-		if err := e.Recover(false); err != nil {
-			t.Fatal(err)
-		}
+		refused(t, e, ".dot-archive")
 	})
+}
 
-	for _, kind := range []string{"complete-unknown-wal", "unexpected-stage", "stage-symlink", "unexpected-transaction"} {
-		t.Run(kind, func(t *testing.T) {
+func TestDiscardAbandonedPreservesUnknownEvidence(t *testing.T) {
+	for _, c := range []struct {
+		name, evidence string
+		leave          func(t *testing.T, e *Engine)
+	}{
+		{"complete-unknown-wal", ".dot-txn", func(t *testing.T, e *Engine) {
+			must(t, e.Root.Mkdir(".dot-txn", 0700))
+			must(t, write(e.Root, ".dot-txn/wal", []byte("{\"state\":\"UNKNOWN\"}\n"), 0600))
+		}},
+		{"unexpected-stage", ".dot-stage", func(t *testing.T, e *Engine) {
+			must(t, e.Root.Mkdir(".dot-stage", 0700))
+			must(t, write(e.Root, ".dot-stage/not-allowed", []byte("evidence"), 0600))
+		}},
+		{"stage-symlink", ".dot-stage", func(t *testing.T, e *Engine) {
+			must(t, e.Root.Symlink(".dot-root", ".dot-stage"))
+		}},
+		{"unexpected-transaction", ".dot-txn", func(t *testing.T, e *Engine) {
+			must(t, e.Root.Mkdir(".dot-txn", 0700))
+			must(t, e.Root.Mkdir(".dot-txn/nested", 0700))
+		}},
+	} {
+		t.Run(c.name, func(t *testing.T) {
 			e, _, _ := setup(t)
-			var err error
-			switch kind {
-			case "complete-unknown-wal":
-				err = e.Root.Mkdir(".dot-txn", 0700)
-				if err == nil {
-					err = write(e.Root, ".dot-txn/wal", []byte("{\"state\":\"UNKNOWN\"}\n"), 0600)
-				}
-			case "unexpected-stage":
-				err = e.Root.Mkdir(".dot-stage", 0700)
-				if err == nil {
-					err = write(e.Root, ".dot-stage/not-allowed", []byte("evidence"), 0600)
-				}
-			case "stage-symlink":
-				err = e.Root.Symlink(".dot-root", ".dot-stage")
-			case "unexpected-transaction":
-				err = e.Root.Mkdir(".dot-txn", 0700)
-				if err == nil {
-					err = e.Root.Mkdir(".dot-txn/nested", 0700)
-				}
-			}
-			if err != nil {
-				t.Fatal(err)
-			}
-			if err = e.DiscardAbandoned(); err == nil {
+			c.leave(t, e)
+			if err := e.DiscardAbandoned(); err == nil {
 				t.Fatal("unknown evidence discarded")
 			}
-			name := ".dot-stage"
-			if kind == "complete-unknown-wal" || kind == "unexpected-transaction" {
-				name = ".dot-txn"
-			}
-			if _, err = e.Root.Lstat(name); err != nil {
+			if _, err := e.Root.Lstat(c.evidence); err != nil {
 				t.Fatal("unknown evidence lost", err)
 			}
 		})

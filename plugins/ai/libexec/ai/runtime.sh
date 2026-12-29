@@ -5,7 +5,7 @@
 # Agents that outlive the shell (plan P0.4, ADR-024), on the runtime in
 # lib/dot/agent-runtime.sh (herdr-core, else tmux):
 #
-#   dot ai start --bg [--name N] [--cwd D] <agent> [task...]
+#   dot ai start --bg [--name N] [--cwd D] [--sandbox] <agent> [task...]
 #   dot ai send <name> <text...>
 #   dot ai wait [<name>] [--timeout S]
 #
@@ -42,6 +42,11 @@ _ai_rt_start_opts() {
   while :; do
     case "${1:-}" in
       --bg) set -- "${@:2}" && AI_RT_SHIFT=$((AI_RT_SHIFT + 1)) ;;
+      --sandbox | --no-sandbox | --no-network)
+        dot_sandbox_flag "$1"
+        set -- "${@:2}"
+        AI_RT_SHIFT=$((AI_RT_SHIFT + 1))
+        ;;
       --name | --cwd)
         [[ $# -ge 2 ]] || return 1
         if [[ "$1" == --name ]]; then AI_RT_OPT_NAME="$2"; else AI_RT_OPT_CWD="$2"; fi
@@ -68,12 +73,23 @@ _ai_rt_agent_path() {
   }
 }
 
-# cmd_ai_start_bg [--bg] [--name N] [--cwd D] AGENT [TASK...]: start AGENT in
+# _ai_rt_task_ok WORD...: a sandbox option after the agent would be typed in
+# as part of the task, and the agent would run without a sandbox: refuse it.
+_ai_rt_task_ok() {
+  local word
+  for word in "$@"; do
+    case "$word" in
+      --sandbox | --no-network) return 1 ;;
+    esac
+  done
+}
+
+# cmd_ai_start_bg [--bg] [--name N] [--cwd D] [--sandbox] AGENT [TASK...]: start AGENT in
 # a terminal of its own and return; sets AI_RT_NAME to its name.
 cmd_ai_start_bg() {
-  local usage="dot ai start --bg [--name N] [--cwd DIR] <agent> [task...]"
+  local usage="dot ai start --bg [--name N] [--cwd DIR] [--sandbox [--no-network]] <agent> [task...]"
   local agent path backend name
-  _ai_rt_start_opts "$@" || _ai_rt_usage "$usage" || return
+  { _ai_rt_start_opts "$@" && _ai_rt_task_ok "${@:AI_RT_SHIFT+1}"; } || _ai_rt_usage "$usage" || return
   shift "$AI_RT_SHIFT"
   agent="${1:-}"
   [[ -n "$agent" ]] || _ai_rt_usage "$usage" || return
@@ -89,7 +105,8 @@ cmd_ai_start_bg() {
 # agent has reported, or after DOT_RT_READY seconds) type the task in.
 _ai_rt_launch() {
   local backend="$1" name="$2" agent="$3"
-  dot_rt_start "$backend" agent "$name" "$AI_RT_OPT_CWD" "$4" || {
+  dot_sandbox_prepare "$4" "$AI_RT_OPT_CWD" || return
+  dot_rt_start "$backend" agent "$name" "$AI_RT_OPT_CWD" ${DOT_SANDBOX[@]+"${DOT_SANDBOX[@]}"} "$4" || {
     ui_err "$name" "could not start (is the name taken? dot session list)" >&2
     return 1
   }
@@ -100,7 +117,7 @@ _ai_rt_launch() {
     dot_rt_send "$backend" "$name" "$*" || return 1
   fi
   printf 'Started %s (%s, on %s). Next: dot ai send %s "..." · dot ai wait %s · dot session open %s\n' \
-    "$name" "$agent" "$backend" "$name" "$name" "$name"
+    "$name" "$agent" "$backend$([[ ${#DOT_SANDBOX[@]} -eq 0 ]] || printf ', sandboxed')" "$name" "$name" "$name"
 }
 
 # cmd_ai_send NAME TEXT...: give the agent in NAME the words as one line.

@@ -25,16 +25,6 @@ else
   printf '%b\n' "  ${RED}✗${NC} $CURRENT_TEST: install-nerd-fonts.sh should exist"
 fi
 
-# Test: install-nerd-fonts.sh valid syntax
-test_start "fonts_nerd_install_syntax"
-if [[ -f "$FONTS_DIR/install-nerd-fonts.sh" ]] && bash -n "$FONTS_DIR/install-nerd-fonts.sh" 2>/dev/null; then
-  ((TESTS_PASSED++)) || true
-  printf '%b\n' "  ${GREEN}✓${NC} $CURRENT_TEST: valid syntax"
-else
-  ((TESTS_FAILED++)) || true
-  printf '%b\n' "  ${RED}✗${NC} $CURRENT_TEST: syntax errors"
-fi
-
 # Test: --help runs and documents font installation
 test_start "fonts_help_documents_usage"
 help_out="$(bash "$FONTS_DIR/install-nerd-fonts.sh" --help 2>&1 || true)"

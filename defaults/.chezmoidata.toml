@@ -1,6 +1,6 @@
 # Active profile - change this to switch configurations
-dotfiles_version = "0.2.576"
-previous_dotfiles_version = "0.2.575"
+dotfiles_version = "0.2.577"
+previous_dotfiles_version = "0.2.576"
 profile = "laptop"
 
 # Machine preset — set per-host in ~/.config/chezmoi/chezmoi.toml:
@@ -45,8 +45,7 @@ zellij = false
 
 # Rust development tools (cargo-edit, cargo-watch, cargo-audit,
 # cargo-outdated, cargo-expand, cargo-nextest, cargo-deny), compiled from
-# source by --provision: about 16 minutes. stylua and cargo-update, which the
-# dotfiles use, are always installed. Enable per host in
+# source by --provision: about 16 minutes. Enable per host in
 # ~/.config/chezmoi/chezmoi.toml:
 #   [data.features]
 #   rust_dev_tools = true
@@ -57,6 +56,24 @@ rust_dev_tools = false
 # under [data.features] in that host's chezmoi config, as above:
 #   static_sites = true
 static_sites = false
+
+# Runtimes the dotfiles do not use themselves (Java, Ruby, Zig, Deno, Bun,
+# PowerShell, Python 3.15, and pandoc for the manual), from
+# ~/.config/mise/conf.d/20-runtimes.toml. A host that already has them keeps
+# them. Enable per host under [data.features], as above:
+#   extra_runtimes = true
+extra_runtimes = false
+
+# Go development tools (gopls, dlv, gofumpt, goimports, govulncheck, ...),
+# compiled from source by --provision. A host that already has them keeps
+# them. Enable per host, as above:
+#   go_dev_tools = true
+go_dev_tools = false
+
+# Containers, infrastructure and their scanners (podman, terraform, trivy,
+# ansible, checkov, molecule, ...). Enable per host, as above:
+#   infra_tools = true
+infra_tools = false
 
 # GUI apps from Brewfile.cask (macOS): 32 casks, mactex alone about 5 GB,
 # 6 to 17 minutes of --provision. Brewfile.cli is always installed. Enable
@@ -143,8 +160,6 @@ node_manager = "mise"  # mise, fnm, or nvm
 gopls = "golang.org/x/tools/gopls@v0.23.0"
 dlv = "github.com/go-delve/delve/cmd/dlv@v1.27.2"
 gofumpt = "mvdan.cc/gofumpt@v0.12.0"
-# v1 module: the shipped golangci.yml is the v1 format.
-golangci-lint = "github.com/golangci/golangci-lint/cmd/golangci-lint@v1.64.8"
 goimports = "golang.org/x/tools/cmd/goimports@v0.51.0"
 gomodifytags = "github.com/fatih/gomodifytags@v1.17.0"
 impl = "github.com/josharian/impl@v1.5.0"
@@ -158,15 +173,12 @@ cargo-edit = "0.13.13"
 cargo-watch = "8.5.3"
 cargo-audit = "0.22.2"
 cargo-outdated = "0.19.0"
-cargo-update = "22.1.1"
 cargo-expand = "1.0.126"
 cargo-nextest = "0.9.148"
 cargo-deny = "0.20.2"
 sccache = "0.18.0"
 cross = "0.2.5"
 cargo-zigbuild = "0.23.4"
-stylua = "2.5.2"
-git-delta = "0.20.1"
 
 # Tmux Plugin Manager: the commit of tag v3.1.0
 # (https://api.github.com/repos/tmux-plugins/tpm/tags)

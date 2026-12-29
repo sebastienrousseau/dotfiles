@@ -1,55 +1,8 @@
 name: Core and delivery contracts
 
 on:
-  pull_request:
-    paths:
-      - 'core/**'
-      - 'schemas/dpp-hello-v1.schema.json'
-      - 'schemas/cli/**'
-      - 'tests/unit/dot-cli/test_naming_registry.py'
-      # log.v1: the writer and its schema test (schemas/cli/** covers the schema)
-      - 'lib/dot/log.sh'
-      - 'tests/unit/dot-cli/test_log_v1_schema.py'
-      # agent-event.v1: the hook receiver and its schema test
-      - 'tests/unit/dot-cli/test_agent_event_schema.py'
-      # ai/gateway-usage.v1: the gateway and its schema test
-      - 'defaults/dot_local/bin/executable_dot-ai-serve'
-      - 'tests/unit/dot-cli/test_gateway_usage_schema.py'
-      # ai/cost-report.v1: the cockpit's report fixture and its schema test
-      - 'defaults/dot_local/share/dot-ai-tui/testdata/cost-report.json'
-      - 'tests/unit/dot-cli/test_cost_report_schema.py'
-      # ai/fleet-status.v1: dot ai status --fleet and its test
-      - 'plugins/ai/libexec/ai/fleet.sh'
-      - 'tests/unit/dot-cli/test_ai_fleet.sh'
-      # ai/inventory.v1: dot ai inventory show and its test
-      - 'plugins/ai/libexec/inventory.sh'
-      - 'tests/unit/dot-cli/test_ai_inventory.sh'
-      # CLI-contract lint (ADR-020): manifests, routes, the command table
-      # and its generator, the binary it runs, and the version that expires
-      # deprecated names.
-      - 'plugins/**'
-      - 'tools/ci/check-cli-contract.py'
-      - 'tools/ci/cli_command_table.py'
-      - 'lib/dot/data/commands.txt'
-      - 'tests/unit/dot-cli/test_dot_command_table.sh'
-      - 'tools/ci/cli-contract-baseline.txt'
-      - 'tests/unit/dot-cli/test_cli_contract_lint.py'
-      - 'lib/dot/data/routes.txt'
-      - 'bin/dot'
-      - 'defaults/.chezmoidata.toml'
-      - 'install/lib/installers.sh'
-      - 'tests/unit/core/**'
-      - 'tests/unit/install/test_archive_adversarial.py'
-      - 'tests/visual/**'
-      # The visual job renders the tmux config through its helper and the
-      # theme goldens; #1211 changed all three and this never ran.
-      - 'defaults/dot_config/tmux/**'
-      - 'defaults/dot_local/bin/executable_tmux-status'
-      - 'tests/fixtures/theme-render/**'
-      - 'tests/consumer/**'
-      - 'tests/unit/ci/test_npx_consumer_lane.sh'
-      - '.github/workflows/core-contracts.yml'
-      - 'requirements-contracts.txt'
+  # On a pull request ci-enforced.yml calls it, so Merge Gate waits for it.
+  workflow_call:
   push:
     branches: [main]
   workflow_dispatch:
@@ -142,6 +95,12 @@ jobs:
       - run: python tests/unit/dot-cli/test_cost_report_schema.py
       - run: bash tests/unit/dot-cli/test_ai_fleet.sh
       - run: bash tests/unit/dot-cli/test_ai_inventory.sh
+      - run: bash tests/unit/dot-cli/test_agent_budget.sh
+      - run: bash tests/unit/dot-cli/test_agent_suspend.sh
+      - run: bash tests/unit/dot-cli/test_agent_skill.sh
+      - run: bash tests/unit/dot-cli/test_ai_gateway_export.sh
+      - run: bash tests/unit/dot-cli/test_cli_new.sh
+      - run: bash tests/unit/fleet/test_fleet_posture.sh
       - run: python tools/ci/check-cli-contract.py
       - run: python tests/unit/dot-cli/test_cli_contract_lint.py
       - run: bash tests/unit/dot-cli/test_dot_command_table.sh
@@ -197,5 +156,9 @@ jobs:
         with:
           persist-credentials: false
           fetch-depth: 0
-      - name: Check CLI manifests, JSON schemas, and exported Go symbols against latest release
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: core/go.mod
+          cache: false
+      - name: Commands, flags, JSON schemas and Go exports against the last release
         run: python3 tools/ci/check-breakage.py

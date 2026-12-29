@@ -6,7 +6,7 @@
 schema = "cli/manifest.v1"
 name = "cli"
 domain = "cli"
-version = "0.2.576"
+version = "0.2.577"
 summary = "plugins, updates, completions"
 default = "list"
 
@@ -43,29 +43,65 @@ verb = "install"
 effect = "write"
 summary = "Install a plugin"
 
+[[commands.flags]]
+long = "yes"
+short = "y"
+summary = "Install it (without it, only preview)"
+
+[[commands.flags]]
+long = "dry-run"
+short = "n"
+summary = "Only preview (the default)"
+
 [[commands]]
 verb = "update"
 effect = "write"
-planned = true
-summary = "Update dot and its plugins"
+summary = "Update one installed plugin, or all of them"
+
+[[commands.flags]]
+long = "yes"
+short = "y"
+summary = "Update (without it, only preview)"
+
+[[commands.flags]]
+long = "dry-run"
+short = "n"
+summary = "Only preview (the default)"
 
 [[commands]]
 verb = "remove"
 effect = "write"
-planned = true
-summary = "Remove a plugin"
+summary = "Remove a plugin dot installed"
+
+[[commands.flags]]
+long = "yes"
+short = "y"
+summary = "Remove it (without it, only preview)"
+
+[[commands.flags]]
+long = "dry-run"
+short = "n"
+summary = "Only preview (the default)"
 
 [[commands]]
 verb = "verify"
 effect = "read"
-planned = true
-summary = "Verify plugin provenance"
+summary = "Check installed plugins against what was published"
 
 [[commands]]
 verb = "new"
 effect = "write"
-planned = true
-summary = "Create a plugin from the template"
+summary = "Create a plugin that runs, in a checkout"
+
+[[commands.flags]]
+long = "lang"
+value = "language"
+summary = "bash (the default), go or rust"
+
+[[commands.flags]]
+long = "dir"
+value = "checkout"
+summary = "The dotfiles checkout it joins"
 
 [[commands]]
 object = "completion"
@@ -94,12 +130,18 @@ summary = "Each agent session's last state"
 # The receiver an agent's hook runs (`dot cli hook run`; N5 keeps the bare
 # object read-only). Agents fire hooks concurrently and must never wait on
 # dot: no lock (N17).
+
+[[commands.flags]]
+long = "json"
+summary = "Print the sessions as cli/agent-event.v1"
+
 [[commands]]
 object = "hook"
 verb = "run"
 effect = "write"
 lock = false
 summary = "Record an agent hook event read on stdin"
+passes = "options"
 
 # The policy check an agent's PreToolUse (Gemini: BeforeTool) hook runs
 # (ADR-025): read-only, so it takes no domain lock (N17).
@@ -108,6 +150,7 @@ object = "hook"
 verb = "check"
 effect = "read"
 summary = "Check a tool call against the AI policy"
+passes = "options"
 
 [[commands]]
 object = "hook"
@@ -115,11 +158,31 @@ verb = "install"
 effect = "write"
 summary = "Wire the hook into each agent's configuration"
 
+[[commands.flags]]
+long = "agent"
+value = "name"
+summary = "Only for this agent"
+
+[[commands.flags]]
+long = "dry-run"
+short = "n"
+summary = "Print the change and make none"
+
 [[commands]]
 object = "hook"
 verb = "remove"
 effect = "write"
 summary = "Take the hook out of each agent's configuration"
+
+[[commands.flags]]
+long = "agent"
+value = "name"
+summary = "Only for this agent"
+
+[[commands.flags]]
+long = "dry-run"
+short = "n"
+summary = "Print the change and make none"
 
 [[aliases]]
 name = "completion"

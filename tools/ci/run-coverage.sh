@@ -45,16 +45,15 @@ TESTS_DIR="${TESTS_DIR:-$REPO_ROOT/tests}"
 COVERAGE_DIR="${COVERAGE_DIR:-$REPO_ROOT/coverage}"
 COVERAGE_OUT="${COVERAGE_OUT:-$COVERAGE_DIR/lcov.info}"
 MIN_COVERAGE_PCT="${MIN_COVERAGE_PCT:-0}" # initial floor; tighten per slice
-# plugins/ holds the bundled plugins' entries and libexec/ modules (P2.1),
-# which were scripts/dot/commands/ before; leaving it out unmeasured them.
-COV_INCLUDE_DIRS="${COV_INCLUDE_DIRS:-$REPO_ROOT/scripts:$REPO_ROOT/lib:$REPO_ROOT/plugins:$REPO_ROOT/defaults/dot_local/bin:$REPO_ROOT/defaults/.chezmoitemplates/functions}"
+# Every folder that holds shell scripts, and the installer. Until v0.2.577
+# bin/, install/, install.sh and tools/ were not measured.
+COV_INCLUDE_DIRS="${COV_INCLUDE_DIRS:-$REPO_ROOT/scripts:$REPO_ROOT/lib:$REPO_ROOT/plugins:$REPO_ROOT/defaults/dot_local/bin:$REPO_ROOT/defaults/.chezmoitemplates/functions:$REPO_ROOT/bin:$REPO_ROOT/install:$REPO_ROOT/tools:$REPO_ROOT/install.sh}"
 JOBS="${JOBS:-$(nproc 2>/dev/null || sysctl -n hw.ncpu 2>/dev/null || echo 4)}"
 # Per-test wall-clock budget.
 #
 # This used to be 60s, which was *below* the real cost of the heavier
 # suites once they run under xtrace with the sweep's own parallelism
-# competing for CPU (test_auto_doctor.sh, test_auto_verify.sh,
-# test_version_sync_exec.sh and ~25 others). Those tests were SIGTERMed
+# competing for CPU (test_version_sync_exec.sh and ~25 others). Those tests were SIGTERMed
 # mid-run and contributed nothing to the denominator's numerator, so the
 # reported percentage silently tracked machine load: the same tree
 # measured twice could differ by whole points and individual files could
@@ -62,7 +61,7 @@ JOBS="${JOBS:-$(nproc 2>/dev/null || sysctl -n hw.ncpu 2>/dev/null || echo 4)}"
 #
 # 300s is ~2x the slowest test measured over a full sweep at `JOBS=3` on
 # a contended 10-core laptop: regression/test_dot_help_flag_universal.sh
-# at 157s, unit/auto/test_auto_dot_driver.sh at 112s. The one test that
+# at 157s. The one test that
 # came closer, unit/theme/test_themes_toml.sh at 273s, is slow only on a
 # developer machine — it runs `magick identify` over the user's real
 # ~/Pictures/Wallpapers library, which does not exist on a CI runner.
@@ -104,7 +103,7 @@ if [[ "${COV_TIMEOUT_CMD+x}" != "x" ]]; then
   fi
 fi
 
-# shellcheck disable=SC2317  # exported for indirect worker invocation
+# shellcheck disable=SC2317,SC2329  # run by name, from COV_TIMEOUT_CMD
 _cov_perl_timeout() {
   local kill_after=5
   if [[ "${1:-}" == --kill-after=* ]]; then
@@ -272,7 +271,8 @@ PROBE
 }
 
 # -----------------------------------------------------------------------------
-# Collect test files (mirror tests/framework/test_runner.sh discovery).
+# Collect test files (mirror tests/framework/test_runner.sh discovery), or take
+# the ones named: run-coverage.sh tests/unit/x/test_y.sh measures only those.
 # -----------------------------------------------------------------------------
 # Portable read — `mapfile` is bash 4 only and this runner documents
 # macOS support, where /bin/bash is 3.2.
@@ -290,7 +290,13 @@ _cov_collect_tests() {
         ;;
     esac
     test_files+=("$_line")
-  done < <(find "$TESTS_DIR/unit" "$TESTS_DIR/regression" -name 'test_*.sh' -type f | sort)
+  done < <(
+    if [[ $# -gt 0 ]]; then
+      for _line in "$@"; do printf '%s/%s\n' "$(cd "$(dirname "$_line")" && pwd)" "${_line##*/}"; done
+    else
+      find "$TESTS_DIR/unit" "$TESTS_DIR/regression" -name 'test_*.sh' -type f | sort
+    fi
+  )
 
   if [[ "${#test_files[@]}" -eq 0 ]]; then
     echo "::error::no unit or regression test files discovered under $TESTS_DIR" >&2
@@ -305,9 +311,10 @@ _cov_collect_tests() {
 }
 
 # -----------------------------------------------------------------------------
-# Worker function — runs one test under xtrace, captures stderr.
+# Worker function — runs one test under xtrace, captures stderr. The sweep
+# starts this script again for each test (--run-one): the lines of a function
+# exported to `bash -c` have no file, so nothing here could be measured.
 # -----------------------------------------------------------------------------
-# shellcheck disable=SC2317,SC2329  # called indirectly via xargs subshell
 run_one() {
   local f="$1"
   local relative trace slug status started ended
@@ -348,6 +355,10 @@ run_one() {
   printf '%s\t%s\t%s\n' "$status" "$((ended - started))" "$relative" \
     >"$COV_STATUS_DIR/${slug}.status"
 }
+if [[ "${1:-}" == --run-one ]]; then
+  run_one "$2"
+  exit 0
+fi
 
 _cov_sweep() {
   local start_ts elapsed
@@ -362,12 +373,10 @@ _cov_sweep() {
   # quiet. Replay it here because it contains the source function xtrace that
   # the coverage aggregator must see.
   export DOTFILES_COV_ECHO_STDERR=1
-  export -f _cov_perl_timeout
-  export -f run_one
 
   start_ts=$(date +%s)
   printf '%s\n' "${test_files[@]}" |
-    xargs -I{} -n1 -P"$JOBS" bash -c 'run_one "$@"' _ {} ||
+    xargs -I{} -n1 -P"$JOBS" bash "${BASH_SOURCE[0]}" --run-one {} ||
     true
   elapsed=$(($(date +%s) - start_ts))
   echo "trace phase done in ${elapsed}s" >&2
@@ -560,7 +569,7 @@ _cov_main() {
   _cov_setup_dirs
   _cov_write_bash_env
   _cov_probe
-  _cov_collect_tests
+  _cov_collect_tests "$@"
   _cov_sweep
   _cov_audit_completeness
   _cov_audit_timeouts

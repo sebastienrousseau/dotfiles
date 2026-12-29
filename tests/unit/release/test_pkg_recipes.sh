@@ -3,7 +3,7 @@
 # Copyright (c) 2015-2026 Sebastien Rousseau
 # shellcheck disable=SC1090,SC1091,SC2034
 #
-# The Homebrew, AUR and Scoop recipes in pkg/ install the release archive
+# The Homebrew, AUR, Scoop and Fedora recipes in pkg/ install the release archive
 # that tools/release/stage-dot.sh builds. Each one runs here against a
 # staged archive, and the installed CLI must run a bundled plugin's entry:
 # an install that drops plugins/ or defaults/ answers only `dot version`.
@@ -11,9 +11,10 @@
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="${REPO_ROOT:-$(cd "$SCRIPT_DIR/../../.." && pwd)}"
 source "$SCRIPT_DIR/../../framework/assertions.sh"
+source "$SCRIPT_DIR/../../framework/config_query.sh"
 
 # The release's version; the distribute jobs write it into each recipe.
-version="$(sed -n 's/^dotfiles_version = "\(.*\)"$/\1/p' "$REPO_ROOT/defaults/.chezmoidata.toml")"
+version="$(config_query "$REPO_ROOT/defaults/.chezmoidata.toml" 'd["dotfiles_version"]')"
 tmp="$(mktemp -d -t dot-pkg.XXXXXX)"
 trap 'rm -rf "$tmp"' EXIT
 bundle="$tmp/src/dot-$version"
@@ -52,6 +53,51 @@ else
   printf '  - SKIP %s: %s\n' "$CURRENT_TEST" "install is not GNU install"
 fi
 
+# ── Fedora: the spec's %install, %check and %files, under a stand-in for
+# rpmbuild that knows the macros it uses. install-routes.yml builds and
+# installs the real package in a Fedora container.
+test_start "rpm_spec_installs_a_working_cli"
+cp -R "$bundle" "$tmp/rpm-src"
+rc=0
+HOME="$tmp/home" python3 - "$REPO_ROOT/pkg/rpm/dot.spec" "$tmp/rpm-src" "$tmp/rpm" "$version" >"$tmp/rpm.out" 2>&1 <<'PY' || rc=$?
+import glob, os, re, subprocess, sys
+spec, source, root, version = sys.argv[1:]
+macros = {
+    "pkg_version": version, "buildroot": root, "_prefix": "/usr", "_bindir": "/usr/bin",
+    "_datadir": "/usr/share", "_mandir": "/usr/share/man", "_pkgdocdir": "/usr/share/doc/dotfiles-cli",
+}
+def expand(text):
+    text = re.sub(r"%\{(\??)(\w+)\}", lambda m: macros.get(m[2], "") if m[1] else macros[m[2]], text)
+    return text.replace("%%", "%")
+tags, sections, name = {}, {}, None
+for line in open(spec, encoding="utf-8"):
+    section = re.match(r"%(description|prep|build|install|check|files|changelog)\s*$", line)
+    if section:
+        name = section[1]
+    elif name:
+        sections[name] = sections.get(name, "") + line
+    elif tag := re.match(r"(\w+):\s+(.*)", line):
+        tags[tag[1]] = expand(tag[2])
+        macros.setdefault(tag[1].lower(), tags[tag[1]])
+for step in ("install", "check"):
+    subprocess.run(["bash", "-e", "-c", expand(sections[step])], cwd=source, check=True)
+shipped = []
+for entry in expand(sections["files"]).split("\n"):
+    kind = re.match(r"%(license|doc)\s+(.*)", entry)
+    for path in kind[2].split() if kind else entry.split():
+        found = glob.glob(os.path.join(source, path) if kind else root + path)
+        if not found:
+            sys.exit(f"%files names {path}, which is not there")
+        shipped += [f"{kind[1]} {path}"] if kind else []
+print("package", tags["License"], tags["BuildArch"], *shipped, sep="|")
+PY
+assert_equals "0" "$rc" "it installs, answers its version and has every file it lists ($(tail -1 "$tmp/rpm.out"))"
+assert_equals "package|Apache-2.0 OR MIT|noarch|license LICENSE-APACHE|license LICENSE-MIT|doc README.md|doc CHANGELOG.md" \
+  "$(tail -1 "$tmp/rpm.out")" "for any machine, with both licences"
+rc=0
+entry_runs "$tmp/rpm/usr/bin/dot" || rc=$?
+assert_equals "0" "$rc" "dot fleet policy show runs from the Fedora package"
+
 # ── Homebrew: the formula's install and test blocks, under a minimal ─────
 # stand-in for the Formula DSL (paths and helpers the formula uses).
 test_start "brew_formula_installs_a_working_cli"
@@ -72,6 +118,9 @@ class Pathname
 end
 class Formula
   def self.method_missing(*) end
+  def self.license(terms)
+    puts "license #{terms.fetch(:any_of).join(" OR ")}"
+  end
   attr_reader :prefix
   def initialize(prefix, version)
     @prefix = Pathname(prefix)
@@ -131,6 +180,7 @@ f.install
 f.run_test
 RUBY
   assert_equals "0" "$rc" "the formula's install and test blocks pass ($(tail -1 "$tmp/brew.out"))"
+  assert_file_contains "$tmp/brew.out" "license Apache-2.0 OR MIT" "and it names both licences"
   rc=0
   entry_runs "$cellar/bin/dot" || rc=$?
   assert_equals "0" "$rc" "dot fleet policy show runs from the Homebrew layout"

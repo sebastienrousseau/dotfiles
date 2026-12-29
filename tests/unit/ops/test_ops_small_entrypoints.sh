@@ -140,6 +140,17 @@ for profile in laptop desktop server; do
 done
 out_has "vm.swappiness" "memory settings applied"
 out_has "net.ipv4.tcp_syncookies" "security settings applied"
+assert_equals "File system,Memory,Network,Security" \
+  "$(grep -oE '(File system|Memory|Network|Security) settings' "$OUTF" | sed 's/ settings//' | paste -sd, -)" "each group under one heading"
+
+test_start "tuning_keeps_the_settings_for_the_next_boot"
+mkdir -p "$DOTFILES_COV_TMPDIR/keep"
+printf '#!/bin/sh\n[ "$1" != tee ] || cat >"%s"\n' "$DOTFILES_COV_TMPDIR/kept.conf" >"$DOTFILES_COV_TMPDIR/keep/sudo"
+chmod +x "${DOTFILES_COV_TMPDIR:?}/keep/sudo"
+run env PATH="$DOTFILES_COV_TMPDIR/keep:$PATH" DOTFILES_TUNING=1 DOTFILES_PROFILE=server bash "$TUNING"
+assert_equals "# File system,# Memory,# Network,# Security" \
+  "$(grep -E '^# (File|Mem|Net|Sec)' "$DOTFILES_COV_TMPDIR/kept.conf" | paste -sd, -)" "each group once"
+assert_equals "vm.swappiness = 1" "$(grep swappiness "$DOTFILES_COV_TMPDIR/kept.conf")" "with the profile's value"
 
 test_start "tuning_skips_sysctl_without_sudo"
 NOSUDO="$DOTFILES_COV_TMPDIR/nosudo"
@@ -244,15 +255,16 @@ rm -f "$BIN/zsh" "$BIN/fish"
 test_start "prewarm_refuses_to_run_twice_at_once"
 LOCK="$XDG_RUNTIME_DIR/dotfiles-prewarm.lock"
 NOFLOCK="$DOTFILES_COV_TMPDIR/noflock"
-mkdir -p "$NOFLOCK" "${LOCK}.d"
+mkdir -p "$NOFLOCK"
+ln -s "$$" "$LOCK.pid"
 ln -sf "$REAL_BASH" "$NOFLOCK/bash"
-for c in printf echo cat tty locale uname sed grep tr dirname basename mkdir rm mv cut date head wc chmod touch id sort ln rmdir; do
+for c in printf echo cat tty locale uname sed grep tr dirname basename mkdir rm mv cut date head wc chmod touch id sort ln readlink rmdir; do
   p="$(command -v "$c" 2>/dev/null)" && ln -sf "$p" "$NOFLOCK/$c"
 done
 run env PATH="$NOFLOCK" "$REAL_BASH" "$PREWARM"
 assert_equals 0 "$RC" "rc"
 out_has "Another instance is active" "lock respected"
-rmdir "${LOCK}.d"
+rm "$LOCK.pid"
 
 # ── teleport ────────────────────────────────────────────────────────────
 test_start "teleport_requires_a_target"

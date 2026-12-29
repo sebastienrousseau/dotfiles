@@ -154,6 +154,15 @@ _run_health "$BIN" "$HOME_DIR"
 assert_contains "$GOOD" "$OUT" "score 89 reads Good"
 assert_false '[[ "$OUT" == *"$EXCELLENT"* ]]' "score 89 does not read Excellent"
 
+# ── score exactly 70 is the bottom of the "Good" band ──────────────────
+test_start "score_70_is_good"
+BIN="$(_bin score70 rustc go fzf fd bat rg eza zoxide atuin delta yq sops just zellij hyperfine)"
+HOME_DIR="$(_home score70 7)"
+_run_health "$BIN" "$HOME_DIR" --json
+assert_equals 70 "$(_json_field score)" "fixture scores exactly 70"
+_run_health "$BIN" "$HOME_DIR"
+assert_contains "$GOOD" "$OUT" "score 70 reads Good"
+
 # ── H3: warnings alone are enough for the --fix tip ────────────────────
 test_start "fix_tip_on_warnings_only"
 BIN="$(_bin warnonly rustc)"

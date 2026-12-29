@@ -153,7 +153,8 @@ validate_config() {
   # Source and validate environment
   # shellcheck source=/dev/null
   # shellcheck disable=SC1091
-  if source "$ENV_LOCAL" 2>/dev/null; then
+  # Parsed first: a file that does not parse ends bash 3.2, not just `source`.
+  if bash -n "$ENV_LOCAL" 2>/dev/null && source "$ENV_LOCAL" 2>/dev/null; then
     log_success ".env.local loads successfully"
   else
     log_error ".env.local has syntax errors"
@@ -204,12 +205,13 @@ check_secrets() {
 
   local violations=0
 
-  # Define patterns to search for
+  # Define patterns to search for: a name, then a value in either quote
+  local value="\\s*=\\s*[\"'][^\"']*[\"']"
   local patterns=(
-    'password\s*=\s*["\047][^"\047]*["\047]'
-    'token\s*=\s*["\047][^"\047]*["\047]'
-    'secret\s*=\s*["\047][^"\047]*["\047]'
-    'key\s*=\s*["\047][^"\047]*["\047]'
+    "password$value"
+    "token$value"
+    "secret$value"
+    "key$value"
     'AKIA[0-9A-Z]{16}'     # AWS Access Key
     'ghp_[A-Za-z0-9_]{36}' # GitHub Personal Access Token
     '[0-9a-f]{32,64}'      # Potential hash/token
@@ -236,32 +238,17 @@ check_secrets() {
 
   if [[ $violations -eq 0 ]]; then
     log_success "No hardcoded secrets detected"
-  else
-    log_error "Found $violations potential hardcoded secrets"
-    log_info "Review the output above and replace with environment variables"
+    return 0
   fi
-
-  return $violations
+  log_error "Found $violations potential hardcoded secrets"
+  log_info "Review the output above and replace with environment variables"
+  # Not the count: 256 as an exit status is 0.
+  return 1
 }
 
 # Guide for rotating secrets
-rotate_secrets() {
-  local service="${1:-}"
-
-  if [[ -z "$service" ]]; then
-    log_info "Available rotation guides:"
-    echo "  github    - GitHub Personal Access Tokens"
-    echo "  aws       - AWS Access Keys"
-    echo "  gcp       - GCP Service Account Keys"
-    echo "  ssh       - SSH Keys"
-    echo ""
-    echo "Usage: $0 rotate <service>"
-    return 0
-  fi
-
-  case "$service" in
-    "github")
-      cat <<'EOF'
+_rotation_guide_github() {
+  cat <<'EOF'
 GitHub Token Rotation Guide:
 
 1. Create new Personal Access Token:
@@ -289,9 +276,10 @@ GitHub Token Rotation Guide:
    - Run: scripts/security/manage-secrets.sh validate
    - Test repository operations
 EOF
-      ;;
-    "aws")
-      cat <<'EOF'
+}
+
+_rotation_guide_aws() {
+  cat <<'EOF'
 AWS Access Key Rotation Guide:
 
 1. Create new access key:
@@ -318,9 +306,10 @@ AWS Access Key Rotation Guide:
    - Implement least privilege access
    - Enable CloudTrail logging
 EOF
-      ;;
-    "ssh")
-      cat <<'EOF'
+}
+
+_rotation_guide_ssh() {
+  cat <<'EOF'
 SSH Key Rotation Guide:
 
 1. Generate new SSH key:
@@ -347,10 +336,28 @@ SSH Key Rotation Guide:
    - Remove from local ~/.ssh/
    - Remove from SSH agent
 EOF
-      ;;
+}
+
+rotate_secrets() {
+  local service="${1:-}"
+
+  if [[ -z "$service" ]]; then
+    log_info "Available rotation guides:"
+    echo "  github    - GitHub Personal Access Tokens"
+    echo "  aws       - AWS Access Keys"
+    echo "  ssh       - SSH Keys"
+    echo ""
+    echo "Usage: $0 rotate <service>"
+    return 0
+  fi
+
+  case "$service" in
+    github) _rotation_guide_github ;;
+    aws) _rotation_guide_aws ;;
+    ssh) _rotation_guide_ssh ;;
     *)
       log_error "Unknown service: $service"
-      log_info "Available services: github, aws, gcp, ssh"
+      log_info "Available services: github, aws, ssh"
       return 1
       ;;
   esac

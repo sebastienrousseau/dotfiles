@@ -6,7 +6,7 @@
 schema = "cli/manifest.v1"
 name = "security"
 domain = "security"
-version = "0.2.576"
+version = "0.2.577"
 summary = "OS hardening"
 default = "status"
 
@@ -56,8 +56,12 @@ default = "show"
 [[commands]]
 verb = "status"
 effect = "read"
-planned = true
-summary = "Hardening summary"
+output = "security/status.v1"
+summary = "Firewall, telemetry, DNS, lock, USB and disk encryption"
+
+[[commands.flags]]
+long = "json"
+summary = "Print the result as JSON with a versioned schema"
 
 [[commands]]
 object = "policy"
@@ -96,8 +100,12 @@ summary = "Print a JSON summary"
 object = "firewall"
 verb = "show"
 effect = "read"
-planned = true
-summary = "Current firewall setting"
+output = "security/status.v1"
+summary = "Is the firewall on"
+
+[[commands.flags]]
+long = "json"
+summary = "Print the result as JSON with a versioned schema"
 
 [[commands]]
 object = "firewall"
@@ -105,12 +113,21 @@ verb = "apply"
 effect = "write"
 summary = "Harden the firewall setting"
 
+[[commands.flags]]
+long = "dry-run"
+short = "n"
+summary = "Print the commands and run none"
+
 [[commands]]
 object = "telemetry"
 verb = "show"
 effect = "read"
-planned = true
-summary = "Current telemetry setting"
+output = "security/status.v1"
+summary = "Does the system send reports or analytics"
+
+[[commands.flags]]
+long = "json"
+summary = "Print the result as JSON with a versioned schema"
 
 [[commands]]
 object = "telemetry"
@@ -118,12 +135,21 @@ verb = "apply"
 effect = "write"
 summary = "Harden the telemetry setting"
 
+[[commands.flags]]
+long = "dry-run"
+short = "n"
+summary = "Print the commands and run none"
+
 [[commands]]
 object = "dns"
 verb = "show"
 effect = "read"
-planned = true
-summary = "Current dns setting"
+output = "security/status.v1"
+summary = "Is DNS encrypted"
+
+[[commands.flags]]
+long = "json"
+summary = "Print the result as JSON with a versioned schema"
 
 [[commands]]
 object = "dns"
@@ -131,12 +157,21 @@ verb = "apply"
 effect = "write"
 summary = "Harden the dns setting"
 
+[[commands.flags]]
+long = "dry-run"
+short = "n"
+summary = "Print the commands and run none"
+
 [[commands]]
 object = "lock"
 verb = "show"
 effect = "read"
-planned = true
-summary = "Current lock setting"
+output = "security/status.v1"
+summary = "Does the screen lock by itself"
+
+[[commands.flags]]
+long = "json"
+summary = "Print the result as JSON with a versioned schema"
 
 [[commands]]
 object = "lock"
@@ -144,18 +179,32 @@ verb = "apply"
 effect = "write"
 summary = "Harden the lock setting"
 
+[[commands.flags]]
+long = "dry-run"
+short = "n"
+summary = "Print the commands and run none"
+
 [[commands]]
 object = "usb"
 verb = "show"
 effect = "read"
-planned = true
-summary = "Current usb setting"
+output = "security/status.v1"
+summary = "Are removable media mounted by themselves"
+
+[[commands.flags]]
+long = "json"
+summary = "Print the result as JSON with a versioned schema"
 
 [[commands]]
 object = "usb"
 verb = "apply"
 effect = "write"
 summary = "Harden the usb setting"
+
+[[commands.flags]]
+long = "dry-run"
+short = "n"
+summary = "Print the commands and run none"
 
 [[aliases]]
 name = "policy"

@@ -6,7 +6,7 @@
 schema = "cli/manifest.v1"
 name = "shell"
 domain = "shell"
-version = "0.2.576"
+version = "0.2.577"
 summary = "aliases, history, startup caches"
 default = "status"
 
@@ -26,8 +26,12 @@ default = "list"
 [[commands]]
 verb = "status"
 effect = "read"
-planned = true
-summary = "Shell, startup time and cache state"
+output = "shell/status.v1"
+summary = "Login shell, last measured startup, init caches"
+
+[[commands.flags]]
+long = "json"
+summary = "Print the result as JSON with a versioned schema"
 
 [[commands]]
 verb = "update"
@@ -78,6 +82,12 @@ object = "alias"
 verb = "export"
 effect = "read"
 summary = "Write the alias cheatsheet"
+
+[[commands.flags]]
+long = "output"
+short = "o"
+value = "file"
+summary = "Write it to this file"
 
 [[aliases]]
 name = "cd"

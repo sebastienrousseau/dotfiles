@@ -364,7 +364,9 @@ ln -sf "$BASE_BIN/bash" "$FULL_BIN/bash"
 NOHEAL_TREE="$WORK/noheal"
 mkdir -p "$NOHEAL_TREE/scripts/diagnostics" "$NOHEAL_TREE/scripts/ops" "$NOHEAL_TREE/lib/dot"
 ln -sf "$SCRIPT_FILE" "$NOHEAL_TREE/scripts/diagnostics/health.sh"
-ln -sf "$REPO_ROOT/lib/dot/ui.sh" "$NOHEAL_TREE/lib/dot/ui.sh"
+for lib in ui.sh ui-steps.sh ui-table.sh; do
+  ln -sf "$REPO_ROOT/lib/dot/$lib" "$NOHEAL_TREE/lib/dot/$lib"
+done
 ln -sf "$REPO_ROOT/lib/dot/log.sh" "$NOHEAL_TREE/lib/dot/log.sh"
 
 test_start "fix_flag_invokes_heal_and_recounts"
@@ -438,6 +440,12 @@ test_start "nerd_font_missing_warns"
 new_home nofonts
 FAKE_FC_LIST="/usr/share/fonts/DejaVuSans.ttf" run_health "$FULL_BIN"
 assert_file_contains "$OUT" "Not installed" "no Nerd Font found warns"
+
+test_start "a_folder_of_other_fonts_is_not_a_nerd_font"
+new_home otherfonts
+mkdir -p "$SANDBOX_HOME/Library/Fonts"
+FAKE_FC_LIST="/usr/share/fonts/DejaVuSans.ttf" run_health "$FULL_BIN" --json
+assert_file_contains "$OUT" '"check":"Nerd Font available","status":"warn"' "an empty ~/Library/Fonts holds none"
 
 test_start "nerd_font_detected_from_the_xdg_font_directory"
 # fc-list finds nothing, so detection has to fall through to the on-disk
@@ -556,6 +564,17 @@ if command -v script >/dev/null 2>&1; then
   grep -E '^\++@COV@:' "$WORK/tty.err" >&2
   assert_true "grep -qE '✗.* Chezmoi installed +Not installed' '$OUT'" "a failed check row reaches stdout"
   assert_equals "0" "$(grep -vE '^\++' "$WORK/tty.err" | grep -c '✗' || true)" "no failed row on stderr"
+else
+  _fail "script(1) not found"
+fi
+
+test_start "tty_score_bar_without_gum_has_no_raw_escapes"
+if command -v script >/dev/null 2>&1; then
+  new_home ttyplain
+  tty_health "$BASE_BIN"
+  assert_file_contains "$OUT" "Health Score" "the plain score bar renders on a terminal"
+  assert_equals "0" "$(grep 'Health Score' "$OUT" | grep -cF '\033[' || true)" \
+    "its colours are escape codes, not their text"
 else
   _fail "script(1) not found"
 fi

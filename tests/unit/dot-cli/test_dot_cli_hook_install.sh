@@ -360,7 +360,7 @@ run install --agent vim
 assert_equals "1" "$RC" "an unknown agent"
 assert_contains "--agent takes claude, gemini or codex" "$OUT" "is named"
 run install --bogus
-assert_equals "1" "$RC" "an unknown option too"
+assert_equals "64" "$RC" "an unknown option too"
 run install --agent xclaude
 assert_equals "1" "$RC" "an agent that only ends like one"
 

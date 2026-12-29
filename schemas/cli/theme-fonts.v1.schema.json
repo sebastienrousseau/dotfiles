@@ -1,0 +1,53 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://dotfiles.io/schemas/cli/theme-fonts.v1.schema.json",
+  "title": "dot theme font list v1",
+  "description": "Printed by `dot theme font list --json`. On macOS without fontconfig the families are read from file names, so they have no spaces.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "configured",
+    "configured_installed",
+    "fonts"
+  ],
+  "properties": {
+    "schema": {
+      "const": "theme/fonts.v1"
+    },
+    "configured": {
+      "type": "string",
+      "description": "The family the terminals are set to"
+    },
+    "configured_installed": {
+      "type": [
+        "boolean",
+        "null"
+      ]
+    },
+    "fonts": {
+      "type": [
+        "array",
+        "null"
+      ],
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "family",
+          "nerd_font"
+        ],
+        "properties": {
+          "family": {
+            "type": "string",
+            "minLength": 1
+          },
+          "nerd_font": {
+            "type": "boolean"
+          }
+        }
+      },
+      "description": "Monospaced and Nerd Font families; null when nothing can say"
+    }
+  }
+}

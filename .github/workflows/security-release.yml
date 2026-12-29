@@ -53,7 +53,13 @@ jobs:
         uses: ./.github/actions/setup-anchore
 
       - name: Generate SBOM (SPDX)
-        run: syft scan dir:. -o spdx-json=dotfiles-sbom.spdx.json
+        env:
+          TAG: ${{ inputs.release_tag || github.ref_name }}
+        run: |
+          set -euo pipefail
+          syft scan dir:. --source-name dotfiles --source-version "${TAG#v}" \
+            -o spdx-json=dotfiles-sbom.spdx.json
+          python3 tools/release/check-sbom.py --name dotfiles --version "${TAG#v}" dotfiles-sbom.spdx.json
 
       - name: Calculate hash
         id: hash
@@ -167,6 +173,8 @@ jobs:
           required=(
             "dot-${version}.tar.gz"
             "dot-${version}.zip"
+            "dotfiles-cli_${version}_all.deb"
+            "dotfiles-cli-${version}-1.noarch.rpm"
             "dotfiles-install-${version}.sh"
             "dotfiles-install-${version}.sh.sha256"
             "dotfiles-install-${version}.sh.sigstore.json"

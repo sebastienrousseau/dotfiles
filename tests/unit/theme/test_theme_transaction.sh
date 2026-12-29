@@ -97,8 +97,8 @@ chmod +x "$WORK/bin/"*
 export PATH="$WORK/bin:/usr/bin:/bin"
 
 plan="$WORK/plan.json"
-before_cfg="$(shasum -a 256 "$HOME/.config/chezmoi/chezmoi.toml" | awk '{print $1}')"
-before_kitty="$(shasum -a 256 "$HOME/.config/kitty/kitty.conf" | awk '{print $1}')"
+before_cfg="$(<"$HOME/.config/chezmoi/chezmoi.toml")"
+before_kitty="$(<"$HOME/.config/kitty/kitty.conf")"
 "$THEME_SYNC" maui-dark --plan --json >"$plan"
 
 test_start "theme_plan_is_valid_json"
@@ -118,16 +118,20 @@ test_start "theme_plan_does_not_create_transaction_state"
 assert_dir_not_exists "$DOT_THEME_STATE_DIR" "planning must not create transaction state"
 
 test_start "theme_plan_does_not_mutate_machine_state"
-assert_equals "$before_cfg" "$(shasum -a 256 "$HOME/.config/chezmoi/chezmoi.toml" | awk '{print $1}')"
+assert_equals "$before_cfg" "$(<"$HOME/.config/chezmoi/chezmoi.toml")"
 
 test_start "theme_plan_does_not_mutate_rendered_configs"
-assert_equals "$before_kitty" "$(shasum -a 256 "$HOME/.config/kitty/kitty.conf" | awk '{print $1}')"
+assert_equals "$before_kitty" "$(<"$HOME/.config/kitty/kitty.conf")"
 
 invalid_id_rc=0
 DOT_THEME_OPERATION_ID="../escape" "$THEME_SYNC" maui-dark --force >/dev/null 2>&1 || invalid_id_rc=$?
 
 test_start "transaction_rejects_path_traversal_operation_id"
 assert_equals "1" "$invalid_id_rc"
+
+invalid_id_rc=0
+DOT_THEME_OPERATION_ID=".." "$THEME_SYNC" maui-dark --force >/dev/null 2>&1 || invalid_id_rc=$?
+assert_equals "1" "$invalid_id_rc" "nor the state root's parent"
 
 test_start "invalid_operation_id_does_not_escape_state_root"
 assert_dir_not_exists "$WORK/escape"
@@ -175,7 +179,7 @@ export FAKE_CHEZMOI_RC=0
 export DOT_THEME_OPERATION_ID="success-case"
 mkdir -p "$HOME/.claude"
 printf '%s\n' '{not-json' >"$HOME/.claude/settings.json"
-invalid_provider_before="$(shasum -a 256 "$HOME/.claude/settings.json" | awk '{print $1}')"
+invalid_provider_before="$(<"$HOME/.claude/settings.json")"
 success_rc=0
 success_output="$WORK/success.out"
 # A live operation holds the lock for 12 s, past the 10 s a theme operation
@@ -212,7 +216,7 @@ assert_file_contains "$success_output" "claude=invalid_config"
 
 test_start "optional_provider_failure_preserves_corrupt_config"
 assert_equals "$invalid_provider_before" \
-  "$(shasum -a 256 "$HOME/.claude/settings.json" | awk '{print $1}')"
+  "$(<"$HOME/.claude/settings.json")"
 
 # A bare `--force` re-renders the active theme and names no preference, so it
 # must keep the stored one. Deriving "dark" from the theme name made the

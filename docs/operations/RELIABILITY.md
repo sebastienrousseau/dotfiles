@@ -42,7 +42,7 @@ flowchart LR
   PS --> Repo
 ```
 
-The pre-push hook runs `reliability-audit.sh --quick` (no integration
+The pre-push hook runs `reliability-audit.sh --unit-only` (no integration
 suite). The WSL, PowerShell and feature-matrix contracts run only in
 the Reliability Gate workflow, not in the audit.
 
@@ -59,7 +59,7 @@ sequenceDiagram
   Dev->>Git: git push
   Git->>Hook: invoke pre-push
   Hook->>Hook: verify signed commits
-  Hook->>Audit: run quick gate
+  Hook->>Audit: run the unit gate
   Audit->>Audit: shell syntax
   Audit->>Suite: run unit suite
   Audit->>Cov: enforce 100% module mapping

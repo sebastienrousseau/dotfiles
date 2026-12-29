@@ -15,7 +15,6 @@ set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="${REPO_ROOT:-$(cd "$SCRIPT_DIR/../.." && pwd)}"
 EXAMPLES_DIR="$REPO_ROOT/examples"
-DOT_CLI="$REPO_ROOT/bin/dot"
 MIN_EXAMPLES_COVERAGE="${MIN_EXAMPLES_COVERAGE:-100}"
 
 # Public commands: every built ADR-020 spelling and every shortcut, from

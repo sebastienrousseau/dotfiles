@@ -1,4 +1,4 @@
-name: Devcontainer Prebuild
+name: Dev Container
 
 on:
   push:
@@ -6,19 +6,19 @@ on:
     paths:
       - '.devcontainer/**'
       - '.github/workflows/devcontainer-prebuild.yml'
+      - 'tools/ci/bench-devcontainer.sh'
   pull_request:
     branches: [main]
     paths:
-      # Only validate devcontainer changes; do not rebuild on workflow edits
-      # to avoid 30-min apt downloads on unrelated PRs.
       - '.devcontainer/**'
   schedule:
     - cron: '0 3 * * 1'
   workflow_dispatch:
 
-# Least-privilege top-level — `packages: write` is needed only by
-# the build job (to push to ghcr.io). Scorecard's Token-Permissions
-# check flags top-level write scopes.
+# What a contributor waits for: .devcontainer/devcontainer.json itself, on a
+# runner with nothing cached, from `devcontainer up` to the end of `make
+# test-quick` inside it. On both architectures: the image is built on the
+# contributor's machine, and Apple's are ARM. No image is published.
 permissions:
   contents: read
 
@@ -27,13 +27,16 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  build:
-    name: Build Devcontainer Image
-    runs-on: ubuntu-latest
-    timeout-minutes: 30  # Increased — apt mirror congestion can extend builds
+  boot:
+    name: Time a Cold Start and the Quick Tests (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, ubuntu-24.04-arm]
+    timeout-minutes: 90
     permissions:
       contents: read
-      packages: write   # push image to ghcr.io
     steps:
       - name: Harden runner (audit mode)
         uses: step-security/harden-runner@2729a7c62761011636927c1fdd6ae297c79cf96c # v2.24.1
@@ -45,41 +48,30 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Login to GHCR
-        if: github.event_name != 'pull_request'
-        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.1.0
+      - name: Set up Node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v6
         with:
-          registry: ghcr.io
-          username: ${{ github.repository_owner }}
-          password: ${{ secrets.GITHUB_TOKEN }}
+          node-version: '24'
 
-      - name: Set up Docker Buildx
-        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4
-        with:
-          driver-opts: image=moby/buildkit:latest
+      - name: Install the devcontainer CLI
+        env:
+          CLI_VERSION: 0.93.0
+          # sha512 of the npm tarball (the registry's dist.integrity, in hex)
+          CLI_SHA512: ea868aaf71da910494df7444a8e44b42e90c3d2f341c72188959c19ab48f65b794956420424174bce7a12f5b71881dc8f3882fedab09d15b778dbf2b9a69a1b0
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP"
+          curl --proto '=https' --tlsv1.2 -fsSL -o devcontainer-cli.tgz \
+            "https://registry.npmjs.org/@devcontainers/cli/-/cli-${CLI_VERSION}.tgz"
+          echo "${CLI_SHA512}  devcontainer-cli.tgz" | sha512sum -c -
+          npm install --global --offline --ignore-scripts ./devcontainer-cli.tgz
 
-      - name: Cache Docker layers
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: /tmp/.buildx-cache
-          key: devcontainer-buildx-${{ runner.os }}-${{ hashFiles('.devcontainer/**') }}
-          restore-keys: |
-            devcontainer-buildx-${{ runner.os }}-
-            devcontainer-buildx-
+      # devcontainer.json mounts both from the host; the runner may lack them.
+      - name: Provide the mounted files
+        run: |
+          mkdir -p "$HOME/.ssh"
+          touch "$HOME/.gitconfig"
 
-      - name: Prepare CI devcontainer config
-        run: cp .devcontainer/devcontainer.ci.json .devcontainer/devcontainer.json
-
-      - name: Pre-build devcontainer image
-        uses: devcontainers/ci@513af61f4de4f75d37e4438f184ba4358f0fc1ca # v0.3
-        with:
-          # devcontainers/ci requires a standard filename for configFile.
-          configFile: .devcontainer/devcontainer.json
-          imageName: ghcr.io/${{ github.repository_owner }}/dotfiles-devcontainer
-          cacheFrom: ghcr.io/${{ github.repository_owner }}/dotfiles-devcontainer
-          push: filter
-          refFilterForPush: refs/heads/main
-          eventFilterForPush: push,workflow_dispatch,schedule
-          runCmd: |
-            zsh --version
-            git --version
+      # The plan's target (P1.45); 3m25s on Arm and 4m12s on x64 on 2026-12-28.
+      - name: Time the start and the tests
+        run: bash tools/ci/bench-devcontainer.sh --budget-sec 300

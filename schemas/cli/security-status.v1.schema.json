@@ -1,0 +1,35 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://dotfiles.io/schemas/cli/security-status.v1.schema.json",
+  "title": "dot security status v1",
+  "description": "Printed by `dot security status --json` (every control) and by `dot security firewall|telemetry|dns|lock|usb show --json` (that one): what is set now, read without root. The statuses are those of fleet/posture.v1.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "platform", "controls"],
+  "properties": {
+    "schema": { "const": "security/status.v1" },
+    "platform": { "enum": ["macos", "linux", "wsl", "bsd", "unknown"] },
+    "controls": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["name", "status", "detail", "values"],
+        "properties": {
+          "name": { "enum": ["firewall", "telemetry", "dns", "lock", "usb", "disk"] },
+          "status": {
+            "enum": ["pass", "fail", "unknown"],
+            "description": "pass: the protection is on; fail: it is off or weaker than dot sets it; unknown: it needs root, or a tool or desktop that is not here, and is never a guess"
+          },
+          "detail": { "type": "string", "minLength": 1 },
+          "values": {
+            "type": "object",
+            "description": "What was read, by setting; empty when nothing was",
+            "additionalProperties": { "type": "string" }
+          }
+        }
+      }
+    }
+  }
+}

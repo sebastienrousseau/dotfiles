@@ -65,8 +65,17 @@ run bash "$BENTO"
 assert_equals 0 "$RC" "rc"
 out_has "D O T F I L E S" "banner"
 out_has "Platform" "platform row"
-out_has "Security" "security row"
-out_has "Hydrated" "footer"
+mkdir -p "$HOME/.config/dotfiles"
+printf 'DOT_AGENT_PROFILE=plan\n' >"$HOME/.config/dotfiles/agent-mode.env"
+run env -u AGENT_STATE_FILE SHELL=/opt/x/zsh DOTFILES_THEME=maui-light NO_COLOR=1 bash "$BENTO"
+rows="$(sed '/^[[:space:]]*$/d; /D O T F I L E S/d' "$OUTF" | tr -s ' ')"
+assert_equals " Platform $(id -un)@$(uname -n) ($(sed -n 's/.*(\([^ ]*\) .*/\1/p' <<<"$rows") $(uname -m))
+ Shell zsh
+ Theme maui-light
+ Agent mode plan" "$rows" "each row is read from the machine, and there is no other"
+assert_equals "0" "$(grep -c $'\033' "$OUTF")" "no colour with NO_COLOR"
+run env -u DOTFILES_THEME AGENT_STATE_FILE=/nonexistent bash "$BENTO"
+assert_equals "0" "$(grep -cE 'Theme|Agent mode' "$OUTF")" "what is not known is not shown"
 
 test_start "bento_names_the_running_platform"
 # The card detects the OS itself: macOS on Darwin, WSL when

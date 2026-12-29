@@ -88,18 +88,19 @@ func TestReadResource(t *testing.T) {
 		t.Fatalf("contents = %+v", got)
 	}
 
-	if _, rerr = readResource(unresolvable, e, nil, nil); rerr == nil || !strings.Contains(rerr.Message, "unavailable") {
-		t.Fatalf("rerr = %v, want an unavailable error", rerr)
-	}
-
-	_, rerr = readResource(policy, e, func(string) ([]byte, error) { return nil, errors.New("permission denied") }, nil)
-	if rerr == nil || rerr.Code != codeResourceNotOK {
-		t.Fatalf("rerr = %v, want %d", rerr, codeResourceNotOK)
-	}
-
-	_, rerr = readResource(policy, e, func(string) ([]byte, error) { return make([]byte, maxResourceBytes+1), nil }, nil)
-	if rerr == nil || !strings.Contains(rerr.Message, "too large") {
-		t.Fatalf("rerr = %v, want a size error", rerr)
+	for _, tc := range []struct {
+		name string
+		r    resource
+		read func(string) ([]byte, error)
+		want string
+	}{
+		{"no such tree", unresolvable, nil, "resource unavailable"},
+		{"unreadable", policy, func(string) ([]byte, error) { return nil, errors.New("permission denied") }, "resource unavailable"},
+		{"too large", policy, func(string) ([]byte, error) { return make([]byte, maxResourceBytes+1), nil }, "resource too large"},
+	} {
+		if _, rerr := readResource(tc.r, e, tc.read, nil); rerr == nil || rerr.Code != codeResourceNotOK || rerr.Message != tc.want {
+			t.Errorf("%s: rerr = %+v, want %q with code %d", tc.name, rerr, tc.want, codeResourceNotOK)
+		}
 	}
 }
 

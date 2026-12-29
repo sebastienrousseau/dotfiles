@@ -58,7 +58,11 @@ file is stale. `dot help <command>` shows one command and its flags.
 | Command | Summary |
 |---------|---------|
 HEAD
-  awk -F'|' '$1 == "cmd" { printf "| `dot %s` | %s%s |\n", $2, $5, ($3 == "" ? " *(planned)*" : "") }' "$table"
+  # A domain without commands of its own is run by its name alone.
+  awk -F'|' '
+    NR == FNR { if ($1 == "cmd") { split($2, w, " "); has[w[1]] = 1 }; next }
+    $1 == "cmd" { printf "| `dot %s` | %s%s |\n", $2, $5, ($3 == "" ? " *(planned)*" : "") }
+    $1 == "dom" && !($2 in has) { printf "| `dot %s` | %s |\n", $2, toupper(substr($5, 1, 1)) substr($5, 2) }' "$table" "$table"
   printf '\n## Shortcuts\n\n| Shortcut | Runs |\n|----------|------|\n'
   awk -F'|' '$1 == "alias" && $3 == "shortcut" { printf "| `dot %s` | `dot %s` |\n", $2, $4 }' "$table"
   printf '\n## Old names\n\nAn old name prints its new name. A deprecated one still runs until the release shown; a removed one, and a deprecated one from that release on, exits 127.\n\n'

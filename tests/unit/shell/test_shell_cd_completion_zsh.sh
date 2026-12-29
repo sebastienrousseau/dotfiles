@@ -18,7 +18,9 @@ if command -v zsh >/dev/null 2>&1; then
   printf "proj:%s\nwork:%s\n" "$HOME" "$HOME" >"$tmp_bookmarks"
 
   test_start "zsh_completion_source"
-  assert_exit_code 0 "zsh -c 'set -e; autoload -U compinit; compinit; BOOKMARK_FILE=\"$tmp_bookmarks\"; source \"$COMPLETION_FILE\"; typeset -f _bookmark_complete_zsh >/dev/null'"
+  # No start files, no dump in the home folder, and no question about folders
+  # others can write to: another test or runner changes all three.
+  assert_exit_code 0 "zsh -f -c 'set -e; autoload -U compinit; compinit -u -D; BOOKMARK_FILE=\"$tmp_bookmarks\"; source \"$COMPLETION_FILE\"; typeset -f _bookmark_complete_zsh >/dev/null'"
 
   rm -f "$tmp_bookmarks"
 else

@@ -176,6 +176,25 @@ def headings(body: str) -> list[tuple[str, str]]:
     return out
 
 
+def sub_links(body: str, repl) -> str:
+    """BODY with REPL applied to its links, except in code blocks.
+
+    A link's text may wrap, so a paragraph is rewritten as a whole.
+    """
+    out, paragraph, fenced = [], [], False
+    for line in [*body.splitlines(), ""]:
+        fence = FENCE.match(line.strip())
+        if not (fenced or fence) and line.strip():
+            paragraph.append(line)
+            continue
+        if paragraph:
+            out.append(MD_LINK.sub(repl, "\n".join(paragraph)))
+            paragraph = []
+        fenced = fenced != bool(fence)
+        out.append(line)
+    return "\n".join(out[:-1]) + "\n"
+
+
 def rewrite_links(
     page: Page,
     pages: dict[PurePosixPath, Page],
@@ -211,12 +230,7 @@ def rewrite_links(
             url += "#" + frag
         return f"[{label}]({url}{title})"
 
-    out, fenced = [], False
-    for line in page.body.splitlines():
-        if FENCE.match(line.strip()):
-            fenced = not fenced
-        out.append(line if fenced else MD_LINK.sub(repl, line))
-    return "\n".join(out) + "\n"
+    return sub_links(page.body, repl)
 
 
 # ── HTML fragments carried in front matter ───────────────────────────────
@@ -370,6 +384,83 @@ def write_content(dest: Path, fm: dict, body: str) -> None:
     dest.write_text(f"---\n{front}---\n\n{body}", encoding="utf-8")
 
 
+INDEX_NAMES = ("README.md", "index.md")
+
+
+def page_url(rel: PurePosixPath) -> str:
+    """The page's address under the base, "" for the landing page."""
+    if rel == PurePosixPath("index.md"):
+        return ""
+    if rel == PurePosixPath("README.md"):
+        return "overview/"
+    return str(rel.parent if rel.name in INDEX_NAMES else rel.with_suffix("")) + "/"
+
+
+def content_file(p: Page) -> PurePosixPath:
+    """Where the page's content file goes.
+
+    A section index sits beside the section's own pages, so it is the
+    directory's index.md; a file and a directory of the same name collide
+    in ssg's output.
+    """
+    if not p.url:
+        return PurePosixPath("index.md")
+    if p.rel.name in INDEX_NAMES and p.url != "overview/":
+        return PurePosixPath(p.url) / "index.md"
+    return PurePosixPath(p.url.rstrip("/") + ".md")
+
+
+def load_page(p: Page) -> bool:
+    """Fill the page in from its source; False when it has no title."""
+    p.url = page_url(p.rel)
+    p.headline, p.lead, p.body = split_page(p.src.read_text(encoding="utf-8"))
+    p.toc = headings(p.body)
+    return bool(p.headline)
+
+
+def describe(p: Page, profile: dict) -> str:
+    description = strip_inline(p.lead) or f"{p.headline} — {profile['describe']}."
+    if len(description) > 160:
+        description = description[:157].rsplit(" ", 1)[0] + "…"
+    return description
+
+
+def crumb_group(order: list[Page], p: Page, base: str) -> str:
+    """The group crumb links to the section's first page: a link is also
+    what Lucid aligns (a bare span sat off the crumb baseline)."""
+    if not p.group:
+        return ""
+    first = next(q for q in order if q.group == p.group)
+    return f"<li>{a(base + first.url, p.group)}</li>"
+
+
+def page_fields(
+    order: list[Page], i: int, base: str, profile: dict, version: str, common: dict
+) -> dict:
+    """The front matter of the i-th page."""
+    p = order[i]
+    prev = order[i - 1] if i > 0 else None
+    nxt = order[i + 1] if i + 1 < len(order) else None
+    return {
+        "layout": "doc",
+        "title": f"{p.headline}{profile['title_suffix']}" if p.url else profile["home_title"],
+        "description": describe(p, profile),
+        "headline": p.headline,
+        "headline_id": slug(p.headline),
+        "lead": strip_inline(p.lead),
+        "eyebrow": p.group or (profile["eyebrow"] + (f" · v{version}" if version else "")),
+        "date": last_changed(p.src),
+        "changefreq": "weekly",
+        **common,
+        "side_nav": side_nav(order, p, base),
+        "crumb_group": crumb_group(order, p, base),
+        "pager": pager(prev, nxt, base),
+        "toc_items": "".join(
+            f'<li><a href="#{anchor_id}">{html.escape(text)}</a></li>' for text, anchor_id in p.toc
+        ),
+    }
+
+
 def build_pages(
     src_root: Path,
     order: list[Page],
@@ -387,69 +478,19 @@ def build_pages(
             file=sys.stderr,
         )
         return 1
-    version = dotfiles_version(repo_root)
-    pages = {p.rel: p for p in order}
     for p in order:
-        if p.rel.parent == PurePosixPath(".") and p.rel.name == "index.md":
-            p.url = ""
-        elif p.rel.parent == PurePosixPath(".") and p.rel.name == "README.md":
-            p.url = "overview/"
-        elif p.rel.name in ("README.md", "index.md"):
-            p.url = str(p.rel.parent) + "/"
-        else:
-            p.url = str(p.rel.with_suffix("")) + "/"
-        p.headline, p.lead, p.body = split_page(p.src.read_text(encoding="utf-8"))
-        if not p.headline:
+        if not load_page(p):
             print(f"{profile['kind']}: {p.rel} has no '# ' title", file=sys.stderr)
             return 1
-        p.toc = headings(p.body)
 
-    first_in_group: dict[str, Page] = {}
-    for p in order:
-        if p.group:
-            first_in_group.setdefault(p.group, p)
+    version = dotfiles_version(repo_root)
+    pages = {p.rel: p for p in order}
     content_out.mkdir(parents=True, exist_ok=True)
-    year = str(date.today().year)
-    common = shared_fields(profile, base, root, year)
+    common = shared_fields(profile, base, root, str(date.today().year))
     for i, p in enumerate(order):
         body = rewrite_links(p, pages, base, src_root, repo_root, elsewhere)
-        prev = order[i - 1] if i > 0 else None
-        nxt = order[i + 1] if i + 1 < len(order) else None
-        description = strip_inline(p.lead) or f"{p.headline} — {profile['describe']}."
-        if len(description) > 160:
-            description = description[:157].rsplit(" ", 1)[0] + "…"
-        fm = {
-            "layout": "doc",
-            "title": f"{p.headline}{profile['title_suffix']}" if p.url else profile["home_title"],
-            "description": description,
-            "headline": p.headline,
-            "headline_id": slug(p.headline),
-            "lead": strip_inline(p.lead),
-            "eyebrow": p.group or (profile["eyebrow"] + (f" · v{version}" if version else "")),
-            "date": last_changed(p.src),
-            "changefreq": "weekly",
-            **common,
-            "side_nav": side_nav(order, p, base),
-            # The group crumb links to the section's first page: a link is
-            # also what Lucid aligns (a bare span sat off the crumb baseline).
-            "crumb_group": (
-                f"<li>{a(base + first_in_group[p.group].url, p.group)}</li>" if p.group else ""
-            ),
-            "pager": pager(prev, nxt, base),
-            "toc_items": "".join(
-                f'<li><a href="#{i}">{html.escape(t)}</a></li>' for t, i in p.toc
-            ),
-        }
-        # A section index sits beside the section's own pages, so it is the
-        # directory's index.md; a file and a directory of the same name
-        # collide in ssg's output.
-        if not p.url:
-            dest = content_out / "index.md"
-        elif p.rel.name in ("README.md", "index.md") and p.url != "overview/":
-            dest = content_out / p.url / "index.md"
-        else:
-            dest = content_out / (p.url.rstrip("/") + ".md")
-        write_content(dest, fm, body)
+        fm = page_fields(order, i, base, profile, version, common)
+        write_content(content_out / content_file(p), fm, body)
     print(f"{profile['kind']}: prepared {len(order)} pages in {content_out}")
     return 0
 
@@ -540,9 +581,39 @@ def anchor(page_html: str) -> str:
     return page_html[: m.start(2)] + prose + page_html[m.end(2) :]
 
 
+def page_ids(page: Path) -> set[str]:
+    return set(ID_ATTR.findall(page.read_text(encoding="utf-8")))
+
+
+def link_problem(site: Path, base: str, href: str, ids: set[str]) -> str | None:
+    """Why a link on a page with these ids does not resolve, or None."""
+    if href.startswith("#"):
+        dangling = href[1:] and href[1:] not in ids
+        return f"dangling fragment {href}" if dangling else None
+    if not href.startswith(base):
+        return None
+    path, _, frag = href[len(base) :].partition("#")
+    path = path.split("?", 1)[0]
+    target = site / path
+    if path == "" or path.endswith("/"):
+        target = target / "index.html"
+    if not target.is_file():
+        return f"broken link {href}"
+    if frag and target.suffix == ".html" and frag not in page_ids(target):
+        return f"{href} has no #{frag}"
+    return None
+
+
+def link_problems(site: Path, base: str, page: Path) -> list[str]:
+    text = page.read_text(encoding="utf-8")
+    ids = set(ID_ATTR.findall(text))
+    rel = page.relative_to(site).as_posix()
+    found = (link_problem(site, base, html.unescape(href), ids) for href in HREF.findall(text))
+    return [f"{rel}: {problem}" for problem in found if problem]
+
+
 def finalize(site: Path, base: str) -> int:
-    for junk in ("CNAME",):
-        (site / junk).unlink(missing_ok=True)
+    (site / "CNAME").unlink(missing_ok=True)
     pages = sorted(site.rglob("index.html"))
     # ssg injects a code-highlighting stylesheet: 0.0.63 links it as
     # "/highlight.css", 0.0.69 by its fingerprinted name (either way the link
@@ -558,30 +629,7 @@ def finalize(site: Path, base: str) -> int:
         text = HIGHLIGHT_LINK.sub("", text)
         page.write_text(text, encoding="utf-8")
 
-    problems: list[str] = []
-    for page in pages:
-        text = page.read_text(encoding="utf-8")
-        ids = set(ID_ATTR.findall(text))
-        rel = page.relative_to(site).as_posix()
-        for href in HREF.findall(text):
-            href = html.unescape(href)
-            if href.startswith("#"):
-                if href[1:] and href[1:] not in ids:
-                    problems.append(f"{rel}: dangling fragment {href}")
-                continue
-            if not href.startswith(base):
-                continue
-            path, _, frag = href[len(base) :].partition("#")
-            path = path.split("?", 1)[0]
-            target = site / path
-            if path == "" or path.endswith("/"):
-                target = target / "index.html"
-            if not target.is_file():
-                problems.append(f"{rel}: broken link {href}")
-                continue
-            if frag and target.suffix == ".html":
-                if frag not in set(ID_ATTR.findall(target.read_text(encoding="utf-8"))):
-                    problems.append(f"{rel}: {href} has no #{frag}")
+    problems = [problem for page in pages for problem in link_problems(site, base, page)]
     for p in problems:
         print(f"manual: {p}", file=sys.stderr)
     if problems:

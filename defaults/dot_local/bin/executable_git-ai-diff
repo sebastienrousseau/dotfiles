@@ -35,90 +35,91 @@ PROVIDER=""
 TARGET="HEAD"
 STAGED_ONLY=false
 
-# Parse arguments
-while [[ $# -gt 0 ]]; do
-  case $1 in
-    --provider | -p)
-      PROVIDER="$2"
-      shift 2
-      ;;
-    --staged | -s)
-      STAGED_ONLY=true
-      shift
-      ;;
-    --help | -h)
-      echo "Usage: git ai-diff [<commit>] [--provider <provider>] [--staged]"
-      echo ""
-      echo "Options:"
-      echo "  <commit>        Compare against this commit (default: HEAD)"
-      echo "  --provider, -p  AI provider: claude, agy, sgpt, ollama, aider"
-      echo "  --staged, -s    Review only staged changes"
-      echo ""
-      echo "Environment:"
-      echo "  GIT_AI_PROVIDER  Default AI provider"
-      exit 0
-      ;;
-    -*)
-      printf '%b\n' "${RED}Unknown option: $1${NC}"
-      exit 1
-      ;;
-    *)
-      TARGET="$1"
-      shift
-      ;;
-  esac
-done
+usage() {
+  echo "Usage: git ai-diff [<commit>] [--provider <provider>] [--staged]"
+  echo ""
+  echo "Options:"
+  echo "  <commit>        Compare against this commit (default: HEAD)"
+  echo "  --provider, -p  AI provider: claude, agy, sgpt, ollama, aider"
+  echo "  --staged, -s    Review only staged changes"
+  echo ""
+  echo "Environment:"
+  echo "  GIT_AI_PROVIDER  Default AI provider"
+}
+
+parse_args() {
+  while [[ $# -gt 0 ]]; do
+    case $1 in
+      --provider | -p)
+        PROVIDER="$2"
+        shift
+        ;;
+      --staged | -s) STAGED_ONLY=true ;;
+      --help | -h)
+        usage
+        exit 0
+        ;;
+      -*)
+        printf '%b\n' "${RED}Unknown option: $1${NC}"
+        exit 1
+        ;;
+      *) TARGET="$1" ;;
+    esac
+    shift
+  done
+}
 
 # Auto-detect provider if not specified
 detect_provider() {
+  local provider
   if [[ -n "${GIT_AI_PROVIDER:-}" ]]; then
     echo "$GIT_AI_PROVIDER"
-  elif command -v claude >/dev/null 2>&1; then
-    echo "claude"
-  elif command -v aider >/dev/null 2>&1; then
-    echo "aider"
-  elif command -v agy >/dev/null 2>&1; then
-    echo "agy"
-  elif command -v sgpt >/dev/null 2>&1; then
-    echo "sgpt"
-  elif command -v ollama >/dev/null 2>&1; then
-    echo "ollama"
-  else
-    echo ""
+    return
+  fi
+  for provider in claude aider agy sgpt ollama; do
+    if command -v "$provider" >/dev/null 2>&1; then
+      echo "$provider"
+      return
+    fi
+  done
+}
+
+choose_provider() {
+  PROVIDER="${PROVIDER:-$(detect_provider)}"
+  if [[ -z "$PROVIDER" ]]; then
+    printf '%b\n' "${RED}Error: No AI provider found. Install claude, agy, sgpt, aider, or ollama.${NC}"
+    exit 1
   fi
 }
 
-PROVIDER="${PROVIDER:-$(detect_provider)}"
+# read_diff: the changes to review, in DIFF, DIFF_STAT and CONTEXT.
+read_diff() {
+  if [[ "$STAGED_ONLY" == "true" ]]; then
+    DIFF=$(git diff --cached)
+    DIFF_STAT=$(git diff --cached --stat)
+    CONTEXT="staged changes"
+  else
+    DIFF=$(git diff "$TARGET")
+    DIFF_STAT=$(git diff "$TARGET" --stat)
+    CONTEXT="changes compared to $TARGET"
+  fi
+}
 
-if [[ -z "$PROVIDER" ]]; then
-  printf '%b\n' "${RED}Error: No AI provider found. Install claude, agy, sgpt, aider, or ollama.${NC}"
-  exit 1
-fi
+# ask_provider <prompt>: print the provider's answer.
+ask_provider() {
+  case "$PROVIDER" in
+    claude) echo "$1" | claude --print ;;
+    aider) aider --message "$1" --no-git --yes | tail -50 ;;
+    agy) echo "$1" | agy ;;
+    sgpt) sgpt "$1" ;;
+    ollama) echo "$1" | ollama run "${OLLAMA_MODEL:-llama3.2}" ;;
+  esac
+}
 
-# Get the diff
-if [[ "$STAGED_ONLY" == "true" ]]; then
-  DIFF=$(git diff --cached)
-  DIFF_STAT=$(git diff --cached --stat)
-  CONTEXT="staged changes"
-else
-  DIFF=$(git diff "$TARGET")
-  DIFF_STAT=$(git diff "$TARGET" --stat)
-  CONTEXT="changes compared to $TARGET"
-fi
-
-if [[ -z "$DIFF" ]]; then
-  printf '%b\n' "${YELLOW}No changes to review.${NC}"
-  exit 0
-fi
-
-printf '%b\n' "${BLUE}Analyzing ${CONTEXT} using ${PROVIDER}...${NC}"
-echo ""
-printf '%b\n' "${CYAN}Changed files:${NC}"
-echo "$DIFF_STAT"
-echo ""
-
-# Prompt for diff analysis
-PROMPT="You are an expert code reviewer. Analyze the following git diff and provide:
+# analyze_diff: the provider's review of DIFF, in ANALYSIS.
+analyze_diff() {
+  local PROMPT
+  PROMPT="You are an expert code reviewer. Analyze the following git diff and provide:
 
 1. **Summary**: Brief overview of what changed (2-3 sentences)
 2. **Key Changes**: Bullet points of important modifications
@@ -133,30 +134,32 @@ Diff:
 $DIFF
 \`\`\`"
 
-# Generate analysis based on provider
-case "$PROVIDER" in
-  claude)
-    ANALYSIS=$(echo "$PROMPT" | claude --print 2>/dev/null || echo "")
-    ;;
-  aider)
-    ANALYSIS=$(aider --message "$PROMPT" --no-git --yes 2>/dev/null | tail -50 || echo "")
-    ;;
-  agy)
-    ANALYSIS=$(echo "$PROMPT" | agy 2>/dev/null || echo "")
-    ;;
-  sgpt)
-    ANALYSIS=$(sgpt "$PROMPT" 2>/dev/null || echo "")
-    ;;
-  ollama)
-    MODEL="${OLLAMA_MODEL:-llama3.2}"
-    ANALYSIS=$(echo "$PROMPT" | ollama run "$MODEL" 2>/dev/null || echo "")
-    ;;
-  *)
-    printf '%b\n' "${RED}Unknown provider: $PROVIDER${NC}"
-    exit 1
-    ;;
-esac
+  case "$PROVIDER" in
+    claude | aider | agy | sgpt | ollama) ;;
+    *)
+      printf '%b\n' "${RED}Unknown provider: $PROVIDER${NC}"
+      exit 1
+      ;;
+  esac
+  ANALYSIS=$(ask_provider "$PROMPT" 2>/dev/null || true)
+}
 
+parse_args "$@"
+choose_provider
+read_diff
+
+if [[ -z "$DIFF" ]]; then
+  printf '%b\n' "${YELLOW}No changes to review.${NC}"
+  exit 0
+fi
+
+printf '%b\n' "${BLUE}Analyzing ${CONTEXT} using ${PROVIDER}...${NC}"
+echo ""
+printf '%b\n' "${CYAN}Changed files:${NC}"
+echo "$DIFF_STAT"
+echo ""
+
+analyze_diff
 if [[ -z "$ANALYSIS" ]]; then
   printf '%b\n' "${RED}Failed to analyze diff.${NC}"
   exit 1

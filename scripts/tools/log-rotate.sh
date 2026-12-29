@@ -1,7 +1,10 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: Apache-2.0 OR MIT
 # Copyright (c) 2015-2026 Sebastien Rousseau
+# Keep no log longer than PRIVACY.md says (D22): `dot system clean --logs`,
+# the maintenance job, and once a day at the end of `dot config apply`.
 set -euo pipefail
+umask 077 # a log that is written again stays private
 
 LOG_DIR="${HOME}/.local/share"
 LOG_FILE="${LOG_DIR}/dotfiles.log"
@@ -30,21 +33,20 @@ rotate_installer_log() {
   : >"${LOG_FILE}"
 }
 
-# prune_state_retention: enforce D22 retention ceilings under $XDG_STATE_HOME/dot
-# (recordings: 14 days, cost/audit logs: 90 days; dot logs: 30 days via dot_log_prune).
-prune_state_retention() {
-  local state_dir="${XDG_STATE_HOME:-$HOME/.local/state}/dot"
-  local rec_days="${DOT_RECORDING_RETENTION_DAYS:-14}"
-  local audit_days="${DOT_AUDIT_RETENTION_DAYS:-90}"
-  local dir
-  for dir in "$state_dir/recordings" "$state_dir/session/recordings"; do
-    [[ -d "$dir" ]] || continue
-    find "$dir" -type f -mtime +"$rec_days" -delete 2>/dev/null || true
+# prune_audit_logs: the records of what was done and spent keep
+# DOT_AUDIT_RETENTION_DAYS (90) days: the AI gateway's usage log and the ones
+# it set aside, the security audit, pushes that skipped the audit, the fleet's
+# drift history, and the checkpoints of agent runs.
+prune_audit_logs() {
+  local state="${XDG_STATE_HOME:-$HOME/.local/state}/dot" days="${DOT_AUDIT_RETENTION_DAYS:-90}" file
+  dot_log_prune_dated "$days" "$state"/ai/serve/usage*.jsonl "$state"/security/*.log \
+    "$state/fleet/drift-history.jsonl" || return 1
+  # A log the gateway set aside gets no new lines: once empty, it goes.
+  for file in "$state"/ai/serve/usage-*.jsonl; do
+    [[ ! -f "$file" || -s "$file" ]] || rm -f "$file"
   done
-  for dir in "$state_dir/ai/cost" "$state_dir/security" "$state_dir/audit"; do
-    [[ -d "$dir" ]] || continue
-    find "$dir" -type f \( -name '*.jsonl' -o -name '*.log' \) -mtime +"$audit_days" -delete 2>/dev/null || true
-  done
+  [[ ! -d "$(dot_agent_checkpoint_dir)" ]] ||
+    find "$(dot_agent_checkpoint_dir)" -maxdepth 1 -type f -name '*.json' -mtime "+$days" -exec rm -f {} +
 }
 
 # The log.v1 logs ($XDG_STATE_HOME/dot/<domain>/log.jsonl) keep
@@ -56,6 +58,6 @@ source "$ROOT/lib/dot/log.sh"
 # the step then reports the failure.
 rc=0
 dot_log_prune || rc=1
-prune_state_retention
+prune_audit_logs || rc=1
 rotate_installer_log
 exit "$rc"

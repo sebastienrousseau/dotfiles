@@ -59,6 +59,7 @@ case "$out" in
   *broken*) exit 1 ;;
 esac
 printf 'png-frame-1\n' >"${out%.png}-1.png"
+[[ "$out" != *partial* ]] || exit 0
 printf 'png-frame-2\n' >"${out%.png}-2.png"
 exit 0
 EOF
@@ -204,5 +205,13 @@ printf 'heic\n' >"$WALLS/broken-dynamic.heic"
 _run_heic "$WALLS" --force
 _x_expect "decode_failure_is_reported_and_exits_1" 1 \
   "failed: 1" "! broken-dynamic"
+
+rm "$WALLS/broken-dynamic.heic"
+printf 'heic\n' >"$WALLS/partial-dynamic.heic"
+_run_heic "$WALLS" --force
+_x_expect "a_missing_dark_frame_is_a_failure" 1 \
+  "extracted: 1 " "failed: 1" "! partial-dynamic"
+test_start "a_missing_dark_frame_leaves_no_light_one"
+assert_file_not_exists "$WALLS/partial-dynamic-0.png" "half a pair is not written"
 
 echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"

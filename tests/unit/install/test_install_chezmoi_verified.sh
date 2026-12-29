@@ -30,14 +30,6 @@ assert_file_exists "$INSTALLER" "verified chezmoi installer should exist"
 test_start "installer_is_executable"
 assert_exit_code 0 "test -x '$INSTALLER'"
 
-test_start "installer_uses_sha256"
-# Either shasum -a 256 or sha256sum — accept both.
-if grep -Eq 'shasum[[:space:]]+-a[[:space:]]+256|sha256sum' "$INSTALLER"; then
-  assert_exit_code 0 "true"
-else
-  assert_exit_code 0 "false  # installer must use SHA256 verification"
-fi
-
 # -----------------------------------------------------------------------------
 # Negative behavioural test: simulate a tampered tarball and confirm
 # the verification step aborts. We mock the network by intercepting

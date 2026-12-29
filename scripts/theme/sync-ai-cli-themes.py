@@ -24,6 +24,10 @@ class ConcurrentModificationError(RuntimeError):
     """Raised when a provider file changes between discovery and commit."""
 
 
+class InvalidSettingsError(ValueError):
+    """Raised when a provider file does not hold a JSON object."""
+
+
 @dataclass(frozen=True)
 class AdapterResult:
     provider: str
@@ -67,43 +71,12 @@ def atomic_text(path: Path, content: str, *, expected_hash: str) -> None:
             pass
 
 
-def merge_json(
-    provider: str, path: Path, patch: dict[str, Any], *, create: bool = False
+def commit(
+    provider: str, path: Path, content: str, *, expected_hash: str
 ) -> AdapterResult:
-    if not path.exists() and not create:
-        return AdapterResult(provider, str(path), "not_installed")
-    data: dict[str, Any] = {}
-    before_hash = content_hash(path)
-    if path.exists():
-        try:
-            loaded = json.loads(path.read_text(encoding="utf-8"))
-            if not isinstance(loaded, dict):
-                return AdapterResult(
-                    provider, str(path), "invalid_config", "root must be an object"
-                )
-            data = loaded
-        except (OSError, UnicodeError, json.JSONDecodeError) as error:
-            return AdapterResult(
-                provider, str(path), "invalid_config", error.__class__.__name__
-            )
-
-    def merge(target: dict[str, Any], incoming: dict[str, Any]) -> None:
-        for key, value in incoming.items():
-            if isinstance(value, dict) and isinstance(target.get(key), dict):
-                merge(target[key], value)
-            else:
-                target[key] = value
-
-    before = json.dumps(data, sort_keys=True)
-    merge(data, patch)
-    if json.dumps(data, sort_keys=True) == before:
-        return AdapterResult(provider, str(path), "unchanged")
+    """Write a provider's file unless it changed since it was read."""
     try:
-        atomic_text(
-            path,
-            json.dumps(data, indent=2, ensure_ascii=False) + "\n",
-            expected_hash=before_hash,
-        )
+        atomic_text(path, content, expected_hash=expected_hash)
     except ConcurrentModificationError:
         return AdapterResult(provider, str(path), "conflict", "changed before commit")
     except OSError as error:
@@ -111,6 +84,44 @@ def merge_json(
             provider, str(path), "write_failed", error.__class__.__name__
         )
     return AdapterResult(provider, str(path), "updated")
+
+
+def read_settings(path: Path) -> dict[str, Any]:
+    """The JSON object in `path`; InvalidSettingsError says why there is none."""
+    try:
+        loaded = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, UnicodeError, json.JSONDecodeError) as error:
+        raise InvalidSettingsError(error.__class__.__name__) from error
+    if not isinstance(loaded, dict):
+        raise InvalidSettingsError("root must be an object")
+    return loaded
+
+
+def merge(target: dict[str, Any], incoming: dict[str, Any]) -> None:
+    """Set `incoming` in `target`, object by object."""
+    for key, value in incoming.items():
+        if isinstance(value, dict) and isinstance(target.get(key), dict):
+            merge(target[key], value)
+        else:
+            target[key] = value
+
+
+def merge_json(
+    provider: str, path: Path, patch: dict[str, Any], *, create: bool = False
+) -> AdapterResult:
+    if not path.exists() and not create:
+        return AdapterResult(provider, str(path), "not_installed")
+    before_hash = content_hash(path)
+    try:
+        data = read_settings(path) if path.exists() else {}
+    except InvalidSettingsError as error:
+        return AdapterResult(provider, str(path), "invalid_config", str(error))
+    before = json.dumps(data, sort_keys=True)
+    merge(data, patch)
+    if json.dumps(data, sort_keys=True) == before:
+        return AdapterResult(provider, str(path), "unchanged")
+    content = json.dumps(data, indent=2, ensure_ascii=False) + "\n"
+    return commit(provider, path, content, expected_hash=before_hash)
 
 
 def set_codex_theme(path: Path, theme_path: Path) -> AdapterResult:
@@ -170,15 +181,7 @@ def set_codex_theme(path: Path, theme_path: Path) -> AdapterResult:
     rendered = "\n".join(lines).rstrip() + "\n"
     if rendered == text:
         return AdapterResult(provider, str(path), "unchanged")
-    try:
-        atomic_text(path, rendered, expected_hash=before_hash)
-    except ConcurrentModificationError:
-        return AdapterResult(provider, str(path), "conflict", "changed before commit")
-    except OSError as error:
-        return AdapterResult(
-            provider, str(path), "write_failed", error.__class__.__name__
-        )
-    return AdapterResult(provider, str(path), "updated")
+    return commit(provider, path, rendered, expected_hash=before_hash)
 
 
 def read_toml(path: Path | None) -> dict[str, Any]:

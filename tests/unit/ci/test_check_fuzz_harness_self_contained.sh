@@ -48,4 +48,18 @@ out="$(PATH="$WORK/mock-bin:$PATH" FAKE_GO_VET_RC=1 bash "$SCRIPT" "$FUZZ" 2>&1)
 assert_equals 1 $? "fails when go vet fails"
 assert_contains "not self-contained" "$out" "reports non-self-contained harness"
 
+# go vet sees one harness, what is not a test, and the module's files.
+test_start "fuzz_harness_is_checked_with_the_files_the_builder_keeps"
+printf '#!/usr/bin/env bash\necho * >>"%s"\n' "$WORK/seen" >"$WORK/mock-bin/go"
+printf 'package fuzz\n\nimport "testing"\n\nfunc FuzzBeta(f *testing.F) {}\n' >"$FUZZ/beta_test.go"
+printf 'package fuzz\n' >"$FUZZ/helper_test.go"
+PATH="$WORK/mock-bin:$PATH" bash "$SCRIPT" "$FUZZ" >/dev/null 2>&1
+assert_equals "0|alpha_test.go go.mod shared.go
+beta_test.go go.mod shared.go" "$?|$(cat "$WORK/seen")" "a module with no go.sum"
+: >"$WORK/seen"
+: >"$FUZZ/go.sum"
+rm "$FUZZ/shared.go" "$FUZZ/beta_test.go"
+PATH="$WORK/mock-bin:$PATH" bash "$SCRIPT" "$FUZZ" >/dev/null 2>&1
+assert_equals "0|alpha_test.go go.mod go.sum" "$?|$(cat "$WORK/seen")" "one with a go.sum and nothing shared"
+
 test_summary

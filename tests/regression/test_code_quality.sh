@@ -64,7 +64,7 @@ for f in "${NEW_SCRIPTS[@]}"; do
     elif [[ $in_func -eq 1 ]]; then
       func_lines=$((func_lines + 1))
     fi
-  done < "$filepath"
+  done <"$filepath"
   # Check last function
   if [[ $in_func -eq 1 && $func_lines -gt 80 ]]; then
     printf '    %s: function %s is %d lines (max 80)\n' "$f" "$func_name" "$func_lines"
@@ -82,7 +82,7 @@ failures=0
 for f in "${CHANGED_SCRIPTS[@]}"; do
   filepath="$REPO_ROOT/$f"
   [[ -f "$filepath" ]] || continue
-  lines=$(wc -l < "$filepath" | tr -d ' ')
+  lines=$(wc -l <"$filepath" | tr -d ' ')
   if [[ "$lines" -gt 600 ]]; then
     printf '    %s: %s lines (max 600)\n' "$f" "$lines"
     failures=$((failures + 1))
@@ -109,7 +109,7 @@ for f in "${NEW_SCRIPTS[@]}"; do
     if [[ $depth -gt $max_depth ]]; then
       max_depth=$depth
     fi
-  done < "$filepath"
+  done <"$filepath"
   if [[ $max_depth -gt 7 ]]; then
     printf '    %s: max nesting depth %d (max 7)\n' "$f" "$max_depth"
     failures=$((failures + 1))
@@ -185,7 +185,7 @@ for f in "${CHANGED_SCRIPTS[@]}"; do
     if [[ $prev_was_exit -eq 1 ]]; then
       # Line after exit that isn't }, esac, fi, else, done, ;; is dead
       case "$trimmed" in
-        "}"*|"fi"*|"esac"*|"else"*|"elif"*|"done"*|";;"*|")"*) ;;
+        "}"* | "fi"* | "esac"* | "else"* | "elif"* | "done"* | ";;"* | ")"*) ;;
         *)
           printf '    %s:%d: possible dead code after exit/return\n' "$f" "$line_num"
           failures=$((failures + 1))
@@ -198,7 +198,7 @@ for f in "${CHANGED_SCRIPTS[@]}"; do
     else
       prev_was_exit=0
     fi
-  done < "$filepath"
+  done <"$filepath"
 done
 assert_equals "0" "$failures" "no dead code after exit/return statements"
 
@@ -211,7 +211,7 @@ failures=0
 for f in "${CHANGED_SCRIPTS[@]}"; do
   filepath="$REPO_ROOT/$f"
   [[ -f "$filepath" ]] || continue
-  total=$(wc -l < "$filepath" | tr -d ' ')
+  total=$(wc -l <"$filepath" | tr -d ' ')
   [[ "$total" -lt 10 ]] && continue
   comments=$(grep -cE '^\s*#' "$filepath" 2>/dev/null || true)
   ratio=$((comments * 100 / total))
@@ -331,7 +331,7 @@ for f in "${CHANGED_SCRIPTS[@]}"; do
     elif [[ $in_case -eq 1 && "$trimmed" =~ ^\) ]]; then
       branch_count=$((branch_count + 1))
     fi
-  done < "$filepath"
+  done <"$filepath"
 done
 assert_equals "0" "$failures" "case statements must have <= 25 branches"
 
@@ -536,7 +536,7 @@ failures=0
 for f in "${CHANGED_SCRIPTS[@]}"; do
   filepath="$REPO_ROOT/$f"
   [[ -f "$filepath" ]] || continue
-  size=$(wc -c < "$filepath" | tr -d ' ')
+  size=$(wc -c <"$filepath" | tr -d ' ')
   if [[ "$size" -gt 51200 ]]; then
     printf '    %s: %d bytes (max 51200)\n' "$f" "$size"
     failures=$((failures + 1))
@@ -592,7 +592,7 @@ for f in "${NEW_SCRIPTS[@]}"; do
       in_func=0
       depth=0
     fi
-  done < "$filepath"
+  done <"$filepath"
 done
 assert_equals "0" "$failures" "scripts must not have nested function definitions"
 
@@ -619,7 +619,7 @@ for f in "${CHANGED_SCRIPTS[@]}"; do
       # ;& or ;;& fall-through — this is intentional
       :
     fi
-  done < "$filepath"
+  done <"$filepath"
 done
 assert_equals "0" "$failures" "case statements must use ;; terminators consistently"
 
@@ -686,8 +686,8 @@ failures=0
 for f in "${STANDALONE_SCRIPTS[@]}"; do
   filepath="$REPO_ROOT/$f"
   [[ -f "$filepath" ]] || continue
-  # Check for exit codes greater than 2 that might be non-standard
-  weird_exit=$(grep -vE '^\s*#' "$filepath" 2>/dev/null | grep -cE '\bexit\s+[3-9][0-9]*\b' || true)
+  # 64 (usage), 75 (a held lock) and 127 (unknown) are ADR-020 N10's.
+  weird_exit=$(grep -vE '^\s*#' "$filepath" 2>/dev/null | grep -oE '\bexit\s+[3-9][0-9]*\b' | grep -cvE ' (64|75)$' || true)
   if [[ "$weird_exit" -gt 0 ]]; then
     printf '    %s: %d non-standard exit codes (use 0=success, 1=error, 2=usage)\n' "$f" "$weird_exit"
     failures=$((failures + 1))
@@ -950,7 +950,7 @@ for f in "${NEW_SCRIPTS[@]}"; do
     elif [[ $in_case -eq 0 && "$trimmed" == ";;" ]]; then
       stray=$((stray + 1))
     fi
-  done < "$filepath"
+  done <"$filepath"
   if [[ "$stray" -gt 0 ]]; then
     printf '    %s: %d stray ;; outside case statement\n' "$f" "$stray"
     failures=$((failures + 1))
@@ -999,7 +999,7 @@ for f in "${CHANGED_SCRIPTS[@]}"; do
     elif [[ $prev_was_func -eq 1 && -n "$trimmed" && ! "$trimmed" =~ ^[{#] ]]; then
       prev_was_func=0
     fi
-  done < "$filepath"
+  done <"$filepath"
 done
 assert_equals "0" "$failures" "scripts must not have empty function bodies"
 
@@ -1047,7 +1047,6 @@ for f in "${SOURCED_FILES[@]}"; do
   fi
 done
 assert_equals "0" "$failures" "sourced files must use return, not exit"
-
 
 echo ""
 echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"

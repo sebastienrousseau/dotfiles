@@ -69,7 +69,7 @@ function script:Write-DotBanner {
 function script:Assert-DotCommand {
     param([Parameter(Mandatory)][string]$Name)
     if (-not (Get-Command $Name -ErrorAction SilentlyContinue)) {
-        throw "$Name is required but was not found on PATH"
+        throw "$Name is not installed, and this command needs it [dot.cli.E0009]"
     }
 }
 
@@ -111,9 +111,16 @@ function script:Invoke-DotNativeCommand {
 function Get-DotVersion {
     [CmdletBinding()]
     param(
-        [switch]$AsObject
+        [switch]$AsObject,
+        [switch]$AsJson
     )
     $version = Get-DotfilesVersionFromData
+    if ($AsJson) {
+        # cli/version.v1, as `dot version --json` prints it everywhere.
+        return [ordered]@{
+            schema = 'cli/version.v1'; name = 'dot'; version = $version; source = $script:RepoRoot
+        } | ConvertTo-Json -Compress
+    }
     if ($AsObject) {
         return [pscustomobject]@{
             Version = $version
@@ -276,9 +283,24 @@ function Invoke-DotDoctor {
 function Get-DotEnvironment {
     [CmdletBinding()]
     param([switch]$AsJson)
-    Assert-DotCommand -Name 'mise'
-    $arguments = if ($AsJson) { @('ls', '--json') } else { @('ls') }
-    Invoke-DotNativeCommand -Name 'mise' -Arguments $arguments
+    if (-not $AsJson) {
+        Invoke-DotNativeCommand -Name 'mise' -Arguments @('ls')
+        return
+    }
+    # tool/list.v1 (schemas/cli/tool-list.v1.schema.json), as on other systems.
+    $listed = Invoke-DotNativeCommand -Name 'mise' -Arguments @('ls', '--json') |
+        Out-String | ConvertFrom-Json -AsHashtable
+    $tools = foreach ($name in $listed.Keys) {
+        foreach ($item in $listed[$name]) {
+            $from = $item['source']
+            [ordered]@{
+                name = $name; version = [string]$item['version']; requested = $item['requested_version']
+                source = if ($from) { $from['path'] } else { $null }
+                installed = [bool]$item['installed']; active = [bool]$item['active']
+            }
+        }
+    }
+    [ordered]@{ schema = 'tool/list.v1'; tools = @($tools) } | ConvertTo-Json -Compress -Depth 4
 }
 
 function Get-DotAgents {
@@ -301,17 +323,26 @@ function Get-DotAgents {
 function Get-DotFleetStatus {
     [CmdletBinding()]
     param([switch]$AsJson)
-    $status = Get-DotStatus -AsObject
-    $record = [pscustomobject]@{
+    $drift = 'unknown'
+    if (Get-Command chezmoi -ErrorAction SilentlyContinue) { $drift = (Get-DotStatus -AsObject).State }
+    $runtime = [System.Runtime.InteropServices.RuntimeInformation]
+    if ($AsJson) {
+        # The names `dot fleet status --json` has on other systems, so one
+        # reader fits every host.
+        return [ordered]@{
+            node_id = [Environment]::MachineName; namespace = 'default'; version = Get-DotfilesVersionFromData
+            os = [Environment]::OSVersion.Platform.ToString(); kernel = [Environment]::OSVersion.Version.ToString()
+            shell = 'pwsh'; drift = $drift; last_apply = ''
+        } | ConvertTo-Json -Compress
+    }
+    return [pscustomobject]@{
         NodeId = [Environment]::MachineName
         Namespace = 'default'
         Version = Get-DotfilesVersionFromData
-        OS = [System.Runtime.InteropServices.RuntimeInformation]::OSDescription
-        Architecture = [System.Runtime.InteropServices.RuntimeInformation]::OSArchitecture.ToString()
-        Drift = $status.State
+        OS = $runtime::OSDescription
+        Architecture = $runtime::OSArchitecture.ToString()
+        Drift = $drift
     }
-    if ($AsJson) { return $record | ConvertTo-Json -Compress }
-    return $record
 }
 
 Export-ModuleMember -Function Get-DotVersion, Invoke-DotHelp, Test-DotAgentsSync, `

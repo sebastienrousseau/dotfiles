@@ -14,14 +14,13 @@ mkdir -p "$REPORT_DIR"
 
 check_github_actions_updates() {
   echo "=== GitHub Actions Updates ===" >>"$REPORT_DIR/updates.txt"
-  # Rebuilt from scratch each run; appending repeated every action per run.
-  true >"$REPORT_DIR/actions-current.txt"
-
-  # Extract all GitHub Actions from workflow files
-  find "$REPO_ROOT/.github/workflows" -name "*.yml" -o -name "*.yaml" | while read -r workflow; do
-    echo "Checking $(basename "$workflow")..." >&2
-    grep -E "uses: [^@]+@v[0-9]+" "$workflow" | sed 's/.*uses: //' | sort -u >>"$REPORT_DIR/actions-current.txt" 2>/dev/null || true
-  done
+  # name@version of each action: the version in the comment when it is pinned
+  # by commit, else what follows the @.
+  find "$REPO_ROOT/.github/workflows" \( -name "*.yml" -o -name "*.yaml" \) -exec cat {} + |
+    sed -nE \
+      -e 's/.*uses: *"?([^@ "]+)@[0-9a-f]{40}"? +# *(v?[0-9][^ ]*).*/\1@\2/p' -e t \
+      -e 's/.*uses: *"?([^@ "]+)@([^ "]+).*/\1@\2/p' |
+    sort -u >"$REPORT_DIR/actions-current.txt"
 
   if [[ -f "$REPORT_DIR/actions-current.txt" ]]; then
     # For each action, check if newer version exists (simplified check)
@@ -41,8 +40,9 @@ check_precommit_updates() {
   echo "=== Pre-commit Hook Updates ===" >>"$REPORT_DIR/updates.txt"
 
   if command -v pre-commit &>/dev/null && [[ -f "$REPO_ROOT/.pre-commit-config.yaml" ]]; then
-    cd "$REPO_ROOT"
-    pre-commit autoupdate --dry-run >>"$REPORT_DIR/updates.txt" 2>&1 || true
+    # autoupdate has no dry run: it rewrites the file it is given, so a copy.
+    cp "$REPO_ROOT/.pre-commit-config.yaml" "$REPORT_DIR/pre-commit-updated.yaml"
+    (cd "$REPO_ROOT" && pre-commit autoupdate -c "$REPORT_DIR/pre-commit-updated.yaml") >>"$REPORT_DIR/updates.txt" 2>&1 || true
   else
     echo "pre-commit not available or config missing" >>"$REPORT_DIR/updates.txt"
   fi
@@ -82,7 +82,9 @@ check_security_tools_updates() {
 
   # Check shellcheck version
   if command -v shellcheck &>/dev/null; then
-    SHELLCHECK_VERSION=$(shellcheck --version | grep version: | cut -d' ' -f2)
+    # One that fails (a version manager's shim with nothing behind it) must
+    # not end the report.
+    SHELLCHECK_VERSION=$(shellcheck --version | sed -n 's/^version: //p' || echo "unknown")
     echo "Shellcheck: $SHELLCHECK_VERSION" >>"$REPORT_DIR/updates.txt"
   fi
 
@@ -108,7 +110,7 @@ generate_summary() {
   # Count potential updates (simplified heuristic)
   local update_count
   # grep -c prints 0 itself when nothing matches (and exits 1).
-  update_count=$(grep -c "⚠️\|→" "$REPORT_DIR/updates.txt" 2>/dev/null || true)
+  update_count=$(grep -cE "⚠️|→| -> " "$REPORT_DIR/updates.txt" 2>/dev/null || true)
   update_count="${update_count:-0}"
 
   if [[ $update_count -gt 0 ]]; then

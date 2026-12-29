@@ -32,8 +32,10 @@
 
 	<key>ThrottleInterval</key>
 	<integer>2</integer>
+	<!-- Not Background: throttled, a switch held the theme lock for minutes on a
+	     busy Mac, and `dot theme set` waits for that lock. -->
 	<key>ProcessType</key>
-	<string>Background</string>
+	<string>Interactive</string>
 
 	<key>StandardOutPath</key>
 	<string>{{ .chezmoi.homeDir }}/Library/Logs/dot-theme-auto.log</string>

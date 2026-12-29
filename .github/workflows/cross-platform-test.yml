@@ -63,6 +63,15 @@ jobs:
               - '**.zsh'
               - 'defaults/.chezmoitemplates/**'
               - 'scripts/**'
+              - 'bin/**'
+              - 'lib/**'
+              - 'plugins/**'
+              - 'schemas/cli/**'
+              - 'tools/ci/diff-cli-transcripts.py'
+              - 'tools/ci/cli-differential-allowed.json'
+              - 'tools/ci/windows-parity.json'
+              - 'tools/docs/gen_windows_parity.py'
+              - '.github/workflows/cross-platform-test.yml'
 
   # ============================================================================
   # Cross-Platform Script Validation
@@ -280,6 +289,17 @@ jobs:
           ./tests/framework/test_runner.sh --unit-only --jobs auto 'dot_commands_*'
           ./tests/framework/test_runner.sh --unit-only --jobs auto 'diagnostics_*'
 
+      # The sandbox, suspend, skills and export rest on what each system's own
+      # tools do (sandbox-exec, ps, signals). macOS always has sandbox-exec, so
+      # there the probes may not skip; reusable-test-suite.yml does the same
+      # for bubblewrap on Linux.
+      - name: Run the agent tests
+        env:
+          DOT_REQUIRE_SANDBOX: ${{ runner.os == 'macOS' && '1' || '' }}
+        run: |
+          ./tests/framework/test_runner.sh --unit-only --jobs auto 'agent_s*'
+          ./tests/framework/test_runner.sh --unit-only --jobs auto 'agent_export'
+
       - name: Test critical scripts runtime
         run: |
           echo "=== Testing critical scripts runtime ==="
@@ -394,7 +414,7 @@ jobs:
   # ============================================================================
   gate:
     name: Cross-Platform Tests
-    needs: [changes, cross-platform-test, schedule-live]
+    needs: [changes, cross-platform-test, schedule-live, cli-differential-record, cli-differential-container, cli-differential-wsl, cli-differential-compare]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 2
@@ -409,6 +429,8 @@ jobs:
           detect='${{ needs.changes.result }}'
           tests='${{ needs.cross-platform-test.result }}'
           schedule='${{ needs.schedule-live.result }}'
+          differential='${{ needs.cli-differential-record.result }} ${{ needs.cli-differential-container.result }}'
+          differential+=' ${{ needs.cli-differential-wsl.result }} ${{ needs.cli-differential-compare.result }}'
           echo "detect-changes=$detect  cross-platform-test=$tests"
           if [[ "$detect" == "failure" || "$detect" == "cancelled" ]]; then
             echo "::error::change detection did not complete ($detect)"
@@ -422,26 +444,41 @@ jobs:
             echo "::error::scheduled maintenance failed ($schedule)"
             exit 1
           fi
+          if [[ "$differential" == *failure* || "$differential" == *cancelled* ]]; then
+            echo "::error::the CLI answers differently on another system ($differential)"
+            exit 1
+          fi
           # 'success' (matrix ran and passed) or 'skipped' (no relevant
           # changes) both satisfy the gate.
           echo "Gate satisfied (cross-platform-test=$tests)."
 
+  # The same 180 or so commands on every system: their exit code, text and
+  # JSON fields must match Linux, but for the differences written down in
+  # tools/ci/cli-differential-allowed.json.
   cli-differential-record:
     name: CLI Differential / ${{ matrix.label }}
     needs: changes
-    if: needs.changes.outputs.relevant == 'true'
+    if: >-
+      needs.changes.outputs.relevant == 'true' ||
+      github.event_name != 'pull_request'
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 5
+    timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
         include:
           - label: linux-glibc
             os: ubuntu-latest
+            shell: bash
           - label: macos
             os: macos-latest
+            shell: bash
           - label: windows-gitbash
             os: windows-latest
+            shell: bash
+          - label: windows-powershell
+            os: windows-latest
+            shell: pwsh
     steps:
       - uses: step-security/harden-runner@2729a7c62761011636927c1fdd6ae297c79cf96c # v2.24.1
         if: runner.os == 'Linux'
@@ -450,18 +487,131 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Record normalized CLI transcript
+      - name: Record what dot answers
         shell: bash
-        run: python3 tools/ci/diff-cli-transcripts.py record --os "${{ matrix.label }}" --out "transcript-${{ matrix.label }}.json"
+        run: |
+          python3 tools/ci/diff-cli-transcripts.py record --os "${{ matrix.label }}" \
+            --shell "${{ matrix.shell }}" --out "transcript-${{ matrix.label }}.json"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: cli-transcript-${{ matrix.label }}
           path: transcript-${{ matrix.label }}.json
           retention-days: 7
 
+  # musl and BusyBox, and the floors of docs/MINIMUM-TOOLCHAIN.md that no
+  # runner has: bash 5.1 with git 2.34, and PowerShell 7.5.
+  cli-differential-container:
+    name: CLI Differential / ${{ matrix.label }}
+    needs: changes
+    if: >-
+      needs.changes.outputs.relevant == 'true' ||
+      github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - label: alpine-musl
+            image: alpine:3.22@sha256:49340b346798875b5592e5d420241f2f9cfba5f47e62ebb1446a1b34734e898f
+            shell: bash
+            floor: bash --version
+          - label: floor
+            image: ubuntu:22.04@sha256:f8094bc50f643efc04935a4bc01e4050c7e117cfaefc6653c8215aa876f7762f
+            shell: bash
+            floor: bash --version | grep -q "version 5\.1\." && git --version | grep -q " 2\.34\."
+          - label: powershell-7.5
+            image: mcr.microsoft.com/powershell:7.5-ubuntu-24.04@sha256:042240d57ec9e47e511033b92625a8d95875ee5860af3015992c248b58a8be81
+            shell: pwsh
+            floor: pwsh --version | grep -q " 7\.5\." && bash tests/unit/shell/test_powershell_cli.sh
+    steps:
+      - uses: step-security/harden-runner@2729a7c62761011636927c1fdd6ae297c79cf96c # v2.24.1
+        with:
+          egress-policy: audit
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Check the version, then record what dot answers
+        env:
+          IMAGE: ${{ matrix.image }}
+          LABEL: ${{ matrix.label }}
+          DOT_SHELL: ${{ matrix.shell }}
+          FLOOR: ${{ matrix.floor }}
+        run: |
+          set -euo pipefail
+          docker run --rm -e LABEL -e DOT_SHELL -e FLOOR -v "$PWD:/repo" -w /repo "$IMAGE" sh -euc '
+            if command -v apk >/dev/null; then
+              apk add --no-cache bash git python3 jq
+            else
+              apt-get update -qq
+              DEBIAN_FRONTEND=noninteractive apt-get install -y -qq git python3 jq >/dev/null
+            fi
+            git config --global --add safe.directory /repo
+            bash -euo pipefail -c "$FLOOR"
+            python3 tools/ci/diff-cli-transcripts.py record --os "$LABEL" \
+              --shell "$DOT_SHELL" --out "transcript-$LABEL.json"
+          '
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: cli-transcript-${{ matrix.label }}
+          path: transcript-${{ matrix.label }}.json
+          retention-days: 7
+
+  # A WSL 2 of its own on a Windows runner: Microsoft's kernel, Ubuntu's files.
+  cli-differential-wsl:
+    name: CLI Differential / wsl2
+    needs: changes
+    if: >-
+      needs.changes.outputs.relevant == 'true' ||
+      github.event_name != 'pull_request'
+    runs-on: windows-latest
+    timeout-minutes: 20
+    env:
+      WSL_UTF8: 1
+      # Ubuntu 24.04.5's root file system, with the digest its SHA256SUMS gives.
+      ROOTFS: ubuntu-base-24.04.5-base-amd64.tar.gz
+      ROOTFS_SHA256: e77b6f10c2590cef872b33ee9f635a0e3fd1f57fb074c0e52b5c7f56147a0c86
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Start a WSL 2
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP"
+          curl --proto '=https' --tlsv1.2 -fsSL --retry 3 -O \
+            "https://cdimage.ubuntu.com/ubuntu-base/releases/24.04/release/$ROOTFS"
+          echo "$ROOTFS_SHA256 *$ROOTFS" | sha256sum --check --strict
+          MSYS_NO_PATHCONV=1 wsl.exe --import dot wsl-dot "$ROOTFS" --version 2
+          wsl.exe -d dot -- uname -r | grep WSL2
+      # In the Linux file system: under /mnt every file is executable.
+      - name: Record what dot answers
+        shell: bash
+        run: |
+          set -euo pipefail
+          cat >"$RUNNER_TEMP/record.sh" <<'RECORD'
+          set -euo pipefail
+          apt-get update -qq
+          DEBIAN_FRONTEND=noninteractive apt-get install -y -qq git python3 jq >/dev/null
+          mkdir /root/repo
+          git -c safe.directory='*' archive HEAD | tar -xf - -C /root/repo
+          cd /root/repo
+          [[ "$(bash -c 'source lib/dot/platform.sh; dot_platform_id')" == wsl ]]
+          python3 tools/ci/diff-cli-transcripts.py record --os wsl2 --shell bash --out transcript-wsl2.json
+          cp transcript-wsl2.json "$OLDPWD/"
+          RECORD
+          wsl.exe -d dot -- bash -s <"$RUNNER_TEMP/record.sh"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: cli-transcript-wsl2
+          path: transcript-wsl2.json
+          if-no-files-found: error
+          retention-days: 7
+
   cli-differential-compare:
     name: CLI Differential / Compare
-    needs: cli-differential-record
+    needs: [cli-differential-record, cli-differential-container, cli-differential-wsl]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -476,5 +626,15 @@ jobs:
           pattern: cli-transcript-*
           merge-multiple: true
           path: transcripts
-      - name: Compare transcripts across OSes
-        run: python3 tools/ci/diff-cli-transcripts.py compare transcripts/transcript-*.json
+      # The first is what the others must match; each must be there.
+      - name: Compare what dot answered
+        working-directory: transcripts
+        run: |
+          python3 ../tools/ci/diff-cli-transcripts.py compare transcript-linux-glibc.json \
+            transcript-macos.json transcript-windows-gitbash.json transcript-windows-powershell.json \
+            transcript-alpine-musl.json transcript-floor.json transcript-powershell-7.5.json transcript-wsl2.json
+      - name: Check the Windows parity table against what Windows answered
+        working-directory: transcripts
+        run: |
+          python3 ../tools/docs/gen_windows_parity.py --transcripts \
+            transcript-windows-gitbash.json transcript-windows-powershell.json

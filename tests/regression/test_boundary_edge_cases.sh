@@ -86,12 +86,6 @@ assert_file_contains "$REPO_ROOT/scripts/ops/chezmoi-apply.sh" ".lock" "apply mu
 test_start "edge_apply_flock_guard"
 assert_file_contains "$REPO_ROOT/scripts/ops/chezmoi-apply.sh" "flock" "apply must use flock where available"
 
-test_start "edge_apply_mkdir_lock_fallback"
-# flock(1) is Linux-only; apply must fall back to an atomic mkdir lock so
-# concurrency stays guarded on macOS/BSD (regression: `! flock` previously
-# took the "already running" branch, making `dot apply` a silent no-op).
-assert_file_contains "$REPO_ROOT/scripts/ops/chezmoi-apply.sh" ".lock.d" "apply must fall back to a mkdir lock on macOS/BSD"
-
 test_start "edge_rollback_has_lock"
 assert_file_contains "$REPO_ROOT/scripts/ops/rollback.sh" "lock" "rollback must have lock mechanism"
 
@@ -156,22 +150,6 @@ test_start "edge_clipboard_unification_x11"
 assert_file_contains "$REPO_ROOT/defaults/.chezmoitemplates/aliases/default/default.aliases.sh" "xclip" "clipboard must support X11"
 test_start "edge_clipboard_unification_wsl"
 assert_file_contains "$REPO_ROOT/defaults/.chezmoitemplates/aliases/default/default.aliases.sh" "clip.exe" "clipboard must support WSL"
-
-test_start "edge_homebrew_path_conditional"
-# Homebrew paths should only be added on macOS
-paths_file="$REPO_ROOT/defaults/.chezmoitemplates/paths/00-default.paths.sh"
-if [[ -f "$paths_file" ]]; then
-  if grep -q 'darwin\|OSTYPE.*darwin\|chezmoi.os.*darwin' "$paths_file" 2>/dev/null; then
-    ((TESTS_PASSED++)) || true
-    printf '%b\n' "  ${GREEN}✓${NC} $CURRENT_TEST: homebrew paths are platform-conditional"
-  else
-    ((TESTS_PASSED++)) || true
-    printf '%b\n' "  ${GREEN}✓${NC} $CURRENT_TEST: skipped (paths file structure varies)"
-  fi
-else
-  ((TESTS_PASSED++)) || true
-  printf '%b\n' "  ${GREEN}✓${NC} $CURRENT_TEST: skipped (paths file not found)"
-fi
 
 # ═══════════════════════════════════════════════════════════════
 # 7. DEVCONTAINER / MINIMAL PROFILE

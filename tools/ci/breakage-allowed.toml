@@ -1,0 +1,23 @@
+# SPDX-License-Identifier: Apache-2.0 OR MIT
+# Copyright (c) 2015-2026 Sebastien Rousseau
+#
+# Breaks made on purpose, read by tools/ci/check-breakage.py. Each names the
+# release it breaks, the message the check printed, and why:
+#
+#   [[break]]
+#   base = "v0.2.576"
+#   what = "core/host: Discover removed"
+#   reason = "replaced by Find; nothing outside this repository called it"
+#
+# An entry counts against that release only, so old ones may stay as a record.
+# Announce each break in CHANGELOG.md too.
+
+[[break]]
+base = "v0.2.576"
+what = "'attest show' --write now needs a value"
+reason = "it always needed the file to write; the manifest left the value out, so help and completions were wrong"
+
+[[break]]
+base = "v0.2.576"
+what = "schemas/cli/manifest.v1.schema.json: (top level): its conditions (oneOf, allOf, if) changed"
+reason = "a relaxation: a plugin whose entry has fallback = true may declare no command (dot top); every manifest that was valid still is"

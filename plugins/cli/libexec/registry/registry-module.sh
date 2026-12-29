@@ -4,7 +4,7 @@
 # Sourced by plugins/cli/libexec/registry.sh; inherits set -euo pipefail
 #
 # Module content rules for `dot cli install`: a module is third-party
-# data, so it may only ship plain files, and nothing about it is executed.
+# data, so it may only ship plain files, and installing it executes nothing.
 #   * Archive entries are refused when any path component is a name chezmoi
 #     acts on: templates render (and `output` runs commands) even during a
 #     dry run, scripts run, and exact_/remove_/.chezmoiremove delete files.

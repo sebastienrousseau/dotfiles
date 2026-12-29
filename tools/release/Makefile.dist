@@ -7,6 +7,7 @@
 # build, so there is nothing to build here — only place files.
 #
 #   make install [PREFIX=/usr] [DESTDIR=/tmp/stage]
+#   make installcheck # prove it works; same PREFIX and DESTDIR as install
 #   make uninstall
 #   make smoke        # run the staged CLI in place, no install
 
@@ -28,7 +29,7 @@ INSTALL_DATA ?= $(INSTALL) -m 0644
 # not siblings under $(PREFIX); install fails loudly if it does not resolve.
 DOT_LINK ?= ../lib/dotfiles/bin/dot
 
-.PHONY: all install uninstall smoke
+.PHONY: all install installcheck uninstall smoke
 
 all: smoke
 
@@ -36,7 +37,7 @@ install:
 	$(INSTALL) -d "$(DESTDIR)$(LIBEXECDIR)" "$(DESTDIR)$(BINDIR)" "$(DESTDIR)$(MANDIR)/man1" \
 	  "$(DESTDIR)$(DOCDIR)" "$(DESTDIR)$(BASHCOMPDIR)" "$(DESTDIR)$(ZSHCOMPDIR)" "$(DESTDIR)$(FISHCOMPDIR)"
 	cp -R bin lib scripts plugins security docs defaults share benches "$(DESTDIR)$(LIBEXECDIR)/"
-	cp .chezmoiroot "$(DESTDIR)$(LIBEXECDIR)/"
+	cp .chezmoiroot install.sh "$(DESTDIR)$(LIBEXECDIR)/"
 	ln -sfn "$(DOT_LINK)" "$(DESTDIR)$(BINDIR)/dot"
 	@test -x "$(DESTDIR)$(BINDIR)/dot" || { echo "error: $(DESTDIR)$(BINDIR)/dot -> $(DOT_LINK) does not resolve; set DOT_LINK" >&2; exit 1; }
 	$(INSTALL_DATA) share/man/man1/dot*.1 "$(DESTDIR)$(MANDIR)/man1/"
@@ -46,6 +47,23 @@ install:
 	@for f in LICENSE-APACHE LICENSE-MIT README.md CHANGELOG.md; do \
 	  [ -f "$$f" ] && $(INSTALL_DATA) "$$f" "$(DESTDIR)$(DOCDIR)/$$f" || true; \
 	done
+
+installcheck:
+	@set -e; \
+	sandbox="$$(mktemp -d)"; \
+	trap 'rm -rf "$$sandbox"' EXIT; \
+	test -L "$(DESTDIR)$(BINDIR)/dot"; \
+	test -f "$(DESTDIR)$(MANDIR)/man1/dot.1"; \
+	test -f "$(DESTDIR)$(MANDIR)/man1/dot-system.1"; \
+	test -f "$(DESTDIR)$(BASHCOMPDIR)/dot"; \
+	test -f "$(DESTDIR)$(ZSHCOMPDIR)/_dot"; \
+	test -f "$(DESTDIR)$(FISHCOMPDIR)/dot.fish"; \
+	test -f "$(DESTDIR)$(DOCDIR)/LICENSE-MIT"; \
+	HOME="$$sandbox" DOTFILES_NONINTERACTIVE=1 NO_COLOR=1 \
+	  "$(DESTDIR)$(LIBEXECDIR)/bin/dot" version | grep -F "$$(grep -E '^dotfiles_version' defaults/.chezmoidata.toml | cut -d'"' -f2)"; \
+	HOME="$$sandbox" DOTFILES_NONINTERACTIVE=1 NO_COLOR=1 \
+	  "$(DESTDIR)$(LIBEXECDIR)/bin/dot" help >/dev/null; \
+	echo "installcheck: OK ($(DESTDIR)$(PREFIX))"
 
 uninstall:
 	rm -f "$(DESTDIR)$(BINDIR)/dot"

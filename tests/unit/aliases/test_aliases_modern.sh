@@ -25,15 +25,6 @@ else
   printf '%b\n' "  ${RED}✗${NC} $CURRENT_TEST: $invalid invalid"
 fi
 
-test_start "alias_no_hardcoded_paths"
-if grep -rqE '"/home/[a-z]+' "$ALIASES_DIR" 2>/dev/null; then
-  ((TESTS_FAILED++))
-  printf '%b\n' "  ${RED}✗${NC} $CURRENT_TEST"
-else
-  ((TESTS_PASSED++))
-  printf '%b\n' "  ${GREEN}✓${NC} $CURRENT_TEST"
-fi
-
 test_start "alias_modern_tooling_coverage"
 MODERN_FILE="$ALIASES_DIR/modern.aliases.sh"
 assert_file_contains "$MODERN_FILE" "alias ms='mise'" "modern aliases include mise"

@@ -12,11 +12,6 @@ if ! command -v mas >/dev/null 2>&1; then
   exit 0
 fi
 
-if ! mas account >/dev/null 2>&1; then
-  echo "mas not signed in; run 'mas signin <apple-id>' and re-apply."
-  exit 0
-fi
-
 APPS_FILE="${HOME}/.config/mas/masapps.txt"
 if [[ ! -f "${APPS_FILE}" ]]; then
   echo "No MAS app list found at ${APPS_FILE}."
@@ -37,7 +32,9 @@ _install_mas_entries() {
   for entry in "$@"; do
     app_id="$(awk '{print $NF}' <<<"${entry}")"
     if [[ "${app_id}" =~ ^[0-9]+$ ]]; then
-      mas install "${app_id}" || true
+      # mas 5 cannot tell whether an account is signed in: a failure may be that.
+      mas install "${app_id}" ||
+        echo "Not installed: ${entry} (is an Apple Account signed in to the App Store?)"
     else
       echo "Skipping invalid MAS entry: ${entry}"
     fi

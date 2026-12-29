@@ -98,6 +98,48 @@ XDG_STATE_HOME="$S" bash -c 'source "$1/lib/dot/lock.sh"; _dot_lock_reclaim "$2"
 assert_equals "0|$HOLDER|0" "$RC|$(link theme)|$(find "$S/dot/theme" -name 'lock.stale.*' | wc -l | tr -d ' ')" \
   "the live holder's link is restored, and nothing is left behind"
 
+# path_lock: dot_lock_link $WORK/own.pid in a child bash; its status and
+# whether the link names that child.
+path_lock() {
+  bash -c 'source "$1/lib/dot/lock.sh"; rc=0; dot_lock_link "$2" || rc=$?
+    [ "$(readlink "$2")" = "$$" ] && echo "$rc taken" || echo "$rc no"' _ "$REPO_ROOT" "${1:-$WORK/own.pid}" 2>&1
+}
+
+test_start "no_second_holder_while_a_link_is_moved"
+# The slow run read a dead holder; before it renames the link, HOLDER has
+# taken the lock, and right after, a third run asks for it.
+three() {
+  ln -sfn 999999999 "$WORK/three"
+  ROOT="$REPO_ROOT" LINK="$WORK/three" LIVE="$HOLDER" bash -c 'source "$ROOT/lib/dot/lock.sh"
+    mv() {
+      ln -sfn "$LIVE" "$LINK"
+      command mv "$@"
+      bash -c "source \"\$ROOT/lib/dot/lock.sh\"; dot_lock_link \"\$LINK\"" && echo taken || echo refused
+    }
+    _dot_lock_reclaim "$LINK" 999999999' 2>&1
+}
+assert_equals "refused" "$(three)" "the third run does not get a lock that is held"
+assert_equals "$HOLDER|0" "$(readlink "$WORK/three")|$(find "$WORK" -name 'three.stale.*' | wc -l | tr -d ' ')" \
+  "and the holder is named again"
+
+test_start "a_link_that_cannot_go_back_still_counts"
+# Another run holds the path when the live holder's link should go back: the
+# moved link stays, and nobody gets the lock before that holder ends.
+ln -sfn "$HOLDER" "$WORK/kept.stale.1.1"
+assert_equals "1 no" "$(path_lock "$WORK/kept")" "a moved link that names a running process is a holder"
+assert_equals "none" "$(readlink "$WORK/kept" || echo none)" "and the run that saw it leaves no link"
+ln -sfn 999999999 "$WORK/kept.stale.1.1"
+assert_equals "0 taken" "$(path_lock "$WORK/kept")" "one that names a dead process is not"
+assert_equals "0" "$(find "$WORK" -name 'kept.stale.*' | wc -l | tr -d ' ')" "and is removed"
+
+test_start "a_lock_at_a_path_of_its_own"
+assert_equals "0 taken" "$(path_lock)" "a free one is taken"
+assert_equals "0 taken" "$(path_lock)" "and taken over from a process that has ended"
+ln -sfn "$HOLDER" "$WORK/own.pid"
+assert_equals "1 no" "$(path_lock)" "a running holder keeps it"
+assert_equals "$HOLDER" "$(readlink "$WORK/own.pid")" "and stays named"
+assert_equals "1 no" "$(path_lock "$WORK/none/own.pid")" "no lock where none can be made"
+
 test_start "other_domains_are_independent"
 rm -f "$S/dot/theme/lock"
 holder config

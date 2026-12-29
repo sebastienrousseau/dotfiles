@@ -76,8 +76,9 @@ Scripts triggered when their content changes (or, for `run_before_`, before
 every apply). Numbering follows the convention in
 [`../NAMING_CONVENTIONS.md`](../NAMING_CONVENTIONS.md). Examples:
 
+- `run_before_00-generation.sh.tmpl`: saves what the apply will change, for `dot doctor rollback`
 - `run_onchange_20-ghostty-config.sh.tmpl`: re-renders Ghostty config
-- `run_onchange_24-build-dot-ui.sh.tmpl` to `26-build-dot-mcp.sh.tmpl`: build the Go tools
+- `run_onchange_24-build-dot-ui.sh.tmpl` to `27-build-dot-policy.sh.tmpl`: install the Go tools, from the signed release or compiled
 - `run_onchange_after_fonts.sh.tmpl`: post-deploy font cache refresh
 
 ---

@@ -25,15 +25,21 @@ mkdir -p "$WORK/src/bin" "$WORK/path" "$WORK/home"
 chezmoi --source "$REPO_ROOT/defaults" execute-template \
   <"$REPO_ROOT/install/provision/run_onchange_15-ai-cli-tools.sh.tmpl" >"$WORK/run.sh"
 
-# A stub `dot`: logs `dot ai install`, and installs a stub mise (logging
-# `mise install`) when there is none, as `dot ai install --yes` does.
+# A stub `dot` that logs `dot ai install`, and a stub mise installer that
+# puts a mise logging `mise install` on PATH, or fails with MISE_FAILS.
+mkdir -p "$WORK/src/lib/dot"
 cat >"$WORK/src/bin/dot" <<EOF
 #!/usr/bin/env bash
+[ "\$3" != native ] || { echo "native, in the background" | tee "$WORK/native"; exit 0; }
 echo "dot \$*" >>"$WORK/calls"
-if [ ! -x "$WORK/path/mise" ]; then
+EOF
+cat >"$WORK/src/lib/dot/preflight.sh" <<EOF
+dot_install_mise() {
+  echo "get mise (\$1)" >>"$WORK/calls"
+  [ -z "\${MISE_FAILS:-}" ] || return 1
   printf '#!/bin/sh\necho "mise \$*" >>"%s/calls"\n' "$WORK" >"$WORK/path/mise"
   chmod +x "$WORK/path/mise"
-fi
+}
 EOF
 
 # The system's commands without mise: a distribution may package mise in
@@ -42,22 +48,68 @@ sys_path="$(PATH=/usr/bin:/bin path_without "$WORK/sys" mise)"
 
 # run <with_mise>: the rendered script with only the stubs and the system.
 run() {
-  rm -f "$WORK/calls" "$WORK/path/mise"
+  rm -f "$WORK/calls" "$WORK/path/mise" "$WORK/native"
   if [[ "$1" == yes ]]; then
     printf '#!/bin/sh\necho "mise $*" >>"%s/calls"\n' "$WORK" >"$WORK/path/mise"
     chmod +x "$WORK/path/mise"
   fi
   env -i HOME="$WORK/home" PATH="$WORK/path:$sys_path" DOTFILES_SOURCE_DIR="$WORK/src" \
-    bash "$WORK/run.sh" >/dev/null 2>&1
+    MISE_FAILS="${MISE_FAILS:-}" bash "$WORK/run.sh" >"$WORK/out" 2>&1
+  echo "$?" >"$WORK/rc"
   paste -sd '|' "$WORK/calls"
 }
 
 test_start "with_mise_the_runtimes_come_first"
-assert_equals "mise install|dot ai install --yes" "$(run yes)" \
+assert_equals "mise install|dot ai install all --yes" "$(run yes)" \
   "mise install (node, python, the conf.d tools) runs before dot ai install"
+assert_equals "0" "$(cat "$WORK/rc")" "and the script succeeds"
 
-test_start "without_mise_dot_ai_installs_it_then_runtimes_then_again"
-assert_equals "dot ai install --yes|mise install|dot ai install --yes" "$(run no)" \
-  "dot ai install brings mise, then mise install, then dot ai install for what needed a runtime"
+# Ollama is 1.7 GB: not with the other mise tools, but last.
+test_start "ollama_comes_last"
+cat >"$WORK/path/mise" <<EOF
+#!/bin/sh
+echo "mise \$*, without \$MISE_DISABLE_TOOLS" >>"$WORK/calls"
+EOF
+sed -i.bak "s/^echo \"dot .*/echo \"dot \\\$*, without \\\${MISE_DISABLE_TOOLS:-nothing}\" >>\"${WORK//\//\\/}\/calls\"/" "$WORK/src/bin/dot"
+rm -f "$WORK/calls"
+env -i HOME="$WORK/home" PATH="$WORK/path:$sys_path" DOTFILES_SOURCE_DIR="$WORK/src" bash "$WORK/run.sh" >/dev/null 2>&1
+assert_equals "mise install, without aqua:ollama/ollama|dot ai install all --yes, without nothing" \
+  "$(paste -sd '|' "$WORK/calls")" "mise leaves it out, dot ai install does not"
+mv "$WORK/src/bin/dot.bak" "$WORK/src/bin/dot"
+
+test_start "tools_with_their_own_installer_do_not_wait_for_mise"
+assert_file_exists "$WORK/native" "dot ai install native ran"
+assert_contains "native, in the background" "$(cat "$WORK/out")" "and what it said is shown"
+
+# The verified release, not Homebrew's: on a Mac this script runs beside
+# `brew bundle`, and two brews wait for each other. `dot ai install` used to
+# run twice here, the first time failing every tool that needs a runtime.
+test_start "without_mise_it_is_installed_first_and_dot_ai_runs_once"
+assert_equals "get mise (release)|mise install|dot ai install all --yes" "$(run no)" \
+  "mise, then the runtimes, then dot ai install, each once"
+
+# One npm download that trickled held a setup for four minutes. The stub's
+# first install never ends; the one after it succeeds.
+test_start "a_mise_install_that_hangs_is_stopped_and_run_again"
+run no >/dev/null
+rm -f "$WORK/calls"
+cat >"$WORK/path/mise" <<EOF
+#!/usr/bin/env bash
+echo "mise \$*" >>"$WORK/calls"
+[ "\$(grep -c '^mise install' "$WORK/calls")" -gt 1 ] || exec sleep 60
+EOF
+started=$SECONDS
+env -i HOME="$WORK/home" PATH="$WORK/path:$sys_path" DOTFILES_SOURCE_DIR="$WORK/src" \
+  DOT_MISE_FIRST_TRY_SECONDS=2 bash "$WORK/run.sh" >"$WORK/out" 2>&1
+assert_equals "0" "$?" "the script succeeds"
+assert_equals "mise install|mise install|dot ai install all --yes" "$(paste -sd '|' "$WORK/calls")" \
+  "the second install, then the AI tools"
+assert_true "((SECONDS - started < 30))" "without waiting for the first"
+assert_contains "starting it again" "$(cat "$WORK/out")" "and it says so"
+
+test_start "a_failed_mise_install_is_reported_and_the_rest_still_runs"
+assert_equals "get mise (release)|dot ai install all --yes" "$(MISE_FAILS=1 run no)" \
+  "dot ai install still installs what needs no mise"
+assert_contains "[ERROR]" "$(cat "$WORK/out")" "and the failure is said"
 
 echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"

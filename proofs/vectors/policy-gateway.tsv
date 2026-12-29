@@ -1,0 +1,90 @@
+	0	haiku	0	0
+	0	haiku	100	0
+	0	haiku	101	0
+	0	claude-opus	0	0
+	0	claude-opus	100	0
+	0	claude-opus	101	0
+	0	sonnet	0	0
+	0	sonnet	100	0
+	0	sonnet	101	0
+	0	x/claude-1	0	0
+	0	x/claude-1	100	0
+	0	x/claude-1	101	0
+	0		0	0
+	0		100	0
+	0		101	0
+	100	haiku	0	0
+	100	haiku	100	0
+	100	haiku	101	1
+	100	claude-opus	0	0
+	100	claude-opus	100	0
+	100	claude-opus	101	1
+	100	sonnet	0	0
+	100	sonnet	100	0
+	100	sonnet	101	1
+	100	x/claude-1	0	0
+	100	x/claude-1	100	0
+	100	x/claude-1	101	1
+	100		0	0
+	100		100	0
+	100		101	1
+haiku	0	haiku	0	0
+haiku	0	haiku	100	0
+haiku	0	haiku	101	0
+haiku	0	claude-opus	0	1
+haiku	0	claude-opus	100	1
+haiku	0	claude-opus	101	1
+haiku	0	sonnet	0	1
+haiku	0	sonnet	100	1
+haiku	0	sonnet	101	1
+haiku	0	x/claude-1	0	1
+haiku	0	x/claude-1	100	1
+haiku	0	x/claude-1	101	1
+haiku	0		0	1
+haiku	0		100	1
+haiku	0		101	1
+haiku	100	haiku	0	0
+haiku	100	haiku	100	0
+haiku	100	haiku	101	1
+haiku	100	claude-opus	0	1
+haiku	100	claude-opus	100	1
+haiku	100	claude-opus	101	1
+haiku	100	sonnet	0	1
+haiku	100	sonnet	100	1
+haiku	100	sonnet	101	1
+haiku	100	x/claude-1	0	1
+haiku	100	x/claude-1	100	1
+haiku	100	x/claude-1	101	1
+haiku	100		0	1
+haiku	100		100	1
+haiku	100		101	1
+claude-* so?net	0	haiku	0	1
+claude-* so?net	0	haiku	100	1
+claude-* so?net	0	haiku	101	1
+claude-* so?net	0	claude-opus	0	0
+claude-* so?net	0	claude-opus	100	0
+claude-* so?net	0	claude-opus	101	0
+claude-* so?net	0	sonnet	0	0
+claude-* so?net	0	sonnet	100	0
+claude-* so?net	0	sonnet	101	0
+claude-* so?net	0	x/claude-1	0	1
+claude-* so?net	0	x/claude-1	100	1
+claude-* so?net	0	x/claude-1	101	1
+claude-* so?net	0		0	1
+claude-* so?net	0		100	1
+claude-* so?net	0		101	1
+claude-* so?net	100	haiku	0	1
+claude-* so?net	100	haiku	100	1
+claude-* so?net	100	haiku	101	1
+claude-* so?net	100	claude-opus	0	0
+claude-* so?net	100	claude-opus	100	0
+claude-* so?net	100	claude-opus	101	1
+claude-* so?net	100	sonnet	0	0
+claude-* so?net	100	sonnet	100	0
+claude-* so?net	100	sonnet	101	1
+claude-* so?net	100	x/claude-1	0	1
+claude-* so?net	100	x/claude-1	100	1
+claude-* so?net	100	x/claude-1	101	1
+claude-* so?net	100		0	1
+claude-* so?net	100		100	1
+claude-* so?net	100		101	1

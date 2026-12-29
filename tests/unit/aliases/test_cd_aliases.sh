@@ -12,20 +12,13 @@ source "$SCRIPT_DIR/../../framework/mocks.sh"
 
 # Source the aliases files being tested
 ALIAS_DIR="$REPO_ROOT/defaults/.chezmoitemplates/aliases/cd"
-ALIAS_FILE="$ALIAS_DIR/cd.aliases.sh"
-if [[ -f "$ALIAS_FILE" ]]; then
-  # Reset some variables to avoid side effects
-  RESTORE_LAST_DIR=false
-  AUTO_LIST_AFTER_CD=false
-  VERSION_BEFORE="${DOTFILES_VERSION-unset}"
-  source "$ALIAS_FILE"
-  # Source modular alias files (stack, init, help)
-  for mod in "$ALIAS_DIR"/cd-{stack,init,help}.aliases.sh; do
-    [[ -f "$mod" ]] && source "$mod"
-  done
-else
-  echo "Warning: cd.aliases.sh not found at $ALIAS_FILE"
-fi
+# Reset some variables to avoid side effects
+RESTORE_LAST_DIR=false
+AUTO_LIST_AFTER_CD=false
+VERSION_BEFORE="${DOTFILES_VERSION-unset}"
+for mod in "$ALIAS_DIR"/cd-*.aliases.sh; do
+  source "$mod"
+done
 
 # Test: safe_write_file function exists
 test_start "safe_write_file_exists"
@@ -356,14 +349,14 @@ assert_equals "$VERSION_BEFORE" "${DOTFILES_VERSION-unset}" \
   "sourcing the cd aliases leaves DOTFILES_VERSION as it was"
 
 # Test: a directory alias exists only when its directory does
-# (_cd_dir_aliases in defaults/.chezmoitemplates/aliases/cd/cd.aliases.sh)
+# (cd-shortcuts.aliases.sh)
 test_start "dir_aliases_follow_existing_dirs"
 dir_home="$(mktemp -d)"
 mkdir -p "$dir_home/Code"
 dir_aliases="$(
   HOME="$dir_home"
   unalias -a
-  source "$REPO_ROOT/defaults/.chezmoitemplates/aliases/cd/cd.aliases.sh" >/dev/null 2>&1
+  for mod in "$ALIAS_DIR"/cd-{config,shortcuts}.aliases.sh; do source "$mod"; done
   alias
 )"
 assert_contains "alias cod=" "$dir_aliases" "cod is defined when ~/Code exists"

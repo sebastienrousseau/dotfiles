@@ -11,9 +11,11 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 source "${DOT_SDK:-$SCRIPT_DIR/../../../lib/dot}/sdk.sh"
 # shellcheck source=../../../lib/dot/log.sh
 source "${DOT_SDK:-$SCRIPT_DIR/../../../lib/dot}/log.sh"
+# shellcheck source=../../../lib/dot/generations.sh
+source "${DOT_SDK:-$SCRIPT_DIR/../../../lib/dot}/generations.sh"
 
 DOTFILES_DIR="${DOTFILES_DIR:-$HOME/.dotfiles}"
-BACKUP_DIR="${XDG_DATA_HOME:-$HOME/.local/share}/dotfiles/backups"
+BACKUP_DIR="$(dot_gen_root)"
 CHEZMOI_SOURCE="${HOME}/.local/share/chezmoi"
 
 ui_init
@@ -23,7 +25,7 @@ usage() {
   echo ""
   echo "Options:"
   echo "  --list, -l       List available backups"
-  echo "  --latest, -L     Restore from latest backup"
+  echo "  --latest, -L     Undo the last apply (dot doctor rollback --force)"
   echo "  --git, -g <ref>  Restore from git ref (commit, tag, branch)"
   echo "  --diff, -d <ref> Show diff between current and ref"
   echo "  --dry-run, -n    Show what would be restored"
@@ -47,7 +49,7 @@ list_backups() {
 
   while IFS= read -r backup; do
     echo "  $backup"
-  done < <(list_backup_names)
+  done < <(dot_gen_list)
 
   echo ""
   echo ""
@@ -109,18 +111,29 @@ restore_from_git() {
     return 0
   fi
 
-  # Create backup first
-  create_backup
-
   # Restore
+  dot_gen_lock || return $?
   git -C "$GIT_SRC" checkout "$GIT_COMMIT" -- .
   log_success "Restored from $ref"
 
   # Re-apply chezmoi
   if has_command chezmoi; then
-    log_info "Re-applying chezmoi..."
-    chezmoi apply
+    apply_restored
   fi
+}
+
+# apply_restored: apply the source, the files it changes saved first. Saved
+# here, since the source of an older ref may not do it itself.
+apply_restored() {
+  local saved
+  if ! saved="$(dot_gen_record_apply pre_restore)"; then
+    log_error "The source is restored, but not applied: what it changes could not be saved"
+    return 1
+  fi
+  [[ -z "$saved" ]] || log_info "Backup created: $saved (undo: dot doctor rollback)"
+  log_info "Re-applying chezmoi..."
+  DOT_GENERATION="${saved:-none}" chezmoi apply
+  dot_gen_prune >/dev/null
 }
 
 show_diff() {
@@ -128,87 +141,19 @@ show_diff() {
   git -C "$GIT_SRC" diff "$GIT_COMMIT" --
 }
 
-create_backup() {
-  local backup_name
-  backup_name="backup-$(date +%Y%m%d_%H%M%S)"
-  local backup_path="$BACKUP_DIR/$backup_name"
-  local rel_path
-
-  mkdir -p "$backup_path"
-
-  log_info "Creating backup: $backup_name"
-
-  # Backup key config files
-  local files_to_backup=(
-    "$HOME/.zshrc"
-    "$HOME/.config/zsh"
-    "$HOME/.config/nvim"
-    "$HOME/.config/git"
-    "$HOME/.gitconfig"
-  )
-
-  for f in "${files_to_backup[@]}"; do
-    if [[ -e "$f" ]]; then
-      rel_path="${f#"$HOME"/}"
-      mkdir -p "$backup_path/$(dirname "$rel_path")"
-      cp -R "$f" "$backup_path/$rel_path" 2>/dev/null || true
-    fi
-  done
-
-  log_success "Backup created at $backup_path"
-}
-
+# restore_latest: the one way back is dot doctor rollback.
 restore_latest() {
-  if [[ ! -d "$BACKUP_DIR" ]]; then
-    log_error "No backups found"
-    return 1
-  fi
-
   local latest
-  latest=$(list_backup_names | head -1)
-
+  local -a args=(--force)
+  latest="$(dot_gen_pending)"
+  [[ -n "$latest" ]] || latest="$(dot_gen_default)"
   if [[ -z "$latest" ]]; then
     log_error "No backups found"
     return 1
   fi
-
   log_info "Restoring from: $latest"
-
-  local backup_path="$BACKUP_DIR/$latest"
-  local item rel_path target
-  while IFS= read -r -d '' item; do
-    # rollback.sh keeps its metadata beside the files; it is not a dotfile.
-    [[ "${item##*/}" == ".backup_meta" ]] && continue
-    rel_path="${item#"$backup_path"/}"
-    target="$HOME/$rel_path"
-    mkdir -p "$(dirname "$target")"
-    cp -R "$item" "$target"
-    log_success "Restored: $rel_path"
-  done < <(find "$backup_path" -mindepth 1 -maxdepth 1 -print0)
-}
-
-# Both name shapes are backups: this script writes backup-<stamp>, and
-# scripts/ops/rollback.sh writes backup_<stamp>_<reason> into the same
-# directory. Users have years of the latter on disk, so neither is renamed.
-list_backup_names() {
-  local backup_path
-
-  shopt -s nullglob
-  for backup_path in "$BACKUP_DIR"/backup-* "$BACKUP_DIR"/backup_*; do
-    [[ -d "$backup_path" ]] || continue
-    printf '%s\n' "${backup_path##*/}"
-  done | while IFS= read -r backup_name; do
-    printf '%s\t%s\n' "$(portable_mtime "$BACKUP_DIR/$backup_name")" "$backup_name"
-  done | sort -rn | cut -f2-
-  shopt -u nullglob
-}
-
-portable_mtime() {
-  if stat -c %Y "$1" >/dev/null 2>&1; then
-    stat -c %Y "$1"
-  else
-    stat -f %m "$1"
-  fi
+  ! $DRY_RUN || args=(--dry-run)
+  exec bash "$SCRIPT_DIR/../../../scripts/ops/rollback.sh" "${args[@]}" rollback
 }
 
 # Parse every flag before acting, so `--git REF --dry-run` is a dry run.

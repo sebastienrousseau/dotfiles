@@ -236,9 +236,14 @@ class Entries(Fixture):
         self.assertFails("security: object 'disk' has fallback, which needs [entry] fallback = true")
 
     def test_planned_needs_an_entry(self):
+        self.edit("ui", '[entry]\ncommand = "dot-ui"\n', "")
         self.edit("ui", 'summary = "The primitives on offer"\n',
                   'summary = "The primitives on offer"\nplanned = true\n')
         self.assertFails("ui: 'planned' needs an [entry]")
+
+    def test_only_a_fallback_entry_may_declare_no_command(self):
+        self.edit("top", "fallback = true\n", "")
+        self.assertFails("top: schema: commands")
 
 
 class TableRoutes(Fixture):

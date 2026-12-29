@@ -52,18 +52,23 @@ for arg in "$@"; do
   esac
 done
 
-if [[ ! -d "$WALLPAPER_DIR" ]]; then
-  echo "Wallpaper dir not found: $WALLPAPER_DIR" >&2
-  exit 1
-fi
-
-for cmd in magick heif-dec; do
-  if ! command -v "$cmd" >/dev/null 2>&1; then
-    echo "Required: $cmd (install ImageMagick + libheif-tools)" >&2
+# require_inputs: the wallpaper folder and the two decoders.
+require_inputs() {
+  local cmd
+  if [[ ! -d "$WALLPAPER_DIR" ]]; then
+    echo "Wallpaper dir not found: $WALLPAPER_DIR" >&2
     exit 1
   fi
-done
 
+  for cmd in magick heif-dec; do
+    if ! command -v "$cmd" >/dev/null 2>&1; then
+      echo "Required: $cmd (install ImageMagick + libheif-tools)" >&2
+      exit 1
+    fi
+  done
+}
+
+require_inputs
 cd "$WALLPAPER_DIR"
 
 extracted=0
@@ -74,37 +79,42 @@ tmp_prefix="$(mktemp -d)/heic"
 
 trap 'rm -rf "$(dirname "$tmp_prefix")"' EXIT
 
-for f in *.heic; do
-  [[ -e "$f" ]] || continue
-  name="${f%.heic}"
+# extract_frames <name>: <name>-0.png and <name>-1.png from <name>.heic.
+# heif-dec writes 1-indexed (-1, -2). Our convention is 0-indexed: light =
+# frame 0, dark = frame 1.
+extract_frames() {
+  local tmp="${tmp_prefix}-$1"
+  heif-dec -d ffmpeg "$1.heic" "${tmp}.png" >/dev/null 2>&1 || return 1
+  [[ -f "${tmp}-1.png" && -f "${tmp}-2.png" ]] || return 1
+  mv "${tmp}-1.png" "$1-0.png"
+  mv "${tmp}-2.png" "$1-1.png"
+}
 
+# process_heic <name>: extract its frames unless they are there, it has only
+# one, or this is a dry run; count what happened.
+process_heic() {
+  local name="$1" frames
   if [[ $FORCE -eq 0 && -f "${name}-0.png" && -f "${name}-1.png" ]]; then
-    ((skipped++)) || true
-    continue
+    skipped=$((skipped + 1))
+    return 0
   fi
 
-  frames=$(magick identify "$f" 2>/dev/null | wc -l | tr -d ' ')
+  frames=$(magick identify "${name}.heic" 2>/dev/null | wc -l | tr -d ' ')
   if [[ "$frames" -lt 2 ]]; then
-    ((single++)) || true
-    continue
-  fi
-
-  if [[ $DRY_RUN -eq 1 ]]; then
+    single=$((single + 1))
+  elif [[ $DRY_RUN -eq 1 ]]; then
     echo "would extract: $name (frames=$frames)"
-    continue
-  fi
-
-  if heif-dec -d ffmpeg "$f" "${tmp_prefix}-${name}.png" >/dev/null 2>&1 &&
-    [[ -f "${tmp_prefix}-${name}-1.png" && -f "${tmp_prefix}-${name}-2.png" ]]; then
-    # heif-dec writes 1-indexed (-1, -2). Our convention is 0-indexed:
-    # light = frame 0, dark = frame 1.
-    mv "${tmp_prefix}-${name}-1.png" "${name}-0.png"
-    mv "${tmp_prefix}-${name}-2.png" "${name}-1.png"
-    ((extracted++)) || true
+  elif extract_frames "$name"; then
+    extracted=$((extracted + 1))
     echo "  + $name"
   else
     failed+=("$name")
   fi
+}
+
+for f in *.heic; do
+  [[ -e "$f" ]] || continue
+  process_heic "${f%.heic}"
 done
 
 echo "---"

@@ -21,16 +21,16 @@ files into `/nix/store`. This framework renders writable files into
 | `home-manager build` | `dot diff` (`chezmoi apply --dry-run`) |
 | `programs.<name>.enable` | `[features]` in `defaults/.chezmoidata.toml` (`dot config profile show`) |
 | `home.packages` | `mise.toml` + `defaults/dot_config/mise/conf.d/00-dotfiles.toml` (`dot tool list`) |
-| `home-manager generations` | `dot doctor snapshot new` / `dot doctor rollback` |
+| `home-manager generations` | `dot doctor rollback status` / `dot doctor rollback` (files only) |
 
 ## 1. Back up and record your current generation
 
-Record your active Home Manager generation and archive any mutable files
-before detaching `/nix/store` symlinks:
+Record your active Home Manager generation and archive your files before
+detaching the `/nix/store` symlinks (`-h` stores what the links point to):
 
 ```sh
 home-manager generations | head -5 > ~/hm-last-generation.txt
-tar -czf ~/hm-backup-$(date +%F).tar.gz -C "$HOME" \
+tar -czhf ~/hm-backup-$(date +%F).tar.gz -C "$HOME" \
   .config/home-manager .bashrc .zshrc .gitconfig 2>/dev/null || true
 ```
 
@@ -60,12 +60,14 @@ dot doctor --json
 
 ## Rolling back
 
-Re-activate your recorded Home Manager generation and remove this
-framework's state:
+Remove this framework's state and activate your Home Manager
+configuration again. Home Manager will not link over the real files the
+framework left, so `-b` renames them to `<name>.dotfiles`:
 
 ```sh
 dot config uninstall --force
-nix run home-manager/master -- switch
+rm -f ~/.zshenv    # the framework's: it points zsh at ~/.config/zsh, not ~/.zshrc
+nix run home-manager/master -- switch -b dotfiles
 ```
 
 ## What you gain, what you lose
@@ -77,6 +79,6 @@ machines without Nix (macOS, Debian, Fedora, WSL2, Windows PowerShell
 agent policy/cost governance.
 
 **Lose:** Nix's content-addressed, whole-closure atomic generations.
-Toolchains are pinned by checksum in `mise.lock` and snapshots are
-recorded via `dot doctor snapshot new`, rather than linked out of a
-single immutable `/nix/store` closure.
+Each apply saves the files it changes and `dot doctor rollback` puts them
+back, but packages are not part of that: toolchains are pinned by
+checksum in `mise.lock`, not linked out of an immutable `/nix/store`.

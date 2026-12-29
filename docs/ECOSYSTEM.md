@@ -66,6 +66,39 @@ Three, and only because the tooling requires an external repository:
 None of these holds source. Each is a generated artefact of a release
 and is never edited by hand.
 
+## Which repository has which file
+
+What a contributor, a packager or an auditor looks for first. Every week
+`tools/release/check-family-files.py` compares this table with the
+repositories, and every pull request compares its first column with the
+checkout: a file missing without a reason fails, and so does a reason for a
+file that is there.
+
+<!-- BEGIN GENERATED: docs/family-files.toml -->
+<!-- Do not edit: run `make generate` after changing docs/family-files.toml. -->
+
+| File | `dotfiles` | `dot-top` | `dotfiles.github.io` |
+|---|---|---|---|
+| Licence texts | yes | yes | yes |
+| SECURITY.md | yes | yes | waits for the shared .github repository (P2.1) |
+| CONTRIBUTING.md | yes | yes | waits for the shared .github repository (P2.1) |
+| CODE_OF_CONDUCT.md | yes | yes | waits for the shared .github repository (P2.1) |
+| GOVERNANCE.md | yes | yes | governed by dotfiles |
+| SUPPORT.md | yes | waits for the shared .github repository (P2.1) | waits for the shared .github repository (P2.1) |
+| AGENTS.md | yes | yes | the rules of dotfiles apply |
+| CHANGELOG.md | yes | yes | its releases follow those of dotfiles |
+| DEVELOPMENT.md | yes | yes | one build command, in the README |
+| CITATION.cff | yes | cite dotfiles, which ships it | cite dotfiles, which it presents |
+| Issue forms | yes | waits for the shared .github repository (P2.1) | waits for the shared .github repository (P2.1) |
+| Pull request template | yes | waits for the shared .github repository (P2.1) | waits for the shared .github repository (P2.1) |
+| Dependabot | yes | yes | yes |
+| .editorconfig | yes | yes | yes |
+| Pre-commit hooks | yes | its CI runs the checks | its CI runs the checks |
+| Release keys | yes | signed with the keys in dotfiles' KEYS.asc | signed with the keys in dotfiles' KEYS.asc |
+| PRIVACY.md | yes | stores nothing | a page of the site: dotfiles.io/privacy |
+
+<!-- END GENERATED -->
+
 ## The three satellites the checklist asks about
 
 ### MCP — in-repo, and now a real server
@@ -253,7 +286,8 @@ bash "$installer_dir/dotfiles-install.sh"  # after the verified download in the 
 # Only the dot CLI, from the attested release archive
 gh release download --repo sebastienrousseau/dotfiles --pattern 'dot-*.tar.gz'  # the latest release
 
-# The Go satellites are (re)built on apply by
+# The Go satellites: apply installs the release's attested binaries, and
+# compiles them only when it cannot, or is told to (DOT_BUILD_FROM_SOURCE=1)
 #   defaults/run_onchange_24-build-dot-ui.sh.tmpl
 #   defaults/run_onchange_25-build-dot-ai-tui.sh.tmpl
 #   defaults/run_onchange_26-build-dot-mcp.sh.tmpl

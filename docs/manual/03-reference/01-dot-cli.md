@@ -23,6 +23,8 @@ With no arguments, `dot` prints the overview (same as `dot help`). A domain on i
 
 There is no global `--json` or `--verbose`: JSON output is a per-command flag (`dot doctor check --json`, `dot mcp check --json`, `dot attest show --json`), listed by that command's `--help`.
 
+Errors that any command can raise, such as an unknown option or a held lock, end their first line with an id such as `[dot.cli.E0004]`. Scripts can rely on it: see [Error ids](../../reference/ERRORS.md).
+
 ## Start Here
 
 ### `dot sync` / `dot apply`
@@ -108,7 +110,8 @@ Every question is asked before anything runs:
    ask, it names those casks and upgrades everything else.
 
 Then it runs, as tracked steps: the Nix flake update and garbage collection
-(when a flake is present), `chezmoi update` (pull and apply the dotfiles),
+(when a flake is present), the dotfiles (pull, [check who signed
+them](../../security/UPDATE_VERIFICATION.md), apply),
 `mise install` and `mise upgrade` (plus `mise self-update` for a mise that
 `dot` installed), the Neovim plugin sync, and the system-package upgrade you
 agreed to. A step that cannot run is shown as skipped with the reason.
@@ -121,7 +124,7 @@ floated: they are exact pins (`npm:` in mise's conf.d, `[rust_tools]`).
 
 ### `dot config update`
 
-Pull the source and apply the dotfiles only, without the tool and package steps of `dot system update`.
+Pull the source, [check who signed it](../../security/UPDATE_VERIFICATION.md) and apply the dotfiles only, without the tool and package steps of `dot system update`.
 
 ### `dot config save`
 
@@ -156,22 +159,22 @@ dot doctor fix [--dry-run|-n] [--force|-f]
 
 ### `dot doctor rollback`
 
-Back up and restore the managed dotfiles. Backups live in `~/.local/share/dotfiles/backups/`; `clean` keeps the newest 10.
+Put back the files the last apply changed, exactly as they were. Every full apply saves them first, whichever command starts it. The backups are in `~/.local/share/dotfiles/backups/`, readable only by you; the newest 10 are kept (`DOTFILES_MAX_BACKUPS`). [Self-Healing: Rollback](../01-concepts/05-self-healing.md#rollback) says what is and is not covered.
 
 ```
-dot doctor rollback                    # same as 'status'
+dot doctor rollback                    # go back to before the last apply
+dot doctor rollback rollback-to <n>    # go back to backup #n of the status list
 dot doctor rollback status             # current state and numbered backups
-dot doctor rollback backup             # take a backup now
-dot doctor rollback rollback           # restore the most recent backup
-dot doctor rollback rollback-to <n>    # restore backup #n from the status list
-dot doctor rollback restore <file>     # restore one file from the latest backup
-dot doctor rollback git-reset          # reset the source to the last tag
+dot doctor rollback backup             # back up the main shell, editor and git files now
+dot doctor rollback restore <file>     # put back one file from the newest backup that has it
+dot doctor rollback git-reset          # reset the source to the last tag and apply it
+dot doctor rollback state-layout       # before a downgrade: put dot's state back in one directory
 dot doctor rollback clean              # delete all but the newest 10 backups
 ```
 
-Options (anywhere on the line): `--force`/`-f` skips confirmation, `--dry-run`/`-n` previews, `--verbose`/`-v`. Exit code 75 means another rollback held the lock and nothing ran.
+Options (anywhere on the line): `--force`/`-f` does not ask first, `--dry-run`/`-n` shows what would change, `--verbose`/`-v` names each path. Exit code 1 means a path could not be put back, or a backup is damaged and nothing was changed; 75 means another apply or rollback is running and nothing ran.
 
-`dot doctor backup` is different: it archives the home directory to a `.tgz` under `~/.backups` (`DOTFILES_BACKUP_DIR` overrides). `dot doctor restore` restores from those archives (`--list`, `--latest`, `--git <ref>`, `--diff <ref>`, `--dry-run`).
+`dot doctor restore --latest` does the same as `dot doctor rollback --force`; `dot doctor restore --git <ref>` applies another version of the source after saving what that changes. `dot doctor backup` is something else: it archives directories to a `.tgz` under `~/.backups` (`DOTFILES_BACKUP_DIR` overrides), which you unpack with `tar`.
 
 ### Chaos test
 
@@ -248,9 +251,10 @@ dot ai run "fix the auth bug"        # one-shot on Claude
 dot ai run codex "add tests"         # one-shot on a named tool
 dot ai start [tool]                  # interactive session
 dot ai list                          # installed agents
-dot ai install [all|<tool>]          # install fleet tools
+dot ai install [all|native|<tool>]   # install fleet tools (native: those that need no mise)
 dot ai gateway serve [stop|status|logs|setup]  # local Claude gateway (start also routes the fleet)
 dot ai gateway show [--json]         # the gateway's requests, tokens and cost
+dot ai gateway export [--output F] [--since DATE] [--json]  # its usage log as OpenTelemetry spans
 dot ai inventory show [--json]       # agents, versions, pins, sign-in, hooks and drift
 dot ai cost show [--by day] [--json]  # what agent sessions cost
 dot ai policy show [--agent A]       # the AI policy rules in force
@@ -261,6 +265,7 @@ dot ai status [--fleet] [--json]     # each agent session of the last 24 h, here
 dot ai watch                         # follow agents' states; notify when one is blocked
 dot ai watch service on|off|status   # keep dot ai watch running from login (opt-in)
 dot ai start --bg <tool> [task]      # in a terminal of its own; --name N, --cwd DIR
+dot ai run --sandbox codex "..."     # in the OS sandbox (start too); --no-network cuts the network
 dot ai send <name> <text>            # give that agent more work
 dot ai wait [<name>] [--timeout S]   # until it stops working (default 180 s)
 ```
@@ -281,10 +286,11 @@ dot session                          # pick a session and open it (select)
 dot session list                     # the live ones
 dot session new <name> [--cwd DIR] [command...]   # start one, detached
 dot session open <name>              # put this terminal on it
-dot session stop <name>              # end its program
+dot session stop <name>              # end its program, and forget it
+dot session restore [<name>]         # start again those a crash or reboot ended (asks; --yes)
 ```
 
-Sessions are the terminals `dot ai start --bg` runs agents in: herdr-core's when it is installed (`hc ls`, `hc attach`, `hc kill`), else tmux sessions. `new` starts the shell when no command is given. `restore` is planned.
+Sessions are the terminals `dot ai start --bg` runs agents in: herdr-core's when it is installed (`hc ls`, `hc attach`, `hc kill`), else tmux sessions. `new` starts the shell when no command is given, and keeps the folder and the command (readable by you only) for `restore`; an agent's session is not kept.
 
 ### `dot mcp`
 
@@ -330,21 +336,31 @@ dot agent status            # current mode and its approval, filesystem, network
 dot agent mode list         # list all modes
 dot agent mode show <mode>  # one mode in detail
 dot agent mode set plan     # switch to the plan mode
+dot agent mode set plan --sandbox  # and run agents in the OS sandbox by default (--no-sandbox undoes it)
 ```
 
 The modes are `ask` (the default), `plan`, `apply` and `audit`, defined in `defaults/dot_config/dotfiles/agent-profiles.json`. They are separate from the `dot ai run --style` prompt patterns (`architect`, `hardener`, `refactor`) in `defaults/dot_config/ai/patterns/`.
 
 ### `dot agent`
 
-Agent metadata, logs, checkpoints, and conformance reports.
+Agent metadata, logs, checkpoints, incident mode, skills and the AI bill of materials.
 
 ```
 dot agent status              # current agent state
+dot agent suspend --all       # pause every running agent and what it started (or name them; --dry-run)
+dot agent resume              # let the paused ones go on
+dot agent budget show [--json]  # the AI policy's budgets and what is spent of them
+dot agent skill install <folder>  # one skill for Claude Code, Codex, Copilot and OpenCode (--dry-run, --force)
+dot agent skill list [--json]   # your skills, and which agents read each
+dot agent skill check [--json]  # each skill's form, and copies that differ
+dot agent export              # the AI bill of materials, as CycloneDX JSON
 dot agent log show [<n>]      # last n agent log entries (default 20)
 dot agent checkpoint list     # saved checkpoints
 dot agent card show           # the agent card
 dot agent card check          # check the agent card against the A2A spec
 ```
+
+`suspend` writes an evidence folder with metadata only; see [Incident mode](../../AI.md#incident-mode), [Skills](../../AI.md#skills) and [AI bill of materials](../../AI.md#ai-bill-of-materials).
 
 ## Configuration
 
@@ -413,7 +429,12 @@ dot fleet log show          # recent fleet events
 dot fleet namespace list    # the active namespace
 dot fleet push [user@host]  # push to one host, or to every host like 'apply'
 dot fleet apply             # SSH out to every host in fleet.toml: pull, apply, check
+dot fleet posture show [--json]             # this machine's checks, control by control
+dot fleet posture export [--output <file>]  # the same report, signed with git's SSH signing key
+dot fleet posture verify <file> [--signers <file>] [--max-age <secs>] [--json]  # check another machine's
 ```
+
+`dot fleet posture` reports six controls, each `pass`, `fail` or `unknown` (the check did not run, or gave no answer): `doctor`, `drift`, `commit_signing`, `agent_pins`, `agent_hooks` and `ai_policy`. `show` and `verify` exit 0 when all six pass and 1 otherwise; `verify` exits 2 when it rejects the file, and `export` exits 2 when it cannot sign. What a verified report proves, and what the file reveals, is in [Fleet Architecture](../01-concepts/04-fleet.md#signed-posture-reports).
 
 Fleet hosts are configured in `~/.config/dotfiles/fleet.toml` (`DOTFILES_FLEET_HOSTS` overrides the path). To collect attestations into a shared store, run `dot attest show --fleet-store <dir>` on each host.
 
@@ -591,7 +612,7 @@ See [Environment Reference](03-environment.md) for the full list.
 | 0 | Success |
 | 1 | The command ran and found errors or failed |
 | 2 | Usage error (a missing option value or an unknown option, where the command checks) |
-| 75 | Another `dot` command in the same domain holds its lock (`$XDG_STATE_HOME/dot/<domain>/lock`), so nothing ran; the message names its PID. Set `DOT_LOCK_WAIT=<seconds>` to wait for it instead. `dot doctor rollback` also exits 75 when another rollback holds its own lock |
+| 75 | Another `dot` command in the same domain holds its lock (`$XDG_STATE_HOME/dot/<domain>/lock`), so nothing ran; the message names its PID. Set `DOT_LOCK_WAIT=<seconds>` to wait for it instead. An apply and `dot doctor rollback` also exit 75, after 30 seconds, when the other one is running |
 | 127 | Unknown, removed or not-yet-built (planned) command |
 
 ## See Also

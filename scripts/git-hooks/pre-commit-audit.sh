@@ -16,13 +16,21 @@ YELLOW='\033[0;33m'
 BOLD='\033[1m'
 NC='\033[0m'
 
-printf '%b\\n' "${BOLD}🕵️  Running Pre-Commit Audit...${NC}"
+# passed / failed <reason>: the result of the check announced last.
+passed() { printf '%b\n' "${GREEN}PASSED${NC}"; }
+failed() {
+  FAILED=1
+  printf '%b\n' "${RED}FAILED${NC}"
+  printf '%b\n' "      ${YELLOW}⚠ $1:${NC}"
+}
+
+printf '%b\n' "${BOLD}🕵️  Running Pre-Commit Audit...${NC}"
 
 # Get list of staged files
 STAGED_FILES=$(git diff --cached --name-only --diff-filter=ACM)
 
 if [[ -z "$STAGED_FILES" ]]; then
-  printf '%b\\n' "${GREEN}✓ No files staged. Skipping.${NC}"
+  printf '%b\n' "${GREEN}✓ No files staged. Skipping.${NC}"
   exit 0
 fi
 
@@ -62,53 +70,61 @@ secret_hits() {
   added_lines | grep -EiE "$SENSITIVE_PATTERNS" | grep -vE "$SECRET_EXCLUDES" |
     grep -viE "$SECRET_REFERENCES" | grep -viE "dummy|placeholder|example|test|sk-placeholder|\\{\\{"
 }
-# check_secrets: print the scan's result and list the hits; 1 when any.
+# check_secrets: print the scan's result and list the hits.
 check_secrets() {
   local hits
   hits="$(secret_hits 2>/dev/null)" || true
   if [[ -z "$hits" ]]; then
-    printf '%b\\n' "${GREEN}PASSED${NC}"
+    passed
     return 0
   fi
-  printf '%b\\n' "${RED}FAILED${NC}"
-  printf '%b\\n' "      ${YELLOW}⚠ Potential secret detected in staged files:${NC}"
+  failed "Potential secret detected in staged files"
   printf '%s\n' "$hits" | sed 's/^/      /'
-  return 1
 }
-check_secrets || FAILED=1
+check_secrets
 
 # --- 👻 2. Ghost Path Linter ---
 echo -n "   👻 Checking for hardcoded paths... "
 # Exclude test files, documentation, the hook itself, Nix files, and template backups
 GHOST_EXCLUDES="test_|assertions.sh|pre-commit|INTEROP.md|WSL2_NIX_TROUBLESHOOTING.md|\.nix|\.backup|\.github/workflows/"
-if echo "$STAGED_FILES" | xargs grep -rIE '"/home/(linuxbrew)?[^$]|/Users/[^$]' /dev/null | grep -v "linuxbrew" | grep -vE "$GHOST_EXCLUDES" >/dev/null 2>&1; then
-  printf '%b\\n' "${RED}FAILED${NC}"
-  printf '%b\\n' "      ${YELLOW}⚠ Literal home paths detected (use \$HOME or ~ instead):${NC}"
-  echo "$STAGED_FILES" | xargs grep -rIE '"/home/(linuxbrew)?[^$]|/Users/[^$]' /dev/null | grep -v "linuxbrew" | grep -vE "$GHOST_EXCLUDES" | sed 's/^/      /'
-  FAILED=1
-else
-  printf '%b\\n' "${GREEN}PASSED${NC}"
-fi
+ghost_paths() {
+  echo "$STAGED_FILES" | xargs grep -rIE '"/home/(linuxbrew)?[^$]|/Users/[^$]' /dev/null |
+    grep -v "linuxbrew" | grep -vE "$GHOST_EXCLUDES"
+}
+check_ghost_paths() {
+  if ghost_paths >/dev/null 2>&1; then
+    failed "Literal home paths detected (use \$HOME or ~ instead)"
+    ghost_paths | sed 's/^/      /'
+  else
+    passed
+  fi
+}
+check_ghost_paths
 
 # --- 🐚 3. ShellCheck Hygiene ---
-if command -v shellcheck >/dev/null 2>&1; then
+run_shellcheck() {
+  echo "$1" | xargs shellcheck -x --severity=error -e SC1091,SC2296,SC2142
+}
+check_shell_files() {
+  local shell_files
   echo -n "   🐚 Running ShellCheck... "
   # ONLY run on actual .sh files, NOT .tmpl files (Go templates break shellcheck)
   # Also exclude files that contain Zsh-specific syntax that might trigger false positives in sh mode
-  SHELL_FILES=$(echo "$STAGED_FILES" | grep -E '\.sh$' | grep -v "\.tmpl" || true)
-  if [[ -n "$SHELL_FILES" ]]; then
-    if ! echo "$SHELL_FILES" | xargs shellcheck -x --severity=error -e SC1091,SC2296,SC2142 >/dev/null 2>&1; then
-      printf '%b\\n' "${RED}FAILED${NC}"
-      printf '%b\\n' "      ${YELLOW}⚠ Shell syntax errors detected:${NC}"
-      echo "$SHELL_FILES" | xargs shellcheck -x --severity=error -e SC1091,SC2296,SC2142 | sed 's/^/      /'
-      FAILED=1
-    else
-      printf '%b\\n' "${GREEN}PASSED${NC}"
-    fi
+  shell_files=$(echo "$STAGED_FILES" | grep -E '\.sh$' | grep -v "\.tmpl" || true)
+  if [[ -z "$shell_files" ]]; then
+    printf '%b\n' "${YELLOW}SKIPPED${NC} (no .sh files)"
+  elif run_shellcheck "$shell_files" >/dev/null 2>&1; then
+    passed
   else
-    printf '%b\\n' "${YELLOW}SKIPPED${NC} (no .sh files)"
+    failed "Shell syntax errors detected"
+    # It fails here by design: that must not end the hook before the verdict.
+    run_shellcheck "$shell_files" | sed 's/^/      /' || true
   fi
+}
+if command -v shellcheck >/dev/null 2>&1; then
+  check_shell_files
 fi
+
 # --- 🧹 4. Formatting Audit ---
 echo -n "   🧹 Checking formatting... "
 # Find files with trailing whitespace, excluding SVGs and other formats where it might be intentional or harmless.
@@ -116,24 +132,30 @@ echo -n "   🧹 Checking formatting... "
 # .gitattributes checks *.ps1, *.bat and *.cmd out with CRLF, and the CR
 # itself is not trailing whitespace. -I skips binary files (an icon's bytes
 # are not lines), here and in the merge-marker check.
-OFFENDING_WHITESPACE=$(echo "$STAGED_FILES" | grep -vE '\.(svg|md)$' | xargs grep -Il '[[:blank:]][[:cntrl:]]\{0,1\}$' /dev/null || true)
+trailing_whitespace_files() {
+  echo "$STAGED_FILES" | grep -vE '\.(svg|md)$' | xargs grep -Il '[[:blank:]][[:cntrl:]]\{0,1\}$' /dev/null || true
+}
 # Use defused patterns to avoid self-detection
 MERGE_START="^<<<<<<< "
 MERGE_END="^>>>>>>> "
 MERGE_DIV="^=======$"
-if [[ -n "$OFFENDING_WHITESPACE" ]]; then
-  printf '%b\\n' "${RED}FAILED${NC}"
-  printf '%b\\n' "      ${YELLOW}⚠ Trailing whitespace found in staged files:${NC}"
-  echo "      ${OFFENDING_WHITESPACE//$'\n'/$'\n'      }"
-  FAILED=1
-elif echo "$STAGED_FILES" | xargs grep -IlE "$MERGE_START|$MERGE_END|$MERGE_DIV" /dev/null >/dev/null 2>&1; then
-  printf '%b\\n' "${RED}FAILED${NC}"
-  printf '%b\\n' "      ${YELLOW}⚠ Unresolved merge markers found in staged files:${NC}"
-  echo "$STAGED_FILES" | xargs grep -IlE "$MERGE_START|$MERGE_END|$MERGE_DIV" /dev/null | sed 's/^/      /'
-  FAILED=1
-else
-  printf '%b\\n' "${GREEN}PASSED${NC}"
-fi
+merge_marker_files() {
+  echo "$STAGED_FILES" | xargs grep -IlE "$MERGE_START|$MERGE_END|$MERGE_DIV" /dev/null
+}
+check_formatting() {
+  local offending
+  offending=$(trailing_whitespace_files)
+  if [[ -n "$offending" ]]; then
+    failed "Trailing whitespace found in staged files"
+    echo "      ${offending//$'\n'/$'\n'      }"
+  elif merge_marker_files >/dev/null 2>&1; then
+    failed "Unresolved merge markers found in staged files"
+    merge_marker_files | sed 's/^/      /'
+  else
+    passed
+  fi
+}
+check_formatting
 
 # --- 🏛️ 5. Signature Guard ---
 # check_readme_signature: when README.md is staged, make sure it ends with
@@ -145,7 +167,7 @@ check_readme_signature() {
   EXPECTED_ENGINE='**THE ENGINE** ᛞ [EUXIS](https://github.com/sebastienrousseau/euxis) ᛫ Enterprise Unified Execution Intelligence System'
   README_CONTENT=$(git show :README.md 2>/dev/null || cat README.md)
   if grep -qF "$EXPECTED_ARCHITECT" <<<"$README_CONTENT" && grep -qF "$EXPECTED_ENGINE" <<<"$README_CONTENT"; then
-    printf '%b\\n' "${GREEN}PASSED${NC}"
+    passed
   else
     # Auto-add the signature footer before ## License (or at EOF)
     tmp_footer=$(mktemp)
@@ -170,17 +192,17 @@ check_readme_signature() {
     fi
     rm -f "$tmp_footer"
     git add README.md
-    printf '%b\\n' "${GREEN}FIXED${NC} (auto-added)"
+    printf '%b\n' "${GREEN}FIXED${NC} (auto-added)"
   fi
 }
 check_readme_signature
 
 echo ""
 if [[ $FAILED -eq 1 ]]; then
-  printf '%b\\n' "${RED}${BOLD}❌ Audit failed.${NC} Please fix the issues above before committing."
-  printf '%b\\n' "   (Use --no-verify to bypass if absolutely necessary)"
+  printf '%b\n' "${RED}${BOLD}❌ Audit failed.${NC} Please fix the issues above before committing."
+  printf '%b\n' "   (Use --no-verify to bypass if absolutely necessary)"
   exit 1
 else
-  printf '%b\n' "${GREEN}${BOLD}✅ Audit passed.${NC} v0.2.576 standards maintained."
+  printf '%b\n' "${GREEN}${BOLD}✅ Audit passed.${NC} v0.2.577 standards maintained."
   exit 0
 fi

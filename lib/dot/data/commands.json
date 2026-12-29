@@ -73,6 +73,11 @@
      "default": "show"
     },
     {
+     "name": "skill",
+     "summary": "skills shared by the agents",
+     "default": "list"
+    },
+    {
      "name": "delegate",
      "summary": "agents a profile may hand work to",
      "default": "list"
@@ -96,25 +101,58 @@
      "effect": "write",
      "summary": "Run an agent task",
      "built": true,
+     "flags": [
+      {
+       "long": "sandbox",
+       "summary": "In the OS sandbox: writes only here, credentials hidden"
+      },
+      {
+       "long": "no-sandbox",
+       "summary": "Without the sandbox, when it is your default"
+      },
+      {
+       "long": "no-network",
+       "summary": "In the sandbox, with the network cut"
+      }
+     ],
+     "passes": "words",
      "lock": false
     },
     {
      "spelling": "agent suspend",
      "effect": "write",
-     "summary": "Pause running agents",
-     "built": false
+     "summary": "Pause running agents and what they started",
+     "built": true,
+     "flags": [
+      {
+       "long": "all",
+       "summary": "Every agent of yours, not only those named by PID or name"
+      },
+      {
+       "long": "dry-run",
+       "short": "n",
+       "summary": "List the agents and pause none"
+      }
+     ]
     },
     {
      "spelling": "agent resume",
      "effect": "write",
-     "summary": "Resume paused agents",
-     "built": false
+     "summary": "Resume the agents that suspend paused",
+     "built": true,
+     "flags": [
+      {
+       "long": "dry-run",
+       "short": "n",
+       "summary": "List the agents and resume none"
+      }
+     ]
     },
     {
      "spelling": "agent export",
      "effect": "read",
-     "summary": "Export the AI bill of materials",
-     "built": false
+     "summary": "The AI bill of materials, as CycloneDX JSON",
+     "built": true
     },
     {
      "spelling": "agent mode list",
@@ -132,7 +170,17 @@
      "spelling": "agent mode set",
      "effect": "write",
      "summary": "Switch mode",
-     "built": true
+     "built": true,
+     "flags": [
+      {
+       "long": "sandbox",
+       "summary": "Run agents in the OS sandbox by default"
+      },
+      {
+       "long": "no-sandbox",
+       "summary": "Run agents without the sandbox by default"
+      }
+     ]
     },
     {
      "spelling": "agent context show",
@@ -144,7 +192,14 @@
      "spelling": "agent card show",
      "effect": "read",
      "summary": "The agent card",
-     "built": true
+     "built": true,
+     "flags": [
+      {
+       "long": "json",
+       "short": "j",
+       "summary": "Print the card as JSON"
+      }
+     ]
     },
     {
      "spelling": "agent log show",
@@ -162,19 +217,98 @@
      "spelling": "agent checkpoint save",
      "effect": "write",
      "summary": "Save a checkpoint",
-     "built": true
+     "built": true,
+     "passes": "words"
     },
     {
      "spelling": "agent policy show",
      "effect": "read",
-     "summary": "The sandbox policy",
-     "built": false
+     "summary": "What the sandbox lets an agent do here",
+     "built": true,
+     "flags": [
+      {
+       "long": "no-network",
+       "summary": "With the network cut"
+      }
+     ],
+     "args": {
+      "values": [
+       "claude",
+       "codex",
+       "copilot",
+       "goose",
+       "crush",
+       "amp",
+       "continue",
+       "kimi",
+       "perplexity",
+       "agy",
+       "ollama",
+       "opencode",
+       "aider",
+       "autohand",
+       "qwen"
+      ]
+     }
     },
     {
      "spelling": "agent budget show",
      "effect": "read",
-     "summary": "Budgets and spend",
-     "built": false
+     "summary": "The AI policy's budgets and what is spent of them",
+     "built": true,
+     "flags": [
+      {
+       "long": "json",
+       "summary": "Print them as JSON (agent/budget.v1)"
+      }
+     ],
+     "output": "agent/budget.v1"
+    },
+    {
+     "spelling": "agent skill list",
+     "effect": "read",
+     "summary": "Your skills, and which agents read each",
+     "built": true,
+     "flags": [
+      {
+       "long": "json",
+       "summary": "Print them as JSON (agent/skills.v1)"
+      }
+     ],
+     "output": "agent/skills.v1"
+    },
+    {
+     "spelling": "agent skill check",
+     "effect": "read",
+     "summary": "Check each skill's form, and that its copies agree",
+     "built": true,
+     "flags": [
+      {
+       "long": "json",
+       "summary": "Print them as JSON (agent/skills.v1)"
+      }
+     ],
+     "output": "agent/skills.v1"
+    },
+    {
+     "spelling": "agent skill install",
+     "effect": "write",
+     "summary": "Install one skill folder for every agent",
+     "built": true,
+     "flags": [
+      {
+       "long": "force",
+       "summary": "Replace a different skill of that name"
+      },
+      {
+       "long": "dry-run",
+       "short": "n",
+       "summary": "Say what would be copied and copy nothing"
+      }
+     ],
+     "args": {
+      "complete": "files"
+     }
     },
     {
      "spelling": "agent delegate list",
@@ -187,6 +321,7 @@
      "effect": "write",
      "summary": "Run a command as a delegate",
      "built": true,
+     "passes": "words",
      "lock": false
     },
     {
@@ -206,13 +341,40 @@
      "effect": "write",
      "summary": "Run a command under a mode",
      "built": true,
+     "flags": [
+      {
+       "long": "sandbox",
+       "summary": "Run it inside the sandbox"
+      },
+      {
+       "long": "no-sandbox",
+       "summary": "Run it without the sandbox the mode asks for"
+      },
+      {
+       "long": "no-network",
+       "summary": "Give it no network (in the sandbox)"
+      }
+     ],
+     "passes": "words",
      "lock": false
     },
     {
      "spelling": "agent card check",
      "effect": "read",
      "summary": "Check the card against the A2A spec",
-     "built": true
+     "built": true,
+     "flags": [
+      {
+       "long": "json",
+       "short": "j",
+       "summary": "Print the result as JSON"
+      },
+      {
+       "long": "strict",
+       "short": "s",
+       "summary": "Fail on a warning too"
+      }
+     ]
     }
    ],
    "aliases": [
@@ -273,7 +435,14 @@
      "spelling": "ai install",
      "effect": "write",
      "summary": "Install agents",
-     "built": true
+     "built": true,
+     "flags": [
+      {
+       "long": "yes",
+       "short": "y",
+       "summary": "Install what is missing without asking"
+      }
+     ]
     },
     {
      "spelling": "ai update",
@@ -311,6 +480,18 @@
        "long": "cwd",
        "value": "dir",
        "summary": "With --bg: the directory it starts in"
+      },
+      {
+       "long": "sandbox",
+       "summary": "In the OS sandbox: writes only here, credentials hidden"
+      },
+      {
+       "long": "no-sandbox",
+       "summary": "Without the sandbox, when it is your default"
+      },
+      {
+       "long": "no-network",
+       "summary": "In the sandbox, with the network cut"
       }
      ],
      "args": {
@@ -332,6 +513,7 @@
        "qwen"
       ]
      },
+     "passes": "words",
      "lock": false
     },
     {
@@ -345,6 +527,18 @@
        "short": "p",
        "value": "pattern",
        "summary": "Steering pattern (--pattern is the old name)"
+      },
+      {
+       "long": "sandbox",
+       "summary": "In the OS sandbox: writes only here, credentials hidden"
+      },
+      {
+       "long": "no-sandbox",
+       "summary": "Without the sandbox, when it is your default"
+      },
+      {
+       "long": "no-network",
+       "summary": "In the sandbox, with the network cut"
       }
      ],
      "args": {
@@ -366,13 +560,15 @@
        "qwen"
       ]
      },
+     "passes": "words",
      "lock": false
     },
     {
      "spelling": "ai gateway serve",
      "effect": "read",
      "summary": "Run the gateway in the foreground",
-     "built": true
+     "built": true,
+     "passes": "options"
     },
     {
      "spelling": "ai login",
@@ -398,7 +594,8 @@
      "spelling": "ai ask",
      "effect": "read",
      "summary": "Ask about the local context",
-     "built": true
+     "built": true,
+     "passes": "words"
     },
     {
      "spelling": "ai pattern list",
@@ -423,9 +620,18 @@
        "summary": "One session (an id or a unique prefix), by model"
       },
       {
+       "long": "runs",
+       "summary": "How the logged runs went, and the latest that failed"
+      },
+      {
        "long": "days",
        "value": "n",
        "summary": "Today and the days before it (default 30)"
+      },
+      {
+       "long": "since",
+       "value": "n",
+       "summary": "The same as --days"
       },
       {
        "long": "json",
@@ -446,6 +652,30 @@
       }
      ],
      "output": "ai/gateway-usage.v1"
+    },
+    {
+     "spelling": "ai gateway export",
+     "effect": "read",
+     "summary": "The usage log as OpenTelemetry spans",
+     "built": true,
+     "flags": [
+      {
+       "long": "output",
+       "short": "o",
+       "value": "file",
+       "summary": "Write here (default standard output)"
+      },
+      {
+       "long": "since",
+       "value": "date",
+       "summary": "Only requests from this day on (UTC)"
+      },
+      {
+       "long": "json",
+       "summary": "Describe the file written, as JSON"
+      }
+     ],
+     "output": "ai/gateway-export.v1"
     },
     {
      "spelling": "ai inventory show",
@@ -531,6 +761,7 @@
      "effect": "write",
      "summary": "Give a background agent text and submit it",
      "built": true,
+     "passes": "words",
      "lock": false
     },
     {
@@ -661,7 +892,30 @@
       {
        "long": "write",
        "short": "w",
+       "value": "file",
        "summary": "Write the attestation to a file"
+      },
+      {
+       "long": "max-age",
+       "short": "a",
+       "value": "seconds",
+       "summary": "Refuse a stored attestation older than this"
+      },
+      {
+       "long": "verify",
+       "summary": "Check the stored attestation instead of making one"
+      },
+      {
+       "long": "fleet-store",
+       "short": "F",
+       "value": "directory",
+       "summary": "Write it to the fleet store"
+      },
+      {
+       "long": "fleet-id",
+       "short": "I",
+       "value": "name",
+       "summary": "Name of this host in the fleet store"
       }
      ]
     },
@@ -669,13 +923,45 @@
      "spelling": "attest export",
      "effect": "read",
      "summary": "Write attestation evidence",
-     "built": true
+     "built": true,
+     "flags": [
+      {
+       "long": "json",
+       "short": "j",
+       "summary": "Print it as JSON too"
+      },
+      {
+       "long": "fleet-store",
+       "short": "F",
+       "value": "directory",
+       "summary": "Write it to the fleet store"
+      },
+      {
+       "long": "fleet-id",
+       "short": "I",
+       "value": "name",
+       "summary": "Name of this host in the fleet store"
+      }
+     ]
     },
     {
      "spelling": "attest verify",
      "effect": "read",
      "summary": "Verify evidence",
-     "built": true
+     "built": true,
+     "flags": [
+      {
+       "long": "json",
+       "short": "j",
+       "summary": "Print the result as JSON"
+      },
+      {
+       "long": "max-age",
+       "short": "a",
+       "value": "seconds",
+       "summary": "Refuse an attestation older than this"
+      }
+     ]
     }
    ],
    "aliases": [
@@ -726,31 +1012,79 @@
      "spelling": "cli install",
      "effect": "write",
      "summary": "Install a plugin",
-     "built": true
+     "built": true,
+     "flags": [
+      {
+       "long": "yes",
+       "short": "y",
+       "summary": "Install it (without it, only preview)"
+      },
+      {
+       "long": "dry-run",
+       "short": "n",
+       "summary": "Only preview (the default)"
+      }
+     ]
     },
     {
      "spelling": "cli update",
      "effect": "write",
-     "summary": "Update dot and its plugins",
-     "built": false
+     "summary": "Update one installed plugin, or all of them",
+     "built": true,
+     "flags": [
+      {
+       "long": "yes",
+       "short": "y",
+       "summary": "Update (without it, only preview)"
+      },
+      {
+       "long": "dry-run",
+       "short": "n",
+       "summary": "Only preview (the default)"
+      }
+     ]
     },
     {
      "spelling": "cli remove",
      "effect": "write",
-     "summary": "Remove a plugin",
-     "built": false
+     "summary": "Remove a plugin dot installed",
+     "built": true,
+     "flags": [
+      {
+       "long": "yes",
+       "short": "y",
+       "summary": "Remove it (without it, only preview)"
+      },
+      {
+       "long": "dry-run",
+       "short": "n",
+       "summary": "Only preview (the default)"
+      }
+     ]
     },
     {
      "spelling": "cli verify",
      "effect": "read",
-     "summary": "Verify plugin provenance",
-     "built": false
+     "summary": "Check installed plugins against what was published",
+     "built": true
     },
     {
      "spelling": "cli new",
      "effect": "write",
-     "summary": "Create a plugin from the template",
-     "built": false
+     "summary": "Create a plugin that runs, in a checkout",
+     "built": true,
+     "flags": [
+      {
+       "long": "lang",
+       "value": "language",
+       "summary": "bash (the default), go or rust"
+      },
+      {
+       "long": "dir",
+       "value": "checkout",
+       "summary": "The dotfiles checkout it joins"
+      }
+     ]
     },
     {
      "spelling": "cli completion show",
@@ -774,32 +1108,64 @@
      "spelling": "cli hook status",
      "effect": "read",
      "summary": "Each agent session's last state",
-     "built": true
+     "built": true,
+     "flags": [
+      {
+       "long": "json",
+       "summary": "Print the sessions as cli/agent-event.v1"
+      }
+     ]
     },
     {
      "spelling": "cli hook run",
      "effect": "write",
      "summary": "Record an agent hook event read on stdin",
      "built": true,
+     "passes": "options",
      "lock": false
     },
     {
      "spelling": "cli hook check",
      "effect": "read",
      "summary": "Check a tool call against the AI policy",
-     "built": true
+     "built": true,
+     "passes": "options"
     },
     {
      "spelling": "cli hook install",
      "effect": "write",
      "summary": "Wire the hook into each agent's configuration",
-     "built": true
+     "built": true,
+     "flags": [
+      {
+       "long": "agent",
+       "value": "name",
+       "summary": "Only for this agent"
+      },
+      {
+       "long": "dry-run",
+       "short": "n",
+       "summary": "Print the change and make none"
+      }
+     ]
     },
     {
      "spelling": "cli hook remove",
      "effect": "write",
      "summary": "Take the hook out of each agent's configuration",
-     "built": true
+     "built": true,
+     "flags": [
+      {
+       "long": "agent",
+       "value": "name",
+       "summary": "Only for this agent"
+      },
+      {
+       "long": "dry-run",
+       "short": "n",
+       "summary": "Print the change and make none"
+      }
+     ]
     }
    ],
    "aliases": [
@@ -864,31 +1230,57 @@
      "spelling": "config status",
      "effect": "read",
      "summary": "Pending changes and last apply",
-     "built": true
+     "built": true,
+     "passes": "options"
     },
     {
      "spelling": "config diff",
      "effect": "read",
      "summary": "What apply would change",
-     "built": true
+     "built": true,
+     "passes": "options"
     },
     {
      "spelling": "config apply",
      "effect": "write",
      "summary": "Write the dotfiles to this machine",
-     "built": true
+     "built": true,
+     "passes": "options"
     },
     {
      "spelling": "config sync",
      "effect": "write",
      "summary": "Apply the dotfiles; --pull pulls first",
-     "built": true
+     "built": true,
+     "flags": [
+      {
+       "long": "check",
+       "short": "c",
+       "summary": "Say what would change and change nothing"
+      },
+      {
+       "long": "pull",
+       "summary": "Fetch the newest commit first"
+      }
+     ],
+     "passes": "options"
     },
     {
      "spelling": "config update",
      "effect": "write",
      "summary": "Pull and apply the dotfiles only",
-     "built": true
+     "built": true,
+     "flags": [
+      {
+       "long": "async",
+       "summary": "Update in the background"
+      },
+      {
+       "long": "dry-run",
+       "short": "n",
+       "summary": "Say what would change and change nothing"
+      }
+     ]
     },
     {
      "spelling": "config edit",
@@ -904,19 +1296,54 @@
      "built": true,
      "args": {
       "complete": "files"
-     }
+     },
+     "passes": "options"
     },
     {
      "spelling": "config save",
      "effect": "write",
      "summary": "Commit source changes",
-     "built": true
+     "built": true,
+     "flags": [
+      {
+       "long": "provider",
+       "short": "p",
+       "value": "name",
+       "summary": "The agent that writes the message"
+      },
+      {
+       "long": "edit",
+       "short": "e",
+       "summary": "Open the message in the editor first"
+      }
+     ]
     },
     {
      "spelling": "config init",
      "effect": "write",
      "summary": "First-time setup of the dotfiles",
-     "built": true
+     "built": true,
+     "flags": [
+      {
+       "long": "dry-run",
+       "short": "n",
+       "summary": "Say what would be done and do nothing"
+      },
+      {
+       "long": "yes",
+       "short": "y",
+       "summary": "Ask no question"
+      },
+      {
+       "long": "no-apply",
+       "summary": "Fetch the source and apply nothing"
+      },
+      {
+       "long": "force",
+       "short": "f",
+       "summary": "Replace a source that is already there"
+      }
+     ]
     },
     {
      "spelling": "config check",
@@ -946,7 +1373,14 @@
      "spelling": "config uninstall",
      "effect": "destructive",
      "summary": "Remove the setup, keeping the source",
-     "built": true
+     "built": true,
+     "flags": [
+      {
+       "long": "force",
+       "short": "f",
+       "summary": "Ask no question"
+      }
+     ]
     },
     {
      "spelling": "config path show",
@@ -1108,7 +1542,7 @@
     },
     {
      "name": "report",
-     "summary": "the weekly posture report",
+     "summary": "what the last week's checks recorded",
      "default": "show"
     }
    ],
@@ -1161,6 +1595,36 @@
        "long": "ai",
        "short": "A",
        "summary": "Include AI diagnostics"
+      },
+      {
+       "long": "audit",
+       "short": "a",
+       "summary": "Run the health checks in full"
+      },
+      {
+       "long": "smoke",
+       "short": "m",
+       "summary": "Run the smoke test"
+      },
+      {
+       "long": "drift",
+       "short": "d",
+       "summary": "Show drift from the source"
+      },
+      {
+       "long": "benchmark",
+       "short": "b",
+       "summary": "Measure the startup time"
+      },
+      {
+       "long": "dry-run",
+       "short": "n",
+       "summary": "With --heal: say what would be repaired"
+      },
+      {
+       "long": "force",
+       "short": "f",
+       "summary": "With --heal: repair without asking"
       }
      ]
     },
@@ -1168,7 +1632,19 @@
      "spelling": "doctor fix",
      "effect": "write",
      "summary": "Repair what check found",
-     "built": true
+     "built": true,
+     "flags": [
+      {
+       "long": "dry-run",
+       "short": "n",
+       "summary": "Say what would be repaired and repair nothing"
+      },
+      {
+       "long": "force",
+       "short": "f",
+       "summary": "Repair without asking"
+      }
+     ]
     },
     {
      "spelling": "doctor backup",
@@ -1214,20 +1690,62 @@
     {
      "spelling": "doctor rollback",
      "effect": "write",
-     "summary": "Return to a previous generation",
-     "built": true
+     "summary": "Put back the files the last apply changed",
+     "built": true,
+     "flags": [
+      {
+       "long": "force",
+       "short": "f",
+       "summary": "Do not ask first"
+      },
+      {
+       "long": "dry-run",
+       "short": "n",
+       "summary": "Show what would change, and change nothing"
+      },
+      {
+       "long": "verbose",
+       "short": "v",
+       "summary": "Show each path"
+      }
+     ],
+     "args": {
+      "values": [
+       "status",
+       "backup",
+       "restore",
+       "rollback-to",
+       "git-reset",
+       "state-layout",
+       "clean"
+      ]
+     }
     },
     {
      "spelling": "doctor score show",
      "effect": "read",
      "summary": "The setup score",
-     "built": true
+     "built": true,
+     "flags": [
+      {
+       "long": "json",
+       "short": "j",
+       "summary": "Print the score as JSON"
+      }
+     ]
     },
     {
      "spelling": "doctor snapshot list",
      "effect": "read",
-     "summary": "Snapshots",
-     "built": false
+     "summary": "The snapshots taken so far",
+     "built": true,
+     "flags": [
+      {
+       "long": "json",
+       "summary": "Print the result as JSON with a versioned schema"
+      }
+     ],
+     "output": "doctor/snapshots.v1"
     },
     {
      "spelling": "doctor snapshot new",
@@ -1274,6 +1792,28 @@
        "short": "t",
        "value": "ms",
        "summary": "Timing target in milliseconds"
+      },
+      {
+       "long": "shell",
+       "short": "s",
+       "value": "name",
+       "summary": "The shell to measure"
+      },
+      {
+       "long": "by-tool",
+       "summary": "Show what each tool costs"
+      },
+      {
+       "long": "baseline",
+       "summary": "Record these times as the baseline"
+      },
+      {
+       "long": "no-baseline-check",
+       "summary": "Do not compare with a baseline"
+      },
+      {
+       "long": "reset",
+       "summary": "Forget the recorded measurements"
       }
      ]
     },
@@ -1281,13 +1821,47 @@
      "spelling": "doctor perf measure",
      "effect": "read",
      "summary": "Benchmark startup",
-     "built": true
+     "built": true,
+     "flags": [
+      {
+       "long": "detailed",
+       "short": "d",
+       "summary": "Measure each step"
+      },
+      {
+       "long": "profile",
+       "short": "p",
+       "summary": "Profile the shell's start"
+      },
+      {
+       "long": "compare",
+       "short": "c",
+       "summary": "Compare the shells"
+      },
+      {
+       "long": "waterfall",
+       "short": "w",
+       "summary": "Show the steps over time"
+      }
+     ]
     },
     {
      "spelling": "doctor drift show",
      "effect": "read",
      "summary": "Drift from the source",
-     "built": true
+     "built": true,
+     "flags": [
+      {
+       "long": "json",
+       "short": "j",
+       "summary": "Print the drift as JSON"
+      },
+      {
+       "long": "diff",
+       "short": "d",
+       "summary": "Show the changed lines too"
+      }
+     ]
     },
     {
      "spelling": "doctor conflict list",
@@ -1304,8 +1878,15 @@
     {
      "spelling": "doctor report show",
      "effect": "read",
-     "summary": "Weekly posture report",
-     "built": false
+     "summary": "What the checks recorded in the last seven days",
+     "built": true,
+     "flags": [
+      {
+       "long": "json",
+       "summary": "Print the result as JSON with a versioned schema"
+      }
+     ],
+     "output": "doctor/report.v1"
     }
    ],
    "aliases": [
@@ -1450,6 +2031,11 @@
      "name": "policy",
      "summary": "fleet policy",
      "default": "show"
+    },
+    {
+     "name": "posture",
+     "summary": "this machine's checks as a signed report",
+     "default": "show"
     }
    ],
    "commands": [
@@ -1457,7 +2043,14 @@
      "spelling": "fleet status",
      "effect": "read",
      "summary": "Posture across hosts",
-     "built": true
+     "built": true,
+     "flags": [
+      {
+       "long": "json",
+       "short": "j",
+       "summary": "Print the status as JSON"
+      }
+     ]
     },
     {
      "spelling": "fleet apply",
@@ -1468,6 +2061,31 @@
       {
        "long": "agents",
        "summary": "Also install agents, AI policy and hooks on each host"
+      },
+      {
+       "long": "host",
+       "value": "name",
+       "summary": "Only this host (can be repeated)"
+      },
+      {
+       "long": "cmd",
+       "value": "command",
+       "summary": "Run this command instead of an update"
+      },
+      {
+       "long": "jobs",
+       "short": "j",
+       "value": "n",
+       "summary": "How many hosts at once"
+      },
+      {
+       "long": "dry-run",
+       "short": "n",
+       "summary": "Print the plan and connect to no host"
+      },
+      {
+       "long": "verify-hosts",
+       "summary": "Refuse a host whose key is not known"
       }
      ]
     },
@@ -1475,7 +2093,38 @@
      "spelling": "fleet push",
      "effect": "write",
      "summary": "Send configuration to a host",
-     "built": true
+     "built": true,
+     "flags": [
+      {
+       "long": "agents",
+       "summary": "Also install agents, AI policy and hooks on each host"
+      },
+      {
+       "long": "host",
+       "value": "name",
+       "summary": "Only this host (can be repeated)"
+      },
+      {
+       "long": "cmd",
+       "value": "command",
+       "summary": "Run this command instead of an update"
+      },
+      {
+       "long": "jobs",
+       "short": "j",
+       "value": "n",
+       "summary": "How many hosts at once"
+      },
+      {
+       "long": "dry-run",
+       "short": "n",
+       "summary": "Print the plan and connect to no host"
+      },
+      {
+       "long": "verify-hosts",
+       "summary": "Refuse a host whose key is not known"
+      }
+     ]
     },
     {
      "spelling": "fleet drift show",
@@ -1512,6 +2161,64 @@
      "effect": "write",
      "summary": "Enforce a fleet policy",
      "built": true
+    },
+    {
+     "spelling": "fleet posture show",
+     "effect": "read",
+     "summary": "This machine's own checks, control by control",
+     "built": true,
+     "flags": [
+      {
+       "long": "json",
+       "short": "j",
+       "summary": "Print the report as JSON"
+      }
+     ],
+     "output": "fleet/posture.v1"
+    },
+    {
+     "spelling": "fleet posture export",
+     "effect": "read",
+     "summary": "Sign the report with git's SSH signing key",
+     "built": true,
+     "flags": [
+      {
+       "long": "output",
+       "short": "o",
+       "value": "file",
+       "summary": "Write it to a file (default stdout)"
+      },
+      {
+       "long": "json",
+       "short": "j",
+       "summary": "Accepted; the export is always JSON"
+      }
+     ],
+     "output": "fleet/signed-posture.v1"
+    },
+    {
+     "spelling": "fleet posture verify",
+     "effect": "read",
+     "summary": "Check another machine's signed report",
+     "built": true,
+     "flags": [
+      {
+       "long": "signers",
+       "value": "file",
+       "summary": "Allowed signers file (default git's own)"
+      },
+      {
+       "long": "max-age",
+       "value": "seconds",
+       "summary": "Reject an older report (default 604800, 7 days)"
+      },
+      {
+       "long": "json",
+       "short": "j",
+       "summary": "Print the verdict as JSON"
+      }
+     ],
+     "output": "fleet/posture-check.v1"
     }
    ],
    "aliases": [
@@ -1534,7 +2241,14 @@
      "spelling": "mcp list",
      "effect": "read",
      "summary": "Configured MCP servers",
-     "built": true
+     "built": true,
+     "flags": [
+      {
+       "long": "json",
+       "short": "j",
+       "summary": "Print the servers as JSON"
+      }
+     ]
     },
     {
      "spelling": "mcp check",
@@ -1551,6 +2265,11 @@
        "long": "json",
        "short": "j",
        "summary": "Print a JSON summary"
+      },
+      {
+       "long": "tools",
+       "short": "t",
+       "summary": "Compare each server's tools with the approved ones"
       }
      ]
     },
@@ -1558,7 +2277,8 @@
      "spelling": "mcp serve",
      "effect": "read",
      "summary": "Run dot's read-only MCP server",
-     "built": true
+     "built": true,
+     "passes": "options"
     }
    ],
    "aliases": []
@@ -1589,8 +2309,15 @@
     {
      "spelling": "secret status",
      "effect": "read",
-     "summary": "Provider, vault state and key counts",
-     "built": false
+     "summary": "Which provider holds the secrets, and what there is",
+     "built": true,
+     "flags": [
+      {
+       "long": "json",
+       "summary": "Print the result as JSON with a versioned schema"
+      }
+     ],
+     "output": "secret/status.v1"
     },
     {
      "spelling": "secret init",
@@ -1620,19 +2347,33 @@
      "spelling": "secret show",
      "effect": "read",
      "summary": "One secret",
-     "built": true
+     "built": true,
+     "flags": [
+      {
+       "long": "raw",
+       "summary": "Only the value, with nothing around it"
+      }
+     ]
     },
     {
      "spelling": "secret set",
      "effect": "write",
      "summary": "Store one secret",
-     "built": true
+     "built": true,
+     "passes": "words"
     },
     {
      "spelling": "secret export",
      "effect": "read",
      "summary": "Print secrets as environment",
-     "built": true
+     "built": true,
+     "flags": [
+      {
+       "long": "shell",
+       "value": "name",
+       "summary": "Print it in this shell's syntax"
+      }
+     ]
     },
     {
      "spelling": "secret check",
@@ -1643,8 +2384,15 @@
     {
      "spelling": "secret key list",
      "effect": "read",
-     "summary": "Keys without their values",
-     "built": false
+     "summary": "SSH keys with their fingerprints, and the age key",
+     "built": true,
+     "flags": [
+      {
+       "long": "json",
+       "summary": "Print the result as JSON with a versioned schema"
+      }
+     ],
+     "output": "secret/keys.v1"
     },
     {
      "spelling": "secret key new",
@@ -1662,7 +2410,19 @@
      "spelling": "secret cert new",
      "effect": "write",
      "summary": "Issue a short-lived SSH certificate",
-     "built": true
+     "built": true,
+     "flags": [
+      {
+       "long": "ttl",
+       "value": "time",
+       "summary": "How long the certificate is valid"
+      },
+      {
+       "long": "principal",
+       "value": "name",
+       "summary": "The user name it is valid for"
+      }
+     ]
     },
     {
      "spelling": "secret provider show",
@@ -1773,8 +2533,15 @@
     {
      "spelling": "security status",
      "effect": "read",
-     "summary": "Hardening summary",
-     "built": false
+     "summary": "Firewall, telemetry, DNS, lock, USB and disk encryption",
+     "built": true,
+     "flags": [
+      {
+       "long": "json",
+       "summary": "Print the result as JSON with a versioned schema"
+      }
+     ],
+     "output": "security/status.v1"
     },
     {
      "spelling": "security policy show",
@@ -1814,62 +2581,132 @@
     {
      "spelling": "security firewall show",
      "effect": "read",
-     "summary": "Current firewall setting",
-     "built": false
+     "summary": "Is the firewall on",
+     "built": true,
+     "flags": [
+      {
+       "long": "json",
+       "summary": "Print the result as JSON with a versioned schema"
+      }
+     ],
+     "output": "security/status.v1"
     },
     {
      "spelling": "security firewall apply",
      "effect": "write",
      "summary": "Harden the firewall setting",
-     "built": true
+     "built": true,
+     "flags": [
+      {
+       "long": "dry-run",
+       "short": "n",
+       "summary": "Print the commands and run none"
+      }
+     ]
     },
     {
      "spelling": "security telemetry show",
      "effect": "read",
-     "summary": "Current telemetry setting",
-     "built": false
+     "summary": "Does the system send reports or analytics",
+     "built": true,
+     "flags": [
+      {
+       "long": "json",
+       "summary": "Print the result as JSON with a versioned schema"
+      }
+     ],
+     "output": "security/status.v1"
     },
     {
      "spelling": "security telemetry apply",
      "effect": "write",
      "summary": "Harden the telemetry setting",
-     "built": true
+     "built": true,
+     "flags": [
+      {
+       "long": "dry-run",
+       "short": "n",
+       "summary": "Print the commands and run none"
+      }
+     ]
     },
     {
      "spelling": "security dns show",
      "effect": "read",
-     "summary": "Current dns setting",
-     "built": false
+     "summary": "Is DNS encrypted",
+     "built": true,
+     "flags": [
+      {
+       "long": "json",
+       "summary": "Print the result as JSON with a versioned schema"
+      }
+     ],
+     "output": "security/status.v1"
     },
     {
      "spelling": "security dns apply",
      "effect": "write",
      "summary": "Harden the dns setting",
-     "built": true
+     "built": true,
+     "flags": [
+      {
+       "long": "dry-run",
+       "short": "n",
+       "summary": "Print the commands and run none"
+      }
+     ]
     },
     {
      "spelling": "security lock show",
      "effect": "read",
-     "summary": "Current lock setting",
-     "built": false
+     "summary": "Does the screen lock by itself",
+     "built": true,
+     "flags": [
+      {
+       "long": "json",
+       "summary": "Print the result as JSON with a versioned schema"
+      }
+     ],
+     "output": "security/status.v1"
     },
     {
      "spelling": "security lock apply",
      "effect": "write",
      "summary": "Harden the lock setting",
-     "built": true
+     "built": true,
+     "flags": [
+      {
+       "long": "dry-run",
+       "short": "n",
+       "summary": "Print the commands and run none"
+      }
+     ]
     },
     {
      "spelling": "security usb show",
      "effect": "read",
-     "summary": "Current usb setting",
-     "built": false
+     "summary": "Are removable media mounted by themselves",
+     "built": true,
+     "flags": [
+      {
+       "long": "json",
+       "summary": "Print the result as JSON with a versioned schema"
+      }
+     ],
+     "output": "security/status.v1"
     },
     {
      "spelling": "security usb apply",
      "effect": "write",
      "summary": "Harden the usb setting",
-     "built": true
+     "built": true,
+     "flags": [
+      {
+       "long": "dry-run",
+       "short": "n",
+       "summary": "Print the commands and run none"
+      }
+     ]
     }
    ],
    "aliases": [
@@ -1953,7 +2790,8 @@
        "value": "dir",
        "summary": "The directory it starts in"
       }
-     ]
+     ],
+     "passes": "words"
     },
     {
      "spelling": "session open",
@@ -1970,8 +2808,20 @@
     {
      "spelling": "session restore",
      "effect": "write",
-     "summary": "Restore saved sessions",
-     "built": false
+     "summary": "Start again the sessions that ended by themselves",
+     "built": true,
+     "flags": [
+      {
+       "long": "yes",
+       "short": "y",
+       "summary": "Start them without asking"
+      },
+      {
+       "long": "dry-run",
+       "short": "n",
+       "summary": "Only list them"
+      }
+     ]
     }
    ],
    "aliases": []
@@ -1997,8 +2847,15 @@
     {
      "spelling": "shell status",
      "effect": "read",
-     "summary": "Shell, startup time and cache state",
-     "built": false
+     "summary": "Login shell, last measured startup, init caches",
+     "built": true,
+     "flags": [
+      {
+       "long": "json",
+       "summary": "Print the result as JSON with a versioned schema"
+      }
+     ],
+     "output": "shell/status.v1"
     },
     {
      "spelling": "shell update",
@@ -2052,7 +2909,15 @@
      "spelling": "shell alias export",
      "effect": "read",
      "summary": "Write the alias cheatsheet",
-     "built": true
+     "built": true,
+     "flags": [
+      {
+       "long": "output",
+       "short": "o",
+       "value": "file",
+       "summary": "Write it to this file"
+      }
+     ]
     }
    ],
    "aliases": [
@@ -2170,7 +3035,14 @@
      "spelling": "system show",
      "effect": "read",
      "summary": "Hardware and host details",
-     "built": false
+     "built": true,
+     "flags": [
+      {
+       "long": "json",
+       "summary": "Print the result as JSON with a versioned schema"
+      }
+     ],
+     "output": "system/host.v1"
     },
     {
      "spelling": "system schedule list",
@@ -2200,8 +3072,15 @@
     {
      "spelling": "system settings show",
      "effect": "read",
-     "summary": "Current OS settings",
-     "built": false
+     "summary": "The managed OS settings as they are now",
+     "built": true,
+     "flags": [
+      {
+       "long": "json",
+       "summary": "Print the result as JSON with a versioned schema"
+      }
+     ],
+     "output": "system/settings.v1"
     },
     {
      "spelling": "system settings apply",
@@ -2289,19 +3168,46 @@
      "spelling": "theme set",
      "effect": "write",
      "summary": "Switch theme everywhere",
-     "built": true
+     "built": true,
+     "passes": "options"
     },
     {
      "spelling": "theme wallpaper set",
      "effect": "write",
      "summary": "Set the wallpaper and derive a palette",
-     "built": true
+     "built": true,
+     "flags": [
+      {
+       "long": "interval",
+       "value": "seconds",
+       "summary": "With rotate: how long each one stays"
+      },
+      {
+       "long": "once",
+       "summary": "With rotate: change it one time"
+      },
+      {
+       "long": "light",
+       "summary": "With rotate: light ones only"
+      },
+      {
+       "long": "dark",
+       "summary": "With rotate: dark ones only"
+      }
+     ]
     },
     {
      "spelling": "theme font list",
      "effect": "read",
-     "summary": "Installed terminal fonts",
-     "built": false
+     "summary": "Installed terminal fonts, and the one configured",
+     "built": true,
+     "flags": [
+      {
+       "long": "json",
+       "summary": "Print the result as JSON with a versioned schema"
+      }
+     ],
+     "output": "theme/fonts.v1"
     },
     {
      "spelling": "theme font install",
@@ -2350,31 +3256,67 @@
      "spelling": "tool install",
      "effect": "write",
      "summary": "Install the configured toolchains",
-     "built": true
+     "built": true,
+     "passes": "options"
     },
     {
      "spelling": "tool update",
      "effect": "write",
      "summary": "Upgrade toolchains",
-     "built": true
+     "built": true,
+     "passes": "options"
     },
     {
      "spelling": "tool remove",
      "effect": "write",
      "summary": "Remove orphaned toolchains (a dry run without --yes)",
-     "built": true
+     "built": true,
+     "flags": [
+      {
+       "long": "yes",
+       "short": "y",
+       "summary": "Remove without asking"
+      },
+      {
+       "long": "dry-run",
+       "short": "n",
+       "summary": "Say what would be removed and remove nothing"
+      }
+     ]
     },
     {
      "spelling": "tool set",
      "effect": "write",
      "summary": "Pin a toolchain version",
-     "built": true
+     "built": true,
+     "passes": "options"
     },
     {
      "spelling": "tool export",
      "effect": "read",
      "summary": "Print the tool environment",
-     "built": true
+     "built": true,
+     "flags": [
+      {
+       "long": "format",
+       "value": "name",
+       "summary": "json, ndjson or another listed format"
+      },
+      {
+       "long": "output",
+       "short": "o",
+       "value": "file",
+       "summary": "Write it to this file"
+      },
+      {
+       "long": "pretty",
+       "summary": "Print it over several lines"
+      },
+      {
+       "long": "compact",
+       "summary": "Print it on one line"
+      }
+     ]
     },
     {
      "spelling": "tool new",
@@ -2430,27 +3372,8 @@
    "group": "sessions",
    "summary": "what the machine and its agents are doing",
    "default": "tui",
-   "objects": [
-    {
-     "name": "report",
-     "summary": "usage by model, agent or project",
-     "default": "show"
-    }
-   ],
-   "commands": [
-    {
-     "spelling": "top measure",
-     "effect": "read",
-     "summary": "Sample once and print the result",
-     "built": false
-    },
-    {
-     "spelling": "top report show",
-     "effect": "read",
-     "summary": "Usage report",
-     "built": false
-    }
-   ],
+   "objects": [],
+   "commands": [],
    "aliases": [
     {
      "name": "intelligence",
@@ -2477,26 +3400,46 @@
      "spelling": "ui show",
      "effect": "read",
      "summary": "The primitives on offer",
-     "built": false
+     "built": true
     },
     {
      "spelling": "ui select",
      "effect": "read",
-     "summary": "Interactive picker for scripts",
-     "built": false
+     "summary": "Pick one of the lines on standard input",
+     "built": true,
+     "flags": [
+      {
+       "long": "header",
+       "value": "text",
+       "summary": "The line above the list"
+      },
+      {
+       "long": "prompt",
+       "value": "text",
+       "summary": "What stands before the search"
+      }
+     ]
     },
     {
      "spelling": "ui run",
      "effect": "write",
-     "summary": "Run a command with progress",
-     "built": false,
+     "summary": "Run a command behind one line; show its output if it fails",
+     "built": true,
+     "flags": [
+      {
+       "long": "label",
+       "value": "text",
+       "summary": "What the line says"
+      }
+     ],
+     "passes": "words",
      "lock": false
     },
     {
      "spelling": "ui table show",
      "effect": "read",
-     "summary": "Render rows as a table",
-     "built": false
+     "summary": "Draw tab-separated lines as a table",
+     "built": true
     }
    ],
    "aliases": []

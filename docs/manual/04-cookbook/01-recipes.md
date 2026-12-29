@@ -230,8 +230,8 @@ dot mcp check --strict
 ### 31. Rollback the last apply
 
 ```sh
-dot doctor rollback            # list the backups
-dot doctor rollback rollback   # restore the newest one (asks first)
+dot doctor rollback --dry-run   # what it would change
+dot doctor rollback             # put those files back (asks first)
 ```
 
 ### 32. Create an offline bundle

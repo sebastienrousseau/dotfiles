@@ -77,7 +77,10 @@ export PATH="$PATH_FULL"
 cat >"$TMP/bin/chezmoi" <<'SHIM'
 #!/usr/bin/env bash
 case "${1:-}" in
-  status) [[ -n "${FAKE_CHEZMOI_STATUS:-}" ]] && cat "$FAKE_CHEZMOI_STATUS" ;;
+  status)
+    [[ -z "${FAKE_CHEZMOI_STATUS:-}" ]] || cat "$FAKE_CHEZMOI_STATUS"
+    exit "${FAKE_CHEZMOI_RC:-0}"
+    ;;
   --version | version) echo "chezmoi version 2.47.1" ;;
   *) : ;;
 esac
@@ -130,6 +133,12 @@ assert_contains '"node_id":"node-a"' "$out" "json carries node_id from data file
 assert_contains '"namespace":"team"' "$out" "json carries namespace from data file"
 assert_contains '"drift":"clean"' "$out" "no chezmoi output means clean"
 
+test_start "fleet_status_drift_is_unknown_when_nobody_looked"
+out="$(PATH="$PATH_NO_CHEZMOI" fleet status --json 2>&1)"
+assert_contains '"drift":"unknown"' "$out" "no chezmoi to ask"
+out="$(FAKE_CHEZMOI_RC=1 fleet status --json 2>&1)"
+assert_contains '"drift":"unknown"' "$out" "chezmoi status failed"
+
 test_start "fleet_status_short_flag_is_json"
 out="$(fleet status -j 2>&1)"
 assert_contains '{"node_id"' "$out" "-j selects json mode"
@@ -144,6 +153,7 @@ out="$(FAKE_CHEZMOI_STATUS="$TMP/drift.txt" fleet status 2>&1)"
 rc=$?
 assert_equals 0 "$rc" "human status exits 0"
 assert_contains "drifted" "$out" "chezmoi status output flips drift to drifted"
+assert_true "grep -q '⚠ .*Drift' <<<'$out'" "as a warning"
 assert_contains "Last Apply" "$out" "state log timestamp is surfaced"
 assert_contains "2026-01-02T03:04:05Z" "$out" "the newest apply_end event's time"
 assert_not_contains "2026-01-03" "$out" "another apply event is not an apply"
@@ -155,6 +165,7 @@ test_start "fleet_status_human_clean_without_state_log"
 rm -f "$XDG_STATE_HOME/dot/config/log.jsonl"
 out="$(fleet status 2>&1)"
 assert_contains "clean" "$out" "clean drift line rendered"
+assert_false "grep -q '⚠ .*Drift' <<<'$out'" "which is no warning"
 assert_not_contains "Last Apply" "$out" "no Last Apply line without a state log"
 
 test_start "fleet_status_falls_back_to_hostname_and_default_namespace"
@@ -235,6 +246,11 @@ assert_contains ".zshrc" "$out" "MM file listed"
 assert_contains ".gone" "$out" "other change types listed via info"
 assert_file_contains "$HISTORY" '"status":"drifted"' "drifted entry appended"
 assert_file_contains "$HISTORY" '.vimrc' "file names captured in history"
+if command -v jq >/dev/null 2>&1; then
+  # One line each: `predict` and `history` read lines, and an entry spread
+  # over several was in neither.
+  assert_equals "2" "$(jq -cR 'fromjson? | .time' "$HISTORY" | grep -c .)" "each check is one line of JSON"
+fi
 assert_file_contains "$EVENTS" '"count":"4"' "event carries the drift count"
 
 test_start "fleet_drift_default_subcommand_is_check"
@@ -242,6 +258,14 @@ out="$(fleet drift 2>&1)"
 assert_contains "Fleet Drift Report" "$out" "bare drift runs check"
 out="$(fleet drift --verbose 2>&1)"
 assert_contains "Fleet Drift Report" "$out" "flag-only argv runs check"
+
+test_start "fleet_drift_check_says_when_chezmoi_cannot_tell"
+rm -f "$HISTORY"
+out="$(FAKE_CHEZMOI_RC=1 fleet drift check 2>&1)"
+rc=$?
+assert_equals 1 "$rc" "a failed chezmoi status is exit 1"
+assert_not_contains "No drift detected" "$out" "never reported as no drift"
+assert_file_not_exists "$HISTORY" "nor recorded as clean"
 
 test_start "fleet_drift_check_without_chezmoi_fails"
 out="$(PATH="$PATH_NO_CHEZMOI" fleet drift check 2>&1)"

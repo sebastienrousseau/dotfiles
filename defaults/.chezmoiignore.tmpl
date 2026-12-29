@@ -117,6 +117,15 @@ lib/**
 {{- if not .features.static_sites }}
 .config/mise/conf.d/10-static-sites.toml
 {{- end }}
+{{- /* A host that has these tools keeps them: without the file, mise would
+       drop them from PATH and prune them. */ -}}
+{{- $mise := joinPath .chezmoi.homeDir ".local/share/mise/installs" }}
+{{- if not (or .features.extra_runtimes (stat (joinPath $mise "java"))) }}
+.config/mise/conf.d/20-runtimes.toml
+{{- end }}
+{{- if not (or .features.go_dev_tools (stat (joinPath $mise "go-golang-org-x-vuln-cmd-govulncheck"))) }}
+.config/mise/conf.d/21-go-tools.toml
+{{- end }}
 
 {{- if eq .chezmoi.os "darwin" }}
 # DO NOT let chezmoi manage these macOS home folders. The former symlink_*.tmpl

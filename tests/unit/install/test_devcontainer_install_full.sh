@@ -1,196 +1,155 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: Apache-2.0 OR MIT
 # Copyright (c) 2015-2026 Sebastien Rousseau
-# shellcheck disable=SC1090,SC1091,SC2034
-# Unit tests for devcontainer install-full.sh bootstrap script
+# shellcheck disable=SC1091,SC2016
+# The dev container: .devcontainer/install-full.sh, run from a copy of the
+# workspace with a sandbox HOME and stand-ins for git, chezmoi and mise, and
+# the Dockerfile's two download steps, run with stand-ins for all they call.
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="${REPO_ROOT:-$(cd "$SCRIPT_DIR/../../.." && pwd)}"
 source "$SCRIPT_DIR/../../framework/assertions.sh"
-source "$SCRIPT_DIR/../../framework/mocks.sh"
+source "$SCRIPT_DIR/../../framework/config_query.sh"
 
-FULL_FILE="$REPO_ROOT/.devcontainer/install-full.sh"
-LITE_FILE="$REPO_ROOT/.devcontainer/install-lite.sh"
-DC_FILE="$REPO_ROOT/.devcontainer/devcontainer.json"
-DF_FILE="$REPO_ROOT/.devcontainer/Dockerfile"
+WORK="$(cd "$(mktemp -d "${TMPDIR:-/tmp}/devcontainer.XXXXXX")" && pwd)"
+trap 'rm -rf "${WORK:?}"' EXIT
+export CALLS="$WORK/calls"
 
-# Test: install-full.sh file exists
-test_start "devcontainer_full_file_exists"
-assert_file_exists "$FULL_FILE" "install-full.sh should exist"
+# stub DIR NAME: a command that records its words, then runs its stdin.
+stub() {
+  local dir="$1" name="$2"
+  mkdir -p "${dir:?}"
+  {
+    printf '#!/bin/sh\necho "%s $*" >>"$CALLS"\n' "$name"
+    cat
+  } >"${dir:?}/${name:?}"
+  chmod +x "${dir:?}/${name:?}"
+}
 
-# Test: install-full.sh is executable
-test_start "devcontainer_full_is_executable"
-if [[ -x "$FULL_FILE" ]]; then
-  ((TESTS_PASSED++)) || true
-  printf '%b\n' "  ${GREEN}✓${NC} $CURRENT_TEST: install-full.sh is executable"
+# The workspace, under a name of a fork's choosing.
+SPACE="$WORK/workspaces/my-dotfiles"
+mkdir -p "$SPACE/.devcontainer"
+cp "$REPO_ROOT/.devcontainer/install-full.sh" "$SPACE/.devcontainer/"
+echo defaults >"$SPACE/.chezmoiroot"
+
+STUBS="$WORK/stubs"
+stub "$STUBS" git <<<'[ "$1" != clone ] || exec mkdir -p "$5"'
+stub "$STUBS" chezmoi <<<'[ "$1" != apply ] || exit "${APPLY_RC:-0}"'
+stub "$STUBS" mise <<<'exit "${MISE_RC:-0}"'
+
+# start NAME [VAR=value...]: run $SCRIPT in the home of that name.
+SCRIPT="$SPACE/.devcontainer/install-full.sh"
+start() {
+  H="$WORK/$1"
+  shift
+  mkdir -p "$H"
+  : >"$CALLS"
+  RC=0
+  OUT="$(env HOME="$H" PATH="$STUBS:/usr/bin:/bin" "$@" "$SCRIPT" 2>&1)" || RC=$?
+}
+calls() { grep -v '^git config' "$CALLS"; }
+
+test_start "devcontainer_applies_the_workspace"
+start home
+assert_equals "0" "$RC" "it succeeds"
+assert_equals "chezmoi init --source=$SPACE --promptDefaults --no-tty
+chezmoi apply --exclude=scripts --no-tty
+mise install --yes" "$(calls)" "the checkout it runs in is initialised and applied without questions, then the tools"
+assert_contains "(profile: server)" "$OUT" "as a machine with no desktop"
+
+test_start "devcontainer_profile_comes_from_the_environment"
+start profile DOTFILES_PROFILE=laptop
+assert_contains "(profile: laptop)" "$OUT" "when it names one"
+
+test_start "devcontainer_second_start_changes_nothing"
+start home
+assert_equals "0|1" "$RC|$(grep -c '^export DOTFILES_CONTAINER=1$' "$H/.zshrc.local")" "its shell settings are there once"
+mkdir -p "$WORK/own"
+printf 'mine\n' >"$WORK/own/.zshrc.local"
+start own
+assert_equals "mine" "$(head -n 1 "$H/.zshrc.local")" "and what was in the file stays"
+
+test_start "devcontainer_shell_settings_work"
+if command -v zsh >/dev/null 2>&1; then
+  mkdir -p "$WORK/debian"
+  ln -s /bin/echo "$WORK/debian/fdfind"
+  ln -s /bin/echo "$WORK/debian/batcat"
+  assert_equals "1 fdfind batcat" "$(env -i HOME="$WORK/home" PATH="$WORK/debian" "$(command -v zsh)" -fc \
+    'source "$HOME/.zshrc.local"; echo $DOTFILES_CONTAINER $aliases[fd] $aliases[bat]' 2>&1)" \
+    "zsh finds fd and bat under the names Debian gives them"
 else
-  ((TESTS_FAILED++)) || true
-  printf '%b\n' "  ${RED}✗${NC} $CURRENT_TEST: install-full.sh should be executable"
+  assert_true "true" "zsh not installed; skipped"
 fi
 
-# Test: install-full.sh is valid shell syntax
-test_start "devcontainer_full_syntax_valid"
-if bash -n "$FULL_FILE" 2>/dev/null; then
-  ((TESTS_PASSED++)) || true
-  printf '%b\n' "  ${GREEN}✓${NC} $CURRENT_TEST: install-full.sh has valid syntax"
-else
-  ((TESTS_FAILED++)) || true
-  printf '%b\n' "  ${RED}✗${NC} $CURRENT_TEST: install-full.sh has syntax errors"
-fi
+test_start "devcontainer_survives_a_file_or_tool_that_fails"
+start failing APPLY_RC=1 MISE_RC=1
+assert_equals "0" "$RC" "the container still starts"
+assert_contains "Some files failed to apply" "$OUT" "and says that files failed"
+assert_contains "Some mise tools failed to install" "$OUT" "and that tools did"
 
-# Test: uses strict mode
-test_start "devcontainer_full_strict_mode"
-if grep -q 'set -euo pipefail' "$FULL_FILE" 2>/dev/null; then
-  ((TESTS_PASSED++)) || true
-  printf '%b\n' "  ${GREEN}✓${NC} $CURRENT_TEST: uses set -euo pipefail"
-else
-  ((TESTS_FAILED++)) || true
-  printf '%b\n' "  ${RED}✗${NC} $CURRENT_TEST: should use set -euo pipefail"
-fi
+test_start "devcontainer_clones_when_the_script_came_alone"
+mkdir -p "$WORK/alone/bin"
+cp "$SCRIPT" "$WORK/alone/bin/"
+SCRIPT="$WORK/alone/bin/install-full.sh"
+start cloned
+assert_contains "git clone --depth 1 https://github.com/sebastienrousseau/dotfiles.git $H/.dotfiles" "$(calls)" "it fetches the repository"
+assert_contains "chezmoi init --source=$H/.dotfiles " "$(calls)" "and applies the clone"
+start cloned
+assert_equals "0" "$(calls | grep -c '^git clone')" "which a second start keeps"
 
-# Test: has proper shebang
-test_start "devcontainer_full_shebang"
-if head -1 "$FULL_FILE" | grep -q '#!/usr/bin/env bash'; then
-  ((TESTS_PASSED++)) || true
-  printf '%b\n' "  ${GREEN}✓${NC} $CURRENT_TEST: has proper shebang"
-else
-  ((TESTS_FAILED++)) || true
-  printf '%b\n' "  ${RED}✗${NC} $CURRENT_TEST: should have #!/usr/bin/env bash shebang"
-fi
+test_start "devcontainer_json_runs_it"
+DEV="$REPO_ROOT/.devcontainer"
+command="$(config_query "$DEV/devcontainer.json" 'd["postCreateCommand"]')"
+assert_equals "yes" "$([[ -x "$REPO_ROOT/$command" ]] && echo yes)" "$command can be started from the workspace"
+assert_equals "yes" "$([[ -f "$DEV/$(config_query "$DEV/devcontainer.json" 'd["build"]["dockerfile"]')" ]] && echo yes)" "and its image has a Dockerfile"
 
-# Test: detects Codespaces workspace
-test_start "devcontainer_full_detects_codespaces"
-if grep -q '/workspaces/dotfiles' "$FULL_FILE" 2>/dev/null; then
-  ((TESTS_PASSED++)) || true
-  printf '%b\n' "  ${GREEN}✓${NC} $CURRENT_TEST: detects Codespaces workspace"
-else
-  ((TESTS_FAILED++)) || true
-  printf '%b\n' "  ${RED}✗${NC} $CURRENT_TEST: should detect Codespaces workspace"
-fi
+# docker_step WORDS: the Dockerfile's RUN step with WORDS in it, as the shell
+# gets it, after the ARG defaults.
+docker_step() {
+  python3 - "$DEV/Dockerfile" "$1" <<'PY'
+import re, sys
+text = re.sub(r"(?m)^\s*#.*\n", "", open(sys.argv[1], encoding="utf-8").read()).replace("\\\n", " ")
+for line in text.splitlines():
+    word, _, rest = line.partition(" ")
+    if word == "ARG" or (word == "RUN" and sys.argv[2] in rest):
+        print(rest)
+PY
+}
+# Only stand-ins are on PATH: a step can neither download nor delete.
+IMAGE="$WORK/image"
+for name in curl tar install rm bash; do stub "$IMAGE" "$name" </dev/null; done
+stub "$IMAGE" uname <<<'echo "$ARCH"'
+stub "$IMAGE" sha256sum <<<'while read -r line; do echo "$line" >>"$CALLS"; done'
+mkdir -p "$WORK/tools"
+cp "$REPO_ROOT/defaults/dot_config/dotfiles/versions.env" "$WORK/tools/"
 
-# Test: calls chezmoi init
-test_start "devcontainer_full_chezmoi_init"
-if grep -q 'chezmoi init' "$FULL_FILE" 2>/dev/null; then
-  ((TESTS_PASSED++)) || true
-  printf '%b\n' "  ${GREEN}✓${NC} $CURRENT_TEST: calls chezmoi init"
-else
-  ((TESTS_FAILED++)) || true
-  printf '%b\n' "  ${RED}✗${NC} $CURRENT_TEST: should call chezmoi init"
-fi
+# pins ARCH: what the image must check, from the installer's own pins.
+pins() {
+  # shellcheck source=/dev/null
+  source "$WORK/tools/versions.env"
+  local tool sum
+  for tool in STARSHIP ZOXIDE MISE; do
+    sum="${tool}_SHA256_$1"
+    printf '%s  %s.tar.gz\n' "${!sum}" "$(tr '[:upper:]' '[:lower:]' <<<"$tool")"
+  done
+}
 
-# Test: calls chezmoi apply
-test_start "devcontainer_full_chezmoi_apply"
-if grep -q 'chezmoi apply' "$FULL_FILE" 2>/dev/null; then
-  ((TESTS_PASSED++)) || true
-  printf '%b\n' "  ${GREEN}✓${NC} $CURRENT_TEST: calls chezmoi apply"
-else
-  ((TESTS_FAILED++)) || true
-  printf '%b\n' "  ${RED}✗${NC} $CURRENT_TEST: should call chezmoi apply"
-fi
+test_start "devcontainer_image_installs_the_pinned_tools"
+for row in "x86_64 X86_64 x86_64|linux-x64" "aarch64 AARCH64 aarch64|linux-arm64"; do
+  read -r arch suffix archive <<<"$row"
+  : >"$CALLS"
+  (cd "$WORK/tools" && PATH="$IMAGE" ARCH="$arch" /bin/sh -c "$(docker_step versions.env)") >"$WORK/out" 2>&1
+  assert_equals "0" "$?" "$arch: the step runs: $(cat "$WORK/out")"
+  assert_equals "$(pins "$suffix")" "$(grep -E '^[0-9a-f]{64}  ' "$CALLS")" "$arch: each archive is checked against its pin"
+  assert_equals "3" "$(grep -cE "^curl .*https://github.com/.*($archive)" "$CALLS")" "$arch: and is the one for the machine"
+  assert_contains "install -m 0755 starship zoxide mise/bin/mise /usr/local/bin/" "$(cat "$CALLS")" "$arch: and all three are installed"
+done
 
-# Test: uses --no-tty for non-interactive
-test_start "devcontainer_full_no_tty"
-if grep -q -- '--no-tty' "$FULL_FILE" 2>/dev/null; then
-  ((TESTS_PASSED++)) || true
-  printf '%b\n' "  ${GREEN}✓${NC} $CURRENT_TEST: uses --no-tty for non-interactive mode"
-else
-  ((TESTS_FAILED++)) || true
-  printf '%b\n' "  ${RED}✗${NC} $CURRENT_TEST: should use --no-tty"
-fi
+test_start "devcontainer_image_installs_chezmoi_verified"
+: >"$CALLS"
+PATH="$IMAGE" /bin/sh -c "$(docker_step 'install-chezmoi-verified.sh "')" >"$WORK/out" 2>&1
+assert_equals "0" "$?" "the step runs: $(cat "$WORK/out")"
+assert_contains "bash /tmp/install-chezmoi-verified.sh $(config_query "$REPO_ROOT/.github/workflows/perf-baseline.yml" 'd["env"]["CHEZMOI_VERSION"]') /usr/local/bin" \
+  "$(cat "$CALLS")" "with the version CI uses, through the script that checks its hash"
 
-# Test: sets server profile
-test_start "devcontainer_full_server_profile"
-if grep -q 'server' "$FULL_FILE" 2>/dev/null; then
-  ((TESTS_PASSED++)) || true
-  printf '%b\n' "  ${GREEN}✓${NC} $CURRENT_TEST: configures server profile"
-else
-  ((TESTS_FAILED++)) || true
-  printf '%b\n' "  ${RED}✗${NC} $CURRENT_TEST: should configure server profile"
-fi
-
-# Test: detects mise
-test_start "devcontainer_full_mise_detection"
-if grep -q 'mise' "$FULL_FILE" 2>/dev/null; then
-  ((TESTS_PASSED++)) || true
-  printf '%b\n' "  ${GREEN}✓${NC} $CURRENT_TEST: detects and uses mise"
-else
-  ((TESTS_FAILED++)) || true
-  printf '%b\n' "  ${RED}✗${NC} $CURRENT_TEST: should detect mise"
-fi
-
-# Test: no hardcoded user paths
-test_start "devcontainer_full_no_hardcoded_paths"
-if grep -qE '"/home/[a-z]+|/Users/[a-z]+' "$FULL_FILE" 2>/dev/null; then
-  ((TESTS_FAILED++)) || true
-  printf '%b\n' "  ${RED}✗${NC} $CURRENT_TEST: has hardcoded user paths"
-else
-  ((TESTS_PASSED++)) || true
-  printf '%b\n' "  ${GREEN}✓${NC} $CURRENT_TEST: no hardcoded user paths"
-fi
-
-# Test: install-lite.sh still exists (backward compat)
-test_start "devcontainer_lite_still_exists"
-assert_file_exists "$LITE_FILE" "install-lite.sh should still exist"
-
-# Test: devcontainer.json exists
-test_start "devcontainer_json_exists"
-assert_file_exists "$DC_FILE" "devcontainer.json should exist"
-
-# Test: devcontainer.json is valid JSON
-test_start "devcontainer_json_valid"
-if command -v jq &>/dev/null; then
-  if jq . "$DC_FILE" >/dev/null 2>&1; then
-    ((TESTS_PASSED++)) || true
-    printf '%b\n' "  ${GREEN}✓${NC} $CURRENT_TEST: devcontainer.json is valid JSON"
-  else
-    ((TESTS_FAILED++)) || true
-    printf '%b\n' "  ${RED}✗${NC} $CURRENT_TEST: devcontainer.json has JSON errors"
-  fi
-else
-  ((TESTS_PASSED++)) || true
-  printf '%b\n' "  ${GREEN}✓${NC} $CURRENT_TEST: jq not available, skipped"
-fi
-
-# Test: Dockerfile exists
-test_start "devcontainer_dockerfile_exists"
-assert_file_exists "$DF_FILE" "Dockerfile should exist"
-
-# Test: Dockerfile installs chezmoi
-test_start "devcontainer_dockerfile_chezmoi"
-if grep -q 'chezmoi' "$DF_FILE" 2>/dev/null; then
-  ((TESTS_PASSED++)) || true
-  printf '%b\n' "  ${GREEN}✓${NC} $CURRENT_TEST: Dockerfile installs chezmoi"
-else
-  ((TESTS_FAILED++)) || true
-  printf '%b\n' "  ${RED}✗${NC} $CURRENT_TEST: Dockerfile should install chezmoi"
-fi
-
-# Test: Dockerfile installs mise
-test_start "devcontainer_dockerfile_mise"
-if grep -q 'mise' "$DF_FILE" 2>/dev/null; then
-  ((TESTS_PASSED++)) || true
-  printf '%b\n' "  ${GREEN}✓${NC} $CURRENT_TEST: Dockerfile installs mise"
-else
-  ((TESTS_FAILED++)) || true
-  printf '%b\n' "  ${RED}✗${NC} $CURRENT_TEST: Dockerfile should install mise"
-fi
-
-# Test: shellcheck compliance
-test_start "devcontainer_full_shellcheck"
-if command -v shellcheck &>/dev/null; then
-  errors=$(shellcheck -S error -e SC1091 "$FULL_FILE" 2>&1 | wc -l)
-  if [[ "$errors" -eq 0 ]]; then
-    ((TESTS_PASSED++)) || true
-    printf '%b\n' "  ${GREEN}✓${NC} $CURRENT_TEST: passes shellcheck"
-  else
-    ((TESTS_FAILED++)) || true
-    printf '%b\n' "  ${RED}✗${NC} $CURRENT_TEST: has shellcheck errors"
-  fi
-else
-  ((TESTS_PASSED++)) || true
-  printf '%b\n' "  ${GREEN}✓${NC} $CURRENT_TEST: shellcheck not available, skipped"
-fi
-
-echo ""
-echo "DevContainer install-full tests completed."
-echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"
+print_summary

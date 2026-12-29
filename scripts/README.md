@@ -32,7 +32,6 @@ few specialised subtrees.
 | `scripts/qa/` | Quality-assurance helpers (PowerShell contract tests, version-consistency checks, scorecard snapshot, etc). | `reliability-gate.yml` (its `powershell-contract` job among others), `doc-drift.yml`, `dot-cli-bench.yml`, `npm-publish.yml` |
 | `scripts/ci/` | Compat shims for pinned reusable workflows; the canonical scripts are in `tools/ci/`. | Old workflow pins |
 | `scripts/nvim/` | `headless-upgrade.lua`: Lazy sync that waits for plugin, parser and tool work. | `dot system update` |
-| `scripts/demo/` | Demonstration helpers (recordings, screenshots). | Manual |
 | `scripts/version-sync.sh` | Propagates canonical `defaults/.chezmoidata.toml` version metadata to generated surfaces. | Release flow |
 | `scripts/release-preflight` | Rejects version drift, reused immutable tags, and installer checksum drift before release. | Release flow / CI |
 | `scripts/verify-release-versions` | Asserts every human-visible version surface matches `defaults/.chezmoidata.toml`. | Release flow / CI |
@@ -65,7 +64,7 @@ PowerShell module.
 | **`lib/dot/ui.sh`** | Single source of truth for CLI output (ui_ok/warn/err/info, ui_header, ui_table_*, ui_spinner_*, ui_confirm, ...). |
 | **`lib/dot/platform.sh`** | OS / shell / WSL detection, path translation. |
 | **`lib/dot/log.sh`** | log.v1 logging to `$XDG_STATE_HOME/dot/<domain>/log.jsonl` (also on stdout when `DOTFILES_JSON_LOG=1`). |
-| **`lib/dot/bento.sh`** | The "bento box" intelligence surface that `dot top` runs. |
+| **`lib/dot/bento.sh`** | The card `dot top` prints: version, platform, shell, theme and agent mode. |
 
 See [`../lib/dot/README.md`](../lib/dot/README.md) for every file.
 

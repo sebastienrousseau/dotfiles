@@ -16,25 +16,36 @@ usage() {
 repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 dest="$1"
 dest_name="$(basename "$dest")"
-# Refuse anything that does not look like a staging/libexec directory:
-# this script rm -rf's its destination. Accepted basenames are the
+# safe_destination: refuse anything that does not look like a staging/libexec
+# directory: this script rm -rf's its destination. Accepted basenames are the
 # release layout (dot, dot-<version>), the bundle name, and the
 # `make install` libexec name (dotfiles, i.e. $(PREFIX)/lib/dotfiles).
-[[ "$dest" != / && "$dest" != . && -n "$dest" &&
-  ("$dest_name" == "dot" || "$dest_name" == dot-* || "$dest_name" == "bundle" || "$dest_name" == "dotfiles") ]] || {
+safe_destination() {
+  [[ "$dest" != / && "$dest" != . && -n "$dest" &&
+    ("$dest_name" == "dot" || "$dest_name" == dot-* || "$dest_name" == "bundle" || "$dest_name" == "dotfiles") ]]
+}
+safe_destination || {
   printf 'Refusing unsafe destination: %s\n' "$dest" >&2
   exit 2
 }
 
 rm -rf "$dest"
+mkdir -p "$dest"
+# Absolute: the generators below run from the repository, so a relative folder
+# given from anywhere else would receive no man pages.
+dest="$(cd "$dest" && pwd)"
 mkdir -p "$dest"/{bin,lib,share/man/man1,share/zsh/site-functions,share/bash-completion/completions,share/fish/vendor_completions.d}
 
-cp "$repo_root/bin/dot" "$dest/bin/"
-for file in "$repo_root"/bin/dot-*; do
-  [[ -f "$file" ]] && cp "$file" "$dest/bin/"
-done
-cp "$repo_root/bin/dot.ps1" "$dest/bin/"
-cp "$repo_root/tools/release/Makefile.dist" "$dest/Makefile"
+# stage_commands SRC DEST: the entry points and the archive's Makefile.
+stage_commands() {
+  local file
+  cp "$1/bin/dot" "$1/bin/dot.ps1" "$2/bin/"
+  for file in "$1"/bin/dot-*; do
+    [[ ! -f "$file" ]] || cp "$file" "$2/bin/"
+  done
+  cp "$1/tools/release/Makefile.dist" "$2/Makefile"
+}
+stage_commands "$repo_root" "$dest"
 
 # stage_tree SRC DEST: the licences and readme, the libraries, scripts,
 # bundled plugins (P2.1), security data, docs, the startup bench dot doctor
@@ -78,14 +89,19 @@ stage_completions "$repo_root" "$dest/share"
 
 chmod 0755 "$dest/bin/dot" "$dest"/bin/dot-* "$dest/scripts/uninstall.sh"
 
-# A staged archive must be operational without a source checkout.
-DOTFILES_NONINTERACTIVE=1 NO_COLOR=1 "$dest/bin/dot" version >/dev/null
-DOTFILES_NONINTERACTIVE=1 NO_COLOR=1 "$dest/bin/dot" help >/dev/null
-# One spelling per domain (ADR-020), so a retired name cannot fail the stage.
-for command in apply doctor "doctor status" "doctor perf show" "tool list" theme fleet "cli list" "agent context" tool; do
-  # shellcheck disable=SC2086 # a spelling is words
-  DOTFILES_NONINTERACTIVE=1 NO_COLOR=1 "$dest/bin/dot" $command --help >/dev/null
-done
+# stage_help_smoke DEST: a staged archive must be operational without a source
+# checkout. One spelling per domain (ADR-020), so a retired name cannot fail
+# the stage.
+stage_help_smoke() {
+  local command
+  DOTFILES_NONINTERACTIVE=1 NO_COLOR=1 "$1/bin/dot" version >/dev/null
+  DOTFILES_NONINTERACTIVE=1 NO_COLOR=1 "$1/bin/dot" help >/dev/null
+  for command in apply doctor "doctor status" "doctor perf show" "tool list" theme fleet "cli list" "agent context" tool; do
+    # shellcheck disable=SC2086 # a spelling is words
+    DOTFILES_NONINTERACTIVE=1 NO_COLOR=1 "$1/bin/dot" $command --help >/dev/null
+  done
+}
+stage_help_smoke "$dest"
 # stage_entry_smoke DEST: --help never reaches a plugin's entry (P2.1), so
 # run one for real, in a throwaway HOME; a bundle without plugins/ fails.
 stage_entry_smoke() {

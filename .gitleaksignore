@@ -32,3 +32,6 @@ tests/regression/test_enforce_policies_fires.sh:private-key:138
 # client token ("gw-client-key") in a literal curl header; the test now
 # takes it from a variable. Scoped to that one historical line.
 76d13bbe767b437651208bb2d0b3d1430f49b90c:tests/unit/dot-cli/test_ai_gateway_auth.sh:curl-auth-header:77
+# test_gitleaks_config_detection.sh's first sample for our own rule: a made-up
+# value of 32 characters (real ones have hundreds). The sample is now split.
+dae8c2ee59c47bbcc5b2ad773f952474c2bc735f:tests/unit/security/test_gitleaks_config_detection.sh:aws-session-token:24

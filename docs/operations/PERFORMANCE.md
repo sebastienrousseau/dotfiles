@@ -110,7 +110,24 @@ runs weekly on Sunday at 03:00 UTC on `ubuntu-latest`. It:
    ([`tools/ci/perf-ab-shells.sh`](https://github.com/sebastienrousseau/dotfiles/blob/main/tools/ci/perf-ab-shells.sh)).
    It opens (or comments on) a tracking issue if a shell is over 10% and
    3 ms slower with separate 95% confidence intervals.
-4. Uploads the new measurement as the next week's restore source.
+4. Counts instructions and peak memory of `dot` in both trees
+   ([`tools/ci/perf-cost-ab.py`](https://github.com/sebastienrousseau/dotfiles/blob/main/tools/ci/perf-cost-ab.py)),
+   which do not depend on the runner's load, and fails over 5%.
+5. Uploads the new measurement as the next week's restore source.
+
+A pull request runs the same comparison for zsh, bash, fish and PowerShell
+against `main`, and fails when a shell is over 15% and 10 ms slower with
+separate intervals.
+
+Its `targets` job runs on Linux and macOS with starship, mise, direnv, zoxide,
+fzf and atuin installed, and fails above the targets in
+[`PERFORMANCE_BUDGETS.md`](PERFORMANCE_BUDGETS.md). Each figure is the median of
+30 runs with its 95% interval; the last twelve weekly runs of each system are in
+the job summary.
+
+zsh-bench's command lag is Enter on an empty line, pressed again and again.
+There the background prompt keeps an answer that is already on its way, so the
+figure leaves out two process starts that follow a real command, about 2 ms.
 
 To compare with another commit, for example to bisect a regression:
 `gh workflow run perf-baseline.yml --ref <branch> -f base=<full sha>`.

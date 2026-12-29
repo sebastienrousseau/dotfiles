@@ -45,7 +45,7 @@ tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 
 # Fixture 1: bash file WITHOUT preamble — must be REJECTED.
-cat > "$tmp/missing_bash.sh" <<'EOF'
+cat >"$tmp/missing_bash.sh" <<'EOF'
 #!/usr/bin/env bash
 echo "no preamble"
 EOF
@@ -59,7 +59,7 @@ else
 fi
 
 # Fixture 2: bash file WITH preamble — must be ACCEPTED.
-cat > "$tmp/ok_bash.sh" <<'EOF'
+cat >"$tmp/ok_bash.sh" <<'EOF'
 #!/usr/bin/env bash
 set -euo pipefail
 echo "all good"
@@ -74,7 +74,7 @@ else
 fi
 
 # Fixture 3: sh file WITH `set -eu` — must be ACCEPTED.
-cat > "$tmp/ok_sh.sh" <<'EOF'
+cat >"$tmp/ok_sh.sh" <<'EOF'
 #!/bin/sh
 set -eu
 echo "posix-safe"
@@ -90,7 +90,7 @@ fi
 
 # Fixture 4: bash file with `Sourced by` header — must be ACCEPTED
 # regardless of preamble.
-cat > "$tmp/sourced_lib.sh" <<'EOF'
+cat >"$tmp/sourced_lib.sh" <<'EOF'
 #!/usr/bin/env bash
 # Sourced by parent.sh; inherits set -euo pipefail.
 echo "fragment"
@@ -104,7 +104,7 @@ else
 fi
 
 # Fixture 5: `preamble:skip` marker — must be ACCEPTED.
-cat > "$tmp/skip_marker.sh" <<'EOF'
+cat >"$tmp/skip_marker.sh" <<'EOF'
 #!/usr/bin/env bash
 # preamble:skip — opt-out for completion / init fragments.
 echo "intentionally lenient"
@@ -116,6 +116,25 @@ if "$CHECKER" "$tmp/skip_marker.sh" >/dev/null 2>&1; then
 else
   assert_exit_code 0 "false  # checker rejected a file with preamble:skip marker"
 fi
+
+# Paths are relative to the repository, as pre-commit passes them.
+mkdir -p "$tmp/tests" "$tmp/defaults/.chezmoitemplates/aliases" "$tmp/scripts"
+for f in tests/case.sh defaults/.chezmoitemplates/aliases/git.sh scripts/tool.sh; do
+  cp "$tmp/missing_bash.sh" "$tmp/$f"
+done
+printf '#!/usr/bin/env python3\nprint()\n' >"$tmp/scripts/tool.py"
+
+test_start "exempt_paths_and_other_languages_pass"
+rc=0
+out="$(cd "$tmp" && bash "$CHECKER" tests/case.sh defaults/.chezmoitemplates/aliases/git.sh scripts/tool.py scripts/gone.sh 2>&1)" || rc=$?
+assert_equals "0|" "$rc|$out" "tests, alias fragments, Python and deleted files need no preamble"
+
+test_start "a_script_elsewhere_is_named"
+rc=0
+out="$(cd "$tmp" && bash "$CHECKER" tests/case.sh scripts/tool.sh 2>&1)" || rc=$?
+assert_equals "1" "$rc" "the same file under scripts/ fails"
+assert_contains "MISSING preamble: scripts/tool.sh" "$out" "and is named"
+assert_not_contains "tests/case.sh" "$out" "the exempt one is not"
 
 # -----------------------------------------------------------------------------
 # Repo-level: full-tree scan must pass.

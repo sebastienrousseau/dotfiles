@@ -138,6 +138,27 @@ env -i HOME="$WORK/h5" PATH="$STUBS:/usr/bin:/bin" DOTFILES_SOURCE_DIR="$REPO_RO
   bash "$FONTS_SCRIPT" >"$WORK/out5.txt" 2>&1 </dev/null
 assert_contains "Processing JetBrainsMono" "$(cat "$WORK/out5.txt")" "without DOTFILES_SILENT each font is reported"
 
+# The libraries come from DOTFILES_SOURCE_DIR, else the script's own
+# checkout, else the folder chezmoi names.
+# fonts_from <home> <script> <chezmoi-source>: prints the exit status.
+fonts_from() {
+  local rc=0
+  mkdir -p "$1"
+  printf '#!/bin/sh\necho "%s"\n' "$3" >"$STUBS/chezmoi"
+  chmod +x "${STUBS:?}/chezmoi"
+  env -i HOME="$1" PATH="$STUBS:/usr/bin:/bin" DOTFILES_SILENT=1 \
+    bash "$2" >"$WORK/out.txt" 2>&1 </dev/null || rc=$?
+  printf '%s' "$rc"
+}
+mkdir -p "$WORK/copy/a/b"
+cp "$FONTS_SCRIPT" "$WORK/copy/a/b/fonts.sh"
+test_start "fonts_library_lookup"
+assert_equals 0 "$(fonts_from "$WORK/h6" "$FONTS_SCRIPT" /nonexistent)" "found beside the script"
+assert_equals 0 "$(fonts_from "$WORK/h7" "$WORK/copy/a/b/fonts.sh" "$REPO_ROOT/defaults")" "found through chezmoi"
+assert_equals 1 "$(fonts_from "$WORK/h8" "$WORK/copy/a/b/fonts.sh" /nonexistent)" "refused without them"
+assert_contains "refusing unverified font installation" "$(cat "$WORK/out.txt")" "and the reason is given"
+rm -f "$STUBS/chezmoi"
+
 release symlink
 test_start "fonts_symlink_entry_refused"
 rc="$(run_fonts "$WORK/h2")"

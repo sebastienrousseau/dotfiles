@@ -11,7 +11,15 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck source=../../../lib/dot/sdk.sh
 source "${DOT_SDK:-$SCRIPT_DIR/../../../lib/dot}/sdk.sh"
 
+# _need_chezmoi: exit 127 with what to do when chezmoi is missing.
+_need_chezmoi() {
+  command -v chezmoi >/dev/null 2>&1 && return 0
+  ui_err "chezmoi" "not installed; dot doctor fix installs it" >&2
+  exit 127
+}
+
 cmd_apply() {
+  _need_chezmoi
   local src_dir
   src_dir="$(resolve_source_dir)"
   if [ -n "$src_dir" ] && [ -f "$src_dir/scripts/ops/chezmoi-apply.sh" ]; then
@@ -42,6 +50,8 @@ cmd_sync() {
 }
 
 cmd_update() {
+  dot_check_options "dot config update" "--async --dry-run -n" "$@"
+  _need_chezmoi
   local src_dir
   src_dir="$(resolve_source_dir)"
   if [ -n "$src_dir" ] && [ -f "$src_dir/scripts/ops/chezmoi-update.sh" ]; then
@@ -52,6 +62,7 @@ cmd_update() {
 }
 
 cmd_add() {
+  _need_chezmoi
   if [ -z "${1:-}" ]; then
     dot_usage_error "missing file: add one to the chezmoi source directory" "dot config add <file>"
   fi
@@ -59,6 +70,7 @@ cmd_add() {
 }
 
 cmd_diff() {
+  _need_chezmoi
   local src_dir
   src_dir="$(resolve_source_dir)"
   if [ -n "$src_dir" ] && [ -f "$src_dir/scripts/ops/chezmoi-diff.sh" ]; then
@@ -68,6 +80,7 @@ cmd_diff() {
 }
 
 cmd_status() {
+  _need_chezmoi
   local out rc=0
   # Capture chezmoi's stderr too so an actual tool failure surfaces
   # to the user instead of being indistinguishable from a clean tree.
@@ -120,6 +133,7 @@ cmd_commit() {
 }
 
 cmd_uninstall() {
+  dot_check_options "dot config uninstall" "--force" "$@"
   run_script "scripts/uninstall.sh" "Uninstall script" "$@"
 }
 

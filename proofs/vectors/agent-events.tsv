@@ -1,0 +1,76 @@
+UserPromptSubmit:	running
+BeforeAgent:	running
+PreToolUse:	running
+PostToolUse:	running
+Notification:idle_prompt	idle
+Notification:permission_prompt	blocked
+Notification:	blocked
+PermissionRequest:	blocked
+Elicitation:	blocked
+Stop:	idle
+AfterAgent:	idle
+SessionStart:	idle
+agent-turn-complete:	idle
+StopFailure:	error
+SessionEnd:	gone
+PreCompact:	-
+SubagentStop:	-
+stop:	-
+:	-
+Stop: UserPromptSubmit:	running
+Stop: BeforeAgent:	running
+Stop: PreToolUse:	running
+Stop: PostToolUse:	running
+Stop: Notification:idle_prompt	idle
+Stop: Notification:permission_prompt	blocked
+Stop: Notification:	blocked
+Stop: PermissionRequest:	blocked
+Stop: Elicitation:	blocked
+Stop: Stop:	idle
+Stop: AfterAgent:	idle
+Stop: SessionStart:	idle
+Stop: agent-turn-complete:	idle
+Stop: StopFailure:	error
+Stop: SessionEnd:	gone
+Stop: PreCompact:	idle
+Stop: SubagentStop:	idle
+Stop: stop:	idle
+Stop: :	idle
+PreToolUse: UserPromptSubmit:	running
+PreToolUse: BeforeAgent:	running
+PreToolUse: PreToolUse:	running
+PreToolUse: PostToolUse:	running
+PreToolUse: Notification:idle_prompt	idle
+PreToolUse: Notification:permission_prompt	blocked
+PreToolUse: Notification:	blocked
+PreToolUse: PermissionRequest:	blocked
+PreToolUse: Elicitation:	blocked
+PreToolUse: Stop:	idle
+PreToolUse: AfterAgent:	idle
+PreToolUse: SessionStart:	idle
+PreToolUse: agent-turn-complete:	idle
+PreToolUse: StopFailure:	error
+PreToolUse: SessionEnd:	gone
+PreToolUse: PreCompact:	running
+PreToolUse: SubagentStop:	running
+PreToolUse: stop:	running
+PreToolUse: :	running
+PreCompact: UserPromptSubmit:	running
+PreCompact: BeforeAgent:	running
+PreCompact: PreToolUse:	running
+PreCompact: PostToolUse:	running
+PreCompact: Notification:idle_prompt	idle
+PreCompact: Notification:permission_prompt	blocked
+PreCompact: Notification:	blocked
+PreCompact: PermissionRequest:	blocked
+PreCompact: Elicitation:	blocked
+PreCompact: Stop:	idle
+PreCompact: AfterAgent:	idle
+PreCompact: SessionStart:	idle
+PreCompact: agent-turn-complete:	idle
+PreCompact: StopFailure:	error
+PreCompact: SessionEnd:	gone
+PreCompact: PreCompact:	-
+PreCompact: SubagentStop:	-
+PreCompact: stop:	-
+PreCompact: :	-

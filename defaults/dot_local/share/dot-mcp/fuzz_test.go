@@ -27,23 +27,18 @@ func FuzzReadFrames(f *testing.F) {
 	f.Add("{\"jsonrpc\":\"2.0\"}\r\n{}\n")
 	f.Add(strings.Repeat("a", 70000) + "\n")
 	f.Fuzz(func(t *testing.T, input string) {
-		fr := newFrameReader(strings.NewReader(input))
-		for i := 0; i < 4096; i++ {
-			frame, err := fr.next()
-			if err != nil {
-				if !errors.Is(err, io.EOF) && !errors.Is(err, errFrameTooLarge) {
-					t.Fatalf("unexpected reader error: %v", err)
-				}
-				return
-			}
-			if len(frame) == 0 {
-				t.Fatal("reader returned an empty frame")
-			}
-			if strings.ContainsAny(string(frame), "\n") {
-				t.Fatalf("frame contains a newline: %q", frame)
+		frames, err := readFrames(newFrameReader(strings.NewReader(input)), 4096)
+		if err == nil {
+			t.Fatal("reader did not terminate")
+		}
+		if !errors.Is(err, io.EOF) && !errors.Is(err, errFrameTooLarge) {
+			t.Fatalf("unexpected reader error: %v", err)
+		}
+		for _, frame := range frames {
+			if frame == "" || strings.Contains(frame, "\n") {
+				t.Fatalf("frame is empty or contains a newline: %q", frame)
 			}
 		}
-		t.Fatal("reader did not terminate")
 	})
 }
 
@@ -106,31 +101,41 @@ func FuzzValidateArgs(f *testing.F) {
 				}
 				continue
 			}
-			for k, v := range out {
-				prop, ok := schema.Properties[k]
-				if !ok {
-					t.Fatalf("%s: accepted undeclared argument %q", name, k)
-				}
-				s, isString := v.(string)
-				if !isString {
-					continue
-				}
-				if prop.re != nil && !prop.re.MatchString(s) {
-					t.Fatalf("%s: accepted %q for %q, which violates %s", name, s, k, prop.Pattern)
-				}
-				if len(prop.Enum) > 0 && !containsString(prop.Enum, s) {
-					t.Fatalf("%s: accepted %q for %q, which is outside the enum", name, s, k)
-				}
-			}
-			// Whatever survived validation must produce an argument vector,
-			// and no element of it may be an option the tool did not intend.
-			for _, arg := range toolByName(name).argv(out) {
-				if strings.HasPrefix(arg, "-") && !containsString([]string{"--json", "--strict"}, arg) {
-					t.Fatalf("%s: argv contains an unexpected option %q", name, arg)
-				}
-			}
+			assertWithinSchema(t, name, schema, out)
+			assertOnlyKnownOptions(t, name, toolByName(name).argv(out))
 		}
 	})
+}
+
+// assertWithinSchema fails if validation let through a key the schema does
+// not declare, or a string outside its enum or pattern.
+func assertWithinSchema(t *testing.T, tool string, schema inputSchema, args map[string]any) {
+	t.Helper()
+	for k, v := range args {
+		prop, ok := schema.Properties[k]
+		if !ok {
+			t.Fatalf("%s: accepted undeclared argument %q", tool, k)
+		}
+		s, isString := v.(string)
+		if isString && prop.re != nil && !prop.re.MatchString(s) {
+			t.Fatalf("%s: accepted %q for %q, which violates %s", tool, s, k, prop.Pattern)
+		}
+		if isString && len(prop.Enum) > 0 && !containsString(prop.Enum, s) {
+			t.Fatalf("%s: accepted %q for %q, which is outside the enum", tool, s, k)
+		}
+	}
+}
+
+// assertOnlyKnownOptions: whatever survived validation must produce an
+// argument vector, and no element of it may be an option the tool did not
+// intend.
+func assertOnlyKnownOptions(t *testing.T, tool string, argv []string) {
+	t.Helper()
+	for _, arg := range argv {
+		if strings.HasPrefix(arg, "-") && !containsString([]string{"--json", "--strict"}, arg) {
+			t.Fatalf("%s: argv contains an unexpected option %q", tool, arg)
+		}
+	}
 }
 
 // toolByName looks a tool up in a fresh registry.

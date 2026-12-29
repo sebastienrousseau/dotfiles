@@ -23,7 +23,7 @@ ALIAS_DIR="$REPO_ROOT/defaults/.chezmoitemplates/aliases"
 
 # The eager set, as specified by the Wave 1 split.
 CORE_CATEGORIES=(archives cd clear configuration default diagnostics disk-usage
-  editor git interactive installer mkdir modern ps rsync sudo system compliance)
+  editor git interactive installer mkdir modern rsync sudo system compliance)
 
 echo "Testing Wave 1: Eager/Lazy alias split..."
 
@@ -129,7 +129,7 @@ is_core() {
 }
 
 test_start "core_categories_count"
-assert_equals "18" "${#CORE_CATEGORIES[@]}" "the eager split covers 18 core categories"
+assert_equals "17" "${#CORE_CATEGORIES[@]}" "the eager split covers 17 core categories"
 
 test_start "every_core_category_exists"
 missing=""

@@ -22,6 +22,12 @@
 #   benches/zsh-bench.sh run [--iters N]         # measure $HOME's zsh, JSON to stdout
 #   benches/zsh-bench.sh summarize               # zsh-bench --raw output on stdin -> JSON
 #   benches/zsh-bench.sh compare CURRENT BASELINE
+#   benches/zsh-bench.sh limit CURRENT           # fail above the absolute targets
+#
+# limit holds the medians to the targets of docs/operations/PERFORMANCE_BUDGETS.md:
+# ZSH_BENCH_MAX_PROMPT_MS (50) to the first prompt, ZSH_BENCH_MAX_COMMAND_MS (10)
+# for each command. A target is the reference machine's: it is multiplied by the
+# runner factor that run records (PERFORMANCE_BUDGETS.md).
 #
 # compare exits 1 when a gated metric's median exceeds the baseline by more
 # than ZSH_BENCH_REGRESSION_PCT percent (default 25) AND by more than
@@ -85,13 +91,18 @@ cmd_fetch() {
 }
 
 # summarize: read `zsh-bench --raw` output (`name=( v1 v2 ... )` lines) and
-# print {"iters": N, "<metric>": <median>, ...} for REPORTED_METRICS.
+# print {"iters": N, "<metric>": <median>, "<metric>_ci95": [low, high], ...}
+# for REPORTED_METRICS. The interval is the binomial one for a median: the
+# values at ranks n/2 -/+ 0.98 * sqrt(n).
 cmd_summarize() {
   awk -v metrics="$REPORTED_METRICS" '
-    function median(s,   n, a, i, j, t) {
+    function report(name, s,   n, a, i, j, t, mid, low, high) {
       n = split(s, a, " ")
       for (i = 2; i <= n; i++) { t = a[i]; for (j = i - 1; j >= 1 && a[j] + 0 > t + 0; j--) a[j + 1] = a[j]; a[j + 1] = t }
-      return (n % 2) ? a[(n + 1) / 2] + 0 : (a[n / 2] + a[n / 2 + 1]) / 2
+      mid = (n % 2) ? a[(n + 1) / 2] + 0 : (a[n / 2] + a[n / 2 + 1]) / 2
+      low = int(n / 2 - 0.98 * sqrt(n)); if (low < 1) low = 1
+      high = n + 1 - low
+      printf ", \"%s\": %.3f, \"%s_ci95\": [%.3f, %.3f]", name, mid, name, a[low], a[high]
     }
     {
       line = $0
@@ -106,7 +117,7 @@ cmd_summarize() {
     END {
       m = split(metrics, want, " ")
       printf "{\"iters\": %d", count[want[1]] + 0
-      for (k = 1; k <= m; k++) if (want[k] in values) printf ", \"%s\": %.3f", want[k], median(values[want[k]])
+      for (k = 1; k <= m; k++) if (want[k] in values) report(want[k], values[want[k]])
       print "}"
     }'
 }
@@ -173,6 +184,11 @@ _probe_pty() {
 }
 
 # run [--iters N]: measure the current $HOME's interactive zsh.
+# How many times slower than the reference machine a process starts here.
+_runner_factor() {
+  python3 "$(dirname "${BASH_SOURCE[0]}")/../tools/ci/perf-ab.py" runner
+}
+
 cmd_run() {
   local iters=16 dir zsh_bin
   if [[ "${1:-}" == "--iters" ]]; then
@@ -183,8 +199,12 @@ cmd_run() {
   dir="$(cmd_fetch)"
   RAW_OUT="$(mktemp)"
   trap 'rm -f "$RAW_OUT"' EXIT
+  local before after
+  before="$(_runner_factor)"
   _bench "$zsh_bin" "$dir" "$iters" "$RAW_OUT"
-  cmd_summarize <"$RAW_OUT"
+  after="$(_runner_factor)"
+  cmd_summarize <"$RAW_OUT" |
+    sed "s/}\$/, \"runner\": $(awk -v a="$before" -v b="$after" 'BEGIN { printf "%.2f", (a + b) / 2 }')}/"
 }
 
 # compare CURRENT BASELINE: gate the medians. A metric absent from the
@@ -215,6 +235,26 @@ sys.exit(1 if failed else 0)
 PY
 }
 
+# limit CURRENT: hold the medians to the absolute targets.
+cmd_limit() {
+  [[ -r "${1:-}" ]] || die "limit needs a readable JSON file" 2
+  python3 - "$1" "first_prompt_lag_ms=${ZSH_BENCH_MAX_PROMPT_MS:-50}" \
+    "command_lag_ms=${ZSH_BENCH_MAX_COMMAND_MS:-10}" <<'PY'
+import json, sys
+
+cur = json.load(open(sys.argv[1]))
+factor = max(1.0, float(cur.get("runner", 1)))
+failed = factor > 4
+if failed:
+    print(f"FAIL this machine is {factor:g}x slower than the reference, too slow to judge")
+for name, target in (arg.split("=") for arg in sys.argv[2:]):
+    got, limit = float(cur.get(name, "inf")), float(target) * factor
+    failed |= got > limit
+    print(f"{'ok' if got <= limit else 'FAIL'} {name}: {got:.1f} ms (target {target} ms, here {limit:.0f} at {factor:g}x)")
+sys.exit(1 if failed else 0)
+PY
+}
+
 main() {
   local sub="${1:-}"
   shift || true
@@ -223,7 +263,8 @@ main() {
     run) cmd_run "$@" ;;
     summarize) cmd_summarize ;;
     compare) cmd_compare "$@" ;;
-    *) die "usage: $0 {fetch|run [--iters N]|summarize|compare CURRENT BASELINE}" 2 ;;
+    limit) cmd_limit "$@" ;;
+    *) die "usage: $0 {fetch|run [--iters N]|summarize|compare CURRENT BASELINE|limit CURRENT}" 2 ;;
   esac
 }
 

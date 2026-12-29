@@ -37,55 +37,51 @@ esac
 action=$1
 name=${2:-}
 
+require_name() {
+  [ -z "$name" ] || return 0
+  echo "Usage: bm $action <name>"
+  exit 1
+}
+
+# bm_save <what happened>: point the name at this directory. One entry per
+# name: re-adding repoints it instead of shadowing it.
+bm_save() {
+  _bm_drop "$name"
+  echo "$name $(pwd)" >>"$BOOKMARKS_FILE"
+  echo "Bookmark '$name' $1 $(pwd)"
+}
+
+bm_goto() {
+  target=$(_bm_lookup "$name")
+  if [ -z "$target" ] || [ ! -d "$target" ]; then
+    echo "Bookmark '$name' not found or invalid directory" >&2
+    exit 1
+  fi
+  # We output the target path, the shell alias/function must handle the cd
+  echo "$target"
+}
+
+bm_list() {
+  if [ -t 1 ] && command -v gum >/dev/null 2>&1; then
+    cat "$BOOKMARKS_FILE" | gum table --columns Name,Path
+  else
+    cat "$BOOKMARKS_FILE"
+  fi
+}
+
 case "$action" in
-  add)
-    if [ -z "$name" ]; then
-      echo "Usage: bm add <name>"
-      exit 1
-    fi
-    # One entry per name: re-adding repoints it instead of shadowing it.
-    _bm_drop "$name"
-    echo "$name $(pwd)" >>"$BOOKMARKS_FILE"
-    echo "Bookmark '$name' added for $(pwd)"
-    ;;
-  goto)
-    if [ -z "$name" ]; then
-      echo "Usage: bm goto <name>"
-      exit 1
-    fi
-    target=$(_bm_lookup "$name")
-    if [ -n "$target" ] && [ -d "$target" ]; then
-      # We output the target path, the shell alias/function must handle the cd
-      echo "$target"
-    else
-      echo "Bookmark '$name' not found or invalid directory" >&2
-      exit 1
-    fi
-    ;;
-  list)
-    if [ -t 1 ] && command -v gum >/dev/null 2>&1; then
-      cat "$BOOKMARKS_FILE" | gum table --columns Name,Path
-    else
-      cat "$BOOKMARKS_FILE"
-    fi
-    ;;
+  add | goto | remove | update) require_name ;;
+esac
+
+case "$action" in
+  add) bm_save "added for" ;;
+  goto) bm_goto ;;
+  list) bm_list ;;
   remove)
-    if [ -z "$name" ]; then
-      echo "Usage: bm remove <name>"
-      exit 1
-    fi
     _bm_drop "$name"
     echo "Bookmark '$name' removed"
     ;;
-  update)
-    if [ -z "$name" ]; then
-      echo "Usage: bm update <name>"
-      exit 1
-    fi
-    _bm_drop "$name"
-    echo "$name $(pwd)" >>"$BOOKMARKS_FILE"
-    echo "Bookmark '$name' updated to $(pwd)"
-    ;;
+  update) bm_save "updated to" ;;
   *)
     echo "Unknown action: $action"
     exit 1

@@ -8,6 +8,16 @@ set -euo pipefail
 log_info() { printf '\n[INFO] %s\n' "$*"; }
 log_error() { printf '\n[ERROR] %s\n' "$*" >&2; }
 
+# uv takes the newest Python it finds, and for months after a release most
+# packages have no ready-made wheel for it, so uv compiles them (or fails).
+export UV_PYTHON="${UV_PYTHON:-3.14}"
+
+# uv comes from mise when nothing else has put it on PATH: on a Mac this runs
+# beside `brew bundle`, which may not have reached its copy (run_onchange_05 has).
+if ! command -v uv >/dev/null 2>&1 && command -v mise >/dev/null 2>&1; then
+  bin="$(cd "$HOME" && mise which uv 2>/dev/null)" && PATH="$PATH:${bin%/*}"
+fi
+
 install_python_tool() {
   local tool="$1"
 
@@ -55,8 +65,10 @@ install_python_plugin() {
 
 log_info "Python tools: starting setup..."
 
+# ruff, poetry and aider are mise's: exact or gated versions in conf.d
+# (~/.config/mise/conf.d/00-dotfiles.toml), aider on the Python it supports.
+
 # Linting & formatting
-install_python_tool "ruff"
 install_python_tool "black"
 
 # Type checking
@@ -74,15 +86,18 @@ install_python_tool "pip-audit"
 # Development
 install_python_tool "debugpy"
 install_python_tool "ipython"
-install_python_tool "poetry"
 
-# Infrastructure
+# Infrastructure (features.infra_tools)
+{{- if .features.infra_tools }}
 install_python_tool "ansible-lint"
 install_python_tool "checkov"
 install_python_tool "molecule"
+{{- else }}
+log_info "ansible-lint, checkov and molecule: off; set features.infra_tools = true to install them"
+{{- end }}
 
-# AI coding assistants
-install_python_tool "aider-chat"
+# HTTP clients
+install_python_tool "httpie"
 install_python_tool "posting"
 
 {{- end -}}

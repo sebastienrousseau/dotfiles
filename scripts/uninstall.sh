@@ -111,6 +111,10 @@ log_info "Removing shell caches..."
 rm -rf "${XDG_CACHE_HOME:-$HOME/.cache}/dotfiles"
 rm -rf "${XDG_CACHE_HOME:-$HOME/.cache}/zsh"
 rm -rf "${XDG_CACHE_HOME:-$HOME/.cache}/bash"
+# zsh runs a compiled copy instead of the file beside it unless the file is
+# newer, so a ~/.zshrc restored with its old date would be ignored.
+config_home="${XDG_CONFIG_HOME:-$HOME/.config}"
+rm -f "$HOME/.zshrc.zwc" "$config_home/zsh/.zshrc.zwc" "$config_home"/zsh/rc.d/*.zwc "$config_home"/shell/*.zwc
 
 # 6. Remove state and logs
 log_info "Removing state and logs..."

@@ -14,6 +14,7 @@ set -uo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="${REPO_ROOT:-$(cd "$SCRIPT_DIR/../../.." && pwd)}"
 source "$SCRIPT_DIR/../../framework/assertions.sh"
+source "$SCRIPT_DIR/../../framework/config_query.sh"
 source "$SCRIPT_DIR/../../framework/coverage_helpers.sh"
 
 EMIT="$REPO_ROOT/plugins/tool/libexec/env-emit.sh"
@@ -83,6 +84,14 @@ emit --nope
 assert_equals 1 "$RC" "rc"
 err_has "unknown flag: --nope" "error"
 
+test_start "a_flag_without_its_value_is_rejected"
+for flag in --format --output -o; do
+  emit "$flag"
+  assert_equals 1 "$RC" "$flag: rc"
+  err_has "needs a value" "$flag: error"
+  assert_equals "" "$(cat "$OUTF")" "$flag: no manifest"
+done
+
 test_start "unsupported_format_is_rejected"
 emit --format yaml
 assert_equals 1 "$RC" "rc"
@@ -100,6 +109,10 @@ assert_equals "/home/u/.tool-versions" "$(jq -r '.tools[0].source' <"$OUTF")" "s
 assert_equals "orphan" "$(jq -r '.tools[1].source' <"$OUTF")" "sourceless tool is an orphan"
 assert_equals "false" "$(jq -r '.tools[1].active' <"$OUTF")" "active defaults to false"
 assert_true "[[ -n \$(jq -r .host.hostname <'$OUTF') ]]" "host recorded"
+
+test_start "the_manifest_names_the_release_that_wrote_it"
+assert_equals "$(config_query "$REPO_ROOT/defaults/.chezmoidata.toml" 'd["dotfiles_version"]')" \
+  "$(jq -r .emitter.version <"$OUTF")" "this checkout's"
 
 test_start "compact_output_is_one_line"
 emit --compact

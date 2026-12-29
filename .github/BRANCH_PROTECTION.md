@@ -35,6 +35,10 @@ as passed). It needs these `ci-enforced.yml` jobs:
 - `test-matrix`, `test-unit`, `test-mutation`
 - `lint-tests`, `lint-install-pins`, `lint-complexity`,
   `lint-complexity-go`, `toolchain-mise`
+- `coverage`, `core-contracts`, `perf-baseline`, `dot-cli-bench`: workflows
+  of the same names, called on every PR
+
+`tests/unit/ci/test_merge_gate.sh` fails when a job is missing from it.
 
 Other workflows (for example `compliance-guard.yml`,
 `security-enhanced.yml` and CodeQL) run on PRs and show their results,

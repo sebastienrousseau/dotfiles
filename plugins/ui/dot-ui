@@ -1,0 +1,103 @@
+#!/usr/bin/env bash
+# SPDX-License-Identifier: Apache-2.0 OR MIT
+# Copyright (c) 2015-2026 Sebastien Rousseau
+#
+# dot-ui: the entry of the ui plugin (ADR-020 N2). bin/dot runs it with the
+# words after `dot ui`: what dot draws its own screens with, for your
+# scripts. The drawing is lib/dot/ui.sh's: the dot-ui program, gum or fzf,
+# whichever is there, and plain text in a pipe.
+#
+#   dot ui [show]                                    what there is
+#   dot ui select [--header TEXT] [--prompt TEXT]    pick one of the lines on stdin
+#   dot ui run [--label TEXT] COMMAND [ARG...]       run it behind one line
+#   dot ui table                                     tab-separated lines on stdin
+
+set -euo pipefail
+
+_UI_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+# shellcheck source-path=SCRIPTDIR source=../../lib/dot/sdk.sh
+source "${DOT_SDK:-$_UI_DIR/../../lib/dot}/sdk.sh"
+
+# ui_cmd_show: the primitives, and which programs draw them here.
+ui_cmd_show() {
+  local name found=""
+  ui_header "For your scripts"
+  ui_info "select" "ls | dot ui select --header 'Which file?'"
+  ui_info "run" "dot ui run --label 'Building' make"
+  ui_info "table" "printf 'Name\\tSize\\nfile\\t12\\n' | dot ui table"
+  for name in dot-ui fzf gum; do
+    ! command -v "$name" >/dev/null 2>&1 || found+="${found:+, }$name"
+  done
+  ui_info "Drawn by" "${found:-plain text: there is no dot-ui, fzf or gum}"
+}
+
+# _ui_needs_input USAGE: a usage error when stdin is the keyboard.
+_ui_needs_input() {
+  [[ ! -t 0 ]] || dot_usage_error "it reads lines from another command" "$1"
+}
+
+# ui_cmd_select ARGS...: print the picked line; 1 when none was picked.
+ui_cmd_select() {
+  local pick usage="COMMAND | dot ui select [--header TEXT] [--prompt TEXT]"
+  _ui_needs_input "$usage"
+  pick="$(ui_pick "$@")"
+  [[ -n "$pick" ]] || return 1
+  printf '%s\n' "$pick"
+}
+
+# _ui_kept LOG COMMAND...: its output goes to LOG, and its status to LOG.rc
+# when it fails.
+_ui_kept() {
+  local rc=0
+  "${@:2}" >"$1" 2>&1 || rc=$?
+  ((rc == 0)) || printf '%s' "$rc" >"$1.rc"
+  return "$rc"
+}
+
+# ui_cmd_run [--label TEXT] COMMAND...
+ui_cmd_run() {
+  local label=""
+  case "${1:-}" in
+    --label) label="${2:-}" && shift "$(($# > 1 ? 2 : 1))" ;;
+    --label=*) label="${1#*=}" && shift ;;
+  esac
+  [[ "${1:-}" != -- ]] || shift
+  [[ $# -gt 0 ]] || dot_usage_error "no command to run" "dot ui run [--label TEXT] COMMAND [ARG...]"
+  _ui_run_quietly "${label:-$1}" "$@"
+}
+
+# _ui_run_quietly LABEL COMMAND...: its output is kept back, and shown when it
+# fails. The exit status is the command's.
+_ui_run_quietly() {
+  local label="$1" log rc=0
+  shift
+  log="$(umask 077 && mktemp "${TMPDIR:-/tmp}/dot-ui-run.XXXXXX")" || return 1
+  if ! ui_run_cmd "$label" 0 0 _ui_kept "$log" "$@"; then
+    rc="$(cat "$log.rc" 2>/dev/null || echo 1)"
+    cat "$log" >&2
+  fi
+  rm -f "$log" "$log.rc"
+  return "$rc"
+}
+
+# ui_cmd_table: the first line on stdin has the titles.
+ui_cmd_table() {
+  local line row=ui_table_begin
+  local -a cells=()
+  _ui_needs_input "COMMAND | dot ui table"
+  while IFS= read -r line || [[ -n "$line" ]]; do
+    # A tab is white space to read, which would join empty cells.
+    IFS=$'\x1f' read -r -a cells <<<"${line//$'\t'/$'\x1f'}"
+    "$row" ${cells[@]+"${cells[@]}"}
+    row=ui_table_add
+  done
+  [[ "$row" == ui_table_begin ]] || ui_table_end
+}
+
+case "${1:-show}" in
+  show) ui_cmd_show ;;
+  select) ui_cmd_select "${@:2}" ;;
+  run) ui_cmd_run "${@:2}" ;;
+  table) ui_cmd_table ;;
+  *) dot_unknown_command ui "ui $1" ;;
+esac

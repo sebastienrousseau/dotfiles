@@ -25,11 +25,6 @@ echo "Testing dot CLI entry point..."
 test_start "dot_cli_exists"
 assert_file_exists "$DOT_CLI" "executable_dot should exist"
 
-# Test: dot CLI has valid bash syntax
-test_start "dot_cli_syntax"
-bash -n "$DOT_CLI"
-assert_equals 0 $? "bin/dot should pass bash -n syntax check"
-
 # Test: dot --help shows onboarding overview
 test_start "dot_cli_help"
 output=$(bash "$DOT_CLI" help 2>&1) || true
@@ -92,6 +87,7 @@ while IFS= read -r line; do
   [[ "$line" =~ ^\ \ dot\ ([a-z][a-z\ -]*[a-z])\ \ + ]] && help_cmds+=("${BASH_REMATCH[1]}")
 done <<<"$help_output"
 missing_handlers=0
+ROUTES="$(<"$REPO_ROOT/lib/dot/data/routes.txt")"
 for cmd in "${help_cmds[@]}"; do
   legacy="$(awk -F'|' -v k="$cmd" '$1 == "cmd" && $2 == k { print $3; exit }' "$REPO_ROOT/lib/dot/data/commands.txt")"
   [[ -n "$legacy" ]] || continue
@@ -102,7 +98,7 @@ for cmd in "${help_cmds[@]}"; do
       echo "    WARNING: help lists '$cmd' but its entry $entry is missing"
       missing_handlers=$((missing_handlers + 1))
     fi
-  elif ! grep -q "^${legacy%% *}|" "$REPO_ROOT/lib/dot/data/routes.txt"; then
+  elif [[ $'\n'"$ROUTES" != *$'\n'"${legacy%% *}|"* ]]; then
     echo "    WARNING: help lists '$cmd' but its route '${legacy%% *}' has no handler"
     missing_handlers=$((missing_handlers + 1))
   fi
@@ -164,7 +160,7 @@ fi
 
 # Test: dot --version contains VERSION string from file
 test_start "dot_cli_version_value"
-EXPECTED_VERSION=$(sed -nE 's/^[[:space:]]*"version":[[:space:]]*"([^"]+)".*/\1/p' "$REPO_ROOT/package.json" | head -n 1)
+EXPECTED_VERSION=$(jq -r .version "$REPO_ROOT/package.json")
 output=$(bash "$DOT_CLI" --version 2>&1) || true
 if [[ "$output" == *"$EXPECTED_VERSION"* ]]; then
   ((TESTS_PASSED++)) || true
@@ -238,7 +234,11 @@ fi
 # Test: dot config add with no args shows usage
 test_start "dot_cli_add_no_args"
 set +e
-output=$(CHEZMOI_SOURCE_DIR="$REPO_ROOT" bash "$DOT_CLI" config add 2>&1)
+# chezmoi only has to be there: this is refused before it is asked anything.
+mkdir "$XDG_STATE_HOME/stubs"
+printf '#!/bin/sh\nexit 1\n' >"$XDG_STATE_HOME/stubs/chezmoi"
+chmod +x "$XDG_STATE_HOME/stubs/chezmoi"
+output=$(PATH="$XDG_STATE_HOME/stubs:$PATH" CHEZMOI_SOURCE_DIR="$REPO_ROOT" bash "$DOT_CLI" config add 2>&1)
 ec=$?
 set -e
 if [[ "$output" == *"usage: dot config add"* ]] && [[ $ec -eq 64 ]]; then

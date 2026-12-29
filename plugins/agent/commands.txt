@@ -11,13 +11,14 @@ obj|agent log|show|@agent|the agent log
 obj|agent checkpoint|list|@agent|saved checkpoints
 obj|agent policy|show||sandbox policy
 obj|agent budget|show||spend budgets
+obj|agent skill|list||skills shared by the agents
 obj|agent delegate|list|@agent|agents a profile may hand work to
 cmd|agent status|@agent status|read|Mode, policy and budgets
 cmd|agent check|@agent check|read|Check modes and policy
 cmd|agent run|@agent run|write|Run an agent task
-cmd|agent suspend||write|Pause running agents
-cmd|agent resume||write|Resume paused agents
-cmd|agent export||read|Export the AI bill of materials
+cmd|agent suspend|@agent suspend|write|Pause running agents and what they started
+cmd|agent resume|@agent resume|write|Resume the agents that suspend paused
+cmd|agent export|@agent export|read|The AI bill of materials, as CycloneDX JSON
 cmd|agent mode list|@agent mode list|read|Available modes
 cmd|agent mode show|@agent mode show|read|One mode in detail
 cmd|agent mode set|@agent mode set|write|Switch mode
@@ -26,14 +27,43 @@ cmd|agent card show|@agent card show|read|The agent card
 cmd|agent log show|@agent log show|read|The agent log
 cmd|agent checkpoint list|@agent checkpoint list|read|Saved checkpoints
 cmd|agent checkpoint save|@agent checkpoint save|write|Save a checkpoint
-cmd|agent policy show||read|The sandbox policy
-cmd|agent budget show||read|Budgets and spend
+cmd|agent policy show|@agent policy show|read|What the sandbox lets an agent do here
+cmd|agent budget show|@agent budget show|read|The AI policy's budgets and what is spent of them
+cmd|agent skill list|@agent skill list|read|Your skills, and which agents read each
+cmd|agent skill check|@agent skill check|read|Check each skill's form, and that its copies agree
+cmd|agent skill install|@agent skill install|write|Install one skill folder for every agent
 cmd|agent delegate list|@agent delegate list|read|Configured delegates
 cmd|agent delegate run|@agent delegate run|write|Run a command as a delegate
 cmd|agent context check|@agent context check|read|Check the rendered context files are current
 cmd|agent context apply|@agent context apply|write|Render the context file for every harness
 cmd|agent mode run|@agent mode run|write|Run a command under a mode
 cmd|agent card check|@agent card check|read|Check the card against the A2A spec
+flag|agent run|sandbox|||In the OS sandbox: writes only here, credentials hidden
+flag|agent run|no-sandbox|||Without the sandbox, when it is your default
+flag|agent run|no-network|||In the sandbox, with the network cut
+pass|agent run|words||
+flag|agent suspend|all|||Every agent of yours, not only those named by PID or name
+flag|agent suspend|dry-run|n||List the agents and pause none
+flag|agent resume|dry-run|n||List the agents and resume none
+flag|agent mode set|sandbox|||Run agents in the OS sandbox by default
+flag|agent mode set|no-sandbox|||Run agents without the sandbox by default
+flag|agent card show|json|j||Print the card as JSON
+pass|agent checkpoint save|words||
+flag|agent policy show|no-network|||With the network cut
+arg|agent policy show|claude codex copilot goose crush amp continue kimi perplexity agy ollama opencode aider autohand qwen||
+flag|agent budget show|json|||Print them as JSON (agent/budget.v1)
+flag|agent skill list|json|||Print them as JSON (agent/skills.v1)
+flag|agent skill check|json|||Print them as JSON (agent/skills.v1)
+flag|agent skill install|force|||Replace a different skill of that name
+flag|agent skill install|dry-run|n||Say what would be copied and copy nothing
+arg|agent skill install||files|
+pass|agent delegate run|words||
+flag|agent mode run|sandbox|||Run it inside the sandbox
+flag|agent mode run|no-sandbox|||Run it without the sandbox the mode asks for
+flag|agent mode run|no-network|||Give it no network (in the sandbox)
+pass|agent mode run|words||
+flag|agent card check|json|j||Print the result as JSON
+flag|agent card check|strict|s||Fail on a warning too
 alias|mode|removed|agent mode|0.2.538
 alias|agents|removed|agent context|0.2.538
 nolock|agent run||

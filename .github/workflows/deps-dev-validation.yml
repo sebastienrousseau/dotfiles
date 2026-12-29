@@ -1,15 +1,16 @@
 name: deps.dev Validation
 
-# Validates direct dependencies (npm / PyPI / GitHub Actions) against
-# the deps.dev Insights API. Catches advisories Grype misses (no CVE
-# yet) and unattested artifacts. Closes the CI half of #877.
+# Validates direct dependencies (npm / PyPI) against the deps.dev
+# Insights API. Catches advisories Grype misses (no CVE yet). GitHub
+# Actions are listed as not covered: deps.dev does not know them.
+# Closes the CI half of #877.
 #
 # Triggers:
 #   * PR (advisory)         — runs the scan, reports findings as
 #     SARIF annotations, but does NOT fail the build. Lets
 #     contributors iterate without the gate blocking unrelated work.
 #   * push to main (hard) — same scan, but hard-fails on any HIGH+
-#     advisory.
+#     advisory, and on a scan that could not finish (exit 2 or 3).
 #   * weekly cron           — re-scans even when deps haven't changed,
 #     so a newly-published advisory against a frozen dep still gets
 #     surfaced.
@@ -63,16 +64,19 @@ jobs:
           DEPS_DEV_SARIF_OUT: ${{ github.workspace }}/deps-dev.sarif
         run: |
           set -uo pipefail
-          if bash tools/ci/check-deps-dev.sh; then
-            echo "advisory_count=0" >> "$GITHUB_OUTPUT"
-          else
-            echo "advisory_count=1" >> "$GITHUB_OUTPUT"
-            if [[ "${{ github.event_name }}" == "pull_request" ]]; then
-              echo "::notice::deps.dev advisory present — advisory-only on PRs."
-              exit 0
-            fi
-            exit 1
+          rc=0
+          bash tools/ci/check-deps-dev.sh || rc=$?
+          case "$rc" in
+            0) result="clean" ;;
+            1) result="flagged advisories" ;;
+            *) result="could not finish" ;; # a tool is missing, or no answer
+          esac
+          echo "result=$result" >> "$GITHUB_OUTPUT"
+          if [[ "$rc" -ne 0 && "${{ github.event_name }}" == "pull_request" ]]; then
+            echo "::warning::deps.dev scan: $result — advisory-only on PRs."
+            exit 0
           fi
+          exit "$rc"
 
       - name: Upload SARIF to Code Scanning
         if: always() && hashFiles('deps-dev.sarif') != ''
@@ -85,16 +89,16 @@ jobs:
         if: failure() && github.event_name == 'schedule'
         env:
           GH_TOKEN: ${{ github.token }}
-          ADVISORY_COUNT: ${{ steps.scan.outputs.advisory_count }}
+          RESULT: ${{ steps.scan.outputs.result }}
         run: |
           set -euo pipefail
-          title="deps.dev: weekly scan flagged ${ADVISORY_COUNT} advisor(y/ies)"
+          title="deps.dev: weekly scan ${RESULT:-could not finish}"
           body=$(cat <<EOF
-          The Tuesday deps.dev scan found one or more advisories at or above the configured threshold.
+          The Tuesday deps.dev scan ${RESULT:-could not finish}.
 
-          See the failing workflow run for the per-dep breakdown, or download the \`deps-dev.sarif\` artifact for the SARIF body.
+          See ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID} for each dependency.
 
-          Triage:
+          If it could not finish, run the workflow again. For an advisory:
           - Update the affected dep.
           - Or add a time-bound exception entry to \`docs/security/DEPS_DEV_EXCEPTIONS.md\` with rationale + expiry.
 
@@ -103,7 +107,7 @@ jobs:
           )
 
           existing=$(gh issue list \
-            --search 'deps.dev: weekly scan flagged' \
+            --search 'in:title "deps.dev: weekly scan"' \
             --state open \
             --json number \
             --jq '.[0].number' 2>/dev/null || true)

@@ -71,7 +71,7 @@ verified by CI.
 | `reliability-gate.yml` | `ubuntu-latest`, `macos-latest`, `macos-15`, `windows-latest` (PowerShell parity job) | Every pull request and push to `main` |
 | `cross-platform-test.yml` | `ubuntu-latest`, `macos-latest`, `macos-15` | Pull requests that change code or config; pushes to `main`; scheduled |
 | `ci-enforced.yml` | `ubuntu-latest`; one job also on `macos-latest` and `macos-15` | Every pull request and push; stricter checks |
-| `devcontainer-prebuild.yml` | `ubuntu-latest` | Pre-built development images |
+| `devcontainer-prebuild.yml` | `ubuntu-latest`, `ubuntu-24.04-arm` | The dev container starts and its quick tests pass |
 
 Both macOS labels are Apple Silicon: `macos-15` runs macOS 15 and
 `macos-latest` runs macOS 26. There is no Intel macOS runner in CI.

@@ -16,15 +16,6 @@ cov_setup_sandbox
 test_start "ai_setup_exists"
 assert_file_exists "$TEST_SCRIPT" "ai-setup.sh should exist"
 
-test_start "ai_setup_syntax"
-if bash -n "$TEST_SCRIPT" 2>/dev/null; then
-  ((TESTS_PASSED++))
-  printf '%b\n' "  ${GREEN}✓${NC} $CURRENT_TEST: valid syntax"
-else
-  ((TESTS_FAILED++))
-  printf '%b\n' "  ${RED}✗${NC} $CURRENT_TEST: syntax error"
-fi
-
 # Without a terminal, a --version probe runs and a login is skipped. No
 # shipped tool needs a separate login today, so a copy of the script runs
 # beside roster data that gives crush one.
@@ -71,8 +62,5 @@ ai_rc=0
 ai_out="$(PATH="$ai_bin:$DOTFILES_COV_TMPDIR/bin:/usr/bin:/bin" bash "$TEST_SCRIPT" nosuchtool </dev/null 2>&1)" || ai_rc=$?
 assert_equals "2" "$ai_rc" "an unknown tool exits 2"
 assert_contains "'nosuchtool' is not a roster tool" "$ai_out" "and is named"
-
-# Slice 3 (#883): exercise the script under sandbox for line coverage
-cov_exercise_script "$TEST_SCRIPT"
 
 echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"

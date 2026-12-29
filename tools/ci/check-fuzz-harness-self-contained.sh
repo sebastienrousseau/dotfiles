@@ -46,17 +46,21 @@ fi
 
 cd "$FUZZ_DIR"
 
-# Non-test .go files stay in the package when a harness is converted, so
-# they are copied alongside each candidate.
+# list_files: fill `shared_files` and `harnesses`. Non-test .go files stay in
+# the package when a harness is converted, so they are copied alongside each
+# candidate.
+list_files() {
+  local f
+  while IFS= read -r f; do
+    shared_files+=("$f")
+  done < <(find . -maxdepth 1 -name '*.go' ! -name '*_test.go' -print | sed 's|^\./||')
+  while IFS= read -r f; do
+    harnesses+=("$f")
+  done < <(grep -l -E '^func Fuzz[A-Za-z0-9_]*\(f \*testing\.F\)' ./*_test.go 2>/dev/null | sed 's|^\./||' | sort)
+}
 shared_files=()
-while IFS= read -r f; do
-  [[ -n "$f" ]] && shared_files+=("$f")
-done < <(find . -maxdepth 1 -name '*.go' ! -name '*_test.go' -print | sed 's|^\./||')
-
 harnesses=()
-while IFS= read -r f; do
-  [[ -n "$f" ]] && harnesses+=("$f")
-done < <(grep -l -E '^func Fuzz[A-Za-z0-9_]*\(f \*testing\.F\)' ./*_test.go 2>/dev/null | sed 's|^\./||' | sort)
+list_files
 
 if [[ "${#harnesses[@]}" -eq 0 ]]; then
   echo "::error::no fuzz harness files found in $FUZZ_DIR"
@@ -66,25 +70,34 @@ fi
 work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
 
+# isolate <harness> <dir>: the module with that one harness in it.
+isolate() {
+  local shared
+  mkdir -p "$2"
+  for shared in go.mod go.sum "$1" ${shared_files[@]+"${shared_files[@]}"}; do
+    # A module without dependencies has no go.sum.
+    [[ ! -f "$shared" ]] || cp "$shared" "$2/"
+  done
+}
+
+# check_harness <harness>: `go vet` type-checks the package, which is what the
+# builder needs to succeed. Runs with the module cache already warm from the
+# real build.
+check_harness() {
+  local dir="$work/${1%.go}" out
+  isolate "$1" "$dir"
+  if out=$(cd "$dir" && go vet ./... 2>&1); then
+    echo "  ok   $1"
+    return 0
+  fi
+  echo "::error file=fuzz/$1::harness is not self-contained — compile_native_go_fuzzer builds it without the package's other _test.go files"
+  printf '      %s\n' "$out"
+  fail_count=$((fail_count + 1))
+}
+
 fail_count=0
 for harness in "${harnesses[@]}"; do
-  dir="$work/${harness%.go}"
-  mkdir -p "$dir"
-  cp go.mod go.sum "$dir/" 2>/dev/null || cp go.mod "$dir/"
-  cp "$harness" "$dir/"
-  for shared in "${shared_files[@]:-}"; do
-    [[ -n "$shared" ]] && cp "$shared" "$dir/"
-  done
-
-  # `go vet` type-checks the package, which is what the builder needs to
-  # succeed. Run it with the module cache already warm from the real build.
-  if out=$(cd "$dir" && go vet ./... 2>&1); then
-    echo "  ok   $harness"
-  else
-    echo "::error file=fuzz/$harness::harness is not self-contained — compile_native_go_fuzzer builds it without the package's other _test.go files"
-    printf '      %s\n' "$out"
-    fail_count=$((fail_count + 1))
-  fi
+  check_harness "$harness"
 done
 
 echo "fuzz-harness self-containment: checked ${#harnesses[@]} harness file(s), $fail_count failure(s)"

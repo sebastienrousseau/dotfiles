@@ -66,8 +66,13 @@ esac
 exit 0'
 }
 
+# env -i would drop the coverage run's tracer as well: pass it on.
+COV_ENV=()
+for v in BASH_ENV PS4 COV_TRACE_FILE COV_ROOT; do
+  [[ -z "${!v:-}" ]] || COV_ENV+=("$v=${!v}")
+done
 _env() {
-  env -i HOME="$D/home" XDG_CONFIG_HOME="$D/home/.config" XDG_STATE_HOME="$D/home/.local/state" \
+  env -i ${COV_ENV[@]+"${COV_ENV[@]}"} HOME="$D/home" XDG_CONFIG_HOME="$D/home/.config" XDG_STATE_HOME="$D/home/.local/state" \
     XDG_CACHE_HOME="$D/home/.cache" XDG_RUNTIME_DIR="$D/run" TMPDIR="$D/run" \
     PATH="$D/stubs:$SYS" TERM=dumb NO_COLOR=1 LANG=C.UTF-8 "$@"
 }
@@ -88,7 +93,7 @@ apply_tty() {
     printf 'cd %q\n' "$D"
     printf 'env -i HOME=%q XDG_CONFIG_HOME=%q XDG_STATE_HOME=%q XDG_CACHE_HOME=%q XDG_RUNTIME_DIR=%q TMPDIR=%q PATH=%q TERM=dumb NO_COLOR=1 LANG=C.UTF-8' \
       "$D/home" "$D/home/.config" "$D/home/.local/state" "$D/home/.cache" "$D/run" "$D/run" "$D/stubs:$SYS"
-    printf ' %q' "$@" "$REAL_BASH" "$APPLY"
+    printf ' %q' ${COV_ENV[@]+"${COV_ENV[@]}"} "$@" "$REAL_BASH" "$APPLY"
     printf '\necho $? >%q\n' "$D/tty.rc"
   } >"$inner"
   chmod +x "$inner"
@@ -111,17 +116,30 @@ yes_no() { if "$@"; then echo yes; else echo no; fi; }
 has() { [[ "$OUT" == *"$1"* ]]; }
 
 # ── lock ──────────────────────────────────────────────────────────────
-test_start "apply_lock_held_by_another_run_is_a_clean_no_op"
+test_start "apply_lock_held_by_another_run_is_said"
 new_case
 stub flock 'exit 1'
 apply
-assert_equals "0:yes:no" "$RC:$(yes_no has 'Already running'):$(yes_no called 'chezmoi apply')" \
-  "a busy lock warns, exits 0 and never applies"
+assert_equals "75:yes:no" "$RC:$(yes_no has 'Already running'):$(yes_no called 'chezmoi apply')" \
+  "a busy lock warns, exits 75 and never applies"
 
 test_start "apply_lock_free_applies"
 new_case
 apply
 assert_equals "0:yes" "$RC:$(yes_no called 'chezmoi apply --force')" "a free lock applies with --force"
+
+test_start "without_flock_a_running_apply_holds_the_lock"
+new_case
+rm "${D:?}/stubs/flock"
+rm -f "${SYS:?}/flock" # as on macOS; the later cases stub it again
+ln -s "$$" "$D/run/dotfiles-chezmoi-apply.lock.pid"
+apply
+assert_equals "75:yes:no" "$RC:$(yes_no has 'Already running'):$(yes_no called 'chezmoi apply')" "this one stands down"
+assert_equals "$$" "$(readlink "$D/run/dotfiles-chezmoi-apply.lock.pid")" "and leaves the lock"
+rm "$D/run/dotfiles-chezmoi-apply.lock.pid"
+apply
+assert_equals "0:yes" "$RC:$(yes_no called 'chezmoi apply --force')" "without it, the apply runs"
+assert_equals "" "$(ls "$D/run")" "and releases its own"
 
 # ── run_step ──────────────────────────────────────────────────────────
 test_start "apply_failure_shows_the_captured_output_and_exits_1"
@@ -188,6 +206,31 @@ GUM_ANSWER="$(
 )" || GUM_RC=$?
 assert_equals "0:a" "$GUM_RC:$GUM_ANSWER" "a late menu writer still gets its pipeline's answer back"
 
+test_start "apply_help_applies_nothing"
+new_case
+RC=0
+OUT="$(cd "$D" && _env "$REAL_BASH" "$APPLY" --help </dev/null 2>&1)" || RC=$?
+assert_equals "0:yes:no" "$RC:$(yes_no has 'dot apply [OPTIONS] [-- CHEZMOI_ARGS]'):$(yes_no called 'chezmoi apply')" \
+  "--help prints the usage and exits"
+
+test_start "apply_strict_aliases_are_checked_before_chezmoi_runs"
+new_case
+cat >"$D/stubs/bash" <<EOF
+#!$REAL_BASH
+case "\$1" in
+  */diagnostics/alias-governance.sh) echo "governance policy=\$DOTFILES_ALIAS_POLICY" >>"$D/calls"; exit "\${GOVERNANCE_RC:-0}" ;;
+esac
+exec "$REAL_BASH" "\$@"
+EOF
+chmod +x "$D/stubs/bash"
+apply DOTFILES_ALIAS_STRICT_MODE=1
+assert_equals "0:yes" "$RC:$(yes_no called 'governance policy=strict')" "strict mode runs the check"
+apply DOTFILES_ALIAS_STRICT_MODE=1 GOVERNANCE_RC=1
+assert_equals "1" "$RC" "a policy violation ends the apply"
+assert_equals "1" "$(grep -c '^chezmoi apply --force' "$D/calls")" "before chezmoi runs a second time"
+apply
+assert_equals "2" "$(grep -c '^governance' "$D/calls")" "without strict mode there is no check"
+
 if command -v script >/dev/null 2>&1; then
   test_start "apply_tty_failure_under_gum_exits_1"
   new_case
@@ -244,6 +287,41 @@ if command -v script >/dev/null 2>&1; then
     "no mise: a hint, no menu, and the run completes"
 else
   echo "  script(1) missing — pty cases skipped"
+fi
+
+# The logs are kept as long as PRIVACY.md says on every machine, not only on
+# one with the maintenance job, which nothing sets up by default.
+test_start "an_apply_drops_old_logs_once_a_day"
+new_case
+bypass="$D/home/.local/state/dot/security/audit-bypass.log"
+mkdir -p "${bypass%/*}"
+old_and_apply() {
+  printf '2020-01-01T00:00:00Z\tbranch=b\n' >"$bypass"
+  apply
+}
+old_and_apply
+assert_equals "0|" "$RC|$(cat "$bypass")" "the first apply of the day drops them"
+old_and_apply
+assert_equals "0|1" "$RC|$(grep -c . "$bypass")" "the next one does not look again"
+touch -t 202001010000 "$D/home/.local/state/dot/system/log-retention"
+old_and_apply
+assert_equals "0|" "$RC|$(cat "$bypass")" "a day later, one does"
+
+# The lock ends with the apply that took it, not with a program the apply left
+# running: every later `dot sync` would stand down and change nothing.
+test_start "a_program_left_running_does_not_hold_the_lock"
+new_case
+if real_flock="$(command -v flock)"; then
+  ln -sf "$real_flock" "$D/stubs/flock"
+  stub chezmoi '[ "$1" != apply ] || { sleep 60 >/dev/null 2>&1 & echo $! >"${0%/*}/../left"; }'
+  apply
+  first="$(cat "$D/left" 2>/dev/null)"
+  apply
+  assert_equals "0:no:2" "$RC:$(yes_no has 'Already running'):$(grep -c '^chezmoi apply' "$D/calls")" \
+    "the next apply runs"
+  kill "$first" "$(cat "$D/left")" 2>/dev/null || true
+else
+  echo "  no flock(1) here: the lock is a link that names the process"
 fi
 
 echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"
