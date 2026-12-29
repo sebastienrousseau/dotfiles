@@ -116,4 +116,25 @@ assert_equals "0|
 
   Also: dot theme toggle, next" "$RC|$OUT" "after the words it runs"
 
+test_start "a_secret_on_a_command_line_is_masked_by_its_name"
+with_lib lib/dot/log.sh 'dot_masked run --password=a --api-key b --token -v c GITHUB_TOKEN=d "Authorization: Bearer e" --auth f; printf "%s\n" "${MASKED[*]}"
+  dot_masked --max-tokens 5 --author g --newpwd=h token i pwdx=j --name=k; printf "%s\n" "${MASKED[*]}"'
+assert_equals "0|run --password=*** --api-key *** --token -v c GITHUB_TOKEN=*** Authorization: *** --auth ***
+--max-tokens 5 --author g --newpwd=h token i pwdx=j --name=k" "$RC|$OUT" "and a word with another name is left as it is"
+
+test_start "a_helper_that_did_not_compile_has_no_path"
+helper='mkdir -p source/tui; unset CARGO_HOME; cargo() { echo "in ${PWD##*/}, $DOT_VERSION"; return "$fails"; }; '
+for fails in 0 1; do
+  with_lib lib/dot/install-go-helper.sh "fails=$fails; $helper"'rc=0; dot_compile_rust_helper source/tui 1.2.3 2>log || rc=$?; echo "$rc"; cat log'
+  case "$fails" in
+    0) assert_equals "0|$H/.cache/dot/rust/tui/release/tui
+0
+in tui, 1.2.3" "$RC|$OUT" "one that did has it in the cache" ;;
+    1) assert_equals "0|1
+in tui, 1.2.3" "$RC|$OUT" "but a status" ;;
+  esac
+done
+with_lib lib/dot/install-go-helper.sh 'cargo() { echo built; }; rc=0; dot_compile_rust_helper gone 1.2.3 2>/dev/null || rc=$?; echo "$rc"'
+assert_equals "0|1" "$RC|$OUT" "nor has one without a source"
+
 print_summary

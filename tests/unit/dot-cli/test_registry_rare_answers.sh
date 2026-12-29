@@ -65,4 +65,13 @@ assert_equals "0|1
 old
 registry.toml" "$RC|$OUT" "or its mode cannot be kept, and nothing is left beside it"
 
+test_start "a_check_of_all_modules_says_when_there_is_none"
+all='_registry_require_jq() { :; }; _registry_data_dir() { echo "$HOME/m"; }; ui_info() { echo none; }; _registry_verify_module() { echo "$1"; [[ "$1" != bad ]]; }; '
+with_functions plugins/cli/libexec/registry/registry-verify.sh _registry_verify "$all"'_registry_verify; mkdir -p m/bad m/good m/half; : >m/bad/installed.json; : >m/good/installed.json
+  rc=0; _registry_verify || rc=$?; echo "$rc"'
+assert_equals "0|none
+bad
+good
+1" "$RC|$OUT" "and one bad module does not hide the next"
+
 print_summary
