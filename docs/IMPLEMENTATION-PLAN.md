@@ -5,15 +5,15 @@
 
 Implementation Plan · Workstation Distro and Agent Governance
 
-Scored more strictly on 2026-12-29: 7.4 for engineering, 7.9 for the repository. Every line under 9 has a fix, a check that proves it, and a release.
+Scored after a full audit on 2026-12-29: 6.2 for engineering, 7.3 for the repository. Four audits found 137 faults, and v0.2.581 fixes all of them before anything new.
 
-This plan, version 7, tracks `sebastienrousseau/dotfiles` at v0.2.579 (#1577). The owner found the scores of version 6 (9 on every line) too generous on 2026-12-29, and asked for at least 9 on every line, reached by fixes. Section 5 states the stricter rule, and "Fix Forward" lists what each line under 9 needs.
+This plan, version 8, tracks `sebastienrousseau/dotfiles` at v0.2.580 (#1579). The owner sees too many issues and quick fixes, and set the bar for v0.2.581 on 2026-12-29: no known issue left, and every line at 9 or above. Section 5 states the rule, what the audit found, and what "100%" means from now on.
 
-**Status** Accepted · **As of** 2026-12-29 (v0.2.579, #1577) · **Baseline** v0.2.578 · **Owner** Sebastien Rousseau · **Next review** 2027-01-14 · **Plan version** 7
+**Status** Accepted · **As of** 2026-12-29 (v0.2.580, #1579) · **Baseline** v0.2.580 · **Owner** Sebastien Rousseau · **Next review** 2027-01-14 · **Plan version** 8
 
-**7.4** engineering average and **7.9** Repository Standard average, scored 2026-12-29 (9.0 and 9.0 under the looser reading of 2026-12-28)
+**6.2** engineering average and **7.3** Repository Standard average, scored 2026-12-29 after the audit (7.4 and 7.9 before it, on the same day)
 
-**91.7%** nightly core mutation score, and 31 faults no test noticed in one night over core and plugins; **98.23%** of shell lines run by behaviour tests
+**12** of 182 commands have a Lean theorem about what they do; the others only about being reached. **98.31%** of the shell lines that are counted run in behaviour tests, and about 7,195 shell lines are not counted
 
 **205 s** from a fresh Mac to a working shell, **187 s** on Ubuntu; the drill fails above 300 s
 
@@ -21,15 +21,15 @@ This plan, version 7, tracks `sebastienrousseau/dotfiles` at v0.2.579 (#1577). T
 
 Architecture and Features
 
-8
+6
 
 Performance and Resources
 
-8
+6
 
 Security and Supply Chain
 
-7
+6
 
 Verification and Reliability
 
@@ -37,11 +37,11 @@ Verification and Reliability
 
 Product, DX and Observability
 
-7
+6
 
 Average
 
-7.4
+6.2
 
 Solid: score on `main`. Scored by Claude on 2026-12-29 at the owner's request to be stricter; the owner has not checked the new scores yet. *Hatched*: the gap to 10, listed per category in section 5.
 
@@ -51,45 +51,46 @@ Solid: score on `main`. Scored by Claude on 2026-12-29 at the owner's request to
 
 ### Status on 2026-12-29
 
-v0.2.577 and v0.2.578 shipped on 2026-12-29. The second brings the night sync over HTTPS, a first bash prompt without a false error, and the whole test suite on macOS before a release. v0.2.579 (#1577) follows it: atuin saves each bash command once, tested with atuin 18.29.0 on a Mac in bash 5 and bash 3.2.
+v0.2.580 (#1579) shipped on 2026-12-29: agents run in a sandbox unless told otherwise, `SHA256SUMS` lists every file, the first setup is part of Merge Gate, and each fault the nights had found has a test. The same day four audits went through what the release does on upgraded machines, in terminals, in its documents and in its tests. A Mac with the new release showed one more fault at once: Claude Code could run no command in the sandbox, and Codex could not connect. The fix for that is written and was tried on that Mac with both agents.
 
 
 | Measure | Value | How It Was Measured |
 | --- | --- | --- |
-| Release | v0.2.578, `dotfiles 0.2.578`, 43 assets, immutable; every file verifies | `tools/release/verify-release.sh v0.2.578`, 2026-12-29 |
-| Default branch CI | Green at the merge of v0.2.578: 161 passed, 23 skipped | Check runs of `9328eedf`, 2026-12-29 |
+| Release | v0.2.580, `dotfiles 0.2.580`, 44 assets, immutable; every file verifies | `tools/release/verify-release.sh v0.2.580`, 2026-12-29 |
+| Default branch CI | Green at the merge of v0.2.580: 231 passed, 53 skipped | Check runs of `b0d1ed84`, 2026-12-29 |
 | Open alerts, issues | 0 Dependabot, 0 code scanning, 0 secret scanning, 0 issues | `gh api .../<kind>/alerts?state=open`, `gh issue list`, 2026-12-29 |
-| Required checks | 42; Merge Gate among them waits for 23 jobs. The five Doc Drift jobs join them once they run on every pull request, which this version of the plan brings | Branch protection API; `ci-enforced.yml`, 2026-12-29 |
-| OpenSSF Scorecard | 8.3: Code-Review 0, Contributors 0, Branch-Protection 3, CII-Best-Practices 5, SAST 9, Pinned-Dependencies 9, others 10 | `api.securityscorecards.dev`, 2026-12-29T11:29Z |
+| Required checks | 47; the five Doc Drift jobs are among them, and Merge Gate waits for the first setup too | Branch protection API; `ci-enforced.yml`, 2026-12-29 |
+| OpenSSF Scorecard | 8.3: Code-Review 0, Contributors 0, Branch-Protection 3, CII-Best-Practices 5, SAST 9, Pinned-Dependencies 9, others 10 | `api.securityscorecards.dev`, 2026-12-29T13:55Z |
 | OpenSSF Best Practices | Passing 100%, silver 98%, gold 35% | bestpractices.dev, project 12840, 2026-12-28 |
 | Fresh machine to working shell | macOS 205 s, Ubuntu 187 s (macOS up to 258 s in earlier runs that day); 300 s is the limit | `drill-newcomer.yml` at `a8081c2c`, 2026-12-28 |
 | First prompt, command lag, `dot --version` | macOS 39.1 ms, 0.3 ms, 6.8 ms; Ubuntu 17.9 ms, 1.8 ms, 1.2 ms (limits 50, 10, 10) | `perf-baseline.yml` at `e90595d2`, 30 runs each, 2026-12-28 |
-| Line coverage, shell | 98.23% in one lane of behaviour tests (limit 98%) | `coverage.yml`, 2026-12-28 |
+| Line coverage | Shell 98.31% of 26,337 lines (limit 98%); about 7,195 more shell lines are outside the count. Go core 82.0%, Python about 84%, both without a limit | `coverage.yml`; audit D, 2026-12-29 |
 | Nightly core mutation score | 91.7%: 110 of 120 noticed, ten open. Each night looks at another part of 737 | `mutation-nightly.yml` run 52441413969, 2026-12-29 |
 | Mutation score per plugin | Twelve plugins, from 90.0% (`system`) to 100% (`mcp`, `session`, `tool`); 21 faults open | The same run |
 | Mutants in this release's changes | 661 of 668 killed (99.0%) over 49 files; the commands added after that, measured in two runs: 95.4% and 91.2% | `tools/ci/mutation-test.py --base origin/main`, 2026-12-28 |
-| Flake detector | 25 green nights to 2026-12-28, 5 runs per system and night. The first night of v0.2.577 was cut off at two hours on macOS, where six test files failed in every run and one now and then; v0.2.578 corrects them | `flake-detector.yml` run 52436606283, 2026-12-29 |
+| Flake detector | The run of 2026-12-29 at `33af252b` was red, so the count of nights starts again | `flake-detector.yml` run 52479595723, 2026-12-29 |
 | Baselines | Source-grep 0, complexity 0 in shell, Go and Python | `tools/ci/*baseline*.txt`, 2026-12-28 |
 | Development container | 3 min 08 s on ARM. On Intel 5 min 54 s, then under the limit of 5 min on a second try: one package list of 20 MB arrives slowly from some of Ubuntu's servers, and from GitHub's own mirror as often | `devcontainer-prebuild.yml` run 52490382981, 2026-12-29 |
-| Lean | Lean proves the command line's own rules: 999 of 999 features are covered by 102 theorems, 58 of them about a decision of their own and 941 about being routed, parsed, refused or set correctly. | `proofs/`, job Proofs, 2026-12-28 |
+| Lean | 999 of 999 features are covered by 101 theorems, 58 of them about a decision of their own and 941 about being routed, parsed, refused or set correctly. Of the 182 commands, 12 have a theorem about what they do | `proofs/`, job Proofs; `proofs/FEATURES.tsv`, 2026-12-29 |
 | Night sync over HTTPS on a Mac | 54 repositories, 0 errors; 28 errors over SSH before. Not yet seen while the Mac is locked | `corralctl-sync` started by launchd on the owner's Mac, 2026-12-29 |
-| Stars, forks | 88, 16 | `gh api repos/sebastienrousseau/dotfiles`, 2026-12-28 |
+| Faults known from the audit | 137: 20 high, 75 medium, 42 low | Audits A to D of v0.2.580, 2026-12-29 |
+| Stars, forks | 88, 16 | `gh api repos/sebastienrousseau/dotfiles`, 2026-12-29 |
 
 | Open Item | State | Who Can Move It |
 | --- | --- | --- |
-| P1.24, P1.25 Distribution submissions and the Repology badge | Blocked | The owner: on hold by their choice of 2026-12-28 |
+| P1.24, P1.25 Distribution submissions and the Repology badge | Next | Decided on 2026-12-29: the package is prepared for two distributions; the owner submits it |
 | P2.1 Shared `.github` repository | Partial | Public since 2026-12-29, with the community files, the issue forms and the pull request template. Shared workflows and the Renovate preset are open |
-| P1.32 No fault unnoticed in core | Partial | v0.2.580 has a test for each open fault in core, and for those found so far in the plugins. Then seven nights of `mutation-nightly.yml` |
+| P1.32 No fault unnoticed in core | Partial | Each fault found up to v0.2.580 has a test. 70% of the places where one can be planted are in files that no schedule tries; v0.2.581 adds them. Then seven nights of `mutation-nightly.yml` |
 | P2.7 Docs site per domain | Partial | The owner: it needs the organisation's repository (P2.1). |
-| P2.17 Sandbox for agents | Next | On by default from v0.2.580, decided by the owner on 2026-12-29. Open: how Claude Code and Codex work in it on a real Mac |
+| P2.17 Sandbox for agents | Partial | On by default since v0.2.580. On a Mac, Claude Code runs no command in it and Codex does not connect: `--no-sandbox` until v0.2.581 |
 | `dot secret provider set` | Open | The owner: the AI policy on this machine refused to let an agent write it |
 | P1.42 Scorecard above 8.6 | Partial | A second maintainer, for Code-Review, Contributors and Branch-Protection |
 | P2.8, P2.9, P2.10, P2.22 `dot top` | Partial, Open | Work in the `dot-top` repository, 36 to 50 days by this plan's own estimate; nothing in dotfiles waits for it |
 | P2.11, P2.12, P2.13 Extraction into repositories | Blocked | Decision D4 |
 
-v0.2.579 is out for the whole family: `dotfiles`, `dot-top`, `dotfiles.github.io` and dotfiles.io are at one version (`check-family.py`), the shared `.github` repository is public, and the five Doc Drift jobs are required on `main`.
+v0.2.580 is out for the whole family: `dotfiles`, `dot-top`, `dotfiles.github.io` and dotfiles.io are at one version (`check-family.py`, 2026-12-29).
 
-**Next:** release v0.2.580, with the sandbox by default, the tests for unnoticed faults, the first setup in Merge Gate and `SHA256SUMS` over every file. Then the cockpit moves into `dot-top` (P2.9).
+**Next:** v0.2.581 fixes the 137 faults, gives each decision its proof, and counts every line; nothing new goes in before that. Then the cockpit moves into `dot-top` (P2.9).
 
 ### Status on 2026-12-18
 
@@ -307,7 +308,32 @@ Figures are carried over from plan 4.5 with their original dates; none was re-ch
 
 ## 5. Scored Audit
 
-Scored by Claude on 2026-12-29, more strictly than before because the owner found the scores too generous. The rule: **10** when every bar is met and shipped. **9** when what is missing is outside the project's and the owner's reach, and no open fault is known. **8** with one gap that work or a decision can close. **7** with more than one, or when a fault reached users in the last two releases.
+Scored by Claude on 2026-12-29, more strictly than before because the owner found the scores too generous. The rule: **10** when every bar is met and shipped. **9** when what is missing is outside the project's and the owner's reach, and no open fault is known. **8** with one gap that work or a decision can close. **7** with more than one, or when a fault reached users in the last two releases. **6** or less while a fault of high severity is open: one that loses work, breaks a command for good, or gives someone else's rules to a user.
+
+### What the Audit Found
+
+Four audits of v0.2.580 on 2026-12-29, each finding reproduced unless it says otherwise. All of them are in the scope of v0.2.581.
+
+| Audit | High | Medium | Low | The Worst of It |
+| --- | --- | --- | --- | --- |
+| A: upgraded machines and scheduled jobs | 11 | 14 | 6 | On an install by mise, `dot config update` always fails, and a prune can remove the version that `dot` runs from. `dot doctor restore --git` overwrites work that was never committed |
+| B: terminals, shells and output | 5 | 21 | 20 | Enter at a question whose default is No answered Yes. `ls -t` and `ps aux` fail in our shells. `dot doctor` stands still for minutes without a network |
+| C: documents against behaviour | 3 | 26 | 11 | Every install wrote the owner's own rules for AI agents into the user's home, with authority to merge. The upgrade that the guide describes does nothing |
+| D: tests, benchmarks and proofs | 1 | 14 | 5 | `dot config uninstall` deletes commits that were never pushed. The benchmark of the commands had failed for 109 of 181 cases and passed |
+
+### What 100% Means
+
+The owner asked for 100% tested, benchmarked, documented and proved. A number is only worth what it counts, so each has a definition, and v0.2.581 is not released before a check holds it.
+
+| Claim | Definition | Today |
+| --- | --- | --- |
+| Unit tested | Every line we ship, in every language, is counted. Each is run by a test on Linux or macOS, or is in one list with its reason. A skipped test is not a passed one | Shell 98.31% of what is counted, Go core 82.0%, Python about 84%; 63 skips on Linux and 108 on macOS count as passes |
+| Tests that notice | Every file that decides something has faults planted in it at least once per release, and each unnoticed one is fixed or explained on its line | 30% of the possible faults are tried |
+| Benchmarked | Every command that reads has a timed case with its expected exit status and a limit of two to three times its median | 3 commands have a limit |
+| Documented | Every command, option, setting and message is described, and a check compares each statement that can be compared | 40 statements found wrong |
+| Proved in Lean | Every command that changes, starts, trusts, deletes or reveals something has a theorem about that decision, and the real code is replayed against it on each system. Every command that reads has one, or a checked contract: it changes nothing, and its exit status says whether it worked | 12 of 182 commands |
+
+Lean proves that a rule is right, not that macOS, git or another program behaves as we think. The fault in the sandbox was of the second kind. So each decision has both: a proof, and a test on a real system.
 
 ### Fix Forward
 
@@ -315,34 +341,36 @@ The owner wants every line at 9 or above, by fixing what is missing. A score mov
 
 | Line | Today | What Closes the Gap, and the Check That Proves It | Release | Reaches 9 |
 | --- | --- | --- | --- | --- |
-| Architecture and Features | 8 | The cockpit leaves the distro (P2.9): `dot ai` opens `dot top --view agents`, contract suite green without `dot-ai-tui` | `dot-top`, 36 to 50 days of work by this plan's estimate; the owner decided on 2026-12-29 that it is the main work after v0.2.580 | Yes, when the move is done |
-| Performance and Resources | 8 | `dot top`'s own budget of 1% of a core and 20 MiB measured in its CI (P2.8) | The family release after v0.2.579 | Yes |
-| Security and Supply Chain | 7 | Sandbox on by default (P2.17, the probes in CI); signing in the reusable build workflow for SLSA Build Level 3 (`verify-release.sh`) | v0.2.580; Level 3 in v0.2.581, because installed copies must accept the new signer first | Yes |
-| Verification and Reliability | 7 | A test per open fault, then seven nights without one (`mutation-nightly.yml`); 50 runs per system without a flake (`flake-detector.yml`) | v0.2.580, then ten nights | Yes, about two weeks after v0.2.580 |
-| Product, DX and Observability | 7 | Doc Drift and the newcomer drill required; two releases in a row without a fault in the prompt or the history; two distributions carry the package (P1.24) | v0.2.579 to v0.2.581 for the first two | Only once two distributions accept the package; it is being prepared and the owner submits it |
-| C1 Identity and README, C2 Documentation | 8 | The five Doc Drift jobs run on every pull request and are required (branch protection) | Met on 2026-12-29 | Yes |
-| C4 Releases and Pre-built Binaries | 8 | `SHA256SUMS` lists every file of the release, and the manual's own list gets a name that says so (`verify-release.sh`) | v0.2.580 | Yes |
+| Architecture and Features | 6 | One way to find the installed version, for every shell, job and command, on each kind of install; the drill on an upgraded machine in CI. For 10, the cockpit leaves the distro (P2.9) | v0.2.581; the cockpit in `dot-top`, 36 to 50 days of work by this plan's estimate | Yes, in v0.2.581 for the faults; the move is the way to 10 |
+| Performance and Resources | 6 | No command waits for a network it does not need; a time limit for every command that reads (`dot-cli-bench`); `dot top`'s own budget in its CI (P2.8) | v0.2.581; P2.8 in the family release | Yes |
+| Security and Supply Chain | 6 | The sandbox works with the real agents on a Mac; an uninstall keeps local work; the owner's rules go to the owner's computers only; signing in the reusable build workflow for SLSA Build Level 3 (`verify-release.sh`) | v0.2.581; Level 3 once installed copies accept the new signer | Yes |
+| Verification and Reliability | 7 | The five definitions above, each held by a check; then seven nights without an unnoticed fault (`mutation-nightly.yml`) and 50 runs per system without a flake (`flake-detector.yml`) | v0.2.581, then ten nights | Yes, about two weeks after v0.2.581 |
+| Product, DX and Observability | 6 | The 46 findings of audit B; a standard command keeps its standard behaviour in every shell (`test_standard_commands.sh`); two releases in a row without a fault that users see; two distributions carry the package (P1.24) | v0.2.581 and v0.2.582 | Only once two distributions accept the package; the owner submits it |
+| C1 Identity and README, C2 Documentation | 7, 6 | The 40 findings of audit C, and a check for each kind of wrong statement (`check-doc-facts.py`) | v0.2.581 | Yes |
+| C3 Build and Install UX | 6 | A failed tool is reported as failed; an update works on each kind of install | v0.2.581 | Yes |
+| C4 Releases and Pre-built Binaries | 9 | `SHA256SUMS` lists every file of the release (`verify-release.sh`) | Met in v0.2.580 | Yes |
 | C5 Packaging and Distribution | 8 | The package in a distribution's own archive (P1.24, Repology) | Prepared after v0.2.580; the owner submits it | Only once a distribution accepts it |
-| C6 Quality Gates in CI | 8 | As Verification: no open fault at night | v0.2.580 | Yes |
-| C7 Supply Chain and Security | 7 | SLSA Level 3 by signing in our own reusable workflow, which also replaces the generator that can only be pinned by tag (Pinned-Dependencies 10); at most 30 check suites on a pull request, because Scorecard reads no more and CodeQL's comes last (SAST 10) | The check suites in v0.2.580, the rest in v0.2.581 | Yes; the total stays near 8.6 with one maintainer |
-| C8 Community and Governance | 7 | The shared `.github` repository; `dot-top` and `dotfiles.github.io` at the same version (`check-family.py`, `check-family-files.py`) | Met on 2026-12-29 | Yes |
+| C6 Quality Gates in CI | 7 | As Verification: a gate that measures nothing, or skips, fails | v0.2.581 | Yes |
+| C7 Supply Chain and Security | 7 | SLSA Level 3 by signing in our own reusable workflow, which also replaces the generator that can only be pinned by tag (Pinned-Dependencies 10); at most 30 check suites on a pull request, because Scorecard reads no more and CodeQL's comes last (SAST 10) | The check suites in v0.2.580, the rest after v0.2.581 | Yes; the total stays near 8.6 with one maintainer |
+| C8 Community and Governance | 8 | Shared workflows and the Renovate preset in the `.github` repository (P2.1) | After v0.2.581 | Yes |
 
 ### Engineering Scorecard
 
 | Category | Current | Primary Bottleneck | Key Unlock to 10 |
 | --- | --- | --- | --- |
-| Architecture and Features | 8/10 | The cockpit (`dot-ai-tui`) is still in the distro, and `dot top` is thin (F51) | The cutover in `dot-top` (P2.9) |
-| Performance and Resources | 8/10 | Nothing measures the budget `dot top` states; the instruction and memory gate runs on Linux only | A measured budget (P2.8); a macOS counter, which the shared runners do not offer |
-| Security and Supply Chain | 7/10 | Agents start outside the sandbox unless told otherwise; the files have SLSA Level 2, not 3 | The sandbox by default (P2.17); signing in the reusable workflow |
-| Verification and Reliability | 7/10 | One night found 31 faults no test notices; v0.2.577 shipped with six test files broken on macOS, and the count of flake runs starts again | Tests, then seven nights without one (P1.32) and 50 runs (P1.31) |
-| Product, DX and Observability | 7/10 | A false error in the first bash prompt shipped in v0.2.577, and atuin saved bash commands twice until v0.2.579; no distribution carries the package (F38) | Two clean releases; required gates; submissions (P1.24) |
+| Architecture and Features | 6/10 | On an install by mise, updates, scheduled jobs and older sessions point to a version that goes away (audit A); the cockpit is still in the distro | One resolver for the installed version; the upgraded-machine drill; then P2.9 |
+| Performance and Resources | 6/10 | `dot doctor` waits for a network; 3 commands have a time limit; nothing measures the budget `dot top` states | Offline by default for local facts; a limit per command; P2.8 |
+| Security and Supply Chain | 6/10 | The sandbox stops the agents' own work on a Mac; an uninstall deletes unpushed commits; the owner's rules are installed for everybody | v0.2.581; then SLSA Level 3 |
+| Verification and Reliability | 7/10 | Skips count as passes, a benchmark of failures passed, 170 of 182 commands have no proof about what they do | The definitions of 100%, each held by a check |
+| Product, DX and Observability | 6/10 | Standard commands fail in our shells, and Enter answered Yes where the default is No (audit B); no distribution carries the package (F38) | v0.2.581; two clean releases; submissions (P1.24) |
 
-### Architecture and Features 8 → 10
+### Architecture and Features 6 → 10
 
 **Strong.** 17 domains under `plugins/`, each with a manifest that generates its help, completions for five shells, man pages and reference. `dot cli new` writes a module, and a module from anyone adds `dot <word>` without a change to core: the index is signed, and the archive and the installed files are checked before each run. Every command refuses an option it does not have.
 
 **Blockers.**
 
+- An install by mise keeps each version in its own folder, and jobs, open sessions and two commands still point to the old one (audit A: A3, A4, A6, A8, A10).
 - About 4.4k lines of cockpit remain in the distro until `dot top` can replace them (F51, P2.9).
 
 **Out of scope by choice.** `dot doctor rollback` puts files back, not packages: the package managers own those, and the manual says so. Who needs whole-system rollback uses the Nix route.
@@ -351,12 +379,14 @@ The owner wants every line at 9 or above, by fixing what is missing. A score mov
 
 **The 10/10 bar.** (1) `dot cli new` renders a plugin that passes every family gate, and a third-party plugin ships without touching core (P2.2): met. (2) The contract suite gives identical exit codes on macOS, glibc, musl, WSL and PowerShell 7 (P1.28): met, 231 cases. (3) One registry generates help, completions, man pages and reference tables: met. (4) Transactional generations with crash-injection tests (P2.20): met. (5) The cockpit has left the distro (P2.9): not met. **Gate:** Core and delivery contracts, Cross-Platform Portability (required).
 
-### Performance and Resources 8 → 10
+### Performance and Resources 6 → 10
 
 **Strong.** The first prompt takes 39.1 ms on macOS and 17.9 ms on Ubuntu against 50 ms, and command lag 0.3 and 1.8 ms against 10 ms. Helpers are installed, not compiled. A benchmark that hides a failure cannot be merged.
 
 **Blockers.**
 
+- `dot doctor` asks mise about each missing tool over the network, up to three seconds a question (audit B: B5).
+- 109 of 181 cases of the command benchmark failed, and the job passed (audit D: D-02).
 - Instructions and peak memory are compared on Linux only.
 - `dot top` states a budget of 1% of a core and 20 MiB that nothing measures here (P2.8).
 
@@ -364,13 +394,15 @@ The owner wants every line at 9 or above, by fixing what is missing. A score mov
 
 **The 10/10 bar.** (1) First prompt at most 50 ms and command lag at most 10 ms on macOS and Linux (P1.46): met. (2) At least 30 runs, median and 95% interval, history per system (P1.47): met. (3) A gate on instruction count and peak memory at 5% on shared runners: met on Linux only. **Gate:** `perf-baseline` and `dot-cli-bench`, through Merge Gate (required).
 
-### Security and Supply Chain 7 → 10
+### Security and Supply Chain 6 → 10
 
 **Strong.** Install, update and module install all fail closed on a wrong signer or a changed file. Releases are immutable. Every file has a checksum, a signature and provenance, checked at publication and every week. A claim to follow a standard needs evidence that exists, or CI fails (`docs/security/claims.toml`). Agents can run in a sandbox on Linux and macOS, and `dot agent suspend` stops what runs outside it. `docs/AI.md` says which of the OWASP agentic risks are covered and which two are not.
 
 **Blockers.**
 
-- The agent sandbox is off unless asked for. The owner decided on 2026-12-29 to make it the default (P2.17); agents then lose their way to credentials unless a rule gives it back.
+- The sandbox is on by default since v0.2.580, and on a Mac it stops the agents' own work: Claude Code runs no command, Codex does not connect, `curl` refuses every address. The probe agent of the tests did none of these.
+- `dot config uninstall` deletes a checkout with commits that were never pushed (audit D: D-01).
+- Every install writes the owner's own rules for AI agents, with authority to merge and to sign off, into the user's home (audit C: C-02).
 - Scorecard 8.3, about 8.6 at most with one maintainer (P1.42, D24).
 - The files carry SLSA Build Level 2 provenance; only the list of components has Level 3.
 
@@ -380,10 +412,12 @@ The owner wants every line at 9 or above, by fixing what is missing. A score mov
 
 ### Verification and Reliability 7 → 10
 
-**Strong.** 98.23% of shell lines run in one lane of behaviour tests; no undeclared test reads source text instead of running it; complexity baselines are empty; 25 green nights of five runs per system. Lean proves the command line's own rules: every feature has a theorem, a few about a decision of their own and most about being routed, parsed, refused or set correctly; `proofs/README.md` has the figures, and `make proof-check` keeps them right.
+**Strong.** 98.31% of the counted shell lines run in one lane of behaviour tests; no undeclared test reads source text instead of running it; complexity baselines are empty. Lean proves the command line's own rules: 999 of 999 features are covered by 101 theorems, 58 of them about a decision of their own and 941 about being routed, parsed, refused or set correctly.
 
 **Blockers.**
 
+- 170 of 182 commands have no theorem about what they do, and the check that reports 999 of 999 accepts any theorem for a feature (audit D: D-07).
+- 63 skipped tests on Linux and 108 on macOS count as passed; about 7,195 shell lines, the Go core and all Python are outside the limit of 98% (audit D: D-06, D-08 to D-10).
 - The core files can carry 737 planted faults, and the nightly run looked at the same 120 every night. On the release branch three different samples scored 95.0%, 95.8% and 94.2%. The first two named eleven faults, and each has a test now; the seven of the third are open. The sample moves on each night, so a week sees them all; on 2026-12-29 it found ten more in core and 21 in the plugins (P1.32).
 - Seven mutants in `scripts/ops/setup.sh` and `lib/dot/theme-state.sh` have no test: the AI policy on this machine refused the test that would write such a file.
 - The mutation gate needs Linux (F71).
@@ -392,18 +426,19 @@ The owner wants every line at 9 or above, by fixing what is missing. A score mov
 
 **The 10/10 bar.** (1) No nightly survivor in core, every plugin at least 80%, pull requests at 90% (P1.32): the last two met (twelve plugins with code of their own scored on 2026-12-29, from 90.0% (`system`) to 100% (`mcp`, `session`, `tool`)); the first not yet. (2) One behaviour lane at 98% (P1.30): met. (3) Flake rate under 0.1% over 50 runs (P1.31): met until 2026-12-28; the count starts again with v0.2.578, after one test failed now and then on macOS. (4) Breakage checks against the last release (P1.33): met. (5) Empty complexity baselines (P1.35): met. **Gate:** Merge Gate, Test / Mutation, Reliability (required).
 
-### Product, DX and Observability 7 → 10
+### Product, DX and Observability 6 → 10
 
 **Strong.** A fresh machine is ready within five minutes on both systems. The README is 367 lines, the API reference covers every public function, and the commands of all eight migration guides run in CI. The manual builds with warnings denied, WCAG 2.2 AA checks included.
 
 **Blockers.**
 
+- 46 findings in terminals and shells (audit B), five of them high: a question answered Yes by Enter, and `ls -t`, `ps aux` and `alias` broken by our own aliases.
 - No distribution carries the package (F38, P1.24).
 - A slow package mirror can still push a fresh setup over five minutes.
 
 **Plan blind spots.** Nobody outside the project has been watched while setting it up.
 
-**The 10/10 bar.** (1) The newcomer drill within 5 min on Ubuntu and macOS (P1.48): met. (2) README at most 450 lines (P1.38): met. (3) API reference complete (P1.39): met. (4) A runnable migration guide per competitor (P1.40): met. (5) The manual builds with warnings denied (P1.41): met. (6) Two distributions carry the package (P1.24): not met. **Gate:** Docs / Link Check, Examples Contract (required); Doc Drift and the newcomer drill are not yet required.
+**The 10/10 bar.** (1) The newcomer drill within 5 min on Ubuntu and macOS (P1.48): met. (2) README at most 450 lines (P1.38): met. (3) API reference complete (P1.39): met. (4) A runnable migration guide per competitor (P1.40): met. (5) The manual builds with warnings denied (P1.41): met. (6) Two distributions carry the package (P1.24): not met. **Gate:** Docs / Link Check, Examples Contract, Doc Drift and the first setup (required).
 
 ### Repository Standard
 
@@ -411,20 +446,21 @@ Scored by Claude on 2026-12-29 against each category's REPO-STANDARD checklist, 
 
 | # | Category | Score | Evidence | Gate That Holds It |
 | --- | --- | --- | --- | --- |
-| C1 | Identity and README | 8 | Every checklist item present; 367 of 450 lines; the lowest supported toolchain now runs in CI (F14 fixed). Cost: Doc Drift, which enforces the template, is not a required check yet | Doc Drift: `check-readme-template.py --enforce`, `check-readme-toolchain.py`, `verify-release-versions` |
-| C2 | Documentation | 8 | One `docs/` root, a manual built with warnings denied (F17 fixed), `DEVELOPMENT.md`, architecture, 25 ADRs, a complete API reference, eight migration guides run in CI. Cost: as C1 | Docs / Link Check, Docs / REUSE lint (required); Doc Drift |
-| C3 | Build and Install UX | 9 | `make`, `make install` with `PREFIX` and `DESTDIR`, `make uninstall`; man pages and completions generated; the staged tree is compared with a list; helpers prebuilt for six targets, Windows included. Published since v0.2.577, and each program is started on its own system before a release, Windows on Intel and ARM included. Cost: nobody has reported using them on a Windows computer | Release rehearsal, through Merge Gate (required) |
-| C4 | Releases and Pre-built Binaries | 8 | Signed tags; Keep a Changelog; static builds for Linux, macOS and Windows on two architectures with licence texts; signatures, provenance, SBOM; npm by OIDC; immutable; every release pull request rehearses the release. `ALL_SHA256SUMS` lists every file. Cost: `SHA256SUMS`, the name people look for first, lists only the manual | Release rehearsal, through Merge Gate (required); `release-attestation-check.yml` weekly |
+| C1 | Identity and README | 7 | Every checklist item present; 367 of 450 lines; Doc Drift, which enforces the template, is required. Cost: statements that are not true, such as a setting that did nothing and a command that empties the list of themes (audit C) | Doc Drift: `check-readme-template.py --enforce`, `check-readme-toolchain.py`, `verify-release-versions` |
+| C2 | Documentation | 6 | One `docs/` root, a manual built with warnings denied, `DEVELOPMENT.md`, architecture, 25 ADRs, a complete API reference, eight migration guides run in CI. Cost: the upgrade guide's steps do nothing on the checkout the installer makes, and 39 more findings (audit C) | Docs / Link Check, Docs / REUSE lint, Doc Drift (required) |
+| C3 | Build and Install UX | 6 | `make`, `make install` with `PREFIX` and `DESTDIR`, `make uninstall`; man pages and completions generated; the staged tree is compared with a list; helpers prebuilt for six targets, each started on its own system before a release. Cost: on an install by mise the update command always fails, and tools that could not be installed are shown as done (audit A: A8, A9) | Release rehearsal, through Merge Gate (required) |
+| C4 | Releases and Pre-built Binaries | 9 | Signed tags; Keep a Changelog; static builds for Linux, macOS and Windows on two architectures with licence texts; signatures, provenance, SBOM; npm by OIDC; immutable; every release pull request rehearses the release; `SHA256SUMS` lists every file. Cost: SLSA Level 3 for the files | Release rehearsal, through Merge Gate (required); `release-attestation-check.yml` weekly |
 | C5 | Packaging and Distribution | 8 | deb and rpm installed, used and removed on four distributions, linted, and attached to the release; AUR, Homebrew and Scoop published per release; Nix flake built; two builds on two machines are identical; the packager's guide is run as written. Cost: not in a distribution's own archive (F38), to be prepared for two of them | Install routes in the rehearsal, through Merge Gate (required) |
-| C6 | Quality Gates in CI | 8 | 42 required checks; four systems, WSL 2 and the lowest toolchain; 98% coverage, 90% mutation on changes, every feature flag alone and in pairs, fuzzing on each pull request, breakage checks, README and guide commands run. Cost: 31 faults that no test notices, found in one night | Merge Gate, Reliability, Test / Mutation, Lint / Complexity ratchet (required) |
+| C6 | Quality Gates in CI | 7 | 47 required checks; four systems, WSL 2 and the lowest toolchain; 98% coverage, 90% mutation on changes, every feature flag alone and in pairs, fuzzing on each pull request, breakage checks, README and guide commands run. Cost: gates that passed without measuring, and skips that count as passes (audit D) | Merge Gate, Reliability, Test / Mutation, Lint / Complexity ratchet (required) |
 | C7 | Supply Chain and Security | 7 | Disclosure policy with response times; govulncheck, osv.dev on every lockfile it knows, dependency allow-list by name and source; actions by SHA, images by digest; `KEYS.asc`; REUSE; Best Practices passing. Cost: Scorecard 8.3, of which SAST (22 of 30 changes seen, though CodeQL ran on all) and Pinned-Dependencies can still rise; SLSA Level 2 | Security / *, SBOM / CVE Scan, Docs / REUSE lint (required) |
-| C8 | Community and Governance | 7 | Every community file; DCO and signatures required; the development container is ready within 5 min unless Ubuntu's servers are slow; `docs/ECOSYSTEM.md` shows which repository has which file, compared with the repositories every week. Met since the scoring: the shared `.github` repository is public (P2.1), and every member is at v0.2.579 | Pre-Commit, Check sign-off, Verify Commit Signatures, Lint / Tests run the code (required) |
-|  | **Average** | **7.9** |  |  |
+| C8 | Community and Governance | 8 | Every community file; DCO and signatures required; the development container is ready within 5 min unless Ubuntu's servers are slow; `docs/ECOSYSTEM.md` shows which repository has which file, compared with the repositories every week. The shared `.github` repository is public, and every member is at v0.2.580. Cost: shared workflows are open (P2.1) | Pre-Commit, Check sign-off, Verify Commit Signatures, Lint / Tests run the code (required) |
+|  | **Average** | **7.3** |  |  |
 
 ### Score History
 
 | Date | Engineering | Repository | Change and Reason |
 | --- | --- | --- | --- |
+| 2026-12-29 | 6.2 | 7.3 | Plan 8: after four audits of v0.2.580. The faults were there before; nobody had looked for them. An open fault of high severity now holds a line at 6. C4 8 to 9 (`SHA256SUMS`), C8 7 to 8 (the shared repository) |
 | 2026-12-29 | 7.4 | 7.9 | Plan 7: a stricter rule at the owner's request, not worse work. An open gap that work or a decision can close now costs a point, and a fault that reached users costs another |
 | 2026-12-28 | 9.0 | 9.0 | Plan 6, on the release branch of v0.2.577: Architecture 8 to 9 (third-party modules, one behaviour on six systems, crash-tested rollback); Performance 8 to 9 (targets measured on both systems and gated); C4, C5, C6 and C8 8 to 9 (rehearsed releases, deb and rpm attached, coverage and speed in Merge Gate, the family's files checked) |
 | 2026-12-18 | 8.6 | 8.5 | Plan 5.6: engineering re-checked against fresh evidence (mutation 97.5%, source-grep 0, README 367 lines), unchanged; Repository Standard re-scored item by item against REPO-STANDARD: C1 7 to 9, C2 8 to 9, C3 7 to 9, C4 7 to 8, C5 5 to 8, C7 7 to 9 |
@@ -445,7 +481,7 @@ Scored by Claude on 2026-12-29 against each category's REPO-STANDARD checklist, 
 | Scorecard overall | 8.3 (2026-12-28) | About 8.6 with every other check at 10 | The three rows above |
 | Best Practices | Passing; silver 98% | Silver asks for things one person cannot give, such as two people who can release | A second maintainer |
 | SLSA level of the files | Build Level 2 | Level 2 while the release workflow signs them itself | Signing in the reusable build workflow, which changes the signer that installed copies check |
-| Distribution submissions | None sent | The owner sends each one | Owner action (P1.24), on hold |
+| Distribution submissions | None sent | The owner sends each one | The package, prepared for two distributions (P1.24), then the owner |
 | Lean proofs | The command line's own rules | Not `apt`, git, curl, the kernel or a full disk: they are assumptions of the theorems | Nothing; tests cover those edges |
 | Secret scanning validity checks and generic patterns | Off | Not offered for this personal public repository | GitHub offering them |
 | dot-top Apple power counters | IOReport | macOS 27 needs a private entitlement | Apple; dot-top degrades to n/a |
@@ -592,7 +628,7 @@ Every item is marked Kept, Modified, Added or Cut against plan 4.5 (2026-12-07).
 | P1.21 Container image fully pinned and signed (WP-P5.4) | Kept | Done | Digest-pin every base. No image is published: `pkg/docker/README.md` says why | **Done (v0.2.577):** every `FROM` names a digest; Scorecard's remaining pin finding is elsewhere. Signing and an SBOM for an image wait for a reason to publish one |
 | P1.22 Reproducible builds, verified before claimed (WP-P5.5) | Kept | Done | Build twice with `SOURCE_DATE_EPOCH`; fail on SHA-256 diff | **Done (v0.2.577):** the release scripts run twice on two machines; one byte of difference in an archive, the installer, the deb, the rpm or a helper fails |
 | P1.23 `docs/packaging.md` complete for maintainers (WP-P5.6) | Kept | Done | Licence, toolchain, pins, offline build, verification, one section per format | **Done (v0.2.577):** CI runs the guide's commands as written on every release pull request (`tools/ci/drill-packager.sh`); a command nobody runs fails |
-| P1.24 Distribution submissions (WP-P5.7) | Kept | Blocked | Agent prepares AUR, nixpkgs, Scoop extras, Debian ITP, Fedora review; the owner sends | At least two distributions carry the package. Blocked: on hold by the owner's choice of 2026-12-28; P1.18 to P1.23 are done |
+| P1.24 Distribution submissions (WP-P5.7) | Kept | Next | Agent prepares AUR, nixpkgs, Scoop extras, Debian ITP, Fedora review; the owner sends | At least two distributions carry the package. The owner decided on 2026-12-29 to have it prepared for two, and submits it; P1.18 to P1.23 are done |
 | P1.25 Repology badge (WP-P5.8) | Kept | Blocked | Add the badge once two distributions are tracked | Badge replaces the text mention. Blocked on P1.24 |
 | P1.26 `supply-chain/` holds real state (WP-S7.2) | Kept | Done | Zero-dep `supply-chain/rust-policy.toml` + `tools/ci/check-rust-supply-chain.py` | **Done (v0.2.577):** an allow-list by name and source; a swap of source fails too |
 | P1.27 OSV-Scanner across every lockfile (WP-S7.3) | Kept | Done | Zero-dep `tools/ci/check-osv-lockfiles.py` over `go.sum` and `Cargo.lock` | **Done (v0.2.577):** asks osv.dev on pull requests and weekly; an advisory, or no answer, fails. Covers `go.sum`, `Cargo.lock`, npm, PyPI and `mise.lock`; OSV has no data for `flake.lock` |
@@ -1645,16 +1681,16 @@ The plan is complete when:
 | `gh run view 52376238345 --log` (the same, release branch) | 95.0%: killed 113, timeout 1, survived 6 | 2026-12-28 |
 | `gh run view 52387531312 --log` (the next sample) | 95.8%: killed 115, survived 5 | 2026-12-28 |
 | `gh run view 52405242964 --log` (the third sample, and each plugin) | 94.2%: killed 113, survived 7 | 2026-12-28 |
-| `python3 tools/release/check-family.py`; `check-family-files.py` | dot-top, dotfiles.github.io and dotfiles.io at 0.2.579; files as the table says | 2026-12-29 |
+| `python3 tools/release/check-family.py`; `check-family-files.py` | dot-top, dotfiles.github.io and dotfiles.io at 0.2.580; files as the table says | 2026-12-29 |
 | `bash tests/framework/test_runner.sh` | 22,541 checks, all passed | 2026-12-28 |
 
 ## 12. Family Members
 
 | Repository | Role | Latest Release | Plan Coverage |
 | --- | --- | --- | --- |
-| `sebastienrousseau/dot-top` | `dot top`, the system and coding-agent monitor (Go) | v0.2.579 (2026-12-29) | This plan, through P2.8 to P2.10 and P2.22; its README does not link the plan |
-| `sebastienrousseau/dotfiles` | Lead: the distro and the `dot` CLI | v0.2.579 (2026-12-29) | This plan |
-| `sebastienrousseau/dotfiles.github.io` | The dotfiles.io site (ssg, Cloudflare Workers) | v0.2.579 (2026-12-29); the site installs it | This plan, through P2.1 and P2.3 |
+| `sebastienrousseau/dot-top` | `dot top`, the system and coding-agent monitor (Go) | v0.2.580 (2026-12-29) | This plan, through P2.8 to P2.10 and P2.22; its README does not link the plan |
+| `sebastienrousseau/dotfiles` | Lead: the distro and the `dot` CLI | v0.2.580 (2026-12-29) | This plan |
+| `sebastienrousseau/dotfiles.github.io` | The dotfiles.io site (ssg, Cloudflare Workers) | v0.2.580 (2026-12-29); the site installs it | This plan, through P2.1 and P2.3 |
 
 ## 13. Sources
 
@@ -1690,5 +1726,6 @@ Repository facts read on 2026-12-09 at `d4a77537` with git and gh. Outside sourc
 | 5.2 | 2026-12-10 | F89 and P0.8 added: `dot ai` refuses an unknown verb; first task on `feat/v0.2.568` |
 | 5.3 | 2026-12-28 | Item states checked against the code: 8 Done items without a caller are Partial, 4 finished items are Done; v0.2.576 scope recorded; scores not re-measured |
 | 5.4 to 5.6 | 2026-12-15 to 2026-12-18 | D1, D2 and D4 decided; engineering scored 8.6, the Repository Standard 8.5 |
+| 8 | 2026-12-29 | v0.2.580 recorded; four audits (137 findings) and what they cost: 6.2 and 7.3; "What 100% Means" defines tested, benchmarked, documented and proved; v0.2.581 is for the findings alone |
 | 7 | 2026-12-29 | Both cards scored again by a stricter rule, 7.4 and 7.9; the "Fix Forward" table; the owner's decisions of 2026-12-29 (sandbox by default, `.github` repository, Doc Drift required, family release, the cockpit's move after v0.2.580, packages prepared for two distributions); status of v0.2.578 and v0.2.579 |
 | 6 | 2026-12-28 | Every Done row checked against what runs; 21 rows restated, 6 more Done; both cards scored again, 9.0 and 9.0 on the release branch of v0.2.577; stale blockers removed |
