@@ -101,11 +101,13 @@ login() {
     ${EXTRA[@]+"${EXTRA[@]}"} "$(command -v "$1")" -lic "$2" </dev/null
 }
 
-# version_in SHELL: what `dot --version` says in a new login.
+# version_in SHELL: what `dot --version` says in a new login; what it warns of
+# is in $WORK/warned.
 version_in() {
   rm -f "$WORK/said"
-  login "$1" "dot --version >'$WORK/said' 2>&1" >"$WORK/login.log" 2>&1 || true
-  cat "$WORK/said" 2>/dev/null || tail -n 5 "$WORK/login.log"
+  login "$1" "dot --version >'$WORK/said' 2>'$WORK/warned'" >"$WORK/login.log" 2>&1 || true
+  [[ ! -s "$WORK/said" ]] || { cat "$WORK/said" && return; }
+  cat "$WORK/warned" "$WORK/login.log" 2>/dev/null | tail -n 5
 }
 
 # ask_doctor NAME: its report in $WORK/NAME.json, its exit status in NAME.rc.
@@ -193,7 +195,7 @@ step_old_shells() {
   for shell in $SHELLS; do
     wait_for="while [ ! -e '$WORK/go' ]; do sleep 1; done"
     [[ "$shell" != fish ]] || wait_for="while not test -e '$WORK/go'; sleep 1; end"
-    login "$shell" "dot --version >'$WORK/old-$shell.first' 2>&1; $wait_for; dot --version >'$WORK/old-$shell.now' 2>&1; echo done >'$WORK/old-$shell.done'" \
+    login "$shell" "dot --version >'$WORK/old-$shell.first'; $wait_for; dot --version >'$WORK/old-$shell.now'; echo done >'$WORK/old-$shell.done'" \
       >"$WORK/old-$shell.log" 2>&1 &
     for ((i = 0; i < 60; i++)); do
       [[ ! -s "$WORK/old-$shell.first" ]] || break
@@ -253,10 +255,12 @@ step_prune() {
   [[ "$WAY" != mise || ! -e "$OLD_TREE" ]] || fail "$OLD_TREE is still there after a prune"
 }
 
+# The old release cannot be mended any more, but this one starts without a word.
 step_new_shells() {
   local shell
   for shell in $SHELLS; do
     same "dot $NEW" "$(version_in "$shell")" "dot --version in a new $shell"
+    same "" "$(cat "$WORK/warned")" "what a new $shell has dot warn of"
   done
 }
 

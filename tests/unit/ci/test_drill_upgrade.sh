@@ -45,7 +45,11 @@ updated() {
   [[ "$wrong" == update ]] || echo "$1" >"$fake/version"
 }
 case "$*" in
-  --version) echo "dot $(cat "$fake/version")" ;;
+  --version)
+    echo "dot $(cat "$fake/version")"
+    # As 0.2.580 does on a machine without its locale.
+    [[ "$wrong:$(cat "$fake/version")" != *:1.0.0 && "$wrong" != new_shells ]] || echo "bash: warning: setlocale" >&2
+    ;;
   "system schedule set weekly")
     [[ "$wrong" != schedule ]]
     : >"$fake/job"
@@ -216,7 +220,7 @@ for way in clone mise; do
 done
 
 test_start "each_thing_that_goes_wrong_stops_it_at_its_step"
-for wrong in install schedule update jobs jobs_gone doctor doctor_status second_apply rollback; do
+for wrong in install schedule update new_shells jobs jobs_gone doctor doctor_status second_apply rollback; do
   drill clone "$wrong"
   step="${wrong%_gone}"
   assert_equals "1 drill: stopped at the step ${step%_status}" "$RC $(tail -1 <<<"$OUT" | sed 's/ after.*//')" "$wrong"
@@ -225,6 +229,8 @@ drill clone jobs FAKE_OS=Darwin
 assert_contains 'the exit status of dot-maintenance: expected "0", got "78"' "$OUT" "a job that fails on a Mac"
 drill mise prune
 assert_contains "still there after a prune" "$OUT" "a prune that leaves the old release"
+drill clone new_shells
+assert_contains 'what a new zsh has dot warn of: expected "", got "bash: warning: setlocale"' "$OUT" "a warning that the new release still gives"
 
 test_start "a_machine_with_dotfiles_is_not_fresh"
 mkdir -p "$WORK/home-$((RUNS + 1))/.dotfiles"
