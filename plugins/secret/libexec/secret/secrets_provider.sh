@@ -76,15 +76,21 @@ dot_secrets_keychain_quote() {
   printf '"%s"' "$s"
 }
 
-dot_secrets_store_macos() {
-  local key="$1" value="$2" account="${USER:-dotfiles}"
-  local service="${DOT_SECRETS_SERVICE_PREFIX}.${key}"
-  case "$value" in
+# dot_secrets_one_line STORE KEY VALUE: STORE gives back one line, so a value
+# of several is refused and not cut short.
+dot_secrets_one_line() {
+  case "$3" in
     *$'\n'* | *$'\r'*)
-      echo "keychain values cannot contain a newline: $key" >&2
+      echo "$1 values cannot contain a newline: $2" >&2
       return 1
       ;;
   esac
+}
+
+dot_secrets_store_macos() {
+  local key="$1" value="$2" account="${USER:-dotfiles}"
+  local service="${DOT_SECRETS_SERVICE_PREFIX}.${key}"
+  dot_secrets_one_line keychain "$key" "$value" || return 1
   # The value goes to security on stdin, never in argv where ps shows it.
   # printf is a builtin, so no process carries the value on its command line.
   # -T "" trusts no application, so every later read (security included)
@@ -110,6 +116,7 @@ dot_secrets_get_macos() {
 
 dot_secrets_store_pass() {
   local key="$1" value="$2"
+  dot_secrets_one_line pass "$key" "$value" || return 1
   printf "%s\n" "$value" | pass insert -m -f "dotfiles/${key}" >/dev/null
 }
 
@@ -120,7 +127,7 @@ dot_secrets_get_pass() {
 
 dot_secrets_store_plain_enc() {
   local key="$1" value="$2"
-  local tmp_rec file
+  local tmp_rec file new
   [[ -f "$DOT_SECRETS_AGE_KEY" ]] || {
     echo "age key not found: $DOT_SECRETS_AGE_KEY" >&2
     return 1
@@ -148,13 +155,16 @@ dot_secrets_store_plain_enc() {
     echo "failed to derive the age recipient from $DOT_SECRETS_AGE_KEY" >&2
     return 1
   fi
-  if ! printf "%s" "$value" | age -R "$tmp_rec" -o "$file"; then
-    rm -f "$tmp_rec"
+  # Written beside the old value and moved over it when whole, so a write that
+  # stops half way loses nothing.
+  if ! new="$(mktemp "$DOT_SECRETS_STORE_DIR/.new.XXXXXX")" ||
+    ! printf "%s" "$value" | age -R "$tmp_rec" -o "$new" ||
+    ! chmod 600 "$new" || ! mv -f "$new" "$file"; then
+    rm -f "$tmp_rec" ${new:+"$new"}
     echo "could not encrypt the value of $key" >&2
     return 1
   fi
   rm -f "$tmp_rec"
-  chmod 600 "$file" 2>/dev/null || true
 }
 
 dot_secrets_get_plain_enc() {
@@ -165,6 +175,9 @@ dot_secrets_get_plain_enc() {
   age -d -i "$DOT_SECRETS_AGE_KEY" "$file" 2>/dev/null || return 1
 }
 
+# dot_secrets_set KEY VALUE: store VALUE, then list KEY. Each step answers for
+# itself: a caller's `||` turns `set -e` off in here.
+# Modelled in proofs/Dotfiles/Secret.lean.
 dot_secrets_set() {
   local key="${1:-}" value="${2:-}" provider
   if ! dot_secrets_valid_key "$key"; then
@@ -173,9 +186,9 @@ dot_secrets_set() {
   fi
   provider="$(dot_secrets_provider)"
   case "$provider" in
-    macos-keychain) dot_secrets_store_macos "$key" "$value" ;;
-    pass) dot_secrets_store_pass "$key" "$value" ;;
-    plain-enc) dot_secrets_store_plain_enc "$key" "$value" ;;
+    macos-keychain) dot_secrets_store_macos "$key" "$value" || return 1 ;;
+    pass) dot_secrets_store_pass "$key" "$value" || return 1 ;;
+    plain-enc) dot_secrets_store_plain_enc "$key" "$value" || return 1 ;;
     *)
       echo "No supported secrets provider detected." >&2
       return 1

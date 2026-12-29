@@ -155,16 +155,16 @@ command: secret edit	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/u
 command: secret new	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
 command: secret list	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
 command: secret show	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
-command: secret set	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
+command: secret set	Dotfiles.Secret.stored_means_it_is_there,Dotfiles.Secret.a_value_is_never_lost,Dotfiles.Secret.a_name_stays_in_its_folder,Dotfiles.Secret.other_secrets_stay,Dotfiles.Dispatch.command_runs_its_handler	secret-set	tests/unit/proofs/test_secret_model.sh
 command: secret export	Dotfiles.Quote.posix_round_trip,Dotfiles.Quote.fish_round_trip,Dotfiles.Quote.nu_round_trip	quote	tests/unit/proofs/test_quote_model.sh
 command: secret check	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
 command: secret key list	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
 command: secret key new	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
 command: secret cert list	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
-command: secret cert new	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
+command: secret cert new	Dotfiles.Cert.a_named_ca_is_not_replaced,Dotfiles.Cert.issued_means_signed,Dotfiles.Dispatch.command_runs_its_handler	cert	tests/unit/proofs/test_cert_model.sh
 command: secret provider show	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
 command: secret provider set	Dotfiles.Dispatch.planned_command_runs_nothing	dispatch	tests/unit/proofs/test_dispatch_model.sh
-command: secret cert remove	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
+command: secret cert remove	Dotfiles.Cert.removed_means_revoked,Dotfiles.Cert.nothing_to_remove,Dotfiles.Dispatch.command_runs_its_handler	cert	tests/unit/proofs/test_cert_model.sh
 domain: security	Dotfiles.Dispatch.dispatch_domain	dispatch	tests/unit/proofs/test_dispatch_model.sh
 object: security policy	Dotfiles.Dispatch.unknown_verb_runs_nothing	dispatch	tests/unit/proofs/test_dispatch_model.sh
 object: security disk	Dotfiles.Dispatch.unknown_verb_runs_nothing	dispatch	tests/unit/proofs/test_dispatch_model.sh

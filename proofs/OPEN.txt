@@ -27,13 +27,10 @@ command: doctor snapshot new
 command: fleet apply
 command: fleet policy set
 command: fleet push
-command: secret cert new
-command: secret cert remove
 command: secret edit
 command: secret init
 command: secret key new
 command: secret new
-command: secret set
 command: security dns apply
 command: security firewall apply
 command: security lock apply

@@ -127,6 +127,17 @@ cmd_secrets_provider() {
   ui_info "Provider" "$provider"
 }
 
+# _secrets_read_value KEY: cmd_secrets_set's value from stdin, as it was given.
+_secrets_read_value() {
+  local more=""
+  IFS= read -r -s -p "Value for $1: " value || true
+  echo ""
+  [[ ! -t 0 ]] || return 0
+  if IFS= read -r more || [[ -n "$more" ]]; then
+    die "Nothing was stored: the value for $1 has more than one line"
+  fi
+}
+
 cmd_secrets_set() {
   local key="${1:-}" value="${2:-}"
   [[ -n "$key" ]] || dot_usage_error "missing argument" "dot secret set <KEY> [VALUE]"
@@ -135,8 +146,7 @@ cmd_secrets_set() {
   fi
 
   if [[ -z "$value" ]]; then
-    read -r -s -p "Value for $key: " value
-    echo ""
+    _secrets_read_value "$key"
   fi
   [[ -n "$value" ]] || die "Empty value refused for key: $key"
 

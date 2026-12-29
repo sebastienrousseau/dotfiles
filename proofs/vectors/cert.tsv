@@ -1,0 +1,64 @@
+url step ca-key key cert works	yes	step	yes	yes
+url step ca-key key cert	no	step	no	yes
+url step ca-key key works	yes	step	yes	no
+url step ca-key key	no	step	yes	no
+url step ca-key cert works	no	none	yes	yes
+url step ca-key cert	no	none	no	yes
+url step ca-key works	no	none	yes	no
+url step ca-key	no	none	yes	no
+url step key cert works	yes	step	yes	yes
+url step key cert	no	step	no	yes
+url step key works	yes	step	yes	no
+url step key	no	step	yes	no
+url step cert works	no	none	yes	yes
+url step cert	no	none	no	yes
+url step works	no	none	yes	no
+url step	no	none	yes	no
+url ca-key key cert works	no	none	no	no
+url ca-key key cert	no	none	no	no
+url ca-key key works	no	none	yes	no
+url ca-key key	no	none	yes	no
+url ca-key cert works	no	none	no	no
+url ca-key cert	no	none	no	no
+url ca-key works	no	none	yes	no
+url ca-key	no	none	yes	no
+url key cert works	no	none	no	no
+url key cert	no	none	no	no
+url key works	no	none	yes	no
+url key	no	none	yes	no
+url cert works	no	none	no	no
+url cert	no	none	no	no
+url works	no	none	yes	no
+url	no	none	yes	no
+step ca-key key cert works	yes	local	yes	no
+step ca-key key cert	no	local	yes	no
+step ca-key key works	yes	local	yes	no
+step ca-key key	no	local	yes	no
+step ca-key cert works	no	none	yes	no
+step ca-key cert	no	none	yes	no
+step ca-key works	no	none	yes	no
+step ca-key	no	none	yes	no
+step key cert works	no	none	yes	no
+step key cert	no	none	yes	no
+step key works	no	none	yes	no
+step key	no	none	yes	no
+step cert works	no	none	yes	no
+step cert	no	none	yes	no
+step works	no	none	yes	no
+step	no	none	yes	no
+ca-key key cert works	yes	local	yes	no
+ca-key key cert	no	local	yes	no
+ca-key key works	yes	local	yes	no
+ca-key key	no	local	yes	no
+ca-key cert works	no	none	yes	no
+ca-key cert	no	none	yes	no
+ca-key works	no	none	yes	no
+ca-key	no	none	yes	no
+key cert works	no	none	yes	no
+key cert	no	none	yes	no
+key works	no	none	yes	no
+key	no	none	yes	no
+cert works	no	none	yes	no
+cert	no	none	yes	no
+works	no	none	yes	no
+	no	none	yes	no

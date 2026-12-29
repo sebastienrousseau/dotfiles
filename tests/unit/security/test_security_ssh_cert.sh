@@ -145,8 +145,22 @@ test_start "revoke_tells_the_ca"
 : >"$CERT"
 cert SSH_CERT_CA_URL=https://ca.invalid -- revoke
 assert_equals "step ssh revoke $CERT --ca-url https://ca.invalid" "$CALLS" "step-ca is told"
-assert_equals "0" "$RC" "a CA that fails does not stop it"
+assert_equals "1" "$RC" "a CA that fails is a failure"
+assert_contains "The CA did not revoke it: it is valid until it expires" "$OUT" "and is said"
 assert_file_not_exists "$CERT" "the file is gone all the same"
+
+# Both went on without a word: the local key signed, and nobody told the CA.
+test_start "a_named_ca_that_cannot_be_asked"
+rm -f "${STUBS:?}/step"
+cert SSH_CERT_CA_URL=https://ca.invalid -- issue
+assert_equals "1" "$RC" "issue fails without step"
+assert_contains "step is not installed: nothing was signed" "$OUT" "and says why"
+assert_empty "$CALLS" "the local key does not sign instead"
+: >"$CERT"
+cert SSH_CERT_CA_URL=https://ca.invalid -- revoke
+assert_equals "1" "$RC" "revoke fails too"
+assert_contains "The CA did not revoke it" "$OUT" "and says that it stays valid"
+assert_file_not_exists "$CERT" "the file here is gone"
 
 test_start "usage"
 cert --
