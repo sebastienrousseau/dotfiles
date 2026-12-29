@@ -20,13 +20,16 @@ _DOT_AI_UPDATE_LOADED=1
 _AI_CONF_D_TARGET=".config/mise/conf.d/00-dotfiles.toml"
 
 # _ai_pin_checkout: the dotfiles git checkout pins are written in: chezmoi's
-# source when it is one, else $DOTFILES_DEV_DIR (default ~/.dotfiles).
+# source when it is one, else $DOTFILES_DEV_DIR when you name one. ~/.dotfiles
+# is not guessed at: beside a mise install it is an old checkout, and deploying
+# its conf.d would take every other tool back to that release's versions.
 _ai_pin_checkout() {
   local root
   root="$(chezmoi source-path 2>/dev/null)" || root=""
   root="${root%/defaults}"
   if [[ -z "$root" ]] || ! git -C "$root" rev-parse --is-inside-work-tree >/dev/null 2>&1; then
-    root="${DOTFILES_DEV_DIR:-$HOME/.dotfiles}"
+    root="${DOTFILES_DEV_DIR:-}"
+    [[ -n "$root" ]] || return 1
     git -C "$root" rev-parse --is-inside-work-tree >/dev/null 2>&1 || return 1
   fi
   printf '%s\n' "$root"
