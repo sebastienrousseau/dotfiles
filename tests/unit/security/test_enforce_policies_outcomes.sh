@@ -135,6 +135,47 @@ policies "$ALL"
 assert_equals "0" "$RC" "a line marked gitleaks:allow passes"
 printf 'notes\n' >"$FIX/docs/notes.md"
 
+# grep's failure was hidden, so a file it could not read passed as clean.
+test_start "a_file_that_cannot_be_read_is_not_a_pass"
+printf '#!/bin/sh\n[ "$1" != -lE ] || { echo "grep: no access" >&2; exit 2; }\nexec %s "$@"\n' "$(type -P grep)" >"$WORK/grep"
+chmod +x "$WORK/grep"
+mv "$HOST/grep" "$WORK/grep-link"
+mv "$WORK/grep" "$HOST/grep"
+policies "$ALL"
+mv "$WORK/grep-link" "$HOST/grep"
+assert_equals "1" "$RC" "exits 1"
+assert_contains "Cannot read every file, so the pattern scan is not complete" "$OUT" "says why"
+assert_contains "- ❌ Secrets scanning (gitleaks + high-signal patterns) (1 violation(s))" "$REPORT" "once"
+
+# A file that matched, and then did not give its lines, is reported.
+test_start "a_match_that_cannot_be_read_again_is_reported"
+printf 'xoxb-%s\n' 0123456789 >"$FIX/docs/notes.md"
+printf '#!/bin/sh\n[ "$1" != -E ] || exit 2\nexec %s "$@"\n' "$(type -P grep)" >"$WORK/grep"
+chmod +x "$WORK/grep"
+mv "$HOST/grep" "$WORK/grep-link"
+mv "$WORK/grep" "$HOST/grep"
+policies "$ALL"
+mv "$WORK/grep-link" "$HOST/grep"
+printf 'notes\n' >"$FIX/docs/notes.md"
+assert_equals "1" "$RC" "exits 1"
+assert_contains "     docs/notes.md" "$OUT" "and names it"
+
+# grep reads 500 files at a time: the first of a batch and the last of all.
+test_start "every_batch_of_files_is_scanned"
+mkdir -p "$FIX/lots"
+i=0
+while [[ "$i" -lt 1100 ]]; do
+  : >"$FIX/lots/$((1000 + i))"
+  i=$((i + 1))
+done
+printf 'xoxb-%s\n' 0123456789 | tee "$FIX/.first" "$FIX/lots/1500" >"$FIX/lots/2099"
+git -C "$FIX" add -f lots .first
+policies "$ALL"
+assert_equals ".first|lots/1500|lots/2099" \
+  "$(sed -nE 's/.*\[WARN\]      (.*)$/\1/p' <<<"$OUT" | paste -sd'|' -)" "one in each batch, and no other file"
+git -C "$FIX" rm -q -r --cached lots .first
+rm -rf "${FIX:?}/lots" "$FIX/.first"
+
 test_start "loose_modes_and_private_files"
 chmod 666 "$FIX/good.sh"
 chmod 755 "$FIX/docs/notes.md"

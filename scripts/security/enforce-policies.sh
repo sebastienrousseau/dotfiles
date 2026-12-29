@@ -192,14 +192,21 @@ SECRET_PATTERNS=(
   'AIza[0-9A-Za-z_-]{35}'              # Google API key
 )
 
-# _has_unmarked_match <pattern> <file>: a match on a line that does not carry
-# the gitleaks:allow marker.
+# _has_unmarked_match <pattern> <file>: whether a file with a match has one on
+# a line that does not carry the gitleaks:allow marker. A file that no longer
+# gives its lines has: it is reported, not passed.
 _has_unmarked_match() {
-  local line
-  while IFS= read -r line; do
-    [[ "$line" == *"gitleaks:allow"* ]] || return 0
-  done < <(LC_ALL=C grep -E -e "$1" -- "$2" 2>/dev/null || true)
-  return 1
+  LC_ALL=C grep -qvF 'gitleaks:allow' <<<"$(LC_ALL=C grep -E -e "$1" -- "$2")"
+}
+
+# _scan_files: the files to scan, NUL-separated: every tracked one but the
+# gitleaks configuration (below).
+_scan_files() {
+  local f
+  while IFS= read -r -d '' f; do
+    case "$f" in config/gitleaks.toml | .gitleaks.toml) continue ;; esac
+    [[ ! -f "${REPO_ROOT}/$f" ]] || printf '%s\0' "${REPO_ROOT}/$f"
+  done < <(repo_files)
 }
 
 # _files_with_secret <pattern>: the tracked files that hold it, one per line.
@@ -219,17 +226,21 @@ _has_unmarked_match() {
 # Honouring `gitleaks:allow` means one convention, already understood by
 # contributors and by gitleaks, instead of a second exclusion list here
 # that would drift out of step with the first.
+#
+# One grep reads 500 files at a time. One for each file and pattern was
+# 19,000 processes here, and on macOS it twice reported a file that held
+# nothing. A file grep cannot read is an error, not a pass.
 _files_with_secret() {
-  local f
-  while IFS= read -r -d '' f; do
-    case "$f" in
-      config/gitleaks.toml | .gitleaks.toml) continue ;;
-    esac
-    [[ -f "${REPO_ROOT}/$f" ]] || continue
-    if _has_unmarked_match "$1" "${REPO_ROOT}/$f"; then
-      printf '%s\n' "$f"
-    fi
-  done < <(repo_files)
+  local pattern="$1" i rc list f
+  shift
+  for ((i = 1; i <= $#; i += 500)); do
+    rc=0
+    list="$(LC_ALL=C grep -lE -e "$pattern" -- "${@:i:500}")" || rc=$?
+    [[ $rc -le 1 ]] || return "$rc"
+    while IFS= read -r f; do
+      [[ -z "$f" ]] || ! _has_unmarked_match "$pattern" "$f" || printf '%s\n' "${f#"${REPO_ROOT}/"}"
+    done <<<"$list"
+  done
 }
 
 # _none_found <message>: log it and succeed when nothing was found, else fail.
@@ -239,13 +250,18 @@ _none_found() {
 }
 
 scan_secrets() {
-  local pattern hits h
+  local pattern hits h f files=()
   log "INFO" "Scanning for hardcoded secrets..."
 
   FOUND=0
   _scan_gitleaks || FOUND=1
+  while IFS= read -r -d '' f; do files+=("$f"); done < <(_scan_files)
   for pattern in "${SECRET_PATTERNS[@]}"; do
-    hits="$(_files_with_secret "$pattern")"
+    hits="$(_files_with_secret "$pattern" ${files[@]+"${files[@]}"})" || {
+      log "WARN" "❌ Cannot read every file, so the pattern scan is not complete"
+      FOUND=$((FOUND + 1))
+      break
+    }
     [[ -n "$hits" ]] || continue
     log "WARN" "❌ Credential pattern ${pattern} found in:"
     head -10 <<<"$hits" | while IFS= read -r h; do

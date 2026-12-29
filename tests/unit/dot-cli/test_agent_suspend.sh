@@ -102,13 +102,18 @@ agent() {
 # first letter, without those that have ended (Z).
 states() { "$REAL_PS" -o stat= -p "$(below "$1" | paste -sd, -)" | cut -c1 | grep -v Z | sort | uniq -c | tr -d ' \n'; }
 all_stopped() { assert_true "[[ '$(states "$1")' =~ ^[0-9]+T$ ]]" "$2: $(states "$1")"; }
-# counts FILE...: whether the workers writing them go on.
+# counts FILE: whether the worker writing it goes on.
 counts() {
-  local before after
-  before="$(cat "$@")"
+  local before
+  before="$(cat "$1")"
   sleep 0.4
-  after="$(cat "$@")"
-  [[ "$before" == "$after" ]] && echo still || echo going
+  [[ "$before" == "$(cat "$1")" ]] && echo still || echo going
+}
+# goes_on FILE: the same, for one that should. It has ten seconds to show it:
+# on a busy machine a worker can take longer than 0.4 for its next number.
+goes_on() {
+  for _ in $(seq 25); do [[ "$(counts "$1")" == still ]] || { echo going && return; }; done
+  echo still
 }
 incidents() { find "$S/dot/agent/incidents" -name incident.json 2>/dev/null | wc -l | tr -d ' '; }
 latest() { find "$S/dot/agent/incidents" -name incident.json | sort | tail -n 1; }
@@ -127,7 +132,7 @@ OTHER=$STARTED
 
 test_start "a_dry_run_lists_the_agents_and_stops_nothing"
 agent suspend --all --dry-run
-assert_equals "0|0|going" "$RC|$(incidents)|$(counts "$WORK/one.own")" "all go on"
+assert_equals "0|0|going" "$RC|$(incidents)|$(goes_on "$WORK/one.own")" "all go on"
 assert_contains "claude $ONE" "$OUT" "the first agent"
 assert_contains "codex $TWO" "$OUT" "the second"
 assert_contains "in $WORK/project" "$OUT" "where it works"
@@ -139,7 +144,7 @@ assert_equals "64" "$RC" "no agent named, and no --all"
 agent suspend --all claude
 assert_equals "64" "$RC" "both"
 agent suspend claude "$OTHER"
-assert_equals "1|going" "$RC|$(counts "$WORK/one.own")" "one of the two is no agent, so neither is paused"
+assert_equals "1|going" "$RC|$(goes_on "$WORK/one.own")" "one of the two is no agent, so neither is paused"
 assert_contains "no such agent" "$OUT" "it says so"
 
 test_start "suspend_by_name_stops_that_agent_and_all_below_it"
@@ -147,7 +152,7 @@ agent suspend claude
 assert_equals "0" "$RC" "exit 0: $OUT"
 all_stopped "$ONE" "every process below it is stopped"
 assert_equals "still|still" "$(counts "$WORK/one.own")|$(counts "$WORK/one.below")" "its workers stand still"
-assert_equals "going|going" "$(counts "$WORK/two.own")|$(counts "$WORK/other.own")" "the other agent and the other program go on"
+assert_equals "going|going" "$(goes_on "$WORK/two.own")|$(goes_on "$WORK/other.own")" "the other agent and the other program go on"
 
 test_start "the_evidence_is_private_and_holds_no_secret"
 FILE="$(latest)" DIR="$(dirname "$(latest)")"
@@ -178,7 +183,7 @@ test_start "resume_lets_it_go_on_once"
 agent resume claude "$ONE" --dry-run
 assert_equals "0|still|1" "$RC|$(counts "$WORK/one.own")|$(grep -c "claude $ONE" <<<"$OUT")" "a dry run wakes nothing, and names an agent once"
 agent resume
-assert_equals "0|going|going" "$RC|$(counts "$WORK/one.own")|$(counts "$WORK/one.below")" "both workers count again"
+assert_equals "0|going|going" "$RC|$(goes_on "$WORK/one.own")|$(goes_on "$WORK/one.below")" "both workers count again"
 # The agent, its shell and two workers go on; a worker's short sleep may have
 # ended just before its turn to be paused.
 read -r on ended <<<"$(sed -nE 's/.*going on: (-?[0-9]+), ended since: (-?[0-9]+).*/\1 \2/p' <<<"$OUT")"
@@ -217,9 +222,9 @@ RC=0
   source "$REPO_ROOT/plugins/agent/libexec/incident.sh"
   _inc_signal STOP "$TWO" "another time"
 ) || RC=$?
-assert_equals "1|going" "$RC|$(counts "$WORK/two.below")" "nor is one stopped"
+assert_equals "1|going" "$RC|$(goes_on "$WORK/two.below")" "nor is one stopped"
 (source "$REPO_ROOT/plugins/agent/libexec/incident.sh" && for pid in $(jq -r '.agents[] | select(.agent == "claude").processes[].pid' "$FILE"); do _inc_signal CONT "$pid" "$(_inc_born "$pid")"; done)
-assert_equals "going" "$(counts "$WORK/one.own")" "with its own start time it is"
+assert_equals "going" "$(goes_on "$WORK/one.own")" "with its own start time it is"
 
 test_start "processes_started_during_the_pause_are_caught"
 cat >"$WORK/agents/agent" <<'EOF'
@@ -239,7 +244,7 @@ mv "$S/dot/agent/incidents" "$WORK/incidents"
 agent suspend "$TWO"
 rm "$S/dot/agent/incidents"
 mv "$WORK/incidents" "$S/dot/agent/incidents"
-assert_equals "1|going" "$RC|$(counts "$WORK/two.own")" "exit 1, and the agent goes on"
+assert_equals "1|going" "$RC|$(goes_on "$WORK/two.own")" "exit 1, and the agent goes on"
 assert_contains "Cannot write the evidence" "$OUT" "it says why"
 
 # The functions on their own, with stand-ins for what they call. No signal
