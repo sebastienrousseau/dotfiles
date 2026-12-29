@@ -22,6 +22,7 @@ printf 'sourceDir = "%s"\n\n[data]\nemail = "me@example.invalid"\n' "$INSTALLS/0
 cat >"$WORK/bin/mise" <<'STUB'
 #!/usr/bin/env bash
 echo "mise $*" >>"$CALLS"
+[[ "$1" == use && -n "${USE_RC:-}" ]] && exit "$USE_RC"
 [[ "$1" == where && -n "${WHERE_RC:-}" ]] && exit "$WHERE_RC"
 [[ "$1" == where ]] && printf '%s\n' "$INSTALLS/$WHERE_VERSION"
 [[ "$1" == latest ]] && printf '%s\n' "${LATEST-$WHERE_VERSION}"
@@ -86,6 +87,7 @@ for bad in UNATTESTED=1 INSTALL_RC=1 LATEST=0.2.569; do
 done
 assert_equals "1" "$(phase LATEST=)" "nor when mise cannot name one"
 assert_contains "could not name the newest release" "$(cat "$WORK/out")" "which it says"
+assert_not_contains "attestation" "$(cat "$WORK/out")" "and nothing about a release it did not look at"
 assert_equals "0" "$(phase UNATTESTED=1 DOTFILES_INSECURE=1)" "DOTFILES_INSECURE=1 goes on"
 assert_contains "WARNING: DOTFILES_INSECURE=1" "$(cat "$WORK/out")" "with a warning"
 
@@ -97,7 +99,8 @@ assert_equals "$INSTALLS/0.2.567" "$(config_source)" "sourceDir is left alone"
 assert_contains "without a chezmoi source" "$(cat "$WORK/out")" "and says why"
 
 test_start "a_failed_mise_use_stops_the_phase"
-assert_equals "1" "$(phase MISE_RC=1)" "the phase fails"
+assert_equals "1" "$(phase USE_RC=1)" "the phase fails"
+assert_contains "mise use" "$(cat "$WORK/calls")" "at the pin"
 assert_not_contains "chezmoi apply" "$(cat "$WORK/calls")" "nothing is applied"
 
 test_start "a_mise_source_without_mise_fails_with_the_reason"

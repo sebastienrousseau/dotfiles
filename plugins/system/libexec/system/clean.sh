@@ -25,7 +25,6 @@ _clean_tool() {
       elif has_command python3; then echo "python3 -m pip cache purge"; else return 1; fi
       ;;
     go) has_command go && echo "go clean -cache" ;;
-    *) return 1 ;;
   esac
 }
 
