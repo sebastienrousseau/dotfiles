@@ -1,0 +1,66 @@
+#!/usr/bin/env bash
+# SPDX-License-Identifier: Apache-2.0 OR MIT
+# Copyright (c) 2015-2026 Sebastien Rousseau
+# Ctrl-C while a line moves (ui_spinner_start, ui_run_cmd): the cursor comes
+# back, the work stops, the caller's own handler still runs, and the script
+# ends as an interrupted one. On a pseudo-terminal, as a person would do it.
+
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+REPO_ROOT="${REPO_ROOT:-$(cd "$SCRIPT_DIR/../../.." && pwd)}"
+# shellcheck source=../../framework/assertions.sh
+source "$SCRIPT_DIR/../../framework/assertions.sh"
+
+WORK="$(mktemp -d)"
+trap 'rm -rf "${WORK:?}"' EXIT
+unset NO_COLOR DOTFILES_ACCESSIBILITY
+SHOW=$'\033[?25h' HIDE=$'\033[?25l'
+
+# press KEYS BODY: run BODY after ui.sh on a terminal and type KEYS once
+# "Backing up" shows; sets OUT and RC.
+press() {
+  printf 'set -euo pipefail\nsource "%s/lib/dot/ui.sh"\n%s\necho CARRIED ON\n' "$REPO_ROOT" "$2" >"${WORK:?}/s.sh"
+  RC=0
+  OUT="$(TERM=xterm-256color python3 "$REPO_ROOT/tests/framework/pty_run.py" --timeout 20 \
+    --after "Backing up" --send "$1" -- "${BASH:-bash}" "$WORK/s.sh")" || RC=$?
+}
+
+# cursor_ends_shown WHAT: the cursor was hidden, then shown for good.
+cursor_ends_shown() {
+  local after_last_hide="${OUT##*"$HIDE"}"
+  assert_contains "$HIDE" "$OUT" "$1: the cursor was hidden"
+  assert_contains "$SHOW" "$after_last_hide" "$1: and is shown at the end"
+}
+
+# The work leaves its process number, then a file if it was left to finish.
+WORKER="bash -c 'echo \$\$ >\"$WORK/pid\"; sleep 3; touch \"$WORK/finished\"'"
+
+test_start "interrupted_spinner"
+press '\x03' 'ui_spinner_start "Backing up"; sleep 3; ui_spinner_stop'
+assert_equals 130 "$RC" "ends as an interrupted script"
+assert_not_contains "CARRIED ON" "$OUT" "nothing after it runs"
+cursor_ends_shown "spinner"
+
+test_start "interrupted_run_cmd"
+press '\x03' "ui_run_cmd 'Backing up' 0 1 $WORKER"
+assert_equals 130 "$RC" "ends as an interrupted script"
+cursor_ends_shown "run_cmd"
+sleep 0.3
+assert_false "kill -0 '$(cat "$WORK/pid")' 2>/dev/null" "the work has stopped too"
+
+test_start "the_callers_handler_still_runs"
+press '\x03' 'trap "echo CLEANED; exit 7" INT; ui_spinner_start "Backing up"; sleep 3; ui_spinner_stop'
+assert_equals 7 "$RC" "with the caller's own status"
+assert_contains "CLEANED" "$OUT" "and its own work"
+press '' 'trap "echo CLEANED" INT; ui_spinner_start "Backing up"; sleep 0.3; ui_spinner_stop; trap -p INT'
+assert_contains "trap -- 'echo CLEANED' SIGINT" "$OUT" "it is given back when the spinner stops"
+
+test_start "the_line_says_what_the_caller_said"
+press '' 'ui_run_cmd "Backing up" 0 0 sleep 0.3'
+assert_not_contains "Installing" "$OUT" "nothing is installed"
+assert_not_contains "1/0" "$OUT" "no counter without a total"
+press '' 'ui_run_cmd "Backing up" 2 5 sleep 0.3'
+assert_contains "3/5" "$OUT" "a counter with one"
+press '' 'ui_run_cmd "Backing up" 0 0 bash -c "exit 9" || echo "rc=$?"'
+assert_contains "rc=9" "$OUT" "the status is the command's"
+
+print_summary

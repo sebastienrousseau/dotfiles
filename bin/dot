@@ -154,7 +154,6 @@ else
   YELLOW=""
   BLUE=""
   GRAY=""
-  MAGENTA=""
   ui_init() {
     if [[ -t 1 ]] && [[ -z "${NO_COLOR:-}" ]]; then
       UI_COLOR=1
@@ -165,7 +164,6 @@ else
       YELLOW=$'\033[33m'
       BLUE=$'\033[34m'
       GRAY=$'\033[90m'
-      MAGENTA=$'\033[35m'
     fi
   }
   ui_header() {

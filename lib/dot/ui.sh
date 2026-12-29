@@ -12,7 +12,7 @@
 ##  Status:   ui_ok, ui_err (stderr), ui_fail (failed result row), ui_warn,
 ##            ui_info, ui_meta
 ##  Layout:   ui_header, ui_section, ui_cmd, ui_kv, ui_bullet, ui_logo_dot
-##  Animated: ui_spinner_start, ui_spinner_stop, ui_progress, ui_run_cmd
+##  Animated: ui_spinner_start/stop, ui_progress, ui_run_cmd (ui-progress.sh)
 ##  Interact: ui_confirm, ui_toast
 ##  Cursor:   ui_clear_line, ui_hide_cursor, ui_show_cursor
 ##  Steps:    ui_steps_begin, ui_step, ui_steps_end (ui-steps.sh)
@@ -49,7 +49,7 @@ UI_COLOR=0   # tput colors available
 UI_UTF8=0    # terminal supports UTF-8
 
 BOLD="" NORMAL="" GRAY=""
-RED="" GREEN="" YELLOW="" BLUE="" MAGENTA=""
+RED="" GREEN="" YELLOW="" BLUE=""
 
 # Glyph set — overridden to ASCII by DOTFILES_ACCESSIBILITY
 _GL_OK="✓"
@@ -108,7 +108,6 @@ ui_init() {
     GREEN=$'\033[32m'
     YELLOW=$'\033[33m'
     BLUE=$'\033[34m'
-    MAGENTA=$'\033[35m'
     GRAY=$'\033[90m'
   fi
 
@@ -282,171 +281,6 @@ ui_clear_line() { printf '\r\033[K'; }
 ui_hide_cursor() { [[ -t 1 ]] && printf '\033[?25l'; }
 ## ui_show_cursor — show the cursor again; on a terminal only.
 ui_show_cursor() { [[ -t 1 ]] && printf '\033[?25h'; }
-
-# ═══════════════════════════════════════════════════════════════════════
-# Spinner — non-blocking, runs in background
-#
-#   ui_spinner_start "Loading"
-#   some_work ...
-#   ui_spinner_stop
-# ═══════════════════════════════════════════════════════════════════════
-_UI_SPINNER_PID=""
-
-## ui_spinner_start [label] — start a spinner in the background; without a terminal, print the label once.
-ui_spinner_start() {
-  local label="${1:-Working}"
-  ui_init
-  # No animation when non-interactive
-  [[ ! -t 1 ]] && {
-    printf "  %s %s..." "$_GL_INFO" "$label"
-    return
-  }
-
-  ui_hide_cursor
-  (
-    local i=0
-    while true; do
-      if [[ "$UI_COLOR" = "1" ]]; then
-        printf '\r  %s%s%s %s ' "$BLUE" "${_GL_SPINNER[$i]}" "$NORMAL" "$label"
-      else
-        printf '\r  %s %s ' "${_GL_SPINNER[$i]}" "$label"
-      fi
-      i=$(((i + 1) % ${#_GL_SPINNER[@]}))
-      sleep 0.08
-    done
-  ) &
-  _UI_SPINNER_PID=$!
-}
-
-## ui_spinner_stop — stop it, clear its line and show the cursor.
-ui_spinner_stop() {
-  if [[ -n "$_UI_SPINNER_PID" ]]; then
-    kill "$_UI_SPINNER_PID" 2>/dev/null
-    wait "$_UI_SPINNER_PID" 2>/dev/null || true
-    _UI_SPINNER_PID=""
-  fi
-  ui_clear_line
-  ui_show_cursor
-  # The newline is only needed when stdout is NOT a TTY. We must return
-  # 0 either way — without the explicit `return 0`, the function's exit
-  # status comes from the trailing `[[ ! -t 1 ]] && printf` chain, which
-  # is rc=1 on a TTY and breaks every caller running under `set -e`.
-  [[ ! -t 1 ]] && printf "\n"
-  return 0
-}
-
-# ═══════════════════════════════════════════════════════════════════════
-# Progress bar
-#
-#   ui_progress 3 10          # 3/10 complete
-#   ui_progress 10 10         # done
-# ═══════════════════════════════════════════════════════════════════════
-
-## ui_progress <current> <total> [width] — print a progress bar, WIDTH characters wide (20).
-ui_progress() {
-  local current="${1:?}" total="${2:?}" width="${3:-20}"
-  [[ "$total" -eq 0 ]] && return
-  ui_init
-
-  local filled=$((current * width / total))
-  local empty=$((width - filled))
-
-  local bar=""
-  local i
-  for ((i = 0; i < filled; i++)); do bar+="$_GL_BAR_FILL"; done
-  for ((i = 0; i < empty; i++)); do bar+="$_GL_BAR_EMPTY"; done
-
-  if [[ "$UI_COLOR" = "1" ]]; then
-    printf '%s%s%s' "$BLUE" "${bar:0:$filled}" "$NORMAL"
-    printf '%s%s%s' "$GRAY" "${bar:$filled}" "$NORMAL"
-  else
-    printf '%s' "$bar"
-  fi
-}
-
-# ═══════════════════════════════════════════════════════════════════════
-# Run a command with spinner + progress + result line
-#
-#   ui_run_cmd "Installing rg" 3 10 mise install ripgrep
-#   # Shows:  ⠙ Installing rg  ██████░░░░ 4/10
-#   # Then:   ✓ Installing rg          (or ✗ on failure)
-# ═══════════════════════════════════════════════════════════════════════
-
-# _ui_run_plain <label> <command...>: no terminal, so a pass or fail line.
-_ui_run_plain() {
-  local label="$1"
-  shift
-  if "$@" >/dev/null 2>&1; then
-    ui_ok "$label"
-  else
-    ui_fail "$label"
-    return 1
-  fi
-}
-
-# _ui_run_frame <label> <completed> <total> <frame>: one frame of the
-# spinner line, with the progress bar and the step counter.
-_ui_run_frame() {
-  local glyph="${_GL_SPINNER[$4]}"
-  if [[ "$UI_COLOR" = "1" ]]; then
-    printf '\r  %s%s%s Installing %s%s%s  ' "$BLUE" "$glyph" "$NORMAL" "$MAGENTA" "$1" "$NORMAL"
-  else
-    printf '\r  %s Installing %s  ' "$glyph" "$1"
-  fi
-  ui_progress "$2" "$3"
-  printf ' %*d/%d ' "${#3}" "$(($2 + 1))" "$3"
-}
-
-# _ui_run_animate <pid> <label> <completed> <total>: spin until <pid> ends.
-_ui_run_animate() {
-  local frame=0
-  ui_hide_cursor
-  while kill -0 "$1" 2>/dev/null; do
-    _ui_run_frame "$2" "$3" "$4" "$frame"
-    frame=$(((frame + 1) % ${#_GL_SPINNER[@]}))
-    sleep 0.08
-  done
-}
-
-## ui_run_cmd <label> <completed> <total> <command...> — run the command with its output hidden behind a progress line.
-ui_run_cmd() {
-  local label="$1" completed="$2" total="$3"
-  shift 3
-  ui_init
-
-  if [[ ! -t 1 ]]; then
-    _ui_run_plain "$label" "$@"
-    return
-  fi
-
-  # Run command in background; its status comes back through a file.
-  local rc_file pid rc=""
-  rc_file=$(mktemp)
-  (
-    "$@" >/dev/null 2>&1
-    echo $? >"$rc_file"
-  ) &
-  pid=$!
-
-  _ui_run_animate "$pid" "$label" "$completed" "$total"
-  wait "$pid" 2>/dev/null
-
-  # Guard against the rc_file being empty (race between subshell exit
-  # and parent read): an unset rc would default to non-numeric "" and
-  # fail the `[[ == "0" ]]` check confusingly. Treat empty as failure.
-  [[ -s "$rc_file" ]] && rc="$(<"$rc_file")"
-  rm -f "$rc_file"
-  rc="${rc:-1}"
-
-  ui_clear_line
-  ui_show_cursor
-  if [[ "$rc" == "0" ]]; then
-    ui_ok "$label"
-  else
-    ui_fail "$label"
-  fi
-  return "$rc"
-}
 
 # ═══════════════════════════════════════════════════════════════════════
 # Theme colour export — dogfood the active wallpaper theme in dot-ui
@@ -688,6 +522,7 @@ _ui_load_later() {
     }"
   done
 }
+_ui_load_later ui-progress.sh ui_spinner_start ui_spinner_stop ui_progress ui_run_cmd
 _ui_load_later ui-steps.sh ui_steps_begin ui_step ui_step_progress ui_step_wait ui_steps_end
 _ui_load_later ui-table.sh ui_table_header ui_table_row ui_table_sep ui_table_begin ui_table_add ui_table_end
 unset -f _ui_load_later

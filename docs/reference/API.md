@@ -288,6 +288,15 @@ Generated reference for the shell SDK (`lib/dot/`), CLI JSON schemas (`schemas/c
 | --- | --- |
 | `emit_theme_plan` | emit\_theme\_plan `<json?>` `<target>` `<preference>` `<operation id>` Prints the pure --plan report through dot-theme-sync's JSON or human emitter. |
 
+### `lib/dot/ui-progress.sh`
+
+| Function | Summary |
+| --- | --- |
+| `ui_spinner_start` | ui\_spinner\_start [label] — start a spinner in the background; without a terminal, print the label once. |
+| `ui_spinner_stop` | stop it, clear its line and show the cursor. |
+| `ui_progress` | ui\_progress `<current>` `<total>` [width] — print a progress bar, WIDTH characters wide (20). |
+| `ui_run_cmd` | ui\_run\_cmd `<label>` `<completed>` `<total>` `<command...>` — run the command with its output hidden behind a progress line. |
+
 ### `lib/dot/ui-steps.sh`
 
 | Function | Summary |
@@ -331,10 +340,6 @@ Generated reference for the shell SDK (`lib/dot/`), CLI JSON schemas (`schemas/c
 | `ui_clear_line` | clear the current line and return to its start. |
 | `ui_hide_cursor` | hide the cursor; on a terminal only. |
 | `ui_show_cursor` | show the cursor again; on a terminal only. |
-| `ui_spinner_start` | ui\_spinner\_start [label] — start a spinner in the background; without a terminal, print the label once. |
-| `ui_spinner_stop` | stop it, clear its line and show the cursor. |
-| `ui_progress` | ui\_progress `<current>` `<total>` [width] — print a progress bar, WIDTH characters wide (20). |
-| `ui_run_cmd` | ui\_run\_cmd `<label>` `<completed>` `<total>` `<command...>` — run the command with its output hidden behind a progress line. |
 | `ui_pick` | Interactive picker — themed dot-ui list with fzf/gum/plain fallback |
 | `ui_confirm` | ui\_confirm `<question>` [y\|n] — ask yes or no; the default (y) answers where nobody can. |
 | `ui_toast` | ui\_toast `<level>` `<text>` — print the text as success, error, warn or info. |

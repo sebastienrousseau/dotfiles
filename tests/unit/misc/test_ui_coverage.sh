@@ -132,7 +132,7 @@ UI_INITED=1 UI_COLOR=1 UI_ENABLED=0
 ui_spinner_start "spinning"
 sleep 0.5
 ui_spinner_stop
-ui_run_cmd "slow step" 0 1 sleep 0.5
+ui_run_cmd "slow step" 0 2 sleep 0.5
 echo \$? >'$rcfile'
 EOF
   {
@@ -153,7 +153,7 @@ EOF
   assert_file_contains "$WORK/pick.out" "--preview cat {} --preview-window right:50%:wrap" "preview passed to fzf"
   assert_file_contains "$WORK/pick.out" "--header Head --prompt P> " "header and prompt passed"
   assert_file_contains "$WORK/pick.out" "spinning" "spinner animated"
-  assert_file_contains "$WORK/pick.out" "Installing" "run-command spinner animated"
+  assert_file_contains "$WORK/pick.out" "1/2" "run-command spinner animated"
   assert_file_contains "$WORK/pick.out" "slow step" "run-command result line"
 else
   echo "  script(1) missing — pty case skipped"
