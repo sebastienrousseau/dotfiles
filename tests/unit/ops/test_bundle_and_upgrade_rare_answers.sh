@@ -52,4 +52,25 @@ assert_equals "0|$H/co
 $H/.dotfiles
 $H/other" "$RC|$OUT" "by the name a person gave it, or the one that is set when chezmoi names none"
 
+# ── what is asked first ──────────────────────────────────────────────────────
+test_start "a_repair_waits_for_a_yes"
+heal='log_warn() { :; }; source "$ROOT/lib/dot/ui.sh"; ui_init; DOTFILES_NONINTERACTIVE=0 DRY_RUN=0 FORCE=0; '
+for answer in 0 1 2; do
+  with_functions scripts/ops/heal.sh _confirm_heal "$heal"'ui_confirm() { return '"$answer"'; }; _confirm_heal; echo goes on'
+  case "$answer" in
+    0) assert_equals "0|
+goes on" "$RC|$OUT" "yes" ;;
+    1) assert_equals "0 no" "$RC $([[ "$OUT" == *"goes on"* ]] || echo no)" "no is no fault" ;;
+    2) assert_equals "1 no" "$RC $([[ "$OUT" == *"goes on"* ]] || echo no)" "no answer is one" ;;
+  esac
+done
+
+test_start "a_setup_question_without_an_answer_ends_the_setup"
+setup='ui_err() { echo "$1"; }; '
+with_functions scripts/ops/setup.sh "prefer no_answer" "$setup"'for answer in 0 1; do ui_confirm() { return "$answer"; }; prefer wanted "Zsh?" y; echo "$wanted"; done'
+assert_equals "0|true
+false" "$RC|$OUT" "a yes and a no are answers"
+with_functions scripts/ops/setup.sh "prefer no_answer" "$setup"'ui_confirm() { return 2; }; prefer wanted "Zsh?" y; echo "goes on"'
+assert_equals "1|No answer: nothing was changed. This setup asks its questions at a terminal" "$RC|$OUT" "and nothing is written"
+
 print_summary

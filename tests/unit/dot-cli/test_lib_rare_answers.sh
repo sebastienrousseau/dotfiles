@@ -108,4 +108,12 @@ assert_equals "0|1
 old
 f" "$RC|$OUT" "the old one stays, and nothing beside it"
 
+test_start "help_points_to_a_domains_own_help_only_where_there_is_one"
+with_lib lib/dot/help.sh '_dot_record() { _REC="$also|x"; }; also="toggle next help"; _dot_help_entry_words theme; also="toggle next"; _dot_help_entry_words theme'
+assert_equals "0|
+  Also: dot theme toggle, next
+  'dot theme help' says what each does.
+
+  Also: dot theme toggle, next" "$RC|$OUT" "after the words it runs"
+
 print_summary
