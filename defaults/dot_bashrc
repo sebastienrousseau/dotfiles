@@ -309,7 +309,9 @@ _deferred_hydration() {
   # PROMPT_COMMAND held before, which starship runs too, has its turn anyway.)
   local hook
   for hook in _direnv_hook starship_precmd; do
-    ! declare -F "$hook" >/dev/null || STARSHIP_PROMPT_COMMAND="" "$hook"
+    # `if`, not `! … ||`: starship reads the status this leaves, and a 1 is
+    # drawn as a failed command.
+    if declare -F "$hook" >/dev/null; then STARSHIP_PROMPT_COMMAND="" "$hook"; fi
   done
 }
 
