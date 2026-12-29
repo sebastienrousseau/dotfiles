@@ -136,21 +136,16 @@ _dot_help_entry_words() {
   [[ " $words " != *" help "* ]] || printf "  'dot %s help' says what each does.\n" "$1"
 }
 
-# _dot_command_help SPELLING: one command, its effect, route and flags.
+# _dot_command_help SPELLING: one command: its usage line, when the manifest
+# has one, its effect and its flags.
 _dot_command_help() {
   local rec key a b c d legacy effect summary
   _dot_record cmd "$1" || return 1
   legacy="${_REC%%|*}" summary="${_REC##*|}" effect="${_REC#*|}" effect="${effect%%|*}"
   printf 'dot %s · %s\n\n' "$1" "$summary"
+  ! _dot_record usage "$1" || printf 'Usage: dot %s %s\n\n' "$1" "$_REC"
   printf '  %-10s %s\n' effect "$effect"
-  if [[ "$legacy" == @* ]]; then
-    legacy="${legacy#@}"
-    printf "  %-10s dot-%s %s, the plugin's entry\n" runs "${legacy%% *}" "${legacy#* }"
-  elif [[ -n "$legacy" ]]; then
-    printf '  %-10s dot %s, until the domain is extracted\n' runs "$legacy"
-  else
-    printf '  %-10s planned, not built yet\n' state
-  fi
+  [[ -n "$legacy" ]] || printf '  %-10s planned, not built yet\n' state
   while IFS='|' read -r rec key a b c d; do
     [[ "$rec" == flag && "$key" == "$1" ]] || continue
     printf '  --%-27s %s\n' "$a${b:+, -$b}${c:+ <$c>}" "$d"

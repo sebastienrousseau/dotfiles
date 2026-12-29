@@ -71,6 +71,7 @@ cat >"$WORK/b.txt" <<'EOF'
 dom|beta|list||second
 cmd|beta list|oldroute|read|the same legacy route, later
 run|alpha old --x|@alpha old --x||
+usage|beta list|<one|two> [name]
 arg|beta list|one two||
 hook|on-apply|beta|libexec/hooks/b.sh|beta's hook
 EOF
@@ -78,9 +79,9 @@ printf 'grp|g|Group|alpha beta|\n' >"$WORK/g.txt"
 awk -f "$MERGE" "$WORK/g.txt" "$WORK/a.txt" "$WORK/b.txt" >"$WORK/rules"
 
 test_start "merge_orders_the_buckets"
-assert_equals "grp dom cmd cmd dom cmd run leg flag arg alias hook hook" \
+assert_equals "grp dom cmd cmd dom cmd run leg flag usage arg alias hook hook" \
   "$(cut -d'|' -f1 "$WORK/rules" | tr '\n' ' ' | sed 's/ $//')" \
-  "grp, dom/obj/cmd in fragment order, run, leg, flag/arg, alias, hook"
+  "grp, dom/obj/cmd in fragment order, run, leg, flag/usage/arg, alias, hook"
 
 test_start "merge_keeps_hooks_in_domain_order"
 assert_equals "alpha beta" "$(grep '^hook|' "$WORK/rules" | cut -d'|' -f3 | tr '\n' ' ' | sed 's/ $//')" \

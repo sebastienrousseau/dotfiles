@@ -23,6 +23,9 @@ source "$SCRIPT_DIR/../../framework/pinned_dot.sh"
 DOT_CLI="$(pinned_dot "$WORK/pinned" "$(sed -n 's/^VERSION="\(.*\)"$/\1/p' "$REPO_ROOT/bin/dot")")"
 pin_planned "$WORK/pinned" "secret status" "secret key list"
 TABLE="$WORK/pinned/lib/dot/data/commands.txt"
+# And one with a usage line, whichever of the two files is read.
+printf 'usage|doctor perf show|[--runs <count>] [json|text]\n' |
+  tee -a "$WORK/pinned/plugins/doctor/commands.txt" >>"$TABLE"
 
 # dot ARGS...: run the CLI in a sandboxed HOME; stdout to out, stderr to err.
 dot() {
@@ -66,13 +69,14 @@ assert_equals "$want" "$got" "one line per command"
 assert_equals "$(field cmd 2 | cut -d' ' -f1 | uniq)" "$(sed -n 's/^dot \([a-z]*\)$/\1/p' "$WORK/out")" "one heading per domain that has commands"
 assert_not_empty "$(grep -E 'dot secret key list .*\(planned\)' "$WORK/out")" "a planned command is marked"
 
-test_start "command_help_shows_effect_route_and_flags"
+test_start "command_help_shows_usage_effect_and_flags"
 rc=0
 dot help doctor perf show || rc=$?
 assert_equals "0" "$rc" "exits 0"
 assert_file_contains "$WORK/out" "dot doctor perf show · Startup timings" "its summary"
 assert_file_contains "$WORK/out" "effect     read" "its effect"
-assert_file_contains "$WORK/out" "runs       dot-doctor perf show, the plugin's entry" "the entry that runs it"
+assert_equals "Usage: dot doctor perf show [--runs <count>] [json|text]" "$(sed -n 3p "$WORK/out")" "how it is called, before the rest"
+assert_equals "" "$(grep -E "dot-doctor|entry" "$WORK/out")" "nothing about how dot is built"
 assert_not_empty "$(grep -E -- '--runs, -r <count> +Number of runs' "$WORK/out")" "its flags, with the value they take"
 dot help secret key list
 assert_file_contains "$WORK/out" "planned, not built yet" "a planned command says so"

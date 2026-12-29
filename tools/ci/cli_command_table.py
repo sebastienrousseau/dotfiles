@@ -13,6 +13,7 @@ the dispatcher resolves ADR-020 spellings without parsing TOML:
   leg|<legacy route>|<spelling>||   (the first spelling a route runs)
   grp|<group id>|<title>|<domains, space-separated>|  (help order)
   flag|<spelling>|<long>|<short>|<value>|<summary>
+  usage|<spelling>|<the words after it>   (last: they may hold a pipe)
   arg|<spelling>|<words, space-separated>|<files or ai-patterns>|
   pass|<spelling>|<options or words>||  (another program's: every option, or
                                          all that follows the first word)
@@ -108,6 +109,8 @@ def plugin_completion_records(domain: str, manifest: dict) -> list[str]:
         args = command.get("args", {})
         if args:
             rows.append(f"arg|{key}|{' '.join(args.get('values', []))}|{args.get('complete', '')}|")
+        if "usage" in command:
+            rows.append(f"usage|{key}|{command['usage']}")
         if "passes" in command:
             rows.append(f"pass|{key}|{command['passes']}||")
     if "options" in manifest.get("entry", {}):
@@ -217,7 +220,7 @@ def group_records(family: dict) -> list[str]:
 def catalog_command(domain: str, manifest: dict, command: dict) -> dict:
     entry = {"spelling": spelling(domain, command), "effect": command["effect"],
              "summary": command["summary"], "built": bool(route(domain, manifest, command))}
-    for key in ("flags", "args", "passes", "output", "lock"):
+    for key in ("usage", "flags", "args", "passes", "output", "lock"):
         if key in command:
             entry[key] = command[key]
     return entry
@@ -295,7 +298,7 @@ def merge(fragments: list[str]) -> list[str]:
                     runs.add(key)
                     buckets["run"].append(row)
             else:
-                bucket = {"dom": "body", "obj": "body", "cmd": "body", "flag": "comp", "arg": "comp",
+                bucket = {"dom": "body", "obj": "body", "cmd": "body", "flag": "comp", "arg": "comp", "usage": "comp",
                           "pass": "comp", "opt": "comp"}.get(kind, kind)
                 buckets[bucket].append(row)
     body = buckets["body"] + buckets["run"]

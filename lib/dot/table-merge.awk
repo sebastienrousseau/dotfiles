@@ -13,8 +13,8 @@
 #   grp, then every dom/obj/cmd in the order read, then the run records
 #   (the first of each invocation), then a leg record for each legacy route
 #   a cmd or run record names (the first spelling that runs it; a route
-#   that starts with @ is a plugin entry, not a legacy route), then flag and
-#   arg, then alias, then hook, then nolock, then ent.
+#   that starts with @ is a plugin entry, not a legacy route), then flag,
+#   usage and arg, then alias, then hook, then nolock, then ent.
 #
 # Comments and blank lines are dropped. POSIX awk: no gawk extensions, so it
 # runs on macOS's awk too.
@@ -29,7 +29,7 @@ $1 == "run" {
   if (!($2 in ran)) { ran[$2] = 1; run[++nr] = $0 }
   next
 }
-$1 == "flag" || $1 == "arg" || $1 == "pass" || $1 == "opt" { comp[++nc] = $0; next }
+$1 == "flag" || $1 == "arg" || $1 == "usage" || $1 == "pass" || $1 == "opt" { comp[++nc] = $0; next }
 $1 == "alias" { alias[++na] = $0; next }
 $1 == "hook" { hook[++nh] = $0; next }
 $1 == "nolock" { nolock[++nl] = $0; next }
