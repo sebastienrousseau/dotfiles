@@ -52,6 +52,7 @@ This file documents all notable changes to this project. The format follows [Kee
 - `dot doctor` names each background job that does not run and each pinned tool that is not installed, with the command that repairs it.
 - `dot theme list` says where each theme comes from. Themes you make are kept in a file of their own, so an update does not take them away.
 - CI refuses a command that changes something without a Lean theorem about what it decides, with the shipped code checked against the model.
+- The decisions of the two Rust programs, 42 functions, are proved with Google's Anneal from the code that ships. It is alpha software, so its check reports and does not block.
 - CI measures which lines of our shell, Go and Python the tests run, refuses a lower figure, and lists every test that is skipped, with its reason.
 - Before a release, CI updates a real home from the last public release, on Linux and macOS, and rolls it back.
 - CI holds every shell to a start-up time.
@@ -142,6 +143,16 @@ This file documents all notable changes to this project. The format follows [Kee
 - `dot doctor` lists only aliases that really clash, and stops at Ctrl-C while mise is asked.
 - zsh keeps the ssh-agent it started, where a second one took its place.
 - Ctrl-C stops the steps on the screen, with no green "Done" after it.
+- `dot ai <question>` no longer fails with "Argument list too long" in a large project. It sends at most 40,000 bytes of context.
+- Ctrl-C ends `dot doctor` while it times your shells, and a shell that never starts is given up after 120 seconds.
+- `dot help <command>` names the words that a command takes.
+- With `DOTFILES_ACCESSIBILITY=1`, menus ask in plain words, which a screen reader can follow.
+- `ghe`, `ghs` and the AI helper use the current GitHub Copilot command, `gh copilot -p`. The old subcommands are gone from it.
+- `dot theme` ends a wrong call with status 64, like every other command, and a picture that cannot be read ends with a reason.
+- `dot attest verify` ends with status 2 when the program that verifies is not installed. That is no failed check.
+- `dot doctor` counts mise as the manager of Node.
+- The text of a theme made from a picture can be read on every background: 7:1, or the better of black and white where neither gets there.
+- The guides say where the source is after an installation.
 
 ## [0.2.580] - 2026-12-29
 
