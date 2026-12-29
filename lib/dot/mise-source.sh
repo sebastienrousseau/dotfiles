@@ -20,6 +20,8 @@ _DOT_MISE_SOURCE_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 source "$_DOT_MISE_SOURCE_DIR/verified-download.sh"
 # shellcheck source=source-tree.sh
 source "$_DOT_MISE_SOURCE_DIR/source-tree.sh"
+# shellcheck source=externals.sh
+source "$_DOT_MISE_SOURCE_DIR/externals.sh"
 
 DOT_MISE_SOURCE_TOOL="github:sebastienrousseau/dotfiles"
 # First-party, so no release-age gate (as conf.d does for the other
@@ -127,5 +129,5 @@ dot_mise_source_update() {
   fi
   dir="$(dot_mise_source_install latest)" || return 1
   printf 'Dotfiles source: %s\n' "$dir"
-  chezmoi apply "$@"
+  dot_chezmoi_apply "$@"
 }

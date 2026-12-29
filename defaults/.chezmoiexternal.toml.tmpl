@@ -4,7 +4,10 @@
        Manifest". The data comes from the source archive of the same tag, so
        the version is read from the mise pin rather than written twice.
        Not `exact`: euxis writes its own state under data/runtime, which
-       an exact external would delete on every apply. */ -}}
+       an exact external would delete on every apply.
+       DOTFILES_EXTERNALS=0 leaves it out: chezmoi applies nothing at all when a
+       download fails, and no flag of its own changes that. */ -}}
+{{- if ne (env "DOTFILES_EXTERNALS") "0" }}
 {{- $tools := (include "dot_config/mise/conf.d/00-dotfiles.toml" | fromToml).tools -}}
 {{- $euxis := index $tools "github:sebastienrousseau/euxis" -}}
 {{- $version := $euxis.version }}
@@ -13,3 +16,4 @@
     url = "https://github.com/sebastienrousseau/euxis/archive/refs/tags/v{{ $version }}.tar.gz"
     stripComponents = 2
     include = ["*/data", "*/data/**"]
+{{- end }}

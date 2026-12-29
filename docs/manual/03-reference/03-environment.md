@@ -83,6 +83,7 @@ A default of `0` means off, and `1` means on.
 | `DOTFILES_BACKUP_ON_APPLY` | `1` | `0` applies without saving your files first, so there is no way back with `dot doctor rollback`. | `dot`, `dot config` |
 | `DOTFILES_MAX_BACKUPS` | `10` | How many saved states `dot doctor rollback` keeps. | `dot`, `dot config` |
 | `DOTFILES_SNAPSHOT_ON_APPLY` | `1` | `0` does not record the baseline snapshot on the first apply. | `dot config` |
+| `DOTFILES_EXTERNALS` | `1` | `0` applies without the files that chezmoi downloads (`defaults/.chezmoiexternal.toml.tmpl`), for when one of them cannot be fetched. Files downloaded before stay. | shells |
 | `DOTFILES_CHEZMOI_STATUS` | `1` | `0` leaves out the status at the end of an apply. | `dot config` |
 | `DOTFILES_CHEZMOI_VERBOSE` | `0` | `1` passes `--verbose` to chezmoi. | `dot config` |
 | `DOTFILES_CHEZMOI_KEEP_GOING` | `0` | `1` lets chezmoi continue after a file that fails. | `dot config` |

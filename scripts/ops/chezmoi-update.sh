@@ -112,7 +112,7 @@ run_update() {
     # A dry run changes nothing, the checkout included.
     is_dry_run || dot_source_update "$source_dir" || return $?
     apply_args || return 0
-    chezmoi apply ${args[@]+"${args[@]}"}
+    dot_chezmoi_apply ${args[@]+"${args[@]}"}
     return
   fi
   # `${args[@]+...}`: with DOTFILES_INTERACTIVE_APPLY=1 no flags are added,

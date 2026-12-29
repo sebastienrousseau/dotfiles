@@ -46,6 +46,13 @@ Generated reference for the shell SDK (`lib/dot/`), CLI JSON schemas (`schemas/c
 | `ai_roster_login` | ai\_roster\_login `<binary>`: the command `dot ai login` runs for it; 1 when it has none (signing in happens on first use). |
 | `ai_roster_list` | ai\_roster\_list `<STATE\|PROTECT\|SIGN_IN\|KEYS>` `<binary>`: that list for the sandbox (agent-sandbox.sh), one item per line; nothing when it has none. |
 
+### `lib/dot/externals.sh`
+
+| Function | Summary |
+| --- | --- |
+| `dot_external_failed` | dot\_external\_failed <chezmoi's message> — when chezmoi stopped because a file could not be downloaded, name that file on stderr and say how to apply the rest. |
+| `dot_chezmoi_apply` | dot\_chezmoi\_apply [chezmoi apply flags] — chezmoi apply, for the updates. |
+
 ### `lib/dot/fleet-hosts.sh`
 
 | Function | Summary |

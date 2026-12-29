@@ -84,7 +84,7 @@ _upgrade_dotfiles() {
   fi
   _upgrade_checkout_is_clean "$update_source" || return $?
   dot_source_update "$update_source" || return $?
-  chezmoi apply --no-tty
+  dot_chezmoi_apply --no-tty
 }
 
 # _upgrade_checkout_is_clean <source>: succeed when nothing local is in the

@@ -43,13 +43,16 @@ _dot_gen_from_status() {
 }
 
 # _dot_gen_status ARG...: `chezmoi status ARG...`. A failure is chezmoi's own
-# message and 1, unless the apply goes on after errors too (--keep-going):
-# what the status cannot work out, that apply cannot change.
+# message and 1, or 2 when a download was the reason and is explained, unless
+# the apply goes on after errors too (--keep-going): what the status cannot
+# work out, that apply cannot change.
 _dot_gen_status() {
   local out
   if ! out="$("${_DOT_GEN_CHEZMOI[@]}" status --exclude=scripts --path-style=relative "$@" 2>/dev/null)"; then
     if [[ " $* " != *" --keep-going "* && " $* " != *" -k "* ]]; then
-      "${_DOT_GEN_CHEZMOI[@]}" status --exclude=scripts --path-style=relative "$@" >/dev/null || true
+      out="$("${_DOT_GEN_CHEZMOI[@]}" status --exclude=scripts --path-style=relative "$@" 2>&1 >/dev/null)" || true
+      printf '%s\n' "$out" >&2
+      ! dot_external_failed "$out" || return 2
       return 1
     fi
   fi
@@ -59,18 +62,19 @@ _dot_gen_status() {
 # dot_gen_record_apply REASON ARG...: save what `chezmoi apply ARG...` would
 # change. Prints the generation's name, or nothing when there is nothing to
 # change. Returns 1, and the apply must not run, when it cannot be saved or
-# an interrupted rollback has not been finished.
+# an interrupted rollback has not been finished; 2 when a download failed.
 dot_gen_record_apply() {
-  local reason="$1" status lines
+  local reason="$1" status lines rc=0
   shift
   if [[ -n "$(dot_gen_pending)" ]]; then
     _dot_gen_err "a rollback to $(dot_gen_pending) was interrupted; finish it first: dot doctor rollback"
     return 1
   fi
-  status="$(_dot_gen_status "$@")" || {
-    _dot_gen_err "chezmoi cannot tell what the apply changes, so nothing was saved"
-    return 1
-  }
+  status="$(_dot_gen_status "$@")" || rc=$?
+  if ((rc != 0)); then
+    ((rc == 2)) || _dot_gen_err "chezmoi cannot tell what the apply changes, so nothing was saved"
+    return "$rc"
+  fi
   lines="$(_dot_gen_from_status <<<"$status")" || {
     _dot_gen_err "so what the apply changes is not known, and nothing was saved"
     return 1

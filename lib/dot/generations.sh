@@ -32,6 +32,8 @@ _DOT_GENERATIONS_LOADED=1
 source "$(dirname "${BASH_SOURCE[0]}")/lock.sh"
 # shellcheck source=source-tree.sh
 source "$(dirname "${BASH_SOURCE[0]}")/source-tree.sh"
+# shellcheck source=externals.sh
+source "$(dirname "${BASH_SOURCE[0]}")/externals.sh"
 # shellcheck source=generations-status.sh
 source "$(dirname "${BASH_SOURCE[0]}")/generations-status.sh"
 
