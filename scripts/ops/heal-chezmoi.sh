@@ -31,7 +31,7 @@ heal_chezmoi_drift() {
   if ! status_output=$(chezmoi status 2>/dev/null); then
     ISSUES_FOUND=$((ISSUES_FOUND + 1))
     ui_warn "chezmoi state" "unknown: chezmoi could not compare the files; run 'dot config status' for the reason"
-    return 0
+    return 1
   fi
 
   if [[ -z "$status_output" ]]; then
@@ -50,14 +50,14 @@ heal_chezmoi_drift() {
 
   ISSUES_FOUND=$((ISSUES_FOUND + 1))
 
-  if [[ "$DRY_RUN" == "1" ]]; then
-    log_dry "run 'chezmoi apply --force' to re-sync ($applicable file(s))"
-    return 0
-  fi
-
   # Skip the apply if every file is source-only drift; nothing to fix.
   if [[ "$applicable" -eq 0 ]]; then
     ui_warn "chezmoi state" "$source_only file(s) changed in the source only; commit or revert them there"
+    return 0
+  fi
+
+  if [[ "$DRY_RUN" == "1" ]]; then
+    log_dry "run 'chezmoi apply --force' to re-sync ($applicable file(s))"
     return 0
   fi
 

@@ -209,28 +209,28 @@ main() {
   _heal_summary
 }
 
+# _heal_outcome: the line that sums the repairs up.
+_heal_outcome() {
+  if [[ $ISSUES_FOUND -eq 0 ]]; then
+    # A repair that failed without an issue is reported below.
+    [[ "${REPAIRS_FAILED:-0}" -gt 0 ]] || ui_ok "Healthy. No issues found."
+  elif [[ "$DRY_RUN" == "1" ]]; then
+    printf '  Found %d issue(s). Run without --dry-run to apply fixes.\n' "$ISSUES_FOUND"
+  elif [[ $FIXES_APPLIED -gt 0 ]]; then
+    ui_ok "Done! Applied $FIXES_APPLIED fix(es) for $ISSUES_FOUND issue(s)."
+    persist_log "HEAL_COMPLETE: $FIXES_APPLIED fixes applied"
+    dot_log info "heal_complete" "fixes=$FIXES_APPLIED" "issues=$ISSUES_FOUND"
+  else
+    printf '  Found %d issue(s) but no fixes could be applied.\n' "$ISSUES_FOUND"
+    printf "  Run 'dot doctor' for the details.\n"
+  fi
+}
+
 # _heal_summary: the closing summary; non-zero when a repair failed, so
 # `dot doctor fix` reports it to its caller.
 _heal_summary() {
   echo ""
-  if [[ "$DRY_RUN" == "1" ]]; then
-    if [[ $ISSUES_FOUND -eq 0 ]]; then
-      ui_ok "Healthy. No issues found."
-    else
-      printf '  Found %d issue(s). Run without --dry-run to apply fixes.\n' "$ISSUES_FOUND"
-    fi
-  else
-    if [[ $ISSUES_FOUND -eq 0 ]]; then
-      ui_ok "Healthy. No issues found."
-    elif [[ $FIXES_APPLIED -gt 0 ]]; then
-      ui_ok "Done! Applied $FIXES_APPLIED fix(es) for $ISSUES_FOUND issue(s)."
-      persist_log "HEAL_COMPLETE: $FIXES_APPLIED fixes applied"
-      dot_log info "heal_complete" "fixes=$FIXES_APPLIED" "issues=$ISSUES_FOUND"
-    else
-      printf '  Found %d issue(s) but no fixes could be applied.\n' "$ISSUES_FOUND"
-      printf "  Run 'dot doctor' for the details.\n"
-    fi
-  fi
+  _heal_outcome
   echo ""
   if [[ "${REPAIRS_FAILED:-0}" -gt 0 ]]; then
     ui_err "Heal" "$REPAIRS_FAILED repair(s) failed"

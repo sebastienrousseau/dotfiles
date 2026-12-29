@@ -55,6 +55,11 @@ for _t in zsh chezmoi starship rg bat fzf zoxide atuin yazi zellij nu pueue pueu
   printf '#!/usr/bin/env bash\nexit 0\n' >"$_deps/$_t"
   chmod +x "$_deps/$_t"
 done
+# An apply writes the files that heal looks for afterwards.
+cat >"$_deps/chezmoi" <<'STUB'
+#!/usr/bin/env bash
+[[ "${1:-}" != apply ]] || : | tee "$HOME/.zshrc" "$HOME/.bashrc" "$HOME/.profile"
+STUB
 export PATH="$_deps:$PATH"
 
 # Lock directory under the sandbox so parallel test files never share

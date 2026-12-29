@@ -100,6 +100,7 @@ A theorem about a decision of a feature is not a proof of the whole feature.
 | `Seal` | `dot secret new` and `key new` succeed only with an encrypted file there, never write over one, and leave nothing in the way when age fails; two SSH keys of different names go to two files |
 | `Caches` | `dot shell clean` removes the start-up code that shells keep from their tools and no other file, and says "cleared" only when none is left; after `dot shell update` each such file is of that run |
 | `Fonts` | `dot theme font install` succeeds when every font you named is installed; one that fails stops no other and leaves the font you had; nothing is unpacked before its checksum is right; a word that is no font name stops all before anything is done |
+| `Heal` | `dot doctor fix` succeeds only when each thing it found wrong is mended, declined by you or told to be yours; a fix is counted when the thing is right again; "healthy" is said when all is; a preview names what a run would try; the run after a full repair finds nothing |
 
 ## How much work
 
@@ -230,6 +231,10 @@ the background.
   cache folder you cannot list looks empty, and so "cleared".
 - **Fonts:** what Homebrew does, and a power cut while the files of one font
   are moved: each file is whole, but some may be the older ones.
+- **Heal:** whether a tool that its installer says is there runs, which
+  broken links you still want (each is asked about, and the log keeps where it
+  led), and files that chezmoi still lists as different after an apply that
+  succeeded: those are named and do not fail the command.
 
 ## Running it
 
