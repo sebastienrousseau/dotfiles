@@ -367,7 +367,7 @@ _ai_suggest_verb() {
           for (j = 1; j <= lb; j++) {
             cost = (substr(w, i, 1) == substr(b, j, 1)) ? 0 : 1
             m = d[i - 1, j] + 1
-            if (d[i, j - 1] + 1 < m) m = d[i, j - 1] + 1
+            if (d[i, j - 1] + 1 < m) m = d[i, j - 1] + 1 # mutation: ignore + 0 gives the same m
             if (d[i - 1, j - 1] + cost < m) m = d[i - 1, j - 1] + cost
             d[i, j] = m
           }
@@ -463,7 +463,7 @@ _ai_main() {
       cmd_ai_query "$@"
       ;;
     *)
-      if [[ $# -gt 0 ]] && ai_roster_bin "$1" >/dev/null; then
+      if ai_roster_bin "$1" >/dev/null; then
         _ai_deprecated "dot ai $1"
         local tool="$1"
         shift

@@ -62,7 +62,7 @@ _agent_run_bounded() {
       $SIG{ALRM} = sub { $timed_out = 1; kill("TERM", $pid); kill("KILL", $pid); };
       alarm($secs);
       my $reaped;
-      do { $reaped = waitpid($pid, 0); } while ($reaped == -1 && $!{EINTR});
+      do { $reaped = waitpid($pid, 0); } while ($reaped == -1 && $!{EINTR}); # mutation: ignore after the alarm the child is killed and 124 returned either way
       my $status = $?;
       alarm(0);
       exit(124) if $timed_out;

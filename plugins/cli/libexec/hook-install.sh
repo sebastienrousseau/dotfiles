@@ -145,7 +145,7 @@ hi_json() {
   }
   after="$(hi_json_edit "$1" <(printf '%s\n' "$before") "$3" "$4" "$5")" || {
     left "$1" "could not edit $2"
-    return 0
+    return 0 # mutation: ignore left has set LEFT, which is what main returns
   }
   hi_apply "$1" "$2" "$before" "$after" "$4"
 }

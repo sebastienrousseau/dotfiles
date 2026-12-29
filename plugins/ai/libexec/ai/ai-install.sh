@@ -145,167 +145,82 @@ _ai_mise_pkg() {
   ai_roster_package "$1" || true
 }
 
-# install_claude_native [label] — download + run the native installer.
-# Validates the installer's size and shebang before executing it. Never
-# fatal: failures are reported and the caller continues.
-# install_agy_native [label] — download + run the Antigravity CLI native installer.
-# Validates the installer's size and shebang before executing it.
-install_agy_native() {
-  # LCOV_EXCL_START — network installer; can't run in the unit
-  # sandbox (the repo SKIPs install.sh and `dot update` for the same reason).
-  local label="${1:-Antigravity CLI}"
-  local installer
-  installer=$(umask 077 && mktemp)
-  if download_verified_script https://antigravity.google/cli/install.sh "$installer" 262144; then
-    if command -v gum >/dev/null 2>&1; then
-      if gum spin --spinner dot --title "Installing $label (native installer)" -- bash "$installer"; then
-        ui_ok "$label" "installed"
-      else
-        ui_warn "$label" "install failed (continuing)"
-      fi
+# _ai_run_vendor_installer LABEL FILE COMMAND...: give the verified installer
+# FILE to COMMAND, then delete it. No FILE: its download was refused. Never
+# fatal: a failure is reported and the caller continues.
+_ai_run_vendor_installer() {
+  local label="$1" installer="$2"
+  shift 2
+  if [[ ! -f "$installer" ]]; then
+    ui_warn "$label" "installer download/validation failed (continuing)"
+    return 0
+  fi
+  if command -v gum >/dev/null 2>&1; then
+    if gum spin --spinner dot --title "Installing $label (native installer)" -- "$@" "$installer"; then
+      ui_ok "$label" "installed"
     else
-      ui_info "Installing" "$label via native installer"
-      bash "$installer" || ui_warn "$label" "install failed (continuing)"
+      ui_warn "$label" "install failed (continuing)"
     fi
   else
-    ui_warn "$label" "installer download/validation failed (continuing)"
+    ui_info "Installing" "$label via native installer"
+    "$@" "$installer" || ui_warn "$label" "install failed (continuing)"
   fi
   rm -f "$installer"
-  # LCOV_EXCL_STOP
-}
-
-install_goose_native() {
-  # LCOV_EXCL_START — network installer (see install_agy_native).
-  local label="${1:-Goose}"
-  local installer
-  installer=$(umask 077 && mktemp)
-  # CONFIGURE=false: the goose installer otherwise runs `goose configure`
-  # interactively after install, which hangs in non-interactive contexts
-  # (gum spin, CI, `dot ai install`). Users can `goose configure` later.
-  if download_verified_script https://github.com/block/goose/releases/download/stable/download_cli.sh "$installer"; then
-    if command -v gum >/dev/null 2>&1; then
-      if gum spin --spinner dot --title "Installing $label (native installer)" -- env CONFIGURE=false bash "$installer"; then
-        ui_ok "$label" "installed"
-      else
-        ui_warn "$label" "install failed (continuing)"
-      fi
-    else
-      ui_info "Installing" "$label via native installer"
-      CONFIGURE=false bash "$installer" || ui_warn "$label" "install failed (continuing)"
-    fi
-  else
-    ui_warn "$label" "installer download/validation failed (continuing)"
-  fi
-  rm -f "$installer"
-  # LCOV_EXCL_STOP
 }
 
 install_claude_native() {
-  # LCOV_EXCL_START — network installer (see install_agy_native).
-  local label="${1:-Claude Code}"
   local installer
-  installer=$(umask 077 && mktemp)
-  if download_verified_script https://claude.ai/install.sh "$installer" 262144; then
-    if command -v gum >/dev/null 2>&1; then
-      if gum spin --spinner dot --title "Installing $label (native installer)" -- bash "$installer"; then
-        ui_ok "$label" "installed"
-      else
-        ui_warn "$label" "install failed (continuing)"
-      fi
-    else
-      ui_info "Installing" "$label via native installer"
-      bash "$installer" || ui_warn "$label" "install failed (continuing)"
-    fi
-  else
-    ui_warn "$label" "installer download/validation failed (continuing)"
-  fi
-  rm -f "$installer"
-  # LCOV_EXCL_STOP
+  installer="$(umask 077 && mktemp)"
+  download_verified_script https://claude.ai/install.sh "$installer" 262144 || rm -f "$installer"
+  _ai_run_vendor_installer "${1:-Claude Code}" "$installer" bash
+}
+
+install_agy_native() {
+  local installer
+  installer="$(umask 077 && mktemp)"
+  download_verified_script https://antigravity.google/cli/install.sh "$installer" 262144 || rm -f "$installer"
+  _ai_run_vendor_installer "${1:-Antigravity CLI}" "$installer" bash
 }
 
 install_kimi_native() {
-  # LCOV_EXCL_START — network installer (see install_agy_native).
-  local label="${1:-Kimi CLI}"
   local installer
-  installer=$(umask 077 && mktemp)
-  if download_verified_script https://code.kimi.com/kimi-code/install.sh "$installer"; then
-    if command -v gum >/dev/null 2>&1; then
-      if gum spin --spinner dot --title "Installing $label (native installer)" -- bash "$installer"; then
-        ui_ok "$label" "installed"
-      else
-        ui_warn "$label" "install failed (continuing)"
-      fi
-    else
-      ui_info "Installing" "$label via native installer"
-      bash "$installer" || ui_warn "$label" "install failed (continuing)"
-    fi
-  else
-    ui_warn "$label" "installer download/validation failed; manual fallback: npm install -g @moonshot-ai/kimi-code"
-  fi
-  rm -f "$installer"
-  # LCOV_EXCL_STOP
+  installer="$(umask 077 && mktemp)"
+  download_verified_script https://code.kimi.com/kimi-code/install.sh "$installer" 524288 || rm -f "$installer"
+  _ai_run_vendor_installer "${1:-Kimi CLI}" "$installer" bash
 }
 
+# CONFIGURE=false: the goose installer otherwise runs `goose configure`
+# interactively after install, which hangs in non-interactive contexts (gum
+# spin, CI, `dot ai install`). Users can `goose configure` later.
+install_goose_native() {
+  local installer
+  installer="$(umask 077 && mktemp)"
+  download_verified_script https://github.com/block/goose/releases/download/stable/download_cli.sh "$installer" 524288 || rm -f "$installer"
+  _ai_run_vendor_installer "${1:-Goose}" "$installer" env CONFIGURE=false bash
+}
+
+# amp publishes only prerelease-tagged npm versions (0.0.<epoch>-g<sha>),
+# which mise's npm backend filters out: `@latest` resolves to nothing. Its
+# installer's own version fetch leaves stray whitespace in the string, which
+# it then splices into the checksum URL, and curl rejects that. AMP_VERSION
+# skips the fetch; empty on failure, when the installer tries its own.
 install_amp_native() {
-  # LCOV_EXCL_START — network installer (see install_agy_native).
-  # amp publishes only prerelease-tagged npm versions (0.0.<epoch>-g<sha>),
-  # which mise's npm backend filters out — `@latest` resolves to nothing.
-  # Use Sourcegraph's native installer instead of mise.
-  local label="${1:-Amp}"
-  local installer
-  installer=$(umask 077 && mktemp)
-  if download_verified_script https://ampcode.com/install.sh "$installer"; then
-    # Pre-resolve the version and pass it via AMP_VERSION. The installer's
-    # own version fetch leaves stray whitespace in the string, which it
-    # then splices into the checksum URL — curl rejects the malformed URL
-    # ("Malformed input to a URL function") and the install dies. Setting
-    # AMP_VERSION skips that fetch entirely. Empty on failure: the
-    # installer falls back to its own (possibly-working) fetch.
-    local amp_version
-    amp_version="$(curl --proto '=https' --tlsv1.2 -fsSL https://static.ampcode.com/cli/cli-version.txt 2>/dev/null | tr -d '[:space:]')"
-    if command -v gum >/dev/null 2>&1; then
-      if gum spin --spinner dot --title "Installing $label (native installer)" -- \
-        env AMP_VERSION="$amp_version" bash "$installer"; then
-        ui_ok "$label" "installed"
-      else
-        ui_warn "$label" "install failed (continuing)"
-      fi
-    else
-      ui_info "Installing" "$label via native installer"
-      AMP_VERSION="$amp_version" bash "$installer" || ui_warn "$label" "install failed (continuing)"
-    fi
-  else
-    ui_warn "$label" "installer download/validation failed (continuing)"
-  fi
-  rm -f "$installer"
-  # LCOV_EXCL_STOP
+  local installer version
+  installer="$(umask 077 && mktemp)"
+  version="$(curl --proto '=https' --tlsv1.2 -fsSL https://static.ampcode.com/cli/cli-version.txt 2>/dev/null | tr -d '[:space:]')" || version=""
+  download_verified_script https://ampcode.com/install.sh "$installer" 524288 || rm -f "$installer"
+  _ai_run_vendor_installer "${1:-Amp}" "$installer" env "AMP_VERSION=$version" bash
 }
 
-# install_hc_native [label] — herdr-core's installer: it checks the build
-# against the release manifest's sha256 (and, on macOS, Herdr's code
-# signature), installs ~/.local/bin/herdr-core, and links hc to it only
-# when no other hc exists. A POSIX sh script.
+# herdr-core's installer checks the build against the release manifest's
+# sha256 (and, on macOS, Herdr's code signature), installs
+# ~/.local/bin/herdr-core, and links hc to it only when no other hc exists. A
+# POSIX sh script.
 install_hc_native() {
-  # LCOV_EXCL_START — network installer (see install_agy_native).
-  local label="${1:-herdr-core}"
   local installer
-  installer=$(umask 077 && mktemp)
-  if download_verified_script https://releases.herdr.dev/core/install.sh "$installer" 262144; then
-    if command -v gum >/dev/null 2>&1; then
-      if gum spin --spinner dot --title "Installing $label (native installer)" -- sh "$installer"; then
-        ui_ok "$label" "installed"
-      else
-        ui_warn "$label" "install failed (continuing)"
-      fi
-    else
-      ui_info "Installing" "$label via native installer"
-      sh "$installer" || ui_warn "$label" "install failed (continuing)"
-    fi
-  else
-    ui_warn "$label" "installer download/validation failed (continuing)"
-  fi
-  rm -f "$installer"
-  # LCOV_EXCL_STOP
+  installer="$(umask 077 && mktemp)"
+  download_verified_script https://releases.herdr.dev/core/install.sh "$installer" 262144 || rm -f "$installer"
+  _ai_run_vendor_installer "${1:-herdr-core}" "$installer" sh
 }
 
 # install_perplexity_native [label] — the Perplexity CLI. The pinned

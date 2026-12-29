@@ -81,6 +81,7 @@ setup
 lint --check
 assert_equals "0:yes:yes" "$RC:$(has 'All checks passed'):$(has 'Files scanned                       7')" \
   "two scripts, install.sh, one shell executable (python skipped) and three plugin files (the manifest skipped), all clean"
+assert_equals "no:no" "$(has 'ShellCheck errors'):$(has 'Formatting issues')" "and no count of errors when there are none"
 
 test_start "lint_check_fails_on_shellcheck_errors"
 setup SC
