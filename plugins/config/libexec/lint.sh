@@ -6,7 +6,8 @@
 
 set -euo pipefail
 
-SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+SCRIPT_DIR="${BASH_SOURCE[0]%/*}"
+[[ "$SCRIPT_DIR" == /* ]] || SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck source=../../../lib/dot/sdk.sh
 source "${DOT_SDK:-$SCRIPT_DIR/../../../lib/dot}/sdk.sh"
 # shellcheck source=../../../lib/dot/parts.sh
@@ -26,8 +27,8 @@ SHFMT_ARGS=(-i 2 -ci)
 # "fish", and `file` output pulled in python3 scripts — so non-shell files
 # landed in the lint set and produced spurious SC1071 / shfmt parse "errors".
 _lint_is_shell() {
-  local first interp
-  first="$(head -1 "$1" 2>/dev/null)"
+  local first="" interp
+  { IFS= read -r first <"$1" || true; } 2>/dev/null
   case "$first" in '#!'*) ;; *) return 1 ;; esac
   interp="${first#\#!}"
   interp="${interp#"${interp%%[![:space:]]*}"}" # ltrim

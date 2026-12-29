@@ -103,10 +103,15 @@ _dot_sdk_real_path() {
 ## ~/.dotfiles, ~/.local/share/chezmoi. Caches the result for the process.
 ## Prints the absolute path (or empty string if not found). Exit: always 0.
 resolve_source_dir() {
-  if [[ -n "${_DOT_SOURCE_DIR_CACHE:-}" ]] && [[ -d "$_DOT_SOURCE_DIR_CACHE" ]]; then
-    printf "%s\n" "$_DOT_SOURCE_DIR_CACHE"
-    return
-  fi
+  local REPLY
+  _dot_find_source
+  printf "%s\n" "$REPLY"
+}
+
+# _dot_find_source: resolve_source_dir in REPLY, without a process.
+_dot_find_source() {
+  REPLY="${_DOT_SOURCE_DIR_CACHE:-}"
+  [[ -z "$REPLY" || ! -d "$REPLY" ]] || return 0
 
   local dir=""
   _dot_sdk_checkout
@@ -115,7 +120,7 @@ resolve_source_dir() {
     _dot_sdk_real_path
     _DOT_SOURCE_DIR_CACHE="$dir"
   fi
-  printf "%s\n" "$dir"
+  REPLY="$dir"
 }
 
 ## run_script — Resolve source dir, find a script, exec it (never returns).
@@ -125,8 +130,9 @@ run_script() {
   local script_rel="$1"
   local label="$2"
   shift 2
-  local src_dir cm_src_dir
-  src_dir="$(resolve_source_dir)"
+  local src_dir cm_src_dir REPLY
+  _dot_find_source
+  src_dir="$REPLY"
   if [ -z "$src_dir" ]; then
     echo "Dotfiles source not found. [dot.cli.E0008]" >&2
     exit 1
@@ -136,7 +142,8 @@ run_script() {
   # in `.chezmoiroot` (typically `defaults/`). Try the chezmoi-source
   # path first, fall back to the repo root for scripts/ + lib/ + bin/
   # which stay at the root regardless.
-  cm_src_dir="$(resolve_chezmoi_source_dir)"
+  _dot_find_chezmoi_source
+  cm_src_dir="$REPLY"
   if [ -n "$cm_src_dir" ] && [ -f "$cm_src_dir/$script_rel" ]; then
     exec bash "$cm_src_dir/$script_rel" "$@"
   elif [ -f "$src_dir/$script_rel" ]; then
@@ -165,16 +172,20 @@ require_source_dir() {
 ## etc.). For scripts/, lib/, tools/ at the repo root, use
 ## resolve_source_dir instead.
 resolve_chezmoi_source_dir() {
-  local dir
-  dir="$(resolve_source_dir)"
-  [[ -z "$dir" ]] && return 0
-  if [[ -f "$dir/.chezmoiroot" ]]; then
-    local sub
-    IFS= read -r sub <"$dir/.chezmoiroot" || true
-    sub="${sub//[[:space:]]/}"
-    [[ -n "$sub" && -d "$dir/$sub" ]] && dir="$dir/$sub"
-  fi
-  printf "%s\n" "$dir"
+  local REPLY
+  _dot_find_chezmoi_source
+  [[ -z "$REPLY" ]] || printf "%s\n" "$REPLY"
+}
+
+# _dot_find_chezmoi_source: resolve_chezmoi_source_dir in REPLY, without a
+# process.
+_dot_find_chezmoi_source() {
+  local sub=""
+  _dot_find_source
+  [[ -n "$REPLY" && -f "$REPLY/.chezmoiroot" ]] || return 0
+  IFS= read -r sub <"$REPLY/.chezmoiroot" || true
+  sub="${sub//[[:space:]]/}"
+  [[ -z "$sub" || ! -d "$REPLY/$sub" ]] || REPLY="$REPLY/$sub"
 }
 
 ## has_command <name> — Return 0 if <name> is on PATH, 1 otherwise.
@@ -323,11 +334,14 @@ ui_logo_once() {
 
 ## dotfiles_version — print the version in package.json, else $DOTFILES_VERSION, else unknown.
 dotfiles_version() {
-  local src_dir version=""
-  src_dir="$(resolve_source_dir)"
+  local version="" line REPLY
+  local key='^[[:space:]]*"version"[[:space:]]*:[[:space:]]*"([0-9][0-9.]*)"'
+  _dot_find_source
 
-  if [[ -n "$src_dir" ]] && [[ -f "$src_dir/package.json" ]]; then
-    version="$(sed -n 's/^[[:space:]]*"version"[[:space:]]*:[[:space:]]*"\([0-9][0-9.]*\)".*/\1/p' "$src_dir/package.json" | head -1)"
+  if [[ -n "$REPLY" && -f "$REPLY/package.json" ]]; then
+    while [[ -z "$version" ]] && IFS= read -r line; do
+      [[ ! "$line" =~ $key ]] || version="${BASH_REMATCH[1]}"
+    done <"$REPLY/package.json"
   fi
 
   if [[ -z "$version" ]] && [[ -n "${DOTFILES_VERSION:-}" ]]; then

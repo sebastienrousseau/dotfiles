@@ -9,22 +9,19 @@ set -euo pipefail
 # Guard: only define functions, do not execute on source.
 # These functions are sourced by meta.sh for dispatch.
 
-_AGENT_MODULES="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+_AGENT_MODULES="${BASH_SOURCE[0]%/*}"
+[[ "$_AGENT_MODULES" == /* ]] || _AGENT_MODULES="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck source-path=SCRIPTDIR source=card.sh
 source "$_AGENT_MODULES/card.sh"
 # shellcheck source-path=SCRIPTDIR source=sandbox.sh
 source "$_AGENT_MODULES/sandbox.sh"
 
+# _agent_repo_root: the folder that holds dot_config/, in REPLY.
 _agent_repo_root() {
   # Post-Phase-4b: agent profile/card JSON ships under defaults/dot_config/.
   # Prefer the chezmoi source dir so callers can append dot_config/... directly.
-  local dir
-  dir="$(resolve_chezmoi_source_dir)"
-  [[ -n "$dir" ]] && {
-    printf '%s\n' "$dir"
-    return
-  }
-  require_source_dir
+  _dot_find_chezmoi_source
+  [[ -n "$REPLY" ]] || require_source_dir
 }
 
 ## _agent_run_bounded <seconds> <command…> — run a command under a wall-clock
@@ -77,9 +74,9 @@ _agent_run_bounded() {
 }
 
 _agent_profiles_file() {
-  local repo_root
-  repo_root="$(_agent_repo_root)"
-  echo "${AGENT_PROFILE_CONFIG:-$repo_root/dot_config/dotfiles/agent-profiles.json}"
+  local REPLY
+  _agent_repo_root
+  echo "${AGENT_PROFILE_CONFIG:-$REPLY/dot_config/dotfiles/agent-profiles.json}"
 }
 
 _agent_state_file() {
@@ -133,9 +130,9 @@ _agent_assert_dependencies() {
 }
 
 _agent_card_file() {
-  local repo_root
-  repo_root="$(_agent_repo_root)"
-  echo "${AGENT_CARD_CONFIG:-$repo_root/dot_config/dotfiles/agent-card.json}"
+  local REPLY
+  _agent_repo_root
+  echo "${AGENT_CARD_CONFIG:-$REPLY/dot_config/dotfiles/agent-card.json}"
 }
 
 _agent_checkpoint_file() {

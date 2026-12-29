@@ -34,7 +34,8 @@
 
 set -euo pipefail
 
-SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+SCRIPT_DIR="${BASH_SOURCE[0]%/*}"
+[[ "$SCRIPT_DIR" == /* ]] || SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck source=../../lib/dot/ui.sh
 # shellcheck disable=SC1091
 source "$SCRIPT_DIR/../../lib/dot/ui.sh"
@@ -139,32 +140,41 @@ _mcp_json_ok() {
   command -v jq >/dev/null 2>&1 && [[ -f "$1" ]] && jq empty "$1" >/dev/null 2>&1 # mutation: ignore equivalent: jq empty fails on a missing file too
 }
 
-# _mcp_policy_flag <key>: 1 when the policy's default profile sets <key> to
-# true, else 0.
-_mcp_policy_flag() {
-  if [[ "$(jq -r ".profiles[.defaultProfile].$1 // false" "$MCP_POLICY_CONFIG")" == "true" ]]; then
-    echo 1
-  else
-    echo 0
-  fi
+# _mcp_policy_rules: what the policy's default profile says, one compact JSON
+# value a line, in the order _mcp_load_policy reads them; the last five are 1
+# where it asks for the check, else 0.
+_mcp_policy_rules() {
+  jq -c '.profiles[.defaultProfile] as $rules
+    | ($rules.allowedLaunchers // ["npx","node","uvx"]),
+      ($rules.allowedLauncherPrefixes // []),
+      ($rules.blockedFilesystemRoots // ["/","/home","/Users"]),
+      ($rules.blockedArgPatterns // ["^--allow-.*","^--unsafe$","^\\\\*$"]),
+      ($rules.forbidNetworkServersByDefault // []),
+      ($rules.requiredEnvByServer // {}),
+      ($rules.trustedTransports // ["stdio"]),
+      ("warnOnUnpinnedNpx", "requireApprovedPackageLock", "requireRegistryEntry",
+        "requireHttpsForHttpTransports", "requireOauthForHttpTransports"
+        | if ($rules[.] // false | tostring) == "true" then 1 else 0 end)' "$MCP_POLICY_CONFIG"
 }
 
 _mcp_load_policy() {
   # Lock manifests are named relative to the chezmoi source root
   MCP_LOCK_ROOT="${MCP_LOCK_ROOT:-$REPO_ROOT/defaults}"
   if _mcp_json_ok "$MCP_POLICY_CONFIG"; then
-    ALLOWED_LAUNCHERS="$(jq -c '.profiles[.defaultProfile].allowedLaunchers // ["npx","node","uvx"]' "$MCP_POLICY_CONFIG")"
-    ALLOWED_LAUNCHER_PREFIXES="$(jq -c '.profiles[.defaultProfile].allowedLauncherPrefixes // []' "$MCP_POLICY_CONFIG")"
-    BLOCKED_PATHS="$(jq -c '.profiles[.defaultProfile].blockedFilesystemRoots // ["/","/home","/Users"]' "$MCP_POLICY_CONFIG")"
-    BLOCKED_ARG_PATTERNS="$(jq -c '.profiles[.defaultProfile].blockedArgPatterns // ["^--allow-.*","^--unsafe$","^\\\\*$"]' "$MCP_POLICY_CONFIG")"
-    FORBIDDEN_DEFAULT_SERVERS="$(jq -c '.profiles[.defaultProfile].forbidNetworkServersByDefault // []' "$MCP_POLICY_CONFIG")"
-    REQUIRED_ENV_RULES="$(jq -c '.profiles[.defaultProfile].requiredEnvByServer // {}' "$MCP_POLICY_CONFIG")"
-    TRUSTED_TRANSPORTS="$(jq -c '.profiles[.defaultProfile].trustedTransports // ["stdio"]' "$MCP_POLICY_CONFIG")"
-    POLICY_WARN_ON_UNPINNED_NPX="$(_mcp_policy_flag warnOnUnpinnedNpx)"
-    REQUIRE_APPROVED_PACKAGE_LOCK="$(_mcp_policy_flag requireApprovedPackageLock)"
-    REQUIRE_REGISTRY_ENTRY="$(_mcp_policy_flag requireRegistryEntry)"
-    REQUIRE_HTTPS_FOR_HTTP="$(_mcp_policy_flag requireHttpsForHttpTransports)"
-    REQUIRE_OAUTH_FOR_HTTP="$(_mcp_policy_flag requireOauthForHttpTransports)"
+    {
+      IFS= read -r ALLOWED_LAUNCHERS
+      IFS= read -r ALLOWED_LAUNCHER_PREFIXES
+      IFS= read -r BLOCKED_PATHS
+      IFS= read -r BLOCKED_ARG_PATTERNS
+      IFS= read -r FORBIDDEN_DEFAULT_SERVERS
+      IFS= read -r REQUIRED_ENV_RULES
+      IFS= read -r TRUSTED_TRANSPORTS
+      IFS= read -r POLICY_WARN_ON_UNPINNED_NPX
+      IFS= read -r REQUIRE_APPROVED_PACKAGE_LOCK
+      IFS= read -r REQUIRE_REGISTRY_ENTRY
+      IFS= read -r REQUIRE_HTTPS_FOR_HTTP
+      IFS= read -r REQUIRE_OAUTH_FOR_HTTP
+    } < <(_mcp_policy_rules)
   fi
 
   if _mcp_json_ok "$MCP_LOCK_CONFIG"; then

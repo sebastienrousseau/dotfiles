@@ -53,17 +53,27 @@ check_cmd() {
   if command -v "$cmd" >/dev/null 2>&1; then
     return 0
   fi
-  if command -v mise >/dev/null 2>&1; then
-    # By the command's name, which is not always the tool's (rg, ripgrep).
-    [[ -z "$(MISE_OFFLINE=1 mise which "$cmd" 2>/dev/null || true)" ]] || return 0
-    # Exact tool name: `go` must not match `golangci-lint`, and the name
-    # is data, not a regex. Backends prefix it (aqua:owner/name, npm:name).
-    if MISE_OFFLINE=1 mise ls --installed 2>/dev/null | awk -v c="$cmd" '
-      { n = $1; if (n == c) f = 1; sub(/.*[:\/]/, "", n); if (n == c) f = 1 }
-      END { exit !f }'; then
-      return 0
-    fi
+  command -v mise >/dev/null 2>&1 || return 1
+  _dot_mise_has "$cmd" && return 0
+  # By the command's name, which is not always the tool's (rg, ripgrep).
+  [[ -n "$_DOT_MISE_TOOLS" && -n "$(MISE_OFFLINE=1 mise which "$cmd" 2>/dev/null || true)" ]]
+}
+
+# _dot_mise_has NAME: whether mise has installed the tool NAME: the exact
+# name, as `go` must not match `golangci-lint`; backends prefix it
+# (aqua:owner/name, npm:name). A script that installs nothing sets
+# _DOT_MISE_ONCE=1, and mise is asked for its list once. With no tool mise
+# cannot have a command either, so check_cmd asks no more.
+_DOT_MISE_TOOLS="" _DOT_MISE_ASKED=""
+_dot_mise_has() {
+  local name _
+  if [[ -z "$_DOT_MISE_ASKED" ]]; then
+    _DOT_MISE_ASKED="${_DOT_MISE_ONCE:-}"
+    _DOT_MISE_TOOLS="$(MISE_OFFLINE=1 mise ls --installed 2>/dev/null || true)"
   fi
+  while read -r name _; do
+    [[ "$name" != "$1" && "${name##*[:/]}" != "$1" ]] || return 0
+  done <<<"$_DOT_MISE_TOOLS"
   return 1
 }
 

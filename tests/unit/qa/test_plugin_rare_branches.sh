@@ -77,7 +77,7 @@ for was in on no-network off; do
 done
 
 test_start "agent_without_the_dotfiles_source"
-code agent/libexec/agent.sh -- 'resolve_source_dir() { :; }; _agent_repo_root'
+code agent/libexec/agent.sh -- '_dot_find_source() { REPLY=""; }; _agent_repo_root'
 assert_equals "1|Dotfiles source not found. [dot.cli.E0008]" "$RC|$OUT" "it says what is missing"
 
 test_start "a_pause_that_does_not_hold_is_a_failure"

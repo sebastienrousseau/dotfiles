@@ -9,19 +9,19 @@
 # _theme_picker_rows <current family> <current mode>: one picker row per
 # paired family: marker, family, wallpaper source, active mode.
 _theme_picker_rows() {
-  local family source marker active_mode
+  local family marker active_mode REPLY
   load_own_sources
   # The current family comes first, so that Enter alone changes nothing.
   while IFS= read -r family; do
     [[ -n "$family" ]] || continue
-    source="$(wallpaper_source "$family")"
+    wallpaper_source "$family"
     marker="○"
     active_mode=""
     if [[ "$family" == "$1" ]]; then
       marker="✓"
       active_mode="$2"
     fi
-    printf '%s  %-35s  %-8s  %s\n' "$marker" "$family" "$source" "$active_mode"
+    printf '%s  %-35s  %-8s  %s\n' "$marker" "$family" "$REPLY" "$active_mode"
   done < <(
     paired_families | grep -xF -- "$1"
     paired_families | grep -vxF -- "$1"
@@ -91,24 +91,24 @@ list_themes() {
   [[ "$current_family" != "$current" ]] || current_family="${current%-light}"
 
   local count=0
-  local family source
+  local family REPLY
   load_own_sources
 
   printf '  %-35s  %s\n' "WALLPAPER" "SOURCE"
   printf '  %-35s  %s\n' "---------" "------"
   while IFS= read -r family; do
     [[ -n "$family" ]] || continue
-    source="$(wallpaper_source "$family")"
+    wallpaper_source "$family"
     if [[ "$family" == "$current_family" ]]; then
-      ui_ok "$family" "$source ◀"
+      ui_ok "$family" "$REPLY ◀"
     else
-      printf '  %-35s  %s\n' "$family" "$source"
+      printf '  %-35s  %s\n' "$family" "$REPLY"
     fi
     count=$((count + 1))
   done < <(paired_families)
 
   echo ""
-  ui_info "Current" "$(current_theme) ($count wallpaper themes available)"
+  ui_info "Current" "$current ($count wallpaper themes available)"
 }
 
 # Toggle between light and dark within the same family, or switch families

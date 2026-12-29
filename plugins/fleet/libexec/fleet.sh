@@ -6,7 +6,8 @@
 
 set -euo pipefail
 
-SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+SCRIPT_DIR="${BASH_SOURCE[0]%/*}"
+[[ "$SCRIPT_DIR" == /* ]] || SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck source=../../../lib/dot/sdk.sh
 source "${DOT_SDK:-$SCRIPT_DIR/../../../lib/dot}/sdk.sh"
 # shellcheck source=../../../lib/dot/log.sh
@@ -27,25 +28,31 @@ _fleet_enabled() {
   return 1
 }
 
+# _fleet_setting KEY: the first text setting KEY in the dotfiles' data, in
+# REPLY; empty when it has none.
+_fleet_setting() {
+  local line data
+  _dot_find_chezmoi_source
+  data="$REPLY/.chezmoidata.toml" REPLY=""
+  [[ -f "$data" ]] || return 0
+  while IFS= read -r line; do
+    [[ "$line" == "$1 = \""*\"* ]] || continue
+    line="${line#*\"}" REPLY="${line%\"*}"
+    return 0
+  done <"$data"
+}
+
 _fleet_node_id() {
-  local data_file node_id=""
-  data_file="$(resolve_chezmoi_source_dir)/.chezmoidata.toml"
-  if [[ -f "$data_file" ]]; then
-    node_id="$(sed -n 's/^node_id = "\(.*\)"/\1/p' "$data_file" | head -1)"
-  fi
-  if [[ -z "$node_id" ]]; then
-    node_id="$(hostname -s 2>/dev/null || echo "unknown")"
-  fi
-  printf '%s\n' "$node_id"
+  local REPLY
+  _fleet_setting node_id
+  [[ -n "$REPLY" ]] || REPLY="$(hostname -s 2>/dev/null || echo "unknown")"
+  printf '%s\n' "$REPLY"
 }
 
 _fleet_namespace() {
-  local data_file ns=""
-  data_file="$(resolve_chezmoi_source_dir)/.chezmoidata.toml"
-  if [[ -f "$data_file" ]]; then
-    ns="$(sed -n 's/^namespace = "\(.*\)"/\1/p' "$data_file" | head -1)"
-  fi
-  printf '%s\n' "${ns:-default}"
+  local REPLY
+  _fleet_setting namespace
+  printf '%s\n' "${REPLY:-default}"
 }
 
 _fleet_emit_event() {
@@ -70,13 +77,10 @@ _fleet_emit_event() {
   payload+='}'
 
   # Forward to endpoint if configured
-  local endpoint=""
-  local data_file
-  data_file="$(resolve_chezmoi_source_dir)/.chezmoidata.toml"
-  if [[ -f "$data_file" ]]; then
-    endpoint="$(sed -n 's/^endpoint = "\(.*\)"/\1/p' "$data_file" | head -1)"
-  fi
-  if [[ -n "$endpoint" ]] && [[ "$endpoint" == https://* ]]; then
+  local endpoint REPLY
+  _fleet_setting endpoint
+  endpoint="$REPLY"
+  if [[ "$endpoint" == https://* ]]; then
     curl --proto '=https' --tlsv1.2 -fsSL -X POST -H "Content-Type: application/json" \
       -d "$payload" "$endpoint" >/dev/null 2>&1 || true
   fi

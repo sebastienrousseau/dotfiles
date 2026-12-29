@@ -159,12 +159,13 @@ load_own_sources() {
   ' "$own")"
 }
 
-# Where a family comes from: Custom, System, or Shipped with the release.
+# Where a family comes from: Custom, System, or Shipped with the release, in
+# REPLY: it is asked for every family, and a process each would add up.
 wallpaper_source() {
   case $'\n'"$OWN_SOURCES"$'\n' in
-    *$'\n'"$1=Custom"$'\n'*) echo "Custom" ;;
-    *$'\n'"$1=System"$'\n'*) echo "System" ;;
-    *) echo "Shipped" ;;
+    *$'\n'"$1=Custom"$'\n'*) REPLY=Custom ;;
+    *$'\n'"$1=System"$'\n'*) REPLY=System ;;
+    *) REPLY=Shipped ;;
   esac
 }
 

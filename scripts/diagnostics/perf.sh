@@ -9,7 +9,8 @@ set -euo pipefail
 _cleanup_files=()
 trap 'set +u; rm -f "${_cleanup_files[@]}" 2>/dev/null; set -u' EXIT
 
-SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+SCRIPT_DIR="${BASH_SOURCE[0]%/*}"
+[[ "$SCRIPT_DIR" == /* ]] || SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck source=../../lib/dot/ui.sh
 # shellcheck disable=SC1091
 source "$SCRIPT_DIR/../../lib/dot/ui.sh"
@@ -127,14 +128,24 @@ invoke_shell() {
   esac
 }
 
-_perf_now_ms() { python3 -c 'import time; print(int(time.time() * 1000))'; }
+# _perf_now_ms: the time in ms, in REPLY. bash 5 knows it; python3, for an
+# older bash, takes longer to start than some of the shells timed here.
+_perf_now_ms() {
+  if [[ -n "${EPOCHREALTIME:-}" ]]; then
+    REPLY="${EPOCHREALTIME/[.,]/}"
+    REPLY="${REPLY%???}"
+  else
+    REPLY="$(python3 -c 'import time; print(int(time.time() * 1000))')"
+  fi
+}
 
 time_one_run() {
-  local shell_name="$1" start end
-  start=$(_perf_now_ms)
-  invoke_shell "$shell_name" >/dev/null 2>&1 || true
-  end=$(_perf_now_ms)
-  echo $((end - start))
+  local start REPLY
+  _perf_now_ms
+  start="$REPLY"
+  invoke_shell "$1" >/dev/null 2>&1 || true
+  _perf_now_ms
+  echo $((REPLY - start))
 }
 
 # _perf_median <n...>: the middle value (lower middle for an even count).
@@ -146,11 +157,11 @@ _perf_median() {
 # The median is what gates (target, score, baseline): one slow outlier on a
 # shared runner moves a short-run mean but not the median.
 measure_shell() {
-  local shell_name="$1" sum=0 min=999999 max=0 t
+  local shell_name="$1" sum=0 min=999999 max=0 t i
   local times=()
   # One warm-up run discarded — caches a $_SHELL_CACHE on first invocation.
   invoke_shell "$shell_name" >/dev/null 2>&1 || true
-  for _ in $(seq 1 "$RUNS"); do
+  for ((i = 0; i < RUNS; i++)); do
     t=$(time_one_run "$shell_name")
     times+=("$t")
     sum=$((sum + t))
@@ -366,11 +377,13 @@ _perf_baseline_summary() {
 # _perf_component <label> <command...>: time one zsh variant and print it
 # when it took any time at all.
 _perf_component() {
-  local label="$1" c_start c_end c_time
+  local label="$1" c_start c_end c_time REPLY
   shift
-  c_start=$(_perf_now_ms)
+  _perf_now_ms
+  c_start="$REPLY"
   "$@" >/dev/null 2>&1 || true
-  c_end=$(_perf_now_ms)
+  _perf_now_ms
+  c_end="$REPLY"
   c_time=$((c_end - c_start))
   if [[ "$c_time" -gt 0 ]]; then
     if [[ "$UI_ENABLED" = "1" ]]; then

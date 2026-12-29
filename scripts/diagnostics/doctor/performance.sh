@@ -159,9 +159,16 @@ _doctor_perf_zcompdump() {
 # message still reports the total, then the mise share. Duplicates are
 # pure waste, so any warn regardless of length.
 _doctor_perf_path_length() {
-  path_count=$(printf '%s' "${PATH:-}" | tr ':' '\n' | grep -c . || true)
-  path_unique=$(printf '%s' "${PATH:-}" | tr ':' '\n' | grep . | sort -u | grep -c . || true)
-  path_mise=$(printf '%s' "${PATH:-}" | tr ':' '\n' | grep . | sort -u | grep -c '/mise/installs/' || true)
+  local rest="${PATH:-}:" entry seen=:
+  path_count=0 path_unique=0 path_mise=0
+  while [[ -n "$rest" ]]; do
+    entry="${rest%%:*}" rest="${rest#*:}"
+    [[ -n "$entry" ]] || continue
+    path_count=$((path_count + 1))
+    case "$seen" in *":$entry:"*) continue ;; esac
+    seen="$seen$entry:" path_unique=$((path_unique + 1))
+    case "$entry" in */mise/installs/*) path_mise=$((path_mise + 1)) ;; esac
+  done
   path_other=$((path_unique - path_mise))
   path_dups=$((path_count - path_unique))
   path_detail="$path_count entries"
