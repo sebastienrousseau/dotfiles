@@ -1000,3 +1000,4 @@ option: theme font list --json	Dotfiles.Dispatch.command_runs_its_handler	dispat
 option: ui select --header	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
 option: ui select --prompt	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
 option: ui run --label	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
+flag: maintainer	Dotfiles.Flags.host_decides	flags	tests/unit/proofs/test_settings_model.sh

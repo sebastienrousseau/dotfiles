@@ -94,7 +94,8 @@ assert_contains "update failed" "$OUT" "the failed update is reported"
 
 test_start "codex_and_perplexity_are_sent_to_the_standards"
 if command -v chezmoi >/dev/null 2>&1; then
-  : >"$WORK/chezmoi.toml"
+  # The maintainer's own files: see tests/unit/misc/test_maintainer_only.sh.
+  printf '[data.features]\nmaintainer = true\n' >"$WORK/chezmoi.toml"
   rc=0
   env -i HOME="$WORK/home" PATH="$PATH" chezmoi --config "$WORK/chezmoi.toml" \
     --source "$REPO_ROOT" --destination "$WORK/home" --persistent-state "$WORK/state" \

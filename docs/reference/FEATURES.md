@@ -54,6 +54,7 @@ These flags are set by the starter files in `templates/chezmoi-data/` but no tem
 | Flag | Default | Description |
 |------|---------|-------------|
 | `corral_gitea_mirror` | `false` | Linux only: deploy the nightly GitHub to Gitea mirror timer (`corralctl.timer`) and its scripts. Enable it on one machine. |
+| `maintainer` | `false` | The project maintainer's own rules for AI agents, `~/Code` standards and nightly repository copy. Leave it off: the rules let an agent merge and sign off. |
 
 ## Tool Selection
 

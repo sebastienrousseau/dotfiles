@@ -29,7 +29,7 @@ for f in "$REPO_ROOT"/defaults/Code/*.md; do
 done
 ln -s "$CLONE/AGENTS.md" "$HOME_DIR/Code/AGENTS.md"
 printf 'newer release\n' >"$HOME_DIR/Code/GEMINI.md"
-: >"$WORK/chezmoi.toml"
+printf '[data.features]\nmaintainer = true\n' >"$WORK/chezmoi.toml"
 
 env -i HOME="$HOME_DIR" PATH="$PATH" chezmoi --config "$WORK/chezmoi.toml" \
   --source "$REPO_ROOT" --destination "$HOME_DIR" --persistent-state "$WORK/state" \

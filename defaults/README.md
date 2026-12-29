@@ -24,7 +24,7 @@ defaults/
 ├── dot_claude/, dot_codex/, dot_cargo/, dot_warp/
 ├── private_dot_ssh/         # ~/.ssh (0600)
 ├── private_Library/         # macOS ~/Library
-├── Code/                    # ~/Code standards (AGENTS.md, templates)
+├── Code/                    # ~/Code standards (AGENTS.md, templates), features.maintainer only
 └── run_*                    # chezmoi build and refresh hooks
 ```
 

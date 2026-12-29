@@ -18,6 +18,7 @@ rust_dev_tools = false
 extra_runtimes = false
 go_dev_tools = false
 infra_tools = false
+maintainer = false
 static_sites = false
 gui_apps = false
 ai_theme_sync = true
@@ -122,6 +123,12 @@ When `true`, deploys `~/.config/fuzzel/`, `~/.config/foot/` or `~/.config/kanshi
 
 Linux only. When `true`, deploys `corralctl.service`, `corralctl.timer` and the `corralctl-*` scripts in `~/.local/bin`, and enables the timer with `systemctl --user enable --now corralctl.timer`. Meant for one machine; enable it per host.
 
+### `maintainer`: The Maintainer's Own Rules and Jobs
+
+For the maintainer of this project; leave it `false`. When `true`, deploys their rules for AI agents (`~/.claude/CLAUDE.md`, `~/.codex/AGENTS.md`, `~/.perplexity/AGENTS.md`, and the Gemini CLI's link to `~/Code/GEMINI.md`), the standards in `~/Code` with `standards-sync` and its daily check, and on macOS a nightly `corralctl` copy of their repositories into `~/Code`.
+
+Releases before 0.2.581 installed these for everybody. The rules let an agent merge pull requests and sign off commits, so nobody else should have them. The first apply of 0.2.581 stops the nightly job and removes its script; it names the rule files that are left and deletes none, as they may be yours by now. See [Upgrading to 0.2.581](../../operations/MIGRATION.md#upgrading-to-02581).
+
 ### `ai_theme_sync` and `ai_theme_providers`: AI CLI Appearance
 
 When `ai_theme_sync` is `true`, a theme switch (`dot-theme-sync`) also aligns the installed AI CLIs' themes with the active palette, for each provider set to `true` under `ai_theme_providers` (`codex`, `claude`, `gemini`, `agy`, `qwen`, `opencode`). Provider configs stay user-owned: malformed or concurrently changed files are never overwritten.
@@ -170,6 +177,7 @@ rust_dev_tools = false
 extra_runtimes = false
 go_dev_tools = false
 infra_tools = false
+maintainer = false
 static_sites = false
 surface = false
 t2 = false

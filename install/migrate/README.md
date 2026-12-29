@@ -70,6 +70,8 @@ again. Retiring a tool that
 
 ## ~/Code standards are plain copies
 
+This is for `features.maintainer` only; nobody else gets them.
+
 `AGENTS.md`, `DIAGRAM-STANDARD.md`, `GEMINI.md`,
 `IMPLEMENTATION-PLAN-TEMPLATE.md`, `MCP-SERVER-STANDARD.md`,
 `PR-TEMPLATE.md`, `README-TEMPLATE.md`,

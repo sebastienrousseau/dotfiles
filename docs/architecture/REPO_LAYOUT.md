@@ -68,7 +68,7 @@ section is relative to `defaults/`. Filename **prefixes** carry semantics:
 | `dot_local/share/` | `~/.local/share/` | Shared data: completions, man pages, icons, and the Go sources of `dot-ui`, `dot-ai-tui` and `dot-mcp`. |
 | `dot_claude/`, `dot_codex/`, `dot_warp/` | `~/.claude/` etc. | Agent instructions and skills, and editor/terminal themes.                     |
 | `private_Library/LaunchAgents/` | `~/Library/LaunchAgents/` | macOS launch agents.                                                     |
-| `Code/` | `~/Code/` | Cross-repo standards (`AGENTS.md`, `REPO-STANDARD.md`, templates).                                           |
+| `Code/` | `~/Code/` | Cross-repo standards (`AGENTS.md`, `REPO-STANDARD.md`, templates), with `features.maintainer` only.         |
 
 ### `run_*` hooks
 
@@ -108,7 +108,7 @@ on purpose:
 
 | File                          | Deployed to           | Audience                                                         | Scope                         |
 |-------------------------------|-----------------------|------------------------------------------------------------------|-------------------------------|
-| `defaults/dot_claude/CLAUDE.md` | `~/.claude/CLAUDE.md` | Claude Code, in **any** cwd on this machine                    | Personal, cross-project       |
+| `defaults/dot_claude/CLAUDE.md` | `~/.claude/CLAUDE.md` | Claude Code, in **any** cwd on this machine                    | Personal, cross-project; with `features.maintainer` only |
 | `CLAUDE.md` (repo root)       | Not deployed          | Claude Code, when cwd is **this** repo                           | Repo-scoped guidance          |
 | `AGENTS.md` (repo root)       | Not deployed          | Codex, Copilot, Cursor and other AGENTS.md readers               | Repo-scoped guidance (synced from `CLAUDE.md` by `dot agent context apply`) |
 | `docs/OPENCODE.md`            | Not deployed          | OpenCode CLI, when cwd is **this** repo                          | Repo-scoped guidance (mirror) |

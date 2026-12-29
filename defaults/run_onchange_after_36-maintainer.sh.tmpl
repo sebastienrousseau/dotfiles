@@ -1,0 +1,41 @@
+#!/usr/bin/env bash
+# SPDX-License-Identifier: Apache-2.0 OR MIT
+# Copyright (c) 2015-2026 Sebastien Rousseau
+#
+# The maintainer's own rules and jobs (features.maintainer): loads the nightly
+# job where the flag is on; where it is off, stops the job that releases before
+# 0.2.581 gave to every Mac, and names the rules they left behind.
+{{- if ne .chezmoi.os "windows" }}
+# job: {{ include "private_Library/LaunchAgents/com.sebastienrousseau.corralctl.plist.tmpl" | sha256sum }}
+
+set -euo pipefail
+{{- if eq .chezmoi.os "darwin" }}
+
+label="com.sebastienrousseau.corralctl"
+domain="gui/$(id -u)"
+# Only in the account's own home: see run_onchange_after_31.
+account_home="$(dscl . -read "/Users/$(id -un)" NFSHomeDirectory 2>/dev/null | sed -n 's/^NFSHomeDirectory: //p')"
+if [[ -n "$account_home" && "$HOME" -ef "$account_home" ]]; then
+  launchctl bootout "$domain/$label" >/dev/null 2>&1 || true
+{{-   if .features.maintainer }}
+  launchctl bootstrap "$domain" "$HOME/Library/LaunchAgents/${label}.plist" ||
+    printf 'warning: could not start %s; it starts at the next login\n' "$label" >&2
+{{-   end }}
+fi
+{{- end }}
+{{- if not .features.maintainer }}
+
+rm -f "${HOME:?}/.local/bin/corralctl-sync.sh" "${HOME:?}/.config/zsh/rc.d/45-standards.zsh"
+left=""
+for file in .claude/CLAUDE.md .codex/AGENTS.md .perplexity/AGENTS.md .gemini/GEMINI.md .gemini/config/GEMINI.md Code/AGENTS.md Code/GEMINI.md; do
+  if grep -qsE 'my standing instruction to merge|It is my standard for every repository|^# AGENTS\.md: Code Repositories Standard|^# Global Code Repositories Standard' "$HOME/$file"; then
+    left="$left"$'\n'"  ~/$file"
+  fi
+done
+if [[ -n "$left" ]]; then
+  printf 'dot: an earlier release put the rules that its maintainer gives to AI agents here:%s\n' "$left"
+  printf 'They let an agent merge and sign off. dot no longer installs or updates them: delete them, unless they are yours.\n'
+fi
+{{- end }}
+exit 0
+{{- end }}

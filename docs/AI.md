@@ -190,7 +190,9 @@ These tools are not installed for you. Install what you want with `dot ai instal
 - **Runtime (local)**:
   - `ollama` — run local **and** cloud-hosted open models (`ollama signin` for cloud)
 
-**Your standards.** Four agents are pointed at the same rules, `~/Code/AGENTS.md`. Claude Code gets them through `~/.claude/CLAUDE.md` and Gemini CLI through `~/.gemini/GEMINI.md`. Codex and Perplexity cut long instruction files short, so `~/.codex/AGENTS.md` and `~/.perplexity/AGENTS.md` are short files that tell them to read it in full. Perplexity reads its file only when its session runs on this machine (`perplexity connect`), not in its cloud; `perplexity doctor` lists the files it loads.
+**Your instructions.** `dot` installs none for any agent: `~/.claude/CLAUDE.md`, `~/.codex/AGENTS.md` and `~/.gemini/GEMINI.md` are yours to write. Releases before 0.2.581 put the maintainer's own there; [Upgrading to 0.2.581](operations/MIGRATION.md#upgrading-to-02581) says how to remove them.
+
+On the maintainer's computers (`features.maintainer`) four agents are pointed at the same rules, `~/Code/AGENTS.md`. Claude Code gets them through `~/.claude/CLAUDE.md` and Gemini CLI through `~/.gemini/GEMINI.md`. Codex and Perplexity cut long instruction files short, so `~/.codex/AGENTS.md` and `~/.perplexity/AGENTS.md` are short files that tell them to read it in full. Perplexity reads its file only when its session runs on this machine (`perplexity connect`), not in its cloud; `perplexity doctor` lists the files it loads.
 
 `dot ai list` shows install status grouped by role and offers an interactive install picker. Status is cached in `~/.cache/dotfiles/ai/status.tsv` for 5 minutes (tune with `DOTFILES_AI_STATUS_TTL`).
 

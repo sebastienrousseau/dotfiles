@@ -785,6 +785,7 @@ def flags : List (String × Bool) :=
    ("extra_runtimes", false),
    ("go_dev_tools", false),
    ("infra_tools", false),
+   ("maintainer", false),
    ("gui_apps", false),
    ("ai_theme_sync", true),
    ("linux_desktop", false),

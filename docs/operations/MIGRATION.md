@@ -20,6 +20,18 @@ dot apply
 dot doctor
 ```
 
+## Upgrading to 0.2.581
+
+Releases before 0.2.581 put files on your computer that were meant for the maintainer of this project alone: their rules for AI agents, which let an agent merge pull requests and sign off commits in your name, their coding standards, and on macOS a job that copied their repositories to `~/Code` each night.
+
+0.2.581 stops the job and removes its script, `~/.local/bin/corralctl-sync.sh`. It names the rule files that are still there and leaves them, because you may have written in them since. Look at each, and delete those that are not yours:
+
+```bash
+head -5 ~/.claude/CLAUDE.md ~/.codex/AGENTS.md ~/.perplexity/AGENTS.md ~/.gemini/GEMINI.md ~/Code/*.md
+```
+
+The maintainer's `~/.claude/CLAUDE.md` starts with "Personal Claude Code Preferences", and `~/Code/AGENTS.md` with "Code Repositories Standard". A repository you did not clone yourself in `~/Code` may come from the nightly job.
+
 ## Version History
 
 This history stops at v0.2.501. [`CHANGELOG.md`](../../CHANGELOG.md)
