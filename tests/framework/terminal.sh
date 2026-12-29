@@ -8,8 +8,10 @@
 # type each word of ANSWERS at the next "[y/N]"; "enter" types nothing but
 # Enter, "end" is Ctrl-D. Prints what the terminal showed, without carriage
 # returns; its status is the command's. A terminal in CI is no terminal to
-# dot, so CI is unset; the host's gum, which asks in its own way, stays out
-# (a COMMAND that empties the environment sets DOTFILES_ACCESSIBILITY itself).
+# dot, so CI is unset, and neither is TERM=dumb, which a job without a
+# terminal has (a COMMAND can set it itself); the host's gum, which asks in
+# its own way, stays out (a COMMAND that empties the environment sets
+# DOTFILES_ACCESSIBILITY itself).
 at_terminal() {
   local answer rc=0 out
   local -a keys=()
@@ -22,7 +24,7 @@ at_terminal() {
     keys+=(--after "${AT_PROMPT:-/N] }" --send "$answer")
   done
   shift
-  out="$(env -u CI -u DOTFILES_NONINTERACTIVE DOTFILES_ACCESSIBILITY="${DOTFILES_ACCESSIBILITY:-1}" python3 "${REPO_ROOT:?}/tests/framework/pty_run.py" \
+  out="$(env -u CI -u DOTFILES_NONINTERACTIVE TERM=xterm DOTFILES_ACCESSIBILITY="${DOTFILES_ACCESSIBILITY:-1}" python3 "${REPO_ROOT:?}/tests/framework/pty_run.py" \
     ${keys[@]+"${keys[@]}"} -- "$@" 2>&1)" || rc=$?
   printf '%s\n' "${out//$'\r'/}"
   return "$rc"

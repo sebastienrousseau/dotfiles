@@ -143,8 +143,9 @@ assert_equals "0|2 tries" "$RC|$OUT" "it is gone, after two tries"
 test_start "a_copy_that_cannot_ask_removes_nothing"
 mkdir -p "$WORK/lone"
 trace_copy "$REPO_ROOT/scripts/uninstall.sh" "$WORK/lone/uninstall.sh"
+trace_as uninstall.sh "$REPO_ROOT/scripts/uninstall.sh" # as a shell in its folder names it
 RC=0
-OUT="$(cd "$WORK/lone" && HOME="$WORK/lone" NO_COLOR=1 "$BASH" -c 'source ./uninstall.sh; agreed; echo went on' 2>&1)" || RC=$?
+OUT="$(cd "$WORK/lone" && HOME="$WORK/lone" NO_COLOR=1 "$BASH" -c 'source "$HOME/uninstall.sh"; agreed; echo went on' 2>&1)" || RC=$?
 assert_equals "1|[WARN] Nothing was removed: this copy cannot ask. To go ahead without being asked, add --force" "$RC|$OUT" "it ends there"
 OUT="$(cd "$WORK/lone" && HOME="$WORK/lone" "$BASH" -c 'cd "$1"; . uninstall.sh; echo "$_UNINSTALL_ROOT"; agreed --force && echo told' _ "$WORK/lone" 2>&1)"
 assert_equals "..
