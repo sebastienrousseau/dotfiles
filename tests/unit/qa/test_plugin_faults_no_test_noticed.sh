@@ -194,6 +194,13 @@ test_start "a_tool_with_no_way_to_install_it_has_a_status_of_its_own"
   ai_install_tool made-up
 )
 assert_equals "2" "$?" "not that of one that was installed"
+(
+  source "$REPO_ROOT/lib/dot/utils.sh"
+  source "$REPO_ROOT/plugins/ai/libexec/ai/ai-update.sh"
+  ai_install_method() { return 1; }
+  ai_update_tool made-up
+)
+assert_equals "2" "$?" "nor of one that was updated"
 
 test_start "an_installer_gets_what_it_needs"
 assert_contains "ran false" "$(STATUS=0 native no goose)" "goose is told not to configure itself"
