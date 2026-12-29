@@ -93,7 +93,7 @@ Flags are read straight from `.features`; presets carry no flags of their own:
 {{ .chezmoi.username }}          // current user
 {{ .chezmoi.homeDir }}           // $HOME
 {{ .chezmoi.sourceDir }}         // ~/.dotfiles/defaults (the .chezmoiroot)
-{{ .chezmoi.workingTree }}       // git working tree root (~/.dotfiles)
+{{ dir .chezmoi.sourceDir }}     // the dotfiles themselves (~/.dotfiles, or mise's copy)
 {{ .chezmoi.executable }}        // chezmoi binary path
 {{ .chezmoi.osRelease }}         // Linux /etc/os-release data
 ```

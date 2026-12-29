@@ -49,13 +49,9 @@ if ((Test-Path $KimiCodeBin) -and (($env:PATH -split [IO.Path]::PathSeparator) -
     $env:PATH = "$KimiCodeBin$([IO.Path]::PathSeparator)$env:PATH"
 }
 
-$DotfilesRoot = if (Test-Path (Join-Path $HOME ".dotfiles")) {
-    Join-Path $HOME ".dotfiles"
-} elseif (Test-Path (Join-Path $HOME ".local/share/chezmoi")) {
-    Join-Path $HOME ".local/share/chezmoi"
-} else {
-    $null
-}
+# The dotfiles that are applied: ~/.dotfiles, or the release mise installed.
+$DotfilesRoot = {{ dir .chezmoi.sourceDir | squote }}
+if (-not (Test-Path $DotfilesRoot)) { $DotfilesRoot = $null }
 
 function Invoke-DotfilesCli {
     $dotPath = Join-Path $HOME ".local/bin/dot"

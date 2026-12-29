@@ -6,7 +6,7 @@
 # committed (WP-B3.1); this is how a chezmoi install gets them. man finds
 # ~/.local/share/man through ~/.local/bin on PATH.
 {{- if ne .chezmoi.os "windows" }}
-{{- $tree := .chezmoi.workingTree }}
+{{- $tree := dir .chezmoi.sourceDir }}
 
 set -euo pipefail
 

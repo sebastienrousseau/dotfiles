@@ -12,8 +12,11 @@ import sys
 # named in .chezmoiroot (typically "defaults/"). Prefer the
 # descended path; fall back to the old top-level layout for
 # backwards compatibility.
-# The checkout: $DOTFILES_DIR, which the shells export, else ~/.dotfiles.
-_DOTFILES_ROOT = os.environ.get("DOTFILES_DIR") or os.path.expanduser("~/.dotfiles")
+# The dotfiles: $DOTFILES_DIR, which the shells export, else the ones this
+# script belongs to.
+_DOTFILES_ROOT = os.environ.get("DOTFILES_DIR") or os.path.abspath(
+    os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..")
+)
 _CHEZMOIROOT_FILE = os.path.join(_DOTFILES_ROOT, ".chezmoiroot")
 
 
@@ -76,20 +79,19 @@ def record_definition(name, kind, filepath):
             "filepath": rel_path
         }
 
+def scan_folder(folder, kind):
+    """Scan every script below folder, which has to be there."""
+    if not os.path.isdir(folder):
+        sys.exit(f"Nothing was scanned: {folder} does not exist. Is DOTFILES_DIR right?")
+    for root, _, files in os.walk(folder):
+        for file in files:
+            if file.endswith(".sh"):
+                scan_file(os.path.join(root, file), kind)
+
 def main():
     print(f"Scanning for collisions within {BASE_DIR}...")
-
-    # Scan Aliases
-    for root, _, files in os.walk(ALIASES_DIR):
-        for file in files:
-            if file.endswith(".sh"):
-                scan_file(os.path.join(root, file), "alias")
-
-    # Scan Functions
-    for root, _, files in os.walk(FUNCTIONS_DIR):
-        for file in files:
-            if file.endswith(".sh"):
-                scan_file(os.path.join(root, file), "function")
+    scan_folder(ALIASES_DIR, "alias")
+    scan_folder(FUNCTIONS_DIR, "function")
 
     if collisions:
         print(f"\n❌ Found {len(collisions)} collisions/duplicates:")

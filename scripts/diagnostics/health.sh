@@ -13,10 +13,12 @@ source "$SCRIPT_DIR/../../lib/dot/ui.sh"
 # shellcheck source=../../lib/dot/log.sh
 # shellcheck disable=SC1091
 source "$SCRIPT_DIR/../../lib/dot/log.sh"
+# shellcheck source=../../lib/dot/source-tree.sh
+source "$SCRIPT_DIR/../../lib/dot/source-tree.sh"
 # Deliberately NOT lib/dot/utils.sh's has_command, though it is identical.
 # health.sh has to run against a minimal tree: the matrix test in
 # tests/unit/diagnostics/test_diagnostics_health_matrix.sh builds one that
-# symlinks ui.sh and log.sh and nothing else, because a health check whose
+# symlinks ui.sh, log.sh and source-tree.sh and nothing else, because a health check whose
 # own dependencies are missing is worth very little. Sourcing utils.sh here
 # would pull in platform.sh, preflight.sh and the rest of the SDK and
 # break in exactly the degraded tree this script exists to diagnose.
@@ -161,11 +163,7 @@ check_dotfiles_core() {
 
   if has_command chezmoi; then
     check "Chezmoi installed" "pass"
-    if [[ -d "${HOME}/.local/share/chezmoi" ]] || [[ -d "${DOTFILES_DIR:-$HOME/.dotfiles}" ]]; then
-      check "Chezmoi source directory" "pass"
-    else
-      check "Chezmoi source directory" "fail" "Not found"
-    fi
+    check_that "Chezmoi source directory" "fail" "Not found" dot_applied_tree "$SCRIPT_DIR/../.."
   else
     check "Chezmoi installed" "fail" "Not installed"
   fi
@@ -461,8 +459,11 @@ _health_chezmoi_sync() {
 }
 
 _health_git_tree() {
-  local dotfiles_dir="${DOTFILES_DIR:-$HOME/.dotfiles}" git_status="" changes
-  if [[ ! -d "$dotfiles_dir/.git" ]]; then
+  local dotfiles_dir git_status="" changes
+  dotfiles_dir="$(dot_applied_tree "$SCRIPT_DIR/../..")" || dotfiles_dir="$HOME/.dotfiles"
+  # What mise installed is a release, not a checkout: there is nothing to say.
+  ! dot_source_is_mise "$dotfiles_dir/" || return 0
+  if [[ ! -e "$dotfiles_dir/.git" ]]; then
     check "Git working tree" "warn" "Not a git repo"
     return 0
   fi

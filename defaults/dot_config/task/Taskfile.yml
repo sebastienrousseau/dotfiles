@@ -68,7 +68,7 @@ tasks:
   dots:bench:
     desc: Benchmark shell startup
     cmds:
-      - '"${DOTFILES_DIR:-$HOME/.dotfiles}/scripts/diagnostics/benchmark.sh"'
+      - dot doctor perf --profile
 
   # System maintenance
   update:

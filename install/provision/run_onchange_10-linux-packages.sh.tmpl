@@ -7,7 +7,7 @@
 set -euo pipefail
 
 # Source shared libraries
-SCRIPT_DIR="{{ .chezmoi.workingTree }}/install/lib"
+SCRIPT_DIR="{{ dir .chezmoi.sourceDir }}/install/lib"
 # shellcheck source=install/lib/logging.sh
 . "${SCRIPT_DIR}/logging.sh"
 # shellcheck source=install/lib/installers.sh

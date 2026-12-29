@@ -6,7 +6,7 @@
 # (WP-B3.2); this is how a chezmoi install gets them. PowerShell's profile
 # generates its own (Microsoft.PowerShell_profile.ps1), on Windows too.
 {{- if ne .chezmoi.os "windows" }}
-{{- $tree := .chezmoi.workingTree }}
+{{- $tree := dir .chezmoi.sourceDir }}
 
 set -euo pipefail
 
