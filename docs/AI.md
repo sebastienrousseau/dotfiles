@@ -327,7 +327,7 @@ Before you start one:
 
 ### Ubuntu
 
-Ubuntu 24.04 and later let a program make a user namespace only with an AppArmor profile, and bubblewrap's is in a package of its own. Load it once:
+Ubuntu 24.04 and later let a program make a user namespace only with an AppArmor profile. From 25.10 on, Ubuntu has bubblewrap's loaded already, and `sudo apt-get install bubblewrap` is all it takes. On 24.04 the profile is in a package of its own. Load it once:
 
 ```bash
 sudo apt-get install -y bubblewrap apparmor-profiles

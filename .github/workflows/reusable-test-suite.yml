@@ -76,16 +76,6 @@ jobs:
       # namespaces, which Ubuntu 24.04's AppArmor knob takes from programs
       # without a profile. DOT_REQUIRE_SANDBOX fails their tests, not skips.
       # The zsh tests skip without zsh, and two others without ripgrep.
-      - name: Ubuntu's step for the agent sandbox, as docs/AI.md gives it
-        run: |
-          set -euo pipefail
-          sudo apt-get update -q
-          sed -n '/^### Ubuntu$/,/^### /p' docs/AI.md | sed -n '/^```bash$/,/^```$/p' | sed '/^```/d' >"$RUNNER_TEMP/ubuntu.sh"
-          grep -q apparmor_parser "$RUNNER_TEMP/ubuntu.sh"
-          bash -euo pipefail "$RUNNER_TEMP/ubuntu.sh"
-          [[ "$(cat /proc/sys/kernel/apparmor_restrict_unprivileged_userns)" == 1 ]]
-          bash lib/dot/agent-sandbox.sh --workspace "$PWD" -- true
-
       - name: Install zsh, ripgrep and bubblewrap, and allow user namespaces
         run: |
           set -euo pipefail

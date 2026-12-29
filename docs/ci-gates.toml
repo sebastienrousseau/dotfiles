@@ -38,6 +38,7 @@ jobs.test-mutation = "python3 tools/ci/mutation-test.py --base origin/main --min
 jobs.security-policy-script = "bash scripts/security/enforce-policies.sh"
 jobs.toolchain-mise = "mise install"
 jobs.proofs = "make proofs"
+jobs.sandbox-ubuntu = "bash lib/dot/agent-sandbox.sh --workspace \"$PWD\" -- true (on Ubuntu, after its step in docs/AI.md)"
 jobs.newcomer-paths = "none: path filter for the job below"
 jobs.merge-gate = "none: aggregates the jobs above"
 jobs.nightly = "make test"

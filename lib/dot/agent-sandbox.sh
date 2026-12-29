@@ -86,7 +86,7 @@ dot_sandbox_prepare() {
 _sbx_err() { printf 'dot sandbox: %s\n' "$1" >&2; }
 
 # _sbx_hint: Ubuntu 24.04 and later let only programs with an AppArmor profile
-# make a user namespace, and bwrap has none until somebody loads it.
+# make a user namespace, and on 24.04 somebody has to load the one for bwrap.
 _SBX_USERNS=/proc/sys/kernel/apparmor_restrict_unprivileged_userns
 _sbx_hint() {
   local on=0

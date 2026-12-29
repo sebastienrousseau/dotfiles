@@ -625,6 +625,42 @@ jobs:
     if: github.event_name == 'pull_request'
     uses: ./.github/workflows/dot-cli-bench.yml
 
+  # What docs/AI.md says makes the agent sandbox work on Ubuntu: the commands
+  # as written on 24.04, and bubblewrap alone on the newest.
+  sandbox-ubuntu:
+    name: Agent sandbox / ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, ubuntu-latest]
+    steps:
+      - name: Harden runner (audit mode)
+        uses: step-security/harden-runner@2729a7c62761011636927c1fdd6ae297c79cf96c # v2.24.1
+        with:
+          egress-policy: audit
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Follow the guide, then start a program in the sandbox
+        env:
+          OS: ${{ matrix.os }}
+        run: |
+          set -euo pipefail
+          sudo apt-get update -q
+          awk '/^### / { on = ($0 == "### Ubuntu") } /^```/ { code = !code; next } on && code' docs/AI.md >"$RUNNER_TEMP/ubuntu.sh"
+          grep -q apparmor_parser "$RUNNER_TEMP/ubuntu.sh"
+          if [[ "$OS" == ubuntu-24.04 ]]; then
+            bash -euo pipefail "$RUNNER_TEMP/ubuntu.sh"
+          else
+            sudo apt-get install -y bubblewrap
+          fi
+          [[ "$(cat /proc/sys/kernel/apparmor_restrict_unprivileged_userns)" == 1 ]]
+          bash lib/dot/agent-sandbox.sh --workspace "$PWD" -- true
+
   # The first setup of a new machine, within its 300 s, when a change can
   # reach it. Any other pull request skips it, and the gate lets that pass.
   newcomer-paths:
@@ -712,6 +748,7 @@ jobs:
       core-contracts,
       perf-baseline,
       dot-cli-bench,
+      sandbox-ubuntu,
       newcomer-paths,
       newcomer,
       proofs,

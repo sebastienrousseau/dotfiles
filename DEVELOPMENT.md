@@ -217,6 +217,7 @@ does not exist.
 | `ci-enforced.yml` | Contracts | `make lint` | reusable | — |
 | `ci-enforced.yml` | Performance | `make lint` | reusable | — |
 | `ci-enforced.yml` | CLI speed | `make lint` | reusable | — |
+| `ci-enforced.yml` | Agent sandbox / ${{ matrix.os }} | `bash lib/dot/agent-sandbox.sh --workspace "$PWD" -- true` (on Ubuntu, after its step in docs/AI.md) | unrestricted | — |
 | `ci-enforced.yml` | Newcomer / paths | none: path filter for the job below | unrestricted | — |
 | `ci-enforced.yml` | Newcomer | `make lint` | reusable | — |
 | `ci-enforced.yml` | Release rehearsal | `make lint` | reusable | — |
