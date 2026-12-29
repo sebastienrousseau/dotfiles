@@ -6,7 +6,7 @@
 //! prices: on a subscription it is the API equivalent, not a bill.
 //!
 //! Claude: the Claude API's first-party rates
-//! (platform.claude.com/docs/en/about-claude/pricing, read 2026-11-09). A
+//! (platform.claude.com/docs/en/about-claude/pricing, read 2026-12-29). A
 //! 5-minute cache write is 1.25x input and a 1-hour one 2x; a cache read is
 //! the model's own read price. Fast mode doubles a price, and US-only
 //! inference adds 10%. Checked against Claude Code's own cost-state: see the
@@ -69,7 +69,11 @@ type Rates = (f64, f64, f64);
 /// of tokens.
 type Price = (&'static str, Rates, Option<(i64, Rates)>);
 
-const CLAUDE: [Price; 19] = [
+const CLAUDE: [Price; 23] = [
+    ("claude-fable-5-2", (8.0, 40.0, 0.20), None),
+    ("claude-mythos-5-2", (8.0, 40.0, 0.20), None),
+    ("claude-opus-5-6", (4.0, 20.0, 0.20), None),
+    ("claude-sonnet-5-6", (2.0, 10.0, 0.10), None),
     ("claude-fable-5-1", (10.0, 50.0, 0.25), None),
     ("claude-mythos-5-1", (10.0, 50.0, 0.25), None),
     ("claude-fable-5", (10.0, 50.0, 1.0), None),
@@ -200,6 +204,10 @@ mod tests {
             ("claude-sonnet-5-5", tokens(0, M, 0, 0, 0), 2.5),
             ("claude-sonnet-5-5", tokens(0, 0, M, 0, 0), 4.0),
             ("claude-fable-5-1", tokens(0, 0, 0, M, 0), 0.25),
+            ("claude-fable-5-2", tokens(M, 0, 0, 0, M), 48.0),
+            ("claude-mythos-5-2", tokens(0, M, M, M, 0), 26.2),
+            ("claude-opus-5-6", tokens(M, 0, 0, M, M), 24.2),
+            ("claude-sonnet-5-6", tokens(M, 0, 0, M, M), 12.1),
             ("claude-opus-5-5", tokens(0, 0, 0, M, 0), 0.2),
             ("claude-sonnet-5-5", tokens(0, 0, 0, M, 0), 0.1),
             ("claude-sonnet-5", tokens(0, 0, 0, M, 0), 0.2),

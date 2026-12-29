@@ -59,14 +59,17 @@ impl Sum {
         write_columns(
             out,
             name,
-            [
-                &counts[0],
-                &counts[1],
-                &tokens[0],
-                &tokens[1],
-                &money(self.usd),
-            ],
+            [&counts[0], &counts[1], &tokens[0], &tokens[1], &self.cost()],
         );
+    }
+
+    /// The cost, and never as if it were all when a model has no price.
+    fn cost(&self) -> String {
+        match (self.unpriced > 0, self.usd > 0.0) {
+            (false, _) => money(self.usd),
+            (true, true) => format!("{}+", money(self.usd)),
+            (true, false) => "no price".to_owned(),
+        }
     }
 
     fn write_json(&self, j: &mut JsonText, key: &str) {
@@ -193,10 +196,13 @@ impl Report {
         }
     }
 
+    /// A key and its cost on each line. One that has no price at all is left
+    /// out: a program that reads this would take 0 for the cost.
     fn tsv(&self) -> String {
+        let is_known = |(_, sum): &&(String, Sum)| sum.unpriced <= 0 || sum.usd > 0.0;
         let line =
             |(key, sum): &(String, Sum)| format!("{}\t{}\n", one_line(key), fixed(sum.usd, 6));
-        self.rows.iter().map(line).collect()
+        self.rows.iter().filter(is_known).map(line).collect()
     }
 
     fn text(&self) -> String {

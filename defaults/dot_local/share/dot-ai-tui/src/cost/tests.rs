@@ -66,9 +66,9 @@ fn home_of_three() -> Home {
 fn a_report_by_agent_is_a_table_with_its_total() {
     let want = "\
 AGENT                SESSIONS  REQUESTS     INPUT    OUTPUT        COST
-claude                      2         4      1.0M      1.1M      $16.00
+claude                      2         4      1.0M      1.1M     $16.00+
 codex                       1         1      100k         0       $0.50
-total                       3         5      1.1M      1.1M      $16.50
+total                       3         5      1.1M      1.1M     $16.50+
 
 Over the last 30 days, at API list prices: on a subscription, what the tokens would cost, not a bill.
 1000 tokens on models with no price: claude-opus-9
@@ -88,7 +88,7 @@ fn a_report_has_a_row_for_each_thing_it_is_by() {
     assert_eq!(tsv("--by host"), "box\t16.500000\n");
     assert_eq!(
         tsv("--by model"),
-        "claude-sonnet-5-5\t10.000000\nclaude-opus-5-5\t6.000000\ngpt-5.5\t0.500000\nclaude-opus-9\t0.000000\n"
+        "claude-sonnet-5-5\t10.000000\nclaude-opus-5-5\t6.000000\ngpt-5.5\t0.500000\n"
     );
     assert_eq!(
         tsv("--by session"),
@@ -209,11 +209,18 @@ fn a_name_from_a_transcript_never_acts_on_the_terminal() {
         "2026-11-09T10:00:00Z",
         [1, 0, 0, 0, 1],
     );
-    home.claude("p/x", &[line]);
+    let priced = answer(
+        "i\\u001bd",
+        "m2",
+        "claude-opus-5-5",
+        "2026-11-09T10:00:00Z",
+        [1, 0, 0, 0, 1],
+    );
+    home.claude("p/x", &[line, priced]);
     for words in [
         "--by model",
         "--by session",
-        "--by model --tsv",
+        "--by session --tsv",
         "--session i",
         "--json",
     ] {
@@ -354,4 +361,26 @@ fn only_the_ten_latest_failures_are_shown() {
 fn no_runs_are_said_to_be_none() {
     let text = Home::new().report("--runs --days 1").unwrap();
     assert_eq!(text, "No runs in the run log in the last 1 day.\n");
+}
+
+#[test]
+fn a_model_without_a_price_is_never_shown_as_free() {
+    let home = Home::new();
+    let line = answer(
+        "s1",
+        "m1",
+        "claude-opus-9",
+        "2026-11-09T10:00:00Z",
+        [500, 0, 0, 0, 500],
+    );
+    home.claude("p/s1", &[line]);
+    for by in ["agent", "host", "day", "model", "session"] {
+        let text = home.report(&format!("--by {by}")).unwrap();
+        assert!(!text.contains("$0.00"), "{text}");
+        assert_eq!(text.matches("no price").count(), 3, "{text}");
+        assert!(text.ends_with("no price: claude-opus-9\n"), "{text}");
+        assert_eq!(home.report(&format!("--by {by} --tsv")).unwrap(), "");
+    }
+    let json = home.report("--json").unwrap();
+    assert!(json.contains(r#""unpriced_tokens":1000}"#), "{json}");
 }

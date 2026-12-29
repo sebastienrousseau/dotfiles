@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: Apache-2.0 OR MIT
 // Copyright (c) 2015-2026 Sebastien Rousseau
 
-//! `cost` prints byte for byte what the Go program printed.
+//! `cost` prints byte for byte what the Go program printed, but for models
+//! without a price: `$3.22+` where there is more, `no price` where there is
+//! nothing else, and no line for a program that would read 0.
 //!
 //! `tests/data/cost/golden.txt` holds, after each `$ cost WORDS`, what the Go
 //! code answered about the files in `tests/data/cost/home` on 2026-11-09 at
