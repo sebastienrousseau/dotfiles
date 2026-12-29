@@ -176,13 +176,9 @@ jobs:
           fail_ci_if_error: false
           verbose: false
 
-      - name: Coverage delta gate
-        # Codecov posts a PR status check on its own (Codecov GitHub
-        # App). This step is a local belt-and-suspenders that fails
-        # the build when measured coverage drops below MIN_COVERAGE_PCT.
-        # The script already exits non-zero on threshold failure; this
-        # job-level step is redundant on purpose so the gate is
-        # visible in the workflow's own status column.
+      - name: Print the coverage figure
+        # Prints only. The gate is run-coverage.sh, above, which fails below
+        # MIN_COVERAGE_PCT.
         if: success() || failure()
         run: |
           set -euo pipefail

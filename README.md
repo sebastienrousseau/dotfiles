@@ -179,8 +179,8 @@ interactive shell startup (`dot doctor perf show`, recorded weekly by
 
 | Scenario | Result | Environment |
 | :--- | ---: | :--- |
-| `dot version` cold start, fastest of 11 | ≤ 150 ms budget, met on every green run | Linux, `ubuntu-latest` |
-| `dot version` cold start, fastest of 11 | ≤ 200 ms budget, met on every green run | macOS CI runner |
+| `dot version` cold start, fastest of 11 | ≤ 150 ms, or the build fails | Linux, `ubuntu-latest` |
+| `dot version` cold start, fastest of 11 | ≤ 200 ms, or the build fails | macOS CI runner |
 | `dot version` cold start, fastest of 11 | 23-24 ms (2026-12-18) | local macOS (MacBook Neo), bash 5.3 |
 | zsh interactive startup, median | ≤ 250 ms target | `dot doctor perf show` |
 | bash interactive startup, median | ≤ 60 ms target | `dot doctor perf show` |

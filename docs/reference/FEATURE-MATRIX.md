@@ -139,7 +139,7 @@ bash scripts/qa/check-feature-matrix.sh
 | `dot doctor` | --heal / -H | `test_fm_doctor_heal` | `help:doctor` | `examples/example-dot-diagnostics.sh` | `docs/manual/03-reference/01-dot-cli.md` | regression |
 | `dot doctor` | --audit / -a | `test_fm_doctor_audit` | `help:doctor` | `examples/example-dot-diagnostics.sh` | `docs/manual/03-reference/01-dot-cli.md` | regression |
 | `dot doctor` | --json / -j, --ai / -A passthrough | `test_fm_doctor_json` | `run:doctor` | `examples/example-dot-diagnostics.sh` | `docs/manual/03-reference/01-dot-cli.md` | regression |
-| `dot doctor` | --benchmark / -b | `test_fm_smoke_doctor_benchmark` | `help:doctor` | `examples/example-dot-diagnostics.sh` | `docs/manual/03-reference/01-dot-cli.md` | **smoke** — runs tests/benchmark.sh (hyperfine over every shell, minutes) — covered by benches/bench.sh |
+| `dot doctor` | --benchmark / -b | `test_fm_smoke_doctor_benchmark` | `help:doctor` | `examples/example-dot-diagnostics.sh` | `docs/manual/03-reference/01-dot-cli.md` | **smoke** — runs scripts/diagnostics/benchmark.sh (every shell, minutes) — covered by benches/bench.sh |
 | `dot heal` → `dot doctor fix` | (default) | `test_fm_heal` | `run:heal` | `examples/example-dot-diagnostics.sh` | `docs/manual/03-reference/01-dot-cli.md` | regression |
 | `dot heal` → `dot doctor fix` | --dry-run / -n | `test_fm_heal_dry_run` | `run:heal-dry-run` | `examples/example-dot-diagnostics.sh` | `docs/manual/03-reference/01-dot-cli.md` | regression |
 | `dot health` → `dot doctor status` | (default) | `test_fm_health` | `run:health` | `examples/example-dot-diagnostics.sh` | `docs/manual/command-index.md` | regression |
@@ -184,7 +184,7 @@ bash scripts/qa/check-feature-matrix.sh
 | `dot restore` → `dot doctor restore` | (no option prints usage), --help / -h, unknown option (exit 1) | `test_fm_restore_usage` | `run:restore-usage` | `examples/example-dot-diagnostics.sh` | `docs/manual/command-index.md` | regression |
 | `dot restore` → `dot doctor restore` | restore reads the checkout chezmoi names as its source, whatever DOTFILES_DIR says | `test_fm_env_dotfiles_dir` | `help:doctor` | `examples/example-dot-diagnostics.sh` | `docs/manual/03-reference/03-environment.md` | regression |
 | `dot load-bench` → `dot doctor perf --ready` | (default, runs count) | `test_fm_load_bench` | `run:load-bench` | `examples/example-dot-diagnostics.sh` | `docs/manual/03-reference/01-dot-cli.md` | regression |
-| `dot load-bench-pty` → `dot doctor perf --ready --pty` | (default) | `test_fm_smoke_load_bench_pty` | `help:doctor` | `examples/example-dot-diagnostics.sh` | `docs/manual/command-index.md` | **smoke** — needs the chezmoi-rendered dot-load-benchmark-pty template and a pseudo-terminal |
+| `dot load-bench-pty` → `dot doctor perf --ready --pty` | (default) | `test_fm_smoke_load_bench_pty` | `help:doctor` | `examples/example-dot-diagnostics.sh` | `docs/manual/command-index.md` | **smoke** — needs a pseudo-terminal |
 | `dot chaos` (retired: exits 127 naming `dot doctor`) | (refuses without --force) | `test_fm_chaos` | `run:chaos` | `examples/example-dot-diagnostics.sh` | `docs/manual/03-reference/01-dot-cli.md` | regression |
 | `dot chaos` (retired: exits 127 naming `dot doctor`) | --force (deletes its three targets, plants a broken symlink, spares the rest) | `test_fm_chaos_force` | `help:chaos` | `examples/example-dot-diagnostics.sh` | `docs/manual/03-reference/01-dot-cli.md` | regression |
 | `dot teleport` → `dot fleet push` | user@host | `test_fm_smoke_teleport` | `help:fleet` | `examples/example-dot-diagnostics.sh` | `docs/manual/command-index.md` | **smoke** — opens an SSH session to a remote host (network) |
@@ -569,9 +569,9 @@ hunted through the table.
 
 | Command | Variant | Why it cannot be measured in CI |
 |---------|---------|----------------------------------|
-| `dot doctor` | --benchmark / -b | runs tests/benchmark.sh (hyperfine over every shell, minutes) — covered by benches/bench.sh |
+| `dot doctor` | --benchmark / -b | runs scripts/diagnostics/benchmark.sh (every shell, minutes) — covered by benches/bench.sh |
 | `dot health` → `dot doctor status` | --fix / -f, --force / -F | --fix re-applies chezmoi and rewrites shell configs in $HOME |
-| `dot load-bench-pty` → `dot doctor perf --ready --pty` | (default) | needs the chezmoi-rendered dot-load-benchmark-pty template and a pseudo-terminal |
+| `dot load-bench-pty` → `dot doctor perf --ready --pty` | (default) | needs a pseudo-terminal |
 | `dot teleport` → `dot fleet push` | user@host | opens an SSH session to a remote host (network) |
 | `dot bundle` → `dot config export` | [output-dir] | archives the checkout plus tool caches with zstd (hundreds of MB, minutes) |
 | `dot ai` | (default cockpit TUI) | launches the Bubble Tea cockpit / gum launcher (interactive TTY) |
