@@ -6,6 +6,7 @@ set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="${REPO_ROOT:-$(cd "$SCRIPT_DIR/../../.." && pwd)}"
 source "$SCRIPT_DIR/../../framework/assertions.sh"
+source "$SCRIPT_DIR/../../framework/trace_env.sh"
 source "$SCRIPT_DIR/../../framework/coverage_helpers.sh"
 
 TEST_SCRIPT="$REPO_ROOT/scripts/ops/ai-setup.sh"
@@ -30,7 +31,7 @@ done
 login_tree="$DOTFILES_COV_TMPDIR/login-tree"
 mkdir -p "$login_tree/scripts/ops" "$login_tree/lib"
 cp "$TEST_SCRIPT" "$login_tree/scripts/ops/ai-setup.sh"
-cp -R "$REPO_ROOT/lib/dot" "$login_tree/lib/dot"
+trace_copy "$REPO_ROOT/lib/dot" "$login_tree/lib/dot"
 printf "AI_ROSTER_LOGIN_OF=\$'crush=crush login\\\\n'\n" >>"$login_tree/lib/dot/data/ai-roster.sh"
 ai_rc=0
 ai_out="$(PATH="$ai_bin:$DOTFILES_COV_TMPDIR/bin:/usr/bin:/bin" bash "$login_tree/scripts/ops/ai-setup.sh" </dev/null 2>&1)" || ai_rc=$?

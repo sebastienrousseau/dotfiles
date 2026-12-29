@@ -8,6 +8,7 @@ set -uo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="${REPO_ROOT:-$(cd "$SCRIPT_DIR/../../.." && pwd)}"
 source "$SCRIPT_DIR/../../framework/assertions.sh"
+source "$SCRIPT_DIR/../../framework/trace_env.sh"
 
 WORK="$(mktemp -d "${TMPDIR:-/tmp}/faults.XXXXXX")"
 trap 'rm -rf "$WORK"' EXIT
@@ -39,7 +40,7 @@ assert_equals "3" "$?" "with the writer's own status"
 
 # ── bin/dot ─────────────────────────────────────────────────────────────────
 mkdir -p "$WORK/bare/bin"
-cp "$REPO_ROOT/bin/dot" "$WORK/bare/bin/dot"
+trace_copy "$REPO_ROOT/bin/dot" "$WORK/bare/bin/dot"
 test_start "dot_alone_prints_no_colour_into_a_pipe"
 out="$(env -u NO_COLOR -u CHEZMOI_SOURCE_DIR bash "$WORK/bare/bin/dot" version 2>&1)"
 assert_contains "Dotfiles Version" "$out" "without its library it still has a version"
@@ -93,8 +94,8 @@ assert_equals "1" "$?" "and fails"
 
 # ── plugins/fleet, plugins/config ───────────────────────────────────────────
 mkdir -p "$WORK/src/plugins" "$XDG_STATE_HOME/dot/fleet"
-cp -R "$REPO_ROOT/lib" "$WORK/src/"
-cp -R "$REPO_ROOT/plugins/fleet" "$WORK/src/plugins/"
+trace_copy "$REPO_ROOT/lib" "$WORK/src/"
+trace_copy "$REPO_ROOT/plugins/fleet" "$WORK/src/plugins/"
 printf 'profile = "work"\nnamespace = "blue"\n[namespaces.blue]\n[namespaces.green]\n[features]\nzsh = true\nnvim = false\ntheme = "dark"\n' >"$WORK/src/.chezmoidata.toml"
 fleet() { bash "$WORK/src/plugins/fleet/libexec/fleet.sh" "$@" 2>&1; }
 if command -v jq >/dev/null 2>&1; then

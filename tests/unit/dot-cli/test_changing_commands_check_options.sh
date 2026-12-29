@@ -9,6 +9,7 @@ set -uo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="${REPO_ROOT:-$(cd "$SCRIPT_DIR/../../.." && pwd)}"
 source "$SCRIPT_DIR/../../framework/assertions.sh"
+source "$SCRIPT_DIR/../../framework/trace_env.sh"
 
 WORK="$(mktemp -d "${TMPDIR:-/tmp}/dot-options.XXXXXX")"
 trap 'rm -rf "${WORK:?}"' EXIT
@@ -21,8 +22,12 @@ done
 
 # A checkout of its own: `dot fleet policy set` writes to it.
 mkdir -p "$WORK/src"
-cp -R "$REPO_ROOT/bin" "$REPO_ROOT/lib" "$REPO_ROOT/plugins" "$REPO_ROOT/scripts" "$REPO_ROOT/defaults" "$WORK/src/"
-cp "$REPO_ROOT/.chezmoiroot" "$WORK/src/"
+trace_copy "$REPO_ROOT/bin" "$WORK/src/"
+trace_copy "$REPO_ROOT/lib" "$WORK/src/"
+trace_copy "$REPO_ROOT/plugins" "$WORK/src/"
+trace_copy "$REPO_ROOT/scripts" "$WORK/src/"
+trace_copy "$REPO_ROOT/defaults" "$WORK/src/"
+trace_copy "$REPO_ROOT/.chezmoiroot" "$WORK/src/"
 export COV_ROOT="$WORK/src"
 POLICY="$WORK/src/defaults/dot_config/dotfiles/agent-profiles.json"
 

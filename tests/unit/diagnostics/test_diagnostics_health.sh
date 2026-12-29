@@ -23,8 +23,8 @@ cov_setup_sandbox
 HL="$DOTFILES_COV_TMPDIR/health-fixture"
 mkdir -p "$HL/repo/scripts/diagnostics" "$HL/repo/scripts/ops" "$HL/repo/defaults" "$HL/bin"
 cp "$HEALTH_FILE" "$HL/repo/scripts/diagnostics/health.sh"
-cp -R "$REPO_ROOT/lib" "$HL/repo/"
-cp "$REPO_ROOT/defaults/.chezmoidata.toml" "$HL/repo/defaults/.chezmoidata.toml"
+trace_copy "$REPO_ROOT/lib" "$HL/repo/"
+trace_copy "$REPO_ROOT/defaults/.chezmoidata.toml" "$HL/repo/defaults/.chezmoidata.toml"
 printf '#!/bin/sh\necho "heal $*" >>"%s/heal.log"\n' "$HL" >"$HL/repo/scripts/ops/heal.sh"
 chmod +x "$HL/repo/scripts/ops/heal.sh"
 

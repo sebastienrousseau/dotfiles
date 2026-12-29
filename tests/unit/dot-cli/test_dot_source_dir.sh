@@ -10,6 +10,7 @@
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="${REPO_ROOT:-$(cd "$SCRIPT_DIR/../../.." && pwd)}"
 source "$SCRIPT_DIR/../../framework/assertions.sh"
+source "$SCRIPT_DIR/../../framework/trace_env.sh"
 
 WORK="$(cd "$(mktemp -d "${TMPDIR:-/tmp}/dot-source-dir.XXXXXX")" && pwd -P)"
 trap 'rm -rf "$WORK"' EXIT
@@ -26,14 +27,14 @@ found() {
   (cd "$WORK/cwd" && env -i PATH="$PATH" HOME="$WORK/none" "$@" "${BASH:-bash}" "$dot" version 2>/dev/null)
 }
 mkdir -p "$WORK/cwd" "$WORK/alone" "$WORK/links/deep"
-cp "$REPO_ROOT/bin/dot" "$WORK/alone/dot"
+trace_copy "$REPO_ROOT/bin/dot" "$WORK/alone/dot"
 
 for d in repo repo-env home/.dotfiles chez/.local/share/chezmoi both/.dotfiles both/.local/share/chezmoi; do
   tree "$WORK/$d"
 done
 mkdir -p "$WORK/repo/bin" "$WORK/repo/dot_local/bin" "$WORK/deep"
-cp "$REPO_ROOT/bin/dot" "$WORK/repo/bin/dot"
-cp "$REPO_ROOT/bin/dot" "$WORK/repo/dot_local/bin/executable_dot"
+trace_copy "$REPO_ROOT/bin/dot" "$WORK/repo/bin/dot"
+trace_copy "$REPO_ROOT/bin/dot" "$WORK/repo/dot_local/bin/executable_dot"
 
 test_start "finds_the_checkout_one_or_two_levels_up"
 assert_equals "$WORK/repo" "$(found "$WORK/repo/bin/dot" CHEZMOI_SOURCE_DIR="$WORK/repo-env")" "bin/dot, before the environment"

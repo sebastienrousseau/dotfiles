@@ -12,6 +12,7 @@ set -uo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="${REPO_ROOT:-$(cd "$SCRIPT_DIR/../../.." && pwd)}"
 source "$SCRIPT_DIR/../../framework/assertions.sh"
+source "$SCRIPT_DIR/../../framework/trace_env.sh"
 source "$SCRIPT_DIR/../../framework/host_path.sh"
 
 if ! chezmoi --version >/dev/null 2>&1; then
@@ -38,8 +39,8 @@ UP="$WORK/upstream"
 fixture_git() { git -C "$1" -c user.name=t -c user.email=t@example.invalid -c commit.gpgsign=false -c tag.gpgsign=false "${@:2}"; }
 mkdir -p "$UP/defaults/dot_config/app" "$UP/lib"
 echo defaults >"$UP/.chezmoiroot"
-cp "$REPO_ROOT/defaults/run_before_00-generation.sh.tmpl" "$UP/defaults/"
-cp -R "$REPO_ROOT/lib/dot" "$UP/lib/dot"
+trace_copy "$REPO_ROOT/defaults/run_before_00-generation.sh.tmpl" "$UP/defaults/"
+trace_copy "$REPO_ROOT/lib/dot" "$UP/lib/dot"
 echo v1 >"$UP/defaults/dot_bashrc"
 echo v1 >"$UP/defaults/dot_config/app/conf"
 echo v1 >"$UP/defaults/dot_gone"

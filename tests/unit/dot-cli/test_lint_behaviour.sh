@@ -9,6 +9,7 @@ set -uo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="${REPO_ROOT:-$(cd "$SCRIPT_DIR/../../.." && pwd)}"
 source "$SCRIPT_DIR/../../framework/assertions.sh"
+source "$SCRIPT_DIR/../../framework/trace_env.sh"
 
 REAL_BASH="$(command -v bash)"
 WORK="$(mktemp -d)"
@@ -28,8 +29,8 @@ done
 setup() {
   W="$WORK/c$((++N))"
   mkdir -p "$W/t/plugins/config/libexec" "$W/t/scripts/ops" "$W/t/defaults/dot_local/bin" "$W/t/lib" "$W/stubs"
-  cp -R "$REPO_ROOT/lib/dot" "$W/t/lib/dot"
-  cp "$REPO_ROOT/plugins/config/libexec/lint.sh" "$W/t/plugins/config/libexec/"
+  trace_copy "$REPO_ROOT/lib/dot" "$W/t/lib/dot"
+  trace_copy "$REPO_ROOT/plugins/config/libexec/lint.sh" "$W/t/plugins/config/libexec/"
   echo defaults >"$W/t/.chezmoiroot"
   printf '#!/usr/bin/env bash\necho a\n' >"$W/t/scripts/ops/a.sh"
   printf '#!/usr/bin/env bash\necho b\n' >"$W/t/scripts/ops/b.sh"
@@ -143,7 +144,7 @@ assert_equals "1:yes" "$RC:$(has '1 file(s) with errors')" "the command's own na
 test_start "lint_with_nothing_to_check"
 W="$WORK/empty"
 mkdir -p "$W/t/lib" "$W/stubs"
-cp -R "$REPO_ROOT/lib/dot" "$W/t/lib/dot"
+trace_copy "$REPO_ROOT/lib/dot" "$W/t/lib/dot"
 lint --check
 assert_equals "0:yes" "$RC:$(has 'No shell scripts found to lint')" "an empty tree is not a failure"
 

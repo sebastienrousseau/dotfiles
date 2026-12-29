@@ -32,6 +32,7 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="${REPO_ROOT:-$(cd "$SCRIPT_DIR/../.." && pwd)}"
 # shellcheck source=../framework/assertions.sh
 source "$SCRIPT_DIR/../framework/assertions.sh"
+source "$SCRIPT_DIR/../framework/trace_env.sh"
 
 # Safety net only. print_summary emits the RESULTS: line the runner parses,
 # using assertions as the unit; this fires just once, and only if an
@@ -77,7 +78,7 @@ run_scenario() {
   cp "$SCRIPT" "$REPO_ROOT"/scripts/security/policy-{checks,files}.sh "$dir/scripts/security/"
   cp "$REPO_ROOT/lib/dot/"ui*.sh "$dir/lib/dot/"
   [[ -f "$REPO_ROOT/config/gitleaks.toml" ]] &&
-    cp "$REPO_ROOT/config/gitleaks.toml" "$dir/config/"
+    trace_copy "$REPO_ROOT/config/gitleaks.toml" "$dir/config/"
   # The OPA check counts a missing policy file as a violation, so the
   # scenario repository needs the real ones or every case fails for a
   # reason unrelated to what it is testing.

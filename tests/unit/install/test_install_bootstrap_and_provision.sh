@@ -11,6 +11,7 @@ set -uo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="${REPO_ROOT:-$(cd "$SCRIPT_DIR/../../.." && pwd)}"
 source "$SCRIPT_DIR/../../framework/assertions.sh"
+source "$SCRIPT_DIR/../../framework/trace_env.sh"
 
 WORK="$(mktemp -d -t dot-install-run.XXXXXX)"
 trap 'rm -rf "$WORK"' EXIT
@@ -35,7 +36,7 @@ run_install() {
 # A standalone copy (no repo beside it) takes the embedded bootstrap.
 OS_CASE="$WORK/os"
 mkdir -p "$OS_CASE/bin" "$OS_CASE/home"
-cp "$REPO_ROOT/install.sh" "$OS_CASE/install.sh"
+trace_copy "$REPO_ROOT/install.sh" "$OS_CASE/install.sh"
 stub "$OS_CASE/bin" uname 'case "${1:-}" in -m) echo amd64 ;; *) echo FreeBSD ;; esac'
 stub "$OS_CASE/bin" curl 'exit 1'
 stub "$OS_CASE/bin" git 'exit 0'
@@ -59,7 +60,7 @@ export PROVISION_SRC="$REPO_ROOT"
 prov_case() {
   PROV_CASE="$WORK/$1"
   mkdir -p "$PROV_CASE/bin" "$PROV_CASE/home"
-  cp "$REPO_ROOT/install.sh" "$PROV_CASE/install.sh"
+  trace_copy "$REPO_ROOT/install.sh" "$PROV_CASE/install.sh"
   : >"$PROV_CASE/log"
   stub "$PROV_CASE/bin" chezmoi 'exit 0'
   stub "$PROV_CASE/bin" curl 'exit 1'

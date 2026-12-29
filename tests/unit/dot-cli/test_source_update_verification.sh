@@ -13,6 +13,7 @@ set -uo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="${REPO_ROOT:-$(cd "$SCRIPT_DIR/../../.." && pwd)}"
 source "$SCRIPT_DIR/../../framework/assertions.sh"
+source "$SCRIPT_DIR/../../framework/trace_env.sh"
 
 for tool in git ssh-keygen gpg; do
   command -v "$tool" >/dev/null 2>&1 && continue
@@ -44,9 +45,9 @@ done
 
 # ── the installed tree, trusting them ─────────────────────────────────────
 mkdir -p "$WORK/tree/scripts" "$WORK/tree/plugins"
-cp -R "$REPO_ROOT/lib/dot" "$WORK/tree/lib/dot"
-cp -R "$REPO_ROOT/scripts/ops" "$WORK/tree/scripts/ops"
-cp -R "$REPO_ROOT/plugins/system" "$WORK/tree/plugins/system"
+trace_copy "$REPO_ROOT/lib/dot" "$WORK/tree/lib/dot"
+trace_copy "$REPO_ROOT/scripts/ops" "$WORK/tree/scripts/ops"
+trace_copy "$REPO_ROOT/plugins/system" "$WORK/tree/plugins/system"
 SIGNERS="$(signers maintainer)" awk '
   /^DOTFILES_ALLOWED_SIGNERS=/ { print "DOTFILES_ALLOWED_SIGNERS='\''" ENVIRON["SIGNERS"] "'\''"; skip = 1 }
   !skip { print }

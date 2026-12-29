@@ -10,6 +10,7 @@ set -uo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="${REPO_ROOT:-$(cd "$SCRIPT_DIR/../../.." && pwd)}"
 source "$SCRIPT_DIR/../../framework/assertions.sh"
+source "$SCRIPT_DIR/../../framework/trace_env.sh"
 
 WORK="$(cd "$(mktemp -d "${TMPDIR:-/tmp}/dot-theme-source.XXXXXX")" && pwd -P)"
 trap 'rm -rf "${WORK:?}"' EXIT
@@ -34,8 +35,10 @@ rm -r "$H/.local/share/chezmoi"
 assert_exit_code 1 "tree '$WORK/checkout'"
 
 test_start "the_theme_scripts_of_a_mise_install_read_its_themes"
-cp -R "$REPO_ROOT/scripts/theme" "$INSTALL/scripts/theme"
-cp -R "$REPO_ROOT/lib" "$REPO_ROOT/bin" "$REPO_ROOT/.chezmoiroot" "$INSTALL/"
+trace_copy "$REPO_ROOT/scripts/theme" "$INSTALL/scripts/theme"
+trace_copy "$REPO_ROOT/lib" "$INSTALL/"
+trace_copy "$REPO_ROOT/bin" "$INSTALL/"
+trace_copy "$REPO_ROOT/.chezmoiroot" "$INSTALL/"
 mkdir -p "$INSTALL/defaults/.theme-manifest" "$H/.dotfiles/defaults/.theme-manifest"
 for d in "$INSTALL" "$H/.dotfiles"; do
   printf 'defaults\n' >"$d/.chezmoiroot"

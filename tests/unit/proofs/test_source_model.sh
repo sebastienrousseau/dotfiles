@@ -12,6 +12,7 @@ set -uo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="${REPO_ROOT:-$(cd "$SCRIPT_DIR/../../.." && pwd)}"
 source "$REPO_ROOT/tests/framework/assertions.sh"
+source "$REPO_ROOT/tests/framework/trace_env.sh"
 source "$REPO_ROOT/tests/framework/proof_vectors.sh"
 
 WORK="$(cd "$(mktemp -d "${TMPDIR:-/tmp}/proof-source.XXXXXX")" && pwd -P)"
@@ -30,7 +31,7 @@ signers() { printf 't@example.invalid namespaces="git" %s\n' "$(cut -d' ' -f1,2 
 signers stranger >"$WORK/signers"
 
 # The installed tree trusts the maintainer key made here.
-cp -R "$REPO_ROOT/lib/dot" "$WORK/tree/lib/dot"
+trace_copy "$REPO_ROOT/lib/dot" "$WORK/tree/lib/dot"
 SIGNERS="$(signers maintainer)" awk '
   /^DOTFILES_ALLOWED_SIGNERS=/ { print "DOTFILES_ALLOWED_SIGNERS='\''" ENVIRON["SIGNERS"] "'\''"; skip = 1 }
   !skip { print }

@@ -34,7 +34,7 @@ words() { tr -s ' ' <<<"$OUT"; }
 test_start "completion_from_a_release_without_the_generator"
 ROOT="$WORK/release"
 mkdir -p "$ROOT/share/completions/zsh" "$ROOT/defaults" "$ROOT/plugins/cli/libexec"
-cp -R "$REPO_ROOT/lib" "$ROOT/lib"
+trace_copy "$REPO_ROOT/lib" "$ROOT/lib"
 trace_copy "$REPO_ROOT/plugins/cli/libexec/completion.sh" "$ROOT/plugins/cli/libexec"
 echo defaults >"$ROOT/.chezmoiroot"
 echo "#compdef dot" >"$ROOT/share/completions/zsh/_dot"

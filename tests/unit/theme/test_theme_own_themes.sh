@@ -36,8 +36,8 @@ release() {
   R="$W/installs/github-sebastienrousseau-dotfiles/$1"
   shipped_file="$R/defaults/.theme-manifest/themes.toml"
   mkdir -p "$R/defaults/.theme-manifest" "$R/scripts" "$R/lib"
-  cp -R "$REPO_ROOT/scripts/theme" "$R/scripts/theme"
-  cp -R "$REPO_ROOT/lib/dot" "$R/lib/dot"
+  trace_copy "$REPO_ROOT/scripts/theme" "$R/scripts/theme"
+  trace_copy "$REPO_ROOT/lib/dot" "$R/lib/dot"
   local copied
   for copied in lib/dot/theme-catalog.sh scripts/theme/{switch,rebuild-themes}.sh scripts/theme/switch/picker.sh scripts/theme/rebuild/discover.sh; do
     trace_as "$R/$copied" "$REPO_ROOT/$copied"
@@ -156,7 +156,7 @@ if command -v chezmoi >/dev/null 2>&1; then
   test_start "the_rendered_configuration_uses_the_own_theme"
   S="$W/src"
   mkdir -p "$S/.theme-manifest" "$S/.chezmoitemplates" "$W/data/dotfiles"
-  cp "$REPO_ROOT/defaults/.chezmoitemplates/theme-subset" "$S/.chezmoitemplates/"
+  trace_copy "$REPO_ROOT/defaults/.chezmoitemplates/theme-subset" "$S/.chezmoitemplates/"
   cp "$shipped_file" "$S/.theme-manifest/"
   : >"$W/render.toml"
   # bg <theme> [NAME=value]: the background that a template gets for it, and

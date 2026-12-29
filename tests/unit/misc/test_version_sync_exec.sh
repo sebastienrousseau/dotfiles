@@ -18,6 +18,7 @@
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="${REPO_ROOT:-$(cd "$SCRIPT_DIR/../../.." && pwd)}"
 source "$SCRIPT_DIR/../../framework/assertions.sh"
+source "$SCRIPT_DIR/../../framework/trace_env.sh"
 source "$SCRIPT_DIR/../../framework/mocks.sh"
 source "$SCRIPT_DIR/../../framework/coverage_helpers.sh"
 
@@ -75,8 +76,8 @@ build_sandbox() {
     "$SANDBOX/docs/reference" "$SANDBOX/docs/archive" "$SANDBOX/docs/operations" \
     "$SANDBOX/docs/manual" "$SANDBOX/.well-known/mcp"
   ln -s "$VERSION_FILE" "$SANDBOX/scripts/version-sync.sh"
-  cp -R "$REPO_ROOT/lib" "$SANDBOX/lib"
-  cp "$REPO_ROOT/install.sh" "$SANDBOX/install.sh"
+  trace_copy "$REPO_ROOT/lib" "$SANDBOX/lib"
+  trace_copy "$REPO_ROOT/install.sh" "$SANDBOX/install.sh"
   printf '{\n  "version": "%s"\n}\n' "$pkg" >"$SANDBOX/package.json"
   printf 'dotfiles_version = "%s"\nprevious_dotfiles_version = "0.0.0"\n' "$cmd" >"$CHEZMOIDATA"
   cat >"$SANDBOX/README.md" <<EOF
@@ -259,7 +260,7 @@ assert_file_contains "$SANDBOX/README.md" "$tagged_ihash  \$installer_dir/dotfil
   "the digest is install.sh at the v9.9.9 tag"
 assert_output_not_contains "$tree_ihash" "cat '$SANDBOX/README.md'"
 rm -rf "${SANDBOX:?}/.git"
-cp "$REPO_ROOT/install.sh" "$SANDBOX/install.sh"
+trace_copy "$REPO_ROOT/install.sh" "$SANDBOX/install.sh"
 
 # 8c. A shallow clone without the tag cannot know the installer digest, and
 # version-sync used to leave the old one in the README without a word: the
@@ -355,7 +356,7 @@ mkdir -p "$EMPTY/scripts" "$EMPTY/lib"
 ln -s "$VERSION_FILE" "$EMPTY/scripts/version-sync.sh"
 # lib/dot only: the sibling lib/ trees carry their own READMEs, which would
 # make this "empty" project not empty.
-cp -R "$REPO_ROOT/lib/dot" "$EMPTY/lib/dot"
+trace_copy "$REPO_ROOT/lib/dot" "$EMPTY/lib/dot"
 printf '{\n  "version": "3.3.3"\n}\n' >"$EMPTY/package.json"
 mkdir -p "$EMPTY/defaults"
 printf 'dotfiles_version = "3.3.3"\n' >"$EMPTY/defaults/.chezmoidata.toml"

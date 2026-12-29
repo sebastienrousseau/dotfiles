@@ -11,6 +11,7 @@ set -uo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="${REPO_ROOT:-$(cd "$SCRIPT_DIR/../../.." && pwd)}"
 source "$SCRIPT_DIR/../../framework/assertions.sh"
+source "$SCRIPT_DIR/../../framework/trace_env.sh"
 source "$SCRIPT_DIR/../../framework/host_path.sh"
 
 WORK="$(mktemp -d -t dot-entrypoints.XXXXXX)"
@@ -52,7 +53,7 @@ assert_contains "zsh is not installed" "$OUT" "and names what is missing"
 HOOKTREE="$WORK/hooktree"
 git init -q "$HOOKTREE"
 mkdir -p "$HOOKTREE/scripts/git-hooks" "$HOOKTREE/scripts/diagnostics"
-cp "$REPO_ROOT/scripts/git-hooks/pre-commit" "$HOOKTREE/scripts/git-hooks/pre-commit"
+trace_copy "$REPO_ROOT/scripts/git-hooks/pre-commit" "$HOOKTREE/scripts/git-hooks/pre-commit"
 for s in diagnostics/secret-governance.sh git-hooks/pre-commit-audit.sh; do
   printf '#!/usr/bin/env bash\necho "ran %s"\nexit "${STUB_RC:-0}"\n' "$s" >"$HOOKTREE/scripts/$s"
   chmod +x "$HOOKTREE/scripts/$s"

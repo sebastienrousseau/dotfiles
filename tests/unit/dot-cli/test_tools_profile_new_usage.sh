@@ -11,6 +11,7 @@ set -uo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="${REPO_ROOT:-$(cd "$SCRIPT_DIR/../../.." && pwd)}"
 source "$SCRIPT_DIR/../../framework/assertions.sh"
+source "$SCRIPT_DIR/../../framework/trace_env.sh"
 
 TOOLS="$REPO_ROOT/plugins/config/libexec/config.sh"
 TOOL="$REPO_ROOT/plugins/tool/libexec/tool.sh"
@@ -22,7 +23,7 @@ trap 'rm -rf "$WORK"' EXIT
 # with a copied lib/ and linked scripts reads the fixture's .chezmoidata.toml.
 FIX="$WORK/src"
 mkdir -p "$FIX/plugins/config/libexec"
-cp -R "$REPO_ROOT/lib" "$FIX/lib"
+trace_copy "$REPO_ROOT/lib" "$FIX/lib"
 ln -s "$TOOLS" "$FIX/plugins/config/libexec/config.sh"
 cat >"$FIX/.chezmoidata.toml" <<'TOML'
 profile = "work"

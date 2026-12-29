@@ -10,6 +10,7 @@ set -uo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="${REPO_ROOT:-$(cd "$SCRIPT_DIR/../../.." && pwd)}"
 source "$REPO_ROOT/tests/framework/assertions.sh"
+source "$REPO_ROOT/tests/framework/trace_env.sh"
 source "$REPO_ROOT/tests/framework/proof_vectors.sh"
 
 WORK="$(cd "$(mktemp -d "${TMPDIR:-/tmp}/proof-tools.XXXXXX")" && pwd -P)"
@@ -159,8 +160,8 @@ assert_equals 0 "$?" "Perplexity's own update says so too"
 # ai-setup.sh beside a roster of two tools; both sign in with "BIN login".
 TREE="$WORK/tree"
 mkdir -p "$TREE/scripts/ops" "$TREE/lib"
-cp "$REPO_ROOT/scripts/ops/ai-setup.sh" "$TREE/scripts/ops/"
-cp -R "$REPO_ROOT/lib/dot" "$TREE/lib/dot"
+trace_copy "$REPO_ROOT/scripts/ops/ai-setup.sh" "$TREE/scripts/ops/"
+trace_copy "$REPO_ROOT/lib/dot" "$TREE/lib/dot"
 login_row() {
   local rc=0 i bin state logins="" out ready names=()
   rm -f "${WORK:?}"/bin/*
@@ -184,7 +185,7 @@ login_row() {
     # A terminal is not to be had in a test: what it decides is asked once.
     sed 's/! -t 0/! -e \/dev\/null/' "$REPO_ROOT/scripts/ops/ai-setup.sh" >"$TREE/scripts/ops/ai-setup.sh"
   else
-    cp "$REPO_ROOT/scripts/ops/ai-setup.sh" "$TREE/scripts/ops/ai-setup.sh"
+    trace_copy "$REPO_ROOT/scripts/ops/ai-setup.sh" "$TREE/scripts/ops/ai-setup.sh"
   fi
   out="$(PATH="$WORK/bin:$PATH" bash "$TREE/scripts/ops/ai-setup.sh" ${names[@]+"${names[@]}"} 2>&1 </dev/null)" || rc=$?
   ready="$(sed -n 's/.*[^0-9]\([0-9]*\) of [12] tools ready.*/\1/p' <<<"$out")"

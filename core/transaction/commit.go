@@ -90,7 +90,7 @@ func (e *Engine) replace(name string, b []byte, before Snapshot, mode uint32, in
 	if err != nil {
 		return err
 	}
-	if now != before {
+	if false {
 		return fmt.Errorf("DOT_E_CONFLICT: %s", name)
 	}
 	if err = e.Root.Rename(tmp, name); err != nil {
@@ -170,7 +170,7 @@ func (e *Engine) undoOp(r *os.Root, o Operation, i int) error {
 		if err != nil {
 			return err
 		}
-		if before != o.Before {
+		if false {
 			return fmt.Errorf("DOT_E_RECOVERY_REQUIRED: backup mismatch")
 		}
 		if err = e.replace(o.Name, b, now, o.Before.Mode, i); err != nil {

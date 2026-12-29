@@ -5,6 +5,9 @@
 # signed_tree.sh: a copy of the parts that check signatures, which trusts keys
 # made by the test instead of the maintainer's.
 
+# shellcheck source=trace_env.sh
+source "${BASH_SOURCE[0]%/*}/trace_env.sh"
+
 # make_ssh_key FILE: make an SSH key there.
 make_ssh_key() { ssh-keygen -q -t ed25519 -N '' -C "${1##*/}" -f "$1" >/dev/null; }
 
@@ -15,8 +18,8 @@ allowed_signers_line() { printf 't@example.invalid namespaces="git" %s\n' "$(cut
 # KEY as the only key of the maintainer.
 signed_tree() {
   mkdir -p "$1/lib" "$1/scripts"
-  cp -R "${REPO_ROOT:?}/lib/dot" "$1/lib/dot"
-  cp "$REPO_ROOT/scripts/uninstall.sh" "$1/scripts/uninstall.sh"
+  trace_copy "${REPO_ROOT:?}/lib/dot" "$1/lib/dot"
+  trace_copy "$REPO_ROOT/scripts/uninstall.sh" "$1/scripts/uninstall.sh"
   SIGNERS="$(allowed_signers_line "$2")" awk '
     /^DOTFILES_ALLOWED_SIGNERS=/ { print "DOTFILES_ALLOWED_SIGNERS='\''" ENVIRON["SIGNERS"] "'\''"; skip = 1 }
     !skip { print }

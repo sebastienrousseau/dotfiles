@@ -11,12 +11,13 @@ set -uo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="${REPO_ROOT:-$(cd "$SCRIPT_DIR/../../.." && pwd)}"
 source "$SCRIPT_DIR/../../framework/assertions.sh"
+source "$SCRIPT_DIR/../../framework/trace_env.sh"
 
 WORK="$(mktemp -d "${TMPDIR:-/tmp}/manual-out.XXXXXX")"
 trap 'rm -rf "$WORK"' EXIT
 R="$WORK/repo"
 mkdir -p "$R/tools" "$R/defaults" "$R/docs/manual/01-concepts" "$WORK/bin"
-cp -R "$REPO_ROOT/tools/docs" "$R/tools/docs"
+trace_copy "$REPO_ROOT/tools/docs" "$R/tools/docs"
 # The copy counts as the scripts themselves when coverage is measured.
 [[ -z "${COV_ROOT:-}" ]] || export COV_ROOT="$R"
 printf 'dotfiles_version = "9.8.7"\n' >"$R/defaults/.chezmoidata.toml"

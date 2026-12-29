@@ -47,6 +47,9 @@
 # this harness points both CHEZMOI_SOURCE_DIR and $HOME/.dotfiles at it. It
 # also drives the real OS appearance, which is why it stays a smoke row.
 
+# shellcheck source=trace_env.sh
+source "${BASH_SOURCE[0]%/*}/trace_env.sh"
+
 [[ "${_DOT_LIB_FEATURE_MATRIX_LOADED:-0}" == "1" ]] && return 0
 _DOT_LIB_FEATURE_MATRIX_LOADED=1
 
@@ -271,17 +274,17 @@ fm_repo_copy() {
     return 0
   }
   mkdir -p "$dest/defaults/dot_config" "$dest/scripts"
-  cp -R "$REPO_ROOT/bin" "$dest/bin"
-  cp -R "$REPO_ROOT/lib" "$dest/lib"
-  cp -R "$REPO_ROOT/scripts/dot" "$dest/scripts/dot"
-  cp -R "$REPO_ROOT/plugins" "$dest/plugins"
-  cp -R "$REPO_ROOT/scripts/lib" "$dest/scripts/lib" 2>/dev/null || true
-  cp -R "$REPO_ROOT/defaults/dot_config/dotfiles" "$dest/defaults/dot_config/dotfiles"
-  cp "$REPO_ROOT/defaults/.chezmoidata.toml" "$dest/defaults/.chezmoidata.toml"
-  cp "$REPO_ROOT/.chezmoiroot" "$dest/.chezmoiroot"
-  cp "$REPO_ROOT/CLAUDE.md" "$dest/CLAUDE.md" 2>/dev/null || true
+  trace_copy "$REPO_ROOT/bin" "$dest/bin"
+  trace_copy "$REPO_ROOT/lib" "$dest/lib"
+  trace_copy "$REPO_ROOT/scripts/dot" "$dest/scripts/dot"
+  trace_copy "$REPO_ROOT/plugins" "$dest/plugins"
+  trace_copy "$REPO_ROOT/scripts/lib" "$dest/scripts/lib" 2>/dev/null || true
+  trace_copy "$REPO_ROOT/defaults/dot_config/dotfiles" "$dest/defaults/dot_config/dotfiles"
+  trace_copy "$REPO_ROOT/defaults/.chezmoidata.toml" "$dest/defaults/.chezmoidata.toml"
+  trace_copy "$REPO_ROOT/.chezmoiroot" "$dest/.chezmoiroot"
+  trace_copy "$REPO_ROOT/CLAUDE.md" "$dest/CLAUDE.md" 2>/dev/null || true
   if [[ -d "$REPO_ROOT/.well-known" ]]; then
-    cp -R "$REPO_ROOT/.well-known" "$dest/.well-known"
+    trace_copy "$REPO_ROOT/.well-known" "$dest/.well-known"
   fi
   printf '%s\n' "$dest"
 }
@@ -298,8 +301,8 @@ fm_repo_copy_aliases() {
     return 0
   }
   fm_repo_copy "$dest" >/dev/null
-  cp -R "$REPO_ROOT/scripts/diagnostics" "$dest/scripts/diagnostics" 2>/dev/null || true
-  cp -R "$REPO_ROOT/defaults/.chezmoitemplates" "$dest/defaults/.chezmoitemplates" 2>/dev/null || true
+  trace_copy "$REPO_ROOT/scripts/diagnostics" "$dest/scripts/diagnostics" 2>/dev/null || true
+  trace_copy "$REPO_ROOT/defaults/.chezmoitemplates" "$dest/defaults/.chezmoitemplates" 2>/dev/null || true
   printf '%s\n' "$dest"
 }
 

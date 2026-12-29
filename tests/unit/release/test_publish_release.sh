@@ -11,6 +11,7 @@ set -uo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="${REPO_ROOT:-$(cd "$SCRIPT_DIR/../../.." && pwd)}"
 source "$SCRIPT_DIR/../../framework/assertions.sh"
+source "$SCRIPT_DIR/../../framework/trace_env.sh"
 
 WORK="$(mktemp -d -t dot-publish-release.XXXXXX)"
 trap 'rm -rf "${WORK:?}"' EXIT
@@ -68,7 +69,7 @@ echo "notes" >"$WORK/notes.md"
 # The script in a tree of its own: whether this checkout can be released
 # today is not what is tested.
 mkdir -p "$WORK/tree/tools/release" "$WORK/tree/proofs"
-cp "$REPO_ROOT/tools/release/publish-release.sh" "$WORK/tree/tools/release/"
+trace_copy "$REPO_ROOT/tools/release/publish-release.sh" "$WORK/tree/tools/release/"
 
 fresh() { rm -rf "${STATE:?}" && mkdir -p "$STATE" && touch "$STATE/calls"; }
 run() {

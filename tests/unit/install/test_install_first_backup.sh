@@ -13,6 +13,7 @@ set -uo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="${REPO_ROOT:-$(cd "$SCRIPT_DIR/../../.." && pwd)}"
 source "$SCRIPT_DIR/../../framework/assertions.sh"
+source "$SCRIPT_DIR/../../framework/trace_env.sh"
 
 WORK="$(mktemp -d -t dot-install-backup.XXXXXX)"
 trap 'rm -rf "$WORK"' EXIT
@@ -27,7 +28,7 @@ stub() {
 new_case() {
   C="$WORK/$1"
   mkdir -p "$C/bin" "$C/home"
-  cp "$REPO_ROOT/install.sh" "$C/install.sh"
+  trace_copy "$REPO_ROOT/install.sh" "$C/install.sh"
   : >"$C/log"
   stub "$C/bin" curl 'exit 1'
   stub "$C/bin" git '
