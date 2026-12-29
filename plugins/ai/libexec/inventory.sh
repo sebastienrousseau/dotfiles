@@ -171,6 +171,7 @@ read -r -d '' INV_TABLE <<'EOF' || true
 def col($n): (. // "-") + (" " * $n) | .[:$n];
 "\("AGENT" | col(14)) \("VERSION" | col(12)) \("PIN" | col(12)) \("AUTH" | col(8)) HOOKS",
 (.agents[] | "\(.name | col(14)) \(.version | col(12)) \(.pin | col(12)) \(.auth | col(8)) \(.hooks)"),
+(if .agents == [] then "none installed: dot ai install <agent>" else empty end),
 "",
 "\("policy" | col(14)) \(if .policy.sha256 then "sha256:\(.policy.sha256[:12]) \(.policy.path)" else "none" end)",
 (.drift[] | "\("drift" | col(14)) \(.message)")

@@ -72,8 +72,8 @@ PY
 ui_init
 
 if [[ ! -f "$histfile" ]]; then
-  ui_err "History file" "not found: $histfile" >&2
-  exit 1
+  ui_info "History" "none yet: your shell writes $histfile"
+  exit 0
 fi
 
 if ! command -v python3 >/dev/null; then

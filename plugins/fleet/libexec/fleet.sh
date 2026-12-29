@@ -181,9 +181,12 @@ _fleet_namespace_show() {
   [[ -f "$data_file" ]] || return 0
   echo ""
   ui_section "Available Namespaces"
-  # No [namespaces.*] table is the shipped default: grep's 1 must not
-  # become the command's exit status under pipefail.
-  { grep '^\[namespaces\.' "$data_file" || true; } | sed 's/\[namespaces\.\(.*\)\]/\1/' | while IFS= read -r name; do
+  # No [namespaces.*] table is the shipped default.
+  if ! grep -q '^\[namespaces\.' "$data_file"; then
+    ui_info "None" "add a [namespaces.<name>] table to $data_file"
+    return 0
+  fi
+  grep '^\[namespaces\.' "$data_file" | sed 's/\[namespaces\.\(.*\)\]/\1/' | while IFS= read -r name; do
     if [[ "$name" == "$ns" ]]; then
       ui_ok "$name" "[active]"
     else

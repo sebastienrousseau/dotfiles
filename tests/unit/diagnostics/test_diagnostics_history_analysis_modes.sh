@@ -99,11 +99,11 @@ EOF
 chmod +x "$HSTATS_BIN/hstats"
 
 # =======================================================================
-# 1. Missing history file is a hard failure.
+# 1. No history yet is not an error.
 # =======================================================================
 _run_ha "$FULL_BIN" HISTFILE="$TMP/ha-absent" \
   DOTFILES_HISTORY_DB="$HA_HOME/db/history.sqlite"
-_ha_expect "missing_history_file_exits_1" 1 "History file" "not found:"
+_ha_expect "no_history_yet_is_said" 0 "none yet:" "ha-absent"
 
 # =======================================================================
 # 2. Without python3, fall back to hstats — or fail when it is absent.

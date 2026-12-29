@@ -174,7 +174,7 @@ cmd_secrets_list() {
     printf "%s\n" "$key"
   done < <(dot_secrets_index_list)
   if [[ "$any" -eq 0 ]]; then
-    ui_warn "No secrets indexed" "use: dot secret set <KEY> <VALUE>"
+    ui_warn "No secrets indexed" "dot secret set <KEY> stores one, and asks for its value"
   fi
 }
 

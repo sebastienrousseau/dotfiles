@@ -106,9 +106,11 @@ _view_pattern() {
 case "$command" in
   list)
     ui_header "AI Steering Patterns"
-    _pattern_names | while read -r p; do
-      ui_bullet "$p"
-    done
+    names="$(_pattern_names)"
+    [[ -n "$names" ]] || ui_info "None" "dot ai pattern edit <name> writes one"
+    while read -r p; do
+      [[ -z "$p" ]] || ui_bullet "$p"
+    done <<<"$names"
     ;;
   view)
     _view_pattern "$name"

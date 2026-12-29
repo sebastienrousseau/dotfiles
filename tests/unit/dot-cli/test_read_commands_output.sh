@@ -83,10 +83,28 @@ def ascii_only(name, text):
             yield repr(line[:80])
 
 
+# Nothing to show is said: a heading or a table head is not the last line.
+# Silent by contract: a diff without differences, a hook that allows the
+# call, a table made of the empty input.
+SILENT = {"config diff", "cli hook check", "ui table show"}
+
+
+def silent(name, text):
+    lines = [line for line in SGR.sub("", text).split("\n") if line.strip()]
+    if name not in SILENT and (not lines or re.match(r"^(--- .* ---|== .* ==|\s*─+)$", lines[-1].rstrip())):
+        yield f"ends with {lines[-1:]}"
+
+
+def nulls(name, text):
+    for line in text.split("\n"):
+        if re.search(r"(?<!/)\bnull\b", line) and not re.search(r"[{\[\":,] *null", line):
+            yield repr(line[:80])
+
+
 for path in sorted(folder.glob("*.rc")):
     name = path.name[:-3]
     text = "".join(p.read_text(errors="replace") for p in (path.with_suffix(""), path.with_suffix(".err")) if p.exists())
-    for fault in list({"banner": banner, "rows": rows, "escapes": escapes, "fixed": fixed_colours, "ascii": ascii_only}[rule](name, text))[:2]:
+    for fault in list({"banner": banner, "rows": rows, "escapes": escapes, "fixed": fixed_colours, "ascii": ascii_only, "silent": silent, "nulls": nulls}[rule](name, text))[:2]:
         print(f"dot {name}: {fault}")
 PY
 }
@@ -112,6 +130,12 @@ assert_equals "" "$(check escapes dumb)" "nothing but text"
 
 test_start "accessible_mode_is_ascii"
 assert_equals "" "$(check ascii accessible)" "no symbol a screen reader spells out"
+
+test_start "nothing_to_show_is_said"
+assert_equals "" "$(check silent file)" "never only a heading, or no word at all"
+
+test_start "no_null_is_shown"
+assert_equals "" "$(check nulls file)" "a missing value is left out or named"
 
 echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"
 [[ "$TESTS_FAILED" -eq 0 ]]

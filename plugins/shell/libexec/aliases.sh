@@ -21,7 +21,8 @@ emit_alias_manifest() {
   if [[ ! -x "$manifest" ]]; then
     die "Alias manifest script not found: $manifest"
   fi
-  bash "$manifest"
+  # Its folder too: it looks in the default ones only.
+  bash "$manifest" "${manifest%/scripts/diagnostics/*}"
 }
 
 alias_tier_enabled() {
@@ -34,13 +35,14 @@ alias_tier_enabled() {
 }
 
 _aliases_list() {
-  local name value file line
+  local name value file line rows
+  rows="$(emit_alias_manifest | sort -t $'\t' -k1,1)" || die "The aliases could not be read from $(require_source_dir)"
   ui_header "Aliases"
   echo ""
   ui_table_begin "Name" "Value" "Source"
   while IFS=$'\t' read -r name value file line; do
     ui_table_add "$name" "${value:0:60}" "${file##*/}:$line"
-  done < <(emit_alias_manifest | sort -t $'\t' -k1,1)
+  done <<<"$rows"
   ui_table_end
 }
 
@@ -113,7 +115,8 @@ _aliases_why() {
 _aliases_stats() {
   local histfile="${HISTFILE:-$HOME/.zsh_history}" names
   if [[ ! -f "$histfile" ]]; then
-    die "History file not found: $histfile"
+    ui_info "History" "none yet: your shell writes $histfile"
+    return 0
   fi
   ui_header "Alias Usage (History)"
   ui_info "History file" "$histfile"

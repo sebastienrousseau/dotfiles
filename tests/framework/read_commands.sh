@@ -32,7 +32,7 @@ for domain in json.load(open(sys.argv[1]))["domains"]:
 # What the commands ask, with answers a machine without anything would give.
 read_commands_stubs() {
   local tool
-  for tool in hostname whoami locale timeout git; do
+  for tool in hostname whoami locale timeout git df; do
     [[ -e "$WORK/base/$tool" ]] || ln -s "$(type -P "$tool" || echo /bin/false)" "$WORK/base/$tool"
   done
   mkdir -p "$SANDBOX_HOME/source"

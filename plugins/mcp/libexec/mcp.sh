@@ -29,9 +29,13 @@ _mcp_registry() {
   jq -r '
     .servers
     | to_entries[]
-    | "\(.key)\t\(.value.transport)\t\(.value.launcher)\t\(.value.package // .value.url // "local")"
-  ' "$registry_file" | while IFS=$'\t' read -r name transport launcher target; do
-    ui_ok "$name" "$transport via $launcher -> $target"
+    | "\(.key)\t\(if .value.enabled == false then "off" else "on" end)\t\(.value.transport)\(.value.launcher // "" | if . == "" then . else " via " + sub("^\\$\\{HOME\\}"; "~") end)\t\(.value.package // .value.url // "local")"
+  ' "$registry_file" | while IFS=$'\t' read -r name state transport target; do
+    if [[ "$state" == off ]]; then
+      ui_info "$name" "off, $transport -> $target"
+    else
+      ui_ok "$name" "$transport -> $target"
+    fi
   done
 }
 

@@ -196,7 +196,6 @@ readonly -a FORBIDDEN_STDERR_PATTERNS=(
   "Invalid SSH target"
   "SSH key not found"
   "Secret not found"
-  "History file not found"
   "not a valid command"
   "Unknown flag"
   # Argument parsing gone wrong (dirname: illegal option).

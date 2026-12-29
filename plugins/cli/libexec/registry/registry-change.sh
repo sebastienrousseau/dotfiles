@@ -379,6 +379,6 @@ _registry_update() {
     found=1
     _registry_update_module "$(basename "$(dirname "$record")")" || rc=1
   done
-  [[ "$found" == 1 ]] || ui_info "registry" "no modules installed"
+  [[ "$found" == 1 ]] || ui_info "registry" "no modules installed; dot cli list --available shows what there is"
   return "$rc"
 }

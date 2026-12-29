@@ -172,10 +172,10 @@ assert_equals "0" "$rc" "stats exits 0"
 assert_file_contains "$OUT" "Alias Usage" "the report header is printed"
 assert_file_contains "$OUT" "gs" "the most-used alias is counted"
 
-test_start "aliases_stats_requires_a_history_file"
+test_start "aliases_stats_without_a_history_says_so"
 rc="$(aliases "HISTFILE='$WORK/absent-history' cmd_aliases stats")"
-assert_equals "1" "$rc" "a missing history file fails"
-assert_file_contains "$ERR" "History file not found" "the error names the file"
+assert_equals "0" "$rc" "a new user has none, which is no error"
+assert_file_contains "$OUT" "none yet: your shell writes $WORK/absent-history" "the report names the file"
 
 test_start "aliases_cheatsheet_writes_where_asked"
 sheet="$WORK/cheatsheet/ALIASES.md"

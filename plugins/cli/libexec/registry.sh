@@ -513,7 +513,7 @@ _registry_installed() {
   _registry_require_jq || return $?
   modules_dir="$(_registry_data_dir)"
   if [[ ! -d "$modules_dir" ]]; then
-    ui_info "registry" "no modules installed"
+    ui_info "registry" "no modules installed; dot cli list --available shows what there is"
     return 0
   fi
   find "$modules_dir" -name installed.json -type f -exec jq -r "$_REGISTRY_JQ_CLEAN"'"\(.name | clean)\t\(.version | clean)\t\(.description | clean)"' {} \; |

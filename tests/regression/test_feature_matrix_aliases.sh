@@ -114,9 +114,9 @@ test_fm_aliases_stats_missing() {
   rm -f "$FM_SANDBOX/.zsh_history"
   test_start "fm_aliases_stats_missing"
   HISTFILE="$FM_SANDBOX/definitely-no-history" fm_run shell alias status
-  fm_expect_rc 1
+  fm_expect_rc 0
   test_start "fm_aliases_stats_missing_says_so"
-  fm_expect_err "not found"
+  fm_expect_out "none yet"
 }
 
 test_fm_aliases_cheatsheet_stdout() {
