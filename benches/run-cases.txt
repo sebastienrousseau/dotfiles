@@ -125,7 +125,7 @@ security-usb-show|security usb show|0/1|70|90
 attest|attest show|0|540|860
 attest-json|attest show --json|0|530|770
 attest-export|attest export|0|460|580
-attest-verify|attest verify|0/1|460|590
+attest-verify|attest verify|0/1/2|460|590
 history|shell history list|0|150|190
 shell-status|shell status|0|200|250
 aliases-list|shell alias list|0|800|1010

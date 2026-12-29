@@ -182,7 +182,8 @@ stub_host_commands() {
   # `dot config check` runs it over the whole repository, which takes minutes
   # that are not dot's.
   stub_command shellcheck 0
-  # `dot attest verify` builds its verifier with it, from the network.
+  # `dot attest verify` builds its verifier with it, from the network: without
+  # one built before, it ends with 2, nothing verified.
   stub_command cargo 1
 }
 
