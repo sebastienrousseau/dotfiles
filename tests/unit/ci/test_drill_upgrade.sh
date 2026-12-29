@@ -214,6 +214,7 @@ done
 : >"$FAKE/tools/ci/upgrade-from.sha256"
 drill clone nothing
 assert_contains "Add it: bash tools/ci/drill-upgrade.sh --pin" "$OUT" "and without a pin, how to add one"
+assert_not_contains "the SHA-256 of" "$OUT" "with nothing downloaded"
 cp "$WORK/pins" "$FAKE/tools/ci/upgrade-from.sha256"
 
 test_start "too_slow_is_a_failure"

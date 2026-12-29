@@ -38,6 +38,22 @@ test_start "doctor_toolchain_resource_guard_is_idempotent"
 source "$REPO_ROOT/lib/dot/doctor-toolchain.sh"
 assert_equals 0 $? "re-sourcing returns 0"
 
+test_start "tools_mise_did_not_install_are_a_finding"
+# pins ANSWER STATUS: what the check says when mise answers so.
+pins() {
+  : >"$EVENTS"
+  (
+    _toolchain_installing() { return 1; }
+    _toolchain_provisioned() { return 0; }
+    eval "dot_mise_missing() { printf '%s' '$1'; return $2; }"
+    FAKE_PRESENT=mise _doctor_mise_pins
+  )
+  cat "$EVENTS"
+}
+assert_equals "FAIL:mise tools:not installed: bat, fd. Install them: cd ~ && mise install" "$(pins "bat, fd" 0)" "they are named"
+assert_equals "" "$(pins "" 0)" "none is no finding"
+assert_equals "" "$(pins "bat" 1)" "and neither is a mise that gave no answer"
+
 test_start "doctor_toolchain_missing_warns_before_provision_and_fails_after"
 : >"$EVENTS"
 rm -rf "$XDG_STATE_HOME"
