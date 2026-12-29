@@ -53,6 +53,22 @@ probe health.sh '{"score": 90, "warnings": 1, "failures": 0}'
 run_sc
 assert_contains "Warnings detected (run 'dot doctor fix')" "$sc_out" "one warning is a warning"
 
+test_start "scorecard_reports_when_chezmoi_cannot_compare"
+# A template error: the report is wanted then most of all.
+printf '#!/usr/bin/env bash\necho "chezmoi: template: \\"x\\" fails" >&2\nexit 1\n' >"$FX/bin/chezmoi"
+run_sc
+assert_equals "0" "$sc_rc" "the scorecard still renders"
+assert_contains "100/100" "$sc_out" "with the scores"
+assert_contains "unknown" "$sc_out" "the drift is unknown, not 0"
+assert_contains 'chezmoi: template: "x" fails' "$sc_out" "and the reason is shown"
+json="$(PATH="$FX/bin:$PATH" bash "$FX/scripts/diagnostics/scorecard.sh" --json 2>/dev/null </dev/null)"
+assert_equals 'None chezmoi: template: "x" fails' \
+  "$(python3 -c 'import json,sys; d=json.load(sys.stdin)["drift"]; print(d["count"], d["error"])' <<<"$json")" \
+  "the JSON is valid and says so too"
+printf '#!/usr/bin/env bash\nprintf " M .a\\n M .b\\n"\n' >"$FX/bin/chezmoi"
+run_sc
+assert_contains "2 file(s)" "$sc_out" "two changed files are counted"
+
 test_start "scorecard_fails_without_a_probe_document"
 probe health.sh ''
 run_sc
