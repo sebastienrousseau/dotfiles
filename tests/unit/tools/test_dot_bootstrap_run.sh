@@ -101,6 +101,13 @@ assert_contains "Dotfiles repository already exists at $D" "$OUT" "it says the r
 assert_not_contains "clone" "$(cat "$C/calls")" "and does not clone it"
 assert_equals "experimental-features = flakes" "$(cat "$C/home/.config/nix/nix.conf")" "the user's nix.conf is as it was"
 
+test_start "bootstrap_uses_colours_only_where_they_are_wanted"
+new_case plain
+NO_COLOR=1 run_bootstrap
+assert_equals "0" "$(LC_ALL=C grep -c $'\033' <<<"$OUT")" "none with NO_COLOR"
+NO_COLOR="" run_bootstrap
+assert_contains $'\033[0;34m==>' "$OUT" "and a blue arrow without it"
+
 # ── a release that cannot be used ───────────────────────────────────────
 
 # refused NAME PATTERN BODY MESSAGE: when git fails on PATTERN with BODY, the

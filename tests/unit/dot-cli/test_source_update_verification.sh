@@ -321,6 +321,10 @@ publish maintainer two v0.2.0
 update system
 assert_equals "0|two" "$RC|$(at)" "and does not stop the next one: $OUT"
 setup "$OURS" v0.1.0
+mv "$REMOTE" "$REMOTE.away"
+update system
+refused "no remote" 'No release could be read from the remote "origin" (offline?)'
+setup "$OURS" v0.1.0
 git -C "$CHECKOUT" -c user.name=t commit -q --allow-empty -m one
 update system
 refused "a detached commit that is no release" "checkout is detached"
