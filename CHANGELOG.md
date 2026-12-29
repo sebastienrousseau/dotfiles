@@ -73,6 +73,7 @@ This file documents all notable changes to this project. The format follows [Kee
 
 ### Fixed
 
+- The credential scan of `enforce-policies.sh` reads 500 files with one `grep`, in half a second instead of 21 on this repository. On macOS it twice reported a file that held nothing. A file it cannot read now fails the check; it passed as clean.
 - `dot cli update` no longer ends with an error, or leaves the old copy where `dot cli remove` would bring it back, when only its clean-up fails, and no longer goes from a release back to its own release candidate.
 - On Alpine Linux, old log entries are pruned after their promised time, and `dot doctor report show` works. Its `date` did not understand how `dot` asked for "7 days ago", so nothing was ever removed.
 - `dot security dns apply` encrypts DNS on Linux. It called a `resolvectl` command that does not exist. It now sets DNS over TLS in `systemd-resolved`, which stays after a restart.
