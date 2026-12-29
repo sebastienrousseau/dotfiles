@@ -52,6 +52,10 @@ def start(args):
         os.read(ready_r, 1)  # until the window has its size
         os.close(ready_r)
         try:
+            # A test runner that starts its tests with & leaves them deaf to
+            # Ctrl-C, and a shell cannot listen again; a terminal's is not.
+            signal.signal(signal.SIGINT, signal.SIG_DFL)
+            signal.signal(signal.SIGQUIT, signal.SIG_DFL)
             os.execvp(args.command[0], args.command)
         except OSError:
             os._exit(127)

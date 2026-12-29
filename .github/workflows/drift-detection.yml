@@ -59,7 +59,7 @@ jobs:
           set -euo pipefail
           bash scripts/diagnostics/drift-dashboard.sh --json > /tmp/drift.json || true
           cat /tmp/drift.json
-          total=$(python3 -c 'import json; print(json.load(open("/tmp/drift.json")).get("total", 0))')
+          total=$(python3 -c 'import json; t = json.load(open("/tmp/drift.json")).get("total", 0); print("unknown" if t is None else t)')
           echo "total=$total" >> "$GITHUB_OUTPUT"
 
       - name: Upload drift artifact

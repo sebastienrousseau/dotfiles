@@ -24,8 +24,10 @@
 # A file is counted in one class only.
 #
 # Output is JSON when --json is passed, otherwise the existing
-# ui-formatted summary. Exit code: 0 if every section is clean; 1 if
-# any drift is found; 2 if a prerequisite (chezmoi, git) is missing.
+# ui-formatted summary; a class that chezmoi could not compare is null
+# there and "unknown" here. Exit code: 0 if every section is clean; 1 if
+# any drift is found or a class is unknown; 2 if a prerequisite (chezmoi,
+# git) is missing.
 #
 # Closes #875.
 # =============================================================================
@@ -90,15 +92,21 @@ _dd_count() {
 # Classes 1 and 4: chezmoi-managed drift, and what the next apply overwrites
 # -----------------------------------------------------------------------------
 _dd_managed() {
-  local status
+  local status errors
+  errors="$(mktemp)"
+  stale_list="" cm_status=""
   # --exclude=always: always-run scripts are pending by design, not drift.
-  status="$(chezmoi status --exclude=always 2>/dev/null || true)"
-  # The first column says how the file differs from what chezmoi last wrote,
-  # the second what an apply would do to it. Both: a change of yours goes.
-  stale_list="$(sed -n 's/^[AMD][AMD] //p' <<<"$status")"
-  cm_status="$(sed '/^[AMD][AMD] /d' <<<"$status")"
-  stale_count="$(_dd_count "$stale_list")"
-  cm_count="$(_dd_count "$cm_status")"
+  if status="$(chezmoi status --exclude=always 2>"$errors")"; then
+    # The first column says how the file differs from what chezmoi last wrote,
+    # the second what an apply would do to it. Both: a change of yours goes.
+    stale_list="$(sed -n 's/^[AMD][AMD] //p' <<<"$status")"
+    cm_status="$(sed '/^[AMD][AMD] /d' <<<"$status")"
+    stale_count="$(_dd_count "$stale_list")"
+    cm_count="$(_dd_count "$cm_status")"
+  else
+    stale_count=null cm_count=null cm_why="$(<"$errors")"
+  fi
+  rm -f "${errors:?}"
 }
 
 # -----------------------------------------------------------------------------
@@ -134,19 +142,21 @@ _dd_json() {
   python3 - <<PY
 import json, sys
 print(json.dumps({
-    "managed_drift": $cm_count,
+    "managed_drift": json.loads("$cm_count"),
     "untracked_source": $untracked_count,
     "orphan_deployed": $orphan_count,
-    "stale_source": $stale_count,
-    "total": $total
+    "stale_source": json.loads("$stale_count"),
+    "total": json.loads("$total")
 }))
 PY
 }
 
 # _dd_section <count> <label> <message> [<detail>]: a warning with its detail
-# lines when the count is non-zero, else "clean".
+# lines when the count is non-zero, "unknown" when it is null, else "clean".
 _dd_section() {
-  if (($1 > 0)); then
+  if [[ "$1" == null ]]; then
+    ui_warn "$2" "unknown: chezmoi could not compare the files"
+  elif (($1 > 0)); then
     echo ""
     ui_warn "$2" "$3"
     if (($# > 3)); then
@@ -165,13 +175,16 @@ _dd_report() {
   _dd_section "$stale_count" "Stale source" "$stale_count file(s) you changed — the next \`chezmoi apply\` would overwrite them; save elsewhere what you want to keep" "$stale_list"
 
   echo ""
-  if ((total > 0)); then
+  if [[ "$total" == null ]]; then
+    ui_warn "Total" "unknown"
+    [[ -z "$cm_why" ]] || printf '\n%s\n' "$cm_why"
+  elif ((total > 0)); then
     ui_warn "Total drift signals" "$total"
   else
     ui_ok "Total" "no drift detected"
   fi
 
-  if [[ "$SHOW_DIFF" = "1" ]] && ((cm_count + stale_count > 0)); then
+  if [[ "$SHOW_DIFF" = "1" && -n "$cm_status$stale_list" ]]; then
     echo ""
     ui_header "chezmoi diff (excluding scripts/install/tests)"
     chezmoi diff --exclude scripts --exclude install --exclude tests || true
@@ -179,6 +192,7 @@ _dd_report() {
 }
 
 _dd_main() {
+  cm_why="" # what chezmoi said when it could not compare
   _dd_parse_args "$@"
   ui_init
   _dd_require_chezmoi
@@ -186,14 +200,13 @@ _dd_main() {
   src_dir="$(chezmoi source-path 2>/dev/null || true)"
   _dd_untracked
   _dd_orphans
-  total=$((cm_count + untracked_count + orphan_count + stale_count))
-
-  if [[ $JSON_MODE -eq 1 ]]; then
-    _dd_json
-    if ((total > 0)); then exit 1; else exit 0; fi
+  total=null
+  if [[ "$cm_count$stale_count" != *null* ]]; then
+    total=$((cm_count + untracked_count + orphan_count + stale_count))
   fi
-  _dd_report
-  ((total > 0)) && exit 1 || exit 0
+
+  if [[ $JSON_MODE -eq 1 ]]; then _dd_json; else _dd_report; fi
+  [[ "$total" == 0 ]]
 }
 
 _dd_main "$@"

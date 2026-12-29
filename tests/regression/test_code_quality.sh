@@ -996,7 +996,7 @@ for f in "${CHANGED_SCRIPTS[@]}"; do
       printf '    %s: empty function body detected\n' "$f"
       failures=$((failures + 1))
       prev_was_func=0
-    elif [[ $prev_was_func -eq 1 && -n "$trimmed" && ! "$trimmed" =~ ^[{#] ]]; then
+    elif [[ $prev_was_func -eq 1 && -n "$trimmed" && ! "$trimmed" =~ ^(\{$|#) ]]; then
       prev_was_func=0
     fi
   done <"$filepath"

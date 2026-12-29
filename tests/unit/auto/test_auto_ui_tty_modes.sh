@@ -315,9 +315,7 @@ if tty_run 'ui_run_cmd "good" 0 2 sleep 0.3; echo "rc1=$?"; ui_run_cmd "bad" 1 2
   assert_file_contains "$TTY_OUT" "rc1=0" "successful command → rc 0"
   assert_file_contains "$TTY_OUT" "rc2=1" "failing command → rc 1"
   assert_file_contains "$TTY_OUT" "rc3=0" "monochrome spinner branch → rc 0"
-  # The colour branch injects an SGR escape between "Installing " and the
-  # label, so match the fixed prefix rather than the joined string.
-  assert_file_contains "$TTY_OUT" "Installing " "spinner frame drawn while the command runs"
+  assert_file_contains "$TTY_OUT" "1/2" "spinner frame drawn while the command runs"
 else
   _fail "pty run failed"
 fi

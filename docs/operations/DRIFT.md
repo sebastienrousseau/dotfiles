@@ -41,8 +41,12 @@ JSON shape:
 }
 ```
 
-Exit code: `0` if every class is clean; `1` if any drift is found;
-`2` if a prerequisite (chezmoi, git) is missing.
+When chezmoi cannot compare the files (offline, or before `dot config
+init`), `managed_drift`, `stale_source` and `total` are `null`, and the
+report says "unknown".
+
+Exit code: `0` if every class is clean; `1` if any drift is found or a
+class is unknown; `2` if a prerequisite (chezmoi, git) is missing.
 
 ## How the nightly check works
 
