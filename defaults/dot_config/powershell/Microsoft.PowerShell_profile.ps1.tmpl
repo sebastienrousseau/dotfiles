@@ -110,7 +110,11 @@ if ([IO.Directory]::Exists($KimiCodeBin) -and (($env:PATH -split [IO.Path]::Path
 }
 
 # The dotfiles that are applied: ~/.dotfiles, or the release mise installed.
-$DotfilesRoot = {{ dir .chezmoi.sourceDir | squote }}
+{{- /* From $HOME when they are there, as dotfiles-dir writes it for the other shells. */}}
+{{- $home := .chezmoi.homeDir }}
+{{- $tree := dir .chezmoi.sourceDir }}
+{{- $under := hasPrefix (printf "%s/" $home) $tree }}
+$DotfilesRoot = {{ if $under }}"$HOME" + {{ trimPrefix $home $tree | squote }}{{ else }}{{ squote $tree }}{{ end }}
 if (-not [IO.Directory]::Exists($DotfilesRoot)) { $DotfilesRoot = $null }
 
 function Invoke-DotfilesCli {
