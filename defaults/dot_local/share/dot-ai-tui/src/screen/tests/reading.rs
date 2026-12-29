@@ -5,7 +5,7 @@
 //! to the next.
 
 use super::super::*;
-use super::stage::{AGENT, Stage, click, press, send, text, wait};
+use super::stage::{AGENT, Stage, click, press, send, settle, text, wait};
 use crate::changes::File;
 use crate::provider::{Kind, Progress, Tool};
 use crate::threads::Item;
@@ -36,6 +36,7 @@ fn a_page_is_turned_with_the_keys_and_the_wheel() {
     let mut test = stage.open(120, 30);
     send(&mut test, "ask me");
     wait(&mut test, "Approval needed");
+    settle(&mut test);
     test.type_text("v");
     let shows = |test: &TestProgram<Screen>, first: &str, key: &str| {
         let picture = text(test);
@@ -144,6 +145,7 @@ fn a_person_who_looks_elsewhere_hears_a_bell() {
     wait(&mut test, "Approval needed");
     assert!(rang(&test));
     test.bytes("\x1b[I");
+    settle(&mut test);
     test.type_text("y");
     wait(&mut test, "It ran.");
 }
