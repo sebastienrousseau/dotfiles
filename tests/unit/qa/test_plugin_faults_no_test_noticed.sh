@@ -135,6 +135,18 @@ out="$(CONSENT=1 lib cmd_ai_install 2>&1)"
 assert_equals "0" "$?" "install"
 assert_contains "nothing installed" "$out" "which says so"
 
+test_start "a_tool_that_is_there_is_not_installed_again"
+# again: install claude, with every tool installed.
+again() {
+  has_command() { :; }
+  _ai_install_batch() { echo "installs $*"; }
+  cmd_ai_install claude
+}
+out="$(ai_fn again 2>&1)"
+assert_equals "0" "$?" "it is no failure"
+assert_contains "already installed" "$out" "it says so"
+assert_not_contains "installs" "$out" "and does nothing"
+
 test_start "the_cockpit_stays_out_of_a_pipe"
 standin "$WORK/tui/dot-ai-tui" 'echo cockpit'
 assert_equals "plain" "$(PATH="$WORK/tui:$PATH" lib _ai_cockpit echo plain)" "the plain list is printed"
