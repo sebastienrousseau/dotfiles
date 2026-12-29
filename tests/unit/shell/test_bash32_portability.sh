@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: Apache-2.0 OR MIT
 # Copyright (c) 2015-2026 Sebastien Rousseau
-# shellcheck disable=SC1090,SC1091,SC2034
+# shellcheck disable=SC1090,SC1091,SC2016,SC2034
 # Guards the bash 3.2 compatibility contract.
 #
 # macOS still ships bash 3.2.57 as /bin/bash, and it is what the macOS
@@ -67,6 +67,16 @@ else
   printf '%b\n' "  ${RED}✗${NC} $CURRENT_TEST: mapfile/readarray are bash 4 only"
   printf '%s\n' "$hits" | sed 's/^/      /'
 fi
+
+# ── printf -v with nothing but %b ────────────────────────────────────
+# Bash 3.2 leaves the text of the printf -v before in the variable when the
+# format is %b alone and its value is empty: `printf -v x '%b' ""` is not "".
+test_start "no_printf_v_with_only_percent_b"
+only_b='^[^#]*\bprintf -v +[^ ]+ +["'"'"']?(%b)+["'"'"']?( |$)'
+hits="$(PORTABLE_DIRS+=(plugins defaults) && _scan "$only_b")"
+assert_equals "" "$hits" "add a character to the format, or use %s"
+assert_equals "printf -v a '%b' \"\$1\"" "$(printf '%s\n' "printf -v a '%b' \"\$1\"" 'printf -v b "%s%b" "$1" "$2"' |
+  grep -E "$only_b")" "the search finds that form only"
 
 # ── declare -g ───────────────────────────────────────────────────────
 # bin/dot-theme-sync shipped `declare -g` and broke on every macOS box
