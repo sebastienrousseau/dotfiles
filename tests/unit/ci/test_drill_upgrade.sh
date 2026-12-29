@@ -62,6 +62,8 @@ case "$*" in
     [[ "$wrong:$(cat "$fake/version")" != doctor_status:2.0.0 ]]
     ;;
   "config update")
+    # Its chezmoi does not start in a folder that mise does not trust.
+    [[ "$PWD" == "$(cd "$HOME" && pwd -P)" ]] || { echo "mise ERROR not trusted" >&2 && exit 1; }
     tag="$(git ls-remote --tags --refs https://github.com/sebastienrousseau/dotfiles.git)"
     updated "${tag##*/v}"
     ;;

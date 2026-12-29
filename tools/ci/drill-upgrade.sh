@@ -90,16 +90,18 @@ pin() {
 
 # --- Being the owner of this computer -----------------------------------------
 
-# login SHELL COMMAND: COMMAND in a new login of SHELL, with nothing of this
-# run's environment but what a session has. EXTRA: more of it. Interactive
+# login SHELL COMMAND: COMMAND in a new login of SHELL, which starts in the home
+# directory, with nothing of this run's environment but what a session has.
+# EXTRA: more of it. Interactive
 # shells talk; what a step wants to know, COMMAND writes to a file.
-login() {
+login() (
+  cd "$HOME" || exit 1
   env -i HOME="$HOME" USER="$(id -un)" LOGNAME="$(id -un)" SHELL="$(command -v "$1")" \
     TERM=dumb LANG=en_US.UTF-8 NO_COLOR=1 DOTFILES_CONTAINER=0 \
     PATH=/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin \
     ${XDG_RUNTIME_DIR:+XDG_RUNTIME_DIR="$XDG_RUNTIME_DIR"} ${GH_TOKEN:+GH_TOKEN="$GH_TOKEN"} \
     ${EXTRA[@]+"${EXTRA[@]}"} "$(command -v "$1")" -lic "$2" </dev/null
-}
+)
 
 # version_in SHELL: what `dot --version` says in a new login; what it warns of
 # is in $WORK/warned.
