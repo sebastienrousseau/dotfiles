@@ -11,6 +11,8 @@ Every config file read or written by `.dotfiles`, with its schema and purpose.
 
 `.chezmoiroot` is `defaults`, so chezmoi's source state (data, templates, ignore rules) lives under `~/.dotfiles/defaults/`. Repo tooling (`mise.toml`, `scripts/`, `lib/`) stays at the root.
 
+The pages of this manual write `~/.dotfiles` for the source. After an install with mise or a package manager it is the installed release instead, which the next update replaces: `dot config path show` prints the folder you have, and your own changes belong in a checkout (see [install methods](../02-tutorials/07-install-methods.md)).
+
 | File | Purpose |
 |:---|:---|
 | `~/.dotfiles/defaults/.chezmoidata.toml` | Global defaults: theme, profile, version, features, install pins |
