@@ -199,8 +199,8 @@ domain: shell	Dotfiles.Dispatch.dispatch_domain	dispatch	tests/unit/proofs/test_
 object: shell history	Dotfiles.Dispatch.unknown_verb_runs_nothing	dispatch	tests/unit/proofs/test_dispatch_model.sh
 object: shell alias	Dotfiles.Dispatch.unknown_verb_runs_nothing	dispatch	tests/unit/proofs/test_dispatch_model.sh
 command: shell status	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
-command: shell update	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
-command: shell clean	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
+command: shell update	Dotfiles.Caches.no_old_cache_is_left,Dotfiles.Caches.others_stay,Dotfiles.Caches.cleared_is_true,Dotfiles.Dispatch.command_runs_its_handler	caches-clear	tests/unit/proofs/test_caches_model.sh
+command: shell clean	Dotfiles.Caches.others_stay,Dotfiles.Caches.cleared_is_true,Dotfiles.Caches.nothing_refused_is_cleared,Dotfiles.Caches.again_is_once,Dotfiles.Dispatch.command_runs_its_handler	caches-clear	tests/unit/proofs/test_caches_model.sh
 command: shell history list	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
 command: shell alias list	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
 command: shell alias check	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh

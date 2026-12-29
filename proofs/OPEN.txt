@@ -5,6 +5,4 @@ command: config profile set
 command: doctor fix
 command: secret edit
 command: secret init
-command: shell clean
-command: shell update
 command: theme font install
