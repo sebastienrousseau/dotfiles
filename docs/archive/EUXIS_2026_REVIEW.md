@@ -4,6 +4,8 @@ render_with_liquid: false
 
 # Euxis 2026 Architecture & Product Review
 
+> **Archived.** This page is kept as a record. It describes an earlier version and is not updated.
+
 This review translates the current dotfiles CLI stack into an Apple-tier product strategy:
 high power, near-zero cognitive load, and cross-platform parity (macOS, Linux, WSL).
 

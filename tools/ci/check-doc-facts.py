@@ -51,7 +51,72 @@ def typed_pull(root: Path) -> Iterator[str]:
             yield f"{page}:{number}: `git pull` updates nothing on an installed copy: say `dot update`"
 
 
-RULES = (typed_pull,)
+def login_shell(root: Path) -> Iterator[str]:
+    """`default_shell` chooses what Ghostty and Zellij start, not the login shell."""
+    for page, number, text in current(root):
+        if re.search(r"default login\s+shell", text):
+            yield f"{page}:{number}: the login shell is not changed: say the shell Ghostty and Zellij start"
+
+
+def fleet_apply(root: Path) -> Iterator[str]:
+    """What `dot fleet apply` runs on each host is what its script says."""
+    script = root / "plugins/fleet/libexec/fleet/apply.sh"
+    default = re.search(r'effective_cmd="\$\{cmd:-([^}]*)\}"', script.read_text(encoding="utf-8")) if script.is_file() else None
+    for page, number, text in current(root):
+        for line in text.splitlines():
+            says = re.search(r"every host runs: (.*?)\s*$|`dot fleet apply` runs `([^`]*)`", line)
+            if says and default and (says[1] or says[2]) != default[1]:
+                yield f"{page}:{number}: `dot fleet apply` runs `{default[1]}`, not `{says[1] or says[2]}`"
+
+
+def installer(root: Path) -> Iterator[str]:
+    """The commands that download the installer are README's, word for word, and
+    a page that only starts it says where they are."""
+    used, fetched = '"$installer_dir/dotfiles-install.sh"', re.compile(
+        r'curl -fsSLo "\$installer_dir/\S+ \S+|echo "[0-9a-f]{64}  \$installer_dir/.* -c -')
+    readme = root / "README.md"
+    right = fetched.findall(readme.read_text(encoding="utf-8")) if readme.is_file() else []
+    for path in sorted((root / "docs").rglob("*.md")) + sorted((root / "defaults").rglob("*.md")):
+        page, text = path.relative_to(root).as_posix(), path.read_text(encoding="utf-8")
+        if page.startswith(HISTORY) or used not in text:
+            continue
+        if fetched.search(text) and fetched.findall(text) != right:
+            yield f"{page}: the download commands differ from README.md's"
+        elif not fetched.search(text) and "guides/INSTALL.md" not in text:
+            yield f"{page}: starts the installer, and does not say where it is downloaded: name docs/guides/INSTALL.md"
+
+
+ARCHIVED = "> **Archived.** This page is kept as a record. It describes an earlier version and is not updated.\n"
+
+
+def archive(root: Path) -> Iterator[str]:
+    """An archived page says so under its title; a current page cites no
+    section of a roadmap: those pages are now short pointers."""
+    for path in sorted((root / "docs/archive").glob("*.md")):
+        if not re.search(r"^# .*\n\n" + re.escape(ARCHIVED), path.read_text(encoding="utf-8"), re.M):
+            yield f"{path.relative_to(root).as_posix()}: under the title goes: {ARCHIVED.strip()}"
+    for page, number, text in current(root):
+        if not page.startswith("defaults/dot_claude/") and re.search(r"ROADMAP\w*(?:\.md)?`? (?:§|workstream)", text):
+            yield f"{page}:{number}: cites a section of a roadmap that no longer has sections"
+
+
+# Built on their own (docs/manual, docs/site), the site's first page, or a record.
+UNLISTED = ("docs/manual/", "docs/site/", "docs/archive/", "docs/index.md")
+
+
+def contents(root: Path) -> Iterator[str]:
+    """Every page of docs/ is in the site's contents, and every entry is a page."""
+    toc = root / "docs/_toc.yml"
+    if not toc.is_file():
+        return
+    listed = {f"docs/{name}" for name in re.findall(r"^\s*- (?:file: )?(\S+\.md)$", toc.read_text(encoding="utf-8"), re.M)}
+    there = {path.relative_to(root).as_posix() for path in (root / "docs").rglob("*.md")}
+    yield from (f"docs/_toc.yml: no such page: {page}" for page in sorted(listed - there))
+    yield from (f"{page}: not in docs/_toc.yml, so the site does not show it" for page in sorted(there - listed)
+                if not page.startswith(UNLISTED))
+
+
+RULES = (typed_pull, login_shell, fleet_apply, installer, archive, contents)
 
 
 def main() -> int:
