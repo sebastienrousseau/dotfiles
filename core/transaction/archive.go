@@ -243,8 +243,17 @@ func (q archiveRequest) explains(stage, retained bool) bool {
 	return (!stage || !retained) && q.intent.Stage == (stage || retained)
 }
 
+// recordArchiveIntent gives the intent its name only once it is whole: half an
+// intent would stop every later command, Recover as well.
 func (e *Engine) recordArchiveIntent(intent archiveIntent) error {
-	if err := write(e.Root, ".dot-archive", protocol.Value(intent), 0600); err != nil {
+	const next = ".dot-next-archive"
+	if err := e.Root.Remove(next); err != nil && !os.IsNotExist(err) {
+		return err
+	}
+	if err := write(e.Root, next, protocol.Value(intent), 0600); err != nil {
+		return err
+	}
+	if err := e.Root.Rename(next, ".dot-archive"); err != nil {
 		return err
 	}
 	if err := syncDir(e.Root); err != nil {

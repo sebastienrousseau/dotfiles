@@ -60,9 +60,7 @@ func Canonical(v any) ([]byte, error) {
 	d := json.NewDecoder(bytes.NewReader(b))
 	d.UseNumber()
 	var value any
-	if err := d.Decode(&value); err != nil {
-		return nil, err
-	}
+	_ = d.Decode(&value) // Marshal wrote it, so it is JSON
 	var out canonicalWriter
 	if err := out.value(value); err != nil {
 		return nil, err
@@ -87,10 +85,8 @@ func (w *canonicalWriter) value(v any) error {
 		return w.number(x)
 	case []any:
 		return w.array(x)
-	case map[string]any:
-		return w.object(x)
-	default:
-		return fmt.Errorf("DOT_E_VALIDATION: unsupported canonical value")
+	default: // the one kind of JSON value left
+		return w.object(x.(map[string]any))
 	}
 }
 
@@ -102,9 +98,7 @@ func (w *canonicalWriter) text(s string) error {
 	}
 	e := json.NewEncoder(w)
 	e.SetEscapeHTML(false)
-	if err := e.Encode(s); err != nil {
-		return err
-	}
+	_ = e.Encode(s) // a buffer takes every write
 	// Encode ends each value with a newline, which is not canonical.
 	w.Truncate(w.Len() - 1)
 	return nil
