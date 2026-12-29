@@ -83,8 +83,8 @@ security/openssl-connections | sslconnectsni a.example | openssl s_client -conne
 security/openssl-connections | sslciphers a.example 443 HIGH | openssl s_client -connect a.example:443 -cipher HIGH
 security/openssl-connections | sslshowcerts a.example | openssl s_client -connect a.example:443 -showcerts
 security/openssl-connections | sslprotocol a.example 443 tls1_2 | openssl s_client -connect a.example:443 -tls1_2
-security/openssl-server | sslserver c.pem k.pem | openssl s_server -cert c.pem -key k.pem -port 4433
-security/openssl-server | sslserver c.pem k.pem 99 | openssl s_server -cert c.pem -key k.pem -port 99
+security/openssl-server | sslserver c.pem k.pem | openssl version; openssl s_server -cert c.pem -key k.pem -accept 127.0.0.1:4433
+security/openssl-server | sslserver c.pem k.pem 99 | openssl version; openssl s_server -cert c.pem -key k.pem -accept 127.0.0.1:99
 security/openssl-server | sslca -config a.cnf | openssl ca -config a.cnf
 security/openssl-verification | sslverifycapath c.pem | openssl verify -CApath /etc/ssl/certs/ c.pem
 security/gpg-crypto | gpgencrypt me "a file" | gpg --encrypt --recipient me <a file>
@@ -114,7 +114,7 @@ docker/docker | dpruneaf | docker swarm; docker system prune -af --volumes
 clear/clear | cd_workspace; clear_screen | clear
 clear/clear | clear_pwd_tree | clear; tree ./
 clear/clear | clear_print_tree | clear; tree
-legal/legal | fossology-start | docker run -d -p 8081:80 --name fossology fossology/fossology
+legal/legal | fossology-start | docker run -d -p 127.0.0.1:8081:80 --name fossology fossology/fossology
 legal/legal | scan_licenses_fn | trivy fs . --scanners license
 legal/legal | check_cla_fn | gh pr checks --watch
 python/python | python -V | python3 -V
@@ -122,8 +122,8 @@ python/python | pip list | pip3 list
 python/python | python_speed "x = 1" | python3 -m timeit -s <x = 1>
 python/python | python_profile a.py | python3 -m cProfile a.py
 python/python | python_debug a.py | python3 -m pdb a.py
-python/python | python_serve | python3 -m http.server 8000
-python/python | python_serve 9000 | python3 -m http.server 9000
+python/python | python_serve | python3 -m http.server --bind 127.0.0.1 8000
+python/python | python_serve 9000 | python3 -m http.server --bind 127.0.0.1 9000
 archives/archives | extract f.rar | unrar x f.rar
 archives/archives | extract f.7z | 7z x f.7z
 archives/archives | extract f.lzh | lha e f.lzh

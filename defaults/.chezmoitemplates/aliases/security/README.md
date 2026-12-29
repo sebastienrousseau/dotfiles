@@ -201,7 +201,7 @@ Every definition in this file exists only when `openssl` is on PATH.
 | --- | --- | --- |
 | `sslca` | function |  |
 | `sslspeed` | `openssl speed` |  |
-| `sslserver` | function | Server Testing and Setup. |
+| `sslserver` | function | A TLS server to test with, on 127.0.0.1:4433. Give `address:port` for another one. |
 
 ### `openssl-verification.aliases.sh`
 

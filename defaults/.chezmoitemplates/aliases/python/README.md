@@ -60,7 +60,7 @@ These aliases are defined in `python.aliases.sh`. Loaded by the lazy alias layer
 | `python_speed` | function | Only when `python3` is on PATH. |
 | `python_profile` | function | Only when `python3` is on PATH. |
 | `python_debug` | function | Only when `python3` is on PATH. |
-| `python_serve` | function | Only when `python3` is on PATH. |
+| `python_serve` | function | Serves the current folder on port 8000, or the port you give, to this computer only. `--network` lets everybody on the network read it. Only when `python3` is on PATH. |
 | `python_new_project` | function | Only when `python3` is on PATH. |
 | `python_info` | function | Only when `python3` is on PATH. |
 

@@ -3,8 +3,9 @@
 # Copyright (c) 2015-2026 Sebastien Rousseau
 # Nothing that is installed on a user's computer may turn a safety check
 # off: who answers (SSH host keys, TLS certificates), what was downloaded
-# (signatures, the macOS question before a downloaded app opens), or who may
-# write a file. Ansible's settings once accepted any machine that answered,
+# (signatures, the macOS question before a downloaded app opens), who may
+# write a file, what runs as root, or who may reach a port. Nor may a short
+# name answer yes for the user. Ansible's settings once accepted any machine that answered,
 # and the macOS "hardening" script turned that question off.
 # shellcheck disable=SC1091,SC2034
 set -uo pipefail
@@ -35,6 +36,13 @@ LSQuarantine[[:space:]]+(-bool(ean)?[[:space:]]+)?(false|no|0)	defaults write co
 (spctl[[:space:]].*--(master|global)-disable|--no-quarantine|setenforce[[:space:]]+0)	spctl --master-disable
 chmod([[:space:]]+-[a-z]+)*[[:space:]]+(0?(777|666)|a\+[rx]*w|o\+[rx]*w)([^0-9]|$)	chmod -R 0777 /srv
 (NOPASSWD:|PermitRootLogin[[:space:]]+yes|ForwardAgent[[:space:]=]+yes)	me ALL=(ALL) NOPASSWD: ALL
+^[[:space:]]*become[[:space:]]*=[[:space:]]*(true|yes|1)	become = True
+-auto-approve([^a-z]|$)	alias tfaa='terraform apply -auto-approve'
+hdiutil[[:space:]].*-noverify	hdiutil attach x.dmg -noverify
+http\.server([[:space:]]+"?[$0-9]|[[:space:]]*$)	python3 -m http.server 8000
+docker[[:space:]]+run[[:space:]].*(-p|--publish)[[:space:]=]+"?[$0-9][^.:]*:[0-9]	docker run -d -p "${port}:80" x
+(^|[[:space:]])ssh[[:space:]]+(-[a-z]*g|.*[[:space:]]-g([[:space:]]|$))	ssh -g -L 8080:localhost:80 host
+GatewayPorts[[:space:]=]+(yes|clientspecified)	GatewayPorts yes
 TSV
 
 # Files that end up on a user's computer, or run there.
@@ -70,6 +78,11 @@ sslverify() { openssl verify "$1"; }
 insecure_http_servers="$(jq -r .x)"
 defaults write com.apple.LaunchServices LSQuarantine -bool true
 chmod 755 bin/x
+become = False
+python3 -m http.server --bind "$address" "$port"
+docker run -d -p "127.0.0.1:${port}:80" x
+from http.server import ThreadingHTTPServer
+ssh -N -L "${1}:localhost:$2" "$3"
 CONF
 found=""
 while IFS=$'\t' read -r pattern _; do

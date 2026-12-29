@@ -120,9 +120,29 @@ if command -v 'python3' >/dev/null; then
     python -m pdb "$1"
   }
 
+  # python_serve [PORT] [--network]: this folder as a web page, for this
+  # computer only. --network lets every computer on the network read it.
   python_serve() {
-    local port="${1:-8000}"
-    python -m http.server "$port"
+    local port=8000 address=127.0.0.1 word
+    for word in "$@"; do
+      case "$word" in
+        --network) address=0.0.0.0 ;;
+        "" | *[!0-9]*)
+          echo "Usage: python_serve [PORT] [--network]"
+          return 1
+          ;;
+        *) port="$word" ;;
+      esac
+    done
+    if [[ "$address" == 0.0.0.0 ]]; then
+      # The address others reach this computer at; asking sends nothing.
+      word="$(python3 -c 'import socket
+s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+s.connect(("192.0.2.1", 9))
+print(s.getsockname()[0])' 2>/dev/null)" || word="$(uname -n)"
+      echo "http://$word:$port: everybody on this network can read the files in $PWD. Press Ctrl-C to stop."
+    fi
+    python3 -m http.server --bind "$address" "$port"
   }
 
   # Project Templates

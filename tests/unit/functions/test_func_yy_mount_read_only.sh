@@ -70,7 +70,7 @@ test_start "mount_read_only_attaches_with_a_private_shadow"
 mro "$WORK/disk.dmg"
 assert_equals "0" "$RC" "an existing image is attached"
 assert_contains "attach $WORK/disk.dmg -shadow " "$(cat "$WORK/hdiutil.args")" "through hdiutil with a shadow file"
-assert_contains "-noverify" "$(cat "$WORK/hdiutil.args")" "without re-verifying"
+assert_not_contains "-noverify" "$(cat "$WORK/hdiutil.args")" "and its checksum is checked"
 assert_equals "-rw-------" "$(cat "$WORK/shadow.mode" 2>/dev/null)" "the shadow file is private (0600)"
 
 echo ""

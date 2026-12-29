@@ -16,9 +16,7 @@ These aliases are defined in `terraform.aliases.sh`. Loaded by the lazy alias la
 | `tfi` | `terraform init` | Only when `terraform` is on PATH. |
 | `tfp` | `terraform plan` | Only when `terraform` is on PATH. |
 | `tfa` | `terraform apply` | Only when `terraform` is on PATH. |
-| `tfaa` | `terraform apply -auto-approve` | Only when `terraform` is on PATH. |
 | `tfd` | `terraform destroy` | Only when `terraform` is on PATH. |
-| `tfda` | `terraform destroy -auto-approve` | Only when `terraform` is on PATH. |
 | `tff` | `terraform fmt` | Only when `terraform` is on PATH. |
 | `tfv` | `terraform validate` | Only when `terraform` is on PATH. |
 | `tfo` | `terraform output` | Only when `terraform` is on PATH. |

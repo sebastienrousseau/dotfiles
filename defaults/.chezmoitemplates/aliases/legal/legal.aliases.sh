@@ -8,11 +8,12 @@
 # FOSSology & License Scanning
 # -----------------------------------------------------------------------------
 
-# Start a local FOSSology instance for deep scan
+# Start a FOSSology instance for deep scan, for this computer only: it comes
+# with a password that everybody knows.
 if command -v docker &>/dev/null; then
   fossology-start() {
     local port="${FOSSOLOGY_PORT:-8081}"
-    docker run -d -p "${port}:80" --name fossology fossology/fossology &&
+    docker run -d -p "127.0.0.1:${port}:80" --name fossology fossology/fossology &&
       echo "FOSSology started at http://localhost:${port}"
   }
   alias fossology-stop='docker stop fossology && docker rm fossology'
