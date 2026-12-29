@@ -76,11 +76,13 @@ def joined (ws : List String) : String := ws.foldl join ""
 
 def lower (c : Char) : Bool := 'a' ≤ c && c ≤ 'z'
 
-/-- `^[a-z][a-z -]*$`, what `_dot_record` looks up at all. -/
+def digit (c : Char) : Bool := '0' ≤ c && c ≤ '9'
+
+/-- `^[a-z][a-z0-9 -]*$`, what `_dot_record` looks up at all. -/
 def keyOk (key : String) : Bool :=
   match key.toList with
   | [] => false
-  | c :: cs => lower c && cs.all fun d => lower d || d = ' ' || d = '-'
+  | c :: cs => lower c && cs.all fun d => lower d || digit d || d = ' ' || d = '-'
 
 def sameGo : List Char → List Char → Bool
   | [], [] => true

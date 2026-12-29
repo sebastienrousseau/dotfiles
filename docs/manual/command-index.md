@@ -215,6 +215,7 @@ An old name prints its new name. A deprecated one still runs until the release s
 
 | Old name | New name | Release |
 |----------|----------|---------|
+| `dot agent a2a-card` | `dot agent card show --a2a` | 0.2.582 |
 | `dot mode` | `dot agent mode` | 0.2.538 |
 | `dot agents` | `dot agent context` | 0.2.538 |
 | `dot ai-setup` | `dot ai install --interactive` | 0.2.538 |
@@ -232,6 +233,8 @@ An old name prints its new name. A deprecated one still runs until the release s
 | `dot aider` | `dot ai run aider` | 0.2.538 |
 | `dot autohand` | `dot ai run autohand` | 0.2.538 |
 | `dot qwen` | `dot ai run qwen` | 0.2.538 |
+| `dot ai chat` | `dot ai start` | 0.2.582 |
+| `dot ai serve` | `dot ai gateway serve` | 0.2.582 |
 | `dot ai watch` | `dot ai status --watch` | 0.2.582 |
 | `dot ai dashboard` | `dot ai` | 0.2.582 |
 | `dot ai dash` | `dot ai` | 0.2.582 |

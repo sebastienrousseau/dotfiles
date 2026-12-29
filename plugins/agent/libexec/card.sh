@@ -4,12 +4,18 @@
 # Sourced by plugins/agent/libexec/agent.sh; inherits set -euo pipefail.
 # dot agent card: show the agent card, and check the A2A one.
 
-# dot agent mode card
+# dot agent card show [--a2a] [--json]
 _agent_mode_card() {
   local card_file json_mode=0
+  case " $* " in
+    *" --a2a "*)
+      _agent_mode_a2a_card "$@"
+      return
+      ;;
+  esac
   card_file="$(_agent_card_file)"
   [[ -f "$card_file" ]] || die "Agent card not found: $card_file"
-  if [[ "${1:-}" == "--json" ]]; then
+  if [[ "${1:-}" == "--json" || "${1:-}" == "-j" ]]; then
     json_mode=1
   fi
   dot_agent_session_log "card" "$(_agent_current_profile)" "ok"
@@ -61,7 +67,7 @@ _agent_a2a_validate() {
   [[ "$issues" -eq 0 ]]
 }
 
-# dot agent mode a2a-card
+# dot agent card show --a2a, and its old name dot agent a2a-card
 _agent_mode_a2a_card() {
   local a2a_card_file json_mode=0 validate_mode=0 strict_mode=0
   local repo_root

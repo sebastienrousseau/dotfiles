@@ -137,8 +137,10 @@ func (m model) handleSlash(cmd string) (tea.Model, tea.Cmd) {
 		sys("session saved")
 	case "/quit", "/q", "/exit":
 		return m, tea.Quit
-	case "/serve", "/cost":
-		return m, dotExec(strings.TrimPrefix(name, "/"))
+	case "/serve":
+		return m, dotExec("gateway", "serve")
+	case "/cost":
+		return m, dotExec("cost")
 	default:
 		sys("unknown command: " + name + "  (try /help)")
 	}

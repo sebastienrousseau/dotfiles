@@ -160,7 +160,7 @@ func BenchmarkDotExec(b *testing.B) {
 	execCommand = func(string, ...string) *exec.Cmd { return exec.Command("true") }
 	defer func() { execCommand = orig }()
 	for i := 0; i < b.N; i++ {
-		_ = dotExec("chat", "claude")
+		_ = dotExec("start", "claude")
 	}
 }
 

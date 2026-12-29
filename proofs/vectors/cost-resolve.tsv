@@ -1,6 +1,6 @@
-agent	4
+agent	5
 agentq	5
-agent zz --x	7
+agent zz --x	9
 ai	5
 aiq	5
 ai zz --x	9
@@ -49,33 +49,33 @@ top zz --x	5
 ui	10
 uiq	5
 ui zz --x	6
-agent mode	15
-agent modeq	7
-agent mode zz --x	8
-agent context	15
-agent contextq	7
-agent context zz --x	8
-agent card	15
-agent cardq	7
-agent card zz --x	8
-agent log	15
-agent logq	7
-agent log zz --x	8
-agent checkpoint	15
-agent checkpointq	7
-agent checkpoint zz --x	8
-agent policy	15
-agent policyq	7
-agent policy zz --x	8
-agent budget	15
-agent budgetq	7
-agent budget zz --x	8
-agent skill	15
-agent skillq	7
-agent skill zz --x	8
-agent delegate	15
-agent delegateq	7
-agent delegate zz --x	8
+agent mode	19
+agent modeq	9
+agent mode zz --x	10
+agent context	19
+agent contextq	9
+agent context zz --x	10
+agent card	23
+agent cardq	9
+agent card zz --x	12
+agent log	19
+agent logq	9
+agent log zz --x	10
+agent checkpoint	19
+agent checkpointq	9
+agent checkpoint zz --x	10
+agent policy	19
+agent policyq	9
+agent policy zz --x	10
+agent budget	19
+agent budgetq	9
+agent budget zz --x	10
+agent skill	19
+agent skillq	9
+agent skill zz --x	10
+agent delegate	19
+agent delegateq	9
+agent delegate zz --x	10
 ai pattern	19
 ai patternq	9
 ai pattern zz --x	10
@@ -199,81 +199,81 @@ theme font zz --x	8
 ui table	15
 ui tableq	6
 ui table zz --x	8
-agent status	7
-agent statusq	7
-agent status zz --x	8
-agent check	7
-agent checkq	7
-agent check zz --x	8
-agent run	7
-agent runq	7
-agent run zz --x	8
-agent suspend	7
-agent suspendq	7
-agent suspend zz --x	8
-agent resume	7
-agent resumeq	7
-agent resume zz --x	8
-agent export	7
-agent exportq	7
-agent export zz --x	8
-agent mode list	9
-agent mode listq	8
-agent mode list zz --x	10
-agent mode show	9
-agent mode showq	8
-agent mode show zz --x	10
-agent mode set	9
-agent mode setq	8
-agent mode set zz --x	10
-agent context show	9
-agent context showq	8
-agent context show zz --x	10
-agent card show	9
-agent card showq	8
-agent card show zz --x	10
-agent log show	9
-agent log showq	8
-agent log show zz --x	10
-agent checkpoint list	9
-agent checkpoint listq	8
-agent checkpoint list zz --x	10
-agent checkpoint save	9
-agent checkpoint saveq	8
-agent checkpoint save zz --x	10
-agent policy show	9
-agent policy showq	8
-agent policy show zz --x	10
-agent budget show	9
-agent budget showq	8
-agent budget show zz --x	10
-agent skill list	9
-agent skill listq	8
-agent skill list zz --x	10
-agent skill check	9
-agent skill checkq	8
-agent skill check zz --x	10
-agent skill install	9
-agent skill installq	8
-agent skill install zz --x	10
-agent delegate list	9
-agent delegate listq	8
-agent delegate list zz --x	10
-agent delegate run	9
-agent delegate runq	8
-agent delegate run zz --x	10
-agent context check	9
-agent context checkq	8
-agent context check zz --x	10
-agent context apply	9
-agent context applyq	8
-agent context apply zz --x	10
-agent mode run	9
-agent mode runq	8
-agent mode run zz --x	10
-agent card check	9
-agent card checkq	8
-agent card check zz --x	10
+agent status	9
+agent statusq	9
+agent status zz --x	10
+agent check	9
+agent checkq	9
+agent check zz --x	10
+agent run	9
+agent runq	9
+agent run zz --x	10
+agent suspend	9
+agent suspendq	9
+agent suspend zz --x	10
+agent resume	9
+agent resumeq	9
+agent resume zz --x	10
+agent export	9
+agent exportq	9
+agent export zz --x	10
+agent mode list	11
+agent mode listq	10
+agent mode list zz --x	12
+agent mode show	11
+agent mode showq	10
+agent mode show zz --x	12
+agent mode set	11
+agent mode setq	10
+agent mode set zz --x	12
+agent context show	11
+agent context showq	10
+agent context show zz --x	12
+agent card show	14
+agent card showq	12
+agent card show zz --x	16
+agent log show	11
+agent log showq	10
+agent log show zz --x	12
+agent checkpoint list	11
+agent checkpoint listq	10
+agent checkpoint list zz --x	12
+agent checkpoint save	11
+agent checkpoint saveq	10
+agent checkpoint save zz --x	12
+agent policy show	11
+agent policy showq	10
+agent policy show zz --x	12
+agent budget show	11
+agent budget showq	10
+agent budget show zz --x	12
+agent skill list	11
+agent skill listq	10
+agent skill list zz --x	12
+agent skill check	11
+agent skill checkq	10
+agent skill check zz --x	12
+agent skill install	11
+agent skill installq	10
+agent skill install zz --x	12
+agent delegate list	11
+agent delegate listq	10
+agent delegate list zz --x	12
+agent delegate run	11
+agent delegate runq	10
+agent delegate run zz --x	12
+agent context check	11
+agent context checkq	10
+agent context check zz --x	12
+agent context apply	11
+agent context applyq	10
+agent context apply zz --x	12
+agent mode run	11
+agent mode runq	10
+agent mode run zz --x	12
+agent card check	13
+agent card checkq	12
+agent card check zz --x	14
 ai list	9
 ai listq	9
 ai list zz --x	10

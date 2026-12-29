@@ -23,7 +23,9 @@ mkdir -p "$sandbox/.config" "$sandbox/.local/share" "$sandbox/.local/state" \
   "$sandbox/.cache" "$sandbox/bin"
 ln -sfn "$repo_root" "$sandbox/.dotfiles"
 printf '#!/usr/bin/env bash\nexit 0\n' >"$sandbox/bin/chezmoi"
-chmod +x "$sandbox/bin/chezmoi"
+# mise with one tool, so that the manifest is the same on every computer.
+printf '#!/usr/bin/env bash\necho "{\\"node\\":[{\\"version\\":\\"22.1.0\\",\\"installed\\":true,\\"active\\":true}]}"\n' >"$sandbox/bin/mise"
+chmod +x "${sandbox:?}/bin/chezmoi" "${sandbox:?}/bin/mise"
 
 export HOME="$sandbox" \
   XDG_CONFIG_HOME="$sandbox/.config" \
@@ -37,19 +39,25 @@ export HOME="$sandbox" \
 
 printf '=== Workstation environment manifest ===\n\n'
 
-# The commands this group provides. Each is shown with the one-line summary
-# the CLI itself carries, so this example cannot drift from the registry.
-group_commands=(env)
+# The commands of this group, each with the line `dot help` has for it. One
+# that is not there ends the example, so it cannot show an old spelling.
+group_commands=(
+  "tool export"
+)
 for cmd in "${group_commands[@]}"; do
-  summary="$( (bash "$dot" help "$cmd" 2>/dev/null || true) |
-    sed -n 's/.*Summary *//p' | sed -n '1,1p' || true)"
-  printf '  dot %-22s %s\n' "$cmd" "${summary:-(see dot help all)}"
+  # shellcheck disable=SC2086 # the words of one command
+  summary="$(bash "$dot" help $cmd | sed -n "s/^dot $cmd · //p")"
+  [[ -n "$summary" ]] || {
+    printf 'dot help has no command "%s"\n' "$cmd" >&2
+    exit 1
+  }
+  printf '  dot %-22s %s\n' "$cmd" "$summary"
 done
 
 printf '\n--- live output ---\n\n'
-printf "  dot env emit                  # canonical JSON\n"
-printf "  dot env emit --format ndjson  # one object per tool\n"
-printf "  dot env emit --output env.json\n"
-bash "$dot" env emit --compact 2>&1 | sed -n '1,3p' || true
+printf "  dot tool export                  # canonical JSON\n"
+printf "  dot tool export --format ndjson  # one object per tool\n"
+printf "  dot tool export --output env.json\n"
+bash "$dot" tool export --compact | sed -n '1,3p'
 
 printf '\nWorkstation environment manifest example complete.\n'

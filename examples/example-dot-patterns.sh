@@ -37,18 +37,26 @@ export HOME="$sandbox" \
 
 printf '=== AI steering patterns ===\n\n'
 
-# The commands this group provides. Each is shown with the one-line summary
-# the CLI itself carries, so this example cannot drift from the registry.
-group_commands=(patterns)
+# The commands of this group, each with the line `dot help` has for it. One
+# that is not there ends the example, so it cannot show an old spelling.
+group_commands=(
+  "ai pattern list"
+  "ai pattern show"
+  "ai pattern edit"
+)
 for cmd in "${group_commands[@]}"; do
-  summary="$( (bash "$dot" help "$cmd" 2>/dev/null || true) |
-    sed -n 's/.*Summary *//p' | sed -n '1,1p' || true)"
-  printf '  dot %-22s %s\n' "$cmd" "${summary:-(see dot help all)}"
+  # shellcheck disable=SC2086 # the words of one command
+  summary="$(bash "$dot" help $cmd | sed -n "s/^dot $cmd · //p")"
+  [[ -n "$summary" ]] || {
+    printf 'dot help has no command "%s"\n' "$cmd" >&2
+    exit 1
+  }
+  printf '  dot %-22s %s\n' "$cmd" "$summary"
 done
 
 printf '\n--- live output ---\n\n'
 mkdir -p "$XDG_CONFIG_HOME/ai/patterns"
 printf "# demo pattern\n" >"$XDG_CONFIG_HOME/ai/patterns/example.md"
-bash "$dot" patterns list || true
+bash "$dot" ai pattern list
 
 printf '\nAI steering patterns example complete.\n'

@@ -401,10 +401,10 @@ bash scripts/qa/check-feature-matrix.sh
 | `dot mode` → `dot agent mode` | dot_config/dotfiles/agent-profiles.json `defaultProfile` / `profiles` / `rbac` / `delegation` | `test_fm_config_agent_profiles_json` | `run:mode` | `examples/example-dot-agent.sh` | `docs/manual/03-reference/02-config-files.md` | regression |
 | `dot mode` → `dot agent mode set` | ~/.config/dotfiles/agent-mode.env state file (DOT_AGENT_PROFILE …) | `test_fm_config_agent_mode_env` | `help:agent` | `examples/example-dot-agent.sh` | `docs/manual/03-reference/02-config-files.md` | regression |
 | `dot agent` | (default = current profile) | `test_fm_agent` | `run:agent` | `examples/example-dot-agent.sh` | `docs/manual/03-reference/01-dot-cli.md` | regression |
-| `dot agent card` | (default table) | `test_fm_agent_card` | `run:agent-card` | `examples/example-dot-agent.sh` | `docs/manual/03-reference/01-dot-cli.md` | regression |
-| `dot agent card` | --json | `test_fm_agent_card_json` | `run:agent-card-json` | `examples/example-dot-agent.sh` | `docs/manual/03-reference/01-dot-cli.md` | regression |
-| `dot agent card` | AGENT_CARD_CONFIG overrides the card file | `test_fm_env_agent_card_config` | `help:agent` | `examples/example-dot-agent.sh` | `docs/manual/03-reference/03-environment.md` | regression |
-| `dot agent card` | dot_config/dotfiles/agent-card.json `name` / `version` / `protocols` / `platforms` | `test_fm_config_agent_card_json` | `help:agent` | `examples/example-dot-agent.sh` | `docs/manual/03-reference/02-config-files.md` | regression |
+| `dot agent card show` | (default table) | `test_fm_agent_card` | `run:agent-card` | `examples/example-dot-agent.sh` | `docs/manual/03-reference/01-dot-cli.md` | regression |
+| `dot agent card show` | --json | `test_fm_agent_card_json` | `run:agent-card-json` | `examples/example-dot-agent.sh` | `docs/manual/03-reference/01-dot-cli.md` | regression |
+| `dot agent card show` | AGENT_CARD_CONFIG overrides the card file | `test_fm_env_agent_card_config` | `help:agent` | `examples/example-dot-agent.sh` | `docs/manual/03-reference/03-environment.md` | regression |
+| `dot agent card show` | dot_config/dotfiles/agent-card.json `name` / `version` / `protocols` / `platforms` | `test_fm_config_agent_card_json` | `help:agent` | `examples/example-dot-agent.sh` | `docs/manual/03-reference/02-config-files.md` | regression |
 | `dot agent log` | [count] | `test_fm_agent_log` | `run:agent-log` | `examples/example-dot-agent.sh` | `docs/manual/03-reference/01-dot-cli.md` | regression |
 | `dot agent checkpoint` | list (default) [count] | `test_fm_agent_checkpoint_list` | `run:agent-checkpoint-list` | `examples/example-dot-agent.sh` | `docs/manual/03-reference/01-dot-cli.md` | regression |
 | `dot agent checkpoint` | save [profile] <command> | `test_fm_agent_checkpoint_save` | `help:agent` | `examples/example-dot-agent.sh` | `docs/manual/03-reference/01-dot-cli.md` | regression |
@@ -416,9 +416,9 @@ bash scripts/qa/check-feature-matrix.sh
 | `dot agent delegate` | <name> <command> (delegation enabled) | `test_fm_agent_delegate` | `help:agent` | `examples/example-dot-agent.sh` | `docs/manual/03-reference/01-dot-cli.md` | regression |
 | `dot agent delegate` | refused when delegation is disabled (exit 1) / unknown delegate (exit 1) | `test_fm_agent_delegate_disabled` | `run:agent-delegate-usage` | `examples/example-dot-agent.sh` | `docs/manual/03-reference/01-dot-cli.md` | regression |
 | `dot agent delegate` | (no name or command, exit 1) | `test_fm_agent_delegate_usage` | `help:agent` | `examples/example-dot-agent.sh` | `docs/manual/03-reference/01-dot-cli.md` | regression |
-| `dot agent a2a-card` | (default) | `test_fm_agent_a2a_card` | `run:agent-a2a-card` | `examples/example-dot-agent.sh` | `docs/manual/03-reference/01-dot-cli.md` | regression |
-| `dot agent a2a-card` | --json / -j | `test_fm_agent_a2a_card_json` | `run:agent-a2a-card-json` | `examples/example-dot-agent.sh` | `docs/manual/03-reference/01-dot-cli.md` | regression |
-| `dot agent a2a-card` | --validate / --strict / -s | `test_fm_agent_a2a_card_validate` | `run:agent-a2a-card-validate` | `examples/example-dot-agent.sh` | `docs/manual/03-reference/01-dot-cli.md` | regression |
+| `dot agent card show` | --a2a | `test_fm_agent_a2a_card` | `run:agent-a2a-card` | `examples/example-dot-agent.sh` | `docs/manual/03-reference/01-dot-cli.md` | regression |
+| `dot agent card show` | --a2a --json | `test_fm_agent_a2a_card_json` | `run:agent-a2a-card-json` | `examples/example-dot-agent.sh` | `docs/manual/03-reference/01-dot-cli.md` | regression |
+| `dot agent` | a2a-card --validate / --strict / -s (old name of `dot agent card show --a2a`, until 0.2.582) | `test_fm_agent_a2a_card_validate` | `run:agent-a2a-card-validate` | `examples/example-dot-agent.sh` | `docs/manual/03-reference/01-dot-cli.md` | regression |
 | `dot agent card check` | (default) | `test_fm_agent_conformance` | `run:agent-conformance` | `examples/example-dot-agent.sh` | `docs/manual/03-reference/01-dot-cli.md` | regression |
 | `dot agent card check` | --json / -j, --strict / -s | `test_fm_agent_conformance_json` | `run:agent-conformance-json` | `examples/example-dot-agent.sh` | `docs/manual/03-reference/01-dot-cli.md` | regression |
 | `dot agent` | <unknown> (usage, exit 1) | `test_fm_agent_unknown` | `run:agent` | `examples/example-dot-agent.sh` | `docs/manual/03-reference/01-dot-cli.md` | regression |

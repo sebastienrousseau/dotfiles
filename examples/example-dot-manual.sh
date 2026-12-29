@@ -37,18 +37,9 @@ export HOME="$sandbox" \
 
 printf '=== The dotfiles manual ===\n\n'
 
-# The commands this group provides. Each is shown with the one-line summary
-# the CLI itself carries, so this example cannot drift from the registry.
-group_commands=(manual)
-for cmd in "${group_commands[@]}"; do
-  summary="$( (bash "$dot" help "$cmd" 2>/dev/null || true) |
-    sed -n 's/.*Summary *//p' | sed -n '1,1p' || true)"
-  printf '  dot %-22s %s\n' "$cmd" "${summary:-(see dot help all)}"
-done
-
 printf '\n--- live output ---\n\n'
 mkdir -p "$XDG_DATA_HOME/dotfiles/manual"
 printf "Offline manual body.\n" >"$XDG_DATA_HOME/dotfiles/manual/dotfiles.txt"
-bash "$dot" manual text --offline || true
+bash "$dot" help --manual text --offline
 
 printf '\nThe dotfiles manual example complete.\n'

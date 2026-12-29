@@ -37,16 +37,29 @@ export HOME="$sandbox" \
 
 printf '=== AI providers and the ai cockpit ===\n\n'
 
-# The commands this group provides. Each is shown with the one-line summary
-# the CLI itself carries, so this example cannot drift from the registry.
-group_commands=(ai ai-setup ai-query cl copilot kimi agy ollama opencode aider)
+# The commands of this group, each with the line `dot help` has for it. One
+# that is not there ends the example, so it cannot show an old spelling.
+group_commands=(
+  "ai list"
+  "ai install"
+  "ai start"
+  "ai run"
+  "ai ask"
+  "ai status"
+  "ai check"
+  "ai gateway serve"
+)
 for cmd in "${group_commands[@]}"; do
-  summary="$( (bash "$dot" help "$cmd" 2>/dev/null || true) |
-    sed -n 's/.*Summary *//p' | sed -n '1,1p' || true)"
-  printf '  dot %-22s %s\n' "$cmd" "${summary:-(see dot help all)}"
+  # shellcheck disable=SC2086 # the words of one command
+  summary="$(bash "$dot" help $cmd | sed -n "s/^dot $cmd · //p")"
+  [[ -n "$summary" ]] || {
+    printf 'dot help has no command "%s"\n' "$cmd" >&2
+    exit 1
+  }
+  printf '  dot %-22s %s\n' "$cmd" "$summary"
 done
 
 printf '\n--- live output ---\n\n'
-bash "$dot" ai doctor 2>&1 | sed -n '1,8p' || true
+bash "$dot" ai check 2>&1 | sed -n '1,8p' || [[ $? -eq 1 ]] # 1: a finding
 
 printf '\nAI providers and the ai cockpit example complete.\n'

@@ -211,7 +211,7 @@ func TestStartStreamAndExec(t *testing.T) {
 	ch2, _ := startStream("codex", "architect", "opus", []line{{who: "you", text: "a"}, {who: "codex", text: "b"}}, "go")
 	drain(ch2)
 
-	if dotExec("serve") == nil { // dotExec returns a tea.Cmd
+	if dotExec("gateway", "serve") == nil { // dotExec returns a tea.Cmd
 		t.Fatal("dotExec nil")
 	}
 	if waitForChunk(make(chan streamMsg, 1)) == nil {

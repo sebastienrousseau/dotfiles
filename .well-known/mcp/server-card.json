@@ -20,7 +20,7 @@
     "authentication": "none",
     "policyRef": "defaults/dot_config/dotfiles/mcp-policy.json",
     "mutates": false,
-    "note": "Every tool is read-only and runs a fixed `dot` argument vector without a shell. Mutating paths (`dot mode set`, `dot attest --write`) are deliberately not exposed. The only write any tool causes is the audit-log line `dot mode` appends for every invocation, human or otherwise."
+    "note": "Every tool is read-only and runs a fixed `dot` argument vector without a shell. Mutating paths (`dot agent mode set`, `dot attest show --write`) are deliberately not exposed. The only write any tool causes is the audit-log line `dot agent mode` appends for every invocation, human or otherwise."
   },
   "tools": [
     {

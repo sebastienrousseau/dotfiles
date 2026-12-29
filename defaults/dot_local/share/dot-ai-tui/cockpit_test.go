@@ -78,7 +78,7 @@ func TestRosterHotkeys(t *testing.T) {
 		ran             []string
 		idle            bool // the key starts no command
 	}{
-		{name: "enter opens an agent", tool: "codex", key: "enter", want: on("codex"), ran: []string{"dot ai chat codex"}},
+		{name: "enter opens an agent", tool: "codex", key: "enter", want: on("codex"), ran: []string{"dot ai start codex"}},
 		{name: "slash prefills the input", tool: "claude", key: "/", want: cockpit{tool: "claude", focus: "input", input: "/", action: 3, typing: true}},
 		{name: "p leaves the input empty", tool: "claude", key: "p", want: cockpit{tool: "claude", focus: "input", action: 3, typing: true}},
 		{name: "c", tool: "claude", key: "c", want: jumped("corralctl")},
@@ -87,8 +87,8 @@ func TestRosterHotkeys(t *testing.T) {
 		{name: "r", tool: "claude", key: "r", want: cockpit{tool: "claude", focus: "roster", status: "refreshing…", action: 3}},
 		{name: "i", tool: "aider", key: "i", want: on("aider"), ran: []string{"dot ai install aider"}},
 		{name: "m", tool: "claude", key: "m", want: cockpit{tool: "claude", focus: "roster", status: "model → opus", aiModel: "opus", action: 3}, idle: true},
-		{name: "s starts the gateway", tool: "claude", key: "s", want: on("claude"), ran: []string{"dot ai serve"}},
-		{name: "s stops the gateway", tool: "claude", key: "s", gatewayUp: true, want: on("claude"), ran: []string{"dot ai serve stop"}},
+		{name: "s starts the gateway", tool: "claude", key: "s", want: on("claude"), ran: []string{"dot ai gateway serve"}},
+		{name: "s stops the gateway", tool: "claude", key: "s", gatewayUp: true, want: on("claude"), ran: []string{"dot ai gateway serve stop"}},
 		{name: "an unused key", tool: "claude", key: "z", want: on("claude"), idle: true},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
@@ -140,7 +140,7 @@ func TestSlashCommandEffects(t *testing.T) {
 		{cmd: "/corral status --all", ran: []string{"dot ai corral status --all"}},
 		{cmd: "/mcp", ran: []string{"dot ai mcp "}}, // the empty argument is passed on
 		{cmd: "/draft topic.md", ran: []string{"dot ai draft topic.md"}},
-		{cmd: "/serve now", ran: []string{"dot ai serve"}},
+		{cmd: "/serve now", ran: []string{"dot ai gateway serve"}},
 		{cmd: "/cost all", ran: []string{"dot ai cost"}},
 		{cmd: "/model", says: []string{"models: opus sonnet haiku (blank = default) — current: sonnet"}},
 		{cmd: "/model opus", says: []string{"model → opus"}},

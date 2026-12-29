@@ -34,6 +34,7 @@ These work with every command:
 | `dot agent mode set` | `--sandbox` | Run agents in the OS sandbox again |
 | `dot agent mode set` | `--no-sandbox` | Run agents without the sandbox from now on |
 | `dot agent card show` | `--json`, `-j` | Print the card as JSON |
+| `dot agent card show` | `--a2a` | The published A2A card (.well-known/agent-card.json) instead |
 | `dot agent policy show` | `--no-network` | With the network cut |
 | `dot agent budget show` | `--json` | Print them as JSON (agent/budget.v1) |
 | `dot agent skill list` | `--json` | Print them as JSON (agent/skills.v1) |

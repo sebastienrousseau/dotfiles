@@ -55,10 +55,10 @@ The interface follows ADR-020 (`dot ai <verb>`), modelled on the Claude CLI: bar
 | `dot ai` | Open the **cockpit** — a Bubble Tea TUI for the roster, gateway, and cost |
 | `dot ai "<prompt>"` | One-shot prompt on Claude |
 | `dot ai <tool> "<prompt>"` | One-shot prompt on a named tool (e.g. `dot ai codex "add tests"`) |
-| `dot ai start [tool]` | Open an interactive session (picker if no tool) (`dot ai chat`) |
+| `dot ai start [tool]` | Open an interactive session (picker if no tool) |
 | `dot ai list` | Install status of the roster, with an install picker (`dot ai tools`) |
 | `dot ai install [all\|native\|<tool>] [--yes]` | Install all missing tools, those with an installer of their own, or one, with what they need (asks first) |
-| `dot ai gateway serve [stop\|status]` | Start the local Claude gateway (API key by default) **and** route the other tools through it (`dot ai serve`) |
+| `dot ai gateway serve [stop\|status]` | Start the local Claude gateway (API key by default) **and** route the other tools through it |
 | `dot ai gateway show [--json]` | The running gateway's requests, tokens, tool calls and cost |
 | `dot ai gateway export [--output FILE] [--since DATE] [--json]` | The gateway's usage log as [OpenTelemetry spans](#opentelemetry-export), to a file or standard output |
 | `dot ai inventory show [--json]` | Each installed agent's version, pin, sign-in and hooks, the policy's digest, and the drift among them |
@@ -236,6 +236,8 @@ These forms still work and name the new command. The words after `dot ai` say so
 | `dot ai dashboard` / `dot ai dash` | `dot ai` (the cockpit) |
 | `dot ai proxy …` / `dot ai local on\|off` | `dot ai gateway serve` (`stop` ends it); `dot-ai-proxy` has the single steps |
 | `dot ai watch` | `dot ai status --watch` |
+| `dot ai chat [tool]` | `dot ai start [tool]` |
+| `dot ai serve …` | `dot ai gateway serve …` |
 | `--pattern <name>` | `--style <name>` |
 
 ## Agentic terminal workflows

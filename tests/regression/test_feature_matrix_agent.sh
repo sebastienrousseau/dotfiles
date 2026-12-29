@@ -840,7 +840,7 @@ test_fm_agent_a2a_card() {
   # Reads the checkout's .well-known/agent-card.json, so a healthy card is
   # the only outcome the sandbox can produce.
   test_start "fm_agent_a2a_card"
-  fm_run agent a2a-card
+  fm_run agent card show --a2a
   fm_expect_rc 0
   test_start "fm_agent_a2a_card_reports_the_spec"
   fm_expect_any "A2A" "Spec" "specVersion"
@@ -848,7 +848,7 @@ test_fm_agent_a2a_card() {
 
 test_fm_agent_a2a_card_json() {
   test_start "fm_agent_a2a_card_json"
-  fm_run agent a2a-card --json
+  fm_run agent card show --a2a --json
   fm_expect_rc 0
   test_start "fm_agent_a2a_card_json_is_json"
   fm_expect_json

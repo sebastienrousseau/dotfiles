@@ -90,6 +90,8 @@ alias|opencode|removed|ai run opencode|0.2.538
 alias|aider|removed|ai run aider|0.2.538
 alias|autohand|removed|ai run autohand|0.2.538
 alias|qwen|removed|ai run qwen|0.2.538
+alias|ai chat|deprecated|ai start|0.2.582
+alias|ai serve|deprecated|ai gateway serve|0.2.582
 alias|ai watch|deprecated|ai status --watch|0.2.582
 alias|ai dashboard|deprecated|ai|0.2.582
 alias|ai dash|deprecated|ai|0.2.582

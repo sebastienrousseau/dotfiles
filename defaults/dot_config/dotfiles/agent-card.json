@@ -13,7 +13,7 @@
     "mcp": "dot mcp check --strict --json",
     "conformance": "dot agent card check --strict --json",
     "checkpoint": "dot agent checkpoint list",
-    "a2aCard": "dot agent card show --json"
+    "a2aCard": "dot agent card show --a2a --json"
   },
   "profiles": ["ask", "plan", "apply", "audit"],
   "security": {

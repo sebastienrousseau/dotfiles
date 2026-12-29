@@ -164,6 +164,10 @@ long = "json"
 short = "j"
 summary = "Print the card as JSON"
 
+[[commands.flags]]
+long = "a2a"
+summary = "The published A2A card (.well-known/agent-card.json) instead"
+
 [[commands]]
 object = "log"
 verb = "show"
@@ -309,6 +313,12 @@ summary = "Print the result as JSON"
 long = "strict"
 short = "s"
 summary = "Fail on a warning too"
+
+[[aliases]]
+name = "agent a2a-card"
+target = "agent card show --a2a"
+kind = "deprecated"
+until = "0.2.582"
 
 [[aliases]]
 name = "mode"

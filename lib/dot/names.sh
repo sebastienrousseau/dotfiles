@@ -91,11 +91,11 @@ _dot_table_load() {
 
 # _dot_record TYPE KEY: the fields after `TYPE|KEY|` in _REC; false if none.
 # A regex, not ${var#*pat}: bash removes a pattern prefix in quadratic time.
-# Keys are lowercase words and flags only, so user input never reaches the
-# regex unescaped (a `|` would split the pattern into alternatives).
+# Keys are lowercase words, digits and flags only, so user input never reaches
+# the regex unescaped (a `|` would split the pattern into alternatives).
 _dot_record() {
   _REC=""
-  [[ "$2" =~ ^[a-z][a-z\ -]*$ ]] || return 1
+  [[ "$2" =~ ^[a-z][a-z0-9\ -]*$ ]] || return 1
   _dot_table_load
   # Bytes will do: in UTF-8 bash converts the whole table for each search.
   local LC_ALL=C

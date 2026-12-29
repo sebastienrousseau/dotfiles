@@ -198,6 +198,10 @@
        "long": "json",
        "short": "j",
        "summary": "Print the card as JSON"
+      },
+      {
+       "long": "a2a",
+       "summary": "The published A2A card (.well-known/agent-card.json) instead"
       }
      ]
     },
@@ -378,6 +382,12 @@
     }
    ],
    "aliases": [
+    {
+     "name": "agent a2a-card",
+     "target": "agent card show --a2a",
+     "kind": "deprecated",
+     "until": "0.2.582"
+    },
     {
      "name": "mode",
      "target": "agent mode",
@@ -889,6 +899,18 @@
      "target": "ai run qwen",
      "kind": "removed",
      "until": "0.2.538"
+    },
+    {
+     "name": "ai chat",
+     "target": "ai start",
+     "kind": "deprecated",
+     "until": "0.2.582"
+    },
+    {
+     "name": "ai serve",
+     "target": "ai gateway serve",
+     "kind": "deprecated",
+     "until": "0.2.582"
     },
     {
      "name": "ai watch",

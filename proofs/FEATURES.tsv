@@ -701,10 +701,6 @@ matrix: dot mode → dot agent mode show: AGENT_PROFILE_CONFIG / AGENT_STATE_FIL
 matrix: dot mode → dot agent mode: dot_config/dotfiles/agent-profiles.json `defaultProfile` / `profiles` / `rbac` / `delegation`	Dotfiles.Dispatch.unknown_verb_runs_nothing	dispatch	tests/unit/proofs/test_dispatch_model.sh
 matrix: dot mode → dot agent mode set: ~/.config/dotfiles/agent-mode.env state file (DOT_AGENT_PROFILE …)	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
 matrix: dot agent: (default = current profile)	Dotfiles.Dispatch.dispatch_domain	dispatch	tests/unit/proofs/test_dispatch_model.sh
-matrix: dot agent card: (default table)	Dotfiles.Dispatch.unknown_verb_runs_nothing	dispatch	tests/unit/proofs/test_dispatch_model.sh
-matrix: dot agent card: --json	Dotfiles.Dispatch.unknown_verb_runs_nothing	dispatch	tests/unit/proofs/test_dispatch_model.sh
-matrix: dot agent card: AGENT_CARD_CONFIG overrides the card file	Dotfiles.Dispatch.unknown_verb_runs_nothing	dispatch	tests/unit/proofs/test_dispatch_model.sh
-matrix: dot agent card: dot_config/dotfiles/agent-card.json `name` / `version` / `protocols` / `platforms`	Dotfiles.Dispatch.unknown_verb_runs_nothing	dispatch	tests/unit/proofs/test_dispatch_model.sh
 matrix: dot agent log: [count]	Dotfiles.Dispatch.unknown_verb_runs_nothing	dispatch	tests/unit/proofs/test_dispatch_model.sh
 matrix: dot agent checkpoint: list (default) [count]	Dotfiles.Dispatch.unknown_verb_runs_nothing	dispatch	tests/unit/proofs/test_dispatch_model.sh
 matrix: dot agent checkpoint: save [profile] <command>	Dotfiles.Dispatch.unknown_verb_runs_nothing	dispatch	tests/unit/proofs/test_dispatch_model.sh
@@ -716,9 +712,6 @@ matrix: dot agent checkpoint: replay (no id, exit 1) / <unknown action> (exit 1)
 matrix: dot agent delegate: <name> <command> (delegation enabled)	Dotfiles.Dispatch.unknown_verb_runs_nothing	dispatch	tests/unit/proofs/test_dispatch_model.sh
 matrix: dot agent delegate: refused when delegation is disabled (exit 1) / unknown delegate (exit 1)	Dotfiles.Dispatch.unknown_verb_runs_nothing	dispatch	tests/unit/proofs/test_dispatch_model.sh
 matrix: dot agent delegate: (no name or command, exit 1)	Dotfiles.Dispatch.unknown_verb_runs_nothing	dispatch	tests/unit/proofs/test_dispatch_model.sh
-matrix: dot agent a2a-card: (default)	Dotfiles.Dispatch.unknown_verb_goes_to_the_plugin	dispatch	tests/unit/proofs/test_dispatch_model.sh
-matrix: dot agent a2a-card: --json / -j	Dotfiles.Dispatch.unknown_verb_goes_to_the_plugin	dispatch	tests/unit/proofs/test_dispatch_model.sh
-matrix: dot agent a2a-card: --validate / --strict / -s	Dotfiles.Dispatch.unknown_verb_goes_to_the_plugin	dispatch	tests/unit/proofs/test_dispatch_model.sh
 matrix: dot agent: <unknown> (usage, exit 1)	Dotfiles.Dispatch.dispatch_domain	dispatch	tests/unit/proofs/test_dispatch_model.sh
 matrix: dot agents list → dot agent context show: (default)	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
 matrix: dot agents check → dot agent context check: (in sync, exit 0)	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
@@ -1006,3 +999,15 @@ matrix: dot fleet ns: old spelling of `dot fleet namespace`	Dotfiles.Dispatch.un
 matrix: dot fleet policy show: (default)	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
 matrix: dot fleet policy set: advisory\|strict (writes agent-profiles.json)	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
 matrix: dot fleet policy set: <invalid> (exit 1) / no mode (exit 64) / <unknown> verb (exit 127)	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
+spelling: agent card show --a2a	Dotfiles.Dispatch.commands_are_sound	dispatch	tests/unit/proofs/test_dispatch_model.sh
+option: agent card show --a2a	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
+old name: agent a2a-card	Dotfiles.Dispatch.shortcut_is_its_target	dispatch	tests/unit/proofs/test_dispatch_model.sh
+old name: ai chat	Dotfiles.Dispatch.shortcut_is_its_target	dispatch	tests/unit/proofs/test_dispatch_model.sh
+old name: ai serve	Dotfiles.Dispatch.shortcut_is_its_target	dispatch	tests/unit/proofs/test_dispatch_model.sh
+matrix: dot agent card show: (default table)	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
+matrix: dot agent card show: --json	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
+matrix: dot agent card show: AGENT_CARD_CONFIG overrides the card file	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
+matrix: dot agent card show: dot_config/dotfiles/agent-card.json `name` / `version` / `protocols` / `platforms`	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
+matrix: dot agent card show: --a2a	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
+matrix: dot agent card show: --a2a --json	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
+matrix: dot agent: a2a-card --validate / --strict / -s (old name of `dot agent card show --a2a`, until 0.2.582)	Dotfiles.Dispatch.dispatch_domain	dispatch	tests/unit/proofs/test_dispatch_model.sh

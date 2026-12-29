@@ -259,6 +259,7 @@ cmd|ui show|@ui show|read|The primitives on offer
 cmd|ui select|@ui select|read|Pick one of the lines on standard input
 cmd|ui run|@ui run|write|Run a command behind one line; show its output if it fails
 cmd|ui table show|@ui table show|read|Draw tab-separated lines as a table
+run|agent card show --a2a|@agent card show --a2a||
 run|ai install --interactive|@ai install --interactive||
 run|ai status --watch|@ai status --watch||
 run|cli list --available|@cli list --available||
@@ -287,6 +288,7 @@ flag|agent resume|dry-run|n||List the agents and resume none
 flag|agent mode set|sandbox|||Run agents in the OS sandbox again
 flag|agent mode set|no-sandbox|||Run agents without the sandbox from now on
 flag|agent card show|json|j||Print the card as JSON
+flag|agent card show|a2a|||The published A2A card (.well-known/agent-card.json) instead
 pass|agent checkpoint save|words||
 flag|agent policy show|no-network|||With the network cut
 arg|agent policy show|claude codex copilot goose crush amp continue kimi perplexity agy ollama opencode aider autohand qwen||
@@ -522,6 +524,7 @@ flag|ui select|header||text|The line above the list
 flag|ui select|prompt||text|What stands before the search
 flag|ui run|label||text|What the line says
 pass|ui run|words||
+alias|agent a2a-card|deprecated|agent card show --a2a|0.2.582
 alias|mode|removed|agent mode|0.2.538
 alias|agents|removed|agent context|0.2.538
 alias|ai-setup|removed|ai install --interactive|0.2.538
@@ -539,6 +542,8 @@ alias|opencode|removed|ai run opencode|0.2.538
 alias|aider|removed|ai run aider|0.2.538
 alias|autohand|removed|ai run autohand|0.2.538
 alias|qwen|removed|ai run qwen|0.2.538
+alias|ai chat|deprecated|ai start|0.2.582
+alias|ai serve|deprecated|ai gateway serve|0.2.582
 alias|ai watch|deprecated|ai status --watch|0.2.582
 alias|ai dashboard|deprecated|ai|0.2.582
 alias|ai dash|deprecated|ai|0.2.582

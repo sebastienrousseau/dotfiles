@@ -335,7 +335,7 @@ func (m model) openSelectedTool() (tea.Model, tea.Cmd) {
 	if t.group == "ecosystem" {
 		return m.triggerControlAction(m.actionIdx)
 	}
-	return m, dotExec("chat", t.name)
+	return m, dotExec("start", t.name)
 }
 
 // startTyping focuses the chat input; "/" also opens the command palette.
@@ -354,9 +354,9 @@ func (m model) focusInput() (tea.Model, tea.Cmd) {
 
 func (m model) toggleGateway() tea.Cmd {
 	if m.gatewayUp {
-		return dotExec("serve", "stop")
+		return dotExec("gateway", "serve", "stop")
 	}
-	return dotExec("serve")
+	return dotExec("gateway", "serve")
 }
 
 func (m model) jumpToTool(name string) (tea.Model, tea.Cmd) {
@@ -379,7 +379,7 @@ func (m model) triggerControlAction(idx int) (tea.Model, tea.Cmd) {
 		return m.focusInput()
 	}
 	if act.interactive {
-		return m, dotExec("chat", t.name)
+		return m, dotExec("start", t.name)
 	}
 	m.running = true
 	m.status = "running " + t.name + " · " + act.label + "…"
@@ -433,7 +433,7 @@ func (m model) submitInput(pal []paletteItem) (tea.Model, tea.Cmd) {
 		}
 		m.transcript = append(m.transcript, line{who: "sys",
 			text: "opening " + m.tools[m.cursor].name + " session — " + it.label + " works there"})
-		return m, dotExec("chat", m.tools[m.cursor].name)
+		return m, dotExec("start", m.tools[m.cursor].name)
 	}
 	q := strings.TrimSpace(m.input.Value())
 	if q == "" {

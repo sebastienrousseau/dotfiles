@@ -16,7 +16,7 @@ render_with_liquid: false
 | `dot` CLI | `bin/dot` + `plugins/<domain>/` + `lib/dot/` (plus the remaining `scripts/dot/commands/` routes) | It is the product. Splitting it from the configuration it manages would create a version-skew problem between the CLI and the config schema it reads (`defaults/.chezmoidata.toml`). |
 | Configuration tree | `defaults/` (chezmoi source, rebased via `.chezmoiroot`) | Same reason, inverted: the config depends on the CLI's template data. |
 | **MCP governance surface and server** | `plugins/mcp/` → `dot mcp`, server in `defaults/dot_local/share/dot-mcp/` (Go), discovery card at `.well-known/mcp/server-card.json` | See below. |
-| **A2A agent card** | `.well-known/agent-card.json`, validated by `dot agent a2a-card --validate` (a plugin verb outside the ADR-020 names, still routed), conformance suite via `dot agent card check` | A static discovery document plus a subcommand. Nothing to host separately. |
+| **A2A agent card** | `.well-known/agent-card.json`, shown by `dot agent card show --a2a` and checked by `dot agent card check` | A static discovery document plus a subcommand. Nothing to host separately. |
 | AI cockpit TUI | `defaults/dot_local/share/dot-ai-tui/` (Go) | Tested by `go-tests.yml`. Ships as part of the config tree; useless without it. |
 | `dot-ui` widgets | `defaults/dot_local/share/dot-ui/` (Go) | Tested by `go-tests.yml`. Same reasoning. |
 | **WASM verifier** | `lib/wasm-tools/` (Rust, crate `dot-sys`), built for `wasm32-wasip1` and run under `wasmtime` by `dot attest verify` | See below. |
@@ -269,7 +269,7 @@ The claims above are checkable rather than aspirational:
 | `lib/wasm-tools` really builds and runs as wasm | `cargo build --release --target wasm32-wasip1 --manifest-path lib/wasm-tools/Cargo.toml && wasmtime run lib/wasm-tools/target/wasm32-wasip1/release/dot-sys.wasm` → a record whose `engine` is `wasm` |
 | The host build of the same source says so | `cargo run --manifest-path lib/wasm-tools/Cargo.toml` → `"engine": "native"` |
 | The verifier has a caller | `dot attest verify`; `rg -l attest-verify scripts/` |
-| The A2A card is valid | `dot agent a2a-card --validate`; conformance with `dot agent card check` |
+| The A2A card is valid | `dot agent card check` |
 | Card versions match the manifest | `bash scripts/verify-release-versions` (both cards are checked surfaces) |
 | The three taps are generated, not authored | `pkg/README.md` and the `release-distribute-*.yml` workflows |
 | The registry document is schema-valid | `bash tools/ci/check-registry.sh` |

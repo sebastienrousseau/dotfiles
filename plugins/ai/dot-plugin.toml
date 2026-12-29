@@ -443,6 +443,18 @@ summary = "Stop waiting after this long (default 180)"
 # Old words of dot ai (N7). They stop working one family release after the
 # one that announced it.
 [[aliases]]
+name = "ai chat"
+target = "ai start"
+kind = "deprecated"
+until = "0.2.582"
+
+[[aliases]]
+name = "ai serve"
+target = "ai gateway serve"
+kind = "deprecated"
+until = "0.2.582"
+
+[[aliases]]
 name = "ai watch"
 target = "ai status --watch"
 kind = "deprecated"

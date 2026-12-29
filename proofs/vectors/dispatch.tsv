@@ -1248,6 +1248,8 @@ ui|table|show|zz|a b	entry|ui|table|show|zz|a b	-
 ui|table|showq	refused|127	-
 ui|table|show|--help	shown	-
 ui|table|show|--|--help	entry|ui|table|show|--|--help	-
+agent|card|show|--a2a	entry|agent|card|show|--a2a	-
+agent|card|show|--a2a|zz	entry|agent|card|show|--a2a|zz	-
 ai|install|--interactive	entry|ai|install|--interactive	-
 ai|install|--interactive|zz	entry|ai|install|--interactive|zz	-
 ai|status|--watch	entry|ai|status|--watch	-
@@ -1278,6 +1280,8 @@ tool|list|--packages	entry|tool|list|--packages	-
 tool|list|--packages|zz	entry|tool|list|--packages|zz	-
 tool|list|--locked	entry|tool|list|--locked	-
 tool|list|--locked|zz	entry|tool|list|--locked|zz	-
+agent|a2a-card	entry|agent|a2a-card	-
+agent|a2a-card|zz	entry|agent|a2a-card|zz	-
 mode	refused|127	-
 mode|zz	refused|127	-
 agents	refused|127	-
@@ -1312,6 +1316,10 @@ autohand	refused|127	-
 autohand|zz	refused|127	-
 qwen	refused|127	-
 qwen|zz	refused|127	-
+ai|chat	entry|ai|chat	-
+ai|chat|zz	entry|ai|chat|zz	-
+ai|serve	entry|ai|serve	-
+ai|serve|zz	entry|ai|serve|zz	-
 ai|watch	entry|ai|watch	-
 ai|watch|zz	entry|ai|watch|zz	-
 ai|dashboard	entry|ai|dashboard	-
@@ -2200,13 +2208,10 @@ ai|dash|--help	shown	-
 ai|eco	entry|ai|eco	-
 ai|doctor	entry|ai|doctor	-
 ai|delegate|a b	entry|ai|delegate|a b	-
-ai|chat	entry|ai|chat	-
-ai|serve	entry|ai|serve	-
 ai|run|claude|a b	entry|ai|run|claude|a b	-
 mcp|doctor	entry|mcp|doctor	-
 mcp|doctor|--json	entry|mcp|doctor|--json	-
 mcp|registry	entry|mcp|registry	-
-agent|a2a-card	entry|agent|a2a-card	-
 agent|conformance|--strict	entry|agent|conformance|--strict	-
 fleet|events|5	entry|fleet|events|5	-
 fleet|ns	entry|fleet|ns	-
@@ -2854,6 +2859,9 @@ agent|card|show|--json=-Z|x	entry|agent|card|show|--json=-Z|x	-
 agent|card|show|--jsonx	refused|64	-
 agent|card|show|-j	entry|agent|card|show|-j	-
 agent|card|show|y|-j|x	entry|agent|card|show|y|-j|x	-
+agent|card|show|--a2a|-Z	refused|64	-
+agent|card|show|--a2a=-Z|x	entry|agent|card|show|--a2a=-Z|x	-
+agent|card|show|--a2ax	refused|64	-
 agent|policy|show|--no-network	entry|agent|policy|show|--no-network	-
 agent|policy|show|--no-network|-Z	refused|64	-
 agent|policy|show|--no-network=-Z|x	entry|agent|policy|show|--no-network=-Z|x	-

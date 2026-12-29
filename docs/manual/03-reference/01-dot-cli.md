@@ -290,7 +290,7 @@ dot ai wait [<name>] [--timeout S]   # until it stops working (default 180 s)
 `dot ai status --watch` runs in a terminal of its own (press Ctrl-C to stop it). It listens on the socket the hooks send to, starts from the state files, prints a line each time an agent's state changes, and posts a desktop notification when a session becomes blocked on a permission prompt or a question, at most once per session every 30 seconds. It is part of the cockpit binary (`dot-ai-tui`, built when `DOTFILES_AI=1`); only one runs at a time, and the hooks never start it. `dot ai status --watch service on` keeps it running from login instead: a launchd agent on macOS (`~/Library/LaunchAgents/com.sebastienrousseau.dot-ai-watch.plist`, logging to `~/.local/state/dot/ai/watch.log`) or a systemd user service on Linux (`dot-ai-watch.service`). It is restarted when it fails and stays down after a clean exit; `off` unloads and deletes it, and `status` says whether it is loaded.
 
 Add `--style <name>` (architect, hardener, refactor) to `dot ai run` to steer a prompt.
-The top-level forms (`dot cl`, `dot claude`, `dot ai-setup`, `dot ai-query`) were removed in 0.2.538 and exit 127. A few old words of `dot ai` (`dashboard`, `dash`, `proxy`, `local`, `watch`) still run, name the new command, and stop working in 0.2.582. <!-- version-sync:keep --> See [AI.md](../../AI.md) for the full guide.
+The top-level forms (`dot cl`, `dot claude`, `dot ai-setup`, `dot ai-query`) were removed in 0.2.538 and exit 127. A few old words of `dot ai` (`chat`, `serve`, `watch`, `dashboard`, `dash`, `proxy`, `local`) still run, name the new command, and stop working in 0.2.582. <!-- version-sync:keep --> See [AI.md](../../AI.md) for the full guide.
 
 ### `dot session`
 
@@ -369,7 +369,7 @@ dot agent skill check [--json]  # each skill's form, and copies that differ
 dot agent export              # the AI bill of materials, as CycloneDX JSON
 dot agent log show [<n>]      # last n agent log entries (default 20)
 dot agent checkpoint list     # saved checkpoints
-dot agent card show           # the agent card
+dot agent card show           # the agent card (--a2a: the published one)
 dot agent card check          # check the agent card against the A2A spec
 ```
 

@@ -101,9 +101,9 @@ else
 fi
 
 test_start "help_tables_nonempty"
-# The tables back the old names' help, so they shrink as P2.1 moves each
-# domain to its plugin's entry; the floor only guards against an empty read.
-if [[ ${#specs[@]} -ge 5 && ${#details[@]} -ge 5 ]]; then
+# They describe `help` and `version`; every other command has its line in its
+# manifest. The floor only guards against an empty read.
+if [[ ${#specs[@]} -ge 1 && ${#details[@]} -ge 1 ]]; then
   TESTS_PASSED=$((TESTS_PASSED + 1))
   printf '  \033[0;32m✓\033[0m %s: %d specs + %d details\n' "$CURRENT_TEST" "${#specs[@]}" "${#details[@]}"
 else
@@ -153,7 +153,7 @@ HIDDEN_FROM_HELP="apply update scorecard attestation security-score health healt
 
 test_start "dot_help_cmd_works_for_every_visible_command"
 broken=()
-skipped=0
+skipped=0 visible_count=0
 for cmd in "${routes[@]}"; do
   # Meta routes never take `dot help`
   case " help --help -h version --version -v " in
@@ -161,8 +161,11 @@ for cmd in "${routes[@]}"; do
   esac
   # Hidden-from-help exemption
   case " $HIDDEN_FROM_HELP " in
-    *" $cmd "*) skipped=$((skipped + 1)); continue ;;
+    *" $cmd "*)
+      skipped=$((skipped + 1)); continue
+      ;;
   esac
+  visible_count=$((visible_count + 1))
   # run_with_timeout bounds the help call on every host, with or without
   # GNU timeout(1).
   out="$(run_with_timeout 5 bash "$DOT_CLI" help "$cmd" 2>&1 || true)"
@@ -174,7 +177,6 @@ for cmd in "${routes[@]}"; do
 done
 if [[ ${#broken[@]} -eq 0 ]]; then
   TESTS_PASSED=$((TESTS_PASSED + 1))
-  visible_count=$((${#routes[@]} - skipped - 6))
   printf '  \033[0;32m✓\033[0m %s: %d visible commands answered, %d hidden skipped\n' \
     "$CURRENT_TEST" "$visible_count" "$skipped"
 else

@@ -116,8 +116,8 @@ readonly -a SAFE_COMMANDS=(
   "shell alias status --tiers"
 
   # Agent / Meta
-  "agent card"
-  "agent a2a-card"
+  "agent card show"
+  "agent card show --a2a"
   "agent status"
   "agent mode list"
   "agent check"

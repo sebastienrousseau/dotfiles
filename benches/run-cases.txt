@@ -161,9 +161,9 @@ agent-card-check|agent card check|0
 agent-log|agent log show|0
 agent-checkpoint-list|agent checkpoint list|0
 agent-delegate-usage|agent delegate list|0
-agent-a2a-card|agent a2a-card|0
-agent-a2a-card-json|agent a2a-card --json|0
-agent-a2a-card-validate|agent a2a-card --validate|0
+agent-a2a-card|agent card show --a2a|0
+agent-a2a-card-json|agent card show --a2a --json|0
+agent-a2a-card-validate|agent card check --strict|0
 agent-conformance|agent card check|0
 agent-conformance-json|agent card check --json|0
 agent-export|agent export|0

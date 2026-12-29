@@ -37,17 +37,29 @@ export HOME="$sandbox" \
 
 printf '=== Encrypted secrets and SSH material ===\n\n'
 
-# The commands this group provides. Each is shown with the one-line summary
-# the CLI itself carries, so this example cannot drift from the registry.
-group_commands=(secrets secrets-init secrets-create ssh-key ssh-cert)
+# The commands of this group, each with the line `dot help` has for it. One
+# that is not there ends the example, so it cannot show an old spelling.
+group_commands=(
+  "secret init"
+  "secret new"
+  "secret edit"
+  "secret list"
+  "secret show"
+  "secret key new"
+  "secret cert new"
+)
 for cmd in "${group_commands[@]}"; do
-  summary="$( (bash "$dot" help "$cmd" 2>/dev/null || true) |
-    sed -n 's/.*Summary *//p' | sed -n '1,1p' || true)"
-  printf '  dot %-22s %s\n' "$cmd" "${summary:-(see dot help all)}"
+  # shellcheck disable=SC2086 # the words of one command
+  summary="$(bash "$dot" help $cmd | sed -n "s/^dot $cmd · //p")"
+  [[ -n "$summary" ]] || {
+    printf 'dot help has no command "%s"\n' "$cmd" >&2
+    exit 1
+  }
+  printf '  dot %-22s %s\n' "$cmd" "$summary"
 done
 
 printf '\n--- live output ---\n\n'
-bash "$dot" secrets provider || true
-bash "$dot" secrets list 2>&1 | sed -n '1,3p' || true
+bash "$dot" secret provider show
+bash "$dot" secret list | sed -n '1,3p'
 
 printf '\nEncrypted secrets and SSH material example complete.\n'
