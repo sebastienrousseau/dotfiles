@@ -53,7 +53,7 @@ nothing is left behind.
 | Channel | Install |
 |---|---|
 | Homebrew (macOS / Linux) | `brew install sebastienrousseau/tap/dot` |
-| Scoop (Windows) | `scoop bucket add sebastienrousseau https://github.com/sebastienrousseau/scoop-bucket && scoop install dot` |
+| Scoop (Windows) | `scoop bucket add sebastienrousseau https://github.com/sebastienrousseau/scoop-bucket`, then `scoop install dot`. [The whole path on Windows](../../guides/INSTALL.md#windows) |
 | AUR (Arch) | `paru -S dot-cli-git` |
 | npm | `npx -p @sebastienrousseau/dotfiles dotfiles-install` (runs the same `install.sh`) |
 | Nix | `nix profile install ~/.dotfiles/nix#dot-utils` after cloning; `nix develop ~/.dotfiles/nix` for the dev shell |
@@ -103,7 +103,7 @@ air-gapped host; unpack it and run `./install.sh --force`.
 Silent install (no prompts):
 
 ```bash
-# After downloading and verifying the installer as shown above:
+# In this terminal, do step 1 (download and check) of docs/guides/INSTALL.md first.
 DOTFILES_SILENT=1 DOTFILES_NONINTERACTIVE=1 \
   bash "$installer_dir/dotfiles-install.sh" --force
 ```

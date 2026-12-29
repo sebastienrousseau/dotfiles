@@ -76,7 +76,7 @@ Path A continues below.
 old_source="$(chezmoi source-path)"
 mv "$old_source" ~/chezmoi-source-old
 
-# Download and verify the release installer per docs/guides/INSTALL.md first.
+# In this terminal, do step 1 (download and check) of docs/guides/INSTALL.md first.
 bash "$installer_dir/dotfiles-install.sh"
 
 # chezmoi refuses two sources for one file (dot_gitconfig beside

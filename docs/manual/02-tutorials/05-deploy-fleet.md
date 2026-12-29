@@ -21,7 +21,7 @@ Goal: all three running the same `.dotfiles` with per-host customization, each w
 On each new host:
 
 ```sh
-# Download and verify the release installer per the installation guide first.
+# In this terminal, do step 1 (download and check) of docs/guides/INSTALL.md first.
 bash "$installer_dir/dotfiles-install.sh"
 ```
 

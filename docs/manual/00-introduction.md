@@ -53,7 +53,7 @@ dot help --manual text      # pipe plain text to pager
 ## Quick Install
 
 ```sh
-# After the verified release download documented in the root README:
+# In this terminal, do step 1 (download and check) of docs/guides/INSTALL.md first.
 bash "$installer_dir/dotfiles-install.sh"
 dot doctor
 ```

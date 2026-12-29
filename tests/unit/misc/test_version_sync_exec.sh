@@ -87,6 +87,10 @@ build_sandbox() {
 [site](https://example.invalid/dotfiles/v$readme/)
 echo "0000000000000000000000000000000000000000000000000000000000000000  \$installer_dir/dotfiles-install.sh" | sha256sum -c -
 EOF
+  # The two install pages carry README's download lines.
+  mkdir -p "$SANDBOX/docs/guides" "$SANDBOX/docs/manual/02-tutorials"
+  { echo "https://x/releases/download/v$readme/dotfiles-install-$readme.sh" && tail -n 1 "$SANDBOX/README.md"; } | tee "$SANDBOX/docs/guides/INSTALL.md" \
+    >"$SANDBOX/docs/manual/02-tutorials/01-first-install.md"
   cat >"$SANDBOX/docs/reference/FEATURES.md" <<EOF
 # Features
 
@@ -214,6 +218,9 @@ expected_ihash="$(sha256sum "$SANDBOX/install.sh" 2>/dev/null | awk '{print $1}'
 [[ -n "$expected_ihash" ]] || expected_ihash="$(shasum -a 256 "$SANDBOX/install.sh" 2>/dev/null | awk '{print $1}')"
 assert_file_contains "$SANDBOX/README.md" "$expected_ihash" \
   "write path updates installer sha256 in README"
+for page in docs/guides/INSTALL.md docs/manual/02-tutorials/01-first-install.md; do
+  assert_file_contains "$SANDBOX/$page" "$expected_ihash" "write path updates installer sha256 in $page"
+done
 assert_file_contains "$CHEZMOIDATA" 'previous_dotfiles_version = "8.8.8"' \
   "write path advances previous_dotfiles_version"
 assert_file_contains "$SANDBOX/docs/reference/FEATURES.md" "dotfiles:9.9.9" \

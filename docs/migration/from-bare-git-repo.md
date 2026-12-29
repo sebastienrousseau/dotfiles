@@ -70,7 +70,7 @@ first:
 mv "$HOME/.dotfiles" "$HOME/.dotfiles.bare.bak"
 alias config='git --git-dir=$HOME/.dotfiles.bare.bak --work-tree=$HOME'
 
-# Download and verify the release installer per docs/guides/INSTALL.md first.
+# In this terminal, do step 1 (download and check) of docs/guides/INSTALL.md first.
 bash "$installer_dir/dotfiles-install.sh"
 ```
 

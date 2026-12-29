@@ -21,7 +21,7 @@ If you only need to symlink `.bashrc`, use stow. If you're operating a fleet of 
 
 ### Does it work on Windows?
 
-Only via WSL2. Native Windows PowerShell support exists for baseline parity (aliases, prompt), but the full feature set (chezmoi, Mise, theme engine) requires WSL2.
+Yes, in two ways. In WSL2 you get everything Linux has. In PowerShell 7.5 or later you get the profile, the prompt, the aliases and the commands that need no Unix tool, such as `dot apply`, `dot diff` and `dot doctor`; the theme engine and most other commands need WSL2 or Git Bash. [PowerShell parity](../../reference/POWERSHELL_PARITY.md) lists each command.
 
 ### Is it production-ready?
 
@@ -43,7 +43,7 @@ CIELAB distances approximate human perception. A Δ in RGB might look identical 
 
 Two reasons:
 
-1. **Maintenance** — 100+ themes × 20+ applications = thousands of template variables to keep in sync. Generation from wallpapers eliminates that.
+1. **Maintenance** — 300 themes × 20+ applications = thousands of template variables to keep in sync. Generation from wallpapers eliminates that.
 2. **User agency** — users bring their own wallpapers. The theme adapts to them, not the other way around.
 
 The engine can still produce Catppuccin-like output: give it a Catppuccin wallpaper and you get Catppuccin-aligned terminal colors.
@@ -89,7 +89,7 @@ You lose access to all secrets encrypted only for that key. Recovery requires an
 
 ### Does this require an API key?
 
-No. The AI tools (Claude Code, Codex, Copilot) are installed but require their own authentication. `dot ai list` shows what's present without invoking any remote service.
+No. No AI tool is installed for you: `dot ai install all` installs them when you ask, and each then has its own sign-in. `dot ai list` shows what's present without invoking any remote service.
 
 ### What is MCP?
 
@@ -160,7 +160,7 @@ Not currently.
 
 ### Why so much emphasis on attestation?
 
-Because AI agents operating on your workstation can do anything you can. Attestation is the audit trail — who ran what, when, with which policy. Without it, agent operations are black boxes.
+Because an AI agent on your computer can do anything you can. `dot attest show` writes down the state of the machine at one moment: version, signing, policies and agent settings. Compare two of them to see what changed. It is not a history of who ran what: that is in the local logs (`dot agent log show`, and `log.jsonl` of each domain).
 
 ### Why Apache-2.0 OR MIT?
 

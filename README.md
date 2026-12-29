@@ -62,16 +62,16 @@
 
 ## Install
 
-### As a Bash library
+### On macOS, Linux and WSL
 
-Not published on its own: `lib/dot`, the Bash library behind `dot`, is the SDK its plugins source. Install the framework with the installer, pinned to a release and refused unless its SHA-256 matches ([why](docs/security/INSTALL_VERIFICATION.md)):
+These two lines download the installer of one release, refuse it unless its SHA-256 matches ([why](docs/security/INSTALL_VERIFICATION.md)), and run it. What to have ready on your system, and the steps for Windows, are in [the install guide](docs/guides/INSTALL.md):
 
 ```bash
 installer_dir="$(mktemp -d)" && curl -fsSLo "$installer_dir/dotfiles-install.sh" https://github.com/sebastienrousseau/dotfiles/releases/download/v0.2.580/dotfiles-install-0.2.580.sh
 echo "f7f0500bf248920ad668254d0a3eb1cea55cef1b40b61812f0bc3a29829538ea  $installer_dir/dotfiles-install.sh" | $(command -v sha256sum || echo shasum -a 256) -c - && bash "$installer_dir/dotfiles-install.sh" --provision
 ```
 
-It needs `git` and `curl`, clones the release to `~/.dotfiles`, applies it and puts `dot` in `~/.local/bin`; `--provision` also installs the toolchain (packages, fonts, the tools `dot doctor` checks): the shell is ready within five minutes, and what a slow connection has not brought by then is installed in the background. mise (`mise use -g github:sebastienrousseau/dotfiles`, then the release's own `install.sh`; `dot system update` moves the pin), Homebrew (`brew install sebastienrousseau/tap/dot`), AUR (`paru -S dot-cli-git`), Scoop, Nix, npm (`npx -p @sebastienrousseau/dotfiles dotfiles-install`) and from-source installs each have a section in the manual's [install methods](docs/manual/02-tutorials/07-install-methods.md).
+It needs `git` and `curl`, clones the release to `~/.dotfiles`, applies it and puts `dot` in `~/.local/bin`; `--provision` also installs the toolchain (packages, fonts, the tools `dot doctor` checks), asks for your password once, and installs Homebrew on a Mac without it. The shell is ready in about five minutes; what a slow connection has not brought by then is installed in the background. mise (`mise use -g github:sebastienrousseau/dotfiles`, then the release's own `install.sh`; `dot system update` moves the pin), Homebrew (`brew install sebastienrousseau/tap/dot`), AUR (`paru -S dot-cli-git`), Scoop, Nix, npm (`npx -p @sebastienrousseau/dotfiles dotfiles-install`) and from-source installs each have a section in the manual's [install methods](docs/manual/02-tutorials/07-install-methods.md).
 
 ---
 
@@ -182,8 +182,8 @@ interactive shell startup (`dot doctor perf show`, recorded weekly by
 | `dot version` cold start, fastest of 11 | ≤ 150 ms budget, met on every green run | Linux, `ubuntu-latest` |
 | `dot version` cold start, fastest of 11 | ≤ 200 ms budget, met on every green run | macOS CI runner |
 | `dot version` cold start, fastest of 11 | 23-24 ms (2026-12-18) | local macOS (MacBook Neo), bash 5.3 |
-| zsh interactive startup, mean | ≤ 250 ms target | `dot doctor perf show` |
-| bash interactive startup, mean | ≤ 60 ms target | `dot doctor perf show` |
+| zsh interactive startup, median | ≤ 250 ms target | `dot doctor perf show` |
+| bash interactive startup, median | ≤ 60 ms target | `dot doctor perf show` |
 
 See [`docs/BENCHMARKS.md`](docs/BENCHMARKS.md) for methodology and full results.
 
@@ -198,7 +198,7 @@ See [`docs/BENCHMARKS.md`](docs/BENCHMARKS.md) for methodology and full results.
 | **AI, agents, and MCP** | Agent profiles (`dot agent mode`): ask, plan, apply, audit. Pattern library (`dot ai pattern`): architect, hardener, refactor, bundled in `dot_config/ai/patterns/`. MCP policy enforcement (`dot mcp`). AI commit messages (`dot config save`). The `dot ai` cockpit installs and runs Codex, Copilot, Antigravity, Aider, OpenCode and friends from one Bubble Tea TUI; `dot ai gateway serve` gives any Anthropic- or OpenAI-protocol tool a local Claude endpoint on your Anthropic API key (subscription routing is an explicit opt-in; see Anthropic's terms in `docs/AI.md`) ([ADR-012](docs/adr/ADR-012-ai-fleet-local-proxy.md), [`docs/AI.md`](docs/AI.md)). Every agent session is logged with a policy hash and an outcome. |
 | **Security, trust, governance** | age and SOPS keep secrets encrypted at rest and out of history. SSH ed25519 signing plus trust metadata back every commit. Gitleaks, detect-secrets, TruffleHog, policy checks, and compliance workflows. `dot attest` records machine state, policy, prompt, and model metadata in tracked JSON. No telemetry ([PRIVACY.md](PRIVACY.md)), and [a CI test](tests/unit/qa/test_ai_egress.sh) of the hosts `dot ai` contacts. Telemetry controls and local-first defaults (`dot security telemetry apply`, `dot security dns apply`, `dot security firewall apply`, `dot security usb apply`, `dot security lock apply`, `dot security disk show`). SPDX SBOM and Grype CVE scanning in CI. npm releases authenticate through OIDC trusted publishing with provenance, never a long-lived token. |
 | **Themes** | 296 wallpaper-derived themes, dark and light paired; `dot theme`, `dot theme toggle`, `dot theme family`, `dot theme sync` with the OS appearance; `dot theme wallpaper set rotate` and `dot theme wallpaper set sync`. See [Wallpaper-driven themes](docs/manual/01-concepts/03-theme-engine.md#wallpaper-driven-themes). |
-| **Fleet and remote** | `dot fleet` status, drift, events, namespace, RBAC enforce mode; `dot fleet apply` runs `dot sync` (or a custom `--cmd`) on every host in `fleet.toml`; `dot fleet push` deploys the environment to a fresh host over SSH; `dot config export` builds an offline archive. |
+| **Fleet and remote** | `dot fleet` status, drift, events, namespace, RBAC enforce mode; `dot fleet apply` runs `dot config update && dot doctor` (or a custom `--cmd`) on every host in `fleet.toml`; `dot fleet push` deploys the environment to a fresh host over SSH; `dot config export` builds an offline archive. |
 | **Diagnostics** | `dot doctor` (deep audit, `--ai` analysis), `dot doctor status` dashboard, `dot doctor score`, `dot security score show`, `dot fleet drift`, `dot doctor snapshot new`, `dot doctor metric list` (JSONL observability), `dot shell history list`, `dot tool list --packages`. |
 | **Distribution** | Release archives with a `PREFIX` / `DESTDIR` Makefile, man pages generated at build and install time (`dot.1` and one `dot-<domain>.1` per domain), generated completions, Homebrew tap, Scoop bucket, AUR, npm, Nix; `dot config uninstall` removes the managed environment. |
 
@@ -240,7 +240,7 @@ The [`examples/`](examples/) directory includes runnable walkthroughs for every 
 - **You want a dependency-free shell config.** `install.sh --provision` installs chezmoi, mise, starship, zoxide, atuin, fzf, and Go for TUI satellites (`--minimal` and `DOTFILES_ULTRA_FAST=1` cut this down, but a single `.zshrc` is lighter).
 - **You need full nushell parity.** Nushell is Tier 3 (<5% of the zsh feature set; [ADR-011](docs/adr/ADR-011-nushell-tier3-keep.md)).
 - **You need native Windows without WSL to be first-class.** `dot.ps1` covers apply, status, doctor, mise, agents, and fleet; themes and most diagnostics need bash.
-- **You need CI-backed Fedora or Arch support.** Both are community-supported; CI runs Ubuntu, macOS, and Windows ([`docs/reference/SUPPORT_MATRIX.md`](docs/reference/SUPPORT_MATRIX.md)).
+- **You need CI-backed Fedora or Arch support.** Both are community-supported: CI installs a release on them, and runs the tests on Ubuntu, Alpine, macOS and Windows ([`docs/reference/SUPPORT_MATRIX.md`](docs/reference/SUPPORT_MATRIX.md)).
 - **You do not want `apply` to run scripts.** `chezmoi apply` runs idempotent `run_onchange_*` hooks (previewable with `dot sync --check`); package provisioning runs only with `install.sh --provision`.
 - **You need a second human reviewer on every merge.** This is a single-maintainer project gated by CI, DCO, and signed commits.
 
@@ -284,8 +284,8 @@ trigger are described in [`DEVELOPMENT.md`](DEVELOPMENT.md).
 [GitHub Security Advisories](https://github.com/sebastienrousseau/dotfiles/security/advisories)
 or <security@sebastienrousseau.com>; see
 [`SECURITY.md`](SECURITY.md) for the response SLA (Critical: 24 h
-initial response, 48 h target; High: 72 h / 7 days; Medium: 5 / 30
-business days; Low: 10 / 90), the supported-version table, and the
+initial response, 48 h target; High: 72 h / 7 days; Medium: 5 business days /
+30 days; Low: 10 business days / 90 days), the supported-version table, and the
 GPG key for encrypted reports
 ([`docs/security/DISCLOSURE.md`](docs/security/DISCLOSURE.md),
 [`docs/security/KEY_ROTATION.md`](docs/security/KEY_ROTATION.md)).

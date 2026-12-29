@@ -68,8 +68,8 @@ rollback for that specific migration.
 tar -czf ~/dotfiles-backup-$(date +%F).tar.gz -C "$HOME" \
   .bashrc .zshrc .config .gitconfig 2>/dev/null || true
 
-# 2. After the verified release download in docs/guides/INSTALL.md,
-#    install the framework. This overwrites the files the defaults manage.
+# 2. Do step 1 (download and check) of docs/guides/INSTALL.md in this
+#    terminal, then install the framework. This overwrites the files the defaults manage.
 bash "$installer_dir/dotfiles-install.sh"
 
 # 3. Restore your own files from the backup, then bring them under

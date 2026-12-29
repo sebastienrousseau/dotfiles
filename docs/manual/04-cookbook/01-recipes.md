@@ -11,7 +11,7 @@ Short recipes for common tasks.
 ### 1. Install on a fresh machine
 
 ```sh
-# After the verified release download in the installation guide:
+# In this terminal, do step 1 (download and check) of docs/guides/INSTALL.md first.
 bash "$installer_dir/dotfiles-install.sh"
 ```
 

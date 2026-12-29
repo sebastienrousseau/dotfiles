@@ -281,7 +281,7 @@ page is the bug.
 
 ```bash
 # The framework (everything, chezmoi-managed)
-bash "$installer_dir/dotfiles-install.sh"  # after the verified download in the README
+bash "$installer_dir/dotfiles-install.sh"  # after step 1 of docs/guides/INSTALL.md
 
 # Only the dot CLI, from the attested release archive
 gh release download --repo sebastienrousseau/dotfiles --pattern 'dot-*.tar.gz'  # the latest release
