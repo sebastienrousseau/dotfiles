@@ -49,13 +49,13 @@ main() {
 
   # Test genpass under load
   source "$REPO_ROOT/defaults/.chezmoitemplates/functions/security/genpass.sh" 2>/dev/null || true
-  if type genpass &>/dev/null; then
+  if declare -F genpass >/dev/null; then
     stress_test_function "genpass" "genpass 16"
   fi
 
   # Test extract help (no actual extraction)
   source "$REPO_ROOT/defaults/.chezmoitemplates/functions/files/extract.sh" 2>/dev/null || true
-  if type extract &>/dev/null; then
+  if declare -F extract >/dev/null; then
     stress_test_function "extract --help" "extract --help"
   fi
 }
