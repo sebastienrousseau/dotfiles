@@ -28,12 +28,22 @@ colour_files() {
     -exec grep -lE '(\\0?33|\\e|\\x1b|'"$ESC"')\[[0-9;]*m' {} +) | sort
 }
 
+# asks FILE: it, or the Rust program it is a part of, reads NO_COLOR.
+asks() {
+  if [[ "$1" == *.rs ]]; then
+    grep -rqE 'var\("NO_COLOR"\)' "$REPO_ROOT/${1%%/src/*}/src" 2>/dev/null ||
+      grep -rqE 'var\("NO_COLOR"\)' "$REPO_ROOT/${1%%/tests/*}/src" 2>/dev/null
+  else
+    grep -q 'NO_COLOR' "$REPO_ROOT/$1"
+  fi
+}
+
 test_start "a_script_with_colour_codes_asks_no_color"
 wrong="" asked=0
 while IFS= read -r file; do
   asked=$((asked + 1))
   [[ "$ALLOWED" != *" $file "* ]] || continue
-  grep -q 'NO_COLOR' "$REPO_ROOT/$file" || wrong+="$file "
+  asks "$file" || wrong+="$file "
 done < <(colour_files "$REPO_ROOT")
 assert_equals "" "$wrong" "use lib/dot/ui.sh, or test NO_COLOR"
 assert_true "[[ $asked -gt 10 ]]" "$asked files were asked"
