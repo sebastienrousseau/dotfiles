@@ -1,28 +1,32 @@
 # shellcheck shell=bash
 # SPDX-License-Identifier: Apache-2.0 OR MIT
 # Copyright (c) 2015-2026 Sebastien Rousseau
+
+# _get_bookmarks <command>: the names it knows. The bm script and the bookmark
+# functions each have a file of their own.
+_get_bookmarks() {
+  case "$1" in
+    bm*) cut -d' ' -f1 "${HOME}/.config/shell/bookmarks" 2>/dev/null ;;
+    *) cut -d':' -f1 "${BOOKMARK_FILE}" 2>/dev/null ;;
+  esac
+  return 0
+}
+
 if [[ -n "${BASH_VERSION:-}" && -z "${_CD_COMPLETION_LOADED:-}" ]]; then
   # CD Navigation - Tab Completion
 
-  # Helper to list all bookmark names
-  _get_bookmarks() {
-    if [[ -f "${BOOKMARK_FILE}" ]]; then
-      cut -d':' -f1 "${BOOKMARK_FILE}"
-    fi
-  }
-
-  # Completion for bookmarks
+  # Completion for bookmarks; bash gives the command as $1.
   _bookmark_complete() {
     local curr_arg
     curr_arg=${COMP_WORDS[COMP_CWORD]}
 
     if [[ $COMP_CWORD -eq 1 ]]; then
       if type mapfile &>/dev/null; then
-        mapfile -t COMPREPLY < <(compgen -W "$(_get_bookmarks)" -- "$curr_arg")
+        mapfile -t COMPREPLY < <(compgen -W "$(_get_bookmarks "$1")" -- "$curr_arg")
       else
         # Fallback for older bash versions
         # shellcheck disable=SC2207
-        COMPREPLY=($(compgen -W "$(_get_bookmarks)" -- "$curr_arg"))
+        COMPREPLY=($(compgen -W "$(_get_bookmarks "$1")" -- "$curr_arg"))
       fi
     fi
   }
@@ -56,18 +60,12 @@ if [[ -n "${ZSH_VERSION:-}" && -z "${_CD_COMPLETION_LOADED_ZSH:-}" ]]; then
   if command -v compdef >/dev/null 2>&1; then
     _CD_COMPLETION_LOADED_ZSH=1
 
-    _get_bookmarks() {
-      if [[ -f "${BOOKMARK_FILE}" ]]; then
-        cut -d':' -f1 "${BOOKMARK_FILE}"
-      fi
-    }
-
     _bookmark_complete_zsh() {
       local -a bookmarks
       local line
       while IFS= read -r line; do
         bookmarks+=("$line")
-      done < <(_get_bookmarks)
+      done < <(_get_bookmarks "${words[1]}")
       compadd -Q -- "${bookmarks[@]}"
     }
 
