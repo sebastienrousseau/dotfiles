@@ -141,6 +141,18 @@ fn a_table_asks_the_terminal_nothing() {
 }
 
 #[test]
+fn a_program_in_the_background_leaves_the_terminal_alone() {
+    let script = format!("set -m; {{ echo A | dot-ui run; {SAY_STATUS} }} & wait");
+    let mut terminal = OnTerminal::start(&script, &[("TERM", "xterm-kitty")]);
+    terminal.wait_for("status=0");
+    assert!(
+        !terminal.screen.contains("\x1b]11"),
+        "{:?}",
+        terminal.screen
+    );
+}
+
+#[test]
 fn a_terminal_without_colours_is_not_asked_for_its_background() {
     let script = format!("echo A | dot-ui run; {SAY_STATUS}");
     let plain = [("TERM", "xterm-kitty"), ("NO_COLOR", "1")];

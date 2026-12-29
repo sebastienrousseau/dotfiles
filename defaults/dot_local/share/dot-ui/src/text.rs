@@ -98,6 +98,13 @@ mod tests {
     use super::*;
 
     #[test]
+    fn a_line_of_100000_letters_is_read_whole() {
+        let text = "x".repeat(100_000) + "\nb";
+        let read: Vec<usize> = lines(text.as_bytes()).map(|line| line.len()).collect();
+        assert_eq!(read, [100_000, 1]);
+    }
+
+    #[test]
     fn control_and_direction_characters_become_visible() {
         for (from, to) in [
             ("plain text", "plain text"),

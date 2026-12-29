@@ -286,6 +286,18 @@ mod tests {
     }
 
     #[test]
+    fn a_terminal_that_says_only_what_it_is_ends_the_wait() {
+        let (sender, answers) = mpsc::channel();
+        sender
+            .send(Input::PrimaryDeviceAttributes(Vec::new()))
+            .unwrap();
+        let start = Instant::now();
+        let patience = Duration::from_secs(5);
+        assert!(matches!(wait_for_answer(&answers, patience), Ok(None)));
+        assert!(start.elapsed() < patience);
+    }
+
+    #[test]
     fn ps_and_the_system_name_the_same_groups() {
         let words = |file| {
             let groups = groups(file);
