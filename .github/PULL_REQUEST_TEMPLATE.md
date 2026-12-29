@@ -42,6 +42,8 @@ This PR {{announces what it does, in one plain line}}.
 
 * `{{COMMAND}}`: {{result, with numbers}}.
 * `{{BUILD_COMMAND}}`: {{result, e.g. clean; build self-checks pass}}.
+* States tested: {{fresh, upgraded, again, interrupted, offline, unattended, refused; name each one left out, and why}}.
+* {{FOR EACH FAULT FIXED: why did no check catch it, and which check does now}}.
 
 ## Checksums
 

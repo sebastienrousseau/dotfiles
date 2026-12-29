@@ -442,7 +442,7 @@ Generated reference for the shell SDK (`lib/dot/`), CLI JSON schemas (`schemas/c
 
 | Function | Summary |
 | --- | --- |
-| `dot_write_whole` |  |
+| `dot_write_whole` | dot\_write\_whole [--replace] FILE COMMAND... — write what COMMAND prints to FILE, whole or not at all (see the top of this file). |
 
 ## CLI JSON Schemas (`schemas/cli/`)
 
