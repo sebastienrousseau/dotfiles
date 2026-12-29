@@ -422,7 +422,6 @@ Generated reference for the shell SDK (`lib/dot/`), CLI JSON schemas (`schemas/c
 
 | Function | Summary |
 | --- | --- |
-| `sed_in_place` | Portable in-place `sed` that works on GNU + BSD sed. |
 | `check_cmd` | Test whether a command is invocable. |
 | `validate_xdg_path` | validate\_xdg\_path `<var_name>` `<path>` — Warn and return 1 if path is not absolute. |
 | `is_help_flag` | True (rc=0) iff any arg is --help or -h. |
