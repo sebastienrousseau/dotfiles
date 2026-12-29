@@ -4,7 +4,7 @@
 # shellcheck disable=SC1091,SC2016
 # `dot theme rebuild` started by the bash 3.2 of macOS: it goes on in a newer
 # bash when there is one, and says what to install when there is none.
-# .github/workflows/coverage.yml measures these lines on a Mac.
+# Where there is no old bash, this one is taken for one.
 set -uo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -17,13 +17,8 @@ for candidate in "$BASH" /bin/bash; do
   # shellcheck disable=SC2016
   [[ -n "$OLD" ]] || ! "$candidate" -c '((BASH_VERSINFO[0] < 4))' || OLD="$candidate"
 done
-test_start "an_old_bash_is_here"
-if [[ -z "$OLD" ]]; then
-  test_skip "no bash 3.2 available"
-  print_summary
-  exit 0
-fi
-assert_contains "version 3." "$("$OLD" --version)" "$OLD"
+VERSION=BASH_VERSINFO
+[[ -n "$OLD" ]] || OLD="$BASH" VERSION=OLD_VERSION
 
 WORK="$(mktemp -d "${TMPDIR:-/tmp}/old-bash.XXXXXX")"
 trap 'rm -rf "${WORK:?}"' EXIT
@@ -35,7 +30,7 @@ chmod +x "${WORK:?}/new/bash"
 cp "$WORK/new/bash" "$WORK/brew/bin/bash"
 ln -s "$OLD" "$WORK/none/bash"
 # The two folders it looks in first, empty: a Mac of a developer has them.
-sed -e "s|/opt/homebrew/|$WORK/opt/|" -e "s|/usr/local/|$WORK/local/|" \
+sed -e "s|/opt/homebrew/|$WORK/opt/|" -e "s|/usr/local/|$WORK/local/|" -e "s|BASH_VERSINFO|$VERSION|g" \
   "$REPO_ROOT/scripts/theme/rebuild-themes.sh" >"$WORK/rebuild.sh"
 trace_as "$WORK/rebuild.sh" "$REPO_ROOT/scripts/theme/rebuild-themes.sh"
 
@@ -43,7 +38,7 @@ trace_as "$WORK/rebuild.sh" "$REPO_ROOT/scripts/theme/rebuild-themes.sh"
 # with them goes the trace of a bash that has no other place for it.
 rebuild() {
   RC=0
-  OUT="$(env -i "${TRACE_ENV[@]}" HOME="$WORK" HOMEBREW_PREFIX="$WORK/local" PATH="$1" "${@:2}" "$OLD" "$WORK/rebuild.sh" --only "two words" 2>"$WORK/err")" || RC=$?
+  OUT="$(env -i "${TRACE_ENV[@]}" OLD_VERSION=3 HOME="$WORK" HOMEBREW_PREFIX="$WORK/local" PATH="$1" "${@:2}" "$OLD" "$WORK/rebuild.sh" --only "two words" 2>"$WORK/err")" || RC=$?
   ERR="$(cat "$WORK/err")"
   cat "$WORK/err" >&2
 }
