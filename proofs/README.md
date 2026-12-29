@@ -38,9 +38,9 @@ rests on.
 Every feature has a line, but the lines are not worth the same, and the
 report counts them apart:
 
-- **148 features have a theorem about a decision of their own**, such as which
+- **164 features have a theorem about a decision of their own**, such as which
   generation a rollback restores. All eighteen parts are among them.
-- **862 have one only about the way there**: the command is reached with its
+- **846 have one only about the way there**: the command is reached with its
   arguments, a wrong word is refused, an old name is explained, a flag has the
   value the host gave it. What such a command then does is tested, not proved.
   `dot mcp` and `dot config profile` are of this kind.
@@ -92,6 +92,9 @@ A theorem about a decision of a feature is not a proof of the whole feature.
 | `Protect` | `dot security ... apply` changes nothing in a dry run or before you agreed; it says "set" only of what it read back, and it fails when the setting is off, or when it cannot be read and a command failed; the firewall is not switched on after a step that failed. `dot system settings apply` tries every setting, and says "complete" only when each was taken |
 | `Machine` | `dot system update` tries every step and fails if one failed; it does not pull over work of yours, and no old tool version goes that may be the only one, nor when mise gives no answer. `clean` prunes only the caches of dot, and only when you agreed. What `schedule` says is planned is the job that is there. `icloud apply` replaces no folder that holds something |
 | `Parts` | Eleven commands that report on several things end with 0 only when each was looked at and is good, or a warning; a part that failed, or that gave no answer, is never a success, whatever the others are |
+| `Config` | `dot config`: `sync --check` changes nothing, and is refused beside `--pull`; `add` and `edit` hand on what was named or nothing; `save` commits only what you agreed to, never the words of an agent that failed; `init` runs nobody's repository without your word, and moves what was there aside; `import` writes only in the folders its question named |
+| `Hooks` | `dot cli hook install` and `remove` change only dot's own entries in the settings of Claude, Gemini and Codex: yours stay, in their order, and so does a `notify` of your own |
+| `Modules` | `dot cli install` costs you no file: what it replaces is put aside; `update` changes nothing of yours, all or nothing, and one that stops half way is undone; `remove` takes only what the module put there and no other module has or may have; `registry set` changes one line, which reads back as given |
 
 ## How much work
 
@@ -201,6 +204,14 @@ the background.
 - **Parts:** the other `check`, `verify` and `status` commands: their exit
   status is tested, not compared with the model. That each of the eleven looks
   at all it should is up to its tests too.
+- **Config:** what `chezmoi`, the editor and the agent do. That a path is
+  absolute and plainly spelled is looked at, not where a link in it leads.
+- **Hooks:** that the settings are valid JSON; a file that is not is left alone,
+  which is tested, not proved. Codex's file is read line by line, so a `notify`
+  over several lines is not seen as dot's.
+- **Modules:** full disks. That chezmoi writes the files of the module and no
+  other is chezmoi's word, played by the test: fetching and signatures are
+  `Download`'s and the registry tests' part.
 
 ## Running it
 

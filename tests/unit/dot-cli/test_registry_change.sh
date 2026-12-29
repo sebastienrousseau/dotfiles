@@ -287,6 +287,41 @@ assert_contains "not what the module installed" "$OUT" "and is named"
 assert_equals "two" "$(cat "$SANDBOX_HOME/.local/share/tool/new")" "a file another module has stays"
 assert_equals "other" "$(ls -A "$MODULES")" "the record is gone, a left-over copy too, the other's is not"
 
+# What another module has is asked of its record. One that cannot be read, or
+# one an update was killed over, is no "no".
+test_start "remove_keeps_what_another_module_may_have"
+module tool dot_local/bin/executable_dot-tool=two dot_config/tool.conf=two dot_local/share/tool/new=two
+publish tool=1.1.0 other=1.0.0
+shared() { # shared WHAT: install tool and other, let WHAT happen to other, remove tool
+  rm -rf "${MODULES:?}" "${SANDBOX_HOME:?}/.local/share/tool" "${SANDBOX_HOME:?}/.config/tool.conf"
+  sandbox_dot cli install tool --yes
+  sandbox_dot cli install other --yes
+  "$1"
+  sandbox_dot cli remove tool --yes
+  assert_equals "0" "$RC" "$1: removed"
+  assert_equals "two" "$(cat "$SANDBOX_HOME/.local/share/tool/new" 2>&1)" "$1: the file they share stays"
+  assert_contains "another module has it too" "$OUT" "$1: and it says why"
+}
+a_damaged_record() { echo '{"name":' >"$MODULES/other/installed.json"; }
+an_empty_record() { : >"$MODULES/other/installed.json"; }
+a_record_without_files() { echo '{"name":"other","version":"1.0.0"}' >"$MODULES/other/installed.json"; }
+an_update_killed_half_way() { mv "$MODULES/other" "$MODULES/.other.old"; }
+for what in a_damaged_record an_empty_record a_record_without_files an_update_killed_half_way; do shared "$what"; done
+
+test_start "a_link_you_put_in_place_of_a_file_is_yours"
+rm -rf "${MODULES:?}" "${SANDBOX_HOME:?}/.local/share/tool"
+sandbox_dot cli install tool --yes
+mkdir -p "$SANDBOX_HOME/mine"
+mv "$SANDBOX_HOME/.config/tool.conf" "$SANDBOX_HOME/mine/tool.conf"
+ln -s ../mine/tool.conf "$SANDBOX_HOME/.config/tool.conf"
+module tool dot_local/bin/executable_dot-tool=four dot_config/tool.conf=four dot_local/share/tool/new=two
+publish tool=1.3.0 other=1.0.0
+sandbox_dot cli update tool --yes
+assert_equals "0|../mine/tool.conf|two" "$RC|$(readlink "$SANDBOX_HOME/.config/tool.conf")|$(cat "$SANDBOX_HOME/mine/tool.conf")" "an update leaves it, though its content is the module's"
+sandbox_dot cli remove tool --yes
+assert_equals "../mine/tool.conf" "$(readlink "$SANDBOX_HOME/.config/tool.conf")" "and so does a removal"
+rm -rf "${SANDBOX_HOME:?}/.config/tool.conf" "${SANDBOX_HOME:?}/.local/share/tool"
+
 test_start "remove_only_what_dot_installed"
 mkdir -p "$MODULES/stranger"
 before="$(state)"

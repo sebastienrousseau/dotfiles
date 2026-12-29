@@ -46,6 +46,9 @@ import Vectors.Quiet
 import Vectors.Protect
 import Vectors.Machine
 import Vectors.Parts
+import Vectors.Config
+import Vectors.Hooks
+import Vectors.Modules
 
 def write (name : String) (rows : Vectors.Rows) : IO Unit := do
   IO.FS.writeFile s!"vectors/{name}.tsv" (String.join (rows.map fun r => "\t".intercalate r ++ "\n"))
@@ -148,3 +151,15 @@ def main : IO Unit := do
   write "machine-link" MachineVectors.links
   write "parts" PartsVectors.rows
   write "parts-commands" PartsVectors.real
+  write "config-sync" ConfigVectors.syncs
+  write "config-files" ConfigVectors.files
+  write "config-save" ConfigVectors.saves
+  write "config-init" ConfigVectors.inits
+  write "config-import" ConfigVectors.imports
+  write "hooks" HooksVectors.rows
+  write "hooks-codex" HooksVectors.codexRows
+  write "modules-remove" ModulesVectors.removals
+  write "modules-update" ModulesVectors.updates
+  write "modules-undo" ModulesVectors.undone
+  write "modules-install" ModulesVectors.installs
+  write "modules-url" ModulesVectors.urls

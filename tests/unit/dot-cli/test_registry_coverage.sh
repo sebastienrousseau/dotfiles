@@ -165,7 +165,7 @@ chmod +x "$BIN/mv"
 rc="$(run set-url "https://example.test/r.json")"
 rm -f "$BIN/mv"
 assert_equals "1" "$rc" "failed commit is an error"
-assert_file_contains "$OUT" "failed to commit" "commit failure reported"
+assert_file_contains "$OUT" "failed to write" "commit failure reported"
 cat >"$BIN/mktemp" <<EOF
 #!$REAL_BASH
 echo "$WORK/no/such/dir/tmp"

@@ -1,0 +1,67 @@
+yes	claude	failed	-	silence	no-commit
+yes	claude	failed	-	enter	no-commit
+yes	claude	failed	-	y	no-commit
+yes	claude	failed	-	Y	no-commit
+yes	claude	failed	-	n	no-commit
+yes	claude	failed	-	x	no-commit
+yes	claude	-none-	-	silence	no-commit
+yes	claude	-none-	-	enter	no-commit
+yes	claude	-none-	-	y	no-commit
+yes	claude	-none-	-	Y	no-commit
+yes	claude	-none-	-	n	no-commit
+yes	claude	-none-	-	x	no-commit
+yes	claude	feat: a	-	silence	no-commit
+yes	claude	feat: a	-	enter	feat: a
+yes	claude	feat: a	-	y	feat: a
+yes	claude	feat: a	-	Y	feat: a
+yes	claude	feat: a	-	n	no-commit
+yes	claude	feat: a	-	x	no-commit
+yes	claude	|feat: a||- b	-	silence	no-commit
+yes	claude	|feat: a||- b	-	enter	feat: a||- b
+yes	claude	|feat: a||- b	-	y	feat: a||- b
+yes	claude	|feat: a||- b	-	Y	feat: a||- b
+yes	claude	|feat: a||- b	-	n	no-commit
+yes	claude	|feat: a||- b	-	x	no-commit
+yes	claude	```text|feat: a|```	-	silence	no-commit
+yes	claude	```text|feat: a|```	-	enter	feat: a
+yes	claude	```text|feat: a|```	-	y	feat: a
+yes	claude	```text|feat: a|```	-	Y	feat: a
+yes	claude	```text|feat: a|```	-	n	no-commit
+yes	claude	```text|feat: a|```	-	x	no-commit
+yes	claude	```|```	-	silence	no-commit
+yes	claude	```|```	-	enter	no-commit
+yes	claude	```|```	-	y	no-commit
+yes	claude	```|```	-	Y	no-commit
+yes	claude	```|```	-	n	no-commit
+yes	claude	```|```	-	x	no-commit
+yes	claude	feat: a ``` b||	-	silence	no-commit
+yes	claude	feat: a ``` b||	-	enter	feat: a ``` b
+yes	claude	feat: a ``` b||	-	y	feat: a ``` b
+yes	claude	feat: a ``` b||	-	Y	feat: a ``` b
+yes	claude	feat: a ``` b||	-	n	no-commit
+yes	claude	feat: a ``` b||	-	x	no-commit
+yes	claude	line 0|line 1|line 2|line 3|line 4|line 5|line 6|line 7|line 8|line 9|line 10|line 11|line 12|line 13|line 14|line 15|line 16|line 17|line 18|line 19|line 20|line 21|line 22|line 23|line 24|line 25|line 26|line 27|line 28|line 29|line 30|line 31|line 32|line 33|line 34|line 35|line 36|line 37|line 38|line 39|line 40|line 41|line 42|line 43|line 44	-	silence	no-commit
+yes	claude	line 0|line 1|line 2|line 3|line 4|line 5|line 6|line 7|line 8|line 9|line 10|line 11|line 12|line 13|line 14|line 15|line 16|line 17|line 18|line 19|line 20|line 21|line 22|line 23|line 24|line 25|line 26|line 27|line 28|line 29|line 30|line 31|line 32|line 33|line 34|line 35|line 36|line 37|line 38|line 39|line 40|line 41|line 42|line 43|line 44	-	enter	line 0|line 1|line 2|line 3|line 4|line 5|line 6|line 7|line 8|line 9|line 10|line 11|line 12|line 13|line 14|line 15|line 16|line 17|line 18|line 19|line 20|line 21|line 22|line 23|line 24|line 25|line 26|line 27|line 28|line 29|line 30|line 31|line 32|line 33|line 34|line 35|line 36|line 37|line 38|line 39
+yes	claude	line 0|line 1|line 2|line 3|line 4|line 5|line 6|line 7|line 8|line 9|line 10|line 11|line 12|line 13|line 14|line 15|line 16|line 17|line 18|line 19|line 20|line 21|line 22|line 23|line 24|line 25|line 26|line 27|line 28|line 29|line 30|line 31|line 32|line 33|line 34|line 35|line 36|line 37|line 38|line 39|line 40|line 41|line 42|line 43|line 44	-	y	line 0|line 1|line 2|line 3|line 4|line 5|line 6|line 7|line 8|line 9|line 10|line 11|line 12|line 13|line 14|line 15|line 16|line 17|line 18|line 19|line 20|line 21|line 22|line 23|line 24|line 25|line 26|line 27|line 28|line 29|line 30|line 31|line 32|line 33|line 34|line 35|line 36|line 37|line 38|line 39
+yes	claude	line 0|line 1|line 2|line 3|line 4|line 5|line 6|line 7|line 8|line 9|line 10|line 11|line 12|line 13|line 14|line 15|line 16|line 17|line 18|line 19|line 20|line 21|line 22|line 23|line 24|line 25|line 26|line 27|line 28|line 29|line 30|line 31|line 32|line 33|line 34|line 35|line 36|line 37|line 38|line 39|line 40|line 41|line 42|line 43|line 44	-	Y	line 0|line 1|line 2|line 3|line 4|line 5|line 6|line 7|line 8|line 9|line 10|line 11|line 12|line 13|line 14|line 15|line 16|line 17|line 18|line 19|line 20|line 21|line 22|line 23|line 24|line 25|line 26|line 27|line 28|line 29|line 30|line 31|line 32|line 33|line 34|line 35|line 36|line 37|line 38|line 39
+yes	claude	line 0|line 1|line 2|line 3|line 4|line 5|line 6|line 7|line 8|line 9|line 10|line 11|line 12|line 13|line 14|line 15|line 16|line 17|line 18|line 19|line 20|line 21|line 22|line 23|line 24|line 25|line 26|line 27|line 28|line 29|line 30|line 31|line 32|line 33|line 34|line 35|line 36|line 37|line 38|line 39|line 40|line 41|line 42|line 43|line 44	-	n	no-commit
+yes	claude	line 0|line 1|line 2|line 3|line 4|line 5|line 6|line 7|line 8|line 9|line 10|line 11|line 12|line 13|line 14|line 15|line 16|line 17|line 18|line 19|line 20|line 21|line 22|line 23|line 24|line 25|line 26|line 27|line 28|line 29|line 30|line 31|line 32|line 33|line 34|line 35|line 36|line 37|line 38|line 39|line 40|line 41|line 42|line 43|line 44	-	x	no-commit
+yes	claude	feat: a	fix: mine||- why	silence	no-commit
+yes	claude	feat: a	fix: mine||- why	enter	fix: mine||- why
+yes	claude	feat: a	fix: mine||- why	y	fix: mine||- why
+yes	claude	feat: a	fix: mine||- why	Y	fix: mine||- why
+yes	claude	feat: a	fix: mine||- why	n	no-commit
+yes	claude	feat: a	fix: mine||- why	x	no-commit
+yes	claude	feat: a	-none-	silence	no-commit
+yes	claude	feat: a	-none-	enter	no-commit
+yes	claude	feat: a	-none-	y	no-commit
+yes	claude	feat: a	-none-	Y	no-commit
+yes	claude	feat: a	-none-	n	no-commit
+yes	claude	feat: a	-none-	x	no-commit
+yes	claude	feat: a	-	y	feat: a
+yes	aider	feat: a	-	y	feat: a
+yes	agy	feat: a	-	y	feat: a
+yes	sgpt	feat: a	-	y	feat: a
+yes	ollama	feat: a	-	y	feat: a
+yes	nobody	feat: a	-	y	no-commit
+no	claude	feat: a	-	y	no-commit

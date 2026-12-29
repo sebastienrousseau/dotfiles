@@ -61,14 +61,21 @@ _refuse() {
   exit 1
 }
 
+# _plain PATH: PATH with a / at its end and no two in a row.
+_plain() { printf '%s/\n' "$1" | tr -s /; }
+
 # _checkout: CHECKOUT, the checkout import may overwrite: DOTFILES_DIR, else
-# ~/.dotfiles. A DOTFILES_DIR in mise's folder is a release and no checkout. One that is relative, or holds the home itself (/, $HOME),
-# would let a bundle write anywhere in it, so it is refused.
+# ~/.dotfiles. A DOTFILES_DIR in mise's folder is a release and no checkout.
+# One that is relative, or holds the home itself (/, $HOME), however it is
+# spelled, would let a bundle write anywhere in it, so it is refused
+# (proofs/Dotfiles/Config.lean).
 _checkout() {
+  local plain
   CHECKOUT="${DOTFILES_DIR:-$HOME/.dotfiles}"
   [[ "$CHECKOUT/" != "$HOME/.local/share/mise/"* ]] || CHECKOUT="$HOME/.dotfiles"
   CHECKOUT="${CHECKOUT%/}"
-  [[ "$CHECKOUT" == /* && "$HOME/" != "$CHECKOUT/"* ]] ||
+  plain="$(_plain "$CHECKOUT")"
+  [[ "$CHECKOUT" == /* && "$(_plain "$HOME")" != "$plain"* && "$plain" != */./* && "$plain" != */../* ]] ||
     _refuse "DOTFILES_DIR ($DOTFILES_DIR) must be an absolute path that does not hold the home ($HOME)"
 }
 

@@ -5,18 +5,7 @@ command: ai install
 command: ai login
 command: ai pattern edit
 command: ai update
-command: cli hook install
-command: cli hook remove
-command: cli install
-command: cli registry set
-command: cli remove
-command: cli update
-command: config add
-command: config edit
-command: config import
-command: config init
 command: config profile set
-command: config save
 command: doctor backup
 command: doctor fix
 command: doctor snapshot new

@@ -1,0 +1,236 @@
+install	-none-	notify = ["/d/dot", "cli", "hook", "run", "--agent", "codex"]
+remove	-none-	-none-
+install	[profiles.p]	notify = ["/d/dot", "cli", "hook", "run", "--agent", "codex"]|[profiles.p]
+remove	[profiles.p]	[profiles.p]
+install	notify = ["/d/dot", "cli", "hook", "run", "--agent", "codex"]	notify = ["/d/dot", "cli", "hook", "run", "--agent", "codex"]
+remove	notify = ["/d/dot", "cli", "hook", "run", "--agent", "codex"]	-none-
+install	notify = ["/gone/dot", "cli", "hook", "run", "--agent", "codex"]	notify = ["/d/dot", "cli", "hook", "run", "--agent", "codex"]
+remove	notify = ["/gone/dot", "cli", "hook", "run", "--agent", "codex"]	-none-
+install	notify = ["say", "done"]	left
+remove	notify = ["say", "done"]	left
+install	"notify" = ["say"]	left
+remove	"notify" = ["say"]	left
+install	  notify=[	left
+remove	  notify=[	left
+install	model = "m"	notify = ["/d/dot", "cli", "hook", "run", "--agent", "codex"]|model = "m"
+remove	model = "m"	model = "m"
+install	# notify = ["x"]	notify = ["/d/dot", "cli", "hook", "run", "--agent", "codex"]|# notify = ["x"]
+remove	# notify = ["x"]	# notify = ["x"]
+install	notify_all = 1	notify = ["/d/dot", "cli", "hook", "run", "--agent", "codex"]|notify_all = 1
+remove	notify_all = 1	notify_all = 1
+install	[profiles.p]|[profiles.p]	notify = ["/d/dot", "cli", "hook", "run", "--agent", "codex"]|[profiles.p]|[profiles.p]
+remove	[profiles.p]|[profiles.p]	[profiles.p]|[profiles.p]
+install	[profiles.p]|notify = ["/d/dot", "cli", "hook", "run", "--agent", "codex"]	notify = ["/d/dot", "cli", "hook", "run", "--agent", "codex"]|[profiles.p]|notify = ["/d/dot", "cli", "hook", "run", "--agent", "codex"]
+remove	[profiles.p]|notify = ["/d/dot", "cli", "hook", "run", "--agent", "codex"]	[profiles.p]|notify = ["/d/dot", "cli", "hook", "run", "--agent", "codex"]
+install	[profiles.p]|notify = ["/gone/dot", "cli", "hook", "run", "--agent", "codex"]	notify = ["/d/dot", "cli", "hook", "run", "--agent", "codex"]|[profiles.p]|notify = ["/gone/dot", "cli", "hook", "run", "--agent", "codex"]
+remove	[profiles.p]|notify = ["/gone/dot", "cli", "hook", "run", "--agent", "codex"]	[profiles.p]|notify = ["/gone/dot", "cli", "hook", "run", "--agent", "codex"]
+install	[profiles.p]|notify = ["say", "done"]	notify = ["/d/dot", "cli", "hook", "run", "--agent", "codex"]|[profiles.p]|notify = ["say", "done"]
+remove	[profiles.p]|notify = ["say", "done"]	[profiles.p]|notify = ["say", "done"]
+install	[profiles.p]|"notify" = ["say"]	notify = ["/d/dot", "cli", "hook", "run", "--agent", "codex"]|[profiles.p]|"notify" = ["say"]
+remove	[profiles.p]|"notify" = ["say"]	[profiles.p]|"notify" = ["say"]
+install	[profiles.p]|  notify=[	notify = ["/d/dot", "cli", "hook", "run", "--agent", "codex"]|[profiles.p]|  notify=[
+remove	[profiles.p]|  notify=[	[profiles.p]|  notify=[
+install	[profiles.p]|model = "m"	notify = ["/d/dot", "cli", "hook", "run", "--agent", "codex"]|[profiles.p]|model = "m"
+remove	[profiles.p]|model = "m"	[profiles.p]|model = "m"
+install	[profiles.p]|# notify = ["x"]	notify = ["/d/dot", "cli", "hook", "run", "--agent", "codex"]|[profiles.p]|# notify = ["x"]
+remove	[profiles.p]|# notify = ["x"]	[profiles.p]|# notify = ["x"]
+install	[profiles.p]|notify_all = 1	notify = ["/d/dot", "cli", "hook", "run", "--agent", "codex"]|[profiles.p]|notify_all = 1
+remove	[profiles.p]|notify_all = 1	[profiles.p]|notify_all = 1
+install	notify = ["/d/dot", "cli", "hook", "run", "--agent", "codex"]|[profiles.p]	notify = ["/d/dot", "cli", "hook", "run", "--agent", "codex"]|[profiles.p]
+remove	notify = ["/d/dot", "cli", "hook", "run", "--agent", "codex"]|[profiles.p]	[profiles.p]
+install	notify = ["/d/dot", "cli", "hook", "run", "--agent", "codex"]|notify = ["/d/dot", "cli", "hook", "run", "--agent", "codex"]	notify = ["/d/dot", "cli", "hook", "run", "--agent", "codex"]|notify = ["/d/dot", "cli", "hook", "run", "--agent", "codex"]
+remove	notify = ["/d/dot", "cli", "hook", "run", "--agent", "codex"]|notify = ["/d/dot", "cli", "hook", "run", "--agent", "codex"]	notify = ["/d/dot", "cli", "hook", "run", "--agent", "codex"]
+install	notify = ["/d/dot", "cli", "hook", "run", "--agent", "codex"]|notify = ["/gone/dot", "cli", "hook", "run", "--agent", "codex"]	notify = ["/d/dot", "cli", "hook", "run", "--agent", "codex"]|notify = ["/gone/dot", "cli", "hook", "run", "--agent", "codex"]
+remove	notify = ["/d/dot", "cli", "hook", "run", "--agent", "codex"]|notify = ["/gone/dot", "cli", "hook", "run", "--agent", "codex"]	notify = ["/gone/dot", "cli", "hook", "run", "--agent", "codex"]
+install	notify = ["/d/dot", "cli", "hook", "run", "--agent", "codex"]|notify = ["say", "done"]	notify = ["/d/dot", "cli", "hook", "run", "--agent", "codex"]|notify = ["say", "done"]
+remove	notify = ["/d/dot", "cli", "hook", "run", "--agent", "codex"]|notify = ["say", "done"]	notify = ["say", "done"]
+install	notify = ["/d/dot", "cli", "hook", "run", "--agent", "codex"]|"notify" = ["say"]	notify = ["/d/dot", "cli", "hook", "run", "--agent", "codex"]|"notify" = ["say"]
+remove	notify = ["/d/dot", "cli", "hook", "run", "--agent", "codex"]|"notify" = ["say"]	"notify" = ["say"]
+install	notify = ["/d/dot", "cli", "hook", "run", "--agent", "codex"]|  notify=[	notify = ["/d/dot", "cli", "hook", "run", "--agent", "codex"]|  notify=[
+remove	notify = ["/d/dot", "cli", "hook", "run", "--agent", "codex"]|  notify=[	  notify=[
+install	notify = ["/d/dot", "cli", "hook", "run", "--agent", "codex"]|model = "m"	notify = ["/d/dot", "cli", "hook", "run", "--agent", "codex"]|model = "m"
+remove	notify = ["/d/dot", "cli", "hook", "run", "--agent", "codex"]|model = "m"	model = "m"
+install	notify = ["/d/dot", "cli", "hook", "run", "--agent", "codex"]|# notify = ["x"]	notify = ["/d/dot", "cli", "hook", "run", "--agent", "codex"]|# notify = ["x"]
+remove	notify = ["/d/dot", "cli", "hook", "run", "--agent", "codex"]|# notify = ["x"]	# notify = ["x"]
+install	notify = ["/d/dot", "cli", "hook", "run", "--agent", "codex"]|notify_all = 1	notify = ["/d/dot", "cli", "hook", "run", "--agent", "codex"]|notify_all = 1
+remove	notify = ["/d/dot", "cli", "hook", "run", "--agent", "codex"]|notify_all = 1	notify_all = 1
+install	notify = ["/gone/dot", "cli", "hook", "run", "--agent", "codex"]|[profiles.p]	notify = ["/d/dot", "cli", "hook", "run", "--agent", "codex"]|[profiles.p]
+remove	notify = ["/gone/dot", "cli", "hook", "run", "--agent", "codex"]|[profiles.p]	[profiles.p]
+install	notify = ["/gone/dot", "cli", "hook", "run", "--agent", "codex"]|notify = ["/d/dot", "cli", "hook", "run", "--agent", "codex"]	notify = ["/d/dot", "cli", "hook", "run", "--agent", "codex"]|notify = ["/d/dot", "cli", "hook", "run", "--agent", "codex"]
+remove	notify = ["/gone/dot", "cli", "hook", "run", "--agent", "codex"]|notify = ["/d/dot", "cli", "hook", "run", "--agent", "codex"]	notify = ["/d/dot", "cli", "hook", "run", "--agent", "codex"]
+install	notify = ["/gone/dot", "cli", "hook", "run", "--agent", "codex"]|notify = ["/gone/dot", "cli", "hook", "run", "--agent", "codex"]	notify = ["/d/dot", "cli", "hook", "run", "--agent", "codex"]|notify = ["/gone/dot", "cli", "hook", "run", "--agent", "codex"]
+remove	notify = ["/gone/dot", "cli", "hook", "run", "--agent", "codex"]|notify = ["/gone/dot", "cli", "hook", "run", "--agent", "codex"]	notify = ["/gone/dot", "cli", "hook", "run", "--agent", "codex"]
+install	notify = ["/gone/dot", "cli", "hook", "run", "--agent", "codex"]|notify = ["say", "done"]	notify = ["/d/dot", "cli", "hook", "run", "--agent", "codex"]|notify = ["say", "done"]
+remove	notify = ["/gone/dot", "cli", "hook", "run", "--agent", "codex"]|notify = ["say", "done"]	notify = ["say", "done"]
+install	notify = ["/gone/dot", "cli", "hook", "run", "--agent", "codex"]|"notify" = ["say"]	notify = ["/d/dot", "cli", "hook", "run", "--agent", "codex"]|"notify" = ["say"]
+remove	notify = ["/gone/dot", "cli", "hook", "run", "--agent", "codex"]|"notify" = ["say"]	"notify" = ["say"]
+install	notify = ["/gone/dot", "cli", "hook", "run", "--agent", "codex"]|  notify=[	notify = ["/d/dot", "cli", "hook", "run", "--agent", "codex"]|  notify=[
+remove	notify = ["/gone/dot", "cli", "hook", "run", "--agent", "codex"]|  notify=[	  notify=[
+install	notify = ["/gone/dot", "cli", "hook", "run", "--agent", "codex"]|model = "m"	notify = ["/d/dot", "cli", "hook", "run", "--agent", "codex"]|model = "m"
+remove	notify = ["/gone/dot", "cli", "hook", "run", "--agent", "codex"]|model = "m"	model = "m"
+install	notify = ["/gone/dot", "cli", "hook", "run", "--agent", "codex"]|# notify = ["x"]	notify = ["/d/dot", "cli", "hook", "run", "--agent", "codex"]|# notify = ["x"]
+remove	notify = ["/gone/dot", "cli", "hook", "run", "--agent", "codex"]|# notify = ["x"]	# notify = ["x"]
+install	notify = ["/gone/dot", "cli", "hook", "run", "--agent", "codex"]|notify_all = 1	notify = ["/d/dot", "cli", "hook", "run", "--agent", "codex"]|notify_all = 1
+remove	notify = ["/gone/dot", "cli", "hook", "run", "--agent", "codex"]|notify_all = 1	notify_all = 1
+install	notify = ["say", "done"]|[profiles.p]	left
+remove	notify = ["say", "done"]|[profiles.p]	left
+install	notify = ["say", "done"]|notify = ["/d/dot", "cli", "hook", "run", "--agent", "codex"]	left
+remove	notify = ["say", "done"]|notify = ["/d/dot", "cli", "hook", "run", "--agent", "codex"]	left
+install	notify = ["say", "done"]|notify = ["/gone/dot", "cli", "hook", "run", "--agent", "codex"]	left
+remove	notify = ["say", "done"]|notify = ["/gone/dot", "cli", "hook", "run", "--agent", "codex"]	left
+install	notify = ["say", "done"]|notify = ["say", "done"]	left
+remove	notify = ["say", "done"]|notify = ["say", "done"]	left
+install	notify = ["say", "done"]|"notify" = ["say"]	left
+remove	notify = ["say", "done"]|"notify" = ["say"]	left
+install	notify = ["say", "done"]|  notify=[	left
+remove	notify = ["say", "done"]|  notify=[	left
+install	notify = ["say", "done"]|model = "m"	left
+remove	notify = ["say", "done"]|model = "m"	left
+install	notify = ["say", "done"]|# notify = ["x"]	left
+remove	notify = ["say", "done"]|# notify = ["x"]	left
+install	notify = ["say", "done"]|notify_all = 1	left
+remove	notify = ["say", "done"]|notify_all = 1	left
+install	"notify" = ["say"]|[profiles.p]	left
+remove	"notify" = ["say"]|[profiles.p]	left
+install	"notify" = ["say"]|notify = ["/d/dot", "cli", "hook", "run", "--agent", "codex"]	left
+remove	"notify" = ["say"]|notify = ["/d/dot", "cli", "hook", "run", "--agent", "codex"]	left
+install	"notify" = ["say"]|notify = ["/gone/dot", "cli", "hook", "run", "--agent", "codex"]	left
+remove	"notify" = ["say"]|notify = ["/gone/dot", "cli", "hook", "run", "--agent", "codex"]	left
+install	"notify" = ["say"]|notify = ["say", "done"]	left
+remove	"notify" = ["say"]|notify = ["say", "done"]	left
+install	"notify" = ["say"]|"notify" = ["say"]	left
+remove	"notify" = ["say"]|"notify" = ["say"]	left
+install	"notify" = ["say"]|  notify=[	left
+remove	"notify" = ["say"]|  notify=[	left
+install	"notify" = ["say"]|model = "m"	left
+remove	"notify" = ["say"]|model = "m"	left
+install	"notify" = ["say"]|# notify = ["x"]	left
+remove	"notify" = ["say"]|# notify = ["x"]	left
+install	"notify" = ["say"]|notify_all = 1	left
+remove	"notify" = ["say"]|notify_all = 1	left
+install	  notify=[|[profiles.p]	left
+remove	  notify=[|[profiles.p]	left
+install	  notify=[|notify = ["/d/dot", "cli", "hook", "run", "--agent", "codex"]	left
+remove	  notify=[|notify = ["/d/dot", "cli", "hook", "run", "--agent", "codex"]	left
+install	  notify=[|notify = ["/gone/dot", "cli", "hook", "run", "--agent", "codex"]	left
+remove	  notify=[|notify = ["/gone/dot", "cli", "hook", "run", "--agent", "codex"]	left
+install	  notify=[|notify = ["say", "done"]	left
+remove	  notify=[|notify = ["say", "done"]	left
+install	  notify=[|"notify" = ["say"]	left
+remove	  notify=[|"notify" = ["say"]	left
+install	  notify=[|  notify=[	left
+remove	  notify=[|  notify=[	left
+install	  notify=[|model = "m"	left
+remove	  notify=[|model = "m"	left
+install	  notify=[|# notify = ["x"]	left
+remove	  notify=[|# notify = ["x"]	left
+install	  notify=[|notify_all = 1	left
+remove	  notify=[|notify_all = 1	left
+install	model = "m"|[profiles.p]	notify = ["/d/dot", "cli", "hook", "run", "--agent", "codex"]|model = "m"|[profiles.p]
+remove	model = "m"|[profiles.p]	model = "m"|[profiles.p]
+install	model = "m"|notify = ["/d/dot", "cli", "hook", "run", "--agent", "codex"]	notify = ["/d/dot", "cli", "hook", "run", "--agent", "codex"]|model = "m"
+remove	model = "m"|notify = ["/d/dot", "cli", "hook", "run", "--agent", "codex"]	model = "m"
+install	model = "m"|notify = ["/gone/dot", "cli", "hook", "run", "--agent", "codex"]	notify = ["/d/dot", "cli", "hook", "run", "--agent", "codex"]|model = "m"
+remove	model = "m"|notify = ["/gone/dot", "cli", "hook", "run", "--agent", "codex"]	model = "m"
+install	model = "m"|notify = ["say", "done"]	left
+remove	model = "m"|notify = ["say", "done"]	left
+install	model = "m"|"notify" = ["say"]	left
+remove	model = "m"|"notify" = ["say"]	left
+install	model = "m"|  notify=[	left
+remove	model = "m"|  notify=[	left
+install	model = "m"|model = "m"	notify = ["/d/dot", "cli", "hook", "run", "--agent", "codex"]|model = "m"|model = "m"
+remove	model = "m"|model = "m"	model = "m"|model = "m"
+install	model = "m"|# notify = ["x"]	notify = ["/d/dot", "cli", "hook", "run", "--agent", "codex"]|model = "m"|# notify = ["x"]
+remove	model = "m"|# notify = ["x"]	model = "m"|# notify = ["x"]
+install	model = "m"|notify_all = 1	notify = ["/d/dot", "cli", "hook", "run", "--agent", "codex"]|model = "m"|notify_all = 1
+remove	model = "m"|notify_all = 1	model = "m"|notify_all = 1
+install	# notify = ["x"]|[profiles.p]	notify = ["/d/dot", "cli", "hook", "run", "--agent", "codex"]|# notify = ["x"]|[profiles.p]
+remove	# notify = ["x"]|[profiles.p]	# notify = ["x"]|[profiles.p]
+install	# notify = ["x"]|notify = ["/d/dot", "cli", "hook", "run", "--agent", "codex"]	notify = ["/d/dot", "cli", "hook", "run", "--agent", "codex"]|# notify = ["x"]
+remove	# notify = ["x"]|notify = ["/d/dot", "cli", "hook", "run", "--agent", "codex"]	# notify = ["x"]
+install	# notify = ["x"]|notify = ["/gone/dot", "cli", "hook", "run", "--agent", "codex"]	notify = ["/d/dot", "cli", "hook", "run", "--agent", "codex"]|# notify = ["x"]
+remove	# notify = ["x"]|notify = ["/gone/dot", "cli", "hook", "run", "--agent", "codex"]	# notify = ["x"]
+install	# notify = ["x"]|notify = ["say", "done"]	left
+remove	# notify = ["x"]|notify = ["say", "done"]	left
+install	# notify = ["x"]|"notify" = ["say"]	left
+remove	# notify = ["x"]|"notify" = ["say"]	left
+install	# notify = ["x"]|  notify=[	left
+remove	# notify = ["x"]|  notify=[	left
+install	# notify = ["x"]|model = "m"	notify = ["/d/dot", "cli", "hook", "run", "--agent", "codex"]|# notify = ["x"]|model = "m"
+remove	# notify = ["x"]|model = "m"	# notify = ["x"]|model = "m"
+install	# notify = ["x"]|# notify = ["x"]	notify = ["/d/dot", "cli", "hook", "run", "--agent", "codex"]|# notify = ["x"]|# notify = ["x"]
+remove	# notify = ["x"]|# notify = ["x"]	# notify = ["x"]|# notify = ["x"]
+install	# notify = ["x"]|notify_all = 1	notify = ["/d/dot", "cli", "hook", "run", "--agent", "codex"]|# notify = ["x"]|notify_all = 1
+remove	# notify = ["x"]|notify_all = 1	# notify = ["x"]|notify_all = 1
+install	notify_all = 1|[profiles.p]	notify = ["/d/dot", "cli", "hook", "run", "--agent", "codex"]|notify_all = 1|[profiles.p]
+remove	notify_all = 1|[profiles.p]	notify_all = 1|[profiles.p]
+install	notify_all = 1|notify = ["/d/dot", "cli", "hook", "run", "--agent", "codex"]	notify = ["/d/dot", "cli", "hook", "run", "--agent", "codex"]|notify_all = 1
+remove	notify_all = 1|notify = ["/d/dot", "cli", "hook", "run", "--agent", "codex"]	notify_all = 1
+install	notify_all = 1|notify = ["/gone/dot", "cli", "hook", "run", "--agent", "codex"]	notify = ["/d/dot", "cli", "hook", "run", "--agent", "codex"]|notify_all = 1
+remove	notify_all = 1|notify = ["/gone/dot", "cli", "hook", "run", "--agent", "codex"]	notify_all = 1
+install	notify_all = 1|notify = ["say", "done"]	left
+remove	notify_all = 1|notify = ["say", "done"]	left
+install	notify_all = 1|"notify" = ["say"]	left
+remove	notify_all = 1|"notify" = ["say"]	left
+install	notify_all = 1|  notify=[	left
+remove	notify_all = 1|  notify=[	left
+install	notify_all = 1|model = "m"	notify = ["/d/dot", "cli", "hook", "run", "--agent", "codex"]|notify_all = 1|model = "m"
+remove	notify_all = 1|model = "m"	notify_all = 1|model = "m"
+install	notify_all = 1|# notify = ["x"]	notify = ["/d/dot", "cli", "hook", "run", "--agent", "codex"]|notify_all = 1|# notify = ["x"]
+remove	notify_all = 1|# notify = ["x"]	notify_all = 1|# notify = ["x"]
+install	notify_all = 1|notify_all = 1	notify = ["/d/dot", "cli", "hook", "run", "--agent", "codex"]|notify_all = 1|notify_all = 1
+remove	notify_all = 1|notify_all = 1	notify_all = 1|notify_all = 1
+install	a = 1|[profiles.p]|[t]|notify = ["/d/dot", "cli", "hook", "run", "--agent", "codex"]	notify = ["/d/dot", "cli", "hook", "run", "--agent", "codex"]|a = 1|[profiles.p]|[t]|notify = ["/d/dot", "cli", "hook", "run", "--agent", "codex"]
+remove	a = 1|[profiles.p]|[t]|notify = ["/d/dot", "cli", "hook", "run", "--agent", "codex"]	a = 1|[profiles.p]|[t]|notify = ["/d/dot", "cli", "hook", "run", "--agent", "codex"]
+install	[t]|[profiles.p]|[profiles.p]	notify = ["/d/dot", "cli", "hook", "run", "--agent", "codex"]|[t]|[profiles.p]|[profiles.p]
+remove	[t]|[profiles.p]|[profiles.p]	[t]|[profiles.p]|[profiles.p]
+install	[profiles.p]|[profiles.p]|a = 1	notify = ["/d/dot", "cli", "hook", "run", "--agent", "codex"]|[profiles.p]|[profiles.p]|a = 1
+remove	[profiles.p]|[profiles.p]|a = 1	[profiles.p]|[profiles.p]|a = 1
+install	a = 1|notify = ["/d/dot", "cli", "hook", "run", "--agent", "codex"]|[t]|notify = ["/d/dot", "cli", "hook", "run", "--agent", "codex"]	notify = ["/d/dot", "cli", "hook", "run", "--agent", "codex"]|a = 1|[t]|notify = ["/d/dot", "cli", "hook", "run", "--agent", "codex"]
+remove	a = 1|notify = ["/d/dot", "cli", "hook", "run", "--agent", "codex"]|[t]|notify = ["/d/dot", "cli", "hook", "run", "--agent", "codex"]	a = 1|[t]|notify = ["/d/dot", "cli", "hook", "run", "--agent", "codex"]
+install	[t]|notify = ["/d/dot", "cli", "hook", "run", "--agent", "codex"]|notify = ["/d/dot", "cli", "hook", "run", "--agent", "codex"]	notify = ["/d/dot", "cli", "hook", "run", "--agent", "codex"]|[t]|notify = ["/d/dot", "cli", "hook", "run", "--agent", "codex"]|notify = ["/d/dot", "cli", "hook", "run", "--agent", "codex"]
+remove	[t]|notify = ["/d/dot", "cli", "hook", "run", "--agent", "codex"]|notify = ["/d/dot", "cli", "hook", "run", "--agent", "codex"]	[t]|notify = ["/d/dot", "cli", "hook", "run", "--agent", "codex"]|notify = ["/d/dot", "cli", "hook", "run", "--agent", "codex"]
+install	notify = ["/d/dot", "cli", "hook", "run", "--agent", "codex"]|notify = ["/d/dot", "cli", "hook", "run", "--agent", "codex"]|a = 1	notify = ["/d/dot", "cli", "hook", "run", "--agent", "codex"]|notify = ["/d/dot", "cli", "hook", "run", "--agent", "codex"]|a = 1
+remove	notify = ["/d/dot", "cli", "hook", "run", "--agent", "codex"]|notify = ["/d/dot", "cli", "hook", "run", "--agent", "codex"]|a = 1	notify = ["/d/dot", "cli", "hook", "run", "--agent", "codex"]|a = 1
+install	a = 1|notify = ["/gone/dot", "cli", "hook", "run", "--agent", "codex"]|[t]|notify = ["/d/dot", "cli", "hook", "run", "--agent", "codex"]	notify = ["/d/dot", "cli", "hook", "run", "--agent", "codex"]|a = 1|[t]|notify = ["/d/dot", "cli", "hook", "run", "--agent", "codex"]
+remove	a = 1|notify = ["/gone/dot", "cli", "hook", "run", "--agent", "codex"]|[t]|notify = ["/d/dot", "cli", "hook", "run", "--agent", "codex"]	a = 1|[t]|notify = ["/d/dot", "cli", "hook", "run", "--agent", "codex"]
+install	[t]|notify = ["/gone/dot", "cli", "hook", "run", "--agent", "codex"]|notify = ["/gone/dot", "cli", "hook", "run", "--agent", "codex"]	notify = ["/d/dot", "cli", "hook", "run", "--agent", "codex"]|[t]|notify = ["/gone/dot", "cli", "hook", "run", "--agent", "codex"]|notify = ["/gone/dot", "cli", "hook", "run", "--agent", "codex"]
+remove	[t]|notify = ["/gone/dot", "cli", "hook", "run", "--agent", "codex"]|notify = ["/gone/dot", "cli", "hook", "run", "--agent", "codex"]	[t]|notify = ["/gone/dot", "cli", "hook", "run", "--agent", "codex"]|notify = ["/gone/dot", "cli", "hook", "run", "--agent", "codex"]
+install	notify = ["/gone/dot", "cli", "hook", "run", "--agent", "codex"]|notify = ["/gone/dot", "cli", "hook", "run", "--agent", "codex"]|a = 1	notify = ["/d/dot", "cli", "hook", "run", "--agent", "codex"]|notify = ["/gone/dot", "cli", "hook", "run", "--agent", "codex"]|a = 1
+remove	notify = ["/gone/dot", "cli", "hook", "run", "--agent", "codex"]|notify = ["/gone/dot", "cli", "hook", "run", "--agent", "codex"]|a = 1	notify = ["/gone/dot", "cli", "hook", "run", "--agent", "codex"]|a = 1
+install	a = 1|notify = ["say", "done"]|[t]|notify = ["/d/dot", "cli", "hook", "run", "--agent", "codex"]	left
+remove	a = 1|notify = ["say", "done"]|[t]|notify = ["/d/dot", "cli", "hook", "run", "--agent", "codex"]	left
+install	[t]|notify = ["say", "done"]|notify = ["say", "done"]	notify = ["/d/dot", "cli", "hook", "run", "--agent", "codex"]|[t]|notify = ["say", "done"]|notify = ["say", "done"]
+remove	[t]|notify = ["say", "done"]|notify = ["say", "done"]	[t]|notify = ["say", "done"]|notify = ["say", "done"]
+install	notify = ["say", "done"]|notify = ["say", "done"]|a = 1	left
+remove	notify = ["say", "done"]|notify = ["say", "done"]|a = 1	left
+install	a = 1|"notify" = ["say"]|[t]|notify = ["/d/dot", "cli", "hook", "run", "--agent", "codex"]	left
+remove	a = 1|"notify" = ["say"]|[t]|notify = ["/d/dot", "cli", "hook", "run", "--agent", "codex"]	left
+install	[t]|"notify" = ["say"]|"notify" = ["say"]	notify = ["/d/dot", "cli", "hook", "run", "--agent", "codex"]|[t]|"notify" = ["say"]|"notify" = ["say"]
+remove	[t]|"notify" = ["say"]|"notify" = ["say"]	[t]|"notify" = ["say"]|"notify" = ["say"]
+install	"notify" = ["say"]|"notify" = ["say"]|a = 1	left
+remove	"notify" = ["say"]|"notify" = ["say"]|a = 1	left
+install	a = 1|  notify=[|[t]|notify = ["/d/dot", "cli", "hook", "run", "--agent", "codex"]	left
+remove	a = 1|  notify=[|[t]|notify = ["/d/dot", "cli", "hook", "run", "--agent", "codex"]	left
+install	[t]|  notify=[|  notify=[	notify = ["/d/dot", "cli", "hook", "run", "--agent", "codex"]|[t]|  notify=[|  notify=[
+remove	[t]|  notify=[|  notify=[	[t]|  notify=[|  notify=[
+install	  notify=[|  notify=[|a = 1	left
+remove	  notify=[|  notify=[|a = 1	left
+install	a = 1|model = "m"|[t]|notify = ["/d/dot", "cli", "hook", "run", "--agent", "codex"]	notify = ["/d/dot", "cli", "hook", "run", "--agent", "codex"]|a = 1|model = "m"|[t]|notify = ["/d/dot", "cli", "hook", "run", "--agent", "codex"]
+remove	a = 1|model = "m"|[t]|notify = ["/d/dot", "cli", "hook", "run", "--agent", "codex"]	a = 1|model = "m"|[t]|notify = ["/d/dot", "cli", "hook", "run", "--agent", "codex"]
+install	[t]|model = "m"|model = "m"	notify = ["/d/dot", "cli", "hook", "run", "--agent", "codex"]|[t]|model = "m"|model = "m"
+remove	[t]|model = "m"|model = "m"	[t]|model = "m"|model = "m"
+install	model = "m"|model = "m"|a = 1	notify = ["/d/dot", "cli", "hook", "run", "--agent", "codex"]|model = "m"|model = "m"|a = 1
+remove	model = "m"|model = "m"|a = 1	model = "m"|model = "m"|a = 1
+install	a = 1|# notify = ["x"]|[t]|notify = ["/d/dot", "cli", "hook", "run", "--agent", "codex"]	notify = ["/d/dot", "cli", "hook", "run", "--agent", "codex"]|a = 1|# notify = ["x"]|[t]|notify = ["/d/dot", "cli", "hook", "run", "--agent", "codex"]
+remove	a = 1|# notify = ["x"]|[t]|notify = ["/d/dot", "cli", "hook", "run", "--agent", "codex"]	a = 1|# notify = ["x"]|[t]|notify = ["/d/dot", "cli", "hook", "run", "--agent", "codex"]
+install	[t]|# notify = ["x"]|# notify = ["x"]	notify = ["/d/dot", "cli", "hook", "run", "--agent", "codex"]|[t]|# notify = ["x"]|# notify = ["x"]
+remove	[t]|# notify = ["x"]|# notify = ["x"]	[t]|# notify = ["x"]|# notify = ["x"]
+install	# notify = ["x"]|# notify = ["x"]|a = 1	notify = ["/d/dot", "cli", "hook", "run", "--agent", "codex"]|# notify = ["x"]|# notify = ["x"]|a = 1
+remove	# notify = ["x"]|# notify = ["x"]|a = 1	# notify = ["x"]|# notify = ["x"]|a = 1
+install	a = 1|notify_all = 1|[t]|notify = ["/d/dot", "cli", "hook", "run", "--agent", "codex"]	notify = ["/d/dot", "cli", "hook", "run", "--agent", "codex"]|a = 1|notify_all = 1|[t]|notify = ["/d/dot", "cli", "hook", "run", "--agent", "codex"]
+remove	a = 1|notify_all = 1|[t]|notify = ["/d/dot", "cli", "hook", "run", "--agent", "codex"]	a = 1|notify_all = 1|[t]|notify = ["/d/dot", "cli", "hook", "run", "--agent", "codex"]
+install	[t]|notify_all = 1|notify_all = 1	notify = ["/d/dot", "cli", "hook", "run", "--agent", "codex"]|[t]|notify_all = 1|notify_all = 1
+remove	[t]|notify_all = 1|notify_all = 1	[t]|notify_all = 1|notify_all = 1
+install	notify_all = 1|notify_all = 1|a = 1	notify = ["/d/dot", "cli", "hook", "run", "--agent", "codex"]|notify_all = 1|notify_all = 1|a = 1
+remove	notify_all = 1|notify_all = 1|a = 1	notify_all = 1|notify_all = 1|a = 1

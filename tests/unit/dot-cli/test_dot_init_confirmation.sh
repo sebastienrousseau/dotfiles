@@ -45,7 +45,7 @@ chezmoi_stand_in
   export PATH="$WORK/stubs:$WORK/base"
   export DOTFILES_NONINTERACTIVE=1
   source "$INIT_MODULE"
-  cmd_init alice --yes -- --dry-run
+  cmd_init alice --yes --
 ) >"$WORK/endopts.out" 2>&1
 IN_RC=$?
 
@@ -53,6 +53,10 @@ test_start "init_stops_parsing_at_a_double_dash"
 assert_equals "0" "$IN_RC" "a trailing -- should be accepted, not rejected"
 assert_contains "github.com/alice/dotfiles.git" "$(cat "$WORK/endopts.out")" \
   "the user argument before -- should still be resolved"
+OUT="$(CHEZMOI_SOURCE_DIR="$WORK/not-yet-cloned" PATH="$WORK/stubs:$WORK/base" bash "$INIT_MODULE" alice --yes -- --dry-run 2>&1)"
+IN_RC=$?
+assert_equals "1" "$IN_RC" "a word after it is not dropped: here it would be a second name"
+assert_contains "Too many arguments" "$OUT" "and init says so"
 
 # ── 2. No terminal: no prompt can be shown, so consent must be explicit ────
 #

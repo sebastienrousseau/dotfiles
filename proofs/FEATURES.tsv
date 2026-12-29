@@ -69,38 +69,38 @@ object: cli registry	Dotfiles.Dispatch.unknown_verb_runs_nothing	dispatch	tests/
 object: cli hook	Dotfiles.Dispatch.unknown_verb_runs_nothing	dispatch	tests/unit/proofs/test_dispatch_model.sh
 command: cli list	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
 command: cli show	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
-command: cli install	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
-command: cli update	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
-command: cli remove	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
+command: cli install	Dotfiles.Modules.install_costs_no_file,Dotfiles.Dispatch.command_runs_its_handler	modules-install	tests/unit/proofs/test_modules_model.sh
+command: cli update	Dotfiles.Modules.update_changes_nothing_of_yours,Dotfiles.Modules.update_deletes_no_shared_file,Dotfiles.Modules.one_refusal_stops_all,Dotfiles.Modules.undo_restores,Dotfiles.Dispatch.command_runs_its_handler	modules-update,modules-undo	tests/unit/proofs/test_modules_model.sh
+command: cli remove	Dotfiles.Modules.remove_takes_only_its_own,Dotfiles.Dispatch.command_runs_its_handler	modules-remove	tests/unit/proofs/test_modules_model.sh
 command: cli verify	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
 command: cli new	Dotfiles.Tools.a_new_plugin_replaces_nothing,Dotfiles.Dispatch.command_runs_its_handler	tools-plugin	tests/unit/proofs/test_tools_model.sh
 command: cli completion show	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
 command: cli registry show	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
-command: cli registry set	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
+command: cli registry set	Dotfiles.Modules.set_is_read_back,Dotfiles.Modules.other_lines_stay,Dotfiles.Dispatch.command_runs_its_handler	modules-url	tests/unit/proofs/test_modules_model.sh
 command: cli hook status	Dotfiles.Parts.success_means_each_part_is_good,Dotfiles.Parts.a_failed_part_is_no_success,Dotfiles.Parts.an_unanswered_part_is_no_success,Dotfiles.Dispatch.command_runs_its_handler	parts-commands	tests/unit/proofs/test_parts_model.sh
 command: cli hook run	Dotfiles.Events.last_event_decides,Dotfiles.Events.a_question_is_blocked	agent-events	tests/unit/proofs/test_agent_events_model.sh
 command: cli hook check	Dotfiles.Policy.deny_wins,Dotfiles.Policy.no_tool_by_default,Dotfiles.Policy.every_part_must_be_allowed,Dotfiles.Policy.fails_closed,Dotfiles.Policy.hook_fails_closed,Dotfiles.Policy.a_denied_command_is_refused_wherever_it_starts,Dotfiles.Segments.what_follows_is_seen,Dotfiles.Segments.what_is_wrapped_is_seen,Dotfiles.Segments.starts_are_bounded	policy,policy-closed,policy-hook	tests/unit/proofs/test_policy_model.sh
-command: cli hook install	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
-command: cli hook remove	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
+command: cli hook install	Dotfiles.Hooks.install_gives,Dotfiles.Hooks.codex_changes_only_ours,Dotfiles.Hooks.your_notify_stays,Dotfiles.Dispatch.command_runs_its_handler	hooks,hooks-codex	tests/unit/proofs/test_hooks_model.sh
+command: cli hook remove	Dotfiles.Hooks.remove_takes_only_ours,Dotfiles.Hooks.nothing_to_remove,Dotfiles.Hooks.codex_changes_only_ours,Dotfiles.Dispatch.command_runs_its_handler	hooks,hooks-codex	tests/unit/proofs/test_hooks_model.sh
 domain: config	Dotfiles.Dispatch.dispatch_domain	dispatch	tests/unit/proofs/test_dispatch_model.sh
 object: config path	Dotfiles.Dispatch.unknown_verb_runs_nothing	dispatch	tests/unit/proofs/test_dispatch_model.sh
 object: config profile	Dotfiles.Dispatch.unknown_verb_runs_nothing	dispatch	tests/unit/proofs/test_dispatch_model.sh
 command: config status	Dotfiles.Parts.success_means_each_part_is_good,Dotfiles.Parts.a_failed_part_is_no_success,Dotfiles.Parts.an_unanswered_part_is_no_success,Dotfiles.Dispatch.command_runs_its_handler	parts-commands	tests/unit/proofs/test_parts_model.sh
 command: config diff	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
 command: config apply	Dotfiles.Capture.every_change_is_saved,Dotfiles.Capture.a_rollback_undoes_the_apply,Dotfiles.Capture.an_odd_line_is_a_refusal,Dotfiles.Capture.record_steps,Dotfiles.Dispatch.command_runs_its_handler	capture,capture-lines	tests/unit/proofs/test_generations_model.sh
-command: config sync	Dotfiles.Capture.every_change_is_saved,Dotfiles.Capture.a_rollback_undoes_the_apply,Dotfiles.Capture.an_odd_line_is_a_refusal,Dotfiles.Capture.record_steps,Dotfiles.Dispatch.command_runs_its_handler	capture,capture-lines	tests/unit/proofs/test_generations_model.sh
+command: config sync	Dotfiles.Capture.every_change_is_saved,Dotfiles.Capture.a_rollback_undoes_the_apply,Dotfiles.Capture.an_odd_line_is_a_refusal,Dotfiles.Capture.record_steps,Dotfiles.Config.check_only_looks,Dotfiles.Config.sync_hands_on_every_word,Dotfiles.Dispatch.command_runs_its_handler	capture,capture-lines	tests/unit/proofs/test_generations_model.sh
 command: config update	Dotfiles.Source.nothing_unsigned_is_taken,Dotfiles.Source.an_older_commit_is_never_an_update,Dotfiles.Source.no_answer_is_a_refusal,Dotfiles.Source.asked_signers_are_required,Dotfiles.Source.a_release_is_signed,Dotfiles.Source.a_release_never_goes_back,Dotfiles.Source.an_update_goes_forward,Dotfiles.Source.updating_twice_is_once,Dotfiles.Dispatch.command_runs_its_handler	source,source-release	tests/unit/proofs/test_source_model.sh
-command: config edit	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
-command: config add	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
-command: config save	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
-command: config init	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
+command: config edit	Dotfiles.Config.edit_opens_what_was_named,Dotfiles.Dispatch.command_runs_its_handler	config-files	tests/unit/proofs/test_config_model.sh
+command: config add	Dotfiles.Config.add_hands_on_what_was_named,Dotfiles.Dispatch.command_runs_its_handler	config-files	tests/unit/proofs/test_config_model.sh
+command: config save	Dotfiles.Config.a_commit_is_agreed_to,Dotfiles.Config.a_message_adds_nothing,Dotfiles.Dispatch.command_runs_its_handler	config-save	tests/unit/proofs/test_config_model.sh
+command: config init	Dotfiles.Config.init_runs_with_consent,Dotfiles.Config.address_is_safe,Dotfiles.Dispatch.command_runs_its_handler	config-init	tests/unit/proofs/test_config_model.sh
 command: config check	Dotfiles.Parts.success_means_each_part_is_good,Dotfiles.Parts.a_failed_part_is_no_success,Dotfiles.Parts.an_unanswered_part_is_no_success,Dotfiles.Dispatch.command_runs_its_handler	parts-commands	tests/unit/proofs/test_parts_model.sh
 command: config export	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
 command: config uninstall	Dotfiles.Uninstall.only_what_is_at_the_remote_is_deleted,Dotfiles.Uninstall.your_own_refs_never_hide_work,Dotfiles.Uninstall.work_inside_keeps_the_folder,Dotfiles.Uninstall.no_answer_deletes_nothing,Dotfiles.Uninstall.only_what_dot_wrote_is_deleted,Dotfiles.Dispatch.command_runs_its_handler	uninstall,uninstall-commands	tests/unit/proofs/test_uninstall_model.sh
 command: config path show	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
 command: config profile show	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
 command: config profile set	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
-command: config import	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
+command: config import	Dotfiles.Config.import_writes_where_it_said,Dotfiles.Dispatch.command_runs_its_handler	config-import	tests/unit/proofs/test_config_model.sh
 domain: doctor	Dotfiles.Dispatch.dispatch_domain	dispatch	tests/unit/proofs/test_dispatch_model.sh
 object: doctor score	Dotfiles.Dispatch.unknown_verb_runs_nothing	dispatch	tests/unit/proofs/test_dispatch_model.sh
 object: doctor snapshot	Dotfiles.Dispatch.unknown_verb_runs_nothing	dispatch	tests/unit/proofs/test_dispatch_model.sh
@@ -864,16 +864,16 @@ option: cli hook install --agent	Dotfiles.Dispatch.declared_options_are_taken	di
 option: cli hook install --dry-run	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
 option: cli hook remove --agent	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
 option: cli hook remove --dry-run	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
-option: config sync --check	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
-option: config sync --pull	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
+option: config sync --check	Dotfiles.Config.check_only_looks,Dotfiles.Dispatch.declared_options_are_taken	config-sync	tests/unit/proofs/test_config_model.sh
+option: config sync --pull	Dotfiles.Config.check_only_looks,Dotfiles.Config.sync_hands_on_every_word,Dotfiles.Dispatch.declared_options_are_taken	config-sync	tests/unit/proofs/test_config_model.sh
 option: config update --async	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
 option: config update --dry-run	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
 option: config save --provider	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
-option: config save --edit	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
-option: config init --dry-run	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
+option: config save --edit	Dotfiles.Config.a_commit_is_agreed_to,Dotfiles.Dispatch.declared_options_are_taken	config-save	tests/unit/proofs/test_config_model.sh
+option: config init --dry-run	Dotfiles.Config.a_dry_run_runs_nothing,Dotfiles.Dispatch.declared_options_are_taken	config-init	tests/unit/proofs/test_config_model.sh
 option: config init --yes	Dotfiles.Consent.goes_on_only_with_a_yes,Dotfiles.Consent.nobody_there_changes_nothing,Dotfiles.Dispatch.declared_options_are_taken	consent	tests/unit/proofs/test_consent_model.sh
 option: config init --no-apply	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
-option: config init --force	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
+option: config init --force	Dotfiles.Config.init_runs_with_consent,Dotfiles.Dispatch.declared_options_are_taken	config-init	tests/unit/proofs/test_config_model.sh
 option: config uninstall --force	Dotfiles.Consent.goes_on_only_with_a_yes,Dotfiles.Consent.nobody_there_changes_nothing,Dotfiles.Dispatch.declared_options_are_taken	consent	tests/unit/proofs/test_consent_model.sh
 option: doctor check --audit	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
 option: doctor check --smoke	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh

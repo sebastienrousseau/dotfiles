@@ -18,7 +18,8 @@
 #   dot config init alice --no-apply     # clone only; don't run chezmoi apply
 #
 # Safety:
-#   - Refuses to clobber an existing chezmoi source dir without --force.
+#   - Refuses to replace an existing chezmoi source dir without --force, and
+#     moves it aside with it.
 #   - Disclaims that the target's scripts will run with the user's
 #     privileges and prints the source URL for inspection.
 #   - Verifies the source URL is HTTPS (no plain git://) so MITM is harder.
@@ -83,7 +84,7 @@ _init_confirm() {
 # _init_consent URL SOURCE FORCE YES: SOURCE is free, or FORCE is 1, and the
 # user trusts URL.
 _init_consent() {
-  if [[ -e "$2" ]] && [[ "$3" -ne 1 ]]; then
+  if [[ -e "$2" || -L "$2" ]] && [[ "$3" -ne 1 ]]; then
     ui_err "Refusing" "$2 already exists; pass --force to overwrite"
     return 1
   fi
@@ -107,9 +108,28 @@ _init_apply() {
   [[ -z "$name" ]] || ui_info "Undo" "dot doctor rollback puts the files it replaced back"
 }
 
+# _init_aside SOURCE: move what is there, if anything, to a name of its own and
+# print that. chezmoi clones into no repository that exists: it would apply the
+# old one.
+_init_aside() {
+  local aside n=0
+  [[ -L "$1" || (-e "$1" && (! -d "$1" || -n "$(ls -A "$1")")) ]] || return 0
+  aside="$1.bak.$(date +%Y%m%d-%H%M%S)"
+  while [[ -e "$aside" || -L "$aside" ]]; do
+    n=$((n + 1))
+    aside="${aside%_*}_$n"
+  done
+  mv "$1" "$aside" && printf '%s\n' "$aside"
+}
+
 # _init_run URL SOURCE APPLY: clone URL into SOURCE and, when APPLY is 1, apply.
 _init_run() {
-  local rc=0
+  local rc=0 aside
+  aside="$(_init_aside "$2")" || {
+    ui_err "Init" "could not move $2 aside; nothing changed"
+    return 1
+  }
+  [[ -z "$aside" ]] || ui_info "Kept" "what was in $2 is now in $aside"
   ui_info "chezmoi" "init --source $2 $1"
   chezmoi init --source "$2" "$1" || rc=$?
   if [[ "$rc" -eq 0 && "$3" -eq 1 ]]; then _init_apply "$2" || rc=$?; fi
@@ -152,7 +172,8 @@ Examples:
 Flags:
   --dry-run, -n   Show resolved URL + target dir without cloning.
   --no-apply      Clone the source but skip 'chezmoi apply'.
-  --force,   -f   Overwrite an existing chezmoi source dir.
+  --force,   -f   Replace an existing chezmoi source dir; the old one is
+                  kept beside it, as <dir>.bak.<date>.
   --yes,     -y   Trust the repository without the prompt. Required with
                   no terminal (CI, pipes, agents).
 
@@ -161,9 +182,21 @@ puts them back. What the repository's own scripts do is not undone.
 EOF
 }
 
+# _init_name WORD...: the repository, which is one word.
+_init_name() {
+  local word
+  for word in "$@"; do
+    if [[ -n "$user_arg" ]]; then
+      ui_err "Too many arguments" "$word"
+      return 1
+    fi
+    user_arg="$word"
+  done
+}
+
 # _init_parse <args>: read the arguments into cmd_init's locals (bash's
 # dynamic scope): user_arg, dry_run, apply, force, yes, and help once the
-# usage was printed.
+# usage was printed. After `--` no word is an option.
 _init_parse() {
   while [[ $# -gt 0 ]]; do
     case "$1" in
@@ -176,17 +209,15 @@ _init_parse() {
         help=1
         return 0
         ;;
-      --) return 0 ;;
+      --)
+        shift
+        _init_name "$@"
+        return
+        ;;
       -*)
         dot_usage_error "unknown flag '$1'" "$INIT_USAGE"
         ;;
-      *)
-        if [[ -n "$user_arg" ]]; then
-          ui_err "Too many arguments" "$1"
-          return 1
-        fi
-        user_arg="$1"
-        ;;
+      *) _init_name "$1" || return 1 ;;
     esac
     shift
   done

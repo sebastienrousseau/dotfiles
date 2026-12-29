@@ -31,7 +31,7 @@ cmd_apply() {
 ## cmd_sync [--pull] [--check] [args...] — apply; --pull fetches and applies
 ## (chezmoi-update.sh), --check previews without applying (chezmoi-diff.sh).
 ## The flags are consumed here: chezmoi apply does not know the long ones, and
-## takes -c for the name of a settings file.
+## takes -c for the name of a settings file (proofs/Dotfiles/Config.lean).
 cmd_sync() {
   local pull=0 check=0 arg rest=()
   for arg in "$@"; do
@@ -125,7 +125,12 @@ cmd_edit() {
     echo "No editor found. Set \$EDITOR to open ${1:-$src_dir}."
     exit 1
   }
-  [ $# -gt 0 ] || exec "$editor" "$src_dir"
+  # chezmoi takes an $EDITOR with options too, such as `code --wait`.
+  if [ $# -eq 0 ]; then
+    # shellcheck disable=SC2086 # the words of $EDITOR
+    command -v "$editor" >/dev/null 2>&1 || exec $editor "$src_dir"
+    exec "$editor" "$src_dir"
+  fi
   _need_chezmoi
   for file in "$@"; do
     chezmoi source-path "$file" >/dev/null 2>&1 || {
@@ -141,7 +146,7 @@ cmd_commit() {
 }
 
 cmd_uninstall() {
-  dot_check_options "dot config uninstall" "--force" "$@"
+  dot_check_options "dot config uninstall" "--force -f" "$@"
   run_script "scripts/uninstall.sh" "Uninstall script" "$@"
 }
 

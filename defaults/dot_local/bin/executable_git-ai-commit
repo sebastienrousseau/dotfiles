@@ -131,7 +131,8 @@ ask_provider() {
   esac
 }
 
-# generate_message: ask the provider, and clean up its answer into MESSAGE.
+# generate_message: ask the provider, and clean up its answer into MESSAGE,
+# which stays empty when it fails: what it says then is no commit message.
 generate_message() {
   case "$PROVIDER" in
     claude | aider | agy | sgpt | ollama) ;;
@@ -140,7 +141,7 @@ generate_message() {
       exit 1
       ;;
   esac
-  MESSAGE=$(ask_provider "$PROMPT" 2>/dev/null || true)
+  MESSAGE=$(ask_provider "$PROMPT" 2>/dev/null) || MESSAGE=""
   # Drop a code fence and blank lines before the subject; the one after it
   # is what separates it from the body.
   MESSAGE=$(echo "$MESSAGE" | sed -e '/^```[a-z]*$/d' -e 's/^```//' -e 's/```$//' | sed '/./,$!d' | head -40)
@@ -173,6 +174,10 @@ echo "$MESSAGE"
 echo "---"
 
 [[ "$EDIT_MODE" != "true" ]] || edit_message
+if [[ -z "$MESSAGE" ]]; then
+  printf '%b\n' "${YELLOW}Commit cancelled: the message is empty.${NC}"
+  exit 1
+fi
 
 # Confirm and commit
 echo ""

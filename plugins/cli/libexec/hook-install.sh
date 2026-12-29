@@ -109,7 +109,8 @@ hi_write() {
 # hi_json_edit AGENT FILE EVENTS MODE CHECKS: add (install) or drop (remove)
 # the hook entries of ours for AGENT in a settings.json: the receiver on
 # each of EVENTS, the policy check on each of CHECKS (a JSON array): the
-# tool call and the prompt. Prints the new JSON.
+# tool call and the prompt. Prints the new JSON. Only what is ours goes, and
+# what that leaves empty (proofs/Dotfiles/Hooks.lean).
 hi_json_edit() {
   local dot
   dot="$(hi_dot)"
@@ -117,14 +118,14 @@ hi_json_edit() {
     --argjson events "$3" --arg mode "$4" --argjson checks "$5" '
     def ours: (.command // "") as $c
       | ($c | endswith(" cli hook run --agent " + $agent)) or ($c | endswith(" cli hook check --agent " + $agent));
-    def drop: map(.hooks |= map(select(ours | not))) | map(select((.hooks | length) > 0));
+    def drop: map(if any(.hooks[]; ours) then .hooks |= map(select(ours | not)) | select((.hooks | length) > 0) else . end);
     def entry($cmd; $name): {hooks: [{type: "command", command: $cmd}
       + (if $agent == "gemini" then {name: $name} else {} end)]};
     def add($e; $x): .[$e] = ((.[$e] // []) + [$x]);
-    (.hooks // {} | with_entries(.value |= drop) | with_entries(select((.value | length) > 0))) as $kept
+    (.hooks // {} | with_entries((.value | length) as $n | .value |= drop | select($n == 0 or (.value | length) > 0))) as $kept
     | if $mode == "install" then .hooks = (reduce $events[] as $e ($kept; add($e; entry($run; "dot-cli-hook")))
         | reduce $checks[] as $c (.; add($c; entry($chk; "dot-cli-hook-check"))))
-      elif ($kept | length) > 0 then .hooks = $kept
+      elif ($kept | length) > 0 or .hooks == {} then .hooks = $kept
       else del(.hooks) end' "$2"
 }
 
@@ -134,7 +135,8 @@ hi_json() {
   local before after
   before='{}'
   if [[ -f "$2" ]]; then
-    before="$(jq . "$2" 2>/dev/null)" || {
+    # An empty file is one with nothing in it yet.
+    before="$(jq -s 'if length > 1 then error else .[0] // {} end' "$2" 2>/dev/null)" || {
       left "$1" "$2 is not valid JSON"
       return 0 # mutation: ignore left has set LEFT, which is what main returns
     }
@@ -182,13 +184,13 @@ hi_codex_line() {
   printf 'notify = ["%s", "cli", "hook", "run", "--agent", "codex"]\n' "$(hi_dot)"
 }
 
-# hi_codex_without BEFORE LINE: BEFORE with LINE taken out (BEFORE as it is
-# when LINE is empty).
+# hi_codex_without BEFORE LINE: BEFORE without the first LINE; the same line
+# further down is in a table of the user (BEFORE as it is when LINE is empty).
 hi_codex_without() {
   if [[ -z "$2" ]]; then
     printf '%s' "$1"
   else
-    grep -v -F -x -- "$2" <<<"$1" || true
+    LINE="$2" awk '!gone && $0 == ENVIRON["LINE"] { gone = 1; next } { print }' <<<"$1"
   fi
 }
 
@@ -197,7 +199,7 @@ hi_codex_without() {
 hi_codex() {
   local current before after
   before="$(cat "$1" 2>/dev/null || true)"
-  current="$(awk '/^[[:space:]]*\[/ { exit } /^[[:space:]]*notify[[:space:]]*=/ { print; exit }' <<<"$before")"
+  current="$(awk '/^[[:space:]]*\[/ { exit } /^[[:space:]]*["\047]?notify["\047]?[[:space:]]*=/ { print; exit }' <<<"$before")"
   if [[ -n "$current" && "$current" != *'"cli", "hook", "run"'* ]]; then
     [[ "$2" == install ]] && left codex "$1 already has a notify of its own" || say "codex: not installed"
     return 0 # mutation: ignore hi_agent goes on to the other file of Codex and returns that one's status
@@ -332,4 +334,5 @@ main() {
   [[ "$LEFT" == 0 ]] || return 3
 }
 
-main "$@"
+# The proofs' tests call the functions above by themselves.
+[[ "${BASH_SOURCE[0]}" != "$0" ]] || main "$@"

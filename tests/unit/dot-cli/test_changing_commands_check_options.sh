@@ -122,6 +122,10 @@ while IFS='|' read -r _ command long short _; do
   assert_equals "$want" "$RC $(state)" "dot $command -$short does what --$long does"
 done < <(grep -E '^flag\|[^|]+\|(check|dry-run)\|[a-zA-Z]\|' "$REPO_ROOT/lib/dot/data/commands.txt")
 
+test_start "uninstall_takes_the_short_form_of_force"
+OUT="$(bash -c 'source "$1"; run_script() { printf "%s|" "$@"; }; cmd_uninstall -f' _ "$REPO_ROOT/plugins/config/libexec/config.sh" 2>&1)"
+assert_equals "scripts/uninstall.sh|Uninstall script|-f|" "$OUT" "the table has -f, so the script gets it"
+
 test_start "without_a_stray_option_they_still_act"
 fresh
 dot shell clean

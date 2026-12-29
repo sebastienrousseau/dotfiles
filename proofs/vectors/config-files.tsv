@@ -1,0 +1,28 @@
+add	-none-	usage
+add		usage
+add	a	chezmoi|a
+add	b c	chezmoi|b c
+add	a|b c	chezmoi|a|b c
+add	x	chezmoi|x
+add	a|x	chezmoi|a|x
+add	x|a	chezmoi|x|a
+add	x|y	chezmoi|x|y
+add	-a	chezmoi|-a
+add	a|--apply	chezmoi|a|--apply
+add	|a	usage
+add	a|	chezmoi|a|
+add	*	chezmoi|*
+edit	-none-	folder
+edit		unmanaged:
+edit	a	chezmoi|a
+edit	b c	chezmoi|b c
+edit	a|b c	chezmoi|a|b c
+edit	x	unmanaged:x
+edit	a|x	unmanaged:x
+edit	x|a	unmanaged:x
+edit	x|y	unmanaged:x
+edit	-a	unmanaged:-a
+edit	a|--apply	unmanaged:--apply
+edit	|a	unmanaged:
+edit	a|	unmanaged:
+edit	*	unmanaged:*
