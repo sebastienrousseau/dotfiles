@@ -22,6 +22,19 @@ test_start "a_text_without_a_pane_to_go_to_is_not_sent"
 with_lib lib/dot/agent-runtime.sh '_dot_rt_tmux() { [[ "$1" == list-panes ]] || echo "tmux $1"; }; rc=0; dot_rt_send tmux gone hello || rc=$?; echo "$rc"'
 assert_equals "0|1" "$RC|$OUT" "tmux would type it where you are"
 
+# ── a name with a slip in it ─────────────────────────────────────────────────
+test_start "a_word_is_taken_for_a_name_only_when_it_is_close_to_one"
+with_lib lib/dot/ai-roster.sh 'for word in codex claud clause cladue amb claudexxx xyzzy cla; do
+  rc=0; near="$(ai_nearest "$word" "claude codex amp")" || rc=$?; echo "$word $rc ${near:--}"; done'
+assert_equals "0|codex 0 codex
+claud 0 claude
+clause 0 claude
+cladue 0 claude
+amb 0 amp
+claudexxx 1 -
+xyzzy 1 -
+cla 1 -" "$RC|$OUT" "a letter off, or two in a longer word"
+
 # ── the last update, for dot doctor ──────────────────────────────────────────
 test_start "the_last_update_is_a_warning_only_when_it_failed"
 update='_job_warn() { echo "$2"; }; pretty_path() { echo "$1"; }; last="$XDG_STATE_HOME/dot/config/update"; mkdir -p "$last"; '
