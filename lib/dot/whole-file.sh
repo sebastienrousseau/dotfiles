@@ -48,6 +48,8 @@ _dot_make_whole() {
   fi
 }
 
+# dot_write_whole [--replace] FILE COMMAND... — write what COMMAND prints to FILE,
+# whole or not at all (see the top of this file).
 dot_write_whole() (
   replace=0
   if [[ "$1" == --replace ]]; then

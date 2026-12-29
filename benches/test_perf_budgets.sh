@@ -208,7 +208,7 @@ _budget_verdict() {
   per_spawn_us=$(($4 * 1000 / CALIBRATION_SPAWNS))
   pct="$(_runner_pct "$4" "$CALIBRATION_REF_US")"
   runner="runner=$(_pct_text "$pct") per_spawn=${per_spawn_us}us reference=${CALIBRATION_REF_US}us"
-  if [[ "$pct" -gt "$CALIBRATION_CAP_PCT" ]]; then
+  if _too_slow_to_judge "$pct"; then
     _gate_fail "$label" "median=${median}ms; $runner exceeds the $(_pct_text "$CALIBRATION_CAP_PCT") cap — this runner is too slow to gate on"
     return 0
   fi

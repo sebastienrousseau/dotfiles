@@ -104,6 +104,17 @@ _view_pattern() {
   fi
 }
 
+_edit_pattern() {
+  local pattern_file
+  if [[ -z "$1" ]]; then
+    dot_usage_error "missing pattern name" "dot ai pattern edit <name>"
+  fi
+  pattern_file="$(ai_pattern_file "$PATTERN_DIR" "$1")" ||
+    dot_usage_error "'$1' cannot be a pattern name: leave out '/' and a dot at the start" "dot ai pattern edit <name>"
+  mkdir -p "$PATTERN_DIR"
+  ${EDITOR:-nvim} "$pattern_file"
+}
+
 case "$command" in
   list)
     ui_header "AI Steering Patterns"
@@ -117,13 +128,7 @@ case "$command" in
     _view_pattern "$name"
     ;;
   edit)
-    if [[ -z "$name" ]]; then
-      dot_usage_error "missing pattern name" "dot ai pattern edit <name>"
-    fi
-    pattern_file="$(ai_pattern_file "$PATTERN_DIR" "$name")" ||
-      dot_usage_error "'$name' cannot be a pattern name: leave out '/' and a dot at the start" "dot ai pattern edit <name>"
-    mkdir -p "$PATTERN_DIR"
-    ${EDITOR:-nvim} "$pattern_file"
+    _edit_pattern "$name"
     ;;
   export)
     shift

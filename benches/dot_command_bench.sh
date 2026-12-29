@@ -289,7 +289,8 @@ runner_pct() {
   if out="$(_time_once bash "$CALIBRATION_WORKLOAD" "$CALIBRATION_SPAWNS")" && [[ "${out%% *}" == 0 ]]; then
     pct="$(_runner_pct "${out##* }" "$REFERENCE_US")"
   fi
-  printf '%s' "$((pct > CALIBRATION_CAP_PCT ? 0 : pct))"
+  ! _too_slow_to_judge "$pct" || pct=0
+  printf '%s' "$pct"
 }
 
 # still_over <argv> <expected status> <budget>: measure once more, beside the

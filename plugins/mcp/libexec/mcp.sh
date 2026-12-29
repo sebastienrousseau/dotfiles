@@ -15,7 +15,7 @@ source "${DOT_SDK:-$SCRIPT_DIR/../../../lib/dot}/sdk.sh"
 # _mcp_registry [--json]: the MCP servers this checkout knows, as a list, or
 # the registry file itself with --json or without jq.
 _mcp_registry() {
-  local repo_root registry_file name transport launcher target
+  local repo_root registry_file name state transport target
   repo_root="$(resolve_chezmoi_source_dir)"
   [[ -n "$repo_root" ]] || repo_root="$(require_source_dir)"
   registry_file="${MCP_REGISTRY_CONFIG:-$repo_root/dot_config/dotfiles/mcp-registry.json}"

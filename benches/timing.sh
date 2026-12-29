@@ -69,6 +69,9 @@ _time_once() {
 CALIBRATION_SPAWNS=30
 CALIBRATION_CAP_PCT=400
 
+# _too_slow_to_judge <percent>: this runner is past the cap.
+_too_slow_to_judge() { [[ "$1" -gt "$CALIBRATION_CAP_PCT" ]]; }
+
 # _write_calibration_workload <file>: starts as many bash as its argument
 # says, each running one command substitution. A file, so that it runs in a
 # `bash` from PATH as the timed commands do.
