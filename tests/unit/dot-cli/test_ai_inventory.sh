@@ -161,9 +161,12 @@ assert_equals "2.1.0" "$(version_of claude)" "and so is one mise did not install
 rm -rf "${M:?}" "${WORK:?}/bin/mise"
 
 test_start "only_pinned_agents_for_the_doctor"
+stub codex "codex-cli 0.0.1"
 E=(INV_PINNED_ONLY=1)
 inv show --json
 assert_equals "codex crush" "$(jq -r '[.agents[].name] | sort | join(" ")' <<<"$OUT")" "claude has no pin to be off"
+assert_equals "codex: 0.0.1 is off its pin $CODEX_PIN" "$(jq -r '.drift[].message' <<<"$OUT")" "the version drift is all the doctor reads"
+assert_equals "unknown" "$(jq -r '[.agents[] | .auth, .hooks] | unique | join(" ")' <<<"$OUT")" "so sign-in and hooks are not looked up"
 E=()
 
 test_start "no_jq"
