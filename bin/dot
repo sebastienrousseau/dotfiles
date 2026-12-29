@@ -55,6 +55,18 @@ _dot_mise_path() {
 }
 _dot_mise_path
 
+# LC_ALL can name a locale that this machine does not have, as after ssh from
+# another one. bash falls back to C, and warns again each time a function puts
+# LC_ALL back. In a UTF-8 locale é is one character; if not, use one that is
+# always there.
+_dot_locale() {
+  local one="é"
+  [[ "${LC_ALL:-}" == *[Uu][Tt][Ff]* && ${#one} -ne 1 ]] || return 0
+  { LC_ALL=C.UTF-8; } 2>/dev/null
+  ((${#one} == 1)) || LC_ALL=C
+}
+_dot_locale
+
 COMMAND="${1:-}"
 shift "$(($# > 0))"
 

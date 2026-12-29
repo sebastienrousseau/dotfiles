@@ -106,17 +106,11 @@ ui_progress() {
   local filled=$((current * width / total))
   local empty=$((width - filled))
 
-  local bar=""
-  local i
-  for ((i = 0; i < filled; i++)); do bar+="$_GL_BAR_FILL"; done
-  for ((i = 0; i < empty; i++)); do bar+="$_GL_BAR_EMPTY"; done
-
-  if [[ "$UI_COLOR" = "1" ]]; then
-    printf '%s%s%s' "$BLUE" "${bar:0:$filled}" "$NORMAL"
-    printf '%s%s%s' "$GRAY" "${bar:$filled}" "$NORMAL"
-  else
-    printf '%s' "$bar"
-  fi
+  # Two parts, not one that is cut: outside a UTF-8 locale bash cuts bytes.
+  local done_part="" rest="" i
+  for ((i = 0; i < filled; i++)); do done_part+="$_GL_BAR_FILL"; done
+  for ((i = 0; i < empty; i++)); do rest+="$_GL_BAR_EMPTY"; done
+  printf '%s%s%s%s%s%s' "$BLUE" "$done_part" "$NORMAL" "$GRAY" "$rest" "$NORMAL"
 }
 
 # ═══════════════════════════════════════════════════════════════════════

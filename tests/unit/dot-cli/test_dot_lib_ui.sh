@@ -26,6 +26,10 @@ ui_bar() { bash -c 'source "$1"; UI_COLOR=0; ui_progress 1 4 4' _ "$UI_FILE" 2>&
 assert_equals "￭･･･" "$(NO_COLOR=1 ui_bar)" "halfwidth square fills, a light dot is empty"
 assert_equals "#---" "$(NO_COLOR=1 DOTFILES_ACCESSIBILITY=1 ui_bar)" "accessibility mode uses ASCII"
 
+test_start "ui_progress_outside_a_utf8_locale"
+ui_bar_c() { LC_ALL=C bash -c 'source "$1"; ui_init; BLUE="<" GRAY="(" NORMAL=">" UI_COLOR=1; ui_progress 1 4 4' _ "$UI_FILE" 2>&1; }
+assert_equals "<￭>(･･･>" "$(ui_bar_c)" "the colour changes between two glyphs, not inside one"
+
 # Test: shellcheck compliance
 test_start "ui_table_empty_no_unbound_variable"
 if out="$(
