@@ -182,7 +182,7 @@ bash scripts/qa/check-feature-matrix.sh
 | `dot restore` → `dot doctor restore` | --diff / -d <ref> | `test_fm_restore_diff` | `help:doctor` | `examples/example-dot-diagnostics.sh` | `docs/manual/command-index.md` | regression |
 | `dot restore` → `dot doctor restore` | --latest / -L | `test_fm_restore_latest` | `help:doctor` | `examples/example-dot-diagnostics.sh` | `docs/manual/command-index.md` | regression |
 | `dot restore` → `dot doctor restore` | (no option prints usage), --help / -h, unknown option (exit 1) | `test_fm_restore_usage` | `run:restore-usage` | `examples/example-dot-diagnostics.sh` | `docs/manual/command-index.md` | regression |
-| `dot restore` → `dot doctor restore` | DOTFILES_DIR selects the git checkout restore reads | `test_fm_env_dotfiles_dir` | `help:doctor` | `examples/example-dot-diagnostics.sh` | `docs/manual/03-reference/03-environment.md` | regression |
+| `dot restore` → `dot doctor restore` | restore reads the checkout chezmoi names as its source, whatever DOTFILES_DIR says | `test_fm_env_dotfiles_dir` | `help:doctor` | `examples/example-dot-diagnostics.sh` | `docs/manual/03-reference/03-environment.md` | regression |
 | `dot load-bench` → `dot doctor perf --ready` | (default, runs count) | `test_fm_load_bench` | `run:load-bench` | `examples/example-dot-diagnostics.sh` | `docs/manual/03-reference/01-dot-cli.md` | regression |
 | `dot load-bench-pty` → `dot doctor perf --ready --pty` | (default) | `test_fm_smoke_load_bench_pty` | `help:doctor` | `examples/example-dot-diagnostics.sh` | `docs/manual/command-index.md` | **smoke** — needs the chezmoi-rendered dot-load-benchmark-pty template and a pseudo-terminal |
 | `dot chaos` (retired: exits 127 naming `dot doctor`) | (refuses without --force) | `test_fm_chaos` | `run:chaos` | `examples/example-dot-diagnostics.sh` | `docs/manual/03-reference/01-dot-cli.md` | regression |
@@ -362,7 +362,7 @@ bash scripts/qa/check-feature-matrix.sh
 
 | Command | Variant | Regression test | Benchmark | Example | Manual | Coverage |
 |---------|---------|-----------------|-----------|---------|--------|----------|
-| `dot upgrade` → `dot system update` | (default) | `test_fm_smoke_upgrade` | `help:system` | `examples/example-dot-meta.sh` | `docs/manual/03-reference/01-dot-cli.md` | **smoke** — runs nix flake update, chezmoi update, mise install + upgrade, a headless Neovim plugin sync, and (asked first) a system-package upgrade (network, mutates $HOME) |
+| `dot upgrade` → `dot system update` | (default) | `test_fm_smoke_upgrade` | `help:system` | `examples/example-dot-meta.sh` | `docs/manual/03-reference/01-dot-cli.md` | **smoke** — runs chezmoi update, mise install + upgrade, a headless Neovim plugin sync, and (asked first) a system-package upgrade (network, mutates $HOME) |
 | `dot upgrade` → `dot system update` | --yes / DOTFILES_YES=1 answers yes to installing mise and upgrading system packages | `test_fm_smoke_upgrade_yes` | `help:system` | `examples/example-dot-meta.sh` | `docs/manual/03-reference/03-environment.md` | **smoke** — the consented phases install and upgrade software (network, mutates the system) |
 | `dot upgrade` → `dot system update` | DOTFILES_FONTS=1 adds the Nerd Font step to upgrade | `test_fm_smoke_env_dotfiles_fonts` | `help:system` | `examples/example-dot-meta.sh` | `docs/manual/03-reference/03-environment.md` | **smoke** — only observable inside the real upgrade run (network) |
 | `dot cache-refresh` → `dot shell update` | (default) | `test_fm_cache_refresh` | `run:cache-refresh` | `examples/example-dot-meta.sh` | `docs/manual/03-reference/01-dot-cli.md` | regression |
@@ -609,7 +609,7 @@ hunted through the table.
 | `dot dns-doh` → `dot security dns apply` | (default) | rewrites the system resolver configuration with sudo (system mutation) |
 | `dot lock-screen` → `dot security lock apply` | (default) | writes screensaver / idle-lock OS settings (system mutation) |
 | `dot usb-safety` → `dot security usb apply` | (default) | writes udev / automount policy with sudo (system mutation) |
-| `dot upgrade` → `dot system update` | (default) | runs nix flake update, chezmoi update, mise install + upgrade, a headless Neovim plugin sync, and (asked first) a system-package upgrade (network, mutates $HOME) |
+| `dot upgrade` → `dot system update` | (default) | runs chezmoi update, mise install + upgrade, a headless Neovim plugin sync, and (asked first) a system-package upgrade (network, mutates $HOME) |
 | `dot upgrade` → `dot system update` | --yes / DOTFILES_YES=1 answers yes to installing mise and upgrading system packages | the consented phases install and upgrade software (network, mutates the system) |
 | `dot upgrade` → `dot system update` | DOTFILES_FONTS=1 adds the Nerd Font step to upgrade | only observable inside the real upgrade run (network) |
 | `dot sandbox` → `dot config apply --sandbox` | (default) | builds and runs a Docker/Podman image interactively (network, TTY) |

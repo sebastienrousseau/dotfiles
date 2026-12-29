@@ -206,6 +206,12 @@ fm_assert_isolated() {
   fi
 }
 
+# fm_chezmoi_source DIR — chezmoi names DIR as its source, which is the checkout
+# restore and git-reset work on.
+fm_chezmoi_source() {
+  fm_stub chezmoi "[[ \$1 != source-path ]] || printf '%s\n' '$1'"
+}
+
 fm_sandbox_teardown() {
   [[ -n "${FM_SANDBOX:-}" && -d "$FM_SANDBOX" ]] || return 0
   cd /tmp || true
@@ -332,6 +338,12 @@ fm_run_route() {
 fm_run_bin() {
   local bin="$1"
   shift
+  # What moves a branch or replaces a checkout's files runs only from a copy:
+  # on 2026-12-29 a changed git-reset took CHEZMOI_SOURCE_DIR, which names the
+  # real checkout, stashed a day's work in it and reset its branch.
+  case " $* " in
+    *" git-reset "* | *" restore --git "* | *" restore -g "*) fm_assert_isolated ;;
+  esac
   local out_file err_file in_file=/dev/null
   out_file="$(mktemp)"
   err_file="$(mktemp)"

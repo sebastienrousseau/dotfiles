@@ -13,10 +13,12 @@ source "${DOT_SDK:-$SCRIPT_DIR/../../../lib/dot}/sdk.sh"
 source "${DOT_SDK:-$SCRIPT_DIR/../../../lib/dot}/log.sh"
 # shellcheck source=../../../lib/dot/generations.sh
 source "${DOT_SDK:-$SCRIPT_DIR/../../../lib/dot}/generations.sh"
+# shellcheck source=../../../lib/dot/source-tree.sh
+source "${DOT_SDK:-$SCRIPT_DIR/../../../lib/dot}/source-tree.sh"
 
-DOTFILES_DIR="${DOTFILES_DIR:-$HOME/.dotfiles}"
+# Only the checkout chezmoi applies: --git replaces its files.
+SOURCE="$(dot_chezmoi_tree)" || SOURCE=""
 BACKUP_DIR="$(dot_gen_root)"
-CHEZMOI_SOURCE="${HOME}/.local/share/chezmoi"
 
 ui_init
 
@@ -56,10 +58,10 @@ list_backups() {
   ui_header "Git History (last 10)"
   echo "─────────────────────────────────────────"
 
-  if [[ -d "$DOTFILES_DIR/.git" ]]; then
-    git_history "$DOTFILES_DIR"
-  elif [[ -d "$CHEZMOI_SOURCE/.git" ]]; then
-    git_history "$CHEZMOI_SOURCE"
+  if [[ -n "$SOURCE" && -e "$SOURCE/.git" ]]; then
+    git_history "$SOURCE"
+  else
+    echo "  $(dot_source_without_git "$SOURCE")"
   fi
 }
 
@@ -72,29 +74,45 @@ git_history() {
   fi
 }
 
-# Set GIT_SRC to the repository and GIT_COMMIT to the commit REF names, or
+# Set GIT_COMMIT to the commit of SOURCE that REF names, or
 # log why not and return 1. A ref starting with '-' would reach git as an
 # option (--output=FILE writes anywhere), so it is refused, and
 # --end-of-options keeps rev-parse from reading it as one either. Only the
 # resolved commit id is ever passed on to git.
 resolve_git_target() {
   local ref="$1"
-  if [[ -d "$DOTFILES_DIR/.git" ]]; then
-    GIT_SRC="$DOTFILES_DIR"
-  elif [[ -d "$CHEZMOI_SOURCE/.git" ]]; then
-    GIT_SRC="$CHEZMOI_SOURCE"
-  else
-    log_error "No git repository found"
+  if [[ -z "$SOURCE" || ! -e "$SOURCE/.git" ]]; then
+    log_error "$(dot_source_without_git "$SOURCE")"
     return 1
   fi
   if [[ -z "$ref" || "$ref" == -* ]]; then
     log_error "Invalid git ref: '$ref'"
     return 1
   fi
-  GIT_COMMIT="$(git -C "$GIT_SRC" rev-parse --verify --quiet --end-of-options "${ref}^{commit}")" || {
+  GIT_COMMIT="$(git -C "$SOURCE" rev-parse --verify --quiet --end-of-options "${ref}^{commit}")" || {
     log_error "Unknown git ref: $ref"
     return 1
   }
+}
+
+# keep_local_changes REF: what is not committed goes into a stash of its own
+# before the files of GIT_COMMIT replace it, and stays in place until then. An
+# untracked file that they would replace is in no stash, so it stops the
+# restore. Returns 1 when the changes cannot be kept.
+keep_local_changes() {
+  local saved lost
+  lost="$(comm -12 <(git -C "$SOURCE" ls-files --others | LC_ALL=C sort) \
+    <(git -C "$SOURCE" ls-tree -r --name-only "$GIT_COMMIT" | LC_ALL=C sort) | head -n 1)"
+  if [[ -n "$lost" ]]; then
+    log_error "Nothing was restored: $lost is not in git here, and $1 has a file of that name. Move it away first."
+    return 1
+  fi
+  if ! saved="$(git -C "$SOURCE" stash create "dot doctor restore --git $1")" ||
+    ! { [[ -z "$saved" ]] || git -C "$SOURCE" stash store -m "dot doctor restore --git $1" "$saved"; }; then
+    log_error "Nothing was restored: your uncommitted changes could not be saved. Commit them first."
+    return 1
+  fi
+  [[ -z "$saved" ]] || log_info "Your uncommitted changes are saved; to get them back: git -C $SOURCE stash apply ${saved:0:12}"
 }
 
 restore_from_git() {
@@ -107,13 +125,14 @@ restore_from_git() {
 
   if $dry_run; then
     log_info "Dry run - showing changes:"
-    git -C "$GIT_SRC" diff "$GIT_COMMIT" --stat --
+    git -C "$SOURCE" diff "$GIT_COMMIT" --stat --
     return 0
   fi
 
   # Restore
   dot_gen_lock || return $?
-  git -C "$GIT_SRC" checkout "$GIT_COMMIT" -- .
+  keep_local_changes "$ref" || return 1
+  git -C "$SOURCE" checkout "$GIT_COMMIT" -- .
   log_success "Restored from $ref"
 
   # Re-apply chezmoi
@@ -138,7 +157,7 @@ apply_restored() {
 
 show_diff() {
   resolve_git_target "$1" || return 1
-  git -C "$GIT_SRC" diff "$GIT_COMMIT" --
+  git -C "$SOURCE" diff "$GIT_COMMIT" --
 }
 
 # restore_latest: the one way back is dot doctor rollback.

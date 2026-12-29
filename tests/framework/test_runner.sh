@@ -25,6 +25,8 @@ TESTS_DIR="$(dirname "$SCRIPT_DIR")"
 REPO_ROOT="$(dirname "$TESTS_DIR")"
 # Every suite inherits this environment; see git_env.sh.
 source "$SCRIPT_DIR/git_env.sh"
+# shellcheck source=repo_guard.sh disable=SC1091
+source "$SCRIPT_DIR/repo_guard.sh"
 # Once for the whole run: workers inherit a PATH of real mise installs.
 # shellcheck source=mise_env.sh disable=SC1091
 source "$SCRIPT_DIR/mise_env.sh"
@@ -614,4 +616,6 @@ main() {
   exit 0
 }
 
+REPO_STATE="$(repo_state "$REPO_ROOT")"
+trap 'repo_unchanged "$REPO_ROOT" "$REPO_STATE" || exit 1' EXIT
 main "$@"

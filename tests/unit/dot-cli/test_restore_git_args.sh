@@ -10,16 +10,18 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="${REPO_ROOT:-$(cd "$SCRIPT_DIR/../../.." && pwd)}"
 source "$SCRIPT_DIR/../../framework/assertions.sh"
 
-RESTORE_FILE="$REPO_ROOT/plugins/doctor/libexec/restore.sh"
-
 WORK="$(mktemp -d -t restore-git.XXXXXX)"
 trap 'rm -rf "$WORK"' EXIT
+source "$SCRIPT_DIR/../../framework/throwaway_tree.sh"
+throwaway_tree "$WORK/code"
+RESTORE_FILE="$WORK/code/plugins/doctor/libexec/restore.sh"
+cd "$WORK" || exit 1
 mkdir -p "$WORK/home" "$WORK/data" "$WORK/bin"
 printf 'mine\n' >"$WORK/home/.zshrc"
 REPO="$WORK/home/.dotfiles"
 
 # chezmoi stub: a real apply must never touch this machine from a test.
-printf '#!/bin/sh\necho "chezmoi:$*" >>"%s/chezmoi.log"\n[ "$1" != status ] || echo " M .zshrc"\n' "$WORK" >"$WORK/bin/chezmoi"
+printf '#!/bin/sh\necho "chezmoi:$*" >>"%s/chezmoi.log"\n[ "$1" != status ] || echo " M .zshrc"\n[ "$1" != source-path ] || echo "$SOURCE"\n' "$WORK" >"$WORK/bin/chezmoi"
 chmod +x "$WORK/bin/chezmoi"
 
 g() { git -C "$REPO" -c user.name=t -c user.email=t@example.invalid -c commit.gpgsign=false "$@"; }
@@ -39,7 +41,7 @@ reset_state() { # a local edit on top of HEAD, no backups, no side effects
 restore() {
   RC=0
   OUT="$(cd "${RUN_CWD:-$WORK}" && env HOME="$WORK/home" XDG_DATA_HOME="$WORK/data" \
-    DOTFILES_DIR="${RUN_DOTFILES_DIR:-$REPO}" PATH="$WORK/bin:$PATH" \
+    SOURCE="${RUN_SOURCE:-$REPO}" PATH="$WORK/bin:$PATH" \
     GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1 \
     bash "$RESTORE_FILE" "$@" </dev/null 2>&1)" || RC=$?
 }
@@ -56,7 +58,7 @@ restore --git HEAD~1 --dry-run
 assert_equals "0" "$RC" "--git REF --dry-run exits 0"
 assert_equals "local edit" "$(cat "$REPO/file.txt")" "the modified file is left untouched"
 assert_false '[[ -d "$WORK/data/dotfiles/backups" ]]' "no backup is taken"
-assert_false '[[ -e "$WORK/chezmoi.log" ]]' "chezmoi apply is not run"
+assert_false "grep -q apply '$WORK/chezmoi.log'" "chezmoi apply is not run"
 assert_contains "file.txt" "$OUT" "the dry run shows what would change"
 
 test_start "restore_dry_run_then_git_is_a_dry_run"
@@ -92,15 +94,15 @@ assert_not_equals "0" "$RC" "an unknown ref is refused without --dry-run"
 assert_false '[[ -d "$WORK/data/dotfiles/backups" ]]' "and takes no backup"
 assert_equals "local edit" "$(cat "$REPO/file.txt")" "and restores nothing"
 
-# With no repository configured, the current directory must never stand in
-# for one, even when it is itself a git checkout.
+# When chezmoi names no source, nothing stands in for one: not the current
+# directory and not $DOTFILES_DIR, even when they are git checkouts.
 test_start "restore_without_repository_ignores_cwd_repo"
 reset_state
-RUN_CWD="$REPO" RUN_DOTFILES_DIR="$WORK/no-repo" restore --git HEAD~1
-stopped_at "No git repository found"
+RUN_CWD="$REPO" DOTFILES_DIR="$REPO" RUN_SOURCE="$WORK/no-repo" restore --git HEAD~1
+stopped_at "chezmoi names no dotfiles source here, so there is nothing to go back in. See: chezmoi source-path"
 assert_equals "local edit" "$(cat "$REPO/file.txt")" "and leaves the cwd checkout alone"
 assert_false '[[ -d "$WORK/data/dotfiles/backups" ]]' "and takes no backup"
-RUN_CWD="$REPO" RUN_DOTFILES_DIR="$WORK/no-repo" restore --diff HEAD~1
+RUN_CWD="$REPO" DOTFILES_DIR="$REPO" RUN_SOURCE="$WORK/no-repo" restore --diff HEAD~1
 assert_not_equals "0" "$RC" "--diff with no repository fails"
 assert_false '[[ "$OUT" == *"local edit"* ]]' "and diffs nothing"
 
@@ -117,6 +119,27 @@ restore --diff HEAD~1
 assert_equals "0" "$RC" "--diff REF exits 0"
 assert_contains "+local edit" "$OUT" "and prints the diff"
 
+test_start "restore_git_keeps_uncommitted_work"
+reset_state
+restore --git HEAD~1
+assert_equals "one" "$(cat "$REPO/file.txt")" "the file is restored"
+command="$(sed -n 's/.*get them back: git -C [^ ]* //p' <<<"$OUT")"
+assert_contains "stash apply" "$command" "it names the command that brings the edit back"
+g checkout -q -f HEAD -- .
+g ${command:-status} >/dev/null 2>&1
+assert_equals "local edit" "$(cat "$REPO/file.txt")" "and that command does"
+
+test_start "restore_git_replaces_no_untracked_file"
+g rm -q --cached file.txt
+g commit -q -m "stop tracking"
+printf 'only copy\n' >"$REPO/file.txt"
+restore --git HEAD~1
+assert_equals "1" "$RC" "it is refused"
+assert_contains "file.txt is not in git here" "$OUT" "with the name of the file"
+assert_equals "only copy" "$(cat "$REPO/file.txt")" "which is as it was"
+g reset -q HEAD~1
+g checkout -q -f HEAD -- .
+
 test_start "restore_git_restores_the_ref"
 reset_state
 restore --git HEAD~1
@@ -128,4 +151,7 @@ assert_contains "Backup created: " "$OUT" "the way back is named"
 assert_contains "chezmoi:apply" "$(cat "$WORK/chezmoi.log" 2>/dev/null)" "and chezmoi is re-applied"
 
 echo ""
+test_start "restore_left_its_own_checkout_alone"
+assert_true throwaway_untouched "the copy it ran from is as it was"
+
 echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"

@@ -13,11 +13,14 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="${REPO_ROOT:-$(cd "$SCRIPT_DIR/../../.." && pwd)}"
 source "$SCRIPT_DIR/../../framework/assertions.sh"
 
-ROLLBACK_FILE="$REPO_ROOT/scripts/ops/rollback.sh"
 REAL_GIT="$(command -v git)"
 
 _tmp=$(mktemp -d -t dotfiles-rollback.XXXXXX)
 trap 'rm -rf "$_tmp"' EXIT
+source "$SCRIPT_DIR/../../framework/throwaway_tree.sh"
+throwaway_tree "$_tmp/code"
+ROLLBACK_FILE="$_tmp/code/scripts/ops/rollback.sh"
+cd "$_tmp" || exit 1
 
 # Build a fresh sandbox: tagged commit, one local commit ahead, optional
 # dirty edit. Echoes nothing; sets globals used by the cases below.
@@ -29,7 +32,7 @@ _setup() {
   export XDG_RUNTIME_DIR="$_tmp/run"
   mkdir -p "$HOME/.dotfiles" "$_tmp/bin" "$XDG_RUNTIME_DIR"
   # Stub chezmoi so the re-apply step never touches a real home.
-  printf '#!/bin/sh\nexit 0\n' >"$_tmp/bin/chezmoi"
+  _source_is "\$HOME/.dotfiles"
   chmod +x "$_tmp/bin/chezmoi"
   export PATH="$_tmp/bin:$PATH"
   export GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1
@@ -48,6 +51,12 @@ _setup() {
     git commit -qam "local work"
   )
   local_head=$(git -C "$HOME/.dotfiles" rev-parse HEAD)
+}
+
+# _source_is DIR: what chezmoi names as its source; nothing for an empty DIR.
+_source_is() {
+  printf '#!/bin/sh\n[ "$1" != source-path ] || [ -z "%s" ] || echo "%s"\n' "$1" "$1" >"$_tmp/bin/chezmoi"
+  chmod +x "${_tmp:?}/bin/chezmoi"
 }
 
 _run() { # stdin answers, then args
@@ -139,8 +148,23 @@ _setup
 rm -rf "$HOME/.dotfiles/.git"
 _run '' --force
 assert_equals "1" "$?" "exit 1"
-assert_file_contains "$_tmp/out" "Not a git repository: " "refuses with the reason"
-assert_file_contains "$_tmp/out" "/home/.dotfiles" "names the source dir"
+assert_file_contains "$_tmp/out" "Not a git repository: $HOME/.dotfiles" "refuses with the reason and the folder"
+
+# ── Only the source chezmoi names, and nothing in its place ─────────
+# $HOME/.dotfiles is a full checkout in each case, and so is the copy this
+# script runs from, the folder it is started in and $CHEZMOI_SOURCE_DIR.
+for source in "" "$_tmp/release/defaults"; do
+  name="${source:+a_release}"
+  test_start "git_reset_refuses_when_chezmoi_names_${name:-no_source}"
+  _setup
+  echo "edited" >>"$HOME/.dotfiles/tracked.txt"
+  mkdir -p "$_tmp/release/defaults"
+  _source_is "$source"
+  (cd "$HOME/.dotfiles" && DOTFILES_DIR="$HOME/.dotfiles" CHEZMOI_SOURCE_DIR="$_tmp/code" _run '' --force)
+  assert_equals "1" "$?" "exit 1"
+  assert_equals "$local_head" "$(git -C "$HOME/.dotfiles" rev-parse HEAD)" "HEAD not moved"
+  assert_file_contains "$HOME/.dotfiles/tracked.txt" "edited" "edit preserved"
+done
 
 # ── A failed safety step aborts before anything is reset ────────────
 # git shim: fail when the first two arguments match the glob in $1, pass
@@ -169,6 +193,9 @@ _run '' --force
 assert_equals "1" "$?" "exit 1"
 assert_file_contains "$_tmp/out" "Aborting: could not create backup branch" "names the failed step"
 assert_equals "$local_head" "$("$REAL_GIT" -C "$HOME/.dotfiles" rev-parse HEAD)" "HEAD not moved"
+
+test_start "git_reset_left_its_own_checkout_alone"
+assert_true throwaway_untouched "the copy it ran from is as it was"
 
 echo ""
 echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"
