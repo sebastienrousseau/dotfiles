@@ -44,7 +44,7 @@ source "$SCRIPT_DIR/../../lib/dot/whole-file.sh"
 
 # _backup_is_inside FOLDER PATH: whether PATH lies below FOLDER.
 _backup_is_inside() {
-  [[ "$1" == / && "$2" != / ]] || [[ "$2" == "${1%/}/"?* ]]
+  [[ "$2" == "${1%/}/"?* ]]
 }
 
 # _backup_left_out SRC DIR: the folders that a backup of SRC in DIR leaves

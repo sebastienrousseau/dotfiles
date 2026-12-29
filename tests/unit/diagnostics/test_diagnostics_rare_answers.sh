@@ -90,4 +90,37 @@ with_sysinfo='uptime() { echo up 1 day; }; _sysinfo_collect_linux_hardware() { :
 OUT="$("$BASH" -c '. "$1"; eval "$2"' _ "$WORK/sysinfo.sh" "$with_sysinfo" 2>&1)"
 assert_equals "1 day" "$OUT" "on Linux"
 
+# ── the security score ───────────────────────────────────────────────────────
+points='add_points() { echo "$2/$3 $4"; }; section() { :; }; '
+test_start "gpg_is_not_asked_where_it_has_no_folder"
+gpg='gpg() { echo "sec x"; mkdir -p .gnupg; }; _out_has() { "${@:2}" >/dev/null; }; git() { :; }; '
+with_functions scripts/diagnostics/security-score.sh _check_signing_key "$points$gpg"'_check_signing_key; ls -A; mkdir .gnupg; _check_signing_key'
+assert_equals "0|3/10 Signing key configured
+10/10 Signing key configured (GPG)" "$RC|$OUT" "as it would make one"
+
+test_start "one_sign_of_an_encrypted_disk_is_enough"
+disk='SYSFS="$HOME/sys"; _out_has() { [[ "$1" == "${seen:-}" ]]; }; lspci() { :; }; _is_virtual_machine() { return 1; }; '
+with_functions scripts/diagnostics/security-score.sh _check_disk_linux "$points$disk"'_check_disk_linux; seen=crypt _check_disk_linux
+  mkdir -p sys/block/dm-0/dm; echo CRYPT-LUKS2-x >sys/block/dm-0/dm/uuid; _check_disk_linux'
+assert_equals "0|0/10 Disk encryption
+10/10 Disk encryption (LUKS)
+10/10 Disk encryption (LUKS)" "$RC|$OUT" "what lsblk says, or what the kernel does"
+
+test_start "a_secret_in_the_checkout_costs_points"
+# secret_points LINE: the points for a checkout with LINE in one of its files.
+secret_points() {
+  LINE="$1" with_functions scripts/diagnostics/security-score.sh check_secrets "$points"'SCRIPT_DIR="$HOME/co/scripts/diagnostics"
+    mkdir -p "$SCRIPT_DIR"; printf "%s\n" "$LINE" >co/a.sh; dot_source_tree() { echo "$1"; }; check_secrets | sed -n 1p'
+}
+secret_points 'a=1'
+assert_equals "0|5/5 No hardcoded secrets" "$RC|$OUT" "none without one"
+secret_points 'token="made-up"'
+assert_equals "0|0/5 No hardcoded secrets" "$RC|$OUT" "all of them for a value in quotes"
+
+test_start "version_locks_are_those_of_the_release_it_is_in"
+with_lib tests/framework/assertions.sh 'unset DOTFILES_DIR; mise="$HOME/installs/github-sebastienrousseau-dotfiles"; mkdir -p "$mise"; ln -s "$ROOT" "$mise/1.0.0"
+  "$BASH" "$mise/1.0.0/scripts/diagnostics/version-locks.sh"'
+assert_equals "0" "$RC" "in an install by mise, with no checkout in the home"
+assert_contains "Version Locks" "$OUT" "they are shown"
+
 print_summary

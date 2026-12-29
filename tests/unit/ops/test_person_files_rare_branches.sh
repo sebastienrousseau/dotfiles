@@ -151,6 +151,14 @@ OUT="$(cd "$WORK/lone" && HOME="$WORK/lone" "$BASH" -c 'cd "$1"; . uninstall.sh;
 assert_equals "..
 told" "$OUT" "and with --force it need not ask"
 
+test_start "a_command_without_a_known_content_is_not_as_applied"
+with_lib scripts/uninstall.sh 'echo mine >dot; chezmoi() { echo "{\"type\":\"file\"}"; }; rc=0; is_as_applied "$HOME/dot" || rc=$?; echo "$rc"
+  chezmoi() { return 1; }; rc=0; is_as_applied "$HOME/dot" || rc=$?; echo "$rc"
+  chezmoi() { echo "{\"contentsSHA256\":\"$(sha256_of dot)\"}"; }; rc=0; is_as_applied "$HOME/dot" || rc=$?; echo "$rc"'
+assert_equals "0|1
+1
+0" "$RC|$OUT" "so it stays; one whose content chezmoi knows is"
+
 test_start "a_checkout_is_found_from_its_git_folder"
 with_lib scripts/uninstall.sh 'mkdir -p tree/.git; files_of "$HOME/tree/.git"'
 assert_equals "0|$(cd "$H/tree" && pwd -P)" "$RC|$OUT" "the folder it is in"

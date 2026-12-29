@@ -19,6 +19,7 @@ update() {
   H="$(mktemp -d "$WORK/home.XXXXXX")"
   mkdir -p "$H/bin" "$H/mise/installs/github-sebastienrousseau-dotfiles/0.2.1/defaults"
   : >"$H/calls"
+  [[ -z "${OLD_LOG:-}" ]] || { mkdir -p "$H/state/dot/config/update" && echo "$OLD_LOG" >"$H/state/dot/config/update/last.log"; }
   printf '#!/bin/sh\n[ "$1" != source-path ] || { echo "%s/mise/installs/github-sebastienrousseau-dotfiles/0.2.1/defaults"; exit; }\necho "chezmoi $*" >>"%s/calls"\n' "$H" "$H" >"$H/bin/chezmoi"
   printf '#!/bin/sh\necho "mise $1" >>"%s/calls"\ncase "$1" in latest) echo "$NEWEST" ;; where) echo "%s/new" ;; esac\n' "$H" "$H" >"$H/bin/mise"
   mkdir -p "$H/new" && : >"$H/new/.chezmoiroot"
@@ -52,6 +53,12 @@ DOTFILES_CHEZMOI_UPDATE_FLAGS=--apply=false DOTFILES_INSECURE=1 update
 assert_equals "0" "$RC" "it succeeds with the install"
 assert_contains "mise use" "$CALLS" "which pins the new release"
 assert_not_contains "chezmoi apply" "$CALLS" "and is still not applied"
+
+test_start "the_log_of_an_update_in_the_background_goes_with_the_next_one"
+OLD_LOG=old DOTFILES_CHEZMOI_UPDATE_FLAGS=--apply=false DOTFILES_INSECURE=1 update
+assert_false "[[ -e '$H/state/dot/config/update/last.log' ]]" "as that one was seen"
+OLD_LOG=old update --dry-run
+assert_equals "old" "$(cat "$H/state/dot/config/update/last.log")" "and stays after a dry run"
 
 # ── dot system update ────────────────────────────────────────────────────────
 test_start "a_checkout_git_cannot_read_is_left_as_it_is"

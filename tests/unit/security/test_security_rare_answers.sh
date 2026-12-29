@@ -89,4 +89,35 @@ RC=0
 OUT="$("$BASH" "$WORK/nokey/scripts/security/check-disclosure-key-expiry.sh" 2>&1)" || RC=$?
 assert_equals "2|::error::no public key at $WORK/nokey/docs/security/security-pubkey.asc" "$RC|$OUT" "with a status of its own"
 
+test_start "a_scan_of_files_that_cannot_be_listed_finds_no_all_clear"
+with_functions scripts/security/enforce-policies.sh scan_secrets "$listed"'; _scan_gitleaks() { :; }; list_files() { return 1; }; scan_secrets || rc=$?; echo "$rc"'
+assert_equals "0|1" "$RC|$OUT" "it fails"
+
+test_start "what_a_check_finds_is_on_the_screen_and_in_the_log"
+with_functions scripts/security/enforce-policies.sh "log failed" 'LOG_FILE=log; ui_fail() { echo "shown: $1"; }; failed "a finding"; sed "s/.*UTC\] //" log'
+assert_equals "0|shown: a finding
+[WARN] a finding" "$RC|$OUT" "in both"
+
+test_start "a_reporter_that_is_not_installed_is_not_stopped"
+reporter='security_try() { echo "$*"; }; rc=0; stop_reporter apport.service || rc=$?; echo "$rc"'
+with_functions scripts/security/telemetry-kill.sh stop_reporter '_sec_unit() { echo absent; }; '"$reporter"
+assert_equals "0|1" "$RC|$OUT" "and is told apart from one that was"
+with_functions scripts/security/telemetry-kill.sh stop_reporter '_sec_unit() { echo off; }; '"$reporter"
+assert_equals "0|sudo systemctl disable --now apport.service
+0" "$RC|$OUT" "an installed one is, though it is off now"
+
+# ── the backup ───────────────────────────────────────────────────────────────
+test_start "a_folder_is_inside_another_only_below_it"
+with_lib scripts/security/backup.sh 'for pair in "/ /home" "/ /" "/a /a/b" "/a /a" "/a /ab" "/a/b /a"; do
+  _backup_is_inside ${pair% *} ${pair#* } && echo "$pair"; done; true'
+assert_equals "0|/ /home
+/a /a/b" "$RC|$OUT" "not at it, beside it or above it"
+
+test_start "a_backup_without_a_place_of_its_own_fails"
+with_lib tests/framework/assertions.sh ': >file; rc=0; DOTFILES_BACKUP_DIR="$HOME/file/x" "$BASH" "$ROOT/scripts/security/backup.sh" 2>/dev/null || rc=$?; echo "$rc"'
+assert_equals "0|1" "$RC|$(tail -n 1 <<<"$OUT")" "where no folder can be made"
+with_lib tests/framework/assertions.sh 'rc=0; DOTFILES_BACKUP_DIR="$HOME" "$BASH" "$ROOT/scripts/security/backup.sh" || rc=$?; echo "$rc"; ls -A'
+assert_equals "0|1" "$RC|$(tail -n 1 <<<"$OUT")" "and where it would save itself; nothing is written"
+assert_contains "$H is the folder to save: set DOTFILES_BACKUP_DIR to another" "$OUT" "and says what to do"
+
 print_summary
