@@ -75,7 +75,7 @@ called out.
 
 | Workflow | Job(s) | Version from |
 |---|---|---|
-| `ci.yml` | `test-linux`, `test-macos`, `quality-performance`, `quality-idempotency`, `benchmark` | `env.CHEZMOI_VERSION` |
+| `ci.yml` | `test-linux`, `test-macos`, `quality-performance`, `benchmark` | `env.CHEZMOI_VERSION` |
 | `ci-enforced.yml` | `test-matrix`, `test-mutation` | `env.CHEZMOI_VERSION` |
 | `nightly.yml` | `extended-os-matrix`, `performance-tracking` | `env.CHEZMOI_VERSION` |
 | `perf-baseline.yml` | `baseline` | `env.CHEZMOI_VERSION` |

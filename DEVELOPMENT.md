@@ -241,7 +241,6 @@ does not exist.
 | `ci.yml` | Test / Windows | `pwsh scripts/qa/powershell-contract.ps1` | unrestricted | — |
 | `ci.yml` | Test / Integration (Docker) | `docker build .` (needs Docker) | unrestricted | — |
 | `ci.yml` | Quality / Performance budgets (${{ matrix.os }}) | `bash benches/test_perf_budgets.sh` | unrestricted | — |
-| `ci.yml` | Quality / Idempotency | `chezmoi apply twice; the second apply changes nothing` | unrestricted | — |
 | `ci.yml` | Quality / Nix | `nix flake check` | reusable | — |
 | `ci.yml` | Benchmark / Linux | `make bench` | unrestricted | — |
 | `ci.yml` | Quality Gate | none: aggregates the jobs above | unrestricted | — |

@@ -85,13 +85,22 @@ dot config update --async
 
 ### Roll back
 
-If an update breaks your setup:
+If an update breaks your setup, put back the files that it changed:
 
 ```bash
-cd ~/.dotfiles
-git reset --hard HEAD@{1}
-chezmoi apply
+dot doctor rollback                 # to before the last apply
+dot doctor rollback status          # list the backups
+dot doctor rollback rollback-to 3   # to the third in that list
 ```
+
+This does not change which release is installed: the next apply brings the
+changes back. To stay on an older release, install that one again the way you
+installed `dot`, with its number:
+[install methods](../manual/02-tutorials/07-install-methods.md). Then tell us
+what broke, so that you can move on.
+
+Do not run `git reset --hard` in `~/.dotfiles`: it deletes changes that you
+have not committed.
 
 ### Offline / air-gapped mode
 
