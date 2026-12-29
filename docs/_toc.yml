@@ -77,6 +77,7 @@ sections:
       - operations/PERFORMANCE_BUDGETS.md
       - BENCHMARKS.md
       - operations/REGISTRY.md
+      - operations/REAL_SYSTEM_TESTS.md
       - operations/RELEASE_PIPELINE.md
       - operations/RELIABILITY.md
       - operations/RFC_v0_2_503_reorganization.md

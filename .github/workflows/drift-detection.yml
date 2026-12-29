@@ -9,7 +9,8 @@ name: Drift Detection
 # had a `hooksPath` line not in the chezmoi template) by exercising the
 # same source-vs-deployed comparison `dot doctor drift` runs locally.
 #
-# The second job is the scripted day (tools/ci/drill-day.sh).
+# The second job is the scripted day (tools/ci/drill-day.sh), the third uses
+# each remaining area against the real program (tools/ci/drill-areas.sh).
 
 on:
   schedule:
@@ -18,7 +19,6 @@ on:
 
 permissions:
   contents: read
-  issues: write
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -29,6 +29,9 @@ jobs:
     name: Drift / Master
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    permissions:
+      contents: read
+      issues: write # opens or updates the tracking issue
     steps:
       - name: Harden runner (audit mode)
         uses: step-security/harden-runner@2729a7c62761011636927c1fdd6ae297c79cf96c # v2.24.1
@@ -157,3 +160,39 @@ jobs:
         run: |
           export PATH="$HOME/.local/bin:$PATH"
           chezmoi status || true
+
+  # One real use of each area that no other job uses for real: tmux, the
+  # system's sandbox, sshd, the firewall. All areas are listed in
+  # docs/operations/REAL_SYSTEM_TESTS.md.
+  real-areas:
+    name: Real areas / ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    steps:
+      - name: Harden runner (audit mode)
+        uses: step-security/harden-runner@2729a7c62761011636927c1fdd6ae297c79cf96c # v2.24.1
+        with:
+          egress-policy: audit
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install the programs the areas drive
+        run: |
+          set -euo pipefail
+          if [[ "$RUNNER_OS" == macOS ]]; then
+            brew install tmux fzf direnv fish minisign
+          else
+            sudo apt-get update -qq
+            sudo apt-get install -y zsh fish tmux fzf direnv minisign openssh-server bubblewrap ufw
+          fi
+
+      - name: Use each area once
+        run: bash tools/ci/drill-areas.sh
