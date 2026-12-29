@@ -94,14 +94,15 @@ ui_init() {
     esac
   fi
 
-  [[ ! -t 1 || -n "${NO_COLOR:-}" || "${TERM:-}" == "dumb" ]] || _ui_colours
+  _ui_colours
   UI_INITED=1
 }
 
-# _ui_colours: the palette (hardcoded ANSI; no tput forks). ui_init forked
+# _ui_colours: the palette, where colour is wanted (ANSI, no tput). ui_init forked
 # about 10 `tput` on a terminal, twice for a dispatched command. These are what
 # `tput bold/sgr0/setaf` print on a standard terminal.
 _ui_colours() {
+  [[ -t 1 && -z "${NO_COLOR:-}" && "${TERM:-}" != dumb ]] || return 0
   UI_COLOR=1
   BOLD=$'\033[1m'
   NORMAL=$'\033[0m'
