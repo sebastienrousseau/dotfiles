@@ -153,13 +153,45 @@ _ai_native_failed() {
   ui_warn "$1" "$2 (continuing)"
 }
 
+# The shell files of these dotfiles, which already put ~/.local/bin on PATH.
+_AI_SHELL_FILES=(.profile .bash_profile .bashrc .zshenv .zprofile .zshrc .config/fish/config.fish)
+
+# _ai_shell_files_keep DIR: copy the shell files into DIR.
+_ai_shell_files_keep() {
+  local name
+  for name in "${_AI_SHELL_FILES[@]}"; do
+    [[ ! -f "$HOME/$name" ]] || cp "$HOME/$name" "$1/${name//\//_}" || return 1
+  done
+}
+
+# _ai_shell_files_restore DIR: take off what was added below a shell file
+# since the copy in DIR. An installer adds its own PATH line there, and the
+# file then counts as changed by hand. Any other change is somebody's edit and
+# stays.
+_ai_shell_files_restore() {
+  local name was size
+  for name in "${_AI_SHELL_FILES[@]}"; do
+    was="$1/${name//\//_}"
+    [[ -f "$was" && -f "$HOME/$name" ]] || continue
+    ! cmp -s "$was" "$HOME/$name" || continue
+    size="$(($(wc -c <"$was")))"
+    head -c "$size" "$HOME/$name" | cmp -s - "$was" || continue
+    cat "$was" >"$HOME/$name" || ui_warn "$name" "still has the lines an installer added"
+  done
+}
+
 # _ai_run_vendor_installer LABEL FILE COMMAND...: give the verified installer
 # FILE to COMMAND, then delete it. No FILE: its download was refused.
 _ai_run_vendor_installer() {
-  local label="$1" installer="$2"
+  local label="$1" installer="$2" kept
   shift 2
   if [[ ! -f "$installer" ]]; then
     _ai_native_failed "$label" "installer download/validation failed"
+    return 0
+  fi
+  if ! kept="$(mktemp -d)" || ! _ai_shell_files_keep "$kept"; then
+    _ai_native_failed "$label" "no copy of the shell files could be made, so nothing was installed"
+    rm -rf "$installer" ${kept:+"$kept"}
     return 0
   fi
   if ui_motion_ok && command -v gum >/dev/null 2>&1; then
@@ -172,7 +204,8 @@ _ai_run_vendor_installer() {
     ui_info "Installing" "$label via native installer"
     "$@" "$installer" || _ai_native_failed "$label" "install failed"
   fi
-  rm -f "$installer"
+  _ai_shell_files_restore "$kept"
+  rm -rf "$installer" "$kept"
 }
 
 install_claude_native() {

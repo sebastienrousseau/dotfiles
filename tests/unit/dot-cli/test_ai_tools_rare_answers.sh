@@ -27,6 +27,25 @@ with_lib plugins/ai/libexec/ai/ai-install.sh 'ui_motion_ok() { return 1; }; gum(
 assert_equals "0|Installing Tool via native installer
 installed" "$RC|$OUT" "though gum is there; the installer goes afterwards"
 
+test_start "an_installer_leaves_the_shell_files_as_they_were"
+quiet='ui_motion_ok() { return 1; }; ui_info() { :; }; ui_warn() { echo "$1: $2"; }; mkdir -p .config/fish
+  echo "mine" >.bashrc; echo "set mine" >.config/fish/config.fish; echo "first" >.zshrc; '
+with_lib plugins/ai/libexec/ai/ai-install.sh "$quiet"'cat >installer <<"EOF"
+echo "export PATH=x" | tee -a .bashrc .config/fish/config.fish >.profile
+echo "an edit" >.zshrc
+EOF
+  _ai_run_vendor_installer Tool "$HOME/installer" sh
+  for f in .bashrc .config/fish/config.fish .zshrc .profile; do echo "$f: $(paste -sd+ "$f")"; done'
+assert_equals "0|.bashrc: mine
+.config/fish/config.fish: set mine
+.zshrc: an edit
+.profile: export PATH=x" "$RC|$OUT" "without the line it added; an edit and a new file stay"
+
+test_start "an_installer_does_not_run_when_the_shell_files_cannot_be_copied"
+with_lib plugins/ai/libexec/ai/ai-install.sh "$quiet"'echo "echo installed" >installer; cp() { return 1; }
+  _ai_run_vendor_installer Tool "$HOME/installer" sh; ls'
+assert_equals "0|Tool: no copy of the shell files could be made, so nothing was installed (continuing)" "$RC|$OUT" "it says so, and leaves nothing behind"
+
 # ── moving a pin ─────────────────────────────────────────────────────────────
 pins='mkdir -p "$HOME/co/${_AI_CONF_D_SOURCE%/*}"; pins="$HOME/co/$_AI_CONF_D_SOURCE"; echo "bat = 1" >"$pins"
   _ai_pin_checkout() { echo "$HOME/co"; }; ui_info() { echo "$*"; }; ui_err() { echo "$2"; }; _ai_conf_d_deploy() { :; }; '
