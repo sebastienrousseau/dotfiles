@@ -4,7 +4,7 @@
 //! A yes is the person's own, and to what they have read.
 
 use super::super::*;
-use super::stage::{AGENT, Stage, click, press, send, settle, text, wait};
+use super::stage::{AGENT, Stage, click, click_with, press, send, settle, text, wait};
 use petitcarnets::testing::TestProgram;
 
 /// A screen whose agent waits for an answer, that very moment.
@@ -82,6 +82,48 @@ fn time_in_which_nobody_could_see_the_question_does_not_count() {
     test.type_text("y");
     test.resize(120, 40);
     still_asks(&test, "the window was too small for it");
+}
+
+#[test]
+fn time_in_which_a_question_is_covered_does_not_count() {
+    let stage = Stage::new(AGENT);
+    // In a narrow window, the list of threads takes the place of the question.
+    for (columns, open) in [(120, "ctrl+k"), (60, "tab")] {
+        let mut test = asked(&stage);
+        test.resize(columns, 40);
+        press(&mut test, open);
+        settle(&mut test);
+        press(&mut test, "esc");
+        test.type_text("y");
+        still_asks(&test, open);
+        press(&mut test, "backspace");
+        settle(&mut test);
+        test.type_text("y");
+        wait(&mut test, "It ran.");
+    }
+}
+
+#[test]
+fn only_letters_delay_an_answer() {
+    let stage = Stage::new(AGENT);
+    let mut test = asked(&stage);
+    test.type_text("x");
+    settle(&mut test);
+    press(&mut test, "backspace");
+    test.type_text("y");
+    wait(&mut test, "It ran.");
+}
+
+#[test]
+fn only_the_left_button_answers_a_question() {
+    let stage = Stage::new(AGENT);
+    let mut test = asked(&stage);
+    settle(&mut test);
+    for button in [1, 2] {
+        click_with(&mut test, button, "[y Allow once]");
+        settle(&mut test);
+        still_asks(&test, "it was another button");
+    }
 }
 
 #[test]

@@ -289,6 +289,55 @@ fn the_colours_follow_the_ground_of_the_terminal() {
     assert_eq!(ink(&test), on_light);
     test.bytes("\x1b]11;rgb:ffff/0000/0000\x07");
     assert_eq!(ink(&test), on_dark);
+    // A little red or blue decides beside green, and the middle grey is light.
+    for (ground, is_light) in [
+        ("ffff/5a5a/0000", true),
+        ("0000/5a5a/0000", false),
+        ("0000/c8c8/6e6e", true),
+        ("0000/c8c8/0000", false),
+        ("8080/8080/8080", true),
+        ("7f7f/7f7f/7f7f", false),
+    ] {
+        test.bytes(format!("\x1b]11;rgb:{ground}\x07"));
+        let wanted = if is_light { &on_light } else { &on_dark };
+        assert_eq!(&ink(&test), wanted, "{ground}");
+    }
+}
+
+#[test]
+fn a_terminal_without_colours_stays_without_them_on_any_ground() {
+    let mut test = Stage::new("").open(120, 30);
+    let ink = |test: &TestProgram<Screen>| {
+        let screen = test.screen();
+        screen.cell(1, 1).unwrap().style().clone()
+    };
+    let before = ink(&test);
+    for ground in ["0000/0000/0000", "ffff/ffff/ffff"] {
+        test.bytes(format!("\x1b]11;rgb:{ground}\x07"));
+        assert_eq!(ink(&test), before, "{ground}");
+    }
+}
+
+#[test]
+fn a_page_in_a_low_window_is_turned_by_the_rows_it_shows() {
+    let mut test = Stage::new("").open(100, 16);
+    long_page(&mut test);
+    let shown = (0..100).filter(|n| test.screen().text().contains(&format!("row {n}.")));
+    let shown = shown.count();
+    press(&mut test, "pgdown");
+    assert_eq!(test.model().page.as_ref().unwrap().from, shown);
+}
+
+#[test]
+fn keys_with_a_use_in_an_empty_box_do_not_have_it_in_a_full_one() {
+    let mut test = thread(&Stage::new(""), &[Item::User("the last".into())]);
+    test.type_text("w");
+    press(&mut test, "up");
+    press(&mut test, "tab");
+    test.type_text("x");
+    assert_eq!(test.model().focus, Focus::Composer);
+    let text = test.model().composer.value();
+    assert!(text.starts_with('w') && text.ends_with('x'), "{text:?}");
 }
 
 #[test]

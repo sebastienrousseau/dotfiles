@@ -140,6 +140,11 @@ pub(super) fn send(test: &mut TestProgram<Screen>, message: &str) {
 
 /// Clicks on the first place that shows `what`.
 pub(super) fn click(test: &mut TestProgram<Screen>, what: &str) {
+    click_with(test, 0, what);
+}
+
+/// The same with another button: 1 is the middle one, 2 the right one.
+pub(super) fn click_with(test: &mut TestProgram<Screen>, button: u8, what: &str) {
     let picture = text(test);
     let found = picture
         .lines()
@@ -147,7 +152,7 @@ pub(super) fn click(test: &mut TestProgram<Screen>, what: &str) {
         .find_map(|(y, l)| Some((y, l.find(what)?, l)));
     let (y, at, line) = found.unwrap_or_else(|| panic!("no {what:?} in:\n{picture}"));
     let x = petitcarnets::style::width(&line[..at]);
-    test.bytes(format!("\x1b[<0;{};{}M", x + 1, y + 1));
+    test.bytes(format!("\x1b[<{button};{};{}M", x + 1, y + 1));
 }
 
 pub(super) fn git(stage: &Stage) {

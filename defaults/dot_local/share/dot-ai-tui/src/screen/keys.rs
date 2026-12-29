@@ -287,11 +287,11 @@ impl Screen {
     fn scroll(&mut self, by: isize) {
         if self.page.is_some() {
             for _ in 0..by.unsigned_abs() {
-                self.page_key(if by > 0 { "up" } else { "down" });
+                self.page_key(if by.is_positive() { "up" } else { "down" });
             }
             return;
         }
-        self.up = decide::scrolled(self.up, by.unsigned_abs(), by > 0, self.most_up());
+        self.up = decide::scrolled(self.up, by.unsigned_abs(), by.is_positive(), self.most_up());
     }
 
     /// Shows the thread above or below in the list.
