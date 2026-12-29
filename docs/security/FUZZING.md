@@ -207,8 +207,8 @@ which runs OSS-Fuzz-style fuzzing on every PR in this repo
 
 This is the local equivalent of CIFuzz and catches the
 "shell-regex-change without Go-port update" drift class before
-PR merge. The per-module test workflows (`dot-ui-test.yml`,
-`cockpit-test.yml`) replay their own corpus too, so the guard holds
+PR merge. `go-tests.yml` replays each
+module's own corpus too, so the guard holds
 even when only one module changes.
 
 ## See also

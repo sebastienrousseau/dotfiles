@@ -17,8 +17,8 @@ render_with_liquid: false
 | Configuration tree | `defaults/` (chezmoi source, rebased via `.chezmoiroot`) | Same reason, inverted: the config depends on the CLI's template data. |
 | **MCP governance surface and server** | `plugins/mcp/` → `dot mcp`, server in `defaults/dot_local/share/dot-mcp/` (Go), discovery card at `.well-known/mcp/server-card.json` | See below. |
 | **A2A agent card** | `.well-known/agent-card.json`, validated by `dot agent a2a-card --validate` (a plugin verb outside the ADR-020 names, still routed), conformance suite via `dot agent card check` | A static discovery document plus a subcommand. Nothing to host separately. |
-| AI cockpit TUI | `defaults/dot_local/share/dot-ai-tui/` (Go) | Tested by `cockpit-test.yml`. Ships as part of the config tree; useless without it. |
-| `dot-ui` widgets | `defaults/dot_local/share/dot-ui/` (Go) | Tested by `dot-ui-test.yml`. Same reasoning. |
+| AI cockpit TUI | `defaults/dot_local/share/dot-ai-tui/` (Go) | Tested by `go-tests.yml`. Ships as part of the config tree; useless without it. |
+| `dot-ui` widgets | `defaults/dot_local/share/dot-ui/` (Go) | Tested by `go-tests.yml`. Same reasoning. |
 | **WASM verifier** | `lib/wasm-tools/` (Rust, crate `dot-sys`), built for `wasm32-wasip1` and run under `wasmtime` by `dot attest verify` | See below. |
 | Module registry | `docs/registry.json` + schema in `docs/schema/`, served over Pages, validated by `tools/ci/check-registry.sh` | A JSON document, not a service. |
 | Packaging recipes | `pkg/` (brew, scoop, aur, nix, docker) | The *published* taps are separate repos and have to be — see the next table. |
@@ -80,17 +80,17 @@ file that is there.
 | File | `dotfiles` | `dot-top` | `dotfiles.github.io` |
 |---|---|---|---|
 | Licence texts | yes | yes | yes |
-| SECURITY.md | yes | yes | waits for the shared .github repository (P2.1) |
-| CONTRIBUTING.md | yes | yes | waits for the shared .github repository (P2.1) |
-| CODE_OF_CONDUCT.md | yes | yes | waits for the shared .github repository (P2.1) |
+| SECURITY.md | yes | yes | shown from the shared .github repository |
+| CONTRIBUTING.md | yes | yes | shown from the shared .github repository |
+| CODE_OF_CONDUCT.md | yes | yes | shown from the shared .github repository |
 | GOVERNANCE.md | yes | yes | governed by dotfiles |
-| SUPPORT.md | yes | waits for the shared .github repository (P2.1) | waits for the shared .github repository (P2.1) |
+| SUPPORT.md | yes | shown from the shared .github repository | shown from the shared .github repository |
 | AGENTS.md | yes | yes | the rules of dotfiles apply |
 | CHANGELOG.md | yes | yes | its releases follow those of dotfiles |
 | DEVELOPMENT.md | yes | yes | one build command, in the README |
 | CITATION.cff | yes | cite dotfiles, which ships it | cite dotfiles, which it presents |
-| Issue forms | yes | waits for the shared .github repository (P2.1) | waits for the shared .github repository (P2.1) |
-| Pull request template | yes | waits for the shared .github repository (P2.1) | waits for the shared .github repository (P2.1) |
+| Issue forms | yes | shown from the shared .github repository | shown from the shared .github repository |
+| Pull request template | yes | shown from the shared .github repository | shown from the shared .github repository |
 | Dependabot | yes | yes | yes |
 | .editorconfig | yes | yes | yes |
 | Pre-commit hooks | yes | its CI runs the checks | its CI runs the checks |
