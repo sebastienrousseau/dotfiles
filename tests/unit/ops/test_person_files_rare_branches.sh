@@ -29,6 +29,18 @@ with_lib lib/dot/generations.sh 'dot_gen_record_apply() { return 1; }
 assert_equals "1" "$RC" "it fails, so chezmoi stops"
 assert_contains "apply stopped before changing anything" "$OUT" "and says that nothing changed"
 
+test_start "a_status_without_an_answer_says_what_was_the_reason"
+status='_DOT_GEN_CHEZMOI=(chezmoi_says); rc=0; dot_external_failed() { [[ "$1" == *download* ]]; }
+  chezmoi_says() { echo "chezmoi: $why" >&2; return 1; }; '
+with_lib lib/dot/generations.sh "$status"'why="no such file"; _dot_gen_status || rc=$?; echo "$rc"'
+assert_equals "0|chezmoi: no such file
+1" "$RC|$OUT" "chezmoi's own words"
+with_lib lib/dot/generations.sh "$status"'why="a download failed"; _dot_gen_status || rc=$?; echo "$rc"'
+assert_equals "0|chezmoi: a download failed
+2" "$RC|$OUT" "a download has a status of its own"
+with_lib lib/dot/generations.sh "$status"'why="a download failed"; _dot_gen_status --keep-going || rc=$?; echo "$rc"'
+assert_equals "0|0" "$RC|$OUT" "and none counts when the apply goes on"
+
 # ── a whole file or none ─────────────────────────────────────────────────────
 test_start "a_disk_without_hard_links_still_gets_whole_files"
 with_lib lib/dot/whole-file.sh 'ln() { return 1; }; dot_write_whole new echo text; ls -A; cat new'

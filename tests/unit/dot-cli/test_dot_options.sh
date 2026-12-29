@@ -56,6 +56,10 @@ done < <(grep '^cmd|' <<<"$_DOT_TABLE")
 assert_equals "" "$wrong" "each says so with 64, and nothing is run"
 assert_true "[[ $asked -gt 100 ]]" "$asked commands were asked"
 
+test_start "words_after_two_dashes_are_kept_as_they_are"
+kept="$(set -e; _dot_take_common "config status" --quiet -- --quiet; printf '%s' "${_KEPT[*]}")"
+assert_equals "0|-- --quiet" "$?|$kept" "and that is no failure, which would end dot"
+
 test_start "every_declared_option_is_taken"
 asked=0 wrong=""
 while IFS='|' read -r _ spelling long short value _; do

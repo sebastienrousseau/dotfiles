@@ -92,6 +92,8 @@ press '' 'DOTFILES_NO_MOTION=1; ui_run_cmd "Backing up" 0 0 sleep 0.3; ui_spinne
 assert_not_contains "$HIDE" "$OUT" "--no-motion: the cursor is left alone"
 assert_contains "Backing up" "$OUT" "but the result is told"
 assert_contains "Waiting..." "$OUT" "and what is waited for"
+press '' 'DOTFILES_NO_MOTION=1; ui_run_cmd "Backing up" 0 0 bash -c "exit 9" || echo "it failed"'
+assert_contains "it failed" "$OUT" "a command that failed is a failure"
 press '' 'DOT_QUIET=1; ui_spinner_start "Waiting"; ui_spinner_stop'
 assert_not_contains "Waiting" "$OUT" "--quiet: not that"
 assert_contains "CARRIED ON" "$OUT" "and the work goes on after it"
