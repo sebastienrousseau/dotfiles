@@ -128,9 +128,10 @@ _sbx_follow() {
 }
 
 # _sbx_real PATH: PATH with every symlink followed, as the kernel sees it: a
-# rule about a link would miss what it points to. A missing path stays as is.
+# rule about a link would miss what it points to. Of a missing path, the
+# folders that are there: it can be made while the agent runs.
 _sbx_real() {
-  local path
+  local path parent
   path="$(_sbx_follow "${1%/}")"
   # With the slash: / itself is an empty path here.
   if [[ -d "$path/" ]]; then
@@ -138,7 +139,8 @@ _sbx_real() {
   elif [[ -e "$path" ]]; then
     printf '%s/%s\n' "$(cd -P "$(dirname "$path")" && pwd -P)" "${path##*/}"
   else
-    printf '%s\n' "$path"
+    parent="$(_sbx_real "$(dirname "$path")")"
+    printf '%s/%s\n' "${parent%/}" "${path##*/}"
   fi
 }
 

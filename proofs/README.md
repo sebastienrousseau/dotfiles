@@ -38,9 +38,9 @@ rests on.
 Every feature has a line, but the lines are not worth the same, and the
 report counts them apart:
 
-- **58 features have a theorem about a decision of their own**, such as which
+- **59 features have a theorem about a decision of their own**, such as which
   generation a rollback restores. All eighteen parts are among them.
-- **942 have one only about the way there**: the command is reached with its
+- **941 have one only about the way there**: the command is reached with its
   arguments, a wrong word is refused, an old name is explained, a flag has the
   value the host gave it. What such a command then does is tested, not proved.
   `dot mcp`, `dot session` and `dot config profile` are of this kind.
@@ -71,6 +71,7 @@ A theorem about a decision of a feature is not a proof of the whole feature.
 | `Theme` | Text is made readable wherever white or black would be, and left alone if it is; a theme switch that is rolled back leaves every target as it was |
 | `Events`, `Prompt` | The last event decides an agent's state; a command always runs with the environment of its directory |
 | `Source` | An update takes nothing the maintainer or GitHub did not sign, unless `DOTFILES_INSECURE=1` says so or the remote is someone else's and its owner asked for no check; no answer is a refusal; an older or unrelated commit is never an update; a refusal leaves everything as it was |
+| `Profile` | The rules dot gives to macOS's `sandbox-exec`, the last that matches deciding: they grant what the Linux mounts grant; a hidden or protected path cannot be written or moved away; nothing can be started outside, and no other program's socket reached |
 
 ## How much work
 
@@ -110,7 +111,10 @@ the background.
   before it, `ssh`) is not looked into; redirections are taken out first,
   which is tested and not modelled.
 - **Sandbox:** what is asked of bubblewrap is proved; that it and the kernel
-  do it is not. The macOS profile is not modelled.
+  do it is not. Of macOS it is taken that the last rule that matches decides;
+  CI tries the same rows with `sandbox-exec` on a Mac. That the list of hidden
+  paths names every secret is not proved, and a path that is not there yet is
+  hidden or protected on macOS only.
 - **Downloads:** SHA-256, `cosign` and `git` signatures are taken to be sound.
 - **Source:** which commit follows which is `git`'s answer. The user's own
   commits are put on top by `git rebase`, which is tested, not modelled. That a

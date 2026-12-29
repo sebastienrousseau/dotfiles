@@ -7,6 +7,9 @@ lib/dot/agent-sandbox.sh writes, and answers by its rule, the last matching
 one wins. It checks what the profile says, not how macOS enforces it.
 
     sbpl_eval.py PROFILE OPERATION SUBJECT     prints yes or no
+    sbpl_eval.py PROFILE -                     the same for each line on stdin,
+                                               "operation<TAB>subject"
+    sbpl_eval.py PROFILE --rules               prints each rule on a line
 
 SUBJECT is a path, a mach or sysctl name, ip:ADDRESS or unix:PATH for a
 socket, or - for an operation with none. An unknown filter is an error, so
@@ -69,19 +72,40 @@ def matches(rule_filter: list, subject: str) -> bool:
     raise SystemExit(f"sbpl_eval: unknown filter {kind}")
 
 
-def main() -> int:
-    path, operation, subject = sys.argv[1:4]
+def words(part) -> str:
+    """A filter as plain words."""
+    return part[1] if isinstance(part, tuple) else part if isinstance(part, str) else " ".join(map(words, part))
+
+
+def show(rules: list) -> None:
+    """Each rule on a line, its filters in order and each once."""
+    for rule in rules:
+        names = [part for part in rule if isinstance(part, str)]
+        print(" ".join(names) + ": " + ", ".join(sorted({words(part) for part in rule if isinstance(part, list)})))
+
+
+def answer_to(rules: list, operation: str, subject: str) -> str:
+    """yes or no: what the last rule that matches says."""
     answer = "allow"
-    for rule in parse(open(path, encoding="utf-8").read()):
-        if rule[0] not in ("allow", "deny"):
-            continue
+    for rule in rules:
         names = [part for part in rule[1:] if isinstance(part, str)]
         filters = [part for part in rule[1:] if isinstance(part, list)]
         named = any(name in ("default", operation) or name.endswith("*") and operation.startswith(name[:-1])
                     for name in names)
         if named and (not filters or any(matches(part, subject) for part in filters)):
             answer = rule[0]
-    print("yes" if answer == "allow" else "no")
+    return "yes" if answer == "allow" else "no"
+
+
+def main() -> int:
+    rules = [rule for rule in parse(open(sys.argv[1], encoding="utf-8").read()) if rule[0] in ("allow", "deny")]
+    if sys.argv[2] == "--rules":
+        show(rules)
+    elif sys.argv[2] == "-":
+        for line in sys.stdin:
+            print(answer_to(rules, *line.rstrip("\n").split("\t")))
+    else:
+        print(answer_to(rules, *sys.argv[2:4]))
     return 0
 
 

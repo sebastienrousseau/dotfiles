@@ -4,7 +4,8 @@
 # shellcheck disable=SC1090,SC1091,SC2030,SC2031,SC2034,SC2154,SC2317,SC2329
 # proofs/Dotfiles/Sandbox.lean says when an agent is confined, what the
 # sandbox leaves it and which variables it gets. Here agent-sandbox.sh decides,
-# and where bubblewrap works a program in the sandbox tries each path.
+# and in the sandbox of the system it runs on a program tries each path: the
+# same rows for bubblewrap and for sandbox-exec (Profile.lean).
 set -uo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -65,12 +66,19 @@ test_start "a_workspace_that_holds_the_home_directory_is_not_writable"
 proof_replay sandbox-workspace workspace_row
 
 test_start "the_sandbox_leaves_what_the_model_leaves"
-if ! bwrap --unshare-user --ro-bind / / true 2>/dev/null; then
-  test_skip "no working bubblewrap here"
+BACKEND=none
+if bwrap --unshare-user --ro-bind / / true 2>/dev/null; then
+  BACKEND=bwrap
+elif sandbox-exec -p '(version 1)(allow default)' true 2>/dev/null; then
+  BACKEND=sandbox-exec
+else
+  # CI's machines have one: there it is a failure (DOT_REQUIRE_SANDBOX).
+  assert_false "[[ '${DOT_REQUIRE_SANDBOX:-}' == 1 ]]" "a sandbox works on this machine"
+  test_skip "no sandbox works here"
   print_summary
   exit 0
 fi
-TREE="$WORK/tree"
+TREE="$(cd "$WORK" && pwd -P)/tree"
 mkdir -p "$TREE/a/b/c" "$TREE/d"
 for dir in a a/b a/b/c d; do echo there >"$TREE/$dir/file"; done
 # What a program inside finds: it tries, and looks at no mount.
@@ -86,14 +94,24 @@ for dir in a a/b a/b/c d; do
   fi
 done
 EOF
+# tried: what bash "$WORK/try" finds in the sandbox made from the SBX_ lists.
+tried() {
+  set +u # a list may be empty here, never in use, and bash 3.2 objects
+  if [[ "$BACKEND" == bwrap ]]; then
+    _sbx_bwrap_paths
+    bwrap "${SBX_ARGS[@]}" bash "$WORK/try" "$TREE" 2>&1
+  else
+    SBX_NET=off SBX_AGENT=""
+    sandbox-exec -p "$(_sbx_profile "$TREE-temp")" bash "$WORK/try" "$TREE" 2>&1
+  fi
+}
 mount_row() {
   local p found
   SBX_WRITE=() SBX_PROTECT=() SBX_HIDE=() SBX_ARGS=(--unshare-user --ro-bind / / --dev /dev)
   for p in $1; do SBX_WRITE+=("$TREE/$p"); done
   for p in $2; do SBX_PROTECT+=("$TREE/$p"); done
   for p in $3; do SBX_HIDE+=("$TREE/$p"); done
-  _sbx_bwrap_paths
-  found="$(bwrap "${SBX_ARGS[@]}" bash "$WORK/try" "$TREE" 2>&1)"
+  found="$(tried)"
   printf '%s\t%s\t%s\t%s\n' "$1" "$2" "$3" "${found% }"
 }
 proof_replay sandbox-mounts mount_row

@@ -31,3 +31,4 @@ import Dotfiles.Table
 import Dotfiles.Theme
 import Dotfiles.Version
 import Dotfiles.Source
+import Dotfiles.Profile

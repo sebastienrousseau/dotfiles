@@ -58,6 +58,7 @@ macos	no built verifier or no wasmtime here
 macos	no user and network namespaces here
 macos	no user namespaces here
 macos	no working bubblewrap here
+macos	no sandbox works here
 macos	not Linux
 macos	nu is not installed
 macos	nu or chezmoi is not installed
