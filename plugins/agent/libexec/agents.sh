@@ -14,9 +14,9 @@
 # in sync, plus stubs the Cursor/Codex tool-specific formats.
 #
 # Subcommands:
-#   render   Regenerate AGENTS.md and tool-specific stubs from CLAUDE.md.
+#   apply    Regenerate AGENTS.md and tool-specific stubs from CLAUDE.md.
 #   check    Verify AGENTS.md tracks CLAUDE.md (exit 0 in sync, 1 drifted).
-#   list     Show which harnesses are recognised + their target paths.
+#   show     Show which harnesses are recognised + their target paths.
 #
 # Reads:  CLAUDE.md (repo root) — the canonical agent context.
 # Writes: AGENTS.md, .cursor/rules/dotfiles.mdc, .codex/config.toml
@@ -61,6 +61,13 @@ _agents_repo_root() {
     return 1
   fi
   printf '%s\n' "$candidate"
+}
+
+# _agents_need_root: the source is there, or say so and what to do; 2.
+_agents_need_root() {
+  _agents_repo_root >/dev/null && return 0
+  ui_err "Dotfiles source" "not found: 'dot config init <github-user>' sets it up, or run this in your checkout" >&2
+  return 2
 }
 
 _agents_canonical() {
@@ -324,14 +331,14 @@ _agents_usage() {
 Usage: dot agent context <subcommand>
 
 Subcommands:
-  list     Show which agent harnesses are recognised and their target paths
+  show     Show which agent harnesses are recognised and their target paths
   check    Verify AGENTS.md tracks CLAUDE.md (exit 0 in sync, 1 drifted)
-  render   Regenerate AGENTS.md + 10 harness-specific files from CLAUDE.md
+  apply    Regenerate AGENTS.md + 10 harness-specific files from CLAUDE.md
 
 CLAUDE.md is the canonical source. AGENTS.md follows the cross-harness
 standard read by Codex, Copilot, Cursor, Windsurf, Amp, and Devin.
 
-Harnesses covered by 'render':
+Harnesses covered by 'apply':
   agents-md, cursor, codex, windsurf, zed, roo, cline,
   aider, continue, jules, agy.
 EOF
@@ -341,6 +348,9 @@ cmd_agents() {
   local subcommand="${1:-list}"
   shift || true
 
+  case "$subcommand" in
+    list | check | render) _agents_need_root || return ;;
+  esac
   case "$subcommand" in
     list) _agents_list ;;
     check) _agents_check ;;

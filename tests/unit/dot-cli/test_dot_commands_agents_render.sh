@@ -206,6 +206,13 @@ _out="$(cd "$_root" && PATH="$_bin:$PATH" "$BASH_BIN" "$DOT_BIN" agent context c
 _rc=$?
 assert_not_equals 0 "$_rc" "a checkout that is not the dotfiles repo is refused"
 assert_file_not_exists "$_root/AGENTS.md" "and nothing is written into it"
+for _word in show check apply; do
+  _out="$(cd "$_root" && PATH="$_bin:$PATH" "$BASH_BIN" "$DOT_BIN" agent context "$_word" 2>&1)"
+  assert_equals 2 "$?" "agent context $_word without a source: the exit status"
+  assert_contains "Dotfiles source" "$_out" "agent context $_word says what is missing"
+  assert_contains "dot config init" "$_out" "agent context $_word says what to do"
+  assert_not_contains "Harness" "$_out" "agent context $_word prints no empty table"
+done
 
 test_start "agents_help"
 _root="$(_repo helpdir)"
