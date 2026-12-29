@@ -125,12 +125,22 @@ probe lsblk "sda2 8:2 0 100G 0 part
 score
 assert_contains "Disk encryption (LUKS) (10/10 pts)" "$OUT" "lsblk shows a crypt device"
 
-test_start "a_device_mapper_device_is_luks"
+test_start "a_device_mapper_device_with_a_crypt_identifier_is_luks"
 fresh
 probe lsblk "sda2 8:2 0 100G 0 part /"
-mkdir -p "$SYSFS/block/dm-0"
+mkdir -p "$SYSFS/block/dm-0/dm" "$SYSFS/block/dm-1/dm"
+echo LVM-abc >"$SYSFS/block/dm-0/dm/uuid"
+echo CRYPT-LUKS2-abc-root >"$SYSFS/block/dm-1/dm/uuid"
 score
-assert_contains "Disk encryption (LUKS) (10/10 pts)" "$OUT" "a dm-0 device, no crypt line"
+assert_contains "Disk encryption (LUKS) (10/10 pts)" "$OUT" "the second device is encrypted"
+
+test_start "an_lvm_volume_is_not_encryption"
+fresh
+probe lsblk "vg-root 253:0 0 100G 0 lvm /"
+mkdir -p "$SYSFS/block/dm-0/dm"
+echo LVM-abc >"$SYSFS/block/dm-0/dm/uuid"
+score
+assert_contains "Disk encryption (0/10 pts)" "$OUT" "device mapper alone encrypts nothing"
 
 test_start "an_ecryptfs_mount_is_home_encryption"
 fresh

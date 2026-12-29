@@ -310,8 +310,9 @@ _is_virtual_machine() {
   [[ -f "$product" ]] && grep -qiE "virtual|vmware|kvm|qemu" "$product" 2>/dev/null
 }
 
+# LVM makes dm-* devices too: only an encrypted one has a CRYPT- identifier.
 _check_disk_linux() {
-  if _out_has crypt lsblk || [[ -d "$SYSFS/block/dm-0" ]]; then
+  if _out_has crypt lsblk || grep -qs '^CRYPT-' "$SYSFS"/block/dm-*/dm/uuid; then
     add_points "system" 10 10 "Disk encryption (LUKS)"
   elif grep -qi "T2.*Secure Enclave" < <(lspci 2>/dev/null); then
     add_points "system" 10 10 "Hardware encryption (Apple T2)"
