@@ -85,6 +85,7 @@ Generated reference for the shell SDK (`lib/dot/`), CLI JSON schemas (`schemas/c
 
 | Function | Summary |
 | --- | --- |
+| `dot_go_path` | where Go keeps its folder (GOPATH) while a helper is compiled. |
 | `dot_go_source_digest` | dot\_go\_source\_digest `<dir>`: one SHA-256 for all a helper is built from. |
 | `dot_prebuilt_go_helper` | dot\_prebuilt\_go\_helper `<name>` `<version>` `<source_dir>`: print the path of a verified release binary built from exactly the source in `<source_dir>`, or fail having said why there is none. |
 | `dot_install_prebuilt_go_helper` | dot\_install\_prebuilt\_go\_helper `<name>` `<version>` `<dest>` `<source_dir>`: put that binary at `<dest>`, in one step. |
@@ -96,6 +97,15 @@ Generated reference for the shell SDK (`lib/dot/`), CLI JSON schemas (`schemas/c
 | `dot_installer_source` | dot\_installer\_source `<root>` `<version>`: tag, tree, or unknown (a shallow clone of `<root>` without the v`<version>` tag). |
 | `dot_installer_digest` | dot\_installer\_digest `<root>` `<version>`: the SHA-256 of the installer published as v`<version>`; nothing when the source is unknown or there is no install.sh to hash. |
 | `dot_installer_digest_known` | dot\_installer\_digest\_known `<root>` `<version>`: fail, saying why and what to run, when the v`<version>` installer digest cannot be known. version-sync.sh calls it before writing, so a shallow clone never leaves the previous release's digest in the README. |
+
+### `lib/dot/launchd.sh`
+
+| Function | Summary |
+| --- | --- |
+| `dot_launchctl` | dot\_launchctl `<args>` — launchctl, or the stand-in that DOT\_LAUNCHCTL names. |
+| `dot_launchd_has` | dot\_launchd\_has `<label>` — whether launchd has the job loaded right now. |
+| `dot_launchd_unload` | dot\_launchd\_unload `<label>` — take the job out of launchd and wait until it is gone: ask again up to DOT\_LAUNCHD\_TRIES times, DOT\_LAUNCHD\_INTERVAL seconds apart. |
+| `dot_launchd_load` | dot\_launchd\_load `<label>` `<plist>` — load the job, in place of any copy that is loaded. launchd can refuse for a moment, so it is asked up to five times. |
 
 ### `lib/dot/lock.sh`
 
@@ -129,6 +139,17 @@ Generated reference for the shell SDK (`lib/dot/`), CLI JSON schemas (`schemas/c
 | `log_success` | log\_success `<text...>` — ui\_ok with all arguments as one label. |
 | `dot_agent_checkpoint_tail` | dot\_agent\_checkpoint\_tail [count] — print the last COUNT checkpoints (20) by file name. |
 
+### `lib/dot/mise-source.sh`
+
+| Function | Summary |
+| --- | --- |
+| `dot_chezmoi_config_file` | the chezmoi config file this host uses. |
+| `dot_chezmoi_set_source` | dot\_chezmoi\_set\_source `<dir>` — set the top-level sourceDir in the chezmoi config, keeping every other key; written atomically. |
+| `dot_mise_source_verified` | dot\_mise\_source\_verified `<version>` — install `<version>` from the file its build attestation vouches for, and nothing else; `mise use` then finds it there. |
+| `dot_mise_source_install` | dot\_mise\_source\_install `<version\|latest>` — pin the dotfiles at `<version>` in mise's global config, install them, and point chezmoi at the install. |
+| `dot_mise_launcher_unpinned` | print the release that ~/.local/bin/dot starts, when mise would remove it as an old version. |
+| `dot_mise_source_update` | dot\_mise\_source\_update [chezmoi apply flags] — install the newest release, point chezmoi at it and apply it with the flags. |
+
 ### `lib/dot/names.sh`
 
 | Function | Summary |
@@ -155,6 +176,7 @@ Generated reference for the shell SDK (`lib/dot/`), CLI JSON schemas (`schemas/c
 | `dot_apply_yes_flag` | dot\_apply\_yes\_flag `<args...>`: -y/--yes anywhere means DOTFILES\_YES=1. |
 | `dot_mise_install_method` | how mise would be installed here (brew, release) or nothing when it cannot be. |
 | `dot_install_mise` | dot\_install\_mise [method]: install mise by the method above, or the one named (brew, release). 0 when it is on PATH. |
+| `dot_mise_missing` | the tools mise's configuration pins that are not installed, as one phrase ("a, b, c and 4 more"); nothing when none is missing. |
 | `dot_ensure_mise` | dot\_ensure\_mise `<why>`: mise present, or offered and installed with consent. |
 
 ### `lib/dot/probe.sh`
@@ -205,7 +227,12 @@ Generated reference for the shell SDK (`lib/dot/`), CLI JSON schemas (`schemas/c
 
 | Function | Summary |
 | --- | --- |
+| `dot_source_is_mise` | dot\_source\_is\_mise `<path>` — succeed when `<path>` (a dotfiles tree, or chezmoi's source path) lies in mise's install of the dotfiles. |
 | `dot_source_tree` | Print the dotfiles tree a script reads. |
+| `dot_source_tree_or_say` | dot\_source\_tree, or say on stderr that there is none. |
+| `dot_chezmoi_tree` | Print the dotfiles tree that chezmoi itself names as its source. |
+| `dot_applied_tree` | Print the dotfiles tree to read what is applied from. |
+| `dot_source_without_git` | dot\_source\_without\_git `<tree>` — Say in one line why `<tree>`, chezmoi's source or empty, has no commit to go back to, and what to use instead. |
 
 ### `lib/dot/source-verify.sh`
 
@@ -303,7 +330,7 @@ Generated reference for the shell SDK (`lib/dot/`), CLI JSON schemas (`schemas/c
 | `ui_step` | ui\_step `<id>` `<label>` `<state>` [detail]   state: run\|ok\|skip\|fail\|warn\|na |
 | `ui_step_progress` | ui\_step\_progress `<current>` `<total>` — move the progress bar; only dot-ui has one. |
 | `ui_step_wait` | Indeterminate wait line (spinner + label) — rich mode only. |
-| `ui_steps_end` | ui\_steps\_end [summary] — close the list with the summary. |
+| `ui_steps_end` | ui\_steps\_end [summary] — close the list with the summary, which is not a green one when a step failed (dot-ui does the same). |
 
 ### `lib/dot/ui-table.sh`
 
