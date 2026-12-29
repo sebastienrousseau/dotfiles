@@ -16,6 +16,12 @@ $env:XDG_DATA_HOME = if ($env:XDG_DATA_HOME) { $env:XDG_DATA_HOME } else { "$HOM
 function Find-DotfilesProgram {
     param([Parameter(Mandatory = $true)][string]$Name)
 
+    # Before 7.3 .NET cannot say who may run a file, and Windows PowerShell 5.1
+    # has no $IsWindows. Neither is supported, but both start: they search.
+    if (-not [IO.File].GetMethod("GetUnixFileMode", [type[]]@([string]))) {
+        $found = Get-Command $Name -CommandType Application -ErrorAction Ignore
+        return $found | Select-Object -First 1 -ExpandProperty Source
+    }
     $endings = if ($IsWindows) { @("$env:PATHEXT" -split ";") + ".ps1" } else { @("") }
     foreach ($dir in "$env:PATH" -split [IO.Path]::PathSeparator) {
         if (-not $dir) { continue }
@@ -45,21 +51,31 @@ function Get-DotfilesInitText {
     }
 
     $marker = "__dotfiles_cached_path__"
-    $saved = @{ PATH = $env:PATH }
+    # mise puts its own folder first when it does not see it on PATH.
+    $rest = [IO.Path]::PathSeparator + [IO.Path]::GetDirectoryName($Program)
+    $saved = @{}
     foreach ($name in [Environment]::GetEnvironmentVariables().Keys) {
-        if ($name -like "__MISE_*" -or $name -eq "MISE_SHELL") { $saved[$name] = [Environment]::GetEnvironmentVariable($name) }
+        if ($name -like "__MISE_*" -or $name -in "MISE_SHELL", "PATH") { $saved[$name] = [Environment]::GetEnvironmentVariable($name) }
     }
+    # [NullString], since PowerShell turns $null into "". From .NET 9 on that
+    # leaves an empty variable, and mise takes an empty __MISE_ORIG_PATH for
+    # the PATH to go back to.
+    $absent = [NullString]::Value
     try {
-        foreach ($name in $saved.Keys) { [Environment]::SetEnvironmentVariable($name, $null) }
-        $env:PATH = "/$marker"
+        foreach ($name in $saved.Keys) { [Environment]::SetEnvironmentVariable($name, $absent) }
+        $env:PATH = "/$marker$rest"
         $text = & $Program @Arguments | Out-String
         if ($LASTEXITCODE -ne 0) { return $null }
     } finally {
+        [Environment]::SetEnvironmentVariable("PATH", $absent)
         foreach ($name in $saved.Keys) { [Environment]::SetEnvironmentVariable($name, $saved[$name]) }
     }
     # Windows may write the slash as a backslash.
-    $text = $text -replace "[\\/]$marker'", "' + `$env:PATH"
+    $text = $text -replace "[\\/]$marker$([regex]::Escape($rest))'", "' + `$env:PATH"
     if ([string]::IsNullOrWhiteSpace($text) -or $text.Contains($marker)) { return $null }
+    # A text that sets PATH without the session's own would take folders away.
+    # It is worse than none: PATH then stays as it is, and nothing is kept.
+    if ($text -match '(?mi)^\s*\$\{?Env:(PATH|__MISE_ORIG_PATH)\}?\s*=(?!.*\$\{?env:PATH\b)') { return $null }
     return $text
 }
 
@@ -73,10 +89,8 @@ function Get-DotfilesCachedInit {
     $cacheDir = "$env:XDG_CACHE_HOME/dotfiles/evalcache/pwsh"
     # path-2: up to 0.2.580 the text held the PATH of the session that wrote it.
     $fingerprint = "path-2|$Program|$([IO.File]::GetLastWriteTimeUtc($Program).Ticks)|$($Arguments -join '|')"
-    $hashBytes = [System.Security.Cryptography.SHA256]::HashData(
-        [System.Text.Encoding]::UTF8.GetBytes($fingerprint)
-    )
-    $hash = [Convert]::ToHexString($hashBytes).ToLowerInvariant().Substring(0, 16)
+    $hashBytes = [Security.Cryptography.SHA256]::Create().ComputeHash([Text.Encoding]::UTF8.GetBytes($fingerprint))
+    $hash = [BitConverter]::ToString($hashBytes).Replace("-", "").ToLowerInvariant().Substring(0, 16)
     $cachePath = "$cacheDir/$Label-$hash.ps1"
 
     if (-not [IO.File]::Exists($cachePath)) {

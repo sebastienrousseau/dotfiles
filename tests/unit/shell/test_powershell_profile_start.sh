@@ -42,7 +42,7 @@ start() {
   shift 3
   env -i HOME="$home" XDG_CONFIG_HOME="$home/.config" XDG_DATA_HOME="$home/.local/share" \
     XDG_CACHE_HOME="$home/.cache" XDG_STATE_HOME="$home/.local/state" NO_COLOR=1 PATH="$path" "$@" \
-    "$PWSH" -NoProfile -Command "$LOOKUPS . '$PROFILE'; $script" 2>&1
+    "$PWSH" -NoProfile -Command "$LOOKUPS . '${LOAD:-$PROFILE}'; $script" 2>&1
 }
 # program DIR NAME: a stand-in that says what it was called with.
 program() {
@@ -71,14 +71,27 @@ assert_contains "nx=False" "$out" "nix is missing: no nx"
 assert_contains "p=False" "$out" "a podman that cannot be run gives no p"
 assert_contains "just build" "$out" "j runs just with its arguments"
 
+# PowerShell before 7.3 and Windows PowerShell 5.1: the method the walk needs is
+# not there. Under another name it is not there for this one either.
+test_start "an_older_powershell_starts_and_searches"
+OLDER="$WORK/older.ps1"
+sed 's/GetUnixFileMode/GetNoSuchFileMode/g' "$PROFILE" >"$OLDER"
+out="$(LOAD="$OLDER" start "$SANDBOX_HOME" "$WORK/tools" \
+  '"errors=" + $Error.Count; foreach ($n in "j", "nx") { "$n=" + (Test-Path "function:$n") }; j build')"
+assert_contains "errors=0" "$out" "it starts without an error"
+assert_contains "j=True" "$out" "just is found"
+assert_contains "nx=False" "$out" "nix is not"
+assert_contains "just build" "$out" "and j runs just"
+
 # As mise does: it prints the PATH of the session that asks, and where mise is
 # already active, the one that session began with.
 cat >"$WORK/mise/mise" <<'SH'
 #!/bin/sh
-base="${__MISE_ORIG_PATH:-$PATH}"
+base="${__MISE_ORIG_PATH-$PATH}" # empty counts, as it does for mise
 case "${STYLE:-}" in
   windows) base="\\${base#/}" ;;
   other) base="$base:/more" ;;
+  lost) base= ;;
 esac
 printf "\${Env:__MISE_ORIG_PATH}='%s'\n" "$base"
 printf "\${Env:PATH}='/shims:%s'\n" "$base"
@@ -109,7 +122,56 @@ out="$(start "$WORK/home3" "$first" "$SHOW" STYLE=windows)"
 assert_contains "path is own=True" "$out" "a backslash is understood"
 out="$(start "$WORK/home4" "$first" "$SHOW" STYLE=other)"
 assert_not_contains "dotfiles_cached_path" "$out" "a text that cannot be used is not run"
-assert_equals "" "$(find "$WORK/home4" -name 'mise-init-*')" "or kept"
+out="$(start "$WORK/home4" "$first" "$SHOW" STYLE=lost)"
+assert_contains "$WORK/one" "$out" "a text that leaves the session's folders out takes none away"
+assert_equals "" "$(find "$WORK/home4" -name 'mise-init-*')" "and neither text is kept"
+
+# The variables of mise and PATH are taken away while mise is asked.
+test_start "the_environment_comes_back_as_it_was"
+out="$(start "$WORK/home5" "$first" '$e = [Environment]::GetEnvironmentVariables()
+foreach ($n in "__MISE_SET", "__MISE_EMPTY", "__MISE_ABSENT") { "$n=" + $e.Contains($n) + "/" + $e[$n] }' \
+  __MISE_SET=kept __MISE_EMPTY=)"
+assert_contains "__MISE_SET=True/kept" "$out" "a variable that was there"
+assert_contains "__MISE_EMPTY=True/" "$out" "an empty one is still there"
+assert_contains "__MISE_ABSENT=False/" "$out" "one that was not is not"
+
+# The real mise, asked from a session where it is active and adds a folder.
+test_start "the_real_mise_takes_no_folder_away"
+if real_mise="$(type -P mise)"; then
+  H6="$WORK/home6"
+  mkdir -p "$H6/.config/mise" "$WORK/real" "$WORK/active"
+  ln -s "$real_mise" "$WORK/real/mise"
+  printf '[env]\n_.path = ["%s"]\n' "$WORK/active" >"$H6/.config/mise/config.toml"
+  # active FOLDER: start PowerShell inside a bash that has mise active.
+  active() {
+    env -i HOME="$H6" XDG_CONFIG_HOME="$H6/.config" XDG_DATA_HOME="$H6/.local/share" \
+      XDG_CACHE_HOME="$H6/.cache" XDG_STATE_HOME="$H6/.local/state" MISE_OFFLINE=1 NO_COLOR=1 \
+      PATH="$WORK/real:$1:/usr/bin:/bin" LOAD="$PROFILE" PWSH="$PWSH" bash --norc --noprofile -c '
+        cd "$HOME" && eval "$(mise activate bash)" && eval "$(mise hook-env -s bash)"
+        exec "$PWSH" -NoProfile -Command "$1"' _ '"active=" + $env:__MISE_DIFF.Length
+$before = $env:PATH -split ":"
+. $env:LOAD
+$after = $env:PATH -split ":"
+foreach ($d in $before) { $(if ($after -contains $d) { "kept " } else { "LOST " }) + $d }
+# mise puts its own two in front, as it should.
+$others = $before | Where-Object { $_ -notlike "*/active" -and $_ -notlike "*/shims" } | Select-Object -Unique
+"  was=" + ($others -join ":")
+"order=" + (($after | Where-Object { $others -contains $_ } | Select-Object -Unique) -join ":")
+"shell=" + $env:MISE_SHELL' 2>&1
+  }
+  for folder in one two; do
+    out="$(active "$WORK/$folder")"
+    assert_true "[[ '$out' == *active=[1-9]* ]]" "mise is active in the session that starts PowerShell"
+    assert_contains "kept $WORK/$folder" "$out" "its own folder $folder is kept"
+    assert_contains "kept $WORK/active" "$out" "so is the one mise adds"
+    assert_not_contains "LOST" "$out" "and every other one"
+    assert_equals "$(sed -n 's/^  was=//p' <<<"$out")" "$(sed -n 's/^order=//p' <<<"$out")" "with the others in the same order"
+    assert_contains "shell=pwsh" "$out" "mise is active in PowerShell"
+  done
+  assert_equals "1" "$(find "$H6/.cache" -name 'mise-init-*.ps1' | wc -l | tr -d ' ')" "the second read what the first kept"
+else
+  test_skip "mise is not installed"
+fi
 
 test_start "a_copy_an_older_profile_wrote_is_not_used"
 CACHE="$WORK/home2/.cache/dotfiles/evalcache/pwsh"
@@ -122,6 +184,15 @@ echo "\${Env:PATH}='/frozen'" >"$CACHE/mise-init-$key.ps1"
 out="$(start "$WORK/home2" "$second" "$SHOW")"
 assert_contains "path is own=True" "$out" "PATH is this session's own"
 assert_false "[[ -e '$CACHE/mise-init-$key.ps1' ]]" "and the old copy is gone"
+
+# reliability-gate.yml runs this on Windows, with a real mise.
+test_start "the_start_that_windows_runs"
+rc=0
+out="$(env -i HOME="$SANDBOX_HOME" TMPDIR="$WORK" NO_COLOR=1 \
+  PATH="$WORK/mise:$(dirname "$(command -v chezmoi)"):/usr/bin:/bin" \
+  "$PWSH" -NoProfile -File "$REPO_ROOT/tools/ci/powershell-profile-start.ps1" -RepoRoot "$REPO_ROOT" 2>&1)" || rc=$?
+assert_equals "0" "$rc" "passes: $out"
+assert_equals "13" "$(grep -c '^\[ok\]' <<<"$out")" "after six checks a start and one of the cache"
 
 print_summary
 [[ "$TESTS_FAILED" -eq 0 ]]
