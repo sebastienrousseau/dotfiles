@@ -15,7 +15,7 @@ source "$SCRIPT_DIR/../lib/dot/ui.sh"
 source "$SCRIPT_DIR/../lib/dot/ai-roster.sh"
 
 # setup_tool <title> <bin>: run the tool's login command, or its version
-# probe; a login needs a terminal.
+# probe; a login needs a terminal. False when the tool is not ready.
 setup_tool() {
   local name="$1" bin="$2" login
   local -a argv
@@ -24,14 +24,17 @@ setup_tool() {
   ui_section "Setting up $name"
   if ! command -v "$bin" >/dev/null 2>&1; then
     ui_err "$name" "Binary not found. Run 'dot ai install $bin' first."
-    return 0
+    return 1
   fi
   if [[ -n "$login" && ! -t 0 ]]; then
     ui_info "$name" "non-interactive shell; skipping login. Run '$login' in a terminal."
-    return 0
+    return 1
   fi
   ui_info "Tool found, initiating authentication..."
-  "${argv[@]}" || ui_warn "$name" "Setup/Auth skipped or failed."
+  if ! "${argv[@]}"; then
+    ui_warn "$name" "Setup/Auth skipped or failed."
+    return 1
+  fi
 }
 
 # _wanted <bin>: true when no tool was named, or this one was.
@@ -51,11 +54,20 @@ for arg in "$@"; do
   WANT+=("$bin")
 done
 
+ready=0 wanted=0
 ui_header "Universal AI Toolchain Setup"
 for row in "${AI_ROSTER_STATUS[@]}"; do
   IFS='|' read -r _ _ title bin _ <<<"$row"
-  if _wanted "$bin"; then setup_tool "$title" "$bin"; fi
+  _wanted "$bin" || continue
+  wanted=$((wanted + 1))
+  if setup_tool "$title" "$bin"; then ready=$((ready + 1)); fi
 done
 
-ui_header "AI Setup Complete"
-ui_info "All tools are ready. Use 'dot ai' to check status."
+ui_section "Summary"
+if ((ready > 0)); then
+  ui_ok "$ready of $wanted tools ready" "'dot ai status' lists them"
+else
+  ui_warn "No tool is ready" "'dot ai install' adds one"
+fi
+# A tool that was asked for by name must be ready.
+[[ ${#WANT[@]} -eq 0 || "$ready" -eq "$wanted" ]]
