@@ -285,3 +285,40 @@ fn a_thread_whose_line_is_gone_is_opened_from_the_list() {
     screen.open_thread("a");
     assert_eq!(screen.talk().head.title, "Kept");
 }
+
+#[test]
+fn the_chosen_thread_of_many_is_in_sight_among_its_neighbours() {
+    let mut screen = Screen::new(Stage::new("").world(), "");
+    screen.heads = (0..90)
+        .map(|n| Head {
+            pinned: n < 30,
+            settled: n >= 60,
+            ..Stage::head(&format!("i{n}"), &format!("T{n:02}"), 60)
+        })
+        .collect();
+    screen.focus = Focus::Threads;
+    for (columns, rows) in [(34, 40), (34, 20), (34, 5)] {
+        // One row more than there are: a thread went while it was chosen.
+        for row in 0..=90 {
+            screen.row = row;
+            let lines = screen.sidebar_part(columns, rows).lines;
+            let shown: Vec<usize> = lines
+                .iter()
+                .take(rows)
+                .filter_map(|l| l.split_once('T')?.1.get(..2)?.parse().ok())
+                .collect();
+            let first = shown[0];
+            assert!(shown.contains(&(row % 90)), "{rows}: {row} in {shown:?}");
+            assert!(
+                shown.iter().copied().eq(first..first + shown.len()),
+                "{shown:?}"
+            );
+            let text = lines[..rows.min(lines.len())].join("\n");
+            for (name, at) in [("Pinned", 0), ("Settled", 60)] {
+                let is_new = shown.contains(&at) && first < at;
+                assert!(!is_new || text.contains(name), "{rows}: {row}\n{text}");
+                assert!(shown.contains(&at) || !text.contains(name), "{text}");
+            }
+        }
+    }
+}

@@ -14,10 +14,16 @@ publish = false
 [lib]
 name = "dot_ui"
 path = "src/lib.rs"
+bench = false # benches/ has them all
 
 [[bin]]
 name = "dot-ui"
 path = "src/main.rs"
+bench = false
+
+[[bench]]
+name = "limits"
+harness = false
 
 [dependencies]
 # The one dependency, which has none itself: this is compiled on the user's

@@ -16,8 +16,11 @@ impl Screen {
         let search = self.search.to_lowercase();
         let words: Vec<&str> = search.split_whitespace().collect();
         let holds = |h: &&Head| {
-            let text = format!("{} {} {} {}", h.title, h.folder, h.branch, h.agent).to_lowercase();
-            words.iter().all(|w| text.contains(w))
+            let text = || format!("{} {} {} {}", h.title, h.folder, h.branch, h.agent);
+            words.is_empty() || {
+                let text = text().to_lowercase();
+                words.iter().all(|w| text.contains(w))
+            }
         };
         self.heads.iter().filter(holds).collect()
     }
@@ -52,41 +55,50 @@ impl Screen {
             };
             part.line(&theme.muted.paint(none));
         }
-        let list = self.list(columns, rows < 24);
         // The chosen thread is always in sight.
         let room = rows.saturating_sub(part.lines.len());
-        let chosen = if searching { self.row } else { 0 };
-        let end = list.ends.get(chosen).copied().unwrap_or(0);
-        part.add_from(list.part, end.saturating_sub(room));
+        let is_there = searching && self.row < found.len();
+        let chosen = if is_there { self.row } else { 0 };
+        let (list, end) = self.list(&found, chosen, room, rows < 24, columns);
+        part.add_from(list, end.saturating_sub(room));
         part
     }
 
-    /// Every thread that was found: a line for each in a low window.
-    fn list(&self, columns: usize, low: bool) -> List {
-        let mut list = List {
-            part: Part::new(columns),
-            ends: Vec::new(),
-        };
-        let mut section = "";
-        for (i, head) in self.found().iter().enumerate() {
-            let name = match (head.pinned, head.settled) {
-                (true, _) => "Pinned",
-                (_, true) => "Settled",
-                _ => "",
-            };
+    /// The threads of `found` that can be in sight in `room` rows with the
+    /// one at `chosen`, and the row after that: a line for each in a `low`
+    /// window. Of thousands, the others are not drawn.
+    fn list(
+        &self,
+        found: &[&Head],
+        chosen: usize,
+        room: usize,
+        low: bool,
+        columns: usize,
+    ) -> (Part, usize) {
+        let (mut part, mut end) = (Part::new(columns), 0);
+        let from = chosen.saturating_sub(room);
+        let mut section = from.checked_sub(1).map_or("", |i| place(found[i]));
+        for (i, head) in found
+            .iter()
+            .enumerate()
+            .skip(from)
+            .take(chosen - from + room)
+        {
+            let name = place(head);
             if name != section && !name.is_empty() {
-                let name = self.theme.muted.paint(&format!(" {name}"));
-                list.part.line(&name);
+                part.line(&self.theme.muted.paint(&format!(" {name}")));
             }
             section = name;
-            let chosen = self.focus == Focus::Threads && i == self.row;
-            self.entry(head, chosen, low, &mut list.part);
-            list.ends.push(list.part.lines.len());
+            let is_chosen = self.focus == Focus::Threads && i == self.row;
+            self.entry(head, is_chosen, low, &mut part);
+            if i == chosen {
+                end = part.lines.len();
+            }
             if !low {
-                list.part.line("");
+                part.line("");
             }
         }
-        list
+        (part, end)
     }
 
     fn entry(&self, head: &Head, chosen: bool, low: bool, part: &mut Part) {
@@ -148,10 +160,13 @@ impl Screen {
     }
 }
 
-/// The lines of the threads, and the row after each.
-struct List {
-    part: Part,
-    ends: Vec<usize>,
+/// What stands above the threads that are kept in one place.
+const fn place(head: &Head) -> &'static str {
+    match (head.pinned, head.settled) {
+        (true, _) => "Pinned",
+        (_, true) => "Settled",
+        _ => "",
+    }
 }
 
 /// How long ago, in one short word.

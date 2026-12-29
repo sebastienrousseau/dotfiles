@@ -85,6 +85,7 @@ Rust 1.86 or later. Everything runs from this folder.
 ```bash
 cargo build --release --locked            # what an apply compiles
 cargo test                                # all tests; no real agent is started
+cargo bench                               # the time of each feature; status 1 when one is over its limit
 cargo clippy --all-targets -- -D warnings
 cargo fmt --check
 cargo llvm-cov --summary-only             # lines: 98% or more
