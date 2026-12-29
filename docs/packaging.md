@@ -304,6 +304,18 @@ signed and attested like the archives. Debian and Ubuntu do not package
 chezmoi, so the `.deb` only suggests it: `dot` runs without it, but applying a
 configuration needs it from <https://www.chezmoi.io/install/>.
 
+**For a distribution.** Debian and Fedora build a package themselves, from
+files that name the release. These two commands write them from a release
+archive, and `install-routes.yml` builds and lints the result:
+
+```sh
+bash pkg/deb/build-deb.sh --debian-dir --source "dot-$version" --version "$version" --output "dot-$version"
+bash tools/ci/render-route.sh rpm pkg/rpm/dot.spec "dot-$version.tar.gz" >dotfiles-cli.spec
+```
+
+Submitting them is a step the maintainer takes by hand: for Debian an "ITP" bug
+and an upload to mentors.debian.net, for Fedora a package review.
+
 **Arch.** As root in a container, since it updates the system and adds a
 `builder` user:
 

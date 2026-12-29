@@ -42,6 +42,7 @@ This file documents all notable changes to this project. The format follows [Kee
 
 ### Added
 
+- Package files that Debian and Fedora can build from themselves: `build-deb.sh --debian-dir` and `render-route.sh rpm`. CI builds and lints both.
 - Every command has a time limit in CI on Linux and macOS, or a stated reason for having none. Every command that only reads is run with each thing it needs taken away, and must then fail and change nothing.
 - CI checks that the names of functions and tests say what they mean.
 - `dot ai` is one screen for every AI agent: your threads at the left, the conversation in the middle, the changes at the right, one box to write in. Several agents work at the same time. A new thread asks before it runs a command or changes a file. Claude Code, Codex and the agents of the Agent Client Protocol (Goose, Kimi, Antigravity, OpenCode, Copilot, Qwen) show their questions there; any other agent answers as text. Each runs through `dot ai start`, in the sandbox and under your policy.

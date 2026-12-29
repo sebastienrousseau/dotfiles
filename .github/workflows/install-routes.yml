@@ -268,13 +268,30 @@ jobs:
             apt-get install -y -qq --no-install-recommends lintian >/dev/null
             lintian --allow-root --fail-on error "/src/dist/dotfiles-cli_${VERSION}_all.deb"
           '
-      - name: rpmlint (strict)
+      # What a distribution builds from: it is submitted by hand, see docs/packaging.md.
+      - name: The source package builds, and lintian accepts it
         run: |
           set -euo pipefail
           docker run --rm -e VERSION -v "$PWD:/src:ro" \
+            debian:13@sha256:db311a288aef4e4e0a3c2c1de9a948150774c7a16ac449fc117c899faff8902c bash -euo pipefail -c '
+            apt-get update -qq
+            apt-get install -y -qq --no-install-recommends lintian dpkg-dev debhelper git >/dev/null
+            mkdir /work && cd /work
+            cp "/src/dist/dot-$VERSION.tar.gz" "dotfiles-cli_$VERSION.orig.tar.gz"
+            tar -xzf "dotfiles-cli_$VERSION.orig.tar.gz"
+            bash /src/pkg/deb/build-deb.sh --debian-dir --source "dot-$VERSION" --version "$VERSION" --output "dot-$VERSION"
+            cd "dot-$VERSION"
+            dpkg-buildpackage -us -uc
+            lintian --allow-root --fail-on error ../*.changes
+          '
+      - name: rpmlint (strict), also of the spec that a distribution gets
+        run: |
+          set -euo pipefail
+          bash tools/ci/render-route.sh rpm pkg/rpm/dot.spec "dist/dot-$VERSION.tar.gz" >dist/dotfiles-cli.spec
+          docker run --rm -e VERSION -v "$PWD:/src:ro" \
             fedora:45@sha256:a7d72ba2745b100a3351087472e5ee7b2450af7cf331e7673007e3817612839c bash -euo pipefail -c '
             dnf install -y -q rpmlint >/dev/null
-            rpmlint --strict -r /src/pkg/rpm/dot.rpmlintrc /src/pkg/rpm/dot.spec "/src/dist/dotfiles-cli-${VERSION}-1.noarch.rpm"
+            rpmlint --strict -r /src/pkg/rpm/dot.rpmlintrc /src/pkg/rpm/dot.spec /src/dist/dotfiles-cli.spec "/src/dist/dotfiles-cli-${VERSION}-1.noarch.rpm"
           '
 
   # The package the release publishes, on a system that has nothing but the
