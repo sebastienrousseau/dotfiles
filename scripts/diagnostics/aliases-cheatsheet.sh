@@ -28,7 +28,7 @@ core_aliases=(c q e h _ i l ll la lr lra lt lta a d)
 
 tmp_manifest="$(umask 077 && mktemp)"
 trap 'rm -f "$tmp_manifest"' EXIT
-bash "$manifest" >"$tmp_manifest"
+bash "$manifest" "$src_dir" >"$tmp_manifest"
 
 pick_alias() {
   local name="$1"

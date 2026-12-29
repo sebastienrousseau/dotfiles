@@ -23,7 +23,7 @@ _read_manifest() {
     ui_err "Alias manifest" "not found: $manifest"
     exit 1
   fi
-  bash "$manifest" >"$tmp_manifest"
+  bash "$manifest" "$src_dir" >"$tmp_manifest"
 }
 
 tmp_manifest=$(umask 077 && mktemp)
@@ -34,7 +34,25 @@ ui_header "Alias & Command Conflicts"
 
 ui_section "Duplicate alias definitions"
 
-dupes=$(awk -F$'\t' '{print $1}' "$tmp_manifest" | sort | uniq -d)
+# _branches FILE FIRST LAST: an else or elif stands between the two lines, so
+# only one of the definitions is ever made.
+_branches() {
+  [[ -r "$1" ]] && sed -n "$2,$3p" "$1" | grep -Eq '^[[:space:]]*(else|elif)([[:space:]]|$)'
+}
+
+# _real_dupes: the names with two different values, both of which are set.
+_real_dupes() {
+  local name value file line last="" last_value="" last_file="" last_line=""
+  while IFS=$'\t' read -r name value file line; do
+    if [[ "$name" == "$last" && "$value" != "$last_value" ]] &&
+      ! { [[ "$file" == "$last_file" ]] && _branches "$file" "$last_line" "$line"; }; then
+      printf '%s\n' "$name"
+    fi
+    last="$name" last_value="$value" last_file="$file" last_line="$line"
+  done < <(sort -t $'\t' -k1,1 -k3,3 -k4,4n "$tmp_manifest") | sort -u
+}
+
+dupes=$(_real_dupes)
 if [[ -z "$dupes" ]]; then
   ui_ok "Aliases" "No duplicate alias names"
 else
