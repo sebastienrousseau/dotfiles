@@ -331,6 +331,25 @@ fn thoughts_in_pieces_are_one_item_and_calls_are_told_apart() {
 }
 
 #[test]
+fn an_answer_and_a_thought_are_never_one_item() {
+    let mut c = with("claude");
+    let _ = c.send("hi");
+    for (kind, key, word) in [
+        ("text_delta", "text", "a"),
+        ("thinking_delta", "thinking", "b"),
+        ("text_delta", "text", "c"),
+        ("text_delta", "text", "d"),
+    ] {
+        let delta = format!(r#"{{"type":"{kind}","{key}":"{word}"}}"#);
+        let line = format!(r#"{{"type":"stream_event","event":{{"delta":{delta}}}}}"#);
+        let _ = c.read(&line);
+    }
+    let said = [Item::Agent("a".into()), Item::Thought("b".into())];
+    assert_eq!(c.items[1..3], said);
+    assert_eq!(c.items[3..], [Item::Agent("cd".into())]);
+}
+
+#[test]
 fn a_question_taken_back_leaves_the_others_to_answer() {
     let mut c = with("claude");
     let _ = c.send("hi");
