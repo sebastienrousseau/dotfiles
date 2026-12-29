@@ -25,6 +25,9 @@ pub struct Codex {
     stop_asked: bool,
     /// The questions open: the id to answer, as it came.
     open: Vec<(String, Value)>,
+    /// The files of each change of this turn, by the change's id: a question
+    /// about one names the id alone.
+    changes: Vec<(String, String)>,
 }
 
 impl Codex {
@@ -39,6 +42,7 @@ impl Codex {
             waiting: Vec::new(),
             stop_asked: false,
             open: Vec::new(),
+            changes: Vec::new(),
         }
     }
 
@@ -129,6 +133,7 @@ impl Codex {
     fn turn_ended(&mut self, turn: &Value, out: &mut Reply) {
         self.turn.clear();
         self.open.clear();
+        self.changes.clear();
         self.stop_asked = false;
         out.event(Event::Done(match turn.get("status").as_str() {
             "failed" => Outcome::Failed(turn.at("error.message").as_str().to_owned()),
@@ -151,6 +156,7 @@ impl Codex {
             "item/agentMessage/delta" => out.event(Event::Text(delta())),
             "item/reasoning/summaryTextDelta" => out.event(Event::Thought(delta())),
             "item/started" | "item/completed" => {
+                self.remember_change(params.get("item"));
                 if let Some(tool) = tool(params.get("item"), method == "item/completed") {
                     out.event(Event::Tool(tool));
                 }
@@ -169,37 +175,44 @@ impl Codex {
 
     fn question(&mut self, v: &Value, out: &mut Reply) {
         let params = v.get("params");
-        let reason = params.get("reason").as_str();
-        let (kind, title, detail) = match v.get("method").as_str() {
+        let (kind, unnamed, about) = match v.get("method").as_str() {
             "item/commandExecution/requestApproval" => {
-                let command = params.get("command").as_str();
-                let detail = [command, params.get("cwd").as_str(), reason];
-                (Kind::Run, first_line(command, 200), detail.join("\n"))
+                let command = params.get("command").as_str().to_owned();
+                (Kind::Run, "Run a command", command)
             }
             "item/fileChange/requestApproval" => {
-                (Kind::Edit, "Change files".to_owned(), reason.to_owned())
+                let id = params.get("itemId").as_str();
+                let change = self.changes.iter().find(|(change, _)| change == id);
+                let files = change.map(|(_, files)| files.clone());
+                (Kind::Edit, "Change files", files.unwrap_or_default())
             }
-            _ => {
-                let error = Value::object([
-                    ("code", Value::Number("-32601".to_owned())),
-                    ("message", "dot does not offer this".into()),
-                ]);
-                return out.line(&Value::object([
-                    ("id", v.get("id").clone()),
-                    ("error", error),
-                ]));
-            }
+            _ => return out.line(&refusal(v.get("id"))),
+        };
+        let title = if about.is_empty() {
+            unnamed.to_owned()
+        } else {
+            first_line(&about, 200)
         };
         let id = v.get("id").to_string();
+        // An id used again is a new question: the old one is not answered.
+        self.open.retain(|(open, _)| *open != id);
         self.open.push((id.clone(), v.get("id").clone()));
-        let detail = detail.trim().to_owned();
         out.event(Event::Ask(Question {
             id,
             kind,
             title,
-            detail,
+            detail: detail(about, params),
             lasting: true,
         }));
+    }
+
+    fn remember_change(&mut self, item: &Value) {
+        let files = files_of(item).join("\n");
+        if !files.is_empty() {
+            let id = item.get("id").as_str();
+            self.changes.retain(|(change, _)| change != id);
+            self.changes.push((id.to_owned(), files));
+        }
     }
 
     fn stop_line(&mut self) -> Value {
@@ -298,6 +311,55 @@ fn call(id: u64, method: &str, params: Value) -> Value {
     ])
 }
 
+fn refusal(id: &Value) -> Value {
+    let error = Value::object([
+        ("code", Value::Number("-32601".to_owned())),
+        ("message", "dot does not offer this".into()),
+    ]);
+    Value::object([("id", id.clone()), ("error", error)])
+}
+
+/// What a question says that is only for the protocol, or shown already.
+const NOT_SHOWN: [&str; 12] = [
+    "threadId",
+    "turnId",
+    "itemId",
+    "approvalId",
+    "startedAtMs",
+    "command",
+    "cwd",
+    "reason",
+    "commandActions",
+    "availableDecisions",
+    // Offers for lasting rules, which dot does not take up.
+    "proposedExecpolicyAmendment",
+    "proposedNetworkPolicyAmendments",
+];
+
+/// All that would be allowed: what it is about, where, why, and whatever else
+/// comes with it, such as a folder or a host to be opened.
+fn detail(about: String, params: &Value) -> String {
+    let text = |key| params.get(key).as_str().to_owned();
+    let mut lines = vec![about, text("cwd"), text("reason")];
+    for (key, value) in params.members() {
+        if !NOT_SHOWN.contains(&key.as_str()) && !value.is_null() {
+            let value = match value {
+                Value::String(s) => s.clone(),
+                other => other.to_string(),
+            };
+            lines.push(format!("{key}: {value}"));
+        }
+    }
+    lines.retain(|line| !line.trim().is_empty());
+    lines.join("\n")
+}
+
+/// The files an item changes.
+fn files_of(item: &Value) -> Vec<&str> {
+    let changes = item.get("changes").items().iter();
+    changes.map(|c| c.get("path").as_str()).collect()
+}
+
 fn models(list: &Value, out: &mut Reply) {
     let shown = list.items().iter().filter(|m| !m.get("hidden").is_true());
     let read = |m: &Value| Model {
@@ -319,14 +381,7 @@ fn tool(item: &Value, ended: bool) -> Option<Tool> {
             text("command").to_owned(),
             text("aggregatedOutput"),
         ),
-        "fileChange" => {
-            let paths = item
-                .get("changes")
-                .items()
-                .iter()
-                .map(|c| c.get("path").as_str());
-            (Kind::Edit, paths.collect::<Vec<_>>().join(", "), "")
-        }
+        "fileChange" => (Kind::Edit, files_of(item).join(", "), ""),
         "mcpToolCall" => (
             Kind::Other,
             format!("{}: {}", text("server"), text("tool")),

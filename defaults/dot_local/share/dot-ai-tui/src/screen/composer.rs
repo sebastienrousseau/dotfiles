@@ -149,13 +149,8 @@ impl Screen {
             part.columns,
             Style::new(),
         ));
-        let text = if question.detail.is_empty() {
-            &question.title
-        } else {
-            &question.detail
-        };
         let lines = flow(
-            &[span(shown(text), theme.text)],
+            &[span(shown(&question.text()), theme.text)],
             part.columns.saturating_sub(2),
         );
         let answers = answers(question.lasting, part.columns);

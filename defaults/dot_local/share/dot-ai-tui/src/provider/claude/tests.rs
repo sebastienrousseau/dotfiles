@@ -240,3 +240,16 @@ fn a_claude_call_is_named_by_the_input_that_says_most() {
         assert_eq!((t.kind, t.title.as_str()), (kind, title));
     }
 }
+
+#[test]
+fn a_claude_question_with_an_id_used_before_takes_its_place() {
+    let mut c = session();
+    let _ = c.read(ASK);
+    let _ = c.read(&ASK.replace("rm -r build", "rm -r other"));
+    let line = c.answer("q1", Answer::Once).lines.remove(0);
+    assert!(
+        line.contains("rm -r other"),
+        "it is the last one asked: {line}"
+    );
+    assert_eq!(c.answer("q1", Answer::Once), Reply::default());
+}

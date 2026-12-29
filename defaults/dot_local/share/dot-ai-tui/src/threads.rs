@@ -9,11 +9,13 @@
 //! long threads; and a crash can cost the last line, never the thread.
 
 use crate::changes::File;
+use crate::decide::{access_from_disk, rank};
 use crate::json::Value;
 use crate::provider::{Access, Kind, Progress, Tool};
-use std::fs::{self, OpenOptions};
+use crate::runlog::is_agent_name;
+use std::fs::{self, OpenOptions, Permissions};
 use std::io::{self, Write};
-use std::os::unix::fs::{DirBuilderExt, OpenOptionsExt};
+use std::os::unix::fs::{DirBuilderExt, OpenOptionsExt, PermissionsExt};
 use std::path::{Path, PathBuf};
 
 /// One thing in a thread.
@@ -91,7 +93,7 @@ impl Head {
             title: text("title"),
             agent: text("agent"),
             model: text("model"),
-            access: Access::from_word(v.get("access").as_str()),
+            access: access_from_disk(Access::from_word(v.get("access").as_str())),
             folder: text("folder"),
             branch: text("branch"),
             session: text("session"),
@@ -99,7 +101,8 @@ impl Head {
             settled: v.get("settled").is_true(),
             updated: v.get("updated").as_u64().unwrap_or_default(),
         };
-        (!head.agent.is_empty()).then_some(head)
+        // It becomes a word of a command, so it has to be a name.
+        is_agent_name(&head.agent).then_some(head)
     }
 }
 
@@ -207,14 +210,15 @@ impl Store {
         fs::DirBuilder::new()
             .recursive(true)
             .mode(0o700)
-            .create(&self.folder)
+            .create(&self.folder)?;
+        fs::set_permissions(&self.folder, Permissions::from_mode(0o700))
     }
 }
 
 /// The order of the list: the pinned ones first, then the latest.
 pub fn sort(heads: &mut [Head]) {
     heads.sort_by(|a, b| {
-        let key = |h: &Head| (!h.pinned, h.settled, std::cmp::Reverse(h.updated));
+        let key = |h: &Head| (rank(h.pinned, h.settled), std::cmp::Reverse(h.updated));
         key(a).cmp(&key(b)).then_with(|| a.id.cmp(&b.id))
     });
 }
@@ -328,7 +332,6 @@ fn item(v: &Value) -> Option<Item> {
 mod tests {
     use super::*;
     use crate::test_folder::Folder;
-    use std::os::unix::fs::PermissionsExt;
 
     fn head(id: &str, updated: u64) -> Head {
         let (id, agent, title) = (id.to_owned(), "claude".to_owned(), "a \"b\"\nc".to_owned());
@@ -446,6 +449,36 @@ mod tests {
             ),
             (0o700, 0o600, 0o600)
         );
+    }
+
+    #[test]
+    fn a_folder_others_could_read_is_closed_to_them() {
+        let folder = Folder::new();
+        let store = Store::new(folder.path.clone());
+        fs::set_permissions(&folder.path, fs::Permissions::from_mode(0o755)).unwrap();
+        store.append("a", &all_kinds()).unwrap();
+        let mode = fs::metadata(&folder.path).unwrap().permissions().mode();
+        assert_eq!(mode & 0o777, 0o700);
+    }
+
+    #[test]
+    fn a_thread_file_cannot_give_full_access_or_name_an_option_as_agent() {
+        let folder = Folder::new();
+        let write = |id: &str, agent: &str| {
+            let text = format!(r#"{{"agent":"{agent}","access":"full"}}"#);
+            folder.write(&format!("{id}.json"), text);
+        };
+        for (id, agent) in [
+            ("a", "claude"),
+            ("b", "--help"),
+            ("c", "../x"),
+            ("d", "a\\u001b[2J"),
+        ] {
+            write(id, agent);
+        }
+        let heads = Store::new(folder.path.clone()).heads();
+        assert_eq!((heads.len(), heads[0].id.as_str()), (1, "a"));
+        assert_eq!(heads[0].access, Access::Supervised);
     }
 
     #[test]

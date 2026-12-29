@@ -8,7 +8,7 @@ use super::layout::Layout;
 use super::menu::Source;
 use super::timeline::Action;
 use super::{Command, Focus, Message, Screen};
-use crate::provider::Answer;
+use crate::decide::{answer_of, is_deliberate};
 use crate::threads::Item;
 use petitcarnets as tea;
 
@@ -19,8 +19,16 @@ impl Screen {
     /// What the person or the terminal did.
     pub(super) fn person(&mut self, msg: tea::Msg<Message>) -> tea::Cmd<Message> {
         match msg {
-            tea::Msg::KeyPress(key) => return self.key(key),
+            tea::Msg::KeyPress(key) => {
+                let is_letter = !key.text.is_empty();
+                let cmd = self.key(key);
+                if is_letter {
+                    self.asked.quiet = 0;
+                }
+                return cmd;
+            }
             tea::Msg::Paste(text) => {
+                self.asked.quiet = 0;
                 self.focus_composer();
                 self.composer.insert_string(&text);
             }
@@ -174,19 +182,20 @@ impl Screen {
         true
     }
 
-    /// Answers the question, when nothing is being written: a letter of a
-    /// message must never be a yes.
+    /// Answers the question, or shows all of it, when the letter is meant for
+    /// it: a letter of a message must never be a yes.
     fn answer_key(&mut self, name: &str) -> bool {
-        let asked = !self.talk().questions.is_empty();
-        if !asked || self.focus != Focus::Composer || !self.composer.value().is_empty() {
+        let mut letters = name.chars();
+        let (Some(letter), None) = (letters.next(), letters.next()) else {
             return false;
-        }
-        match name {
-            "y" => self.answer(Answer::Once),
-            "a" => self.answer(Answer::Session),
-            "n" => self.answer(Answer::Decline),
-            "v" => self.open_question(),
-            _ => return false,
+        };
+        let now = self.moment();
+        if let Some(answer) = answer_of(letter, now) {
+            self.answer(answer);
+        } else if letter == 'v' && is_deliberate(now) {
+            self.open_question();
+        } else {
+            return false;
         }
         true
     }

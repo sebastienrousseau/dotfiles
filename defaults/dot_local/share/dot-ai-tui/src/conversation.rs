@@ -114,6 +114,13 @@ impl Conversation {
         if self.head.title.is_empty() {
             self.head.title = title(text);
         }
+        // They come from a file or from an agent, and become words of a
+        // command: an option there could switch the questions off.
+        for word in [&mut self.head.session, &mut self.head.model] {
+            if word.starts_with('-') {
+                word.clear();
+            }
+        }
         let running = self.wire.is_some();
         // A new process that has a session to go on with knows the rest.
         let told = running || !self.head.session.is_empty() || self.items.is_empty();
@@ -278,6 +285,7 @@ impl Conversation {
             },
             Event::Tool(tool) => self.tool(tool),
             Event::Ask(question) => {
+                self.questions.retain(|q| q.id != question.id);
                 self.questions.push_back(question);
                 self.state = State::Asking;
             }

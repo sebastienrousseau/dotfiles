@@ -264,6 +264,8 @@ impl Screen {
         if answer == Answer::Session && !lasting {
             return;
         }
+        // The next question may look the same, and is another one.
+        self.asked.question = None;
         let steps = self.live[self.at].talk.answer(answer);
         self.take(self.at, steps);
         self.keep(self.at);
@@ -334,8 +336,8 @@ impl Screen {
                 "Allow"
             };
             let title = format!("{verb}: {}", question.title);
-            let detail = question.detail.clone();
-            self.show_page(&title, &detail);
+            let text = question.text();
+            self.show_page(&title, &text);
         }
     }
 

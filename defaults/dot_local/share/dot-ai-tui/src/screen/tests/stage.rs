@@ -153,3 +153,10 @@ pub(super) fn git(stage: &Stage) {
         .status();
     assert!(run.unwrap().success());
 }
+
+/// Lets time go by, enough for a letter to count as an answer.
+pub(super) fn settle(test: &mut TestProgram<Screen>) {
+    for _ in 0..10 {
+        test.advance(Duration::from_millis(100));
+    }
+}

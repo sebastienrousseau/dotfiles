@@ -25,8 +25,9 @@ pub use commands::Command;
 
 use crate::changes::File;
 use crate::conversation::{Conversation, State, Step};
+use crate::decide::{self, Moment};
 use crate::process::{Process, Signal};
-use crate::provider::Access;
+use crate::provider::{Access, Question};
 use crate::threads::{Head, Store};
 use menu::Menu;
 use petitcarnets as tea;
@@ -150,6 +151,17 @@ struct Page {
     from: usize,
 }
 
+/// What tells a yes from a letter that was meant for something else.
+#[derive(Default)]
+struct Asked {
+    /// The question the thread shown waits on, with the thread's name.
+    question: Option<(String, Question)>,
+    /// The ticks since it came into sight.
+    shown: u32,
+    /// The ticks since a letter was typed.
+    quiet: u32,
+}
+
 /// Where a [`Screen`] is told how to be woken.
 pub struct Link(Arc<OnceLock<tea::Sender<Message>>>);
 
@@ -206,6 +218,7 @@ pub struct Screen {
     /// Another Ctrl+C now quits.
     quitting: bool,
     focused: bool,
+    asked: Asked,
     ticks: usize,
     ticking: bool,
     runs: u64,
@@ -264,6 +277,7 @@ impl Screen {
             notice: String::new(),
             quitting: false,
             focused: true,
+            asked: Asked::default(),
             ticks: 0,
             ticking: false,
             runs: 0,
@@ -308,6 +322,7 @@ impl Screen {
     /// scrolled up.
     fn refresh(&mut self) {
         self.fit_composer();
+        self.notice_question();
         let before = self.timeline.rows().len();
         let live = &self.live[self.at];
         let running = live.talk.is_busy().then(|| {
@@ -326,6 +341,47 @@ impl Screen {
         }
         let rows = layout::Layout::of(self).rows;
         self.up = self.up.min(self.timeline.rows().len().saturating_sub(rows));
+    }
+
+    /// A question that is new here has not been in sight yet, nor has one in a
+    /// window that the person has left.
+    fn notice_question(&mut self) {
+        let talk = &self.live[self.at].talk;
+        let old = self.asked.question.as_ref();
+        let old = old.map(|(thread, question)| (thread, question));
+        let now = talk.questions.front().map(|q| (&talk.head.id, q));
+        if !self.focused || old != now {
+            self.asked.question = now.map(|(thread, q)| (thread.clone(), q.clone()));
+            self.asked.shown = 0;
+        }
+    }
+
+    /// What a letter typed now meets.
+    fn moment(&self) -> Moment {
+        let question = self.talk().questions.front();
+        let is_covered = self.menu.is_some() || self.page.is_some();
+        let is_drawn = !is_covered && frame::has_room(self) && self.shows_the_conversation();
+        Moment {
+            in_sight: question.is_some() && is_drawn && self.focused,
+            box_is_ready: self.focus == Focus::Composer && self.composer.value().is_empty(),
+            lasting: question.is_some_and(|q| q.lasting),
+            shown: self.asked.shown,
+            quiet: self.asked.quiet,
+        }
+    }
+
+    fn shows_the_conversation(&self) -> bool {
+        layout::Layout::columns(self).main > 0
+    }
+
+    /// The clock has ticked: the moving sign moves, and time has gone by.
+    fn ticked(&mut self) {
+        self.ticking = false;
+        self.ticks += 1;
+        self.asked.quiet = self.asked.quiet.saturating_add(1);
+        if self.moment().in_sight {
+            self.asked.shown = self.asked.shown.saturating_add(1);
+        }
     }
 
     /// Gives the box its size, when the window has another one.
@@ -370,7 +426,8 @@ impl Screen {
             return tea::Cmd::none();
         }
         self.ticking = true;
-        tea::tick(Duration::from_millis(100), |_| Message::Tick)
+        let every = Duration::from_millis(decide::TICK.into());
+        tea::tick(every, |_| Message::Tick)
     }
 }
 
@@ -391,8 +448,7 @@ impl tea::Model for Screen {
                 self.hear(news)
             }
             tea::Msg::App(Message::Tick) => {
-                self.ticking = false;
-                self.ticks += 1;
+                self.ticked();
                 tea::Cmd::none()
             }
             other => self.person(other),

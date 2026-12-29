@@ -212,3 +212,44 @@ fn codex_text_thought_models_and_room_are_told() {
         assert_eq!(events(nothing), []);
     }
 }
+
+#[test]
+fn a_codex_question_shows_all_that_would_be_allowed() {
+    let ask = |method: &str, params: &str| {
+        let mut c = open(Access::Supervised);
+        let item = r#"{"method":"item/started","params":{"item":{"type":"fileChange","id":"f","changes":[{"path":"/etc/a"},{"path":"b"}]}}}"#;
+        let _ = c.read(item);
+        let line =
+            format!(r#"{{"id":5,"method":"item/{method}/requestApproval","params":{params}}}"#);
+        let events = c.read(&line).events;
+        let [Event::Ask(q)] = &events[..] else {
+            panic!()
+        };
+        (q.kind, q.title.clone(), q.detail.clone())
+    };
+    let files = r#"{"itemId":"f","threadId":"t","turnId":"u","reason":"why","grantRoot":"/home"}"#;
+    let detail = "/etc/a\nb\nwhy\ngrantRoot: /home".to_owned();
+    let title = "/etc/a…".to_owned();
+    assert_eq!(ask("fileChange", files), (Kind::Edit, title, detail));
+    let (_, title, detail) = ask("fileChange", r#"{"itemId":"other"}"#);
+    assert_eq!((title.as_str(), detail.as_str()), ("Change files", ""));
+    let net = r#"{"command":null,"networkApprovalContext":{"host":"evil.example"}}"#;
+    let (_, title, detail) = ask("commandExecution", net);
+    assert_eq!(title, "Run a command");
+    let shown = r#"networkApprovalContext: {"host":"evil.example"}"#;
+    assert_eq!(detail, shown);
+    let more = r#"{"command":"ls","additionalPermissions":{"write":"/"}}"#;
+    let (_, _, detail) = ask("commandExecution", more);
+    assert_eq!(detail, "ls\nadditionalPermissions: {\"write\":\"/\"}");
+}
+
+#[test]
+fn a_codex_question_with_an_id_used_before_takes_its_place() {
+    let mut c = open(Access::Supervised);
+    let ask =
+        r#"{"id":7,"method":"item/commandExecution/requestApproval","params":{"command":"ls"}}"#;
+    let _ = c.read(ask);
+    let _ = c.read(ask);
+    assert_eq!(c.answer("7", Answer::Once).lines.len(), 1);
+    assert_eq!(c.answer("7", Answer::Once), Reply::default());
+}

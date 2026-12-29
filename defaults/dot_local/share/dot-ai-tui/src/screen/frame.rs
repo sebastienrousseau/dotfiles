@@ -103,12 +103,17 @@ impl Frame {
     }
 }
 
+/// Whether the window is large enough to show anything.
+pub(super) fn has_room(screen: &Screen) -> bool {
+    usize::from(screen.size.width) >= LEAST.0 && usize::from(screen.size.height) >= LEAST.1
+}
+
 pub(super) fn draw(screen: &Screen) -> Frame {
     let (all, rows) = (
         usize::from(screen.size.width),
         usize::from(screen.size.height),
     );
-    if all < LEAST.0 || rows < LEAST.1 {
+    if !has_room(screen) {
         let line = cut("Make the window larger", all);
         return Frame {
             lines: vec![line],

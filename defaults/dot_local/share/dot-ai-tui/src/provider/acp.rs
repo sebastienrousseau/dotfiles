@@ -7,10 +7,12 @@
 //! a question is given here, by what the agent says the call is.
 
 use super::{
-    Access, Answer, Event, Kind, Model, Outcome, Progress, Question, Reply, Setup, Tool, Wire,
-    first_line, text_of,
+    Answer, Event, Kind, Model, Outcome, Progress, Question, Reply, Setup, Tool, Wire, first_line,
+    text_of,
 };
+use crate::decide::{Verdict, passes_unasked, verdict};
 use crate::json::Value;
+use std::path::{Component, Path, PathBuf};
 
 const HELLO: u64 = 1;
 const SESSION: u64 = 2;
@@ -190,14 +192,12 @@ impl Acp {
         let (call, options) = (v.at("params.toolCall"), v.at("params.options"));
         let asked = tool(call);
         let id = v.get("id").to_string();
+        // An id used again is a new question: the old one is not answered.
+        self.open.retain(|(open, ..)| *open != id);
         self.open
             .push((id.clone(), v.get("id").clone(), options.clone()));
-        let unasked = match self.setup.access {
-            Access::Full => true,
-            Access::Edits => matches!(asked.kind, Kind::Edit | Kind::Read),
-            Access::Supervised | Access::Auto => false,
-        };
-        if unasked {
+        let leaves = paths(call).any(|path| is_outside(&self.setup.folder, path));
+        if passes_unasked(self.setup.access, asked.kind, leaves) {
             out.lines.extend(self.answer(&id, Answer::Once).lines);
             return;
         }
@@ -274,13 +274,7 @@ impl Wire for Acp {
             return out;
         };
         let (_, id, options) = self.open.remove(at);
-        let wanted = match answer {
-            Answer::Once => ["allow_once", "allow_always"],
-            Answer::Session => ["allow_always", "allow_once"],
-            Answer::Decline => ["reject_once", "reject_always"],
-        };
-        // No such choice: "cancelled" allows nothing.
-        let outcome = match wanted.iter().find_map(|kind| choice(&options, kind)) {
+        let outcome = match chosen(&options, answer) {
             Some(option) => {
                 Value::object([("outcome", "selected".into()), ("optionId", option.into())])
             }
@@ -331,11 +325,55 @@ fn call(id: u64, method: &str, params: Value) -> Value {
 }
 
 fn choice<'a>(options: &'a Value, kind: &str) -> Option<&'a str> {
-    let found = options
-        .items()
-        .iter()
-        .find(|o| o.get("kind").as_str() == kind)?;
-    Some(found.get("optionId").as_str())
+    let mut items = options.items().iter();
+    let found = items.find(|o| o.get("kind").as_str() == kind)?;
+    Some(found.get("optionId").as_str()).filter(|id| !id.is_empty())
+}
+
+/// The agent's choice that says what the person said, if it has one.
+fn chosen(options: &Value, answer: Answer) -> Option<&str> {
+    let once = match answer {
+        Answer::Decline => choice(options, "reject_once"),
+        Answer::Once | Answer::Session => choice(options, "allow_once"),
+    };
+    let always = match answer {
+        Answer::Decline => choice(options, "reject_always"),
+        Answer::Once | Answer::Session => choice(options, "allow_always"),
+    };
+    match verdict(answer, once.is_some(), always.is_some()) {
+        Verdict::AllowOnce | Verdict::RejectOnce => once,
+        Verdict::AllowAlways | Verdict::RejectAlways => always,
+        Verdict::Cancel => None,
+    }
+}
+
+/// The files a call names, wherever the protocol has a place for one.
+fn paths(call: &Value) -> impl Iterator<Item = &str> {
+    let lists = [call.get("locations"), call.get("content")];
+    let listed = lists.into_iter().flat_map(Value::items);
+    let input = call.get("rawInput");
+    listed
+        .map(|place| place.get("path").as_str())
+        .chain(["path", "file_path"].map(|key| input.get(key).as_str()))
+        .filter(|path| !path.is_empty())
+}
+
+/// Whether `path` is not one of the project's own files: outside `folder`, or
+/// in git's, where a change can make git run a program.
+fn is_outside(folder: &str, path: &str) -> bool {
+    let mut whole = PathBuf::new();
+    for part in Path::new(folder).join(path).components() {
+        if part == Component::ParentDir {
+            whole.pop();
+        } else {
+            whole.push(part);
+        }
+    }
+    let Ok(inside) = whole.strip_prefix(folder) else {
+        return true;
+    };
+    let mut parts = inside.components();
+    parts.any(|part| part.as_os_str().eq_ignore_ascii_case(".git"))
 }
 
 /// The models a new session offers, the one in use, and whether they come as

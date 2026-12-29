@@ -146,6 +146,9 @@ fn turn(agent: &str, script: &str) -> Option<(String, Home)> {
     test.type_text("please make it");
     test.press(Key::new(KeyCode::Enter));
     wait(&mut test, "Approval needed");
+    for _ in 0..10 {
+        test.advance(Duration::from_millis(100));
+    }
     test.type_text("y");
     wait(&mut test, "made.txt");
     Some((test.screen().text(), home))

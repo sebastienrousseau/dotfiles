@@ -121,6 +121,22 @@ pub struct Question {
     pub lasting: bool,
 }
 
+impl Question {
+    /// All there is to read before answering: the title too, where the detail
+    /// does not say it, such as the name of a tool.
+    #[must_use]
+    pub fn text(&self) -> String {
+        let title = self.title.trim_end_matches('…');
+        if self.detail.contains(title) {
+            self.detail.clone()
+        } else {
+            format!("{}\n{}", self.title, self.detail)
+                .trim_end()
+                .to_owned()
+        }
+    }
+}
+
 /// The person's answer.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Answer {
@@ -360,6 +376,27 @@ mod tests {
             assert_eq!(reply, Reply::default());
         }
         assert!(!aider.steers());
+    }
+
+    #[test]
+    fn a_question_says_its_title_once() {
+        let text = |title: &str, detail: &str| {
+            let (id, kind) = (String::new(), Kind::Other);
+            let (title, detail) = (title.to_owned(), detail.to_owned());
+            let lasting = false;
+            Question {
+                id,
+                kind,
+                title,
+                detail,
+                lasting,
+            }
+            .text()
+        };
+        assert_eq!(text("ls", "command: ls"), "command: ls");
+        assert_eq!(text("a…", "command: a\nb"), "command: a\nb");
+        assert_eq!(text("pay", "amount: 5"), "pay\namount: 5");
+        assert_eq!(text("pay", ""), "pay");
     }
 
     #[test]

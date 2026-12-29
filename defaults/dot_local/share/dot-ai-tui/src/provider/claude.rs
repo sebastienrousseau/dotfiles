@@ -75,6 +75,8 @@ impl Claude {
         }
         let (name, input) = (request.get("tool_name").as_str(), request.get("input"));
         let lasting = request.get("permission_suggestions");
+        // An id used again is a new question: the old one is not answered.
+        self.open.retain(|(open, ..)| open != id);
         self.open
             .push((id.to_owned(), input.clone(), lasting.clone()));
         out.event(Event::Ask(Question {

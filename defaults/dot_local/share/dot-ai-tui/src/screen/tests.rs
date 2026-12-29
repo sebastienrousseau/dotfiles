@@ -3,6 +3,7 @@
 
 //! The screen as the person has it: keys in, and what the terminal shows.
 
+mod approval;
 mod choices;
 mod reading;
 mod sizes;
@@ -11,7 +12,7 @@ mod stage;
 use super::*;
 use crate::threads::Item;
 use petitcarnets::testing::TestProgram;
-use stage::{AGENT, Stage, click, git, press, send, text, wait};
+use stage::{AGENT, Stage, click, git, press, send, settle, text, wait};
 use std::fs;
 
 #[test]
@@ -95,6 +96,7 @@ fn a_question_waits_for_a_yes_or_no_that_is_no_letter_of_a_message() {
         );
         press(&mut test, "backspace");
         press(&mut test, "backspace");
+        settle(&mut test);
         test.type_text(key);
         wait(&mut test, answer);
     }

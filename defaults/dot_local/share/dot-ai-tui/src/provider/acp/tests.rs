@@ -2,6 +2,7 @@
 // Copyright (c) 2015-2026 Sebastien Rousseau
 
 use super::*;
+use crate::provider::Access;
 
 const ABLE: &str = r#"{"id":1,"result":{"agentCapabilities":{"loadSession":true}}}"#;
 const ASK: &str = r#"{"id":40,"method":"session/request_permission","params":{"toolCall":{"toolCallId":"c","title":"Write a.txt","kind":"edit","rawInput":{"path":"a.txt"}},"options":[{"optionId":"y","kind":"allow_once"},{"optionId":"Y","kind":"allow_always"},{"optionId":"n","kind":"reject_once"}]}}"#;
@@ -135,6 +136,63 @@ fn acp_questions_are_asked_as_the_access_says() {
     assert_eq!(asked(Access::Edits, &run), (1, 0));
     assert_eq!(asked(Access::Edits, &unknown), (1, 0), "no kind is no edit");
     assert_eq!(asked(Access::Full, &run), (0, 1));
+}
+
+#[test]
+fn an_edit_outside_the_project_is_asked_even_when_edits_pass() {
+    let mut agent = agent(Setup {
+        access: Access::Edits,
+        folder: "/w/app".into(),
+        ..Setup::default()
+    });
+    let mut asked = |place: &str| {
+        let line = ASK.replace(r#""rawInput":{"path":"a.txt"}"#, place);
+        let reply = agent.read(&line);
+        assert_eq!(reply.events.len() + reply.lines.len(), 1, "{line}");
+        reply.lines.is_empty()
+    };
+    for inside in ["a.txt", "/w/app/a", "./src/../a", "/w/app/x/../y"] {
+        let place = format!(r#""locations":[{{"path":"{inside}"}}]"#);
+        assert!(!asked(&place), "{inside}");
+    }
+    for outside in [
+        "/w/apple",
+        "/w/app/../x",
+        "../x",
+        "/",
+        ".git/config",
+        "/w/app/x/.git/hooks/a",
+    ] {
+        for place in [
+            format!(r#""locations":[{{"path":"a"}},{{"path":"{outside}"}}]"#),
+            format!(r#""content":[{{"type":"diff","path":"{outside}"}}]"#),
+            format!(r#""rawInput":{{"path":"{outside}"}}"#),
+            format!(r#""rawInput":{{"file_path":"{outside}"}}"#),
+        ] {
+            assert!(asked(&place), "{place}");
+        }
+    }
+}
+
+#[test]
+fn an_acp_yes_for_once_is_never_told_as_a_yes_for_good() {
+    let only_always = ASK.replace("allow_once", "other");
+    let mut a = open(Access::Supervised);
+    let _ = a.read(&only_always);
+    let line = a.answer("40", Answer::Once).lines.remove(0);
+    assert!(line.contains(r#""outcome":"cancelled""#), "{line}");
+    let line = open(Access::Full).read(&only_always).lines.remove(0);
+    assert!(line.contains(r#""outcome":"cancelled""#), "{line}");
+}
+
+#[test]
+fn an_acp_question_with_an_id_used_before_takes_its_place() {
+    let mut a = open(Access::Supervised);
+    let _ = a.read(ASK);
+    let _ = a.read(&ASK.replace(r#""optionId":"y""#, r#""optionId":"new""#));
+    let line = a.answer("40", Answer::Once).lines.remove(0);
+    assert!(line.contains(r#""optionId":"new""#), "{line}");
+    assert_eq!(a.answer("40", Answer::Once), Reply::default());
 }
 
 #[test]

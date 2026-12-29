@@ -10,6 +10,7 @@ pub mod changes;
 pub mod cli;
 pub mod conversation;
 pub mod cost;
+pub mod decide;
 pub mod environment;
 pub mod format;
 #[cfg(any(test, fuzzing))]

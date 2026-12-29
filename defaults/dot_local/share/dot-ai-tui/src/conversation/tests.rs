@@ -268,3 +268,33 @@ fn a_question_taken_back_lets_the_turn_go_on() {
     let _ = c.read(r#"{"type":"control_cancel_request","request_id":"q"}"#);
     assert_eq!((c.state, c.questions.len()), (State::Working, 0));
 }
+
+#[test]
+fn a_question_asked_again_is_shown_once_as_it_is_now() {
+    let mut c = with("claude");
+    let _ = c.send("hi");
+    let _ = c.read(ASK);
+    let _ = c.read(&ASK.replace("ls", "rm x"));
+    let titles: Vec<&str> = c.questions.iter().map(|q| q.title.as_str()).collect();
+    assert_eq!(titles, ["rm x"]);
+}
+
+#[test]
+fn a_session_or_model_that_is_an_option_is_not_given_to_the_agent() {
+    let head = Head {
+        agent: "claude".into(),
+        session: "--dangerously-skip-permissions".into(),
+        model: "--settings".into(),
+        ..Head::default()
+    };
+    let mut c = Conversation::new(head, vec![Item::User("old".into())]);
+    let steps = c.send("new");
+    let Step::Start(words) = &steps[0] else {
+        panic!()
+    };
+    assert_eq!(words.last().unwrap(), "manual", "{words:?}");
+    assert!(
+        matches!(&steps[2], Step::Write(l) if l.contains("old")),
+        "without a session it is told what was said"
+    );
+}
