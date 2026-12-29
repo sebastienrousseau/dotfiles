@@ -70,7 +70,7 @@ assert_equals "0:" "$RC:$(cat "$WORK/calls")" "no DOT_HOOK_INTERACTIVE: no menu,
 {
   printf '#!%s\n' "$REAL_BASH"
   printf 'printf "%%s\\n" "gum $*" >>"%s/calls"\n' "$WORK"
-  printf '%s\n' 'cat >/dev/null' \
+  printf '%s\n' 'IFS= read -r first; cat >/dev/null; [[ "${GUM_CHOICE:-}" != Enter ]] || GUM_CHOICE="$first"' \
     'case "$*" in *--no-limit*) printf "%s\n" "${GUM_PICK:-}" | tr "," "\n" ;; *) printf "%s\n" "${GUM_CHOICE:-Skip}" ;; esac'
 } >"$WORK/stubs/gum"
 
@@ -80,6 +80,16 @@ assert_equals "0" "$RC" "the hook exits 0"
 assert_equals "2" "$(grep -c '^mise use -g' "$WORK/calls")" "two installs, the blank pick ignored"
 assert_contains "codex@" "$(cat "$WORK/calls")" "codex"
 assert_contains "npm:@qwen-code/qwen-code@" "$(cat "$WORK/calls")" "and qwen"
+
+# Enter takes the first choice: after every apply, that was all of them.
+test_start "enter_installs_nothing"
+hook DOT_HOOK_INTERACTIVE=1 GUM_CHOICE=Enter
+assert_equals "0:0" "$RC:$(grep -c '^mise use' "$WORK/calls")" "the first choice is to skip"
+
+test_start "a_screen_reader_gets_no_menu"
+hook DOT_HOOK_INTERACTIVE=1 DOTFILES_ACCESSIBILITY=1 GUM_CHOICE="Install all"
+assert_equals "" "$(cat "$WORK/calls")" "gum is not asked"
+assert_contains "dot ai install" "$OUT" "the tip names the command"
 
 test_start "without_mise_it_explains_and_succeeds"
 rm -f "$WORK/stubs/mise"

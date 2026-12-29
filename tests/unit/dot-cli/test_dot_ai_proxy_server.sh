@@ -113,7 +113,7 @@ done
 proxy local on
 assert_equals "0" "${GOT%% *}" "on: $GOT"
 ANTHROPIC_BASE_URL="$URL" proxy local status
-assert_equals "0   ✓ local routing: ON  (AI tools → $URL)
+assert_equals "0   ✓ local routing: ON  (AI tools -> $URL)
   • env file: $ENV_FILE
   • this shell: ANTHROPIC_BASE_URL=$URL" "$GOT" "status names the file and what this shell uses"
 proxy local off

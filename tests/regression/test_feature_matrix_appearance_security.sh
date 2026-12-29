@@ -56,9 +56,9 @@ test_fm_theme_list() {
   test_start "fm_theme_list_has_a_source_column"
   fm_expect_out_matches '^  WALLPAPER +SOURCE$'
   # The sandbox home has no themes of its own, so every family is "Shipped"
-  # here and the active one carries the ◀ marker.
+  # here and the active one says "(current)".
   test_start "fm_theme_list_marks_the_current_family"
-  fm_expect_out_matches '^  [^ ]+ +[a-z0-9]+ +Shipped ◀'
+  fm_expect_out_matches '^  [^ ]+ +[a-z0-9]+ +Shipped \(current\)'
   test_start "fm_theme_list_counts_the_families"
   fm_expect_out_matches 'Current +[a-z0-9]+-(dark|light) \([1-9][0-9]* wallpaper themes available\)'
 }

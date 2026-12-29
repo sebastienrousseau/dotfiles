@@ -235,6 +235,13 @@ AI_TTY_INPUT=$'y\n' run_ai "$MISE:$BASE_PATH" ai tools
 assert_equals 0 "$RC" "consenting exits 0"
 assert_file_contains "$CALLS" "mise use -g codex@$CODEX_PIN" "yes installs the missing tools"
 
+# ── `dot ai tools`: gum's menu is drawn with symbols and arrows ─────
+test_start "ai_tools_asks_a_screen_reader_in_words"
+AI_TTY_INPUT=$'n\n' DOTFILES_ACCESSIBILITY=1 GUM_MISSING="Install all" run_ai "$GUM:$MISE:$BASE_PATH" ai tools
+assert_equals 0 "$RC" "declining exits 0"
+assert_contains "missing AI tool(s)? [y/N]" "$OUT" "a plain yes/no is asked"
+assert_false "grep -q 'mise use' '$CALLS'" "no means nothing installs"
+
 # ── `dot ai tools`: something installed, no gum → launcher tip ─────
 mk_tool claude
 test_start "ai_tools_installed_without_gum"

@@ -14,6 +14,11 @@ ui_can_ask() {
   [[ -t 0 && (-t 1 || -t 2) && "${DOTFILES_NONINTERACTIVE:-0}" != "1" && -z "${CI:-}" ]]
 }
 
+## ui_gum_menu_ok — true when gum may draw a menu: it is installed, and neither --plain nor DOTFILES_ACCESSIBILITY=1 asks for plain words.
+ui_gum_menu_ok() {
+  [[ "${DOTFILES_NO_TUI:-0}" != "1" && "${DOTFILES_ACCESSIBILITY:-0}" != "1" ]] && command -v gum >/dev/null 2>&1
+}
+
 # _ui_read_answer QUESTION y|n [SECONDS]: 0 yes, 1 no, 2 no answer in time or
 # the end of the input. Shown on stderr, or on stdout when only that is a
 # terminal.

@@ -20,6 +20,7 @@ source "$REPO_ROOT/lib/dot/ui.sh"
 ui_table_begin "Tool" "Version" "Source" "Requested"
 ui_table_add "node" "24.14.0" "$LONG" "latest"
 ui_table_add "go" "1.27.1" "~/x" ""
+ui_table_add "a-longer-name" "2026.12.21" "~/x" "2026.12.21"
 ui_table_end
 EOF
 
@@ -38,6 +39,29 @@ for cols in 60 80 100; do
   assert_contains "latest" "$out" "the column after it is there"
   assert_contains "~/x" "$out" "a short cell is whole"
 done
+
+# dot-ui and gum draw a frame around the cells, and dot-ui indents it by two.
+mkdir -p "$WORK/programs"
+cat >"$WORK/programs/dot-ui" <<'EOF'
+#!/usr/bin/env python3
+import sys
+rows = [line.rstrip("\n").split("\x1f") for line in sys.stdin]
+wide = [max(len(row[i]) for row in rows) for i in range(len(rows[0]))]
+for row in rows:
+    print("  │" + "│".join(f" {cell:<{n}} " for cell, n in zip(row, wide)) + "│")
+EOF
+printf '#!/bin/sh\necho "╭ a frame"\n' >"$WORK/programs/gum"
+chmod +x "${WORK:?}/programs/dot-ui" "${WORK:?}/programs/gum"
+
+test_start "framed_table_fits_the_terminal"
+out="$(unset NO_COLOR && DOTFILES_NO_TUI=0 PATH="$WORK/programs:$PATH" on_terminal 80)"
+assert_contains "│" "$out" "dot-ui draws it"
+assert_true "(( $(widest <<<"$out") <= 80 ))" "no line is wider than the terminal"
+
+test_start "screen_reader_gets_no_frame"
+out="$(unset NO_COLOR && DOTFILES_ACCESSIBILITY=1 DOTFILES_NO_TUI=0 PATH="$WORK/programs:$PATH" on_terminal 80)"
+assert_contains "24.14.0" "$out" "it gets the cells"
+assert_equals "" "$(sed $'s,\x1b\\[[0-9;]*m,,g' <<<"$out" | LC_ALL=C grep -a '[^ -~]' || true)" "and only letters, not lines drawn with symbols"
 
 test_start "table_that_fits_is_whole"
 out="$(on_terminal 200)"

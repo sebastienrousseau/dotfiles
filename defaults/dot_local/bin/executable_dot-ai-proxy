@@ -47,10 +47,13 @@ _init_colors() {
   C_OK=$'\033[32m' C_INFO=$'\033[36m' C_WARN=$'\033[33m' C_ERR=$'\033[31m' C_RST=$'\033[0m'
 }
 _init_colors
-info() { printf '  %s•%s %s\n' "$C_INFO" "$C_RST" "$*"; }
-ok() { printf '  %s✓%s %s\n' "$C_OK" "$C_RST" "$*"; }
+MARK_OK="✓" MARK_INFO="•" MARK_ERR="✗"
+# What a screen reader would spell out is a word instead.
+[[ "${DOTFILES_ACCESSIBILITY:-0}" != 1 ]] || MARK_OK="[OK]" MARK_INFO="[INFO]" MARK_ERR="[FAIL]"
+info() { printf "  %s$MARK_INFO%s %s\n" "$C_INFO" "$C_RST" "$*"; }
+ok() { printf "  %s$MARK_OK%s %s\n" "$C_OK" "$C_RST" "$*"; }
 warn() { printf '  %s!%s %s\n' "$C_WARN" "$C_RST" "$*" >&2; }
-err() { printf '  %s✗%s %s\n' "$C_ERR" "$C_RST" "$*" >&2; }
+err() { printf "  %s$MARK_ERR%s %s\n" "$C_ERR" "$C_RST" "$*" >&2; }
 
 usage() {
   cat <<EOF
@@ -232,7 +235,7 @@ proxy_status() {
     fi
   fi
   if [[ -f "$ENV_SH" ]]; then
-    ok "local routing: ON  (AI tools → $BASE_URL)"
+    ok "local routing: ON  (AI tools -> $BASE_URL)"
   else
     info "local routing: OFF"
   fi
@@ -345,7 +348,7 @@ set -gx GOOSE_PROVIDER "anthropic"
 set -gx GOOSE_MODEL "$model"
 EOF
   )
-  ok "Routing ON — non-Claude tools via 'dot ai <tool>' → $BASE_URL"
+  ok "Routing ON: non-Claude tools via 'dot ai <tool>' -> $BASE_URL"
   info "The primary 'claude' keeps its native session (not routed)."
   [[ -n "$(_running_pid)" ]] || info "Start the engine with: dot ai gateway serve"
 }
@@ -357,7 +360,7 @@ local_off() {
 
 local_status() {
   if [[ -f "$ENV_SH" ]]; then
-    ok "local routing: ON  (AI tools → $BASE_URL)"
+    ok "local routing: ON  (AI tools -> $BASE_URL)"
     info "env file: $ENV_SH"
   else
     info "local routing: OFF"

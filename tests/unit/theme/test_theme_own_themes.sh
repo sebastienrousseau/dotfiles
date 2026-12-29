@@ -70,7 +70,7 @@ own="$H/.local/share/dotfiles/themes.toml"
 # listed: "<family>=<where from>" for each family that `dot theme list` shows.
 listed() {
   theme list
-  printf '%s\n' "$OUT" | sed 's/ ◀//' | awk '
+  printf '%s\n' "$OUT" | sed 's/ (current)//' | awk '
     $NF == "Shipped" || $NF == "Custom" || $NF == "System" { printf "%s%s=%s", s, $(NF - 1), $NF; s = " " }'
 }
 sum() { cksum <"$shipped_file"; }

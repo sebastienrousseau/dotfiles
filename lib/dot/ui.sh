@@ -502,7 +502,7 @@ _ui_load_later() {
 _ui_load_later ui-progress.sh ui_spinner_start ui_spinner_stop ui_progress ui_run_cmd
 # _ui_has_gum: ui-ask.sh asks here whether gum may draw its question.
 _ui_has_gum() { [[ "$UI_ENABLED" = "1" ]]; }
-_ui_load_later ui-ask.sh ui_can_ask ui_confirm ui_not_agreed
+_ui_load_later ui-ask.sh ui_can_ask ui_confirm ui_gum_menu_ok ui_not_agreed
 _ui_load_later ui-steps.sh ui_steps_begin ui_step ui_step_progress ui_step_wait ui_steps_end
 _ui_load_later ui-table.sh ui_table_header ui_table_row ui_table_sep ui_table_begin ui_table_add ui_table_end
 unset -f _ui_load_later

@@ -190,7 +190,7 @@ assert_file_contains "$OUT" "Custom" "a family made from your image is Custom"
 assert_file_contains "$OUT" "Shipped" "a family of the release is Shipped"
 
 test_start "list_marks_the_active_family"
-assert_file_contains "$OUT" "◀" "the active family is flagged"
+assert_file_contains "$OUT" "(current)" "the active family is flagged"
 
 test_start "current_reports_theme_family_and_mode"
 rc="$(switch current)"

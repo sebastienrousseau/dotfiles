@@ -100,7 +100,7 @@ list_themes() {
     [[ -n "$family" ]] || continue
     wallpaper_source "$family"
     if [[ "$family" == "$current_family" ]]; then
-      ui_ok "$family" "$REPLY ◀"
+      ui_ok "$family" "$REPLY (current)"
     else
       printf '  %-35s  %s\n' "$family" "$REPLY"
     fi

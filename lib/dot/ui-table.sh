@@ -117,6 +117,7 @@ _ui_table_try_dot_ui() {
 _ui_table_try_gum() {
   command -v gum >/dev/null 2>&1 || return 1
   [[ -t 1 && "${DOTFILES_NO_TUI:-0}" != "1" && -z "${NO_COLOR:-}" ]] || return 1
+  [[ "${DOTFILES_ACCESSIBILITY:-0}" != "1" ]] || return 1
   local border_fg="${DOTFILES_TABLE_BORDER_FG:-240}"
   local header_fg="${DOTFILES_TABLE_HEADER_FG:-212}"
   _ui_table_emit_tsv | gum table --print \
@@ -137,9 +138,9 @@ _ui_table_width() {
 }
 
 # _ui_table_narrow MAX: take from the widest column until the table fits in
-# MAX with its borders; a column keeps 8 characters. False when it fits.
+# MAX with its borders and an indent of two; a column keeps 8 characters. False when it fits.
 _ui_table_narrow() {
-  local i wide total=0 cut=1
+  local i wide total=2 cut=1
   for i in "${_UI_TABLE_WIDTHS[@]}"; do ((total += i + 1)); done
   while ((total >= $1)); do
     wide=0

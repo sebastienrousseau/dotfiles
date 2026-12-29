@@ -61,17 +61,17 @@ _on_apply_pick() {
   done <<<"$picked"
 }
 
-# _on_apply_choose: fill _to_install through gum (all, a choice, or none);
-# without gum, print how to install them instead.
+# _on_apply_choose: fill _to_install through gum (none, a choice, or all);
+# without its menu, print how to install them instead.
 _on_apply_choose() {
   local action=""
   _to_install=()
-  if [[ "${DOTFILES_NO_TUI:-0}" == "1" ]] || ! command -v gum >/dev/null 2>&1; then
+  if ! ui_gum_menu_ok; then
     ui_info "Tip" "Install every missing AI provider with: dot ai install"
     ui_info "Tip" "Or one: dot ai install <tool> (pinned versions)"
     return 0
   fi
-  action=$(printf '%s\n' "Install all" "Choose which to install" "Skip" |
+  action=$(printf '%s\n' "Skip" "Choose which to install" "Install all" |
     gum choose --header "Missing AI providers: install them?") || action=""
   case "$action" in
     "Install all") _to_install=("${_missing[@]}") ;;
