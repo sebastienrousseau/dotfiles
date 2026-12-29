@@ -45,11 +45,11 @@ _confirm_link_removal() {
 
 _remove_broken_link() {
   if _heal_rm_link "$1"; then
-    printf '  \033[38;5;42m✓\033[0m removed %s\n' "$1"
+    ui_ok "removed $1"
     FIXES_APPLIED=$((FIXES_APPLIED + 1))
     persist_log "HEAL: removed broken symlink $1"
   else
-    printf '  \033[38;5;214m⚠\033[0m could not remove %s\n' "$1"
+    ui_warn "could not remove $1"
   fi
 }
 
@@ -58,7 +58,7 @@ heal_broken_symlinks() {
   _find_broken_links
 
   if [[ ${#broken[@]} -eq 0 ]]; then
-    printf '  \033[38;5;42m✓\033[0m symlinks\n'
+    ui_ok "symlinks"
     return 0
   fi
 
@@ -94,7 +94,7 @@ heal_missing_critical_files() {
   done
 
   if [[ ${#missing[@]} -eq 0 ]]; then
-    printf '  \033[38;5;42m✓\033[0m shell configs\n'
+    ui_ok "shell configs"
     return 0
   fi
 
@@ -122,7 +122,7 @@ heal_missing_xdg_dirs() {
   done
 
   if [[ ${#missing[@]} -eq 0 ]]; then
-    printf '  \033[38;5;42m✓\033[0m xdg directories\n'
+    ui_ok "xdg directories"
     return 0
   fi
 
@@ -132,7 +132,7 @@ heal_missing_xdg_dirs() {
       log_dry "create directory: $dir"
     else
       mkdir -p "$dir"
-      printf '  \033[38;5;42m✓\033[0m %s\n' "$(basename "$dir")"
+      ui_ok "$(basename "$dir")"
       FIXES_APPLIED=$((FIXES_APPLIED + 1))
       persist_log "HEAL: created directory $dir"
     fi

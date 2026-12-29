@@ -25,6 +25,7 @@ PURPLE='\033[38;5;141m'
 CYAN='\033[38;5;86m'
 GRAY='\033[38;5;244m'
 NC='\033[0m'
+[ -z "${NO_COLOR:-}" ] || PURPLE='' CYAN='' GRAY='' NC=''
 
 REVERSE=false
 MILLIS=false

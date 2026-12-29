@@ -23,6 +23,7 @@ DOTFILES_APPLY_UMASK=0022
 umask 077
 
 RED='\033[0;31m' GREEN='\033[0;32m' BLUE='\033[0;34m' CYAN='\033[0;36m' BOLD='\033[1m' NC='\033[0m'
+[ -z "${NO_COLOR:-}" ] || RED='' GREEN='' BLUE='' CYAN='' BOLD='' NC=''
 
 # Without SOURCE_DIR: the release mise installed, when this script is in one, else
 # ~/.dotfiles. Any other copy (npx, an unpacked archive) may be temporary.

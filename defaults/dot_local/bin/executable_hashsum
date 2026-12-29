@@ -28,6 +28,8 @@ GREEN='\033[38;5;84m'
 RED='\033[38;5;203m'
 GRAY='\033[38;5;244m'
 NC='\033[0m'
+respect_no_color() { [ -z "${NO_COLOR:-}" ] || CYAN='' GREEN='' RED='' GRAY='' NC=''; }
+respect_no_color
 
 usage() {
   echo "Usage: hashsum [options] [input]"

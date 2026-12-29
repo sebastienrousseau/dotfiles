@@ -22,6 +22,11 @@
 APILATENCY_SCRIPT_NAME="apilatency"
 APILATENCY_VERSION="0.0.1"
 
+# _api_tag CODE TEXT: TEXT in that colour, plain with NO_COLOR.
+_api_tag() {
+  if [[ -n "${NO_COLOR:-}" ]]; then printf '%s' "$2"; else printf '\033[%sm%s\033[0m' "$1" "$2"; fi
+}
+
 #######################################
 # Print usage information.
 #######################################
@@ -70,7 +75,7 @@ apilatency_monitor() {
     sleep "$interval"
   done
 
-  printf '%b\n' "\e[32m[SUCCESS]\e[0m Latency monitoring completed."
+  printf '%b\n' "$(_api_tag 32 "[SUCCESS]") Latency monitoring completed."
 }
 
 #######################################
@@ -88,7 +93,7 @@ apilatency_parse_arguments() {
       return 2
       ;;
     "")
-      printf '%b\n' "\e[31m[ERROR]\e[0m Missing required URL argument."
+      printf '%b\n' "$(_api_tag 31 "[ERROR]") Missing required URL argument."
       apilatency_print_help
       return 1
       ;;
@@ -101,19 +106,19 @@ apilatency_parse_arguments() {
 
   # Validate URL
   if [[ ! "$url" =~ ^https?:// ]]; then
-    printf '%b\n' "\e[31m[ERROR]\e[0m Invalid URL format. Must start with http:// or https://"
+    printf '%b\n' "$(_api_tag 31 "[ERROR]") Invalid URL format. Must start with http:// or https://"
     return 1
   fi
 
   # Validate count
   if ! [[ "$count" =~ ^[1-9][0-9]*$ ]]; then
-    printf '%b\n' "\e[31m[ERROR]\e[0m COUNT must be a positive integer."
+    printf '%b\n' "$(_api_tag 31 "[ERROR]") COUNT must be a positive integer."
     return 1
   fi
 
   # Validate interval
   if ! [[ "$interval" =~ ^[0-9]+(\.[0-9]+)?$ ]]; then
-    printf '%b\n' "\e[31m[ERROR]\e[0m INTERVAL must be a positive number."
+    printf '%b\n' "$(_api_tag 31 "[ERROR]") INTERVAL must be a positive number."
     return 1
   fi
 

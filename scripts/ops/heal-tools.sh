@@ -209,7 +209,7 @@ _do_install() {
 # REPAIRS_FAILED).
 _heal_install_dep() {
   if [[ -z "$4" ]]; then
-    printf '  \033[38;5;196m✗\033[0m %s (no package manager)\n' "$1"
+    ui_fail "$1 (no package manager)"
   elif _pkg_install "$1" "$2" "$3" _do_install "$1" "$4"; then
     return 0
   fi
@@ -261,7 +261,7 @@ _install_missing_deps() {
 
   if [[ "$DRY_RUN" != "1" ]]; then
     echo ""
-    printf '  \033[1;38;5;42mDone!\033[0m Installed %d/%d packages.\n' "$installed" "$total"
+    printf '  %sDone!%s Installed %d/%d packages.\n' "$BOLD$GREEN" "$NORMAL" "$installed" "$total"
   fi
 }
 

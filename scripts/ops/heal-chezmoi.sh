@@ -18,11 +18,9 @@ _report_chezmoi_apply_result() {
   local applicable="$1" remaining
   remaining=$(chezmoi status 2>/dev/null | awk 'substr($0,2,1)!=" "' | wc -l | tr -d ' ')
   if [[ "$remaining" -eq 0 ]]; then
-    printf '  \033[38;5;42m✓\033[0m chezmoi re-apply                     %s file(s) synced\n' "$applicable"
+    ui_ok "chezmoi re-apply" "$applicable file(s) synced"
   else
-    # shellcheck disable=SC2016
-    printf '  \033[38;5;220m⚠\033[0m chezmoi re-apply                     %s applied, %s still drifted — run `chezmoi diff` to inspect\n' \
-      "$((applicable - remaining))" "$remaining"
+    ui_warn "chezmoi re-apply" "$((applicable - remaining)) applied, $remaining still drifted; run 'dot config diff' to see them"
   fi
 }
 
@@ -33,7 +31,7 @@ heal_chezmoi_drift() {
   status_output=$(chezmoi status 2>/dev/null || echo "")
 
   if [[ -z "$status_output" ]]; then
-    printf '  \033[38;5;42m✓\033[0m chezmoi state\n'
+    ui_ok "chezmoi state"
     return 0
   fi
 
@@ -55,7 +53,7 @@ heal_chezmoi_drift() {
 
   # Skip the apply if every file is source-only drift; nothing to fix.
   if [[ "$applicable" -eq 0 ]]; then
-    printf '  \033[38;5;220m⚠\033[0m chezmoi state                       %s file(s) modified in source only — commit or revert in the source repo\n' "$source_only"
+    ui_warn "chezmoi state" "$source_only file(s) modified in source only; commit or revert them there"
     return 0
   fi
 
@@ -68,7 +66,7 @@ heal_chezmoi_drift() {
     persist_log "HEAL: chezmoi apply --force"
     _report_chezmoi_apply_result "$applicable"
   else
-    printf '  \033[38;5;196m✗\033[0m chezmoi re-apply                     failed; see %s\n' "$apply_log"
+    ui_fail "chezmoi re-apply" "failed; see $apply_log"
     tail -5 "$apply_log" | sed 's/^/      /'
     return 1
   fi

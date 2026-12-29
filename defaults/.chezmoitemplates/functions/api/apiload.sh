@@ -19,6 +19,11 @@
 APILOAD_SCRIPT_NAME="apiload"
 APILOAD_VERSION="0.0.1"
 
+# _api_tag CODE TEXT: TEXT in that colour, plain with NO_COLOR.
+_api_tag() {
+  if [[ -n "${NO_COLOR:-}" ]]; then printf '%s' "$2"; else printf '\033[%sm%s\033[0m' "$1" "$2"; fi
+}
+
 #######################################
 # Print usage information.
 #######################################
@@ -65,10 +70,10 @@ apiload_load_test() {
   for ((i = 1; i <= requests; i++)); do
     response=$(curl -s --connect-timeout 5 --max-time 30 -o /dev/null -w "%{http_code}" "$url")
     if [[ "$response" -eq 200 ]]; then
-      printf '%b\n' "\e[32m[Request $i]\e[0m Success (HTTP 200)"
+      printf '%b\n' "$(_api_tag 32 "[Request $i]") Success (HTTP 200)"
       ((success_count++))
     else
-      printf '%b\n' "\e[31m[Request $i]\e[0m Failed (HTTP $response)"
+      printf '%b\n' "$(_api_tag 31 "[Request $i]") Failed (HTTP $response)"
       ((fail_count++))
     fi
     sleep "$delay"
@@ -76,11 +81,11 @@ apiload_load_test() {
 
   printf '%b\n' "\n[SUMMARY]"
   printf '%b\n' "Total Requests: $requests"
-  printf '%b\n' "Successful: \e[32m$success_count\e[0m"
-  printf '%b\n' "Failed: \e[31m$fail_count\e[0m"
+  printf '%b\n' "Successful: $(_api_tag 32 "$success_count")"
+  printf '%b\n' "Failed: $(_api_tag 31 "$fail_count")"
   printf '%b\n' "Success Rate: $(((success_count * 100) / requests))%"
 
-  printf '%b\n' "\n\e[32m[SUCCESS]\e[0m Load test completed."
+  printf '%b\n' "\n$(_api_tag 32 "[SUCCESS]") Load test completed."
 }
 
 #######################################
@@ -98,7 +103,7 @@ apiload_parse_arguments() {
       return 2
       ;;
     "")
-      printf '%b\n' "\e[31m[ERROR]\e[0m Missing required URL argument."
+      printf '%b\n' "$(_api_tag 31 "[ERROR]") Missing required URL argument."
       apiload_print_help
       return 1
       ;;
@@ -111,19 +116,19 @@ apiload_parse_arguments() {
 
   # Validate URL
   if [[ ! "$url" =~ ^https?:// ]]; then
-    printf '%b\n' "\e[31m[ERROR]\e[0m Invalid URL format. Must start with http:// or https://"
+    printf '%b\n' "$(_api_tag 31 "[ERROR]") Invalid URL format. Must start with http:// or https://"
     return 1
   fi
 
   # Validate requests
   if ! [[ "$requests" =~ ^[1-9][0-9]*$ ]]; then
-    printf '%b\n' "\e[31m[ERROR]\e[0m REQUESTS must be a positive integer."
+    printf '%b\n' "$(_api_tag 31 "[ERROR]") REQUESTS must be a positive integer."
     return 1
   fi
 
   # Validate delay
   if ! [[ "$delay" =~ ^[0-9]+(\.[0-9]+)?$ ]]; then
-    printf '%b\n' "\e[31m[ERROR]\e[0m DELAY must be a positive number."
+    printf '%b\n' "$(_api_tag 31 "[ERROR]") DELAY must be a positive number."
     return 1
   fi
 

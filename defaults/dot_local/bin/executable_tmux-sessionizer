@@ -26,12 +26,11 @@ set -euo pipefail
 SESSIONIZER_DIRS="${TMUX_SESSIONIZER_DIRS:-$HOME/projects:$HOME/work:$HOME/src:${DOTFILES_DIR:-$HOME/.dotfiles}}"
 
 # --- Colors ---
-readonly DIM=$'\033[2m'
-readonly BOLD=$'\033[1m'
-readonly GREEN=$'\033[32m'
-readonly BLUE=$'\033[34m'
-readonly RED=$'\033[31m'
-readonly NC=$'\033[0m'
+if [[ -z "${NO_COLOR:-}" ]]; then
+  readonly DIM=$'\033[2m' BOLD=$'\033[1m' GREEN=$'\033[32m' BLUE=$'\033[34m' RED=$'\033[31m' NC=$'\033[0m'
+else
+  readonly DIM='' BOLD='' GREEN='' BLUE='' RED='' NC=''
+fi
 
 # --- Dependency checks ---
 for cmd in fzf tmux; do
