@@ -199,6 +199,19 @@ show_template() {
   fi
 }
 
+# _files_named PATTERN: put the repository's files with such a name in FILES.
+# Fails when they cannot all be listed: the list is whole when it ends in
+# "//", which is no file.
+_files_named() {
+  local file
+  FILES=()
+  while IFS= read -r -d '' file; do
+    [[ "$file" != "//" ]] || return 0
+    FILES+=("$file")
+  done < <(find "$REPO_ROOT" -name "$1" -not -path "*/.git/*" -print0 && printf '//\0')
+  return 1
+}
+
 # Check for hardcoded secrets
 check_secrets() {
   log_info "Scanning for hardcoded secrets..."
@@ -220,8 +233,13 @@ check_secrets() {
   # Search in specific file types
   local file_patterns=("*.sh" "*.yml" "*.yaml" "*.toml" "*.json" "*.tmpl")
 
+  local file_pattern file pattern
   for file_pattern in "${file_patterns[@]}"; do
-    while IFS= read -r -d '' file; do
+    if ! _files_named "$file_pattern"; then
+      log_error "Cannot list every file, so this check is not complete"
+      return 1
+    fi
+    for file in ${FILES[@]+"${FILES[@]}"}; do
       # Skip the security management files themselves
       if [[ "$file" =~ (environment-template\.env|manage-secrets\.sh|\.env\.local) ]]; then
         continue
@@ -233,7 +251,7 @@ check_secrets() {
           violations=$((violations + 1))
         fi
       done
-    done < <(find "$REPO_ROOT" -name "$file_pattern" -not -path "*/.git/*" -print0)
+    done
   done
 
   if [[ $violations -eq 0 ]]; then

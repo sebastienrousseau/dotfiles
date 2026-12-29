@@ -156,6 +156,15 @@ rm -r "$FIX/many"
 assert_contains "Found 256 potential hardcoded secrets" "$OUT" "counts them all"
 assert_equals "1" "$RC" "and exits 1"
 
+test_start "check_does_not_pass_on_part_of_the_files"
+printf '#!/bin/sh\nexit 1\n' >"$WORK/bin/find"
+chmod +x "$WORK/bin/find"
+manage check
+printf '#!/bin/sh\nexec "%s" "$@"\n' "$(type -P find)" >"$WORK/bin/find"
+assert_equals "1" "$RC" "exits 1"
+assert_not_contains "No hardcoded secrets detected" "$OUT" "it does not say that there are none"
+assert_contains "Cannot list every file" "$OUT" "it says that it could not look"
+
 test_start "rotate_guides"
 manage rotate
 assert_equals "0" "$RC" "without a service exits 0"
