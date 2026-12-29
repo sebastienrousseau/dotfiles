@@ -91,11 +91,8 @@ _dot_follow_links() {
 }
 
 # _dot_checkout_above <dir>: dir becomes the checkout that holds <dir>, when
-# there is one. Post-v0.2.581: the canonical dispatcher lives at
-# <repo>/bin/dot, so <dir>/.. is the repo root. Pre-v0.2.581 (and
-# chezmoi-deployed wrapper invocations that still exec the canonical) the
-# dispatcher was at <repo>/dot_local/bin/executable_dot, so <dir>/../.. was
-# the repo. Probe both to cover the transition.
+# there is one: <dir>/.. for <repo>/bin/dot, and <dir>/../.. for an old
+# release, whose dispatcher was <repo>/dot_local/bin/executable_dot.
 _dot_checkout_above() {
   local candidate repo_candidate
   for candidate in "$1/.." "$1/../.."; do
