@@ -98,8 +98,9 @@ impl Backend for WriteOnly<'_> {
         Ok(())
     }
 
+    /// The program has flushed its last frame.
     fn leave(&mut self) -> io::Result<()> {
-        self.output.flush()
+        Ok(())
     }
 
     fn size(&mut self) -> io::Result<Size> {
@@ -270,6 +271,15 @@ mod tests {
     }
 
     #[test]
+    fn steps_without_a_last_event_end_with_the_input() {
+        let input = r#"{"t":"step","id":"a","label":"Alpha"}"#;
+        let mut output = Vec::new();
+        let styles = Styles::default();
+        draw(&styles, Box::new(input.as_bytes()), &mut output).unwrap();
+        assert!(String::from_utf8_lossy(&output).contains("Alpha"));
+    }
+
+    #[test]
     fn a_resized_window_is_noticed() {
         use std::sync::atomic::{AtomicU16, Ordering};
         use std::sync::mpsc;
@@ -280,13 +290,13 @@ mod tests {
             size: || Size::new(WIDTH.load(Ordering::SeqCst), 24),
         };
         let (sender, sizes) = mpsc::channel();
-        screen.start_input(Box::new(move |input| {
-            // The look that comes first may be after the change.
-            sender.send(input).is_ok_and(|()| false)
-        }));
-        thread::sleep(LOOK / 5);
-        WIDTH.store(100, Ordering::SeqCst);
-        let news = sizes.recv_timeout(LOOK * 40);
-        assert_eq!(news, Ok(Input::Resize(Size::new(100, 24))));
+        screen.start_input(Box::new(move |input| sender.send(input).is_ok()));
+        let quiet = sizes.recv_timeout(LOOK * 2);
+        assert!(quiet.is_err(), "nothing changed: {quiet:?}");
+        for width in [100, 90] {
+            WIDTH.store(width, Ordering::SeqCst);
+            let news = sizes.recv_timeout(LOOK * 40);
+            assert_eq!(news, Ok(Input::Resize(Size::new(width, 24))));
+        }
     }
 }

@@ -266,7 +266,16 @@ mod tests {
         assert_eq!(Background::of(Rgb::new(30, 30, 46)), Dark);
         assert_eq!(Background::of(Rgb::new(253, 246, 227)), Light);
         assert_eq!(Background::of(Rgb::new(127, 127, 127)), Dark);
+        assert_eq!(Background::of(Rgb::new(127, 128, 127)), Light);
         assert_eq!(Background::of(Rgb::new(128, 128, 128)), Light);
+    }
+
+    #[test]
+    fn a_table_has_the_border_of_the_theme_on_any_background() {
+        let border = |pairs: &[(&str, &str)]| Palette::for_table(&environment(pairs)).border;
+        let light = [("DOT_UI_BG", "#FFFFFF"), ("DOT_UI_BORDER", "#010203")];
+        assert_eq!(Some(border(&light)), Colour::parse("#010203"));
+        assert_eq!(border(&light[..1]), Colour::new(BORDER));
     }
 
     #[test]
