@@ -141,6 +141,7 @@ jobs.report-failure = "none: opens an issue when the scheduled run fails"
 [workflows."install-routes.yml"]
 local = "bash tests/unit/release/test_install_routes.sh (the render and version-check helpers)"
 jobs.release = "bash tools/release/build-release.sh --version <version>"
+jobs.upgrade = "bash tools/ci/drill-upgrade.sh --list (the drill itself installs into $HOME: run it only on a disposable machine)"
 jobs.nix = "nix flake check && nix build .#dot && ./result/bin/dot --version"
 jobs.arch = "bash tools/ci/build-aur-package.sh dot-<version>.tar.gz (as root in an Arch container)"
 jobs.package = "bash tools/ci/package-smoke.sh <package> <version> (as root in a container of the system)"

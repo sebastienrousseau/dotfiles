@@ -161,8 +161,14 @@ verifier can check any of them independently:
   OSSF Scorecard score climbs naturally as new releases land.
 - **Rehearsal**: the release pull request is one. On a `feat/v*` branch
   Merge Gate waits for `install-routes.yml`, which builds every file with the
-  release's scripts and installs them by every route. It has no right to sign,
-  so to try the signing too, run `release-package-dot.yml` by hand with
+  release's scripts and installs them by every route. Its upgrade job
+  (`tools/ci/drill-upgrade.sh`) installs the last public release on Ubuntu and
+  macOS, with mise and with the installer script, updates it to the new archive
+  with its own update command, and checks what the owner of that home then has:
+  the version in new and open shells, the scheduled jobs, `dot doctor`, a second
+  apply and a rollback. Only GitHub's list of releases is stood in for, and that
+  update runs with `DOTFILES_INSECURE=1`, because the archive is not signed yet.
+  The rehearsal has no right to sign, so to try the signing too, run `release-package-dot.yml` by hand with
   `dry_run` left at its default (`true`), on the branch to try, with the next
   release tag as `release_tag`: the tag need not exist. It builds, checksums,
   signs and verifies the artefacts, skips attestation and upload, and

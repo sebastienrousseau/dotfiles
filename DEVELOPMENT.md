@@ -297,6 +297,7 @@ does not exist.
 | `install-fuzz.yml` | Open tracking issue on schedule failure | none: opens an issue when the scheduled run fails | unrestricted | — |
 | `install-routes.yml` | Install routes / build | `bash tools/release/build-release.sh --version <version>` | reusable | — |
 | `install-routes.yml` | Install routes / Homebrew | `bash tests/unit/release/test_install_routes.sh` (the render and version-check helpers) | unrestricted | — |
+| `install-routes.yml` | Install routes / upgrade, ${{ matrix.way }} on ${{ matrix.os }} | `bash tools/ci/drill-upgrade.sh --list` (the drill itself installs into $HOME: run it only on a disposable machine) | unrestricted | — |
 | `install-routes.yml` | Install routes / Scoop | `bash tests/unit/release/test_install_routes.sh` (the render and version-check helpers) | unrestricted | — |
 | `install-routes.yml` | Install routes / Nix | `nix flake check && nix build .#dot && ./result/bin/dot --version` | unrestricted | — |
 | `install-routes.yml` | Install routes / npm | `npm pack, then npm install -g --prefix <scratch> on the tarball` | unrestricted | — |

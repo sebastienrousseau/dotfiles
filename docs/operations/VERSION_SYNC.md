@@ -125,6 +125,15 @@ canonical manifest and regenerates `package.json` in the same operation:
 ./scripts/release-preflight --require-untagged
 ```
 
+The release before it becomes `previous_dotfiles_version`, which the upgrade
+drill starts from and downloads only by its SHA-256. Note the digests of that
+public release, here 0.2.521, in `tools/ci/upgrade-from.sha256`; until then
+`tests/unit/ci/test_drill_upgrade.sh` fails and names this command:
+
+```bash
+bash tools/ci/drill-upgrade.sh --pin 0.2.521
+```
+
 ## Workflow Examples
 
 ### Scenario 1: Version Bump

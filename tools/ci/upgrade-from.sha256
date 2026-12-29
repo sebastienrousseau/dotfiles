@@ -1,0 +1,8 @@
+# What tools/ci/drill-upgrade.sh downloads: the archive and the installer of the
+# public release that an upgraded home starts from, which is
+# previous_dotfiles_version in defaults/.chezmoidata.toml. A public release never
+# changes. For the next one: bash tools/ci/drill-upgrade.sh --pin <version>
+89efc4a3eea8c2fcf8e8d6170b2bf3d79654fc25c851b1beaee4877097f06cec  dot-0.2.579.tar.gz
+3f9c45b3bf6763dedad95cbe740c4d4a89207394ceb01cfb5ff6f0d3fbd5df38  dotfiles-install-0.2.579.sh
+8e80a48c80c0c3725398772ec3815c95f91092b7b109b5551315526f08479185  dot-0.2.580.tar.gz
+f7f0500bf248920ad668254d0a3eb1cea55cef1b40b61812f0bc3a29829538ea  dotfiles-install-0.2.580.sh

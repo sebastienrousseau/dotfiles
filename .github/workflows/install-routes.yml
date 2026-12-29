@@ -7,7 +7,8 @@ name: Install Routes
 # release rewrites; the .deb and .rpm in clean containers; Nix from the flake;
 # npm from `npm pack`; and docs/packaging.md, command by command. Each leg
 # fails unless the installed command reports the version in
-# defaults/.chezmoidata.toml.
+# defaults/.chezmoidata.toml. And the upgrade: a home with the last public
+# release, updated to this commit's archive by its own update command.
 #
 # ci-enforced.yml calls it on the pull requests of the release branches
 # (feat/v*), where Merge Gate waits for it: no release is merged, so none is
@@ -54,6 +55,65 @@ jobs:
         run: bash tools/ci/drill-packager.sh homebrew "$VERSION" "dist/dot-${VERSION}.tar.gz"
       - name: Check the installed version
         run: bash tools/ci/check-route-version.sh homebrew "$VERSION" "$(brew --prefix)/bin/dot" --version
+
+  # What somebody has who updates, not installs (tools/ci/drill-upgrade.sh): the
+  # last public release, installed for real and pinned by its SHA-256, and its
+  # own update command. mise: `dot system update`; clone: `dot config update`.
+  upgrade:
+    name: Install routes / upgrade, ${{ matrix.way }} on ${{ matrix.os }}
+    needs: release
+    runs-on: ${{ matrix.os }}
+    # Above the drill's own ten minutes, so a slow run fails with its reason.
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+        way: [mise, clone]
+    env:
+      VERSION: ${{ needs.release.outputs.version }}
+      WAY: ${{ matrix.way }}
+    steps:
+      - name: Harden runner (audit mode)
+        uses: step-security/harden-runner@2729a7c62761011636927c1fdd6ae297c79cf96c # v2.24.1
+        with:
+          egress-policy: audit
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: release-cli
+          path: dist
+      - name: Install the shells, and start the user's own systemd
+        run: |
+          set -euo pipefail
+          if [[ "$RUNNER_OS" == macOS ]]; then
+            brew install bash fish
+          else
+            sudo apt-get update -qq
+            sudo apt-get install -y -qq zsh fish
+            # A runner is no login, so systemd starts no manager for its user.
+            sudo loginctl enable-linger "$USER"
+            echo "XDG_RUNTIME_DIR=/run/user/$(id -u)" >>"$GITHUB_ENV"
+            for _ in $(seq 1 20); do
+              [[ ! -S "/run/user/$(id -u)/bus" ]] || break
+              sleep 1
+            done
+          fi
+      - name: Install the last release, use it and update it
+        env:
+          # mise asks GitHub's API about each tool; without a token the runner's
+          # address, which others share, soon has no requests left.
+          GH_TOKEN: ${{ github.token }}
+        run: bash tools/ci/drill-upgrade.sh "$WAY" "dist/dot-${VERSION}.tar.gz"
+      - name: Show what chezmoi sees as drifted
+        if: failure()
+        run: |
+          export PATH="$HOME/.local/bin:$PATH"
+          chezmoi status || true
+          chezmoi diff --no-pager 2>/dev/null | head -n 120 || true
+          tail -n 40 "$HOME/.local/state/dot/system/last-run.log" || true
 
   scoop:
     name: Install routes / Scoop

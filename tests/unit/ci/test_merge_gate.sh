@@ -35,6 +35,12 @@ done
 assert_equals "false" "$(config_query "$WORKFLOWS/install-routes.yml" '"pull_request" in d["on"]')" "and does not run a second time by itself"
 assert_equals "false" "$(config_query "$WORKFLOWS/install-routes.yml" '"github.workflow " in str((d.get("concurrency") or {}).get("group", ""))')" "and cannot cancel its caller"
 
+test_start "an_upgrade_is_part_of_the_rehearsal"
+assert_equals "macos-latest ubuntu-latest / clone mise" \
+  "$(config_query "$WORKFLOWS/install-routes.yml" '" / ".join(" ".join(sorted(d["jobs"]["upgrade"]["strategy"]["matrix"][k])) for k in ("os", "way"))')" \
+  "both systems, both ways to install"
+assert_contains "tools/ci/drill-upgrade.sh" "$(workflow_run "$WORKFLOWS/install-routes.yml" upgrade "Install the last release, use it and update it")" "with the drill"
+
 test_start "the_whole_suite_passes_on_macos_before_a_release"
 assert_equals "1" "$(calls ci-enforced.yml flake-detector.yml)" "flake-detector.yml is called"
 assert_equals "false" "$(config_query "$WORKFLOWS/flake-detector.yml" '"pull_request" in d["on"]')" "and does not run a second time by itself"

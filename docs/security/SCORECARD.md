@@ -105,7 +105,7 @@ release on purpose or are false positives in Scorecard's regex.
 |---|---|---|
 | `defaults/.chezmoitemplates/aliases/legal/legal.aliases.sh:64` | **Won't fix** | User-facing `gen-notice` alias runs `go install github.com/google/go-licenses@latest` in a throwaway container to build a NOTICE file. Pinning by SHA would require users to update the alias manually on every upstream change. Intentional. |
 | `plugins/tool/libexec/tool.sh:112` | **False positive** | `npm install --package-lock-only --ignore-scripts --silent` generates a lockfile and does NOT fetch packages. Scorecard's regex matches `npm install` blindly; this invocation has no supply-chain surface. |
-| `.github/workflows/install-routes.yml:146` | **False positive** | The npm install route installs the tarball `npm pack` built in the same job, `npm install -g --offline`: the package declares no dependencies, so nothing is fetched, and `--offline` fails the step instead of reaching the registry if one is ever added. Hash-pinning has nothing to pin; the leg must run the command users run. |
+| `.github/workflows/install-routes.yml:206` | **False positive** | The npm install route installs the tarball `npm pack` built in the same job, `npm install -g --offline`: the package declares no dependencies, so nothing is fetched, and `--offline` fails the step instead of reaching the registry if one is ever added. Hash-pinning has nothing to pin; the leg must run the command users run. |
 
 ### Bucket 2 — Architectural (1 item)
 
