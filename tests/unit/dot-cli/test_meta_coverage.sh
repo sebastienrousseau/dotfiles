@@ -71,7 +71,7 @@ case "$*" in
   *"rev-parse --show-toplevel"*) echo '"$WORK"'/src-checkout ;;
   *"describe --tags"* | *dotfiles.allowedSigners*) exit 1 ;;
   *"config branch.main.remote"*) echo origin ;;
-  *"config remote.origin.url"*) echo https://github.com/someone/dotfiles.git ;;
+  *"config remote.origin.url"* | *"ls-remote --get-url"*) echo https://github.com/someone/dotfiles.git ;;
   *FETCH_HEAD*) echo 0123456789abcdef0123456789abcdef01234567 ;;
   *"@{upstream}"*) [[ -f '"$WORK"'/noupstream ]] && exit 1; echo 0123456789abcdef0123456789abcdef01234567 ;;
   *"status --porcelain"*) [[ -f '"$WORK"'/dirty ]] && echo " M file"; exit 0 ;;

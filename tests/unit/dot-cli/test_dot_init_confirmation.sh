@@ -26,7 +26,14 @@ trap 'rm -rf "$WORK"; cov_teardown_sandbox' EXIT
 
 mkdir -p "$WORK/stubs" "$WORK/src"
 dot_fixture_basebin "$WORK/base"
-dot_fixture_stub "$WORK/stubs" chezmoi 0
+# chezmoi_stand_in: a chezmoi that says and notes what it is asked. With
+# nothing to apply its status is empty, as the real one's is.
+chezmoi_stand_in() {
+  printf '#!/bin/sh\necho "chezmoi $*" >>"%s"\ncase " $* " in *" status "*) ;; *) echo "chezmoi $*" ;; esac\n' \
+    "$WORK/chezmoi-calls.log" >"$WORK/stubs/chezmoi"
+  chmod +x "$WORK/stubs/chezmoi"
+}
+chezmoi_stand_in
 
 # ── 1. End-of-options marker ───────────────────────────────────────────────
 #
@@ -52,7 +59,6 @@ assert_contains "github.com/alice/dotfiles.git" "$(cat "$WORK/endopts.out")" \
 # Without a TTY (CI, a pipe, an agent) cmd_init used to skip the prompt and
 # clone and apply the foreign repository. It now requires --yes.
 : >"$WORK/chezmoi-calls.log"
-printf '#!/bin/sh\necho "chezmoi $*"\necho "chezmoi $*" >>"%s"\n' "$WORK/chezmoi-calls.log" >"$WORK/stubs/chezmoi"
 # init_no_tty <args...>: cmd_init with stdin from /dev/null; prints the status.
 init_no_tty() {
   local rc=0
@@ -95,7 +101,7 @@ rm -rf "${WORK:?}/headless-state" # the lock of the run above names this process
 assert_equals "3" "$(init_no_tty alice --yes)" "with chezmoi's status"
 assert_contains "chezmoi exited 3" "$(cat "$WORK/headless.out")" "and says so"
 assert_not_contains "complete" "$(cat "$WORK/headless.out")" "it is not complete"
-printf '#!/bin/sh\necho "chezmoi $*"\necho "chezmoi $*" >>"%s"\n' "$WORK/chezmoi-calls.log" >"$WORK/stubs/chezmoi"
+chezmoi_stand_in
 
 # ── 3. The trust prompt, on a real terminal ────────────────────────────────
 TTY_FORM=""
