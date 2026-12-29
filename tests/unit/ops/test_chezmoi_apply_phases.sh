@@ -235,8 +235,8 @@ if command -v script >/dev/null 2>&1; then
   test_start "apply_tty_failure_under_gum_exits_1"
   new_case
   with_gum
-  apply_tty STUB_RC=2 STUB_OUT=boom
-  assert_equals "1:yes:yes" "$RC:$(yes_no has boom):$(yes_no has '✗')" \
+  apply_tty TERM=xterm STUB_RC=2 STUB_OUT=boom # no spinner on a dumb terminal
+  assert_equals "1:yes:yes:yes" "$RC:$(yes_no has boom):$(yes_no has '✗'):$(yes_no called 'gum spin')" \
     "the spinner path reports the failed step and stops"
 
   test_start "apply_tty_install_all_installs_every_missing_provider"
