@@ -10,11 +10,12 @@
 # one tools/ci/cli_command_table.py writes to lib/dot/data/commands.txt,
 # record for record (its merge() is this merge in Python):
 #
-#   grp, then every dom/obj/cmd in the order read, then the run records
-#   (the first of each invocation), then a leg record for each legacy route
-#   a cmd or run record names (the first spelling that runs it; a route
-#   that starts with @ is a plugin entry, not a legacy route), then flag,
-#   usage and arg, then alias, then hook, then nolock, then ent.
+#   grp, then every dom/obj/cmd in the order read, then alias (so `dot help`
+#   can stop there, halfway), then the run records (the first of each
+#   invocation), then a leg record for each legacy route a cmd or run record
+#   names (the first spelling that runs it; a route that starts with @ is a
+#   plugin entry, not a legacy route), then flag, usage and arg, then hook,
+#   then nolock, then ent.
 #
 # Comments and blank lines are dropped. POSIX awk: no gawk extensions, so it
 # runs on macOS's awk too.
@@ -47,11 +48,11 @@ function leg_of(row,   f) {
 END {
   for (i = 1; i <= ng; i++) print grp[i]
   for (i = 1; i <= nb; i++) print body[i]
+  for (i = 1; i <= na; i++) print alias[i]
   for (i = 1; i <= nr; i++) print run[i]
   for (i = 1; i <= nb; i++) leg_of(body[i])
   for (i = 1; i <= nr; i++) leg_of(run[i])
   for (i = 1; i <= nc; i++) print comp[i]
-  for (i = 1; i <= na; i++) print alias[i]
   for (i = 1; i <= nh; i++) print hook[i]
   for (i = 1; i <= nl; i++) print nolock[i]
   for (i = 1; i <= ne; i++) print ent[i]

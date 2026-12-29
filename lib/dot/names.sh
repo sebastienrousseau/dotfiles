@@ -19,7 +19,7 @@
 # fragments reads lib/dot/data/commands.txt, the generated merge of the
 # bundled fragments, which the build tools read too.
 _DOT_TABLE=""
-_DOT_TABLE_FORMAT="dot-cli-table/4"
+_DOT_TABLE_FORMAT="dot-cli-table/5"
 
 # _dot_table_fragments SRC: set _DOT_FRAGS to SRC's fragments, groups first,
 # then the plugins in byte order; false when SRC has none.
@@ -77,7 +77,7 @@ _dot_table_help_mode() {
 }
 
 _dot_table_load() {
-  [[ -z "$_DOT_TABLE" ]] || return 0
+  [[ -z "${_DOT_TABLE:+read}" ]] || return 0
   local src="${_DOT_SRC:-.}" cache key
   if _dot_table_fragments "$src"; then
     cache="${XDG_CACHE_HOME:-${HOME:-/nonexistent}/.cache}/dot/cli/commands.txt"
@@ -86,7 +86,7 @@ _dot_table_load() {
   else
     IFS= read -r -d '' _DOT_TABLE <"$src/lib/dot/data/commands.txt" || true
   fi
-  _DOT_TABLE=$'\n'"$_DOT_TABLE"
+  _DOT_TABLE=$'\n'$_DOT_TABLE
 }
 
 # _dot_record TYPE KEY: the fields after `TYPE|KEY|` in _REC; false if none.
@@ -100,7 +100,7 @@ _dot_record() {
   # Bytes will do: in UTF-8 bash converts the whole table for each search.
   local LC_ALL=C
   local re=$'\n'"$1\\|$2\\|([^"$'\n'"]*)"
-  [[ "$_DOT_TABLE" =~ $re ]] || return 1
+  [[ $_DOT_TABLE =~ $re ]] || return 1
   _REC="${BASH_REMATCH[1]}"
 }
 
@@ -139,7 +139,7 @@ _dot_longest() {
   _dot_table_load
   for ((i = 1; i <= $# && i <= 6; i++)); do
     key="${key:+$key }${!i}"
-    [[ "$_DOT_TABLE" == *$'\n'"$type|$key"[\ \|]* ]] || break # no longer key
+    [[ $_DOT_TABLE == *$'\n'"$type|$key"[\ \|]* ]] || break # no longer key
     if _dot_record "$type" "$key" && [[ -n "${_REC%%|*}" ]]; then
       _BEST="${_REC%%|*}" _BEST_LEN=$i
     fi
@@ -206,7 +206,7 @@ _dot_resolve() {
     _dot_resolve_bare "$1" "$bare" "$default"
   elif _dot_record obj "$1 $2"; then
     _dot_resolve_object "$@"
-  elif [[ -n "$bare" && "$_DOT_TABLE" != *$'\n'"cmd|$1 $2"[\ \|]* ]]; then
+  elif [[ -n "$bare" && $_DOT_TABLE != *$'\n'"cmd|$1 $2"[\ \|]* ]]; then
     _RUN="$bare" _RUN_USED=1 # an old subcommand of the domain's own route
   fi
   return 0
@@ -324,7 +324,7 @@ _dot_help_verb_known() {
   next="$((n + 1))"
   next="${!next}"
   [[ "$next" =~ ^[a-z][a-z0-9-]*$ ]] || return 0
-  [[ "$_DOT_TABLE" != *$'\n'"leg|$key $next"[\ \|]* ]] || return 0
+  [[ $_DOT_TABLE != *$'\n'"leg|$key $next"[\ \|]* ]] || return 0
   ! _dot_entry_takes "$key" "$next" || return 0
   dot_not_a_command "$key" "$key $next"
 }
@@ -378,8 +378,13 @@ _dot_spelled() {
 }
 
 # _dot_help_term WORD...: `dot help <spelling>` shows that spelling's help
-# and exits, once its verb resolves (D8); a search term returns.
+# and exits, once its verb resolves (D8); a search term returns. Its own
+# --help is the overview.
 _dot_help_term() {
+  if [[ "$1" == --help || "$1" == -h ]]; then
+    _dot_help_overview
+    exit 0
+  fi
   _dot_names_spelling "$1" || return 0
   _dot_help_verb_known "$@"
   ! _dot_help_spelling "$@" || exit 0
@@ -447,7 +452,7 @@ _dot_unknown() {
 _dot_stop_unbuilt() {
   if _dot_planned "$@"; then
     _dot_unknown "$@"
-  elif [[ -n "${3:-}" && "$3" != -* && "$_DOT_TABLE" != *$'\n'"leg|$1 $2"[\ \|]* ]] &&
+  elif [[ -n "${3:-}" && "$3" != -* && $_DOT_TABLE != *$'\n'"leg|$1 $2"[\ \|]* ]] &&
     _dot_record obj "$1 $2" && [[ "${_REC#*|}" != @* ]]; then
     _dot_not_a_verb "$@"
   fi

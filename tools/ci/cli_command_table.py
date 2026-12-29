@@ -46,10 +46,11 @@ Route fragments (P2.1): each plugin's records are also written to
 plugins/<domain>/commands.txt, its dom, obj, cmd, run (from its own
 aliases), flag, arg, pass, opt, alias and hook records, and the family's grp records to
 lib/dot/data/groups.txt. lib/dot/table-merge.awk merges the fragments
-back into the table: grp, then every dom/obj/cmd in domain order, the run
-records (the first of each invocation), the leg records derived from
-them, flag, arg, pass and opt, then alias, then hook, then nolock, then ent. `merge()` is the same merge in Python; a
-fragment set must merge to exactly the table above. The fragment format
+back into the table: grp, then every dom/obj/cmd in domain order, alias (so
+`dot help` can stop there, halfway), the run records (the first of each
+invocation), the leg records derived from them, flag, arg, usage, pass and
+opt, then hook, then nolock, then ent. `merge()` is the same merge in Python;
+a fragment set must merge to exactly the table above. The fragment format
 is the contract a plugin's loader reads (ADR-020).
 
     tools/ci/cli_command_table.py            # rewrite the table and catalog
@@ -244,11 +245,11 @@ def build(manifests: dict, family: dict | None = None) -> str:
     rows = group_records(family) if family else []
     for domain, manifest in sorted(manifests.items()):
         rows += domain_records(domain, manifest)
+    for _, manifest in sorted(manifests.items()):
+        rows += alias_records(manifest)
     rows += run_records(manifests)
     rows += legacy_records(rows)
     rows += completion_records(manifests)
-    for _, manifest in sorted(manifests.items()):
-        rows += alias_records(manifest)
     for domain, manifest in sorted(manifests.items()):
         rows += hook_records(domain, manifest)
     for domain, manifest in sorted(manifests.items()):
@@ -301,8 +302,9 @@ def merge(fragments: list[str]) -> list[str]:
                 bucket = {"dom": "body", "obj": "body", "cmd": "body", "flag": "comp", "arg": "comp", "usage": "comp",
                           "pass": "comp", "opt": "comp"}.get(kind, kind)
                 buckets[bucket].append(row)
-    body = buckets["body"] + buckets["run"]
-    return buckets["grp"] + body + legacy_records(body) + buckets["comp"] + buckets["alias"] + buckets["hook"] + buckets["nolock"] + buckets["ent"]
+    legacy = legacy_records(buckets["body"] + buckets["run"])
+    order = ("grp", "body", "alias", "run", "leg", "comp", "hook", "nolock", "ent")
+    return [row for bucket in order for row in buckets.get(bucket, legacy)]
 
 
 def main(argv: list[str] | None = None) -> int:

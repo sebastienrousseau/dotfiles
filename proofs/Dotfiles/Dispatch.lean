@@ -335,10 +335,11 @@ def version (text : String) : Nat × Nat × Nat :=
   (ns.getD 0 0, ns.getD 1 0, ns.getD 2 0)
 
 /-- `dot help TERM...` for a spelling: shown, or 127 for an unknown verb;
-`none` when it is a search term. -/
+`none` when it is a search term. Its own `--help` is the overview. -/
 def helpTerm (t : Tables) (ws : List String) : Option Outcome :=
   let first := word ws 0
-  if (record t.domains first).isSome || (shortcut t first).isSome then
+  if first = "--help" || first = "-h" then some .shown
+  else if (record t.domains first).isSome || (shortcut t first).isSome then
     if !verbKnown t ws then some (.refused 127)
     else if helpSpelling t ws then some .shown else none
   else none

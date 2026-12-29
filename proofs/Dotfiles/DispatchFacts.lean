@@ -528,7 +528,8 @@ theorem version_flag_only_shows (t : Tables) (user : String → Bool) (rest : Li
 /-- **`dot`, `dot help`, `dot version` and the help of every domain, object
 and command only print.** -/
 theorem help_and_version_only_show :
-    (∀ ws ∈ [[], ["help"], ["--help"], ["-h"], ["help", "all"], ["version"]], dispatch real noUser ws = .shown) ∧
+    (∀ ws ∈ [[], ["help"], ["--help"], ["-h"], ["help", "all"], ["help", "--help"],
+      ["help", "-h"], ["version"]], dispatch real noUser ws = .shown) ∧
     ∀ r ∈ real.domains ++ real.objects ++ commands, dispatch real noUser ("help" :: words r.key) = .shown := by
   decide +kernel
 

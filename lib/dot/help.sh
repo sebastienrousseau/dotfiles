@@ -32,6 +32,7 @@ _dot_help_overview() {
   local rec key a b c d v groups="" shortcuts=""
   _dot_table_load
   while IFS='|' read -r rec key a b c; do
+    [[ "$rec" != run && "$rec" != leg ]] || break # no names from here on
     case "$rec" in
       grp) groups+="$a|$b"$'\n' ;;
       dom) printf -v "_dot_dom_$key" '%s' "$c" ;;
@@ -83,6 +84,7 @@ _dot_help_all() {
   _DOT_HIDDEN=0
   _dot_table_load
   while IFS='|' read -r rec key a b c; do
+    [[ "$rec" != run && "$rec" != leg ]] || break # no names from here on
     [[ "$rec" == cmd ]] || continue
     if [[ "${key%% *}" != "$domain" ]]; then
       printf '%sdot %s\n' "${domain:+$'\n'}" "${key%% *}"
@@ -100,9 +102,9 @@ _dot_domain_section() {
   # Bytes will do: in UTF-8 bash converts the whole table for each cut.
   local LC_ALL=C before
   _dot_table_load
-  before="${_DOT_TABLE%%$'\n'"dom|$1|"*}"
-  _SECTION="${_DOT_TABLE:${#before}+1}"
-  _SECTION="${_SECTION%%$'\n'"dom|"*}"
+  before=${_DOT_TABLE%%$'\n'"dom|$1|"*}
+  _SECTION=${_DOT_TABLE:${#before}+1}
+  _SECTION=${_SECTION%%$'\n'"dom|"*}
 }
 
 # _dot_domain_help PREFIX: a domain's (or an object's) commands; a domain
@@ -136,20 +138,29 @@ _dot_help_entry_words() {
   [[ " $words " != *" help "* ]] || printf "  'dot %s help' says what each does.\n" "$1"
 }
 
+# _dot_command_flags SPELLING: a line for each of its flags, which are together
+# in the table. Reading on from the first costs a tenth of reading every line.
+_dot_command_flags() {
+  local LC_ALL=C before rest rec key a b c d
+  before=${_DOT_TABLE%%$'\n'"flag|$1|"*}
+  rest=${_DOT_TABLE:${#before}+1}
+  while IFS='|' read -r rec key a b c d; do
+    [[ "$rec" == flag && "$key" == "$1" ]] || return 0
+    printf '  --%-27s %s\n' "$a${b:+, -$b}${c:+ <$c>}" "$d"
+  done <<<"$rest"
+}
+
 # _dot_command_help SPELLING: one command: its usage line, when the manifest
 # has one, its effect and its flags.
 _dot_command_help() {
-  local rec key a b c d legacy effect summary
+  local legacy effect summary
   _dot_record cmd "$1" || return 1
   legacy="${_REC%%|*}" summary="${_REC##*|}" effect="${_REC#*|}" effect="${effect%%|*}"
   printf 'dot %s · %s\n\n' "$1" "$summary"
   ! _dot_record usage "$1" || printf 'Usage: dot %s %s\n\n' "$1" "$_REC"
   printf '  %-10s %s\n' effect "$effect"
   [[ -n "$legacy" ]] || printf '  %-10s planned, not built yet\n' state
-  while IFS='|' read -r rec key a b c d; do
-    [[ "$rec" == flag && "$key" == "$1" ]] || continue
-    printf '  --%-27s %s\n' "$a${b:+, -$b}${c:+ <$c>}" "$d"
-  done <<<"$_DOT_TABLE"
+  _dot_command_flags "$1"
   ! _dot_record pass "$1" || case "${_REC%%|*}" in
     options) printf '\n  An option that is not listed here goes to the program that does the work.\n' ;;
     words) printf '\n  Everything after the first word is passed on as you wrote it, options too.\n' ;;
@@ -188,6 +199,7 @@ _dot_help_search() {
   shopt -s nocasematch
   _dot_table_load
   while IFS='|' read -r rec key a b c; do
+    [[ "$rec" != run && "$rec" != leg ]] || break # no names from here on
     if [[ "$rec" == cmd && "$key $c" == *"$1"* ]]; then
       printf '  dot %-28s %s\n' "$key" "$c"
     elif [[ "$rec" == alias && "$key" == *"$1"* && "$a" == shortcut ]]; then

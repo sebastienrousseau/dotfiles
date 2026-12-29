@@ -67,7 +67,7 @@ _dot_flag_known() {
   else
     re=$'\n'"flag\|$1\|[^|]*\|${name#-}\|([^|]*)\|"
   fi
-  if [[ "$_DOT_TABLE" =~ $re ]]; then
+  if [[ $_DOT_TABLE =~ $re ]]; then
     [[ "$2" == *=* ]] || _FLAG_TAKES="${BASH_REMATCH[1]}"
     return 0
   fi

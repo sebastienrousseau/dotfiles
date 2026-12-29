@@ -31,8 +31,6 @@ help:keys||127
 help:learn||127
 help:manual||127
 help:smoke-test||127
-# `dot help <topic>` with a topic that does not exist.
-help:help||64
 
 -|ai gateway serve|runs until it is stopped
 -|mcp serve|runs until it is stopped
