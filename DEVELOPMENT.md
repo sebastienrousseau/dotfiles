@@ -194,6 +194,7 @@ does not exist.
 
 | Workflow | Job | Locally | Egress | Secrets |
 |---|---|---|---|---|
+| `anneal.yml` | Anneal (reports only) | `bash tools/ci/anneal.sh` | unrestricted | — |
 | `branch-drift-guard.yml` | Long-lived branches are not drifting | none: compares open branches with main on GitHub | unrestricted | — |
 | `cflite_pr.yml` | ClusterFuzzLite / Build | `make fuzz` (the ClusterFuzzLite build itself needs Docker) | unrestricted | — |
 | `ci-enforced.yml` | Lint / Shell (Zero Warnings) | `make lint-shell` | reusable | — |

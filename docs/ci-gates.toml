@@ -13,6 +13,9 @@
 # The job list, what each checks (its name), its egress policy and the
 # secrets it reads come from the workflow file, not from here.
 
+[workflows."anneal.yml"]
+local = "bash tools/ci/anneal.sh"
+
 [workflows."branch-drift-guard.yml"]
 local = "none: compares open branches with main on GitHub"
 

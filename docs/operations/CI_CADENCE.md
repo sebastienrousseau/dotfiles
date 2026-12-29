@@ -38,6 +38,7 @@ trigger is path-filtered.
 
 | Workflow | Triggers | Schedule (UTC) | Why this cadence |
 |---|---|---|---|
+| `anneal.yml` | push `main` (paths), PR (paths), dispatch | — | Proves the decisions of `dot-ui` and `dot-ai-tui` with Anneal (alpha). It reports, and blocks nothing. |
 | `branch-drift-guard.yml` | schedule + dispatch | Mon 07:00 (weekly) | Long-lived branches must not silently drift from `main`; a weekly check is enough. |
 | `cflite_pr.yml` | PR (paths) | — | Builds the ClusterFuzzLite fuzzers on PRs that touch them; fuzzing itself runs in `fuzz.yml`. |
 | `ci.yml` | push `main` + `v*.*.*` tags (paths), PR (paths), merge queue, schedule, dispatch | Mon 06:00 (weekly) | Lint / test on every PR; weekly schedule catches drift from external dependencies (apt mirrors, Homebrew bottles) even when no code lands. |
