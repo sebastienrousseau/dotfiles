@@ -143,6 +143,7 @@ def main : IO Unit := do
   write "protect-apply" ProtectVectors.confirmed
   write "protect-tuned" ProtectVectors.tuned
   write "protect-resolver" ProtectVectors.resolvers
+  write "protect-parts" ProtectVectors.parts
   write "machine-update" MachineVectors.updates
   write "machine-job" MachineVectors.jobs
   write "machine-pull" MachineVectors.pulls

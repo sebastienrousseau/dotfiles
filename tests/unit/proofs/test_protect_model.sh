@@ -57,6 +57,7 @@ script_of() {
     lock) echo "lock-screen.sh DOTFILES_LOCK" ;;
     usb) echo "usb-safety.sh DOTFILES_USB_SAFETY" ;;
     telemetry) echo "telemetry-kill.sh DOTFILES_TELEMETRY" ;;
+    dns) echo "dns-doh.sh DOTFILES_DOH" ;;
   esac
 }
 
@@ -85,7 +86,7 @@ apply_row() {
   case "$out" in
     *"Not set"*) says="not set" ;;
     *"Not confirmed"*) says=unconfirmed ;;
-    *"✓ Set"* | *"[OK] Set"* | *" Set "*) says=set ;;
+    *"✓ Set"* | *"[OK] Set"* | *" Set "*) says="set" ;;
     *) says=nothing ;;
   esac
   printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n' "$1" "$2" "$3" "$4" "$5" \
@@ -130,5 +131,72 @@ EOF
 }
 test_start "a_resolver_that_does_not_start_loses_the_setting"
 proof_replay protect-resolver resolver_row
+
+# The unit files of $WORK/units are what systemd knows; systemctl and sed
+# change them, or /etc's file, when they work.
+unit_stubs() {
+  sandbox_stub systemctl <<'EOF'
+[ "$1" = show ] || exit 0
+for unit in "$@"; do :; done
+case "$(cat "$WORK/units/$unit" 2>/dev/null)" in
+  on) printf 'LoadState=loaded\nActiveState=active\nUnitFileState=enabled\n' ;;
+  off) printf 'LoadState=loaded\nActiveState=inactive\nUnitFileState=disabled\n' ;;
+  waits) printf 'LoadState=loaded\nActiveState=inactive\nUnitFileState=enabled\n' ;;
+  *) printf 'LoadState=not-found\nActiveState=inactive\nUnitFileState=\n' ;;
+esac
+EOF
+  sandbox_stub sudo <<'EOF'
+echo "$*" >>"$WORK/changes"
+# ufw's own commands work: the row is about its unit.
+[ "$1" = ufw ] || [ "$(cat "$WORK/works")" = yes ] || exit 1
+case "$1 $2" in
+  "systemctl disable") echo off >"$WORK/units/$4" ;;
+  "systemctl enable") echo on >"$WORK/units/$4" ;;
+  "sed -i") sed "$3" "$4" >"$WORK/new" && cat "$WORK/new" >"$4" ;;
+esac
+EOF
+  sandbox_stub resolvectl <<'EOF'
+printf 'Global\n  Protocols: +DNSOverTLS\n  resolv.conf mode: foreign\n  DNS Servers: 1.1.1.1\n'
+EOF
+}
+# unit_is UNIT LETTER GOOD BAD
+unit_is() {
+  case "$2" in
+    g) echo "$3" >"$WORK/units/$1" ;;
+    b) echo "$4" >"$WORK/units/$1" ;;
+    e) echo waits >"$WORK/units/$1" ;;
+  esac
+}
+parts_row() {
+  local rc=0 out asked hand=no script variable
+  rm -rf "${WORK:?}/units" "${WORK:?}/settings/popularity-contest.conf"
+  mkdir -p "$WORK/units"
+  printf '%s' "$3" >"$WORK/works"
+  : >"$WORK/changes"
+  case "$1" in
+    telemetry)
+      unit_is whoopsie.service "${2:0:1}" off on
+      unit_is apport.service "${2:1:1}" off on
+      unit_is popularity-contest.timer "${2:2:1}" off on
+      case "${2:3:1}" in
+        g) echo 'PARTICIPATE="no"' ;;
+        b) printf 'MY_HOSTID="x"\nPARTICIPATE="yes"\n' ;;
+      esac >"$WORK/settings/popularity-contest.conf"
+      ;;
+    firewall) unit_is ufw.service "$2" on off ;;
+    dns) case "$2" in g) echo "nameserver 127.0.0.53" ;; b) echo "nameserver 192.0.2.1" ;; esac >"$WORK/settings/resolv.conf" ;;
+  esac
+  read -r script variable <<<"$(script_of "$1")"
+  SANDBOX_ENV=(_DOT_PLATFORM_ID=linux "$variable=1")
+  out="$(sealed "$REPO_ROOT/scripts/security/$script")" || rc=$?
+  asked="$(sed -n -e 's/^systemctl [a-z]*able --now \(.*\)\.[a-z]*$/\1/p' -e 's/^sed .*/participate/p' "$WORK/changes" | paste -sd ' ' -)"
+  [[ "$out" != *"By hand"* ]] || hand=yes
+  printf '%s\t%s\t%s\t%s\t%s\t%s\n' "$1" "$2" "$3" "$asked" "$hand" "$rc"
+}
+unit_stubs
+test_start "after_an_apply_its_own_check_can_pass"
+proof_replay protect-parts parts_row
+parts_row telemetry aaab yes >/dev/null
+assert_equals 'MY_HOSTID="x" PARTICIPATE="no"' "$(paste -sd ' ' - <"$WORK/settings/popularity-contest.conf")" "the rest of popularity-contest's file stays"
 
 print_summary

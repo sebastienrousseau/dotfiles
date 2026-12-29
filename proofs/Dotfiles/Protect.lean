@@ -101,6 +101,81 @@ theorem no_step_on_a_failure (before : List (Bool × Bool)) (step : Bool × Bool
       · exact ih h d hd
     · simp at h
 
+/-! ## An apply can make its own check pass -/
+
+inductive State | absent | good | bad
+deriving DecidableEq, Repr
+
+/-- Something the check reads: a service, or a line in a file. -/
+structure Part where
+  name : String
+  state : State
+  /-- dot has a command for it; for the rest it says what to do by hand -/
+  dot : Bool
+  /-- it is switched also when it is as the check wants it -/
+  again : Bool
+deriving DecidableEq, Repr
+
+/-- `stop_reporter`, `stop_participating` and `load_rules`: whether its command is run. What is
+not on this machine is left out, so that its failure cannot count. -/
+def Part.asked (p : Part) : Bool :=
+  p.dot && match p.state with
+    | .absent => false
+    | .good => p.again
+    | .bad => true
+
+/-- The part after the apply; `works` is whether the commands work. -/
+def Part.after (works : Bool) (p : Part) : Part :=
+  if p.asked && works then { p with state := .good } else p
+
+/-- What `security_read` makes of the parts. -/
+def passes (parts : List Part) : Bool := parts.all (·.state != .bad)
+
+/-- Whether it says what is left to do by hand. -/
+def byHand (works : Bool) (parts : List Part) : Bool :=
+  (parts.map (Part.after works)).any fun p => !p.dot && p.state == .bad
+
+/-- **An apply is no dead end:** when its commands work, its check passes, or
+it says what is left for you. -/
+theorem no_dead_end (parts : List Part) :
+    passes (parts.map (Part.after true)) = true ∨ byHand true parts = true := by
+  by_cases h : byHand true parts = true
+  · exact .inr h
+  · left
+    simp only [byHand, passes, List.any_map, List.any_eq_true, List.all_map, List.all_eq_true, not_exists] at h ⊢
+    intro p hp
+    have := h p
+    obtain ⟨name, state, dot, again⟩ := p
+    cases state <;> cases dot <;> cases again <;> simp_all [Part.after, Part.asked]
+
+/-- **What dot can do, it does:** when it has a command for each part, as for
+the reporters and the firewall, and they work, the check passes, and there is
+nothing left for you. -/
+theorem dot_does_what_it_can (parts : List Part) (h : ∀ p ∈ parts, p.dot = true) :
+    passes (parts.map (Part.after true)) = true := by
+  rcases no_dead_end parts with pass | hand
+  · exact pass
+  · simp only [byHand, List.any_map, List.any_eq_true] at hand
+    obtain ⟨p, hp, bad⟩ := hand
+    have := h p hp
+    obtain ⟨name, state, dot, again⟩ := p
+    cases state <;> cases again <;> simp_all [Part.after, Part.asked]
+
+/-- **It sends you to do something only when that is what is missing.** -/
+theorem by_hand_is_needed (works : Bool) (parts : List Part) (h : byHand works parts = true) :
+    passes (parts.map (Part.after works)) = false := by
+  simp only [byHand, List.any_eq_true] at h
+  obtain ⟨p, hp, bad⟩ := h
+  rw [Bool.eq_false_iff]
+  intro all
+  simp only [passes, List.all_eq_true] at all
+  have := all p hp
+  simp_all
+
+/-- **What is not here is not asked for,** so it cannot fail. -/
+theorem the_absent_is_left_out (p : Part) (h : p.state = .absent) : p.asked = false := by
+  simp [Part.asked, h]
+
 /-! ## The resolver -/
 
 /-- The file with the setting after `dot security dns apply`: systemd-resolved

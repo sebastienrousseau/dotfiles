@@ -47,6 +47,14 @@ source "$SCRIPT_DIR/../../lib/dot/platform.sh"
 # shellcheck source=confirm.sh
 source "$SCRIPT_DIR/confirm.sh"
 
+# load_rules: ufw's setting is on; its unit has to run for the rules to be
+# there, now and after a restart.
+load_rules() {
+  case "$(_sec_unit ufw.service)" in
+    off | enabled) security_need sudo systemctl enable --now ufw.service ;;
+  esac
+}
+
 security_begin "Firewall" "Firewall" DOTFILES_FIREWALL "${DOTFILES_FIREWALL:-}" "$@"
 
 case "$(dot_platform_id)" in
@@ -64,6 +72,7 @@ case "$(dot_platform_id)" in
       security_need sudo ufw default allow outgoing
       security_need sudo ufw allow OpenSSH
       security_need sudo ufw --force enable
+      load_rules
     else
       ui_err "ufw" "not installed; re-run after install"
       exit 1

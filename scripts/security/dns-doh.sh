@@ -32,6 +32,13 @@ dns_undo() {
   exit 1
 }
 
+# dns_by_hand: what is left to do when programs ask another server than
+# systemd-resolved: who writes that file is yours to say.
+dns_by_hand() {
+  [[ "$SEC_DETAIL" != "programs ask "* ]] ||
+    ui_info "By hand" "send programs to systemd-resolved: sudo ln -sf ../run/systemd/resolve/stub-resolv.conf /etc/resolv.conf"
+}
+
 apply_resolved() {
   if ! systemctl is-active --quiet systemd-resolved 2>/dev/null; then
     ui_err "systemd-resolved" "not running, so it answers no program here"
@@ -47,7 +54,10 @@ apply_resolved() {
   fi
   security_run sudo systemctl restart systemd-resolved || dns_undo
   ui_info "Undo" "sudo rm $CONF && sudo systemctl restart systemd-resolved"
-  security_confirm dns
+  security_confirm dns || {
+    dns_by_hand
+    exit 1
+  }
 }
 
 security_begin "Encrypted DNS" "Encrypted DNS" DOTFILES_DOH "${DOTFILES_DOH:-}" "$@"

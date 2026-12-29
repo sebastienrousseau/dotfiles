@@ -13,13 +13,28 @@ source "$SCRIPT_DIR/../../lib/dot/platform.sh"
 # shellcheck source=confirm.sh
 source "$SCRIPT_DIR/confirm.sh"
 
+# stop_reporter UNIT: stop it, now and at each start; false when it is not
+# installed. The units are those that security_read looks at
+# (proofs/Dotfiles/Protect.lean).
+stop_reporter() {
+  [[ "$(_sec_unit "$1")" != absent ]] || return 1
+  security_try sudo systemctl disable --now "$1" 2>/dev/null
+}
+
+# stop_participating: popularity-contest's own setting, which cron obeys too.
+stop_participating() {
+  ! _sec_participates || security_try sudo sed -i 's/^[[:space:]]*PARTICIPATE[[:space:]]*=.*/PARTICIPATE="no"/' \
+    "${DOT_ETC:-/etc}/popularity-contest.conf"
+}
+
 disable_ubuntu_reporting() {
   ui_info "Disabling" "Ubuntu crash reporting (whoopsie/apport)"
-  security_try sudo systemctl disable --now whoopsie 2>/dev/null
-  security_try sudo systemctl disable --now apport 2>/dev/null
-  security_try sudo systemctl mask apport 2>/dev/null
+  stop_reporter whoopsie.service || true
+  # Something else may start apport again, unless it is masked.
+  ! stop_reporter apport.service || security_try sudo systemctl mask apport.service 2>/dev/null
   ui_info "Disabling" "popularity-contest"
-  security_try sudo systemctl disable --now popularity-contest 2>/dev/null
+  stop_reporter popularity-contest.timer || true
+  stop_participating
 }
 
 disable_macos_analytics() {

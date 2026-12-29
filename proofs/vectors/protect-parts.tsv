@@ -1,0 +1,62 @@
+telemetry	aaaa	yes		no	0
+telemetry	aaaa	no		no	0
+telemetry	aaag	yes		no	0
+telemetry	aaag	no		no	0
+telemetry	aaab	yes	participate	no	0
+telemetry	aaab	no	participate	no	1
+telemetry	ggga	yes	whoopsie apport popularity-contest	no	0
+telemetry	ggga	no	whoopsie apport popularity-contest	no	0
+telemetry	gggg	yes	whoopsie apport popularity-contest	no	0
+telemetry	gggg	no	whoopsie apport popularity-contest	no	0
+telemetry	gggb	yes	whoopsie apport popularity-contest participate	no	0
+telemetry	gggb	no	whoopsie apport popularity-contest participate	no	1
+telemetry	bbba	yes	whoopsie apport popularity-contest	no	0
+telemetry	bbba	no	whoopsie apport popularity-contest	no	1
+telemetry	bbbg	yes	whoopsie apport popularity-contest	no	0
+telemetry	bbbg	no	whoopsie apport popularity-contest	no	1
+telemetry	bbbb	yes	whoopsie apport popularity-contest participate	no	0
+telemetry	bbbb	no	whoopsie apport popularity-contest participate	no	1
+telemetry	baaa	yes	whoopsie	no	0
+telemetry	baaa	no	whoopsie	no	1
+telemetry	baag	yes	whoopsie	no	0
+telemetry	baag	no	whoopsie	no	1
+telemetry	baab	yes	whoopsie participate	no	0
+telemetry	baab	no	whoopsie participate	no	1
+telemetry	abaa	yes	apport	no	0
+telemetry	abaa	no	apport	no	1
+telemetry	abag	yes	apport	no	0
+telemetry	abag	no	apport	no	1
+telemetry	abab	yes	apport participate	no	0
+telemetry	abab	no	apport participate	no	1
+telemetry	aaba	yes	popularity-contest	no	0
+telemetry	aaba	no	popularity-contest	no	1
+telemetry	aabg	yes	popularity-contest	no	0
+telemetry	aabg	no	popularity-contest	no	1
+telemetry	aabb	yes	popularity-contest participate	no	0
+telemetry	aabb	no	popularity-contest participate	no	1
+telemetry	agba	yes	apport popularity-contest	no	0
+telemetry	agba	no	apport popularity-contest	no	1
+telemetry	agbg	yes	apport popularity-contest	no	0
+telemetry	agbg	no	apport popularity-contest	no	1
+telemetry	agbb	yes	apport popularity-contest participate	no	0
+telemetry	agbb	no	apport popularity-contest participate	no	1
+telemetry	eaaa	yes	whoopsie	no	0
+telemetry	eaaa	no	whoopsie	no	1
+telemetry	eaag	yes	whoopsie	no	0
+telemetry	eaag	no	whoopsie	no	1
+telemetry	eaab	yes	whoopsie participate	no	0
+telemetry	eaab	no	whoopsie participate	no	1
+telemetry	aaea	yes	popularity-contest	no	0
+telemetry	aaea	no	popularity-contest	no	1
+telemetry	aaeg	yes	popularity-contest	no	0
+telemetry	aaeg	no	popularity-contest	no	1
+telemetry	aaeb	yes	popularity-contest participate	no	0
+telemetry	aaeb	no	popularity-contest participate	no	1
+firewall	g	yes		no	0
+firewall	g	no		no	0
+firewall	b	yes	ufw	no	0
+firewall	b	no	ufw	no	1
+firewall	e	yes	ufw	no	0
+firewall	e	no	ufw	no	1
+dns	g	yes		no	0
+dns	b	yes		yes	1
