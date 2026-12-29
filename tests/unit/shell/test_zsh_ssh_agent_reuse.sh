@@ -42,6 +42,8 @@ cat >"$SANDBOX/bin/ssh-agent" <<EOF
 sock="$SANDBOX/random.\$\$.sock"
 [ "\$2" = -a ] && sock="\$3"
 [ -e "\$sock" ] && exit 1
+case "\$sock" in "\${NO_SOCKETS:-/none}"/*) echo "bind: Operation not supported" >&2; exit 1 ;; esac
+[ -z "\$SLOW_AGENT" ] || sleep 1
 echo "start \$sock" >>"$LOG"
 "$PYTHON3" -c 'import socket, sys; socket.socket(socket.AF_UNIX).bind(sys.argv[1])' "\$sock"
 : >"\$sock.live"
@@ -50,8 +52,14 @@ echo "SSH_AGENT_PID=4242; export SSH_AGENT_PID;"
 EOF
 cat >"$SANDBOX/bin/ssh-add" <<'EOF'
 #!/bin/sh
-[ -S "$SSH_AUTH_SOCK" ] && [ -e "$SSH_AUTH_SOCK.live" ] && exit 1
-exit 2
+rc=2
+[ -S "$SSH_AUTH_SOCK" ] && [ -e "$SSH_AUTH_SOCK.live" ] && rc=1
+# SLOW: the answer to the first question is old by the time it arrives.
+if [ -n "$SLOW" ] && [ ! -e "$SLOW" ]; then
+  : >"$SLOW"
+  sleep 1
+fi
+exit "$rc"
 EOF
 chmod +x "$SANDBOX/bin/ssh-agent" "$SANDBOX/bin/ssh-add"
 
@@ -59,7 +67,7 @@ chmod +x "$SANDBOX/bin/ssh-agent" "$SANDBOX/bin/ssh-add"
 # SSH_AUTH_SOCK it ends up with.
 shell() {
   env -i HOME="$H" PATH="${SHELL_PATH:-$SANDBOX/bin:/usr/bin:/bin}" SSH_AUTH_SOCK="${1:-}" FAKE_HOST="${FAKE_HOST:-}" \
-    zsh -f -i -c '[[ -z $FAKE_HOST ]] || HOST=$FAKE_HOST; source "$1"; print -r -- "$SSH_AUTH_SOCK"' _ "$AGENT_FILE" 2>/dev/null | tail -n 1
+    SLOW="${SLOW:-}" SLOW_AGENT="${SLOW_AGENT:-}" NO_SOCKETS="${NO_SOCKETS:-}" ${RUNTIME:+XDG_RUNTIME_DIR="$RUNTIME"} zsh -f -i -c '[[ -z $FAKE_HOST ]] || HOST=$FAKE_HOST; source "$1"; print -r -- "$SSH_AUTH_SOCK"' _ "$AGENT_FILE" 2>/dev/null | tail -n 1
 }
 starts() { grep -c '^start' "$LOG"; }
 
@@ -81,6 +89,44 @@ assert_equals "$first" "$again" "on the same socket"
 test_start "ssh_agent_existing_sock_kept"
 assert_equals "/elsewhere/agent.sock" "$(shell /elsewhere/agent.sock)" "a set SSH_AUTH_SOCK is left alone"
 assert_equals "2" "$(starts)" "and no agent is started"
+
+# systemd removes XDG_RUNTIME_DIR at the last logout, but not the agent; and
+# not every login has the variable. The socket's place must not depend on it.
+test_start "one_agent_with_and_without_a_runtime_directory"
+: >"$LOG"
+mkdir -p "$SANDBOX/run"
+again="$(RUNTIME="$SANDBOX/run" shell)"
+assert_equals "$first" "$again" "a login with XDG_RUNTIME_DIR uses the same agent"
+rm -rf "${SANDBOX:?}/run"
+mkdir -p "$SANDBOX/run"
+again="$(RUNTIME="$SANDBOX/run" shell)"
+assert_equals "$first" "$again" "and so does the next login, with a new directory"
+assert_equals "0" "$(starts)" "no other agent is started"
+
+# Tabs that a terminal restores start together. One finds no agent; before it
+# acts, another starts one: the first must not remove that agent's socket.
+test_start "two_shells_at_once_start_one_agent"
+: >"$LOG"
+rm -f "$first.live"
+SLOW="$SANDBOX/asked" shell >"$SANDBOX/slow.out" &
+for _ in {1..50}; do
+  [[ ! -e "$SANDBOX/asked" ]] || break
+  sleep 0.1
+done
+again="$(shell)"
+wait
+assert_equals "1" "$(starts)" "one agent for both"
+assert_equals "$again" "$(cat "$SANDBOX/slow.out")" "and both use it"
+
+test_start "shells_wait_for_the_one_that_starts_it"
+: >"$LOG"
+rm -f "$first.live"
+for i in 1 2 3 4; do
+  SLOW_AGENT=1 shell >"$SANDBOX/tab.$i" &
+done
+wait
+assert_equals "1" "$(starts)" "four tabs and a slow agent: still one"
+assert_equals "$first" "$(sort -u "$SANDBOX"/tab.*)" "and all four use it"
 
 # GitHub's macOS runners, like many managed Macs, have host names long
 # enough that "<dir>/dotfiles-ssh-agent.<host>.sock" passed the 104-byte
@@ -109,10 +155,35 @@ got="$(shell)"
 assert_equals "/tmp/dotfiles-ssh-$(id -u)/agent.zzdotfilestest.sock" "$got" "the agent listens under /tmp/dotfiles-ssh-<uid>"
 assert_true "[[ -S '$got' ]]" "on a bound socket"
 assert_equals "drwx------" "$(ls -ld "/tmp/dotfiles-ssh-$(id -u)" | cut -c1-10)" "in a directory only its owner can enter"
-rm -f "$got" "$got.live"
+rm -f "$got" "$got.live" "$got.lock"
 rmdir "/tmp/dotfiles-ssh-$(id -u)" 2>/dev/null || :
 H="$H_SAVED"
 unset FAKE_HOST
+
+# A network home, or a Windows disk in WSL, can hold no socket, and perhaps no
+# lock. No start may complain of it.
+test_start "a_home_without_sockets_moves_the_agent_under_tmp"
+: >"$LOG"
+FAKE_HOST="zzdotfilesnosock"
+NO_SOCKETS="$H/.ssh"
+mkdir -p "$H/.ssh"
+rm -f "$H/.ssh/"*zzdotfilesnosock*
+mkdir "$H/.ssh/dotfiles-ssh-agent.$FAKE_HOST.sock.lock"
+start=$SECONDS
+got="$(shell)"
+again="$(shell)"
+assert_equals "/tmp/dotfiles-ssh-$(id -u)/agent.zzdotfilesnosock.sock" "$got" "it listens under /tmp"
+assert_equals "$got 1" "$again $(starts)" "and the next shell uses the same one"
+assert_equals "" "$(env -i HOME="$H" PATH="$SANDBOX/bin:/usr/bin:/bin" NO_SOCKETS="$NO_SOCKETS" \
+  zsh -f -i -c 'HOST=zzdotfilesnosock; source "$1"' _ "$AGENT_FILE" 2>&1)" "nothing is said about it"
+rm -f "$got" "$got.live"
+assert_equals "" "$(env -i HOME="$H" PATH="$SANDBOX/bin:/usr/bin:/bin" NO_SOCKETS="$NO_SOCKETS" \
+  zsh -f -i -c 'HOST=zzdotfilesnosock; source "$1"' _ "$AGENT_FILE" 2>&1)" "nor when the agent is started"
+assert_true "[[ $((SECONDS - start)) -lt 10 ]]" "and no start waits for a lock file that cannot be made"
+rm -f "$got" "$got.live" "$got.lock"
+rmdir "/tmp/dotfiles-ssh-$(id -u)" 2>/dev/null || :
+rmdir "$H/.ssh/dotfiles-ssh-agent.$FAKE_HOST.sock.lock"
+unset FAKE_HOST NO_SOCKETS
 
 # A new agent gets the default key, with a 2 s bound so a passphrase prompt
 # or a stuck agent cannot hang startup. The bound came from timeout(1),
