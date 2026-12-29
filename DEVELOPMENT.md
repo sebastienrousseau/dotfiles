@@ -217,6 +217,8 @@ does not exist.
 | `ci-enforced.yml` | Contracts | `make lint` | reusable | — |
 | `ci-enforced.yml` | Performance | `make lint` | reusable | — |
 | `ci-enforced.yml` | CLI speed | `make lint` | reusable | — |
+| `ci-enforced.yml` | Newcomer / paths | none: path filter for the job below | unrestricted | — |
+| `ci-enforced.yml` | Newcomer | `make lint` | reusable | — |
 | `ci-enforced.yml` | Release rehearsal | `make lint` | reusable | — |
 | `ci-enforced.yml` | Test / macOS, whole suite | `./tests/framework/test_runner.sh --jobs auto` (on macOS) | reusable | — |
 | `ci-enforced.yml` | Merge Gate | none: aggregates the jobs above | unrestricted | — |

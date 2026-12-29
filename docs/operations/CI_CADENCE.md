@@ -54,6 +54,7 @@ trigger is path-filtered.
 | `doc-drift.yml` | push `main`, PR, dispatch | — | Generated docs (command index, man page, completions, version stamps) on change. |
 | `docs-link-check.yml` | push `main`, PR, schedule, dispatch | Mon 06:00 (weekly) | External links rot without a code change. |
 | `dot-cli-bench.yml` | PR (called by `ci-enforced.yml`), push `main` (paths) | — | CLI cold-start bench when the CLI changes. |
+| `drill-newcomer.yml` | PR (called by `ci-enforced.yml`, when the change can reach a new machine), push `main` (paths), release, schedule, dispatch | Mon 05:17 (weekly) | The README's install on a new Ubuntu and macOS, within 300 s. |
 | `drift-detection.yml` | schedule + dispatch | **Daily 04:00** | Source-vs-deployed drift on `main`; opens or updates a tracking issue. Then the scripted day (`tools/ci/drill-day.sh`) on Ubuntu and macOS, which fails on the first unexpected result. Daily because both are cheap. |
 | `flake-detector.yml` | schedule + dispatch, PR of a `feat/v*` branch (called by `ci-enforced.yml`) | **Daily 02:41** | The unit suite five times on Ubuntu and on macOS, each run a job of its own, to find tests that fail now and then. A release pull request gets one macOS run. |
 | `fuzz.yml` | push `main`, PR (paths), dispatch | — | Native Go fuzz harnesses. |

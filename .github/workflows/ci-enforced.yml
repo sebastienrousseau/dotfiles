@@ -625,6 +625,44 @@ jobs:
     if: github.event_name == 'pull_request'
     uses: ./.github/workflows/dot-cli-bench.yml
 
+  # The first setup of a new machine, within its 300 s, when a change can
+  # reach it. Any other pull request skips it, and the gate lets that pass.
+  newcomer-paths:
+    name: Newcomer / paths
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read # the list of changed files
+    outputs:
+      setup: ${{ steps.filter.outputs.setup }}
+    steps:
+      - name: Harden runner (audit mode)
+        uses: step-security/harden-runner@2729a7c62761011636927c1fdd6ae297c79cf96c # v2.24.1
+        with:
+          egress-policy: audit
+
+      - uses: dorny/paths-filter@ceb8a2b8f2d89434be7ff52d3de7ec3738c5cc9d # v4.0.3
+        id: filter
+        with:
+          filters: |
+            setup:
+              - 'README.md'
+              - 'install.sh'
+              - 'install/lib/provision.sh'
+              - 'install/provision/**'
+              - 'defaults/dot_config/mise/conf.d/**'
+              - 'defaults/dot_config/shell/Brewfile.cli'
+              - 'tools/ci/drill-newcomer.sh'
+              - '.github/workflows/drill-newcomer.yml'
+
+  newcomer:
+    name: Newcomer
+    needs: newcomer-paths
+    if: needs.newcomer-paths.outputs.setup == 'true'
+    uses: ./.github/workflows/drill-newcomer.yml
+
   # ============================================================================
   # STAGE 4: MERGE GATE (All checks must pass)
   # ============================================================================
@@ -674,6 +712,8 @@ jobs:
       core-contracts,
       perf-baseline,
       dot-cli-bench,
+      newcomer-paths,
+      newcomer,
       proofs,
       release-rehearsal,
       test-macos,

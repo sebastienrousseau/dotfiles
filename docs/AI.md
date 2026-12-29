@@ -391,7 +391,7 @@ dot agent export >ai-bom.json
 
 ## Risks and controls
 
-The [OWASP Top 10 for Agentic Applications 2026](https://genai.owasp.org/resource/owasp-top-10-for-agentic-applications-for-2026/), what `dot` does about each, and the test that shows it. The [policy](#enforced-policy) and the [sandbox](#sandbox) are off until you turn them on, so a row that rests on them is empty before that.
+The [OWASP Top 10 for Agentic Applications 2026](https://genai.owasp.org/resource/owasp-top-10-for-agentic-applications-for-2026/), what `dot` does about each, and the test that shows it. The [sandbox](#sandbox) is on for the agents that `dot` starts, unless you turn it off. The [policy](#enforced-policy) is off until you turn it on. A row that rests on one that is off is empty.
 
 | Risk | Control | Not covered | Shown by |
 | --- | --- | --- | --- |

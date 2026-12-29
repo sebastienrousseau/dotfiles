@@ -186,6 +186,15 @@ for tool in claude agy kimi goose amp hc; do
   assert_not_contains "ran" "$out" "$tool: and nothing runs"
 done
 
+test_start "a_tool_with_no_way_to_install_it_has_a_status_of_its_own"
+(
+  source "$REPO_ROOT/lib/dot/utils.sh"
+  source "$REPO_ROOT/plugins/ai/libexec/ai/ai-provision.sh"
+  ai_install_method() { echo "by-hand:made-up"; }
+  ai_install_tool made-up
+)
+assert_equals "2" "$?" "not that of one that was installed"
+
 test_start "an_installer_gets_what_it_needs"
 assert_contains "ran false" "$(STATUS=0 native no goose)" "goose is told not to configure itself"
 assert_contains "ran 0.0.7" "$(STATUS=0 native no amp)" "amp gets its version without white space"
