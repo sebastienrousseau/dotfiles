@@ -201,6 +201,12 @@ Generated reference for the shell SDK (`lib/dot/`), CLI JSON schemas (`schemas/c
 | `dot_command_summary` | dot\_command\_summary CMD: the command table's summary for CMD: the plugin's own `<domain> CMD` (bin/dot passes the domain as DOT\_DOMAIN), else a domain or full command spelled CMD; a generic line when the table has none. |
 | `dot_ui_command_banner` | dot\_ui\_command\_banner `<section>` [command] [args...] — print the logo and what the command does; nothing with --json. |
 
+### `lib/dot/source-tree.sh`
+
+| Function | Summary |
+| --- | --- |
+| `dot_source_tree` | Print the dotfiles tree a script reads. |
+
 ### `lib/dot/source-verify.sh`
 
 | Function | Summary |
