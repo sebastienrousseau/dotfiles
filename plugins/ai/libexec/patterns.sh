@@ -82,7 +82,7 @@ _pattern_export() {
   # All are looked for first, so a name that is wrong writes nothing.
   for name in "${EXPORT_NAMES[@]}"; do
     file="$(ai_pattern_file "$PATTERN_DIR" "$name")" && [[ -f "$file" ]] || {
-      ui_err "Pattern not found" "$name; nothing was exported"
+      ui_err "Pattern not found" "$name; no template was written"
       exit 1
     }
   done

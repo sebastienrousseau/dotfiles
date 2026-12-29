@@ -85,7 +85,7 @@ test_start "an_export_that_fails_writes_nothing"
 rm -rf "$(dirname "$OUT")"
 _out="$(_run export --hc architect no-such-pattern)"
 assert_equals 1 "$?" "one name of two is wrong"
-assert_contains "no-such-pattern; nothing was exported" "$_out" "it says which, and that"
+assert_contains "no-such-pattern; no template was written" "$_out" "it says which, and that"
 assert_equals "gone" "$([[ -e "$(dirname "$OUT")" ]] || echo gone)" "not even an empty folder"
 
 test_start "an_export_of_no_patterns_says_so"
