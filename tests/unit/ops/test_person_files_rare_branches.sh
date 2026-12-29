@@ -29,6 +29,15 @@ with_lib lib/dot/generations.sh 'dot_gen_record_apply() { return 1; }
 assert_equals "1" "$RC" "it fails, so chezmoi stops"
 assert_contains "apply stopped before changing anything" "$OUT" "and says that nothing changed"
 
+test_start "a_changed_file_is_one_path_and_a_folder_that_goes_a_tree"
+with_lib lib/dot/generations.sh '_DOT_GEN_CHEZMOI=(chezmoi_says); chezmoi_says() { echo stays; }
+  echo x >file; mkdir stays goes; ln -s goes link
+  printf " M %s\n" file stays goes link | _dot_gen_from_status'
+assert_equals "0|one	file
+one	stays
+tree	goes
+one	link" "$RC|$OUT" "a link to a folder is a file here"
+
 test_start "a_status_without_an_answer_says_what_was_the_reason"
 status='_DOT_GEN_CHEZMOI=(chezmoi_says); rc=0; dot_external_failed() { [[ "$1" == *download* ]]; }
   chezmoi_says() { echo "chezmoi: $why" >&2; return 1; }; '
@@ -113,6 +122,16 @@ assert_equals "1" "$RC" "it fails"
 assert_contains "could not move $H/src aside; nothing changed" "$OUT" "and says why"
 assert_not_contains "chezmoi ran" "$OUT" "without a clone"
 assert_equals "mine" "$(cat "$H/src/f")" "the old source is whole"
+
+test_start "init_keeps_every_old_source"
+with_lib plugins/config/libexec/init.sh 'date() { echo now; }
+  for n in 1 2 3; do mkdir src; echo "$n" >src/f; _init_aside "$HOME/src"; done; cat src.bak.now/f src.bak.now_1/f src.bak.now_2/f'
+assert_equals "0|$H/src.bak.now
+$H/src.bak.now_1
+$H/src.bak.now_2
+1
+2
+3" "$RC|$OUT" "under a name of its own, also within one second"
 
 # ── uninstall ────────────────────────────────────────────────────────────────
 test_start "a_folder_that_fills_while_it_goes_is_removed_at_the_second_try"

@@ -197,6 +197,13 @@ assert_contains 'the exit status of dot-maintenance: expected "0", got "78"' "$O
 drill mise prune
 assert_contains "still there after a prune" "$OUT" "a prune that leaves the old release"
 
+test_start "a_machine_with_dotfiles_is_not_fresh"
+STEPS="$(sed -n '/^step_install()/,/^}/p' "$DRILL")"
+mkdir -p "$WORK/used/.dotfiles"
+OUT="$(HOME="$WORK/used" WAY=none "$BASH" -c 'fail() { echo "drill: $*"; return 1; }; settle() { :; }; same() { :; }; version_in() { :; }
+  install_with_none() { echo installed; }; OLD=1; '"$STEPS"'; step_install' 2>&1)"
+assert_equals "1|drill: there is a dot here already: this is not a fresh machine" "$?|$OUT" "and nothing is installed over it"
+
 test_start "only_the_dotfiles_phase_of_a_released_update_counts"
 drill mise update_tools
 assert_equals 0 "$RC" "a tool that did not install is a warning"

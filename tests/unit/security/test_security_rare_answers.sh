@@ -77,6 +77,10 @@ listed='log() { :; }; have_tool() { :; }; _none_found() { echo "none found"; }; 
 with_functions scripts/security/enforce-policies.sh validate_shell_scripts "$listed"'; list_files() { return 1; }; validate_shell_scripts || rc=$?; echo "$rc"'
 assert_equals "0|1" "$RC|$OUT" "it fails"
 
+test_start "files_that_cannot_be_listed_are_not_called_harmless"
+with_functions scripts/security/enforce-policies.sh "check_sensitive_files" "$listed"'; list_files() { return 1; }; check_sensitive_files || rc=$?; echo "$rc"'
+assert_equals "0|1" "$RC|$OUT" "it fails"
+
 # ── the disclosure key ───────────────────────────────────────────────────────
 test_start "a_missing_disclosure_key_is_an_error"
 mkdir -p "$WORK/nokey/scripts/security"
