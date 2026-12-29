@@ -228,4 +228,24 @@ assert_equals "2:yes" "$COV_RC:$(grep -q 'truncates the PS4 expansion' "$FX/bad.
 assert_true 'grep -q "Use a shorter checkout path" "$FX/bad.log"' "and what to do about it"
 assert_true '[[ ! -e "$FX/bad-cov/lcov.info" ]]' "no report is written"
 
+# --- tests/framework/trace_env.sh: a copy, and an interactive bash -------------
+mkdir -p "$FX/deploy/tests" "$FX/deploy/src"
+printf 'greet() {\n  local who="$1"\n  echo "hello $who"\n}\nif [[ $- == *i* ]]; then\n  echo ready\nfi\n' >"$FX/deploy/src/rc.sh"
+cat >"$FX/deploy/tests/test_rc.sh" <<EOF
+source "$REPO_ROOT/tests/framework/trace_env.sh"
+work="\$(mktemp -d "$FX/w.XXXXXX")"
+trace_copy "$FX/deploy/src/rc.sh" "\$work"
+trace_rc "\$work/rc" "\$work/rc.sh"
+trace_code "\$work/code" "greet you"
+env -i "\${TRACE_ENV[@]}" PATH="\$PATH" bash --noprofile --rcfile "\$work/rc" -i -c ". '\$work/code'"
+printf 'greet typed\nexit\n' | env -i "\${TRACE_ENV[@]}" PATH="\$PATH" bash --noprofile --rcfile "\$work/rc" -i
+EOF
+test_start "a_copy_run_by_an_interactive_bash_counts_for_its_file"
+env REPO_ROOT="$FX/deploy" TESTS_DIR="$FX/deploy/tests" COVERAGE_DIR="$FX/deploy-cov" COV_INCLUDE_DIRS="$FX/deploy/src" \
+  JOBS=1 MIN_COVERAGE_PCT=100 bash "$RUNNER" "$FX/deploy/tests/test_rc.sh" >"$FX/deploy.log" 2>&1
+assert_equals "0" "$?" "every line of the original is counted as run"
+# The function ran twice: from the code file, and typed at the prompt, where
+# bash would number its first line 2 whatever the file, so that one is not traced.
+assert_equals "DA:2,1 DA:3,1" "$(grep -E '^DA:[23],' "$FX/deploy-cov/lcov.info" | tr '\n' ' ' | sed 's/ $//')" "at its own line, once"
+
 print_summary
