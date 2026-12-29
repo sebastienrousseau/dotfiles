@@ -108,6 +108,14 @@ echo ok >"$stub_repo/scripts/abc"
 assert_equals "tests/unit/dot-cli/test_dot.sh " "$(quick)" "three would be in every test"
 echo ok >"$stub_repo/scripts/a.sh"
 assert_equals "tests/unit/ops/test_short.sh " "$(quick)" "four are looked for"
+test_start "scripts_that_cannot_all_be_listed_fail_the_audit"
+mkdir "$stub_repo/half"
+printf '#!/bin/sh\nexit 1\n' >"$stub_repo/half/find"
+chmod +x "${stub_repo:?}/half/find"
+rc=0
+said="$(PATH="$stub_repo/half:$PATH" LOG_FILE="$log_file" bash "$stub_repo/scripts/qa/reliability-audit.sh" --quick 2>&1)" || rc=$?
+assert_equals "1" "$rc" "it stops"
+assert_contains "the syntax check is not complete" "$said" "and says why"
 test_start "quick_fails_when_a_test_does"
 rc=0
 LOG_FILE="$log_file" RUNNER_RC=3 bash "$stub_repo/scripts/qa/reliability-audit.sh" --quick >/dev/null 2>&1 || rc=$?

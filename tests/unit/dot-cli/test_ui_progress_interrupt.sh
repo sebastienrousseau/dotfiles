@@ -94,5 +94,12 @@ assert_contains "Backing up" "$OUT" "but the result is told"
 assert_contains "Waiting..." "$OUT" "and what is waited for"
 press '' 'DOT_QUIET=1; ui_spinner_start "Waiting"; ui_spinner_stop'
 assert_not_contains "Waiting" "$OUT" "--quiet: not that"
+assert_contains "CARRIED ON" "$OUT" "and the work goes on after it"
+
+test_start "a_terminal_whose_width_is_no_number_has_none"
+press '' 'source "$_UI_LIB_DIR/ui-table.sh"; stty() { echo "24 x80"; }; _ui_table_width && echo "wide $REPLY" || echo none
+stty() { echo "24 80"; }; _ui_table_width && echo "wide $REPLY"'
+assert_contains "none" "$OUT" "so a table is kept whole"
+assert_contains "wide 80" "$OUT" "and a number is taken"
 
 print_summary

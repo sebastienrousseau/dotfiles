@@ -43,6 +43,9 @@ new" "$RC|$OUT" "it says that something was there"
 test_start "a_folder_that_takes_no_file_is_a_failure"
 with_lib lib/dot/whole-file.sh 'mktemp() { return 1; }; rc=0; dot_write_whole new touch ran || rc=$?; echo "$rc"; ls -A'
 assert_equals "0|1" "$RC|$OUT" "it is said, and nothing was run"
+with_lib lib/dot/whole-file.sh ': >file; rc=0; dot_write_whole file/new touch ran 2>/dev/null || rc=$?; echo "$rc"; ls -A'
+assert_equals "0|1
+file" "$RC|$OUT" "and so is a folder that cannot be made"
 
 # ── a log at its size ────────────────────────────────────────────────────────
 test_start "a_log_of_exactly_the_limit_is_cut"
@@ -122,6 +125,10 @@ OUT="$(HOME="$WORK" DOTFILES_BACKUP_SRC="$H" DOTFILES_BACKUP_DIR="$WORK/kept" NO
 assert_equals "1" "$RC" "it fails"
 assert_contains "no folder $H" "$OUT" "and names the folder"
 assert_false "[[ -e '$WORK/kept' ]]" "and makes no archive"
+
+test_start "a_backup_without_a_home_names_no_folder_to_leave_out"
+with_functions scripts/security/backup.sh _backup_left_out 'HOME="$HOME/gone"; rc=0; _backup_left_out /a /b 2>/dev/null || rc=$?; echo "$rc"'
+assert_equals "0|1" "$RC|$OUT" "it fails"
 
 test_start "import_refuses_an_option_it_does_not_know"
 RC=0

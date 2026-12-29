@@ -15,7 +15,7 @@ SESSION_BIN="$REPO_ROOT/defaults/dot_local/bin/executable_dot-agent-session"
 ZSH_FRAGMENT="$REPO_ROOT/defaults/dot_config/zsh/rc.d/46-agent-session.zsh"
 FISH_FRAGMENT="$REPO_ROOT/defaults/dot_config/fish/conf.d/46-agent-session.fish"
 
-SANDBOX="$(mktemp -d "${TMPDIR:-/tmp}/dot-agent-session-test.XXXXXX")"
+SANDBOX="$(cd "$(mktemp -d "${TMPDIR:-/tmp}/dot-agent-session-test.XXXXXX")" && pwd)"
 trap 'rm -rf "$SANDBOX"' EXIT
 
 mkdir -p "$SANDBOX/bin" "$SANDBOX/code/staticdatagen" "$SANDBOX/code/.dotfiles" "$SANDBOX/plain/my.dir"
@@ -49,6 +49,7 @@ case "${1:-}" in
     [[ $'\n'"${MOCK_SESSIONS:-}"$'\n' == *$'\n'"$target"$'\n'* ]]
     ;;
   list-panes)
+    [[ -z "${MOCK_PANES_FAIL:-}" ]] || exit 1
     printf '%s\n' "${MOCK_PANES:-}"
     ;;
   display-message)
@@ -145,6 +146,8 @@ left_over "10 zsh" $'10 1 10 Ss+\n11 10 10 T' claude
 assert_false "grep -q 'send-keys' '$TMUX_LOG'" "an agent stopped with Ctrl-Z"
 left_over "10 zsh" $'10 1 10 Ss+\n11 10 10 S' claude
 assert_true "grep -q 'send-keys' '$TMUX_LOG'" "a helper of the prompt is not use"
+MOCK_PANES_FAIL=1 left_over "10 zsh" "10 1 10 Ss+" claude
+assert_false "grep -q 'send-keys' '$TMUX_LOG'" "nor when tmux cannot say what is in it"
 
 test_start "inside_matching_tmux_session_execs_in_place_with_claude_flags"
 MOCK_SERVER_UP=1 MOCK_SESSIONS="staticdatagen" MOCK_CURRENT_SESSION="staticdatagen" \
