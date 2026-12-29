@@ -137,9 +137,10 @@ pub(super) fn draw(screen: &Screen) -> Frame {
         usize::from(screen.size.height),
     );
     if !has_room(screen) {
-        let line = cut("Make the window larger", all);
+        // The second line says how to leave, since no other key is shown.
+        let told = ["Make the window larger", "ctrl+c quits"];
         return Frame {
-            lines: vec![line],
+            lines: told.iter().take(rows).map(|line| cut(line, all)).collect(),
             cursor: None,
             clicks: Vec::new(),
         };

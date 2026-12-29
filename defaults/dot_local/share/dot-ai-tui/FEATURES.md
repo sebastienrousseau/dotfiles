@@ -7,7 +7,7 @@ or when a row names none.
 
 | Feature | Tests |
 | :--- | :--- |
-| the first word names a command; any other word opens the screen | `the_first_word_names_the_command` `any_other_word_opens_the_screen` |
+| the first word names a command; no word opens the screen, an unknown one is an error | `the_first_word_names_the_command` `only_no_word_at_all_opens_the_screen` |
 | status 0, or 1 with the reason | `a_command_that_ends_well_has_status_0_and_one_that_fails_1` |
 | the screen needs a terminal, and says so | `the_screen_says_that_it_needs_a_terminal` |
 | `--log-event` adds a run to the run log | `an_event_is_added_to_the_run_log` `a_logged_run_is_a_row_of_the_log` `a_run_that_cannot_be_logged_says_why` |

@@ -12,7 +12,7 @@ use std::io::Write;
 pub enum Next {
     /// Nothing: a command ran, and ended well.
     Done,
-    /// The words name no command: open the screen.
+    /// There was no word: open the screen.
     OpenScreen,
 }
 
@@ -30,8 +30,19 @@ fn named(told: Option<&'static str>) -> &'static str {
     }
 }
 
-/// Runs the command the first of `arguments` names; any other word opens the
-/// screen, as it always did.
+/// What the program understands. People start it as `dot ai`.
+const USAGE: &str = "\
+Usage: dot-ai-tui [COMMAND]
+
+  (no command)       open the screen of `dot ai`
+  cost [OPTIONS]     what agent sessions cost, as `dot ai cost show`
+  watch              follow the agents' states, as `dot ai status --watch`
+  --version          print the version
+  --help             print this text
+";
+
+/// Runs the command the first of `arguments` names. Without a word there is
+/// the screen; a word that is not known opens nothing.
 ///
 /// # Errors
 ///
@@ -49,10 +60,14 @@ pub fn run(
             let line = writeln!(out, "dot-ai-tui {}", version());
             line.map_err(|e| crate::environment::reason(&e))
         }
+        "--help" | "-h" => {
+            let text = out.write_all(USAGE.as_bytes());
+            text.map_err(|e| crate::environment::reason(&e))
+        }
         "--log-event" => runlog::log_event(rest, environment),
         "watch" => watch::run(environment, out),
         "cost" => cost::run(rest, environment, out),
-        _ => return Ok(Next::OpenScreen),
+        _ => Err(format!("unknown command {command:?}\n{USAGE}")),
     }
     .map(|()| Next::Done)
 }
@@ -81,8 +96,9 @@ mod tests {
     fn a_version_that_cannot_be_written_is_an_error() {
         let environment = Environment::fixed(&[], "box", UNIX_EPOCH);
         let mut no_room: &mut [u8] = &mut [];
-        let answer = run(&["--version".to_owned()], &environment, &mut no_room);
-        assert!(answer.is_err());
+        for word in ["--version", "--help"] {
+            assert!(run(&[word.to_owned()], &environment, &mut no_room).is_err());
+        }
     }
 
     #[test]
@@ -113,15 +129,16 @@ mod tests {
     }
 
     #[test]
-    fn any_other_word_opens_the_screen() {
-        for words in [
-            vec![],
-            vec!["frob"],
-            vec!["--help"],
-            vec!["costs"],
-            vec!["", "cost"],
-        ] {
-            assert_eq!(answer(&words), (Ok(Next::OpenScreen), String::new()));
+    fn only_no_word_at_all_opens_the_screen() {
+        assert_eq!(answer(&[]), (Ok(Next::OpenScreen), String::new()));
+        for help in ["--help", "-h"] {
+            assert_eq!(answer(&[help]), (Ok(Next::Done), USAGE.to_owned()));
+        }
+        for words in [vec!["frob"], vec!["costs"], vec!["", "cost"]] {
+            let (next, text) = answer(&words);
+            let why = next.unwrap_err();
+            assert!(why.starts_with(&format!("unknown command {:?}\nUsage: ", words[0])));
+            assert_eq!(text, "", "nothing on the output");
         }
     }
 }

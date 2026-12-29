@@ -163,6 +163,12 @@ fn a_window_with_no_room_says_so_and_comes_back() {
     test.type_text("kept words");
     test.resize(20, 5);
     assert!(text(&test).contains("Make the window"));
+    assert!(text(&test).contains("ctrl+c quits"), "and how to leave");
+    test.resize(20, 1);
+    assert!(
+        !text(&test).contains("ctrl+c"),
+        "one row has room for one line"
+    );
     test.resize(100, 30);
     assert!(text(&test).contains("kept words"));
 }

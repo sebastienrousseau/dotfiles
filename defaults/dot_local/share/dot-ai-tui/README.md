@@ -18,6 +18,7 @@ release, and compiles this folder only when it cannot.
 | `dot-ai-tui watch` | follows the agents' states: `dot ai status --watch` |
 | `dot-ai-tui --log-event …` | adds a run to the run log, for `dot-ai-log` |
 | `dot-ai-tui --version` | prints `dot-ai-tui <version>` |
+| `dot-ai-tui --help` | prints these commands; an unknown word is an error |
 
 The status is 0, or 1 after a line `dot-ai-tui: <why>`. The screen needs a
 terminal.
