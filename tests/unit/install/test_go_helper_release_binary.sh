@@ -45,7 +45,7 @@ SOURCE_HOME="$WORK/deployed"
 for name in $HELPERS; do
   mkdir -p "$SOURCE_HOME/.local/share/$name"
   case "$name" in
-    dot-ui)
+    dot-ui | dot-ai-tui)
       mkdir "$SOURCE_HOME/.local/share/$name/src"
       : >"$SOURCE_HOME/.local/share/$name/Cargo.toml"
       printf 'fn main() { draw() }\n' >"$SOURCE_HOME/.local/share/$name/src/main.rs"

@@ -200,7 +200,7 @@ bash scripts/qa/check-feature-matrix.sh
 
 | Command | Variant | Regression test | Benchmark | Example | Manual | Coverage |
 |---------|---------|-----------------|-----------|---------|--------|----------|
-| `dot ai` | (default cockpit TUI) | `test_fm_smoke_ai_cockpit` | `help:ai` | `examples/example-dot-ai.sh` | `docs/manual/03-reference/01-dot-cli.md` | **smoke** — launches the Bubble Tea cockpit / gum launcher (interactive TTY) |
+| `dot ai` | (default cockpit TUI) | `test_fm_smoke_ai_cockpit` | `help:ai` | `examples/example-dot-ai.sh` | `docs/manual/03-reference/01-dot-cli.md` | **smoke** — opens the screen of threads, or lists the agents without it (interactive TTY) |
 | `dot ai list` | (status table, cached probes) | `test_fm_ai_tools` | `run:ai-tools` | `examples/example-dot-ai.sh` | `docs/manual/03-reference/01-dot-cli.md` | regression |
 | `dot ai tools` | install (old spelling of `dot ai install`) | `test_fm_smoke_ai_tools_install` | `help:ai` | `examples/example-dot-ai.sh` | `docs/manual/03-reference/01-dot-cli.md` | **smoke** — installs AI CLIs through mise/native installers (network, mutates $HOME) |
 | `dot ai status` | agent sessions of the last 24 h and their state (`--json`: the records) | `test_fm_ai_status_lists_agent_sessions` | `help:ai` | `examples/example-dot-ai.sh` | `docs/manual/03-reference/01-dot-cli.md` | regression |
@@ -574,7 +574,7 @@ hunted through the table.
 | `dot load-bench-pty` → `dot doctor perf --ready --pty` | (default) | needs a pseudo-terminal |
 | `dot teleport` → `dot fleet push` | user@host | opens an SSH session to a remote host (network) |
 | `dot bundle` → `dot config export` | [output-dir] | archives the checkout plus tool caches with zstd (hundreds of MB, minutes) |
-| `dot ai` | (default cockpit TUI) | launches the Bubble Tea cockpit / gum launcher (interactive TTY) |
+| `dot ai` | (default cockpit TUI) | opens the screen of threads, or lists the agents without it (interactive TTY) |
 | `dot ai tools` | install (old spelling of `dot ai install`) | installs AI CLIs through mise/native installers (network, mutates $HOME) |
 | `dot ai run` | "<prompt>" one-shot on Claude | performs a paid LLM round-trip (network) |
 | `dot ai` | "<prompt>" / <tool> "<prompt>" one-shot | performs a paid LLM round-trip (network) |

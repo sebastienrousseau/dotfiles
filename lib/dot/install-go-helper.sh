@@ -39,11 +39,9 @@ _dot_helper_platform() {
   printf '%s-%s\n' "$os" "$arch"
 }
 
-# dot_helper_is_rust <dir>: whether the helper in <dir> is a Rust program. A
-# crate whose main does nothing yet is not: the Go program beside it still is
-# the helper.
+# dot_helper_is_rust <dir>: whether the helper in <dir> is a Rust program.
 dot_helper_is_rust() {
-  [[ -f "$1/Cargo.toml" ]] && ! grep -qxF 'fn main() {}' "$1/src/main.rs" 2>/dev/null
+  [[ -f "$1/Cargo.toml" ]]
 }
 
 # dot_helper_compiler <dir>: cargo or go, whichever compiles the helper there.
@@ -70,7 +68,8 @@ dot_compile_rust_helper() (
 
 # dot_helper_source_digest <dir>: one SHA-256 for all a helper is built from. The
 # archive records it, so a checkout that moved on since the release, or was
-# edited, gets a build of its own source and not the release's binary.
+# edited, gets a build of its own source and not the release's binary. Tests do
+# not count: an apply leaves them out (defaults/.chezmoiignore.tmpl).
 dot_helper_source_digest() (
   set -o pipefail
   cd "$1" || return 1
@@ -82,7 +81,11 @@ dot_helper_source_digest() (
     files="$(printf '%s\n' *.go go.mod go.sum)"
   fi
   while IFS= read -r f; do
-    [[ -f "$f" && "$f" != *_test.go ]] || continue
+    case "$f" in
+      *_test.go | */tests/* | */tests.rs | *_tests.rs) continue ;;
+      */testing.rs | */test_folder.rs | */fuzzing.rs) continue ;;
+    esac
+    [[ -f "$f" ]] || continue
     printf '%s %s\n' "$f" "$(_dot_sha256_file "$f")"
   done <<<"$files" | _dot_sha256_file -
 )

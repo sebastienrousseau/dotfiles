@@ -7,7 +7,7 @@ use super::super::testing::{Home, answer, append, run_state};
 use super::*;
 
 /// What the Go program wrote for these lines, with half a line at the end.
-const GO: &str = include_str!("../../testdata/cost/go-index.json");
+const GO: &str = include_str!("../../tests/data/cost/go-index.json");
 
 /// The file that index is about, whose path stands in it as `HOME`.
 fn home_of_go() -> (Home, String) {

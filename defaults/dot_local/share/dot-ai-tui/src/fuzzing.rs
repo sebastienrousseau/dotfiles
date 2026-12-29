@@ -29,7 +29,7 @@ mod tests {
         include_str!("../fuzz/corpus/fuzz_transcript/claude"),
         include_str!("../fuzz/corpus/fuzz_transcript/codex"),
         include_str!("../fuzz/corpus/fuzz_transcript/gateway"),
-        include_str!("../testdata/cost/go-index.json"),
+        include_str!("../tests/data/cost/go-index.json"),
     ];
 
     #[test]

@@ -30,7 +30,7 @@ A default of `0` means off, and `1` means on.
 | `DOTFILES_SILENT` | `0` | `1` makes `install.sh` print errors only, as `install.sh --silent` does. | installer |
 | `DOT_QUIET` | `0` | `1` leaves out the banner, spinners and progress notes, as `--quiet` does. | `dot` |
 | `DOTFILES_NO_TUI` | `0` | `1` prints plain tables instead of boxes and opens no screen or list, as `--plain` does. | `dot` and others |
-| `DOTFILES_NO_MOTION` | `0` | `1` stops spinners and other moving parts, as `--no-motion` does. | `dot`, `dot-ai-tui` |
+| `DOTFILES_NO_MOTION` | `0` | `1` stops spinners and other moving parts, as `--no-motion` does. | `dot` |
 | `DOTFILES_ACCESSIBILITY` | `0` | `1` prints plain ASCII: no symbols, boxes or menus. | `dot` |
 | `DOTFILES_SHOW_LOGO` | `1` | `0` leaves out the `dot` logo above a command's output. | `dot` |
 | `DOTFILES_ALIAS_WRAPPER` | the `features.alias_wrapper` key | `1` makes zsh print the list of `alias` as a table, `0` as zsh does. | shells |
@@ -76,8 +76,8 @@ A default of `0` means off, and `1` means on.
 | `DOTFILES_SET_FISH` | `0` | `1` makes fish your login shell during provisioning. It may ask for your password. | installer |
 | `DOT_MISE_FIRST_TRY_SECONDS` | `150` | Seconds the first `mise install` of the provisioning may take before it is started again. | installer |
 | `DOTFILES_NO_DOT_UI` | `0` | `1` does not install the `dot-ui` program. `dot` then prints plain text. | installer |
-| `DOT_BUILD_FROM_SOURCE` | `0` | `1` compiles `dot`'s Go programs during an apply, instead of installing the signed ones of the release. | installer |
-| `DOTFILES_INSECURE` | `0` | `1` takes an update, and the Go programs of a release, without [checking who signed them](../../security/UPDATE_VERIFICATION.md). It prints a warning. There is no option for it. | `dot`, installer |
+| `DOT_BUILD_FROM_SOURCE` | `0` | `1` compiles `dot`'s helper programs during an apply, instead of installing the signed ones of the release. | installer |
+| `DOTFILES_INSECURE` | `0` | `1` takes an update, and the helper programs of a release, without [checking who signed them](../../security/UPDATE_VERIFICATION.md). It prints a warning. There is no option for it. | `dot`, installer |
 | `DOTFILES_INTERACTIVE_APPLY` | `0` | `1` lets chezmoi ask before it overwrites a file you changed. Without it, `dot config apply` writes the version from the source. | `dot config` |
 | `DOTFILES_BACKUP_ON_APPLY` | `1` | `0` applies without saving your files first, so there is no way back with `dot doctor rollback`. | `dot`, `dot config` |
 | `DOTFILES_MAX_BACKUPS` | `10` | How many saved states `dot doctor rollback` keeps. | `dot`, `dot config` |
@@ -212,14 +212,11 @@ A default of `0` means off, and `1` means on.
 | `DOTFILES_AI_STATUS_TTL` | `300` | Seconds `dot ai list` remembers which tools are installed. | `dot ai` |
 | `DOTFILES_AI_PROBE_JOBS` | one per processor | How many tools `dot ai list` looks at together. | `dot ai` |
 | `DOTFILES_OLLAMA_MODEL` | `qwen3.5:4b` | Model that `dot ai run ollama` starts. | `dot ai` |
-| `DOT_AI_RAW` | unset | Any value leaves out the banner of the `dot ai` commands. | `dot ai` |
-| `DOT_AI_SPLASH` | unset | Any value leaves out the large header of `dot-ai-tui`. | `dot-ai-tui` |
-| `DOT_AI_TOOL` | unset | Tool that a printed `dot-ai-tui` screen shows. | `dot-ai-tui` |
-| `DOT_AI_SNAPSHOT` | unset | Any value makes `dot-ai-tui` print one screen and stop. | `dot-ai-tui` |
+| `DOT_AI_RAW` | unset | Any value leaves out the banner of the `dot ai` commands. | `dot ai`, `dot-ai-tui` |
 | `DOT_AI_POLICY` | `~/.config/dotfiles/ai-policy.toml` | Policy file that says what agents may do. | `dot agent`, `dot ai`, `dot cli`, `dot fleet`, `dot-ai-serve`, `dot-policy` |
 | `DOT_AGENT_PROFILE` | the mode you set last | Mode of an agent. It wins over what `dot agent mode set` kept. | `dot-policy` |
 | `DOT_AGENT_SANDBOX` | on | `off` runs agents outside the sandbox. Any other value keeps it on. | `dot` |
-| `DOT_AGENT_NO_TMUX` | `0` | `1` starts an agent in this terminal, not in tmux. | `dot-agent-session` |
+| `DOT_AGENT_NO_TMUX` | `0` | `1` starts an agent in this terminal, not in tmux. | `dot-agent-session`, `dot-ai-tui` |
 | `DOT_AGENT_FORCE_TTY` | `0` | `1` uses tmux even when the output is not a terminal. | `dot-agent-session` |
 | `DOT_AGENT_CONTINUUM_WAIT` | `1.3` | Seconds to wait for tmux-continuum to restore its sessions. `0` does not wait. | `dot-agent-session` |
 | `DOT_AGENT_CHECKPOINT_ID` | the time and a number | Name of the next agent checkpoint. | `dot` |
@@ -232,8 +229,8 @@ A default of `0` means off, and `1` means on.
 
 | Variable | Default | What it does | Read by |
 |:---|:---|:---|:---|
-| `DOT_AI_HOST` | `127.0.0.1` | Address the gateway listens on. An address that other machines can reach needs `DOT_AI_API_KEY`. | `dot ai`, `dot-ai-proxy`, `dot-ai-serve`, `dot-ai-tui` |
-| `DOT_AI_PORT` | `3456` | Port the gateway listens on. | `dot ai`, `dot-ai-proxy`, `dot-ai-serve`, `dot-ai-tui` |
+| `DOT_AI_HOST` | `127.0.0.1` | Address the gateway listens on. An address that other machines can reach needs `DOT_AI_API_KEY`. | `dot ai`, `dot-ai-proxy`, `dot-ai-serve` |
+| `DOT_AI_PORT` | `3456` | Port the gateway listens on. | `dot ai`, `dot-ai-proxy`, `dot-ai-serve` |
 | `DOT_AI_API_KEY` | a new one, kept private | Key that every client must send. | `dot ai`, `dot-ai-proxy`, `dot-ai-serve` |
 | `DOT_AI_ALLOWED_HOSTS` | unset | More host names a client may use, separated by commas. | `dot-ai-serve` |
 | `DOT_AI_DEFAULT_MODEL` | `sonnet` | Model for a request that names none. | `dot-ai-proxy`, `dot-ai-serve` |

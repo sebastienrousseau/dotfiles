@@ -142,7 +142,6 @@ updates:
     directories:
       - "/core"
       - "/fuzz"
-      - "/defaults/dot_local/share/dot-ai-tui"
       - "/defaults/dot_local/share/dot-mcp"
       - "/defaults/dot_local/share/dot-policy"
     schedule:

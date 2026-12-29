@@ -77,7 +77,7 @@ trigger is path-filtered.
 | `release-package-dot.yml` | dispatch | — | Signs and publishes what `release-build.yml` builds; never scheduled. |
 | `reliability-gate.yml` | PR, push `main`, dispatch | — | Reliability audit on every PR; no scheduled cadence. |
 | `reusable-*.yml` (×7) | `workflow_call` | — | Called by other workflows; not directly triggered. |
-| `rust-helpers.yml` | push `main` (paths), PR (paths), dispatch | — | `dot-ui` and the crate of `dot-ai-tui`: tests on Linux and macOS, oldest and newest Rust, lints and coverage. |
+| `rust-helpers.yml` | push `main` (paths), PR (paths), dispatch | — | `dot-ui` and `dot-ai-tui`: tests on Linux and macOS, oldest and newest Rust, lints, coverage, and the fuzz targets of `dot-ai-tui`. |
 | `rust.yml` | push `main` (paths), PR (paths), dispatch | — | Rust `dot-sys` build and tests, only when that code changes. |
 | `sbom-diff.yml` | PR | — | Generates SBOM diff per PR. |
 | `scorecard.yml` | branch-protection change, schedule, push `main`, dispatch | Mon 06:00 (weekly) | OpenSSF Scorecard. |

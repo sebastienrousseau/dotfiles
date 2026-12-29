@@ -136,7 +136,7 @@ fn a_report_as_json_is_the_one_the_schema_is_checked_with() {
     let text = home_of_three().report("--by session --json").unwrap();
     let ours = Value::parse(&text).unwrap();
     // tests/unit/dot-cli/test_cost_report_schema.py checks this file.
-    let golden = Value::parse(include_str!("../../testdata/cost-report.json")).unwrap();
+    let golden = Value::parse(include_str!("../../tests/data/cost-report.json")).unwrap();
     assert_same(&golden, &ours);
     assert_same(&ours, &golden);
 }

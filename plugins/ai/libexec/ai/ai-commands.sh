@@ -331,7 +331,7 @@ _ai_install_todo() {
 # --days N (--since N), --json (ai/cost-report.v1).
 cmd_ai_cost() {
   if ! has_command dot-ai-tui; then
-    ui_err "dot ai cost" "needs the cockpit binary dot-ai-tui: DOTFILES_AI=1 dot apply builds it (Go from mise)" >&2
+    ui_err "dot ai cost" "needs the cockpit binary dot-ai-tui: DOTFILES_AI=1 dot apply installs it" >&2
     return 1
   fi
   dot-ai-tui cost "$@"

@@ -4,9 +4,8 @@ Status: Accepted 2026-12-29. Replaces the part of
 [ADR-022](ADR-022-family-language-go.md) that chose Go, Bubble Tea and Lip
 Gloss for programs that draw in the terminal.
 
-Status note (0.2.581): `dot-ui` is Rust. `dot-ai-tui` has its crate beside its
-Go source, and the Go program is built until the crate's `main` does something
-(`dot_helper_is_rust` in `lib/dot/install-go-helper.sh`).
+Status note (0.2.581): both programs are Rust. The Go source of `dot-ui` and
+`dot-ai-tui` is gone.
 
 ## Context
 
@@ -37,8 +36,8 @@ is time the user waits.
   dependency. Today: `dot-ui` and `dot-ai-tui`.
 - `dot-mcp`, `dot-policy` and `core/` stay Go. They draw nothing, and ADR-022
   holds for them.
-- No `unsafe` code, clippy's pedantic lints, and at least 98% of `dot-ui`'s
-  lines covered by tests (`rust-helpers.yml`).
+- No `unsafe` code, clippy's pedantic lints, and at least 98% of the
+  lines of each covered by tests (`rust-helpers.yml`).
 - Nothing changes for a user: an apply installs the release's signed binary,
   and compiles the source only when it cannot. The programs for Linux are
   static, linked against musl with Rust's own linker, so one file runs on every
@@ -62,6 +61,7 @@ is time the user waits.
 - `dot-ui` is no longer fuzzed with coverage feedback. Go has that in its
   toolchain; in Rust it needs cargo-fuzz and libfuzzer-sys. Tests with
   thousands of random inputs from a fixed seed (`tests/any_input.rs`) stand in
-  its place until somebody decides to take those two on.
+  its place until somebody decides to take those two on. `dot-ai-tui`, which
+  reads what agents write, has cargo-fuzz targets.
 
 Related: [ADR-022](ADR-022-family-language-go.md).

@@ -36,9 +36,11 @@ env -i HOME="$WORK/cz" PATH="$PATH" chezmoi --config "$WORK/cz/chezmoi.toml" \
 H="$WORK/home"
 for name in dot-ui dot-ai-tui dot-mcp dot-policy; do
   mkdir -p "$H/.local/share/$name"
-  [[ "$name" == dot-ui ]] || : >"$H/.local/share/$name/main.go"
+  case "$name" in
+    dot-ui | dot-ai-tui) : >"$H/.local/share/$name/Cargo.toml" ;;
+    *) : >"$H/.local/share/$name/main.go" ;;
+  esac
 done
-: >"$H/.local/share/dot-ui/Cargo.toml"
 mkdir -p "$H/.local/bin"
 # run [VAR=value...]: the rendered script; sets RC, OUT and BUILT.
 run() {
@@ -63,7 +65,7 @@ mkdir -p "$H/.local/share/mise/shims"
 printf '#!/bin/sh\necho "shim $*" >>"$CALLS"\n' >"$H/.local/share/mise/shims/go"
 chmod +x "${H:?}/.local/share/mise/shims/go"
 run
-assert_equals "3" "$(grep -c '^shim build' "$WORK/calls")" "through mise's shim, all three times"
+assert_equals "2" "$(grep -c '^shim build' "$WORK/calls")" "through mise's shim, both times"
 rm -rf "${H:?}/.local/share/mise"
 
 test_start "a_helper_that_is_there_is_not_compiled"
@@ -95,12 +97,12 @@ assert_equals "dot-ai-tui dot-policy " "$BUILT" "only what the release does not 
 assert_contains "dot-mcp: the signed release binary is ready" "$OUT" "the other is named"
 assert_contains "was built from other source" "$OUT" "and why the rest is compiled is said"
 
-test_start "without_go_only_the_rust_helper_is_compiled"
+test_start "without_go_only_the_rust_helpers_are_compiled"
 rm "$H/.local/bin/dot-ui"
 mkdir -p "$WORK/cargo-only"
 ln -s "$WORK/stubs/cargo" "$WORK/cargo-only/cargo"
 run PATH="$WORK/cargo-only:$WORK/base"
-assert_equals "0 dot-ui " "$RC $BUILT" "by cargo"
+assert_equals "0 dot-ui dot-ai-tui " "$RC $BUILT" "by cargo"
 assert_contains "dot-policy: nothing here compiles it yet" "$OUT" "the others wait"
 assert_contains "Skipping Go tools: go is not installed" "$OUT" "and so do the Go tools"
 

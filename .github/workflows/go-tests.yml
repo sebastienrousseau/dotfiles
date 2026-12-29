@@ -17,7 +17,6 @@ on:
       - "**/*.go"
       - "**/go.mod"
       - "**/go.sum"
-      - "defaults/dot_local/share/dot-ai-tui/**"
       - "defaults/dot_local/share/dot-mcp/**"
       - "defaults/dot_local/share/dot-policy/**"
       - ".well-known/mcp/server-card.json"
@@ -40,19 +39,17 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        module: [core, dot-ai-tui, dot-mcp, dot-policy]
+        module: [core, dot-mcp, dot-policy]
         # "msrv" resolves to the `go` directive in go.mod; "stable" is the
         # newest release, so toolchain drift is caught early.
         go: [msrv, stable]
         # floor: hard, and it only rises. The helpers are at 100.0% locally
-        # under -race; the margin absorbs platform variance (sqlite3's
-        # presence, the notification backend, terminal detection, /dev/tty).
+        # under -race; the margin absorbs what differs between systems.
         # core is at 82.0%: the sandbox's lockdown runs in a child that then
         # becomes the plugin, so it never ends as itself and cannot write what
         # it covered. TestLinuxSandboxWritesOnlyToItsStage checks what it does instead.
         include:
           - {module: core, dir: core, floor: "81.0"}
-          - {module: dot-ai-tui, dir: defaults/dot_local/share/dot-ai-tui, floor: "98.0"}
           - {module: dot-mcp, dir: defaults/dot_local/share/dot-mcp, floor: "98.0"}
           - {module: dot-policy, dir: defaults/dot_local/share/dot-policy, floor: "98.0"}
     defaults:
@@ -81,10 +78,6 @@ jobs:
         with:
           go-version: stable
           cache: false
-
-      - name: Ensure sqlite3 (deterministic coverage of the cockpit's DB paths)
-        if: matrix.module == 'dot-ai-tui'
-        run: command -v sqlite3 >/dev/null || sudo apt-get install -y -q sqlite3 || true
 
       - name: Format + vet
         run: |
@@ -124,7 +117,6 @@ jobs:
       matrix:
         dir:
           - core
-          - defaults/dot_local/share/dot-ai-tui
           - defaults/dot_local/share/dot-mcp
           - defaults/dot_local/share/dot-policy
     defaults:
@@ -168,7 +160,6 @@ jobs:
         dir:
           - core
           - fuzz
-          - defaults/dot_local/share/dot-ai-tui
           - defaults/dot_local/share/dot-mcp
           - defaults/dot_local/share/dot-policy
     defaults:

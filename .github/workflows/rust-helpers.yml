@@ -7,7 +7,9 @@ name: Rust / terminal programs
 #
 #   test: the tests on Linux and macOS, with the newest Rust and with the
 #     oldest that Cargo.toml accepts; rustfmt and clippy with the newest
-#   coverage: dot-ui, at least 98% of its lines
+#   coverage: at least 98% of the lines of each
+#   fuzz: each target of dot-ai-tui, first its corpus, then 60 s. dot-ui has
+#     none: its tests/any_input.rs gives the parsers random input in `test`
 
 on:
   push:
@@ -23,6 +25,12 @@ on:
       - 'defaults/dot_local/share/dot-ai-tui/**'
       - '.github/workflows/rust-helpers.yml'
   workflow_dispatch:
+    inputs:
+      fuzztime:
+        description: 'Seconds for each fuzz target'
+        required: false
+        default: '60'
+        type: string
 
 permissions:
   contents: read
@@ -85,12 +93,16 @@ jobs:
         run: cargo test --locked
 
   coverage:
-    name: dot-ui / coverage >= 98%
+    name: ${{ matrix.crate }} / coverage >= 98%
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        crate: [dot-ui, dot-ai-tui]
     defaults:
       run:
-        working-directory: defaults/dot_local/share/dot-ui
+        working-directory: defaults/dot_local/share/${{ matrix.crate }}
     steps:
       - name: Harden runner (audit mode)
         uses: step-security/harden-runner@2729a7c62761011636927c1fdd6ae297c79cf96c # v2.24.1
@@ -112,7 +124,70 @@ jobs:
 
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
-          workspaces: defaults/dot_local/share/dot-ui
+          workspaces: defaults/dot_local/share/${{ matrix.crate }}
 
       - name: cargo llvm-cov (gate)
         run: cargo llvm-cov --locked --fail-under-lines 98
+
+  fuzz:
+    name: dot-ai-tui / fuzz / ${{ matrix.target }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        target: [fuzz_cost_index, fuzz_event, fuzz_transcript]
+    defaults:
+      run:
+        working-directory: defaults/dot_local/share/dot-ai-tui
+    steps:
+      - name: Harden runner (audit mode)
+        uses: step-security/harden-runner@2729a7c62761011636927c1fdd6ae297c79cf96c # v2.24.1
+        with:
+          egress-policy: audit
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # v1
+        with:
+          toolchain: nightly
+          components: rust-src
+
+      - uses: taiki-e/install-action@cb21635faa06ceaf680d847699fdb2eecaf38b39 # v2.91.6
+        with:
+          tool: cargo-fuzz
+
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          workspaces: defaults/dot_local/share/dot-ai-tui/fuzz
+
+      # cargo-fuzz builds for the system it was itself built for, which is
+      # musl, where the sanitizer cannot be: name this one (see rust.yml).
+      - name: Find the name of this system
+        run: |
+          echo "HOST_TRIPLE=$(rustc -vV | awk '/^host:/ { print $2 }')" >> "$GITHUB_ENV"
+
+      # cargo fuzz has no --locked, so this holds Cargo.lock to the manifest.
+      - name: Fetch the locked dependencies
+        run: cargo fetch --locked --manifest-path fuzz/Cargo.toml
+
+      - name: Replay the corpus
+        env:
+          TARGET: ${{ matrix.target }}
+        run: cargo fuzz run --target "$HOST_TRIPLE" "$TARGET" "fuzz/corpus/$TARGET" -- -runs=0
+
+      - name: Fuzz
+        env:
+          TARGET: ${{ matrix.target }}
+          FUZZTIME: ${{ inputs.fuzztime || '60' }}
+        run: cargo fuzz run --target "$HOST_TRIPLE" "$TARGET" "fuzz/corpus/$TARGET" -- -max_total_time="$FUZZTIME"
+
+      - name: Keep the input that broke it
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: fuzz-reproducer-${{ matrix.target }}
+          path: defaults/dot_local/share/dot-ai-tui/fuzz/artifacts/${{ matrix.target }}/
+          retention-days: 14

@@ -56,8 +56,13 @@ mkdir -p "$WORK/cz/.cargo/bin"
 assert_not_equals "$without" "$(render "$UI" "$WORK/nogo")" "nor does it have to be on PATH: rustup's folder will do"
 rm -r "${WORK:?}/cz/.cargo"
 
-for tmpl in run_onchange_25-build-dot-ai-tui.sh.tmpl \
-  run_onchange_26-build-dot-mcp.sh.tmpl run_onchange_27-build-dot-policy.sh.tmpl; do
+test_start "the_dot_ai_tui_script_changes_once_cargo_is_installed"
+TUI=run_onchange_25-build-dot-ai-tui.sh.tmpl
+without="$(render "$TUI" "$WORK/nogo")"
+assert_not_equals "$without" "$(render "$TUI" "$WORK/withcargo:$WORK/nogo")" "cargo changes it"
+assert_equals "$without" "$(render "$TUI" "$WORK/withgo:$WORK/nogo")" "and Go does not"
+
+for tmpl in run_onchange_26-build-dot-mcp.sh.tmpl run_onchange_27-build-dot-policy.sh.tmpl; do
   test_start "${tmpl%%.sh.tmpl}_reruns_once_go_is_installed"
   without="$(render "$tmpl" "$WORK/nogo")"
   with="$(render "$tmpl" "$WORK/withgo:$WORK/nogo")"
@@ -66,8 +71,8 @@ for tmpl in run_onchange_25-build-dot-ai-tui.sh.tmpl \
 done
 
 test_start "dot_ai_tui_reruns_when_opted_in"
-off="$(render run_onchange_25-build-dot-ai-tui.sh.tmpl "$WORK/withgo:$WORK/nogo")"
-on="$(render run_onchange_25-build-dot-ai-tui.sh.tmpl "$WORK/withgo:$WORK/nogo" DOTFILES_AI=1)"
+off="$(render "$TUI" "$WORK/withcargo:$WORK/nogo")"
+on="$(render "$TUI" "$WORK/withcargo:$WORK/nogo" DOTFILES_AI=1)"
 assert_not_equals "$off" "$on" "setting DOTFILES_AI=1 changes the rendered script"
 
 echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"

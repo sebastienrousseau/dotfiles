@@ -245,8 +245,9 @@ local = "make lint-shell"
 local = "RUN_INTEGRATION=1 ./tests/framework/test_runner.sh --jobs auto"
 
 [workflows."rust-helpers.yml"]
-local = "cd defaults/dot_local/share/dot-ui && cargo test --locked"
-jobs.coverage = "cd defaults/dot_local/share/dot-ui && cargo llvm-cov --fail-under-lines 98"
+local = "cd defaults/dot_local/share/<dot-ui or dot-ai-tui> && cargo test --locked"
+jobs.coverage = "cd defaults/dot_local/share/<dot-ui or dot-ai-tui> && cargo llvm-cov --fail-under-lines 98"
+jobs.fuzz = "cd defaults/dot_local/share/dot-ai-tui && cargo +nightly fuzz run <target> -- -max_total_time=60"
 
 [workflows."rust.yml"]
 local = "cd lib/wasm-tools && cargo test"

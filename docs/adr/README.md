@@ -36,7 +36,7 @@ significant architectural decisions made in this project.
 | [ADR-023](ADR-023-family-owner.md) | The personal account owns the dot family | Accepted |
 | [ADR-024](ADR-024-agent-runtime-verbs.md) | `send` and `wait`, the verbs of a running agent | Accepted |
 | [ADR-025](ADR-025-enforced-ai-policy.md) | The AI policy is enforced at the agent's pre-tool hook | Accepted |
-| [ADR-026](ADR-026-terminal-programs-in-rust.md) | Terminal programs are written in Rust with petitcarnets | Accepted; `dot-ai-tui` pending |
+| [ADR-026](ADR-026-terminal-programs-in-rust.md) | Terminal programs are written in Rust with petitcarnets | Accepted |
 
 ## ADR Format
 

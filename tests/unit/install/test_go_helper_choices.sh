@@ -110,9 +110,10 @@ assert_contains "for the reason above. dot x is plain." "$OUT" "and what it mean
 OLD=yes install "${with_cargo[@]}"
 assert_equals "0|old|dot-x" "$RC|$BINARY|$(ls "$H/bin")" "the binary of before stays, alone"
 
-test_start "an_empty_crate_beside_go_is_not_the_helper"
-echo 'fn main() {}' >"$WORK/crate/src/main.rs"
-install GO=yes "$with_go" "SRC=$WORK/crate"
-assert_equals "0|compiled" "$RC|$BINARY" "Go compiles it"
+test_start "go_files_left_from_an_older_release_are_not_compiled"
+: >"$WORK/crate/main.go"
+install GO=yes CARGO=yes "PATH=$WORK/go:$WORK/cargo:$WORK/tools" "SRC=$WORK/crate"
+assert_equals "0|compiled" "$RC|$BINARY" "the program is compiled"
+assert_contains "build --quiet --release --locked" "$(cat "$H/compiled")" "by cargo"
 
 print_summary

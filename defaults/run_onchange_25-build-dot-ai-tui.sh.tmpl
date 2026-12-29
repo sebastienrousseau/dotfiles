@@ -28,7 +28,7 @@ if [[ "${DOTFILES_AI:-0}" != "1" && ! -x "$OUT" ]]; then
   exit 0
 fi
 
-[[ -f "$SRC/main.go" || -f "$SRC/Cargo.toml" ]] || {
+[[ -f "$SRC/Cargo.toml" ]] || {
   echo "dot-ai cockpit: source not deployed yet — skipping."
   exit 0
 }

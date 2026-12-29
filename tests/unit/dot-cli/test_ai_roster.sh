@@ -27,7 +27,6 @@ fixture_root() {
   root="$(mktemp -d "$_rt_tmp/root.XXXXXX")"
   for path in plugins/ai/roster.toml plugins/ai/roster.json plugins/ai/dot-plugin.toml \
     plugins/agent/dot-plugin.toml defaults/.chezmoidata.toml lib/dot/data/ai-roster.sh defaults/dot_local/bin/executable_tmux-ai \
-    defaults/dot_local/share/dot-ai-tui/roster_gen.go \
     defaults/dot_local/share/dot-ai-tui/src/roster.rs; do
     mkdir -p "$root/$(dirname "$path")"
     cp "$REPO_ROOT/$path" "$root/$path"
@@ -49,8 +48,7 @@ assert_contains "stale: plugins/ai/dot-plugin.toml" "$err" "the manifest values 
 python3 "$GEN" --root "$root" >/dev/null
 assert_file_contains "$root/defaults/dot_local/bin/executable_tmux-ai" "| qwen | newbot)" "tmux-ai launches the new agent"
 assert_file_contains "$root/lib/dot/data/ai-roster.sh" "newbot=newbot" "the shell lookups know it"
-assert_file_contains "$root/defaults/dot_local/share/dot-ai-tui/roster_gen.go" '{name: "newbot", bin: "newbot", group: "agents"}' "the cockpit lists it"
-assert_file_contains "$root/defaults/dot_local/share/dot-ai-tui/src/roster.rs" 'name: "newbot",' "and so does the Rust one"
+assert_file_contains "$root/defaults/dot_local/share/dot-ai-tui/src/roster.rs" 'name: "newbot",' "and so does the screen of dot ai"
 assert_equals "0" "$(python3 "$GEN" --check --root "$root" >/dev/null 2>&1 && echo 0 || echo $?)" "regenerating clears the drift"
 
 test_start "roster_rejects_an_unpinned_package"

@@ -382,7 +382,7 @@ _ai_refuse_near_verb() {
 # "$@", as it always has.
 _ai_other_verb() {
   case "${1:-}" in
-    # Bare `dot ai` → the Bubble Tea cockpit (or the launcher fallback).
+    # Bare `dot ai` → the screen of threads (or the launcher fallback).
     "" | dashboard | dash) _ai_cockpit cmd_ai_status ;;
     tools)
       shift

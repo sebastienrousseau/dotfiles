@@ -85,7 +85,7 @@ class Cost(Server):
 
 class UsageLog(Server):
     """$XDG_STATE_HOME/dot/ai/serve/usage.jsonl: a line per request, which
-    dot ai cost show reads (dot-ai-tui, costparse.go)."""
+    dot ai cost show reads (dot-ai-tui, src/cost/index.rs)."""
 
     def lines(self):
         log = self.state / "dot" / "ai" / "serve" / "usage.jsonl"

@@ -5,8 +5,9 @@ Call it with (dict "chezmoi" .chezmoi "name" "dot-ui"). */ -}}
 # are left out.
 {{- $dir := joinPath .chezmoi.sourceDir "dot_local/share" .name }}
 {{- range glob (joinPath $dir "{*.go,go.mod,go.sum,Cargo.toml,Cargo.lock,src/**/*.*}") }}
-{{-   if not (hasSuffix "_test.go" .) }}
-# {{ trimPrefix (print $dir "/") . }}: {{ include . | sha256sum }}
+{{-   $file := trimPrefix (print $dir "/") . }}
+{{-   if not (regexMatch `_test\.go$|/tests/|/(tests|\w+_tests|testing|test_folder|fuzzing)\.rs$` $file) }}
+# {{ $file }}: {{ include . | sha256sum }}
 {{-   end }}
 {{- end }}
 

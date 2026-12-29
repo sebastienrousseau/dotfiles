@@ -2,7 +2,6 @@
 # v0.2.500
 
 # Locally built helpers (an apply installs them in ~/.local/bin)
-defaults/dot_local/share/dot-ai-tui/dot-ai-tui
 defaults/dot_local/share/dot-ui/target/
 defaults/dot_local/share/dot-ai-tui/target/
 defaults/dot_local/share/dot-mcp/dot-mcp

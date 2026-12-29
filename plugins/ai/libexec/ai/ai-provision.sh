@@ -172,7 +172,7 @@ ai_prereq_rows() {
   _ai_prereq_row node "npm-based tools (codex, copilot, qwen, …)" "mise install node"
   _ai_prereq_row uv "Python tools (aider)" "mise install uv"
   _ai_prereq_row curl "native installers (claude, goose, …)" "your system package manager"
-  _ai_prereq_row go "builds the dot ai cockpit" "mise install go"
+  _ai_prereq_row cargo "builds the dot ai screen where the release has none" "install Rust from https://rustup.rs"
 }
 
 _ai_prereq_row() {

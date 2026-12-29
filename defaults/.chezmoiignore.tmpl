@@ -289,12 +289,18 @@ node_modules
 .local/share/dot-ui/tests
 .local/share/dot-ui/rustfmt.toml
 .local/share/dot-ai-tui/tests
-.local/share/dot-ai-tui/rustfmt.toml
-.local/share/dot-ai-tui/*_test.go
-.local/share/dot-ai-tui/testdata
-# Those of its Rust crate, and what cargo leaves.
-.local/share/dot-ai-tui/tests
 .local/share/dot-ai-tui/fuzz
+.local/share/dot-ai-tui/rustfmt.toml
+# Tests inside src/. dot_helper_source_digest (lib/dot/install-go-helper.sh)
+# and helper-source-hashes leave out the same files.
+.local/share/dot-ai-tui/src/**/tests
+.local/share/dot-ai-tui/src/**/tests.rs
+.local/share/dot-ai-tui/src/**/*_tests.rs
+.local/share/dot-ai-tui/src/**/testing.rs
+.local/share/dot-ai-tui/src/test_folder.rs
+.local/share/dot-ai-tui/src/fuzzing.rs
+# What cargo leaves in a checkout.
+.local/share/dot-ui/target
 .local/share/dot-ai-tui/target
 # Same for the MCP server: `go build .` ignores its tests, and the card-truth
 # tests reference .well-known/, which is not deployed either.

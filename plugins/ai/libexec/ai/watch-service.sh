@@ -161,7 +161,7 @@ cmd_ai_watch() {
     return
   fi
   if ! has_command dot-ai-tui; then
-    ui_err "dot ai status --watch" "needs the cockpit binary: DOTFILES_AI=1 dot apply builds it (Go from mise)"
+    ui_err "dot ai status --watch" "needs the cockpit binary: DOTFILES_AI=1 dot apply installs it"
     return 1
   fi
   exec dot-ai-tui watch "$@"
@@ -185,7 +185,7 @@ cmd_ai_watch_service() {
   case "$word" in
     on)
       bin="$(command -v dot-ai-tui)" || {
-        ui_err "dot ai status --watch" "needs the cockpit binary: DOTFILES_AI=1 dot apply builds it (Go from mise)" >&2
+        ui_err "dot ai status --watch" "needs the cockpit binary: DOTFILES_AI=1 dot apply installs it" >&2
         return 1
       }
       _ai_watch_on "$backend" "$bin"

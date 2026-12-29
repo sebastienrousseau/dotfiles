@@ -3,8 +3,8 @@
 
 //! `cost` prints byte for byte what the Go program printed.
 //!
-//! `testdata/cost/golden.txt` holds, after each `$ cost WORDS`, what the Go
-//! code answered about the files in `testdata/cost/home` on 2026-11-09 at
+//! `tests/data/cost/golden.txt` holds, after each `$ cost WORDS`, what the Go
+//! code answered about the files in `tests/data/cost/home` on 2026-11-09 at
 //! noon in London: the report, or after `! ` the error.
 
 use dot_ai::cost;
@@ -26,7 +26,7 @@ const FOLDERS: [(&str, &str); 5] = [
 ];
 
 fn testdata() -> PathBuf {
-    Path::new(env!("CARGO_MANIFEST_DIR")).join("testdata/cost")
+    Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/data/cost")
 }
 
 /// Copies the files below `from`; the one named `0ld` is old, and the one of

@@ -35,11 +35,8 @@ cd "$SRC/dotfiles/fuzz"
 
 # Harness inventory (keep in sync with docs/security/FUZZING.md):
 #   FuzzValidateName / FuzzInitURLResolver - ports of the shell helpers
-#   FuzzAI*  - ports of the dot-ai-tui parsers (defaults/dot_local/share/dot-ai-tui)
-# dot-ai-tui is `package main` in its own module, which
-# compile_native_go_fuzzer cannot import, so its parsers are ported into this
-# package and are fuzzed in-module as well (its fuzz_test.go), where they run
-# against the real implementation. dot-ui is Rust: its tests/any_input.rs.
+# The terminal programs are Rust: tests/any_input.rs of dot-ui, and fuzz/ of
+# dot-ai-tui, which rust-helpers.yml runs.
 
 go get github.com/AdamKorcz/go-118-fuzz-build/testing@v0.0.0-20250520111509-a70c2aa677fa
 
@@ -67,26 +64,6 @@ compile_native_go_fuzzer \
   github.com/sebastienrousseau/dotfiles/fuzz \
   FuzzInitURLResolver \
   fuzz_init_url_resolver
-
-compile_native_go_fuzzer \
-  github.com/sebastienrousseau/dotfiles/fuzz \
-  FuzzAISessionFile \
-  fuzz_ai_session_file
-
-compile_native_go_fuzzer \
-  github.com/sebastienrousseau/dotfiles/fuzz \
-  FuzzAISqliteOutput \
-  fuzz_ai_sqlite_output
-
-compile_native_go_fuzzer \
-  github.com/sebastienrousseau/dotfiles/fuzz \
-  FuzzAIFenceTag \
-  fuzz_ai_fence_tag
-
-compile_native_go_fuzzer \
-  github.com/sebastienrousseau/dotfiles/fuzz \
-  FuzzAIGatewayURL \
-  fuzz_ai_gateway_url
 
 # Seed corpora: copy any *_seed_corpus/ subdirectories alongside
 # the binary. OSS-Fuzz picks them up automatically.

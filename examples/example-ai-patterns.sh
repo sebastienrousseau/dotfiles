@@ -8,7 +8,7 @@ repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 
 printf 'The dot ai command surface:\n'
 cat <<'SURFACE'
-  dot ai                      open the cockpit (Bubble Tea TUI)
+  dot ai                      open the screen of threads
   dot ai "fix the bug"        one-shot on Claude
   dot ai codex "add tests"    one-shot on a named tool
   dot ai start [tool]         interactive session

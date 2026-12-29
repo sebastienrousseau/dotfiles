@@ -1,171 +1,91 @@
-# dot-ai-tui feature matrix
+# What dot-ai-tui does, and the tests that hold it
 
-Every user-visible feature of the `dot ai` cockpit, the test(s) that pin
-it, and the fuzz/benchmark harness that exercises it.
-`TestFeatureMatrixComplete` parses this file and fails if any named test
-function does not exist; `TestFeatureMatrixCoversEveryFuzzAndBenchmark`
-fails if a `Fuzz*` or `Benchmark*` function is missing from the table.
-Keep the last column a list of backticked function names.
+`tests/features.rs` fails when a test named in the last column does not exist,
+or when a row names none.
 
-## Process and environment
+## Commands
 
-| Area | Feature | Trigger | Tests |
-| :--- | :--- | :--- | :--- |
-| process | Full-screen cockpit starts (alt-screen) and returns on a headless terminal | `dot-ai-tui` | `TestRunNoTTY` |
-| process | Prints its version and exits, without a terminal | `dot-ai-tui --version` | `TestRunVersion` |
-| process | Run errors print `dot-ai-tui: <err>` and exit 1 | `main()` via the `exit` seam | `TestMainErrorExit` `BenchmarkMainSnapshot` |
-| env | Colours read at 4.5:1 or better on light and dark backgrounds; text keeps the terminal's foreground | always | `TestThemeContrast` |
-| env | `DOT_AI_SNAPSHOT=1` prints one frame (`COLUMNS`×`LINES`, default 100×28) with a sample transcript and open palette | CI / previews | `TestRunSnapshot` `TestCoverageGaps3` `BenchmarkRunSnapshot` `BenchmarkRenderSnapshot` |
-| env | `DOT_AI_SPLASH=1` previews the empty-state splash instead | with `DOT_AI_SNAPSHOT` | `TestRenderSnapshotSplash` |
-| env | `DOT_AI_HOST` / `DOT_AI_PORT` locate the gateway (default `127.0.0.1:3456`) | health check | `TestGatewayBaseReadsTheEnvironment` `TestGatewayURL` `FuzzGatewayURL` `BenchmarkGatewayURL` `BenchmarkGatewayBase` `BenchmarkEnvOr` |
-| env | `XDG_DATA_HOME` (else `~/.local/share`) locates `dotfiles-ai.db` | cost + recent runs | `TestDBPath` `BenchmarkDbPath` |
-| env | `XDG_STATE_HOME` (else `~/.local/state`) locates the saved session | `/save`, `/resume` | `TestSessionPersistence` `TestSessionPathDefault` `BenchmarkSessionPath` |
-| env | `CLAUDE_CONFIG_DIR` / `CODEX_HOME` (else `~/.claude`, `~/.codex`) locate session transcripts | ⁵sessions | `TestNewSessionScannerHonoursConfigDirs` |
-| sessions | Claude and Codex transcripts folded into one row each: state, project, branch, model, context, tokens | 2s tick, off the UI goroutine | `TestScanClaudeSessionFoldsMetadataAndTokens` `TestScanClaudeStateFollowsTheTurn` `TestScanCodexSessionTailsAppendedLines` |
-| sessions | Files are tailed: partial lines held, truncation re-read, large files tail-read, stale files dropped, directories re-listed every 10s | each scan | `TestScanHoldsAnUnterminatedLineUntilItCompletes` `TestScanRereadsATruncatedFile` `TestScanTailReadsLargeFiles` `TestScanDropsFilesThatLeaveTheWindow` `TestScanListsDirectoriesOnlyEveryRelist` `TestScanSkipsOldFilesSubagentsAndMissingRoots` |
-| sessions | ⁵sessions table filtered to the selected agent, fields sanitised | View | `TestRenderSessionRowsFiltersAndSanitises` `TestSessionsMsgStoresAndRearmsTheTick` |
+| Feature | Tests |
+| :--- | :--- |
+| the first word names a command; any other word opens the screen | `the_first_word_names_the_command` `any_other_word_opens_the_screen` |
+| status 0, or 1 with the reason | `a_command_that_ends_well_has_status_0_and_one_that_fails_1` |
+| the screen needs a terminal, and says so | `the_screen_says_that_it_needs_a_terminal` |
+| `--log-event` adds a run to the run log | `an_event_is_added_to_the_run_log` `a_logged_run_is_a_row_of_the_log` `a_run_that_cannot_be_logged_says_why` |
 
-## Agent watch (`dot ai status --watch`)
+## Threads
 
-| Area | Feature | Trigger | Tests |
-| :--- | :--- | :--- | :--- |
-| watch | `dot-ai-tui watch` owns `<runtime>/dot/agent-events.sock` (0600, dir 0700): `$XDG_RUNTIME_DIR`, else `$TMPDIR`, as the hook looks | `dot ai status --watch` | `TestRunDispatchesWatch` `TestAgentDirsFollowTheHook` `TestListenAgentsMakesAPrivateSocket` `TestRunWatchWithoutARuntimeDir` |
-| watch | One watch at a time; a socket left by a dead one is replaced; a path that cannot be a socket is an error | start | `TestRunWatchWhenOneIsAlreadyRunning` `TestListenAgentsReplacesADeadSocket` `TestListenAgentsErrors` |
-| watch | Seeds the table from the hook's state files (last 24 h, gone sessions left out), then folds in each datagram until SIGINT/SIGTERM, removing the socket | start, each event | `TestLoadAgentStatesKeepsLiveRecentSessions` `TestRunWatchSeedsFromStateFilesAndFoldsDatagrams` `TestWatchSignalsCloseTheSocket` `TestAgentTableFoldsRecordsAndDropsGoneSessions` |
-| watch | Only agent-event.v1 records with plain ids, a known state and an RFC 3339 time are taken | each datagram | `TestParseAgentEventAcceptsWhatTheHookWrites` `TestParseAgentEventRefusesWhatIsNotARecord` `FuzzParseAgentEvent` |
-| watch | A change of state prints one line (time, agent, state, project, session), control characters stripped | each change | `TestHandlePrintsChangesAndNotifiesOnceWhenBlocked` `TestHandleCleansTheProjectName` `BenchmarkWatchHandle` |
-| watch | A session becoming blocked posts a desktop notification (permission or question), at most once per session per 30 s, the notifier reaped | into `blocked` | `TestNotifyDueDebouncesEachSession` `TestBlockedReasonNamesAPermissionPrompt` `TestAgentNotifyRunsTheNotifier` |
+| Feature | Tests |
+| :--- | :--- |
+| a thread is kept, and goes on another day with the agent's own session | `a_message_gets_its_answer_and_the_thread_is_kept` `a_thread_goes_on_the_next_day` `a_thread_of_another_day_goes_on_with_its_session` `a_session_the_agent_forgot_does_not_block_the_thread` |
+| only the owner can read them; a crash costs one line at most | `only_the_person_can_read_their_threads` `a_line_cut_by_a_crash_costs_only_itself` `a_thread_is_read_back_as_it_was_kept` |
+| the list: search, pin, settle, delete | `the_list_is_searched_and_opened` `threads_are_pinned_settled_and_deleted_from_the_menu` `pinned_threads_come_first_and_settled_ones_last` `a_removed_thread_is_gone_with_all_it_said` |
+| the thread above or below is a key away | `the_thread_above_or_below_is_a_key_away` |
+| a draft waits in its thread | `a_draft_waits_in_its_thread` |
+| a thread in a git worktree of its own | `a_worktree_is_a_new_thread_in_a_folder_of_its_own` `a_worktree_is_made_beside_the_project_on_its_own_branch` `a_worktree_that_cannot_be_made_is_said` |
+| another agent goes on with the thread, and is told what was said | `another_agent_goes_on_with_the_thread` `another_agent_is_told_what_was_said` `a_long_conversation_is_handed_over_from_its_end` |
 
-## Cost (`dot ai cost show`)
+## Agents
 
-| Area | Feature | Trigger | Tests |
-| :--- | :--- | :--- | :--- |
-| cost | `dot-ai-tui cost` reports spend per agent, host, day, model or session, or one session by model (id or unique prefix), over `--days N` (`--since N`); `--json` prints `ai/cost-report.v1` | `dot ai cost show` | `TestRunDispatchesCost` `TestCostByAgent` `TestCostByDayHostAndModel` `TestCostOfOneSession` `TestCostJSON` `TestCostJSONGolden` `TestCostBadUsage` `TestCostWithNoTranscripts` |
-| cost | Prices are API list prices per model (Claude: cache writes 1.25x/2x, per-model reads, long prompts, fast mode, US-only inference; Codex: cached input, long context); a model with no price is counted apart, not guessed | each request | `TestClaudeCostMatchesClaudesOwnFigure` `TestSonnet55CostMatchesClaudesOwnFigure` `TestClaudeCachePricesPerModel` `TestLongPromptsAndFastModeCostMore` `TestCodexPrices` `TestUnknownModelsAreNotPriced` |
-| cost | Claude transcripts are priced per message (a message repeated per content block counts once; subagents join their session); Codex rollouts by what their cumulative totals grew | each transcript line | `TestClaudeTranscriptIsPricedPerDayAndModel` `TestCodexRolloutIsPricedFromItsTotals` |
-| cost | Claude Code's own cost-state counts where it reports more than the run's transcripts logged | a `cost-state` entry | `TestCostStateAddsWhatTheTranscriptDidNotLog` `TestCostStateCoveredByTheTranscriptAddsNothing` `TestARepeatedMessageIsStampedOnce` `TestABadCostStateIsIgnored` |
-| cost | An index in `$XDG_CACHE_HOME/dot/ai/cost-index.json` (0600) keeps each file's offset, so a run reads only what was appended; a rewritten file is read again, a bad cache rebuilt | each run | `TestIndexReadsOnlyWhatWasAppended` `TestARewrittenTranscriptIsReadAgain` `TestOldAndUnreadableFilesAreLeftOut` |
-| cost | The gateway's usage logs (`usage*.jsonl`, set-aside ones included) count at the CLI's own cost per request, else the model's price | each request | `TestGatewayLogIsCounted` |
-| cost | Other delegates' runs in the run log (`dotfiles-ai.db`) count, one session each; Claude and Codex runs there are left to their transcripts | each run | `TestRunLogDelegatesAreCounted` `TestNoRunLogIsNoRows` `TestSinceIsDays` |
-| cost | Token counts of a billion and more read as `1.5B` | any table | `TestHumanTokCountsBillions` |
-| cost | `--tsv` prints `agent/session<TAB>usd` per group, for `dot ai status`'s COST column | `dot ai status` | `TestCostTSV` |
-| cost | `--spend AGENT/SESSION` prints today's cost across every session and that session's own, for the policy's `[budget]` | each prompt, with a budget | `TestCostSpend` |
+| Feature | Tests |
+| :--- | :--- |
+| only installed agents are offered | `only_what_is_installed_is_offered` |
+| each is started through `dot`, with its sandbox and policy | `a_first_message_starts_the_agent_through_dot` `claude_code_works_through_the_real_dot` `codex_works_through_the_real_dot` `an_agent_of_the_client_protocol_works_through_the_real_dot` |
+| an agent without a protocol is run once for each message | `an_agent_without_a_protocol_is_run_for_each_message` `an_agent_without_a_protocol_only_prints_its_answer` `every_agent_has_a_wire_that_starts_it_by_name` |
+| the model comes from the agent's list, or is typed | `a_model_is_chosen_from_the_list_or_by_its_name` `claude_names_its_session_and_models` `the_model_asked_for_is_chosen_in_both_ways_the_protocol_has` |
+| four kinds of access; full access is never remembered | `access_is_chosen_from_a_menu_that_says_what_it_means` `access_is_changed_with_a_key_and_full_access_is_not_remembered` `claude_is_started_with_the_access_model_and_session_asked_for` `codex_is_given_the_limits_of_each_access` `acp_questions_are_asked_as_the_access_says` `an_unknown_access_word_is_the_careful_one` |
+| nothing is changed under an agent that works | `nothing_is_changed_under_an_agent_that_works` |
+| a failure is said in the thread, with its reason | `an_agent_that_fails_says_why_in_the_thread` `an_agent_that_dies_during_a_turn_says_why` `a_missing_dot_is_said_and_not_waited_for` `an_agent_not_signed_in_says_how_to_sign_in` |
 
-## Data gathering
+## A turn
 
-| Area | Feature | Trigger | Tests |
-| :--- | :--- | :--- | :--- |
-| refresh | Installed tools detected on `PATH` | start, `c`/`r`, after shell-outs | `TestRefresh` `TestRefreshReplacesTheSamples` `BenchmarkRefresh` `BenchmarkExecDone` |
-| refresh | Gateway health chip (`● host:port` / `○ gateway off`) | `GET /health` contains `healthy` | `TestRefresh` `TestRenderChrome` `TestRenderPaths` |
-| agents | Header chip `3 agents · 1 blocked`: the sessions `dot ai status` lists, from the hook's state files (no daemon); red while one is blocked, absent with none | start, every session tick | `TestLoadAgentsCountsTheSessionsDotAiStatusLists` `TestHeaderShowsTheAgentCountAndNamesBlocked` `TestTheSessionTickReloadsTheAgentCount` |
-| refresh | Today's spend from sqlite (`$0.00` when absent) | `runs` table | `TestRefresh` `TestRefreshWithoutARunLog` `TestSqlite` `BenchmarkSqliteMissingDB` |
-| refresh | Last 8 runs listed for the splash | `runs` table | `TestRefresh` `TestSplash` |
-| refresh | sqlite3 output scrubbed of `~/.sqliterc` meta lines | `.timer`, `Run Time:` | `TestSqliteDropsMetaLines` `TestFilterSqliteOutput` `FuzzFilterSqliteOutput` `BenchmarkFilterSqliteOutput` |
-| refresh | Recent-run rows from the db are sanitised; the `/health` body is read through a 4 KiB cap | crafted db row, oversized body | `TestRefreshCleansRecentRows` `TestRefreshHealthBodyIsBounded` |
-| refresh | Missing DB or invalid SQL yields empty | error paths | `TestSqlite` `TestCoverageGaps2` |
+| Feature | Tests |
+| :--- | :--- |
+| an answer is shown as it comes, once | `an_answer_in_pieces_is_one_item` `claude_text_sent_in_pieces_is_shown_once` |
+| a question waits for a yes or no, by key or click | `a_question_waits_for_a_yes_or_no_that_is_no_letter_of_a_message` `an_approval_can_be_clicked_and_read_in_full` `a_question_is_answered_once_and_the_work_goes_on` |
+| a message during a turn steers the agent, or waits | `a_message_during_a_turn_steers_or_waits_its_turn` `a_message_during_a_codex_turn_steers_it` `what_is_written_to_a_busy_agent_that_cannot_be_steered_waits` |
+| `Esc` stops it; what waited comes back to the box | `escape_stops_the_turn` `a_stopped_turn_leaves_no_tool_running` `what_waited_comes_back_to_the_box_after_a_stop` |
+| the diff of the turn, of the project only | `the_diff_of_a_turn_is_shown` `a_turn_s_changes_are_counted_by_file` `a_snapshot_leaves_the_person_s_index_as_it_was` |
+| a bell for a person who looks elsewhere | `a_person_who_looks_elsewhere_hears_a_bell` |
+| leaving while an agent works is asked twice | `leaving_while_an_agent_works_is_asked_twice` `a_closed_thread_ends_its_process` |
 
-## Roster pane (focus `roster`)
+## Writing and reading
 
-| Area | Feature | Trigger | Tests |
-| :--- | :--- | :--- | :--- |
-| roster | Key bindings `up`/`k` and `down`/`j` move the cursor (clamped) | keyboard | `TestCursorBounds` `TestUpdateRoster` `FuzzModelKeys` `BenchmarkUpdateRoster` `BenchmarkModelUpdateKeyRoster` |
-| roster | Key binding `enter` opens the tool's native session (`dot ai start <tool>`) | keyboard | `TestRosterHotkeys` `TestEnterRunsTheSelectedEcosystemAction` `BenchmarkDotExec` |
-| roster | `x` arms a SIGTERM for the selected tool's own busiest process; a second `x` within 5s sends it after re-checking the PID's start time and program; other keys cancel; never falls back to another tool | keyboard | `TestKillNeedsASecondPressAndTargetsTheSelectedTool` `TestKillNeverFallsBackToAnotherTool` `TestKillIsCancelledByAnyOtherKey` `TestKillArmExpires` `TestKillRefusesAReusedOrVanishedPID` `TestKillReportsSignalErrors` |
-| roster | Key binding `tab` jumps to the chat input | keyboard | `TestUpdateMsgs` |
-| roster | Key binding `/` opens the input pre-filled with `/`; `p` opens it empty | keyboard | `TestRosterHotkeys` |
-| roster | Key binding `r` refreshes (status `refreshing…`); `c` / `v` / `d` jump to corralctl / passmcp / draft | keyboard | `TestRosterHotkeys` |
-| roster | Key binding `i` installs the selected tool (`dot ai install <tool>`) | keyboard | `TestRosterHotkeys` |
-| roster | Key binding `m` cycles the model override (default → opus → sonnet → haiku) | keyboard | `TestModelPicker` `TestModelCycle` `FuzzModelCycle` `BenchmarkNextModel` `BenchmarkModelLabel` |
-| roster | Key binding `s` starts the gateway, or stops it when it is up | keyboard | `TestRosterHotkeys` |
-| roster | Key bindings `q`/`esc` quit | keyboard | `TestQuitKeys` |
-| roster | Key binding `ctrl+c` quits from any pane | keyboard | `TestUpdateMsgs` |
-| roster | Roster grouped by role with install dots, windowed to the panel height | View | `TestRenderChrome` `TestRenderPaths` `TestWindowRows` `FuzzWindowRows` `BenchmarkWindowRows` |
+| Feature | Tests |
+| :--- | :--- |
+| a message of many lines; the last one comes back | `a_message_has_many_lines_and_the_last_one_comes_back` |
+| files and skills are offered; a message may begin with `/` | `files_and_skills_are_offered_as_they_are_typed` `a_message_that_begins_with_a_slash_can_be_sent` |
+| Markdown takes its shape, code stays as written | `lists_quotes_and_headings_take_their_shape` `code_is_shown_as_written_also_without_its_end` `a_table_keeps_its_columns_in_line` |
+| the work of a turn that is over is one line, and unfolds | `the_work_of_a_turn_that_is_over_is_one_line` `the_work_of_a_turn_is_unfolded_with_a_key_or_a_click` `long_output_shows_its_end_and_says_what_is_left_out` |
+| keys and wheel scroll, and new text does not move the reader | `a_page_is_turned_with_the_keys_and_the_wheel` `a_person_who_scrolled_up_stays_where_they_read` |
+| what an agent writes cannot steer the terminal | `what_an_agent_writes_cannot_steer_the_terminal` `control_and_bidi_characters_are_replaced` |
 
-## Chat input (focus `input`)
+## The window
 
-| Area | Feature | Trigger | Tests |
-| :--- | :--- | :--- | :--- |
-| input | Typing edits the prompt (2000-char limit) | keyboard | `TestUpdateInput` `BenchmarkUpdateInput` `BenchmarkModelUpdateKeyInput` |
-| input | Key binding `enter` sends the prompt to `dot ai <tool> [--style s]` and streams the reply | keyboard | `TestEnterSendsOnePromptAtATime` `TestStartStreamAndExec` `BenchmarkStartStream` `BenchmarkWaitForChunk` |
-| input | Empty prompt is a no-op; sending while a reply is running is ignored | keyboard | `TestEnterSendsOnePromptAtATime` |
-| input | Key binding `esc` returns to the roster (closes the palette first) | keyboard | `TestUpdateInput` |
-| input | Key binding `tab` returns to the roster, or completes the open palette | keyboard | `TestUpdateMsgs` `TestPaletteKeysMoveTheSelection` |
-| input | Streaming: chunks append live, `done` trims and persists the turn | `streamMsg` | `TestUpdateMsgs` `BenchmarkModelUpdateStream` |
-| input | Streaming: control characters and bidi overrides in a reply become U+FFFD before highlighting; a rune split across reads stays whole | `streamMsg` | `TestStreamChunkStripsTerminalEscapes` `TestStartStreamStripsTerminalEscapes` `TestPumpChunksKeepsRunesWhole` `TestPumpChunksFlushesTruncatedRune` `TestCleanReplacesControlAndBidi` `FuzzRenderTranscript` |
-| input | Streaming: empty reply shows an install/auth hint | `streamMsg` | `TestUpdateMsgs` |
-| input | Streaming: a failed turn is surfaced as an `error:` line in the error colour, not highlighted as a reply | `streamMsg` err | `TestUpdateMsgs` `TestErrorLineStyled` |
-| input | Streaming: pipe/start failures surface as errors | `startStream` | `TestStartStreamAndExec` `TestStartStreamPipeError` |
-| input | Spinner ticks only while a reply is running | `spinner.TickMsg` | `TestUpdateMsgs` `BenchmarkModelUpdateSpinner` |
-| input | Desktop notification after a reply that took ≥ 8 s (osascript with the text as arguments / notify-send) | `streamMsg` done | `TestNotifyAndDoneHook` `TestNotifyCmdPlatforms` `BenchmarkNotify` `BenchmarkNotifyCmd` |
-| input | Multi-turn context flattened into each one-shot prompt | send | `TestBuildPrompt` `FuzzBuildPrompt` `BenchmarkBuildPrompt` |
-| input | Model override exported as `ANTHROPIC_MODEL`; `DOT_AI_RAW=1` suppresses banners | send | `TestStartStreamAndExec` |
+| Feature | Tests |
+| :--- | :--- |
+| every size is drawn; one with no room says so | `every_size_is_drawn_without_a_line_too_wide` `a_window_with_no_room_says_so_and_comes_back` `the_box_never_takes_the_whole_window` |
+| what matters is in sight in every tile | `a_question_can_be_answered_in_every_tile` `the_chosen_entry_is_in_sight_in_every_tile` `the_chosen_thread_is_in_sight_in_every_tile` `a_narrow_window_says_what_other_threads_want` |
+| the threads and the panel can be hidden | `the_panes_are_hidden_and_shown_again` |
+| the active theme, on a terminal of its kind; light and dark | `a_palette_is_used_only_on_a_terminal_of_its_kind` `a_terminal_that_is_light_gets_the_light_colours` `text_on_the_raised_ground_can_be_read` |
+| `NO_COLOR` | `without_colour_nothing_is_coloured` |
 
-## `/` command palette
+## `cost`
 
-| Area | Feature | Trigger | Tests |
-| :--- | :--- | :--- | :--- |
-| palette | Opens when the input starts with `/`; lists cockpit + tool-specific commands | typing | `TestPalette` `FuzzPalette` `BenchmarkPalette` |
-| palette | Prefix filtering; cockpit labels shadow duplicate tool labels | typing | `TestPalette` |
-| palette | Key bindings `up`/`ctrl+p` and `down`/`ctrl+n` move the selection | keyboard | `TestPaletteKeysMoveTheSelection` |
-| palette | Key binding `tab` completes the selected command | keyboard | `TestPaletteKeysMoveTheSelection` |
-| palette | Key binding `enter` runs a cockpit command or opens the tool session for a native one | keyboard | `TestPaletteEnterRunsTheSelectedCommand` |
-| palette | Rendered rows (≤ 8) with `→ <tool> session` hints | View | `TestRenderPaths` `TestRenderPaletteMarksTheSelectedRow` `BenchmarkRenderPalette` `BenchmarkModelViewPalette` |
+| Feature | Tests |
+| :--- | :--- |
+| the reports are those the Go program printed | `every_report_is_the_one_go_printed` |
+| by agent, host, day, model or session, or one session | `a_report_has_a_row_for_each_thing_it_is_by` `a_session_is_found_by_the_beginning_of_its_id` `each_option_sets_its_own_value` `a_wrong_option_is_refused` |
+| `--json` is `ai/cost-report.v1` | `a_report_as_json_is_the_one_the_schema_is_checked_with` |
+| `--spend`, for the policy's budget | `what_was_spent_is_todays_and_the_sessions` |
+| `--runs`: runs, failures and the latest of them | `a_report_of_runs_says_how_they_went` `only_the_ten_latest_failures_are_shown` |
+| list prices; a model without one is counted apart | `a_turn_costs_what_claude_code_says_it_cost` `each_codex_model_has_a_price` `a_model_nobody_listed_has_no_price` |
+| the gateway's log and other agents' runs count | `the_gateways_logs_count_with_the_cost_they_give` `each_run_of_another_agent_is_a_session` |
+| an index: only what was added is read | `only_what_was_added_is_read` `an_index_of_go_is_gone_on_from` `a_damaged_index_is_no_index` |
 
-## Slash commands
+## `watch`
 
-| Area | Feature | Trigger | Tests |
-| :--- | :--- | :--- | :--- |
-| slash | `/help`, `/?` list the commands | chat | `TestHandleSlashAll` `TestSlashCommandEffects` `FuzzHandleSlash` `BenchmarkHandleSlash` |
-| slash | `/model` shows the choices; `/model <name>` sets; `/model default` or `off` clears | chat | `TestModelPicker` |
-| slash | `/style <name>` sets the steering style; `/style` or `/style off` clears | chat | `TestSlashCommands` `TestHandleSlashAll` `TestSlashCommandEffects` |
-| slash | `/tool <name>` selects a roster tool; unknown names are reported | chat | `TestSlashCommands` `TestHandleSlashAll` `TestSlashCommandEffects` |
-| slash | `/save` persists the transcript; `/resume` restores it (or reports none) | chat | `TestSaveAndResumeCommands` `TestSlashSettingsChangeTheSession` `BenchmarkSaveSession` `BenchmarkLoadSession` |
-| slash | `/clear` empties the transcript | chat | `TestSlashCommands` `TestHandleSlashAll` |
-| slash | `/serve` starts the gateway; `/cost` opens the spend report | chat | `TestHandleSlashAll` `TestSlashCommandEffects` |
-| slash | `/exit`, `/quit`, `/q` quit | chat | `TestHandleSlashAll` |
-| slash | Unknown commands get a `/help` hint | chat | `TestHandleSlashAll` `TestSlashCommandEffects` |
-
-## Rendering
-
-| Area | Feature | Trigger | Tests |
-| :--- | :--- | :--- | :--- |
-| view | `loading dot ai…` placeholder before sizing, below 40×12, or with no roster | View | `TestViewNeverPanics` `TestRenderPaths` `BenchmarkModelView` `BenchmarkModelUpdateResize` `BenchmarkModelUpdateRefresh` `BenchmarkNewModel` `BenchmarkModelInit` |
-| view | Header: logo, tagline, model/style chips, gateway + cost chips (gap clamps on narrow terminals) | View | `TestRenderChrome` `TestModelPicker` `TestCoverageGaps2` |
-| view | Left pane width 18..26, right pane fills the rest | resize | `TestPaneWidths` `BenchmarkLeftWidth` `BenchmarkRightWidth` |
-| view | Focused pane gets the violet border | focus | `TestRenderPaths` |
-| view | Splash (wordmark, pitch, quick keys) with up to 3 recent runs when the chat is empty | View | `TestSplash` `TestEmptyTranscriptShowsRecentRunsUnderTheSplash` `BenchmarkSplash` `BenchmarkRenderTranscriptSplash` |
-| view | Splash survives a panel too short for the recent block | tiny terminal + palette | `TestRenderTranscriptTinyHeightWithRecent` `FuzzRenderTranscript` |
-| view | Splash clamps a zero or negative height | tiny terminal | `TestSplashClampsNegativeHeight` |
-| view | Transcript returns exactly `max(h,1)` physical rows whatever the author or body contains | any transcript | `TestRenderTranscriptRowContract` `FuzzRenderTranscript` |
-| view | A resumed session cannot overflow the terminal it was sized for | `/resume` of an arbitrary session.json | `TestResumedSessionCannotOverflow` |
-| view | Transcript pinned to the bottom, exactly `h` lines, wrapped prose | View | `TestCoverageGaps2` `TestCoverageGaps4` `TestCoverageGaps5` `TestCoverageGaps6` `BenchmarkRenderTranscript` |
-| view | Fenced code syntax-highlighted with chroma; prose untouched | View | `TestHighlightCode` `TestHighlightFallback` `FuzzHighlight` `BenchmarkHighlight` `BenchmarkHighlightProse` |
-| view | Fence language tags validated and memoised (no render stall on hostile tags) | View | `TestResolveLang` `TestHighlightHugeLangTag` `BenchmarkResolveLang` |
-| view | Footer keybar switches with focus; status message prefixes it | View | `TestFooterListsTheKeysOfTheFocusedPane` |
-| view | `thinking…` spinner replaces the input while a reply streams | View | `TestRenderPaths` |
-
-## Persistence and helpers
-
-| Area | Feature | Trigger | Tests |
-| :--- | :--- | :--- | :--- |
-| session | Session JSON round-trips; corrupt files load as empty | `/save`, `/resume` | `TestSessionPersistence` `TestParseSessionMalformed` `FuzzParseSession` `BenchmarkParseSession` |
-| session | A resumed session cannot inject terminal escapes or bidi overrides | `/resume` of a crafted session.json | `TestParseSessionStripsTerminalEscapes` `FuzzParseSession` |
-| session | Unwritable state dir is a silent no-op | `/save` | `TestSaveSessionUnwritable` |
-| session | A failed encode leaves the saved session untouched | `/save` | `TestSaveSessionMarshalFailure` |
-| helpers | `clampi`, `windowRows`, `nowUnix`, `execDone` | internal | `TestPureHelpers` `TestWindowRows` `TestCoverageGaps4` `BenchmarkClampi` `BenchmarkNowUnix` |
-
-## Documentation examples
-
-| Area | Feature | Trigger | Tests |
-| :--- | :--- | :--- | :--- |
-| docs | Runnable examples for the helper surface | `go test` | `Example_buildPrompt` `Example_highlight` `Example_resolveLang` `Example_windowRows` `Example_nextModel` `Example_filterSqliteOutput` `Example_parseSession` `Example_gatewayURL` `Example_clampi` |
-
-## Ecosystem & btop Telemetry
-
-| Area | Feature | Trigger | Tests |
-| :--- | :--- | :--- | :--- |
-| telemetry | 2×4 Braille (`U+2800..U+28FF`) sparklines and meter bars from sampled CPU and memory, blank until the first sample | `renderBrailleSparkline`, `renderMeterBar` | `TestBrailleSparkline` `TestMeterBar` `BenchmarkRenderBrailleSparkline` |
-| telemetry | Every figure is sampled; energy and carbon (SCI) read `n/a` and are stored as NULL until something measures them | `renderBtopDeck`, `formatBtopBar`, `--log-event` | `TestDeckShowsNoInventedEnergy` `TestCPUFiguresAreTheSampledValues` `TestLogEventCLI` `BenchmarkFormatBtopBar` |
-| telemetry | Shannon action-entropy loop circuit-breaker | `computeActionEntropy` | `TestComputeActionEntropy` |
-| ecosystem | `corralctl`, `passmcp` 9-phase security posture, and `draft` provenance Control Centres, with green split-stage shown as detected (ollama and draft installed) (`c`, `v`, `d`, `b`, `1-6`, `/eco`, `/top`, `/corral`, `/mcp`, `/draft`) | `sampleEcosystem`, `formatBtopBar`, `renderBtopDeck`, `renderEcosystemControlCentre` | `TestParseCorralState` `TestParsePassMCPReport` `TestParseDraftProvenance` `TestSampleEcosystemAndFormatBtopBar` `TestCorralStateCountsEachRepoOnce` `TestBtopDeckAndControlCentre` `TestActionAndDeckKeys` `TestActionResultFillsTheConsole` `TestAgentActionsLeaveTheConsole` `TestProcessTable` `TestControlCentreFollowsTheSelectedTool` `TestGreenSplitStageIsDetectedNotToggled` `TestActionLabelsMatchTheirCommands` |
-
+| Feature | Tests |
+| :--- | :--- |
+| it begins with the state files and follows the hooks | `a_watch_begins_with_the_state_files_and_follows_the_socket` `what_is_no_record_is_refused` |
+| a line for each change; a blocked session notifies once | `a_change_is_printed_and_a_blocked_session_notifies_once` `a_session_notifies_again_after_thirty_seconds_or_once_it_was_gone` |
+| one watch at a time, on a socket for its owner | `a_second_watch_leaves_the_first_alone` `a_socket_is_for_its_owner_and_goes_with_its_listener` `the_socket_goes_however_the_watch_ends` |

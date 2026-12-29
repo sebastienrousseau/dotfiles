@@ -9,11 +9,11 @@ name: Fuzz / Native Go harnesses
 #   fuzz    — a short fuzzing window per harness on PRs that touch an input
 #             parsing surface, to catch regressions before they merge.
 #
-# Harnesses live in three places:
-#   fuzz            ports of the shell helpers and of
-#                                        dot-ai-tui's parsers
-#   defaults/dot_local/share/dot-ai-tui  in-module, against the real code
-#   defaults/dot_local/share/dot-mcp     in-module, the MCP wire protocol
+# Go harnesses live in two places:
+#   fuzz                              ports of the shell helpers
+#   defaults/dot_local/share/dot-mcp  in-module, the MCP wire protocol
+# Those in Rust run in rust.yml (lib/wasm-tools) and rust-helpers.yml
+# (dot-ai-tui).
 #
 # Pairs with the OSS-Fuzz / ClusterFuzzLite integration in
 # fuzz/oss-fuzz/, which runs the ported harnesses continuously at
@@ -30,7 +30,6 @@ on:
       - 'plugins/secret/libexec/secret/secrets_provider.sh'
       - 'defaults/dot_local/bin/executable_dot-ai-serve'
       - 'fuzz/**'
-      - 'defaults/dot_local/share/dot-ai-tui/**'
       - 'defaults/dot_local/share/dot-mcp/**'
       - '.clusterfuzzlite/**'
       - '.github/workflows/fuzz.yml'
@@ -61,8 +60,6 @@ jobs:
         include:
           - name: oss-fuzz ports
             dir: fuzz
-          - name: dot-ai-tui
-            dir: defaults/dot_local/share/dot-ai-tui
           - name: dot-mcp
             dir: defaults/dot_local/share/dot-mcp
     steps:
@@ -133,29 +130,6 @@ jobs:
             dir: fuzz
           - harness: FuzzGatewayGate
             dir: fuzz
-          # dot-ai-tui, in-module against the real implementation.
-          - harness: FuzzHighlight
-            dir: defaults/dot_local/share/dot-ai-tui
-          - harness: FuzzBuildPrompt
-            dir: defaults/dot_local/share/dot-ai-tui
-          - harness: FuzzHandleSlash
-            dir: defaults/dot_local/share/dot-ai-tui
-          - harness: FuzzPalette
-            dir: defaults/dot_local/share/dot-ai-tui
-          - harness: FuzzWindowRows
-            dir: defaults/dot_local/share/dot-ai-tui
-          - harness: FuzzRenderTranscript
-            dir: defaults/dot_local/share/dot-ai-tui
-          - harness: FuzzParseSession
-            dir: defaults/dot_local/share/dot-ai-tui
-          - harness: FuzzFilterSqliteOutput
-            dir: defaults/dot_local/share/dot-ai-tui
-          - harness: FuzzGatewayURL
-            dir: defaults/dot_local/share/dot-ai-tui
-          - harness: FuzzModelKeys
-            dir: defaults/dot_local/share/dot-ai-tui
-          - harness: FuzzModelCycle
-            dir: defaults/dot_local/share/dot-ai-tui
           # dot-mcp, in-module: everything a peer can put on the wire.
           - harness: FuzzReadFrames
             dir: defaults/dot_local/share/dot-mcp
@@ -167,15 +141,6 @@ jobs:
             dir: defaults/dot_local/share/dot-mcp
           - harness: FuzzBuildCallResult
             dir: defaults/dot_local/share/dot-mcp
-          # Ports of dot-ai-tui's parsers: what OSS-Fuzz builds.
-          - harness: FuzzAISessionFile
-            dir: fuzz
-          - harness: FuzzAISqliteOutput
-            dir: fuzz
-          - harness: FuzzAIFenceTag
-            dir: fuzz
-          - harness: FuzzAIGatewayURL
-            dir: fuzz
     steps:
       - name: Harden runner (audit mode)
         uses: step-security/harden-runner@2729a7c62761011636927c1fdd6ae297c79cf96c # v2.24.1
@@ -209,8 +174,8 @@ jobs:
           # A crasher is a file Go WRITES under testdata/fuzz/ during the run.
           #
           # The first version of this checked whether testdata/fuzz contained
-          # any file at all, which is wrong: dot-ai-tui ships committed seeds
-          # under testdata/fuzz/FuzzHighlight/. For any harness there the check
+          # any file at all, which is wrong: fuzz/ has committed seeds under
+          # testdata/fuzz/FuzzInitURLResolver/. For any harness there the check
           # was true before the fuzzer had run a single execution, so a
           # shutdown race was reported as "found a crasher" and the retry it
           # was meant to gate never fired. dot-mcp has no committed corpus,

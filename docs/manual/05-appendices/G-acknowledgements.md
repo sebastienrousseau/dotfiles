@@ -11,8 +11,8 @@ This framework stands on tools whose maintainers did the hard part:
 model that makes every `apply` reproducible, [mise](https://mise.jdx.dev)
 and [Nix](https://nixos.org) for toolchains that survive a reinstall,
 [age](https://age-encryption.org) and [SOPS](https://github.com/getsops/sops)
-for secrets that stay encrypted, and the Charmbracelet libraries
-behind the Go satellites. The security posture leans on
+for secrets that stay encrypted, and the
+[Charmbracelet](https://charm.sh) libraries behind `dot-top`. The security posture leans on
 [Sigstore](https://www.sigstore.dev), [SLSA](https://slsa.dev),
 [OpenSSF Scorecard](https://scorecard.dev), and
 [StepSecurity Harden Runner](https://github.com/step-security/harden-runner).
