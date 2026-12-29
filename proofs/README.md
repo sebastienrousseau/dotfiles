@@ -38,12 +38,14 @@ rests on.
 Every feature has a line, but the lines are not worth the same, and the
 report counts them apart:
 
-- **116 features have a theorem about a decision of their own**, such as which
+- **120 features have a theorem about a decision of their own**, such as which
   generation a rollback restores. All eighteen parts are among them.
-- **889 have one only about the way there**: the command is reached with its
+- **885 have one only about the way there**: the command is reached with its
   arguments, a wrong word is refused, an old name is explained, a flag has the
   value the host gave it. What such a command then does is tested, not proved.
   `dot mcp` and `dot config profile` are of this kind.
+  That a command which only reads changes no file is tested by running each of
+  them, from the command table, so a new one is in at once.
 
 A theorem about a decision of a feature is not a proof of the whole feature.
 
@@ -85,6 +87,8 @@ A theorem about a decision of a feature is not a proof of the whole feature.
 | `Tools` | Old tool versions go only with `--yes`, in words that are all understood, and never the release `dot` runs from; mise gets the words as typed or nothing, each tool one plain word; a new project or plugin takes the place of nothing |
 | `Sessions` | `dot session` and `dot ai send`: a name selects one session and never the one you are in; a command is saved word for word; a session is forgotten only when it ended; only lost ones start again, each once, and none unasked |
 | `Starts` | `dot ai start` and `dot ai run`: a sandbox that was asked for is never lost, wherever the word stands; the task does not decide how the agent starts; no word of a prompt is lost; a one-shot goes only to an agent dot knows |
+| `Fleet` | One bad or repeated entry in the hosts file stops the push before any machine is contacted; it is a success only when it was on every machine; no machine's name can be an option of `ssh`; a push to one machine with a word more sends nothing; a policy that could not be set is as it was |
+| `Quiet` | `dot ui run` ends with the command's own status, and shows all that it printed when it fails |
 
 ## How much work
 
@@ -179,6 +183,9 @@ the background.
   no real terminal is started or stopped by it.
 - `Starts.lean` ends where the agent starts. A plain `dot ai start PROGRAM`
   also starts a program that is not in the list of agents, in the sandbox.
+- **Fleet:** what `ssh` and the machine at the other end do, and how many are
+  asked at once; ssh's own status is taken at its word. The rows ask one
+  machine after the other.
 
 ## Running it
 

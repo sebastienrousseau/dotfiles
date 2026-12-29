@@ -1,0 +1,34 @@
+me@lap	no	yes
+me@lap	yes	no
+me@10.0.0.1	no	yes
+me@10.0.0.1	yes	no
+_a@b	no	yes
+_a@b	yes	no
+a.b-c@d.e-f	no	yes
+a.b-c@d.e-f	yes	no
+lap@	no	no
+lap@	yes	no
+@lap	no	no
+@lap	yes	no
+me@-lap	no	no
+me@-lap	yes	no
+-me@lap	no	no
+-me@lap	yes	no
+.me@lap	no	no
+.me@lap	yes	no
+me@.lap	no	no
+me@.lap	yes	no
+me@@lap	no	no
+me@@lap	yes	no
+a@b@c	no	no
+a@b@c	yes	no
+me@lap:22	no	no
+me@lap:22	yes	no
+me@lap;x	no	no
+me@lap;x	yes	no
+me@lap x	no	no
+me@lap x	yes	no
+$(x)@lap	no	no
+$(x)@lap	yes	no
+é@lap	no	no
+é@lap	yes	no

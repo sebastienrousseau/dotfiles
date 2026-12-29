@@ -246,6 +246,24 @@ cmd_fleet_namespace() {
   esac
 }
 
+# _fleet_policy_write FILE MODE: MODE as the enforcement in FILE. Written beside
+# it and moved over it when whole: a policy that is half there, or empty, would
+# be read as the weaker one. When it cannot be written, dot ends here with the
+# old one in place. Modelled in proofs/Dotfiles/Fleet.lean.
+_fleet_policy_write() {
+  local file="$1" new="" failed="The policy was not changed: $1"
+  # A link stays one: the file it leads to is what changes.
+  [[ ! -L "$file" ]] || file="$(readlink -f "$file")" || die "$failed"
+  new="$(mktemp "$file.XXXXXX")" || die "$failed"
+  if cp -p "$file" "$new" &&
+    jq --arg mode "$2" 'if type == "object" then .rbac.enforcement = $mode else error("no policy") end' "$file" >"$new" &&
+    [[ -s "$new" ]] && mv -f "$new" "$file"; then
+    return 0
+  fi
+  rm -f "${new:?}"
+  die "$failed"
+}
+
 cmd_fleet_enforce() {
   local subcommand="${1:-status}"
   shift || true
@@ -280,9 +298,7 @@ cmd_fleet_enforce() {
         *) die "Invalid enforcement mode: $mode (use advisory or strict)" ;;
       esac
       [[ -f "$profiles_file" ]] || die "agent-profiles.json not found"
-      local tmp
-      tmp="$(jq --arg mode "$mode" '.rbac.enforcement = $mode' "$profiles_file")"
-      printf '%s\n' "$tmp" >"$profiles_file"
+      _fleet_policy_write "$profiles_file" "$mode"
       ui_ok "Enforcement" "set to '$mode'"
       _fleet_emit_event "enforcement_set" "ok" "mode=$mode"
       ;;

@@ -1,0 +1,41 @@
+lap=me@one	me@one	yes
+a.b=me@one	me@one	yes
+a_b-c=me@one	me@one	yes
+-x=me@one	me@one	yes
+9=me@one	me@one	yes
+.x=me@one		no
+..=me@one		no
+a b=me@one		no
+a/b=me@one		no
+../x=me@one		no
+a;b=me@one		no
+$(x)=me@one		no
+a'b=me@one		no
+é=me@one		no
+lap=me@lap	me@lap	yes
+lap=lap	lap	yes
+lap=me@10.0.0.1:22	me@10.0.0.1:22	yes
+lap=-oProxyCommand=x		no
+lap=--		no
+lap=me@lap x		no
+lap=me@lap;x		no
+lap=$(x)@lap		no
+lap=me'@lap		no
+lap=		no
+lap=é@lap		no
+lap=me@-lap	me@-lap	yes
+a=me@one|b=me@two|c=me@three	me@one|me@two|me@three	yes
+a=me@one|b=me@two|c=me@three=fails	me@one|me@two|me@three	no
+a=me@one|b=me@two=fails|c=me@three	me@one|me@two|me@three	no
+a=me@one|b=me@two=fails|c=me@three=fails	me@one|me@two|me@three	no
+a=me@one=fails|b=me@two|c=me@three	me@one|me@two|me@three	no
+a=me@one=fails|b=me@two|c=me@three=fails	me@one|me@two|me@three	no
+a=me@one=fails|b=me@two=fails|c=me@three	me@one|me@two|me@three	no
+a=me@one=fails|b=me@two=fails|c=me@three=fails	me@one|me@two|me@three	no
+a=me@one|a=me@two		no
+a=me@one=fails|a=me@two		no
+Lap=me@one=fails|lap=me@two		no
+a=me@one|b=me@one	me@one|me@one	yes
+a=me@one|.b=me@two		no
+a=-x|b=me@two		no
+a=me@one|b=me@two|c=me@x y		no

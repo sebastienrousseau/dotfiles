@@ -1,0 +1,64 @@
+yes	gone	advisory	no	gone
+yes	gone	strict	no	gone
+yes	gone	Strict	no	gone
+yes	gone	off	no	gone
+yes	gone		no	gone
+yes	gone	strict 	no	gone
+yes	gone	-x	no	gone
+yes	gone	"strict"	no	gone
+yes	broken	advisory	no	broken
+yes	broken	strict	no	broken
+yes	broken	Strict	no	broken
+yes	broken	off	no	broken
+yes	broken		no	broken
+yes	broken	strict 	no	broken
+yes	broken	-x	no	broken
+yes	broken	"strict"	no	broken
+yes	says:advisory	advisory	yes	says:advisory
+yes	says:advisory	strict	yes	says:strict
+yes	says:advisory	Strict	no	says:advisory
+yes	says:advisory	off	no	says:advisory
+yes	says:advisory		no	says:advisory
+yes	says:advisory	strict 	no	says:advisory
+yes	says:advisory	-x	no	says:advisory
+yes	says:advisory	"strict"	no	says:advisory
+yes	says:strict	advisory	yes	says:advisory
+yes	says:strict	strict	yes	says:strict
+yes	says:strict	Strict	no	says:strict
+yes	says:strict	off	no	says:strict
+yes	says:strict		no	says:strict
+yes	says:strict	strict 	no	says:strict
+yes	says:strict	-x	no	says:strict
+yes	says:strict	"strict"	no	says:strict
+no	gone	advisory	no	gone
+no	gone	strict	no	gone
+no	gone	Strict	no	gone
+no	gone	off	no	gone
+no	gone		no	gone
+no	gone	strict 	no	gone
+no	gone	-x	no	gone
+no	gone	"strict"	no	gone
+no	broken	advisory	no	broken
+no	broken	strict	no	broken
+no	broken	Strict	no	broken
+no	broken	off	no	broken
+no	broken		no	broken
+no	broken	strict 	no	broken
+no	broken	-x	no	broken
+no	broken	"strict"	no	broken
+no	says:advisory	advisory	no	says:advisory
+no	says:advisory	strict	no	says:advisory
+no	says:advisory	Strict	no	says:advisory
+no	says:advisory	off	no	says:advisory
+no	says:advisory		no	says:advisory
+no	says:advisory	strict 	no	says:advisory
+no	says:advisory	-x	no	says:advisory
+no	says:advisory	"strict"	no	says:advisory
+no	says:strict	advisory	no	says:strict
+no	says:strict	strict	no	says:strict
+no	says:strict	Strict	no	says:strict
+no	says:strict	off	no	says:strict
+no	says:strict		no	says:strict
+no	says:strict	strict 	no	says:strict
+no	says:strict	-x	no	says:strict
+no	says:strict	"strict"	no	says:strict

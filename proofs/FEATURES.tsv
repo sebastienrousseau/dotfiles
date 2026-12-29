@@ -131,13 +131,13 @@ object: fleet log	Dotfiles.Dispatch.unknown_verb_runs_nothing	dispatch	tests/uni
 object: fleet policy	Dotfiles.Dispatch.unknown_verb_runs_nothing	dispatch	tests/unit/proofs/test_dispatch_model.sh
 object: fleet posture	Dotfiles.Dispatch.unknown_verb_runs_nothing	dispatch	tests/unit/proofs/test_dispatch_model.sh
 command: fleet status	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
-command: fleet apply	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
-command: fleet push	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
+command: fleet apply	Dotfiles.Fleet.one_bad_entry_stops_all,Dotfiles.Fleet.success_means_every_machine,Dotfiles.Fleet.results_are_kept_apart,Dotfiles.Fleet.a_machine_is_never_an_option,Dotfiles.Dispatch.command_runs_its_handler	fleet-apply	tests/unit/proofs/test_fleet_model.sh
+command: fleet push	Dotfiles.Fleet.a_word_more_sends_nothing,Dotfiles.Fleet.a_push_is_never_an_option,Dotfiles.Dispatch.command_runs_its_handler	fleet-push	tests/unit/proofs/test_fleet_model.sh
 command: fleet drift show	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
 command: fleet namespace list	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
 command: fleet log show	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
 command: fleet policy show	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
-command: fleet policy set	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
+command: fleet policy set	Dotfiles.Fleet.set_means_it_says_so,Dotfiles.Fleet.a_failed_set_changes_nothing,Dotfiles.Dispatch.command_runs_its_handler	fleet-policy	tests/unit/proofs/test_fleet_model.sh
 command: fleet posture show	Dotfiles.Posture.silence_is_no_pass	posture-controls	tests/unit/proofs/test_posture_model.sh
 command: fleet posture export	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
 command: fleet posture verify	Dotfiles.Posture.believed_means_signed_and_fresh,Dotfiles.Posture.a_control_left_out_is_no_pass	posture-judged,posture-read	tests/unit/proofs/test_posture_model.sh
@@ -244,7 +244,7 @@ domain: ui	Dotfiles.Dispatch.dispatch_domain	dispatch	tests/unit/proofs/test_dis
 object: ui table	Dotfiles.Dispatch.unknown_verb_runs_nothing	dispatch	tests/unit/proofs/test_dispatch_model.sh
 command: ui show	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
 command: ui select	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
-command: ui run	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
+command: ui run	Dotfiles.Quiet.the_status_is_the_commands,Dotfiles.Quiet.a_failure_is_shown_whole,Dotfiles.Quiet.kept_back_means_success,Dotfiles.Dispatch.command_runs_its_handler	quiet	tests/unit/proofs/test_quiet_model.sh
 command: ui table show	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
 spelling: ai install --interactive	Dotfiles.Dispatch.commands_are_sound	dispatch	tests/unit/proofs/test_dispatch_model.sh
 spelling: cli list --available	Dotfiles.Dispatch.commands_are_sound	dispatch	tests/unit/proofs/test_dispatch_model.sh

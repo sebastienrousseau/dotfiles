@@ -1,0 +1,60 @@
+0		0	
+0	x	0	
+0	one\ntwo\n	0	
+0	 blanks 	0	
+0	-n	0	
+0	%s $(x) *	0	
+1		1	
+1	x	1	x
+1	one\ntwo\n	1	one\ntwo\n
+1	 blanks 	1	 blanks 
+1	-n	1	-n
+1	%s $(x) *	1	%s $(x) *
+2		2	
+2	x	2	x
+2	one\ntwo\n	2	one\ntwo\n
+2	 blanks 	2	 blanks 
+2	-n	2	-n
+2	%s $(x) *	2	%s $(x) *
+9		9	
+9	x	9	x
+9	one\ntwo\n	9	one\ntwo\n
+9	 blanks 	9	 blanks 
+9	-n	9	-n
+9	%s $(x) *	9	%s $(x) *
+64		64	
+64	x	64	x
+64	one\ntwo\n	64	one\ntwo\n
+64	 blanks 	64	 blanks 
+64	-n	64	-n
+64	%s $(x) *	64	%s $(x) *
+126		126	
+126	x	126	x
+126	one\ntwo\n	126	one\ntwo\n
+126	 blanks 	126	 blanks 
+126	-n	126	-n
+126	%s $(x) *	126	%s $(x) *
+127		127	
+127	x	127	x
+127	one\ntwo\n	127	one\ntwo\n
+127	 blanks 	127	 blanks 
+127	-n	127	-n
+127	%s $(x) *	127	%s $(x) *
+130		130	
+130	x	130	x
+130	one\ntwo\n	130	one\ntwo\n
+130	 blanks 	130	 blanks 
+130	-n	130	-n
+130	%s $(x) *	130	%s $(x) *
+143		143	
+143	x	143	x
+143	one\ntwo\n	143	one\ntwo\n
+143	 blanks 	143	 blanks 
+143	-n	143	-n
+143	%s $(x) *	143	%s $(x) *
+255		255	
+255	x	255	x
+255	one\ntwo\n	255	one\ntwo\n
+255	 blanks 	255	 blanks 
+255	-n	255	-n
+255	%s $(x) *	255	%s $(x) *

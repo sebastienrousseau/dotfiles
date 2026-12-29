@@ -20,9 +20,6 @@ command: config save
 command: doctor backup
 command: doctor fix
 command: doctor snapshot new
-command: fleet apply
-command: fleet policy set
-command: fleet push
 command: secret edit
 command: secret init
 command: secret key new
@@ -41,4 +38,3 @@ command: system schedule set
 command: system settings apply
 command: system update
 command: theme font install
-command: ui run
