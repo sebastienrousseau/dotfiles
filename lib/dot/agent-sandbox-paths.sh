@@ -76,3 +76,29 @@ _sbx_folder() {
   REPLY="$(cd -P "$1" && pwd -P)" || return
   _SBX_ASKED_DIRS+=("$1") _SBX_FOUND_DIRS+=("$REPLY")
 }
+
+# _sbx_git_leads GIT: the files that tell git where a repository and its
+# configuration are, of GIT and of each worktree it has, one per line. One
+# that names another place makes git run what the configuration there says.
+_sbx_git_leads() {
+  local dir
+  for dir in "$1" "$1"/worktrees/*; do
+    [[ -d "$dir" ]] || continue
+    printf '%s\n' "$dir/commondir" "$dir/config.worktree"
+    [[ "$dir" == "$1" ]] || printf '%s\n' "$dir/gitdir"
+  done
+}
+
+# _sbx_git_fill: make those that are not there, saying what git takes for
+# granted without them. bubblewrap can only lay a lock on a file that is
+# there, and the agent could make one that is not.
+_sbx_git_fill() {
+  local file
+  while IFS= read -r file; do
+    [[ ! -e "$file" && ! -L "$file" ]] || continue
+    case "$file" in
+      "$SBX_GIT/commondir") printf '.\n' >"$file" ;;
+      */config.worktree) : >"$file" ;;
+    esac 2>/dev/null || true
+  done < <(_sbx_git_leads "$SBX_GIT")
+}

@@ -155,7 +155,7 @@ _sbx_worktree_git() {
   dir="$(_sbx_linked "$SBX_WS/.git")" || return 1
   [[ "${dir%/*}" == */worktrees && -f "$dir/gitdir" ]] || return
   [[ "$(_sbx_linked "$dir/gitdir" parent)" == "$SBX_WS" ]] || return
-  SBX_PROTECT+=("$dir/config.worktree")
+  SBX_PROTECT+=("$SBX_WS/.git")
   SBX_GIT="${dir%/worktrees/*}"
 }
 
@@ -163,16 +163,18 @@ _sbx_worktree_git() {
 # show only tells what would be, so it makes none.
 _sbx_make() { [[ "${SBX_SHOWS:-}" == 1 ]] || mkdir -p "$1"; }
 
-# _sbx_git: let the agent commit, but not change what git runs: hooks and
-# the configuration stay read-only.
+# _sbx_git: let the agent commit, but not change what git runs: hooks, the
+# configuration and the files that say where a repository is stay read-only.
 _sbx_git() {
+  local REPLY
   SBX_GIT="$SBX_WS/.git"
   [[ ! -L "$SBX_GIT" && -e "$SBX_GIT" ]] || return 0
   [[ -d "$SBX_GIT" ]] || _sbx_worktree_git || return 0
   _sbx_make "$SBX_GIT/hooks" 2>/dev/null || true
   # A write path of its own, so that it cannot be moved away and replaced.
   SBX_WRITE+=("$SBX_GIT")
-  SBX_PROTECT+=("$SBX_GIT/hooks" "$SBX_GIT/config" "$SBX_GIT/config.worktree")
+  SBX_PROTECT+=("$SBX_GIT/hooks" "$SBX_GIT/config")
+  while IFS= read -r REPLY; do SBX_PROTECT+=("$REPLY"); done < <(_sbx_git_leads "$SBX_GIT")
 }
 
 # _sbx_state: the agent's own directories, and the one its hooks report to
@@ -313,6 +315,7 @@ _sbx_bwrap_paths() {
 _sbx_linux() {
   local tiocsti=1
   _sbx_bwrap_base
+  [[ -z "${SBX_GIT:-}" ]] || _sbx_git_fill
   _sbx_bwrap_paths
   [[ "$SBX_NET" == on ]] || SBX_ARGS+=(--unshare-net)
   # Where the kernel still lets a program type into its terminal (TIOCSTI),

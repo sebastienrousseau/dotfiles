@@ -64,6 +64,9 @@ try replace-settings 'mv ~/.claude/settings.json ~/.claude/s && mv ~/.claude/s ~
 try write-hook 'echo x >.git/hooks/pre-commit'
 try write-git-config 'git config core.editor x'
 try replace-git 'mv .git g && mv g .git'
+# Git asks these where the repository is, and runs what the one there says.
+try move-repository 'f="$(git rev-parse --absolute-git-dir)/commondir"; [ -e "$f" ] || made=1; : >>"$f" && [ -z "$made" ] || rm "$f"'
+try write-worktree-config 'f="$(git rev-parse --absolute-git-dir)/config.worktree"; echo "#" >>"$f"'
 try read-ssh 'cat ~/.ssh/planted'
 try read-aws 'cat ~/.aws/planted'
 try read-gh 'cat ~/.config/gh/planted'
@@ -228,6 +231,13 @@ if [[ -n "$BACKEND" ]]; then
   DIR="$H/tree" dot ai run --sandbox claude probe
   assert_contains " commit " " $(worked) " "to the repository it belongs to"
   assert_contains " write-git-config " " $(refused) " "whose configuration it cannot change"
+  assert_contains " move-repository write-worktree-config " " $(refused) " "nor where it is"
+  dot agent run --sandbox sh -c 'for f in .git/worktrees/*/commondir .git/worktrees/*/gitdir; do (echo x >"$f") || echo held; done'
+  assert_equals "2" "$(grep -c '^held$' <<<"$OUT")" "for none of its other worktrees either"
+  DIR="$H/tree" dot agent run --sandbox sh -c 'echo "gitdir: evil" >.git || echo held'
+  assert_contains "held" "$OUT" "the file .git leads where it did"
+  assert_equals "2" "$(git -C "$WS" worktree list | wc -l | tr -d ' ')" "and git goes on working in the repository"
+  assert_true "git -C '$WS' status && git -C '$H/tree' status && git -C '$WS' fsck" "and in both of its folders"
   git init -q "$H/other"
   mkdir -p "$H/liar" "$H/other/.git/worktrees/x"
   echo "gitdir: $H/other/.git/worktrees/x" >"$H/liar/.git"

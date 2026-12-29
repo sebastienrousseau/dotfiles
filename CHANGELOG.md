@@ -6,6 +6,7 @@ This file documents all notable changes to this project. The format follows [Kee
 
 ### Security
 
+- An agent in the sandbox can no longer say where a repository is. By writing `.git/commondir`, or the file `.git` of a linked worktree, it could choose a program that your next `git status` ran, outside the sandbox.
 - In `dot ai`, a letter allows a request only when the question has been on the screen for 0.7 s and the letter is no part of a word. An agent cannot take the keys meant for the screen, and a project cannot make the screen run a program or read files outside of it.
 - The deny list for AI agents finds a denied command behind `sudo`, `env`, `xargs`, `bash -c`, `then`, `do`, in a subshell and in `<( )`. It missed 42 of the 52 ways to write one that are now tested.
 - `dot config export` makes no bundle when it cannot look for your age key in every file. A search that broke off let the key into the archive.
