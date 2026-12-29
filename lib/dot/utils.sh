@@ -43,6 +43,8 @@ sed_in_place() {
 ## Checks the process PATH first, then falls back to `mise ls --installed`
 ## so mise-managed tools (aqua:foo, npm:bar, plain foo) are recognised
 ## even when their shim hasn't been added to the current shell's PATH.
+## mise is asked offline: what is installed is known here, and without a
+## connection it would wait three seconds a question for the network.
 ## Args:  $1 — command name to look up.
 ## Exit:  0 if available, 1 otherwise. Silent on stdout/stderr.
 check_cmd() {
@@ -52,10 +54,10 @@ check_cmd() {
   fi
   if command -v mise >/dev/null 2>&1; then
     # By the command's name, which is not always the tool's (rg, ripgrep).
-    [[ -z "$(mise which "$cmd" 2>/dev/null || true)" ]] || return 0
+    [[ -z "$(MISE_OFFLINE=1 mise which "$cmd" 2>/dev/null || true)" ]] || return 0
     # Exact tool name: `go` must not match `golangci-lint`, and the name
     # is data, not a regex. Backends prefix it (aqua:owner/name, npm:name).
-    if mise ls --installed 2>/dev/null | awk -v c="$cmd" '
+    if MISE_OFFLINE=1 mise ls --installed 2>/dev/null | awk -v c="$cmd" '
       { n = $1; if (n == c) f = 1; sub(/.*[:\/]/, "", n); if (n == c) f = 1 }
       END { exit !f }'; then
       return 0

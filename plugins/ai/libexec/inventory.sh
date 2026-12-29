@@ -33,7 +33,7 @@ inv_mise_version() {
   local path
   path="$(command -v "$1" || true)"
   if [[ "$path" == */mise/shims/* ]]; then
-    path="$(cd "$HOME" && mise which "$1" 2>/dev/null)" || return 1
+    path="$(cd "$HOME" && MISE_OFFLINE=1 mise which "$1" 2>/dev/null)" || return 1
   fi
   [[ "$path" =~ /mise/installs/[^/]+/v?([0-9]+(\.[0-9]+)+)(~[^/]*)?/ ]] && printf '%s\n' "${BASH_REMATCH[1]}"
 }
