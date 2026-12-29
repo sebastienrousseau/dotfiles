@@ -10,6 +10,7 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="${REPO_ROOT:-$(cd "$SCRIPT_DIR/../../.." && pwd)}"
 source "$SCRIPT_DIR/../../framework/assertions.sh"
 source "$SCRIPT_DIR/../../framework/config_query.sh"
+source "$SCRIPT_DIR/../../framework/trace_env.sh"
 
 WORK="$(cd "$(mktemp -d "${TMPDIR:-/tmp}/devcontainer.XXXXXX")" && pwd)"
 trap 'rm -rf "${WORK:?}"' EXIT
@@ -30,6 +31,7 @@ stub() {
 SPACE="$WORK/workspaces/my-dotfiles"
 mkdir -p "$SPACE/.devcontainer"
 cp "$REPO_ROOT/.devcontainer/install-full.sh" "$SPACE/.devcontainer/"
+trace_as "$SPACE/.devcontainer/install-full.sh" "$REPO_ROOT/.devcontainer/install-full.sh"
 echo defaults >"$SPACE/.chezmoiroot"
 
 STUBS="$WORK/stubs"
