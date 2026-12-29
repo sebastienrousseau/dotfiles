@@ -8,7 +8,7 @@ file is for. Defaults, readers and options come from the code itself. The
 script fails when the code and the register disagree: a DOT_* or DOTFILES_*
 variable the code reads that is not registered, a registered one that nothing
 reads, another default, a key without a line, or an installed file that no
-line covers.
+line covers. A feature flag whose line says "Not read" must have no reader.
 
     tools/docs/gen_settings.py             # rewrite the tables
     tools/docs/gen_settings.py --check     # exit 1 when stale or incomplete
@@ -186,6 +186,18 @@ def leaves(table: dict, prefix: str = "") -> list[tuple[str, object]]:
     return found
 
 
+def flags_read(root: Path, files: list[str]) -> dict[str, str]:
+    """{features.NAME: a template that reads it}."""
+    found: dict[str, str] = {}
+    for name in files:
+        if name.startswith("defaults/") and not name.endswith((".md", ".toml")):
+            text = re.sub(r"\{\{-?\s*/\*.*?\*/", "", (root / name).read_text("utf-8", "replace"), flags=re.DOTALL)
+            for line in text.splitlines():
+                if "{{" in line:
+                    found |= {flag: name for flag in re.findall(r"\.(features\.\w+)", line)}
+    return found
+
+
 def key_line(key: str, register: dict[str, str]) -> str | None:
     """The line of [keys] for key: its own, or its table's."""
     while key:
@@ -214,6 +226,7 @@ class Settings:
         files = tracked(root)
         self.code = Code(root, files)
         self.installed = installed(files)
+        self.flags = flags_read(root, files)
         self.options = [
             line.split("|")[1:]
             for line in (root / COMMANDS).read_text().splitlines()
@@ -256,6 +269,11 @@ class Settings:
             used.add(line)
             if line is None:
                 found.append(f"{key} is a key of {KEYS} but is not in {REGISTER}")
+        found += [
+            f"{line} is read by {self.flags[line]}, but {REGISTER} says it is not"
+            for line, does in register.items()
+            if does.startswith("Not read") and line in self.flags
+        ]
         return found + [
             f"{line} is in {REGISTER}, but {KEYS} has no such key" for line in register if line not in used
         ]

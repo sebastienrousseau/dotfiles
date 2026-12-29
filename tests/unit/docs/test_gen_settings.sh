@@ -94,6 +94,12 @@ refused "another default" "DOT_COLOR: docs/settings.toml says blue, the code say
 tree new-key
 echo 'features.fish = false' >>"$T/defaults/.chezmoidata.toml"
 refused "a new key" "features.fish is a key of defaults/.chezmoidata.toml but is not in docs/settings.toml"
+tree read-flag
+sed -i.bak 's/Installs zsh./Not read. It changes nothing./' "$T/docs/settings.toml"
+gen "$T"
+assert_equals "0:" "$RC:$OUT" "a flag nothing reads may say so"
+echo '{{ if .features.zsh }}x{{ end }}' >"$T/defaults/dot_config/private_a.conf.tmpl"
+refused "a flag that is read after all" "features.zsh is read by defaults/dot_config/private_a.conf.tmpl, but docs/settings.toml says it is not"
 tree new-file
 : >"$T/defaults/dot_newrc"
 # shellcheck disable=SC2088 # the message shows the tilde
