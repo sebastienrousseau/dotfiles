@@ -303,14 +303,14 @@ The choice is kept with the mode, and `DOT_AGENT_SANDBOX=on` or `off` overrides 
 What it does:
 
 - **Writes** go only to the directory you start in, a temporary directory of the agent's own, and that agent's state (`~/.claude` and the like). Its settings, instructions, plugins and skills there stay read-only, as do the repository's git hooks and configuration. Started in your home directory or above it, an agent can change nothing there: that is for questions, and work belongs in a project's directory.
-- **Credential stores** are unreadable: SSH, GnuPG, cloud, registry and GitHub credentials, `dot secret`'s stores, browser profiles, shell histories and the other agents' sign-ins. Variables that look like secrets are dropped, except the agent's own keys.
+- **Credential stores** are unreadable: SSH, GnuPG, cloud, registry and GitHub credentials, `dot secret`'s stores, browser profiles, shell histories and the other agents' sign-ins. So are the copies `dot` makes of your files: the installer's `~/.dotfiles.bak.*`, what an apply saves for a rollback, and `dot doctor backup`'s archives. Variables that look like secrets are dropped, except the agent's own keys.
 - **Other programs** are out of reach: ssh-agent, D-Bus, Docker and the desktop, and other processes. So `git push` over SSH and signed commits fail inside; do those yourself, after reading the diff.
 - **`--no-network`** cuts the network. A hosted agent cannot work without it, so this is for local commands.
 
 What it does not do:
 
 - The network is open otherwise, to any host and to services on this machine (`127.0.0.1`, and on Linux abstract sockets). The agent can send away what it can read.
-- What it can read is everything not listed above. The stores are a deny list: a secret kept elsewhere, such as an `.env` in the project, is readable. `dot agent policy show` prints the list in force.
+- What it can read is everything not listed above. The stores are a deny list: a secret kept elsewhere, such as an `.env` in the project or a backup you made yourself, is readable. Name your own places in `DOT_SANDBOX_HIDE`, with a colon between two: `export DOT_SANDBOX_HIDE="$HOME/Archive:$HOME/keys"`. `dot agent policy show` prints the list in force.
 - The agent reads its own sign-in, and could leak it. On macOS, Claude Code may use the keychain, where its sign-in is, and the files of other keychains are readable (their contents are encrypted).
 - On macOS other programs' temporary files are readable.
 
@@ -323,6 +323,7 @@ What stays yours to watch:
 Before you start one:
 
 - Sign in first, outside: a browser cannot be opened from inside. Start at the top of a repository, or commits fail; in a submodule they always do. Caches are empty at each start.
+- On macOS a program in the sandbox checks certificates against `/etc/ssl/cert.pem`, not your keychain. If your company adds a certificate of its own there, name a file that holds it in `SSL_CERT_FILE`.
 - On macOS an agent that starts a `sandbox-exec` of its own must have that turned off, because they do not nest: `dot` does it for Codex.
 
 ### Ubuntu

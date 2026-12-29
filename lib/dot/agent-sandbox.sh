@@ -214,10 +214,11 @@ _sbx_state() {
   done < <(_sbx_list PROTECT "$SBX_AGENT")
 }
 
-# _sbx_stores: every credential store, one path per line: the list above,
-# where variables put them, and the other agents' sign-in files.
+# _sbx_stores: every credential store, one path per line: the list above, the
+# installer's copies, where variables put them, and other agents' sign-ins.
 _sbx_stores() {
   local name
+  printf '%s\n' "$HOME"/.dotfiles.bak.*
   for name in "${_SBX_STORES[@]}"; do _sbx_path "$name"; done
   for name in "${_SBX_STORE_VARS[@]}"; do
     [[ -z "${!name:-}" ]] || printf '%s\n' "${!name}" | tr ':' '\n'
@@ -245,7 +246,10 @@ _sbx_plan() {
   _sbx_holds_home "$SBX_WS" || _sbx_git
   _sbx_state
   while IFS= read -r path; do
-    [[ "$path" != /* ]] || SBX_HIDE+=("$(_sbx_real "$path")")
+    [[ -n "$path" ]] || continue
+    path="${path/#\~\//$HOME/}"
+    [[ "$path" == /* ]] || path="$PWD/$path"
+    SBX_HIDE+=("$(_sbx_real "$path")")
   done < <(_sbx_stores && _sbx_sockets)
 }
 
@@ -262,8 +266,8 @@ _sbx_secret() {
 }
 
 # _sbx_env TMP: drop secrets but the agent's own keys, and the addresses of
-# the user's agents and desktop; point caches at TMP, since the real ones
-# are read-only.
+# the user's agents and desktop; point caches at TMP, since the real ones are
+# read-only, and Claude Code too: it does not follow TMPDIR.
 _sbx_env() {
   local name keys
   keys=" $(ai_roster_list KEYS "$SBX_AGENT" | tr '\n' ' ')"
@@ -274,7 +278,7 @@ _sbx_env() {
     fi
   done
   unset SSH_AUTH_SOCK SSH_AGENT_PID GPG_AGENT_INFO DBUS_SESSION_BUS_ADDRESS DISPLAY WAYLAND_DISPLAY XAUTHORITY
-  export TMPDIR="$1" XDG_CACHE_HOME="$1/cache" GOCACHE="$1/cache/go-build" npm_config_cache="$1/cache/npm"
+  export TMPDIR="$1" CLAUDE_CODE_TMPDIR="$1" XDG_CACHE_HOME="$1/cache" GOCACHE="$1/cache/go-build" npm_config_cache="$1/cache/npm"
 }
 
 # ── Linux: bubblewrap ────────────────────────────────────────────────────
@@ -365,6 +369,7 @@ _sbx_profile_net() {
 (allow mach-lookup
   (global-name "com.apple.networkd") (global-name "com.apple.ocspd")
   (global-name "com.apple.trustd") (global-name "com.apple.trustd.agent")
+  (global-name "com.apple.TrustEvaluationAgent")
   (global-name "com.apple.SystemConfiguration.DNSConfiguration")
   (global-name "com.apple.SystemConfiguration.configd"))
 EOF
@@ -395,6 +400,8 @@ _sbx_darwin() {
   trap 'rm -rf "${SBX_TMP:?}"' EXIT
   SBX_TMP="$(_sbx_real "$SBX_TMP")"
   _sbx_env "$SBX_TMP"
+  # For programs that would ask the keychain which certificates to trust.
+  [[ -n "${SSL_CERT_FILE:-}" || ! -r /etc/ssl/cert.pem ]] || export SSL_CERT_FILE=/etc/ssl/cert.pem
   # Codex runs its commands through sandbox-exec too, and the two do not nest.
   [[ "${1##*/}" != codex ]] || set -- "$1" -c 'sandbox_mode="danger-full-access"' "${@:2}"
   cd "$SBX_WS" && sandbox-exec -p "$(_sbx_profile "$SBX_TMP")" "$@" || rc=$?
