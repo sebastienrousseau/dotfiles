@@ -610,12 +610,13 @@ test_start "platform_docker_aliases_exist"
 assert_file_exists "$REPO_ROOT/defaults/.chezmoitemplates/aliases/docker/docker.aliases.sh" "docker aliases must exist"
 
 # The tool is a stub in a folder of its own: an alias that names a fixed path
-# would not reach it.
+# would not reach it. "$BASH" is this bash: the one in /bin on macOS is 3.2,
+# which has no BASH_ALIASES.
 _xp_first_word() { # <tool> <alias file>: what each alias runs, once each
   mkdir -p "$_xp_tmp/tool"
   printf '#!/bin/sh\n' >"$_xp_tmp/tool/$1"
   chmod +x "$_xp_tmp/tool/$1"
-  env -i HOME="$HOME" PATH="$_xp_tmp/tool:/usr/bin:/bin" bash -c '
+  env -i HOME="$HOME" PATH="$_xp_tmp/tool:/usr/bin:/bin" "$BASH" -c '
     source "$1" >/dev/null 2>&1
     for name in "${!BASH_ALIASES[@]}"; do printf "%s\n" "${BASH_ALIASES[$name]%% *}"; done' _ "$2" | sort -u
 }
