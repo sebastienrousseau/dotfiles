@@ -1,0 +1,83 @@
+#!/usr/bin/env bash
+# SPDX-License-Identifier: Apache-2.0 OR MIT
+# Copyright (c) 2015-2026 Sebastien Rousseau
+# test-kind: structural
+# shellcheck disable=SC1090,SC1091
+# benches/run-cases.txt against the commands that exist.
+#
+# In December 2026 92 of its 156 cases named commands removed in 0.2.538. Each
+# answered "was removed" and exited 127, the benchmark recorded -1, and the
+# job stayed green. The benchmark now fails on an exit status the table does
+# not expect; this says it sooner, and says what the benchmark cannot: which
+# read commands have no case.
+set -uo pipefail
+
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+REPO_ROOT="${REPO_ROOT:-$(cd "$SCRIPT_DIR/../.." && pwd)}"
+source "$SCRIPT_DIR/../framework/assertions.sh"
+
+WORK="$(mktemp -d "${TMPDIR:-/tmp}/bench-cases.XXXXXX")"
+trap 'rm -rf "$WORK"' EXIT
+COMMANDS="$REPO_ROOT/lib/dot/data/commands.txt"
+
+# rows <table>: its lines without comments.
+rows() { grep -vE '^(#|$)' "$1"; }
+
+# malformed <table>: rows of none of the three shapes its header describes.
+malformed() {
+  rows "$1" | grep -vE '^[a-z0-9-]+\|[^|]*\|[0-9]+(/[0-9]+)*$' |
+    grep -vE '^help:[a-z-]+\|\|[0-9]+$' | grep -vE '^-\|[a-z ]+\|[^|]+$'
+}
+
+# repeated_ids <table>
+repeated_ids() { rows "$1" | cut -d'|' -f1 | grep -vx -- - | sort | uniq -d; }
+
+# removed_names <table>: cases that run a removed name without expecting 127.
+removed_names() {
+  rows "$1" | awk -F'|' '
+    FNR == NR { if ($1 == "alias" && $3 == "removed") gone[$2] = 1; next }
+    $1 == "-" || $1 ~ /^help:/ || $3 == "127" { next }
+    { n = split($2, w, " "); name = ""
+      for (i = 1; i <= n; i++) {
+        name = (i == 1 ? w[1] : name " " w[i])
+        if (name in gone) { print $1 ": dot " name; next }
+      } }' "$COMMANDS" -
+}
+
+# uncovered <table>: read commands that no case runs and no `-` row explains.
+uncovered() {
+  rows "$1" | awk -F'|' '
+    FNR == NR { if ($1 == "cmd" && $4 == "read") want[$2] = 1; next }
+    $1 ~ /^help:/ { next }
+    { n = split($2, w, " "); name = ""
+      for (i = 1; i <= n; i++) {
+        name = (i == 1 ? w[1] : name " " w[i])
+        delete want[name]
+      } }
+    END { for (c in want) print c }' "$COMMANDS" - | sort
+}
+
+CASES="$REPO_ROOT/benches/run-cases.txt"
+
+test_start "bench_cases_are_well_formed"
+assert_empty "$(malformed "$CASES")" "every row has one of the three shapes"
+assert_empty "$(repeated_ids "$CASES")" "every id is there once"
+
+test_start "bench_cases_run_no_removed_name"
+assert_empty "$(removed_names "$CASES")" "no case runs a name that was removed"
+
+test_start "bench_cases_cover_every_read_command"
+assert_empty "$(uncovered "$CASES")" "every read command has a case, or a reason for having none"
+
+# Each check, against a table with one fault.
+test_start "bench_cases_checks_find_the_fault"
+printf 'a|config status|\n' >"$WORK/shape"
+printf 'a|config status|0\na|config diff|0\n' >"$WORK/twice"
+printf 'old|heal --dry-run|0\ntold|heal|127\n' >"$WORK/removed"
+grep -v '^status|' "$CASES" >"$WORK/missing"
+assert_equals "a|config status|" "$(malformed "$WORK/shape")" "a row without a status"
+assert_equals "a" "$(repeated_ids "$WORK/twice")" "an id used twice"
+assert_equals "old: dot heal" "$(removed_names "$WORK/removed")" "a removed name, unless its 127 is expected"
+assert_equals "config status" "$(uncovered "$WORK/missing")" "a read command without a case"
+
+print_summary

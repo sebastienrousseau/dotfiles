@@ -249,6 +249,9 @@ _fm_check_cold_start() {
   fi
 }
 
+# _fm_rows_with <run|help>: how many rows name a benchmark of that kind.
+_fm_rows_with() { grep -cE "\\| \`$1:[a-z0-9-]+\` \\|" "$MATRIX" || true; }
+
 _fm_check_benches() {
   local unknown_bench
   if ! bash "$BENCH" --list-ids >"$work/bench-ids.txt" 2>/dev/null ||
@@ -263,6 +266,7 @@ _fm_check_benches() {
   else
     say "  ✓ every named benchmark id exists ($(count "$work/matrix-benches.txt") referenced, $(count "$work/bench-ids.txt") available)"
   fi
+  say "  • rows with a timed run: $(_fm_rows_with run); with only a timed help page: $(_fm_rows_with help)"
   _fm_check_cold_start
 }
 

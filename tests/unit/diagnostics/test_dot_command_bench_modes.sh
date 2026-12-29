@@ -17,8 +17,8 @@ trap 'rm -rf "$WORK"' EXIT
 FAKE="$WORK/repo"
 mkdir -p "$FAKE/bin" "$FAKE/lib/dot/data" "$FAKE/benches" "$WORK/home"
 printf 'apply|core\nstatus|core\n--help|meta\n' >"$FAKE/lib/dot/data/routes.txt"
-printf 'dom|ai|x\n' >"$FAKE/lib/dot/data/commands.txt"
-printf 'status-json|status --json\nbroken|broken now\n' >"$FAKE/benches/run-cases.txt"
+printf 'dom|ai|x\ndom|old|x\n' >"$FAKE/lib/dot/data/commands.txt"
+printf '# a comment\n\nstatus-json|status --json|0\nbroken|broken now|0/3\n-|serve|runs on\nhelp:old||127\n' >"$FAKE/benches/run-cases.txt"
 cat >"$FAKE/bin/dot" <<STUB
 #!/usr/bin/env bash
 printf '%s\n' "\$*" >>"$WORK/calls"
@@ -26,22 +26,27 @@ printf '%s\n' "\$*" >>"$WORK/calls"
   printf 'home=%s\nregistry=%s\n' "\$HOME" "\$DOTFILES_REGISTRY_URL"
   cat "\$HOME/.config/dotfiles/fleet.toml" "\${DOTFILES_REGISTRY_URL#file://}"
   command -v sudo
+  printf 'dotfiles_dir=%s zdotdir=%s\n' "\${DOTFILES_DIR-unset}" "\${ZDOTDIR-unset}"
 } >"$WORK/seen"
-[[ "\$1" != broken ]]
+case "\$1" in
+  broken) exit "\$(cat "$WORK/broken-status")" ;;
+  old) echo "dot old was removed" && exit 127 ;;
+esac
 STUB
-NO_HF="$(host_path_without "$WORK/sys" hyperfine shasum)"
+echo 3 >"$WORK/broken-status"
+NO_SHASUM="$(host_path_without "$WORK/sys" shasum)"
 
-if [[ ! -e "$NO_HF/sha256sum" ]]; then # macOS: only shasum, under the other name
-  printf '#!/bin/sh\nexec /usr/bin/shasum -a 256 "$@"\n' >"$NO_HF/sha256sum"
-  chmod +x "${NO_HF:?}/sha256sum"
+if [[ ! -e "$NO_SHASUM/sha256sum" ]]; then # macOS: only shasum, under the other name
+  printf '#!/bin/sh\nexec /usr/bin/shasum -a 256 "$@"\n' >"$NO_SHASUM/sha256sum"
+  chmod +x "${NO_SHASUM:?}/sha256sum"
 fi
 
-# bench <args...>: sets OUT, ERR and RC; the portable timer is used
-# and only sha256sum is there to hash with.
+# bench <args...>: sets OUT, ERR and RC; only sha256sum is there to hash with.
 bench() {
   : >"$WORK/calls"
   RC=0
-  env PATH="$NO_HF" HOME="$WORK/home" REPO_ROOT="$FAKE" DOT_BENCH_RUNS=1 \
+  env PATH="$NO_SHASUM" HOME="$WORK/home" REPO_ROOT="$FAKE" DOT_BENCH_RUNS=1 \
+    DOTFILES_DIR="$WORK/home/real" ZDOTDIR="$WORK/home/zsh" \
     bash "$BENCH" "$@" >"$WORK/out" 2>"$WORK/err" </dev/null || RC=$?
   OUT="$(cat "$WORK/out")"
   ERR="$(cat "$WORK/err")"
@@ -51,6 +56,7 @@ test_start "bench_list_ids"
 bench --list-ids
 assert_equals "0|help:ai
 help:apply
+help:old
 help:status
 run:broken
 run:status-json" "$RC|$OUT" "ids of both kinds, sorted, flag aliases left out"
@@ -69,10 +75,10 @@ test_start "bench_help_sweep_only_by_default"
 bench
 assert_equals "0|ai --help
 apply --help
+old --help
 status --help" "$RC|$(cat "$WORK/calls")" "each command's --help is timed once"
 assert_contains "mode       : help" "$OUT" "the mode is printed"
-assert_contains "timer      : portable median-of-1" "$OUT" "the timer is printed"
-assert_contains "3 cases benchmarked." "$OUT" "the count is printed"
+assert_contains "4 cases benchmarked." "$OUT" "the count is printed"
 
 test_start "bench_runs_in_a_throwaway_home"
 seen="$(cat "$WORK/seen")"
@@ -81,19 +87,36 @@ assert_not_equals "$WORK/home" "$box" "the caller's HOME is not used"
 assert_contains "registry=file://$box/work/registry/index.json" "$seen" "the registry is a local file"
 assert_contains 'ssh = "user@bench.local"' "$seen" "the fleet fixture is there"
 assert_true "grep -qE '\"sha256\":\"[0-9a-f]{64}\"' '$WORK/seen'" "the registry names its archive's hash"
+assert_contains "dotfiles_dir=unset zdotdir=unset" "$seen" "nothing points at the caller's own files"
 assert_contains "$box/bin/sudo" "$seen" "sudo is a stub"
 assert_false "[[ -e '$box' ]]" "the sandbox is removed"
 
 test_start "bench_full_writes_a_report"
 bench --full --output "$WORK/report.json" --runs 2
 assert_equals 0 "$RC" "the full sweep succeeds"
-assert_contains "Wrote $WORK/report.json (5 cases)" "$OUT" "the report is announced"
+assert_contains "Wrote $WORK/report.json (6 cases)" "$OUT" "the report is announced"
 if command -v jq >/dev/null 2>&1; then
-  assert_equals "portable|2|full|5|broken now|-1" \
-    "$(jq -r '[.tool, .runs, .mode, (.cases | length), .cases[4].argv, .cases[4].median_ms]
+  assert_equals "2|full|6|broken now|true" \
+    "$(jq -r '[.runs, .mode, (.cases | length), .cases[5].argv, (.cases[5].median_ms >= 0)]
       | map(tostring) | join("|")' "$WORK/report.json" 2>/dev/null)" \
-    "tool, runs, mode and cases, a failing command as -1"
+    "runs, mode and cases, one that ends as expected with 3"
 fi
+
+test_start "bench_relative_output_is_kept"
+mkdir -p "$WORK/here"
+(cd "$WORK/here" && bench --output rel.json)
+assert_file_exists "$WORK/here/rel.json" "a relative path is the caller's, not the sandbox's"
+
+test_start "bench_fails_on_an_unexpected_status"
+echo 127 >"$WORK/broken-status"
+bench --full --output "$WORK/red.json"
+echo 3 >"$WORK/broken-status"
+assert_equals 1 "$RC" "the run fails"
+assert_contains "::error::run:broken: dot broken now: exit 127, expected 0/3" "$ERR" "the case is named with both statuses"
+assert_contains "::error::1 case(s) did not end as benches/run-cases.txt expects" "$ERR" "and counted"
+assert_not_contains '"id":"run:broken"' "$(cat "$WORK/red.json")" "no time is recorded for it"
+assert_contains '"id":"run:status-json"' "$(cat "$WORK/red.json")" "the others are"
+printf 'dom|ai|x\n' >"$FAKE/lib/dot/data/commands.txt"
 
 test_start "bench_budget"
 bench --budget-ms 600000

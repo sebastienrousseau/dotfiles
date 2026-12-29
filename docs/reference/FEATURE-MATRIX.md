@@ -31,7 +31,9 @@ deleted without the matrix going red.
 The gate prints the current row and command counts. Two things hold for
 every row:
 
-- it names a benchmark and a runnable example;
+- it names a runnable example and a benchmark, which either runs the command
+  (`run:`) or times only its help page (`help:`). The gate prints how many
+  rows have which;
 - it is either `regression` (exercised end to end against the real CLI in a
   sandboxed `HOME`) or `smoke`.
 
@@ -50,8 +52,8 @@ renders help for the right command without performing the command.
 # One group:
 bash tests/regression/test_feature_matrix_fleet_registry.sh
 
-# The benchmarks (help cold-start for every command; --full adds the
-# read-only invocations):
+# The benchmarks (the help page of every command; --full adds the
+# invocations of benches/run-cases.txt):
 bash benches/dot_command_bench.sh --full --output bench.json
 
 # The examples:
@@ -68,7 +70,7 @@ bash scripts/qa/check-feature-matrix.sh
 | Command | The `dot` command. A row still keyed by a name removed in 0.2.538 reads `` `dot old` → `dot new` ``: the old name now exits 127 and names its replacement, and the regression test runs the new spelling. The gate keeps these rows because `docs/manual/command-index.md` still lists the old names. Their Variant cell keeps the old subcommand wording. |
 | Variant | The specific flag, subcommand, environment variable or config key this row pins. |
 | Regression test | A shell function in `tests/regression/test_feature_matrix_*.sh`. |
-| Benchmark | An id from `benches/dot_command_bench.sh`. `help:<cmd>` is that command's cold-start; `run:<id>` is a real read-only invocation. |
+| Benchmark | An id from `benches/dot_command_bench.sh`. `run:<id>` times a run of the command, with the arguments and exit status that `benches/run-cases.txt` gives. `help:<cmd>` times only the command's help page: what this row describes is not timed. |
 | Example | A runnable script under `examples/`, executed by `scripts/qa/validate-examples.sh`. |
 | Manual | Where the feature is documented. |
 | Coverage | `regression`, or `smoke` plus the reason the feature is unmeasurable in CI. |
@@ -80,11 +82,11 @@ bash scripts/qa/check-feature-matrix.sh
 |---------|---------|-----------------|-----------|---------|--------|----------|
 | `dot version` | (default) | `test_fm_version` | `run:version` | `examples/example-dot-meta.sh` | `docs/manual/03-reference/01-dot-cli.md` | regression |
 | `dot version` | --version | `test_fm_version_long_flag` | `run:version-flag` | `examples/example-dot-meta.sh` | `docs/manual/03-reference/01-dot-cli.md` | regression |
-| `dot version` | -v | `test_fm_version_short_flag` | `help:version` | `examples/example-dot-meta.sh` | `docs/manual/03-reference/01-dot-cli.md` | regression |
+| `dot version` | -v | `test_fm_version_short_flag` | `run:version` | `examples/example-dot-meta.sh` | `docs/manual/03-reference/01-dot-cli.md` | regression |
 | `dot help` | (default overview) | `test_fm_help_overview` | `run:help` | `examples/example-dot-meta.sh` | `docs/manual/03-reference/01-dot-cli.md` | regression |
 | `dot help` | dot (no arguments) | `test_fm_help_no_args` | `run:help-noargs` | `examples/example-dot-meta.sh` | `docs/manual/03-reference/01-dot-cli.md` | regression |
 | `dot help` | --help | `test_fm_help_long_flag` | `run:help-flag` | `examples/example-dot-meta.sh` | `docs/manual/03-reference/01-dot-cli.md` | regression |
-| `dot help` | -h | `test_fm_help_short_flag` | `help:help` | `examples/example-dot-meta.sh` | `docs/manual/03-reference/01-dot-cli.md` | regression |
+| `dot help` | -h | `test_fm_help_short_flag` | `run:help` | `examples/example-dot-meta.sh` | `docs/manual/03-reference/01-dot-cli.md` | regression |
 | `dot help` | all | `test_fm_help_all` | `run:help-all` | `examples/example-dot-meta.sh` | `docs/manual/03-reference/01-dot-cli.md` | regression |
 | `dot help` | <command> | `test_fm_help_topic` | `run:help-topic` | `examples/example-dot-meta.sh` | `docs/manual/03-reference/01-dot-cli.md` | regression |
 | `dot help` | <unknown> (exit 1) | `test_fm_help_unknown_topic` | `run:help-unknown` | `examples/example-dot-meta.sh` | `docs/manual/03-reference/01-dot-cli.md` | regression |
@@ -95,7 +97,7 @@ bash scripts/qa/check-feature-matrix.sh
 | `dot help` | unknown command (exit 1) | `test_fm_unknown_command` | `run:unknown-command` | `examples/example-dot-meta.sh` | `docs/manual/03-reference/01-dot-cli.md` | regression |
 | `dot help` | ~/.config/dotfiles/commands/<name>.sh user command (with DOT_ALLOW_PATH_PLUGINS=1) | `test_fm_user_custom_command` | `run:user-command` | `examples/example-dot-meta.sh` | `docs/manual/03-reference/01-dot-cli.md` | regression |
 | `dot help` | DOTFILES_SHOW_LOGO=0 suppresses the product banner | `test_fm_env_dotfiles_show_logo` | `run:version-nologo` | `examples/example-dot-meta.sh` | `docs/manual/03-reference/03-environment.md` | regression |
-| `dot help` | NO_COLOR=1 strips ANSI from non-TTY output | `test_fm_env_no_color` | `help:version` | `examples/example-dot-meta.sh` | `docs/manual/03-reference/03-environment.md` | regression |
+| `dot help` | NO_COLOR=1 strips ANSI from non-TTY output | `test_fm_env_no_color` | `run:help` | `examples/example-dot-meta.sh` | `docs/manual/03-reference/03-environment.md` | regression |
 
 ## core.sh
 
@@ -136,28 +138,28 @@ bash scripts/qa/check-feature-matrix.sh
 | `dot doctor` | --drift / -d | `test_fm_doctor_drift` | `run:doctor-drift` | `examples/example-dot-diagnostics.sh` | `docs/manual/03-reference/01-dot-cli.md` | regression |
 | `dot doctor` | --heal / -H | `test_fm_doctor_heal` | `help:doctor` | `examples/example-dot-diagnostics.sh` | `docs/manual/03-reference/01-dot-cli.md` | regression |
 | `dot doctor` | --audit / -a | `test_fm_doctor_audit` | `help:doctor` | `examples/example-dot-diagnostics.sh` | `docs/manual/03-reference/01-dot-cli.md` | regression |
-| `dot doctor` | --json / -j, --ai / -A passthrough | `test_fm_doctor_json` | `help:doctor` | `examples/example-dot-diagnostics.sh` | `docs/manual/03-reference/01-dot-cli.md` | regression |
+| `dot doctor` | --json / -j, --ai / -A passthrough | `test_fm_doctor_json` | `run:doctor` | `examples/example-dot-diagnostics.sh` | `docs/manual/03-reference/01-dot-cli.md` | regression |
 | `dot doctor` | --benchmark / -b | `test_fm_smoke_doctor_benchmark` | `help:doctor` | `examples/example-dot-diagnostics.sh` | `docs/manual/03-reference/01-dot-cli.md` | **smoke** — runs tests/benchmark.sh (hyperfine over every shell, minutes) — covered by benches/bench.sh |
 | `dot heal` → `dot doctor fix` | (default) | `test_fm_heal` | `run:heal` | `examples/example-dot-diagnostics.sh` | `docs/manual/03-reference/01-dot-cli.md` | regression |
 | `dot heal` → `dot doctor fix` | --dry-run / -n | `test_fm_heal_dry_run` | `run:heal-dry-run` | `examples/example-dot-diagnostics.sh` | `docs/manual/03-reference/01-dot-cli.md` | regression |
 | `dot health` → `dot doctor status` | (default) | `test_fm_health` | `run:health` | `examples/example-dot-diagnostics.sh` | `docs/manual/command-index.md` | regression |
 | `dot health` → `dot doctor status` | --json / -j | `test_fm_health_json` | `run:health-json` | `examples/example-dot-diagnostics.sh` | `docs/manual/command-index.md` | regression |
-| `dot health` → `dot doctor status` | --verbose / -v (accepted for old scripts; every check is always shown) | `test_fm_health_verbose` | `help:doctor` | `examples/example-dot-diagnostics.sh` | `docs/manual/command-index.md` | regression |
+| `dot health` → `dot doctor status` | --verbose / -v (accepted for old scripts; every check is always shown) | `test_fm_health_verbose` | `run:health` | `examples/example-dot-diagnostics.sh` | `docs/manual/command-index.md` | regression |
 | `dot health-check` (retired: exits 127 naming `dot doctor`) | alias of health | `test_fm_health_check_alias` | `help:doctor` | `examples/example-dot-diagnostics.sh` | `docs/manual/command-index.md` | regression |
 | `dot health` → `dot doctor status` | --fix / -f, --force / -F | `test_fm_smoke_health_fix` | `help:doctor` | `examples/example-dot-diagnostics.sh` | `docs/manual/command-index.md` | **smoke** — --fix re-applies chezmoi and rewrites shell configs in $HOME |
 | `dot security-score` → `dot security score show` | (default) | `test_fm_security_score` | `run:security-score` | `examples/example-dot-diagnostics.sh` | `docs/manual/command-index.md` | regression |
 | `dot security-score` → `dot security score show` | --json / -j | `test_fm_security_score_json` | `run:security-score-json` | `examples/example-dot-diagnostics.sh` | `docs/manual/command-index.md` | regression |
-| `dot security-score` → `dot security score show` | --quiet / -q, --verbose / -v | `test_fm_security_score_quiet` | `help:security` | `examples/example-dot-diagnostics.sh` | `docs/manual/command-index.md` | regression |
+| `dot security-score` → `dot security score show` | --quiet / -q, --verbose / -v | `test_fm_security_score_quiet` | `run:security-score` | `examples/example-dot-diagnostics.sh` | `docs/manual/command-index.md` | regression |
 | `dot score` → `dot doctor score` | (default) | `test_fm_score` | `run:score` | `examples/example-dot-diagnostics.sh` | `docs/manual/03-reference/01-dot-cli.md` | regression |
 | `dot score` → `dot doctor score` | --json / -j | `test_fm_score_json` | `run:score-json` | `examples/example-dot-diagnostics.sh` | `docs/manual/03-reference/01-dot-cli.md` | regression |
-| `dot scorecard` → `dot doctor score show` | alias of score | `test_fm_scorecard` | `help:doctor` | `examples/example-dot-diagnostics.sh` | `docs/manual/command-index.md` | regression |
+| `dot scorecard` → `dot doctor score show` | alias of score | `test_fm_scorecard` | `run:score` | `examples/example-dot-diagnostics.sh` | `docs/manual/command-index.md` | regression |
 | `dot perf` → `dot doctor perf show` | --json / -j, --runs / -r | `test_fm_perf_json` | `run:perf` | `examples/example-dot-diagnostics.sh` | `docs/manual/03-reference/01-dot-cli.md` | regression |
 | `dot perf` → `dot doctor perf show` | --profile / -p, --target / -t, --shell / -s, --by-tool, --reset, --baseline, --no-baseline-check | `test_fm_perf_profile` | `help:doctor` | `examples/example-dot-diagnostics.sh` | `docs/manual/03-reference/01-dot-cli.md` | regression |
 | `dot conflicts` → `dot doctor conflict list` | (default) | `test_fm_conflicts` | `run:conflicts` | `examples/example-dot-diagnostics.sh` | `docs/manual/command-index.md` | regression |
 | `dot locks` → `dot tool list --locked` | (default) | `test_fm_locks` | `run:locks` | `examples/example-dot-diagnostics.sh` | `docs/manual/command-index.md` | regression |
 | `dot snapshot` → `dot doctor snapshot new` | (default) | `test_fm_snapshot` | `run:snapshot` | `examples/example-dot-diagnostics.sh` | `docs/manual/command-index.md` | regression |
-| `dot snapshot` → `dot doctor snapshot new` | --baseline / -b, --force / -f | `test_fm_snapshot_baseline` | `help:doctor` | `examples/example-dot-diagnostics.sh` | `docs/manual/command-index.md` | regression |
-| `dot snapshot` → `dot doctor snapshot new` | XDG_STATE_HOME controls where snapshots/attestations are written | `test_fm_env_xdg_state_home` | `help:doctor` | `examples/example-dot-diagnostics.sh` | `docs/manual/03-reference/03-environment.md` | regression |
+| `dot snapshot` → `dot doctor snapshot new` | --baseline / -b, --force / -f | `test_fm_snapshot_baseline` | `run:snapshot` | `examples/example-dot-diagnostics.sh` | `docs/manual/command-index.md` | regression |
+| `dot snapshot` → `dot doctor snapshot new` | XDG_STATE_HOME controls where snapshots/attestations are written | `test_fm_env_xdg_state_home` | `run:snapshot` | `examples/example-dot-diagnostics.sh` | `docs/manual/03-reference/03-environment.md` | regression |
 | `dot attest` | (default) | `test_fm_attest` | `run:attest` | `examples/example-dot-diagnostics.sh` | `docs/manual/03-reference/01-dot-cli.md` | regression |
 | `dot attest` | --json / -j | `test_fm_attest_json` | `run:attest-json` | `examples/example-dot-diagnostics.sh` | `docs/manual/03-reference/01-dot-cli.md` | regression |
 | `dot attest` | --write / -w | `test_fm_attest_write` | `help:attest` | `examples/example-dot-diagnostics.sh` | `docs/manual/03-reference/01-dot-cli.md` | regression |
@@ -172,9 +174,9 @@ bash scripts/qa/check-feature-matrix.sh
 | `dot drift` → `dot doctor drift show` | (default) | `test_fm_drift` | `run:drift` | `examples/example-dot-diagnostics.sh` | `docs/manual/command-index.md` | regression |
 | `dot drift` → `dot doctor drift show` | --json / -j, --diff / -d | `test_fm_drift_json` | `run:drift-json` | `examples/example-dot-diagnostics.sh` | `docs/manual/command-index.md` | regression |
 | `dot history` → `dot shell history list` | (default, reads $HISTFILE) | `test_fm_history` | `run:history` | `examples/example-dot-diagnostics.sh` | `docs/manual/command-index.md` | regression |
-| `dot history` → `dot shell history list` | (no history file, exit 1) | `test_fm_history_missing` | `help:shell` | `examples/example-dot-diagnostics.sh` | `docs/manual/command-index.md` | regression |
-| `dot history` → `dot shell history list` | HISTFILE selects the shell history analysed | `test_fm_env_histfile` | `help:shell` | `examples/example-dot-diagnostics.sh` | `docs/manual/03-reference/03-environment.md` | regression |
-| `dot benchmark` → `dot doctor perf measure` | (default, --detailed, --profile, --compare, --waterfall) | `test_fm_benchmark` | `run:benchmark` | `examples/example-dot-diagnostics.sh` | `docs/manual/command-index.md` | regression |
+| `dot history` → `dot shell history list` | (no history file, exit 1) | `test_fm_history_missing` | `run:history` | `examples/example-dot-diagnostics.sh` | `docs/manual/command-index.md` | regression |
+| `dot history` → `dot shell history list` | HISTFILE selects the shell history analysed | `test_fm_env_histfile` | `run:history` | `examples/example-dot-diagnostics.sh` | `docs/manual/03-reference/03-environment.md` | regression |
+| `dot benchmark` → `dot doctor perf measure` | (default, --detailed, --profile, --compare, --waterfall) | `test_fm_benchmark` | `help:doctor` | `examples/example-dot-diagnostics.sh` | `docs/manual/command-index.md` | regression |
 | `dot restore` → `dot doctor restore` | --list / -l | `test_fm_restore_list` | `run:restore-list` | `examples/example-dot-diagnostics.sh` | `docs/manual/command-index.md` | regression |
 | `dot restore` → `dot doctor restore` | --git / -g <ref> with --dry-run / -n | `test_fm_restore_git_dry_run` | `help:doctor` | `examples/example-dot-diagnostics.sh` | `docs/manual/command-index.md` | regression |
 | `dot restore` → `dot doctor restore` | --diff / -d <ref> | `test_fm_restore_diff` | `help:doctor` | `examples/example-dot-diagnostics.sh` | `docs/manual/command-index.md` | regression |
@@ -187,10 +189,10 @@ bash scripts/qa/check-feature-matrix.sh
 | `dot chaos` (retired: exits 127 naming `dot doctor`) | --force (deletes its three targets, plants a broken symlink, spares the rest) | `test_fm_chaos_force` | `help:chaos` | `examples/example-dot-diagnostics.sh` | `docs/manual/03-reference/01-dot-cli.md` | regression |
 | `dot teleport` → `dot fleet push` | user@host | `test_fm_smoke_teleport` | `help:fleet` | `examples/example-dot-diagnostics.sh` | `docs/manual/command-index.md` | **smoke** — opens an SSH session to a remote host (network) |
 | `dot teleport` → `dot fleet push` | (no host, exit 1) | `test_fm_teleport_usage` | `run:teleport-usage` | `examples/example-dot-diagnostics.sh` | `docs/manual/command-index.md` | regression |
-| `dot bundle` → `dot config export` | [output-dir] | `test_fm_smoke_bundle` | `help:config` | `examples/example-dot-diagnostics.sh` | `docs/manual/03-reference/01-dot-cli.md` | **smoke** — archives the checkout plus tool caches with zstd (hundreds of MB, minutes) |
+| `dot bundle` → `dot config export` | [output-dir] | `test_fm_smoke_bundle` | `run:config-export` | `examples/example-dot-diagnostics.sh` | `docs/manual/03-reference/01-dot-cli.md` | **smoke** — archives the checkout plus tool caches with zstd (hundreds of MB, minutes) |
 | `dot secret-audit` → `dot secret check` | (default) | `test_fm_secret_audit` | `run:secret-audit` | `examples/example-dot-diagnostics.sh` | `docs/manual/command-index.md` | regression |
 | `dot metrics` → `dot doctor metric list` | [count] | `test_fm_metrics` | `run:metrics` | `examples/example-dot-diagnostics.sh` | `docs/manual/03-reference/01-dot-cli.md` | regression |
-| `dot metrics` → `dot doctor metric list` | (no metrics recorded yet) | `test_fm_metrics_empty` | `help:doctor` | `examples/example-dot-diagnostics.sh` | `docs/manual/03-reference/01-dot-cli.md` | regression |
+| `dot metrics` → `dot doctor metric list` | (no metrics recorded yet) | `test_fm_metrics_empty` | `run:metrics` | `examples/example-dot-diagnostics.sh` | `docs/manual/03-reference/01-dot-cli.md` | regression |
 | `dot smoke-test` (retired: exits 127 naming `dot doctor`) | (default) | `test_fm_smoke_test` | `run:smoke-test` | `examples/example-dot-diagnostics.sh` | `docs/manual/command-index.md` | regression |
 | `dot intelligence` → `dot top` | (default) | `test_fm_intelligence` | `run:intelligence` | `examples/example-dot-diagnostics.sh` | `docs/manual/command-index.md` | regression |
 
@@ -258,7 +260,7 @@ bash scripts/qa/check-feature-matrix.sh
 | `dot profile` → `dot config profile set` | set <name> (writes ~/.config/chezmoi/chezmoi.toml) | `test_fm_profile_set` | `help:config` | `examples/example-dot-tools.sh` | `docs/manual/03-reference/01-dot-cli.md` | regression |
 | `dot profile` → `dot config profile set` | set (no name, exit 1) | `test_fm_profile_set_usage` | `help:config` | `examples/example-dot-tools.sh` | `docs/manual/03-reference/01-dot-cli.md` | regression |
 | `dot profile` → `dot config profile` | <unknown> (exit 1) | `test_fm_profile_unknown` | `help:config` | `examples/example-dot-tools.sh` | `docs/manual/03-reference/01-dot-cli.md` | regression |
-| `dot profile` → `dot config profile show` | .chezmoidata.toml `profile` + `[features]` keys | `test_fm_config_chezmoidata_profile` | `help:config` | `examples/example-dot-tools.sh` | `docs/manual/03-reference/02-config-files.md` | regression |
+| `dot profile` → `dot config profile show` | .chezmoidata.toml `profile` + `[features]` keys | `test_fm_config_chezmoidata_profile` | `run:profile-show` | `examples/example-dot-tools.sh` | `docs/manual/03-reference/02-config-files.md` | regression |
 | `dot tools` → `dot tool list --nix` | (default overview) | `test_fm_tools` | `run:tools` | `examples/example-dot-tools.sh` | `docs/manual/command-index.md` | regression |
 | `dot tools` → `dot tool list --nix` | docs | `test_fm_tools_docs` | `run:tools-docs` | `examples/example-dot-tools.sh` | `docs/manual/command-index.md` | regression |
 | `dot tools` → `dot tool list --nix` | install (Nix develop shell) | `test_fm_smoke_tools_install` | `help:tool` | `examples/example-dot-tools.sh` | `docs/manual/command-index.md` | **smoke** — enters an interactive `nix develop` shell (TTY, network) |
@@ -267,16 +269,16 @@ bash scripts/qa/check-feature-matrix.sh
 | `dot packages` → `dot tool list --packages` | (default) | `test_fm_packages` | `run:packages` | `examples/example-dot-tools.sh` | `docs/manual/03-reference/01-dot-cli.md` | regression |
 | `dot aliases` → `dot shell alias list` | list (default) | `test_fm_aliases_list` | `run:aliases-list` | `examples/example-dot-aliases.sh` | `docs/manual/command-index.md` | regression |
 | `dot aliases` → `dot shell alias list` | search <term> | `test_fm_aliases_search` | `run:aliases-search` | `examples/example-dot-aliases.sh` | `docs/manual/command-index.md` | regression |
-| `dot aliases` → `dot shell alias list` | search <term> with no match (exit 1) / missing term (exit 1) | `test_fm_aliases_search_nomatch` | `help:shell` | `examples/example-dot-aliases.sh` | `docs/manual/command-index.md` | regression |
+| `dot aliases` → `dot shell alias list` | search <term> with no match (exit 1) / missing term (exit 1) | `test_fm_aliases_search_nomatch` | `run:aliases-list` | `examples/example-dot-aliases.sh` | `docs/manual/command-index.md` | regression |
 | `dot aliases` → `dot shell alias show` | why <alias> | `test_fm_aliases_why` | `run:aliases-why` | `examples/example-dot-aliases.sh` | `docs/manual/command-index.md` | regression |
 | `dot aliases` → `dot shell alias show` | why <unknown> (exit 1) | `test_fm_aliases_why_unknown` | `help:shell` | `examples/example-dot-aliases.sh` | `docs/manual/command-index.md` | regression |
 | `dot aliases` → `dot shell alias status` | stats (reads $HISTFILE) | `test_fm_aliases_stats` | `run:aliases-stats` | `examples/example-dot-aliases.sh` | `docs/manual/command-index.md` | regression |
-| `dot aliases` → `dot shell alias status` | stats (no history file, exit 1) | `test_fm_aliases_stats_missing` | `help:shell` | `examples/example-dot-aliases.sh` | `docs/manual/command-index.md` | regression |
+| `dot aliases` → `dot shell alias status` | stats (no history file, exit 1) | `test_fm_aliases_stats_missing` | `run:aliases-stats` | `examples/example-dot-aliases.sh` | `docs/manual/command-index.md` | regression |
 | `dot aliases` → `dot shell alias export` | cheatsheet --output / -o <path> | `test_fm_aliases_cheatsheet` | `help:shell` | `examples/example-dot-aliases.sh` | `docs/manual/command-index.md` | regression |
 | `dot aliases` → `dot shell alias export` | cheatsheet --output - | `test_fm_aliases_cheatsheet_stdout` | `run:aliases-cheatsheet` | `examples/example-dot-aliases.sh` | `docs/manual/command-index.md` | regression |
 | `dot aliases` → `dot shell alias export` | cheatsheet (writes docs/ALIASES_CHEATSHEET.md in the source tree) | `test_fm_aliases_cheatsheet_default` | `help:shell` | `examples/example-dot-aliases.sh` | `docs/manual/command-index.md` | regression |
 | `dot aliases` → `dot shell alias status --tiers` | tiers | `test_fm_aliases_tiers` | `run:aliases-tiers` | `examples/example-dot-aliases.sh` | `docs/manual/command-index.md` | regression |
-| `dot aliases` → `dot shell alias status --tiers` | DOTFILES_ALIAS_PROFILE / DOTFILES_ALIAS_ECOSYSTEMS / DOTFILES_ALIAS_BUCKETS / DOTFILES_SECURITY_MODE / DOTFILES_ENABLE_DANGEROUS_ALIASES | `test_fm_env_dotfiles_alias_tiers` | `help:shell` | `examples/example-dot-aliases.sh` | `docs/manual/03-reference/03-environment.md` | regression |
+| `dot aliases` → `dot shell alias status --tiers` | DOTFILES_ALIAS_PROFILE / DOTFILES_ALIAS_ECOSYSTEMS / DOTFILES_ALIAS_BUCKETS / DOTFILES_SECURITY_MODE / DOTFILES_ENABLE_DANGEROUS_ALIASES | `test_fm_env_dotfiles_alias_tiers` | `run:aliases-tiers` | `examples/example-dot-aliases.sh` | `docs/manual/03-reference/03-environment.md` | regression |
 | `dot aliases` → `dot shell alias` | <unknown> (exit 1) | `test_fm_aliases_unknown` | `help:shell` | `examples/example-dot-aliases.sh` | `docs/manual/command-index.md` | regression |
 | `dot alias-check` → `dot shell alias check` | (default) | `test_fm_alias_check` | `run:alias-check` | `examples/example-dot-aliases.sh` | `docs/manual/command-index.md` | regression |
 | `dot setup` → `dot config init` | (interactive gum wizard) | `test_fm_smoke_setup` | `help:config` | `examples/example-dot-tools.sh` | `docs/manual/command-index.md` | **smoke** — interactive gum selection wizard (TTY) |
@@ -286,8 +288,8 @@ bash scripts/qa/check-feature-matrix.sh
 
 | Command | Variant | Regression test | Benchmark | Example | Manual | Coverage |
 |---------|---------|-----------------|-----------|---------|--------|----------|
-| `dot lint` → `dot config check` | (default: shellcheck + shfmt report) | `test_fm_lint` | `help:config` | `examples/example-dot-lint.sh` | `docs/manual/03-reference/01-dot-cli.md` | regression |
-| `dot lint` → `dot config check` | --check / -c (exit 1 on findings) | `test_fm_lint_check` | `help:config` | `examples/example-dot-lint.sh` | `docs/manual/03-reference/01-dot-cli.md` | regression |
+| `dot lint` → `dot config check` | (default: shellcheck + shfmt report) | `test_fm_lint` | `run:config-check` | `examples/example-dot-lint.sh` | `docs/manual/03-reference/01-dot-cli.md` | regression |
+| `dot lint` → `dot config check` | --check / -c (exit 1 on findings) | `test_fm_lint_check` | `run:config-check` | `examples/example-dot-lint.sh` | `docs/manual/03-reference/01-dot-cli.md` | regression |
 | `dot lint` → `dot config check` | --fix / -f (rewrites files with shfmt) | `test_fm_lint_fix` | `help:config` | `examples/example-dot-lint.sh` | `docs/manual/03-reference/01-dot-cli.md` | regression |
 
 ## appearance.sh
@@ -331,8 +333,8 @@ bash scripts/qa/check-feature-matrix.sh
 | `dot secrets` → `dot secret export` | load --shell=nu / nushell | `test_fm_secrets_load_nu` | `help:secret` | `examples/example-dot-secrets.sh` | `docs/manual/03-reference/01-dot-cli.md` | regression |
 | `dot secrets` → `dot secret export` | load <bucket> with nothing stored (exit 1) / unknown flag (exit 1) | `test_fm_secrets_load_empty` | `run:secrets-load-empty` | `examples/example-dot-secrets.sh` | `docs/manual/03-reference/01-dot-cli.md` | regression |
 | `dot secrets` → `dot secret provider show` | provider | `test_fm_secrets_provider` | `run:secrets-provider` | `examples/example-dot-secrets.sh` | `docs/manual/03-reference/01-dot-cli.md` | regression |
-| `dot secrets` → `dot secret provider show` | DOTFILES_SECRETS_PROVIDER / DOT_SECRETS_HOME select the backend and store | `test_fm_env_dotfiles_secrets_provider` | `help:secret` | `examples/example-dot-secrets.sh` | `docs/manual/03-reference/03-environment.md` | regression |
-| `dot secrets` → `dot secret provider show` | .chezmoidata.toml `[secrets.policy] provider` / `auto_load` defaults | `test_fm_config_secrets_policy` | `help:secret` | `examples/example-dot-secrets.sh` | `docs/manual/03-reference/02-config-files.md` | regression |
+| `dot secrets` → `dot secret provider show` | DOTFILES_SECRETS_PROVIDER / DOT_SECRETS_HOME select the backend and store | `test_fm_env_dotfiles_secrets_provider` | `run:secrets-provider` | `examples/example-dot-secrets.sh` | `docs/manual/03-reference/03-environment.md` | regression |
+| `dot secrets` → `dot secret provider show` | .chezmoidata.toml `[secrets.policy] provider` / `auto_load` defaults | `test_fm_config_secrets_policy` | `run:secrets-provider` | `examples/example-dot-secrets.sh` | `docs/manual/03-reference/02-config-files.md` | regression |
 | `dot secrets` → `dot secret` | <unknown> (exit 1) | `test_fm_secrets_unknown` | `help:secret` | `examples/example-dot-secrets.sh` | `docs/manual/03-reference/01-dot-cli.md` | regression |
 | `dot env` → `dot secret export` | load [bucket] (secrets.sh alias of secrets load) | `test_fm_secrets_env_load` | `help:tool` | `examples/example-dot-secrets.sh` | `docs/manual/command-index.md` | regression |
 | `dot secrets-create` → `dot secret new` | [name] (needs the age key) | `test_fm_secrets_create` | `help:secret` | `examples/example-dot-secrets.sh` | `docs/manual/03-reference/01-dot-cli.md` | regression |
@@ -366,7 +368,7 @@ bash scripts/qa/check-feature-matrix.sh
 | `dot cache-refresh` → `dot shell update` | (default) | `test_fm_cache_refresh` | `run:cache-refresh` | `examples/example-dot-meta.sh` | `docs/manual/03-reference/01-dot-cli.md` | regression |
 | `dot clean-cache` → `dot shell clean` | (default) | `test_fm_clean_cache` | `help:shell` | `examples/example-command-reference.sh` | `docs/manual/03-reference/01-dot-cli.md` | regression |
 | `dot prewarm` → `dot shell update --prewarm` | alias of cache-refresh | `test_fm_prewarm` | `help:shell` | `examples/example-dot-meta.sh` | `docs/manual/command-index.md` | regression |
-| `dot cache-refresh` → `dot shell update` | XDG_CACHE_HOME receives the regenerated shell caches | `test_fm_env_xdg_cache_home` | `help:shell` | `examples/example-dot-meta.sh` | `docs/manual/03-reference/03-environment.md` | regression |
+| `dot cache-refresh` → `dot shell update` | XDG_CACHE_HOME receives the regenerated shell caches | `test_fm_env_xdg_cache_home` | `run:cache-refresh` | `examples/example-dot-meta.sh` | `docs/manual/03-reference/03-environment.md` | regression |
 | `dot docs` → `dot help --readme` | (default) | `test_fm_docs` | `run:docs` | `examples/example-dot-meta.sh` | `docs/manual/command-index.md` | regression |
 | `dot learn` → `dot help tour` | (interactive tour) | `test_fm_learn` | `run:learn` | `examples/example-dot-meta.sh` | `docs/manual/03-reference/01-dot-cli.md` | regression |
 | `dot keys` (retired: exits 127 naming `dot doctor`) | (default catalog) | `test_fm_keys` | `run:keys` | `examples/example-dot-meta.sh` | `docs/manual/command-index.md` | regression |
@@ -378,8 +380,8 @@ bash scripts/qa/check-feature-matrix.sh
 | `dot mcp doctor` | --json / -j, --strict / -s | `test_fm_mcp_doctor_json` | `run:mcp-doctor-json` | `examples/example-dot-meta.sh` | `docs/manual/03-reference/01-dot-cli.md` | regression |
 | `dot mcp registry` | (default table) | `test_fm_mcp_registry` | `run:mcp-registry` | `examples/example-dot-meta.sh` | `docs/manual/03-reference/01-dot-cli.md` | regression |
 | `dot mcp registry` | --json / -j | `test_fm_mcp_registry_json` | `run:mcp-registry-json` | `examples/example-dot-meta.sh` | `docs/manual/03-reference/01-dot-cli.md` | regression |
-| `dot mcp registry` | MCP_REGISTRY_CONFIG overrides the registry file | `test_fm_env_mcp_registry_config` | `help:mcp` | `examples/example-dot-meta.sh` | `docs/manual/03-reference/03-environment.md` | regression |
-| `dot mcp registry` | dot_config/dotfiles/mcp-registry.json `servers` map | `test_fm_config_mcp_registry_json` | `help:mcp` | `examples/example-dot-meta.sh` | `docs/manual/03-reference/02-config-files.md` | regression |
+| `dot mcp registry` | MCP_REGISTRY_CONFIG overrides the registry file | `test_fm_env_mcp_registry_config` | `run:mcp-registry` | `examples/example-dot-meta.sh` | `docs/manual/03-reference/03-environment.md` | regression |
+| `dot mcp registry` | dot_config/dotfiles/mcp-registry.json `servers` map | `test_fm_config_mcp_registry_json` | `run:mcp-registry` | `examples/example-dot-meta.sh` | `docs/manual/03-reference/02-config-files.md` | regression |
 | `dot mcp serve` | stdio MCP server: JSON-RPC 2.0 on stdin/stdout, EOF shuts down | `test_fm_mcp_serve` | `help:mcp` | `examples/example-dot-meta.sh` | `docs/manual/03-reference/01-dot-cli.md` | regression |
 | `dot mcp` | <unknown> (usage, exit 1) | `test_fm_mcp_unknown` | `help:mcp` | `examples/example-dot-meta.sh` | `docs/manual/03-reference/01-dot-cli.md` | regression |
 | `dot mode` → `dot agent mode` | (default = current) | `test_fm_mode` | `run:mode` | `examples/example-dot-agent.sh` | `docs/manual/03-reference/01-dot-cli.md` | regression |
@@ -394,9 +396,9 @@ bash scripts/qa/check-feature-matrix.sh
 | `dot mode run` → `dot agent mode run` | (no command, exit 1) | `test_fm_mode_run_usage` | `help:agent` | `examples/example-dot-agent.sh` | `docs/manual/03-reference/01-dot-cli.md` | regression |
 | `dot mode run` → `dot agent mode run` | propagates the wrapped command's exit code | `test_fm_mode_run_exit_code` | `help:agent` | `examples/example-dot-agent.sh` | `docs/manual/03-reference/01-dot-cli.md` | regression |
 | `dot mode doctor` → `dot agent check` | (default) | `test_fm_mode_doctor` | `run:mode-doctor` | `examples/example-dot-agent.sh` | `docs/manual/03-reference/01-dot-cli.md` | regression |
-| `dot mode` → `dot agent mode` | <unknown> (usage, exit 1) | `test_fm_mode_unknown` | `help:agent` | `examples/example-dot-agent.sh` | `docs/manual/03-reference/01-dot-cli.md` | regression |
+| `dot mode` → `dot agent mode` | <unknown> (usage, exit 1) | `test_fm_mode_unknown` | `run:mode` | `examples/example-dot-agent.sh` | `docs/manual/03-reference/01-dot-cli.md` | regression |
 | `dot mode` → `dot agent mode show` | AGENT_PROFILE_CONFIG / AGENT_STATE_FILE override the profiles file and state file | `test_fm_env_agent_profile_config` | `help:agent` | `examples/example-dot-agent.sh` | `docs/manual/03-reference/03-environment.md` | regression |
-| `dot mode` → `dot agent mode` | dot_config/dotfiles/agent-profiles.json `defaultProfile` / `profiles` / `rbac` / `delegation` | `test_fm_config_agent_profiles_json` | `help:agent` | `examples/example-dot-agent.sh` | `docs/manual/03-reference/02-config-files.md` | regression |
+| `dot mode` → `dot agent mode` | dot_config/dotfiles/agent-profiles.json `defaultProfile` / `profiles` / `rbac` / `delegation` | `test_fm_config_agent_profiles_json` | `run:mode` | `examples/example-dot-agent.sh` | `docs/manual/03-reference/02-config-files.md` | regression |
 | `dot mode` → `dot agent mode set` | ~/.config/dotfiles/agent-mode.env state file (DOT_AGENT_PROFILE …) | `test_fm_config_agent_mode_env` | `help:agent` | `examples/example-dot-agent.sh` | `docs/manual/03-reference/02-config-files.md` | regression |
 | `dot agent` | (default = current profile) | `test_fm_agent` | `run:agent` | `examples/example-dot-agent.sh` | `docs/manual/03-reference/01-dot-cli.md` | regression |
 | `dot agent card` | (default table) | `test_fm_agent_card` | `run:agent-card` | `examples/example-dot-agent.sh` | `docs/manual/03-reference/01-dot-cli.md` | regression |
@@ -419,7 +421,7 @@ bash scripts/qa/check-feature-matrix.sh
 | `dot agent a2a-card` | --validate / --strict / -s | `test_fm_agent_a2a_card_validate` | `run:agent-a2a-card-validate` | `examples/example-dot-agent.sh` | `docs/manual/03-reference/01-dot-cli.md` | regression |
 | `dot agent conformance` | (default) | `test_fm_agent_conformance` | `run:agent-conformance` | `examples/example-dot-agent.sh` | `docs/manual/03-reference/01-dot-cli.md` | regression |
 | `dot agent conformance` | --json / -j, --strict / -s | `test_fm_agent_conformance_json` | `run:agent-conformance-json` | `examples/example-dot-agent.sh` | `docs/manual/03-reference/01-dot-cli.md` | regression |
-| `dot agent` | <unknown> (usage, exit 1) | `test_fm_agent_unknown` | `help:agent` | `examples/example-dot-agent.sh` | `docs/manual/03-reference/01-dot-cli.md` | regression |
+| `dot agent` | <unknown> (usage, exit 1) | `test_fm_agent_unknown` | `run:agent` | `examples/example-dot-agent.sh` | `docs/manual/03-reference/01-dot-cli.md` | regression |
 
 ## agents.sh
 
@@ -440,7 +442,7 @@ bash scripts/qa/check-feature-matrix.sh
 | `dot fleet` | --json / -j | `test_fm_fleet_json` | `run:fleet-json` | `examples/example-dot-fleet.sh` | `docs/manual/03-reference/01-dot-cli.md` | regression |
 | `dot fleet status` | (default) | `test_fm_fleet_status` | `run:fleet-status` | `examples/example-dot-fleet.sh` | `docs/manual/03-reference/01-dot-cli.md` | regression |
 | `dot fleet status` | --json / -j | `test_fm_fleet_status_json` | `run:fleet-status-json` | `examples/example-dot-fleet.sh` | `docs/manual/03-reference/01-dot-cli.md` | regression |
-| `dot fleet status` | .chezmoidata.toml `node_id` / `namespace` fleet keys | `test_fm_config_fleet_node_id` | `help:fleet` | `examples/example-dot-fleet.sh` | `docs/manual/03-reference/02-config-files.md` | regression |
+| `dot fleet status` | .chezmoidata.toml `node_id` / `namespace` fleet keys | `test_fm_config_fleet_node_id` | `run:fleet-status` | `examples/example-dot-fleet.sh` | `docs/manual/03-reference/02-config-files.md` | regression |
 | `dot fleet drift` | check (default) | `test_fm_fleet_drift` | `run:fleet-drift` | `examples/example-dot-fleet.sh` | `docs/manual/03-reference/01-dot-cli.md` | regression |
 | `dot fleet drift` | history [count] | `test_fm_fleet_drift_history` | `run:fleet-drift-history` | `examples/example-dot-fleet.sh` | `docs/manual/03-reference/01-dot-cli.md` | regression |
 | `dot fleet drift` | predict | `test_fm_fleet_drift_predict` | `run:fleet-drift-predict` | `examples/example-dot-fleet.sh` | `docs/manual/03-reference/01-dot-cli.md` | regression |
@@ -466,16 +468,16 @@ bash scripts/qa/check-feature-matrix.sh
 | `dot fleet push` | alias of fleet apply | `test_fm_fleet_push_alias` | `help:fleet` | `examples/example-dot-fleet.sh` | `docs/manual/03-reference/01-dot-cli.md` | regression |
 | `dot fleet apply` | DOTFILES_FLEET_HOSTS overrides the hosts file | `test_fm_env_dotfiles_fleet_hosts` | `help:fleet` | `examples/example-dot-fleet.sh` | `docs/manual/03-reference/03-environment.md` | regression |
 | `dot fleet apply` | ~/.config/dotfiles/fleet.toml `[hosts.<name>]` ssh / profile | `test_fm_config_fleet_toml` | `help:fleet` | `examples/example-dot-fleet.sh` | `docs/manual/03-reference/02-config-files.md` | regression |
-| `dot fleet` | <unknown> (prints command list) | `test_fm_fleet_unknown` | `help:fleet` | `examples/example-dot-fleet.sh` | `docs/manual/03-reference/01-dot-cli.md` | regression |
+| `dot fleet` | <unknown> (prints command list) | `test_fm_fleet_unknown` | `run:fleet` | `examples/example-dot-fleet.sh` | `docs/manual/03-reference/01-dot-cli.md` | regression |
 
 ## registry.sh
 
 | Command | Variant | Regression test | Benchmark | Example | Manual | Coverage |
 |---------|---------|-----------------|-----------|---------|--------|----------|
 | `dot registry list` → `dot cli list --available` | (default) | `test_fm_registry_list` | `run:registry-list` | `examples/example-dot-registry.sh` | `docs/manual/03-reference/01-dot-cli.md` | regression |
-| `dot registry list` → `dot cli list --available` | (registry with no modules) | `test_fm_registry_list_empty` | `help:cli` | `examples/example-dot-registry.sh` | `docs/manual/03-reference/01-dot-cli.md` | regression |
+| `dot registry list` → `dot cli list --available` | (registry with no modules) | `test_fm_registry_list_empty` | `run:registry-list` | `examples/example-dot-registry.sh` | `docs/manual/03-reference/01-dot-cli.md` | regression |
 | `dot registry search` → `dot cli list --available` | <q> | `test_fm_registry_search` | `run:registry-search` | `examples/example-dot-registry.sh` | `docs/manual/03-reference/01-dot-cli.md` | regression |
-| `dot registry search` → `dot cli list --available` | (no query, exit 1) | `test_fm_registry_search_usage` | `help:cli` | `examples/example-dot-registry.sh` | `docs/manual/03-reference/01-dot-cli.md` | regression |
+| `dot registry search` → `dot cli list --available` | (no query, exit 1) | `test_fm_registry_search_usage` | `run:registry-list` | `examples/example-dot-registry.sh` | `docs/manual/03-reference/01-dot-cli.md` | regression |
 | `dot registry info` → `dot cli show` | <name> | `test_fm_registry_info` | `run:registry-info` | `examples/example-dot-registry.sh` | `docs/manual/03-reference/01-dot-cli.md` | regression |
 | `dot registry info` → `dot cli show` | <unknown> (exit 1) / missing name (exit 1) | `test_fm_registry_info_unknown` | `help:cli` | `examples/example-dot-registry.sh` | `docs/manual/03-reference/01-dot-cli.md` | regression |
 | `dot registry install` → `dot cli install` | <name> (preview) / --dry-run / -n | `test_fm_registry_install_dry_run` | `run:registry-install-dry-run` | `examples/example-dot-registry.sh` | `docs/manual/03-reference/01-dot-cli.md` | regression |
@@ -486,9 +488,9 @@ bash scripts/qa/check-feature-matrix.sh
 | `dot registry url` → `dot cli registry show` | (default) | `test_fm_registry_url` | `run:registry-url` | `examples/example-dot-registry.sh` | `docs/manual/03-reference/01-dot-cli.md` | regression |
 | `dot registry set-url` → `dot cli registry set` | <https-or-file url> (writes registry.toml) | `test_fm_registry_set_url` | `help:cli` | `examples/example-dot-registry.sh` | `docs/manual/03-reference/01-dot-cli.md` | regression |
 | `dot registry set-url` → `dot cli registry set` | rejects non-https (exit 1) / missing url (exit 1) | `test_fm_registry_set_url_invalid` | `help:cli` | `examples/example-dot-registry.sh` | `docs/manual/03-reference/01-dot-cli.md` | regression |
-| `dot registry url` → `dot cli registry show` | DOTFILES_REGISTRY_URL one-shot override | `test_fm_env_dotfiles_registry_url` | `help:cli` | `examples/example-dot-registry.sh` | `docs/manual/03-reference/03-environment.md` | regression |
-| `dot registry url` → `dot cli registry show` | ~/.config/dotfiles/registry.toml `url` key | `test_fm_config_registry_toml` | `help:cli` | `examples/example-dot-registry.sh` | `docs/manual/03-reference/02-config-files.md` | regression |
-| `dot registry` → `dot cli list --available` | --help / -h / help | `test_fm_registry_help` | `help:cli` | `examples/example-dot-registry.sh` | `docs/manual/03-reference/01-dot-cli.md` | regression |
+| `dot registry url` → `dot cli registry show` | DOTFILES_REGISTRY_URL one-shot override | `test_fm_env_dotfiles_registry_url` | `run:registry-url` | `examples/example-dot-registry.sh` | `docs/manual/03-reference/03-environment.md` | regression |
+| `dot registry url` → `dot cli registry show` | ~/.config/dotfiles/registry.toml `url` key | `test_fm_config_registry_toml` | `run:registry-url` | `examples/example-dot-registry.sh` | `docs/manual/03-reference/02-config-files.md` | regression |
+| `dot registry` → `dot cli list --available` | --help / -h / help | `test_fm_registry_help` | `run:registry-list` | `examples/example-dot-registry.sh` | `docs/manual/03-reference/01-dot-cli.md` | regression |
 | `dot registry` → `dot cli` | <unknown> (exit 1) | `test_fm_registry_unknown` | `help:cli` | `examples/example-dot-registry.sh` | `docs/manual/03-reference/01-dot-cli.md` | regression |
 
 ## patterns.sh
@@ -501,7 +503,7 @@ bash scripts/qa/check-feature-matrix.sh
 | `dot patterns edit` → `dot ai pattern edit` | <name> (opens $EDITOR) | `test_fm_patterns_edit` | `help:ai` | `examples/example-dot-patterns.sh` | `docs/manual/command-index.md` | regression |
 | `dot patterns edit` → `dot ai pattern edit` | (no name, exit 1) | `test_fm_patterns_edit_missing` | `help:ai` | `examples/example-dot-patterns.sh` | `docs/manual/command-index.md` | regression |
 | `dot patterns` → `dot ai pattern` | <unknown> (usage, exit 1) | `test_fm_patterns_unknown` | `help:ai` | `examples/example-dot-patterns.sh` | `docs/manual/command-index.md` | regression |
-| `dot patterns list` → `dot ai pattern list` | XDG_CONFIG_HOME/ai/patterns is the pattern directory | `test_fm_env_xdg_config_home` | `help:ai` | `examples/example-dot-patterns.sh` | `docs/manual/03-reference/03-environment.md` | regression |
+| `dot patterns list` → `dot ai pattern list` | XDG_CONFIG_HOME/ai/patterns is the pattern directory | `test_fm_env_xdg_config_home` | `run:patterns-list` | `examples/example-dot-patterns.sh` | `docs/manual/03-reference/03-environment.md` | regression |
 
 ## completion.sh
 
@@ -512,7 +514,7 @@ bash scripts/qa/check-feature-matrix.sh
 | `dot completion` → `dot cli completion show` | fish | `test_fm_completion_fish` | `run:completion-fish` | `examples/example-dot-completion.sh` | `docs/manual/command-index.md` | regression |
 | `dot completion` → `dot cli completion show` | nu / nushell | `test_fm_completion_nu` | `run:completion-nu` | `examples/example-dot-completion.sh` | `docs/manual/command-index.md` | regression |
 | `dot completion` → `dot cli completion show` | (no shell prints usage) / --help | `test_fm_completion_usage` | `run:completion-usage` | `examples/example-dot-completion.sh` | `docs/manual/command-index.md` | regression |
-| `dot completion` → `dot cli completion show` | <unknown shell> (exit 1) | `test_fm_completion_unknown` | `help:cli` | `examples/example-dot-completion.sh` | `docs/manual/command-index.md` | regression |
+| `dot completion` → `dot cli completion show` | <unknown shell> (exit 1) | `test_fm_completion_unknown` | `run:completion-usage` | `examples/example-dot-completion.sh` | `docs/manual/command-index.md` | regression |
 
 ## init.sh
 
