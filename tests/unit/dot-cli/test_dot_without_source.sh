@@ -6,16 +6,15 @@
 # it can still do with none or with part of one, and how it names the file
 # a broken tree lacks.
 #
-# Each case is a directory whose bin is a link to the checkout's: `cd ..`
-# from there is the case directory, so its other files alone decide what
-# the real dispatcher finds. It is started by a relative path, which
-# coverage traces resolve against the repository.
+# Each case is a directory with a copy of the checkout's bin: its other files
+# alone decide what the real dispatcher finds.
 
 set -uo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="${REPO_ROOT:-$(cd "$SCRIPT_DIR/../../.." && pwd)}"
 source "$SCRIPT_DIR/../../framework/assertions.sh"
+source "$SCRIPT_DIR/../../framework/trace_env.sh"
 
 WORK="$(mktemp -d -t dot-no-source.XXXXXX)"
 WORK="$(cd "$WORK" && pwd -P)"
@@ -25,7 +24,7 @@ trap 'rm -rf "$WORK"' EXIT
 new_tree() {
   C="$WORK/$1"
   mkdir -p "$C/home"
-  ln -s "$REPO_ROOT/bin" "$C/bin"
+  trace_copy "$REPO_ROOT/bin" "$C/bin"
 }
 
 # data_only DIR: a source tree that has the tables and lacks the libraries,

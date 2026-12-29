@@ -80,7 +80,7 @@ claude = true
 
 ### Every key
 
-To change a key for one machine, put it under `[data]` in the [per-host file](#configchezmoichezmoitoml-per-host): `features.niri` goes under `[data.features]`. Then run `dot sync`.
+To change a key for one machine, put it under `[data]` in the per-host file below: `features.niri` goes under `[data.features]`. Then run `dot sync`.
 
 <!-- BEGIN GENERATED: tools/docs/gen_settings.py -->
 <!-- Do not edit: change docs/settings.toml or the code, then run `make generate`. -->
