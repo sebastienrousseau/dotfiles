@@ -111,8 +111,25 @@ Status: Proposed.
 - Replayed over 72,824 commands agents had run on one machine, it denied 29,
   the incident among them. Almost all the others relied on a variable being
   set, and need only `${VAR:?}`.
-- As above, it is a guardrail: a script file, `xargs`, a redirection or `cp`
-  into a system directory, and another language's file calls are not caught.
+- As above, it is a guardrail: a script file, a target `xargs` reads, a
+  redirection or `cp` into a system directory, and another language's file
+  calls are not caught.
+
+## Amendment 2026-12-29: where a command may start
+
+Status: Proposed.
+
+- The deny list and the system guard looked at the first word of each part
+  only, less a few prefixes, so `(gh auth token)`, `then gh auth token`,
+  `env gh auth token` and `<(gh auth token)` passed a list that denies
+  `gh auth token*`. Both now look at every word where the shell may start a
+  command (`starts.go`): after keywords, brackets and assignments, behind
+  `sudo`, `env`, `xargs`, `bash -c` and the like with their options, and
+  after `find -exec`. A denied command is also compared without its quotes
+  and spare blanks, and by its bare name (`/usr/bin/gh` is `gh`).
+- An allow list still reads each part as written, so nothing it refused is
+  allowed now. `proofs/Dotfiles/Segments.lean` proves that no denied command
+  stands unseen in these places.
 
 Related: [ADR-020](ADR-020-command-naming-system.md),
 [ADR-022](ADR-022-family-language-go.md).

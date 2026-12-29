@@ -60,7 +60,7 @@ A theorem about a decision of a feature is not a proof of the whole feature.
 | `Rollback` | A rollback that reports success has put back exactly what was saved, but for a directory the apply made that is not empty; one that was killed is finished by running it again |
 | `Download` | No script, release file, chezmoi or source is used unless its checksum or signature was right; only a signature check can be switched off, by name |
 | `Quote` | What `dot secret export` prints is read back as the same value by POSIX shells, fish and Nushell |
-| `Glob`, `Segments`, `Policy` | With a policy, an AI agent's call is allowed only when every part of it is allowed and none is denied; a broken policy or a missing answer denies; a spent budget blocks; a denied folder covers everything below it |
+| `Glob`, `Segments`, `Policy` | With a policy, an AI agent's call is allowed only when every part of it is allowed and none is denied; a denied command is found after any separator, inside `$( )` or a subshell, after `then` or `do`, and behind `sudo`, `env`, `xargs` or `bash -c`; a broken policy or a missing answer denies; a spent budget blocks; a denied folder covers everything below it |
 | `Sandbox` | An agent never runs unconfined where the sandbox was asked for, unless `--no-sandbox` says so; `--no-network` leaves none open; hidden paths stay hidden, only planned ones are writable, and a secret reaches only its own agent |
 | `Names` | An accepted name is one entry of its directory, never above it, and never read as an option |
 | `Checks`, `Version` | The exit status says whether a check failed; every score is between 0 and 100, a repair never lowers it, and 100 means all passed; versions are ordered |
@@ -104,7 +104,10 @@ the background.
   real program, in `test_generations_crash.sh` and
   `test_generations_crash_rollback.sh`.
 - **Policy:** the guard's own list is a yes or no from outside. A missing
-  policy file allows on purpose, and only that list then applies.
+  policy file allows on purpose, and only that list then applies. How a
+  command hides itself further (a script file, a quoted value with a blank
+  before it, `ssh`) is not looked into; redirections are taken out first,
+  which is tested and not modelled.
 - **Sandbox:** what is asked of bubblewrap is proved; that it and the kernel
   do it is not. The macOS profile is not modelled.
 - **Downloads:** SHA-256, `cosign` and `git` signatures are taken to be sound.

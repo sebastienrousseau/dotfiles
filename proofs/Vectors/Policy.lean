@@ -37,7 +37,7 @@ def policies : List Rules :=
 
 /-- How JSON writes the few characters used here. -/
 def json (s : String) : String :=
-  "\"" ++ (((s.replace "\\" "\\\\").replace "\"" "\\\"").replace "\n" "\\n") ++ "\""
+  "\"" ++ ((((s.replace "\\" "\\\\").replace "\"" "\\\"").replace "\n" "\\n").replace "\t" "\\t") ++ "\""
 
 def payload (tool key value : String) : String :=
   "{\"tool_name\":" ++ json tool ++ ",\"tool_input\":{" ++ json key ++ ":" ++ json value ++ "},\"cwd\":" ++ json cwd ++ "}"
@@ -49,7 +49,17 @@ def paths : List String :=
 def commands : List String :=
   ["ls", "git status", "git push", "ls; git push origin", "ls && vault -d k", "X=1 Y=2 git push", "ls | cat x",
    "cat xy", "echo $(vault show coin)", "echo `vault show coin`", "ls\nvault -d", "echo coin", "  git log  ",
-   "(vault -d x)", "ls;;ls", "true||vault --x", "git log & ls", "A= ls", "ls &&", "ls $x", "vault \\\n-d", ""]
+   "(vault -d x)", "ls;;ls", "true||vault --x", "git log & ls", "A= ls", "ls &&", "ls $x", "vault \\\n-d", "",
+   "cat <(vault show coin)", "tee >(git push)", "( git push )", "((ls) && (vault -d))", "{ vault -d; }", "! git push",
+   "if vault -d x; then ls; fi", "if ls; then vault -d; else ls; fi", "for i in 1; do git push; done",
+   "f() { git push; }; f", "case $x in\n a) ls ;;\n *) vault -d ;;\nesac", "env vault -d", "env -i A=1 vault -d",
+   "sudo -u root -H git push", "command git push", "time git push", "nice -n 5 git push", "timeout -k 5 $T git push",
+   "if A=1 sudo env B=2 timeout 5s git push; then ls; fi", "ls | xargs git push", "ls | xargs -n1 -I {} vault show {}",
+   "ls | xargs -n1 -I {} vault show coin{}", "find . -name x -exec git push {} +", "find . -name 'git push'",
+   "bash -c 'git push'", "sh -lc \"vault -d x\"", "eval 'vault -d'", "sudo bash -c 'ls; vault -d'", "/opt/bin/vault -d",
+   "sudo /opt/bin/vault -d", "\\vault -d", "vault  show\tcoin", "'vault' \"-d\" x", "echo git push", "git commit -m 'git push'",
+   "sudo git commit -m 'say git push'", "ls | xargs grep 'git push'", "sudo -u", "case git in push) ls;; esac",
+   "sudo sudo sudo git push", "sudo -u find git push", "env A=1", "xargs", "sudo git status", "/", "sudo //", "a//b/ git push"]
 
 /-- A URL and the host in it. -/
 def urls : List (String × String) :=
@@ -60,7 +70,7 @@ def urls : List (String × String) :=
 def calls : List (String × Call) :=
   (paths.map fun p => (payload "Read" "file_path" p, { tool := "Read", kind := "read", paths := [p] })) ++
   (commands.map fun c =>
-    (payload "Bash" "command" c, { tool := "Bash", kind := "shell", command := some c, parts := parts c })) ++
+    (payload "Bash" "command" c, shell "Bash" c)) ++
   (urls.map fun (u, h) => (payload "WebFetch" "url" u, { tool := "WebFetch", kind := "fetch", hosts := [h] })) ++
   [(payload "mcp__x__y" "path" "/w/b", { tool := "mcp__x__y", kind := "mcp", paths := ["/w/b"] }),
    (payload "Other" "x" "y", { tool := "Other", kind := "Other" })]

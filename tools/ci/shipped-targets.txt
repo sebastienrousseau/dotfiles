@@ -496,6 +496,8 @@
 .local/share/dot-policy/policy_test.go
 .local/share/dot-policy/show.go
 .local/share/dot-policy/show_test.go
+.local/share/dot-policy/starts.go
+.local/share/dot-policy/starts_test.go
 .local/share/dot-policy/system.go
 .local/share/dot-policy/system_test.go
 .local/share/dot-policy/testdata/fuzz/FuzzGlob/af69258a12129d6c

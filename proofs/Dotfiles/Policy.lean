@@ -3,6 +3,7 @@
   Copyright (c) 2015-2026 Sebastien Rousseau
 -/
 import Dotfiles.Glob
+import Dotfiles.Segments
 
 /-!
 # What an AI agent may do
@@ -11,9 +12,10 @@ The decision of `dot-policy` (`eval.go`, `policy.go`, `gateway.go` and
 `budget.go` of `defaults/dot_local/share/dot-policy`) and of its hook
 (`plugins/cli/libexec/hook-check.sh`).
 
-Not modelled: how a shell command hides what it does. The program says of
-itself that it is a guardrail and not a shell parser; and the system guard
-(`system.go`) is `guard` here, a yes or no from outside.
+Not modelled: how a shell command hides what it does, beyond what
+`Segments.lean` finds. The program says of itself that it is a guardrail and
+not a shell parser; and the system guard (`system.go`) is `guard` here, a yes
+or no from outside.
 -/
 
 namespace Dotfiles.Policy
@@ -30,13 +32,15 @@ structure Rules where
   commandsDeny : List String := []
 
 /-- A tool call: its name and class, the paths and hosts it names, and, of a
-shell command, the parts between the separators and the whole. -/
+shell command, the whole, the parts between the separators and what each
+command that a part may start reads like. -/
 structure Call where
   tool : String
   kind : String
   paths : List String := []
   command : Option String := none
   parts : List String := []
+  runs : List String := []
   hosts : List String := []
 
 def any (slash : Bool) (patterns : List String) (s : String) : Bool := patterns.any (glob slash · s)
@@ -70,7 +74,7 @@ def decideCommand (r : Rules) (c : Call) : Verdict :=
   match c.command with
   | none => .allow
   | some whole =>
-    if (whole :: c.parts).any (any false r.commandsDeny) then .commandDenied
+    if (whole :: (c.parts ++ c.runs)).any (any false r.commandsDeny) then .commandDenied
     else if r.commandsAllow ≠ [] && c.parts.any (!any false r.commandsAllow ·) then .commandNotAllowed
     else .allow
 
@@ -120,12 +124,12 @@ theorem allowed_iff (r : Rules) (c : Call) (guard : Bool) : decide_ r c guard = 
     · exact (one _ _ _ _ _ (by decide) (by decide)).mpr (h5 x hx)
 
 /-- **Deny wins**: what one deny pattern names is refused, whatever the allow
-lists say, for a tool, a path, a host, a whole command and any one part of
-it. -/
+lists say, for a tool, a path, a host, a whole command, any one part of it
+and any command a part may start. -/
 theorem deny_wins (r : Rules) (c : Call) (guard : Bool)
     (h : any true r.toolsDeny c.kind = true ∨ any true r.toolsDeny c.tool = true ∨
       (∃ p ∈ c.paths, any true r.pathsDeny p = true) ∨ (∃ x ∈ c.hosts, any true r.hostsDeny x = true) ∨
-      ∃ whole, c.command = some whole ∧ ∃ s ∈ whole :: c.parts, any false r.commandsDeny s = true) :
+      ∃ whole, c.command = some whole ∧ ∃ s ∈ whole :: (c.parts ++ c.runs), any false r.commandsDeny s = true) :
     decide_ r c guard ≠ .allow := by
   intro ha
   obtain ⟨h1, h2, h3, _, h5⟩ := (allowed_iff r c guard).mp ha
@@ -134,7 +138,7 @@ theorem deny_wins (r : Rules) (c : Call) (guard : Bool)
   · simp [decideTool, h] at h1
   · have := h2 p hp; simp [refuses, h] at this
   · have := h5 x hx; simp [refuses, h] at this
-  · have : (whole :: c.parts).any (any false r.commandsDeny) = true := List.any_eq_true.mpr ⟨s, hs, h⟩
+  · have : (whole :: (c.parts ++ c.runs)).any (any false r.commandsDeny) = true := List.any_eq_true.mpr ⟨s, hs, h⟩
     simp only [decideCommand, hw, this, ite_true] at h3
     cases h3
 
@@ -157,6 +161,27 @@ theorem every_part_must_be_allowed (r : Rules) (c : Call) (guard : Bool) (whole 
   have hp : c.parts.any (!any false r.commandsAllow ·) = true := List.any_eq_true.mpr ⟨s, hs, by simp [h]⟩
   simp only [decideCommand, hw, hp, ne_eq, hl, not_false_eq_true, decide_true, Bool.and_self, ite_true] at this
   split at this <;> cases this
+
+/-- The shell command `line`, as `Decide` takes it apart. -/
+def shell (tool line : String) : Call :=
+  { tool, kind := "shell", command := some line, parts := Segments.parts line, runs := Segments.runs line }
+
+open Segments in
+/-- **A denied command is refused wherever it starts**: after any separator,
+inside `$( )`, `<( )`, backquotes, a subshell, an `if` or a loop, and behind
+`sudo`, `env`, `command`, `xargs` or `bash -c` with their options, whatever
+else the line does and whatever the allow lists say. -/
+theorem a_denied_command_is_refused_wherever_it_starts (r : Rules) (guard : Bool) (tool line : String)
+    (x sep y : List Char) (before : List Word) (cmd : Word) (args : List Word)
+    (hl : joined line.toList = x ++ (sep ++ y)) (hs : sep ∈ separators) (hw : whole y = true)
+    (hy : fields [] (tidy y) = before ++ cmd :: args) (h : Before before)
+    (hn : opens cmd = false) (ha : assigns cmd = false) (ho : option cmd = false)
+    (hd : ∃ form ∈ forms (cmd :: args), any false r.commandsDeny (text form) = true) :
+    decide_ r (shell tool line) guard ≠ .allow := by
+  obtain ⟨form, hf, hd⟩ := hd
+  have := a_command_is_seen_wherever_it_starts line.toList sep x y before cmd args hl hs hw hy h hn ha ho form hf
+  exact deny_wins r _ guard (.inr (.inr (.inr (.inr ⟨line, rfl, text form,
+    List.mem_cons_of_mem _ (List.mem_append_right _ (List.mem_map_of_mem this)), hd⟩))))
 
 /-! ## Which rules apply -/
 

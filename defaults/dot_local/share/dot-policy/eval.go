@@ -120,7 +120,11 @@ func decideShell(r Rules, cmd string, env Env) string {
 
 func decideCommand(r Rules, cmd string) string {
 	segs := commandSegments(cmd)
-	for _, s := range append([]string{strings.TrimSpace(cmd)}, segs...) {
+	denied := append([]string{strings.TrimSpace(cmd)}, segs...)
+	for _, s := range commandSegments(plainCommand(cmd)) {
+		denied = append(denied, commandForms(s)...)
+	}
+	for _, s := range denied {
 		if matchAny(r.CommandsDeny, s, false, nil) {
 			return fmt.Sprintf("command %q is denied", s)
 		}
@@ -207,12 +211,12 @@ func callHosts(c Call, class string) []string {
 	return hosts
 }
 
-var segmentSplit = regexp.MustCompile(`&&|\|\||[;|&\n]|\$\(|` + "`")
+var segmentSplit = regexp.MustCompile(`&&|\|\||[;|&\n]|[$<>]\(|` + "`")
 
 var assignRe = regexp.MustCompile(`^[A-Za-z_][A-Za-z0-9_]*=\S*\s+`)
 
-// commandSegments splits a shell command at ; && || | & newlines, $( and
-// backticks, and drops leading VAR=value assignments from each part. It is
+// commandSegments splits a shell command at ; && || | & newlines, $( <( >(
+// and backticks, and drops leading VAR=value assignments from each part. It is
 // a guardrail, not a shell parser: quoting is not understood, so a
 // separator inside quotes splits too (which only makes it stricter).
 func commandSegments(cmd string) []string {
