@@ -38,7 +38,8 @@ JSON
 esac
 SH
 printf '#!/bin/sh\necho "git $*" >>"$CALLS"\n' >"$WORK/stubs/git"
-chmod +x "$WORK/stubs/gh" "$WORK/stubs/git"
+cp "$WORK/stubs/git" "$WORK/stubs/pwsh"
+chmod +x "$WORK/stubs/gh" "$WORK/stubs/git" "$WORK/stubs/pwsh"
 cat >"$WORK/run/tools/ci/perf-ab-shells.sh" <<'SH'
 shift 2
 echo '{"regression_count": 2}' >"$1"
