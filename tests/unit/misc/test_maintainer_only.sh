@@ -68,7 +68,13 @@ assert_equals "" "$(cz darwin "" execute-template <"$REPO_ROOT/$agent")" "empty 
 assert_equals "<?xml" "$(cz darwin maintainer execute-template <"$REPO_ROOT/$agent" | head -c 5)" "a property list for the maintainer"
 
 # The script, run with stand-ins for macOS's own programs.
-printf '#!/bin/sh\necho "$*" >>"%s/calls"\n' "$W" >"$W/stand-ins/launchctl"
+# launchctl lets go of the job at the first bootout; with REFUSES it never loads one.
+cat >"$W/stand-ins/launchctl" <<EOF
+#!/bin/sh
+[ "\$1" = print ] && exit 113
+echo "\$*" >>"$W/calls"
+[ "\$1" != bootstrap ] || [ -z "\$REFUSES" ] || { echo "Bootstrap failed: 5: Input/output error" >&2; exit 5; }
+EOF
 printf '#!/bin/sh\necho "NFSHomeDirectory: %s"\n' "$H" >"$W/stand-ins/dscl"
 chmod +x "${W:?}/stand-ins/launchctl" "${W:?}/stand-ins/dscl"
 # apply <system> <flags>: sets RC, OUT and CALLS.
@@ -76,7 +82,7 @@ apply() {
   : >"$W/calls"
   cz "$1" "$2" execute-template <"$REPO_ROOT/defaults/run_onchange_after_36-maintainer.sh.tmpl" >"$W/script"
   RC=0
-  OUT="$(env -i HOME="$H" PATH="$W/stand-ins:$PATH" bash "$W/script" 2>&1 </dev/null)" || RC=$?
+  OUT="$(env -i HOME="$H" REFUSES="${REFUSES:-}" DOT_LAUNCHD_INTERVAL=0 PATH="$W/stand-ins:$PATH" bash "$W/script" 2>&1 </dev/null)" || RC=$?
   CALLS="$(sed "s/$(id -u)/ID/g; s#$H#HOME#" "$W/calls")"
 }
 
@@ -105,6 +111,12 @@ test_start "the_maintainers_mac_loads_the_job"
 apply darwin maintainer
 assert_equals "0|bootout gui/ID/com.sebastienrousseau.corralctl bootstrap gui/ID HOME/Library/LaunchAgents/com.sebastienrousseau.corralctl.plist|" \
   "$RC|$(tr '\n' ' ' <<<"$CALLS" | sed 's/ $//')|$OUT" "stopped, then started with today's text"
+
+test_start "a_job_that_launchd_refuses_is_tried_again_and_reported"
+REFUSES=1 apply darwin maintainer
+assert_equals "0 5" "$RC $(grep -c '^bootstrap' <<<"$CALLS")" "asked five times, and the apply goes on"
+assert_contains "com.sebastienrousseau.corralctl is not running: launchd refused it (Bootstrap failed: 5: Input/output error)" "$OUT" "what happened"
+assert_contains "To start it now: launchctl bootstrap" "$OUT" "and what to run"
 
 echo ""
 echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"

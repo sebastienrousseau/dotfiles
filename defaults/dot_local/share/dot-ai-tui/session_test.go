@@ -4,7 +4,9 @@
 package main
 
 import (
+	"os"
 	"os/exec"
+	"path/filepath"
 	"slices"
 	"strings"
 	"testing"
@@ -52,6 +54,48 @@ func TestSessionPersistence(t *testing.T) {
 	saveSession(want)
 	if got := loadSession(); !slices.Equal(got, want) {
 		t.Fatalf("round-trip: %+v", got)
+	}
+}
+
+// A chat that cannot be saved, as on a full disk, leaves the one saved before
+// and no file of its own. Before, the old file was emptied first.
+func TestFailedSaveKeepsTheLastChat(t *testing.T) {
+	if os.Getuid() == 0 {
+		t.Skip("root writes to every folder")
+	}
+	t.Setenv("XDG_STATE_HOME", t.TempDir())
+	want := []line{{who: "you", text: "the chat to keep"}}
+	saveSession(want)
+	dir := filepath.Dir(sessionPath())
+	if err := os.Chmod(dir, 0o500); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = os.Chmod(dir, 0o700) })
+	saveSession([]line{{who: "you", text: "new"}})
+	if got := loadSession(); !slices.Equal(got, want) {
+		t.Fatalf("the saved chat is gone: %+v", got)
+	}
+	if err := os.Chmod(dir, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	saveSession([]line{{who: "you", text: "new"}})
+	files, _ := os.ReadDir(dir)
+	info, err := os.Stat(sessionPath())
+	if err != nil || len(files) != 1 || info.Mode().Perm() != 0o600 {
+		t.Fatalf("want one private file, got %v, %v, %v", files, info, err)
+	}
+}
+
+// writeWhole takes its half-written file away when p cannot be replaced.
+func TestFailedReplaceLeavesNoFile(t *testing.T) {
+	dir := t.TempDir()
+	p := filepath.Join(dir, "session.json")
+	if err := os.MkdirAll(filepath.Join(p, "in the way"), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	writeWhole(p, []byte("[]"))
+	if files, _ := os.ReadDir(dir); len(files) != 1 {
+		t.Fatalf("a part file stayed: %v", files)
 	}
 }
 

@@ -7,7 +7,7 @@
 # until the next login and nobody was told.
 #
 # Sourced by the plugins that install a job and by the chezmoi scripts
-# run_onchange_after_31 and _34. launchctl comes from DOT_LAUNCHCTL, so tests
+# run_onchange_after_31, _34 and _36. launchctl comes from DOT_LAUNCHCTL, so tests
 # never touch the real agents.
 # Inherits set -euo pipefail. Bash 3.2 compatible; defines functions only.
 

@@ -12,14 +12,16 @@ set -euo pipefail
 {{- if eq .chezmoi.os "darwin" }}
 
 label="com.sebastienrousseau.corralctl"
-domain="gui/$(id -u)"
 # Only in the account's own home: see run_onchange_after_31.
 account_home="$(dscl . -read "/Users/$(id -un)" NFSHomeDirectory 2>/dev/null | sed -n 's/^NFSHomeDirectory: //p')"
 if [[ -n "$account_home" && "$HOME" -ef "$account_home" ]]; then
-  launchctl bootout "$domain/$label" >/dev/null 2>&1 || true
+  # shellcheck source=/dev/null
+  source {{ joinPath (dir .chezmoi.sourceDir) "lib" "dot" "launchd.sh" | quote }}
 {{-   if .features.maintainer }}
-  launchctl bootstrap "$domain" "$HOME/Library/LaunchAgents/${label}.plist" ||
-    printf 'warning: could not start %s; it starts at the next login\n' "$label" >&2
+  # Its message says what to run when launchd refuses, and dot doctor repeats it.
+  dot_launchd_load "$label" "$HOME/Library/LaunchAgents/${label}.plist" || true
+{{-   else }}
+  dot_launchd_unload "$label" || true
 {{-   end }}
 fi
 {{- end }}

@@ -184,6 +184,7 @@
 .config/mise/conf.d/10-static-sites.toml
 .config/mise/conf.d/20-runtimes.toml
 .config/mise/conf.d/21-go-tools.toml
+.config/mise/conf.d/22-standards.toml
 .config/mise/config.toml	mise's own global settings, which hold your pins
 .config/mitmproxy/config.yaml	settings of a program, which you may use by now
 .config/mongosh/mongoshrc.js
@@ -417,6 +418,7 @@
 .local/share/dot-ai-tui/gaps_test.go
 .local/share/dot-ai-tui/go.mod
 .local/share/dot-ai-tui/go.sum
+.local/share/dot-ai-tui/home_test.go
 .local/share/dot-ai-tui/honest_test.go
 .local/share/dot-ai-tui/input_test.go
 .local/share/dot-ai-tui/kill_test.go
@@ -449,6 +451,7 @@
 .local/share/dot-mcp/features_test.go
 .local/share/dot-mcp/fuzz_test.go
 .local/share/dot-mcp/go.mod
+.local/share/dot-mcp/home_test.go
 .local/share/dot-mcp/install-servers.sh
 .local/share/dot-mcp/jsonrpc.go
 .local/share/dot-mcp/jsonrpc_test.go
@@ -486,6 +489,7 @@
 .local/share/dot-policy/glob_test.go
 .local/share/dot-policy/go.mod
 .local/share/dot-policy/go.sum
+.local/share/dot-policy/home_test.go
 .local/share/dot-policy/main.go
 .local/share/dot-policy/main_test.go
 .local/share/dot-policy/policy.go
@@ -503,6 +507,7 @@
 .local/share/dot-ui/fuzz_test.go
 .local/share/dot-ui/go.mod
 .local/share/dot-ui/go.sum
+.local/share/dot-ui/home_test.go
 .local/share/dot-ui/main.go
 .local/share/dot-ui/main_test.go
 .local/share/dot-ui/pick.go
