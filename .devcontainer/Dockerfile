@@ -10,6 +10,12 @@ FROM mcr.microsoft.com/devcontainers/base:ubuntu@sha256:edfb983aab9c579a385dc23c
 
 ARG DEBIAN_FRONTEND=noninteractive
 
+# apt waits 30 s for a mirror that does not answer. On 2026-12-29 its first
+# update took 87 s instead of 7, and the start missed its five minutes. Give up
+# after 10 s and ask again; the features' own apt calls read this too.
+RUN printf 'Acquire::%s;\n' 'Retries "3"' 'http::Timeout "10"' 'https::Timeout "10"' \
+    >/etc/apt/apt.conf.d/80-dot-timeouts
+
 # Install system dependencies for dotfiles
 RUN apt-get update -qq && apt-get install -y --no-install-recommends \
     age \

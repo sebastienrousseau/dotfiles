@@ -13,6 +13,7 @@ This file documents all notable changes to this project. The format follows [Kee
 - The nightly `corralctl-sync.sh` fetches GitHub's SSH remotes over HTTPS, as the account `gh` is signed in to. An SSH key that asks before it signs, as Secretive's do, got no answer at night, and 28 repositories failed in one run. The settings last for that run only: no repository and no git configuration is changed. Without a signed-in `gh` it uses SSH as before, and the log says so.
 - The first bash prompt no longer shows an error (`✘ 1`) when nothing has failed.
 - Six test files that 0.2.577 broke on macOS pass there again. They relied on `timeout`, on `/bin/bash` or on dark mode; `dot` itself was not at fault.
+- The dev container gives up on a package mirror that does not answer after 10 seconds instead of 30, and asks again. One start had waited 80 seconds for nothing.
 - The zsh prompt test waits for the prompt instead of guessing how long a busy machine takes.
 
 ## [0.2.577] - 2026-12-28

@@ -11,6 +11,8 @@ on:
     branches: [main]
     paths:
       - '.devcontainer/**'
+      - '.github/workflows/devcontainer-prebuild.yml'
+      - 'tools/ci/bench-devcontainer.sh'
   schedule:
     - cron: '0 3 * * 1'
   workflow_dispatch:
