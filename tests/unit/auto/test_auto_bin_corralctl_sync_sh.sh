@@ -128,6 +128,21 @@ assert_equals "exit=3 synced=0 errors=0" "$LAST" "corralctl's own failure is the
 assert_equals "0" "$RC" "launchd is not told: the log and a notification are"
 rm "$WORK/crash"
 
+test_start "the_standards_in_code_are_updated_after_the_sync"
+sync git@github.com:someone/repo.git
+assert_not_contains "standards" "$(cat "$LOG")" "nothing without standards-sync"
+stub "$BIN/standards-sync" <<'EOF'
+echo "$* to $STANDARDS_TARGETS after $(grep -c . "$WORK/corralctl.calls") owners" >"$WORK/standards"
+[[ ! -e "$WORK/edited" ]]
+EOF
+sync git@github.com:someone/repo.git
+assert_equals "--push --quiet to $H/Code after 3 owners" "$(cat "$WORK/standards")" "~/Code alone, once the repositories are up to date"
+touch "$WORK/edited"
+sync git@github.com:someone/repo.git
+assert_contains "standards: not all of ~/Code is up to date" "$(cat "$LOG")" "a file that was kept is in the log"
+assert_equals "0|exit=0 synced=0 errors=3" "$RC|$LAST" "and no failure of the sync"
+rm "$BIN/standards-sync"
+
 test_start "the_log_is_cut_when_it_grows"
 sync git@github.com:someone/repo.git
 yes "an old line of the log, long enough to fill it" | head -n 30000 >"$LOG"
