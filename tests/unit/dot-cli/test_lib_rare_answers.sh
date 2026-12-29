@@ -197,4 +197,14 @@ with_lib tests/framework/assertions.sh 'unset CLX_NO_PROGRESS; bar() { DOTFILES_
 assert_equals "0|moves
 1" "$RC|$OUT" "and is left alone elsewhere"
 
+test_start "a_look_at_a_name_leaves_the_shell_as_it_was"
+with_lib lib/dot/log.sh 'for name in _dot_log_secret_key _dot_names_a_secret; do for was in -s -u; do for word in TOKEN plain; do
+  shopt "$was" nocasematch; found=no; ! "$name" "$word" || found=yes; now=-u; ! shopt -q nocasematch || now=-s; echo "$found $was $now"; done; done; done'
+once="yes -s -s
+no -s -s
+yes -u -u
+no -u -u"
+assert_equals "0|$once
+$once" "$RC|$OUT" "whether it tells upper from lower case or not"
+
 print_summary
