@@ -73,12 +73,39 @@ echo '| `dot theme list` | --json | c | d | e | f | g |' >>"$WORK/p/docs/referen
 refuses "a new row of the matrix" "no line for: matrix: dot theme list: --json"
 
 test_start "proof_coverage_writes_the_missing_routing_lines"
-echo 'cmd|theme set|@theme set|write|Set' >>"$WORK/p/lib/dot/data/commands.txt"
+echo 'cmd|theme set|@theme set|read|Set' >>"$WORK/p/lib/dot/data/commands.txt"
 printf 'a\tb\n' >"$WORK/p/proofs/vectors/dispatch.tsv"
 echo 'proof_replay dispatch row' >"$WORK/p/tests/unit/proofs/test_dispatch_model.sh"
 check --no-lean --add
 assert_equals "0" "$RC" "with --add: $OUT"
 assert_file_contains "$LINES" "command: theme set	Dotfiles.Dispatch.command_runs_its_handler" "the command's"
+
+# with_set EFFECT THEOREM: the product has `theme set` too, with that line.
+with_set() {
+  product
+  echo "cmd|theme set|@theme set|$1|Set" >>"$WORK/p/lib/dot/data/commands.txt"
+  printf 'command: theme set\t%s\tx\t%s\n' "$2" "$TEST" >>"$LINES"
+}
+
+# What a command changes is the owner's: that it is reached is not enough.
+test_start "proof_coverage_fails_for_a_change_without_its_own_theorem"
+for effect in write destructive; do
+  with_set "$effect" Dotfiles.Dispatch.command_runs_its_handler
+  refuses "a command with effect $effect" "command: theme set changes something, and no theorem says what it decides"
+done
+with_set read Dotfiles.Dispatch.command_runs_its_handler
+check --no-lean
+assert_equals "0" "$RC" "one that reads passes: $OUT"
+with_set write Dotfiles.Dispatch.command_runs_its_handler,Dotfiles.Theme.t
+check --no-lean
+assert_equals "0" "$RC" "a theorem of its own is enough: $OUT"
+printf 'command: theme set\n' >"$WORK/p/proofs/OPEN.txt"
+refuses "a line of the open list that has its theorem" "proofs/OPEN.txt: command: theme set is not open: take the line out"
+with_set write Dotfiles.Dispatch.command_runs_its_handler
+printf '# Comment.\ncommand: theme set\n' >"$WORK/p/proofs/OPEN.txt"
+check --no-lean
+assert_equals "0" "$RC" "the open list lets it pass for now: $OUT"
+assert_contains "1 command that changes something still needs one" "$OUT" "and it is counted"
 
 # A command that got its handler after its line was written kept the theorem
 # that it runs nothing: eight did, and the check passed.

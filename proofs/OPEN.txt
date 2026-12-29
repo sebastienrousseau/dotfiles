@@ -1,0 +1,69 @@
+# Commands that change something and whose own theorem is still to be written.
+# This list only shrinks, and no release is made while it has a line.
+# tools/ci/check-proof-coverage.py refuses any other such command.
+command: agent checkpoint save
+command: agent context apply
+command: agent delegate run
+command: agent mode run
+command: agent mode set
+command: agent run
+command: agent skill install
+command: ai install
+command: ai login
+command: ai pattern edit
+command: ai run
+command: ai send
+command: ai start
+command: ai update
+command: cli hook install
+command: cli hook remove
+command: cli install
+command: cli new
+command: cli registry set
+command: cli remove
+command: cli update
+command: config add
+command: config apply
+command: config edit
+command: config import
+command: config init
+command: config profile set
+command: config save
+command: config sync
+command: doctor backup
+command: doctor fix
+command: doctor restore
+command: doctor snapshot new
+command: fleet apply
+command: fleet policy set
+command: fleet push
+command: secret cert new
+command: secret cert remove
+command: secret edit
+command: secret init
+command: secret key new
+command: secret new
+command: secret set
+command: security dns apply
+command: security firewall apply
+command: security lock apply
+command: security telemetry apply
+command: security usb apply
+command: session new
+command: session restore
+command: session stop
+command: shell clean
+command: shell update
+command: system clean
+command: system icloud apply
+command: system schedule run
+command: system schedule set
+command: system settings apply
+command: system update
+command: theme font install
+command: tool install
+command: tool new
+command: tool remove
+command: tool set
+command: tool update
+command: ui run

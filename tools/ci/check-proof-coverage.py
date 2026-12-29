@@ -12,9 +12,12 @@ AREAS that are not commands. proofs/FEATURES.tsv has one line for each:
 
 with theorems and vectors separated by commas. It fails when a feature has
 no line; when a line names no such feature, vectors or test, or a test that
-does not replay those vectors; when an area has only a routing theorem; and
-when Lean does not know a theorem, or it rests on `sorry` or on an axiom
-beyond Lean's own three.
+does not replay those vectors; when an area, or a command that changes
+something, has only a routing theorem; and when Lean does not know a theorem,
+or it rests on `sorry` or on an axiom beyond Lean's own three.
+
+proofs/OPEN.txt names the commands whose theorem is still to be written. It
+only shrinks: no release while it has a line.
 
     tools/ci/check-proof-coverage.py               # needs the built proofs
     tools/ci/check-proof-coverage.py --no-lean     # all but asking Lean
@@ -67,6 +70,23 @@ def command_features(root: pathlib.Path) -> dict[str, str]:
             removed = rest[0] == "removed"
             found[f"old name: {key}"] = "removed_name_runs_nothing" if removed else "shortcut_is_its_target"
     return found
+
+
+def changing(root: pathlib.Path) -> set[str]:
+    """The commands that run and do more than read, by the command table."""
+    rows = [line.split("|") for line in (root / "lib/dot/data/commands.txt").read_text().splitlines()]
+    return {f"command: {row[1]}" for row in rows if row[0] == "cmd" and row[2] and row[3] != "read"}
+
+
+def open_list(root: pathlib.Path) -> list[str]:
+    path = root / "proofs/OPEN.txt"
+    text = path.read_text(encoding="utf-8").splitlines() if path.is_file() else []
+    return [line for line in text if line and not line.startswith("#")]
+
+
+def unproved(root: pathlib.Path, lines: list[Line]) -> set[str]:
+    """The commands that change something and have only a routing theorem."""
+    return changing(root) & {x.feature for x in lines if not decides(x)}
 
 
 def matrix_features(root: pathlib.Path) -> list[str]:
@@ -152,6 +172,9 @@ def check_lines(root: pathlib.Path, features: list[str], lines: list[Line]) -> l
     problems += [f"no such feature: {x.feature}" for x in lines if x.feature not in known]
     problems += [f"only routing is proved for {x.feature}" for x in lines
                  if x.feature.startswith("area: ") and not decides(x)]
+    needed, still_open = unproved(root, lines), open_list(root)
+    problems += [f"{f} changes something, and no theorem says what it decides" for f in sorted(needed - set(still_open))]
+    problems += [f"proofs/OPEN.txt: {f} is not open: take the line out" for f in still_open if f not in needed]
     problems += wrong_routing(root, lines)
     pairs = {(v, x.test): x.feature for x in lines for v in x.vectors}
     return problems + [f"{f}: {bad}" for (v, t), f in pairs.items() if (bad := evidence(root, v, t))]
@@ -236,13 +259,15 @@ def numbers(root: pathlib.Path, lines: list[Line], write: bool) -> list[str]:
     return problems
 
 
-def report(features: list[str], lines: list[Line], theorems: list[str]) -> None:
+def report(root: pathlib.Path, features: list[str], lines: list[Line], theorems: list[str]) -> None:
     covered = [x for x in lines if x.feature in set(features)]
     own = sum(decides(x) for x in covered)
     print(f"proof coverage: {len(covered)} of {len(features)} features ({100 * len(covered) / len(features):.1f}%), "
           f"by {len(theorems)} theorems")
     print(f"  {own} have a theorem about a decision of their own")
     print(f"  {len(covered) - own} only about being routed, parsed, refused or set correctly")
+    if left := len(unproved(root, lines)):
+        print(f"  {left} command{'s' * (left > 1)} that change{'s' * (left == 1)} something still need{'s' * (left == 1)} one: proofs/OPEN.txt")
     by_kind = collections.Counter((x.feature.split(":")[0], decides(x)) for x in covered)
     for kind in dict.fromkeys(f.split(":")[0] for f in features):
         print(f"  {kind:<13} {by_kind[kind, True]:>4} own {by_kind[kind, False]:>4} routing")
@@ -265,7 +290,7 @@ def main() -> int:
         problems += ask_lean(args.root, theorems)
     for problem in problems:
         print(f"proof coverage: {problem}", file=sys.stderr)
-    report(features, lines, theorems)
+    report(args.root, features, lines, theorems)
     return 1 if problems else 0
 
 
