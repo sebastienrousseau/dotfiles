@@ -26,16 +26,40 @@ if [[ -z "$QUERY" ]]; then
   exit 1
 fi
 
+# search_words WORD...: the words worth a search, joined for rg. "how do I" is
+# in every file, so a word counts from four letters on, unless none has them.
+search_words() {
+  local word words=""
+  for word in "$@"; do
+    [[ ${#word} -lt 4 ]] || words+="${words:+|}$word"
+  done
+  [[ -n "$words" ]] || words="$(printf '%s' "$*" | tr ' ' '|')"
+  printf '%s' "$words"
+}
+
+# dotfiles_context WORDS: the lines about WORDS in the docs and the shell
+# configuration (the chezmoi source root is defaults/, see .chezmoiroot), from
+# the twenty files that have most of them. At most 40000 bytes: Linux takes no
+# argument over 128 KiB, and each page is paid for.
+dotfiles_context() {
+  local file
+  local -a files=() rg_words=(rg -i -w --no-messages -g '!archive' -g '!IMPLEMENTATION-PLAN.md')
+  while IFS= read -r file; do
+    files+=("$file")
+  done < <("${rg_words[@]}" --count-matches -e "$1" "$DOTFILES_DIR/docs" "$DOTFILES_DIR/defaults/dot_config/shell" \
+    "$DOTFILES_DIR/defaults/.chezmoitemplates" | sort -t: -k2,2nr | head -n 20 | sed 's/:[0-9]*$//')
+  ((${#files[@]} > 0)) || return 0
+  "${rg_words[@]}" --no-filename --no-line-number -C 2 -m 10 -e "$1" "${files[@]}" | head -c 40000
+}
+
 ui_info "Searching dotfiles context for: $QUERY..."
-# 1. Retrieval: Use ripgrep to find relevant snippets from docs and configs
-# (the chezmoi source root is defaults/, see .chezmoiroot)
-CONTEXT=$(rg -i --no-filename --no-line-number -C 2 -m 10 -e "$(printf "%s" "$QUERY" | tr ' ' '|')" "$DOTFILES_DIR/docs" "$DOTFILES_DIR/defaults/dot_config/shell" "$DOTFILES_DIR/defaults/.chezmoitemplates" 2>/dev/null || true)
+# shellcheck disable=SC2086 # the words, quoted or not
+CONTEXT="$(set -f && dotfiles_context "$(search_words $QUERY)")" || true
 
 if [[ -z "$CONTEXT" ]]; then
   CONTEXT="No specific context found in the local repository."
 fi
 
-# 2. Augmented Generation: Pipe to the Dotfiles AI Bridge
 # We use the 'architect' pattern to ensure the AI knows how to interpret dotfiles
 ui_info "Generating context-aware answer..."
 dot ai run claude --pattern architect "Answer the following question based on this local dotfiles context:
