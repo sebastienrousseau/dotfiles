@@ -72,7 +72,7 @@ The interface follows ADR-020 (`dot ai <verb>`), modelled on the Claude CLI: bar
 | `dot ai start --bg <tool> [task]` | Start an agent in a terminal of its own (herdr-core, else tmux), optionally with a task |
 | `dot ai send <name> <text>` / `dot ai wait [<name>]` | Give a background agent more work; wait until it stops working |
 | `dot ai watch service on\|off\|status` | Keep `dot ai watch` running from login (launchd agent or systemd user service), opt-in |
-| `--sandbox` / `--no-network` | With `run` and `start`: in the [OS sandbox](#sandbox), off by default |
+| `--no-sandbox` / `--no-network` | With `run` and `start`: without the [OS sandbox](#sandbox), which is on by default, or in it with no network |
 | `--style <name>` | Steer any prompt with a pattern (see [Steering styles](#steering-styles)) |
 
 ## The cockpit (`dot ai`)
@@ -284,25 +284,25 @@ The active mode is the one `dot agent mode set` chose. `dot cli hook install` wi
 
 **Presets and the status line.** Two signed registry modules ([REGISTRY.md](operations/REGISTRY.md)) build on this. `dot cli install ai-policy-pack --yes` puts three ready policies in `~/.config/dotfiles/ai-policy.d/`: `standard` (apply mode works freely inside the project; secrets, force pushes, `sudo` and piped installers are denied in every mode), `strict` (apply writes only inside the project, runs no network commands or MCP tools, and fetches only from GitHub) and `regulated` (audit mode by default; apply runs only allow-listed build and test commands, reaches no network and uses no MCP tools). Each defines every agent mode and a budget; none is enforced until you copy it to `~/.config/dotfiles/ai-policy.toml`. `dot cli install claude-statusline --yes` puts `dot-claude-statusline` in `~/.local/bin`: a Claude Code status line showing the model, the folder, the active mode and the session's cost against `session_usd`, yellow from 80% and red at 100%, where the next prompt is blocked.
 
-It fails closed: a file with an error or an unknown key, a mode it has no rules for, or a missing `dot-policy` binary (chezmoi builds it when Go is installed) denies every tool call, and blocks every prompt, until fixed. It is a guardrail, not a sandbox: commands are split at `;`, `&&`, `|` and `$(`, but a script the agent writes and runs is not looked into, and neither is a target passed through `xargs`. For limits the agent cannot argue with, add the [sandbox](#sandbox).
+It fails closed: a file with an error or an unknown key, a mode it has no rules for, or a missing `dot-policy` binary (chezmoi builds it when Go is installed) denies every tool call, and blocks every prompt, until fixed. It is a guardrail, not a sandbox: commands are split at `;`, `&&`, `|` and `$(`, but a script the agent writes and runs is not looked into, and neither is a target passed through `xargs`. The limits the agent cannot argue with are those of the [sandbox](#sandbox).
 
 ## Sandbox
 
-`--sandbox` runs an agent where the operating system limits it, not a rule it could talk its way round: bubblewrap on Linux (package `bubblewrap`; it needs unprivileged user namespaces), `sandbox-exec` on macOS. **It is off unless you choose it.**
+`dot` runs an agent where the operating system limits it, not a rule it could talk its way round: bubblewrap on Linux (package `bubblewrap`; it needs unprivileged user namespaces), `sandbox-exec` on macOS. **It is on unless you turn it off.**
 
 ```bash
-dot ai run --sandbox claude "fix the failing test"
-dot ai start --sandbox codex                 # --bg too: options before the agent's name
-dot agent run --no-network make test         # any command; --no-network implies --sandbox
-dot agent mode set apply --sandbox           # from now on, in every mode; --no-sandbox undoes it
+dot ai run claude "fix the failing test"     # in the sandbox, and dot ai start too
+dot ai run --no-sandbox claude "push it"     # this once, without one
+dot agent run --no-network make test         # any command, with no network
+dot agent mode set apply --no-sandbox        # from now on without, in every mode; --sandbox undoes it
 dot agent policy show claude                 # what it allows here, and whether it works
 ```
 
-The default is kept with the mode; `DOT_AGENT_SANDBOX=on` or `off` overrides it, and `--no-sandbox` is the way out for one run. It covers the agents `dot ai` and `dot agent` start, not `claude` typed by itself. The sandbox is tried before the agent: when it does not work here, the agent is not started.
+The choice is kept with the mode, and `DOT_AGENT_SANDBOX=on` or `off` overrides it. It covers the agents `dot ai` and `dot agent` start, not `claude` typed by itself. The sandbox is tried before the agent: when it does not work here, the agent is not started, and `dot ai check` says why. Before 0.2.580 it was off unless chosen.
 
 What it does:
 
-- **Writes** go only to the directory you start in, a temporary directory of the agent's own, and that agent's state (`~/.claude` and the like). Its settings, instructions, plugins and skills there stay read-only, as do the repository's git hooks and configuration. It refuses to start in your home directory or above it.
+- **Writes** go only to the directory you start in, a temporary directory of the agent's own, and that agent's state (`~/.claude` and the like). Its settings, instructions, plugins and skills there stay read-only, as do the repository's git hooks and configuration. Started in your home directory or above it, an agent can change nothing there: that is for questions, and work belongs in a project's directory.
 - **Credential stores** are unreadable: SSH, GnuPG, cloud, registry and GitHub credentials, `dot secret`'s stores, browser profiles, shell histories and the other agents' sign-ins. Variables that look like secrets are dropped, except the agent's own keys.
 - **Other programs** are out of reach: ssh-agent, D-Bus, Docker and the desktop, and other processes. So `git push` over SSH and signed commits fail inside; do those yourself, after reading the diff.
 - **`--no-network`** cuts the network. A hosted agent cannot work without it, so this is for local commands.
@@ -314,8 +314,21 @@ What it does not do:
 - The agent reads its own sign-in, and could leak it. On macOS, Claude Code may use the keychain, where its sign-in is, and the files of other keychains are readable (their contents are encrypted).
 - What it leaves behind, you run later, outside: read changes to scripts, `Makefile`s and `package.json` first. Its own state counts too: `~/.claude.json` can name MCP servers to start.
 - On Linux the list is taken at the start: a store created, or a socket opened, while the agent runs is not hidden, and a settings file that did not exist can be created.
+- A tmux session of the repository that is open already may hold an agent outside the sandbox. `dot ai start` joins it only when `dot` started it in the sandbox, and otherwise runs in the terminal you are in.
 - Sign in first, outside: a browser cannot be opened from inside. Start at the top of a repository, or commits fail; in a submodule they always do. Caches are empty at each start.
-- On macOS other programs' temporary files are readable, and an agent that starts a `sandbox-exec` of its own (Codex) must have that turned off, because they do not nest.
+- On macOS other programs' temporary files are readable. An agent that starts a `sandbox-exec` of its own must have that turned off, because they do not nest: `dot` does it for Codex.
+
+### Ubuntu
+
+Ubuntu 24.04 and later let a program make a user namespace only with an AppArmor profile, and bubblewrap's is in a package of its own. Load it once:
+
+```bash
+sudo apt-get install -y bubblewrap apparmor-profiles
+sudo cp /usr/share/apparmor/extra-profiles/bwrap-userns-restrict /etc/apparmor.d/
+sudo apparmor_parser -r /etc/apparmor.d/bwrap-userns-restrict
+```
+
+### How it is tested
 
 CI runs the same probes on Linux and macOS: a stand-in agent that tries each of these things, first without the sandbox, where every one must work, then in it. A runner without a working sandbox fails the test and does not skip it.
 

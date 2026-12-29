@@ -8,7 +8,8 @@
 #
 # Sourced by the ai and agent plugins (through $DOT_SDK), it gives them the
 # --sandbox, --no-sandbox and --no-network options, the setting behind them
-# (dot agent mode set MODE --sandbox) and the words to put before a command.
+# (on, unless dot agent mode set MODE --no-sandbox turned it off) and the
+# words to put before a command.
 # Run, it is those words:
 #
 #   agent-sandbox.sh [--agent BIN] [--workspace DIR] [--no-network] -- CMD...
@@ -36,8 +37,8 @@ dot_sandbox_flag() {
 }
 
 # dot_sandbox_setting: on or off: $DOT_AGENT_SANDBOX, else what dot agent
-# mode set kept. Any word but off counts as on: a typo must not unlock, and
-# nor must a file that cannot be read: 1, having said so.
+# mode set kept, else on. Any word but off counts as on: a typo must not
+# unlock, and nor must a file that cannot be read: 1, having said so.
 dot_sandbox_setting() {
   local value="${DOT_AGENT_SANDBOX:-}"
   local file="${AGENT_STATE_FILE:-$HOME/.config/dotfiles/agent-mode.env}"
@@ -49,15 +50,15 @@ dot_sandbox_setting() {
     value="$(sed -n 's/^DOT_AGENT_SANDBOX=//p' "$file" | tail -n 1)"
   fi
   case "$value" in
-    "" | off | 0) printf 'off\n' ;;
+    off | 0) printf 'off\n' ;;
     *) printf 'on\n' ;;
   esac
 }
 
 # dot_sandbox_prepare BIN [DIR]: set DOT_SANDBOX for running BIN with DIR as
 # its workspace (default: here), by the options taken and the setting. Tries
-# the sandbox first; 1, having said why, when one was asked for and does not
-# work.
+# the sandbox first; 1, having said why, when it does not work and nobody
+# turned it off.
 dot_sandbox_prepare() {
   local want="$_SBX_ASKED"
   DOT_SANDBOX=()
@@ -74,37 +75,29 @@ dot_sandbox_prepare() {
   [[ "$_SBX_NET_ASKED" == on ]] || DOT_SANDBOX+=(--no-network)
   DOT_SANDBOX+=(--)
   "${DOT_SANDBOX[@]}" true || {
-    _sbx_err "not started: a sandbox was asked for (--no-sandbox runs without one)"
+    _sbx_hint
+    _sbx_err "not started: agents run in a sandbox (--no-sandbox runs without one; dot agent mode set MODE --no-sandbox turns it off)"
     return 1
   }
+  ! _sbx_holds_home "$(_sbx_real "${2:-$PWD}")" ||
+    _sbx_err "${2:-$PWD} holds your home directory, so nothing in it can be changed: start in a project's directory for that"
 }
 
 _sbx_err() { printf 'dot sandbox: %s\n' "$1" >&2; }
 
+# _sbx_hint: Ubuntu 24.04 and later let only programs with an AppArmor profile
+# make a user namespace, and bwrap has none until somebody loads it.
+_SBX_USERNS=/proc/sys/kernel/apparmor_restrict_unprivileged_userns
+_sbx_hint() {
+  local on=0
+  [[ ! -r "$_SBX_USERNS" ]] || read -r on <"$_SBX_USERNS" || true
+  [[ "$on" != 1 ]] || _sbx_err "Ubuntu keeps bwrap from working until its AppArmor profile is loaded: docs/AI.md#ubuntu has the commands"
+}
+
 # ── The plan: what CMD may write, and what it may not read ───────────────
 
-# Credential stores, from the home directory. A deny list: a secret kept
-# anywhere else stays readable, and docs/AI.md says so.
-_SBX_STORES=(
-  .ssh .gnupg .pki .password-store .1password .config/1Password .config/op .config/Bitwarden
-  ".config/Bitwarden CLI" .aws .azure .kube .docker .fly .terraform.d .vault-token .config/gcloud
-  .config/doctl .config/heroku .config/rclone .config/containers .config/configstore .config/.wrangler
-  .wrangler .config/netlify .config/stripe .config/gh .config/glab-cli .config/hub
-  .config/git/credentials .git-credentials .netrc .npmrc .pypirc .gem/credentials
-  .local/share/gem/credentials .cargo/credentials.toml .cargo/credentials .config/chezmoi .config/sops
-  .config/age .config/dotfiles/secrets .local/state/dot/ai/serve .local/share/keyrings
-  .local/share/kwalletd .Xauthority .mozilla .thunderbird .config/mozilla .config/google-chrome
-  .config/chromium .config/BraveSoftware .config/microsoft-edge .config/vivaldi
-  .bash_history .zsh_history .local/share/fish/fish_history .local/share/atuin
-  .colima .lima .orbstack .rd
-  Library/Cookies Library/Mail Library/Messages Library/Safari Library/Containers
-  "Library/Group Containers" "Library/Application Support/Google" "Library/Application Support/Firefox"
-  "Library/Application Support/BraveSoftware" "Library/Application Support/Microsoft Edge"
-  "Library/Application Support/Arc" "Library/Application Support/Bitwarden"
-)
-# Variables that move a store somewhere else.
-_SBX_STORE_VARS=(GNUPGHOME AWS_SHARED_CREDENTIALS_FILE AWS_CONFIG_FILE KUBECONFIG DOCKER_CONFIG
-  CLOUDSDK_CONFIG GH_CONFIG_DIR AZURE_CONFIG_DIR NETRC PASSWORD_STORE_DIR HISTFILE)
+# shellcheck source=data/agent-sandbox-stores.sh
+source "$_SBX_DIR/data/agent-sandbox-stores.sh"
 
 SBX_AGENT="" SBX_WS="$PWD" SBX_NET=on
 SBX_WRITE=() SBX_PROTECT=() SBX_HIDE=() SBX_DROPPED=()
@@ -137,10 +130,11 @@ _sbx_follow() {
 # _sbx_real PATH: PATH with every symlink followed, as the kernel sees it: a
 # rule about a link would miss what it points to. A missing path stays as is.
 _sbx_real() {
-  local path="${1%/}"
-  [[ -d "$path" ]] || path="$(_sbx_follow "$path")"
-  if [[ -d "$path" ]]; then
-    (cd -P "$path" && pwd -P)
+  local path
+  path="$(_sbx_follow "${1%/}")"
+  # With the slash: / itself is an empty path here.
+  if [[ -d "$path/" ]]; then
+    (cd -P "$path/" && pwd -P)
   elif [[ -e "$path" ]]; then
     printf '%s/%s\n' "$(cd -P "$(dirname "$path")" && pwd -P)" "${path##*/}"
   else
@@ -151,22 +145,22 @@ _sbx_real() {
 # _sbx_list TABLE BIN: BIN's paths in that roster table, one per line.
 _sbx_list() {
   local rel
+  [[ -n "$2" ]] || return 0 # an empty name would give the home directory
   ai_roster_list "$1" "$2" | while IFS= read -r rel; do _sbx_path "$rel"; done
 }
 
-# _sbx_workspace: check the workspace: a directory, and not one that holds
-# the home directory, where every store and start-up file would be writable.
+# _sbx_holds_home DIR: whether DIR is the home directory, or above it.
+_sbx_holds_home() { [[ "$(_sbx_real "$HOME")/" == "${1%/}/"* ]]; }
+
+# _sbx_workspace: the directory to start in. The agent may write there, unless
+# it holds the home directory, with every store and start-up file.
 _sbx_workspace() {
   [[ -d "$SBX_WS" ]] || {
     _sbx_err "no such directory: $SBX_WS"
     return 1
   }
   SBX_WS="$(_sbx_real "$SBX_WS")"
-  [[ "$(_sbx_real "$HOME")/" != "${SBX_WS%/}/"* ]] || {
-    _sbx_err "$SBX_WS holds your home directory: start in a project's directory"
-    return 1
-  }
-  SBX_WRITE+=("$SBX_WS")
+  _sbx_holds_home "$SBX_WS" || SBX_WRITE+=("$SBX_WS")
 }
 
 # _sbx_linked FILE: the directory FILE's one line names, seen from FILE's own;
@@ -248,7 +242,7 @@ _sbx_sockets() {
 _sbx_plan() {
   local path
   _sbx_workspace || return 1
-  _sbx_git
+  _sbx_holds_home "$SBX_WS" || _sbx_git
   _sbx_state
   while IFS= read -r path; do
     [[ "$path" != /* ]] || SBX_HIDE+=("$(_sbx_real "$path")")
@@ -401,6 +395,8 @@ _sbx_darwin() {
   trap 'rm -rf "${SBX_TMP:?}"' EXIT
   SBX_TMP="$(_sbx_real "$SBX_TMP")"
   _sbx_env "$SBX_TMP"
+  # Codex runs its commands through sandbox-exec too, and the two do not nest.
+  [[ "${1##*/}" != codex ]] || set -- "$1" -c 'sandbox_mode="danger-full-access"' "${@:2}"
   cd "$SBX_WS" && sandbox-exec -p "$(_sbx_profile "$SBX_TMP")" "$@" || rc=$?
   return "$rc"
 }

@@ -264,10 +264,10 @@ old spelling: manual	Dotfiles.Dispatch.commands_are_sound	dispatch	tests/unit/pr
 old spelling: docs	Dotfiles.Dispatch.commands_are_sound	dispatch	tests/unit/proofs/test_dispatch_model.sh
 old spelling: learn	Dotfiles.Dispatch.commands_are_sound	dispatch	tests/unit/proofs/test_dispatch_model.sh
 option: agent run --sandbox	Dotfiles.Sandbox.never_silently_unconfined,Dotfiles.Sandbox.hidden_is_hidden,Dotfiles.Sandbox.protected_is_not_writable,Dotfiles.Sandbox.only_the_plan_is_writable	sandbox-start,sandbox-mounts	tests/unit/proofs/test_sandbox_model.sh
-option: agent run --no-sandbox	Dotfiles.Sandbox.never_silently_unconfined	sandbox-start	tests/unit/proofs/test_sandbox_model.sh
+option: agent run --no-sandbox	Dotfiles.Sandbox.never_silently_unconfined,Dotfiles.Sandbox.on_unless_turned_off	sandbox-start	tests/unit/proofs/test_sandbox_model.sh
 option: agent run --no-network	Dotfiles.Sandbox.no_network_means_none	sandbox-start	tests/unit/proofs/test_sandbox_model.sh
 option: agent mode set --sandbox	Dotfiles.Sandbox.never_silently_unconfined,Dotfiles.Sandbox.hidden_is_hidden,Dotfiles.Sandbox.protected_is_not_writable,Dotfiles.Sandbox.only_the_plan_is_writable	sandbox-start,sandbox-mounts	tests/unit/proofs/test_sandbox_model.sh
-option: agent mode set --no-sandbox	Dotfiles.Sandbox.never_silently_unconfined	sandbox-start	tests/unit/proofs/test_sandbox_model.sh
+option: agent mode set --no-sandbox	Dotfiles.Sandbox.never_silently_unconfined,Dotfiles.Sandbox.on_unless_turned_off	sandbox-start	tests/unit/proofs/test_sandbox_model.sh
 option: agent policy show --no-network	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
 option: ai update --check	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
 option: ai update --yes	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
@@ -275,11 +275,11 @@ option: ai start --bg	Dotfiles.Dispatch.declared_options_are_taken	dispatch	test
 option: ai start --name	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
 option: ai start --cwd	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
 option: ai start --sandbox	Dotfiles.Sandbox.never_silently_unconfined,Dotfiles.Sandbox.hidden_is_hidden,Dotfiles.Sandbox.protected_is_not_writable,Dotfiles.Sandbox.only_the_plan_is_writable	sandbox-start,sandbox-mounts	tests/unit/proofs/test_sandbox_model.sh
-option: ai start --no-sandbox	Dotfiles.Sandbox.never_silently_unconfined	sandbox-start	tests/unit/proofs/test_sandbox_model.sh
+option: ai start --no-sandbox	Dotfiles.Sandbox.never_silently_unconfined,Dotfiles.Sandbox.on_unless_turned_off	sandbox-start	tests/unit/proofs/test_sandbox_model.sh
 option: ai start --no-network	Dotfiles.Sandbox.no_network_means_none	sandbox-start	tests/unit/proofs/test_sandbox_model.sh
 option: ai run --style	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
 option: ai run --sandbox	Dotfiles.Sandbox.never_silently_unconfined,Dotfiles.Sandbox.hidden_is_hidden,Dotfiles.Sandbox.protected_is_not_writable,Dotfiles.Sandbox.only_the_plan_is_writable	sandbox-start,sandbox-mounts	tests/unit/proofs/test_sandbox_model.sh
-option: ai run --no-sandbox	Dotfiles.Sandbox.never_silently_unconfined	sandbox-start	tests/unit/proofs/test_sandbox_model.sh
+option: ai run --no-sandbox	Dotfiles.Sandbox.never_silently_unconfined,Dotfiles.Sandbox.on_unless_turned_off	sandbox-start	tests/unit/proofs/test_sandbox_model.sh
 option: ai run --no-network	Dotfiles.Sandbox.no_network_means_none	sandbox-start	tests/unit/proofs/test_sandbox_model.sh
 option: ai check --on	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
 option: ai cost show --by	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
@@ -857,7 +857,7 @@ flag: ai_theme_providers.gemini	Dotfiles.Flags.host_decides	flags	tests/unit/pro
 flag: ai_theme_providers.agy	Dotfiles.Flags.host_decides	flags	tests/unit/proofs/test_settings_model.sh
 flag: ai_theme_providers.qwen	Dotfiles.Flags.host_decides	flags	tests/unit/proofs/test_settings_model.sh
 flag: ai_theme_providers.opencode	Dotfiles.Flags.host_decides	flags	tests/unit/proofs/test_settings_model.sh
-area: agent sandbox	Dotfiles.Sandbox.never_silently_unconfined,Dotfiles.Sandbox.no_network_means_none,Dotfiles.Sandbox.hidden_is_hidden,Dotfiles.Sandbox.protected_is_not_writable,Dotfiles.Sandbox.only_the_plan_is_writable,Dotfiles.Sandbox.workspace_never_opens_home,Dotfiles.Sandbox.secret_reaches_only_its_agent	sandbox-start,sandbox-mounts,sandbox-variables,sandbox-workspace	tests/unit/proofs/test_sandbox_model.sh
+area: agent sandbox	Dotfiles.Sandbox.never_silently_unconfined,Dotfiles.Sandbox.on_unless_turned_off,Dotfiles.Sandbox.no_network_means_none,Dotfiles.Sandbox.hidden_is_hidden,Dotfiles.Sandbox.protected_is_not_writable,Dotfiles.Sandbox.only_the_plan_is_writable,Dotfiles.Sandbox.workspace_never_opens_home,Dotfiles.Sandbox.secret_reaches_only_its_agent	sandbox-start,sandbox-mounts,sandbox-variables,sandbox-workspace	tests/unit/proofs/test_sandbox_model.sh
 area: alias tiers	Dotfiles.Aliases.read_at_most_once,Dotfiles.Aliases.standard_reads_everything,Dotfiles.Aliases.unchosen_ecosystem_is_not_read,Dotfiles.Aliases.bucket_that_is_off_is_not_read,Dotfiles.Aliases.minimal_is_less	aliases	tests/unit/proofs/test_settings_model.sh
 area: configuration merge	Dotfiles.Merge.others_are_untouched,Dotfiles.Merge.patch_is_applied,Dotfiles.Merge.nested_others_are_untouched,Dotfiles.Merge.merge_is_linear	merge	tests/unit/proofs/test_settings_model.sh
 area: containment of paths	Dotfiles.Names.name_stays_in_its_directory,Dotfiles.Names.hook_stays_in_its_plugin,Dotfiles.Names.name_is_plain_text,Dotfiles.Names.target_is_no_option	names,names-hooks	tests/unit/proofs/test_names_model.sh

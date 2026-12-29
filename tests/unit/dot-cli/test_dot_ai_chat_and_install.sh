@@ -44,11 +44,14 @@ assert_contains "claude" "$DOT_FIXTURE_OUT" \
   "the short name 'cl' should resolve to the claude binary"
 
 test_start "ai_chat_opens_the_repository_s_session"
-printf '#!/bin/sh\necho "session $*"\n' >"$FX/stubs/dot-agent-session"
-chmod +x "$FX/stubs/dot-agent-session"
-ai_run ai chat cl --continue
-assert_contains "session claude --continue" "$DOT_FIXTURE_OUT" "with the agent and its arguments"
-rm "$FX/stubs/dot-agent-session"
+printf '#!/bin/sh\necho "tmux $*"\n[ "$1" != has-session ]\n' >"$FX/stubs/tmux"
+printf '#!/bin/sh\necho "an older helper"\n' >"$FX/stubs/dot-agent-session"
+chmod +x "${FX:?}/stubs/tmux" "${FX:?}/stubs/dot-agent-session"
+DOT_AGENT_FORCE_TTY=1 TMUX="" ai_run ai chat cl --continue
+assert_contains "/claude --name" "$(grep 'tmux send-keys' <<<"$DOT_FIXTURE_OUT")" "with the agent"
+assert_contains " --continue C-m" "$DOT_FIXTURE_OUT" "and its arguments"
+assert_not_contains "an older helper" "$DOT_FIXTURE_OUT" "by the helper that came with this dot"
+rm "${FX:?}/stubs/dot-agent-session" "${FX:?}/stubs/tmux"
 
 # cursor-agent is not offered (its installer runs an unverified binary,
 # docs/AI.md): even installed, `cursor` is not a tool dot ai launches.

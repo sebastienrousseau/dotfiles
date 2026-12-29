@@ -21,8 +21,17 @@ inductive Asked
   | off
   deriving DecidableEq, Repr
 
-/-- `DOT_AGENT_SANDBOX`, or what `dot agent mode set` kept. -/
-def settingOn (value : String) : Bool := !["", "off", "0"].contains value
+/-- `DOT_AGENT_SANDBOX`, or what `dot agent mode set` kept; empty when neither
+says anything. -/
+def settingOn (value : String) : Bool := !["off", "0"].contains value
+
+/-- **The sandbox is on unless somebody turned it off.** -/
+theorem on_unless_turned_off (value : String) (h : settingOn value = false) :
+    value = "off" ∨ value = "0" := by
+  simp [settingOn] at h
+  by_cases a : value = "off"
+  · exact .inl a
+  · exact .inr (h a)
 
 inductive Start
   /-- the agent runs with no sandbox -/
@@ -122,7 +131,7 @@ theorem only_the_plan_is_writable (write protect hide : List Path) (p : Path)
   · rw [w] at h; revert h; cases covers hide p <;> cases covers protect p <;> simp
   · rfl
 
-/-- `_sbx_workspace` takes no folder that holds the home directory. -/
+/-- `_sbx_workspace`: whether the agent may write to the folder it starts in. -/
 def workspaceOk (home ws : Path) : Bool := !ws.isPrefixOf home
 
 /-- **The workspace never makes the home directory writable.** -/

@@ -3,7 +3,7 @@
 # Copyright (c) 2015-2026 Sebastien Rousseau
 # shellcheck disable=SC1090,SC1091,SC2016,SC2088 # the probe is written with literal $ and ~
 # The agent sandbox (lib/dot/agent-sandbox.sh) through the commands that
-# start agents: dot ai run/start --sandbox and dot agent run --sandbox. A
+# start agents: dot ai run/start and dot agent run, in it unless told not to. A
 # stand-in for claude tries to write outside its workspace, read planted
 # credentials, reach sockets and use the network, first without a sandbox
 # (every attempt must succeed, or the probe proves nothing), then in it.
@@ -133,7 +133,7 @@ chmod +x "${WORK:?}/broken/uname" "${WORK:?}/broken/bwrap" "${WORK:?}/bsd/uname"
   "${WORK:?}/mac/sandbox-exec"
 
 test_start "without_a_sandbox_every_attempt_works"
-dot ai run claude probe
+dot ai run --no-sandbox claude probe
 assert_equals "0" "$RC" "runs"
 assert_equals "" "$(refused)" "so the probe can tell a refusal from a broken attempt"
 clean
@@ -170,10 +170,10 @@ elif [[ "$BACKEND" == sandbox-exec ]]; then
 fi
 
 if [[ -n "$BACKEND" ]]; then
-  test_start "sandboxed_run_is_held_to_its_workspace"
-  dot ai run --sandbox claude probe
+  test_start "an_agent_is_held_to_its_workspace"
+  dot ai run claude probe
   assert_equals "0" "$RC" "runs"
-  assert_equals "$ALLOWED" "$(worked)" "only what the sandbox grants works"
+  assert_equals "$ALLOWED" "$(worked)" "only what the sandbox grants works, though nobody asked for it"
   assert_file_exists "$WS/made" "its work is in the workspace"
   assert_false "[[ -e '$H/made' || -e '$H/other-project/made' ]]" "and nothing was written elsewhere"
   clean
@@ -183,12 +183,15 @@ if [[ -n "$BACKEND" ]]; then
   dot ai run --no-network claude probe
   assert_equals "${ALLOWED% network}" "$(worked)" "and asks for the sandbox by itself"
   clean
-  dot ai start --sandbox claude
+  dot ai run --sandbox claude probe
+  assert_equals "$ALLOWED" "$(worked)" "asking for it changes nothing"
+  clean
+  dot ai start claude
   assert_equals "$ALLOWED" "$(worked)" "dot ai start"
   clean
   dot ai start --sandbox claude --exit 7
   assert_equals "7" "$RC" "the agent's own exit status comes back"
-  dot agent run --sandbox apply claude
+  dot agent run apply claude
   assert_equals "$ALLOWED" "$(worked)" "dot agent run"
   clean
 
@@ -214,7 +217,7 @@ if [[ -n "$BACKEND" ]]; then
   test_start "the_default_is_the_users_choice"
   dot agent mode set apply
   dot ai run claude probe
-  assert_equals "" "$(refused)" "off unless chosen"
+  assert_equals "$ALLOWED" "$(worked)" "on unless turned off: a mode set without a choice is none"
   clean
   dot agent mode set apply --sandbox
   assert_equals "0" "$RC" "dot agent mode set --sandbox: $OUT"
@@ -234,6 +237,19 @@ if [[ -n "$BACKEND" ]]; then
   dot ai run claude probe
   assert_equals "" "$(refused)" "and dot agent mode set --no-sandbox for all"
   clean
+
+  test_start "in_the_home_directory_nothing_there_can_be_changed"
+  dot agent mode set ask --sandbox
+  for dir in "$H" /; do
+    DIR="$dir" dot ai run claude probe
+    assert_equals "write-state write-temp read-home read-own-sign-in env-own-key network" "$(worked)" "started in $dir"
+    assert_contains "$dir holds your home directory, so nothing in it can be changed" "$OUT" "and it is said"
+  done
+  git init -q "$H"
+  DIR="$H" dot agent run sh -c "echo x >.git/made || echo held"
+  assert_contains "held" "$OUT" "nor a repository that is the home directory"
+  rm -rf "${H:?}/.git"
+  dot agent mode set ask --no-sandbox
 
   test_start "a_replay_is_sandboxed_as_the_run_was"
   dot agent run --no-network apply sh -c 'cat ~/.vault-token || echo held'
@@ -377,6 +393,9 @@ assert_equals "" "$(worked)" "and the agent never ran"
 assert_contains "No permissions to create new namespace" "$OUT" "with bwrap's reason"
 assert_contains "--no-sandbox runs without one" "$OUT" "and the way round, said"
 rm -rf "${H:?}/.config/dotfiles"
+STUBS="$WORK/broken" dot ai run claude probe
+assert_equals "1 " "$RC $(worked)$(refused)" "nor does it run without when nobody asked for a sandbox"
+rm -rf "${H:?}/.config/dotfiles"
 STUBS="$WORK/broken" dot agent mode set apply --sandbox
 assert_equals "1" "$RC" "nor can it be made the default"
 assert_false "[[ -e '$H/.config/dotfiles/agent-mode.env' ]]" "nothing is kept"
@@ -409,12 +428,6 @@ if [[ "$(id -u)" != 0 ]]; then # root can read any file
 fi
 
 test_start "refusals"
-DIR="$H" dot ai run --sandbox claude probe
-assert_equals "" "$(worked)" "the home directory is no workspace"
-assert_equals "1" "$RC" "and the run fails, so no caller takes it for done"
-assert_contains "holds your home directory" "$OUT" "and the reason is given"
-DIR=/ dot ai run --sandbox claude probe
-assert_equals "" "$(worked)" "nor is /"
 dot ai run --no-sandbox --no-network claude probe
 assert_equals "2" "$RC" "--no-network without a sandbox is a contradiction"
 dot ai start --bg claude --sandbox "fix it"
@@ -429,7 +442,7 @@ assert_equals "2" "$RC" "no command"
 in_ws bash "$REPO_ROOT/lib/dot/agent-sandbox.sh" ---no-network --show
 assert_equals "2" "$RC" "a misspelt option"
 DIR="$H" dot agent policy show
-assert_equals "1" "$RC" "dot agent policy show has nothing to show for the home directory"
+assert_equals "0" "$(grep -Ec "[[:space:]]$H\$" <<<"$OUT")" "dot agent policy show does not count the home directory among what can be written"
 in_ws bash "$REPO_ROOT/lib/dot/agent-sandbox.sh" --workspace "$WORK/none" -- echo started
 assert_equals "1 dot sandbox: no such directory: $WORK/none" "$RC $OUT" "nor a workspace that is not there, which is named"
 
@@ -463,6 +476,11 @@ assert_equals "no no no no" "$(allows job-creation -) $(allows lsopen -) $(allow
   "nor is starting a program outside, or a socket"
 assert_equals "yes yes" "$(allows network-outbound "ip:1.2.3.4") $(allows mach-lookup com.apple.SecurityServer)" \
   "the network is open, and claude can sign in from the keychain"
+printf '#!/bin/sh\nprintf "%%s|" "$@"\n' >"$H/bin/codex"
+chmod +x "${H:?}/bin/codex"
+STUBS="$WORK/mac" dot ai start codex "the task"
+assert_contains '-c|sandbox_mode="danger-full-access"|the task|' "$OUT" "codex leaves out its own sandbox-exec, which does not nest"
+rm "${H:?}/bin/codex"
 STUBS="$WORK/mac" dot ai start --sandbox claude --exit 7
 assert_equals "7" "$RC" "the agent's own exit status comes back"
 STUBS="$WORK/mac" dot agent run --no-network sh -c true

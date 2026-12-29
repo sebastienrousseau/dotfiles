@@ -104,11 +104,11 @@
      "flags": [
       {
        "long": "sandbox",
-       "summary": "In the OS sandbox: writes only here, credentials hidden"
+       "summary": "In the OS sandbox, writing only here (the default)"
       },
       {
        "long": "no-sandbox",
-       "summary": "Without the sandbox, when it is your default"
+       "summary": "Without the sandbox: it can reach what you can"
       },
       {
        "long": "no-network",
@@ -174,11 +174,11 @@
      "flags": [
       {
        "long": "sandbox",
-       "summary": "Run agents in the OS sandbox by default"
+       "summary": "Run agents in the OS sandbox again"
       },
       {
        "long": "no-sandbox",
-       "summary": "Run agents without the sandbox by default"
+       "summary": "Run agents without the sandbox from now on"
       }
      ]
     },
@@ -348,7 +348,7 @@
       },
       {
        "long": "no-sandbox",
-       "summary": "Run it without the sandbox the mode asks for"
+       "summary": "Run it without the sandbox"
       },
       {
        "long": "no-network",
@@ -483,11 +483,11 @@
       },
       {
        "long": "sandbox",
-       "summary": "In the OS sandbox: writes only here, credentials hidden"
+       "summary": "In the OS sandbox, writing only here (the default)"
       },
       {
        "long": "no-sandbox",
-       "summary": "Without the sandbox, when it is your default"
+       "summary": "Without the sandbox: it can reach what you can"
       },
       {
        "long": "no-network",
@@ -530,11 +530,11 @@
       },
       {
        "long": "sandbox",
-       "summary": "In the OS sandbox: writes only here, credentials hidden"
+       "summary": "In the OS sandbox, writing only here (the default)"
       },
       {
        "long": "no-sandbox",
-       "summary": "Without the sandbox, when it is your default"
+       "summary": "Without the sandbox: it can reach what you can"
       },
       {
        "long": "no-network",

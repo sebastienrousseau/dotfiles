@@ -92,11 +92,11 @@ summary = "With --bg: the directory it starts in"
 
 [[commands.flags]]
 long = "sandbox"
-summary = "In the OS sandbox: writes only here, credentials hidden"
+summary = "In the OS sandbox, writing only here (the default)"
 
 [[commands.flags]]
 long = "no-sandbox"
-summary = "Without the sandbox, when it is your default"
+summary = "Without the sandbox: it can reach what you can"
 
 [[commands.flags]]
 long = "no-network"
@@ -121,11 +121,11 @@ summary = "Steering pattern (--pattern is the old name)"
 
 [[commands.flags]]
 long = "sandbox"
-summary = "In the OS sandbox: writes only here, credentials hidden"
+summary = "In the OS sandbox, writing only here (the default)"
 
 [[commands.flags]]
 long = "no-sandbox"
-summary = "Without the sandbox, when it is your default"
+summary = "Without the sandbox: it can reach what you can"
 
 [[commands.flags]]
 long = "no-network"

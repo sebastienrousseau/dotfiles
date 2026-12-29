@@ -208,25 +208,25 @@ cmd_ai_chat() {
   _ai_chat_exec "$bin" "$@"
 }
 
-# _ai_chat_exec <bin> [args…]: become the tool's session. A sandboxed one
-# runs in this terminal: the repo's tmux session belongs to a server outside.
+# _ai_chat_exec <bin> [args…]: become the tool's session, in the sandbox
+# dot_sandbox_prepare set, if any.
 _ai_chat_exec() {
   local bin="$1"
   shift
   [[ "$bin" != ollama ]] || set -- run "${DOTFILES_OLLAMA_MODEL:-qwen3.5:4b}" "$@"
-  if [[ ${#DOT_SANDBOX[@]} -gt 0 ]]; then
-    exec "${DOT_SANDBOX[@]}" "$bin" "$@"
-  fi
   case "$bin" in
     agy | claude | codex | gemini)
-      local session_helper
-      session_helper="$(command -v dot-agent-session 2>/dev/null || printf '%s/defaults/dot_local/bin/executable_dot-agent-session' "$(resolve_source_dir)")"
+      # The one that came with this dot: what dot config apply put on PATH may
+      # be older, and not know --via.
+      local session_helper="$_AI_COMMANDS_DIR/../../../../defaults/dot_local/bin/executable_dot-agent-session"
+      [[ -x "$session_helper" ]] || session_helper="$(command -v dot-agent-session 2>/dev/null)" || true
       if [[ -x "$session_helper" ]]; then
+        [[ ${#DOT_SANDBOX[@]} -eq 0 ]] || exec "$session_helper" --via "${DOT_SANDBOX[@]}" "$bin" "$@"
         exec "$session_helper" "$bin" "$@"
       fi
       ;;
   esac
-  exec "$bin" "$@"
+  exec ${DOT_SANDBOX[@]+"${DOT_SANDBOX[@]}"} "$bin" "$@"
 }
 
 # cmd_ai_doctor [--on <host>] — health-check the roster + gateway in one
@@ -255,6 +255,7 @@ _ai_doctor_report() {
   has_command dot-ai-proxy && dot-ai-proxy status
   ui_section "Prerequisites"
   ai_prereq_rows
+  _ai_doctor_sandbox
   local installed=0 total=0 eco_installed=0 b
   for b in "${AI_ROSTER_BINS[@]}"; do
     total=$((total + 1))
@@ -266,6 +267,23 @@ _ai_doctor_report() {
   done
   local eco_list="${AI_ROSTER_ECO_BINS[*]}"
   ui_info "Ecosystem" "$eco_installed/${#AI_ROSTER_ECO_BINS[@]} suite tools (${eco_list// /, }) — 'dot ai eco' to inspect"
+}
+
+# _ai_doctor_sandbox: whether an agent could start: dot starts none when the
+# sandbox does not work, unless told to do without.
+_ai_doctor_sandbox() {
+  local dir why
+  if [[ "$(dot_sandbox_setting 2>/dev/null)" == off ]]; then
+    ui_warn "Sandbox" "turned off: agents can write and read what you can"
+    return
+  fi
+  dir="$(mktemp -d "${TMPDIR:-/tmp}/dot-sandbox-try.XXXXXX")"
+  if why="$(dot_sandbox_prepare true "$dir" 2>&1)"; then
+    ui_ok "Sandbox" "works here"
+  else
+    ui_err "Sandbox" "agents do not start: $(sed 's/^dot sandbox: //' <<<"$why" | head -n 1)"
+  fi
+  rmdir "$dir"
 }
 
 # cmd_ai_setup [tool…] — authenticate / initialize AI CLIs (dot ai login).
