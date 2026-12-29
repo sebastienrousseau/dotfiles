@@ -1,77 +1,92 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0 OR MIT
+# Copyright (c) 2015-2026 Sebastien Rousseau
+"""Time how long an interactive zsh takes until its heavy layers are ready.
+
+Usage: dot-load-benchmark-pty [RUNS] [SECONDS]
+"""
 import os
 import pty
 import select
+import shutil
 import sys
 import time
-import re
 
-RUNS = int(sys.argv[1]) if len(sys.argv) > 1 else 3
-TIMEOUT = float(sys.argv[2]) if len(sys.argv) > 2 else 10.0
-
-MARK = "__PTY_READY__"
+READY = "__PTY_READY__"
 END = "__STATUS_END__"
+USAGE = "Usage: dot-load-benchmark-pty [RUNS] [SECONDS]"
 
-print(f"dot load readiness benchmark (pty) runs={RUNS}, timeout={TIMEOUT}s")
+
+def typed(mark):
+    """An echo of mark. The terminal repeats what is typed, so it is typed in
+    two parts: only the answer of the shell holds the whole."""
+    return f"echo {mark[:5]}''{mark[5:]}\n"
 
 
-def read_until(fd, pattern, timeout):
+def ask(fd, command, mark, timeout):
+    """Type command, and return all the shell wrote up to mark, or None."""
     buf = ""
-    deadline = time.time() + timeout
-    while time.time() < deadline:
-        r, _, _ = select.select([fd], [], [], 0.1)
-        if fd in r:
-            try:
-                data = os.read(fd, 4096).decode(errors="ignore")
-            except OSError:
-                break
-            buf += data
-            if pattern.search(buf):
-                return buf
+    deadline = time.monotonic() + timeout
+    try:
+        os.write(fd, command.encode())
+        while time.monotonic() < deadline:
+            if select.select([fd], [], [], 0.1)[0]:
+                buf += os.read(fd, 4096).decode(errors="ignore")
+                if mark in buf:
+                    return buf
+    except OSError:  # the shell is gone
+        pass
     return None
 
 
-def run_once():
+def time_layers(fd, timeout):
+    """Milliseconds until the shell is ready, or None."""
+    if ask(fd, typed(READY), READY, timeout) is None:
+        return None
+    start = time.perf_counter()
+    command = "dot load --background\n"
+    while (left := timeout - (time.perf_counter() - start)) > 0:
+        out = ask(fd, f"{command}dot load --status; {typed(END)}", END, left)
+        if out and "ready" in out:
+            return (time.perf_counter() - start) * 1000.0
+        command = ""
+        time.sleep(0.02)
+    return None
+
+
+def run_once(timeout):
     pid, fd = pty.fork()
     if pid == 0:
         os.execvp("zsh", ["zsh", "-i"])
-
-    os.write(fd, f"echo {MARK}\n".encode())
-    if read_until(fd, re.compile(MARK), TIMEOUT) is None:
-        os.write(fd, b"exit\n")
+    try:
+        return time_layers(fd, timeout)
+    finally:
+        os.close(fd)  # the terminal is gone, which ends the shell
         os.waitpid(pid, 0)
-        return None
-
-    os.write(fd, b"dot load --background\n")
-    t0 = time.perf_counter()
-
-    status_re = re.compile(END)
-    ready = False
-    while (time.perf_counter() - t0) < TIMEOUT:
-        os.write(fd, f"dot load --status; echo {END}\n".encode())
-        out = read_until(fd, status_re, TIMEOUT)
-        if out and "ready" in out:
-            ready = True
-            break
-        time.sleep(0.2)
-
-    os.write(fd, b"exit\n")
-    os.waitpid(pid, 0)
-
-    if not ready:
-        return None
-    return (time.perf_counter() - t0) * 1000.0
 
 
-vals = []
-for i in range(1, RUNS + 1):
-    ms = run_once()
-    if ms is None:
-        print(f"  run {i}: timeout")
-        continue
-    vals.append(ms)
-    print(f"  run {i}: {ms:.1f} ms")
+def main(argv):
+    try:
+        runs = int(argv[0]) if argv else 3
+        timeout = float(argv[1]) if len(argv) > 1 else 10.0
+    except ValueError:
+        runs = 0
+    if runs < 1:
+        print(USAGE, file=sys.stderr)
+        return 2
+    if not shutil.which("zsh"):
+        print("dot-load-benchmark-pty: zsh is not installed, and this times an interactive zsh", file=sys.stderr)
+        return 1
+    print(f"dot load readiness benchmark (pty) runs={runs}, timeout={timeout}s")
+    times = []
+    for i in range(1, runs + 1):
+        ms = run_once(timeout)
+        print(f"  run {i}: timeout" if ms is None else f"  run {i}: {ms:.1f} ms")
+        times += [] if ms is None else [ms]
+    if times:
+        print(f"avg: {sum(times) / len(times):.2f} ms")
+    return 0 if len(times) == runs else 1
 
-if vals:
-    avg = sum(vals) / len(vals)
-    print(f"avg: {avg:.2f} ms")
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))
