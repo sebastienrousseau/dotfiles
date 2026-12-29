@@ -180,6 +180,16 @@ assert_file_contains "$SANDBOX/package.json" '"version": "9.9.9"' \
 assert_file_contains "$SANDBOX/README.md" "Version-v9.9.9" \
   "--force generates documentation from the canonical dotfiles_version"
 
+build_sandbox "0.0.1" "0.0.1" "9.9.9"
+test_start "version_sync_exec_leaves_the_record_of_an_audit_alone"
+mkdir -p "$SANDBOX/docs"
+echo 'Version: v0.0.1' | tee "$SANDBOX/docs/GOLD-STANDARD-AUDIT.md" >"$SANDBOX/docs/OTHER.md"
+mkdir -p "$SANDBOX/tmp"
+TMPDIR="$SANDBOX/tmp" ALLOW_W=1 run_vs --force --no-backup
+assert_file_contains "$SANDBOX/docs/GOLD-STANDARD-AUDIT.md" "v0.0.1" "it says what was seen then"
+assert_file_contains "$SANDBOX/docs/OTHER.md" "v9.9.9" "while the same line elsewhere follows the release"
+assert_equals "" "$(ls -A "$SANDBOX/tmp")" "and no temporary file stays behind"
+
 # 7. --dry-run makes no changes
 build_sandbox "9.9.9" "9.9.9" "0.0.1"
 test_start "version_sync_exec_dry_run_no_write"
@@ -371,6 +381,7 @@ rm -f "$CHEZMOIDATA"
 run_vs
 assert_equals "1" "$VS_RC" "a missing canonical manifest should exit 1"
 assert_contains "Canonical version manifest not found" "$VS_OUT" "the failure should say so"
+assert_not_contains "Invalid version format" "$VS_OUT" "and the run stops there"
 
 # 16. Canonical manifest present but carrying no usable version.
 test_start "version_sync_exec_rejects_an_unreadable_canonical_version"
@@ -410,6 +421,7 @@ found="$(sed -nE 's/.*Found ([0-9]+) files with version references.*/\1/p' <<<"$
 assert_not_empty "$found" "the scan should report how many files it found"
 assert_contains "out of $found processed" "$VS_OUT" \
   "the sync summary should count every scanned file"
+assert_contains "Dry run complete" "$VS_OUT" "--dry-run says that it wrote nothing"
 run_vs --verify
 assert_contains "(checked $found files)" "$VS_OUT" \
   "--verify should count every scanned file"

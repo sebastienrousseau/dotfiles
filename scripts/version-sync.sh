@@ -537,8 +537,7 @@ _vs_sync_scripts() {
     sed_in_place "$temp_file" "s|\"$SED_VERSION_PATTERN\"|\"$target_version\"|g"
     sed_in_place "$temp_file" "s|^version: $SED_VERSION_PATTERN|version: $target_version|g"
     _vs_commit "$script_file" "$temp_file" "$dry_run"
-    # An unchanged copy is removed; a written one is left, as it always was.
-    [[ "$_vs_changed" == 1 ]] || rm -f "$temp_file"
+    rm -f "$temp_file"
   done
 }
 

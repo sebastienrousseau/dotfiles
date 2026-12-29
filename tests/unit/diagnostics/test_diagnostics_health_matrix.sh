@@ -556,6 +556,33 @@ else
   _fail "script(1) not found"
 fi
 
+test_start "a_pipe_gets_no_colour"
+new_home piped
+(unset NO_COLOR && run_health "$BASE_BIN")
+assert_equals "0" "$(grep -c $'\033' "$OUT")" "with NO_COLOR unset too"
+
+test_start "a_chezmoi_that_fails_is_not_in_sync"
+new_home nostatus
+BROKEN_BIN="$WORK/broken-bin"
+mkdir -p "$BROKEN_BIN"
+for f in "$FULL_BIN"/*; do ln -sf "$f" "$BROKEN_BIN/$(basename "$f")"; done
+rm -f "${BROKEN_BIN:?}/chezmoi"
+stub "$BROKEN_BIN" chezmoi '[[ "${1:-}" != status ]] || exit 1'
+run_health "$BROKEN_BIN"
+assert_output_matches "Chezmoi sync +(WARNING|.*chezmoi status failed)" "cat '$OUT'"
+assert_file_contains "$OUT" "Health Score" "and the report goes on"
+
+test_start "a_shell_that_only_ends_like_one_is_not_one"
+new_home shells
+SHELL=/opt/bin/myzsh run_health "$FULL_BIN"
+assert_file_contains "$OUT" "Current: /opt/bin/myzsh" "it is named"
+
+test_start "zinit_s_folder_is_enough"
+new_home zinit
+mkdir -p "$SANDBOX_HOME/.local/share/zinit"
+(unset ZINIT_HOME && SHELL=/bin/zsh run_health_at "$NOHEAL_TREE" "$FULL_BIN" --json)
+assert_file_contains "$OUT" '"check":"Zinit plugin manager","status":"pass"' "where zsh is the default shell"
+
 test_start "tty_failed_rows_stay_on_stdout"
 # The gum renderer's failed rows are results: stdout, not stderr (ui_fail).
 if command -v script >/dev/null 2>&1; then
