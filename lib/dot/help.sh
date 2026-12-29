@@ -193,7 +193,10 @@ _dot_help_search() {
     elif [[ "$rec" == alias && "$key" == *"$1"* && "$a" == shortcut ]]; then
       printf '  dot %-28s short for dot %s\n' "$key" "$b"
     elif [[ "$rec" == alias && "$key" == *"$1"* ]]; then
-      printf '  dot %-28s now dot %s%s\n' "$key" "$b" "${c:+, until $c}"
+      case "$a" in
+        removed) printf '  dot %-28s removed; use dot %s\n' "$key" "$b" ;;
+        *) printf '  dot %-28s now dot %s%s\n' "$key" "$b" "${c:+, until $c}" ;;
+      esac
     else
       continue
     fi

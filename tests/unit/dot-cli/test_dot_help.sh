@@ -162,6 +162,8 @@ assert_equals "0" "$rc" "a term that matches exits 0"
 assert_file_contains "$WORK/out" "dot security score show" "a command whose spelling matches, case-insensitively"
 dot help scorecard
 assert_file_contains "$WORK/out" "dot scorecard                    now dot doctor score, until" "an old name, with its new spelling"
+DOT_BIN="$REPO_ROOT/bin/dot" dot help scorecard
+assert_file_contains "$WORK/out" "dot scorecard                    removed; use dot doctor score" "one that no longer works says so"
 dot help sync
 assert_file_contains "$WORK/out" "dot config sync" "a shortcut shows its target"
 
