@@ -1,0 +1,137 @@
+#!/usr/bin/env bash
+# SPDX-License-Identifier: Apache-2.0 OR MIT
+# Copyright (c) 2015-2026 Sebastien Rousseau
+# shellcheck disable=SC1091,SC2016
+# A script finds the rest of dot beside itself. Started by its bare name from
+# its own folder, it is told no folder at all and has to ask for it; were it to
+# take the name for the folder, each `source` after that would fail. Every
+# script below is read up to its first use of that folder and stopped there, so
+# none of them does anything.
+set -uo pipefail
+
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+REPO_ROOT="${REPO_ROOT:-$(cd "$SCRIPT_DIR/../../.." && pwd)}"
+source "$SCRIPT_DIR/../../framework/assertions.sh"
+
+SCRIPTS="
+lib/dot/agent-sandbox.sh
+lib/dot/mise-source.sh
+lib/dot/utils.sh
+plugins/agent/dot-agent
+plugins/agent/libexec/agents.sh
+plugins/agent/libexec/aibom.sh
+plugins/agent/libexec/budget.sh
+plugins/agent/libexec/skill.sh
+plugins/ai/dot-ai
+plugins/ai/libexec/ai.sh
+plugins/ai/libexec/ai/ai-commands.sh
+plugins/ai/libexec/ai/ai-install.sh
+plugins/ai/libexec/ai/ai-provision.sh
+plugins/ai/libexec/ai/watch-service.sh
+plugins/ai/libexec/gateway.sh
+plugins/ai/libexec/inventory.sh
+plugins/ai/libexec/patterns.sh
+plugins/ai/libexec/policy.sh
+plugins/attest/dot-attest
+plugins/cli/dot-cli
+plugins/cli/libexec/completion.sh
+plugins/cli/libexec/registry.sh
+plugins/config/dot-config
+plugins/config/libexec/config.sh
+plugins/config/libexec/init.sh
+plugins/config/libexec/lint.sh
+plugins/doctor/dot-doctor
+plugins/doctor/libexec/doctor.sh
+plugins/doctor/libexec/records.sh
+plugins/doctor/libexec/restore.sh
+plugins/fleet/dot-fleet
+plugins/fleet/libexec/fleet.sh
+plugins/fleet/libexec/posture.sh
+plugins/mcp/dot-mcp
+plugins/mcp/libexec/mcp.sh
+plugins/secret/dot-secret
+plugins/session/dot-session
+plugins/shell/dot-shell
+plugins/shell/libexec/shell.sh
+plugins/shell/libexec/status.sh
+plugins/system/dot-system
+plugins/system/libexec/system.sh
+plugins/system/libexec/system/host.sh
+plugins/system/libexec/system/schedule.sh
+plugins/theme/dot-theme
+plugins/tool/dot-tool
+plugins/tool/libexec/env-emit.sh
+plugins/tool/libexec/tool.sh
+plugins/tool/libexec/tools/packages.sh
+plugins/top/dot-top
+plugins/ui/dot-ui
+scripts/diagnostics/a2a-conformance.sh
+scripts/diagnostics/alias-governance.sh
+scripts/diagnostics/aliases-cheatsheet.sh
+scripts/diagnostics/aliases-manifest.sh
+scripts/diagnostics/attest-verify.sh
+scripts/diagnostics/benchmark.sh
+scripts/diagnostics/doctor-unified.sh
+scripts/diagnostics/doctor.sh
+scripts/diagnostics/drift-dashboard.sh
+scripts/diagnostics/health.sh
+scripts/diagnostics/history-analysis.sh
+scripts/diagnostics/mcp-doctor.sh
+scripts/diagnostics/perf.sh
+scripts/diagnostics/secret-governance.sh
+scripts/diagnostics/security-score.sh
+scripts/diagnostics/smoke-test.sh
+scripts/diagnostics/snapshot.sh
+scripts/diagnostics/version-locks.sh
+scripts/dot/commands/diagnostics.sh
+scripts/dot/commands/manual.sh
+scripts/dot/commands/meta.sh
+scripts/ops/chaos.sh
+scripts/ops/chezmoi-apply.sh
+scripts/ops/heal-tools.sh
+scripts/ops/post-apply-repair.sh
+scripts/ops/rollback.sh
+scripts/ops/setup.sh
+scripts/security/backup.sh
+scripts/security/check-disclosure-key-expiry.sh
+scripts/security/dns-doh.sh
+scripts/security/encryption-check.sh
+scripts/security/firewall.sh
+scripts/security/lock-screen.sh
+scripts/security/settings-show.sh
+scripts/security/settings.sh
+scripts/security/ssh-cert.sh
+scripts/security/telemetry-kill.sh
+scripts/security/usb-safety.sh
+scripts/theme/rebuild-themes.sh
+scripts/theme/wallpaper-sync.sh
+scripts/tuning/linux.sh
+scripts/tuning/show.sh
+"
+
+# folder_of FILE: the folder FILE takes for its own when it is started by its
+# bare name. FILE ends at the first command after it has looked.
+folder_of() {
+  (cd "$REPO_ROOT/${1%/*}" && "$BASH" -c '
+    before() {
+      ((BASH_SUBSHELL == 0)) || return 0
+      case "$1" in
+        *"=\"\${BASH_SOURCE[0]%/*}\"" | *"=\${BASH_SOURCE[0]%/*}") own="${1%%=*}" ;;
+        "[["* | *BASH_SOURCE*) ;;
+        *) [[ -z "$own" ]] || { echo "${!own}" && exit 0; } ;;
+      esac
+    }
+    shopt -u sourcepath
+    own="" script="$1"
+    shift
+    set -T
+    trap '\''before "$BASH_COMMAND"'\'' DEBUG
+    source "$script"' _ "${1##*/}" 2>&1 </dev/null)
+}
+
+for script in $SCRIPTS; do
+  test_start "a_bare_name_finds_the_folder_of_${script//[^a-z0-9]/_}"
+  assert_equals "$REPO_ROOT/${script%/*}" "$(folder_of "$script")" "$script knows where it is"
+done
+
+print_summary
