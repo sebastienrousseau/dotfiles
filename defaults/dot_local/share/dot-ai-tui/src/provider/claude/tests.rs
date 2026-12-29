@@ -253,3 +253,41 @@ fn a_claude_question_with_an_id_used_before_takes_its_place() {
     );
     assert_eq!(c.answer("q1", Answer::Once), Reply::default());
 }
+
+#[test]
+fn claude_thoughts_are_told_and_a_helper_s_words_are_not() {
+    let delta = r#"{"type":"thinking_delta","thinking":"hm"}"#;
+    let own = format!(r#"{{"type":"stream_event","event":{{"delta":{delta}}}}}"#);
+    assert_eq!(events(&mut session(), &own), [Event::Thought("hm".into())]);
+    let other = r#"{"type":"stream_event","event":{"delta":{"type":"new_delta","text":"x"}}}"#;
+    assert_eq!(events(&mut session(), other), []);
+    let helpers = own.replacen('{', r#"{"parent_tool_use_id":"t","#, 1);
+    assert_eq!(events(&mut session(), &helpers), []);
+    let results = r#"{"type":"user","parent_tool_use_id":"t","message":{"content":[{"type":"tool_result","tool_use_id":"u","content":"x"}]}}"#;
+    assert_eq!(events(&mut session(), results), []);
+    let system = r#"{"type":"system","subtype":"status","session_id":"s","model":"m"}"#;
+    assert_eq!(events(&mut session(), system), []);
+}
+
+#[test]
+fn each_claude_tool_is_of_a_kind() {
+    for (kind_of, tools) in [
+        (Kind::Read, "Read Glob Grep LS"),
+        (Kind::Edit, "Edit MultiEdit Write NotebookEdit"),
+        (Kind::Run, "Bash BashOutput KillShell"),
+        (Kind::Fetch, "WebFetch WebSearch"),
+        (Kind::Other, "Task mcp__a__Read"),
+    ] {
+        for tool in tools.split(' ') {
+            assert_eq!(kind(tool), kind_of, "{tool}");
+        }
+    }
+}
+
+#[test]
+fn each_request_to_claude_has_a_name_of_its_own() {
+    let mut c = Claude::new(Setup::default());
+    let first = c.greet().lines.concat();
+    assert!(first.contains("dot-1") && first.contains("initialize"));
+    assert!(c.stop().lines[0].contains("dot-2"));
+}

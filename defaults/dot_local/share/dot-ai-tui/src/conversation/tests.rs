@@ -307,3 +307,59 @@ fn each_state_has_the_number_it_is_decided_by() {
     assert_eq!(with(0), [idle, State::Working, State::Working, failed]);
     assert_eq!(with(2), [idle, State::Asking, State::Asking, failed]);
 }
+
+#[test]
+fn thoughts_in_pieces_are_one_item_and_calls_are_told_apart() {
+    let mut c = with("claude");
+    let _ = c.send("hi");
+    let thought = |t: &str| {
+        format!(
+            r#"{{"type":"stream_event","event":{{"delta":{{"type":"thinking_delta","thinking":"{t}"}}}}}}"#
+        )
+    };
+    let other = CALL.replace(r#""id":"t""#, r#""id":"u""#);
+    for line in [&thought("a"), &thought("b"), CALL, &other, CALLED] {
+        let _ = c.read(line);
+    }
+    assert_eq!(c.items[1], Item::Thought("ab".into()));
+    let progress = c.items[2..].iter().map(|item| match item {
+        Item::Tool(tool) => (tool.id.as_str(), tool.progress),
+        _ => panic!("{item:?}"),
+    });
+    let wanted = [("t", Progress::Done), ("u", Progress::Running)];
+    assert_eq!(progress.collect::<Vec<_>>(), wanted);
+}
+
+#[test]
+fn a_question_taken_back_leaves_the_others_to_answer() {
+    let mut c = with("claude");
+    let _ = c.send("hi");
+    let _ = c.read(ASK);
+    let _ = c.read(&ASK.replace(r#""q""#, r#""r""#));
+    let back = |id| format!(r#"{{"type":"control_cancel_request","request_id":"{id}"}}"#);
+    let _ = c.read(&back("q"));
+    assert_eq!((c.questions.len(), c.state), (1, State::Asking));
+    let _ = c.read(&back("r"));
+    assert_eq!((c.questions.len(), c.state), (0, State::Working));
+}
+
+#[test]
+fn an_end_without_a_turn_is_told_only_when_it_failed() {
+    let mut c = with("claude");
+    let _ = c.send("hi");
+    let _ = c.read(DONE);
+    let before = c.items.len();
+    let _ = c.read(DONE);
+    assert_eq!((c.items.len(), c.state), (before, State::Idle));
+    let failed = r#"{"type":"result","subtype":"error","result":"no credit"}"#;
+    let _ = c.read(failed);
+    let note = Item::Note("no credit".into());
+    assert_eq!((c.items.last(), c.state), (Some(&note), State::Failed));
+}
+
+#[test]
+fn the_end_of_a_text_begins_with_a_whole_character() {
+    let four = "éé".to_owned();
+    let cut = |most| tail(four.clone(), most);
+    assert_eq!([4, 3, 2, 1].map(cut), ["éé", "…é", "…é", "…"]);
+}

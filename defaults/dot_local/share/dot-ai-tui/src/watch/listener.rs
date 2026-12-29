@@ -5,7 +5,7 @@
 
 use crate::environment::{Environment, reason};
 use std::fs::{self, DirBuilder, Permissions};
-use std::io::{self, ErrorKind};
+use std::io;
 use std::os::unix::fs::{DirBuilderExt, PermissionsExt};
 use std::os::unix::net::UnixDatagram;
 use std::path::{Path, PathBuf};
@@ -82,12 +82,8 @@ impl Listener {
     ///
     /// When the socket cannot be read.
     pub fn receive(&self, record: &mut [u8]) -> Result<usize, String> {
-        loop {
-            match self.socket.recv(record) {
-                Err(e) if e.kind() == ErrorKind::Interrupted => {}
-                answer => return answer.map_err(|e| reason(&e)),
-            }
-        }
+        // Nothing here catches a signal, so none can interrupt this.
+        self.socket.recv(record).map_err(|e| reason(&e))
     }
 }
 

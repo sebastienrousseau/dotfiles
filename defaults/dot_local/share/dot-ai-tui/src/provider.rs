@@ -403,6 +403,17 @@ mod tests {
         ] {
             assert_eq!(wire(agent, Setup::default()).command()[0], agent);
         }
+        for (agent, word) in [
+            ("goose", "acp"),
+            ("kimi", "acp"),
+            ("agy", "acp"),
+            ("opencode", "acp"),
+            ("copilot", "--acp"),
+            ("qwen", "--acp"),
+        ] {
+            let command = wire(agent, Setup::default()).command();
+            assert_eq!(command, [agent, word]);
+        }
         assert_eq!(accesses("claude").len(), 4);
         assert!(!accesses("kimi").contains(&Access::Auto));
         assert_eq!(accesses("aider"), &[]);
@@ -454,6 +465,7 @@ mod tests {
         assert_eq!(first_line("\n  ls -la  \n", 20), "ls -la");
         assert_eq!(first_line("a\nb", 20), "a…");
         assert_eq!(first_line("abcdef", 3), "abc…");
+        assert_eq!(first_line("abc", 3), "abc");
         assert_eq!(first_line("", 3), "");
     }
 }

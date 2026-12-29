@@ -300,3 +300,48 @@ fn an_acp_request_dot_does_not_know_is_refused() {
         assert_eq!(a.read(nothing), Reply::default());
     }
 }
+
+#[test]
+fn an_acp_agent_is_told_that_dot_reads_and_writes_no_file_for_it() {
+    let hello = Acp::new("kimi", &["acp"], Setup::default()).greet();
+    let v = Value::parse(&hello.lines[0]).unwrap();
+    assert_eq!(v.get("method").as_str(), "initialize");
+    assert_eq!(v.at("params.protocolVersion").as_u64(), Some(1));
+    let able = v.at("params.clientCapabilities").to_string();
+    let none = r#"{"fs":{"readTextFile":false,"writeTextFile":false},"terminal":false}"#;
+    assert_eq!(able, none);
+}
+
+#[test]
+fn only_the_answer_to_the_message_ends_an_acp_turn() {
+    let mut a = open(Access::Supervised);
+    for line in [r#"{"result":{}}"#, r#"{"id":99,"result":{}}"#] {
+        assert_eq!(a.read(line), Reply::default(), "no turn runs: {line}");
+    }
+    let _ = a.prompt("hi");
+    for line in [r#"{"result":{}}"#, r#"{"id":99,"result":{}}"#] {
+        assert_eq!(a.read(line), Reply::default(), "{line}");
+    }
+}
+
+#[test]
+fn an_acp_question_shows_its_input_and_nothing_empty() {
+    let Event::Ask(question) = &open(Access::Supervised).read(ASK).events[0] else {
+        panic!("it asks");
+    };
+    assert_eq!(question.detail, r#"{"path":"a.txt"}"#);
+    let bare = ASK.replace(r#","rawInput":{"path":"a.txt"}"#, "");
+    let Event::Ask(question) = &open(Access::Supervised).read(&bare).events[0] else {
+        panic!("it asks");
+    };
+    assert_eq!(question.detail, "");
+}
+
+#[test]
+fn an_acp_update_of_a_new_kind_means_nothing() {
+    let mut a = open(Access::Supervised);
+    for (kind, rest) in [("new_kind", r#""x":1"#), ("usage_update", r#""used":1"#)] {
+        assert_eq!(a.read(&update(kind, rest)), Reply::default(), "{kind}");
+    }
+    assert_eq!(a.read(r#"{"method":"other/news"}"#), Reply::default());
+}

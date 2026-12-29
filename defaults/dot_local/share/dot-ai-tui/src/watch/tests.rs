@@ -113,13 +113,17 @@ fn the_state_files_give_the_live_sessions() {
             "codex/gone.json",
             record("codex", "gone", "gone", "SessionEnd"),
         ),
-        ("codex/day.json", old("2026-11-08T11:59")),
+        ("codex/day.json", old("2026-11-08T12:00")),
         (
             "codex/part.json.tmp",
             record("codex", "part", "idle", "Stop"),
         ),
         ("codex/broken.json", "{".into()),
-        ("codex/huge.json", " ".repeat(MAX_RECORD + 1)),
+        (
+            "codex/huge.json",
+            record("codex", "huge", "idle", "Stop") + &" ".repeat(MAX_RECORD),
+        ),
+        ("codex/c.json", old("2026-11-08T12:01").replace("old", "c")),
         ("codex/folder.json/x", String::new()),
     ];
     for (name, text) in files {
@@ -130,16 +134,16 @@ fn the_state_files_give_the_live_sessions() {
         .map(Event::key)
         .collect();
     keys.sort();
-    assert_eq!(keys, ["claude/b", "codex/a"]);
+    assert_eq!(keys, ["claude/b", "codex/a", "codex/c"]);
     let count = AgentCount::of(&world(&folder, ""));
     assert_eq!(
         (count, count.label().as_str()),
         (
             AgentCount {
-                live: 2,
+                live: 3,
                 blocked: 1
             },
-            "2 agents · 1 blocked"
+            "3 agents · 1 blocked"
         )
     );
     let label = |live| AgentCount { live, blocked: 0 }.label();
@@ -176,6 +180,19 @@ fn a_change_is_printed_and_a_blocked_session_notifies_once() {
         "shop: waiting for permission".to_owned(),
     );
     assert_eq!(*posted.borrow(), [want], "at most one in thirty seconds");
+}
+
+#[test]
+fn a_change_has_the_time_of_the_person_s_own_clock() {
+    let variables = [("TZ", "Asia/Tokyo")];
+    let now = UNIX_EPOCH + Duration::from_secs(NOW);
+    let mut watcher = Watcher {
+        table: Table::default(),
+        environment: &Environment::fixed(&variables, "box", now),
+        notify: &|_, _| {},
+    };
+    let line = watcher.receive(record("codex", "t", "idle", "Stop").as_bytes());
+    assert!(line.unwrap().starts_with("21:00:00 "));
 }
 
 #[test]

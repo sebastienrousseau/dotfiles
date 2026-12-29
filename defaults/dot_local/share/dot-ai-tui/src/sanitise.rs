@@ -112,6 +112,8 @@ mod tests {
             (b"ab\xff", 3),
             (b"\x80\x80\x80\x80", 4),
             (b"a\xe6x", 3),
+            // Only the last character counts.
+            (b"\xff\xf0\x9d\x84", 1),
         ] {
             assert_eq!(complete_prefix(bytes), want, "{bytes:x?}");
         }

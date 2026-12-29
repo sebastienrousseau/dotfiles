@@ -253,3 +253,29 @@ fn a_codex_question_with_an_id_used_before_takes_its_place() {
     assert_eq!(c.answer("7", Answer::Once).lines.len(), 1);
     assert_eq!(c.answer("7", Answer::Once), Reply::default());
 }
+
+#[test]
+fn a_codex_that_does_not_open_says_why() {
+    let mut c = Codex::new(Setup::default());
+    let hello = c.greet().lines.concat();
+    assert!(hello.contains("initialize") && hello.contains("clientInfo"));
+    let failed = |id| format!(r#"{{"id":{id},"error":{{"message":"no login"}}}}"#);
+    let why = [Event::Done(Outcome::Failed("no login".into()))];
+    let reply = c.read(&failed(1));
+    assert_eq!((&reply.events[..], reply.lines.len()), (&why[..], 0));
+    let _ = c.prompt("hi");
+    let _ = c.read(r#"{"id":1,"result":{}}"#);
+    let reply = c.read(&failed(3));
+    assert_eq!((&reply.events[..], reply.lines.len()), (&why[..], 0));
+}
+
+#[test]
+fn each_codex_request_has_a_number_of_its_own() {
+    let mut c = open(Access::Supervised);
+    let numbers = [c.prompt("a"), c.prompt("b"), c.prompt("c")].map(|reply| {
+        let line = Value::parse(&reply.lines[0]).unwrap();
+        line.get("id").as_u64().unwrap()
+    });
+    // Those before are the ones of the opening.
+    assert_eq!(numbers, [4, 5, 6]);
+}
