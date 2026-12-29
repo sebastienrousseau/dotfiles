@@ -51,18 +51,10 @@ fn code_line(code: &str, columns: usize, theme: &Theme) -> String {
 fn block(line: &str, columns: usize, theme: &Theme, out: &mut Vec<String>) {
     let text = line.trim_start();
     let indent = (line.len() - text.len()).min(columns / 3);
-    let hashes = text.bytes().take_while(|b| *b == b'#').count();
-    if (1..=6).contains(&hashes) && text[hashes..].starts_with(' ') {
-        return out.extend(flow(
-            &inline(text[hashes..].trim(), theme.strong, theme),
-            columns,
-        ));
+    if let Some(heading) = heading(text) {
+        return out.extend(flow(&inline(heading, theme.strong, theme), columns));
     }
-    if text.len() >= 3
-        && ["-", "*", "_"]
-            .iter()
-            .any(|m| text.replace(m, "").trim().is_empty())
-    {
+    if is_rule(text) {
         return out.push(theme.rule.paint(&"─".repeat(columns)));
     }
     let (mark, rest, style) = marker(text, theme);
@@ -80,6 +72,18 @@ fn block(line: &str, columns: usize, theme: &Theme, out: &mut Vec<String>) {
             start + line
         });
     }
+}
+
+fn heading(text: &str) -> Option<&str> {
+    let rest = text.trim_start_matches('#');
+    let is_one = (1..=6).contains(&(text.len() - rest.len())) && rest.starts_with(' ');
+    is_one.then(|| rest.trim())
+}
+
+/// Whether a line is only one of the marks that make a rule.
+fn is_rule(text: &str) -> bool {
+    let is_only = |mark: &str| text.replace(mark, "").trim().is_empty();
+    text.len() >= 3 && ["-", "*", "_"].into_iter().any(is_only)
 }
 
 /// What stands before a list's item or a quote, and what follows it.
@@ -146,29 +150,29 @@ fn marked<'a>(
     if rest.starts_with('[') {
         let end = rest.find("](")?;
         let close = end + rest[end..].find(')')?;
-        return Some((
-            span(&rest[1..end], theme.accent.underline(true)),
-            &rest[close + 1..],
-        ));
+        let link = span(&rest[1..end], theme.accent.underline(true));
+        return Some((link, &rest[close + 1..]));
     }
     // snake_case and 2*3 are no marks.
-    let inside = before.is_some_and(char::is_alphanumeric);
-    for (mark, style) in [
-        ("**", base.bold(true)),
-        ("__", base.bold(true)),
-        ("*", base.italic(true)),
-        ("_", base.italic(true)),
-    ] {
-        let Some(inner) = rest.strip_prefix(mark).filter(|_| !inside) else {
-            continue;
-        };
-        let end = inner.find(mark).filter(|e| *e > 0)?;
-        if inner.starts_with(' ') || inner[..end].ends_with(' ') {
-            return None;
-        }
-        return Some((span(&inner[..end], style), &inner[end + mark.len()..]));
+    if before.is_some_and(char::is_alphanumeric) {
+        return None;
     }
-    None
+    let (mark, inner) = ["**", "__", "*", "_"]
+        .into_iter()
+        .find_map(|mark| Some((mark, rest.strip_prefix(mark)?)))?;
+    let style = if mark.len() == 2 {
+        base.bold(true)
+    } else {
+        base.italic(true)
+    };
+    weighted(inner, mark).map(|end| (span(&inner[..end], style), &inner[end + mark.len()..]))
+}
+
+/// Where the text ends that `inner` begins with and `mark` closes.
+fn weighted(inner: &str, mark: &str) -> Option<usize> {
+    let end = inner.find(mark).filter(|e| *e > 0)?;
+    let is_loose = inner.starts_with(' ') || inner[..end].ends_with(' ');
+    (!is_loose).then_some(end)
 }
 
 fn is_row(line: &str) -> bool {
@@ -186,6 +190,17 @@ fn cells(row: &str) -> Vec<String> {
     row.split('|').map(|c| c.trim().to_owned()).collect()
 }
 
+/// `widths`, of which the widest give way until all have room.
+fn fitted(mut widths: Vec<usize>, room: usize) -> Vec<usize> {
+    while widths.iter().sum::<usize>() > room {
+        let Some(widest) = widths.iter_mut().max().filter(|w| **w > 1) else {
+            break;
+        };
+        *widest -= 1;
+    }
+    widths
+}
+
 /// A table: its head, and a line below each row. A cell that has no room is
 /// cut, so that the columns stay in line.
 fn table(rows: &[Vec<String>], columns: usize, theme: &Theme, out: &mut Vec<String>) {
@@ -198,19 +213,11 @@ fn table(rows: &[Vec<String>], columns: usize, theme: &Theme, out: &mut Vec<Stri
     };
     let wide = |at: usize| {
         let cells = rows.iter().filter_map(|r| r.get(at));
-        cells
-            .map(|c| width(&paint(c, theme.text)))
-            .max()
-            .unwrap_or(0)
+        let widths = cells.map(|c| width(&paint(c, theme.text)));
+        widths.max().unwrap_or(0)
     };
-    let mut widths: Vec<usize> = (0..count).map(wide).collect();
-    let room = columns.saturating_sub(3 * (count - 1));
-    while widths.iter().sum::<usize>() > room {
-        let Some(widest) = widths.iter_mut().max().filter(|w| **w > 1) else {
-            break;
-        };
-        *widest -= 1;
-    }
+    let gaps = 3 * (count - 1);
+    let widths = fitted((0..count).map(wide).collect(), columns.saturating_sub(gaps));
     for (i, row) in rows.iter().enumerate() {
         let style = if i == 0 { theme.strong } else { theme.text };
         let cell = |(at, w): (usize, &usize)| {
@@ -220,7 +227,7 @@ fn table(rows: &[Vec<String>], columns: usize, theme: &Theme, out: &mut Vec<Stri
         let line: Vec<String> = widths.iter().enumerate().map(cell).collect();
         out.push(cut(line.join("   ").trim_end(), columns));
         if i == 0 {
-            let rule = (widths.iter().sum::<usize>() + 3 * (count - 1)).min(columns);
+            let rule = (widths.iter().sum::<usize>() + gaps).min(columns);
             out.push(theme.rule.paint(&"─".repeat(rule)));
         }
     }

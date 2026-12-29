@@ -34,10 +34,7 @@ pub(crate) struct Sum {
 
 impl Sum {
     fn add(&mut self, session: usize, row: &Row) {
-        if self.last != Some(session) {
-            self.last = Some(session);
-            self.sessions += 1;
-        }
+        self.sessions += i64::from(self.last.replace(session) != Some(session));
         self.usd += row.usd;
         let tokens = &row.tokens;
         let written = tokens.cache_write_5m.wrapping_add(tokens.cache_write_1h);

@@ -190,6 +190,20 @@ pub const fn is_busy(state: u8) -> bool {
     state == WORKING || state == ASKING
 }
 
+/// Whether a turn ended with the change of a thread's state.
+#[must_use]
+pub const fn is_over(before: u8, after: u8) -> bool {
+    is_busy(before) && !is_busy(after)
+}
+
+/// Whether the bell calls the person, who looks elsewhere: for a question, or
+/// at the end of a turn.
+#[must_use]
+pub const fn rings(before: u8, after: u8, is_seen: bool) -> bool {
+    let asks = after == ASKING && before != ASKING;
+    !is_seen && (asks || is_over(before, after))
+}
+
 /// The state once an answer was given or a question taken back, with so many
 /// questions left.
 #[must_use]

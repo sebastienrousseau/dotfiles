@@ -119,23 +119,12 @@ impl Conversation {
     /// when the agent cannot be steered.
     pub fn send(&mut self, text: &str) -> Vec<Step> {
         if self.is_busy() {
-            if !self.steers() {
-                self.queue.push_back(text.to_owned());
-                return Vec::new();
-            }
-            self.items.push(Item::User(text.to_owned()));
-            return self.with_wire(|w| w.prompt(text));
+            return self.interject(text);
         }
         if self.head.title.is_empty() {
             self.head.title = title(text);
         }
-        // They come from a file or from an agent, and become words of a
-        // command: an option there could switch the questions off.
-        for word in [&mut self.head.session, &mut self.head.model] {
-            if word.starts_with('-') {
-                word.clear();
-            }
-        }
+        self.forget_options();
         let running = self.wire.is_some();
         // A new process that has a session to go on with knows the rest.
         let told = running || !self.head.session.is_empty() || self.items.is_empty();
@@ -151,6 +140,27 @@ impl Conversation {
             return self.with_wire(|w| w.prompt(&prompt));
         }
         self.start(&prompt)
+    }
+
+    /// A message while the agent works: it takes it at once, or it waits.
+    fn interject(&mut self, text: &str) -> Vec<Step> {
+        if !self.steers() {
+            self.queue.push_back(text.to_owned());
+            return Vec::new();
+        }
+        self.items.push(Item::User(text.to_owned()));
+        self.with_wire(|w| w.prompt(text))
+    }
+
+    /// The session and the model come from a file or from an agent, and
+    /// become words of a command: an option there could switch the questions
+    /// off.
+    fn forget_options(&mut self) {
+        for word in [&mut self.head.session, &mut self.head.model] {
+            if word.starts_with('-') {
+                word.clear();
+            }
+        }
     }
 
     fn start(&mut self, prompt: &str) -> Vec<Step> {
@@ -280,7 +290,24 @@ impl Conversation {
         reply.lines.into_iter().map(Step::Write).collect()
     }
 
+    /// Adds to what was said last, when it is of the same kind.
+    fn say(&mut self, more: String, is_thought: bool) {
+        match self.items.last_mut() {
+            Some(Item::Agent(text)) if !is_thought => text.push_str(&more),
+            Some(Item::Thought(text)) if is_thought => text.push_str(&more),
+            _ if is_thought => self.items.push(Item::Thought(more)),
+            _ => self.items.push(Item::Agent(more)),
+        }
+    }
+
+    fn ask(&mut self, question: Question) {
+        self.questions.retain(|q| q.id != question.id);
+        self.questions.push_back(question);
+        self.state = State::Asking;
+    }
+
     fn apply(&mut self, event: Event) {
+        let is_thought = matches!(event, Event::Thought(_));
         match event {
             Event::Session(id) => {
                 self.head.session = id;
@@ -289,20 +316,9 @@ impl Conversation {
             Event::Models(models) => self.models = models,
             Event::Model(model) => self.head.model = model,
             Event::Context(used, size) => self.context = Some((used, size)),
-            Event::Text(more) => match self.items.last_mut() {
-                Some(Item::Agent(text)) => text.push_str(&more),
-                _ => self.items.push(Item::Agent(more)),
-            },
-            Event::Thought(more) => match self.items.last_mut() {
-                Some(Item::Thought(text)) => text.push_str(&more),
-                _ => self.items.push(Item::Thought(more)),
-            },
+            Event::Text(more) | Event::Thought(more) => self.say(more, is_thought),
             Event::Tool(tool) => self.tool(tool),
-            Event::Ask(question) => {
-                self.questions.retain(|q| q.id != question.id);
-                self.questions.push_back(question);
-                self.state = State::Asking;
-            }
+            Event::Ask(question) => self.ask(question),
             Event::Withdrawn(id) => {
                 self.questions.retain(|q| q.id != id);
                 self.state = self.state.with_questions(self.questions.len());

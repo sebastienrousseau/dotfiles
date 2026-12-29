@@ -208,6 +208,16 @@ fn bubble(text: &str, look: Look<'_>, out: &mut Vec<Row>) {
     out.push(row(""));
 }
 
+const fn verb(kind: Kind) -> &'static str {
+    match kind {
+        Kind::Read => "Read ",
+        Kind::Edit => "Edit ",
+        Kind::Run => "Run ",
+        Kind::Fetch => "Fetch ",
+        Kind::Other => "",
+    }
+}
+
 fn tool_rows(tool: &Tool, at: usize, look: Look<'_>, out: &mut Vec<Row>) {
     let theme = look.theme;
     let sign = match (tool.progress, look.running) {
@@ -215,13 +225,7 @@ fn tool_rows(tool: &Tool, at: usize, look: Look<'_>, out: &mut Vec<Row>) {
         (Progress::Failed, _) => theme.bad.paint("✗"),
         _ => theme.good.paint("✓"),
     };
-    let verb = match tool.kind {
-        Kind::Read => "Read ",
-        Kind::Edit => "Edit ",
-        Kind::Run => "Run ",
-        Kind::Fetch => "Fetch ",
-        Kind::Other => "",
-    };
+    let verb = verb(tool.kind);
     let title = theme
         .muted
         .paint(&format!("{verb}{}", shown_in_line(&tool.title)));

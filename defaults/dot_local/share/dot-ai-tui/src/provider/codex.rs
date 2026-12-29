@@ -162,12 +162,7 @@ impl Codex {
                 }
             }
             "thread/tokenUsage/updated" => {
-                let usage = params.get("tokenUsage");
-                let used = usage.at("last.totalTokens").as_u64();
-                if let (Some(used), Some(window)) = (used, usage.get("modelContextWindow").as_u64())
-                {
-                    out.event(Event::Context(used, window));
-                }
+                out.events.extend(context(params.get("tokenUsage")));
             }
             _ => {}
         }
@@ -223,6 +218,13 @@ impl Codex {
         ];
         call(id, "turn/interrupt", Value::object(body))
     }
+}
+
+/// How full the context is; `None` when the model has no stated limit.
+fn context(usage: &Value) -> Option<Event> {
+    let used = usage.at("last.totalTokens").as_u64()?;
+    let size = usage.get("modelContextWindow").as_u64()?;
+    Some(Event::Context(used, size))
 }
 
 impl Wire for Codex {

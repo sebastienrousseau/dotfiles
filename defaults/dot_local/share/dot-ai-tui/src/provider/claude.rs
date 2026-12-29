@@ -88,6 +88,16 @@ impl Claude {
         }));
     }
 
+    /// What the agent itself says and does.
+    fn talk(&mut self, v: &Value, out: &mut Reply) {
+        match v.get("type").as_str() {
+            "stream_event" => self.piece(v.get("event"), out),
+            "assistant" => self.message(v.get("message"), out),
+            "user" => tool_results(v.at("message.content"), out),
+            _ => {}
+        }
+    }
+
     fn result(&mut self, v: &Value, out: &mut Reply) {
         let outcome = if self.stopping {
             Outcome::Stopped
@@ -145,15 +155,11 @@ impl Wire for Claude {
             return out;
         };
         // What a helper of the agent's says is the helper's own talk.
-        let own = v.get("parent_tool_use_id").is_null();
+        if v.get("parent_tool_use_id").is_null() {
+            self.talk(&v, &mut out);
+        }
         match v.get("type").as_str() {
-            "system" if v.get("subtype").as_str() == "init" => {
-                out.event(Event::Session(v.get("session_id").as_str().to_owned()));
-                out.event(Event::Model(v.get("model").as_str().to_owned()));
-            }
-            "stream_event" if own => self.piece(v.get("event"), &mut out),
-            "assistant" if own => self.message(v.get("message"), &mut out),
-            "user" if own => tool_results(v.at("message.content"), &mut out),
+            "system" => begun(&v, &mut out),
             "control_request" => {
                 self.question(v.get("request_id").as_str(), v.get("request"), &mut out);
             }
@@ -214,6 +220,14 @@ impl Wire for Claude {
 
     fn steers(&self) -> bool {
         true
+    }
+}
+
+/// The session is there: its name and its model.
+fn begun(v: &Value, out: &mut Reply) {
+    if v.get("subtype").as_str() == "init" {
+        out.event(Event::Session(v.get("session_id").as_str().to_owned()));
+        out.event(Event::Model(v.get("model").as_str().to_owned()));
     }
 }
 

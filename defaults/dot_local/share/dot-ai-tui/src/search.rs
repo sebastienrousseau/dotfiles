@@ -12,6 +12,12 @@ pub(crate) fn is(byte: u8, wanted: u8) -> u8 {
     u8::from(byte == wanted)
 }
 
+/// Whether `block` holds a byte that is `wanted`, asked of all at once.
+#[inline]
+fn holds(block: &[u8], wanted: impl Fn(u8) -> u8) -> bool {
+    block.iter().fold(0, |any, b| any | wanted(*b)) != 0
+}
+
 /// The place of the first byte of `text` for which `wanted` is not 0.
 ///
 /// `wanted` is asked of a whole block at once, so it must be cheap and free
@@ -20,7 +26,7 @@ pub(crate) fn is(byte: u8, wanted: u8) -> u8 {
 pub(crate) fn position(text: &[u8], wanted: impl Fn(u8) -> u8) -> Option<usize> {
     let mut from = 0;
     for block in text.chunks_exact(BLOCK) {
-        if block.iter().fold(0, |any, b| any | wanted(*b)) != 0 {
+        if holds(block, &wanted) {
             break;
         }
         from += BLOCK;
@@ -35,7 +41,7 @@ pub(crate) fn position(text: &[u8], wanted: impl Fn(u8) -> u8) -> Option<usize> 
 pub(crate) fn last_newline(text: &[u8]) -> Option<usize> {
     let mut to = text.len();
     for block in text.rchunks_exact(BLOCK) {
-        if block.iter().fold(0, |any, b| any | is(*b, b'\n')) != 0 {
+        if holds(block, |b| is(b, b'\n')) {
             break;
         }
         to -= BLOCK;
@@ -43,32 +49,56 @@ pub(crate) fn last_newline(text: &[u8]) -> Option<usize> {
     text[..to].iter().rposition(|b| *b == b'\n')
 }
 
-/// Whether a mark may begin in `first`, a block: its first, middle and last
-/// byte stand at their places in the blocks that far behind.
-#[inline]
-fn may_begin([first, middle, last]: [&[u8]; 3], wanted: [u8; 3]) -> bool {
-    let bytes = first.iter().zip(middle).zip(last);
-    let found = bytes.fold(0, |any, ((a, b), c)| {
-        any | (is(*a, wanted[0]) & is(*b, wanted[1]) & is(*c, wanted[2]))
-    });
-    found != 0
+/// A mark to look for, and what stands at three of its places: its first,
+/// its middle and its last byte.
+struct Look<'a> {
+    mark: &'a [u8],
+    places: [(usize, u8); 3],
+}
+
+impl<'a> Look<'a> {
+    fn new(mark: &'a [u8]) -> Self {
+        let places = [0, mark.len() / 2, mark.len() - 1].map(|at| (at, mark[at]));
+        Self { mark, places }
+    }
+
+    /// The block at `from` and what a mark that begins in it can reach.
+    #[inline]
+    fn near<'t>(&self, text: &'t [u8], from: usize) -> Option<&'t [u8]> {
+        text.get(from..from + BLOCK + self.mark.len())
+    }
+
+    /// Whether the mark may begin in the first block of `near`: each byte
+    /// stands at its place in the blocks that far behind.
+    #[inline]
+    fn may_begin(&self, near: &[u8]) -> bool {
+        let [first, middle, last] = self.places.map(|(at, _)| &near[at..at + BLOCK]);
+        let [a, b, c] = self.places.map(|(_, byte)| byte);
+        let bytes = first.iter().zip(middle).zip(last);
+        let found = bytes.fold(0, |any, ((x, y), z)| {
+            any | (is(*x, a) & is(*y, b) & is(*z, c))
+        });
+        found != 0
+    }
+
+    fn begins(&self, near: &[u8]) -> Option<usize> {
+        near.windows(self.mark.len()).position(|w| w == self.mark)
+    }
 }
 
 /// The place of the first `mark` in `text`; a mark is not empty.
 pub(crate) fn find(text: &[u8], mark: &[u8]) -> Option<usize> {
-    let places = [0, mark.len() / 2, mark.len() - 1];
-    let wanted = places.map(|at| mark[at]);
-    let begins = |near: &[u8]| near.windows(mark.len()).position(|w| w == mark);
+    let look = Look::new(mark);
     let mut from = 0;
-    while let Some(near) = text.get(from..from + BLOCK + mark.len()) {
-        let is_near = may_begin(places.map(|at| &near[at..at + BLOCK]), wanted);
+    while let Some(near) = look.near(text, from) {
         // One that begins in the next block is found there.
-        if let Some(at) = is_near.then(|| begins(near)).flatten() {
-            return Some(from + at);
+        let at = look.may_begin(near).then(|| look.begins(near)).flatten();
+        if at.is_some() {
+            return at.map(|at| from + at);
         }
         from += BLOCK;
     }
-    begins(&text[from..]).map(|at| from + at)
+    look.begins(&text[from..]).map(|at| from + at)
 }
 
 #[cfg(test)]

@@ -101,6 +101,25 @@ impl Screen {
         (part, end)
     }
 
+    /// What the line of a thread says at its end: how it goes there, or its
+    /// age.
+    fn news_of(&self, head: &Head, ground: Style) -> String {
+        let theme = &self.theme;
+        let live = self.live.iter().find(|l| l.talk.head.id == head.id);
+        let (state, unseen) = live.map_or((State::Idle, false), |l| (l.talk.state, l.unseen));
+        let Some(word) = status(state, unseen) else {
+            let ago = (self.world.now)().saturating_sub(head.updated);
+            return theme.muted.inherit(ground).paint(&age(ago));
+        };
+        let style = match state {
+            State::Asking => theme.warning,
+            State::Working => theme.accent,
+            State::Failed => theme.bad,
+            State::Idle => theme.good,
+        };
+        style.inherit(ground).paint(word)
+    }
+
     fn entry(&self, head: &Head, chosen: bool, low: bool, part: &mut Part) {
         let theme = &self.theme;
         let shown_now = head.id == self.talk().head.id;
@@ -111,20 +130,7 @@ impl Screen {
         };
         let ink = |style: Style| style.inherit(ground);
         let columns = part.columns.saturating_sub(2);
-        let live = self.live.iter().find(|l| l.talk.head.id == head.id);
-        let (state, unseen) = live.map_or((State::Idle, false), |l| (l.talk.state, l.unseen));
-        let right = match status(state, unseen) {
-            Some(word) => {
-                let style = match state {
-                    State::Asking => theme.warning,
-                    State::Working => theme.accent,
-                    State::Failed => theme.bad,
-                    State::Idle => theme.good,
-                };
-                ink(style).paint(word)
-            }
-            None => ink(theme.muted).paint(&age((self.world.now)().saturating_sub(head.updated))),
-        };
+        let right = self.news_of(head, ground);
         let title = if head.title.is_empty() {
             "New thread"
         } else {

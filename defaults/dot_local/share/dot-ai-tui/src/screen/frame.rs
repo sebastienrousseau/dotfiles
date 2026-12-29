@@ -28,12 +28,14 @@ pub(super) enum Click {
     Composer,
 }
 
+/// Row, first column, column after the last, and what a click there means.
+type Spot = (usize, usize, usize, Click);
+
 /// Lines of one width, and what a click on some of them means.
 pub(super) struct Part {
     pub columns: usize,
     pub lines: Vec<String>,
-    /// Row, first column, column after the last.
-    pub clicks: Vec<(usize, usize, usize, Click)>,
+    pub clicks: Vec<Spot>,
 }
 
 impl Part {
@@ -91,7 +93,7 @@ impl Part {
 pub(super) struct Frame {
     pub lines: Vec<String>,
     pub cursor: Option<(u16, u16)>,
-    clicks: Vec<(usize, usize, usize, Click)>,
+    clicks: Vec<Spot>,
 }
 
 impl Frame {
@@ -107,6 +109,26 @@ impl Frame {
 /// Whether the window is large enough to show anything.
 pub(super) fn has_room(screen: &Screen) -> bool {
     decide::has_room(screen.size.width.into(), screen.size.height.into())
+}
+
+/// The parts beside each other, with `rule` between them.
+fn beside(parts: Vec<Part>, rows: usize, rule: &str) -> (Vec<String>, Vec<Spot>) {
+    let mut lines = vec![String::new(); rows];
+    let (mut clicks, mut at) = (Vec::new(), 0);
+    for (i, mut part) in parts.into_iter().enumerate() {
+        part.fit(rows);
+        for (line, text) in lines.iter_mut().zip(&part.lines) {
+            if i > 0 {
+                line.push_str(rule);
+            }
+            line.push_str(text);
+        }
+        at += usize::from(i > 0);
+        let moved = |(row, from, to, c)| (row, at + from, at + to, c);
+        clicks.extend(part.clicks.into_iter().map(moved));
+        at += part.columns;
+    }
+    (lines, clicks)
 }
 
 pub(super) fn draw(screen: &Screen) -> Frame {
@@ -138,30 +160,31 @@ pub(super) fn draw(screen: &Screen) -> Frame {
     if layout.panel > 0 {
         parts.push(panel_part(screen, layout.panel));
     }
-    let rule = screen.theme.rule.paint("│");
-    let mut lines = vec![String::new(); rows];
-    let (mut clicks, mut at) = (Vec::new(), 0);
-    for (i, mut part) in parts.into_iter().enumerate() {
-        part.fit(rows);
-        for (line, text) in lines.iter_mut().zip(&part.lines) {
-            if i > 0 {
-                line.push_str(&rule);
-            }
-            line.push_str(text);
-        }
-        at += usize::from(i > 0);
-        clicks.extend(
-            part.clicks
-                .into_iter()
-                .map(|(row, from, to, c)| (row, at + from, at + to, c)),
-        );
-        at += part.columns;
-    }
+    let (lines, clicks) = beside(parts, rows, &screen.theme.rule.paint("│"));
     let small = |n: usize| u16::try_from(n).unwrap_or(u16::MAX);
     Frame {
         lines,
         cursor: cursor.map(|(x, y)| (small(x), small(y))),
         clicks,
+    }
+}
+
+/// The rows of the conversation that are in sight.
+fn conversation(screen: &Screen, layout: Layout, part: &mut Part) {
+    let rows = screen.timeline.rows();
+    if rows.is_empty() {
+        return greeting(screen, layout, part);
+    }
+    let margin = layout.margin();
+    let end = rows.len().saturating_sub(screen.up);
+    let from = end.saturating_sub(layout.rows);
+    for row in &rows[from..end] {
+        if let Some(action) = row.action {
+            let to = margin + layout.text;
+            let click = (part.lines.len(), margin, to, Click::Row(action));
+            part.clicks.push(click);
+        }
+        part.line(&format!("{}{}", " ".repeat(margin), row.text));
     }
 }
 
@@ -173,24 +196,7 @@ fn main_part(screen: &Screen, layout: Layout) -> (Part, Option<(usize, usize)>) 
         page(screen, layout, &mut part);
         return (part, None);
     }
-    let rows = screen.timeline.rows();
-    if rows.is_empty() {
-        greeting(screen, layout, &mut part);
-    } else {
-        let end = rows.len().saturating_sub(screen.up);
-        let from = end.saturating_sub(layout.rows);
-        for row in &rows[from..end] {
-            if let Some(action) = row.action {
-                part.clicks.push((
-                    part.lines.len(),
-                    margin,
-                    margin + layout.text,
-                    Click::Row(action),
-                ));
-            }
-            part.line(&format!("{}{}", " ".repeat(margin), row.text));
-        }
-    }
+    conversation(screen, layout, &mut part);
     part.fit(layout.head + layout.rows);
     let (lower, cursor) = screen.lower_part(layout);
     let cursor = cursor.map(|(x, y)| (margin + x, part.lines.len() + y));

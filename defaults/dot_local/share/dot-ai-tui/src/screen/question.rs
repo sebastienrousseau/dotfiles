@@ -27,14 +27,14 @@ impl Screen {
     /// window that the person has left.
     pub(super) fn notice_question(&mut self) {
         let talk = &self.live[self.at].talk;
-        let old = self.asked.question.as_ref();
-        let old = old.map(|(thread, question)| (thread, question));
-        let now = talk.questions.front().map(|q| (&talk.head.id, q));
-        if !self.focused || old != now {
-            self.asked.opened &= old == now;
-            self.asked.question = now.map(|(thread, q)| (thread.clone(), q.clone()));
+        let front = talk.questions.front();
+        let now = front.map(|q| (talk.head.id.clone(), q.clone()));
+        let is_new = self.asked.question != now;
+        self.asked.opened &= !is_new;
+        if is_new || !self.focused {
             self.asked.shown = 0;
         }
+        self.asked.question = now;
     }
 
     /// Whether the person sees the question of the thread shown.

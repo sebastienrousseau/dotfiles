@@ -133,12 +133,7 @@ impl Acp {
             id if id.is_some() && id == self.turn => {
                 self.turn = None;
                 self.open.clear();
-                out.event(Event::Done(match result.get("stopReason").as_str() {
-                    "cancelled" => Outcome::Stopped,
-                    "refusal" => Outcome::Failed("The agent refused to go on.".to_owned()),
-                    "max_tokens" => Outcome::Failed("The answer hit its size limit.".to_owned()),
-                    _ => Outcome::Finished,
-                }));
+                out.event(Event::Done(outcome(result.get("stopReason").as_str())));
             }
             _ => {}
         }
@@ -385,6 +380,16 @@ fn names_a_file(key: &str) -> bool {
 fn leaves(folder: &str, call: &Value) -> bool {
     let paths = paths(call);
     paths.is_empty() || paths.iter().any(|path| is_outside(folder, path))
+}
+
+/// How a turn ended that ended for `reason`.
+fn outcome(reason: &str) -> Outcome {
+    match reason {
+        "cancelled" => Outcome::Stopped,
+        "refusal" => Outcome::Failed("The agent refused to go on.".to_owned()),
+        "max_tokens" => Outcome::Failed("The answer hit its size limit.".to_owned()),
+        _ => Outcome::Finished,
+    }
 }
 
 /// Whether `path` is not one of the project's own files: outside `folder`, or

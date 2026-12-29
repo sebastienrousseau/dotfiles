@@ -7,6 +7,7 @@
 use crate::search::{find, is, last_newline, position};
 use std::fs::File;
 use std::io::ErrorKind;
+use std::ops::Range;
 use std::os::unix::fs::FileExt;
 
 const BLOCK: usize = 512 * 1024;
@@ -35,22 +36,26 @@ impl Lines {
         mut visit: impl FnMut(&[u8]),
     ) -> u64 {
         let (mut at, mut held) = (from, 0);
-        while at < to {
+        loop {
             let read = self.fill(file, held, at, to);
             if read == 0 {
-                break;
+                return at - length(held);
             }
             at += length(read);
-            let fresh = held..held + read;
-            held = fresh.end;
-            if let Some(newline) = last_newline(&self.room[fresh.clone()]) {
-                let whole = fresh.start + newline + 1;
-                visit(&self.room[..whole]);
-                self.room.copy_within(whole..held, 0);
-                held -= whole;
-            }
+            held = self.give(held, held + read, &mut visit);
         }
-        at - length(held)
+    }
+
+    /// Gives `visit` the whole lines of the `held` bytes, of which those from
+    /// `seen` on are new, and keeps the rest; its length.
+    fn give(&mut self, seen: usize, held: usize, visit: &mut impl FnMut(&[u8])) -> usize {
+        let Some(newline) = last_newline(&self.room[seen..held]) else {
+            return held;
+        };
+        let whole = seen + newline + 1;
+        visit(&self.room[..whole]);
+        self.room.copy_within(whole..held, 0);
+        held - whole
     }
 
     /// Reads on from `at`, behind the `held` bytes of a line; the number of
@@ -60,7 +65,8 @@ impl Lines {
             self.room.resize(held * 2, 0);
         }
         let room = &mut self.room[held..];
-        let len = usize::try_from(to - at).map_or(room.len(), |left| left.min(room.len()));
+        let len =
+            usize::try_from(to.saturating_sub(at)).map_or(room.len(), |left| left.min(room.len()));
         loop {
             match file.read_at(&mut room[..len], at) {
                 Err(e) if e.kind() == ErrorKind::Interrupted => {}
@@ -85,20 +91,25 @@ pub(crate) fn each_line(text: &[u8], marks: &[&[u8]], mut visit: impl FnMut(&[u8
     }
     let mut marks: Vec<Mark<'_>> = marks.iter().map(|mark| Mark::new(mark, text)).collect();
     let mut from = 0;
-    while let Some(hit) = marks
-        .iter()
-        .map(|mark| mark.at)
-        .min()
-        .filter(|hit| *hit < text.len())
-    {
-        let start = last_newline(&text[from..hit]).map_or(from, |at| from + at + 1);
-        let end = position(&text[hit..], |b| is(b, b'\n')).map_or(text.len(), |at| hit + at);
-        visit(&text[start..end]);
-        from = (end + 1).min(text.len());
+    while let Some(hit) = first_of(&marks).filter(|hit| *hit < text.len()) {
+        let line = line_around(hit, from, text);
+        from = (line.end + 1).min(text.len());
+        visit(&text[line]);
         for mark in &mut marks {
             mark.move_past(from, text);
         }
     }
+}
+
+fn first_of(marks: &[Mark<'_>]) -> Option<usize> {
+    marks.iter().map(|mark| mark.at).min()
+}
+
+/// The line of `text` that holds the place `hit`; none begins before `from`.
+fn line_around(hit: usize, from: usize, text: &[u8]) -> Range<usize> {
+    let start = last_newline(&text[from..hit]).map_or(from, |at| from + at + 1);
+    let end = position(&text[hit..], |b| is(b, b'\n')).map_or(text.len(), |at| hit + at);
+    start..end
 }
 
 /// A mark and the next place it stands at; the end of the text when there is

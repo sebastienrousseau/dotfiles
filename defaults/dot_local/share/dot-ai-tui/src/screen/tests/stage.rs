@@ -108,22 +108,27 @@ done
 
 pub(super) fn press(test: &mut TestProgram<Screen>, name: &str) {
     use petitcarnets::{KeyCode, KeyMod};
-    let key = match name {
-        "enter" => Key::new(KeyCode::Enter),
-        "esc" => Key::new(KeyCode::Esc),
-        "tab" => Key::new(KeyCode::Tab),
-        "shift+tab" => Key::new(KeyCode::Tab).with_mods(KeyMod::SHIFT),
-        "up" => Key::new(KeyCode::Up),
-        "down" => Key::new(KeyCode::Down),
-        "pgup" => Key::new(KeyCode::PgUp),
-        "pgdown" => Key::new(KeyCode::PgDown),
-        "home" => Key::new(KeyCode::Home),
-        "end" => Key::new(KeyCode::End),
-        "shift+enter" => Key::new(KeyCode::Enter).with_mods(KeyMod::SHIFT),
-        "alt+up" => Key::new(KeyCode::Up).with_mods(KeyMod::ALT),
-        "backspace" => Key::new(KeyCode::Backspace),
-        "alt+down" => Key::new(KeyCode::Down).with_mods(KeyMod::ALT),
-        ctrl => Key::ctrl(ctrl.strip_prefix("ctrl+").unwrap().chars().next().unwrap()),
+    let plain = [
+        ("enter", KeyCode::Enter),
+        ("esc", KeyCode::Esc),
+        ("tab", KeyCode::Tab),
+        ("up", KeyCode::Up),
+        ("down", KeyCode::Down),
+        ("pgup", KeyCode::PgUp),
+        ("pgdown", KeyCode::PgDown),
+        ("home", KeyCode::Home),
+        ("end", KeyCode::End),
+        ("backspace", KeyCode::Backspace),
+    ];
+    let (held, last) = name.rsplit_once('+').unwrap_or(("", name));
+    let key = match plain.iter().find(|(name, _)| *name == last) {
+        Some((_, code)) => Key::new(*code),
+        None => Key::ctrl(last.chars().next().unwrap()),
+    };
+    let key = match held {
+        "shift" => key.with_mods(KeyMod::SHIFT),
+        "alt" => key.with_mods(KeyMod::ALT),
+        _ => key,
     };
     test.press(key);
 }

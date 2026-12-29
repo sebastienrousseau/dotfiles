@@ -261,3 +261,26 @@ fn nothing_is_allowed_before_it_was_read() {
         assert_eq!(opens_first(answer, false), answer != DECLINE);
     }
 }
+
+#[test]
+fn the_bell_rings_for_a_question_or_an_end_nobody_saw() {
+    for (before, after, over, rings_unseen) in [
+        (WORKING, ASKING, false, true),
+        (ASKING, ASKING, false, false),
+        (ASKING, WORKING, false, false),
+        (WORKING, WORKING, false, false),
+        (WORKING, IDLE, true, true),
+        (ASKING, FAILED, true, true),
+        (IDLE, IDLE, false, false),
+        (IDLE, WORKING, false, false),
+        (IDLE, ASKING, false, true),
+    ] {
+        assert_eq!(is_over(before, after), over, "{before} {after}");
+        assert_eq!(
+            rings(before, after, false),
+            rings_unseen,
+            "{before} {after}"
+        );
+        assert!(!rings(before, after, true), "{before} {after}");
+    }
+}

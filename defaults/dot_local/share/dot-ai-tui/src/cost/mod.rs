@@ -73,18 +73,18 @@ fn text_of(
         now,
         days: days + 1,
     };
-    let mut sessions = read_sessions(places, environment, window, &from, &zone);
+    let sessions = read_sessions(places, environment, window, &from, &zone);
     if !options.spend.is_empty() {
         let today = zone.date(now);
         return Ok(spend_text(&sessions, &options.spend, &today, &from));
     }
+    let one = match options.session.as_str() {
+        "" => None,
+        name => Some(session_named(&sessions, name)?),
+    };
     let mut report = Report::new(options, now, environment);
-    if !options.session.is_empty() {
-        let one = session_named(&sessions, &options.session)?.clone();
-        report.name_session(&one);
-        sessions = vec![one];
-    }
-    report.count(&sessions, &from);
+    one.inspect(|one| report.name_session(one));
+    report.count(one.map_or(&sessions, std::slice::from_ref), &from);
     report.print(options, read_runs)
 }
 

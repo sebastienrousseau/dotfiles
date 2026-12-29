@@ -6,8 +6,9 @@
 
 use super::frame::{Click, Part};
 use super::layout::Layout;
-use super::menu::{Menu, SHOWN, Source};
+use super::menu::{Entry, Menu, SHOWN, Source};
 use super::rich::{ends, flow, shown, shown_in_line, span, turns};
+use super::theme::Theme;
 use super::{Command, Focus, Screen};
 use crate::provider::{Answer, Kind, Question, accesses};
 use crate::sanitise::marked;
@@ -150,29 +151,7 @@ impl Screen {
     /// The question, with all of it to read, or how to.
     fn question_rows(&self, question: &Question, rows: usize, part: &mut Part) {
         let theme = &self.theme;
-        let what = match question.kind {
-            Kind::Run => "run a command",
-            Kind::Edit => "change files",
-            Kind::Read => "read",
-            Kind::Fetch => "reach the network",
-            Kind::Other => "use a tool",
-        };
-        let waiting = self.talk().questions.len();
-        let count = if waiting > 1 {
-            format!("1 of {waiting}")
-        } else {
-            String::new()
-        };
-        let head = theme
-            .warning
-            .bold(true)
-            .paint(&format!("Approval needed: {what}"));
-        part.line(&ends(
-            &head,
-            &theme.muted.paint(&count),
-            part.columns,
-            Style::new(),
-        ));
+        self.question_head(question, part);
         let (lines, room) = self.question_lines(part.columns, rows);
         let room = if lines.len() > room { room - 1 } else { room };
         for line in lines.iter().take(room) {
@@ -183,29 +162,55 @@ impl Screen {
             part.click(&theme.warning.paint(&more), Click::Question);
         }
         for row in answers(question.lasting, part.columns) {
-            let (mut line, mut at) = (String::new(), 0);
-            for (label, answer) in row {
-                let end = at + label.len();
-                part.clicks
-                    .push((part.lines.len(), at, end, Click::Answer(answer)));
-                at = end + 2;
-                let style = if answer == Answer::Decline {
-                    theme.bad
-                } else {
-                    theme.good
-                };
-                line.push_str(&style.paint(&label));
-                line.push_str("  ");
-            }
-            part.line(&line);
+            answer_row(row, theme, part);
         }
         if rows > 12 {
             part.line("");
         }
     }
 
+    /// What is asked for, and how many questions there are.
+    fn question_head(&self, question: &Question, part: &mut Part) {
+        let what = match question.kind {
+            Kind::Run => "run a command",
+            Kind::Edit => "change files",
+            Kind::Read => "read",
+            Kind::Fetch => "reach the network",
+            Kind::Other => "use a tool",
+        };
+        let count = match self.talk().questions.len() {
+            0 | 1 => String::new(),
+            waiting => format!("1 of {waiting}"),
+        };
+        let head = format!("Approval needed: {what}");
+        let head = self.theme.warning.bold(true).paint(&head);
+        let count = self.theme.muted.paint(&count);
+        part.line(&ends(&head, &count, part.columns, Style::new()));
+    }
+
     fn menu_rows(&self, menu: &Menu, rows: usize, part: &mut Part) {
-        let theme = &self.theme;
+        self.menu_head(menu, part);
+        let found = menu.found();
+        if found.is_empty() {
+            let none = match (menu.title, menu.typed.is_empty()) {
+                ("Model", false) => "  Enter uses this name",
+                ("Files", _) if self.files.is_empty() => "  Reading the files…",
+                _ => "  Nothing found",
+            };
+            part.line(&self.theme.muted.paint(none));
+        }
+        let blank = usize::from(rows > 12);
+        let room = rows.saturating_sub(1 + blank).clamp(1, SHOWN);
+        for (i, entry) in found.iter().enumerate().skip(menu.first(room)).take(room) {
+            let line = self.entry_row(entry, i == menu.row, part.columns);
+            part.click(&line, Click::Entry(i));
+        }
+        if blank > 0 {
+            part.line("");
+        }
+    }
+
+    fn menu_head(&self, menu: &Menu, part: &mut Part) {
         let typed = if menu.source == Source::Own {
             format!("{}▏", shown_in_line(&menu.typed))
         } else {
@@ -216,39 +221,41 @@ impl Screen {
         } else {
             "enter choose   esc close"
         };
-        let head = format!("{} {typed}", theme.strong.paint(menu.title));
-        part.line(&ends(
-            &head,
-            &theme.muted.paint(keys),
-            part.columns,
-            Style::new(),
-        ));
-        let found = menu.found();
-        if found.is_empty() {
-            let none = match (menu.title, menu.typed.is_empty()) {
-                ("Model", false) => "  Enter uses this name",
-                ("Files", _) if self.files.is_empty() => "  Reading the files…",
-                _ => "  Nothing found",
-            };
-            part.line(&theme.muted.paint(none));
-        }
-        let blank = usize::from(rows > 12);
-        let room = rows.saturating_sub(1 + blank).clamp(1, SHOWN);
-        for (i, entry) in found.iter().enumerate().skip(menu.first(room)).take(room) {
-            let chosen = i == menu.row;
-            let ground = if chosen { theme.raised } else { Style::new() };
-            let sign = if chosen { "› " } else { "  " };
-            let left = ground.paint(&format!("{sign}{}", shown_in_line(&entry.label)));
-            let right = theme
-                .muted
-                .inherit(ground)
-                .paint(&shown_in_line(&entry.detail));
-            part.click(&ends(&left, &right, part.columns, ground), Click::Entry(i));
-        }
-        if blank > 0 {
-            part.line("");
-        }
+        let head = format!("{} {typed}", self.theme.strong.paint(menu.title));
+        let keys = self.theme.muted.paint(keys);
+        part.line(&ends(&head, &keys, part.columns, Style::new()));
     }
+
+    fn entry_row(&self, entry: &Entry, is_chosen: bool, columns: usize) -> String {
+        let (sign, ground) = if is_chosen {
+            ("› ", self.theme.raised)
+        } else {
+            ("  ", Style::new())
+        };
+        let left = ground.paint(&format!("{sign}{}", shown_in_line(&entry.label)));
+        let right = self.theme.muted.inherit(ground);
+        let right = right.paint(&shown_in_line(&entry.detail));
+        ends(&left, &right, columns, ground)
+    }
+}
+
+/// One row of answers; each can be clicked.
+fn answer_row(row: Vec<(String, Answer)>, theme: &Theme, part: &mut Part) {
+    let (mut line, mut at) = (String::new(), 0);
+    for (label, answer) in row {
+        let end = at + label.len();
+        let click = (part.lines.len(), at, end, Click::Answer(answer));
+        part.clicks.push(click);
+        at = end + 2;
+        let style = if answer == Answer::Decline {
+            theme.bad
+        } else {
+            theme.good
+        };
+        line.push_str(&style.paint(&label));
+        line.push_str("  ");
+    }
+    part.line(&line);
 }
 
 /// The answers with their keys, in as few rows as `columns` allow: none is

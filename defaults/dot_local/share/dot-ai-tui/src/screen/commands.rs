@@ -4,6 +4,7 @@
 //! What the person can have done, from the menu, a key or a click.
 
 use super::menu::{Choice, Source};
+use super::theme::Theme;
 use super::{Focus, Message, News, Page, Screen};
 use crate::changes;
 use crate::provider::{Access, Answer, Kind, accesses};
@@ -55,6 +56,29 @@ pub enum Command {
     Quit,
 }
 
+/// What the menu calls each command, and its key; in the order they are
+/// declared in.
+const WORDS: [(&str, &str); 18] = [
+    ("New thread", "ctrl+n"),
+    ("New thread in a worktree", ""),
+    ("Find a thread", "tab"),
+    ("Agent", "ctrl+g"),
+    ("Model", "ctrl+p"),
+    ("Access", "shift+tab"),
+    ("Stop", "esc"),
+    ("Open diff", "ctrl+d"),
+    ("Commit", ""),
+    ("Push", ""),
+    ("Open a pull request", ""),
+    ("Open the agent's own screen", ""),
+    ("Pin or unpin", ""),
+    ("Settle or take back", ""),
+    ("Delete this thread", ""),
+    ("Show or hide the threads", "ctrl+b"),
+    ("Show or hide the panel", "ctrl+t"),
+    ("Quit", "ctrl+c"),
+];
+
 impl Command {
     /// All, in the order of the menu.
     pub const ALL: [Self; 18] = [
@@ -80,26 +104,7 @@ impl Command {
 
     /// What the person reads, and the key.
     const fn words(self) -> (&'static str, &'static str) {
-        match self {
-            Self::New => ("New thread", "ctrl+n"),
-            Self::Worktree => ("New thread in a worktree", ""),
-            Self::Threads => ("Find a thread", "tab"),
-            Self::Agent => ("Agent", "ctrl+g"),
-            Self::Model => ("Model", "ctrl+p"),
-            Self::Access => ("Access", "shift+tab"),
-            Self::Stop => ("Stop", "esc"),
-            Self::Diff => ("Open diff", "ctrl+d"),
-            Self::Commit => ("Commit", ""),
-            Self::Push => ("Push", ""),
-            Self::PullRequest => ("Open a pull request", ""),
-            Self::Native => ("Open the agent's own screen", ""),
-            Self::Pin => ("Pin or unpin", ""),
-            Self::Settle => ("Settle or take back", ""),
-            Self::Delete => ("Delete this thread", ""),
-            Self::Sidebar => ("Show or hide the threads", "ctrl+b"),
-            Self::Panel => ("Show or hide the panel", "ctrl+t"),
-            Self::Quit => ("Quit", "ctrl+c"),
-        }
+        WORDS[self as usize]
     }
 
     /// What the person reads.
@@ -147,29 +152,39 @@ impl Screen {
             return tea::Cmd::none();
         }
         match command {
-            Command::New => self.show_new(None),
-            Command::Worktree => self.make_worktree(),
-            Command::Threads => self.focus_threads(),
-            Command::Agent => self.menu = Some(self.agent_menu()),
-            Command::Model => self.menu = Some(self.model_menu()),
-            Command::Access => self.menu = Some(self.access_menu()),
-            Command::Stop => self.stop(),
-            Command::Diff => self.open_diff(None),
             Command::Quit => return self.quit(),
             Command::Commit | Command::Push | Command::PullRequest | Command::Native => {
                 return self.hand_over(command);
             }
             Command::Pin | Command::Settle | Command::Delete => self.file_away(command),
-            Command::Sidebar => {
-                self.panes.sidebar = !self.panes.sidebar;
-                self.redraw();
-            }
-            Command::Panel => {
-                self.panes.panel = !self.panes.panel;
-                self.redraw();
-            }
+            Command::Agent => self.menu = Some(self.agent_menu()),
+            Command::Model => self.menu = Some(self.model_menu()),
+            Command::Access => self.menu = Some(self.access_menu()),
+            other => self.go(other),
         }
         tea::Cmd::none()
+    }
+
+    /// Goes to another thread or place, or changes what is shown.
+    fn go(&mut self, command: Command) {
+        match command {
+            Command::New => self.show_new(None),
+            Command::Worktree => self.make_worktree(),
+            Command::Threads => self.focus_threads(),
+            Command::Diff => self.open_diff(None),
+            Command::Sidebar | Command::Panel => self.toggle(command),
+            _ => self.stop(),
+        }
+    }
+
+    fn toggle(&mut self, command: Command) {
+        let pane = if command == Command::Sidebar {
+            &mut self.panes.sidebar
+        } else {
+            &mut self.panes.panel
+        };
+        *pane = !*pane;
+        self.redraw();
     }
 
     fn focus_threads(&mut self) {
@@ -345,18 +360,11 @@ impl Screen {
 
     pub(super) fn show_page(&mut self, title: &str, text: &str) {
         let theme = &self.theme;
-        let style = |line: &str| -> Style {
-            match line.as_bytes().first() {
-                _ if line.starts_with("+++") || line.starts_with("---") => theme.muted,
-                _ if line.starts_with("diff ") => theme.strong,
-                Some(b'+') => theme.good,
-                Some(b'-') => theme.bad,
-                Some(b'@') => theme.accent,
-                _ => theme.text,
-            }
-        };
         let text = super::rich::shown(text);
-        let mut lines: Vec<String> = text.lines().map(|l| style(l).paint(l)).collect();
+        let mut lines: Vec<String> = text
+            .lines()
+            .map(|l| line_style(l, theme).paint(l))
+            .collect();
         if lines.is_empty() {
             // Git may have cleared away trees that nothing holds.
             lines.push(
@@ -412,5 +420,21 @@ impl Screen {
             }
             Err(why) => self.notice = format!("No worktree: {why}"),
         }
+    }
+}
+
+/// How a line of a page is shown, which may be a patch.
+fn line_style(line: &str, theme: &Theme) -> Style {
+    if line.starts_with("+++") || line.starts_with("---") {
+        return theme.muted;
+    }
+    if line.starts_with("diff ") {
+        return theme.strong;
+    }
+    match line.as_bytes().first() {
+        Some(b'+') => theme.good,
+        Some(b'-') => theme.bad,
+        Some(b'@') => theme.accent,
+        _ => theme.text,
     }
 }

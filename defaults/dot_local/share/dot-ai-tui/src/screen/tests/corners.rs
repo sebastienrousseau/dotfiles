@@ -172,15 +172,16 @@ fn each_agent_is_told_of_a_skill_in_its_own_words() {
 
 #[test]
 fn a_result_nobody_saw_is_named_in_the_list() {
-    let stage = Stage::new(AGENT);
+    let go = r#"say "Working on it"; while [ ! -e "$0.go" ]; do sleep 0.01; done; end"#;
+    let stage = Stage::new(&AGENT.replace(r#"say "Working on it""#, go));
     git(&stage);
     let store = stage.world().store;
     store.save(&Stage::head("a", "", 60)).unwrap();
     let mut test = stage.open(120, 40);
     shows(&test, "New thread");
-    send(&mut test, "go");
+    send(&mut test, "wait");
     press(&mut test, "ctrl+n");
-    finish(&mut test);
+    stage.folder.write("dot.go", "");
     wait(&mut test, "Done");
     assert!(test.model().live.iter().any(|l| l.unseen));
     click(&mut test, "Done");

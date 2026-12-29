@@ -12,7 +12,7 @@
 //! assert_eq!(v.to_string(), r#"{"a":[1,{"b":"x"}]}"#);
 //! ```
 
-use std::fmt;
+use std::fmt::{self, Write as _};
 
 /// Nesting beyond this is refused: the parser calls itself.
 pub const MAX_DEPTH: usize = 128;
@@ -165,29 +165,30 @@ impl fmt::Display for Value {
             Self::Bool(b) => write!(f, "{b}"),
             Self::Number(n) => f.write_str(n),
             Self::String(s) => write_string(f, s),
-            Self::Array(a) => {
-                f.write_str("[")?;
-                for (i, v) in a.iter().enumerate() {
-                    if i > 0 {
-                        f.write_str(",")?;
-                    }
-                    write!(f, "{v}")?;
-                }
-                f.write_str("]")
-            }
-            Self::Object(m) => {
-                f.write_str("{")?;
-                for (i, (k, v)) in m.iter().enumerate() {
-                    if i > 0 {
-                        f.write_str(",")?;
-                    }
-                    write_string(f, k)?;
-                    write!(f, ":{v}")?;
-                }
-                f.write_str("}")
-            }
+            Self::Array(a) => write_list(f, ['[', ']'], a, |f, v| write!(f, "{v}")),
+            Self::Object(m) => write_list(f, ['{', '}'], m, |f, (k, v)| {
+                write_string(f, k)?;
+                write!(f, ":{v}")
+            }),
         }
     }
+}
+
+/// Writes each of `list` with `write_one`, between `ends` and with commas.
+fn write_list<T>(
+    f: &mut fmt::Formatter<'_>,
+    ends: [char; 2],
+    list: &[T],
+    write_one: impl Fn(&mut fmt::Formatter<'_>, &T) -> fmt::Result,
+) -> fmt::Result {
+    f.write_char(ends[0])?;
+    for (i, one) in list.iter().enumerate() {
+        if i > 0 {
+            f.write_char(',')?;
+        }
+        write_one(f, one)?;
+    }
+    f.write_char(ends[1])
 }
 
 fn write_string(f: &mut fmt::Formatter<'_>, s: &str) -> fmt::Result {

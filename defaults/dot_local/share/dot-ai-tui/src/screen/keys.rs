@@ -5,7 +5,7 @@
 
 use super::frame::{self, Click};
 use super::layout::Layout;
-use super::menu::Source;
+use super::menu::{Choice, Source};
 use super::timeline::Action;
 use super::{Command, Focus, Message, Screen};
 use crate::decide;
@@ -27,11 +27,6 @@ impl Screen {
                 }
                 return cmd;
             }
-            tea::Msg::Paste(text) => {
-                self.asked.quiet = 0;
-                self.focus_composer();
-                self.composer.insert_string(&text);
-            }
             tea::Msg::MouseClick(mouse) if mouse.button == tea::MouseButton::Left => {
                 return self.click(mouse.x, mouse.y);
             }
@@ -39,8 +34,27 @@ impl Screen {
                 let up = mouse.button == tea::MouseButton::WheelUp;
                 self.scroll(if up { WHEEL } else { -WHEEL });
             }
+            tea::Msg::Paste(text) => {
+                self.asked.quiet = 0;
+                self.focus_composer();
+                self.composer.insert_string(&text);
+            }
+            // The answer to the paste key; the box drops one nobody asked for.
+            tea::Msg::Clipboard { content, selection } => {
+                self.asked.quiet = 0;
+                let copied = tea::Msg::Clipboard { content, selection };
+                let _ = self.composer.update(&copied);
+            }
+            other => self.window(&other),
+        }
+        tea::Cmd::none()
+    }
+
+    /// What the terminal says of itself.
+    fn window(&mut self, msg: &tea::Msg<Message>) {
+        match msg {
             tea::Msg::WindowSize(size) => {
-                self.size = size;
+                self.size = *size;
                 self.redraw();
             }
             tea::Msg::BackgroundColor(ground) if !self.world.plain => {
@@ -55,15 +69,8 @@ impl Screen {
                 self.live[self.at].unseen = false;
             }
             tea::Msg::Blur => self.focused = false,
-            // The answer to the paste key; the box drops one nobody asked for.
-            tea::Msg::Clipboard { content, selection } => {
-                self.asked.quiet = 0;
-                let copied = tea::Msg::Clipboard { content, selection };
-                let _ = self.composer.update(&copied);
-            }
             _ => {}
         }
-        tea::Cmd::none()
     }
 
     fn key(&mut self, key: tea::Key) -> tea::Cmd<Message> {
@@ -111,24 +118,28 @@ impl Screen {
     }
 
     /// The menu's key, or `None` when it is for the composer behind it.
+    /// Does what the entry of the open menu says.
+    fn take_entry(&mut self) -> tea::Cmd<Message> {
+        let choice = self.menu.as_ref().and_then(|menu| {
+            // A model that is not on the list can be named.
+            let is_name = menu.title == "Model" && !menu.typed.is_empty();
+            let named = is_name.then(|| Choice::Model(menu.typed.clone()));
+            menu.chosen().or(named)
+        });
+        let Some(choice) = choice else {
+            self.menu = None;
+            return tea::Cmd::none();
+        };
+        self.choose(choice)
+    }
+
     fn menu_key(&mut self, name: &str, key: &tea::Key) -> Option<tea::Cmd<Message>> {
         let menu = self.menu.as_mut()?;
         match name {
             "esc" => self.menu = None,
             "up" | "ctrl+p" => menu.move_by(-1),
             "down" | "ctrl+n" => menu.move_by(1),
-            "enter" | "tab" => {
-                let Some(choice) = menu.chosen() else {
-                    // A model that is not on the list can be named.
-                    if menu.title == "Model" && !menu.typed.is_empty() {
-                        let model = menu.typed.clone();
-                        return Some(self.choose(super::menu::Choice::Model(model)));
-                    }
-                    self.menu = None;
-                    return Some(tea::Cmd::none());
-                };
-                return Some(self.choose(choice));
-            }
+            "enter" | "tab" => return Some(self.take_entry()),
             _ if menu.source != Source::Own => return None,
             "backspace" => {
                 let mut typed = menu.typed.clone();
@@ -175,11 +186,19 @@ impl Screen {
             "alt+up" => self.neighbour(-1),
             "alt+down" => self.neighbour(1),
             "ctrl+o" => self.fold_last(),
-            "esc" if self.focus == Focus::Threads => self.focus_composer(),
-            "esc" => self.stop(),
+            "esc" => self.go_back(),
             _ => return self.answer_key(name),
         }
         true
+    }
+
+    /// Leaves the list, or stops the turn.
+    fn go_back(&mut self) {
+        if self.focus == Focus::Threads {
+            self.focus_composer();
+        } else {
+            self.stop();
+        }
     }
 
     /// Answers the question, or shows all of it, when the letter is meant for

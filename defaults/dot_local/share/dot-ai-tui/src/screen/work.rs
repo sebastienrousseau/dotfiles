@@ -5,7 +5,7 @@
 
 use super::{Live, Message, News, Screen};
 use crate::changes;
-use crate::conversation::{Conversation, State, Step};
+use crate::conversation::{Conversation, Step};
 use crate::decide;
 use crate::process::{Process, Signal};
 use crate::threads::{Head, Item, sort};
@@ -155,16 +155,14 @@ impl Screen {
             }
         }
         let after = self.live[at].talk.state;
-        let was_busy = matches!(before, State::Working | State::Asking);
-        let is_busy = self.live[at].talk.is_busy();
-        if was_busy && !is_busy {
+        let (before, after) = (before as u8, after as u8);
+        if decide::is_over(before, after) {
             self.finished(at);
         } else {
             self.keep(at);
         }
-        let calls = after != before && (after == State::Asking || (was_busy && !is_busy));
-        // The bell, for a person who looks elsewhere.
-        if calls && (!self.focused || at != self.at) {
+        let is_seen = self.focused && at == self.at;
+        if decide::rings(before, after, is_seen) {
             tea::raw("\x07")
         } else {
             tea::Cmd::none()
@@ -236,11 +234,9 @@ impl Screen {
     /// After a stop or a failure, what waited goes back to the composer:
     /// nothing runs that the person has not sent again.
     fn return_queue(&mut self, at: usize) {
-        let waiting: Vec<String> = self.live[at].talk.queue.drain(..).collect();
-        if waiting.is_empty() {
-            return;
-        }
-        let waiting = waiting.join("\n");
+        let queue = &mut self.live[at].talk.queue;
+        let waiting = queue.make_contiguous().join("\n");
+        queue.clear();
         if at == self.at {
             self.composer.insert_string(&waiting);
         } else {
