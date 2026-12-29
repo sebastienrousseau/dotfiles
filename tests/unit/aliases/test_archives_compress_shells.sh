@@ -9,6 +9,7 @@ set -uo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="${REPO_ROOT:-$(cd "$SCRIPT_DIR/../../.." && pwd)}"
 source "$SCRIPT_DIR/../../framework/assertions.sh"
+source "$SCRIPT_DIR/../../framework/trace_env.sh"
 source "$SCRIPT_DIR/../../framework/host_path.sh"
 
 ARCHIVES="$REPO_ROOT/defaults/.chezmoitemplates/aliases/archives/archives.aliases.sh"
@@ -29,7 +30,7 @@ run_compress() {
   d="$(mktemp -d "$WORK/$1.XXXXXX")"
   shift
   mkdir -p "$d" && : >"$d/a.txt" && : >"$d/b.txt"
-  (cd "$d" && env -i HOME="$d" PATH="$WORK/bin:$SYS" CALLS="$d/calls" ARCHIVE_LOG_FILE=/dev/null \
+  (cd "$d" && env -i "${TRACE_ENV[@]}" HOME="$d" PATH="$WORK/bin:$SYS" CALLS="$d/calls" ARCHIVE_LOG_FILE=/dev/null \
     "$sh" -c 'source "$0"; compress "$@"' "$ARCHIVES" "$@" >/dev/null 2>&1)
   cat "$d/calls" 2>/dev/null
 }

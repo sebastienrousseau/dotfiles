@@ -10,6 +10,7 @@ set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="${REPO_ROOT:-$(cd "$SCRIPT_DIR/../../.." && pwd)}"
 source "$SCRIPT_DIR/../../framework/assertions.sh"
+source "$SCRIPT_DIR/../../framework/trace_env.sh"
 source "$SCRIPT_DIR/../../framework/mocks.sh"
 source "$SCRIPT_DIR/../../framework/host_path.sh"
 
@@ -53,7 +54,7 @@ alias_probe() {
   done
   shift
   # shellcheck disable=SC2016
-  env -i HOME="$AH_TMP" PATH="$pathdir:$SYS" ${envs[@]+"${envs[@]}"} bash --norc --noprofile -c '
+  env -i "${TRACE_ENV[@]}" HOME="$AH_TMP" PATH="$pathdir:$SYS" ${envs[@]+"${envs[@]}"} bash --norc --noprofile -c '
     shopt -s expand_aliases
     dot_confirm_destructive() { :; }
     source "$1" >/dev/null 2>&1
