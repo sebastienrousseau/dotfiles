@@ -38,6 +38,29 @@ extra_orgs() (
   printf '%s' "${CORRAL_SYNC_ORGS:-}"
 )
 
+# git_setting <key> <value>: one git setting for this run and what it starts;
+# no file is changed.
+git_setting() {
+  local n="${GIT_CONFIG_COUNT:-0}"
+  export "GIT_CONFIG_KEY_$n=$1" "GIT_CONFIG_VALUE_$n=$2" GIT_CONFIG_COUNT="$((n + 1))"
+}
+
+# use_https: fetch GitHub's SSH remotes over HTTPS, as the account gh is
+# signed in to. An SSH key that asks before it signs (Secretive, a hardware
+# key) gets no answer at night: 28 repositories failed that way in one run.
+# Without a signed-in gh nothing changes, and SSH is used as before.
+use_https() {
+  export GIT_TERMINAL_PROMPT=0 # nobody is there to type a password
+  gh auth status --hostname github.com >/dev/null 2>&1 || {
+    echo "gh is not signed in: using each repository's own address"
+    return 0
+  }
+  git_setting url.https://github.com/.insteadOf git@github.com:
+  git_setting url.https://github.com/.insteadOf ssh://git@github.com/
+  git_setting credential.https://github.com.helper "" # not the helpers set elsewhere
+  git_setting credential.https://github.com.helper "!gh auth git-credential"
+}
+
 code=0 errors=0 synced=0
 
 # sync_owner <owner> [flags...]: sync one owner and add its result to the
@@ -58,6 +81,7 @@ sync_owner() {
 
 {
   echo "===== corralctl sync started $(ts) ====="
+  use_https
   sync_owner "$OWNER"
   # An organisation gets a directory of its own, ~/Code/<org>, on the first
   # run too: without --layout, corralctl files it among $OWNER's clones or
