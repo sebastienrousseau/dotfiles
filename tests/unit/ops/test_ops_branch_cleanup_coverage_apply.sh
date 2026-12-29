@@ -14,7 +14,7 @@ source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/test_ops_branch_cleanup_co
 
 build_root main-only
 # A second clean repo, so ONLY has something to filter out.
-g init -q "$ROOT/other"
+fixture_git init -q "$ROOT/other"
 commit "$ROOT/other" a base
 
 # ── ONLY filter and NO_GH (dry) ─────────────────────────────────────────
@@ -47,16 +47,16 @@ assert_contains "failed=2" "$out" "summary counts both failures"
 assert_contains "Restore:" "$out" "restore path printed"
 assert_contains "Reconcile against previous run:" "$out" \
   "previous dry-run manifest offered for reconciliation"
-assert_false "g -C '$ROOT/main' show-ref --verify --quiet refs/heads/done" \
+assert_false "fixture_git -C '$ROOT/main' show-ref --verify --quiet refs/heads/done" \
   "local branch really deleted"
-assert_false "g --git-dir='$_tmp/origins/main.git' show-ref --verify --quiet refs/heads/squashed" \
+assert_false "fixture_git --git-dir='$_tmp/origins/main.git' show-ref --verify --quiet refs/heads/squashed" \
   "remote branch really deleted"
-assert_true "g -C '$ROOT/main' show-ref --verify --quiet refs/heads/moved" \
+assert_true "fixture_git -C '$ROOT/main' show-ref --verify --quiet refs/heads/moved" \
   "moved branch survives apply"
-assert_true "g --git-dir='$_tmp/origins/main.git' show-ref --verify --quiet refs/heads/develop" \
+assert_true "fixture_git --git-dir='$_tmp/origins/main.git' show-ref --verify --quiet refs/heads/develop" \
   "protected remote branch survives apply"
 restore="$(find "$ROOT/.branch-cleanup" -name '*-restore.sh' | head -1)"
-assert_file_contains "$restore" "git branch -f \"done\" $(g --git-dir="$_tmp/origins/main.git" rev-parse main~1)" \
+assert_file_contains "$restore" "git branch -f \"done\" $(fixture_git --git-dir="$_tmp/origins/main.git" rev-parse main~1)" \
   "restore script re-points the deleted local branch"
 assert_file_contains "$restore" "git push origin $squash_sha:refs/heads/\"squashed\"" \
   "restore script re-pushes the deleted remote branch"
@@ -64,9 +64,9 @@ assert_file_contains "$restore" "git push origin $squash_sha:refs/heads/\"squash
 # Running the restore script brings the deleted branches back.
 test_start "branch_cleanup_restore_script_round_trips"
 bash "$restore" >/dev/null 2>&1
-assert_true "g -C '$ROOT/main' show-ref --verify --quiet refs/heads/done" \
+assert_true "fixture_git -C '$ROOT/main' show-ref --verify --quiet refs/heads/done" \
   "restore recreates the local branch"
-assert_true "g --git-dir='$_tmp/origins/main.git' show-ref --verify --quiet refs/heads/squashed" \
+assert_true "fixture_git --git-dir='$_tmp/origins/main.git' show-ref --verify --quiet refs/heads/squashed" \
   "restore re-pushes the remote branch"
 
 echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"

@@ -81,7 +81,7 @@ sed -E \
     mode == "health" && /^[^ ]/ && /[[:space:]]+(OK|WARNING|FAILED|FAIL)([[:space:]]|$)/ {
       next
     }
-    mode == "health" && /^  [^ ]/ && /(Excellent|Good|improvements|attention|Critical)/ {
+    mode == "health" && /^  [^ ]/ && /(Excellent|Good|Fair|improvements|attention|Critical)/ {
       print "  <health summary>"
       next
     }

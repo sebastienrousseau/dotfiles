@@ -509,9 +509,11 @@
 .local/share/dot-ai-tui/src/screen/tests/approval.rs
 .local/share/dot-ai-tui/src/screen/tests/choices.rs
 .local/share/dot-ai-tui/src/screen/tests/commands.rs
+.local/share/dot-ai-tui/src/screen/tests/corners.rs
 .local/share/dot-ai-tui/src/screen/tests/hostile.rs
 .local/share/dot-ai-tui/src/screen/tests/keys.rs
 .local/share/dot-ai-tui/src/screen/tests/reading.rs
+.local/share/dot-ai-tui/src/screen/tests/saving.rs
 .local/share/dot-ai-tui/src/screen/tests/sizes.rs
 .local/share/dot-ai-tui/src/screen/tests/stage.rs
 .local/share/dot-ai-tui/src/screen/theme.rs

@@ -97,7 +97,7 @@ if command -v chezmoi >/dev/null 2>&1; then
   # The maintainer's own files: see tests/unit/misc/test_maintainer_only.sh.
   printf '[data.features]\nmaintainer = true\n' >"$WORK/chezmoi.toml"
   rc=0
-  env -i HOME="$WORK/home" PATH="$PATH" chezmoi --config "$WORK/chezmoi.toml" \
+  env -i HOME="$WORK/home" PATH="$PATH" DOTFILES_EXTERNALS=0 chezmoi --config "$WORK/chezmoi.toml" \
     --source "$REPO_ROOT" --destination "$WORK/home" --persistent-state "$WORK/state" \
     apply --force --no-tty --exclude=scripts \
     "$WORK/home/.codex" "$WORK/home/.perplexity" >"$WORK/apply.log" 2>&1 || rc=$?
