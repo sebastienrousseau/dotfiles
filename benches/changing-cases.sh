@@ -22,7 +22,7 @@ TOOLS="awk base64 basename bash cat chmod cksum cmp column comm cp cut date df d
  xargs yes zstd"
 # Programs that say yes and do nothing (stand_in).
 STAND_INS="age age-keygen brew bun claude codex crontab curl defaults dscacheutil fc-cache gh gsettings
- gum herdr-core launchctl mise nix npm osascript pipx resolvectl rsync sops ssh ssh-add ssh-keygen sudo swaybg
+ gum herdr-core killall launchctl mise nix npm osascript pgrep pipx resolvectl rsync sops ssh ssh-add ssh-keygen sudo swaybg
  systemctl tmux ufw unzip uv"
 
 # real_path_of PROGRAM: where it is, passing over the shims of mise, which
@@ -44,7 +44,7 @@ stand_in() {
 #!/bin/sh
 case "${0##*/} ${1:-}" in
   *" --version") echo "1.0.0" ;;
-  "gum "*) exit 1 ;;
+  "gum "* | "launchctl print") exit 1 ;; # the job is not loaded
   "chezmoi source-path") echo "$CHEZMOI_SOURCE_DIR/defaults" ;;
   "claude --print") echo "test: a probe" ;;
   "age-keygen -y") echo "age1probe" ;;

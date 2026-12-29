@@ -65,8 +65,10 @@ job of `dot-cli-bench.yml` does so on both systems for each pull request.
   GitHub's runners on 29 December 2026, made before the commands became faster,
   and are lowered by what the change saved on a workstation. Commands that
   sweep had no time for use the workstation's, times 2.3 on Linux and 2.9 on
-  macOS, the median ratio of the others. The first run of the job after a
-  release gives measured ones.
+  macOS, the median ratio of the others. On macOS most estimates were too low:
+  since the job's first run, of 0.2.581, a budget there is 2.5 times what it
+  measured, for each command that changes nothing. The first run of the job
+  after a release gives the others.
 - The runner factor here is measured against GitHub's own runners: 1.8 ms to
   start a bash on Linux and 4.4 ms on macOS, the medians of nine runs in
   December 2026.
