@@ -102,6 +102,8 @@ test_start "lint_check_fails_on_format_errors"
 setup FMT
 lint -c
 assert_equals "1:yes" "$RC:$(has '2 file(s) need formatting')" "two files need formatting"
+assert_equals "yes:yes" "$(has '      scripts/ops/b.sh'):$(has '      install.sh')" "each is named, from the top of the tree"
+assert_equals "yes" "$(has 'dot config check --fix')" "and so is the command that formats them"
 
 test_start "lint_fix_reformats_and_counts"
 lint --fix

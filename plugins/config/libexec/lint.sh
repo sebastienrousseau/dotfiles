@@ -105,7 +105,7 @@ _lint_shellcheck() {
   else
     printf '%s\n' "$sc_out"
     sc_errors=$(printf '%s\n' "$sc_out" | cut -d: -f1 | sort -u | grep -c .)
-    ui_err "shellcheck" "$sc_errors file(s) with errors"
+    ui_fail "shellcheck" "$sc_errors file(s) with errors"
   fi
   echo ""
 }
@@ -114,7 +114,7 @@ _lint_shellcheck() {
 # `shfmt -l` lists files needing formatting in one invocation (was
 # `shfmt -d` per file). Sets the caller's fmt_errors.
 _lint_shfmt() {
-  local fmt_list
+  local fmt_list f
   if ! has_command shfmt; then
     ui_warn "shfmt" "not installed, skipping"
     echo ""
@@ -127,7 +127,9 @@ _lint_shfmt() {
     ui_ok "shfmt" "$total files formatted correctly"
   else
     fmt_errors=$(printf '%s\n' "$fmt_list" | grep -c .)
-    ui_err "shfmt" "$fmt_errors file(s) need formatting"
+    ui_fail "shfmt" "$fmt_errors file(s) need formatting:"
+    while IFS= read -r f; do printf '      %s\n' "${f#"$src_dir/"}"; done <<<"$fmt_list"
+    ui_info "Next" "dot config check --fix"
   fi
   echo ""
 }
@@ -164,10 +166,10 @@ _lint_summary() {
   echo ""
   ui_info "Files scanned" "$total"
   if [[ "$sc_errors" -gt 0 ]]; then
-    ui_err "ShellCheck errors" "$sc_errors"
+    ui_fail "ShellCheck errors" "$sc_errors"
   fi
   if [[ "$fmt_errors" -gt 0 ]]; then
-    ui_err "Formatting issues" "$fmt_errors"
+    ui_fail "Formatting issues" "$fmt_errors"
   fi
   if [[ "$sc_errors" -eq 0 ]] && [[ "$fmt_errors" -eq 0 ]]; then
     ui_ok "Result" "All checks passed"
