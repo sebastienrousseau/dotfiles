@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: Apache-2.0 OR MIT
 # Copyright (c) 2015-2026 Sebastien Rousseau
+# test-needs: go
 # tools/ci/go-coverage.sh over a small Go module: a statement counts when any
 # package's test ran it, and when a command did that a test had built.
 set -uo pipefail

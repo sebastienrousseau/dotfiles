@@ -22,8 +22,9 @@ REAL_BASH="${BASH:-$(command -v bash)}"
 
 trap cov_teardown_sandbox EXIT
 cov_setup_sandbox
-# Colour and picker scenarios control NO_COLOR explicitly.
-unset NO_COLOR
+# Colour and picker scenarios control NO_COLOR explicitly, and a question is
+# asked nowhere in CI.
+unset NO_COLOR CI
 STUB_BIN="$DOTFILES_COV_TMPDIR/bin"
 WORK="$DOTFILES_COV_TMPDIR/work"
 mkdir -p "$WORK"

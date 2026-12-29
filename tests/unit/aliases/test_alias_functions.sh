@@ -32,7 +32,7 @@ line="${0##*/}"
 for word in "$@"; do
   case "$word" in *" "* | "") line="$line <$word>" ;; *) line="$line $word" ;; esac
 done
-echo "$line" >>"$CALLS"
+printf '%s\n' "$line" >>"$CALLS" # some echo makes a tab of \t
 [ ! -f "$SAYS/${0##*/}" ] || cat "$SAYS/${0##*/}"
 [ ! -f "$SAYS/${0##*/}.rc" ] || exit "$(cat "$SAYS/${0##*/}.rc")"
 EOF
