@@ -59,15 +59,16 @@ dot apply
 
 Triggers `dot_zshrc` reload and audit logging.
 
-### Upgrade-safe apply (recommended)
+### Move to a newer release
 
 ```bash
-git pull
-DOTFILES_NONINTERACTIVE=1 dot apply --force
-dot doctor
+dot config update   # fetch the newest release, check who signed it, apply it
+dot doctor          # check the result
 ```
 
-`dot apply` includes post-apply checks that:
+`dot update` does the same and also updates the tools and system packages.
+
+Applying ends with checks that:
 
 - Remove stale read-only zsh cache files (`~/.config/shell/*.zwc`, `~/.config/zsh/**/*.zwc`)
 - Validate that `dot` resolves to `~/.local/bin/dot` in a fresh login shell

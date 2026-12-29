@@ -4,27 +4,22 @@ render_with_liquid: false
 
 # Install Verification
 
-This page documents what gets verified during `install.sh` execution,
-why those checks matter, and how to obtain the per-release expected
-hashes used by the verified-install path in the README.
-
-Managed under
-[#858](https://github.com/sebastienrousseau/dotfiles/issues/858).
+What the installer checks before it changes your computer, why, and what to
+do when a check fails.
 
 ## What is verified
 
-`install.sh` performs three classes of verification before doing
-anything destructive:
+Three things are checked, in this order, before a file in your home folder
+changes:
 
-### 1. The installer itself (verified path)
+### 1. The installer itself
 
-The README's **Verified release installer** snippet pins to a release asset,
-downloads the installer, and asks `shasum -a 256
--c` (or `sha256sum -c`) to check the contents against an expected
-hash. If the hash doesn't match, the verify step exits non-zero and
-the install never starts.
+The [install command](../../README.md#install) names one release, downloads
+its installer and compares it with a hash written in the README
+(`sha256sum -c`, or `shasum -a 256 -c` on a Mac). When the two differ, the
+installer does not start.
 
-### 2. The `chezmoi` binary (always verified when possible)
+### 2. The `chezmoi` program
 
 `install.sh` prefers the bundled checksum-verified installer at
 `tools/ci/install-chezmoi-verified.sh`. A release-pinned standalone copy uses
@@ -51,31 +46,31 @@ If there is no pin for the asset, the requested archive is absent, the
 release checksums file disagrees with the pin, or the digest differs,
 installation fails closed.
 
-### 3. The chezmoi source tree
+### 3. The dotfiles themselves
 
-After chezmoi is installed, `install.sh` clones the dotfiles repo
-itself. This isn't currently cryptographically verified beyond Git's
-own object integrity, but commits in the repo are SSH-signed and
-branch protection on `main` requires signed commits (see #853).
+`install.sh` clones the release into a temporary folder beside `~/.dotfiles`
+and checks it before anything is applied:
 
-## How to obtain per-release hashes
+- The release tag carries a good SSH signature from a maintainer key. The keys
+  are written into `install.sh`, so a changed clone cannot bring its own. They
+  are the ones in [`KEYS.asc`](../../KEYS.asc); a test compares the two.
+- The tag calls itself by the version you asked for, so an old signed release
+  cannot stand in for a new one.
+- The files checked out are exactly those of that tag.
 
-The release workflow copies `install.sh` to
-`dotfiles-install-<version>.sh`, publishes a `.sha256` sibling, generates a
-keyless Sigstore bundle, and includes the installer in the build-provenance
-attestation and release-wide signed manifest. To update the README before a
-release:
+When one of these fails, the clone is deleted, the installer says why and
+stops with "Nothing was installed". The check needs `git` 2.34 or newer and
+`ssh-keygen`. A folder that is already there, such as your own checkout of
+`main`, is used as it is and not checked.
 
-```bash
-git switch main
-git pull
-NEW_TAG="v0.2.580"   # adjust
+## Where the hash in the README comes from
 
-# Compute the hash:
-shasum -a 256 install.sh
-
-# Update README.md's verified-install snippet with the new hash + version.
-```
+The release workflow publishes `install.sh` as
+`dotfiles-install-<version>.sh`, with a `.sha256` file beside it, a keyless
+Sigstore bundle, a build attestation, and a line in the signed manifest of
+the release. `scripts/version-sync.sh` writes the same version and hash into
+the README when a release is prepared, and CI fails when they differ. The
+`.sha256` file on the release's page shows the same hash.
 
 ## What to do if the hash doesn't match
 

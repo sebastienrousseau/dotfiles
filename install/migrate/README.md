@@ -97,7 +97,7 @@ named. `defaults/run_onchange_after_35-link-standards.sh.tmpl` runs it after
 Its migration and rollback scripts were removed: under `.chezmoiroot` the
 migration found nothing to do, and the rollback never worked. chezmoi
 leaves a deployed file in place when its source entry moves, so a checkout
-from before the reorganisation needs only `git pull` and `chezmoi apply`.
+from before the reorganisation needs only `dot config update`.
 `$XDG_STATE_HOME/dotfiles/v0_2_503-migration/`, the old script's log, can
 be deleted.
 

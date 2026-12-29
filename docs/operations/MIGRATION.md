@@ -7,18 +7,17 @@ render_with_liquid: false
 ## How to Upgrade
 
 ```bash
-# 1. Pre-upgrade check
-dot doctor
-
-# 2. Pull latest changes
-cd ~/.dotfiles && git pull
-
-# 3. Apply with diagnostics
-dot apply
-
-# 4. Post-upgrade verification
-dot doctor
+dot update   # the newest release, its tools and, after asking, your packages
+dot doctor   # check the result
 ```
+
+`dot update` prints one line for each part and says which one failed. To move
+only the configuration, run `dot config update`.
+
+Do not run `git pull` in `~/.dotfiles`. The installer leaves a release there,
+not a branch: `git pull` answers "Already up to date", exits 0 and changes
+nothing. It also checks no signature; both commands above
+[do](../security/UPDATE_VERIFICATION.md).
 
 ## Upgrading to 0.2.581
 
@@ -30,7 +29,7 @@ Releases before 0.2.581 put files on your computer that were meant for the maint
 head -5 ~/.claude/CLAUDE.md ~/.codex/AGENTS.md ~/.perplexity/AGENTS.md ~/.gemini/GEMINI.md ~/Code/*.md
 ```
 
-The maintainer's `~/.claude/CLAUDE.md` starts with "Personal Claude Code Preferences", and `~/Code/AGENTS.md` with "Code Repositories Standard". A repository you did not clone yourself in `~/Code` may come from the nightly job.
+The maintainer's `~/.claude/CLAUDE.md` says "Personal, cross-project Claude Code preferences" in its first lines, and `~/Code/AGENTS.md` "Code Repositories Standard". A repository you did not clone yourself in `~/Code` may come from the nightly job.
 
 ## Version History
 
