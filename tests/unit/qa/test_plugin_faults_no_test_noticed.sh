@@ -180,7 +180,7 @@ assert_equals "1" "$?" "but not none"
 
 test_start "wait_refuses_an_option_it_does_not_know"
 (ulimit -t 5 && ai_fn cmd_ai_wait --no-such-option) >/dev/null 2>&1
-assert_equals "1" "$?" "and does not read it for ever"
+assert_equals "64" "$?" "and does not read it for ever"
 
 # native GUM TOOL: install TOOL, with an installer that prints what it was
 # given and ends with STATUS, and gum installed or not.

@@ -76,6 +76,7 @@ assert_not_contains " UTC]" "$OUT" "the screen has rows, not log lines"
 assert_contains " UTC] [INFO]" "$(cat "$LOG")" "the audit log has the times"
 
 test_start "policy_show_prints_the_policy_and_checks_nothing"
+SCANNED="$REPORT"
 : >"$WORK/calls"
 rm -rf "${WORK:?}/state" "${FIX:?}/security-report.md"
 RC=0
@@ -86,10 +87,10 @@ assert_empty "$(cat "$WORK/calls")" "no tool runs"
 assert_false '[[ -e "$WORK/state/dot/security" ]]' "nothing is written"
 # shellcheck source=../../../scripts/security/policy-checks.sh
 source "$REPO_ROOT/scripts/security/policy-checks.sh"
-while IFS='|' read -r check _ name rule; do
+while IFS='|' read -r _ _ name rule; do
   assert_contains "$name" "$OUT" "shows $name"
   assert_contains "$rule" "$OUT" "and what it asks"
-  assert_contains "$check() {" "$(cat "$POLICIES")" "which the scan has"
+  assert_contains "- ✅ $name" "$SCANNED" "which the scan checks"
 done < <(security_policy_checks)
 
 test_start "gitleaks_findings_fail_the_gate"

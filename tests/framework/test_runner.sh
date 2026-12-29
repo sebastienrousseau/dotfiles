@@ -91,7 +91,11 @@ _runner_guard_bin="$(cd "$(mktemp -d "${TMPDIR:-/tmp}/dotfiles-guards.XXXXXX")" 
 _runner_homes="$(cd "$(mktemp -d "${TMPDIR:-/tmp}/dotfiles-homes.XXXXXX")" && pwd)"
 export _runner_homes
 # Go makes its module folders read-only, which would keep rm from them.
-trap 'chmod -R u+w "${_runner_homes:?}" 2>/dev/null; rm -rf "${_runner_guard_bin:?}" "${_runner_homes:?}"' EXIT
+runner_clean() {
+  chmod -R u+w "${_runner_homes:?}" 2>/dev/null
+  rm -rf "${_runner_guard_bin:?}" "${_runner_homes:?}"
+}
+trap runner_clean EXIT
 cat >"$_runner_guard_bin/guard" <<'GUARD'
 #!/usr/bin/env bash
 # Hermetic guard written by tests/framework/test_runner.sh.
@@ -629,5 +633,6 @@ main() {
 }
 
 REPO_STATE="$(repo_state "$REPO_ROOT")"
-trap 'repo_unchanged "$REPO_ROOT" "$REPO_STATE" || exit 1' EXIT
+# A second trap replaces the first, so this one cleans up too.
+trap 'runner_clean; repo_unchanged "$REPO_ROOT" "$REPO_STATE" || exit 1' EXIT
 main "$@"

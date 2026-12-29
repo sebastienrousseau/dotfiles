@@ -94,25 +94,23 @@ ui_init() {
     esac
   fi
 
-  # --- Color palette (hardcoded ANSI; no tput forks) ---
-  # This previously forked ~10 `tput` processes on every ui_init, and because
-  # the dispatched command module re-sources ui.sh and re-inits, that doubled
-  # to ~20 forks per invocation on a TTY. The escapes below are exactly what
-  # `tput bold/sgr0/setaf` emit on a standard terminal (the bin/dot fallback
-  # already hardcodes the same idea), so appearance is unchanged with zero forks.
-  if [[ -t 1 ]] && [[ -z "${NO_COLOR:-}" ]] && [[ "${TERM:-}" != "dumb" ]]; then
-    UI_COLOR=1
-    BOLD=$'\033[1m'
-    NORMAL=$'\033[0m'
-    RED=$'\033[31m'
-    GREEN=$'\033[32m'
-    YELLOW=$'\033[33m'
-    BLUE=$'\033[34m'
-    MAGENTA=$'\033[35m'
-    GRAY=$'\033[90m'
-  fi
-
+  [[ ! -t 1 || -n "${NO_COLOR:-}" || "${TERM:-}" == "dumb" ]] || _ui_colours
   UI_INITED=1
+}
+
+# _ui_colours: the palette (hardcoded ANSI; no tput forks). ui_init forked
+# about 10 `tput` on a terminal, twice for a dispatched command. These are what
+# `tput bold/sgr0/setaf` print on a standard terminal.
+_ui_colours() {
+  UI_COLOR=1
+  BOLD=$'\033[1m'
+  NORMAL=$'\033[0m'
+  RED=$'\033[31m'
+  GREEN=$'\033[32m'
+  YELLOW=$'\033[33m'
+  BLUE=$'\033[34m'
+  MAGENTA=$'\033[35m'
+  GRAY=$'\033[90m'
 }
 
 # ═══════════════════════════════════════════════════════════════════════

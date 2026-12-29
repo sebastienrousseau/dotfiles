@@ -154,7 +154,7 @@ test_fm_ai_doctor() {
 test_fm_ai_run_usage() {
   test_start "fm_ai_run_usage"
   fm_run ai run
-  fm_expect_rc 1
+  fm_expect_rc 64
   test_start "fm_ai_run_usage_prints_usage"
   fm_expect_any "Usage: dot ai" "one-shot"
 }
@@ -162,7 +162,7 @@ test_fm_ai_run_usage() {
 test_fm_ai_delegate_usage() {
   test_start "fm_ai_delegate_usage"
   fm_run ai delegate
-  fm_expect_rc 1
+  fm_expect_rc 64
   test_start "fm_ai_delegate_usage_prints_usage"
   fm_expect_any "Usage" "delegate"
 }
@@ -193,14 +193,14 @@ test_fm_ai_proxy_deprecated() {
   fm_run ai proxy
   fm_expect_rc 0
   test_start "fm_ai_proxy_deprecated_warns"
-  fm_expect_err "use: dot ai serve"
+  fm_expect_err "use: dot ai gateway serve"
   test_start "fm_ai_proxy_deprecated_hands_off_to_the_proxy"
   fm_expect_out_matches "^fm-proxy-stub argv=$"
   test_start "fm_ai_local_deprecated"
   fm_run ai local status
   fm_expect_rc 0
   test_start "fm_ai_local_deprecated_warns"
-  fm_expect_err "use: dot ai serve"
+  fm_expect_err "use: dot ai gateway serve"
   test_start "fm_ai_local_deprecated_hands_off_to_the_proxy"
   fm_expect_out_matches "^fm-proxy-stub argv=local status$"
   rm -f "$FM_SANDBOX/bin/dot-ai-proxy"

@@ -63,7 +63,9 @@ found() {
 local_work() {
   local dir="$1" listing link
   [[ ! -L "$dir" ]] || return 0
-  if listing="$(ls -A "$dir" 2>/dev/null)" && [[ -z "$listing" ]]; then return 0; fi
+  if listing="$(ls -A "$dir" 2>/dev/null)" && [[ -z "$listing" ]]; then
+    return 0
+  fi
   if [[ ! -e "$dir/.git" ]]; then
     printf '  it is not a git checkout, so nothing says whether you have a copy\n'
     return 0

@@ -460,7 +460,7 @@ test_start "refusals"
 dot ai run --no-sandbox --no-network claude probe
 assert_equals "2" "$RC" "--no-network without a sandbox is a contradiction"
 dot ai start --bg claude --sandbox "fix it"
-assert_equals "1" "$RC" "--sandbox after a background agent's name is not taken for its task"
+assert_equals "64" "$RC" "--sandbox after a background agent's name is not taken for its task"
 assert_contains "Usage" "$OUT" "but refused"
 dot agent mode set apply --sandboxed
 assert_false "[[ '$RC' == 0 ]]" "an unknown option"

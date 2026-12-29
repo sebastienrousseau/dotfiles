@@ -67,7 +67,7 @@ chmod +x "$WORK/stubs/dot-ai-serve"
 px_run start
 assert_contains "is not ready yet" "$PX_OUT" \
   "an unready server should be reported, not silently accepted"
-assert_contains "dot ai proxy logs" "$PX_OUT" "and the log command suggested"
+assert_contains "dot ai gateway serve logs" "$PX_OUT" "and the log command suggested"
 
 # ── 3. stop escalates when the server ignores SIGTERM ──────────────────────
 test_start "ai_proxy_stop_escalates_past_sigterm"

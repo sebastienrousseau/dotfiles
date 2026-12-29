@@ -124,7 +124,7 @@ dot_install_mise() {
 # as one phrase ("a, b, c and 4 more"); nothing when none is missing. Read from
 # $HOME, so a project's own pins do not count.
 dot_mise_missing() {
-  (cd "$HOME" && mise ls --missing 2>/dev/null) | awk '
+  (cd "$HOME" && MISE_OFFLINE=1 mise ls --missing 2>/dev/null) | awk '
     !seen[$1]++ { n++; if (n <= 5) out = out (n > 1 ? ", " : "") $1 }
     END { if (n > 5) out = out " and " (n - 5) " more"; if (n) print out }'
 }

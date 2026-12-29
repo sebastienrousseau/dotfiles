@@ -110,12 +110,12 @@ _cmd_sandbox_init() {
   # zsh reads $ZDOTDIR before $HOME: keep the developer's zshrc out.
   unset ZDOTDIR
   mkdir -p "$XDG_STATE_HOME" "$XDG_CONFIG_HOME" \
-           "$XDG_DATA_HOME" "$XDG_CACHE_HOME"
+    "$XDG_DATA_HOME" "$XDG_CACHE_HOME"
 
   MOCK_BIN="$TMPHOME/mocks"
   MOCK_LOG="$TMPHOME/mock.log"
   mkdir -p "$MOCK_BIN"
-  : > "$MOCK_LOG"
+  : >"$MOCK_LOG"
   # Prepend so mocks win over real binaries.
   export PATH="$MOCK_BIN:$PATH"
 }
@@ -143,7 +143,7 @@ _cmd_mock() {
     printf 'printf "%%s %%s\\n" "%s" "$*" >> "%s"\n' "$name" "$MOCK_LOG"
     [[ -n "$body" ]] && printf '%s\n' "$body"
     printf 'exit 0\n'
-  } > "$path"
+  } >"$path"
   chmod +x "$path"
 }
 
@@ -151,7 +151,7 @@ _cmd_mock_bulk() {
   for name in "$@"; do _cmd_mock "$name"; done
 }
 
-_cmd_reset_log() { : > "${MOCK_LOG:-/dev/null}"; }
+_cmd_reset_log() { : >"${MOCK_LOG:-/dev/null}"; }
 
 # ---------------------------------------------------------------------------
 # _cmd_seed_dotfiles_source — write a minimal fake dotfiles tree that
@@ -190,7 +190,7 @@ _cmd_run_module() {
     printf 'module not found: %s\n' "$module_file" >&2
     return 1
   fi
-  ( bash "$module_file" "$@" )
+  (bash "$module_file" "$@")
 }
 
 # ---------------------------------------------------------------------------
