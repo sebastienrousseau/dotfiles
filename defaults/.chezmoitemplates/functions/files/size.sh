@@ -4,6 +4,14 @@
 # size: Function to check a file size
 # Platform: macOS uses stat -f, Linux uses stat -c
 size() {
+  # With options, the size of an object file's sections: the real size(1).
+  case "${1:-}" in
+    -?*)
+      command size "$@"
+      return
+      ;;
+  esac
+
   if [[ "$#" != 1 ]]; then
     echo "[ERROR] Please add one argument (file or directory)" >&2
     return 1

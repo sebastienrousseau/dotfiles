@@ -21,14 +21,11 @@ The numeric aliases all apply the mode recursively (`chmod -R`).
 | `644` | `chmod -R 644` | Read and write for the owner, read for group and others. |
 | `755` | `chmod -R 755` | Full access for the owner, read and execute for group and others. |
 | `764` | `chmod -R 764` | Full access for the owner, read and write for the group, read for others. |
-| `chgrp` | `chgrp -v` | Change group ownership of files or directories. |
 | `chgrpr` | `chgrp -Rv` | Change group ownership of files or directories recursively. |
 | `chgrpu` | `chgrp -Rv ${USER}` | Change group ownership of files or directories recursively to the current user. |
-| `chmod` | `chmod -v` | Change file mode bits. |
 | `chmodr` | `chmod -Rv` | Change file mode bits recursively. |
 | `chmodu` | `chmod -Rv u+rwX` | Change file mode bits recursively to the current user. |
 | `chmox` | `chmod +x` | Make a file executable. |
-| `chown` | `chown -v` | Change file owner and group. |
 | `chownr` | `chown -Rv` | Change file owner and group recursively. |
 | `chownu` | `chown -Rv ${USER}` | Change file owner and group recursively to the current user. |
 

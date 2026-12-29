@@ -22,7 +22,6 @@ fi
 # Process helpers
 if command -v ps >/dev/null 2>&1; then
   alias pid='ps -f'
-  alias ps='ps -ef'
   alias psa='ps aux'
 fi
 
@@ -36,7 +35,6 @@ if command -v ss >/dev/null 2>&1; then
 else
   alias ports='netstat -tulan'
 fi
-alias top='sudo btop'
 
 # Public IP helper via DNS (kept here for consolidated system diagnostics).
 if command -v dig >/dev/null 2>&1; then

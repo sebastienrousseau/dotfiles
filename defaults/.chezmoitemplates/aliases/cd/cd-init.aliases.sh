@@ -26,5 +26,3 @@ bmg() {
 
 # Navigation shortcuts
 alias dh='dirhistory' # Show directory history
-alias pr='proj'       # Navigate to project root
-alias ld='lwd'        # Return to last directory

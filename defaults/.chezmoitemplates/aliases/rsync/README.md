@@ -13,7 +13,6 @@ These aliases are defined in `rsync.aliases.sh`. Loaded by the eager alias layer
 | Name | Definition | Notes |
 | --- | --- | --- |
 | `rs` | `rsync -avz` | Archive mode, verbose, compressed. |
-| `rsync` | `rs` | Makes plain `rsync` run `rsync -avz`. |
 
 [banner]: https://cloudcdn.pro/dotfiles/v2/images/titles/title-dotfiles.svg
 

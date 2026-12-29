@@ -248,4 +248,19 @@ _warn_out="$(
 assert_contains "[WARNING] disk almost full" "$_warn_out" \
   "the fallback log_warning must write a [WARNING] line to stderr"
 
+# On a console or over ssh the shell is a login shell, and logout is the
+# shell's own: it must not ask, and must not end the desktop's session.
+_lo_scenario login
+_lo_uname Linux
+printf '#!/usr/bin/env bash\necho "$0 $*" >>"%s/ended"\n' "$TMP" | _lo_shim loginctl
+printf 'log_error() { :; }\nsource "%s"\nlogout\necho still-here\n' "$LOGOUT_FILE" >"$TMP/login.sh"
+test_start "logout_leaves_a_login_shell"
+out="$(env -i HOME="$TMP" PATH="$LO_BIN:$SYSBIN" "$BASH" --noprofile --login "$TMP/login.sh" 2>&1 </dev/null)"
+assert_equals "" "$out" "bash: the shell ends without a question"
+if command -v zsh >/dev/null 2>&1; then
+  out="$(env -i HOME="$TMP" PATH="$LO_BIN:$SYSBIN" "$(command -v zsh)" -f -l "$TMP/login.sh" 2>&1 </dev/null)"
+  assert_equals "" "$out" "zsh: the shell ends without a question"
+fi
+assert_file_not_exists "$TMP/ended" "the desktop session was left alone"
+
 echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"

@@ -3,17 +3,53 @@
 # Copyright (c) 2015-2026 Sebastien Rousseau
 # Modern Tooling Aliases (Rust Replacements) & Listing
 
-# Runtime-select listing backend to avoid duplicate static alias definitions.
+# ls and cat keep the behaviour of the tools they are named after: eza and bat
+# draw them on a terminal, and only for options that mean the same to both.
+# In a pipe, or with any other option (-t, -r, -S ...), the real tool runs.
+
+# The real ls, with its colours on a terminal (macOS takes them from CLICOLOR).
+_dot_real_ls() {
+  case "${OSTYPE:-}" in
+    linux*) command ls --color=auto "$@" ;;
+    *) command ls "$@" ;;
+  esac
+}
+
+# _dot_eza_knows ARG...: 0 when ls and eza read every option the same way.
+_dot_eza_knows() {
+  local arg
+  for arg in "$@"; do
+    case "$arg" in
+      --) return 0 ;;
+      --* | -*[!laA1dRFh]*) return 1 ;;
+    esac
+  done
+}
+
+# _dot_ll_sorts ARG...: 0 when an option sorts, which eza spells another way.
+_dot_ll_sorts() {
+  local arg
+  for arg in "$@"; do
+    case "$arg" in
+      --*) ;;
+      -*[tScX]*) return 0 ;;
+    esac
+  done
+  return 1
+}
+
 dot_ls() {
-  if command -v eza >/dev/null; then
+  if [ -t 1 ] && command -v eza >/dev/null && _dot_eza_knows "$@"; then
     eza --sort Name --icons --group-directories-first "$@"
   else
-    command ls "$@"
+    _dot_real_ls "$@"
   fi
 }
 
 dot_ll() {
-  if command -v eza >/dev/null; then
+  if _dot_ll_sorts "$@"; then
+    _dot_real_ls -lA "$@"
+  elif command -v eza >/dev/null; then
     eza -alF --sort Name --icons --group-directories-first "$@"
   else
     command ls -lA "$@"
@@ -21,7 +57,9 @@ dot_ll() {
 }
 
 dot_la() {
-  if command -v eza >/dev/null; then
+  if _dot_ll_sorts "$@"; then
+    _dot_real_ls -A "$@"
+  elif command -v eza >/dev/null; then
     eza -a --sort Name --icons --group-directories-first "$@"
   else
     command ls -a "$@"
@@ -71,17 +109,26 @@ alias lta='dot_lta'
 alias llm='command ls -ltA'
 alias lx='command ls -la'
 
-# Tree (fallback to ls -R if not installed)
-if ! command -v tree >/dev/null; then
-  alias tree='ls -R'
-fi
-
-# Bat (Replacement for cat)
+# cat with colours: bat on a terminal, without a pager; the real cat in a pipe
+# or with any option.
 dot_cat() {
+  local arg
+  [ -t 1 ] || {
+    command cat "$@"
+    return
+  }
+  for arg in "$@"; do
+    case "$arg" in
+      -?*)
+        command cat "$@"
+        return
+        ;;
+    esac
+  done
   if command -v bat >/dev/null; then
-    bat "$@"
+    bat --paging=never "$@"
   elif command -v batcat >/dev/null; then
-    batcat "$@"
+    batcat --paging=never "$@"
   else
     command cat "$@"
   fi

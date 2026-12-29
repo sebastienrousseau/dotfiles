@@ -8,7 +8,6 @@ if command -v 'svn' >/dev/null; then
   alias sci='svn commit'     # sci: Send changes from your working copy to the repository.
   alias scl='svn cleanup'    # scl: Either recover from an interrupted operation that left the working copy locked, or remove unwanted files.
   alias sco='svn checkout'   # sco: Check out a working copy from a repository.
-  alias scp='svn copy'       # scp: Copy files and directories in a working copy or repository.
   alias sct='svn cat'        # sct: Output the content of specified files or URLs.
   alias sdi='svn diff'       # sdi: Display local changes or differences between two revisions or paths.
   alias sdl='svn delete'     # sdl: Remove files and directories from version control.
