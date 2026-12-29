@@ -132,7 +132,12 @@ require_module() {
   fi
   echo "attest-verify: building the verifier for $WASM_TARGET ..." >&2
   cargo build --quiet --release --target "$WASM_TARGET" \
-    --manifest-path "$CRATE_DIR/Cargo.toml" --bin dot-sys >&2
+    --manifest-path "$CRATE_DIR/Cargo.toml" --bin dot-sys >&2 || {
+    echo "attest-verify: the verifier could not be built, so nothing was verified." >&2
+    echo "attest-verify: it needs Rust and its $WASM_TARGET target:" >&2
+    echo "  rustup default stable && rustup target add $WASM_TARGET" >&2
+    exit 2
+  }
 }
 
 # print_verdict <verdict> <status>

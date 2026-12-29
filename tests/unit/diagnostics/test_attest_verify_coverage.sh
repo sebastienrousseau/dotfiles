@@ -141,6 +141,19 @@ out="$(env -u DOT_SYS_WASM PATH="$BASE_PATH" WASMTIME="$WORK/bin/wasmtime" REPO_
 cargo_args="$(cat "$WORK/cargo.log" 2>/dev/null || true)"
 assert_equals "yes|yes" "$([[ "$out" == *"building the verifier for wasm32-wasip1"* ]] && echo yes)|$([[ "$cargo_args" == *"--manifest-path $WORK/fake-root/lib/wasm-tools/Cargo.toml --bin dot-sys"* ]] && echo yes)" "cargo invoked against REPO_ROOT crate"
 
+# Status 1 says that a check failed; a verifier that cannot be built checked
+# nothing. rustup's own words do not say what they have to do with this.
+test_start "av_a_verifier_that_cannot_be_built_exits_2"
+mkdir -p "$WORK/badcargo"
+printf '#!%s\necho "error: rustup could not choose a version of cargo to run" >&2\nexit 1\n' "$REAL_BASH" >"$WORK/badcargo/cargo"
+chmod +x "${WORK:?}/badcargo/cargo"
+out="$(env -u DOT_SYS_WASM PATH="$WORK/badcargo:$BASE_PATH" WASMTIME="$WORK/bin/wasmtime" REPO_ROOT="$WORK/fake-root" \
+  "$REAL_BASH" "$TEST_SCRIPT" --json "$EVIDENCE" 2>&1 </dev/null)"
+rc=$?
+assert_equals "2" "$rc" "nothing was verified"
+assert_contains "the verifier could not be built" "$out" "it says what failed"
+assert_contains "rustup target add wasm32-wasip1" "$out" "and what a build needs"
+
 # With neither FILE nor piped stdin the script produces fresh evidence via
 # workstation-attestation.sh. Give it a real terminal on stdin through a
 # Python pty; skip where python3 is unavailable.
