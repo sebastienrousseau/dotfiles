@@ -122,6 +122,18 @@ _run_logout $'y\n'
 _lo_expect "accepting_confirmation_proceeds" 0 \
   "Are you sure you want to log out?" "Logging out from macOS..." "osascript:"
 
+# A login shell with stopped jobs refuses to end. The desktop must not be asked
+# about then: the osascript stand-in would say that it ran.
+cat "$LOGOUT_FILE" - >"$TMP/refusing.sh" <<'EOF'
+_logout_shell() { return 0; }
+builtin() { echo "There are stopped jobs." && return 1; }
+EOF
+LOGOUT_SOURCE="$TMP/refusing.sh"
+_run_logout $'y\n'
+_lo_expect "a_login_shell_that_stays_ends_nothing_else" 1 \
+  "There are stopped jobs." "NOT:Are you sure" "NOT:osascript"
+LOGOUT_SOURCE="$LOGOUT_FILE"
+
 # =======================================================================
 # 3. macOS: AppleScript success and failure.
 # =======================================================================
