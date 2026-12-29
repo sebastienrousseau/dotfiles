@@ -48,13 +48,13 @@ ui() {
 
 test_start "section_colour_without_gum"
 out="$(ui 'UI_INITED=1; UI_COLOR=1; UI_ENABLED=0; BOLD=B; CYAN=C; NORMAL=N; ui_section Title')"
-assert_equals "BCTitleN" "$out" "colour escape wraps the section title"
+assert_equals "BTitleN" "$out" "the section title is bold, in the terminal's own colour"
 
 test_start "colour_arms_without_a_tty"
 # ui_init already ran (UI_INITED=1) on a colour terminal without gum.
 COLOUR='UI_INITED=1; UI_COLOR=1; UI_ENABLED=0; BOLD=B; BLUE=L; GRAY=G; NORMAL=N'
 out="$(ui "$COLOUR; ui_header Head")"
-assert_equals "BLHeadN" "$out" "header colour arm"
+assert_equals "BHeadN" "$out" "the header too"
 out="$(ui "$COLOUR; _GL_BAR_FILL=#; _GL_BAR_EMPTY=-; ui_progress 1 2 4")"
 assert_equals "L##NG--N" "$out" "progress bar colour arm"
 out="$(ui "$COLOUR; ui_table_begin Q B; ui_table_add x y; ui_table_end")"

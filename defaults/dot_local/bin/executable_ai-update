@@ -30,24 +30,25 @@ else
 fi
 
 # --- Configuration & Theme ---
-CYAN='[38;5;86m'
-PURPLE='[38;5;141m'
-GREEN='[38;5;84m'
-YELLOW='[38;5;227m'
-RED='[38;5;203m'
-GRAY='[38;5;244m'
+GREEN='[32m'
+YELLOW='[33m'
+RED='[31m'
+GRAY='[90m'
 NC='[0m'
 BOLD='[1m'
-[ -z "${NO_COLOR:-}" ] || CYAN='' PURPLE='' GREEN='' YELLOW='' RED='' GRAY='' NC='' BOLD=''
+# A file or a dumb terminal gets plain text.
+if [[ ! -t 1 || -n "${NO_COLOR:-}" || "${TERM:-}" == dumb ]]; then
+  GREEN='' YELLOW='' RED='' GRAY='' NC='' BOLD=''
+fi
 
 # --- UI Components ---
 log_header() {
   printf '%b\n' "
-${BOLD}${PURPLE}Updating AI Environment${NC}"
+${BOLD}Updating AI Environment${NC}"
   printf '%b\n' "${GRAY}-----------------------------------------------------------${NC}"
 }
 
-step() { echo -ne "${CYAN}->${NC} ${BOLD}$1...${NC} "; }
+step() { echo -ne "-> ${BOLD}$1...${NC} "; }
 ok() { printf '%b\n' "${GREEN}done${NC}"; }
 skip() { printf '%b\n' "${YELLOW}skipped${NC} ${GRAY}($1)${NC}"; }
 err() { printf '%b\n' "${RED}error${NC}

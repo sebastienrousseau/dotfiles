@@ -439,7 +439,7 @@ _expect "s2_environment_and_state" \
   "[WARN] symlinks" "1 broken: $_HOME_TILDE/.config/dangling" \
   "[WARN] portability" "scan skipped"
 _expect "s2_performance_warnings" \
-  "[WARN] shell caches" "stale (mise, zoxide, atuin, fzf, direnv) — run dot shell update --prewarm" \
+  "[WARN] shell caches" "stale (mise, zoxide, atuin, fzf, direnv) - run dot shell update --prewarm" \
   "[WARN] uncached slow-init tools" "pyenv" "[WARN] .zcompdump" "refresh:" \
   "[WARN] .zcompdump.zwc" "[FAIL] PATH length" "likely slowing" \
   "[WARN] shell coverage" "pwsh installed" "[WARN] zsh hooks" "precmd=9 preexec=9" \
@@ -615,7 +615,7 @@ _expect "s4_warning_band_probes" \
   "[WARN] atuin config" "not found" "[WARN] PATH length" "consider pruning" \
   "[WARN] startup latency" "[OK] Healthy" "warning(s)."
 _expect "s4_stale_mise_cache_asks_for_prewarm" \
-  "[WARN] shell caches" "stale (mise) — run dot shell update --prewarm"
+  "[WARN] shell caches" "stale (mise) - run dot shell update --prewarm"
 _expect "s4_a_running_gateway_holds_the_state_back" \
   "[WARN] state layout" "the AI gateway still runs from" "stop it with dot-ai-proxy stop, then chezmoi apply"
 _expect_absent "s4_no_failures" "[FAIL]"

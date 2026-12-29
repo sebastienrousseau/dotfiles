@@ -84,7 +84,7 @@ test_tour_pages() {
   local pages
   # shellcheck disable=SC2016
   stub gum 'case "$1" in
-    style) shift; while [[ "$1" == --* ]]; do shift 2; done; echo "page: ${1##*$'"'\\n'"'}" >>"$WORK/pages" ;;
+    style) shift; while [[ "$1" == --* ]]; do [[ "$1" == --bold ]] || shift; shift; done; echo "page: ${1##*$'"'\\n'"'}" >>"$WORK/pages" ;;
     confirm) [[ "$2" != "${STOP_AT:-}" ]] ;;
     choose) echo "Run dot doctor" ;;
   esac'

@@ -160,7 +160,7 @@ test_start "heal_chezmoi_drift_reports_remaining_drift"
 reset_home
 rm -f "$WORK/status-seen"
 FAKE_STATUS=$' M .zshrc\n M .bashrc' FAKE_STATUS_AFTER=" M .bashrc" heal heal_chezmoi_drift
-assert_contains "1 applied, 1 still drifted" "$(output)" "drift left after apply is reported"
+assert_contains "1 applied, 1 still differ" "$(output)" "drift left after apply is reported"
 
 test_start "heal_chezmoi_drift_dry_run_applies_nothing"
 reset_home
@@ -174,7 +174,7 @@ test_start "heal_chezmoi_drift_leaves_source_only_drift"
 reset_home
 rm -f "$WORK/status-seen"
 FAKE_STATUS="M  .zshrc" heal heal_chezmoi_drift
-assert_contains "modified in source only" "$(output)" "source-only drift is explained"
+assert_contains "changed in the source only" "$(output)" "source-only drift is explained"
 refute_contains "chezmoi apply" "$(calls)" "source-only drift is not applied"
 
 test_start "heal_chezmoi_drift_reports_apply_failure"
@@ -463,9 +463,9 @@ test_start "missing_dependencies_without_a_manager"
 reset_home
 MISSING="fzf"
 deps 'heal_missing_dependencies; echo "failed=$REPAIRS_FAILED"'
-assert_contains "fzf (no package manager)" "$(output)" "says why"
+assert_contains "no package manager" "$(output)" "says why"
 assert_contains "failed=1" "$(output)" "and counts a failed repair"
-assert_contains "Installed 0/1 packages" "$(output)" "the summary agrees"
+assert_contains "⚠ Installed 0 of 1 packages" "$(output)" "the summary agrees"
 
 test_start "missing_bat_on_debian_links_batcat"
 reset_home

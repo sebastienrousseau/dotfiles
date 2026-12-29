@@ -2,7 +2,10 @@
 # SPDX-License-Identifier: Apache-2.0 OR MIT
 # Copyright (c) 2015-2026 Sebastien Rousseau
 # What every read command prints, by the kind of place it prints to:
-#   a terminal   the banner names the command that was asked for
+#   a terminal          the banner names the command that was asked for, and
+#                       every row has its symbol in colour, in one column
+#   a file, TERM=dumb   not one escape code
+#   DOTFILES_ACCESSIBILITY=1   ASCII only, as lib/dot/ui.sh promises
 set -uo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -24,6 +27,12 @@ EOF
   READ_RUNNER=("${PTY[@]}")
   SANDBOX_ENV=(LANG=C.UTF-8)
   read_commands_run terminal
+  SANDBOX_ENV=(LANG=C.UTF-8 TERM=dumb)
+  read_commands_run dumb
+  SANDBOX_ENV=(LANG=C.UTF-8 DOTFILES_ACCESSIBILITY=1)
+  read_commands_run accessible
+  READ_RUNNER=() SANDBOX_ENV=(LANG=C.UTF-8)
+  read_commands_run file
 }
 
 # check RULE FOLDER: the commands in $WORK/FOLDER that break RULE, one a line
@@ -35,6 +44,7 @@ import json, pathlib, re, sys
 rule, folder, table = sys.argv[1], pathlib.Path(sys.argv[2]), json.load(open(sys.argv[3]))
 summaries = {c["spelling"]: c["summary"] for d in table["domains"] for c in d["commands"]}
 SGR = re.compile(r"\x1b\[[0-9;]*m")
+ROW = re.compile(r"^  (?:\x1b\[[0-9;]*m)*([✓✗⚠•])")
 
 
 def banner(name, text):
@@ -47,10 +57,36 @@ def banner(name, text):
         yield f"summary: {summary and summary[1]}"
 
 
+def rows(name, text):
+    for line in text.split("\n"):
+        if ROW.match(line) and not re.match(r"^  \x1b\[[0-9;]*m[✓✗⚠•]\x1b\[0m \S", line):
+            yield repr(line[:60])
+
+
+def escapes(name, text):
+    for line in text.split("\n"):
+        if "\x1b" in line:
+            yield repr(line[:80])
+
+
+# A fixed colour, one of the 256 or an RGB one, reads on a dark background or
+# on a light one, not on both; the first sixteen follow the terminal's theme.
+def fixed_colours(name, text):
+    for line in text.split("\n"):
+        if re.search(r"\x1b\[[0-9;]*[34]8;[25];", line):
+            yield repr(line[:80])
+
+
+def ascii_only(name, text):
+    for line in text.split("\n"):
+        if not line.isascii():
+            yield repr(line[:80])
+
+
 for path in sorted(folder.glob("*.rc")):
     name = path.name[:-3]
     text = "".join(p.read_text(errors="replace") for p in (path.with_suffix(""), path.with_suffix(".err")) if p.exists())
-    for fault in list({"banner": banner}[rule](name, text))[:2]:
+    for fault in list({"banner": banner, "rows": rows, "escapes": escapes, "fixed": fixed_colours, "ascii": ascii_only}[rule](name, text))[:2]:
         print(f"dot {name}: {fault}")
 PY
 }
@@ -61,6 +97,21 @@ assert_contains "Command" "$(cat "$WORK/terminal/config check")" "banners are sh
 
 test_start "banner_names_the_command"
 assert_equals "" "$(check banner terminal)" "as it was typed, with its own summary"
+
+test_start "rows_line_up"
+assert_equals "" "$(check rows terminal)" "a coloured symbol, one space, the label"
+
+test_start "colours_follow_the_terminal"
+assert_equals "" "$(check fixed terminal)" "none is fixed, so all read on a light background too"
+
+test_start "no_escape_codes_in_a_file"
+assert_equals "" "$(check escapes file)" "nothing but text"
+
+test_start "no_escape_codes_on_a_dumb_terminal"
+assert_equals "" "$(check escapes dumb)" "nothing but text"
+
+test_start "accessible_mode_is_ascii"
+assert_equals "" "$(check ascii accessible)" "no symbol a screen reader spells out"
 
 echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"
 [[ "$TESTS_FAILED" -eq 0 ]]

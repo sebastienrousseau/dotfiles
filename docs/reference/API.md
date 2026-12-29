@@ -348,6 +348,7 @@ Generated reference for the shell SDK (`lib/dot/`), CLI JSON schemas (`schemas/c
 | Function | Summary |
 | --- | --- |
 | `ui_init` | Initialisation (called once, guard-protected) |
+| `ui_rule` | ui\_rule [width] — print a line as wide as width (47) columns. |
 | `ui_header` | ui\_header `<text>` — print a main heading. |
 | `ui_section` | ui\_section `<text>` — print a heading one level below ui\_header. |
 | `ui_status` | ui\_status `<symbol>` `<word>` `<label>` [detail] [colour] [width] — print one status line; the word replaces the symbol with DOTFILES\_ACCESSIBILITY=1. |

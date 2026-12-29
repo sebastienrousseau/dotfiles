@@ -111,7 +111,6 @@ ui_init
 GREEN="${GREEN:-}"
 YELLOW="${YELLOW:-}"
 RED="${RED:-}"
-CYAN="${CYAN:-}"
 NC="${NC:-}"
 
 print_header() {
@@ -393,10 +392,10 @@ print_tips() {
     ui_info "Tip" "dot doctor perf measure --profile"
     ui_info "Tip" "dot doctor perf measure --waterfall"
   else
-    printf '%b\n' "\n${CYAN}Tip: Run 'dot doctor perf measure --detailed' for per-component timing${NC}"
-    printf '%b\n' "${CYAN}     Run 'dot doctor perf measure --profile' for zprof analysis${NC}"
-    printf '%b\n' "${CYAN}     Run 'dot doctor perf measure --waterfall' for ASCII waterfall chart${NC}"
+    printf '%b\n' "\nTip: Run 'dot doctor perf measure --detailed' for per-component timing"
+    printf '%b\n' "     Run 'dot doctor perf measure --profile' for zprof analysis"
+    printf '%b\n' "     Run 'dot doctor perf measure --waterfall' for ASCII waterfall chart"
   fi
-  printf '%b\n' "${CYAN}     Run 'dot doctor perf measure --compare' for history${NC}\n"
+  printf '%b\n' "     Run 'dot doctor perf measure --compare' for history\n"
 }
 print_tips

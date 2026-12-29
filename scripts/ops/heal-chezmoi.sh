@@ -20,7 +20,7 @@ _report_chezmoi_apply_result() {
   if [[ "$remaining" -eq 0 ]]; then
     ui_ok "chezmoi re-apply" "$applicable file(s) synced"
   else
-    ui_warn "chezmoi re-apply" "$((applicable - remaining)) applied, $remaining still drifted; run 'dot config diff' to see them"
+    ui_warn "chezmoi re-apply" "$((applicable - remaining)) applied, $remaining still differ; see them with 'dot config diff'"
   fi
 }
 
@@ -28,7 +28,11 @@ heal_chezmoi_drift() {
   if ! command -v chezmoi >/dev/null 2>&1; then return 0; fi
 
   local status_output
-  status_output=$(chezmoi status 2>/dev/null || echo "")
+  if ! status_output=$(chezmoi status 2>/dev/null); then
+    ISSUES_FOUND=$((ISSUES_FOUND + 1))
+    ui_warn "chezmoi state" "unknown: chezmoi could not compare the files; run 'dot config status' for the reason"
+    return 0
+  fi
 
   if [[ -z "$status_output" ]]; then
     ui_ok "chezmoi state"
@@ -53,7 +57,7 @@ heal_chezmoi_drift() {
 
   # Skip the apply if every file is source-only drift; nothing to fix.
   if [[ "$applicable" -eq 0 ]]; then
-    ui_warn "chezmoi state" "$source_only file(s) modified in source only; commit or revert them there"
+    ui_warn "chezmoi state" "$source_only file(s) changed in the source only; commit or revert them there"
     return 0
   fi
 

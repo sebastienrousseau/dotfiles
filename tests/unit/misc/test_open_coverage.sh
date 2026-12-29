@@ -125,7 +125,7 @@ sys.stdout.write(out.decode("utf-8", "replace").replace("\r", ""))
 sys.exit(os.WEXITSTATUS(st) if os.WIFEXITED(st) else 1)
 ' "$(command -v bash)" "$OPEN" doc.md)"
   assert_equals "0" "$?" "exits 0"
-  assert_contains "gum:style --foreground 39" "$out" "gum styles the message"
+  assert_contains "gum:style --bold" "$out" "gum styles the message"
   assert_contains "Opening: doc.md" "$out" "names the target"
 else
   test_skip "no python3 for a pseudo-terminal"

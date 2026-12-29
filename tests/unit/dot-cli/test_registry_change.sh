@@ -238,7 +238,7 @@ EOF
     else
       undone=$((undone + 1))
       # 75: the lock of a run that has ended could not be cleared, so none began
-      [[ ("$RC" == 1 || "$RC" == 75) && "$(state)" == "$before" && "$OUT" != *"✓    Updated"* ]] ||
+      [[ ("$RC" == 1 || "$RC" == 75) && "$(state)" == "$before" && "$OUT" != *"✓ Updated"* ]] ||
         wrong+="$command $nth: exit $RC, and the old version is not whole"$'\n'
     fi
     # As it was, the cached index too, so that the Nth call stays the same one.

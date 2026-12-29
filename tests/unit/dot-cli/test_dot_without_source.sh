@@ -175,8 +175,8 @@ run_dot_tty() {
 test_start "colours_on_a_terminal_without_the_ui_library"
 if command -v script >/dev/null 2>&1; then
   run_dot_tty version
-  assert_contains $'\033[38;5;42m✓\033[0m Version' "$OUT" "the check mark is green"
-  assert_contains $'\033[1m\033[38;5;63mDotfiles Version\033[0m' "$OUT" "the heading is bold and blue"
+  assert_contains $'\033[32m✓\033[0m Version' "$OUT" "the check mark is green"
+  assert_contains $'\033[1mDotfiles Version\033[0m' "$OUT" "the heading is bold, in the terminal's own colour"
 else
   test_skip "script(1) is not installed"
 fi

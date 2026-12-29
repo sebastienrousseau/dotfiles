@@ -230,13 +230,13 @@ _missing_age() {
 test_start "a_missing_tool_that_installs_is_a_fix"
 _missing_age 0 0
 assert_equals 0 "$_rc" "the install and mise install succeed: exits 0"
-assert_contains "Installed 1/1 packages" "$_out" "the tool counts as installed"
+assert_contains "Installed 1 of 1 packages" "$_out" "the tool counts as installed"
 _refute_contains "repair(s) failed" "$_out" "nothing is reported failed"
 
 test_start "a_failed_install_and_mise_install_are_counted"
 _missing_age 1 1
 assert_equals 1 "$_rc" "a failed install exits 1"
-assert_contains "Installed 0/1 packages" "$_out" "the tool is not counted as installed"
+assert_contains "Installed 0 of 1 packages" "$_out" "the tool is not counted as installed"
 assert_contains "2 repair(s) failed" "$_out" "the install and mise install both count"
 
 echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"

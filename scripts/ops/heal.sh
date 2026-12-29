@@ -175,7 +175,7 @@ _confirm_heal() {
 
 main() {
   echo ""
-  printf '  %sDotfiles Heal%s\n' "$BOLD" "$NORMAL"
+  ui_header "Dotfiles Heal"
   echo ""
 
   if [[ "$DRY_RUN" == "1" ]]; then
@@ -215,20 +215,20 @@ _heal_summary() {
   echo ""
   if [[ "$DRY_RUN" == "1" ]]; then
     if [[ $ISSUES_FOUND -eq 0 ]]; then
-      printf '  %sHealthy.%s No issues found.\n' "$BOLD$GREEN" "$NORMAL"
+      ui_ok "Healthy. No issues found."
     else
       printf '  Found %d issue(s). Run without --dry-run to apply fixes.\n' "$ISSUES_FOUND"
     fi
   else
     if [[ $ISSUES_FOUND -eq 0 ]]; then
-      printf '  %sHealthy.%s No issues found.\n' "$BOLD$GREEN" "$NORMAL"
+      ui_ok "Healthy. No issues found."
     elif [[ $FIXES_APPLIED -gt 0 ]]; then
-      printf '  %sDone!%s Applied %d fix(es) for %d issue(s).\n' "$BOLD$GREEN" "$NORMAL" "$FIXES_APPLIED" "$ISSUES_FOUND"
+      ui_ok "Done! Applied $FIXES_APPLIED fix(es) for $ISSUES_FOUND issue(s)."
       persist_log "HEAL_COMPLETE: $FIXES_APPLIED fixes applied"
       dot_log info "heal_complete" "fixes=$FIXES_APPLIED" "issues=$ISSUES_FOUND"
     else
       printf '  Found %d issue(s) but no fixes could be applied.\n' "$ISSUES_FOUND"
-      printf '  Run %sdot doctor%s for diagnostics.\n' "$MAGENTA" "$NORMAL"
+      printf "  Run 'dot doctor' for the details.\n"
     fi
   fi
   echo ""
