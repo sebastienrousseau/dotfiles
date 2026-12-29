@@ -42,9 +42,11 @@ structure Repo where
   answers : Bool
   deriving DecidableEq, Repr
 
+/-- `inner`: every other repository in the folder, at any depth: a submodule,
+also one that was switched off, one inside a submodule, or a clone. -/
 inductive Folder
   | absent | link | empty | noGit
-  | repo (r : Repo)
+  | repo (r : Repo) (inner : List Repo)
   deriving DecidableEq, Repr
 
 /-- What the command names as found. -/
@@ -81,7 +83,7 @@ def repoWork (r : Repo) : List Reason :=
 def localWork : Folder → List Reason
   | .absent | .link | .empty => []
   | .noGit => [.noGit]
-  | .repo r => repoWork r
+  | .repo r inner => repoWork r ++ inner.flatMap repoWork
 
 /-- `remove_source`: the folder (for a link: the link alone) is deleted only
 when nothing was found. -/
@@ -98,19 +100,20 @@ theorem beyond_nil (known : List Commit) (refs : List Ref) :
   simp only [beyond, List.filter_eq_nil_iff, List.mem_flatMap, decide_eq_true_eq, Decidable.not_not]
   exact ⟨fun h r hr c hc => h c ⟨r, hr, hc⟩, fun h c ⟨r, hr, hc⟩ => h r hr c hc⟩
 
-/-- **Exactly what holds nothing of the user's is deleted.** A checkout goes
-only when git could read it, every commit that anything in it still holds (a
-branch, a tag, a detached HEAD, the reflog) is at the remote, there is no
-stash, no file is changed, new, ignored or hidden from git, and no worktree
-needs it. And a checkout of which all that is true does go. -/
-theorem only_what_is_at_the_remote_is_deleted (r : Repo) : deleted (.repo r) = true ↔
-    r.answers = true ∧ (∀ ref ∈ r.refs, ref.holder ≠ .stash ∧ ∀ c ∈ ref.commits, c ∈ atRemote r.refs) ∧
-      (∀ f ∈ r.files, f = .same ∨ f = .leftover) ∧ ∀ w ∈ r.worktrees, w = false := by
-  unfold deleted localWork repoWork
+/-- What it takes for a repository to hold nothing of the user's: git could
+read it, every commit that anything in it still holds (a branch, a tag, a
+detached HEAD, the reflog) is at the remote, there is no stash, no file is
+changed, new, ignored or hidden from git, and no worktree needs it. -/
+def HoldsNothing (r : Repo) : Prop :=
+  r.answers = true ∧ (∀ ref ∈ r.refs, ref.holder ≠ .stash ∧ ∀ c ∈ ref.commits, c ∈ atRemote r.refs) ∧
+    (∀ f ∈ r.files, f = .same ∨ f = .leftover) ∧ ∀ w ∈ r.worktrees, w = false
+
+theorem repoWork_nil (r : Repo) : repoWork r = [] ↔ HoldsNothing r := by
+  unfold HoldsNothing repoWork
   cases ha : r.answers with
-  | false => simp [ha]
+  | false => simp
   | true =>
-    simp only [ha, Bool.not_true, Bool.false_eq_true, ite_false, List.isEmpty_iff, List.append_eq_nil_iff, when_nil,
+    simp only [Bool.not_true, Bool.false_eq_true, ite_false, List.isEmpty_iff, List.append_eq_nil_iff, when_nil,
       Bool.not_eq_false', beyond_nil, true_and]
     constructor
     · rintro ⟨⟨⟨⟨⟨⟨h1, h2⟩, h3⟩, h4⟩, h5⟩, h6⟩, h7⟩
@@ -137,24 +140,44 @@ theorem only_what_is_at_the_remote_is_deleted (r : Repo) : deleted (.repo r) = t
       · intro ref h c hc; exact List.mem_append_left _ ((hr ref (List.mem_filter.mp h).1).2 c hc)
       · simp only [List.any_eq_false]; intro ref h; simpa using (hr ref h).1
 
+/-- **Exactly what holds nothing of the user's is deleted.** A checkout goes
+only when that is so of itself and of every repository inside it, at any
+depth. And a checkout of which all that is true does go. -/
+theorem only_what_is_at_the_remote_is_deleted (r : Repo) (inner : List Repo) :
+    deleted (.repo r inner) = true ↔ HoldsNothing r ∧ ∀ i ∈ inner, HoldsNothing i := by
+  simp [deleted, localWork, repoWork_nil]
+
 /-- **Nothing the user adds makes a checkout look deletable.** Whatever is
 kept stays kept when a branch, a tag of any name, a stash or an entry of the
 reflog is added, with whatever commits: only the remote, or a release that
 the maintainer signed, can say that something is not only here. -/
-theorem your_own_refs_never_hide_work (r : Repo) (ref : Ref) (h : upstream ref = false)
-    (hd : deleted (.repo { r with refs := ref :: r.refs }) = true) : deleted (.repo r) = true := by
+theorem your_own_refs_never_hide_work (r : Repo) (inner : List Repo) (ref : Ref) (h : upstream ref = false)
+    (hd : deleted (.repo { r with refs := ref :: r.refs } inner) = true) : deleted (.repo r inner) = true := by
   rw [only_what_is_at_the_remote_is_deleted] at hd ⊢
-  obtain ⟨ha, hr, hf, hw⟩ := hd
-  refine ⟨ha, fun x hx => ?_, hf, hw⟩
+  obtain ⟨⟨ha, hr, hf, hw⟩, hi⟩ := hd
+  refine ⟨⟨ha, fun x hx => ?_, hf, hw⟩, hi⟩
   have same : atRemote (ref :: r.refs) = atRemote r.refs := by simp [atRemote, h]
   have := hr x (List.mem_cons_of_mem _ hx)
   exact ⟨this.1, fun c hc => same ▸ this.2 c hc⟩
 
-/-- **No answer keeps the folder**: one that git cannot read, or that is no
-git checkout at all, is never deleted. -/
-theorem no_answer_deletes_nothing (r : Repo) (h : r.answers = false) :
-    deleted (.repo r) = false ∧ deleted .noGit = false := by
-  simp [deleted, localWork, repoWork, h]
+/-- **Work in a submodule keeps the whole checkout**, whatever the checkout
+itself says and wherever the submodule is. -/
+theorem work_inside_keeps_the_folder (r i : Repo) (inner : List Repo) (hi : i ∈ inner) (h : repoWork i ≠ []) :
+    deleted (.repo r inner) = false := by
+  rw [Bool.eq_false_iff, Ne, only_what_is_at_the_remote_is_deleted]
+  exact fun hd => h ((repoWork_nil i).mpr (hd.2 i hi))
+
+/-- **No answer keeps the folder**: one that git cannot read, itself or a
+repository inside it, or that is no git checkout at all, is never deleted. -/
+theorem no_answer_deletes_nothing (r : Repo) (inner : List Repo) (h : ∃ x ∈ r :: inner, x.answers = false) :
+    deleted (.repo r inner) = false ∧ deleted .noGit = false := by
+  refine ⟨?_, by simp [deleted, localWork]⟩
+  rw [Bool.eq_false_iff, Ne, only_what_is_at_the_remote_is_deleted]
+  rintro ⟨hr, hi⟩
+  obtain ⟨x, hx, ha⟩ := h
+  rcases List.mem_cons.mp hx with rfl | hm
+  · simp [HoldsNothing, ha] at hr
+  · have := hi x hm; simp [HoldsNothing, ha] at this
 
 /-! ## The commands -/
 

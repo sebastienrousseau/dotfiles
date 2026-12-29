@@ -67,13 +67,41 @@ def pairs {α : Type} : List α → List (α × α)
   | [] => []
   | x :: xs => xs.map (x, ·) ++ pairs xs
 
+/-- What `git status` of the checkout around a submodule says of it: changed
+and new files, and another commit than the one that is noted. -/
+def outside (thing : String) (r : Repo) : Repo :=
+  if thing ∈ ["changed", "staged", "deleted", "new", "commit-on-head"] then file .changed r
+  else if thing = "unreadable" then { r with answers := false }
+  else r
+
+/-- Things with files, which a submodule that is switched off does not have. -/
+def needsFiles : List String :=
+  ["leftover", "changed", "staged", "deleted", "new", "ignored", "env", "assume-unchanged", "skip-worktree"]
+
+/-- One thing in a submodule, in one inside it, or in one that was then
+switched off. `sub` and `deep` say whose reason it is. -/
+def innerRows : Rows :=
+  let clone : Repo := ⟨[⟨.remote, [1]⟩, ⟨.branch, [1]⟩, ⟨.head, [1]⟩, ⟨.reflog, [1]⟩], [.same], [], true⟩
+  let found (l : List (String × Repo)) :=
+    " ".intercalate (l.flatMap fun (n, r) => (repoWork r).map fun x => n ++ show_ x)
+  let row (base thing : String) (top : Repo) (inner : List (String × Repo)) : List String :=
+    [base, thing, found (("", top) :: inner), flag (deleted (.repo top (inner.map (·.2))))]
+  let things := ("", id) :: (harmless ++ work)
+  [row "not-cloned" "" clone []] ++
+  (things.map fun (n, f) => row "submodule" n (outside n clone) [("deep:", clone), ("sub:", f clone)]) ++
+  (things.map fun (n, f) =>
+    row "nested" n (outside n clone) [("deep:", f clone), ("sub:", outside n clone)]) ++
+  ((things.filter (·.1 ∉ needsFiles)).map fun (n, f) =>
+    row "switched-off" n clone [("deep:", clone), ("sub:", f clone)])
+
 def rows : Rows :=
+  innerRows ++
   [row "absent" [] .absent, row "link" [] .link, row "empty" [] .empty, row "no-git" [] .noGit] ++
   bases.flatMap fun (b, r) =>
-    [row b [] (.repo r)] ++
-    ((harmless ++ work).map fun (n, f) => row b [n] (.repo (f r))) ++
+    [row b [] (.repo r [])] ++
+    ((harmless ++ work).map fun (n, f) => row b [n] (.repo (f r) [])) ++
     ((pairs harmless ++ work.map fun w => (("next-release", refs [⟨.release, [1, 2]⟩]), w)).map
-      fun ((n, f), (m, g)) => row b [n, m] (.repo (g (f r))))
+      fun ((n, f), (m, g)) => row b [n, m] (.repo (g (f r)) []))
 
 /-- What chezmoi noted, what is there, and whether it goes. -/
 def commands : Rows :=

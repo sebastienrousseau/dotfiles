@@ -56,6 +56,19 @@ c "${SIGN_WITH[@]}" tag -s -m v0.1.0 v0.1.0
 c checkout -q --detach v0.1.0
 c update-ref -d refs/heads/main
 
+# ── and a clone with a submodule that has one itself ──────────────────────
+g() { git -c protocol.file.allow=always "$@"; }
+for r in deep sub top; do
+  cp -R "$WORK/branch" "$WORK/make-$r"
+  DIR="$WORK/make-$r"
+  [[ "$r" != sub ]] || g -C "$DIR" submodule --quiet add "$WORK/deep.git" libs/deep
+  [[ "$r" != top ]] || g -C "$DIR" submodule --quiet add "$WORK/sub.git" sub
+  c commit -q --allow-empty -m "$r"
+  git clone -q --bare "$DIR" "$WORK/$r.git"
+done
+g clone -q --recursive "$WORK/top.git" "$WORK/submodule" 2>/dev/null
+g clone -q "$WORK/top.git" "$WORK/not-cloned"
+
 # new_commit: a commit on top of HEAD that nothing holds yet, in $NEW.
 new_commit() { NEW="$(c commit-tree -p HEAD -m mine 'HEAD^{tree}')"; }
 own_tag() { # own_tag KEY|- NAME NAME-IN-TAG
@@ -99,21 +112,22 @@ add_other() {
     worktree) c worktree add -q --detach "$linked" ;;
     worktree-by-relative-path)
       c worktree add -q --detach "$linked"
-      own="$(echo "$DIR"/.git/worktrees/*)"
-      echo "../../../../linked/.git" >"$own/gitdir"
+      own="$(c rev-parse --absolute-git-dir)/worktrees/linked"
+      printf '%s\n' "$(sed 's|/[^/]*|/..|g' <<<"$own")$linked/.git" | cut -c2- >"$own/gitdir"
       ;;
     worktree-gone) c worktree add -q --detach "$linked" && rm -rf "${linked:?}" ;;
-    unreadable) rm "${DIR:?}/.git/HEAD" ;;
+    unreadable) own="$(c rev-parse --absolute-git-dir)" && rm "${own:?}/HEAD" ;;
   esac
 }
 
-# reasons: what was found, in one word each.
+# reasons: what was found, in one word each; "sub:" and "deep:" are of those.
 reasons() {
-  sed -n -e 's/^  it is not a git checkout.*/no-git/p' -e 's/^  git could not.*/no-answer/p' \
-    -e 's/^  changed or new files.*/files/p' -e 's/^  ignored files.*/ignored/p' \
-    -e 's/^  files git was told not to compare.*/unwatched/p' -e 's/^  commits that are on no remote.*/commits/p' \
-    -e "s/^  older commits that only git's reflog.*/reflog/p" -e 's/^  stashes.*/stashes/p' \
-    -e 's/^  a worktree.*/worktree/p' | uniq | paste -sd' ' -
+  awk '/^  in the repository / { sub(/:$/, ""); n = split($0, part, "/"); at = part[n]; sub(/.* /, "", at); at = at ":"; next }
+    { if (at != "" && !sub(/^  /, "")) at = ""; print at $0 }' | sed -n -e 's/^\([a-z:]*\)  it is not a git checkout.*/\1no-git/p' -e 's/^\([a-z:]*\)  git could not.*/\1no-answer/p' \
+    -e 's/^\([a-z:]*\)  changed or new files.*/\1files/p' -e 's/^\([a-z:]*\)  ignored files.*/\1ignored/p' \
+    -e 's/^\([a-z:]*\)  files git was told not to compare.*/\1unwatched/p' -e 's/^\([a-z:]*\)  commits that are on no remote.*/\1commits/p' \
+    -e "s/^\([a-z:]*\)  older commits that only git's reflog.*/\1reflog/p" -e 's/^\([a-z:]*\)  stashes.*/\1stashes/p' \
+    -e 's/^\([a-z:]*\)  a worktree.*/\1worktree/p' | uniq | paste -sd' ' -
 }
 
 folder_row() {
@@ -124,13 +138,20 @@ folder_row() {
     link) mkdir "$WORK/target" && echo mine >"$WORK/target/file" && ln -s "$WORK/target" "$DIR" ;;
     empty) mkdir "$DIR" ;;
     no-git) mkdir "$DIR" && echo mine >"$DIR/file" ;;
-    branch | release) cp -R "$WORK/$1" "$DIR" ;;
+    branch | release | submodule | not-cloned) cp -R "$WORK/$1" "$DIR" ;;
+    nested | switched-off) cp -R "$WORK/submodule" "$DIR" ;;
+  esac
+  case "$1" in
+    submodule | switched-off) DIR="$WORK/checkout/sub" ;;
+    nested) DIR="$WORK/checkout/sub/libs/deep" ;;
   esac
   for thing in $2; do
     add_commits "$thing"
     add_files "$thing"
     add_other "$thing"
   done >/dev/null 2>&1
+  DIR="$WORK/checkout"
+  [[ "$1" != switched-off ]] || c submodule --quiet deinit -f sub 2>/dev/null || rm -rf "${DIR:?}/sub/"*
   found="$(in_uninstall local_work "$DIR")"
   in_uninstall remove_source "$DIR" "$found" >/dev/null
   [[ ! -e "$DIR" && ! -L "$DIR" ]] || gone=no

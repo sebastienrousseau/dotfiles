@@ -1,3 +1,67 @@
+not-cloned			yes
+submodule			yes
+submodule	tag-on-remote		yes
+submodule	next-release		yes
+submodule	leftover		yes
+submodule	worktree-gone		yes
+submodule	commit-on-a-branch	sub:commits	no
+submodule	commit-on-head	files sub:commits	no
+submodule	own-release-tag	sub:commits	no
+submodule	strangers-release-tag	sub:commits	no
+submodule	release-by-another-name	sub:commits	no
+submodule	own-tag	sub:commits	no
+submodule	in-the-reflog	sub:reflog	no
+submodule	stash	sub:stashes	no
+submodule	changed	files sub:files	no
+submodule	staged	files sub:files	no
+submodule	deleted	files sub:files	no
+submodule	new	files sub:files	no
+submodule	ignored	sub:ignored	no
+submodule	env	sub:ignored	no
+submodule	assume-unchanged	sub:unwatched	no
+submodule	skip-worktree	sub:unwatched	no
+submodule	worktree	sub:worktree	no
+submodule	worktree-by-relative-path	sub:worktree	no
+submodule	unreadable	no-answer sub:no-answer	no
+nested			yes
+nested	tag-on-remote		yes
+nested	next-release		yes
+nested	leftover		yes
+nested	worktree-gone		yes
+nested	commit-on-a-branch	deep:commits	no
+nested	commit-on-head	files deep:commits sub:files	no
+nested	own-release-tag	deep:commits	no
+nested	strangers-release-tag	deep:commits	no
+nested	release-by-another-name	deep:commits	no
+nested	own-tag	deep:commits	no
+nested	in-the-reflog	deep:reflog	no
+nested	stash	deep:stashes	no
+nested	changed	files deep:files sub:files	no
+nested	staged	files deep:files sub:files	no
+nested	deleted	files deep:files sub:files	no
+nested	new	files deep:files sub:files	no
+nested	ignored	deep:ignored	no
+nested	env	deep:ignored	no
+nested	assume-unchanged	deep:unwatched	no
+nested	skip-worktree	deep:unwatched	no
+nested	worktree	deep:worktree	no
+nested	worktree-by-relative-path	deep:worktree	no
+nested	unreadable	no-answer deep:no-answer sub:no-answer	no
+switched-off			yes
+switched-off	tag-on-remote		yes
+switched-off	next-release		yes
+switched-off	worktree-gone		yes
+switched-off	commit-on-a-branch	sub:commits	no
+switched-off	commit-on-head	sub:commits	no
+switched-off	own-release-tag	sub:commits	no
+switched-off	strangers-release-tag	sub:commits	no
+switched-off	release-by-another-name	sub:commits	no
+switched-off	own-tag	sub:commits	no
+switched-off	in-the-reflog	sub:reflog	no
+switched-off	stash	sub:stashes	no
+switched-off	worktree	sub:worktree	no
+switched-off	worktree-by-relative-path	sub:worktree	no
+switched-off	unreadable	sub:no-answer	no
 absent			yes
 link			yes
 empty			yes

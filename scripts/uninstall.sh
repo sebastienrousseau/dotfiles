@@ -60,11 +60,14 @@ remove_tree() {
 }
 
 # plain_git <dir> <git arguments...>: git there, whatever the caller's
-# environment names, writing nothing.
+# environment names, writing nothing. <dir> is a checkout, or a git folder by
+# itself, whose files may be gone. git never looks for a repository above it.
 plain_git() {
   local dir="$1"
   shift
-  env -u GIT_DIR -u GIT_WORK_TREE -u GIT_INDEX_FILE git --no-optional-locks --no-pager -C "$dir" "$@" 2>/dev/null
+  [[ -e "$dir/.git" ]] || set -- --git-dir=. --work-tree=. "$@"
+  env -u GIT_DIR -u GIT_WORK_TREE -u GIT_INDEX_FILE GIT_CEILING_DIRECTORIES="${dir%/*}" \
+    git --no-optional-locks --no-pager -C "$dir" "$@" 2>/dev/null
 }
 
 # found <dir> <what> <git arguments...>: name what git prints, at most five
@@ -126,16 +129,70 @@ hidden_files() {
   fi
 }
 
-# linked_worktrees <dir>: worktrees elsewhere that work only while <dir> is
+# linked_worktrees <git folder>: worktrees elsewhere that work only while it is
 # there. Their path may be relative to the folder it is written in.
 linked_worktrees() {
   local link path
-  for link in "$1"/.git/worktrees/*/gitdir; do
+  for link in "$1"/worktrees/*/gitdir; do
     [[ -f "$link" ]] || continue
     path="$(cat "$link")"
     [[ "$path" == /* ]] || path="${link%/*}/$path"
     [[ ! -e "$path" ]] || printf '  a worktree that needs it: %s\n' "$(sed 's|/\.git$||' <<<"$path")"
   done
+}
+
+# file_work <checkout>, commit_work <checkout or git folder> <git folder>
+file_work() {
+  found "$1" "changed or new files" status --porcelain --untracked-files=normal --ignore-submodules=none
+  hidden_files "$1"
+}
+commit_work() {
+  local_commits "$1"
+  found "$1" "stashes" stash list
+  linked_worktrees "$2"
+}
+
+# files_of <git folder>: where its files are checked out, if they are.
+files_of() {
+  local tree
+  if [[ "$1" == */.git ]]; then
+    tree="${1%/.git}"
+  else
+    tree="$(plain_git "$1" config core.worktree)" || return 0
+    [[ "$tree" == /* ]] || tree="$1/$tree"
+  fi
+  [[ ! -e "$tree/.git" ]] || (cd "$tree" && pwd -P)
+}
+
+# repository_work <git folder> <dir>: the same for one repository inside <dir>.
+repository_work() {
+  local tree work
+  tree="$(files_of "$1")"
+  work="$(
+    [[ -z "$tree" ]] || file_work "$tree"
+    commit_work "$1" "$1"
+  )"
+  [[ -n "$work" ]] || return 0
+  [[ -n "$tree" ]] || tree="$1"
+  printf '  in the repository %s:\n' "${tree#"$2"/}"
+  sed 's/^/  /' <<<"$work"
+}
+
+# inner_work <dir>: the same for every other repository in <dir>: a submodule,
+# one inside a submodule, one that was switched off (git keeps its commits in
+# .git/modules when its folder is empty), or a clone. Git's own list of
+# submodules has only the first kind, so this looks for the git folders.
+inner_work() {
+  local dir path repo all
+  dir="$(cd "$1" && pwd -P)" || dir="$1"
+  all="$(find "$dir" -type d -name objects 2>/dev/null)" ||
+    printf '  not every folder in it could be read, so nothing says whether you have a copy\n'
+  while IFS= read -r path; do
+    repo="${path%/objects}"
+    [[ "$repo" != "$dir/.git" ]] || continue
+    [[ -e "$repo/HEAD" || -d "$repo/refs" ]] || continue
+    repository_work "$repo" "$dir"
+  done < <(LC_ALL=C sort <<<"$all")
 }
 
 # local_work <dir>: what in <dir> may exist nowhere else; nothing when all of
@@ -151,11 +208,9 @@ local_work() {
     printf '  it is not a git checkout, so nothing says whether you have a copy\n'
     return 0
   fi
-  found "$dir" "changed or new files" status --porcelain --untracked-files=normal --ignore-submodules=none
-  hidden_files "$dir"
-  local_commits "$dir"
-  found "$dir" "stashes" stash list
-  linked_worktrees "$dir"
+  file_work "$dir"
+  commit_work "$dir" "$dir/.git"
+  inner_work "$dir"
 }
 
 # remove_source <dir> <local work>: delete a checkout, unless it holds some.

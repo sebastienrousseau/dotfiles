@@ -246,6 +246,54 @@ git -C "$H/.dotfiles" worktree add -q --detach "$WORK/relative-tree"
 echo "../../../../../relative-tree/.git" >"$H/.dotfiles/.git/worktrees/relative-tree/gitdir"
 keeps "a_worktree_named_by_a_relative_path_counts" .dotfiles "relative-tree"
 
+# A submodule, and a commit in it that only a branch holds: git status of the
+# checkout around it says nothing.
+with_submodule() { # with_submodule <home name>
+  H="$(fresh_home "$1")"
+  [[ -d "$WORK/lib.git" ]] || {
+    git init -q -b main "$WORK/lib"
+    save_work "$WORK/lib" "the library"
+    git clone -q --bare "$WORK/lib" "$WORK/lib.git"
+  }
+  git -C "$H/.dotfiles" -c protocol.file.allow=always submodule --quiet add "$WORK/lib.git" lib
+  save_work "$H/.dotfiles" "use the library"
+  git -C "$H/.dotfiles" update-ref refs/remotes/origin/main HEAD
+  git -C "$H/.dotfiles/lib" checkout -q -b mine
+  save_work "$H/.dotfiles/lib" "a fix in the library"
+  git -C "$H/.dotfiles/lib" checkout -q main
+}
+with_submodule submodule
+assert_equals "" "$(git -C "$H/.dotfiles" status --porcelain)" "git status is silent"
+keeps "a_commit_in_a_submodule_counts" .dotfiles "a fix in the library"
+assert_contains "in the repository lib:" "$OUT" "and says where it is"
+with_submodule switched-off
+git -C "$H/.dotfiles" submodule --quiet deinit -f lib
+assert_equals "" "$(ls -A "$H/.dotfiles/lib")" "its folder is empty"
+keeps "a_commit_in_a_submodule_that_is_switched_off_counts" .dotfiles "a fix in the library"
+with_submodule clean-submodule
+git -C "$H/.dotfiles/lib" branch -q -D mine
+rm -rf "${H:?}/.dotfiles/.git/modules/lib/logs"
+test_start "a_submodule_that_is_at_its_remote_does_not_count"
+uninstall "$H" "" --force
+assert_false "[[ -e '$H/.dotfiles' ]]" "the checkout goes: $(grep -A9 Kept <<<"$OUT")"
+
+# git walks up to the next repository when this one is broken.
+H="$(fresh_home above)"
+rm "${H:?}/.dotfiles/.git/HEAD"
+git init -q "$H"
+git -C "$H" add -f .dotfiles/README.md
+echo '*' >"$H/.git/info/exclude"
+rm -rf "${H:?}/.git/logs"
+keeps "a_repository_above_does_not_answer_for_a_broken_one" .dotfiles "git could not check for changed or new files"
+
+if [[ "$(id -u)" != 0 ]]; then
+  H="$(fresh_home closed-folder)"
+  mkdir -p "$H/.dotfiles/.git/modules/closed"
+  chmod 000 "$H/.dotfiles/.git/modules/closed"
+  keeps "a_folder_that_cannot_be_read_counts" .dotfiles "not every folder in it could be read"
+  chmod 700 "$H/.dotfiles/.git/modules/closed"
+fi
+
 # only_a_tag <name>: an unpushed commit that nothing but the tag <name> holds.
 only_a_tag() {
   git -C "$H/.dotfiles" checkout -q --detach
