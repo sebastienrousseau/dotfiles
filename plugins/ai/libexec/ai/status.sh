@@ -73,10 +73,10 @@ _ai_can_offer() {
 }
 
 # _ai_choose_install: fill the caller's _ai_to_install through gum (all, a
-# choice, or none); without gum, print how to install them instead.
+# choice, or none); without gum, or with --plain, ask yes or no.
 _ai_choose_install() {
   local action=""
-  if ! has_command gum; then
+  if [[ "${DOTFILES_NO_TUI:-0}" == "1" ]] || ! has_command gum; then
     dot_consent "Install the ${#missing[@]} missing AI tool(s)?" && _ai_to_install=("${missing[@]}")
     return 0
   fi
