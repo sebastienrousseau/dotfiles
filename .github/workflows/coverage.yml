@@ -206,7 +206,8 @@ jobs:
           #             runs with --help, no arguments and a bad flag, which
           #             asserted nothing, are gone, and with them the second
           #             lane that measured without them. floor=98.
-          # Bump in lockstep with the slice that lands the bump.
+          # Bump in lockstep with the slice that lands the bump. The lines
+          # themselves are held by "Every line is run or listed" below.
           MIN_COVERAGE_PCT: '98'
         run: bash tools/ci/run-coverage.sh
 
@@ -230,12 +231,18 @@ jobs:
           fail_ci_if_error: false
           verbose: false
 
-      # The floor only rises. 84.0% (9443 of 11248 lines) was measured on
-      # 2026-12-29 on a developer machine without jsonschema and ruff; raise it
-      # to just under the figure of the first runs here.
+      # The floor only rises. The step after this one holds each line.
       - name: Python coverage gate
         if: success() || failure()
-        run: python3 tools/ci/python_coverage.py report "$RUNNER_TEMP/python-lines" --min 80
+        run: python3 tools/ci/python_coverage.py report "$RUNNER_TEMP/python-lines" --min 98
+
+      # A line that no test runs must be in tools/ci/unrun-lines.toml with its
+      # reason, and a line that is in it must not be run.
+      - name: Every line is run or listed
+        if: success() || failure()
+        run: >-
+          python3 tools/ci/check-unrun-lines.py
+          --shell coverage/lcov.info --python "$RUNNER_TEMP/python-lines"
 
       - name: Print the coverage figure
         # Prints only. The gate is run-coverage.sh, above, which fails below

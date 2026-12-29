@@ -258,8 +258,8 @@ does not exist.
 | `core-contracts.yml` | visual | `python3 tools/ci/check-cli-contract.py` (with jsonschema installed) | unrestricted | — |
 | `core-contracts.yml` | npm-consumer | `python3 tools/ci/check-cli-contract.py` (with jsonschema installed) | unrestricted | — |
 | `core-contracts.yml` | API & Schema Breakage Check | `python3 tools/ci/check-breakage.py` (needs go and the release tags) | unrestricted | — |
-| `coverage.yml` | Coverage / bash 3.2 | `MIN_COVERAGE_PCT=98 bash tools/ci/run-coverage.sh` | unrestricted | — |
-| `coverage.yml` | Coverage / kcov | `MIN_COVERAGE_PCT=98 bash tools/ci/run-coverage.sh` | unrestricted | — |
+| `coverage.yml` | Coverage / bash 3.2 | `MIN_COVERAGE_PCT=98 bash tools/ci/run-coverage.sh && python3 tools/ci/check-unrun-lines.py --shell coverage/lcov.info` | unrestricted | — |
+| `coverage.yml` | Coverage / kcov | `MIN_COVERAGE_PCT=98 bash tools/ci/run-coverage.sh && python3 tools/ci/check-unrun-lines.py --shell coverage/lcov.info` | unrestricted | — |
 | `cross-platform-test.yml` | Detect Changes | none: path filter for the jobs below | unrestricted | — |
 | `cross-platform-test.yml` | Test on ${{ matrix.os }} | `bash -n over every .sh, then bash scripts/diagnostics/health.sh` | unrestricted | — |
 | `cross-platform-test.yml` | Scheduled maintenance on ${{ matrix.os }} | `bash -n over every .sh, then bash scripts/diagnostics/health.sh` | unrestricted | — |
@@ -293,9 +293,9 @@ does not exist.
 | `fuzz.yml` | Fuzz / Replay corpus (${{ matrix.name }}) | `make fuzz` | unrestricted | — |
 | `fuzz.yml` | Fuzz / Harness self-containment | `make fuzz FUZZTIME=60s` | unrestricted | — |
 | `fuzz.yml` | Fuzz / ${{ matrix.harness }} | `make fuzz FUZZTIME=60s` | unrestricted | — |
-| `go-tests.yml` | Go / ${{ matrix.module }} (go ${{ matrix.go }}) | `bash tools/ci/go-coverage.sh <module folder> cov.out -race, then in that folder go vet ./... && govulncheck ./...` | unrestricted | — |
-| `go-tests.yml` | Go / ${{ matrix.dir }} / staticcheck + golangci-lint | `bash tools/ci/go-coverage.sh <module folder> cov.out -race, then in that folder go vet ./... && govulncheck ./...` | unrestricted | — |
-| `go-tests.yml` | govulncheck / ${{ matrix.dir }} | `bash tools/ci/go-coverage.sh <module folder> cov.out -race, then in that folder go vet ./... && govulncheck ./...` | unrestricted | — |
+| `go-tests.yml` | Go / ${{ matrix.module }} (go ${{ matrix.go }}) | `bash tools/ci/go-coverage.sh <module folder> cov.out -race, then python3 tools/ci/check-unrun-lines.py --go <module folder> <module folder>/cov.out, then in that folder go vet ./... && govulncheck ./...` | unrestricted | — |
+| `go-tests.yml` | Go / ${{ matrix.dir }} / staticcheck + golangci-lint | `bash tools/ci/go-coverage.sh <module folder> cov.out -race, then python3 tools/ci/check-unrun-lines.py --go <module folder> <module folder>/cov.out, then in that folder go vet ./... && govulncheck ./...` | unrestricted | — |
+| `go-tests.yml` | govulncheck / ${{ matrix.dir }} | `bash tools/ci/go-coverage.sh <module folder> cov.out -race, then python3 tools/ci/check-unrun-lines.py --go <module folder> <module folder>/cov.out, then in that folder go vet ./... && govulncheck ./...` | unrestricted | — |
 | `install-fuzz.yml` | Fuzz / install.sh | `bash fuzz/install/fuzz_install.sh` | unrestricted | — |
 | `install-fuzz.yml` | Open tracking issue on schedule failure | none: opens an issue when the scheduled run fails | unrestricted | — |
 | `install-routes.yml` | Install routes / build | `bash tools/release/build-release.sh --version <version>` | reusable | — |

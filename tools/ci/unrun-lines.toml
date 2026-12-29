@@ -1,0 +1,68 @@
+# SPDX-License-Identifier: Apache-2.0 OR MIT
+# Copyright (c) 2015-2026 Sebastien Rousseau
+#
+# The lines of our shell, Python and Go that no test runs in the coverage jobs,
+# which are on Linux. tools/ci/check-unrun-lines.py holds the list to what was
+# measured, both ways: a line that no test runs must be here, and a line that is
+# here must not be run.
+#
+#   file     where the lines are
+#   reason   another system | root | network: nothing else counts. "Hard to
+#            test" does not: write the test, or remove the line
+#   why      one sentence for the next reader
+#   lines    their text without the indent, once for each time it is open; "*"
+#            is a whole Go file that is not built on this system
+
+[[unrun]]
+file = "core/host/command_darwin.go"
+reason = "another system"
+why = "Only macOS builds it; core-contracts.yml runs its tests there."
+lines = ["*"]
+
+[[unrun]]
+file = "core/host/process_darwin.go"
+reason = "another system"
+why = "Only macOS builds it; core-contracts.yml runs its tests there."
+lines = ["*"]
+
+[[unrun]]
+file = "core/sandbox/arch_linux_arm64.go"
+reason = "another system"
+why = "Only Linux on ARM builds it; core-contracts.yml runs the sandbox there."
+lines = ["*"]
+
+[[unrun]]
+file = "core/host/command_other.go"
+reason = "another system"
+why = "Refuses to start a plugin where neither Linux nor macOS is; core-contracts.yml runs the tests on Windows."
+lines = ["*"]
+
+[[unrun]]
+file = "core/host/process_other.go"
+reason = "another system"
+why = "Refuses to start a plugin where neither Linux nor macOS is; core-contracts.yml runs the tests on Windows."
+lines = ["*"]
+
+[[unrun]]
+file = "core/sandbox/run_other.go"
+reason = "another system"
+why = "Refuses the sandbox where the kernel has none; core-contracts.yml runs the tests on macOS and Windows."
+lines = ["*"]
+
+[[unrun]]
+file = "core/transaction/fs_other.go"
+reason = "another system"
+why = "Refuses to change files where neither Linux nor macOS is; core-contracts.yml runs the tests on Windows."
+lines = ["*"]
+
+[[unrun]]
+file = "core/host/session.go"
+reason = "another system"
+why = "Only process_other.go refuses a process; on Linux and macOS there is no error to return."
+lines = ["return err"]
+
+[[unrun]]
+file = "core/transaction/engine.go"
+reason = "another system"
+why = "The refusal where neither Linux nor macOS is."
+lines = ['return fmt.Errorf("DOT_E_POLICY: platform mutation driver unavailable")']

@@ -85,7 +85,7 @@ local = "python3 tools/ci/check-cli-contract.py (with jsonschema installed)"
 jobs.api-breakage = "python3 tools/ci/check-breakage.py (needs go and the release tags)"
 
 [workflows."coverage.yml"]
-local = "MIN_COVERAGE_PCT=98 bash tools/ci/run-coverage.sh"
+local = "MIN_COVERAGE_PCT=98 bash tools/ci/run-coverage.sh && python3 tools/ci/check-unrun-lines.py --shell coverage/lcov.info"
 
 [workflows."cross-platform-test.yml"]
 local = "bash -n over every .sh, then bash scripts/diagnostics/health.sh"
@@ -135,7 +135,7 @@ local = "make fuzz FUZZTIME=60s"
 jobs.replay = "make fuzz"
 
 [workflows."go-tests.yml"]
-local = "bash tools/ci/go-coverage.sh <module folder> cov.out -race, then in that folder go vet ./... && govulncheck ./..."
+local = "bash tools/ci/go-coverage.sh <module folder> cov.out -race, then python3 tools/ci/check-unrun-lines.py --go <module folder> <module folder>/cov.out, then in that folder go vet ./... && govulncheck ./..."
 
 [workflows."install-fuzz.yml"]
 local = "bash fuzz/install/fuzz_install.sh"

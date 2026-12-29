@@ -69,29 +69,28 @@ To tighten:
    per bump.
 4. Note the floor change in the commit message + this page.
 
-### What stays uncovered
+### What no test runs
 
-The roadmap originally targeted ≥95% measured; the full run is now
-gated above that. What remains uncovered or excluded is largely
-structural:
+`tools/ci/unrun-lines.toml` is the one list of lines of our shell, Python and
+Go that no test runs, each with its reason. Three reasons count: the line is
+for another system, it needs root, or it needs the network. "Hard to test" is
+none: write the test, or remove the line. Nothing in a script can take its
+lines out of the count.
 
-- **System-mutation surface** — large parts of the repo orchestrate
-  real OS state (`chezmoi apply`, `gpg`, `pass`/`age` keystores,
-  `gsettings`, signal-driven app reload, `git reset --hard`,
-  filesystem backups). Exercising these requires either a destroyable
-  sandbox (Docker / VM) or per-call mocks for every system tool.
-- **Platform-gated branches** — every diagnostic and theme script
-  has Darwin / Linux / WSL forks. The xtrace runner only sees the
-  fork for the host it ran on; the others remain "uncovered"
-  forever from that one run's perspective. CI runs both macOS and
-  Linux but reports them separately.
-Lines that no test can reach are fenced in the script itself with
-`# LCOV_EXCL_START` / `# LCOV_EXCL_STOP` and a comment that names the reason.
-Until v0.2.577 a list in the aggregator also left out 46 whole files, and
-`bin/`, `install/`, `install.sh` and `tools/` were not measured: the figure
-said 98% of what it looked at, which was 85% of the shell code.
+`tools/ci/check-unrun-lines.py` compares the list with what was measured. It
+fails when a line that no test runs is not listed, and when a listed line is
+run after all or is gone. `coverage.yml` asks it about shell and Python,
+`go-tests.yml` about each Go module:
 
-The honest floor is the achievable one.
+```bash
+python3 tools/ci/check-unrun-lines.py --shell coverage/lcov.info
+bash tools/ci/go-coverage.sh core cov.out
+python3 tools/ci/check-unrun-lines.py --go core core/cov.out
+```
+
+A branch for another system is not listed when a test can answer for that
+system: put a stand-in for `uname` or `sw_vers` first in `PATH` and assert what
+the script does.
 
 ## Only behavioural tests count
 
@@ -126,28 +125,8 @@ When the `Coverage / kcov` PR check fails:
 3. Identify the file(s) where the line-coverage dropped.
 4. Either:
    - Add tests covering the new code, or
-   - If the new code is provably unreachable in the test corpus
-     (e.g., a platform-specific branch only macOS tests exercise),
-     update the test suite to invoke it. Don't carve out global
-     exemptions — they accumulate.
-
-## Why not 100% yet
-
-The previous workflow advertised "100% Coverage" without measuring
-anything. Going from `0% measured` to `100% enforced` overnight is a
-recipe for either:
-
-- Suppressing the gate to ship anything ("just lower the threshold,
-  we'll fix it later"), or
-- Padding the test suite with assertions that don't actually
-  exercise the code under test.
-
-So this page documents a graduated approach: start with a measured
-floor at 50%, ratchet upward as the test surface catches up to the
-code surface. The previous aspirational "100%" labels in CI/job
-names + branch-protection contexts have been renamed to match
-reality (`Test / Unit Tests` instead of `Test / Unit Tests (100%
-Coverage)`).
+   - If another system, root or the network is needed to run it, add the line
+     to `tools/ci/unrun-lines.toml` with that reason.
 
 ## Codecov integration
 

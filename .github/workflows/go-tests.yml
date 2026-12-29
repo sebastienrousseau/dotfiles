@@ -88,6 +88,7 @@ jobs:
       - name: Test + coverage gate
         env:
           MODULE: ${{ matrix.module }}
+          MODULE_DIR: ${{ matrix.dir }}
           MIN_COVERAGE: ${{ matrix.floor }}
         run: |
           set -euo pipefail
@@ -99,6 +100,8 @@ jobs:
             go tool cover -func=cov.out | awk '$3 != "100.0%"'
             exit 1
           }
+          # A line that no test runs must be in tools/ci/unrun-lines.toml.
+          python3 "$GITHUB_WORKSPACE/tools/ci/check-unrun-lines.py" --go "$MODULE_DIR" cov.out
 
       - name: Fuzz corpus replay (seed + testdata, no fuzzing)
         run: go test -run '^Fuzz' -v ./...

@@ -65,11 +65,15 @@ def is_python(path: pathlib.Path) -> bool:
     return first.startswith(b"#!") and b"python" in first
 
 
-def product(root: pathlib.Path) -> list[pathlib.Path]:
-    """Our Python: what git tracks, without the tests."""
+def tracked(root: pathlib.Path) -> list[pathlib.Path]:
+    """What git tracks, without the tests."""
     names = subprocess.run(["git", "-C", str(root), "ls-files", "-z"], check=True, capture_output=True).stdout
-    paths = [root / name for name in names.decode().split("\0") if name and not name.startswith("tests/")]
-    return [path for path in paths if is_python(path)]
+    return [root / name for name in names.decode().split("\0") if name and not name.startswith("tests/")]
+
+
+def product(root: pathlib.Path) -> list[pathlib.Path]:
+    """Our Python."""
+    return [path for path in tracked(root) if is_python(path)]
 
 
 def recorded(out: pathlib.Path) -> dict[str, set[int]]:
