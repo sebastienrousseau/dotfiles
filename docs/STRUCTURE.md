@@ -35,7 +35,7 @@ The Debian/aws-cli-style root layout shipped in **v0.2.503**: <!-- version-sync:
 | **User-facing defaults (chezmoi source, under `defaults/`)** | | |
 | `defaults/dot_bashrc`, `dot_zshrc`, `dot_zshenv`, `dot_zprofile`, `dot_profile`, `dot_vimrc`, etc. | defaults | Shell + editor rc files. Deploy to `~/.X`. |
 | `defaults/dot_config/` | defaults | XDG config (`~/.config/*`). Largest tree, one directory per tool. |
-| `defaults/dot_local/` | defaults | `bin/` (helper scripts deployed to `~/.local/bin/`) and `share/` (completions, man pages, the Go TUIs' sources). |
+| `defaults/dot_local/` | defaults | `bin/` (helper scripts deployed to `~/.local/bin/`) and `share/` (the sources of the Go and Rust programs, the AI gateway, icons and zsh completions). |
 | `defaults/dot_cargo/`, `defaults/dot_warp/` | defaults | Tool-specific roots (cargo, Warp terminal). |
 | `defaults/private_dot_ssh/` | defaults | SSH config (chezmoi `private_` prefix forces 0600). Does NOT contain private keys. |
 | `defaults/dot_claude/`, `defaults/dot_codex/` | defaults | Claude Code and Codex per-user config. |
