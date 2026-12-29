@@ -380,15 +380,23 @@ _agent_checkpoint_show() {
 
 # dot agent mode checkpoint replay
 _agent_checkpoint_replay() {
-  local checkpoint_id="${1:-}" checkpoint_file replay_profile
+  local checkpoint_id="${1:-}" checkpoint_file replay_profile words item
   local -a replay_argv=()
   [[ -n "$checkpoint_id" ]] || dot_usage_error "missing argument" "dot agent checkpoint replay <id>"
   checkpoint_file="$(_agent_checkpoint_file "$checkpoint_id")"
   [[ -f "$checkpoint_file" ]] || die "Checkpoint not found: $checkpoint_id"
   replay_profile="$(jq -r '.profile' "$checkpoint_file")"
-  while IFS= read -r -d '' item; do
+  # One word a line, a backslash and a newline in it escaped and = in front, so
+  # that an empty last word stays. In a variable: never replay half a command.
+  words="$(jq -r '.argv[] | "=" + (split("\\") | join("\\\\") | split("\n") | join("\\n"))' "$checkpoint_file")" ||
+    die "Checkpoint cannot be read: $checkpoint_id"
+  while IFS= read -r item; do
+    [[ -n "$item" ]] || continue
+    item="${item#=}"
+    # bash 3.2: an empty %b gives printf -v what the last one printed.
+    [[ -z "$item" ]] || printf -v item '%b' "$item"
     replay_argv+=("$item")
-  done < <(jq -j '.argv[] + "\u0000"' "$checkpoint_file")
+  done <<<"$words"
   [[ "${#replay_argv[@]}" -gt 0 ]] || die "Checkpoint has no replayable command: $checkpoint_id"
   _agent_sandbox_replay "$checkpoint_file"
   _agent_ready "$replay_profile" "${replay_argv[0]}" || return

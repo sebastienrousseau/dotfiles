@@ -127,9 +127,17 @@ assert_contains "hello world" "$OUT" "replayed command output"
 assert_file_contains "$SESSIONS" '"event":"session_checkpoint_replay_finish"' "logged"
 
 test_start "checkpoint_replay_keeps_each_word"
-DOT_AGENT_CHECKPOINT_ID=cp-words meta agent checkpoint save plan printf '<%s>' $'two\nlines' "" -n 'a  b' '"q\u0000"' --args
+DOT_AGENT_CHECKPOINT_ID=cp-words meta agent checkpoint save plan printf '<%s>' $'two\nlines' "" -n 'a  b' '"q\u0000"' '\n\\' $'end\n' --args ""
 meta agent checkpoint replay cp-words
-assert_equals $'<two\nlines><><-n><a  b><"q\\u0000"><--args>' "$OUT" "a newline, a blank and an empty word are as they were"
+assert_equals $'<two\nlines><><-n><a  b><"q\\u0000"><\\n\\\\><end\n><--args><>' "$OUT" "a newline, a blank, a backslash and an empty word are as they were"
+
+# A list that breaks off gave the words before the break as the whole command.
+test_start "checkpoint_replay_never_runs_half_a_command"
+jq '.argv = ["printf", "half", 5]' "$CHECKPOINT_DIR/cp-one.json" >"$CHECKPOINT_DIR/cp-half.json"
+meta agent checkpoint replay cp-half
+assert_equals 1 "$RC" "rc"
+assert_equals "" "$OUT" "nothing was run"
+assert_contains "Checkpoint cannot be read" "$ERR" "error"
 
 test_start "checkpoint_replay_propagates_failure"
 meta agent checkpoint replay cp-two
