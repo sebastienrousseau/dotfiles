@@ -185,14 +185,18 @@ _set_host_profile() {
     }' "$cfg" >"$tmp" && mv "$tmp" "$cfg"
 }
 
-# _profile_set NAME: set this host's profile.
+# The profiles the setup offers (scripts/ops/setup.sh).
+_PROFILES="laptop desktop server minimal"
+
+# _profile_set NAME: set this host's profile to one the setup offers. A name
+# of the user's own is kept where it is already in use.
 _profile_set() {
-  local new_profile="${1:-}"
+  local new_profile="${1:-}" usage="dot config profile set <${_PROFILES// /|}>"
   if [[ -z "$new_profile" ]]; then
-    dot_usage_error "missing or unknown argument" "dot config profile set <name>"
+    dot_usage_error "missing profile name" "$usage"
   fi
-  if [[ ! "$new_profile" =~ ^[A-Za-z0-9._-]+$ ]]; then
-    die "Invalid profile name: $new_profile"
+  if [[ " $_PROFILES " != *" $new_profile "* && "$new_profile" != "$(_host_profile)" ]]; then
+    dot_usage_error "'$new_profile' is not a profile" "$usage"
   fi
   _set_host_profile "$new_profile"
   ui_info "Profile" "Set to '$new_profile' in $(_chezmoi_config). Run 'dot sync' to apply."

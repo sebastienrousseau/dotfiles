@@ -158,7 +158,7 @@ chmod +x "$tools_tmp/bin/"*
   cmd_env_mise use node
   cmd_env_mise unknown
   cmd_profile show
-  cmd_profile set workstation
+  cmd_profile set server
   cmd_new python demo_project
 ) >/dev/null || true
 assert_dir_exists "$tools_tmp/work/demo_project" "tools deep branches created sandbox project"

@@ -200,10 +200,10 @@ test_fm_profile_show() {
   # on the sandbox copy through the CLI and require exactly it back.
   local repo
   repo="$(fm_repo_copy)"
-  fm_run_bin "$repo/bin/dot" config profile set fm-show-profile
+  fm_run_bin "$repo/bin/dot" config profile set desktop
   test_start "fm_profile_show_reports_the_active_profile"
   fm_run_bin "$repo/bin/dot" config profile show
-  fm_expect_out_matches "Profile +fm-show-profile$"
+  fm_expect_out_matches "Profile +desktop$"
 }
 
 test_fm_profile_set() {
@@ -212,20 +212,20 @@ test_fm_profile_set() {
   local repo
   repo="$(fm_repo_copy)"
   test_start "fm_profile_set"
-  fm_run_bin "$repo/bin/dot" config profile set fm-test-profile
+  fm_run_bin "$repo/bin/dot" config profile set server
   fm_expect_rc 0
   test_start "fm_profile_set_persists_to_the_host_config"
-  if grep -q 'profile = "fm-test-profile"' "$XDG_CONFIG_HOME/chezmoi/chezmoi.toml" 2>/dev/null &&
-    ! grep -q 'fm-test-profile' "$repo/defaults/.chezmoidata.toml"; then
+  if grep -q 'profile = "server"' "$XDG_CONFIG_HOME/chezmoi/chezmoi.toml" 2>/dev/null &&
+    ! grep -q '^profile = "server"' "$repo/defaults/.chezmoidata.toml"; then
     fm_pass "written to chezmoi.toml, not the source"
   else
     fm_fail "profile not persisted to chezmoi.toml"
   fi
   test_start "fm_profile_set_is_visible_to_show"
   fm_run_bin "$repo/bin/dot" config profile show
-  fm_expect_out "fm-test-profile"
+  fm_expect_out_matches "Profile +server$"
   test_start "fm_profile_set_did_not_touch_the_checkout"
-  if [[ "$(<"$REPO_ROOT/defaults/.chezmoidata.toml")" == *fm-test-profile* ]]; then
+  if [[ "$(<"$REPO_ROOT/defaults/.chezmoidata.toml")" == *'profile = "server"'* ]]; then
     fm_fail "the real checkout was modified"
   else
     fm_pass "checkout untouched"
@@ -239,7 +239,7 @@ test_fm_profile_set_usage() {
   fm_run_bin "$repo/bin/dot" config profile set
   fm_expect_rc 64 # a usage error (ADR-020 N10)
   test_start "fm_profile_set_usage_message"
-  assert_contains "usage: dot config profile set <name>" "$FM_ERR" "the usage line, on stderr"
+  assert_contains "usage: dot config profile set <laptop|desktop|server|minimal>" "$FM_ERR" "the usage line, on stderr"
 }
 
 test_fm_profile_unknown() {

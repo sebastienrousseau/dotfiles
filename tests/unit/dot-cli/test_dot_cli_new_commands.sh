@@ -228,11 +228,17 @@ assert_contains "laptop" "$(out)" "the active profile is shown"
 assert_contains "alias_wrapper" "$(out)" "feature flags are listed"
 
 test_start "dot_cli_profile_set"
-dot config profile set work
+dot config profile set server
 assert_equals "0" "$?" "dot config profile set exits 0"
 dot config profile show
-assert_contains "work" "$(out)" "the new profile is persisted and shown"
+assert_contains "server" "$(out)" "the new profile is persisted and shown"
 refute_contains "laptop" "$(out)" "the old profile is replaced"
+dot config profile set sevrer
+assert_equals "64" "$?" "a name the setup does not offer is refused"
+assert_contains "'sevrer' is not a profile" "$(out)" "the error names it"
+assert_contains "<laptop|desktop|server|minimal>" "$(out)" "and lists those that work"
+dot config profile show
+assert_contains "server" "$(out)" "the profile stays as it was"
 dot config profile bogus
 assert_not_equals "0" "$?" "an unknown profile subcommand fails"
 

@@ -206,7 +206,7 @@ See [`docs/BENCHMARKS.md`](docs/BENCHMARKS.md) for methodology and full results.
 
 ## Configuration
 
-Defaults live in `defaults/.chezmoidata.toml` (schema-checked by `Lint / Chezmoidata Schema` against [`config/chezmoidata.schema.json`](config/chezmoidata.schema.json)); per-machine overrides go in `~/.config/chezmoi/chezmoi.toml` (`profile = "laptop" | "minimal" | "server"`, `machine`, `default_shell`, `[data.features]`), followed by `dot sync`.
+Defaults live in `defaults/.chezmoidata.toml` (schema-checked by `Lint / Chezmoidata Schema` against [`config/chezmoidata.schema.json`](config/chezmoidata.schema.json)); per-machine overrides go in `~/.config/chezmoi/chezmoi.toml` (`profile = "laptop" | "desktop" | "server" | "minimal"`, `machine`, `default_shell`, `[data.features]`), followed by `dot sync`.
 
 ```toml
 # defaults/.chezmoidata.toml — repo-wide defaults

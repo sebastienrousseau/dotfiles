@@ -22,7 +22,7 @@ machine = "macbook-t2"    # optional: a key under [machines.*] in defaults/.chez
 
 ### What the Profile Changes
 
-The profile is a free-form name, not a bundle of features. Features are switched by the `[features]` flags (see [FEATURES.md](FEATURES.md)). Today the profile name is read in these places:
+The profile is a name, not a bundle of features. The setup and `dot config profile set` offer `laptop`, `desktop`, `server` and `minimal`; to use a name of your own, write it in the file yourself. Features are switched by the `[features]` flags (see [FEATURES.md](FEATURES.md)). Today the profile name is read in these places:
 
 | Where | Effect |
 |-------|--------|
@@ -30,7 +30,7 @@ The profile is a free-form name, not a bundle of features. Features are switched
 | `scripts/tuning/linux.sh`, `scripts/tuning/macos.sh` | Accept `laptop`, `desktop` or `server` from `DOTFILES_PROFILE`. |
 | niri config header | Printed as a comment. |
 
-`dot config profile show` prints the profile (from `~/.config/chezmoi/chezmoi.toml`, else the source `.chezmoidata.toml`) and the `[features]` block from the source. `dot config profile set <name>` writes `profile` under `[data]` in `~/.config/chezmoi/chezmoi.toml`, which takes precedence over the source file (`chezmoi init` always writes one).
+`dot config profile show` prints the profile (from `~/.config/chezmoi/chezmoi.toml`, else the source `.chezmoidata.toml`) and the `[features]` block from the source. `dot config profile set <laptop|desktop|server|minimal>` writes `profile` under `[data]` in `~/.config/chezmoi/chezmoi.toml`, which takes precedence over the source file (`chezmoi init` always writes one).
 
 ### Per-Machine Overrides
 
