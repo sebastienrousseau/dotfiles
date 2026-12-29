@@ -22,6 +22,14 @@
 - Shell: 2-space indent, set -euo pipefail
 - Lua: stylua formatting
 
+## Asking me anything
+
+Every question, approval, choice or request for feedback MUST be a form I
+can tap on my phone (the `AskUserQuestion` tool): never prose, a numbered
+list or a table in chat. One decision per question, ready answers with the
+recommended one first, and each question clear on its own. No answer is
+not a yes. `~/Code/AGENTS.md` §10.3 has the full rule.
+
 ## Handing over commands
 
 Whenever I need to run shell steps myself (signed-commit flows
