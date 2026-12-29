@@ -166,7 +166,14 @@ test_start "cosign_checks_it_where_mise_is_missing"
 fresh
 apply ui.sh cosign
 assert_equals "signed dot-ui" "$(installed dot-ui)" "installed: $OUT"
-assert_contains 'release-package-dot\.yml@refs/tags/v9\.9\.9$' "$(cat "$WORK/calls")" "signed by that release's workflow, and no other"
+signer="$(sed -n 's/.*--certificate-identity-regexp \([^ ]*\).*/\1/p' "$WORK/calls" | head -1)"
+may_sign() { grep -qE -- "$signer" <<<"https://github.com/sebastienrousseau/dotfiles/.github/workflows/$1" && echo yes || echo no; }
+assert_equals "yes yes" "$(may_sign release-package-dot.yml@refs/tags/v9.9.9) $(may_sign release-build.yml@refs/tags/v9.9.9)" \
+  "signed by that release's workflow, or by the one that builds for it"
+for who in ci.yml@refs/tags/v9.9.9 release-build.yml@refs/heads/main release-build.yml@refs/tags/v9.9.8 \
+  release-build.yml@refs/tags/v9.9.99 my-release-build.yml@refs/tags/v9.9.9 release-buildxyml@refs/tags/v9.9.9; do
+  assert_equals "no" "$(may_sign "$who")" "and not by $who"
+done
 fresh
 apply ui.sh cosign COSIGN_RC=1
 assert_equals "none" "$(installed dot-ui)" "a bad signature"

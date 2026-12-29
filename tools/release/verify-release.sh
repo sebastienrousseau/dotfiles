@@ -112,9 +112,18 @@ signed_by() {
     --certificate-oidc-issuer "$ISSUER" "$file"
 }
 
-attested() {
-  gh attestation verify "$1" --repo "$REPO" --cert-identity "$(identity release-package-dot.yml)" \
+attested_by() {
+  gh attestation verify "$2" --repo "$REPO" --cert-identity "$(identity "$1")" \
     --cert-oidc-issuer "$ISSUER" --source-ref "refs/tags/$TAG" --deny-self-hosted-runners
+}
+
+# by_a_builder <signed_by|attested_by> <file> <option...>: a file to install is
+# signed by the workflow that publishes it or, for SLSA level 3, by the one
+# that builds it, whose steps no caller can change.
+by_a_builder() {
+  local how="$1"
+  shift
+  "$how" release-package-dot.yml "$@" || "$how" release-build.yml "$@"
 }
 
 verify_files() {
@@ -129,8 +138,8 @@ verify_files() {
   check "both SBOMs can be read" python3 "$HERE/check-sbom.py" \
     dotfiles-sbom.spdx.json "dot-$VERSION.cyclonedx.json"
   while IFS= read -r file; do
-    check "$file: Sigstore bundle" signed_by release-package-dot.yml "$file" --bundle "$file.sigstore.json"
-    check "$file: SLSA provenance" attested "$file"
+    check "$file: Sigstore bundle" by_a_builder signed_by "$file" --bundle "$file.sigstore.json"
+    check "$file: SLSA provenance" by_a_builder attested_by "$file"
   done < <(installables)
 }
 

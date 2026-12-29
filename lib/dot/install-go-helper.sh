@@ -110,7 +110,8 @@ _dot_helpers_by_mise() {
 }
 
 # _dot_helpers_archive <version> <asset> <file>: the archive, its signature
-# checked by mise, which a set-up machine has, or else by cosign.
+# checked by mise, which a set-up machine has, or else by cosign. The workflow
+# that publishes it signed it or, for SLSA level 3, the one that builds it.
 _dot_helpers_archive() {
   local url
   url="${DOTFILES_RELEASE_BASE_URL:-https://github.com/$DOT_HELPER_REPO/releases/download/v$1}/$2"
@@ -118,7 +119,7 @@ _dot_helpers_archive() {
     _dot_helpers_by_mise "$url" "$1" "$2" "$3"
   elif [[ "${DOTFILES_INSECURE:-0}" == "1" ]] || command -v cosign >/dev/null 2>&1; then
     download_verified_sigstore_asset "$url" "$url.sigstore.json" "$3" \
-      "^https://github\\.com/$DOT_HELPER_REPO/\\.github/workflows/release-package-dot\\.yml@refs/tags/v${1//./\\.}\$" ||
+      "^https://github\\.com/$DOT_HELPER_REPO/\\.github/workflows/release-(package-dot|build)\\.yml@refs/tags/v${1//./\\.}\$" ||
       _dot_no_release_binary "$2 could not be downloaded and verified"
   else
     _dot_no_release_binary "neither mise nor cosign is here to check its signature"
