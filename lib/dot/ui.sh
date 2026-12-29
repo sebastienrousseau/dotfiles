@@ -553,14 +553,16 @@ ui_confirm() {
     return $?
   fi
 
-  # gum confirm if available
+  # gum selects Yes unless told otherwise, and Enter takes what is selected.
   if [[ "$UI_ENABLED" = "1" ]]; then
-    gum confirm "$prompt"
+    local selected=true
+    [[ "$default" =~ ^[Yy] ]] || selected=false
+    gum confirm --default="$selected" "$prompt"
     return $?
   fi
 
   local hint="Y/n"
-  [[ "$default" =~ ^[Nn] ]] && hint="y/N"
+  [[ "$default" =~ ^[Yy] ]] || hint="y/N"
 
   local answer
   printf "  %s [%s] " "$prompt" "$hint"
