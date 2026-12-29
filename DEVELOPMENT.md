@@ -335,9 +335,11 @@ does not exist.
 | `release-attestation-check.yml` | Verify the latest release | `bash tools/release/verify-release.sh v<version>` | unrestricted | — |
 | `release-attestation-check.yml` | Verify the family is released at one version | `python3 tools/release/check-family.py` | unrestricted | — |
 | `release-build.yml` | Build the CLI archives, .deb and .rpm | `bash tools/release/build-release.sh --version <version>` | unrestricted | — |
-| `release-build.yml` | Build the Go helpers | `bash tools/release/build-go-helpers.sh --version <version>` | unrestricted | — |
-| `release-build.yml` | Build again elsewhere and compare | `bash tools/ci/compare-release-builds.sh <first> <second>` (after two builds) | unrestricted | — |
-| `release-build.yml` | Run the Go helpers / ${{ matrix.platform }} | `bash tools/ci/run-go-helpers.sh dot-helpers-<version>-<os>-<arch>.tar.gz <version>` | unrestricted | — |
+| `release-build.yml` | Compile the helpers / ${{ matrix.part }} | `bash tools/release/build-go-helpers.sh --version <version> --targets <list>` | unrestricted | — |
+| `release-build.yml` | Join the helpers' archives | `bash tools/release/build-go-helpers.sh --version <version> --checksums` | unrestricted | — |
+| `release-build.yml` | Build the CLI again elsewhere and compare | `bash tools/ci/compare-release-builds.sh <first> <second>` (after two builds) | unrestricted | — |
+| `release-build.yml` | Compile the helpers again and compare / ${{ matrix.part }} | `bash tools/ci/compare-release-builds.sh <first> <second>` (after two builds) | unrestricted | — |
+| `release-build.yml` | Run the helpers / ${{ matrix.platform }} | `bash tools/ci/run-go-helpers.sh dot-helpers-<version>-<os>-<arch>.tar.gz <version>` | unrestricted | — |
 | `release-distribute-aur.yml` | Distribute AUR Package | none: publishes to the AUR on release | allow-listed | `AUR_SSH_KEY` |
 | `release-distribute-homebrew.yml` | Distribute Homebrew Formula | none: opens the tap pull request on release | allow-listed | `TAP_PUSH_TOKEN` |
 | `release-distribute-scoop.yml` | Distribute Scoop Manifest | none: updates the bucket on release | allow-listed | `TAP_PUSH_TOKEN` |
@@ -347,7 +349,7 @@ does not exist.
 | `release-package-dot.yml` | Check that a release is built from its tag | none: signs and publishes what release-build.yml builds (dry_run publishes nothing) | unrestricted | — |
 | `release-package-dot.yml` | Build, compare and try | none: signs and publishes what release-build.yml builds (dry_run publishes nothing) | reusable | — |
 | `release-package-dot.yml` | Sign and publish the CLI archives, .deb and .rpm | none: signs and publishes what release-build.yml builds (dry_run publishes nothing) | unrestricted | — |
-| `release-package-dot.yml` | Sign and publish the Go helpers (P1.11) | none: signs and publishes what release-build.yml builds (dry_run publishes nothing) | unrestricted | — |
+| `release-package-dot.yml` | Sign and publish the compiled helpers (P1.11) | none: signs and publishes what release-build.yml builds (dry_run publishes nothing) | unrestricted | — |
 | `reliability-gate.yml` | Reliability / ${{ matrix.os }} | `bash scripts/qa/reliability-audit.sh --with-integration` | unrestricted | — |
 | `reliability-gate.yml` | Examples Contract | `make examples` | unrestricted | — |
 | `reliability-gate.yml` | Feature Matrix | `bash scripts/qa/check-feature-matrix.sh, then python3 tools/ci/feature-matrix.py --pairwise --strict` | unrestricted | — |
@@ -361,6 +363,8 @@ does not exist.
 | `reusable-security-baseline.yml` | Security Baseline | `make sbom` | allow-listed | — |
 | `reusable-shell-lint.yml` | Shell Lint | `make lint-shell` | unrestricted | — |
 | `reusable-test-suite.yml` | Test Suite | `RUN_INTEGRATION=1 ./tests/framework/test_runner.sh --jobs auto` | unrestricted | — |
+| `rust-helpers.yml` | ${{ matrix.crate }} / Rust ${{ matrix.toolchain }} / ${{ matrix.os }} | `cd defaults/dot_local/share/dot-ui && cargo test --locked` | unrestricted | — |
+| `rust-helpers.yml` | dot-ui / coverage >= 98% | `cd defaults/dot_local/share/dot-ui && cargo llvm-cov --fail-under-lines 98` | unrestricted | — |
 | `rust.yml` | Test / ${{ matrix.toolchain }} / ${{ matrix.os }} | `cd lib/wasm-tools && cargo test` | unrestricted | — |
 | `rust.yml` | WebAssembly / wasm32-wasip1 under wasmtime | `cd lib/wasm-tools && cargo build --target wasm32-wasip1` | unrestricted | — |
 | `rust.yml` | Lint / rustfmt | `cd lib/wasm-tools && cargo fmt --check` | unrestricted | — |

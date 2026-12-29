@@ -191,8 +191,10 @@ family = "python3 tools/release/check-family.py"
 
 [workflows."release-build.yml"]
 local = "bash tools/release/build-release.sh --version <version>"
-jobs.helpers = "bash tools/release/build-go-helpers.sh --version <version>"
+jobs.helpers-build = "bash tools/release/build-go-helpers.sh --version <version> --targets <list>"
+jobs.helpers = "bash tools/release/build-go-helpers.sh --version <version> --checksums"
 jobs.reproduce = "bash tools/ci/compare-release-builds.sh <first> <second> (after two builds)"
+jobs.reproduce-helpers = "bash tools/ci/compare-release-builds.sh <first> <second> (after two builds)"
 jobs.helpers-run = "bash tools/ci/run-go-helpers.sh dot-helpers-<version>-<os>-<arch>.tar.gz <version>"
 
 [workflows."release-distribute-aur.yml"]
@@ -241,6 +243,10 @@ local = "make lint-shell"
 
 [workflows."reusable-test-suite.yml"]
 local = "RUN_INTEGRATION=1 ./tests/framework/test_runner.sh --jobs auto"
+
+[workflows."rust-helpers.yml"]
+local = "cd defaults/dot_local/share/dot-ui && cargo test --locked"
+jobs.coverage = "cd defaults/dot_local/share/dot-ui && cargo llvm-cov --fail-under-lines 98"
 
 [workflows."rust.yml"]
 local = "cd lib/wasm-tools && cargo test"

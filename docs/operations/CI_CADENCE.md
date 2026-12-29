@@ -73,10 +73,11 @@ trigger is path-filtered.
 | `release-attestation-check.yml` | release published, schedule, dispatch | Mon 07:00 (weekly) | Downloads the latest Release and verifies it: immutable, checksums, signatures and provenance of every file. The weekly run also checks that dot-top, dotfiles.github.io and dotfiles.io are at the same release. |
 | `release-distribute-aur.yml`, `-homebrew.yml`, `-scoop.yml` | release published, dispatch | — | Publish each Release to its channel. |
 | `release-install-smoke.yml` | release published, dispatch | — | Clean install of each published Release. |
-| `release-build.yml` | called by `release-package-dot.yml` and `install-routes.yml` | — | Builds the release files, twice, and starts the Go helpers on six systems. |
+| `release-build.yml` | called by `release-package-dot.yml` and `install-routes.yml` | — | Builds the release files, twice, and starts the compiled helpers on six systems. |
 | `release-package-dot.yml` | dispatch | — | Signs and publishes what `release-build.yml` builds; never scheduled. |
 | `reliability-gate.yml` | PR, push `main`, dispatch | — | Reliability audit on every PR; no scheduled cadence. |
 | `reusable-*.yml` (×7) | `workflow_call` | — | Called by other workflows; not directly triggered. |
+| `rust-helpers.yml` | push `main` (paths), PR (paths), dispatch | — | `dot-ui` and the crate of `dot-ai-tui`: tests on Linux and macOS, oldest and newest Rust, lints and coverage. |
 | `rust.yml` | push `main` (paths), PR (paths), dispatch | — | Rust `dot-sys` build and tests, only when that code changes. |
 | `sbom-diff.yml` | PR | — | Generates SBOM diff per PR. |
 | `scorecard.yml` | branch-protection change, schedule, push `main`, dispatch | Mon 06:00 (weekly) | OpenSSF Scorecard. |

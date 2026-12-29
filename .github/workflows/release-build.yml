@@ -2,7 +2,8 @@ name: Release / Build
 
 # Everything a release publishes for the CLI, built by the release's own
 # scripts and not signed: the archives, the installer, the .deb, the .rpm, the
-# SBOM and the Go helpers. Then, on other runners: a second build of the same
+# SBOM and the compiled helpers (those for macOS on a Mac, whose linker makes
+# the Rust ones). Then, on other runners: a second build of the same
 # commit in another folder must give the same bytes (P1.22), and the helpers
 # must start on the systems they are for (P1.11).
 #
@@ -28,6 +29,11 @@ on:
 
 permissions:
   contents: read
+
+env:
+  # What a release is compiled with, exactly, so that anybody can make the same
+  # bytes later. Go's is in dot-mcp's go.mod.
+  RUST_TOOLCHAIN: '1.100.1'
 
 jobs:
   build:
@@ -107,11 +113,23 @@ jobs:
           path: sbom/
           retention-days: 7
 
-  helpers:
-    name: Build the Go helpers
+  helpers-build:
+    name: Compile the helpers / ${{ matrix.part }}
     needs: build
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - part: linux-windows
+            runner: ubuntu-latest
+            targets: linux/amd64 linux/arm64 windows/amd64 windows/arm64
+            rust: x86_64-unknown-linux-musl,aarch64-unknown-linux-musl
+          - part: darwin
+            runner: macos-latest
+            targets: darwin/amd64 darwin/arm64
+            rust: x86_64-apple-darwin,aarch64-apple-darwin
     steps:
       - name: Harden runner (audit mode)
         uses: step-security/harden-runner@2729a7c62761011636927c1fdd6ae297c79cf96c # v2.24.1
@@ -126,13 +144,66 @@ jobs:
       - name: Set up Go
         uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
-          go-version-file: defaults/dot_local/share/dot-ui/go.mod
+          go-version-file: defaults/dot_local/share/dot-mcp/go.mod
           cache: false
 
-      - name: Cross-compile Go helper bundles
+      - name: Set up Rust
+        uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # v1
+        with:
+          toolchain: ${{ env.RUST_TOOLCHAIN }}
+          targets: ${{ matrix.rust }}
+
+      - name: Compile and archive
         env:
           VERSION: ${{ needs.build.outputs.version }}
-        run: bash tools/release/build-go-helpers.sh --version "$VERSION" --output dist-helpers
+          TARGETS: ${{ matrix.targets }}
+        run: |
+          bash tools/release/build-go-helpers.sh --version "$VERSION" \
+            --output dist-helpers --targets "$TARGETS"
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: helpers-of-${{ matrix.part }}
+          if-no-files-found: error
+          path: dist-helpers/
+          retention-days: 7
+
+  helpers:
+    name: Join the helpers' archives
+    needs: [build, helpers-build]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Harden runner (audit mode)
+        uses: step-security/harden-runner@2729a7c62761011636927c1fdd6ae297c79cf96c # v2.24.1
+        with:
+          egress-policy: audit
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: helpers-of-linux-windows
+          path: linux-windows
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: helpers-of-darwin
+          path: darwin
+
+      - name: Check the parts and make one list of checksums
+        env:
+          VERSION: ${{ needs.build.outputs.version }}
+        run: |
+          set -euo pipefail
+          mkdir dist-helpers
+          for part in linux-windows darwin; do
+            (cd "$part" && sha256sum --strict -c "dot-helpers-${VERSION}.SHA256SUMS")
+            mv "$part"/*.tar.gz dist-helpers/
+          done
+          bash tools/release/build-go-helpers.sh --version "$VERSION" --output dist-helpers --checksums
+          test "$(wc -l <"dist-helpers/dot-helpers-${VERSION}.SHA256SUMS")" -eq 6
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -142,10 +213,59 @@ jobs:
           retention-days: 7
 
   reproduce:
-    name: Build again elsewhere and compare
-    needs: [build, helpers]
+    name: Build the CLI again elsewhere and compare
+    needs: build
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    steps:
+      - name: Harden runner (audit mode)
+        uses: step-security/harden-runner@2729a7c62761011636927c1fdd6ae297c79cf96c # v2.24.1
+        with:
+          egress-policy: audit
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          path: a/longer/path/to/the/same/commit
+
+      - name: Build a second time
+        env:
+          VERSION: ${{ needs.build.outputs.version }}
+          TZ: Asia/Tokyo
+        run: |
+          set -euo pipefail
+          umask 027
+          source="$PWD/a/longer/path/to/the/same/commit"
+          cd /
+          bash "$source/tools/release/build-release.sh" --version "$VERSION" --output "$RUNNER_TEMP/second"
+          # The staged tree is what the archives hold; it is not published.
+          rm -r "$RUNNER_TEMP/second/dot-$VERSION"
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: release-cli
+          path: first
+
+      - name: Compare every file with the first build
+        run: bash a/longer/path/to/the/same/commit/tools/ci/compare-release-builds.sh first "$RUNNER_TEMP/second"
+
+  reproduce-helpers:
+    name: Compile the helpers again and compare / ${{ matrix.part }}
+    needs: [build, helpers-build]
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - part: linux-windows
+            runner: ubuntu-latest
+            targets: linux/amd64 linux/arm64 windows/amd64 windows/arm64
+            rust: x86_64-unknown-linux-musl,aarch64-unknown-linux-musl
+          - part: darwin
+            runner: macos-latest
+            targets: darwin/amd64 darwin/arm64
+            rust: x86_64-apple-darwin,aarch64-apple-darwin
     steps:
       - name: Harden runner (audit mode)
         uses: step-security/harden-runner@2729a7c62761011636927c1fdd6ae297c79cf96c # v2.24.1
@@ -160,37 +280,38 @@ jobs:
       - name: Set up Go
         uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
-          go-version-file: a/longer/path/to/the/same/commit/defaults/dot_local/share/dot-ui/go.mod
+          go-version-file: a/longer/path/to/the/same/commit/defaults/dot_local/share/dot-mcp/go.mod
           cache: false
 
-      - name: Build everything a second time
+      - name: Set up Rust
+        uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # v1
+        with:
+          toolchain: ${{ env.RUST_TOOLCHAIN }}
+          targets: ${{ matrix.rust }}
+
+      - name: Compile a second time
         env:
           VERSION: ${{ needs.build.outputs.version }}
+          TARGETS: ${{ matrix.targets }}
           TZ: Asia/Tokyo
         run: |
           set -euo pipefail
           umask 027
           source="$PWD/a/longer/path/to/the/same/commit"
           cd /
-          bash "$source/tools/release/build-release.sh" --version "$VERSION" --output "$RUNNER_TEMP/second"
-          bash "$source/tools/release/build-go-helpers.sh" --version "$VERSION" --output "$RUNNER_TEMP/second"
-          # The staged tree is what the archives hold; it is not published.
-          rm -r "$RUNNER_TEMP/second/dot-$VERSION"
+          bash "$source/tools/release/build-go-helpers.sh" --version "$VERSION" \
+            --output "$RUNNER_TEMP/second" --targets "$TARGETS"
 
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          name: release-cli
-          path: first
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          name: release-helpers
+          name: helpers-of-${{ matrix.part }}
           path: first
 
       - name: Compare every file with the first build
         run: bash a/longer/path/to/the/same/commit/tools/ci/compare-release-builds.sh first "$RUNNER_TEMP/second"
 
   helpers-run:
-    name: Run the Go helpers / ${{ matrix.platform }}
+    name: Run the helpers / ${{ matrix.platform }}
     needs: [build, helpers]
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 10

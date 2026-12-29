@@ -20,7 +20,6 @@ on:
       - "defaults/dot_local/share/dot-ai-tui/**"
       - "defaults/dot_local/share/dot-mcp/**"
       - "defaults/dot_local/share/dot-policy/**"
-      - "defaults/dot_local/share/dot-ui/**"
       - ".well-known/mcp/server-card.json"
       - ".well-known/agent-card.json"
       - ".github/workflows/go-tests.yml"
@@ -41,7 +40,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        module: [core, dot-ai-tui, dot-mcp, dot-policy, dot-ui]
+        module: [core, dot-ai-tui, dot-mcp, dot-policy]
         # "msrv" resolves to the `go` directive in go.mod; "stable" is the
         # newest release, so toolchain drift is caught early.
         go: [msrv, stable]
@@ -56,7 +55,6 @@ jobs:
           - {module: dot-ai-tui, dir: defaults/dot_local/share/dot-ai-tui, floor: "98.0"}
           - {module: dot-mcp, dir: defaults/dot_local/share/dot-mcp, floor: "98.0"}
           - {module: dot-policy, dir: defaults/dot_local/share/dot-policy, floor: "98.0"}
-          - {module: dot-ui, dir: defaults/dot_local/share/dot-ui, floor: "98.0"}
     defaults:
       run:
         working-directory: ${{ matrix.dir }}
@@ -129,7 +127,6 @@ jobs:
           - defaults/dot_local/share/dot-ai-tui
           - defaults/dot_local/share/dot-mcp
           - defaults/dot_local/share/dot-policy
-          - defaults/dot_local/share/dot-ui
     defaults:
       run:
         working-directory: ${{ matrix.dir }}
@@ -174,7 +171,6 @@ jobs:
           - defaults/dot_local/share/dot-ai-tui
           - defaults/dot_local/share/dot-mcp
           - defaults/dot_local/share/dot-policy
-          - defaults/dot_local/share/dot-ui
     defaults:
       run:
         working-directory: ${{ matrix.dir }}

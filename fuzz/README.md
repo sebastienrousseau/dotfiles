@@ -1,8 +1,8 @@
 # `fuzz/` — fuzz targets, corpus, and OSS-Fuzz scaffolding
 
-Canonical home for fuzzing scaffolding. Go fuzz harnesses live in four
+Canonical home for fuzzing scaffolding. Go fuzz harnesses live in three
 places: here (`fuzz/`, ports of the shell CLI's parsers), and next to the
-Go tools they test, `defaults/dot_local/share/{dot-ui,dot-ai-tui,dot-mcp}/fuzz_test.go`.
+Go tools they test, `defaults/dot_local/share/{dot-ai-tui,dot-mcp}/fuzz_test.go`.
 Layout of this directory:
 
 | Path | What | Run by |

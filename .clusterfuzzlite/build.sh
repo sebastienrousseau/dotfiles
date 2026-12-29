@@ -22,12 +22,11 @@ cd "$SRC/dotfiles/fuzz"
 
 # Harness inventory (keep in sync with docs/security/FUZZING.md):
 #   FuzzValidateName / FuzzInitURLResolver - ports of the shell helpers
-#   FuzzUI*  - ports of the dot-ui parsers   (defaults/dot_local/share/dot-ui)
 #   FuzzAI*  - ports of the dot-ai-tui parsers (defaults/dot_local/share/dot-ai-tui)
-# The dot-ui / dot-ai-tui binaries are `package main` in their own modules,
-# which compile_native_go_fuzzer cannot import, so their parsers are ported
-# into this package and are fuzzed in-module as well (each module's
-# fuzz_test.go), where they run against the real implementation.
+# dot-ai-tui is `package main` in its own module, which
+# compile_native_go_fuzzer cannot import, so its parsers are ported into this
+# package and are fuzzed in-module as well (its fuzz_test.go), where they run
+# against the real implementation. dot-ui is Rust: its tests/any_input.rs.
 
 go get github.com/AdamKorcz/go-118-fuzz-build/testing@v0.0.0-20250520111509-a70c2aa677fa
 
@@ -41,11 +40,6 @@ build_fuzzer FuzzFleetInputs fuzz_fleet_inputs
 build_fuzzer FuzzSecretKey fuzz_secret_key
 build_fuzzer FuzzGatewayGate fuzz_gateway_gate
 build_fuzzer FuzzInitURLResolver fuzz_init_url_resolver
-build_fuzzer FuzzUIEventLine fuzz_ui_event_line
-build_fuzzer FuzzUIHexColor fuzz_ui_hex_color
-build_fuzzer FuzzUIPickFilter fuzz_ui_pick_filter
-build_fuzzer FuzzUIPickArgs fuzz_ui_pick_args
-build_fuzzer FuzzUITableRows fuzz_ui_table_rows
 build_fuzzer FuzzAISessionFile fuzz_ai_session_file
 build_fuzzer FuzzAISqliteOutput fuzz_ai_sqlite_output
 build_fuzzer FuzzAIFenceTag fuzz_ai_fence_tag

@@ -9,10 +9,9 @@ name: Fuzz / Native Go harnesses
 #   fuzz    — a short fuzzing window per harness on PRs that touch an input
 #             parsing surface, to catch regressions before they merge.
 #
-# Harnesses live in four places:
+# Harnesses live in three places:
 #   fuzz            ports of the shell helpers and of
-#                                        the two Go binaries' parsers
-#   defaults/dot_local/share/dot-ui      in-module, against the real code
+#                                        dot-ai-tui's parsers
 #   defaults/dot_local/share/dot-ai-tui  in-module, against the real code
 #   defaults/dot_local/share/dot-mcp     in-module, the MCP wire protocol
 #
@@ -31,7 +30,6 @@ on:
       - 'plugins/secret/libexec/secret/secrets_provider.sh'
       - 'defaults/dot_local/bin/executable_dot-ai-serve'
       - 'fuzz/**'
-      - 'defaults/dot_local/share/dot-ui/**'
       - 'defaults/dot_local/share/dot-ai-tui/**'
       - 'defaults/dot_local/share/dot-mcp/**'
       - '.clusterfuzzlite/**'
@@ -63,8 +61,6 @@ jobs:
         include:
           - name: oss-fuzz ports
             dir: fuzz
-          - name: dot-ui
-            dir: defaults/dot_local/share/dot-ui
           - name: dot-ai-tui
             dir: defaults/dot_local/share/dot-ai-tui
           - name: dot-mcp
@@ -137,23 +133,6 @@ jobs:
             dir: fuzz
           - harness: FuzzGatewayGate
             dir: fuzz
-          # dot-ui, in-module against the real implementation.
-          - harness: FuzzParseEvent
-            dir: defaults/dot_local/share/dot-ui
-          - harness: FuzzStepApply
-            dir: defaults/dot_local/share/dot-ui
-          - harness: FuzzParseColor
-            dir: defaults/dot_local/share/dot-ui
-          - harness: FuzzFuzzyMatch
-            dir: defaults/dot_local/share/dot-ui
-          - harness: FuzzPickKeys
-            dir: defaults/dot_local/share/dot-ui
-          - harness: FuzzRunTable
-            dir: defaults/dot_local/share/dot-ui
-          - harness: FuzzReadItems
-            dir: defaults/dot_local/share/dot-ui
-          - harness: FuzzParsePickArgs
-            dir: defaults/dot_local/share/dot-ui
           # dot-ai-tui, in-module against the real implementation.
           - harness: FuzzHighlight
             dir: defaults/dot_local/share/dot-ai-tui
@@ -188,17 +167,7 @@ jobs:
             dir: defaults/dot_local/share/dot-mcp
           - harness: FuzzBuildCallResult
             dir: defaults/dot_local/share/dot-mcp
-          # Ports of the two binaries' parsers — what OSS-Fuzz builds.
-          - harness: FuzzUIEventLine
-            dir: fuzz
-          - harness: FuzzUIHexColor
-            dir: fuzz
-          - harness: FuzzUIPickFilter
-            dir: fuzz
-          - harness: FuzzUIPickArgs
-            dir: fuzz
-          - harness: FuzzUITableRows
-            dir: fuzz
+          # Ports of dot-ai-tui's parsers: what OSS-Fuzz builds.
           - harness: FuzzAISessionFile
             dir: fuzz
           - harness: FuzzAISqliteOutput
@@ -240,13 +209,12 @@ jobs:
           # A crasher is a file Go WRITES under testdata/fuzz/ during the run.
           #
           # The first version of this checked whether testdata/fuzz contained
-          # any file at all, which is wrong: dot-ui ships a committed seed
-          # corpus at testdata/fuzz/FuzzStepApply/, and dot-ai-tui three more
-          # under FuzzHighlight/. For any harness in those modules the check
+          # any file at all, which is wrong: dot-ai-tui ships committed seeds
+          # under testdata/fuzz/FuzzHighlight/. For any harness there the check
           # was true before the fuzzer had run a single execution, so a
           # shutdown race was reported as "found a crasher" and the retry it
           # was meant to gate never fired. dot-mcp has no committed corpus,
-          # which is why this passed testing and only showed up on dot-ui.
+          # which is why this passed testing.
           #
           # Compare a snapshot instead. A crasher is a NEW path, not any path.
           corpus_before="$(find testdata/fuzz -type f 2>/dev/null | sort || true)"

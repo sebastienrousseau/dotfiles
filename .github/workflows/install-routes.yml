@@ -2,7 +2,7 @@ name: Install Routes
 
 # Every install route, from this commit's own release files (WP-B3.6, F23):
 # release-build.yml builds them with the scripts the release uses, builds them
-# a second time to compare, and starts the Go helpers on their six systems.
+# a second time to compare, and starts the compiled helpers on their six systems.
 # Then Homebrew, Scoop and the AUR from the formula, manifest and PKGBUILD the
 # release rewrites; the .deb and .rpm in clean containers; Nix from the flake;
 # npm from `npm pack`; and docs/packaging.md, command by command. Each leg

@@ -29,20 +29,24 @@ the shell rejects (or vice-versa), one of them has a hole.
 
 ## Where the harnesses live
 
-The framework ships three Go binaries as well as the shell, so
-harnesses live in four modules:
+The framework ships Go binaries as well as the shell, so harnesses live
+in three modules:
 
 | Module | Harnesses | Runs against |
 |--------|-----------|--------------|
-| `fuzz` | 14 | ports of the shell helpers **and** of the two binaries' parsers — this is the package OSS-Fuzz and ClusterFuzzLite compile |
-| `defaults/dot_local/share/dot-ui` | 8 | the real dot-ui implementation, in-module |
+| `fuzz` | 9 | ports of the shell helpers **and** of dot-ai-tui's parsers — this is the package OSS-Fuzz and ClusterFuzzLite compile |
 | `defaults/dot_local/share/dot-ai-tui` | 11 | the real dot-ai-tui implementation, in-module |
 | `defaults/dot_local/share/dot-mcp` | 5 | the real MCP server, in-module — everything a peer can put on the wire |
 
-`dot-ui` and `dot-ai-tui` are `package main` in their own modules,
-which OSS-Fuzz's `compile_native_go_fuzzer` cannot import — it needs a
-library package. Their parsers are therefore **ported** into
-`fuzz` alongside the shell ports, and fuzzed
+`dot-ui` is Rust and has no fuzz target: cargo-fuzz would be a new
+dependency. Its
+[`tests/any_input.rs`](../../defaults/dot_local/share/dot-ui/tests/any_input.rs)
+gives every parser thousands of random inputs from a fixed seed, on every pull
+request that changes it. That finds less than a fuzzer that follows coverage.
+
+`dot-ai-tui` is `package main` in its own module, which OSS-Fuzz's
+`compile_native_go_fuzzer` cannot import: it needs a library package. Its
+parsers are therefore **ported** into `fuzz` alongside the shell ports, and fuzzed
 in-module as well. The in-module targets are the ones that catch real
 bugs on every push; the ports are what runs continuously at scale.
 The same lockstep rule applies: drift between a port and its original
@@ -59,11 +63,6 @@ is a bug in one of them.
 | `FuzzFleetInputs` | `plugins/fleet/libexec/fleet.sh` (`cmd_fleet_apply` input gates) | An accepted host name joined as `<dir>/<name>.out` stays inside `dir`; an accepted SSH target never starts with `-` and carries no shell metacharacter; `--jobs` is a positive integer. |
 | `FuzzSecretKey` | `plugins/secret/libexec/secret/secrets_provider.sh` (`dot_secrets_valid_key`, `dot_secrets_valid_env_key`) | An accepted storage key stays a direct child of the store and never starts with `-` or `.`; an accepted env key is a POSIX shell identifier. |
 | `FuzzGatewayGate` | `defaults/dot_local/bin/executable_dot-ai-serve` (Host and API-key gates) | Only the gateway's own loopback `Host` is allowed; a request authenticates only when a header equals the key exactly, and an empty key authenticates nothing. |
-| `FuzzUIEventLine` | dot-ui `run.go` (`parseEvent`, `renderBar`) | A line either decodes to valid JSON or is refused; an accepted event round-trips with every string field free of control and bidi characters; the derived progress width is always a legal repeat count. |
-| `FuzzUIHexColor` | dot-ui `theme.go` (`parseColor`) | An accepted `DOT_UI_*` value is a literal `#rgb`/`#rrggbb` with no metacharacter or escape sequence — these are interpolated into terminal escapes. |
-| `FuzzUIPickFilter` | dot-ui `pick.go` (`fuzzyMatch`, `readItems`) | No blank candidate survives and none carries a control or bidi character; every candidate matches itself in any script; a query longer than the candidate never matches. |
-| `FuzzUIPickArgs` | dot-ui `main.go` (`parsePickArgs`) | The parser never invents a value; every prefix of the argument list is safe. |
-| `FuzzUITableRows` | dot-ui `table.go` (`runTable` input) | The `\x1f` split is reversible, so no cell can merge into or leak across a neighbouring column; no cell carries a control or bidi character. |
 | `FuzzAISessionFile` | dot-ai-tui `main.go` (`parseSession`) | A malformed session file decodes to nothing, never to a partial or mutated transcript; a valid one round-trips with no control or bidi character left in it. |
 | `FuzzAISqliteOutput` | dot-ai-tui `main.go` (`filterSqliteOutput`) | No `~/.sqliterc` meta line (`.timer`, `Run Time:`) survives into the cost/run data the cockpit renders. |
 | `FuzzAIFenceTag` | dot-ai-tui `main.go` (`langRe`, `highlight`) | Every fence info string taken from model output is refused or a short identifier, so an unbounded chroma lexer lookup cannot stall rendering; prose segments survive segmentation. |
@@ -73,7 +72,6 @@ is a bug in one of them.
 
 | Module | Harnesses |
 |--------|-----------|
-| dot-ui | `FuzzParseEvent`, `FuzzStepApply`, `FuzzParseColor`, `FuzzFuzzyMatch`, `FuzzPickKeys`, `FuzzRunTable`, `FuzzReadItems`, `FuzzParsePickArgs` |
 | dot-ai-tui | `FuzzHighlight`, `FuzzBuildPrompt`, `FuzzHandleSlash`, `FuzzPalette`, `FuzzWindowRows`, `FuzzRenderTranscript`, `FuzzParseSession`, `FuzzFilterSqliteOutput`, `FuzzGatewayURL`, `FuzzModelKeys`, `FuzzModelCycle` |
 | dot-mcp | `FuzzReadFrames`, `FuzzDecodeRequest`, `FuzzValidateArgs`, `FuzzServeSession`, `FuzzBuildCallResult` |
 
@@ -94,6 +92,10 @@ folder with `cargo +nightly fuzz run <target>`; no workflow runs them yet.
 
 ### Findings so far
 
+`FuzzStepApply` and `FuzzFuzzyMatch` were `dot-ui`'s while it was Go; its tests
+`the_bar_is_never_shorter_or_longer_than_itself` and
+`any_choice_is_harmless_and_matches_itself` hold those two now.
+
 | Harness | Bug | Fix |
 |---------|-----|-----|
 | `FuzzStepApply` | `{"t":"progress","cur":-1,"total":1}` produced a negative `strings.Repeat` count and panicked the run view mid-apply. | Clamp the bar width to `[0, w]`. |
@@ -110,7 +112,7 @@ files. A harness that references a symbol declared in a sibling
 the OSS-Fuzz / ClusterFuzzLite container:
 
 ```
-./dot_ui_parsers_test.go_fuzz.go:117:21: undefined: dangerousChars
+./dot_ai_tui_parsers_test.go_fuzz.go:117:21: undefined: dangerousChars
 2026/09/07 01:14:42 failed to build packages:exit status 1
 ```
 
@@ -127,7 +129,7 @@ Add a harness when:
 - a new `dot <subcommand>` accepts user input via `$1` / `--flag`,
 - a new regex appears in `lib/dot/utils.sh`,
 - a new "construct a URL / path / shell-eval string" code path lands,
-- a new function in `dot-ui`, `dot-ai-tui` or `dot-mcp` parses or transforms
+- a new function in `dot-ai-tui` or `dot-mcp` parses or transforms
   stdin, an environment variable, a key stream or model output —
   add it in-module *and* port it to `fuzz`.
 
@@ -137,12 +139,9 @@ Add a harness when:
 # Ports (also what OSS-Fuzz builds)
 cd fuzz
 go test -run '^$' -fuzz=FuzzValidateName -fuzztime=30s ./...
-go test -run '^$' -fuzz=FuzzUIEventLine  -fuzztime=30s ./...
+go test -run '^$' -fuzz=FuzzAIFenceTag   -fuzztime=30s ./...
 
 # In-module, against the real implementation
-cd defaults/dot_local/share/dot-ui
-go test -run '^$' -fuzz=FuzzStepApply -fuzztime=30s ./...
-
 cd defaults/dot_local/share/dot-ai-tui
 go test -run '^$' -fuzz=FuzzHighlight -fuzztime=30s ./...
 
@@ -175,7 +174,6 @@ fuzz/
 ├── fleet_inputs_test.go
 ├── secret_key_test.go
 ├── gateway_gate_test.go
-├── dot_ui_parsers_test.go       # ports of the dot-ui parsers
 └── dot_ai_tui_parsers_test.go   # ports of the dot-ai-tui parsers
 ```
 
@@ -206,7 +204,7 @@ which runs OSS-Fuzz-style fuzzing on every PR in this repo
 
 - **replay**: on every push to `main` and on PRs that touch a
   watched path, every committed corpus (seed entries plus the minimized
-  crashers of previously-fixed findings) is replayed in all four
+  crashers of previously-fixed findings) is replayed in all three
   modules with `go test -run '^Fuzz'`. No fuzzing, so no flakes: a
   fixed crash cannot silently come back.
 - **fuzz**: a 60-second window per harness (configurable via

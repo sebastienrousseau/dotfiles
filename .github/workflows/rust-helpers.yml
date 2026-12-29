@@ -1,0 +1,118 @@
+name: Rust / terminal programs
+
+# Quality gates for the helpers written in Rust: dot-ui and dot-ai-tui
+# (ADR-026). The crates they use are held by check-rust-supply-chain.py and
+# check-osv-lockfiles.py, which read every Cargo.lock on every pull request.
+# release-build.yml compiles what a release ships.
+#
+#   test: the tests on Linux and macOS, with the newest Rust and with the
+#     oldest that Cargo.toml accepts; rustfmt and clippy with the newest
+#   coverage: dot-ui, at least 98% of its lines
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'defaults/dot_local/share/dot-ui/**'
+      - 'defaults/dot_local/share/dot-ai-tui/**'
+      - '.github/workflows/rust-helpers.yml'
+  pull_request:
+    branches: [main]
+    paths:
+      - 'defaults/dot_local/share/dot-ui/**'
+      - 'defaults/dot_local/share/dot-ai-tui/**'
+      - '.github/workflows/rust-helpers.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: rust-helpers-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: always
+  CARGO_INCREMENTAL: 0
+  RUSTFLAGS: -D warnings
+
+jobs:
+  test:
+    name: ${{ matrix.crate }} / Rust ${{ matrix.toolchain }} / ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        crate: [dot-ui, dot-ai-tui]
+        os: [ubuntu-latest, macos-latest]
+        toolchain: [stable, '1.86.0']
+    defaults:
+      run:
+        working-directory: defaults/dot_local/share/${{ matrix.crate }}
+    steps:
+      - name: Harden runner (audit mode)
+        uses: step-security/harden-runner@2729a7c62761011636927c1fdd6ae297c79cf96c # v2.24.1
+        with:
+          egress-policy: audit
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Check that Cargo.toml names the oldest Rust tested here
+        if: matrix.toolchain != 'stable'
+        env:
+          OLDEST: ${{ matrix.toolchain }}
+        run: grep -q "^rust-version = \"${OLDEST%.0}\"" Cargo.toml
+
+      - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # v1
+        with:
+          toolchain: ${{ matrix.toolchain }}
+          components: rustfmt, clippy
+
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          workspaces: defaults/dot_local/share/${{ matrix.crate }}
+
+      - name: rustfmt and clippy
+        if: matrix.toolchain == 'stable'
+        run: |
+          cargo fmt --all --check
+          cargo clippy --locked --all-targets -- -D warnings
+
+      - name: Test
+        run: cargo test --locked
+
+  coverage:
+    name: dot-ui / coverage >= 98%
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: defaults/dot_local/share/dot-ui
+    steps:
+      - name: Harden runner (audit mode)
+        uses: step-security/harden-runner@2729a7c62761011636927c1fdd6ae297c79cf96c # v2.24.1
+        with:
+          egress-policy: audit
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # v1
+        with:
+          toolchain: stable
+          components: llvm-tools-preview
+
+      - uses: taiki-e/install-action@cb21635faa06ceaf680d847699fdb2eecaf38b39 # v2.91.6
+        with:
+          tool: cargo-llvm-cov
+
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          workspaces: defaults/dot_local/share/dot-ui
+
+      - name: cargo llvm-cov (gate)
+        run: cargo llvm-cov --locked --fail-under-lines 98

@@ -35,12 +35,11 @@ cd "$SRC/dotfiles/fuzz"
 
 # Harness inventory (keep in sync with docs/security/FUZZING.md):
 #   FuzzValidateName / FuzzInitURLResolver - ports of the shell helpers
-#   FuzzUI*  - ports of the dot-ui parsers   (defaults/dot_local/share/dot-ui)
 #   FuzzAI*  - ports of the dot-ai-tui parsers (defaults/dot_local/share/dot-ai-tui)
-# The dot-ui / dot-ai-tui binaries are `package main` in their own modules,
-# which compile_native_go_fuzzer cannot import, so their parsers are ported
-# into this package and are fuzzed in-module as well (each module's
-# fuzz_test.go), where they run against the real implementation.
+# dot-ai-tui is `package main` in its own module, which
+# compile_native_go_fuzzer cannot import, so its parsers are ported into this
+# package and are fuzzed in-module as well (its fuzz_test.go), where they run
+# against the real implementation. dot-ui is Rust: its tests/any_input.rs.
 
 go get github.com/AdamKorcz/go-118-fuzz-build/testing@v0.0.0-20250520111509-a70c2aa677fa
 
@@ -68,31 +67,6 @@ compile_native_go_fuzzer \
   github.com/sebastienrousseau/dotfiles/fuzz \
   FuzzInitURLResolver \
   fuzz_init_url_resolver
-
-compile_native_go_fuzzer \
-  github.com/sebastienrousseau/dotfiles/fuzz \
-  FuzzUIEventLine \
-  fuzz_ui_event_line
-
-compile_native_go_fuzzer \
-  github.com/sebastienrousseau/dotfiles/fuzz \
-  FuzzUIHexColor \
-  fuzz_ui_hex_color
-
-compile_native_go_fuzzer \
-  github.com/sebastienrousseau/dotfiles/fuzz \
-  FuzzUIPickFilter \
-  fuzz_ui_pick_filter
-
-compile_native_go_fuzzer \
-  github.com/sebastienrousseau/dotfiles/fuzz \
-  FuzzUIPickArgs \
-  fuzz_ui_pick_args
-
-compile_native_go_fuzzer \
-  github.com/sebastienrousseau/dotfiles/fuzz \
-  FuzzUITableRows \
-  fuzz_ui_table_rows
 
 compile_native_go_fuzzer \
   github.com/sebastienrousseau/dotfiles/fuzz \
