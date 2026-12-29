@@ -85,8 +85,14 @@ fi
 
 _deferred_hydration() {
   # Remove self from PROMPT_COMMAND
-  PROMPT_COMMAND="${PROMPT_COMMAND//_deferred_hydration;/}"
-  [[ "$PROMPT_COMMAND" == "_deferred_hydration" ]] && unset PROMPT_COMMAND
+  local last=$((${#PROMPT_COMMAND[@]} - 1)) line_end=$'\n'
+  if ((last > 0)) && [[ "${PROMPT_COMMAND[last]}" == "_deferred_hydration" ]]; then
+    unset "PROMPT_COMMAND[last]"
+  elif [[ "$PROMPT_COMMAND" == "_deferred_hydration" ]]; then
+    unset PROMPT_COMMAND
+  else
+    PROMPT_COMMAND="${PROMPT_COMMAND%"${line_end}_deferred_hydration"}"
+  fi
 
   # --- Safe and cached eval wrapper for tool initialization ---
   _SHELL_CACHE="${XDG_CACHE_HOME:-$HOME/.cache}/bash"
@@ -296,6 +302,10 @@ _deferred_hydration() {
 
   # Atuin (shell history)
   if command -v atuin &>/dev/null; then
+    # Its hook takes the last entry of bash's history for the command that was
+    # typed. After one that HISTIGNORE left out, that is the command before it,
+    # which atuin would then save a second time.
+    unset HISTIGNORE
     _cached_eval "atuin-init" atuin init bash --disable-up-arrow || true
   fi
 
@@ -313,14 +323,20 @@ _deferred_hydration() {
     # drawn as a failed command.
     if declare -F "$hook" >/dev/null; then STARSHIP_PROMPT_COMMAND="" "$hook"; fi
   done
+  # atuin's hook (bash-preexec) too, or the first command is not saved. Last:
+  # it takes what runs between it and the prompt for a typed command.
+  if declare -F __bp_install >/dev/null; then __bp_install || true; fi
 }
 
-# Schedule deferred hydration
+# Schedule deferred hydration, after all that is there already (see its end).
+# From bash 5.1 on, PROMPT_COMMAND can be an array, run in order.
 if [[ -z "$BASH_EXECUTION_STRING" ]]; then
-  if [[ -z "$PROMPT_COMMAND" ]]; then
+  if ((${#PROMPT_COMMAND[@]} > 1 && BASH_VERSINFO[0] * 100 + BASH_VERSINFO[1] >= 501)); then
+    PROMPT_COMMAND+=("_deferred_hydration")
+  elif [[ -z "${PROMPT_COMMAND[0]:-}" ]]; then
     PROMPT_COMMAND="_deferred_hydration"
   else
-    PROMPT_COMMAND="_deferred_hydration; $PROMPT_COMMAND"
+    PROMPT_COMMAND="$PROMPT_COMMAND"$'\n'"_deferred_hydration"
   fi
 fi
 
