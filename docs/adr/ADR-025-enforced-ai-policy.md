@@ -131,5 +131,37 @@ Status: Proposed.
   allowed now. `proofs/Dotfiles/Segments.lean` proves that no denied command
   stands unseen in these places.
 
+## Amendment 2026-12-29: what still passed by
+
+Status: Proposed.
+
+- A security review got past the policy in five ways, each now a test and,
+  where the model reaches, a row in `proofs/vectors/`: a shell command in a
+  tool or a field the policy did not know (`Monitor`, `cmd`); a policy or mode
+  file that could not be read and counted as none; a field that is no text; a
+  second name for a path (`~/`, a link, `/proc/self/root`, letter case) or a
+  search from a folder above it; and a second way to write a command.
+- "No policy file" now means one that is certainly not there: the name does
+  not exist, and the nearest folder above it can be searched. The hook,
+  `dot-policy` and the gateway ask the same. A `dot-policy` that is there and
+  fails denies under the floor too; a missing one still allows.
+- Paths are resolved through links now, on both sides, against what this ADR
+  said at first. Denied paths ignore the letter case everywhere, not on macOS
+  only: one rule, and a Linux disk may ignore it as well.
+- A search above a denied path is refused, not limited: the hook answers yes
+  or no and cannot change a call. Patterns that begin with `**`, or with
+  `{cwd}` for a search inside it, do not count, or no project with an `.env`
+  could be searched.
+- A line is read in three ways (as written; without what changes nothing;
+  with quoted values as one word) and a denied command found in any of them is
+  refused, so a reading that misunderstands a quote hides nothing. Options may
+  stand between the words of a deny pattern, never of an allow pattern.
+  Variables, patterns, scripts and other hosts stay out of reach of a match on
+  text: the sandbox is the wall.
+- The floor denies an agent what would loosen its own limits:
+  `dot agent mode set apply`, `--no-sandbox`, `DOT_AGENT_SANDBOX=off` and the
+  file that keeps them. The presets in `ai-policy-pack` do not have these
+  lines yet: the module is signed.
+
 Related: [ADR-020](ADR-020-command-naming-system.md),
 [ADR-022](ADR-022-family-language-go.md).

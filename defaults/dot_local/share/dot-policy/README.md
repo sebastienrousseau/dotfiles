@@ -25,7 +25,10 @@ echo '{"tool_name":"Write","tool_input":{"file_path":"a"},"cwd":"/w"}' |
 | `policy.go` | `ai-policy.v1`: parsing, validation, per-agent overrides |
 | `budget.go` | `[budget]`: the spend, the verdict on a prompt and its output form |
 | `floor.toml` | the deny-only floor `dot cli hook check` applies when there is no `ai-policy.toml` |
-| `eval.go` | tool classes; the paths, commands and hosts a call touches |
+| `call.go` | what a call names: paths, commands (whatever the tool), hosts, and fields that are no text |
+| `eval.go` | tool classes; the verdict on each of them |
+| `paths.go` | each name of a path, where links lead, and searches that start above a denied path |
+| `words.go` | the readings of a command line: without backslashes, `$'...'`, detours in paths, redirections |
 | `starts.go` | where in a part of a command line a command may start: after `then`, behind `sudo -u root`, `xargs` or `bash -c` |
 | `system.go` | the system guard, in force under every policy: no deleting, moving or changing permissions in a system directory |
 | `glob.go` | the one glob syntax every list uses |
