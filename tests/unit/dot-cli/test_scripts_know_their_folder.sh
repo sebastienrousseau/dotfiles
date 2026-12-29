@@ -13,6 +13,11 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="${REPO_ROOT:-$(cd "$SCRIPT_DIR/../../.." && pwd)}"
 source "$SCRIPT_DIR/../../framework/assertions.sh"
 
+WORK="$(mktemp -d "${TMPDIR:-/tmp}/dot-folders.XXXXXX")"
+trap 'rm -rf "${WORK:?}"' EXIT
+export HOME="$WORK" XDG_CONFIG_HOME="$WORK/config" XDG_DATA_HOME="$WORK/data"
+export XDG_STATE_HOME="$WORK/state" XDG_CACHE_HOME="$WORK/cache"
+
 SCRIPTS="
 lib/dot/agent-sandbox.sh
 lib/dot/mise-source.sh
@@ -115,6 +120,7 @@ folder_of() {
   (cd "$REPO_ROOT/${1%/*}" && "$BASH" -c '
     before() {
       ((BASH_SUBSHELL == 0)) || return 0
+      ((++seen < 25)) || { echo "did not look for its folder" && exit 1; }
       case "$1" in
         *"=\"\${BASH_SOURCE[0]%/*}\"" | *"=\${BASH_SOURCE[0]%/*}") own="${1%%=*}" ;;
         "[["* | *BASH_SOURCE*) ;;
@@ -122,12 +128,19 @@ folder_of() {
       esac
     }
     shopt -u sourcepath
-    own="" script="$1"
+    own="" seen=0 script="$1"
     shift
     set -T
     trap '\''before "$BASH_COMMAND"'\'' DEBUG
     source "$script"' _ "${1##*/}" 2>&1 </dev/null)
 }
+
+# A script that no longer looks must be stopped as well, before it acts.
+test_start "a_script_that_does_not_look_is_stopped"
+mkdir "$WORK/lone"
+printf ':\n%.0s' {1..40} >"$WORK/lone/acts.sh"
+echo 'echo acted' >>"$WORK/lone/acts.sh"
+assert_equals "did not look for its folder" "$(REPO_ROOT="$WORK" folder_of lone/acts.sh)" "long before its end"
 
 for script in $SCRIPTS; do
   test_start "a_bare_name_finds_the_folder_of_${script//[^a-z0-9]/_}"
