@@ -16,7 +16,7 @@
 set -euo pipefail
 
 red='' green='' off=''
-if [[ -z "${NO_COLOR:-}" ]]; then red='\033[38;5;196m' green='\033[38;5;42m' off='\033[0m'; fi
+if [[ -t 1 && -z "${NO_COLOR:-}" && "${TERM:-dumb}" != dumb ]]; then red='\033[38;5;196m' green='\033[38;5;42m' off='\033[0m'; fi
 
 # Regression thresholds (ms). Measured 2026-07 medians: zsh ~66, bash ~51,
 # fish ~129, nu ~25 — thresholds sit above those with headroom for noise.

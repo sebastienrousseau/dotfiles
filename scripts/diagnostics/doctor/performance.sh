@@ -243,7 +243,9 @@ _doctor_perf_startup_latency() {
     _ok "startup latency" "not measured while the setup is still installing"
   elif command -v hyperfine >/dev/null 2>&1; then
     # Five runs: the fastest one counts, and this is a check, not the gate.
-    BENCH_RUNS=5 BENCH_WARMUP=1 bash "$SCRIPT_DIR/../../benches/bench.sh" 2>/dev/null || rc=$?
+    # Without the terminal: an interactive shell would take it, and Ctrl-C
+    # would then end that shell instead of this report.
+    BENCH_RUNS=5 BENCH_WARMUP=1 dot_probe 120 bash "$SCRIPT_DIR/../../benches/bench.sh" || rc=$?
     if [[ "$rc" -eq 0 ]]; then
       _ok "startup latency" "within target thresholds"
     elif [[ "$rc" -ne 1 ]]; then

@@ -11,6 +11,7 @@ set -uo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="${REPO_ROOT:-$(cd "$SCRIPT_DIR/../../.." && pwd)}"
 source "$SCRIPT_DIR/../../framework/assertions.sh"
+source "$SCRIPT_DIR/../../framework/terminal.sh"
 source "$REPO_ROOT/lib/dot/probe.sh"
 
 probe_rc() {
@@ -66,6 +67,19 @@ assert_equals "124" "$rc" "past the limit is 124 without timeout(1)"
 assert_equals "true" "$([[ $((SECONDS - start)) -lt 10 ]] && echo true || echo false)" \
   "and it returns at the limit"
 rm -rf "$nt"
+
+# Ctrl-C reaches the caller and perl, not the command, which has a session of
+# its own: perl has to end it, or it goes on where nobody sees it.
+test_start "ctrl_c_ends_the_bounded_command"
+work="$(mktemp -d "${TMPDIR:-/tmp}/probe-int.XXXXXX")"
+printf 'source "%s"\ndot_bounded 20 sh -c '\''echo $$ >"%s/pid"; echo started; sleep 19'\''\necho "after $?"\n' \
+  "$REPO_ROOT/lib/dot/probe.sh" "$work" >"$work/run.sh"
+start=$SECONDS
+AT_PROMPT=started at_terminal $'\x03' bash "$work/run.sh" >/dev/null
+assert_equals "true" "$([[ $((SECONDS - start)) -lt 10 ]] && echo true || echo false)" "it returns at once"
+sleep 0.2
+assert_equals "gone" "$(kill -0 "$(cat "$work/pid")" 2>/dev/null && echo running || echo gone)" "the command is gone too"
+rm -rf "$work"
 
 echo ""
 echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"
