@@ -201,6 +201,7 @@ cmd_upgrade() {
     _upgrade_step fonts "Nerd Fonts" "installing…" -- \
       sh "$src_dir/scripts/fonts/install-nerd-fonts.sh"
   fi
+  dot_upgrade_prune_step
 
   local n=${#fail_labels[@]} i=0
   ui_steps_end "$([[ "$n" -eq 0 ]] && echo "requested upgrade phases completed" || echo "$n step(s) failed")"

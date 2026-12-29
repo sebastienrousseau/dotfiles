@@ -20,7 +20,7 @@ mkdir -p "$WORK/bin" "$WORK/home/.local/bin"
 # Each fake records "<name> <args>" and exits FAIL_<name> (0 by default);
 # brew prints OUTDATED for `brew outdated`, sudo fails `-n true` unless
 # SUDO_CACHED=1.
-for tool in apt-get dnf pacman zypper mise; do
+for tool in apt-get dnf pacman zypper paru yay; do
   printf '#!/bin/sh\necho "%s $*" >>"%s/calls"\nexit "${FAIL_%s:-0}"\n' \
     "$tool" "$WORK" "$(printf '%s' "$tool" | tr -c 'a-z\n' '_')" >"$WORK/bin/$tool"
 done
@@ -32,6 +32,15 @@ case "\$1" in
   upgrade) exit "\${FAIL_brew_upgrade:-0}" ;;
 esac
 exit 0
+EOF
+cat >"$WORK/bin/mise" <<EOF
+#!/bin/sh
+echo "mise \$*" >>"$WORK/calls"
+case "\$*" in
+  "ls --missing"*) [ -z "\${MISSING:-}" ] || printf '%s\n' \$MISSING ;;
+  "ls --prunable"*) [ -z "\${PRUNABLE:-}" ] || printf '%s\n' \$PRUNABLE ;;
+esac
+exit "\${FAIL_mise:-0}"
 EOF
 cat >"$WORK/bin/sudo" <<EOF
 #!/bin/sh
@@ -58,6 +67,7 @@ run() {
     source "$1/plugins/system/libexec/system/upgrade.sh"
     ui_info() { echo "info: $*"; }
     ui_warn() { echo "warn: $*"; }
+    has_command() { command -v "$1" >/dev/null 2>&1; }
     dot_can_ask() { [[ "${CAN_ASK:-0}" == 1 ]]; }
     dot_consent() { return "${ANSWER:-0}"; }
     dot_upgrade_system_pm() { [[ -n "${PM:-}" ]] && printf "%s" "$PM"; }
@@ -106,6 +116,18 @@ assert_contains "docker zoom may need sudo" "$out" "each cask named"
 test_start "outdated_casks_with_sudo_cached_are_quiet"
 assert_equals "" "$(OUTDATED=docker SUDO_CACHED=1 run '_dot_upgrade_brew_sudo')" "nothing to warn about"
 
+test_start "outdated_apps_ask_for_sudo_once"
+MAS='has_command() { [[ "$1" == mas ]]; }; mas() { printf "%s" "${APPS:-}"; }'
+assert_contains "App Store updates need sudo" "$(APPS="1 Pages" run "$MAS; _dot_upgrade_mas_sudo")" "nobody to ask: it says so"
+APPS="1 Pages" CAN_ASK=1 run "$MAS; _dot_upgrade_mas_sudo" >/dev/null
+assert_contains "sudo -v" "$(calls)" "the password is asked before the phases"
+CAN_ASK=1 run "$MAS; _dot_upgrade_mas_sudo" >/dev/null
+assert_equals "" "$(calls)" "but not when nothing is outdated"
+APPS="1 Pages" CAN_ASK=1 DOTFILES_APP_STORES=0 run "$MAS; _dot_upgrade_mas_sudo" >/dev/null
+assert_equals "" "$(calls)" "or with the app stores off"
+APPS="1 Pages" PM=brew CAN_ASK=1 run "$MAS; _dot_upgrade_consent_system" >/dev/null
+assert_contains "sudo -v" "$(calls)" "and a yes to brew covers it"
+
 test_start "brew_left_names_the_casks_and_fails"
 out="$(OUTDATED="docker zoom" run '_dot_upgrade_brew_left; echo "rc=$?"')"
 assert_contains "Still outdated: docker zoom" "$out" "the casks left"
@@ -129,6 +151,44 @@ assert_contains "rc=1" "$out" "and the phase fails"
 
 test_start "system_phase_unknown_manager_fails"
 assert_equals "rc=1" "$(run '_dot_upgrade_system portage; echo "rc=$?"')" "no guessing"
+
+# ── the AUR ─────────────────────────────────────────────────────────────
+STEPS='_upgrade_step() { local id="$1"; shift 4; echo "step $id"; "$@"; }'
+test_start "aur_packages_follow_pacman_s"
+run "$STEPS"'; DOT_UPGRADE_SYSTEM=pacman; dot_upgrade_aur_step' >/dev/null
+assert_equals "paru -Sua --noconfirm --skipreview --sudoloop --sudoflags=-n" "$(calls)" "paru first, and no password prompt"
+run "$STEPS"'; has_command() { [[ "$1" == yay ]]; }; DOT_UPGRADE_SYSTEM=pacman; dot_upgrade_aur_step' >/dev/null
+assert_equals "yay -Sua --noconfirm --sudoloop --sudoflags=-n" "$(calls)" "yay where there is no paru"
+
+test_start "no_aur_step_without_a_helper_or_consent"
+assert_equals "" "$(run "$STEPS"'; has_command() { false; }; DOT_UPGRADE_SYSTEM=pacman; dot_upgrade_aur_step')" "no helper, no step"
+assert_equals "" "$(run "$STEPS"'; DOT_UPGRADE_SYSTEM=""; dot_upgrade_aur_step')" "system packages declined, the AUR too"
+assert_equals "" "$(run "$STEPS"'; DOT_UPGRADE_SYSTEM=apt-get; dot_upgrade_aur_step')" "paru on Debian is not the AUR"
+
+test_start "the_question_names_the_aur"
+ASK='dot_consent() { echo "$1"; return 1; }; _dot_upgrade_consent_system'
+assert_contains "(pacman, and the AUR with paru)" "$(PM=pacman run "$ASK")" "with a helper"
+assert_contains "(pacman)" "$(PM=pacman run "has_command() { false; }; $ASK")" "without one"
+
+# ── prune ───────────────────────────────────────────────────────────────
+test_start "old_versions_are_removed"
+out="$(PRUNABLE="node@1 node@2" run '_dot_upgrade_prune; echo "rc=$?"')"
+assert_contains "removed 2 old version(s)" "$out" "it counts them"
+assert_contains "mise prune" "$(calls)" "with mise prune"
+assert_contains "rc=0" "$out" "and succeeds"
+
+test_start "nothing_old_is_no_prune"
+assert_contains "no old versions" "$(run '_dot_upgrade_prune')" "it says so"
+assert_false "[[ \"\$(calls)\" == *'mise prune'* ]]" "and removes nothing"
+
+test_start "a_missing_tool_keeps_the_old_versions"
+out="$(MISSING=node PRUNABLE=node@1 run '_dot_upgrade_prune; echo "rc=$?"')"
+assert_contains "kept: a tool did not install" "$out" "the old one may be all there is"
+assert_contains "rc=75" "$out" "which is a skip"
+assert_false "[[ \"\$(calls)\" == *'mise prune'* ]]" "and nothing is removed"
+
+test_start "a_prune_that_fails_is_a_failure"
+assert_contains "rc=1" "$(FAIL_mise=1 PRUNABLE=node@1 run '_dot_upgrade_prune; echo "rc=$?"')" "the step fails"
 
 # ── nix ─────────────────────────────────────────────────────────────────
 test_start "nix_steps_run_with_a_flake_and_nix"

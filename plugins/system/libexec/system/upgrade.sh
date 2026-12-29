@@ -41,12 +41,15 @@ _dot_upgrade_sudo_ready() {
 # _dot_upgrade_consent_system: ask whether to include system packages and
 # record the answer in DOT_UPGRADE_SYSTEM (the package manager, or empty).
 _dot_upgrade_consent_system() {
-  local pm
+  local pm what aur
   DOT_UPGRADE_SYSTEM=""
   pm="$(dot_upgrade_system_pm)" || return 0
-  dot_consent "Also upgrade system packages ($pm)?" || return 0
+  what="$pm"
+  [[ "$pm" != pacman ]] || ! aur="$(_dot_upgrade_aur_helper)" || what="pacman, and the AUR with $aur"
+  dot_consent "Also upgrade system packages ($what)?" || return 0
   if [[ "$pm" == "brew" ]]; then
     _dot_upgrade_brew_sudo
+    _dot_upgrade_mas_sudo
   elif ! _dot_upgrade_sudo_ready; then
     ui_warn "System packages" "skipped — sudo is needed and could not be confirmed"
     return 0
@@ -65,6 +68,15 @@ _dot_upgrade_brew_sudo() {
   [[ -n "$casks" ]] || return 0
   _dot_upgrade_sudo_ready && return 0
   ui_warn "Casks" "$casks may need sudo — run dot system update in a terminal to upgrade them"
+}
+
+# _dot_upgrade_mas_sudo: the same for the App Store: `mas upgrade` needs root
+# (seen with mas 7.0.0), which matters only when an app is outdated.
+_dot_upgrade_mas_sudo() {
+  has_command mas && [[ "${DOTFILES_APP_STORES:-1}" != 0 ]] || return 0
+  [[ -n "$(mas outdated 2>/dev/null)" ]] || return 0
+  _dot_upgrade_sudo_ready && return 0
+  ui_warn "App Store" "updates need sudo — run dot system update in a terminal to install them"
 }
 
 # _dot_upgrade_brew_left: after a failed `brew upgrade`, name the casks still
@@ -135,6 +147,63 @@ _dot_upgrade_system() {
     zypper) sudo -n zypper --non-interactive refresh && sudo -n zypper --non-interactive update ;;
     *) return 1 ;;
   esac
+}
+
+# _dot_upgrade_aur_helper: the AUR helper on this machine, if any. pacman
+# upgrades only what its own repositories have.
+_dot_upgrade_aur_helper() {
+  local helper
+  for helper in paru yay; do
+    if has_command "$helper"; then
+      printf '%s' "$helper"
+      return 0
+    fi
+  done
+  return 1
+}
+
+# _dot_upgrade_aur <helper>: every AUR package rebuilt that has a newer
+# version. Nobody can answer in a phase, so the build files are not shown for
+# review; sudo keeps the password of the system phase through a long build.
+_dot_upgrade_aur() {
+  local -a args=(-Sua --noconfirm)
+  [[ "$1" != paru ]] || args+=(--skipreview)
+  "$1" "${args[@]}" --sudoloop --sudoflags=-n
+}
+
+# dot_upgrade_aur_step: the AUR phase, where pacman was consented to.
+dot_upgrade_aur_step() {
+  local helper
+  [[ "${DOT_UPGRADE_SYSTEM:-}" == pacman ]] || return 0
+  helper="$(_dot_upgrade_aur_helper)" || return 0
+  _upgrade_step aur "AUR packages" "$helper…" -- _dot_upgrade_aur "$helper"
+}
+
+# _dot_upgrade_prune: remove the tool versions that no mise configuration
+# asks for. The last phase, because a mise-installed dotfiles that has just
+# been upgraded runs from one of them. When a tool is missing, its new version
+# did not install, and the old one may be all there is: keep them all (75 is
+# cmd_upgrade's EX_TEMPFAIL, a skip).
+_dot_upgrade_prune() (
+  cd "$HOME" || exit 1
+  export MISE_YES=1
+  if [[ -n "$(mise ls --missing 2>/dev/null)" ]]; then
+    echo "kept: a tool did not install (mise ls --missing)"
+    exit 75
+  fi
+  n="$(mise ls --prunable 2>/dev/null | grep -c . || true)"
+  if [[ "$n" -eq 0 ]]; then
+    echo "no old versions"
+    exit 0
+  fi
+  mise prune || exit 1
+  echo "removed $n old version(s)"
+)
+
+# dot_upgrade_prune_step: the prune phase, where there is a mise.
+dot_upgrade_prune_step() {
+  has_command mise || return 0
+  _upgrade_step prune "Old tool versions" "removing…" -- _dot_upgrade_prune
 }
 
 # _dot_upgrade_app_managers: the installed app stores the consented system
@@ -251,6 +320,7 @@ dot_upgrade_toolchain_steps() {
   fi
   if [[ -n "${DOT_UPGRADE_SYSTEM:-}" ]]; then
     _upgrade_step system "System packages" "$DOT_UPGRADE_SYSTEM upgrade…" -- _dot_upgrade_system "$DOT_UPGRADE_SYSTEM"
+    dot_upgrade_aur_step
     dot_upgrade_app_steps
   elif dot_upgrade_system_pm >/dev/null; then
     ui_step system "System packages" skip "not requested — answer yes, or dot update --yes"
