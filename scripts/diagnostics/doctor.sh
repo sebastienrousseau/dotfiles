@@ -50,6 +50,8 @@ source "$SCRIPT_DIR/../../lib/dot/doctor-toolchain.sh" # the toolchain sections
 # shellcheck source=../../lib/dot/doctor-desktop.sh
 # shellcheck disable=SC1091
 source "$SCRIPT_DIR/../../lib/dot/doctor-desktop.sh" # niri + DMS checks
+# shellcheck source=../../lib/dot/doctor-jobs.sh
+source "$SCRIPT_DIR/../../lib/dot/doctor-jobs.sh" # launchd and systemd jobs
 # shellcheck source-path=SCRIPTDIR source=doctor/platform.sh
 source "$SCRIPT_DIR/doctor/platform.sh"
 # shellcheck source-path=SCRIPTDIR source=doctor/performance.sh
@@ -585,6 +587,7 @@ _doctor_main() {
   _doctor_state
   _doctor_state_layout
   _doctor_rollback
+  _doctor_jobs
   _doctor_agent_hooks
   _doctor_ai_pins
   _doctor_pre_push_audit_bypass_log

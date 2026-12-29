@@ -28,12 +28,18 @@ _toolchain_installing() {
   [[ "$_TOOLCHAIN_INSTALLING" == yes ]]
 }
 
+# _toolchain_tree: the dotfiles that are applied here, whose install.sh it is.
+_toolchain_tree() {
+  dot_applied_tree "$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)" || printf '%s' "$HOME/.dotfiles"
+}
+
 # _doctor_setup: how the latest install.sh --provision is doing, or how it
 # ended when it did not install everything.
 _doctor_setup() {
-  local state again="retry with: bash ~/.dotfiles/install.sh --provision" installing=no left bad
+  local state again installing=no left bad
   state="$(provision_state_dir)"
   [[ -r "$state/run" ]] || return 0
+  again="retry with: bash $(pretty_path "$(_toolchain_tree)")/install.sh --provision"
   # In this order: what ends or fails in between is reported twice at most.
   ! _toolchain_installing || installing=yes
   left="$(provision_left "$state")"
@@ -92,6 +98,20 @@ _doctor_core_shells() {
   fi
 }
 
+# _doctor_mise_pins: the tools that mise's configuration pins and that did not
+# install: `dot system update` can end without one of them.
+_doctor_mise_pins() {
+  local missing
+  check_cmd mise && ! _toolchain_installing || return 0
+  missing="$(dot_mise_missing)" || return 0 # no answer says nothing about the pins
+  [[ -n "$missing" ]] || return 0
+  if _toolchain_provisioned; then
+    _fail "mise tools" "not installed: $missing. Install them: cd ~ && mise install"
+  else
+    _warn "mise tools" "not installed: $missing (toolchain not provisioned: install.sh --provision)"
+  fi
+}
+
 # --- Modern CLI Tools ---
 # chezmoi is the one entry install.sh itself installs, so it is a failure
 # whether or not the toolchain was provisioned.
@@ -108,6 +128,7 @@ _doctor_modern_cli_tools() {
       _missing "$cmd"
     fi
   done
+  _doctor_mise_pins
 }
 
 # --- Infrastructure ---

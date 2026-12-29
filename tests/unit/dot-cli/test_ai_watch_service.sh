@@ -20,6 +20,7 @@ for tool in launchctl systemctl dot-ai-tui; do
   printf '#!/bin/sh\necho "%s $*" >>"%s/calls"\nexit "${FAIL_%s:-0}"\n' "$tool" "$WORK" "${tool//-/_}" >"$WORK/bin/$tool"
   chmod +x "$WORK/bin/$tool"
 done
+printf '#!/bin/sh\necho "launchctl $*" >>"%s/calls"\n[ "$1" != print ] || exit "${FAIL_launchctl:-0}"\n' "$WORK" >"$WORK/bin/launchctl"
 UID_NOW="$(id -u)"
 LABEL="com.sebastienrousseau.dot-ai-watch"
 PLIST="$WORK/home/Library/LaunchAgents/$LABEL.plist"
@@ -38,8 +39,8 @@ calls() { paste -sd '|' "$WORK/calls"; }
 
 test_start "macos_on_writes_and_loads_the_agent"
 : >"$WORK/calls"
-assert_equals "dot ai watch: on (launchd)" "$(watch Darwin service on)" "reports it"
-assert_equals "launchctl bootout gui/$UID_NOW/$LABEL|launchctl bootstrap gui/$UID_NOW $PLIST" \
+assert_equals "dot ai watch: on (launchd)" "$(FAIL_launchctl=113 watch Darwin service on)" "reports it"
+assert_equals "launchctl bootout gui/$UID_NOW/$LABEL|launchctl print gui/$UID_NOW/$LABEL|launchctl bootstrap gui/$UID_NOW $PLIST" \
   "$(calls)" "replaces any loaded copy, then loads it"
 plist="$(cat "$PLIST" 2>/dev/null)"
 assert_contains "<string>$WORK/bin/dot-ai-tui</string>" "$plist" "runs this cockpit binary"
@@ -64,8 +65,8 @@ assert_equals "dot ai watch: loaded (launchd)" "$(watch Darwin service status)" 
 assert_equals "dot ai watch: not loaded (launchd)" "$(FAIL_launchctl=113 watch Darwin service)" \
   "status is the default, and sees an unloaded one"
 : >"$WORK/calls"
-assert_equals "dot ai watch: off (launchd)" "$(watch Darwin service off)" "reports it"
-assert_equals "launchctl bootout gui/$UID_NOW/$LABEL" "$(calls)" "off unloads it"
+assert_equals "dot ai watch: off (launchd)" "$(FAIL_launchctl=113 watch Darwin service off)" "reports it"
+assert_equals "launchctl bootout gui/$UID_NOW/$LABEL|launchctl print gui/$UID_NOW/$LABEL" "$(calls)" "off unloads it"
 assert_file_not_exists "$PLIST" "and deletes it"
 
 test_start "linux_on_writes_and_starts_the_service"
