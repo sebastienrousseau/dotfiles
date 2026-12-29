@@ -146,7 +146,7 @@ trace_copy "$REPO_ROOT/scripts/uninstall.sh" "$WORK/lone/uninstall.sh"
 RC=0
 OUT="$(cd "$WORK/lone" && HOME="$WORK/lone" NO_COLOR=1 "$BASH" -c 'source ./uninstall.sh; agreed; echo went on' 2>&1)" || RC=$?
 assert_equals "1|[WARN] Nothing was removed: this copy cannot ask. To go ahead without being asked, add --force" "$RC|$OUT" "it ends there"
-OUT="$(cd "$WORK/lone" && HOME="$WORK/lone" "$BASH" -c 'BASH_ENV=; cd "$1"; . uninstall.sh; echo "$_UNINSTALL_ROOT"; agreed --force && echo told' _ "$WORK/lone" 2>&1)"
+OUT="$(cd "$WORK/lone" && HOME="$WORK/lone" "$BASH" -c 'cd "$1"; . uninstall.sh; echo "$_UNINSTALL_ROOT"; agreed --force && echo told' _ "$WORK/lone" 2>&1)"
 assert_equals "..
 told" "$OUT" "and with --force it need not ask"
 

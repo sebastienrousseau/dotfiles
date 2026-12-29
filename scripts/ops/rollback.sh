@@ -421,8 +421,7 @@ restore_file() {
   fi
   name="$(_find_in_backups "$rel")"
   if [[ -z "$name" ]]; then
-    _restore_not_found "$rel"
-    return
+    _restore_not_found "$rel" || return
   fi
   _restore_guard "$name" "$rel" || return 1
 

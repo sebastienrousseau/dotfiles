@@ -136,6 +136,13 @@ assert_equals "1" "$rc" "the same file under scripts/ fails"
 assert_contains "MISSING preamble: scripts/tool.sh" "$out" "and is named"
 assert_not_contains "tests/case.sh" "$out" "the exempt one is not"
 
+test_start "a_script_that_cannot_be_read_is_a_failure"
+mkdir "$tmp/noread"
+printf '#!/bin/sh\nhead() { return 1; }\nset -- scripts/tool.sh\n. "%s"\n' "$CHECKER" >"$tmp/noread/run"
+rc=0
+out="$(cd "$tmp" && bash "$tmp/noread/run" 2>&1)" || rc=$?
+assert_equals "1|CANNOT READ: scripts/tool.sh" "$rc|$(head -n 1 <<<"$out")" "and is named"
+
 # -----------------------------------------------------------------------------
 # Repo-level: full-tree scan must pass.
 # -----------------------------------------------------------------------------

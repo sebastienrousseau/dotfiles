@@ -159,26 +159,11 @@ run_dot CHEZMOI_SOURCE_DIR="$C/src" -- docs
 assert_equals "1" "$RC" "a command whose file is missing fails"
 assert_contains "meta.sh not found ($C/src/scripts/dot/commands/meta.sh)" "$ERR" "and is named with its path"
 
-# run_dot_tty ARGS...: dot on a terminal; OUT holds what it shows.
-run_dot_tty() {
-  printf 'cd %q || exit 1\nexport HOME=%q CHEZMOI_SOURCE_DIR=%q\nunset NO_COLOR\n%q bin/dot %s\n' \
-    "$C" "$C/home" "$C/src" "$BASH" "$*" >"$WORK/inner.sh"
-  if script --version >/dev/null 2>&1; then
-    SHELL="$BASH" script -qec "$BASH '$WORK/inner.sh'" "$WORK/tty" >/dev/null 2>&1 </dev/null
-  else
-    script -q "$WORK/tty" "$BASH" "$WORK/inner.sh" >/dev/null 2>&1 </dev/null
-  fi
-  OUT="$(cat "$WORK/tty")"
-}
-
 test_start "colours_on_a_terminal_without_the_ui_library"
-if command -v script >/dev/null 2>&1; then
-  run_dot_tty version
-  assert_contains $'\033[32m✓\033[0m Version' "$OUT" "the check mark is green"
-  assert_contains $'\033[1mDotfiles Version\033[0m' "$OUT" "the heading is bold, in the terminal's own colour"
-else
-  test_skip "script(1) is not installed"
-fi
+OUT="$(cd "$C" && REPO_ROOT="$REPO_ROOT" env -u NO_COLOR HOME="$C/home" CHEZMOI_SOURCE_DIR="$C/src" \
+  "$BASH" -c 'cd "$1" && . "$2"; at_terminal "" "$BASH" bin/dot version' _ "$C" "$REPO_ROOT/tests/framework/terminal.sh")"
+assert_contains $'\033[32m✓\033[0m Version' "$OUT" "the check mark is green"
+assert_contains $'\033[1mDotfiles Version\033[0m' "$OUT" "the heading is bold, in the terminal's own colour"
 
 # ── a tree without a command's file ─────────────────────────────────────
 

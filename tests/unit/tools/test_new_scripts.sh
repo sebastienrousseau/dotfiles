@@ -22,6 +22,7 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="${REPO_ROOT:-$(cd "$SCRIPT_DIR/../../.." && pwd)}"
 source "$SCRIPT_DIR/../../framework/assertions.sh"
 source "$SCRIPT_DIR/../../framework/host_path.sh"
+source "$SCRIPT_DIR/../../framework/trace_env.sh"
 
 BIN_DIR="$REPO_ROOT/defaults/dot_local/bin"
 REAL_BASH="${BASH:-$(command -v bash)}"
@@ -63,7 +64,7 @@ DEPLOY="$WORK/deploy"
 mkdir -p "$DEPLOY"
 for script in "${SCRIPTS[@]}"; do
   if [[ -f "$BIN_DIR/$script" ]]; then
-    cp "$BIN_DIR/$script" "$DEPLOY/${script#executable_}"
+    trace_copy "$BIN_DIR/$script" "$DEPLOY/${script#executable_}"
     chmod +x "$DEPLOY/${script#executable_}"
   fi
 done
@@ -427,9 +428,10 @@ test_start "rec_start_backs_up_histfile"
 RUN_ENV=(HISTFILE="$HIST")
 run "$NOREPO" rec-start --help
 assert_equals "0" "$RC" "--help succeeds"
+assert_equals "Usage: rec-start" "$(out | head -n 1)" "with the usage"
 assert_file_exists "$HIST" "and hides nothing"
 run "$NOREPO" rec-start now
-assert_equals "1" "$RC" "an unknown word is refused"
+assert_equals "1|Unknown option: now (usage: rec-start)" "$RC|$(out)" "an unknown word is refused"
 assert_file_exists "$HIST" "and hides nothing either"
 run "$NOREPO" rec-start
 assert_equals "0" "$RC" "rec-start exits 0"
