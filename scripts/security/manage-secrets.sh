@@ -199,7 +199,8 @@ show_template() {
   fi
 }
 
-# _files_named PATTERN: put the repository's files with such a name in FILES.
+# _files_named PATTERN: put the repository's files with such a name in FILES,
+# without the ones that manage secrets themselves.
 # Fails when they cannot all be listed: the list is whole when it ends in
 # "//", which is no file.
 _files_named() {
@@ -207,7 +208,7 @@ _files_named() {
   FILES=()
   while IFS= read -r -d '' file; do
     [[ "$file" != "//" ]] || return 0
-    FILES+=("$file")
+    [[ "$file" =~ (environment-template\.env|manage-secrets\.sh|\.env\.local) ]] || FILES+=("$file")
   done < <(find "$REPO_ROOT" -name "$1" -not -path "*/.git/*" -print0 && printf '//\0')
   return 1
 }
@@ -240,11 +241,6 @@ check_secrets() {
       return 1
     fi
     for file in ${FILES[@]+"${FILES[@]}"}; do
-      # Skip the security management files themselves
-      if [[ "$file" =~ (environment-template\.env|manage-secrets\.sh|\.env\.local) ]]; then
-        continue
-      fi
-
       for pattern in "${patterns[@]}"; do
         if grep -H -n -E -i "$pattern" "$file" 2>/dev/null; then
           log_warning "Potential secret in $file"

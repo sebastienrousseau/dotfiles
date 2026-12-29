@@ -112,8 +112,8 @@ _existing_paths() {
 # _age_keys: fill keys with the age identities in chezmoi's config. They
 # stay out of the bundle: whoever holds the archive could decrypt every
 # secret in it. A file with an AGE-SECRET-KEY line is one, whatever its
-# name; the user carries it to the offline host separately. Fails when the
-# files cannot all be listed, since a key that was not seen would go in: the
+# name; the user carries it to the offline host separately. Ends the script
+# when the files cannot all be listed, since a key not seen would go in: the
 # list is whole when it ends in "//", which is no file.
 _age_keys() {
   local f
@@ -123,7 +123,8 @@ _age_keys() {
     [[ "$f" != "//" ]] || return 0
     if grep -q '^AGE-SECRET-KEY-' "$f" 2>/dev/null; then keys+=("$f"); fi
   done < <(find "$HOME/.config/chezmoi" ! -type d -print0 && printf '//\0')
-  return 1
+  ui_err "Cannot look for your age keys in every file of chezmoi's settings, so no bundle is made."
+  exit 1
 }
 
 # _bundle_tar: archive valid_paths to BUNDLE_FILE without the keys. Paths
@@ -153,10 +154,7 @@ _bundle_report() {
 
 declare -a valid_paths=() keys=()
 _existing_paths
-_age_keys || {
-  ui_err "Cannot look for your age keys in every file of $HOME/.config/chezmoi, so no bundle is made."
-  exit 1
-}
+_age_keys
 ui_info "Compressing artifacts (this may take a while)..."
 _bundle_tar || {
   ui_err "Failed to create bundle."
