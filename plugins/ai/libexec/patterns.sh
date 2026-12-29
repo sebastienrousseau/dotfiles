@@ -74,13 +74,20 @@ _pattern_export() {
   if [[ ${#EXPORT_NAMES[@]} -eq 0 ]]; then
     while IFS= read -r name; do EXPORT_NAMES+=("$name"); done < <(_pattern_names)
   fi
+  [[ ${#EXPORT_NAMES[@]} -gt 0 ]] || {
+    ui_err "No patterns" "there are none in $PATTERN_DIR: make one with dot ai pattern edit <name>"
+    exit 1
+  }
+  # All are looked for first, so a name that is wrong writes nothing.
+  for name in "${EXPORT_NAMES[@]}"; do
+    file="$(ai_pattern_file "$PATTERN_DIR" "$name")" && [[ -f "$file" ]] || {
+      ui_err "Pattern not found" "$name; nothing was exported"
+      exit 1
+    }
+  done
   dir="${XDG_CONFIG_HOME:-$HOME/.config}/herdr-core/templates"
   mkdir -p "$dir"
   for name in "${EXPORT_NAMES[@]}"; do
-    file="$(ai_pattern_file "$PATTERN_DIR" "$name")" && [[ -f "$file" ]] || {
-      ui_err "Pattern not found" "$name"
-      exit 1
-    }
     _pattern_hc_template "$name" "$EXPORT_AGENT" >"$dir/$name.md"
     ui_ok "$name" "$dir/$name.md (hc run $name \"<task>\")"
   done

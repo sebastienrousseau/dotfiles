@@ -33,7 +33,7 @@ import tempfile
 
 TOOLS = """awk basename bash cat chmod cksum cmp column cp cut date df diff dirname du env expr find git grep gzip head
 hostname id join jq ln locale ls mkdir mkfifo mktemp mv od paste perl printf ps python3 readlink realpath rm rmdir
-sed seq sh sha256sum shasum sleep sort stat stty tail tar tee test timeout touch tr tty uname uniq wc whoami which
+sed seq sh sha256sum shasum sleep sort stat stty tail tar tee test timeout touch tr true tty uname uniq wc whoami which
 xargs zsh zstd""".split()
 # Would reach the network, another program's server or the machine's settings.
 # In half the runs each of them fails, in the other half each says nothing and
