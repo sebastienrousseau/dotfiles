@@ -137,8 +137,12 @@ fn an_agent_that_fails_says_why_in_the_thread() {
 #[test]
 fn a_missing_dot_is_said_and_not_waited_for() {
     let stage = Stage::new("");
-    fs::remove_file(stage.folder.path.join("dot")).unwrap();
-    let mut test = stage.open(120, 40);
+    let mut world = stage.world();
+    world.program = "/no/dot".into();
+    let screen = Screen::new(world, "");
+    let link = screen.link();
+    let mut test = TestProgram::new(screen, 120, 40);
+    Screen::wake_with(&link, test.sender());
     send(&mut test, "hello");
     wait(&mut test, "did not start");
 }
