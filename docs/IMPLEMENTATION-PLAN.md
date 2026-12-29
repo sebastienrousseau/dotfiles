@@ -7,9 +7,9 @@ Implementation Plan · Workstation Distro and Agent Governance
 
 Scored after a full audit on 2026-12-29: 6.2 for engineering, 7.3 for the repository. Four audits found 137 faults. v0.2.581 fixes all of them, rewrites the terminal programs in Rust, and gives `dot ai` a new screen.
 
-This plan, version 9, tracks `sebastienrousseau/dotfiles` at v0.2.580 (#1579). The owner sees too many issues and quick fixes, and set the bar for v0.2.581 on 2026-12-29: no known issue left, and every line at 9 or above. On the same day the owner added three things to it: the terminal programs move from Go's Bubble Tea to the owner's Rust library petitcarnets, `dot ai` works like T3 Code with every provider, and the release is fast, easy to use and at the latest standards. Section 5 states the rule, what the audit found, and what "100%" means from now on.
+This plan, version 9.1, tracks `sebastienrousseau/dotfiles` at v0.2.580 (#1579). The owner sees too many issues and quick fixes, and set the bar for v0.2.581 on 2026-12-29: no known issue left, and every line at 9 or above. On the same day the owner added three things to it: the terminal programs move from Go's Bubble Tea to the owner's Rust library petitcarnets, `dot ai` works like T3 Code with every provider, and the release is fast, easy to use and at the latest standards. Section 5 states the rule, what the audit found, and what "100%" means from now on.
 
-**Status** Accepted · **As of** 2026-12-29 (v0.2.580, #1579) · **Baseline** v0.2.580 · **Owner** Sebastien Rousseau · **Next review** 2027-01-14 · **Plan version** 9
+**Status** Accepted · **As of** 2026-12-29 (v0.2.580, #1579) · **Baseline** v0.2.580 · **Owner** Sebastien Rousseau · **Next review** 2027-01-14 · **Plan version** 9.1
 
 **6.2** engineering average and **7.3** Repository Standard average, scored 2026-12-29 after the audit (7.4 and 7.9 before it, on the same day)
 
@@ -45,7 +45,7 @@ Average
 
 Solid: score on `main`. Scored by Claude on 2026-12-29 at the owner's request to be stricter; the owner has not checked the new scores yet. *Hatched*: the gap to 10, listed per category in section 5.
 
-[1. Status](#1-status) · [2. Decisions](#2-decisions) · [3. Snapshot](#3-snapshot) · [4. Commercial Lens](#4-commercial-lens) · [5. Scored Audit](#5-scored-audit) · [6. Findings](#6-findings) · [7. The Plan](#7-the-plan) · [8. Risks and Trade-offs](#8-risks-and-trade-offs) · [9. Not to Build](#9-not-to-build) · [10. Definition of Done](#10-definition-of-done) · [11. Method and Evidence](#11-method-and-evidence) · [12. Family Members](#12-family-members) · [13. Sources](#13-sources) · [14. Plan History](#14-plan-history)
+[1. Status](#1-status) · [2. Decisions](#2-decisions) · [3. Snapshot](#3-snapshot) · [4. Commercial Lens](#4-commercial-lens) · [5. Scored Audit](#5-scored-audit) · [6. Findings](#6-findings) · [7. The Plan](#7-the-plan) · [8. Risks and Trade-offs](#8-risks-and-trade-offs) · [9. Not to Build](#9-not-to-build) · [10. Definition of Done](#10-definition-of-done) · [11. Method and Evidence](#11-method-and-evidence) · [12. Family Members](#12-family-members) · [13. Sources](#13-sources) · [14. Plan History](#14-plan-history) · [15. Night Plan](#15-night-plan-2026-12-29-to-2026-12-30)
 
 ## 1. Status
 
@@ -1788,7 +1788,117 @@ Repository facts read on 2026-12-09 at `d4a77537` with git and gh. Outside sourc
 | 5.2 | 2026-12-10 | F89 and P0.8 added: `dot ai` refuses an unknown verb; first task on `feat/v0.2.568` |
 | 5.3 | 2026-12-28 | Item states checked against the code: 8 Done items without a caller are Partial, 4 finished items are Done; v0.2.576 scope recorded; scores not re-measured |
 | 5.4 to 5.6 | 2026-12-15 to 2026-12-18 | D1, D2 and D4 decided; engineering scored 8.6, the Repository Standard 8.5 |
+| 9.1 | 2026-12-29 | Section 15: the work of the night to 2026-12-30, who does it, what proves it and what each line can reach; proposed to the owner |
 | 9 | 2026-12-29 | D33 to D36 and P1.49 to P1.52: the terminal programs in Rust, `dot ai` as threads for every provider, a speed budget for each command, the names of standards v0.0.31; P2.9 keeps `dot ai`; what v0.2.581 cannot reach by itself. Scores not changed: they move when a release has passed |
 | 8 | 2026-12-29 | v0.2.580 recorded; four audits (137 findings) and what they cost: 6.2 and 7.3; "What 100% Means" defines tested, benchmarked, documented and proved; v0.2.581 is for the findings alone |
 | 7 | 2026-12-29 | Both cards scored again by a stricter rule, 7.4 and 7.9; the "Fix Forward" table; the owner's decisions of 2026-12-29 (sandbox by default, `.github` repository, Doc Drift required, family release, the cockpit's move after v0.2.580, packages prepared for two distributions); status of v0.2.578 and v0.2.579 |
 | 6 | 2026-12-28 | Every Done row checked against what runs; 21 rows restated, 6 more Done; both cards scored again, 9.0 and 9.0 on the release branch of v0.2.577; stale blockers removed |
+
+## 15. Night Plan, 2026-12-29 to 2026-12-30
+
+**Status:** Proposed on 2026-12-29 at 19:30 and waiting for the owner's approval. **Window:** from approval to 08:00 on 2026-12-30. **Branch:** `feat/v0.2.581`. Every commit is signed and signed off. Nothing is merged or released.
+
+**What you find at 08:00:** all the work of v0.2.581 in this branch, each part with the command that proves it, and a report that names whatever is not finished. **What you will not find:** a 9 in every line. A score here moves only when its check has passed on a public release, and five lines need something no night can give. The next table says which.
+
+### What Each Line Can Reach
+
+| Line | Today | Tonight | Check at 08:00 | With v0.2.581 | What Is Missing for 9 |
+| --- | --- | --- | --- | --- | --- |
+| Architecture and Features | 6 | N1 to N5, N7 | The drill on an upgraded machine; no Go terminal program left | 9 | Nothing |
+| Performance and Resources | 6 | N4, N8 | `dot_command_bench.sh`: each reading command inside its limit | 8 | `dot top` checks its own budget in its CI (P2.8), in the `dot-top` repository |
+| Security and Supply Chain | 6 | N3, N6, N9 | Sandbox tests; uninstall tests; review N6 without an open high finding | 8 | SLSA Level 3: v0.2.581 learns to accept the new signer, the release after it can use it |
+| Verification and Reliability | 7 | N3, N7, N8 | `proofs/OPEN.txt` empty; coverage and mutation limits hold | 8 | Seven nights and 50 runs per system without a fault |
+| Product, DX and Observability | 6 | N1, N2, N7 | The 46 findings of audit B, each tried again | 7 | Two distributions accept the package, and two releases without a fault |
+| C1 Identity and README | 7 | N7, N10 | `check-readme-template.py --enforce`, `check-doc-facts.py` | 9 | Nothing |
+| C2 Documentation | 6 | N1, N7, N10 | The 40 findings of audit C, each tried again | 9 | Nothing |
+| C3 Build and Install UX | 6 | N2, N7 | Install and update on each kind of install | 9 | Nothing |
+| C4 Releases and Pre-built Binaries | 9 | N2 | Release rehearsal with the Rust programs | 9 | Nothing; it must not fall |
+| C5 Packaging and Distribution | 8 | N9 | Packages built and linted | 8 | A distribution accepts the package; the owner submits it |
+| C6 Quality Gates in CI | 7 | N3, N4, N8 | No gate passes without measuring | 9 | Nothing |
+| C7 Supply Chain and Security | 7 | N9 | The verifier accepts both signers, and refuses a third | 8 | As Security |
+| C8 Community and Governance | 8 | None in this branch | None | 8 | Shared workflows in the `.github` repository (P2.1) |
+
+The column "With v0.2.581" is a forecast. It holds only if the check passes on Linux and on macOS, and on the release itself.
+
+### Where the Work Stands at 19:25
+
+| Stream | Agent | Committed | Open |
+| --- | --- | --- | --- |
+| New `dot ai` screen | Lead | The screen, all sizes, 125 tests; tonight three more that drive it through the real `dot ai start` with stand-ins for Claude Code, Codex and an ACP agent | Data commands behind it, then the switch from Go |
+| `dot-ui` and builds | `ui` | The port is finished: 4 commits, not reviewed. By its report a table takes 0.5 ms instead of 21 | Review; never run on macOS or ARM; six test files fail in its copy, each to be explained or fixed |
+| Cost, watch, roster | `core` | None yet; about 33 files changed | Everything |
+| Lean proofs | `proofs` | 4 commits, not reviewed | 7 of 29 commands without their theorem |
+| Speed and names | `audit` | 6 commits, not reviewed | Limits per command, 364 names, the Rust survey |
+| Branch | Lead | 205 commits, all with a good signature, none pushed | Full suite, 43 gates, mutation and coverage have not run on the newest commit |
+
+The four helpers were started this evening with the owner's earlier approval. They work in copies of their own; nothing of theirs is in the branch before the lead has reviewed it.
+
+### The Agents
+
+| Agent | Until About 23:00 | After That |
+| --- | --- | --- |
+| Lead (this session) | N1; reviews each helper's commits | N5 merge, N10 release files, N11 report. The only one who writes to the branch |
+| `ui` | N2: the rest of it, then N7 | N7: look at every screen in each size and theme |
+| `core` | N1, data commands | N8: tests for faults nobody notices |
+| `proofs` | N3 | N8: coverage and skipped tests |
+| `audit` | N4 | N7: try the 137 findings again |
+| Two reviewers, new | Not started | N6: read the whole change without knowing what the authors think of it |
+
+At most four helpers run at once. The machine has 24 threads but 15 GB of memory, so heavy runs (full suite, mutation, Lean) wait for one another in a queue.
+
+### The Tasks
+
+| ID | Task | Agent | Target | Done When |
+| --- | --- | --- | --- | --- |
+| N0 | Start: backup branch, note the first commit, tell the helpers the rules of the night | Lead | 19:30 or approval | `git log` shows the backup at the same commit |
+| N1 | `dot ai` in Rust, complete: `cost`, `watch`, event log, prices, roster; text output without a terminal; user guide | Lead, `core` | 23:00 | The Rust and Go programs give the same answer on the same input for every data command; tests and clippy pass |
+| N2 | `dot-ui` in Rust (written, to be reviewed); both programs built for the six targets, in the release, the packages and CI; ADR-026 | `ui` | 23:00 | Same output as the Go program in the golden tests; staged install tree matches its list; a build without Rust says what to do |
+| N3 | The last theorems, and the faults the proofs uncover | `proofs` | 23:00 | `proofs/OPEN.txt` has no command; `lake build` passes without `sorry` and with the standard axioms only; the real code is replayed against each theorem |
+| N4 | A limit for every reading command; the 364 names; which shell code Rust should replace, and which not | `audit` | 23:00 | Each case ends with its expected status within two to three times its median; name check reports 0; survey gives a verdict and a measurement for each candidate |
+| N5 | Bring the four streams in, one at a time: proofs, audit, core, ui. Then the switch, in one commit, and the Go programs go | Lead | 01:00 | After each stream: its own tests, then the gates it touches. No `bubbletea` left in the tree |
+| N6 | Two independent reviews of the whole change: correctness, and security | Reviewers | 03:00 | Every finding is fixed with a test that failed first, or stands in the report with its severity |
+| N7 | The 137 findings, each tried again as it was found; every screen looked at in all sizes, dark, light and without colour | `audit`, `ui` | 04:00 | A table with 137 rows: fixed and seen, or open and why |
+| N8 | Faults planted in what changed; lines without a test; tests that skip | `core`, `proofs` | 04:30 | At least 90% noticed on the change; coverage at 98% of all shell lines, or the list of what is not covered with reasons |
+| N9 | The verifier accepts the coming Level 3 signer; the package files for two distributions, ready to submit | `proofs` | 04:30 | Tests with a right, an old and a wrong signer; `lintian` and `rpmlint` clean where installed |
+| N10 | Version 0.2.581, changelog, every generated file | Lead | 05:30 | `version-sync.sh --verify`; a second generation changes nothing |
+| N11 | The whole proof on the last commit: full suite, 43 gates, Lean, benchmarks, signatures. Then the report and this plan | Lead | 07:30 | The numbers in the report come from that commit |
+
+### The Night by the Clock
+
+| Time | What Happens | Decision at the End |
+| --- | --- | --- |
+| 19:30 to 23:00 | N1 to N4 side by side; reviews as commits arrive | A stream that is not finished hands over what passes and names the rest |
+| 23:00 to 01:00 | N5 | Is the Rust `dot ai` at least equal to the Go one? If not by 03:00, the switch commit is left out, the Go program stays, and the report says so |
+| 01:00 to 04:30 | N6 to N9 side by side | No open finding of high severity, or it is the first line of the report |
+| 04:30 to 05:30 | N10 | No new feature after this point |
+| 05:30 to 07:30 | N11; only faults found by the proof are fixed, and the proof runs again | Last commit at 07:30 |
+| 07:30 to 08:00 | The report; nothing changes any more | Your review |
+
+Times are targets. If time runs out, work is left out in this order: the low-severity names of N4, the screens of N7 beyond the six main sizes, N9. Never left out: the high findings, N6, N11.
+
+### Rules of the Night
+
+- Nothing is merged, tagged, released or sent to anyone. A push happens only if you allow it in the form.
+- No history is rewritten, no branch deleted, no force push.
+- No `chezmoi apply`, no `install.sh`, nothing against your real home, `~/.dotfiles` or `~/.ssh`. Tests use a home that is thrown away.
+- No prompt goes to a real AI agent from a test, and no tool is installed on this machine. Something that needs a download waits for you. (This evening a helper's command made `rustup` fetch Rust 1.89 against this rule; it reported that and removed it.)
+- A failing check is never silenced: no new exception, no lower limit, no skipped test. If it cannot be fixed, it stands in the report.
+- A fault is reproduced first; its test fails before the fix and passes after it.
+- When a hook or the permission check refuses a step, the step is left out and reported, not tried another way.
+- Your own edit in `fuzz/oss-fuzz/project.yaml` stays as it is, uncommitted.
+
+### What Can Go Wrong
+
+| Risk | What Happens Then |
+| --- | --- |
+| The usage limit or the machine stops the night | Each task commits in small finished parts, so the branch is always whole; the next session goes on from this table |
+| Two streams changed the same lines | They come in one at a time, with tests after each; `proofs` and `core` are the likely pair |
+| Something passes on Linux and fails on macOS | It can be seen only in CI. Without a push, macOS stays unproved, and the report says so |
+| The Rust programs lack something the Go ones had | The comparison of N1 and N2 shows it; the switch is one commit, so one revert takes it back |
+| The change is too large to review in one morning | The report has a reading order: ten places where a decision was made, then the rest by area |
+
+### Your Review at 08:00
+
+- **The report:** first what is open, then each line of the first table with its evidence, then the reading order.
+- **Try it:** one script that builds this branch in a home that is thrown away and opens the new `dot ai` there.
+- **Decide by form:** the pull request, the merge once CI is green, the release, and the package submissions.
