@@ -89,7 +89,8 @@ splice_block() {
 }
 
 # show_drift: the first lines of what changed; that there are some is no error.
-show_drift() { { diff -u "$target" "$out" || true; } | head -50; }
+# sed reads on to the end: diff complains when nobody does.
+show_drift() { { diff -u "$target" "$out" || true; } | sed -n '1,50p'; }
 
 api='https://api.scorecard.dev/projects/github.com/sebastienrousseau/dotfiles'
 target='docs/security/SCORECARD.md'
