@@ -273,7 +273,7 @@ func (m model) splash(w, h int) string {
 		h = 0
 	}
 	c := func(s string) string { return lipgloss.PlaceHorizontal(w, lipgloss.Center, s) }
-	grad := []lipgloss.Color{violet, mauve, pink}
+	grad := []lipgloss.TerminalColor{violet, mauve, pink}
 	var b []string
 	b = append(b, "", c(selSt.Render("◆")), "")
 	for i, ln := range logoArt {

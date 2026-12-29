@@ -73,11 +73,11 @@ func FuzzParseColor(f *testing.F) {
 	fb := lipgloss.Color("#000000")
 	f.Fuzz(func(t *testing.T, v string) {
 		got := parseColor(v, fb)
-		if got == fb && v != string(fb) {
+		if got == lipgloss.TerminalColor(fb) && v != string(fb) {
 			return
 		}
-		if string(got) != v {
-			t.Fatalf("parseColor(%q) returned neither fallback nor input: %q", v, got)
+		if got != lipgloss.TerminalColor(lipgloss.Color(v)) {
+			t.Fatalf("parseColor(%q) returned neither fallback nor input: %v", v, got)
 		}
 		if (len(v) != 4 && len(v) != 7) || v[0] != '#' {
 			t.Fatalf("accepted malformed color %q", v)

@@ -14,8 +14,11 @@ is absent, `ui.sh` falls back to plain output.
 | `dot-ui --version` | — | `dot-ui <version>` |
 
 Colours come from `DOT_UI_ACCENT`, `DOT_UI_SUCCESS`, `DOT_UI_WARNING`,
-`DOT_UI_ERROR`, `DOT_UI_INFO`, `DOT_UI_PANEL`, `DOT_UI_BORDER`, `DOT_UI_FG`
-and `DOT_UI_BG` (`#rgb` / `#rrggbb`; anything else falls back per field).
+`DOT_UI_ERROR`, `DOT_UI_INFO`, `DOT_UI_PANEL`, `DOT_UI_BORDER` and
+`DOT_UI_BG` (`#rgb` / `#rrggbb`; anything else falls back per field). Text and
+labels keep the terminal's own foreground. When the terminal is light and
+`DOT_UI_BG` dark, or the reverse, the built-in colours are used: a pair for
+each, at 4.5:1 or better.
 `lib/dot/ui.sh` sets them from the active theme's palette
 (`~/.config/dotfiles/palette.env`, see the theming guide).
 `DOT_UI_SNAPSHOT=1` renders a single static frame — used by golden tests

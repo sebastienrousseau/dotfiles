@@ -20,7 +20,6 @@ import (
 	"unicode/utf8"
 
 	tea "github.com/charmbracelet/bubbletea"
-	"github.com/charmbracelet/lipgloss"
 )
 
 type pickModel struct {
@@ -178,7 +177,7 @@ func (m pickModel) View() string {
 		style := m.st.Label
 		if i == m.cursor {
 			cursor = m.st.Ok.Render("▸") + " "
-			style = lipgloss.NewStyle().Bold(true).Foreground(m.st.Spin.GetForeground())
+			style = m.st.Title
 		}
 		b.WriteString("  " + cursor + style.Render(strings.TrimSpace(m.filtered[i])) + "\n")
 	}
