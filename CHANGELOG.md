@@ -4,18 +4,6 @@ This file documents all notable changes to this project. The format follows [Kee
 
 ## [0.2.581] - 2026-12-30
 
-### Breaking
-
-- `dot ai` opens a new screen (see Added). The old cockpit, its `/` commands and its saved chat are gone, and so are the settings `DOT_AI_SNAPSHOT`, `DOT_AI_SPLASH` and `DOT_AI_TOOL`, and `DOT_UI_PANEL`, which nothing drew with.
-- The archives of compiled programs for Windows hold `dot-mcp.exe` and `dot-policy.exe` only. The other two draw on macOS and Linux terminals, and nothing on Windows started them.
-- `dot shell alias export` prints the aliases. It wrote a file into the folder you were in; name one to get it.
-- The maintainer's own rules for AI agents (`~/.claude/CLAUDE.md`, `~/.codex/AGENTS.md` and the like) and the nightly copy of the maintainer's repositories are no longer installed for anybody else. An update names the files that are left and deletes none, since you may have written in them. Only the maintainer's computers need `maintainer = true` under `[data.features]`, before the update.
-- These aliases are gone, because they changed what a standard command does: `ps`, `top`, `rsync`, `scp`, `wget`, `ping`, `chmod`, `chown`, `chgrp`, `ld`, `pr`, `tree`, `halt`, `reboot` and `poweroff`. The table that `alias` prints is now drawn only with the `alias_wrapper` feature on.
-- Five flags are gone, because nothing read them: `waybar`, `mako`, `touch`, `t2` and `surface`. A settings file that still sets one works as before.
-- The aliases `tfaa` and `tfda` are gone. They applied and destroyed with Terraform without a question. `tfa` and `tfd` ask.
-- Ansible no longer runs every task as root. A play that needs root says `become: true`; for one command, add `-b`.
-- A command without its argument exits 64 and shows its own usage. Twelve of them exited 1 or 2.
-
 ### Security
 
 - The deny list for AI agents finds a denied command behind `sudo`, `env`, `xargs`, `bash -c`, `then`, `do`, in a subshell and in `<( )`. It missed 42 of the 52 ways to write one that are now tested.
@@ -62,6 +50,15 @@ This file documents all notable changes to this project. The format follows [Kee
 
 ### Changed
 
+- **Breaking:** `dot ai` opens a new screen (see Added). The old cockpit, its `/` commands and its saved chat are gone, and so are the settings `DOT_AI_SNAPSHOT`, `DOT_AI_SPLASH` and `DOT_AI_TOOL`, and `DOT_UI_PANEL`, which nothing drew with.
+- **Breaking:** The archives of compiled programs for Windows hold `dot-mcp.exe` and `dot-policy.exe` only. The other two draw on macOS and Linux terminals, and nothing on Windows started them.
+- **Breaking:** `dot shell alias export` prints the aliases. It wrote a file into the folder you were in; name one to get it.
+- **Breaking:** The maintainer's own rules for AI agents (`~/.claude/CLAUDE.md`, `~/.codex/AGENTS.md` and the like) and the nightly copy of the maintainer's repositories are no longer installed for anybody else. An update names the files that are left and deletes none, since you may have written in them. Only the maintainer's computers need `maintainer = true` under `[data.features]`, before the update.
+- **Breaking:** These aliases are gone, because they changed what a standard command does: `ps`, `top`, `rsync`, `scp`, `wget`, `ping`, `chmod`, `chown`, `chgrp`, `ld`, `pr`, `tree`, `halt`, `reboot` and `poweroff`. The table that `alias` prints is now drawn only with the `alias_wrapper` feature on.
+- **Breaking:** Five flags are gone, because nothing read them: `waybar`, `mako`, `touch`, `t2` and `surface`. A settings file that still sets one works as before.
+- **Breaking:** The aliases `tfaa` and `tfda` are gone. They applied and destroyed with Terraform without a question. `tfa` and `tfd` ask.
+- **Breaking:** Ansible no longer runs every task as root. A play that needs root says `become: true`; for one command, add `-b`.
+- **Breaking:** A command without its argument exits 64 and shows its own usage. Twelve of them exited 1 or 2.
 - `dot-ui` and `dot-ai-tui`, the programs behind lists, tables and `dot ai`, are written in Rust with petitcarnets, in place of Go with Bubble Tea. A table is drawn in under 1 ms, where it took about 20. The first `dot ai cost show` over 262 MB of transcripts takes 48 ms instead of 1.2 s, and a twelfth of the memory.
 - Commands start far fewer processes: planning the sandbox took 1,400 of them.
 - CI holds every reading command to a time limit, two to three times its median.
@@ -2847,6 +2844,7 @@ verified by `dot lint` + the existing test matrix.
 
 - See the release notes and commit history for detailed changes.
 
+[0.2.581]: https://github.com/sebastienrousseau/dotfiles/compare/v0.2.580...v0.2.581
 [0.2.580]: https://github.com/sebastienrousseau/dotfiles/compare/v0.2.579...v0.2.580
 [0.2.579]: https://github.com/sebastienrousseau/dotfiles/compare/v0.2.578...v0.2.579
 [0.2.578]: https://github.com/sebastienrousseau/dotfiles/compare/v0.2.577...v0.2.578
