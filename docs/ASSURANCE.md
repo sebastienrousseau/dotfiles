@@ -53,7 +53,7 @@ What the repository can show today:
   [`proofs/README.md`](https://github.com/sebastienrousseau/dotfiles/blob/main/proofs/README.md),
   which also says what is left out.
 - **Every third-party action SHA-pinned**, and Harden Runner in
-  every workflow except `branch-drift-guard.yml`.
+  every workflow.
 
 The gaps, so nobody has to find them:
 
@@ -172,8 +172,7 @@ under residual risks in the threat model.
   tag reference is the SLSA generator reusable workflow, which its
   maintainers require to be referenced by release tag
   ([`docs/security/CI_PINNING.md`](security/CI_PINNING.md)).
-- **Harden Runner in every workflow** except
-  `branch-drift-guard.yml`, with the jobs proven local-only in
+- **Harden Runner in every workflow**, with the jobs proven local-only in
   egress-block mode and an explicit endpoint list
   ([`docs/security/CI_EGRESS_ALLOWLIST.md`](security/CI_EGRESS_ALLOWLIST.md)).
 - **Releases carry provenance:** SLSA build provenance (Level 2) on
@@ -201,6 +200,6 @@ under residual risks in the threat model.
   files render with chezmoi data before deployment, so
   `.chezmoidata.toml` is schema-validated and the trust boundary is
   documented per surface in the threat model.
-- `_cached_eval` output files under `~/.cache/shell/` are sourced on
+- `_cached_eval` output files under `~/.cache/<shell>/` (`~/.cache/zsh/`) are sourced on
   startup; the cache key includes the tool binary's mtime and
   realpath so a swapped binary invalidates its cache.

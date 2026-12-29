@@ -100,7 +100,10 @@ check --no-lean
 assert_equals "0" "$RC" "the counted figures: $OUT"
 printf '%s\n' '- **18 features have a theorem about a decision of their own**' '- **3 have one only about the way there**' \
   >"$WORK/p/proofs/README.md"
-refuses "an old figure" "proofs/README.md: want **4 have one only about the way there"
+refuses "an old figure" 'proofs/README.md: says "**3 have one only", want "**4 have one only"'
+check --no-lean --add
+assert_equals "0" "$RC" "--add corrects it: $OUT"
+assert_file_contains "$WORK/p/proofs/README.md" '**4 have one only about the way there**' "with the counts of the report"
 
 test_start "proof_coverage_fails_for_a_line_about_nothing"
 product
@@ -151,6 +154,13 @@ assert_contains "theorem Dotfiles.Lock.t: sorryAx" "$OUT" "is named"
 SAYS="<stdin>:9:0: error: not a theorem" LAKE_RC=1 check
 assert_equals "1" "$RC" "a theorem that is not there"
 assert_contains "theorem Dotfiles.Lock.t: unknown to Lean" "$OUT" "is named"
+
+test_start "proof_coverage_says_when_lean_is_missing"
+rm "${WORK:?}/bin/lake"
+PATH="$(dirname "$(command -v python3)")" check
+assert_equals "1" "$RC" "it cannot vouch for the theorems"
+assert_contains "Lean is not installed" "$OUT" "and says what is missing"
+assert_not_contains "Traceback" "$OUT" "without a Python traceback"
 
 # The other half of `make proof-check`: the table the theorems are about.
 test_start "proof_table_check_fails_when_the_code_moved_on"
