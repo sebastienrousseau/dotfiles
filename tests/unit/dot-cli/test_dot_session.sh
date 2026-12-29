@@ -101,6 +101,8 @@ if command -v tmux >/dev/null 2>&1; then
   assert_equals "1" "$RC" "a taken name fails"
   session tmux stop api
   assert_equals "web" "$("$WORK/tmux" list-sessions -F '#{session_name}')" "stop ends it"
+  session tmux stop zz
+  assert_equals "1 No session is named zz: dot session list shows them." "$RC $OUT" "an unknown name is said in our words, not tmux's"
 else
   test_skip "tmux is not installed"
 fi

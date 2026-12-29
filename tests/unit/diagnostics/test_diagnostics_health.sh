@@ -103,6 +103,15 @@ test_start "health_node_manager_mise"
 health "$HL/h-node" -- -j
 assert_equals "pass|mise" "$(check_of 'Node version manager')" "mise counts as the node version manager"
 
+test_start "health_rustup_without_a_toolchain"
+stub rustc 'echo "rustup could not choose a version of rustc to run" >&2; exit 1'
+health "$HL/h-rust" -- -v
+assert_file_contains "$HL/out" "rustup has none: rustup default stable" "rustc alone is no toolchain"
+stub rustc 'echo "rustc 1.99.0"'
+health "$HL/h-rust" -- -v
+assert_output_not_contains "rustup has none" "cat '$HL/out'" "one that answers is"
+rm -f "${HL:?}/bin/rustc"
+
 test_start "health_nerd_font_found"
 mkdir -p "$HL/h-font/.local/share/fonts"
 : >"$HL/h-font/.local/share/fonts/FiraCodeNerdFont-Regular.ttf"

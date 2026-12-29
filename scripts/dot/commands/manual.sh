@@ -97,8 +97,8 @@ resolve_source() {
     mkdir -p "$(dirname "$cache_path")"
     local url="$MANUAL_URL/$fname"
     ui_info "manual" "fetching $url" >&2
-    if ! curl -fsSL "$url" -o "$cache_path"; then
-      ui_err "manual" "failed to download $url" >&2
+    if ! curl -fsL "$url" -o "$cache_path"; then
+      ui_err "manual" "failed to download $url; dot help --manual --offline opens the copy on this machine" >&2
       return 1
     fi
   fi

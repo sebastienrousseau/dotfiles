@@ -13,6 +13,8 @@ source "$SCRIPT_DIR/../../lib/dot/ui.sh"
 # shellcheck source=../../lib/dot/log.sh
 # shellcheck disable=SC1091
 source "$SCRIPT_DIR/../../lib/dot/log.sh"
+# shellcheck source=../../lib/dot/probe.sh
+source "$SCRIPT_DIR/../../lib/dot/probe.sh"
 # shellcheck source=../../lib/dot/source-tree.sh
 source "$SCRIPT_DIR/../../lib/dot/source-tree.sh"
 # Deliberately NOT lib/dot/utils.sh's has_command, though it is identical.
@@ -243,7 +245,9 @@ check_dev_tools() {
     check "Python" "warn" "Not installed"
   fi
 
-  check_that "Rust toolchain" "warn" "Not installed" has_command rustc
+  # rustup's rustc is there without a toolchain, and then does not answer.
+  check_that "Rust toolchain" "warn" "$(has_command rustc && echo "rustup has none: rustup default stable" || echo "Not installed")" \
+    dot_probe 5 rustc --version
 
   check_that "Go" "warn" "Not installed" has_command go
 }

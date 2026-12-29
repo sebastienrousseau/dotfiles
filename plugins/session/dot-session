@@ -69,10 +69,11 @@ session_select() {
 }
 
 # session_stop NAME: end it and forget it; one that ended already is only
-# forgotten, when the runtime said so: one that may be live stays saved.
+# forgotten, when the runtime said so: one that may be live stays saved. The
+# runtime's own words are for a session that would not end.
 session_stop() {
-  local rc=0 live
-  dot_rt_stop "$BACKEND" "$1" || rc=$?
+  local rc=0 live said
+  said="$(dot_rt_stop "$BACKEND" "$1" 2>&1)" || rc=$?
   if ((rc == 0)); then
     saved_forget "$1" || true
     return 0
@@ -81,7 +82,14 @@ session_stop() {
     ui_err "$1" "not stopped, and $BACKEND did not say whether it is live" >&2
     return "$rc"
   }
-  ! grep -qxF -e "$1" <<<"$live" && saved_forget "$1" || return "$rc"
+  if grep -qxF -e "$1" <<<"$live"; then
+    ui_err "$1" "not stopped${said:+: $said}" >&2
+    return "$rc"
+  fi
+  saved_forget "$1" || {
+    printf 'No session is named %s: dot session list shows them.\n' "$1" >&2
+    return "$rc"
+  }
   echo "$1 had ended; it is forgotten."
 }
 

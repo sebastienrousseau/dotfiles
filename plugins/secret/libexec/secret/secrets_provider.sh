@@ -249,11 +249,11 @@ _dot_secrets_fetch_by_provider() {
     pass) dot_secrets_get_pass "$key" ;;
     plain-enc) dot_secrets_get_plain_enc "$key" ;;
     none)
-      printf 'dot_secrets_get: no provider configured for key=%s\n' "$key" >&2
+      printf 'No place to keep secrets is set up yet: dot secret init\n' >&2
       return 2
       ;;
     *)
-      printf 'dot_secrets_get: unknown provider %q\n' "$provider" >&2
+      printf 'The secrets provider %q is not one of macos-keychain, pass and plain-enc.\n' "$provider" >&2
       return 1
       ;;
   esac
