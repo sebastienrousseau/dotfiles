@@ -14,6 +14,7 @@ pub mod screen;
 #[cfg(test)]
 mod testing;
 pub mod threads;
+pub mod world;
 
 /// The version of the release this was built for.
 pub const VERSION: &str = match option_env!("DOT_VERSION") {

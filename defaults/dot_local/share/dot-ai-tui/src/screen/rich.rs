@@ -56,13 +56,17 @@ pub fn fill(line: &str, columns: usize, style: Style) -> String {
     format!("{line}{}", style.paint(&" ".repeat(room)))
 }
 
-/// `left` and `right` at the two ends of `columns`; `left` gives way.
+/// `left` and `right` at the two ends of `columns`, on `ground`; `left` gives
+/// way.
 #[must_use]
-pub fn ends(left: &str, right: &str, columns: usize) -> String {
+pub fn ends(left: &str, right: &str, columns: usize, ground: Style) -> String {
     let room = columns.saturating_sub(width(right) + 1);
     let left = cut(left, room);
     let gap = columns.saturating_sub(width(&left) + width(right));
-    cut(&format!("{left}{}{right}", " ".repeat(gap)), columns)
+    cut(
+        &format!("{left}{}{right}", ground.paint(&" ".repeat(gap))),
+        columns,
+    )
 }
 
 /// The spans in lines of at most `columns`, broken between words; a word that
@@ -217,8 +221,11 @@ mod tests {
 
     #[test]
     fn two_ends_fill_the_line_and_the_left_gives_way() {
-        assert_eq!(ends("left", "r", 8), "left   r");
-        assert_eq!(strip_ansi(&ends("a long left", "24m", 10)), "a lon… 24m");
+        assert_eq!(ends("left", "r", 8, Style::new()), "left   r");
+        assert_eq!(
+            strip_ansi(&ends("a long left", "24m", 10, Style::new())),
+            "a lon… 24m"
+        );
         assert_eq!(fill("ab", 4, Style::new()), "ab  ");
         assert_eq!(fill("abcd", 2, Style::new()), "abcd");
     }

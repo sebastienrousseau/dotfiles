@@ -1,0 +1,336 @@
+// SPDX-License-Identifier: Apache-2.0 OR MIT
+// Copyright (c) 2015-2026 Sebastien Rousseau
+
+//! The person: keys, the mouse, and what is pasted.
+
+use super::frame::{self, Click};
+use super::menu::Source;
+use super::timeline::Action;
+use super::{Command, Focus, Message, Screen};
+use crate::provider::Answer;
+use crate::threads::Item;
+use petitcarnets as tea;
+
+/// How many rows the wheel turns.
+const WHEEL: isize = 3;
+
+impl Screen {
+    /// What the person or the terminal did.
+    pub(super) fn person(&mut self, msg: tea::Msg<Message>) -> tea::Cmd<Message> {
+        match msg {
+            tea::Msg::KeyPress(key) => return self.key(key),
+            tea::Msg::Paste(text) => {
+                self.focus_composer();
+                self.composer.insert_string(&text);
+            }
+            tea::Msg::MouseClick(mouse) if mouse.button == tea::MouseButton::Left => {
+                return self.click(mouse.x, mouse.y);
+            }
+            tea::Msg::MouseWheel(mouse) => {
+                let up = mouse.button == tea::MouseButton::WheelUp;
+                self.scroll(if up { WHEEL } else { -WHEEL });
+            }
+            tea::Msg::WindowSize(size) => {
+                self.size = size;
+                let columns = frame::Layout::of(self).text;
+                self.composer.set_width(columns.saturating_sub(4));
+                self.redraw();
+            }
+            tea::Msg::BackgroundColor(ground) if !self.world.plain => {
+                let light = u32::from(ground.r) * 299
+                    + u32::from(ground.g) * 587
+                    + u32::from(ground.b) * 114;
+                self.theme = super::Theme::new(light < 128_000, &self.world.palette);
+                self.redraw();
+            }
+            tea::Msg::Focus => {
+                self.focused = true;
+                self.live[self.at].unseen = false;
+            }
+            tea::Msg::Blur => self.focused = false,
+            tea::Msg::App(Message::Composer(msg)) => {
+                return self
+                    .composer
+                    .update(&tea::Msg::App(msg))
+                    .map(Message::Composer);
+            }
+            _ => {}
+        }
+        tea::Cmd::none()
+    }
+
+    fn key(&mut self, key: tea::Key) -> tea::Cmd<Message> {
+        let name = key.keystroke();
+        if name == "ctrl+c" {
+            return self.cancel();
+        }
+        self.quitting = false;
+        self.notice.clear();
+        if self.menu.is_some() {
+            if let Some(cmd) = self.menu_key(&name, &key) {
+                return cmd;
+            }
+        } else if let Some(command) = Command::of_key(&name) {
+            return self.run(command);
+        }
+        if name == "ctrl+k" {
+            self.menu = Some(self.command_menu(Source::Own));
+            return tea::Cmd::none();
+        }
+        if self.page.is_some() {
+            self.page_key(&name);
+            return tea::Cmd::none();
+        }
+        if self.general_key(&name) {
+            return tea::Cmd::none();
+        }
+        match self.focus {
+            Focus::Threads => self.threads_key(&name, &key),
+            Focus::Composer => return self.composer_key(&name, key),
+        }
+        tea::Cmd::none()
+    }
+
+    /// Ctrl+C: closes what is open, then empties the composer, then leaves.
+    fn cancel(&mut self) -> tea::Cmd<Message> {
+        if self.menu.take().is_some() || self.page.take().is_some() {
+            return tea::Cmd::none();
+        }
+        if !self.composer.value().is_empty() {
+            self.composer.set_value("");
+            return tea::Cmd::none();
+        }
+        self.quit()
+    }
+
+    /// The menu's key, or `None` when it is for the composer behind it.
+    fn menu_key(&mut self, name: &str, key: &tea::Key) -> Option<tea::Cmd<Message>> {
+        let menu = self.menu.as_mut()?;
+        match name {
+            "esc" => self.menu = None,
+            "up" | "ctrl+p" => menu.move_by(-1),
+            "down" | "ctrl+n" => menu.move_by(1),
+            "enter" | "tab" => {
+                let Some(choice) = menu.chosen() else {
+                    // A model that is not on the list can be named.
+                    if menu.title == "Model" && !menu.typed.is_empty() {
+                        let model = menu.typed.clone();
+                        return Some(self.choose(super::menu::Choice::Model(model)));
+                    }
+                    self.menu = None;
+                    return Some(tea::Cmd::none());
+                };
+                return Some(self.choose(choice));
+            }
+            _ if menu.source != Source::Own => return None,
+            "backspace" => {
+                let mut typed = menu.typed.clone();
+                typed.pop();
+                menu.narrow(&typed);
+            }
+            _ => {
+                let typed = format!("{}{}", menu.typed, key.text);
+                menu.narrow(&typed);
+            }
+        }
+        Some(tea::Cmd::none())
+    }
+
+    fn page_key(&mut self, name: &str) {
+        let rows = usize::from(self.size.height).saturating_sub(4).max(1);
+        let Some(page) = &mut self.page else { return };
+        let last = page.lines.len().saturating_sub(rows);
+        page.from = match name {
+            "up" | "k" => page.from.saturating_sub(1),
+            "down" | "j" => page.from + 1,
+            "pgup" | "b" => page.from.saturating_sub(rows),
+            "pgdown" | "space" => page.from + rows,
+            "home" | "g" => 0,
+            "end" | "G" | "shift+g" => last,
+            _ => {
+                self.page = None;
+                return;
+            }
+        }
+        .min(last);
+    }
+
+    /// Keys that mean the same wherever the person is. Whether it was one.
+    fn general_key(&mut self, name: &str) -> bool {
+        let rows = isize::try_from(self.size.height / 2).unwrap_or(1).max(1);
+        match name {
+            "pgup" => self.scroll(rows),
+            "pgdown" => self.scroll(-rows),
+            "shift+tab" => self.next_access(),
+            "alt+up" => self.neighbour(-1),
+            "alt+down" => self.neighbour(1),
+            "ctrl+o" => self.fold_last(),
+            "esc" if self.focus == Focus::Threads => self.focus_composer(),
+            "esc" => self.stop(),
+            _ => return self.answer_key(name),
+        }
+        true
+    }
+
+    /// Answers the question, when nothing is being written: a letter of a
+    /// message must never be a yes.
+    fn answer_key(&mut self, name: &str) -> bool {
+        let asked = !self.talk().questions.is_empty();
+        if !asked || self.focus != Focus::Composer || !self.composer.value().is_empty() {
+            return false;
+        }
+        match name {
+            "y" => self.answer(Answer::Once),
+            "a" => self.answer(Answer::Session),
+            "n" => self.answer(Answer::Decline),
+            "v" => self.open_question(),
+            _ => return false,
+        }
+        true
+    }
+
+    fn threads_key(&mut self, name: &str, key: &tea::Key) {
+        let count = self.found().len();
+        match name {
+            "up" => self.row = self.row.saturating_sub(1),
+            "down" => self.row = (self.row + 1).min(count.saturating_sub(1)),
+            "enter" => {
+                let head = self.found().get(self.row).map(|h| (*h).clone());
+                if let Some(head) = head {
+                    self.show(&head);
+                    self.focus_composer();
+                }
+            }
+            "tab" => self.focus_composer(),
+            "backspace" => {
+                self.search.pop();
+                self.row = 0;
+            }
+            _ if !key.text.is_empty() => {
+                self.search.push_str(&key.text);
+                self.row = 0;
+            }
+            _ => {}
+        }
+    }
+
+    fn composer_key(&mut self, name: &str, key: tea::Key) -> tea::Cmd<Message> {
+        let empty = self.composer.value().trim().is_empty();
+        match name {
+            "enter" if !empty => {
+                let text = self.composer.value();
+                self.composer.set_value("");
+                self.send(text.trim());
+            }
+            "enter" => {}
+            "shift+enter" | "alt+enter" | "ctrl+j" => self.composer.insert_string("\n"),
+            "tab" if empty => return self.run(Command::Threads),
+            "up" if empty => self.recall(),
+            _ => {
+                let cmd = self.composer.update(&tea::Msg::KeyPress(key));
+                self.follow_word();
+                return cmd.map(Message::Composer);
+            }
+        }
+        tea::Cmd::none()
+    }
+
+    /// The last message again, to change and send once more.
+    fn recall(&mut self) {
+        let last = self.talk().items.iter().rev().find_map(|item| match item {
+            Item::User(text) => Some(text),
+            _ => None,
+        });
+        if let Some(text) = last.cloned() {
+            self.composer.set_value(&text);
+        }
+    }
+
+    pub(super) fn focus_composer(&mut self) {
+        self.focus = Focus::Composer;
+        self.search.clear();
+        // Its cursor is the terminal's own: there is no blinking to start.
+        let _ = self.composer.focus();
+        self.redraw();
+    }
+
+    /// Moves the conversation; up is positive.
+    fn scroll(&mut self, by: isize) {
+        if self.page.is_some() {
+            for _ in 0..by.unsigned_abs() {
+                self.page_key(if by > 0 { "up" } else { "down" });
+            }
+            return;
+        }
+        let rows = frame::Layout::of(self).rows;
+        let most = self.timeline.rows().len().saturating_sub(rows);
+        self.up = self.up.saturating_add_signed(by).min(most);
+    }
+
+    /// Shows the thread above or below in the list.
+    fn neighbour(&mut self, by: isize) {
+        let id = &self.talk().head.id;
+        let at = self.heads.iter().position(|h| h.id == *id);
+        let next = at.map_or(0, |at| at.saturating_add_signed(by));
+        if let Some(head) = self.heads.get(next).cloned() {
+            self.show(&head);
+        }
+    }
+
+    /// Opens or closes the last fold: the work of the last turn.
+    fn fold_last(&mut self) {
+        let folds = self
+            .timeline
+            .rows()
+            .iter()
+            .rev()
+            .filter_map(|r| match r.action {
+                Some(Action::Fold(at)) => Some(at),
+                _ => None,
+            });
+        let user = |at: &usize| matches!(self.talk().items.get(*at), Some(Item::User(_)));
+        let all: Vec<usize> = folds.collect();
+        if let Some(at) = all.iter().find(|at| user(at)).or(all.first()) {
+            self.fold(*at);
+        }
+    }
+
+    fn fold(&mut self, at: usize) {
+        if !self.open.remove(&at) {
+            self.open.insert(at);
+        }
+        self.redraw();
+    }
+
+    fn click(&mut self, x: u16, y: u16) -> tea::Cmd<Message> {
+        self.notice.clear();
+        let frame = frame::draw(self);
+        let Some(click) = frame.click_at(usize::from(x), usize::from(y)) else {
+            self.menu = None;
+            return tea::Cmd::none();
+        };
+        match click {
+            Click::Thread(id) => {
+                if let Some(head) = self.heads.iter().find(|h| h.id == id).cloned() {
+                    self.show(&head);
+                    self.focus_composer();
+                }
+            }
+            Click::Row(Action::Fold(at)) => self.fold(at),
+            Click::Row(Action::Diff(at, file)) => self.open_diff(Some((at, file))),
+            Click::Answer(answer) => self.answer(answer),
+            Click::Question => self.open_question(),
+            Click::Command(command) => return self.run(command),
+            Click::Entry(row) => {
+                if let Some(menu) = &mut self.menu {
+                    menu.row = row;
+                    if let Some(choice) = menu.chosen() {
+                        return self.choose(choice);
+                    }
+                }
+            }
+            Click::Composer => self.focus_composer(),
+        }
+        tea::Cmd::none()
+    }
+}

@@ -428,7 +428,7 @@ mod tests {
     }
 
     #[test]
-    fn escapes() {
+    fn escapes_are_read_as_the_characters_they_mean() {
         let read = |s| Value::parse(s).unwrap().as_str().to_owned();
         assert_eq!(
             read(r#""\u00e9\ud83d\ude00\b\f\/\r\t""#),

@@ -275,6 +275,7 @@ fn card(files: &[File], at: usize, look: Look<'_>, out: &mut Vec<Row>) {
         &format!("{head}  {all}"),
         &theme.accent.paint("Open diff"),
         look.columns,
+        theme.text,
     );
     out.push(Row {
         text: line,
@@ -286,6 +287,7 @@ fn card(files: &[File], at: usize, look: Look<'_>, out: &mut Vec<Row>) {
             &path,
             &counts(file.added, file.removed, theme),
             look.columns,
+            theme.text,
         );
         out.push(Row {
             text: line,

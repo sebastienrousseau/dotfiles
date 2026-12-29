@@ -1,0 +1,154 @@
+// SPDX-License-Identifier: Apache-2.0 OR MIT
+// Copyright (c) 2015-2026 Sebastien Rousseau
+
+//! The list of threads: project and age, title, branch and agent.
+
+use super::frame::{Click, Part};
+use super::rich::{cut, ends, fill, shown};
+use super::{Command, Focus, Screen, status};
+use crate::conversation::State;
+use crate::threads::Head;
+use petitcarnets::style::Style;
+
+impl Screen {
+    /// The threads that hold each word searched for.
+    pub(super) fn found(&self) -> Vec<&Head> {
+        let search = self.search.to_lowercase();
+        let words: Vec<&str> = search.split_whitespace().collect();
+        let holds = |h: &&Head| {
+            let text = format!("{} {} {} {}", h.title, h.folder, h.branch, h.agent).to_lowercase();
+            words.iter().all(|w| text.contains(w))
+        };
+        self.heads.iter().filter(holds).collect()
+    }
+
+    /// The list, `columns` wide and `rows` high.
+    pub(super) fn sidebar_part(&self, columns: usize, rows: usize) -> Part {
+        let theme = &self.theme;
+        let mut part = Part::new(columns);
+        let searching = self.focus == Focus::Threads;
+        let new = theme.accent.paint("+ New");
+        part.click(
+            &ends(
+                &theme.strong.paint(" dot ai"),
+                &new,
+                columns - 1,
+                Style::new(),
+            ),
+            Click::Command(Command::New),
+        );
+        let search = match (searching, self.search.as_str()) {
+            (true, text) => format!(" {} {}▏", theme.accent.paint("/"), shown(text)),
+            (false, _) => theme.muted.paint(" / Search"),
+        };
+        part.click(&search, Click::Command(Command::Threads));
+        part.line("");
+        let found = self.found();
+        if found.is_empty() {
+            let none = if self.search.is_empty() {
+                " No threads yet"
+            } else {
+                " No thread found"
+            };
+            part.line(&theme.muted.paint(none));
+        }
+        // Three rows and a blank one for each.
+        let fit = (rows.saturating_sub(3) / 4).max(1);
+        let from = if searching {
+            self.row.saturating_sub(fit - 1)
+        } else {
+            0
+        };
+        let mut section = "";
+        for (i, head) in found.iter().enumerate().skip(from) {
+            if part.lines.len() + 3 > rows {
+                break;
+            }
+            let name = if head.pinned {
+                "Pinned"
+            } else if head.settled {
+                "Settled"
+            } else {
+                ""
+            };
+            if name != section && !name.is_empty() {
+                part.line(&theme.muted.paint(&format!(" {name}")));
+            }
+            section = name;
+            self.entry(head, searching && i == self.row, &mut part);
+        }
+        part
+    }
+
+    fn entry(&self, head: &Head, chosen: bool, part: &mut Part) {
+        let theme = &self.theme;
+        let shown_now = head.id == self.talk().head.id;
+        let ground = if chosen || (shown_now && self.focus != Focus::Threads) {
+            theme.raised
+        } else {
+            Style::new()
+        };
+        let ink = |style: Style| style.inherit(ground);
+        let columns = part.columns.saturating_sub(2);
+        let live = self.live.iter().find(|l| l.talk.head.id == head.id);
+        let (state, unseen) = live.map_or((State::Idle, false), |l| (l.talk.state, l.unseen));
+        let right = match status(state, unseen) {
+            Some(word) => {
+                let style = match state {
+                    State::Asking => theme.warning,
+                    State::Working => theme.accent,
+                    State::Failed => theme.bad,
+                    State::Idle => theme.good,
+                };
+                ink(style).paint(word)
+            }
+            None => ink(theme.muted).paint(&age((self.world.now)().saturating_sub(head.updated))),
+        };
+        let project = head.folder.rsplit('/').next().unwrap_or_default();
+        let branch = if head.branch.is_empty() {
+            ""
+        } else {
+            head.branch.as_str()
+        };
+        let title = if head.title.is_empty() {
+            "New thread"
+        } else {
+            &head.title
+        };
+        let plain = |text: &str| shown(text).replace('\n', " ");
+        let entry_row = |left: String, end: String| {
+            let text = format!(
+                "{}{}",
+                ground.paint(" "),
+                ends(&left, &end, columns, ground)
+            );
+            fill(&text, part.columns.saturating_sub(1), ground)
+        };
+        let title_style = if shown_now { theme.strong } else { theme.text };
+        let rows = [
+            entry_row(ink(theme.muted).paint(&plain(project)), right),
+            entry_row(
+                ink(title_style).paint(&cut(&plain(title), columns)),
+                String::new(),
+            ),
+            entry_row(
+                ink(theme.muted).paint(&plain(branch)),
+                ink(theme.muted).paint(&head.agent),
+            ),
+        ];
+        for row in rows {
+            part.click(&row, Click::Thread(head.id.clone()));
+        }
+        part.line("");
+    }
+}
+
+/// How long ago, in one short word.
+pub(super) fn age(seconds: u64) -> String {
+    match seconds {
+        0..60 => "now".to_owned(),
+        60..3600 => format!("{}m", seconds / 60),
+        3600..86_400 => format!("{}h", seconds / 3600),
+        _ => format!("{}d", seconds / 86_400),
+    }
+}

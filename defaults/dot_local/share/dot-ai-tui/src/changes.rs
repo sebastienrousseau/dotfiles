@@ -115,6 +115,49 @@ pub fn patch(folder: &Path, before: &str, after: &str, path: &str) -> String {
     git(folder, None, &words).unwrap_or_default()
 }
 
+/// A worktree of the project in `folder`, on a new branch `dot/NAME`, beside
+/// the project.
+///
+/// # Errors
+///
+/// What git says when it cannot be made.
+pub fn add_worktree(folder: &Path, name: &str) -> Result<PathBuf, String> {
+    let root = root(folder);
+    let project = root.file_name().unwrap_or_default().to_string_lossy();
+    let path = root.with_file_name(format!("{project}-{name}"));
+    let output = Command::new("git")
+        .arg("-C")
+        .arg(&root)
+        .args(["worktree", "add", "-b", &format!("dot/{name}")])
+        .arg(&path)
+        .stdin(Stdio::null())
+        .output()
+        .map_err(|error| error.to_string())?;
+    if output.status.success() {
+        return Ok(path);
+    }
+    let said = String::from_utf8_lossy(&output.stderr);
+    Err(said.lines().last().unwrap_or("git failed").to_owned())
+}
+
+/// The files of the project that git does not ignore, at most `most`.
+#[must_use]
+pub fn files(folder: &Path, most: usize) -> Vec<String> {
+    let words = [
+        "ls-files",
+        "-z",
+        "--cached",
+        "--others",
+        "--exclude-standard",
+    ];
+    let list = git(folder, None, &words).unwrap_or_default();
+    list.split('\0')
+        .filter(|f| !f.is_empty())
+        .take(most)
+        .map(str::to_owned)
+        .collect()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -173,6 +216,42 @@ mod tests {
         assert_eq!(snapshot(&sub), snapshot(&folder.path));
         assert_eq!(root(&sub), std::fs::canonicalize(&folder.path).unwrap());
         assert_eq!(branch(&sub), "main");
+        assert_eq!(files(&folder.path, 9), [".gitignore", "a.txt"]);
+        assert_eq!(files(&folder.path, 1).len(), 1);
+    }
+
+    #[test]
+    fn a_worktree_is_made_beside_the_project_on_its_own_branch() {
+        let folder = Folder::new();
+        let project = folder.path.join("app");
+        std::fs::create_dir(&project).unwrap();
+        git(&project, None, &["init", "-q", "-b", "main"]).unwrap();
+        assert!(
+            add_worktree(&folder.path, "x").is_err(),
+            "there is no project"
+        );
+        let who = [
+            "-c",
+            "user.name=t",
+            "-c",
+            "user.email=t@example.com",
+            "-c",
+            "commit.gpgsign=false",
+        ];
+        let commit = [
+            "-c",
+            "core.hooksPath=/dev/null",
+            "commit",
+            "-q",
+            "--allow-empty",
+            "-m",
+            "x",
+        ];
+        git(&project, None, &[&who[..], &commit[..]].concat()).unwrap();
+        let made = add_worktree(&project, "1a").unwrap();
+        assert!(made.ends_with("app-1a"));
+        assert_eq!(branch(&made), "dot/1a");
+        assert!(add_worktree(&project, "1a").is_err(), "it is there already");
     }
 
     #[test]
@@ -181,5 +260,6 @@ mod tests {
         assert_eq!(snapshot(&folder.path), None);
         assert_eq!(branch(&folder.path), "");
         assert_eq!(root(&folder.path), folder.path);
+        assert_eq!(files(&folder.path, 9), Vec::<String>::new());
     }
 }
