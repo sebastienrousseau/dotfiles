@@ -3,8 +3,7 @@
 # Copyright (c) 2015-2026 Sebastien Rousseau
 # shellcheck disable=SC1091
 # Small entry points whose only coverage came from exercise runs that
-# asserted nothing: the zsh completion script, dot-load-benchmark's option
-# handling, the git pre-commit wrapper and the WSL contract runner. Each
+# asserted nothing: dot-load-benchmark's option handling, the git pre-commit wrapper and the WSL contract runner. Each
 # is run and its outcome checked.
 
 set -uo pipefail
@@ -22,21 +21,6 @@ run() {
   RC=0
   OUT="$("$@" 2>&1)" || RC=$?
 }
-
-# ── dot_completion ────────────────────────────────────────────────────────
-COMPLETION="$REPO_ROOT/defaults/dot_local/bin/executable_dot_completion"
-test_start "completion_help"
-run bash "$COMPLETION" --help
-assert_equals "0" "$RC" "--help exits 0"
-assert_contains "Usage: dot_completion" "$OUT" "prints its usage"
-
-test_start "completion_prints_the_zsh_script_outside_zsh"
-# Outside zsh it prints what `dot cli completion show zsh` prints: the
-# script generated from the manifests.
-run env PATH="$REPO_ROOT/bin:$PATH" HOME="$(mktemp -d)" bash "$COMPLETION"
-assert_equals "0" "$RC" "exits 0"
-assert_contains "#compdef dot" "$OUT" "prints the zsh completion"
-assert_contains "'system:updates, cleanup, scheduled maintenance'" "$OUT" "with each domain and its summary"
 
 # ── dot-load-benchmark options ────────────────────────────────────────────
 BENCH="$REPO_ROOT/defaults/dot_local/bin/executable_dot-load-benchmark"

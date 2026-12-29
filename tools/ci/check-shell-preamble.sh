@@ -25,8 +25,7 @@ _preamble_path_exempt() {
   case "$1" in
     tests/* | \
       .chezmoitemplates/aliases/* | .chezmoitemplates/functions/* | .chezmoitemplates/paths/* | \
-      defaults/.chezmoitemplates/aliases/* | defaults/.chezmoitemplates/functions/* | defaults/.chezmoitemplates/paths/* | \
-      dot_local/bin/executable_dot_completion | defaults/dot_local/bin/executable_dot_completion)
+      defaults/.chezmoitemplates/aliases/* | defaults/.chezmoitemplates/functions/* | defaults/.chezmoitemplates/paths/*)
       return 0
       ;;
   esac
