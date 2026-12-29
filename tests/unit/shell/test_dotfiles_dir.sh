@@ -31,8 +31,12 @@ if command -v chezmoi >/dev/null 2>&1; then
   render "$REPO_ROOT/defaults/dot_config/shell/00-core-paths.sh.tmpl" >"$WORK/00-core-paths.sh"
   got="$(env -u DOTFILES_DIR HOME="$WORK/home" bash -c 'source "$1" >/dev/null 2>&1; printf %s "$DOTFILES_DIR"' _ "$WORK/00-core-paths.sh")"
   assert_equals "$REPO_ROOT" "$got" "DOTFILES_DIR is chezmoi's working tree, the checkout"
-  got="$(DOTFILES_DIR=/srv/mine HOME="$WORK/home" bash -c 'source "$1" >/dev/null 2>&1; printf %s "$DOTFILES_DIR"' _ "$WORK/00-core-paths.sh")"
-  assert_equals "/srv/mine" "$got" "a DOTFILES_DIR already set is kept"
+  old="$WORK/installs/github-sebastienrousseau-dotfiles/0.0.1"
+  mkdir -p "$WORK/mine" "$old"
+  sets() { DOTFILES_DIR="$1" HOME="$WORK/home" bash -c 'source "$1" >/dev/null 2>&1; printf %s "$DOTFILES_DIR"' _ "$WORK/00-core-paths.sh"; }
+  assert_equals "$WORK/mine" "$(sets "$WORK/mine")" "a DOTFILES_DIR already set is kept"
+  assert_equals "$REPO_ROOT" "$(sets "$WORK/gone")" "unless its folder is gone"
+  assert_equals "$REPO_ROOT" "$(sets "$old")" "or it is a release from before an update"
   got="$(env -u DOTFILES_DIR HOME="$WORK/home" bash -c 'source "$1" >/dev/null 2>&1; env | grep -c "^DOTFILES_DIR="' _ "$WORK/00-core-paths.sh")"
   assert_equals "1" "$got" "and exported to the commands the shell runs"
 
