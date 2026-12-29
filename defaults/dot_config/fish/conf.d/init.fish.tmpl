@@ -109,12 +109,6 @@ function _dotfiles_async_init
             end
         end
     end
-    # Pueue daemon (deferred here to avoid blocking shell startup)
-    if command -v pueue >/dev/null; and not pueue status >/dev/null 2>&1
-        if command -v pueued >/dev/null
-            pueued -d >/dev/null 2>&1
-        end
-    end
 end
 
 function _dotfiles_trigger_hydration --on-event fish_prompt

@@ -498,13 +498,11 @@ DRY_RUN=1 heal 'MISSING_DEPS_FOUND=1; heal_mise_tools'
 assert_contains "DRY: run 'mise install'" "$(output)" "a dry run says what it would do"
 assert_equals "" "$(calls)" "and does not do it"
 
-test_start "heal_mise_tools_starts_the_pueue_daemon"
+test_start "heal_mise_tools_installs_and_starts_nothing"
 stub pueue 'exit 1'
 stub pueued
 heal '_pkg_install() { shift 3; "$@"; }; MISSING_DEPS_FOUND=1; heal_mise_tools'
-assert_equals "mise install
-pueue status
-pueued -d" "$(calls)" "a daemon that is not running is started"
+assert_equals "mise install" "$(calls)" "and no daemon is started unasked"
 stub mise 'exit 1'
 heal '_pkg_install() { shift 3; "$@"; }; MISSING_DEPS_FOUND=1; heal_mise_tools'
 assert_equals "1" "$?" "a failed mise install is returned"

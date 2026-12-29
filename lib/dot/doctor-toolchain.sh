@@ -150,7 +150,7 @@ _doctor_infrastructure() {
     if "$(get_cmd_path pueue)" status >/dev/null 2>&1; then
       _ok "pueue daemon" "running"
     else
-      _warn "pueue daemon" "not running (pueued -d)"
+      _ok "pueue daemon" "not running; silent-run starts it"
     fi
   fi
 }

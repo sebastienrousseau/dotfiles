@@ -26,7 +26,7 @@ OWN=(.bashrc .zshrc .gitconfig .config/nvim/init.lua)
 # in_home <command> [args]: run it as the reader would, seeing nothing of the
 # real home, session or environment.
 in_home() {
-  (cd "$HOME_DIR" && env -i HOME="$HOME_DIR" XDG_RUNTIME_DIR="$WORK/run" TMPDIR="$WORK/tmp" \
+  (cd "$HOME_DIR" && env -i HOME="$HOME_DIR" SSH_AUTH_SOCK="$WORK/run/no-agent" XDG_RUNTIME_DIR="$WORK/run" TMPDIR="$WORK/tmp" \
     PATH="$STUBS:$HOME_DIR/.local/bin:$WORK/tools:/usr/local/bin:/usr/bin:/bin" \
     LANG=C TERM=dumb NO_COLOR=1 DOTFILES_CONTAINER=0 DOTFILES_NONINTERACTIVE=1 \
     GIT_CONFIG_NOSYSTEM=1 GNUPGHOME="$HOME_DIR/.gnupg" MIG_WORK="$WORK" \

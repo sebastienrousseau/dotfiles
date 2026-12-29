@@ -156,13 +156,13 @@ EOF
 chmod +x "$WORK/bin/pueued"
 rm -f "$WORK/pueue-up"
 PATH="$WORK/bin:$PATH" FAKE_PUEUE_RUNNING="$WORK/pueue-up" _doctor_infrastructure
-assert_contains "WARN:pueue daemon:not running (pueued -d)" "$(cat "$EVENTS")" "says that the daemon is stopped"
+assert_contains "OK:pueue daemon:not running; silent-run starts it" "$(cat "$EVENTS")" "says that the daemon is stopped"
 assert_false "[[ -e '$WORK/pueue-up' ]]" "and does not start it"
 
 # Case 3: pueue not running and no pueued available
 : >"$EVENTS"
 rm -f "$WORK/bin/pueued" "$WORK/pueue-up"
 PATH="$WORK/empty" FAKE_PUEUE_RUNNING="$WORK/pueue-up" _doctor_infrastructure
-assert_contains "WARN:pueue daemon:not running (pueued -d)" "$(cat "$EVENTS")" "warns when pueue stopped and pueued missing"
+assert_contains "OK:pueue daemon:not running; silent-run starts it" "$(cat "$EVENTS")" "nor is it a fault without pueued"
 
 test_summary

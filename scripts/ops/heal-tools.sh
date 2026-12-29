@@ -304,12 +304,7 @@ heal_mise_tools() {
 
   if [[ "$DRY_RUN" == "1" ]]; then
     log_dry "run 'mise install' to ensure all tools are present"
-  elif _pkg_install "mise tools" 0 1 mise install; then
-    # Start pueue daemon if it was just installed but not running
-    if command -v pueued >/dev/null && ! pueue status >/dev/null 2>&1; then
-      pueued -d 2>/dev/null || true
-    fi
   else
-    return 1
+    _pkg_install "mise tools" 0 1 mise install
   fi
 }
