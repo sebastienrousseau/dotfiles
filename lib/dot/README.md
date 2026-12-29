@@ -31,7 +31,7 @@ and adds the host-only helpers.
 | File | Exports |
 |------|---------|
 | `sdk.sh` (SDK) | `die`, `warn`, `info`, `has_command`, `dot_need_tool`, `validate_name`, `resolve_source_dir`, `require_source_dir`, `resolve_chezmoi_source_dir`, `run_script`, `dotfiles_version`, `dot_command_summary` (from the command table), `dot_ui_command_banner`; also sources `ui.sh`, `platform.sh` and `preflight.sh` |
-| `utils.sh` (host) | `sed_in_place`, `check_cmd`, `validate_xdg_path`, `is_help_flag`, `dot_show_help`, `handle_help_flag`; sources `sdk.sh` |
+| `utils.sh` (host) | `check_cmd`, `validate_xdg_path`, `is_help_flag`, `dot_show_help`, `handle_help_flag`; sources `sdk.sh` |
 | `ui.sh` (SDK), with `ui-ask.sh`, `ui-steps.sh`, `ui-table.sh` and `ui-progress.sh`, which it loads | `ui_ok`, `ui_warn`, `ui_err` (stderr), `ui_fail` (failed result row, stdout), `ui_info`, `ui_header`, `ui_section`, `ui_table_begin/add/end`, `ui_spinner_*`, `ui_steps_*`, `ui_pick`, `ui_confirm`, `ui_run_cmd` |
 | `platform.sh` (SDK) | `dot_platform_id`, `dot_host_os`, `dot_is_wsl`, `dot_path_to_unix`, `dot_path_to_native`, `dot_open_path`, `dot_require_platform` |
 | `log.sh` (SDK) | `dot_log` (log.v1 events in `$XDG_STATE_HOME/dot/<domain>/log.jsonl`), `dot_metric`, `dot_log_tail`, `dot_log_prune`, `dot_agent_session_log`, `dot_jsonl_append` (deprecated), `log_info/warn/error/success` shims |

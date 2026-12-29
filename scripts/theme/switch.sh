@@ -60,7 +60,6 @@ fi
 # Default family (must ship a dark+light pair in themes.toml). Maui uses one
 # dynamic HEIC wallpaper while exposing separate palettes to applications.
 DEFAULT_DARK="maui-dark"
-DEFAULT_LIGHT="maui-light"
 
 # Machine-local chezmoi overrides take precedence over repository defaults.
 # Theme switching writes only these overrides so selecting a wallpaper never

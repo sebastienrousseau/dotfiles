@@ -48,23 +48,12 @@ _DOT_SOURCE_DIR_CACHE=""
 # The three helpers below set resolve_source_dir's `dir` (bash's dynamic
 # scope): a $( ) for each would add a process to every command.
 
-# _dot_sdk_checkout: dir becomes the checkout this file is in. Post-Phase 1:
-# lib lives at lib/dot/, so repo root is two levels up. Pre-Phase 1 it was
-# scripts/dot/lib/ (three levels up). Probe both for safety while older
-# deployments may still have the legacy layout.
+# _dot_sdk_checkout: dir becomes the checkout this file is in, two levels up,
+# when it is in one.
 _dot_sdk_checkout() {
-  local candidate repo_candidate
   if [[ "$_DOT_SDK_DIR" == /*/lib/dot && -f "$_DOT_SDK_DIR/ui.sh" ]]; then
     dir="${_DOT_SDK_DIR%/lib/dot}"
-    return 0
   fi
-  for candidate in "$_DOT_SDK_DIR/../.." "$_DOT_SDK_DIR/../../.."; do
-    repo_candidate="$(cd "$candidate" && pwd 2>/dev/null)" || continue
-    if [[ -n "$repo_candidate" && -f "$repo_candidate/lib/dot/ui.sh" ]]; then
-      dir="$repo_candidate"
-      break
-    fi
-  done
 }
 
 # _dot_sdk_installed: dir becomes the source folder of an installed host.

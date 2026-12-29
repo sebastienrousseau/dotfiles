@@ -302,8 +302,7 @@ _dot_help_asked() {
   ((asked)) || return 0
   [[ -z "$_NAME_WAS" ]] || printf 'dot %s is short for dot %s\n\n' "$_NAME_WAS" "$_NAME_TARGET"
   _dot_help_verb_known "${spelled[@]}"
-  _dot_help_spelling "${spelled[@]}" && exit 0
-  return 0
+  ! _dot_help_spelling "${spelled[@]}" || exit 0
 }
 
 # _dot_help_verb_known WORD...: `dot <domain> [object] <word> --help`

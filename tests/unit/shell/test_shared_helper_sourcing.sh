@@ -4,7 +4,7 @@
 # shellcheck disable=SC1090,SC1091,SC2034
 # Every shared helper a script calls must be reachable from that script.
 #
-# `check_cmd`, `sed_in_place` and `has_command` were each copy-pasted into
+# `check_cmd` and `has_command` were each copy-pasted into
 # half a dozen scripts. Consolidating them into lib/dot/utils.sh is only
 # safe if the callers actually source it, and that is exactly the step
 # that is easy to skip: deleting a local definition and leaving behind a
@@ -33,7 +33,7 @@ cd "$REPO_ROOT" || exit 1
 # Helpers that live in lib/ and are shared rather than script-local. A name
 # only belongs here once it has a single canonical definition; listing one
 # that is still duplicated does not fail, it just checks less.
-SHARED_HELPERS="check_cmd sed_in_place has_command"
+SHARED_HELPERS="check_cmd has_command"
 
 # Where callers are looked for (plugins/ holds the modules that left
 # scripts/dot/commands, P2.1). lib/ is included as a caller source but

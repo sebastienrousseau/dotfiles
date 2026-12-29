@@ -31,15 +31,6 @@ log_step() {
   ui_section "$*"
 }
 
-# Cross-platform sed in-place (BSD vs GNU)
-sed_in_place() {
-  if sed --version >/dev/null 2>&1; then
-    sed -i "$@" # GNU
-  else
-    sed -i '' "$@" # BSD (macOS)
-  fi
-}
-
 usage() {
   local current
   current=$(current_version)

@@ -116,19 +116,11 @@ toggle_theme() {
   local current
   current="$(current_theme)"
 
-  if is_dark_theme "$current"; then
-    if [[ "$current" == *-dark ]]; then
-      set_theme "${current%-dark}-light"
-    else
-      set_theme "$DEFAULT_LIGHT"
-    fi
-  else
-    if [[ "$current" == *-light ]]; then
-      set_theme "${current%-light}-dark"
-    else
-      set_theme "$DEFAULT_DARK"
-    fi
-  fi
+  case "$current" in
+    *-dark) set_theme "${current%-dark}-light" ;;
+    *-light) set_theme "${current%-light}-dark" ;;
+    *) set_theme "$DEFAULT_DARK" ;;
+  esac
 }
 
 # Switch to the next wallpaper family while preserving mode.
