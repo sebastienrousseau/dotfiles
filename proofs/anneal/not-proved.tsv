@@ -1,0 +1,24 @@
+# SPDX-License-Identifier: Apache-2.0 OR MIT
+# Copyright (c) 2015-2026 Sebastien Rousseau
+# program	function	why it is not proved
+defaults/dot_local/share/dot-ai-tui/src/decide.rs	milliseconds	not proved yet
+defaults/dot_local/share/dot-ai-tui/src/decide.rs	percent	not proved yet
+defaults/dot_local/share/dot-ai-tui/src/decide.rs	within	not proved yet
+defaults/dot_local/share/dot-ai-tui/src/decide.rs	sidebar	not proved yet
+defaults/dot_local/share/dot-ai-tui/src/decide.rs	beside	not proved yet
+defaults/dot_local/share/dot-ai-tui/src/decide.rs	text	not proved yet
+defaults/dot_local/share/dot-ai-tui/src/decide.rs	margin	not proved yet
+defaults/dot_local/share/dot-ai-tui/src/decide.rs	box_rows	not proved yet
+defaults/dot_local/share/dot-ai-tui/src/decide.rs	most_up	not proved yet
+defaults/dot_local/share/dot-ai-tui/src/decide.rs	scrolled	not proved yet
+defaults/dot_local/share/dot-ai-tui/src/decide.rs	kept_in_place	not proved yet
+defaults/dot_local/share/dot-ai-tui/src/decide.rs	first_shown	not proved yet
+defaults/dot_local/share/dot-ai-tui/src/decide.rs	kept_after	not proved yet
+defaults/dot_local/share/dot-ai-tui/src/decide.rs	cut_back	not proved yet
+defaults/dot_local/share/dot-ui/src/decide.rs	within	not proved yet
+defaults/dot_local/share/dot-ui/src/decide.rs	list_rows	not proved yet
+defaults/dot_local/share/dot-ui/src/decide.rs	cursor_after	not proved yet
+defaults/dot_local/share/dot-ui/src/decide.rs	first_shown	not proved yet
+defaults/dot_local/share/dot-ui/src/decide.rs	filled	not proved yet
+defaults/dot_local/share/dot-ui/src/decide.rs	is_shown	not proved yet
+defaults/dot_local/share/dot-ui/src/decide.rs	state_at_the_end	not proved yet
