@@ -156,6 +156,9 @@ _fleet_drift_host() {
   if [[ "$rc" == refused || "$rc" == 255 ]]; then
     ui_fail "$name" "no answer ($(head -1 "$dir/$n.err"))"
     return 1
+  elif [[ "$rc" == 127 && "$(head -1 "$dir/$n.err")" == "dot is not installed"* ]]; then
+    ui_fail "$name" "$(head -1 "$dir/$n.err")"
+    return 1
   elif [[ "$out" != *'"schema":"ai/inventory.v1"'* ]]; then
     ui_fail "$name" "no inventory (dot config update there)"
     return 1

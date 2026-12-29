@@ -43,6 +43,7 @@ remote_home() { # TARGET RECORDS COSTS
   cat >"$home/bin/dot" <<'EOF'
 #!/bin/bash
 case "$*" in
+  --version) echo "dot 0.2.581" ;;
   "ai status --json") cat "$HOME/records" ;;
   "ai check") echo "AI doctor on $(basename "$HOME")"; exit "$(cat "$HOME/check-rc" 2>/dev/null || echo 3)" ;;
 esac
@@ -161,7 +162,7 @@ test_start "check_on_a_host"
 ai check --on alpha
 assert_equals "3" "$RC" "its exit status"
 assert_contains "AI doctor on u@alpha.test" "$OUT" "its output"
-assert_equals "dot ai check" "$(cat "$WORK/remote/last-cmd")" "the command it ran"
+assert_equals "dot ai check" "$(sed 's/.* || exit 127; //' "$WORK/remote/last-cmd")" "the command it ran"
 
 printf '0\n' >"$WORK/remote/u@beta.test/check-rc"
 ai check --on beta

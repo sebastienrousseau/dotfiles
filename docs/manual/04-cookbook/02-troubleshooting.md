@@ -302,6 +302,19 @@ done
 dot fleet apply --host laptop
 ```
 
+### Symptom: `dot fleet apply` says "dot is not installed on this host"
+
+**Cause**: On that host there is no `dot` in `~/.local/bin` or on the `PATH`
+that SSH gives a command. When the message names another program, that one has
+the name: Graphviz installs a `dot` too.
+
+**Fix**: Install the dotfiles on that host, as the user in `fleet.toml`
+([install methods](../02-tutorials/07-install-methods.md)), then:
+
+```sh
+dot fleet apply --host laptop
+```
+
 ### Symptom: Git shows a signed commit as untrusted
 
 **Cause**: The signer's SSH public key is not in

@@ -62,7 +62,7 @@ fleet "$GOOD" --jobs 2 --cmd true
 assert_equals "0" "$FL_RC" "--jobs 2 applies normally"
 
 test_start "fleet_ssh_gets_option_terminator"
-assert_contains "-- user@alpha.test true" "$(cat "$WORK/ssh.log" 2>/dev/null)" \
+assert_contains "-- user@alpha.test export PATH=\"\$HOME/.local/bin:\$PATH\"; true" "$(cat "$WORK/ssh.log" 2>/dev/null)" \
   "ssh receives -- before the target"
 
 test_start "fleet_ssh_keepalive"

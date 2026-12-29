@@ -58,7 +58,11 @@ if [[ "$target" == u@old* ]]; then
   echo "dot: 'dot ai inventory show' is not available yet" >&2
   exit 127
 fi
-[[ "$cmd" == "dot ai inventory show --json" ]] && cat "$FLEET_REMOTE/$target/inventory.json"
+if [[ "$target" == u@none* ]]; then
+  echo "dot is not installed on this host" >&2
+  exit 127
+fi
+[[ "$cmd" == *"; dot ai inventory show --json" ]] && cat "$FLEET_REMOTE/$target/inventory.json"
 EOF
 chmod +x "$WORK/bin/ssh"
 
@@ -83,7 +87,7 @@ drift show --agents
 assert_equals "0" "$RC" "exit 0"
 assert_contains "alpha" "$OUT" "the host"
 assert_contains "agents at their pins, hooks wired, this machine's policy" "$OUT" "in step"
-assert_equals "dot ai inventory show --json" "$(cat "$WORK/remote/last-cmd")" "what each host is asked"
+assert_equals "dot ai inventory show --json" "$(sed 's/.* || exit 127; //' "$WORK/remote/last-cmd")" "what each host is asked"
 
 test_start "each_hosts_drift_is_named"
 hosts alpha=u@alpha.test beta=u@beta.test down=u@down.test old=u@old.test
@@ -96,6 +100,12 @@ assert_contains "AI policy differs from this machine's (dot fleet apply --agents
 assert_contains "Connection refused" "$OUT" "a host that did not answer, and why"
 assert_contains "no inventory (dot config update there)" "$OUT" "a host whose dot has no inventory"
 assert_contains "1 of 4 hosts in step" "$OUT" "a summary"
+
+test_start "a_host_without_dot_says_so"
+hosts none=u@none.test
+drift show --agents
+assert_equals "1" "$RC" "exit 1"
+assert_contains "none                                dot is not installed on this host" "$OUT" "the reason, not advice to run its dot"
 
 test_start "failed_host_rows_stay_on_stdout"
 # A host that did not answer is a result row: stdout, not stderr (ui_fail).

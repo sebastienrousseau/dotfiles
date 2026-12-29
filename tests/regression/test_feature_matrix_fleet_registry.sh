@@ -508,8 +508,8 @@ TOML
   test_start "fm_fleet_apply_ssh_fanout_reaches_every_host"
   fm_expect_any "2 ok"
   test_start "fm_fleet_apply_ssh_fanout_terminates_options"
-  if grep -q -- '-- user@alpha.test true' "$log" 2>/dev/null &&
-    grep -q -- '-- user@beta.test true' "$log" 2>/dev/null &&
+  if grep -q -- '-- user@alpha.test export PATH="$HOME/.local/bin:$PATH"; true' "$log" 2>/dev/null &&
+    grep -q -- '-- user@beta.test export PATH="$HOME/.local/bin:$PATH"; true' "$log" 2>/dev/null &&
     grep -q 'ServerAliveInterval=' "$log" 2>/dev/null; then
     fm_pass "ssh got --, the target and keep-alives"
   else

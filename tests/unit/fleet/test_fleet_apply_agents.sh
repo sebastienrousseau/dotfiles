@@ -32,6 +32,7 @@ home="$FLEET_REMOTE/$target"
 mkdir -p "$home/bin"
 cat >"$home/bin/dot" <<'DOT'
 #!/bin/bash
+[[ "$*" != --version ]] || { echo "dot 0.2.581"; exit; }
 printf 'dot %s\n' "$*" >>"$HOME/calls"
 if [[ "$*" == "ai policy check --policy "* ]]; then
   ! grep -q 'mode = "bad"' "$5"

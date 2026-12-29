@@ -410,8 +410,8 @@ rc=$?
 assert_equals 0 "$rc" "verified apply exits 0"
 assert_contains "all hosts found in known_hosts" "$out" "verification confirmation"
 assert_contains "2 ok / 0 failed / 2 total" "$out" "summary line"
-assert_file_contains "$SSH_LOG" "user@alpha.test echo hi" "alpha received the command"
-assert_file_contains "$SSH_LOG" "user@beta.test:2222 echo hi" "beta received the command"
+assert_file_contains "$SSH_LOG" "user@alpha.test export PATH=\"\$HOME/.local/bin:\$PATH\"; echo hi" "alpha received the command"
+assert_file_contains "$SSH_LOG" "user@beta.test:2222 export PATH=\"\$HOME/.local/bin:\$PATH\"; echo hi" "beta received the command"
 assert_file_contains "$EVENTS" '"event":"fleet_apply"' "apply events emitted"
 assert_file_contains "$EVENTS" '"host":"beta"' "event carries the host"
 
@@ -454,7 +454,7 @@ out="$(fleet push --host alpha --cmd "uptime" 2>&1)"
 rc=$?
 assert_equals 0 "$rc" "push alias exits 0"
 assert_contains "1 ok / 0 failed / 1 total" "$out" "single host summary"
-assert_file_contains "$SSH_LOG" "user@alpha.test uptime" "only alpha contacted"
+assert_file_contains "$SSH_LOG" "user@alpha.test export PATH=\"\$HOME/.local/bin:\$PATH\"; uptime" "only alpha contacted"
 
 # The default command, run by an ssh shim that executes it against a `dot`
 # stub recording each call: the host pulls and applies, then runs doctor
@@ -462,7 +462,7 @@ assert_file_contains "$SSH_LOG" "user@alpha.test uptime" "only alpha contacted"
 test_start "fleet_apply_default_command_pulls_then_checks"
 DOT_CALLS="$TMP/dot-calls.log"
 mkdir -p "$TMP/remote-bin"
-printf '#!/usr/bin/env bash\nprintf "%%s\\n" "$*" >>"%s"\n' "$DOT_CALLS" >"$TMP/remote-bin/dot"
+printf '#!/usr/bin/env bash\n[[ "$*" != --version ]] || { echo "dot 0.2.581"; exit; }\nprintf "%%s\\n" "$*" >>"%s"\n' "$DOT_CALLS" >"$TMP/remote-bin/dot"
 chmod +x "$TMP/remote-bin/dot"
 cp "$SHIMS/ssh" "$TMP/ssh.recording"
 cat >"$SHIMS/ssh" <<SHIM
