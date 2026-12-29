@@ -16,8 +16,9 @@ CHEZMOI_CFG="${XDG_CONFIG_HOME:-$HOME/.config}/chezmoi/chezmoi.toml"
 
 # Resolve dotfiles repo root, then descend into chezmoi source subdir if
 # .chezmoiroot is present (where chezmoi files live in defaults/)
-_DOTFILES_ROOT="${DOTFILES_DIR:-$HOME/.dotfiles}"
-[[ ! -d "$_DOTFILES_ROOT" && -d "${HOME}/.local/share/chezmoi" ]] && _DOTFILES_ROOT="${HOME}/.local/share/chezmoi"
+# shellcheck source=../../lib/dot/source-tree.sh disable=SC1091
+source "$SCRIPT_DIR/../../lib/dot/source-tree.sh"
+_DOTFILES_ROOT="$(dot_source_tree "$(cd "$SCRIPT_DIR/../.." && pwd)")" || _DOTFILES_ROOT="$HOME/.dotfiles"
 _CHEZMOI_SRC="$_DOTFILES_ROOT"
 if [[ -f "$_DOTFILES_ROOT/.chezmoiroot" ]]; then
   _sub="$(head -1 "$_DOTFILES_ROOT/.chezmoiroot" | tr -d '[:space:]')"

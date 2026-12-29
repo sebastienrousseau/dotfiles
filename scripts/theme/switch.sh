@@ -29,23 +29,9 @@ source "$SCRIPT_DIR/../../lib/dot/ui.sh"
 
 ui_init
 
-resolve_source_dir() {
-  if [ -n "${CHEZMOI_SOURCE_DIR:-}" ] && [ -d "$CHEZMOI_SOURCE_DIR" ]; then
-    echo "$CHEZMOI_SOURCE_DIR"
-    return
-  fi
-  if [ -d "${DOTFILES_DIR:-$HOME/.dotfiles}" ]; then
-    echo "${DOTFILES_DIR:-$HOME/.dotfiles}"
-    return
-  fi
-  if [ -d "$HOME/.local/share/chezmoi" ]; then
-    echo "$HOME/.local/share/chezmoi"
-    return
-  fi
-  echo ""
-}
-
-SRC_DIR="$(resolve_source_dir)"
+# shellcheck source=../../lib/dot/source-tree.sh
+source "$SCRIPT_DIR/../../lib/dot/source-tree.sh"
+SRC_DIR="$(dot_source_tree "$(cd "$SCRIPT_DIR/../.." && pwd)")" || SRC_DIR=""
 if [ -z "$SRC_DIR" ]; then
   ui_err "Dotfiles source" "not found"
   exit 1

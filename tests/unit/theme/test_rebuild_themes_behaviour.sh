@@ -49,6 +49,8 @@ setup() {
   W="$WORK/c$((++N))"
   mkdir -p "$W/home/.dotfiles/defaults/.chezmoidata" "$W/home/.dotfiles/defaults/.theme-manifest" "$W/home/Pictures/Wallpapers" "$W/scripts/theme" "$W/stubs"
   echo defaults >"$W/home/.dotfiles/.chezmoiroot"
+  mkdir -p "$W/lib/dot"
+  ln -s "$REPO_ROOT/lib/dot/source-tree.sh" "$W/lib/dot/"
   ln -s "$REPO_ROOT/scripts/theme/rebuild-themes.sh" "$REPO_ROOT/scripts/theme/fallback-themes.toml" "$W/scripts/theme/"
   cat >"$W/scripts/theme/extract-theme.py" <<'PY'
 import sys

@@ -34,7 +34,9 @@ _rt_require_bash4 "$@"
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 EXTRACT_SCRIPT="$SCRIPT_DIR/extract-theme.py"
-DOTFILES_DIR="${DOTFILES_DIR:-$HOME/.dotfiles}"
+# shellcheck source=../../lib/dot/source-tree.sh disable=SC1091
+source "$SCRIPT_DIR/../../lib/dot/source-tree.sh"
+DOTFILES_DIR="$(dot_source_tree "$(cd "$SCRIPT_DIR/../.." && pwd)")" || DOTFILES_DIR="$HOME/.dotfiles"
 
 # Descend into the chezmoi source subdir when .chezmoiroot is present (post-reorg, chezmoi files under defaults/)
 CHEZMOI_SRC="$DOTFILES_DIR"
