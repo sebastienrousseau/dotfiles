@@ -54,9 +54,9 @@ Put your own zsh lines in `~/.zshrc.local`, which runs last. The rollback
 in each guide removes that `~/.zshenv`; if you had one, it is in your
 backup and in `~/.dotfiles.bak.<timestamp>`.
 
-**You can leave.** `dot config uninstall --force` removes the repo, the
-chezmoi config (keeping your age key), state and cache, and the dotfiles
-caches and logs.
+**You can leave.** `dot config uninstall --force` removes the repo
+(unless it holds changes or commits of your own), the chezmoi config
+(keeping your age key), state and cache, and the dotfiles caches and logs.
 Your files stay where they were applied; nothing phones home and
 nothing is left behind to reinstall itself. Each guide ends with the
 rollback for that specific migration.

@@ -1375,7 +1375,7 @@
     {
      "spelling": "config uninstall",
      "effect": "destructive",
-     "summary": "Remove the setup, keeping the source",
+     "summary": "Remove the setup, keeping applied files and your own work",
      "built": true,
      "flags": [
       {

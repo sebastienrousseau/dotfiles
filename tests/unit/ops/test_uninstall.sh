@@ -67,10 +67,28 @@ fresh_home() {
     mkdir -p "$home/$(dirname "$f")"
     printf 'planted\n' >"$home/$f"
   done
+  checkout "$home/.dotfiles"
+  checkout "$home/.local/share/chezmoi"
   # A generated domain page carries the project's version stamp.
   printf '.TH DOT-DOCTOR 1 "2026-12-02" "dotfiles v0.2.562" "User Commands"\n' \
     >"$home/.local/share/man/man1/dot-doctor.1"
   printf '%s\n' "$home"
+}
+
+# checkout <dir> — make <dir> a git checkout with all it holds committed and
+# at its remote, as install.sh leaves it.
+checkout() {
+  mkdir -p "$1"
+  git -C "$1" init -q
+  git -C "$1" add -A
+  save_work "$1" "from the remote"
+  git -C "$1" update-ref refs/remotes/origin/main HEAD
+}
+
+# save_work <dir> <subject> — a commit in <dir> that is on no remote.
+save_work() {
+  git -C "$1" -c user.name=t -c user.email=t@example.invalid -c commit.gpgsign=false \
+    -c core.hooksPath=/dev/null commit -q --allow-empty -m "$2"
 }
 
 # The chezmoi stub records its calls; `source-path` prints STUB_SOURCE.
@@ -151,6 +169,99 @@ printf '%s\n' "$H/.dotfiles/defaults" >"$WORK/bin/source"
 uninstall "$H" "" --force
 rm -f "$WORK/bin/source"
 assert_equals "0" "$(grep -c 'Left in place' <<<"$OUT")" "the source was ~/.dotfiles, which is gone: nothing to name"
+
+# Work that may exist nowhere else is never deleted, with or without --force:
+# the folder stays, what was found is named, and so is the way to delete it.
+# keeps <name> <folder> <what is named> — uninstall the home $H.
+keeps() {
+  test_start "$1"
+  uninstall "$H" "" --force
+  assert_equals "0" "$RC" "uninstall exits 0"
+  assert_dir_exists "$H/$2" "$2 stays"
+  assert_contains "Kept $H/$2" "$OUT" "and is named as kept"
+  assert_contains "$3" "$OUT" "with what was found"
+  assert_contains "rm -rf -- $H/$2" "$OUT" "and how to delete it by hand"
+  assert_file_not_exists "$H/.local/bin/dot" "the rest is removed"
+}
+
+for source in .dotfiles .local/share/chezmoi; do
+  H="$(fresh_home "commit-${source##*/}")"
+  save_work "$H/$source" "never pushed"
+  keeps "an_unpushed_commit_keeps_$source" "$source" "never pushed"
+
+  H="$(fresh_home "edit-${source##*/}")"
+  echo mine >>"$H/$source/README.md"
+  keeps "an_edited_file_keeps_$source" "$source" "README.md"
+
+  H="$(fresh_home "nogit-${source##*/}")"
+  mv "${H:?}/${source:?}/.git" "${WORK:?}/git-${source##*/}"
+  keeps "a_folder_without_git_keeps_$source" "$source" "not a git checkout"
+done
+
+H="$(fresh_home new-file)"
+echo mine >"$H/.dotfiles/notes.txt"
+git -C "$H/.dotfiles" config status.showUntrackedFiles no
+keeps "a_new_file_counts_even_when_git_status_hides_it" .dotfiles "notes.txt"
+
+H="$(fresh_home branch)"
+git -C "$H/.dotfiles" checkout -q -b side
+save_work "$H/.dotfiles" "on another branch"
+git -C "$H/.dotfiles" checkout -q -
+keeps "a_commit_on_another_branch_counts" .dotfiles "on another branch"
+
+H="$(fresh_home stash)"
+echo later >>"$H/.dotfiles/README.md"
+git -C "$H/.dotfiles" -c user.name=t -c user.email=t@example.invalid stash push -q -m "for later"
+keeps "a_stash_counts" .dotfiles "for later"
+
+H="$(fresh_home env)"
+printf '.env\n' >"$H/.dotfiles/.git/info/exclude"
+echo TOKEN=planted >"$H/.dotfiles/.env"
+keeps "an_ignored_env_file_counts" .dotfiles ".env"
+assert_equals "0" "$(grep -c planted <<<"$OUT")" "its content is not printed"
+
+H="$(fresh_home worktree)"
+git -C "$H/.dotfiles" worktree add -q --detach "$WORK/linked"
+keeps "a_worktree_that_uses_it_counts" .dotfiles "$WORK/linked"
+
+H="$(fresh_home broken)"
+mv "${H:?}/.dotfiles/.git/HEAD" "${WORK:?}/HEAD"
+keeps "a_checkout_git_cannot_read_counts" .dotfiles "git could not"
+
+test_start "a_release_checkout_is_removed"
+H="$(fresh_home release)"
+git -C "$H/.dotfiles" tag v1.2.3
+git -C "$H/.dotfiles" checkout -q --detach v1.2.3
+git -C "$H/.dotfiles" update-ref -d refs/remotes/origin/main
+git -C "$H/.dotfiles" for-each-ref --format='%(refname:short)' refs/heads |
+  while IFS= read -r b; do git -C "$H/.dotfiles" update-ref -d "refs/heads/$b"; done
+uninstall "$H" "" --force
+assert_dir_not_exists "$H/.dotfiles" "a clone of a release, as install.sh makes it, holds nothing of the user's"
+
+test_start "an_empty_folder_is_removed"
+H="$(fresh_home empty)"
+mv "${H:?}/.dotfiles" "${WORK:?}/emptied"
+mkdir "$H/.dotfiles"
+uninstall "$H" "" --force
+assert_dir_not_exists "$H/.dotfiles" "an empty folder holds nothing"
+
+test_start "a_link_goes_and_its_target_stays"
+H="$(fresh_home linked)"
+mv "${H:?}/.dotfiles" "${H:?}/mine"
+ln -s "$H/mine" "$H/.dotfiles"
+uninstall "$H" "" --force
+assert_equals "" "$(readlink "$H/.dotfiles")" "the link is removed"
+assert_file_exists "$H/mine/README.md" "the folder it named stays"
+
+test_start "a_kept_source_is_named_once"
+H="$(fresh_home once)"
+mkdir -p "$H/.dotfiles/defaults"
+save_work "$H/.dotfiles" "never pushed"
+printf '%s\n' "$H/.dotfiles/defaults" >"$WORK/bin/source"
+uninstall "$H" "" --force
+: >"$WORK/bin/source"
+assert_contains "Kept $H/.dotfiles" "$OUT" "the checkout is kept"
+assert_equals "0" "$(grep -c 'Left in place' <<<"$OUT")" "and not named a second time"
 
 test_start "the_real_home_is_untouched"
 assert_file_exists "$REPO_ROOT/scripts/uninstall.sh" "the checkout under test is intact"

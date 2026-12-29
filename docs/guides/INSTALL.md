@@ -148,7 +148,11 @@ cd ~/.dotfiles
 
 `dot config uninstall` removes the checkout, chezmoi's config, state and cache,
 and the dotfiles caches and logs, but keeps your age key in
-`~/.config/chezmoi` and names it. To remove things by hand instead, note
+`~/.config/chezmoi` and names it. The files it applied stay.
+A checkout (`~/.dotfiles` or `~/.local/share/chezmoi`) also stays when it
+holds work that may be nowhere else: changed files, commits on no remote,
+stashes, or anything git cannot check. The command names what it found and
+says how to delete the folder by hand. To remove things by hand instead, note
 that `chezmoi purge` deletes `~/.config/chezmoi`, the age key with it: copy
 the key somewhere safe first if you still need to decrypt secrets
 encrypted to it.

@@ -17,7 +17,7 @@ cmd|config save|@config save|write|Commit source changes
 cmd|config init|@config init|write|First-time setup of the dotfiles
 cmd|config check|@config check|read|Lint the source and templates
 cmd|config export|@config export|read|Write a portable bundle
-cmd|config uninstall|@config uninstall|destructive|Remove the setup, keeping the source
+cmd|config uninstall|@config uninstall|destructive|Remove the setup, keeping applied files and your own work
 cmd|config path show|@config path show|read|Print the source directory
 cmd|config profile show|@config profile show|read|Show the active profile
 cmd|config profile set|@config profile set|write|Switch profile

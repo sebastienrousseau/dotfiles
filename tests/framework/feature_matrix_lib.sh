@@ -157,8 +157,9 @@ fm_sandbox_setup() {
 # incident showed what a destructive command does through that: uninstall
 # purged the real ~/.dotfiles. Here the working tree (tracked and untracked,
 # never ignored) is copied and committed into a fresh git repo, so tests see
-# uncommitted changes and rollback still has history. `dot`, CHEZMOI_SOURCE_DIR
-# and $HOME/.dotfiles all point at the copy. Call after fm_sandbox_setup.
+# uncommitted changes and rollback still has history. The commit counts as
+# pushed: uninstall keeps a checkout with work that is on no remote. `dot`,
+# CHEZMOI_SOURCE_DIR and $HOME/.dotfiles all point at the copy. Call after fm_sandbox_setup.
 fm_sandbox_isolate() {
   local copy="$FM_SANDBOX/.dotfiles"
   rm -f "$copy"
@@ -168,7 +169,8 @@ fm_sandbox_isolate() {
   git -C "$copy" init -q &&
     git -C "$copy" add -A &&
     git -C "$copy" -c user.name=fm -c user.email=fm@example.invalid \
-      -c commit.gpgsign=false -c core.hooksPath=/dev/null commit -q -m "fm snapshot" || return 1
+      -c commit.gpgsign=false -c core.hooksPath=/dev/null commit -q -m "fm snapshot" &&
+    git -C "$copy" update-ref refs/remotes/origin/main HEAD || return 1
   export CHEZMOI_SOURCE_DIR="$copy"
   FM_DOT="$copy/bin/dot"
   fm_assert_isolated

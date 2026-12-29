@@ -471,7 +471,7 @@ matrix: dot edit: (honours $EDITOR)	Dotfiles.Dispatch.shortcut_is_its_target	dis
 matrix: dot edit: EDITOR env selects the editor	Dotfiles.Dispatch.shortcut_is_its_target	dispatch	tests/unit/proofs/test_dispatch_model.sh
 matrix: dot commit → dot config save: (no staged changes, exit 1)	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
 matrix: dot uninstall → dot config uninstall: (prompts unless --force; declining deletes nothing)	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
-matrix: dot uninstall → dot config uninstall: --force (removes every managed path, keeps the age key and unmanaged files)	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
+matrix: dot uninstall → dot config uninstall: --force (removes the checkouts, chezmoi's configuration and dot's own files; keeps applied files, the age key and a checkout with local work)	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
 matrix: dot cli: --help (domain commands)	Dotfiles.Dispatch.dispatch_domain	dispatch	tests/unit/proofs/test_dispatch_model.sh
 matrix: dot config: --help (domain commands)	Dotfiles.Dispatch.dispatch_domain	dispatch	tests/unit/proofs/test_dispatch_model.sh
 matrix: dot secret: --help (domain commands)	Dotfiles.Dispatch.dispatch_domain	dispatch	tests/unit/proofs/test_dispatch_model.sh

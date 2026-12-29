@@ -2008,9 +2008,9 @@ function Undo-DotDoctor {
 function Uninstall-DotConfig {
     <#
     .SYNOPSIS
-    Remove the setup, keeping the source
+    Remove the setup, keeping applied files and your own work
     .DESCRIPTION
-    Runs `dot config uninstall`: Remove the setup, keeping the source. Effect: destructive; arguments pass through.
+    Runs `dot config uninstall`: Remove the setup, keeping applied files and your own work. Effect: destructive; arguments pass through.
     #>
     [CmdletBinding(SupportsShouldProcess, ConfirmImpact = 'High')]
     param([Parameter(ValueFromRemainingArguments = $true)] [string[]] $Arguments = @())

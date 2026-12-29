@@ -87,7 +87,7 @@ file is stale. `dot help <command>` shows one command and its flags.
 | `dot config init` | First-time setup of the dotfiles |
 | `dot config check` | Lint the source and templates |
 | `dot config export` | Write a portable bundle |
-| `dot config uninstall` | Remove the setup, keeping the source |
+| `dot config uninstall` | Remove the setup, keeping applied files and your own work |
 | `dot config path show` | Print the source directory |
 | `dot config profile show` | Show the active profile |
 | `dot config profile set` | Switch profile |

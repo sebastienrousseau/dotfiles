@@ -166,7 +166,7 @@ def commands : List Row :=
    ⟨"config init", "@config init", "write", "First-time setup of the dotfiles"⟩,
    ⟨"config check", "@config check", "read", "Lint the source and templates"⟩,
    ⟨"config export", "@config export", "read", "Write a portable bundle"⟩,
-   ⟨"config uninstall", "@config uninstall", "destructive", "Remove the setup, keeping the source"⟩,
+   ⟨"config uninstall", "@config uninstall", "destructive", "Remove the setup, keeping applied files and your own work"⟩,
    ⟨"config path show", "@config path show", "read", "Print the source directory"⟩,
    ⟨"config profile show", "@config profile show", "read", "Show the active profile"⟩,
    ⟨"config profile set", "@config profile set", "write", "Switch profile"⟩,

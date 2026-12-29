@@ -148,7 +148,8 @@ The gentlest rollback of any of these guides, because chezmoi is still
 the engine. `uninstall.sh` removes `~/.local/share/chezmoi` and
 `chezmoi.toml`, so your source goes back after it, and `chezmoi init`
 writes the config again from your own `.chezmoi.toml.tmpl`, if you have
-one:
+one. When it says that it kept `~/.local/share/chezmoi`, move that folder
+away before the `mv` below:
 
 ```sh
 bash ~/.dotfiles/scripts/uninstall.sh --force

@@ -43,6 +43,71 @@ remove_tree() {
   }
 }
 
+# found <dir> <what> <git arguments...>: name what git prints, at most five
+# lines of it. A git that fails cannot say that nothing is there.
+found() {
+  local dir="$1" what="$2" out
+  shift 2
+  if ! out="$(env -u GIT_DIR -u GIT_WORK_TREE -u GIT_INDEX_FILE \
+    git --no-optional-locks --no-pager -C "$dir" "$@" 2>/dev/null)"; then
+    printf '  git could not check for %s\n' "$what"
+  elif [[ -n "$out" ]]; then
+    printf '  %s: %s\n' "$what" "$(wc -l <<<"$out" | tr -d ' ')"
+    head -n 5 <<<"$out" | sed 's/^/    /'
+  fi
+}
+
+# local_work <dir>: what in <dir> may exist nowhere else; nothing when all of
+# it is at the remote. A link holds nothing: only the link is deleted. The
+# release tags stand for the remote in a clone of one tag, as install.sh makes.
+local_work() {
+  local dir="$1" listing link
+  [[ ! -L "$dir" ]] || return 0
+  if listing="$(ls -A "$dir" 2>/dev/null)" && [[ -z "$listing" ]]; then return 0; fi
+  if [[ ! -e "$dir/.git" ]]; then
+    printf '  it is not a git checkout, so nothing says whether you have a copy\n'
+    return 0
+  fi
+  found "$dir" "changed or new files" status --porcelain --untracked-files=normal --ignore-submodules=none
+  found "$dir" "commits that are on no remote" log --oneline --no-decorate --no-show-signature \
+    --branches HEAD --not --remotes '--tags=v[0-9]*'
+  found "$dir" "stashes" stash list
+  found "$dir" "ignored .env files" ls-files --others --ignored --exclude-standard -- ':(glob)**/.env' ':(glob)**/.env.*'
+  for link in "$dir"/.git/worktrees/*/gitdir; do
+    if [[ -f "$link" && -e "$(cat "$link")" ]]; then
+      printf '  a worktree that needs it: %s\n' "$(sed 's|/\.git$||' "$link")"
+    fi
+  done
+}
+
+# remove_source <dir>: delete a checkout, unless it holds local work.
+KEPT_SOURCES=""
+remove_source() {
+  local work
+  [[ -e "$1" || -L "$1" ]] || return 0
+  work="$(local_work "$1")"
+  if [[ -z "$work" ]]; then
+    log_info "Removing $1..."
+    remove_tree "$1"
+    return
+  fi
+  KEPT_SOURCES="$KEPT_SOURCES$1"$'\n'
+  log_warn "Kept $1: it may hold work that is nowhere else."
+  printf '%s\n' "$work"
+  log_warn "Push or copy what you need, then delete it: rm -rf -- $(printf '%q' "$1")"
+}
+
+# name_left_source <dir>: name chezmoi's source directory when it is still
+# there, unless remove_source has said so already.
+name_left_source() {
+  local kept
+  [[ -n "$1" && -d "$1" ]] || return 0
+  while IFS= read -r kept; do
+    [[ -z "$kept" || "$1/" != "$kept"/* ]] || return 0
+  done <<<"$KEPT_SOURCES"
+  log_warn "Left in place: $1 (chezmoi's source directory; delete it yourself if you no longer need it)"
+}
+
 # remove_chezmoi_config <dir>: remove chezmoi's config directory but keep
 # any age identity in it (a file with an AGE-SECRET-KEY line, whatever its
 # name): without it the secrets this setup encrypted cannot be decrypted,
@@ -64,7 +129,8 @@ echo ""
 echo "Dotfiles Uninstall"
 echo "=================="
 echo ""
-log_warn "This will remove all managed dotfiles and related artifacts."
+log_warn "This removes the dotfiles checkout, chezmoi's configuration, and dot's commands, caches and logs."
+log_warn "The files applied to your home folder stay, and so do your age key and a checkout with work of your own."
 echo ""
 
 if [[ "${1:-}" != "--force" ]]; then
@@ -89,16 +155,13 @@ if command -v chezmoi >/dev/null 2>&1; then
   src_dir="$(chezmoi source-path 2>/dev/null || true)"
 fi
 
-# 2. Remove dotfiles repo
-if [[ -d "$HOME/.dotfiles" ]]; then
-  log_info "Removing ~/.dotfiles repository..."
-  remove_tree "$HOME/.dotfiles"
-fi
+# 2. Remove the checkouts
+remove_source "$HOME/.dotfiles"
+remove_source "${XDG_DATA_HOME:-$HOME/.local/share}/chezmoi"
 
 # 3. Remove chezmoi config, state and cache (the age key stays)
 log_info "Removing chezmoi configuration..."
 remove_chezmoi_config "${XDG_CONFIG_HOME:-$HOME/.config}/chezmoi"
-rm -rf "${XDG_DATA_HOME:-$HOME/.local/share}/chezmoi"
 rm -rf "${XDG_CACHE_HOME:-$HOME/.cache}/chezmoi"
 
 # 4. Remove dotfiles artifacts
@@ -125,9 +188,7 @@ rm -f "${XDG_DATA_HOME:-$HOME/.local/share}/dotfiles.log"
 # 7. Remove completions and man pages
 remove_generated
 
-if [[ -n "$src_dir" && -d "$src_dir" ]]; then
-  log_warn "Left in place: $src_dir (chezmoi's source directory; delete it yourself if you no longer need it)"
-fi
+name_left_source "$src_dir"
 
 echo ""
 log_info "Uninstall complete."
