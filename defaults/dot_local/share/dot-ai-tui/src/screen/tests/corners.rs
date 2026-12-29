@@ -252,6 +252,37 @@ fn a_turn_that_changed_no_file_says_nothing_of_changes() {
 }
 
 #[test]
+fn a_new_thread_has_the_agent_and_model_used_last() {
+    let mut screen = Screen::new(Stage::new("").world(), "");
+    let used = |agent: &str, model: &str, ago| {
+        let mut head = Stage::head(agent, "Kept", ago);
+        (head.agent, head.model) = (agent.into(), model.into());
+        head
+    };
+    // One that was removed from the machine since cannot be used.
+    screen.heads = vec![
+        used("claude", "big", 60),
+        used("codex", "small", 30),
+        used("gone", "other", 10),
+    ];
+    let head = screen.new_head();
+    assert_eq!((&*head.agent, &*head.model), ("codex", "small"));
+}
+
+#[test]
+fn a_draft_is_wrapped_to_the_width_of_the_window() {
+    let mut test = Stage::new("").open(120, 30);
+    test.type_text(&"word ".repeat(12));
+    let wide = test.model().composer.width();
+    for columns in [50, 120] {
+        test.resize(columns, 30);
+        let width = test.model().composer.width();
+        assert_eq!(width == wide, columns == 120, "{width}");
+        assert!(width < columns.into());
+    }
+}
+
+#[test]
 fn full_access_is_not_given_to_the_next_thread() {
     let mut screen = Screen::new(Stage::new("").world(), "");
     let mut head = Stage::head("a", "Kept", 60);
