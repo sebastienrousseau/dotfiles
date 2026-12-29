@@ -181,6 +181,38 @@ assert_equals "no" "$(counts gt "$T" "$T")" "not in a send's second: that is the
 assert_equals "yes" "$(counts gt "$T" 2026-11-08T10:00:01Z)" "after it"
 assert_equals "no" "$(counts ge "$T" 2026-11-08T09:59:59Z)" "never before the start"
 
+# The runtime by itself, with a tmux and a herdr-core that write down their words.
+printf '#!/bin/sh\necho "tmux $*" >>"%s/calls"\nexit "${TMUX_RC:-0}"\n' "$WORK" >"$WORK/fake-tmux"
+chmod +x "${WORK:?}/fake-tmux"
+runtime() {
+  : >"$WORK/calls"
+  RC=0
+  OUT="$(env -u DOT_RUNTIME -u TMUX HOME="$WORK/home" WORK="$WORK" DOT_HC="$WORK/bin/herdr-core" DOT_TMUX="$WORK/fake-tmux" "${@:2}" \
+    bash -c 'source "$1/lib/dot/agent-runtime.sh"; eval "$2"' _ "$REPO_ROOT" "$1" 2>&1)" || RC=$?
+}
+
+test_start "the_runtime_that_is_here_is_used"
+runtime dot_rt_backend
+assert_equals "0|hc" "$RC|$OUT" "herdr-core first"
+runtime dot_rt_backend DOT_HC=/nonexistent
+assert_equals "0|tmux" "$RC|$OUT" "then tmux"
+runtime dot_rt_backend DOT_HC=/nonexistent DOT_TMUX=/nonexistent
+assert_equals "1|" "$RC|$OUT" "or none"
+
+test_start "opening_a_session_goes_through_its_runtime"
+runtime 'dot_rt_open hc rev'
+assert_equals "hc attach rev" "$(calls)" "herdr-core"
+runtime 'dot_rt_open tmux rev'
+assert_equals "tmux attach-session -t =rev:" "$(calls)" "tmux, from outside it"
+runtime 'dot_rt_open tmux rev' TMUX=/tmp/socket,1,0
+assert_equals "tmux switch-client -t =rev:" "$(calls)" "tmux, from inside it: no session in a session"
+
+test_start "without_a_session_the_list_and_the_wait_say_so"
+runtime 'dot_rt_list tmux' TMUX_RC=1
+assert_equals "0|No sessions." "$RC|$OUT" "the list"
+runtime '_dot_rt_session_state gone; echo "$RT_STATE"' TMUX_RC=1
+assert_equals "exit" "$OUT" "a session that is gone has ended"
+
 # ── tmux, for real ───────────────────────────────────────────────────────
 if command -v tmux >/dev/null 2>&1; then
   ready() { (

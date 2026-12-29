@@ -13,6 +13,7 @@
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="${REPO_ROOT:-$(cd "$SCRIPT_DIR/../../.." && pwd)}"
 source "$SCRIPT_DIR/../../framework/assertions.sh"
+source "$SCRIPT_DIR/../../framework/trace_env.sh"
 source "$SCRIPT_DIR/../../framework/coverage_helpers.sh"
 
 # The assertions below capture each child's stdout and stderr, which
@@ -230,7 +231,7 @@ _lo_scenario fallback
 _lo_uname FreeBSD
 ORPHAN_DIR="$TMP/lo-orphan"
 mkdir -p "$ORPHAN_DIR"
-cp "$LOGOUT_FILE" "$ORPHAN_DIR/logout.sh"
+trace_copy "$LOGOUT_FILE" "$ORPHAN_DIR/logout.sh"
 LOGOUT_SOURCE="$ORPHAN_DIR/logout.sh"
 _run_logout "" --force
 LOGOUT_SOURCE="$LOGOUT_FILE"
@@ -255,7 +256,7 @@ _lo_uname Linux
 printf '#!/usr/bin/env bash\necho "$0 $*" >>"%s/ended"\n' "$TMP" | _lo_shim loginctl
 printf 'log_error() { :; }\nsource "%s"\nlogout\necho still-here\n' "$LOGOUT_FILE" >"$TMP/login.sh"
 test_start "logout_leaves_a_login_shell"
-out="$(env -i HOME="$TMP" PATH="$LO_BIN:$SYSBIN" "$BASH" --noprofile --login "$TMP/login.sh" 2>&1 </dev/null)"
+out="$(env -i "${TRACE_ENV[@]}" HOME="$TMP" PATH="$LO_BIN:$SYSBIN" "$BASH" --noprofile --login "$TMP/login.sh" 2>&1 </dev/null)"
 assert_equals "" "$out" "bash: the shell ends without a question"
 if command -v zsh >/dev/null 2>&1; then
   out="$(env -i HOME="$TMP" PATH="$LO_BIN:$SYSBIN" "$(command -v zsh)" -f -l "$TMP/login.sh" 2>&1 </dev/null)"

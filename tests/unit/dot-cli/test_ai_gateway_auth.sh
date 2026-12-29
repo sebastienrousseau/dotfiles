@@ -13,6 +13,7 @@ set -uo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="${REPO_ROOT:-$(cd "$SCRIPT_DIR/../../.." && pwd)}"
 source "$SCRIPT_DIR/../../framework/assertions.sh"
+source "$SCRIPT_DIR/../../framework/trace_env.sh"
 
 if ! command -v python3 >/dev/null 2>&1 || ! command -v curl >/dev/null 2>&1 || ! command -v perl >/dev/null 2>&1; then
   echo "SKIP: python3, curl or perl is not installed"
@@ -54,7 +55,7 @@ free_port() { python3 -c 'import socket;s=socket.socket();s.bind(("127.0.0.1",0)
 # at most 3 s (one that starts serving is stopped by the alarm). Sets RC, OUT.
 serve() {
   RC=0
-  OUT="$(env -i PATH="$SYS_PATH" HOME="$WORK/home" XDG_STATE_HOME="$WORK/state" \
+  OUT="$(env -i "${TRACE_ENV[@]}" PATH="$SYS_PATH" HOME="$WORK/home" XDG_STATE_HOME="$WORK/state" \
     DOT_AI_POLICY="$WORK/no-policy.toml" DOT_AI_CLAUDE_BIN="$WORK/claude" DOT_AI_PORT="$(free_port)" \
     "$@" perl -e 'alarm 3; exec @ARGV' python3 "$SERVE" 2>&1 </dev/null)" || RC=$?
 }
@@ -63,7 +64,7 @@ serve() {
 start() {
   PORT="$(free_port)"
   LOG="$WORK/serve-$PORT.log"
-  env -i PATH="$SYS_PATH" HOME="$WORK/home" XDG_STATE_HOME="$WORK/state" \
+  env -i "${TRACE_ENV[@]}" PATH="$SYS_PATH" HOME="$WORK/home" XDG_STATE_HOME="$WORK/state" \
     DOT_AI_POLICY="$WORK/no-policy.toml" DOT_AI_CLAUDE_BIN="$WORK/claude" DOT_AI_PORT="$PORT" \
     DOT_AI_API_KEY="$GW_CLIENT" "$@" python3 "$SERVE" >"$LOG" 2>&1 </dev/null &
   echo "$!" >>"$WORK/pids"
@@ -149,7 +150,7 @@ _, status = os.waitpid(pid, 0)
 sys.exit(os.WEXITSTATUS(status) if os.WIFEXITED(status) else 1)
 PY
   RC=0
-  OUT="$(env -i PATH="$SYS_PATH" HOME="$WORK/home" XDG_STATE_HOME="$WORK/state" DOT_AI_GATEWAY_SUBSCRIPTION=1 \
+  OUT="$(env -i "${TRACE_ENV[@]}" PATH="$SYS_PATH" HOME="$WORK/home" XDG_STATE_HOME="$WORK/state" DOT_AI_GATEWAY_SUBSCRIPTION=1 \
     perl -e 'alarm 10; exec @ARGV' python3 "$WORK/on_tty.py" python3 "$SERVE" --check 2>&1 </dev/null)" || RC=$?
   assert_equals "0" "$RC" "accepted on a terminal"
   assert_contains "WARNING: subscription mode" "$OUT" "after the warning"
@@ -198,7 +199,7 @@ EOF
 px() {
   RC=0
   rm -f "$WORK/px.log" "$WORK/pxstate/dot/ai/serve/serve.pid"
-  OUT="$(env -i PATH="$WORK/stubs" HOME="$WORK/home" XDG_STATE_HOME="$WORK/pxstate" NO_COLOR=1 \
+  OUT="$(env -i "${TRACE_ENV[@]}" PATH="$WORK/stubs" HOME="$WORK/home" XDG_STATE_HOME="$WORK/pxstate" NO_COLOR=1 \
     DOT_AI_PORT="$(free_port)" "$@" ${PX_TTY[@]+"${PX_TTY[@]}"} /bin/bash "$PROXY" start 2>&1 </dev/null)" || RC=$?
   [[ "$RC" -eq 0 ]] || return 0
   # The server logs on its own schedule; a slow runner (macos-15) took over
@@ -241,7 +242,7 @@ case_proxy_setup_reads_dot_secret() {
   test_start "proxy_setup_reports_the_key_from_dot_secret_on_a_terminal"
   ln -sf "$WORK/claude" "$WORK/stubs/claude"
   RC=0
-  OUT="$(env -i PATH="$WORK/stubs" HOME="$WORK/home" XDG_STATE_HOME="$WORK/pxstate" NO_COLOR=1 \
+  OUT="$(env -i "${TRACE_ENV[@]}" PATH="$WORK/stubs" HOME="$WORK/home" XDG_STATE_HOME="$WORK/pxstate" NO_COLOR=1 \
     "$(command -v perl)" -e 'alarm 20; exec @ARGV' "$(command -v python3)" "$WORK/on_tty.py" \
     /bin/bash "$PROXY" setup 2>&1 </dev/null)" || RC=$?
   rm -f "$WORK/stubs/claude"

@@ -24,6 +24,20 @@ else
   printf "  ${RED}✗${NC} $CURRENT_TEST: output missing branding\n"
 fi
 
-echo ""
-echo "Bento library tests completed."
-echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"
+# The system's name on the card, with stand-ins for uname and for the grep that
+# looks into /proc.
+test_start "bento_names_the_system"
+STUBS="$(mktemp -d "${TMPDIR:-/tmp}/bento.XXXXXX")"
+trap 'rm -rf "${STUBS:?}"' EXIT
+while read -r kernel wsl name; do
+  printf '#!/bin/sh\necho %s\n' "$kernel" >"$STUBS/uname"
+  printf '#!/bin/sh\ncase "$*" in *osrelease*) exit %s ;; esac\nexec %s "$@"\n' "$wsl" "$(type -P grep)" >"$STUBS/grep"
+  chmod +x "${STUBS:?}/uname" "${STUBS:?}/grep"
+  assert_contains "$name" "$(PATH="$STUBS:$PATH" NO_COLOR=1 bash "$BENTO_FILE" 2>/dev/null)" "$kernel is shown as $name"
+done <<'EOF'
+Darwin 1 macOS
+Linux 0 WSL
+Linux 1 Linux
+EOF
+
+print_summary

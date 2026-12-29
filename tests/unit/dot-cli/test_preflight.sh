@@ -12,6 +12,7 @@ set -uo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="${REPO_ROOT:-$(cd "$SCRIPT_DIR/../../.." && pwd)}"
 source "$SCRIPT_DIR/../../framework/assertions.sh"
+source "$SCRIPT_DIR/../../framework/trace_env.sh"
 
 REAL_BASH="${BASH:-$(command -v bash)}"
 REAL_PYTHON="$(command -v python3)"
@@ -35,8 +36,8 @@ calls() { cat "$WORK/calls" 2>/dev/null; }
 # lib <code>: run <code> with the three libraries sourced, off any terminal.
 lib() {
   : >"$WORK/calls"
-  OUT="$(env -i HOME="$WORK/home" PATH="$STUBS:$BASE" TMPDIR="$WORK" NO_COLOR=1 \
-    DOTFILES_YES="${YES:-0}" CI="${CI_VAR:-}" "$REAL_BASH" -c '
+  OUT="$(env -i "${TRACE_ENV[@]}" HOME="$WORK/home" PATH="$STUBS:$BASE" TMPDIR="$WORK" NO_COLOR=1 \
+    DOTFILES_YES="${YES:-0}" CI="${CI_VAR:-}" GUM_RC="${GUM_RC:-0}" "$REAL_BASH" -c '
     set -uo pipefail
     source "$1/lib/dot/ui.sh"
     has_command() { command -v "$1" >/dev/null 2>&1; }
@@ -141,6 +142,12 @@ assert_equals 0 "$RC" "installed"
 assert_contains "mise-fake" "$OUT" "the release binary lands in ~/.local/bin"
 assert_file_contains "$WORK/home/verify.log" "/SHASUMS256.txt" "verified against the published checksums"
 rm -rf "$WORK/home/.local"
+mkdir -p "$WORK/fakelib"
+printf 'download_verified_asset() { echo "from the library"; return 1; }\n' >"$WORK/fakelib/verified-download.sh"
+lib 'unset -f download_verified_asset; _DOT_LIB_DIR="'"$WORK"'/fakelib"; _dot_install_mise_release; echo "rc=$?"'
+assert_equals "from the library
+rc=1" "$OUT" "the helper is loaded when it is not there yet, and its refusal is a failure"
+assert_file_not_exists "$WORK/home/.local/bin/mise" "nothing is installed then"
 
 test_start "ensure_mise_unattended_changes_nothing"
 stub brew

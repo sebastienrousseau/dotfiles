@@ -13,6 +13,7 @@ set -uo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="${REPO_ROOT:-$(cd "$SCRIPT_DIR/../../.." && pwd)}"
 source "$SCRIPT_DIR/../../framework/assertions.sh"
+source "$SCRIPT_DIR/../../framework/trace_env.sh"
 source "$SCRIPT_DIR/../../framework/module_fixture.sh"
 
 if ! command -v chezmoi >/dev/null 2>&1; then
@@ -171,5 +172,41 @@ assert_equals "signed dot-ui" "$(installed dot-ui)" "and installs"
 apply policy.sh mise ATTESTED=0000
 assert_equals "none" "$(installed dot-policy)" "but the unchecked download is not used by a later, checked apply"
 
-echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"
-[[ "$TESTS_FAILED" -eq 0 ]]
+test_start "each_platform_has_its_own_archive"
+mkdir -p "$WORK/platform"
+while read -r kernel cpu platform; do
+  printf '#!/bin/sh\n[ "$1" = -s ] && echo %s || echo %s\n' "$kernel" "$cpu" >"$WORK/platform/uname"
+  chmod +x "${WORK:?}/platform/uname"
+  assert_equals "${platform/none/}" "$(PATH="$WORK/platform:$PATH" _dot_helper_platform)" "$kernel on $cpu: $platform"
+done <<'EOF'
+Linux x86_64 linux-amd64
+Linux aarch64 linux-arm64
+Darwin arm64 darwin-arm64
+Darwin x86_64 darwin-amd64
+FreeBSD amd64 none
+Linux riscv64 none
+EOF
+fresh
+apply ui.sh "mise platform"
+assert_equals "none|0" "$(installed dot-ui)|$(called curl)" "nothing is asked for where there is none"
+assert_contains "none is made for Linux on riscv64" "$OUT" "and it says so"
+
+test_start "an_archive_or_a_place_that_does_not_work"
+fresh
+cp "$WORK/release.tar.gz" "$WORK/whole.tar.gz"
+echo "no archive" >"$WORK/release.tar.gz"
+apply ui.sh mise
+assert_equals "none" "$(installed dot-ui)" "an attested file that is no archive"
+assert_contains "its archive could not be unpacked" "$OUT" "is named"
+assert_equals "" "$(ls -A "$H/.cache/dot/go-helpers")" "and nothing is kept"
+mv "$WORK/whole.tar.gz" "$WORK/release.tar.gz"
+printf '#!/bin/sh\nexit 1\n' >"$WORK/platform/mv"
+chmod +x "${WORK:?}/platform/mv"
+rm "$WORK/platform/uname"
+apply ui.sh mise
+rm -rf "${H:?}/.local/bin"
+apply ui.sh "mise platform"
+assert_equals "none" "$(installed dot-ui)" "a binary that cannot be moved into place"
+assert_equals "" "$(ls -A "$H/.local/bin")" "leaves no half-made file"
+
+print_summary

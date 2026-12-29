@@ -12,6 +12,7 @@ set -uo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="${REPO_ROOT:-$(cd "$SCRIPT_DIR/../../.." && pwd)}"
 source "$SCRIPT_DIR/../../framework/assertions.sh"
+source "$SCRIPT_DIR/../../framework/trace_env.sh"
 source "$SCRIPT_DIR/../../framework/module_fixture.sh"
 
 if ! command -v chezmoi >/dev/null 2>&1; then
@@ -41,7 +42,7 @@ mkdir -p "$H/.local/bin"
 run() {
   : >"$WORK/calls"
   RC=0
-  OUT="$(env -i HOME="$H" PATH="$WORK/stubs:$WORK/base" CALLS="$WORK/calls" "$@" bash "$WORK/go.sh" 2>&1 </dev/null)" || RC=$?
+  OUT="$(env -i "${TRACE_ENV[@]}" HOME="$H" PATH="$WORK/stubs:$WORK/base" CALLS="$WORK/calls" "$@" bash "$WORK/go.sh" 2>&1 </dev/null)" || RC=$?
   BUILT="$(sed 's/:.*//' "$WORK/calls" | tr '\n' ' ')"
 }
 

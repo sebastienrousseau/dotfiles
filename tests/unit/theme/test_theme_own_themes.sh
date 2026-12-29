@@ -15,6 +15,7 @@ set -uo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="${REPO_ROOT:-$(cd "$SCRIPT_DIR/../../.." && pwd)}"
 source "$SCRIPT_DIR/../../framework/assertions.sh"
+source "$SCRIPT_DIR/../../framework/trace_env.sh"
 
 if ! command -v python3 >/dev/null 2>&1 || ((BASH_VERSINFO[0] < 4)); then
   echo "SKIP: needs python3 and bash 4"
@@ -37,6 +38,10 @@ release() {
   mkdir -p "$R/defaults/.theme-manifest" "$R/scripts" "$R/lib"
   cp -R "$REPO_ROOT/scripts/theme" "$R/scripts/theme"
   cp -R "$REPO_ROOT/lib/dot" "$R/lib/dot"
+  local copied
+  for copied in lib/dot/theme-catalog.sh scripts/theme/{switch,rebuild-themes}.sh scripts/theme/switch/picker.sh scripts/theme/rebuild/discover.sh; do
+    trace_as "$R/$copied" "$REPO_ROOT/$copied"
+  done
   echo defaults >"$R/.chezmoiroot"
   printf 'theme = "alps-dark"\n' >"$R/defaults/.chezmoidata.toml"
   local name
@@ -57,7 +62,7 @@ PY
 
 # theme <args>: `dot theme` of the release in $R; sets OUT and RC.
 theme() {
-  OUT="$(cd "$H" && env -i HOME="$H" PATH="$W/tools:$PATH" TERM=dumb LANG=C.UTF-8 NO_COLOR=1 DOTFILES_NONINTERACTIVE=1 \
+  OUT="$(cd "$H" && env -i "${TRACE_ENV[@]}" HOME="$H" PATH="$W/tools:$PATH" TERM=dumb LANG=C.UTF-8 NO_COLOR=1 DOTFILES_NONINTERACTIVE=1 \
     bash "$R/scripts/theme/switch.sh" "$@" </dev/null 2>&1)"
   RC=$?
 }
@@ -71,7 +76,7 @@ listed() {
 sum() { cksum <"$shipped_file"; }
 # catalog: the file that the scripts read, for the release in $R.
 catalog() {
-  env -i HOME="$H" PATH="$PATH" bash -c 'source "$1/lib/dot/theme-catalog.sh"; dot_theme_catalog "$2"' _ "$R" "$shipped_file" 2>&1
+  env -i "${TRACE_ENV[@]}" HOME="$H" PATH="$PATH" bash -c 'source "$1/lib/dot/theme-catalog.sh"; dot_theme_catalog "$2"' _ "$R" "$shipped_file" 2>&1
 }
 
 release 1.0.0

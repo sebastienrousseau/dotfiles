@@ -8,6 +8,7 @@ set -uo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="${REPO_ROOT:-$(cd "$SCRIPT_DIR/../../.." && pwd)}"
 source "$SCRIPT_DIR/../../framework/assertions.sh"
+source "$SCRIPT_DIR/../../framework/trace_env.sh"
 
 CAFFEINE="$REPO_ROOT/defaults/.chezmoitemplates/functions/misc/caffeine.sh"
 SANDBOX="$(mktemp -d)"
@@ -26,7 +27,7 @@ caffeinated() {
   local config
   config="$(mktemp -d "$SANDBOX/config.XXXXXX")"
   # shellcheck disable=SC2016
-  env -i HOME="$config" XDG_CONFIG_HOME="$config" POKES="$config/pokes" PATH="$SANDBOX/bin:/usr/bin:/bin" \
+  env -i "${TRACE_ENV[@]}" HOME="$config" XDG_CONFIG_HOME="$config" POKES="$config/pokes" PATH="$SANDBOX/bin:/usr/bin:/bin" \
     "$(command -v "$1")" -c '. "$1"; CAFFEINE_OS="$2"; eval "$3"' caffeine-test "$CAFFEINE" "$2" "$3" >"$config/out" 2>&1
   sed 's/PID: [0-9]*/PID: N/' "$config/out"
 }

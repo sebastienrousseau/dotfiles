@@ -11,6 +11,7 @@ set -uo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="${REPO_ROOT:-$(cd "$SCRIPT_DIR/../../.." && pwd)}"
 source "$SCRIPT_DIR/../../framework/assertions.sh"
+source "$SCRIPT_DIR/../../framework/trace_env.sh"
 
 WORK="$(mktemp -d -t dot-common-options.XXXXXX)"
 trap 'rm -rf "${WORK:?}"' EXIT
@@ -29,7 +30,7 @@ chmod +x "${WORK:?}/bin/"*
 on_tty() {
   : >"$WORK/calls"
   RC=0
-  OUT="$(env -i HOME="$WORK/home" XDG_RUNTIME_DIR="$WORK/run" TMPDIR="$WORK" CALLS="$WORK/calls" \
+  OUT="$(env -i "${TRACE_ENV[@]}" HOME="$WORK/home" XDG_RUNTIME_DIR="$WORK/run" TMPDIR="$WORK" CALLS="$WORK/calls" \
     LANG=en_US.UTF-8 TERM=xterm-256color DOTFILES_NONINTERACTIVE=1 PATH="$WORK/bin:$PATH" \
     python3 -c 'import os, pty, sys; sys.exit(os.WEXITSTATUS(pty.spawn(sys.argv[1:])))' \
     "$@" </dev/null)" || RC=$?

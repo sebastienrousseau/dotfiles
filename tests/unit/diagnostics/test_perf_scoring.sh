@@ -10,6 +10,7 @@ set -uo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="${REPO_ROOT:-$(cd "$SCRIPT_DIR/../../.." && pwd)}"
 source "$SCRIPT_DIR/../../framework/assertions.sh"
+source "$SCRIPT_DIR/../../framework/trace_env.sh"
 
 PERF="$REPO_ROOT/scripts/diagnostics/perf.sh"
 REAL_BASH="$(command -v bash)"
@@ -57,7 +58,7 @@ SH
   done
   [[ $# -gt 0 ]] && shift
   RC=0
-  OUT="$(env -i HOME="$d/home" XDG_CACHE_HOME="$d/home/.cache" XDG_STATE_HOME="$d/home/.state" \
+  OUT="$(env -i "${TRACE_ENV[@]}" HOME="$d/home" XDG_CACHE_HOME="$d/home/.cache" XDG_STATE_HOME="$d/home/.state" \
     PATH="$d/stubs:$d/tools" TERM=dumb NO_COLOR=1 ${envs[@]+"${envs[@]}"} \
     "$REAL_BASH" "$PERF" --no-baseline-check -r 1 "$@" </dev/null 2>&1)" || RC=$?
 }

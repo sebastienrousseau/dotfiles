@@ -12,6 +12,7 @@ set -uo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="${REPO_ROOT:-$(cd "$SCRIPT_DIR/../../.." && pwd)}"
 source "$SCRIPT_DIR/../../framework/assertions.sh"
+source "$SCRIPT_DIR/../../framework/trace_env.sh"
 
 # rebuild-themes.sh needs bash >= 4 (associative arrays, wait -n) and
 # refuses to run otherwise; macOS runners may have only /bin/bash 3.2.
@@ -53,6 +54,7 @@ setup() {
   mkdir -p "$W/lib/dot"
   ln -s "$REPO_ROOT/lib/dot/source-tree.sh" "$REPO_ROOT/lib/dot/theme-catalog.sh" "$W/lib/dot/"
   ln -s "$REPO_ROOT/scripts/theme/rebuild-themes.sh" "$REPO_ROOT/scripts/theme/rebuild" "$REPO_ROOT/scripts/theme/fallback-themes.toml" "$W/scripts/theme/"
+  trace_as "$W/scripts/theme/rebuild/discover.sh" "$REPO_ROOT/scripts/theme/rebuild/discover.sh"
   cat >"$W/scripts/theme/extract-theme.py" <<'PY'
 import sys
 a = sys.argv[1:]
@@ -357,5 +359,20 @@ PY
 rt
 peak="$(cat "$W/conc/"*.max | sort -n | tail -1)"
 assert_equals "0:yes" "$RC:$([[ "$peak" -ge 2 && "$peak" -le 4 ]] && echo yes)" "parallel, but never more than 4 (peak $peak)"
+
+test_start "rebuild_options"
+setup own.png
+rt --help
+assert_equals "0:yes" "$RC:$(has "$OUT" 'Usage: dot theme rebuild [--force] [--list] [--dry-run]')" "--help says what there is"
+rt --nope
+assert_equals 64 "$RC" "an unknown option is refused"
+assert_contains "dot theme rebuild: unknown option: --nope" "$OUT" "by name"
+assert_contains "Usage: dot theme rebuild" "$OUT" "with the usage"
+for option in --dry-run -n; do
+  rt "$option"
+  assert_equals 0 "$RC" "$option succeeds"
+  assert_contains "Would make 2 themes, take 0 from the cache, and write " "$OUT" "and says what it would do"
+  assert_equals "" "$(themes 2>/dev/null)" "it writes no theme"
+done
 
 print_summary

@@ -13,6 +13,7 @@ set -uo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="${REPO_ROOT:-$(cd "$SCRIPT_DIR/../../.." && pwd)}"
 source "$SCRIPT_DIR/../../framework/assertions.sh"
+source "$SCRIPT_DIR/../../framework/trace_env.sh"
 source "$SCRIPT_DIR/../../framework/host_path.sh"
 
 BASH_BIN="$(command -v bash)"
@@ -52,7 +53,7 @@ fill() {
 # dot ARGS...: the CLI in the scratch HOME with nothing inherited.
 dot() {
   RC=0
-  OUT="$(env -i HOME="$WORK/home" PATH="$WORK/stubs:$SYS" TERM=dumb NO_COLOR=1 \
+  OUT="$(env -i "${TRACE_ENV[@]}" HOME="$WORK/home" PATH="$WORK/stubs:$SYS" TERM=dumb NO_COLOR=1 \
     UV_CACHE_DIR="$WORK/elsewhere" GOCACHE="$WORK/elsewhere" PIP_CACHE_DIR="$WORK/elsewhere" \
     "$BASH_BIN" "$REPO_ROOT/bin/dot" "$@" 2>&1 </dev/null)" || RC=$?
 }
@@ -83,7 +84,7 @@ assert_equals "64" "$RC" "exits 64"
 
 # sdk FN [GB] [PATH]: run an sdk.sh function in the sandboxed home.
 sdk() {
-  env -i HOME="$WORK/home" PATH="${3:-$SYS}" NO_COLOR=1 DOT_BUILD_CACHE_WARN_GB="${2:-10}" "$BASH_BIN" -c \
+  env -i "${TRACE_ENV[@]}" HOME="$WORK/home" PATH="${3:-$SYS}" NO_COLOR=1 DOT_BUILD_CACHE_WARN_GB="${2:-10}" "$BASH_BIN" -c \
     'source "$1/lib/dot/sdk.sh"; '"$1" _ "$REPO_ROOT" 2>&1
 }
 STAMP="$WORK/home/.local/state/dot/build-cache-kb"
@@ -119,7 +120,7 @@ test_start "a_measurement_of_another_root_is_not_used"
 fill
 sdk dot_build_cache_refresh >/dev/null
 assert_contains "dot system clean --caches" "$(sdk dot_build_cache_warn 0)" "the measured root warns"
-out="$(env -i HOME="$WORK/home" PATH="$SYS" NO_COLOR=1 DOT_BUILD_CACHE_WARN_GB=0 DOT_BUILD_ROOT="$WORK/empty-root" \
+out="$(env -i "${TRACE_ENV[@]}" HOME="$WORK/home" PATH="$SYS" NO_COLOR=1 DOT_BUILD_CACHE_WARN_GB=0 DOT_BUILD_ROOT="$WORK/empty-root" \
   "$BASH_BIN" -c 'source "$1/lib/dot/sdk.sh"; dot_build_cache_warn' _ "$REPO_ROOT" 2>&1)"
 assert_equals "" "$out" "another root is not reported with that size"
 

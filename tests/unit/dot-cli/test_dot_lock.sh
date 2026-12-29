@@ -16,6 +16,7 @@ set -uo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="${REPO_ROOT:-$(cd "$SCRIPT_DIR/../../.." && pwd)}"
 source "$SCRIPT_DIR/../../framework/assertions.sh"
+source "$SCRIPT_DIR/../../framework/trace_env.sh"
 
 WORK="$(mktemp -d "${TMPDIR:-/tmp}/dot-lock.XXXXXX")"
 HOLDERS=()
@@ -168,12 +169,23 @@ lock "../escape"
 assert_equals "64|none" "$RC|$(readlink "$WORK/escape/lock" 2>/dev/null || echo none)" \
   "a domain that is not a name is refused before any path is built"
 
+test_start "a_lock_put_aside_by_mistake_goes_back"
+# Another run took the lock between the look and the rename: the renamed link
+# names that run, so it goes back, also when the first tries to do so fail.
+mkdir -p "$S/dot/aside" "$WORK/slow"
+ln -sfn 4242 "$S/dot/aside/lock"
+printf '#!/bin/sh\necho x >>"%s/tries"\n[ "$(grep -c x "%s/tries")" -lt 3 ] || exec %s "$@"\nexit 1\n' \
+  "$WORK" "$WORK" "$(type -P ln)" >"$WORK/slow/ln"
+chmod +x "${WORK:?}/slow/ln"
+PATH="$WORK/slow:$PATH" bash -c 'source "$1/lib/dot/lock.sh"; _dot_lock_reclaim "$2" 7' _ "$REPO_ROOT" "$S/dot/aside/lock"
+assert_equals "4242|3|lock" "$(link aside)|$(grep -c x "$WORK/tries")|$(ls "$S/dot/aside")" "at the third try, and nothing else is left"
+
 # bin/dot in a sandboxed home: the command runs only when the lock is free.
 H="$WORK/home"
 mkdir -p "$H"
 dot() {
   RC=0
-  OUT="$(env -i HOME="$H" PATH="/usr/bin:/bin" XDG_STATE_HOME="$S" XDG_CACHE_HOME="$H/.cache" \
+  OUT="$(env -i "${TRACE_ENV[@]}" HOME="$H" PATH="/usr/bin:/bin" XDG_STATE_HOME="$S" XDG_CACHE_HOME="$H/.cache" \
     XDG_CONFIG_HOME="$H/.config" XDG_DATA_HOME="$H/.local/share" NO_COLOR=1 TERM=dumb \
     "$@" 2>&1 </dev/null)" || RC=$?
 }

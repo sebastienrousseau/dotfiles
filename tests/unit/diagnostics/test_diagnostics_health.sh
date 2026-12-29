@@ -7,6 +7,7 @@
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="${REPO_ROOT:-$(cd "$SCRIPT_DIR/../../.." && pwd)}"
 source "$SCRIPT_DIR/../../framework/assertions.sh"
+source "$SCRIPT_DIR/../../framework/trace_env.sh"
 source "$SCRIPT_DIR/../../framework/mocks.sh"
 source "$SCRIPT_DIR/../../framework/coverage_helpers.sh"
 
@@ -46,7 +47,7 @@ health() {
   shift
   mkdir -p "$home"
   H_RC=0
-  env -i HOME="$home" PATH="$HL/bin:/usr/bin:/bin" NO_COLOR=1 DOTFILES_NONINTERACTIVE=1 \
+  env -i "${TRACE_ENV[@]}" HOME="$home" PATH="$HL/bin:/usr/bin:/bin" NO_COLOR=1 DOTFILES_NONINTERACTIVE=1 \
     ${envs[@]+"${envs[@]}"} bash "$HL/repo/scripts/diagnostics/health.sh" "$@" >"$HL/out" 2>/dev/null || H_RC=$?
 }
 

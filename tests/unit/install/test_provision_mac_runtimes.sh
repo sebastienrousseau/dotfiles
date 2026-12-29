@@ -10,6 +10,7 @@ set -uo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="${REPO_ROOT:-$(cd "$SCRIPT_DIR/../../.." && pwd)}"
 source "$SCRIPT_DIR/../../framework/assertions.sh"
+source "$SCRIPT_DIR/../../framework/trace_env.sh"
 
 if ! command -v chezmoi >/dev/null 2>&1; then
   echo "SKIP: chezmoi is not installed"
@@ -47,7 +48,7 @@ SHELL_TOOLS="go uv starship zoxide atuin aqua:junegunn/fzf bat ripgrep"
 
 run() {
   : >"$WORK/calls"
-  env -i HOME="$WORK/home" PATH="$WORK/path:$SYS" DOTFILES_SOURCE_DIR="$WORK/src" \
+  env -i "${TRACE_ENV[@]}" HOME="$WORK/home" PATH="$WORK/path:$SYS" DOTFILES_SOURCE_DIR="$WORK/src" \
     bash "$WORK/$1.sh" >"$WORK/out" 2>&1 </dev/null
 }
 

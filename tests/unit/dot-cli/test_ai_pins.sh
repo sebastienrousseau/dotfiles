@@ -12,6 +12,7 @@
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="${REPO_ROOT:-$(cd "$SCRIPT_DIR/../../.." && pwd)}"
 source "$SCRIPT_DIR/../../framework/assertions.sh"
+source "$SCRIPT_DIR/../../framework/trace_env.sh"
 
 WORK="$(mktemp -d -t ai-pins.XXXXXX)"
 trap 'rm -rf "$WORK"' EXIT
@@ -53,7 +54,7 @@ chmod +x "$WORK/bin/mise"
 lib() {
   local rc=0 out
   : >"$CALLS"
-  out="$(env -i HOME="$WORK" PATH="$WORK/bin:/usr/bin:/bin" NO_COLOR=1 MISE_SAME="${MISE_SAME:-}" \
+  out="$(env -i "${TRACE_ENV[@]}" HOME="$WORK" PATH="$WORK/bin:/usr/bin:/bin" NO_COLOR=1 MISE_SAME="${MISE_SAME:-}" \
     bash -c 'source "$1/lib/dot/ui.sh"; source "$1/lib/dot/utils.sh"
       source "$1/plugins/ai/libexec/ai/ai-install.sh"; source "$1/plugins/ai/libexec/ai/ai-provision.sh"
       '"$1" _ "$REPO_ROOT" 2>&1)" || rc=$?

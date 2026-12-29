@@ -10,6 +10,7 @@ set -uo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="${REPO_ROOT:-$(cd "$SCRIPT_DIR/../../.." && pwd)}"
 source "$SCRIPT_DIR/../../framework/assertions.sh"
+source "$SCRIPT_DIR/../../framework/trace_env.sh"
 
 if ! command -v jq >/dev/null 2>&1; then
   echo "SKIP: jq is not installed"
@@ -114,7 +115,7 @@ E=()
 test_start "hooks_wired_and_no_policy"
 printf '0\n' >"$WORK/keychain-rc"
 rm -f "$H/.config/dotfiles/ai-policy.toml"
-env -i HOME="$H" PATH="$WORK/bin:$JQ_DIR:/usr/bin:/bin" bash "$REPO_ROOT/plugins/cli/libexec/hook-install.sh" install --agent claude --agent codex >/dev/null 2>&1
+env -i "${TRACE_ENV[@]}" HOME="$H" PATH="$WORK/bin:$JQ_DIR:/usr/bin:/bin" bash "$REPO_ROOT/plugins/cli/libexec/hook-install.sh" install --agent claude --agent codex >/dev/null 2>&1
 inv show --json
 assert_equals "wired|wired" "$(jq -r '[.agents[] | select(.name == "claude" or .name == "codex") | .hooks] | join("|")' <<<"$OUT")" "wired once installed"
 assert_equals "null|1" "$(jq -c '.policy.sha256' <<<"$OUT")|$(jq '.drift | length' <<<"$OUT")" "no policy: null; only codex's version drifts"
@@ -152,7 +153,7 @@ cat >"$WORK/bin/mise" <<EOF
 EOF
 chmod +x "${WORK:?}/bin/mise"
 RC=0
-OUT="$(env -i HOME="$H" PATH="$M/shims:$M/installs/codex/0.0.7/bin:$M/installs/crush/latest/bin:$WORK/bin:$JQ_DIR:/usr/bin:/bin" \
+OUT="$(env -i "${TRACE_ENV[@]}" HOME="$H" PATH="$M/shims:$M/installs/codex/0.0.7/bin:$M/installs/crush/latest/bin:$WORK/bin:$JQ_DIR:/usr/bin:/bin" \
   bash "$REPO_ROOT/bin/dot" ai inventory show --json 2>&1 </dev/null)" || RC=$?
 assert_equals "0.0.7" "$(version_of codex)" "from the directory on PATH"
 assert_equals "3.2.1" "$(version_of qwen)" "through a shim, without the package's suffix"
