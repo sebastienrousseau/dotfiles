@@ -87,6 +87,16 @@ python3 -c 'import os,sys,time; t=time.time()+120; os.utime(sys.argv[1],(t,t))' 
 load >/dev/null
 assert_not_equals "$before" "$(mtime "$OUT")" "the table changed, so the copy is rewritten"
 
+# The table is made old again: it alone would have the copy rewritten.
+test_start "a_newer_generator_regenerates"
+touch -t 202601010000 "$TREE/lib/dot/data/commands.txt" "$TREE/tools/docs/gen_completions.py"
+before="$(mtime "$OUT")"
+load >/dev/null
+assert_equals "$before" "$(mtime "$OUT")" "with both older the copy is reused"
+python3 -c 'import os,sys,time; t=time.time()+180; os.utime(sys.argv[1],(t,t))' "$TREE/tools/docs/gen_completions.py"
+load >/dev/null
+assert_not_equals "$before" "$(mtime "$OUT")" "the generator changed, so the copy is rewritten"
+
 test_start "profile_dot_sources_the_loader"
 if command -v chezmoi >/dev/null 2>&1; then
   H="$WORK/home"
