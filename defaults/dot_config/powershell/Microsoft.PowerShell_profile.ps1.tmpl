@@ -1,57 +1,104 @@
 # Dotfiles PowerShell profile (v{{ .dotfiles_version }})
 
+# This runs at every start. Join-Path, Test-Path and Set-Alias each load a
+# module first (about 100 ms), and Get-Command searches 20 to 200 ms for a
+# program that is not there, so the code below calls .NET instead.
+
 $env:DOTFILES_VERSION = "{{ .dotfiles_version }}"
 # AI shell helpers and the cockpit (run_onchange_25-build-dot-ai-tui builds
 # dot-ai-tui on apply): on, unless the user set another value.
 if (-not $env:DOTFILES_AI) { $env:DOTFILES_AI = "1" }
-$env:XDG_CONFIG_HOME = if ($env:XDG_CONFIG_HOME) { $env:XDG_CONFIG_HOME } else { Join-Path $HOME ".config" }
-$env:XDG_CACHE_HOME = if ($env:XDG_CACHE_HOME) { $env:XDG_CACHE_HOME } else { Join-Path $HOME ".cache" }
-$env:XDG_DATA_HOME = if ($env:XDG_DATA_HOME) { $env:XDG_DATA_HOME } else { Join-Path $HOME ".local/share" }
+$env:XDG_CONFIG_HOME = if ($env:XDG_CONFIG_HOME) { $env:XDG_CONFIG_HOME } else { "$HOME/.config" }
+$env:XDG_CACHE_HOME = if ($env:XDG_CACHE_HOME) { $env:XDG_CACHE_HOME } else { "$HOME/.cache" }
+$env:XDG_DATA_HOME = if ($env:XDG_DATA_HOME) { $env:XDG_DATA_HOME } else { "$HOME/.local/share" }
+
+# The full path of a program on PATH, or nothing.
+function Find-DotfilesProgram {
+    param([Parameter(Mandatory = $true)][string]$Name)
+
+    $endings = if ($IsWindows) { @("$env:PATHEXT" -split ";") + ".ps1" } else { @("") }
+    foreach ($dir in "$env:PATH" -split [IO.Path]::PathSeparator) {
+        if (-not $dir) { continue }
+        foreach ($ending in $endings) {
+            $path = [IO.Path]::Combine($dir, "$Name$ending")
+            if (-not [IO.File]::Exists($path)) { continue }
+            # 73 is octal 111: somebody may run it.
+            if ($IsWindows -or ([int][IO.File]::GetUnixFileMode($path) -band 73)) { return $path }
+        }
+    }
+}
+
+# What a tool prints to set itself up, for any later session. mise prints the
+# PATH of the session that asks, and one that is active already first goes back
+# to the PATH it began with. So mise runs without its own variables and with a
+# PATH no session has, which the text then calls $env:PATH.
+function Get-DotfilesInitText {
+    param(
+        [Parameter(Mandatory = $true)][string]$Program,
+        [string[]]$Arguments = @()
+    )
+
+    if ([IO.Path]::GetFileNameWithoutExtension($Program) -ne "mise") {
+        $text = & $Program @Arguments | Out-String
+        if ($LASTEXITCODE -ne 0 -or [string]::IsNullOrWhiteSpace($text)) { return $null }
+        return $text
+    }
+
+    $marker = "__dotfiles_cached_path__"
+    $saved = @{ PATH = $env:PATH }
+    foreach ($name in [Environment]::GetEnvironmentVariables().Keys) {
+        if ($name -like "__MISE_*" -or $name -eq "MISE_SHELL") { $saved[$name] = [Environment]::GetEnvironmentVariable($name) }
+    }
+    try {
+        foreach ($name in $saved.Keys) { [Environment]::SetEnvironmentVariable($name, $null) }
+        $env:PATH = "/$marker"
+        $text = & $Program @Arguments | Out-String
+        if ($LASTEXITCODE -ne 0) { return $null }
+    } finally {
+        foreach ($name in $saved.Keys) { [Environment]::SetEnvironmentVariable($name, $saved[$name]) }
+    }
+    # Windows may write the slash as a backslash.
+    $text = $text -replace "[\\/]$marker'", "' + `$env:PATH"
+    if ([string]::IsNullOrWhiteSpace($text) -or $text.Contains($marker)) { return $null }
+    return $text
+}
 
 function Get-DotfilesCachedInit {
     param(
         [Parameter(Mandatory = $true)][string]$Label,
-        [Parameter(Mandatory = $true)][string]$Command,
+        [Parameter(Mandatory = $true)][string]$Program,
         [string[]]$Arguments = @()
     )
 
-    $commandInfo = Get-Command $Command -ErrorAction SilentlyContinue
-    if (-not $commandInfo) { return $null }
-
-    $cacheDir = Join-Path $env:XDG_CACHE_HOME "dotfiles/evalcache/pwsh"
-    New-Item -ItemType Directory -Force -Path $cacheDir | Out-Null
-    $source = if ($commandInfo.Source) { $commandInfo.Source } else { $commandInfo.Path }
-    $mtime = if ($source -and (Test-Path $source)) {
-        (Get-Item $source).LastWriteTimeUtc.Ticks
-    } else {
-        0
-    }
-    $fingerprint = "$source|$mtime|$($Arguments -join '|')"
+    $cacheDir = "$env:XDG_CACHE_HOME/dotfiles/evalcache/pwsh"
+    # path-2: up to 0.2.580 the text held the PATH of the session that wrote it.
+    $fingerprint = "path-2|$Program|$([IO.File]::GetLastWriteTimeUtc($Program).Ticks)|$($Arguments -join '|')"
     $hashBytes = [System.Security.Cryptography.SHA256]::HashData(
         [System.Text.Encoding]::UTF8.GetBytes($fingerprint)
     )
     $hash = [Convert]::ToHexString($hashBytes).ToLowerInvariant().Substring(0, 16)
-    $cachePath = Join-Path $cacheDir "$Label-$hash.ps1"
+    $cachePath = "$cacheDir/$Label-$hash.ps1"
 
-    if (-not (Test-Path $cachePath)) {
+    if (-not [IO.File]::Exists($cachePath)) {
+        $content = Get-DotfilesInitText -Program $Program -Arguments $Arguments
+        if (-not $content) { return $null }
+        $null = [IO.Directory]::CreateDirectory($cacheDir)
         Get-ChildItem -Path $cacheDir -Filter "$Label-*.ps1" -ErrorAction SilentlyContinue |
             Remove-Item -Force -ErrorAction SilentlyContinue
-        $content = & $Command @Arguments | Out-String
-        if ($LASTEXITCODE -ne 0 -or [string]::IsNullOrWhiteSpace($content)) { return $null }
         [IO.File]::WriteAllText($cachePath, $content, [Text.UTF8Encoding]::new($false))
     }
 
     return $cachePath
 }
 
-$KimiCodeBin = Join-Path $HOME ".kimi-code/bin"
-if ((Test-Path $KimiCodeBin) -and (($env:PATH -split [IO.Path]::PathSeparator) -notcontains $KimiCodeBin)) {
+$KimiCodeBin = [IO.Path]::Combine($HOME, ".kimi-code/bin")
+if ([IO.Directory]::Exists($KimiCodeBin) -and (($env:PATH -split [IO.Path]::PathSeparator) -notcontains $KimiCodeBin)) {
     $env:PATH = "$KimiCodeBin$([IO.Path]::PathSeparator)$env:PATH"
 }
 
 # The dotfiles that are applied: ~/.dotfiles, or the release mise installed.
 $DotfilesRoot = {{ dir .chezmoi.sourceDir | squote }}
-if (-not (Test-Path $DotfilesRoot)) { $DotfilesRoot = $null }
+if (-not [IO.Directory]::Exists($DotfilesRoot)) { $DotfilesRoot = $null }
 
 function Invoke-DotfilesCli {
     $dotPath = Join-Path $HOME ".local/bin/dot"
@@ -70,16 +117,16 @@ function datt { Invoke-DotfilesCli attest --json }
 
 # Tab completion for dot, generated from the plugin manifests.
 if ($DotfilesRoot) {
-    # Generated, not committed: regenerated only when the command table changes.
-    $DotCompletionLoader = Join-Path $DotfilesRoot "scripts/dot/powershell/DotCompletion.ps1"
-    if (Test-Path $DotCompletionLoader) { . $DotCompletionLoader -Root $DotfilesRoot }
+    # Read at the first Tab after dot, and generated again when it is out of date.
+    $DotCompletionLoader = "$DotfilesRoot/scripts/dot/powershell/DotCompletion.ps1"
+    if ([IO.File]::Exists($DotCompletionLoader)) { . $DotCompletionLoader -Root $DotfilesRoot }
     # <Verb>-Dot<Noun> cmdlets for every built command (ADR-020, N11).
-    $DotCommands = Join-Path $DotfilesRoot "share/powershell/DotCommands.psm1"
-    if (Test-Path $DotCommands) { Import-Module $DotCommands }
+    $DotCommands = "$DotfilesRoot/share/powershell/DotCommands.psm1"
+    if ([IO.File]::Exists($DotCommands)) { Import-Module $DotCommands }
 }
 
 function ll {
-    if (Get-Command eza -ErrorAction SilentlyContinue) {
+    if (Find-DotfilesProgram eza) {
         eza -alF --sort Name --icons --group-directories-first @args
     } else {
         Get-ChildItem -Force @args
@@ -87,7 +134,7 @@ function ll {
 }
 
 function la {
-    if (Get-Command eza -ErrorAction SilentlyContinue) {
+    if (Find-DotfilesProgram eza) {
         eza -a --sort Name --icons --group-directories-first @args
     } else {
         Get-ChildItem -Force -Hidden @args
@@ -95,40 +142,50 @@ function la {
 }
 
 function cat {
-    if (Get-Command bat -ErrorAction SilentlyContinue) {
+    if (Find-DotfilesProgram bat) {
         bat --paging=never @args
-    } elseif (Get-Command batcat -ErrorAction SilentlyContinue) {
+    } elseif (Find-DotfilesProgram batcat) {
         batcat --paging=never @args
     } else {
         Microsoft.PowerShell.Management\Get-Content @args
     }
 }
 
-Set-Alias -Name open -Value Invoke-Item -Option AllScope
+${alias:open} = "Invoke-Item"
 
-if (Get-Command mise -ErrorAction SilentlyContinue) {
-    $miseInit = Get-DotfilesCachedInit -Label "mise-init" -Command "mise" -Arguments @("activate", "pwsh")
-    if ($miseInit) { . $miseInit }
+$misePath = Find-DotfilesProgram mise
+if ($misePath) {
+    $miseInit = Get-DotfilesCachedInit -Label "mise-init" -Program $misePath -Arguments @("activate", "pwsh")
+    if ($miseInit) {
+        # mise's text needs both. By name they load in half the time that
+        # PowerShell takes to find out which modules it is missing.
+        Import-Module -ErrorAction Ignore -Name @(
+            "$PSHOME/Modules/Microsoft.PowerShell.Management/Microsoft.PowerShell.Management.psd1"
+            "$PSHOME/Modules/Microsoft.PowerShell.Utility/Microsoft.PowerShell.Utility.psd1"
+        )
+        . $miseInit
+    }
     function ms { & mise @args }
 }
 
-if (Get-Command nix -ErrorAction SilentlyContinue) {
+if (Find-DotfilesProgram nix) {
     function nx { & nix @args }
 }
 
-if (Get-Command just -ErrorAction SilentlyContinue) {
+if (Find-DotfilesProgram just) {
     function j { & just @args }
 }
 
-if (Get-Command gh -ErrorAction SilentlyContinue) {
+if (Find-DotfilesProgram gh) {
     function ghpr { gh pr view --web @args }
 }
 
-if (Get-Command podman -ErrorAction SilentlyContinue) {
+if (Find-DotfilesProgram podman) {
     function p { & podman @args }
 }
 
-if (Get-Command zoxide -ErrorAction SilentlyContinue) {
-    $zoxideInit = Get-DotfilesCachedInit -Label "zoxide-init" -Command "zoxide" -Arguments @("init", "powershell")
+$zoxidePath = Find-DotfilesProgram zoxide
+if ($zoxidePath) {
+    $zoxideInit = Get-DotfilesCachedInit -Label "zoxide-init" -Program $zoxidePath -Arguments @("init", "powershell")
     if ($zoxideInit) { . $zoxideInit }
 }

@@ -468,9 +468,10 @@ table: `make completions` into `share/completions/<shell>/`, the release
 tarball into the archive (and the bash, zsh and fish ones where an FHS
 install puts them), and `chezmoi apply` where each shell looks
 (`defaults/run_onchange_after_37-dot-completions.sh.tmpl`, rerun when an
-input changes). PowerShell's profile regenerates its own copy when the
-command table is newer (`scripts/dot/powershell/DotCompletion.ps1`), which
-is also how Windows gets it. `dot cli completion show <shell>` generates
+input changes). PowerShell reads its own copy at the first Tab after `dot`
+and regenerates it first when the command table is newer
+(`scripts/dot/powershell/DotCompletion.ps1`), which is also how Windows gets
+it. `dot cli completion show <shell>` generates
 in a checkout and prints the staged copy in a packaged tree.
 `doc-drift.yml` generates all five and checks the bash, zsh and
 PowerShell ones parse. A packaged install can never ship a page or a

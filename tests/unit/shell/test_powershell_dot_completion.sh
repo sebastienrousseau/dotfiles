@@ -3,10 +3,11 @@
 # Copyright (c) 2015-2026 Sebastien Rousseau
 # shellcheck disable=SC1091,SC2016 # the quoted scripts run in pwsh
 # PowerShell's dot completion is generated, not committed (WP-B3.2).
-# scripts/dot/powershell/DotCompletion.ps1, dot-sourced by the profile,
-# generates ~/.local/share/dot/completions/dot.ps1 from the checkout when it
-# is missing or older than the command table, then loads it. Windows runs
-# no chezmoi .sh script, so this is how it gets the completion too.
+# scripts/dot/powershell/DotCompletion.ps1, dot-sourced by the profile, only
+# registers itself. The first Tab after dot generates
+# ~/.local/share/dot/completions/dot.ps1 from the checkout when it is missing
+# or older than the command table, then loads it. Windows runs no chezmoi .sh
+# script, so this is how it gets the completion too.
 set -uo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -37,6 +38,7 @@ cat >"$WORK/run.ps1" <<'PS'
 param([string]$Loader, [string]$Root, [string]$CacheDir)
 . $Loader -Root $Root -CacheDir $CacheDir
 (TabExpansion2 -inputScript "dot sys" -cursorColumn 7).CompletionMatches.CompletionText
+"second=" + ((TabExpansion2 -inputScript "echo 1; dot ai li" -cursorColumn 17).CompletionMatches.CompletionText -join ",")
 PS
 # load [PATH]: dot-source the loader as the profile does, then complete `dot sys`.
 load() {
@@ -51,10 +53,28 @@ out="$(load "$WORK/nopy")" || rc=$?
 assert_equals "0" "$rc" "no python: the profile still loads ($out)"
 assert_false "[[ -e '$OUT' ]]" "and nothing is written"
 
+test_start "a_python_that_fails_is_passed_over"
+mkdir -p "$WORK/shims"
+printf '#!/bin/sh\nexit 1\n' >"$WORK/shims/python3"
+chmod +x "${WORK:?}/shims/python3"
+out="$(CACHE="$WORK/cache2" load "$WORK/shims:$PATH")"
+assert_contains "second=list" "$out" "the next python on PATH generates it"
+out="$(CACHE="$WORK/cache3" load "$WORK/shims:$WORK/nopy")"
+assert_not_contains "second=list" "$out" "with no other there is no completion"
+assert_contains "second=" "$out" "and no failure"
+
+test_start "a_start_alone_reads_and_writes_nothing"
+rc=0
+LOADER="$TREE/scripts/dot/powershell/DotCompletion.ps1" ROOT="$TREE" CACHE="$CACHE" "$PWSH" -NoProfile \
+  -Command '. $env:LOADER -Root $env:ROOT -CacheDir $env:CACHE' >/dev/null 2>&1 || rc=$?
+assert_equals "0" "$rc" "the start succeeds"
+assert_false "[[ -e '$OUT' ]]" "the completion waits for the first Tab"
+
 test_start "first_load_generates_and_completes"
 out="$(load)"
 assert_file_contains "$OUT" "Register-ArgumentCompleter" "dot.ps1 is generated into the cache"
 assert_contains "system" "$out" "dot sys<Tab> offers system"
+assert_contains "second=list" "$out" "the next Tab is answered too, further along a line"
 
 test_start "an_up_to_date_copy_is_not_regenerated"
 python3 -c 'import os,sys,time; t=time.time()+60; os.utime(sys.argv[1],(t,t))' "$OUT"
