@@ -355,6 +355,7 @@ Generated reference for the shell SDK (`lib/dot/`), CLI JSON schemas (`schemas/c
 | Function | Summary |
 | --- | --- |
 | `ui_can_ask` | true when a person is at a terminal that shows the question; never in CI or with DOTFILES\_NONINTERACTIVE=1. |
+| `ui_gum_menu_ok` | true when gum may draw a menu: it is installed, and neither --plain nor DOTFILES\_ACCESSIBILITY=1 asks for plain words. |
 | `ui_confirm` | ui\_confirm `<question>` [y\|n] [agreed] [preview] [seconds] — ask yes or no: 0 is yes, 1 is no, 2 that nobody answered, 3 that this is a preview; only 0 may change something. |
 | `ui_not_agreed` | ui\_not\_agreed `<status>` `<option>` — what a status of ui\_confirm other than 0 means: say so, name the option that does not ask; false when nobody answered. |
 

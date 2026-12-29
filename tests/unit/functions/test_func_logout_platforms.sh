@@ -124,7 +124,8 @@ _lo_expect "accepting_confirmation_proceeds" 0 \
 
 # A login shell with stopped jobs refuses to end. The desktop must not be asked
 # about then: the osascript stand-in would say that it ran.
-cat "$LOGOUT_FILE" - >"$TMP/refusing.sh" <<'EOF'
+cat >"$TMP/refusing.sh" <<EOF
+source "$LOGOUT_FILE"
 _logout_shell() { return 0; }
 builtin() { echo "There are stopped jobs." && return 1; }
 EOF

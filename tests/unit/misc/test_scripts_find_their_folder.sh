@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: Apache-2.0 OR MIT
 # Copyright (c) 2015-2026 Sebastien Rousseau
 # shellcheck disable=SC1091,SC2016
-# test-kind: behavioural
+# test-kind: structural
 # A script finds the files beside it however it was started: by its absolute
 # path, by one from another folder, and by its name alone from its own. The
 # two lines that find its folder are run as they stand in each script; with an

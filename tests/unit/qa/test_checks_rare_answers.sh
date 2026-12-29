@@ -19,7 +19,7 @@ assert_equals "0|Missing documentation: two
 test_start "a_traced_file_that_is_gone_is_named"
 mkdir -p "$WORK/repo/scripts/qa" "$WORK/repo/scripts/dot/commands"
 trace_copy "$REPO_ROOT/scripts/qa/traceability-coverage.sh" "$WORK/repo/scripts/qa/traceability-coverage.sh"
-trace_doc="$(sed -n 's/^TRACE_DOC=.*REPO_ROOT\/\([^"]*\)".*/\1/p' "$REPO_ROOT/scripts/qa/traceability-coverage.sh")"
+trace_doc=docs/operations/TRACEABILITY.md
 mkdir -p "$(dirname "$WORK/repo/$trace_doc")" "$WORK/repo/docs"
 : >"$WORK/repo/scripts/qa/untraced.sh"
 printf '| BT-001 | first | `scripts/qa/traceability-coverage.sh` | `tests/gone.sh` | `docs` |\n' >"$WORK/repo/$trace_doc"

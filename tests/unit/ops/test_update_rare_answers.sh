@@ -100,7 +100,6 @@ with_lib lib/dot/source-tree.sh 'dot_source_without_git "$HOME/mise/installs/git
 assert_contains "installed by mise, so there is no git history" "$OUT" "it says so"
 assert_contains "dot doctor rollback" "$OUT" "and what to run instead"
 
-
 test_start "a_launcher_of_no_release_has_nothing_to_keep"
 launcher='mise() { echo "$DOT_MISE_SOURCE_TOOL 0.2.1"; }; mkdir -p .local/bin; rc=0'
 with_lib lib/dot/mise-source.sh "$launcher"'; dot_mise_launcher_unpinned || rc=$?; echo "$rc"'
