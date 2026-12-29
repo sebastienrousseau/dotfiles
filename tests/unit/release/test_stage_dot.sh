@@ -116,13 +116,13 @@ test_start "stage_runs_a_plugin_entry"
 entry_home="$(mktemp -d -t dot-stage-home.XXXXXX)"
 rc=0
 HOME="$entry_home" DOTFILES_NONINTERACTIVE=1 NO_COLOR=1 DOTFILES_SHOW_LOGO=0 \
-  "$tmp/bundle/bin/dot" fleet status </dev/null >"$entry_home/out" 2>&1 || rc=$?
-assert_equals "0" "$rc" "dot fleet status runs from the staged bundle"
+  "$tmp/bundle/bin/dot" fleet namespace </dev/null >"$entry_home/out" 2>&1 || rc=$?
+assert_equals "0" "$rc" "dot fleet namespace runs from the staged bundle"
 entry_root="$(mktemp -d -t dot-install.XXXXXX)"
 rc=0
 make -C "$tmp/bundle" install PREFIX=/usr/local DESTDIR="$entry_root" >/dev/null &&
   HOME="$entry_home" DOTFILES_NONINTERACTIVE=1 NO_COLOR=1 DOTFILES_SHOW_LOGO=0 \
-    "$entry_root/usr/local/bin/dot" fleet status </dev/null >"$entry_home/out" 2>&1 || rc=$?
+    "$entry_root/usr/local/bin/dot" fleet namespace </dev/null >"$entry_home/out" 2>&1 || rc=$?
 assert_equals "0" "$rc" "and from a make install of it"
 # The readers look under defaults/dot_config/dotfiles/, so a stage that
 # flattened that directory broke every command reading agent-profiles.json.
