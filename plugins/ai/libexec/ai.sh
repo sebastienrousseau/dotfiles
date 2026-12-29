@@ -28,6 +28,8 @@ source "$SCRIPT_DIR/ai/watch-service.sh"
 source "$SCRIPT_DIR/ai/runtime.sh"
 # shellcheck source-path=SCRIPTDIR source=ai/status.sh
 source "$SCRIPT_DIR/ai/status.sh"
+# shellcheck source=ai/doctor.sh
+source "$SCRIPT_DIR/ai/doctor.sh"
 # shellcheck source=../../../lib/dot/fleet-hosts.sh
 source "${DOT_SDK:-$SCRIPT_DIR/../../../lib/dot}/fleet-hosts.sh"
 # shellcheck source-path=SCRIPTDIR source=ai/fleet.sh

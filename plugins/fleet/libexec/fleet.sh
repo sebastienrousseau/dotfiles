@@ -138,11 +138,12 @@ cmd_fleet_status() {
   if [[ "$json_mode" -eq 1 ]]; then
     printf '{"node_id":"%s","namespace":"%s","version":"%s","os":"%s","kernel":"%s","shell":"%s","drift":"%s","last_apply":"%s"}\n' \
       "$node_id" "$namespace" "$version" "$os_type" "$kernel" "$shell_type" "$drift_status" "$last_apply"
-    return 0
+  else
+    _fleet_status_print
+    _fleet_emit_event "status" "ok" "version=$version" "drift=$drift_status"
   fi
-
-  _fleet_status_print
-  _fleet_emit_event "status" "ok" "version=$version" "drift=$drift_status"
+  # chezmoi gave no answer: the row says so, and so does the status.
+  [[ "$drift_status" != unknown ]]
 }
 
 cmd_fleet_events() {

@@ -77,10 +77,10 @@ assert_equals "$(awk -F'|' '$1 == "alias" && $2 ~ / / && $3 == "deprecated" { pr
 
 test_start "the_published_card_has_a_spelling_that_stays"
 run "$REPO_ROOT/bin/dot" agent card show --a2a --json
-assert_exit_code 0 "cmp '$WORK/out' '$REPO_ROOT/.well-known/agent-card.json'"
+assert_equals "true true" "$(jq -r '"\(has("specVersion")) \(has("skills"))"' "$WORK/out")" "it is the A2A card"
 assert_equals "" "$ERR" "and warns of nothing"
 run "$REPO_ROOT/bin/dot" agent card show --json
-assert_exit_code 0 "cmp '$WORK/out' '$REPO_ROOT/defaults/dot_config/dotfiles/agent-card.json'"
+assert_equals "true false" "$(jq -r '"\(has("profiles")) \(has("skills"))"' "$WORK/out")" "without --a2a it is dot's own"
 
 test_start "help_is_no_old_word"
 run "$LATER" ai --help

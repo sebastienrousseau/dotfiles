@@ -242,64 +242,6 @@ _ai_chat_exec() {
   exec ${DOT_SANDBOX[@]+"${DOT_SANDBOX[@]}"} "$bin" "$@"
 }
 
-# cmd_ai_doctor [--on <host>] — health-check the roster + gateway in one
-# place, or run the check on a fleet host.
-cmd_ai_doctor() {
-  if [[ "${1:-}" == --on ]]; then
-    ai_check_on "${2:-}"
-    return
-  fi
-  _ai_doctor_report
-}
-
-# _ai_doctor_report — the local health report; takes no arguments.
-_ai_doctor_report() {
-  ui_header "AI doctor"
-  if has_command claude; then
-    ui_ok "claude CLI" "$(claude --version 2>/dev/null | head -1 || echo installed)"
-  else
-    ui_err "claude CLI" "not installed (the gateway engine needs it)"
-  fi
-  if has_command dot-ai-serve; then
-    ui_ok "gateway engine" "dot-ai-serve deployed"
-  else
-    ui_warn "gateway engine" "dot-ai-serve not deployed — run: dot apply"
-  fi
-  has_command dot-ai-proxy && dot-ai-proxy status
-  ui_section "Prerequisites"
-  ai_prereq_rows
-  _ai_doctor_sandbox
-  local installed=0 total=0 eco_installed=0 b
-  for b in "${AI_ROSTER_BINS[@]}"; do
-    total=$((total + 1))
-    has_command "$b" && installed=$((installed + 1))
-  done
-  ui_info "Roster" "$installed/$total tools installed — 'dot ai list' to see them"
-  for b in "${AI_ROSTER_ECO_BINS[@]}"; do
-    has_command "$b" && eco_installed=$((eco_installed + 1))
-  done
-  local eco_list="${AI_ROSTER_ECO_BINS[*]}"
-  ui_info "Ecosystem" "$eco_installed/${#AI_ROSTER_ECO_BINS[@]} suite tools (${eco_list// /, }) — 'dot ai install NAME' adds one"
-}
-
-# _ai_doctor_sandbox: whether an agent could start: dot starts none when the
-# sandbox does not work, unless told to do without.
-_ai_doctor_sandbox() {
-  local dir why
-  if [[ "$(dot_sandbox_setting 2>/dev/null)" == off ]]; then
-    ui_warn "Sandbox" "turned off: agents can write and read what you can"
-    return
-  fi
-  dir="$(mktemp -d "${TMPDIR:-/tmp}/dot-sandbox-try.XXXXXX")"
-  if why="$(dot_sandbox_prepare true "$dir" 2>&1)"; then
-    ui_ok "Sandbox" "works here"
-  else
-    # The last line before the refusal: what to do, or else what went wrong.
-    ui_err "Sandbox" "agents do not start: $(sed 's/^dot sandbox: //; /^not started: /d' <<<"$why" | tail -n 1)"
-  fi
-  rmdir "$dir"
-}
-
 # cmd_ai_setup [tool…] — authenticate / initialize AI CLIs (dot ai login).
 cmd_ai_setup() {
   run_script "scripts/ops/ai-setup.sh" "AI setup script" "$@"

@@ -45,6 +45,7 @@ import Vectors.Fleet
 import Vectors.Quiet
 import Vectors.Protect
 import Vectors.Machine
+import Vectors.Parts
 
 def write (name : String) (rows : Vectors.Rows) : IO Unit := do
   IO.FS.writeFile s!"vectors/{name}.tsv" (String.join (rows.map fun r => "\t".intercalate r ++ "\n"))
@@ -145,3 +146,5 @@ def main : IO Unit := do
   write "machine-clean" MachineVectors.cleans
   write "machine-schedule" MachineVectors.schedules
   write "machine-link" MachineVectors.links
+  write "parts" PartsVectors.rows
+  write "parts-commands" PartsVectors.real

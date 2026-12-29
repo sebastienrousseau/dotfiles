@@ -224,8 +224,9 @@ _agent_mode_list() {
 
 # dot agent status
 _agent_mode_current() {
-  local current
+  local current sandbox
   current="$(_agent_current_profile)"
+  _agent_profile_exists "$current" || die "The profile in use, $current, is not in $(_agent_profiles_file)"
   dot_agent_session_log "current" "$current" "ok"
   ui_header "Agent Mode"
   ui_ok "Profile" "$current"
@@ -233,7 +234,12 @@ _agent_mode_current() {
   ui_ok "Filesystem" "$(_agent_profile_field "$current" "filesystem")"
   ui_ok "Network" "$(_agent_profile_field "$current" "network")"
   ui_ok "MCP" "$(_agent_profile_field "$current" "mcpProfile")"
-  ui_ok "Sandbox" "$(dot_sandbox_setting || echo unknown)"
+  if sandbox="$(dot_sandbox_setting)"; then
+    ui_ok "Sandbox" "$sandbox"
+  else
+    ui_fail "Sandbox" "unknown"
+    return 1
+  fi
 }
 
 # dot agent mode show

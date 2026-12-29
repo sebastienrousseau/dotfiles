@@ -10,8 +10,8 @@ object: agent checkpoint	Dotfiles.Dispatch.unknown_verb_runs_nothing	dispatch	te
 object: agent policy	Dotfiles.Dispatch.unknown_verb_runs_nothing	dispatch	tests/unit/proofs/test_dispatch_model.sh
 object: agent budget	Dotfiles.Dispatch.unknown_verb_runs_nothing	dispatch	tests/unit/proofs/test_dispatch_model.sh
 object: agent delegate	Dotfiles.Dispatch.unknown_verb_runs_nothing	dispatch	tests/unit/proofs/test_dispatch_model.sh
-command: agent status	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
-command: agent check	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
+command: agent status	Dotfiles.Parts.success_means_each_part_is_good,Dotfiles.Parts.a_failed_part_is_no_success,Dotfiles.Parts.an_unanswered_part_is_no_success,Dotfiles.Dispatch.command_runs_its_handler	parts-commands	tests/unit/proofs/test_parts_model.sh
+command: agent check	Dotfiles.Parts.success_means_each_part_is_good,Dotfiles.Parts.a_failed_part_is_no_success,Dotfiles.Parts.an_unanswered_part_is_no_success,Dotfiles.Dispatch.command_runs_its_handler	parts-commands	tests/unit/proofs/test_parts_model.sh
 command: agent run	Dotfiles.Modes.no_way_around_the_role,Dotfiles.Modes.no_unknown_profile,Dotfiles.Sandbox.never_silently_unconfined,Dotfiles.Dispatch.command_runs_its_handler	modes-start	tests/unit/proofs/test_modes_model.sh
 command: agent suspend	Dotfiles.Incident.this_command_goes_on,Dotfiles.Incident.only_agents_are_chosen,Dotfiles.Incident.no_agent_is_chosen_twice,Dotfiles.Incident.only_its_own_are_paused,Dotfiles.Incident.everything_below_is_paused,Dotfiles.Incident.parents_come_first,Dotfiles.Incident.paused_means_all_of_them,Dotfiles.Dispatch.command_runs_its_handler	incident-roots,incident-tree,incident-signals,incident-sent	tests/unit/proofs/test_incident_model.sh
 command: agent resume	Dotfiles.Incident.only_what_was_paused_goes_on,Dotfiles.Dispatch.command_runs_its_handler	incident-signals,incident-sent	tests/unit/proofs/test_incident_model.sh
@@ -31,7 +31,7 @@ command: agent delegate run	Dotfiles.Modes.delegates_are_known,Dotfiles.Modes.no
 command: agent context check	Dotfiles.Context.apply_then_check,Dotfiles.Dispatch.command_runs_its_handler	context-body	tests/unit/proofs/test_modes_model.sh
 command: agent context apply	Dotfiles.Context.no_rule_is_lost,Dotfiles.Context.no_rule_is_lost_below_a_comment,Dotfiles.Context.apply_then_check,Dotfiles.Dispatch.command_runs_its_handler	context-body	tests/unit/proofs/test_modes_model.sh
 command: agent mode run	Dotfiles.Modes.no_way_around_the_role,Dotfiles.Modes.no_unknown_profile,Dotfiles.Sandbox.never_silently_unconfined,Dotfiles.Dispatch.command_runs_its_handler	modes-start	tests/unit/proofs/test_modes_model.sh
-command: agent card check	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
+command: agent card check	Dotfiles.Parts.success_means_each_part_is_good,Dotfiles.Parts.a_failed_part_is_no_success,Dotfiles.Parts.an_unanswered_part_is_no_success,Dotfiles.Dispatch.command_runs_its_handler	parts-commands	tests/unit/proofs/test_parts_model.sh
 domain: ai	Dotfiles.Dispatch.dispatch_domain	dispatch	tests/unit/proofs/test_dispatch_model.sh
 object: ai pattern	Dotfiles.Dispatch.unknown_verb_runs_nothing	dispatch	tests/unit/proofs/test_dispatch_model.sh
 object: ai cost	Dotfiles.Dispatch.unknown_verb_runs_nothing	dispatch	tests/unit/proofs/test_dispatch_model.sh
@@ -45,7 +45,7 @@ command: ai start	Dotfiles.Starts.no_sandbox_is_lost,Dotfiles.Starts.the_task_is
 command: ai run	Dotfiles.Starts.no_word_of_the_prompt_is_lost,Dotfiles.Starts.a_one_shot_keeps_the_sandbox,Dotfiles.Starts.only_a_known_agent,Dotfiles.Dispatch.command_runs_its_handler	starts-once	tests/unit/proofs/test_starts_model.sh
 command: ai gateway serve	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
 command: ai login	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
-command: ai check	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
+command: ai check	Dotfiles.Parts.success_means_each_part_is_good,Dotfiles.Parts.a_failed_part_is_no_success,Dotfiles.Parts.an_unanswered_part_is_no_success,Dotfiles.Dispatch.command_runs_its_handler	parts-commands	tests/unit/proofs/test_parts_model.sh
 command: ai ask	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
 command: ai pattern list	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
 command: ai cost show	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
@@ -77,7 +77,7 @@ command: cli new	Dotfiles.Tools.a_new_plugin_replaces_nothing,Dotfiles.Dispatch.
 command: cli completion show	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
 command: cli registry show	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
 command: cli registry set	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
-command: cli hook status	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
+command: cli hook status	Dotfiles.Parts.success_means_each_part_is_good,Dotfiles.Parts.a_failed_part_is_no_success,Dotfiles.Parts.an_unanswered_part_is_no_success,Dotfiles.Dispatch.command_runs_its_handler	parts-commands	tests/unit/proofs/test_parts_model.sh
 command: cli hook run	Dotfiles.Events.last_event_decides,Dotfiles.Events.a_question_is_blocked	agent-events	tests/unit/proofs/test_agent_events_model.sh
 command: cli hook check	Dotfiles.Policy.deny_wins,Dotfiles.Policy.no_tool_by_default,Dotfiles.Policy.every_part_must_be_allowed,Dotfiles.Policy.fails_closed,Dotfiles.Policy.hook_fails_closed,Dotfiles.Policy.a_denied_command_is_refused_wherever_it_starts,Dotfiles.Segments.what_follows_is_seen,Dotfiles.Segments.what_is_wrapped_is_seen,Dotfiles.Segments.starts_are_bounded	policy,policy-closed,policy-hook	tests/unit/proofs/test_policy_model.sh
 command: cli hook install	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
@@ -85,7 +85,7 @@ command: cli hook remove	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tes
 domain: config	Dotfiles.Dispatch.dispatch_domain	dispatch	tests/unit/proofs/test_dispatch_model.sh
 object: config path	Dotfiles.Dispatch.unknown_verb_runs_nothing	dispatch	tests/unit/proofs/test_dispatch_model.sh
 object: config profile	Dotfiles.Dispatch.unknown_verb_runs_nothing	dispatch	tests/unit/proofs/test_dispatch_model.sh
-command: config status	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
+command: config status	Dotfiles.Parts.success_means_each_part_is_good,Dotfiles.Parts.a_failed_part_is_no_success,Dotfiles.Parts.an_unanswered_part_is_no_success,Dotfiles.Dispatch.command_runs_its_handler	parts-commands	tests/unit/proofs/test_parts_model.sh
 command: config diff	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
 command: config apply	Dotfiles.Capture.every_change_is_saved,Dotfiles.Capture.a_rollback_undoes_the_apply,Dotfiles.Capture.an_odd_line_is_a_refusal,Dotfiles.Capture.record_steps,Dotfiles.Dispatch.command_runs_its_handler	capture,capture-lines	tests/unit/proofs/test_generations_model.sh
 command: config sync	Dotfiles.Capture.every_change_is_saved,Dotfiles.Capture.a_rollback_undoes_the_apply,Dotfiles.Capture.an_odd_line_is_a_refusal,Dotfiles.Capture.record_steps,Dotfiles.Dispatch.command_runs_its_handler	capture,capture-lines	tests/unit/proofs/test_generations_model.sh
@@ -94,7 +94,7 @@ command: config edit	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/u
 command: config add	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
 command: config save	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
 command: config init	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
-command: config check	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
+command: config check	Dotfiles.Parts.success_means_each_part_is_good,Dotfiles.Parts.a_failed_part_is_no_success,Dotfiles.Parts.an_unanswered_part_is_no_success,Dotfiles.Dispatch.command_runs_its_handler	parts-commands	tests/unit/proofs/test_parts_model.sh
 command: config export	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
 command: config uninstall	Dotfiles.Uninstall.only_what_is_at_the_remote_is_deleted,Dotfiles.Uninstall.your_own_refs_never_hide_work,Dotfiles.Uninstall.work_inside_keeps_the_folder,Dotfiles.Uninstall.no_answer_deletes_nothing,Dotfiles.Uninstall.only_what_dot_wrote_is_deleted,Dotfiles.Dispatch.command_runs_its_handler	uninstall,uninstall-commands	tests/unit/proofs/test_uninstall_model.sh
 command: config path show	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
@@ -130,7 +130,7 @@ object: fleet namespace	Dotfiles.Dispatch.unknown_verb_runs_nothing	dispatch	tes
 object: fleet log	Dotfiles.Dispatch.unknown_verb_runs_nothing	dispatch	tests/unit/proofs/test_dispatch_model.sh
 object: fleet policy	Dotfiles.Dispatch.unknown_verb_runs_nothing	dispatch	tests/unit/proofs/test_dispatch_model.sh
 object: fleet posture	Dotfiles.Dispatch.unknown_verb_runs_nothing	dispatch	tests/unit/proofs/test_dispatch_model.sh
-command: fleet status	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
+command: fleet status	Dotfiles.Parts.success_means_each_part_is_good,Dotfiles.Parts.a_failed_part_is_no_success,Dotfiles.Parts.an_unanswered_part_is_no_success,Dotfiles.Dispatch.command_runs_its_handler	parts-commands	tests/unit/proofs/test_parts_model.sh
 command: fleet apply	Dotfiles.Fleet.one_bad_entry_stops_all,Dotfiles.Fleet.success_means_every_machine,Dotfiles.Fleet.results_are_kept_apart,Dotfiles.Fleet.a_machine_is_never_an_option,Dotfiles.Dispatch.command_runs_its_handler	fleet-apply	tests/unit/proofs/test_fleet_model.sh
 command: fleet push	Dotfiles.Fleet.a_word_more_sends_nothing,Dotfiles.Fleet.a_push_is_never_an_option,Dotfiles.Dispatch.command_runs_its_handler	fleet-push	tests/unit/proofs/test_fleet_model.sh
 command: fleet drift show	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
@@ -143,7 +143,7 @@ command: fleet posture export	Dotfiles.Dispatch.command_runs_its_handler	dispatc
 command: fleet posture verify	Dotfiles.Posture.believed_means_signed_and_fresh,Dotfiles.Posture.a_control_left_out_is_no_pass	posture-judged,posture-read	tests/unit/proofs/test_posture_model.sh
 domain: mcp	Dotfiles.Dispatch.dispatch_domain	dispatch	tests/unit/proofs/test_dispatch_model.sh
 command: mcp list	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
-command: mcp check	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
+command: mcp check	Dotfiles.Parts.success_means_each_part_is_good,Dotfiles.Parts.a_failed_part_is_no_success,Dotfiles.Parts.an_unanswered_part_is_no_success,Dotfiles.Dispatch.command_runs_its_handler	parts-commands	tests/unit/proofs/test_parts_model.sh
 command: mcp serve	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
 domain: secret	Dotfiles.Dispatch.dispatch_domain	dispatch	tests/unit/proofs/test_dispatch_model.sh
 object: secret key	Dotfiles.Dispatch.unknown_verb_runs_nothing	dispatch	tests/unit/proofs/test_dispatch_model.sh
@@ -157,7 +157,7 @@ command: secret list	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/u
 command: secret show	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
 command: secret set	Dotfiles.Secret.stored_means_it_is_there,Dotfiles.Secret.a_value_is_never_lost,Dotfiles.Secret.a_name_stays_in_its_folder,Dotfiles.Secret.other_secrets_stay,Dotfiles.Secret.the_verdict_is_right,Dotfiles.Secret.an_unchanged_keychain_is_a_failure,Dotfiles.Dispatch.command_runs_its_handler	secret-set,secret-verdict	tests/unit/proofs/test_secret_model.sh
 command: secret export	Dotfiles.Quote.posix_round_trip,Dotfiles.Quote.fish_round_trip,Dotfiles.Quote.nu_round_trip	quote	tests/unit/proofs/test_quote_model.sh
-command: secret check	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
+command: secret check	Dotfiles.Parts.success_means_each_part_is_good,Dotfiles.Parts.a_failed_part_is_no_success,Dotfiles.Parts.an_unanswered_part_is_no_success,Dotfiles.Dispatch.command_runs_its_handler	parts-commands	tests/unit/proofs/test_parts_model.sh
 command: secret key list	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
 command: secret key new	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
 command: secret cert list	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
@@ -220,7 +220,7 @@ command: system schedule set	Dotfiles.Machine.the_record_is_the_job,Dotfiles.Mac
 command: system schedule run	Dotfiles.Machine.every_step_is_tried,Dotfiles.Dispatch.command_runs_its_handler	machine-job	tests/unit/proofs/test_machine_model.sh
 command: system settings show	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
 command: system settings apply	Dotfiles.Protect.every_setting_is_tried,Dotfiles.Protect.complete_is_all,Dotfiles.Dispatch.command_runs_its_handler	protect-tuned	tests/unit/proofs/test_protect_model.sh
-command: system icloud status	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
+command: system icloud status	Dotfiles.Parts.success_means_each_part_is_good,Dotfiles.Parts.a_failed_part_is_no_success,Dotfiles.Parts.an_unanswered_part_is_no_success,Dotfiles.Dispatch.command_runs_its_handler	parts-commands	tests/unit/proofs/test_parts_model.sh
 command: system icloud apply	Dotfiles.Machine.nothing_of_yours_goes,Dotfiles.Machine.linked_is_linked,Dotfiles.Machine.linking_twice_is_once,Dotfiles.Dispatch.command_runs_its_handler	machine-link	tests/unit/proofs/test_machine_model.sh
 domain: theme	Dotfiles.Dispatch.dispatch_domain	dispatch	tests/unit/proofs/test_dispatch_model.sh
 object: theme wallpaper	Dotfiles.Dispatch.unknown_verb_runs_nothing	dispatch	tests/unit/proofs/test_dispatch_model.sh

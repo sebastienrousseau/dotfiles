@@ -282,9 +282,10 @@ _dot_system_os_name() {
 # dot_system_status: OS, free space in $HOME, schedule and last run.
 dot_system_status() {
   local disk
-  disk="$(df -Ph "$HOME" 2>/dev/null | awk 'NR == 2 { print $4 " free of " $2 }')"
+  disk="$(df -Ph "$HOME" 2>/dev/null | awk 'NR == 2 { print $4 " free of " $2 }')" || disk=""
   printf '%-10s %s\n' OS "$(_dot_system_os_name)"
   printf '%-10s %s\n' Disk "${disk:-unknown}"
   printf '%-10s %s\n' Schedule "$(dot_system_schedule)"
   printf '%-10s %s\n' "Last run" "$(dot_system_last_run)"
+  [[ -n "$disk" ]]
 }

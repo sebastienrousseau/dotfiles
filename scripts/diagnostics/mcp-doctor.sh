@@ -185,10 +185,20 @@ _mcp_section() {
   fi
 }
 
+# _mcp_readable_file <label> <path>: a file that is there but cannot be read
+# has no rules to give: what it asks for would go unchecked.
+_mcp_readable_file() {
+  if ! command -v jq >/dev/null 2>&1 || _mcp_json_ok "$2"; then
+    log_success "$1" "$2"
+  else
+    log_fail "$1" "not valid JSON, so its rules were not applied: $2"
+  fi
+}
+
 # _mcp_policy_file <label> <path> <required 0|1> <what strict-local expects>
 _mcp_policy_file() {
   if [[ -f "$2" ]]; then
-    log_success "$1" "$2"
+    _mcp_readable_file "$1" "$2"
   elif [[ "$3" -eq 1 ]]; then
     log_warn "$1" "not found (strict-local expects a tracked $4)"
   else
@@ -207,7 +217,7 @@ _mcp_show_config_files() {
 
   _mcp_section "Policy"
   if [[ -f "$MCP_POLICY_CONFIG" ]]; then
-    log_success "Policy config" "$MCP_POLICY_CONFIG"
+    _mcp_readable_file "Policy config" "$MCP_POLICY_CONFIG"
   else
     log_warn "Policy config" "not found (using built-in defaults)"
   fi
@@ -299,7 +309,7 @@ _mcp_check_config() {
       _mcp_run_policy_checks
     fi
   else
-    log_warn "jq" "not installed, running limited checks"
+    log_fail "jq" "not installed, so the servers were not checked"
     if grep -q '"mcpServers"' "$MCP_CONFIG" 2>/dev/null; then
       log_success "mcpServers key" "present"
     else

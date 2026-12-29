@@ -51,7 +51,7 @@ setup() {
   done
   cat >"$W/stubs/shellcheck" <<SH
 #!$REAL_BASH
-for a in "\$@"; do [ -f "\$a" ] && grep -q BADSC "\$a" && echo "\$a:2:1: error: bad [SC1000]"; done; exit 1
+rc=0; for a in "\$@"; do [ -f "\$a" ] && grep -q BADSC "\$a" && echo "\$a:2:1: error: bad [SC1000]" && rc=1; done; exit \$rc
 SH
   cat >"$W/stubs/shfmt" <<SH
 #!$REAL_BASH
@@ -118,14 +118,16 @@ test_start "lint_without_shfmt_skips_it_and_still_summarises"
 setup FMT
 rm "$W/stubs/shfmt"
 lint --check
-assert_equals "0:yes:yes" "$RC:$(has 'shfmt                               not installed, skipping'):$(has 'Files scanned')" \
-  "a missing shfmt is a skip, not an abort"
+assert_equals "1:yes:yes:yes" "$RC:$(has 'shfmt                               not installed, skipping'):$(has 'Files scanned'):$(has 'Not everything was checked')" \
+  "without shfmt the rest is still checked, but a check of half is no pass"
+lint
+assert_equals "0" "$RC" "the default mode only reports"
 
 test_start "lint_without_shellcheck_skips_it"
 setup SC
 rm "$W/stubs/shellcheck"
 lint --check
-assert_equals "0:yes" "$RC:$(has 'shellcheck                          not installed')" "a missing shellcheck is a skip"
+assert_equals "1:yes:yes" "$RC:$(has 'shellcheck                          not installed'):$(has 'Not everything was checked')" "nor is one without shellcheck"
 
 test_start "lint_fix_without_shfmt_fails"
 setup FMT

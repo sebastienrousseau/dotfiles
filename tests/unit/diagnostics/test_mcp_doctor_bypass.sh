@@ -255,13 +255,15 @@ assert_equals "1" "$(jq -r .server_count "$OUTF")" "server_count is the primary 
 assert_equals "$SAFE" "$(jq -r .config_path "$OUTF")" "config_path is the primary config"
 assert_equals "failed" "$(jq -r .status "$OUTF")" "status reflects the extra source"
 
-test_start "empty_or_invalid_claude_json_adds_nothing"
+test_start "an_empty_claude_json_adds_nothing"
 printf '{"mcpServers":{}}' >"$FIX/claude-empty.json"
 check "$SAFE" "CLAUDE_USER_CONFIG=$FIX/claude-empty.json"
 assert_equals 0 "$RC" "rc"
 assert_equals 1 "$(grep -c 'Validation' "$OUTF")" "no extra section"
+test_start "servers_in_a_broken_claude_json_are_not_passed_over"
 printf 'nope' >"$FIX/claude-bad.json"
 check "$SAFE" "CLAUDE_USER_CONFIG=$FIX/claude-bad.json"
-assert_equals 0 "$RC" "rc"
+assert_equals 1 "$RC" "it does not pass"
+assert_file_contains "$OUTF" "not valid JSON, so its servers were not checked" "and it says why"
 
 echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"

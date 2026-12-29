@@ -17,11 +17,20 @@ cd "$REPO_ROOT"
 # pre-commit hook on macOS where /bin/bash is 3.2. Without this the
 # hook exits 127 and the secret scan is skipped entirely.
 list_staged_files() {
-  local line
+  local line list
   staged_files=()
+  # A copy that is no checkout has nothing staged.
+  [[ -e .git || -n "${GIT_DIR:-}" ]] || return 0
+  list="$(git diff --cached --name-only --diff-filter=ACM)" || cannot_tell "git could not list the staged files"
   while IFS= read -r line; do
     [[ -z "$line" ]] || staged_files+=("$line")
-  done < <(git diff --cached --name-only --diff-filter=ACM || true)
+  done <<<"$list"
+}
+
+# cannot_tell WHY: a part that gave no answer is not a pass.
+cannot_tell() {
+  echo "Secret governance failed: $1, so nothing can be said about them." >&2
+  exit 1
 }
 
 list_staged_files
@@ -35,14 +44,14 @@ fi
 # first hunk header; the +++ before it is the file name, not content, and
 # an added line that itself starts with "++ " is still content.
 staged_content() {
-  git diff --cached -U0 --no-color --no-ext-diff --diff-filter=ACM 2>/dev/null |
-    awk '/^diff --git / { h = 0; next } /^@@/ { h = 1; next } h && /^\+/ { print substr($0, 2) }' || true
+  git diff --cached -U0 --no-color --no-ext-diff --diff-filter=ACM |
+    awk '/^diff --git / { h = 0; next } /^@@/ { h = 1; next } h && /^\+/ { print substr($0, 2) }'
 }
 
 violations=0
 tmp_content="$(umask 077 && mktemp)"
 trap 'rm -f "$tmp_content"' EXIT
-staged_content >"$tmp_content"
+staged_content >"$tmp_content" || cannot_tell "git could not show the staged lines"
 
 # A quoted value of 8 or more characters, not one taken from a variable.
 scan_patterns="(api[_-]?key|api[_-]?secret|token|password)[[:space:]]*[:=][[:space:]]*[\"'][^\"'\$][^\"']{7,}[\"']"
@@ -56,7 +65,11 @@ scan_managed_secrets() {
   local key value
   while IFS= read -r key; do
     [[ -n "$key" ]] || continue
-    value="$(dot_secrets_get "$key" || true)"
+    if ! value="$(dot_secrets_get "$key")"; then
+      echo "Secret governance: the managed secret $key could not be read, so it was not looked for."
+      violations=$((violations + 1))
+      continue
+    fi
     [[ "${#value}" -ge 8 ]] || continue
     if grep -Fq -- "$value" "$tmp_content"; then
       echo "Secret governance: exact managed secret value leaked for key: $key"

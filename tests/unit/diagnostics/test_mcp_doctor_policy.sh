@@ -318,7 +318,8 @@ ln -sf "$(command -v bash)" "$NOJQ/bash"
 doctor "PATH=$NOJQ" "MCP_CONFIG=$MINIMAL_CFG" "MCP_POLICY_CONFIG=$LAX_POLICY" \
   "MCP_LOCK_CONFIG=$FIX/none.json" "MCP_REGISTRY_CONFIG=$FIX/none.json" \
   "MCP_SERVER_CARD=$FIX/none.json"
-out_has "not installed, running limited checks" "jq warning"
+assert_equals 1 "$RC" "the servers were not checked, so it does not pass"
+out_has "not installed, so the servers were not checked" "and it says so"
 out_has "mcpServers key" "grep fallback ran"
 
 test_start "without_jq_a_config_lacking_the_key_fails"

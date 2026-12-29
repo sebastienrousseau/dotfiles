@@ -143,7 +143,14 @@ _rc=$?
 assert_equals 1 "$_rc" "strict + issues exits 1"
 _out="$(_conform "$_root")"
 _rc=$?
-assert_equals 0 "$_rc" "without --strict the same tree exits 0"
+assert_equals 1 "$_rc" "without --strict too: a card that is not there was not checked"
+_root="$(_fixture warned)"
+_card="$_root/.well-known/agent-card.json"
+jq '.specVersion = "0.2"' "$_card" >"$_card.tmp" && mv "$_card.tmp" "$_card"
+_conform "$_root" >/dev/null
+assert_equals 0 "$?" "a card with a fault is a warning without --strict"
+_conform "$_root" --strict >/dev/null
+assert_equals 1 "$?" "and a failure with it"
 
 test_start "a2a_flags_a_wrong_spec_version_and_a2a_ready_protocol"
 _root="$(_fixture badspec)"

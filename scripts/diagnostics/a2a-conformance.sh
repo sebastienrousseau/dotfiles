@@ -167,7 +167,8 @@ _a2a_main() {
   else
     _a2a_report
   fi
-  if [[ "$STRICT_MODE" -eq 1 && "$status" != "healthy" ]]; then
+  # A file that is not there could not be checked: that is no warning.
+  if [[ "$status" != "healthy" && ("$STRICT_MODE" -eq 1 || " ${issues[*]}" == *" missing:"*) ]]; then
     exit 1
   fi
 }

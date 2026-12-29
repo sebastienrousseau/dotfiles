@@ -9,6 +9,8 @@ set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck source=../../../lib/dot/sdk.sh
 source "${DOT_SDK:-$SCRIPT_DIR/../../../lib/dot}/sdk.sh"
+# shellcheck source=../../../lib/dot/parts.sh
+source "${DOT_SDK:-$SCRIPT_DIR/../../../lib/dot}/parts.sh"
 
 dot_ui_command_banner "Lint" "${1:-}"
 
@@ -89,9 +91,9 @@ _lint_collect() {
 # ── ShellCheck ──────────────────────────────────────────────────────
 # One shellcheck invocation over all files (was one fork per file).
 # gcc format is one line per issue, so failing files = unique paths.
-# Sets the caller's sc_errors.
+# Sets the caller's sc_errors and sc_part.
 _lint_shellcheck() {
-  local sc_out
+  local sc_out rc=0
   if ! has_command shellcheck; then
     ui_warn "shellcheck" "not installed, skipping"
     echo ""
@@ -99,10 +101,14 @@ _lint_shellcheck() {
   fi
   ui_section "ShellCheck"
   echo ""
-  sc_out="$(shellcheck -f gcc "${SHELLCHECK_ARGS[@]}" "${files[@]}" 2>/dev/null || true)"
-  if [[ -z "$sc_out" ]]; then
+  sc_out="$(shellcheck -f gcc "${SHELLCHECK_ARGS[@]}" "${files[@]}" 2>/dev/null)" || rc=$?
+  if [[ -z "$sc_out" && "$rc" != 0 ]]; then
+    ui_err "shellcheck" "stopped with status $rc and no answer"
+  elif [[ -z "$sc_out" ]]; then
+    sc_part=ok
     ui_ok "shellcheck" "$total files clean"
   else
+    sc_part=fail
     printf '%s\n' "$sc_out"
     sc_errors=$(printf '%s\n' "$sc_out" | cut -d: -f1 | sort -u | grep -c .)
     ui_fail "shellcheck" "$sc_errors file(s) with errors"
@@ -112,9 +118,9 @@ _lint_shellcheck() {
 
 # ── shfmt ───────────────────────────────────────────────────────────
 # `shfmt -l` lists files needing formatting in one invocation (was
-# `shfmt -d` per file). Sets the caller's fmt_errors.
+# `shfmt -d` per file). Sets the caller's fmt_errors and fmt_part.
 _lint_shfmt() {
-  local fmt_list f
+  local fmt_list f rc=0
   if ! has_command shfmt; then
     ui_warn "shfmt" "not installed, skipping"
     echo ""
@@ -122,10 +128,14 @@ _lint_shfmt() {
   fi
   ui_section "shfmt"
   echo ""
-  fmt_list="$(shfmt "${SHFMT_ARGS[@]}" -l "${files[@]}" 2>/dev/null || true)"
-  if [[ -z "$fmt_list" ]]; then
+  fmt_list="$(shfmt "${SHFMT_ARGS[@]}" -l "${files[@]}" 2>/dev/null)" || rc=$?
+  if [[ -z "$fmt_list" && "$rc" != 0 ]]; then
+    ui_err "shfmt" "stopped with status $rc and no answer"
+  elif [[ -z "$fmt_list" ]]; then
+    fmt_part=ok
     ui_ok "shfmt" "$total files formatted correctly"
   else
+    fmt_part=fail
     fmt_errors=$(printf '%s\n' "$fmt_list" | grep -c .)
     ui_fail "shfmt" "$fmt_errors file(s) need formatting:"
     while IFS= read -r f; do printf '      %s\n' "${f#"$src_dir/"}"; done <<<"$fmt_list"
@@ -138,15 +148,18 @@ _lint_shfmt() {
 # Find files needing formatting in one `shfmt -l` pass, then only
 # rewrite that (usually small) set — was `shfmt -d` per file.
 _lint_fix() {
-  local src_dir="$1" fmt_list f fixed=0
+  local src_dir="$1" fmt_list f fixed=0 rc=0
   if ! has_command shfmt; then
     ui_err "shfmt" "not installed — cannot auto-fix"
     exit 1
   fi
   ui_section "Auto-fixing with shfmt"
   echo ""
-  fmt_list="$(shfmt "${SHFMT_ARGS[@]}" -l "${files[@]}" 2>/dev/null || true)"
-  if [[ -z "$fmt_list" ]]; then
+  fmt_list="$(shfmt "${SHFMT_ARGS[@]}" -l "${files[@]}" 2>/dev/null)" || rc=$?
+  if [[ -z "$fmt_list" && "$rc" != 0 ]]; then
+    ui_err "shfmt" "stopped with status $rc and no answer: nothing was changed"
+    exit 1
+  elif [[ -z "$fmt_list" ]]; then
     ui_ok "shfmt" "All files already formatted"
   else
     while IFS= read -r f; do
@@ -171,14 +184,16 @@ _lint_summary() {
   if [[ "$fmt_errors" -gt 0 ]]; then
     ui_fail "Formatting issues" "$fmt_errors"
   fi
-  if [[ "$sc_errors" -eq 0 ]] && [[ "$fmt_errors" -eq 0 ]]; then
+  if dot_parts_ok "$sc_part" "$fmt_part"; then
     ui_ok "Result" "All checks passed"
+  elif [[ "$mode" != fix && " $sc_part $fmt_part " == *" unknown "* ]]; then
+    ui_warn "Result" "Not everything was checked: shellcheck and shfmt are both needed"
   fi
   echo ""
 }
 
 cmd_lint() {
-  local mode="${1:-all}" src_dir total sc_errors=0 fmt_errors=0
+  local mode="${1:-all}" src_dir total sc_errors=0 fmt_errors=0 sc_part=unknown fmt_part=unknown
   local -a files=()
   src_dir="$(require_source_dir)"
   _lint_collect "$src_dir"
@@ -201,10 +216,8 @@ cmd_lint() {
   esac
   _lint_summary
 
-  # Exit 1 in check mode if any errors
-  if [[ "$mode" == "check" ]] && [[ $((sc_errors + fmt_errors)) -gt 0 ]]; then
-    exit 1
-  fi
+  # The check mode judges; the default one only reports.
+  [[ "$mode" != check ]] || dot_parts_ok "$sc_part" "$fmt_part" || exit 1
 }
 
 # ── Dispatch ─────────────────────────────────────────────────────────────────

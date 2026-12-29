@@ -170,6 +170,12 @@ Generated reference for the shell SDK (`lib/dot/`), CLI JSON schemas (`schemas/c
 | --- | --- |
 | `dot_not_a_command` | dot\_not\_a\_command TOPIC WORDS: the one message for a spelling that runs nothing (ADR-020 N10, D7): it names `dot WORDS` and the help to read, on stderr, and exits 127. |
 
+### `lib/dot/parts.sh`
+
+| Function | Summary |
+| --- | --- |
+| `dot_parts_ok` | dot\_parts\_ok PART... — true when each part of a check is good: ok, or warn (worth knowing, no fault). |
+
 ### `lib/dot/platform.sh`
 
 | Function | Summary |

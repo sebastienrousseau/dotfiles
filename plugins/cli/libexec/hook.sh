@@ -239,13 +239,18 @@ _hook_cutoff() {
 
 # _hook_status_files [LIVE]: sets H_FILES to the sessions' state files;
 # with LIVE set, only sessions that are not gone and were heard from in
-# the last 24 hours.
+# the last 24 hours. H_UNREAD is 1 when a record could not be read.
 _hook_status_files() {
   local dir="${XDG_STATE_HOME:-$HOME/.local/state}/dot/cli/agents" f rec
-  H_FILES=()
+  H_FILES=() H_UNREAD=0
   [[ -z "${1:-}" ]] || _hook_cutoff
   for f in "$dir"/*/*.json; do
     [[ -f "$f" ]] || continue
+    if [[ ! -r "$f" ]]; then
+      echo "dot cli hook status: cannot read $f" >&2
+      H_UNREAD=1
+      continue
+    fi
     if [[ -n "${1:-}" ]]; then
       rec="$(cat "$f")"
       [[ "$(_hook_field "$rec" state)" != gone && ! "$(_hook_field "$rec" time)" < "$H_CUT" ]] || continue
@@ -299,24 +304,25 @@ hook_status() {
   done
   _hook_status_files "$live"
   if ((${#H_FILES[@]} == 0)); then
-    [[ -n "$json" ]] && return 0
+    [[ -n "$json" ]] && return "$H_UNREAD"
     if [[ -n "$live" ]]; then
       echo "No agent sessions in the last 24 hours."
     else
       echo "No agent events recorded yet: an agent's hooks report them with 'dot cli hook run'."
     fi
-    return 0 # mutation: ignore the script exits 0 whatever this returns
+    return "$H_UNREAD"
   fi
   if [[ -n "$json" ]]; then
     cat "${H_FILES[@]}"
   else
     _hook_status_table "$costs"
   fi
+  return "$H_UNREAD"
 }
 
 if [[ "${1:-}" == --status ]]; then
   hook_status "${@:2}"
-  exit 0
+  exit
 fi
 hook_main "$@" >/dev/null 2>&1
 # Gemini CLI reads a hook's stdout as JSON: {} says "nothing to change".

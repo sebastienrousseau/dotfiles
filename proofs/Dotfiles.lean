@@ -48,3 +48,4 @@ import Dotfiles.Fleet
 import Dotfiles.Quiet
 import Dotfiles.Protect
 import Dotfiles.Machine
+import Dotfiles.Parts

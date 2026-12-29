@@ -38,9 +38,9 @@ rests on.
 Every feature has a line, but the lines are not worth the same, and the
 report counts them apart:
 
-- **137 features have a theorem about a decision of their own**, such as which
+- **148 features have a theorem about a decision of their own**, such as which
   generation a rollback restores. All eighteen parts are among them.
-- **873 have one only about the way there**: the command is reached with its
+- **862 have one only about the way there**: the command is reached with its
   arguments, a wrong word is refused, an old name is explained, a flag has the
   value the host gave it. What such a command then does is tested, not proved.
   `dot mcp` and `dot config profile` are of this kind.
@@ -91,6 +91,7 @@ A theorem about a decision of a feature is not a proof of the whole feature.
 | `Quiet` | `dot ui run` ends with the command's own status, and shows all that it printed when it fails |
 | `Protect` | `dot security ... apply` changes nothing in a dry run or before you agreed; it says "set" only of what it read back, and it fails when the setting is off, or when it cannot be read and a command failed; the firewall is not switched on after a step that failed. `dot system settings apply` tries every setting, and says "complete" only when each was taken |
 | `Machine` | `dot system update` tries every step and fails if one failed; it does not pull over work of yours, and no old tool version goes that may be the only one, nor when mise gives no answer. `clean` prunes only the caches of dot, and only when you agreed. What `schedule` says is planned is the job that is there. `icloud apply` replaces no folder that holds something |
+| `Parts` | Eleven commands that report on several things end with 0 only when each was looked at and is good, or a warning; a part that failed, or that gave no answer, is never a success, whatever the others are |
 
 ## How much work
 
@@ -197,6 +198,9 @@ the background.
   at their word, and the test plays them; no real Mac was asked. A branch with
   no upstream counts as one with nothing to push. What a step of the update
   does once it runs is tested, not proved.
+- **Parts:** the other `check`, `verify` and `status` commands: their exit
+  status is tested, not compared with the model. That each of the eleven looks
+  at all it should is up to its tests too.
 
 ## Running it
 

@@ -34,7 +34,10 @@ SECURITY=/usr/bin/security
 WORK="$(cd "$(mktemp -d "${TMPDIR:-/tmp}/real-keychain.XXXXXX")" && pwd -P)"
 BOX="$WORK/box"
 KEYCHAIN="$BOX/made-up.keychain-db"
-mkdir -p "$BOX" "$WORK/bin" "$WORK/home"
+# Which keychain is the default is kept below HOME, so with a home of its own
+# this changes nothing for the tests that run beside it.
+export HOME="$WORK/home"
+mkdir -p "$BOX" "$WORK/bin" "$HOME/Library/Preferences"
 
 # paths: the paths that security prints, one per line, without their quotes.
 paths() { sed -e 's/^ *"//' -e 's/" *$//'; }
