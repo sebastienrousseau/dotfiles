@@ -4,7 +4,7 @@
 //! The stand-in for `dot` and its agents, and the person's hands.
 
 use super::super::*;
-use crate::testing::Folder;
+use crate::test_folder::Folder;
 use petitcarnets::Key;
 use petitcarnets::testing::TestProgram;
 use std::fs;

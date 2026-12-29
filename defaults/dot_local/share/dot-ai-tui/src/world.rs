@@ -3,10 +3,12 @@
 
 //! What the screen has to know of this computer: folders, agents, skills.
 
+use crate::environment::Environment;
+use crate::roster::Tool;
 use crate::screen::{Agent, World};
 use crate::threads::Store;
 use std::collections::BTreeSet;
-use std::ffi::OsString;
+
 use std::path::{Path, PathBuf};
 use std::time::{SystemTime, UNIX_EPOCH};
 
@@ -17,30 +19,25 @@ fn now() -> u64 {
         .map_or(0, |d| d.as_secs())
 }
 
-/// The world as the variables `env` gives say it is. `roster` is every agent
-/// there can be: its name, its program and what the person reads.
+/// The world as `environment` says it is. `roster` is every tool there can be;
+/// the agents among them that are installed are offered.
 #[must_use]
-pub fn world(
-    env: impl Fn(&str) -> Option<OsString>,
-    folder: PathBuf,
-    roster: &[(&str, &str, &str)],
-) -> World {
-    let set = |name: &str| env(name).filter(|v| !v.is_empty());
-    let home = PathBuf::from(set("HOME").unwrap_or_default());
+pub fn world(environment: &Environment, folder: PathBuf, roster: &[Tool]) -> World {
+    let home = PathBuf::from(environment.variable("HOME").unwrap_or_default());
     // As the specification says, a path that is not absolute does not count.
     let base = |name: &str, or: &str| {
-        set(name)
+        environment
+            .variable(name)
             .map(PathBuf::from)
             .filter(|p| p.is_absolute())
             .unwrap_or_else(|| home.join(or))
     };
-    let path = set("PATH").unwrap_or_default();
-    let places: Vec<PathBuf> = std::env::split_paths(&path).collect();
-    let here = |bin: &str| places.iter().any(|p| p.join(bin).is_file());
-    let agents = roster.iter().filter(|(_, bin, _)| here(bin));
-    let agent = |(name, _, title): &(&str, &str, &str)| Agent {
-        name: (*name).to_owned(),
-        title: (*title).to_owned(),
+    let agents = roster
+        .iter()
+        .filter(|t| t.is_agent && environment.program(t.bin).is_ok());
+    let agent = |t: &Tool| Agent {
+        name: t.name.to_owned(),
+        title: t.title.to_owned(),
     };
     let config = base("XDG_CONFIG_HOME", ".config");
     World {
@@ -49,7 +46,7 @@ pub fn world(
         agents: agents.map(agent).collect(),
         skills: skills(&home),
         palette: std::fs::read_to_string(config.join("dotfiles/palette.env")).unwrap_or_default(),
-        plain: set("NO_COLOR").is_some(),
+        plain: environment.variable("NO_COLOR").is_some(),
         folder,
         now,
     }
@@ -75,32 +72,37 @@ fn skills(home: &Path) -> Vec<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::testing::Folder;
+    use crate::roster;
+    use crate::test_folder::Folder;
     use std::fs;
+    use std::os::unix::fs::PermissionsExt;
 
     #[test]
     fn only_what_is_installed_is_offered() {
         let folder = Folder::new();
         let home = folder.path.clone();
         fs::create_dir_all(home.join("bin")).unwrap();
-        fs::write(home.join("bin/cn"), "").unwrap();
+        for (name, mode) in [("cn", 0o755), ("corralctl", 0o755), ("codex", 0o644)] {
+            let file = folder.write(&format!("bin/{name}"), "");
+            fs::set_permissions(file, fs::Permissions::from_mode(mode)).unwrap();
+        }
         for skill in [".claude/skills/b", ".agents/skills/a", ".codex/skills/b"] {
             fs::create_dir_all(home.join(skill)).unwrap();
             fs::write(home.join(skill).join("SKILL.md"), "").unwrap();
         }
         fs::create_dir_all(home.join(".claude/skills/empty")).unwrap();
-        let env = |name: &str| match name {
-            "HOME" => Some(home.clone().into_os_string()),
-            "PATH" => Some(home.join("bin").into_os_string()),
-            "XDG_STATE_HOME" => Some("not/absolute".into()),
-            "NO_COLOR" => Some("1".into()),
-            _ => None,
-        };
-        let roster = [
-            ("claude", "claude", "Claude Code"),
-            ("continue", "cn", "Continue CLI"),
-        ];
-        let world = world(env, home.clone(), &roster);
+        let environment = Environment::fixed(
+            &[
+                ("HOME", home.to_str().unwrap()),
+                ("PATH", home.join("bin").to_str().unwrap()),
+                ("XDG_STATE_HOME", "not/absolute"),
+                ("NO_COLOR", "1"),
+            ],
+            "box",
+            std::time::UNIX_EPOCH,
+        );
+        // `corralctl` is no agent; `codex` cannot be run.
+        let world = world(&environment, home.clone(), roster::TOOLS);
         assert_eq!(
             world.agents,
             [Agent {

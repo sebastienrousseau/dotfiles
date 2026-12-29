@@ -1,0 +1,467 @@
+$ cost
+AGENT                SESSIONS  REQUESTS     INPUT    OUTPUT        COST
+claude                      2         6   9000.0B      5.6k       $3.22
+codex                       1         3      1.1M       100       $1.62
+vibe                        2         2        1k       202       $0.75
+gateway                     1         2        1k        25       $0.62
+total                       6        13   9000.0B      5.9k       $6.22
+
+Over the last 30 days, at API list prices: on a subscription, what the tokens would cost, not a bill.
+9000000001151 tokens on models with no price: claude-next-1, gpt-9
+$ cost --tsv
+claude	3.218113
+codex	1.625000
+vibe	0.750000
+gateway	0.625000
+$ cost --json
+{"schema":"ai/cost-report.v1","generated":"2026-11-09T12:00:00Z","host":"box","days":30,"by":"agent","rows":[{"key":"claude","sessions":2,"requests":6,"input_tokens":9000001189393,"cache_read_tokens":911386,"cache_write_tokens":20457,"output_tokens":5595,"cost_usd":3.2181126,"unpriced_tokens":9000000000551},{"key":"codex","sessions":1,"requests":3,"input_tokens":1125500,"cache_read_tokens":1000100,"cache_write_tokens":0,"output_tokens":100,"cost_usd":1.625,"unpriced_tokens":600},{"key":"vibe","sessions":2,"requests":2,"input_tokens":1010,"cache_read_tokens":0,"cache_write_tokens":0,"output_tokens":202,"cost_usd":0.75,"unpriced_tokens":0},{"key":"gateway","sessions":1,"requests":2,"input_tokens":1014,"cache_read_tokens":4,"cache_write_tokens":0,"output_tokens":25,"cost_usd":0.625,"unpriced_tokens":0}],"total":{"sessions":6,"requests":13,"input_tokens":9000002316917,"cache_read_tokens":1911490,"cache_write_tokens":20457,"output_tokens":5922,"cost_usd":6.2181125999999995,"unpriced_tokens":9000000001151},"unpriced_models":["claude-next-1","gpt-9"]}
+$ cost --days 1
+AGENT                SESSIONS  REQUESTS     INPUT    OUTPUT        COST
+claude                      2         3   9000.0B       695       $1.75
+vibe                        1         1        1k       200       $0.25
+gateway                     1         1        14         5       $0.12
+total                       4         5   9000.0B       900       $2.12
+
+Over the last 1 day, at API list prices: on a subscription, what the tokens would cost, not a bill.
+9000000000551 tokens on models with no price: claude-next-1
+$ cost --days 1 --tsv
+claude	1.750000
+vibe	0.250000
+gateway	0.125000
+$ cost --days 1 --json
+{"schema":"ai/cost-report.v1","generated":"2026-11-09T12:00:00Z","host":"box","days":1,"by":"agent","rows":[{"key":"claude","sessions":2,"requests":3,"input_tokens":9000000007506,"cache_read_tokens":3,"cache_write_tokens":3,"output_tokens":695,"cost_usd":1.75,"unpriced_tokens":9000000000551},{"key":"vibe","sessions":1,"requests":1,"input_tokens":1000,"cache_read_tokens":0,"cache_write_tokens":0,"output_tokens":200,"cost_usd":0.25,"unpriced_tokens":0},{"key":"gateway","sessions":1,"requests":1,"input_tokens":14,"cache_read_tokens":4,"cache_write_tokens":0,"output_tokens":5,"cost_usd":0.125,"unpriced_tokens":0}],"total":{"sessions":4,"requests":5,"input_tokens":9000000008520,"cache_read_tokens":7,"cache_write_tokens":3,"output_tokens":900,"cost_usd":2.125,"unpriced_tokens":9000000000551},"unpriced_models":["claude-next-1"]}
+$ cost --days 8
+AGENT                SESSIONS  REQUESTS     INPUT    OUTPUT        COST
+claude                      2         4   9000.0B      3.7k       $2.01
+codex                       1         3      1.1M       100       $1.62
+vibe                        2         2        1k       202       $0.75
+gateway                     1         1        14         5       $0.12
+total                       6        10   9000.0B        4k       $4.51
+
+Over the last 8 days, at API list prices: on a subscription, what the tokens would cost, not a bill.
+9000000001151 tokens on models with no price: claude-next-1, gpt-9
+$ cost --days 8 --tsv
+claude	2.014044
+codex	1.625000
+vibe	0.750000
+gateway	0.125000
+$ cost --days 8 --json
+{"schema":"ai/cost-report.v1","generated":"2026-11-09T12:00:00Z","host":"box","days":8,"by":"agent","rows":[{"key":"claude","sessions":2,"requests":4,"input_tokens":9000000907516,"cache_read_tokens":900003,"cache_write_tokens":3,"output_tokens":3695,"cost_usd":2.014044,"unpriced_tokens":9000000000551},{"key":"codex","sessions":1,"requests":3,"input_tokens":1125500,"cache_read_tokens":1000100,"cache_write_tokens":0,"output_tokens":100,"cost_usd":1.625,"unpriced_tokens":600},{"key":"vibe","sessions":2,"requests":2,"input_tokens":1010,"cache_read_tokens":0,"cache_write_tokens":0,"output_tokens":202,"cost_usd":0.75,"unpriced_tokens":0},{"key":"gateway","sessions":1,"requests":1,"input_tokens":14,"cache_read_tokens":4,"cache_write_tokens":0,"output_tokens":5,"cost_usd":0.125,"unpriced_tokens":0}],"total":{"sessions":6,"requests":10,"input_tokens":9000002034040,"cache_read_tokens":1900107,"cache_write_tokens":3,"output_tokens":4002,"cost_usd":4.514044,"unpriced_tokens":9000000001151},"unpriced_models":["claude-next-1","gpt-9"]}
+$ cost --by agent
+AGENT                SESSIONS  REQUESTS     INPUT    OUTPUT        COST
+claude                      2         6   9000.0B      5.6k       $3.22
+codex                       1         3      1.1M       100       $1.62
+vibe                        2         2        1k       202       $0.75
+gateway                     1         2        1k        25       $0.62
+total                       6        13   9000.0B      5.9k       $6.22
+
+Over the last 30 days, at API list prices: on a subscription, what the tokens would cost, not a bill.
+9000000001151 tokens on models with no price: claude-next-1, gpt-9
+$ cost --by agent --tsv
+claude	3.218113
+codex	1.625000
+vibe	0.750000
+gateway	0.625000
+$ cost --by agent --json
+{"schema":"ai/cost-report.v1","generated":"2026-11-09T12:00:00Z","host":"box","days":30,"by":"agent","rows":[{"key":"claude","sessions":2,"requests":6,"input_tokens":9000001189393,"cache_read_tokens":911386,"cache_write_tokens":20457,"output_tokens":5595,"cost_usd":3.2181126,"unpriced_tokens":9000000000551},{"key":"codex","sessions":1,"requests":3,"input_tokens":1125500,"cache_read_tokens":1000100,"cache_write_tokens":0,"output_tokens":100,"cost_usd":1.625,"unpriced_tokens":600},{"key":"vibe","sessions":2,"requests":2,"input_tokens":1010,"cache_read_tokens":0,"cache_write_tokens":0,"output_tokens":202,"cost_usd":0.75,"unpriced_tokens":0},{"key":"gateway","sessions":1,"requests":2,"input_tokens":1014,"cache_read_tokens":4,"cache_write_tokens":0,"output_tokens":25,"cost_usd":0.625,"unpriced_tokens":0}],"total":{"sessions":6,"requests":13,"input_tokens":9000002316917,"cache_read_tokens":1911490,"cache_write_tokens":20457,"output_tokens":5922,"cost_usd":6.2181125999999995,"unpriced_tokens":9000000001151},"unpriced_models":["claude-next-1","gpt-9"]}
+$ cost --by agent --days 1
+AGENT                SESSIONS  REQUESTS     INPUT    OUTPUT        COST
+claude                      2         3   9000.0B       695       $1.75
+vibe                        1         1        1k       200       $0.25
+gateway                     1         1        14         5       $0.12
+total                       4         5   9000.0B       900       $2.12
+
+Over the last 1 day, at API list prices: on a subscription, what the tokens would cost, not a bill.
+9000000000551 tokens on models with no price: claude-next-1
+$ cost --by agent --days 1 --tsv
+claude	1.750000
+vibe	0.250000
+gateway	0.125000
+$ cost --by agent --days 1 --json
+{"schema":"ai/cost-report.v1","generated":"2026-11-09T12:00:00Z","host":"box","days":1,"by":"agent","rows":[{"key":"claude","sessions":2,"requests":3,"input_tokens":9000000007506,"cache_read_tokens":3,"cache_write_tokens":3,"output_tokens":695,"cost_usd":1.75,"unpriced_tokens":9000000000551},{"key":"vibe","sessions":1,"requests":1,"input_tokens":1000,"cache_read_tokens":0,"cache_write_tokens":0,"output_tokens":200,"cost_usd":0.25,"unpriced_tokens":0},{"key":"gateway","sessions":1,"requests":1,"input_tokens":14,"cache_read_tokens":4,"cache_write_tokens":0,"output_tokens":5,"cost_usd":0.125,"unpriced_tokens":0}],"total":{"sessions":4,"requests":5,"input_tokens":9000000008520,"cache_read_tokens":7,"cache_write_tokens":3,"output_tokens":900,"cost_usd":2.125,"unpriced_tokens":9000000000551},"unpriced_models":["claude-next-1"]}
+$ cost --by agent --days 8
+AGENT                SESSIONS  REQUESTS     INPUT    OUTPUT        COST
+claude                      2         4   9000.0B      3.7k       $2.01
+codex                       1         3      1.1M       100       $1.62
+vibe                        2         2        1k       202       $0.75
+gateway                     1         1        14         5       $0.12
+total                       6        10   9000.0B        4k       $4.51
+
+Over the last 8 days, at API list prices: on a subscription, what the tokens would cost, not a bill.
+9000000001151 tokens on models with no price: claude-next-1, gpt-9
+$ cost --by agent --days 8 --tsv
+claude	2.014044
+codex	1.625000
+vibe	0.750000
+gateway	0.125000
+$ cost --by agent --days 8 --json
+{"schema":"ai/cost-report.v1","generated":"2026-11-09T12:00:00Z","host":"box","days":8,"by":"agent","rows":[{"key":"claude","sessions":2,"requests":4,"input_tokens":9000000907516,"cache_read_tokens":900003,"cache_write_tokens":3,"output_tokens":3695,"cost_usd":2.014044,"unpriced_tokens":9000000000551},{"key":"codex","sessions":1,"requests":3,"input_tokens":1125500,"cache_read_tokens":1000100,"cache_write_tokens":0,"output_tokens":100,"cost_usd":1.625,"unpriced_tokens":600},{"key":"vibe","sessions":2,"requests":2,"input_tokens":1010,"cache_read_tokens":0,"cache_write_tokens":0,"output_tokens":202,"cost_usd":0.75,"unpriced_tokens":0},{"key":"gateway","sessions":1,"requests":1,"input_tokens":14,"cache_read_tokens":4,"cache_write_tokens":0,"output_tokens":5,"cost_usd":0.125,"unpriced_tokens":0}],"total":{"sessions":6,"requests":10,"input_tokens":9000002034040,"cache_read_tokens":1900107,"cache_write_tokens":3,"output_tokens":4002,"cost_usd":4.514044,"unpriced_tokens":9000000001151},"unpriced_models":["claude-next-1","gpt-9"]}
+$ cost --by host
+HOST                 SESSIONS  REQUESTS     INPUT    OUTPUT        COST
+box                         6        13   9000.0B      5.9k       $6.22
+total                       6        13   9000.0B      5.9k       $6.22
+
+Over the last 30 days, at API list prices: on a subscription, what the tokens would cost, not a bill.
+9000000001151 tokens on models with no price: claude-next-1, gpt-9
+$ cost --by host --tsv
+box	6.218113
+$ cost --by host --json
+{"schema":"ai/cost-report.v1","generated":"2026-11-09T12:00:00Z","host":"box","days":30,"by":"host","rows":[{"key":"box","sessions":6,"requests":13,"input_tokens":9000002316917,"cache_read_tokens":1911490,"cache_write_tokens":20457,"output_tokens":5922,"cost_usd":6.2181125999999995,"unpriced_tokens":9000000001151}],"total":{"sessions":6,"requests":13,"input_tokens":9000002316917,"cache_read_tokens":1911490,"cache_write_tokens":20457,"output_tokens":5922,"cost_usd":6.2181125999999995,"unpriced_tokens":9000000001151},"unpriced_models":["claude-next-1","gpt-9"]}
+$ cost --by host --days 1
+HOST                 SESSIONS  REQUESTS     INPUT    OUTPUT        COST
+box                         4         5   9000.0B       900       $2.12
+total                       4         5   9000.0B       900       $2.12
+
+Over the last 1 day, at API list prices: on a subscription, what the tokens would cost, not a bill.
+9000000000551 tokens on models with no price: claude-next-1
+$ cost --by host --days 1 --tsv
+box	2.125000
+$ cost --by host --days 1 --json
+{"schema":"ai/cost-report.v1","generated":"2026-11-09T12:00:00Z","host":"box","days":1,"by":"host","rows":[{"key":"box","sessions":4,"requests":5,"input_tokens":9000000008520,"cache_read_tokens":7,"cache_write_tokens":3,"output_tokens":900,"cost_usd":2.125,"unpriced_tokens":9000000000551}],"total":{"sessions":4,"requests":5,"input_tokens":9000000008520,"cache_read_tokens":7,"cache_write_tokens":3,"output_tokens":900,"cost_usd":2.125,"unpriced_tokens":9000000000551},"unpriced_models":["claude-next-1"]}
+$ cost --by host --days 8
+HOST                 SESSIONS  REQUESTS     INPUT    OUTPUT        COST
+box                         6        10   9000.0B        4k       $4.51
+total                       6        10   9000.0B        4k       $4.51
+
+Over the last 8 days, at API list prices: on a subscription, what the tokens would cost, not a bill.
+9000000001151 tokens on models with no price: claude-next-1, gpt-9
+$ cost --by host --days 8 --tsv
+box	4.514044
+$ cost --by host --days 8 --json
+{"schema":"ai/cost-report.v1","generated":"2026-11-09T12:00:00Z","host":"box","days":8,"by":"host","rows":[{"key":"box","sessions":6,"requests":10,"input_tokens":9000002034040,"cache_read_tokens":1900107,"cache_write_tokens":3,"output_tokens":4002,"cost_usd":4.514044,"unpriced_tokens":9000000001151}],"total":{"sessions":6,"requests":10,"input_tokens":9000002034040,"cache_read_tokens":1900107,"cache_write_tokens":3,"output_tokens":4002,"cost_usd":4.514044,"unpriced_tokens":9000000001151},"unpriced_models":["claude-next-1","gpt-9"]}
+$ cost --by day
+DAY                  SESSIONS  REQUESTS     INPUT    OUTPUT        COST
+2026-11-09                  4         5   9000.0B       900       $2.12
+2026-11-08                  2         2      900k        3k       $0.76
+2026-11-02                  1         3      1.1M       100       $1.62
+2026-10-31                  1         1        1k        20       $0.50
+2026-10-25                  1         2      281k      1.9k       $1.20
+total                       6        13   9000.0B      5.9k       $6.22
+
+Over the last 30 days, at API list prices: on a subscription, what the tokens would cost, not a bill.
+9000000001151 tokens on models with no price: claude-next-1, gpt-9
+$ cost --by day --tsv
+2026-11-09	2.125000
+2026-11-08	0.764044
+2026-11-02	1.625000
+2026-10-31	0.500000
+2026-10-25	1.204069
+$ cost --by day --json
+{"schema":"ai/cost-report.v1","generated":"2026-11-09T12:00:00Z","host":"box","days":30,"by":"day","rows":[{"key":"2026-11-09","sessions":4,"requests":5,"input_tokens":9000000008520,"cache_read_tokens":7,"cache_write_tokens":3,"output_tokens":900,"cost_usd":2.125,"unpriced_tokens":9000000000551},{"key":"2026-11-08","sessions":2,"requests":2,"input_tokens":900020,"cache_read_tokens":900000,"cache_write_tokens":0,"output_tokens":3002,"cost_usd":0.764044,"unpriced_tokens":0},{"key":"2026-11-02","sessions":1,"requests":3,"input_tokens":1125500,"cache_read_tokens":1000100,"cache_write_tokens":0,"output_tokens":100,"cost_usd":1.625,"unpriced_tokens":600},{"key":"2026-10-31","sessions":1,"requests":1,"input_tokens":1000,"cache_read_tokens":0,"cache_write_tokens":0,"output_tokens":20,"cost_usd":0.5,"unpriced_tokens":0},{"key":"2026-10-25","sessions":1,"requests":2,"input_tokens":281877,"cache_read_tokens":11383,"cache_write_tokens":20454,"output_tokens":1900,"cost_usd":1.2040686,"unpriced_tokens":0}],"total":{"sessions":6,"requests":13,"input_tokens":9000002316917,"cache_read_tokens":1911490,"cache_write_tokens":20457,"output_tokens":5922,"cost_usd":6.2181125999999995,"unpriced_tokens":9000000001151},"unpriced_models":["claude-next-1","gpt-9"]}
+$ cost --by day --days 1
+DAY                  SESSIONS  REQUESTS     INPUT    OUTPUT        COST
+2026-11-09                  4         5   9000.0B       900       $2.12
+total                       4         5   9000.0B       900       $2.12
+
+Over the last 1 day, at API list prices: on a subscription, what the tokens would cost, not a bill.
+9000000000551 tokens on models with no price: claude-next-1
+$ cost --by day --days 1 --tsv
+2026-11-09	2.125000
+$ cost --by day --days 1 --json
+{"schema":"ai/cost-report.v1","generated":"2026-11-09T12:00:00Z","host":"box","days":1,"by":"day","rows":[{"key":"2026-11-09","sessions":4,"requests":5,"input_tokens":9000000008520,"cache_read_tokens":7,"cache_write_tokens":3,"output_tokens":900,"cost_usd":2.125,"unpriced_tokens":9000000000551}],"total":{"sessions":4,"requests":5,"input_tokens":9000000008520,"cache_read_tokens":7,"cache_write_tokens":3,"output_tokens":900,"cost_usd":2.125,"unpriced_tokens":9000000000551},"unpriced_models":["claude-next-1"]}
+$ cost --by day --days 8
+DAY                  SESSIONS  REQUESTS     INPUT    OUTPUT        COST
+2026-11-09                  4         5   9000.0B       900       $2.12
+2026-11-08                  2         2      900k        3k       $0.76
+2026-11-02                  1         3      1.1M       100       $1.62
+total                       6        10   9000.0B        4k       $4.51
+
+Over the last 8 days, at API list prices: on a subscription, what the tokens would cost, not a bill.
+9000000001151 tokens on models with no price: claude-next-1, gpt-9
+$ cost --by day --days 8 --tsv
+2026-11-09	2.125000
+2026-11-08	0.764044
+2026-11-02	1.625000
+$ cost --by day --days 8 --json
+{"schema":"ai/cost-report.v1","generated":"2026-11-09T12:00:00Z","host":"box","days":8,"by":"day","rows":[{"key":"2026-11-09","sessions":4,"requests":5,"input_tokens":9000000008520,"cache_read_tokens":7,"cache_write_tokens":3,"output_tokens":900,"cost_usd":2.125,"unpriced_tokens":9000000000551},{"key":"2026-11-08","sessions":2,"requests":2,"input_tokens":900020,"cache_read_tokens":900000,"cache_write_tokens":0,"output_tokens":3002,"cost_usd":0.764044,"unpriced_tokens":0},{"key":"2026-11-02","sessions":1,"requests":3,"input_tokens":1125500,"cache_read_tokens":1000100,"cache_write_tokens":0,"output_tokens":100,"cost_usd":1.625,"unpriced_tokens":600}],"total":{"sessions":6,"requests":10,"input_tokens":9000002034040,"cache_read_tokens":1900107,"cache_write_tokens":3,"output_tokens":4002,"cost_usd":4.514044,"unpriced_tokens":9000000001151},"unpriced_models":["claude-next-1","gpt-9"]}
+$ cost --by model
+MODEL                SESSIONS  REQUESTS     INPUT    OUTPUT        COST
+claude-opus-5-5             1         2      1.2M        3k       $2.76
+gpt-5.5                     1         2      1.1M         0       $1.62
+claude-haiku-5-5            2         2        8k       670       $0.75
+mistral                     2         2        1k       202       $0.75
+claude-sonnet-5-5           1         1       31k      1.9k       $0.20
+m�[31m red                  1         1        14         5       $0.12
+claude-next-1               2         2   9000.0B        45       $0.00
+gpt-9                       1         1       500       100       $0.00
+total                       6        13   9000.0B      5.9k       $6.22
+
+Over the last 30 days, at API list prices: on a subscription, what the tokens would cost, not a bill.
+9000000001151 tokens on models with no price: claude-next-1, gpt-9
+$ cost --by model --tsv
+claude-opus-5-5	2.764044
+gpt-5.5	1.625000
+claude-haiku-5-5	0.750000
+mistral	0.750000
+claude-sonnet-5-5	0.204069
+m�[31m red	0.125000
+claude-next-1	0.000000
+gpt-9	0.000000
+$ cost --by model --json
+{"schema":"ai/cost-report.v1","generated":"2026-11-09T12:00:00Z","host":"box","days":30,"by":"model","rows":[{"key":"claude-opus-5-5","sessions":1,"requests":2,"input_tokens":1150010,"cache_read_tokens":900000,"cache_write_tokens":0,"output_tokens":3000,"cost_usd":2.764044,"unpriced_tokens":0},{"key":"gpt-5.5","sessions":1,"requests":2,"input_tokens":1125000,"cache_read_tokens":1000000,"cache_write_tokens":0,"output_tokens":0,"cost_usd":1.625,"unpriced_tokens":0},{"key":"claude-haiku-5-5","sessions":2,"requests":2,"input_tokens":8000,"cache_read_tokens":0,"cache_write_tokens":0,"output_tokens":670,"cost_usd":0.75,"unpriced_tokens":0},{"key":"mistral","sessions":2,"requests":2,"input_tokens":1010,"cache_read_tokens":0,"cache_write_tokens":0,"output_tokens":202,"cost_usd":0.75,"unpriced_tokens":0},{"key":"claude-sonnet-5-5","sessions":1,"requests":1,"input_tokens":31877,"cache_read_tokens":11383,"cache_write_tokens":20454,"output_tokens":1900,"cost_usd":0.20406860000000002,"unpriced_tokens":0},{"key":"m\u001b[31m\nred","sessions":1,"requests":1,"input_tokens":14,"cache_read_tokens":4,"cache_write_tokens":0,"output_tokens":5,"cost_usd":0.125,"unpriced_tokens":0},{"key":"claude-next-1","sessions":2,"requests":2,"input_tokens":9000000000506,"cache_read_tokens":3,"cache_write_tokens":3,"output_tokens":45,"cost_usd":0,"unpriced_tokens":9000000000551},{"key":"gpt-9","sessions":1,"requests":1,"input_tokens":500,"cache_read_tokens":100,"cache_write_tokens":0,"output_tokens":100,"cost_usd":0,"unpriced_tokens":600}],"total":{"sessions":6,"requests":13,"input_tokens":9000002316917,"cache_read_tokens":1911490,"cache_write_tokens":20457,"output_tokens":5922,"cost_usd":6.2181125999999995,"unpriced_tokens":9000000001151},"unpriced_models":["claude-next-1","gpt-9"]}
+$ cost --by model --days 1
+MODEL                SESSIONS  REQUESTS     INPUT    OUTPUT        COST
+claude-opus-5-5             1         0         0         0       $1.50
+claude-haiku-5-5            1         1        7k       650       $0.25
+mistral                     1         1        1k       200       $0.25
+m�[31m red                  1         1        14         5       $0.12
+claude-next-1               2         2   9000.0B        45       $0.00
+total                       4         5   9000.0B       900       $2.12
+
+Over the last 1 day, at API list prices: on a subscription, what the tokens would cost, not a bill.
+9000000000551 tokens on models with no price: claude-next-1
+$ cost --by model --days 1 --tsv
+claude-opus-5-5	1.500000
+claude-haiku-5-5	0.250000
+mistral	0.250000
+m�[31m red	0.125000
+claude-next-1	0.000000
+$ cost --by model --days 1 --json
+{"schema":"ai/cost-report.v1","generated":"2026-11-09T12:00:00Z","host":"box","days":1,"by":"model","rows":[{"key":"claude-opus-5-5","sessions":1,"requests":0,"input_tokens":0,"cache_read_tokens":0,"cache_write_tokens":0,"output_tokens":0,"cost_usd":1.5,"unpriced_tokens":0},{"key":"claude-haiku-5-5","sessions":1,"requests":1,"input_tokens":7000,"cache_read_tokens":0,"cache_write_tokens":0,"output_tokens":650,"cost_usd":0.25,"unpriced_tokens":0},{"key":"mistral","sessions":1,"requests":1,"input_tokens":1000,"cache_read_tokens":0,"cache_write_tokens":0,"output_tokens":200,"cost_usd":0.25,"unpriced_tokens":0},{"key":"m\u001b[31m\nred","sessions":1,"requests":1,"input_tokens":14,"cache_read_tokens":4,"cache_write_tokens":0,"output_tokens":5,"cost_usd":0.125,"unpriced_tokens":0},{"key":"claude-next-1","sessions":2,"requests":2,"input_tokens":9000000000506,"cache_read_tokens":3,"cache_write_tokens":3,"output_tokens":45,"cost_usd":0,"unpriced_tokens":9000000000551}],"total":{"sessions":4,"requests":5,"input_tokens":9000000008520,"cache_read_tokens":7,"cache_write_tokens":3,"output_tokens":900,"cost_usd":2.125,"unpriced_tokens":9000000000551},"unpriced_models":["claude-next-1"]}
+$ cost --by model --days 8
+MODEL                SESSIONS  REQUESTS     INPUT    OUTPUT        COST
+claude-opus-5-5             1         1      900k        3k       $1.76
+gpt-5.5                     1         2      1.1M         0       $1.62
+mistral                     2         2        1k       202       $0.75
+claude-haiku-5-5            1         1        7k       650       $0.25
+m�[31m red                  1         1        14         5       $0.12
+claude-next-1               2         2   9000.0B        45       $0.00
+gpt-9                       1         1       500       100       $0.00
+total                       6        10   9000.0B        4k       $4.51
+
+Over the last 8 days, at API list prices: on a subscription, what the tokens would cost, not a bill.
+9000000001151 tokens on models with no price: claude-next-1, gpt-9
+$ cost --by model --days 8 --tsv
+claude-opus-5-5	1.764044
+gpt-5.5	1.625000
+mistral	0.750000
+claude-haiku-5-5	0.250000
+m�[31m red	0.125000
+claude-next-1	0.000000
+gpt-9	0.000000
+$ cost --by model --days 8 --json
+{"schema":"ai/cost-report.v1","generated":"2026-11-09T12:00:00Z","host":"box","days":8,"by":"model","rows":[{"key":"claude-opus-5-5","sessions":1,"requests":1,"input_tokens":900010,"cache_read_tokens":900000,"cache_write_tokens":0,"output_tokens":3000,"cost_usd":1.764044,"unpriced_tokens":0},{"key":"gpt-5.5","sessions":1,"requests":2,"input_tokens":1125000,"cache_read_tokens":1000000,"cache_write_tokens":0,"output_tokens":0,"cost_usd":1.625,"unpriced_tokens":0},{"key":"mistral","sessions":2,"requests":2,"input_tokens":1010,"cache_read_tokens":0,"cache_write_tokens":0,"output_tokens":202,"cost_usd":0.75,"unpriced_tokens":0},{"key":"claude-haiku-5-5","sessions":1,"requests":1,"input_tokens":7000,"cache_read_tokens":0,"cache_write_tokens":0,"output_tokens":650,"cost_usd":0.25,"unpriced_tokens":0},{"key":"m\u001b[31m\nred","sessions":1,"requests":1,"input_tokens":14,"cache_read_tokens":4,"cache_write_tokens":0,"output_tokens":5,"cost_usd":0.125,"unpriced_tokens":0},{"key":"claude-next-1","sessions":2,"requests":2,"input_tokens":9000000000506,"cache_read_tokens":3,"cache_write_tokens":3,"output_tokens":45,"cost_usd":0,"unpriced_tokens":9000000000551},{"key":"gpt-9","sessions":1,"requests":1,"input_tokens":500,"cache_read_tokens":100,"cache_write_tokens":0,"output_tokens":100,"cost_usd":0,"unpriced_tokens":600}],"total":{"sessions":6,"requests":10,"input_tokens":9000002034040,"cache_read_tokens":1900107,"cache_write_tokens":3,"output_tokens":4002,"cost_usd":4.514044,"unpriced_tokens":9000000001151},"unpriced_models":["claude-next-1","gpt-9"]}
+$ cost --by session
+SESSION              SESSIONS  REQUESTS     INPUT    OUTPUT        COST
+claude/1f0c9a52-shop        1         5      1.2M      5.6k       $3.22
+codex/th-7                  1         3      1.1M       100       $1.62
+gateway/gateway             1         2        1k        25       $0.62
+vibe/run-2                  1         1        10         2       $0.50
+vibe/run-1                  1         1        1k       200       $0.25
+claude/1f0c77e0-till        1         1   9000.0B         1       $0.00
+total                       6        13   9000.0B      5.9k       $6.22
+
+Over the last 30 days, at API list prices: on a subscription, what the tokens would cost, not a bill.
+9000000001151 tokens on models with no price: claude-next-1, gpt-9
+$ cost --by session --tsv
+claude/1f0c9a52-shop	3.218113
+codex/th-7	1.625000
+gateway/gateway	0.625000
+vibe/run-2	0.500000
+vibe/run-1	0.250000
+claude/1f0c77e0-till	0.000000
+$ cost --by session --json
+{"schema":"ai/cost-report.v1","generated":"2026-11-09T12:00:00Z","host":"box","days":30,"by":"session","rows":[{"key":"claude/1f0c9a52-shop","sessions":1,"requests":5,"input_tokens":1189393,"cache_read_tokens":911386,"cache_write_tokens":20457,"output_tokens":5594,"cost_usd":3.2181126,"unpriced_tokens":550},{"key":"codex/th-7","sessions":1,"requests":3,"input_tokens":1125500,"cache_read_tokens":1000100,"cache_write_tokens":0,"output_tokens":100,"cost_usd":1.625,"unpriced_tokens":600},{"key":"gateway/gateway","sessions":1,"requests":2,"input_tokens":1014,"cache_read_tokens":4,"cache_write_tokens":0,"output_tokens":25,"cost_usd":0.625,"unpriced_tokens":0},{"key":"vibe/run-2","sessions":1,"requests":1,"input_tokens":10,"cache_read_tokens":0,"cache_write_tokens":0,"output_tokens":2,"cost_usd":0.5,"unpriced_tokens":0},{"key":"vibe/run-1","sessions":1,"requests":1,"input_tokens":1000,"cache_read_tokens":0,"cache_write_tokens":0,"output_tokens":200,"cost_usd":0.25,"unpriced_tokens":0},{"key":"claude/1f0c77e0-till","sessions":1,"requests":1,"input_tokens":9000000000000,"cache_read_tokens":0,"cache_write_tokens":0,"output_tokens":1,"cost_usd":0,"unpriced_tokens":9000000000001}],"total":{"sessions":6,"requests":13,"input_tokens":9000002316917,"cache_read_tokens":1911490,"cache_write_tokens":20457,"output_tokens":5922,"cost_usd":6.2181125999999995,"unpriced_tokens":9000000001151},"unpriced_models":["claude-next-1","gpt-9"]}
+$ cost --by session --days 1
+SESSION              SESSIONS  REQUESTS     INPUT    OUTPUT        COST
+claude/1f0c9a52-shop        1         2      7.5k       694       $1.75
+vibe/run-1                  1         1        1k       200       $0.25
+gateway/gateway             1         1        14         5       $0.12
+claude/1f0c77e0-till        1         1   9000.0B         1       $0.00
+total                       4         5   9000.0B       900       $2.12
+
+Over the last 1 day, at API list prices: on a subscription, what the tokens would cost, not a bill.
+9000000000551 tokens on models with no price: claude-next-1
+$ cost --by session --days 1 --tsv
+claude/1f0c9a52-shop	1.750000
+vibe/run-1	0.250000
+gateway/gateway	0.125000
+claude/1f0c77e0-till	0.000000
+$ cost --by session --days 1 --json
+{"schema":"ai/cost-report.v1","generated":"2026-11-09T12:00:00Z","host":"box","days":1,"by":"session","rows":[{"key":"claude/1f0c9a52-shop","sessions":1,"requests":2,"input_tokens":7506,"cache_read_tokens":3,"cache_write_tokens":3,"output_tokens":694,"cost_usd":1.75,"unpriced_tokens":550},{"key":"vibe/run-1","sessions":1,"requests":1,"input_tokens":1000,"cache_read_tokens":0,"cache_write_tokens":0,"output_tokens":200,"cost_usd":0.25,"unpriced_tokens":0},{"key":"gateway/gateway","sessions":1,"requests":1,"input_tokens":14,"cache_read_tokens":4,"cache_write_tokens":0,"output_tokens":5,"cost_usd":0.125,"unpriced_tokens":0},{"key":"claude/1f0c77e0-till","sessions":1,"requests":1,"input_tokens":9000000000000,"cache_read_tokens":0,"cache_write_tokens":0,"output_tokens":1,"cost_usd":0,"unpriced_tokens":9000000000001}],"total":{"sessions":4,"requests":5,"input_tokens":9000000008520,"cache_read_tokens":7,"cache_write_tokens":3,"output_tokens":900,"cost_usd":2.125,"unpriced_tokens":9000000000551},"unpriced_models":["claude-next-1"]}
+$ cost --by session --days 8
+SESSION              SESSIONS  REQUESTS     INPUT    OUTPUT        COST
+claude/1f0c9a52-shop        1         3      907k      3.7k       $2.01
+codex/th-7                  1         3      1.1M       100       $1.62
+vibe/run-2                  1         1        10         2       $0.50
+vibe/run-1                  1         1        1k       200       $0.25
+gateway/gateway             1         1        14         5       $0.12
+claude/1f0c77e0-till        1         1   9000.0B         1       $0.00
+total                       6        10   9000.0B        4k       $4.51
+
+Over the last 8 days, at API list prices: on a subscription, what the tokens would cost, not a bill.
+9000000001151 tokens on models with no price: claude-next-1, gpt-9
+$ cost --by session --days 8 --tsv
+claude/1f0c9a52-shop	2.014044
+codex/th-7	1.625000
+vibe/run-2	0.500000
+vibe/run-1	0.250000
+gateway/gateway	0.125000
+claude/1f0c77e0-till	0.000000
+$ cost --by session --days 8 --json
+{"schema":"ai/cost-report.v1","generated":"2026-11-09T12:00:00Z","host":"box","days":8,"by":"session","rows":[{"key":"claude/1f0c9a52-shop","sessions":1,"requests":3,"input_tokens":907516,"cache_read_tokens":900003,"cache_write_tokens":3,"output_tokens":3694,"cost_usd":2.014044,"unpriced_tokens":550},{"key":"codex/th-7","sessions":1,"requests":3,"input_tokens":1125500,"cache_read_tokens":1000100,"cache_write_tokens":0,"output_tokens":100,"cost_usd":1.625,"unpriced_tokens":600},{"key":"vibe/run-2","sessions":1,"requests":1,"input_tokens":10,"cache_read_tokens":0,"cache_write_tokens":0,"output_tokens":2,"cost_usd":0.5,"unpriced_tokens":0},{"key":"vibe/run-1","sessions":1,"requests":1,"input_tokens":1000,"cache_read_tokens":0,"cache_write_tokens":0,"output_tokens":200,"cost_usd":0.25,"unpriced_tokens":0},{"key":"gateway/gateway","sessions":1,"requests":1,"input_tokens":14,"cache_read_tokens":4,"cache_write_tokens":0,"output_tokens":5,"cost_usd":0.125,"unpriced_tokens":0},{"key":"claude/1f0c77e0-till","sessions":1,"requests":1,"input_tokens":9000000000000,"cache_read_tokens":0,"cache_write_tokens":0,"output_tokens":1,"cost_usd":0,"unpriced_tokens":9000000000001}],"total":{"sessions":6,"requests":10,"input_tokens":9000002034040,"cache_read_tokens":1900107,"cache_write_tokens":3,"output_tokens":4002,"cost_usd":4.514044,"unpriced_tokens":9000000001151},"unpriced_models":["claude-next-1","gpt-9"]}
+$ cost --session 1f0c9
+Session 1f0c9a52-shop (claude), last 30 days
+
+MODEL                SESSIONS  REQUESTS     INPUT    OUTPUT        COST
+claude-opus-5-5             1         2      1.2M        3k       $2.76
+claude-haiku-5-5            1         1        7k       650       $0.25
+claude-sonnet-5-5           1         1       31k      1.9k       $0.20
+claude-next-1               1         1       506        44       $0.00
+total                       1         5      1.2M      5.6k       $3.22
+
+Over the last 30 days, at API list prices: on a subscription, what the tokens would cost, not a bill.
+550 tokens on models with no price: claude-next-1
+$ cost --session 1f0c9 --tsv
+claude-opus-5-5	2.764044
+claude-haiku-5-5	0.250000
+claude-sonnet-5-5	0.204069
+claude-next-1	0.000000
+$ cost --session 1f0c9 --json
+{"schema":"ai/cost-report.v1","generated":"2026-11-09T12:00:00Z","host":"box","days":30,"by":"model","session":"1f0c9a52-shop","agent":"claude","rows":[{"key":"claude-opus-5-5","sessions":1,"requests":2,"input_tokens":1150010,"cache_read_tokens":900000,"cache_write_tokens":0,"output_tokens":3000,"cost_usd":2.764044,"unpriced_tokens":0},{"key":"claude-haiku-5-5","sessions":1,"requests":1,"input_tokens":7000,"cache_read_tokens":0,"cache_write_tokens":0,"output_tokens":650,"cost_usd":0.25,"unpriced_tokens":0},{"key":"claude-sonnet-5-5","sessions":1,"requests":1,"input_tokens":31877,"cache_read_tokens":11383,"cache_write_tokens":20454,"output_tokens":1900,"cost_usd":0.20406860000000002,"unpriced_tokens":0},{"key":"claude-next-1","sessions":1,"requests":1,"input_tokens":506,"cache_read_tokens":3,"cache_write_tokens":3,"output_tokens":44,"cost_usd":0,"unpriced_tokens":550}],"total":{"sessions":1,"requests":5,"input_tokens":1189393,"cache_read_tokens":911386,"cache_write_tokens":20457,"output_tokens":5594,"cost_usd":3.2181126,"unpriced_tokens":550},"unpriced_models":["claude-next-1"]}
+$ cost --session th-7
+Session th-7 (codex), last 30 days
+
+MODEL                SESSIONS  REQUESTS     INPUT    OUTPUT        COST
+gpt-5.5                     1         2      1.1M         0       $1.62
+gpt-9                       1         1       500       100       $0.00
+total                       1         3      1.1M       100       $1.62
+
+Over the last 30 days, at API list prices: on a subscription, what the tokens would cost, not a bill.
+600 tokens on models with no price: gpt-9
+$ cost --session th-7 --tsv
+gpt-5.5	1.625000
+gpt-9	0.000000
+$ cost --session th-7 --json
+{"schema":"ai/cost-report.v1","generated":"2026-11-09T12:00:00Z","host":"box","days":30,"by":"model","session":"th-7","agent":"codex","rows":[{"key":"gpt-5.5","sessions":1,"requests":2,"input_tokens":1125000,"cache_read_tokens":1000000,"cache_write_tokens":0,"output_tokens":0,"cost_usd":1.625,"unpriced_tokens":0},{"key":"gpt-9","sessions":1,"requests":1,"input_tokens":500,"cache_read_tokens":100,"cache_write_tokens":0,"output_tokens":100,"cost_usd":0,"unpriced_tokens":600}],"total":{"sessions":1,"requests":3,"input_tokens":1125500,"cache_read_tokens":1000100,"cache_write_tokens":0,"output_tokens":100,"cost_usd":1.625,"unpriced_tokens":600},"unpriced_models":["gpt-9"]}
+$ cost --session run-1
+Session run-1 (vibe), last 30 days
+
+MODEL                SESSIONS  REQUESTS     INPUT    OUTPUT        COST
+mistral                     1         1        1k       200       $0.25
+total                       1         1        1k       200       $0.25
+
+Over the last 30 days, at API list prices: on a subscription, what the tokens would cost, not a bill.
+$ cost --session run-1 --tsv
+mistral	0.250000
+$ cost --session run-1 --json
+{"schema":"ai/cost-report.v1","generated":"2026-11-09T12:00:00Z","host":"box","days":30,"by":"model","session":"run-1","agent":"vibe","rows":[{"key":"mistral","sessions":1,"requests":1,"input_tokens":1000,"cache_read_tokens":0,"cache_write_tokens":0,"output_tokens":200,"cost_usd":0.25,"unpriced_tokens":0}],"total":{"sessions":1,"requests":1,"input_tokens":1000,"cache_read_tokens":0,"cache_write_tokens":0,"output_tokens":200,"cost_usd":0.25,"unpriced_tokens":0},"unpriced_models":[]}
+$ cost --session gateway
+Session gateway (gateway), last 30 days
+
+MODEL                SESSIONS  REQUESTS     INPUT    OUTPUT        COST
+claude-haiku-5-5            1         1        1k        20       $0.50
+m�[31m red                  1         1        14         5       $0.12
+total                       1         2        1k        25       $0.62
+
+Over the last 30 days, at API list prices: on a subscription, what the tokens would cost, not a bill.
+$ cost --session gateway --tsv
+claude-haiku-5-5	0.500000
+m�[31m red	0.125000
+$ cost --session gateway --json
+{"schema":"ai/cost-report.v1","generated":"2026-11-09T12:00:00Z","host":"box","days":30,"by":"model","session":"gateway","agent":"gateway","rows":[{"key":"claude-haiku-5-5","sessions":1,"requests":1,"input_tokens":1000,"cache_read_tokens":0,"cache_write_tokens":0,"output_tokens":20,"cost_usd":0.5,"unpriced_tokens":0},{"key":"m\u001b[31m\nred","sessions":1,"requests":1,"input_tokens":14,"cache_read_tokens":4,"cache_write_tokens":0,"output_tokens":5,"cost_usd":0.125,"unpriced_tokens":0}],"total":{"sessions":1,"requests":2,"input_tokens":1014,"cache_read_tokens":4,"cache_write_tokens":0,"output_tokens":25,"cost_usd":0.625,"unpriced_tokens":0},"unpriced_models":[]}
+$ cost --session th-7 --by day
+Session th-7 (codex), last 30 days
+
+DAY                  SESSIONS  REQUESTS     INPUT    OUTPUT        COST
+2026-11-02                  1         3      1.1M       100       $1.62
+total                       1         3      1.1M       100       $1.62
+
+Over the last 30 days, at API list prices: on a subscription, what the tokens would cost, not a bill.
+600 tokens on models with no price: gpt-9
+$ cost --session 1f0c
+! 1f0c matches 2 sessions: give more of the id
+$ cost --session none
+! no session none in the transcripts read
+$ cost --session
+! usage: dot ai cost show [--by agent|host|day|model|session] [--session ID] [--runs] [--days N] [--json]
+$ cost --runs
+AGENT            RUNS  FAILED  TIMEOUT  NO EDIT   FILES   AVERAGE     LOGGED
+vibe                2       1        0        1       3     15.0s      $0.75
+claude              1       0        0        0       0      4.5s      $9.00
+kimi                1       1        1        0       1     60.5s      $0.00
+
+Latest runs that failed:
+  2026-11-08 09:00  vibe           exit 2        20.0s  a|b ^[c
+  2026-10-21 00:30  kimi           timed out     60.5s  shop
+
+From the run log, over the last 30 days. LOGGED is the cost the agent's launcher wrote down.
+$ cost --runs --days 1
+AGENT            RUNS  FAILED  TIMEOUT  NO EDIT   FILES   AVERAGE     LOGGED
+claude              1       0        0        0       0      4.5s      $9.00
+vibe                1       0        0        0       3     10.0s      $0.25
+
+From the run log, over the last 1 day. LOGGED is the cost the agent's launcher wrote down.
+$ cost --runs --days 200
+AGENT            RUNS  FAILED  TIMEOUT  NO EDIT   FILES   AVERAGE     LOGGED
+vibe                3       2        0        1      12     10.3s      $9.75
+claude              1       0        0        0       0      4.5s      $9.00
+kimi                1       1        1        0       1     60.5s      $0.00
+
+Latest runs that failed:
+  2026-11-08 09:00  vibe           exit 2        20.0s  a|b ^[c
+  2026-10-21 00:30  kimi           timed out     60.5s  shop
+  2026-09-01 10:00  vibe           exit 1         1.0s  old
+
+From the run log, over the last 200 days. LOGGED is the cost the agent's launcher wrote down.
+$ cost --runs --json
+{"schema":"ai/cost-report.v1","generated":"2026-11-09T12:00:00Z","host":"box","days":30,"by":"agent","rows":[{"key":"claude","sessions":2,"requests":6,"input_tokens":9000001189393,"cache_read_tokens":911386,"cache_write_tokens":20457,"output_tokens":5595,"cost_usd":3.2181126,"unpriced_tokens":9000000000551},{"key":"codex","sessions":1,"requests":3,"input_tokens":1125500,"cache_read_tokens":1000100,"cache_write_tokens":0,"output_tokens":100,"cost_usd":1.625,"unpriced_tokens":600},{"key":"vibe","sessions":2,"requests":2,"input_tokens":1010,"cache_read_tokens":0,"cache_write_tokens":0,"output_tokens":202,"cost_usd":0.75,"unpriced_tokens":0},{"key":"gateway","sessions":1,"requests":2,"input_tokens":1014,"cache_read_tokens":4,"cache_write_tokens":0,"output_tokens":25,"cost_usd":0.625,"unpriced_tokens":0}],"total":{"sessions":6,"requests":13,"input_tokens":9000002316917,"cache_read_tokens":1911490,"cache_write_tokens":20457,"output_tokens":5922,"cost_usd":6.2181125999999995,"unpriced_tokens":9000000001151},"unpriced_models":["claude-next-1","gpt-9"],"runs":{"agents":[{"agent":"vibe","runs":2,"failed":1,"timed_out":0,"wrote_nothing":1,"files_changed":3,"seconds":30,"cost_usd":0.75},{"agent":"claude","runs":1,"failed":0,"timed_out":0,"wrote_nothing":0,"files_changed":0,"seconds":4.5,"cost_usd":9},{"agent":"kimi","runs":1,"failed":1,"timed_out":1,"wrote_nothing":0,"files_changed":1,"seconds":60.5,"cost_usd":0}],"failed":[{"time":"2026-11-08T09:00:00Z","agent":"vibe","project":"a|b ^[c","exit":2,"timed_out":false,"seconds":20},{"time":"2026-10-21T00:30:00+01:00","agent":"kimi","project":"shop","exit":124,"timed_out":true,"seconds":60.5}]}}
+$ cost --runs --tsv
+AGENT            RUNS  FAILED  TIMEOUT  NO EDIT   FILES   AVERAGE     LOGGED
+vibe                2       1        0        1       3     15.0s      $0.75
+claude              1       0        0        0       0      4.5s      $9.00
+kimi                1       1        1        0       1     60.5s      $0.00
+
+Latest runs that failed:
+  2026-11-08 09:00  vibe           exit 2        20.0s  a|b ^[c
+  2026-10-21 00:30  kimi           timed out     60.5s  shop
+
+From the run log, over the last 30 days. LOGGED is the cost the agent's launcher wrote down.
+$ cost --runs --by day
+AGENT            RUNS  FAILED  TIMEOUT  NO EDIT   FILES   AVERAGE     LOGGED
+vibe                2       1        0        1       3     15.0s      $0.75
+claude              1       0        0        0       0      4.5s      $9.00
+kimi                1       1        1        0       1     60.5s      $0.00
+
+Latest runs that failed:
+  2026-11-08 09:00  vibe           exit 2        20.0s  a|b ^[c
+  2026-10-21 00:30  kimi           timed out     60.5s  shop
+
+From the run log, over the last 30 days. LOGGED is the cost the agent's launcher wrote down.
+$ cost --spend claude/1f0c9a52-shop
+today	2.125000
+session	3.218113
+$ cost --spend codex/none
+today	2.125000
+session	0.000000
+$ cost --spend
+! usage: dot ai cost show [--by agent|host|day|model|session] [--session ID] [--runs] [--days N] [--json]
+$ cost --days 0
+! usage: dot ai cost show [--by agent|host|day|model|session] [--session ID] [--runs] [--days N] [--json]
+$ cost --days x
+! usage: dot ai cost show [--by agent|host|day|model|session] [--session ID] [--runs] [--days N] [--json]
+$ cost --days 999999999999999999999
+! usage: dot ai cost show [--by agent|host|day|model|session] [--session ID] [--runs] [--days N] [--json]
+$ cost --days 60 --tsv
+claude	3.218113
+codex	1.625000
+vibe	0.750000
+gateway	0.625000
+$ cost --by
+! usage: dot ai cost show [--by agent|host|day|model|session] [--session ID] [--runs] [--days N] [--json]
+$ cost --by week
+! usage: dot ai cost show [--by agent|host|day|model|session] [--session ID] [--runs] [--days N] [--json]
+$ cost --tsv --json
+claude	3.218113
+codex	1.625000
+vibe	0.750000
+gateway	0.625000
+$ cost --json --tsv
+claude	3.218113
+codex	1.625000
+vibe	0.750000
+gateway	0.625000
+$ cost --frob
+! usage: dot ai cost show [--by agent|host|day|model|session] [--session ID] [--runs] [--days N] [--json]
+$ cost word
+! usage: dot ai cost show [--by agent|host|day|model|session] [--session ID] [--runs] [--days N] [--json]

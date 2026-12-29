@@ -222,7 +222,7 @@ impl Wire for Codex {
         let client = Value::object([
             ("name", "dot".into()),
             ("title", "dot ai".into()),
-            ("version", crate::VERSION.into()),
+            ("version", crate::cli::version().into()),
         ]);
         out.line(&call(
             HELLO,

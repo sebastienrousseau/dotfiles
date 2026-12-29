@@ -161,7 +161,7 @@ pub fn files(folder: &Path, most: usize) -> Vec<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::testing::Folder;
+    use crate::test_folder::Folder;
     use std::fs::write;
 
     fn repository() -> Folder {

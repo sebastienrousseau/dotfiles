@@ -327,7 +327,7 @@ fn item(v: &Value) -> Option<Item> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::testing::Folder;
+    use crate::test_folder::Folder;
     use std::os::unix::fs::PermissionsExt;
 
     fn head(id: &str, updated: u64) -> Head {

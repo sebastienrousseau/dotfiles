@@ -1,0 +1,7 @@
+{"timestamp":"2026-11-02T08:00:00Z","type":"session_meta","payload":{"id":"th-7","cwd":"/w/till"}}
+{"timestamp":"2026-11-02T08:00:00Z","type":"turn_context","payload":{"model":"gpt-5.5"}}
+{"timestamp":"2026-11-02T08:00:05Z","type":"event_msg","payload":{"type":"token_count","info":{"total_token_usage":{"input_tokens":1000000,"cached_input_tokens":1000000,"output_tokens":0},"last_token_usage":{"input_tokens":1}}}}
+{"timestamp":"2026-11-02T08:01:05Z","type":"event_msg","payload":{"type":"token_count","info":{"total_token_usage":{"input_tokens":1125000,"cached_input_tokens":1000000,"output_tokens":0},"last_token_usage":{"input_tokens":1}}}}
+not json
+{"timestamp":"2026-11-02T08:02:00Z","type":"turn_context","payload":{"model":"gpt-9"}}
+{"timestamp":"2026-11-02T08:02:05Z","type":"event_msg","payload":{"type":"token_count","info":{"total_token_usage":{"input_tokens":1125500,"cached_input_tokens":1000100,"output_tokens":100},"last_token_usage":{"input_tokens":1}}}}

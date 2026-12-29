@@ -293,6 +293,10 @@ node_modules
 # The AI screen's tests, for the same reason.
 .local/share/dot-ai-tui/*_test.go
 .local/share/dot-ai-tui/testdata
+# Those of its Rust crate, and what cargo leaves.
+.local/share/dot-ai-tui/tests
+.local/share/dot-ai-tui/fuzz
+.local/share/dot-ai-tui/target
 # Same for the MCP server: `go build .` ignores its tests, and the card-truth
 # tests reference .well-known/, which is not deployed either.
 .local/share/dot-mcp/*_test.go

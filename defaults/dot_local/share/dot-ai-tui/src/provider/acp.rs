@@ -231,7 +231,10 @@ impl Wire for Acp {
             ("writeTextFile", false.into()),
         ];
         let able = [("fs", Value::object(files)), ("terminal", false.into())];
-        let client = [("name", "dot".into()), ("version", crate::VERSION.into())];
+        let client = [
+            ("name", "dot".into()),
+            ("version", crate::cli::version().into()),
+        ];
         let body = [
             ("protocolVersion", 1_u64.into()),
             ("clientCapabilities", Value::object(able)),

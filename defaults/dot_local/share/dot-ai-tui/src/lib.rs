@@ -5,19 +5,31 @@
 //! commands without a screen that share its data (`cost`, `watch`,
 //! `--log-event`).
 
+pub mod calendar;
 pub mod changes;
+pub mod cli;
 pub mod conversation;
+pub mod cost;
+pub mod environment;
+pub mod format;
+#[cfg(any(test, fuzzing))]
+pub mod fuzzing;
 pub mod json;
+pub mod json_text;
+mod lines;
+pub mod prices;
 pub mod process;
 pub mod provider;
+pub mod reader;
+pub mod roster;
+pub mod runlog;
+pub mod sanitise;
 pub mod screen;
+mod search;
 #[cfg(test)]
-mod testing;
+mod test_folder;
 pub mod threads;
+pub mod transcripts;
+pub mod watch;
 pub mod world;
-
-/// The version of the release this was built for.
-pub const VERSION: &str = match option_env!("DOT_VERSION") {
-    Some(version) => version,
-    None => "dev",
-};
+pub mod zone;

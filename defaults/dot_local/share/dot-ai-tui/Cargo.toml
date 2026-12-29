@@ -31,6 +31,7 @@ strip = true
 
 [lints.rust]
 missing_docs = "deny"
+unexpected_cfgs = { level = "deny", check-cfg = ["cfg(fuzzing)"] }
 unsafe_code = "forbid"
 unused_must_use = "deny"
 

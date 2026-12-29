@@ -80,6 +80,18 @@ is a bug in one of them.
 Each module's `FEATURES.md` maps every harness to the feature it
 covers, and a matrix test fails if a harness is missing from it.
 
+### In Rust (cargo-fuzz)
+
+The Rust crate of the cockpit has its targets in
+`defaults/dot_local/share/dot-ai-tui/fuzz`. Run one from the crate's
+folder with `cargo +nightly fuzz run <target>`; no workflow runs them yet.
+
+| Target | What it proves |
+|--------|----------------|
+| `fuzz_transcript` | Any bytes as a Claude, Codex or gateway transcript stop nothing, and a file read in two parts gives the sums of one read whole. |
+| `fuzz_cost_index` | Any bytes as the cost index are refused, or written back to the same text. |
+| `fuzz_event` | An accepted hook record names its agent and session with plain names, never a path. |
+
 ### Findings so far
 
 | Harness | Bug | Fix |

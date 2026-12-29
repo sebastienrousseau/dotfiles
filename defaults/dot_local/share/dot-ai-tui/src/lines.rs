@@ -1,0 +1,183 @@
+// SPDX-License-Identifier: Apache-2.0 OR MIT
+// Copyright (c) 2015-2026 Sebastien Rousseau
+
+//! The lines of files that grow: what was added since the last time, a block
+//! at a time, so that a file of any size needs little memory.
+
+use crate::search::{find, is, last_newline, position};
+use std::fs::File;
+use std::io::ErrorKind;
+use std::os::unix::fs::FileExt;
+
+const BLOCK: usize = 512 * 1024;
+
+/// Room for the lines being read, used again for each file.
+#[derive(Debug)]
+pub(crate) struct Lines {
+    room: Vec<u8>,
+}
+
+impl Lines {
+    pub(crate) fn new() -> Self {
+        Self::of(BLOCK)
+    }
+
+    /// Room for `bytes` at first; a longer line makes it grow.
+    pub(crate) fn of(bytes: usize) -> Self {
+        Self {
+            room: vec![0; bytes],
+        }
+    }
+
+    /// Gives `visit` the whole lines of `file` between two places, many at a
+    /// time. The answer is where the last of them ends: a line that is still
+    /// being written is read when it is whole.
+    pub(crate) fn read(
+        &mut self,
+        file: &File,
+        from: u64,
+        to: u64,
+        mut visit: impl FnMut(&[u8]),
+    ) -> u64 {
+        let (mut at, mut held) = (from, 0);
+        while at < to {
+            let read = self.fill(file, held, at, to);
+            if read == 0 {
+                break;
+            }
+            at += length(read);
+            let fresh = held..held + read;
+            held = fresh.end;
+            if let Some(newline) = last_newline(&self.room[fresh.clone()]) {
+                let whole = fresh.start + newline + 1;
+                visit(&self.room[..whole]);
+                self.room.copy_within(whole..held, 0);
+                held -= whole;
+            }
+        }
+        at - length(held)
+    }
+
+    /// Reads on from `at`, behind the `held` bytes of a line; the number of
+    /// bytes read, 0 when there are no more.
+    fn fill(&mut self, file: &File, held: usize, at: u64, to: u64) -> usize {
+        if held == self.room.len() {
+            self.room.resize(held * 2, 0);
+        }
+        let room = &mut self.room[held..];
+        let len = usize::try_from(to - at).map_or(room.len(), |left| left.min(room.len()));
+        loop {
+            match file.read_at(&mut room[..len], at) {
+                Err(e) if e.kind() == ErrorKind::Interrupted => {}
+                read => return read.unwrap_or(0),
+            }
+        }
+    }
+}
+
+/// A length in memory as a length in a file.
+pub(crate) fn length(bytes: usize) -> u64 {
+    u64::try_from(bytes).unwrap_or(u64::MAX)
+}
+
+/// Gives `visit` each line of `text` that holds one of `marks`, in order; or
+/// each line, when there are no marks.
+pub(crate) fn each_line(text: &[u8], marks: &[&[u8]], mut visit: impl FnMut(&[u8])) {
+    if marks.is_empty() {
+        let lines = text.strip_suffix(b"\n").unwrap_or(text);
+        lines.split(|b| *b == b'\n').for_each(visit);
+        return;
+    }
+    let mut marks: Vec<Mark<'_>> = marks.iter().map(|mark| Mark::new(mark, text)).collect();
+    let mut from = 0;
+    while let Some(hit) = marks
+        .iter()
+        .map(|mark| mark.at)
+        .min()
+        .filter(|hit| *hit < text.len())
+    {
+        let start = last_newline(&text[from..hit]).map_or(from, |at| from + at + 1);
+        let end = position(&text[hit..], |b| is(b, b'\n')).map_or(text.len(), |at| hit + at);
+        visit(&text[start..end]);
+        from = (end + 1).min(text.len());
+        for mark in &mut marks {
+            mark.move_past(from, text);
+        }
+    }
+}
+
+/// A mark and the next place it stands at; the end of the text when there is
+/// none.
+struct Mark<'a> {
+    mark: &'a [u8],
+    at: usize,
+}
+
+impl<'a> Mark<'a> {
+    fn new(mark: &'a [u8], text: &[u8]) -> Self {
+        let at = find(text, mark).unwrap_or(text.len());
+        Self { mark, at }
+    }
+
+    /// Looks on from `from`, if the place is before it.
+    fn move_past(&mut self, from: usize, text: &[u8]) {
+        if self.at < from {
+            self.at = find(&text[from..], self.mark).map_or(text.len(), |at| from + at);
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::test_folder::Folder;
+
+    fn read(path: &std::path::Path, from: u64, to: u64, room: usize) -> (Vec<String>, u64) {
+        let mut out = Vec::new();
+        let mut lines = Lines {
+            room: vec![0; room],
+        };
+        let end = lines.read(&File::open(path).unwrap(), from, to, |text| {
+            each_line(text, &[], |line| {
+                out.push(String::from_utf8(line.to_vec()).unwrap());
+            });
+        });
+        (out, end)
+    }
+
+    #[test]
+    fn lines_are_whole_whatever_the_size_of_a_block() {
+        let folder = Folder::new();
+        let path = folder.write("f", "one\n\nthree is longer than a block\nfour\nnot yet");
+        for room in 1..60 {
+            let (lines, end) = read(&path, 0, 1000, room);
+            assert_eq!(
+                lines,
+                ["one", "", "three is longer than a block", "four"],
+                "{room}"
+            );
+            assert_eq!(end, 39, "{room}");
+        }
+        assert_eq!(read(&path, 4, 7, 8), (vec![String::new()], 5));
+        assert_eq!(read(&path, 39, 46, 8), (vec![], 39));
+        // A folder opens as a file does, and cannot be read.
+        assert_eq!(read(&folder.at(""), 0, 9, 8), (vec![], 0));
+    }
+
+    #[test]
+    fn only_marked_lines_are_given_each_once_and_in_order() {
+        let text = b"x\n b a b\n\nnone\na\nb\nlast a\n";
+        let mut seen = Vec::new();
+        each_line(text, &[b"a", b"b"], |line| seen.push(line.to_vec()));
+        assert_eq!(
+            seen,
+            [
+                b" b a b".to_vec(),
+                b"a".to_vec(),
+                b"b".to_vec(),
+                b"last a".to_vec()
+            ]
+        );
+        each_line(b"open a", &[b"a"], |line| assert_eq!(line, b"open a"));
+    }
+}
