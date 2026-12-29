@@ -123,15 +123,12 @@ impl Store {
     #[must_use]
     pub fn heads(&self) -> Vec<Head> {
         let entries = fs::read_dir(&self.folder).into_iter().flatten().flatten();
-        let read = |path: PathBuf| {
-            let id = path
-                .file_name()?
-                .to_str()?
-                .strip_suffix(".json")?
-                .to_owned();
-            Head::from_value(&id, &Value::parse(&fs::read_to_string(&path).ok()?)?)
+        let read = |entry: fs::DirEntry| {
+            let name = entry.file_name();
+            let id = name.to_str()?.strip_suffix(".json")?;
+            Head::from_value(id, &Value::parse(&fs::read_to_string(entry.path()).ok()?)?)
         };
-        let mut heads: Vec<Head> = entries.filter_map(|e| read(e.path())).collect();
+        let mut heads: Vec<Head> = entries.filter_map(read).collect();
         sort(&mut heads);
         heads
     }

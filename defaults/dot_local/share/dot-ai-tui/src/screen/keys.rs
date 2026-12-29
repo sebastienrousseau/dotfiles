@@ -55,11 +55,11 @@ impl Screen {
                 self.live[self.at].unseen = false;
             }
             tea::Msg::Blur => self.focused = false,
-            tea::Msg::App(Message::Composer(msg)) => {
-                return self
-                    .composer
-                    .update(&tea::Msg::App(msg))
-                    .map(Message::Composer);
+            // The answer to the paste key; the box drops one nobody asked for.
+            tea::Msg::Clipboard { content, selection } => {
+                self.asked.quiet = 0;
+                let copied = tea::Msg::Clipboard { content, selection };
+                let _ = self.composer.update(&copied);
             }
             _ => {}
         }
@@ -310,6 +310,14 @@ impl Screen {
         self.redraw();
     }
 
+    /// Shows a thread of the list, to write in it.
+    pub(super) fn open_thread(&mut self, id: &str) {
+        if let Some(head) = self.heads.iter().find(|h| h.id == id).cloned() {
+            self.show(&head);
+        }
+        self.focus_composer();
+    }
+
     fn click(&mut self, x: u16, y: u16) -> tea::Cmd<Message> {
         self.notice.clear();
         let frame = frame::draw(self);
@@ -318,12 +326,7 @@ impl Screen {
             return tea::Cmd::none();
         };
         match click {
-            Click::Thread(id) => {
-                if let Some(head) = self.heads.iter().find(|h| h.id == id).cloned() {
-                    self.show(&head);
-                    self.focus_composer();
-                }
-            }
+            Click::Thread(id) => self.open_thread(&id),
             Click::Row(Action::Fold(at)) => self.fold(at),
             Click::Row(Action::Diff(at, file)) => self.open_diff(Some((at, file))),
             Click::Answer(answer) => {
@@ -335,12 +338,9 @@ impl Screen {
             Click::Question => self.open_question(),
             Click::Command(command) => return self.run(command),
             Click::Entry(row) => {
-                if let Some(menu) = &mut self.menu {
-                    menu.row = row;
-                    if let Some(choice) = menu.chosen() {
-                        return self.choose(choice);
-                    }
-                }
+                self.menu.iter_mut().for_each(|menu| menu.row = row);
+                let choice = self.menu.as_ref().and_then(super::menu::Menu::chosen);
+                return choice.map_or_else(tea::Cmd::none, |choice| self.choose(choice));
             }
             Click::Composer => self.focus_composer(),
         }

@@ -143,3 +143,13 @@ fn items_are_read_one_by_one() {
     );
     assert_eq!((sum("[1,]"), sum("{}"), sum("[1")), (None, None, None));
 }
+
+#[test]
+fn a_string_that_is_null_leaves_what_was_there() {
+    let mut to = "before".to_owned();
+    assert_eq!(Reader::new(b"null").string_into(&mut to), Some(()));
+    assert_eq!(to, "before");
+    assert_eq!(Reader::new(b"\"now\"").string_into(&mut to), Some(()));
+    assert_eq!(to, "now");
+    assert_eq!(Reader::new(b"7").string_into(&mut to), None);
+}

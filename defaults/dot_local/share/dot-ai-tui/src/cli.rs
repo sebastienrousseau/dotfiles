@@ -19,9 +19,15 @@ pub enum Next {
 /// The release, which the build puts into `DOT_VERSION`.
 #[must_use]
 pub fn version() -> &'static str {
-    option_env!("DOT_VERSION")
-        .filter(|v| !v.is_empty())
-        .unwrap_or("dev")
+    named(option_env!("DOT_VERSION"))
+}
+
+/// The release that the build was told, or `dev` when it was told none.
+fn named(told: Option<&'static str>) -> &'static str {
+    match told {
+        None | Some("") => "dev",
+        Some(version) => version,
+    }
 }
 
 /// Runs the command the first of `arguments` names; any other word opens the
@@ -63,6 +69,20 @@ mod tests {
         let mut out = Vec::new();
         let answer = run(&words, &environment, &mut out);
         (answer, String::from_utf8(out).unwrap())
+    }
+
+    #[test]
+    fn a_build_that_is_told_no_release_is_a_dev_one() {
+        let told = [None, Some(""), Some("0.2.581")];
+        assert_eq!(told.map(named), ["dev", "dev", "0.2.581"]);
+    }
+
+    #[test]
+    fn a_version_that_cannot_be_written_is_an_error() {
+        let environment = Environment::fixed(&[], "box", UNIX_EPOCH);
+        let mut no_room: &mut [u8] = &mut [];
+        let answer = run(&["--version".to_owned()], &environment, &mut no_room);
+        assert!(answer.is_err());
     }
 
     #[test]

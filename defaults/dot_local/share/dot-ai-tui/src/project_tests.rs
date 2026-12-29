@@ -377,3 +377,16 @@ fn objects_borrowed_from_another_repository_leave_it_as_it_was() {
     let names = git(&folder.path, &["ls-tree", "--name-only", &tree]);
     assert_eq!((names.as_str(), listing(&at)), ("a.txt\nmine.txt", was));
 }
+
+#[test]
+fn the_filters_of_the_person_stay_and_those_of_the_project_do_not() {
+    let list = "global\0filter.lfs.clean\0local\0filter.a.clean\0\
+                worktree\0filter.a.required\0system\0filter.b.process\0";
+    let off = [("filter.a.clean", ""), ("filter.a.required", "false")];
+    assert_eq!(own_filters(list), off.map(|(k, v)| (k.to_owned(), v)));
+}
+
+#[test]
+fn a_git_that_is_not_there_says_so() {
+    assert!(answer(&mut Command::new("/no/such/git")).is_err());
+}

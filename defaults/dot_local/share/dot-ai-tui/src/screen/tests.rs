@@ -6,6 +6,7 @@
 mod approval;
 mod choices;
 mod commands;
+mod corners;
 mod hostile;
 mod keys;
 mod reading;

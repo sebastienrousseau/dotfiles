@@ -117,9 +117,7 @@ fn turn(items: &[Item], at: usize, look: Look<'_>, out: &mut Vec<Row>) {
     let work = |i: &Item| matches!(i, Item::Tool(_) | Item::Thought(_));
     let begin = usize::from(matches!(items.first(), Some(Item::User(_))));
     let end = items.iter().rposition(work).map_or(begin, |last| last + 1);
-    if let Some(Item::User(text)) = items.first() {
-        bubble(text, look, out);
-    }
+    each(&items[..begin], at, look, out);
     let theme = look.theme;
     if let Some((sign, seconds)) = look.running {
         each(&items[begin..], at + begin, look, out);

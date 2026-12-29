@@ -165,17 +165,21 @@ impl Project {
         let names = r"^filter\..*\.(clean|smudge|process|required)$";
         let words = ["config", "--show-scope", "--name-only", "-z"];
         let words = [&words[..], &["--get-regexp", names]].concat();
-        let list = self.ask(&words).unwrap_or_default();
-        let mut parts = list.split('\0');
-        let mut settings = Vec::new();
-        while let (Some(scope), Some(key)) = (parts.next(), parts.next()) {
-            if matches!(scope, "local" | "worktree") {
-                let is_flag = key.ends_with(".required");
-                settings.push((key.to_owned(), if is_flag { "false" } else { "" }));
-            }
-        }
-        settings
+        own_filters(&self.ask(&words).unwrap_or_default())
     }
+}
+
+/// The project's own among `list`, a scope and a name in turn, each turned off.
+fn own_filters(list: &str) -> Vec<(String, &'static str)> {
+    let mut parts = list.split('\0');
+    let mut settings = Vec::new();
+    while let (Some(scope), Some(key)) = (parts.next(), parts.next()) {
+        if matches!(scope, "local" | "worktree") {
+            let is_flag = key.ends_with(".required");
+            settings.push((key.to_owned(), if is_flag { "false" } else { "" }));
+        }
+    }
+    settings
 }
 
 /// Gives git settings that win over all others.

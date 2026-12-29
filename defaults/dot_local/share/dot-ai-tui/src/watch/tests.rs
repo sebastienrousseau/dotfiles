@@ -377,3 +377,54 @@ fn a_watch_begins_with_the_state_files_and_follows_the_socket() {
     assert_eq!(String::from_utf8(out.0).unwrap(), want);
     assert!(!socket.exists());
 }
+
+#[test]
+fn each_desktop_gets_the_words_and_no_more() {
+    let words = |is_mac| notifier(is_mac, "-t".into(), "<b>&\"".into());
+    let (program, given) = words(true);
+    assert_eq!((program, given.len()), ("osascript", 9));
+    let script = given[..6].concat();
+    assert!(
+        !script.contains("-t") && !script.contains("<b>"),
+        "{script}"
+    );
+    assert_eq!(given[6..], ["--", "-t", "<b>&\""]);
+    let (program, given) = words(false);
+    assert_eq!(program, "notify-send");
+    assert_eq!(given, ["--", "-t", "&lt;b&gt;&amp;\""]);
+}
+
+#[test]
+fn an_event_may_say_more_than_is_known() {
+    let text = record("codex", "t", "idle", "Stop");
+    let more = text.replacen('{', r#"{"later":{"a":[1]},"#, 1);
+    assert_eq!(Event::parse(more.as_bytes()), Event::parse(text.as_bytes()));
+    assert!(Event::parse(more.as_bytes()).is_some());
+}
+
+#[test]
+fn a_watch_that_nobody_reads_ends_and_tells_the_desktop_before() {
+    let folder = Folder::new();
+    let environment = world(&folder, "/usr/bin:/bin");
+    let (sender, lines) = std::sync::mpsc::channel();
+    let mut closed = Reader(Vec::new(), 0, sender.clone());
+    assert!(run(&environment, &mut closed).is_err());
+    let told = folder.path("told");
+    let name = notifier(cfg!(target_os = "macos"), String::new(), String::new()).0;
+    let program = folder.write(&format!("bin/{name}"), format!("#!/bin/sh\n: >{told}\n"));
+    fs::set_permissions(&program, fs::Permissions::from_mode(0o755)).unwrap();
+    let environment = world(&folder, &format!("{}:/usr/bin:/bin", folder.path("bin")));
+    let socket = folder.at("run/dot/agent-events.sock");
+    let mut out = Reader(Vec::new(), 2, sender);
+    std::thread::scope(|scope| {
+        let watch = scope.spawn(|| run(&environment, &mut out));
+        lines.recv().unwrap();
+        let from = UnixDatagram::unbound().unwrap();
+        for session in ["a", "b"] {
+            let text = record("codex", session, "blocked", "x");
+            from.send_to(text.as_bytes(), &socket).unwrap();
+        }
+        assert!(watch.join().unwrap().is_err());
+    });
+    wait_for(|| fs::exists(&told).unwrap());
+}

@@ -9,7 +9,7 @@
 use std::fs;
 use std::io::{Read, Write};
 use std::os::unix::fs::PermissionsExt;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::process::{Child, ChildStdin, Command, Stdio};
 use std::sync::mpsc::channel;
 use std::thread;
@@ -31,6 +31,30 @@ struct Window {
     keys: ChildStdin,
 }
 
+/// `start`, a line for the shell, on a terminal made by `script`.
+fn on_a_terminal(start: &str, home: &Path) -> Command {
+    let mut command = Command::new("script");
+    if cfg!(target_os = "macos") {
+        command.args(["-q", "/dev/null", "sh", "-c", start]);
+    } else {
+        command.args(["-qec", start, "/dev/null"]);
+    }
+    let path = format!("{}:/usr/bin:/bin", home.join("bin").display());
+    command
+        .env_clear()
+        .env("HOME", home)
+        .env("PATH", path)
+        .env("PROGRAM", env!("CARGO_BIN_EXE_dot-ai-tui"))
+        .env("SHELL", "/bin/sh")
+        .env("TERM", "xterm-256color")
+        .current_dir(home);
+    // cargo llvm-cov says there where the counts go.
+    if let Ok(counts) = std::env::var("LLVM_PROFILE_FILE") {
+        command.env("LLVM_PROFILE_FILE", counts);
+    }
+    command
+}
+
 impl Window {
     /// The screen in a new window, with a message sent to the agent.
     fn open(name: &str) -> Self {
@@ -42,28 +66,7 @@ impl Window {
             fs::set_permissions(&path, fs::Permissions::from_mode(0o700)).unwrap();
         }
         let start = r#"echo "$$" > "$HOME/screen"; exec "$PROGRAM""#;
-        let mut command = Command::new("script");
-        if cfg!(target_os = "macos") {
-            command.args(["-q", "/dev/null", "sh", "-c", start]);
-        } else {
-            command.args(["-qec", start, "/dev/null"]);
-        }
-        command
-            .env_clear()
-            .env("HOME", &home)
-            .env(
-                "PATH",
-                format!("{}:/usr/bin:/bin", home.join("bin").display()),
-            )
-            .env("PROGRAM", env!("CARGO_BIN_EXE_dot-ai-tui"))
-            .env("SHELL", "/bin/sh")
-            .env("TERM", "xterm-256color");
-        // cargo llvm-cov says there where the counts go.
-        if let Ok(counts) = std::env::var("LLVM_PROFILE_FILE") {
-            command.env("LLVM_PROFILE_FILE", counts);
-        }
-        let mut script = command
-            .current_dir(&home)
+        let mut script = on_a_terminal(start, &home)
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())
             .spawn()
@@ -161,4 +164,15 @@ fn no_agent_runs_on_after_a_signal() {
 #[test]
 fn no_agent_runs_on_after_the_terminal_went_away() {
     nothing_is_left_after("closed", |window| window.script.kill().unwrap());
+}
+
+#[test]
+fn a_screen_in_a_folder_that_is_gone_says_so() {
+    let home = std::env::temp_dir().join(format!("dot-ai-gone-{}", std::process::id()));
+    fs::create_dir_all(&home).unwrap();
+    let start = r#"mkdir gone; cd gone; rmdir "$HOME/gone"; exec "$PROGRAM""#;
+    let answer = on_a_terminal(start, &home).stdin(Stdio::null()).output();
+    fs::remove_dir_all(&home).unwrap();
+    let said = String::from_utf8(answer.unwrap().stdout).unwrap();
+    assert!(said.contains("dot-ai-tui: this folder is gone: "), "{said}");
 }

@@ -111,13 +111,10 @@ impl Process {
             status
         });
         thread::spawn(move || {
-            if let Some(stdout) = stdout {
-                each_line(stdout, LINE, |line| tell(Signal::Line(line)));
-            }
+            let each = |from| each_line(from, LINE, |line| tell(Signal::Line(line)));
+            stdout.into_iter().for_each(each);
             let said = words.join().unwrap_or_default();
-            let status = status
-                .join()
-                .unwrap_or_else(|_| Err(ErrorKind::Other.into()));
+            let status = status.join().unwrap_or(Err(ErrorKind::Other.into()));
             tell(Signal::Ended(how_it_ended(status, said)));
         });
         Ok(Self { hold, lines })
@@ -291,10 +288,10 @@ mod tests {
     }
 
     fn line(from: &Receiver<Signal>) -> String {
-        match next(from) {
-            Signal::Line(line) => line,
-            ended @ Signal::Ended(_) => panic!("{ended:?}"),
-        }
+        let Signal::Line(line) = next(from) else {
+            panic!("it ended")
+        };
+        line
     }
 
     #[test]
@@ -309,6 +306,33 @@ mod tests {
         for id in ids {
             assert!(!is_alive(&id));
         }
+    }
+
+    #[test]
+    fn an_agent_that_reads_no_more_stops_only_the_writing() {
+        let (p, from) = shell("exec <&-; echo shut; exec sleep 60");
+        assert_eq!(line(&from), "shut");
+        let lines = p.lines.clone().unwrap();
+        let is_shut = (0..4000).any(|_| {
+            thread::sleep(Duration::from_millis(5));
+            lines.send("x\n".into()).is_err()
+        });
+        assert!(is_shut);
+        p.write("nobody hears it");
+    }
+
+    #[test]
+    fn an_end_says_why_in_the_best_words_there_are() {
+        use std::os::unix::process::ExitStatusExt;
+        let end = |code: i32, said: &str| {
+            let status = ExitStatus::from_raw(code << 8);
+            how_it_ended(Ok(status), said.to_owned())
+        };
+        assert_eq!(end(0, "said"), None);
+        assert_eq!(end(3, "said").as_deref(), Some("said"));
+        assert_eq!(end(3, "").unwrap(), "It ended with exit status: 3.");
+        let lost = how_it_ended(Err(ErrorKind::Other.into()), "said".into());
+        assert_eq!(lost.unwrap(), "other error");
     }
 
     #[test]

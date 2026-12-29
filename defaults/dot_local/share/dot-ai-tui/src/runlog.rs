@@ -144,6 +144,19 @@ mod tests {
     }
 
     #[test]
+    fn a_sqlite_that_cannot_be_run_says_why() {
+        let folder = Folder::new();
+        let sqlite = folder.write("bin/sqlite3", "#!/no/such/shell\n");
+        fs::set_permissions(sqlite, Permissions::from_mode(0o755)).unwrap();
+        let (home, bin) = (folder.path(""), folder.path("bin"));
+        let variables = [("XDG_DATA_HOME", home.as_str()), ("PATH", &bin)];
+        let environment = Environment::fixed(&variables, "box", UNIX_EPOCH);
+        let run = event(["a", "b", "0", "1", "2", "t"]);
+        let error = log_event(&run, &environment).unwrap_err();
+        assert!(error.starts_with("sqlite3: "), "{error}");
+    }
+
+    #[test]
     fn a_logged_run_is_a_row_of_the_log() {
         let folder = Folder::new();
         let environment = in_folder(&folder);

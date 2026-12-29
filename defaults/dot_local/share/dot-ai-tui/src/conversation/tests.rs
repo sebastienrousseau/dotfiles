@@ -363,3 +363,36 @@ fn the_end_of_a_text_begins_with_a_whole_character() {
     let cut = |most| tail(four.clone(), most);
     assert_eq!([4, 3, 2, 1].map(cut), ["éé", "…é", "…é", "…"]);
 }
+
+#[test]
+fn a_call_gets_its_better_title_and_the_agent_says_how_full_it_is() {
+    let mut c = with("kimi");
+    let _ = c.send("hi");
+    let _ = c.read(r#"{"id":1,"result":{}}"#);
+    let _ = c.read(r#"{"id":2,"result":{"sessionId":"s"}}"#);
+    let update = |rest: &str| {
+        format!(r#"{{"method":"session/update","params":{{"update":{{"sessionUpdate":{rest}}}}}}}"#)
+    };
+    for rest in [
+        r#""usage_update","used":5,"size":10"#,
+        r#""tool_call","toolCallId":"c","title":"first","kind":"read""#,
+        r#""tool_call_update","toolCallId":"c","title":"second""#,
+        r#""tool_call_update","toolCallId":"c","status":"completed""#,
+    ] {
+        let _ = c.read(&update(rest));
+    }
+    assert_eq!(c.context, Some((5, 10)));
+    let calls: Vec<_> = c
+        .items
+        .iter()
+        .filter_map(|i| match i {
+            Item::Tool(t) => Some((t.title.as_str(), t.progress)),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(calls, [("second", Progress::Done)]);
+    let _ = c.close();
+    let late = update(r#""usage_update","used":6,"size":10"#);
+    let _ = c.read(&late);
+    assert_eq!(c.context, Some((5, 10)), "nobody listens any more");
+}

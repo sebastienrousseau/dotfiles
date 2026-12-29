@@ -279,3 +279,19 @@ fn each_codex_request_has_a_number_of_its_own() {
     // Those before are the ones of the opening.
     assert_eq!(numbers, [4, 5, 6]);
 }
+
+#[test]
+fn a_codex_item_that_is_no_call_is_not_shown() {
+    let mut c = open(Access::Supervised);
+    let item = |kind, id| {
+        format!(
+            r#"{{"method":"item/started","params":{{"item":{{"type":"{kind}","id":"{id}","changes":[{{"path":"{id}.txt"}}]}}}}}}"#
+        )
+    };
+    assert_eq!(c.read(&item("agentMessage", "a")), Reply::default());
+    for id in ["b", "c", "b"] {
+        assert_eq!(c.read(&item("fileChange", id)).events.len(), 1);
+    }
+    let names = c.changes.iter().map(|(id, _)| id.as_str());
+    assert_eq!(names.collect::<Vec<_>>(), ["a", "c", "b"], "each once");
+}

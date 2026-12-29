@@ -195,3 +195,19 @@ fn a_file_that_is_no_thread_is_not_listed() {
     folder.write("b.txt", "{}");
     assert_eq!(store.heads(), []);
 }
+
+#[test]
+fn a_file_that_cannot_be_written_is_an_error() {
+    let folder = Folder::new();
+    let store = Store::new(folder.path.clone());
+    for name in ["a.new", "a.jsonl"] {
+        fs::create_dir(folder.path.join(name)).unwrap();
+    }
+    assert!(store.save(&head("a", 1)).is_err());
+    let items = [Item::User("x".into())];
+    assert!(store.append("a", &items).is_err());
+    // An empty one is as good as none.
+    folder.write("b.jsonl", "");
+    store.append("b", &items).unwrap();
+    assert_eq!(store.items("b"), items);
+}

@@ -165,3 +165,42 @@ fn a_cost_json_cannot_hold_is_not_saved() {
     assert!(save(&path, &index).is_err());
     assert!(!path.exists());
 }
+
+#[test]
+fn a_request_told_again_counts_once_also_after_a_damaged_index() {
+    let (home, go) = home_of_go();
+    let path = home.0.at(".claude/projects/p/s1.jsonl");
+    let again = answer(
+        "s1",
+        "m2",
+        "claude-opus-5-5",
+        "2026-11-09T10:00:07Z",
+        [3, 0, 0, 0, 9],
+    );
+    append(&path, &format!("\n{again}\n"));
+    let of = |index: &str| {
+        home.0.write(".cache/dot/ai/cost-index.json", index);
+        let index = home.index();
+        let rows = &index.values().next().unwrap().rows;
+        rows.values().map(|r| r.requests).collect::<Vec<_>>()
+    };
+    assert_eq!(of(&go), [2]);
+    // The row that held it is under another name: there is nothing to undo.
+    let key = r#""2026-11-09|claude-opus-5-5":{"#;
+    let other = go.replace(key, r#""2026-11-09|another":{"#);
+    assert_eq!(of(&other), [2, 1]);
+}
+
+#[test]
+fn stamps_end_at_the_first_that_is_damaged() {
+    let (_, go) = home_of_go();
+    let damaged = go.replace(r#"{"t":1794218406,"#, r#"{"t":"late","#);
+    let index = parse(damaged.as_bytes()).unwrap();
+    let ledger = index.values().next().unwrap();
+    assert_eq!(ledger.stamps.list().len(), 1);
+}
+
+#[test]
+fn an_index_needs_a_place() {
+    assert!(save(Path::new(""), &Ledgers::new()).is_err());
+}

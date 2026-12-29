@@ -108,37 +108,36 @@ impl Screen {
         tea::batch(cmds)
     }
 
+    /// The thread that a piece of news is about; `None` when it is of all, or
+    /// of one that is gone.
+    fn thread_of(&self, news: &News) -> Option<usize> {
+        self.live.iter().position(|l| match news {
+            News::Agent(run, _) | News::Before(run, _) => l.run == *run,
+            News::Changed(id, ..) | News::Branch(id, _) => l.talk.head.id == *id,
+            _ => false,
+        })
+    }
+
     fn hear_one(&mut self, news: News) -> tea::Cmd<Message> {
-        let find = |live: &[Live], run| live.iter().position(|l| l.run == run);
-        match news {
-            News::Agent(run, signal) => {
-                if let Some(at) = find(&self.live, run) {
-                    return self.agent_said(at, signal);
-                }
+        match (self.thread_of(&news), news) {
+            (Some(at), News::Agent(_, signal)) => return self.agent_said(at, signal),
+            (Some(at), News::Before(_, tree)) => {
+                self.live[at].before = tree;
+                let held = self.live[at].held.take().unwrap_or_default();
+                self.take(at, held);
             }
-            News::Before(run, tree) => {
-                if let Some(at) = find(&self.live, run) {
-                    self.live[at].before = tree;
-                    let held = self.live[at].held.take().unwrap_or_default();
-                    self.take(at, held);
-                }
+            (Some(at), News::Changed(_, before, after, files)) => {
+                self.changed(at, before, after, files);
             }
-            News::Changed(id, before, after, files) => {
-                if let Some(at) = self.live.iter().position(|l| l.talk.head.id == id) {
-                    self.changed(at, before, after, files);
-                }
-            }
-            News::Files(files) => {
+            (Some(at), News::Branch(_, branch)) => self.live[at].talk.head.branch = branch,
+            (_, News::Files(files)) => {
                 self.files = files;
                 self.fill_files();
             }
-            News::Page(title, text) => self.show_page(&title, &text),
-            News::Branch(id, branch) => {
-                if let Some(live) = self.live.iter_mut().find(|l| l.talk.head.id == id) {
-                    live.talk.head.branch = branch;
-                }
-            }
-            News::Worktree(made) => self.worktree_made(made),
+            (_, News::Page(title, text)) => self.show_page(&title, &text),
+            (_, News::Worktree(made)) => self.worktree_made(made),
+            // Of a thread that is gone.
+            _ => {}
         }
         tea::Cmd::none()
     }

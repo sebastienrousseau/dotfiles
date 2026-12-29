@@ -164,23 +164,28 @@ fn escaped(text: &str) -> String {
     text.replace('<', "&lt;").replace('>', "&gt;")
 }
 
-/// Posts a desktop notification and does not wait for it.
-fn post(environment: &Environment, title: String, body: String) {
-    let is_mac = cfg!(target_os = "macos");
-    let Ok(mut notifier) = environment.program(if is_mac { "osascript" } else { "notify-send" })
-    else {
-        return;
-    };
+/// The program that posts a notification, and its words.
+fn notifier(is_mac: bool, title: String, body: String) -> (&'static str, Vec<String>) {
     if is_mac {
         // The text goes in as arguments: AppleScript would read a quote or an
         // escape inside its source.
         let show = "display notification (item 2 of argv) with title (item 1 of argv)";
-        notifier.args(["-e", "on run argv", "-e", show, "-e", "end run"]);
+        let script = ["-e", "on run argv", "-e", show, "-e", "end run", "--"];
+        let words = script.map(str::to_owned).into_iter();
+        return ("osascript", words.chain([title, body]).collect());
     }
     // A desktop reads marks in the body; a name must not bring its own.
-    let body = if is_mac { body } else { escaped(&body) };
+    ("notify-send", vec!["--".to_owned(), title, escaped(&body)])
+}
+
+/// Posts a desktop notification and does not wait for it.
+fn post(environment: &Environment, title: String, body: String) {
+    let (name, words) = notifier(cfg!(target_os = "macos"), title, body);
+    let Ok(mut notifier) = environment.program(name) else {
+        return;
+    };
     notifier
-        .args(["--".to_owned(), title, body])
+        .args(words)
         .stdin(Stdio::null())
         .stdout(Stdio::null())
         .stderr(Stdio::null());

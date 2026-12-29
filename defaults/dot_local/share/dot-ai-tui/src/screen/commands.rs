@@ -277,22 +277,24 @@ impl Screen {
         match command {
             Command::Pin => head.pinned = !head.pinned,
             Command::Settle => head.settled = !head.settled,
-            _ => {
-                let id = head.id.clone();
-                if let Err(error) = self.world.store.remove(&id) {
-                    self.notice = format!("The thread cannot be deleted: {error}");
-                    return;
-                }
-                self.heads.retain(|h| h.id != id);
-                let gone = self.at;
-                self.composer.set_value("");
-                self.show_new(None);
-                self.live.remove(gone);
-                self.at = self.live.len() - 1;
-                return;
-            }
+            _ => return self.delete(),
         }
         self.keep(self.at);
+    }
+
+    /// Removes the thread shown, and begins a new one.
+    fn delete(&mut self) {
+        let id = self.talk().head.id.clone();
+        if let Err(error) = self.world.store.remove(&id) {
+            self.notice = format!("The thread cannot be deleted: {error}");
+            return;
+        }
+        self.heads.retain(|h| h.id != id);
+        let gone = self.at;
+        self.composer.set_value("");
+        self.show_new(None);
+        self.live.remove(gone);
+        self.at = self.live.len() - 1;
     }
 
     fn last_changes(&self) -> Option<usize> {
@@ -305,12 +307,10 @@ impl Screen {
     /// Shows the changes at an item (the last ones without one), or those of
     /// one file.
     pub(super) fn open_diff(&mut self, which: Option<(usize, usize)>) {
-        let (at, file) = match (which, self.last_changes()) {
-            (Some((at, file)), _) => (at, Some(file)),
-            (None, Some(at)) => (at, None),
-            (None, None) => return,
-        };
-        let Some(Item::Changes(before, after, files)) = self.talk().items.get(at) else {
+        let last = || self.last_changes().map(|at| (at, None));
+        let which = which.map(|(at, file)| (at, Some(file))).or_else(last);
+        let item = which.and_then(|(at, file)| Some((self.talk().items.get(at)?, file)));
+        let Some((Item::Changes(before, after, files), file)) = item else {
             return;
         };
         let path = file

@@ -405,6 +405,7 @@ fn a_run_state_that_is_damaged_adds_nothing() {
         opus("s1", "m1", "10:00:05", M, 0),
         r#"{"type":"cost-state","startTime":0,"modelUsage":{"claude-opus-5-5":{"costUSD":99}}}"#.into(),
         r#"{"type":"cost-state", broken"#.into(),
+        r#"{"type":"cost-state","startTime":9000,"modelUsage":{"m":7}}"#.into(),
         r#"{"x":{"type":"cost-state"},"startTime":9000,"modelUsage":null}"#.into(),
         run_state(r#""claude-opus-5-5":null"#),
     ]);

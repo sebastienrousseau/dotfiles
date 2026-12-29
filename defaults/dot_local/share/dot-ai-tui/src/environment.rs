@@ -90,7 +90,7 @@ impl Environment {
     /// The machine's name, up to its first dot.
     #[must_use]
     pub fn host(&self) -> String {
-        let name = self.host.clone().unwrap_or_else(host_name);
+        let name = self.host.clone().unwrap_or_else(|| host_name(HOST_NAME));
         name.split('.').next().unwrap_or_default().trim().to_owned()
     }
 
@@ -134,10 +134,13 @@ pub fn seconds_of(time: SystemTime) -> i64 {
     }
 }
 
+/// Where Linux keeps the name of this machine.
+const HOST_NAME: &str = "/proc/sys/kernel/hostname";
+
 /// The name the kernel has for this machine; elsewhere than on Linux,
 /// `uname` tells it.
-fn host_name() -> String {
-    fs::read_to_string("/proc/sys/kernel/hostname").unwrap_or_else(|_| {
+fn host_name(file: &str) -> String {
+    fs::read_to_string(file).unwrap_or_else(|_| {
         let answer = Command::new("uname").arg("-n").output();
         answer
             .map(|a| String::from_utf8_lossy(&a.stdout).into_owned())
@@ -180,6 +183,13 @@ mod tests {
             ("box", 5, 0)
         );
         assert!(!format!("{e:?}").contains('1'));
+    }
+
+    #[test]
+    fn a_machine_without_the_kernel_s_file_has_the_same_name() {
+        let name = host_name("/no/such/file");
+        assert_ne!(name.trim(), "");
+        assert_eq!(name.trim(), host_name(HOST_NAME).trim());
     }
 
     #[test]
