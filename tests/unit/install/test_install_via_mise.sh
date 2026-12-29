@@ -38,7 +38,7 @@ new_case() {
   stub "$C/bin" curl 'exit 1'
   stub "$C/bin" chezmoi '
 case "$1" in
-  managed) printf "%s\n" "$HOME/.zshrc" ;;
+  status) printf " M %s\n" "$HOME/.zshrc" ;;
   apply) printf "framework\n" >"$HOME/.zshrc" ;;
 esac
 exit 0'

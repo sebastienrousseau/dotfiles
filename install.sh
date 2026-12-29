@@ -163,8 +163,19 @@ _backup_one() {
   cp -a "$1" "$BACKUP_DIR/$rel"
 }
 
-# backup_managed_files: copy every existing file chezmoi manages (and would
-# overwrite) to BACKUP_DIR. Needs a chezmoi config; a re-run overwrites the copies.
+# _files_apply_changes: the files the next apply overwrites or removes, one path
+# per line; when chezmoi cannot tell (no network, say), every file it manages.
+_files_apply_changes() {
+  local rows
+  if rows="$(chezmoi status --path-style=absolute 2>/dev/null)"; then
+    awk 'substr($0, 2, 1) ~ /[MD]/ { print substr($0, 4) }' <<<"$rows"
+  else
+    chezmoi managed --path-style=absolute 2>/dev/null || true
+  fi
+}
+
+# backup_managed_files: copy every existing file that chezmoi is about to change
+# to BACKUP_DIR; a run that changes none leaves no folder behind. Needs a chezmoi config; a re-run overwrites the copies.
 backup_managed_files() {
   local file count=0
   command -v chezmoi >/dev/null && [[ -f "$CHEZMOI_CONFIG_FILE" ]] || {
@@ -173,11 +184,11 @@ backup_managed_files() {
   }
   while IFS= read -r file; do
     if _backup_one "$file"; then count=$((count + 1)); fi
-  done < <(chezmoi managed --path-style=absolute 2>/dev/null || true)
+  done < <(_files_apply_changes)
   if [[ "$count" -gt 0 ]]; then
     echo "   Backed up $count files to $BACKUP_DIR"
   else
-    echo "   No existing dotfiles to back up."
+    echo "   Nothing to back up: none of your files would change."
     rm -rf "$BACKUP_DIR" 2>/dev/null || true
   fi
 }
@@ -497,6 +508,16 @@ backup_existing() {
   backup_managed_files
 }
 
+# report_missing_tools: the tools this release pins that mise, already here, has
+# not installed. With --provision or --minimal nothing is amiss.
+report_missing_tools() {
+  local missing lib="$SOURCE_DIR/lib/dot/preflight.sh"
+  command -v mise >/dev/null 2>&1 && [[ -f "$lib" ]] || return 0
+  # shellcheck source=lib/dot/preflight.sh
+  missing="$(source "$lib" && dot_mise_missing)" || return 0
+  [[ -z "$missing" ]] || step "Tools not installed yet: $missing. Install them: cd ~ && mise install"
+}
+
 main() {
   local version="v0.2.580" version_set=0 minimal=0 want_minimal=0
   local provision="${DOTFILES_PROVISION:-0}" provision_all=""
@@ -521,6 +542,7 @@ main() {
   deploy_source "$want_minimal"
   provision_toolchain "$provision" "$want_minimal" "$provision_all"
   success "Configuration loaded. Please restart your shell."
+  [[ "$provision" == 1 || "$want_minimal" -eq 1 ]] || report_missing_tools
   print_identity_hint
   step "Run 'dot help tour' for an interactive tour of your new dotfiles."
 }
