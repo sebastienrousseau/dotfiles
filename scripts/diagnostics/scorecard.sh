@@ -16,7 +16,6 @@ source "$SCRIPT_DIR/../../lib/dot/log.sh"
 export DOT_COMMAND="scorecard"
 
 ui_init
-set +x
 
 if ! command -v python3 >/dev/null 2>&1; then
   ui_err "python3" "required for scorecard"
