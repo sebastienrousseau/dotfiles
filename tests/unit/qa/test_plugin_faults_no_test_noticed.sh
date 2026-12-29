@@ -328,9 +328,20 @@ for verb in status apply; do
 done
 
 test_start "icloud_status_fails_with_its_hook"
-echo 'exit 4' >"$WORK/mac/src/$HOOK"
-SRC="$WORK/mac/src" icloud status >/dev/null
+echo 'echo "no iCloud Drive" >&2; exit 4' >"$WORK/mac/src/$HOOK"
+out="$(SRC="$WORK/mac/src" icloud status)"
 assert_equals "4" "$?" "with the hook's own status"
+assert_contains "no iCloud Drive" "$out" "and its reason"
+
+test_start "icloud_apply_runs_its_hook"
+out="$(SRC="$WORK/mac/src" icloud apply)"
+assert_equals "4" "$?" "and fails with its status"
+echo 'echo linked' >"$WORK/mac/src/$HOOK"
+out="$(SRC="$WORK/mac/src" icloud apply)"
+assert_equals "0:linked" "$?:$out" "or succeeds with it"
+: >"$WORK/mac/src/$HOOK"
+out="$(SRC="$WORK/mac/src" icloud apply)"
+assert_equals "0:iCloud links: macOS only" "$?:$out" "a hook that renders to nothing is not for this machine"
 
 test_start "icloud_status_counts_errors_only_when_there_are_some"
 echo "echo \"[icloud-symlinks] OK 'Music': linked\"" >"$WORK/mac/src/$HOOK"
