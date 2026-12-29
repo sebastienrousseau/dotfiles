@@ -429,6 +429,7 @@ restore_file() {
     return 0
   fi
   lock_all || return $?
+  dot_gen_manifest "$name" >/dev/null || return 1 # before a copy is left behind
   if [[ -f "$dest" ]]; then
     cp -p "$dest" "${dest}.rollback.$(date +%Y%m%d_%H%M%S)"
   fi

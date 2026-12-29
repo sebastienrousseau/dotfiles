@@ -233,6 +233,36 @@ assert_equals "v" "$(cat "$H/elsewhere/vimrc")" "not written through the one tha
 assert_file_not_exists "$H/.backup_meta" "its metadata stays out of the home"
 assert_contains "has no manifest: files the apply created are not known" "$OUT" "and the limit is stated"
 
+# refused WHY TEXT: neither a rollback, a preview nor one file, and no change.
+refused() {
+  local args
+  for args in "--force" "--dry-run" "restore .bashrc"; do
+    # shellcheck disable=SC2086 # two words
+    run "$ROLLBACK" $args
+    assert_equals "1" "$RC" "$args: $1"
+    assert_contains "$2" "$OUT" "$args: and says so"
+  done
+  assert_equals "$BEFORE" "$(home_is)" "the home is untouched"
+}
+test_start "half_of_a_backup_without_a_manifest_is_not_restored"
+new_home
+old="$B/backup_20260101_000000_pre_apply"
+mkdir -p "$old"
+echo older >"$old/.bashrc"
+echo older >"$old/.private"
+printf 'timestamp=20260101_000000\nreason=pre_apply\n' >"$old/.backup_meta"
+printf '#!%s\nprintf "%%s\\0" "$1/.bashrc"\nexit 1\n' "$REAL_BASH" >"$WORK/stubs/find"
+chmod +x "$WORK/stubs/find"
+refused "a list that breaks off" "cannot be read in full"
+rm -f "$WORK/stubs/find"
+chmod 000 "$old/.private"
+if [[ ! -r "$old/.private" ]]; then # root reads it all the same
+  refused "a saved file that cannot be read" "cannot be read in full"
+fi
+chmod 600 "$old/.private"
+run "$ROLLBACK" --force
+assert_equals "0 older" "$RC $(cat "$H/.private")" "once all of it can be read, it is restored"
+
 # ── Two steps on their own ──────────────────────────────────────────
 # lib CMD...: CMD with the library loaded and one step replaced.
 lib() {

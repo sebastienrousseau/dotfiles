@@ -334,16 +334,20 @@ dot_gen_pending() { _dot_gen_journal 1; }
 _dot_gen_pending_safety() { _dot_gen_journal 2; }
 
 # _dot_gen_old_manifest DIR: a manifest line for each file and symlink in a
-# backup that has none.
+# backup that has none. Fails unless it has them all: an empty name after the
+# last one says that find got to the end, since its status cannot be seen here.
 _dot_gen_old_manifest() {
-  local path rel mode
+  local path rel mode sum
   while IFS= read -r -d '' path; do
+    [[ -n "$path" ]] || return 0
     rel="${path#"$1"/}"
     [[ "$rel" != "$_DOT_GEN_META" && "$rel" != .undone ]] || continue
     mode=-
-    [[ -L "$path" ]] || mode="$(_dot_gen_mode "$path")"
-    printf '%s\t%s\t%s\t%s\n' "$(_dot_gen_type "$path")" "$mode" "$(_dot_gen_sum "$path")" "$rel"
-  done < <(find "$1" \( -type f -o -type l \) -print0)
+    [[ -L "$path" ]] || mode="$(_dot_gen_mode "$path")" || return 1
+    sum="$(_dot_gen_sum "$path")" || return 1
+    printf '%s\t%s\t%s\t%s\n' "$(_dot_gen_type "$path")" "$mode" "$sum" "$rel"
+  done < <(find "$1" \( -type f -o -type l \) -print0 && printf '\0')
+  return 1
 }
 
 # dot_gen_manifest NAME: its manifest, checked against .backup_meta.
@@ -352,7 +356,9 @@ dot_gen_manifest() {
   dir="$(dot_gen_root)/$1"
   want="$(dot_gen_meta "$1" manifest_sha256)"
   if [[ -z "$want" && ! -f "$dir/$_DOT_GEN_MANIFEST" ]]; then
-    _dot_gen_old_manifest "$dir"
+    _dot_gen_old_manifest "$dir" && return
+    _dot_gen_err "$1 cannot be read in full, so nothing is restored from it"
+    return 1
   elif [[ "$(_dot_gen_sum "$dir/$_DOT_GEN_MANIFEST" 2>/dev/null)" == "$want" ]]; then
     cat "$dir/$_DOT_GEN_MANIFEST"
   else
