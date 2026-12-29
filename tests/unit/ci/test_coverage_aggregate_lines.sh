@@ -236,5 +236,83 @@ false \
 EOF
 assert_equals "2:1 5:0 6:0 7:0 8:0 10:0 11:0 13:0 " "$MEASURED" "an operator at either side of the join starts a command"
 
-echo ""
-echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"
+test_start "ends_of_loops_and_background_groups_are_not_measured"
+measured <<'EOF'
+#!/usr/bin/env bash
+while read -r l; do
+  echo "$l"
+done <<<"$(sort in)"
+for l in a b; do {
+  echo "$l"
+}; done
+(
+  echo later
+) &
+(
+  false
+) || echo failed
+wait
+EOF
+assert_equals "2:0 3:0 5:0 6:0 9:0 12:0 13:0 14:0 " "$MEASURED" "an end that runs a command of its own keeps its line"
+
+test_start "bash_reports_every_other_line_of_such_a_script"
+cat >"$SANDBOX/src/probe.sh" <<'EOF'
+#!/usr/bin/env bash
+ends() {
+  local word
+  while read -r word; do
+    echo "$word"
+  done <<<"$(echo two)"
+  for word in a; do {
+    echo "$word"
+  }; done
+  (
+    echo "later"
+  ) &
+  wait
+}
+ends
+EOF
+COV_ROOT="$SANDBOX" PS4="$(bash "$REPO_ROOT/tools/ci/run-coverage.sh" --print-ps4)" bash -x "$SANDBOX/src/probe.sh" >/dev/null 2>"$SANDBOX/traces/probe.trace"
+python3 "$AGGREGATE" "$SANDBOX/lcov.info" "$SANDBOX/traces" "$SANDBOX" "$SANDBOX/src" 2>/dev/null
+assert_equals "8|" "$(grep -c '^DA:' "$SANDBOX/lcov.info")|$(grep ',0$' "$SANDBOX/lcov.info")" "eight lines are measured, and a run covers them all"
+
+# exempted ROW...: the outcome for one script with the list ROW....
+exempted() {
+  mkdir -p "$SANDBOX/tools/ci"
+  printf '%b\n' "$@" >"$SANDBOX/tools/ci/coverage-exempt.tsv"
+  printf 'echo a\nif mac; then\n  echo b\n  echo c\n  echo b2\nfi\necho a2\necho a2\n' >"$SANDBOX/src/probe.sh"
+  printf '+@COV@:1:src/probe.sh:@ x\n' >"$SANDBOX/traces/probe.trace"
+  RC=0
+  ERR="$(python3 "$AGGREGATE" "$SANDBOX/lcov.info" "$SANDBOX/traces" "$SANDBOX" "$SANDBOX/src" 2>&1)" || RC=$?
+  MEASURED="$(sed -n 's/^DA:\([0-9]*\),\([0-9]*\)$/\1:\2/p' "$SANDBOX/lcov.info" | tr '\n' ' ')"
+}
+
+test_start "a_listed_line_is_not_measured"
+exempted '# comment' '' 'src/probe.sh\techo c\tonly on a Mac'
+assert_equals "0|1:1 2:0 3:0 5:0 7:0 8:0 " "$RC|$MEASURED" "it leaves the count, by its text"
+assert_contains "Exempt: 1 lines" "$ERR" "and the number is shown"
+exempted 'src/probe.sh\tif mac; then ... echo b2\tonly on a Mac'
+assert_equals "0|1:1 7:0 8:0 " "$RC|$MEASURED" "a block, by its first and last line"
+exempted 'src/probe.sh\techo a\tonly on a Mac'
+assert_equals "0|1:1 2:0 3:0 4:0 5:0 7:0 8:0 " "$RC|$MEASURED" "a listed line that runs is counted"
+assert_contains "src/probe.sh:1 runs now; take it off" "$ERR" "and named"
+
+test_start "a_wrong_list_is_an_error"
+exempted 'src/probe.sh\techo gone\twhy'
+assert_equals 6 "$RC" "a line that is not there"
+assert_contains "coverage-exempt.tsv:1: 0 lines read 'echo gone'" "$ERR" "is named"
+exempted 'src/probe.sh\techo a2\twhy'
+assert_equals 6 "$RC" "a text that stands there twice"
+assert_contains "2 lines read 'echo a2'" "$ERR" "is named"
+exempted 'src/probe.sh\techo b2 ... echo b\twhy'
+assert_equals 6 "$RC" "a block that ends before it starts"
+exempted 'src/gone.sh\techo a\twhy'
+assert_equals 6 "$RC" "a file that is not there"
+for row in 'src/probe.sh\techo c' 'src/probe.sh\techo c\t ' 'src/probe.sh echo c why'; do
+  exempted "$row"
+  assert_equals 6 "$RC" "no reason: '$row'"
+done
+rm "$SANDBOX/tools/ci/coverage-exempt.tsv"
+
+print_summary

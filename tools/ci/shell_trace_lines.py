@@ -79,7 +79,11 @@ from shell_lexer import ShellLexer, starts_comment
 #      `done | cat` IS traced (the pipeline's next element runs
 #      there), so it stays. `done < <(cmd)` is traced there only outside
 #      a function: inside one, bash reports `cmd` at the function's first
-#      line, so no test could ever cover the line.
+#      line, so no test could ever cover the line. `done <<<"$(cmd)"` is
+#      the same.
+#
+#   6. The end of a group that is a loop's body (`}; done`) or runs in the
+#      background (`) &`): the statements inside have their own records.
 #
 # Deliberately NOT excluded — see the report in #883 for the evidence:
 #   * `(` / `)` of a bare subshell group and `{` / `}` of a brace group:
@@ -100,6 +104,8 @@ structural_re = re.compile(
     r"^\s*("
     r"fi|done|else|elif|esac|then|do|in|"
     r"done\s+[0-9]*<\s*<\(.*\)|"  # see 5 above
+    r"done\s+<<<.*|"
+    r"\}\s*;\s*done|\)\s*&|"  # see 6 above
     r"\}|\{|\(|"
     r"\)\s*;?;?\s*$|"  # bare `)` (subshell / case-pattern close)
     r";;&?\s*$|"       # `;;` / `;;&` case-clause terminators

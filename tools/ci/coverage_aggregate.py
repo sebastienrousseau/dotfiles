@@ -3,13 +3,14 @@
 # Copyright (c) 2015-2026 Sebastien Rousseau
 # Usage: coverage_aggregate.py <lcov.info> <trace-dir> <repo-root> <include-dirs>
 # Called by tools/ci/run-coverage.sh; the exit status reports truncated
-# trace records for measured files.
+# trace records for measured files (4) and a wrong list of exemptions (6).
 """Aggregate bash xtrace output into lcov.info."""
 import re
 import sys
 from collections import Counter, defaultdict
 from pathlib import Path
 
+from coverage_exempt import LIST, read_exemptions
 from shell_trace_lines import analyze
 
 out_path, trace_dir, repo_root, include_dirs_spec = sys.argv[1:5]
@@ -126,14 +127,19 @@ for inc in include_dirs:
 
 # files[abs_path][line] = hits, restricted to the measurable denominator.
 files = {}
-for ap in candidates:
+exempt, wrong_exemptions = read_exemptions(repo_root)
+n_exempt, needless = 0, []
+for ap in sorted(candidates):
     exec_lines, alias = analyze(ap)
     counts = dict.fromkeys(exec_lines, 0)
     for lineno, n_hits in raw_hits.get(ap, {}).items():
         target = alias.get(lineno, lineno)
         if target in counts:
             counts[target] += n_hits
-    files[ap] = counts
+    listed = exempt.get(ap, set()) & counts.keys()
+    n_exempt += len(listed)
+    needless += [f"{ap}:{n}" for n in sorted(listed) if counts[n]]
+    files[ap] = {n: hits for n, hits in counts.items() if n not in listed or hits}
 
 # Emit lcov.info
 with open(out_path, "w") as out:
@@ -150,6 +156,12 @@ covered = sum(1 for lines in files.values() for h in lines.values() if h > 0)
 pct = (covered * 100.0 / total_lines) if total_lines else 0.0
 print(f"Aggregated: {total_files} files, {covered}/{total_lines} lines = {pct:.2f}%",
       file=sys.stderr)
+
+print(f"Exempt: {n_exempt} lines, each with its reason in {LIST}", file=sys.stderr)
+for place in needless:
+    print(f"::warning::{place} runs now; take it off {LIST}", file=sys.stderr)
+for problem in wrong_exemptions:
+    print(f"::error::{problem}", file=sys.stderr)
 
 # Truncation audit. A mangled record is a lost record, so say so. It is a
 # hard error only when the lost record could have been for a measured
@@ -175,3 +187,5 @@ if truncated_records:
         sys.exit(4)
 else:
     print("truncated-trace-records: 0", file=sys.stderr)
+if wrong_exemptions:
+    sys.exit(6)
