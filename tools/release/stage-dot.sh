@@ -109,9 +109,9 @@ stage_entry_smoke() {
   home="$(mktemp -d)"
   HOME="$home" DOTFILES_NONINTERACTIVE=1 NO_COLOR=1 DOTFILES_SHOW_LOGO=0 \
     "$1/bin/dot" fleet namespace </dev/null >/dev/null || {
-    echo "stage-dot: dot fleet namespace fails from $1" >&2
-    return 1
-  }
+      echo "stage-dot: dot fleet namespace fails from $1" >&2
+      return 1
+    }
   rm -rf "${home:?}"
 }
 stage_entry_smoke "$dest"
