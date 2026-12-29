@@ -4,6 +4,7 @@
 # Format: <lockfile_path> <max_package_count>
 core/go.sum	1
 defaults/dot_local/share/dot-ai-tui/Cargo.lock	2
+defaults/dot_local/share/dot-ai-tui/fuzz/Cargo.lock	13
 defaults/dot_local/share/dot-ai-tui/go.sum	29
 defaults/dot_local/share/dot-mcp/node/package-lock.json	95
 defaults/dot_local/share/dot-mcp/python/git/requirements.txt	32

@@ -13,7 +13,7 @@
 registry = "registry+https://github.com/rust-lang/crates.io-index"
 
 # Crates of this repository, which have no source in Cargo.lock.
-own = ["dot-ai-tui", "dot-sys", "dot-sys-fuzz", "dot-ui"]
+own = ["dot-ai-tui", "dot-ai-tui-fuzz", "dot-sys", "dot-sys-fuzz", "dot-ui"]
 
 # Never these, by name or name@version.
 denied = ["serde@1.0.229"]
