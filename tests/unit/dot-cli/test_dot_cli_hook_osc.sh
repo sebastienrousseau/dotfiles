@@ -99,6 +99,16 @@ test_start "a_hook_in_a_session_of_its_own_finds_the_agent_terminal"
 osc detached gemini "$(ev PreToolUse)" HC_TERMINAL_ID=t1
 assert_contains "$(rec working gemini)" "$OUT" "through its parent's terminal"
 
+test_start "a_process_list_with_a_loop_ends"
+# Read while processes come and go, the list can name a parent that is a child.
+mkdir -p "$WORK/loop"
+printf '#!/bin/sh\n%s -A -o pid= | awk %s\n' "$(command -v ps)" "'{ print \$1, \$1, \"?\" }'" >"$WORK/loop/ps"
+chmod +x "$WORK/loop/ps"
+rc=0
+run_with_timeout 20 env -i HOME="$WORK/home" PATH="$WORK/loop:/usr/bin:/bin" XDG_STATE_HOME="$WORK/state" TERM=dumb HC_TERMINAL_ID=t1 \
+  python3 -I "$WORK/pty.py" detached bash "$REPO_ROOT/bin/dot" cli hook run --agent gemini "$(ev PreToolUse)" >/dev/null 2>&1 || rc=$?
+assert_equals "0" "$rc" "the hook gives up instead of holding the agent"
+
 test_start "outside_herdr_the_terminal_gets_nothing"
 osc own gemini "$(ev PreToolUse)"
 no_record "no HC_TERMINAL_ID: no record"

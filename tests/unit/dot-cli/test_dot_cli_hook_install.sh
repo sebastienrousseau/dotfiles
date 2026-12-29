@@ -364,6 +364,22 @@ assert_equals "64" "$RC" "an unknown option too"
 run install claude
 assert_equals "1" "$RC" "an agent named without --agent"
 assert_contains "unknown option claude" "$OUT" "is named as well"
+
+test_start "a_file_that_cannot_be_written_is_reported"
+fresh claude
+rm -rf "${H:?}/.claude"
+echo "not a folder" >"$H/.claude"
+run install --agent claude
+assert_equals "3" "$RC" "no folder for it: exit 3"
+assert_contains "could not write $H/.claude/settings.json" "$OUT" "and the file is named"
+fresh claude
+printf '#!/bin/sh\nexit 1\n' >"$B/mv"
+chmod +x "$B/mv"
+run install --agent claude
+rm -f "${B:?}/mv"
+assert_equals "3" "$RC" "it cannot be put in place: exit 3"
+assert_contains "could not write $H/.claude/settings.json" "$OUT" "and the file is named"
+assert_equals "" "$(ls -A "$H/.claude")" "and nothing is left beside it"
 run install --agent xclaude
 assert_equals "1" "$RC" "an agent that only ends like one"
 

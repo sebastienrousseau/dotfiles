@@ -61,6 +61,17 @@ refused 1 "'help' is already a dot command" help
 refused 1 "'sync' is already a dot command" sync
 refused 1 "is not a dotfiles checkout" greet --dir "$WORK/home"
 
+test_start "new_shows_its_usage_only_for_a_wrong_command_line"
+new Bad_Name
+assert_contains "Usage: dot cli new <name>" "$OUT" "for a name that cannot be one"
+new theme
+assert_not_contains "Usage:" "$OUT" "not for one that is taken"
+
+test_start "new_needs_the_whole_checkout"
+mkdir -p "$WORK/half/schemas/cli"
+cp "$TREE/schemas/cli/domains.json" "$WORK/half/schemas/cli/"
+refused 1 "is not a dotfiles checkout" greet --dir "$WORK/half"
+
 # made NAME LANG: the plugin runs, its test passes.
 made() {
   new "$1" --lang "$2"
