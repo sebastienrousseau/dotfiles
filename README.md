@@ -213,7 +213,7 @@ Defaults live in `defaults/.chezmoidata.toml` (schema-checked by `Lint / Chezmoi
 dotfiles_version = "0.2.580"
 
 [features]
-alias_wrapper = false   # confirm destructive aliases
+alias_wrapper = false   # draw `alias` as a table in zsh
 dms = true              # Dank Material Shell accents (when linux_desktop = true)
 ai_theme_sync = true    # wallpaper-aware AI CLI appearance
 linux_desktop = false   # mako, environment.d, dms/matugen, systemd user units

@@ -135,7 +135,7 @@ When `ai_theme_sync` is `true`, a theme switch (`dot-theme-sync`) also aligns th
 
 ### `alias_wrapper`
 
-When `true`, `.zshrc` exports `DOTFILES_ALIAS_WRAPPER=1`. Nothing reads that variable today, so the flag has no effect. The `alias` pretty-printer in `rc.d/99-alias-wrapper.zsh` is loaded whatever the flag says.
+When `true`, `alias` on its own draws a table of all aliases in zsh, when `gum` is installed (`rc.d/99-alias-wrapper.zsh`). In a pipe, or with arguments, it is zsh's own `alias`, as it is when the flag is `false`.
 
 ### `dms`: Dank Material Shell and Matugen
 

@@ -12,7 +12,7 @@ These flags control shell behavior and terminal tools.
 
 | Flag | Default | Description |
 |------|---------|-------------|
-| `alias_wrapper` | `false` | Exports `DOTFILES_ALIAS_WRAPPER=1` in zsh. Nothing reads that variable today, so the flag has no effect yet. |
+| `alias_wrapper` | `false` | `alias` on its own draws a table in zsh (needs `gum`). |
 | `dms` | `true` | Dank Material Shell and matugen configs (`~/.config/dms`, `~/.config/matugen`), deployed on Linux when `linux_desktop` is also `true`, plus DMS includes/keybinds in `niri/config.kdl`. |
 | `zellij` | `false` | Deploy the Zellij multiplexer config (`~/.config/zellij`) |
 | `gui_apps` | `false` | Install the GUI apps in `Brewfile.cask` on macOS `--provision`: 32 casks (terminals, editors, utilities, mactex), 6 to 17 minutes of downloads. `Brewfile.cli` is always installed. |
