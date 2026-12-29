@@ -34,6 +34,8 @@ source "$SCRIPT_DIR/ai/doctor.sh"
 source "${DOT_SDK:-$SCRIPT_DIR/../../../lib/dot}/fleet-hosts.sh"
 # shellcheck source-path=SCRIPTDIR source=ai/fleet.sh
 source "$SCRIPT_DIR/ai/fleet.sh"
+# shellcheck source-path=SCRIPTDIR source=ai/pattern-file.sh
+source "$SCRIPT_DIR/ai/pattern-file.sh"
 
 [[ -n "${DOT_AI_RAW:-}" ]] || dot_ui_command_banner "AI and Agents" "${1:-}" # raw mode: no banner
 
@@ -227,8 +229,7 @@ _ai_bridge_args() {
 _ai_bridge_prompt() {
   local system_context="" pattern_file metadata
   if [[ -n "$pattern_name" ]]; then
-    pattern_file="$PATTERN_DIR/${pattern_name}.md"
-    if [[ ! -f "$pattern_file" ]]; then
+    if ! pattern_file="$(ai_pattern_file "$PATTERN_DIR" "$pattern_name")" || [[ ! -f "$pattern_file" ]]; then
       ui_err "Pattern not found" "$pattern_name"
       exit 1
     fi

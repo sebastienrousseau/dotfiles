@@ -138,7 +138,8 @@ _ai_update() {
   local -a todo=()
   dot_apply_yes_flag "$@"
   for arg in "$@"; do [[ "$arg" == -* ]] || target="${target:-$arg}"; done
-  ai_update_todo "${target:-all}" || return 0
+  ai_update_todo "${target:-all}" || return 1
+  [[ ${#todo[@]} -gt 0 ]] || return 0
   ai_prepare "${todo[@]}" || return 1
   if [[ "${target:-all}" == all ]] &&
     ! dot_consent "Update ${#todo[@]} AI tool(s), moving their pins in the dotfiles checkout: ${todo[*]}?"; then

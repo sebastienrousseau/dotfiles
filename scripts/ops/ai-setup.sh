@@ -45,6 +45,16 @@ _wanted() {
   return 1
 }
 
+# _name_unlisted: the tools named that are not in seen count as not ready.
+_name_unlisted() {
+  local bin
+  for bin in ${WANT[@]+"${WANT[@]}"}; do
+    [[ "$seen" != *" $bin "* ]] || continue
+    wanted=$((wanted + 1)) seen="$seen$bin "
+    ui_err "$bin" "has no sign-in of its own; 'dot ai list' shows the tools that have one"
+  done
+}
+
 WANT=()
 for arg in "$@"; do
   bin="$(ai_roster_bin "$arg")" || {
@@ -54,14 +64,15 @@ for arg in "$@"; do
   WANT+=("$bin")
 done
 
-ready=0 wanted=0
+ready=0 wanted=0 seen=" "
 ui_header "Universal AI Toolchain Setup"
 for row in "${AI_ROSTER_STATUS[@]}"; do
   IFS='|' read -r _ _ title bin _ <<<"$row"
   _wanted "$bin" || continue
-  wanted=$((wanted + 1))
+  wanted=$((wanted + 1)) seen="$seen$bin "
   if setup_tool "$title" "$bin"; then ready=$((ready + 1)); fi
 done
+_name_unlisted
 
 ui_section "Summary"
 if ((ready > 0)); then

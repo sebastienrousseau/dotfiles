@@ -49,6 +49,7 @@ import Vectors.Parts
 import Vectors.Config
 import Vectors.Hooks
 import Vectors.Modules
+import Vectors.AiTools
 
 def write (name : String) (rows : Vectors.Rows) : IO Unit := do
   IO.FS.writeFile s!"vectors/{name}.tsv" (String.join (rows.map fun r => "\t".intercalate r ++ "\n"))
@@ -163,3 +164,9 @@ def main : IO Unit := do
   write "modules-undo" ModulesVectors.undone
   write "modules-install" ModulesVectors.installs
   write "modules-url" ModulesVectors.urls
+  write "aitools-install" AiToolsVectors.installs
+  write "aitools-update" AiToolsVectors.updates
+  write "aitools-kill" AiToolsVectors.kills
+  write "aitools-single" AiToolsVectors.singles
+  write "aitools-login" AiToolsVectors.logins
+  write "aitools-pattern" AiToolsVectors.patterns

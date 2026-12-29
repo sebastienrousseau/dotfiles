@@ -8,8 +8,8 @@
 #
 # A tool installs one of two ways: a native installer (checksum-pinned, needs
 # curl) or mise. mise is itself offered, with consent, when a tool needs it.
-# The native installers never fail loudly, so success is judged by the tool's
-# command existing afterwards, not by an exit status.
+# A native installer worked when it did not fail and the tool's command exists
+# afterwards (proofs/Dotfiles/AiTools.lean).
 #
 # Bash 3.2 compatible (macOS /bin/bash): no associative arrays, no namerefs.
 
@@ -118,7 +118,7 @@ _ai_mise_install() {
 # _ai_native_install <function> <label>: run a native installer with limits on
 # its curl, given through curl's config file: a server that never answered
 # held a whole setup for two minutes. The user's own settings (a proxy) are
-# read too, and win.
+# read too, and win. 1 when the installer failed.
 _ai_native_install() {
   local dir own
   dir="$(mktemp -d "${TMPDIR:-/tmp}/dot-ai-curl.XXXXXX")" || return
@@ -128,9 +128,10 @@ _ai_native_install() {
     cat "$own" >>"$dir/.curlrc"
     break
   done
-  # Its status says nothing: the caller looks for the tool.
-  CURL_HOME="$dir" "$1" "$2" || true
+  _AI_NATIVE_FAILED=0
+  CURL_HOME="$dir" "$1" "$2" || _AI_NATIVE_FAILED=1
   rm -rf "$dir"
+  [[ "$_AI_NATIVE_FAILED" == 0 ]]
 }
 
 # ai_install_tool <bin> [label]: install one tool. 0 installed, 1 failed,
@@ -141,10 +142,7 @@ ai_install_tool() {
   case "$method" in
     native:*)
       command -v curl >/dev/null 2>&1 || return 2
-      _ai_native_install "${method#native:}" "$label"
-      # The native installers report failure only as a warning, so judge
-      # by the result.
-      _ai_tool_present "$bin"
+      _ai_native_install "${method#native:}" "$label" && _ai_tool_present "$bin"
       ;;
     mise:*)
       command -v mise >/dev/null 2>&1 || return 2

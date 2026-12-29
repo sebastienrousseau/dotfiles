@@ -10,6 +10,8 @@ set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck source=../../../lib/dot/sdk.sh
 source "${DOT_SDK:-$SCRIPT_DIR/../../../lib/dot}/sdk.sh"
+# shellcheck source-path=SCRIPTDIR source=ai/pattern-file.sh
+source "$SCRIPT_DIR/ai/pattern-file.sh"
 
 PATTERN_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/ai/patterns"
 
@@ -67,7 +69,7 @@ _pattern_export_opts() {
 # _pattern_export --hc [--agent AGENT] [NAME...]: write each pattern (all by
 # default) to herdr-core's templates directory, for hc run NAME "<task>".
 _pattern_export() {
-  local dir name
+  local dir name file
   _pattern_export_opts "$@"
   if [[ ${#EXPORT_NAMES[@]} -eq 0 ]]; then
     while IFS= read -r name; do EXPORT_NAMES+=("$name"); done < <(_pattern_names)
@@ -75,7 +77,7 @@ _pattern_export() {
   dir="${XDG_CONFIG_HOME:-$HOME/.config}/herdr-core/templates"
   mkdir -p "$dir"
   for name in "${EXPORT_NAMES[@]}"; do
-    [[ -f "$PATTERN_DIR/$name.md" ]] || {
+    file="$(ai_pattern_file "$PATTERN_DIR" "$name")" && [[ -f "$file" ]] || {
       ui_err "Pattern not found" "$name"
       exit 1
     }
@@ -89,8 +91,7 @@ _view_pattern() {
   if [[ -z "$pat_name" ]]; then
     dot_usage_error "missing pattern name" "dot ai pattern show <name>"
   fi
-  pattern_file="$PATTERN_DIR/${pat_name}.md"
-  if [[ ! -f "$pattern_file" ]]; then
+  if ! pattern_file="$(ai_pattern_file "$PATTERN_DIR" "$pat_name")" || [[ ! -f "$pattern_file" ]]; then
     known="$(_pattern_names)"
     ui_err "Pattern not found" "$pat_name${known:+ (there are: ${known//$'\n'/, })}"
     exit 1
@@ -119,7 +120,8 @@ case "$command" in
     if [[ -z "$name" ]]; then
       dot_usage_error "missing pattern name" "dot ai pattern edit <name>"
     fi
-    pattern_file="$PATTERN_DIR/${name}.md"
+    pattern_file="$(ai_pattern_file "$PATTERN_DIR" "$name")" ||
+      dot_usage_error "'$name' cannot be a pattern name: leave out '/' and a dot at the start" "dot ai pattern edit <name>"
     mkdir -p "$PATTERN_DIR"
     ${EDITOR:-nvim} "$pattern_file"
     ;;

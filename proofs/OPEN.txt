@@ -1,10 +1,6 @@
 # Commands that change something and whose own theorem is still to be written.
 # This list only shrinks, and no release is made while it has a line.
 # tools/ci/check-proof-coverage.py refuses any other such command.
-command: ai install
-command: ai login
-command: ai pattern edit
-command: ai update
 command: config profile set
 command: doctor backup
 command: doctor fix

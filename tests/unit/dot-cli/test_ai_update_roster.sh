@@ -204,7 +204,7 @@ out="$(lib "$INSTALL_CORRAL"'; todo=(); ai_update_todo all; echo "todo=${todo[*]
 assert_contains "corralctl" "$out" "suite tools are updated too, not only agents"
 out="$(lib 'rm -rf "$HOME/.local/bin"; todo=(); ai_update_todo all')"
 assert_contains "nothing installed to update" "$out" "an empty roster says so"
-assert_contains "rc=1" "$out" "and has nothing to do"
+assert_contains "rc=0" "$out" "and having nothing to do is no failure"
 
 test_start "update_each_reports_and_counts_failures"
 CMDS='source "$1/plugins/ai/libexec/ai/ai-commands.sh"; '

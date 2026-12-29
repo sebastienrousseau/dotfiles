@@ -38,9 +38,9 @@ rests on.
 Every feature has a line, but the lines are not worth the same, and the
 report counts them apart:
 
-- **164 features have a theorem about a decision of their own**, such as which
+- **168 features have a theorem about a decision of their own**, such as which
   generation a rollback restores. All eighteen parts are among them.
-- **846 have one only about the way there**: the command is reached with its
+- **842 have one only about the way there**: the command is reached with its
   arguments, a wrong word is refused, an old name is explained, a flag has the
   value the host gave it. What such a command then does is tested, not proved.
   `dot mcp` and `dot config profile` are of this kind.
@@ -95,6 +95,7 @@ A theorem about a decision of a feature is not a proof of the whole feature.
 | `Config` | `dot config`: `sync --check` changes nothing, and is refused beside `--pull`; `add` and `edit` hand on what was named or nothing; `save` commits only what you agreed to, never the words of an agent that failed; `init` runs nobody's repository without your word, and moves what was there aside; `import` writes only in the folders its question named |
 | `Hooks` | `dot cli hook install` and `remove` change only dot's own entries in the settings of Claude, Gemini and Codex: yours stay, in their order, and so does a `notify` of your own |
 | `Modules` | `dot cli install` costs you no file: what it replaces is put aside; `update` changes nothing of yours, all or nothing, and one that stops half way is undone; `remove` takes only what the module put there and no other module has or may have; `registry set` changes one line, which reads back as given |
+| `AiTools` | `dot ai install` installs only what is missing, by name or after a yes; `update` moves a pin in both files or in neither, never back, and one that was killed is finished by the next; a failed installer is no success; `login` fails unless each tool you named is ready; a pattern is a file in the folder of patterns, whatever its name |
 
 ## How much work
 
@@ -212,6 +213,8 @@ the background.
 - **Modules:** full disks. That chezmoi writes the files of the module and no
   other is chezmoi's word, played by the test: fetching and signatures are
   `Download`'s and the registry tests' part.
+- **AiTools:** what an installer, mise or a login does. When a failed update
+  cannot write the old pin back (a full disk), it says so; that is not modelled.
 
 ## Running it
 

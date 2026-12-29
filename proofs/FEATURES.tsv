@@ -39,12 +39,12 @@ object: ai gateway	Dotfiles.Dispatch.unknown_verb_runs_nothing	dispatch	tests/un
 object: ai inventory	Dotfiles.Dispatch.unknown_verb_runs_nothing	dispatch	tests/unit/proofs/test_dispatch_model.sh
 object: ai policy	Dotfiles.Dispatch.unknown_verb_runs_nothing	dispatch	tests/unit/proofs/test_dispatch_model.sh
 command: ai list	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
-command: ai install	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
-command: ai update	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
+command: ai install	Dotfiles.AiTools.only_what_is_missing,Dotfiles.AiTools.success_is_every_one,Dotfiles.Dispatch.command_runs_its_handler	aitools-install	tests/unit/proofs/test_aitools_model.sh
+command: ai update	Dotfiles.AiTools.the_pins_move_together,Dotfiles.AiTools.no_step_back,Dotfiles.AiTools.up_to_date_is_installed,Dotfiles.AiTools.a_killed_move_is_finished,Dotfiles.AiTools.an_update_is_one,Dotfiles.Dispatch.command_runs_its_handler	aitools-update,aitools-kill,aitools-single	tests/unit/proofs/test_aitools_model.sh
 command: ai start	Dotfiles.Starts.no_sandbox_is_lost,Dotfiles.Starts.the_task_is_only_text,Dotfiles.Dispatch.command_runs_its_handler	starts-bg	tests/unit/proofs/test_starts_model.sh
 command: ai run	Dotfiles.Starts.no_word_of_the_prompt_is_lost,Dotfiles.Starts.a_one_shot_keeps_the_sandbox,Dotfiles.Starts.only_a_known_agent,Dotfiles.Dispatch.command_runs_its_handler	starts-once	tests/unit/proofs/test_starts_model.sh
 command: ai gateway serve	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
-command: ai login	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
+command: ai login	Dotfiles.AiTools.named_is_ready,Dotfiles.AiTools.the_count_is_right,Dotfiles.Dispatch.command_runs_its_handler	aitools-login	tests/unit/proofs/test_aitools_model.sh
 command: ai check	Dotfiles.Parts.success_means_each_part_is_good,Dotfiles.Parts.a_failed_part_is_no_success,Dotfiles.Parts.an_unanswered_part_is_no_success,Dotfiles.Dispatch.command_runs_its_handler	parts-commands	tests/unit/proofs/test_parts_model.sh
 command: ai ask	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
 command: ai pattern list	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
@@ -53,7 +53,7 @@ command: ai gateway show	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tes
 command: ai gateway export	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
 command: ai inventory show	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
 command: ai pattern show	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
-command: ai pattern edit	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
+command: ai pattern edit	Dotfiles.AiTools.a_pattern_stays_in_its_folder,Dotfiles.Dispatch.command_runs_its_handler	aitools-pattern	tests/unit/proofs/test_aitools_model.sh
 command: ai policy show	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
 command: ai policy check	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
 command: ai pattern export	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
