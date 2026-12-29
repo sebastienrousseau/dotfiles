@@ -130,13 +130,13 @@ _fleet_apply_load() {
     ui_err "Fleet" "no hosts file at $hosts_file"
     ui_info "Hint" "create it with stanzas like '[hosts.laptop]\\nssh = \"user@laptop.local\"'"
     _fleet_stop=1
-    return 0
+    return 0 # mutation: ignore _fleet_stop is 1, and errexit would end with 1 as well
   fi
   entries="$(fleet_hosts)"
   if [[ -z "$entries" ]]; then
     ui_err "Fleet" "hosts file is empty: $hosts_file"
     _fleet_stop=1
-    return 0
+    return 0 # mutation: ignore _fleet_stop is 1, and errexit would end with 1 as well
   fi
   [[ -n "$only_host" ]] || return 0
   entries="$(printf '%s\n' "$entries" | awk -F'\t' -v h="$only_host" '$1 == h')"
