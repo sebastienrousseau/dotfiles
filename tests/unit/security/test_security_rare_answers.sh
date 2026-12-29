@@ -72,6 +72,11 @@ govern "$WORK/nogit"
 assert_equals "1" "$RC" "it fails"
 assert_contains "git could not list the staged files, so nothing can be said about them" "$OUT" "and says that nothing was checked"
 
+test_start "scripts_that_cannot_be_listed_are_not_called_valid"
+listed='log() { :; }; have_tool() { :; }; _none_found() { echo "none found"; }; rc=0'
+with_functions scripts/security/enforce-policies.sh validate_shell_scripts "$listed"'; list_files() { return 1; }; validate_shell_scripts || rc=$?; echo "$rc"'
+assert_equals "0|1" "$RC|$OUT" "it fails"
+
 # ── the disclosure key ───────────────────────────────────────────────────────
 test_start "a_missing_disclosure_key_is_an_error"
 mkdir -p "$WORK/nokey/scripts/security"

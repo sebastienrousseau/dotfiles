@@ -27,6 +27,12 @@ def is_shell_file(path: Path) -> bool:
     return bool(SHEBANG_RE.match(first)) and "python" not in first
 
 
+def is_distinct(name: str) -> bool:
+    """Whether a script's name says which script it is without its folder:
+    check-tls.sh does, setup.sh does not."""
+    return "-" in name and name.endswith(".sh")
+
+
 def needles_for(rel: str) -> list[str]:
     p = Path(rel)
     parts = p.parts
@@ -49,8 +55,9 @@ def needles_for(rel: str) -> list[str]:
             out.add(f"cmd_{name[:-3]}")
     if rel == "bin/dot":
         out.add("bin/dot")
-    # A name of its own, however the test builds the folder: "$BIN/executable_gbd".
-    if re.match(r"executable_|run_|cd-", name) or ".aliases." in name:
+    # A name of its own, however the test builds the folder: "$BIN/executable_gbd",
+    # or a table of checks that names each one alone: "needs_all check-tls.sh".
+    if re.match(r"executable_|run_|cd-", name) or ".aliases." in name or is_distinct(name):
         out.add(name)
     return sorted(out)
 

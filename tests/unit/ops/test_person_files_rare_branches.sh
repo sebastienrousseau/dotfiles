@@ -40,6 +40,21 @@ with_lib lib/dot/whole-file.sh 'ln() { echo theirs >new; return 1; }; rc=0; dot_
 assert_equals "0|2 theirs
 new" "$RC|$OUT" "it says that something was there"
 
+test_start "a_folder_that_takes_no_file_is_a_failure"
+with_lib lib/dot/whole-file.sh 'mktemp() { return 1; }; rc=0; dot_write_whole new touch ran || rc=$?; echo "$rc"; ls -A'
+assert_equals "0|1" "$RC|$OUT" "it is said, and nothing was run"
+
+# ── a log at its size ────────────────────────────────────────────────────────
+test_start "a_log_of_exactly_the_limit_is_cut"
+with_lib lib/dot/sdk.sh 'mkdir -p Library/Logs .local/share; printf "0123456789abcde\n%.0s" {1..65536} >Library/Logs/dot-theme-auto.log
+  cp Library/Logs/dot-theme-auto.log Library/Logs/ollama.launchd.log; cp Library/Logs/dot-theme-auto.log .local/share/dotfiles.log
+  truncate_one() { head -c 1048575 "$1" >part; cat part >"$1"; rm -f part; }; truncate_one Library/Logs/ollama.launchd.log
+  "$BASH" "$ROOT/scripts/tools/log-rotate.sh" >/dev/null; wc -c <Library/Logs/dot-theme-auto.log; wc -c <Library/Logs/ollama.launchd.log; ls .local/share'
+assert_equals "0|262128
+1048575
+dotfiles.log
+dotfiles.log.1.gz" "$RC|$(tr -d ' ' <<<"$OUT")" "its last quarter stays; one a byte smaller is left"
+
 # ── a theme that is taken back ───────────────────────────────────────────────
 records='THEME_TXN_OPERATION_DIR=.; : >chezmoi-records.tsv
   _theme_txn_chezmoi_record_changes() { printf "\t\t\nset\t/h/a\t{\"mode\":1}\ndelete\t/h/b\t\n"; }'

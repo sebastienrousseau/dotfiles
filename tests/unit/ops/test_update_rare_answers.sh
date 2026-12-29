@@ -100,6 +100,22 @@ with_lib lib/dot/source-tree.sh 'dot_source_without_git "$HOME/mise/installs/git
 assert_contains "installed by mise, so there is no git history" "$OUT" "it says so"
 assert_contains "dot doctor rollback" "$OUT" "and what to run instead"
 
+
+test_start "a_launcher_of_no_release_has_nothing_to_keep"
+launcher='mise() { echo "$DOT_MISE_SOURCE_TOOL 0.2.1"; }; mkdir -p .local/bin; rc=0'
+with_lib lib/dot/mise-source.sh "$launcher"'; dot_mise_launcher_unpinned || rc=$?; echo "$rc"'
+assert_equals "0|1" "$RC|$OUT" "without a launcher"
+with_lib lib/dot/mise-source.sh "$launcher"'; echo "exec /m/installs/github-sebastienrousseau-dotfiles/0.2.1/bin/dot" >.local/bin/dot; dot_mise_launcher_unpinned || rc=$?; echo "$rc"'
+assert_equals "0|0.2.1
+0" "$RC|$OUT" "and one of a release mise would remove is named"
+
+test_start "a_step_shows_a_spinner_only_where_it_can"
+for case in "1 0 yes" "1 1 no" "0 0 no" "0 1 no"; do
+  read -r ui still want <<<"$case"
+  with_functions scripts/ops/chezmoi-apply.sh _run_step_spins "UI_ENABLED=$ui; ui_motion_ok() { return $still; }; _run_step_spins && echo yes || echo no"
+  assert_equals "0|$want" "$RC|$OUT" "gum=$ui motion-off=$still"
+done
+
 # ── the installer's functions ────────────────────────────────────────────────
 test_start "a_chezmoi_that_cannot_compare_saves_every_managed_file"
 with_functions install.sh _files_apply_changes 'chezmoi() { [[ "$1" == managed ]] && echo "$HOME/.zshrc"; }; _files_apply_changes'

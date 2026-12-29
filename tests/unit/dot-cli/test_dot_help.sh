@@ -103,6 +103,9 @@ assert_equals "" "$(grep -F '(planned)' "$WORK/out")" "planned ones are hidden (
 dot help secret
 assert_equals "" "$(grep 'dot secret key list' "$WORK/out")" "a planned command is not listed"
 assert_file_contains "$WORK/out" "'dot help --all' lists them" "but counted, with where to find it"
+assert_equals "" "$(grep '^  Also: ' "$WORK/out")" "nor other words, since the domain has none"
+dot help theme
+assert_file_contains "$WORK/out" "Also: dot theme toggle, " "a domain that takes more words names them"
 rc=0
 dot secret || rc=$?
 assert_equals "0" "$rc" "a domain alone whose default is planned lists its commands"

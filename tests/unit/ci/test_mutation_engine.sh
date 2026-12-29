@@ -187,6 +187,12 @@ for name in check checks; do
   assert_equals "$want" "$(status_of "$d" 4)" "$why"
 done
 
+test_start "mutation_a_script_is_known_by_a_name_of_its_own"
+related="$(cd "$REPO_ROOT/tools/ci" && python3 -c 'from mutation_select import needles_for
+for name in "check-tls.sh", "setup.sh", "README-ci.md":
+    print(name in needles_for("tools/ci/" + name))' | paste -sd ' ' -)"
+assert_equals "True False False" "$related" "check-tls.sh alone names one script; setup.sh could be any"
+
 test_start "mutation_a_test_counts_through_its_fixture"
 d="$(fixture shared)"
 mkdir -p "$d/tests/framework"
