@@ -38,9 +38,9 @@ rests on.
 Every feature has a line, but the lines are not worth the same, and the
 report counts them apart:
 
-- **168 features have a theorem about a decision of their own**, such as which
+- **170 features have a theorem about a decision of their own**, such as which
   generation a rollback restores. All eighteen parts are among them.
-- **842 have one only about the way there**: the command is reached with its
+- **840 have one only about the way there**: the command is reached with its
   arguments, a wrong word is refused, an old name is explained, a flag has the
   value the host gave it. What such a command then does is tested, not proved.
   `dot mcp` and `dot config profile` are of this kind.
@@ -96,6 +96,7 @@ A theorem about a decision of a feature is not a proof of the whole feature.
 | `Hooks` | `dot cli hook install` and `remove` change only dot's own entries in the settings of Claude, Gemini and Codex: yours stay, in their order, and so does a `notify` of your own |
 | `Modules` | `dot cli install` costs you no file: what it replaces is put aside; `update` changes nothing of yours, all or nothing, and one that stops half way is undone; `remove` takes only what the module put there and no other module has or may have; `registry set` changes one line, which reads back as given |
 | `AiTools` | `dot ai install` installs only what is missing, by name or after a yes; `update` moves a pin in both files or in neither, never back, and one that was killed is finished by the next; a failed installer is no success; `login` fails unless each tool you named is ready; a pattern is a file in the folder of patterns, whatever its name |
+| `Whole` | A backup, a snapshot and an encrypted file are under their own name only when finished, and never over one that is there; a run that was cut short is no dead end; no backup holds the backups before it, and all else but caches and the bin is in it; a home in use can be saved |
 
 ## How much work
 
@@ -215,6 +216,9 @@ the background.
   `Download`'s and the registry tests' part.
 - **AiTools:** what an installer, mise or a login does. When a failed update
   cannot write the old pin back (a full disk), it says so; that is not modelled.
+- **Whole:** what tar and age write. A disk that loses what it was given is
+  not modelled, nor a file somebody else gives the same name in the instant
+  between the check and the move on a disk without hard links.
 
 ## Running it
 

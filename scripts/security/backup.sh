@@ -3,10 +3,10 @@
 # Copyright (c) 2015-2026 Sebastien Rousseau
 ## Create compressed backup of home directory.
 ##
-## Archives the home directory (excluding cache and trash) to a timestamped
-# shellcheck disable=SC1091
-## .tgz file. Supports custom source and destination directories via
-## environment variables.
+## Archives the home directory (excluding cache, trash and the folder of the
+## backups themselves) to a timestamped .tgz file that only you can read.
+## Supports custom source and destination directories via environment
+## variables.
 ##
 ## # Usage
 ## dot doctor backup
@@ -38,21 +38,67 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck source=../../lib/dot/ui.sh
 # shellcheck disable=SC1091
 source "$SCRIPT_DIR/../../lib/dot/ui.sh"
+# shellcheck source=../../lib/dot/whole-file.sh
+source "$SCRIPT_DIR/../../lib/dot/whole-file.sh"
 
-ui_init
-ui_header "Backup"
+# _backup_is_inside FOLDER PATH: whether PATH lies below FOLDER.
+_backup_is_inside() {
+  [[ "$1" == / && "$2" != / ]] || [[ "$2" == "${1%/}/"?* ]]
+}
 
-BACKUP_DIR="${DOTFILES_BACKUP_DIR:-$HOME/.backups}"
-SRC_DIR="${DOTFILES_BACKUP_SRC:-$HOME}"
-STAMP=$(date +%Y%m%d-%H%M%S)
-OUT="$BACKUP_DIR/dotfiles-backup-$STAMP.tgz"
+# _backup_left_out SRC DIR: the folders that a backup of SRC in DIR leaves
+# out, one a line: caches, the bin, and DIR, or each backup would hold all the
+# ones before it.
+_backup_left_out() {
+  local home
+  home="$(cd "$HOME" && pwd -P)" || return 1
+  printf '%s\n' "$home/.cache" "$home/.local/share/Trash"
+  ! _backup_is_inside "$1" "$2" || printf '%s\n' "$2"
+}
 
-mkdir -p "$BACKUP_DIR"
+# _backup_archive SRC DIR: the archive, on stdout. GNU tar ends with 1 when
+# a file changed while it was read, which in a home in use one always does:
+# the archive is whole, and that is said. bsdtar ends with 1 for any fault.
+_backup_archive() {
+  local path rc=0 args=()
+  while IFS= read -r path; do
+    args+=("--exclude=$(printf '%s' "$path" | sed 's/[][*?\\]/\\&/g')")
+  done < <(_backup_left_out "$1" "$2")
+  tar "${args[@]}" -czf - "$1" || rc=$?
+  if [[ "$rc" == 1 && "$(tar --version 2>/dev/null)" == *"GNU tar"* ]]; then
+    ui_warn "Some files changed" "while they were read; the backup has them as they were" >&2
+    rc=0
+  fi
+  return "$rc"
+}
 
-if ! tar --exclude="$HOME/.cache" --exclude="$HOME/.local/share/Trash" -czf "$OUT" "$SRC_DIR"; then
-  ui_err "Backup failed"
-  rm -f "$OUT"
-  exit 1
-fi
+# _backup_write SRC DIR FILE: save SRC as FILE, and say so.
+_backup_write() {
+  local out="$3" rc=0
+  dot_write_whole "$out" _backup_archive "$1" "$2" || rc=$?
+  case "$rc" in
+    0) ui_ok "Backup written" "$out" ;;
+    2) ui_err "Backup failed" "$out is there already: run it again" ;;
+    *) ui_err "Backup failed" "nothing was kept" ;;
+  esac
+  [[ "$rc" == 0 ]]
+}
 
-ui_ok "Backup written" "$OUT"
+_backup_main() {
+  local src dir
+  ui_init
+  ui_header "Backup"
+  # Real paths: tar would save a home that is a link as the link alone.
+  src="$(cd "${DOTFILES_BACKUP_SRC:-$HOME}" && pwd -P)" ||
+    { ui_err "Backup failed" "no folder ${DOTFILES_BACKUP_SRC:-$HOME}" && return 1; }
+  dir="${DOTFILES_BACKUP_DIR:-$HOME/.backups}"
+  mkdir -p "$dir" && dir="$(cd "$dir" && pwd -P)" || return 1
+  if [[ "$dir" == "$src" ]]; then
+    ui_err "Backup failed" "$dir is the folder to save: set DOTFILES_BACKUP_DIR to another"
+    return 1
+  fi
+  _backup_write "$src" "$dir" "$dir/dotfiles-backup-$(date +%Y%m%d-%H%M%S).tgz"
+}
+
+# Sourced (by tests), only the functions are defined.
+[[ "${BASH_SOURCE[0]}" != "$0" ]] || _backup_main

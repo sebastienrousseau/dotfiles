@@ -1,0 +1,9 @@
+home/u	home/u/.backups	home/u/a;home/u/.cachet;home/u/.backups2/x;home/u/w [1]*/b;home/u/w 1/b
+home/u	disk	home/u/a;home/u/.cachet;home/u/.backups/old;home/u/.backups2/x;home/u/w [1]*/b;home/u/w 1/b
+home/u	home	home/u/a;home/u/.cachet;home/u/.backups/old;home/u/.backups2/x;home/u/w [1]*/b;home/u/w 1/b
+home/u	home/u/w [1]*	home/u/a;home/u/.cachet;home/u/.backups/old;home/u/.backups2/x;home/u/w 1/b
+home/u	home/u/.cache	home/u/a;home/u/.cachet;home/u/.backups/old;home/u/.backups2/x;home/u/w [1]*/b;home/u/w 1/b
+home/u	home/u	
+home/u/w [1]*	home/u/.backups	home/u/w [1]*/b
+home	home/u/.backups	home/u/a;home/u/.cachet;home/u/.backups2/x;home/u/w [1]*/b;home/u/w 1/b
+home/u/.backups	home/u	home/u/.backups/old

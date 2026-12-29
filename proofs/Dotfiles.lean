@@ -53,3 +53,4 @@ import Dotfiles.Config
 import Dotfiles.Hooks
 import Dotfiles.Modules
 import Dotfiles.AiTools
+import Dotfiles.Whole

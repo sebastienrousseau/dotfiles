@@ -2,9 +2,7 @@
 # This list only shrinks, and no release is made while it has a line.
 # tools/ci/check-proof-coverage.py refuses any other such command.
 command: config profile set
-command: doctor backup
 command: doctor fix
-command: doctor snapshot new
 command: secret edit
 command: secret init
 command: secret key new
