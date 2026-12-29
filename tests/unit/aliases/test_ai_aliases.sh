@@ -39,6 +39,24 @@ assert_file_contains "${TMPDIR:-/tmp}/test_ai_aliases_$$" "ghe_defined" "ghe ali
 rm -f ${TMPDIR:-/tmp}/test_ai_aliases_$$
 mock_cleanup
 
+# gh hands every word to the Copilot CLI, which has no explain or suggest.
+test_start "copilot_shortcuts_ask_what_they_are_named_for"
+mock_init
+printf '#!/bin/sh\necho "asked: $*"\n' >"$MOCK_BIN_DIR/gh"
+chmod +x "${MOCK_BIN_DIR:?}/gh"
+asked="$(
+  shopt -s expand_aliases
+  PATH="$MOCK_BIN_DIR:$PATH"
+  source "$ALIASES_FILE"
+  eval 'ghe git rebase --onto main'
+  eval 'ghs "find large files"'
+  eval 'ghe' 2>&1 || echo "status $?"
+)"
+assert_contains "asked: copilot -p Explain this shell command: git rebase --onto main" "$asked" "ghe explains"
+assert_contains "asked: copilot -p Suggest a shell command for this: find large files" "$asked" "ghs suggests"
+assert_contains "status 64" "$asked" "with nothing to ask, nobody is asked"
+mock_cleanup
+
 test_start "github_copilot_aliases_when_gh_unavailable"
 mock_init
 # Use empty mock dir as PATH to ensure real gh isn't found

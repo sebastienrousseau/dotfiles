@@ -158,7 +158,7 @@ core "" "$all" -- query "list files"
 assert_contains "copilot -p list files" "$CALLS" "no server: Copilot"
 assert_contains "Local server not running" "$OUT" "and the user is told"
 core "" "PATH=$WORK/gh:$BASE:$HOST" -- query "list files"
-assert_contains "gh copilot explain list files" "$CALLS" "then gh's extension"
+assert_contains "gh copilot -p list files" "$CALLS" "then the Copilot that gh runs"
 core "" -- query "list files"
 assert_contains "No AI provider available" "$OUT" "none: says what to do"
 
