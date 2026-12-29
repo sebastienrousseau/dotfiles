@@ -299,7 +299,7 @@ impl Screen {
     }
 
     /// Puts the line of a thread into the list.
-    fn enlist(&mut self, head: Head) {
+    pub(super) fn enlist(&mut self, head: Head) {
         self.heads.retain(|h| h.id != head.id);
         self.heads.push(head);
         sort(&mut self.heads);

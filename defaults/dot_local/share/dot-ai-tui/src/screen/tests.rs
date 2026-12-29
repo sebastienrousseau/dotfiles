@@ -11,6 +11,7 @@ mod hostile;
 mod keys;
 mod pictures;
 mod reading;
+mod rows;
 mod saving;
 mod sizes;
 mod stage;

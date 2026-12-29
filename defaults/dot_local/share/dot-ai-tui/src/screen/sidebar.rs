@@ -67,7 +67,7 @@ impl Screen {
     /// The threads of `found` that can be in sight in `room` rows with the
     /// one at `chosen`, and the row after that: a line for each in a `low`
     /// window. Of thousands, the others are not drawn.
-    fn list(
+    pub(super) fn list(
         &self,
         found: &[&Head],
         chosen: usize,

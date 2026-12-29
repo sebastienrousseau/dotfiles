@@ -47,13 +47,13 @@ impl Screen {
         let text = shown(&marked(&question.text()));
         let lines = flow(&[span(text, self.theme.text)], columns.saturating_sub(2));
         let answers = answers(question.lasting, columns).len();
-        let room = rows.saturating_sub(1 + answers + usize::from(rows > 12));
+        let room = rows.saturating_sub(1 + answers);
         // In a high window the conversation it is about stays in sight.
         (lines, room.min((rows / 2).max(6)).max(1))
     }
 
     /// What waits for its turn, as far as there is room.
-    fn queue_rows(&self, rows: usize, part: &mut Part) {
+    pub(super) fn queue_rows(&self, rows: usize, part: &mut Part) {
         let queue = &self.talk().queue;
         let room = rows.saturating_sub(part.lines.len() + 1).min(3);
         for (i, text) in queue.iter().take(room).enumerate() {
@@ -134,7 +134,7 @@ impl Screen {
     }
 
     /// The agent, model and access at the left, what Enter does at the right.
-    fn settings(&self) -> (String, String) {
+    pub(super) fn settings(&self) -> (String, String) {
         let theme = &self.theme;
         let words = self.setting_words();
         let words: Vec<String> = words.iter().map(|(w, _)| theme.muted.paint(w)).collect();
@@ -149,7 +149,7 @@ impl Screen {
     }
 
     /// The question, with all of it to read, or how to.
-    fn question_rows(&self, question: &Question, rows: usize, part: &mut Part) {
+    pub(super) fn question_rows(&self, question: &Question, rows: usize, part: &mut Part) {
         let theme = &self.theme;
         self.question_head(question, part);
         let (lines, room) = self.question_lines(part.columns, rows);
@@ -188,7 +188,7 @@ impl Screen {
         part.line(&ends(&head, &count, part.columns, Style::new()));
     }
 
-    fn menu_rows(&self, menu: &Menu, rows: usize, part: &mut Part) {
+    pub(super) fn menu_rows(&self, menu: &Menu, rows: usize, part: &mut Part) {
         self.menu_head(menu, part);
         let found = menu.found();
         if found.is_empty() {
@@ -199,13 +199,12 @@ impl Screen {
             };
             part.line(&self.theme.muted.paint(none));
         }
-        let blank = usize::from(rows > 12);
-        let room = rows.saturating_sub(1 + blank).clamp(1, SHOWN);
+        let room = rows.saturating_sub(1).clamp(1, SHOWN);
         for (i, entry) in found.iter().enumerate().skip(menu.first(room)).take(room) {
             let line = self.entry_row(entry, i == menu.row, part.columns);
             part.click(&line, Click::Entry(i));
         }
-        if blank > 0 {
+        if rows > 12 {
             part.line("");
         }
     }
@@ -241,7 +240,7 @@ impl Screen {
 
 /// One row of answers; each can be clicked.
 fn answer_row(row: Vec<(String, Answer)>, theme: &Theme, part: &mut Part) {
-    let (mut line, mut at) = (String::new(), 0);
+    let (mut labels, mut at) = (Vec::new(), 0);
     for (label, answer) in row {
         let end = at + label.len();
         let click = (part.lines.len(), at, end, Click::Answer(answer));
@@ -252,10 +251,9 @@ fn answer_row(row: Vec<(String, Answer)>, theme: &Theme, part: &mut Part) {
         } else {
             theme.good
         };
-        line.push_str(&style.paint(&label));
-        line.push_str("  ");
+        labels.push(style.paint(&label));
     }
-    part.line(&line);
+    part.line(&labels.join("  "));
 }
 
 /// The answers with their keys, in as few rows as `columns` allow: none is
