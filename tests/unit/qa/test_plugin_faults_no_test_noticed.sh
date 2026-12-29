@@ -103,8 +103,8 @@ assert_contains "no installer available for made-up" "$out" "and says so"
 test_start "only_a_word_in_lower_case_is_taken_for_a_command"
 ai_fn _ai_refuse_near_verb Update 2>/dev/null
 assert_equals "1" "$?" "Update is a prompt"
-ai_fn _ai_refuse_near_verb updat 2>/dev/null
-assert_equals "0" "$?" "updat is a mistyped command"
+ai_fn _ai_refuse_near_verb instal 2>/dev/null
+assert_equals "0" "$?" "instal is a mistyped command"
 
 # lib COMMAND...: one function of the library, with its helpers replaced.
 lib() {
@@ -152,6 +152,22 @@ fi
 test_start "start_refuses_an_option_it_does_not_know"
 ai_fn _ai_rt_start_opts --no-such-option claude
 assert_equals "1" "$?" "and does not take it for the agent"
+
+test_start "a_full_roster_offers_nothing_to_install"
+offers() {
+  dot_can_ask() { :; }
+  _ai_can_offer
+}
+missing=(claude)
+ai_fn offers
+assert_equals "0" "$?" "a missing tool is offered"
+missing=()
+ai_fn offers
+assert_equals "1" "$?" "but not none"
+
+test_start "wait_refuses_an_option_it_does_not_know"
+(ulimit -t 5 && ai_fn cmd_ai_wait --no-such-option) >/dev/null 2>&1
+assert_equals "1" "$?" "and does not read it for ever"
 
 # native GUM TOOL: install TOOL, with an installer that prints what it was
 # given and ends with STATUS, and gum installed or not.
