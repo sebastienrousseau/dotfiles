@@ -83,7 +83,7 @@ ui_init() {
     _GL_BAR_EMPTY="-"
   else
     # gum detection (interactive TTY only)
-    if command -v gum >/dev/null 2>&1 && [[ -t 1 ]]; then
+    if [[ -t 1 && "${DOTFILES_NO_TUI:-0}" != "1" ]] && command -v gum >/dev/null 2>&1; then
       UI_ENABLED=1
     fi
     # UTF-8 detection from the locale variables: no `locale` fork (P13)
@@ -260,16 +260,20 @@ ui_show_cursor() { [[ -t 1 ]] && printf '\033[?25h'; }
 # ═══════════════════════════════════════════════════════════════════════
 _UI_SPINNER_PID=""
 
-## ui_spinner_start [label] — start a spinner in the background; without a terminal, print the label once.
+## ui_motion_ok — true on a terminal, unless --no-motion or --quiet was given.
+ui_motion_ok() { [[ -t 1 && "${DOTFILES_NO_MOTION:-0}" != "1" && "${DOT_QUIET:-0}" != "1" ]]; }
+
+## ui_progress_note <text> — "text...", what is being done now; not with --quiet.
+ui_progress_note() { [[ "${DOT_QUIET:-0}" = "1" ]] || printf '%s...\n' "$1"; }
+
+## ui_spinner_start [label] — start a spinner in the background; where nothing may move, print the label once.
 ui_spinner_start() {
   local label="${1:-Working}"
   ui_init
-  # No animation when non-interactive
-  [[ ! -t 1 ]] && {
-    printf "  %s %s..." "$_GL_INFO" "$label"
-    return
-  }
-
+  if ! ui_motion_ok; then
+    ui_progress_note "  $_GL_INFO $label"
+    return 0
+  fi
   ui_hide_cursor
   (
     local i=0
@@ -288,19 +292,13 @@ ui_spinner_start() {
 
 ## ui_spinner_stop — stop it, clear its line and show the cursor.
 ui_spinner_stop() {
-  if [[ -n "$_UI_SPINNER_PID" ]]; then
-    kill "$_UI_SPINNER_PID" 2>/dev/null
-    wait "$_UI_SPINNER_PID" 2>/dev/null || true
-    _UI_SPINNER_PID=""
-  fi
+  [[ -n "$_UI_SPINNER_PID" ]] || return 0
+  kill "$_UI_SPINNER_PID" 2>/dev/null || true
+  wait "$_UI_SPINNER_PID" 2>/dev/null || true
+  _UI_SPINNER_PID=""
   ui_clear_line
-  ui_show_cursor
-  # The newline is only needed when stdout is NOT a TTY. We must return
-  # 0 either way — without the explicit `return 0`, the function's exit
-  # status comes from the trailing `[[ ! -t 1 ]] && printf` chain, which
-  # is rc=1 on a TTY and breaks every caller running under `set -e`.
-  [[ ! -t 1 ]] && printf "\n"
-  return 0
+  # 0 whatever the last test says: callers run under `set -e`.
+  ui_show_cursor || true
 }
 
 # ═══════════════════════════════════════════════════════════════════════
@@ -340,7 +338,7 @@ ui_progress() {
 #   # Then:   ✓ Installing rg          (or ✗ on failure)
 # ═══════════════════════════════════════════════════════════════════════
 
-# _ui_run_plain <label> <command...>: no terminal, so a pass or fail line.
+# _ui_run_plain <label> <command...>: nothing may move, so a pass or fail line.
 _ui_run_plain() {
   local label="$1"
   shift
@@ -382,7 +380,7 @@ ui_run_cmd() {
   shift 3
   ui_init
 
-  if [[ ! -t 1 ]]; then
+  if ! ui_motion_ok; then
     _ui_run_plain "$label" "$@"
     return
   fi

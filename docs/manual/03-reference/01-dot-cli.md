@@ -19,9 +19,21 @@ With no arguments, `dot` prints the overview (same as `dot help`). A domain on i
 | Flag | Purpose |
 |:---|:---|
 | `-h`, `--help` | Show help for the command (or the overview if no command is given) |
-| `-V`, `--version` | Print the dotfiles version and source directory, then exit (same as `dot version`) |
+| `-V`, `--version` | Print `dot` and its version on one line, then exit. `dot version` also shows the logo |
 
-There is no global `--json` or `--verbose`: JSON output is a per-command flag (`dot doctor check --json`, `dot mcp check --json`, `dot attest show --json`), listed by that command's `--help`.
+These work with every command. Write them after it, as in `dot doctor --plain`:
+
+| Flag | Purpose |
+|:---|:---|
+| `-v`, `--verbose` | Write more to the local log. Some commands also show more on the screen; their `--help` says so |
+| `-q`, `--quiet` | Show the result only: no logo and no progress |
+| `--plain` | Show plain text: no colour, no boxes, no list to pick from |
+| `--no-color` | Show no colour. `NO_COLOR=1` does the same for every command you run |
+| `--no-motion` | Show nothing that moves |
+
+What follows the first word of `dot agent run` or `dot ai run`, or a `--`, belongs to the program that is started, and is not read as one of these.
+
+There is no global `--json`: JSON output is a per-command flag (`dot doctor check --json`, `dot mcp check --json`, `dot attest show --json`), listed by that command's `--help`.
 
 Errors that any command can raise, such as an unknown option or a held lock, end their first line with an id such as `[dot.cli.E0004]`. Scripts can rely on it: see [Error ids](../../reference/ERRORS.md).
 

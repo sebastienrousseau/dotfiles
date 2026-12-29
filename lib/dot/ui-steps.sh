@@ -109,12 +109,13 @@ _ui_steps_emit() {
   return 0
 }
 
-# Rich-mode gate: interactive TTY + dot-ui, honouring every opt-out.
+# Rich-mode gate: a terminal that may show motion + dot-ui, honouring every
+# opt-out.
 _ui_steps_rich_ok() {
   # Dynamic file descriptors require Bash 4.1. Stock macOS Bash must select
   # plain output before `exec {fd}>` can terminate it as an invalid command.
   ((BASH_VERSINFO[0] * 100 + BASH_VERSINFO[1] >= 401)) &&
-    [[ -t 1 ]] && _ui_dot_ui_ok
+    ui_motion_ok && _ui_dot_ui_ok
 }
 
 # _ui_steps_private_dir: a new folder only this user can enter, in the

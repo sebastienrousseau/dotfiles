@@ -155,7 +155,7 @@ _ai_run_vendor_installer() {
     ui_warn "$label" "installer download/validation failed (continuing)"
     return 0
   fi
-  if command -v gum >/dev/null 2>&1; then
+  if ui_motion_ok && command -v gum >/dev/null 2>&1; then
     if gum spin --spinner dot --title "Installing $label (native installer)" -- "$@" "$installer"; then
       ui_ok "$label" "installed"
     else

@@ -337,7 +337,9 @@ Generated reference for the shell SDK (`lib/dot/`), CLI JSON schemas (`schemas/c
 | `ui_clear_line` | clear the current line and return to its start. |
 | `ui_hide_cursor` | hide the cursor; on a terminal only. |
 | `ui_show_cursor` | show the cursor again; on a terminal only. |
-| `ui_spinner_start` | ui\_spinner\_start [label] — start a spinner in the background; without a terminal, print the label once. |
+| `ui_motion_ok` | true on a terminal, unless --no-motion or --quiet was given. |
+| `ui_progress_note` | ui\_progress\_note `<text>` — "text...", what is being done now; not with --quiet. |
+| `ui_spinner_start` | ui\_spinner\_start [label] — start a spinner in the background; where nothing may move, print the label once. |
 | `ui_spinner_stop` | stop it, clear its line and show the cursor. |
 | `ui_progress` | ui\_progress `<current>` `<total>` [width] — print a progress bar, WIDTH characters wide (20). |
 | `ui_run_cmd` | ui\_run\_cmd `<label>` `<completed>` `<total>` `<command...>` — run the command with its output hidden behind a progress line. |

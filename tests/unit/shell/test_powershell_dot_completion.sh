@@ -22,7 +22,7 @@ fi
 WORK="$(mktemp -d -t dot-pwsh-completion.XXXXXX)"
 trap 'rm -rf "$WORK"' EXIT
 TREE="$WORK/tree"
-for f in lib/dot/data/commands.txt schemas/cli/domains.json tools/docs/gen_completions.py \
+for f in lib/dot/data/commands.txt schemas/cli/domains.json schemas/cli/flags.json tools/docs/gen_completions.py \
   scripts/dot/powershell/DotCompletion.ps1; do
   mkdir -p "$TREE/$(dirname "$f")"
   cp "$REPO_ROOT/$f" "$TREE/$f"

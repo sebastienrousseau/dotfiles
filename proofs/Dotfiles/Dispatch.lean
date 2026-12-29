@@ -183,6 +183,28 @@ def optionKnown (t : Tables) (key w : String) : Option Bool :=
     | some r => some (r.c ≠ "" && !w.toList.contains '=')
     | none => if (record t.runs (key ++ " " ++ String.ofList name)).isSome then some false else none
 
+/-- `_dot_common_option`: the options every command takes. They become
+variables, and the command does not see them. -/
+def common (w : String) : Bool := ["-q", "--quiet", "--plain", "--no-color", "--no-motion"].contains w
+
+/-- `_dot_take_common`, word by word. `skip`: the next word is a value.
+`pass`: the first plain word ends the command's own words. -/
+def keptGo (t : Tables) (key : String) (pass : Bool) : Bool → List String → List String
+  | _, [] => []
+  | true, w :: ws => w :: keptGo t key pass false ws
+  | false, w :: ws =>
+    if w = "--" then w :: ws
+    else if starts w "-" && w ≠ "-" then
+      match optionKnown t key w with
+      | none => if common w then keptGo t key pass false ws else w :: keptGo t key pass false ws
+      | some takes => w :: keptGo t key pass takes ws
+    else if pass then w :: ws
+    else w :: keptGo t key pass false ws
+
+/-- `_dot_take_common`: `args` without the options every command takes. -/
+def kept (t : Tables) (key : String) (args : List String) : List String :=
+  keptGo t key (((record t.passes key).map (·.a)).getD "" = "words") false args
+
 /-- `_dot_check_options` meets an option it must refuse. `skip`: the next
 word is a value. `pass`: the first plain word ends the command's own words. -/
 def meetsUnknown (t : Tables) (key : String) (pass : Bool) : Bool → List String → Bool
@@ -207,6 +229,12 @@ def refuses (t : Tables) (key : String) (args : List String) : Bool :=
 def ownCommand (t : Tables) (d : String) : String :=
   let verb := (((record t.defaults d).orElse fun _ => record t.domains d).map (·.a)).getD ""
   if (record t.commands (d ++ " " ++ verb)).isSome then d ++ " " ++ verb else d
+
+/-- `_dot_check_words`, first half: the words without the common options. -/
+def tidy (t : Tables) (ws : List String) (b : Built) : List String :=
+  let n := max 1 b.used
+  let key := if b.spelled.1 ≠ "" then b.spelled.1 else ownCommand t (word ws 0)
+  ws.take n ++ kept t key (ws.drop n)
 
 /-- `_dot_check_words`, for what `_dot_resolve` chose. -/
 def badOption (t : Tables) (ws : List String) (b : Built) : Bool :=
@@ -359,14 +387,15 @@ def domain (t : Tables) (user : String → Bool) (again : List String → Outcom
   else if helpFlag ws && helpSpelling t (spelledWords ws) then .shown
   else
     let b := resolve t ws
+    let tidied := tidy t ws b
     if b.run ≠ "" then
-      if badOption t ws b then .refused 64
-      else finish t user again true (words b.run ++ ws.drop b.used) (lockOf t d b)
+      if badOption t tidied b then .refused 64
+      else finish t user again true (words b.run ++ tidied.drop b.used) (lockOf t d b)
     else if stops t true ws then .refused 127
-    else if badOption t ws b then .refused 64
+    else if badOption t tidied b then .refused 64
     else
       let bare := ((record t.domains d).map (·.b)).getD ""
-      finish t user again true (if starts bare "@" then bare :: ws.tail else ws) none
+      finish t user again true (if starts bare "@" then bare :: tidied.tail else tidied) none
 
 /-- `_dot_spelled` for `dot help TERM...`. -/
 def help (t : Tables) (user : String → Bool) (again : List String → Outcome) (ws : List String) :
@@ -380,8 +409,9 @@ def help (t : Tables) (user : String → Bool) (again : List String → Outcome)
 def start (t : Tables) (user : String → Bool) (again : List String → Outcome) (ws : List String) :
     Outcome :=
   let first := word ws 0
-  let plain := if first = "help" && 1 < ws.length then help t user again ws
-    else finish t user again false ws none
+  let own := if first = "help" || first = "version" then first :: kept t first ws.tail else ws
+  let plain := if first = "help" && 1 < own.length then help t user again own
+    else finish t user again false own none
   if first = "" then .shown
   else if starts first "@" then .refused 127
   else if (record t.domains first).isSome then domain t user again ws

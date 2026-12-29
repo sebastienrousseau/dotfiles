@@ -26,7 +26,7 @@ trap 'rm -rf "$WORK"' EXIT
 
 # A checkout with only what the script and the generator read.
 TREE="$WORK/tree"
-for f in lib/dot/data/commands.txt schemas/cli/domains.json tools/docs/gen_completions.py \
+for f in lib/dot/data/commands.txt schemas/cli/domains.json schemas/cli/flags.json tools/docs/gen_completions.py \
   defaults/.chezmoidata.toml defaults/.chezmoitemplates/dotfiles-dir "defaults/$TMPL"; do
   mkdir -p "$TREE/$(dirname "$f")"
   cp "$REPO_ROOT/$f" "$TREE/$f"

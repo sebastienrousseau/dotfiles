@@ -12,7 +12,7 @@ set -euo pipefail
 
 # Input hashes baked in at render time, so an edit to any of them changes
 # this script and chezmoi runs it again.
-{{- range list "lib/dot/data/commands.txt" "schemas/cli/domains.json" "tools/docs/gen_completions.py" }}
+{{- range list "lib/dot/data/commands.txt" "schemas/cli/domains.json" "schemas/cli/flags.json" "tools/docs/gen_completions.py" }}
 # {{ . }}: {{ include (joinPath $tree .) | sha256sum }}
 {{- end }}
 # Without python3 the script skips (exit 0) and chezmoi records it as run;

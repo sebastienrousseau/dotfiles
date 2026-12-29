@@ -116,5 +116,61 @@ test_start "help_and_verbose_are_everywhere"
 taken shell clean --verbose
 taken shell clean -v
 
+# common OPTION WANT WORD...: the words run as WANT, and OPTION is gone.
+common() {
+  local option="$1" want="$2"
+  shift 2
+  route "$@"
+  assert_equals "0||$want" "$RC|$ERR|$OUT" "dot $* ($option is not passed on)"
+}
+
+test_start "every_command_takes_the_four_common_options"
+asked=0 wrong=""
+while IFS='|' read -r _ spelling run _; do
+  [[ -n "$run" ]] || continue
+  # shellcheck disable=SC2086 # a spelling is words
+  route $spelling
+  want="$OUT"
+  for option in --quiet -q --plain --no-color --no-motion; do
+    asked=$((asked + 1))
+    ! _dot_flag_known "$spelling" "$option" || continue # its own
+    # shellcheck disable=SC2086
+    route $spelling "$option"
+    [[ "$RC|$OUT" == "0|$want" ]] || wrong+="$spelling $option: $RC $OUT $ERR"$'\n'
+  done
+done < <(grep '^cmd|' <<<"$_DOT_TABLE")
+assert_equals "" "$wrong" "and runs as it does without them"
+assert_true "[[ $asked -gt 500 ]]" "$asked lines were asked"
+
+test_start "a_common_option_is_taken_wherever_an_option_may_stand"
+common --plain "@tool list" tool list --plain
+common --quiet "@shell alias export --output x -- --quiet" shell alias export --quiet --output x -- --quiet
+common --no-color "@doctor" doctor --no-color
+common --no-color "version" version --no-color
+taken_help="$(_dot_names help tool)"
+assert_equals "$taken_help" "$(_dot_names help tool --plain)" "dot help tool --plain"
+refused "tool list" --quite tool list --plain --quite
+
+test_start "a_word_for_another_program_is_left_alone"
+taken agent run claude --plain
+taken ai run claude --quiet
+taken fleet apply --cmd --quiet --host a
+taken security score show --quiet
+common --no-motion "@agent run claude --quiet" agent run --no-motion claude --quiet
+
+test_start "each_common_option_sets_what_the_programs_read"
+# means OPTION: the variables a command with OPTION sees.
+means() {
+  (
+    unset NO_COLOR DOTFILES_NO_TUI DOTFILES_NO_MOTION DOT_QUIET DOTFILES_SHOW_LOGO
+    _dot_names tool list "$1"
+    printf '%s\n' "${NO_COLOR:-}|${DOTFILES_NO_TUI:-}|${DOTFILES_NO_MOTION:-}|${DOT_QUIET:-}|${DOTFILES_SHOW_LOGO:-}"
+  )
+}
+assert_equals "1||||" "$(means --no-color)" "--no-color"
+assert_equals "1|1|||" "$(means --plain)" "--plain"
+assert_equals "||1||" "$(means --no-motion)" "--no-motion"
+assert_equals "|||1|0" "$(means --quiet)" "--quiet"
+
 echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"
 [[ "$TESTS_FAILED" -eq 0 ]]

@@ -10,6 +10,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/charmbracelet/bubbles/cursor"
 	tea "github.com/charmbracelet/bubbletea"
 )
 
@@ -222,6 +223,20 @@ func TestSampleMessagesAreStored(t *testing.T) {
 	}
 	if _, cmd = m.Update("a message nothing handles"); cmd != nil {
 		t.Error("an unknown message must do nothing")
+	}
+}
+
+// With DOTFILES_NO_MOTION=1 (dot --no-motion) nothing turns or blinks.
+func TestCockpitWithoutMotion(t *testing.T) {
+	t.Setenv("DOTFILES_NO_MOTION", "1")
+	m := newModel()
+	m.running = true
+	next, _ := m.Update(m.spin.Tick())
+	if got := next.(model); got.spin.View() != m.spin.View() {
+		t.Fatal("the spinner turned")
+	}
+	if m.input.Cursor.Mode() != cursor.CursorStatic {
+		t.Fatal("the cursor blinks")
 	}
 }
 

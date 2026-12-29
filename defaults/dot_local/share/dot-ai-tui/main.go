@@ -13,6 +13,7 @@ import (
 	"os/exec"
 	"strings"
 
+	"github.com/charmbracelet/bubbles/cursor"
 	"github.com/charmbracelet/bubbles/spinner"
 	"github.com/charmbracelet/bubbles/textinput"
 	tea "github.com/charmbracelet/bubbletea"
@@ -141,8 +142,10 @@ func newModel() model {
 	ti.TextStyle = bodySt
 	ti.PlaceholderStyle = lipgloss.NewStyle().Foreground(faint)
 	ti.CharLimit = 2000
-	sp := spinner.New()
-	sp.Spinner = spinner.Dot
+	if os.Getenv("DOTFILES_NO_MOTION") == "1" {
+		ti.Cursor.SetMode(cursor.CursorStatic)
+	}
+	sp := newSpinner()
 	sp.Style = lipgloss.NewStyle().Foreground(pink)
 	snap := sampleEcosystem()
 	hist := []float64{12, 24, 36, 28, 45, 32, 20, max(snap.TotalAICPU, 8)}
