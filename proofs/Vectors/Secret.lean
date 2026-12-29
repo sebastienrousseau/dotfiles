@@ -12,12 +12,18 @@ namespace SecretVectors
 
 open Dotfiles.Secret Vectors
 
-def stores : List (String × Store) := [("plain-enc", .age), ("pass", .pass), ("vault", .unknown), ("none", .unknown)]
+def stores : List (String × Store) := [("plain-enc", .age), ("pass", .pass), ("macos-keychain", .keychain), ("vault", .unknown), ("none", .unknown)]
 
 def worlds : List (String × World) :=
   [("", {}), ("identity", { identity := false }), ("program", { program := false }),
    ("keygen", { keygen := false }), ("recipient", { recipient := false }), ("wrote", { wrote := false }),
-   ("list", { canList := false })]
+   ("list", { canList := false }), ("long", { fits := false }), ("refuses", { keychain := .refuses }),
+   ("silent", { keychain := .silent }), ("halfway", { keychain := .halfway })]
+
+/-- What fails only elsewhere is no row of a store. -/
+def concerns (s w : String) : Bool :=
+  if s = "macos-keychain" then w ∈ ["", "list", "long", "refuses", "silent", "halfway"]
+  else w ∉ ["long", "refuses", "silent", "halfway"]
 
 def names : List String :=
   ["DEMO", "a.b-c", "_x", "9", "D", "", " ", "a b", "-x", "--help", ".x", "..", "../DEMO", "a/b", "/a", "é", "a*", "$(x)", "DEMO ", "OTH", "OTHER.", "HER"]
@@ -40,9 +46,17 @@ def one (s : String × Store) (w : String × World) (name value : String) (had :
 
 /-- store, what fails, name, value, was it there; status, value, times listed, the other value -/
 def rows : Rows :=
-  (stores.flatMap fun s => worlds.flatMap fun w => bools.map fun had => one s w "DEMO" "new" had)
-  ++ ([("plain-enc", Store.age), ("pass", Store.pass)].flatMap fun s =>
+  (stores.flatMap fun s => (worlds.filter (concerns s.1 ·.1)).flatMap fun w =>
+    bools.map fun had => one s w "DEMO" "new" had)
+  ++ ([("plain-enc", Store.age), ("pass", Store.pass), ("macos-keychain", Store.keychain)].flatMap fun s =>
     (names.map fun n => one s ("", {}) n "new" false)
     ++ values.flatMap fun v => bools.map fun had => one s ("", {}) "DEMO" v had)
+
+/-- date before, date after, clean; verdict -/
+def verdicts : Rows :=
+  let dates : List (Option Nat) := [none, some 1, some 2]
+  let said := fun d : Option Nat => match d with | some n => toString n | none => "none"
+  dates.flatMap fun before => dates.flatMap fun after => bools.map fun clean =>
+    [said before, said after, flag clean, toString (verdict before after clean)]
 
 end SecretVectors

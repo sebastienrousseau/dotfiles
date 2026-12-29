@@ -91,21 +91,66 @@ dot_secrets_store_macos() {
   local key="$1" value="$2" account="${USER:-dotfiles}"
   local service="${DOT_SECRETS_SERVICE_PREFIX}.${key}"
   dot_secrets_one_line keychain "$key" "$value" || return 1
+  local line said rc=0 before verdict=0
   # The value goes to security on stdin, never in argv where ps shows it.
   # printf is a builtin, so no process carries the value on its command line.
   # -T "" trusts no application, so every later read (security included)
   # needs the user's approval: without it security(1) is on the item's
   # access list and any same-user process can read the value silently.
-  printf 'add-generic-password -U -a %s -s %s -w %s -T ""\n' \
-    "$(dot_secrets_keychain_quote "$account")" \
-    "$(dot_secrets_keychain_quote "$service")" \
-    "$(dot_secrets_keychain_quote "$value")" | security -i >/dev/null || return 1
-  # security -i does not reliably report a failed command in its exit
-  # status, so confirm the item exists before indexing the key.
-  security find-generic-password -a "$account" -s "$service" >/dev/null 2>&1 || {
-    echo "failed to store secret in the keychain: $key" >&2
+  line="add-generic-password -U -a $(dot_secrets_keychain_quote "$account")"
+  line+=" -s $(dot_secrets_keychain_quote "$service") -w $(dot_secrets_keychain_quote "$value") -T \"\""
+  dot_secrets_keychain_fits "$line" || {
+    echo "the value of $key is too long for the keychain: nothing was changed" >&2
     return 1
   }
+  before="$(dot_secrets_keychain_date "$account" "$service")"
+  # The date counts seconds: in the second of the last change it would not move.
+  while [[ -n "$before" && "$(date -u +%Y%m%d%H%M%SZ)" == "$before" ]]; do sleep 1; done
+  said="$(printf '%s\n' "$line" | security -i 2>&1 >/dev/null)" || rc=$?
+  dot_secrets_keychain_verdict "$before" "$(dot_secrets_keychain_date "$account" "$service")" "$rc" "$said" || verdict=$?
+  ((verdict != 0)) || return 0
+  said="${said//"$(dot_secrets_keychain_quote "$value")"/***}"
+  dot_secrets_keychain_failed "$verdict" "$key" "${said//"$value"/***}" >&2
+  return 1
+}
+
+# dot_secrets_keychain_failed VERDICT NAME SAID: what security said, and what
+# became of the value.
+dot_secrets_keychain_failed() {
+  [[ -z "$3" ]] || printf '%s\n' "$3"
+  case "$1" in
+    1) echo "failed to store secret in the keychain: $2 still has its old value" ;;
+    2) echo "the keychain changed $2 and then reported a failure: set it again" ;;
+    *) echo "failed to store secret in the keychain: $2" ;;
+  esac
+}
+
+# dot_secrets_keychain_fits LINE: security -i reads 4095 bytes of a line. It
+# would store what it got of the value, and name the rest in a message.
+dot_secrets_keychain_fits() {
+  local LC_ALL=C
+  ((${#1} < 4096))
+}
+
+# dot_secrets_keychain_date ACCOUNT SERVICE: when the item last changed, as
+# 20261229163708Z, or nothing when there is no such item. It shows no value, so
+# nobody is asked.
+dot_secrets_keychain_date() {
+  local shown
+  shown="$(security find-generic-password -a "$1" -s "$2" 2>/dev/null)" || return 0
+  shown="$(sed -n 's/^ *"mdat"<timedate>=.*"\([0-9]\{14\}Z\).*/\1/p' <<<"$shown")"
+  printf '%s\n' "${shown:-unknown}"
+}
+
+# dot_secrets_keychain_verdict BEFORE AFTER STATUS SAID: what became of the
+# value, from the item's dates and from security's status and messages. The
+# value itself cannot be looked at without asking the user.
+# 0 it is stored, 1 the old one is still there, 2 it was changed, but not all
+# went well, 3 there is none. Modelled in proofs/Dotfiles/Secret.lean.
+dot_secrets_keychain_verdict() {
+  [[ -n "$2" ]] || return 3
+  [[ "$2" != "$1" ]] || return 1
+  [[ "$3" -eq 0 && -z "$4" ]] || return 2
 }
 
 dot_secrets_get_macos() {
