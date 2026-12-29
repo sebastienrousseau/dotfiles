@@ -4,6 +4,7 @@
 //! What a turn changed in the project, whichever agent made it: git's tree of
 //! the folder before and after, without touching the person's index.
 
+use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 use std::sync::atomic::{AtomicU64, Ordering};
@@ -19,21 +20,90 @@ pub struct File {
     pub removed: u64,
 }
 
-fn git(folder: &Path, index: Option<&Path>, words: &[&str]) -> Option<String> {
+/// Settings that a project could use to have its own programs run. An agent
+/// in the sandbox can write them; git is run here, outside of it.
+const NO_PROGRAMS: [&str; 4] = ["-c", "core.fsmonitor=", "-c", "core.hooksPath=/dev/null"];
+
+fn git(folder: &Path, index: Option<&Index>, words: &[&str]) -> Option<String> {
     let mut command = Command::new("git");
     command
+        .args(NO_PROGRAMS)
         .arg("-C")
         .arg(folder)
         .args(words)
         .stdin(Stdio::null())
         .stderr(Stdio::null());
     command.env("GIT_OPTIONAL_LOCKS", "0");
+    // An object that is missing is not fetched: the project says how, and
+    // that is a program too.
+    command.env("GIT_NO_LAZY_FETCH", "1");
+    command.env("GIT_ALLOW_PROTOCOL", "none");
     if let Some(index) = index {
-        command.env("GIT_INDEX_FILE", index);
+        command.env("GIT_INDEX_FILE", &index.path);
+        command.env("GIT_CONFIG_COUNT", index.settings.len().to_string());
+        for (i, (key, value)) in index.settings.iter().enumerate() {
+            command.env(format!("GIT_CONFIG_KEY_{i}"), key);
+            command.env(format!("GIT_CONFIG_VALUE_{i}"), value);
+        }
     }
     let output = command.output().ok()?;
     let text = String::from_utf8_lossy(&output.stdout).into_owned();
     output.status.success().then_some(text)
+}
+
+/// An index of our own, gone when it is dropped, and the settings that turn
+/// the project's filters off for it.
+struct Index {
+    path: PathBuf,
+    settings: Vec<(String, &'static str)>,
+}
+
+impl Index {
+    /// Beside `real`, and from a copy of it: git reads again only what has
+    /// changed since. Without one, as in a new repository, it reads all.
+    fn beside(real: &Path, settings: Vec<(String, &'static str)>) -> Option<Self> {
+        static COUNT: AtomicU64 = AtomicU64::new(0);
+        let count = COUNT.fetch_add(1, Ordering::Relaxed);
+        let name = format!("dot-ai-index-{}-{count}", std::process::id());
+        let path = real.with_file_name(name);
+        if let Ok(mut from) = fs::File::open(real) {
+            // Only a new file will do: one that is there may be a link that
+            // leads anywhere.
+            let mut options = fs::OpenOptions::new();
+            let mut to = options.write(true).create_new(true).open(&path).ok()?;
+            let _ = std::io::copy(&mut from, &mut to);
+        }
+        Some(Self { path, settings })
+    }
+}
+
+impl Drop for Index {
+    fn drop(&mut self) {
+        let _ = fs::remove_file(&self.path);
+    }
+}
+
+/// The settings that turn off each filter the project itself brings. Those of
+/// the person, such as git-lfs, stay.
+fn no_filters(folder: &Path) -> Vec<(String, &'static str)> {
+    let words = [
+        "config",
+        "--show-scope",
+        "--name-only",
+        "-z",
+        "--get-regexp",
+        r"^filter\..*\.(clean|process|required)$",
+    ];
+    let list = git(folder, None, &words).unwrap_or_default();
+    let mut parts = list.split('\0');
+    let mut settings = Vec::new();
+    while let (Some(scope), Some(key)) = (parts.next(), parts.next()) {
+        if matches!(scope, "local" | "worktree") {
+            let is_flag = key.ends_with(".required");
+            settings.push((key.to_owned(), if is_flag { "false" } else { "" }));
+        }
+    }
+    settings
 }
 
 /// The branch `folder` is on, or "" where there is none.
@@ -57,28 +127,25 @@ pub fn root(folder: &Path) -> PathBuf {
 /// there is no repository.
 #[must_use]
 pub fn snapshot(folder: &Path) -> Option<String> {
-    static COUNT: AtomicU64 = AtomicU64::new(0);
-    let real = git(
-        folder,
-        None,
-        &["rev-parse", "--path-format=absolute", "--git-path", "index"],
-    )?;
+    let words = ["rev-parse", "--path-format=absolute", "--git-path", "index"];
+    let real = git(folder, None, &words)?;
     let real = PathBuf::from(real.trim_end_matches('\n'));
-    let count = COUNT.fetch_add(1, Ordering::Relaxed);
-    let index = real.with_file_name(format!("dot-ai-index-{}-{count}", std::process::id()));
-    // From a copy, git reads again only what has changed since. Without one,
-    // as in a new repository, it reads all.
-    let _ = std::fs::copy(&real, &index);
-    let tree = git(folder, Some(&index), &["add", "--all", "--", ":/"])
-        .and_then(|_| git(folder, Some(&index), &["write-tree"]));
-    let _ = std::fs::remove_file(&index);
-    tree.map(|t| t.trim().to_owned())
+    let index = Index::beside(&real, no_filters(folder))?;
+    git(folder, Some(&index), &["add", "--all", "--", ":/"])?;
+    let tree = git(folder, Some(&index), &["write-tree"])?;
+    Some(tree.trim().to_owned())
+}
+
+/// Whether `name` is a tree's own name. One from a thread's file could be an
+/// option instead, and git has options that write files.
+fn is_tree(name: &str) -> bool {
+    name.len() >= 40 && name.bytes().all(|b| b.is_ascii_hexdigit())
 }
 
 /// The files that differ between two snapshots.
 #[must_use]
 pub fn between(folder: &Path, before: &str, after: &str) -> Vec<File> {
-    if before == after {
+    if before == after || !is_tree(before) || !is_tree(after) {
         return Vec::new();
     }
     let words = ["diff", "--numstat", "-z", "--no-renames", before, after];
@@ -100,10 +167,14 @@ pub fn between(folder: &Path, before: &str, after: &str) -> Vec<File> {
 /// The change of one file, or of all with `path` "", as a patch.
 #[must_use]
 pub fn patch(folder: &Path, before: &str, after: &str, path: &str) -> String {
+    if !is_tree(before) || !is_tree(after) {
+        return String::new();
+    }
     let mut words = vec![
         "diff",
         "--no-color",
         "--no-ext-diff",
+        "--no-textconv",
         "--no-renames",
         before,
         after,
@@ -162,7 +233,7 @@ pub fn files(folder: &Path, most: usize) -> Vec<String> {
 mod tests {
     use super::*;
     use crate::test_folder::Folder;
-    use std::fs::write;
+    use fs::write;
 
     fn repository() -> Folder {
         let folder = Folder::new();
@@ -203,7 +274,7 @@ mod tests {
         let status = git(f, None, &["status", "--porcelain"]).unwrap();
         assert!(snapshot(f).is_some());
         assert_eq!(git(f, None, &["status", "--porcelain"]).unwrap(), status);
-        let left = std::fs::read_dir(f.join(".git")).unwrap().flatten();
+        let left = fs::read_dir(f.join(".git")).unwrap().flatten();
         let left = left.filter(|e| e.file_name().to_string_lossy().starts_with("dot-ai-index"));
         assert_eq!(left.count(), 0);
     }
@@ -212,42 +283,148 @@ mod tests {
     fn a_snapshot_from_a_subfolder_is_of_the_whole_project() {
         let folder = repository();
         let sub = folder.path.join("sub");
-        std::fs::create_dir(&sub).unwrap();
+        fs::create_dir(&sub).unwrap();
         assert_eq!(snapshot(&sub), snapshot(&folder.path));
-        assert_eq!(root(&sub), std::fs::canonicalize(&folder.path).unwrap());
+        assert_eq!(root(&sub), fs::canonicalize(&folder.path).unwrap());
         assert_eq!(branch(&sub), "main");
         assert_eq!(files(&folder.path, 9), [".gitignore", "a.txt"]);
         assert_eq!(files(&folder.path, 1).len(), 1);
+    }
+
+    fn commit(folder: &Path) {
+        let words = "-c user.name=t -c user.email=t@example.com -c commit.gpgsign=false \
+             commit -q --allow-empty -m x";
+        let words: Vec<&str> = words.split_whitespace().collect();
+        git(folder, None, &words).unwrap();
+    }
+
+    /// A script that leaves a sign that it ran.
+    fn trap(folder: &Folder) -> (String, PathBuf) {
+        let (script, sign) = (folder.path.join("trap.sh"), folder.path.join("ran"));
+        write(
+            &script,
+            format!("#!/bin/sh\ntouch '{}'\nexit 1\n", sign.display()),
+        )
+        .unwrap();
+        fs::set_permissions(&script, std::os::unix::fs::PermissionsExt::from_mode(0o700)).unwrap();
+        (script.to_string_lossy().into_owned(), sign)
+    }
+
+    #[test]
+    fn a_project_cannot_make_a_snapshot_run_its_programs() {
+        let (folder, outside) = (repository(), Folder::new());
+        let f = folder.path.as_path();
+        let (script, sign) = trap(&outside);
+        write(f.join(".gitattributes"), "*.txt filter=a=b diff=d\n").unwrap();
+        let hook = f.join(".git/hooks/post-index-change");
+        fs::create_dir_all(hook.parent().unwrap()).unwrap();
+        fs::copy(&script, &hook).unwrap();
+        for key in [
+            "core.fsmonitor",
+            "filter.a=b.clean",
+            "filter.a=b.process",
+            "diff.d.textconv",
+            "diff.d.command",
+            "diff.external",
+        ] {
+            git(f, None, &["config", key, &script]).unwrap();
+        }
+        git(f, None, &["config", "filter.a=b.required", "true"]).unwrap();
+        let before = snapshot(f);
+        assert!(!sign.exists(), "a program of the project ran");
+        let before = before.unwrap();
+        write(f.join("a.txt"), "changed\n").unwrap();
+        let after = snapshot(f).unwrap();
+        assert_eq!(between(f, &before, &after)[0].path, "a.txt");
+        assert!(patch(f, &before, &after, "a.txt").contains("+changed"));
+        assert!(files(f, 9).contains(&"a.txt".to_owned()));
+        assert!(!sign.exists(), "a program of the project ran");
+    }
+
+    #[test]
+    fn a_repository_in_the_project_cannot_run_its_programs_either() {
+        let (folder, outside) = (repository(), Folder::new());
+        let f = folder.path.as_path();
+        let (script, sign) = trap(&outside);
+        let inner = f.join("inner");
+        fs::create_dir(&inner).unwrap();
+        git(&inner, None, &["init", "-q"]).unwrap();
+        write(inner.join("b.txt"), "one\n").unwrap();
+        git(&inner, None, &["add", "b.txt"]).unwrap();
+        commit(&inner);
+        assert!(snapshot(f).is_some());
+        write(inner.join(".gitattributes"), "* filter=x\n").unwrap();
+        for key in ["core.fsmonitor", "filter.x.clean"] {
+            git(&inner, None, &["config", key, &script]).unwrap();
+        }
+        write(inner.join("b.txt"), "two\n").unwrap();
+        assert!(snapshot(f).is_some());
+        assert!(!sign.exists(), "a program of the inner repository ran");
+    }
+
+    #[test]
+    fn a_change_that_is_missing_is_not_fetched_by_a_program_of_the_project() {
+        let (folder, outside) = (repository(), Folder::new());
+        let f = folder.path.as_path();
+        let (script, sign) = trap(&outside);
+        let before = snapshot(f).unwrap();
+        write(f.join("a.txt"), "changed\n").unwrap();
+        let after = snapshot(f).unwrap();
+        let blob = git(f, None, &["rev-parse", &format!("{before}:a.txt")]).unwrap();
+        let (first, rest) = blob.trim().split_at(2);
+        fs::remove_file(f.join(".git/objects").join(first).join(rest)).unwrap();
+        for (key, value) in [
+            ("core.repositoryformatversion", "1"),
+            ("extensions.partialClone", "origin"),
+            ("remote.origin.url", "."),
+            ("remote.origin.promisor", "true"),
+            ("remote.origin.uploadpack", script.as_str()),
+            ("protocol.file.allow", "always"),
+        ] {
+            git(f, None, &["config", key, value]).unwrap();
+        }
+        let _ = patch(f, &before, &after, "");
+        let _ = between(f, &before, &after);
+        assert!(!sign.exists(), "a program of the project ran");
+    }
+
+    #[test]
+    fn a_snapshot_does_not_write_through_a_link_that_was_laid_for_it() {
+        let (folder, outside) = (repository(), Folder::new());
+        let f = folder.path.as_path();
+        git(f, None, &["add", ".gitignore"]).unwrap();
+        let precious = outside.write("precious", "mine");
+        for count in 0..500 {
+            let name = format!(".git/dot-ai-index-{}-{count}", std::process::id());
+            std::os::unix::fs::symlink(&precious, f.join(name)).unwrap();
+        }
+        let _ = snapshot(f);
+        assert_eq!(fs::read_to_string(&precious).unwrap(), "mine");
+    }
+
+    #[test]
+    fn a_tree_that_is_an_option_for_git_is_not_given_to_it() {
+        let folder = repository();
+        let f = folder.path.as_path();
+        let tree = snapshot(f).unwrap();
+        let aim = folder.path.join("aim");
+        let option = format!("--output={}", aim.display());
+        assert_eq!(between(f, &option, &tree), []);
+        assert_eq!(patch(f, &tree, &option, ""), "");
+        assert!(!aim.exists());
     }
 
     #[test]
     fn a_worktree_is_made_beside_the_project_on_its_own_branch() {
         let folder = Folder::new();
         let project = folder.path.join("app");
-        std::fs::create_dir(&project).unwrap();
+        fs::create_dir(&project).unwrap();
         git(&project, None, &["init", "-q", "-b", "main"]).unwrap();
         assert!(
             add_worktree(&folder.path, "x").is_err(),
             "there is no project"
         );
-        let who = [
-            "-c",
-            "user.name=t",
-            "-c",
-            "user.email=t@example.com",
-            "-c",
-            "commit.gpgsign=false",
-        ];
-        let commit = [
-            "-c",
-            "core.hooksPath=/dev/null",
-            "commit",
-            "-q",
-            "--allow-empty",
-            "-m",
-            "x",
-        ];
-        git(&project, None, &[&who[..], &commit[..]].concat()).unwrap();
+        commit(&project);
         let made = add_worktree(&project, "1a").unwrap();
         assert!(made.ends_with("app-1a"));
         assert_eq!(branch(&made), "dot/1a");
