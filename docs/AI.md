@@ -52,7 +52,7 @@ The interface follows ADR-020 (`dot ai <verb>`), modelled on the Claude CLI: bar
 
 | Command | What it does |
 |---------|--------------|
-| `dot ai` | Open the **cockpit** — a Bubble Tea TUI for the roster, gateway, and cost |
+| `dot ai` | Open the [**cockpit**](#the-cockpit-dot-ai): your threads with every agent on one screen |
 | `dot ai "<prompt>"` | One-shot prompt on Claude |
 | `dot ai <tool> "<prompt>"` | One-shot prompt on a named tool (e.g. `dot ai codex "add tests"`) |
 | `dot ai start [tool]` | Open an interactive session (picker if no tool) |
@@ -77,19 +77,68 @@ The interface follows ADR-020 (`dot ai <verb>`), modelled on the Claude CLI: bar
 
 ## The cockpit (`dot ai`)
 
-Running `dot ai` on a terminal opens a glamorous, chat-centric TUI (built with [Bubble Tea](https://github.com/charmbracelet/bubbletea), Charm/Crush-style):
-
-- **Header** — the `◆ dot ai` wordmark plus gateway status (`● :3456` / `○ off`) and today's cost as colour chips.
-- **Left** — the roster grouped by role, with `●`/`○` install markers and a `▌` selection accent.
-- **Right** — a **chat panel**: pick a tool, type a prompt in the input box, press `Enter`, and the response streams back in the transcript — all without leaving the TUI.
+`dot ai` on a terminal opens one screen for every agent: your threads at the left, the conversation in the middle, the project at the right, and one box below to write in. It is a Rust program on [petitcarnets](https://github.com/sebastienrousseau/petitcarnets). The first frame does not wait for an agent, git or the network.
 
 ```text
-Tab focus   ↑↓ move   ⏎ send   s serve   i install   c refresh   q quit
+ dot ai           + New │ HA harbor / Sync offline edits        │ Branch  feat/sync
+ / Search               │                                       │ Agent   claude
+                        │        Notes typed offline are lost.  │
+ HA harbor     Approval │                                       │ Changes    +71 −2
+ Sync offline edits     │ Worked for 2m 14s ›                   │ Commit
+ feat/sync       claude │ Offline edits now survive a reload.   │ Push
+                        │                                       │
+ DO dotfiles         2h │ ╭───────────────────────────────────╮ │
+ Speed up zsh           │ │ Ask anything. @ files, $ skills   │ │
+ perf/zsh         codex │ │ Claude Code · Opus · Supervised   │ │
+                        │ ╰───────────────────────────────────╯ │
 ```
 
-Two modes per tool: **Enter on the roster** opens the tool's *full native session* (where its own `/exit`, `/model`, `/clear`, … work); **Tab / `/`** drops into the quick in-cockpit streaming chat. In the chat input, typing `/` opens a **tool-aware command palette** — the cockpit commands (`/help /clear /style /tool /serve /cost /exit`, which run in-chat) plus the selected provider's common REPL commands (`/compact /model /resume /agents` for claude; `/add /diff /commit` for aider; `/approvals /status` for codex; …), tagged `→ <tool> session`. Navigate with `↑↓`, `Tab` to complete, `Enter` to run. Prompts run through `dot ai <tool>`, so the cockpit and the command line behave identically.
+Write a message and press Enter. While the agent works you can write on: the message goes to it at once where the agent can take it, and else waits for its turn. Several threads can work at the same time; the list says which one works, is done, or needs you.
 
-The cockpit also offers a **model picker** (`/model <name>` or the `m` key cycles `default → opus → sonnet → haiku`; the active model shows in the header and is applied to the Claude engine via `ANTHROPIC_MODEL`), **session persistence** (each completed turn is saved to `$XDG_STATE_HOME/dot-ai-tui/session.json`; `/resume` restores your last conversation, `/save` snapshots the current one), and **desktop notifications** when a reply takes longer than ~8s (macOS `osascript` / Linux `notify-send`). In non-interactive contexts (CI, pipes) `dot ai` falls back to a plain text roster listing. The cockpit binary (`dot-ai-tui`) is built on `chezmoi apply` via the mise-managed Go toolchain; `DOT_AI_SNAPSHOT=1 dot-ai-tui` prints a single frame for previews.
+### Any agent
+
+The agent, the model and the access stand in the box; click on one, or use its key. A thread goes on when you change its agent: the new one is told what was said so far. Each agent starts through `dot ai start`, so the [sandbox](#sandbox) and the [policy](#enforced-policy) hold here as on the command line.
+
+| Agent | How the cockpit speaks to it | Approvals |
+| --- | --- | --- |
+| `claude`, `codex` | their own protocols | yes |
+| `goose`, `kimi`, `agy`, `opencode`, `copilot`, `qwen` | the [Agent Client Protocol](https://agentclientprotocol.com) | yes, where the agent asks |
+| any other in the [roster](#the-roster) | as `dot ai run`: a message and its answer, as text | no |
+
+### Approvals
+
+A new thread starts supervised: the agent asks before it runs a command or changes a file. The question shows what it wants to do, all of it with `v`. `y` allows it once, `a` for this session, `n` declines. These keys answer only while the box is empty, so a letter of a message is never a yes, and Enter never is.
+
+`Shift+Tab` changes the access: supervised, auto-accept edits, auto, full access. A new thread takes the access used last, except full access, which you choose each time.
+
+### Changes
+
+After each turn the thread lists the files that changed, whichever agent changed them, from what git sees before and after. `Ctrl+D` opens the diff. Commit, push and pull request open git's and `gh`'s own questions, and need no agent. A new thread in a worktree gets a branch and a folder of its own beside the project.
+
+### Keys
+
+`Ctrl+K`, or `/` in an empty box, lists every command.
+
+| Key | What it does |
+| --- | --- |
+| `Enter`; `Shift+Enter` or `Ctrl+J` | Send; a new line |
+| `@`, `$`, `/` | A file, a skill, a command |
+| `Tab` | The threads: type to search, Enter opens |
+| `Alt+↑`, `Alt+↓` | The thread above or below |
+| `Ctrl+N` | A new thread |
+| `Ctrl+G`, `Ctrl+P`, `Shift+Tab` | The agent, the model, the access |
+| `Ctrl+D` | The diff of the last changes |
+| `Ctrl+O` | Show or fold what the agent did |
+| `PgUp`, `PgDn`, the wheel | Move in the conversation |
+| `Ctrl+B`, `Ctrl+T` | Show or hide the threads, the panel |
+| `Esc` | Close what is open; stop the agent |
+| `Ctrl+C` | Empty the box, then quit; twice while an agent works |
+
+### Any window
+
+The screen fits a half, a third or a quarter of a display. Below 80 columns the threads take the window with `Tab`, and the title says when another thread waits for you. In a low window the blank lines go first. The smallest window is 24 columns by 10 rows. The colours are those of your theme, dark or light; `NO_COLOR` leaves only bold.
+
+Threads are kept on this machine alone, in `$XDG_STATE_HOME/dot-ai/threads`, readable by you only. Delete one from the menu, or all by deleting the folder. Without a terminal, as in a pipe or in CI, `dot ai` prints the roster instead.
 
 ## Steering styles
 
