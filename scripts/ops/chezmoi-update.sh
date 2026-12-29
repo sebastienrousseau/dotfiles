@@ -122,6 +122,10 @@ run_update() {
   chezmoi update ${args[@]+"${args[@]}"}
 }
 
+# From home: in a folder with a mise.toml that nobody trusted, the chezmoi that
+# mise installed only says so, and starts nothing.
+cd "$HOME"
+
 if $ASYNC; then
   echo "Updating in the background. dot doctor says so if it fails; the log: $LOG_FILE"
   finish >"$LOG_FILE" 2>&1 &

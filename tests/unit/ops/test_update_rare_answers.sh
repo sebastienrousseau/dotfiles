@@ -23,6 +23,9 @@ update() {
   printf '#!/bin/sh\n[ "$1" != source-path ] || { echo "%s/mise/installs/github-sebastienrousseau-dotfiles/0.2.1/defaults"; exit; }\necho "chezmoi $*" >>"%s/calls"\n' "$H" "$H" >"$H/bin/chezmoi"
   printf '#!/bin/sh\necho "mise $1" >>"%s/calls"\ncase "$1" in latest) echo "$NEWEST" ;; where) echo "%s/new" ;; esac\n' "$H" "$H" >"$H/bin/mise"
   mkdir -p "$H/new" && : >"$H/new/.chezmoiroot"
+  if [[ -n "${GATE:-}" ]]; then
+    for tool in chezmoi mise; do { cat "$GATE" && tail -n +2 "$H/bin/$tool"; } >"$H/gated" && cat "$H/gated" >"$H/bin/$tool"; done
+  fi
   chmod +x "${H:?}/bin/chezmoi" "${H:?}/bin/mise"
   RC=0
   OUT="$(HOME="$H" XDG_CONFIG_HOME="$H/.config" XDG_STATE_HOME="$H/state" XDG_DATA_HOME="$H/data" XDG_RUNTIME_DIR="$H" \
@@ -32,6 +35,15 @@ update() {
 test_start "an_update_refuses_an_option_it_does_not_know"
 update --forse
 assert_equals "64|dot: unknown option '--forse' for 'dot config update'|" "$RC|$OUT|$CALLS" "and starts nothing"
+
+# The chezmoi of mise is a link to mise, which reads the mise.toml of the folder
+# it is started in, and refuses to go on when nobody has trusted that.
+test_start "an_update_works_in_a_folder_that_mise_does_not_trust"
+MISE_REFUSES='[ "$PWD" = "$HOME" ] || { echo "mise ERROR Config files in $PWD/mise.toml are not trusted." >&2; exit 1; }'
+printf '#!/bin/sh\n%s\n' "$MISE_REFUSES" >"$WORK/refuses"
+GATE="$WORK/refuses" update --dry-run
+assert_equals "0" "$RC" "it succeeds"
+assert_not_contains "not trusted" "$OUT" "as every tool starts in the home directory"
 
 test_start "a_dry_update_names_the_release_and_installs_nothing"
 update --dry-run
