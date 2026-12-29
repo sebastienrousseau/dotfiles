@@ -9,7 +9,7 @@
 # Step-runner API (delegates to the `dot-ui` renderer)
 #
 # Sequential multi-step operations (theme sync, heal, upgrade, …). In a rich
-# TTY with dot-ui present it streams NDJSON to an animated Bubble Tea view;
+# TTY with dot-ui present it streams NDJSON to an animated view;
 # otherwise it prints today's plain ui_ok/ui_info/ui_fail lines. Every
 # step-runner using this one API is what makes the output consistent.
 #
@@ -130,10 +130,14 @@ _ui_steps_private_dir() {
 
 # _ui_steps_connect <fifo>: start dot-ui on a new FIFO and hold its writing
 # end. dot-ui reads events on stdin while its stdout stays the terminal, and
-# we keep a real PID to wait on when finalising.
+# we keep a real PID to wait on when finalising. A shell starts a background
+# program with SIGINT ignored; dot-ui gets it back, so that Ctrl-C stops both.
 _ui_steps_connect() {
   mkfifo -m 600 "$1" 2>/dev/null || return 1
-  dot-ui run <"$1" &
+  (
+    trap - INT
+    exec dot-ui run
+  ) <"$1" &
   _UI_STEPS_PID=$!
   if { exec {_UI_STEPS_FD}>"$1"; } 2>/dev/null; then
     return 0
