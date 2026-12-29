@@ -16,6 +16,8 @@ import (
 	"github.com/sebastienrousseau/dot-core/internal/failing"
 )
 
+// TestMain puts the tests on a disk in memory. Name asked for by Go's testing
+// package.
 func TestMain(m *testing.M) {
 	failing.MemoryDisk()
 	os.Exit(m.Run())

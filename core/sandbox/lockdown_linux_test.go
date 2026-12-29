@@ -24,13 +24,13 @@ import (
 )
 
 // A lockdown cannot be undone, so each case runs in a child: this test binary
-// again, running only TestLockdownChild, with the case's name in its environment.
+// again, running only TestAChildSaysWhatItMayStillDo, with the case's name in its environment.
 const childCase = "DOT_TEST_LOCKDOWN"
 
-// TestLockdownChild prints what a process can still do after a case. The
+// TestAChildSaysWhatItMayStillDo prints what a process can still do after a case. The
 // thread stays locked, so that it ends with the test: the lockdown is of one
 // thread, and the others still have to write the coverage.
-func TestLockdownChild(t *testing.T) {
+func TestAChildSaysWhatItMayStillDo(t *testing.T) {
 	name, stage := os.Getenv(childCase), os.Getenv("DOT_STAGE_ROOT")
 	if name == "" {
 		return // this is the parent; its other tests start the child
@@ -111,7 +111,7 @@ func lockDown(t *testing.T, name string) string {
 	plugin, stage := filepath.Join(parent, "plugin"), filepath.Join(parent, "stage")
 	must(t, os.WriteFile(plugin, elfFile(elf.ET_EXEC, elf.PT_NOTE), 0500))
 	must(t, os.Mkdir(stage, 0700))
-	cmd := exec.Command(os.Args[0], "-test.run=^TestLockdownChild$")
+	cmd := exec.Command(os.Args[0], "-test.run=^TestAChildSaysWhatItMayStillDo$")
 	if testing.CoverMode() != "" {
 		cmd.Args = append(cmd.Args, "-test.gocoverdir="+flag.Lookup("test.gocoverdir").Value.String())
 	}
