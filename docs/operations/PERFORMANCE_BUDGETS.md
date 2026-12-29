@@ -36,6 +36,12 @@ starship and mise run in the background and complete the prompt when they
 answer (`defaults/dot_config/zsh/rc.d/25-async-prompt.zsh`). A command typed
 before mise has answered waits for it. `DOTFILES_PROMPT_ASYNC=0` turns this off.
 
+The same job starts bash, fish, Nushell and PowerShell, each with its profile,
+and holds them to the targets of [Performance](PERFORMANCE.md#targets), scaled
+in the same way. PowerShell is the exception: it takes about 1,150 ms on
+GitHub's Linux runner, over its own target of 600 ms. Until it is faster the
+job allows 1,500 ms, so that it gets no worse.
+
 ## Reference baselines (2026-08-30, `rousseau-my-workstation`, Ryzen AI 9 HX 370)
 
 All medians in milliseconds. Budget = 2× median (or the tier ceiling, whichever is larger).

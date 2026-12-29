@@ -81,6 +81,38 @@ assert_equals "2" "$RC" "a comparison that could not be made does stop it"
 step "Same-runner interleaved A/B" WEEKLY=true BASE_SHA=
 assert_equals "0|regression_count=0|" "$RC|$(cat "$STEP_DIR/output")|$(cat "$CALLS")" "a first run has nothing to compare"
 
+# Stand-ins for the targets and for the timing: every shell but SLOW is in time.
+mkdir -p "$WORK/run/scripts/diagnostics"
+echo 'cat "$TARGETS"' >"$WORK/run/scripts/diagnostics/perf.sh"
+cat >"$WORK/run/tools/ci/perf-ab.py" <<'PY'
+import os, sys
+args = dict(zip(sys.argv[2::2], sys.argv[3::2]))
+with open(os.environ["CALLS"], "a") as calls:
+    calls.write(f"{args['--cmd']} within {args['--max-ms']}\n")
+sys.exit(args["--name"] == os.environ.get("SLOW", "") + "_start_ms")
+PY
+export TARGETS="$WORK/targets"
+echo '{"shells": {"bash": {"target_ms": 60}, "fish": {"target_ms": 200}, "nu": {"target_ms": 500}, "pwsh": {"target_ms": 1500}}}' >"$TARGETS"
+# shell_starts: run that step, as step does.
+shell_starts() {
+  : >"$CALLS"
+  workflow_step "$WORKFLOW" targets "Shell starts"
+}
+
+test_start "each_shell_is_held_to_its_target"
+shell_starts
+assert_equals "0" "$RC" "all in time: $OUT"
+assert_equals "bash -i -c 'exit 0' within 60
+fish -i -c 'exit 0' within 200
+nu -c 'exit 0' within 500
+pwsh -Command 'exit 0' within 1500" "$(cat "$CALLS")" "each with its profile, against the target of perf.sh"
+SLOW=fish shell_starts
+assert_equals "1" "$RC" "a slow one fails the step"
+assert_contains "pwsh" "$(cat "$CALLS")" "after the others are timed too"
+echo '{"shells": {"bash": {"target_ms": 60}}}' >"$TARGETS"
+shell_starts
+assert_equals "1" "$RC" "so does one that is not installed"
+
 test_start "only_weekly_and_hand_started_runs_record_or_report"
 for name in "Open regression issue" "Record new baseline" "Upload new baseline artifact"; do
   assert_equals "schedule workflow_dispatch" "$(config_query "$WORKFLOW" '" ".join(e for e in ("pull_request", "push", "schedule", "workflow_dispatch") if eval(

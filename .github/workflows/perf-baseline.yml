@@ -292,7 +292,7 @@ jobs:
           fi
           # Again after a while: a download that fails says nothing about speed.
           for wait in 20 60 0; do
-            ! brew install starship mise direnv zoxide fzf atuin || break
+            ! brew install starship mise direnv zoxide fzf atuin fish nushell || break
             ((wait > 0)) || exit 1
             sleep "$wait"
           done
@@ -320,6 +320,26 @@ jobs:
           set -euo pipefail
           python3 tools/ci/perf-ab.py measure --name dot_version_ms --iters 30 \
             --cmd "bash bin/dot --version" --max-ms 10 --rounds 3 | tee "$RUNNER_TEMP/version.json"
+
+      # Each shell against the target `dot doctor perf show` holds it to
+      # (scripts/diagnostics/perf.sh). PowerShell needs about 1,150 ms on Linux
+      # and misses its 600: until it is faster, 1500 keeps it from getting worse.
+      # A shell that is not installed fails the step.
+      - name: Shell starts
+        if: ${{ !cancelled() }}
+        env:
+          DOTFILES_PERF_TARGET_PWSH_MS: '1500'
+        run: |
+          set -euo pipefail
+          targets="$(bash scripts/diagnostics/perf.sh --json --no-baseline-check --runs 1)"
+          failed=0
+          for start in "bash -i -c 'exit 0'" "fish -i -c 'exit 0'" "nu -c 'exit 0'" "pwsh -Command 'exit 0'"; do
+            shell="${start%% *}"
+            target="$(jq -er --arg s "$shell" '.shells[$s].target_ms' <<<"$targets")"
+            python3 tools/ci/perf-ab.py measure --name "${shell}_start_ms" --iters 10 \
+              --cmd "$start" --max-ms "$target" --rounds 3 </dev/null || failed=1
+          done
+          exit "$failed"
 
       - name: Add the run to the history
         env:
