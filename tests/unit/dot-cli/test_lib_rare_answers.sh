@@ -137,4 +137,26 @@ done
 with_lib lib/dot/install-go-helper.sh 'cargo() { echo built; }; rc=0; dot_compile_rust_helper gone 1.2.3 2>/dev/null || rc=$?; echo "$rc"'
 assert_equals "0|1" "$RC|$OUT" "nor has one without a source"
 
+test_start "a_menu_is_drawn_only_for_who_did_not_ask_for_plain_words"
+with_lib lib/dot/ui-ask.sh 'gum() { :; }; unset DOTFILES_NO_TUI DOTFILES_ACCESSIBILITY; ask() { if ui_gum_menu_ok; then echo menu; else echo words; fi; }
+  ask; DOTFILES_NO_TUI=1 ask; DOTFILES_ACCESSIBILITY=1 ask; command() { return 1; }; ask'
+assert_equals "0|menu
+words
+words
+words" "$RC|$OUT" "and only with gum"
+
+test_start "the_themes_are_merged_again_only_after_a_change"
+with_lib lib/dot/theme-catalog.sh 'dot_theme_own_file() { echo own.toml; };
+  echo a >own.toml; echo b >shipped.toml; exec 3>&2; _dot_theme_merge() { echo merge >&3; echo "$3"; }
+  for change in "" "" own.toml "" shipped.toml ""; do [[ -z "$change" ]] || echo c >>"$change"; dot_theme_catalog shipped.toml >/dev/null; echo done; done'
+assert_equals "0|merge
+done
+done
+merge
+done
+done
+merge
+done
+done" "$RC|$OUT" "of either file"
+
 print_summary
