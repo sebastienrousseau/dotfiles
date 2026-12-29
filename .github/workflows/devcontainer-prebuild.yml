@@ -64,7 +64,13 @@ jobs:
           curl --proto '=https' --tlsv1.2 -fsSL -o devcontainer-cli.tgz \
             "https://registry.npmjs.org/@devcontainers/cli/-/cli-${CLI_VERSION}.tgz"
           echo "${CLI_SHA512}  devcontainer-cli.tgz" | sha512sum -c -
-          npm install --global --offline --ignore-scripts ./devcontainer-cli.tgz
+          # The package is one bundle without dependencies: unpacked, it runs.
+          mkdir -p devcontainer-cli/bin
+          tar -xzf devcontainer-cli.tgz -C devcontainer-cli --strip-components=1
+          chmod +x devcontainer-cli/devcontainer.js
+          ln -s ../devcontainer.js devcontainer-cli/bin/devcontainer
+          echo "$RUNNER_TEMP/devcontainer-cli/bin" >>"$GITHUB_PATH"
+          devcontainer-cli/bin/devcontainer --version
 
       # devcontainer.json mounts both from the host; the runner may lack them.
       - name: Provide the mounted files

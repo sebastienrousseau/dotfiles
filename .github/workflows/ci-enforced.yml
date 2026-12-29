@@ -638,6 +638,17 @@ jobs:
       attestations: read   # the packaging guide verifies the last release
     uses: ./.github/workflows/install-routes.yml
 
+  # The whole suite on macOS, once, on the release pull request: test-unit
+  # runs it on Linux, and the other macOS checks run a part of it. v0.2.577
+  # was released with six test files that failed there.
+  test-macos:
+    name: Test / macOS, whole suite
+    if: github.event_name == 'pull_request' && startsWith(github.head_ref, 'feat/v')
+    uses: ./.github/workflows/flake-detector.yml
+    with:
+      systems: '["macos-latest"]'
+      runs: '[1]'
+
   merge-gate:
     name: Merge Gate
     runs-on: ubuntu-latest
@@ -665,6 +676,7 @@ jobs:
       dot-cli-bench,
       proofs,
       release-rehearsal,
+      test-macos,
     ]
     # Run even when a dependency fails. Without this the gate is *skipped*
     # when test-unit fails, and GitHub counts a skipped required check as
