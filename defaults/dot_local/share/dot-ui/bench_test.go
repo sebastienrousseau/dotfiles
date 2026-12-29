@@ -168,7 +168,7 @@ func BenchmarkSnapshotStep(b *testing.B) {
 func BenchmarkRunStepNonInteractive(b *testing.B) {
 	st := NewStyles(LoadPalette())
 	for i := 0; i < b.N; i++ {
-		_ = runStep(st, strings.NewReader(benchStream), nil, io.Discard, false)
+		_ = runStep(st, strings.NewReader(benchStream), io.Discard, false)
 	}
 }
 

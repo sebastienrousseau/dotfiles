@@ -175,7 +175,7 @@ func TestRunStepNonInteractiveFallsBackToSnapshot(t *testing.T) {
 	// interactive=false must render via snapshot without a Bubble Tea loop.
 	stream := `{"t":"header","title":"t","subtitle":"s"}` + "\n" + `{"t":"done","summary":"ok"}`
 	var b strings.Builder
-	if err := runStep(newTestModel().st, strings.NewReader(stream), nil, &b, false); err != nil {
+	if err := runStep(newTestModel().st, strings.NewReader(stream), &b, false); err != nil {
 		t.Fatal(err)
 	}
 	if !strings.Contains(b.String(), "Done") {

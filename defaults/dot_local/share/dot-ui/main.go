@@ -19,9 +19,12 @@
 package main
 
 import (
+	"errors"
 	"fmt"
 	"io"
 	"os"
+
+	tea "github.com/charmbracelet/bubbletea"
 )
 
 // version is the dot-ui release string printed by `dot-ui --version`. The
@@ -60,7 +63,11 @@ func dispatch(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 		fmt.Fprintln(stdout, "dot-ui", version)
 		return 0
 	case "run":
-		if err := cmdRun(NewStyles(LoadPalette()), stdin, stdout); err != nil {
+		err := cmdRun(NewStyles(LoadPalette()), stdin, stdout)
+		if errors.Is(err, tea.ErrInterrupted) {
+			return 130 // as a shell reports an interrupt
+		}
+		if err != nil {
 			fmt.Fprintln(stderr, "dot-ui run:", err)
 			return 1
 		}
@@ -85,24 +92,14 @@ func dispatch(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 // frame instead of an interactive Bubble Tea session.
 func snapshotMode() bool { return os.Getenv("DOT_UI_SNAPSHOT") == "1" }
 
-// cmdRun wires stdin (events) + /dev/tty (keys) + stdout (render) for the run
+// cmdRun wires stdin (events) and stdout (render) for the run
 // view, honoring DOT_UI_SNAPSHOT for a static one-shot frame.
 func cmdRun(st Styles, stdin io.Reader, stdout io.Writer) error {
 	if snapshotMode() {
 		return snapshotStep(st, stdin, stdout)
 	}
 
-	interactive := stdoutIsTTY()
-	var ttyReader io.Reader
-	if interactive {
-		// Keyboard from the controlling terminal so stdin stays the event
-		// stream. If /dev/tty can't be opened, keep rendering without keys.
-		if tty, err := openTTY(); err == nil {
-			ttyReader = tty
-			defer func() { _ = tty.Close() }()
-		}
-	}
-	return runStep(st, stdin, ttyReader, stdout, interactive)
+	return runStep(st, stdin, stdout, stdoutIsTTY())
 }
 
 // parsePickArgs extracts --header and --prompt from the pick argument list.

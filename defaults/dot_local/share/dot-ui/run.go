@@ -5,8 +5,9 @@
 //
 // Reads an NDJSON event stream on stdin and renders an inline (no alt-screen)
 // live checklist: a braille spinner on running steps that flips to ✓/·/✗ on
-// completion, an optional progress bar, and a final summary. Keyboard input is
-// read from /dev/tty so stdin stays dedicated to the event stream.
+// completion, an optional progress bar, and a final summary. It reads no keys:
+// the terminal stays as it was, so Ctrl-C reaches the script that sends the
+// events, and whatever that script is running, as it does without us.
 //
 // Event shapes (one JSON object per line):
 //
@@ -159,10 +160,6 @@ func (s *step) update(e Event) {
 
 func (m stepModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	switch msg := msg.(type) {
-	case tea.KeyMsg:
-		if msg.String() == "ctrl+c" {
-			return m, tea.Quit
-		}
 	case eventMsg:
 		e := Event(msg)
 		m.apply(e)
@@ -268,18 +265,15 @@ func (m stepModel) renderBar() string {
 	return fmt.Sprintf("%s  %s", bar, m.st.Detail.Render(fmt.Sprintf("%d/%d", m.cur, m.total)))
 }
 
-// runStep executes the run view. When interactive is false (no /dev/tty), it
-// falls back to snapshot rendering so it still produces useful output.
-func runStep(st Styles, in io.Reader, tty io.Reader, out io.Writer, interactive bool) error {
+// runStep executes the run view. When interactive is false (no terminal), it
+// falls back to snapshot rendering so it still produces useful output. An
+// interrupt ends it with tea.ErrInterrupted.
+func runStep(st Styles, in io.Reader, out io.Writer, interactive bool) error {
 	if !interactive {
 		return snapshotStep(st, in, out)
 	}
 	m := newStepModel(st)
-	opts := []tea.ProgramOption{tea.WithOutput(out)}
-	if tty != nil {
-		opts = append(opts, tea.WithInput(tty))
-	}
-	p := tea.NewProgram(m, opts...)
+	p := tea.NewProgram(m, tea.WithOutput(out), tea.WithInput(nil))
 
 	go func() {
 		sc := bufio.NewScanner(in)

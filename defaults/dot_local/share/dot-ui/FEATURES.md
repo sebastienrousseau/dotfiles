@@ -54,7 +54,7 @@ list of backticked function names.
 | run | Bubble Tea `Update`: events fold into the model, `done` quits | `eventMsg` | `TestUpdateEventAndQuit` `BenchmarkStepUpdate` |
 | run | Bubble Tea `Update`: stdin EOF finalizes and quits | `streamDoneMsg` | `TestUpdateStreamDoneQuits` `TestRunStepInteractiveEOF` |
 | run | Bubble Tea `Update`: spinner ticks | `spinner.TickMsg` | `TestUpdateSpinnerTick` `TestInit` `BenchmarkStepUpdateSpinnerTick` `BenchmarkStepInit` `BenchmarkNewStepModel` |
-| run | Key binding `ctrl+c` quits the run view | keyboard | `TestUpdateKeyCtrlCQuits` `TestRunStepInteractiveCtrlC` |
+| run | `Ctrl-C` interrupts the whole script; the view exits 130 | signal | `TestRunStepInterrupt` `TestUpdateIgnoresKeys` |
 | run | Snapshot frame freezes running steps as skipped | `DOT_UI_SNAPSHOT=1` / no TTY | `TestSnapshotStep` `TestSnapshotStepUnterminated` `TestSnapshotStepWriteError` `BenchmarkSnapshotStep` |
 | run | Non-interactive stdout falls back to the snapshot renderer | piped stdout | `TestRunStepNonInteractiveFallsBackToSnapshot` `TestCmdRunNoTerminal` `BenchmarkRunStepNonInteractive` |
 | run | Interactive session: keys from `/dev/tty`, events from stdin | terminal stdout | `TestRunStepInteractive` `TestCmdRunInteractive` |

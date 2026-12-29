@@ -134,10 +134,8 @@ func TestCmdPickInteractive(t *testing.T) {
 }
 
 // TestRunStepInteractive runs the live step view through Bubble Tea with the
-// event stream on stdin and keys on a socket; the "done" event quits.
+// event stream on stdin; the "done" event quits.
 func TestRunStepInteractive(t *testing.T) {
-	tty, peer := socketPair(t)
-	go drain(peer)
 	stream := strings.Join([]string{
 		`{"t":"header","title":"dot theme","subtitle":"pulse"}`,
 		`{"t":"step","id":"a","label":"Alpha","state":"run"}`,
@@ -147,7 +145,7 @@ func TestRunStepInteractive(t *testing.T) {
 	}, "\n")
 	var out strings.Builder
 	withTimeout(t, 10*time.Second, func() {
-		if err := runStep(NewStyles(LoadPalette()), strings.NewReader(stream), tty, &out, true); err != nil {
+		if err := runStep(NewStyles(LoadPalette()), strings.NewReader(stream), &out, true); err != nil {
 			t.Errorf("interactive runStep: %v", err)
 		}
 	})
@@ -159,11 +157,9 @@ func TestRunStepInteractive(t *testing.T) {
 // TestRunStepInteractiveEOF covers a stream that ends without a done event:
 // streamDoneMsg finalizes and quits.
 func TestRunStepInteractiveEOF(t *testing.T) {
-	tty, peer := socketPair(t)
-	go drain(peer)
 	var out strings.Builder
 	withTimeout(t, 10*time.Second, func() {
-		err := runStep(NewStyles(LoadPalette()), strings.NewReader(`{"t":"step","id":"a","label":"A","state":"ok"}`), tty, &out, true)
+		err := runStep(NewStyles(LoadPalette()), strings.NewReader(`{"t":"step","id":"a","label":"A","state":"ok"}`), &out, true)
 		if err != nil {
 			t.Errorf("EOF runStep: %v", err)
 		}
@@ -173,36 +169,53 @@ func TestRunStepInteractiveEOF(t *testing.T) {
 	}
 }
 
-// TestRunStepInteractiveCtrlC covers the ctrl+c key quitting the run view
-// before the stream finishes.
-func TestRunStepInteractiveCtrlC(t *testing.T) {
-	tty, peer := socketPair(t)
-	go drain(peer)
+// TestRunStepInterrupt: Ctrl-C in the run view reaches it as a signal, because
+// the terminal's keys are left alone, and ends it as an interrupt, not as a
+// finished run.
+func TestRunStepInterrupt(t *testing.T) {
+	t.Setenv("DOT_UI_SNAPSHOT", "")
+	oldOut, oldOpen := stdoutIsTTY, openTTY
+	defer func() { stdoutIsTTY, openTTY = oldOut, oldOpen }()
+	stdoutIsTTY = func() bool { return true }
+	openTTY = func() (*os.File, error) {
+		t.Error("the run view must not take the keyboard")
+		return nil, os.ErrNotExist
+	}
 	inR, inW, err := os.Pipe()
 	if err != nil {
 		t.Fatal(err)
 	}
 	defer inW.Close()
-	_, _ = io.WriteString(inW, `{"t":"step","id":"a","label":"A","state":"run"}`+"\n")
-	_, _ = peer.Write([]byte("\x03"))
-	var out strings.Builder
+	_, _ = io.WriteString(inW, `{"t":"step","id":"a","label":"Alpha","state":"run"}`+"\n")
+	out := &interruptOn{text: "Alpha"}
 	withTimeout(t, 10*time.Second, func() {
-		if err := runStep(NewStyles(LoadPalette()), inR, tty, &out, true); err != nil {
-			t.Errorf("ctrl+c runStep: %v", err)
+		if code := dispatch([]string{"run"}, inR, out, io.Discard); code != 130 {
+			t.Errorf("interrupted run exits %d, want 130", code)
 		}
 	})
 }
 
+// interruptOn sends this process an interrupt when text is written to it.
+type interruptOn struct {
+	text string
+	sent bool
+}
+
+func (w *interruptOn) Write(b []byte) (int, error) {
+	if !w.sent && strings.Contains(string(b), w.text) {
+		w.sent = true
+		_ = syscall.Kill(os.Getpid(), syscall.SIGINT)
+	}
+	return len(b), nil
+}
+
 // TestCmdRunInteractive covers cmdRun's terminal branch: stdout reported as a
-// TTY and /dev/tty opened for keys.
+// TTY.
 func TestCmdRunInteractive(t *testing.T) {
 	t.Setenv("DOT_UI_SNAPSHOT", "")
-	oldOut, oldOpen := stdoutIsTTY, openTTY
-	defer func() { stdoutIsTTY, openTTY = oldOut, oldOpen }()
+	old := stdoutIsTTY
+	defer func() { stdoutIsTTY = old }()
 	stdoutIsTTY = func() bool { return true }
-	tty, peer := socketPair(t)
-	go drain(peer)
-	openTTY = func() (*os.File, error) { return tty, nil }
 	var out strings.Builder
 	withTimeout(t, 10*time.Second, func() {
 		err := cmdRun(NewStyles(LoadPalette()), strings.NewReader(`{"t":"done","summary":"ok"}`), &out)
@@ -216,13 +229,12 @@ func TestCmdRunInteractive(t *testing.T) {
 }
 
 // TestCmdRunNoTerminal covers cmdRun when stdout is piped: the snapshot
-// renderer is used and no tty is opened.
+// renderer is used.
 func TestCmdRunNoTerminal(t *testing.T) {
 	t.Setenv("DOT_UI_SNAPSHOT", "")
-	oldOut, oldOpen := stdoutIsTTY, openTTY
-	defer func() { stdoutIsTTY, openTTY = oldOut, oldOpen }()
+	old := stdoutIsTTY
+	defer func() { stdoutIsTTY = old }()
 	stdoutIsTTY = func() bool { return false }
-	openTTY = func() (*os.File, error) { t.Fatal("openTTY must not be called when stdout is piped"); return nil, nil }
 	var out strings.Builder
 	if err := cmdRun(NewStyles(LoadPalette()), strings.NewReader(`{"t":"done"}`), &out); err != nil {
 		t.Fatal(err)
