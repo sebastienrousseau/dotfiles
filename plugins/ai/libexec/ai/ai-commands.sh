@@ -75,7 +75,7 @@ _ai_invoke_provider() {
   return "$rc"
 }
 
-# _ai_cockpit <fallback-cmd…> — launch the Bubble Tea cockpit (dot-ai-tui)
+# _ai_cockpit <fallback-cmd…> — open the screen of threads (dot-ai-tui)
 # when it is built and we're on a TTY; otherwise run the fallback (the plain
 # roster launcher for CI, pipes, --plain, or before the binary is built).
 _ai_cockpit() {
@@ -441,12 +441,8 @@ cmd_ai_agent_status() {
   return "$rc"
 }
 
-# cmd_ai_eco [args…] — btop-style sustainability, ecosystem & live process snapshot.
+# cmd_ai_eco [args…]: the health of every AI tool and of the gateway.
 cmd_ai_eco() {
-  if has_command dot-ai-tui; then
-    DOT_AI_SNAPSHOT=1 dot-ai-tui
-    return $?
-  fi
   ui_header "AI Ecosystem & Green Compute"
   _ai_doctor_report
 }
