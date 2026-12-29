@@ -149,19 +149,24 @@ func TestStoppingWhatNeverStartedIsNoError(t *testing.T) {
 	must(t, stop())
 }
 
+func isOpen(fd uint64) bool {
+	_, err := unix.FcntlInt(uintptr(fd), unix.F_GETFD, 0)
+	return err == nil
+}
+
 // applyWith applies with room for that many more open files.
 func applyWith(t *testing.T, e *transaction.Engine, more uint64) error {
 	t.Helper()
-	next := uint64(0) // after the last open file
-	for fd := uintptr(0); fd < 1024; fd++ {
-		if _, err := unix.FcntlInt(fd, unix.F_GETFD, 0); err == nil {
-			next = uint64(fd) + 1
+	limit := uint64(0) // that many numbers below it are free, also between open files
+	for free := uint64(0); free < more || isOpen(limit); limit++ {
+		if !isOpen(limit) {
+			free++
 		}
 	}
 	var all syscall.Rlimit
 	must(t, syscall.Getrlimit(syscall.RLIMIT_NOFILE, &all))
 	few := all
-	few.Cur = next + more
+	few.Cur = limit
 	must(t, syscall.Setrlimit(syscall.RLIMIT_NOFILE, &few))
 	defer func() { must(t, syscall.Setrlimit(syscall.RLIMIT_NOFILE, &all)) }()
 	return Apply(context.Background(), e, true)

@@ -147,10 +147,10 @@ type failure struct {
 }
 
 // run does the step on a new root, with its nth file call failing.
-func (c failure) run(t *testing.T, n int, forGood bool) (*fixture, error, int) {
+func (c failure) run(t *testing.T, n int, forGood bool) (*fixture, int, error) {
 	t.Helper()
 	f := at(t, c.stage, c.before...)
-	err, failed := failing.Nth(f.path, n, forGood, func() error {
+	failed, err := failing.Nth(f.path, n, forGood, func() error {
 		e, err := Open(f.path)
 		if err != nil {
 			return err
@@ -158,19 +158,19 @@ func (c failure) run(t *testing.T, n int, forGood bool) (*fixture, error, int) {
 		defer e.Close()
 		return c.step(e, f)
 	})
-	return f, err, failed
+	return f, failed, err
 }
 
 // everyFailure has each file call of the step fail in turn. A step that says
 // it is done must have done all of it, though Go's library asks for some
 // things it can do without. After any other the person's text must be there.
 func (c failure) everyFailure(t *testing.T, forGood bool) {
-	whole, err, _ := c.run(t, 1<<30, false)
+	whole, _, err := c.run(t, 1<<30, false)
 	must(t, err)
 	want := whole.outcome(t)
 	for n, failed := 1, 0; failed != failing.None; n++ {
 		var f *fixture
-		if f, err, failed = c.run(t, n, forGood); err == nil {
+		if f, failed, err = c.run(t, n, forGood); err == nil {
 			if failed == unix.SYS_FSYNC {
 				t.Fatalf("file call %d did not reach the disk, and the step said nothing", n)
 			}
@@ -215,7 +215,7 @@ func TestAFailedDiskLeavesNoHalfRoot(t *testing.T) {
 	for n, failed := 1, 0; failed != failing.None; n++ {
 		path := filepath.Join(t.TempDir(), "managed")
 		var err error
-		if err, failed = failing.Nth(path, n, true, func() error { return Init(path) }); err == nil {
+		if failed, err = failing.Nth(path, n, true, func() error { return Init(path) }); err == nil {
 			state, err := ReadState(path)
 			if err != nil || state != "IDLE" {
 				t.Fatalf("file call %d failed, Init said nothing and left %q %v", n, state, err)

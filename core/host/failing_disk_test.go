@@ -58,7 +58,7 @@ func TestARegistrationThatFailedIsReported(t *testing.T) {
 		source := filepath.Join(filepath.Dir(e.Root.Name()), "plugin")
 		must(t, os.WriteFile(source, []byte(goodScript().source()), 0700))
 		var err error
-		err, failed = failing.Nth(filepath.Dir(source), n, false, func() error { return Register(e, source) })
+		failed, err = failing.Nth(filepath.Dir(source), n, false, func() error { return Register(e, source) })
 		e.Close()
 		if _, ok := matters[failed]; ok {
 			matters[failed]++
@@ -84,7 +84,7 @@ func TestAFailingDiskLeavesBothTargetsOrNone(t *testing.T) {
 	for n := 1; ; n++ {
 		e := demoRoot(t)
 		root := e.Root.Name()
-		err, failed := failing.Nth(filepath.Dir(root), n, false, func() error {
+		failed, err := failing.Nth(filepath.Dir(root), n, false, func() error {
 			if err := Register(e, source); err != nil {
 				return err
 			}

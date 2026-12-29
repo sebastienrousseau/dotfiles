@@ -20,7 +20,7 @@ func TestOnlyTheChosenFileCallFails(t *testing.T) {
 	work := func() error {
 		return errors.Join(os.Mkdir(first, 0700), os.Mkdir(second, 0700))
 	}
-	err, failed := Nth(dir, 2, false, work)
+	failed, err := Nth(dir, 2, false, work)
 	if failed != syscall.SYS_MKDIRAT || !errors.Is(err, syscall.EIO) {
 		t.Fatal("the second call did not fail:", err, failed)
 	}
@@ -30,10 +30,10 @@ func TestOnlyTheChosenFileCallFails(t *testing.T) {
 	if _, err = os.Stat(second); !os.IsNotExist(err) {
 		t.Fatal("the second call was made:", err)
 	}
-	if err, failed = Nth(dir, 9, false, func() error { return os.Remove(first) }); failed != None || err != nil {
+	if failed, err = Nth(dir, 9, false, func() error { return os.Remove(first) }); failed != None || err != nil {
 		t.Fatal("a ninth call where there is one:", err, failed)
 	}
-	if err, _ = Nth(dir, 1, true, work); !errors.Is(err, syscall.EIO) {
+	if _, err = Nth(dir, 1, true, work); !errors.Is(err, syscall.EIO) {
 		t.Fatal("a disk that fails for good:", err)
 	}
 	if left, _ := os.ReadDir(dir); len(left) != 0 {
@@ -43,7 +43,7 @@ func TestOnlyTheChosenFileCallFails(t *testing.T) {
 
 func TestTheFirstOfManyFailuresIsNamed(t *testing.T) {
 	dir := t.TempDir()
-	_, failed := Nth(dir, 1, true, func() error {
+	failed, _ := Nth(dir, 1, true, func() error {
 		return errors.Join(os.Mkdir(filepath.Join(dir, "new"), 0700), os.Remove(filepath.Join(dir, "old")))
 	})
 	if failed != syscall.SYS_MKDIRAT {
@@ -57,7 +57,7 @@ func TestAWriteElsewhereGoesThrough(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer elsewhere.Close()
-	err, failed := Nth(t.TempDir(), 1, true, func() error {
+	failed, err := Nth(t.TempDir(), 1, true, func() error {
 		time.Sleep(20 * time.Millisecond) // longer than the supervisor waits
 		_, err := elsewhere.WriteString("text")
 		return err
@@ -74,7 +74,7 @@ func TestAWriteElsewhereIsNotCounted(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer elsewhere.Close()
-	err, failed := Nth(dir, 2, false, func() error {
+	failed, err := Nth(dir, 2, false, func() error {
 		_, err := elsewhere.WriteString("text")
 		return errors.Join(err, os.Mkdir(filepath.Join(dir, "first"), 0700))
 	})

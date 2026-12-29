@@ -21,7 +21,7 @@ func TestHelloNeverAnnouncesAFileItCouldNotWrite(t *testing.T) {
 		t.Setenv("DOT_STAGE_ROOT", stage)
 		var answer any
 		var err error
-		err, failed = failing.Nth(stage, n, false, func() error {
+		failed, err = failing.Nth(stage, n, false, func() error {
 			answer, err = materialize(protocol.Value(protocol.Materialize{Stage: stage}))
 			return err
 		})
