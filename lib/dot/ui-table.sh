@@ -17,13 +17,11 @@ _UI_TABLE_WIDTHS=()
 # _ui_table_titles <title>...: the header line in the current widths, bold
 # when colour is available.
 _ui_table_titles() {
-  local out="  " i=0 col
+  local out="  " i=0 col cell
   for col in "$@"; do
-    if [[ "$UI_COLOR" = "1" ]]; then
-      out+="$(printf '%s%-*s%s' "$BOLD" "${_UI_TABLE_WIDTHS[$i]}" "$col" "$NORMAL")"
-    else
-      out+="$(printf '%-*s' "${_UI_TABLE_WIDTHS[$i]}" "$col")"
-    fi
+    printf -v cell '%-*s' "${_UI_TABLE_WIDTHS[$i]}" "$col"
+    [[ "$UI_COLOR" != "1" ]] || cell="$BOLD$cell$NORMAL"
+    out+="$cell"
     ((i++)) || true
   done
   printf '%s\n' "$out"
@@ -44,10 +42,12 @@ ui_table_header() {
 
 # ui_table_row <cell...> — print one row at the widths ui_table_header set.
 ui_table_row() {
-  local out="  " i=0 col w
+  # printf -v, not $(printf): the aliases took thousands of processes.
+  local out="  " i=0 col w cell
   for col in "$@"; do
     w="${_UI_TABLE_WIDTHS[$i]:-16}"
-    out+="$(printf '%-*s' "$w" "$col")"
+    printf -v cell '%-*s' "$w" "$col"
+    out+="$cell"
     ((i++)) || true
   done
   printf '%s\n' "$out"
