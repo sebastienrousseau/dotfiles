@@ -25,15 +25,30 @@ _dot_upper() {
   done
 }
 
+# _dot_help_groups: stdin has a line "group|its domains" for each group; print
+# them with the summaries that _dot_help_overview left in _dot_dom_<domain>.
+_dot_help_groups() {
+  local group domains d v
+  while IFS='|' read -r group domains; do
+    [[ -n "$group" ]] || continue
+    _dot_upper "$group"
+    printf '\n%s\n' "$_UP"
+    for d in $domains; do
+      v="_dot_dom_$d"
+      [[ -z "${!v:-}" ]] || printf '  %-10s %s\n' "$d" "${!v}"
+    done
+  done
+}
+
 # _dot_help_overview: the domains by group, the shortcuts and the built-ins.
 # One pass over the table collects the groups, domain summaries and
 # shortcuts (P13: a lookup per domain rescanned the whole table).
 _dot_help_overview() {
-  local rec key a b c d v groups="" shortcuts=""
+  local rec key a b c v groups="" shortcuts=""
   _dot_table_load
   while IFS='|' read -r rec key a b c; do
-    [[ "$rec" != run && "$rec" != leg ]] || break # no names from here on
     case "$rec" in
+      run | leg) break ;; # no names from here on
       grp) groups+="$a|$b"$'\n' ;;
       dom) printf -v "_dot_dom_$key" '%s' "$c" ;;
       alias)
@@ -45,15 +60,7 @@ _dot_help_overview() {
   done <<<"$_DOT_TABLE"
   printf 'dot · manage this machine, its shell, its agents and its configuration\n\n'
   printf 'Usage: dot <domain> [object] <verb> [args]\n'
-  while IFS='|' read -r a b; do
-    [[ -n "$a" ]] || continue
-    _dot_upper "$a"
-    printf '\n%s\n' "$_UP"
-    for d in $b; do
-      v="_dot_dom_$d"
-      [[ -z "${!v:-}" ]] || printf '  %-10s %s\n' "$d" "${!v}"
-    done
-  done <<<"$groups"
+  _dot_help_groups <<<"$groups"
   printf '\nSHORTCUTS\n%s' "$shortcuts"
   printf '\nRun %s for its commands, %s for every command,\n' "'dot help <domain>'" "'dot help all'"
   printf '%s to search, %s for the catalog. Version %s.\n' "'dot help <term>'" "'dot help --json'" "${VERSION:-}"
@@ -199,20 +206,19 @@ _dot_help_search() {
   shopt -s nocasematch
   _dot_table_load
   while IFS='|' read -r rec key a b c; do
-    [[ "$rec" != run && "$rec" != leg ]] || break # no names from here on
-    if [[ "$rec" == cmd && "$key $c" == *"$1"* ]]; then
-      printf '  dot %-28s %s\n' "$key" "$c"
-    elif [[ "$rec" == alias && "$key" == *"$1"* && "$a" == shortcut ]]; then
-      printf '  dot %-28s short for dot %s\n' "$key" "$b"
-    elif [[ "$rec" == alias && "$key" == *"$1"* ]]; then
-      case "$a" in
-        removed) printf '  dot %-28s removed; use dot %s\n' "$key" "$b" ;;
-        *) printf '  dot %-28s now dot %s%s\n' "$key" "$b" "${c:+, until $c}" ;;
-      esac
-    else
-      continue
-    fi
+    case "$rec" in
+      run | leg) break ;; # no names from here on
+      cmd) [[ "$key $c" == *"$1"* ]] || continue ;;
+      alias) [[ "$key" == *"$1"* ]] || continue ;;
+      *) continue ;;
+    esac
     found=0
+    case "$rec $a" in
+      cmd*) printf '  dot %-28s %s\n' "$key" "$c" ;;
+      "alias shortcut") printf '  dot %-28s short for dot %s\n' "$key" "$b" ;;
+      "alias removed") printf '  dot %-28s removed; use dot %s\n' "$key" "$b" ;;
+      *) printf '  dot %-28s now dot %s%s\n' "$key" "$b" "${c:+, until $c}" ;;
+    esac
   done <<<"$_DOT_TABLE"
   eval "$restore"
   return "$found"
