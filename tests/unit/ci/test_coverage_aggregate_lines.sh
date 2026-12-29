@@ -7,9 +7,10 @@
 # counts a trace record, given a script and a hand-written trace.
 #
 # test_run_coverage_aggregator.sh proves the classifier against a real bash;
-# this test holds the constructs those fixtures do not reach: exclusion
-# markers, `set +x`, here-strings, shifts, queued here-documents, nested
-# quoting, and records that land on a later line of a statement.
+# this test holds the constructs those fixtures do not reach: markers
+# that would leave a line out, `set +x`, here-strings, shifts, queued
+# here-documents, nested quoting, and records that land on a later line of a
+# statement.
 # =============================================================================
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -30,39 +31,29 @@ measured() {
   cat >"$SANDBOX/src/probe.sh"
   : >"$SANDBOX/traces/probe.trace"
   for n in "$@"; do
-    printf '+@COV@:%s:src/probe.sh:@ x\n' "$n" >>"$SANDBOX/traces/probe.trace"
+    printf '+@COV@:%s:%s:@ x\n' "$n" "${SOURCE_NAME:-src/probe.sh}" >>"$SANDBOX/traces/probe.trace"
   done
   python3 "$AGGREGATE" "$SANDBOX/lcov.info" "$SANDBOX/traces" "$SANDBOX" "$SANDBOX/src" 2>/dev/null
   MEASURED="$(sed -n 's/^DA:\([0-9]*\),\([0-9]*\)$/\1:\2/p' "$SANDBOX/lcov.info" | tr '\n' ' ')"
 }
 
-test_start "exclusion_markers_leave_the_denominator"
-measured <<'EOF'
+test_start "a_script_cannot_leave_its_own_lines_out"
+measured 2 <<'EOF'
 #!/usr/bin/env bash
-echo kept
-echo dropped # LCOV_EXCL_LINE
-# LCOV_EXCL_START
-echo dropped
-# LCOV_EXCL_STOP
-echo kept
-EOF
-assert_equals "2:0 7:0 " "$MEASURED" "a marked line, and a marked block with its markers, are not measured"
-
-test_start "nothing_is_measured_after_xtrace_goes_off"
-measured <<'EOF'
-#!/usr/bin/env bash
-echo traced
 set +x
-echo silent
+echo hidden # LCOV_EXCL_LINE
+# LCOV_EXCL_START
+echo hidden
+# LCOV_EXCL_STOP
 EOF
-assert_equals "2:0 " "$MEASURED" "set +x ends the measurable part"
-measured <<'EOF'
+assert_equals "2:1 3:0 5:0 " "$MEASURED" "no marker does it, and not set +x, which ends the trace"
+
+test_start "a_file_is_one_whatever_path_a_record_gives_it"
+SOURCE_NAME=src/../src/probe.sh measured 2 <<'EOF'
 #!/usr/bin/env bash
-echo traced
-  set +o xtrace
-echo silent
+echo one
 EOF
-assert_equals "2:0 " "$MEASURED" "set +o xtrace too"
+assert_equals "2:1 " "$MEASURED" "a record that goes through .. counts too"
 
 test_start "here_strings_and_shifts_open_no_here_document"
 measured <<'EOF'
@@ -287,7 +278,9 @@ ends() {
 }
 ends
 EOF
-COV_ROOT="$SANDBOX" PS4="$(bash "$REPO_ROOT/tools/ci/run-coverage.sh" --print-ps4)" bash -x "$SANDBOX/src/probe.sh" >/dev/null 2>"$SANDBOX/traces/probe.trace"
+# Without BASH_ENV: a coverage run of our own would take the trace.
+ps4="$(bash "$REPO_ROOT/tools/ci/run-coverage.sh" --print-ps4)"
+env -u BASH_ENV COV_ROOT="$SANDBOX" PS4="$ps4" bash -x "$SANDBOX/src/probe.sh" >/dev/null 2>"$SANDBOX/traces/probe.trace"
 python3 "$AGGREGATE" "$SANDBOX/lcov.info" "$SANDBOX/traces" "$SANDBOX" "$SANDBOX/src" 2>/dev/null
 assert_equals "13|" "$(grep -c '^DA:' "$SANDBOX/lcov.info")|$(grep ',0$' "$SANDBOX/lcov.info")" "thirteen lines are measured, and a run covers them all"
 

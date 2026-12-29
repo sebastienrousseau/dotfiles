@@ -12,9 +12,8 @@
 # by whatever happens to be installed on the host.
 #
 # The mutating helpers (create_backup, perform_rollback, restore_file,
-# git_reset, cleanup_old_backups) already carry LCOV_EXCL_START/STOP in
-# the script; these tests drive the dispatcher arms that reach them,
-# not their bodies.
+# git_reset, cleanup_old_backups) have tests of their own; these tests
+# drive the dispatcher arms that reach them, not their bodies.
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="${REPO_ROOT:-$(cd "$SCRIPT_DIR/../../.." && pwd)}"
