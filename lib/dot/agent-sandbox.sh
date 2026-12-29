@@ -210,12 +210,18 @@ _sbx_stores() {
 # directory (Linux). A read-only mount does not stop a connection, and an
 # ssh-agent or a daemon behind one acts outside the sandbox.
 _sbx_sockets() {
-  local path home
+  local path home table
   home="$(_sbx_real "$HOME")"
   [[ -r /proc/net/unix ]] || return 0
-  while read -r _ _ _ _ _ _ _ path; do
-    [[ "$path" != "$home"/* || ! -S "$path" ]] || printf '%s\n' "$path"
-  done </proc/net/unix | sort -u
+  # In one piece: `read` asks the kernel for one byte at a time, and a desktop
+  # has a thousand lines here.
+  table="$(</proc/net/unix)"
+  while [[ "$table" == *" $home/"* ]]; do
+    table="$home/${table#*" $home/"}"
+    path="${table%%$'\n'*}"
+    table="${table#"$path"}"
+    [[ ! -S "$path" ]] || printf '%s\n' "$path"
+  done | sort -u
 }
 
 _sbx_plan() {
