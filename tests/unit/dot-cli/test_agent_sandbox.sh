@@ -359,6 +359,15 @@ KUBECONFIG="$H/l1:$H/l2" show
 assert_contains "$H/keys/absolute" "$OUT" "a link with a whole path"
 assert_contains "$H/keys/relative" "$OUT" "one from its own directory"
 
+if [[ "$(id -u)" != 0 ]]; then
+  test_start "a_store_that_is_locked_is_hidden_as_well"
+  mkdir "$H/locked" && chmod 000 "$H/locked"
+  KUBECONFIG="$H/locked" show
+  assert_contains "$H/locked" "$(sed -n '/^hidden/,/^dropped/p' <<<"$OUT")" "its owner could unlock it from inside"
+  assert_not_contains "ermission denied" "$OUT" "without an error"
+  rmdir "$H/locked"
+fi
+
 test_start "the_agent_s_directories_are_made_and_its_files_are_not"
 mkdir "$WORK/new"
 in_ws env HOME="$WORK/new" XDG_CONFIG_HOME="$WORK/new/.config" \

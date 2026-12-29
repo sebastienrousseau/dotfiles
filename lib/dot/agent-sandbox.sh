@@ -227,7 +227,10 @@ _sbx_plan() {
     [[ -n "$path" ]] || continue
     path="${path/#\~\//$HOME/}"
     [[ "$path" == /* ]] || path="$PWD/$path"
-    _sbx_resolve "$path" && SBX_HIDE+=("$REPLY")
+    # A folder that is locked is hidden as it is spelled: an agent could
+    # unlock it.
+    _sbx_resolve "$path" 2>/dev/null || REPLY="$path"
+    SBX_HIDE+=("$REPLY")
   done < <(_sbx_stores && _sbx_sockets)
 }
 
