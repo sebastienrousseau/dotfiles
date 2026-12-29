@@ -49,6 +49,11 @@ class Complexity(InAFolder):
         self.assertTrue(heading.startswith("[python]"))
         self.assertEqual([row.split()[-1] for row in rows], ["*a.py::big:7", "a.py::middle:7"])
 
+    def test_only_one_plain_word_is_a_name(self):
+        shell = load("tools/ci/complexity.py")
+        word = {"Type": "Lit", "Value": "a"}
+        self.assertEqual([shell._lit(w) for w in ({"Parts": [word]}, {"Parts": [word, word]}, None)], ["a", None, None])
+
     def test_a_report_judges_nothing(self):
         asked = types.SimpleNamespace(report=True, n=1)
         with mock.patch.multiple(self.cx, warn_unpinned=mock.DEFAULT, check=mock.DEFAULT, measure_go=list) as stand_ins:
@@ -144,6 +149,9 @@ class Mutation(InAFolder):
 class ShellLines(unittest.TestCase):
     lexer = load("tools/ci/shell_lexer.py")
 
+    def test_a_script_that_is_gone_has_no_lines(self):
+        self.assertEqual(load("tools/ci/shell_trace_lines.py").analyze("/none/at/all.sh"), (set(), {}))
+
     def after(self, line: str):
         lexer = self.lexer.ShellLexer()
         return lexer.scan(line), lexer
@@ -169,39 +177,36 @@ class LineTracer(InAFolder):
 
     tracer = load("tools/ci/python_line_tracer.py")
 
-    def started(self, monitoring):
-        exits = []
-        with mock.patch.multiple(self.tracer, OUT=str(self.dir / "out"),
-                                 sys=types.SimpleNamespace(monitoring=monitoring),
-                                 atexit=types.SimpleNamespace(register=lambda *what: exits.append(what))):
-            self.tracer.start()
-        return exits
+    def line_ran(self, monitoring, out="out"):
+        """Start the tracer; return what is called for each line."""
+        self.enterContext(mock.patch.multiple(self.tracer, OUT=str(self.dir / out),
+                                              sys=types.SimpleNamespace(monitoring=monitoring)))
+        self.tracer.start()
+        if monitoring and monitoring.register_callback.called:
+            return monitoring.register_callback.call_args.args[-1]
+        return None
 
     def monitoring(self):
         return mock.Mock(COVERAGE_ID=1, DISABLE="off", events=types.SimpleNamespace(LINE=32))
 
-    def test_each_line_is_noted_once_for_the_file_it_is_in(self):
-        monitoring = self.monitoring()
-        [(dump, seen)] = self.started(monitoring)
-        _, _, line_ran = monitoring.register_callback.call_args.args
-        ours, gone = self.write("ours.py", "a\nb\n"), self.dir / "gone.py"
-        for file, line in ((str(ours), 2), (str(ours), 2), (str(gone), 1), ("<string>", 5), (json.__file__, 9)):
-            self.assertEqual(line_ran(types.SimpleNamespace(co_filename=file), line), "off")
-        self.assertEqual(seen, {(str(ours), 2), (str(gone), 1)})
+    def test_each_line_is_noted_at_once_for_the_file_it_is_in(self):
         (self.dir / "out").mkdir()
-        with mock.patch.object(self.tracer, "OUT", str(self.dir / "out")):
-            dump(seen)
+        line_ran = self.line_ran(self.monitoring())
+        ours, gone = self.write("ours.py", "a\nb\n"), self.dir / "gone.py"
+        for file, line in ((str(ours), 2), (str(ours), 1), (str(gone), 1), ("<string>", 5), (json.__file__, 9)):
+            self.assertEqual(line_ran(types.SimpleNamespace(co_filename=file), line), "off")
         [record] = (self.dir / "out").iterdir()
-        self.assertEqual(record.read_text(), f"{self.tracer.digest(str(ours))}\t2\n")
+        digest = self.tracer.digest(str(ours))
+        self.assertEqual(record.read_text(), f"{digest}\t2\n{digest}\t1\n")
 
     def test_a_program_is_not_failed_by_its_tracer(self):
-        self.assertEqual(self.started(None), [])
+        self.assertIsNone(self.line_ran(None))
         busy = self.monitoring()
         busy.use_tool_id.side_effect = ValueError("in use")
-        self.assertEqual(self.started(busy), [])
+        self.assertIsNone(self.line_ran(busy))
         busy.set_events.assert_not_called()
-        with mock.patch.object(self.tracer, "OUT", str(self.dir / "none")):
-            self.tracer.dump({(__file__, 1)})
+        line_ran = self.line_ran(self.monitoring(), "none")
+        self.assertEqual(line_ran(types.SimpleNamespace(co_filename=__file__), 1), "off")
         self.assertEqual(list(self.dir.iterdir()), [])
 
 

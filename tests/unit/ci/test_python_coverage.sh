@@ -109,4 +109,11 @@ python3 "$P/bin/tool"
 report --min 100
 assert_equals "0" "$RC" "no line is open that Python never runs: $OUT"
 
+test_start "python_coverage_counts_a_program_that_is_killed"
+rm -rf "${WORK:?}/out" && mkdir "$WORK/out"
+printf '#!/usr/bin/env python3\nimport os\nos.kill(os.getpid(), 9)\n' >"$P/bin/tool"
+python3 "$P/bin/tool" 2>/dev/null
+report --min 100
+assert_equals "0" "$RC" "no line waits for the end of it: $OUT"
+
 print_summary

@@ -54,4 +54,10 @@ scan "$WORK/none"
 assert_equals "1|Nothing was scanned: $WORK/none/.chezmoitemplates/aliases does not exist. Is DOTFILES_DIR right?" \
   "$RC|$(tail -n 1 <<<"$OUT")" "and no folder is no clean result"
 
+test_start "a_script_without_a_named_tree_reads_its_own"
+mkdir -p "$WORK/src/scripts/tools"
+cp "$REPO_ROOT/scripts/tools/detect-collisions.py" "$WORK/src/scripts/tools/"
+OUT="$(env -u DOTFILES_DIR python3 "$WORK/src/scripts/tools/detect-collisions.py" 2>&1)"
+assert_contains "Scanning for collisions within $T..." "$OUT" "the one it lies in"
+
 print_summary

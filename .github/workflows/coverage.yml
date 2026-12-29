@@ -91,11 +91,6 @@ jobs:
           bash tools/ci/install-test-tools.sh fish
           sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0 || true
 
-      # Into the system's own Python, which the tests start and the tracer
-      # below watches. The runner is thrown away afterwards.
-      - name: Install the JSON Schema check some tests use
-        run: sudo python3 -m pip install --break-system-packages --require-hashes -r requirements-contracts.txt
-
       # The tests below also run our Python. The tracer goes into the
       # interpreter's own folder, since many tests start python3 with an empty
       # environment. It is ours, with no package: tools/ci/python_coverage.py.

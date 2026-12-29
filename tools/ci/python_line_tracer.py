@@ -8,12 +8,14 @@ so it cannot come from there. It never fails the program it is
 in: without sys.monitoring (Python 3.12), or where OUT cannot be written, the
 run is simply not counted.
 """
-import atexit
 import hashlib
 import os
 import sys
 
 OUT = ""
+START = os.urandom(6).hex()  # process numbers come again
+# As they are now: a test may put its own function in their place.
+OPEN, WRITE, CLOSE = os.open, os.write, os.close
 
 
 def digest(path: str) -> str:
@@ -22,19 +24,22 @@ def digest(path: str) -> str:
         return hashlib.sha256(source.read()).hexdigest()
 
 
-def dump(seen: set[tuple[str, int]]) -> None:
-    """Write `digest<TAB>line` for each line seen, to a file of this process."""
-    digests: dict[str, str] = {}
-    for path in {path for path, _ in seen}:
-        try:
-            digests[path] = digest(path)
-        except OSError:
-            pass  # a copy that is gone again: nothing says what it was
+def note(path: str, line: int, digests: dict[str, str]) -> None:
+    """Append `digest<TAB>line` to the file of this process, at once.
+
+    A test may kill the server it has started, so nothing waits for the end.
+    The file is not kept open: a program may close or count its descriptors.
+    """
     try:
-        with open(os.path.join(OUT, f"{os.getpid()}-{os.urandom(6).hex()}"), "w", encoding="utf-8") as out:
-            out.writelines(f"{digests[path]}\t{line}\n" for path, line in seen if path in digests)
+        if path not in digests:
+            digests[path] = digest(path)
+        out = OPEN(f"{OUT}/{os.getpid()}-{START}", os.O_WRONLY | os.O_APPEND | os.O_CREAT, 0o666)
+        try:
+            WRITE(out, f"{digests[path]}\t{line}\n".encode())
+        finally:
+            CLOSE(out)
     except OSError:
-        pass
+        pass  # a file that is gone, or no place to write
 
 
 def start() -> None:
@@ -42,12 +47,12 @@ def start() -> None:
     monitoring = getattr(sys, "monitoring", None)
     if not OUT or monitoring is None:
         return
-    seen: set[tuple[str, int]] = set()
+    digests: dict[str, str] = {}
     library = tuple({os.path.dirname(os.__file__) + os.sep, os.path.dirname(os.path.abspath(__file__)) + os.sep, "<"})
 
     def line_ran(code, line):  # type: ignore[no-untyped-def]
         if not code.co_filename.startswith(library):
-            seen.add((os.path.abspath(code.co_filename), line))  # now: the program may change folder
+            note(os.path.abspath(code.co_filename), line, digests)
         return monitoring.DISABLE
 
     try:
@@ -56,7 +61,6 @@ def start() -> None:
         return  # another coverage tool is at work
     monitoring.register_callback(monitoring.COVERAGE_ID, monitoring.events.LINE, line_ran)
     monitoring.set_events(monitoring.COVERAGE_ID, monitoring.events.LINE)
-    atexit.register(dump, seen)
 
 
 start()

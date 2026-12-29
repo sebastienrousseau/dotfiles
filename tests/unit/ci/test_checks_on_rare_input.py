@@ -101,6 +101,14 @@ class Egress(unittest.TestCase):
         recorder.packet(packet)
         self.assertEqual([host for host in recorder.hosts()], ["2001:db8::1:443"])
 
+    def test_a_resolver_kept_in_run_is_made_again_there(self):
+        conf = mock.Mock(is_relative_to=lambda folder: folder == "/run")
+        with mock.patch.multiple(self.egress, run=mock.DEFAULT, subprocess=mock.DEFAULT, pathlib=mock.DEFAULT) as stand_in:
+            stand_in["pathlib"].Path.return_value.resolve.return_value = conf
+            self.egress.isolate()
+        conf.write_text.assert_called_once_with("nameserver 127.0.0.1\n")
+        self.assertEqual(stand_in["run"].call_args.args, ("mount", "-t", "tmpfs", "tmpfs", "/run"))
+
     def test_a_command_that_failed_is_no_clean_record(self):
         with mock.patch.multiple(self.egress, isolate=mock.DEFAULT, start=mock.DEFAULT), \
                 mock.patch.object(self.egress.time, "sleep"), \

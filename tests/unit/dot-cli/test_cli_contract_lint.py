@@ -7,10 +7,12 @@ import importlib.util
 import io
 import os
 import shutil
+import sys
 import tempfile
 import textwrap
 import unittest
 from pathlib import Path
+from unittest import mock
 
 ROOT = Path(__file__).resolve().parents[3]
 SPEC = importlib.util.spec_from_file_location("cli_contract", ROOT / "tools/ci/check-cli-contract.py")
@@ -19,6 +21,7 @@ SPEC.loader.exec_module(lint_mod)
 
 # Only the check against the JSON schema needs a package: without it, its tests
 # are skipped and the rest of the lint runs as it does in CI.
+CHECK_SCHEMA = lint_mod.check_schema
 HAS_JSONSCHEMA = importlib.util.find_spec("jsonschema") is not None
 needs_jsonschema = unittest.skipUnless(HAS_JSONSCHEMA, "jsonschema is not installed")
 if not HAS_JSONSCHEMA:
@@ -274,8 +277,27 @@ class Entries(Fixture):
         self.assert_refused("top: schema: commands")
 
 
+class Schema(Fixture):
+    def test_a_manifest_that_breaks_its_schema_is_told_only_that(self):
+        """With a stand-in for the package, which only knows one fault."""
+        broken = mock.Mock(path=["command", 0], message="is not valid")
+        at_top = mock.Mock(path=[], message="has no name")
+        validator = mock.Mock(iter_errors=lambda manifest: [broken, at_top] if manifest["domain"] == "mcp" else [])
+        package = mock.Mock(Draft202012Validator=lambda schema: validator)
+        self.edit("mcp", 'verb = "check"', 'verb = "doctor"')
+        with mock.patch.dict(sys.modules, jsonschema=package), mock.patch.object(lint_mod, "check_schema", CHECK_SCHEMA):
+            errors = [e for e in self.errors() if e.startswith("mcp")]
+        self.assertEqual(errors, ["mcp: schema: command/0: is not valid", "mcp: schema: (root): has no name"])
+
+
 class TableRoutes(Fixture):
     """Every route the command table names is one bin/dot can run."""
+
+    def test_a_record_naming_a_missing_plugin_fails(self):
+        table = {lint_mod.cli_command_table.TABLE: "dom|wash|x|@wash\ndom|top|x|@top\ncmd|soon|\n"}
+        with mock.patch.object(lint_mod.cli_command_table, "expected", return_value=table):
+            errors = lint_mod.check_table_routes(self.tmp)
+        self.assertEqual(errors, ["'wash' runs @wash, which has no plugins/wash/dot-wash"])
 
     def test_a_record_naming_a_missing_route_fails(self):
         routes = self.tmp / "lib/dot/data/routes.txt"
@@ -373,6 +395,10 @@ class Runtime(Fixture):
     def test_v_must_pass_on_to_the_command(self):
         self.dot = self.fake_dot(GOOD_DOT.replace('[ -n "$2" ] && shift && exec "$0" "$@"; ', ""))
         self.assert_refused("-v must pass on to the command")
+
+    def test_without_a_baseline_every_violation_counts(self):
+        (self.tmp / "tools/ci/cli-contract-baseline.txt").unlink()
+        self.assertEqual(lint_mod.read_baseline(self.tmp / "tools/ci/cli-contract-baseline.txt"), set())
 
     def test_fixed_violation_must_leave_the_baseline(self):
         baseline = self.tmp / "tools/ci/cli-contract-baseline.txt"

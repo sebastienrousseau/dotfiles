@@ -152,6 +152,12 @@ class Themes(InAFolder):
         self.assertEqual(themes.feature_policy(odd, odd), (True, {}))
         self.assertEqual(themes.feature_policy(broken, broken), (True, {}))
 
+    def test_a_section_without_a_theme_gets_one(self):
+        themes = load("scripts/theme/sync-ai-cli-themes.py")
+        path = self.write("config.toml", '# mine\n[tui]\nnotifications = true\n[mcp]\ntheme = "x"\n')
+        self.assertEqual(themes.set_codex_theme(path, path).status, "updated")
+        self.assertEqual(path.read_text(), '# mine\n[tui]\ntheme = "dotfiles"\nnotifications = true\n[mcp]\ntheme = "x"\n')
+
     def test_a_folder_that_cannot_be_flushed_keeps_the_new_file(self):
         themes = load("scripts/theme/sync-ai-cli-themes.py")
         path = self.write("config.toml", "old\n")
@@ -269,6 +275,7 @@ class Reports(InAFolder):
         self.assertEqual(out.getvalue().splitlines()[-1].split(),
                          ["mise", "1", "40ms", "40ms", "40ms", "40ms", "40ms", "zsh"])
         self.assertEqual([report["percentile"](values, 50) for values in ([], [7], [1, 2, 9], [1, 2])], [0, 7, 2, 1.5])
+        self.assertEqual(report["percentile"]([1, 2], 100), 2)
 
     def test_a_helper_that_is_not_installed_ends_its_child(self):
         vibe = load("defaults/dot_claude/skills/vibe/tools/vibe_delegate.py")
