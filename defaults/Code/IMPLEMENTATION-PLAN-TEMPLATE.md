@@ -329,6 +329,8 @@ Every item is marked Kept, Modified, Added or Cut against plan
 
 #### P{{n}}.{{n}}. {{Title}}
 
+- **For the person:** {{what they do and see once this is done, and no longer
+  have to think about; at most three sentences (AGENTS.md section 17)}}.
 - **Problem:** {{finding IDs and file:line}}.
 - **Change:** {{what will be built or changed}}.
 - **Files:** `{{path}}`, `{{path}}`.
@@ -339,6 +341,8 @@ Every item is marked Kept, Modified, Added or Cut against plan
 ```
 
 - **Test first:** {{the test that fails on today's code, and what it asserts}}.
+- **States tested:** {{fresh, upgraded, again, interrupted, offline,
+  unattended, refused; the reason for each one left out}}.
 - **Done when:** {{a command, a CI job, a metric threshold}}.
 - **Gate:** {{the CI job that keeps it done}}.
 - **Breaking:** {{none / what breaks, and its DEPRECATIONS.md entry}}.

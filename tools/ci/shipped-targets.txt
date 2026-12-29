@@ -398,6 +398,7 @@
 .local/share/dot-ai-tui/claudecost.go
 .local/share/dot-ai-tui/claudecost_test.go
 .local/share/dot-ai-tui/cockpit_test.go
+.local/share/dot-ai-tui/contrast_test.go
 .local/share/dot-ai-tui/control.go
 .local/share/dot-ai-tui/costindex.go
 .local/share/dot-ai-tui/costindex_test.go
@@ -504,6 +505,7 @@
 .local/share/dot-ui/FEATURES.md
 .local/share/dot-ui/README.md
 .local/share/dot-ui/bench_test.go
+.local/share/dot-ui/contrast_test.go
 .local/share/dot-ui/example_test.go
 .local/share/dot-ui/features_test.go
 .local/share/dot-ui/fuzz_test.go
