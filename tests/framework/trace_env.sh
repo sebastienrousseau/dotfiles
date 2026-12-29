@@ -12,6 +12,8 @@
 #                                     lines stand where they do in SRC
 #   trace_moved SRC DEST FROM TO      the same for a copy in which the path FROM is
 #                                     TO: a system folder a test cannot write to
+#   trace_functions SRC DEST NAME...  the functions NAME of SRC alone, each on its
+#                                     own lines, for a script that runs when sourced
 #   trace_rc FILE RC                  a --rcfile that reads RC, for `bash -i`,
 #                                     which ignores BASH_ENV
 #   trace_zsh                         code for `zsh -c`: what follows it is traced,
@@ -55,6 +57,17 @@ trace_moved() {
     print out $0
   }' "$1" >"$2"
   trace_as "$2" "$1"
+}
+
+trace_functions() {
+  local src="$1" dest="$2"
+  shift 2
+  awk -v names=" $* " '
+    !on && match($0, /^[A-Za-z_][A-Za-z0-9_]*\(\)/) { on = index(names, " " substr($0, 1, RLENGTH - 2) " ") > 0; one = $0 ~ /[})]$/ }
+    { print on ? $0 : "" }
+    on && (one || /^[})]/) { on = 0 }
+  ' "$src" >"$dest"
+  trace_as "$dest" "$src"
 }
 
 # shellcheck disable=SC2016 # expanded by the shell that reads the file

@@ -10,6 +10,7 @@ set -uo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="${REPO_ROOT:-$(cd "$SCRIPT_DIR/../../.." && pwd)}"
 source "$SCRIPT_DIR/../../framework/assertions.sh"
+source "$SCRIPT_DIR/../../framework/trace_env.sh"
 
 WORK="$(mktemp -d "${TMPDIR:-/tmp}/upgrade-mise.XXXXXX")"
 trap 'rm -rf "$WORK"' EXIT
@@ -47,9 +48,8 @@ STUB
 chmod +x "$WORK/bin/mise" "$WORK/bin/chezmoi"
 cp "$WORK/bin/mise" "$WORK/mise.stub" # restored after the no-mise case
 
-# The two phase functions, from system.sh as it ships.
-awk '$1 == "_upgrade_dotfiles_mise()" || $1 == "_upgrade_dotfiles()" { on = 1 }
-  on { print } on && /^}$/ { on = 0 }' "$REPO_ROOT/plugins/system/libexec/system.sh" >"$WORK/phase.sh"
+# The phase's function, from system.sh as it ships.
+trace_functions "$REPO_ROOT/plugins/system/libexec/system.sh" "$WORK/phase.sh" _upgrade_dotfiles
 
 # phase [VAR=value...]: run _upgrade_dotfiles from system.sh; prints its
 # status. Calls land in $WORK/calls, output in $WORK/out.

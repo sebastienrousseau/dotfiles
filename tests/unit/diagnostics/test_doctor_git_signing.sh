@@ -11,6 +11,7 @@ set -uo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="${REPO_ROOT:-$(cd "$SCRIPT_DIR/../../.." && pwd)}"
 source "$SCRIPT_DIR/../../framework/assertions.sh"
+source "$SCRIPT_DIR/../../framework/trace_env.sh"
 
 DOCTOR="$REPO_ROOT/scripts/diagnostics/doctor.sh"
 WORK="$(mktemp -d "${TMPDIR:-/tmp}/doctor-signing.XXXXXX")"
@@ -22,8 +23,7 @@ printf '#!/bin/sh\nmkdir -p "$HOME/.gnupg"\n[ "$2" = KNOWN ]\n' >"$WORK/bin/gpg"
 chmod +x "$WORK/bin/gpg"
 
 # The section's two functions alone: doctor.sh runs every section.
-sed -n -e '/^_doctor_signing_key() {/,/^}/p' \
-  -e '/^_doctor_git_signing() {/,/^}/p' "$DOCTOR" >"$WORK/signing.sh"
+trace_functions "$DOCTOR" "$WORK/signing.sh" _doctor_signing_key _doctor_git_signing
 
 # signing KEY=VALUE...: the section's report lines for a global git config
 # holding the given settings.

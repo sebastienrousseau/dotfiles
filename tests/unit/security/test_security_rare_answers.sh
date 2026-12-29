@@ -1,0 +1,83 @@
+#!/usr/bin/env bash
+# SPDX-License-Identifier: Apache-2.0 OR MIT
+# Copyright (c) 2015-2026 Sebastien Rousseau
+# shellcheck disable=SC1091,SC2016
+# The security commands when the system gives a rare answer: a setting that
+# does not hold, a secret that cannot be read, a key that is not there. None of
+# them may sound like a pass.
+set -uo pipefail
+
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+REPO_ROOT="${REPO_ROOT:-$(cd "$SCRIPT_DIR/../../.." && pwd)}"
+source "$SCRIPT_DIR/../../framework/assertions.sh"
+source "$SCRIPT_DIR/../../framework/in_new_home.sh"
+
+# ── settings read back ───────────────────────────────────────────────────────
+judged='source "$ROOT/lib/dot/platform.sh"; sec() { SEC_VALUES=() SEC_STATUS="" SEC_DETAIL=""; "$@"; printf "%s: %s\n" "$SEC_STATUS" "$SEC_DETAIL"; };'
+test_start "a_firewall_with_a_hidden_zone_is_unknown"
+with_lib scripts/security/settings.sh "$judged"'
+  _sec_ask() { [[ "$2" == --state ]] && echo running || true; }; sec _sec_firewalld'
+assert_equals "0|unknown: firewalld is running; its default zone needs root to read" "$RC|$OUT" "never a pass"
+
+test_start "a_mac_that_locks_late_says_when"
+mac='_sec_ask() { echo 240; }; sysadminctl() { :; }
+  dot_bounded() { echo "x [1:2] screenLock delay is $DELAY seconds" >&2; }'
+with_lib scripts/security/settings.sh "$judged$mac; DELAY=300.000000; sec _sec_lock_macos"
+assert_equals "0|fail: the screen locks after 540 seconds; 300 or less is what apply sets" "$RC|$OUT" "both waits are added"
+with_lib scripts/security/settings.sh "$judged$mac; DELAY=5; sec _sec_lock_macos"
+assert_equals "0|pass: the screen locks after 245 seconds" "$RC|$OUT" "and a short one passes"
+
+test_start "one_setting_shows_what_was_read"
+with_functions scripts/security/settings-show.sh show_row 'source "$ROOT/lib/dot/ui.sh"; ui_init
+  SEC_STATUS=pass SEC_DETAIL=fine SEC_VALUES=(zone=public); show_row firewall 1; show_row firewall 0'
+assert_equals "0|2|1" "$RC|$(grep -c 'firewall.*fine' <<<"$OUT")|$(grep -c 'zone.*public' <<<"$OUT")" "its values, when they are asked for"
+
+test_start "a_mac_that_does_not_lock_says_what_to_do_by_hand"
+mkdir -p "$WORK/mac"
+printf '#!/bin/sh\n' >"$WORK/mac/defaults"
+printf '#!/bin/sh\necho "screenLock is off" >&2\n' >"$WORK/mac/sysadminctl"
+chmod +x "$WORK/mac/defaults" "$WORK/mac/sysadminctl"
+RC=0
+OUT="$(HOME="$WORK" PATH="$WORK/mac:$PATH" _DOT_PLATFORM_ID=macos DOTFILES_LOCK=1 NO_COLOR=1 \
+  "$BASH" "$REPO_ROOT/scripts/security/lock-screen.sh" 2>&1)" || RC=$?
+assert_equals "1" "$RC" "it fails"
+assert_contains "System Settings, Lock Screen: require the password" "$OUT" "and names the place"
+
+# ── secrets ──────────────────────────────────────────────────────────────────
+G="$WORK/governed"
+mkdir -p "$G/scripts/diagnostics" "$G/plugins/secret/libexec/secret"
+git -c init.defaultBranch=main init -q "$G"
+trace_copy "$REPO_ROOT/scripts/diagnostics/secret-governance.sh" "$G/scripts/diagnostics/secret-governance.sh"
+cat >"$G/plugins/secret/libexec/secret/secrets_provider.sh" <<'PROVIDER'
+dot_secrets_index_list() { echo LOCKED_KEY; }
+dot_secrets_get() { return 1; }
+PROVIDER
+echo "a line" >"$G/notes.txt"
+git -C "$G" add notes.txt
+# govern [PATH-PREFIX]: run the check as the hook does.
+govern() {
+  RC=0
+  OUT="$(cd "$G" && PATH="${1:+$1:}$PATH" DOTFILES_SECRETS_STRICT_MODE=1 "$BASH" scripts/diagnostics/secret-governance.sh 2>&1)" || RC=$?
+}
+test_start "a_managed_secret_that_cannot_be_read_stops_the_commit"
+govern
+assert_equals "1" "$RC" "it fails"
+assert_contains "the managed secret LOCKED_KEY could not be read, so it was not looked for" "$OUT" "and names the secret"
+
+test_start "a_git_that_does_not_answer_stops_the_commit"
+mkdir -p "$WORK/nogit"
+printf '#!/bin/sh\nexit 128\n' >"$WORK/nogit/git"
+chmod +x "$WORK/nogit/git"
+govern "$WORK/nogit"
+assert_equals "1" "$RC" "it fails"
+assert_contains "git could not list the staged files, so nothing can be said about them" "$OUT" "and says that nothing was checked"
+
+# ── the disclosure key ───────────────────────────────────────────────────────
+test_start "a_missing_disclosure_key_is_an_error"
+mkdir -p "$WORK/nokey/scripts/security"
+trace_copy "$REPO_ROOT/scripts/security/check-disclosure-key-expiry.sh" "$WORK/nokey/scripts/security/check-disclosure-key-expiry.sh"
+RC=0
+OUT="$("$BASH" "$WORK/nokey/scripts/security/check-disclosure-key-expiry.sh" 2>&1)" || RC=$?
+assert_equals "2|::error::no public key at $WORK/nokey/docs/security/security-pubkey.asc" "$RC|$OUT" "with a status of its own"
+
+print_summary

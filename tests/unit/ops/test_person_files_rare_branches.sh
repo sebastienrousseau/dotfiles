@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: Apache-2.0 OR MIT
 # Copyright (c) 2015-2026 Sebastien Rousseau
-# shellcheck disable=SC1090,SC1091,SC2016
+# shellcheck disable=SC1091,SC2016
 # What dot does with a person's files when something rare is in the way: a
 # socket in the home, a disk without hard links, a folder that cannot be
 # moved, a copy that fails. Each case says what must still be there.
@@ -10,21 +10,7 @@ set -uo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="${REPO_ROOT:-$(cd "$SCRIPT_DIR/../../.." && pwd)}"
 source "$SCRIPT_DIR/../../framework/assertions.sh"
-source "$SCRIPT_DIR/../../framework/trace_env.sh"
-source "$SCRIPT_DIR/../../framework/terminal.sh"
-
-WORK="$(mktemp -d "${TMPDIR:-/tmp}/dot-rare-files.XXXXXX")"
-trap 'chmod -R u+rwx "${WORK:?}"; rm -rf "${WORK:?}"' EXIT
-
-# with_lib FILE SCRIPT: run SCRIPT in a new home $H, FILE of the repository
-# loaded; sets OUT and RC.
-with_lib() {
-  H="$(mktemp -d "$WORK/home.XXXXXX")"
-  RC=0
-  OUT="$(cd "$H" && HOME="$H" XDG_CONFIG_HOME="$H/.config" XDG_DATA_HOME="$H/data" XDG_STATE_HOME="$H/state" XDG_RUNTIME_DIR="$H" \
-    XDG_CACHE_HOME="$H/.cache" DOT_LOCK_WAIT=0 NO_COLOR=1 "$BASH" -c 'set -euo pipefail; source "$1/$2"; eval "$3"' \
-    _ "$REPO_ROOT" "$1" "$2" 2>&1)" || RC=$?
-}
+source "$SCRIPT_DIR/../../framework/in_new_home.sh"
 
 # ── saving before an apply ───────────────────────────────────────────────────
 test_start "a_pipe_in_the_home_does_not_stop_a_save"
@@ -75,7 +61,7 @@ assert_contains "rolled_back: renderer failed; chezmoi records not restored, run
 
 # ── a module that replaces files ─────────────────────────────────────────────
 test_start "a_module_waits_when_a_file_cannot_be_saved"
-with_lib lib/dot/sdk.sh 'source "$DOT_SDK/../../plugins/cli/libexec/registry/registry-change.sh"
+with_lib lib/dot/sdk.sh 'source "$ROOT/plugins/cli/libexec/registry/registry-change.sh"
   _registry_state_dir() { echo "$HOME/state"; }; _registry_clean_stream() { cat; }
   _registry_change_edited() { echo .rc; }
   echo mine >.rc; cp() { return 1; }; _registry_install_save root mod'
@@ -130,7 +116,7 @@ assert_contains "unknown option '--yess'" "$OUT" "which names it"
 
 # ── heal ─────────────────────────────────────────────────────────────────────
 test_start "a_link_that_works_again_is_kept"
-with_lib lib/dot/sdk.sh 'FIXES_APPLIED=0; source "$DOT_SDK/../../scripts/ops/heal-system.sh"
+with_lib lib/dot/sdk.sh 'FIXES_APPLIED=0; source "$ROOT/scripts/ops/heal-system.sh"
   touch there; ln -s there link; _remove_broken_link "$HOME/link" there; ls link'
 assert_equals "0" "$RC" "$OUT"
 assert_contains "works again; kept" "$OUT" "it says so"
