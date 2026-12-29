@@ -40,17 +40,7 @@ raw_hits = defaultdict(lambda: defaultdict(int))
 source_cache = {}
 
 def in_includes(path: Path) -> bool:
-    try:
-        rp = path.resolve()
-    except (OSError, RuntimeError):
-        return False
-    for inc in include_dirs:
-        try:
-            rp.relative_to(inc)
-            return True
-        except ValueError:
-            continue
-    return False
+    return any(path.is_relative_to(inc) for inc in include_dirs)
 
 # A test that runs a copy of a file, as chezmoi would deploy it, names the
 # original here (trace_copy in tests/framework/trace_env.sh): copy TAB file.
@@ -68,40 +58,34 @@ def normalized_source(src: str):
     src_path = Path(copies.get(src, src))
     if not src_path.is_absolute():
         src_path = repo_root / src_path
-    try:
-        src_path = src_path.resolve()
-    except (OSError, RuntimeError):
-        pass
+    src_path = src_path.resolve()
     result = str(src_path) if in_includes(src_path) else None
     source_cache[src] = result
     return result
 
 # Parse every trace file. Each trace can be MBs; iterate line by line.
 for trace_path in sorted(trace_dir.glob("*.trace")):
-    try:
-        with open(trace_path, "r", errors="replace") as f:
-            for line in f:
-                m = hit_re.match(line)
-                if not m:
-                    head = record_head_re.match(line)
-                    if head:
-                        truncated_records[head.group(2)[:80]] += 1
-                        truncated_by_trace[trace_path.name] += 1
-                    continue
-                lineno = int(m.group(1))
-                src = m.group(2).strip()
-                if not src or src == "main":
-                    continue
-                # Resolve once per distinct source string. Trace files can
-                # contain millions of records but only hundreds of sources.
-                # Caching avoids repeated filesystem resolution while still
-                # collapsing `..` paths into one canonical lcov SF entry.
-                source_path = normalized_source(src)
-                if source_path is None:
-                    continue
-                raw_hits[source_path][lineno] += 1
-    except OSError as e:
-        print(f"warn: read error {trace_path}: {e}", file=sys.stderr)
+    with open(trace_path, "r", errors="replace") as f:
+        for line in f:
+            m = hit_re.match(line)
+            if not m:
+                head = record_head_re.match(line)
+                if head:
+                    truncated_records[head.group(2)[:80]] += 1
+                    truncated_by_trace[trace_path.name] += 1
+                continue
+            lineno = int(m.group(1))
+            src = m.group(2).strip()
+            if not src or src == "main":
+                continue
+            # Resolve once per distinct source string. Trace files can
+            # contain millions of records but only hundreds of sources.
+            # Caching avoids repeated filesystem resolution while still
+            # collapsing `..` paths into one canonical lcov SF entry.
+            source_path = normalized_source(src)
+            if source_path is None:
+                continue
+            raw_hits[source_path][lineno] += 1
 
 # Sweep through include-dirs so the lcov percentage reflects the total
 # source surface, not just the files a test happened to touch.
@@ -117,11 +101,8 @@ for inc in include_dirs:
         # also include shebanged shell scripts without an extension
         if not path.is_file() or path.suffix or path.stat().st_size == 0:
             continue
-        try:
-            with open(path, "r", errors="replace") as f:
-                first = f.readline()
-        except OSError:
-            continue
+        with open(path, "r", errors="replace") as f:
+            first = f.readline()
         if first.startswith("#!") and ("bash" in first or "sh" in first):
             candidates.add(str(path.resolve()))
 

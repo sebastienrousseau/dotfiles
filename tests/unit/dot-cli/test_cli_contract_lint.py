@@ -2,7 +2,9 @@
 # SPDX-License-Identifier: Apache-2.0 OR MIT
 # Copyright (c) 2015-2026 Sebastien Rousseau
 """tools/ci/check-cli-contract.py passes the repository and fails each planted violation."""
+import contextlib
 import importlib.util
+import io
 import os
 import shutil
 import tempfile
@@ -14,6 +16,13 @@ ROOT = Path(__file__).resolve().parents[3]
 SPEC = importlib.util.spec_from_file_location("cli_contract", ROOT / "tools/ci/check-cli-contract.py")
 lint_mod = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(lint_mod)
+
+# Only the check against the JSON schema needs a package: without it, its tests
+# are skipped and the rest of the lint runs as it does in CI.
+HAS_JSONSCHEMA = importlib.util.find_spec("jsonschema") is not None
+needs_jsonschema = unittest.skipUnless(HAS_JSONSCHEMA, "jsonschema is not installed")
+if not HAS_JSONSCHEMA:
+    lint_mod.check_schema = lambda name, manifest, schema: []
 
 # Keeps the runtime rules: -V and --version print the version, -v alone warns
 # and prints it, -v before a command passes on, an unknown command exits 127.
@@ -87,6 +96,7 @@ class Passes(Fixture):
 
 
 class Manifests(Fixture):
+    @needs_jsonschema
     def test_a_schema_violation_is_refused(self):
         self.edit("mcp", 'default = "list"', 'default = "serve"')
         self.assert_refused("mcp: schema: default")
@@ -233,10 +243,12 @@ class Entries(Fixture):
         (self.tmp / "plugins/ai/libexec/hooks/on-apply.sh").unlink()
         self.assert_refused("ai: on-apply hook plugins/ai/libexec/hooks/on-apply.sh is missing")
 
+    @needs_jsonschema
     def test_hook_event_must_be_known(self):
         self.edit("ai", 'event = "on-apply"', 'event = "on-boot"')
         self.assert_refused("ai: schema: hooks")
 
+    @needs_jsonschema
     def test_hook_script_must_stay_in_libexec(self):
         self.edit("ai", 'run = "libexec/hooks/on-apply.sh"', 'run = "../../evil.sh"')
         self.assert_refused("ai: schema: hooks")
@@ -256,6 +268,7 @@ class Entries(Fixture):
                   'summary = "The primitives on offer"\nplanned = true\n')
         self.assert_refused("ui: 'planned' needs an [entry]")
 
+    @needs_jsonschema
     def test_only_a_fallback_entry_may_declare_no_command(self):
         self.edit("top", "fallback = true\n", "")
         self.assert_refused("top: schema: commands")
@@ -315,6 +328,30 @@ class JsonCoverage(Fixture):
         baseline = self.tmp / "tools/ci/cli-json-baseline.txt"
         baseline.write_text(baseline.read_text() + "tool list\n")
         self.assert_refused("tool list: has --json and a schema now; remove it")
+
+
+class Command(Fixture):
+    """What a person sees, and the status CI goes by."""
+
+    def told(self):
+        said = io.StringIO()
+        with contextlib.redirect_stdout(said), contextlib.redirect_stderr(said):
+            status = lint_mod.main(["--root", str(self.tmp), "--dot", str(self.dot)])
+        return status, said.getvalue()
+
+    def test_a_clean_tree_is_status_zero(self):
+        self.assertEqual(self.told(), (0, "CLI contract: pass\n"))
+
+    def test_a_violation_is_named_and_status_one(self):
+        self.edit("mcp", 'verb = "check"', 'verb = "doctor"')
+        status, said = self.told()
+        self.assertEqual(status, 1)
+        self.assertIn("FAIL: mcp doctor: 'doctor' is not an approved verb", said)
+        self.assertRegex(said, r"CLI contract: \d+ violation\(s\)\n$")
+
+    def test_a_manifest_that_is_no_toml_is_named(self):
+        self.manifest("mcp").write_text("name = ")
+        self.assertIn("mcp: invalid TOML", self.told()[1])
 
 
 class Runtime(Fixture):

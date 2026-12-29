@@ -123,8 +123,6 @@ class TestIndex:
         self._text: dict[str, str] = {}
 
     def is_structural(self, t: str, rel: str) -> bool:
-        if t.startswith("tests/structural/"):
-            return True
         declared, behavioural_for = structural_marker(self.text(t))
         return declared and rel not in behavioural_for
 

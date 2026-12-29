@@ -17,9 +17,9 @@ unprotected.
 Rules that keep the score honest:
   * one mutant per line (Google's model: more add noise, not signal);
   * kills only count from behavioural tests: a test that greps sources or
-    lints declares `# test-kind: structural` in its first 30 lines (or
-    lives under tests/structural/) and would "kill" any edit, so its kills
-    are ignored, except on sources it names after `except`;
+    lints declares `# test-kind: structural` in its first 30 lines and would
+    "kill" any edit, so its kills are ignored, except on sources it names
+    after `except`;
   * every selected test must pass on the unmutated tree first, or it is
     dropped and reported;
   * a mutant with no related test counts as survived;

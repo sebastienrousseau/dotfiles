@@ -136,4 +136,43 @@ PY
 ratchet
 assert_contains "1 baselined unit(s) improved" "$out" "a refactor below the ceiling is reported"
 
+# ── the vocabulary of a function, and what a person asks for ──────────
+# Eight operators ({ }, =, :-, while, until, false, echo, >) and seven operands
+# (first, 1, second, $first, x, y, /dev/null), each operand once: 8/2 * 7/7.
+printf 'words() {\n  first=1\n  second=${first:-x}\n  until false; do echo y >/dev/null; done\n}\n' >"$CX_TMP/words.sh"
+test_start "complexity_counts_assignments_defaults_and_redirections"
+assert_equals "4.0" "$(python3 "$TOOL" --json --files "$CX_TMP/words.sh" | jq '.[] | select(.unit | endswith("::words")) | .difficulty')" "Halstead's difficulty"
+
+test_start "complexity_reads_programs_without_an_ending"
+mkdir -p "$REPO/bin" "$REPO/tests"
+printf '#!/bin/sh\nshell_program() { :; }\n' >"$REPO/bin/program"
+printf '#!/usr/bin/env python3\n' >"$REPO/bin/snake"
+printf 'a_test() { :; }\n' >"$REPO/tests/test_a.sh"
+printf 'gone() { :; }\n' >"$REPO/scripts/gone.sh"
+git -C "$REPO" add -A && rm "$REPO/scripts/gone.sh"
+ratchet --json
+assert_equals "bin/program::<top> bin/program::shell_program scripts/code.sh::<top> scripts/code.sh::big scripts/code.sh::small" \
+  "$(jq -r '.[].unit' <<<"$out" | LC_ALL=C sort | paste -sd' ' -)" "a shell script, and no Python, test or deleted file"
+
+test_start "complexity_report_has_the_worst_first"
+ratchet --report -n 2 --sort cc
+assert_equals "  cc  cog   diff  nloc  file     effort  unit" "$(head -n 1 <<<"$out")" "under its heading"
+assert_equals "16 *scripts/code.sh::big:2" "$(awk 'NR == 2 { print $1, $NF }' <<<"$out")" "the function over a limit is marked"
+assert_equals "3" "$(wc -l <<<"$out" | tr -d ' ')" "and -n says how many"
+ratchet --report -n 1 --sort effort
+assert_contains "scripts/code.sh::big" "$out" "effort can be the measure too"
+
+test_start "complexity_summary_counts_the_repository"
+ratchet --summary
+assert_equals "units: 5 (3 functions, 2 files)" "$(head -n 1 <<<"$out")" "functions and files"
+assert_contains "max=16 over(10)=1" "$out" "the highest value and how many are over"
+assert_contains "complex units (any limit): 1" "$out" "of any measure"
+
+test_start "complexity_fails_on_a_script_that_is_no_shell"
+printf 'broken() {\n' >"$REPO/scripts/broken.sh"
+git -C "$REPO" add scripts/broken.sh
+ratchet
+assert_equals "1" "$rc" "it cannot be measured, so it does not pass"
+assert_contains "parse error: scripts/broken.sh: " "$out" "and it is named"
+
 print_summary
