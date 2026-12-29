@@ -61,6 +61,8 @@ HOOK_PANE=%7 hook '{"session_id":"p1","hook_event_name":"Stop"}'
 assert_file_contains "$S/dot/cli/agents/claude/p1.json" '"pane":"%7"}' "the pane closes the record"
 HOOK_PANE='%7",' hook '{"session_id":"p2","hook_event_name":"Stop"}'
 assert_not_contains '"pane"' "$(cat "$S/dot/cli/agents/claude/p2.json")" "a pane that is not %N is left out"
+HOOK_PANE='x%7' hook '{"session_id":"p3","hook_event_name":"Stop"}'
+assert_not_contains '"pane"' "$(cat "$S/dot/cli/agents/claude/p3.json")" "nor one that only ends like one"
 hook '{"session_id":"p3","hook_event_name":"Stop"}'
 assert_not_contains '"pane"' "$(cat "$S/dot/cli/agents/claude/p3.json")" "outside tmux there is none"
 rm -f "$S"/dot/cli/agents/claude/p[123].json

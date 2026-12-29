@@ -95,7 +95,7 @@ _hook_json_str() {
 # _hook_now: sets H_NOW to the UTC time, from printf where bash has %()T
 # (4.2+), else date (macOS /bin/bash 3.2).
 _hook_now() {
-  if ((BASH_VERSINFO[0] > 4 || (BASH_VERSINFO[0] == 4 && BASH_VERSINFO[1] >= 2))); then
+  if ((BASH_VERSINFO[0] > 4 || (BASH_VERSINFO[0] == 4 && BASH_VERSINFO[1] >= 2))); then # mutation: ignore only bash 3.2 tells, and there the hook writes no record, which the tests on macOS see
     TZ=UTC0 printf -v H_NOW '%(%Y-%m-%dT%H:%M:%SZ)T' -1
   else
     H_NOW="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
@@ -290,7 +290,10 @@ hook_status() {
     case "$1" in
       --json) json=1 ;;
       --live) live=1 ;;
-      --costs) costs="${2:-}" && shift ;;
+      --costs)
+        costs="${2:-}"
+        shift
+        ;;
     esac
     shift
   done
@@ -302,7 +305,7 @@ hook_status() {
     else
       echo "No agent events recorded yet: an agent's hooks report them with 'dot cli hook run'."
     fi
-    return 0
+    return 0 # mutation: ignore the script exits 0 whatever this returns
   fi
   if [[ -n "$json" ]]; then
     cat "${H_FILES[@]}"

@@ -346,6 +346,7 @@ if command -v jq >/dev/null 2>&1; then
       _registry_data_dir() { echo "$WORK/modules"; }
       _registry_verify_expected() { echo reached >&2 && return 9; }
       _registry_installed_record() { return 5; }
+      _registry_require_jq() { :; }
       shift
       "$@"
     ) 2>&1
@@ -378,6 +379,27 @@ if command -v jq >/dev/null 2>&1; then
   registry change swap >/dev/null
   assert_equals "1" "$?" "it fails"
   assert_dir_exists "$WORK/modules/one/1.0" "and the old version stays"
+
+  test_start "an_update_that_is_stopped_between_two_steps_is_no_success"
+  # stopped: what the EXIT trap does when the step before the signal worked.
+  stopped() {
+    _CHANGE_NAME=one _CHANGE_VERSION=1.0 _CHANGE_STATE=changing
+    _CHANGE_NEW="$WORK/new" _CHANGE_OLD="$WORK/old"
+    _registry_update_undo() { :; }
+    true
+    _registry_update_end "$WORK/scratch"
+  }
+  out="$(registry change stopped)"
+  assert_equals "1" "$?" "it fails"
+  assert_contains "back as it was" "$out" "and says that it is undone"
+
+  test_start "a_word_no_module_brings_is_left_to_dot"
+  out="$(registry run _registry_command no-such-word)"
+  assert_equals "127:" "$?:$out" "it is no module's, and nothing is said"
+  jq -n --arg f "$HOME/.local/bin/dot-hello" '{version: "1.0", files: [$f]}' >"$WORK/modules/one/installed.json"
+  out="$(registry run _registry_command hello)"
+  assert_equals "1" "$?" "one whose module cannot be checked does not run"
+  assert_contains "dot hello not run" "$(tr -s ' ' <<<"$out")" "and dot says why"
 fi
 
 echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"

@@ -82,7 +82,7 @@ hi_dot() {
 # links into place stays a link and its target is what changes.
 hi_target() {
   local f="$1" link n=0
-  while [[ -L "$f" && "$n" -lt 40 ]]; do
+  while [[ -L "$f" && "$n" -lt 40 ]]; do # mutation: ignore Linux opens no path through more than 40 links, macOS none through more than 32
     link="$(readlink "$f")"
     [[ "$link" == /* ]] || link="$(dirname "$f")/$link"
     f="$link"
