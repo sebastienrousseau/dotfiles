@@ -545,27 +545,19 @@ matrix: dot metrics → dot doctor metric list: (no metrics recorded yet)	Dotfil
 matrix: dot smoke-test (retired: exits 127 naming dot doctor): (default)	Dotfiles.Dispatch.removed_name_runs_nothing	dispatch	tests/unit/proofs/test_dispatch_model.sh
 matrix: dot intelligence → dot top: (default)	Dotfiles.Dispatch.dispatch_domain	dispatch	tests/unit/proofs/test_dispatch_model.sh
 matrix: dot ai: (default cockpit TUI)	Dotfiles.Dispatch.dispatch_domain	dispatch	tests/unit/proofs/test_dispatch_model.sh
-matrix: dot ai tools: (status table, cached probes)	Dotfiles.Dispatch.unknown_verb_goes_to_the_plugin	dispatch	tests/unit/proofs/test_dispatch_model.sh
-matrix: dot ai tools: install (alias of ai install)	Dotfiles.Dispatch.unknown_verb_goes_to_the_plugin	dispatch	tests/unit/proofs/test_dispatch_model.sh
 matrix: dot ai status: agent sessions of the last 24 h and their state (`--json`: the records)	Dotfiles.Dispatch.unknown_verb_goes_to_the_plugin	dispatch	tests/unit/proofs/test_dispatch_model.sh
-matrix: dot ai tools: DOTFILES_AI_STATUS_TTL / DOTFILES_AI_PROBE_JOBS control the probe cache	Dotfiles.Dispatch.unknown_verb_goes_to_the_plugin	dispatch	tests/unit/proofs/test_dispatch_model.sh
 matrix: dot ai cost: (default, --since N)	Dotfiles.Dispatch.unknown_verb_runs_nothing	dispatch	tests/unit/proofs/test_dispatch_model.sh
-matrix: dot ai doctor: (default)	Dotfiles.Dispatch.unknown_verb_goes_to_the_plugin	dispatch	tests/unit/proofs/test_dispatch_model.sh
 matrix: dot ai run: "<prompt>" (usage without prompt)	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
 matrix: dot ai run: "<prompt>" one-shot on Claude	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
 matrix: dot ai: "<prompt>" / <tool> "<prompt>" one-shot	Dotfiles.Dispatch.dispatch_domain	dispatch	tests/unit/proofs/test_dispatch_model.sh
-matrix: dot ai delegate: "<prompt>" (usage without prompt)	Dotfiles.Dispatch.unknown_verb_goes_to_the_plugin	dispatch	tests/unit/proofs/test_dispatch_model.sh
 matrix: dot ai delegate: "<prompt>" [max-turns] [agent] [timeout]	Dotfiles.Dispatch.unknown_verb_goes_to_the_plugin	dispatch	tests/unit/proofs/test_dispatch_model.sh
 matrix: dot ai ask: "<question>" (usage without question)	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
 matrix: dot ai ask: "<question>" RAG query	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
-matrix: dot ai chat: [tool]	Dotfiles.Dispatch.unknown_verb_goes_to_the_plugin	dispatch	tests/unit/proofs/test_dispatch_model.sh
 matrix: dot ai install: [tool]	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
 matrix: dot ai install: (no terminal, no --yes) asks first, so an unattended bulk install installs nothing	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
 matrix: dot ai install: --yes / DOTFILES_YES=1 installs prerequisites and tools without asking	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
-matrix: dot ai serve: (default) start + fleet routing with the generated token; gateway refuses a missing token and a foreign Host; stop	Dotfiles.Dispatch.unknown_verb_goes_to_the_plugin	dispatch	tests/unit/proofs/test_dispatch_model.sh
 matrix: dot ai login: (default)	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
 matrix: dot ai: dashboard / dash (deprecated cockpit alias)	Dotfiles.Dispatch.dispatch_domain	dispatch	tests/unit/proofs/test_dispatch_model.sh
-matrix: dot ai: proxy / local (deprecated alias of ai serve)	Dotfiles.Dispatch.dispatch_domain	dispatch	tests/unit/proofs/test_dispatch_model.sh
 matrix: dot ai-setup → dot ai install --interactive: guided AI tool setup	Dotfiles.Dispatch.commands_are_sound	dispatch	tests/unit/proofs/test_dispatch_model.sh
 matrix: dot ai-query → dot ai ask: deprecated alias of ai ask (usage without question)	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
 matrix: dot cl → dot ai run claude: (usage without prompt; deprecated bridge)	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
@@ -690,12 +682,6 @@ matrix: dot keys (retired: exits 127 naming dot doctor): sign-check	Dotfiles.Dis
 matrix: dot keys (retired: exits 127 naming dot doctor): sign-check with an ssh signing key configured	Dotfiles.Dispatch.removed_name_runs_nothing	dispatch	tests/unit/proofs/test_dispatch_model.sh
 matrix: dot sandbox → dot config apply --sandbox: (default)	Dotfiles.Dispatch.commands_are_sound	dispatch	tests/unit/proofs/test_dispatch_model.sh
 matrix: dot mcp: (default = doctor)	Dotfiles.Dispatch.dispatch_domain	dispatch	tests/unit/proofs/test_dispatch_model.sh
-matrix: dot mcp doctor: (default)	Dotfiles.Dispatch.unknown_verb_goes_to_the_plugin	dispatch	tests/unit/proofs/test_dispatch_model.sh
-matrix: dot mcp doctor: --json / -j, --strict / -s	Dotfiles.Dispatch.unknown_verb_goes_to_the_plugin	dispatch	tests/unit/proofs/test_dispatch_model.sh
-matrix: dot mcp registry: (default table)	Dotfiles.Dispatch.unknown_verb_goes_to_the_plugin	dispatch	tests/unit/proofs/test_dispatch_model.sh
-matrix: dot mcp registry: --json / -j	Dotfiles.Dispatch.unknown_verb_goes_to_the_plugin	dispatch	tests/unit/proofs/test_dispatch_model.sh
-matrix: dot mcp registry: MCP_REGISTRY_CONFIG overrides the registry file	Dotfiles.Dispatch.unknown_verb_goes_to_the_plugin	dispatch	tests/unit/proofs/test_dispatch_model.sh
-matrix: dot mcp registry: dot_config/dotfiles/mcp-registry.json `servers` map	Dotfiles.Dispatch.unknown_verb_goes_to_the_plugin	dispatch	tests/unit/proofs/test_dispatch_model.sh
 matrix: dot mcp serve: stdio MCP server: JSON-RPC 2.0 on stdin/stdout, EOF shuts down	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
 matrix: dot mcp: <unknown> (usage, exit 1)	Dotfiles.Dispatch.dispatch_domain	dispatch	tests/unit/proofs/test_dispatch_model.sh
 matrix: dot mode → dot agent mode: (default = current)	Dotfiles.Dispatch.unknown_verb_runs_nothing	dispatch	tests/unit/proofs/test_dispatch_model.sh
@@ -733,8 +719,6 @@ matrix: dot agent delegate: (no name or command, exit 1)	Dotfiles.Dispatch.unkno
 matrix: dot agent a2a-card: (default)	Dotfiles.Dispatch.unknown_verb_goes_to_the_plugin	dispatch	tests/unit/proofs/test_dispatch_model.sh
 matrix: dot agent a2a-card: --json / -j	Dotfiles.Dispatch.unknown_verb_goes_to_the_plugin	dispatch	tests/unit/proofs/test_dispatch_model.sh
 matrix: dot agent a2a-card: --validate / --strict / -s	Dotfiles.Dispatch.unknown_verb_goes_to_the_plugin	dispatch	tests/unit/proofs/test_dispatch_model.sh
-matrix: dot agent conformance: (default)	Dotfiles.Dispatch.unknown_verb_goes_to_the_plugin	dispatch	tests/unit/proofs/test_dispatch_model.sh
-matrix: dot agent conformance: --json / -j, --strict / -s	Dotfiles.Dispatch.unknown_verb_goes_to_the_plugin	dispatch	tests/unit/proofs/test_dispatch_model.sh
 matrix: dot agent: <unknown> (usage, exit 1)	Dotfiles.Dispatch.dispatch_domain	dispatch	tests/unit/proofs/test_dispatch_model.sh
 matrix: dot agents list → dot agent context show: (default)	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
 matrix: dot agents check → dot agent context check: (in sync, exit 0)	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
@@ -751,15 +735,9 @@ matrix: dot fleet drift: check (default)	Dotfiles.Dispatch.unknown_verb_runs_not
 matrix: dot fleet drift: history [count]	Dotfiles.Dispatch.unknown_verb_runs_nothing	dispatch	tests/unit/proofs/test_dispatch_model.sh
 matrix: dot fleet drift: predict	Dotfiles.Dispatch.unknown_verb_runs_nothing	dispatch	tests/unit/proofs/test_dispatch_model.sh
 matrix: dot fleet drift: <unknown> (exit 1)	Dotfiles.Dispatch.unknown_verb_runs_nothing	dispatch	tests/unit/proofs/test_dispatch_model.sh
-matrix: dot fleet events: [count]	Dotfiles.Dispatch.unknown_verb_goes_to_the_plugin	dispatch	tests/unit/proofs/test_dispatch_model.sh
-matrix: dot fleet events: (no events recorded yet)	Dotfiles.Dispatch.unknown_verb_goes_to_the_plugin	dispatch	tests/unit/proofs/test_dispatch_model.sh
 matrix: dot fleet namespace: show (default)	Dotfiles.Dispatch.unknown_verb_runs_nothing	dispatch	tests/unit/proofs/test_dispatch_model.sh
-matrix: dot fleet ns: alias of fleet namespace	Dotfiles.Dispatch.unknown_verb_goes_to_the_plugin	dispatch	tests/unit/proofs/test_dispatch_model.sh
 matrix: dot fleet namespace: set <name> (writes .chezmoidata.toml)	Dotfiles.Dispatch.unknown_verb_runs_nothing	dispatch	tests/unit/proofs/test_dispatch_model.sh
 matrix: dot fleet namespace: set <invalid> (exit 1) / set (no name, exit 1) / <unknown> (exit 1)	Dotfiles.Dispatch.unknown_verb_runs_nothing	dispatch	tests/unit/proofs/test_dispatch_model.sh
-matrix: dot fleet enforce: status (default)	Dotfiles.Dispatch.unknown_verb_goes_to_the_plugin	dispatch	tests/unit/proofs/test_dispatch_model.sh
-matrix: dot fleet enforce: set advisory\|strict (writes agent-profiles.json)	Dotfiles.Dispatch.unknown_verb_goes_to_the_plugin	dispatch	tests/unit/proofs/test_dispatch_model.sh
-matrix: dot fleet enforce: set <invalid> (exit 1) / set (no mode, exit 1) / <unknown> (exit 1)	Dotfiles.Dispatch.unknown_verb_goes_to_the_plugin	dispatch	tests/unit/proofs/test_dispatch_model.sh
 matrix: dot fleet apply: --dry-run / -n	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
 matrix: dot fleet apply: --host <name>, --cmd <shell>, --jobs / -j <n>	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
 matrix: dot fleet apply: --host <unknown> (exit 1) / unknown flag (exit 1)	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
