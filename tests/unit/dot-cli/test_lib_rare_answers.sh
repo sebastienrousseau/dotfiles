@@ -59,10 +59,53 @@ assert_equals "0|1" "$RC|$OUT" "another one, or another tool of that version, is
 unpinned 'return 1'
 assert_equals "0|2" "$RC|$OUT" "and a mise that does not answer has a status of its own"
 
+test_start "the_missing_tools_are_named_up_to_five"
+with_lib lib/dot/preflight.sh 'mise() { [[ "$PWD" == "$HOME" ]] || return 1; printf "%s 1.0\n" a b b c ${more:-}; }; mkdir project; cd project
+  dot_mise_missing; more="d e f g" dot_mise_missing; mise() { :; }; dot_mise_missing'
+assert_equals "0|a, b, c
+a, b, c, d, e and 2 more" "$RC|$OUT" "as the home pins them, and nothing when none is"
+
 test_start "an_apply_that_fails_is_a_failure_with_its_reason"
 with_lib lib/dot/externals.sh 'chezmoi() { [[ "$1" == apply ]] || echo "chezmoi: Get \"https://x.invalid/f\": no route" >&2; return 3; }
   rc=0; dot_chezmoi_apply || rc=$?; echo "$rc"'
 assert_contains "could not be downloaded: https://x.invalid/f" "$OUT" "it names the download that stopped it"
 assert_equals "0|3" "$RC|$(tail -n 1 <<<"$OUT")" "and keeps the status of the apply"
+
+# ── where dot is ─────────────────────────────────────────────────────────────
+test_start "only_a_full_path_without_detours_is_plain"
+with_lib lib/dot/sdk.sh 'for path in /a/b / a/b /a//b /a/./b /a/../b /a/.. /a/.b; do ! _dot_is_plain_path "$path" || echo "$path"; done'
+assert_equals "0|/a/b
+/a/.b" "$RC|$OUT" "the others are looked up"
+
+test_start "a_link_anywhere_above_a_path_is_seen"
+with_lib lib/dot/sdk.sh 'mkdir -p real/a; ln -s real link; for path in real/a link/a link; do ! _dot_has_link "$HOME/$path" || echo "$path"; done'
+assert_equals "0|link/a
+link" "$RC|$OUT" "and only there"
+
+test_start "a_source_without_a_version_file_is_no_error"
+with_lib lib/dot/sdk.sh '_dot_find_source() { REPLY="$HOME"; }; DOTFILES_VERSION=1.2.3 dotfiles_version
+  printf "{\n  \"version\": \"4.5.6\"\n}\n" >package.json; dotfiles_version'
+assert_equals "0|1.2.3
+4.5.6" "$RC|$OUT" "the environment says it then"
+
+test_start "a_launcher_that_works_is_left_alone"
+launcher='mkdir -p .local/bin co/bin; : >co/bin/dot; chmod +x co/bin/dot; dot_chezmoi_tree() { echo "$HOME/co"; }
+  start() { echo "exec \"$1/defaults/../bin/dot\" \"\$@\"" >.local/bin/dot; }; keep() { rc=0; dot_launcher_keep_running || rc=$?; echo "$rc"; }; '
+with_lib lib/dot/source-tree.sh "$launcher"'keep; start "$HOME/co"; keep'
+assert_equals "0|1
+1" "$RC|$OUT" "and so is one that is not there"
+with_lib lib/dot/source-tree.sh "$launcher"'start /gone; dot_chezmoi_tree() { return 1; }; keep; cat .local/bin/dot'
+assert_equals '0|1
+exec "/gone/defaults/../bin/dot" "$@"' "$RC|$OUT" "and one that no source can take over"
+with_lib lib/dot/source-tree.sh "$launcher"'start /gone; keep; cat .local/bin/dot'
+assert_equals "0|/gone
+0
+exec \"$H/co/defaults/../bin/dot\" \"\$@\"" "$RC|$OUT" "one that names a release that is gone starts the source"
+
+test_start "a_file_that_cannot_take_the_old_ones_place_is_a_failure"
+with_lib lib/dot/whole-file.sh 'echo old >f; mv() { return 1; }; rc=0; dot_write_whole --replace f echo new || rc=$?; echo "$rc"; cat f; ls -A'
+assert_equals "0|1
+old
+f" "$RC|$OUT" "the old one stays, and nothing beside it"
 
 print_summary

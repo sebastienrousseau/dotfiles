@@ -163,4 +163,34 @@ w/a-1.png
 a-0.png
 a-1.png" "$RC|$OUT" "a frame that is there is named"
 
+test_start "an_agent_mode_without_a_known_sandbox_is_a_failure"
+with_functions plugins/agent/libexec/agent.sh _agent_mode_current '_agent_current_profile() { echo ask; }; _agent_profile_exists() { :; }
+  dot_agent_session_log() { :; }; ui_header() { :; }; ui_ok() { :; }; ui_fail() { echo "$1 $2"; }; _agent_profile_field() { :; }
+  dot_sandbox_setting() { return 1; }; rc=0; _agent_mode_current || rc=$?; echo "$rc"
+  dot_sandbox_setting() { echo on; }; rc=0; _agent_mode_current || rc=$?; echo "$rc"'
+assert_equals "0|Sandbox unknown
+1
+0" "$RC|$OUT" "and one with it is not"
+
+test_start "a_masked_word_is_known_from_a_plain_one"
+with_functions plugins/agent/libexec/agent.sh _agent_is_masked 'for word in "***" "KEY=***" "Bearer: ***" "**" "a***"; do ! _agent_is_masked run "$word" || echo "$word"; done'
+assert_equals "0|***
+KEY=***
+Bearer: ***" "$RC|$OUT" "a command with one is not run again"
+
+test_start "a_prompt_is_not_taken_for_a_misspelt_agent"
+near='source "$ROOT/lib/dot/ai-roster.sh"; for words in "claud" "Claud" "claud|fix this" "claud|it" "claud|a|b c"; do IFS="|" read -ra word <<<"$words"
+  rc=0; _ai_refuse_near_agent "${word[@]}" 2>/dev/null || rc=$?; echo "$rc"; done'
+with_functions plugins/ai/libexec/ai/ai-commands.sh _ai_refuse_near_agent "$near"
+assert_equals "0|0
+1
+0
+1
+1" "$RC|$OUT" "only a name in small letters, alone or before one quoted prompt"
+
+test_start "an_update_of_an_unknown_tool_is_a_failure"
+with_functions plugins/ai/libexec/ai/ai-commands.sh _ai_update 'dot_apply_yes_flag() { :; }; ai_update_todo() { echo "no $1"; return 1; }; rc=0; _ai_update nope || rc=$?; echo "$rc"'
+assert_equals "0|no nope
+1" "$RC|$OUT" "not an update with nothing to do"
+
 print_summary
