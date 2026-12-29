@@ -299,5 +299,10 @@ mod tests {
     fn json_nested_too_deep_is_not_followed() {
         assert!(Value::parse(&("[".repeat(100) + &"]".repeat(100))).is_some());
         assert!(Value::parse(&"[".repeat(1_000_000)).is_none());
+        for (open, close) in [("[", "]"), (r#"{"a":"#, "}")] {
+            let nested = |n: usize| open.repeat(n) + "1" + &close.repeat(n);
+            assert!(Value::parse(&nested(MAX_DEPTH)).is_some());
+            assert!(Value::parse(&nested(MAX_DEPTH + 1)).is_none());
+        }
     }
 }

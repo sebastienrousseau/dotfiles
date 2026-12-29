@@ -46,6 +46,7 @@ pub(crate) fn linear(v: f64) -> f64 {
 /// Hue (0 to 360), saturation and lightness (0 to 1).
 fn hsluv(colour: [f64; 3]) -> [f64; 3] {
     let [lightness, u, v] = luv(xyz(colour.map(linear)));
+    // go-colorful takes a blue at 270 degrees and a teal at 225 for red.
     let hue = if (v - u).abs() > 1e-4 && u.abs() > 1e-4 {
         (57.295_779_513_082_32 * v.atan2(u) + 360.0) % 360.0
     } else {
@@ -105,28 +106,31 @@ fn greatest_chroma(lightness: f64, hue: f64) -> f64 {
     edges(lightness)
         .iter()
         .map(|[slope, offset]| offset / (angle.sin() - slope * angle.cos()))
-        .filter(|length| *length > 0.0)
+        .filter(|length| length.is_sign_positive())
         .fold(f64::MAX, f64::min)
 }
 
 /// The six lines around the colours sRGB has at this lightness.
 fn edges(lightness: f64) -> [[f64; 2]; 6] {
-    let cube = (lightness + 16.0).powi(3) / 1_560_896.0;
-    let scale = if cube > 0.008_856_451_679_035_631 {
-        cube
-    } else {
-        lightness / 903.296_296_296_296_3
-    };
-    let mut lines = [[0.0; 2]; 6];
-    for (i, line) in lines.iter_mut().enumerate() {
-        let (m, k) = (TO_RGB[i / 2], if i % 2 == 0 { 0.0 } else { 1.0 });
+    // The definition has another scale below a lightness of 8. It moves only
+    // the lines where a channel is full, and no colour so dark is near one.
+    let scale = (lightness + 16.0).powi(3) / 1_560_896.0;
+    let line = |m: [f64; 3], full: f64| {
         let slope = (284_517.0 * m[0] - 94_839.0 * m[2]) * scale;
         let offset = (838_422.0 * m[2] + 769_860.0 * m[1] + 731_718.0 * m[0]) * lightness * scale
-            - 769_860.0 * k * lightness;
-        let below = (632_260.0 * m[2] - 126_452.0 * m[1]) * scale + 126_452.0 * k;
-        *line = [slope / below, offset / below];
-    }
-    lines
+            - 769_860.0 * full * lightness;
+        let below = (632_260.0 * m[2] - 126_452.0 * m[1]) * scale + 126_452.0 * full;
+        [slope / below, offset / below]
+    };
+    let [red, green, blue] = TO_RGB;
+    [
+        line(red, 0.0),
+        line(red, 1.0),
+        line(green, 0.0),
+        line(green, 1.0),
+        line(blue, 0.0),
+        line(blue, 1.0),
+    ]
 }
 
 #[cfg(test)]
@@ -167,6 +171,14 @@ mod tests {
             for (got, want) in hsluv(colour).into_iter().zip(want) {
                 assert!((got - want).abs() < 2e-4, "{colour:?}: {got} for {want}");
             }
+        }
+    }
+
+    #[test]
+    fn a_hue_that_go_took_for_red_is_red_here_too() {
+        for colour in [[28.0, 0.0, 96.0], [1.0, 145.0, 180.0]] {
+            let [hue, saturation, _] = hsluv(colour.map(|channel| channel / 255.0));
+            assert!(hue < 1e-9 && saturation > 0.1, "{colour:?}: {hue}");
         }
     }
 

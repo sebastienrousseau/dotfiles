@@ -141,6 +141,19 @@ fn a_table_asks_the_terminal_nothing() {
 }
 
 #[test]
+fn a_terminal_without_colours_is_not_asked_for_its_background() {
+    let script = format!("echo A | dot-ui run; {SAY_STATUS}");
+    let plain = [("TERM", "xterm-kitty"), ("NO_COLOR", "1")];
+    let mut terminal = OnTerminal::start(&script, &plain);
+    terminal.wait_for("status=0");
+    assert!(
+        !terminal.screen.contains("\x1b]11"),
+        "{:?}",
+        terminal.screen
+    );
+}
+
+#[test]
 fn a_list_without_a_terminal_of_its_own_cannot_be_shown() {
     // Standard error is a terminal, but not the one this session has. macOS
     // has no `setsid`: there the shell says so, with a status of its own.
