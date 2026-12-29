@@ -47,6 +47,30 @@ cursor_ends_shown "run_cmd"
 sleep 0.3
 assert_false "kill -0 '$(cat "$WORK/pid")' 2>/dev/null" "the work has stopped too"
 
+test_start "doctor_ends_when_the_tool_it_asks_takes_the_key"
+mkdir -p "${WORK:?}/bin" "${WORK:?}/home"
+# In Python: a shell with a trap still dies of the signal now and then. The
+# question is the one about a tool that is not on PATH, so PATH is short.
+PY="$(python3 -c 'import sys; print(sys.executable)')"
+cat >"${WORK:?}/bin/mise" <<EOF
+#!$PY
+import signal, sys, time
+if "--installed" in sys.argv:
+    signal.signal(signal.SIGINT, lambda *_: sys.exit(1))
+    with open("/dev/tty", "w") as tty:
+        tty.write("MISE ASKED\n")
+    time.sleep(3)
+sys.exit(1)
+EOF
+chmod +x "${WORK:?}/bin/mise"
+RC=0
+OUT="$(env -i HOME="$WORK/home" XDG_RUNTIME_DIR="$WORK/home" TMPDIR="$WORK/home" TERM=xterm LANG=C \
+  PATH="$WORK/bin:/usr/bin:/bin" "$PY" "$REPO_ROOT/tests/framework/pty_run.py" --timeout 60 \
+  --after "MISE ASKED" --send '\x03' -- "${BASH:-bash}" "$REPO_ROOT/scripts/diagnostics/doctor.sh")" || RC=$?
+assert_contains "MISE ASKED" "$OUT" "mise was asked"
+assert_equals 130 "$RC" "mise ends as if it had failed; dot doctor stops all the same"
+assert_not_contains "Performance" "$OUT" "and no later check runs"
+
 test_start "the_callers_handler_still_runs"
 press '\x03' 'trap "echo CLEANED; exit 7" INT; ui_spinner_start "Backing up"; sleep 3; ui_spinner_stop'
 assert_equals 7 "$RC" "with the caller's own status"

@@ -601,4 +601,7 @@ _doctor_main() {
   _doctor_summary
 }
 
+# mise and others take Ctrl-C themselves and end as if they had failed; bash
+# would then go on to the next check.
+trap 'exit 130' INT
 _doctor_main
