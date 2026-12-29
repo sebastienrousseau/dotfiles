@@ -63,5 +63,10 @@ test_start "manual_theme_disables_auto_mode"
 assert_file_contains "$CHEZMOI_CFG" 'theme = "maui-dark"' "manual palette is cached"
 assert_file_contains "$CHEZMOI_CFG" 'theme_mode = "dark"' "manual mode replaces auto"
 
+# dot theme reads the same file with a reader of its own.
+test_start "switch_reads_the_theme_from_the_data_table_alone"
+printf '[other]\ntheme = "maui-light"\n[data]\nemail = "me@example.invalid"\n' >"$CHEZMOI_CFG"
+assert_not_contains "maui-light" "$(bash "$REPO_ROOT/scripts/theme/switch.sh" current 2>&1)" "not from another table"
+
 echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"
 [[ $TESTS_FAILED -eq 0 ]]

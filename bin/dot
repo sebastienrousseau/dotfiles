@@ -90,7 +90,7 @@ _dot_checkout_above() {
     repo_candidate="$(cd "$candidate" && pwd 2>/dev/null)" || continue
     if [ -n "$repo_candidate" ] && [ -f "$repo_candidate/lib/dot/ui.sh" ]; then
       dir="$repo_candidate"
-      return 0
+      break
     fi
   done
 }
@@ -233,7 +233,7 @@ _dot_data() {
   local line
   if [[ ! -f "${_DOT_SRC:-.}/lib/dot/data/$1" ]]; then
     [[ "$1" != routes.txt ]] || printf '%s\n' 'help|help' '--help|help' '-h|help' 'version|version' 2>/dev/null || true
-    return 0
+    return 0 # mutation: ignore every caller reads the output through a process substitution
   fi
   while IFS= read -r line || [[ -n "$line" ]]; do
     printf '%s\n' "$line" 2>/dev/null || return 0

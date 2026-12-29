@@ -68,6 +68,16 @@ doctor_run
 line="$(printf '%s\n' "$OUT" | grep 'uncached slow-init tools' || true)"
 assert_contains "none detected" "$line" "lazy-loaded fnm is exempt"
 
+test_start "doctor_counts_only_atuin_s_filter_patterns"
+mkdir -p "$H/.config/atuin"
+{
+  printf 'cwd_filter = [\n'
+  for n in 1 2 3 4 5 6 7 8 9 10 11 12; do printf '  "/tmp/%s",\n' "$n"; done
+  printf ']\nhistory_filter = [\n  "^secret",\n]\n'
+} >"$H/.config/atuin/config.toml"
+doctor_run
+assert_not_contains "patterns (chezmoi-managed)" "$OUT" "one pattern is not the managed list, whatever other lists hold"
+
 # A package manager that cannot read its database (a container, a chroot)
 # answers with an error; under pipefail that ended the report.
 printf 'ID=test\nPRETTY_NAME="Test Linux"\n' >"$H/os-release"

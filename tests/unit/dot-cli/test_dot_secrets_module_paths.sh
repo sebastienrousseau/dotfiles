@@ -58,6 +58,13 @@ printf '[data]\nprofile = "x"\n\n[data.secrets]\n\n[data.secrets.policy]\nprovid
 secrets_run secrets provider
 assert_equals "0" "$DOT_FIXTURE_RC" "provider should exit 0"
 assert_contains "pass" "$DOT_FIXTURE_OUT" "the host's provider wins over the source's"
+
+test_start "secret_status_says_who_chose_the_provider"
+secrets_run status --json
+assert_contains '"chosen_by":"policy"' "$DOT_FIXTURE_OUT" "the policy names pass"
+printf '[data.secrets.policy]\nprovider = "auto"\n' >"$HOST_CFG"
+secrets_run status --json
+assert_contains '"chosen_by":"auto"' "$DOT_FIXTURE_OUT" "auto in the policy is no choice"
 rm -f "$HOST_CFG"
 
 # ── 2. secrets-init without the age-init helper ────────────────────────────

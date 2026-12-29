@@ -163,6 +163,36 @@ assert_equals 70 "$(_json_field score)" "fixture scores exactly 70"
 _run_health "$BIN" "$HOME_DIR"
 assert_contains "$GOOD" "$OUT" "score 70 reads Good"
 
+# ── the score bar is green from 80, yellow from 60, red below ──────────
+# bar_colour BIN HOME: "SCORE COLOUR" of the bar, as a terminal gets it.
+bar_colour() {
+  _run_health "$1" "$2" --json
+  printf '%s ' "$(_json_field score)"
+  rm -f "$TMP/tty.rc" "$TMP/tty.raw"
+  cat >"$TMP/tty.sh" <<EOF
+unset ZINIT_HOME NO_COLOR
+export PATH='$1' HOME='$2' SHELL='$1/zsh' TERM=xterm XDG_CONFIG_HOME='$2/.config'
+export XDG_DATA_HOME='$2/.local/share' XDG_CACHE_HOME='$2/.cache' XDG_STATE_HOME='$2/.local/state'
+'$REAL_BASH' '$HEALTH_FILE'
+echo >'$TMP/tty.rc'
+EOF
+  # script(1) sends an end of input to the terminal when its own input ends.
+  for _ in {1..400}; do [[ ! -f "$TMP/tty.rc" ]] && sleep 0.05 || break; done |
+    if [[ "$(uname -s)" == Darwin ]]; then
+      script -q "$TMP/tty.raw" "$REAL_BASH" "$TMP/tty.sh" >/dev/null 2>&1
+    else
+      script -qec "$REAL_BASH '$TMP/tty.sh'" "$TMP/tty.raw" >/dev/null 2>&1
+    fi
+  sed -n 's/.*Health Score: \[.\[\([0-9]*\)m.*/\1/p' "$TMP/tty.raw"
+}
+if command -v script >/dev/null 2>&1; then
+  test_start "the_bar_changes_colour_at_80_and_60"
+  ten=(rustc go fzf fd bat rg eza zoxide atuin delta)
+  twenty=("${ten[@]}" yq sops just zellij hyperfine ghostty starship fc-list gpg mise)
+  assert_equals "80 32" "$(bar_colour "$(_bin score80 "${ten[@]}")" "$(_home score80 7)")" "exactly 80 is green"
+  assert_equals "60 33" "$(bar_colour "$(_bin score60 "${twenty[@]}")" "$(_home score60 7)")" "exactly 60 is yellow"
+fi
+
 # ── H3: warnings alone are enough for the --fix tip ────────────────────
 test_start "fix_tip_on_warnings_only"
 BIN="$(_bin warnonly rustc)"
