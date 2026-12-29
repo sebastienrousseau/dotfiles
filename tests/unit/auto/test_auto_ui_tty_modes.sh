@@ -194,7 +194,6 @@ PTY_BASH_HAS_VARFD=0
 #   * That exit status travels through a file rather than script(1),
 #     whose own status differs between the BSD and util-linux builds.
 TTY_OUT="$WORK/tty.out"
-export TERM=xterm # a CI runner has none, or a dumb one
 tty_run() {
   local snippet="$1" stdin_text="${2:-}" inner rcfile rc
   inner="$WORK/tty_inner.sh"

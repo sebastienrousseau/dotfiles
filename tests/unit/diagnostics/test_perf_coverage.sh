@@ -53,7 +53,7 @@ assert_contains "Good (tune to reach 100)" "$OUT" "score lands in the good band"
 
 test_start "perf_measures_powershell_with_gum_rendering"
 if command -v python3 >/dev/null 2>&1; then
-  perf_run env NO_COLOR=1 TERM=xterm python3 -c '
+  perf_run env NO_COLOR=1 python3 -c '
 import os, pty, sys
 status = pty.spawn(sys.argv[1:])
 sys.exit(os.WEXITSTATUS(status) if os.WIFEXITED(status) else 1)

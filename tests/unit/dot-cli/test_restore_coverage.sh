@@ -69,7 +69,7 @@ mkdir -p "$H/.local/share/dotfiles/backups/backup-1" "$H/.local/share/chezmoi/.g
 rc="$(run_restore "$H" "$BIN" --list)"
 assert_equals "0" "$rc" "--list exits 0"
 assert_file_contains "$OUT" "def5678 chezmoi-source commit" "git history comes from chezmoi source"
-assert_file_contains "$CALLS" "git -C $H/.local/share/chezmoi log --oneline -10" "log runs in chezmoi source"
+assert_file_contains "$CALLS" "git -C $H/.local/share/chezmoi --no-pager log --oneline -10" "log runs in chezmoi source"
 
 test_start "git_restore_without_chezmoi_is_refused"
 H="$(new_home gitsrc)"

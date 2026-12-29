@@ -31,6 +31,9 @@ unset DOTFILES_AI DOTFILES_DIR
 # test of a terminal took it for a session nobody answers.
 unset DOTFILES_NONINTERACTIVE DOTFILES_PROFILE CODESPACES REMOTE_CONTAINERS
 export DOTFILES_CONTAINER=0
+# Nor which terminal it was started from: a CI runner has none, or a dumb one,
+# which gets no colour. A test of a dumb terminal says so.
+[[ "${TERM:-dumb}" != dumb ]] || export TERM=xterm
 # Agents run in a sandbox unless told otherwise. The stand-ins of a test about
 # something else write their logs outside it, and need no bubblewrap here:
 # test_agent_sandbox.sh takes this away again.
