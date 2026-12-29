@@ -1,7 +1,5 @@
 # shellcheck shell=bash
 # Heroku Config & Clients aliases
-[[ -n "${_HEROKU_CONFIG_LOADED:-}" ]] && return 0
-_HEROKU_CONFIG_LOADED=1
 
 # Clients aliases
 # hkclc: Create a new OAuth client.

@@ -1,7 +1,5 @@
 # shellcheck shell=bash
 # Heroku Certs aliases
-[[ -n "${_HEROKU_CERTS_LOADED:-}" ]] && return 0
-_HEROKU_CERTS_LOADED=1
 
 # hkca: Show ACM status for an app.
 alias hkca='heroku certs:auto'

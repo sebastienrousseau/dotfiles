@@ -1,7 +1,5 @@
 # shellcheck shell=bash
 # Heroku Container aliases
-[[ -n "${_HEROKU_CONTAINER_LOADED:-}" ]] && return 0
-_HEROKU_CONTAINER_LOADED=1
 
 # hkct: Use containers to build and deploy Heroku apps.
 alias hkct='heroku container'

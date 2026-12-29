@@ -2,8 +2,6 @@
 # SPDX-License-Identifier: Apache-2.0 OR MIT
 # Copyright (c) 2015-2026 Sebastien Rousseau
 # GPG Encryption & Decryption, Signing & Verification
-[[ -n "${_GPG_CRYPTO_LOADED:-}" ]] && return 0
-_GPG_CRYPTO_LOADED=1
 
 # Encryption & Decryption
 gpgencrypt() {

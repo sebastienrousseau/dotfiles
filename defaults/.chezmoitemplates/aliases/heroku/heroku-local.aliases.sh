@@ -1,7 +1,5 @@
 # shellcheck shell=bash
 # Heroku Local & Maintenance & Members aliases
-[[ -n "${_HEROKU_LOCAL_LOADED:-}" ]] && return 0
-_HEROKU_LOCAL_LOADED=1
 
 # Local aliases
 # hkloc: Run heroku app locally.

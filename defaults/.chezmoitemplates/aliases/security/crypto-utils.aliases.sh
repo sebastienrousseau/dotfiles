@@ -2,8 +2,6 @@
 # SPDX-License-Identifier: Apache-2.0 OR MIT
 # Copyright (c) 2015-2026 Sebastien Rousseau
 # Cryptographic Utilities (Checksums, Password Generation, File Encryption)
-[[ -n "${_CRYPTO_UTILS_LOADED:-}" ]] && return 0
-_CRYPTO_UTILS_LOADED=1
 
 # Hashing Utilities (with fallback for macOS)
 dot_hash_sha256() {

@@ -26,7 +26,7 @@ These aliases are defined in `python.aliases.sh`. Loaded by the lazy alias layer
 | `uvv` | `uv venv` | Only when `uv` is on PATH. |
 | `pip` | function | Only when `python3` is on PATH. |
 | `py` | `python` | Quick Python access. Only when `python3` is on PATH. |
-| `ipy` | `ipython` | Interactive Python shell. Only when `python3` is on PATH. |
+| `ipy` | `ipython` | Interactive Python shell. Only when `python3` and `ipython` are on PATH. |
 | `pyv` | `python --version` | Show Python version. Only when `python3` is on PATH. |
 | `pydoc` | `python -m pydoc` | Python documentation. Only when `python3` is on PATH. |
 | `pipi` | `pip install` | Install packages. Only when `python3` is on PATH. |
@@ -36,14 +36,14 @@ These aliases are defined in `python.aliases.sh`. Loaded by the lazy alias layer
 | `pipf` | `pip freeze` | Show frozen requirements. Only when `python3` is on PATH. |
 | `pipr` | `pip install -r` | Install from requirements. Only when `python3` is on PATH. |
 | `pipout` | `pip freeze > requirements.txt` | Save requirements. Only when `python3` is on PATH. |
-| `pep8` | `autopep8` | Code formatting. Only when `python3` is on PATH. |
-| `lint` | `pylint` | Code linting. Only when `python3` is on PATH. |
-| `black` | `python -m black` | Code formatting with black. Only when `python3` is on PATH. |
-| `mypy` | `python -m mypy` | Static type checking. Only when `python3` is on PATH. |
-| `ruff` | `python -m ruff` | Fast Python linter. Only when `python3` is on PATH. |
+| `pep8` | `autopep8` | Code formatting. Only when `python3` and `autopep8` are on PATH. |
+| `lint` | `pylint` | Code linting. Only when `python3` and `pylint` are on PATH. |
+| `black` | `python -m black` | Code formatting with black. Only when `python3` is on PATH and `black` is not. |
+| `mypy` | `python -m mypy` | Static type checking. Only when `python3` is on PATH and `mypy` is not. |
+| `ruff` | `python -m ruff` | Fast Python linter. Only when `python3` is on PATH and `ruff` is not. |
 | `rf` | `ruff check --fix` | Ruff auto-fix lint pass. Only when `python3` is on PATH. |
 | `rfmt` | `ruff format` | Ruff formatter. Only when `python3` is on PATH. |
-| `pytest` | `python -m pytest` | Run tests. Only when `python3` is on PATH. |
+| `pytest` | `python -m pytest` | Run tests. Only when `python3` is on PATH and `pytest` is not. |
 | `pytestv` | `pytest -v` | Verbose test output. Only when `python3` is on PATH. |
 | `pytestc` | `pytest --cov` | Test coverage. Only when `python3` is on PATH. |
 | `unittest` | `python -m unittest` | Run unittest. Only when `python3` is on PATH. |

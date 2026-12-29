@@ -21,7 +21,7 @@ These aliases are defined in `archives.aliases.sh`. Loaded by the eager alias la
 | `backup` | function | `backup <file-or-dir> [format]`: write `<name>-backup-<timestamp>` as tgz (default), tbz2, txz, tzst, zip or 7z. |
 | `zap` | `dot_confirm_destructive "rm -vi (zap)" && rm -vi` | Asks for confirmation, then removes interactively and verbosely. Only when `DOTFILES_SAFE_ALIASES=1`. |
 | `x` | `extract` | Extract any supported archive with `extract`. |
-| `l7z` | `7z l` | List 7z archive contents. |
+| `l7z` | `7z l` | List 7z archive contents. Only when `7z` is on PATH. |
 | `ltar` | `tar -tvf` | List tar archive contents. |
 | `ltgz` | `tar -tzvf` | List tar.gz archive contents. |
 | `ltbz` | `tar -tjvf` | List tar.bz2 archive contents. |
@@ -30,8 +30,8 @@ These aliases are defined in `archives.aliases.sh`. Loaded by the eager alias la
 | `lzip` | `unzip -l` | List zip archive contents. |
 | `lrar` | `unrar l` | List rar archive contents. Only when `unrar` is on PATH. |
 | `lar` | `list_archive` | Generic list archive contents. |
-| `c7z` | `7z a` | Create 7z archive. |
-| `x7z` | `7z x` | Extract 7z archive. |
+| `c7z` | `7z a` | Create 7z archive. Only when `7z` is on PATH. |
+| `x7z` | `7z x` | Extract 7z archive. Only when `7z` is on PATH. |
 | `ctar` | `tar -cvf` | Create tar archive. |
 | `xtar` | `tar -xvf` | Extract tar archive. |
 | `ctgz` | `tar -zcvf` | Create tar.gz archive. |
@@ -52,10 +52,10 @@ These aliases are defined in `archives.aliases.sh`. Loaded by the eager alias la
 | `xbz` | `bzip2 -dk` | Extract bzip2. |
 | `cxz` | `xz -z` | Compress with xz. |
 | `xxz` | `xz -d` | Extract xz. |
-| `czst` | `zstd -z` | Compress with zstd. |
-| `xzst` | `zstd -d` | Extract zstd. |
-| `clz4` | `lz4 -zc` | Compress with lz4. |
-| `xlz4` | `lz4 -dc` | Extract lz4. |
+| `czst` | `zstd -z` | Compress with zstd. Only when `zstd` is on PATH. |
+| `xzst` | `zstd -d` | Extract zstd. Only when `zstd` is on PATH. |
+| `clz4` | `lz4 -zc` | Compress with lz4. Only when `lz4` is on PATH. |
+| `xlz4` | `lz4 -dc` | Extract lz4. Only when `lz4` is on PATH. |
 | `ac` | `compress` | Generic compression (Archive Create) |
 | `acl` | `compress_large` | Legacy compress_large. |
 | `bak` | `backup` | Quick backup function. |

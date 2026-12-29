@@ -1,7 +1,5 @@
 # shellcheck shell=bash
 # Heroku Buildpacks aliases
-[[ -n "${_HEROKU_BUILDPACKS_LOADED:-}" ]] && return 0
-_HEROKU_BUILDPACKS_LOADED=1
 
 # hkbpac: Display autocomplete installation instructions.
 alias hkbpac='heroku autocomplete'

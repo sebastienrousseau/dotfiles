@@ -2,8 +2,6 @@
 # SPDX-License-Identifier: Apache-2.0 OR MIT
 # Copyright (c) 2015-2026 Sebastien Rousseau
 # OpenSSL Certificate Operations
-[[ -n "${_OPENSSL_CERTS_LOADED:-}" ]] && return 0
-_OPENSSL_CERTS_LOADED=1
 
 alias sslx509='openssl x509' # X.509 certificate utility
 

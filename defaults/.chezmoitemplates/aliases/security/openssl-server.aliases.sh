@@ -2,8 +2,6 @@
 # SPDX-License-Identifier: Apache-2.0 OR MIT
 # Copyright (c) 2015-2026 Sebastien Rousseau
 # OpenSSL Server & CA Operations
-[[ -n "${_OPENSSL_SERVER_LOADED:-}" ]] && return 0
-_OPENSSL_SERVER_LOADED=1
 
 # CA Operations
 sslca() {

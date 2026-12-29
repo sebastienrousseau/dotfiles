@@ -2,8 +2,6 @@
 # SPDX-License-Identifier: Apache-2.0 OR MIT
 # Copyright (c) 2015-2026 Sebastien Rousseau
 # OpenSSL Connection Testing
-[[ -n "${_OPENSSL_CONNECTIONS_LOADED:-}" ]] && return 0
-_OPENSSL_CONNECTIONS_LOADED=1
 
 sslconnect() {
   [[ -z "$1" ]] && {

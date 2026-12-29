@@ -30,6 +30,8 @@ These aliases are defined in `crypto-utils.aliases.sh`, `gpg-crypto.aliases.sh`,
 
 ### `gpg-crypto.aliases.sh`
 
+Every definition in this file exists only when `gpg` is on PATH.
+
 | Name | Definition | Notes |
 | --- | --- | --- |
 | `gpgencrypt` | function |  |
@@ -45,6 +47,8 @@ These aliases are defined in `crypto-utils.aliases.sh`, `gpg-crypto.aliases.sh`,
 | `gpgverifyf` | `gpg --verify-files` |  |
 
 ### `gpg-keys.aliases.sh`
+
+Every definition in this file exists only when `gpg` is on PATH.
 
 | Name | Definition | Notes |
 | --- | --- | --- |
@@ -64,6 +68,8 @@ These aliases are defined in `crypto-utils.aliases.sh`, `gpg-crypto.aliases.sh`,
 
 ### `gpg-keyserver.aliases.sh`
 
+Every definition in this file exists only when `gpg` is on PATH.
+
 | Name | Definition | Notes |
 | --- | --- | --- |
 | `gpgsearch` | `gpg --search-keys` |  |
@@ -73,6 +79,8 @@ These aliases are defined in `crypto-utils.aliases.sh`, `gpg-crypto.aliases.sh`,
 | `gpgkrefresh` | `gpg --keyserver hkps://keys.openpgp.org --refresh-keys` |  |
 
 ### `gpg-trust.aliases.sh`
+
+Every definition in this file exists only when `gpg` is on PATH.
 
 | Name | Definition | Notes |
 | --- | --- | --- |
@@ -86,13 +94,13 @@ These aliases are defined in `crypto-utils.aliases.sh`, `gpg-crypto.aliases.sh`,
 
 These wrap `scripts/security/lock-configs.sh` from the source checkout (`$DOTFILES_DIR`, `~/.dotfiles` when unset), or from the legacy source location `~/.local/share/chezmoi`. With neither present, the aliases are not defined.
 
-Every definition in this file exists only when file `$script_path` exists.
+Every definition in this file exists only when that script exists, there or in `~/.local/share/chezmoi`.
 
 | Name | Definition | Notes |
 | --- | --- | --- |
-| `lock-configs` | `bash $script_path lock` | Lock critical files such as `~/.zshrc` (`chflags uchg` on macOS, `chattr +i` on Linux). |
-| `unlock-configs` | `bash $script_path unlock` | Remove the immutable flag. |
-| `check-locks` | `bash $script_path check` | Show which files are locked. |
+| `lock-configs` | `bash $HOME/.dotfiles/scripts/security/lock-configs.sh lock` | Lock critical files such as `~/.zshrc` (`chflags uchg` on macOS, `chattr +i` on Linux). |
+| `unlock-configs` | `bash $HOME/.dotfiles/scripts/security/lock-configs.sh unlock` | Remove the immutable flag. |
+| `check-locks` | `bash $HOME/.dotfiles/scripts/security/lock-configs.sh check` | Show which files are locked. |
 
 ### `nmap-scanning.aliases.sh`
 
@@ -103,6 +111,8 @@ Every definition in this file exists only when `nmap` is on PATH.
 | `nmscript` | function |  |
 
 ### `openssl-certs.aliases.sh`
+
+Every definition in this file exists only when `openssl` is on PATH.
 
 | Name | Definition | Notes |
 | --- | --- | --- |
@@ -117,6 +127,8 @@ Every definition in this file exists only when `nmap` is on PATH.
 
 ### `openssl-connections.aliases.sh`
 
+Every definition in this file exists only when `openssl` is on PATH.
+
 | Name | Definition | Notes |
 | --- | --- | --- |
 | `sslconnect` | function |  |
@@ -127,6 +139,8 @@ Every definition in this file exists only when `nmap` is on PATH.
 
 ### `openssl-conversion.aliases.sh`
 
+Every definition in this file exists only when `openssl` is on PATH.
+
 | Name | Definition | Notes |
 | --- | --- | --- |
 | `sslpkcs12` | function |  |
@@ -134,6 +148,8 @@ Every definition in this file exists only when `nmap` is on PATH.
 | `sslpkcs8` | function |  |
 
 ### `openssl-crypto.aliases.sh`
+
+Every definition in this file exists only when `openssl` is on PATH.
 
 | Name | Definition | Notes |
 | --- | --- | --- |
@@ -154,6 +170,8 @@ Every definition in this file exists only when `nmap` is on PATH.
 
 ### `openssl-csr.aliases.sh`
 
+Every definition in this file exists only when `openssl` is on PATH.
+
 | Name | Definition | Notes |
 | --- | --- | --- |
 | `sslreq` | `openssl req` |  |
@@ -162,6 +180,8 @@ Every definition in this file exists only when `nmap` is on PATH.
 | `sslreqverify` | function |  |
 
 ### `openssl-keys.aliases.sh`
+
+Every definition in this file exists only when `openssl` is on PATH.
 
 | Name | Definition | Notes |
 | --- | --- | --- |
@@ -175,6 +195,8 @@ Every definition in this file exists only when `nmap` is on PATH.
 
 ### `openssl-server.aliases.sh`
 
+Every definition in this file exists only when `openssl` is on PATH.
+
 | Name | Definition | Notes |
 | --- | --- | --- |
 | `sslca` | function |  |
@@ -182,6 +204,8 @@ Every definition in this file exists only when `nmap` is on PATH.
 | `sslserver` | function | Server Testing and Setup. |
 
 ### `openssl-verification.aliases.sh`
+
+Every definition in this file exists only when `openssl` is on PATH.
 
 | Name | Definition | Notes |
 | --- | --- | --- |
@@ -216,6 +240,8 @@ Every definition in this file exists only when `openssl` is on PATH.
 
 ### `ssh-config.aliases.sh`
 
+Every definition in this file exists only when `ssh` is on PATH.
+
 | Name | Definition | Notes |
 | --- | --- | --- |
 | `sshedit` | `${EDITOR:-vi} ~/.ssh/config` |  |
@@ -225,10 +251,12 @@ Every definition in this file exists only when `openssl` is on PATH.
 | `sshv` | `ssh -v` |  |
 | `sshvv` | `ssh -vv` |  |
 | `sshvvv` | `ssh -vvv` |  |
-| `sshkeyaudit` | `ssh-audit` | 3rd-party tool. |
-| `sshscan` | `nmap -p 22 --script ssh-auth-methods` |  |
+| `sshkeyaudit` | `ssh-audit` | 3rd-party tool. Only when `ssh-audit` is on PATH. |
+| `sshscan` | `nmap -p 22 --script ssh-auth-methods` | Only when `nmap` is on PATH. |
 
 ### `ssh-keys.aliases.sh`
+
+Every definition in this file exists only when `ssh` is on PATH.
 
 | Name | Definition | Notes |
 | --- | --- | --- |
@@ -244,6 +272,8 @@ Every definition in this file exists only when `openssl` is on PATH.
 | `sshfpsha256` | function |  |
 
 ### `ssh-tunnels.aliases.sh`
+
+Every definition in this file exists only when `ssh` is on PATH.
 
 | Name | Definition | Notes |
 | --- | --- | --- |

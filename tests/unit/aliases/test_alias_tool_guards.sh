@@ -8,6 +8,7 @@ set -uo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="${REPO_ROOT:-$(cd "$SCRIPT_DIR/../../.." && pwd)}"
 source "$SCRIPT_DIR/../../framework/assertions.sh"
+source "$SCRIPT_DIR/../../framework/trace_env.sh"
 
 ALIASES="$REPO_ROOT/defaults/.chezmoitemplates/aliases"
 SANDBOX="$(mktemp -d)"
@@ -31,7 +32,7 @@ loaded() {
   local sh="$1" dir="$2" file="$3" names="$4"
   shift 4
   # shellcheck disable=SC2016
-  env -i HOME="$SANDBOX" PATH="$dir" "$@" "$(command -v "$sh")" -c '
+  env -i "${TRACE_ENV[@]}" HOME="$SANDBOX" PATH="$dir" "$@" "$(command -v "$sh")" -c '
     set -eu
     . "$1"
     set +eu
@@ -105,15 +106,19 @@ test_security_loader() {
   local module
   mkdir -p "$SANDBOX/security"
   cp "$ALIASES/security/security.aliases.sh" "$SANDBOX/security/"
-  for module in openssl-certs openssl-server gpg-keys ssh-keys nmap-scanning crypto-utils security-audit; do
+  for module in openssl-certs openssl-server gpg-keys ssh-keys nmap-scanning crypto-utils security-audit ufw-rules; do
     echo "echo $module" >"$SANDBOX/security/$module.aliases.sh"
   done
   test_start "security_loads_modules_of_present_tools"
   # shellcheck disable=SC2016
   assert_equals "openssl-certs openssl-server ssh-keys crypto-utils security-audit" \
-    "$(env -i PATH="$(tools_dir openssl ssh)" "$(command -v bash)" -c '. "$1"; . "$1"' _ \
+    "$(env -i "${TRACE_ENV[@]}" PATH="$(tools_dir openssl ssh)" "$(command -v bash)" -c '. "$1"' _ \
       "$SANDBOX/security/security.aliases.sh" | xargs)" \
     "each module once, in order, and none for gpg or nmap"
+  assert_equals "ufw-rules crypto-utils security-audit" \
+    "$(env -i "${TRACE_ENV[@]}" PATH="$(tools_dir ufw)" DOTFILES_SECURITY_MODE=strict "$(command -v bash)" -c 'OSTYPE=linux-gnu; . "$1"' _ \
+      "$SANDBOX/security/security.aliases.sh" | xargs)" \
+    "the firewall only in strict mode"
 }
 test_security_loader
 

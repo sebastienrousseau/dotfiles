@@ -1,7 +1,5 @@
 # shellcheck shell=bash
 # Heroku Auth & Authorizations aliases
-[[ -n "${_HEROKU_AUTH_LOADED:-}" ]] && return 0
-_HEROKU_AUTH_LOADED=1
 
 # Auth 2fa aliases
 # hk2fa: Display the current logged in user.

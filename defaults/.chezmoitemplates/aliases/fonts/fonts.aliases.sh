@@ -4,4 +4,4 @@
 # Font Management Aliases
 
 # List installed fonts (if fc-list available)
-alias list-fonts='fc-list : family | sort | uniq'
+! command -v fc-list >/dev/null || alias list-fonts='fc-list : family | sort | uniq'

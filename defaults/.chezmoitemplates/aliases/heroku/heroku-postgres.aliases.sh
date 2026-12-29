@@ -1,7 +1,5 @@
 # shellcheck shell=bash
 # Heroku Postgres aliases
-[[ -n "${_HEROKU_POSTGRES_LOADED:-}" ]] && return 0
-_HEROKU_POSTGRES_LOADED=1
 
 # hkpg: Show database information.
 alias hkpg='heroku pg'

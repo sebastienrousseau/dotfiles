@@ -51,6 +51,18 @@ fi
     {{ end -}}
   {{ end -}}
   {{ if and (not $isCore) (not (contains "/macOS/" $name)) $includeByProfile (or (not $isEcosystem) $ecosystemEnabled) $bucketEnabled }}
+    {{- /* These files name one program each; the rest check for theirs. */ -}}
+    {{ $needs := "" -}}
+    {{ if contains "/heroku/" $name }}{{ $needs = "heroku" }}{{ end -}}
+    {{ range list "gpg" "openssl" "ssh" -}}
+      {{ if contains (printf "/security/%s-" .) $name }}{{ $needs = . }}{{ end -}}
+    {{ end -}}
+    {{ if $needs }}
+if command -v {{ $needs }} >/dev/null 2>&1; then
+{{- end }}
 {{ include $name }}
+    {{- if $needs }}
+fi
+    {{- end }}
   {{ end -}}
 {{ end }}
