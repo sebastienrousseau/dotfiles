@@ -355,10 +355,11 @@ impl Conversation {
         }
         // What had not ended when the turn did, never will.
         for item in &mut self.items[self.turn..] {
-            if let Item::Tool(tool) = item
-                && tool.progress == Progress::Running
-            {
-                tool.progress = Progress::Failed;
+            match item {
+                Item::Tool(tool) if tool.progress == Progress::Running => {
+                    tool.progress = Progress::Failed;
+                }
+                _ => {}
             }
         }
         self.questions.clear();

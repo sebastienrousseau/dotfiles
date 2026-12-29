@@ -18,6 +18,8 @@ pub(crate) fn git(folder: &Path, words: &[&str]) -> String {
     let run = run
         .args(["-c", "user.name=t", "-c", "user.email=t@example.com"])
         .args(["-c", "protocol.file.allow=always"])
+        // No tidying in the background, which would change files later on.
+        .args(["-c", "maintenance.auto=false", "-c", "gc.auto=0"])
         .args(words)
         .current_dir(folder)
         .env("GIT_CONFIG_GLOBAL", "/dev/null")

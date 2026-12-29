@@ -24,6 +24,8 @@ impl Folder {
         );
         let path = std::env::temp_dir().join(name);
         fs::create_dir_all(&path).unwrap();
+        // As git names it: on macOS the way to the temporary folder is a link.
+        let path = fs::canonicalize(path).unwrap();
         Self { path }
     }
 

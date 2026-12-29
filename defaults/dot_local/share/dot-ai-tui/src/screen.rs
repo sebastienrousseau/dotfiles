@@ -189,9 +189,10 @@ struct Outlet {
 impl Outlet {
     fn send(&self, news: News) {
         let _ = self.to.send(news);
-        if !self.woken.swap(true, Ordering::AcqRel)
-            && let Some(wake) = self.wake.get()
-        {
+        if self.woken.swap(true, Ordering::AcqRel) {
+            return;
+        }
+        if let Some(wake) = self.wake.get() {
             wake.send(Message::News);
         }
     }

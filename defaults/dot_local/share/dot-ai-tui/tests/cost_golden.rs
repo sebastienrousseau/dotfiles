@@ -94,11 +94,10 @@ fn every_report_is_the_one_go_printed() {
         let mut count = 0;
         for block in golden.strip_prefix("$ cost").unwrap().split("\n$ cost") {
             let (words, want) = block.split_once('\n').unwrap();
-            assert_eq!(
-                answer(&environment, words).trim_end(),
-                want.trim_end(),
-                "{round}:{words}"
-            );
+            // From 3.50 on, sqlite3 itself writes an escape character as ^[.
+            let alike = |text: &str| text.trim_end().replace('\u{FFFD}', "^[");
+            let said = answer(&environment, words);
+            assert_eq!(alike(&said), alike(want), "{round}:{words}");
             count += 1;
         }
         assert_eq!(count, 89, "every combination");

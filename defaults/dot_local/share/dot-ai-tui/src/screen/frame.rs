@@ -224,12 +224,11 @@ fn header(screen: &Screen, layout: Layout, part: &mut Part) {
         theme.muted.paint(" / "),
         theme.strong.paint(&plain(title))
     );
+    let others = (layout.sidebar == 0).then(|| others(screen)).flatten();
     if screen.up > 0 {
         let below = theme.accent.paint(&format!("↓ {} below ", screen.up));
         part.line(&ends(&left, &below, part.columns, Style::new()));
-    } else if layout.sidebar == 0
-        && let Some(others) = others(screen)
-    {
+    } else if let Some(others) = others {
         let line = ends(&left, &others, part.columns, Style::new());
         let from = part.columns.saturating_sub(width(&others));
         part.clicks
