@@ -9,6 +9,7 @@ mod commands;
 mod corners;
 mod hostile;
 mod keys;
+mod pictures;
 mod reading;
 mod saving;
 mod sizes;
