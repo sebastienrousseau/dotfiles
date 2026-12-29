@@ -3,3 +3,5 @@
 # unit	program
 ai-decisions	defaults/dot_local/share/dot-ai-tui/src/decide.rs
 ai-layout	defaults/dot_local/share/dot-ai-tui/src/decide.rs
+ai-numbers	defaults/dot_local/share/dot-ai-tui/src/decide.rs
+ui	defaults/dot_local/share/dot-ui/src/decide.rs

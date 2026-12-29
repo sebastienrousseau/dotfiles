@@ -333,7 +333,8 @@ macro "follow" types:term : tactic => `(tactic| (
 /-- Says each way's conditions and its result as numbers and flags. -/
 macro "in_numbers" "[" ds:Lean.Parser.Tactic.simpLemma,* "]" : tactic => `(tactic| (
   simp [*, $ds,*, named, List.map, SymVal.eval, eval_first, eval_next, flag_first, flag_next,
-    eval_lit, eval_not, eval_same, cmp_eq, cmp_lt, cmp_gt, cmp_ge, cmp_le, cmp_ne, sound_first, sound_next, sound_lit,
+    eval_lit, eval_not, eval_same,
+    cmp_eq, cmp_lt, cmp_gt, cmp_ge, cmp_le, cmp_ne, sound_first, sound_next, sound_lit,
     width_var, width_lit, number,
     modulus_i8, modulus_i32, modulus_i64, modulus_isize, condsHold, Spec.value]))
 

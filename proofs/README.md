@@ -255,11 +255,57 @@ the background.
   installed is not in the runs. `dot cli show` keeps the module list that it
   fetched, in the cache.
 
+## The Rust programs
+
+The theorems above are about models. The decisions of the two terminal
+programs are proved from the code itself: Google's
+[Anneal](https://github.com/google/anneal) takes the MIR that the Rust
+compiler makes of the real `decide.rs`, and Lean checks the proofs against
+that. No model lies between, so no vectors are needed.
+
+Every `pub const fn` of both files is proved, 42 in all. `anneal/units.tsv`
+says which file each unit reads, and `Spec.lean` in the unit's folder says in
+Lean what must hold:
+
+| Unit | In short |
+|---|---|
+| `ai-decisions` | Nothing passes unasked but with full access, or a read or an edit inside the project where edits are allowed; a file on disk never gives full access; "this time" never becomes "from now on"; no letter allows anything before 700 ms in sight and 300 ms of quiet; what a click may do, which message goes next and which state is shown |
+| `ai-layout` | Pinned threads stand first and settled ones last of their kind; the panel, the head and the foot take no more room than there is; of two screens that change one thread, neither loses the change of the other |
+| `ai-numbers` | Every size, share and position of `dot ai` is between its limits, whatever the window and the list |
+| `ui` | The same for the lists and bars of `dot-ui`: the cursor stays in the list and in sight, a bar is full only at the end, and a hidden state is not shown |
+
+Each function returns for every argument: none panics or runs for ever. The
+proofs use no `sorry` and no axiom beyond Lean's own three.
+
+What this leaves open:
+
+- **Only `decide.rs`.** What the programs hand to these functions, and what
+  they do with the answer, is tested, not proved.
+- **64 bits.** The code is taken for x86-64 Linux, where a `usize` has 64
+  bits, and compiled without overflow checks, as in a release.
+- **Large numbers.** `percent` (`dot ai`) and `filled` (`dot-ui`) are exact
+  while a hundred times, or 24 times, the number fits in 64 bits; above that
+  they may be one too large, and stay within their limits. That
+  `kept_in_place` keeps the lines in place is claimed only where the sum fits
+  in 64 bits. That `first_shown` of `dot-ui` keeps the cursor in sight is
+  claimed for a list of at least one row and a cursor below the largest
+  number.
+- **Trust.** Anneal is alpha software. Its account of what MIR means, the
+  compiler and Lean's kernel are taken as right.
+
+`tools/ci/anneal.sh` proves all of it, and says so when the one version it
+knows is not installed. `--wrong` puts the faults of each `wrong.tsv` into the
+code and expects every proof to notice; `--fast` is a quick check and no
+proof. The workflow `anneal.yml` reports and blocks nothing. A test that does
+block needs no Anneal: a `pub const fn` that has neither a theorem nor a
+reason in `anneal/not-proved.tsv` fails it.
+
 ## Running it
 
 ```sh
 make proofs       # build the proofs, check their coverage and the vectors
 make proof-check  # the checks that need no Lean
+bash tools/ci/anneal.sh  # prove the Rust programs, with Anneal
 ```
 
 `make proofs` needs [elan](https://github.com/leanprover/elan), which installs

@@ -5,7 +5,8 @@
 # that the Rust compiler makes of the real file. It installs nothing: without
 # the one version it knows, it says so and exits 3.
 #
-#   anneal.sh [--fast] [UNIT...]   prove (all units, or those named)
+#   anneal.sh [UNIT...]            prove (all units, or those named)
+#   anneal.sh --fast [UNIT...]     a quick check, which is no proof
 #   anneal.sh --wrong [UNIT...]    put faults in, and see each proof fail
 #   anneal.sh --check              every function is proved or has a reason not
 #                                  to be, without the tool
@@ -126,7 +127,7 @@ PY
 }
 
 _prove() {
-  local unit="$1" folder="$WORK/$1" out status=0
+  local unit="$1" folder="$WORK/$1" out status=0 said="proved: "
   local how=()
   [[ "$MODE" == prove ]] || how=(--fast-check)
   _assemble "$unit" "$folder"
@@ -139,7 +140,8 @@ _prove() {
     printf 'FAIL %s\n' "$unit"
     return 1
   fi
-  printf 'ok   %s: %s\n' "$unit" "$(_functions_of "$unit")"
+  [[ "$MODE" == prove ]] || said="quick check, no proof: "
+  printf 'ok   %s: %s%s\n' "$unit" "$said" "$(_functions_of "$unit")"
 }
 
 # Whether the tool found an error inside the theorem of this name.
@@ -181,7 +183,7 @@ _prove_wrong() {
 }
 
 _usage() {
-  sed -n '4,11p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
+  sed -n '4,12p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
 }
 
 # Sets MODE and UNITS from the words of the command.

@@ -106,11 +106,13 @@ assert_contains "found 'cargo-anneal 0.3.0'; nothing was proved" "$OUT" "and say
 test_start "it_says_what_was_proved"
 run "$REPO_ROOT"
 assert_equals "0" "$RC" "every unit passes: $OUT"
-assert_contains "passes_unasked" "$OUT" "and the functions are named"
+assert_contains "ok   ai-decisions: proved: passes_unasked" "$OUT" "and names the functions"
 
-test_start "the_quick_check_is_a_success_too"
+test_start "the_quick_check_says_that_it_is_no_proof"
 run "$REPO_ROOT" --fast ai-layout
 assert_equals "0" "$RC" "its status 3 is what it says when all is well"
+assert_contains "ok   ai-layout: quick check, no proof: rank" "$OUT" "and it claims no more"
+assert_not_contains "proved:" "$OUT" "nowhere"
 
 test_start "a_refused_proof_fails"
 REFUSES=1 run "$REPO_ROOT" ai-layout
