@@ -47,6 +47,7 @@ Generated reference for the shell SDK (`lib/dot/`), CLI JSON schemas (`schemas/c
 | `ai_roster_native` | ai\_roster\_native `<binary>`: its native installer function; 1 when it has none. |
 | `ai_roster_login` | ai\_roster\_login `<binary>`: the command `dot ai login` runs for it; 1 when it has none (signing in happens on first use). |
 | `ai_roster_list` | ai\_roster\_list `<STATE\|PROTECT\|SIGN_IN\|KEYS>` `<binary>`: that list for the sandbox (agent-sandbox.sh), one item per line; nothing when it has none. |
+| `ai_roster_items` | ai\_roster\_items `<table>` `<binary>`: ai\_roster\_list in REPLY, without a process; 1 when there is none. |
 
 ### `lib/dot/externals.sh`
 

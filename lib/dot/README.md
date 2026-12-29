@@ -44,6 +44,7 @@ and adds the host-only helpers.
 | `generations.sh` (SDK) | `dot_gen_record_apply`, `dot_gen_rollback`, `dot_gen_list`, `dot_gen_diff`, `dot_gen_restore_file`, `dot_gen_prune`: the files an apply is about to change, saved and put back; the apply hook, `dot config apply` and `init`, `dot doctor rollback` and `restore` all use it |
 | `verified-download.sh` (SDK) | Checksum-verified downloads for installer and provisioning scripts |
 | `agent-sandbox.sh` (SDK) | `dot_sandbox_flag`, `dot_sandbox_setting`, `dot_sandbox_prepare`: the OS sandbox, on unless turned off, (bubblewrap, `sandbox-exec`) for `dot ai run/start` and `dot agent run`; run by itself, it is the sandbox. macOS profile: `data/agent-sandbox.sb`; the credential stores it hides: `data/agent-sandbox-stores.sh`. Limits: [docs/AI.md](../../docs/AI.md#sandbox) |
+| `agent-sandbox-paths.sh` | where the paths of that sandbox are once every symlink is followed; `agent-sandbox.sh` loads it |
 | `ai-roster.sh` (SDK) | `ai_roster_bin`, `ai_roster_package`, `ai_roster_login` and the other lookups over the AI roster (`data/ai-roster.sh`, generated from `plugins/ai/roster.toml`), which the ai plugin and `dot doctor` both read |
 
 ### Command table and help

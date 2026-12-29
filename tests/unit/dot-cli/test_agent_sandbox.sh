@@ -550,4 +550,11 @@ DIR="$WORK/a \"b\" \\c" STUBS="$WORK/mac" dot agent run --sandbox sh -c true
 assert_equals "yes no" "$(allows file-write-data "$WORK/a \"b\" \\c/x") $(allows file-write-data "$WORK/a/x")" \
   "a path with quotes stays one path"
 
+# With the folder above for a link's own, the search went round for ever.
+test_start "a_link_given_without_a_folder_is_followed"
+ln -s keys "$H/link"
+linked="$(cd "$H" && timeout 10 bash -c 'source "$1"; _sbx_real link/new' _ "$REPO_ROOT/lib/dot/agent-sandbox.sh")"
+assert_equals "$(cd "$H" && pwd -P)/keys/new" "$linked" "a link in the folder dot runs in"
+rm -f "${H:?}/link"
+
 print_summary

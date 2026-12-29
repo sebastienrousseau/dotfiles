@@ -18,7 +18,8 @@
 # It never runs CMD unconfined: no backend, or one that does not start, is
 # an error. Bash 3.2 compatible.
 
-_SBX_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+_SBX_DIR="${BASH_SOURCE[0]%/*}"
+[[ "$_SBX_DIR" == /* ]] || _SBX_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
 # ── For the commands that start agents ───────────────────────────────────
 
@@ -98,61 +99,26 @@ _sbx_hint() {
 
 # shellcheck source=data/agent-sandbox-stores.sh
 source "$_SBX_DIR/data/agent-sandbox-stores.sh"
+# shellcheck source=agent-sandbox-paths.sh
+source "$_SBX_DIR/agent-sandbox-paths.sh"
 
 SBX_AGENT="" SBX_WS="$PWD" SBX_NET=on
 SBX_WRITE=() SBX_PROTECT=() SBX_HIDE=() SBX_DROPPED=()
 
-# _sbx_path REL: where the home-relative REL is, by the variables that move
-# its directory.
-_sbx_path() {
-  case "$1" in
-    .claude/*) printf '%s\n' "${CLAUDE_CONFIG_DIR:-$HOME/.claude}/${1#*/}" ;;
-    .codex/*) printf '%s\n' "${CODEX_HOME:-$HOME/.codex}/${1#*/}" ;;
-    .config/*) printf '%s\n' "${XDG_CONFIG_HOME:-$HOME/.config}/${1#*/}" ;;
-    .local/share/*) printf '%s\n' "${XDG_DATA_HOME:-$HOME/.local/share}/${1#*/*/}" ;;
-    .local/state/*) printf '%s\n' "${XDG_STATE_HOME:-$HOME/.local/state}/${1#*/*/}" ;;
-    *) printf '%s\n' "$HOME/$1" ;;
-  esac
-}
-
-# _sbx_follow PATH: the file a chain of symlinks ends at.
-_sbx_follow() {
-  local path="$1" link
-  # -e: a chain that loops, or ends nowhere, is not followed.
-  while [[ -L "$path" && -e "$path" ]]; do
-    link="$(readlink "$path")"
-    [[ "$link" == /* ]] || link="${path%/*}/$link"
-    path="$link"
-  done
-  printf '%s\n' "$path"
-}
-
-# _sbx_real PATH: PATH with every symlink followed, as the kernel sees it: a
-# rule about a link would miss what it points to. Of a missing path, the
-# folders that are there: it can be made while the agent runs.
-_sbx_real() {
-  local path parent
-  path="$(_sbx_follow "${1%/}")"
-  # With the slash: / itself is an empty path here.
-  if [[ -d "$path/" ]]; then
-    (cd -P "$path/" && pwd -P)
-  elif [[ -e "$path" ]]; then
-    printf '%s/%s\n' "$(cd -P "$(dirname "$path")" && pwd -P)" "${path##*/}"
-  else
-    parent="$(_sbx_real "$(dirname "$path")")"
-    printf '%s/%s\n' "${parent%/}" "${path##*/}"
-  fi
-}
-
 # _sbx_list TABLE BIN: BIN's paths in that roster table, one per line.
 _sbx_list() {
-  local rel
+  local rel REPLY
   [[ -n "$2" ]] || return 0 # an empty name would give the home directory
-  ai_roster_list "$1" "$2" | while IFS= read -r rel; do _sbx_path "$rel"; done
+  ai_roster_items "$1" "$2" || return 0
+  while IFS= read -r rel; do _sbx_path "$rel"; done <<<"$REPLY"
 }
 
 # _sbx_holds_home DIR: whether DIR is the home directory, or above it.
-_sbx_holds_home() { [[ "$(_sbx_real "$HOME")/" == "${1%/}/"* ]]; }
+_sbx_holds_home() {
+  local REPLY
+  _sbx_resolve "$HOME"
+  [[ "$REPLY/" == "${1%/}/"* ]]
+}
 
 # _sbx_workspace: the directory to start in. The agent may write there, unless
 # it holds the home directory, with every store and start-up file.
@@ -161,7 +127,12 @@ _sbx_workspace() {
     _sbx_err "no such directory: $SBX_WS"
     return 1
   }
-  SBX_WS="$(_sbx_real "$SBX_WS")"
+  local REPLY
+  _sbx_resolve "$SBX_WS" || {
+    _sbx_err "cannot enter $SBX_WS"
+    return 1
+  }
+  SBX_WS="$REPLY"
   _sbx_holds_home "$SBX_WS" || SBX_WRITE+=("$SBX_WS")
 }
 
@@ -207,16 +178,17 @@ _sbx_git() {
 # _sbx_state: the agent's own directories, and the one its hooks report to
 # (dot ai wait and dot ai status read it).
 _sbx_state() {
-  local path hooks
+  local path hooks REPLY
   hooks="$(_sbx_path .local/state/dot/cli/agents)"
   _sbx_make "$hooks"
-  SBX_WRITE+=("$(_sbx_real "$hooks")")
+  _sbx_resolve "$hooks" && SBX_WRITE+=("$REPLY")
   while IFS= read -r path; do
     [[ "$path" != */ ]] || _sbx_make "$path"
-    [[ ! -e "$path" && "$path" != */ ]] || SBX_WRITE+=("$(_sbx_real "$path")")
+    [[ -e "$path" || "$path" == */ ]] || continue
+    _sbx_resolve "$path" && SBX_WRITE+=("$REPLY")
   done < <(_sbx_list STATE "$SBX_AGENT")
   while IFS= read -r path; do
-    SBX_PROTECT+=("$(_sbx_real "$path")")
+    _sbx_resolve "$path" && SBX_PROTECT+=("$REPLY")
   done < <(_sbx_list PROTECT "$SBX_AGENT")
 }
 
@@ -227,7 +199,7 @@ _sbx_stores() {
   printf '%s\n' "$HOME"/.dotfiles.bak.*
   for name in "${_SBX_STORES[@]}"; do _sbx_path "$name"; done
   for name in "${_SBX_STORE_VARS[@]}"; do
-    [[ -z "${!name:-}" ]] || printf '%s\n' "${!name}" | tr ':' '\n'
+    [[ -z "${!name:-}" ]] || printf '%s\n' "${!name//:/$'\n'}"
   done
   for name in "${AI_ROSTER_BINS[@]}"; do
     [[ "$name" == "$SBX_AGENT" ]] || _sbx_list SIGN_IN "$name"
@@ -247,7 +219,7 @@ _sbx_sockets() {
 }
 
 _sbx_plan() {
-  local path
+  local path REPLY
   _sbx_workspace || return 1
   _sbx_holds_home "$SBX_WS" || _sbx_git
   _sbx_state
@@ -255,7 +227,7 @@ _sbx_plan() {
     [[ -n "$path" ]] || continue
     path="${path/#\~\//$HOME/}"
     [[ "$path" == /* ]] || path="$PWD/$path"
-    SBX_HIDE+=("$(_sbx_real "$path")")
+    _sbx_resolve "$path" && SBX_HIDE+=("$REPLY")
   done < <(_sbx_stores && _sbx_sockets)
 }
 
