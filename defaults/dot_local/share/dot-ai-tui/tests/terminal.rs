@@ -155,6 +155,24 @@ fn no_agent_runs_on_after_the_person_left() {
 }
 
 #[test]
+fn a_screen_that_is_told_to_end_keeps_the_turn_as_stopped() {
+    let mut window = Window::open("told");
+    let screen = window.id("screen");
+    window.id("agent");
+    signal(&window, "-TERM");
+    wait_for("the screen ends", || !is_alive(&screen));
+    window.script.wait().unwrap();
+    let threads = window.home.join(".local/state/dot-ai/threads");
+    let files = fs::read_dir(threads).unwrap().flatten();
+    let logs = files.filter(|f| f.path().extension().is_some_and(|e| e == "jsonl"));
+    let said: String = logs
+        .map(|f| fs::read_to_string(f.path()).unwrap())
+        .collect();
+    assert!(said.contains(r#""text":"go""#), "{said}");
+    assert!(said.contains(r#""text":"Stopped""#), "{said}");
+}
+
+#[test]
 fn no_agent_runs_on_after_a_signal() {
     for name in ["-HUP", "-TERM", "-KILL"] {
         nothing_is_left_after(name, |window| signal(window, name));

@@ -262,9 +262,10 @@ impl Conversation {
         if !self.is_busy() {
             return new;
         }
-        // The last one may still grow.
+        // The last one may still grow, unless the person wrote it.
         let running = |i: &Item| matches!(i, Item::Tool(t) if t.progress == Progress::Running);
-        let last = new.len().saturating_sub(1);
+        let grows = !matches!(new.last(), Some(Item::User(_)));
+        let last = new.len().saturating_sub(usize::from(grows));
         &new[..new.iter().position(running).unwrap_or(last).min(last)]
     }
 

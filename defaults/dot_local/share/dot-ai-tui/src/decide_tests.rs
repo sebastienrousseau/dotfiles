@@ -219,3 +219,33 @@ fn the_chosen_row_is_among_those_shown() {
 fn a_number_is_kept_within_its_limits() {
     assert_eq!([0, 3, 5, 7, 9].map(|n| within(n, 3, 7)), [3, 3, 5, 7, 7]);
 }
+
+#[test]
+fn only_what_was_written_counts_as_kept() {
+    for (kept, more) in SOME.iter().flat_map(|k| SOME.map(|m| (*k, m))) {
+        assert_eq!(kept_after(kept, more, true), kept + more);
+        assert_eq!(kept_after(kept, more, false), kept);
+    }
+    assert_eq!(kept_after(usize::MAX, 1, true), usize::MAX);
+}
+
+#[test]
+fn half_a_write_is_taken_back_and_nothing_else() {
+    assert_eq!(cut_back(100, 100, 30), Some(70));
+    assert_eq!(cut_back(100, 100, 100), Some(0));
+    assert_eq!(cut_back(100, 100, 0), None, "nothing went in");
+    assert_eq!(cut_back(120, 100, 30), None, "somebody wrote after it");
+    assert_eq!(cut_back(80, 100, 30), None, "somebody cut it already");
+    assert_eq!(cut_back(10, 10, 30), None);
+}
+
+#[test]
+fn a_flag_is_ours_only_where_we_changed_it() {
+    for was in FLAGS {
+        for theirs in FLAGS {
+            assert_eq!(joined(was, was, theirs), theirs);
+            assert_eq!(joined(was, !was, theirs), !was);
+        }
+    }
+    assert_eq!([later(1, 2), later(2, 1), later(3, 3)], [2, 2, 3]);
+}

@@ -200,7 +200,8 @@ fn a_file_that_is_no_thread_is_not_listed() {
 fn a_file_that_cannot_be_written_is_an_error() {
     let folder = Folder::new();
     let store = Store::new(folder.path.clone());
-    for name in ["a.new", "a.jsonl"] {
+    let draft = format!("a.{}.new", std::process::id());
+    for name in [draft.as_str(), "a.jsonl"] {
         fs::create_dir(folder.path.join(name)).unwrap();
     }
     assert!(store.save(&head("a", 1)).is_err());
@@ -210,4 +211,89 @@ fn a_file_that_cannot_be_written_is_an_error() {
     folder.write("b.jsonl", "");
     store.append("b", &items).unwrap();
     assert_eq!(store.items("b"), items);
+}
+
+/// Where the test below finds its folder when it runs itself.
+const NO_ROOM: &str = "DOT_AI_TEST_NO_ROOM";
+
+#[test]
+fn a_write_that_stops_halfway_leaves_nothing_behind() {
+    let first = [Item::User("first".into()), Item::Agent("yes".into())];
+    let long = [
+        Item::User("second".into()),
+        Item::Agent("a".repeat(5_000_000)),
+    ];
+    if let Ok(folder) = std::env::var(NO_ROOM) {
+        // Here no file can grow beyond the limit: the first line fits.
+        let store = Store::new(folder.into());
+        assert!(store.append("a", &long).is_err());
+        return;
+    }
+    let folder = Folder::new();
+    let store = Store::new(folder.path.clone());
+    store.append("a", &first).unwrap();
+    let limited = r#"trap '' XFSZ; ulimit -f 2048; exec "$0" --exact "$1""#;
+    let name = "threads::tests::a_write_that_stops_halfway_leaves_nothing_behind";
+    let ran = std::process::Command::new("sh")
+        .args(["-c", limited])
+        .arg(std::env::current_exe().unwrap())
+        .arg(name)
+        .env(NO_ROOM, &folder.path)
+        .env("LLVM_PROFILE_FILE", "/dev/null")
+        .output()
+        .unwrap();
+    let said = String::from_utf8_lossy(&ran.stdout);
+    assert!(ran.status.success() && said.contains("1 passed"), "{said}");
+    assert_eq!(store.items("a"), first);
+    store.append("a", &long).unwrap();
+    assert_eq!(store.items("a"), [first, long].concat());
+}
+
+#[test]
+fn a_line_is_joined_with_what_another_screen_wrote() {
+    let folder = Folder::new();
+    let store = Store::new(folder.path.clone());
+    let was = Head {
+        model: "big".into(),
+        session: "s1".into(),
+        ..head("a", 5)
+    };
+    // Nothing is there: ours is kept as it is.
+    assert_eq!(store.update(&was, &was).unwrap(), was);
+    let theirs = Head {
+        agent: "codex".into(),
+        model: String::new(),
+        session: "s2".into(),
+        folder: "/w".into(),
+        access: Access::Auto,
+        pinned: true,
+        updated: 9,
+        ..was.clone()
+    };
+    store.save(&theirs).unwrap();
+    let ours = Head {
+        title: "ours".into(),
+        branch: "main".into(),
+        updated: 7,
+        ..was.clone()
+    };
+    let both = Head {
+        title: "ours".into(),
+        branch: "main".into(),
+        ..theirs.clone()
+    };
+    assert_eq!(store.update(&was, &ours).unwrap(), both);
+    assert_eq!(store.heads(), [both]);
+    // An agent, its model and its session are never mixed.
+    let ours = Head {
+        session: "s3".into(),
+        access: Access::Supervised,
+        ..was.clone()
+    };
+    let joined = store.update(&was, &ours).unwrap();
+    assert_eq!(
+        (&*joined.agent, &*joined.model, &*joined.session),
+        ("claude", "big", "s3")
+    );
+    assert_eq!(joined.access, Access::Supervised);
 }

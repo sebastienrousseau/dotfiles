@@ -9,12 +9,12 @@
 //! long threads; and a crash can cost the last line, never the thread.
 
 use crate::changes::File;
-use crate::decide::rank;
+use crate::decide::{cut_back, joined, later, rank};
 use crate::json::Value;
 use crate::provider::{Access, Kind, Progress, Tool};
 use crate::runlog::is_agent_name;
 use std::fs::{self, OpenOptions, Permissions};
-use std::io::{self, Write};
+use std::io::{self, Seek, Write};
 use std::os::unix::fs::{DirBuilderExt, OpenOptionsExt, PermissionsExt};
 use std::path::{Path, PathBuf};
 
@@ -71,6 +71,42 @@ impl Head {
         self.folder.rsplit('/').next().unwrap_or_default()
     }
 
+    /// This line, but where nothing was changed since it was `was`, what
+    /// `theirs` says.
+    fn join(&self, was: &Self, theirs: Self) -> Self {
+        let text = |ours: &String, was: &String, theirs: String| {
+            if ours == was { theirs } else { ours.clone() }
+        };
+        // A session is of one agent and its model: they go together.
+        let of = |head: &Self| {
+            let words = [&head.agent, &head.model, &head.session];
+            words.map(String::clone)
+        };
+        let agent = if of(self) == of(was) {
+            of(&theirs)
+        } else {
+            of(self)
+        };
+        let [agent, model, session] = agent;
+        Self {
+            id: self.id.clone(),
+            title: text(&self.title, &was.title, theirs.title),
+            agent,
+            model,
+            access: if self.access == was.access {
+                theirs.access
+            } else {
+                self.access
+            },
+            folder: text(&self.folder, &was.folder, theirs.folder),
+            branch: text(&self.branch, &was.branch, theirs.branch),
+            session,
+            pinned: joined(was.pinned, self.pinned, theirs.pinned),
+            settled: joined(was.settled, self.settled, theirs.settled),
+            updated: later(self.updated, theirs.updated),
+        }
+    }
+
     fn value(&self) -> Value {
         Value::object([
             ("title", self.title.as_str().into()),
@@ -125,8 +161,7 @@ impl Store {
         let entries = fs::read_dir(&self.folder).into_iter().flatten().flatten();
         let read = |entry: fs::DirEntry| {
             let name = entry.file_name();
-            let id = name.to_str()?.strip_suffix(".json")?;
-            Head::from_value(id, &Value::parse(&fs::read_to_string(entry.path()).ok()?)?)
+            self.head(name.to_str()?.strip_suffix(".json")?)
         };
         let mut heads: Vec<Head> = entries.filter_map(read).collect();
         sort(&mut heads);
@@ -143,6 +178,27 @@ impl Store {
             .collect()
     }
 
+    /// The line of one thread, as it is on disk now.
+    #[must_use]
+    pub fn head(&self, id: &str) -> Option<Head> {
+        let text = fs::read_to_string(self.folder.join(format!("{id}.json"))).ok()?;
+        Head::from_value(id, &Value::parse(&text)?)
+    }
+
+    /// Keeps what was changed since the line was `was`. Another screen may
+    /// show this thread as well: what that one changed stays. The answer is
+    /// the line as it is on disk.
+    ///
+    /// # Errors
+    ///
+    /// What the system says when it cannot be written.
+    pub fn update(&self, was: &Head, ours: &Head) -> io::Result<Head> {
+        let theirs = self.head(&ours.id);
+        let joined = theirs.map_or_else(|| ours.clone(), |theirs| ours.join(was, theirs));
+        self.save(&joined)?;
+        Ok(joined)
+    }
+
     /// Keeps the line of the list, whole or not at all.
     ///
     /// # Errors
@@ -150,18 +206,21 @@ impl Store {
     /// What the system says when it cannot be written.
     pub fn save(&self, head: &Head) -> io::Result<()> {
         self.make_folder()?;
-        let new = self.folder.join(format!("{}.new", head.id));
-        let mut file = private()
-            .write(true)
-            .create(true)
-            .truncate(true)
-            .open(&new)?;
-        writeln!(file, "{}", head.value())?;
-        file.sync_all()?;
-        fs::rename(&new, self.folder.join(format!("{}.json", head.id)))
+        // A name no other screen uses.
+        let new = format!("{}.{}.new", head.id, std::process::id());
+        let new = self.folder.join(new);
+        let mut options = private();
+        options.write(true).create(true).truncate(true);
+        let written = options.open(&new).and_then(|mut file| {
+            writeln!(file, "{}", head.value())?;
+            file.sync_all()
+        });
+        written
+            .and_then(|()| fs::rename(&new, self.folder.join(format!("{}.json", head.id))))
+            .inspect_err(|_| _ = fs::remove_file(&new))
     }
 
-    /// Adds to what was said.
+    /// Adds to what was said: all of it, or nothing.
     ///
     /// # Errors
     ///
@@ -182,11 +241,11 @@ impl Store {
             lines.push_str(&line(item).to_string());
             lines.push('\n');
         }
-        private()
-            .append(true)
-            .create(true)
-            .open(path)?
-            .write_all(lines.as_bytes())
+        let file = private().append(true).create(true).open(path)?;
+        let mut counted = Counted { file, written: 0 };
+        let done = counted.write_all(lines.as_bytes());
+        done.and_then(|()| counted.flush())
+            .inspect_err(|_| _ = counted.take_back())
     }
 
     /// Removes a thread for good.
@@ -209,6 +268,32 @@ impl Store {
             .mode(0o700)
             .create(&self.folder)?;
         fs::set_permissions(&self.folder, Permissions::from_mode(0o700))
+    }
+}
+
+/// A file that is added to, and how much was.
+struct Counted {
+    file: fs::File,
+    written: u64,
+}
+
+impl Counted {
+    /// Takes back what a write that stopped halfway left.
+    fn take_back(&mut self) -> io::Result<()> {
+        let (length, end) = (self.file.metadata()?.len(), self.file.stream_position()?);
+        cut_back(length, end, self.written).map_or(Ok(()), |length| self.file.set_len(length))
+    }
+}
+
+impl Write for Counted {
+    fn write(&mut self, bytes: &[u8]) -> io::Result<usize> {
+        let written = self.file.write(bytes)?;
+        self.written += crate::lines::length(written);
+        Ok(written)
+    }
+
+    fn flush(&mut self) -> io::Result<()> {
+        self.file.flush()
     }
 }
 

@@ -387,3 +387,39 @@ pub const fn first_shown(chosen: usize, shown: usize) -> usize {
 #[cfg(test)]
 #[path = "decide_tests.rs"]
 mod tests;
+
+/// How many items of a thread are on disk, after `more` were to be added to
+/// the `kept` that were there.
+#[must_use]
+pub const fn kept_after(kept: usize, more: usize, is_written: bool) -> usize {
+    if is_written {
+        kept.saturating_add(more)
+    } else {
+        kept
+    }
+}
+
+/// The length to cut a file back to, after a write that stopped halfway:
+/// `written` of its bytes went in, up to `end`. `None` when there is nothing
+/// to take back, or somebody has written after it since.
+#[must_use]
+pub const fn cut_back(length: u64, end: u64, written: u64) -> Option<u64> {
+    if written == 0 || length != end {
+        return None;
+    }
+    end.checked_sub(written)
+}
+
+/// A flag of a thread that two screens may show: `was` when this one read it,
+/// `ours` as it is here, `theirs` as it is on disk now. Only what was changed
+/// here is written over.
+#[must_use]
+pub const fn joined(was: bool, ours: bool, theirs: bool) -> bool {
+    if was == ours { theirs } else { ours }
+}
+
+/// The time to keep for a thread: the later one, whoever wrote it.
+#[must_use]
+pub const fn later(ours: u64, theirs: u64) -> u64 {
+    if ours > theirs { ours } else { theirs }
+}

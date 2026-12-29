@@ -18,6 +18,9 @@ or when a row names none.
 | :--- | :--- |
 | a thread is kept, and goes on another day with the agent's own session | `a_message_gets_its_answer_and_the_thread_is_kept` `a_thread_goes_on_the_next_day` `a_thread_of_another_day_goes_on_with_its_session` `a_session_the_agent_forgot_does_not_block_the_thread` |
 | only the owner can read them; a crash costs one line at most | `only_the_person_can_read_their_threads` `a_line_cut_by_a_crash_costs_only_itself` `a_thread_is_read_back_as_it_was_kept` |
+| what a full disk refused is kept later, once | `what_was_said_while_the_disk_was_full_is_kept_later` `a_line_of_the_list_that_could_not_be_saved_is_saved_later` `a_write_that_stops_halfway_leaves_nothing_behind` |
+| an answer under way is kept when the person leaves or the program is told to end (not after a kill or a closed window) | `an_answer_under_way_is_kept_when_the_person_leaves` `a_screen_that_is_told_to_end_keeps_the_turn_as_stopped` |
+| two screens on one thread keep what the other changed | `a_screen_keeps_what_the_other_screen_changed` `a_thread_taken_up_again_is_as_the_other_screen_left_it` `a_line_is_joined_with_what_another_screen_wrote` |
 | the list: search, pin, settle, delete | `the_list_is_searched_and_opened` `threads_are_pinned_settled_and_deleted_from_the_menu` `pinned_threads_come_first_and_settled_ones_last` `a_removed_thread_is_gone_with_all_it_said` |
 | the thread above or below is a key away | `the_thread_above_or_below_is_a_key_away` |
 | a draft waits in its thread | `a_draft_waits_in_its_thread` |
@@ -82,7 +85,7 @@ or when a row names none.
 | `--json` is `ai/cost-report.v1` | `a_report_as_json_is_the_one_the_schema_is_checked_with` |
 | `--spend`, for the policy's budget | `what_was_spent_is_todays_and_the_sessions` |
 | `--runs`: runs, failures and the latest of them | `a_report_of_runs_says_how_they_went` `only_the_ten_latest_failures_are_shown` |
-| list prices; a model without one is counted apart | `a_turn_costs_what_claude_code_says_it_cost` `each_codex_model_has_a_price` `a_model_nobody_listed_has_no_price` |
+| list prices; a model without one is counted apart | `a_turn_costs_what_claude_code_says_it_cost` `each_codex_model_has_a_price` `a_model_nobody_listed_has_no_price` `a_model_without_a_price_is_never_shown_as_free` |
 | the gateway's log and other agents' runs count | `the_gateways_logs_count_with_the_cost_they_give` `each_run_of_another_agent_is_a_session` |
 | an index: only what was added is read | `only_what_was_added_is_read` `an_index_of_go_is_gone_on_from` `a_damaged_index_is_no_index` |
 

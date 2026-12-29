@@ -10,6 +10,7 @@ mod corners;
 mod hostile;
 mod keys;
 mod reading;
+mod saving;
 mod sizes;
 mod stage;
 

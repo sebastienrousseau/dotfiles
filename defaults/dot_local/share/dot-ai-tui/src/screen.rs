@@ -117,6 +117,8 @@ enum Focus {
 /// A thread that is open.
 struct Live {
     talk: Conversation,
+    /// Its line when it was last read or written, here.
+    saved: Head,
     process: Option<Process>,
     /// Names its runs, so that a late word of an old process is not heard.
     run: u64,
@@ -135,6 +137,7 @@ struct Live {
 impl Live {
     fn new(talk: Conversation) -> Self {
         Self {
+            saved: talk.head.clone(),
             talk,
             process: None,
             run: 0,
@@ -145,6 +148,16 @@ impl Live {
             unseen: false,
             draft: String::new(),
         }
+    }
+
+    /// Its line was written as `head`, with what another screen changed. What
+    /// the agent here runs with stays; the rest is the person's own.
+    fn is_saved_as(&mut self, head: &Head) {
+        let own = &mut self.talk.head;
+        own.title.clone_from(&head.title);
+        (own.pinned, own.settled) = (head.pinned, head.settled);
+        own.updated = head.updated;
+        self.saved = own.clone();
     }
 }
 
@@ -400,6 +413,18 @@ impl Screen {
         self.ticking = true;
         let every = Duration::from_millis(decide::TICK.into());
         tea::tick(every, |_| Message::Tick)
+    }
+}
+
+/// However the screen ends, but by a kill: what the agents had said so far is
+/// kept.
+impl Drop for Screen {
+    fn drop(&mut self) {
+        for at in 0..self.live.len() {
+            // Its process ends with it.
+            let _ = self.live[at].talk.close();
+            self.keep(at);
+        }
     }
 }
 

@@ -272,34 +272,41 @@ impl Screen {
         self.at = shown;
     }
 
-    /// Keeps what is new of a thread, on disk and in the list.
+    /// Keeps what is new of a thread, on disk and in the list. What could not
+    /// be written is new still, the next time.
     pub(super) fn keep(&mut self, at: usize) {
         let live = &mut self.live[at];
-        let head = live.talk.head.clone();
-        if head.id.is_empty() {
+        let ours = live.talk.head.clone();
+        if ours.id.is_empty() {
             return;
         }
-        let old = self.heads.iter_mut().find(|h| h.id == head.id);
-        let same = old.as_ref().is_some_and(|h| **h == head);
         let new = live.talk.settled_items();
-        let count = new.len();
-        let mut kept = if count > 0 {
-            self.world.store.append(&head.id, new)
-        } else {
-            Ok(())
-        };
-        live.talk.kept += count;
-        if !same {
-            kept = kept.and_then(|()| self.world.store.save(&head));
-            match old {
-                Some(old) => *old = head,
-                None => self.heads.push(head),
-            }
-            sort(&mut self.heads);
+        let (count, added) = (new.len(), self.world.store.append(&ours.id, new));
+        live.talk.kept = decide::kept_after(live.talk.kept, count, added.is_ok());
+        let mut failed = added.err();
+        if ours != live.saved {
+            let head = match self.world.store.update(&live.saved, &ours) {
+                Ok(head) => {
+                    live.is_saved_as(&head);
+                    head
+                }
+                Err(error) => {
+                    failed = Some(error);
+                    ours
+                }
+            };
+            self.enlist(head);
         }
-        if let Err(error) = kept {
+        if let Some(error) = failed {
             self.notice = format!("This thread cannot be saved: {error}");
         }
+    }
+
+    /// Puts the line of a thread into the list.
+    fn enlist(&mut self, head: Head) {
+        self.heads.retain(|h| h.id != head.id);
+        self.heads.push(head);
+        sort(&mut self.heads);
     }
 
     /// Shows the thread of `head`, reading it when it is not open yet.
@@ -307,9 +314,11 @@ impl Screen {
         self.leave();
         let open = self.live.iter().position(|l| l.talk.head.id == head.id);
         self.at = open.unwrap_or_else(|| {
-            let items = self.world.store.items(&head.id);
-            self.live
-                .push(Live::new(Conversation::new(head.clone(), items)));
+            let store = &self.world.store;
+            // Another screen may have gone on with it since the list was read.
+            let now = store.head(&head.id).unwrap_or_else(|| head.clone());
+            let talk = Conversation::new(now, store.items(&head.id));
+            self.live.push(Live::new(talk));
             self.live.len() - 1
         });
         self.arrive();
