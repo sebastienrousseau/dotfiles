@@ -92,6 +92,7 @@ assert_contains "Some mise tools failed to install" "$OUT" "and that tools did"
 test_start "devcontainer_clones_when_the_script_came_alone"
 mkdir -p "$WORK/alone/bin"
 cp "$SCRIPT" "$WORK/alone/bin/"
+trace_as "$WORK/alone/bin/install-full.sh" "$REPO_ROOT/.devcontainer/install-full.sh"
 SCRIPT="$WORK/alone/bin/install-full.sh"
 start cloned
 assert_contains "git clone --depth 1 https://github.com/sebastienrousseau/dotfiles.git $H/.dotfiles" "$(calls)" "it fetches the repository"
