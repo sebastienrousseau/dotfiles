@@ -55,8 +55,16 @@ _hexdump_help() {
   echo
 }
 
+# _hexdump_piped N: 0 when N, the number of arguments, is 0 and text comes in.
+_hexdump_piped() { (($1 == 0)) && [[ ! -t 0 ]]; }
+
 hexdump() {
-  # Its own options, or text from a pipe: the real hexdump.
+  if _hexdump_piped "$#"; then
+    command hexdump
+    return
+  fi
+
+  # Options: the real hexdump.
   case "${1:-}" in
     --help)
       _hexdump_help
@@ -69,12 +77,6 @@ hexdump() {
     -?*)
       command hexdump "$@"
       return
-      ;;
-    "")
-      [[ -t 0 ]] || {
-        command hexdump
-        return
-      }
       ;;
   esac
 
