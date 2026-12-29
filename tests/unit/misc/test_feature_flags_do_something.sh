@@ -47,7 +47,7 @@ for example in "$REPO_ROOT"/templates/chezmoi-data/*.example; do
   done
   # The lines before the first table: names chezmoi's data has.
   for key in $(awk '/^\[/ { exit } /^[a-z_]+[[:space:]]*=/ { sub(/[[:space:]]*=.*/, ""); print }' "$example"); do
-    grep -qE "^$key[[:space:]]*=" "$DATA" || unknown+="$key "
+    grep -qE "^${key}[[:space:]]*=" "$DATA" || unknown+="$key "
   done
   while read -r table; do
     [[ "$table" == "[features]" ]] || unknown+="$table "

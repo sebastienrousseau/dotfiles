@@ -55,4 +55,4 @@ alias enable-signing=enable_signing_fn
 alias verify-signatures='git log --show-signature -n 10'
 
 # Check if current config has signing enabled
-alias check-signing='git config --list | grep "gpg\|signing"'
+alias check-signing='git config --list | grep -E "gpg|signing"'

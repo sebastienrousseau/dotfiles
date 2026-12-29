@@ -114,7 +114,7 @@ Every definition in this file exists only when `git` is on PATH.
 | --- | --- | --- |
 | `enable-signing` | `enable_signing_fn` | Enable Git Signing (Wizard) |
 | `verify-signatures` | `git log --show-signature -n 10` | Verify signatures of latest commits. |
-| `check-signing` | `git config --list \| grep "gpg\\|signing"` | Check if current config has signing enabled. |
+| `check-signing` | `git config --list \| grep -E "gpg\|signing"` | Check if current config has signing enabled. |
 
 [banner]: https://cloudcdn.pro/dotfiles/v2/images/titles/title-dotfiles.svg
 

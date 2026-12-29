@@ -70,6 +70,7 @@ if command -v 'python3' >/dev/null; then
   # As a module of the Python in use, unless the program itself is there: mise,
   # uv and pipx install it without a module that python could run.
   for _py_tool in black mypy pytest ruff; do
+    # shellcheck disable=SC2139 # the name is filled in now, before it is unset
     command -v "$_py_tool" >/dev/null || alias "$_py_tool=python -m $_py_tool"
   done
   unset _py_tool

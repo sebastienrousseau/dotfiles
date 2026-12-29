@@ -63,6 +63,7 @@ if [[ -n "${ZSH_VERSION:-}" && -z "${_CD_COMPLETION_LOADED_ZSH:-}" ]]; then
     _bookmark_complete_zsh() {
       local -a bookmarks
       local line
+      # shellcheck disable=SC2154 # zsh sets words for a completion
       while IFS= read -r line; do
         bookmarks+=("$line")
       done < <(_bookmark_names "${words[1]}")
