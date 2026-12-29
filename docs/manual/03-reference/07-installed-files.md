@@ -32,7 +32,7 @@ Dotfiles saves a file before it replaces it. If a file you need was replaced, ru
 | `~/.config/ai/` | Prompt patterns of `dot ai ask` and the identity that goes with them. |
 | `~/.config/aider/` | Settings of aider. |
 | `~/.config/alacritty/` | Settings of the Alacritty terminal. |
-| `~/.config/ansible/` | Settings of Ansible. |
+| `~/.config/ansible/` | Settings of Ansible. It reads them only when `ANSIBLE_CONFIG` names `~/.config/ansible/ansible.cfg`. |
 | `~/.config/atuin/` | Settings of Atuin, the shell history. |
 | `~/.config/bat/` | Settings of bat, which shows files in colour. |
 | `~/.config/brave-flags.conf` | Linux: options of the Brave browser. |
