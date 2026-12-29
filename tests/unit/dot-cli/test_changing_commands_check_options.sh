@@ -91,6 +91,37 @@ fresh
 dot security firewall apply --dry-run
 assert_equals "0|" "$RC|$(grep '^sudo' "$CALLS")" "dot security firewall apply"
 
+test_start "a_check_never_applies"
+applied() { grep -cE '^chezmoi (apply|update|init)' "$CALLS"; }
+for words in "--check" "-c" "-c --force" "--force -c"; do
+  for name in "config sync" sync; do
+    fresh
+    # shellcheck disable=SC2086 # words
+    dot $name $words
+    assert_equals "0" "$(applied)" "dot $name $words applies nothing: $(paste -sd ';' - <"$CALLS")"
+    assert_contains "chezmoi diff" "$(cat "$CALLS")" "dot $name $words shows what would change"
+  done
+done
+for words in "--pull --check" "-c --pull"; do
+  fresh
+  # shellcheck disable=SC2086 # words
+  dot config sync $words
+  assert_equals "64|0" "$RC|$(applied)" "dot config sync $words: a check fetches nothing, so it is refused"
+done
+
+# An option that promises to change nothing has to keep that in its short form.
+test_start "a_short_promise_is_the_long_one"
+while IFS='|' read -r _ command long short _; do
+  fresh
+  # shellcheck disable=SC2086 # words
+  dot $command "--$long"
+  want="$RC $(state)"
+  fresh
+  # shellcheck disable=SC2086
+  dot $command "-$short"
+  assert_equals "$want" "$RC $(state)" "dot $command -$short does what --$long does"
+done < <(grep -E '^flag\|[^|]+\|(check|dry-run)\|[a-zA-Z]\|' "$REPO_ROOT/lib/dot/data/commands.txt")
+
 test_start "without_a_stray_option_they_still_act"
 fresh
 dot shell clean
