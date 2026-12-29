@@ -20,7 +20,7 @@ FIX="$WORK/fixture-repo"
 STUBS="$WORK/stubs"
 fake_root_init "$REPO_ROOT" "$FIX" "$STUBS"
 mkdir -p "$FIX/scripts/security" "$FIX/.github/security-policies" "$FIX/docs" "$WORK/tools"
-cp "$REPO_ROOT/scripts/security/policy-checks.sh" "$FIX/scripts/security/"
+cp "$REPO_ROOT"/scripts/security/policy-{checks,files}.sh "$FIX/scripts/security/"
 printf 'package security\n' >"$FIX/.github/security-policies/security.rego"
 printf 'echo ok\n' >"$FIX/good.sh"
 printf 'notes\n' >"$FIX/docs/notes.md"
@@ -30,7 +30,7 @@ git -C "$FIX" add .github good.sh docs
 # HOST: the commands the script needs and none of the optional tools.
 HOST="$WORK/host"
 mkdir -p "$HOST"
-for tool in bash sh git grep find cat date tee mkdir stat basename head chmod ls; do
+for tool in bash sh git grep find cat date tee mkdir mktemp rm stat basename head chmod ls; do
   ln -s "$(type -P "$tool")" "$HOST/$tool"
 done
 # Each stub logs its call and fails when $FAIL names it.
@@ -195,6 +195,24 @@ git -C "$FIX" add -f lots .first
 policies "$ALL"
 assert_equals ".first|lots/1500|lots/2099" \
   "$(sed -nE 's/^     ([^ ].*)$/\1/p' <<<"$OUT" | paste -sd'|' -)" "one in each batch, and no other file"
+
+# Seen on macOS: only the first batch was scanned, and nothing said so.
+test_start "a_file_list_that_breaks_off_is_not_a_pass"
+mkdir -p "$WORK/broken"
+cat >"$WORK/broken/git" <<EOF2
+#!/bin/sh
+case "\$*" in *ls-files*) "$(type -P git)" "\$@" | head -c 2000; exit 128 ;; esac
+exec "$(type -P git)" "\$@"
+EOF2
+chmod +x "$WORK/broken/git"
+policies "$WORK/broken:$ALL"
+assert_equals "1" "$RC" "exits 1"
+assert_equals "5" "$(grep -c 'Cannot list every file' <<<"$OUT")" "each of the five lists says so"
+assert_not_contains "No sensitive files detected" "$OUT" "none of them passes"
+assert_not_contains "All shell scripts pass" "$OUT" "nor the scripts"
+mkdir -p "$WORK/tmp"
+policies "$WORK/broken:$ALL" TMPDIR="$WORK/tmp"
+assert_equals "" "$(ls -A "$WORK/tmp")" "and no list is left behind"
 git -C "$FIX" rm -q -r --cached lots .first
 rm -rf "${FIX:?}/lots" "$FIX/.first"
 

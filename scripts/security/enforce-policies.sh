@@ -33,6 +33,9 @@ ui_init
 # shellcheck source=policy-checks.sh
 # shellcheck disable=SC1091
 source "${SCRIPT_DIR}/policy-checks.sh"
+# shellcheck source=policy-files.sh
+# shellcheck disable=SC1091
+source "${SCRIPT_DIR}/policy-files.sh"
 
 # log LEVEL TEXT: one line in the audit log, with the time.
 log() {
@@ -119,38 +122,6 @@ check_dependencies() {
 # status would read as none.
 FOUND=0
 
-# repo_files [pattern] — NUL-separated list of TRACKED files.
-#
-# Every check below used to walk the working tree with `find`, which pulls in
-# whatever happens to be sitting there: coverage/ alone is 165 MB of xtrace
-# output and produced 50 of the 52 gitleaks findings on a clean checkout, and
-# it is gitignored at .gitignore:80 with zero tracked files. A policy gate
-# about the repository should examine the repository, so this asks git.
-#
-# Falls back to find when run outside a work tree (a tarball, say), with the
-# same exclusions spelled out rather than assumed. Either way the paths are
-# relative to REPO_ROOT, and the pattern is a file name at any depth: a plain
-# pathspec `id_rsa` would match only at the root, hence `**/`.
-repo_files() {
-  local pattern="${1:-}"
-  if ! git -C "${REPO_ROOT}" rev-parse --is-inside-work-tree >/dev/null 2>&1; then
-    _found_files "${pattern:-*}"
-  elif [[ -n "$pattern" ]]; then
-    git -C "${REPO_ROOT}" ls-files -z -- ":(glob)**/$pattern"
-  else
-    git -C "${REPO_ROOT}" ls-files -z
-  fi
-}
-
-# _found_files <name-pattern>: the same list from find.
-_found_files() {
-  local file
-  while IFS= read -r -d '' file; do
-    printf '%s\0' "${file#"${REPO_ROOT}/"}"
-  done < <(find "${REPO_ROOT}" -name "$1" -type f \
-    -not -path "*/.git/*" -not -path "*/coverage/*" -not -path "*/node_modules/*" -print0)
-}
-
 # _scan_gitleaks: 1 when it finds something; a missing gitleaks is a skip.
 #
 # gitleaks in GIT mode, not --no-git.
@@ -186,16 +157,6 @@ _scan_gitleaks() {
 # gives its lines has: it is reported, not passed.
 _has_unmarked_match() {
   LC_ALL=C grep -qvF 'gitleaks:allow' <<<"$(LC_ALL=C grep -E -e "$1" -- "$2")"
-}
-
-# _scan_files: the files to scan, NUL-separated: every tracked one but the
-# gitleaks configuration (below).
-_scan_files() {
-  local f
-  while IFS= read -r -d '' f; do
-    case "$f" in config/gitleaks.toml | .gitleaks.toml) continue ;; esac
-    [[ ! -f "${REPO_ROOT}/$f" ]] || printf '%s\0' "${REPO_ROOT}/$f"
-  done < <(repo_files)
 }
 
 # _files_with_secret <pattern>: the tracked files that hold it, one per line.
@@ -239,12 +200,15 @@ _none_found() {
 }
 
 scan_secrets() {
-  local pattern hits h f files=()
+  local pattern hits h f files=() left_out="|config/gitleaks.toml|.gitleaks.toml|"
   log "INFO" "Scanning for hardcoded secrets..."
 
   FOUND=0
   _scan_gitleaks || FOUND=1
-  while IFS= read -r -d '' f; do files+=("$f"); done < <(_scan_files)
+  list_files || return 1
+  while IFS= read -r -d '' f; do
+    [[ "$left_out" == *"|$f|"* || ! -f "${REPO_ROOT}/$f" ]] || files+=("${REPO_ROOT}/$f")
+  done <"$LIST"
   for pattern in "${SECRET_PATTERNS[@]}"; do
     hits="$(_files_with_secret "$pattern" ${files[@]+"${files[@]}"})" || {
       failed "Cannot read every file, so the pattern scan is not complete"
@@ -253,9 +217,7 @@ scan_secrets() {
     }
     [[ -n "$hits" ]] || continue
     failed "Credential pattern ${pattern} found in:"
-    head -10 <<<"$hits" | while IFS= read -r h; do
-      detail "$h"
-    done
+    while IFS= read -r h; do detail "$h"; done <<<"$(head -10 <<<"$hits")"
     FOUND=$((FOUND + 1))
   done
 
@@ -264,28 +226,31 @@ scan_secrets() {
 
 _check_world_writable_files() {
   local file perms i files=()
-  while IFS= read -r -d '' file; do files+=("${REPO_ROOT}/${file}"); done < <(repo_files)
+  list_files || return 0
+  while IFS= read -r -d '' file; do files+=("${REPO_ROOT}/${file}"); done <"$LIST"
   # One find for 500 files: a stat for each was 6,000 processes. -type f
   # leaves out links, and a tracked file that is not there is no finding.
   for ((i = 0; i < ${#files[@]}; i += 500)); do
+    find "${files[@]:i:500}" -prune -type f -perm -0002 -print0 >"$LIST" 2>/dev/null || true
     while IFS= read -r -d '' file; do
       perms="$(stat -c %a "$file" 2>/dev/null || stat -f %OLp "$file" 2>/dev/null)" || perms="mode unknown"
       failed "World-writable file: ${file#"${REPO_ROOT}/"} (${perms})"
       FOUND=$((FOUND + 1))
-    done < <(find "${files[@]:i:500}" -prune -type f -perm -0002 -print0 2>/dev/null)
+    done <"$LIST"
   done
 }
 
 _check_exec_text_files() {
   local ext file
   for ext in md txt json yaml yml toml; do
+    list_files "*.${ext}" || return 0
     while IFS= read -r -d '' file; do
       [[ -L "${REPO_ROOT}/${file}" ]] && continue
       if [[ -x "${REPO_ROOT}/${file}" ]]; then
         failed "Executable text file: ${file}"
         FOUND=$((FOUND + 1))
       fi
-    done < <(repo_files "*.${ext}")
+    done <"$LIST"
   done
 }
 
@@ -313,13 +278,14 @@ validate_shell_scripts() {
   # which use `-S error` / `-S warning`, so this reported "violations" for
   # style notes that the repository has deliberately decided not to gate.
   local script
+  list_files "*.sh" || return 1
   while IFS= read -r -d '' script; do
     [[ -f "${REPO_ROOT}/${script}" ]] || continue
     if ! shellcheck -S error -x "${REPO_ROOT}/${script}" >/dev/null 2>&1; then
       failed "ShellCheck errors in: ${script}"
       FOUND=$((FOUND + 1))
     fi
-  done < <(repo_files "*.sh")
+  done <"$LIST"
 
   _none_found "All shell scripts pass validation"
 }
@@ -391,15 +357,16 @@ check_sensitive_files() {
   # such a file is committed.
   #
   # Each name is meant at any depth: a committed `.ssh/id_rsa` is the
-  # likeliest place for a private key to appear. repo_files sees to that.
+  # likeliest place for a private key to appear. list_files sees to that.
   local pattern file
   for pattern in "${sensitive_patterns[@]}"; do
+    list_files "$pattern" || return 1
     while IFS= read -r -d '' file; do
       if [[ ! "$file" =~ (environment-template\.env|\.pub$|KEYS\.asc$) ]]; then
         failed "Sensitive file committed: ${file}"
         FOUND=$((FOUND + 1))
       fi
-    done < <(repo_files "${pattern}")
+    done <"$LIST"
   done
 
   _none_found "No sensitive files detected"
@@ -529,7 +496,7 @@ main() {
   while IFS='|' read -r check tool name _ <&3; do
     [[ "$check" != scan_secrets ]] || name="$name ($secrets_with)"
     _run_check "$name" "$tool" "$check"
-  done 3< <(security_policy_checks)
+  done 3<<<"$(security_policy_checks)"
 
   generate_report "$total_violations"
   _finish "$total_violations"

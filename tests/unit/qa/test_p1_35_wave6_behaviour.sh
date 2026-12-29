@@ -32,7 +32,7 @@ test_start "enforce_policies_catches_world_writable_and_exec_text"
 _run_pol_repo() {
   local dir="$1" file="$2" mode="$3"
   mkdir -p "$dir/scripts/security" "$dir/lib/dot" "$WORK/pol-home"
-  cp "$REPO_ROOT/scripts/security/enforce-policies.sh" "$REPO_ROOT/scripts/security/policy-checks.sh" "$dir/scripts/security/"
+  cp "$REPO_ROOT/scripts/security/enforce-policies.sh" "$REPO_ROOT"/scripts/security/policy-{checks,files}.sh "$dir/scripts/security/"
   cp "$REPO_ROOT/lib/dot/"ui*.sh "$dir/lib/dot/"
   git -C "$dir" init -q
   printf '#!/usr/bin/env bash\nset -euo pipefail\necho a\n' >"$dir/$file"

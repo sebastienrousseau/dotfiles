@@ -74,7 +74,7 @@ run_scenario() {
 
   mkdir -p "$dir/scripts/security" "$dir/lib/dot" "$dir/config" \
     "$dir/.github/security-policies"
-  cp "$SCRIPT" "$REPO_ROOT/scripts/security/policy-checks.sh" "$dir/scripts/security/"
+  cp "$SCRIPT" "$REPO_ROOT"/scripts/security/policy-{checks,files}.sh "$dir/scripts/security/"
   cp "$REPO_ROOT/lib/dot/"ui*.sh "$dir/lib/dot/"
   [[ -f "$REPO_ROOT/config/gitleaks.toml" ]] &&
     cp "$REPO_ROOT/config/gitleaks.toml" "$dir/config/"
