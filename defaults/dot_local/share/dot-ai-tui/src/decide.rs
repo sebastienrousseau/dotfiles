@@ -153,6 +153,20 @@ pub const fn answer(
     }
 }
 
+/// Whether the whole question was before the person: opened, or all of its
+/// `lines` in the `room` there is beside the answers.
+#[must_use]
+pub const fn is_read(was_opened: bool, lines: usize, room: usize) -> bool {
+    was_opened || lines <= room
+}
+
+/// Whether an answer only opens the question: nobody allows what they could
+/// not read. A no allows nothing, so it is taken as it is.
+#[must_use]
+pub const fn opens_first(answer: u8, is_read: bool) -> bool {
+    answer != DECLINE && !is_read
+}
+
 /// Whether a click on an answer is meant: an answer that came under the
 /// pointer only just now was not what the person clicked on. A no may come at
 /// once.

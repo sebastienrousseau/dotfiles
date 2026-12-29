@@ -53,7 +53,7 @@ Only agents that are installed are offered, each with the kinds of access it has
 | `Ctrl+N`, `Alt+Up`, `Alt+Down` | new thread, the one above, the one below |
 | `Ctrl+K` | every command |
 | `Ctrl+G`, `Ctrl+P`, `Shift+Tab` | agent, model (from the list, or any name), access |
-| `y`, `a`, `n`, `v` | answer a question: yes, for this session, no, read it all |
+| `y`, `a`, `n`, `v` | answer a question: yes, for this session, no, read it all; a yes opens a question that is not all in sight |
 | `Ctrl+D`, `Ctrl+O` | the diff of the last turn, the work of a turn |
 | `Ctrl+B`, `Ctrl+T` | show or hide the threads, the panel |
 | `PgUp`, `PgDn`, wheel | scroll |

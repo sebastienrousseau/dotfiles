@@ -249,3 +249,15 @@ fn a_flag_is_ours_only_where_we_changed_it() {
     }
     assert_eq!([later(1, 2), later(2, 1), later(3, 3)], [2, 2, 3]);
 }
+
+#[test]
+fn nothing_is_allowed_before_it_was_read() {
+    for (lines, room) in SOME.iter().flat_map(|l| SOME.map(|r| (*l, r))) {
+        assert!(is_read(true, lines, room));
+        assert_eq!(is_read(false, lines, room), lines <= room);
+    }
+    for answer in 0..=u8::MAX {
+        assert!(!opens_first(answer, true));
+        assert_eq!(opens_first(answer, false), answer != DECLINE);
+    }
+}

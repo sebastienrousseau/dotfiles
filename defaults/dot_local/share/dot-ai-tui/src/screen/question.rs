@@ -16,6 +16,8 @@ pub(super) struct Asked {
     pub question: Option<(String, Question)>,
     /// The ticks since it came into sight.
     pub shown: u32,
+    /// Whether all of it was opened.
+    pub opened: bool,
     /// The ticks since a letter was typed.
     pub quiet: u32,
 }
@@ -29,6 +31,7 @@ impl Screen {
         let old = old.map(|(thread, question)| (thread, question));
         let now = talk.questions.front().map(|q| (&talk.head.id, q));
         if !self.focused || old != now {
+            self.asked.opened &= old == now;
             self.asked.question = now.map(|(thread, q)| (thread.clone(), q.clone()));
             self.asked.shown = 0;
         }
@@ -67,6 +70,22 @@ impl Screen {
             decide::milliseconds(self.asked.shown),
             decide::milliseconds(self.asked.quiet),
         )
+    }
+
+    /// Whether all of the question was before the person's eyes.
+    fn has_read_it(&self) -> bool {
+        let layout = Layout::columns(self);
+        let (lines, room) = self.question_lines(layout.text, self.rows_above_the_box(layout));
+        decide::is_read(self.asked.opened, lines.len(), room)
+    }
+
+    /// The person's answer; a yes to what was not all in sight shows it first.
+    pub(super) fn say(&mut self, answer: Answer) {
+        if decide::opens_first(answer as u8, self.has_read_it()) {
+            self.open_question();
+        } else {
+            self.answer(answer);
+        }
     }
 
     fn shows_the_conversation(&self) -> bool {

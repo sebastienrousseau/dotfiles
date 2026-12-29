@@ -189,6 +189,60 @@ fn an_edit_outside_the_project_is_asked_even_when_edits_pass() {
 }
 
 #[test]
+fn an_edit_through_a_link_out_of_the_project_is_asked() {
+    use std::os::unix::fs::symlink;
+    let folder = crate::test_folder::Folder::new();
+    let at = |name: &str| folder.path.join(name);
+    for name in ["app/src", "app/.git", "other"] {
+        std::fs::create_dir_all(at(name)).unwrap();
+    }
+    std::fs::write(at("other/file"), "").unwrap();
+    for (to, name) in [
+        (at("other"), "app/out"),
+        (at("other/file"), "app/src/one"),
+        ("../../other/new".into(), "app/src/later"),
+        (at("app/.git"), "app/git"),
+        (at("app/src"), "app/in"),
+        (at("app"), "named"),
+    ] {
+        symlink(to, at(name)).unwrap();
+    }
+    for root in ["app", "named"] {
+        let mut agent = agent(Setup {
+            access: Access::Edits,
+            folder: folder.path(root),
+            ..Setup::default()
+        });
+        let mut asked = |path: &str| {
+            let place = format!(r#""locations":[{{"path":"{path}"}}]"#);
+            let reply = agent.read(&ASK.replace(r#""rawInput":{"path":"a.txt"}"#, &place));
+            assert_eq!(reply.events.len() + reply.lines.len(), 1);
+            reply.lines.is_empty()
+        };
+        for inside in [
+            "src/new",
+            "in/new/er",
+            "in/../src/x",
+            "new/../y",
+            "out/../app/x",
+        ] {
+            assert!(!asked(inside), "{root}: {inside}");
+        }
+        assert!(!asked(&folder.path("app/src/x")), "{root}");
+        for outside in [
+            "out/x",
+            "out/new/x",
+            "out/../x",
+            "src/one",
+            "src/later",
+            "git/config",
+        ] {
+            assert!(asked(outside), "{root}: {outside}");
+        }
+    }
+}
+
+#[test]
 fn an_acp_yes_for_once_is_never_told_as_a_yes_for_good() {
     let only_always = ASK.replace("allow_once", "other");
     let mut a = open(Access::Supervised);

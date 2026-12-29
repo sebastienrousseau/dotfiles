@@ -190,7 +190,7 @@ impl Screen {
             return false;
         };
         if let Some(answer) = self.answer_of(letter) {
-            self.answer(answer);
+            self.say(answer);
         } else if letter == 'v' && self.is_deliberate() {
             self.open_question();
         } else {
@@ -332,7 +332,7 @@ impl Screen {
             Click::Answer(answer) => {
                 let shown = decide::milliseconds(self.asked.shown);
                 if decide::may_click(answer as u8, shown) {
-                    self.answer(answer);
+                    self.say(answer);
                 }
             }
             Click::Question => self.open_question(),

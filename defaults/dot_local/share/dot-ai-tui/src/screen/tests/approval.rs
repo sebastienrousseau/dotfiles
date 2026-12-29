@@ -128,3 +128,63 @@ fn an_allowance_for_the_session_is_given_only_where_it_is_offered() {
     settle(&mut test);
     still_asks(&test, "there is no such answer");
 }
+
+#[test]
+fn what_is_hidden_in_a_question_is_marked() {
+    let hidden = AGENT.replace(
+        "make install",
+        r"make\u200b \u202einstall\u001b[2K #\u000d\u00a0x\udb40\udc41",
+    );
+    let mut test = asked(&Stage::new(&hidden));
+    let marked = "make<U+200B> <U+202E>install<U+001B>[2K #<U+000D><U+00A0>x<U+E0041>";
+    assert!(text(&test).contains(marked), "{}", text(&test));
+    settle(&mut test);
+    test.type_text("v");
+    let page = text(&test);
+    assert!(page.contains("esc back"), "{page}");
+    assert!(
+        page.matches(marked).count() >= 2,
+        "the title and the text:\n{page}"
+    );
+}
+
+/// A screen whose agent asks for more than can be shown beside the answers.
+fn asked_at_length(stage: &Stage) -> TestProgram<Screen> {
+    let mut test = asked(stage);
+    test.resize(100, 24);
+    settle(&mut test);
+    assert!(text(&test).contains("v shows"), "{}", text(&test));
+    test
+}
+
+#[test]
+fn a_yes_to_what_is_not_all_in_sight_shows_it_first() {
+    let long = AGENT.replace("make install", &"one more word ".repeat(120));
+    let stage = Stage::new(&long);
+    for allow in ["y", "a"] {
+        let mut test = asked_at_length(&stage);
+        test.type_text(allow);
+        assert!(text(&test).contains("esc back"), "{}", text(&test));
+        press(&mut test, "esc");
+        settle(&mut test);
+        still_asks(&test, "it was only shown");
+        test.type_text(allow);
+        wait(&mut test, "It ran.");
+    }
+    let mut test = asked_at_length(&stage);
+    click(&mut test, "[y Allow once]");
+    assert!(text(&test).contains("esc back"), "{}", text(&test));
+    press(&mut test, "esc");
+    settle(&mut test);
+    click(&mut test, "[y Allow once]");
+    wait(&mut test, "It ran.");
+    // A no needs no reading, and a window with room for all shows it.
+    let mut test = asked_at_length(&stage);
+    test.type_text("n");
+    wait(&mut test, "I leave it.");
+    let mut test = asked_at_length(&stage);
+    test.resize(250, 60);
+    settle(&mut test);
+    test.type_text("y");
+    wait(&mut test, "It ran.");
+}

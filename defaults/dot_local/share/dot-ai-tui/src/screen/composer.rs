@@ -10,6 +10,7 @@ use super::menu::{Menu, SHOWN, Source};
 use super::rich::{ends, flow, shown, shown_in_line, span, turns};
 use super::{Command, Focus, Screen};
 use crate::provider::{Answer, Kind, Question, accesses};
+use crate::sanitise::marked;
 use petitcarnets::style::{Style, width};
 
 impl Screen {
@@ -17,8 +18,7 @@ impl Screen {
     /// above it gets the rows that are left.
     pub(super) fn lower_part(&self, layout: Layout) -> (Part, Option<(usize, usize)>) {
         let mut part = Part::new(layout.text);
-        let taken = layout.head + layout.foot + self.composer.height() + 3;
-        let rows = usize::from(self.size.height).saturating_sub(taken);
+        let rows = self.rows_above_the_box(layout);
         // One thing at a time: a menu that is open has the keys.
         if let Some(menu) = &self.menu {
             self.menu_rows(menu, rows, &mut part);
@@ -30,6 +30,25 @@ impl Screen {
         }
         let cursor = self.box_rows(&mut part);
         (part, cursor)
+    }
+
+    /// The rows for the menu or the question, and what waits.
+    pub(super) fn rows_above_the_box(&self, layout: Layout) -> usize {
+        let taken = layout.head + layout.foot + self.composer.height() + 3;
+        usize::from(self.size.height).saturating_sub(taken)
+    }
+
+    /// The text of the question that is asked, in lines, and the room for them.
+    pub(super) fn question_lines(&self, columns: usize, rows: usize) -> (Vec<String>, usize) {
+        let Some(question) = self.talk().questions.front() else {
+            return (Vec::new(), 0);
+        };
+        let text = shown(&marked(&question.text()));
+        let lines = flow(&[span(text, self.theme.text)], columns.saturating_sub(2));
+        let answers = answers(question.lasting, columns).len();
+        let room = rows.saturating_sub(1 + answers + usize::from(rows > 12));
+        // In a high window the conversation it is about stays in sight.
+        (lines, room.min((rows / 2).max(6)).max(1))
     }
 
     /// What waits for its turn, as far as there is room.
@@ -154,15 +173,7 @@ impl Screen {
             part.columns,
             Style::new(),
         ));
-        let lines = flow(
-            &[span(shown(&question.text()), theme.text)],
-            part.columns.saturating_sub(2),
-        );
-        let answers = answers(question.lasting, part.columns);
-        let blank = usize::from(rows > 12);
-        let room = rows.saturating_sub(1 + answers.len() + blank);
-        // In a high window the conversation it is about stays in sight.
-        let room = room.min((rows / 2).max(6)).max(1);
+        let (lines, room) = self.question_lines(part.columns, rows);
         let room = if lines.len() > room { room - 1 } else { room };
         for line in lines.iter().take(room) {
             part.click(&format!("  {line}"), Click::Question);
@@ -171,7 +182,7 @@ impl Screen {
             let more = format!("  … v shows {} more", lines.len() - room);
             part.click(&theme.warning.paint(&more), Click::Question);
         }
-        for row in answers {
+        for row in answers(question.lasting, part.columns) {
             let (mut line, mut at) = (String::new(), 0);
             for (label, answer) in row {
                 let end = at + label.len();
@@ -188,7 +199,7 @@ impl Screen {
             }
             part.line(&line);
         }
-        if blank > 0 {
+        if rows > 12 {
             part.line("");
         }
     }

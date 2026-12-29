@@ -7,6 +7,7 @@
 //! make text read differently from what it is (CWE-150, CWE-451).
 
 use std::borrow::Cow;
+use std::fmt::Write as _;
 
 /// Whether `c` acts on a terminal, or turns the direction of the text.
 fn is_active(c: char) -> bool {
@@ -31,6 +32,39 @@ pub fn clean(text: &str) -> Cow<'_, str> {
 #[must_use]
 pub fn one_line(text: &str) -> String {
     clean(text).replace(['\n', '\t'], " ")
+}
+
+/// Whether `c` shows nothing, or looks like a blank and is none: in a command
+/// it would hide something from the person who reads it.
+const fn is_hidden(c: char) -> bool {
+    matches!(
+        c,
+        // Soft hyphen, joiners, fillers and the marks of old scripts.
+        '\u{AD}' | '\u{34F}' | '\u{61C}' | '\u{115F}' | '\u{1160}' | '\u{17B4}' | '\u{17B5}'
+            | '\u{180B}'..='\u{180F}' | '\u{3164}' | '\u{FFA0}' | '\u{2800}'
+            // Zero width, the direction of the text, and invisible signs.
+            | '\u{200B}'..='\u{200F}' | '\u{2028}'..='\u{202E}' | '\u{2060}'..='\u{206F}'
+            | '\u{FE00}'..='\u{FE0F}' | '\u{FEFF}' | '\u{FFF0}'..='\u{FFFB}'
+            | '\u{1D173}'..='\u{1D17A}' | '\u{E0000}'..='\u{E0FFF}'
+            // Blanks that are not the blank.
+            | '\u{A0}' | '\u{1680}' | '\u{2000}'..='\u{200A}' | '\u{202F}' | '\u{205F}'
+            | '\u{3000}'
+    )
+}
+
+/// `text` with each character that does not show, or that acts on the
+/// terminal, by its number, as `<U+200B>`: for what a person has to judge.
+#[must_use]
+pub fn marked(text: &str) -> String {
+    let mut out = String::with_capacity(text.len());
+    for c in text.chars() {
+        if !matches!(c, '\t' | '\n') && (c.is_control() || is_hidden(c)) {
+            let _ = write!(out, "<U+{:04X}>", u32::from(c));
+        } else {
+            out.push(c);
+        }
+    }
+    out
 }
 
 /// `bytes` as text; each byte that is no UTF-8 becomes one U+FFFD.
@@ -89,6 +123,19 @@ mod tests {
             assert_eq!(clean(text), want);
         }
         assert_eq!(one_line("a\nb\tc\x07"), "a b c\u{FFFD}");
+    }
+
+    #[test]
+    fn what_does_not_show_is_marked_by_its_number() {
+        for (text, want) in [
+            ("make\tall\nnow é 日本 ✓", "make\tall\nnow é 日本 ✓"),
+            ("a\u{200b}b\u{202e}c", "a<U+200B>b<U+202E>c"),
+            ("\x1b[2K\r\0", "<U+001B>[2K<U+000D><U+0000>"),
+            ("rm\u{a0}x\u{3000}", "rm<U+00A0>x<U+3000>"),
+            ("\u{e0041}\u{feff}\u{fe0f}", "<U+E0041><U+FEFF><U+FE0F>"),
+        ] {
+            assert_eq!(marked(text), want);
+        }
     }
 
     #[test]

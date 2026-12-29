@@ -52,6 +52,8 @@ or when a row names none.
 | leaving while an agent works is asked twice | `leaving_while_an_agent_works_is_asked_twice` `a_closed_thread_ends_its_process` |
 | no agent runs on unseen: its group ends with the thread, the screen, the terminal or the program | `a_stubborn_agent_and_its_helpers_end_with_the_thread` `what_an_agent_leaves_behind_ends_with_it` `no_agent_runs_on_after_the_person_left` `no_agent_runs_on_after_a_signal` `no_agent_runs_on_after_the_terminal_went_away` |
 | a yes is the person's own, and to what they have read | `a_message_begun_as_the_question_comes_is_no_yes` `a_letter_among_others_is_no_yes` `a_click_on_a_question_that_only_just_came_is_no_yes` `an_agent_is_not_in_the_group_that_has_the_terminal` |
+| a question that is not all in sight is opened before a yes counts, and shows what is hidden in it | `a_yes_to_what_is_not_all_in_sight_shows_it_first` `what_is_hidden_in_a_question_is_marked` |
+| where edits pass, one out of the project is asked, also through a link | `an_edit_outside_the_project_is_asked_even_when_edits_pass` `an_edit_through_a_link_out_of_the_project_is_asked` |
 | git runs no program of the project, and stays in it | `a_project_cannot_make_a_snapshot_run_its_programs` `a_project_cannot_name_another_folder_as_its_own` `a_project_cannot_have_its_changes_written_into_another_repository` |
 
 ## Writing and reading

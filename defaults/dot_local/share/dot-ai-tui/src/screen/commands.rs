@@ -7,6 +7,7 @@ use super::menu::{Choice, Source};
 use super::{Focus, Message, News, Page, Screen};
 use crate::changes;
 use crate::provider::{Access, Answer, Kind, accesses};
+use crate::sanitise::marked;
 use crate::threads::Item;
 use petitcarnets as tea;
 use petitcarnets::style::Style;
@@ -335,9 +336,10 @@ impl Screen {
             } else {
                 "Allow"
             };
-            let title = format!("{verb}: {}", question.title);
-            let text = question.text();
+            let title = format!("{verb}: {}", marked(&question.title));
+            let text = marked(&question.text());
             self.show_page(&title, &text);
+            self.asked.opened = true;
         }
     }
 
