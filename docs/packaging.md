@@ -107,7 +107,7 @@ variables:
 
 <!-- drill: all -->
 ```sh
-tag=v0.2.580
+tag=v0.2.581
 version="${tag#v}"
 pkgdir="$(mktemp -d)"
 ```

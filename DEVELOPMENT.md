@@ -285,6 +285,7 @@ does not exist.
 | `dot-cli-bench.yml` | dot CLI sweep / ${{ matrix.os }} | `DOT_BENCH_BUDGET_MS=150 DOT_BENCH_RUNS=11 bash tools/ci/dot-cli-startup-bench.sh` | unrestricted | — |
 | `drift-detection.yml` | Drift / Master | none: scheduled housekeeping | unrestricted | — |
 | `drift-detection.yml` | Scripted day / ${{ matrix.os }} | `bash tools/ci/drill-day.sh --list` (the drill itself installs into $HOME: run it only on a disposable machine) | unrestricted | — |
+| `drift-detection.yml` | Real areas / ${{ matrix.os }} | none: scheduled housekeeping | unrestricted | — |
 | `drill-newcomer.yml` | Drill A1 / ${{ matrix.os }} | `bash tools/ci/drill-newcomer.sh --print` (the drill itself installs into $HOME: run it only on a disposable machine) | unrestricted | — |
 | `flake-detector.yml` | Flakes / ${{ matrix.os }} / run ${{ matrix.pass }} | `./tests/framework/test_runner.sh --jobs auto, several times, then python3 tools/ci/flake-report.py <logs>` | unrestricted | — |
 | `flake-detector.yml` | Flakes / ${{ matrix.os }} / report | `./tests/framework/test_runner.sh --jobs auto, several times, then python3 tools/ci/flake-report.py <logs>` | unrestricted | — |

@@ -48,6 +48,7 @@ Generated reference for the shell SDK (`lib/dot/`), CLI JSON schemas (`schemas/c
 | `ai_roster_login` | ai\_roster\_login `<binary>`: the command `dot ai login` runs for it; 1 when it has none (signing in happens on first use). |
 | `ai_roster_list` | ai\_roster\_list `<STATE\|PROTECT\|SIGN_IN\|KEYS>` `<binary>`: that list for the sandbox (agent-sandbox.sh), one item per line; nothing when it has none. |
 | `ai_roster_items` | ai\_roster\_items `<table>` `<binary>`: ai\_roster\_list in REPLY, without a process; 1 when there is none. |
+| `ai_nearest` | ai\_nearest `<word>` `<words>`: the one of `<words>` that `<word>` was most likely meant to be: one letter off, or two in a word of five or more; else 1. |
 
 ### `lib/dot/externals.sh`
 
@@ -436,6 +437,12 @@ Generated reference for the shell SDK (`lib/dot/`), CLI JSON schemas (`schemas/c
 | `download_verified_sigstore_asset` | download\_verified\_sigstore\_asset `<url>` `<bundle_url>` `<destination>` [id\_regexp] [max\_bytes]: Download an asset and verify its Sigstore bundle with cosign fail-closed, pinned to sebastienrousseau/* GitHub Actions OIDC identity. |
 | `dot_attested_sha256` | dot\_attested\_sha256 `<owner/repo>` `<version>` `<asset>`: print the SHA-256 that the asset's build attestation vouches for, or fail. |
 | `dot_mise_install_attested` | dot\_mise\_install\_attested `<owner/repo>` `<version>` `<asset>` `<pattern>`: have mise install a release asset, but only the very file its build attestation vouches for: the install runs from the lock \_dot\_attest made, which mise enforces. |
+
+### `lib/dot/whole-file.sh`
+
+| Function | Summary |
+| --- | --- |
+| `dot_write_whole` |  |
 
 ## CLI JSON Schemas (`schemas/cli/`)
 

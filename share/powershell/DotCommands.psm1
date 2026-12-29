@@ -232,9 +232,9 @@ function Export-DotSecret {
 function Export-DotShellAlias {
     <#
     .SYNOPSIS
-    Write the alias cheatsheet
+    Print the alias cheatsheet
     .DESCRIPTION
-    Runs `dot shell alias export`: Write the alias cheatsheet. Effect: read; arguments pass through.
+    Runs `dot shell alias export`: Print the alias cheatsheet. Effect: read; arguments pass through.
     #>
     [CmdletBinding()]
     param([Parameter(ValueFromRemainingArguments = $true)] [string[]] $Arguments = @())

@@ -176,7 +176,7 @@ dot — one command for this machine. Built commands, by domain:
   dot shell alias check — Find shadowed or broken aliases
   dot shell alias show — Where one alias comes from
   dot shell alias status — Alias counts; --tiers for the ecosystem tiers
-  dot shell alias export — Write the alias cheatsheet
+  dot shell alias export — Print the alias cheatsheet
 
 [system] updates, cleanup, scheduled maintenance
   dot system status — OS, disk, schedule and last run
