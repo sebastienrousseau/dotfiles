@@ -8,6 +8,7 @@ The roster is the only place a tool is named. This writes:
   plugins/ai/roster.json                          roster.v1, for dot-top
   lib/dot/data/ai-roster.sh                       data for lib/dot/ai-roster.sh
   defaults/dot_local/share/dot-ai-tui/roster_gen.go   the cockpit's roster
+  defaults/dot_local/share/dot-ai-tui/src/roster.rs   the same, for the Rust cockpit
 
 and rewrites the line after each `roster: <kind>` marker comment in:
 
@@ -34,6 +35,7 @@ PINS = pathlib.Path("defaults/.chezmoidata.toml")
 JSON_OUT = pathlib.Path("plugins/ai/roster.json")
 SHELL_OUT = pathlib.Path("lib/dot/data/ai-roster.sh")
 GO_OUT = pathlib.Path("defaults/dot_local/share/dot-ai-tui/roster_gen.go")
+RUST_OUT = pathlib.Path("defaults/dot_local/share/dot-ai-tui/src/roster.rs")
 MARKED = [pathlib.Path("plugins/ai/dot-plugin.toml"),
           pathlib.Path("plugins/agent/dot-plugin.toml"),
           pathlib.Path("defaults/dot_local/bin/executable_tmux-ai")]
@@ -193,6 +195,62 @@ def render_go(tools: list[dict]) -> str:
     return "\n".join(out) + "\n"
 
 
+RUST_HEAD = """\
+// %s
+
+//! The tools the cockpit knows.
+
+/// A tool of the roster.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Tool {
+    /// What users type: `dot ai start <name>`.
+    pub name: &'static str,
+    /// The program on `PATH`.
+    pub bin: &'static str,
+    /// The name to show.
+    pub title: &'static str,
+    /// One line on what it is.
+    pub summary: &'static str,
+    /// Its section: a name of [`GROUPS`].
+    pub group: &'static str,
+    /// Whether it is an agent, which takes a prompt.
+    pub is_agent: bool,
+}
+"""
+
+
+def _rust_word(word: str) -> str:
+    return '"' + word.replace("\\", "\\\\").replace('"', '\\"') + '"'
+
+
+def _rust_pairs(pairs: list[tuple[str, str]]) -> list[str]:
+    return [f"    ({_rust_word(key)}, {_rust_word(value)})," for key, value in pairs]
+
+
+def _rust_tool(tool: dict) -> list[str]:
+    fields = [f"{key}: {_rust_word(tool[key])}," for key in
+              ("name", "bin", "title", "summary", "group")]
+    fields.append(f"is_agent: {str(tool['chat']).lower()},")
+    return ["    Tool {", *(f"        {field}" for field in fields), "    },"]
+
+
+def render_rust(tools: list[dict]) -> str:
+    """The roster as rustfmt leaves it: cargo fmt --check covers this file."""
+    listed = [t for t in by_group(tools) if t["cockpit"]]
+    roles = sorted({proc: t["role"] for t in tools for proc in t["processes"]}.items())
+    out = [*(f"// {line}" for line in LICENSE), "", RUST_HEAD % NOTICE,
+           "/// The sections in display order: name and heading.",
+           "pub const GROUPS: &[(&str, &str)] = &[",
+           *_rust_pairs([(key, heading) for key, (heading, _) in GROUPS.items()]), "];", "",
+           "/// The tools in display order, section by section.",
+           "pub const TOOLS: &[Tool] = &["]
+    for tool in listed:
+        out += _rust_tool(tool)
+    out += ["];", "", "/// The role of each process that belongs to a tool, by process name.",
+            "pub const ROLES: &[(&str, &str)] = &[", *_rust_pairs(roles), "];"]
+    return "\n".join(out) + "\n"
+
+
 def marked_line(kind: str, indent: str, tools: list[dict]) -> str:
     names = chat_names(tools)
     if kind == "values":
@@ -217,7 +275,8 @@ def rewrite_marked(text: str, tools: list[dict], path: pathlib.Path) -> str:
 
 def outputs(root: pathlib.Path) -> dict[pathlib.Path, str]:
     tools = load(root)
-    files = {JSON_OUT: render_json(tools), SHELL_OUT: render_shell(tools), GO_OUT: render_go(tools)}
+    files = {JSON_OUT: render_json(tools), SHELL_OUT: render_shell(tools), GO_OUT: render_go(tools),
+             RUST_OUT: render_rust(tools)}
     for path in MARKED:
         files[path] = rewrite_marked((root / path).read_text(), tools, path)
     return files
