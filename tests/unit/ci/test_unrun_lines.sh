@@ -19,7 +19,7 @@ fi
 
 test_start "the_check_of_unrun_lines_fails_when_nothing_was_measured"
 RC=0
-OUT="$(python3 "$REPO_ROOT/tools/ci/check-unrun-lines.py" 2>&1)" || RC=$?
+OUT="$(python3 "$SCRIPT_DIR/../../../tools/ci/check-unrun-lines.py" 2>&1)" || RC=$?
 assert_equals "2|unrun lines: nothing was measured" "$RC|$OUT" "the program itself says so"
 
 echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"
