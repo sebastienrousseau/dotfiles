@@ -35,6 +35,22 @@ chezmoi_stand_in() {
 }
 chezmoi_stand_in
 
+# ── 0. The old source folder under a name of its own ───────────────────────
+
+test_start "each_replaced_source_keeps_its_place_and_gets_a_new_name"
+mkdir -p "$WORK/a_b"
+aside_names() (
+  source "$INIT_MODULE"
+  date() { echo 20260101-000000; }
+  for text in one two three; do
+    mkdir "$WORK/a_b/source" && echo "$text" >"$WORK/a_b/source/f"
+    _init_aside "$WORK/a_b/source"
+  done
+)
+taken="$WORK/a_b/source.bak.20260101-000000"
+assert_equals "$taken $taken""_1 $taken""_2" "$(aside_names | paste -sd ' ' -)" "three in one second, in a folder with an underscore"
+assert_equals "one two three" "$(cat "$taken/f" "$taken"_1/f "$taken"_2/f | paste -sd ' ' -)" "and each is whole"
+
 # ── 1. End-of-options marker ───────────────────────────────────────────────
 #
 # Driven in-process: no terminal is needed for the option parser, and the

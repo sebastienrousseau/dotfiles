@@ -112,12 +112,13 @@ _init_apply() {
 # print that. chezmoi clones into no repository that exists: it would apply the
 # old one.
 _init_aside() {
-  local aside n=0
+  local aside name n=0
   [[ -L "$1" || (-e "$1" && (! -d "$1" || -n "$(ls -A "$1")")) ]] || return 0
-  aside="$1.bak.$(date +%Y%m%d-%H%M%S)"
+  name="$1.bak.$(date +%Y%m%d-%H%M%S)"
+  aside="$name"
   while [[ -e "$aside" || -L "$aside" ]]; do
     n=$((n + 1))
-    aside="${aside%_*}_$n"
+    aside="${name}_$n"
   done
   mv "$1" "$aside" && printf '%s\n' "$aside"
 }
