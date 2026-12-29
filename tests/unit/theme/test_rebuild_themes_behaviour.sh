@@ -159,6 +159,20 @@ setup
 printf 'before\n' >"$W/home/.dotfiles/defaults/.theme-manifest/themes.toml"
 rt --shipped
 assert_equals "1:before" "$RC:$(shipped)" "the catalogue is not replaced by an empty one"
+assert_contains "No images in $W/home/Pictures/Wallpapers." "$OUT" "and the folder to fill is named"
+
+test_start "rebuild_stops_when_no_image_makes_a_theme"
+setup bad.png
+rt
+assert_equals "1:yes:" "$RC:$(has "$OUT" 'No theme could be made from these images.'):$(themes)" "with no themes written"
+
+test_start "rebuild_shipped_writes_to_the_source_that_is_named"
+setup own.png
+mkdir -p "$W/co/.theme-manifest"
+COV_ENV+=("DOTFILES_DIR=$W/co")
+rt --shipped
+unset 'COV_ENV[${#COV_ENV[@]}-1]'
+assert_equals "0:yes:" "$RC:$(has "$(cat "$W/co/.theme-manifest/themes.toml")" '[themes.own-dark]'):$(shipped)" "and not to ~/.dotfiles"
 
 test_start "rebuild_heic_without_magick_is_a_clear_error"
 setup single.heic

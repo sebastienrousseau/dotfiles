@@ -227,4 +227,12 @@ assert_equals "0|1
 /p/plain.md
 0" "$RC|$OUT" "not a path, nor a hidden file"
 
+test_start "the_wallpaper_is_for_the_theme_of_the_source_that_is_named"
+with_lib tests/framework/assertions.sh 'mkdir -p co/defaults .dotfiles; echo defaults >co/.chezmoiroot
+  echo "theme = \"nowhere-dark\"" >co/defaults/.chezmoidata.toml; echo "theme = \"other-dark\"" >.dotfiles/.chezmoidata.toml
+  unset CHEZMOI_SOURCE_DIR; export DOTFILES_THEME_SYSTEM_ROOT="$HOME/none"
+  for source in "$HOME/co" "$HOME/gone"; do DOTFILES_DIR="$source" "$BASH" "$ROOT/scripts/theme/wallpaper-sync.sh" | grep -o "no wallpaper for [^ ]*"; done'
+assert_equals "0|no wallpaper for nowhere-dark
+no wallpaper for other-dark" "$RC|$OUT" "and for ~/.dotfiles when that one is gone"
+
 print_summary

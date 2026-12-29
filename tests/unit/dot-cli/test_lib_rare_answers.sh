@@ -183,4 +183,18 @@ test_start "a_file_has_no_width"
 with_lib lib/dot/ui.sh 'source "$ROOT/lib/dot/ui-table.sh"; stty() { echo "24 80"; }; rc=0; _ui_table_width || rc=$?; echo "$rc"'
 assert_equals "0|1" "$RC|$OUT" "a table in it is kept whole"
 
+test_start "every_kind_of_line_is_printed"
+with_lib lib/dot/ui.sh 'ui_meta a b; ui_cmd "dot x" "c → d"; ui_kv e "f → g"; ui_bullet "h → i"'
+marks="$OUT"
+with_lib lib/dot/ui.sh 'export DOTFILES_ACCESSIBILITY=1; ui_meta a b; ui_cmd "dot x" "c → d"; ui_kv e "f → g"; ui_bullet "h → i"'
+assert_equals "0|4" "$RC|$(grep -c . <<<"$marks")" "one each"
+assert_equals "0|  [INFO] a              b
+  - dot x            c -> d
+  e              f -> g" "$RC|$(sed '$d' <<<"$OUT")" "with words for the marks where a screen reader reads"
+
+test_start "mise_draws_no_bar_where_nothing_may_move"
+with_lib tests/framework/assertions.sh 'unset CLX_NO_PROGRESS; bar() { DOTFILES_NO_MOTION="$1" "$BASH" -c "source \"$ROOT/lib/dot/ui.sh\"; echo \"\${CLX_NO_PROGRESS:-moves}\""; }; bar 0; bar 1'
+assert_equals "0|moves
+1" "$RC|$OUT" "and is left alone elsewhere"
+
 print_summary
