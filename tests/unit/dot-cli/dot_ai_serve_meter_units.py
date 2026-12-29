@@ -10,6 +10,7 @@ real model is called.
 
 from __future__ import annotations
 
+import contextlib
 import http.client
 import json
 import sys
@@ -153,6 +154,13 @@ class MeterUnits(unittest.TestCase):
         m.budget["day"] = "1999-01-01"
         self.assertFalse(m.budget_exceeded(), "a new day starts at 0")
         self.assertEqual(time.strftime("%Y-%m-%d"), m.budget["day"])
+
+    def test_without_a_log_a_request_still_counts(self):
+        self.m.log_path = None
+        with contextlib.chdir(self.tmp):
+            self.assertEqual(0.1, self.m.record("haiku", 100_000, 0, False, None))
+        self.assertEqual(1, self.m.metrics["requests"])
+        self.assertEqual([], list(self.tmp.iterdir()))
 
     def test_the_log_splits_the_cache_writes(self):
         self.log.parent.mkdir()  # the directory is there, the log not yet

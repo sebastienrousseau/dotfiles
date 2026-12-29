@@ -371,6 +371,15 @@ class EngineHardening(unittest.TestCase):
         self.assertEqual(("done", {}, "last line"), events[-1])
 
 
+class OddSurroundings(unittest.TestCase):
+    def test_a_timeout_that_is_no_number_is_the_usual_one(self):
+        self.assertEqual(30.0, load({"DOT_AI_REQUEST_TIMEOUT": "soon"}).REQUEST_TIMEOUT)
+
+    def test_a_service_without_a_terminal_asks_nobody(self):
+        with mock.patch.object(sys, "stdin", None):
+            self.assertIs(False, load()._interactive())
+
+
 class HttpHardening(unittest.TestCase):
     """Request bounds: body size, Content-Length sanity, header timeout and
     the number of concurrent claude processes."""
@@ -408,6 +417,15 @@ class HttpHardening(unittest.TestCase):
     def test_non_numeric_content_length_is_rejected(self):
         self.start("cat >/dev/null")
         self.assertTrue(self.raw(self.post_head("abc")).startswith(b"HTTP/1.1 400"))
+
+    def test_a_request_line_that_is_none_is_answered(self):
+        self.start("cat >/dev/null")
+        with (mock.patch.object(self.httpd, "handle_error") as failed,
+              socket.create_connection(("127.0.0.1", self.srv.PORT), timeout=10) as sock):
+            sock.sendall(b"a b c d\r\n\r\n")
+            answer = b"".join(iter(lambda: sock.recv(4096), b""))
+        self.assertTrue(answer.startswith(b"HTTP/1.1 400"), answer)
+        failed.assert_not_called()
 
     def test_oversized_body_is_rejected_before_reading(self):
         self.start("cat >/dev/null")

@@ -55,6 +55,11 @@ echo one
 EOF
 assert_equals "2:1 " "$MEASURED" "a record that goes through .. counts too"
 
+test_start "a_folder_that_is_not_here_is_passed_over"
+: >"$SANDBOX/traces/probe.trace"
+python3 "$AGGREGATE" "$SANDBOX/lcov.info" "$SANDBOX/traces" "$SANDBOX" "$SANDBOX/none:$SANDBOX/src" 2>/dev/null
+assert_equals "0|DA:2,0" "$?|$(grep '^DA:' "$SANDBOX/lcov.info")" "and those after it are measured"
+
 test_start "here_strings_and_shifts_open_no_here_document"
 measured <<'EOF'
 #!/usr/bin/env bash

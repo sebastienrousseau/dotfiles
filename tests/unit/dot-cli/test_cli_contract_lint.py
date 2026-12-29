@@ -7,6 +7,7 @@ import importlib.util
 import io
 import os
 import shutil
+import subprocess
 import sys
 import tempfile
 import textwrap
@@ -288,6 +289,19 @@ class Schema(Fixture):
         with mock.patch.dict(sys.modules, jsonschema=package), mock.patch.object(lint_mod, "check_schema", CHECK_SCHEMA):
             errors = [e for e in self.errors() if e.startswith("mcp")]
         self.assertEqual(errors, ["mcp: schema: command/0: is not valid", "mcp: schema: (root): has no name"])
+
+
+    def test_the_program_says_that_all_is_well(self):
+        package = self.tmp / "packages"
+        package.mkdir()
+        (package / "jsonschema.py").write_text(
+            "class Draft202012Validator:\n    def __init__(self, schema): pass\n    def iter_errors(self, manifest): return []\n")
+        program = [sys.executable, str(ROOT / "tools/ci/check-cli-contract.py"), "--root", str(self.tmp), "--dot", str(self.dot)]
+        ran = subprocess.run(program, check=False, capture_output=True, text=True, env={**os.environ, "PYTHONPATH": str(package)})
+        self.assertEqual((ran.returncode, ran.stdout, ran.stderr), (0, "CLI contract: pass\n", ""))
+        self.dot.write_text(OLD_DOT)
+        ran = subprocess.run(program, check=False, capture_output=True, text=True, env={**os.environ, "PYTHONPATH": str(package)})
+        self.assertEqual((ran.returncode, ran.stdout), (1, ""))
 
 
 class TableRoutes(Fixture):
