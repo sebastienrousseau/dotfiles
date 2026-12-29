@@ -29,11 +29,9 @@ pub(super) struct Layout {
 impl Layout {
     pub fn of(screen: &Screen) -> Self {
         let mut layout = Self::columns(screen);
-        if layout.main > 0 {
-            let below = screen.lower_part(layout).0.lines.len();
-            let rows = usize::from(screen.size.height);
-            layout.rows = rows.saturating_sub(layout.head + below + layout.foot);
-        }
+        let below = screen.lower_part(layout).0.lines.len();
+        let rows = usize::from(screen.size.height);
+        layout.rows = rows.saturating_sub(layout.head + below + layout.foot);
         layout
     }
 

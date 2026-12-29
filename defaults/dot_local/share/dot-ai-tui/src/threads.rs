@@ -292,8 +292,9 @@ impl Write for Counted {
         Ok(written)
     }
 
+    /// Nothing is held back: each write is one of the file's own.
     fn flush(&mut self) -> io::Result<()> {
-        self.file.flush()
+        Ok(())
     }
 }
 

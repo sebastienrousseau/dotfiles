@@ -189,6 +189,11 @@ mod tests {
     }
 
     #[test]
+    fn a_letter_wider_than_the_line_has_a_line_of_its_own() {
+        assert_eq!(plain("日本", 1), ["日", "本"]);
+    }
+
+    #[test]
     fn text_is_broken_between_words() {
         assert_eq!(plain("one two three", 7), ["one two", "three"]);
         assert_eq!(plain("one\n\ntwo", 7), ["one", "", "two"]);
