@@ -69,11 +69,23 @@ check_reference() {
   checked_count=$((checked_count + 1))
 }
 
+# incomplete <tool>: references were left unread, and that is never a pass.
+incomplete() {
+  echo "::error::lint-reusable-pins: $1 failed, so the check is not complete" >&2
+  exit 2
+}
+
+workflows="$(find "$WORKFLOWS_DIR" -maxdepth 1 -type f \( -name '*.yml' -o -name '*.yaml' \) -print)" || incomplete find
 while IFS= read -r workflow; do
+  [[ -n "$workflow" ]] || continue
+  # grep exits 1 for a workflow that calls no other.
+  calls="$(grep -nE '^[[:space:]]*uses:[[:space:]]*[^#]+/\.github/workflows/' "$workflow")" ||
+    [[ $? -eq 1 ]] || incomplete grep
   while IFS=: read -r line_no line; do
-    check_reference "$workflow" "$line_no" "$line"
-  done < <(grep -nE '^[[:space:]]*uses:[[:space:]]*[^#]+/\.github/workflows/' "$workflow" || true)
-done < <(find "$WORKFLOWS_DIR" -maxdepth 1 -type f \( -name '*.yml' -o -name '*.yaml' \) -print)
+    [[ -z "$line_no" ]] || check_reference "$workflow" "$line_no" "$line"
+  done <<<"$calls"
+done <<<"$workflows"
 
 echo "reusable-reference lint: checked $checked_count call site(s), $fail_count failure(s)"
-exit "$fail_count"
+# An exit status holds 0 to 255: 256 failures would read as none.
+exit "$((fail_count > 255 ? 255 : fail_count))"

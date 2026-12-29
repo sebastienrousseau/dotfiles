@@ -42,6 +42,8 @@ jobs:
         run: |
           set -euo pipefail
           fail=0
+          # In a variable first: a list that breaks off then stops the step.
+          commits="$(git rev-list "${BASE_SHA}..${HEAD_SHA}")"
           while read -r sha; do
             [ -z "$sha" ] && continue
             if ! git log -1 --format='%B' "$sha" \
@@ -49,7 +51,7 @@ jobs:
               echo "::error::commit missing Signed-off-by — $(git log -1 --format='%h %s' "$sha")"
               fail=1
             fi
-          done < <(git rev-list "${BASE_SHA}..${HEAD_SHA}")
+          done <<<"$commits"
           if [ "$fail" -ne 0 ]; then
             echo "Add the DCO sign-off with:  git commit -s"
             echo "Fix an existing branch with: git rebase --signoff ${BASE_SHA}"

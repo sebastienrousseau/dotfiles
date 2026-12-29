@@ -25,6 +25,17 @@ scan_globs=(--hidden --glob '*.sh' --glob '*.tmpl' --glob '*.yml' --glob '*.yaml
   --glob 'Dockerfile*' --glob '!.git/**' --glob '!tests/**' --glob '!docs/**'
   --glob 'tests/**/Dockerfile*' --glob '!**/tools/ci/check-remote-installers.sh')
 
+# scan <rg argument...>: the matching lines, in `found`. rg exits 1 when
+# nothing matches. Any other failure leaves files unread, and that is never a
+# pass.
+scan() {
+  local rc=0
+  found="$(rg --no-config -n "$@" . "${scan_globs[@]}")" || rc=$?
+  [[ "$rc" -gt 1 ]] || return 0
+  printf 'check-remote-installers: ripgrep (rg) stopped with status %s, so the check is not complete\n' "$rc" >&2
+  exit 2
+}
+
 # valid_entry <checksum> <url> <extra>: a manifest line is a sha256 and a URL.
 valid_entry() {
   [[ "$1" =~ ^[0-9a-f]{64}$ && -n "$2" && -z "$3" ]] && return 0
@@ -34,7 +45,8 @@ valid_entry() {
 
 # check_uses <url>: every line that names the URL goes through the verifier.
 check_uses() {
-  local match
+  local match found
+  scan -F "$1"
   while IFS= read -r match; do
     case "$match" in
       "" | *security/remote-installers.sha256* | *download_verified_script*) ;;
@@ -43,7 +55,7 @@ check_uses() {
         failed=1
         ;;
     esac
-  done < <(rg --no-config -n -F "$1" . "${scan_globs[@]}" || true)
+  done <<<"$found"
 }
 
 while read -r checksum url extra; do
@@ -58,14 +70,15 @@ done <"$manifest"
 # check_pins: a literal URL given to the verified downloader must be in the
 # manifest, or the downloader refuses it on every machine.
 check_pins() {
-  local hit
+  local hit found
+  scan -o --no-heading --with-filename -r '$1' \
+    'download_verified_script[[:space:]]+["'"'"']?(https://[^[:space:]"'"'"']+)'
   while IFS= read -r hit; do
-    [[ "$hit" != *'$'* ]] || continue
+    [[ -n "$hit" && "$hit" != *'$'* ]] || continue
     awk -v url="${hit#*:*:}" '$2 == url { found = 1 } END { exit !found }' "$manifest" && continue
     printf 'Installer URL has no pin in security/remote-installers.sha256: %s\n' "${hit#./}" >&2
     failed=1
-  done < <(rg --no-config -n -o --no-heading --with-filename -r '$1' \
-    'download_verified_script[[:space:]]+["'"'"']?(https://[^[:space:]"'"'"']+)' . "${scan_globs[@]}" || true)
+  done <<<"$found"
 }
 check_pins
 
@@ -76,7 +89,9 @@ lead='^[[:space:]]*((-[[:space:]]*)?run:[[:space:]]*[|>]?[[:space:]]*|RUN[[:spac
 pipe="${lead}(curl|wget)[^#|]*\\|[[:space:]]*(sudo[[:space:]]+)?(bash|zsh|sh)([[:space:]]|\$)"
 subst='(bash|zsh|sh)[[:space:]]+-c[[:space:]]+["'"'"']?\$\([[:space:]]*(curl|wget)'
 procsub='(bash|zsh|sh)[[:space:]]+<\([[:space:]]*(curl|wget)'
-if rg --no-config -n -e "$pipe" -e "$subst" -e "$procsub" . "${scan_globs[@]}"; then
+scan -e "$pipe" -e "$subst" -e "$procsub"
+if [[ -n "$found" ]]; then
+  printf '%s\n' "$found"
   printf 'Direct download-to-shell execution is forbidden.\n' >&2
   failed=1
 fi

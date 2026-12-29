@@ -132,6 +132,18 @@ assert_contains "broken.sh exited 3" "$VE_OUT" \
   "the failure should name the example and its status"
 assert_contains "1 example(s) failed." "$VE_OUT" "the tally should be printed"
 
+test_start "validate_examples_runs_nothing_from_a_list_that_broke_off"
+proj="$(ve_project half_a_list)"
+ve_example "$proj" alpha 0
+ve_example "$proj" broken 3
+stubs="$WORK/stubs_find"
+mkdir -p "$stubs"
+printf '#!/usr/bin/env bash\necho "$1/alpha.sh"\nexit 2\n' >"$stubs/find"
+chmod +x "$stubs/find"
+ve_run "$proj" "$stubs"
+assert_equals "1" "$VE_RC" "an example nobody listed is not a pass"
+assert_contains "could not all be listed" "$VE_OUT" "the failure should say so"
+
 # ── 4. Timeout resolution, one arm per case ────────────────────────────────
 #
 # 4a. `timeout` present. The stub reports 124 without running anything, which

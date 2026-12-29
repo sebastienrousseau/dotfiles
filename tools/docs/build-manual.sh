@@ -118,11 +118,13 @@ mkdir -p "$BUILD_DIR" "$HTML_DIR"
 # -----------------------------------------------------------------------------
 
 collect_files() {
-  local files=()
+  local files=() found f
   [[ -f "$SOURCE_DIR/00-introduction.md" ]] && files+=("$SOURCE_DIR/00-introduction.md")
   for dir in 01-concepts 02-tutorials 03-reference 04-cookbook 05-appendices; do
     if [[ -d "$SOURCE_DIR/$dir" ]]; then
-      while IFS= read -r f; do files+=("$f"); done < <(find "$SOURCE_DIR/$dir" -maxdepth 1 -name '*.md' -type f | sort)
+      # A list that breaks off would leave pages out of the book.
+      found="$(find "$SOURCE_DIR/$dir" -maxdepth 1 -name '*.md' -type f | sort)" || return 1
+      while IFS= read -r f; do [[ -z "$f" ]] || files+=("$f"); done <<<"$found"
     fi
   done
   [[ -f "$SOURCE_DIR/concept-index.md" ]] && files+=("$SOURCE_DIR/concept-index.md")
@@ -130,7 +132,7 @@ collect_files() {
   printf '%s\n' "${files[@]}"
 }
 
-FILES_LIST="$(collect_files)"
+FILES_LIST="$(collect_files)" || die "the pages under $SOURCE_DIR could not all be listed"
 TOTAL_FILES=$(echo "$FILES_LIST" | wc -l | tr -d ' ')
 log "found $TOTAL_FILES manual files"
 

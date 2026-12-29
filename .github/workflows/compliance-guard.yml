@@ -368,8 +368,10 @@ jobs:
         if: steps.check-dockerfiles.outputs.found == 'true'
         run: |
           set -euo pipefail
+          # In a variable first: a list that breaks off then stops the step.
+          listed="$(find . -type f -name "Dockerfile*" ! -name "*.dockerignore" ! -path "./.git/*" | sort)"
           dockerfiles=()
-          while IFS= read -r f; do dockerfiles+=("$f"); done < <(find . -type f -name "Dockerfile*" ! -name "*.dockerignore" ! -path "./.git/*" | sort)
+          while IFS= read -r f; do dockerfiles+=("$f"); done <<<"$listed"
 
           for dockerfile in "${dockerfiles[@]}"; do
             echo "Linting $dockerfile"

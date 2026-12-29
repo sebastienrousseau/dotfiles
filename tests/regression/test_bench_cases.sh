@@ -2,6 +2,7 @@
 # SPDX-License-Identifier: Apache-2.0 OR MIT
 # Copyright (c) 2015-2026 Sebastien Rousseau
 # test-kind: structural
+# Regression for: 7efd2a54 (v0.2.538 removed commands that the benchmark still named)
 # shellcheck disable=SC1090,SC1091
 # benches/run-cases.txt against the commands that exist.
 #

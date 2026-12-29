@@ -106,6 +106,23 @@ GH_STUB_FAIL=1 run "$repo" feat/v1.2.3 "chore: x"
 assert_not_equals "0" "$RC" "a refused mutation fails the job"
 assert_contains "expectedHeadOid mismatch" "$OUT" "with GitHub's reason"
 
+test_start "a_list_of_changes_that_breaks_off_commits_nothing"
+repo="$(fixture half)"
+printf 'new\n' >"$repo/keep.txt"
+rm "$repo/gone.txt"
+cat >"${WORK:?}/bin/git" <<SH
+#!/bin/sh
+[ -z "\${IN_STUB:-}" ] || exit 99
+export IN_STUB=1
+"$(type -P git)" "\$@" || exit
+[ "\$1" != diff ] || exit 2
+SH
+chmod +x "${WORK:?}/bin/git"
+run "$repo" feat/v1.2.3 "chore: x"
+rm "${WORK:?}/bin/git"
+assert_not_equals "0" "$RC" "the job fails"
+assert_file_not_exists "$WORK/payload.json" "and half of the changes are not sent"
+
 test_start "usage_error"
 run "$WORK" only-one-arg
 assert_equals "2" "$RC" "a missing headline is a usage error"

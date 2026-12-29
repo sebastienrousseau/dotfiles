@@ -71,7 +71,8 @@ jobs:
           set -euo pipefail
           chmod +x tests/framework/*.sh
           turn=$(($(date -u +%s) / 86400))
-          mapfile -t core < <(grep -vE '^\s*(#|$)' tools/ci/mutation-core.txt)
+          listed="$(grep -vE '^\s*(#|$)' tools/ci/mutation-core.txt)"
+          mapfile -t core <<<"$listed"
           python3 tools/ci/mutation-test.py \
             --full \
             --min-score 90 \
@@ -153,7 +154,8 @@ jobs:
           set -euo pipefail
           chmod +x tests/framework/*.sh
           turn=$(($(date -u +%s) / 86400))
-          mapfile -t files < <(git ls-files "plugins/$PLUGIN/*.sh")
+          listed="$(git ls-files "plugins/$PLUGIN/*.sh")"
+          mapfile -t files <<<"$listed"
           python3 tools/ci/mutation-test.py \
             --full \
             --min-score 80 \

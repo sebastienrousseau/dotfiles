@@ -132,4 +132,16 @@ else
 fi
 rm -rf "$stub_repo"
 
+test_start "a_list_of_scripts_that_breaks_off_fails"
+stub_repo="$(make_stub_repo)"
+mkdir -p "${stub_repo:?}/half"
+printf '#!/bin/sh\n[ -z "${IN_STUB:-}" ] || exit 99\nexport IN_STUB=1\n"%s" "$@" | head -n 1\nexit 2\n' "$(type -P find)" >"${stub_repo:?}/half/find"
+chmod +x "${stub_repo:?}/half/find"
+rc=0
+out="$(PATH="$stub_repo/half:$PATH" LOG_FILE="$stub_repo/run.log" \
+  bash "$stub_repo/scripts/qa/reliability-audit.sh" --quick 2>&1)" || rc=$?
+rm -rf "${stub_repo:?}"
+assert_not_equals "0" "$rc" "scripts that nobody read are not fine"
+assert_contains "the syntax check is not complete" "$out" "and it says so"
+
 echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"

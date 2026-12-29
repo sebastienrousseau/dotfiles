@@ -20,7 +20,7 @@
 # Exit codes:
 #   0  all files have a valid header with the expected SPDX grant
 #   1  one or more files are missing a header, or declare a wrong grant
-#   2  invalid invocation
+#   2  invalid invocation, or not every file could be read
 
 set -euo pipefail
 
@@ -83,14 +83,26 @@ extension_glob() {
 }
 glob="$(extension_glob)"
 
+# scan <rg argument...>: what rg prints, in `found`. rg exits 1 when nothing
+# matches. Any other failure, a missing rg too, leaves files unread, and that
+# is never a pass.
+scan() {
+  local rc=0
+  found="$(rg --no-ignore-global "$@")" || rc=$?
+  [[ "$rc" -gt 1 ]] || return 0
+  echo "::error::check-copyright-headers: ripgrep (rg) stopped with status $rc, so the check is not complete" >&2
+  exit 2
+}
+
 # list_files: fill `all_files`. `mapfile` is a bash 4 builtin; macOS still
 # ships bash 3.2 as /bin/bash, where it fails with "command not found" (rc
 # 127) and this check silently reports nothing. Read the list portably.
 list_files() {
-  local line
+  local line found
+  scan --files -g "$glob"
   while IFS= read -r line; do
     [[ -n "$line" ]] && all_files+=("$line")
-  done < <(rg --no-ignore-global --files -g "$glob" 2>/dev/null || true)
+  done <<<"$found"
   return 0
 }
 all_files=()
@@ -187,11 +199,12 @@ fail_wrong_spdx() {
 # check_reserved_rights: exit 1 naming each file whose first ten lines
 # reserve all rights, with the header to use instead.
 check_reserved_rights() {
-  local excludes='(^|/)(node_modules|\.git|vendor|target|build|LICENSES)/' file lineno
+  local excludes='(^|/)(node_modules|\.git|vendor|target|build|LICENSES)/' file lineno found
   local -a reserved=()
+  scan --hidden -g '!.git' -n -i -m1 'copyright.*all rights reserved' .
   while IFS=: read -r file lineno _; do
-    [[ "$lineno" -le 10 && ! "$file" =~ $excludes ]] && reserved+=("${file#./}")
-  done < <(rg --no-ignore-global --hidden -g '!.git' -n -i -m1 'copyright.*all rights reserved' . 2>/dev/null || true)
+    [[ -n "$file" && "$lineno" -le 10 && ! "$file" =~ $excludes ]] && reserved+=("${file#./}")
+  done <<<"$found"
   [[ "${#reserved[@]}" -eq 0 ]] && return 0
   echo "::error::Reserved-rights header: ${#reserved[@]} file(s) say 'All rights reserved' under an '$EXPECTED_SPDX' grant"
   printf '  - %s\n' "${reserved[@]}"

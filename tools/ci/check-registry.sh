@@ -27,9 +27,8 @@ duplicates="$(jq -r '[.modules[].name] | group_by(.)[] | select(length > 1) | .[
   exit 1
 }
 
-if ! diff -u \
-  <(jq -r '.modules[].name' "$index") \
-  <(jq -r '.modules[].name' "$index" | LC_ALL=C sort); then
+names="$(jq -r '.modules[].name' "$index")"
+if ! diff -u <(printf '%s\n' "$names") <(printf '%s\n' "$names" | LC_ALL=C sort); then
   printf 'registry check: modules must be sorted by name\n' >&2
   exit 1
 fi

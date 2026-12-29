@@ -69,6 +69,15 @@ check
 assert_equals "1" "$rc" "a dead one is exit 1"
 assert_contains "FAIL: broken link in 00-introduction.md: [gone](01-concepts/99-gone.md)" "$out" "with its page and target"
 
+test_start "a_list_of_pages_that_breaks_off_fails"
+reset_manual
+mkdir -p "${WORK:?}/half"
+printf '#!/bin/sh\n[ -z "${IN_STUB:-}" ] || exit 99\nexport IN_STUB=1\n"%s" "$@" | head -n 1\nexit 2\n' "$(type -P find)" >"${WORK:?}/half/find"
+chmod +x "${WORK:?}/half/find"
+CHECK_PATH="$WORK/half:$STUBS:$SYS" check
+assert_equals "1" "$rc" "whatever the pages that were read say"
+assert_contains "the link check is not complete" "$out" "and says why"
+
 test_start "every_check_runs_whatever_fails"
 reset_manual
 rm "$MANUAL/04-cookbook/03-faq.md"

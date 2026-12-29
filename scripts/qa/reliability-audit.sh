@@ -48,15 +48,19 @@ run_step() {
 
 shell_syntax() {
   local failed=0
-  local file
+  local file files
 
-  while IFS= read -r -d '' file; do
+  if ! files="$(find "$REPO_ROOT" \
+    \( -path "$REPO_ROOT/.git" -o -path "$REPO_ROOT/.coverage" \) -prune \
+    -o -type f \( -name "*.sh" -o -name "*.bash" \) -print)"; then
+    printf 'The scripts could not all be listed, so the syntax check is not complete.\n' >&2
+    return 1
+  fi
+  while IFS= read -r file; do
     if ! bash -n "$file"; then
       failed=$((failed + 1))
     fi
-  done < <(find "$REPO_ROOT" \
-    \( -path "$REPO_ROOT/.git" -o -path "$REPO_ROOT/.coverage" \) -prune \
-    -o -type f \( -name "*.sh" -o -name "*.bash" \) -print0)
+  done <<<"$files"
 
   if [ "$failed" -ne 0 ]; then
     printf 'Syntax failures: %s\n' "$failed" >&2

@@ -134,12 +134,14 @@ jobs:
           echo "=== Validating shell script syntax ==="
           errors=0
 
-          while IFS= read -r -d '' script; do
+          # In a variable first: a list that breaks off then stops the step.
+          scripts="$(find . -name "*.sh" -type f ! -path "./.git/*")"
+          while IFS= read -r script; do
             if ! bash -n "$script" 2>/dev/null; then
               echo "FAIL: $script"
               errors=$((errors + 1))
             fi
-          done < <(find . -name "*.sh" -type f ! -path "./.git/*" -print0)
+          done <<<"$scripts"
 
           if [[ $errors -gt 0 ]]; then
             echo "::error::$errors scripts failed syntax validation"

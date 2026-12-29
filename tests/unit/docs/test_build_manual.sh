@@ -213,6 +213,14 @@ assert_equals "0" "$B_RC" "a release tarball builds"
 assert_contains "Last updated: $(date +%Y)-" "$(cat "$OUT/html/00-introduction.html" 2>/dev/null)" "its pages have the build date"
 mv "$WORK/history" "$TREE/.git"
 
+test_start "a_list_of_pages_that_breaks_off_builds_nothing"
+mkdir -p "${WORK:?}/half"
+printf '#!/bin/sh\n[ -z "${IN_STUB:-}" ] || exit 99\nexport IN_STUB=1\n"%s" "$@" | head -n 1\nexit 2\n' "$(type -P find)" >"${WORK:?}/half/find"
+chmod +x "${WORK:?}/half/find"
+build PATH="$WORK/half:$STUBS:$SYS" -- --fast
+assert_not_equals "0" "$B_RC" "a book without some of its pages is not a book"
+assert_contains "could not all be listed" "$B_OUT" "and the reason is named"
+
 test_start "a_failed_checksum_leaves_no_manifest"
 printf '#!/bin/sh\nexit 1\n' | tee "$STUBS/sha256sum" >"$STUBS/shasum"
 chmod +x "$STUBS/sha256sum" "$STUBS/shasum"
