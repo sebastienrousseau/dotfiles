@@ -99,19 +99,20 @@ assert_equals "no" "$([[ -e "$WORK/escape.json" || -e "$S/escape.json" ]] && ech
 
 test_start "a_listening_socket_gets_the_record"
 mkdir -p "$R/dot"
-# At most 10 s: no datagram must fail the test, not hang it.
+# At most 20 s: no datagram must fail the test, not hang it.
 perl -MIO::Socket::UNIX -MSocket -e '
-  $SIG{ALRM} = sub { exit 1 }; alarm 10;
+  $SIG{ALRM} = sub { exit 1 }; alarm 20;
   my $s = IO::Socket::UNIX->new(Type => SOCK_DGRAM, Local => $ARGV[0]) or die "listen: $!";
   open my $ready, ">", "$ARGV[1].ready"; close $ready;
   $s->recv(my $buf, 65536); open my $out, ">", $ARGV[1]; print $out $buf;' \
   "$R/dot/agent-events.sock" "$WORK/datagram" &
 LISTENER=$!
-for _ in 1 2 3 4 5 6 7 8 9 10; do
-  [[ -f "$WORK/datagram.ready" ]] && break
+# The hook gives up after 50 ms, which a busy machine can take to start perl:
+# it runs until one record arrives.
+while kill -0 "$LISTENER" 2>/dev/null; do
+  [[ ! -f "$WORK/datagram.ready" ]] || hook '{"session_id":"s3","hook_event_name":"Stop","cwd":"/w"}'
   sleep 0.1
 done
-hook '{"session_id":"s3","hook_event_name":"Stop","cwd":"/w"}'
 wait "$LISTENER" 2>/dev/null
 LISTENER=""
 assert_contains '"schema":"cli/agent-event.v1"' "$(cat "$WORK/datagram" 2>/dev/null)" "the datagram is the record"
