@@ -337,7 +337,7 @@ _tool_prune_yes() {
       mise prune
       return
       ;;
-    *) ui_err "Kept" "mise could not say which versions are no longer used; update it with 'mise self-update', then try again" ;;
+    *) ui_err "Kept" "mise could not say which versions are no longer used; update mise the way you installed it, then try again" ;;
   esac
   return 1
 }
