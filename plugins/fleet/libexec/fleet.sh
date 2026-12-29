@@ -313,9 +313,9 @@ cmd_fleet_enforce() {
 cmd_fleet_push() {
   if [[ "${1:-}" == *@* ]]; then
     run_script "scripts/ops/teleport.sh" "Teleport script" "$@"
-    return
+  else
+    cmd_fleet_apply "$@"
   fi
-  cmd_fleet_apply "$@"
 }
 
 # `dot fleet <subcommand>` → the function that takes the remaining args.

@@ -137,10 +137,6 @@ time_one_run() {
   echo $((end - start))
 }
 
-# Existing single-shell helper retained for backward compatibility with
-# callers/tests that reference time_shell_startup; routes to time_one_run.
-time_shell_startup() { time_one_run zsh; }
-
 # _perf_median <n...>: the middle value (lower middle for an even count).
 _perf_median() {
   printf '%s\n' "$@" | sort -n | awk -v n="$#" 'NR == int((n + 1) / 2) { print; exit }'

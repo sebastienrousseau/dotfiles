@@ -89,11 +89,13 @@ declare -a paths_to_bundle=("$HOME/.config/chezmoi" "$HOME/.local/share/mise")
 # A release that mise installed is in mise's folder already.
 [[ "$TREE/" == "$HOME/.local/share/mise/"* ]] || paths_to_bundle=("$TREE" "${paths_to_bundle[@]}")
 
-# Optional: Add nix store if present and requested
-if [[ -d "/nix/store" ]] && [[ "${DOTFILES_BUNDLE_NIX:-0}" == "1" ]]; then
+# _bundle_nix: add the Nix store, when it is there and asked for.
+_bundle_nix() {
+  [[ -d "/nix/store" && "${DOTFILES_BUNDLE_NIX:-0}" == "1" ]] || return 0
   ui_warn "Including Nix store. This will be very large."
   paths_to_bundle+=("/nix/store" "/nix/var/nix" "$HOME/.nix-profile")
-fi
+}
+_bundle_nix
 
 # _existing_paths: fill valid_paths with the paths_to_bundle that exist.
 _existing_paths() {

@@ -21,15 +21,13 @@ if [[ -r "$_UNINSTALL_ROOT/lib/dot/ui.sh" ]]; then
   source "$_UNINSTALL_ROOT/lib/dot/ui.sh"
 fi
 
-RED='\033[0;31m'
 GREEN='\033[0;32m'
 YELLOW='\033[1;33m'
 NC='\033[0m'
-[ -z "${NO_COLOR:-}" ] || RED='' GREEN='' YELLOW='' NC=''
+[ -z "${NO_COLOR:-}" ] || GREEN='' YELLOW='' NC=''
 
 log_info() { printf "${GREEN}[INFO]${NC} %s\n" "$*"; }
 log_warn() { printf "${YELLOW}[WARN]${NC} %s\n" "$*"; }
-log_error() { printf "${RED}[ERROR]${NC} %s\n" "$*" >&2; }
 
 # remove_generated: the completions and man pages chezmoi apply generates
 # (so chezmoi does not track them). nushell's completions.nu stays: config.nu
@@ -184,7 +182,8 @@ repository_work() {
 # submodules has only the first kind, so this looks for the git folders.
 inner_work() {
   local dir path repo all
-  dir="$(cd "$1" && pwd -P)" || dir="$1"
+  dir="$1"
+  if path="$(cd "$1" && pwd -P)"; then dir="$path"; fi
   all="$(find "$dir" -type d -name objects 2>/dev/null)" ||
     printf '  not every folder in it could be read, so nothing says whether you have a copy\n'
   while IFS= read -r path; do

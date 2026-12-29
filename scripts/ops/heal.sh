@@ -40,7 +40,6 @@ HEAL_LOG="$STATE_DIR/heal.log"
 
 # Logging — delegates to shared ui.sh primitives
 ui_init
-log() { printf '%b\n' "$*"; }
 log_info() { ui_info "$@"; }
 log_success() { ui_ok "$@"; }
 log_warn() { ui_warn "$@"; }

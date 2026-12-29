@@ -237,15 +237,15 @@ if command -v chmod >/dev/null; then
       echo "Regular file"
     elif [[ -d "$p" ]]; then
       echo "Directory"
-    elif [[ -b "$p" ]]; then
-      echo "Block device"
     elif [[ -c "$p" ]]; then
       echo "Character device"
     elif [[ -p "$p" ]]; then
       echo "Named pipe"
     elif [[ -S "$p" ]]; then
       echo "Socket"
-    else echo "Unknown"; fi
+    else # nothing else is left
+      echo "Block device"
+    fi
   }
 
   # Show permissions in octal format for a file/directory

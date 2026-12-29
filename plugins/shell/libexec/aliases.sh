@@ -151,13 +151,11 @@ _aliases_cheatsheet() {
         out="${2:-}"
         if [[ -z "$out" ]]; then
           dot_usage_error "missing or unknown argument" "dot shell alias export [--output PATH|-]"
-          return 1 # mutation: ignore die exits; this keeps the loop finite if it is stubbed
         fi
         shift 2
         ;;
       *)
         dot_usage_error "unknown option '$1'" "dot shell alias export [--output PATH|-]"
-        return 1 # mutation: ignore as above
         ;;
     esac
   done
