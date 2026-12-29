@@ -118,13 +118,13 @@ command -v jq >/dev/null 2>&1 || {
 ui_init
 
 # resolve_outputs: the fleet store from the environment, and the default file
-# when neither a file, a fleet store nor JSON was asked for.
+# when neither a file, a fleet store, JSON nor a verification was asked for.
 resolve_outputs() {
   local attestation_dir="${XDG_STATE_HOME:-$HOME/.local/state}/dot/attest/attestations"
   FLEET_STORE="${FLEET_STORE:-${DOTFILES_FLEET_STORE:-}}"
   if [[ -n "$WRITE_PATH" ]]; then
     mkdir -p "$(dirname "$WRITE_PATH")"
-  elif [[ "$JSON_MODE" -ne 1 && -z "$FLEET_STORE" ]]; then
+  elif [[ "$JSON_MODE" -ne 1 && "$VERIFY" -ne 1 && -z "$FLEET_STORE" ]]; then
     mkdir -p "$attestation_dir"
     WRITE_PATH="$attestation_dir/workstation-attestation.json"
   fi

@@ -54,7 +54,6 @@ source "$SCRIPT_DIR/../../lib/dot/log.sh"
 export DOT_COMMAND="benchmark"
 
 BENCHMARK_DIR="${XDG_DATA_HOME:-$HOME/.local/share}/dotfiles/benchmarks"
-mkdir -p "$BENCHMARK_DIR"
 
 usage() {
   cat <<'EOF'
@@ -329,6 +328,7 @@ run_hyperfine() {
   echo ""
   ui_header "Running hyperfine benchmark"
   echo ""
+  mkdir -p "$BENCHMARK_DIR"
   local -a style=()
   ui_motion_ok || style=(--style basic)
   hyperfine --warmup 3 --runs 10 --shell=none ${style[@]+"${style[@]}"} \
@@ -346,7 +346,7 @@ compare_benchmarks() {
   echo ""
 
   local files
-  files=$(find "$BENCHMARK_DIR" -name "*.json" -type f | sort -r | head -10)
+  files=$(find "$BENCHMARK_DIR" -name "*.json" -type f 2>/dev/null | sort -r | head -10) || files=""
 
   if [[ -z "$files" ]]; then
     echo "No benchmark history found."

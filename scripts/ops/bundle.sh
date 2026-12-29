@@ -61,15 +61,13 @@ BUNDLE_FILE="$OUTPUT_DIR/dotfiles_offline_bundle_$TIMESTAMP.tar.zst"
 dot_log info "bundle_start"
 ui_header "Creating Offline Bundle (Zero-Network Mode)"
 
-# Ensure target directory exists
-mkdir -p "$OUTPUT_DIR"
-
 ui_info "Gathering artifacts..."
 # We use zstd for much faster compression of binary artifacts compared to gzip/xz
 if ! command -v tar >/dev/null || ! command -v zstd >/dev/null; then
   ui_err "tar and zstd are required for bundling."
   exit 1
 fi
+mkdir -p "$OUTPUT_DIR"
 
 # _bundle_tree: print the tree chezmoi applies from, as the user spells its
 # path, since the archive keeps the names (chezmoi's answer has links resolved).

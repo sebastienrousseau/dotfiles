@@ -188,13 +188,17 @@ _sbx_worktree_git() {
   SBX_GIT="${dir%/worktrees/*}"
 }
 
+# _sbx_make DIR: make a folder the agent is going to need. dot agent policy
+# show only tells what would be, so it makes none.
+_sbx_make() { [[ "${SBX_SHOWS:-}" == 1 ]] || mkdir -p "$1"; }
+
 # _sbx_git: let the agent commit, but not change what git runs: hooks and
 # the configuration stay read-only.
 _sbx_git() {
   SBX_GIT="$SBX_WS/.git"
   [[ ! -L "$SBX_GIT" && -e "$SBX_GIT" ]] || return 0
   [[ -d "$SBX_GIT" ]] || _sbx_worktree_git || return 0
-  mkdir -p "$SBX_GIT/hooks" 2>/dev/null || true
+  _sbx_make "$SBX_GIT/hooks" 2>/dev/null || true
   # A write path of its own, so that it cannot be moved away and replaced.
   SBX_WRITE+=("$SBX_GIT")
   SBX_PROTECT+=("$SBX_GIT/hooks" "$SBX_GIT/config" "$SBX_GIT/config.worktree")
@@ -205,11 +209,11 @@ _sbx_git() {
 _sbx_state() {
   local path hooks
   hooks="$(_sbx_path .local/state/dot/cli/agents)"
-  mkdir -p "$hooks"
+  _sbx_make "$hooks"
   SBX_WRITE+=("$(_sbx_real "$hooks")")
   while IFS= read -r path; do
-    [[ "$path" != */ ]] || mkdir -p "$path"
-    [[ ! -e "$path" ]] || SBX_WRITE+=("$(_sbx_real "$path")")
+    [[ "$path" != */ ]] || _sbx_make "$path"
+    [[ ! -e "$path" && "$path" != */ ]] || SBX_WRITE+=("$(_sbx_real "$path")")
   done < <(_sbx_list STATE "$SBX_AGENT")
   while IFS= read -r path; do
     SBX_PROTECT+=("$(_sbx_real "$path")")
@@ -308,7 +312,10 @@ _sbx_bwrap_base() {
 # protective mount cover the earlier one.
 _sbx_bwrap_paths() {
   local path
-  for path in "${SBX_WRITE[@]}"; do SBX_ARGS+=(--bind "$path" "$path"); done
+  for path in "${SBX_WRITE[@]}"; do
+    # Only dot agent policy show has one that is not there yet.
+    [[ ! -e "$path" ]] || SBX_ARGS+=(--bind "$path" "$path")
+  done
   for path in ${SBX_PROTECT[@]+"${SBX_PROTECT[@]}"}; do
     [[ ! -e "$path" ]] || SBX_ARGS+=(--ro-bind "$path" "$path")
   done
@@ -439,12 +446,13 @@ _sbx_run() {
 }
 
 # _sbx_rows LABEL ITEM...: the items that exist, one per line, LABEL before
-# the first.
+# the first. Of "writes" also those the start of the agent would make.
 _sbx_rows() {
-  local label="$1" item
+  local label="$1" all="" item
+  [[ "$label" != writes ]] || all=1
   shift
   for item in "$@"; do
-    [[ -e "$item" ]] || continue
+    [[ -n "$all" || -e "$item" ]] || continue
     printf '%-11s %s\n' "$label" "$item"
     label=""
   done
@@ -453,7 +461,7 @@ _sbx_rows() {
 # _sbx_show: what the sandbox would allow, for dot agent policy show; 1 when
 # it does not work here. "works here" only once it has run something.
 _sbx_show() {
-  local state="does not start here" rc=1 net="cut"
+  local state="does not start here" rc=1 net="cut" SBX_SHOWS=1
   if (_sbx_run true); then state="works here" rc=0; fi
   _sbx_plan || return 1
   _sbx_env /tmp

@@ -42,7 +42,7 @@ DOT_LOG_RETENTION_DAYS = ["30", "Days those logs are kept. Older records go once
 DOT_AUDIT_RETENTION_DAYS = ["90", "Days the AI gateway's usage log, the security logs, the drift history and agent checkpoints are kept ([PRIVACY.md](../../../PRIVACY.md))."]
 DOT_LOCK_WAIT = ["0", "Seconds a command that changes something waits for another `dot` command of the same domain, before it stops with exit code 75."]
 DOTFILES_JSON_LOG = ["0", "`1` writes the messages of the provisioning scripts as JSON, one object per line."]
-DOTFILES_HISTORY_DB = ["~/.local/share/dotfiles/history.sqlite", "Database in which `dot shell history list` counts your commands."]
+DOTFILES_HISTORY_DB = [":memory:", "Where `dot shell history list` puts its database. By default it is kept in memory and gone when the command ends; a path keeps a copy of your shell history there."]
 
 [variables."Install and apply"]
 DOTFILES_DIR = ["~/.dotfiles", "Where the dotfiles checkout is. The shells set it to the real place when you have not."]

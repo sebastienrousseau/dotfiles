@@ -9,7 +9,9 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 source "$SCRIPT_DIR/../../lib/dot/ui.sh"
 
 histfile="${HISTFILE:-$HOME/.zsh_history}"
-db="${DOTFILES_HISTORY_DB:-$HOME/.local/share/dotfiles/history.sqlite}"
+# A command line can hold a password, so the copy that is counted stays in
+# memory; DOTFILES_HISTORY_DB names a file to keep it in.
+db="${DOTFILES_HISTORY_DB:-:memory:}"
 
 # summarise_history <histfile> <database>: load zsh's extended history into
 # the database, then print the most used commands and folders.
@@ -21,9 +23,7 @@ import re
 from pathlib import Path
 
 histfile = Path(sys.argv[1])
-db = Path(sys.argv[2])
-
-conn = sqlite3.connect(db)
+conn = sqlite3.connect(sys.argv[2])
 cur = conn.cursor()
 cur.execute("CREATE TABLE IF NOT EXISTS history (ts INTEGER, cmd TEXT)")
 cur.execute("DELETE FROM history")
@@ -85,7 +85,8 @@ if ! command -v python3 >/dev/null; then
   exit 1
 fi
 
-mkdir -p "$(dirname "$db")"
+umask 077
+[[ "$db" == :memory: ]] || mkdir -p "$(dirname "$db")"
 
 ui_header "History Analysis"
 

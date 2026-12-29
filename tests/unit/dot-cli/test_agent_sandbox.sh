@@ -363,6 +363,11 @@ test_start "the_agent_s_directories_are_made_and_its_files_are_not"
 mkdir "$WORK/new"
 in_ws env HOME="$WORK/new" XDG_CONFIG_HOME="$WORK/new/.config" \
   bash "$REPO_ROOT/lib/dot/agent-sandbox.sh" --agent claude --workspace "$WS" --show
+assert_contains "$WORK/new/.claude" "$OUT" "--show names them"
+assert_equals "" "$(ls -A "$WORK/new")" "and makes none"
+in_ws env HOME="$WORK/new" XDG_CONFIG_HOME="$WORK/new/.config" bash -c '
+  source "$1/lib/dot/agent-sandbox.sh"; source "$1/lib/dot/ai-roster.sh"
+  set -euo pipefail; SBX_AGENT=claude SBX_WRITE=() SBX_PROTECT=(); _sbx_state' _ "$REPO_ROOT"
 assert_dir_exists "$WORK/new/.claude" "a first run can sign in"
 assert_false "[[ -e '$WORK/new/.claude.json' ]]" "a file is left to the agent"
 

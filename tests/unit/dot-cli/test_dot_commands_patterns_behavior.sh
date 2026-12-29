@@ -62,14 +62,15 @@ _run() { # [args…] — runs with a glow-free PATH
   PATH="$NOGLOW" "$BASH_BIN" "$PATTERNS" "$@" 2>&1
 }
 
-test_start "patterns_list_creates_the_directory_and_lists_names_without_the_extension"
+test_start "patterns_list_makes_nothing_and_lists_names_without_the_extension"
 assert_dir_not_exists "$PATTERN_DIR" "pattern dir absent before the first run"
 _out="$(_run list)"
 _rc=$?
 assert_equals 0 "$_rc" "list on an empty config exits 0"
-assert_dir_exists "$PATTERN_DIR" "list created the pattern directory"
+assert_dir_not_exists "$PATTERN_DIR" "and leaves no directory behind"
 assert_contains "AI Steering Patterns" "$_out" "header printed"
 
+mkdir -p "$PATTERN_DIR"
 printf '# Architect\n\nThink in systems.\n' >"$PATTERN_DIR/architect.md"
 printf '# Hardener\n' >"$PATTERN_DIR/hardener.md"
 _out="$(_run list)"

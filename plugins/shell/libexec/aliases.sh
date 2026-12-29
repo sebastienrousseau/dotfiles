@@ -111,22 +111,16 @@ _aliases_why() {
 }
 
 _aliases_stats() {
-  local histfile="${HISTFILE:-$HOME/.zsh_history}" tmp_aliases
+  local histfile="${HISTFILE:-$HOME/.zsh_history}" names
   if [[ ! -f "$histfile" ]]; then
     die "History file not found: $histfile"
   fi
   ui_header "Alias Usage (History)"
   ui_info "History file" "$histfile"
   echo ""
-  tmp_aliases="$(umask 077 && mktemp)"
-  # Self-clearing: left installed, the trap would fire again when
-  # cmd_aliases returns, after tmp_aliases has gone out of scope.
-  trap 'rm -f "$tmp_aliases"; trap - RETURN' RETURN
-  emit_alias_manifest | awk -F'\t' '{print $1}' | sort -u >"$tmp_aliases"
-  awk -v aliases_file="$tmp_aliases" '
-      BEGIN {
-        while ((getline < aliases_file) > 0) alias[$1]=1
-      }
+  names="$(emit_alias_manifest | cut -f1)"
+  awk '
+      FILENAME == ARGV[1] { alias[$1] = 1; next }
       {
         line=$0
         sub(/^:[[:space:]]*[0-9]+:[0-9]+;/, "", line) # zsh EXTENDED_HISTORY prefix
@@ -137,8 +131,7 @@ _aliases_stats() {
       END {
         for (k in count) printf "%7d  %s\n", count[k], k
       }
-    ' "$histfile" | sort -nr | head -20
-  rm -f "$tmp_aliases"
+    ' <(printf '%s\n' "$names") "$histfile" | sort -nr | head -20
 }
 
 # Destination defaults to the checkout's docs/ but can be

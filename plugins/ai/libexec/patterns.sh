@@ -12,7 +12,6 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 source "${DOT_SDK:-$SCRIPT_DIR/../../../lib/dot}/sdk.sh"
 
 PATTERN_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/ai/patterns"
-mkdir -p "$PATTERN_DIR"
 
 command="${1:-list}"
 name="${2:-}"
@@ -118,6 +117,7 @@ case "$command" in
       dot_usage_error "missing pattern name" "dot ai pattern edit <name>"
     fi
     pattern_file="$PATTERN_DIR/${name}.md"
+    mkdir -p "$PATTERN_DIR"
     ${EDITOR:-nvim} "$pattern_file"
     ;;
   export)

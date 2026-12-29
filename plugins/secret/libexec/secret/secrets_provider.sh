@@ -63,7 +63,7 @@ dot_secrets_index_add() {
 }
 
 dot_secrets_index_list() {
-  dot_secrets_ensure_layout
+  [[ -f "$DOT_SECRETS_INDEX_FILE" ]] || return 0
   awk 'NF > 0' "$DOT_SECRETS_INDEX_FILE" | sort -u
 }
 
