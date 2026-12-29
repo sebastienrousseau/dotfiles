@@ -153,8 +153,12 @@ _dot_command_help() {
   fi
   while IFS='|' read -r rec key a b c d; do
     [[ "$rec" == flag && "$key" == "$1" ]] || continue
-    printf '  --%-16s %s\n' "$a${b:+, -$b}${c:+ <$c>}" "$d"
+    printf '  --%-27s %s\n' "$a${b:+, -$b}${c:+ <$c>}" "$d"
   done <<<"$_DOT_TABLE"
+  ! _dot_record pass "$1" || case "${_REC%%|*}" in
+    options) printf '\n  An option that is not listed here goes to the program that does the work.\n' ;;
+    words) printf '\n  Everything after the first word is passed on as you wrote it, options too.\n' ;;
+  esac
 }
 
 # _dot_help_spelling WORD...: help for the longest leading run of WORDs that
