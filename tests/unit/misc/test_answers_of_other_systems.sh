@@ -77,6 +77,13 @@ elsewhere plugins/agent/libexec/incident.sh "_inc_born _inc_cwd" /proc /no-proc 
   echo "$(_inc_born 42)|$(_inc_cwd 42)|$(_inc_born 43)|$(_inc_cwd 43)"'
 assert_equals "0|Tue Dec 29 10:00:00 2026|/work/a b||" "$RC|$OUT" "from ps, its folder from lsof, and nothing of one that is gone"
 
+test_start "a_lock_knows_its_holder_without_proc"
+elsewhere lib/dot/lock.sh _dot_lock_alive /proc /no-proc '
+  kill() { return 1; }; ps() { [[ "$*" == "-p 42" ]]; }
+  for pid in 42 43; do _dot_lock_alive "$pid" && echo "$pid runs" || echo "$pid is gone"; done'
+assert_equals "0|42 runs
+43 is gone" "$RC|$OUT" "from ps, when the holder is another user and cannot be signalled"
+
 test_start "a_new_file_in_this_folder_has_its_whole_path"
 with_lib lib/dot/agent-sandbox-paths.sh 'REPLY=""; _sbx_real new-file'
 assert_equals "0|$H/new-file" "$RC|$OUT" "a name alone is one in the folder we are in"
