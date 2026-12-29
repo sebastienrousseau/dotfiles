@@ -48,3 +48,32 @@ ai_roster_list() {
   items="$(_ai_roster_get "${!table}" "$2")" || return 0
   printf '%s\n' "${items//:/$'\n'}"
 }
+
+# ai_nearest <word> <words>: the one of <words> that <word> was most likely
+# meant to be: one letter off, or two in a word of five or more; else 1.
+ai_nearest() {
+  awk -v w="$1" -v known="$2" '
+    BEGIN {
+      n = split(known, vs, " ")
+      best = ""; best_d = 99; la = length(w)
+      for (k = 1; k <= n; k++) {
+        b = vs[k]; lb = length(b)
+        for (i = 0; i <= la; i++) d[i, 0] = i
+        for (j = 0; j <= lb; j++) d[0, j] = j
+        for (i = 1; i <= la; i++) {
+          for (j = 1; j <= lb; j++) {
+            cost = (substr(w, i, 1) == substr(b, j, 1)) ? 0 : 1
+            m = d[i - 1, j] + 1
+            if (d[i, j - 1] + 1 < m) m = d[i, j - 1] + 1 # mutation: ignore + 0 gives the same m
+            if (d[i - 1, j - 1] + cost < m) m = d[i - 1, j - 1] + cost
+            d[i, j] = m
+          }
+        }
+        if (d[la, lb] < best_d) { best_d = d[la, lb]; best = b }
+      }
+      max_d = (la <= 4) ? 1 : 2
+      if (best_d <= max_d) { print best; exit 0 }
+      exit 1
+    }
+  '
+}

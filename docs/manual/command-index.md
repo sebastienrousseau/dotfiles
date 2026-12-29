@@ -166,7 +166,7 @@ file is stale. `dot help <command>` shows one command and its flags.
 | `dot shell alias check` | Find shadowed or broken aliases |
 | `dot shell alias show` | Where one alias comes from |
 | `dot shell alias status` | Alias counts; --tiers for the ecosystem tiers |
-| `dot shell alias export` | Write the alias cheatsheet |
+| `dot shell alias export` | Print the alias cheatsheet |
 | `dot system status` | OS, disk, schedule and last run |
 | `dot system update` | Update everything, asking first |
 | `dot system clean` | Reclaim space, asking first |

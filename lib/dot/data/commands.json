@@ -2985,7 +2985,7 @@
     {
      "spelling": "shell alias export",
      "effect": "read",
-     "summary": "Write the alias cheatsheet",
+     "summary": "Print the alias cheatsheet",
      "built": true,
      "flags": [
       {

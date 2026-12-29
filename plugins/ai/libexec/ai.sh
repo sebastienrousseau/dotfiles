@@ -362,30 +362,7 @@ _ai_suggest_verb() {
       return 0
       ;;
   esac
-  awk -v w="$w" '
-    BEGIN {
-      n = split("chat install update serve cost login doctor ask run delegate corral corralctl mcp passmcp draft eco top status watch send wait list start check pattern gateway inventory policy", vs, " ")
-      best = ""; best_d = 99; la = length(w)
-      for (k = 1; k <= n; k++) {
-        b = vs[k]; lb = length(b)
-        for (i = 0; i <= la; i++) d[i, 0] = i
-        for (j = 0; j <= lb; j++) d[0, j] = j
-        for (i = 1; i <= la; i++) {
-          for (j = 1; j <= lb; j++) {
-            cost = (substr(w, i, 1) == substr(b, j, 1)) ? 0 : 1
-            m = d[i - 1, j] + 1
-            if (d[i, j - 1] + 1 < m) m = d[i, j - 1] + 1 # mutation: ignore + 0 gives the same m
-            if (d[i - 1, j - 1] + cost < m) m = d[i - 1, j - 1] + cost
-            d[i, j] = m
-          }
-        }
-        if (d[la, lb] < best_d) { best_d = d[la, lb]; best = b }
-      }
-      max_d = (la <= 4) ? 1 : 2
-      if (best_d <= max_d) { print best; exit 0 }
-      exit 1
-    }
-  '
+  ai_nearest "$w" "chat install update serve cost login doctor ask run delegate corral corralctl mcp passmcp draft eco top status watch send wait list start check pattern gateway inventory policy"
 }
 
 # _ai_refuse_near_verb [args...]: refuse a single unknown word that looks like

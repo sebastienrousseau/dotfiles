@@ -137,16 +137,11 @@ _aliases_stats() {
     ' <(printf '%s\n' "$names") "$histfile" | sort -nr | head -20
 }
 
-# Destination defaults to the checkout's docs/ but can be
-# redirected with `--output PATH` (or `-` for stdout). The
-# hardcoded path made this the one subcommand that could not be
-# exercised without writing into the working tree:
-# require_source_dir() resolves from the location of the lib that
-# was sourced, so it always pointed at the real repo no matter
-# how the sandbox redirected $HOME/.dotfiles.
+# _aliases_cheatsheet [--output PATH|-]: the aliases as Markdown, on standard
+# output or in a file. Nothing is written into the dotfiles themselves: an
+# installed release is replaced by the next one, and can be read-only.
 _aliases_cheatsheet() {
-  local src_dir out=""
-  ui_header "Alias Cheatsheet"
+  local src_dir out="-"
   src_dir="$(require_source_dir)"
   while (($#)); do
     case "$1" in
@@ -162,10 +157,10 @@ _aliases_cheatsheet() {
         ;;
     esac
   done
-  out="${out:-$src_dir/docs/ALIASES_CHEATSHEET.md}"
   if [[ "$out" == "-" ]]; then
     bash "$src_dir/scripts/diagnostics/aliases-cheatsheet.sh"
   else
+    ui_header "Alias Cheatsheet"
     mkdir -p "$(dirname "$out")"
     bash "$src_dir/scripts/diagnostics/aliases-cheatsheet.sh" >"$out"
     ui_ok "Generated" "$out"

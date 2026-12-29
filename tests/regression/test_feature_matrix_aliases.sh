@@ -151,7 +151,7 @@ test_fm_aliases_cheatsheet() {
 }
 
 test_fm_aliases_cheatsheet_default() {
-  # With no --output the cheatsheet is written into the source tree's docs/.
+  # With no --output the cheatsheet is printed, and no file is written.
   # Drive the sandbox copy so the checkout is left alone.
   local repo before after
   before="$(git -C "$REPO_ROOT" status --porcelain -- docs 2>/dev/null)"
@@ -159,8 +159,13 @@ test_fm_aliases_cheatsheet_default() {
   test_start "fm_aliases_cheatsheet_default"
   fm_run_bin "$repo/bin/dot" shell alias export
   fm_expect_rc 0
-  test_start "fm_aliases_cheatsheet_default_writes_into_the_source_tree"
-  fm_expect_file "$repo/docs/ALIASES_CHEATSHEET.md"
+  fm_expect_out_matches '^- `ll` '
+  test_start "fm_aliases_cheatsheet_default_writes_no_file_into_the_source_tree"
+  if [[ -e "$repo/docs/ALIASES_CHEATSHEET.md" ]]; then
+    fm_fail "it wrote docs/ALIASES_CHEATSHEET.md"
+  else
+    fm_pass "nothing written"
+  fi
   test_start "fm_aliases_cheatsheet_default_did_not_touch_the_checkout"
   after="$(git -C "$REPO_ROOT" status --porcelain -- docs 2>/dev/null)"
   if [[ "$after" != "$before" ]]; then

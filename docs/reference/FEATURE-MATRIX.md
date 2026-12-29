@@ -276,7 +276,7 @@ bash scripts/qa/check-feature-matrix.sh
 | `dot aliases` → `dot shell alias status` | stats (no history file, exit 1) | `test_fm_aliases_stats_missing` | `run:aliases-stats` | `examples/example-dot-aliases.sh` | `docs/manual/command-index.md` | regression |
 | `dot aliases` → `dot shell alias export` | cheatsheet --output / -o <path> | `test_fm_aliases_cheatsheet` | `help:shell` | `examples/example-dot-aliases.sh` | `docs/manual/command-index.md` | regression |
 | `dot aliases` → `dot shell alias export` | cheatsheet --output - | `test_fm_aliases_cheatsheet_stdout` | `run:aliases-cheatsheet` | `examples/example-dot-aliases.sh` | `docs/manual/command-index.md` | regression |
-| `dot aliases` → `dot shell alias export` | cheatsheet (writes docs/ALIASES_CHEATSHEET.md in the source tree) | `test_fm_aliases_cheatsheet_default` | `help:shell` | `examples/example-dot-aliases.sh` | `docs/manual/command-index.md` | regression |
+| `dot aliases` → `dot shell alias export` | cheatsheet (prints it; writes no file) | `test_fm_aliases_cheatsheet_default` | `help:shell` | `examples/example-dot-aliases.sh` | `docs/manual/command-index.md` | regression |
 | `dot aliases` → `dot shell alias status --tiers` | tiers | `test_fm_aliases_tiers` | `run:aliases-tiers` | `examples/example-dot-aliases.sh` | `docs/manual/command-index.md` | regression |
 | `dot aliases` → `dot shell alias status --tiers` | DOTFILES_ALIAS_PROFILE / DOTFILES_ALIAS_ECOSYSTEMS / DOTFILES_ALIAS_BUCKETS / DOTFILES_SECURITY_MODE / DOTFILES_ENABLE_DANGEROUS_ALIASES | `test_fm_env_dotfiles_alias_tiers` | `run:aliases-tiers` | `examples/example-dot-aliases.sh` | `docs/manual/03-reference/03-environment.md` | regression |
 | `dot aliases` → `dot shell alias` | <unknown> (exit 1) | `test_fm_aliases_unknown` | `help:shell` | `examples/example-dot-aliases.sh` | `docs/manual/command-index.md` | regression |
@@ -642,7 +642,6 @@ is still clean:
 
 - `dot fleet namespace set`: `defaults/.chezmoidata.toml`
 - `dot fleet policy set`: `defaults/dot_config/dotfiles/agent-profiles.json`
-- `dot shell alias export` with no `--output` (was `dot aliases cheatsheet`): `docs/ALIASES_CHEATSHEET.md`
 
 `dot theme set` is NOT one of them, contrary to an earlier note here.
 scripts/theme/switch.sh and bin/dot-theme-sync resolve the data file from

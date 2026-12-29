@@ -81,7 +81,7 @@ summary = "Show which ecosystem tiers are enabled"
 object = "alias"
 verb = "export"
 effect = "read"
-summary = "Write the alias cheatsheet"
+summary = "Print the alias cheatsheet"
 
 [[commands.flags]]
 long = "output"

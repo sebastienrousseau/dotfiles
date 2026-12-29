@@ -28,5 +28,5 @@ Auto-generated from the alias manifest.
 
 ## Notes
 
-- `dot shell alias export --output -` prints the current list from the alias manifest (as a plain bullet list; with no `--output` it writes `docs/ALIASES_CHEATSHEET.md`, not this page).
+- `dot shell alias export` prints the current list from the alias manifest, as a plain bullet list; `--output FILE` writes it to a file.
 - Apply changes with `chezmoi apply`.

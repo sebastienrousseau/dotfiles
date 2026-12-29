@@ -34,7 +34,6 @@
 #
 #     dot fleet namespace set      -> <repo>/defaults/.chezmoidata.toml
 #     dot fleet policy set         -> <repo>/defaults/dot_config/.../agent-profiles.json
-#     dot shell alias export       -> <repo>/docs/ALIASES_CHEATSHEET.md
 #
 # `fm_repo_copy` exists for those: it materialises a ~1 MB subset of the repo
 # in the sandbox so the write lands there.

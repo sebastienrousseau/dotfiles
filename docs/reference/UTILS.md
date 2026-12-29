@@ -258,7 +258,7 @@ Aliases, history, startup caches.
 | `dot shell alias check` | Find shadowed or broken aliases | `dot alias-check` |
 | `dot shell alias show` | Where one alias comes from | `dot aliases why` |
 | `dot shell alias status` | Alias counts; --tiers for the ecosystem tiers | `dot aliases stats` |
-| `dot shell alias export` | Write the alias cheatsheet | `dot aliases cheatsheet` |
+| `dot shell alias export` | Print the alias cheatsheet | `dot aliases cheatsheet` |
 
 ### dot system
 

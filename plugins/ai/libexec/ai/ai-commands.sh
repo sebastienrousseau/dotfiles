@@ -94,8 +94,21 @@ _ai_oneshot() {
   if [[ $# -gt 0 ]] && ai_roster_bin "$1" >/dev/null; then
     tool="$1"
     shift
+  elif _ai_refuse_near_agent "$@"; then
+    return 2
   fi
   run_ai_with_context "$tool" "$@"
+}
+
+# _ai_refuse_near_agent [word] [prompt]: true, after saying so, when the first
+# word is an agent's name with a typing error: alone, or before a quoted
+# prompt. It would go to another agent, as a part of the prompt.
+_ai_refuse_near_agent() {
+  local near
+  [[ "${1:-}" =~ ^[a-z][a-z0-9_-]*$ ]] || return 1
+  [[ $# -eq 1 || ($# -eq 2 && "$2" == *[[:space:]]*) ]] || return 1
+  near="$(ai_nearest "$1" "${AI_ROSTER_NAMES[*]}")" || return 1
+  printf "dot ai run: there is no agent '%s'; did you mean '%s'?\n" "$1" "$near" >&2
 }
 
 # cmd_ai_update: `dot ai update [--yes] [tool]` — update every installed
