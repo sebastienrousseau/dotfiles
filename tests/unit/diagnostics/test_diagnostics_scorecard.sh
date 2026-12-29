@@ -7,6 +7,7 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="${REPO_ROOT:-$(cd "$SCRIPT_DIR/../../.." && pwd)}"
 source "$SCRIPT_DIR/../../framework/assertions.sh"
 source "$SCRIPT_DIR/../../framework/coverage_helpers.sh"
+source "$SCRIPT_DIR/../../framework/trace_env.sh"
 
 TEST_SCRIPT="$REPO_ROOT/scripts/diagnostics/scorecard.sh"
 
@@ -22,6 +23,7 @@ FX="$DOTFILES_COV_TMPDIR/scorecard-fx"
 mkdir -p "$FX/scripts/diagnostics" "$FX/bin"
 ln -s "$REPO_ROOT/lib" "$FX/lib"
 ln -s "$TEST_SCRIPT" "$FX/scripts/diagnostics/scorecard.sh"
+trace_as "$FX/scripts/diagnostics/scorecard.sh" "$TEST_SCRIPT"
 probe() {
   printf '#!/usr/bin/env bash\ncat <<'"'"'JSON'"'"'\n%s\nJSON\n' "$2" >"$FX/scripts/diagnostics/$1"
 }
@@ -74,5 +76,13 @@ probe health.sh ''
 run_sc
 assert_equals "1" "$sc_rc" "an empty probe document fails the scorecard"
 assert_contains "failed to collect JSON metrics" "$sc_out" "and says why"
+
+test_start "scorecard_needs_python"
+source "$SCRIPT_DIR/../../framework/module_fixture.sh"
+dot_fixture_basebin "$FX/base"
+sc_rc=0
+sc_out="$(NO_COLOR=1 PATH="$FX/base" bash "$FX/scripts/diagnostics/scorecard.sh" 2>&1 </dev/null)" || sc_rc=$?
+assert_equals "1" "$sc_rc" "it does not guess without it"
+assert_contains "python3" "$sc_out" "and names what is missing"
 
 echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"

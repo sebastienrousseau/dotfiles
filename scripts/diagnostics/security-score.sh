@@ -28,7 +28,6 @@
 ## Safe to run repeatedly. No side effects.
 
 set -euo pipefail
-set +o xtrace 2>/dev/null || true
 
 SCRIPT_DIR="${BASH_SOURCE[0]%/*}"
 [[ "$SCRIPT_DIR" == /* ]] || SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
