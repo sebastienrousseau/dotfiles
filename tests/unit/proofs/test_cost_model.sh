@@ -44,7 +44,7 @@ test_start "dot_version_starts_no_process"
 # no_forks COMMAND...: run it where a fork fails. Root has no such limit.
 no_forks() { (ulimit -u 1 2>/dev/null && exec "$@") 2>&1; }
 if [[ "$(no_forks python3 -c 'import os; os.fork() and print("forked")')" == *forked ]]; then
-  echo "  - SKIP this user can always start a process"
+  test_skip "this user can always start a process"
 else
   assert_equals "dot $(config_query "$REPO_ROOT/defaults/.chezmoidata.toml" 'd["dotfiles_version"]')" \
     "$(no_forks "$BASH" "$REPO_ROOT/bin/dot" --version)" "it answers without one"

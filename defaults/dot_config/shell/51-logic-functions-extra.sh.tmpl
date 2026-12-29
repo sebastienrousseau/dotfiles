@@ -74,9 +74,8 @@ if command -v pueue >/dev/null 2>&1; then
 
     # bg-upgrade: Background upgrade of all package managers.
     bg-upgrade() {
-        echo "🚀 Starting background upgrades (Homebrew, Nix, Chezmoi)..."
+        echo "🚀 Starting background upgrades (Homebrew and the dotfiles)..."
         if command -v brew >/dev/null; then silent-run "brew upgrade"; fi
-        if command -v nix >/dev/null; then silent-run "nix flake update"; fi
         silent-run "dot config update"
         echo "Check status with 'pueue status'"
     }

@@ -81,7 +81,7 @@ if command -v jq >/dev/null 2>&1; then
   assert_contains "msg action center-window --id 42" "$log_body" "centers matching window 42"
   assert_false "grep -q -- '--id 99' '$LOG'" "does not touch non-matching window 99"
 else
-  test_skip "niri_dynamic_rules_watch_dispatches_matching_windows_only" "jq not installed"
+  test_skip "jq is not installed"
 fi
 
 test_summary

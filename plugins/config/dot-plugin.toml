@@ -74,7 +74,10 @@ summary = "Say what would change and change nothing"
 verb = "edit"
 effect = "write"
 lock = false
-summary = "Open a managed file in $EDITOR"
+summary = "Open the source, or a managed file, in $EDITOR"
+
+[commands.args]
+complete = "files"
 
 [[commands]]
 verb = "add"
@@ -148,7 +151,7 @@ summary = "Write a portable bundle"
 [[commands]]
 verb = "uninstall"
 effect = "destructive"
-summary = "Remove the setup, keeping the source"
+summary = "Remove the setup, keeping applied files and your own work"
 
 [[commands.flags]]
 long = "force"

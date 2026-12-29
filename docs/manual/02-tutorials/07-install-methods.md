@@ -53,7 +53,7 @@ nothing is left behind.
 | Channel | Install |
 |---|---|
 | Homebrew (macOS / Linux) | `brew install sebastienrousseau/tap/dot` |
-| Scoop (Windows) | `scoop bucket add sebastienrousseau https://github.com/sebastienrousseau/scoop-bucket && scoop install dot` |
+| Scoop (Windows) | `scoop bucket add sebastienrousseau https://github.com/sebastienrousseau/scoop-bucket`, then `scoop install dot`. [The whole path on Windows](../../guides/INSTALL.md#windows) |
 | AUR (Arch) | `paru -S dot-cli-git` |
 | npm | `npx -p @sebastienrousseau/dotfiles dotfiles-install` (runs the same `install.sh`) |
 | Nix | `nix profile install ~/.dotfiles/nix#dot-utils` after cloning; `nix develop ~/.dotfiles/nix` for the dev shell |
@@ -103,7 +103,7 @@ air-gapped host; unpack it and run `./install.sh --force`.
 Silent install (no prompts):
 
 ```bash
-# After downloading and verifying the installer as shown above:
+# In this terminal, do step 1 (download and check) of docs/guides/INSTALL.md first.
 DOTFILES_SILENT=1 DOTFILES_NONINTERACTIVE=1 \
   bash "$installer_dir/dotfiles-install.sh" --force
 ```
@@ -140,5 +140,5 @@ profile per machine and flip session flags when you need less.
 | `DOTFILES_DEFER_TOOLS=1` *(default)* | environment | Resolve heavy binaries asynchronously after the first prompt | `defaults/dot_config/zsh/dot_zshrc.tmpl` |
 | `DOTFILES_AI=1` *(default)* | environment | `1` loads the zsh AI helper scripts; `1` also lets apply build `dot-ai-tui` (`0` is off) | [`docs/reference/PROFILES.md`](../../../docs/reference/PROFILES.md) |
 | `DOTFILES_ARTIFACT_MODE=1` | environment | Minimal prompt plus the async Bento dashboard | [`docs/ARCHITECTURE.md`](../../../docs/ARCHITECTURE.md) |
-| `DOTFILES_DEBUG=1` / `DOTFILES_TRACE=1` | environment | Per-stage startup timing / full trace to stderr | [`docs/manual/03-reference/03-environment.md`](../../../docs/manual/03-reference/03-environment.md) |
+| `DOTFILES_DEBUG=1` / `DOTFILES_TRACE=1` | environment | zsh prints how long each start-up stage took / writes every command it runs to `~/.local/state/dot/shell/debug.log` | [`docs/manual/03-reference/03-environment.md`](../../../docs/manual/03-reference/03-environment.md) |
 | `EVALCACHE_DISABLE=true` | environment | Bypass `_cached_eval` for debugging | [Features](../../../README.md#features) |

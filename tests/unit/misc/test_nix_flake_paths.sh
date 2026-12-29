@@ -32,7 +32,7 @@ if python3 -c 'import tomllib' 2>/dev/null; then
   assert_true "python3 -c 'import sys,tomllib; tomllib.load(open(sys.argv[1],\"rb\"))' '$REPO_ROOT/defaults/.chezmoidata.toml'" \
     "defaults/.chezmoidata.toml parses as TOML"
 else
-  echo "  skip: python3 tomllib unavailable"
+  test_skip "python3 tomllib is not installed"
 fi
 
 if command -v nix >/dev/null 2>&1; then
@@ -42,4 +42,4 @@ if command -v nix >/dev/null 2>&1; then
   assert_contains "starship" "$names" "starship is in the conditional env"
 fi
 
-echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"
+print_summary

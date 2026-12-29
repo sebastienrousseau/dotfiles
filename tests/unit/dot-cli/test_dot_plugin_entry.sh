@@ -104,6 +104,12 @@ done
 dot theme toggle --help
 assert_equals "0" "$RC" "dot theme toggle --help: toggle is a declared entry word"
 assert_equals "" "$(grep '^ran ' "$WORK/out")" "dot theme toggle --help runs nothing"
+# They were in no help at all, though the README names some of them.
+dot help theme
+assert_contains "Also: dot theme toggle, mode, rotate," "$(cat "$WORK/out")" "the domain's help lists the words its entry runs"
+assert_contains "'dot theme help' says what each does." "$(cat "$WORK/out")" "and where they are explained"
+dot help tool
+assert_output_not_contains "Also:" "cat '$WORK/out'"
 dot theme bogusverb --help
 assert_equals "127" "$RC" "dot theme bogusverb --help: an undeclared word is not a command"
 assert_equals "" "$(grep '^ran ' "$WORK/out")" "dot theme bogusverb --help runs nothing"

@@ -14,7 +14,7 @@ source "$SCRIPT_DIR/../../framework/assertions.sh"
 BUILD="$REPO_ROOT/tools/registry/build_modules.py"
 
 if ! command -v python3 >/dev/null 2>&1 || ! command -v jq >/dev/null 2>&1; then
-  echo "SKIP: python3 and jq are needed"
+  echo "SKIP: python3 or jq is not installed"
   echo "RESULTS:0:0:0"
   exit 0
 fi
@@ -158,7 +158,7 @@ assert_contains "files/ is empty" "$OUT" "no files"
 
 test_start "a_signed_index_installs_each_module"
 if ! command -v minisign >/dev/null 2>&1 || ! command -v chezmoi >/dev/null 2>&1; then
-  echo "  minisign or chezmoi unavailable: end-to-end skipped"
+  test_skip "minisign or chezmoi is not installed"
 else
   # dot runs below under `env -i` with HOME redirected. A mise shim there
   # cannot see the host's mise trust, so it exits non-zero and the index
@@ -184,5 +184,5 @@ else
   assert_true "[[ ! -e '$H/.config/dotfiles/ai-policy.toml' ]]" "no preset is enforced until the user copies one"
 fi
 
-echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"
+print_summary
 [[ "$TESTS_FAILED" -eq 0 ]]

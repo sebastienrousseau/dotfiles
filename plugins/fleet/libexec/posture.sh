@@ -115,11 +115,21 @@ def agents(f): if $inventory == null then ["unknown", "dot ai inventory gave no 
    ai_policy_sha256: ($inventory.policy.sha256? // null)}
 JQ
 
-# posture_report: run every check; the report on one line.
+# posture_report: run every check, side by side; the report on one line. A
+# check that wrote nothing is null, as one that printed nothing.
 posture_report() {
-  jq -cn --argjson status "$(posture_ask fleet status --json)" --argjson doctor "$(posture_ask doctor --json)" \
-    --argjson inventory "$(posture_ask ai inventory show --json)" --arg signing "$(posture_signing)" \
-    --arg policy "$(posture_policy)" --arg host "$(hostname -s 2>/dev/null || echo unknown)" \
+  local name
+  posture_ask fleet status --json >"$WORK/ask-status" &
+  posture_ask doctor --json >"$WORK/ask-doctor" &
+  posture_ask ai inventory show --json >"$WORK/ask-inventory" &
+  posture_policy >"$WORK/ask-policy" &
+  wait
+  for name in status doctor inventory; do
+    [[ -s "$WORK/ask-$name" ]] || echo null >"$WORK/ask-$name"
+  done
+  jq -cn --argjson status "$(cat "$WORK/ask-status")" --argjson doctor "$(cat "$WORK/ask-doctor")" \
+    --argjson inventory "$(cat "$WORK/ask-inventory")" --arg signing "$(posture_signing)" \
+    --arg policy "$(cat "$WORK/ask-policy")" --arg host "$(hostname -s 2>/dev/null || echo unknown)" \
     --arg time "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$POSTURE_REPORT"
 }
 

@@ -19,9 +19,21 @@ With no arguments, `dot` prints the overview (same as `dot help`). A domain on i
 | Flag | Purpose |
 |:---|:---|
 | `-h`, `--help` | Show help for the command (or the overview if no command is given) |
-| `-V`, `--version` | Print the dotfiles version and source directory, then exit (same as `dot version`) |
+| `-V`, `--version` | Print `dot` and its version on one line, then exit. `dot version` also shows the logo |
 
-There is no global `--json` or `--verbose`: JSON output is a per-command flag (`dot doctor check --json`, `dot mcp check --json`, `dot attest show --json`), listed by that command's `--help`.
+These work with every command. Write them after it, as in `dot doctor --plain`:
+
+| Flag | Purpose |
+|:---|:---|
+| `-v`, `--verbose` | Write more to the local log. Some commands also show more on the screen; their `--help` says so |
+| `-q`, `--quiet` | Show the result only: no logo and no progress |
+| `--plain` | Show plain text: no colour, no boxes, no list to pick from |
+| `--no-color` | Show no colour. `NO_COLOR=1` does the same for every command you run |
+| `--no-motion` | Show nothing that moves |
+
+What follows the first word of `dot agent run` or `dot ai run`, or a `--`, belongs to the program that is started, and is not read as one of these.
+
+There is no global `--json`: JSON output is a per-command flag (`dot doctor check --json`, `dot mcp check --json`, `dot attest show --json`), listed by that command's `--help`.
 
 Errors that any command can raise, such as an unknown option or a held lock, end their first line with an id such as `[dot.cli.E0004]`. Scripts can rely on it: see [Error ids](../../reference/ERRORS.md).
 
@@ -90,6 +102,8 @@ dot diff [<path>]     # show unified diff (all or one path)
 
 Open the source directory in `$EDITOR` (falling back to `nvim`, then `vim`). Short for `dot config edit`.
 
+`dot edit ~/.zshenv` opens the source of that one file; an encrypted file is decrypted for the editor and encrypted again when you close it. Run `dot apply` afterwards. A file that is not managed yet is refused: start with `dot config add <file>`.
+
 ### `dot system update`
 
 Update the dotfiles, your mise tools and, if you agree, your system packages.
@@ -109,8 +123,7 @@ Every question is asked before anything runs:
    cask may need it (a cask installed from a `.pkg`); with no terminal to
    ask, it names those casks and upgrades everything else.
 
-Then it runs, as tracked steps: the Nix flake update and garbage collection
-(when a flake is present), the dotfiles (pull, [check who signed
+Then it runs, as tracked steps: the dotfiles (pull, [check who signed
 them](../../security/UPDATE_VERIFICATION.md), apply),
 `mise install` and `mise upgrade` (plus `mise self-update` for a mise that
 `dot` installed), the Neovim plugin sync, and the system-package upgrade you
@@ -373,11 +386,11 @@ dot theme              # interactive picker
 dot theme show         # current theme and palette
 dot theme set <name>   # switch directly (e.g. dot theme set tahoe-dark)
 dot theme toggle       # swap dark and light within the family
-dot theme list         # show themes with their System/Custom source
-dot theme rebuild [--force|--list]  # regenerate from wallpapers
+dot theme list         # show themes, and where each comes from
+dot theme rebuild      # make themes from your own wallpapers
 ```
 
-`toggle` and `rebuild` are older verbs of the theme script that `dot theme` still passes through; they are not in `dot help theme`.
+`dot theme help` explains these and the other words of the theme switcher. `rebuild` takes `--force` (make every theme again), `--list` (list the images found) and `--dry-run` (say what would be made). It never changes the shipped themes.
 
 ### `dot tool`
 

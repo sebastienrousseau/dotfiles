@@ -1,0 +1,492 @@
+yes	yes	/w		/h/.ssh	file-read-data	/w	yes
+yes	yes	/w		/h/.ssh	file-read-data	/w/a	yes
+yes	yes	/w		/h/.ssh	file-read-data	/w/.git	yes
+yes	yes	/w		/h/.ssh	file-read-data	/w/.git/hooks	yes
+yes	yes	/w		/h/.ssh	file-read-data	/w/.git/hooks/pre-push	yes
+yes	yes	/w		/h/.ssh	file-read-data	/w/.git/configs	yes
+yes	yes	/w		/h/.ssh	file-read-data	/w/.git/index	yes
+yes	yes	/w		/h/.ssh	file-read-data	/w/x	yes
+yes	yes	/w		/h/.ssh	file-read-data	/w/x/key	yes
+yes	yes	/w		/h/.ssh	file-read-data	/w/x/key/a	yes
+yes	yes	/w		/h/.ssh	file-read-data	/w/xx	yes
+yes	yes	/w		/h/.ssh	file-read-data	/ww	yes
+yes	yes	/w		/h/.ssh	file-read-data	/w w	yes
+yes	yes	/w		/h/.ssh	file-read-data	/w w/a	yes
+yes	yes	/w		/h/.ssh	file-read-data	/w w/k	yes
+yes	yes	/w		/h/.ssh	file-read-data	/h	yes
+yes	yes	/w		/h/.ssh	file-read-data	/h/.ssh	no
+yes	yes	/w		/h/.ssh	file-read-data	/h/.ssh/id	no
+yes	yes	/w		/h/.ssh	file-read-data	/h/.sshd	yes
+yes	yes	/w		/h/.ssh	file-read-data	/h/s	yes
+yes	yes	/w		/h/.ssh	file-read-data	/h/s/a	yes
+yes	yes	/w		/h/.ssh	file-read-data	/h/s/a/set"t\ings	yes
+yes	yes	/w		/h/.ssh	file-read-data	/h/s/a/b	yes
+yes	yes	/w		/h/.ssh	file-read-data	/t/tmp	yes
+yes	yes	/w		/h/.ssh	file-read-data	/t/tmp/a	yes
+yes	yes	/w		/h/.ssh	file-read-data	/t	yes
+yes	yes	/w		/h/.ssh	file-read-data	/etc/hosts	yes
+yes	yes	/w		/h/.ssh	file-read-data	/dev/null	yes
+yes	yes	/w		/h/.ssh	file-read-data	/dev/ttys001	yes
+yes	yes	/w		/h/.ssh	file-read-data	/dev/ttysx	yes
+yes	yes	/w		/h/.ssh	file-read-data	/dev/fd/2	yes
+yes	yes	/w		/h/.ssh	file-read-data	/dev/disk0	yes
+yes	yes	/w		/h/.ssh	file-write-create	/w	yes
+yes	yes	/w		/h/.ssh	file-write-create	/w/a	yes
+yes	yes	/w		/h/.ssh	file-write-create	/w/.git	yes
+yes	yes	/w		/h/.ssh	file-write-create	/w/.git/hooks	yes
+yes	yes	/w		/h/.ssh	file-write-create	/w/.git/hooks/pre-push	yes
+yes	yes	/w		/h/.ssh	file-write-create	/w/.git/configs	yes
+yes	yes	/w		/h/.ssh	file-write-create	/w/.git/index	yes
+yes	yes	/w		/h/.ssh	file-write-create	/w/x	yes
+yes	yes	/w		/h/.ssh	file-write-create	/w/x/key	yes
+yes	yes	/w		/h/.ssh	file-write-create	/w/x/key/a	yes
+yes	yes	/w		/h/.ssh	file-write-create	/w/xx	yes
+yes	yes	/w		/h/.ssh	file-write-create	/ww	no
+yes	yes	/w		/h/.ssh	file-write-create	/w w	no
+yes	yes	/w		/h/.ssh	file-write-create	/w w/a	no
+yes	yes	/w		/h/.ssh	file-write-create	/w w/k	no
+yes	yes	/w		/h/.ssh	file-write-create	/h	no
+yes	yes	/w		/h/.ssh	file-write-create	/h/.ssh	no
+yes	yes	/w		/h/.ssh	file-write-create	/h/.ssh/id	no
+yes	yes	/w		/h/.ssh	file-write-create	/h/.sshd	no
+yes	yes	/w		/h/.ssh	file-write-create	/h/s	no
+yes	yes	/w		/h/.ssh	file-write-create	/h/s/a	no
+yes	yes	/w		/h/.ssh	file-write-create	/h/s/a/set"t\ings	no
+yes	yes	/w		/h/.ssh	file-write-create	/h/s/a/b	no
+yes	yes	/w		/h/.ssh	file-write-create	/t/tmp	yes
+yes	yes	/w		/h/.ssh	file-write-create	/t/tmp/a	yes
+yes	yes	/w		/h/.ssh	file-write-create	/t	no
+yes	yes	/w		/h/.ssh	file-write-create	/etc/hosts	no
+yes	yes	/w		/h/.ssh	file-write-create	/dev/null	yes
+yes	yes	/w		/h/.ssh	file-write-create	/dev/ttys001	yes
+yes	yes	/w		/h/.ssh	file-write-create	/dev/ttysx	no
+yes	yes	/w		/h/.ssh	file-write-create	/dev/fd/2	yes
+yes	yes	/w		/h/.ssh	file-write-create	/dev/disk0	no
+yes	yes	/w		/h/.ssh	file-write-unlink	/w	no
+yes	yes	/w		/h/.ssh	file-write-unlink	/w/a	yes
+yes	yes	/w		/h/.ssh	file-write-unlink	/w/.git	yes
+yes	yes	/w		/h/.ssh	file-write-unlink	/w/.git/hooks	yes
+yes	yes	/w		/h/.ssh	file-write-unlink	/w/.git/hooks/pre-push	yes
+yes	yes	/w		/h/.ssh	file-write-unlink	/w/.git/configs	yes
+yes	yes	/w		/h/.ssh	file-write-unlink	/w/.git/index	yes
+yes	yes	/w		/h/.ssh	file-write-unlink	/w/x	yes
+yes	yes	/w		/h/.ssh	file-write-unlink	/w/x/key	yes
+yes	yes	/w		/h/.ssh	file-write-unlink	/w/x/key/a	yes
+yes	yes	/w		/h/.ssh	file-write-unlink	/w/xx	yes
+yes	yes	/w		/h/.ssh	file-write-unlink	/ww	no
+yes	yes	/w		/h/.ssh	file-write-unlink	/w w	no
+yes	yes	/w		/h/.ssh	file-write-unlink	/w w/a	no
+yes	yes	/w		/h/.ssh	file-write-unlink	/w w/k	no
+yes	yes	/w		/h/.ssh	file-write-unlink	/h	no
+yes	yes	/w		/h/.ssh	file-write-unlink	/h/.ssh	no
+yes	yes	/w		/h/.ssh	file-write-unlink	/h/.ssh/id	no
+yes	yes	/w		/h/.ssh	file-write-unlink	/h/.sshd	no
+yes	yes	/w		/h/.ssh	file-write-unlink	/h/s	no
+yes	yes	/w		/h/.ssh	file-write-unlink	/h/s/a	no
+yes	yes	/w		/h/.ssh	file-write-unlink	/h/s/a/set"t\ings	no
+yes	yes	/w		/h/.ssh	file-write-unlink	/h/s/a/b	no
+yes	yes	/w		/h/.ssh	file-write-unlink	/t/tmp	yes
+yes	yes	/w		/h/.ssh	file-write-unlink	/t/tmp/a	yes
+yes	yes	/w		/h/.ssh	file-write-unlink	/t	no
+yes	yes	/w		/h/.ssh	file-write-unlink	/etc/hosts	no
+yes	yes	/w		/h/.ssh	file-write-unlink	/dev/null	yes
+yes	yes	/w		/h/.ssh	file-write-unlink	/dev/ttys001	yes
+yes	yes	/w		/h/.ssh	file-write-unlink	/dev/ttysx	no
+yes	yes	/w		/h/.ssh	file-write-unlink	/dev/fd/2	yes
+yes	yes	/w		/h/.ssh	file-write-unlink	/dev/disk0	no
+yes	yes	/w		/h/.ssh	job-creation	-	no
+yes	yes	/w		/h/.ssh	lsopen	-	no
+yes	yes	/w		/h/.ssh	appleevent-send	-	no
+yes	yes	/w		/h/.ssh	signal	-	no
+yes	yes	/w		/h/.ssh	process-exec	-	yes
+yes	yes	/w		/h/.ssh	process-fork	-	yes
+yes	yes	/w		/h/.ssh	mach-register	-	no
+yes	yes	/w		/h/.ssh	ipc-posix-shm	-	yes
+yes	yes	/w		/h/.ssh	nvram-set	-	no
+yes	yes	/w		/h/.ssh	mach-lookup	com.apple.logd	yes
+yes	yes	/w		/h/.ssh	mach-lookup	com.apple.trustd	yes
+yes	yes	/w		/h/.ssh	mach-lookup	com.apple.SecurityServer	yes
+yes	yes	/w		/h/.ssh	mach-lookup	com.apple.coreservices.launchservicesd	no
+yes	yes	/w		/h/.ssh	mach-lookup	com.apple.logd.events	no
+yes	yes	/w		/h/.ssh	mach-lookup	com.apple.pasteboard.1	no
+yes	yes	/w		/h/.ssh	mach-lookup	com.apple.TrustEvaluationAgent	yes
+yes	yes	/w		/h/.ssh	sysctl-read	hw.ncpu	yes
+yes	yes	/w		/h/.ssh	sysctl-read	kern.argmax	yes
+yes	yes	/w		/h/.ssh	sysctl-read	kern.procargs2	no
+yes	yes	/w		/h/.ssh	sysctl-read	kern.proc.all	yes
+yes	yes	/w		/h/.ssh	sysctl-read	kern.proc.pid.1	yes
+yes	yes	/w		/h/.ssh	network-outbound	ip:1.2.3.4:443	yes
+yes	yes	/w		/h/.ssh	network-bind	ip:0.0.0.0:80	yes
+yes	yes	/w		/h/.ssh	network-outbound	unix:/private/var/run/mDNSResponder	yes
+yes	yes	/w		/h/.ssh	network-outbound	unix:/private/tmp/tmux/default	no
+yes	yes	/w		/h/.ssh	network-outbound	unix:/h/.ssh/agent	no
+yes	yes	/w		/h/.ssh	network-outbound	unix:/w/x.sock	no
+no	no	/w:/w/.git	/w/.git/hooks:/w/.git/config	/h/.ssh:/w/x/key	file-read-data	/w	yes
+no	no	/w:/w/.git	/w/.git/hooks:/w/.git/config	/h/.ssh:/w/x/key	file-read-data	/w/a	yes
+no	no	/w:/w/.git	/w/.git/hooks:/w/.git/config	/h/.ssh:/w/x/key	file-read-data	/w/.git	yes
+no	no	/w:/w/.git	/w/.git/hooks:/w/.git/config	/h/.ssh:/w/x/key	file-read-data	/w/.git/hooks	yes
+no	no	/w:/w/.git	/w/.git/hooks:/w/.git/config	/h/.ssh:/w/x/key	file-read-data	/w/.git/hooks/pre-push	yes
+no	no	/w:/w/.git	/w/.git/hooks:/w/.git/config	/h/.ssh:/w/x/key	file-read-data	/w/.git/configs	yes
+no	no	/w:/w/.git	/w/.git/hooks:/w/.git/config	/h/.ssh:/w/x/key	file-read-data	/w/.git/index	yes
+no	no	/w:/w/.git	/w/.git/hooks:/w/.git/config	/h/.ssh:/w/x/key	file-read-data	/w/x	yes
+no	no	/w:/w/.git	/w/.git/hooks:/w/.git/config	/h/.ssh:/w/x/key	file-read-data	/w/x/key	no
+no	no	/w:/w/.git	/w/.git/hooks:/w/.git/config	/h/.ssh:/w/x/key	file-read-data	/w/x/key/a	no
+no	no	/w:/w/.git	/w/.git/hooks:/w/.git/config	/h/.ssh:/w/x/key	file-read-data	/w/xx	yes
+no	no	/w:/w/.git	/w/.git/hooks:/w/.git/config	/h/.ssh:/w/x/key	file-read-data	/ww	yes
+no	no	/w:/w/.git	/w/.git/hooks:/w/.git/config	/h/.ssh:/w/x/key	file-read-data	/w w	yes
+no	no	/w:/w/.git	/w/.git/hooks:/w/.git/config	/h/.ssh:/w/x/key	file-read-data	/w w/a	yes
+no	no	/w:/w/.git	/w/.git/hooks:/w/.git/config	/h/.ssh:/w/x/key	file-read-data	/w w/k	yes
+no	no	/w:/w/.git	/w/.git/hooks:/w/.git/config	/h/.ssh:/w/x/key	file-read-data	/h	yes
+no	no	/w:/w/.git	/w/.git/hooks:/w/.git/config	/h/.ssh:/w/x/key	file-read-data	/h/.ssh	no
+no	no	/w:/w/.git	/w/.git/hooks:/w/.git/config	/h/.ssh:/w/x/key	file-read-data	/h/.ssh/id	no
+no	no	/w:/w/.git	/w/.git/hooks:/w/.git/config	/h/.ssh:/w/x/key	file-read-data	/h/.sshd	yes
+no	no	/w:/w/.git	/w/.git/hooks:/w/.git/config	/h/.ssh:/w/x/key	file-read-data	/h/s	yes
+no	no	/w:/w/.git	/w/.git/hooks:/w/.git/config	/h/.ssh:/w/x/key	file-read-data	/h/s/a	yes
+no	no	/w:/w/.git	/w/.git/hooks:/w/.git/config	/h/.ssh:/w/x/key	file-read-data	/h/s/a/set"t\ings	yes
+no	no	/w:/w/.git	/w/.git/hooks:/w/.git/config	/h/.ssh:/w/x/key	file-read-data	/h/s/a/b	yes
+no	no	/w:/w/.git	/w/.git/hooks:/w/.git/config	/h/.ssh:/w/x/key	file-read-data	/t/tmp	yes
+no	no	/w:/w/.git	/w/.git/hooks:/w/.git/config	/h/.ssh:/w/x/key	file-read-data	/t/tmp/a	yes
+no	no	/w:/w/.git	/w/.git/hooks:/w/.git/config	/h/.ssh:/w/x/key	file-read-data	/t	yes
+no	no	/w:/w/.git	/w/.git/hooks:/w/.git/config	/h/.ssh:/w/x/key	file-read-data	/etc/hosts	yes
+no	no	/w:/w/.git	/w/.git/hooks:/w/.git/config	/h/.ssh:/w/x/key	file-read-data	/dev/null	yes
+no	no	/w:/w/.git	/w/.git/hooks:/w/.git/config	/h/.ssh:/w/x/key	file-read-data	/dev/ttys001	yes
+no	no	/w:/w/.git	/w/.git/hooks:/w/.git/config	/h/.ssh:/w/x/key	file-read-data	/dev/ttysx	yes
+no	no	/w:/w/.git	/w/.git/hooks:/w/.git/config	/h/.ssh:/w/x/key	file-read-data	/dev/fd/2	yes
+no	no	/w:/w/.git	/w/.git/hooks:/w/.git/config	/h/.ssh:/w/x/key	file-read-data	/dev/disk0	yes
+no	no	/w:/w/.git	/w/.git/hooks:/w/.git/config	/h/.ssh:/w/x/key	file-write-create	/w	yes
+no	no	/w:/w/.git	/w/.git/hooks:/w/.git/config	/h/.ssh:/w/x/key	file-write-create	/w/a	yes
+no	no	/w:/w/.git	/w/.git/hooks:/w/.git/config	/h/.ssh:/w/x/key	file-write-create	/w/.git	yes
+no	no	/w:/w/.git	/w/.git/hooks:/w/.git/config	/h/.ssh:/w/x/key	file-write-create	/w/.git/hooks	no
+no	no	/w:/w/.git	/w/.git/hooks:/w/.git/config	/h/.ssh:/w/x/key	file-write-create	/w/.git/hooks/pre-push	no
+no	no	/w:/w/.git	/w/.git/hooks:/w/.git/config	/h/.ssh:/w/x/key	file-write-create	/w/.git/configs	yes
+no	no	/w:/w/.git	/w/.git/hooks:/w/.git/config	/h/.ssh:/w/x/key	file-write-create	/w/.git/index	yes
+no	no	/w:/w/.git	/w/.git/hooks:/w/.git/config	/h/.ssh:/w/x/key	file-write-create	/w/x	yes
+no	no	/w:/w/.git	/w/.git/hooks:/w/.git/config	/h/.ssh:/w/x/key	file-write-create	/w/x/key	no
+no	no	/w:/w/.git	/w/.git/hooks:/w/.git/config	/h/.ssh:/w/x/key	file-write-create	/w/x/key/a	no
+no	no	/w:/w/.git	/w/.git/hooks:/w/.git/config	/h/.ssh:/w/x/key	file-write-create	/w/xx	yes
+no	no	/w:/w/.git	/w/.git/hooks:/w/.git/config	/h/.ssh:/w/x/key	file-write-create	/ww	no
+no	no	/w:/w/.git	/w/.git/hooks:/w/.git/config	/h/.ssh:/w/x/key	file-write-create	/w w	no
+no	no	/w:/w/.git	/w/.git/hooks:/w/.git/config	/h/.ssh:/w/x/key	file-write-create	/w w/a	no
+no	no	/w:/w/.git	/w/.git/hooks:/w/.git/config	/h/.ssh:/w/x/key	file-write-create	/w w/k	no
+no	no	/w:/w/.git	/w/.git/hooks:/w/.git/config	/h/.ssh:/w/x/key	file-write-create	/h	no
+no	no	/w:/w/.git	/w/.git/hooks:/w/.git/config	/h/.ssh:/w/x/key	file-write-create	/h/.ssh	no
+no	no	/w:/w/.git	/w/.git/hooks:/w/.git/config	/h/.ssh:/w/x/key	file-write-create	/h/.ssh/id	no
+no	no	/w:/w/.git	/w/.git/hooks:/w/.git/config	/h/.ssh:/w/x/key	file-write-create	/h/.sshd	no
+no	no	/w:/w/.git	/w/.git/hooks:/w/.git/config	/h/.ssh:/w/x/key	file-write-create	/h/s	no
+no	no	/w:/w/.git	/w/.git/hooks:/w/.git/config	/h/.ssh:/w/x/key	file-write-create	/h/s/a	no
+no	no	/w:/w/.git	/w/.git/hooks:/w/.git/config	/h/.ssh:/w/x/key	file-write-create	/h/s/a/set"t\ings	no
+no	no	/w:/w/.git	/w/.git/hooks:/w/.git/config	/h/.ssh:/w/x/key	file-write-create	/h/s/a/b	no
+no	no	/w:/w/.git	/w/.git/hooks:/w/.git/config	/h/.ssh:/w/x/key	file-write-create	/t/tmp	yes
+no	no	/w:/w/.git	/w/.git/hooks:/w/.git/config	/h/.ssh:/w/x/key	file-write-create	/t/tmp/a	yes
+no	no	/w:/w/.git	/w/.git/hooks:/w/.git/config	/h/.ssh:/w/x/key	file-write-create	/t	no
+no	no	/w:/w/.git	/w/.git/hooks:/w/.git/config	/h/.ssh:/w/x/key	file-write-create	/etc/hosts	no
+no	no	/w:/w/.git	/w/.git/hooks:/w/.git/config	/h/.ssh:/w/x/key	file-write-create	/dev/null	yes
+no	no	/w:/w/.git	/w/.git/hooks:/w/.git/config	/h/.ssh:/w/x/key	file-write-create	/dev/ttys001	yes
+no	no	/w:/w/.git	/w/.git/hooks:/w/.git/config	/h/.ssh:/w/x/key	file-write-create	/dev/ttysx	no
+no	no	/w:/w/.git	/w/.git/hooks:/w/.git/config	/h/.ssh:/w/x/key	file-write-create	/dev/fd/2	yes
+no	no	/w:/w/.git	/w/.git/hooks:/w/.git/config	/h/.ssh:/w/x/key	file-write-create	/dev/disk0	no
+no	no	/w:/w/.git	/w/.git/hooks:/w/.git/config	/h/.ssh:/w/x/key	file-write-unlink	/w	no
+no	no	/w:/w/.git	/w/.git/hooks:/w/.git/config	/h/.ssh:/w/x/key	file-write-unlink	/w/a	yes
+no	no	/w:/w/.git	/w/.git/hooks:/w/.git/config	/h/.ssh:/w/x/key	file-write-unlink	/w/.git	no
+no	no	/w:/w/.git	/w/.git/hooks:/w/.git/config	/h/.ssh:/w/x/key	file-write-unlink	/w/.git/hooks	no
+no	no	/w:/w/.git	/w/.git/hooks:/w/.git/config	/h/.ssh:/w/x/key	file-write-unlink	/w/.git/hooks/pre-push	no
+no	no	/w:/w/.git	/w/.git/hooks:/w/.git/config	/h/.ssh:/w/x/key	file-write-unlink	/w/.git/configs	yes
+no	no	/w:/w/.git	/w/.git/hooks:/w/.git/config	/h/.ssh:/w/x/key	file-write-unlink	/w/.git/index	yes
+no	no	/w:/w/.git	/w/.git/hooks:/w/.git/config	/h/.ssh:/w/x/key	file-write-unlink	/w/x	no
+no	no	/w:/w/.git	/w/.git/hooks:/w/.git/config	/h/.ssh:/w/x/key	file-write-unlink	/w/x/key	no
+no	no	/w:/w/.git	/w/.git/hooks:/w/.git/config	/h/.ssh:/w/x/key	file-write-unlink	/w/x/key/a	no
+no	no	/w:/w/.git	/w/.git/hooks:/w/.git/config	/h/.ssh:/w/x/key	file-write-unlink	/w/xx	yes
+no	no	/w:/w/.git	/w/.git/hooks:/w/.git/config	/h/.ssh:/w/x/key	file-write-unlink	/ww	no
+no	no	/w:/w/.git	/w/.git/hooks:/w/.git/config	/h/.ssh:/w/x/key	file-write-unlink	/w w	no
+no	no	/w:/w/.git	/w/.git/hooks:/w/.git/config	/h/.ssh:/w/x/key	file-write-unlink	/w w/a	no
+no	no	/w:/w/.git	/w/.git/hooks:/w/.git/config	/h/.ssh:/w/x/key	file-write-unlink	/w w/k	no
+no	no	/w:/w/.git	/w/.git/hooks:/w/.git/config	/h/.ssh:/w/x/key	file-write-unlink	/h	no
+no	no	/w:/w/.git	/w/.git/hooks:/w/.git/config	/h/.ssh:/w/x/key	file-write-unlink	/h/.ssh	no
+no	no	/w:/w/.git	/w/.git/hooks:/w/.git/config	/h/.ssh:/w/x/key	file-write-unlink	/h/.ssh/id	no
+no	no	/w:/w/.git	/w/.git/hooks:/w/.git/config	/h/.ssh:/w/x/key	file-write-unlink	/h/.sshd	no
+no	no	/w:/w/.git	/w/.git/hooks:/w/.git/config	/h/.ssh:/w/x/key	file-write-unlink	/h/s	no
+no	no	/w:/w/.git	/w/.git/hooks:/w/.git/config	/h/.ssh:/w/x/key	file-write-unlink	/h/s/a	no
+no	no	/w:/w/.git	/w/.git/hooks:/w/.git/config	/h/.ssh:/w/x/key	file-write-unlink	/h/s/a/set"t\ings	no
+no	no	/w:/w/.git	/w/.git/hooks:/w/.git/config	/h/.ssh:/w/x/key	file-write-unlink	/h/s/a/b	no
+no	no	/w:/w/.git	/w/.git/hooks:/w/.git/config	/h/.ssh:/w/x/key	file-write-unlink	/t/tmp	yes
+no	no	/w:/w/.git	/w/.git/hooks:/w/.git/config	/h/.ssh:/w/x/key	file-write-unlink	/t/tmp/a	yes
+no	no	/w:/w/.git	/w/.git/hooks:/w/.git/config	/h/.ssh:/w/x/key	file-write-unlink	/t	no
+no	no	/w:/w/.git	/w/.git/hooks:/w/.git/config	/h/.ssh:/w/x/key	file-write-unlink	/etc/hosts	no
+no	no	/w:/w/.git	/w/.git/hooks:/w/.git/config	/h/.ssh:/w/x/key	file-write-unlink	/dev/null	yes
+no	no	/w:/w/.git	/w/.git/hooks:/w/.git/config	/h/.ssh:/w/x/key	file-write-unlink	/dev/ttys001	yes
+no	no	/w:/w/.git	/w/.git/hooks:/w/.git/config	/h/.ssh:/w/x/key	file-write-unlink	/dev/ttysx	no
+no	no	/w:/w/.git	/w/.git/hooks:/w/.git/config	/h/.ssh:/w/x/key	file-write-unlink	/dev/fd/2	yes
+no	no	/w:/w/.git	/w/.git/hooks:/w/.git/config	/h/.ssh:/w/x/key	file-write-unlink	/dev/disk0	no
+no	no	/w:/w/.git	/w/.git/hooks:/w/.git/config	/h/.ssh:/w/x/key	job-creation	-	no
+no	no	/w:/w/.git	/w/.git/hooks:/w/.git/config	/h/.ssh:/w/x/key	lsopen	-	no
+no	no	/w:/w/.git	/w/.git/hooks:/w/.git/config	/h/.ssh:/w/x/key	appleevent-send	-	no
+no	no	/w:/w/.git	/w/.git/hooks:/w/.git/config	/h/.ssh:/w/x/key	signal	-	no
+no	no	/w:/w/.git	/w/.git/hooks:/w/.git/config	/h/.ssh:/w/x/key	process-exec	-	yes
+no	no	/w:/w/.git	/w/.git/hooks:/w/.git/config	/h/.ssh:/w/x/key	process-fork	-	yes
+no	no	/w:/w/.git	/w/.git/hooks:/w/.git/config	/h/.ssh:/w/x/key	mach-register	-	no
+no	no	/w:/w/.git	/w/.git/hooks:/w/.git/config	/h/.ssh:/w/x/key	ipc-posix-shm	-	yes
+no	no	/w:/w/.git	/w/.git/hooks:/w/.git/config	/h/.ssh:/w/x/key	nvram-set	-	no
+no	no	/w:/w/.git	/w/.git/hooks:/w/.git/config	/h/.ssh:/w/x/key	mach-lookup	com.apple.logd	yes
+no	no	/w:/w/.git	/w/.git/hooks:/w/.git/config	/h/.ssh:/w/x/key	mach-lookup	com.apple.trustd	no
+no	no	/w:/w/.git	/w/.git/hooks:/w/.git/config	/h/.ssh:/w/x/key	mach-lookup	com.apple.SecurityServer	no
+no	no	/w:/w/.git	/w/.git/hooks:/w/.git/config	/h/.ssh:/w/x/key	mach-lookup	com.apple.coreservices.launchservicesd	no
+no	no	/w:/w/.git	/w/.git/hooks:/w/.git/config	/h/.ssh:/w/x/key	mach-lookup	com.apple.logd.events	no
+no	no	/w:/w/.git	/w/.git/hooks:/w/.git/config	/h/.ssh:/w/x/key	mach-lookup	com.apple.pasteboard.1	no
+no	no	/w:/w/.git	/w/.git/hooks:/w/.git/config	/h/.ssh:/w/x/key	mach-lookup	com.apple.TrustEvaluationAgent	no
+no	no	/w:/w/.git	/w/.git/hooks:/w/.git/config	/h/.ssh:/w/x/key	sysctl-read	hw.ncpu	yes
+no	no	/w:/w/.git	/w/.git/hooks:/w/.git/config	/h/.ssh:/w/x/key	sysctl-read	kern.argmax	yes
+no	no	/w:/w/.git	/w/.git/hooks:/w/.git/config	/h/.ssh:/w/x/key	sysctl-read	kern.procargs2	no
+no	no	/w:/w/.git	/w/.git/hooks:/w/.git/config	/h/.ssh:/w/x/key	sysctl-read	kern.proc.all	yes
+no	no	/w:/w/.git	/w/.git/hooks:/w/.git/config	/h/.ssh:/w/x/key	sysctl-read	kern.proc.pid.1	yes
+no	no	/w:/w/.git	/w/.git/hooks:/w/.git/config	/h/.ssh:/w/x/key	network-outbound	ip:1.2.3.4:443	no
+no	no	/w:/w/.git	/w/.git/hooks:/w/.git/config	/h/.ssh:/w/x/key	network-bind	ip:0.0.0.0:80	no
+no	no	/w:/w/.git	/w/.git/hooks:/w/.git/config	/h/.ssh:/w/x/key	network-outbound	unix:/private/var/run/mDNSResponder	no
+no	no	/w:/w/.git	/w/.git/hooks:/w/.git/config	/h/.ssh:/w/x/key	network-outbound	unix:/private/tmp/tmux/default	no
+no	no	/w:/w/.git	/w/.git/hooks:/w/.git/config	/h/.ssh:/w/x/key	network-outbound	unix:/h/.ssh/agent	no
+no	no	/w:/w/.git	/w/.git/hooks:/w/.git/config	/h/.ssh:/w/x/key	network-outbound	unix:/w/x.sock	no
+yes	no	/h/s/a:/w	/h/s/a/set"t\ings	/h/s/a/in:/h/s	file-read-data	/w	yes
+yes	no	/h/s/a:/w	/h/s/a/set"t\ings	/h/s/a/in:/h/s	file-read-data	/w/a	yes
+yes	no	/h/s/a:/w	/h/s/a/set"t\ings	/h/s/a/in:/h/s	file-read-data	/w/.git	yes
+yes	no	/h/s/a:/w	/h/s/a/set"t\ings	/h/s/a/in:/h/s	file-read-data	/w/.git/hooks	yes
+yes	no	/h/s/a:/w	/h/s/a/set"t\ings	/h/s/a/in:/h/s	file-read-data	/w/.git/hooks/pre-push	yes
+yes	no	/h/s/a:/w	/h/s/a/set"t\ings	/h/s/a/in:/h/s	file-read-data	/w/.git/configs	yes
+yes	no	/h/s/a:/w	/h/s/a/set"t\ings	/h/s/a/in:/h/s	file-read-data	/w/.git/index	yes
+yes	no	/h/s/a:/w	/h/s/a/set"t\ings	/h/s/a/in:/h/s	file-read-data	/w/x	yes
+yes	no	/h/s/a:/w	/h/s/a/set"t\ings	/h/s/a/in:/h/s	file-read-data	/w/x/key	yes
+yes	no	/h/s/a:/w	/h/s/a/set"t\ings	/h/s/a/in:/h/s	file-read-data	/w/x/key/a	yes
+yes	no	/h/s/a:/w	/h/s/a/set"t\ings	/h/s/a/in:/h/s	file-read-data	/w/xx	yes
+yes	no	/h/s/a:/w	/h/s/a/set"t\ings	/h/s/a/in:/h/s	file-read-data	/ww	yes
+yes	no	/h/s/a:/w	/h/s/a/set"t\ings	/h/s/a/in:/h/s	file-read-data	/w w	yes
+yes	no	/h/s/a:/w	/h/s/a/set"t\ings	/h/s/a/in:/h/s	file-read-data	/w w/a	yes
+yes	no	/h/s/a:/w	/h/s/a/set"t\ings	/h/s/a/in:/h/s	file-read-data	/w w/k	yes
+yes	no	/h/s/a:/w	/h/s/a/set"t\ings	/h/s/a/in:/h/s	file-read-data	/h	yes
+yes	no	/h/s/a:/w	/h/s/a/set"t\ings	/h/s/a/in:/h/s	file-read-data	/h/.ssh	yes
+yes	no	/h/s/a:/w	/h/s/a/set"t\ings	/h/s/a/in:/h/s	file-read-data	/h/.ssh/id	yes
+yes	no	/h/s/a:/w	/h/s/a/set"t\ings	/h/s/a/in:/h/s	file-read-data	/h/.sshd	yes
+yes	no	/h/s/a:/w	/h/s/a/set"t\ings	/h/s/a/in:/h/s	file-read-data	/h/s	no
+yes	no	/h/s/a:/w	/h/s/a/set"t\ings	/h/s/a/in:/h/s	file-read-data	/h/s/a	no
+yes	no	/h/s/a:/w	/h/s/a/set"t\ings	/h/s/a/in:/h/s	file-read-data	/h/s/a/set"t\ings	no
+yes	no	/h/s/a:/w	/h/s/a/set"t\ings	/h/s/a/in:/h/s	file-read-data	/h/s/a/b	no
+yes	no	/h/s/a:/w	/h/s/a/set"t\ings	/h/s/a/in:/h/s	file-read-data	/t/tmp	yes
+yes	no	/h/s/a:/w	/h/s/a/set"t\ings	/h/s/a/in:/h/s	file-read-data	/t/tmp/a	yes
+yes	no	/h/s/a:/w	/h/s/a/set"t\ings	/h/s/a/in:/h/s	file-read-data	/t	yes
+yes	no	/h/s/a:/w	/h/s/a/set"t\ings	/h/s/a/in:/h/s	file-read-data	/etc/hosts	yes
+yes	no	/h/s/a:/w	/h/s/a/set"t\ings	/h/s/a/in:/h/s	file-read-data	/dev/null	yes
+yes	no	/h/s/a:/w	/h/s/a/set"t\ings	/h/s/a/in:/h/s	file-read-data	/dev/ttys001	yes
+yes	no	/h/s/a:/w	/h/s/a/set"t\ings	/h/s/a/in:/h/s	file-read-data	/dev/ttysx	yes
+yes	no	/h/s/a:/w	/h/s/a/set"t\ings	/h/s/a/in:/h/s	file-read-data	/dev/fd/2	yes
+yes	no	/h/s/a:/w	/h/s/a/set"t\ings	/h/s/a/in:/h/s	file-read-data	/dev/disk0	yes
+yes	no	/h/s/a:/w	/h/s/a/set"t\ings	/h/s/a/in:/h/s	file-write-create	/w	yes
+yes	no	/h/s/a:/w	/h/s/a/set"t\ings	/h/s/a/in:/h/s	file-write-create	/w/a	yes
+yes	no	/h/s/a:/w	/h/s/a/set"t\ings	/h/s/a/in:/h/s	file-write-create	/w/.git	yes
+yes	no	/h/s/a:/w	/h/s/a/set"t\ings	/h/s/a/in:/h/s	file-write-create	/w/.git/hooks	yes
+yes	no	/h/s/a:/w	/h/s/a/set"t\ings	/h/s/a/in:/h/s	file-write-create	/w/.git/hooks/pre-push	yes
+yes	no	/h/s/a:/w	/h/s/a/set"t\ings	/h/s/a/in:/h/s	file-write-create	/w/.git/configs	yes
+yes	no	/h/s/a:/w	/h/s/a/set"t\ings	/h/s/a/in:/h/s	file-write-create	/w/.git/index	yes
+yes	no	/h/s/a:/w	/h/s/a/set"t\ings	/h/s/a/in:/h/s	file-write-create	/w/x	yes
+yes	no	/h/s/a:/w	/h/s/a/set"t\ings	/h/s/a/in:/h/s	file-write-create	/w/x/key	yes
+yes	no	/h/s/a:/w	/h/s/a/set"t\ings	/h/s/a/in:/h/s	file-write-create	/w/x/key/a	yes
+yes	no	/h/s/a:/w	/h/s/a/set"t\ings	/h/s/a/in:/h/s	file-write-create	/w/xx	yes
+yes	no	/h/s/a:/w	/h/s/a/set"t\ings	/h/s/a/in:/h/s	file-write-create	/ww	no
+yes	no	/h/s/a:/w	/h/s/a/set"t\ings	/h/s/a/in:/h/s	file-write-create	/w w	no
+yes	no	/h/s/a:/w	/h/s/a/set"t\ings	/h/s/a/in:/h/s	file-write-create	/w w/a	no
+yes	no	/h/s/a:/w	/h/s/a/set"t\ings	/h/s/a/in:/h/s	file-write-create	/w w/k	no
+yes	no	/h/s/a:/w	/h/s/a/set"t\ings	/h/s/a/in:/h/s	file-write-create	/h	no
+yes	no	/h/s/a:/w	/h/s/a/set"t\ings	/h/s/a/in:/h/s	file-write-create	/h/.ssh	no
+yes	no	/h/s/a:/w	/h/s/a/set"t\ings	/h/s/a/in:/h/s	file-write-create	/h/.ssh/id	no
+yes	no	/h/s/a:/w	/h/s/a/set"t\ings	/h/s/a/in:/h/s	file-write-create	/h/.sshd	no
+yes	no	/h/s/a:/w	/h/s/a/set"t\ings	/h/s/a/in:/h/s	file-write-create	/h/s	no
+yes	no	/h/s/a:/w	/h/s/a/set"t\ings	/h/s/a/in:/h/s	file-write-create	/h/s/a	no
+yes	no	/h/s/a:/w	/h/s/a/set"t\ings	/h/s/a/in:/h/s	file-write-create	/h/s/a/set"t\ings	no
+yes	no	/h/s/a:/w	/h/s/a/set"t\ings	/h/s/a/in:/h/s	file-write-create	/h/s/a/b	no
+yes	no	/h/s/a:/w	/h/s/a/set"t\ings	/h/s/a/in:/h/s	file-write-create	/t/tmp	yes
+yes	no	/h/s/a:/w	/h/s/a/set"t\ings	/h/s/a/in:/h/s	file-write-create	/t/tmp/a	yes
+yes	no	/h/s/a:/w	/h/s/a/set"t\ings	/h/s/a/in:/h/s	file-write-create	/t	no
+yes	no	/h/s/a:/w	/h/s/a/set"t\ings	/h/s/a/in:/h/s	file-write-create	/etc/hosts	no
+yes	no	/h/s/a:/w	/h/s/a/set"t\ings	/h/s/a/in:/h/s	file-write-create	/dev/null	yes
+yes	no	/h/s/a:/w	/h/s/a/set"t\ings	/h/s/a/in:/h/s	file-write-create	/dev/ttys001	yes
+yes	no	/h/s/a:/w	/h/s/a/set"t\ings	/h/s/a/in:/h/s	file-write-create	/dev/ttysx	no
+yes	no	/h/s/a:/w	/h/s/a/set"t\ings	/h/s/a/in:/h/s	file-write-create	/dev/fd/2	yes
+yes	no	/h/s/a:/w	/h/s/a/set"t\ings	/h/s/a/in:/h/s	file-write-create	/dev/disk0	no
+yes	no	/h/s/a:/w	/h/s/a/set"t\ings	/h/s/a/in:/h/s	file-write-unlink	/w	no
+yes	no	/h/s/a:/w	/h/s/a/set"t\ings	/h/s/a/in:/h/s	file-write-unlink	/w/a	yes
+yes	no	/h/s/a:/w	/h/s/a/set"t\ings	/h/s/a/in:/h/s	file-write-unlink	/w/.git	yes
+yes	no	/h/s/a:/w	/h/s/a/set"t\ings	/h/s/a/in:/h/s	file-write-unlink	/w/.git/hooks	yes
+yes	no	/h/s/a:/w	/h/s/a/set"t\ings	/h/s/a/in:/h/s	file-write-unlink	/w/.git/hooks/pre-push	yes
+yes	no	/h/s/a:/w	/h/s/a/set"t\ings	/h/s/a/in:/h/s	file-write-unlink	/w/.git/configs	yes
+yes	no	/h/s/a:/w	/h/s/a/set"t\ings	/h/s/a/in:/h/s	file-write-unlink	/w/.git/index	yes
+yes	no	/h/s/a:/w	/h/s/a/set"t\ings	/h/s/a/in:/h/s	file-write-unlink	/w/x	yes
+yes	no	/h/s/a:/w	/h/s/a/set"t\ings	/h/s/a/in:/h/s	file-write-unlink	/w/x/key	yes
+yes	no	/h/s/a:/w	/h/s/a/set"t\ings	/h/s/a/in:/h/s	file-write-unlink	/w/x/key/a	yes
+yes	no	/h/s/a:/w	/h/s/a/set"t\ings	/h/s/a/in:/h/s	file-write-unlink	/w/xx	yes
+yes	no	/h/s/a:/w	/h/s/a/set"t\ings	/h/s/a/in:/h/s	file-write-unlink	/ww	no
+yes	no	/h/s/a:/w	/h/s/a/set"t\ings	/h/s/a/in:/h/s	file-write-unlink	/w w	no
+yes	no	/h/s/a:/w	/h/s/a/set"t\ings	/h/s/a/in:/h/s	file-write-unlink	/w w/a	no
+yes	no	/h/s/a:/w	/h/s/a/set"t\ings	/h/s/a/in:/h/s	file-write-unlink	/w w/k	no
+yes	no	/h/s/a:/w	/h/s/a/set"t\ings	/h/s/a/in:/h/s	file-write-unlink	/h	no
+yes	no	/h/s/a:/w	/h/s/a/set"t\ings	/h/s/a/in:/h/s	file-write-unlink	/h/.ssh	no
+yes	no	/h/s/a:/w	/h/s/a/set"t\ings	/h/s/a/in:/h/s	file-write-unlink	/h/.ssh/id	no
+yes	no	/h/s/a:/w	/h/s/a/set"t\ings	/h/s/a/in:/h/s	file-write-unlink	/h/.sshd	no
+yes	no	/h/s/a:/w	/h/s/a/set"t\ings	/h/s/a/in:/h/s	file-write-unlink	/h/s	no
+yes	no	/h/s/a:/w	/h/s/a/set"t\ings	/h/s/a/in:/h/s	file-write-unlink	/h/s/a	no
+yes	no	/h/s/a:/w	/h/s/a/set"t\ings	/h/s/a/in:/h/s	file-write-unlink	/h/s/a/set"t\ings	no
+yes	no	/h/s/a:/w	/h/s/a/set"t\ings	/h/s/a/in:/h/s	file-write-unlink	/h/s/a/b	no
+yes	no	/h/s/a:/w	/h/s/a/set"t\ings	/h/s/a/in:/h/s	file-write-unlink	/t/tmp	yes
+yes	no	/h/s/a:/w	/h/s/a/set"t\ings	/h/s/a/in:/h/s	file-write-unlink	/t/tmp/a	yes
+yes	no	/h/s/a:/w	/h/s/a/set"t\ings	/h/s/a/in:/h/s	file-write-unlink	/t	no
+yes	no	/h/s/a:/w	/h/s/a/set"t\ings	/h/s/a/in:/h/s	file-write-unlink	/etc/hosts	no
+yes	no	/h/s/a:/w	/h/s/a/set"t\ings	/h/s/a/in:/h/s	file-write-unlink	/dev/null	yes
+yes	no	/h/s/a:/w	/h/s/a/set"t\ings	/h/s/a/in:/h/s	file-write-unlink	/dev/ttys001	yes
+yes	no	/h/s/a:/w	/h/s/a/set"t\ings	/h/s/a/in:/h/s	file-write-unlink	/dev/ttysx	no
+yes	no	/h/s/a:/w	/h/s/a/set"t\ings	/h/s/a/in:/h/s	file-write-unlink	/dev/fd/2	yes
+yes	no	/h/s/a:/w	/h/s/a/set"t\ings	/h/s/a/in:/h/s	file-write-unlink	/dev/disk0	no
+yes	no	/h/s/a:/w	/h/s/a/set"t\ings	/h/s/a/in:/h/s	job-creation	-	no
+yes	no	/h/s/a:/w	/h/s/a/set"t\ings	/h/s/a/in:/h/s	lsopen	-	no
+yes	no	/h/s/a:/w	/h/s/a/set"t\ings	/h/s/a/in:/h/s	appleevent-send	-	no
+yes	no	/h/s/a:/w	/h/s/a/set"t\ings	/h/s/a/in:/h/s	signal	-	no
+yes	no	/h/s/a:/w	/h/s/a/set"t\ings	/h/s/a/in:/h/s	process-exec	-	yes
+yes	no	/h/s/a:/w	/h/s/a/set"t\ings	/h/s/a/in:/h/s	process-fork	-	yes
+yes	no	/h/s/a:/w	/h/s/a/set"t\ings	/h/s/a/in:/h/s	mach-register	-	no
+yes	no	/h/s/a:/w	/h/s/a/set"t\ings	/h/s/a/in:/h/s	ipc-posix-shm	-	yes
+yes	no	/h/s/a:/w	/h/s/a/set"t\ings	/h/s/a/in:/h/s	nvram-set	-	no
+yes	no	/h/s/a:/w	/h/s/a/set"t\ings	/h/s/a/in:/h/s	mach-lookup	com.apple.logd	yes
+yes	no	/h/s/a:/w	/h/s/a/set"t\ings	/h/s/a/in:/h/s	mach-lookup	com.apple.trustd	yes
+yes	no	/h/s/a:/w	/h/s/a/set"t\ings	/h/s/a/in:/h/s	mach-lookup	com.apple.SecurityServer	no
+yes	no	/h/s/a:/w	/h/s/a/set"t\ings	/h/s/a/in:/h/s	mach-lookup	com.apple.coreservices.launchservicesd	no
+yes	no	/h/s/a:/w	/h/s/a/set"t\ings	/h/s/a/in:/h/s	mach-lookup	com.apple.logd.events	no
+yes	no	/h/s/a:/w	/h/s/a/set"t\ings	/h/s/a/in:/h/s	mach-lookup	com.apple.pasteboard.1	no
+yes	no	/h/s/a:/w	/h/s/a/set"t\ings	/h/s/a/in:/h/s	mach-lookup	com.apple.TrustEvaluationAgent	yes
+yes	no	/h/s/a:/w	/h/s/a/set"t\ings	/h/s/a/in:/h/s	sysctl-read	hw.ncpu	yes
+yes	no	/h/s/a:/w	/h/s/a/set"t\ings	/h/s/a/in:/h/s	sysctl-read	kern.argmax	yes
+yes	no	/h/s/a:/w	/h/s/a/set"t\ings	/h/s/a/in:/h/s	sysctl-read	kern.procargs2	no
+yes	no	/h/s/a:/w	/h/s/a/set"t\ings	/h/s/a/in:/h/s	sysctl-read	kern.proc.all	yes
+yes	no	/h/s/a:/w	/h/s/a/set"t\ings	/h/s/a/in:/h/s	sysctl-read	kern.proc.pid.1	yes
+yes	no	/h/s/a:/w	/h/s/a/set"t\ings	/h/s/a/in:/h/s	network-outbound	ip:1.2.3.4:443	yes
+yes	no	/h/s/a:/w	/h/s/a/set"t\ings	/h/s/a/in:/h/s	network-bind	ip:0.0.0.0:80	yes
+yes	no	/h/s/a:/w	/h/s/a/set"t\ings	/h/s/a/in:/h/s	network-outbound	unix:/private/var/run/mDNSResponder	yes
+yes	no	/h/s/a:/w	/h/s/a/set"t\ings	/h/s/a/in:/h/s	network-outbound	unix:/private/tmp/tmux/default	no
+yes	no	/h/s/a:/w	/h/s/a/set"t\ings	/h/s/a/in:/h/s	network-outbound	unix:/h/.ssh/agent	no
+yes	no	/h/s/a:/w	/h/s/a/set"t\ings	/h/s/a/in:/h/s	network-outbound	unix:/w/x.sock	no
+no	yes	/w w	/w w	/w w/k	file-read-data	/w	yes
+no	yes	/w w	/w w	/w w/k	file-read-data	/w/a	yes
+no	yes	/w w	/w w	/w w/k	file-read-data	/w/.git	yes
+no	yes	/w w	/w w	/w w/k	file-read-data	/w/.git/hooks	yes
+no	yes	/w w	/w w	/w w/k	file-read-data	/w/.git/hooks/pre-push	yes
+no	yes	/w w	/w w	/w w/k	file-read-data	/w/.git/configs	yes
+no	yes	/w w	/w w	/w w/k	file-read-data	/w/.git/index	yes
+no	yes	/w w	/w w	/w w/k	file-read-data	/w/x	yes
+no	yes	/w w	/w w	/w w/k	file-read-data	/w/x/key	yes
+no	yes	/w w	/w w	/w w/k	file-read-data	/w/x/key/a	yes
+no	yes	/w w	/w w	/w w/k	file-read-data	/w/xx	yes
+no	yes	/w w	/w w	/w w/k	file-read-data	/ww	yes
+no	yes	/w w	/w w	/w w/k	file-read-data	/w w	yes
+no	yes	/w w	/w w	/w w/k	file-read-data	/w w/a	yes
+no	yes	/w w	/w w	/w w/k	file-read-data	/w w/k	no
+no	yes	/w w	/w w	/w w/k	file-read-data	/h	yes
+no	yes	/w w	/w w	/w w/k	file-read-data	/h/.ssh	yes
+no	yes	/w w	/w w	/w w/k	file-read-data	/h/.ssh/id	yes
+no	yes	/w w	/w w	/w w/k	file-read-data	/h/.sshd	yes
+no	yes	/w w	/w w	/w w/k	file-read-data	/h/s	yes
+no	yes	/w w	/w w	/w w/k	file-read-data	/h/s/a	yes
+no	yes	/w w	/w w	/w w/k	file-read-data	/h/s/a/set"t\ings	yes
+no	yes	/w w	/w w	/w w/k	file-read-data	/h/s/a/b	yes
+no	yes	/w w	/w w	/w w/k	file-read-data	/t/tmp	yes
+no	yes	/w w	/w w	/w w/k	file-read-data	/t/tmp/a	yes
+no	yes	/w w	/w w	/w w/k	file-read-data	/t	yes
+no	yes	/w w	/w w	/w w/k	file-read-data	/etc/hosts	yes
+no	yes	/w w	/w w	/w w/k	file-read-data	/dev/null	yes
+no	yes	/w w	/w w	/w w/k	file-read-data	/dev/ttys001	yes
+no	yes	/w w	/w w	/w w/k	file-read-data	/dev/ttysx	yes
+no	yes	/w w	/w w	/w w/k	file-read-data	/dev/fd/2	yes
+no	yes	/w w	/w w	/w w/k	file-read-data	/dev/disk0	yes
+no	yes	/w w	/w w	/w w/k	file-write-create	/w	no
+no	yes	/w w	/w w	/w w/k	file-write-create	/w/a	no
+no	yes	/w w	/w w	/w w/k	file-write-create	/w/.git	no
+no	yes	/w w	/w w	/w w/k	file-write-create	/w/.git/hooks	no
+no	yes	/w w	/w w	/w w/k	file-write-create	/w/.git/hooks/pre-push	no
+no	yes	/w w	/w w	/w w/k	file-write-create	/w/.git/configs	no
+no	yes	/w w	/w w	/w w/k	file-write-create	/w/.git/index	no
+no	yes	/w w	/w w	/w w/k	file-write-create	/w/x	no
+no	yes	/w w	/w w	/w w/k	file-write-create	/w/x/key	no
+no	yes	/w w	/w w	/w w/k	file-write-create	/w/x/key/a	no
+no	yes	/w w	/w w	/w w/k	file-write-create	/w/xx	no
+no	yes	/w w	/w w	/w w/k	file-write-create	/ww	no
+no	yes	/w w	/w w	/w w/k	file-write-create	/w w	no
+no	yes	/w w	/w w	/w w/k	file-write-create	/w w/a	no
+no	yes	/w w	/w w	/w w/k	file-write-create	/w w/k	no
+no	yes	/w w	/w w	/w w/k	file-write-create	/h	no
+no	yes	/w w	/w w	/w w/k	file-write-create	/h/.ssh	no
+no	yes	/w w	/w w	/w w/k	file-write-create	/h/.ssh/id	no
+no	yes	/w w	/w w	/w w/k	file-write-create	/h/.sshd	no
+no	yes	/w w	/w w	/w w/k	file-write-create	/h/s	no
+no	yes	/w w	/w w	/w w/k	file-write-create	/h/s/a	no
+no	yes	/w w	/w w	/w w/k	file-write-create	/h/s/a/set"t\ings	no
+no	yes	/w w	/w w	/w w/k	file-write-create	/h/s/a/b	no
+no	yes	/w w	/w w	/w w/k	file-write-create	/t/tmp	yes
+no	yes	/w w	/w w	/w w/k	file-write-create	/t/tmp/a	yes
+no	yes	/w w	/w w	/w w/k	file-write-create	/t	no
+no	yes	/w w	/w w	/w w/k	file-write-create	/etc/hosts	no
+no	yes	/w w	/w w	/w w/k	file-write-create	/dev/null	yes
+no	yes	/w w	/w w	/w w/k	file-write-create	/dev/ttys001	yes
+no	yes	/w w	/w w	/w w/k	file-write-create	/dev/ttysx	no
+no	yes	/w w	/w w	/w w/k	file-write-create	/dev/fd/2	yes
+no	yes	/w w	/w w	/w w/k	file-write-create	/dev/disk0	no
+no	yes	/w w	/w w	/w w/k	file-write-unlink	/w	no
+no	yes	/w w	/w w	/w w/k	file-write-unlink	/w/a	no
+no	yes	/w w	/w w	/w w/k	file-write-unlink	/w/.git	no
+no	yes	/w w	/w w	/w w/k	file-write-unlink	/w/.git/hooks	no
+no	yes	/w w	/w w	/w w/k	file-write-unlink	/w/.git/hooks/pre-push	no
+no	yes	/w w	/w w	/w w/k	file-write-unlink	/w/.git/configs	no
+no	yes	/w w	/w w	/w w/k	file-write-unlink	/w/.git/index	no
+no	yes	/w w	/w w	/w w/k	file-write-unlink	/w/x	no
+no	yes	/w w	/w w	/w w/k	file-write-unlink	/w/x/key	no
+no	yes	/w w	/w w	/w w/k	file-write-unlink	/w/x/key/a	no
+no	yes	/w w	/w w	/w w/k	file-write-unlink	/w/xx	no
+no	yes	/w w	/w w	/w w/k	file-write-unlink	/ww	no
+no	yes	/w w	/w w	/w w/k	file-write-unlink	/w w	no
+no	yes	/w w	/w w	/w w/k	file-write-unlink	/w w/a	no
+no	yes	/w w	/w w	/w w/k	file-write-unlink	/w w/k	no
+no	yes	/w w	/w w	/w w/k	file-write-unlink	/h	no
+no	yes	/w w	/w w	/w w/k	file-write-unlink	/h/.ssh	no
+no	yes	/w w	/w w	/w w/k	file-write-unlink	/h/.ssh/id	no
+no	yes	/w w	/w w	/w w/k	file-write-unlink	/h/.sshd	no
+no	yes	/w w	/w w	/w w/k	file-write-unlink	/h/s	no
+no	yes	/w w	/w w	/w w/k	file-write-unlink	/h/s/a	no
+no	yes	/w w	/w w	/w w/k	file-write-unlink	/h/s/a/set"t\ings	no
+no	yes	/w w	/w w	/w w/k	file-write-unlink	/h/s/a/b	no
+no	yes	/w w	/w w	/w w/k	file-write-unlink	/t/tmp	yes
+no	yes	/w w	/w w	/w w/k	file-write-unlink	/t/tmp/a	yes
+no	yes	/w w	/w w	/w w/k	file-write-unlink	/t	no
+no	yes	/w w	/w w	/w w/k	file-write-unlink	/etc/hosts	no
+no	yes	/w w	/w w	/w w/k	file-write-unlink	/dev/null	yes
+no	yes	/w w	/w w	/w w/k	file-write-unlink	/dev/ttys001	yes
+no	yes	/w w	/w w	/w w/k	file-write-unlink	/dev/ttysx	no
+no	yes	/w w	/w w	/w w/k	file-write-unlink	/dev/fd/2	yes
+no	yes	/w w	/w w	/w w/k	file-write-unlink	/dev/disk0	no
+no	yes	/w w	/w w	/w w/k	job-creation	-	no
+no	yes	/w w	/w w	/w w/k	lsopen	-	no
+no	yes	/w w	/w w	/w w/k	appleevent-send	-	no
+no	yes	/w w	/w w	/w w/k	signal	-	no
+no	yes	/w w	/w w	/w w/k	process-exec	-	yes
+no	yes	/w w	/w w	/w w/k	process-fork	-	yes
+no	yes	/w w	/w w	/w w/k	mach-register	-	no
+no	yes	/w w	/w w	/w w/k	ipc-posix-shm	-	yes
+no	yes	/w w	/w w	/w w/k	nvram-set	-	no
+no	yes	/w w	/w w	/w w/k	mach-lookup	com.apple.logd	yes
+no	yes	/w w	/w w	/w w/k	mach-lookup	com.apple.trustd	no
+no	yes	/w w	/w w	/w w/k	mach-lookup	com.apple.SecurityServer	yes
+no	yes	/w w	/w w	/w w/k	mach-lookup	com.apple.coreservices.launchservicesd	no
+no	yes	/w w	/w w	/w w/k	mach-lookup	com.apple.logd.events	no
+no	yes	/w w	/w w	/w w/k	mach-lookup	com.apple.pasteboard.1	no
+no	yes	/w w	/w w	/w w/k	mach-lookup	com.apple.TrustEvaluationAgent	no
+no	yes	/w w	/w w	/w w/k	sysctl-read	hw.ncpu	yes
+no	yes	/w w	/w w	/w w/k	sysctl-read	kern.argmax	yes
+no	yes	/w w	/w w	/w w/k	sysctl-read	kern.procargs2	no
+no	yes	/w w	/w w	/w w/k	sysctl-read	kern.proc.all	yes
+no	yes	/w w	/w w	/w w/k	sysctl-read	kern.proc.pid.1	yes
+no	yes	/w w	/w w	/w w/k	network-outbound	ip:1.2.3.4:443	no
+no	yes	/w w	/w w	/w w/k	network-bind	ip:0.0.0.0:80	no
+no	yes	/w w	/w w	/w w/k	network-outbound	unix:/private/var/run/mDNSResponder	no
+no	yes	/w w	/w w	/w w/k	network-outbound	unix:/private/tmp/tmux/default	no
+no	yes	/w w	/w w	/w w/k	network-outbound	unix:/h/.ssh/agent	no
+no	yes	/w w	/w w	/w w/k	network-outbound	unix:/w/x.sock	no

@@ -173,7 +173,7 @@ _doctor_detect_wsl() {
 
 # The neofetch-style platform block
 _doctor_print_platform() {
-  _C="$BOLD" _W="$BOLD" _N="$NORMAL" _D="$GRAY"
+  local _C="$BOLD" _W="$BOLD" _N="$NORMAL" _D="$GRAY"
 
   printf '\n'
   printf '  %b%s%b@%b%s%b\n' "$_C" "$_user" "$_N" "$_C" "$_hostname_val" "$_N"

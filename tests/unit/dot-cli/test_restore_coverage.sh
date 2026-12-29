@@ -3,8 +3,8 @@
 # Copyright (c) 2015-2026 Sebastien Rousseau
 # shellcheck disable=SC2034
 # Behavioural coverage for plugins/doctor/libexec/restore.sh branches the
-# other suites skip: the chezmoi-source fallback (no $DOTFILES_DIR/.git),
-# the missing-repo error of --diff, a restore without chezmoi on PATH, and
+# other suites skip: a source in chezmoi's own folder, the missing-repo error
+# of --diff, a restore without chezmoi on PATH, which is refused, and
 # the BSD `stat -f %m` mtime fallback. Everything runs in a mktemp sandbox
 # with PATH-shadowed git/chezmoi/stat stubs; nothing outside it is touched.
 
@@ -39,6 +39,7 @@ EOF
 cat >"$BIN/chezmoi" <<EOF
 #!$REAL_BASH
 printf 'chezmoi %s\n' "\$*" >>"$CALLS"
+[[ "\$1" != source-path ]] || printf '%s\n' "\$HOME/.local/share/chezmoi"
 exit 0
 EOF
 cp "$BIN/git" "$NOCZ_BIN/git"
@@ -61,7 +62,7 @@ new_home() {
   printf '%s' "$h"
 }
 
-test_start "list_falls_back_to_chezmoi_source_git_history"
+test_start "list_shows_the_history_of_chezmoi_s_source"
 H="$(new_home list)"
 mkdir -p "$H/.local/share/dotfiles/backups/backup-1" "$H/.local/share/chezmoi/.git"
 : >"$CALLS"
@@ -70,16 +71,16 @@ assert_equals "0" "$rc" "--list exits 0"
 assert_file_contains "$OUT" "def5678 chezmoi-source commit" "git history comes from chezmoi source"
 assert_file_contains "$CALLS" "git -C $H/.local/share/chezmoi log --oneline -10" "log runs in chezmoi source"
 
-test_start "git_restore_uses_chezmoi_source_without_chezmoi_binary"
+test_start "git_restore_without_chezmoi_is_refused"
 H="$(new_home gitsrc)"
 mkdir -p "$H/.local/share/chezmoi/.git" "$H/.config/git"
 printf 'x\n' >"$H/.zshrc"
 printf 'y\n' >"$H/.config/git/config"
 : >"$CALLS"
 rc="$(run_restore "$H" "$NOCZ_BIN" --git v1)"
-assert_equals "0" "$rc" "--git exits 0"
-assert_file_contains "$CALLS" "git -C $H/.local/share/chezmoi checkout v1 -- ." "checkout runs in chezmoi source"
-assert_output_not_contains "Re-applying chezmoi" "cat '$OUT'"
+assert_equals "1" "$rc" "without chezmoi nothing says which checkout is applied"
+assert_file_contains "$OUT" "chezmoi names no dotfiles source here" "it says so"
+assert_output_not_contains "checkout" "cat '$CALLS'"
 assert_equals "x" "$(cat "$H/.zshrc")" "without chezmoi no file in HOME changes"
 assert_false "[[ -d '$H/.local/share/dotfiles/backups' ]]" "so there is nothing to back up"
 
@@ -95,7 +96,7 @@ test_start "diff_without_repository_fails"
 H="$(new_home diffnone)"
 rc="$(run_restore "$H" "$BIN" --diff HEAD)"
 assert_equals "1" "$rc" "--diff with no repo exits 1"
-assert_file_contains "$OUT" "No git repository found" "error names the cause"
+assert_file_contains "$OUT" "chezmoi names no dotfiles source here" "error names the cause"
 
 test_start "latest_without_backup_dir_fails"
 H="$(new_home nobackups)"

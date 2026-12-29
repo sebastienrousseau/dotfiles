@@ -116,7 +116,7 @@ assert_contains "rev: working" "$OUT" "and its state"
 
 test_start "usage_and_refusals"
 ai hc start --bg
-assert_equals "1" "$RC" "no agent"
+assert_equals "64" "$RC" "no agent"
 ai hc start --bg no-such-agent
 assert_equals "1" "$RC" "an agent outside the roster fails"
 assert_contains "not an agent dot ai knows" "$OUT" "and says so"
@@ -131,15 +131,15 @@ assert_contains "could not start" "$OUT" "and says so"
 ai hc start --bg --name 'Bad Name' claude
 assert_contains "1-32 of a-z 0-9 - _" "$OUT" "a name hc would refuse"
 ai hc send rev
-assert_equals "1" "$RC" "send needs text"
+assert_equals "64" "$RC" "send needs text"
 ai hc wait --timeout soon
-assert_equals "1" "$RC" "a timeout is seconds"
+assert_equals "64" "$RC" "a timeout is seconds"
 ai hc wait --timeout soon5
-assert_equals "1" "$RC" "all of it"
+assert_equals "64" "$RC" "all of it"
 ai hc wait a b
-assert_equals "1" "$RC" "one name at most"
+assert_equals "64" "$RC" "one name at most"
 ai hc start --bg --name
-assert_equals "1" "$RC" "--name needs a value"
+assert_equals "64" "$RC" "--name needs a value"
 assert_contains "Usage" "$OUT" "and gets the usage"
 ai hc start --bg --frob claude
 assert_equals "64" "$RC" "an unknown option"
@@ -235,7 +235,7 @@ if command -v tmux >/dev/null 2>&1; then
   assert_equals "not ready" "$(ready mute 1)" "an agent that never reports is not ready after the timeout"
   "$WORK/tmux" kill-session -t =mute:
 else
-  echo "  - tmux not installed: the tmux runtime cases are skipped"
+  test_skip "tmux is not installed"
 fi
 
-echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"
+print_summary

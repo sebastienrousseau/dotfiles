@@ -38,7 +38,7 @@ Quick checks for common issues.
 **Problem:** Aliases or functions not available
 
 - Run `chezmoi apply` to regenerate config files
-- Source your shell config: `source ~/.zshrc`
+- Start the shell again: `exec zsh`
 - Verify the relevant tool is installed
 
 **Problem:** `dot doctor` prints a directory listing instead of diagnostics
@@ -58,8 +58,10 @@ Quick checks for common issues.
 
 **Problem:** Shell crashes on startup
 
-- Temporarily move `~/.zshrc` and retry to isolate the fault
-- Check for syntax errors: `zsh -n ~/.zshrc`
+- Get a shell that works: `zsh -f` reads no configuration of yours
+- To turn the configuration off, run `mv ~/.zshenv ~/.zshenv.off`. zsh reads that file first, and it points to `~/.config/zsh`
+- Check for syntax errors: `zsh -n ~/.config/zsh/.zshrc`
+- Put the released files back: `dot apply`
 - Review recent changes: `chezmoi diff`
 
 ## Secrets and encryption

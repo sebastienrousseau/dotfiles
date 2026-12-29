@@ -70,8 +70,7 @@ if command -v zsh >/dev/null 2>&1; then
   check_shell zsh
 else
   test_start "secrets_autoload_zsh"
-  ((TESTS_PASSED++)) || true
-  printf '%b\n' "  ${GREEN}✓${NC} $CURRENT_TEST: zsh not available, skipped"
+  test_skip "zsh is not installed"
 fi
 
 test_start "secrets_autoload_off_by_default"
@@ -91,4 +90,4 @@ assert_false '[[ -e "$WORK/pwned" ]]' "output that is not export/typeset/unset i
 
 echo ""
 echo "Secrets autoload tests completed."
-echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"
+print_summary

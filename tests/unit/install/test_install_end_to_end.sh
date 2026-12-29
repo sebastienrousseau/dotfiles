@@ -286,9 +286,9 @@ if command -v dash >/dev/null 2>&1; then
   assert_equals "1" "$RC" "dash stops too"
   assert_contains "install.sh requires bash. Run:  bash install.sh" "$OUT" "with the same words"
 else
-  echo "  SKIP: dash is not installed"
+  test_skip "dash is not installed"
 fi
 
 echo ""
-echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"
+print_summary
 [[ $TESTS_FAILED -eq 0 ]]

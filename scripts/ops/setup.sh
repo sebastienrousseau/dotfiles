@@ -20,7 +20,7 @@ BACKUP_FILE="$CONFIG_DIR/chezmoi.toml.bak.$(date +%Y%m%d_%H%M%S)"
 choose() {
   local prompt="$1"
   shift
-  if command -v gum >/dev/null 2>&1; then
+  if [[ "${DOTFILES_NO_TUI:-0}" != "1" ]] && command -v gum >/dev/null 2>&1; then
     gum choose --cursor.foreground=212 --selected.foreground=212 --header "$prompt" "$@"
   else
     echo "$prompt" >&2
@@ -35,7 +35,7 @@ choose() {
 
 confirm() {
   local prompt="$1"
-  if command -v gum >/dev/null 2>&1; then
+  if [[ "${DOTFILES_NO_TUI:-0}" != "1" ]] && command -v gum >/dev/null 2>&1; then
     gum confirm "$prompt"
   else
     read -r -p "$prompt [y/N]: " ans

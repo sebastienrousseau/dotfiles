@@ -84,9 +84,8 @@ assert_equals "2|yes" "$rc|$([[ "$out" == *"no such evidence file"* ]] && echo y
 
 if ! command -v jq >/dev/null 2>&1; then
   test_start "wa_requires_jq_for_remaining_cases"
-  ((TESTS_PASSED++)) || true
-  printf '  %s: skipped (jq unavailable)\n' "$CURRENT_TEST"
-  echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"
+  test_skip "jq is not installed"
+  print_summary
   exit 0
 fi
 
@@ -149,4 +148,4 @@ test_start "wa_human_mode_keeps_a_record"
 assert_equals "$(jq -r .defaultProfile "$REPO_ROOT/defaults/dot_config/dotfiles/agent-profiles.json")" \
   "$(jq -r .agent.current_profile "$DEFAULT_RECORD" 2>/dev/null)" "with the default profile, where none was chosen"
 
-echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"
+print_summary

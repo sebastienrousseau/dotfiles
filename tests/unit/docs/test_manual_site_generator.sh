@@ -136,7 +136,7 @@ assert_equals '<li><a href="#part">Part &lt;one&gt;</a></li>' "$(field "$o/overv
 site="$WORK/site"
 mkdir -p "$site/a" "$site/b" "$site/c"
 cat >"$site/a/index.html" <<'HTML'
-<html><body><h1 id="a">A</h1><div class="prose"><h2>!!!</h2><h2>Good</h2><h3>Good</h3></div>
+<html><body><h1 id="a">A</h1><div class="prose"><h2>!!!</h2><h2>Good</h2><h2>Upgrading to 0.2.581</h2><h3>Good</h3></div>
 <nav class="pager"></nav><a href="https://example.com/x">ext</a><a href="#good">ok</a></body></html>
 HTML
 printf '<html><body><p>no prose block</p></body></html>\n' >"$site/b/index.html"
@@ -158,6 +158,8 @@ test_start "manual_gen_finalize_query_link_resolves"
 assert_output_not_contains "?q=1" printf '%s' "$out"
 test_start "manual_gen_finalize_unsluggable_heading_kept"
 assert_file_contains "$site/a/index.html" '<h2>!!!</h2>' "a heading with no slug is left without an id"
+test_start "manual_gen_finalize_dots_vanish_as_on_github"
+assert_file_contains "$site/a/index.html" '<h2 id="upgrading-to-02581">' "one link works on the site and on GitHub"
 test_start "manual_gen_finalize_deeper_heading_deduplicated"
 assert_file_contains "$site/a/index.html" '<h3 id="good-2">' "h3 ids avoid the h2 ids"
 test_start "manual_gen_finalize_page_without_prose_untouched"

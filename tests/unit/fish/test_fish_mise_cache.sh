@@ -27,7 +27,7 @@ FUNCS="$REPO_ROOT/defaults/dot_config/fish/functions"
 echo "Testing fish's cached mise activation..."
 
 if ! command -v fish >/dev/null 2>&1 || ! command -v chezmoi >/dev/null 2>&1; then
-  echo "SKIP: fish and chezmoi are both required"
+  echo "SKIP: fish or chezmoi is not installed"
   echo "RESULTS:0:0:0"
   exit 0
 fi

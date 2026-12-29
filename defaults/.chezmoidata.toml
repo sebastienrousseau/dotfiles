@@ -75,6 +75,14 @@ go_dev_tools = false
 #   infra_tools = true
 infra_tools = false
 
+# What only the maintainer of this project wants on a computer: their own rules
+# for AI agents (~/.claude/CLAUDE.md, ~/.codex/AGENTS.md and
+# ~/.perplexity/AGENTS.md, which let an agent merge and sign off), the ~/Code
+# standards with standards-sync, and on macOS a nightly copy of their
+# repositories into ~/Code. Enable per host, as above:
+#   maintainer = true
+maintainer = false
+
 # GUI apps from Brewfile.cask (macOS): 32 casks, mactex alone about 5 GB,
 # 6 to 17 minutes of --provision. Brewfile.cli is always installed. Enable
 # per host in ~/.config/chezmoi/chezmoi.toml:

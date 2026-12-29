@@ -203,7 +203,7 @@ if command -v gpg >/dev/null 2>&1; then
 fi
 if command -v gpg >/dev/null 2>&1 && [[ -z "${PIN_FPR:-}" || -z "${EVIL_FPR:-}" ]]; then
   test_start "apt_keyring_fixture_keys"
-  printf '  %s (skipped: gpg could not generate the fixture keys here)\n' "$CURRENT_TEST"
+  test_skip "gpg cannot make a key here"
 elif command -v gpg >/dev/null 2>&1; then
   test_start "apt_keyring_pinned_key_alone_trusted"
   assert_equals "0" "$(keyring_rc "$WORK/pinned.gpg")" "a keyring with only the pinned key passes"

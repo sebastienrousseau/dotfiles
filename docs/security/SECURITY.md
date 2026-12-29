@@ -10,7 +10,11 @@ How dotfiles handles security and system modifications.
 
 - **Opt-In Only** — No hardening applies unless `DOTFILES_*` variables are set to `1`.
 - **Local Logging**: `dot` operations (apply, doctor, rollback and related commands) log to `${XDG_STATE_HOME:-~/.local/state}/dot/<domain>/log.jsonl` (log.v1: metadata only, kept 30 days). No telemetry.
-- **No Hidden Sudo** — Sudo requests only for package managers. Never cached indefinitely.
+- **No Hidden Sudo**: a plain install and `dot apply` need no password. `sudo` is used when you ask for it:
+  `install.sh --provision` (system packages, and `/etc/shells` when you choose a new login shell),
+  `dot system update` and `dot doctor fix` (packages), the `dot security ... apply` commands below, and
+  `scripts/tuning/linux.sh`. While `--provision` runs, it renews the password every 50 seconds, so a long
+  download does not ask again; it stops when the run ends.
 
 ## Hardening
 

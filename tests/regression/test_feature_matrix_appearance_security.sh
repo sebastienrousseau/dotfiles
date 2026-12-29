@@ -55,11 +55,10 @@ test_fm_theme_list() {
   fm_expect_nonempty
   test_start "fm_theme_list_has_a_source_column"
   fm_expect_out_matches '^  WALLPAPER +SOURCE$'
-  # WALLPAPER_DIR resolves under the sandbox HOME, which has no Pictures/
-  # Wallpapers, so every family is "System" here and the active one carries
-  # the ◀ marker.
+  # The sandbox home has no themes of its own, so every family is "Shipped"
+  # here and the active one carries the ◀ marker.
   test_start "fm_theme_list_marks_the_current_family"
-  fm_expect_out_matches '^  [^ ]+ +[a-z0-9]+ +System ◀'
+  fm_expect_out_matches '^  [^ ]+ +[a-z0-9]+ +Shipped ◀'
   test_start "fm_theme_list_counts_the_families"
   fm_expect_out_matches 'Current +[a-z0-9]+-(dark|light) \([1-9][0-9]* wallpaper themes available\)'
 }
@@ -76,7 +75,7 @@ test_fm_theme_current() {
   configured="$(sed -n 's/^theme = "\(.*\)"/\1/p' \
     "$REPO_ROOT/defaults/.chezmoidata.toml" | head -1)"
   if [[ -z "$configured" ]]; then
-    fm_pass "skipped — no theme key in .chezmoidata.toml"
+    test_skip "no theme key in .chezmoidata.toml"
   elif [[ "$FM_OUT" == *"$configured"* ]]; then
     fm_pass "reported '$configured'"
   else
@@ -250,29 +249,15 @@ test_fm_telemetry() {
 }
 
 test_fm_policy() {
+  # Shows the policy and checks nothing: test_enforce_policies_fires.sh and
+  # test_enforce_policies_outcomes.sh cover the scan.
   test_start "fm_policy"
-  # Deps-only: this row checks the command is wired up and reports, not that
-  # the workspace is clean. A full pass walks every tracked file and shellchecks
-  # every tracked script (~85s), which does not fit a smoke test with a 120s
-  # budget — it began failing on the macOS runners once the script stopped
-  # treating a missing opa as fatal and started actually scanning.
-  #
-  # The scan itself is covered by test_enforce_policies_fires.sh, which plants
-  # violations and asserts the specific check that catches each one.
-  #
-  # Only grep/find/git are fatal dependencies and every runner has them;
-  # opa/gitleaks/shellcheck being absent is a WARN with the checks skipped,
-  # and with DEPS_ONLY the scan that could fail never runs — so rc=0 is the
-  # deterministic outcome. DOTFILES_POLICY_STRICT is cleared because it would
-  # turn a skipped optional tool into a hard error on a developer shell.
-  DOTFILES_POLICY_STRICT='' DOTFILES_POLICY_DEPS_ONLY=1 fm_run security policy show
+  fm_run security policy show
   fm_expect_rc 0
-  test_start "fm_policy_runs_the_dependency_check"
-  fm_expect_out "Dependency check complete"
-  test_start "fm_policy_deps_only_skips_the_scan"
-  fm_expect_out "no scan performed"
-  test_start "fm_policy_reports_the_dependency_verdict"
-  fm_expect_out "Dependencies checked"
+  test_start "fm_policy_shows_every_check"
+  fm_expect_out "Secrets scanning"
+  test_start "fm_policy_shows_the_last_check_too"
+  fm_expect_out "Sensitive files detection"
 }
 
 test_fm_policy_audit_log_location() {
@@ -287,7 +272,7 @@ test_fm_policy_audit_log_location() {
   log="$XDG_STATE_HOME/dot/security/security-audit.log"
   rm -f "$log"
   test_start "fm_policy_audit_log_location"
-  DOTFILES_POLICY_STRICT='' DOTFILES_POLICY_DEPS_ONLY=1 fm_run_bin "$repo/bin/dot" security policy show
+  DOTFILES_POLICY_STRICT='' DOTFILES_POLICY_DEPS_ONLY=1 fm_run_bin "$repo/scripts/security/enforce-policies.sh"
   fm_expect_rc 0
   test_start "fm_policy_audit_log_is_under_xdg_state"
   fm_expect_file "$log"

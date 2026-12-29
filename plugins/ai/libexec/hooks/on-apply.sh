@@ -66,7 +66,7 @@ _on_apply_pick() {
 _on_apply_choose() {
   local action=""
   _to_install=()
-  if ! command -v gum >/dev/null 2>&1; then
+  if [[ "${DOTFILES_NO_TUI:-0}" == "1" ]] || ! command -v gum >/dev/null 2>&1; then
     ui_info "Tip" "Install every missing AI provider with: dot ai install"
     ui_info "Tip" "Or one: dot ai install <tool> (pinned versions)"
     return 0

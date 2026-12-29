@@ -105,26 +105,26 @@ readonly -a SAFE_COMMANDS=(
   # Top-level info
   "version"
   "help"
-  "search dot"
+  "help palette"
 
   # Aliases (the class this test protects against by name).
-  # `aliases stats` is intentionally omitted: it requires a
+  # `shell alias status` alone is intentionally omitted: it requires a
   # populated ~/.zsh_history which the sandbox does not provide.
   # Its behaviour when history is missing (die with a clear error)
   # is correct.
-  "aliases list"
-  "aliases tiers"
+  "shell alias list"
+  "shell alias status --tiers"
 
   # Agent / Meta
   "agent card"
   "agent a2a-card"
-  "mode current"
-  "mode list"
-  "mode doctor"
+  "agent status"
+  "agent mode list"
+  "agent check"
 
   # Config / Env
-  "env list"
-  "profile show"
+  "tool list"
+  "config profile show"
   "theme current"
   "theme list"
 
@@ -132,10 +132,10 @@ readonly -a SAFE_COMMANDS=(
   "status"
   "cd"
   "diff"
-  "locks"
-  "packages"
-  "keys sign-check"
-  "secret-audit"
+  "tool list --locked"
+  "tool list --packages"
+  "doctor status"
+  "secret check"
 
   # Fleet
   "fleet status"
@@ -150,8 +150,8 @@ readonly -a SAFE_COMMANDS=(
   "ai tools"
 
   # Registry (was silently broken pre-fix)
-  "registry list"
-  "registry url"
+  "cli list --available"
+  "cli registry show"
 )
 
 # ═══════════════════════════════════════════════════════════════
@@ -173,8 +173,8 @@ run_dot_and_assert_clean() {
 
   # shellcheck disable=SC2086
   run_with_timeout 60 bash "$DOT_CLI" $args \
-    >"$stdout_file" 2>"$stderr_file" \
-    && exit_code=0 || exit_code=$?
+    >"$stdout_file" 2>"$stderr_file" &&
+    exit_code=0 || exit_code=$?
 
   # ── Environment-gap skips ──────────────────────────────────────
   # This suite catches `dot` bugs, not gaps in the runner's toolbox.
@@ -183,32 +183,21 @@ run_dot_and_assert_clean() {
   # that's the environment — not a regression. Record a skip as a pass
   # so the RUN == PASSED + FAILED invariant still holds. A real bug
   # (dot calling a mistyped-but-installed command) is NOT skipped:
-  # the missing name must fail `command -v` for the skip to apply.
+  # the missing name must fail `command -v` for the skip to apply, and it
+  # must not be one of ours (dot-*). A bare exit 127 is never skipped: it is
+  # what a removed or unknown command answers.
   local missing_cmd
   missing_cmd="$(sed -nE 's/.*: ([A-Za-z0-9_.+-]+): command not found.*/\1/p' \
     "$stderr_file" | head -1)"
-  if [[ -n "$missing_cmd" ]] && ! command -v "$missing_cmd" >/dev/null 2>&1; then
-    ((TESTS_PASSED++)) || true
-    printf '%b\n' "  ${YELLOW}⊘${NC} $CURRENT_TEST: skipped — '$missing_cmd' not installed"
+  if [[ -n "$missing_cmd" && "$missing_cmd" != dot* ]] && ! command -v "$missing_cmd" >/dev/null 2>&1; then
+    test_skip "$missing_cmd is not installed"
     return 0
   fi
   if grep -qE 'curl: \([0-9]+\)|Could not resolve host|returned error: [45][0-9][0-9]' \
     "$stderr_file"; then
-    ((TESTS_PASSED++)) || true
-    printf '%b\n' "  ${YELLOW}⊘${NC} $CURRENT_TEST: skipped — network unavailable"
+    test_skip "no network here"
     return 0
   fi
-  # rc 127 is the shell's universal "command not found". Some paths
-  # exec the backing tool directly (e.g. `dot status` → `exec chezmoi
-  # status`), so the failure surfaces only as 127 with no parseable
-  # stderr line. Treat a bare 127 as a missing-tool environment skip —
-  # real --help/arg regressions this suite targets never exit 127.
-  if [[ $exit_code -eq 127 ]]; then
-    ((TESTS_PASSED++)) || true
-    printf '%b\n' "  ${YELLOW}⊘${NC} $CURRENT_TEST: skipped — backing tool unavailable (rc 127)"
-    return 0
-  fi
-
   local failure_reasons=()
 
   # ── Assertion 1: exit code should be 0 (or 1 for known-signal
@@ -228,9 +217,9 @@ run_dot_and_assert_clean() {
   # ── Assertion 6: LIST commands should produce non-empty stdout.
   # `list`, `stats`, `status`, `current`, `card` are all
   # information-emitting subcommands.
-  if [[ "$args" == *" list" ]] || [[ "$args" == *" status" ]] \
-      || [[ "$args" == *" stats" ]] || [[ "$args" == *" card" ]] \
-      || [[ "$args" == *" current" ]]; then
+  if [[ "$args" == *" list" ]] || [[ "$args" == *" status" ]] ||
+    [[ "$args" == *" stats" ]] || [[ "$args" == *" card" ]] ||
+    [[ "$args" == *" current" ]]; then
     if [[ ! -s "$stdout_file" ]]; then
       failure_reasons+=("stdout empty (expected content for list-style command)")
     fi
@@ -273,6 +262,6 @@ echo "  FAILED: $TESTS_FAILED"
 
 # Match the RESULTS: line format the parallel test runner expects.
 TESTS_RUN=$((TESTS_PASSED + TESTS_FAILED))
-echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"
+print_summary
 
 [[ $TESTS_FAILED -eq 0 ]]

@@ -54,7 +54,7 @@ dot version
 assert_contains "Dotfiles Version" "$OUT" "dot version keeps the banner"
 
 if ! python3 -c 'import jsonschema' >/dev/null 2>&1; then
-  echo "SKIP: the --json cases need python3 with jsonschema"
+  echo "SKIP: python3 with jsonschema is not installed"
 else
   test_start "version_json_is_version_v1"
   dot version --json

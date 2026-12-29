@@ -9,29 +9,23 @@
 # own global config (~/.config/mise/config.toml, which chezmoi does not
 # manage), so moving it never edits the source it pins.
 #
-# Sourced by plugins/system/libexec/system.sh; inherits set -euo pipefail.
+# Sourced by plugins/system/libexec/system.sh and scripts/ops/chezmoi-update.sh;
+# inherits set -euo pipefail.
 # Bash 3.2 compatible; defines functions only.
 
 [[ -n "${_DOT_MISE_SOURCE_LOADED:-}" ]] && return 0
 _DOT_MISE_SOURCE_LOADED=1
 _DOT_MISE_SOURCE_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-# shellcheck source=../../../../lib/dot/verified-download.sh disable=SC1091
-source "${DOT_SDK:-$_DOT_MISE_SOURCE_DIR/../../../../lib/dot}/verified-download.sh"
+# shellcheck source=verified-download.sh disable=SC1091
+source "$_DOT_MISE_SOURCE_DIR/verified-download.sh"
+# shellcheck source=source-tree.sh
+source "$_DOT_MISE_SOURCE_DIR/source-tree.sh"
 
 DOT_MISE_SOURCE_TOOL="github:sebastienrousseau/dotfiles"
 # First-party, so no release-age gate (as conf.d does for the other
 # github:sebastienrousseau/* tools); the asset is the dot tarball, not the
 # zip or the installer script the release also carries.
 DOT_MISE_SOURCE_SPEC="${DOT_MISE_SOURCE_TOOL}[asset_pattern=dot-*.tar.gz,minimum_release_age=0s]"
-
-## dot_source_is_mise <path> — succeed when <path> (chezmoi's source path or
-## sourceDir) lies in mise's install of the dotfiles.
-dot_source_is_mise() {
-  case "$1" in
-    */installs/github-sebastienrousseau-dotfiles/*) return 0 ;;
-    *) return 1 ;;
-  esac
-}
 
 ## dot_chezmoi_config_file — the chezmoi config file this host uses.
 dot_chezmoi_config_file() {
@@ -106,4 +100,32 @@ dot_mise_source_install() {
   }
   dot_chezmoi_set_source "$dir" || return 1
   printf '%s\n' "$dir"
+}
+
+## dot_mise_launcher_unpinned — print the release that ~/.local/bin/dot starts,
+## when mise would remove it as an old version. The launcher moves on with the
+## apply: when that failed, the release it names is no longer pinned, and
+## without it there is no `dot`. Fails when there is nothing to keep.
+dot_mise_launcher_unpinned() {
+  local version
+  version="$(sed -n 's#.*/installs/github-sebastienrousseau-dotfiles/\([^/"]*\)/.*#\1#p' "$HOME/.local/bin/dot" 2>/dev/null | head -n 1)"
+  [[ -n "$version" ]] || return 1
+  (cd "$HOME" && mise ls --prunable 2>/dev/null) |
+    awk -v tool="$DOT_MISE_SOURCE_TOOL" -v version="$version" '$1 == tool && $2 == version { found = 1 } END { exit !found }' ||
+    return 1
+  printf '%s\n' "$version"
+}
+
+## dot_mise_source_update [chezmoi apply flags] — install the newest release,
+## point chezmoi at it and apply it with the flags. No git: the development
+## checkout's branch never decides what this machine runs.
+dot_mise_source_update() {
+  local dir
+  if ! command -v mise >/dev/null 2>&1; then
+    printf 'the dotfiles source is a mise install, but mise is not on PATH\n' >&2
+    return 1
+  fi
+  dir="$(dot_mise_source_install latest)" || return 1
+  printf 'Dotfiles source: %s\n' "$dir"
+  chezmoi apply "$@"
 }

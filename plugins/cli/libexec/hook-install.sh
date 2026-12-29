@@ -82,7 +82,7 @@ hi_dot() {
 # links into place stays a link and its target is what changes.
 hi_target() {
   local f="$1" link n=0
-  while [[ -L "$f" && "$n" -lt 40 ]]; do
+  while [[ -L "$f" && "$n" -lt 40 ]]; do # mutation: ignore Linux opens no path through more than 40 links, macOS none through more than 32
     link="$(readlink "$f")"
     [[ "$link" == /* ]] || link="$(dirname "$f")/$link"
     f="$link"
@@ -136,7 +136,7 @@ hi_json() {
   if [[ -f "$2" ]]; then
     before="$(jq . "$2" 2>/dev/null)" || {
       left "$1" "$2 is not valid JSON"
-      return 0
+      return 0 # mutation: ignore left has set LEFT, which is what main returns
     }
   fi
   [[ "$4" == remove && ! -f "$2" ]] && {
@@ -200,7 +200,7 @@ hi_codex() {
   current="$(awk '/^[[:space:]]*\[/ { exit } /^[[:space:]]*notify[[:space:]]*=/ { print; exit }' <<<"$before")"
   if [[ -n "$current" && "$current" != *'"cli", "hook", "run"'* ]]; then
     [[ "$2" == install ]] && left codex "$1 already has a notify of its own" || say "codex: not installed"
-    return 0
+    return 0 # mutation: ignore hi_agent goes on to the other file of Codex and returns that one's status
   fi
   after="$(hi_codex_without "$before" "$current")"
   [[ "$2" == remove ]] || after="$(hi_codex_line)${after:+$'\n'$after}"

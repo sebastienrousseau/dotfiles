@@ -10,24 +10,24 @@ This appendix follows the [support matrix](../../reference/SUPPORT_MATRIX.md),
 which is the source of truth; minimum versions and their reasons are in
 [MINIMUM-TOOLCHAIN.md](../../MINIMUM-TOOLCHAIN.md).
 
-| OS | Version | Architecture | Status | CI |
-|:---|:---|:---|:---|:---|
-| macOS | 15 (Sequoia) or later | aarch64 (Apple Silicon) | Supported, primary development platform. macOS 14 is no longer tested: GitHub retires its runner image on 2026-11-02 | Yes: `macos-15` and `macos-latest` (macOS 26) |
-| macOS | 14 (Sonoma) or later | x86_64 (Intel) | Supported | No Intel runner |
-| Ubuntu | 22.04 or later | x86_64 | Supported | Yes: `ubuntu-latest` (24.04) |
-| Ubuntu | 22.04 or later | aarch64 | Supported | No |
-| Debian | 12 or later | x86_64 | Supported | No |
-| WSL2 | Ubuntu 22.04 or later | x86_64 | Supported, with a clipboard bridge | No |
-| NixOS | 23.11 or later | x86_64, aarch64 | Supported, via the Nix flake | `nix flake check` when Nix files change |
-| Fedora | 41 or later | x86_64 | Community | No |
-| Arch Linux | Rolling | x86_64 | Community; AUR package published | No |
-| Windows | 10 / 11 | x86_64 | PowerShell 7.5+: managed profile, `dot` wrapper, aliases | Yes: `windows-latest` (PowerShell 7.6) |
+| OS | Version | Architecture | Status |
+|:---|:---|:---|:---|
+| macOS | 15 (Sequoia) or later | aarch64 (Apple Silicon) | Supported, primary development platform. macOS 14 is no longer tested: GitHub retires its runner image on 2026-11-02 |
+| macOS | 14 (Sonoma) or later | x86_64 (Intel) | Supported |
+| Ubuntu | 22.04 or later | x86_64 | Supported |
+| Ubuntu | 22.04 or later | aarch64 | Supported |
+| Debian | 12 or later | x86_64 | Supported |
+| WSL2 | Ubuntu 22.04 or later | x86_64 | Supported, with a clipboard bridge |
+| NixOS | 23.11 or later | x86_64, aarch64 | Supported, via the Nix flake |
+| Fedora | 41 or later | x86_64 | Community |
+| Arch Linux | Rolling | x86_64 | Community; AUR package published |
+| Windows | 10 / 11 | x86_64 | PowerShell 7.5+: managed profile, `dot` wrapper, aliases |
 
 ## Supported Shells
 
 | Shell | Minimum | Coverage |
 |:---|:---|:---|
-| Fish | 4.0 | Core CLI; the default login shell |
+| Fish | 4.0 | Core CLI; the shell Ghostty and Zellij start |
 | Zsh | 5.8 | Full |
 | Bash | 5.0 interactive; 3.2 for the `dot` CLI | Full |
 | Nushell | 0.98 | Core CLI |
@@ -37,8 +37,8 @@ which is the source of truth; minimum versions and their reasons are in
 
 | Arch | Status |
 |:---|:---|
-| x86_64 | Supported; CI on Linux and Windows |
-| aarch64 | Supported; CI on macOS |
+| x86_64 | Supported; CI on Linux, macOS and Windows |
+| aarch64 | Supported; CI on Linux, macOS and Windows |
 
 ## Required Binaries
 
@@ -57,15 +57,35 @@ Homebrew Brewfiles on macOS and the package script on Linux (for example
 fzf, atuin, delta, lazygit, neovim, shellcheck and age). `pandoc` and
 `shfmt` are only needed to build the manual or lint the repository.
 
-## Tested CI Environments
+## Where CI runs
 
-| Workflow | Platforms | Runs on |
-|:---|:---|:---|
-| `ci.yml` | `ubuntu-latest`, `macos-latest`, `windows-latest`; an Ubuntu container job | Pull requests that change code, config or workflows; pushes to `main`; scheduled |
-| `reliability-gate.yml` | `ubuntu-latest`, `macos-latest`, `macos-15`; a `windows-latest` PowerShell contract job | Every pull request and push to `main` |
-| `cross-platform-test.yml` | `ubuntu-latest`, `macos-latest`, `macos-15` | Pull requests that change code or config; pushes to `main`; scheduled |
-| `ci-enforced.yml` | `ubuntu-latest`; a test matrix on `ubuntu-latest`, `macos-latest`, `macos-15` | Every pull request to `main`; pushes to `main` and release tags |
-| `devcontainer-prebuild.yml` | `ubuntu-latest`, `ubuntu-24.04-arm` | Changes to `.devcontainer/`; weekly; times a cold start of the dev container and `make test-quick` in it |
+Every system a GitHub Actions job runs on. A job that runs the tests runs
+all or part of the suite; a job that installs a release installs it there and
+asks it for its version. NixOS has no runner of its own: the Nix flake is built
+and checked on Ubuntu.
+
+<!-- BEGIN GENERATED: tools/docs/gen_ci_systems.py -->
+
+| System | Architecture | Runs the tests | Installs or starts a release |
+|---|---|---|---|
+| AlmaLinux 10 | x86_64 | None | `install-routes.yml` |
+| AlmaLinux 9 | x86_64 | None | `install-routes.yml` |
+| Alpine 3.22 | x86_64 | `cross-platform-test.yml` | `release-install-smoke.yml` |
+| Arch Linux | x86_64 | None | `install-routes.yml` |
+| Debian 12 | x86_64 | None | `install-routes.yml` |
+| Debian 13 | x86_64 | None | `install-routes.yml` |
+| Fedora 45 | x86_64 | None | `install-routes.yml` |
+| Ubuntu 22.04 | x86_64 | `cross-platform-test.yml` | `install-routes.yml` |
+| Ubuntu 24.04 | aarch64 | `core-contracts.yml`, `devcontainer-prebuild.yml` | `release-build.yml` |
+| Ubuntu 24.04 | x86_64 | `ci.yml`, `ci-enforced.yml`, `cross-platform-test.yml`, `reliability-gate.yml`, `core-contracts.yml`, `nightly.yml`, `devcontainer-prebuild.yml` | `install-routes.yml`, `drill-newcomer.yml`, `release-build.yml`, `release-install-smoke.yml` |
+| WSL2 (Ubuntu 24.04) | x86_64 | `cross-platform-test.yml` | None |
+| Windows 11 | aarch64 | None | `release-build.yml` |
+| Windows Server | x86_64 | `ci.yml`, `cross-platform-test.yml`, `reliability-gate.yml`, `core-contracts.yml` | `install-routes.yml`, `release-build.yml` |
+| macOS 15 | aarch64 | `ci-enforced.yml`, `cross-platform-test.yml`, `reliability-gate.yml`, `nightly.yml` | `release-install-smoke.yml` |
+| macOS 15 | x86_64 | `nightly.yml` | `release-build.yml` |
+| macOS 26 | aarch64 | `ci.yml`, `ci-enforced.yml`, `cross-platform-test.yml`, `reliability-gate.yml`, `core-contracts.yml`, `nightly.yml` | `install-routes.yml`, `drill-newcomer.yml`, `release-build.yml` |
+
+<!-- END GENERATED -->
 
 ## Feature Matrix
 

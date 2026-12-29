@@ -16,10 +16,10 @@ the nightly CI workflow) surfaces all four.
 
 | Class | Meaning | How to detect | Typical fix |
 |---|---|---|---|
-| **Managed drift** | A chezmoi-managed file's deployed copy differs from what a fresh `chezmoi apply` would produce. The standard case. | `chezmoi status` (M / MM / A / R rows) | Either update the source so apply is idempotent, or accept the deployed change and re-add. |
+| **Managed drift** | A chezmoi-managed file's deployed copy differs from what a fresh `chezmoi apply` would produce. The standard case. | `chezmoi status`: a row whose first column is empty (` M`, ` A`, ` D`, ` R`), or `M ` for a file that you changed to what an apply would write | Either update the source so apply is idempotent, or accept the deployed change and re-add. |
 | **Untracked source** | The chezmoi source tree contains files git doesn't know about — usually in-progress local edits that haven't been committed. | `git -C <source-dir> ls-files --others --exclude-standard` | Commit, stash, or `.gitignore` the file. |
-| **Orphan deployed** | A file under `$HOME` was previously chezmoi-managed but the source has since been deleted. Chezmoi no longer claims it, so a fresh apply leaves it behind silently. | Counted from the lines of `${XDG_STATE_HOME}/dot/doctor/orphans` if that file exists. Nothing in the repo writes it today, so this class reports `0` unless you populate the file yourself. | Delete the file, or re-add it with `chezmoi add` if it is still wanted. |
-| **Stale source** | The deployed file is *newer* than its source. The next `chezmoi apply` would silently revert the user's hand-edit. Reverse-drift trap. | Compare mtimes for each managed target vs the resolved source-path | Promote the deployed change into the source (`chezmoi re-add`) or revert the deployed file. |
+| **Orphan deployed** | A file that an older release installed, that this one does not, and that would still act: a command, or a file that a shell or an editor loads. | The lines of `defaults/.chezmoitemplates/dropped-files` whose file is in `$HOME` | An apply removes the ones that are still exactly as shipped, and saves them first. What is left was changed by you: delete it if you do not use it. |
+| **Stale source** | You changed a deployed file since the last apply, and the next `chezmoi apply` would overwrite it. Reverse-drift trap. | `chezmoi status`: a row with both columns set (`MM`, `DA`). chezmoi compares contents; file times say nothing, since every deployed file is newer than its source. | Promote the deployed change into the source (`chezmoi re-add`) or let the apply overwrite it. |
 
 ## Reading the report
 
@@ -45,9 +45,8 @@ When chezmoi cannot compare the files (offline, or before `dot config
 init`), `managed_drift`, `stale_source` and `total` are `null`, and the
 report says "unknown".
 
-Exit code: `0` if every class is clean; `1` if any drift is found or
-a class is unknown;
-`2` if a prerequisite (chezmoi, git) is missing.
+Exit code: `0` if every class is clean; `1` if any drift is found or a
+class is unknown; `2` if a prerequisite (chezmoi, git) is missing.
 
 ## How the nightly check works
 

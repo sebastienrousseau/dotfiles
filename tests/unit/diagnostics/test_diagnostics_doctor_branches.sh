@@ -74,7 +74,8 @@ _shim() {
 _tool() {
   local t
   for t in "$@"; do
-    printf '#!/usr/bin/env bash\necho "%s 1.0.0"\nexit 0\n' "$t" >"$S_BIN/$t"
+    # Asked what is not installed (mise ls --missing), it names nothing.
+    printf '#!/usr/bin/env bash\n[[ "$1" == ls ]] || echo "%s 1.0.0"\nexit 0\n' "$t" >"$S_BIN/$t"
     chmod +x "$S_BIN/$t"
   done
 }

@@ -16,6 +16,7 @@ GREEN='\033[0;32m'
 BLUE='\033[0;34m'
 BOLD='\033[1m'
 NC='\033[0m'
+[ -z "${NO_COLOR:-}" ] || RED='' GREEN='' BLUE='' BOLD='' NC=''
 
 step() { printf '%b
 ' "${BLUE}==>${NC} ${BOLD}$1${NC}"; }

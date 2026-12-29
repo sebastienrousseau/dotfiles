@@ -221,7 +221,7 @@ rc="$(run_install "$SANDBOX/h11" "$SANDBOX/has-curl:$SYS" CHEZMOI_VERSION=9.9.9 
 chmod 755 "$SANDBOX/h11/.local/bin"
 test_start "install_embedded_install_step_failure"
 if [[ "$(id -u)" == 0 ]]; then
-  assert_true "true" "skipped as root"
+  test_skip "running as root, or no PID 1 to see"
 else
   assert_equals "1|absent" "$rc|$([[ -e "$SANDBOX/h11/.local/bin/chezmoi" ]] && echo present || echo absent)" \
     "a failed install step is refused, not reported as installed"

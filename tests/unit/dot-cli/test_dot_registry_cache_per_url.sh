@@ -40,9 +40,8 @@ assert_file_exists "$REGISTRY_SH" "plugins/cli/libexec/registry.sh must exist"
 
 if ! command -v jq >/dev/null 2>&1; then
   test_start "registry_cache_per_url"
-  ((TESTS_PASSED++)) || true
-  printf '%b\n' "  ${GREEN}✓${NC} $CURRENT_TEST: skipped — jq not installed"
-  echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"
+  test_skip "jq is not installed"
+  print_summary
   exit 0
 fi
 
@@ -179,4 +178,4 @@ assert_equals "3" "$(printf '%s\n' "$keys" | grep -c .)" "three keys printed"
 assert_equals "2" "$(printf '%s\n' "$keys" | sort -u | wc -l | tr -d ' ')" \
   "two URLs, two keys, and the same URL keys the same way twice"
 
-echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"
+print_summary

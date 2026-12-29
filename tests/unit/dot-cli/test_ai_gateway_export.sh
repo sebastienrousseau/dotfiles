@@ -12,7 +12,7 @@ REPO_ROOT="${REPO_ROOT:-$(cd "$SCRIPT_DIR/../../.." && pwd)}"
 source "$SCRIPT_DIR/../../framework/assertions.sh"
 
 if ! command -v python3 >/dev/null 2>&1 || ! command -v jq >/dev/null 2>&1; then
-  echo "SKIP: python3 and jq are needed"
+  echo "SKIP: python3 or jq is not installed"
   echo "RESULTS:0:0:0"
   exit 0
 fi

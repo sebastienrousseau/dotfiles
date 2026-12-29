@@ -106,6 +106,22 @@ rest of the suite does not load the machine past what it measures
 gate, is the reason this exists). Use it for timing only: a file that
 merely needs isolation should be made hermetic instead.
 
+### When something is missing
+
+A test that needs a tool this machine lacks calls `test_skip`, with only what
+is missing:
+
+```bash
+if ! command -v fish >/dev/null 2>&1; then
+  test_skip "fish is not installed"
+fi
+```
+
+A skip is not a pass. It has its own counter, and the summary gives the
+passed, the failed and the skipped. In CI `tools/ci/check-test-skips.sh`
+fails the job on a reason that `tests/allowed-skips.tsv` does not have for
+that system. Never print a tick for something that did not run.
+
 `TEST_JOBS=N` is the env-var equivalent of `--jobs N` and lets CI
 configure the default without touching the command line.
 

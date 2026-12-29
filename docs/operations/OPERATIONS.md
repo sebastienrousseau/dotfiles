@@ -59,15 +59,16 @@ dot apply
 
 Triggers `dot_zshrc` reload and audit logging.
 
-### Upgrade-safe apply (recommended)
+### Move to a newer release
 
 ```bash
-git pull
-DOTFILES_NONINTERACTIVE=1 dot apply --force
-dot doctor
+dot config update   # fetch the newest release, check who signed it, apply it
+dot doctor          # check the result
 ```
 
-`dot apply` includes post-apply checks that:
+`dot update` does the same and also updates the tools and system packages.
+
+Applying ends with checks that:
 
 - Remove stale read-only zsh cache files (`~/.config/shell/*.zwc`, `~/.config/zsh/**/*.zwc`)
 - Validate that `dot` resolves to `~/.local/bin/dot` in a fresh login shell
@@ -76,7 +77,7 @@ Finish by reloading your session (`exec zsh`) or restarting the terminal.
 
 ### Async updates
 
-Run updates in the background; you'll get a status banner on the next shell launch:
+Run updates in the background. The command names the log, and `dot doctor` says so when the last update failed:
 
 ```bash
 dot config update --async
@@ -84,13 +85,22 @@ dot config update --async
 
 ### Roll back
 
-If an update breaks your setup:
+If an update breaks your setup, put back the files that it changed:
 
 ```bash
-cd ~/.dotfiles
-git reset --hard HEAD@{1}
-chezmoi apply
+dot doctor rollback                 # to before the last apply
+dot doctor rollback status          # list the backups
+dot doctor rollback rollback-to 3   # to the third in that list
 ```
+
+This does not change which release is installed: the next apply brings the
+changes back. To stay on an older release, install that one again the way you
+installed `dot`, with its number:
+[install methods](../manual/02-tutorials/07-install-methods.md). Then tell us
+what broke, so that you can move on.
+
+Do not run `git reset --hard` in `~/.dotfiles`: it deletes changes that you
+have not committed.
 
 ### Offline / air-gapped mode
 

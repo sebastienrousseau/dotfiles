@@ -24,8 +24,8 @@ source "$SCRIPT_DIR/system/clean.sh"
 source "${DOT_SDK:-$SCRIPT_DIR/../../../lib/dot}/log.sh"
 # shellcheck source=../../../lib/dot/source-verify.sh
 source "${DOT_SDK:-$SCRIPT_DIR/../../../lib/dot}/source-verify.sh"
-# shellcheck source=system/mise-source.sh
-source "$SCRIPT_DIR/system/mise-source.sh"
+# shellcheck source=../../../lib/dot/mise-source.sh
+source "${DOT_SDK:-$SCRIPT_DIR/../../../lib/dot}/mise-source.sh"
 
 # _system_unknown: not a command (127, the one message D7 gives). The
 # words are left out, since one may be a secret.
@@ -66,22 +66,8 @@ _upgrade_failure_tail() {
   fi
 }
 
-# _upgrade_dotfiles_mise: the Dotfiles phase when mise installed the source:
-# pin the newest release, point chezmoi at its install, apply. No git: the
-# development checkout's branch never decides what this machine runs.
-_upgrade_dotfiles_mise() {
-  local dir
-  if ! command -v mise >/dev/null 2>&1; then
-    printf 'the dotfiles source is a mise install, but mise is not on PATH\n' >&2
-    return 1
-  fi
-  dir="$(dot_mise_source_install latest)" || return 1
-  printf 'Dotfiles source: %s\n' "$dir"
-  chezmoi apply --no-tty
-}
-
 # _upgrade_dotfiles: the Dotfiles phase of cmd_upgrade. A mise-installed
-# source moves its pin (_upgrade_dotfiles_mise). A checkout pulls and applies
+# source moves its pin (dot_mise_source_update). A checkout pulls and applies
 # only what an accepted signer signed (lib/dot/source-verify.sh), unless it is
 # in a state a pull would break or rewrite: those return EX_TEMPFAIL (75) with
 # the reason as the last line. A source without git is chezmoi's to update.
@@ -89,7 +75,7 @@ _upgrade_dotfiles() {
   local update_source
   update_source="$(chezmoi source-path 2>/dev/null)" || update_source=""
   if dot_source_is_mise "$update_source"; then
-    _upgrade_dotfiles_mise
+    dot_mise_source_update --no-tty
     return
   fi
   if ! dot_source_is_checkout "$update_source"; then
@@ -170,7 +156,6 @@ cmd_upgrade() {
   # Every question is asked here, before the phases take the terminal.
   dot_upgrade_prepare "$@"
   ui_steps_begin "Upgrade" ""
-  dot_upgrade_nix_steps "$src_dir"
   # --no-tty: chezmoi otherwise opens /dev/tty directly for its
   # overwrite prompt, bypassing the closed stdin above and hanging.
   _upgrade_step dotfiles "Dotfiles" "updating the dotfiles…" -- _upgrade_dotfiles

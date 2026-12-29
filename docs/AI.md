@@ -2,16 +2,16 @@
 render_with_liquid: false
 ---
 
-# AI Integrations (Opt-in)
+# AI Integrations
 
-The `dot ai` commands work without any setup. `DOTFILES_AI=1` turns on two extras:
+The `dot ai` commands work without any setup. Two extras are on by default: zsh loads the AI shell helpers (context suggestions and error analysis), and `dot apply` builds the cockpit (`dot-ai-tui`). Neither installs an AI tool or runs a background service. To turn both off, for one session or for good:
 
 ```bash
-export DOTFILES_AI=1
-exec zsh
+DOTFILES_AI=0 zsh                             # this session
+echo 'export DOTFILES_AI=0' >> ~/.zshrc.local  # every zsh from now on
 ```
 
-In zsh it sources the opt-in AI shell helpers (context suggestions and error analysis), and during `chezmoi apply` it lets the cockpit binary (`dot-ai-tui`) be built. zsh and bash leave it off by default; the Fish, Nushell and PowerShell configs export `DOTFILES_AI=1`. It does **not** install any AI tools or run any background service.
+A cockpit that is already installed stays, and is kept up to date.
 
 ## Why `dot ai`?
 
@@ -190,7 +190,9 @@ These tools are not installed for you. Install what you want with `dot ai instal
 - **Runtime (local)**:
   - `ollama` — run local **and** cloud-hosted open models (`ollama signin` for cloud)
 
-**Your standards.** Four agents are pointed at the same rules, `~/Code/AGENTS.md`. Claude Code gets them through `~/.claude/CLAUDE.md` and Gemini CLI through `~/.gemini/GEMINI.md`. Codex and Perplexity cut long instruction files short, so `~/.codex/AGENTS.md` and `~/.perplexity/AGENTS.md` are short files that tell them to read it in full. Perplexity reads its file only when its session runs on this machine (`perplexity connect`), not in its cloud; `perplexity doctor` lists the files it loads.
+**Your instructions.** `dot` installs none for any agent: `~/.claude/CLAUDE.md`, `~/.codex/AGENTS.md` and `~/.gemini/GEMINI.md` are yours to write. Releases before 0.2.581 put the maintainer's own there; [Upgrading to 0.2.581](operations/MIGRATION.md#upgrading-to-02581) says how to remove them.
+
+On the maintainer's computers (`features.maintainer`) four agents are pointed at the same rules, `~/Code/AGENTS.md`. Claude Code gets them through `~/.claude/CLAUDE.md` and Gemini CLI through `~/.gemini/GEMINI.md`. Codex and Perplexity cut long instruction files short, so `~/.codex/AGENTS.md` and `~/.perplexity/AGENTS.md` are short files that tell them to read it in full. Perplexity reads its file only when its session runs on this machine (`perplexity connect`), not in its cloud; `perplexity doctor` lists the files it loads.
 
 `dot ai list` shows install status grouped by role and offers an interactive install picker. Status is cached in `~/.cache/dotfiles/ai/status.tsv` for 5 minutes (tune with `DOTFILES_AI_STATUS_TTL`).
 
@@ -284,7 +286,7 @@ The active mode is the one `dot agent mode set` chose. `dot cli hook install` wi
 
 **Presets and the status line.** Two signed registry modules ([REGISTRY.md](operations/REGISTRY.md)) build on this. `dot cli install ai-policy-pack --yes` puts three ready policies in `~/.config/dotfiles/ai-policy.d/`: `standard` (apply mode works freely inside the project; secrets, force pushes, `sudo` and piped installers are denied in every mode), `strict` (apply writes only inside the project, runs no network commands or MCP tools, and fetches only from GitHub) and `regulated` (audit mode by default; apply runs only allow-listed build and test commands, reaches no network and uses no MCP tools). Each defines every agent mode and a budget; none is enforced until you copy it to `~/.config/dotfiles/ai-policy.toml`. `dot cli install claude-statusline --yes` puts `dot-claude-statusline` in `~/.local/bin`: a Claude Code status line showing the model, the folder, the active mode and the session's cost against `session_usd`, yellow from 80% and red at 100%, where the next prompt is blocked.
 
-It fails closed: a file with an error or an unknown key, a mode it has no rules for, or a missing `dot-policy` binary (chezmoi builds it when Go is installed) denies every tool call, and blocks every prompt, until fixed. It is a guardrail, not a sandbox: commands are split at `;`, `&&`, `|` and `$(`, but a script the agent writes and runs is not looked into, and neither is a target passed through `xargs`. The limits the agent cannot argue with are those of the [sandbox](#sandbox).
+It fails closed: a file with an error or an unknown key, a mode it has no rules for, or a missing `dot-policy` binary (chezmoi builds it when Go is installed) denies every tool call, and blocks every prompt, until fixed. It is a guardrail, not a sandbox: a denied command is found after `;`, `&&`, `|` and the like, inside `$( )`, `<( )`, a subshell, an `if` or a loop, and behind `sudo`, `env`, `xargs` or `bash -c`; but a script the agent writes and runs is not looked into, and neither is a target that `xargs` reads from its input. The limits the agent cannot argue with are those of the [sandbox](#sandbox).
 
 ## Sandbox
 
@@ -303,14 +305,14 @@ The choice is kept with the mode, and `DOT_AGENT_SANDBOX=on` or `off` overrides 
 What it does:
 
 - **Writes** go only to the directory you start in, a temporary directory of the agent's own, and that agent's state (`~/.claude` and the like). Its settings, instructions, plugins and skills there stay read-only, as do the repository's git hooks and configuration. Started in your home directory or above it, an agent can change nothing there: that is for questions, and work belongs in a project's directory.
-- **Credential stores** are unreadable: SSH, GnuPG, cloud, registry and GitHub credentials, `dot secret`'s stores, browser profiles, shell histories and the other agents' sign-ins. Variables that look like secrets are dropped, except the agent's own keys.
+- **Credential stores** are unreadable: SSH, GnuPG, cloud, registry and GitHub credentials, `dot secret`'s stores, browser profiles, shell histories and the other agents' sign-ins. So are the copies `dot` makes of your files: the installer's `~/.dotfiles.bak.*`, what an apply saves for a rollback, and `dot doctor backup`'s archives. Variables that look like secrets are dropped, except the agent's own keys.
 - **Other programs** are out of reach: ssh-agent, D-Bus, Docker and the desktop, and other processes. So `git push` over SSH and signed commits fail inside; do those yourself, after reading the diff.
 - **`--no-network`** cuts the network. A hosted agent cannot work without it, so this is for local commands.
 
 What it does not do:
 
 - The network is open otherwise, to any host and to services on this machine (`127.0.0.1`, and on Linux abstract sockets). The agent can send away what it can read.
-- What it can read is everything not listed above. The stores are a deny list: a secret kept elsewhere, such as an `.env` in the project, is readable. `dot agent policy show` prints the list in force.
+- What it can read is everything not listed above. The stores are a deny list: a secret kept elsewhere, such as an `.env` in the project or a backup you made yourself, is readable. Name your own places in `DOT_SANDBOX_HIDE`, with a colon between two: `export DOT_SANDBOX_HIDE="$HOME/Archive:$HOME/keys"`. `dot agent policy show` prints the list in force.
 - The agent reads its own sign-in, and could leak it. On macOS, Claude Code may use the keychain, where its sign-in is, and the files of other keychains are readable (their contents are encrypted).
 - On macOS other programs' temporary files are readable.
 
@@ -323,6 +325,7 @@ What stays yours to watch:
 Before you start one:
 
 - Sign in first, outside: a browser cannot be opened from inside. Start at the top of a repository, or commits fail; in a submodule they always do. Caches are empty at each start.
+- On macOS a program in the sandbox checks certificates against `/etc/ssl/cert.pem`, not your keychain. If your company adds a certificate of its own there, name a file that holds it in `SSL_CERT_FILE`.
 - On macOS an agent that starts a `sandbox-exec` of its own must have that turned off, because they do not nest: `dot` does it for Codex.
 
 ### Ubuntu
@@ -442,5 +445,5 @@ The [OWASP Top 10 for Agentic Applications 2026](https://genai.owasp.org/resourc
 
 - No AI tools are installed for you.
 - No background services run by default; the gateway runs only while you keep `dot ai gateway serve` up.
-- You control AI helpers with `DOTFILES_AI=1`.
+- `DOTFILES_AI=0` turns the AI shell helpers off.
 - The gateway runs on your Anthropic API key, read from the environment or `dot secret` and never written to disk by `dot ai`; your Claude subscription is used only on the explicit `DOT_AI_GATEWAY_SUBSCRIPTION=1` opt-in.

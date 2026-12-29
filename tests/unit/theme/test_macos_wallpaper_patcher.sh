@@ -27,7 +27,7 @@ source "$SCRIPT_DIR/../../framework/assertions.sh"
 WALLPAPER_SYNC="$REPO_ROOT/scripts/theme/wallpaper-sync.sh"
 
 if ! command -v python3 >/dev/null 2>&1; then
-  printf '%b\n' "  ${YELLOW}~${NC} python3 not available — skipping patcher test"
+  test_skip "python3 is not installed"
   echo "RESULTS:0:0:0"
   exit 0
 fi
@@ -49,7 +49,7 @@ if [[ -s "$patcher" ]]; then
 else
   ((TESTS_FAILED++)) || true
   printf '%b\n' "  ${RED}✗${NC} $CURRENT_TEST: extraction failed — patcher heredoc moved?"
-  echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"
+  print_summary
   exit 1
 fi
 
@@ -280,4 +280,4 @@ else
   printf '%b\n' "    stderr: $(cat "$tmpdir/empty.err")"
 fi
 
-echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"
+print_summary

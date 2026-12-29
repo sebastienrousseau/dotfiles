@@ -14,7 +14,7 @@ REPO_ROOT="${REPO_ROOT:-$(cd "$SCRIPT_DIR/../../.." && pwd)}"
 source "$SCRIPT_DIR/../../framework/assertions.sh"
 
 if ! command -v chezmoi >/dev/null 2>&1; then
-  echo "SKIP: chezmoi renders the templates"
+  echo "SKIP: chezmoi is not installed"
   echo "RESULTS:0:0:0"
   exit 0
 fi
@@ -34,7 +34,7 @@ render() {
 }
 # left_out FEATURES: the mise files the ignore list leaves out.
 left_out() {
-  render "$1" defaults/.chezmoiignore.tmpl | sed -n 's|^\.config/mise/conf\.d/\(2[0-9]-.*\)\.toml$|\1|p' | paste -sd' ' -
+  render "$1" defaults/.chezmoiignore.tmpl | sed -n 's|^\.config/mise/conf\.d/\(2[01]-.*\)\.toml$|\1|p' | paste -sd' ' -
 }
 
 test_start "a_fresh_host_gets_neither"

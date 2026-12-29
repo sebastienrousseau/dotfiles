@@ -13,9 +13,9 @@ object: agent delegate	Dotfiles.Dispatch.unknown_verb_runs_nothing	dispatch	test
 command: agent status	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
 command: agent check	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
 command: agent run	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
-command: agent suspend	Dotfiles.Dispatch.planned_command_runs_nothing	dispatch	tests/unit/proofs/test_dispatch_model.sh
-command: agent resume	Dotfiles.Dispatch.planned_command_runs_nothing	dispatch	tests/unit/proofs/test_dispatch_model.sh
-command: agent export	Dotfiles.Dispatch.planned_command_runs_nothing	dispatch	tests/unit/proofs/test_dispatch_model.sh
+command: agent suspend	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
+command: agent resume	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
+command: agent export	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
 command: agent mode list	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
 command: agent mode show	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
 command: agent mode set	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
@@ -24,8 +24,8 @@ command: agent card show	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tes
 command: agent log show	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
 command: agent checkpoint list	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
 command: agent checkpoint save	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
-command: agent policy show	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
-command: agent budget show	Dotfiles.Dispatch.planned_command_runs_nothing	dispatch	tests/unit/proofs/test_dispatch_model.sh
+command: agent policy show	Dotfiles.Profile.both_systems_agree,Dotfiles.Profile.hidden_is_hidden,Dotfiles.Profile.protected_is_not_writable,Dotfiles.Profile.only_the_plan_is_writable,Dotfiles.Profile.cannot_be_moved_away,Dotfiles.Profile.nothing_starts_outside,Dotfiles.Profile.no_network_means_none,Dotfiles.Profile.sockets_are_out_of_reach,Dotfiles.Dispatch.command_runs_its_handler	profile-rules,profile-answers	tests/unit/proofs/test_profile_model.sh
+command: agent budget show	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
 command: agent delegate list	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
 command: agent delegate run	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
 command: agent context check	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
@@ -79,7 +79,7 @@ command: cli registry show	Dotfiles.Dispatch.command_runs_its_handler	dispatch	t
 command: cli registry set	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
 command: cli hook status	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
 command: cli hook run	Dotfiles.Events.last_event_decides,Dotfiles.Events.a_question_is_blocked	agent-events	tests/unit/proofs/test_agent_events_model.sh
-command: cli hook check	Dotfiles.Policy.deny_wins,Dotfiles.Policy.no_tool_by_default,Dotfiles.Policy.every_part_must_be_allowed,Dotfiles.Policy.fails_closed,Dotfiles.Policy.hook_fails_closed,Dotfiles.Segments.what_follows_is_seen	policy,policy-closed,policy-hook	tests/unit/proofs/test_policy_model.sh
+command: cli hook check	Dotfiles.Policy.deny_wins,Dotfiles.Policy.no_tool_by_default,Dotfiles.Policy.every_part_must_be_allowed,Dotfiles.Policy.fails_closed,Dotfiles.Policy.hook_fails_closed,Dotfiles.Policy.a_denied_command_is_refused_wherever_it_starts,Dotfiles.Segments.what_follows_is_seen,Dotfiles.Segments.what_is_wrapped_is_seen,Dotfiles.Segments.starts_are_bounded	policy,policy-closed,policy-hook	tests/unit/proofs/test_policy_model.sh
 command: cli hook install	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
 command: cli hook remove	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
 domain: config	Dotfiles.Dispatch.dispatch_domain	dispatch	tests/unit/proofs/test_dispatch_model.sh
@@ -89,14 +89,14 @@ command: config status	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests
 command: config diff	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
 command: config apply	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
 command: config sync	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
-command: config update	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
+command: config update	Dotfiles.Source.nothing_unsigned_is_taken,Dotfiles.Source.an_older_commit_is_never_an_update,Dotfiles.Source.no_answer_is_a_refusal,Dotfiles.Source.asked_signers_are_required,Dotfiles.Source.a_release_is_signed,Dotfiles.Source.a_release_never_goes_back,Dotfiles.Source.an_update_goes_forward,Dotfiles.Source.updating_twice_is_once,Dotfiles.Dispatch.command_runs_its_handler	source,source-release	tests/unit/proofs/test_source_model.sh
 command: config edit	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
 command: config add	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
 command: config save	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
 command: config init	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
 command: config check	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
 command: config export	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
-command: config uninstall	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
+command: config uninstall	Dotfiles.Uninstall.only_what_is_at_the_remote_is_deleted,Dotfiles.Uninstall.your_own_refs_never_hide_work,Dotfiles.Uninstall.no_answer_deletes_nothing,Dotfiles.Uninstall.only_what_dot_wrote_is_deleted,Dotfiles.Dispatch.command_runs_its_handler	uninstall,uninstall-commands	tests/unit/proofs/test_uninstall_model.sh
 command: config path show	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
 command: config profile show	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
 command: config profile set	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
@@ -242,10 +242,10 @@ command: tool new	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit
 domain: top	Dotfiles.Dispatch.dispatch_domain	dispatch	tests/unit/proofs/test_dispatch_model.sh
 domain: ui	Dotfiles.Dispatch.dispatch_domain	dispatch	tests/unit/proofs/test_dispatch_model.sh
 object: ui table	Dotfiles.Dispatch.unknown_verb_runs_nothing	dispatch	tests/unit/proofs/test_dispatch_model.sh
-command: ui show	Dotfiles.Dispatch.planned_command_runs_nothing	dispatch	tests/unit/proofs/test_dispatch_model.sh
-command: ui select	Dotfiles.Dispatch.planned_command_runs_nothing	dispatch	tests/unit/proofs/test_dispatch_model.sh
-command: ui run	Dotfiles.Dispatch.planned_command_runs_nothing	dispatch	tests/unit/proofs/test_dispatch_model.sh
-command: ui table show	Dotfiles.Dispatch.planned_command_runs_nothing	dispatch	tests/unit/proofs/test_dispatch_model.sh
+command: ui show	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
+command: ui select	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
+command: ui run	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
+command: ui table show	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
 spelling: ai install --interactive	Dotfiles.Dispatch.commands_are_sound	dispatch	tests/unit/proofs/test_dispatch_model.sh
 spelling: cli list --available	Dotfiles.Dispatch.commands_are_sound	dispatch	tests/unit/proofs/test_dispatch_model.sh
 spelling: help --manual	Dotfiles.Dispatch.commands_are_sound	dispatch	tests/unit/proofs/test_dispatch_model.sh
@@ -460,7 +460,7 @@ matrix: dot help: DOTFILES_SHOW_LOGO=0 suppresses the product banner	Dotfiles.Di
 matrix: dot help: NO_COLOR=1 strips ANSI from non-TTY output	Dotfiles.Dispatch.help_and_version_only_show	dispatch	tests/unit/proofs/test_dispatch_model.sh
 matrix: dot sync: (default, --check/--pull passthrough)	Dotfiles.Dispatch.shortcut_is_its_target	dispatch	tests/unit/proofs/test_dispatch_model.sh
 matrix: dot apply: alias of sync	Dotfiles.Dispatch.shortcut_is_its_target	dispatch	tests/unit/proofs/test_dispatch_model.sh
-matrix: dot update: alias (chezmoi update)	Dotfiles.Dispatch.shortcut_is_its_target	dispatch	tests/unit/proofs/test_dispatch_model.sh
+matrix: dot update: alias (chezmoi update)	Dotfiles.Source.nothing_unsigned_is_taken,Dotfiles.Source.an_older_commit_is_never_an_update,Dotfiles.Source.no_answer_is_a_refusal,Dotfiles.Source.asked_signers_are_required,Dotfiles.Source.a_release_is_signed,Dotfiles.Source.a_release_never_goes_back,Dotfiles.Source.an_update_goes_forward,Dotfiles.Source.updating_twice_is_once,Dotfiles.Dispatch.shortcut_is_its_target	source,source-release	tests/unit/proofs/test_source_model.sh
 matrix: dot add → dot config add: <file>	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
 matrix: dot add → dot config add: (no file, exit 1)	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
 matrix: dot diff: (default)	Dotfiles.Dispatch.shortcut_is_its_target	dispatch	tests/unit/proofs/test_dispatch_model.sh
@@ -471,7 +471,7 @@ matrix: dot edit: (honours $EDITOR)	Dotfiles.Dispatch.shortcut_is_its_target	dis
 matrix: dot edit: EDITOR env selects the editor	Dotfiles.Dispatch.shortcut_is_its_target	dispatch	tests/unit/proofs/test_dispatch_model.sh
 matrix: dot commit → dot config save: (no staged changes, exit 1)	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
 matrix: dot uninstall → dot config uninstall: (prompts unless --force; declining deletes nothing)	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
-matrix: dot uninstall → dot config uninstall: --force (removes every managed path, keeps the age key and unmanaged files)	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
+matrix: dot uninstall → dot config uninstall: --force (removes the checkouts, chezmoi's configuration and dot's own files; keeps applied files, the age key and a checkout with local work)	Dotfiles.Uninstall.only_what_is_at_the_remote_is_deleted,Dotfiles.Uninstall.your_own_refs_never_hide_work,Dotfiles.Uninstall.no_answer_deletes_nothing,Dotfiles.Uninstall.only_what_dot_wrote_is_deleted,Dotfiles.Dispatch.command_runs_its_handler	uninstall,uninstall-commands	tests/unit/proofs/test_uninstall_model.sh
 matrix: dot cli: --help (domain commands)	Dotfiles.Dispatch.dispatch_domain	dispatch	tests/unit/proofs/test_dispatch_model.sh
 matrix: dot config: --help (domain commands)	Dotfiles.Dispatch.dispatch_domain	dispatch	tests/unit/proofs/test_dispatch_model.sh
 matrix: dot secret: --help (domain commands)	Dotfiles.Dispatch.dispatch_domain	dispatch	tests/unit/proofs/test_dispatch_model.sh
@@ -532,7 +532,6 @@ matrix: dot restore → dot doctor restore: --git / -g <ref> with --dry-run / -n
 matrix: dot restore → dot doctor restore: --diff / -d <ref>	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
 matrix: dot restore → dot doctor restore: --latest / -L	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
 matrix: dot restore → dot doctor restore: (no option prints usage), --help / -h, unknown option (exit 1)	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
-matrix: dot restore → dot doctor restore: DOTFILES_DIR selects the git checkout restore reads	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
 matrix: dot load-bench → dot doctor perf --ready: (default, runs count)	Dotfiles.Dispatch.commands_are_sound	dispatch	tests/unit/proofs/test_dispatch_model.sh
 matrix: dot load-bench-pty → dot doctor perf --ready --pty: (default)	Dotfiles.Dispatch.commands_are_sound	dispatch	tests/unit/proofs/test_dispatch_model.sh
 matrix: dot chaos (retired: exits 127 naming dot doctor): (refuses without --force)	Dotfiles.Dispatch.removed_name_runs_nothing	dispatch	tests/unit/proofs/test_dispatch_model.sh
@@ -1000,3 +999,5 @@ option: theme font list --json	Dotfiles.Dispatch.command_runs_its_handler	dispat
 option: ui select --header	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
 option: ui select --prompt	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
 option: ui run --label	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
+flag: maintainer	Dotfiles.Flags.host_decides	flags	tests/unit/proofs/test_settings_model.sh
+matrix: dot restore → dot doctor restore: restore reads the checkout chezmoi names as its source, whatever DOTFILES_DIR says	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh

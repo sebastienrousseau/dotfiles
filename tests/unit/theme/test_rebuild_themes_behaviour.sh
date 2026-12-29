@@ -7,6 +7,7 @@
 # stub magick (two frames for dyn*), and a sandbox wallpaper directory. The
 # script is run by its path in the repository, relative to the sandbox, so
 # the coverage runner counts the lines for the real file.
+# Covers scripts/theme/rebuild-themes.sh and scripts/theme/rebuild/discover.sh.
 set -uo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="${REPO_ROOT:-$(cd "$SCRIPT_DIR/../../.." && pwd)}"
@@ -22,7 +23,7 @@ for _b in "$(command -v bash)" /opt/homebrew/bin/bash /usr/local/bin/bash; do
   fi
 done
 if [[ -z "$REAL_BASH" ]]; then
-  echo "  (skipped: no bash >= 4 available, which rebuild-themes.sh requires)"
+  test_skip "no bash 4 here"
   echo "RESULTS:0:0:0"
   exit 0
 fi
@@ -50,8 +51,8 @@ setup() {
   mkdir -p "$W/home/.dotfiles/defaults/.chezmoidata" "$W/home/.dotfiles/defaults/.theme-manifest" "$W/home/Pictures/Wallpapers" "$W/scripts/theme" "$W/stubs"
   echo defaults >"$W/home/.dotfiles/.chezmoiroot"
   mkdir -p "$W/lib/dot"
-  ln -s "$REPO_ROOT/lib/dot/source-tree.sh" "$W/lib/dot/"
-  ln -s "$REPO_ROOT/scripts/theme/rebuild-themes.sh" "$REPO_ROOT/scripts/theme/fallback-themes.toml" "$W/scripts/theme/"
+  ln -s "$REPO_ROOT/lib/dot/source-tree.sh" "$REPO_ROOT/lib/dot/theme-catalog.sh" "$W/lib/dot/"
+  ln -s "$REPO_ROOT/scripts/theme/rebuild-themes.sh" "$REPO_ROOT/scripts/theme/rebuild" "$REPO_ROOT/scripts/theme/fallback-themes.toml" "$W/scripts/theme/"
   cat >"$W/scripts/theme/extract-theme.py" <<'PY'
 import sys
 a = sys.argv[1:]
@@ -74,7 +75,8 @@ rt() {
     TERM=dumb LANG=C.UTF-8 DOTFILES_THEME_SYSTEM=1 DOTFILES_THEME_SYSTEM_ROOT="$W/sys" "$REAL_BASH" scripts/theme/rebuild-themes.sh "$@" </dev/null 2>&1)"
   RC=$?
 }
-themes() { cat "$W/home/.dotfiles/defaults/.theme-manifest/themes.toml" 2>/dev/null; }
+themes() { cat "$W/home/.local/share/dotfiles/themes.toml" 2>/dev/null; }
+shipped() { cat "$W/home/.dotfiles/defaults/.theme-manifest/themes.toml" 2>/dev/null; }
 has() { if [[ "$1" == *"$2"* ]]; then echo yes; else echo no; fi; }
 
 test_start "rebuild_static_image_gets_a_light_and_dark_theme"
@@ -83,8 +85,13 @@ rt
 assert_equals "0:yes:yes" "$RC:$(has "$(themes)" '[themes.ocean-blue-dark]'):$(has "$(themes)" '[themes.ocean-blue-light]')" \
   "one static wallpaper, two themes"
 
-test_start "rebuild_always_writes_the_fallback_themes"
-assert_equals "yes:yes" "$(has "$(themes)" '[themes.fallback-dark]'):$(has "$(themes)" '[themes.fallback-light]')" "fallbacks present"
+test_start "rebuild_leaves_the_checkout_alone"
+assert_equals "" "$(shipped)" "no file of the checkout is written"
+
+test_start "rebuild_shipped_makes_the_catalogue_of_a_release"
+rt --shipped
+assert_equals "0:yes:yes:yes" "$RC:$(has "$(shipped)" '[themes.ocean-blue-dark]'):$(has "$(shipped)" '[themes.fallback-dark]'):$(has "$(shipped)" '[themes.fallback-light]')" \
+  "the themes, and the two that a template falls back to"
 
 test_start "rebuild_dynamic_heic_maps_frames_to_modes"
 setup dyn.heic
@@ -145,10 +152,11 @@ rm "$W/stubs/magick"
 rt
 assert_equals "1:yes" "$RC:$(has "$OUT" 'ImageMagick (magick) required')" "missing magick is named"
 
-test_start "rebuild_with_no_wallpapers_writes_only_the_fallbacks"
+test_start "rebuild_with_no_wallpapers_writes_nothing"
 setup
-rt
-assert_equals "0:yes" "$RC:$(has "$(themes)" '[themes.fallback-dark]')" "an empty wallpaper dir still yields a themes.toml"
+printf 'before\n' >"$W/home/.dotfiles/defaults/.theme-manifest/themes.toml"
+rt --shipped
+assert_equals "1:before" "$RC:$(shipped)" "the catalogue is not replaced by an empty one"
 
 test_start "rebuild_heic_without_magick_is_a_clear_error"
 setup single.heic
@@ -350,4 +358,4 @@ rt
 peak="$(cat "$W/conc/"*.max | sort -n | tail -1)"
 assert_equals "0:yes" "$RC:$([[ "$peak" -ge 2 && "$peak" -le 4 ]] && echo yes)" "parallel, but never more than 4 (peak $peak)"
 
-echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"
+print_summary

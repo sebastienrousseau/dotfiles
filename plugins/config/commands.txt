@@ -11,13 +11,13 @@ cmd|config diff|@config diff|read|What apply would change
 cmd|config apply|@config apply|write|Write the dotfiles to this machine
 cmd|config sync|@config sync|write|Apply the dotfiles; --pull pulls first
 cmd|config update|@config update|write|Pull and apply the dotfiles only
-cmd|config edit|@config edit|write|Open a managed file in $EDITOR
+cmd|config edit|@config edit|write|Open the source, or a managed file, in $EDITOR
 cmd|config add|@config add|write|Start managing an existing file
 cmd|config save|@config save|write|Commit source changes
 cmd|config init|@config init|write|First-time setup of the dotfiles
 cmd|config check|@config check|read|Lint the source and templates
 cmd|config export|@config export|read|Write a portable bundle
-cmd|config uninstall|@config uninstall|destructive|Remove the setup, keeping the source
+cmd|config uninstall|@config uninstall|destructive|Remove the setup, keeping applied files and your own work
 cmd|config path show|@config path show|read|Print the source directory
 cmd|config profile show|@config profile show|read|Show the active profile
 cmd|config profile set|@config profile set|write|Switch profile
@@ -31,6 +31,7 @@ flag|config sync|pull|||Fetch the newest commit first
 pass|config sync|options||
 flag|config update|async|||Update in the background
 flag|config update|dry-run|n||Say what would change and change nothing
+arg|config edit||files|
 arg|config add||files|
 pass|config add|options||
 flag|config save|provider|p|name|The agent that writes the message

@@ -37,12 +37,7 @@ ep_render() {
     execute-template <"$1" >"$2" 2>"$2.err"
 }
 
-# ep_skip <reason>: count a case that cannot run on this host as passed.
-ep_skip() {
-  ((TESTS_PASSED++)) || true
-  printf '%b\n' "  ${GREEN}✓${NC} $CURRENT_TEST (skipped: $1)"
-}
-
+# test_skip <reason>: count a case that cannot run on this host as passed.
 # ═══════════════════════════════════════════════════════════════
 # 1. TEMPLATE RENDERING — Go templates in shell files
 # ═══════════════════════════════════════════════════════════════
@@ -103,9 +98,9 @@ done
 
 test_start "cached_eval_zsh_rejects_suspicious_init"
 if ! command -v zsh >/dev/null 2>&1; then
-  ep_skip "zsh not installed"
+  test_skip "zsh is not installed"
 elif ! ep_render "$REPO_ROOT/defaults/dot_config/zsh/dot_zshrc.tmpl" "$EP_WORK/zshrc"; then
-  ep_skip "chezmoi not installed"
+  test_skip "chezmoi is not installed"
 else
   mkdir -p "$EP_WORK/zdot"
   cp "$EP_WORK/zshrc" "$EP_WORK/zdot/.zshrc"
@@ -162,26 +157,26 @@ fi
 ep_git() { GIT_CONFIG_GLOBAL=/dev/null git config -f "$EP_GITCONFIG" --get "$1" 2>/dev/null || true; }
 
 test_start "gitconfig_renders"
-if [[ -z "$EP_CHEZMOI" ]]; then ep_skip "chezmoi not installed"; else
+if [[ -z "$EP_CHEZMOI" ]]; then test_skip "chezmoi is not installed"; else
   assert_equals "" "$(<"$EP_WORK/gitconfig.err")" "without an error"
 fi
 
 test_start "gitconfig_commit_signing"
-if [[ -z "$EP_GITCONFIG" ]]; then ep_skip "chezmoi not installed"; else
+if [[ -z "$EP_GITCONFIG" ]]; then test_skip "chezmoi is not installed"; else
   assert_equals "true" "$(ep_git commit.gpgsign)" "git signs every commit"
   test_start "gitconfig_commit_signing_2"
   assert_equals "ssh" "$(ep_git gpg.format)" "with the configured SSH signing format"
 fi
 
 test_start "gitconfig_merge_verify"
-if [[ -z "$EP_GITCONFIG" ]]; then ep_skip "chezmoi not installed"; else
+if [[ -z "$EP_GITCONFIG" ]]; then test_skip "chezmoi is not installed"; else
   assert_equals "true" "$(ep_git merge.verifySignatures)" "merges verify signatures"
 fi
 
 # Asked of gpg-agent itself, in a GNUPGHOME of its own.
 test_start "gpg_cache_ttl_reasonable"
 if ! command -v gpg-agent >/dev/null 2>&1 || ! command -v gpgconf >/dev/null 2>&1; then
-  ep_skip "gpg-agent not installed"
+  test_skip "gpg-agent is not installed"
 else
   mkdir -m 700 "$EP_WORK/gnupg"
   cp "$REPO_ROOT/defaults/dot_config/gnupg/gpg-agent.conf" "$EP_WORK/gnupg/gpg-agent.conf"
@@ -243,7 +238,7 @@ done
 
 test_start "feature_flags_referenced_exist"
 # chezmoi stops at a flag the data does not have.
-if [[ -z "$EP_CHEZMOI" ]]; then ep_skip "chezmoi not installed"; else
+if [[ -z "$EP_CHEZMOI" ]]; then test_skip "chezmoi is not installed"; else
   ep_render "$REPO_ROOT/defaults/dot_config/zsh/dot_zshrc.tmpl" "$EP_WORK/zshrc" || true
   assert_equals "" "$(<"$EP_WORK/zshrc.err")" "the zshrc renders with the flags the manifest has"
 fi
@@ -256,9 +251,9 @@ fi
 # host, so the Host * defaults are what ssh would really apply.
 test_start "ssh_config_has_host_wildcard"
 if ! command -v ssh >/dev/null 2>&1; then
-  ep_skip "ssh not installed"
+  test_skip "ssh is not installed"
 elif ! ep_render "$REPO_ROOT/defaults/private_dot_ssh/private_config.tmpl" "$EP_WORK/ssh_config"; then
-  ep_skip "chezmoi not installed"
+  test_skip "chezmoi is not installed"
 else
   EP_SSH="$(ssh -G -F "$EP_WORK/ssh_config" any-host.example.invalid 2>/dev/null || true)"
   assert_contains "serveraliveinterval 60" "$EP_SSH" "Host * defaults apply to any host"
@@ -276,7 +271,7 @@ else
     assert_true '[[ "${EP_KEX%%,*}" == mlkem* || "${EP_KEX%%,*}" == sntrup* ]]' \
       "a hybrid post-quantum key exchange comes first (got ${EP_KEX%%,*})"
   else
-    ep_skip "this ssh ($(ssh -V 2>&1)) does not default to a post-quantum key exchange"
+    test_skip "this ssh ($(ssh -V 2>&1)) does not default to a post-quantum key exchange"
   fi
   # The FIDO2 key is rendered only where it exists: OpenSSH prints
   # "no such identity" on every connection for a missing IdentityFile.
@@ -296,14 +291,14 @@ fi
 # ═══════════════════════════════════════════════════════════════
 
 test_start "gitconfig_has_user_section"
-if [[ -z "$EP_GITCONFIG" ]]; then ep_skip "chezmoi not installed"; else
+if [[ -z "$EP_GITCONFIG" ]]; then test_skip "chezmoi is not installed"; else
   assert_equals "Fixture User" "$(ep_git user.name)" "user.name comes from the machine data"
   test_start "gitconfig_has_user_section_2"
   assert_equals "fixture@example.invalid" "$(ep_git user.email)" "user.email comes from the machine data"
 fi
 
 test_start "gitconfig_has_core_section"
-if [[ -z "$EP_GITCONFIG" ]]; then ep_skip "chezmoi not installed"; else
+if [[ -z "$EP_GITCONFIG" ]]; then test_skip "chezmoi is not installed"; else
   # Compare physical paths: TMPDIR may end in "/" and /var links to /private/var.
   ep_excl="$(ep_git core.excludesfile)"
   assert_equals "$(cd "$EP_WORK/home" && pwd -P)/.config/git/ignore" \
@@ -312,12 +307,12 @@ if [[ -z "$EP_GITCONFIG" ]]; then ep_skip "chezmoi not installed"; else
 fi
 
 test_start "gitconfig_has_push_section"
-if [[ -z "$EP_GITCONFIG" ]]; then ep_skip "chezmoi not installed"; else
+if [[ -z "$EP_GITCONFIG" ]]; then test_skip "chezmoi is not installed"; else
   assert_equals "true" "$(ep_git push.autoSetupRemote)" "new branches push without an explicit upstream"
 fi
 
 test_start "gitconfig_has_merge_section"
-if [[ -z "$EP_GITCONFIG" ]]; then ep_skip "chezmoi not installed"; else
+if [[ -z "$EP_GITCONFIG" ]]; then test_skip "chezmoi is not installed"; else
   assert_equals "true" "$(ep_git merge.verifySignatures)" "the [merge] section is live"
 fi
 

@@ -33,6 +33,20 @@ rotate_installer_log() {
   : >"${LOG_FILE}"
 }
 
+# trim_job_logs: what the jobs that launchd runs print. Their lines carry no
+# date, so a file over MAX_SIZE_BYTES keeps its last quarter. It is written in
+# place, because the job that prints to it has it open.
+trim_job_logs() {
+  local file rest
+  for file in "$HOME/Library/Logs/dot-theme-auto.log" "$HOME/Library/Logs/ollama.launchd.log"; do
+    [[ -f "$file" && "$(wc -c <"$file" | tr -d ' ')" -ge "$MAX_SIZE_BYTES" ]] || continue
+    rest="$(mktemp "${TMPDIR:-/tmp}/dot-log.XXXXXX")" || return 1
+    tail -c "$((MAX_SIZE_BYTES / 4))" "$file" | sed 1d >"$rest"
+    cat "$rest" >"$file"
+    rm -f "$rest"
+  done
+}
+
 # prune_audit_logs: the records of what was done and spent keep
 # DOT_AUDIT_RETENTION_DAYS (90) days: the AI gateway's usage log and the ones
 # it set aside, the security audit, pushes that skipped the audit, the fleet's
@@ -60,4 +74,5 @@ rc=0
 dot_log_prune || rc=1
 prune_audit_logs || rc=1
 rotate_installer_log
+trim_job_logs || rc=1
 exit "$rc"

@@ -41,7 +41,7 @@ if ! command -v jq >/dev/null 2>&1; then
   test_start "jq_available"
   ((TESTS_FAILED++)) || true
   printf '%b\n' "  ${RED}✗${NC} $CURRENT_TEST: jq is required by dot cli list --available"
-  echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"
+  print_summary
   exit 1
 fi
 
@@ -270,9 +270,9 @@ if [[ -n "$REAL_CHEZMOI" ]]; then
   test_start "real_chezmoi_ignores_the_users_config_hooks"
   assert_file_not_exists "$HOOK_MARK" "the user's chezmoi hook did not run"
 else
-  printf '  - skipped real-chezmoi cases: chezmoi not installed\n'
+  test_skip "chezmoi is not installed"
 fi
 
 echo ""
-echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"
+print_summary
 [[ "$TESTS_FAILED" -eq 0 ]]

@@ -188,7 +188,7 @@ while IFS='|' read -r words target; do
   dispatch "$SECURITY_ENTRY" $words --dry-run >/dev/null
   assert_file_contains "$OUT" "dispatched scripts/$target --dry-run" "dot security $words runs $target"
 done <<'ROUTES'
-policy show|security/enforce-policies.sh
+policy show|security/policy-show.sh
 disk show|security/encryption-check.sh
 status|security/settings-show.sh all
 firewall show|security/settings-show.sh firewall

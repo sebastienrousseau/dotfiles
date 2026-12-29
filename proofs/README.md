@@ -38,9 +38,9 @@ rests on.
 Every feature has a line, but the lines are not worth the same, and the
 report counts them apart:
 
-- **58 features have a theorem about a decision of their own**, such as which
+- **63 features have a theorem about a decision of their own**, such as which
   generation a rollback restores. All eighteen parts are among them.
-- **819 have one only about the way there**: the command is reached with its
+- **937 have one only about the way there**: the command is reached with its
   arguments, a wrong word is refused, an old name is explained, a flag has the
   value the host gave it. What such a command then does is tested, not proved.
   `dot mcp`, `dot session` and `dot config profile` are of this kind.
@@ -60,7 +60,7 @@ A theorem about a decision of a feature is not a proof of the whole feature.
 | `Rollback` | A rollback that reports success has put back exactly what was saved, but for a directory the apply made that is not empty; one that was killed is finished by running it again |
 | `Download` | No script, release file, chezmoi or source is used unless its checksum or signature was right; only a signature check can be switched off, by name |
 | `Quote` | What `dot secret export` prints is read back as the same value by POSIX shells, fish and Nushell |
-| `Glob`, `Segments`, `Policy` | With a policy, an AI agent's call is allowed only when every part of it is allowed and none is denied; a broken policy or a missing answer denies; a spent budget blocks; a denied folder covers everything below it |
+| `Glob`, `Segments`, `Policy` | With a policy, an AI agent's call is allowed only when every part of it is allowed and none is denied; a denied command is found after any separator, inside `$( )` or a subshell, after `then` or `do`, and behind `sudo`, `env`, `xargs` or `bash -c`; a broken policy or a missing answer denies; a spent budget blocks; a denied folder covers everything below it |
 | `Sandbox` | An agent never runs unconfined where the sandbox was asked for, unless `--no-sandbox` says so; `--no-network` leaves none open; hidden paths stay hidden, only planned ones are writable, and a secret reaches only its own agent |
 | `Names` | An accepted name is one entry of its directory, never above it, and never read as an option |
 | `Checks`, `Version` | The exit status says whether a check failed; every score is between 0 and 100, a repair never lowers it, and 100 means all passed; versions are ordered |
@@ -70,6 +70,9 @@ A theorem about a decision of a feature is not a proof of the whole feature.
 | `Aliases`, `Flags` | Each alias file is read at most once, and only when its tier, ecosystem and bucket are on; a host's setting decides each flag |
 | `Theme` | Text is made readable wherever white or black would be, and left alone if it is; a theme switch that is rolled back leaves every target as it was |
 | `Events`, `Prompt` | The last event decides an agent's state; a command always runs with the environment of its directory |
+| `Source` | An update takes nothing the maintainer or GitHub did not sign, unless `DOTFILES_INSECURE=1` says so or the remote is someone else's and its owner asked for no check; no answer is a refusal; an older or unrelated commit is never an update; a refusal leaves everything as it was |
+| `Profile` | The rules dot gives to macOS's `sandbox-exec`, the last that matches deciding: they grant what the Linux mounts grant; a hidden or protected path cannot be written or moved away; nothing can be started outside, and no other program's socket reached |
+| `Uninstall` | A checkout is deleted exactly when all it holds is at the remote: no changed, new, ignored or hidden file, no stash, no commit that only a branch, a tag of yours, a detached HEAD or the reflog holds; no answer from git keeps it; a command goes only when it is as dot wrote it |
 
 ## How much work
 
@@ -104,10 +107,24 @@ the background.
   real program, in `test_generations_crash.sh` and
   `test_generations_crash_rollback.sh`.
 - **Policy:** the guard's own list is a yes or no from outside. A missing
-  policy file allows on purpose, and only that list then applies.
+  policy file allows on purpose, and only that list then applies. How a
+  command hides itself further (a script file, a quoted value with a blank
+  before it, `ssh`) is not looked into; redirections are taken out first,
+  which is tested and not modelled.
 - **Sandbox:** what is asked of bubblewrap is proved; that it and the kernel
-  do it is not. The macOS profile is not modelled.
+  do it is not. Of macOS it is taken that the last rule that matches decides;
+  CI tries the same rows with `sandbox-exec` on a Mac. That the list of hidden
+  paths names every secret is not proved, and a path that is not there yet is
+  hidden or protected on macOS only.
 - **Downloads:** SHA-256, `cosign` and `git` signatures are taken to be sound.
+- **Source:** which commit follows which is `git`'s answer. The user's own
+  commits are put on top by `git rebase`, which is tested, not modelled. That a
+  remote is someone else's is read from its address.
+- **Uninstall:** a remote-tracking branch, and a release tag the maintainer
+  signed, are taken to be at the remote. Commits that nothing in git names any
+  more, and local settings of the checkout, are not looked for. chezmoi's
+  configuration, dot's caches, state and logs go by design; that the age key
+  stays is tested, not proved.
 - **Log:** an event written between the last read and the rename of a prune.
 - **Theme:** the walk through lighter and darker colours is a list from
   outside, and luminance is rounded to twelve places.

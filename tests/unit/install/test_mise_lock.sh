@@ -45,7 +45,7 @@ if [[ -n "$REAL_MISE" ]]; then
     "a first-party release is seen at once" || true
   rm -rf "$sandbox"
 else
-  echo "  - skipped: mise not installed"
+  test_skip "mise is not installed"
 fi
 
 test_start "mise_global_config_pins_ungated_and_trust_tools_exactly"
@@ -89,7 +89,7 @@ if [[ -n "$REAL_MISE" ]]; then
   done
   rm -rf "$sandbox"
 else
-  echo "  - skipped: mise not installed"
+  test_skip "mise is not installed"
 fi
 
 test_start "mise_lock_covers_every_tool_of_the_config"

@@ -21,7 +21,7 @@ source "$SCRIPT_DIR/../../framework/assertions.sh"
 
 if ! command -v zsh >/dev/null 2>&1 || ! command -v chezmoi >/dev/null 2>&1 ||
   ! zsh -fc 'zmodload zsh/zpty' 2>/dev/null; then
-  echo "SKIP: zsh with zsh/zpty and chezmoi are required"
+  echo "SKIP: zsh with zsh/zpty or chezmoi is not installed"
   echo "RESULTS:0:0:0"
   exit 0
 fi

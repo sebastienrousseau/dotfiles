@@ -18,8 +18,8 @@ source "$SCRIPT_DIR/../../framework/config_query.sh"
 CHEZMOI_BIN="$(command -v chezmoi || true)"
 if [[ -z "$CHEZMOI_BIN" ]]; then
   test_start "template_validation_requires_chezmoi"
-  assert_true "true" "skipped: chezmoi not installed"
-  echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"
+  test_skip "chezmoi is not installed"
+  print_summary
   exit 0
 fi
 
@@ -153,4 +153,4 @@ for shows in Dark ""; do
     "shows ${shows:-light}: the .chezmoidata.toml default, or the light one on a light Mac"
 done
 
-echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"
+print_summary

@@ -35,7 +35,7 @@ sed -n -e '/^{{/d' -e '/^set -gx PIPX_HOME/,/^# Promote mise/p' "$CONF_FILE" >"$
 for start in "/bin:/usr/bin" "/sbin:/usr/sbin:/bin:/usr/bin" "/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin"; do
   test_start "fish_conf_env_system_dirs_follow_core_paths_from_${start//[:\/]/_}"
   if [[ -z "$FISH_BIN" ]]; then
-    assert_true "true" "fish not installed; skipped"
+    test_skip "fish is not installed"
     continue
   fi
   # shellcheck disable=SC2016 # fish code, expanded by fish
@@ -64,7 +64,7 @@ for start in \
   label="${start//$UHOME/~}"
   test_start "fish_conf_env_user_dirs_ahead_of_system_from_${label//[:\/~.]/_}"
   if [[ -z "$FISH_BIN" ]]; then
-    assert_true "true" "fish not installed; skipped"
+    test_skip "fish is not installed"
     continue
   fi
   # shellcheck disable=SC2016 # fish code, expanded by fish
@@ -77,4 +77,4 @@ for start in \
   assert_equals "$want" "$got" "user dirs from $label"
 done
 
-echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"
+print_summary

@@ -49,15 +49,13 @@ if command -v curl >/dev/null 2>&1; then
     ((TESTS_PASSED++))
     printf '%b\n' "  ${GREEN}✓${NC} $CURRENT_TEST: install.sh reachable on /main/ (master=$master_code, expected 404)"
   elif [[ "$main_code" == "000" ]]; then
-    ((TESTS_PASSED++))
-    printf '%b\n' "  ${GREEN}✓${NC} $CURRENT_TEST: skipped (network unavailable)"
+    test_skip "no network here"
   else
     ((TESTS_FAILED++))
     printf '%b\n' "  ${RED}✗${NC} $CURRENT_TEST: /main/ install.sh returned $main_code, want 200 (master=$master_code)"
   fi
 else
-  ((TESTS_PASSED++))
-  printf '%b\n' "  ${GREEN}✓${NC} $CURRENT_TEST: skipped (curl not available)"
+  test_skip "curl is not installed"
 fi
 
 # ── Verify install.sh exists locally and is valid ────────────────

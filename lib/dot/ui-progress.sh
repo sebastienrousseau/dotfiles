@@ -27,7 +27,8 @@ _ui_animation_end() {
   eval "$_UI_SAVED_TRAPS"
   _UI_SAVED_TRAPS=""
   ui_clear_line
-  ui_show_cursor
+  # 0 whatever the last test says: callers run under `set -e`.
+  ui_show_cursor || true
 }
 
 # _ui_animation_stopped SIGNAL: end the work and the line, then let SIGNAL do
@@ -55,16 +56,14 @@ _ui_animation_stopped() {
 # ═══════════════════════════════════════════════════════════════════════
 _UI_SPINNER_PID=""
 
-## ui_spinner_start [label] — start a spinner in the background; without a terminal, print the label once.
+## ui_spinner_start [label] — start a spinner in the background; where nothing may move, print the label once.
 ui_spinner_start() {
   local label="${1:-Working}"
   ui_init
-  # No animation when non-interactive
-  [[ ! -t 1 ]] && {
-    printf "  %s %s..." "$_GL_INFO" "$label"
-    return
-  }
-
+  if ! ui_motion_ok; then
+    ui_progress_note "  $_GL_INFO $label"
+    return 0
+  fi
   _ui_animation_begin
   (
     trap - INT TERM HUP
@@ -84,18 +83,11 @@ ui_spinner_start() {
 
 ## ui_spinner_stop — stop it, clear its line and show the cursor.
 ui_spinner_stop() {
-  if [[ -n "$_UI_SPINNER_PID" ]]; then
-    kill "$_UI_SPINNER_PID" 2>/dev/null
-    wait "$_UI_SPINNER_PID" 2>/dev/null || true
-    _UI_SPINNER_PID=""
-    _ui_animation_end
-  fi
-  # The newline is only needed when stdout is NOT a TTY. We must return
-  # 0 either way — without the explicit `return 0`, the function's exit
-  # status comes from the trailing `[[ ! -t 1 ]] && printf` chain, which
-  # is rc=1 on a TTY and breaks every caller running under `set -e`.
-  [[ ! -t 1 ]] && printf "\n"
-  return 0
+  [[ -n "$_UI_SPINNER_PID" ]] || return 0
+  kill "$_UI_SPINNER_PID" 2>/dev/null || true
+  wait "$_UI_SPINNER_PID" 2>/dev/null || true
+  _UI_SPINNER_PID=""
+  _ui_animation_end
 }
 
 # ═══════════════════════════════════════════════════════════════════════
@@ -135,7 +127,7 @@ ui_progress() {
 #   # Then:   ✓ Installing rg          (or ✗ on failure)
 # ═══════════════════════════════════════════════════════════════════════
 
-# _ui_run_plain <label> <command...>: no terminal, so a pass or fail line.
+# _ui_run_plain <label> <command...>: nothing may move, so a pass or fail line.
 _ui_run_plain() {
   local label="$1"
   shift
@@ -177,7 +169,7 @@ ui_run_cmd() {
   shift 3
   ui_init
 
-  if [[ ! -t 1 ]]; then
+  if ! ui_motion_ok; then
     _ui_run_plain "$label" "$@"
     return
   fi

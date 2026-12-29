@@ -238,7 +238,7 @@ _has_pty() { command -v script >/dev/null 2>&1; }
 if ! _has_pty; then
   test_start "pty_available"
   _fail "script(1) not found — TTY branches cannot be exercised"
-  echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"
+  print_summary
   exit 1
 fi
 
@@ -249,8 +249,7 @@ if [[ "$PTY_BASH_HAS_VARFD" != "1" ]]; then
   # bash 4.1+. On a host whose only bash is 3.2 (stock macOS, and the
   # macOS CI runner) the rich path cannot be entered at all, so there is
   # nothing to assert here — the plain-mode fallback is covered below.
-  ((TESTS_PASSED++)) || true
-  printf '%b\n' "  ${GREEN}✓${NC} $CURRENT_TEST: skipped — $PTY_BASH lacks {fd} redirection (bash 4.1+)"
+  test_skip "this bash is older than 4.1"
 elif FAKE_UNAME=Linux FAKE_COLOR_SCHEME=prefer-dark tty_run 'ui_steps_begin "dot theme" "bloom"; echo stderr-after-renderer-start >&2; echo "rich=$_UI_STEPS_RICH"; ui_step a "Alpha" run; ui_step_progress 1 2; ui_step_wait "hold"; ui_step a "Alpha" ok "fine"; ui_steps_end "all good"; echo "active=$_UI_STEPS_ACTIVE"'; then
   assert_file_contains "$TTY_OUT" "rich=1" "rich mode engaged"
   assert_file_contains "$TTY_OUT" "stderr-after-renderer-start" "opening the renderer must not permanently redirect caller stderr"
@@ -380,4 +379,4 @@ else
   _fail "pty run failed"
 fi
 
-echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"
+print_summary

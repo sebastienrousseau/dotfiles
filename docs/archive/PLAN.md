@@ -4,6 +4,8 @@ render_with_liquid: false
 
 # Universal Configuration Plan (Chezmoi)
 
+> **Archived.** This page is kept as a record. It describes an earlier version and is not updated.
+
 ... [Previous Sections Unchanged] ...
 
 # Phase 15: Operational Documentation [COMPLETED]

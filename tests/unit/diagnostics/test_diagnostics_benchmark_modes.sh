@@ -295,8 +295,7 @@ if "$REAL_PY" -c 'import pty, os; os.waitstatus_to_exitcode' 2>/dev/null; then
   assert_contains "Total" "$OUT" "total row on tty"
 else
   test_start "benchmark_tty_branches_skipped"
-  ((TESTS_PASSED++)) || true
-  printf '%b\n' "  ${YELLOW}⚠${NC} $CURRENT_TEST: python pty unavailable, skipped"
+  test_skip "no python3 for a pseudo-terminal"
 fi
 
-echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"
+print_summary

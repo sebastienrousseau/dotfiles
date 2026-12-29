@@ -20,7 +20,7 @@ source "$SCRIPT_DIR/../framework/assertions.sh"
 
 _ri_chezmoi="$(command -v chezmoi 2>/dev/null || true)"
 if [[ -z "$_ri_chezmoi" ]]; then
-  echo "  (skip) chezmoi not available"
+  test_skip "chezmoi is not installed"
   echo "RESULTS:0:0:0"
   exit 0
 fi
@@ -58,6 +58,9 @@ print(json.dumps(eval(sys.argv[2])))' "$_ri_tmp/out.toml" "$1"
 test_start "reinit_output_is_valid_toml"
 assert_equals '"laptop"' "$(_ri_get 'd["profile"]')" "the regenerated config parses, prompted keys intact"
 
+test_start "reinit_keeps_the_source"
+assert_file_contains "$_ri_tmp/out.toml" "sourceDir = \"$REPO_ROOT\"" "the dotfiles it came from, not always ~/.dotfiles"
+
 test_start "reinit_keeps_gui_apps"
 assert_equals 'true' "$(_ri_get 'd["features"]["gui_apps"]')" "gui_apps = true survives"
 
@@ -92,5 +95,5 @@ test_start "reinit_drops_chezmoi_own_data"
 assert_equals 'false' "$(_ri_get '"chezmoi" in d')" "chezmoi's own data is not written back"
 
 echo ""
-echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"
+print_summary
 [[ $TESTS_FAILED -eq 0 ]]

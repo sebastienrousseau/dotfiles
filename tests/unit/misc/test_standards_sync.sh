@@ -14,7 +14,7 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="${REPO_ROOT:-$(cd "$SCRIPT_DIR/../../.." && pwd)}"
 source "$SCRIPT_DIR/../../framework/assertions.sh"
 
-MISE_CONF="$REPO_ROOT/defaults/dot_config/mise/conf.d/00-dotfiles.toml"
+MISE_CONF="$REPO_ROOT/defaults/dot_config/mise/conf.d/22-standards.toml"
 CHEZMOI_REMOVE="$REPO_ROOT/defaults/.chezmoiremove"
 SENTINEL_ZSH="$REPO_ROOT/defaults/dot_config/zsh/rc.d/45-standards.zsh"
 
@@ -86,10 +86,11 @@ else
 fi
 
 # 5. The --check contract the sentinel relies on: 0 when in sync, 1 and a
-# "Drift detected" line under --quiet when not. Runs only where installed.
-if ! command -v standards-sync >/dev/null 2>&1; then
-  printf '%b\n' "  ${YELLOW}∼${NC} standards_sync_check_contract: skipped (standards-sync not installed)"
-  echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"
+# "Drift detected" line under --quiet when not. Runs only where installed: a
+# mise shim is on PATH too when this home has no version of the tool.
+if ! standards-sync --help >/dev/null 2>&1; then
+  test_skip "standards-sync is not installed"
+  print_summary
   exit 0
 fi
 
@@ -115,4 +116,4 @@ sync --check --quiet
 assert_equals "1" "$rc" "check exits 1 when a target drifted"
 assert_contains "Drift detected" "$out" "quiet mode prints the warning the sentinel shows"
 
-echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"
+print_summary

@@ -17,7 +17,7 @@ WORK="$(mktemp -d "${TMPDIR:-/tmp}/dot-bundle-key.XXXXXX")"
 trap 'rm -rf "$WORK"' EXIT
 
 if ! command -v zstd >/dev/null 2>&1 || ! tar --zstd --version >/dev/null 2>&1; then
-  echo "  tar --zstd unavailable: skipped"
+  test_skip "tar --zstd is not installed"
   echo "RESULTS:0:0:0"
   exit 0
 fi
@@ -75,4 +75,4 @@ assert_equals "0" "$RC" "the bundle is built"
 assert_contains "$WORK/keyless/.config/chezmoi/chezmoi.toml" "$LIST" "the config is in it"
 assert_equals "0" "$(grep -c 'Not in the bundle' <<<"$OUT")" "and no key is mentioned"
 
-echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"
+print_summary

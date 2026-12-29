@@ -30,6 +30,7 @@ printf '#!/bin/sh\necho shim\n' >"$SHIMS/python3"
 printf '#!/bin/sh\necho real\n' >"$INSTALL/python3"
 cat >"$TOOLS/mise" <<EOF
 #!/bin/sh
+case "\$PWD" in */untrusted) exit 1 ;; esac
 [ "\$1" = bin-paths ] && echo "$INSTALL"
 EOF
 chmod +x "$SHIMS/python3" "$INSTALL/python3" "$TOOLS/mise"
@@ -53,6 +54,12 @@ for lib in assertions.sh mise_env.sh; do
   test_start "mise_${name}_resolves_the_installed_binary"
   assert_equals "$INSTALL/python3|none|false" "$out" \
     "python3 is the installed binary, no shims entry is left, auto-install is off"
+
+  # A checkout that mise does not trust: it answers only from elsewhere.
+  mkdir -p "$TMP/untrusted"
+  out="$(cd "$TMP/untrusted" && _resolve "$REPO_ROOT/tests/framework/$lib" "$SHIMS:$TOOLS:/usr/bin:/bin")"
+  test_start "mise_${name}_untrusted_checkout_uses_the_global_tools"
+  assert_equals "$INSTALL/python3|none|false" "$out" "python3 is the installed binary here too"
 
   # Without mise there is nothing to resolve the shims with: PATH is kept.
   out="$(_resolve "$REPO_ROOT/tests/framework/$lib" "$SHIMS:/usr/bin:/bin")"

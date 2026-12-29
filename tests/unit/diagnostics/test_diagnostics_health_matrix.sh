@@ -368,6 +368,7 @@ for lib in ui.sh ui-steps.sh ui-table.sh ui-progress.sh; do
   ln -sf "$REPO_ROOT/lib/dot/$lib" "$NOHEAL_TREE/lib/dot/$lib"
 done
 ln -sf "$REPO_ROOT/lib/dot/log.sh" "$NOHEAL_TREE/lib/dot/log.sh"
+ln -sf "$REPO_ROOT/lib/dot/source-tree.sh" "$NOHEAL_TREE/lib/dot/source-tree.sh"
 
 test_start "fix_flag_invokes_heal_and_recounts"
 new_home fix

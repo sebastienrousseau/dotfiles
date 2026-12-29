@@ -286,7 +286,7 @@ if command -v script >/dev/null 2>&1; then
     "$RC:$(yes_no has 'install mise first'):$(yes_no called 'gum choose'):$(yes_no has 'Shell reload')" \
     "no mise: a hint, no menu, and the run completes"
 else
-  echo "  script(1) missing — pty cases skipped"
+  test_skip "script(1) is not installed"
 fi
 
 # The logs are kept as long as PRIVACY.md says on every machine, not only on
@@ -324,4 +324,4 @@ else
   echo "  no flock(1) here: the lock is a link that names the process"
 fi
 
-echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"
+print_summary

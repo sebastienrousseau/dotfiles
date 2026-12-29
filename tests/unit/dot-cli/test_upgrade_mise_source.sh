@@ -3,7 +3,7 @@
 # Copyright (c) 2015-2026 Sebastien Rousseau
 # shellcheck disable=SC1090,SC1091
 # The Dotfiles phase of `dot system update` when mise installed the source
-# (plugins/system/libexec/system/mise-source.sh): it moves mise's pin, points chezmoi's sourceDir
+# (lib/dot/mise-source.sh): it moves mise's pin, points chezmoi's sourceDir
 # at the new install and applies, with no git. Stub mise and chezmoi record
 # their calls; the chezmoi config is a real file in a sandbox HOME.
 set -uo pipefail
@@ -57,7 +57,7 @@ phase() {
   local rc=0
   env HOME="$WORK/home" XDG_CONFIG_HOME="$WORK/home/.config" PATH="$WORK/bin:$PATH" \
     CALLS="$WORK/calls" INSTALLS="$INSTALLS" SOURCE="$INSTALLS/0.2.567" WHERE_VERSION=0.2.568 "$@" \
-    bash -c 'source "$1/plugins/system/libexec/system/mise-source.sh"; source "$2"; _upgrade_dotfiles' \
+    bash -c 'source "$1/lib/dot/mise-source.sh"; source "$2"; _upgrade_dotfiles' \
     _ "$REPO_ROOT" "$WORK/phase.sh" >"$WORK/out" 2>&1 || rc=$?
   printf '%s\n' "$rc"
 }
@@ -113,7 +113,7 @@ assert_contains "mise is not on PATH" "$(cat "$WORK/out")" "and says why"
 assert_equals "" "$(cat "$WORK/calls")" "nothing runs"
 
 test_start "a_checkout_source_is_not_a_mise_source"
-assert_equals "0|1" "$(bash -c 'source "$1/plugins/system/libexec/system/mise-source.sh"
+assert_equals "0|1" "$(bash -c 'source "$1/lib/dot/mise-source.sh"
   dot_source_is_mise "$2/installs/github-sebastienrousseau-dotfiles/0.2.568/defaults"; a=$?
   dot_source_is_mise "$HOME/.dotfiles/defaults"; echo "$a|$?"' _ "$REPO_ROOT" "$WORK/mise")" \
   "a mise install is detected and a checkout is not"
@@ -125,7 +125,7 @@ lib() {
   shift
   out="$(env HOME="$WORK/home" XDG_CONFIG_HOME="$WORK/home/.config" PATH="$WORK/bin:$PATH" \
     CALLS="$WORK/calls" INSTALLS="$INSTALLS" WHERE_VERSION=0.2.568 "$@" \
-    bash -c 'source "$1/plugins/system/libexec/system/mise-source.sh"; '"$snippet" _ "$REPO_ROOT" 2>&1)" || rc=$?
+    bash -c 'source "$1/lib/dot/mise-source.sh"; '"$snippet" _ "$REPO_ROOT" 2>&1)" || rc=$?
   printf '%s\nrc=%s\n' "$out" "$rc"
 }
 cp "$WORK/mise.stub" "$WORK/bin/mise"     # never the real mise from here on

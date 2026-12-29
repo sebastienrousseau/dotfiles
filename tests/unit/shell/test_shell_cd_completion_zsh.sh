@@ -25,10 +25,9 @@ if command -v zsh >/dev/null 2>&1; then
   rm -f "$tmp_bookmarks"
 else
   test_start "zsh_completion_source"
-  ((TESTS_PASSED++)) || true
-  printf '%b\n' "  ${GREEN}✓${NC} $CURRENT_TEST: zsh not available, skipped"
+  test_skip "zsh is not installed"
 fi
 
 echo ""
 echo "CD completion zsh tests completed."
-echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"
+print_summary

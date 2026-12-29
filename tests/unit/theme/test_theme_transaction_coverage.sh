@@ -101,8 +101,7 @@ if command -v shasum >/dev/null 2>&1; then
   got="$(PATH="$WORK/shabin" _theme_txn_hash "$WORK/abc.txt")"
   assert_equals "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad" "$got" "shasum path hashes correctly"
 else
-  ((TESTS_PASSED++)) || true
-  printf '  %s: skipped (no shasum)\n' "$CURRENT_TEST"
+  test_skip "shasum is not installed"
 fi
 
 test_start "txn_lock_rejects_invalid_timeout"
@@ -545,4 +544,4 @@ EOF
   unset -f cz record
 fi
 
-echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"
+print_summary

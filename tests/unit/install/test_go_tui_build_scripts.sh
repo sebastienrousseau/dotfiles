@@ -14,7 +14,7 @@ REPO_ROOT="${REPO_ROOT:-$(cd "$SCRIPT_DIR/../../.." && pwd)}"
 source "$SCRIPT_DIR/../../framework/assertions.sh"
 
 if ! command -v chezmoi >/dev/null 2>&1; then
-  echo "SKIP: chezmoi not installed"
+  echo "SKIP: chezmoi is not installed"
   echo "RESULTS:0:0:0"
   exit 0
 fi
@@ -111,5 +111,33 @@ assert_file_not_exists "$H/go.calls" "go is not run"
 test_start "dot_ai_tui_builds_with_DOTFILES_AI_1"
 tui on DOTFILES_AI=1
 assert_file_exists "$H/.local/bin/dot-ai-tui" "the cockpit is built"
+
+# A helper that does not compile stopped the apply, and with it every script
+# that comes later; dot works without any of them.
+test_start "a_helper_that_does_not_compile_does_not_stop_the_apply"
+printf '#!/bin/sh\n[ "$1" != env ] || { echo "$HOME/go"; exit 0; }\necho "GOPATH=$GOPATH" >>"$HOME/go.calls"\necho "main.go:1: broken" >&2\nexit 1\n' >"$WORK/stubs/go"
+rc=0
+tui broken DOTFILES_AI=1 || rc=$?
+assert_equals "0" "$rc" "the script succeeds"
+assert_contains "NOT installed: it could not be compiled" "$OUT" "and says what happened"
+assert_contains "tried again at the next version" "$OUT" "and what comes next"
+mkdir -p "$H/.local/bin"
+printf 'old\n' >"$H/.local/bin/dot-ai-tui"
+chmod +x "$H/.local/bin/dot-ai-tui"
+tui broken DOTFILES_AI=1
+assert_contains "The one you have is kept." "$OUT" "an older one stays"
+assert_equals "old" "$(cat "$H/.local/bin/dot-ai-tui")" "as it was"
+
+test_start "compiling_a_helper_makes_no_go_folder_in_the_home"
+render "$UI" | sed "s#^DOT_HELPER_LIB=.*#DOT_HELPER_LIB='$REPO_ROOT/lib/dot/install-go-helper.sh'#" >"$WORK/ui.sh"
+go_home() {
+  mkdir -p "$1/.local/share/dot-ui"
+  : >"$1/.local/share/dot-ui/main.go"
+  env -i HOME="$1" PATH="$WORK/stubs:/usr/bin:/bin" bash "$WORK/ui.sh" >/dev/null 2>&1
+  grep GOPATH "$1/go.calls"
+}
+assert_equals "GOPATH=$WORK/nogo/.cache/dot/go" "$(go_home "$WORK/nogo")" "its modules go into the cache"
+mkdir -p "$WORK/hasgo/go"
+assert_equals "GOPATH=" "$(go_home "$WORK/hasgo")" "a user's own Go folder is used as it is"
 
 echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"

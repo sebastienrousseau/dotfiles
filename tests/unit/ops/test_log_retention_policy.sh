@@ -55,6 +55,12 @@ printf '{"time":"%s","tokens":{}}\n' "$(ago $((AUDIT + 2)))" >"$S/ai/serve/usage
 printf 'secret\n' >"$S/ai/serve/gateway.token"
 chmod 600 "$S/ai/serve/usage.jsonl"
 
+# macOS's jobs print here; the names stay, whichever system this runs on.
+mkdir -p "$HOME/Library/Logs"
+awk 'BEGIN { for (i = 0; i < 60000; i++) print "line " i " of a job" }' | tee "$HOME/Library/Logs/ollama.launchd.log" >"$HOME/Library/Logs/dot-theme-auto.log"
+echo "a short one" >"$HOME/Library/Logs/other.log"
+exec 7>>"$HOME/Library/Logs/dot-theme-auto.log" # as launchd holds it for the job
+
 test_start "every_store_is_kept_as_long_as_promised"
 bash "$ROTATE"
 assert_equals "0" "$?" "the cleaner succeeds"
@@ -135,6 +141,17 @@ for kind in $kinds; do
 done
 date_like none >/dev/null 2>&1
 assert_equals "1" "$?" "one that can do neither fails, and nothing is pruned"
+
+test_start "what_background_jobs_print_does_not_grow_for_ever"
+echo "a later line" >&7
+exec 7>&-
+for log in dot-theme-auto ollama.launchd; do
+  file="$HOME/Library/Logs/$log.log"
+  assert_true "[[ $(wc -c <"$file") -lt 300000 ]]" "$log.log is cut"
+  assert_file_contains "$file" "line 59999 of a job" "and keeps its last lines"
+done
+assert_equals "a later line" "$(tail -n 1 "$HOME/Library/Logs/dot-theme-auto.log")" "the job goes on in the same file"
+assert_true "head -n 1 '$HOME/Library/Logs/dot-theme-auto.log' | grep -q '^line'" "which begins with a whole line"
 
 test_start "a_machine_that_keeps_nothing_yet"
 rm -rf "${S:?}"

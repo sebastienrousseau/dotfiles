@@ -33,8 +33,8 @@ mkdir -p "$HOME_DIR" "$CALLS" "$WORK/dest"
 printf '{}\n' >"$WORK/chezmoi.json"
 
 if [[ -z "$CHEZMOI_BIN" || -z "$PY3" ]]; then
-  echo "  - skipped: chezmoi or python3 not installed"
-  echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"
+  test_skip "chezmoi or python3 is not installed"
+  print_summary
   exit 0
 fi
 
@@ -42,7 +42,7 @@ fi
 # optional extra template code (e.g. an [ollama] override) before it.
 render() { # <template> <os> <out> [prelude]
   {
-    printf '{{- $_ := set $ "chezmoi" (dict "os" "%s" "homeDir" "/DOT_HOME" "username" "fixture") -}}' "$2"
+    printf '{{- $_ := set $ "chezmoi" (dict "os" "%s" "homeDir" "/DOT_HOME" "username" "fixture" "sourceDir" "%s/defaults") -}}' "$2" "$REPO_ROOT"
     printf '%s' "${4:-}"
     cat "$1"
   } | command env -i HOME="$HOME_DIR" PATH=/usr/bin:/bin LANG=C LC_ALL=C \
@@ -105,6 +105,7 @@ mkstub() {
 }
 mkstub launchctl <<'EOF'
 printf '%s\n' "$*" >>"$CALLS/launchctl"
+[[ "${1:-}" != print ]] || exit 113 # it has let go of the agent
 [[ "${1:-}" == bootstrap && "${FAKE_LAUNCHCTL_FAIL:-0}" == 1 ]] && exit 1
 exit 0
 EOF
@@ -128,7 +129,7 @@ exit 0
 EOF
 TOOLS="$WORK/tools"
 mkdir -p "$TOOLS"
-for t in sed grep mkdir id cat; do ln -s "$(command -v "$t")" "$TOOLS/$t"; done
+for t in sed grep mkdir id cat dirname; do ln -s "$(command -v "$t")" "$TOOLS/$t"; done
 
 run_loader() { # <script> [VAR=value...]
   local script="$1"
@@ -156,6 +157,9 @@ assert_equals yes "$alive" "a process that is not ollama serve is left alone"
 assert_contains "held by pid $other, not ollama serve" "$(cat "$WORK/err")" "and reported"
 uid="$(id -u)"
 assert_equals "bootout gui/$uid/com.sebastienrousseau.ollama
+print gui/$uid/com.sebastienrousseau.ollama
+bootout gui/$uid/com.sebastienrousseau.ollama
+print gui/$uid/com.sebastienrousseau.ollama
 bootstrap gui/$uid $HOME_DIR/Library/LaunchAgents/com.sebastienrousseau.ollama.plist
 enable gui/$uid/com.sebastienrousseau.ollama" "$(cat "$CALLS/launchctl")" \
   "the agent is reloaded: booted out, bootstrapped and enabled"
@@ -163,7 +167,8 @@ enable gui/$uid/com.sebastienrousseau.ollama" "$(cat "$CALLS/launchctl")" \
 test_start "ollama_agent_loader_survives_a_failed_bootstrap"
 run_loader "$WORK/loader.sh" FAKE_LAUNCHCTL_FAIL=1
 assert_equals 0 $? "a failed bootstrap does not fail chezmoi apply"
-assert_contains "could not bootstrap" "$(cat "$WORK/err")" "and is warned about"
+assert_contains "To start it now: launchctl bootstrap gui/$uid" "$(cat "$WORK/err")" "and it says how to start the agent"
+assert_equals 5 "$(grep -c '^bootstrap' "$CALLS/launchctl")" "after it was tried again"
 
 test_start "ollama_agent_loader_leaves_launchd_alone_in_a_sandbox_home"
 run_loader "$WORK/loader.sh" FAKE_ACCOUNT_HOME="$WORK"
@@ -176,7 +181,8 @@ spawn
 kept="${CHILDREN[${#CHILDREN[@]} - 1]}"
 run_loader "$WORK/loader-off.sh" FAKE_LISTENERS="$kept" FAKE_OLLAMA_PID="$kept"
 assert_equals 0 $? "loader exits 0"
-assert_equals "bootout gui/$(id -u)/com.sebastienrousseau.ollama" "$(cat "$CALLS/launchctl")" \
+assert_equals "bootout gui/$uid/com.sebastienrousseau.ollama
+print gui/$uid/com.sebastienrousseau.ollama" "$(cat "$CALLS/launchctl")" \
   "server = false unloads the agent and bootstraps nothing"
 kill -0 "$kept" 2>/dev/null && alive=yes || alive=no
 assert_equals yes "$alive" "and leaves any other ollama serve running"
@@ -185,4 +191,4 @@ test_start "ollama_agent_loader_is_inert_off_macos"
 render "$LOADER_TEMPLATE" linux "$WORK/loader-linux.sh"
 assert_equals 0 "$(grep -c launchctl "$WORK/loader-linux.sh")" "no launchctl outside macOS"
 
-echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"
+print_summary

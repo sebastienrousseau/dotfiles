@@ -12,6 +12,7 @@ set -uo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="${REPO_ROOT:-$(cd "$SCRIPT_DIR/../../.." && pwd)}"
 source "$SCRIPT_DIR/../../framework/assertions.sh"
+source "$SCRIPT_DIR/../../framework/host_path.sh"
 
 WORK="$(mktemp -d -t dot-entrypoints.XXXXXX)"
 trap 'rm -rf "$WORK"' EXIT
@@ -53,6 +54,11 @@ test_start "load_benchmark_rejects_a_bad_run_count"
 run bash "$BENCH" 0
 assert_equals "2" "$RC" "zero runs exits 2"
 assert_contains "Invalid runs value: 0" "$OUT" "and says why"
+
+test_start "load_benchmark_without_zsh"
+run env PATH="$(host_path_without "$WORK/nozsh" zsh)" bash "$BENCH" 1
+assert_equals "1" "$RC" "exits 1"
+assert_contains "zsh is not installed" "$OUT" "and names what is missing"
 
 # ── git pre-commit wrapper ────────────────────────────────────────────────
 # A checkout with a copy of the hook and recording stubs for the two scripts

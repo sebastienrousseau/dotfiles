@@ -45,6 +45,10 @@ SDK_FILES = {
     "fleet-hosts.sh",
     "generations.sh",
     "source-verify.sh",
+    "source-tree.sh",
+    "mise-source.sh",
+    "launchd.sh",
+    "install-go-helper.sh",
 }
 SOURCE = re.compile(r'^\s*(?:source|\.)\s+"([^"]+)"')
 SDK_FORM = re.compile(

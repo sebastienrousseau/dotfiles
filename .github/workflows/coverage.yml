@@ -52,6 +52,15 @@ jobs:
           set -euo pipefail
           bash tools/ci/install-tools.sh shellcheck ripgrep:rg shfmt zsh
 
+      # The tests below also run our Python. The tracer goes into the
+      # interpreter's own folder, since many tests start python3 with an empty
+      # environment. It is ours, with no package: tools/ci/python_coverage.py.
+      - name: Record the Python lines that run
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/python-lines"
+          sudo python3 tools/ci/python_coverage.py install "$RUNNER_TEMP/python-lines"
+
       - name: Run coverage
         env:
           # Floor ratcheted after each slice of #883.
@@ -176,13 +185,16 @@ jobs:
           fail_ci_if_error: false
           verbose: false
 
-      - name: Coverage delta gate
-        # Codecov posts a PR status check on its own (Codecov GitHub
-        # App). This step is a local belt-and-suspenders that fails
-        # the build when measured coverage drops below MIN_COVERAGE_PCT.
-        # The script already exits non-zero on threshold failure; this
-        # job-level step is redundant on purpose so the gate is
-        # visible in the workflow's own status column.
+      # The floor only rises. 84.0% (9443 of 11248 lines) was measured on
+      # 2026-12-29 on a developer machine without jsonschema and ruff; raise it
+      # to just under the figure of the first runs here.
+      - name: Python coverage gate
+        if: success() || failure()
+        run: python3 tools/ci/python_coverage.py report "$RUNNER_TEMP/python-lines" --min 80
+
+      - name: Print the coverage figure
+        # Prints only. The gate is run-coverage.sh, above, which fails below
+        # MIN_COVERAGE_PCT.
         if: success() || failure()
         run: |
           set -euo pipefail

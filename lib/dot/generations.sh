@@ -30,6 +30,8 @@ _DOT_GENERATIONS_LOADED=1
 
 # shellcheck source=lock.sh
 source "$(dirname "${BASH_SOURCE[0]}")/lock.sh"
+# shellcheck source=source-tree.sh
+source "$(dirname "${BASH_SOURCE[0]}")/source-tree.sh"
 
 _DOT_GEN_MANIFEST=.backup_manifest
 _DOT_GEN_META=.backup_meta
@@ -201,9 +203,23 @@ _dot_gen_count() {
   awk -F'\t' -v types=" $* " 'index(types, " " $1 " ") { n++ } END { print n + 0 }' "$dir/$_DOT_GEN_MANIFEST"
 }
 
+# _dot_gen_source: what the apply reads, as a line of .backup_meta: the release
+# of a mise install, else the commit of the checkout. In chezmoi's own hook the
+# source is $CHEZMOI_SOURCE_DIR.
+_dot_gen_source() {
+  local source="${CHEZMOI_SOURCE_DIR:-}"
+  [[ -d "$source" ]] || source="$(dot_applied_tree "$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)")" || source=""
+  if dot_source_is_mise "$source/"; then
+    source="${source##*/github-sebastienrousseau-dotfiles/}"
+    printf 'release=%s\n' "${source%%/*}"
+  else
+    printf 'git_commit=%s\n' "$(git -C "${source:-/}" rev-parse --short HEAD 2>/dev/null || echo unknown)"
+  fi
+}
+
 # _dot_gen_seal DIR REASON STAMP: write .backup_meta.
 _dot_gen_seal() {
-  local seq=0 name n sum source="${DOTFILES_DIR:-$HOME/.dotfiles}"
+  local seq=0 name n sum
   while IFS= read -r name; do
     n="$(dot_gen_meta "$name" seq)"
     [[ ! "$n" =~ ^[0-9]+$ ]] || ((n <= seq)) || seq="$n"
@@ -211,7 +227,7 @@ _dot_gen_seal() {
   sum="$(_dot_gen_sum "$1/$_DOT_GEN_MANIFEST")" || return 1
   {
     printf 'timestamp=%s\nreason=%s\nseq=%s\n' "$3" "$2" "$((seq + 1))"
-    printf 'git_commit=%s\n' "$(git -C "$source" rev-parse --short HEAD 2>/dev/null || echo unknown)"
+    _dot_gen_source
     printf 'files_backed_up=%s\n' "$(_dot_gen_count "$1" file link)"
     printf 'files_new=%s\n' "$(_dot_gen_count "$1" absent)"
     printf 'manifest_sha256=%s\n' "$sum"

@@ -30,8 +30,13 @@
 
 # The dotfiles checkout (chezmoi's working tree; install.sh's SOURCE_DIR,
 # ~/.dotfiles by default), for the aliases, functions and scripts that run
-# its files. A value already set wins.
-[ -n "${DOTFILES_DIR:-}" ] || DOTFILES_DIR={{ template "dotfiles-dir" . }}
+# its files. A value already set wins, unless its folder is gone or is a release
+# that mise installed: a tmux server or an editor from before an update still
+# hands that one down.
+case "${DOTFILES_DIR:-}" in
+  "" | */installs/github-sebastienrousseau-dotfiles/*) DOTFILES_DIR={{ template "dotfiles-dir" . }} ;;
+  *) [ -d "$DOTFILES_DIR" ] || DOTFILES_DIR={{ template "dotfiles-dir" . }} ;;
+esac
 export DOTFILES_DIR
 
 # Helper: prepend path if directory exists (moves to front if already present)

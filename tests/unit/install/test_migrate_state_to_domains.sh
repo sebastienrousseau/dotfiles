@@ -159,7 +159,7 @@ chmod 0500 "$S/dot/agent"
 run "$MIGRATE"
 chmod 0700 "$S/dot/agent"
 if [[ "$(id -u)" == 0 ]]; then
-  echo "  (skipped: root can write a read-only directory)"
+  test_skip "running as root, or no PID 1 to see"
 else
   assert_equals "3" "$RC" "the run reports what it left"
   assert_contains "left $O/checkpoints" "$OUT" "and names it"
@@ -342,9 +342,9 @@ if command -v chezmoi >/dev/null 2>&1; then
   run "$HOOK"
   assert_equals "0|" "$RC|$OUT" "no script beside the source (a packaged install): a silent no-op"
 else
-  echo "  (skip) chezmoi not available: the apply hook is not rendered"
+  test_skip "chezmoi is not installed"
 fi
 
 echo ""
-echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"
+print_summary
 [[ "$TESTS_FAILED" -eq 0 ]]

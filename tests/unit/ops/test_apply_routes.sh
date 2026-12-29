@@ -15,7 +15,7 @@ source "$SCRIPT_DIR/../../framework/assertions.sh"
 source "$SCRIPT_DIR/../../framework/host_path.sh"
 
 if ! chezmoi --version >/dev/null 2>&1; then
-  echo "  (skip) chezmoi not available: the routes cannot be run"
+  test_skip "chezmoi is not installed"
   echo "RESULTS:0:0:0"
   exit 0
 fi
@@ -223,4 +223,4 @@ assert_equals "0 v2" "$RC $(cat "$WORK/elsewhere/.bashrc")" "it applies"
 assert_contains "nothing saved for a rollback: this apply writes to $WORK/elsewhere" "$OUT" "and says so"
 assert_equals "0 $BEFORE" "$(generations) $(home_is)" "the home and its backups are untouched"
 
-echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"
+print_summary

@@ -6,7 +6,7 @@ description: "What works on Windows-native PowerShell 7.5+ vs the bash surface."
 
 # PowerShell parity matrix
 
-This document tracks what is supported on Windows-native PowerShell 7.5+ compared to the bash/zsh surface that ships on macOS and Linux. The repo's positioning has shifted (per [ROADMAP_2026 §6.9](../operations/ROADMAP_2026.md)) to call PowerShell a first-class target rather than "best effort." This page is the contract.
+This document tracks what is supported on Windows-native PowerShell 7.5+ compared to the bash/zsh surface that ships on macOS and Linux. PowerShell is a supported target, and this page says what that covers.
 
 ## Support tiers
 
@@ -92,7 +92,7 @@ WSL 2 runs the Linux `bin/dot`, and the same cases are compared there.
 
 ## Known parity gaps
 
-These are scoped in [`ROADMAP_2026 §C5`](../operations/ROADMAP_2026.md) but not in this PR's scope:
+These do not work on Windows without WSL or Git Bash:
 
 1. **Registry and fleet mutation.** Verified registry installation and multi-node fleet application still use the explicit bash bridge.
 2. **Wallpaper-driven theming.** Native Windows wallpaper extraction and application are not implemented.

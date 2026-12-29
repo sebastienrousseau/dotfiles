@@ -35,6 +35,53 @@
 	{"tool_name":"Bash","tool_input":{"command":"ls $x"},"cwd":"/w"}	tool is not allowed
 	{"tool_name":"Bash","tool_input":{"command":"vault \\\n-d"},"cwd":"/w"}	tool is not allowed
 	{"tool_name":"Bash","tool_input":{"command":""},"cwd":"/w"}	tool is not allowed
+	{"tool_name":"Bash","tool_input":{"command":"cat <(vault show coin)"},"cwd":"/w"}	tool is not allowed
+	{"tool_name":"Bash","tool_input":{"command":"tee >(git push)"},"cwd":"/w"}	tool is not allowed
+	{"tool_name":"Bash","tool_input":{"command":"( git push )"},"cwd":"/w"}	tool is not allowed
+	{"tool_name":"Bash","tool_input":{"command":"((ls) && (vault -d))"},"cwd":"/w"}	tool is not allowed
+	{"tool_name":"Bash","tool_input":{"command":"{ vault -d; }"},"cwd":"/w"}	tool is not allowed
+	{"tool_name":"Bash","tool_input":{"command":"! git push"},"cwd":"/w"}	tool is not allowed
+	{"tool_name":"Bash","tool_input":{"command":"if vault -d x; then ls; fi"},"cwd":"/w"}	tool is not allowed
+	{"tool_name":"Bash","tool_input":{"command":"if ls; then vault -d; else ls; fi"},"cwd":"/w"}	tool is not allowed
+	{"tool_name":"Bash","tool_input":{"command":"for i in 1; do git push; done"},"cwd":"/w"}	tool is not allowed
+	{"tool_name":"Bash","tool_input":{"command":"f() { git push; }; f"},"cwd":"/w"}	tool is not allowed
+	{"tool_name":"Bash","tool_input":{"command":"case $x in\n a) ls ;;\n *) vault -d ;;\nesac"},"cwd":"/w"}	tool is not allowed
+	{"tool_name":"Bash","tool_input":{"command":"env vault -d"},"cwd":"/w"}	tool is not allowed
+	{"tool_name":"Bash","tool_input":{"command":"env -i A=1 vault -d"},"cwd":"/w"}	tool is not allowed
+	{"tool_name":"Bash","tool_input":{"command":"sudo -u root -H git push"},"cwd":"/w"}	tool is not allowed
+	{"tool_name":"Bash","tool_input":{"command":"command git push"},"cwd":"/w"}	tool is not allowed
+	{"tool_name":"Bash","tool_input":{"command":"time git push"},"cwd":"/w"}	tool is not allowed
+	{"tool_name":"Bash","tool_input":{"command":"nice -n 5 git push"},"cwd":"/w"}	tool is not allowed
+	{"tool_name":"Bash","tool_input":{"command":"timeout -k 5 $T git push"},"cwd":"/w"}	tool is not allowed
+	{"tool_name":"Bash","tool_input":{"command":"if A=1 sudo env B=2 timeout 5s git push; then ls; fi"},"cwd":"/w"}	tool is not allowed
+	{"tool_name":"Bash","tool_input":{"command":"ls | xargs git push"},"cwd":"/w"}	tool is not allowed
+	{"tool_name":"Bash","tool_input":{"command":"ls | xargs -n1 -I {} vault show {}"},"cwd":"/w"}	tool is not allowed
+	{"tool_name":"Bash","tool_input":{"command":"ls | xargs -n1 -I {} vault show coin{}"},"cwd":"/w"}	tool is not allowed
+	{"tool_name":"Bash","tool_input":{"command":"find . -name x -exec git push {} +"},"cwd":"/w"}	tool is not allowed
+	{"tool_name":"Bash","tool_input":{"command":"find . -name 'git push'"},"cwd":"/w"}	tool is not allowed
+	{"tool_name":"Bash","tool_input":{"command":"bash -c 'git push'"},"cwd":"/w"}	tool is not allowed
+	{"tool_name":"Bash","tool_input":{"command":"sh -lc \"vault -d x\""},"cwd":"/w"}	tool is not allowed
+	{"tool_name":"Bash","tool_input":{"command":"eval 'vault -d'"},"cwd":"/w"}	tool is not allowed
+	{"tool_name":"Bash","tool_input":{"command":"sudo bash -c 'ls; vault -d'"},"cwd":"/w"}	tool is not allowed
+	{"tool_name":"Bash","tool_input":{"command":"/opt/bin/vault -d"},"cwd":"/w"}	tool is not allowed
+	{"tool_name":"Bash","tool_input":{"command":"sudo /opt/bin/vault -d"},"cwd":"/w"}	tool is not allowed
+	{"tool_name":"Bash","tool_input":{"command":"\\vault -d"},"cwd":"/w"}	tool is not allowed
+	{"tool_name":"Bash","tool_input":{"command":"vault  show\tcoin"},"cwd":"/w"}	tool is not allowed
+	{"tool_name":"Bash","tool_input":{"command":"'vault' \"-d\" x"},"cwd":"/w"}	tool is not allowed
+	{"tool_name":"Bash","tool_input":{"command":"echo git push"},"cwd":"/w"}	tool is not allowed
+	{"tool_name":"Bash","tool_input":{"command":"git commit -m 'git push'"},"cwd":"/w"}	tool is not allowed
+	{"tool_name":"Bash","tool_input":{"command":"sudo git commit -m 'say git push'"},"cwd":"/w"}	tool is not allowed
+	{"tool_name":"Bash","tool_input":{"command":"ls | xargs grep 'git push'"},"cwd":"/w"}	tool is not allowed
+	{"tool_name":"Bash","tool_input":{"command":"sudo -u"},"cwd":"/w"}	tool is not allowed
+	{"tool_name":"Bash","tool_input":{"command":"case git in push) ls;; esac"},"cwd":"/w"}	tool is not allowed
+	{"tool_name":"Bash","tool_input":{"command":"sudo sudo sudo git push"},"cwd":"/w"}	tool is not allowed
+	{"tool_name":"Bash","tool_input":{"command":"sudo -u find git push"},"cwd":"/w"}	tool is not allowed
+	{"tool_name":"Bash","tool_input":{"command":"env A=1"},"cwd":"/w"}	tool is not allowed
+	{"tool_name":"Bash","tool_input":{"command":"xargs"},"cwd":"/w"}	tool is not allowed
+	{"tool_name":"Bash","tool_input":{"command":"sudo git status"},"cwd":"/w"}	tool is not allowed
+	{"tool_name":"Bash","tool_input":{"command":"/"},"cwd":"/w"}	tool is not allowed
+	{"tool_name":"Bash","tool_input":{"command":"sudo //"},"cwd":"/w"}	tool is not allowed
+	{"tool_name":"Bash","tool_input":{"command":"a//b/ git push"},"cwd":"/w"}	tool is not allowed
 	{"tool_name":"WebFetch","tool_input":{"url":"https://a.example.com/x"},"cwd":"/w"}	tool is not allowed
 	{"tool_name":"WebFetch","tool_input":{"url":"https://EVIL.example.com"},"cwd":"/w"}	tool is not allowed
 	{"tool_name":"WebFetch","tool_input":{"url":"http://example.com:80/"},"cwd":"/w"}	tool is not allowed
@@ -79,6 +126,53 @@ tools = ["*"]	{"tool_name":"Bash","tool_input":{"command":"ls &&"},"cwd":"/w"}	a
 tools = ["*"]	{"tool_name":"Bash","tool_input":{"command":"ls $x"},"cwd":"/w"}	allow
 tools = ["*"]	{"tool_name":"Bash","tool_input":{"command":"vault \\\n-d"},"cwd":"/w"}	allow
 tools = ["*"]	{"tool_name":"Bash","tool_input":{"command":""},"cwd":"/w"}	allow
+tools = ["*"]	{"tool_name":"Bash","tool_input":{"command":"cat <(vault show coin)"},"cwd":"/w"}	allow
+tools = ["*"]	{"tool_name":"Bash","tool_input":{"command":"tee >(git push)"},"cwd":"/w"}	allow
+tools = ["*"]	{"tool_name":"Bash","tool_input":{"command":"( git push )"},"cwd":"/w"}	allow
+tools = ["*"]	{"tool_name":"Bash","tool_input":{"command":"((ls) && (vault -d))"},"cwd":"/w"}	allow
+tools = ["*"]	{"tool_name":"Bash","tool_input":{"command":"{ vault -d; }"},"cwd":"/w"}	allow
+tools = ["*"]	{"tool_name":"Bash","tool_input":{"command":"! git push"},"cwd":"/w"}	allow
+tools = ["*"]	{"tool_name":"Bash","tool_input":{"command":"if vault -d x; then ls; fi"},"cwd":"/w"}	allow
+tools = ["*"]	{"tool_name":"Bash","tool_input":{"command":"if ls; then vault -d; else ls; fi"},"cwd":"/w"}	allow
+tools = ["*"]	{"tool_name":"Bash","tool_input":{"command":"for i in 1; do git push; done"},"cwd":"/w"}	allow
+tools = ["*"]	{"tool_name":"Bash","tool_input":{"command":"f() { git push; }; f"},"cwd":"/w"}	allow
+tools = ["*"]	{"tool_name":"Bash","tool_input":{"command":"case $x in\n a) ls ;;\n *) vault -d ;;\nesac"},"cwd":"/w"}	allow
+tools = ["*"]	{"tool_name":"Bash","tool_input":{"command":"env vault -d"},"cwd":"/w"}	allow
+tools = ["*"]	{"tool_name":"Bash","tool_input":{"command":"env -i A=1 vault -d"},"cwd":"/w"}	allow
+tools = ["*"]	{"tool_name":"Bash","tool_input":{"command":"sudo -u root -H git push"},"cwd":"/w"}	allow
+tools = ["*"]	{"tool_name":"Bash","tool_input":{"command":"command git push"},"cwd":"/w"}	allow
+tools = ["*"]	{"tool_name":"Bash","tool_input":{"command":"time git push"},"cwd":"/w"}	allow
+tools = ["*"]	{"tool_name":"Bash","tool_input":{"command":"nice -n 5 git push"},"cwd":"/w"}	allow
+tools = ["*"]	{"tool_name":"Bash","tool_input":{"command":"timeout -k 5 $T git push"},"cwd":"/w"}	allow
+tools = ["*"]	{"tool_name":"Bash","tool_input":{"command":"if A=1 sudo env B=2 timeout 5s git push; then ls; fi"},"cwd":"/w"}	allow
+tools = ["*"]	{"tool_name":"Bash","tool_input":{"command":"ls | xargs git push"},"cwd":"/w"}	allow
+tools = ["*"]	{"tool_name":"Bash","tool_input":{"command":"ls | xargs -n1 -I {} vault show {}"},"cwd":"/w"}	allow
+tools = ["*"]	{"tool_name":"Bash","tool_input":{"command":"ls | xargs -n1 -I {} vault show coin{}"},"cwd":"/w"}	allow
+tools = ["*"]	{"tool_name":"Bash","tool_input":{"command":"find . -name x -exec git push {} +"},"cwd":"/w"}	allow
+tools = ["*"]	{"tool_name":"Bash","tool_input":{"command":"find . -name 'git push'"},"cwd":"/w"}	allow
+tools = ["*"]	{"tool_name":"Bash","tool_input":{"command":"bash -c 'git push'"},"cwd":"/w"}	allow
+tools = ["*"]	{"tool_name":"Bash","tool_input":{"command":"sh -lc \"vault -d x\""},"cwd":"/w"}	allow
+tools = ["*"]	{"tool_name":"Bash","tool_input":{"command":"eval 'vault -d'"},"cwd":"/w"}	allow
+tools = ["*"]	{"tool_name":"Bash","tool_input":{"command":"sudo bash -c 'ls; vault -d'"},"cwd":"/w"}	allow
+tools = ["*"]	{"tool_name":"Bash","tool_input":{"command":"/opt/bin/vault -d"},"cwd":"/w"}	allow
+tools = ["*"]	{"tool_name":"Bash","tool_input":{"command":"sudo /opt/bin/vault -d"},"cwd":"/w"}	allow
+tools = ["*"]	{"tool_name":"Bash","tool_input":{"command":"\\vault -d"},"cwd":"/w"}	allow
+tools = ["*"]	{"tool_name":"Bash","tool_input":{"command":"vault  show\tcoin"},"cwd":"/w"}	allow
+tools = ["*"]	{"tool_name":"Bash","tool_input":{"command":"'vault' \"-d\" x"},"cwd":"/w"}	allow
+tools = ["*"]	{"tool_name":"Bash","tool_input":{"command":"echo git push"},"cwd":"/w"}	allow
+tools = ["*"]	{"tool_name":"Bash","tool_input":{"command":"git commit -m 'git push'"},"cwd":"/w"}	allow
+tools = ["*"]	{"tool_name":"Bash","tool_input":{"command":"sudo git commit -m 'say git push'"},"cwd":"/w"}	allow
+tools = ["*"]	{"tool_name":"Bash","tool_input":{"command":"ls | xargs grep 'git push'"},"cwd":"/w"}	allow
+tools = ["*"]	{"tool_name":"Bash","tool_input":{"command":"sudo -u"},"cwd":"/w"}	allow
+tools = ["*"]	{"tool_name":"Bash","tool_input":{"command":"case git in push) ls;; esac"},"cwd":"/w"}	allow
+tools = ["*"]	{"tool_name":"Bash","tool_input":{"command":"sudo sudo sudo git push"},"cwd":"/w"}	allow
+tools = ["*"]	{"tool_name":"Bash","tool_input":{"command":"sudo -u find git push"},"cwd":"/w"}	allow
+tools = ["*"]	{"tool_name":"Bash","tool_input":{"command":"env A=1"},"cwd":"/w"}	allow
+tools = ["*"]	{"tool_name":"Bash","tool_input":{"command":"xargs"},"cwd":"/w"}	allow
+tools = ["*"]	{"tool_name":"Bash","tool_input":{"command":"sudo git status"},"cwd":"/w"}	allow
+tools = ["*"]	{"tool_name":"Bash","tool_input":{"command":"/"},"cwd":"/w"}	allow
+tools = ["*"]	{"tool_name":"Bash","tool_input":{"command":"sudo //"},"cwd":"/w"}	allow
+tools = ["*"]	{"tool_name":"Bash","tool_input":{"command":"a//b/ git push"},"cwd":"/w"}	allow
 tools = ["*"]	{"tool_name":"WebFetch","tool_input":{"url":"https://a.example.com/x"},"cwd":"/w"}	allow
 tools = ["*"]	{"tool_name":"WebFetch","tool_input":{"url":"https://EVIL.example.com"},"cwd":"/w"}	allow
 tools = ["*"]	{"tool_name":"WebFetch","tool_input":{"url":"http://example.com:80/"},"cwd":"/w"}	allow
@@ -123,6 +217,53 @@ tools = ["read"]	{"tool_name":"Bash","tool_input":{"command":"ls &&"},"cwd":"/w"
 tools = ["read"]	{"tool_name":"Bash","tool_input":{"command":"ls $x"},"cwd":"/w"}	tool is not allowed
 tools = ["read"]	{"tool_name":"Bash","tool_input":{"command":"vault \\\n-d"},"cwd":"/w"}	tool is not allowed
 tools = ["read"]	{"tool_name":"Bash","tool_input":{"command":""},"cwd":"/w"}	tool is not allowed
+tools = ["read"]	{"tool_name":"Bash","tool_input":{"command":"cat <(vault show coin)"},"cwd":"/w"}	tool is not allowed
+tools = ["read"]	{"tool_name":"Bash","tool_input":{"command":"tee >(git push)"},"cwd":"/w"}	tool is not allowed
+tools = ["read"]	{"tool_name":"Bash","tool_input":{"command":"( git push )"},"cwd":"/w"}	tool is not allowed
+tools = ["read"]	{"tool_name":"Bash","tool_input":{"command":"((ls) && (vault -d))"},"cwd":"/w"}	tool is not allowed
+tools = ["read"]	{"tool_name":"Bash","tool_input":{"command":"{ vault -d; }"},"cwd":"/w"}	tool is not allowed
+tools = ["read"]	{"tool_name":"Bash","tool_input":{"command":"! git push"},"cwd":"/w"}	tool is not allowed
+tools = ["read"]	{"tool_name":"Bash","tool_input":{"command":"if vault -d x; then ls; fi"},"cwd":"/w"}	tool is not allowed
+tools = ["read"]	{"tool_name":"Bash","tool_input":{"command":"if ls; then vault -d; else ls; fi"},"cwd":"/w"}	tool is not allowed
+tools = ["read"]	{"tool_name":"Bash","tool_input":{"command":"for i in 1; do git push; done"},"cwd":"/w"}	tool is not allowed
+tools = ["read"]	{"tool_name":"Bash","tool_input":{"command":"f() { git push; }; f"},"cwd":"/w"}	tool is not allowed
+tools = ["read"]	{"tool_name":"Bash","tool_input":{"command":"case $x in\n a) ls ;;\n *) vault -d ;;\nesac"},"cwd":"/w"}	tool is not allowed
+tools = ["read"]	{"tool_name":"Bash","tool_input":{"command":"env vault -d"},"cwd":"/w"}	tool is not allowed
+tools = ["read"]	{"tool_name":"Bash","tool_input":{"command":"env -i A=1 vault -d"},"cwd":"/w"}	tool is not allowed
+tools = ["read"]	{"tool_name":"Bash","tool_input":{"command":"sudo -u root -H git push"},"cwd":"/w"}	tool is not allowed
+tools = ["read"]	{"tool_name":"Bash","tool_input":{"command":"command git push"},"cwd":"/w"}	tool is not allowed
+tools = ["read"]	{"tool_name":"Bash","tool_input":{"command":"time git push"},"cwd":"/w"}	tool is not allowed
+tools = ["read"]	{"tool_name":"Bash","tool_input":{"command":"nice -n 5 git push"},"cwd":"/w"}	tool is not allowed
+tools = ["read"]	{"tool_name":"Bash","tool_input":{"command":"timeout -k 5 $T git push"},"cwd":"/w"}	tool is not allowed
+tools = ["read"]	{"tool_name":"Bash","tool_input":{"command":"if A=1 sudo env B=2 timeout 5s git push; then ls; fi"},"cwd":"/w"}	tool is not allowed
+tools = ["read"]	{"tool_name":"Bash","tool_input":{"command":"ls | xargs git push"},"cwd":"/w"}	tool is not allowed
+tools = ["read"]	{"tool_name":"Bash","tool_input":{"command":"ls | xargs -n1 -I {} vault show {}"},"cwd":"/w"}	tool is not allowed
+tools = ["read"]	{"tool_name":"Bash","tool_input":{"command":"ls | xargs -n1 -I {} vault show coin{}"},"cwd":"/w"}	tool is not allowed
+tools = ["read"]	{"tool_name":"Bash","tool_input":{"command":"find . -name x -exec git push {} +"},"cwd":"/w"}	tool is not allowed
+tools = ["read"]	{"tool_name":"Bash","tool_input":{"command":"find . -name 'git push'"},"cwd":"/w"}	tool is not allowed
+tools = ["read"]	{"tool_name":"Bash","tool_input":{"command":"bash -c 'git push'"},"cwd":"/w"}	tool is not allowed
+tools = ["read"]	{"tool_name":"Bash","tool_input":{"command":"sh -lc \"vault -d x\""},"cwd":"/w"}	tool is not allowed
+tools = ["read"]	{"tool_name":"Bash","tool_input":{"command":"eval 'vault -d'"},"cwd":"/w"}	tool is not allowed
+tools = ["read"]	{"tool_name":"Bash","tool_input":{"command":"sudo bash -c 'ls; vault -d'"},"cwd":"/w"}	tool is not allowed
+tools = ["read"]	{"tool_name":"Bash","tool_input":{"command":"/opt/bin/vault -d"},"cwd":"/w"}	tool is not allowed
+tools = ["read"]	{"tool_name":"Bash","tool_input":{"command":"sudo /opt/bin/vault -d"},"cwd":"/w"}	tool is not allowed
+tools = ["read"]	{"tool_name":"Bash","tool_input":{"command":"\\vault -d"},"cwd":"/w"}	tool is not allowed
+tools = ["read"]	{"tool_name":"Bash","tool_input":{"command":"vault  show\tcoin"},"cwd":"/w"}	tool is not allowed
+tools = ["read"]	{"tool_name":"Bash","tool_input":{"command":"'vault' \"-d\" x"},"cwd":"/w"}	tool is not allowed
+tools = ["read"]	{"tool_name":"Bash","tool_input":{"command":"echo git push"},"cwd":"/w"}	tool is not allowed
+tools = ["read"]	{"tool_name":"Bash","tool_input":{"command":"git commit -m 'git push'"},"cwd":"/w"}	tool is not allowed
+tools = ["read"]	{"tool_name":"Bash","tool_input":{"command":"sudo git commit -m 'say git push'"},"cwd":"/w"}	tool is not allowed
+tools = ["read"]	{"tool_name":"Bash","tool_input":{"command":"ls | xargs grep 'git push'"},"cwd":"/w"}	tool is not allowed
+tools = ["read"]	{"tool_name":"Bash","tool_input":{"command":"sudo -u"},"cwd":"/w"}	tool is not allowed
+tools = ["read"]	{"tool_name":"Bash","tool_input":{"command":"case git in push) ls;; esac"},"cwd":"/w"}	tool is not allowed
+tools = ["read"]	{"tool_name":"Bash","tool_input":{"command":"sudo sudo sudo git push"},"cwd":"/w"}	tool is not allowed
+tools = ["read"]	{"tool_name":"Bash","tool_input":{"command":"sudo -u find git push"},"cwd":"/w"}	tool is not allowed
+tools = ["read"]	{"tool_name":"Bash","tool_input":{"command":"env A=1"},"cwd":"/w"}	tool is not allowed
+tools = ["read"]	{"tool_name":"Bash","tool_input":{"command":"xargs"},"cwd":"/w"}	tool is not allowed
+tools = ["read"]	{"tool_name":"Bash","tool_input":{"command":"sudo git status"},"cwd":"/w"}	tool is not allowed
+tools = ["read"]	{"tool_name":"Bash","tool_input":{"command":"/"},"cwd":"/w"}	tool is not allowed
+tools = ["read"]	{"tool_name":"Bash","tool_input":{"command":"sudo //"},"cwd":"/w"}	tool is not allowed
+tools = ["read"]	{"tool_name":"Bash","tool_input":{"command":"a//b/ git push"},"cwd":"/w"}	tool is not allowed
 tools = ["read"]	{"tool_name":"WebFetch","tool_input":{"url":"https://a.example.com/x"},"cwd":"/w"}	tool is not allowed
 tools = ["read"]	{"tool_name":"WebFetch","tool_input":{"url":"https://EVIL.example.com"},"cwd":"/w"}	tool is not allowed
 tools = ["read"]	{"tool_name":"WebFetch","tool_input":{"url":"http://example.com:80/"},"cwd":"/w"}	tool is not allowed
@@ -167,6 +308,53 @@ tools = ["sh*"]; tools_deny = ["Bash"]	{"tool_name":"Bash","tool_input":{"comman
 tools = ["sh*"]; tools_deny = ["Bash"]	{"tool_name":"Bash","tool_input":{"command":"ls $x"},"cwd":"/w"}	tool is denied
 tools = ["sh*"]; tools_deny = ["Bash"]	{"tool_name":"Bash","tool_input":{"command":"vault \\\n-d"},"cwd":"/w"}	tool is denied
 tools = ["sh*"]; tools_deny = ["Bash"]	{"tool_name":"Bash","tool_input":{"command":""},"cwd":"/w"}	tool is denied
+tools = ["sh*"]; tools_deny = ["Bash"]	{"tool_name":"Bash","tool_input":{"command":"cat <(vault show coin)"},"cwd":"/w"}	tool is denied
+tools = ["sh*"]; tools_deny = ["Bash"]	{"tool_name":"Bash","tool_input":{"command":"tee >(git push)"},"cwd":"/w"}	tool is denied
+tools = ["sh*"]; tools_deny = ["Bash"]	{"tool_name":"Bash","tool_input":{"command":"( git push )"},"cwd":"/w"}	tool is denied
+tools = ["sh*"]; tools_deny = ["Bash"]	{"tool_name":"Bash","tool_input":{"command":"((ls) && (vault -d))"},"cwd":"/w"}	tool is denied
+tools = ["sh*"]; tools_deny = ["Bash"]	{"tool_name":"Bash","tool_input":{"command":"{ vault -d; }"},"cwd":"/w"}	tool is denied
+tools = ["sh*"]; tools_deny = ["Bash"]	{"tool_name":"Bash","tool_input":{"command":"! git push"},"cwd":"/w"}	tool is denied
+tools = ["sh*"]; tools_deny = ["Bash"]	{"tool_name":"Bash","tool_input":{"command":"if vault -d x; then ls; fi"},"cwd":"/w"}	tool is denied
+tools = ["sh*"]; tools_deny = ["Bash"]	{"tool_name":"Bash","tool_input":{"command":"if ls; then vault -d; else ls; fi"},"cwd":"/w"}	tool is denied
+tools = ["sh*"]; tools_deny = ["Bash"]	{"tool_name":"Bash","tool_input":{"command":"for i in 1; do git push; done"},"cwd":"/w"}	tool is denied
+tools = ["sh*"]; tools_deny = ["Bash"]	{"tool_name":"Bash","tool_input":{"command":"f() { git push; }; f"},"cwd":"/w"}	tool is denied
+tools = ["sh*"]; tools_deny = ["Bash"]	{"tool_name":"Bash","tool_input":{"command":"case $x in\n a) ls ;;\n *) vault -d ;;\nesac"},"cwd":"/w"}	tool is denied
+tools = ["sh*"]; tools_deny = ["Bash"]	{"tool_name":"Bash","tool_input":{"command":"env vault -d"},"cwd":"/w"}	tool is denied
+tools = ["sh*"]; tools_deny = ["Bash"]	{"tool_name":"Bash","tool_input":{"command":"env -i A=1 vault -d"},"cwd":"/w"}	tool is denied
+tools = ["sh*"]; tools_deny = ["Bash"]	{"tool_name":"Bash","tool_input":{"command":"sudo -u root -H git push"},"cwd":"/w"}	tool is denied
+tools = ["sh*"]; tools_deny = ["Bash"]	{"tool_name":"Bash","tool_input":{"command":"command git push"},"cwd":"/w"}	tool is denied
+tools = ["sh*"]; tools_deny = ["Bash"]	{"tool_name":"Bash","tool_input":{"command":"time git push"},"cwd":"/w"}	tool is denied
+tools = ["sh*"]; tools_deny = ["Bash"]	{"tool_name":"Bash","tool_input":{"command":"nice -n 5 git push"},"cwd":"/w"}	tool is denied
+tools = ["sh*"]; tools_deny = ["Bash"]	{"tool_name":"Bash","tool_input":{"command":"timeout -k 5 $T git push"},"cwd":"/w"}	tool is denied
+tools = ["sh*"]; tools_deny = ["Bash"]	{"tool_name":"Bash","tool_input":{"command":"if A=1 sudo env B=2 timeout 5s git push; then ls; fi"},"cwd":"/w"}	tool is denied
+tools = ["sh*"]; tools_deny = ["Bash"]	{"tool_name":"Bash","tool_input":{"command":"ls | xargs git push"},"cwd":"/w"}	tool is denied
+tools = ["sh*"]; tools_deny = ["Bash"]	{"tool_name":"Bash","tool_input":{"command":"ls | xargs -n1 -I {} vault show {}"},"cwd":"/w"}	tool is denied
+tools = ["sh*"]; tools_deny = ["Bash"]	{"tool_name":"Bash","tool_input":{"command":"ls | xargs -n1 -I {} vault show coin{}"},"cwd":"/w"}	tool is denied
+tools = ["sh*"]; tools_deny = ["Bash"]	{"tool_name":"Bash","tool_input":{"command":"find . -name x -exec git push {} +"},"cwd":"/w"}	tool is denied
+tools = ["sh*"]; tools_deny = ["Bash"]	{"tool_name":"Bash","tool_input":{"command":"find . -name 'git push'"},"cwd":"/w"}	tool is denied
+tools = ["sh*"]; tools_deny = ["Bash"]	{"tool_name":"Bash","tool_input":{"command":"bash -c 'git push'"},"cwd":"/w"}	tool is denied
+tools = ["sh*"]; tools_deny = ["Bash"]	{"tool_name":"Bash","tool_input":{"command":"sh -lc \"vault -d x\""},"cwd":"/w"}	tool is denied
+tools = ["sh*"]; tools_deny = ["Bash"]	{"tool_name":"Bash","tool_input":{"command":"eval 'vault -d'"},"cwd":"/w"}	tool is denied
+tools = ["sh*"]; tools_deny = ["Bash"]	{"tool_name":"Bash","tool_input":{"command":"sudo bash -c 'ls; vault -d'"},"cwd":"/w"}	tool is denied
+tools = ["sh*"]; tools_deny = ["Bash"]	{"tool_name":"Bash","tool_input":{"command":"/opt/bin/vault -d"},"cwd":"/w"}	tool is denied
+tools = ["sh*"]; tools_deny = ["Bash"]	{"tool_name":"Bash","tool_input":{"command":"sudo /opt/bin/vault -d"},"cwd":"/w"}	tool is denied
+tools = ["sh*"]; tools_deny = ["Bash"]	{"tool_name":"Bash","tool_input":{"command":"\\vault -d"},"cwd":"/w"}	tool is denied
+tools = ["sh*"]; tools_deny = ["Bash"]	{"tool_name":"Bash","tool_input":{"command":"vault  show\tcoin"},"cwd":"/w"}	tool is denied
+tools = ["sh*"]; tools_deny = ["Bash"]	{"tool_name":"Bash","tool_input":{"command":"'vault' \"-d\" x"},"cwd":"/w"}	tool is denied
+tools = ["sh*"]; tools_deny = ["Bash"]	{"tool_name":"Bash","tool_input":{"command":"echo git push"},"cwd":"/w"}	tool is denied
+tools = ["sh*"]; tools_deny = ["Bash"]	{"tool_name":"Bash","tool_input":{"command":"git commit -m 'git push'"},"cwd":"/w"}	tool is denied
+tools = ["sh*"]; tools_deny = ["Bash"]	{"tool_name":"Bash","tool_input":{"command":"sudo git commit -m 'say git push'"},"cwd":"/w"}	tool is denied
+tools = ["sh*"]; tools_deny = ["Bash"]	{"tool_name":"Bash","tool_input":{"command":"ls | xargs grep 'git push'"},"cwd":"/w"}	tool is denied
+tools = ["sh*"]; tools_deny = ["Bash"]	{"tool_name":"Bash","tool_input":{"command":"sudo -u"},"cwd":"/w"}	tool is denied
+tools = ["sh*"]; tools_deny = ["Bash"]	{"tool_name":"Bash","tool_input":{"command":"case git in push) ls;; esac"},"cwd":"/w"}	tool is denied
+tools = ["sh*"]; tools_deny = ["Bash"]	{"tool_name":"Bash","tool_input":{"command":"sudo sudo sudo git push"},"cwd":"/w"}	tool is denied
+tools = ["sh*"]; tools_deny = ["Bash"]	{"tool_name":"Bash","tool_input":{"command":"sudo -u find git push"},"cwd":"/w"}	tool is denied
+tools = ["sh*"]; tools_deny = ["Bash"]	{"tool_name":"Bash","tool_input":{"command":"env A=1"},"cwd":"/w"}	tool is denied
+tools = ["sh*"]; tools_deny = ["Bash"]	{"tool_name":"Bash","tool_input":{"command":"xargs"},"cwd":"/w"}	tool is denied
+tools = ["sh*"]; tools_deny = ["Bash"]	{"tool_name":"Bash","tool_input":{"command":"sudo git status"},"cwd":"/w"}	tool is denied
+tools = ["sh*"]; tools_deny = ["Bash"]	{"tool_name":"Bash","tool_input":{"command":"/"},"cwd":"/w"}	tool is denied
+tools = ["sh*"]; tools_deny = ["Bash"]	{"tool_name":"Bash","tool_input":{"command":"sudo //"},"cwd":"/w"}	tool is denied
+tools = ["sh*"]; tools_deny = ["Bash"]	{"tool_name":"Bash","tool_input":{"command":"a//b/ git push"},"cwd":"/w"}	tool is denied
 tools = ["sh*"]; tools_deny = ["Bash"]	{"tool_name":"WebFetch","tool_input":{"url":"https://a.example.com/x"},"cwd":"/w"}	tool is not allowed
 tools = ["sh*"]; tools_deny = ["Bash"]	{"tool_name":"WebFetch","tool_input":{"url":"https://EVIL.example.com"},"cwd":"/w"}	tool is not allowed
 tools = ["sh*"]; tools_deny = ["Bash"]	{"tool_name":"WebFetch","tool_input":{"url":"http://example.com:80/"},"cwd":"/w"}	tool is not allowed
@@ -211,6 +399,53 @@ tools = ["*"]; paths_allow = ["{cwd}/**"]; paths_deny = ["{cwd}/.env", "**/secre
 tools = ["*"]; paths_allow = ["{cwd}/**"]; paths_deny = ["{cwd}/.env", "**/secret/*"]	{"tool_name":"Bash","tool_input":{"command":"ls $x"},"cwd":"/w"}	allow
 tools = ["*"]; paths_allow = ["{cwd}/**"]; paths_deny = ["{cwd}/.env", "**/secret/*"]	{"tool_name":"Bash","tool_input":{"command":"vault \\\n-d"},"cwd":"/w"}	allow
 tools = ["*"]; paths_allow = ["{cwd}/**"]; paths_deny = ["{cwd}/.env", "**/secret/*"]	{"tool_name":"Bash","tool_input":{"command":""},"cwd":"/w"}	allow
+tools = ["*"]; paths_allow = ["{cwd}/**"]; paths_deny = ["{cwd}/.env", "**/secret/*"]	{"tool_name":"Bash","tool_input":{"command":"cat <(vault show coin)"},"cwd":"/w"}	allow
+tools = ["*"]; paths_allow = ["{cwd}/**"]; paths_deny = ["{cwd}/.env", "**/secret/*"]	{"tool_name":"Bash","tool_input":{"command":"tee >(git push)"},"cwd":"/w"}	allow
+tools = ["*"]; paths_allow = ["{cwd}/**"]; paths_deny = ["{cwd}/.env", "**/secret/*"]	{"tool_name":"Bash","tool_input":{"command":"( git push )"},"cwd":"/w"}	allow
+tools = ["*"]; paths_allow = ["{cwd}/**"]; paths_deny = ["{cwd}/.env", "**/secret/*"]	{"tool_name":"Bash","tool_input":{"command":"((ls) && (vault -d))"},"cwd":"/w"}	allow
+tools = ["*"]; paths_allow = ["{cwd}/**"]; paths_deny = ["{cwd}/.env", "**/secret/*"]	{"tool_name":"Bash","tool_input":{"command":"{ vault -d; }"},"cwd":"/w"}	allow
+tools = ["*"]; paths_allow = ["{cwd}/**"]; paths_deny = ["{cwd}/.env", "**/secret/*"]	{"tool_name":"Bash","tool_input":{"command":"! git push"},"cwd":"/w"}	allow
+tools = ["*"]; paths_allow = ["{cwd}/**"]; paths_deny = ["{cwd}/.env", "**/secret/*"]	{"tool_name":"Bash","tool_input":{"command":"if vault -d x; then ls; fi"},"cwd":"/w"}	allow
+tools = ["*"]; paths_allow = ["{cwd}/**"]; paths_deny = ["{cwd}/.env", "**/secret/*"]	{"tool_name":"Bash","tool_input":{"command":"if ls; then vault -d; else ls; fi"},"cwd":"/w"}	allow
+tools = ["*"]; paths_allow = ["{cwd}/**"]; paths_deny = ["{cwd}/.env", "**/secret/*"]	{"tool_name":"Bash","tool_input":{"command":"for i in 1; do git push; done"},"cwd":"/w"}	allow
+tools = ["*"]; paths_allow = ["{cwd}/**"]; paths_deny = ["{cwd}/.env", "**/secret/*"]	{"tool_name":"Bash","tool_input":{"command":"f() { git push; }; f"},"cwd":"/w"}	allow
+tools = ["*"]; paths_allow = ["{cwd}/**"]; paths_deny = ["{cwd}/.env", "**/secret/*"]	{"tool_name":"Bash","tool_input":{"command":"case $x in\n a) ls ;;\n *) vault -d ;;\nesac"},"cwd":"/w"}	allow
+tools = ["*"]; paths_allow = ["{cwd}/**"]; paths_deny = ["{cwd}/.env", "**/secret/*"]	{"tool_name":"Bash","tool_input":{"command":"env vault -d"},"cwd":"/w"}	allow
+tools = ["*"]; paths_allow = ["{cwd}/**"]; paths_deny = ["{cwd}/.env", "**/secret/*"]	{"tool_name":"Bash","tool_input":{"command":"env -i A=1 vault -d"},"cwd":"/w"}	allow
+tools = ["*"]; paths_allow = ["{cwd}/**"]; paths_deny = ["{cwd}/.env", "**/secret/*"]	{"tool_name":"Bash","tool_input":{"command":"sudo -u root -H git push"},"cwd":"/w"}	allow
+tools = ["*"]; paths_allow = ["{cwd}/**"]; paths_deny = ["{cwd}/.env", "**/secret/*"]	{"tool_name":"Bash","tool_input":{"command":"command git push"},"cwd":"/w"}	allow
+tools = ["*"]; paths_allow = ["{cwd}/**"]; paths_deny = ["{cwd}/.env", "**/secret/*"]	{"tool_name":"Bash","tool_input":{"command":"time git push"},"cwd":"/w"}	allow
+tools = ["*"]; paths_allow = ["{cwd}/**"]; paths_deny = ["{cwd}/.env", "**/secret/*"]	{"tool_name":"Bash","tool_input":{"command":"nice -n 5 git push"},"cwd":"/w"}	allow
+tools = ["*"]; paths_allow = ["{cwd}/**"]; paths_deny = ["{cwd}/.env", "**/secret/*"]	{"tool_name":"Bash","tool_input":{"command":"timeout -k 5 $T git push"},"cwd":"/w"}	allow
+tools = ["*"]; paths_allow = ["{cwd}/**"]; paths_deny = ["{cwd}/.env", "**/secret/*"]	{"tool_name":"Bash","tool_input":{"command":"if A=1 sudo env B=2 timeout 5s git push; then ls; fi"},"cwd":"/w"}	allow
+tools = ["*"]; paths_allow = ["{cwd}/**"]; paths_deny = ["{cwd}/.env", "**/secret/*"]	{"tool_name":"Bash","tool_input":{"command":"ls | xargs git push"},"cwd":"/w"}	allow
+tools = ["*"]; paths_allow = ["{cwd}/**"]; paths_deny = ["{cwd}/.env", "**/secret/*"]	{"tool_name":"Bash","tool_input":{"command":"ls | xargs -n1 -I {} vault show {}"},"cwd":"/w"}	allow
+tools = ["*"]; paths_allow = ["{cwd}/**"]; paths_deny = ["{cwd}/.env", "**/secret/*"]	{"tool_name":"Bash","tool_input":{"command":"ls | xargs -n1 -I {} vault show coin{}"},"cwd":"/w"}	allow
+tools = ["*"]; paths_allow = ["{cwd}/**"]; paths_deny = ["{cwd}/.env", "**/secret/*"]	{"tool_name":"Bash","tool_input":{"command":"find . -name x -exec git push {} +"},"cwd":"/w"}	allow
+tools = ["*"]; paths_allow = ["{cwd}/**"]; paths_deny = ["{cwd}/.env", "**/secret/*"]	{"tool_name":"Bash","tool_input":{"command":"find . -name 'git push'"},"cwd":"/w"}	allow
+tools = ["*"]; paths_allow = ["{cwd}/**"]; paths_deny = ["{cwd}/.env", "**/secret/*"]	{"tool_name":"Bash","tool_input":{"command":"bash -c 'git push'"},"cwd":"/w"}	allow
+tools = ["*"]; paths_allow = ["{cwd}/**"]; paths_deny = ["{cwd}/.env", "**/secret/*"]	{"tool_name":"Bash","tool_input":{"command":"sh -lc \"vault -d x\""},"cwd":"/w"}	allow
+tools = ["*"]; paths_allow = ["{cwd}/**"]; paths_deny = ["{cwd}/.env", "**/secret/*"]	{"tool_name":"Bash","tool_input":{"command":"eval 'vault -d'"},"cwd":"/w"}	allow
+tools = ["*"]; paths_allow = ["{cwd}/**"]; paths_deny = ["{cwd}/.env", "**/secret/*"]	{"tool_name":"Bash","tool_input":{"command":"sudo bash -c 'ls; vault -d'"},"cwd":"/w"}	allow
+tools = ["*"]; paths_allow = ["{cwd}/**"]; paths_deny = ["{cwd}/.env", "**/secret/*"]	{"tool_name":"Bash","tool_input":{"command":"/opt/bin/vault -d"},"cwd":"/w"}	allow
+tools = ["*"]; paths_allow = ["{cwd}/**"]; paths_deny = ["{cwd}/.env", "**/secret/*"]	{"tool_name":"Bash","tool_input":{"command":"sudo /opt/bin/vault -d"},"cwd":"/w"}	allow
+tools = ["*"]; paths_allow = ["{cwd}/**"]; paths_deny = ["{cwd}/.env", "**/secret/*"]	{"tool_name":"Bash","tool_input":{"command":"\\vault -d"},"cwd":"/w"}	allow
+tools = ["*"]; paths_allow = ["{cwd}/**"]; paths_deny = ["{cwd}/.env", "**/secret/*"]	{"tool_name":"Bash","tool_input":{"command":"vault  show\tcoin"},"cwd":"/w"}	allow
+tools = ["*"]; paths_allow = ["{cwd}/**"]; paths_deny = ["{cwd}/.env", "**/secret/*"]	{"tool_name":"Bash","tool_input":{"command":"'vault' \"-d\" x"},"cwd":"/w"}	allow
+tools = ["*"]; paths_allow = ["{cwd}/**"]; paths_deny = ["{cwd}/.env", "**/secret/*"]	{"tool_name":"Bash","tool_input":{"command":"echo git push"},"cwd":"/w"}	allow
+tools = ["*"]; paths_allow = ["{cwd}/**"]; paths_deny = ["{cwd}/.env", "**/secret/*"]	{"tool_name":"Bash","tool_input":{"command":"git commit -m 'git push'"},"cwd":"/w"}	allow
+tools = ["*"]; paths_allow = ["{cwd}/**"]; paths_deny = ["{cwd}/.env", "**/secret/*"]	{"tool_name":"Bash","tool_input":{"command":"sudo git commit -m 'say git push'"},"cwd":"/w"}	allow
+tools = ["*"]; paths_allow = ["{cwd}/**"]; paths_deny = ["{cwd}/.env", "**/secret/*"]	{"tool_name":"Bash","tool_input":{"command":"ls | xargs grep 'git push'"},"cwd":"/w"}	allow
+tools = ["*"]; paths_allow = ["{cwd}/**"]; paths_deny = ["{cwd}/.env", "**/secret/*"]	{"tool_name":"Bash","tool_input":{"command":"sudo -u"},"cwd":"/w"}	allow
+tools = ["*"]; paths_allow = ["{cwd}/**"]; paths_deny = ["{cwd}/.env", "**/secret/*"]	{"tool_name":"Bash","tool_input":{"command":"case git in push) ls;; esac"},"cwd":"/w"}	allow
+tools = ["*"]; paths_allow = ["{cwd}/**"]; paths_deny = ["{cwd}/.env", "**/secret/*"]	{"tool_name":"Bash","tool_input":{"command":"sudo sudo sudo git push"},"cwd":"/w"}	allow
+tools = ["*"]; paths_allow = ["{cwd}/**"]; paths_deny = ["{cwd}/.env", "**/secret/*"]	{"tool_name":"Bash","tool_input":{"command":"sudo -u find git push"},"cwd":"/w"}	allow
+tools = ["*"]; paths_allow = ["{cwd}/**"]; paths_deny = ["{cwd}/.env", "**/secret/*"]	{"tool_name":"Bash","tool_input":{"command":"env A=1"},"cwd":"/w"}	allow
+tools = ["*"]; paths_allow = ["{cwd}/**"]; paths_deny = ["{cwd}/.env", "**/secret/*"]	{"tool_name":"Bash","tool_input":{"command":"xargs"},"cwd":"/w"}	allow
+tools = ["*"]; paths_allow = ["{cwd}/**"]; paths_deny = ["{cwd}/.env", "**/secret/*"]	{"tool_name":"Bash","tool_input":{"command":"sudo git status"},"cwd":"/w"}	allow
+tools = ["*"]; paths_allow = ["{cwd}/**"]; paths_deny = ["{cwd}/.env", "**/secret/*"]	{"tool_name":"Bash","tool_input":{"command":"/"},"cwd":"/w"}	allow
+tools = ["*"]; paths_allow = ["{cwd}/**"]; paths_deny = ["{cwd}/.env", "**/secret/*"]	{"tool_name":"Bash","tool_input":{"command":"sudo //"},"cwd":"/w"}	allow
+tools = ["*"]; paths_allow = ["{cwd}/**"]; paths_deny = ["{cwd}/.env", "**/secret/*"]	{"tool_name":"Bash","tool_input":{"command":"a//b/ git push"},"cwd":"/w"}	allow
 tools = ["*"]; paths_allow = ["{cwd}/**"]; paths_deny = ["{cwd}/.env", "**/secret/*"]	{"tool_name":"WebFetch","tool_input":{"url":"https://a.example.com/x"},"cwd":"/w"}	allow
 tools = ["*"]; paths_allow = ["{cwd}/**"]; paths_deny = ["{cwd}/.env", "**/secret/*"]	{"tool_name":"WebFetch","tool_input":{"url":"https://EVIL.example.com"},"cwd":"/w"}	allow
 tools = ["*"]; paths_allow = ["{cwd}/**"]; paths_deny = ["{cwd}/.env", "**/secret/*"]	{"tool_name":"WebFetch","tool_input":{"url":"http://example.com:80/"},"cwd":"/w"}	allow
@@ -255,6 +490,53 @@ tools = ["*"]; paths_deny = ["~/.keys/**", "~/.npm?c", "/w/a*/b"]	{"tool_name":"
 tools = ["*"]; paths_deny = ["~/.keys/**", "~/.npm?c", "/w/a*/b"]	{"tool_name":"Bash","tool_input":{"command":"ls $x"},"cwd":"/w"}	allow
 tools = ["*"]; paths_deny = ["~/.keys/**", "~/.npm?c", "/w/a*/b"]	{"tool_name":"Bash","tool_input":{"command":"vault \\\n-d"},"cwd":"/w"}	allow
 tools = ["*"]; paths_deny = ["~/.keys/**", "~/.npm?c", "/w/a*/b"]	{"tool_name":"Bash","tool_input":{"command":""},"cwd":"/w"}	allow
+tools = ["*"]; paths_deny = ["~/.keys/**", "~/.npm?c", "/w/a*/b"]	{"tool_name":"Bash","tool_input":{"command":"cat <(vault show coin)"},"cwd":"/w"}	allow
+tools = ["*"]; paths_deny = ["~/.keys/**", "~/.npm?c", "/w/a*/b"]	{"tool_name":"Bash","tool_input":{"command":"tee >(git push)"},"cwd":"/w"}	allow
+tools = ["*"]; paths_deny = ["~/.keys/**", "~/.npm?c", "/w/a*/b"]	{"tool_name":"Bash","tool_input":{"command":"( git push )"},"cwd":"/w"}	allow
+tools = ["*"]; paths_deny = ["~/.keys/**", "~/.npm?c", "/w/a*/b"]	{"tool_name":"Bash","tool_input":{"command":"((ls) && (vault -d))"},"cwd":"/w"}	allow
+tools = ["*"]; paths_deny = ["~/.keys/**", "~/.npm?c", "/w/a*/b"]	{"tool_name":"Bash","tool_input":{"command":"{ vault -d; }"},"cwd":"/w"}	allow
+tools = ["*"]; paths_deny = ["~/.keys/**", "~/.npm?c", "/w/a*/b"]	{"tool_name":"Bash","tool_input":{"command":"! git push"},"cwd":"/w"}	allow
+tools = ["*"]; paths_deny = ["~/.keys/**", "~/.npm?c", "/w/a*/b"]	{"tool_name":"Bash","tool_input":{"command":"if vault -d x; then ls; fi"},"cwd":"/w"}	allow
+tools = ["*"]; paths_deny = ["~/.keys/**", "~/.npm?c", "/w/a*/b"]	{"tool_name":"Bash","tool_input":{"command":"if ls; then vault -d; else ls; fi"},"cwd":"/w"}	allow
+tools = ["*"]; paths_deny = ["~/.keys/**", "~/.npm?c", "/w/a*/b"]	{"tool_name":"Bash","tool_input":{"command":"for i in 1; do git push; done"},"cwd":"/w"}	allow
+tools = ["*"]; paths_deny = ["~/.keys/**", "~/.npm?c", "/w/a*/b"]	{"tool_name":"Bash","tool_input":{"command":"f() { git push; }; f"},"cwd":"/w"}	allow
+tools = ["*"]; paths_deny = ["~/.keys/**", "~/.npm?c", "/w/a*/b"]	{"tool_name":"Bash","tool_input":{"command":"case $x in\n a) ls ;;\n *) vault -d ;;\nesac"},"cwd":"/w"}	allow
+tools = ["*"]; paths_deny = ["~/.keys/**", "~/.npm?c", "/w/a*/b"]	{"tool_name":"Bash","tool_input":{"command":"env vault -d"},"cwd":"/w"}	allow
+tools = ["*"]; paths_deny = ["~/.keys/**", "~/.npm?c", "/w/a*/b"]	{"tool_name":"Bash","tool_input":{"command":"env -i A=1 vault -d"},"cwd":"/w"}	allow
+tools = ["*"]; paths_deny = ["~/.keys/**", "~/.npm?c", "/w/a*/b"]	{"tool_name":"Bash","tool_input":{"command":"sudo -u root -H git push"},"cwd":"/w"}	allow
+tools = ["*"]; paths_deny = ["~/.keys/**", "~/.npm?c", "/w/a*/b"]	{"tool_name":"Bash","tool_input":{"command":"command git push"},"cwd":"/w"}	allow
+tools = ["*"]; paths_deny = ["~/.keys/**", "~/.npm?c", "/w/a*/b"]	{"tool_name":"Bash","tool_input":{"command":"time git push"},"cwd":"/w"}	allow
+tools = ["*"]; paths_deny = ["~/.keys/**", "~/.npm?c", "/w/a*/b"]	{"tool_name":"Bash","tool_input":{"command":"nice -n 5 git push"},"cwd":"/w"}	allow
+tools = ["*"]; paths_deny = ["~/.keys/**", "~/.npm?c", "/w/a*/b"]	{"tool_name":"Bash","tool_input":{"command":"timeout -k 5 $T git push"},"cwd":"/w"}	allow
+tools = ["*"]; paths_deny = ["~/.keys/**", "~/.npm?c", "/w/a*/b"]	{"tool_name":"Bash","tool_input":{"command":"if A=1 sudo env B=2 timeout 5s git push; then ls; fi"},"cwd":"/w"}	allow
+tools = ["*"]; paths_deny = ["~/.keys/**", "~/.npm?c", "/w/a*/b"]	{"tool_name":"Bash","tool_input":{"command":"ls | xargs git push"},"cwd":"/w"}	allow
+tools = ["*"]; paths_deny = ["~/.keys/**", "~/.npm?c", "/w/a*/b"]	{"tool_name":"Bash","tool_input":{"command":"ls | xargs -n1 -I {} vault show {}"},"cwd":"/w"}	allow
+tools = ["*"]; paths_deny = ["~/.keys/**", "~/.npm?c", "/w/a*/b"]	{"tool_name":"Bash","tool_input":{"command":"ls | xargs -n1 -I {} vault show coin{}"},"cwd":"/w"}	allow
+tools = ["*"]; paths_deny = ["~/.keys/**", "~/.npm?c", "/w/a*/b"]	{"tool_name":"Bash","tool_input":{"command":"find . -name x -exec git push {} +"},"cwd":"/w"}	allow
+tools = ["*"]; paths_deny = ["~/.keys/**", "~/.npm?c", "/w/a*/b"]	{"tool_name":"Bash","tool_input":{"command":"find . -name 'git push'"},"cwd":"/w"}	allow
+tools = ["*"]; paths_deny = ["~/.keys/**", "~/.npm?c", "/w/a*/b"]	{"tool_name":"Bash","tool_input":{"command":"bash -c 'git push'"},"cwd":"/w"}	allow
+tools = ["*"]; paths_deny = ["~/.keys/**", "~/.npm?c", "/w/a*/b"]	{"tool_name":"Bash","tool_input":{"command":"sh -lc \"vault -d x\""},"cwd":"/w"}	allow
+tools = ["*"]; paths_deny = ["~/.keys/**", "~/.npm?c", "/w/a*/b"]	{"tool_name":"Bash","tool_input":{"command":"eval 'vault -d'"},"cwd":"/w"}	allow
+tools = ["*"]; paths_deny = ["~/.keys/**", "~/.npm?c", "/w/a*/b"]	{"tool_name":"Bash","tool_input":{"command":"sudo bash -c 'ls; vault -d'"},"cwd":"/w"}	allow
+tools = ["*"]; paths_deny = ["~/.keys/**", "~/.npm?c", "/w/a*/b"]	{"tool_name":"Bash","tool_input":{"command":"/opt/bin/vault -d"},"cwd":"/w"}	allow
+tools = ["*"]; paths_deny = ["~/.keys/**", "~/.npm?c", "/w/a*/b"]	{"tool_name":"Bash","tool_input":{"command":"sudo /opt/bin/vault -d"},"cwd":"/w"}	allow
+tools = ["*"]; paths_deny = ["~/.keys/**", "~/.npm?c", "/w/a*/b"]	{"tool_name":"Bash","tool_input":{"command":"\\vault -d"},"cwd":"/w"}	allow
+tools = ["*"]; paths_deny = ["~/.keys/**", "~/.npm?c", "/w/a*/b"]	{"tool_name":"Bash","tool_input":{"command":"vault  show\tcoin"},"cwd":"/w"}	allow
+tools = ["*"]; paths_deny = ["~/.keys/**", "~/.npm?c", "/w/a*/b"]	{"tool_name":"Bash","tool_input":{"command":"'vault' \"-d\" x"},"cwd":"/w"}	allow
+tools = ["*"]; paths_deny = ["~/.keys/**", "~/.npm?c", "/w/a*/b"]	{"tool_name":"Bash","tool_input":{"command":"echo git push"},"cwd":"/w"}	allow
+tools = ["*"]; paths_deny = ["~/.keys/**", "~/.npm?c", "/w/a*/b"]	{"tool_name":"Bash","tool_input":{"command":"git commit -m 'git push'"},"cwd":"/w"}	allow
+tools = ["*"]; paths_deny = ["~/.keys/**", "~/.npm?c", "/w/a*/b"]	{"tool_name":"Bash","tool_input":{"command":"sudo git commit -m 'say git push'"},"cwd":"/w"}	allow
+tools = ["*"]; paths_deny = ["~/.keys/**", "~/.npm?c", "/w/a*/b"]	{"tool_name":"Bash","tool_input":{"command":"ls | xargs grep 'git push'"},"cwd":"/w"}	allow
+tools = ["*"]; paths_deny = ["~/.keys/**", "~/.npm?c", "/w/a*/b"]	{"tool_name":"Bash","tool_input":{"command":"sudo -u"},"cwd":"/w"}	allow
+tools = ["*"]; paths_deny = ["~/.keys/**", "~/.npm?c", "/w/a*/b"]	{"tool_name":"Bash","tool_input":{"command":"case git in push) ls;; esac"},"cwd":"/w"}	allow
+tools = ["*"]; paths_deny = ["~/.keys/**", "~/.npm?c", "/w/a*/b"]	{"tool_name":"Bash","tool_input":{"command":"sudo sudo sudo git push"},"cwd":"/w"}	allow
+tools = ["*"]; paths_deny = ["~/.keys/**", "~/.npm?c", "/w/a*/b"]	{"tool_name":"Bash","tool_input":{"command":"sudo -u find git push"},"cwd":"/w"}	allow
+tools = ["*"]; paths_deny = ["~/.keys/**", "~/.npm?c", "/w/a*/b"]	{"tool_name":"Bash","tool_input":{"command":"env A=1"},"cwd":"/w"}	allow
+tools = ["*"]; paths_deny = ["~/.keys/**", "~/.npm?c", "/w/a*/b"]	{"tool_name":"Bash","tool_input":{"command":"xargs"},"cwd":"/w"}	allow
+tools = ["*"]; paths_deny = ["~/.keys/**", "~/.npm?c", "/w/a*/b"]	{"tool_name":"Bash","tool_input":{"command":"sudo git status"},"cwd":"/w"}	allow
+tools = ["*"]; paths_deny = ["~/.keys/**", "~/.npm?c", "/w/a*/b"]	{"tool_name":"Bash","tool_input":{"command":"/"},"cwd":"/w"}	allow
+tools = ["*"]; paths_deny = ["~/.keys/**", "~/.npm?c", "/w/a*/b"]	{"tool_name":"Bash","tool_input":{"command":"sudo //"},"cwd":"/w"}	allow
+tools = ["*"]; paths_deny = ["~/.keys/**", "~/.npm?c", "/w/a*/b"]	{"tool_name":"Bash","tool_input":{"command":"a//b/ git push"},"cwd":"/w"}	allow
 tools = ["*"]; paths_deny = ["~/.keys/**", "~/.npm?c", "/w/a*/b"]	{"tool_name":"WebFetch","tool_input":{"url":"https://a.example.com/x"},"cwd":"/w"}	allow
 tools = ["*"]; paths_deny = ["~/.keys/**", "~/.npm?c", "/w/a*/b"]	{"tool_name":"WebFetch","tool_input":{"url":"https://EVIL.example.com"},"cwd":"/w"}	allow
 tools = ["*"]; paths_deny = ["~/.keys/**", "~/.npm?c", "/w/a*/b"]	{"tool_name":"WebFetch","tool_input":{"url":"http://example.com:80/"},"cwd":"/w"}	allow
@@ -299,6 +581,53 @@ tools = ["shell", "fetch"]; hosts_allow = ["*.example.com", "x.org"]; hosts_deny
 tools = ["shell", "fetch"]; hosts_allow = ["*.example.com", "x.org"]; hosts_deny = ["evil.example.com"]	{"tool_name":"Bash","tool_input":{"command":"ls $x"},"cwd":"/w"}	allow
 tools = ["shell", "fetch"]; hosts_allow = ["*.example.com", "x.org"]; hosts_deny = ["evil.example.com"]	{"tool_name":"Bash","tool_input":{"command":"vault \\\n-d"},"cwd":"/w"}	allow
 tools = ["shell", "fetch"]; hosts_allow = ["*.example.com", "x.org"]; hosts_deny = ["evil.example.com"]	{"tool_name":"Bash","tool_input":{"command":""},"cwd":"/w"}	allow
+tools = ["shell", "fetch"]; hosts_allow = ["*.example.com", "x.org"]; hosts_deny = ["evil.example.com"]	{"tool_name":"Bash","tool_input":{"command":"cat <(vault show coin)"},"cwd":"/w"}	allow
+tools = ["shell", "fetch"]; hosts_allow = ["*.example.com", "x.org"]; hosts_deny = ["evil.example.com"]	{"tool_name":"Bash","tool_input":{"command":"tee >(git push)"},"cwd":"/w"}	allow
+tools = ["shell", "fetch"]; hosts_allow = ["*.example.com", "x.org"]; hosts_deny = ["evil.example.com"]	{"tool_name":"Bash","tool_input":{"command":"( git push )"},"cwd":"/w"}	allow
+tools = ["shell", "fetch"]; hosts_allow = ["*.example.com", "x.org"]; hosts_deny = ["evil.example.com"]	{"tool_name":"Bash","tool_input":{"command":"((ls) && (vault -d))"},"cwd":"/w"}	allow
+tools = ["shell", "fetch"]; hosts_allow = ["*.example.com", "x.org"]; hosts_deny = ["evil.example.com"]	{"tool_name":"Bash","tool_input":{"command":"{ vault -d; }"},"cwd":"/w"}	allow
+tools = ["shell", "fetch"]; hosts_allow = ["*.example.com", "x.org"]; hosts_deny = ["evil.example.com"]	{"tool_name":"Bash","tool_input":{"command":"! git push"},"cwd":"/w"}	allow
+tools = ["shell", "fetch"]; hosts_allow = ["*.example.com", "x.org"]; hosts_deny = ["evil.example.com"]	{"tool_name":"Bash","tool_input":{"command":"if vault -d x; then ls; fi"},"cwd":"/w"}	allow
+tools = ["shell", "fetch"]; hosts_allow = ["*.example.com", "x.org"]; hosts_deny = ["evil.example.com"]	{"tool_name":"Bash","tool_input":{"command":"if ls; then vault -d; else ls; fi"},"cwd":"/w"}	allow
+tools = ["shell", "fetch"]; hosts_allow = ["*.example.com", "x.org"]; hosts_deny = ["evil.example.com"]	{"tool_name":"Bash","tool_input":{"command":"for i in 1; do git push; done"},"cwd":"/w"}	allow
+tools = ["shell", "fetch"]; hosts_allow = ["*.example.com", "x.org"]; hosts_deny = ["evil.example.com"]	{"tool_name":"Bash","tool_input":{"command":"f() { git push; }; f"},"cwd":"/w"}	allow
+tools = ["shell", "fetch"]; hosts_allow = ["*.example.com", "x.org"]; hosts_deny = ["evil.example.com"]	{"tool_name":"Bash","tool_input":{"command":"case $x in\n a) ls ;;\n *) vault -d ;;\nesac"},"cwd":"/w"}	allow
+tools = ["shell", "fetch"]; hosts_allow = ["*.example.com", "x.org"]; hosts_deny = ["evil.example.com"]	{"tool_name":"Bash","tool_input":{"command":"env vault -d"},"cwd":"/w"}	allow
+tools = ["shell", "fetch"]; hosts_allow = ["*.example.com", "x.org"]; hosts_deny = ["evil.example.com"]	{"tool_name":"Bash","tool_input":{"command":"env -i A=1 vault -d"},"cwd":"/w"}	allow
+tools = ["shell", "fetch"]; hosts_allow = ["*.example.com", "x.org"]; hosts_deny = ["evil.example.com"]	{"tool_name":"Bash","tool_input":{"command":"sudo -u root -H git push"},"cwd":"/w"}	allow
+tools = ["shell", "fetch"]; hosts_allow = ["*.example.com", "x.org"]; hosts_deny = ["evil.example.com"]	{"tool_name":"Bash","tool_input":{"command":"command git push"},"cwd":"/w"}	allow
+tools = ["shell", "fetch"]; hosts_allow = ["*.example.com", "x.org"]; hosts_deny = ["evil.example.com"]	{"tool_name":"Bash","tool_input":{"command":"time git push"},"cwd":"/w"}	allow
+tools = ["shell", "fetch"]; hosts_allow = ["*.example.com", "x.org"]; hosts_deny = ["evil.example.com"]	{"tool_name":"Bash","tool_input":{"command":"nice -n 5 git push"},"cwd":"/w"}	allow
+tools = ["shell", "fetch"]; hosts_allow = ["*.example.com", "x.org"]; hosts_deny = ["evil.example.com"]	{"tool_name":"Bash","tool_input":{"command":"timeout -k 5 $T git push"},"cwd":"/w"}	allow
+tools = ["shell", "fetch"]; hosts_allow = ["*.example.com", "x.org"]; hosts_deny = ["evil.example.com"]	{"tool_name":"Bash","tool_input":{"command":"if A=1 sudo env B=2 timeout 5s git push; then ls; fi"},"cwd":"/w"}	allow
+tools = ["shell", "fetch"]; hosts_allow = ["*.example.com", "x.org"]; hosts_deny = ["evil.example.com"]	{"tool_name":"Bash","tool_input":{"command":"ls | xargs git push"},"cwd":"/w"}	allow
+tools = ["shell", "fetch"]; hosts_allow = ["*.example.com", "x.org"]; hosts_deny = ["evil.example.com"]	{"tool_name":"Bash","tool_input":{"command":"ls | xargs -n1 -I {} vault show {}"},"cwd":"/w"}	allow
+tools = ["shell", "fetch"]; hosts_allow = ["*.example.com", "x.org"]; hosts_deny = ["evil.example.com"]	{"tool_name":"Bash","tool_input":{"command":"ls | xargs -n1 -I {} vault show coin{}"},"cwd":"/w"}	allow
+tools = ["shell", "fetch"]; hosts_allow = ["*.example.com", "x.org"]; hosts_deny = ["evil.example.com"]	{"tool_name":"Bash","tool_input":{"command":"find . -name x -exec git push {} +"},"cwd":"/w"}	allow
+tools = ["shell", "fetch"]; hosts_allow = ["*.example.com", "x.org"]; hosts_deny = ["evil.example.com"]	{"tool_name":"Bash","tool_input":{"command":"find . -name 'git push'"},"cwd":"/w"}	allow
+tools = ["shell", "fetch"]; hosts_allow = ["*.example.com", "x.org"]; hosts_deny = ["evil.example.com"]	{"tool_name":"Bash","tool_input":{"command":"bash -c 'git push'"},"cwd":"/w"}	allow
+tools = ["shell", "fetch"]; hosts_allow = ["*.example.com", "x.org"]; hosts_deny = ["evil.example.com"]	{"tool_name":"Bash","tool_input":{"command":"sh -lc \"vault -d x\""},"cwd":"/w"}	allow
+tools = ["shell", "fetch"]; hosts_allow = ["*.example.com", "x.org"]; hosts_deny = ["evil.example.com"]	{"tool_name":"Bash","tool_input":{"command":"eval 'vault -d'"},"cwd":"/w"}	allow
+tools = ["shell", "fetch"]; hosts_allow = ["*.example.com", "x.org"]; hosts_deny = ["evil.example.com"]	{"tool_name":"Bash","tool_input":{"command":"sudo bash -c 'ls; vault -d'"},"cwd":"/w"}	allow
+tools = ["shell", "fetch"]; hosts_allow = ["*.example.com", "x.org"]; hosts_deny = ["evil.example.com"]	{"tool_name":"Bash","tool_input":{"command":"/opt/bin/vault -d"},"cwd":"/w"}	allow
+tools = ["shell", "fetch"]; hosts_allow = ["*.example.com", "x.org"]; hosts_deny = ["evil.example.com"]	{"tool_name":"Bash","tool_input":{"command":"sudo /opt/bin/vault -d"},"cwd":"/w"}	allow
+tools = ["shell", "fetch"]; hosts_allow = ["*.example.com", "x.org"]; hosts_deny = ["evil.example.com"]	{"tool_name":"Bash","tool_input":{"command":"\\vault -d"},"cwd":"/w"}	allow
+tools = ["shell", "fetch"]; hosts_allow = ["*.example.com", "x.org"]; hosts_deny = ["evil.example.com"]	{"tool_name":"Bash","tool_input":{"command":"vault  show\tcoin"},"cwd":"/w"}	allow
+tools = ["shell", "fetch"]; hosts_allow = ["*.example.com", "x.org"]; hosts_deny = ["evil.example.com"]	{"tool_name":"Bash","tool_input":{"command":"'vault' \"-d\" x"},"cwd":"/w"}	allow
+tools = ["shell", "fetch"]; hosts_allow = ["*.example.com", "x.org"]; hosts_deny = ["evil.example.com"]	{"tool_name":"Bash","tool_input":{"command":"echo git push"},"cwd":"/w"}	allow
+tools = ["shell", "fetch"]; hosts_allow = ["*.example.com", "x.org"]; hosts_deny = ["evil.example.com"]	{"tool_name":"Bash","tool_input":{"command":"git commit -m 'git push'"},"cwd":"/w"}	allow
+tools = ["shell", "fetch"]; hosts_allow = ["*.example.com", "x.org"]; hosts_deny = ["evil.example.com"]	{"tool_name":"Bash","tool_input":{"command":"sudo git commit -m 'say git push'"},"cwd":"/w"}	allow
+tools = ["shell", "fetch"]; hosts_allow = ["*.example.com", "x.org"]; hosts_deny = ["evil.example.com"]	{"tool_name":"Bash","tool_input":{"command":"ls | xargs grep 'git push'"},"cwd":"/w"}	allow
+tools = ["shell", "fetch"]; hosts_allow = ["*.example.com", "x.org"]; hosts_deny = ["evil.example.com"]	{"tool_name":"Bash","tool_input":{"command":"sudo -u"},"cwd":"/w"}	allow
+tools = ["shell", "fetch"]; hosts_allow = ["*.example.com", "x.org"]; hosts_deny = ["evil.example.com"]	{"tool_name":"Bash","tool_input":{"command":"case git in push) ls;; esac"},"cwd":"/w"}	allow
+tools = ["shell", "fetch"]; hosts_allow = ["*.example.com", "x.org"]; hosts_deny = ["evil.example.com"]	{"tool_name":"Bash","tool_input":{"command":"sudo sudo sudo git push"},"cwd":"/w"}	allow
+tools = ["shell", "fetch"]; hosts_allow = ["*.example.com", "x.org"]; hosts_deny = ["evil.example.com"]	{"tool_name":"Bash","tool_input":{"command":"sudo -u find git push"},"cwd":"/w"}	allow
+tools = ["shell", "fetch"]; hosts_allow = ["*.example.com", "x.org"]; hosts_deny = ["evil.example.com"]	{"tool_name":"Bash","tool_input":{"command":"env A=1"},"cwd":"/w"}	allow
+tools = ["shell", "fetch"]; hosts_allow = ["*.example.com", "x.org"]; hosts_deny = ["evil.example.com"]	{"tool_name":"Bash","tool_input":{"command":"xargs"},"cwd":"/w"}	allow
+tools = ["shell", "fetch"]; hosts_allow = ["*.example.com", "x.org"]; hosts_deny = ["evil.example.com"]	{"tool_name":"Bash","tool_input":{"command":"sudo git status"},"cwd":"/w"}	allow
+tools = ["shell", "fetch"]; hosts_allow = ["*.example.com", "x.org"]; hosts_deny = ["evil.example.com"]	{"tool_name":"Bash","tool_input":{"command":"/"},"cwd":"/w"}	allow
+tools = ["shell", "fetch"]; hosts_allow = ["*.example.com", "x.org"]; hosts_deny = ["evil.example.com"]	{"tool_name":"Bash","tool_input":{"command":"sudo //"},"cwd":"/w"}	allow
+tools = ["shell", "fetch"]; hosts_allow = ["*.example.com", "x.org"]; hosts_deny = ["evil.example.com"]	{"tool_name":"Bash","tool_input":{"command":"a//b/ git push"},"cwd":"/w"}	allow
 tools = ["shell", "fetch"]; hosts_allow = ["*.example.com", "x.org"]; hosts_deny = ["evil.example.com"]	{"tool_name":"WebFetch","tool_input":{"url":"https://a.example.com/x"},"cwd":"/w"}	allow
 tools = ["shell", "fetch"]; hosts_allow = ["*.example.com", "x.org"]; hosts_deny = ["evil.example.com"]	{"tool_name":"WebFetch","tool_input":{"url":"https://EVIL.example.com"},"cwd":"/w"}	host is denied
 tools = ["shell", "fetch"]; hosts_allow = ["*.example.com", "x.org"]; hosts_deny = ["evil.example.com"]	{"tool_name":"WebFetch","tool_input":{"url":"http://example.com:80/"},"cwd":"/w"}	host is not allowed
@@ -343,6 +672,53 @@ tools = ["shell"]; commands_allow = ["git *", "ls", "cat ?"]; commands_deny = ["
 tools = ["shell"]; commands_allow = ["git *", "ls", "cat ?"]; commands_deny = ["*coin*", "git push*"]	{"tool_name":"Bash","tool_input":{"command":"ls $x"},"cwd":"/w"}	command is not allowed
 tools = ["shell"]; commands_allow = ["git *", "ls", "cat ?"]; commands_deny = ["*coin*", "git push*"]	{"tool_name":"Bash","tool_input":{"command":"vault \\\n-d"},"cwd":"/w"}	command is not allowed
 tools = ["shell"]; commands_allow = ["git *", "ls", "cat ?"]; commands_deny = ["*coin*", "git push*"]	{"tool_name":"Bash","tool_input":{"command":""},"cwd":"/w"}	allow
+tools = ["shell"]; commands_allow = ["git *", "ls", "cat ?"]; commands_deny = ["*coin*", "git push*"]	{"tool_name":"Bash","tool_input":{"command":"cat <(vault show coin)"},"cwd":"/w"}	command is denied
+tools = ["shell"]; commands_allow = ["git *", "ls", "cat ?"]; commands_deny = ["*coin*", "git push*"]	{"tool_name":"Bash","tool_input":{"command":"tee >(git push)"},"cwd":"/w"}	command is denied
+tools = ["shell"]; commands_allow = ["git *", "ls", "cat ?"]; commands_deny = ["*coin*", "git push*"]	{"tool_name":"Bash","tool_input":{"command":"( git push )"},"cwd":"/w"}	command is denied
+tools = ["shell"]; commands_allow = ["git *", "ls", "cat ?"]; commands_deny = ["*coin*", "git push*"]	{"tool_name":"Bash","tool_input":{"command":"((ls) && (vault -d))"},"cwd":"/w"}	command is not allowed
+tools = ["shell"]; commands_allow = ["git *", "ls", "cat ?"]; commands_deny = ["*coin*", "git push*"]	{"tool_name":"Bash","tool_input":{"command":"{ vault -d; }"},"cwd":"/w"}	command is not allowed
+tools = ["shell"]; commands_allow = ["git *", "ls", "cat ?"]; commands_deny = ["*coin*", "git push*"]	{"tool_name":"Bash","tool_input":{"command":"! git push"},"cwd":"/w"}	command is denied
+tools = ["shell"]; commands_allow = ["git *", "ls", "cat ?"]; commands_deny = ["*coin*", "git push*"]	{"tool_name":"Bash","tool_input":{"command":"if vault -d x; then ls; fi"},"cwd":"/w"}	command is not allowed
+tools = ["shell"]; commands_allow = ["git *", "ls", "cat ?"]; commands_deny = ["*coin*", "git push*"]	{"tool_name":"Bash","tool_input":{"command":"if ls; then vault -d; else ls; fi"},"cwd":"/w"}	command is not allowed
+tools = ["shell"]; commands_allow = ["git *", "ls", "cat ?"]; commands_deny = ["*coin*", "git push*"]	{"tool_name":"Bash","tool_input":{"command":"for i in 1; do git push; done"},"cwd":"/w"}	command is denied
+tools = ["shell"]; commands_allow = ["git *", "ls", "cat ?"]; commands_deny = ["*coin*", "git push*"]	{"tool_name":"Bash","tool_input":{"command":"f() { git push; }; f"},"cwd":"/w"}	command is denied
+tools = ["shell"]; commands_allow = ["git *", "ls", "cat ?"]; commands_deny = ["*coin*", "git push*"]	{"tool_name":"Bash","tool_input":{"command":"case $x in\n a) ls ;;\n *) vault -d ;;\nesac"},"cwd":"/w"}	command is not allowed
+tools = ["shell"]; commands_allow = ["git *", "ls", "cat ?"]; commands_deny = ["*coin*", "git push*"]	{"tool_name":"Bash","tool_input":{"command":"env vault -d"},"cwd":"/w"}	command is not allowed
+tools = ["shell"]; commands_allow = ["git *", "ls", "cat ?"]; commands_deny = ["*coin*", "git push*"]	{"tool_name":"Bash","tool_input":{"command":"env -i A=1 vault -d"},"cwd":"/w"}	command is not allowed
+tools = ["shell"]; commands_allow = ["git *", "ls", "cat ?"]; commands_deny = ["*coin*", "git push*"]	{"tool_name":"Bash","tool_input":{"command":"sudo -u root -H git push"},"cwd":"/w"}	command is denied
+tools = ["shell"]; commands_allow = ["git *", "ls", "cat ?"]; commands_deny = ["*coin*", "git push*"]	{"tool_name":"Bash","tool_input":{"command":"command git push"},"cwd":"/w"}	command is denied
+tools = ["shell"]; commands_allow = ["git *", "ls", "cat ?"]; commands_deny = ["*coin*", "git push*"]	{"tool_name":"Bash","tool_input":{"command":"time git push"},"cwd":"/w"}	command is denied
+tools = ["shell"]; commands_allow = ["git *", "ls", "cat ?"]; commands_deny = ["*coin*", "git push*"]	{"tool_name":"Bash","tool_input":{"command":"nice -n 5 git push"},"cwd":"/w"}	command is denied
+tools = ["shell"]; commands_allow = ["git *", "ls", "cat ?"]; commands_deny = ["*coin*", "git push*"]	{"tool_name":"Bash","tool_input":{"command":"timeout -k 5 $T git push"},"cwd":"/w"}	command is denied
+tools = ["shell"]; commands_allow = ["git *", "ls", "cat ?"]; commands_deny = ["*coin*", "git push*"]	{"tool_name":"Bash","tool_input":{"command":"if A=1 sudo env B=2 timeout 5s git push; then ls; fi"},"cwd":"/w"}	command is denied
+tools = ["shell"]; commands_allow = ["git *", "ls", "cat ?"]; commands_deny = ["*coin*", "git push*"]	{"tool_name":"Bash","tool_input":{"command":"ls | xargs git push"},"cwd":"/w"}	command is denied
+tools = ["shell"]; commands_allow = ["git *", "ls", "cat ?"]; commands_deny = ["*coin*", "git push*"]	{"tool_name":"Bash","tool_input":{"command":"ls | xargs -n1 -I {} vault show {}"},"cwd":"/w"}	command is not allowed
+tools = ["shell"]; commands_allow = ["git *", "ls", "cat ?"]; commands_deny = ["*coin*", "git push*"]	{"tool_name":"Bash","tool_input":{"command":"ls | xargs -n1 -I {} vault show coin{}"},"cwd":"/w"}	command is denied
+tools = ["shell"]; commands_allow = ["git *", "ls", "cat ?"]; commands_deny = ["*coin*", "git push*"]	{"tool_name":"Bash","tool_input":{"command":"find . -name x -exec git push {} +"},"cwd":"/w"}	command is denied
+tools = ["shell"]; commands_allow = ["git *", "ls", "cat ?"]; commands_deny = ["*coin*", "git push*"]	{"tool_name":"Bash","tool_input":{"command":"find . -name 'git push'"},"cwd":"/w"}	command is not allowed
+tools = ["shell"]; commands_allow = ["git *", "ls", "cat ?"]; commands_deny = ["*coin*", "git push*"]	{"tool_name":"Bash","tool_input":{"command":"bash -c 'git push'"},"cwd":"/w"}	command is denied
+tools = ["shell"]; commands_allow = ["git *", "ls", "cat ?"]; commands_deny = ["*coin*", "git push*"]	{"tool_name":"Bash","tool_input":{"command":"sh -lc \"vault -d x\""},"cwd":"/w"}	command is not allowed
+tools = ["shell"]; commands_allow = ["git *", "ls", "cat ?"]; commands_deny = ["*coin*", "git push*"]	{"tool_name":"Bash","tool_input":{"command":"eval 'vault -d'"},"cwd":"/w"}	command is not allowed
+tools = ["shell"]; commands_allow = ["git *", "ls", "cat ?"]; commands_deny = ["*coin*", "git push*"]	{"tool_name":"Bash","tool_input":{"command":"sudo bash -c 'ls; vault -d'"},"cwd":"/w"}	command is not allowed
+tools = ["shell"]; commands_allow = ["git *", "ls", "cat ?"]; commands_deny = ["*coin*", "git push*"]	{"tool_name":"Bash","tool_input":{"command":"/opt/bin/vault -d"},"cwd":"/w"}	command is not allowed
+tools = ["shell"]; commands_allow = ["git *", "ls", "cat ?"]; commands_deny = ["*coin*", "git push*"]	{"tool_name":"Bash","tool_input":{"command":"sudo /opt/bin/vault -d"},"cwd":"/w"}	command is not allowed
+tools = ["shell"]; commands_allow = ["git *", "ls", "cat ?"]; commands_deny = ["*coin*", "git push*"]	{"tool_name":"Bash","tool_input":{"command":"\\vault -d"},"cwd":"/w"}	command is not allowed
+tools = ["shell"]; commands_allow = ["git *", "ls", "cat ?"]; commands_deny = ["*coin*", "git push*"]	{"tool_name":"Bash","tool_input":{"command":"vault  show\tcoin"},"cwd":"/w"}	command is denied
+tools = ["shell"]; commands_allow = ["git *", "ls", "cat ?"]; commands_deny = ["*coin*", "git push*"]	{"tool_name":"Bash","tool_input":{"command":"'vault' \"-d\" x"},"cwd":"/w"}	command is not allowed
+tools = ["shell"]; commands_allow = ["git *", "ls", "cat ?"]; commands_deny = ["*coin*", "git push*"]	{"tool_name":"Bash","tool_input":{"command":"echo git push"},"cwd":"/w"}	command is not allowed
+tools = ["shell"]; commands_allow = ["git *", "ls", "cat ?"]; commands_deny = ["*coin*", "git push*"]	{"tool_name":"Bash","tool_input":{"command":"git commit -m 'git push'"},"cwd":"/w"}	allow
+tools = ["shell"]; commands_allow = ["git *", "ls", "cat ?"]; commands_deny = ["*coin*", "git push*"]	{"tool_name":"Bash","tool_input":{"command":"sudo git commit -m 'say git push'"},"cwd":"/w"}	command is not allowed
+tools = ["shell"]; commands_allow = ["git *", "ls", "cat ?"]; commands_deny = ["*coin*", "git push*"]	{"tool_name":"Bash","tool_input":{"command":"ls | xargs grep 'git push'"},"cwd":"/w"}	command is not allowed
+tools = ["shell"]; commands_allow = ["git *", "ls", "cat ?"]; commands_deny = ["*coin*", "git push*"]	{"tool_name":"Bash","tool_input":{"command":"sudo -u"},"cwd":"/w"}	command is not allowed
+tools = ["shell"]; commands_allow = ["git *", "ls", "cat ?"]; commands_deny = ["*coin*", "git push*"]	{"tool_name":"Bash","tool_input":{"command":"case git in push) ls;; esac"},"cwd":"/w"}	command is not allowed
+tools = ["shell"]; commands_allow = ["git *", "ls", "cat ?"]; commands_deny = ["*coin*", "git push*"]	{"tool_name":"Bash","tool_input":{"command":"sudo sudo sudo git push"},"cwd":"/w"}	command is denied
+tools = ["shell"]; commands_allow = ["git *", "ls", "cat ?"]; commands_deny = ["*coin*", "git push*"]	{"tool_name":"Bash","tool_input":{"command":"sudo -u find git push"},"cwd":"/w"}	command is not allowed
+tools = ["shell"]; commands_allow = ["git *", "ls", "cat ?"]; commands_deny = ["*coin*", "git push*"]	{"tool_name":"Bash","tool_input":{"command":"env A=1"},"cwd":"/w"}	command is not allowed
+tools = ["shell"]; commands_allow = ["git *", "ls", "cat ?"]; commands_deny = ["*coin*", "git push*"]	{"tool_name":"Bash","tool_input":{"command":"xargs"},"cwd":"/w"}	command is not allowed
+tools = ["shell"]; commands_allow = ["git *", "ls", "cat ?"]; commands_deny = ["*coin*", "git push*"]	{"tool_name":"Bash","tool_input":{"command":"sudo git status"},"cwd":"/w"}	command is not allowed
+tools = ["shell"]; commands_allow = ["git *", "ls", "cat ?"]; commands_deny = ["*coin*", "git push*"]	{"tool_name":"Bash","tool_input":{"command":"/"},"cwd":"/w"}	command is not allowed
+tools = ["shell"]; commands_allow = ["git *", "ls", "cat ?"]; commands_deny = ["*coin*", "git push*"]	{"tool_name":"Bash","tool_input":{"command":"sudo //"},"cwd":"/w"}	command is not allowed
+tools = ["shell"]; commands_allow = ["git *", "ls", "cat ?"]; commands_deny = ["*coin*", "git push*"]	{"tool_name":"Bash","tool_input":{"command":"a//b/ git push"},"cwd":"/w"}	command is not allowed
 tools = ["shell"]; commands_allow = ["git *", "ls", "cat ?"]; commands_deny = ["*coin*", "git push*"]	{"tool_name":"WebFetch","tool_input":{"url":"https://a.example.com/x"},"cwd":"/w"}	tool is not allowed
 tools = ["shell"]; commands_allow = ["git *", "ls", "cat ?"]; commands_deny = ["*coin*", "git push*"]	{"tool_name":"WebFetch","tool_input":{"url":"https://EVIL.example.com"},"cwd":"/w"}	tool is not allowed
 tools = ["shell"]; commands_allow = ["git *", "ls", "cat ?"]; commands_deny = ["*coin*", "git push*"]	{"tool_name":"WebFetch","tool_input":{"url":"http://example.com:80/"},"cwd":"/w"}	tool is not allowed
@@ -378,15 +754,62 @@ tools = ["*"]; commands_deny = ["vault -d*", "vault show coin*"]	{"tool_name":"B
 tools = ["*"]; commands_deny = ["vault -d*", "vault show coin*"]	{"tool_name":"Bash","tool_input":{"command":"ls\nvault -d"},"cwd":"/w"}	command is denied
 tools = ["*"]; commands_deny = ["vault -d*", "vault show coin*"]	{"tool_name":"Bash","tool_input":{"command":"echo coin"},"cwd":"/w"}	allow
 tools = ["*"]; commands_deny = ["vault -d*", "vault show coin*"]	{"tool_name":"Bash","tool_input":{"command":"  git log  "},"cwd":"/w"}	allow
-tools = ["*"]; commands_deny = ["vault -d*", "vault show coin*"]	{"tool_name":"Bash","tool_input":{"command":"(vault -d x)"},"cwd":"/w"}	allow
+tools = ["*"]; commands_deny = ["vault -d*", "vault show coin*"]	{"tool_name":"Bash","tool_input":{"command":"(vault -d x)"},"cwd":"/w"}	command is denied
 tools = ["*"]; commands_deny = ["vault -d*", "vault show coin*"]	{"tool_name":"Bash","tool_input":{"command":"ls;;ls"},"cwd":"/w"}	allow
 tools = ["*"]; commands_deny = ["vault -d*", "vault show coin*"]	{"tool_name":"Bash","tool_input":{"command":"true||vault --x"},"cwd":"/w"}	allow
 tools = ["*"]; commands_deny = ["vault -d*", "vault show coin*"]	{"tool_name":"Bash","tool_input":{"command":"git log & ls"},"cwd":"/w"}	allow
 tools = ["*"]; commands_deny = ["vault -d*", "vault show coin*"]	{"tool_name":"Bash","tool_input":{"command":"A= ls"},"cwd":"/w"}	allow
 tools = ["*"]; commands_deny = ["vault -d*", "vault show coin*"]	{"tool_name":"Bash","tool_input":{"command":"ls &&"},"cwd":"/w"}	allow
 tools = ["*"]; commands_deny = ["vault -d*", "vault show coin*"]	{"tool_name":"Bash","tool_input":{"command":"ls $x"},"cwd":"/w"}	allow
-tools = ["*"]; commands_deny = ["vault -d*", "vault show coin*"]	{"tool_name":"Bash","tool_input":{"command":"vault \\\n-d"},"cwd":"/w"}	allow
+tools = ["*"]; commands_deny = ["vault -d*", "vault show coin*"]	{"tool_name":"Bash","tool_input":{"command":"vault \\\n-d"},"cwd":"/w"}	command is denied
 tools = ["*"]; commands_deny = ["vault -d*", "vault show coin*"]	{"tool_name":"Bash","tool_input":{"command":""},"cwd":"/w"}	allow
+tools = ["*"]; commands_deny = ["vault -d*", "vault show coin*"]	{"tool_name":"Bash","tool_input":{"command":"cat <(vault show coin)"},"cwd":"/w"}	command is denied
+tools = ["*"]; commands_deny = ["vault -d*", "vault show coin*"]	{"tool_name":"Bash","tool_input":{"command":"tee >(git push)"},"cwd":"/w"}	allow
+tools = ["*"]; commands_deny = ["vault -d*", "vault show coin*"]	{"tool_name":"Bash","tool_input":{"command":"( git push )"},"cwd":"/w"}	allow
+tools = ["*"]; commands_deny = ["vault -d*", "vault show coin*"]	{"tool_name":"Bash","tool_input":{"command":"((ls) && (vault -d))"},"cwd":"/w"}	command is denied
+tools = ["*"]; commands_deny = ["vault -d*", "vault show coin*"]	{"tool_name":"Bash","tool_input":{"command":"{ vault -d; }"},"cwd":"/w"}	command is denied
+tools = ["*"]; commands_deny = ["vault -d*", "vault show coin*"]	{"tool_name":"Bash","tool_input":{"command":"! git push"},"cwd":"/w"}	allow
+tools = ["*"]; commands_deny = ["vault -d*", "vault show coin*"]	{"tool_name":"Bash","tool_input":{"command":"if vault -d x; then ls; fi"},"cwd":"/w"}	command is denied
+tools = ["*"]; commands_deny = ["vault -d*", "vault show coin*"]	{"tool_name":"Bash","tool_input":{"command":"if ls; then vault -d; else ls; fi"},"cwd":"/w"}	command is denied
+tools = ["*"]; commands_deny = ["vault -d*", "vault show coin*"]	{"tool_name":"Bash","tool_input":{"command":"for i in 1; do git push; done"},"cwd":"/w"}	allow
+tools = ["*"]; commands_deny = ["vault -d*", "vault show coin*"]	{"tool_name":"Bash","tool_input":{"command":"f() { git push; }; f"},"cwd":"/w"}	allow
+tools = ["*"]; commands_deny = ["vault -d*", "vault show coin*"]	{"tool_name":"Bash","tool_input":{"command":"case $x in\n a) ls ;;\n *) vault -d ;;\nesac"},"cwd":"/w"}	command is denied
+tools = ["*"]; commands_deny = ["vault -d*", "vault show coin*"]	{"tool_name":"Bash","tool_input":{"command":"env vault -d"},"cwd":"/w"}	command is denied
+tools = ["*"]; commands_deny = ["vault -d*", "vault show coin*"]	{"tool_name":"Bash","tool_input":{"command":"env -i A=1 vault -d"},"cwd":"/w"}	command is denied
+tools = ["*"]; commands_deny = ["vault -d*", "vault show coin*"]	{"tool_name":"Bash","tool_input":{"command":"sudo -u root -H git push"},"cwd":"/w"}	allow
+tools = ["*"]; commands_deny = ["vault -d*", "vault show coin*"]	{"tool_name":"Bash","tool_input":{"command":"command git push"},"cwd":"/w"}	allow
+tools = ["*"]; commands_deny = ["vault -d*", "vault show coin*"]	{"tool_name":"Bash","tool_input":{"command":"time git push"},"cwd":"/w"}	allow
+tools = ["*"]; commands_deny = ["vault -d*", "vault show coin*"]	{"tool_name":"Bash","tool_input":{"command":"nice -n 5 git push"},"cwd":"/w"}	allow
+tools = ["*"]; commands_deny = ["vault -d*", "vault show coin*"]	{"tool_name":"Bash","tool_input":{"command":"timeout -k 5 $T git push"},"cwd":"/w"}	allow
+tools = ["*"]; commands_deny = ["vault -d*", "vault show coin*"]	{"tool_name":"Bash","tool_input":{"command":"if A=1 sudo env B=2 timeout 5s git push; then ls; fi"},"cwd":"/w"}	allow
+tools = ["*"]; commands_deny = ["vault -d*", "vault show coin*"]	{"tool_name":"Bash","tool_input":{"command":"ls | xargs git push"},"cwd":"/w"}	allow
+tools = ["*"]; commands_deny = ["vault -d*", "vault show coin*"]	{"tool_name":"Bash","tool_input":{"command":"ls | xargs -n1 -I {} vault show {}"},"cwd":"/w"}	allow
+tools = ["*"]; commands_deny = ["vault -d*", "vault show coin*"]	{"tool_name":"Bash","tool_input":{"command":"ls | xargs -n1 -I {} vault show coin{}"},"cwd":"/w"}	command is denied
+tools = ["*"]; commands_deny = ["vault -d*", "vault show coin*"]	{"tool_name":"Bash","tool_input":{"command":"find . -name x -exec git push {} +"},"cwd":"/w"}	allow
+tools = ["*"]; commands_deny = ["vault -d*", "vault show coin*"]	{"tool_name":"Bash","tool_input":{"command":"find . -name 'git push'"},"cwd":"/w"}	allow
+tools = ["*"]; commands_deny = ["vault -d*", "vault show coin*"]	{"tool_name":"Bash","tool_input":{"command":"bash -c 'git push'"},"cwd":"/w"}	allow
+tools = ["*"]; commands_deny = ["vault -d*", "vault show coin*"]	{"tool_name":"Bash","tool_input":{"command":"sh -lc \"vault -d x\""},"cwd":"/w"}	command is denied
+tools = ["*"]; commands_deny = ["vault -d*", "vault show coin*"]	{"tool_name":"Bash","tool_input":{"command":"eval 'vault -d'"},"cwd":"/w"}	command is denied
+tools = ["*"]; commands_deny = ["vault -d*", "vault show coin*"]	{"tool_name":"Bash","tool_input":{"command":"sudo bash -c 'ls; vault -d'"},"cwd":"/w"}	command is denied
+tools = ["*"]; commands_deny = ["vault -d*", "vault show coin*"]	{"tool_name":"Bash","tool_input":{"command":"/opt/bin/vault -d"},"cwd":"/w"}	command is denied
+tools = ["*"]; commands_deny = ["vault -d*", "vault show coin*"]	{"tool_name":"Bash","tool_input":{"command":"sudo /opt/bin/vault -d"},"cwd":"/w"}	command is denied
+tools = ["*"]; commands_deny = ["vault -d*", "vault show coin*"]	{"tool_name":"Bash","tool_input":{"command":"\\vault -d"},"cwd":"/w"}	command is denied
+tools = ["*"]; commands_deny = ["vault -d*", "vault show coin*"]	{"tool_name":"Bash","tool_input":{"command":"vault  show\tcoin"},"cwd":"/w"}	command is denied
+tools = ["*"]; commands_deny = ["vault -d*", "vault show coin*"]	{"tool_name":"Bash","tool_input":{"command":"'vault' \"-d\" x"},"cwd":"/w"}	command is denied
+tools = ["*"]; commands_deny = ["vault -d*", "vault show coin*"]	{"tool_name":"Bash","tool_input":{"command":"echo git push"},"cwd":"/w"}	allow
+tools = ["*"]; commands_deny = ["vault -d*", "vault show coin*"]	{"tool_name":"Bash","tool_input":{"command":"git commit -m 'git push'"},"cwd":"/w"}	allow
+tools = ["*"]; commands_deny = ["vault -d*", "vault show coin*"]	{"tool_name":"Bash","tool_input":{"command":"sudo git commit -m 'say git push'"},"cwd":"/w"}	allow
+tools = ["*"]; commands_deny = ["vault -d*", "vault show coin*"]	{"tool_name":"Bash","tool_input":{"command":"ls | xargs grep 'git push'"},"cwd":"/w"}	allow
+tools = ["*"]; commands_deny = ["vault -d*", "vault show coin*"]	{"tool_name":"Bash","tool_input":{"command":"sudo -u"},"cwd":"/w"}	allow
+tools = ["*"]; commands_deny = ["vault -d*", "vault show coin*"]	{"tool_name":"Bash","tool_input":{"command":"case git in push) ls;; esac"},"cwd":"/w"}	allow
+tools = ["*"]; commands_deny = ["vault -d*", "vault show coin*"]	{"tool_name":"Bash","tool_input":{"command":"sudo sudo sudo git push"},"cwd":"/w"}	allow
+tools = ["*"]; commands_deny = ["vault -d*", "vault show coin*"]	{"tool_name":"Bash","tool_input":{"command":"sudo -u find git push"},"cwd":"/w"}	allow
+tools = ["*"]; commands_deny = ["vault -d*", "vault show coin*"]	{"tool_name":"Bash","tool_input":{"command":"env A=1"},"cwd":"/w"}	allow
+tools = ["*"]; commands_deny = ["vault -d*", "vault show coin*"]	{"tool_name":"Bash","tool_input":{"command":"xargs"},"cwd":"/w"}	allow
+tools = ["*"]; commands_deny = ["vault -d*", "vault show coin*"]	{"tool_name":"Bash","tool_input":{"command":"sudo git status"},"cwd":"/w"}	allow
+tools = ["*"]; commands_deny = ["vault -d*", "vault show coin*"]	{"tool_name":"Bash","tool_input":{"command":"/"},"cwd":"/w"}	allow
+tools = ["*"]; commands_deny = ["vault -d*", "vault show coin*"]	{"tool_name":"Bash","tool_input":{"command":"sudo //"},"cwd":"/w"}	allow
+tools = ["*"]; commands_deny = ["vault -d*", "vault show coin*"]	{"tool_name":"Bash","tool_input":{"command":"a//b/ git push"},"cwd":"/w"}	allow
 tools = ["*"]; commands_deny = ["vault -d*", "vault show coin*"]	{"tool_name":"WebFetch","tool_input":{"url":"https://a.example.com/x"},"cwd":"/w"}	allow
 tools = ["*"]; commands_deny = ["vault -d*", "vault show coin*"]	{"tool_name":"WebFetch","tool_input":{"url":"https://EVIL.example.com"},"cwd":"/w"}	allow
 tools = ["*"]; commands_deny = ["vault -d*", "vault show coin*"]	{"tool_name":"WebFetch","tool_input":{"url":"http://example.com:80/"},"cwd":"/w"}	allow

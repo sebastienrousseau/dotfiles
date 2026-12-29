@@ -241,7 +241,6 @@ does not exist.
 | `ci.yml` | Test / Windows | `pwsh scripts/qa/powershell-contract.ps1` | unrestricted | — |
 | `ci.yml` | Test / Integration (Docker) | `docker build .` (needs Docker) | unrestricted | — |
 | `ci.yml` | Quality / Performance budgets (${{ matrix.os }}) | `bash benches/test_perf_budgets.sh` | unrestricted | — |
-| `ci.yml` | Quality / Idempotency | `chezmoi apply twice; the second apply changes nothing` | unrestricted | — |
 | `ci.yml` | Quality / Nix | `nix flake check` | reusable | — |
 | `ci.yml` | Benchmark / Linux | `make bench` | unrestricted | — |
 | `ci.yml` | Quality Gate | none: aggregates the jobs above | unrestricted | — |
@@ -292,7 +291,7 @@ does not exist.
 | `fuzz.yml` | Fuzz / Harness self-containment | `make fuzz FUZZTIME=60s` | unrestricted | — |
 | `fuzz.yml` | Fuzz / ${{ matrix.harness }} | `make fuzz FUZZTIME=60s` | unrestricted | — |
 | `go-tests.yml` | Go / ${{ matrix.module }} (go ${{ matrix.go }}) | `cd defaults/dot_local/share/<module> && go test -race ./... && go vet ./... && govulncheck ./...` | unrestricted | — |
-| `go-tests.yml` | Go / ${{ matrix.module }} / staticcheck + golangci-lint | `cd defaults/dot_local/share/<module> && go test -race ./... && go vet ./... && govulncheck ./...` | unrestricted | — |
+| `go-tests.yml` | Go / ${{ matrix.dir }} / staticcheck + golangci-lint | `cd defaults/dot_local/share/<module> && go test -race ./... && go vet ./... && govulncheck ./...` | unrestricted | — |
 | `go-tests.yml` | govulncheck / ${{ matrix.dir }} | `cd defaults/dot_local/share/<module> && go test -race ./... && go vet ./... && govulncheck ./...` | unrestricted | — |
 | `install-fuzz.yml` | Fuzz / install.sh | `bash fuzz/install/fuzz_install.sh` | unrestricted | — |
 | `install-fuzz.yml` | Open tracking issue on schedule failure | none: opens an issue when the scheduled run fails | unrestricted | — |

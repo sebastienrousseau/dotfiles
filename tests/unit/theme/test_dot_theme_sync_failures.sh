@@ -453,7 +453,7 @@ if [[ -r /proc/self/status ]]; then
     stop_ghostty
   done
 else
-  printf '  · skipped: no /proc on this system\n'
+  test_skip "not Linux"
 fi
 
 ts_results

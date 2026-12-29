@@ -67,7 +67,7 @@ reads_back() {
   shift
   test_start "${shell}_reads_every_value_back"
   if ! "$1" -c 'exit 0' >/dev/null 2>&1; then
-    echo "  - SKIP $shell is not installed"
+    test_skip "$shell is not installed"
     return 0
   fi
   "$@" 2>"$WORK/err" | sort -z | grep -z '^K[0-9]*=' >"$WORK/got"

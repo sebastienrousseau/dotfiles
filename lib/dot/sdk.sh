@@ -9,8 +9,10 @@
 # ai-roster.sh, lock.sh, agent-runtime.sh (the ai and session plugins
 # share it), agent-sandbox.sh (the ai and agent plugins share it),
 # fleet-hosts.sh (the fleet and ai plugins share it), generations.sh (the
-# config and doctor plugins share it) and source-verify.sh (dot system update
-# shares it with scripts/ops/chezmoi-update.sh).
+# config and doctor plugins share it), source-tree.sh (which tree is applied),
+# launchd.sh (the ai and system plugins share it), install-go-helper.sh (the
+# mcp plugin shares it with the apply), and source-verify.sh and mise-source.sh
+# (dot system update shares them with scripts/ops/chezmoi-update.sh).
 # tools/ci/check-plugin-imports.py fails a plugin that sources
 # anything else outside its own directory.
 #

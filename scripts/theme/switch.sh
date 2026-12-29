@@ -45,8 +45,9 @@ if [[ -f "$SRC_DIR/.chezmoiroot" ]]; then
 fi
 
 DATA_FILE="$CHEZMOI_SRC/.chezmoidata.toml"
-THEMES_FILE="$CHEZMOI_SRC/.theme-manifest/themes.toml"
-WALLPAPER_DIR="${DOTFILES_WALLPAPER_DIR:-$HOME/Pictures/Wallpapers}"
+# shellcheck source=../../lib/dot/theme-catalog.sh disable=SC1091
+source "$SCRIPT_DIR/../../lib/dot/theme-catalog.sh"
+THEMES_FILE="$(dot_theme_catalog "$CHEZMOI_SRC/.theme-manifest/themes.toml")"
 if [ ! -f "$DATA_FILE" ]; then
   ui_err "Missing" "$DATA_FILE"
   exit 1
@@ -144,17 +145,27 @@ paired_families() {
     grep -vxF 'fallback' || true
 }
 
-# Determine source type (system/custom) for a wallpaper family.
+# load_own_sources: note once which families are the user's own, and whether
+# `dot theme rebuild` made them from their image or one of the system's.
+OWN_SOURCES=""
+load_own_sources() {
+  local own
+  own="$(dot_theme_own_file)"
+  [[ -f "$own" ]] || return 0
+  OWN_SOURCES="$(awk '
+    /^\[themes\.[a-z0-9-]+\]$/ { family = $0; gsub(/^\[themes\.|-(dark|light)\]$|\]$/, "", family); next }
+    /^\[/ { family = "" }
+    family != "" && /^source *=/ { print family (/"system"/ ? "=System" : "=Custom") }
+  ' "$own")"
+}
+
+# Where a family comes from: Custom, System, or Shipped with the release.
 wallpaper_source() {
-  local family="${1:-}"
-  # Check for custom wallpapers: dynamic (family.heic) or split (family-dark/light.ext)
-  for ext in heic jpg png webp; do
-    if [[ -f "$WALLPAPER_DIR/${family}.${ext}" || -f "$WALLPAPER_DIR/${family}-dark.${ext}" || -f "$WALLPAPER_DIR/${family}-light.${ext}" || -f "$WALLPAPER_DIR/${family}-0.${ext}" ]]; then
-      echo "Custom"
-      return
-    fi
-  done
-  echo "System"
+  case $'\n'"$OWN_SOURCES"$'\n' in
+    *$'\n'"$1=Custom"$'\n'*) echo "Custom" ;;
+    *$'\n'"$1=System"$'\n'*) echo "System" ;;
+    *) echo "Shipped" ;;
+  esac
 }
 
 get_theme_family() {

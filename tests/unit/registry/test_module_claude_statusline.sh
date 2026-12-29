@@ -13,7 +13,7 @@ source "$SCRIPT_DIR/../../framework/assertions.sh"
 LINE="$REPO_ROOT/registry/modules/claude-statusline/files/dot_local/bin/executable_dot-claude-statusline"
 
 if ! command -v jq >/dev/null 2>&1; then
-  echo "SKIP: jq is needed"
+  echo "SKIP: jq is not installed"
   echo "RESULTS:0:0:0"
   exit 0
 fi

@@ -19,11 +19,10 @@ _registry_keep_proof() {
   local archive="$1" proof="$2/proof" url index
   url="$(_registry_url)"
   index="$(_registry_cache_file "$url")"
-  rm -rf "${proof:?}"
-  mkdir -p "$proof"
-  cp "$archive" "$proof/module.tar.gz"
-  cp "$index" "$proof/index.json"
-  [[ ! -s "$index.minisig" ]] || cp "$index.minisig" "$proof/index.json.minisig"
+  { rm -rf "${proof:?}" && mkdir -p "$proof"; } || return $?
+  cp "$archive" "$proof/module.tar.gz" || return $?
+  cp "$index" "$proof/index.json" || return $?
+  [[ ! -s "$index.minisig" ]] || cp "$index.minisig" "$proof/index.json.minisig" || return $?
   printf '%s\n' "$url" >"$proof/url"
 }
 

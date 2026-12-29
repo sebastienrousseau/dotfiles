@@ -4,18 +4,27 @@ render_with_liquid: false
 
 # Tutorial: First Install
 
-End-to-end installation and verification, from zero to a working shell in under 5 minutes; the largest downloads finish in the background.
+From nothing to a working shell in about five minutes. The largest downloads finish in the background.
 
 ## Prerequisites
 
 - macOS 15+, Ubuntu 22.04+, Debian 12+, NixOS 23.11+, Arch (rolling), Fedora 41+, or WSL2 with Ubuntu 22.04+ (see [Appendix A](../05-appendices/A-platform-matrix.md))
-- `git` and `curl` installed
-- Shell access (Zsh, Fish, or Bash)
+- `git` and `curl` ([how to get them on your system](../../guides/INSTALL.md#before-you-start))
+- A terminal with Zsh, Fish or Bash
+- With `--provision`: a user who may use `sudo`. It asks for the password once
 - Optional but recommended: SSH key for signing commits
 
 ## Step 1: Run the Installer
 
-First complete the [verified release download](../../../README.md#install), then:
+Copy these lines into one terminal window. They download the installer and check it:
+
+```sh
+installer_dir="$(mktemp -d)"
+curl -fsSLo "$installer_dir/dotfiles-install.sh" https://github.com/sebastienrousseau/dotfiles/releases/download/v0.2.580/dotfiles-install-0.2.580.sh
+echo "f7f0500bf248920ad668254d0a3eb1cea55cef1b40b61812f0bc3a29829538ea  $installer_dir/dotfiles-install.sh" | $(command -v sha256sum || echo shasum -a 256) -c -
+```
+
+The last line prints `OK`. If it prints `FAILED`, delete the file and download it again. Then, in the same window:
 
 ```sh
 bash "$installer_dir/dotfiles-install.sh"
@@ -29,7 +38,7 @@ The installer:
 4. Backs up every existing file chezmoi will overwrite to `~/.dotfiles.bak.<timestamp>/`
 5. Writes `sourceDir` to `~/.config/chezmoi/chezmoi.toml`, copies your git name, email and signing key from `git config --global` into it when it has no `[data]` table yet, and runs `chezmoi apply`
 
-It does not run `chezmoi init`, so it asks no per-machine questions: set those in `~/.config/chezmoi/chezmoi.toml` (Step 4). It installs no packages or fonts unless you pass `--provision`. With it, the installer waits 150 seconds for them (`DOTFILES_READY_SECONDS`; 0 waits for all), then goes on: large downloads such as Ollama finish in the background, and `dot doctor` says what is left.
+It does not run `chezmoi init`, so it asks no per-machine questions: set those in `~/.config/chezmoi/chezmoi.toml` (Step 4). It installs no packages or fonts unless you pass `--provision`. With it, a Mac without Homebrew gets Homebrew, and the installer waits 150 seconds for them (`DOTFILES_READY_SECONDS`; 0 waits for all), then goes on: large downloads such as Ollama finish in the background, and `dot doctor` says what is left.
 
 The step headings it prints:
 

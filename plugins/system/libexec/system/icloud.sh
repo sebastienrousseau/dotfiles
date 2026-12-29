@@ -149,7 +149,10 @@ icloud_status() {
     *) _icloud_usage ;;
   esac
   out="$(_icloud_decisions "$json")" || rc=$?
-  [[ "$rc" == 0 ]] || return "$rc"
+  if [[ "$rc" != 0 ]]; then
+    [[ -z "$out" ]] || printf '%s\n' "$out" >&2
+    return "$rc"
+  fi
   if [[ "$out" != "[icloud-symlinks]"* ]]; then
     printf '%s\n' "$out"
     return 0

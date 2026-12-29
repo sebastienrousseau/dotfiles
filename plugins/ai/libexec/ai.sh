@@ -169,7 +169,7 @@ cmd_ai_status() {
   echo ""
   if [ ${#installed[@]} -eq 0 ]; then
     ui_warn "No AI CLIs installed"
-  elif [[ ! -t 0 || ! -t 1 || "${DOTFILES_NONINTERACTIVE:-0}" == "1" ]]; then
+  elif [[ ! -t 0 || ! -t 1 || "${DOTFILES_NONINTERACTIVE:-0}" == "1" || "${DOTFILES_NO_TUI:-0}" == "1" ]]; then
     return 0
   elif has_command gum; then
     _ai_launch_menu
@@ -298,8 +298,8 @@ run_ai_with_context() {
   shift
   _ai_bridge_args "$@"
   if [[ -z "$prompt" ]]; then
-    _show_ai_bridge_usage
-    exit 1
+    _show_ai_bridge_usage >&2
+    exit 64
   fi
   _ai_bridge_prompt
   # Resolve the binary name for the tool; install it via mise if missing.
@@ -413,7 +413,7 @@ _ai_other_verb() {
       ;;
     proxy | local)
       [[ "$1" == proxy ]] && shift
-      _ai_deprecated "dot ai serve"
+      _ai_deprecated "dot ai gateway serve"
       has_command dot-ai-proxy && exec dot-ai-proxy "$@" || exit 1
       ;;
     # Bare prompt (`dot ai "fix this"`) or `dot ai <tool> "…"` → one-shot.

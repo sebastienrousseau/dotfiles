@@ -85,7 +85,7 @@ ui_init() {
     _GL_RULE="-"
   else
     # gum detection (interactive TTY only; it draws, so not on a dumb one)
-    if [[ -t 1 && "${TERM:-}" != "dumb" ]] && command -v gum >/dev/null 2>&1; then
+    if [[ -t 1 && "${TERM:-}" != dumb && "${DOTFILES_NO_TUI:-0}" != 1 ]] && command -v gum >/dev/null 2>&1; then
       UI_ENABLED=1
     fi
     # UTF-8 detection from the locale variables: no `locale` fork (P13)
@@ -94,24 +94,23 @@ ui_init() {
     esac
   fi
 
-  # --- Color palette (hardcoded ANSI; no tput forks) ---
-  # This previously forked ~10 `tput` processes on every ui_init, and because
-  # the dispatched command module re-sources ui.sh and re-inits, that doubled
-  # to ~20 forks per invocation on a TTY. The escapes below are exactly what
-  # `tput bold/sgr0/setaf` emit on a standard terminal (the bin/dot fallback
-  # already hardcodes the same idea), so appearance is unchanged with zero forks.
-  if [[ -t 1 ]] && [[ -z "${NO_COLOR:-}" ]] && [[ "${TERM:-}" != "dumb" ]]; then
-    UI_COLOR=1
-    BOLD=$'\033[1m'
-    NORMAL=$'\033[0m'
-    RED=$'\033[31m'
-    GREEN=$'\033[32m'
-    YELLOW=$'\033[33m'
-    BLUE=$'\033[34m'
-    GRAY=$'\033[90m'
-  fi
-
+  _ui_colours
   UI_INITED=1
+}
+
+# _ui_colours: the palette, where colour is wanted (ANSI, no tput). ui_init forked
+# about 10 `tput` on a terminal, twice for a dispatched command. These are what
+# `tput bold/sgr0/setaf` print on a standard terminal.
+_ui_colours() {
+  [[ -t 1 && -z "${NO_COLOR:-}" && "${TERM:-}" != dumb ]] || return 0
+  UI_COLOR=1
+  BOLD=$'\033[1m'
+  NORMAL=$'\033[0m'
+  RED=$'\033[31m'
+  GREEN=$'\033[32m'
+  YELLOW=$'\033[33m'
+  BLUE=$'\033[34m'
+  GRAY=$'\033[90m'
 }
 
 # ═══════════════════════════════════════════════════════════════════════
@@ -283,6 +282,17 @@ ui_hide_cursor() { [[ -t 1 ]] && printf '\033[?25l'; }
 ui_show_cursor() { [[ -t 1 ]] && printf '\033[?25h'; }
 
 # ═══════════════════════════════════════════════════════════════════════
+# What may move, and what may be said meanwhile (--no-motion, --quiet)
+# ═══════════════════════════════════════════════════════════════════════
+
+## ui_motion_ok — true on a terminal, unless --no-motion or --quiet was given.
+ui_motion_ok() { [[ -t 1 && "${DOTFILES_NO_MOTION:-0}" != "1" && "${DOT_QUIET:-0}" != "1" ]]; }
+[[ "${DOTFILES_NO_MOTION:-0}" != "1" ]] || export CLX_NO_PROGRESS=1 # what mise reads
+
+## ui_progress_note <text> — "text...", what is being done now; not with --quiet.
+ui_progress_note() { [[ "${DOT_QUIET:-0}" = "1" ]] || printf '%s...\n' "$1"; }
+
+# ═══════════════════════════════════════════════════════════════════════
 # Theme colour export — dogfood the active wallpaper theme in dot-ui
 #
 # Exports DOT_UI_* from the palette.v1 contract (palette.env), which chezmoi
@@ -365,10 +375,13 @@ ui_pick() {
 }
 
 # _ui_pick_plain <input> <header> <prompt> <preview command>: fzf, else gum;
-# prints nothing when no interactive selector is available.
+# prints nothing when no interactive selector is available. With --plain no
+# list opens: the choices are shown, and none is picked.
 _ui_pick_plain() {
   [[ -t 2 ]] || return 0
-  if command -v fzf >/dev/null 2>&1; then
+  if [[ "${DOTFILES_NO_TUI:-0}" == "1" ]]; then
+    printf '%s\n' ${2:+"$2"} "$1" >&2
+  elif command -v fzf >/dev/null 2>&1; then
     _ui_pick_fzf "$@"
   elif command -v gum >/dev/null 2>&1; then
     printf '%s\n' "$1" | gum choose || true

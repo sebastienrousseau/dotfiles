@@ -20,16 +20,12 @@ source "$SCRIPT_DIR/../../lib/dot/ui.sh"
 source "$SCRIPT_DIR/../../lib/dot/log.sh"
 # shellcheck source=../../lib/dot/generations.sh
 source "$SCRIPT_DIR/../../lib/dot/generations.sh"
+# shellcheck source=../../lib/dot/source-tree.sh
+source "$SCRIPT_DIR/../../lib/dot/source-tree.sh"
 export DOT_COMMAND="rollback"
 REPO_ROOT="$(dirname "$(dirname "$SCRIPT_DIR")")"
-# Resolve symlinks for consistent path handling
-if command -v realpath >/dev/null 2>&1; then
-  DOTFILES_SOURCE="$(realpath "${DOTFILES_DIR:-$HOME/.dotfiles}" 2>/dev/null || echo "${DOTFILES_DIR:-$HOME/.dotfiles}")"
-elif command -v readlink >/dev/null 2>&1; then
-  DOTFILES_SOURCE="$(readlink -f "${DOTFILES_DIR:-$HOME/.dotfiles}" 2>/dev/null || echo "${DOTFILES_DIR:-$HOME/.dotfiles}")"
-else
-  DOTFILES_SOURCE="${DOTFILES_DIR:-$HOME/.dotfiles}"
-fi
+# Only the checkout chezmoi applies: git-reset moves its branch.
+DOTFILES_SOURCE="$(dot_chezmoi_tree)" || DOTFILES_SOURCE=""
 BACKUP_DIR="$(dot_gen_root)"
 STATE_DIR="${XDG_STATE_HOME:-$HOME/.local/state}/dot/doctor"
 ROLLBACK_LOG="$STATE_DIR/rollback.log"
@@ -191,7 +187,7 @@ _rollback_ai_analysis() {
   log_step "AI Root-Cause Analysis"
   dot ai claude --style hardener "System rollback was triggered from $1.
 Recent Git History:
-$(git -C "$DOTFILES_SOURCE" log -n 5 --oneline 2>/dev/null || true)
+$(git -C "${DOTFILES_SOURCE:-/}" log -n 5 --oneline 2>/dev/null || true)
 
 Current Drift after rollback:
 $(chezmoi status 2>/dev/null || true)
@@ -321,8 +317,8 @@ _git_reset_apply() {
 
 # Git-based rollback
 git_reset() {
-  if [[ ! -d "$DOTFILES_SOURCE/.git" ]]; then
-    log_error "Not a git repository: $DOTFILES_SOURCE"
+  if [[ -z "$DOTFILES_SOURCE" || ! -e "$DOTFILES_SOURCE/.git" ]]; then
+    log_error "$(dot_source_without_git "$DOTFILES_SOURCE")"
     return 1
   fi
 
@@ -469,7 +465,7 @@ show_status() {
   fi
 
   # Git status
-  if [[ -d "$DOTFILES_SOURCE/.git" ]]; then
+  if [[ -n "$DOTFILES_SOURCE" && -e "$DOTFILES_SOURCE/.git" ]]; then
     cd "$DOTFILES_SOURCE"
     log_info "Git commit: $(git rev-parse --short HEAD)"
     log_info "Git branch: $(git branch --show-current)"

@@ -178,7 +178,7 @@ if command -v script >/dev/null 2>&1; then
   assert_contains $'\033[32m✓\033[0m Version' "$OUT" "the check mark is green"
   assert_contains $'\033[1mDotfiles Version\033[0m' "$OUT" "the heading is bold, in the terminal's own colour"
 else
-  echo "  SKIP: script(1) is not installed"
+  test_skip "script(1) is not installed"
 fi
 
 # ── a tree without a command's file ─────────────────────────────────────
@@ -209,5 +209,5 @@ run_dot -- @doctor
 assert_equals "127||dot: 'dot @doctor' is not a command; run 'dot help' [dot.cli.E0001]" "$RC|$OUT|$ERR" "nor without the source tree"
 
 echo ""
-echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"
+print_summary
 [[ $TESTS_FAILED -eq 0 ]]

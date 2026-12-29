@@ -97,6 +97,26 @@ assert_equals "1" "$DOT_FIXTURE_RC" "edit with no editor at all should exit 1"
 assert_contains "No editor found" "$DOT_FIXTURE_OUT" \
   "it should say which variable to set"
 
+test_start "core_edit_opens_the_file_that_was_named"
+# chezmoi finds the source of a managed file; the other one is not managed.
+cat >"$FX/stubs/chezmoi" <<'STUB'
+#!/bin/sh
+case "$*" in
+  "source-path $HOME/.managed") echo /src/dot_managed ;;
+  source-path*) exit 1 ;;
+  *) echo "chezmoi $* with $EDITOR" ;;
+esac
+STUB
+DOT_FIXTURE_PATH="$FX/stubs:$FX/basebin" \
+  EDITOR=myeditor dot_fixture_run "$FX" config edit "$FX/home/.managed"
+assert_equals "0:chezmoi edit $FX/home/.managed with myeditor" "$DOT_FIXTURE_RC:$DOT_FIXTURE_OUT" \
+  "the file is opened, not the folder"
+DOT_FIXTURE_PATH="$FX/stubs:$FX/basebin" \
+  EDITOR=myeditor dot_fixture_run "$FX" config edit "$FX/home/.other"
+assert_equals "1" "$DOT_FIXTURE_RC" "a file that is not managed is refused"
+assert_contains "dot config add $FX/home/.other" "$DOT_FIXTURE_OUT" "and the way to manage it is named"
+dot_fixture_stub "$FX/stubs" chezmoi 0
+
 # ── 5. Delegating subcommands report a missing helper ──────────────────────
 test_start "core_remove_reports_a_missing_helper"
 core_run remove somefile

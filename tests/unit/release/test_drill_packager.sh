@@ -43,7 +43,7 @@ if tar --version 2>/dev/null | grep -q GNU && command -v zip >/dev/null 2>&1; th
   drill archive "$version" "$WORK/dist/dot-$version.tar.gz"
   assert_equals "0" "$RC" "install, smoke, installcheck and uninstall: $(tail -n 3 <<<"$OUT")"
 else
-  echo "SKIP: packing needs GNU tar and zip, as on the release runner"
+  echo "SKIP: GNU tar or zip is not installed"
 fi
 
 test_start "the_blocks_of_a_system_share_a_shell"

@@ -8,7 +8,7 @@ set -euo pipefail
 
 # Input hashes baked in at render time: an edit to the script, or an
 # application that is installed or changes its icon, runs this again.
-# script: {{ include (joinPath .chezmoi.workingTree "scripts/theme/install-tray-icons.sh") | sha256sum }}
+# script: {{ include (joinPath (dir .chezmoi.sourceDir) "scripts/theme/install-tray-icons.sh") | sha256sum }}
 {{- range list "nordvpn-tray-blue" "cachy-update-light" }}
 {{- $icon := printf "/usr/share/icons/hicolor/scalable/apps/%s.svg" . }}
 # {{ . }}: {{ if stat $icon }}{{ include $icon | sha256sum }}{{ else }}absent{{ end }}

@@ -13,9 +13,11 @@ import (
 	"strings"
 	"sync"
 	"sync/atomic"
+	"time"
 
 	"github.com/alecthomas/chroma/v2/lexers"
 	"github.com/alecthomas/chroma/v2/quick"
+	"github.com/charmbracelet/bubbles/spinner"
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/lipgloss"
 	"github.com/charmbracelet/x/ansi"
@@ -429,4 +431,15 @@ func renderSnapshot() {
 		m.input.SetValue("/")
 	}
 	fmt.Println(m.View())
+}
+
+// newSpinner is the turning dot beside a running tool, or one still dot with
+// DOTFILES_NO_MOTION=1 (dot --no-motion).
+func newSpinner() spinner.Model {
+	sp := spinner.New()
+	sp.Spinner = spinner.Dot
+	if os.Getenv("DOTFILES_NO_MOTION") == "1" {
+		sp.Spinner = spinner.Spinner{Frames: []string{"● "}, FPS: time.Hour}
+	}
+	return sp
 }

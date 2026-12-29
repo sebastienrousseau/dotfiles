@@ -11,7 +11,7 @@ Short recipes for common tasks.
 ### 1. Install on a fresh machine
 
 ```sh
-# After the verified release download in the installation guide:
+# In this terminal, do step 1 (download and check) of docs/guides/INSTALL.md first.
 bash "$installer_dir/dotfiles-install.sh"
 ```
 
@@ -73,7 +73,9 @@ dot theme rebuild
 dot theme set myname-dark
 ```
 
-### 10. Regenerate all themes from scratch
+### 10. Make all your own themes again
+
+The shipped themes stay as they are.
 
 ```sh
 dot theme rebuild --force

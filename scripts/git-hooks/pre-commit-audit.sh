@@ -15,6 +15,7 @@ GREEN='\033[0;32m'
 YELLOW='\033[0;33m'
 BOLD='\033[1m'
 NC='\033[0m'
+[ -z "${NO_COLOR:-}" ] || RED='' GREEN='' YELLOW='' BOLD='' NC=''
 
 # passed / failed <reason>: the result of the check announced last.
 passed() { printf '%b\n' "${GREEN}PASSED${NC}"; }

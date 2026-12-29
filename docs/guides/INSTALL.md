@@ -4,27 +4,87 @@ render_with_liquid: false
 
 # Install
 
-Set up on macOS, Linux, or WSL in 3 to 5 minutes, however slow your
-connection: `--provision` waits 150 seconds for the packages, fonts and
-tools, then hands you a working shell and installs the rest in the
-background. `dot doctor` lists what is still being installed and, once it has
-ended, anything that failed. Set `DOTFILES_READY_SECONDS=0` to wait for
-everything, or to another number of seconds.
+Set up macOS, Linux or WSL in about five minutes. A slow connection takes
+longer. On Windows, read [Windows](#windows) first.
 
-**You will need:** `git` and `curl`.
+## Before you start
 
-**Default shell:** Fish, for the shell Ghostty and Zellij start. Your login shell is not changed unless you ask for it (see below).
+You need `git`, `curl` and a terminal. The installer keeps a copy of every
+file it replaces in `~/.dotfiles.bak.<date>`.
+
+| System | Do this first |
+|---|---|
+| macOS 15 or later | Run `xcode-select --install` and wait until it ends. It brings `git`. A new Mac has none |
+| Ubuntu, Debian | `sudo apt-get update`, then `sudo apt-get install -y git curl` |
+| Fedora | `sudo dnf install -y git curl` |
+| Arch Linux | `sudo pacman -S --needed git curl` |
+| WSL2 | Open Ubuntu from the Start menu, then do the same as on Ubuntu. Work in your Linux home (`~`), not under `/mnt/c` |
+
+There are two ways to install:
+
+- **Settings only.** It writes the configuration files and puts `dot` and
+  chezmoi in `~/.local/bin`. It asks for no password.
+- **Settings and tools** (`--provision`). It also installs packages, fonts and
+  command line tools. It asks for your password once, because system packages
+  need it. On a Mac without Homebrew it installs Homebrew.
 
 ## Install
 
-Download and SHA256-verify the release-pinned installer using the canonical
-command in the root [README](../../README.md#install), then:
+### 1. Download and check
+
+Copy these three lines into one terminal window:
 
 ```bash
-bash "$installer_dir/dotfiles-install.sh"
+installer_dir="$(mktemp -d)"
+curl -fsSLo "$installer_dir/dotfiles-install.sh" https://github.com/sebastienrousseau/dotfiles/releases/download/v0.2.580/dotfiles-install-0.2.580.sh
+echo "f7f0500bf248920ad668254d0a3eb1cea55cef1b40b61812f0bc3a29829538ea  $installer_dir/dotfiles-install.sh" | $(command -v sha256sum || echo shasum -a 256) -c -
 ```
 
-Then restart your terminal or run `exec $SHELL`.
+The last line prints `OK`. If it prints `FAILED`, stop: the file is not the one
+that was released. Delete it and download it again.
+
+### 2. Install
+
+In the same window, run one of these two lines:
+
+```bash
+bash "$installer_dir/dotfiles-install.sh" --provision   # settings and tools
+bash "$installer_dir/dotfiles-install.sh"               # settings only
+```
+
+It ends with `Success! Configuration loaded.` Close the terminal and open a new
+one. `No such file or directory` means this is another window than the one you
+used in step 1: do step 1 again.
+
+`--provision` waits 150 seconds for the packages, fonts and tools. Then it hands
+you a working shell and installs the rest in the background. `dot doctor` lists
+what is still being installed and, at the end, what failed. To wait for
+everything, put `DOTFILES_READY_SECONDS=0` in front of the line.
+
+## Windows
+
+You can use WSL2, or PowerShell alone.
+
+**WSL2 gives you everything.** In PowerShell, run `wsl --install`, restart the
+computer and open Ubuntu from the Start menu. Then follow
+[Install](#install) inside Ubuntu.
+
+**PowerShell alone gives you part of it:** the profile, the prompt, the aliases
+and the daily commands. Themes and most other commands need WSL2 or Git Bash.
+[PowerShell parity](../reference/POWERSHELL_PARITY.md) lists each command. You
+need PowerShell 7.5 or later and [Scoop](https://scoop.sh):
+
+```powershell
+scoop install git
+scoop bucket add sebastienrousseau https://github.com/sebastienrousseau/scoop-bucket
+scoop install dot
+chezmoi init sebastienrousseau
+dot diff
+dot apply
+```
+
+`chezmoi init` downloads the settings. `dot diff` shows what would change, and
+`dot apply` makes the change. Open a new PowerShell window afterwards.
 
 ## Verify
 
@@ -36,7 +96,7 @@ dot help             # Browse available commands
 
 ## Choose a shell
 
-Fish is the default shell. To switch to Zsh or Nushell, set `default_shell` in the `[data]` section of this host's `~/.config/chezmoi/chezmoi.toml` (the default lives in `~/.dotfiles/defaults/.chezmoidata.toml`):
+Fish is the shell that Ghostty and Zellij start. Your login shell stays as it is unless you ask for a change. To switch to Zsh or Nushell, set `default_shell` in the `[data]` section of this host's `~/.config/chezmoi/chezmoi.toml` (the default lives in `~/.dotfiles/defaults/.chezmoidata.toml`):
 
 ```toml
 [data]
@@ -108,7 +168,7 @@ when `--provision` is also given:
 Use this mode for CI or scripts that run without user input:
 
 ```bash
-# After the verified download above:
+# After step 1 above, in the same terminal:
 DOTFILES_SILENT=1 DOTFILES_NONINTERACTIVE=1 \
   bash "$installer_dir/dotfiles-install.sh" --force
 ```
@@ -148,7 +208,13 @@ cd ~/.dotfiles
 
 `dot config uninstall` removes the checkout, chezmoi's config, state and cache,
 and the dotfiles caches and logs, but keeps your age key in
-`~/.config/chezmoi` and names it. To remove things by hand instead, note
+`~/.config/chezmoi` and names it. The files it applied stay.
+A checkout (`~/.dotfiles` or `~/.local/share/chezmoi`) also stays when it
+holds work that may be nowhere else: changed, new or ignored files, commits
+on no remote (also those only a tag or git's reflog still holds), stashes, or
+anything git cannot check. So does a command in `~/.local/bin` that is no
+longer as dot wrote it. The command names what it found and
+says how to delete the folder by hand. To remove things by hand instead, note
 that `chezmoi purge` deletes `~/.config/chezmoi`, the age key with it: copy
 the key somewhere safe first if you still need to decrypt secrets
 encrypted to it.

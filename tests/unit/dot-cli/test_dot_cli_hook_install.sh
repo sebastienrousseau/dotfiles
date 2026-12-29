@@ -154,7 +154,7 @@ chmod 0500 "$H/.claude"
 run install --agent claude
 chmod 0700 "$H/.claude"
 if [[ "$(id -u)" == 0 ]]; then
-  echo "  (skipped: root can write a read-only directory)"
+  test_skip "running as root, or no PID 1 to see"
 else
   assert_equals "3|{}" "$RC|$(cat "$S")" "exit 3, file untouched"
   assert_contains "could not write $S; left as it was" "$OUT" "and says why"
@@ -361,6 +361,25 @@ assert_equals "1" "$RC" "an unknown agent"
 assert_contains "--agent takes claude, gemini or codex" "$OUT" "is named"
 run install --bogus
 assert_equals "64" "$RC" "an unknown option too"
+run install claude
+assert_equals "1" "$RC" "an agent named without --agent"
+assert_contains "unknown option claude" "$OUT" "is named as well"
+
+test_start "a_file_that_cannot_be_written_is_reported"
+fresh claude
+rm -rf "${H:?}/.claude"
+echo "not a folder" >"$H/.claude"
+run install --agent claude
+assert_equals "3" "$RC" "no folder for it: exit 3"
+assert_contains "could not write $H/.claude/settings.json" "$OUT" "and the file is named"
+fresh claude
+printf '#!/bin/sh\nexit 1\n' >"$B/mv"
+chmod +x "$B/mv"
+run install --agent claude
+rm -f "${B:?}/mv"
+assert_equals "3" "$RC" "it cannot be put in place: exit 3"
+assert_contains "could not write $H/.claude/settings.json" "$OUT" "and the file is named"
+assert_equals "" "$(ls -A "$H/.claude")" "and nothing is left beside it"
 run install --agent xclaude
 assert_equals "1" "$RC" "an agent that only ends like one"
 
@@ -373,5 +392,5 @@ run_with_timeout 20 env -i ${COV_ENV[@]+"${COV_ENV[@]}"} HOME="$H" PATH="$B:$JQ_
 assert_not_equals "124" "$RC" "following links stops instead of hanging"
 
 echo ""
-echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"
+print_summary
 [[ "$TESTS_FAILED" -eq 0 ]]

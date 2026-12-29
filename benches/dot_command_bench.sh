@@ -15,20 +15,15 @@
 # than one representative, so a regression in a single command's cold start
 # cannot hide behind an aggregate.
 #
-# Recorded, not asserted
-# ----------------------
-# Nothing here fails a build on a timing. That is deliberate, and it is the
-# same lesson 73b788f0 recorded when the zsh gate was recalibrated for the
-# fourth time: on this hardware a single command's wall clock is not
-# measurable to better than roughly ±25% between sessions, and a gate that
-# fails on when it happens to run teaches people to ignore it. The existing
-# calibrated thresholds stay where they are and keep their own scripts; these
-# numbers are a recorded trend line. `--budget-ms` exists for a caller that
-# wants an explicit ceiling, and is off by default.
+# What fails it
+# -------------
+# A case that does not end with the exit status benches/run-cases.txt expects
+# fails the run: a command that stops at once is fast, and its time says
+# nothing. Times are recorded, not asserted, unless --budget-ms sets a ceiling.
 #
 # Usage:
 #   benches/dot_command_bench.sh                 # help sweep
-#   benches/dot_command_bench.sh --full          # + read-only runs
+#   benches/dot_command_bench.sh --full          # + the invocations
 #   benches/dot_command_bench.sh --list-ids      # ids, one per line
 #   benches/dot_command_bench.sh --output b.json
 #   benches/dot_command_bench.sh --runs 5 --budget-ms 2000
@@ -41,6 +36,8 @@ set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="${REPO_ROOT:-$(cd "$SCRIPT_DIR/.." && pwd)}"
+# shellcheck source=timing.sh
+source "$SCRIPT_DIR/timing.sh"
 DOT_BIN="$REPO_ROOT/bin/dot"
 
 MODE="help"
@@ -50,7 +47,7 @@ BUDGET_MS="${DOT_BENCH_BUDGET_MS:-0}"
 LIST_ONLY=0
 
 usage() {
-  sed -n '5,40p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
+  sed -n '5,33p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
 }
 
 parse_args() {
@@ -95,6 +92,9 @@ parse_args() {
 }
 
 parse_args "$@"
+# A relative --output is the caller's: the sweep itself runs from inside its
+# sandbox, which is deleted at the end.
+CALLER_DIR="$PWD"
 
 # ---------------------------------------------------------------------------
 # Case tables
@@ -110,12 +110,18 @@ bench_help_ids() {
     "$REPO_ROOT/lib/dot/data/routes.txt" "$REPO_ROOT/lib/dot/data/commands.txt" | sort -u
 }
 
-# Read-only invocations: the command doing its real work, not just rendering
-# help. Every entry has been verified to leave a sandboxed HOME intact —
-# nothing here writes outside $HOME, opens a network connection, or prompts.
-# The cases live in benches/run-cases.txt, one <id>|<argv> per line.
+# The invocations: the command doing its work, not just rendering help. The
+# table says what each column means. `help:` rows there only state an exit
+# status, and `-` rows a reason for having no case.
 bench_run_cases() {
-  cat "$REPO_ROOT/benches/run-cases.txt"
+  grep -vE '^(#|-\||help:|$)' "$REPO_ROOT/benches/run-cases.txt"
+}
+
+# expected_help_status <command>: the exit status of `dot <command> --help`,
+# 0 unless the table has a help: row for it.
+expected_help_status() {
+  awk -F'|' -v id="help:$1" '$1 == id { rc = $3 } END { print (rc == "" ? 0 : rc) }' \
+    "$REPO_ROOT/benches/run-cases.txt"
 }
 
 bench_all_ids() {
@@ -165,6 +171,11 @@ stub_host_commands() {
     stub_command "$stub" 0
   done
   stub_command gum 1
+  # `dot config check` runs it over the whole repository, which takes minutes
+  # that are not dot's.
+  stub_command shellcheck 0
+  # `dot attest verify` builds its verifier with it, from the network.
+  stub_command cargo 1
 }
 
 # A file:// registry so the registry cases never touch the network.
@@ -206,6 +217,8 @@ TOML
 }
 
 enter_sandbox() {
+  # Exported by a shell these dotfiles set up, and pointing at the real ones.
+  unset DOTFILES_DIR DOTF_DIR ZDOTDIR XDG_RUNTIME_DIR DBUS_SESSION_BUS_ADDRESS TMUX
   export HOME="$BENCH_SANDBOX"
   export XDG_CONFIG_HOME="$BENCH_SANDBOX/.config"
   export XDG_DATA_HOME="$BENCH_SANDBOX/.local/share"
@@ -216,9 +229,11 @@ enter_sandbox() {
   export NO_COLOR=1 DOTFILES_SHOW_LOGO=0 DOTFILES_NO_TUI=1 DOTFILES_NONINTERACTIVE=1
   export EDITOR=true PAGER=cat
   export DOTFILES_REGISTRY_URL="file://$BENCH_SANDBOX/work/registry/index.json"
+  export DOTFILES_REGISTRY_UNSIGNED=1
   export DOTFILES_AI_STATUS_TTL=99999
   export GIT_CONFIG_GLOBAL="$BENCH_SANDBOX/.gitconfig"
   cd "$BENCH_SANDBOX/work"
+  git init -q .
 }
 
 make_sandbox_dirs
@@ -231,53 +246,32 @@ enter_sandbox
 # Timing
 # ---------------------------------------------------------------------------
 
-# hyperfine needs jq to read its export back.
-TIMER=portable
-if command -v hyperfine >/dev/null 2>&1 && command -v jq >/dev/null 2>&1; then
-  TIMER=hyperfine
-fi
-
-_now_ms() {
-  if [[ -n "${EPOCHREALTIME:-}" ]]; then
-    awk -v t="$EPOCHREALTIME" 'BEGIN{printf "%d\n", t*1000}'
-  elif grep -qE '^[0-9]+$' < <(date +%s%N 2>/dev/null); then
-    echo $(($(date +%s%N) / 1000000))
-  else
-    python3 -c 'import time; print(int(time.time()*1000))'
-  fi
+# status_expected <status> <expected>: <expected> is one status, or several
+# with a slash between them.
+status_expected() {
+  case "/$2/" in
+    *"/$1/"*) return 0 ;;
+    *) return 1 ;;
+  esac
 }
 
-# Median wall clock in ms for one argv. hyperfine when available (it does the
-# warmup and the statistics properly); otherwise a portable median-of-N loop,
-# so the sweep still produces numbers on a runner without it.
+# measure_ms <argv> <expected status>: print the median of RUNS runs in ms.
+# Returns 1, with what was seen on stdout, when a run ends with another status.
 measure_ms() {
-  local argv="$1"
-  if [[ "$TIMER" == hyperfine ]]; then
-    local json
-    json="$(umask 077 && mktemp)"
-    if hyperfine --style none -N --warmup 1 --runs "$RUNS" \
-      --export-json "$json" \
-      -- "bash $DOT_BIN $argv" >/dev/null 2>&1; then
-      jq -r '(.results[0] | .summary.time_wall_clock // .).median * 1000 | floor' "$json" 2>/dev/null || echo -1 # mutation: ignore fallback when json parsing fails
-    else
-      echo -1
-    fi
-    rm -f "$json"
-    return 0
-  fi
-
-  local samples=() i start end
+  local samples=() i out
   for ((i = 0; i < RUNS; i++)); do
-    start="$(_now_ms)"
-    # shellcheck disable=SC2086
-    if ! bash "$DOT_BIN" $argv >/dev/null 2>&1 </dev/null; then
-      echo -1
-      return 0
+    # shellcheck disable=SC2086 # the argv column is split into words
+    out="$(TIME_ONCE_LOG="$BENCH_SANDBOX/last.log" _time_once bash "$DOT_BIN" $1 </dev/null)" || {
+      printf '%s' "$out"
+      return 1
+    }
+    if ! status_expected "${out%% *}" "$2"; then
+      printf 'exit %s, expected %s' "${out%% *}" "$2"
+      return 1
     fi
-    end="$(_now_ms)"
-    samples+=("$((end - start))")
+    samples+=("${out##* }")
   done
-  printf '%s\n' "${samples[@]}" | sort -n | awk -v n="$RUNS" 'NR==int(n/2)+1{print;exit}'
+  _median "${samples[@]}"
 }
 
 # ---------------------------------------------------------------------------
@@ -286,11 +280,19 @@ measure_ms() {
 
 results_file="$(umask 077 && mktemp)"
 over_budget=0
+failed_cases=0
 case_count=0
 
-record() {
-  local id="$1" argv="$2" ms="$3"
+# bench_case <id> <argv> <expected status>
+bench_case() {
+  local id="$1" argv="$2" ms
   case_count=$((case_count + 1))
+  if ! ms="$(measure_ms "$argv" "$3")"; then
+    failed_cases=$((failed_cases + 1))
+    printf '::error::%s: dot %s: %s\n' "$id" "$argv" "$ms" >&2
+    tail -n 5 "$BENCH_SANDBOX/last.log" | sed 's/^/    | /' >&2
+    return 0
+  fi
   printf '{"id":"%s","argv":"%s","median_ms":%s}\n' "$id" "$argv" "$ms" \
     >>"$results_file"
   if [[ "$BUDGET_MS" -gt 0 && "$ms" -gt "$BUDGET_MS" ]]; then
@@ -302,11 +304,8 @@ record() {
 }
 
 print_run_header() {
-  local timer="$TIMER"
-  [[ "$timer" == hyperfine ]] || timer="portable median-of-$RUNS"
   printf 'dot per-command benchmark sweep\n'
   printf '  dispatcher : %s\n' "$DOT_BIN"
-  printf '  timer      : %s\n' "$timer"
   printf '  mode       : %s\n' "$MODE"
   printf '  runs       : %s\n\n' "$RUNS"
 }
@@ -316,16 +315,15 @@ sweep_help() {
   printf 'help cold-start (every routed command)\n'
   while IFS= read -r cmd; do
     [[ -n "$cmd" ]] || continue
-    record "help:$cmd" "$cmd --help" "$(measure_ms "$cmd --help")"
+    bench_case "help:$cmd" "$cmd --help" "$(expected_help_status "$cmd")"
   done < <(bench_help_ids)
 }
 
 sweep_read_only() {
-  local id argv
-  printf '\nread-only invocations\n'
-  while IFS='|' read -r id argv; do
-    [[ -n "$id" ]] || continue
-    record "run:$id" "$argv" "$(measure_ms "$argv")"
+  local id argv expected
+  printf '\ninvocations\n'
+  while IFS='|' read -r id argv expected; do
+    bench_case "run:$id" "$argv" "$expected"
   done < <(bench_run_cases)
 }
 
@@ -342,7 +340,6 @@ fi
 report_json() {
   printf '{\n'
   printf '  "generated_at": "%s",\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)"
-  printf '  "tool": "%s",\n' "$TIMER"
   printf '  "runs": %s,\n' "$RUNS"
   printf '  "mode": "%s",\n' "$MODE"
   printf '  "cases": [\n'
@@ -353,6 +350,7 @@ report_json() {
 
 write_report() {
   [[ -n "$OUTPUT" ]] || return 0
+  [[ "$OUTPUT" == /* ]] || OUTPUT="$CALLER_DIR/$OUTPUT"
   report_json >"$OUTPUT"
   printf '\nWrote %s (%s cases)\n' "$OUTPUT" "$case_count"
 }
@@ -363,7 +361,10 @@ rm -f "$results_file"
 
 printf '\n%s cases benchmarked.\n' "$case_count"
 
-# Timings are recorded, not asserted, unless the caller asked for a ceiling.
+if [[ "$failed_cases" -gt 0 ]]; then
+  printf '::error::%s case(s) did not end as benches/run-cases.txt expects\n' "$failed_cases" >&2
+  exit 1
+fi
 if [[ "$BUDGET_MS" -gt 0 && "$over_budget" -gt 0 ]]; then
   printf '::error::%s case(s) exceeded the %sms budget\n' "$over_budget" "$BUDGET_MS" >&2
   exit 1

@@ -14,7 +14,7 @@ REPO_ROOT="${REPO_ROOT:-$(cd "$SCRIPT_DIR/../../.." && pwd)}"
 source "$SCRIPT_DIR/../../framework/assertions.sh"
 
 if ! command -v zsh >/dev/null 2>&1 || ! zsh -fc 'zmodload zsh/system' 2>/dev/null; then
-  echo "SKIP: zsh with zsh/system is required"
+  echo "SKIP: zsh with zsh/system is not installed"
   echo "RESULTS:0:0:0"
   exit 0
 fi

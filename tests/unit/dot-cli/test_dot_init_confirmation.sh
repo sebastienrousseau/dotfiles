@@ -116,7 +116,7 @@ done
 unset _attempt
 
 if [[ -z "$TTY_FORM" ]]; then
-  echo "SKIP: script(1) cannot allocate a pty here; the prompt cannot be driven"
+  echo "SKIP: no pseudo-terminal here"
   print_summary
   exit 0
 fi

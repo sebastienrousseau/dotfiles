@@ -32,12 +32,8 @@ _PRE_SANDBOX_PATH="$PATH"
 trap cov_teardown_sandbox EXIT
 cov_setup_sandbox
 
-# Re-check from inside the sandbox — the shim overrides gpg.
-_gpg_is_real() {
-  command -v gpg >/dev/null 2>&1 \
-    && ! gpg --version 2>&1 | grep -q '^\[cov-shim:' \
-    && (( _real_gpg_available == 1 ))
-}
+# Asked of the PATH from before the sandbox: inside it, gpg is always the shim.
+_gpg_is_real() { ((_real_gpg_available == 1)); }
 
 test_start "script_exists"
 assert_file_exists "$SCRIPT_FILE" "check-disclosure-key-expiry.sh must exist"
@@ -62,11 +58,8 @@ else
   printf '%b\n' "  ${GREEN}✓${NC} $CURRENT_TEST"
 fi
 
-# GPG-dependent assertions — the cov sandbox shims `gpg` to a no-op
-# so we can only run these when we detected the REAL gpg before the
-# sandbox started. CI runners on Linux have gpg installed; the local
-# dev loop has it via brew. Both true → real assertions; either
-# false → soft pass with a "skipped" note.
+# The assertions that need gpg run the real one, with the PATH from before the
+# sandbox, whose own gpg does nothing.
 
 test_start "script_passes_with_valid_key"
 if _gpg_is_real; then
@@ -80,8 +73,7 @@ if _gpg_is_real; then
     printf '%b\n' "  ${RED}✗${NC} $CURRENT_TEST: rc=$rc"
   fi
 else
-  ((TESTS_PASSED++)) || true
-  printf '%b\n' "  ${GREEN}✓${NC} $CURRENT_TEST (skipped — gpg shimmed or missing)"
+  test_skip "gpg is not installed"
 fi
 
 test_start "script_fail_days_zero_passes"
@@ -94,8 +86,7 @@ if _gpg_is_real; then
     printf '%b\n' "  ${RED}✗${NC} $CURRENT_TEST"
   fi
 else
-  ((TESTS_PASSED++)) || true
-  printf '%b\n' "  ${GREEN}✓${NC} $CURRENT_TEST (skipped — gpg shimmed or missing)"
+  test_skip "gpg is not installed"
 fi
 
 test_start "script_fail_days_huge_fails"
@@ -108,8 +99,7 @@ if _gpg_is_real; then
     printf '%b\n' "  ${GREEN}✓${NC} $CURRENT_TEST"
   fi
 else
-  ((TESTS_PASSED++)) || true
-  printf '%b\n' "  ${GREEN}✓${NC} $CURRENT_TEST (skipped — gpg shimmed or missing)"
+  test_skip "gpg is not installed"
 fi
 
-echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"
+print_summary

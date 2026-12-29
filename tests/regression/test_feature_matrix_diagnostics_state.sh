@@ -29,6 +29,11 @@ source "$SCRIPT_DIR/../framework/feature_matrix_lib.sh"
 
 trap fm_sandbox_teardown EXIT
 fm_sandbox_setup
+# git-reset and restore change a checkout: never this one.
+fm_sandbox_isolate || {
+  echo "could not copy the checkout into the sandbox" >&2
+  exit 1
+}
 
 # fm_expect_attest_rc — workstation-attestation.sh needs jq and refuses
 # before doing anything else without it. Both outcomes are exact contracts:
@@ -267,9 +272,10 @@ test_fm_rollback_restore_paths() {
 }
 
 test_fm_rollback_git_reset_keeps_work() {
-  # git-reset runs against $HOME/.dotfiles, which the sandbox links to the
-  # real checkout, so this case gets its own HOME and throwaway repository.
-  local home="$FM_SANDBOX/rb-git-home" repo head
+  # git-reset works on the source chezmoi names and on nothing else: not on
+  # $HOME/.dotfiles, $CHEZMOI_SOURCE_DIR or the checkout dot runs from.
+  local home="$FM_SANDBOX/rb-git-home" repo head own
+  own="$(git -C "$FM_SANDBOX/.dotfiles" rev-parse HEAD)"
   repo="$home/.dotfiles"
   rm -rf "$home"
   mkdir -p "$repo"
@@ -289,9 +295,17 @@ test_fm_rollback_git_reset_keeps_work() {
     echo dirty >untracked.txt
   )
   head="$(git -C "$repo" rev-parse HEAD)"
+  test_start "fm_rollback_git_reset_without_a_source"
+  HOME="$home" fm_run doctor rollback git-reset --force
+  fm_expect_rc 1
+  test_start "fm_rollback_git_reset_touches_no_other_checkout"
+  if [[ "$(git -C "$repo" rev-parse HEAD)" == "$head" && "$(git -C "$FM_SANDBOX/.dotfiles" rev-parse HEAD)" == "$own" ]] &&
+    [[ -z "$(git -C "$repo" stash list)$(git -C "$FM_SANDBOX/.dotfiles" stash list)" ]]; then fm_pass; else fm_fail "a checkout chezmoi does not use was changed"; fi
+  fm_chezmoi_source "$repo"
   test_start "fm_rollback_git_reset_force"
   HOME="$home" fm_run doctor rollback git-reset --force
   fm_expect_rc 0
+  fm_stub chezmoi 'exit 0'
   test_start "fm_rollback_git_reset_resets_to_tag"
   if [[ "$(git -C "$repo" rev-parse HEAD)" == "$(git -C "$repo" rev-parse 'v1^{commit}')" ]]; then fm_pass "HEAD at v1"; else fm_fail "HEAD not at v1"; fi
   test_start "fm_rollback_git_reset_keeps_old_head"
@@ -384,7 +398,7 @@ test_fm_benchmark() {
   # otherwise with its own loop). Without zsh there is nothing to time, so
   # the row skips — zsh is absent from the Linux CI runner.
   if ! command -v zsh >/dev/null 2>&1; then
-    fm_pass "skipped — zsh not installed (benchmark times an interactive zsh)"
+    test_skip "zsh is not installed"
   else
     fm_expect_rc 0
   fi
@@ -392,7 +406,7 @@ test_fm_benchmark() {
   fm_expect_out "--- Shell Performance Benchmark ---"
   test_start "fm_benchmark_reports_timings"
   if ! command -v zsh >/dev/null 2>&1; then
-    fm_pass "skipped — zsh not installed"
+    test_skip "zsh is not installed"
   else
     # hyperfine present: "Mean: Nms". Absent (the macOS runners): the basic
     # loop prints "Average startup time: Nms" in plain mode and
@@ -402,32 +416,22 @@ test_fm_benchmark() {
 }
 
 test_fm_load_bench() {
-  # `dot doctor perf --ready` execs the deployed dot-load-benchmark helper. In the
-  # sandbox it is not on PATH, so shim it to the in-repo source rather than
-  # skipping the row.
-  fm_stub dot-load-benchmark \
-    "exec bash '$REPO_ROOT/defaults/dot_local/bin/executable_dot-load-benchmark' \"\$@\""
+  # Runs from the source tree: nothing is deployed in the sandbox.
   test_start "fm_load_bench"
   fm_run doctor perf --ready
-  # The helper times zsh's heavy-layer readiness with `zsh -i -c`, so without
-  # zsh on the host it prints its header and then exits 127. That is the
-  # runner's toolbox, not a regression — the same environment-gap skip
-  # test_dot_commands_execution.sh applies to a bare 127. zsh is the login
-  # shell on the developer machines this was written on and is absent from
-  # the Linux CI runner, which is exactly how this row first went red.
-  if [[ "$FM_RC" -eq 127 ]] && ! command -v zsh >/dev/null 2>&1; then
-    fm_pass "skipped — zsh not installed (load-bench times an interactive zsh)"
-  else
-    fm_expect_rc 0
+  # It times an interactive zsh, which the Linux CI runner does not have.
+  # Without one it says so and exits 1.
+  if ! command -v zsh >/dev/null 2>&1; then
+    fm_expect_rc 1
+    test_start "fm_load_bench_names_the_missing_zsh"
+    fm_expect_err "zsh is not installed"
+    return 0
   fi
+  fm_expect_rc 0
   test_start "fm_load_bench_reports_header"
   fm_expect_out "dot load benchmark (runs=5)"
   test_start "fm_load_bench_reports_timings"
-  if [[ "$FM_RC" -eq 127 ]] && ! command -v zsh >/dev/null 2>&1; then
-    fm_pass "skipped — zsh not installed"
-  else
-    fm_expect_out_matches '^avg: [0-9]+(\.[0-9]+)? ms$'
-  fi
+  fm_expect_out_matches '^avg: [0-9]+(\.[0-9]+)? ms$'
 }
 
 test_fm_smoke_load_bench_pty() {
@@ -456,7 +460,7 @@ test_fm_chaos() {
   test_start "fm_chaos_names_the_force_flag"
   fm_expect_out "--force"
   test_start "fm_chaos_left_the_sandbox_intact"
-  if [[ -L "$FM_SANDBOX/.dotfiles" ]]; then
+  if [[ -f "$FM_SANDBOX/.dotfiles/bin/dot" ]]; then
     fm_pass "sandbox untouched"
   else
     fm_fail "chaos removed sandbox state without --force"
@@ -598,7 +602,8 @@ test_fm_restore_list_no_commits() {
   mkdir -p "$repo"
   git -C "$repo" init -q
   test_start "fm_restore_list_no_commits"
-  DOTFILES_DIR="$repo" fm_run doctor restore --list
+  fm_chezmoi_source "$repo"
+  fm_run doctor restore --list
   fm_expect_rc 0
   test_start "fm_restore_list_no_commits_says_so"
   fm_expect_out "no commits yet"
@@ -608,7 +613,8 @@ test_fm_restore_git_dry_run() {
   local repo
   repo="$(fm_restore_git_fixture)"
   test_start "fm_restore_git_dry_run"
-  DOTFILES_DIR="$repo" fm_run doctor restore -n -g HEAD
+  fm_chezmoi_source "$repo"
+  fm_run doctor restore -n -g HEAD
   fm_expect_rc 0
   test_start "fm_restore_git_dry_run_makes_no_changes"
   fm_expect_any "Dry run" "dry run"
@@ -624,7 +630,8 @@ test_fm_restore_diff() {
   local repo
   repo="$(fm_restore_git_fixture)"
   test_start "fm_restore_diff"
-  DOTFILES_DIR="$repo" fm_run doctor restore -d HEAD~1
+  fm_chezmoi_source "$repo"
+  fm_run doctor restore -d HEAD~1
   fm_expect_rc 0
   test_start "fm_restore_diff_shows_the_diff"
   fm_expect_any "diff --git" "file.txt"
@@ -682,18 +689,18 @@ test_fm_restore_usage() {
 }
 
 test_fm_env_dotfiles_dir() {
-  # DOTFILES_DIR selects which git checkout restore reads; point it at a repo
-  # with a known commit subject and require that subject back.
+  # restore reads the checkout chezmoi names as its source, whatever
+  # DOTFILES_DIR says: point that one elsewhere and require the source's commits.
   local repo
   repo="$(fm_restore_git_fixture)"
   mkdir -p "$XDG_DATA_HOME/dotfiles/backups"
   test_start "fm_env_dotfiles_dir"
-  DOTFILES_DIR="$repo" fm_run doctor restore --list
+  fm_chezmoi_source "$repo"
+  DOTFILES_DIR="$FM_SANDBOX/.dotfiles" fm_run doctor restore --list
   fm_expect_rc 0
-  test_start "fm_env_dotfiles_dir_reads_that_checkout"
+  test_start "fm_env_dotfiles_dir_does_not_move_restore"
   fm_expect_out_matches '^[0-9a-f]{7,} add file$'
-  test_start "fm_env_dotfiles_dir_reads_only_that_checkout"
-  fm_expect_out_matches '^[0-9a-f]{7,} base$'
+  fm_stub chezmoi 'exit 0'
 }
 
 # ── run ────────────────────────────────────────────────────────────────────

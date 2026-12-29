@@ -33,7 +33,7 @@ assert_equals "1" "$rc" "an edited module fails --check"
 
 test_start "cmdlets_run_their_spelling"
 if ! command -v pwsh >/dev/null 2>&1; then
-  assert_true "true" "pwsh not installed; skipped"
+  test_skip "pwsh is not installed"
 else
   cat >"$WORK/q.ps1" <<'PS'
 param([string]$Module)
@@ -75,5 +75,5 @@ PS
 fi
 
 echo ""
-echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"
+print_summary
 [[ "$TESTS_FAILED" -eq 0 ]]

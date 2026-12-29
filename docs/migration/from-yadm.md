@@ -45,7 +45,7 @@ first, but your step 1 tarball is what you restore from, and
 `yadm status` shows what changed.
 
 ```sh
-# Download and verify the release installer per docs/guides/INSTALL.md first.
+# In this terminal, do step 1 (download and check) of docs/guides/INSTALL.md first.
 bash "$installer_dir/dotfiles-install.sh"
 dot version
 ```

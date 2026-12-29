@@ -15,6 +15,9 @@
 
 set -euo pipefail
 
+red='' green='' off=''
+if [[ -z "${NO_COLOR:-}" ]]; then red='\033[38;5;196m' green='\033[38;5;42m' off='\033[0m'; fi
+
 # Regression thresholds (ms). Measured 2026-07 medians: zsh ~66, bash ~51,
 # fish ~129, nu ~25 — thresholds sit above those with headroom for noise.
 THRESHOLD_MS_BASH=75
@@ -107,7 +110,7 @@ run_bench() {
 
   # No reading is not 0ms: printf would turn an empty result into a pass.
   if [[ ! "$result" =~ ^[0-9]+(\.[0-9]+)?$ ]]; then
-    printf '  \033[38;5;196m✗\033[0m %-12s could not measure\n' "$label"
+    printf "  ${red}✗${off} %-12s could not measure\n" "$label"
     UNMEASURED=1
     return 0
   fi
@@ -116,9 +119,9 @@ run_bench() {
   min_ms=$(printf "%.0f" "$result")
 
   if [[ $min_ms -le $threshold ]]; then
-    printf '  \033[38;5;42m✓\033[0m %-12s %dms\n' "$label" "$min_ms"
+    printf "  ${green}✓${off} %-12s %dms\n" "$label" "$min_ms"
   else
-    printf '  \033[38;5;196m✗\033[0m %-12s %dms (> %dms)\n' "$label" "$min_ms" "$threshold"
+    printf "  ${red}✗${off} %-12s %dms (> %dms)\n" "$label" "$min_ms" "$threshold"
     FAILED=1
   fi
 }

@@ -124,9 +124,9 @@ function Edit-DotAiPattern {
 function Edit-DotConfig {
     <#
     .SYNOPSIS
-    Open a managed file in $EDITOR
+    Open the source, or a managed file, in $EDITOR
     .DESCRIPTION
-    Runs `dot config edit`: Open a managed file in $EDITOR. Effect: write; arguments pass through.
+    Runs `dot config edit`: Open the source, or a managed file, in $EDITOR. Effect: write; arguments pass through.
     #>
     [CmdletBinding()]
     param([Parameter(ValueFromRemainingArguments = $true)] [string[]] $Arguments = @())
@@ -2008,9 +2008,9 @@ function Undo-DotDoctor {
 function Uninstall-DotConfig {
     <#
     .SYNOPSIS
-    Remove the setup, keeping the source
+    Remove the setup, keeping applied files and your own work
     .DESCRIPTION
-    Runs `dot config uninstall`: Remove the setup, keeping the source. Effect: destructive; arguments pass through.
+    Runs `dot config uninstall`: Remove the setup, keeping applied files and your own work. Effect: destructive; arguments pass through.
     #>
     [CmdletBinding(SupportsShouldProcess, ConfirmImpact = 'High')]
     param([Parameter(ValueFromRemainingArguments = $true)] [string[]] $Arguments = @())

@@ -156,6 +156,7 @@ _rb_shim chezmoi <<'EOF'
 #!/usr/bin/env bash
 case "${1:-}" in
   --version) echo "chezmoi version 2.47.1" ;;
+  source-path) echo "$HOME/.dotfiles" ;;
   status) : ;;
 esac
 exit 0
@@ -193,6 +194,7 @@ _rb_shim chezmoi <<'EOF'
 #!/usr/bin/env bash
 case "${1:-}" in
   --version) echo "chezmoi version 2.47.1" ;;
+  source-path) echo "$HOME/.dotfiles" ;;
   status) printf '%s\n' " M .zshrc" " M .bashrc" ;;
 esac
 exit 0
@@ -291,6 +293,7 @@ printf 'export A=1\n' >"$R_HOME/.zshrc"
 printf 'export B=2\n' >"$R_HOME/.config/shell/env.sh"
 _rb_shim chezmoi <<'EOF'
 #!/usr/bin/env bash
+[[ "${1:-}" != source-path ]] || { echo "$HOME/.dotfiles"; exit 0; }
 echo "chezmoi version 2.47.1"
 exit 0
 EOF

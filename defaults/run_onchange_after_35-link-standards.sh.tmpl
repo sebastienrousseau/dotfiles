@@ -6,8 +6,8 @@
 # ~/Code/GEMINI.md (install/migrate/link-standards.sh). ~/Code's standard
 # files themselves are plain copies that chezmoi installs from defaults/Code.
 # Runs again when that script changes, and when either directory appears (the
-# Gemini CLI or Antigravity installed later).
-{{- if ne .chezmoi.os "windows" }}
+# Gemini CLI or Antigravity installed later). For features.maintainer only.
+{{- if and .features.maintainer (ne .chezmoi.os "windows") }}
 # link-standards.sh: {{ include (joinPath .chezmoi.sourceDir ".." "install" "migrate" "link-standards.sh") | sha256sum }}
 # ~/.gemini: {{ if stat (joinPath .chezmoi.homeDir ".gemini") }}present{{ else }}absent{{ end }}
 # ~/.gemini/config: {{ if stat (joinPath .chezmoi.homeDir ".gemini" "config") }}present{{ else }}absent{{ end }}

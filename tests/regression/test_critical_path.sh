@@ -58,11 +58,6 @@ cp_dot() {
   CP_RC=0
   CP_OUT="$(cp_env bash "$DOT_CLI" "$@" 2>&1)" || CP_RC=$?
 }
-cp_skip() {
-  ((TESTS_PASSED++)) || true
-  printf '%b\n' "  ${GREEN}✓${NC} $CURRENT_TEST (skipped: $1)"
-}
-
 # ═══════════════════════════════════════════════════════════════
 # 1. CHEZMOI APPLY (the most critical operation)
 # ═══════════════════════════════════════════════════════════════
@@ -96,16 +91,16 @@ if [[ -n "$CP_CHEZMOI" ]]; then
     '{{ .dotfiles_version }}|{{ len .features }}|{{ .profile }}' 2>/dev/null)" || CP_DATA=""
 fi
 test_start "critical_chezmoidata_has_version"
-if [[ -z "$CP_CHEZMOI" ]]; then cp_skip "chezmoi not installed"; else
+if [[ -z "$CP_CHEZMOI" ]]; then test_skip "chezmoi is not installed"; else
   assert_true '[[ "${CP_DATA%%|*}" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]' "templates see a semantic dotfiles_version ($CP_DATA)"
 fi
 test_start "critical_chezmoidata_has_features"
-if [[ -z "$CP_CHEZMOI" ]]; then cp_skip "chezmoi not installed"; else
+if [[ -z "$CP_CHEZMOI" ]]; then test_skip "chezmoi is not installed"; else
   cp_nfeat="${CP_DATA#*|}"
   assert_true '[[ "${cp_nfeat%%|*}" -gt 0 ]]' "templates see a non-empty features map"
 fi
 test_start "critical_chezmoidata_has_profile"
-if [[ -z "$CP_CHEZMOI" ]]; then cp_skip "chezmoi not installed"; else
+if [[ -z "$CP_CHEZMOI" ]]; then test_skip "chezmoi is not installed"; else
   assert_true '[[ -n "${CP_DATA##*|}" ]]' "templates see a default profile"
 fi
 
@@ -350,4 +345,4 @@ test_start "critical_zshenv_exists_toplevel"
 assert_file_exists "$REPO_ROOT/defaults/dot_zshenv" "dot_zshenv must exist at repo root"
 
 echo ""
-echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"
+print_summary

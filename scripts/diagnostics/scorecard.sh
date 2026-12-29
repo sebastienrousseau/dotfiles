@@ -40,9 +40,13 @@ collect_json() {
   env -u SHELLOPTS bash "$SCRIPT_DIR/$1" --json 2>/dev/null | extract_json || true
 }
 
-# field <json> <key>: KEY's value in the JSON document, 0 when absent.
-field() {
-  python3 -c 'import json,sys; j=json.loads(sys.stdin.read()); print(j.get(sys.argv[1],0))' "$2" <<<"$1"
+# fields <health> <security> <perf>: the seven values the card shows, on one
+# line; 0 for one that is absent. One python3 for all of them.
+fields() {
+  python3 -c 'import json, sys
+health, security, perf = map(json.loads, sys.argv[1:])
+print(*(d.get(k, 0) for d, k in ((health, "score"), (health, "warnings"), (health, "failures"),
+    (security, "score"), (perf, "score"), (perf, "mean_ms"), (perf, "target_ms"))))' "$@"
 }
 
 # verdict <label> <bad> <message>: an ok row, or the warning when BAD is 1.
@@ -67,7 +71,7 @@ print_json() {
   "health": {"score": $health_score, "warnings": $health_warnings, "failures": $health_failures},
   "security": {"score": $security_score},
   "performance": {"score": $perf_score, "mean_ms": $perf_mean, "target_ms": $perf_target},
-  "drift": {"count": $drift_count}
+  "drift": {"count": $drift_count$([[ -z "$drift_error" ]] || printf ', "error": %s' "$(json_string "$drift_error")")}
 }
 JSON
 }
@@ -80,11 +84,12 @@ print_report() {
   ui_kv "Health" "${health_score}/100"
   ui_kv "Security" "${security_score}/100"
   ui_kv "Performance" "${perf_score}/100 (avg ${perf_mean}ms, target ${perf_target}ms)"
-  ui_kv "Drift" "${drift_count} file(s)"
+  if [[ -n "$drift_error" ]]; then ui_kv "Drift" "unknown"; else ui_kv "Drift" "${drift_count} file(s)"; fi
 
   verdict "Security" "$security_low" "Run 'dot security score show' to reach 100/100"
   verdict "Performance" "$perf_low" "Tune startup to reach 100/100"
   health_verdict
+  drift_verdict
 
   ui_section "Tips"
   ui_info "Fix" "dot doctor fix"
@@ -93,14 +98,29 @@ print_report() {
   ui_info "Drift" "dot doctor drift show"
 }
 
-# count_drift: files chezmoi would change; 0 without chezmoi.
+# count_drift: sets drift_count to the files chezmoi would change; 0 without
+# chezmoi, and null, with why in drift_error, when chezmoi cannot tell.
 count_drift() {
-  if command -v chezmoi >/dev/null 2>&1; then
-    # --exclude=always: always-run scripts are pending by design, not drift.
-    chezmoi status --exclude=always 2>/dev/null | wc -l | tr -d ' '
+  local changed errors
+  drift_count=0 drift_error=""
+  command -v chezmoi >/dev/null 2>&1 || return 0
+  errors="$(mktemp)"
+  # --exclude=always: always-run scripts are pending by design, not drift.
+  if changed="$(chezmoi status --exclude=always 2>"$errors")"; then
+    drift_count="$(grep -c . <<<"$changed" || true)"
   else
-    echo 0
+    drift_count=null
+    drift_error="$(grep -m 1 . "$errors" || echo "chezmoi status failed")"
   fi
+  rm -f "${errors:?}"
+}
+
+# json_string <text>: <text> as a JSON string.
+json_string() { python3 -c 'import json,sys; print(json.dumps(sys.argv[1]))' "$1"; }
+
+drift_verdict() {
+  [[ -n "$drift_error" ]] || return 0
+  ui_warn "Drift" "chezmoi could not compare your files: $drift_error. Run 'dot doctor drift show' for the whole message"
 }
 
 record_scores() {
@@ -110,8 +130,14 @@ record_scores() {
   dot_metric "scorecard_perf" "$perf_score" "percent"
 }
 
-health_json=$(collect_json health.sh)
-security_json=$(collect_json security-score.sh)
+work="$(mktemp -d "${TMPDIR:-/tmp}/dot-scorecard.XXXXXX")"
+trap 'rm -rf "${work:?}"' EXIT
+collect_json health.sh >"$work/health" &
+collect_json security-score.sh >"$work/security" &
+wait
+health_json=$(cat "$work/health")
+security_json=$(cat "$work/security")
+# Alone: it times the shells, and company would slow them.
 perf_json=$(collect_json perf.sh)
 
 if [[ -z "$health_json" || -z "$security_json" || -z "$perf_json" ]]; then
@@ -119,17 +145,12 @@ if [[ -z "$health_json" || -z "$security_json" || -z "$perf_json" ]]; then
   exit 1
 fi
 
-health_score=$(field "$health_json" score)
-health_warnings=$(field "$health_json" warnings)
-health_failures=$(field "$health_json" failures)
-security_score=$(field "$security_json" score)
-perf_score=$(field "$perf_json" score)
-perf_mean=$(field "$perf_json" mean_ms)
-perf_target=$(field "$perf_json" target_ms)
+values="$(fields "$health_json" "$security_json" "$perf_json")"
+read -r health_score health_warnings health_failures security_score perf_score perf_mean perf_target <<<"$values"
 security_low=$((security_score < 100 ? 1 : 0))
 perf_low=$((perf_score < 100 ? 1 : 0))
 
-drift_count=$(count_drift)
+count_drift
 record_scores
 
 if $JSON_OUTPUT; then

@@ -15,7 +15,7 @@ source "$SCRIPT_DIR/../../framework/assertions.sh"
 source "$SCRIPT_DIR/../../framework/module_fixture.sh"
 
 if ! command -v chezmoi >/dev/null 2>&1; then
-  echo "SKIP: chezmoi is needed to render the template"
+  echo "SKIP: chezmoi is not installed"
   echo "RESULTS:0:0:0"
   exit 0
 fi
@@ -25,7 +25,7 @@ trap 'chmod -R u+w "${WORK:?}"; rm -rf "${WORK:?}"' EXIT
 mkdir -p "$WORK/stubs" "$WORK/cz"
 dot_fixture_basebin "$WORK/base"
 : >"$WORK/cz/chezmoi.toml"
-printf '#!/bin/sh\necho "$(basename "$PWD"): $* [$GOTOOLCHAIN]" >>"$CALLS"\n[ "$(basename "$PWD")" != "$BROKEN" ]\n' >"$WORK/stubs/go"
+printf '#!/bin/sh\n[ "$1" = build ] || exit 0\necho "$(basename "$PWD"): $* [$GOTOOLCHAIN]" >>"$CALLS"\n[ "$(basename "$PWD")" != "$BROKEN" ]\n' >"$WORK/stubs/go"
 chmod +x "${WORK:?}/stubs/go"
 env -i HOME="$WORK/cz" PATH="$PATH" chezmoi --config "$WORK/cz/chezmoi.toml" \
   --source "$REPO_ROOT/defaults" --persistent-state "$WORK/cz/state" \

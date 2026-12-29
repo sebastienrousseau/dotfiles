@@ -1,0 +1,40 @@
+#!/usr/bin/env bash
+# SPDX-License-Identifier: Apache-2.0 OR MIT
+# Copyright (c) 2015-2026 Sebastien Rousseau
+# Keeps the coverage run's tracing (tools/ci/run-coverage.sh) alive where a
+# test would lose it. Outside a coverage run all of this does nothing more
+# than the plain command would.
+#
+#   env -i "${TRACE_ENV[@]}" bash …   env -i drops the tracer's variables
+#   trace_copy SRC DEST               cp, and the lines DEST runs count for SRC
+#   trace_rc FILE RC                  a --rcfile that reads RC, for `bash -i`,
+#                                     which ignores BASH_ENV
+#   trace_code FILE CODE              CODE for `bash -i -c '. FILE'`
+#
+# An interactive bash numbers a function's lines from the function's own start,
+# unless a file is being read. So only what RC and FILE run is traced, and not
+# what a shell with a prompt does later.
+
+# Never empty: bash 3.2 calls an empty array unbound under `set -u`.
+TRACE_ENV=(TRACED=1)
+for _trace_name in BASH_ENV PS4 COV_TRACE_FILE COV_ROOT; do
+  [[ -z "${!_trace_name:-}" ]] || TRACE_ENV+=("$_trace_name=${!_trace_name}")
+done
+unset _trace_name
+
+trace_copy() {
+  local dest="$2"
+  [[ ! -d "$dest" ]] || dest="${dest%/}/${1##*/}"
+  cp "$1" "$dest" || return 1
+  [[ -z "${COV_TRACE_FILE:-}" ]] || printf '%s\t%s\n' "$dest" "$1" >>"${COV_TRACE_FILE%.trace}.copies"
+}
+
+# shellcheck disable=SC2016 # expanded by the shell that reads the file
+trace_rc() {
+  printf '[ -z "${BASH_ENV:-}" ] || . "$BASH_ENV"\n. "%s"\n{ set +x; } 2>/dev/null\n' "$2" >"$1"
+}
+
+# shellcheck disable=SC2016
+trace_code() {
+  printf '[ -z "${COV_TRACE_FILE:-}" ] || set -x\n%s\n' "$2" >"$1"
+}

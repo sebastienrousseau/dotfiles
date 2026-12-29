@@ -46,6 +46,10 @@ source "$SCRIPT_DIR/../lib/dot/theme-niri.sh"
 source "$SCRIPT_DIR/../lib/dot/theme-nvim.sh"
 # shellcheck source=lib/dot/theme-dms.sh
 source "$SCRIPT_DIR/../lib/dot/theme-dms.sh"
+# shellcheck source=lib/dot/source-tree.sh
+source "$SCRIPT_DIR/../lib/dot/source-tree.sh"
+# shellcheck source=lib/dot/theme-catalog.sh
+source "$SCRIPT_DIR/../lib/dot/theme-catalog.sh"
 
 # =============================================================================
 # Constants & Colors
@@ -90,21 +94,8 @@ fi
 # Source Directory Resolution
 # =============================================================================
 
-resolve_source_dir() {
-  if [[ -n "${CHEZMOI_SOURCE_DIR:-}" && -d "$CHEZMOI_SOURCE_DIR" ]]; then
-    echo "$CHEZMOI_SOURCE_DIR"
-  elif [[ -d "${DOTFILES_DIR:-$HOME/.dotfiles}" ]]; then
-    echo "${DOTFILES_DIR:-$HOME/.dotfiles}"
-  elif [[ -d "$HOME/.local/share/chezmoi" ]]; then
-    echo "$HOME/.local/share/chezmoi"
-  else
-    echo ""
-  fi
-}
-
-SRC_DIR="$(resolve_source_dir)"
-if [[ -z "$SRC_DIR" ]]; then
-  printf '%s\n' "${RED}error${RESET}: dotfiles source directory not found"
+if ! SRC_DIR="$(dot_source_tree "$(cd "$SCRIPT_DIR/.." && pwd)")"; then
+  printf '%s\n' "${RED}error${RESET}: dotfiles source directory not found" >&2
   exit 1
 fi
 
@@ -116,7 +107,8 @@ if [[ -f "$SRC_DIR/.chezmoiroot" ]]; then
 fi
 
 readonly DATA_FILE="$CHEZMOI_SRC/.chezmoidata.toml"
-readonly THEMES_FILE="$CHEZMOI_SRC/.theme-manifest/themes.toml"
+THEMES_FILE="$(dot_theme_catalog "$CHEZMOI_SRC/.theme-manifest/themes.toml")"
+readonly THEMES_FILE
 # The palette.v1 contract (rendered from defaults/dot_config/dotfiles/
 # palette.env.tmpl): what readers outside the theme engine take colours from.
 readonly PALETTE_FILE="${XDG_CONFIG_HOME:-$HOME/.config}/dotfiles/palette.env"

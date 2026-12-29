@@ -7,7 +7,9 @@ render_with_liquid: false
 
 # Benchmarks
 
-Two budgets are enforced in CI, and both state their method.
+The two that a user feels most are below, each with its method. The budgets of
+the other commands and of the gates are in
+[`PERFORMANCE_BUDGETS.md`](operations/PERFORMANCE_BUDGETS.md).
 
 **`dot` cold start** — `tools/ci/dot-cli-startup-bench.sh` runs
 `dot version` twice untimed, then eleven times under a clean `env -i`
@@ -15,12 +17,12 @@ shell, and gates on the fastest run: a slower dispatcher is slower on
 every run, while noise on a shared runner only adds time. The median
 is printed for reference. [`dot-cli-bench.yml`](https://github.com/sebastienrousseau/dotfiles/blob/main/.github/workflows/dot-cli-bench.yml)
 fails the build above the budget on every push and PR touching
-`bin/dot` or `scripts/dot/`.
+`bin/dot`, `lib/dot/` or `plugins/`.
 
 | Runner | Budget (fastest of 11) | Observed |
 |---|---:|---:|
-| Linux (`ubuntu-latest`) | 150 ms | within budget on every green run |
-| macOS | 200 ms | within budget on every green run |
+| Linux (`ubuntu-latest`) | 150 ms | printed by each run |
+| macOS | 200 ms | printed by each run |
 | Local macOS (MacBook Neo), bash 5.3 | — | **23-24 ms** (2026-12-18) |
 
 **Interactive shell startup** — `dot doctor perf show` (backed by

@@ -171,7 +171,7 @@ Draft202012Validator(json.load(open(sys.argv[1]))).validate(json.load(open(sys.a
     "$REPO_ROOT/schemas/cli/agent-incident.v1.schema.json" "$FILE" || RC=$?
   assert_equals "0" "$RC" "it validates"
 else
-  echo "  jsonschema not installed: schema check skipped"
+  test_skip "jsonschema is not installed"
 fi
 
 test_start "suspend_again_changes_nothing"
@@ -338,5 +338,5 @@ sleep 0.2
 assert_equals "qwen" "$(PATH="$WORK/stubs:$PATH" bash "$WORK/agents/list" | awk -F'\t' -v p="$FIVE" '$1 == p { print $6 }')" "node running qwen.js"
 assert_equals "-" "$(PATH="$WORK/stubs:$PATH" bash "$WORK/agents/list" | awk -F'\t' -v p="$OTHER" '$1 == p { print $6 }')" "the editor is none"
 
-echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"
+print_summary
 [[ "$TESTS_FAILED" -eq 0 ]]

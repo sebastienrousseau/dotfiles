@@ -22,6 +22,7 @@
 # ═══════════════════════════════════════════════════════════════════════
 _UI_STEPS_ACTIVE=0
 _UI_STEPS_RICH=0
+_UI_STEPS_FAILED=0
 _UI_STEPS_FD=""
 _UI_STEPS_PID=""
 _UI_STEPS_START=""
@@ -109,12 +110,13 @@ _ui_steps_emit() {
   return 0
 }
 
-# Rich-mode gate: interactive TTY + dot-ui, honouring every opt-out.
+# Rich-mode gate: a terminal that may show motion + dot-ui, honouring every
+# opt-out.
 _ui_steps_rich_ok() {
   # Dynamic file descriptors require Bash 4.1. Stock macOS Bash must select
   # plain output before `exec {fd}>` can terminate it as an invalid command.
   ((BASH_VERSINFO[0] * 100 + BASH_VERSINFO[1] >= 401)) &&
-    [[ -t 1 ]] && _ui_dot_ui_ok
+    ui_motion_ok && _ui_dot_ui_ok
 }
 
 # _ui_steps_private_dir: a new folder only this user can enter, in the
@@ -159,6 +161,7 @@ ui_steps_begin() {
   local title="${1:-}" subtitle="${2:-}"
   ui_init
   _UI_STEPS_ACTIVE=1
+  _UI_STEPS_FAILED=0
   _UI_STEPS_START="$(_ui_now_ms)"
   _UI_STEP_IDS=()
   _UI_STEP_LABEL_VALUES=()
@@ -173,11 +176,18 @@ ui_steps_begin() {
   return 0
 }
 
+# _ui_step_note ID LABEL STATE: what later calls need: the label, which only the
+# first event has, and that a step failed.
+_ui_step_note() {
+  [[ "$3" != fail ]] || _UI_STEPS_FAILED=1
+  [[ -z "$2" ]] || _ui_step_label_set "$1" "$2"
+}
+
 # ui_step <id> <label> <state> [detail]   state: run|ok|skip|fail|warn|na
 ui_step() {
   local id="$1" label="${2:-}" state="${3:-run}" detail="${4:-}"
   [[ "$_UI_STEPS_ACTIVE" == "1" ]] || return 0
-  [[ -n "$label" ]] && _ui_step_label_set "$id" "$label"
+  _ui_step_note "$id" "$label" "$state"
 
   if [[ "$_UI_STEPS_RICH" == "1" ]]; then
     _ui_steps_emit "{\"t\":\"step\",\"id\":\"$(_ui_json_esc "$id")\",\"label\":\"$(_ui_json_esc "$label")\",\"state\":\"$(_ui_json_esc "$state")\",\"detail\":\"$(_ui_json_esc "$detail")\"}"
@@ -210,7 +220,8 @@ ui_step_wait() {
   _ui_steps_emit "{\"t\":\"wait\",\"label\":\"$(_ui_json_esc "${1:-}")\"}"
 }
 
-# ui_steps_end [summary] — close the list with the summary.
+# ui_steps_end [summary] — close the list with the summary, which is not a
+# green one when a step failed (dot-ui does the same).
 ui_steps_end() {
   local summary="${1:-}"
   [[ "$_UI_STEPS_ACTIVE" == "1" ]] || return 0
@@ -220,6 +231,8 @@ ui_steps_end() {
     _ui_steps_emit "{\"t\":\"done\",\"elapsed_ms\":${elapsed},\"summary\":\"$(_ui_json_esc "$summary")\"}"
     [[ -n "$_UI_STEPS_FD" ]] && exec {_UI_STEPS_FD}>&-
     [[ -n "$_UI_STEPS_PID" ]] && wait "$_UI_STEPS_PID" 2>/dev/null || true
+  elif [[ -n "$summary" && "$_UI_STEPS_FAILED" == 1 ]]; then
+    ui_fail "Finished with errors" "$summary"
   elif [[ -n "$summary" ]]; then
     ui_ok "Done" "$summary"
   fi

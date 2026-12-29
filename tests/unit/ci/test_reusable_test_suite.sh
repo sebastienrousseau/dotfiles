@@ -13,7 +13,7 @@ source "$SCRIPT_DIR/../../framework/config_query.sh"
 
 if ! runner_tools; then
   test_start "test_suite_steps"
-  assert_true "true" "skipped: no bash 4 with GNU tools here, which the steps run on"
+  test_skip "no bash 4 with GNU tools here"
   print_summary
   exit 0
 fi
@@ -30,6 +30,7 @@ SH
 chmod +x "$WORK/run/tests/framework/test_runner.sh"
 mkdir -p "$WORK/run/tools/ci"
 cp "$REPO_ROOT/tools/ci/check-test-skips.sh" "$WORK/run/tools/ci/"
+cp "$REPO_ROOT/tests/allowed-skips.tsv" "$WORK/run/tests/"
 cd "$WORK/run" || exit 1
 
 suite_step() {

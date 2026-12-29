@@ -31,14 +31,14 @@ WORK="$(mktemp -d -t dotfiles-install-args.XXXXXX)"
 trap 'rm -rf "$WORK"' EXIT
 
 mkdir -p "$WORK/bin"
-# chezmoi: logs every call. `managed` names two candidate files; a case
+# chezmoi: logs every call. `status` names two candidate files; a case
 # pre-creates none or one of them to pin the backup count exactly.
 cat >"$WORK/bin/chezmoi" <<'STUB'
 #!/usr/bin/env bash
 printf 'chezmoi %s\n' "$*" >>"$TMP_LOG"
 case "${1:-}" in
   --version) echo "chezmoi version stub" ;;
-  managed) printf '%s\n' "$HOME/.zshrc" "$HOME/.bashrc" ;;
+  status) printf ' M %s\n' "$HOME/.zshrc" "$HOME/.bashrc" ;;
 esac
 exit 0
 STUB
@@ -144,7 +144,7 @@ test_start "install_backup_reports_nothing_for_zero_files"
 H="$(new_home zero local)"
 run_install "$H"
 assert_equals 0 "$RC" "install exits 0"
-assert_contains "No existing dotfiles to back up." "$OUT" "zero backups reported as none"
+assert_contains "Nothing to back up" "$OUT" "zero backups reported as none"
 backups=("$H"/.dotfiles.bak.*)
 assert_equals 0 "${#backups[@]}" "the empty backup directory is removed"
 

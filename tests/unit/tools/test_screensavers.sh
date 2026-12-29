@@ -49,7 +49,7 @@ assert_equals "143 3" "$RC $(wc -l <"$WORK/waits" | tr -d ' ')" "until it is sto
 
 PY3="$(command -v python3 || true)"
 if [[ -z "$PY3" ]]; then
-  echo "  (skip) pipes: python3 not available for a pseudo-terminal"
+  test_skip "no python3 for a pseudo-terminal"
   print_summary
   exit
 fi

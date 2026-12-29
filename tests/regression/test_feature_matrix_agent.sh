@@ -262,12 +262,12 @@ test_fm_config_mcp_registry_json() {
   # transport — the contract `dot mcp registry` renders.
   test_start "fm_config_mcp_registry_json"
   if ! fm_have_jq; then
-    fm_pass "skipped — jq not installed"
+    test_skip "jq is not installed"
     return 0
   fi
   local reg="$REPO_ROOT/defaults/dot_config/dotfiles/mcp-registry.json"
   if [[ ! -f "$reg" ]]; then
-    fm_pass "skipped — no shipped mcp-registry.json"
+    test_skip "no shipped mcp-registry.json"
     return 0
   fi
   if jq -e '.servers | to_entries | all(.value.transport != null)' "$reg" >/dev/null 2>&1; then
@@ -370,7 +370,7 @@ test_fm_mode_show_unknown() {
 test_fm_mode_set() {
   if ! fm_have_jq; then
     test_start "fm_mode_set"
-    fm_pass "skipped — jq not installed (dot agent mode requires it)"
+    test_skip "jq is not installed"
     return 0
   fi
   local profiles
@@ -404,7 +404,7 @@ test_fm_mode_set_unknown() {
 test_fm_mode_set_rbac_strict() {
   if ! fm_have_jq; then
     test_start "fm_mode_set_rbac_strict"
-    fm_pass "skipped — jq not installed"
+    test_skip "jq is not installed"
     return 0
   fi
   # Under strict enforcement the default role must be refused a profile it
@@ -430,7 +430,7 @@ test_fm_mode_set_rbac_strict() {
 test_fm_mode_run() {
   if ! fm_have_jq; then
     test_start "fm_mode_run"
-    fm_pass "skipped — jq not installed"
+    test_skip "jq is not installed"
     return 0
   fi
   test_start "fm_mode_run"
@@ -451,7 +451,7 @@ test_fm_mode_run_usage() {
 test_fm_mode_run_exit_code() {
   if ! fm_have_jq; then
     test_start "fm_mode_run_exit_code"
-    fm_pass "skipped — jq not installed"
+    test_skip "jq is not installed"
     return 0
   fi
   # The wrapped command's exit code SHOULD reach the caller, or `dot agent mode run`
@@ -493,7 +493,7 @@ test_fm_mode_unknown() {
 test_fm_env_agent_profile_config() {
   if ! fm_have_jq; then
     test_start "fm_env_agent_profile_config"
-    fm_pass "skipped — jq not installed"
+    test_skip "jq is not installed"
     return 0
   fi
   # A profile that exists only in the override file proves the override is
@@ -514,7 +514,7 @@ test_fm_env_agent_profile_config() {
 test_fm_config_agent_profiles_json() {
   test_start "fm_config_agent_profiles_json"
   if ! fm_have_jq; then
-    fm_pass "skipped — jq not installed"
+    test_skip "jq is not installed"
     return 0
   fi
   # The shipped registry must declare a default profile that exists, and an
@@ -530,7 +530,7 @@ test_fm_config_agent_profiles_json() {
 test_fm_config_agent_mode_env() {
   if ! fm_have_jq; then
     test_start "fm_config_agent_mode_env"
-    fm_pass "skipped — jq not installed"
+    test_skip "jq is not installed"
     return 0
   fi
   local profiles
@@ -594,7 +594,7 @@ test_fm_env_agent_card_config() {
 test_fm_config_agent_card_json() {
   test_start "fm_config_agent_card_json"
   if ! fm_have_jq; then
-    fm_pass "skipped — jq not installed"
+    test_skip "jq is not installed"
     return 0
   fi
   local card="$REPO_ROOT/defaults/dot_config/dotfiles/agent-card.json"
@@ -638,7 +638,7 @@ test_fm_agent_log() {
 test_fm_agent_checkpoint_save() {
   if ! fm_have_jq; then
     test_start "fm_agent_checkpoint_save"
-    fm_pass "skipped — jq not installed"
+    test_skip "jq is not installed"
     return 0
   fi
   test_start "fm_agent_checkpoint_save"
@@ -665,7 +665,7 @@ test_fm_agent_checkpoint_save_usage() {
 test_fm_agent_checkpoint_list() {
   if ! fm_have_jq; then
     test_start "fm_agent_checkpoint_list"
-    fm_pass "skipped — jq not installed"
+    test_skip "jq is not installed"
     return 0
   fi
   # Save a checkpoint of our own so the listing has something it must show,
@@ -706,7 +706,7 @@ fm_checkpoint_id_for() {
 test_fm_agent_checkpoint_show() {
   if ! fm_have_jq; then
     test_start "fm_agent_checkpoint_show"
-    fm_pass "skipped — jq not installed"
+    test_skip "jq is not installed"
     return 0
   fi
   fm_run agent checkpoint save plan echo fm-show
@@ -741,7 +741,7 @@ test_fm_agent_checkpoint_show_unknown() {
 test_fm_agent_checkpoint_replay() {
   if ! fm_have_jq; then
     test_start "fm_agent_checkpoint_replay"
-    fm_pass "skipped — jq not installed"
+    test_skip "jq is not installed"
     return 0
   fi
   fm_run agent checkpoint save plan echo fm-replay-marker
@@ -774,7 +774,7 @@ test_fm_agent_checkpoint_replay_usage() {
 test_fm_agent_delegate() {
   if ! fm_have_jq; then
     test_start "fm_agent_delegate"
-    fm_pass "skipped — jq not installed"
+    test_skip "jq is not installed"
     return 0
   fi
   # Delegation enabled + the current profile permitted to delegate.
@@ -805,7 +805,7 @@ test_fm_agent_delegate() {
 test_fm_agent_delegate_disabled() {
   if ! fm_have_jq; then
     test_start "fm_agent_delegate_disabled"
-    fm_pass "skipped — jq not installed"
+    test_skip "jq is not installed"
     return 0
   fi
   # With delegation switched off the command must refuse — this is a policy

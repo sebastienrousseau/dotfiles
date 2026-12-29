@@ -68,9 +68,16 @@ sha256sum -c ALL_SHA256SUMS                        # one line per asset
 ```
 
 All four commands should print "Verified" / "PASSED" / "OK" and
-exit 0. If any fails, **the release was tampered with**: do **not**
-install, and report it privately (see
-[If verification fails](#if-verification-fails)).
+exit 0. If one fails, **do not install**. First rule out the harmless
+causes: a tool that is not installed, no connection, or a download that
+stopped half way. Delete the files and run the commands once more. If it
+still fails, the file may have been changed after the release: report it
+privately (see [If verification fails](#if-verification-fails)).
+
+Steps 2 and 3 are about the SBOM, the list of what the release contains.
+Step 4 covers every other file. The files you install have SLSA level 2
+provenance, which `gh attestation verify <file> --repo sebastienrousseau/dotfiles`
+checks; only the SBOM has level 3.
 
 ---
 
@@ -115,7 +122,7 @@ see SLSA verification below.
 
 SLSA Level 3 is achieved because: (a) the provenance is generated
 by a *trusted, isolated* builder (slsa-github-generator), not by
-us; (b) the builder runs with hermetic, non-falsifiable inputs;
+us; (b) our own build steps cannot reach the key that signs it;
 (c) the provenance is signed by the builder's own identity, not
 ours.
 

@@ -49,7 +49,7 @@ cat >"$_driver" <<'DRIVER'
 #!/usr/bin/env bash
 # Minimal stand-in for heal.sh's scope: same strict mode, same globals.
 set -euo pipefail
-source "${UI_FILE:?}"
+source "${HEAL_SYSTEM_FILE%/scripts/*}/lib/dot/ui.sh" # as heal.sh does
 source "${HEAL_SYSTEM_FILE:?}"
 log_dry() { printf 'DRY: %s\n' "$*"; }
 persist_log() { printf '%s\n' "$*" >>"${HEAL_LOG:?}"; }
@@ -67,7 +67,7 @@ rc=0
 printf 'ISSUES=%s FIXES=%s CHEZMOI_APPLIED=%s rc=%s\n' \
   "$ISSUES_FOUND" "$FIXES_APPLIED" "$CHEZMOI_APPLIED" "$rc"
 DRIVER
-export HEAL_SYSTEM_FILE UI_FILE="$REPO_ROOT/lib/dot/ui.sh"
+export HEAL_SYSTEM_FILE
 export HEAL_LOG="$DOTFILES_COV_TMPDIR/heal.log"
 
 _fresh_home() { # <name> → sets HOME to an empty per-case directory

@@ -54,9 +54,9 @@ Put your own zsh lines in `~/.zshrc.local`, which runs last. The rollback
 in each guide removes that `~/.zshenv`; if you had one, it is in your
 backup and in `~/.dotfiles.bak.<timestamp>`.
 
-**You can leave.** `dot config uninstall --force` removes the repo, the
-chezmoi config (keeping your age key), state and cache, and the dotfiles
-caches and logs.
+**You can leave.** `dot config uninstall --force` removes the repo
+(unless it holds changes or commits of your own), the chezmoi config
+(keeping your age key), state and cache, and the dotfiles caches and logs.
 Your files stay where they were applied; nothing phones home and
 nothing is left behind to reinstall itself. Each guide ends with the
 rollback for that specific migration.
@@ -68,8 +68,8 @@ rollback for that specific migration.
 tar -czf ~/dotfiles-backup-$(date +%F).tar.gz -C "$HOME" \
   .bashrc .zshrc .config .gitconfig 2>/dev/null || true
 
-# 2. After the verified release download in docs/guides/INSTALL.md,
-#    install the framework. This overwrites the files the defaults manage.
+# 2. Do step 1 (download and check) of docs/guides/INSTALL.md in this
+#    terminal, then install the framework. This overwrites the files the defaults manage.
 bash "$installer_dir/dotfiles-install.sh"
 
 # 3. Restore your own files from the backup, then bring them under

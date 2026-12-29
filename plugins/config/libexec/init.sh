@@ -123,8 +123,17 @@ _init_run() {
   if [[ "$3" -eq 1 ]]; then
     ui_info "Hint" "run 'dot doctor' to validate the new environment"
   else
-    ui_info "Hint" "run 'chezmoi diff' then 'chezmoi apply' when ready"
+    ui_info "Hint" "run 'chezmoi diff --source \"$2\"' then 'chezmoi apply --source \"$2\"' when ready"
   fi
+  _init_other_source "$2"
+}
+
+# _init_other_source DIR: say so when chezmoi goes on applying from elsewhere:
+# the next `dot config apply` would then put the old files back.
+_init_other_source() {
+  local now
+  now="$(chezmoi source-path 2>/dev/null)" && [[ -n "$now" && "$now/" != "$1/"* ]] || return 0
+  ui_warn "Source" "chezmoi still applies from $now. To keep using the new one, run 'chezmoi edit-config' and set sourceDir = \"$1\""
 }
 
 _init_usage() {
@@ -208,7 +217,9 @@ cmd_init() {
     ui_err "chezmoi" "not installed — run install.sh first"
     return 127
   fi
-  source_dir="${CHEZMOI_SOURCE_DIR:-$(chezmoi source-path 2>/dev/null || echo "$HOME/.local/share/chezmoi")}"
+  # Chezmoi's own default, and not the source it has now: that is defaults/ in
+  # the dotfiles that are applied here, which another repository has no place in.
+  source_dir="${CHEZMOI_SOURCE_DIR:-${XDG_DATA_HOME:-$HOME/.local/share}/chezmoi}"
 
   _init_print_plan "$user_arg" "$url" "$source_dir" "$apply"
   if [[ "$dry_run" -eq 1 ]]; then

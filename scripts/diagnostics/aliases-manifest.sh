@@ -15,21 +15,9 @@ Emit alias definitions as tab-separated rows:
 EOF
 }
 
-resolve_source_dir() {
-  if [[ -n "${CHEZMOI_SOURCE_DIR:-}" && -d "${CHEZMOI_SOURCE_DIR}" ]]; then
-    printf "%s\n" "${CHEZMOI_SOURCE_DIR}"
-    return
-  fi
-  if [[ -d "${DOTFILES_DIR:-$HOME/.dotfiles}" ]]; then
-    printf "%s\n" "${DOTFILES_DIR:-$HOME/.dotfiles}"
-    return
-  fi
-  if [[ -d "$HOME/.local/share/chezmoi" ]]; then
-    printf "%s\n" "$HOME/.local/share/chezmoi"
-    return
-  fi
-  return 1
-}
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+# shellcheck source=../../lib/dot/source-tree.sh
+source "$SCRIPT_DIR/../../lib/dot/source-tree.sh"
 
 # Descend into the chezmoi source subdir (per `.chezmoiroot`) if
 # present — post-Phase-4b (v0.2.503) the aliases + functions trees
@@ -60,7 +48,8 @@ case "${1:-}" in
     ;;
 esac
 
-src_root="${1:-$(resolve_source_dir)}"
+src_root="${1:-}"
+[[ -n "$src_root" ]] || src_root="$(dot_source_tree_or_say "$(cd "$SCRIPT_DIR/../.." && pwd)")"
 src_dir="$(resolve_chezmoi_source_dir "$src_root")"
 
 alias_pattern='^[[:space:]]*alias[[:space:]]+[A-Za-z0-9_.:-]+='

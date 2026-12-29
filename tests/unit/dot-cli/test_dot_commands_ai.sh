@@ -191,7 +191,7 @@ tty_ai() {
 
 test_start "ai_picker_is_flat_with_role_labels"
 if ! command -v script >/dev/null 2>&1; then
-  echo "  script(1) missing — pty case skipped"
+  test_skip "script(1) is not installed"
 else
   # Every row cached so the missing-provider prompt stays out of the way.
   mkdir -p "$(dirname "$CACHE")"
@@ -213,4 +213,4 @@ Ollama           — local" "$picker" "flat list of 16-wide names with role labe
   assert_file_contains "$CALLS" "launched copilot" "picked label resolves to its binary"
 fi
 
-echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"
+print_summary

@@ -361,7 +361,20 @@ func saveSession(lines []line) {
 	if os.MkdirAll(filepath.Dir(p), 0o700) != nil {
 		return
 	}
-	_ = os.WriteFile(p, b, 0o600)
+	writeWhole(p, b)
+}
+
+// writeWhole replaces p in one step: a full disk or a stop halfway leaves the
+// chat that was saved before, not a part of the new one.
+func writeWhole(p string, b []byte) {
+	f, err := os.CreateTemp(filepath.Dir(p), filepath.Base(p)+".*") // mode 0600
+	if err != nil {
+		return
+	}
+	_, werr := f.Write(b)
+	if cerr := f.Close(); werr != nil || cerr != nil || os.Rename(f.Name(), p) != nil {
+		_ = os.Remove(f.Name())
+	}
 }
 
 func loadSession() []line {

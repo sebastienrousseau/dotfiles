@@ -13,6 +13,8 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 source "$SCRIPT_DIR/../lib/dot/ui.sh"
 # shellcheck disable=SC1091
 source "$SCRIPT_DIR/../lib/dot/log.sh"
+# shellcheck source=../../lib/dot/source-tree.sh
+source "$SCRIPT_DIR/../lib/dot/source-tree.sh"
 export DOT_COMMAND="bundle"
 
 usage() {
@@ -69,13 +71,25 @@ if ! command -v tar >/dev/null || ! command -v zstd >/dev/null; then
   exit 1
 fi
 
-# Define paths to bundle: the checkout is the one the shells export as
-# DOTFILES_DIR, wherever it lives.
-declare -a paths_to_bundle=(
-  "${DOTFILES_DIR:-$HOME/.dotfiles}"
-  "$HOME/.config/chezmoi"
-  "$HOME/.local/share/mise"
-)
+# _bundle_tree: print the tree chezmoi applies from, as the user spells its
+# path, since the archive keeps the names (chezmoi's answer has links resolved).
+_bundle_tree() {
+  local tree dir mise="$HOME/.local/share/mise"
+  tree="$(dot_applied_tree "$(cd "$SCRIPT_DIR/.." && pwd)")" || tree="${DOTFILES_DIR:-$HOME/.dotfiles}"
+  if [[ -d "$mise" ]]; then
+    dir="$(cd "$mise" && pwd -P)"
+    [[ "$tree/" != "$dir/"* ]] || tree="$mise${tree#"$dir"}"
+  fi
+  for dir in "${DOTFILES_DIR:-}" "$HOME/.dotfiles"; do
+    if [[ -n "$dir" && "$dir" -ef "$tree" ]]; then tree="$dir" && break; fi
+  done
+  printf '%s\n' "$tree"
+}
+
+TREE="$(_bundle_tree)"
+declare -a paths_to_bundle=("$HOME/.config/chezmoi" "$HOME/.local/share/mise")
+# A release that mise installed is in mise's folder already.
+[[ "$TREE/" == "$HOME/.local/share/mise/"* ]] || paths_to_bundle=("$TREE" "${paths_to_bundle[@]}")
 
 # Optional: Add nix store if present and requested
 if [[ -d "/nix/store" ]] && [[ "${DOTFILES_BUNDLE_NIX:-0}" == "1" ]]; then
@@ -130,7 +144,7 @@ _bundle_report() {
   done
   ui_info "To restore on an offline machine:"
   ui_bullet "tar --zstd -xf $BUNDLE_FILE -P"
-  ui_bullet "cd ${DOTFILES_DIR:-$HOME/.dotfiles} && ./install.sh --force"
+  ui_bullet "cd $TREE && ./install.sh --force"
 }
 
 declare -a valid_paths=() keys=()

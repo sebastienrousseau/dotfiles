@@ -46,7 +46,7 @@ _refute_contains() { # <needle> <haystack> <msg>
 }
 
 if ! command -v jq >/dev/null 2>&1; then
-  echo "SKIP: jq is required for these fixtures"
+  echo "SKIP: jq is not installed"
   echo "RESULTS:0:0:0"
   exit 0
 fi

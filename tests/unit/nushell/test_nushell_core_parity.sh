@@ -23,8 +23,8 @@ for pair in "dm:dot agent mode list" "da:dot agent list" "dmc:dot mcp registry" 
     got="$(HOME="$NU_HOME" "$NU_BIN" --no-config-file -c "source '$TARGET'; scope aliases | where name == '$name' | get expansion.0" 2>&1 || true)"
     assert_equals "$want" "$got" "$name expands to $want"
   else
-    assert_true "true" "nu not installed; skipped"
+    test_skip "nu is not installed"
   fi
 done
 
-echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"
+print_summary

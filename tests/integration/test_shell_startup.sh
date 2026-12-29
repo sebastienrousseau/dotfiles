@@ -46,8 +46,7 @@ if command -v bash >/dev/null 2>&1; then
     printf '%b\n' "  ${RED}✗${NC} $CURRENT_TEST: bash startup ${time_ms}ms exceeds ${STARTUP_THRESHOLD_MS}ms"
   fi
 else
-  ((TESTS_PASSED++))
-  printf '%b\n' "  ${GREEN}✓${NC} $CURRENT_TEST: skipped (bash not available)"
+  test_skip "bash is not installed"
 fi
 
 # ── Zsh startup ────────────────────────────────────────────────
@@ -63,8 +62,7 @@ if command -v zsh >/dev/null 2>&1; then
     printf '%b\n' "  ${RED}✗${NC} $CURRENT_TEST: zsh startup ${time_ms}ms exceeds ${STARTUP_THRESHOLD_MS}ms"
   fi
 else
-  ((TESTS_PASSED++))
-  printf '%b\n' "  ${GREEN}✓${NC} $CURRENT_TEST: skipped (zsh not available)"
+  test_skip "zsh is not installed"
 fi
 
 # ── Fish startup ───────────────────────────────────────────────
@@ -98,8 +96,7 @@ if command -v fish >/dev/null 2>&1; then
     printf '%b\n' "  ${RED}✗${NC} $CURRENT_TEST: fish startup ${time_ms}ms exceeds ${STARTUP_THRESHOLD_MS}ms"
   fi
 else
-  ((TESTS_PASSED++))
-  printf '%b\n' "  ${GREEN}✓${NC} $CURRENT_TEST: skipped (fish not available)"
+  test_skip "fish is not installed"
 fi
 
 # ── Summary ────────────────────────────────────────────────────

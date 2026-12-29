@@ -71,7 +71,7 @@ v0.2.577 and v0.2.578 shipped on 2026-12-29. The second brings the night sync ov
 | Flake detector | 25 green nights to 2026-12-28, 5 runs per system and night. The first night of v0.2.577 was cut off at two hours on macOS, where six test files failed in every run and one now and then; v0.2.578 corrects them | `flake-detector.yml` run 52436606283, 2026-12-29 |
 | Baselines | Source-grep 0, complexity 0 in shell, Go and Python | `tools/ci/*baseline*.txt`, 2026-12-28 |
 | Development container | 3 min 08 s on ARM. On Intel 5 min 54 s, then under the limit of 5 min on a second try: one package list of 20 MB arrives slowly from some of Ubuntu's servers, and from GitHub's own mirror as often | `devcontainer-prebuild.yml` run 52490382981, 2026-12-29 |
-| Lean | Lean proves the command line's own rules: 999 of 999 features are covered by 101 theorems, 58 of them about a decision of their own and 941 about being routed, parsed, refused or set correctly. | `proofs/`, job Proofs, 2026-12-28 |
+| Lean | Lean proves the command line's own rules: 999 of 999 features are covered by 102 theorems, 58 of them about a decision of their own and 941 about being routed, parsed, refused or set correctly. | `proofs/`, job Proofs, 2026-12-28 |
 | Night sync over HTTPS on a Mac | 54 repositories, 0 errors; 28 errors over SSH before. Not yet seen while the Mac is locked | `corralctl-sync` started by launchd on the owner's Mac, 2026-12-29 |
 | Stars, forks | 88, 16 | `gh api repos/sebastienrousseau/dotfiles`, 2026-12-28 |
 
@@ -380,7 +380,7 @@ The owner wants every line at 9 or above, by fixing what is missing. A score mov
 
 ### Verification and Reliability 7 → 10
 
-**Strong.** 98.23% of shell lines run in one lane of behaviour tests; no undeclared test reads source text instead of running it; complexity baselines are empty; 25 green nights of five runs per system. Lean proves the command line's own rules: 999 of 999 features are covered by 101 theorems, 58 of them about a decision of their own and 941 about being routed, parsed, refused or set correctly.
+**Strong.** 98.23% of shell lines run in one lane of behaviour tests; no undeclared test reads source text instead of running it; complexity baselines are empty; 25 green nights of five runs per system. Lean proves the command line's own rules: every feature has a theorem, a few about a decision of their own and most about being routed, parsed, refused or set correctly; `proofs/README.md` has the figures, and `make proof-check` keeps them right.
 
 **Blockers.**
 

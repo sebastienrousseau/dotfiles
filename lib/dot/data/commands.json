@@ -1285,8 +1285,11 @@
     {
      "spelling": "config edit",
      "effect": "write",
-     "summary": "Open a managed file in $EDITOR",
+     "summary": "Open the source, or a managed file, in $EDITOR",
      "built": true,
+     "args": {
+      "complete": "files"
+     },
      "lock": false
     },
     {
@@ -1372,7 +1375,7 @@
     {
      "spelling": "config uninstall",
      "effect": "destructive",
-     "summary": "Remove the setup, keeping the source",
+     "summary": "Remove the setup, keeping applied files and your own work",
      "built": true,
      "flags": [
       {

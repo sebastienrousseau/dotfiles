@@ -162,7 +162,7 @@ if [[ -n "$PTY_TIMEOUT" && -n "$PTY_PYTHON" ]]; then
   out="$(pty_run "$REPO_ROOT/plugins/mcp/dot-mcp" bogus)"
   assert_contains "AI and Agents" "$out" "other spellings keep the banner"
 else
-  printf '  - SKIP mcp banner: python3 or timeout missing\n'
+  test_skip "python3 or timeout is not installed"
 fi
 
 test_start "agent_context_spellings_become_agents_subcommands"

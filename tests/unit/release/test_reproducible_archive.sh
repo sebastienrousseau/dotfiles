@@ -62,7 +62,7 @@ assert_equals "1|differs: dot.tar.gz
     same members: the order, dates, modes or compression differ" "$RC|$OUT" "a date is enough"
 
 if ! tar --version 2>/dev/null | grep -q GNU || ! command -v zip >/dev/null 2>&1; then
-  echo "SKIP: packing needs GNU tar and zip, as on the release runner"
+  echo "SKIP: GNU tar or zip is not installed"
   echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"
   exit "$((TESTS_FAILED > 0))"
 fi

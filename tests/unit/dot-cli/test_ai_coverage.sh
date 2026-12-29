@@ -201,7 +201,7 @@ assert_equals $'0.9.1\ninstalled\nclaude\t0\t' "$out" "helpers behave"
 
 if ! command -v script >/dev/null 2>&1; then
   test_start "pty_available"
-  echo "  script(1) missing — pty cases skipped"
+  test_skip "script(1) is not installed"
 else
   test_start "tty_install_all_then_launch"
   seed_cache
@@ -253,7 +253,7 @@ assert_equals "0" "$rc" "--help exits 0"
 assert_file_contains "$OUT" "deprecated: dot ai cl" "top-level tool form is deprecated"
 assert_file_contains "$OUT" "  - architect" "styles listed"
 rc="$(ai cl)"
-assert_equals "1" "$rc" "missing prompt exits 1"
+assert_equals "64" "$rc" "missing prompt is wrong usage"
 rc="$(ai cl --style nope "hi")"
 assert_equals "1" "$rc" "unknown style exits 1"
 assert_file_contains "$OUT" "Pattern not found" "style error"
@@ -339,4 +339,4 @@ assert_equals "1" "$rc" "proxy missing exits 1"
 rc="$(ai ai local)"
 assert_equals "1" "$rc" "local missing exits 1"
 
-echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"
+print_summary

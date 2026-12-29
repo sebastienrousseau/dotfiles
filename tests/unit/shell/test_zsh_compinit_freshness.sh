@@ -16,7 +16,7 @@ source "$SCRIPT_DIR/../../framework/assertions.sh"
 OPTIONS="$REPO_ROOT/defaults/dot_config/zsh/rc.d/30-options.zsh.tmpl"
 
 if ! command -v zsh >/dev/null 2>&1; then
-  echo "SKIP: zsh not installed"
+  echo "SKIP: zsh is not installed"
   echo "RESULTS:0:0:0"
   exit 0
 fi

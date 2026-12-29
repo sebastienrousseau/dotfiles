@@ -116,7 +116,7 @@ done <<<"$secretive"
 # ── verify_release_tag against real git ─────────────────────────────────
 
 if ! command -v ssh-keygen >/dev/null 2>&1; then
-  echo "SKIP: ssh-keygen not available for the real-git cases"
+  echo "SKIP: ssh-keygen is not installed"
   echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"
   exit "$((TESTS_FAILED > 0))"
 fi

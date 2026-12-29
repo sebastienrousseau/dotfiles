@@ -16,7 +16,7 @@ BENCH="$REPO_ROOT/benches/bench.sh"
 BASH_BIN="$(command -v bash)"
 
 if ! command -v jq >/dev/null 2>&1; then
-  echo "SKIP: jq is needed to parse the hyperfine shim's export"
+  echo "SKIP: jq is not installed"
   echo "RESULTS:0:0:0"
   exit 0
 fi

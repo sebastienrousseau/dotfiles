@@ -10,26 +10,12 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck source=../../lib/dot/ui.sh
 # shellcheck disable=SC1091
 source "$SCRIPT_DIR/../../lib/dot/ui.sh"
+# shellcheck source=../../lib/dot/source-tree.sh
+source "$SCRIPT_DIR/../../lib/dot/source-tree.sh"
 
 ui_init
 
-resolve_source_dir() {
-  if [[ -n "${CHEZMOI_SOURCE_DIR:-}" && -d "$CHEZMOI_SOURCE_DIR" ]]; then
-    printf "%s\n" "$CHEZMOI_SOURCE_DIR"
-    return
-  fi
-  if [[ -d "${DOTFILES_DIR:-$HOME/.dotfiles}" ]]; then
-    printf "%s\n" "${DOTFILES_DIR:-$HOME/.dotfiles}"
-    return
-  fi
-  if [[ -d "$HOME/.local/share/chezmoi" ]]; then
-    printf "%s\n" "$HOME/.local/share/chezmoi"
-    return
-  fi
-  return 1
-}
-
-# deployable_root <repo>: resolve_source_dir returns the repo root, but since
+# deployable_root <repo>: dot_source_tree returns the repo root, but since
 # the defaults/ reorg the deployable tree lives under the .chezmoiroot subdir
 # (defaults/). Descend into it so paths like dot_config/... resolve. (Without
 # this the mise lookup below silently reported "config not found" on every run.)
@@ -76,7 +62,7 @@ print_mise_toolchain() {
   done
 }
 
-src_dir=$(resolve_source_dir)
+src_dir="$(dot_source_tree_or_say "$(cd "$SCRIPT_DIR/../.." && pwd)")"
 cm_src="$(deployable_root "$src_dir")"
 
 ui_header "Version Locks"

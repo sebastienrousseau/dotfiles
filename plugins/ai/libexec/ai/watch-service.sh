@@ -19,6 +19,10 @@
 # real agents.
 # Bash 3.2 compatible (macOS /bin/bash).
 
+_AI_WATCH_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+# shellcheck source=../../../../lib/dot/launchd.sh
+source "${DOT_SDK:-$_AI_WATCH_DIR/../../../../lib/dot}/launchd.sh"
+
 DOT_AI_WATCH_LABEL="com.sebastienrousseau.dot-ai-watch"
 DOT_AI_WATCH_UNIT="dot-ai-watch.service"
 
@@ -26,7 +30,6 @@ _ai_watch_os() { printf '%s' "${DOT_SYSTEM_OS:-$(uname -s)}"; }
 _ai_watch_plist() { printf '%s/%s.plist' "${DOT_LAUNCH_AGENTS:-$HOME/Library/LaunchAgents}" "$DOT_AI_WATCH_LABEL"; }
 _ai_watch_unit() { printf '%s/%s' "${DOT_SYSTEMD_USER:-${XDG_CONFIG_HOME:-$HOME/.config}/systemd/user}" "$DOT_AI_WATCH_UNIT"; }
 _ai_watch_log() { printf '%s' "${XDG_STATE_HOME:-$HOME/.local/state}/dot/ai/watch.log"; }
-_ai_watch_launchctl() { "${DOT_LAUNCHCTL:-launchctl}" "$@"; }
 _ai_watch_systemctl() { "${DOT_SYSTEMCTL:-systemctl}" --user "$@"; }
 
 # _ai_watch_backend: launchd, systemd, or nothing (and status 1).
@@ -107,8 +110,7 @@ _ai_watch_on() {
     f="$(_ai_watch_plist)"
     mkdir -p "${f%/*}" "$(dirname "$(_ai_watch_log)")"
     _ai_watch_plist_body "$2" >"$f"
-    _ai_watch_launchctl bootout "gui/$(id -u)/$DOT_AI_WATCH_LABEL" >/dev/null 2>&1 || true
-    _ai_watch_launchctl bootstrap "gui/$(id -u)" "$f"
+    dot_launchd_load "$DOT_AI_WATCH_LABEL" "$f"
   else
     f="$(_ai_watch_unit)"
     mkdir -p "${f%/*}"
@@ -121,7 +123,7 @@ _ai_watch_on() {
 # _ai_watch_off BACKEND: unload the job and delete it.
 _ai_watch_off() {
   if [[ "$1" == launchd ]]; then
-    _ai_watch_launchctl bootout "gui/$(id -u)/$DOT_AI_WATCH_LABEL" >/dev/null 2>&1 || true
+    dot_launchd_unload "$DOT_AI_WATCH_LABEL" || true
     rm -f "$(_ai_watch_plist)"
   else
     _ai_watch_systemctl disable --now "$DOT_AI_WATCH_UNIT" >/dev/null 2>&1 || true
@@ -133,7 +135,7 @@ _ai_watch_off() {
 # _ai_watch_loaded BACKEND: whether the job is loaded right now.
 _ai_watch_loaded() {
   if [[ "$1" == launchd ]]; then
-    _ai_watch_launchctl print "gui/$(id -u)/$DOT_AI_WATCH_LABEL" >/dev/null 2>&1
+    dot_launchd_has "$DOT_AI_WATCH_LABEL"
   else
     _ai_watch_systemctl is-enabled --quiet "$DOT_AI_WATCH_UNIT" >/dev/null 2>&1
   fi
@@ -147,7 +149,7 @@ cmd_ai_watch_service() {
     on | off | status) ;;
     *)
       ui_err "Usage" "dot ai watch service on|off|status" >&2
-      return 1
+      return 64
       ;;
   esac
   if ! backend="$(_ai_watch_backend)"; then
@@ -157,7 +159,7 @@ cmd_ai_watch_service() {
   case "$word" in
     on)
       bin="$(command -v dot-ai-tui)" || {
-        ui_err "dot ai watch" "needs the cockpit binary: DOTFILES_AI=1 chezmoi apply builds it (Go from mise)" >&2
+        ui_err "dot ai watch" "needs the cockpit binary: DOTFILES_AI=1 dot apply builds it (Go from mise)" >&2
         return 1
       }
       _ai_watch_on "$backend" "$bin"

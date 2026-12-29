@@ -62,10 +62,11 @@ _refuse() {
 }
 
 # _checkout: CHECKOUT, the checkout import may overwrite: DOTFILES_DIR, else
-# ~/.dotfiles. One that is relative, or holds the home itself (/, $HOME),
+# ~/.dotfiles. A DOTFILES_DIR in mise's folder is a release and no checkout. One that is relative, or holds the home itself (/, $HOME),
 # would let a bundle write anywhere in it, so it is refused.
 _checkout() {
   CHECKOUT="${DOTFILES_DIR:-$HOME/.dotfiles}"
+  [[ "$CHECKOUT/" != "$HOME/.local/share/mise/"* ]] || CHECKOUT="$HOME/.dotfiles"
   CHECKOUT="${CHECKOUT%/}"
   [[ "$CHECKOUT" == /* && "$HOME/" != "$CHECKOUT/"* ]] ||
     _refuse "DOTFILES_DIR ($DOTFILES_DIR) must be an absolute path that does not hold the home ($HOME)"

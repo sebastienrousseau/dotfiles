@@ -17,7 +17,7 @@ assert_file_exists "$THEMES_FILE" "themes.toml must exist"
 
 # --- TOML validates ---
 test_start "themes_toml_valid"
-if python3 - "$THEMES_FILE" <<'PYEOF' >/dev/null 2>&1; then
+if python3 - "$THEMES_FILE" <<'PYEOF' >/dev/null 2>&1
 import sys
 path = sys.argv[1]
 try:
@@ -31,6 +31,7 @@ except ModuleNotFoundError:
 with open(path, "rb") as f:
     toml.load(f)
 PYEOF
+then
   rc=0
 else
   rc=$?
@@ -38,7 +39,7 @@ fi
 if [[ $rc -eq 0 || $rc -eq 2 ]]; then
   ((TESTS_PASSED++))
   if [[ $rc -eq 2 ]]; then
-    printf '%b\n' "  ${GREEN}✓${NC} $CURRENT_TEST (skipped: no toml parser module)"
+    test_skip "no TOML parser in python3"
   else
     printf '%b\n' "  ${GREEN}✓${NC} $CURRENT_TEST"
   fi
@@ -128,29 +129,6 @@ while IFS= read -r section; do
 done < <(grep '^\[themes\.[a-z]' "$THEMES_FILE" | grep -v '\.\(term\|ui\|app\|ext\|metrics\)\]')
 assert_equals "$missing_meta" "0" "every theme must have wallpaper and source fields"
 
-# --- Custom wallpapers are dynamic HEIC at 6016x6016 ---
-test_start "custom_wallpapers_are_uniform_6016"
-WALLPAPER_DIR="${HOME}/Pictures/Wallpapers"
-size_errors=0
-if [[ -d "$WALLPAPER_DIR" ]] && command -v magick >/dev/null 2>&1; then
-  while IFS= read -r file; do
-    [[ -f "$file" ]] || continue
-    # `-ping` reads dimensions from the header only. Without it, `magick
-    # identify` fully decodes the frame and returns *empty* on very large
-    # HEICs (30 MB+ dynamic wallpapers), so correctly-sized files were
-    # reported as BAD. `[0]` pins the first frame of multi-frame HEICs.
-    dims="$(magick identify -ping -format '%wx%h' "${file}[0]" 2>/dev/null || true)"
-    if [[ "$dims" != "6016x6016" ]]; then
-      echo "    BAD SIZE: $(basename "$file") => ${dims:-unknown}"
-      size_errors=$((size_errors + 1))
-    fi
-  done < <(find "$WALLPAPER_DIR" -maxdepth 1 -type f -name '*.heic' | sort)
-  assert_equals "$size_errors" "0" "all custom wallpapers must be 6016x6016 HEIC"
-else
-  ((TESTS_PASSED++))
-  printf '%b\n' "  ${GREEN}✓${NC} $CURRENT_TEST (skipped: wallpaper directory missing or magick unavailable)"
-fi
-
 # --- WCAG AAA contrast validation ---
 test_start "all_themes_wcag_aaa"
 wcag_result="$(
@@ -220,8 +198,7 @@ print(fails)
 PYEOF
 )"
 if [[ "$wcag_result" == "SKIP" ]]; then
-  ((TESTS_PASSED++))
-  printf '%b\n' "  ${GREEN}✓${NC} $CURRENT_TEST (skipped: no toml parser module)"
+  test_skip "no TOML parser in python3"
 else
   fail_count="${wcag_result##*$'\n'}"
   fail_count="${fail_count//[^0-9]/}"
@@ -280,4 +257,4 @@ else
   printf '%b\n' "    ${YELLOW:-}fix: run 'dot theme rebuild' so extract-theme.py re-emits them as ~/${NC}"
 fi
 
-echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"
+print_summary

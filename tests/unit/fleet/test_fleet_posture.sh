@@ -15,7 +15,7 @@ source "$SCRIPT_DIR/../../framework/assertions.sh"
 
 for t in jq git ssh-keygen; do
   command -v "$t" >/dev/null 2>&1 && continue
-  echo "SKIP: $t is needed"
+  echo "SKIP: $t is not installed"
   echo "RESULTS:0:0:0"
   exit 0
 done
@@ -36,6 +36,16 @@ ln -s "$REPO_ROOT/lib" "$TREE/lib"
 ln -s "$REPO_ROOT/plugins" "$TREE/plugins"
 cat >"$TREE/bin/dot" <<SH
 #!/usr/bin/env bash
+# With \$FIX/meet: say who is here, and wait up to 10 s for all four.
+if [[ -d "$FIX/meet" ]]; then
+  : >"$FIX/meet/\$1-\$2"
+  for ((i = 0; i < 100; i++)); do
+    here=("$FIX/meet"/*)
+    [[ \${#here[@]} -lt 4 ]] || break
+    sleep 0.1
+  done
+  [[ \${#here[@]} -ge 4 ]] || : >"$FIX/alone"
+fi
 case "\$1 \$2" in
   "ai policy") exit "\$(cat "$FIX/policy.rc")" ;;
   "ai inventory") cat "$FIX/inventory.json" ;;
@@ -101,6 +111,14 @@ assert_not_contains '"auth"' "$OUT" "not how an agent signs in"
 posture
 assert_equals "0" "$RC" "show is the default"
 assert_contains "commit_signing" "$OUT" "as a table"
+
+test_start "the_checks_run_side_by_side"
+mkdir "$FIX/meet"
+posture show --json
+assert_equals "0" "$RC" "every control passes: $OUT"
+assert_equals "ai-inventory ai-policy doctor---json fleet-status" "$(find "$FIX/meet" -type f -exec basename {} \; | LC_ALL=C sort | xargs)" "the checks that ran"
+assert_false '[[ -e "$FIX/alone" ]]' "none had to wait for another to end"
+rm -r "${FIX:?}/meet"
 
 test_start "a_failed_check_fails_its_control"
 sed -i.bak 's/"failures":0/"failures":2/; s/"check":"zsh","status":"pass"/"check":"zsh","status":"fail"/' "$FIX/doctor.json"

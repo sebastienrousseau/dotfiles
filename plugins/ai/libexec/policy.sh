@@ -23,7 +23,7 @@ case "${1:-show}" in
 esac
 shift || true
 [[ -x "$bin" ]] || {
-  ui_err "dot-policy" "not built: install Go with mise, then chezmoi apply" >&2
+  ui_err "dot-policy" "not built: install Go with mise, then dot apply" >&2
   exit 1
 }
 exec "$bin" "$cmd" "$@"

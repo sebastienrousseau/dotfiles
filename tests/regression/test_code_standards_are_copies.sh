@@ -14,7 +14,7 @@ REPO_ROOT="${REPO_ROOT:-$(cd "$SCRIPT_DIR/../.." && pwd)}"
 source "$SCRIPT_DIR/../framework/assertions.sh"
 
 if ! command -v chezmoi >/dev/null 2>&1; then
-  echo "SKIP: chezmoi is needed to apply the files"
+  echo "SKIP: chezmoi is not installed"
   echo "RESULTS:0:0:0"
   exit 0
 fi
@@ -29,7 +29,7 @@ for f in "$REPO_ROOT"/defaults/Code/*.md; do
 done
 ln -s "$CLONE/AGENTS.md" "$HOME_DIR/Code/AGENTS.md"
 printf 'newer release\n' >"$HOME_DIR/Code/GEMINI.md"
-: >"$WORK/chezmoi.toml"
+printf '[data.features]\nmaintainer = true\n' >"$WORK/chezmoi.toml"
 
 env -i HOME="$HOME_DIR" PATH="$PATH" chezmoi --config "$WORK/chezmoi.toml" \
   --source "$REPO_ROOT" --destination "$HOME_DIR" --persistent-state "$WORK/state" \

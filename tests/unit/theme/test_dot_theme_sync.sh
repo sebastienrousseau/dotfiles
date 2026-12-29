@@ -92,6 +92,7 @@ exit 1
 EOF
 mkstub launchctl launchctl <<'EOF'
 printf '%s\n' "$*" >>"$CALLS/launchctl"
+[[ "${1:-}" != print ]] || exit 113 # it has let go of the agent
 [[ "${1:-}" == bootstrap && "${FAKE_LAUNCHCTL_FAIL:-0}" == 1 ]] && exit 1
 exit 0
 EOF
@@ -298,8 +299,8 @@ RENDER="$WORK/render"
 mkdir -p "$RENDER" "$WORK/chezmoi-dest"
 printf '{}\n' >"$WORK/chezmoi.json"
 for os in darwin linux; do
-  printf '{"os":"%s","arch":"arm64","homeDir":"/DOT_HOME","sourceDir":"/DOT_SOURCE","username":"fixture","hostname":"fixture-host","kernel":{"osrelease":"fixture"}}\n' \
-    "$os" >"$SRC/.chezmoi-$os.json"
+  printf '{"os":"%s","arch":"arm64","homeDir":"/DOT_HOME","sourceDir":"%s/defaults","username":"fixture","hostname":"fixture-host","kernel":{"osrelease":"fixture"}}\n' \
+    "$os" "$REPO_ROOT" >"$SRC/.chezmoi-$os.json"
 done
 render_template() { # <template> <os> <theme> <output>
   local template="$1" os="$2" theme="$3" out="$4"
@@ -713,7 +714,7 @@ if [[ "$host_linux" == 1 ]]; then
   assert_file_contains "$XDG_STATE_HOME/DankMaterialShell/session.json" '"themeModeAutoEnabled": true' \
     "DMS session keeps automatic light/dark mode"
 else
-  printf '  · DMS in-place rewrite assertions need a Linux host (sed -i form); skipped\n'
+  test_skip "not Linux"
 fi
 
 test_start "linux_browsers_follow_desktop_scheme_and_firefox_profiles_sync"
@@ -976,10 +977,10 @@ PY
   assert_contains "enable gui/$(id -u)/com.sebastienrousseau.dot-theme-auto" "$(calls launchctl)" "agent is enabled"
   assert_dir_exists "$HOME/Library/Logs" "agent log directory is created"
   reset_calls
-  command env -i HOME="$HOME" PATH="$STUBS/launchctl:$TOOLS" CALLS="$CALLS" FAKE_LAUNCHCTL_FAIL=1 \
+  command env -i HOME="$HOME" PATH="$STUBS/launchctl:$TOOLS" CALLS="$CALLS" FAKE_LAUNCHCTL_FAIL=1 DOT_LAUNCHD_INTERVAL=0 \
     "$REAL_BASH" "$RENDER/install-agent.sh" >"$OUT" 2>"$ERR"
   assert_equals 0 $? "a failed bootstrap does not fail chezmoi apply"
-  assert_contains "could not bootstrap" "$(cat "$ERR")" "bootstrap failure is warned about"
+  assert_contains "To start it now: launchctl bootstrap" "$(cat "$ERR")" "it says how to start the agent"
   # A sandboxed apply (HOME under a temp dir) shares the login GUI domain:
   # bootstrapping there would replace the real agent with one watching the
   # sandbox's preference file, so appearance changes stop reaching dot.
@@ -992,7 +993,7 @@ PY
   render_template "$INSTALLER_TEMPLATE" linux fixture-dark "$RENDER/install-agent-linux.sh"
   assert_equals no "$(has launchctl "$(cat "$RENDER/install-agent-linux.sh")")" "installer is inert outside macOS"
 else
-  printf '  · chezmoi not installed: rendered-template cases skipped\n'
+  test_skip "chezmoi is not installed"
 fi
 
 # ===========================================================================
@@ -1008,4 +1009,4 @@ assert_equals "AI:CODEX" "$(bash "$TMUX_AI" status codex 0)" \
 assert_equals "AI:CLAUDE" "$(bash "$TMUX_AI" status claude 0)" \
   "Claude sessions receive an explicit provider badge"
 
-echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"
+print_summary

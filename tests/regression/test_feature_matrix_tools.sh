@@ -260,7 +260,7 @@ test_fm_config_chezmoidata_profile() {
   local key
   key="$(config_query "$REPO_ROOT/defaults/.chezmoidata.toml" 'next(iter(d["features"]), "")')"
   if [[ -z "$key" ]]; then
-    fm_pass "skipped — no [features] key in .chezmoidata.toml"
+    test_skip "no [features] key in .chezmoidata.toml"
   elif [[ "$FM_OUT" == *"$key"* ]]; then
     fm_pass "surfaced feature flag '$key'"
   else
@@ -300,7 +300,7 @@ test_fm_smoke_tools_install() { fm_smoke tools; }
 test_fm_new() {
   if ! command -v python3 >/dev/null 2>&1; then
     test_start "fm_new"
-    fm_pass "skipped — python3 not installed (template renderer)"
+    test_skip "python3 is not installed"
     return 0
   fi
   local prev="$PWD"
@@ -408,7 +408,7 @@ test_fm_log_rotate() {
 test_fm_lint() {
   if ! command -v shellcheck >/dev/null 2>&1 && ! command -v shfmt >/dev/null 2>&1; then
     test_start "fm_lint"
-    fm_pass "skipped — neither shellcheck nor shfmt installed"
+    test_skip "shellcheck or shfmt is not installed"
     return 0
   fi
   local repo
@@ -426,7 +426,7 @@ test_fm_lint() {
 test_fm_lint_check() {
   if ! command -v shfmt >/dev/null 2>&1; then
     test_start "fm_lint_check"
-    fm_pass "skipped — shfmt not installed"
+    test_skip "shfmt is not installed"
     return 0
   fi
   local repo
@@ -447,7 +447,7 @@ test_fm_lint_check() {
 test_fm_lint_fix() {
   if ! command -v shfmt >/dev/null 2>&1; then
     test_start "fm_lint_fix"
-    fm_pass "skipped — shfmt not installed"
+    test_skip "shfmt is not installed"
     return 0
   fi
   local repo

@@ -50,7 +50,7 @@ if install --version 2>/dev/null | grep -q GNU; then
   entry_runs "$pkgdir/usr/bin/dot" || rc=$?
   assert_equals "0" "$rc" "dot fleet policy show runs from the AUR package"
 else
-  printf '  - SKIP %s: %s\n' "$CURRENT_TEST" "install is not GNU install"
+  test_skip "install is not GNU install"
 fi
 
 # ── Fedora: the spec's %install, %check and %files, under a stand-in for
@@ -185,7 +185,7 @@ RUBY
   entry_runs "$cellar/bin/dot" || rc=$?
   assert_equals "0" "$rc" "dot fleet policy show runs from the Homebrew layout"
 else
-  printf '  - SKIP %s: %s\n' "$CURRENT_TEST" "ruby not installed"
+  test_skip "ruby is not installed"
 fi
 
 # ── Scoop: every shim target exists in the zip's tree ────────────────────
@@ -205,4 +205,4 @@ if command -v pwsh >/dev/null 2>&1; then
   assert_equals "0" "$rc" "bin/dot.ps1 version runs from the archive"
 fi
 
-echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"
+print_summary

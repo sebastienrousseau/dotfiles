@@ -17,12 +17,15 @@ _SBX_STORES=(
   .local/share/kwalletd .Xauthority .mozilla .thunderbird .config/mozilla .config/google-chrome
   .config/chromium .config/BraveSoftware .config/microsoft-edge .config/vivaldi
   .bash_history .zsh_history .local/share/fish/fish_history .local/share/atuin
+  .local/share/dotfiles/backups .local/share/dotfiles/key-backups .backups
   .colima .lima .orbstack .rd
   Library/Cookies Library/Mail Library/Messages Library/Safari Library/Containers
   "Library/Group Containers" "Library/Application Support/Google" "Library/Application Support/Firefox"
   "Library/Application Support/BraveSoftware" "Library/Application Support/Microsoft Edge"
   "Library/Application Support/Arc" "Library/Application Support/Bitwarden"
 )
-# Variables that move a store somewhere else.
+# Variables that move a store somewhere else, or name more of them
+# (DOT_SANDBOX_HIDE, with a colon between two).
 _SBX_STORE_VARS=(GNUPGHOME AWS_SHARED_CREDENTIALS_FILE AWS_CONFIG_FILE KUBECONFIG DOCKER_CONFIG
-  CLOUDSDK_CONFIG GH_CONFIG_DIR AZURE_CONFIG_DIR NETRC PASSWORD_STORE_DIR HISTFILE)
+  CLOUDSDK_CONFIG GH_CONFIG_DIR AZURE_CONFIG_DIR NETRC PASSWORD_STORE_DIR HISTFILE
+  DOTFILES_BACKUP_DIR DOT_SANDBOX_HIDE)

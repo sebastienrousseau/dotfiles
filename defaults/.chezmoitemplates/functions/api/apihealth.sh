@@ -38,6 +38,11 @@ DOTFILES_DEFAULT_TIMEOUT=10
 # Initialize headers array
 DOTFILES_HEADERS=()
 
+# _api_tag CODE TEXT: TEXT in that colour, plain with NO_COLOR.
+_api_tag() {
+  if [[ -n "${NO_COLOR:-}" ]]; then printf '%s' "$2"; else printf '\033[%sm%s\033[0m' "$1" "$2"; fi
+}
+
 #######################################
 # Print usage information.
 # Returns:
@@ -81,7 +86,7 @@ print_version() {
 #######################################
 check_dependencies() {
   if ! command -v curl >/dev/null 2>&1; then
-    printf '%b\n' "\e[31m[ERROR]\e[0m Required command 'curl' is not installed."
+    printf '%b\n' "$(_api_tag 31 "[ERROR]") Required command 'curl' is not installed."
     return 1
   fi
   return 0
@@ -132,13 +137,13 @@ apihealthealth() {
   fi
 
   if [[ "$response" -eq "$expect_status" ]]; then
-    printf '%b\n' "\e[32m[SUCCESS]\e[0m API is healthy (Status: $response)"
+    printf '%b\n' "$(_api_tag 32 "[SUCCESS]") API is healthy (Status: $response)"
     return 0
   elif [[ "$response" -eq "000" ]]; then
-    printf '%b\n' "\e[31m[ERROR]\e[0m API health check failed (No response)"
+    printf '%b\n' "$(_api_tag 31 "[ERROR]") API health check failed (No response)"
     return 1
   else
-    printf '%b\n' "\e[31m[ERROR]\e[0m API health check failed (Status: $response)"
+    printf '%b\n' "$(_api_tag 31 "[ERROR]") API health check failed (Status: $response)"
     return 1
   fi
 }
@@ -153,18 +158,18 @@ apihealthealth() {
 #######################################
 _apihealth_check_value() {
   if [[ -z "$2" || "$2" =~ ^- ]]; then
-    printf '%b\n' "\e[31m[ERROR]\e[0m $1 requires a non-empty option argument."
+    printf '%b\n' "$(_api_tag 31 "[ERROR]") $1 requires a non-empty option argument."
     return 1
   fi
   case "$1" in
     --header)
       [[ "$2" =~ ^[^:]+:[[:space:]]*[^[:space:]]+.*$ ]] && return 0
-      printf '%b\n' "\e[31m[ERROR]\e[0m Invalid header format: '$2'. Expected 'Key: Value'"
+      printf '%b\n' "$(_api_tag 31 "[ERROR]") Invalid header format: '$2'. Expected 'Key: Value'"
       return 1
       ;;
     --timeout)
       [[ "$2" =~ ^[0-9]+$ ]] && return 0
-      printf '%b\n' "\e[31m[ERROR]\e[0m Timeout must be a positive integer."
+      printf '%b\n' "$(_api_tag 31 "[ERROR]") Timeout must be a positive integer."
       return 1
       ;;
   esac
@@ -217,7 +222,7 @@ parse_arguments() {
         shift 2
         ;;
       -*)
-        printf '%b\n' "\e[31m[ERROR]\e[0m Unknown option: $1"
+        printf '%b\n' "$(_api_tag 31 "[ERROR]") Unknown option: $1"
         print_help
         return 1
         ;;
@@ -230,7 +235,7 @@ parse_arguments() {
 
   # Validate URLs provided
   if [[ ${#URLS[@]} -eq 0 ]]; then
-    printf '%b\n' "\e[31m[ERROR]\e[0m No URLs provided."
+    printf '%b\n' "$(_api_tag 31 "[ERROR]") No URLs provided."
     print_help
     return 1
   fi
@@ -266,9 +271,9 @@ apihealth_main() {
   done
 
   if [[ "$overall_status" -eq 0 ]]; then
-    printf '%b\n' "\e[32mAll API health checks passed successfully.\e[0m"
+    printf '%b\n' "$(_api_tag 32 "All API health checks passed successfully.")"
   else
-    printf '%b\n' "\e[31mSome API health checks failed.\e[0m"
+    printf '%b\n' "$(_api_tag 31 "Some API health checks failed.")"
   fi
 
   return "$overall_status"

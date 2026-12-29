@@ -15,7 +15,7 @@ WORK="$(mktemp -d "${TMPDIR:-/tmp}/dot-ignore-waybar.XXXXXX")"
 trap 'rm -rf "$WORK"' EXIT
 
 if ! command -v chezmoi >/dev/null 2>&1; then
-  echo "  chezmoi unavailable: skipped"
+  test_skip "chezmoi is not installed"
   echo "RESULTS:0:0:0"
   exit 0
 fi
@@ -36,4 +36,4 @@ assert_equals "yes" "$(ignored windows)" "Windows ignores it too"
 test_start "waybar_deploys_on_linux"
 assert_equals "no" "$(ignored linux)" "Linux deploys it, flag or not"
 
-echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"
+print_summary

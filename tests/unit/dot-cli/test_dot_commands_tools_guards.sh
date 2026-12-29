@@ -152,5 +152,24 @@ _out="$(_tools totally-unknown)"
 _rc=$?
 assert_equals 1 "$_rc" "an unknown subcommand exits 1"
 assert_contains "Unknown config command" "$_out" "the error names the problem"
+_out="$(_tool totally-unknown)"
+_rc=$?
+assert_equals 1 "$_rc" "one of tool.sh exits 1 too"
+assert_contains "Unknown tool command: totally-unknown" "$_out" "and is named"
+
+# ── dot tool list --json ─────────────────────────────────────────────────
+test_start "tool_list_json_is_what_mise_lists"
+_mise="$DOTFILES_COV_TMPDIR/mise"
+mkdir -p "$_mise"
+printf '#!%s\necho '"'"'{"go":[{"version":"1.25.0","installed":true,"active":true}]}'"'"'\n' "$BASH_BIN" >"$_mise/mise"
+chmod +x "$_mise/mise"
+if command -v jq >/dev/null 2>&1; then
+  assert_equals '{"schema":"tool/list.v1","tools":[{"name":"go","version":"1.25.0","requested":null,"source":null,"installed":true,"active":true}]}' \
+    "$(PATH="$_mise:$PATH" _tool list-json)" "one entry for each version"
+fi
+_out="$(PATH="$_mise:$_nonix" _tool list-json)"
+_rc=$?
+assert_equals 1 "$_rc" "without jq it fails"
+assert_contains "jq is required" "$_out" "and says what is missing"
 
 echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"

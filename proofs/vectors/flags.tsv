@@ -6,6 +6,7 @@
 -	extra_runtimes	no
 -	go_dev_tools	no
 -	infra_tools	no
+-	maintainer	no
 -	gui_apps	no
 -	ai_theme_sync	yes
 -	linux_desktop	no
@@ -33,6 +34,7 @@ yes	static_sites	yes
 yes	extra_runtimes	yes
 yes	go_dev_tools	yes
 yes	infra_tools	yes
+yes	maintainer	yes
 yes	gui_apps	yes
 yes	ai_theme_sync	yes
 yes	linux_desktop	yes
@@ -60,6 +62,7 @@ no	static_sites	no
 no	extra_runtimes	no
 no	go_dev_tools	no
 no	infra_tools	no
+no	maintainer	no
 no	gui_apps	no
 no	ai_theme_sync	no
 no	linux_desktop	no

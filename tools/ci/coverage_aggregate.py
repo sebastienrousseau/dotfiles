@@ -51,11 +51,20 @@ def in_includes(path: Path) -> bool:
             continue
     return False
 
+# A test that runs a copy of a file, as chezmoi would deploy it, names the
+# original here (trace_copy in tests/framework/trace_env.sh): copy TAB file.
+copies = {}
+for copies_path in sorted(trace_dir.glob("*.copies")):
+    for line in copies_path.read_text(errors="replace").splitlines():
+        copy, _, original = line.partition("\t")
+        copies[copy] = original
+
+
 def normalized_source(src: str):
     """Resolve and classify each distinct xtrace source path once."""
     if src in source_cache:
         return source_cache[src]
-    src_path = Path(src)
+    src_path = Path(copies.get(src, src))
     if not src_path.is_absolute():
         src_path = repo_root / src_path
     try:

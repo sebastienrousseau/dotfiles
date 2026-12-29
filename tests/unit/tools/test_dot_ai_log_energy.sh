@@ -25,9 +25,9 @@ if command -v python3 >/dev/null 2>&1 && command -v sqlite3 >/dev/null 2>&1; the
     "SELECT delegate, duration_secs, prompt_words, joules IS NULL, gco2eq IS NULL FROM runs;")"
   assert_equals "claude|12.5|40|1|1" "$row" "the measured fields are kept and energy is NULL"
 else
-  printf '  - skipped: python3 or sqlite3 not installed\n'
+  test_skip "python3 or sqlite3 is not installed"
 fi
 
 echo ""
-echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"
+print_summary
 [[ "$TESTS_FAILED" -eq 0 ]]

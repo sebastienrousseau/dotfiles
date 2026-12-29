@@ -15,7 +15,7 @@ source "$SCRIPT_DIR/../../framework/assertions.sh"
 SENTINEL="$REPO_ROOT/defaults/dot_config/zsh/rc.d/45-standards.zsh"
 
 if ! command -v zsh >/dev/null 2>&1; then
-  echo "SKIP: zsh is required"
+  echo "SKIP: zsh is not installed"
   echo "RESULTS:0:0:0"
   exit 0
 fi

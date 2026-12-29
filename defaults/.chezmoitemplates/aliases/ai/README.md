@@ -33,7 +33,7 @@ The `d*` aliases call `dot ai <agent>`, an older spelling that `dot ai` still pa
 | `aidc` | `aider --read ~/.config/ai/identity.md --chat-mode code` | Only when `aider` is on PATH. |
 | `aidw` | `aider --read ~/.config/ai/identity.md --watch-files` | Only when `aider` is on PATH. |
 | `cl` | `claude` | Only when `claude` is on PATH. |
-| `clc` | `claude --chat` | Only when `claude` is on PATH. |
+| `clc` | `claude`, the same as `cl` | Only when `claude` is on PATH. |
 | `clp` | `claude < ~/.config/ai/identity.md` | Pipes `~/.config/ai/identity.md` to Claude Code on stdin. Only when `claude` is on PATH. Replaces `clp` from `clear.aliases.sh` (eager layer). |
 | `cod` | `codex` | Only when `codex` is on PATH. Replaces the `cod` directory shortcut from the cd aliases (eager layer). |
 | `codi` | `codex instruct` | Only when `codex` is on PATH. |

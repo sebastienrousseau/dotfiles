@@ -91,7 +91,7 @@ sys.exit(os.WEXITSTATUS(status) if os.WIFEXITED(status) else 1)
   assert_equals 0 "$?" "it does not wait for input"
   assert_contains "Usage: b64 [options] [string]" "$_out" "and prints the usage"
 else
-  echo "  SKIP: python3 unavailable"
+  test_skip "python3 is not installed"
 fi
 
 # ── jsonv ────────────────────────────────────────────────────────────
@@ -210,7 +210,7 @@ if [[ -n "$_realjq" ]]; then
 3.10
 3.11" "$_out" "version sort orders 3.9 before 3.10"
 else
-  echo "  SKIP: jq unavailable"
+  test_skip "jq is not installed"
 fi
 
 test_start "dtags_requires_an_image_argument"
@@ -272,4 +272,4 @@ _rc=$?
 assert_equals 1 "$_rc" "unmovable history exits 1"
 assert_contains "Failed to back up: $_h/locked/.zsh_history" "$_out" "failure reported"
 
-echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"
+print_summary

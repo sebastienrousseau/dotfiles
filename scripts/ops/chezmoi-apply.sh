@@ -148,6 +148,9 @@ _apply_lock() {
   fi
 }
 
+# _run_step_spins: gum is there, and the terminal may show motion.
+_run_step_spins() { [[ "$UI_ENABLED" = "1" ]] && ui_motion_ok; }
+
 # run_step <title> <cmd...>: run cmd under a gum spinner (or a plain
 # "title..." line), its output captured; show it with --verbose, or on
 # failure, which ends the apply. Each step logs an apply_step event with
@@ -158,10 +161,10 @@ run_step() {
   out="$(umask 077 && mktemp)"
   _TMPFILES+=("$out")
   t0="$(dot_now_ms)"
-  if [[ "$UI_ENABLED" = "1" ]]; then
+  if _run_step_spins; then
     gum spin --spinner dot --title "$title" -- "$@" >"$out" 2>&1 || rc=$?
   else
-    echo "$title..."
+    ui_progress_note "$title"
     "$@" >"$out" 2>&1 || rc=$?
   fi
   _run_step_log "$title" "$rc" "$t0"

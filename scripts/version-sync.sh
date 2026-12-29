@@ -202,7 +202,8 @@ _vs_rewrite() {
   # capture other README.md files (e.g. the .chezmoitemplates READMEs),
   # which carry a `(vX.Y.Z)` stamp handled by the generic case below.
   case "$file" in
-    "README.md")
+    # The install pages repeat README's download lines (check-doc-facts.py).
+    "README.md" | "docs/guides/INSTALL.md" | "docs/manual/02-tutorials/01-first-install.md")
       # Update badge, download URLs, tarball names, config examples, and hash.
       sed_in_place "$temp_file" \
         -e "s|Version-v$SED_VERSION_PATTERN|Version-v$target_version|g" \

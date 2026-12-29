@@ -77,6 +77,18 @@ assert_not_empty "$(grep -E -- '--runs, -r <count> +Number of runs' "$WORK/out")
 dot help secret key list
 assert_file_contains "$WORK/out" "planned, not built yet" "a planned command says so"
 
+test_start "command_help_keeps_its_columns_and_says_what_is_passed_on"
+while IFS= read -r command; do
+  # shellcheck disable=SC2086 # a spelling is words
+  dot help $command
+  grep -E '^  --' "$WORK/out"
+done < <(awk -F'|' '$1 == "flag" { print $2 }' "$TABLE" | sort -u) >"$WORK/options"
+assert_equals "" "$(grep -vE '^  --.{27} [^ ]' "$WORK/options")" "every option's text starts in the same column"
+dot help config diff
+assert_file_contains "$WORK/out" "not listed here goes to the program" "a command that hands its options on says so"
+dot help agent run
+assert_file_contains "$WORK/out" "passed on as you wrote it" "and one that hands its words on"
+
 test_start "domain_help_lists_only_its_commands"
 rc=0
 dot help system || rc=$?

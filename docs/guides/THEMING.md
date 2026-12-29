@@ -7,14 +7,14 @@ render_with_liquid: false
 
 The dotfiles ship a wallpaper-driven theme system that generates terminal color palettes directly from wallpaper images using K-Means clustering in CIELAB color space. One command changes the terminal, editor, window manager, GTK, desktop environment, wallpaper, and browser-facing color mode in under a second.
 
-Themes are not hand-crafted: they are extracted from wallpapers. A prebuilt set ships in `defaults/.theme-manifest/themes.toml`, and `dot theme rebuild` regenerates it from the wallpapers available on your system.
+Themes are not hand-crafted: they are extracted from wallpapers. A prebuilt set ships with every release, and `dot theme rebuild` adds themes made from your own wallpapers beside it.
 
 ## How Themes Work
 
-Wallpapers are the source of truth. The system discovers wallpapers from two locations:
+`dot theme rebuild` finds wallpapers in two places:
 
-1. **System wallpapers** — platform-native (macOS `/System/Library/Desktop Pictures/`, Linux `/usr/share/backgrounds/`)
-2. **Custom wallpapers** — user-provided in `~/Pictures/Wallpapers/` (custom overrides system)
+1. **Your own**: `~/Pictures/Wallpapers/`, or the folder that `DOTFILES_WALLPAPER_DIR` names
+2. **The system's**, only with `DOTFILES_THEME_SYSTEM=1`: `/System/Library/Desktop Pictures/` on macOS, `/usr/share/backgrounds/` and `/usr/share/wallpapers/` on Linux. An image of yours with the same name wins.
 
 `extract-theme.py` extracts dominant colors from each wallpaper using K-Means clustering in CIELAB color space, then generates a full terminal palette (16 ANSI colors, accent, bg/fg, panel, border) with WCAG contrast enforcement. Dark variants map wallpaper hues to luminous color blocks with black text; light variants map them to deep blocks with white text, so both modes remain vivid and readable.
 
@@ -26,12 +26,14 @@ windows are opaque so translucency cannot invalidate the generated sRGB
 contrast. This applies consistently to Ghostty, Kitty, Alacritty, WezTerm,
 Foot, iTerm2, Warp, tmux, and provider TUIs.
 
-`rebuild-themes.sh` orchestrates discovery → extraction → assembly into `defaults/.theme-manifest/themes.toml`. Themes are cached in `~/.cache/dotfiles/themes/` and only regenerated when wallpapers change.
+`rebuild-themes.sh` runs discovery, extraction and assembly, and writes your themes to `~/.local/share/dotfiles/themes.toml`. That file is yours: an update of dot does not touch it, and a theme of yours wins over a shipped one of the same name. To go back to the shipped themes, delete it. Each theme is cached in `~/.cache/dotfiles/themes/` and made again only when its image changes.
 
-The `theme`, `theme_family` and `theme_mode` keys control the active theme. `defaults/.chezmoidata.toml` holds the fresh-install defaults; a theme switch writes the machine's choice to `~/.config/chezmoi/chezmoi.toml`, which takes precedence. Templates load the manifest and resolve the active theme like this:
+The shipped set is `defaults/.theme-manifest/themes.toml`. Maintainers make it with `bash scripts/theme/rebuild-themes.sh --shipped`.
+
+The `theme`, `theme_family` and `theme_mode` keys control the active theme. `defaults/.chezmoidata.toml` holds the fresh-install defaults; a theme switch writes the machine's choice to `~/.config/chezmoi/chezmoi.toml`, which takes precedence. Templates load the shipped themes and yours, and resolve the active theme like this:
 
 ```text
-{{- $themes := (include ".theme-manifest/themes.toml" | fromToml).themes -}}
+{{- $themes := (includeTemplate "theme-subset" . | fromToml).themes -}}
 {{- $themeName := includeTemplate "theme-name" (dict "theme" .theme "themes" $themes) -}}
 {{- $t := index $themes $themeName -}}
 ```
@@ -98,12 +100,13 @@ pre-change hashes.
 ### Rebuild Themes
 
 ```bash
-dot theme rebuild           # incremental (uses cache for unchanged wallpapers)
-dot theme rebuild --force   # full regeneration
-dot theme rebuild --list    # discover wallpapers without rebuilding
+dot theme rebuild            # make themes for new or changed wallpapers
+dot theme rebuild --force    # make every theme again
+dot theme rebuild --list     # list the wallpapers found, and change nothing
+dot theme rebuild --dry-run  # say what would be made, and change nothing
 ```
 
-Discovers wallpapers from system + custom paths, runs K-Means extraction in parallel (4 jobs), caches generated themes in `~/.cache/dotfiles/themes/`, and writes `.theme-manifest/themes.toml`. Custom wallpapers override system wallpapers on name collision.
+It works on four wallpapers at a time. With no wallpaper to work from, it says which folder is empty, changes nothing and exits with 1.
 
 ### Under the Hood: dot-theme-sync
 
@@ -179,17 +182,7 @@ Toggles between the dark and light variant of the current theme family. A theme 
 
 ## Theme Families
 
-Run `dot theme list` to see the available themes. The shipped manifest has a fixed set of families plus a `fallback` pair; `dot theme rebuild` replaces it with what your system wallpapers and `~/Pictures/Wallpapers/` provide.
-
-### Rebuilding themes
-
-When wallpapers change (new system update, new custom wallpapers), regenerate:
-
-```bash
-dot theme rebuild          # Regenerate (uses cache for unchanged wallpapers)
-dot theme rebuild --force  # Force full regeneration
-dot theme rebuild --list   # List discovered wallpapers without rebuilding
-```
+Run `dot theme list` to see the available themes. The `SOURCE` column says where each comes from: `Shipped` with dot, `Custom` from an image of yours, or `System` from one of the operating system.
 
 ## What works without wallpapers
 

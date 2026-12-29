@@ -54,6 +54,7 @@ These flags are set by the starter files in `templates/chezmoi-data/` but no tem
 | Flag | Default | Description |
 |------|---------|-------------|
 | `corral_gitea_mirror` | `false` | Linux only: deploy the nightly GitHub to Gitea mirror timer (`corralctl.timer`) and its scripts. Enable it on one machine. |
+| `maintainer` | `false` | The project maintainer's own rules for AI agents, `~/Code` standards and nightly repository copy. Leave it off: the rules let an agent merge and sign off. |
 
 ## Tool Selection
 
@@ -67,7 +68,7 @@ These flags are set by the starter files in `templates/chezmoi-data/` but no tem
 |---------|---------|-------------|
 | `aliases.buckets.system` | `true` | Enable system utility aliases |
 | `aliases.buckets.svn` | `true` | Enable SVN aliases |
-| `aliases.policy.strict_mode` | `false` | Intended to require confirmation for destructive aliases. zsh reads a top-level `strict_mode` key instead, so set `DOTFILES_ALIAS_STRICT_MODE=1` in your environment to turn the confirmation on. |
+| `aliases.policy.strict_mode` | `false` | Ask before a destructive alias runs. `DOTFILES_ALIAS_STRICT_MODE=1` or `0` in the environment wins over it. |
 
 ## How to Toggle Features
 

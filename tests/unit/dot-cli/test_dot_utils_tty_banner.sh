@@ -57,7 +57,7 @@ done
 unset _attempt
 
 if [[ -z "$TTY_FORM" ]]; then
-  echo "SKIP: script(1) cannot allocate a pty here"
+  echo "SKIP: no pseudo-terminal here"
   echo "RESULTS:0:0:0"
   exit 0
 fi

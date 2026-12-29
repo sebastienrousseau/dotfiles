@@ -65,7 +65,7 @@ if command -v zsh >/dev/null 2>&1; then
   assert_equals "=ls|$VALUE" "$(zsh -f -c 'eval "$1"; printf "%s|%s" "$PLAIN" "$ODD"' _ "$OUT")" "the value is not a command"
   printf 'plain' >"$WORK/store/dotfiles/PLAIN"
 else
-  echo "  - SKIP zsh is not installed"
+  test_skip "zsh is not installed"
 fi
 
 test_start "secret_export_fish"
@@ -95,5 +95,5 @@ export_secrets nothing
 assert_equals "1 " "$RC $OUT" "an unknown bucket prints nothing"
 assert_contains "No secrets loaded for bucket: nothing" "$ERR" "and is named"
 
-echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"
+print_summary
 [[ "$TESTS_FAILED" -eq 0 ]]

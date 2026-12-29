@@ -63,4 +63,12 @@ assert_contains "3/5" "$OUT" "a counter with one"
 press '' 'ui_run_cmd "Backing up" 0 0 bash -c "exit 9" || echo "rc=$?"'
 assert_contains "rc=9" "$OUT" "the status is the command's"
 
+test_start "nothing_moves_when_the_user_said_so"
+press '' 'DOTFILES_NO_MOTION=1; ui_run_cmd "Backing up" 0 0 sleep 0.3; ui_spinner_start "Waiting"; ui_spinner_stop'
+assert_not_contains "$HIDE" "$OUT" "--no-motion: the cursor is left alone"
+assert_contains "Backing up" "$OUT" "but the result is told"
+assert_contains "Waiting..." "$OUT" "and what is waited for"
+press '' 'DOT_QUIET=1; ui_spinner_start "Waiting"; ui_spinner_stop'
+assert_not_contains "Waiting" "$OUT" "--quiet: not that"
+
 print_summary

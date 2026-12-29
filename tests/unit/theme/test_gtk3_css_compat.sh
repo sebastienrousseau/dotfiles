@@ -13,7 +13,7 @@ source "$SCRIPT_DIR/../../framework/assertions.sh"
 
 if ! command -v chezmoi >/dev/null 2>&1; then
   test_start "gtk3_css"
-  assert_true "true" "chezmoi not installed; skipped"
+  test_skip "chezmoi is not installed"
   print_summary
   exit 0
 fi

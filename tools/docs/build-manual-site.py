@@ -50,12 +50,16 @@ TAG = re.compile(r"<[^>]+>")
 
 
 def slug(text: str) -> str:
-    """Heading id. Used for both Markdown source and rendered HTML text."""
+    """Heading id. Used for both Markdown source and rendered HTML text.
+
+    A dot vanishes, as on GitHub ("0.2.581" is 02581), so that a link to a
+    heading works in both places.
+    """
     text = TAG.sub("", text)
     text = html.unescape(text)
     text = text.replace("&", " and ")
-    for apostrophe in ("'", "’"):
-        text = text.replace(apostrophe, "")
+    for dropped in ("'", "’", "."):
+        text = text.replace(dropped, "")
     text = unicodedata.normalize("NFKD", text)
     text = "".join(c for c in text if not unicodedata.combining(c))
     text = re.sub(r"[^a-z0-9]+", "-", text.lower())

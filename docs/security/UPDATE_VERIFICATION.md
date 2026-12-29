@@ -15,6 +15,11 @@ they were.
 | Installed by mise | The release archive has a GitHub build attestation from this repository, and mise installs exactly that file. |
 | A checkout of any other remote, such as your fork | Nothing: we cannot know who signs there. It updates, with a note. |
 
+No answer is never a yes: an update is also refused when `git` cannot say where
+the remote leads, or cannot read a setting that asks for a check. What a
+refusal fetched is dropped again. [Theorems](../../proofs/Dotfiles/Source.lean)
+about these rules are replayed against the real code.
+
 The keys are those of the version you have, not of the one being fetched. The
 signature check is the installer's own (`signed_by_maintainer` in `install.sh`).
 

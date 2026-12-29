@@ -38,6 +38,8 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck source=../../lib/dot/ui.sh
 # shellcheck disable=SC1091
 source "$SCRIPT_DIR/../../lib/dot/ui.sh"
+# shellcheck source=../../lib/dot/source-tree.sh
+source "$SCRIPT_DIR/../../lib/dot/source-tree.sh"
 # shellcheck source-path=SCRIPTDIR source=mcp-doctor/checks.sh
 source "$SCRIPT_DIR/mcp-doctor/checks.sh"
 # shellcheck source-path=SCRIPTDIR source=mcp-doctor/sources.sh
@@ -118,10 +120,10 @@ log_warn() {
 MCP_CONFIG="${MCP_CONFIG:-$HOME/.config/claude/mcp_servers.json}"
 # Fall back to the chezmoi source copies of mcp_servers.json
 _mcp_find_config() {
-  local cand
+  local cand tree
   [[ -f "$MCP_CONFIG" ]] && return 0
-  for cand in "${DOTFILES_DIR:-$HOME/.dotfiles}/defaults/dot_config/claude/mcp_servers.json" \
-    "${DOTFILES_DIR:-$HOME/.dotfiles}/dot_config/claude/mcp_servers.json"; do
+  tree="$(dot_source_tree "$(cd "$SCRIPT_DIR/../.." && pwd)")" || return 0
+  for cand in "$tree/defaults/dot_config/claude/mcp_servers.json" "$tree/dot_config/claude/mcp_servers.json"; do
     if [[ -f "$cand" ]]; then
       MCP_CONFIG="$cand"
       return 0

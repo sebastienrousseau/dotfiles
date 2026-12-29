@@ -25,7 +25,8 @@ The canonical install path is `install.sh` at the repo root —
    `install.sh` when run as the standalone release installer. It never
    falls back to an unverified script. `gum` is bootstrapped in
    parallel for the UI, and its failure is ignored.
-2. Backs up every file `chezmoi managed` lists to
+2. Backs up every file the apply is about to change or remove (every
+   file `chezmoi managed` lists, when `chezmoi status` cannot tell) to
    `~/.dotfiles.bak.<ts>`, when a chezmoi config exists at this point:
    an existing `~/.dotfiles` or `~/.local/share/chezmoi` git checkout
    gets one written for it, and an earlier chezmoi setup may have one.

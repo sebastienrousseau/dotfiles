@@ -16,7 +16,7 @@ source "$SCRIPT_DIR/../../framework/assertions.sh"
 
 for tool in git ssh-keygen gpg; do
   command -v "$tool" >/dev/null 2>&1 && continue
-  echo "SKIP: $tool is needed for real signatures"
+  echo "SKIP: $tool is not installed"
   echo "RESULTS:0:0:0"
   exit 0
 done
@@ -107,7 +107,7 @@ update() {
   : >"$WORK/calls"
   RC=0
   if [[ "$how" == system ]]; then
-    set -- "$@" bash -c 'set -euo pipefail; source "$1/lib/dot/source-verify.sh"; source "$1/plugins/system/libexec/system/mise-source.sh"; source "$2"; _upgrade_dotfiles' _ "$WORK/tree" "$WORK/phase.sh"
+    set -- "$@" bash -c 'set -euo pipefail; source "$1/lib/dot/source-verify.sh"; source "$1/lib/dot/mise-source.sh"; source "$2"; _upgrade_dotfiles' _ "$WORK/tree" "$WORK/phase.sh"
   else
     set -- "$@" bash "$WORK/tree/scripts/ops/chezmoi-update.sh"
   fi
@@ -228,6 +228,33 @@ git -C "$CHECKOUT" config --unset dotfiles.allowedSigners
 update config
 assert_equals "0|rewritten" "$RC|$(at)" "a fork's own history may be rewritten, as git pull --rebase allows"
 
+# Where a fetch goes is what git says, not what the first setting says.
+test_start "our_repository_is_known_by_what_git_fetches"
+setup "$OURS"
+publish none two
+git -C "$CHECKOUT" config --add remote.origin.url "$WORK/someone/dotfiles.git"
+update system
+refused "a second url after ours" "signed neither by"
+setup "$OURS"
+publish none two
+git -C "$CHECKOUT" config "url.$WORK/sebastienrousseau/.insteadOf" dots:
+git -C "$CHECKOUT" config remote.origin.url dots:dotfiles.git
+update config
+refused "a short name for ours" "signed neither by"
+setup "$OURS"
+publish none two
+git -C "$CHECKOUT" config remote.origin.url mirror:sebastienrousseau/dotfiles
+git -C "$CHECKOUT" config "url.$WORK/sebastienrousseau/dotfiles.git.insteadOf" mirror:sebastienrousseau/dotfiles
+update system
+refused "ours by way of a mirror" "signed neither by"
+
+test_start "a_setting_git_cannot_read_is_no_permission"
+setup someone/dotfiles.git
+publish none two
+git -C "$CHECKOUT" config dotfiles.allowedSigners "~no-such-user-here/signers"
+update system
+refused "whose signers were asked for" "git cannot read the setting dotfiles.allowedSigners"
+
 test_start "local_work_survives"
 setup "$OURS"
 publish maintainer two
@@ -278,6 +305,21 @@ setup "$OURS" v0.1.0
 g push -q "$REMOTE" "$(g rev-parse v0.1.0):refs/tags/v0.2.0"
 update system
 refused "an old release under a new name" "release v0.2.0 is not signed"
+assert_equals "v0.1.0" "$(git -C "$CHECKOUT" tag)" "what was refused leaves no tag"
+g push -q "$REMOTE" --delete v0.2.0
+publish maintainer two v0.2.0
+update system
+assert_equals "0|two" "$RC|$(at)" "so the right release of that name is taken: $OUT"
+setup "$OURS" v0.1.0
+sign_as stranger
+g "${SIGN[@]}" tag -a -m v9.0.0 v9.0.0 'v0.1.0^{}' && g push -q "$REMOTE" v9.0.0
+update system
+refused "a stranger's name for the release that is here" "release v9.0.0 is not signed"
+g push -q "$REMOTE" --delete v9.0.0 && g tag -d v9.0.0 >/dev/null
+publish maintainer two v0.2.0
+update system
+assert_equals "0|two" "$RC|$(at)" "and does not stop the next one: $OUT"
+setup "$OURS" v0.1.0
 git -C "$CHECKOUT" -c user.name=t commit -q --allow-empty -m one
 update system
 refused "a detached commit that is no release" "checkout is detached"

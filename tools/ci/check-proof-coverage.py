@@ -19,7 +19,8 @@ beyond Lean's own three.
     tools/ci/check-proof-coverage.py               # needs the built proofs
     tools/ci/check-proof-coverage.py --no-lean     # all but asking Lean
     tools/ci/check-proof-coverage.py --add         # a routing line for each
-                                                   # command and flag without one
+                                                   # command and flag without one,
+                                                   # and the counts in the pages
 """
 
 from __future__ import annotations
@@ -129,6 +130,21 @@ def evidence(root: pathlib.Path, vectors: str, test: str) -> str | None:
     return None
 
 
+def wrong_routing(root: pathlib.Path, lines: list[Line]) -> list[str]:
+    """Lines whose routing theorem is about something else than the feature: a
+    command that got its handler after its line was written, for example. An
+    option may name the stronger theorem that every declared option is taken."""
+    commands, problems = command_features(root), []
+    for line in lines:
+        want = {f"Dotfiles.Dispatch.{commands.get(line.feature)}"}
+        if line.feature.startswith("option: "):
+            want.add("Dotfiles.Dispatch.declared_options_are_taken")
+        got = {t for t in line.theorems if t.startswith("Dotfiles.Dispatch.")}
+        if line.feature in commands and got and not got & want:
+            problems.append(f"{line.feature}: the table says {' or '.join(sorted(want))}, the line {', '.join(sorted(got))}")
+    return problems
+
+
 def check_lines(root: pathlib.Path, features: list[str], lines: list[Line]) -> list[str]:
     known, named = set(features), {line.feature for line in lines}
     problems = repeated(features, "the product names a feature") + repeated([x.feature for x in lines], "a line is there")
@@ -136,6 +152,7 @@ def check_lines(root: pathlib.Path, features: list[str], lines: list[Line]) -> l
     problems += [f"no such feature: {x.feature}" for x in lines if x.feature not in known]
     problems += [f"only routing is proved for {x.feature}" for x in lines
                  if x.feature.startswith("area: ") and not decides(x)]
+    problems += wrong_routing(root, lines)
     pairs = {(v, x.test): x.feature for x in lines for v in x.vectors}
     return problems + [f"{f}: {bad}" for (v, t), f in pairs.items() if (bad := evidence(root, v, t))]
 
@@ -145,8 +162,11 @@ def ask_lean(root: pathlib.Path, theorems: list[str]) -> list[str]:
     source = "import Dotfiles\nimport Lean\nopen Lean Elab Command\nelab \"#only_theorem \" n:ident : command => do\n" \
         "  unless wasOriginallyTheorem (← getEnv) n.getId do throwError \"not a theorem\"\n"
     source += "".join(f"#only_theorem {t}\n#print axioms {t}\n" for t in theorems)
-    run = subprocess.run(["lake", "env", "lean", "--stdin"], cwd=root / "proofs", input=source, text=True,
-                         capture_output=True, check=False)
+    try:
+        run = subprocess.run(["lake", "env", "lean", "--stdin"], cwd=root / "proofs", input=source, text=True,
+                             capture_output=True, check=False)
+    except FileNotFoundError:
+        return ["Lean is not installed: install it with elan (https://lean-lang.org), or use --no-lean to skip this part"]
     # One answer is a line, or several when the list of axioms is long.
     said = re.sub(r"\s+", " ", run.stdout)
     problems = [] if run.returncode == 0 else [f"Lean: {x}" for x in run.stdout.splitlines() if "error" in x][:20]
@@ -196,6 +216,26 @@ def add(root: pathlib.Path, path: pathlib.Path) -> None:
                 out.write("\t".join([feature, ",".join(line.theorems), ",".join(line.vectors), line.test]) + "\n")
 
 
+def numbers(root: pathlib.Path, lines: list[Line], write: bool) -> list[str]:
+    """The counts that proofs/README.md gives, when they are other ones; or, to write, correct them."""
+    own = sum(decides(x) for x in lines)
+    problems = []
+    for page, pattern, right in (
+        ("proofs/README.md", r"\*\*\d+ features have a theorem", f"**{own} features have a theorem"),
+        ("proofs/README.md", r"\*\*\d+ have one only", f"**{len(lines) - own} have one only"),
+    ):
+        path = root / page
+        if not path.is_file():
+            continue
+        text = path.read_text(encoding="utf-8")
+        found = re.search(pattern, text)
+        if write and found:
+            path.write_text(text.replace(found[0], right), encoding="utf-8")
+        elif not found or found[0] != right:
+            problems.append(f"{page}: says \"{found[0] if found else 'nothing'}\", want \"{right}\": run this with --add")
+    return problems
+
+
 def report(features: list[str], lines: list[Line], theorems: list[str]) -> None:
     covered = [x for x in lines if x.feature in set(features)]
     own = sum(decides(x) for x in covered)
@@ -220,7 +260,7 @@ def main() -> int:
     features = product(args.root)
     lines, problems = read_lines(path)
     theorems = sorted({t for line in lines for t in line.theorems})
-    problems += check_lines(args.root, features, lines)
+    problems += check_lines(args.root, features, lines) + numbers(args.root, lines, args.add)
     if not args.no_lean:
         problems += ask_lean(args.root, theorems)
     for problem in problems:

@@ -102,6 +102,13 @@ jobs:
           echo "exit=$rc" >>"$LOG"
           grep -a -E 'Total (tests run|failed)' "$LOG" || true
 
+      # Linux has this check in reusable-test-suite.yml, with more installed.
+      - name: No test skipped itself unseen
+        if: runner.os == 'macOS'
+        env:
+          LOG: run-${{ matrix.os }}-${{ matrix.pass }}.log
+        run: bash tools/ci/check-test-skips.sh "$LOG" macos
+
       - name: Keep the log
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

@@ -288,7 +288,7 @@ _registry_download_archive() {
 ## one). Not printed: errors go to stdout like every install message.
 _registry_extract() {
   local archive="$1" extract="$2" entry module_root roots=()
-  tar -xzf "$archive" -C "$extract" --no-same-owner --no-same-permissions
+  tar -xzf "$archive" -C "$extract" --no-same-owner --no-same-permissions || return 1
   module_root="$extract"
   while IFS= read -r entry; do roots+=("$entry"); done < <(find "$extract" -mindepth 1 -maxdepth 1 -print)
   if [[ ${#roots[@]} -eq 1 && -d "${roots[0]}" ]]; then
@@ -327,7 +327,7 @@ _registry_commit() {
   rm -rf "$destination" || return $?
   mv "$module_root" "$destination" || return $?
   _registry_apply "$destination" "$tmp" || return $?
-  _registry_installed_record "$metadata" "$destination" >"$(dirname "$destination")/installed.json"
+  _registry_installed_record "$metadata" "$destination" >"$(dirname "$destination")/installed.json" || return 1
   _registry_keep_proof "$tmp/module.tar.gz" "$(dirname "$destination")" || return $?
   words="$(_registry_module_words "$destination" | paste -sd ' ' -)"
   [[ -z "$words" ]] || ui_info "New in dot" "dot ${words// /, dot }"

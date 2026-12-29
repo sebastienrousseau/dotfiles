@@ -4,7 +4,7 @@
 # shellcheck disable=SC1090,SC1091,SC2034
 # Behavioural coverage for scripts/dot/commands/diagnostics.sh — the `dot`
 # diagnostics dispatcher. Every arm hands off with `exec bash <script>`,
-# `exec chezmoi …` or `command dot-load-benchmark`, so the suite puts a
+# `exec chezmoi …` or `exec python3 …`, so the suite puts a
 # recording stub for each of those first on PATH and asserts *what the
 # dispatcher handed off to*. The dispatcher itself is started through an
 # absolute bash path so the stub only ever catches the hand-off.
@@ -14,6 +14,7 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="${REPO_ROOT:-$(cd "$SCRIPT_DIR/../../.." && pwd)}"
 source "$SCRIPT_DIR/../../framework/assertions.sh"
 source "$SCRIPT_DIR/../../framework/coverage_helpers.sh"
+source "$SCRIPT_DIR/../../framework/host_path.sh"
 
 DIAG="$REPO_ROOT/scripts/dot/commands/diagnostics.sh"
 # The doctor commands moved to the doctor plugin's doctor.sh (P2.1).
@@ -36,14 +37,9 @@ cat >"$BIN/bash" <<STUB
 printf '%s\n' "\$*" >>"\$DISPATCH_LOG"
 exit 0
 STUB
-cat >"$BIN/dot-load-benchmark" <<STUB
+cat >"$BIN/python3" <<STUB
 #!$REAL_BASH
-printf 'dot-load-benchmark %s\n' "\$*" >>"\$DISPATCH_LOG"
-exit 0
-STUB
-cat >"$BIN/dot-load-benchmark-pty" <<STUB
-#!$REAL_BASH
-printf 'dot-load-benchmark-pty %s\n' "\$*" >>"\$DISPATCH_LOG"
+printf 'python3 %s\n' "\$*" >>"\$DISPATCH_LOG"
 exit 0
 STUB
 cat >"$BIN/chezmoi" <<STUB
@@ -51,7 +47,7 @@ cat >"$BIN/chezmoi" <<STUB
 printf 'chezmoi %s\n' "\$*" >>"\$DISPATCH_LOG"
 exit 0
 STUB
-chmod +x "$BIN/bash" "$BIN/dot-load-benchmark" "$BIN/dot-load-benchmark-pty" "$BIN/chezmoi"
+chmod +x "$BIN/bash" "$BIN/python3" "$BIN/chezmoi"
 
 # diag <args…> — run the module that owns the subcommand (doctor.sh or
 # diagnostics.sh) via the real bash, capture stdout+status.
@@ -164,15 +160,21 @@ run_script_case restore plugins/doctor/libexec/restore.sh
 run_script_case chaos scripts/ops/chaos.sh
 run_script_case smoke-test scripts/diagnostics/smoke-test.sh
 
-test_start "load_bench_calls_the_deployed_binary"
+test_start "load_bench_runs_from_the_source_tree"
 diag load-bench --quick
 assert_equals 0 "$RC" "rc"
-handed_to "dot-load-benchmark --quick"
+handed_to "$REPO_ROOT/defaults/dot_local/bin/executable_dot-load-benchmark --quick"
 
-test_start "load_bench_pty_calls_the_pty_binary"
+test_start "load_bench_pty_runs_from_the_source_tree"
 diag load-bench-pty --quick
 assert_equals 0 "$RC" "rc"
-handed_to "dot-load-benchmark-pty --quick"
+handed_to "python3 $REPO_ROOT/bin/dot-load-benchmark-pty --quick"
+
+test_start "load_bench_pty_without_python3"
+rm -f "${BIN:?}/python3"
+PATH="$BIN:$(host_path_without "$DOTFILES_COV_TMPDIR/nopython" python3)" diag load-bench-pty 2>"$OUTF.err"
+assert_equals 1 "$RC" "exits 1"
+assert_file_contains "$OUTF.err" "needs python3" "and names what is missing"
 
 test_start "metrics_reports_from_the_local_log"
 METRICS="$XDG_STATE_HOME/dot/shell/log.jsonl" # log.v1 metric events

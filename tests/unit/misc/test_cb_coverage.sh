@@ -73,8 +73,8 @@ sys.exit(os.WEXITSTATUS(st) if os.WIFEXITED(st) else 1)
 
 if [[ -z "$PY_BIN" ]]; then
   test_start "pty_unavailable"
-  assert_true "true" "skipped: python3 needed for a pseudo-terminal"
-  echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"
+  test_skip "no python3 for a pseudo-terminal"
+  print_summary
   exit 0
 fi
 
@@ -137,4 +137,4 @@ assert_equals "0" "$?" "exits 0"
 assert_contains "gum:style --bold" "$out" "gum styles the confirmation"
 assert_contains "Copied to macOS clipboard" "$out" "confirmation text"
 
-echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"
+print_summary

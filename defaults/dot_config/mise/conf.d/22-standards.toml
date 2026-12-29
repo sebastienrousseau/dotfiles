@@ -1,0 +1,10 @@
+# The maintainer's standards tool, deployed with features.maintainer (see
+# .chezmoiignore.tmpl).
+[tools]
+# standards-sync keeps ~/Code's AGENTS.md and its siblings in step with the
+# standards repository; 45-standards.zsh runs its daily check. Published on
+# PyPI with trusted publishing. First-party, so exempt from the 7d
+# minimum_release_age like the github:sebastienrousseau/* pins: otherwise uv's
+# exclude-newer refused 0.0.16 for its first week and every `mise upgrade`
+# printed "No solution found when resolving dependencies".
+"pipx:standards-sync" = { version = "0.0.29", minimum_release_age = "0s" }

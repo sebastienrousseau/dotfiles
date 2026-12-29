@@ -10,6 +10,8 @@
 # paired family: marker, family, wallpaper source, active mode.
 _theme_picker_rows() {
   local family source marker active_mode
+  load_own_sources
+  # The current family comes first, so that Enter alone changes nothing.
   while IFS= read -r family; do
     [[ -n "$family" ]] || continue
     source="$(wallpaper_source "$family")"
@@ -20,7 +22,10 @@ _theme_picker_rows() {
       active_mode="$2"
     fi
     printf '%s  %-35s  %-8s  %s\n' "$marker" "$family" "$source" "$active_mode"
-  done < <(paired_families)
+  done < <(
+    paired_families | grep -xF -- "$1"
+    paired_families | grep -vxF -- "$1"
+  )
 }
 
 # _theme_apply_pick <selected family or ""> <current theme>
@@ -87,6 +92,7 @@ list_themes() {
 
   local count=0
   local family source
+  load_own_sources
 
   printf '  %-35s  %s\n' "WALLPAPER" "SOURCE"
   printf '  %-35s  %s\n' "---------" "------"
@@ -278,7 +284,7 @@ _theme_cmd_random() {
     is_dark_theme "$current" 2>/dev/null || _rand_mode="light"
   fi
   if ! pick="$(_theme_random_family "$(_theme_family_of "$current")")"; then
-    ui_err "No themes" "run 'dot theme rebuild' first"
+    ui_err "No themes" "$THEMES_FILE holds no family with a dark and a light theme"
     exit 1
   fi
   if [[ "$(theme_mode_preference)" == "auto" && "$_rand_explicit" == false ]]; then
@@ -317,7 +323,7 @@ _theme_cmd_help() {
   ui_ok "import <file>" "Restore theme+fit from a snapshot"
   ui_ok "sync" "Enable auto mode and sync with system appearance"
   ui_ok "ambient" "Time-based mode switch (run|enable|disable|status)"
-  ui_ok "rebuild" "Regenerate themes from system + custom wallpapers"
+  ui_ok "rebuild" "Make themes from your own wallpapers, beside the shipped ones"
   echo ""
   show_current
 }

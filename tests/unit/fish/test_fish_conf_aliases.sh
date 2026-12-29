@@ -63,7 +63,7 @@ for case in "prefers_bat:bat batcat:bat --paging=never $CAT_TMP/file" "falls_bac
     # shellcheck disable=SC2086 # tools is a word list on purpose
     assert_equals "$want" "$(fish_cat "$name" $tools)" "cat with: ${tools:-no bat}"
   else
-    assert_true "true" "fish not installed; skipped"
+    test_skip "fish is not installed"
   fi
 done
 
@@ -74,4 +74,4 @@ test_start "fish_alias_bridge_cleans_stale_cat_wrapper"
 assert_file_contains "$CONF_FILE" "if functions -q cat; and not functions -q dot_cat" "fish aliases clean stale cat wrapper"
 assert_file_contains "$CONF_FILE" "functions -e cat" "fish aliases erase stale cat wrapper"
 
-echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"
+print_summary

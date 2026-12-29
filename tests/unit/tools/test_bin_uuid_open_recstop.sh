@@ -185,8 +185,7 @@ if [[ -f /proc/sys/kernel/random/uuid ]]; then
   _b_expect "uuid_falls_back_to_the_kernel_random_file" 0 "MATCH:$UUID_RE"
 else
   test_start "uuid_urandom_fallback_not_exercised_without_proc_uuid"
-  ((TESTS_PASSED++)) || true
-  printf '%b\n' "  ${GREEN}✓${NC} $CURRENT_TEST (skipped: od + /dev/urandom can hang)"
+  test_skip "no /proc/sys/kernel/random/uuid here"
 fi
 
 # =======================================================================
@@ -270,4 +269,4 @@ _run_bin executable_rec-stop
 _b_expect "recstop_reports_a_failed_restore" 0 \
   "Failed to restore: $BHOME/.bash_history" "No backups found, nothing to restore."
 
-echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"
+print_summary

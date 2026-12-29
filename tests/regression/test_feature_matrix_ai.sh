@@ -154,7 +154,7 @@ test_fm_ai_doctor() {
 test_fm_ai_run_usage() {
   test_start "fm_ai_run_usage"
   fm_run ai run
-  fm_expect_rc 1
+  fm_expect_rc 64
   test_start "fm_ai_run_usage_prints_usage"
   fm_expect_any "Usage: dot ai" "one-shot"
 }
@@ -162,7 +162,7 @@ test_fm_ai_run_usage() {
 test_fm_ai_delegate_usage() {
   test_start "fm_ai_delegate_usage"
   fm_run ai delegate
-  fm_expect_rc 1
+  fm_expect_rc 64
   test_start "fm_ai_delegate_usage_prints_usage"
   fm_expect_any "Usage" "delegate"
 }
@@ -193,14 +193,14 @@ test_fm_ai_proxy_deprecated() {
   fm_run ai proxy
   fm_expect_rc 0
   test_start "fm_ai_proxy_deprecated_warns"
-  fm_expect_err "use: dot ai serve"
+  fm_expect_err "use: dot ai gateway serve"
   test_start "fm_ai_proxy_deprecated_hands_off_to_the_proxy"
   fm_expect_out_matches "^fm-proxy-stub argv=$"
   test_start "fm_ai_local_deprecated"
   fm_run ai local status
   fm_expect_rc 0
   test_start "fm_ai_local_deprecated_warns"
-  fm_expect_err "use: dot ai serve"
+  fm_expect_err "use: dot ai gateway serve"
   test_start "fm_ai_local_deprecated_hands_off_to_the_proxy"
   fm_expect_out_matches "^fm-proxy-stub argv=local status$"
   rm -f "$FM_SANDBOX/bin/dot-ai-proxy"
@@ -223,7 +223,7 @@ test_fm_ai_serve_gateway() {
   # group when it returns. `dot ai serve stop` removes the routing.
   if ! command -v python3 >/dev/null 2>&1 || ! command -v curl >/dev/null 2>&1; then
     test_start "fm_ai_serve_gateway"
-    fm_pass "python3/curl unavailable; skipped"
+    test_skip "python3/curl is not installed"
     return 0
   fi
   local port base token_file tok gw_pid

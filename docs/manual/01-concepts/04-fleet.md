@@ -192,7 +192,7 @@ profile = "workstation"
 ```bash
 dot fleet                     # this node: id, namespace, version, OS, drift, last apply
 dot fleet drift               # configuration drift across managed files
-dot fleet apply               # every host runs: dot sync && dot doctor --quiet
+dot fleet apply               # every host runs: dot config update && dot doctor
 dot fleet apply --cmd uptime  # or an arbitrary command — this is the trust boundary
 dot fleet namespace list      # the active namespace (multi-tenant isolation)
 dot fleet log show            # recent fleet events from the local log

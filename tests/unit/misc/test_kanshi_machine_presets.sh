@@ -18,7 +18,7 @@ WORK="$(mktemp -d "${TMPDIR:-/tmp}/dot-kanshi.XXXXXX")"
 trap 'rm -rf "$WORK"' EXIT
 
 if ! command -v chezmoi >/dev/null 2>&1; then
-  echo "  chezmoi unavailable: skipped"
+  test_skip "chezmoi is not installed"
   echo "RESULTS:0:0:0"
   exit 0
 fi
@@ -48,4 +48,4 @@ assert_equals "undocked t2-internal" "$(profiles mac-t2-linux)" "mac-t2-linux"
 test_start "no_machine_is_undocked_only"
 assert_equals "undocked" "$(profiles "")" "no machine set"
 
-echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"
+print_summary

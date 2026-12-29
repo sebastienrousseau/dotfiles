@@ -18,7 +18,7 @@ WORK="$(mktemp -d "${TMPDIR:-/tmp}/euxis-external.XXXXXX")"
 trap 'rm -rf "$WORK"' EXIT
 
 if ! command -v chezmoi >/dev/null 2>&1; then
-  echo "  chezmoi unavailable: skipped"
+  test_skip "chezmoi is not installed"
   echo "RESULTS:0:0:0"
   exit 0
 fi
@@ -54,4 +54,4 @@ test_start "euxis_runtime_state_survives_apply"
 assert_false 'grep -Eq "^[[:space:]]*exact[[:space:]]*=[[:space:]]*true" <<<"$rendered"' \
   "the external is not exact, so data/runtime is kept"
 
-echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"
+print_summary

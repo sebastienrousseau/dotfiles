@@ -180,7 +180,7 @@ proxy_start() {
     sleep 0.3
   done
   warn "Server launched (pid $(cat "$PID_FILE")) but /health is not ready yet."
-  info "Check: dot ai proxy logs"
+  info "Check: dot ai gateway serve logs"
 }
 
 proxy_stop() {
@@ -251,7 +251,7 @@ proxy_setup() {
   if _have claude; then
     ok "claude CLI found — the engine is ready."
   else
-    err "claude CLI not on PATH — install it ('dot ai tools')."
+    err "claude CLI not on PATH — install it with 'dot ai install claude'."
     return 1
   fi
   _load_upstream_key
@@ -343,7 +343,7 @@ EOF
   )
   ok "Routing ON — non-Claude tools via 'dot ai <tool>' → $BASE_URL"
   info "The primary 'claude' keeps its native session (not routed)."
-  [[ -n "$(_running_pid)" ]] || info "Start the engine with: dot ai proxy start"
+  [[ -n "$(_running_pid)" ]] || info "Start the engine with: dot ai gateway serve"
 }
 
 local_off() {

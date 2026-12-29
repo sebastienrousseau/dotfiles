@@ -11,6 +11,11 @@ dot_build_go_binary() (
   dot_build_dir="$(mktemp -d "${OUT}.build.XXXXXX")" || exit 1
   trap 'rm -rf -- "$dot_build_dir"' EXIT
   cd "$SRC" || exit 1
+  if [[ -f "${DOT_HELPER_LIB:-}" ]]; then
+    # shellcheck disable=SC1090
+    source "$DOT_HELPER_LIB"
+    dot_go_path
+  fi
   GOROOT="" GOTOOLCHAIN=local GOTMPDIR="$dot_build_dir" go build -ldflags "-X main.version=${VERSION:-dev}" \
     -o "$dot_build_dir/binary" . || exit 1
   chmod 755 "$dot_build_dir/binary" || exit 1
@@ -31,7 +36,8 @@ _dot_use_release_binary() (
 
 # dot_install_go_helper: install $OUT, at $VERSION, from the release's signed
 # binary, whether or not Go is here; else compile $SRC; else leave it out and
-# say what $WITHOUT it is like. A failed compile is the only failure.
+# say what $WITHOUT it is like. It never fails: chezmoi would stop there, and
+# leave out every script after this one for a helper that dot works without.
 dot_install_go_helper() {
   local name
   name="$(basename "$OUT")"
@@ -43,8 +49,9 @@ dot_install_go_helper() {
   else
     echo "$name: compiling it instead…"
     if ! dot_build_go_binary; then
-      echo "$name: build failed; existing binary preserved. See compiler diagnostics above." >&2
-      return 1
+      if [[ -x "$OUT" ]]; then WITHOUT="The one you have is kept."; fi
+      echo "$name: NOT installed: it could not be compiled, for the reason above. $WITHOUT It is tried again at the next version." >&2
+      return 0
     fi
     echo "$name $VERSION: compiled $OUT"
   fi

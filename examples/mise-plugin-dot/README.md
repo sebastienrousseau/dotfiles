@@ -44,7 +44,7 @@ This vendored copy exists so:
 1. Maintainer extracts this directory to `github.com/sebastienrousseau/mise-plugin-dot`.
 2. Maintainer opens a PR to [`mise-en-place/registry`](https://mise.jdx.dev/registry.html) adding the plugin entry.
 3. Once merged, `mise install dot@latest` works for every mise user globally.
-4. devtools.fm episode pitch sent to Jeff Dickey (per [ROADMAP_2026 §E1](https://github.com/sebastienrousseau/dotfiles/blob/main/docs/operations/ROADMAP_2026.md)).
+4. devtools.fm episode pitch sent to Jeff Dickey.
 
 Expected timeline: ~1 week from extraction to merged registry PR. Plugin code is here today so the extraction is purely a `git filter-branch` + a new remote.
 

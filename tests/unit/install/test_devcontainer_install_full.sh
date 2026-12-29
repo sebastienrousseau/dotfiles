@@ -78,7 +78,7 @@ if command -v zsh >/dev/null 2>&1; then
     'source "$HOME/.zshrc.local"; echo $DOTFILES_CONTAINER $aliases[fd] $aliases[bat]' 2>&1)" \
     "zsh finds fd and bat under the names Debian gives them"
 else
-  assert_true "true" "zsh not installed; skipped"
+  test_skip "zsh is not installed"
 fi
 
 test_start "devcontainer_survives_a_file_or_tool_that_fails"

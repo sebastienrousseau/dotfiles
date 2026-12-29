@@ -193,7 +193,7 @@ _theme_cmd_import() {
     exit 1
   fi
   if ! grep -q "^\[themes\.${imp_theme}\]$" "$THEMES_FILE"; then
-    ui_err "Import" "theme '$imp_theme' not in themes.toml — run 'dot theme rebuild' first"
+    ui_err "Import" "there is no theme '$imp_theme' here; 'dot theme list' shows what there is"
     exit 1
   fi
   ui_info "Import" "$in_file"

@@ -19,7 +19,7 @@ export HOME="$WORK/home" XDG_CONFIG_HOME="$WORK/config" XDG_DATA_HOME="$WORK/dat
 export XDG_STATE_HOME="$WORK/state" XDG_CACHE_HOME="$WORK/cache" NO_COLOR=1 DOTFILES_SHOW_LOGO=0
 mkdir -p "$HOME"
 if ! command -v zsh >/dev/null 2>&1 || ! zsh -fc 'zmodload zsh/zpty' 2>/dev/null; then
-  echo "  zsh with zsh/zpty unavailable: skipped"
+  test_skip "zsh with zsh/zpty is not installed"
   echo "RESULTS:0:0:0"
   exit 0
 fi
