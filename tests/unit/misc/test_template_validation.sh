@@ -138,7 +138,19 @@ out="$(render_cfg "$SANDBOX/chezmoi.toml")"
 theme="$(cfgval theme <<<"$out")"
 assert_equals "true" "$(config_query "$REPO_ROOT/defaults/.theme-manifest/themes.toml" 'args[0] in d["themes"]' "$theme")" \
   "the default theme '$theme' is in the theme manifest"
-assert_equals "$(config_query "$REPO_ROOT/defaults/.chezmoidata.toml" 'd["theme"]')" "$theme" \
-  "and matches the .chezmoidata.toml default"
+
+# A Mac that shows light starts with the light theme. macOS has the key
+# AppleInterfaceStyle only while it shows dark, so a stub says which it is.
+test_start "config_tmpl_fresh_theme_follows_macos"
+mkdir -p "$SANDBOX/stubs"
+for shows in Dark ""; do
+  printf '#!/bin/sh\n[ -n "%s" ] && echo "%s"\n' "$shows" "$shows" >"$SANDBOX/stubs/defaults"
+  chmod +x "${SANDBOX:?}/stubs/defaults"
+  expected="$(config_query "$REPO_ROOT/defaults/.chezmoidata.toml" 'd["theme"]')"
+  [[ "$(uname -s)" == Darwin && -z "$shows" ]] && expected="maui-light"
+  assert_equals "$expected" \
+    "$(render_cfg "$SANDBOX/chezmoi.toml" PATH="$SANDBOX/stubs:/usr/bin:/bin" | cfgval theme)" \
+    "shows ${shows:-light}: the .chezmoidata.toml default, or the light one on a light Mac"
+done
 
 echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"

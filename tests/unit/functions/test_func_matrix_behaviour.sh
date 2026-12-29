@@ -32,8 +32,8 @@ run_matrix() {
   local sh="$1" mode="$2"
   shift 2
   # shellcheck disable=SC2016
-  env -i PATH="$SANDBOX/$mode" COLUMNS=80 LINES=24 LC_ALL=C SLEPT="${SLEPT:-$SANDBOX/slept}" \
-    "$(command -v timeout)" 5 "$(command -v "$sh")" -c '. "$1"; shift; matrix "$@"; echo "rc=$?"' _ "$MATRIX" "$@" 2>/dev/null
+  run_with_timeout 5 env -i PATH="$SANDBOX/$mode" COLUMNS=80 LINES=24 LC_ALL=C SLEPT="${SLEPT:-$SANDBOX/slept}" \
+    "$(command -v "$sh")" -c '. "$1"; shift; matrix "$@"; echo "rc=$?"' _ "$MATRIX" "$@" 2>/dev/null
 }
 
 shells=(bash)

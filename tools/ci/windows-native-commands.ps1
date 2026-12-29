@@ -25,13 +25,16 @@ $Failures = [System.Collections.Generic.List[string]]::new()
 
 # Remove-BashFromPath: PATH without the folders that hold a bash: Git's, and
 # System32, whose bash starts WSL. The templates ask System32's hostname, so
-# that one is copied to a folder of its own first.
+# that one is copied to a folder of its own first. WindowsApps goes whole: its
+# bash.exe is an alias that starts WSL, and Test-Path did not always see it
+# (one run in five on 2026-12-29 ended in WSL).
 function Remove-BashFromPath {
     $separator = [System.IO.Path]::PathSeparator
     $tools = New-Item -ItemType Directory -Force -Path (Join-Path $Work 'tools')
     Copy-Item (Get-Command hostname -CommandType Application | Select-Object -First 1).Source $tools
     $kept = $env:PATH -split $separator | Where-Object {
-        $_ -and -not (Test-Path (Join-Path $_ 'bash.exe')) -and -not (Test-Path (Join-Path $_ 'bash'))
+        $_ -and $_ -notmatch '[\\/]WindowsApps[\\/]?$' -and
+        -not (Test-Path (Join-Path $_ 'bash.exe')) -and -not (Test-Path (Join-Path $_ 'bash'))
     }
     $env:PATH = (@($tools.FullName) + $kept) -join $separator
 }
@@ -69,7 +72,7 @@ function Test-ListedCommand {
 function Test-NamedCommand {
     $got = Invoke-Dot -Words @('no-such-command')
     if ($got.Exit -ne 2) {
-        $Failures.Add("dot no-such-command exits $($got.Exit), not 2: is there still a bash on PATH?")
+        $Failures.Add("dot no-such-command exits $($got.Exit), not 2: is there still a bash on PATH?`n$($got.Output)")
         return
     }
     $named = $got.Output -split '\r?\n' | Where-Object { $_ -match '^  dot (.+)$' } |

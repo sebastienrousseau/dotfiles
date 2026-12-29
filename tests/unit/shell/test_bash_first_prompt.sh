@@ -21,7 +21,11 @@ cp "$REPO_ROOT/defaults/dot_bashrc" "$H/.bashrc"
 cat >"$WORK/bin/starship" <<'EOF'
 #!/bin/sh
 cat <<'INIT'
-starship_precmd() { eval "${STARSHIP_PROMPT_COMMAND:-:}"; PS1="starship> "; }
+starship_precmd() {
+  local status="$? ${PIPESTATUS[*]}"
+  eval "${STARSHIP_PROMPT_COMMAND:-:}"
+  PS1="[$status] starship> "
+}
 STARSHIP_PROMPT_COMMAND="${PROMPT_COMMAND:-}"
 PROMPT_COMMAND=starship_precmd
 INIT
@@ -39,6 +43,10 @@ prompts() (
 test_start "the_first_prompt_is_starship_s"
 out="$(prompts)"
 assert_equals "2" "$(grep -o 'starship> ' <<<"$out" | grep -c .)" "both prompts are drawn by starship: $out"
+
+# The look for the hook left a 1, which starship drew as a failed command.
+test_start "the_first_prompt_shows_no_error"
+assert_equals "[0 0] starship>" "$(grep -oE '\[[0-9 ]*\] starship>' <<<"$out" | head -n 1)" "nothing has run yet, so nothing failed"
 
 test_start "a_hook_that_was_there_before_still_runs"
 out="$(prompts PROMPT_COMMAND='echo hooked >&2')"

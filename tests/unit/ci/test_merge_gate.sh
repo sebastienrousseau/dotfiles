@@ -35,6 +35,11 @@ done
 assert_equals "false" "$(config_query "$WORKFLOWS/install-routes.yml" '"pull_request" in d["on"]')" "and does not run a second time by itself"
 assert_equals "false" "$(config_query "$WORKFLOWS/install-routes.yml" '"github.workflow " in str((d.get("concurrency") or {}).get("group", ""))')" "and cannot cancel its caller"
 
+test_start "the_whole_suite_passes_on_macos_before_a_release"
+assert_equals "1" "$(calls ci-enforced.yml flake-detector.yml)" "flake-detector.yml is called"
+assert_equals "false" "$(config_query "$WORKFLOWS/flake-detector.yml" '"pull_request" in d["on"]')" "and does not run a second time by itself"
+assert_equals "false" "$(config_query "$WORKFLOWS/flake-detector.yml" '"github.workflow " in str((d.get("concurrency") or {}).get("group", ""))')" "and cannot cancel its caller"
+
 GATE="$(workflow_run "$WORKFLOWS/ci-enforced.yml" merge-gate "All checks passed")"
 gate() {
   RC=0

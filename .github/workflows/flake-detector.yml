@@ -2,27 +2,50 @@
 # Copyright (c) 2015-2026 Sebastien Rousseau
 name: Flake Detector
 
-# Reruns the unit suite on one commit several times per OS and names the
-# test files that fail in some runs but not others (flaky) or in every run
+# Runs the unit suite on one commit several times per OS and names the test
+# files that fail in some runs but not others (flaky) or in every run
 # (broken). A flaky file not listed in tests/quarantine.tsv fails the job;
 # a quarantined one is reported. Five runs a night on two OSes reaches the
 # plan's bar of 50 reruns in five nights.
+#
+# Each run is a job of its own. In one job, five runs on macOS passed the
+# two-hour limit on 2026-12-29, and the report, a later step, never came: it
+# would have named six test files that v0.2.577 broke there.
+#
+# ci-enforced.yml calls it for one macOS run on the pull requests of the
+# release branches (feat/v*), where Merge Gate waits for it. No other check
+# runs the whole suite on macOS before a merge.
 
 on:
   schedule:
     - cron: '41 2 * * *'
+  workflow_call:
+    inputs:
+      systems:
+        description: JSON list of runner labels
+        required: true
+        type: string
+      runs:
+        description: JSON list, one entry per run and OS
+        required: true
+        type: string
   workflow_dispatch:
     inputs:
+      systems:
+        description: JSON list of runner labels
+        default: '["ubuntu-latest", "macos-latest"]'
+        required: false
       runs:
-        description: Runs per OS
-        default: '5'
+        description: JSON list, one entry per run and OS
+        default: '[1, 2, 3, 4, 5]'
         required: false
 
 permissions:
   contents: read
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
+  # Not github.workflow: in a called workflow that is the caller.
+  group: flake-detector-${{ github.ref }}
   cancel-in-progress: false
 
 env:
@@ -30,13 +53,14 @@ env:
 
 jobs:
   rerun:
-    name: Flakes / ${{ matrix.os }}
+    name: Flakes / ${{ matrix.os }} / run ${{ matrix.pass }}
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 120
+    timeout-minutes: 60
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, macos-latest]
+        os: ${{ fromJSON(inputs.systems || '["ubuntu-latest", "macos-latest"]') }}
+        pass: ${{ fromJSON(inputs.runs || '[1, 2, 3, 4, 5]') }}
     steps:
       - name: Harden runner (audit mode)
         uses: step-security/harden-runner@2729a7c62761011636927c1fdd6ae297c79cf96c # v2.24.1
@@ -50,6 +74,12 @@ jobs:
       - name: Setup chezmoi
         uses: ./.github/actions/setup-chezmoi
 
+      # The macOS image has no go, which nine test files need.
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: core/go.mod
+          cache: false
+
       # The suite needs bash 5 (README "Requirements"); macOS runners put
       # Apple's bash 3.2 first on PATH and ship no shellcheck, which the
       # Ubuntu image has. Without these, macOS reports bash 3.2 errors as
@@ -60,30 +90,51 @@ jobs:
           brew install bash shellcheck
           echo "$(brew --prefix)/bin" >>"$GITHUB_PATH"
 
-      - name: Run the unit suite repeatedly
+      - name: Run the unit suite
         env:
-          RUNS: ${{ inputs.runs || '5' }}
+          LOG: run-${{ matrix.os }}-${{ matrix.pass }}.log
         run: |
           set -uo pipefail
-          mkdir -p flake-logs
-          for run in $(seq 1 "$RUNS"); do
-            echo "::group::Run $run of $RUNS"
-            # A failing run is what this job looks for: keep its exit code in
-            # the log for flake-report.py instead of failing the loop.
-            rc=0
-            ./tests/framework/test_runner.sh --jobs auto >"flake-logs/run-$run.log" 2>&1 || rc=$?
-            echo "exit=$rc" >>"flake-logs/run-$run.log"
-            grep -a -E 'Total (tests run|failed)' "flake-logs/run-$run.log" || true
-            echo "::endgroup::"
-          done
+          # A failing run is what the report looks for: keep its exit code in
+          # the log instead of failing here.
+          rc=0
+          ./tests/framework/test_runner.sh --jobs auto >"$LOG" 2>&1 || rc=$?
+          echo "exit=$rc" >>"$LOG"
+          grep -a -E 'Total (tests run|failed)' "$LOG" || true
 
-      - name: Report flaky and broken test files
-        run: python3 tools/ci/flake-report.py --summary "$GITHUB_STEP_SUMMARY" flake-logs/run-*.log
-
-      - name: Keep the logs
+      - name: Keep the log
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: flake-logs-${{ matrix.os }}
-          path: flake-logs/
+          name: flake-log-${{ matrix.os }}-${{ matrix.pass }}
+          path: run-*.log
           retention-days: 14
+
+  report:
+    name: Flakes / ${{ matrix.os }} / report
+    needs: rerun
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    strategy:
+      fail-fast: false
+      matrix:
+        os: ${{ fromJSON(inputs.systems || '["ubuntu-latest", "macos-latest"]') }}
+    steps:
+      - name: Harden runner (audit mode)
+        uses: step-security/harden-runner@2729a7c62761011636927c1fdd6ae297c79cf96c # v2.24.1
+        with:
+          egress-policy: audit
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: flake-log-${{ matrix.os }}-*
+          path: flake-logs
+          merge-multiple: true
+
+      - name: Report flaky and broken test files
+        run: python3 tools/ci/flake-report.py --summary "$GITHUB_STEP_SUMMARY" flake-logs/run-*.log

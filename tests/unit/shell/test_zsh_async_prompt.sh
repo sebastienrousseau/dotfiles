@@ -55,7 +55,7 @@ INIT
     ;;
   *--continuation*) printf '%s' 'more> ' ;;
   *--right*) printf 'RIGHT' ;;
-  *) /bin/sleep 0.6; printf 'STAR[%s]> ' "\${PWD##*/}" ;;
+  *) /bin/sleep 0.6; while [ -e '$SANDBOX/hold' ]; do /bin/sleep 0.05; done; printf 'STAR[%s]> ' "\${PWD##*/}" ;;
 esac
 EOF
 cat >"$SANDBOX/bin/mise" <<EOF
@@ -73,7 +73,7 @@ add-zsh-hook precmd _mise_hook_precmd
 add-zsh-hook chpwd _mise_hook_chpwd
 INIT
     ;;
-  hook-env) /bin/sleep 0.6
+  hook-env) /bin/sleep 0.6; while [ -e '$SANDBOX/hold' ]; do /bin/sleep 0.05; done
     # Like mise: nothing to say when nothing has changed.
     new="\${PWD##*/}-\$(cat "$SANDBOX/version")"
     [ "\$new" = "\$FROM_MISE" ] || echo "export FROM_MISE='\$new'"
@@ -105,6 +105,13 @@ expect() {
   done
   took=$(( EPOCHREALTIME - t0 ))
 }
+# pump <seconds>: wait, and read what comes, as a terminal does. On macOS zsh
+# stands still while its output is unread: it waits for the terminal to take it
+# before it changes the terminal's mode.
+pump() {
+  local t0=$EPOCHREALTIME junk
+  while (( EPOCHREALTIME - t0 < $1 )); do zpty -rt S junk 2>/dev/null || sleep 0.01; done
+}
 say() { print -r -- "$1=$2"; }
 fast() { (( took < 0.5 )) && print yes || print "no, $took s"; }
 [[ $ASYNC == 1 ]] || { expect '*STAR\[one\]> *'; say sync_prompt "${buf[(r)➜]:-starship alone}"; zpty -d S; exit; }
@@ -112,35 +119,46 @@ fast() { (( took < 0.5 )) && print yes || print "no, $took s"; }
 expect '*➜*'
 say first_answered "${(M)$(<$LOG)%prompt --terminal*}"
 expect '*STAR\[one\]> *'; say filled_in yes
-sleep 1
+pump 1
 zpty -w S 'print -r -- "EN""V=$FROM_MISE."'; expect '*ENV=*.*'
 expect '*> *'; say again "$(fast)"
-sleep 1.5; zpty -rt S junk 2>/dev/null
+pump 1.5
 
-# Enter on an empty line, three times before either has answered.
+# Enter on an empty line, three times before either has answered: both wait
+# until "hold" is gone, however slow this machine is.
 count() { grep -c -- "$1" $LOG; }
+# reaches <count> <pattern>: wait until the log has that many, then a second
+# for one too many.
+reaches() {
+  local t0=$EPOCHREALTIME
+  while (( $(count "$2") < $1 && EPOCHREALTIME - t0 < 15 )); do pump 0.05; done
+  pump 1
+}
 star=$(count '^starship prompt --terminal') mise=$(count '^mise hook-env')
-zpty -w -n S $'\n\n\n'; sleep 2; zpty -rt S junk 2>/dev/null
+: >| $SANDBOX/hold
+zpty -w -n S $'\n\n\n'
+reaches $(( star + 1 )) '^starship prompt --terminal'; reaches $(( mise + 1 )) '^mise hook-env'
 say empty_starship $(( $(count '^starship prompt --terminal') - star ))
 say empty_mise $(( $(count '^mise hook-env') - mise ))
+rm -f $SANDBOX/hold; pump 1.5
 
 # mise's answer changes, and a command is typed before the hook has given it.
 print 2 >| $SANDBOX/version
 zpty -w S ':'; expect '*> *'
 zpty -w S 'print -r -- "EN""V=$FROM_MISE."'; expect '*ENV=*.*'
 say typed_early "${${buf##*ENV=}%%.*}"
-sleep 1.5; zpty -rt S junk 2>/dev/null
+pump 1.5
 zpty -w S 'cd ../two; print -r -- "EN""V=$FROM_MISE."'; expect '*ENV=*.*'
 say same_line "${${buf##*ENV=}%%.*}"
 expect '*➜*'; say new_directory "$(fast)"
 expect '*STAR\[two\]> *'
-zpty -w S false; expect '*STAR\[two\]> *'; sleep 1.5
-say status "$(grep -c -- '--status=1 ' $LOG)"
-zpty -w -n S $'\e'; sleep 1.5
-say keymap "$(grep -c -- '--keymap=vicmd ' $LOG)"
-zpty -w -n S 'i'; sleep 0.2
+zpty -w S false; expect '*STAR\[two\]> *'; reaches 1 '--status=1 '
+say status "$(count '--status=1 ')"
+zpty -w -n S $'\e'; reaches 1 '--keymap=vicmd '
+say keymap "$(count '--keymap=vicmd ')"
+zpty -w -n S 'i'; pump 0.2
 zpty -w S "cd '../\$(touch pwned)'"; expect '*STAR\[?\(touch pwned\)\]> *'; say odd_name "$?"
-sleep 0.3
+pump 0.3
 say continuation "$(grep -c -- --continuation $LOG)"
 zpty -w S exit; zpty -d S
 EOF

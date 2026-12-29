@@ -51,6 +51,7 @@ trigger is path-filtered.
 | `dot-cli-bench.yml` | PR (called by `ci-enforced.yml`), push `main` (paths) | — | CLI cold-start bench when the CLI changes. |
 | `dot-ui-test.yml` | push `main` (paths), PR (paths) | — | Go tests for `dot-ui`, only when its code changes. |
 | `drift-detection.yml` | schedule + dispatch | **Daily 04:00** | Source-vs-deployed drift on `main`; opens or updates a tracking issue. Then the scripted day (`tools/ci/drill-day.sh`) on Ubuntu and macOS, which fails on the first unexpected result. Daily because both are cheap. |
+| `flake-detector.yml` | schedule + dispatch, PR of a `feat/v*` branch (called by `ci-enforced.yml`) | **Daily 02:41** | The unit suite five times on Ubuntu and on macOS, each run a job of its own, to find tests that fail now and then. A release pull request gets one macOS run. |
 | `fuzz.yml` | push `main`, PR (paths), dispatch | — | Native Go fuzz harnesses. |
 | `govulncheck.yml` | PR (paths), push `main`, schedule, dispatch | Mon 06:17 (weekly) | Go vulnerability database changes without a code change. |
 | `install-fuzz.yml` | schedule, dispatch, PR (paths) | Mon 03:00 (weekly) | `install.sh` argument fuzzing; weekly plus PRs that touch the installer. |

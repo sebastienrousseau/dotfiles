@@ -2,6 +2,20 @@
 
 This file documents all notable changes to this project. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.2.578] - 2026-12-29
+
+### Added
+
+- A release pull request runs the whole test suite on macOS before it can merge. The nightly Flake Detector gives each of its five runs a job of its own, and a run that was cut off counts as a failure.
+
+### Fixed
+
+- The nightly `corralctl-sync.sh` fetches GitHub's SSH remotes over HTTPS, as the account `gh` is signed in to. An SSH key that asks before it signs, as Secretive's do, got no answer at night, and 28 repositories failed in one run. The settings last for that run only: no repository and no git configuration is changed. Without a signed-in `gh` it uses SSH as before, and the log says so.
+- The first bash prompt no longer shows an error (`✘ 1`) when nothing has failed.
+- Six test files that 0.2.577 broke on macOS pass there again. They relied on `timeout`, on `/bin/bash` or on dark mode; `dot` itself was not at fault.
+- The dev container downloads the package lists once instead of three times, and no longer installs what its base image already has. It gives up on a package mirror that does not answer after 10 seconds instead of 30, and starts from a base image of November instead of September.
+- The zsh prompt test waits for the prompt instead of guessing how long a busy machine takes.
+
 ## [0.2.577] - 2026-12-28
 
 ### Added
@@ -2686,6 +2700,7 @@ verified by `dot lint` + the existing test matrix.
 
 - See the release notes and commit history for detailed changes.
 
+[0.2.578]: https://github.com/sebastienrousseau/dotfiles/compare/v0.2.577...v0.2.578
 [0.2.577]: https://github.com/sebastienrousseau/dotfiles/compare/v0.2.576...v0.2.577
 [0.2.576]: https://github.com/sebastienrousseau/dotfiles/compare/v0.2.575...v0.2.576
 [0.2.575]: https://github.com/sebastienrousseau/dotfiles/compare/v0.2.574...v0.2.575

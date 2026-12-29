@@ -6,7 +6,8 @@
 Given the logs of N runs of tests/framework/test_runner.sh on the same
 commit, a file that failed in some runs and passed in others is flaky; a
 file that failed in every run is broken. Either fails the job, unless a
-flaky file is listed in tests/quarantine.tsv, where it is still reported.
+flaky file is listed in tests/quarantine.tsv, where it is still reported. A
+log without the runner's totals is of a run that was cut off: it fails too.
 
     tools/ci/flake-report.py run1.log run2.log ...
     tools/ci/flake-report.py --summary "$GITHUB_STEP_SUMMARY" run*.log
@@ -39,6 +40,13 @@ def failed_files(log: str) -> set[str]:
         else:
             in_list = False
     return names
+
+
+def complete(log: str) -> bool:
+    """Whether the runner reached its summary."""
+    return any(
+        ANSI.sub("", line).startswith("Total tests run:") for line in log.splitlines()
+    )
 
 
 def quarantined(path: Path) -> set[str]:
@@ -79,16 +87,21 @@ def main() -> int:
     parser.add_argument("--summary", type=Path, help="append a Markdown report here")
     args = parser.parse_args()
 
+    texts = {p: p.read_text(encoding="utf-8", errors="replace") for p in args.logs}
+    cut_off = [f"incomplete: {p.name} has no totals" for p in texts if not complete(texts[p])]
     counts: Counter[str] = Counter()
-    for log in args.logs:
-        counts.update(failed_files(log.read_text(encoding="utf-8", errors="replace")))
-    lines, fatal = classify(counts, len(args.logs), quarantined(args.quarantine))
-    report = lines or [f"no test file failed in any of {len(args.logs)} runs"]
+    for text in texts.values():
+        counts.update(failed_files(text))
+    lines, fatal = classify(
+        counts, len(texts) - len(cut_off), quarantined(args.quarantine)
+    )
+    report = [*cut_off, *lines]
+    report = report or [f"no test file failed in any of {len(texts)} runs"]
     print("\n".join(report))
     if args.summary:
         with args.summary.open("a", encoding="utf-8") as fh:
             fh.write("## Flake report\n\n" + "".join(f"- {line}\n" for line in report))
-    return 1 if fatal else 0
+    return 1 if fatal or cut_off else 0
 
 
 if __name__ == "__main__":

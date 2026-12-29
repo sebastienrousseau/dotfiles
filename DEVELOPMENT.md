@@ -218,6 +218,7 @@ does not exist.
 | `ci-enforced.yml` | Performance | `make lint` | reusable | — |
 | `ci-enforced.yml` | CLI speed | `make lint` | reusable | — |
 | `ci-enforced.yml` | Release rehearsal | `make lint` | reusable | — |
+| `ci-enforced.yml` | Test / macOS, whole suite | `./tests/framework/test_runner.sh --jobs auto` (on macOS) | reusable | — |
 | `ci-enforced.yml` | Merge Gate | none: aggregates the jobs above | unrestricted | — |
 | `ci.yml` | Detect Changes | none: path filter for the jobs below | unrestricted | — |
 | `ci.yml` | Lint / Shell | `make lint-shell` | reusable | — |
@@ -286,7 +287,8 @@ does not exist.
 | `drift-detection.yml` | Drift / Master | none: scheduled housekeeping | unrestricted | — |
 | `drift-detection.yml` | Scripted day / ${{ matrix.os }} | `bash tools/ci/drill-day.sh --list` (the drill itself installs into $HOME: run it only on a disposable machine) | unrestricted | — |
 | `drill-newcomer.yml` | Drill A1 / ${{ matrix.os }} | `bash tools/ci/drill-newcomer.sh --print` (the drill itself installs into $HOME: run it only on a disposable machine) | unrestricted | — |
-| `flake-detector.yml` | Flakes / ${{ matrix.os }} | `./tests/framework/test_runner.sh --jobs auto, several times, then python3 tools/ci/flake-report.py <logs>` | unrestricted | — |
+| `flake-detector.yml` | Flakes / ${{ matrix.os }} / run ${{ matrix.pass }} | `./tests/framework/test_runner.sh --jobs auto, several times, then python3 tools/ci/flake-report.py <logs>` | unrestricted | — |
+| `flake-detector.yml` | Flakes / ${{ matrix.os }} / report | `./tests/framework/test_runner.sh --jobs auto, several times, then python3 tools/ci/flake-report.py <logs>` | unrestricted | — |
 | `fuzz.yml` | Fuzz / Replay corpus (${{ matrix.name }}) | `make fuzz` | unrestricted | — |
 | `fuzz.yml` | Fuzz / Harness self-containment | `make fuzz FUZZTIME=60s` | unrestricted | — |
 | `fuzz.yml` | Fuzz / ${{ matrix.harness }} | `make fuzz FUZZTIME=60s` | unrestricted | — |

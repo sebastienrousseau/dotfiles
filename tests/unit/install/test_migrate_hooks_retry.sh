@@ -16,7 +16,7 @@ if ! chezmoi --version >/dev/null 2>&1; then
   exit 0
 fi
 
-WORK="$(mktemp -d "${TMPDIR:-/tmp}/dot-hooks.XXXXXX")"
+WORK="$(cd "$(mktemp -d "${TMPDIR:-/tmp}/dot-hooks.XXXXXX")" && pwd)" # pwd drops a doubled slash
 trap 'rm -rf "${WORK:?}"' EXIT
 H="$WORK/home"
 SRC="$WORK/src"

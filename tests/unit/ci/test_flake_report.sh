@@ -64,4 +64,12 @@ report "$WORK/h.log" "$WORK/i.log"
 assert_equals "1" "$rc" "a test failing in every run fails the job"
 assert_contains "broken: test_broken.sh failed 2 of 2 runs" "$out" "it is named as broken, not flaky"
 
+test_start "a_run_that_was_cut_off_fails"
+printf 'Running: test_a.sh\n' >"$WORK/j.log"
+report "$WORK/a.log" "$WORK/j.log"
+assert_equals "1" "$rc" "a run without totals is no clean run"
+assert_contains "incomplete: j.log has no totals" "$out" "and is named"
+report "$WORK/h.log" "$WORK/j.log"
+assert_contains "broken: test_broken.sh failed 1 of 1 runs" "$out" "it does not count as a run that passed"
+
 echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"

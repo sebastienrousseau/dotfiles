@@ -58,7 +58,7 @@ v0.2.576 shipped on 2026-12-28. v0.2.577 (#1572) carries the work below. This ve
 | Release | v0.2.576, `dotfiles 0.2.576`, 35 assets, immutable | `gh release view v0.2.576`; `gh release verify`, 2026-12-28 |
 | Default branch CI | The last 30 runs are green | `gh run list --branch main -L 30`, 2026-12-28 |
 | Open alerts, issues, PRs | 0 Dependabot, 0 code scanning, 0 secret scanning, 0 issues; 1 PR (#1572) | `gh api .../<kind>/alerts?state=open`, `gh issue list`, `gh pr list`, 2026-12-28 |
-| Required checks | 42; Merge Gate among them waits for 22 jobs | Branch protection API; `ci-enforced.yml`, 2026-12-28 |
+| Required checks | 42; Merge Gate among them waits for 23 jobs | Branch protection API; `ci-enforced.yml`, 2026-12-28 |
 | OpenSSF Scorecard | 8.3: Code-Review 0, Contributors 0, Branch-Protection 3, CII-Best-Practices 5, SAST 9, Pinned-Dependencies 9, others 10 | `api.securityscorecards.dev`, 2026-12-28T12:54Z |
 | OpenSSF Best Practices | Passing 100%, silver 98%, gold 35% | bestpractices.dev, project 12840, 2026-12-28 |
 | Fresh machine to working shell | macOS 205 s, Ubuntu 187 s (macOS up to 258 s in earlier runs that day); 300 s is the limit | `drill-newcomer.yml` at `a8081c2c`, 2026-12-28 |
@@ -67,7 +67,7 @@ v0.2.576 shipped on 2026-12-28. v0.2.577 (#1572) carries the work below. This ve
 | Nightly core mutation score | Release branch 94.2%: 113 of 120 noticed, seven open. `main` 99.2%, a sample that never moved | `mutation-nightly.yml` runs 52405242964 and 52316334479, 2026-12-28 |
 | Mutation score per plugin | Eleven plugins with code of their own scored, from 87.5% (`ai`) to 100% (`config`, `fleet`, `mcp`, `session`) | `tools/ci/mutation-test.py --full --max-mutants 40`, 2026-12-28 |
 | Mutants in this release's changes | 661 of 668 killed (99.0%) over 49 files; the commands added after that, measured in two runs: 95.4% and 91.2% | `tools/ci/mutation-test.py --base origin/main`, 2026-12-28 |
-| Flake detector | The last 25 nights are green, 5 runs per system and night | `gh run list -w flake-detector.yml -L 25`, 2026-12-28 |
+| Flake detector | 25 green nights to 2026-12-28, 5 runs per system and night. The first night of v0.2.577 was cut off at two hours on macOS, where six test files failed in every run and one now and then; v0.2.578 corrects them | `flake-detector.yml` run 52436606283, 2026-12-29 |
 | Baselines | Source-grep 0, complexity 0 in shell, Go and Python | `tools/ci/*baseline*.txt`, 2026-12-28 |
 | Development container | Ready and tested in 3 min 52 s (limit 5 min) | `devcontainer-prebuild.yml` run 52374643828, 2026-12-28 |
 | Lean | Lean proves the command line's own rules: 999 of 999 features are covered by 101 theorems, 58 of them about a decision of their own and 941 about being routed, parsed, refused or set correctly. | `proofs/`, job Proofs, 2026-12-28 |
@@ -85,7 +85,7 @@ v0.2.576 shipped on 2026-12-28. v0.2.577 (#1572) carries the work below. This ve
 | P2.8, P2.9, P2.10, P2.22 `dot top` | Partial, Open | Work in the `dot-top` repository, 36 to 50 days by this plan's own estimate; nothing in dotfiles waits for it |
 | P2.11, P2.12, P2.13 Extraction into repositories | Blocked | Decision D4 |
 
-**Next:** merge and release v0.2.577 once every check is green and the owner says so, then release `dot-top` and `dotfiles.github.io` at the same version: both are still at v0.2.567, and the weekly family check is red until they are.
+**Next:** v0.2.577 shipped on 2026-12-29. Merge and release v0.2.578 once every check is green and the owner says so, then release `dot-top` and `dotfiles.github.io` at the same version: both are still at v0.2.567, and the weekly family check is red until they are.
 
 ### Status on 2026-12-18
 
@@ -367,7 +367,7 @@ Scored by Claude on 2026-12-28 on the release branch `feat/v0.2.577`; not re-sco
 
 **Plan blind spots.** 294 lines in 67 test files checked source text while the gate for it reported 0; it only looked in a list of folders. It now reads every tracked file. Another 69 test files declare that they read source text; they count neither for coverage nor for planted faults, and some of them should run the code instead.
 
-**The 10/10 bar.** (1) No nightly survivor in core, every plugin at least 80%, pull requests at 90% (P1.32): the last two met (eleven plugins with code of their own scored, from 87.5% (`ai`) to 100% (`config`, `fleet`, `mcp`, `session`)); the first not yet. (2) One behaviour lane at 98% (P1.30): met. (3) Flake rate under 0.1% over 50 runs (P1.31): met. (4) Breakage checks against the last release (P1.33): met. (5) Empty complexity baselines (P1.35): met. **Gate:** Merge Gate, Test / Mutation, Reliability (required).
+**The 10/10 bar.** (1) No nightly survivor in core, every plugin at least 80%, pull requests at 90% (P1.32): the last two met (eleven plugins with code of their own scored, from 87.5% (`ai`) to 100% (`config`, `fleet`, `mcp`, `session`)); the first not yet. (2) One behaviour lane at 98% (P1.30): met. (3) Flake rate under 0.1% over 50 runs (P1.31): met until 2026-12-28; the count starts again with v0.2.578, after one test failed now and then on macOS. (4) Breakage checks against the last release (P1.33): met. (5) Empty complexity baselines (P1.35): met. **Gate:** Merge Gate, Test / Mutation, Reliability (required).
 
 ### Product, DX and Observability 9 → 10
 
@@ -575,7 +575,7 @@ Every item is marked Kept, Modified, Added or Cut against plan 4.5 (2026-12-07).
 | P1.28 Cross-OS differential job (WP-Q6.1) | Kept | Done | Contract suite on macOS, Ubuntu, Alpine, Windows; diff exit codes and output | **Done (v0.2.577):** 231 cases (help, `--json` shape, unknown commands and options, exit codes, stderr) are compared across Ubuntu, macOS, Alpine, Windows, PowerShell 7 and WSL 2; every allowed difference has a reason |
 | P1.29 Source-grep baseline from 51 to 0 (WP-Q6.2) | Kept | Done | Replace greps with sandboxed runs, rendered templates, and `# test-kind: structural` | **Done (v0.2.577):** the gate had reported 0 while 294 such lines stood in 67 files, because it read only a list of folders. It now treats every tracked file as source, and all 294 are converted or removed. Limit: it reads lines, so a path passed as an argument escapes it |
 | P1.30 One honest coverage lane (WP-Q6.3) | Kept | Done | Drop `cov_exercise_*` from coverage; one behavioural lane at 98% | **Done (v0.2.577):** 98.13% (16,594 of 16,910 lines) by behavioural tests alone; the 333 junk-argument files lost those runs, the 176 that did nothing else are gone, and `Coverage / kcov` is the only lane |
-| P1.31 Flake detector reaches its 50-rerun bar (WP-Q6.4) | Kept | Done | Keep 5 runs per OS nightly until 50; expire quarantine entries | **Done (v0.2.577):** the last 25 nights are green, 125 runs per system; `check-quarantine.py` in Merge Gate fails an expired quarantine entry |
+| P1.31 Flake detector reaches its 50-rerun bar (WP-Q6.4) | Kept | Done | Keep 5 runs per OS nightly until 50; expire quarantine entries | **Done (v0.2.577):** 25 green nights to 2026-12-28, 125 runs per system; `check-quarantine.py` in Merge Gate fails an expired quarantine entry. v0.2.578 gives each run a job of its own, and a release pull request one run of the whole suite on macOS |
 | P1.32 Mutation: 0 core survivors, 90% on PRs, plugins included (WP-Q6.5) | Kept | Partial | A test per survivor; PR gate raised from 80% to 90% | **Partial (v0.2.577):** pull requests held at 90%, 99.0% in this release (661 of 668); every plugin has a nightly job of its own with a floor of 80% (eleven plugins with code of their own scored, from 87.5% (`ai`) to 100% (`config`, `fleet`, `mcp`, `session`)); the core sample moves on each night. Three samples scored 95.0%, 95.8% and 94.2% on the release branch; the eleven survivors of the first two have tests now, the seven of the third are open. Left: a week without a survivor, and tests for 7 mutants in `scripts/ops/setup.sh` and `lib/dot/theme-state.sh` that the AI policy refused to let an agent write |
 | P1.33 Breakage checks against the last release (WP-Q6.7) | Kept | Done | Manifest diff, `--json` schema compatibility, apidiff per Go module | **Done (v0.2.577):** commands, aliases, flags, `--json` schemas and the exported Go API are compared with the last release; an intended break needs an entry with a reason in `tools/ci/breakage-allowed.toml` |
 | P1.34 Each feature flag per push, pairwise nightly (WP-Q6.8) | Kept | Done | Read flags from `.chezmoidata.toml`; each alone per push, pairs nightly | **Done (v0.2.577):** each flag alone and every pair is rendered and parsed on each pull request |
