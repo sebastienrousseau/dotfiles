@@ -122,15 +122,15 @@ _agents_body() {
 }
 
 _agents_list() {
-  local harness path
+  local harness path tilde='~'
   ui_header "Agent harness targets"
   echo ""
   ui_table_begin "Harness" "Target Path" "Status"
   while IFS=$'\t' read -r harness path; do
     if [[ -f "$path" ]]; then
-      ui_table_add "$harness" "$path" "rendered"
+      ui_table_add "$harness" "${path/#$HOME/$tilde}" "rendered"
     else
-      ui_table_add "$harness" "$path" "not yet rendered"
+      ui_table_add "$harness" "${path/#$HOME/$tilde}" "not yet rendered"
     fi
   done < <(_agents_targets)
   ui_table_end

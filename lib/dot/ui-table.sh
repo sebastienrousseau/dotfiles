@@ -127,9 +127,51 @@ _ui_table_try_gum() {
     --padding="0 1" 2>/dev/null
 }
 
+# _ui_table_width: the terminal's width in REPLY; false when the output is not
+# one. It is kept whole for a file, a pipe and a screen reader.
+_ui_table_width() {
+  [[ -t 1 && "${DOTFILES_ACCESSIBILITY:-0}" != 1 ]] || return 1
+  { REPLY="$(stty size 2>/dev/null <&3)"; } 3>&1 || return 1
+  REPLY="${REPLY##* }"
+  [[ "$REPLY" =~ ^[1-9][0-9]*$ ]]
+}
+
+# _ui_table_narrow MAX: take from the widest column until the table fits in
+# MAX with its borders; a column keeps 8 characters. False when it fits.
+_ui_table_narrow() {
+  local i wide total=0 cut=1
+  for i in "${_UI_TABLE_WIDTHS[@]}"; do ((total += i + 1)); done
+  while ((total >= $1)); do
+    wide=0
+    for i in "${!_UI_TABLE_WIDTHS[@]}"; do
+      ((_UI_TABLE_WIDTHS[i] <= _UI_TABLE_WIDTHS[wide])) || wide="$i"
+    done
+    ((_UI_TABLE_WIDTHS[wide] > 10)) || break
+    ((_UI_TABLE_WIDTHS[wide]--, total--, cut = 0)) || true
+  done
+  return "$cut"
+}
+
+# _ui_table_shorten: end the cells that are too long for the terminal in "…".
+_ui_table_shorten() {
+  local REPLY r i IFS=$'\x1f'
+  local -a _UI_TABLE_WIDTHS=() cells=()
+  _ui_table_width || return 0
+  _ui_table_fit
+  _ui_table_narrow "$REPLY" || return 0
+  for r in "${!_UI_TABLE_ROWS[@]}"; do
+    _ui_table_split "${_UI_TABLE_ROWS[r]}"
+    for i in "${!cells[@]}"; do
+      ((${#cells[i]} <= _UI_TABLE_WIDTHS[i] - 2)) || cells[i]="${cells[i]:0:_UI_TABLE_WIDTHS[i]-3}…"
+    done
+    _UI_TABLE_ROWS[r]="${cells[*]}"
+  done
+}
+
 # ui_table_end — draw the table with dot-ui, gum or plain text, whichever is there.
 ui_table_end() {
   [[ "${#_UI_TABLE_HEADERS[@]}" -gt 0 ]] || return 0
+  _ui_table_shorten
   _ui_table_try_dot_ui || _ui_table_try_gum || _ui_table_printf_fallback
   _UI_TABLE_HEADERS=()
   _UI_TABLE_ROWS=()

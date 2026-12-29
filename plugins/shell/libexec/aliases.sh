@@ -45,7 +45,7 @@ _aliases_list() {
 }
 
 _aliases_search() {
-  local query="${1:-}" results name value file line
+  local query="${1:-}" results name value file line tilde='~'
   if [[ -z "$query" ]]; then
     dot_usage_error "missing or unknown argument" "dot shell alias list <term>"
   fi
@@ -66,7 +66,7 @@ _aliases_search() {
   fi
   ui_table_begin "Name" "Value" "Source"
   while IFS=$'\t' read -r name value file line; do
-    ui_table_add "$name" "${value:0:60}" "$file:$line"
+    ui_table_add "$name" "${value:0:60}" "${file/#$HOME/$tilde}:$line"
   done <<<"$results"
   ui_table_end
 }
