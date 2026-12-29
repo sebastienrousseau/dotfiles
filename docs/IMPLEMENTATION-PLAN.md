@@ -357,7 +357,7 @@ Scored by Claude on 2026-12-28 on the release branch `feat/v0.2.577`; not re-sco
 
 ### Verification and Reliability 9 → 10
 
-**Strong.** 98.23% of shell lines run in one lane of behaviour tests; no test reads source text instead of running it; complexity baselines are empty; 25 green nights of five runs per system. Lean proves the command line's own rules: 999 of 999 features are covered by 101 theorems, 58 of them about a decision of their own and 941 about being routed, parsed, refused or set correctly.
+**Strong.** 98.23% of shell lines run in one lane of behaviour tests; no undeclared test reads source text instead of running it; complexity baselines are empty; 25 green nights of five runs per system. Lean proves the command line's own rules: 999 of 999 features are covered by 101 theorems, 58 of them about a decision of their own and 941 about being routed, parsed, refused or set correctly.
 
 **Blockers.**
 
@@ -365,7 +365,7 @@ Scored by Claude on 2026-12-28 on the release branch `feat/v0.2.577`; not re-sco
 - Seven mutants in `scripts/ops/setup.sh` and `lib/dot/theme-state.sh` have no test: the AI policy on this machine refused the test that would write such a file.
 - The mutation gate needs Linux (F71).
 
-**Plan blind spots.** 294 lines in 67 test files checked source text while the gate for it reported 0; it only looked in a list of folders. It now reads every tracked file.
+**Plan blind spots.** 294 lines in 67 test files checked source text while the gate for it reported 0; it only looked in a list of folders. It now reads every tracked file. Another 69 test files declare that they read source text; they count neither for coverage nor for planted faults, and some of them should run the code instead.
 
 **The 10/10 bar.** (1) No nightly survivor in core, every plugin at least 80%, pull requests at 90% (P1.32): the last two met (eleven plugins with code of their own scored, from 87.5% (`ai`) to 100% (`config`, `fleet`, `mcp`, `session`)); the first not yet. (2) One behaviour lane at 98% (P1.30): met. (3) Flake rate under 0.1% over 50 runs (P1.31): met. (4) Breakage checks against the last release (P1.33): met. (5) Empty complexity baselines (P1.35): met. **Gate:** Merge Gate, Test / Mutation, Reliability (required).
 
