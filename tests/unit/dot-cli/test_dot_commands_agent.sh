@@ -141,7 +141,8 @@ assert_equals "1" "$rc" "set of an unknown profile exits 1"
 rc="$(mode set sandbox)"
 
 test_start "agent_cmd_mode_run_applies_profile_env"
-rc="$(mode run ask "$REAL_BASH" -c 'env | grep ^DOT_AGENT_ | sort')"
+# DOT_AGENT_SANDBOX is the framework's own setting, not the profile's.
+rc="$(mode run ask "$REAL_BASH" -c 'env | grep ^DOT_AGENT_ | grep -v _SANDBOX= | sort')"
 assert_equals "0" "$rc" "run exits 0"
 env_out="$(grep '^DOT_AGENT_' "$OUT")"
 assert_equals "DOT_AGENT_APPROVAL=manual

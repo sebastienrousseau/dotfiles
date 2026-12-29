@@ -80,17 +80,17 @@ file that is there.
 | File | `dotfiles` | `dot-top` | `dotfiles.github.io` |
 |---|---|---|---|
 | Licence texts | yes | yes | yes |
-| SECURITY.md | yes | yes | shown from the shared .github repository |
-| CONTRIBUTING.md | yes | yes | shown from the shared .github repository |
-| CODE_OF_CONDUCT.md | yes | yes | shown from the shared .github repository |
+| SECURITY.md | yes | yes | yes |
+| CONTRIBUTING.md | yes | yes | yes |
+| CODE_OF_CONDUCT.md | yes | yes | yes |
 | GOVERNANCE.md | yes | yes | governed by dotfiles |
-| SUPPORT.md | yes | shown from the shared .github repository | shown from the shared .github repository |
+| SUPPORT.md | yes | yes | yes |
 | AGENTS.md | yes | yes | the rules of dotfiles apply |
 | CHANGELOG.md | yes | yes | its releases follow those of dotfiles |
 | DEVELOPMENT.md | yes | yes | one build command, in the README |
 | CITATION.cff | yes | cite dotfiles, which ships it | cite dotfiles, which it presents |
-| Issue forms | yes | shown from the shared .github repository | shown from the shared .github repository |
-| Pull request template | yes | shown from the shared .github repository | shown from the shared .github repository |
+| Issue forms | yes | yes | yes |
+| Pull request template | yes | yes | yes |
 | Dependabot | yes | yes | yes |
 | .editorconfig | yes | yes | yes |
 | Pre-commit hooks | yes | its CI runs the checks | its CI runs the checks |

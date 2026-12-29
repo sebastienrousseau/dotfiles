@@ -56,13 +56,15 @@ it_stub() {
 }
 
 # it_env <cmd...>: run in the current sandbox with a stub-first PATH.
+# The agents are stand-ins that write their logs outside the sandbox, which
+# has tests of its own.
 it_env() {
   env -i HOME="$IT_S/home" XDG_CONFIG_HOME="$IT_S/home/.config" \
     XDG_DATA_HOME="$IT_S/home/.local/share" XDG_CACHE_HOME="$IT_S/home/.cache" \
     XDG_STATE_HOME="$IT_S/home/.local/state" XDG_RUNTIME_DIR="$IT_S/run" \
     TMPDIR="$IT_S/tmp" PATH="$IT_S/bin:/usr/bin:/bin" TERM=dumb NO_COLOR=1 \
     DOT_OPENER=true BROWSER=true EDITOR=true VISUAL=true GIT_EDITOR=true \
-    DOTFILES_NO_TUI=1 DOTFILES_NONINTERACTIVE=1 CI=1 "$@" </dev/null
+    DOTFILES_NO_TUI=1 DOTFILES_NONINTERACTIVE=1 CI=1 DOT_AGENT_SANDBOX=off "$@" </dev/null
 }
 
 # it_render <template> <out>: render with fixture data; 1 if chezmoi is absent.

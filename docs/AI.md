@@ -312,11 +312,18 @@ What it does not do:
 - The network is open otherwise, to any host and to services on this machine (`127.0.0.1`, and on Linux abstract sockets). The agent can send away what it can read.
 - What it can read is everything not listed above. The stores are a deny list: a secret kept elsewhere, such as an `.env` in the project, is readable. `dot agent policy show` prints the list in force.
 - The agent reads its own sign-in, and could leak it. On macOS, Claude Code may use the keychain, where its sign-in is, and the files of other keychains are readable (their contents are encrypted).
+- On macOS other programs' temporary files are readable.
+
+What stays yours to watch:
+
 - What it leaves behind, you run later, outside: read changes to scripts, `Makefile`s and `package.json` first. Its own state counts too: `~/.claude.json` can name MCP servers to start.
 - On Linux the list is taken at the start: a store created, or a socket opened, while the agent runs is not hidden, and a settings file that did not exist can be created.
 - A tmux session of the repository that is open already may hold an agent outside the sandbox. `dot ai start` joins it only when `dot` started it in the sandbox, and otherwise runs in the terminal you are in.
+
+Before you start one:
+
 - Sign in first, outside: a browser cannot be opened from inside. Start at the top of a repository, or commits fail; in a submodule they always do. Caches are empty at each start.
-- On macOS other programs' temporary files are readable. An agent that starts a `sandbox-exec` of its own must have that turned off, because they do not nest: `dot` does it for Codex.
+- On macOS an agent that starts a `sandbox-exec` of its own must have that turned off, because they do not nest: `dot` does it for Codex.
 
 ### Ubuntu
 
