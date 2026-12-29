@@ -143,7 +143,7 @@ Feature flags are not part of a preset. Their defaults live in `defaults/.chezmo
 [features]
 dms = true
 linux_desktop = false
-waybar = false
+kanshi = false
 ```
 
 Override them for one host in `~/.config/chezmoi/chezmoi.toml`:
@@ -152,15 +152,14 @@ Override them for one host in `~/.config/chezmoi/chezmoi.toml`:
 [data.features]
 linux_desktop = true
 niri = true
-waybar = true
-touch = true
+kanshi = true
 ```
 
 In templates:
 
 ```go
-{{ if .features.waybar }}
-# ... waybar-specific config ...
+{{ if .features.niri }}
+# ... Niri-specific config ...
 {{ end }}
 ```
 

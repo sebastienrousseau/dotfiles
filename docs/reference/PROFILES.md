@@ -57,7 +57,7 @@ zellij = true
 
 When `machine` names one of these, the niri config uses that preset in place of `[hardware]`. You can also override single values with `[data.hardware]` in `chezmoi.toml`.
 
-The kanshi config picks a display profile for each preset (`macbook-t2`, `surface-pro`, `geekom-a9`), and also accepts the older names the example files below use (`surface-pro-7p`, `mac-t2-linux`).
+The kanshi config picks a display profile for each preset (`macbook-t2`, `surface-pro`, `geekom-a9`), and also accepts two older names, `surface-pro-7p` and `mac-t2-linux`.
 
 ### Starter Feature Sets
 
@@ -68,7 +68,7 @@ The kanshi config picks a display profile for each preset (`macbook-t2`, `surfac
 - `surface-pro-7p.toml.example`: Microsoft Surface (Linux)
 - `mac-t2-linux.toml.example`: Intel Mac running Linux
 
-Each holds a `profile` line and a `[features]` table. They are not complete config files: do not copy one over `~/.config/chezmoi/chezmoi.toml`, which would discard your age identity, git identity and theme settings. Copy the values into your existing config instead, `profile` under `[data]` and the `[features]` entries under `[data.features]`, then preview and apply:
+Each holds a `profile` line, the `machine` preset when there is one, and a `[features]` table. They are not complete config files: do not copy one over `~/.config/chezmoi/chezmoi.toml`, which would discard your age identity, git identity and theme settings. Copy the values into your existing config instead, `profile` and `machine` under `[data]` and the `[features]` entries under `[data.features]`, then preview and apply:
 
 ```bash
 chezmoi diff

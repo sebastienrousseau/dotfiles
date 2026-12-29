@@ -36,18 +36,12 @@ These flags gate Wayland desktop configs. Turn them on if you run a Linux deskto
 | `fuzzel` | `false` | Deploy the Fuzzel launcher config |
 | `foot` | `false` | Deploy the Foot terminal config |
 | `kanshi` | `false` | Deploy the Kanshi display profiles |
-| `waybar` | `false` | Reserved: the Waybar config is deployed regardless today |
-| `mako` | `false` | Reserved: the Mako config follows `linux_desktop` today |
+
+Waybar's config is always deployed on Linux.
 
 ## Hardware
 
-These flags are set by the starter files in `templates/chezmoi-data/` but no template reads them yet. Hardware tuning comes from the `machine` preset instead (see [PROFILES.md](PROFILES.md)).
-
-| Flag | Default | Description |
-|------|---------|-------------|
-| `touch` | `false` | Touchscreen hardware (reserved) |
-| `t2` | `false` | Apple T2 Mac running Linux (reserved) |
-| `surface` | `false` | Microsoft Surface hardware (reserved) |
+No flag describes the hardware. Name the machine's preset instead: `machine = "surface-pro"` (see [PROFILES.md](PROFILES.md)).
 
 ## Per-host Services
 

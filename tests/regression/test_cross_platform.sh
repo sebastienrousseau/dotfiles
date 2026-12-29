@@ -417,7 +417,7 @@ _xp_desktop_template() { # test-name rel-path-without-.tmpl marker features-json
 _xp_desktop_template platform_niri_config_is_template dot_config/niri/config.kdl \
   "input {" '"features":{"linux_desktop":true,"niri":true}'
 _xp_desktop_template platform_waybar_config_is_template dot_config/waybar/config.jsonc \
-  '"modules-left"' '"features":{"linux_desktop":true,"waybar":true}'
+  '"modules-left"' '"features":{"linux_desktop":true}'
 
 # ═══════════════════════════════════════════════════════════════
 # 8. SHELL COMPATIBILITY — multi-shell support

@@ -68,7 +68,7 @@ zellij = false
 ai_theme_sync = true
 linux_desktop = false
 niri = false
-# ... waybar, fuzzel, mako, foot, kanshi, touch, t2, surface, corral_gitea_mirror
+# ... fuzzel, foot, kanshi, corral_gitea_mirror
 
 [features.ai_theme_providers]
 codex = true
@@ -113,14 +113,9 @@ To change a key for one machine, put it under `[data]` in the [per-host file](#c
 | `features.ai_theme_sync` | `true` | Gives the AI tools the colours of the theme. |
 | `features.linux_desktop` | `false` | Installs the settings of a Linux desktop: Wayland, Mako and the systemd user services. |
 | `features.niri` | `false` | Installs the settings and the session of the Niri window manager. |
-| `features.waybar` | `false` | Not read. Waybar's settings are always installed on Linux. |
 | `features.fuzzel` | `false` | Linux: installs Fuzzel's settings. |
-| `features.mako` | `false` | Not read. Mako's settings follow `features.linux_desktop`. |
 | `features.foot` | `false` | Linux: installs foot's settings. |
 | `features.kanshi` | `false` | Linux: installs Kanshi's settings. |
-| `features.touch` | `false` | Not read. It changes nothing today. |
-| `features.t2` | `false` | Not read. It changes nothing today. |
-| `features.surface` | `false` | Not read. It changes nothing today. |
 | `features.corral_gitea_mirror` | `false` | Linux: copies your GitHub repositories to a Gitea server every night. For one machine. |
 | `features.ai_theme_providers` | one for each | Which AI tools get those colours, one key for each tool. |
 | `ollama.server` | `true` | macOS: keeps the Ollama server running. |

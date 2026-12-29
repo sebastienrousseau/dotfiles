@@ -81,14 +81,12 @@ assert_output_not_contains "dot cline" "grep -F 'dot cline' '$REPO_ROOT/docs/AI.
 # 3. FEATURES.md — documented flags must exist in .chezmoidata.toml
 # ═══════════════════════════════════════════════════════════════
 
+# Both ways: a flag the page offers exists, and one that exists is on it.
 test_start "features_doc_flags_match_chezmoidata"
-failures=0
-for flag in alias_wrapper dms zellij linux_desktop niri waybar fuzzel mako foot kanshi touch t2 surface; do
-  if ! grep -q "$flag" "$REPO_ROOT/defaults/.chezmoidata.toml" 2>/dev/null; then
-    failures=$((failures + 1))
-  fi
-done
-assert_equals "0" "$failures" "all FEATURES.md flags must exist in .chezmoidata.toml"
+documented="$(sed -nE 's/^\| `([a-z0-9_]+)` \| `(true|false)` \|.*/\1/p' "$REPO_ROOT/docs/reference/FEATURES.md" | sort)"
+existing="$(awk '/^\[/ { on = ($0 == "[features]"); next }
+  on && /^[a-z0-9_]+ = / { print $1 }' "$REPO_ROOT/defaults/.chezmoidata.toml" | sort)"
+assert_equals "$existing" "$documented" "FEATURES.md lists the flags of .chezmoidata.toml"
 
 # ═══════════════════════════════════════════════════════════════
 # 4. PROFILES.md — documented presets must exist

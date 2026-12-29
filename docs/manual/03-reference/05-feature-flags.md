@@ -24,14 +24,9 @@ gui_apps = false
 ai_theme_sync = true
 linux_desktop = false
 niri = false
-waybar = false
 fuzzel = false
-mako = false
 foot = false
 kanshi = false
-touch = false
-t2 = false
-surface = false
 corral_gitea_mirror = false
 
 [features.ai_theme_providers]
@@ -141,9 +136,9 @@ When `true`, `alias` on its own draws a table of all aliases in zsh, when `gum` 
 
 On Linux, when both `linux_desktop` and `dms` are `true`, chezmoi deploys `~/.config/dms/` and `~/.config/matugen/`, and `niri/config.kdl` includes the DMS layout/keybind fragments. Headless Linux and WSL hosts (`linux_desktop = false`) skip both directories.
 
-### `waybar`, `mako`, `touch`, `t2`, `surface`: Not Read
+### Flags That Are Gone
 
-No template, ignore rule or script reads these flags today; setting them changes nothing. The Waybar config is deployed regardless of `waybar`, and the Mako config follows `linux_desktop`.
+`waybar`, `mako`, `touch`, `t2` and `surface` were removed in 0.2.581: nothing read them, so setting them changed nothing. If your `chezmoi.toml` still has one, nothing breaks, and you can delete the line. Waybar's settings are always installed on Linux, Mako's come with `linux_desktop`, and the hardware settings come from your [machine preset](../02-tutorials/03-create-profile.md). <!-- version-sync:keep -->
 
 ## Using a Flag in a Template
 
@@ -171,7 +166,6 @@ fuzzel = false
 gui_apps = false
 kanshi = false
 linux_desktop = false
-mako = false
 niri = false
 rust_dev_tools = false
 extra_runtimes = false
@@ -179,10 +173,6 @@ go_dev_tools = false
 infra_tools = false
 maintainer = false
 static_sites = false
-surface = false
-t2 = false
-touch = false
-waybar = false
 zellij = false
 
 [ai_theme_providers]

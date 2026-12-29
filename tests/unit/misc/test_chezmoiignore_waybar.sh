@@ -3,8 +3,7 @@
 # Copyright (c) 2015-2026 Sebastien Rousseau
 # shellcheck disable=SC1090,SC1091
 # waybar is a Wayland bar: its config stays off macOS and Windows, and on
-# Linux it deploys as before (hosts rely on it without the reserved
-# features.waybar flag). The real .chezmoiignore template is rendered per OS.
+# Linux it always deploys, as hosts rely on it. The real .chezmoiignore template is rendered per OS.
 set -uo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -34,6 +33,6 @@ assert_equals "yes" "$(ignored darwin)" "macOS ignores .config/waybar"
 assert_equals "yes" "$(ignored windows)" "Windows ignores it too"
 
 test_start "waybar_deploys_on_linux"
-assert_equals "no" "$(ignored linux)" "Linux deploys it, flag or not"
+assert_equals "no" "$(ignored linux)" "Linux deploys it"
 
 print_summary

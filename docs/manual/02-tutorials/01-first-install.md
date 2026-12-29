@@ -123,7 +123,7 @@ The defaults live in `~/.dotfiles/defaults/.chezmoidata.toml` (the chezmoi sourc
 [data.features]
 dms = false                  # Dank Material Shell (Niri)
 linux_desktop = false        # Linux-specific desktop configs
-waybar = false               # Waybar status bar
+zellij = true                # Zellij's settings
 ```
 
 After editing, apply:

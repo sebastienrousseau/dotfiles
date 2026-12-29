@@ -134,7 +134,7 @@ profile per machine and flip session flags when you need less.
 | `profile = "laptop"` *(default)* | `~/.config/chezmoi/chezmoi.toml` | zsh runs `compinit` by default; the OS tuning scripts use the laptop set | [`docs/reference/PROFILES.md`](../../../docs/reference/PROFILES.md) |
 | `profile = "minimal"` | same | zsh skips `compinit` unless `DOTFILES_ENABLE_COMPINIT=1` | same |
 | `profile = "server"` | same | As `minimal` in zsh; the OS tuning scripts use the server set | same |
-| `[features]` flags | `defaults/.chezmoidata.toml` | `alias_wrapper`, `dms`, `ai_theme_sync`, `zellij`, `linux_desktop`, `niri`, `waybar`, `fuzzel`, `mako`, `foot`, `kanshi`, `touch`, `t2`, `surface`, `corral_gitea_mirror`; CI checks each is a boolean | [`docs/reference/FEATURES.md`](../../../docs/reference/FEATURES.md) |
+| `[features]` flags | `defaults/.chezmoidata.toml` | `alias_wrapper`, `dms`, `ai_theme_sync`, `zellij`, `linux_desktop`, `niri`, `fuzzel`, `foot`, `kanshi`, `corral_gitea_mirror`; CI checks each is a boolean | [`docs/reference/FEATURES.md`](../../../docs/reference/FEATURES.md) |
 | `DOTFILES_FAST=1` | environment | Skip heavy layers (zinit, completions, lazy runtime managers) | [Configuration](../../../README.md#configuration) |
 | `DOTFILES_ULTRA_FAST=1` | environment | Bare minimum shell: paths, aliases, prompt | [`docs/ARCHITECTURE.md`](../../../docs/ARCHITECTURE.md) |
 | `DOTFILES_DEFER_TOOLS=1` *(default)* | environment | Resolve heavy binaries asynchronously after the first prompt | `defaults/dot_config/zsh/dot_zshrc.tmpl` |
