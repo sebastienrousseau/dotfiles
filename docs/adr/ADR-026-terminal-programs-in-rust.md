@@ -36,8 +36,9 @@ is time the user waits.
   dependency. Today: `dot-ui` and `dot-ai-tui`.
 - `dot-mcp`, `dot-policy` and `core/` stay Go. They draw nothing, and ADR-022
   holds for them.
-- No `unsafe` code, clippy's pedantic lints, and at least 98% of the
-  lines of each covered by tests (`rust-helpers.yml`).
+- No `unsafe` code, clippy's pedantic lints, and every line of
+  each run by a test (`rust-helpers.yml` refuses less than 99.5%, by a count
+  that takes a generic function once for each type).
 - Nothing changes for a user: an apply installs the release's signed binary,
   and compiles the source only when it cannot. The programs for Linux are
   static, linked against musl with Rust's own linker, so one file runs on every

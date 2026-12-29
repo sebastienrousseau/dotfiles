@@ -27,6 +27,9 @@ struct Report {
     /// `cargo bench` measures; `cargo test --benches` only runs each once,
     /// since a build for tests says nothing about time.
     measures: bool,
+    /// How many times slower than a desktop this machine may be, from
+    /// `DOT_BENCH_SLOWER`; each limit is multiplied by it.
+    slower: u32,
     is_over: bool,
 }
 
@@ -36,12 +39,16 @@ impl Report {
         println!("{:<44} {:>10} {:>10}", "FEATURE", "MEDIAN", "LIMIT");
         Self {
             measures,
+            slower: std::env::var("DOT_BENCH_SLOWER").map_or(1, |times| {
+                times.parse().expect("DOT_BENCH_SLOWER is a whole number")
+            }),
             is_over: false,
         }
     }
 
     /// Times `run` over and over; it gives the time of what counts.
     fn time(&mut self, name: &str, limit: Duration, mut run: impl FnMut() -> Duration) {
+        let limit = limit * self.slower;
         let rounds = if self.measures { 21 } else { 1 };
         let mut times: Vec<Duration> = (0..rounds).map(|_| run()).collect();
         times.sort_unstable();

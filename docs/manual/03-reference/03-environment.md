@@ -300,6 +300,8 @@ A default of `0` means off, and `1` means on.
 | `DOT_BENCH_WARMUP` | `2` | Runs before the measured ones. | development |
 | `DOT_BENCH_BUDGET_MS` | `250` | Milliseconds a command may take. `0` sets no limit; `tools/ci/dot-cli-startup-bench.sh` uses 250. | development |
 | `DOT_BENCH_CMD` | `version` | The `dot` command that is measured. | development |
+| `DOT_BENCH_SLOWER` | `1` | How many times slower than a desktop the machine may be: `cargo bench` in `dot-ui` and `dot-ai-tui` multiplies its limits by it. | `dot-ai-tui`, `dot-ui` |
+| `DOT_GO_COVERAGE` | none | Folder where commands that a Go test builds write which of their lines ran. `tools/ci/go-coverage.sh` sets it. | development |
 | `DOT_BENCH_BASELINE` | in `~/.cache/dotfiles` | File with the times to compare with. | development |
 | `DOT_HOOK_BENCH_RUNS` | `100` | How often `tools/ci/hook-bench.sh` runs the hook. | development |
 | `DOT_HOOK_BENCH_BUDGET_MS` | `30` | Milliseconds the hook may take. | development |

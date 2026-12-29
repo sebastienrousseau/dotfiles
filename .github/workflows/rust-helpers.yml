@@ -93,7 +93,7 @@ jobs:
         run: cargo test --locked
 
   coverage:
-    name: ${{ matrix.crate }} / coverage >= 98%
+    name: ${{ matrix.crate }} / coverage >= 99.5%
     runs-on: ubuntu-latest
     timeout-minutes: 15
     strategy:
@@ -127,7 +127,43 @@ jobs:
           workspaces: defaults/dot_local/share/${{ matrix.crate }}
 
       - name: cargo llvm-cov (gate)
-        run: cargo llvm-cov --locked --fail-under-lines 98
+        # Every line runs in a test. llvm-cov counts the ones in a generic
+        # function once for each type and so misses a few: 99.9% there.
+        run: cargo llvm-cov --locked --fail-under-lines 99.5
+
+  bench:
+    name: ${{ matrix.crate }} / each feature within its time
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        crate: [dot-ui, dot-ai-tui]
+    defaults:
+      run:
+        working-directory: defaults/dot_local/share/${{ matrix.crate }}
+    steps:
+      - name: Harden runner (audit mode)
+        uses: step-security/harden-runner@2729a7c62761011636927c1fdd6ae297c79cf96c # v2.24.1
+        with:
+          egress-policy: audit
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # v1
+        with:
+          toolchain: stable
+
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          workspaces: defaults/dot_local/share/${{ matrix.crate }}
+
+      - name: Time every feature
+        env:
+          DOT_BENCH_SLOWER: 4 # the limits are for a desktop, this is a shared runner
+        run: cargo bench --locked
 
   fuzz:
     name: dot-ai-tui / fuzz / ${{ matrix.target }}
