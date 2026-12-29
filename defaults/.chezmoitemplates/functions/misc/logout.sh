@@ -105,8 +105,7 @@ _logout_shell() {
 
 logout() {
   if (($# == 0)) && _logout_shell; then
-    builtin logout
-    return
+    builtin logout || return # to a shell with stopped jobs
   fi
 
   if [[ "${1:-}" == "--help" ]]; then

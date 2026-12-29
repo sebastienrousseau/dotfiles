@@ -50,6 +50,7 @@ _open() {
   shift
   (
     function /usr/bin/open { echo "usr-bin-open:$*"; }
+    unset DOT_OPENER
     PATH="$path"
     source "$OPEN" "$@"
   ) 2>&1
