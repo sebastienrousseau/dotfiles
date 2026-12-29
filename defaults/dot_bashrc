@@ -331,7 +331,7 @@ _deferred_hydration() {
 # Schedule deferred hydration, after all that is there already (see its end).
 # From bash 5.1 on, PROMPT_COMMAND can be an array, run in order.
 if [[ -z "$BASH_EXECUTION_STRING" ]]; then
-  if ((${#PROMPT_COMMAND[@]} > 1 && BASH_VERSINFO[0] * 100 + BASH_VERSINFO[1] >= 501)); then
+  if ((${#PROMPT_COMMAND[@]} > 1)); then
     PROMPT_COMMAND+=("_deferred_hydration")
   elif [[ -z "${PROMPT_COMMAND[0]:-}" ]]; then
     PROMPT_COMMAND="_deferred_hydration"

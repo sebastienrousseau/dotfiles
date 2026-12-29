@@ -34,7 +34,13 @@ __bp_debug() {
 __bp_install() {
   [[ "${PROMPT_COMMAND[*]}" != *__bp_typed=on* ]] || return 1
   trap __bp_debug DEBUG
-  PROMPT_COMMAND="${PROMPT_COMMAND//__bp_install/:}"$'\n__bp_typed=on'
+  local i
+  for i in "${!PROMPT_COMMAND[@]}"; do PROMPT_COMMAND[i]="${PROMPT_COMMAND[i]//__bp_install/:}"; done
+  if ((${#PROMPT_COMMAND[@]} > 1)); then
+    PROMPT_COMMAND+=(__bp_typed=on)
+  else
+    PROMPT_COMMAND="$PROMPT_COMMAND"$'\n__bp_typed=on'
+  fi
   __bp_typed=on
 }
 declare -ft __bp_install
@@ -63,6 +69,24 @@ assert_equals "$ALL" "$(saved)" "also those that HISTIGNORE lists"
 # hook, it passed for a typed command, and an older one was saved.
 test_start "what_runs_before_a_prompt_is_not_a_command"
 assert_equals "$ALL" "$(saved PROMPT_COMMAND='printf "\033]0;%s\007" title')" "nothing from the other session"
+
+# Fedora's /etc/bashrc makes PROMPT_COMMAND an array, which bash runs from 5.1 on.
+if ((BASH_VERSINFO[0] * 100 + BASH_VERSINFO[1] >= 501)); then
+  test_start "with_an_array_the_loader_runs_once"
+  cp "$H/.bashrc" "$H/plain"
+  {
+    echo 'PROMPT_COMMAND=(":" "printf title")'
+    cat "$H/plain"
+    cat <<'EOF'
+trap 'echo "at the end: ${PROMPT_COMMAND[*]}" >"$SAVED.end"' EXIT
+EOF
+  } >"$H/.bashrc"
+  assert_equals "$ALL" "$(saved)" "and each command is saved once"
+  end="$(cat "$WORK/saved.end")"
+  assert_contains "at the end: " "$end" "PROMPT_COMMAND was looked at"
+  assert_not_contains "_deferred_hydration" "$end" "the loader took itself off it"
+  cp "$H/plain" "$H/.bashrc"
+fi
 
 # On a PATH of its own: the computer that runs this may have atuin.
 test_start "without_atuin_bash_still_leaves_them_out"
