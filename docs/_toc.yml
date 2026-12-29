@@ -153,6 +153,7 @@ sections:
       - adr/ADR-023-family-owner.md
       - adr/ADR-024-agent-runtime-verbs.md
       - adr/ADR-025-enforced-ai-policy.md
+      - adr/ADR-026-terminal-programs-in-rust.md
 
   - group: "Migration"
     files:

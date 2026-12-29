@@ -83,8 +83,8 @@ and every pin is committed:
 | Development toolchain (node, go, rust, and ~20 CLI tools) | `mise.toml` + `mise.lock` | mise is the package manager; the lock carries checksums |
 | Contract checks (Python) | `requirements-contracts.txt` | Hash-pinned (`--require-hashes`-compatible), compiled from `requirements-contracts.in`. The docs build (`tools/docs/build-site.sh`) uses the standard library only. |
 | Node tooling | `package.json` | Dev-only |
-| Go modules (TUIs, `dot-mcp`, fuzz harnesses) | `go.mod` + `go.sum` | Verified via `go mod verify` and `govulncheck` in CI; not needed to run `dot` |
-| Rust crates (`dot-ai-tui`, fuzz harnesses) | `Cargo.toml` + `Cargo.lock` | Locked with `--locked`; not needed to run `dot` |
+| Go modules (`dot-ai-tui`, `dot-mcp`, `dot-policy`, fuzz harnesses) | `go.mod` + `go.sum` | Verified via `go mod verify` and `govulncheck` in CI; not needed to run `dot` |
+| Rust crates (`dot-ui`, `dot-ai-tui`, fuzz harnesses) | `Cargo.toml` + `Cargo.lock` | Locked with `--locked`; not needed to run `dot` |
 | Nix | `flake.lock`, `nix/flake.lock` | Root flake provides the dev shell and `packages.dot` (the CLI); `nix/flake.nix` provides `packages.default` (the tools) |
 | GitHub Actions | Same-commit paths for local reusable workflows; 40-hex SHA for external `uses:` | Enforced by `tools/ci/lint-reusable-pins.sh` and OpenSSF Scorecard |
 | Container bases | `FROM image:tag@sha256:<digest>` | Policy in [`security/CI_PINNING.md`](security/CI_PINNING.md) |
@@ -238,14 +238,16 @@ An SBOM ships with every release in both CycloneDX and SPDX JSON.
 ## Reproducibility
 
 Two builds of one tag give the same bytes for every file you can install:
-both archives, the installer, the `.deb`, the `.rpm` and the Go helpers. Dates
+both archives, the installer, the `.deb`, the `.rpm` and the compiled helpers. Dates
 come from the commit, order and owners are fixed, and the packages are built
-in containers pinned by digest. With docker or podman, and Go for the helpers:
+in containers pinned by digest. With docker or podman, and Go and Rust for the
+helpers, whose archives for macOS only a Mac builds:
 
 <!-- drill: skip, release-build.yml runs both twice and compares, on every release pull request -->
 ```sh
 bash tools/release/build-release.sh --version "$version" --output dist
-bash tools/release/build-go-helpers.sh --version "$version" --output dist
+bash tools/release/build-go-helpers.sh --version "$version" --output dist \
+  --targets "linux/amd64 linux/arm64 windows/amd64 windows/arm64"
 ```
 
 On every release and release pull request CI builds twice with these two
@@ -334,19 +336,22 @@ nix build .#dot
 **Scoop.** `render-route.sh scoop pkg/scoop/dot.json <zip> <url>` prints a
 manifest that `scoop install` takes, for a zip served at that address.
 
-### Pre-built Go helpers
+### Pre-built helpers
 
-`tools/release/build-go-helpers.sh` builds `dot-ui`,
-`dot-ai-tui`, `dot-mcp` and `dot-policy` for Linux, macOS and Windows on
-amd64 and arm64. A release carries them as
+`tools/release/build-go-helpers.sh` builds `dot-ui`, `dot-ai-tui`, `dot-mcp`
+and `dot-policy` for Linux and macOS on amd64 and arm64, and the last two for
+Windows. `dot-ui` is Rust ([ADR-026](adr/ADR-026-terminal-programs-in-rust.md)):
+for Linux it is static, so it needs no C library; for macOS it is built on a
+Mac. A release carries them as
 `dot-helpers-<ver>-<os>-<arch>.tar.gz`, signed and attested, with `SOURCES`, a
 digest of the source of each program, this project's licences and those of the
-Go modules in them (`THIRD-PARTY-LICENSES.txt`). They have no man pages or
+modules, crates and standard libraries in them (`THIRD-PARTY-LICENSES.txt`,
+`RUST-LIBRARY-LICENSES.html`). They have no man pages or
 completions of their own. In the Windows archives the programs end in `.exe`;
 nothing installs those yet.
 
 On Linux and macOS an apply installs its platform's archive, with or without
-Go on the machine. mise checks the archive's GitHub build attestation; where
+a compiler on the machine. mise checks the archive's GitHub build attestation; where
 mise is missing, cosign checks its Sigstore signature. The apply compiles the
 source instead, and prints the reason, when:
 
@@ -356,7 +361,7 @@ source instead, and prints the reason, when:
 - there is neither mise nor cosign to check it with;
 - `DOT_BUILD_FROM_SOURCE=1` asks for it.
 
-Without Go it then leaves the program out and says what that costs.
+Without Go, or cargo for a Rust one, it then leaves the program out and says what that costs.
 
 If you are packaging for a distribution not listed here, please open
 an issue — a link to your package will be added, and the `pkg/`

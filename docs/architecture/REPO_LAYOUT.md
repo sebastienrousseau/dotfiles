@@ -65,7 +65,7 @@ section is relative to `defaults/`. Filename **prefixes** carry semantics:
 |---------------|-------------------|----------------------------------------------------------------------------------------------|
 | `dot_config/` | `~/.config/`      | **Largest**: fish, zsh, nvim, ghostty, tmux, niri, mise, and about 80 other app configs.     |
 | `dot_local/bin/` | `~/.local/bin/` | Helper scripts, plus the `~/.local/bin/dot` shim that execs the repo's `bin/dot`.            |
-| `dot_local/share/` | `~/.local/share/` | Shared data: completions, man pages, icons, and the Go sources of `dot-ui`, `dot-ai-tui` and `dot-mcp`. |
+| `dot_local/share/` | `~/.local/share/` | Shared data: completions, man pages, icons, and the sources of `dot-ui` (Rust), `dot-ai-tui`, `dot-mcp` and `dot-policy` (Go). |
 | `dot_claude/`, `dot_codex/`, `dot_warp/` | `~/.claude/` etc. | Agent instructions and skills, and editor/terminal themes.                     |
 | `private_Library/LaunchAgents/` | `~/Library/LaunchAgents/` | macOS launch agents.                                                     |
 | `Code/` | `~/Code/` | Cross-repo standards (`AGENTS.md`, `REPO-STANDARD.md`, templates), with `features.maintainer` only.         |
@@ -78,7 +78,7 @@ every apply). Numbering follows the convention in
 
 - `run_before_00-generation.sh.tmpl`: saves what the apply will change, for `dot doctor rollback`
 - `run_onchange_20-ghostty-config.sh.tmpl`: re-renders Ghostty config
-- `run_onchange_24-build-dot-ui.sh.tmpl` to `27-build-dot-policy.sh.tmpl`: install the Go tools, from the signed release or compiled
+- `run_onchange_24-build-dot-ui.sh.tmpl` to `27-build-dot-policy.sh.tmpl`: install the compiled helpers, from the signed release or their source
 - `run_onchange_after_fonts.sh.tmpl`: post-deploy font cache refresh
 
 ---
