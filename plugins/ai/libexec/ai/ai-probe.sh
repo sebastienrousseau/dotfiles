@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: Apache-2.0 OR MIT
 # Copyright (c) 2015-2026 Sebastien Rousseau
 # Sourced by plugins/ai/libexec/ai.sh.
-# Version probing for `dot ai tools`: run `<tool> --version` from a private
+# Version probing for `dot ai list`: run `<tool> --version` from a private
 # scratch directory and pick the line that carries the version.
 
 # Re-source guard: cheap short-circuit when sourced from multiple modules.
@@ -25,7 +25,7 @@ _ai_version_line() {
 # _ai_probe_version <bin> [timeout-prefix] — run `<bin> --version` from a
 # private scratch directory (removed afterwards) and print its version line.
 # Some shims unpack downloads into the current directory (archive-XXXXXX),
-# which littered whatever directory `dot ai tools` ran from.
+# which littered whatever directory `dot ai list` ran from.
 _ai_probe_version() {
   local bin="$1" to="${2:-}" dir out=""
   dir="$(mktemp -d "${TMPDIR:-/tmp}/dot-ai-probe.XXXXXX")" || return 0

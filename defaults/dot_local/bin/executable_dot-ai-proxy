@@ -54,15 +54,17 @@ err() { printf '  %s✗%s %s\n' "$C_ERR" "$C_RST" "$*" >&2; }
 
 usage() {
   cat <<EOF
-Usage: dot ai proxy <start|stop|restart|status|logs|setup>
-       dot ai local <on|off|status>
+Usage: dot-ai-proxy <start|stop|restart|status|logs|setup>
+       dot-ai-proxy local <on|off|status>
 
-  proxy start     Launch dot-ai-serve (background) at $BASE_URL
-  proxy stop      Stop the running server
-  proxy restart   Stop then start
-  proxy status    Show process + /health + local-routing state
-  proxy logs [-f] Show (or follow) the server log
-  proxy setup     Check the engine (claude CLI) and the upstream key
+'dot ai gateway serve' does start and local on together; with stop, both ends.
+
+  start           Launch dot-ai-serve (background) at $BASE_URL
+  stop            Stop the running server
+  restart         Stop then start
+  status          Show process + /health + local-routing state
+  logs [-f]       Show (or follow) the server log
+  setup           Check the engine (claude CLI) and the upstream key
 
   local on        Route the AI tools through the proxy (writes env)
   local off       Stop routing through the proxy (removes env)
@@ -174,7 +176,7 @@ proxy_start() {
   for i in $(seq 1 20); do
     if _have curl && curl -fsS -m 2 "$BASE_URL/health" >/dev/null 2>&1; then
       ok "Proxy started (pid $(cat "$PID_FILE")) at $BASE_URL"
-      info "Point any tool at it, or run: dot ai local on"
+      info "Point any tool at it, or run: dot-ai-proxy local on"
       return 0
     fi
     sleep 0.3
@@ -359,7 +361,7 @@ local_status() {
     info "local routing: OFF"
   fi
   # An `[[ … ]] && info` tail would make the status exit 1 whenever the
-  # variable is unset — the normal case — failing `dot ai local status`.
+  # variable is unset — the normal case — failing `local status`.
   if [[ -n "${ANTHROPIC_BASE_URL:-}" ]]; then
     info "this shell: ANTHROPIC_BASE_URL=$ANTHROPIC_BASE_URL"
   fi
@@ -371,7 +373,7 @@ local_cmd() {
     off) local_off ;;
     status | "") local_status ;;
     *)
-      err "Usage: dot ai local <on|off|status>"
+      err "Usage: dot-ai-proxy local <on|off|status>"
       return 1
       ;;
   esac

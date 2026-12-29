@@ -309,6 +309,24 @@ long = "agent"
 value = "name"
 summary = "Agent the template runs (default claude)"
 
+[[commands]]
+verb = "status"
+effect = "read"
+summary = "Each agent session's state and cost"
+output = "cli/agent-event.v1"
+
+[[commands.flags]]
+long = "fleet"
+summary = "On every host of fleet.toml too"
+
+[[commands.flags]]
+long = "watch"
+summary = "Follow the states; notify when an agent is blocked"
+
+[[commands.flags]]
+long = "json"
+summary = "Print cli/agent-event.v1 (ai/fleet-status.v1 with --fleet)"
+
 [[aliases]]
 name = "ai-setup"
 target = "ai install --interactive"
@@ -421,3 +439,35 @@ summary = "Wait until a background agent stops working"
 long = "timeout"
 value = "seconds"
 summary = "Stop waiting after this long (default 180)"
+
+# Old words of dot ai (N7). They stop working one family release after the
+# one that announced it.
+[[aliases]]
+name = "ai watch"
+target = "ai status --watch"
+kind = "deprecated"
+until = "0.2.582"
+
+[[aliases]]
+name = "ai dashboard"
+target = "ai"
+kind = "deprecated"
+until = "0.2.582"
+
+[[aliases]]
+name = "ai dash"
+target = "ai"
+kind = "deprecated"
+until = "0.2.582"
+
+[[aliases]]
+name = "ai proxy"
+target = "ai gateway serve"
+kind = "deprecated"
+until = "0.2.582"
+
+[[aliases]]
+name = "ai local"
+target = "ai gateway serve"
+kind = "deprecated"
+until = "0.2.582"

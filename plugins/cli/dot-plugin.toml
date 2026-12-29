@@ -126,6 +126,7 @@ object = "hook"
 verb = "status"
 effect = "read"
 summary = "Each agent session's last state"
+output = "cli/agent-event.v1"
 
 # The receiver an agent's hook runs (`dot cli hook run`; N5 keeps the bare
 # object read-only). Agents fire hooks concurrently and must never wait on

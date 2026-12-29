@@ -25,11 +25,11 @@ Keep the last column a list of backticked function names.
 | sessions | Files are tailed: partial lines held, truncation re-read, large files tail-read, stale files dropped, directories re-listed every 10s | each scan | `TestScanHoldsAnUnterminatedLineUntilItCompletes` `TestScanRereadsATruncatedFile` `TestScanTailReadsLargeFiles` `TestScanDropsFilesThatLeaveTheWindow` `TestScanListsDirectoriesOnlyEveryRelist` `TestScanSkipsOldFilesSubagentsAndMissingRoots` |
 | sessions | ⁵sessions table filtered to the selected agent, fields sanitised | View | `TestRenderSessionRowsFiltersAndSanitises` `TestSessionsMsgStoresAndRearmsTheTick` |
 
-## Agent watch (`dot ai watch`)
+## Agent watch (`dot ai status --watch`)
 
 | Area | Feature | Trigger | Tests |
 | :--- | :--- | :--- | :--- |
-| watch | `dot-ai-tui watch` owns `<runtime>/dot/agent-events.sock` (0600, dir 0700): `$XDG_RUNTIME_DIR`, else `$TMPDIR`, as the hook looks | `dot ai watch` | `TestRunDispatchesWatch` `TestAgentDirsFollowTheHook` `TestListenAgentsMakesAPrivateSocket` `TestRunWatchWithoutARuntimeDir` |
+| watch | `dot-ai-tui watch` owns `<runtime>/dot/agent-events.sock` (0600, dir 0700): `$XDG_RUNTIME_DIR`, else `$TMPDIR`, as the hook looks | `dot ai status --watch` | `TestRunDispatchesWatch` `TestAgentDirsFollowTheHook` `TestListenAgentsMakesAPrivateSocket` `TestRunWatchWithoutARuntimeDir` |
 | watch | One watch at a time; a socket left by a dead one is replaced; a path that cannot be a socket is an error | start | `TestRunWatchWhenOneIsAlreadyRunning` `TestListenAgentsReplacesADeadSocket` `TestListenAgentsErrors` |
 | watch | Seeds the table from the hook's state files (last 24 h, gone sessions left out), then folds in each datagram until SIGINT/SIGTERM, removing the socket | start, each event | `TestLoadAgentStatesKeepsLiveRecentSessions` `TestRunWatchSeedsFromStateFilesAndFoldsDatagrams` `TestWatchSignalsCloseTheSocket` `TestAgentTableFoldsRecordsAndDropsGoneSessions` |
 | watch | Only agent-event.v1 records with plain ids, a known state and an RFC 3339 time are taken | each datagram | `TestParseAgentEventAcceptsWhatTheHookWrites` `TestParseAgentEventRefusesWhatIsNotARecord` `FuzzParseAgentEvent` |

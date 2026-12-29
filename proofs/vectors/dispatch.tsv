@@ -553,6 +553,11 @@ ai|pattern|export|zz|a b	entry|ai|pattern|export|zz|a b	-
 ai|pattern|exportq	refused|127	-
 ai|pattern|export|--help	shown	-
 ai|pattern|export|--|--help	entry|ai|pattern|export|--|--help	-
+ai|status	entry|ai|status	-
+ai|status|zz|a b	entry|ai|status|zz|a b	-
+ai|statusq	entry|ai|statusq	-
+ai|status|--help	shown	-
+ai|status|--|--help	entry|ai|status|--|--help	-
 ai|send	entry|ai|send	-
 ai|send|zz|a b	entry|ai|send|zz|a b	-
 ai|sendq	entry|ai|sendq	-
@@ -1245,6 +1250,8 @@ ui|table|show|--help	shown	-
 ui|table|show|--|--help	entry|ui|table|show|--|--help	-
 ai|install|--interactive	entry|ai|install|--interactive	-
 ai|install|--interactive|zz	entry|ai|install|--interactive|zz	-
+ai|status|--watch	entry|ai|status|--watch	-
+ai|status|--watch|zz	entry|ai|status|--watch|zz	-
 cli|list|--available	entry|cli|list|--available	-
 cli|list|--available|zz	entry|cli|list|--available|zz	-
 help|--manual	module|manual	-
@@ -1305,6 +1312,16 @@ autohand	refused|127	-
 autohand|zz	refused|127	-
 qwen	refused|127	-
 qwen|zz	refused|127	-
+ai|watch	entry|ai|watch	-
+ai|watch|zz	entry|ai|watch|zz	-
+ai|dashboard	entry|ai|dashboard	-
+ai|dashboard|zz	entry|ai|dashboard|zz	-
+ai|dash	entry|ai|dash	-
+ai|dash|zz	entry|ai|dash|zz	-
+ai|proxy	entry|ai|proxy	-
+ai|proxy|zz	entry|ai|proxy|zz	-
+ai|local	entry|ai|local	-
+ai|local|zz	entry|ai|local|zz	-
 attestation	refused|127	-
 attestation|zz	refused|127	-
 completion	refused|127	-
@@ -2178,7 +2195,9 @@ sync|zz|--help	shown	-
 help||x	shown	-
 ai|tools	entry|ai|tools	-
 ai|tools|install	entry|ai|tools|install	-
-ai|status	entry|ai|status	-
+ai|watch|service|status	entry|ai|watch|service|status	-
+ai|dash|--help	shown	-
+ai|eco	entry|ai|eco	-
 ai|doctor	entry|ai|doctor	-
 ai|delegate|a b	entry|ai|delegate|a b	-
 ai|chat	entry|ai|chat	-
@@ -2325,6 +2344,9 @@ ai|policy|check|--|-Z	entry|ai|policy|check|--|-Z	-
 ai|pattern|export|--no-such-option	refused|64	-
 ai|pattern|export|a|-Z	refused|64	-
 ai|pattern|export|--|-Z	entry|ai|pattern|export|--|-Z	-
+ai|status|--no-such-option	refused|64	-
+ai|status|a|-Z	refused|64	-
+ai|status|--|-Z	entry|ai|status|--|-Z	-
 ai|send|--no-such-option	refused|64	-
 ai|send|a|-Z	entry|ai|send|a|-Z	-
 ai|send|--|-Z	entry|ai|send|--|-Z	-
@@ -3014,6 +3036,17 @@ ai|pattern|export|--agent	entry|ai|pattern|export|--agent	-
 ai|pattern|export|--agent|-Z	entry|ai|pattern|export|--agent|-Z	-
 ai|pattern|export|--agent=-Z|x	entry|ai|pattern|export|--agent=-Z|x	-
 ai|pattern|export|--agentx	refused|64	-
+ai|status|--fleet	entry|ai|status|--fleet	-
+ai|status|--fleet|-Z	refused|64	-
+ai|status|--fleet=-Z|x	entry|ai|status|--fleet=-Z|x	-
+ai|status|--fleetx	refused|64	-
+ai|status|--watch|-Z	refused|64	-
+ai|status|--watch=-Z|x	entry|ai|status|--watch=-Z|x	-
+ai|status|--watchx	refused|64	-
+ai|status|--json	entry|ai|status|--json	-
+ai|status|--json|-Z	refused|64	-
+ai|status|--json=-Z|x	entry|ai|status|--json=-Z|x	-
+ai|status|--jsonx	refused|64	-
 ai|wait|--timeout	entry|ai|wait|--timeout	-
 ai|wait|--timeout|-Z	entry|ai|wait|--timeout|-Z	-
 ai|wait|--timeout=-Z|x	entry|ai|wait|--timeout=-Z|x	-
@@ -3918,6 +3951,8 @@ ai|policy|check|--plain	entry|ai|policy|check	-
 ai|policy|check|-q|x|--no-color|--|--quiet	entry|ai|policy|check|x|--|--quiet	-
 ai|pattern|export|--plain	entry|ai|pattern|export	-
 ai|pattern|export|-q|x|--no-color|--|--quiet	entry|ai|pattern|export|x|--|--quiet	-
+ai|status|--plain	entry|ai|status	-
+ai|status|-q|x|--no-color|--|--quiet	entry|ai|status|x|--|--quiet	-
 ai|send|--plain	entry|ai|send	-
 ai|send|-q|x|--no-color|--|--quiet	entry|ai|send|x|--no-color|--|--quiet	-
 ai|wait|--plain	entry|ai|wait	-

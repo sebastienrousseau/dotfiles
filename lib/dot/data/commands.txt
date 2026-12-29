@@ -69,6 +69,7 @@ cmd|ai pattern edit|@ai pattern edit|write|Edit a prompt pattern
 cmd|ai policy show|@ai policy show|read|The AI policy rules in force for an agent
 cmd|ai policy check|@ai policy check|read|Validate the AI policy and name the active mode
 cmd|ai pattern export|@ai pattern export|read|Write patterns as herdr-core templates
+cmd|ai status|@ai status|read|Each agent session's state and cost
 cmd|ai send|@ai send|write|Give a background agent text and submit it
 cmd|ai wait|@ai wait|read|Wait until a background agent stops working
 dom|attest|show|@attest|attestation and verification
@@ -259,6 +260,7 @@ cmd|ui select|@ui select|read|Pick one of the lines on standard input
 cmd|ui run|@ui run|write|Run a command behind one line; show its output if it fails
 cmd|ui table show|@ui table show|read|Draw tab-separated lines as a table
 run|ai install --interactive|@ai install --interactive||
+run|ai status --watch|@ai status --watch||
 run|cli list --available|@cli list --available||
 run|help --manual|manual||
 run|help --readme|docs||
@@ -338,6 +340,9 @@ flag|ai policy show|policy||file|Policy file (default ~/.config/dotfiles/ai-poli
 flag|ai policy check|policy||file|Policy file (default ~/.config/dotfiles/ai-policy.toml)
 flag|ai pattern export|hc|||To ~/.config/herdr-core/templates (required)
 flag|ai pattern export|agent||name|Agent the template runs (default claude)
+flag|ai status|fleet|||On every host of fleet.toml too
+flag|ai status|watch|||Follow the states; notify when an agent is blocked
+flag|ai status|json|||Print cli/agent-event.v1 (ai/fleet-status.v1 with --fleet)
 pass|ai send|words||
 flag|ai wait|timeout||seconds|Stop waiting after this long (default 180)
 flag|attest show|json|j||Print JSON
@@ -534,6 +539,11 @@ alias|opencode|removed|ai run opencode|0.2.538
 alias|aider|removed|ai run aider|0.2.538
 alias|autohand|removed|ai run autohand|0.2.538
 alias|qwen|removed|ai run qwen|0.2.538
+alias|ai watch|deprecated|ai status --watch|0.2.582
+alias|ai dashboard|deprecated|ai|0.2.582
+alias|ai dash|deprecated|ai|0.2.582
+alias|ai proxy|deprecated|ai gateway serve|0.2.582
+alias|ai local|deprecated|ai gateway serve|0.2.582
 alias|attestation|removed|attest|0.2.538
 alias|completion|removed|cli completion|0.2.538
 alias|registry|removed|cli list --available|0.2.538

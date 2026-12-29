@@ -326,11 +326,11 @@ assert_contains "dot ai install goose" "$OUT" "the real install command"
 # inside a double-quoted [[ ]] string.)
 assert_output_not_contains "mise not available" "printf '%s' \"\$OUT\""
 
-# ── Deprecated verbs ───────────────────────────────────────────────
-test_start "ai_deprecated_local_without_proxy"
+# ── Old verbs (test_ai_old_words.sh has the hint that `dot` gives) ───────────────────────────────────────────────
+test_start "ai_local_without_proxy_says_so"
 run_ai "$BASE_PATH" ai local
 assert_equals 1 "$RC" "ai local without dot-ai-proxy exits 1"
-assert_contains "deprecated" "$OUT" "deprecation hint"
+assert_contains "dot-ai-proxy" "$OUT" "and names what is missing"
 
 test_start "ai_deprecated_ai_query"
 run_ai "$TOOLS:$BASE_PATH" ai-query "2+2"

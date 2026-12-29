@@ -56,6 +56,7 @@ ai() {
       printf 'run_ai_with_context %s\n' "$*" >>"$AI_CALLS"
     }
     source "$AI_COMMANDS"
+    source "${AI_COMMANDS%/*}/watch-service.sh"
     "$@"
   ) >"$OUTF" 2>"$ERRF" </dev/null
   RC=$?
@@ -451,11 +452,11 @@ out_has "AI Ecosystem & Green Compute" "eco fallback header"
 stub dot-ai-tui
 
 test_start "watch_runs_the_cockpit_binary_or_says_how_to_build_it"
-ai cmd_ai_watch
+ai cmd_ai_agent_status --watch
 assert_equals 0 "$RC" "with the binary it exits as the binary does"
 called "dot-ai-tui watch"
 rm -f "$BIN/dot-ai-tui"
-ai_min cmd_ai_watch
+ai_min cmd_ai_agent_status --watch
 assert_equals 1 "$RC" "without the binary it exits 1"
 err_has "DOTFILES_AI=1 dot apply" "and says how to build it"
 stub dot-ai-tui

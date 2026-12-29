@@ -164,8 +164,8 @@ agent-delegate-usage|agent delegate list|0
 agent-a2a-card|agent a2a-card|0
 agent-a2a-card-json|agent a2a-card --json|0
 agent-a2a-card-validate|agent a2a-card --validate|0
-agent-conformance|agent conformance|0
-agent-conformance-json|agent conformance --json|0
+agent-conformance|agent card check|0
+agent-conformance-json|agent card check --json|0
 agent-export|agent export|0
 agent-policy-show|agent policy show|0/1
 agent-budget-show|agent budget show|0/1
@@ -182,8 +182,8 @@ mode-doctor|agent check|0/1
 mcp|mcp list|0
 mcp-doctor|mcp check|0
 mcp-doctor-json|mcp check --json|0
-mcp-registry|mcp registry|0
-mcp-registry-json|mcp registry --json|0
+mcp-registry|mcp list|0
+mcp-registry-json|mcp list --json|0
 fleet|fleet|0
 fleet-json|fleet status --json|0
 fleet-status|fleet status|0

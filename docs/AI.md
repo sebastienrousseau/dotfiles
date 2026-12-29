@@ -68,10 +68,10 @@ The interface follows ADR-020 (`dot ai <verb>`), modelled on the Claude CLI: bar
 | `dot ai login [tool]` | Authenticate a tool |
 | `dot ai check [--on <host>]` | Health-check the roster and the gateway (`dot ai doctor`); `--on` runs it on a host in `fleet.toml` |
 | `dot ai status [--fleet] [--json]` | Each agent session of the last 24 h, its state and (with the cockpit binary) its cost, from the hooks' state files; `--fleet` adds every host in `fleet.toml`; the cockpit header and the tmux status bar show the same count (`3 agents · 1 blocked`) |
-| `dot ai watch` | Follow agents' states live; a desktop notification when one is blocked |
+| `dot ai status --watch` | Follow agents' states live; a desktop notification when one is blocked |
 | `dot ai start --bg <tool> [task]` | Start an agent in a terminal of its own (herdr-core, else tmux), optionally with a task |
 | `dot ai send <name> <text>` / `dot ai wait [<name>]` | Give a background agent more work; wait until it stops working |
-| `dot ai watch service on\|off\|status` | Keep `dot ai watch` running from login (launchd agent or systemd user service), opt-in |
+| `dot ai status --watch service on\|off\|status` | Keep that running from login (launchd agent or systemd user service), opt-in |
 | `--no-sandbox` / `--no-network` | With `run` and `start`: without the [OS sandbox](#sandbox), which is on by default, or in it with no network |
 | `--style <name>` | Steer any prompt with a pattern (see [Steering styles](#steering-styles)) |
 
@@ -143,7 +143,7 @@ Pointing other tools' agent loops at a subscription sign-in is your call, and th
 
 **Config:** `ANTHROPIC_API_KEY` (the upstream key, the default mode), `DOT_AI_GATEWAY_SUBSCRIPTION=1` (opt-in subscription mode) and `DOT_AI_GATEWAY_SUBSCRIPTION_ACK=1` (that opt-in without a terminal), `DOT_AI_HOST` (default `127.0.0.1`), `DOT_AI_PORT` (default `3456`), `DOT_AI_DEFAULT_MODEL` (default `sonnet`), `DOT_AI_API_KEY` (the gateway's client secret; defaults to a generated token), `DOT_AI_ALLOWED_HOSTS` (extra accepted `Host` values), `DOT_AI_DAILY_BUDGET` (USD, `0` = off), `DOT_AI_MODEL_MAP` / `DOT_AI_PRICING` (JSON overrides).
 
-**Security:** the server binds to loopback by default. If you set `DOT_AI_HOST` to a LAN address, both the launcher *and* the server itself refuse to start unless `DOT_AI_API_KEY` is set — an unprotected network proxy spends your Anthropic key (or subscription) for anyone who reaches it. Every request needs the gateway's client key: without `DOT_AI_API_KEY` the server and `dot ai proxy local on` share a random 0600 token at `$XDG_STATE_HOME/dot/ai/serve/gateway.token` (`dot-ai-serve --token-path` prints its location). Requests whose `Host` header is not the server's own address are refused (DNS-rebinding guard), and the `claude` engine runs with all tools disabled in an empty temporary directory. It saves no session: a client's prompts are not written to `~/.claude/projects`, and no auto-memory directory is made there.
+**Security:** the server binds to loopback by default. If you set `DOT_AI_HOST` to a LAN address, both the launcher *and* the server itself refuse to start unless `DOT_AI_API_KEY` is set — an unprotected network proxy spends your Anthropic key (or subscription) for anyone who reaches it. Every request needs the gateway's client key: without `DOT_AI_API_KEY` the server and `dot-ai-proxy local on` share a random 0600 token at `$XDG_STATE_HOME/dot/ai/serve/gateway.token` (`dot-ai-serve --token-path` prints its location). Requests whose `Host` header is not the server's own address are refused (DNS-rebinding guard), and the `claude` engine runs with all tools disabled in an empty temporary directory. It saves no session: a client's prompts are not written to `~/.claude/projects`, and no auto-memory directory is made there.
 
 **Images and tool calls.** Both endpoints take images, base64 or by URL (the API fetches a URL itself), in PNG, JPEG, GIF or WebP. A request's tools reach the model, and its calls come back in each protocol's own form: `tool_use` blocks with `stop_reason: "tool_use"`, or `tool_calls` with `finish_reason: "tool_calls"`, whole or streamed. The client runs them and sends the results in its next request, as it would to the API. Inside the gateway nothing runs them: the engine lists them through a stub MCP server and is allowed none, and the gateway stops it at the end of the model's turn. Only client-defined tools are supported; a server tool such as `web_search` is a `400`. Earlier turns, tool calls and results included, reach the engine as a transcript, and session resumption is out of scope.
 
@@ -229,12 +229,13 @@ The top-level provider shortcuts were removed in 0.2.538: each now exits 127 and
 | `dot ai-query` | `dot ai ask` |
 | `dot patterns` | `dot ai pattern` |
 
-These verbs inside `dot ai` still work but print a one-line hint with the new name. The shortcut aliases (`dagy`, `dkm`, `dcla`, `dkia`, …) run `dot ai <tool>`; `dcl` and `dki` are the Docker aliases (`docker compose logs`, `docker info`).
+These forms still work and name the new command. The words after `dot ai` say so once per terminal, and stop working in 0.2.582. <!-- version-sync:keep --> The shortcut aliases (`dagy`, `dkm`, `dcla`, `dkia`, …) run `dot ai <tool>`; `dcl` and `dki` are the Docker aliases (`docker compose logs`, `docker info`).
 
 | Deprecated | Use instead |
 |------------|-------------|
 | `dot ai dashboard` / `dot ai dash` | `dot ai` (the cockpit) |
-| `dot ai proxy …` / `dot ai local on\|off` | `dot ai gateway serve` |
+| `dot ai proxy …` / `dot ai local on\|off` | `dot ai gateway serve` (`stop` ends it); `dot-ai-proxy` has the single steps |
+| `dot ai watch` | `dot ai status --watch` |
 | `--pattern <name>` | `--style <name>` |
 
 ## Agentic terminal workflows

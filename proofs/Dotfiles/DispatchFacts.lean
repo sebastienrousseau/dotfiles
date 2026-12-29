@@ -81,12 +81,32 @@ theorem starts_of_keyOk {key : String} (h : keyOk key = true) :
 /-- What the second start does, for `dot help NAME`. -/
 def second (t : Tables) (user : String → Bool) : List String → Outcome := step t user fun _ => .refused 70
 
-/-- A line that starts with a domain's name is that domain's to resolve. -/
+/-- A line that starts with a domain's name is that domain's to resolve,
+unless an old word whose time is over follows it. -/
 theorem dispatch_domain {t : Tables} {user : String → Bool} {ws : List String} {d : Row}
-    (h : record t.domains (word ws 0) = some d) : dispatch t user ws = domain t user (second t user) ws := by
+    (h : record t.domains (word ws 0) = some d) (ho : oldWordStops t ws = false) :
+    dispatch t user ws = domain t user (second t user) ws := by
   obtain ⟨h0, h1, h2, h3, h4⟩ := starts_of_keyOk (keyOk_of_record h)
   simp only [dispatch, step, h1, h2, h3, start]
-  simp [h0, h4, h, second]
+  simp [h0, h4, h, ho, second]
+
+/-- **An old word of a domain runs nothing once its time is over**, whatever
+follows it: `dot ai dashboard` never becomes a prompt for a model. -/
+theorem ended_word_runs_nothing {t : Tables} {user : String → Bool} {ws : List String} {d : Row}
+    (h : record t.domains (word ws 0) = some d) (ho : oldWordStops t ws = true) :
+    dispatch t user ws = .refused 127 := by
+  obtain ⟨h0, h1, h2, h3, h4⟩ := starts_of_keyOk (keyOk_of_record h)
+  simp only [dispatch, step, h1, h2, h3, start]
+  simp [h0, h4, h, ho]
+
+/-- Words that start like no old name are not stopped. -/
+theorem oldWordStops_append {t : Tables} {ks : List String} (rest : List String) (hl : 1 < ks.length)
+    (h : record t.aliases (word ks 0 ++ " " ++ word ks 1) = none) : oldWordStops t (ks ++ rest) = false := by
+  have h0 : word (ks ++ rest) 0 = word ks 0 := by
+    simp only [word, List.getD_eq_getElem?_getD, List.getElem?_append_left (Nat.lt_of_succ_lt hl)]
+  have h1 : word (ks ++ rest) 1 = word ks 1 := by
+    simp only [word, List.getD_eq_getElem?_getD, List.getElem?_append_left hl]
+  simp [oldWordStops, h0, h1, h]
 
 theorem longestGo_append (l : List Row) (rest : List String) :
     ∀ (ks : List String) (fuel : Nat) (key : String) (i : Nat) (best : String × Nat),
@@ -215,6 +235,11 @@ def sound (r : Row) : Bool :=
 
 theorem commands_are_sound : ∀ r ∈ commands, sound r = true := by decide +kernel
 
+/-- No command is spelled like an old name. -/
+theorem commands_are_no_old_names :
+    ∀ r ∈ commands, 1 < (words r.key).length ∧
+      record real.aliases (word (words r.key) 0 ++ " " ++ word (words r.key) 1) = none := by decide +kernel
+
 /-- No longer spelling starts with these words. -/
 def ends (key : String) (rest : List String) : Prop :=
   rest = [] ∨ (someKey real.commands (join key (word rest 0)) = false ∧
@@ -261,7 +286,8 @@ theorem command_runs_its_handler_or_refuses (user : String → Bool) (r : Row) (
   have hl : lockOf real (word (words r.key ++ rest) 0) ⟨r.a, (words r.key).length, some r, (r.key, (words r.key).length)⟩ = expectedLock r := by
     rw [hw]; rfl
   obtain ⟨d, hdd⟩ := Option.isSome_iff_exists.mp hdom
-  rw [dispatch_domain (d := d) (by rw [hw]; exact hdd)]
+  have hold := commands_are_no_old_names r hr
+  rw [dispatch_domain (d := d) (by rw [hw]; exact hdd) (oldWordStops_append rest hold.1 hold.2)]
   have hkey : r.key ≠ "" := by rintro e; rw [e] at hlen; revert hlen; decide
   have ht : tidy real (words r.key ++ rest) ⟨r.a, (words r.key).length, some r, (r.key, (words r.key).length)⟩ =
       words r.key ++ kept real r.key rest := by
@@ -343,7 +369,13 @@ theorem removed_name_runs_nothing (t : Tables) (user : String → Bool) (ws : Li
   simp only [dispatch, step, h1, h2, h3, start]
   simp [h0, h4, hd, ha, hk]
 
-theorem no_name_waits_for_a_version : ∀ r ∈ real.aliases, r.a = "removed" ∨ r.a = "shortcut" := by decide +kernel
+/-- **A deprecated name still runs**: it is an old word of a domain, whose
+release is still to come. -/
+theorem deprecated_names_still_run :
+    ∀ r ∈ real.aliases, r.a = "removed" ∨ r.a = "shortcut" ∨
+      (r.a = "deprecated" ∧ (record real.domains (word (words r.key) 0)).isSome ∧
+        oldWordStops real (words r.key) = false ∧ dispatch real noUser (words r.key) ≠ .refused 127) := by
+  decide +kernel
 
 /-- **An old name leads to its replacement in one step**: the words it names
 are current ones, never another old name, so there is no loop, and they run
@@ -360,14 +392,15 @@ theorem shortcut_is_its_target (user : String → Bool) (r : Row) (hr : r ∈ re
     (rest : List String) :
     dispatch real user (r.key :: rest) = dispatch real user (words r.b ++ rest) := by
   have key : ∀ r ∈ real.aliases, r.a = "shortcut" →
-      record real.aliases r.key = some r ∧ record real.domains r.key = none ∧ 0 < (words r.b).length ∧
-        (record real.domains (word (words r.b) 0)).isSome := by decide +kernel
-  obtain ⟨ha, hd, hl, ht⟩ := key r hr hk
+      record real.aliases r.key = some r ∧ record real.domains r.key = none ∧ 1 < (words r.b).length ∧
+        (record real.domains (word (words r.b) 0)).isSome ∧
+        record real.aliases (word (words r.b) 0 ++ " " ++ word (words r.b) 1) = none := by decide +kernel
+  obtain ⟨ha, hd, hl, ht, hold⟩ := key r hr hk
   obtain ⟨h0, h1, h2, h3, h4⟩ := starts_of_keyOk (keyOk_of_record ha)
   have hw : word (words r.b ++ rest) 0 = word (words r.b) 0 := by
-    simp only [word, List.getD_eq_getElem?_getD, List.getElem?_append_left hl]
+    simp only [word, List.getD_eq_getElem?_getD, List.getElem?_append_left (Nat.lt_of_succ_lt hl)]
   obtain ⟨d, hdom⟩ := Option.isSome_iff_exists.mp ht
-  rw [dispatch_domain (ws := words r.b ++ rest) (d := d) (by rw [hw]; exact hdom)]
+  rw [dispatch_domain (ws := words r.b ++ rest) (d := d) (by rw [hw]; exact hdom) (oldWordStops_append rest hl hold)]
   simp only [dispatch, step, word_cons, h1, h2, h3, start]
   simp [h0, h4, hd, ha, hk, word_cons, second]
 
@@ -442,18 +475,23 @@ theorem unknown_verb_runs_nothing (user : String → Bool) (r : Row) (hr : r ∈
   have rs : resolve real (r.key :: v :: rest) = nothing := by
     simp [resolve, b0, word_cons, word_cons1, hv, ho, hd, hb, nothing]
   obtain ⟨more, hm⟩ := kept_cons (t := real) (key := ownCommand real r.key) (rest := rest) hv
-  rw [dispatch_domain (d := r) (by rw [word_cons]; exact hd)]
+  cases hold : oldWordStops real (r.key :: v :: rest) with
+  | true => exact ended_word_runs_nothing (d := r) (by rw [word_cons]; exact hd) hold
+  | false =>
+  rw [dispatch_domain (d := r) (by rw [word_cons]; exact hd) hold]
   simp only [word_cons, hd, domain, hh, rs, nothing, finish, tidy_unspelled _ _ _ _ _ _ (Nat.zero_le 1), hm, no_bad_option hv,
     Option.map_some, Option.getD_some, hb, h8, runRoute, List.tail_cons]
   have h4 := (starts_of_keyOk (keyOk_of_record hd)).2.2.2.2
   simp [word_cons, h4, h7, hv]
 
 /-- A domain with a fallback gives its plugin the words its table does not
-know, unchanged but for the options every command takes. -/
+know, unchanged but for the options every command takes; an old word whose
+time is over is not one of them. -/
 theorem unknown_verb_goes_to_the_plugin (user : String → Bool) (r : Row) (hr : r ∈ real.domains)
     (hopen : r.b ≠ "") (v : String) (rest : List String) (hv : noVerb v = false)
     (hh : helpFlag (r.key :: v :: rest) = false) (hc : someKey real.commands (join r.key v) = false)
-    (hu : someKey real.runs (join r.key v) = false) (ho : record real.objects (join r.key v) = none) :
+    (hu : someKey real.runs (join r.key v) = false) (ho : record real.objects (join r.key v) = none)
+    (hold : oldWordStops real (r.key :: v :: rest) = false) :
     dispatch real user (r.key :: v :: rest) = .entry r.key (kept real (ownCommand real r.key) (v :: rest)) none := by
   have key : ∀ r ∈ real.domains, r.b ≠ "" → record real.domains r.key = some r ∧ words r.b = [r.b] ∧
       join "" r.key = r.key ∧ ((record real.commands r.key).map (·.a)).getD "" = "" ∧
@@ -470,7 +508,7 @@ theorem unknown_verb_goes_to_the_plugin (user : String → Bool) (r : Row) (hr :
   have hk : helpFlag (kept real (ownCommand real r.key) (v :: rest)) = false := by rw [helpFlag_kept, hf]
   obtain ⟨more, hm⟩ := kept_cons (t := real) (key := ownCommand real r.key) (rest := rest) hv
   rw [hm] at hk ⊢
-  rw [dispatch_domain (d := r) (by rw [word_cons]; exact hd)]
+  rw [dispatch_domain (d := r) (by rw [word_cons]; exact hd) hold]
   simp only [word_cons, domain, hh, rs, hw, finish, tidy_unspelled _ _ _ _ _ _ (Nat.le_refl 1), hm, no_bad_option hv, List.drop_succ_cons, List.drop_zero, List.singleton_append,
     List.tail_cons, h7, hk, h8, lockOf]
   simp [hopen]

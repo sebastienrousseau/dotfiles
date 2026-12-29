@@ -201,7 +201,7 @@ cmd_ai_chat() {
   shift
   bin="$(ai_roster_bin "$tool")" || bin="$tool"
   if ! has_command "$bin"; then
-    ui_err "$tool" "not installed — run 'dot ai tools' to install"
+    ui_err "$tool" "not installed: run 'dot ai install $tool'"
     return 1
   fi
   dot_sandbox_prepare "$bin" || return
@@ -266,7 +266,7 @@ _ai_doctor_report() {
     has_command "$b" && eco_installed=$((eco_installed + 1))
   done
   local eco_list="${AI_ROSTER_ECO_BINS[*]}"
-  ui_info "Ecosystem" "$eco_installed/${#AI_ROSTER_ECO_BINS[@]} suite tools (${eco_list// /, }) — 'dot ai eco' to inspect"
+  ui_info "Ecosystem" "$eco_installed/${#AI_ROSTER_ECO_BINS[@]} suite tools (${eco_list// /, }) — 'dot ai install NAME' adds one"
 }
 
 # _ai_doctor_sandbox: whether an agent could start: dot starts none when the
@@ -314,7 +314,7 @@ _ai_install_batch() {
     ui_err "AI roster" "$failed tool(s) not installed"
     return 1
   fi
-  ui_ok "Done" "run 'dot ai tools' to verify"
+  ui_ok "Done" "run 'dot ai list' to verify"
 }
 
 cmd_ai_install() {
@@ -447,12 +447,16 @@ cmd_ai_draft() {
   draft "$@"
 }
 
-# cmd_ai_agent_status [--json] — dot ai status: each agent session heard
-# from in the last 24 h and its state, from the files each agent's hook
-# writes (dot cli hook install wires them); no watcher needed. With the
-# cockpit binary, the table has each session's cost (dot ai cost show).
+# cmd_ai_agent_status [--json|--fleet|--watch] — dot ai status: each agent
+# session heard from in the last 24 h and its state, from the files each
+# agent's hook writes (dot cli hook install wires them); no watcher needed.
+# With the cockpit binary, the table has each session's cost.
 cmd_ai_agent_status() {
   local hook="${BASH_SOURCE[0]%/*}/../../../cli/libexec/hook.sh" costs rc=0
+  if [[ " $* " == *" --watch "* ]]; then
+    ai_status_watch "$@"
+    return
+  fi
   if [[ " $* " == *" --fleet "* ]]; then
     ai_status_fleet "$@"
     return
@@ -466,23 +470,6 @@ cmd_ai_agent_status() {
   bash "$hook" --status --live --costs "$costs" "$@" || rc=$?
   rm -f "$costs"
   return "$rc"
-}
-
-# cmd_ai_watch — dot ai watch: the agent-event listener in the cockpit
-# binary (dot-ai-tui watch). It prints each change of an agent's state and
-# posts a desktop notification when one becomes blocked. dot ai watch
-# service on|off|status keeps it running from login (watch-service.sh).
-cmd_ai_watch() {
-  if [[ "${1:-}" == service ]]; then
-    shift
-    cmd_ai_watch_service "$@"
-    return
-  fi
-  if ! has_command dot-ai-tui; then
-    ui_err "dot ai watch" "needs the cockpit binary: DOTFILES_AI=1 dot apply builds it (Go from mise)"
-    return 1
-  fi
-  exec dot-ai-tui watch "$@"
 }
 
 # cmd_ai_eco [args…] — btop-style sustainability, ecosystem & live process snapshot.

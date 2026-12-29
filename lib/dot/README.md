@@ -51,6 +51,7 @@ and adds the host-only helpers.
 |------|------|
 | `names.sh` | Sourced by `bin/dot`: builds and reads the ADR-020 command table (merged from the plugins' route fragments, cached under `$XDG_CACHE_HOME/dot/cli/`) |
 | `table-merge.awk` | Merges `data/groups.txt` and the `plugins/*/commands.txt` fragments into the command table |
+| `old-names.sh` | Sourced by `names.sh` when an old name is typed: the warning until its last release, then exit 127 with the new spelling |
 | `user-commands.sh` | Sourced by `names.sh` for a word the table does not know: an installed module's command, or the deprecated user commands |
 | `help.sh` | `dot help` and `--help` rendering from the command table |
 | `data/` | `commands.txt` (the bundled command table), `groups.txt`, `routes.txt`, `help-specs.txt`, `help-details.txt`, `commands.json`, `ai-roster.sh` |

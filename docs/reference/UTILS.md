@@ -66,6 +66,7 @@ Install, route and run coding agents.
 | `dot ai start` | Start an agent | `dot ai chat` |
 | `dot ai send` | Give a background agent text and submit it |  |
 | `dot ai wait` | Wait until a background agent stops working |  |
+| `dot ai status` | Each agent session's state and cost; `--watch` follows them | `dot ai watch` |
 | `dot ai run` | Run an agent once |  |
 | `dot ai gateway serve` | Run the gateway in the foreground | `dot ai serve` |
 | `dot ai gateway show` | Gateway statistics |  |

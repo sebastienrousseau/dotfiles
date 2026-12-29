@@ -42,6 +42,7 @@ help	ai pattern edit
 help	ai policy show
 help	ai policy check
 help	ai pattern export
+help	ai status
 help	ai send
 help	ai wait
 help	attest show
@@ -184,7 +185,7 @@ offer		agent ai attest cli config doctor fleet mcp secret security session shell
 offer	help	
 offer	theme wallpaper set	
 offer	agent	mode context card log checkpoint policy budget skill delegate status check run suspend resume export
-offer	ai	pattern cost gateway inventory policy list install update start run login check ask send wait
+offer	ai	pattern cost gateway inventory policy list install update start run login check ask status send wait
 offer	attest	show export verify
 offer	cli	completion registry hook list show install update remove verify new
 offer	config	path profile status diff apply sync update edit add save init check export uninstall import

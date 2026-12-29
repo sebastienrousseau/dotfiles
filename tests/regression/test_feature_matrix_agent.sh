@@ -189,7 +189,7 @@ test_fm_mcp() {
 
 test_fm_mcp_doctor() {
   test_start "fm_mcp_doctor"
-  fm_run mcp doctor
+  fm_run mcp check
   fm_expect_rc 0
   test_start "fm_mcp_doctor_audits_policy_and_config"
   fm_expect_any "MCP Doctor" "Policy" "Config"
@@ -199,7 +199,7 @@ test_fm_mcp_doctor() {
 
 test_fm_mcp_doctor_json() {
   test_start "fm_mcp_doctor_json"
-  fm_run mcp doctor --json
+  fm_run mcp check --json
   fm_expect_rc 0
   test_start "fm_mcp_doctor_json_is_json"
   fm_expect_json
@@ -220,7 +220,7 @@ test_fm_mcp_registry() {
   # Table via jq, raw JSON without it; every shipped server declares a
   # transport, and both renderings print it.
   test_start "fm_mcp_registry"
-  fm_run mcp registry
+  fm_run mcp list
   fm_expect_rc 0
   test_start "fm_mcp_registry_lists_servers"
   fm_expect_nonempty
@@ -230,7 +230,7 @@ test_fm_mcp_registry() {
 
 test_fm_mcp_registry_json() {
   test_start "fm_mcp_registry_json"
-  fm_run mcp registry --json
+  fm_run mcp list --json
   fm_expect_rc 0
   test_start "fm_mcp_registry_json_is_json"
   fm_expect_json
@@ -244,14 +244,14 @@ test_fm_env_mcp_registry_config() {
   printf '{"servers":{"fm-demo":{"transport":"stdio","launcher":"npx","package":"fm@1"}}}\n' \
     >"$reg"
   test_start "fm_env_mcp_registry_config"
-  MCP_REGISTRY_CONFIG="$reg" fm_run mcp registry
+  MCP_REGISTRY_CONFIG="$reg" fm_run mcp list
   fm_expect_rc 0
   test_start "fm_env_mcp_registry_config_reads_that_file"
   fm_expect_out "fm-demo"
 
   # …and a missing file must be a clear error, not an empty table.
   test_start "fm_env_mcp_registry_config_missing_file"
-  MCP_REGISTRY_CONFIG="$FM_SANDBOX/work/no-such-registry.json" fm_run mcp registry
+  MCP_REGISTRY_CONFIG="$FM_SANDBOX/work/no-such-registry.json" fm_run mcp list
   fm_expect_rc 1
   test_start "fm_env_mcp_registry_config_missing_message"
   fm_expect_any "MCP registry not found" "not found"
@@ -259,7 +259,7 @@ test_fm_env_mcp_registry_config() {
 
 test_fm_config_mcp_registry_json() {
   # The shipped registry must parse and every server must declare a
-  # transport — the contract `dot mcp registry` renders.
+  # transport — the contract `dot mcp list` renders.
   test_start "fm_config_mcp_registry_json"
   if ! fm_have_jq; then
     test_skip "jq is not installed"
@@ -518,7 +518,7 @@ test_fm_config_agent_profiles_json() {
     return 0
   fi
   # The shipped registry must declare a default profile that exists, and an
-  # rbac block — `dot agent check` and `dot fleet enforce` both depend on it.
+  # rbac block — `dot agent check` and `dot fleet policy` both depend on it.
   if jq -e '.profiles[.defaultProfile] != null and .rbac != null' \
     "$FM_PROFILES_SRC" >/dev/null 2>&1; then
     fm_pass "defaultProfile resolves and rbac is present"
@@ -875,7 +875,7 @@ test_fm_agent_conformance() {
   # Cross-checks the checkout's A2A card, legacy doc, internal card and
   # profile registry against each other: all tracked files, hence "healthy".
   test_start "fm_agent_conformance"
-  fm_run agent conformance
+  fm_run agent card check
   fm_expect_rc 0
   test_start "fm_agent_conformance_reports_status"
   fm_expect_any "Conformance" "conformance" "status"
@@ -885,7 +885,7 @@ test_fm_agent_conformance() {
 
 test_fm_agent_conformance_json() {
   test_start "fm_agent_conformance_json"
-  fm_run agent conformance --json
+  fm_run agent card check --json
   fm_expect_rc 0
   test_start "fm_agent_conformance_json_is_json"
   fm_expect_json
@@ -893,7 +893,7 @@ test_fm_agent_conformance_json() {
   fm_expect_out '"status": "healthy"'
   # --strict exits 1 on any issue; a healthy tree must still pass.
   test_start "fm_agent_conformance_strict"
-  fm_run agent conformance --strict
+  fm_run agent card check --strict
   fm_expect_rc 0
   test_start "fm_agent_conformance_strict_is_healthy"
   fm_expect_out "healthy"

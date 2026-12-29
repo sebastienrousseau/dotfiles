@@ -242,7 +242,7 @@ cmd_fleet_namespace() {
   case "$subcommand" in
     show) _fleet_namespace_show ;;
     set) _fleet_namespace_set "$@" ;;
-    *) dot_usage_error "unknown subcommand" "dot fleet namespace [show|set <name>]" ;;
+    *) dot_usage_error "unknown subcommand" "dot fleet namespace list | set <name>" ;;
   esac
 }
 
@@ -274,7 +274,7 @@ cmd_fleet_enforce() {
     set)
       local mode="${1:-}"
       dot_check_options "dot fleet policy set" "" "$@"
-      [[ -n "$mode" ]] || dot_usage_error "missing argument" "dot fleet enforce set <advisory|strict>"
+      [[ -n "$mode" ]] || dot_usage_error "missing argument" "dot fleet policy set <advisory|strict>"
       case "$mode" in
         advisory | strict) ;;
         *) die "Invalid enforcement mode: $mode (use advisory or strict)" ;;
@@ -287,7 +287,7 @@ cmd_fleet_enforce() {
       _fleet_emit_event "enforcement_set" "ok" "mode=$mode"
       ;;
     *)
-      dot_usage_error "missing or unknown argument" "dot fleet enforce [status|set <advisory|strict>]"
+      dot_usage_error "missing or unknown argument" "dot fleet policy show | set <advisory|strict>"
       ;;
   esac
 }

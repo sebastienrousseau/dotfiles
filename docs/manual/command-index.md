@@ -56,6 +56,7 @@ file is stale. `dot help <command>` shows one command and its flags.
 | `dot ai policy show` | The AI policy rules in force for an agent |
 | `dot ai policy check` | Validate the AI policy and name the active mode |
 | `dot ai pattern export` | Write patterns as herdr-core templates |
+| `dot ai status` | Each agent session's state and cost |
 | `dot ai send` | Give a background agent text and submit it |
 | `dot ai wait` | Wait until a background agent stops working |
 | `dot attest show` | The workstation attestation |
@@ -231,6 +232,11 @@ An old name prints its new name. A deprecated one still runs until the release s
 | `dot aider` | `dot ai run aider` | 0.2.538 |
 | `dot autohand` | `dot ai run autohand` | 0.2.538 |
 | `dot qwen` | `dot ai run qwen` | 0.2.538 |
+| `dot ai watch` | `dot ai status --watch` | 0.2.582 |
+| `dot ai dashboard` | `dot ai` | 0.2.582 |
+| `dot ai dash` | `dot ai` | 0.2.582 |
+| `dot ai proxy` | `dot ai gateway serve` | 0.2.582 |
+| `dot ai local` | `dot ai gateway serve` | 0.2.582 |
 | `dot attestation` | `dot attest` | 0.2.538 |
 | `dot completion` | `dot cli completion` | 0.2.538 |
 | `dot registry` | `dot cli list --available` | 0.2.538 |

@@ -275,8 +275,8 @@ dot ai policy check [--policy FILE]  # validate the AI policy, name the active m
 dot ai login [tool]                  # authenticate
 dot ai check [--on <host>]           # health-check fleet + gateway, here or on a host
 dot ai status [--fleet] [--json]     # each agent session of the last 24 h, here or fleet-wide
-dot ai watch                         # follow agents' states; notify when one is blocked
-dot ai watch service on|off|status   # keep dot ai watch running from login (opt-in)
+dot ai status --watch                # follow agents' states; notify when one is blocked
+dot ai status --watch service on|off|status  # keep that running from login (opt-in)
 dot ai start --bg <tool> [task]      # in a terminal of its own; --name N, --cwd DIR
 dot ai run codex "..."               # in the OS sandbox (start too); --no-sandbox without, --no-network cuts the network
 dot ai send <name> <text>            # give that agent more work
@@ -287,10 +287,10 @@ dot ai wait [<name>] [--timeout S]   # until it stops working (default 180 s)
 
 `dot ai status` reads the state file each agent's hook writes (`dot cli hook install` wires the hooks), so it needs nothing running: one row per session heard from in the last 24 hours (agent, state, time, session), newest first, with ended sessions left out. With the cockpit binary (`dot-ai-tui`), a COST column gives each session's cost from `dot ai cost show` (`-` when none is known). `--json` prints the `agent-event.v1` records, one per line; `dot ai cost show --by session --json` has the costs. `--fleet` asks every host in `fleet.toml` at once over SSH (5 s to connect each) and adds a HOST column; a host that does not answer is named with the reason, and the command exits 1. With `--json` it prints one `ai/fleet-status.v1` line per host ([schema](../../../schemas/cli/ai-fleet-status.v1.schema.json)), this machine first. `dot ai check --on <host>` runs `dot ai check` on one of them. Earlier, `dot ai status` was a deprecated name for `dot ai tools` (now `dot ai list`).
 
-`dot ai watch` runs in a terminal of its own. It listens on the socket the hooks send to, starts from the state files, prints a line each time an agent's state changes, and posts a desktop notification when a session becomes blocked on a permission prompt or a question, at most once per session every 30 seconds. It is part of the cockpit binary (`dot-ai-tui`, built when `DOTFILES_AI=1`); only one runs at a time, and the hooks never start it. `dot ai watch service on` keeps it running from login instead: a launchd agent on macOS (`~/Library/LaunchAgents/com.sebastienrousseau.dot-ai-watch.plist`, logging to `~/.local/state/dot/ai/watch.log`) or a systemd user service on Linux (`dot-ai-watch.service`). It is restarted when it fails and stays down after a clean exit; `off` unloads and deletes it, and `status` says whether it is loaded.
+`dot ai status --watch` runs in a terminal of its own (press Ctrl-C to stop it). It listens on the socket the hooks send to, starts from the state files, prints a line each time an agent's state changes, and posts a desktop notification when a session becomes blocked on a permission prompt or a question, at most once per session every 30 seconds. It is part of the cockpit binary (`dot-ai-tui`, built when `DOTFILES_AI=1`); only one runs at a time, and the hooks never start it. `dot ai status --watch service on` keeps it running from login instead: a launchd agent on macOS (`~/Library/LaunchAgents/com.sebastienrousseau.dot-ai-watch.plist`, logging to `~/.local/state/dot/ai/watch.log`) or a systemd user service on Linux (`dot-ai-watch.service`). It is restarted when it fails and stays down after a clean exit; `off` unloads and deletes it, and `status` says whether it is loaded.
 
 Add `--style <name>` (architect, hardener, refactor) to `dot ai run` to steer a prompt.
-The top-level forms (`dot cl`, `dot claude`, `dot ai-setup`, `dot ai-query`) were removed in 0.2.538 and exit 127. A few old `dot ai` verbs (`dot ai dashboard`, `dot ai proxy`) still run with a deprecation notice. See [AI.md](../../AI.md) for the full guide.
+The top-level forms (`dot cl`, `dot claude`, `dot ai-setup`, `dot ai-query`) were removed in 0.2.538 and exit 127. A few old words of `dot ai` (`dashboard`, `dash`, `proxy`, `local`, `watch`) still run, name the new command, and stop working in 0.2.582. <!-- version-sync:keep --> See [AI.md](../../AI.md) for the full guide.
 
 ### `dot session`
 

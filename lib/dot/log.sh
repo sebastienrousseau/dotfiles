@@ -271,7 +271,7 @@ dot_log_prune() {
 #   dot/doctor/rollback.log       scripts/ops/rollback.sh
 #   dot/doctor/heal.log           scripts/ops/heal.sh
 #   dot/system/last-run.log       dot system schedule run
-#   dot/ai/watch.log              the dot ai watch service (launchd output)
+#   dot/ai/watch.log              the watcher's service (launchd output)
 # Not yet pointed at (their writers are outside lib/dot, plugins and
 # scripts/ops, or their top level is over the complexity baseline):
 #   dot/config/update/last.log    scripts/ops/chezmoi-update.sh --async

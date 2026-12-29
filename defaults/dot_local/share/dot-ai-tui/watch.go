@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0 OR MIT
 // Copyright (c) 2015-2026 Sebastien Rousseau
 //
-// watch.go — `dot-ai-tui watch` (dot ai watch): the agent-event listener.
+// watch.go — `dot-ai-tui watch` (dot ai status --watch): the agent-event listener.
 //
 // Each agent's hook (dot cli hook run) writes the session's last state to
 // $XDG_STATE_HOME/dot/cli/agents/<agent>/<session>.json and, when a socket
@@ -248,12 +248,12 @@ var watchSignals = func(conn io.Closer) {
 	}()
 }
 
-// runWatch: dot ai watch. Seeds the table from the state files, then folds
+// runWatch: dot ai status --watch. Seeds the table from the state files, then folds
 // in each datagram until a signal closes the socket.
 func runWatch(out io.Writer) error {
 	conn, sock, err := listenAgents(agentRuntimeDir())
 	if errors.Is(err, errWatchRunning) {
-		fmt.Fprintln(out, "dot ai watch: already running on "+sock)
+		fmt.Fprintln(out, "dot ai status --watch: already running on "+sock)
 		return nil
 	}
 	if err != nil {
@@ -264,7 +264,7 @@ func runWatch(out io.Writer) error {
 	for _, e := range loadAgentStates(agentStateDir(), nowTime()) {
 		w.table.apply(e)
 	}
-	fmt.Fprintf(out, "dot ai watch: %d session(s), listening on %s\n", len(w.table.rows), sock)
+	fmt.Fprintf(out, "dot ai status --watch: %d session(s), listening on %s\n", len(w.table.rows), sock)
 	watchSignals(conn)
 	buf := make([]byte, maxAgentRecord)
 	for {

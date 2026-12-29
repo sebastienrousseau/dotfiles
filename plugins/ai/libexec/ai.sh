@@ -65,15 +65,15 @@ _show_ai_bridge_usage() {
   echo "Usage: dot ai \"<prompt>\"              # one-shot on Claude"
   echo "       dot ai <tool> \"<prompt>\"       # one-shot on a tool"
   echo "       dot ai <tool> --style <name> \"<prompt>\""
-  echo "       dot ai chat [tool]             # interactive session"
+  echo "       dot ai start [tool]            # interactive session"
   echo "       dot ai start --bg <tool> [task]  # in a terminal of its own (herdr-core, else tmux)"
   echo "       dot ai start|run --sandbox <tool> ...  # writes only here, credentials hidden (docs/AI.md)"
   echo "       dot ai send <name> <text>      # give a background agent more work"
   echo "       dot ai wait [<name>]           # until it stops working (--timeout S, default 180)"
   echo "       dot ai install [tool] [--yes]  # install tools and what they need (asks first)"
   echo "       dot ai status [--json]         # each agent session of the last 24 h and its state"
-  echo "       dot ai watch                   # follow agents' states; notify when one is blocked"
-  echo "       dot ai watch service on|off    # keep dot ai watch running from login (launchd/systemd)"
+  echo "       dot ai status --watch          # follow agents' states; notify when one is blocked"
+  echo "       dot ai status --watch service on|off  # keep that running from login (launchd/systemd)"
   echo ""
   echo "Tools: cl codex copilot goose crush amp kimi perplexity agy ollama opencode aider autohand qwen"
   echo ""
@@ -392,12 +392,13 @@ _ai_refuse_near_verb() {
   return 0
 }
 
-# Deprecated `dot ai` verbs and the bare / unknown forms. `local` keeps
-# its verb in "$@", as it always has.
+# Old `dot ai` words (dot has named the new spelling: the aliases of
+# dot-plugin.toml) and the bare / unknown forms. `local` keeps its verb in
+# "$@", as it always has.
 _ai_other_verb() {
   case "${1:-}" in
     # Bare `dot ai` → the Bubble Tea cockpit (or the launcher fallback).
-    "") _ai_cockpit cmd_ai_status ;;
+    "" | dashboard | dash) _ai_cockpit cmd_ai_status ;;
     tools)
       shift
       if [[ "${1:-}" == install ]]; then
@@ -407,14 +408,11 @@ _ai_other_verb() {
         cmd_ai_status "$@"
       fi
       ;;
-    dashboard | dash)
-      _ai_deprecated "dot ai  (cockpit)"
-      _ai_cockpit cmd_ai_status
-      ;;
     proxy | local)
       [[ "$1" == proxy ]] && shift
-      _ai_deprecated "dot ai gateway serve"
-      has_command dot-ai-proxy && exec dot-ai-proxy "$@" || exit 1
+      has_command dot-ai-proxy && exec dot-ai-proxy "$@"
+      ui_err "dot-ai-proxy" "not installed: 'dot apply' puts it in ~/.local/bin" >&2
+      exit 1
       ;;
     # Bare prompt (`dot ai "fix this"`) or `dot ai <tool> "…"` → one-shot.
     # A single word close to a known verb refuses instead of spending a call.

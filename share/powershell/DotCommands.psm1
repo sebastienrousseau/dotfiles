@@ -445,6 +445,18 @@ function Get-DotAiPolicy {
     dot ai policy show @Arguments
 }
 
+function Get-DotAiStatus {
+    <#
+    .SYNOPSIS
+    Each agent session's state and cost
+    .DESCRIPTION
+    Runs `dot ai status`: Each agent session's state and cost. Effect: read; arguments pass through.
+    #>
+    [CmdletBinding()]
+    param([Parameter(ValueFromRemainingArguments = $true)] [string[]] $Arguments = @())
+    dot ai status @Arguments
+}
+
 function Get-DotAttest {
     <#
     .SYNOPSIS
@@ -2139,6 +2151,7 @@ Export-ModuleMember -Function @(
     'Get-DotAiInventory'
     'Get-DotAiPattern'
     'Get-DotAiPolicy'
+    'Get-DotAiStatus'
     'Get-DotAttest'
     'Get-DotCli'
     'Get-DotCliCompletion'

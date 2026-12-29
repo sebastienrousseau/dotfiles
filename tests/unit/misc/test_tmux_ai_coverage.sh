@@ -106,13 +106,13 @@ test_start "tmux_ai_launch_provider"
 : >"$TMUX_AI_TEST_LOG"
 run_ai launch claude "$SANDBOX/work"
 assert_equals "0" "$?" "launch claude succeeds"
-assert_equals "new-window -n ai-claude -c $SANDBOX/work exec dot ai chat claude" \
+assert_equals "new-window -n ai-claude -c $SANDBOX/work exec dot ai start claude" \
   "$(tail -1 "$TMUX_AI_TEST_LOG")" "launch opens a titled window in the cwd"
 run_ai launch cockpit "$SANDBOX/work"
 assert_equals "new-window -n ai-cockpit -c $SANDBOX/work exec dot ai" \
   "$(tail -1 "$TMUX_AI_TEST_LOG")" "cockpit launches dot ai"
 (cd "$SANDBOX/work" && run_ai launch qwen "$SANDBOX/does-not-exist")
-assert_contains "-c $SANDBOX/work exec dot ai chat qwen" \
+assert_contains "-c $SANDBOX/work exec dot ai start qwen" \
   "$(tail -1 "$TMUX_AI_TEST_LOG")" "a missing cwd falls back to \$PWD"
 
 test_start "tmux_ai_launch_errors"

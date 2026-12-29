@@ -757,6 +757,27 @@
      ]
     },
     {
+     "spelling": "ai status",
+     "effect": "read",
+     "summary": "Each agent session's state and cost",
+     "built": true,
+     "flags": [
+      {
+       "long": "fleet",
+       "summary": "On every host of fleet.toml too"
+      },
+      {
+       "long": "watch",
+       "summary": "Follow the states; notify when an agent is blocked"
+      },
+      {
+       "long": "json",
+       "summary": "Print cli/agent-event.v1 (ai/fleet-status.v1 with --fleet)"
+      }
+     ],
+     "output": "cli/agent-event.v1"
+    },
+    {
      "spelling": "ai send",
      "effect": "write",
      "summary": "Give a background agent text and submit it",
@@ -868,6 +889,36 @@
      "target": "ai run qwen",
      "kind": "removed",
      "until": "0.2.538"
+    },
+    {
+     "name": "ai watch",
+     "target": "ai status --watch",
+     "kind": "deprecated",
+     "until": "0.2.582"
+    },
+    {
+     "name": "ai dashboard",
+     "target": "ai",
+     "kind": "deprecated",
+     "until": "0.2.582"
+    },
+    {
+     "name": "ai dash",
+     "target": "ai",
+     "kind": "deprecated",
+     "until": "0.2.582"
+    },
+    {
+     "name": "ai proxy",
+     "target": "ai gateway serve",
+     "kind": "deprecated",
+     "until": "0.2.582"
+    },
+    {
+     "name": "ai local",
+     "target": "ai gateway serve",
+     "kind": "deprecated",
+     "until": "0.2.582"
     }
    ]
   },
@@ -1114,7 +1165,8 @@
        "long": "json",
        "summary": "Print the sessions as cli/agent-event.v1"
       }
-     ]
+     ],
+     "output": "cli/agent-event.v1"
     },
     {
      "spelling": "cli hook run",

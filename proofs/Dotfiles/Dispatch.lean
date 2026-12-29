@@ -37,7 +37,7 @@ structure Tables where
   version : Nat × Nat × Nat
 
 /-- What `bin/dot` reads. The version decides only when a deprecated name
-stops working, and the table has none (`no_name_waits_for_a_version`). -/
+stops working: at 0.0.0 each one still runs (`deprecated_names_still_run`). -/
 def real : Tables :=
   { domains := Table.domains, objects := Table.objects, commands := Table.commands, runs := Table.runs,
     legacy := Table.legacy, aliases := Table.aliases, nolocks := Table.nolocks, entries := Table.entries,
@@ -405,6 +405,14 @@ def help (t : Tables) (user : String → Bool) (again : List String → Outcome)
   else if stops t false ws then .refused 127
   else (helpTerm t ws.tail).getD (finish t user again false ws none)
 
+/-- `_dot_old_used` for a word of a domain (`dot ai dashboard`): an old one
+stops when it is removed, or from its release on. -/
+def oldWordStops (t : Tables) (ws : List String) : Bool :=
+  !noVerb (word ws 1) &&
+    match record t.aliases (word ws 0 ++ " " ++ word ws 1) with
+    | some r => r.a = "removed" || versionGe t.version (version r.c)
+    | none => false
+
 /-- One start of `bin/dot`, after `-v` is taken off. -/
 def start (t : Tables) (user : String → Bool) (again : List String → Outcome) (ws : List String) :
     Outcome :=
@@ -414,7 +422,8 @@ def start (t : Tables) (user : String → Bool) (again : List String → Outcome
     else finish t user again false own none
   if first = "" then .shown
   else if starts first "@" then .refused 127
-  else if (record t.domains first).isSome then domain t user again ws
+  else if (record t.domains first).isSome then
+    if oldWordStops t ws then .refused 127 else domain t user again ws
   else match record t.aliases first with
     | some r =>
       if r.a = "shortcut" then domain t user again (words r.b ++ ws.tail)

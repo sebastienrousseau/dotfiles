@@ -345,7 +345,7 @@ func TestRunWatchSeedsFromStateFilesAndFoldsDatagrams(t *testing.T) {
 		t.Fatal(err)
 	}
 	out := buf.String()
-	if !strings.Contains(out, "dot ai watch: 1 session(s), listening on "+sock) {
+	if !strings.Contains(out, "dot ai status --watch: 1 session(s), listening on "+sock) {
 		t.Errorf("seeded from the state file: %q", out)
 	}
 	if strings.Count(out, "\n") != 2 || !strings.Contains(out, "codex    blocked") {
@@ -365,7 +365,7 @@ func TestRunWatchWhenOneIsAlreadyRunning(t *testing.T) {
 	}
 	defer conn.Close()
 	var out bytes.Buffer
-	if err := runWatch(&out); err != nil || out.String() != "dot ai watch: already running on "+sock+"\n" {
+	if err := runWatch(&out); err != nil || out.String() != "dot ai status --watch: already running on "+sock+"\n" {
 		t.Errorf("%q, %v", out.String(), err)
 	}
 }

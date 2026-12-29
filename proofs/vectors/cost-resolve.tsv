@@ -331,6 +331,9 @@ ai policy check zz --x	12
 ai pattern export	11
 ai pattern exportq	10
 ai pattern export zz --x	12
+ai status	10
+ai statusq	9
+ai status zz --x	12
 ai send	9
 ai sendq	9
 ai send zz --x	10

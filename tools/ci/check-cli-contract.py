@@ -132,8 +132,9 @@ def check_command(name: str, cmd: dict, objects: set[str], reg: dict) -> list[st
     if cmd.get("lock") is False and cmd["effect"] != "write":
         errors.append(f"{label}: only a write command can opt out of the domain lock with lock = false (N17)")
     output = cmd.get("output", "")
-    if output and not output.startswith(f"{name}/"):
-        errors.append(f"{label}: output id '{output}' must start with '{name}/' (N13)")
+    # cli/ ids are the host's, for records that more than one domain prints.
+    if output and not output.startswith((f"{name}/", "cli/")):
+        errors.append(f"{label}: output id '{output}' must start with '{name}/' or 'cli/' (N13)")
     return errors + check_flags(label, cmd.get("flags", []), reg["flags"])
 
 
@@ -234,6 +235,20 @@ def resolve_in_manifest(head: str, rest: list[str], manifest: dict) -> str | Non
     return f"'{rest[0]}' is neither an object nor a command of '{head}'"
 
 
+def check_old_word(domain: str, alias: dict, manifest: dict) -> list[str]:
+    """An old word inside a domain (`ai dashboard`): its own domain's, no
+    shortcut, and no word the domain uses today."""
+    head, _, word = alias["name"].partition(" ")
+    if not word:
+        return []
+    errors = [] if head == domain else [f"{domain}: alias '{alias['name']}' is an old word of another domain (N7)"]
+    if alias["kind"] == "shortcut":
+        errors.append(f"{domain}: alias '{alias['name']}' has two words, so it cannot be a shortcut (N7)")
+    if resolve_in_manifest(head, [word], manifest) is None:
+        errors.append(f"{domain}: alias '{alias['name']}' shadows a command or object (N7)")
+    return errors
+
+
 def check_aliases(manifests: dict, reg: dict) -> list[str]:
     errors, owners = [], {}
     for domain, manifest in sorted(manifests.items()):
@@ -244,6 +259,7 @@ def check_aliases(manifests: dict, reg: dict) -> list[str]:
             owners.setdefault(alias_name, domain)
             if alias_name in reg["domains"] or alias_name in reg["builtins"]:
                 errors.append(f"{domain}: alias '{alias_name}' shadows a domain or built-in (N7)")
+            errors += check_old_word(domain, alias, manifest)
             # A removed name still prints its target as the hint, so it must resolve.
             why = resolve_target(alias["target"], manifests, reg)
             if why:
@@ -301,7 +317,8 @@ def spelling(domain: str, cmd: dict) -> str:
 
 def output_schema_errors(root: pathlib.Path, label: str, output: str) -> list[str]:
     """The schema file an output id names exists and declares that id."""
-    path = root / "schemas" / "cli" / f"{output.replace('/', '-')}.schema.json"
+    file = output.removeprefix("cli/").replace("/", "-")
+    path = root / "schemas" / "cli" / f"{file}.schema.json"
     if not path.is_file():
         return [f"{label}: output '{output}' has no schema {path.relative_to(root)} (N14)"]
     if json.loads(path.read_text()).get("properties", {}).get("schema", {}).get("const") != output:

@@ -434,6 +434,13 @@ assert_file_exists "$REPO_ROOT/docs/operations/VERSION_SYNC.md" "VERSION_SYNC.md
 # 20. REFERENCE DOCS — key files exist
 # ═══════════════════════════════════════════════════════════════
 
+test_start "deprecated_commands_are_listed_with_their_end"
+missing=""
+while IFS='|' read -r _ old _ new until; do
+  grep -qF "| \`dot $old\` | \`dot $new\` | \`v$until\` " "$REPO_ROOT/docs/reference/ALIASES_DEPRECATIONS.md" || missing="$missing [dot $old]"
+done < <(grep -E '^alias\|[^|]+\|deprecated\|' "$REPO_ROOT/lib/dot/data/commands.txt")
+assert_equals "" "$missing" "ALIASES_DEPRECATIONS.md has a row for each"
+
 test_start "aliases_doc_exists"
 assert_file_exists "$REPO_ROOT/docs/reference/ALIASES.md" "ALIASES.md must exist"
 

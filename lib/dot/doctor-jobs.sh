@@ -37,7 +37,7 @@ _job_repair() {
       [[ "$when" == daily ]] || when=weekly
       printf 'dot system schedule set %s' "$when"
       ;;
-    dot-ai-watch) printf 'dot ai watch service on' ;;
+    dot-ai-watch) printf 'dot ai status --watch service on' ;;
     *) printf '%s' "$2" ;;
   esac
 }

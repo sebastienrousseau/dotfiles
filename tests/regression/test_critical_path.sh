@@ -205,8 +205,8 @@ assert_true 'grep -qE "([0-9]+ failed +[0-9]+ passed|All [0-9]+ tests passed)" <
 # ═══════════════════════════════════════════════════════════════
 
 test_start "critical_ai_command_syntax"
-cp_dot ai tools
-assert_contains "AI CLI Status" "$CP_OUT" "dot ai tools reports status with no tools installed"
+cp_dot ai list
+assert_contains "AI CLI Status" "$CP_OUT" "dot ai list reports status with no tools installed"
 # (The mise package mapping is pinned behaviourally by
 # tests/unit/dot-cli/test_ai_install_pkg_map.sh.)
 

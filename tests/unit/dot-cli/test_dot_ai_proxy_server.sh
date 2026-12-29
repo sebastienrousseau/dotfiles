@@ -60,7 +60,7 @@ test_start "ai_proxy_start"
 proxy start
 FIRST="$(pid)"
 assert_equals "0   ✓ Proxy started (pid $FIRST) at $URL
-  • Point any tool at it, or run: dot ai local on" "$GOT" "it reports the server"
+  • Point any tool at it, or run: dot-ai-proxy local on" "$GOT" "it reports the server"
 assert_true "kill -0 '$FIRST'" "which runs"
 proxy start
 assert_equals "0   ✓ Proxy already running (pid $FIRST) at $URL" "$GOT" "a second start starts nothing"
@@ -120,10 +120,10 @@ proxy local off
 assert_equals "0   ✓ Routing OFF" "$GOT" "off"
 assert_file_not_exists "$ENV_FILE" "removes it"
 proxy local sideways
-assert_equals "1   ✗ Usage: dot ai local <on|off|status>" "$GOT" "anything else is refused"
+assert_equals "1   ✗ Usage: dot-ai-proxy local <on|off|status>" "$GOT" "anything else is refused"
 
 test_start "ai_proxy_usage"
-USAGE="Usage: dot ai proxy <start|stop|restart|status|logs|setup>"
+USAGE="Usage: dot-ai-proxy <start|stop|restart|status|logs|setup>"
 for option in -h --help help; do
   proxy "$option"
   assert_equals "0 $USAGE" "${GOT%%$'\n'*}" "$option"

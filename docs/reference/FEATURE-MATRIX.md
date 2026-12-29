@@ -201,27 +201,27 @@ bash scripts/qa/check-feature-matrix.sh
 | Command | Variant | Regression test | Benchmark | Example | Manual | Coverage |
 |---------|---------|-----------------|-----------|---------|--------|----------|
 | `dot ai` | (default cockpit TUI) | `test_fm_smoke_ai_cockpit` | `help:ai` | `examples/example-dot-ai.sh` | `docs/manual/03-reference/01-dot-cli.md` | **smoke** — launches the Bubble Tea cockpit / gum launcher (interactive TTY) |
-| `dot ai tools` | (status table, cached probes) | `test_fm_ai_tools` | `run:ai-tools` | `examples/example-dot-ai.sh` | `docs/manual/03-reference/01-dot-cli.md` | regression |
-| `dot ai tools` | install (alias of ai install) | `test_fm_smoke_ai_tools_install` | `help:ai` | `examples/example-dot-ai.sh` | `docs/manual/03-reference/01-dot-cli.md` | **smoke** — installs AI CLIs through mise/native installers (network, mutates $HOME) |
+| `dot ai list` | (status table, cached probes) | `test_fm_ai_tools` | `run:ai-tools` | `examples/example-dot-ai.sh` | `docs/manual/03-reference/01-dot-cli.md` | regression |
+| `dot ai tools` | install (old spelling of `dot ai install`) | `test_fm_smoke_ai_tools_install` | `help:ai` | `examples/example-dot-ai.sh` | `docs/manual/03-reference/01-dot-cli.md` | **smoke** — installs AI CLIs through mise/native installers (network, mutates $HOME) |
 | `dot ai status` | agent sessions of the last 24 h and their state (`--json`: the records) | `test_fm_ai_status_lists_agent_sessions` | `help:ai` | `examples/example-dot-ai.sh` | `docs/manual/03-reference/01-dot-cli.md` | regression |
-| `dot ai tools` | DOTFILES_AI_STATUS_TTL / DOTFILES_AI_PROBE_JOBS control the probe cache | `test_fm_env_dotfiles_ai_status_ttl` | `help:ai` | `examples/example-dot-ai.sh` | `docs/manual/03-reference/03-environment.md` | regression |
+| `dot ai list` | DOTFILES_AI_STATUS_TTL / DOTFILES_AI_PROBE_JOBS control the probe cache | `test_fm_env_dotfiles_ai_status_ttl` | `help:ai` | `examples/example-dot-ai.sh` | `docs/manual/03-reference/03-environment.md` | regression |
 | `dot ai cost` | (default, --since N) | `test_fm_ai_cost` | `run:ai-cost` | `examples/example-dot-ai.sh` | `docs/manual/03-reference/01-dot-cli.md` | regression |
-| `dot ai doctor` | (default) | `test_fm_ai_doctor` | `run:ai-doctor` | `examples/example-dot-ai.sh` | `docs/manual/03-reference/01-dot-cli.md` | regression |
+| `dot ai check` | (default) | `test_fm_ai_doctor` | `run:ai-doctor` | `examples/example-dot-ai.sh` | `docs/manual/03-reference/01-dot-cli.md` | regression |
 | `dot ai run` | "<prompt>" (usage without prompt) | `test_fm_ai_run_usage` | `run:ai-run-usage` | `examples/example-dot-ai.sh` | `docs/manual/03-reference/01-dot-cli.md` | regression |
 | `dot ai run` | "<prompt>" one-shot on Claude | `test_fm_smoke_ai_run_prompt` | `help:ai` | `examples/example-dot-ai.sh` | `docs/manual/03-reference/01-dot-cli.md` | **smoke** — performs a paid LLM round-trip (network) |
 | `dot ai` | "<prompt>" / <tool> "<prompt>" one-shot | `test_fm_smoke_ai_oneshot_bare` | `help:ai` | `examples/example-dot-ai.sh` | `docs/manual/03-reference/01-dot-cli.md` | **smoke** — performs a paid LLM round-trip (network) |
-| `dot ai delegate` | "<prompt>" (usage without prompt) | `test_fm_ai_delegate_usage` | `run:ai-delegate-usage` | `examples/example-dot-ai.sh` | `docs/manual/03-reference/01-dot-cli.md` | regression |
+| `dot ai delegate` | retired: runs `dot ai start --bg` (usage without prompt) | `test_fm_ai_delegate_usage` | `run:ai-delegate-usage` | `examples/example-dot-ai.sh` | `docs/manual/03-reference/01-dot-cli.md` | regression |
 | `dot ai delegate` | "<prompt>" [max-turns] [agent] [timeout] | `test_fm_smoke_ai_delegate_prompt` | `help:ai` | `examples/example-dot-ai.sh` | `docs/manual/03-reference/01-dot-cli.md` | **smoke** — delegates to a paid model under agent policy (network) |
 | `dot ai ask` | "<question>" (usage without question) | `test_fm_ai_ask_usage` | `run:ai-ask-usage` | `examples/example-dot-ai.sh` | `docs/manual/03-reference/01-dot-cli.md` | regression |
 | `dot ai ask` | "<question>" RAG query | `test_fm_smoke_ai_ask_query` | `help:ai` | `examples/example-dot-ai.sh` | `docs/manual/03-reference/01-dot-cli.md` | **smoke** — embeds the repo and calls an LLM (network) |
-| `dot ai chat` | [tool] | `test_fm_smoke_ai_chat` | `help:ai` | `examples/example-dot-ai.sh` | `docs/manual/03-reference/01-dot-cli.md` | **smoke** — starts an interactive AI session (TTY) |
+| `dot ai start` | [tool] | `test_fm_smoke_ai_chat` | `help:ai` | `examples/example-dot-ai.sh` | `docs/manual/03-reference/01-dot-cli.md` | **smoke** — starts an interactive AI session (TTY) |
 | `dot ai install` | [tool] | `test_fm_smoke_ai_install` | `help:ai` | `examples/example-dot-ai.sh` | `docs/manual/03-reference/01-dot-cli.md` | **smoke** — installs AI CLIs (network, mutates $HOME) |
 | `dot ai install` | (no terminal, no --yes) asks first, so an unattended bulk install installs nothing | `test_fm_ai_install_unattended_installs_nothing` | `help:ai` | `examples/example-dot-ai.sh` | `docs/manual/03-reference/01-dot-cli.md` | regression |
 | `dot ai install` | --yes / DOTFILES_YES=1 installs prerequisites and tools without asking | `test_fm_ai_install_yes_flag` | `help:ai` | `examples/example-dot-ai.sh` | `docs/manual/03-reference/03-environment.md` | regression |
-| `dot ai serve` | (default) start + fleet routing with the generated token; gateway refuses a missing token and a foreign Host; stop | `test_fm_ai_serve_gateway` | `help:ai` | `examples/example-dot-ai.sh` | `docs/manual/03-reference/01-dot-cli.md` | regression |
+| `dot ai gateway serve` | (default) start + fleet routing with the generated token; gateway refuses a missing token and a foreign Host; stop | `test_fm_ai_serve_gateway` | `help:ai` | `examples/example-dot-ai.sh` | `docs/manual/03-reference/01-dot-cli.md` | regression |
 | `dot ai login` | (default) | `test_fm_smoke_ai_login` | `help:ai` | `examples/example-dot-ai.sh` | `docs/manual/03-reference/01-dot-cli.md` | **smoke** — interactive OAuth / API-key prompts (TTY, network) |
 | `dot ai` | dashboard / dash (deprecated cockpit alias) | `test_fm_smoke_ai_dashboard` | `help:ai` | `examples/example-dot-ai.sh` | `docs/manual/03-reference/01-dot-cli.md` | **smoke** — launches the cockpit TUI (interactive TTY) |
-| `dot ai` | proxy / local (deprecated alias of ai serve) | `test_fm_ai_proxy_deprecated` | `help:ai` | `examples/example-dot-ai.sh` | `docs/manual/03-reference/01-dot-cli.md` | regression |
+| `dot ai` | proxy / local (old names of `dot ai gateway serve`, until 0.2.582) | `test_fm_ai_proxy_deprecated` | `help:ai` | `examples/example-dot-ai.sh` | `docs/manual/03-reference/01-dot-cli.md` | regression |
 | `dot ai-setup` → `dot ai install --interactive` | guided AI tool setup | `test_fm_smoke_ai_setup` | `help:ai` | `examples/example-dot-ai.sh` | `docs/manual/03-reference/01-dot-cli.md` | **smoke** — interactive tool authentication (TTY, network) |
 | `dot ai-query` → `dot ai ask` | deprecated alias of ai ask (usage without question) | `test_fm_ai_query_usage` | `run:ai-query-usage` | `examples/example-dot-ai.sh` | `docs/manual/03-reference/01-dot-cli.md` | regression |
 | `dot cl` → `dot ai run claude` | (usage without prompt; deprecated bridge) | `test_fm_ai_bridge_cl` | `run:cl-usage` | `examples/example-dot-ai.sh` | `docs/manual/03-reference/01-dot-cli.md` | regression |
@@ -376,12 +376,12 @@ bash scripts/qa/check-feature-matrix.sh
 | `dot keys` (retired: exits 127 naming `dot doctor`) | sign-check with an ssh signing key configured | `test_fm_keys_sign_check_ssh` | `help:keys` | `examples/example-dot-meta.sh` | `docs/manual/command-index.md` | regression |
 | `dot sandbox` → `dot config apply --sandbox` | (default) | `test_fm_smoke_sandbox` | `help:config` | `examples/example-dot-meta.sh` | `docs/manual/command-index.md` | **smoke** — builds and runs a Docker/Podman image interactively (network, TTY) |
 | `dot mcp` | (default = doctor) | `test_fm_mcp` | `run:mcp` | `examples/example-dot-meta.sh` | `docs/manual/03-reference/01-dot-cli.md` | regression |
-| `dot mcp doctor` | (default) | `test_fm_mcp_doctor` | `run:mcp-doctor` | `examples/example-dot-meta.sh` | `docs/manual/03-reference/01-dot-cli.md` | regression |
-| `dot mcp doctor` | --json / -j, --strict / -s | `test_fm_mcp_doctor_json` | `run:mcp-doctor-json` | `examples/example-dot-meta.sh` | `docs/manual/03-reference/01-dot-cli.md` | regression |
-| `dot mcp registry` | (default table) | `test_fm_mcp_registry` | `run:mcp-registry` | `examples/example-dot-meta.sh` | `docs/manual/03-reference/01-dot-cli.md` | regression |
-| `dot mcp registry` | --json / -j | `test_fm_mcp_registry_json` | `run:mcp-registry-json` | `examples/example-dot-meta.sh` | `docs/manual/03-reference/01-dot-cli.md` | regression |
-| `dot mcp registry` | MCP_REGISTRY_CONFIG overrides the registry file | `test_fm_env_mcp_registry_config` | `run:mcp-registry` | `examples/example-dot-meta.sh` | `docs/manual/03-reference/03-environment.md` | regression |
-| `dot mcp registry` | dot_config/dotfiles/mcp-registry.json `servers` map | `test_fm_config_mcp_registry_json` | `run:mcp-registry` | `examples/example-dot-meta.sh` | `docs/manual/03-reference/02-config-files.md` | regression |
+| `dot mcp check` | (default) | `test_fm_mcp_doctor` | `run:mcp-doctor` | `examples/example-dot-meta.sh` | `docs/manual/03-reference/01-dot-cli.md` | regression |
+| `dot mcp check` | --json / -j, --strict / -s | `test_fm_mcp_doctor_json` | `run:mcp-doctor-json` | `examples/example-dot-meta.sh` | `docs/manual/03-reference/01-dot-cli.md` | regression |
+| `dot mcp list` | (default table) | `test_fm_mcp_registry` | `run:mcp-registry` | `examples/example-dot-meta.sh` | `docs/manual/03-reference/01-dot-cli.md` | regression |
+| `dot mcp list` | --json / -j | `test_fm_mcp_registry_json` | `run:mcp-registry-json` | `examples/example-dot-meta.sh` | `docs/manual/03-reference/01-dot-cli.md` | regression |
+| `dot mcp list` | MCP_REGISTRY_CONFIG overrides the registry file | `test_fm_env_mcp_registry_config` | `run:mcp-registry` | `examples/example-dot-meta.sh` | `docs/manual/03-reference/03-environment.md` | regression |
+| `dot mcp list` | dot_config/dotfiles/mcp-registry.json `servers` map | `test_fm_config_mcp_registry_json` | `run:mcp-registry` | `examples/example-dot-meta.sh` | `docs/manual/03-reference/02-config-files.md` | regression |
 | `dot mcp serve` | stdio MCP server: JSON-RPC 2.0 on stdin/stdout, EOF shuts down | `test_fm_mcp_serve` | `help:mcp` | `examples/example-dot-meta.sh` | `docs/manual/03-reference/01-dot-cli.md` | regression |
 | `dot mcp` | <unknown> (usage, exit 1) | `test_fm_mcp_unknown` | `help:mcp` | `examples/example-dot-meta.sh` | `docs/manual/03-reference/01-dot-cli.md` | regression |
 | `dot mode` → `dot agent mode` | (default = current) | `test_fm_mode` | `run:mode` | `examples/example-dot-agent.sh` | `docs/manual/03-reference/01-dot-cli.md` | regression |
@@ -419,8 +419,8 @@ bash scripts/qa/check-feature-matrix.sh
 | `dot agent a2a-card` | (default) | `test_fm_agent_a2a_card` | `run:agent-a2a-card` | `examples/example-dot-agent.sh` | `docs/manual/03-reference/01-dot-cli.md` | regression |
 | `dot agent a2a-card` | --json / -j | `test_fm_agent_a2a_card_json` | `run:agent-a2a-card-json` | `examples/example-dot-agent.sh` | `docs/manual/03-reference/01-dot-cli.md` | regression |
 | `dot agent a2a-card` | --validate / --strict / -s | `test_fm_agent_a2a_card_validate` | `run:agent-a2a-card-validate` | `examples/example-dot-agent.sh` | `docs/manual/03-reference/01-dot-cli.md` | regression |
-| `dot agent conformance` | (default) | `test_fm_agent_conformance` | `run:agent-conformance` | `examples/example-dot-agent.sh` | `docs/manual/03-reference/01-dot-cli.md` | regression |
-| `dot agent conformance` | --json / -j, --strict / -s | `test_fm_agent_conformance_json` | `run:agent-conformance-json` | `examples/example-dot-agent.sh` | `docs/manual/03-reference/01-dot-cli.md` | regression |
+| `dot agent card check` | (default) | `test_fm_agent_conformance` | `run:agent-conformance` | `examples/example-dot-agent.sh` | `docs/manual/03-reference/01-dot-cli.md` | regression |
+| `dot agent card check` | --json / -j, --strict / -s | `test_fm_agent_conformance_json` | `run:agent-conformance-json` | `examples/example-dot-agent.sh` | `docs/manual/03-reference/01-dot-cli.md` | regression |
 | `dot agent` | <unknown> (usage, exit 1) | `test_fm_agent_unknown` | `run:agent` | `examples/example-dot-agent.sh` | `docs/manual/03-reference/01-dot-cli.md` | regression |
 
 ## agents.sh
@@ -447,15 +447,15 @@ bash scripts/qa/check-feature-matrix.sh
 | `dot fleet drift` | history [count] | `test_fm_fleet_drift_history` | `run:fleet-drift-history` | `examples/example-dot-fleet.sh` | `docs/manual/03-reference/01-dot-cli.md` | regression |
 | `dot fleet drift` | predict | `test_fm_fleet_drift_predict` | `run:fleet-drift-predict` | `examples/example-dot-fleet.sh` | `docs/manual/03-reference/01-dot-cli.md` | regression |
 | `dot fleet drift` | <unknown> (exit 1) | `test_fm_fleet_drift_unknown` | `help:fleet` | `examples/example-dot-fleet.sh` | `docs/manual/03-reference/01-dot-cli.md` | regression |
-| `dot fleet events` | [count] | `test_fm_fleet_events` | `run:fleet-events` | `examples/example-dot-fleet.sh` | `docs/manual/03-reference/01-dot-cli.md` | regression |
-| `dot fleet events` | (no events recorded yet) | `test_fm_fleet_events_empty` | `help:fleet` | `examples/example-dot-fleet.sh` | `docs/manual/03-reference/01-dot-cli.md` | regression |
+| `dot fleet log show` | [count] | `test_fm_fleet_events` | `run:fleet-events` | `examples/example-dot-fleet.sh` | `docs/manual/03-reference/01-dot-cli.md` | regression |
+| `dot fleet log show` | (no events recorded yet) | `test_fm_fleet_events_empty` | `help:fleet` | `examples/example-dot-fleet.sh` | `docs/manual/03-reference/01-dot-cli.md` | regression |
 | `dot fleet namespace` | show (default) | `test_fm_fleet_namespace` | `run:fleet-namespace` | `examples/example-dot-fleet.sh` | `docs/manual/03-reference/01-dot-cli.md` | regression |
-| `dot fleet ns` | alias of fleet namespace | `test_fm_fleet_ns_alias` | `help:fleet` | `examples/example-dot-fleet.sh` | `docs/manual/03-reference/01-dot-cli.md` | regression |
+| `dot fleet ns` | old spelling of `dot fleet namespace` | `test_fm_fleet_ns_alias` | `help:fleet` | `examples/example-dot-fleet.sh` | `docs/manual/03-reference/01-dot-cli.md` | regression |
 | `dot fleet namespace` | set <name> (writes .chezmoidata.toml) | `test_fm_fleet_namespace_set` | `help:fleet` | `examples/example-dot-fleet.sh` | `docs/manual/03-reference/01-dot-cli.md` | regression |
 | `dot fleet namespace` | set <invalid> (exit 1) / set (no name, exit 1) / <unknown> (exit 1) | `test_fm_fleet_namespace_set_invalid` | `help:fleet` | `examples/example-dot-fleet.sh` | `docs/manual/03-reference/01-dot-cli.md` | regression |
-| `dot fleet enforce` | status (default) | `test_fm_fleet_enforce` | `run:fleet-enforce` | `examples/example-dot-fleet.sh` | `docs/manual/03-reference/01-dot-cli.md` | regression |
-| `dot fleet enforce` | set advisory\|strict (writes agent-profiles.json) | `test_fm_fleet_enforce_set` | `help:fleet` | `examples/example-dot-fleet.sh` | `docs/manual/03-reference/01-dot-cli.md` | regression |
-| `dot fleet enforce` | set <invalid> (exit 1) / set (no mode, exit 1) / <unknown> (exit 1) | `test_fm_fleet_enforce_set_invalid` | `help:fleet` | `examples/example-dot-fleet.sh` | `docs/manual/03-reference/01-dot-cli.md` | regression |
+| `dot fleet policy show` | (default) | `test_fm_fleet_enforce` | `run:fleet-enforce` | `examples/example-dot-fleet.sh` | `docs/manual/03-reference/01-dot-cli.md` | regression |
+| `dot fleet policy set` | advisory\|strict (writes agent-profiles.json) | `test_fm_fleet_enforce_set` | `help:fleet` | `examples/example-dot-fleet.sh` | `docs/manual/03-reference/01-dot-cli.md` | regression |
+| `dot fleet policy set` | <invalid> (exit 1) / no mode (exit 64) / <unknown> verb (exit 127) | `test_fm_fleet_enforce_set_invalid` | `help:fleet` | `examples/example-dot-fleet.sh` | `docs/manual/03-reference/01-dot-cli.md` | regression |
 | `dot fleet apply` | --dry-run / -n | `test_fm_fleet_apply_dry_run` | `run:fleet-apply-dry-run` | `examples/example-dot-fleet.sh` | `docs/manual/03-reference/01-dot-cli.md` | regression |
 | `dot fleet apply` | --host <name>, --cmd <shell>, --jobs / -j <n> | `test_fm_fleet_apply_host_cmd` | `help:fleet` | `examples/example-dot-fleet.sh` | `docs/manual/03-reference/01-dot-cli.md` | regression |
 | `dot fleet apply` | --host <unknown> (exit 1) / unknown flag (exit 1) | `test_fm_fleet_apply_host_unknown` | `help:fleet` | `examples/example-dot-fleet.sh` | `docs/manual/03-reference/01-dot-cli.md` | regression |
@@ -575,12 +575,12 @@ hunted through the table.
 | `dot teleport` → `dot fleet push` | user@host | opens an SSH session to a remote host (network) |
 | `dot bundle` → `dot config export` | [output-dir] | archives the checkout plus tool caches with zstd (hundreds of MB, minutes) |
 | `dot ai` | (default cockpit TUI) | launches the Bubble Tea cockpit / gum launcher (interactive TTY) |
-| `dot ai tools` | install (alias of ai install) | installs AI CLIs through mise/native installers (network, mutates $HOME) |
+| `dot ai tools` | install (old spelling of `dot ai install`) | installs AI CLIs through mise/native installers (network, mutates $HOME) |
 | `dot ai run` | "<prompt>" one-shot on Claude | performs a paid LLM round-trip (network) |
 | `dot ai` | "<prompt>" / <tool> "<prompt>" one-shot | performs a paid LLM round-trip (network) |
 | `dot ai delegate` | "<prompt>" [max-turns] [agent] [timeout] | delegates to a paid model under agent policy (network) |
 | `dot ai ask` | "<question>" RAG query | embeds the repo and calls an LLM (network) |
-| `dot ai chat` | [tool] | starts an interactive AI session (TTY) |
+| `dot ai start` | [tool] | starts an interactive AI session (TTY) |
 | `dot ai install` | [tool] | installs AI CLIs (network, mutates $HOME) |
 | `dot ai login` | (default) | interactive OAuth / API-key prompts (TTY, network) |
 | `dot ai` | dashboard / dash (deprecated cockpit alias) | launches the cockpit TUI (interactive TTY) |
@@ -641,7 +641,7 @@ these drive a throwaway copy of the repo instead, and then assert the checkout
 is still clean:
 
 - `dot fleet namespace set`: `defaults/.chezmoidata.toml`
-- `dot fleet enforce set`: `defaults/dot_config/dotfiles/agent-profiles.json`
+- `dot fleet policy set`: `defaults/dot_config/dotfiles/agent-profiles.json`
 - `dot shell alias export` with no `--output` (was `dot aliases cheatsheet`): `docs/ALIASES_CHEATSHEET.md`
 
 `dot theme set` is NOT one of them, contrary to an earlier note here.

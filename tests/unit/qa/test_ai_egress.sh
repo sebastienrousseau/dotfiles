@@ -164,12 +164,11 @@ while IFS='|' read -r _ command _; do
     *) row 0 "$command" ;;
   esac
 done < <(grep '^cmd|' "$REPO_ROOT/plugins/ai/commands.txt")
-row 0 "ai status"
 row 0 "ai update --check"
 row 0 "ai start --bg" codex
 if [[ -x "$H/.local/bin/dot-ai-tui" ]]; then
   # Both end when told to.
-  LIMIT=3 row 124 "ai watch"
+  LIMIT=3 row 124 "ai status --watch"
   LIMIT=8 TTY=1 row 124 "ai" # the cockpit
 fi
 

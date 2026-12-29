@@ -168,7 +168,7 @@ ai_install_report() {
   esac
 }
 
-# ai_prereq_rows: prerequisite health for `dot ai doctor`.
+# ai_prereq_rows: prerequisite health for `dot ai check`.
 ai_prereq_rows() {
   _ai_prereq_row mise "installs most AI tools" "dot system update --yes (or dot ai install --yes)"
   _ai_prereq_row node "npm-based tools (codex, copilot, qwen, …)" "mise install node"

@@ -232,22 +232,6 @@ _dot_resolve_object() {
   fi
 }
 
-# _dot_warn_deprecated NAME NEW ARGS: tell the user once per shell session.
-# Help (-h, --help) warns without recording it: help writes nothing.
-_dot_warn_deprecated() {
-  local dir="${XDG_STATE_HOME}/dot/cli/deprecated" seen=""
-  local mark="$dir/${PPID:-0}"
-  [[ -f "$mark" ]] && seen="$(<"$mark")"
-  case $'\n'"$seen"$'\n' in *$'\n'"$1"$'\n'*) return 0 ;; esac
-  printf "dot: 'dot %s' is deprecated; use 'dot %s' (it stops working in %s)\n" \
-    "$1" "$2" "$_NAME_UNTIL" >&2
-  case " $3 " in *" --help "* | *" -h "*) return 0 ;; esac
-  # One marker per shell; markers of shells gone since yesterday are pruned.
-  find "$dir" -type f -mtime +0 -delete 2>/dev/null || true
-  mkdir -p "$dir" 2>/dev/null && printf '%s\n' "$1" >>"$mark" 2>/dev/null
-  return 0
-}
-
 # _dot_gnu_flags WORD...: GNU flags (N9). -V and --version print one
 # parseable line, `dot <version>` (`dot version` keeps the banner), and -v
 # is --verbose. Sets _ARGV.
@@ -267,21 +251,17 @@ _dot_gnu_flags() {
   return 0
 }
 
-# _dot_old_name WORD...: a deprecated name runs and warns until its release,
-# then exits 127 like a removed one; a shortcut becomes its target. Sets
-# _ARGV, and _NAME_KIND to dom when the words now start with a domain.
+# _dot_old_name WORD...: an old name, or an old word of a domain (`dot ai
+# dashboard`), warns or stops (_dot_old_used); a shortcut becomes its target.
+# Sets _ARGV, and _NAME_KIND to dom when the words now start with a domain.
 _dot_old_name() {
   _ARGV=("$@")
   _dot_lookup "$1"
   case "$_NAME_KIND" in
-    deprecated | removed)
-      if [[ "$_NAME_KIND" == removed ]] || _dot_version_ge "$VERSION" "$_NAME_UNTIL"; then
-        printf "dot: 'dot %s' was removed; use 'dot %s' [dot.cli.E0002]\n" "$1" "$_NAME_TARGET" >&2
-        exit 127
-      fi
-      _dot_longest leg "$@" # the spelling of this exact invocation, if any
-      _dot_warn_deprecated "$1" "${_BEST:-$_NAME_TARGET}" "$*"
+    dom)
+      [[ "${2:--}" == -* ]] || ! _dot_record alias "$1 $2" || _dot_old_used "$1 $2" "$@"
       ;;
+    deprecated | removed) _dot_old_used "$1" "$@" ;;
     shortcut)
       # shellcheck disable=SC2206 # the target is words
       _ARGV=($_NAME_TARGET "${@:2}")
@@ -289,6 +269,13 @@ _dot_old_name() {
       ;;
   esac
   return 0
+}
+
+# _dot_old_used NAME WORD...: loads old-names.sh, which replaces this.
+_dot_old_used() {
+  # shellcheck source=old-names.sh
+  source "${BASH_SOURCE[0]%/*}/old-names.sh"
+  _dot_old_used "$@"
 }
 
 # _dot_planned DOMAIN WORD...: true when the words name a declared command

@@ -172,6 +172,21 @@ class Aliases(Fixture):
         self.append("mcp", '[[aliases]]\nname = "fleet"\ntarget = "mcp list"\nkind = "removed"\n')
         self.assertFails("alias 'fleet' shadows a domain")
 
+    def old_word(self, name, kind="removed"):
+        self.append("mcp", f'[[aliases]]\nname = "{name}"\ntarget = "mcp list"\nkind = "{kind}"\n')
+
+    def test_an_old_word_belongs_to_its_domain(self):
+        self.old_word("tool registry")
+        self.assertFails("mcp: alias 'tool registry' is an old word of another domain")
+
+    def test_an_old_word_is_no_word_of_today(self):
+        self.old_word("mcp check")
+        self.assertFails("mcp: alias 'mcp check' shadows a command or object")
+
+    def test_an_old_word_is_no_shortcut(self):
+        self.old_word("mcp registry", "shortcut")
+        self.assertFails("mcp: alias 'mcp registry' has two words, so it cannot be a shortcut")
+
     def test_target_with_unknown_command(self):
         self.edit("fleet", 'target = "fleet push"', 'target = "fleet deploy"')
         self.assertFails("'deploy' is neither an object nor a command of 'fleet'")

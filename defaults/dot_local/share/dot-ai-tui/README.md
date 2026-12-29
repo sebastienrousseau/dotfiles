@@ -31,7 +31,7 @@ Only metadata is read — never prompts, replies or tool output. Transcripts
 are tailed every 2s off the UI goroutine; `≥` marks a Claude total from a
 file too large to read whole (first read is capped at 4 MiB).
 
-`dot-ai-tui watch` (`dot ai watch`) listens for the agent events each
+`dot-ai-tui watch` (`dot ai status --watch`) listens for the agent events each
 agent's hook sends (`dot cli hook run`, see `dot cli hook install`) on
 `$XDG_RUNTIME_DIR/dot/agent-events.sock` (`$TMPDIR` on macOS), prints each
 change of state, and posts a desktop notification when a session becomes

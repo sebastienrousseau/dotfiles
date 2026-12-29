@@ -283,7 +283,7 @@ test_start "fleet_enforce_set_requires_mode"
 out="$(fleet enforce set 2>&1)"
 rc=$?
 assert_equals 64 "$rc" "missing mode is a usage error (64)"
-assert_contains "usage: dot fleet enforce set" "$out" "usage printed"
+assert_contains "usage: dot fleet policy set" "$out" "usage printed"
 
 test_start "fleet_enforce_set_rejects_unknown_mode"
 out="$(fleet enforce set lenient 2>&1)"
@@ -304,7 +304,7 @@ test_start "fleet_enforce_unknown_subcommand"
 out="$(fleet enforce bogus 2>&1)"
 rc=$?
 assert_equals 64 "$rc" "unknown enforce subcommand is a usage error (64)"
-assert_contains "usage: dot fleet enforce" "$out" "usage printed"
+assert_contains "usage: dot fleet policy" "$out" "usage printed"
 
 # ── apply ───────────────────────────────────────────────────────────
 HOSTS="$TMP/fleet.toml"

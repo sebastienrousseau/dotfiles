@@ -76,6 +76,9 @@ These work with every command:
 | `dot ai policy check` | `--policy <file>` | Policy file (default ~/.config/dotfiles/ai-policy.toml) |
 | `dot ai pattern export` | `--hc` | To ~/.config/herdr-core/templates (required) |
 | `dot ai pattern export` | `--agent <name>` | Agent the template runs (default claude) |
+| `dot ai status` | `--fleet` | On every host of fleet.toml too |
+| `dot ai status` | `--watch` | Follow the states; notify when an agent is blocked |
+| `dot ai status` | `--json` | Print cli/agent-event.v1 (ai/fleet-status.v1 with --fleet) |
 | `dot ai wait` | `--timeout <seconds>` | Stop waiting after this long (default 180) |
 | `dot attest show` | `--json`, `-j` | Print JSON |
 | `dot attest show` | `--write <file>`, `-w` | Write the attestation to a file |

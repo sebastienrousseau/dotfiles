@@ -23,7 +23,7 @@ source "$SCRIPT_DIR/../framework/feature_matrix_lib.sh"
 trap fm_sandbox_teardown EXIT
 fm_sandbox_setup
 
-# Seed the AI status cache. Without it `dot ai tools` probes nineteen CLIs
+# Seed the AI status cache. Without it `dot ai list` probes nineteen CLIs
 # with an 8s timeout each; with it the read path is exercised in
 # milliseconds and the assertions can pin an exact version string that could
 # only have come from the cache.
@@ -40,7 +40,7 @@ fm_seed_ai_cache() {
 test_fm_ai_tools() {
   fm_seed_ai_cache
   test_start "fm_ai_tools"
-  DOTFILES_AI_STATUS_TTL=99999 fm_run ai tools
+  DOTFILES_AI_STATUS_TTL=99999 fm_run ai list
   fm_expect_rc 0
   test_start "fm_ai_tools_shows_the_status_table"
   fm_expect_out "AI CLI Status"
@@ -71,7 +71,7 @@ test_fm_env_dotfiles_ai_status_ttl() {
   # version string can only appear if the cache was used.
   fm_seed_ai_cache
   test_start "fm_env_dotfiles_ai_status_ttl"
-  DOTFILES_AI_STATUS_TTL=99999 fm_run ai tools
+  DOTFILES_AI_STATUS_TTL=99999 fm_run ai list
   fm_expect_rc 0
   test_start "fm_env_dotfiles_ai_status_ttl_uses_the_cache"
   fm_expect_out "9.9.9-fixture"
@@ -133,7 +133,7 @@ test_fm_ai_doctor() {
   # row installs its own.
   fm_stub dot-ai-proxy 'printf "fm-proxy-stub argv=%s\n" "$*"'
   test_start "fm_ai_doctor"
-  fm_run ai doctor
+  fm_run ai check
   fm_expect_rc 0
   test_start "fm_ai_doctor_reports"
   fm_expect_out "AI doctor"
@@ -193,14 +193,14 @@ test_fm_ai_proxy_deprecated() {
   fm_run ai proxy
   fm_expect_rc 0
   test_start "fm_ai_proxy_deprecated_warns"
-  fm_expect_err "use: dot ai gateway serve"
+  fm_expect_err "use 'dot ai gateway serve'"
   test_start "fm_ai_proxy_deprecated_hands_off_to_the_proxy"
   fm_expect_out_matches "^fm-proxy-stub argv=$"
   test_start "fm_ai_local_deprecated"
   fm_run ai local status
   fm_expect_rc 0
   test_start "fm_ai_local_deprecated_warns"
-  fm_expect_err "use: dot ai gateway serve"
+  fm_expect_err "use 'dot ai gateway serve'"
   test_start "fm_ai_local_deprecated_hands_off_to_the_proxy"
   fm_expect_out_matches "^fm-proxy-stub argv=local status$"
   rm -f "$FM_SANDBOX/bin/dot-ai-proxy"
@@ -216,11 +216,11 @@ test_fm_smoke_ai_ask_query() { fm_smoke ai; }
 test_fm_smoke_ai_chat() { fm_smoke ai; }
 test_fm_smoke_ai_install() { fm_smoke ai; }
 test_fm_ai_serve_gateway() {
-  # `dot ai serve` starts the real gateway through the real proxy script
+  # `dot ai gateway serve` starts the real gateway through the real proxy script
   # (repo copies, via wrapper stubs: chezmoi sources are not +x) and routes
   # the roster with the generated token. The HTTP rules are then checked on a
   # gateway this test owns, since the sandbox kills a command's process
-  # group when it returns. `dot ai serve stop` removes the routing.
+  # group when it returns. `dot ai gateway serve stop` removes the routing.
   if ! command -v python3 >/dev/null 2>&1 || ! command -v curl >/dev/null 2>&1; then
     test_start "fm_ai_serve_gateway"
     test_skip "python3/curl is not installed"
@@ -237,7 +237,7 @@ printf "%s\n" "{\"type\":\"result\",\"is_error\":false,\"result\":\"ok\",\"usage
 
   test_start "fm_ai_serve_gateway_starts"
   # A fake upstream key: the gateway's default (API-key) mode needs one.
-  ANTHROPIC_API_KEY=sk-ant-fake-upstream DOT_AI_PORT="$port" fm_run ai serve
+  ANTHROPIC_API_KEY=sk-ant-fake-upstream DOT_AI_PORT="$port" fm_run ai gateway serve
   fm_expect_rc 0
   test_start "fm_ai_serve_gateway_start_reports"
   fm_expect_any "Proxy started"
@@ -272,8 +272,8 @@ printf "%s\n" "{\"type\":\"result\",\"is_error\":false,\"result\":\"ok\",\"usage
   wait "$gw_pid" 2>/dev/null
 
   test_start "fm_ai_serve_stop"
-  DOT_AI_PORT="$port" fm_run ai serve stop
-  # The harness killed the gateway's process group when `dot ai serve`
+  DOT_AI_PORT="$port" fm_run ai gateway serve stop
+  # The harness killed the gateway's process group when `dot ai gateway serve`
   # returned, so serve.pid names a dead process. A stop must still exit 0,
   # say the proxy is not running, and clear the stale pid file.
   fm_expect_rc 0
@@ -363,7 +363,7 @@ test_fm_env_dot_ai_raw() {
   # DOT_AI_RAW suppresses the product banner so callers get clean, pipeable
   # output. Compare against a run with the banner explicitly enabled.
   test_start "fm_env_dot_ai_raw_banner_on_by_default"
-  DOTFILES_SHOW_LOGO=1 fm_run ai tools
+  DOTFILES_SHOW_LOGO=1 fm_run ai list
   local with_banner="$FM_OUT"
   if [[ "$with_banner" == *"◈"* ]]; then
     fm_pass "banner present without DOT_AI_RAW"
@@ -374,7 +374,7 @@ test_fm_env_dot_ai_raw() {
   fi
 
   test_start "fm_env_dot_ai_raw_suppresses_banner"
-  DOT_AI_RAW=1 DOTFILES_SHOW_LOGO=1 fm_run ai tools
+  DOT_AI_RAW=1 DOTFILES_SHOW_LOGO=1 fm_run ai list
   if [[ "$FM_OUT" == *"◈"* ]]; then
     fm_fail "banner still printed with DOT_AI_RAW=1"
   else

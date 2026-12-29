@@ -14,5 +14,5 @@ alias dv = dot --version
 alias dd = dot doctor
 alias dm = dot agent mode list
 alias da = dot agent list
-alias dmc = dot mcp registry
+alias dmc = dot mcp list
 alias datt = dot attest --json

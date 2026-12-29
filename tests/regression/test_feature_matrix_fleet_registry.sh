@@ -148,14 +148,14 @@ test_fm_fleet_events() {
     fm_run fleet status
   done
   test_start "fm_fleet_events"
-  fm_run fleet events
+  fm_run fleet log show
   fm_expect_rc 0
   test_start "fm_fleet_events_reads_the_event_log"
   fm_expect_out "Fleet Events (last 20)"
   test_start "fm_fleet_events_lists_the_status_events"
   fm_expect_out_matches 'status +[0-9]{4}-[0-9]{2}-[0-9]{2}T'
   test_start "fm_fleet_events_count_argument"
-  fm_run fleet events 3
+  fm_run fleet log show 3
   fm_expect_rc 0
   test_start "fm_fleet_events_count_argument_limits_the_listing"
   local shown
@@ -170,7 +170,7 @@ test_fm_fleet_events() {
 test_fm_fleet_events_empty() {
   rm -f "$XDG_STATE_HOME/dot/fleet/log.jsonl"
   test_start "fm_fleet_events_empty"
-  fm_run fleet events
+  fm_run fleet log show
   fm_expect_rc 0
   test_start "fm_fleet_events_empty_says_so"
   fm_expect_out "No fleet events recorded yet"
@@ -263,14 +263,14 @@ test_fm_fleet_namespace_set_invalid() {
   fm_run fleet namespace zzz-not-a-subcommand
   fm_expect_rc 64
   test_start "fm_fleet_namespace_unknown_subcommand_usage"
-  fm_expect_stderr "usage: dot fleet namespace [show|set <name>]"
+  fm_expect_stderr "usage: dot fleet namespace list | set <name>"
 }
 
 test_fm_fleet_enforce() {
   # Reads the checkout's agent-profiles.json through jq (the file's other
   # enforce rows already require jq).
   test_start "fm_fleet_enforce"
-  fm_run fleet enforce
+  fm_run fleet policy show
   fm_expect_rc 0
   test_start "fm_fleet_enforce_reports_the_mode"
   fm_expect_out "RBAC Enforcement"
@@ -287,7 +287,7 @@ test_fm_fleet_enforce_set() {
   local repo
   repo="$(fm_repo_copy)"
   test_start "fm_fleet_enforce_set"
-  fm_run_bin "$repo/bin/dot" fleet enforce set strict
+  fm_run_bin "$repo/bin/dot" fleet policy set strict
   fm_expect_rc 0
   test_start "fm_fleet_enforce_set_persists"
   local mode
@@ -298,7 +298,7 @@ test_fm_fleet_enforce_set() {
   else
     fm_fail "enforcement not persisted (got '$mode')"
   fi
-  fm_run_bin "$repo/bin/dot" fleet enforce set advisory
+  fm_run_bin "$repo/bin/dot" fleet policy set advisory
   test_start "fm_fleet_enforce_set_round_trips"
   mode="$(jq -r '.rbac.enforcement' \
     "$repo/defaults/dot_config/dotfiles/agent-profiles.json" 2>/dev/null)"
@@ -313,21 +313,21 @@ test_fm_fleet_enforce_set_invalid() {
   local repo
   repo="$(fm_repo_copy)"
   test_start "fm_fleet_enforce_set_invalid"
-  fm_run_bin "$repo/bin/dot" fleet enforce set zzz-not-a-mode
+  fm_run_bin "$repo/bin/dot" fleet policy set zzz-not-a-mode
   fm_expect_rc 1
   test_start "fm_fleet_enforce_set_invalid_message"
   fm_expect_any "Invalid enforcement mode" "advisory or strict"
   test_start "fm_fleet_enforce_set_missing_mode"
-  fm_run_bin "$repo/bin/dot" fleet enforce set
+  fm_run_bin "$repo/bin/dot" fleet policy set
   # A usage error exits 64 with the usage on stderr (dot_usage_error, v0.2.548).
   fm_expect_rc 64
   test_start "fm_fleet_enforce_set_missing_mode_usage"
-  fm_expect_stderr "usage: dot fleet enforce set <advisory|strict>"
+  fm_expect_stderr "usage: dot fleet policy set <advisory|strict>"
   test_start "fm_fleet_enforce_unknown_subcommand"
-  fm_run fleet enforce zzz-not-a-subcommand
-  fm_expect_rc 64
+  fm_run fleet policy zzz
+  fm_expect_rc 127
   test_start "fm_fleet_enforce_unknown_subcommand_usage"
-  fm_expect_stderr "usage: dot fleet enforce [status|set <advisory|strict>]"
+  fm_expect_stderr "'dot fleet policy zzz' is not a command"
 }
 
 # ── fleet apply ────────────────────────────────────────────────────────────

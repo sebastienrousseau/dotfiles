@@ -47,6 +47,7 @@ dot — one command for this machine. Built commands, by domain:
   dot ai policy show — The AI policy rules in force for an agent
   dot ai policy check — Validate the AI policy and name the active mode
   dot ai pattern export — Write patterns as herdr-core templates
+  dot ai status — Each agent session's state and cost
   dot ai send — Give a background agent text and submit it
   dot ai wait — Wait until a background agent stops working
 
