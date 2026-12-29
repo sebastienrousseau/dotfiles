@@ -226,10 +226,10 @@ check_dev_tools() {
 
   if has_command fnm; then
     check "fnm (Node version manager)" "pass"
-  elif has_command mise && has_command node; then
+  elif has_command mise; then
     check "Node version manager" "pass" "mise"
   else
-    check "fnm" "warn" "Not installed"
+    check "Node version manager" "warn" "Not installed (mise or fnm)"
   fi
 
   if has_command python3; then
