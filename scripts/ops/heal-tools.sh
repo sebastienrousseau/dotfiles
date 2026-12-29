@@ -4,7 +4,8 @@
 # shellcheck disable=SC2034
 # =============================================================================
 
-HEAL_TOOLS_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+HEAL_TOOLS_DIR="${BASH_SOURCE[0]%/*}"
+[[ "$HEAL_TOOLS_DIR" == /* ]] || HEAL_TOOLS_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck source=../../lib/dot/verified-download.sh disable=SC1091
 source "$HEAL_TOOLS_DIR/../../lib/dot/verified-download.sh"
 # heal-tools.sh — Tool installation helpers for heal.sh
@@ -80,7 +81,7 @@ install_package() {
 }
 
 # Map command names to package names per package manager
-get_package_name() {
+package_of() {
   local cmd="$1"
 
   case "$cmd" in
@@ -200,7 +201,7 @@ _do_install() {
 
   # System package manager
   local pkg
-  pkg=$(get_package_name "$cmd")
+  pkg=$(package_of "$cmd")
   install_package "$pkg"
 }
 

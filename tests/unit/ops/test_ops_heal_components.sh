@@ -288,7 +288,7 @@ test_start "install_package_uses_sudo_with_apt"
 reset_home
 stub apt-get
 stub sudo
-heal 'install_package "$(get_package_name rg)"'
+heal 'install_package "$(package_of rg)"'
 assert_equals "0" "$?" "an apt install succeeds"
 assert_contains "sudo apt-get install -y -qq ripgrep" "$(calls)" "rg is installed as ripgrep through sudo apt-get"
 

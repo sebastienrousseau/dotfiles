@@ -67,7 +67,7 @@ The interface follows ADR-020 (`dot ai <verb>`), modelled on the Claude CLI: bar
 | `dot ai policy check` | Validate the policy and name the active mode |
 | `dot ai login [tool]` | Authenticate a tool |
 | `dot ai check [--on <host>]` | Health-check the roster and the gateway (`dot ai doctor`); `--on` runs it on a host in `fleet.toml` |
-| `dot ai status [--fleet] [--json]` | Each agent session of the last 24 h, its state and (with the cockpit binary) its cost, from the hooks' state files; `--fleet` adds every host in `fleet.toml`; the cockpit header and the tmux status bar show the same count (`3 agents · 1 blocked`) |
+| `dot ai status [--fleet] [--json]` | Each agent session of the last 24 h, its state and (with the cockpit binary) its cost, from the hooks' state files; `--fleet` adds every host in `fleet.toml`; the tmux status bar shows the count (`3 agents · 1 blocked`) |
 | `dot ai status --watch` | Follow agents' states live; a desktop notification when one is blocked |
 | `dot ai start --bg <tool> [task]` | Start an agent in a terminal of its own (herdr-core, else tmux), optionally with a task |
 | `dot ai send <name> <text>` / `dot ai wait [<name>]` | Give a background agent more work; wait until it stops working |
@@ -477,7 +477,6 @@ The [OWASP Top 10 for Agentic Applications 2026](https://genai.owasp.org/resourc
 | `dot ai install kimi` | `code.kimi.com` |
 | `dot ai install perplexity` | `releases.perplexity.ai` |
 | `dot ai install codex`, when mise is missing | `github.com` |
-| `dot ai` (the cockpit) | `127.0.0.1:3456` |
 | `dot ai check` | `127.0.0.1:3456` |
 | `dot ai gateway serve` | `127.0.0.1:3456` |
 | `dot ai gateway show` | `127.0.0.1:3456` |

@@ -6,6 +6,7 @@ This file documents all notable changes to this project. The format follows [Kee
 
 ### Security
 
+- In `dot ai`, a letter allows a request only when the question has been on the screen for 0.7 s and the letter is no part of a word. An agent cannot take the keys meant for the screen, and a project cannot make the screen run a program or read files outside of it.
 - The deny list for AI agents finds a denied command behind `sudo`, `env`, `xargs`, `bash -c`, `then`, `do`, in a subshell and in `<( )`. It missed 42 of the 52 ways to write one that are now tested.
 - `dot config export` makes no bundle when it cannot look for your age key in every file. A search that broke off let the key into the archive.
 - The scan for secrets fails when it cannot read the whole list of files. It passed on the part it got.
@@ -34,6 +35,8 @@ This file documents all notable changes to this project. The format follows [Kee
 
 ### Added
 
+- Every command has a time limit in CI on Linux and macOS, or a stated reason for having none. Every command that only reads is run with each thing it needs taken away, and must then fail and change nothing.
+- CI checks that the names of functions and tests say what they mean.
 - `dot ai` is one screen for every AI agent: your threads at the left, the conversation in the middle, the changes at the right, one box to write in. Several agents work at the same time. A new thread asks before it runs a command or changes a file. Claude Code, Codex and the agents of the Agent Client Protocol (Goose, Kimi, Antigravity, OpenCode, Copilot, Qwen) show their questions there; any other agent answers as text. Each runs through `dot ai start`, in the sandbox and under your policy.
 - The screen fits any window from 24 columns by 10 rows, so a quarter of a display is enough.
 - `--quiet`, `--plain`, `--no-color` and `--no-motion` work in every command.
@@ -50,7 +53,7 @@ This file documents all notable changes to this project. The format follows [Kee
 
 ### Changed
 
-- **Breaking:** `dot ai` opens a new screen (see Added). The old cockpit, its `/` commands and its saved chat are gone, and so are the settings `DOT_AI_SNAPSHOT`, `DOT_AI_SPLASH` and `DOT_AI_TOOL`, and `DOT_UI_PANEL`, which nothing drew with.
+- **Breaking:** `dot ai` opens a new screen (see Added). Gone with the old one: its saved chat, its table of processes and the key that stopped one, code coloured by language, and the settings `DOT_AI_SNAPSHOT`, `DOT_AI_SPLASH` and `DOT_AI_TOOL`. `DOT_UI_PANEL`, which nothing drew with, is gone too.
 - **Breaking:** The archives of compiled programs for Windows hold `dot-mcp.exe` and `dot-policy.exe` only. The other two draw on macOS and Linux terminals, and nothing on Windows started them.
 - **Breaking:** `dot shell alias export` prints the aliases. It wrote a file into the folder you were in; name one to get it.
 - **Breaking:** The maintainer's own rules for AI agents (`~/.claude/CLAUDE.md`, `~/.codex/AGENTS.md` and the like) and the nightly copy of the maintainer's repositories are no longer installed for anybody else. An update names the files that are left and deletes none, since you may have written in them. Only the maintainer's computers need `maintainer = true` under `[data.features]`, before the update.
@@ -60,8 +63,7 @@ This file documents all notable changes to this project. The format follows [Kee
 - **Breaking:** Ansible no longer runs every task as root. A play that needs root says `become: true`; for one command, add `-b`.
 - **Breaking:** A command without its argument exits 64 and shows its own usage. Twelve of them exited 1 or 2.
 - `dot-ui` and `dot-ai-tui`, the programs behind lists, tables and `dot ai`, are written in Rust with petitcarnets, in place of Go with Bubble Tea. A table is drawn in under 1 ms, where it took about 20. The first `dot ai cost show` over 262 MB of transcripts takes 48 ms instead of 1.2 s, and a twelfth of the memory.
-- Commands start far fewer processes: planning the sandbox took 1,400 of them.
-- CI holds every reading command to a time limit, two to three times its median.
+- `dot` starts about a third of the processes it did. `dot agent mode run` and `dot agent policy show` are several times faster.
 - The standards that `dot` installs in `~/Code` are at 0.0.31.
 - `install.sh` backs up only the files that it will change.
 - An update removes a file that an earlier release installed and this one does not, when you did not change it. One of them, `~/.local/bin/ip`, hid the system's `ip`.
@@ -73,6 +75,10 @@ This file documents all notable changes to this project. The format follows [Kee
 
 ### Fixed
 
+- `dot ai ask which key lists files` sends the whole question. It sent "which".
+- `dot theme font install` tries every font you name, says which failed, and then fails. On a Mac it hid every failure.
+- `dot doctor fix` counts a repair only when it holds, and fails when one does not. A folder it could not make had a green tick.
+- An apply no longer puts the tests of `dot ai` into your home.
 - AI agents run in the macOS sandbox. In 0.2.580, Claude Code could run no command there, Codex could not connect, and the system's `curl` refused every address.
 - `dot config update` works when mise installed `dot`, and a failed update no longer removes the release that is in use.
 - `dot system update` keeps the old versions of your tools when mise cannot say which are still needed. It took no answer for "none" and removed them.

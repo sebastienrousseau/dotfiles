@@ -6,7 +6,8 @@
 # changed, then runs it with the words after `dot @NAME@`.
 set -euo pipefail
 
-here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+here="${BASH_SOURCE[0]%/*}"
+[[ "$here" == /* ]] || here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 cache="${XDG_CACHE_HOME:-$HOME/.cache}/dot/@NAME@"
 bin="$cache/dot-@NAME@"
 

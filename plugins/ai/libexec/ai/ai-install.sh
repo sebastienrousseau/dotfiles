@@ -14,7 +14,8 @@
 [[ "${_DOT_LIB_AI_INSTALL_LOADED:-0}" == "1" ]] && return 0
 _DOT_LIB_AI_INSTALL_LOADED=1
 
-_AI_INSTALL_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+_AI_INSTALL_DIR="${BASH_SOURCE[0]%/*}"
+[[ "$_AI_INSTALL_DIR" == /* ]] || _AI_INSTALL_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck source=../../../../lib/dot/verified-download.sh disable=SC1091
 source "${DOT_SDK:-$_AI_INSTALL_DIR/../../../../lib/dot}/verified-download.sh"
 # shellcheck source=../../../../lib/dot/ai-roster.sh disable=SC1091

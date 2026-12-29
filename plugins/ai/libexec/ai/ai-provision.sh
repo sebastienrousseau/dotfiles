@@ -16,7 +16,8 @@
 [[ -n "${_DOT_AI_PROVISION_LOADED:-}" ]] && return 0
 _DOT_AI_PROVISION_LOADED=1
 
-_AI_PROVISION_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+_AI_PROVISION_DIR="${BASH_SOURCE[0]%/*}"
+[[ "$_AI_PROVISION_DIR" == /* ]] || _AI_PROVISION_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck source=ai-install.sh disable=SC1091
 source "$_AI_PROVISION_DIR/ai-install.sh"
 # shellcheck source=ai-update.sh disable=SC1091

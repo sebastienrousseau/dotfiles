@@ -245,7 +245,7 @@ def commands : List Row :=
    ⟨"shell alias check", "@shell alias check", "read", "Find shadowed or broken aliases"⟩,
    ⟨"shell alias show", "@shell alias show", "read", "Where one alias comes from"⟩,
    ⟨"shell alias status", "@shell alias status", "read", "Alias counts; --tiers for the ecosystem tiers"⟩,
-   ⟨"shell alias export", "@shell alias export", "read", "Write the alias cheatsheet"⟩,
+   ⟨"shell alias export", "@shell alias export", "read", "Print the alias cheatsheet"⟩,
    ⟨"system status", "@system status", "read", "OS, disk, schedule and last run"⟩,
    ⟨"system update", "@system update", "write", "Update everything, asking first"⟩,
    ⟨"system clean", "@system clean", "write", "Reclaim space, asking first"⟩,

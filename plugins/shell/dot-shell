@@ -8,7 +8,8 @@
 
 set -euo pipefail
 
-_SHELL_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+_SHELL_DIR="${BASH_SOURCE[0]%/*}"
+[[ "$_SHELL_DIR" == /* ]] || _SHELL_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
 # shell_module SUBCOMMAND... — run the shell module.
 shell_module() {

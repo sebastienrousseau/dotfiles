@@ -296,7 +296,7 @@ mod tests {
     }
 
     #[test]
-    fn each_state_has_the_number_it_is_decided_by() {
+    fn each_step_has_the_number_it_is_decided_by() {
         let names = ["run", "ok", "skip", "fail", "warn", "na", "new"];
         let numbers = names.map(|n| State::named(n).unwrap() as u8);
         assert_eq!(numbers, [0, 1, 2, 3, 4, 5, 6]);

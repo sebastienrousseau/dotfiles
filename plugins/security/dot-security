@@ -8,7 +8,8 @@
 
 set -euo pipefail
 
-_SECURITY_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+_SECURITY_DIR="${BASH_SOURCE[0]%/*}"
+[[ "$_SECURITY_DIR" == /* ]] || _SECURITY_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck source-path=SCRIPTDIR source=../../lib/dot/sdk.sh
 source "${DOT_SDK:-$_SECURITY_DIR/../../lib/dot}/sdk.sh"
 

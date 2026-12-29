@@ -9,7 +9,8 @@
 
 set -euo pipefail
 
-_AI_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+_AI_DIR="${BASH_SOURCE[0]%/*}"
+[[ "$_AI_DIR" == /* ]] || _AI_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
 # ai_module VERB... — run the agent CLI module.
 ai_module() {

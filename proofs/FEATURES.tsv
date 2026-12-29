@@ -607,7 +607,6 @@ matrix: dot aliases → dot shell alias status: stats (reads $HISTFILE)	Dotfiles
 matrix: dot aliases → dot shell alias status: stats (no history file, exit 1)	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
 matrix: dot aliases → dot shell alias export: cheatsheet --output / -o <path>	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
 matrix: dot aliases → dot shell alias export: cheatsheet --output -	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
-matrix: dot aliases → dot shell alias export: cheatsheet (writes docs/ALIASES_CHEATSHEET.md in the source tree)	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
 matrix: dot aliases → dot shell alias status --tiers: tiers	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
 matrix: dot aliases → dot shell alias status --tiers: DOTFILES_ALIAS_PROFILE / DOTFILES_ALIAS_ECOSYSTEMS / DOTFILES_ALIAS_BUCKETS / DOTFILES_SECURITY_MODE / DOTFILES_ENABLE_DANGEROUS_ALIASES	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
 matrix: dot aliases → dot shell alias: <unknown> (exit 1)	Dotfiles.Dispatch.unknown_verb_runs_nothing	dispatch	tests/unit/proofs/test_dispatch_model.sh
@@ -1011,3 +1010,4 @@ matrix: dot agent card show: dot_config/dotfiles/agent-card.json `name` / `versi
 matrix: dot agent card show: --a2a	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
 matrix: dot agent card show: --a2a --json	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
 matrix: dot agent: a2a-card --validate / --strict / -s (old name of `dot agent card show --a2a`, until 0.2.582)	Dotfiles.Dispatch.dispatch_domain	dispatch	tests/unit/proofs/test_dispatch_model.sh
+matrix: dot aliases → dot shell alias export: cheatsheet (prints it; writes no file)	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh

@@ -104,7 +104,7 @@ mod tests {
     const SOME: [usize; 11] = [0, 1, 2, 3, 6, 7, 8, 23, 24, 25, 1000];
 
     #[test]
-    fn a_number_is_kept_within_its_limits() {
+    fn a_size_is_kept_within_its_limits() {
         assert_eq!([0, 3, 5, 7, 9].map(|n| within(n, 3, 7)), [3, 3, 5, 7, 7]);
     }
 

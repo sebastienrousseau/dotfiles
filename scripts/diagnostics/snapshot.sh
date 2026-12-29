@@ -6,7 +6,8 @@
 
 set -euo pipefail
 
-SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+SCRIPT_DIR="${BASH_SOURCE[0]%/*}"
+[[ "$SCRIPT_DIR" == /* ]] || SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck source=../../lib/dot/ui.sh
 # shellcheck disable=SC1091
 source "$SCRIPT_DIR/../../lib/dot/ui.sh"
@@ -49,7 +50,7 @@ first_line() {
   dot_probe 5 "$@" | head -1 || true
 }
 
-get_version() {
+version_of() {
   first_line "$1" --version | awk '{print $NF}'
 }
 
@@ -75,17 +76,17 @@ _snapshot_json() {
   _snapshot_field "  " shell "$(basename "${SHELL:-}")"
   _snapshot_field "  " dotfiles_version "$dot_version"
   printf '  "tools": {\n'
-  _snapshot_field "    " chezmoi "$(get_version chezmoi)"
-  _snapshot_field "    " git "$(get_version git)"
-  _snapshot_field "    " zsh "$(get_version zsh)"
-  _snapshot_field "    " node "$(get_version node)"
+  _snapshot_field "    " chezmoi "$(version_of chezmoi)"
+  _snapshot_field "    " git "$(version_of git)"
+  _snapshot_field "    " zsh "$(version_of zsh)"
+  _snapshot_field "    " node "$(version_of node)"
   _snapshot_field "    " python "$(first_line python3 --version | awk '{print $2}')"
   _snapshot_field "    " rustc "$(first_line rustc --version | awk '{print $2}')"
   _snapshot_field "    " go "$(first_line go version | awk '{print $3}')"
   _snapshot_field "    " nvim "$(first_line nvim --version | awk '{print $2}')"
   _snapshot_field "    " tmux "$(first_line tmux -V | awk '{print $2}')"
-  _snapshot_field "    " starship "$(get_version starship)"
-  _snapshot_field "    " mise "$(get_version mise)" ""
+  _snapshot_field "    " starship "$(version_of starship)"
+  _snapshot_field "    " mise "$(version_of mise)" ""
   printf '  }\n}\n'
 }
 

@@ -449,6 +449,7 @@
 .local/share/dot-ai-tui/session_test.go
 .local/share/dot-ai-tui/src/calendar.rs
 .local/share/dot-ai-tui/src/changes.rs
+.local/share/dot-ai-tui/src/changes_tests.rs
 .local/share/dot-ai-tui/src/cli.rs
 .local/share/dot-ai-tui/src/conversation.rs
 .local/share/dot-ai-tui/src/conversation/tests.rs
@@ -466,6 +467,8 @@
 .local/share/dot-ai-tui/src/cost/testing.rs
 .local/share/dot-ai-tui/src/cost/tests.rs
 .local/share/dot-ai-tui/src/cost/usage.rs
+.local/share/dot-ai-tui/src/decide.rs
+.local/share/dot-ai-tui/src/decide_tests.rs
 .local/share/dot-ai-tui/src/environment.rs
 .local/share/dot-ai-tui/src/format.rs
 .local/share/dot-ai-tui/src/fuzzing.rs
@@ -476,6 +479,8 @@
 .local/share/dot-ai-tui/src/main.rs
 .local/share/dot-ai-tui/src/prices.rs
 .local/share/dot-ai-tui/src/process.rs
+.local/share/dot-ai-tui/src/project.rs
+.local/share/dot-ai-tui/src/project_tests.rs
 .local/share/dot-ai-tui/src/provider.rs
 .local/share/dot-ai-tui/src/provider/acp.rs
 .local/share/dot-ai-tui/src/provider/acp/tests.rs
@@ -497,10 +502,13 @@
 .local/share/dot-ai-tui/src/screen/layout.rs
 .local/share/dot-ai-tui/src/screen/markdown.rs
 .local/share/dot-ai-tui/src/screen/menu.rs
+.local/share/dot-ai-tui/src/screen/question.rs
 .local/share/dot-ai-tui/src/screen/rich.rs
 .local/share/dot-ai-tui/src/screen/sidebar.rs
 .local/share/dot-ai-tui/src/screen/tests.rs
+.local/share/dot-ai-tui/src/screen/tests/approval.rs
 .local/share/dot-ai-tui/src/screen/tests/choices.rs
+.local/share/dot-ai-tui/src/screen/tests/hostile.rs
 .local/share/dot-ai-tui/src/screen/tests/reading.rs
 .local/share/dot-ai-tui/src/screen/tests/sizes.rs
 .local/share/dot-ai-tui/src/screen/tests/stage.rs
@@ -630,6 +638,7 @@
 .local/share/dot-ui/sanitise.go
 .local/share/dot-ui/sanitise_test.go
 .local/share/dot-ui/src/colour.rs
+.local/share/dot-ui/src/decide.rs
 .local/share/dot-ui/src/event.rs
 .local/share/dot-ui/src/hsluv.rs
 .local/share/dot-ui/src/json.rs

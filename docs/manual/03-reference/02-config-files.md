@@ -87,8 +87,8 @@ To change a key for one machine, put it under `[data]` in the [per-host file](#c
 
 | Key | Default | What it does |
 |:---|:---|:---|
-| `dotfiles_version` | `0.2.580` | Version of these dotfiles. A release sets it; do not change it. |
-| `previous_dotfiles_version` | `0.2.579` | The version before it. A release sets it; do not change it. |
+| `dotfiles_version` | `0.2.581` | Version of these dotfiles. A release sets it; do not change it. |
+| `previous_dotfiles_version` | `0.2.580` | The version before it. A release sets it; do not change it. |
 | `profile` | `laptop` | Kind of machine: `laptop`, `desktop`, `server` or `minimal`. See [Profiles](../../reference/PROFILES.md). |
 | `machine` | empty | Name of a hardware preset in `defaults/.chezmoidata/hardware.toml`, for the screen settings of Niri and Kanshi. |
 | `theme` | `maui-dark` | The palette in use. `dot theme set` writes it. |
