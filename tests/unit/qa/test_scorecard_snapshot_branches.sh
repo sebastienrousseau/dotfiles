@@ -114,4 +114,12 @@ assert_equals 1 "$_rc" "stale check exits 1"
 assert_contains "snapshot is stale (live score: 7.5)" "$_out" "stale message printed"
 assert_contains "-Aggregate score **1.0" "$_out" "unified diff shows the stale line"
 
+test_start "check_stale_exits_1_however_long_the_diff_is"
+awk '{ print } /^Aggregate score/ { for (i = 0; i < 20000; i++) print "| an old row | 0 | gone |" }' "$_md" >"$_md.long"
+mv "$_md.long" "$_md"
+_out="$(_snap "$_root" --check)"
+_rc=$?
+assert_equals 1 "$_rc" "not with the signal of the cut diff"
+assert_equals 51 "$(grep -c . <<<"$_out")" "it shows the message and 50 lines"
+
 print_summary
