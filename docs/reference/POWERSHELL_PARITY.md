@@ -84,6 +84,7 @@ WSL 2 runs the Linux `bin/dot`, and the same cases are compared there.
 | Native dispatcher version, help, and agent context check | windows-latest |
 | Every command `bin/dot.ps1` answers itself, with no bash on `PATH` (`tools/ci/windows-native-commands.ps1`) | windows-latest |
 | Every read command's `--help` and `--json` fields, and unknown words and options, answer as on Linux (`tools/ci/diff-cli-transcripts.py`) | windows-latest (PowerShell 7.6 and Git Bash), PowerShell 7.5.0, macos-latest, `alpine:3.22`, `ubuntu:22.04` |
+| The profile starts without an error, finds programs, and keeps each session's `PATH` with mise active (`tools/ci/powershell-profile-start.ps1`) | windows-latest (PowerShell 7.6 and Windows PowerShell 5.1) |
 | PowerShell ≥ 7.5 | windows-latest (smoke test at `tools/ci/windows-smoke-test.ps1`) |
 | PSScriptAnalyzer Error-level findings | windows-latest |
 | `chezmoi --version` exits 0 | windows-latest (via scoop), all Unix matrices |

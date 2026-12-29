@@ -197,6 +197,28 @@ jobs:
         shell: pwsh
         run: ./scripts/qa/powershell-contract.ps1
 
+      # The runner has no mise. This one is named by version and checksum.
+      - name: Install mise
+        shell: pwsh
+        env:
+          MISE_VERSION: v2026.12.21
+          MISE_SHA256: cd61eee8a286b7f211de6b9da6359cb4b143fd95356f5807f1242240217e4004
+        run: |
+          $zip = Join-Path $env:RUNNER_TEMP "mise.zip"
+          Invoke-WebRequest -OutFile $zip -MaximumRetryCount 3 -RetryIntervalSec 10 `
+            "https://github.com/jdx/mise/releases/download/$env:MISE_VERSION/mise-$env:MISE_VERSION-windows-x64.zip"
+          if ((Get-FileHash $zip -Algorithm SHA256).Hash -ne $env:MISE_SHA256) {
+            Write-Output "::error::mise.zip does not have the expected checksum"
+            exit 1
+          }
+          Expand-Archive $zip $env:RUNNER_TEMP
+          Join-Path $env:RUNNER_TEMP "mise/bin" >> $env:GITHUB_PATH
+
+      # Real starts with the profile, on PowerShell 7 and on Windows PowerShell 5.1.
+      - name: Start PowerShell with the profile
+        shell: pwsh
+        run: ./tools/ci/powershell-profile-start.ps1 -RepoRoot $env:GITHUB_WORKSPACE
+
       # The "without bash" column of docs/reference/POWERSHELL_PARITY.md.
       - name: Run what dot.ps1 answers by itself, with no bash on PATH
         shell: pwsh
