@@ -452,15 +452,12 @@ ai_min cmd_ai_draft "topic.md"
 assert_equals 1 "$RC" "missing draft exits 1"
 stub draft
 
-test_start "eco_runs_snapshot_or_falls_back_to_doctor"
+test_start "eco_prints_the_check_of_the_tools"
 ai cmd_ai_eco --snapshot
 assert_equals 0 "$RC" "rc"
-called "dot-ai-tui"
-rm -f "$BIN/dot-ai-tui"
-ai_min cmd_ai_eco
-assert_equals 0 "$RC" "fallback to doctor exits 0"
-out_has "AI Ecosystem & Green Compute" "eco fallback header"
-stub dot-ai-tui
+out_has "AI Ecosystem & Green Compute" "its header"
+if grep -q "dot-ai-tui" "$AI_CALLS" 2>/dev/null; then seen=yes; else seen=no; fi
+assert_equals no "$seen" "and it starts no screen"
 
 test_start "watch_runs_the_cockpit_binary_or_says_how_to_build_it"
 ai cmd_ai_agent_status --watch

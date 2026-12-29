@@ -184,7 +184,9 @@ repository_work() {
 inner_work() {
   local dir path repo all
   dir="$1"
-  if path="$(cd "$1" && pwd -P)"; then dir="$path"; fi
+  if path="$(cd "$1" && pwd -P)"; then
+    dir="$path"
+  fi
   all="$(find "$dir" -type d -name objects 2>/dev/null)" ||
     printf '  not every folder in it could be read, so nothing says whether you have a copy\n'
   while IFS= read -r path; do

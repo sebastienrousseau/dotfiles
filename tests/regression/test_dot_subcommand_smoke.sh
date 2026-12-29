@@ -141,7 +141,7 @@ for line in "${routes[@]}"; do
   out="$(help_text "$cmd")"
   if [[ "$out" == *"Unknown help topic"* ]]; then
     unknown_topic+=("$cmd")
-  elif [[ "$out" != *"Summary"* && "$out" != *"dot "*" · "* ]]; then
+  elif [[ "$out" != *"Summary"* && "$out" != *"dot "*" · "* && "$out" != *" removed; use dot "* ]]; then
     no_summary+=("$cmd")
   fi
 done

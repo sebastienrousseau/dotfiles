@@ -77,8 +77,8 @@ assert_equals $'linux\nlinux' "$(run "" '_DOT_IS_WSL=1; dot_host_os; _DOT_IS_WSL
 
 test_start "is_wsl_osrelease_probe"
 if [[ -f /proc/sys/kernel/osrelease ]]; then
-  assert_equals "0" "$(FAKE_WSL=1 run "" 'dot_is_wsl; echo $?')" "microsoft kernel detected"
-  assert_equals "1" "$(FAKE_WSL=0 run "" 'dot_is_wsl; echo $?')" "plain kernel"
+  assert_equals "0" "$(run "" '_dot_kernel_release() { REPLY=5.15.1-microsoft-standard-WSL2; }; dot_is_wsl; echo $?')" "microsoft kernel detected"
+  assert_equals "1" "$(run "" '_dot_kernel_release() { REPLY=7.4.0-4-cachyos; }; dot_is_wsl; echo $?')" "plain kernel"
 else
   assert_equals "1" "$(run "" 'dot_is_wsl; echo $?')" "no /proc means not WSL"
 fi

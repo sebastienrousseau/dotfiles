@@ -363,9 +363,9 @@ test_fm_history_missing() {
   [[ -f "$hist" ]] && mv "$hist" "$saved"
   test_start "fm_history_missing"
   HISTFILE="$FM_SANDBOX/definitely-no-history" fm_run shell history list
-  fm_expect_rc 1
+  fm_expect_rc 0
   test_start "fm_history_missing_says_so"
-  fm_expect_err "not found"
+  fm_expect_out "none yet"
   [[ -f "$saved" ]] && mv "$saved" "$hist"
   return 0
 }

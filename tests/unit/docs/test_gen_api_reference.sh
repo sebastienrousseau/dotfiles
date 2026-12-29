@@ -45,7 +45,9 @@ assert_file_contains "$WORK/docs/reference/API.md" 'Says a thing that needs two 
 
 test_start "an_undocumented_function_fails"
 printf '# head_fn <x> — Documented in the header.\n\nhead_fn() {\n  :\n}\n\nbare_fn() (\n  :\n)\n\n_private_fn() {\n  :\n}\n' >"$WORK/lib/dot/bare.sh"
-out="$(python3 "$GEN" --root "$WORK" 2>&1)"
+rc=0
+python3 "$GEN" --root "$WORK" >/dev/null 2>&1 || rc=$?
+assert_equals 1 "$rc" "though the page is written"
 rc=0
 out="$(python3 "$GEN" --root "$WORK" --check 2>&1)" || rc=$?
 assert_equals 1 "$rc" "--check fails although API.md is fresh"

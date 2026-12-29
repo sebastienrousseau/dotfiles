@@ -49,7 +49,7 @@ assert_equals "2" "$RC" "nor for a system it does not know"
 
 test_start "the_shipped_list_has_both_systems"
 for system in linux macos; do
-  ALLOWED_SKIPS="" check 'SKIP: nu is not installed\n' "$system"
+  ALLOWED_SKIPS="" check 'SKIP: ssg is not installed\n' "$system"
   assert_equals "0" "$RC" "$system: $OUT"
 done
 

@@ -14,4 +14,3 @@ config export	Downloads/dotfiles_offline_bundle_*.tar.zst	the bundle the export 
 doctor check	.local/state/dot/build-cache-kb	the measured size of the build caches: measuring takes minutes, so it is done once a day
 doctor perf measure	.local/share/dotfiles/benchmarks	the measurements it is asked to take, for a comparison with the next ones
 fleet drift show	.local/state/dot/fleet/drift-history.jsonl	the history of drift, which dot fleet drift show history and predict read
-the checkout	docs/ALIASES_CHEATSHEET.md	the cheat sheet dot shell alias export writes when it is given no --output
