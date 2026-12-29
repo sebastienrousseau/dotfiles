@@ -82,6 +82,7 @@ This file documents all notable changes to this project. The format follows [Kee
 
 ### Fixed
 
+- The way back in the guide for a bare git repository works when you had imported files.
 - `dot secret set` leaves nothing behind when it is stopped.
 - The signed programs of a release are used whatever your language is. In most, `dot` compiled them itself or, without a compiler, left them out.
 - `dot` finds its files when `CDPATH` is set, and when its folder is reached through a link.
