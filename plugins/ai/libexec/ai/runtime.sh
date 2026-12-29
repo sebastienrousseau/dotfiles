@@ -29,10 +29,10 @@ _ai_rt_backend() {
   return 1
 }
 
-# _ai_rt_usage LINE: the usage error, status 1.
+# _ai_rt_usage LINE: the usage error, status 64.
 _ai_rt_usage() {
   ui_err "Usage" "$1" >&2
-  return 1
+  return 64
 }
 
 # _ai_rt_start_opts ARG...: sets AI_RT_OPT_NAME, AI_RT_OPT_CWD and

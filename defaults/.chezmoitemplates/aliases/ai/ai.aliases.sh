@@ -36,7 +36,7 @@ _ai_vendor_aliases() {
   # Claude Code
   if command -v claude &>/dev/null; then
     alias cl='claude'
-    alias clc='claude --chat'
+    alias clc='claude'
     # Provide context as a system prompt if possible (assuming file read support or piping)
     alias clp='claude < ~/.config/ai/identity.md'
   fi

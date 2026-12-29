@@ -242,14 +242,14 @@ called "dot-ai-proxy setup"
 
 test_start "serve_rejects_an_unknown_subcommand"
 ai _ai_serve nonsense
-assert_equals 1 "$RC" "rc"
-err_has "dot ai serve [stop|status|logs|setup]" "usage"
+assert_equals 64 "$RC" "rc"
+err_has "dot ai gateway serve [stop|status|logs|setup]" "usage"
 
 test_start "serve_requires_the_proxy_helper"
 rm -f "$BIN/dot-ai-proxy"
 ai_min _ai_serve
 assert_equals 1 "$RC" "rc"
-out_has "not found — run: chezmoi apply" "hint"
+out_has "not found — run: dot apply" "hint"
 stub dot-ai-proxy
 
 # ── doctor ──────────────────────────────────────────────────────────────
@@ -368,7 +368,7 @@ test_start "cost_without_the_cockpit_binary_says_how_to_build_it"
 ai_min cmd_ai_cost
 assert_equals 1 "$RC" "rc"
 err_has "dot-ai-tui" "names the binary"
-err_has "DOTFILES_AI=1 chezmoi apply" "and how to build it"
+err_has "DOTFILES_AI=1 dot apply" "and how to build it"
 
 test_start "cost_runs_the_cost_report_with_its_flags"
 stub dot-ai-tui
@@ -415,7 +415,7 @@ ai cmd_ai_mcp graph --json
 assert_equals 0 "$RC" "rc"
 called "passmcp-graph --json"
 ai cmd_ai_mcp bogus
-assert_equals 1 "$RC" "unknown mcp subcommand exits 1"
+assert_equals 64 "$RC" "unknown mcp subcommand is wrong usage"
 err_has "dot ai mcp" "mcp usage shown"
 rm -f "$BIN/passmcp" "$BIN/passmcp-graph"
 ai_min cmd_ai_mcp check
@@ -427,7 +427,7 @@ stub passmcp-graph
 
 test_start "draft_dispatches_standard_and_green_split_stage"
 ai cmd_ai_draft
-assert_equals 1 "$RC" "empty draft args exits 1"
+assert_equals 64 "$RC" "empty draft args are wrong usage"
 err_has "dot ai draft [--green]" "draft usage"
 ai cmd_ai_draft "topic.md"
 assert_equals 0 "$RC" "rc"
@@ -457,7 +457,7 @@ called "dot-ai-tui watch"
 rm -f "$BIN/dot-ai-tui"
 ai_min cmd_ai_watch
 assert_equals 1 "$RC" "without the binary it exits 1"
-err_has "DOTFILES_AI=1 chezmoi apply" "and says how to build it"
+err_has "DOTFILES_AI=1 dot apply" "and says how to build it"
 stub dot-ai-tui
 
 test_start "status_lists_live_sessions_from_the_state_files"

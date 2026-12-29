@@ -156,7 +156,7 @@ _ai_update_each() {
 # un-routes. Thin wrapper over the dot-ai-proxy lifecycle helper.
 _ai_serve() {
   if ! has_command dot-ai-proxy; then
-    ui_warn "dot-ai-proxy" "not found — run: chezmoi apply"
+    ui_warn "dot-ai-proxy" "not found — run: dot apply"
     return 1
   fi
   case "${1:-start}" in
@@ -178,8 +178,8 @@ _ai_serve() {
       dot-ai-proxy setup
       ;;
     *)
-      ui_err "Usage" "dot ai serve [stop|status|logs|setup]"
-      return 1
+      ui_err "Usage" "dot ai gateway serve [stop|status|logs|setup]"
+      return 64
       ;;
   esac
 }
@@ -250,7 +250,7 @@ _ai_doctor_report() {
   if has_command dot-ai-serve; then
     ui_ok "gateway engine" "dot-ai-serve deployed"
   else
-    ui_warn "gateway engine" "dot-ai-serve not deployed — run: chezmoi apply"
+    ui_warn "gateway engine" "dot-ai-serve not deployed — run: dot apply"
   fi
   has_command dot-ai-proxy && dot-ai-proxy status
   ui_section "Prerequisites"
@@ -261,7 +261,7 @@ _ai_doctor_report() {
     total=$((total + 1))
     has_command "$b" && installed=$((installed + 1))
   done
-  ui_info "Roster" "$installed/$total tools installed — 'dot ai tools' to manage"
+  ui_info "Roster" "$installed/$total tools installed — 'dot ai list' to see them"
   for b in "${AI_ROSTER_ECO_BINS[@]}"; do
     has_command "$b" && eco_installed=$((eco_installed + 1))
   done
@@ -361,7 +361,7 @@ _ai_install_todo() {
 # --days N (--since N), --json (ai/cost-report.v1).
 cmd_ai_cost() {
   if ! has_command dot-ai-tui; then
-    ui_err "dot ai cost" "needs the cockpit binary dot-ai-tui: DOTFILES_AI=1 chezmoi apply builds it (Go from mise)" >&2
+    ui_err "dot ai cost" "needs the cockpit binary dot-ai-tui: DOTFILES_AI=1 dot apply builds it (Go from mise)" >&2
     return 1
   fi
   dot-ai-tui cost "$@"
@@ -422,7 +422,7 @@ cmd_ai_mcp() {
       ;;
     *)
       ui_err "Usage" "dot ai mcp [doctor|check|graph|watch|attest|verify|sbom|tui|serve|--version]"
-      return 1
+      return 64
       ;;
   esac
 }
@@ -435,7 +435,7 @@ cmd_ai_draft() {
   fi
   if [[ $# -eq 0 ]]; then
     ui_err "Usage" "dot ai draft [--green] <topic-or-sources...>"
-    return 1
+    return 64
   fi
   if [[ "${1:-}" == "--green" ]]; then
     shift
@@ -479,7 +479,7 @@ cmd_ai_watch() {
     return
   fi
   if ! has_command dot-ai-tui; then
-    ui_err "dot ai watch" "needs the cockpit binary: DOTFILES_AI=1 chezmoi apply builds it (Go from mise)"
+    ui_err "dot ai watch" "needs the cockpit binary: DOTFILES_AI=1 dot apply builds it (Go from mise)"
     return 1
   fi
   exec dot-ai-tui watch "$@"

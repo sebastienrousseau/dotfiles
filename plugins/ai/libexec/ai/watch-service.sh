@@ -149,7 +149,7 @@ cmd_ai_watch_service() {
     on | off | status) ;;
     *)
       ui_err "Usage" "dot ai watch service on|off|status" >&2
-      return 1
+      return 64
       ;;
   esac
   if ! backend="$(_ai_watch_backend)"; then
@@ -159,7 +159,7 @@ cmd_ai_watch_service() {
   case "$word" in
     on)
       bin="$(command -v dot-ai-tui)" || {
-        ui_err "dot ai watch" "needs the cockpit binary: DOTFILES_AI=1 chezmoi apply builds it (Go from mise)" >&2
+        ui_err "dot ai watch" "needs the cockpit binary: DOTFILES_AI=1 dot apply builds it (Go from mise)" >&2
         return 1
       }
       _ai_watch_on "$backend" "$bin"

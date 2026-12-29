@@ -90,7 +90,7 @@ assert_file_not_exists "$UNIT" "and deletes the unit"
 test_start "service_refuses_a_bad_word_no_manager_or_no_binary"
 rc=0
 watch Darwin service sometimes >/dev/null 2>"$WORK/err" || rc=$?
-assert_equals "1" "$rc" "a bad word fails"
+assert_equals "64" "$rc" "a bad word is wrong usage"
 assert_contains "dot ai watch service on|off|status" "$(cat "$WORK/err")" "and gives the usage"
 rc=0
 watch FreeBSD service on >/dev/null 2>"$WORK/err" || rc=$?
