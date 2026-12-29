@@ -69,7 +69,7 @@ release:
 ```bash
 git switch main
 git pull
-NEW_TAG="v0.2.577"   # adjust
+NEW_TAG="v0.2.578"   # adjust
 
 # Compute the hash:
 shasum -a 256 install.sh
