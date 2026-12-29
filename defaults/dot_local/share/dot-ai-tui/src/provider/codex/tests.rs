@@ -157,30 +157,65 @@ fn a_codex_request_dot_does_not_know_is_refused() {
     assert!(other.events.is_empty() && other.lines[0].contains("-32601"));
 }
 
+/// What an item, `started` or `completed`, is told as.
+fn tool_of(state: &str, item: &str) -> Option<Tool> {
+    let line = format!(r#"{{"method":"item/{state}","params":{{"item":{item}}}}}"#);
+    let events = open(Access::Supervised).read(&line).events;
+    match events.into_iter().next() {
+        Some(Event::Tool(tool)) => Some(tool),
+        _ => None,
+    }
+}
+
 #[test]
 fn codex_items_become_tool_calls() {
-    let mut c = open(Access::Supervised);
-    let mut read = |method: &str, item: &str| {
-        let line = format!(r#"{{"method":"item/{method}","params":{{"item":{item}}}}}"#);
-        c.read(&line).events
-    };
-    let run = r#"{"type":"commandExecution","id":"i","command":"make","status":"inProgress"}"#;
-    assert!(
-        matches!(&read("started", run)[..], [Event::Tool(t)] if t.progress == Progress::Running && t.title == "make")
+    for (state, item, kind, title, progress) in [
+        (
+            "started",
+            r#"{"type":"commandExecution","id":"i","command":"make","status":"inProgress"}"#,
+            Kind::Run,
+            "make",
+            Progress::Running,
+        ),
+        (
+            "completed",
+            r#"{"type":"commandExecution","id":"i","command":"make","status":"failed","aggregatedOutput":"no"}"#,
+            Kind::Run,
+            "make",
+            Progress::Failed,
+        ),
+        (
+            "completed",
+            r#"{"type":"fileChange","id":"f","status":"completed","changes":[{"path":"a"},{"path":"b"}]}"#,
+            Kind::Edit,
+            "a, b",
+            Progress::Done,
+        ),
+        (
+            "started",
+            r#"{"type":"mcpToolCall","id":"m","server":"s","tool":"t"}"#,
+            Kind::Other,
+            "s: t",
+            Progress::Running,
+        ),
+        (
+            "started",
+            r#"{"type":"webSearch","id":"w","query":"q"}"#,
+            Kind::Fetch,
+            "Search: q",
+            Progress::Running,
+        ),
+    ] {
+        let tool = tool_of(state, item).unwrap();
+        assert_eq!((tool.kind, tool.title.as_str()), (kind, title));
+        assert_eq!(tool.progress, progress, "{item}");
+        let has_failed = progress == Progress::Failed;
+        assert_eq!(tool.output, if has_failed { "no" } else { "" }, "{item}");
+    }
+    assert_eq!(
+        tool_of("started", r#"{"type":"userMessage","id":"u"}"#),
+        None
     );
-    let bad = r#"{"type":"commandExecution","id":"i","command":"make","status":"failed","aggregatedOutput":"no"}"#;
-    assert!(
-        matches!(&read("completed", bad)[..], [Event::Tool(t)] if t.progress == Progress::Failed && t.output == "no")
-    );
-    let edit = r#"{"type":"fileChange","id":"f","status":"completed","changes":[{"path":"a"},{"path":"b"}]}"#;
-    assert!(
-        matches!(&read("completed", edit)[..], [Event::Tool(t)] if t.title == "a, b" && t.progress == Progress::Done)
-    );
-    let mcp = r#"{"type":"mcpToolCall","id":"m","server":"s","tool":"t"}"#;
-    assert!(matches!(&read("started", mcp)[..], [Event::Tool(t)] if t.title == "s: t"));
-    let web = r#"{"type":"webSearch","id":"w","query":"q"}"#;
-    assert!(matches!(&read("started", web)[..], [Event::Tool(t)] if t.kind == Kind::Fetch));
-    assert_eq!(read("started", r#"{"type":"userMessage","id":"u"}"#), []);
 }
 
 #[test]

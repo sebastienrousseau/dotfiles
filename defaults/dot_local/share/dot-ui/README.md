@@ -51,7 +51,7 @@ cargo test                                # all tests; tests/terminal.rs needs `
 cargo bench                               # the time of each feature; status 1 when one is over its limit
 cargo clippy --all-targets -- -D warnings
 cargo fmt --check
-cargo llvm-cov --summary-only             # lines: 98% or more
+cargo llvm-cov --all-targets --show-missing-lines  # names no line of src/
 ```
 
 Try it without the shell:

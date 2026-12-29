@@ -146,4 +146,35 @@ mod tests {
         assert!(saturation < 1e-9 && lightness > 0.999_999);
         assert!(hsluv([0.0; 3]).iter().all(|v| *v < 1e-9));
     }
+    /// Colours, and what the published definition of `HSLuv` makes of them:
+    /// computed apart from this code, with the edge of sRGB found by trying.
+    const KNOWN: [([f64; 3], [f64; 3]); 10] = [
+        ([1.0, 0.0, 0.0], [12.17705, 1.0, 0.53237]),
+        ([0.0, 1.0, 0.0], [127.71501, 1.0, 0.87736]),
+        ([0.0, 0.0, 1.0], [265.87432, 1.0, 0.32301]),
+        ([0.2, 0.4, 0.6], [246.94244, 0.78451, 0.42009]),
+        ([0.8, 0.7, 0.3], [70.67775, 0.81572, 0.73159]),
+        ([0.6, 0.2, 0.5], [324.87411, 0.7377, 0.39047]),
+        ([0.04, 0.02, 0.03], [333.47361, 0.22929, 0.01746]),
+        ([0.1, 0.3, 0.1], [127.71501, 0.78972, 0.28176]),
+        ([0.9, 0.8, 0.95], [293.57813, 0.69016, 0.85176]),
+        ([0.02, 0.03, 0.05], [248.67804, 0.38576, 0.02054]),
+    ];
+
+    #[test]
+    fn colours_have_the_numbers_of_the_published_definition() {
+        for (colour, want) in KNOWN {
+            for (got, want) in hsluv(colour).into_iter().zip(want) {
+                assert!((got - want).abs() < 2e-4, "{colour:?}: {got} for {want}");
+            }
+        }
+    }
+
+    #[test]
+    fn a_distance_counts_hue_saturation_and_lightness() {
+        let near = |got: f64, want: f64| assert!((got - want).abs() < 1e-4, "{got} for {want}");
+        near(distance(KNOWN[0].0, KNOWN[1].0), 1.20579);
+        near(distance(KNOWN[3].0, KNOWN[4].0), 1.79023);
+        near(distance(KNOWN[4].0, KNOWN[3].0), 1.79023);
+    }
 }

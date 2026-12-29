@@ -88,7 +88,7 @@ cargo test                                # all tests; no real agent is started
 cargo bench                               # the time of each feature; status 1 when one is over its limit
 cargo clippy --all-targets -- -D warnings
 cargo fmt --check
-cargo llvm-cov --summary-only             # lines: 98% or more
+cargo llvm-cov --all-targets --show-missing-lines  # names no line of src/
 cargo +nightly fuzz run fuzz_transcript   # also fuzz_cost_index, fuzz_event
 ```
 
