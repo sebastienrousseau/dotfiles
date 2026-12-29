@@ -193,4 +193,38 @@ with_functions plugins/ai/libexec/ai/ai-commands.sh _ai_update 'dot_apply_yes_fl
 assert_equals "0|no nope
 1" "$RC|$OUT" "not an update with nothing to do"
 
+test_start "an_editor_is_started_with_its_options_or_by_its_path"
+editor='mkdir "my tools"; printf "#!/bin/sh\necho \"\$# \$*\"\n" >"my tools/ed"; chmod +x "my tools/ed"; cp "my tools/ed" ed; require_source_dir() { echo /src; }; '
+with_functions plugins/config/libexec/config.sh cmd_edit "$editor"'EDITOR="$HOME/ed --wait" cmd_edit'
+assert_equals "0|2 --wait /src" "$RC|$OUT" "the words after its name are options"
+with_functions plugins/config/libexec/config.sh cmd_edit "$editor"'EDITOR="$HOME/my tools/ed" cmd_edit'
+assert_equals "0|1 /src" "$RC|$OUT" "a blank in its path is no option"
+
+test_start "a_timing_in_a_terminal_needs_python"
+python='require_source_dir() { echo /src; }; ui_err() { echo "$2"; }; python3() { :; }; '
+with_functions plugins/doctor/libexec/doctor.sh cmd_load_bench_pty "$python"'command() { return 1; }; cmd_load_bench_pty'
+assert_equals "1|--pty needs python3: install it, or use dot doctor perf --ready" "$RC|$OUT" "and says so without it"
+with_functions plugins/doctor/libexec/doctor.sh cmd_load_bench_pty "$python"'exec() { echo "$*"; }; cmd_load_bench_pty --runs 3'
+assert_equals "0|python3 /src/bin/dot-load-benchmark-pty --runs 3" "$RC|$OUT" "with it the timing starts"
+
+test_start "a_server_that_is_off_is_not_shown_as_on"
+if command -v jq >/dev/null 2>&1; then
+  with_functions plugins/mcp/libexec/mcp.sh _mcp_registry 'resolve_chezmoi_source_dir() { echo /src; }; ui_header() { :; }; ui_info() { echo "info $1 $2"; }; ui_ok() { echo "ok $1 $2"; }
+    echo "{\"servers\": {\"a\": {\"enabled\": false, \"transport\": \"stdio\"}, \"b\": {\"transport\": \"http\", \"url\": \"u\"}}}" >r.json
+    MCP_REGISTRY_CONFIG=r.json _mcp_registry'
+  assert_equals "0|info a off, stdio -> local
+ok b http -> u" "$RC|$OUT" "and one that says nothing is on"
+else
+  test_skip "jq is not installed"
+fi
+
+test_start "a_style_needs_a_name_that_is_one"
+with_lib plugins/ai/libexec/ai/pattern-file.sh 'for name in "" ../x a/b .x plain; do rc=0; ai_pattern_file /p "$name" || rc=$?; echo "$rc"; done'
+assert_equals "0|1
+1
+1
+1
+/p/plain.md
+0" "$RC|$OUT" "not a path, nor a hidden file"
+
 print_summary
