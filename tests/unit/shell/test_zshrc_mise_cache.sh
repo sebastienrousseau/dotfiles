@@ -45,6 +45,7 @@ env -i HOME="$SANDBOX/render-home" PATH="$PATH" \
   chezmoi --config "$SANDBOX/chezmoi.toml" --source "$REPO_ROOT/defaults" \
   --persistent-state "$SANDBOX/state.boltdb" execute-template \
   <"$ZSHRC_TMPL" >"$H/.zshrc"
+touch -t 201901010000 "$H/.zshrc" # older than every cache below
 
 # A stub mise that activates the way mise does: it snapshots its own PATH,
 # quoting a value only when it has to. In a shell where mise is already
@@ -118,6 +119,16 @@ mkdir -p "$H/.config/mise/conf.d"
 : >"$H/.config/mise/conf.d/10-local.toml"
 shell "$SANDBOX/second" >/dev/null
 assert_equals "3" "$(activations)" "a conf.d file newer than the cache also expires it"
+
+# The cache holds what this file's own code made of mise's answer. Without this
+# the copy of an earlier release, with its faults, stayed until mise changed.
+test_start "mise_cache_expires_on_a_new_zshrc"
+touch -t 202001010000 "$CACHE" "$H/.config/mise/conf.d/10-local.toml"
+touch -t 202002010000 "$H/.zshrc"
+shell "$SANDBOX/second" >/dev/null
+assert_equals "4" "$(activations)" "a .zshrc newer than the cache also expires it"
+shell "$SANDBOX/second" >/dev/null
+assert_equals "4" "$(activations)" "once"
 
 # A shell where mise is already active (a tmux pane, an IDE terminal, an
 # agent's shell) must cache what a new shell would run: not its deactivation
