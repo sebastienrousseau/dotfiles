@@ -15,6 +15,9 @@ REPO_ROOT="${REPO_ROOT:-$(cd "$SCRIPT_DIR/../.." && pwd)}"
 # them, but `systemctl --user` reaches the user manager through it: this test
 # drives the real scheduler, so it keeps the session's runtime dir.
 session_runtime_dir="${XDG_RUNTIME_DIR:-}"
+# The scheduler reads its jobs from the real home, so it is no throwaway one
+# here (home_env.sh). Only a CI runner sets DOT_SCHEDULE_LIVE.
+[[ "${DOT_SCHEDULE_LIVE:-0}" != 1 ]] || export DOT_TEST_HOME="$HOME"
 source "$SCRIPT_DIR/../framework/assertions.sh"
 
 if [[ "${DOT_SCHEDULE_LIVE:-0}" != 1 ]]; then
