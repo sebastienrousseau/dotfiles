@@ -230,9 +230,9 @@ test_start "ui_pick_honours_opt_outs"
 out="$(printf 'alpha\n' | DOTFILES_NO_TUI=1 in_ui 'ui_pick; echo "rc=$?"')"
 assert_equals "rc=0" "$out" "DOTFILES_NO_TUI=1 skips dot-ui entirely"
 
-test_start "ui_confirm_default_no_noninteractive"
-out="$(DOTFILES_NONINTERACTIVE=1 in_ui 'ui_confirm "Go?" n; echo "rc=$?"')"
-assert_equals "rc=1" "$out" "non-interactive + default n → rc=1"
+test_start "ui_confirm_noninteractive_is_no_answer"
+out="$(DOTFILES_NONINTERACTIVE=1 in_ui 'for enter in y n; do ui_confirm "Go?" "$enter"; echo "rc=$?"; done')"
+assert_equals $'rc=2\nrc=2' "$out" "whatever Enter would mean, nobody answered"
 
 test_start "ui_steps_plain_mode_uses_stored_labels"
 out="$(in_ui 'ui_steps_begin "Sync" ""; ui_step one "First" run; ui_step one "" ok "done"; ui_step two "" fail; ui_steps_end ""')"

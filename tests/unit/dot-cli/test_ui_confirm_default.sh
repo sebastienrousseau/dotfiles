@@ -25,7 +25,7 @@ case " $* " in *" --default=false "*) exit 1 ;; esac
 exit 0
 STUB
 chmod +x "${WORK:?}/stubs/gum"
-unset NO_COLOR DOTFILES_NONINTERACTIVE DOTFILES_ACCESSIBILITY DOTFILES_NO_TUI
+unset CI NO_COLOR DOTFILES_NONINTERACTIVE DOTFILES_ACCESSIBILITY DOTFILES_NO_TUI
 
 # ask CALL: run the shell words CALL after ui.sh, on a terminal, and press
 # Enter at the question; prints ANSWER=YES or ANSWER=NO.
@@ -33,6 +33,7 @@ ask() {
   : >"${WORK:?}/calls"
   cat >"${WORK:?}/ask.sh" <<EOF
 source "$REPO_ROOT/lib/dot/ui.sh"
+set -- "Go on?" target
 if $1; then echo ANSWER=YES; else echo ANSWER=NO; fi
 EOF
   GUM_CALLS="$WORK/calls" PATH="$WORK/stubs:$PATH" TERM=xterm-256color \

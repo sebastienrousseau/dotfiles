@@ -231,8 +231,8 @@ assert_equals "1" "$(_xp_is_wsl "$_xp_tmp/no-such-proc-version")" "is_wsl fails 
 test_start "platform_uninstall_without_xdg_variables"
 XP_BARE="$_xp_tmp/bare"
 mkdir -p "$XP_BARE/.cache/dotfiles" "$XP_BARE/.local/state/dot" "$XP_BARE/.local/share/chezmoi" "$XP_BARE/.cache/keep"
-_xp_bare() { printf 'y\n' | env -i HOME="$XP_BARE" PATH="/usr/bin:/bin" TERM=dumb NO_COLOR=1 DOTFILES_PREWARM_TIMEOUT=5 bash "$@" 2>&1; }
-XP_OUT="$(_xp_bare "$REPO_ROOT/scripts/uninstall.sh")"
+_xp_bare() { env -i HOME="$XP_BARE" PATH="/usr/bin:/bin" TERM=dumb NO_COLOR=1 DOTFILES_PREWARM_TIMEOUT=5 bash "$@" 2>&1 </dev/null; }
+XP_OUT="$(_xp_bare "$REPO_ROOT/scripts/uninstall.sh" --force)"
 XP_RC=$?
 assert_equals "0" "$XP_RC" "uninstall.sh ends well ($(tail -1 <<<"$XP_OUT"))"
 assert_equals ".cache/keep" "$(cd "$XP_BARE" && find .cache .local -mindepth 1 -maxdepth 2 -path '*/*' ! -name share ! -name state ! -name bin | sort)" \

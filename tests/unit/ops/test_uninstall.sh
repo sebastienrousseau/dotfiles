@@ -13,6 +13,7 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="${REPO_ROOT:-$(cd "$SCRIPT_DIR/../../.." && pwd)}"
 source "$SCRIPT_DIR/../../framework/assertions.sh"
 source "$SCRIPT_DIR/../../framework/signed_tree.sh"
+source "$SCRIPT_DIR/../../framework/terminal.sh"
 
 UNINSTALL_SCRIPT="$REPO_ROOT/scripts/uninstall.sh"
 REAL_HOME="$HOME"
@@ -37,11 +38,13 @@ MANAGED=(
 KEPT=(.config/keep/me.conf .local/bin/not-ours .cache/other/x
   .config/nushell/completions.nu .local/share/man/man1/dot-other.1)
 
-# uninstall <home> <stdin> [args…] — run the script with HOME=<home>, a
-# recording chezmoi stub first on PATH, and <stdin> as the answer to its
-# prompt. Refuses (exit 97) unless <home> is inside this test's mktemp dir.
+# uninstall <home> <answer> [args…] — run the script with HOME=<home>, a
+# recording chezmoi stub first on PATH, and <answer> typed at its prompt on a
+# terminal; without an answer there is no terminal. Refuses (exit 97) unless <home> is inside this test's mktemp dir.
 uninstall() {
   local home="$1" answer="$2"
+  local -a ask=(at_terminal "$answer")
+  [[ -n "$answer" ]] || ask=()
   shift 2
   case "$(cd "$home" && pwd -P)/" in
     "$(cd "$WORK" && pwd -P)"/*) ;;
@@ -54,11 +57,11 @@ uninstall() {
   RC=0
   # The environment is emptied, except the coverage run's tracer (BASH_ENV,
   # PS4, COV_TRACE_FILE, COV_ROOT) when there is one.
-  OUT="$(printf '%s\n' "$answer" | env -i ${BASH_ENV:+BASH_ENV="$BASH_ENV"} ${PS4:+PS4="$PS4"} ${COV_TRACE_FILE:+COV_TRACE_FILE="$COV_TRACE_FILE"} ${COV_ROOT:+COV_ROOT="$COV_ROOT"} \
-    PATH="$WORK/bin:/usr/bin:/bin" HOME="$home" \
+  OUT="$(${ask[@]+"${ask[@]}"} env -i ${BASH_ENV:+BASH_ENV="$BASH_ENV"} ${PS4:+PS4="$PS4"} ${COV_TRACE_FILE:+COV_TRACE_FILE="$COV_TRACE_FILE"} ${COV_ROOT:+COV_ROOT="$COV_ROOT"} \
+    PATH="$WORK/bin:/usr/bin:/bin" HOME="$home" DOTFILES_ACCESSIBILITY=1 \
     XDG_CONFIG_HOME="$home/.config" XDG_DATA_HOME="$home/.local/share" \
     XDG_CACHE_HOME="$home/.cache" XDG_STATE_HOME="$home/.local/state" \
-    bash "$UNINSTALL_SCRIPT" "$@" 2>&1)" || RC=$?
+    bash "$UNINSTALL_SCRIPT" "$@" 2>&1 </dev/null)" || RC=$?
 }
 
 # fresh_home <name> — a HOME holding every managed path and some that are not.
@@ -111,11 +114,18 @@ test_start "declining_the_prompt_removes_nothing"
 H="$(fresh_home declined)"
 uninstall "$H" n
 assert_equals "0" "$RC" "declining exits 0"
-assert_contains "Aborted." "$OUT" "and says so"
+assert_contains "nothing was changed" "$OUT" "and says so"
 left=0
 for f in "${MANAGED[@]}"; do [[ -e "$H/$f" ]] && left=$((left + 1)); done
 assert_equals "${#MANAGED[@]}" "$left" "every managed path is still there"
 assert_file_not_exists "$WORK/chezmoi.calls" "chezmoi was never called"
+
+test_start "nobody_to_ask_removes_nothing_and_fails"
+H="$(fresh_home unasked)"
+uninstall "$H" ""
+assert_equals "1" "$RC" "a script can tell that it did not happen"
+assert_contains "add --force" "$OUT" "and is told how"
+assert_file_exists "$H/.dotfiles/README.md" "the checkout is still there"
 
 test_start "yes_at_the_prompt_uninstalls"
 H="$(fresh_home accepted)"

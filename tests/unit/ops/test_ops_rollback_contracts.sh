@@ -11,6 +11,7 @@
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="${REPO_ROOT:-$(cd "$SCRIPT_DIR/../../.." && pwd)}"
 source "$SCRIPT_DIR/../../framework/assertions.sh"
+source "$SCRIPT_DIR/../../framework/terminal.sh"
 
 ROLLBACK="$REPO_ROOT/scripts/ops/rollback.sh"
 unset VERBOSE # the caller's own setting must not leak in
@@ -34,11 +35,12 @@ backup() { # backup <stamp> <bashrc-content>
   printf '%s\n' "$2" >"$BKROOT/backup_$1/.bashrc"
   : >"$BKROOT/backup_$1/.backup_meta"
 }
-rb() { # rb <stdin> <args...>
-  local input="$1"
+rb() { # rb <answer typed at a terminal, or empty for none> <args...>
+  local -a ask=(at_terminal "$1")
+  [[ -n "$1" ]] || ask=()
   shift
-  printf '%b' "$input" | HOME="$H" XDG_DATA_HOME="$H/.local/share" XDG_STATE_HOME="$H/.local/state" \
-    XDG_RUNTIME_DIR="$WORK/run" PATH="$WORK/stubs:$PATH" bash "$ROLLBACK" "$@" >"$WORK/out" 2>&1
+  ${ask[@]+"${ask[@]}"} env HOME="$H" XDG_DATA_HOME="$H/.local/share" XDG_STATE_HOME="$H/.local/state" \
+    XDG_RUNTIME_DIR="$WORK/run" PATH="$WORK/stubs:$PATH" bash "$ROLLBACK" "$@" >"$WORK/out" 2>&1 </dev/null
 }
 
 # ── restore refusals ────────────────────────────────────────────────
@@ -87,12 +89,12 @@ test_start "rollback_prompt_nay_is_a_decline"
 reset_home
 backup 20260101_000000 v1
 printf 'current\n' >"$H/.bashrc"
-rb 'nay\n' rollback
+rb nay rollback
 assert_equals "0" "$?" "declining exits 0"
 assert_equals "current" "$(cat "$H/.bashrc")" "nothing restored"
 
 test_start "rollback_prompt_y_restores"
-rb 'y\n' rollback
+rb y rollback
 assert_equals "0" "$?" "exit 0"
 assert_equals "v1" "$(cat "$H/.bashrc")" "latest backup restored"
 
@@ -100,7 +102,7 @@ test_start "rollback_to_prompt_nay_is_a_decline"
 reset_home
 backup 20260101_000000 v1
 printf 'current\n' >"$H/.bashrc"
-rb 'nay\n' rollback-to 1
+rb nay rollback-to 1
 assert_equals "0" "$?" "declining exits 0"
 assert_equals "current" "$(cat "$H/.bashrc")" "nothing restored"
 
@@ -126,7 +128,7 @@ assert_file_not_exists "$WORK/dot.calls" "dot ai not called"
 test_start "rollback_ai_handoff_when_enabled"
 reset_home
 backup 20260101_000000 v1
-printf 'y\n' | HOME="$H" XDG_DATA_HOME="$H/.local/share" XDG_STATE_HOME="$H/.local/state" \
+HOME="$H" XDG_DATA_HOME="$H/.local/share" XDG_STATE_HOME="$H/.local/state" \
   XDG_RUNTIME_DIR="$WORK/run" PATH="$WORK/stubs:$PATH" DOTFILES_AI=1 \
   bash "$ROLLBACK" rollback --force >"$WORK/out" 2>&1
 assert_equals "0" "$?" "exit 0"

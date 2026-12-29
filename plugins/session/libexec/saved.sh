@@ -100,11 +100,10 @@ saved_restore() {
     return 0
   fi
   _saved_show "$lost"
-  ((DRY == 0)) || return 0
-  if ((YES == 0)) && ! ui_confirm "Start them again?" n; then
-    echo "Nothing started; --yes starts them without asking."
+  ui_confirm "Start them again?" n "$YES" "$DRY" || {
+    ((DRY)) || echo "Nothing started; --yes starts them without asking."
     return 0
-  fi
+  }
   while IFS= read -r name <&3; do
     _saved_start "$backend" "$name" || rc=1
   done 3<<<"$lost"

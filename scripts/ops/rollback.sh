@@ -145,17 +145,13 @@ cleanup_old_backups() {
   if [[ "$VERBOSE" == "1" ]]; then log_info "Removed: $removed"; fi
 }
 
-# confirm QUESTION: 0 for y or Y, or with --force. No answer (30 s, or no
+# confirm QUESTION: 0 for a yes, or with --force. No answer (30 s, or no
 # terminal) is not a "no" the caller chose: it exits 1 so a script can tell.
 confirm() {
-  local response
-  [[ "$FORCE" != "1" ]] || return 0
-  if ! read -t 30 -rp "$1 [y/N] " response; then
-    echo ""
-    log_error "No answer: nothing changed. Use --force to go ahead without asking."
-    exit 1
-  fi
-  [[ "$response" =~ ^[Yy]$ ]]
+  local rc=0
+  ui_confirm "$1" n "$FORCE" "$DRY_RUN" 30 || rc=$?
+  ((rc != 2)) || ui_not_agreed 2 --force || exit 1
+  return "$rc"
 }
 
 # lock_all: no dot command may apply or record while files are put back.
@@ -280,13 +276,7 @@ cmd_rollback_to() {
 _git_reset_stash_dirty() {
   [[ -n "$(git status --porcelain)" ]] || return 0
   log_warn "Uncommitted changes detected"
-  local response="N"
-  if [[ "$FORCE" == "1" ]]; then
-    response="Y"
-  else
-    read -t 30 -rp "Stash changes? [y/N] " response || response="N"
-  fi
-  if [[ ! "$response" =~ ^[Yy]$ ]]; then
+  if ! confirm "Stash changes?"; then
     log_error "Aborting: uncommitted changes would be lost. Commit or stash them first."
     return 1
   fi

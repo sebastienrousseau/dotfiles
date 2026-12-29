@@ -235,7 +235,7 @@ _rb_expect "rollback_dry_run_uses_latest_backup" 0 \
 # `read` sees EOF on a non-tty stdin. Nothing may be touched, and exit 0
 # would tell a script that the rollback ran.
 _run_rb rollback
-_rb_expect "rollback_without_an_answer_exits_1" 1 "No answer: nothing changed" "NOT:Rollback from:"
+_rb_expect "rollback_without_an_answer_exits_1" 1 "No answer: nothing was changed" "NOT:Rollback from:"
 
 # A bare `dot doctor rollback` is the rollback: one command after a bad apply.
 _run_rb --dry-run
@@ -261,7 +261,7 @@ _rb_expect "rollback_to_index_resolves_backup" 0 \
   "Rollback from: backup_20260102_120000_manual" "[DRY-RUN] Would restore: .zshrc"
 
 _run_rb rollback-to 1
-_rb_expect "rollback_to_without_an_answer_exits_1" 1 "No answer: nothing changed" "NOT:Rollback from:"
+_rb_expect "rollback_to_without_an_answer_exits_1" 1 "No answer: nothing was changed" "NOT:Rollback from:"
 
 # =======================================================================
 # 8. restore / git-reset / clean / unknown, plus flag parsing
@@ -270,7 +270,7 @@ _run_rb restore
 _rb_expect "restore_without_file_fails" 1 "Please specify a file to restore"
 
 _run_rb git-reset
-_rb_expect "git_reset_without_an_answer_exits_1" 1 "No answer: nothing changed" "NOT:Git Reset"
+_rb_expect "git_reset_without_an_answer_exits_1" 1 "No answer: nothing was changed" "NOT:Git Reset"
 
 _run_rb clean --force --verbose
 _rb_expect "clean_reports_completion" 0 \

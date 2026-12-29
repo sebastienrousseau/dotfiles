@@ -15,6 +15,11 @@ if [[ -r "$_UNINSTALL_ROOT/lib/dot/source-verify.sh" ]]; then
   # shellcheck source=../lib/dot/source-verify.sh
   source "$_UNINSTALL_ROOT/lib/dot/source-verify.sh"
 fi
+# The question; without this file there is none, and only --force goes on.
+if [[ -r "$_UNINSTALL_ROOT/lib/dot/ui.sh" ]]; then
+  # shellcheck source=../lib/dot/ui.sh
+  source "$_UNINSTALL_ROOT/lib/dot/ui.sh"
+fi
 
 RED='\033[0;31m'
 GREEN='\033[0;32m'
@@ -227,13 +232,18 @@ decide_commands() {
   done
 }
 
-# confirm: ask, and succeed on a yes.
-confirm() {
-  local answer=""
-  printf "Continue? [y/N] "
-  read -r answer || true
-  case "$answer" in y | Y | yes) return 0 ;; esac
-  return 1
+# agreed [--force|-f]: told not to ask, or a person said yes.
+agreed() {
+  local answer=0
+  case "${1:-}" in -f | --force) return 0 ;; esac
+  if ! command -v ui_confirm >/dev/null 2>&1; then
+    log_warn "Nothing was removed: this copy cannot ask. To go ahead without being asked, add --force"
+    exit 1
+  fi
+  ui_confirm "Continue?" n || answer=$?
+  ((answer)) || return 0
+  ui_not_agreed "$answer" --force || exit 1
+  exit 0
 }
 
 # remove_caches_and_state: dot's own caches, state and logs. Its backups, in
@@ -281,10 +291,7 @@ uninstall_main() {
   log_warn "This removes the dotfiles checkout, chezmoi's configuration, and dot's commands, caches and logs."
   log_warn "The files applied to your home folder stay, and so do your age key and a checkout with work of your own."
   echo ""
-  if [[ "${1:-}" != "--force" ]] && ! confirm; then
-    echo "Aborted."
-    return 0
-  fi
+  agreed "${1:-}"
   uninstall_everything
   echo ""
   log_info "Uninstall complete."

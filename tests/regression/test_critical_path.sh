@@ -235,10 +235,13 @@ assert_output_contains "Usage" "bash '$REPO_ROOT/install.sh' --help"
 # The uninstaller asks first, and "n" must abort before anything is
 # touched. Run as a COPY with a PATH holding only recording stubs, so even
 # a broken prompt could not reach a real rm or chezmoi.
-cp "$REPO_ROOT/scripts/uninstall.sh" "$CP_WORK/uninstall.copy.sh"
-cp_out="$(printf 'n\n' | env -i HOME="$CP_WORK/home" PATH="$CP_WORK/only" /bin/bash "$CP_WORK/uninstall.copy.sh" 2>&1)" || true
+mkdir -p "$CP_WORK/scripts"
+cp "$REPO_ROOT/scripts/uninstall.sh" "$CP_WORK/scripts/uninstall.copy.sh"
+ln -s "$REPO_ROOT/lib" "$CP_WORK/lib"
+source "$REPO_ROOT/tests/framework/terminal.sh"
+cp_out="$(at_terminal n env -i HOME="$CP_WORK/home" PATH="$CP_WORK/only" DOTFILES_ACCESSIBILITY=1 /bin/bash "$CP_WORK/scripts/uninstall.copy.sh")" || true
 test_start "critical_uninstaller_syntax"
-assert_contains "Aborted." "$cp_out" "answering n aborts the uninstall"
+assert_contains "nothing was changed" "$cp_out" "answering n aborts the uninstall"
 test_start "critical_uninstaller_declined_touches_nothing"
 assert_file_not_exists "$CP_WORK/destructive.spy" "no rm, chezmoi or mv is run when declined"
 

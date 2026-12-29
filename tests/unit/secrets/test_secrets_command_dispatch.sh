@@ -85,7 +85,7 @@ chmod +x "$BIN/pass" "$BIN/bash" "$BIN/chezmoi" "$BIN/security"
 SRC="$WORK/src"
 mkdir -p "$SRC/lib/dot" "$SRC/plugins/secret/libexec/secret" \
   "$SRC/scripts/secrets" "$SRC/scripts/security"
-for lib in ui.sh ui-steps.sh ui-table.sh ui-progress.sh utils.sh sdk.sh platform.sh ai-roster.sh data preflight.sh probe.sh log.sh verified-download.sh; do
+for lib in ui.sh ui-ask.sh ui-steps.sh ui-table.sh ui-progress.sh utils.sh sdk.sh platform.sh ai-roster.sh data preflight.sh probe.sh log.sh verified-download.sh; do
   ln -sf "$REPO_ROOT/lib/dot/$lib" "$SRC/lib/dot/$lib"
 done
 ln -sf "$REPO_ROOT/plugins/secret/libexec/secret/secrets_provider.sh" "$SRC/plugins/secret/libexec/secret/secrets_provider.sh"

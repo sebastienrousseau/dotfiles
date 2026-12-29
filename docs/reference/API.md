@@ -171,8 +171,8 @@ Generated reference for the shell SDK (`lib/dot/`), CLI JSON schemas (`schemas/c
 
 | Function | Summary |
 | --- | --- |
-| `dot_can_ask` | a person is at a terminal to answer. |
-| `dot_consent` | dot\_consent `<question>`: 0 for yes. |
+| `dot_can_ask` | a person is at a terminal, so dot may offer what they did not ask for. |
+| `dot_consent` | dot\_consent `<question>`: ui\_confirm, with No as its default and DOTFILES\_YES=1 as an agreement. |
 | `dot_apply_yes_flag` | dot\_apply\_yes\_flag `<args...>`: -y/--yes anywhere means DOTFILES\_YES=1. |
 | `dot_mise_install_method` | how mise would be installed here (brew, release) or nothing when it cannot be. |
 | `dot_install_mise` | dot\_install\_mise [method]: install mise by the method above, or the one named (brew, release). 0 when it is on PATH. |
@@ -322,6 +322,14 @@ Generated reference for the shell SDK (`lib/dot/`), CLI JSON schemas (`schemas/c
 | --- | --- |
 | `emit_theme_plan` | emit\_theme\_plan `<json?>` `<target>` `<preference>` `<operation id>` Prints the pure --plan report through dot-theme-sync's JSON or human emitter. |
 
+### `lib/dot/ui-ask.sh`
+
+| Function | Summary |
+| --- | --- |
+| `ui_can_ask` | true when a person is at a terminal that shows the question; never in CI or with DOTFILES\_NONINTERACTIVE=1. |
+| `ui_confirm` | ui\_confirm `<question>` [y\|n] [agreed] [preview] [seconds] — ask yes or no: 0 is yes, 1 is no, 2 that nobody answered, 3 that this is a preview; only 0 may change something. |
+| `ui_not_agreed` | ui\_not\_agreed `<status>` `<option>` — what a status of ui\_confirm other than 0 means: say so, name the option that does not ask; false when nobody answered. |
+
 ### `lib/dot/ui-progress.sh`
 
 | Function | Summary |
@@ -377,7 +385,6 @@ Generated reference for the shell SDK (`lib/dot/`), CLI JSON schemas (`schemas/c
 | `ui_motion_ok` | true on a terminal, unless --no-motion or --quiet was given. |
 | `ui_progress_note` | ui\_progress\_note `<text>` — "text...", what is being done now; not with --quiet. |
 | `ui_pick` | Interactive picker — themed dot-ui list with fzf/gum/plain fallback |
-| `ui_confirm` | ui\_confirm `<question>` [y\|n] — ask yes or no; the default (y) answers where nobody can. |
 | `ui_toast` | ui\_toast `<level>` `<text>` — print the text as success, error, warn or info. |
 | `ui_logo_dot` | ui\_logo\_dot [title] — print the logo, with the title below it. |
 | `ui_product_banner` | ui\_product\_banner [title] — print the logo once per command; not with DOTFILES\_SHOW\_LOGO=0. |

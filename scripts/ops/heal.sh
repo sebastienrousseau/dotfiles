@@ -162,15 +162,16 @@ _heal_run() {
 }
 
 _confirm_heal() {
-  if [[ "$DRY_RUN" != "1" ]] && [[ "$FORCE" != "1" ]] && [[ "${DOTFILES_NONINTERACTIVE:-0}" != "1" ]]; then
-    log_warn "This will auto-repair your dotfiles environment."
-    read -rp "  Continue? [y/N] " response
-    if [[ ! "$response" =~ ^[Yy]$ ]]; then
-      log_info "Aborted."
-      exit 0
-    fi
-    echo ""
+  local rc=0
+  [[ "${DOTFILES_NONINTERACTIVE:-0}" != "1" ]] || FORCE=1
+  [[ "$DRY_RUN" != "1" && "$FORCE" != "1" ]] || return 0
+  log_warn "This will auto-repair your dotfiles environment."
+  ui_confirm "Continue?" n || rc=$?
+  if ((rc)); then
+    ui_not_agreed "$rc" --force || exit 1
+    exit 0
   fi
+  echo ""
 }
 
 main() {

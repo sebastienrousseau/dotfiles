@@ -71,7 +71,7 @@ tty_consent() {
 import errno, os, pty, sys
 pid, fd = pty.fork()
 if pid == 0:
-    os.environ.update(NO_COLOR="1", DOTFILES_YES="0")
+    os.environ.update(NO_COLOR="1", DOTFILES_YES="0", DOTFILES_ACCESSIBILITY="1")
     os.environ.pop("CI", None)
     os.execv(sys.argv[1], [sys.argv[1], "-c",
         'source "$0/lib/dot/ui.sh"; source "$0/lib/dot/preflight.sh"; '

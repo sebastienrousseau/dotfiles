@@ -16,6 +16,7 @@
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="${REPO_ROOT:-$(cd "$SCRIPT_DIR/../../.." && pwd)}"
 source "$SCRIPT_DIR/../../framework/assertions.sh"
+source "$SCRIPT_DIR/../../framework/terminal.sh"
 source "$SCRIPT_DIR/../../framework/coverage_helpers.sh"
 
 # Route child xtrace to the runner's trace stream even when a probe
@@ -118,15 +119,23 @@ assert_contains "HEAL_COMPLETE:" "$(cat "$XDG_STATE_HOME/dot/doctor/heal.log")" 
 
 test_start "interactive_decline_aborts"
 _healthy_home
-_out="$(printf 'n\n' | _heal)"
+_out="$(at_terminal n "$BASH_BIN" "$HEAL_FILE")"
 _rc=$?
 assert_equals 0 "$_rc" "declined heal exits 0"
 assert_contains "This will auto-repair" "$_out" "confirmation shown"
-assert_contains "Aborted." "$_out" "abort acknowledged"
+assert_contains "nothing was changed" "$_out" "abort acknowledged"
+
+test_start "nobody_to_ask_repairs_nothing_and_fails"
+_unhealthy_home
+_rc=0
+_out="$(env -u DOTFILES_NONINTERACTIVE "$BASH_BIN" "$HEAL_FILE" </dev/null 2>&1)" || _rc=$?
+assert_equals 1 "$_rc" "a script can tell that nothing was repaired"
+assert_contains "add --force" "$_out" "and is told how"
+assert_file_not_exists "$HOME/.config/nvim" "nothing was created"
 
 test_start "interactive_accept_on_healthy_home_reports_healthy"
 _healthy_home
-_out="$(printf 'y\n' | _heal)"
+_out="$(at_terminal y "$BASH_BIN" "$HEAL_FILE")"
 _rc=$?
 assert_equals 0 "$_rc" "accepted heal exits 0"
 assert_contains "Healthy." "$_out" "healthy summary printed after apply pass"

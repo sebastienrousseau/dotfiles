@@ -15,6 +15,7 @@ set -uo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="${REPO_ROOT:-$(cd "$SCRIPT_DIR/../../.." && pwd)}"
 source "$SCRIPT_DIR/../../framework/assertions.sh"
+source "$SCRIPT_DIR/../../framework/terminal.sh"
 source "$SCRIPT_DIR/../../framework/coverage_helpers.sh"
 
 ROTATE="$REPO_ROOT/scripts/tools/log-rotate.sh"
@@ -134,16 +135,16 @@ seed_artifacts() {
 
 test_start "uninstall_aborts_without_confirmation"
 seed_artifacts
-printf 'n\n' | bash "$UNINSTALL" >"$OUTF"
+at_terminal n bash "$UNINSTALL" >"$OUTF"
 RC=$?
 assert_equals 0 "$RC" "rc"
-out_has "Aborted." "abort message"
+out_has "nothing was changed" "abort message"
 assert_file_exists "$HOME/.local/bin/dot" "artefacts left alone"
 assert_dir_exists "$XDG_CONFIG_HOME/chezmoi" "chezmoi config left alone"
 
 test_start "uninstall_proceeds_when_confirmed_at_the_prompt"
 seed_artifacts
-printf 'y\n' | bash "$UNINSTALL" >"$OUTF"
+at_terminal y bash "$UNINSTALL" >"$OUTF"
 RC=$?
 assert_equals 0 "$RC" "rc"
 out_has "Uninstall complete." "completion"

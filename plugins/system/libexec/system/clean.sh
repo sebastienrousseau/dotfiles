@@ -68,14 +68,12 @@ _clean_one() {
 }
 
 # _clean_approved YES: true when the caller may prune (--yes, or a yes at
-# the prompt); with no terminal and no --yes, only the report.
+# the prompt); with nobody to answer and no --yes, only the report.
 _clean_approved() {
-  [[ "$1" != 1 ]] || return 0
-  if [[ ! -t 0 || "${DOTFILES_NONINTERACTIVE:-0}" == 1 ]]; then
-    ui_info "Report only" "no terminal to ask; run 'dot system clean --caches --yes' to prune"
-    return 1
-  fi
-  ui_confirm "Prune these caches?" "n"
+  local rc=0
+  ui_confirm "Prune these caches?" n "$1" || rc=$?
+  ((rc != 2)) || ui_info "Report only" "nobody answered; run 'dot system clean --caches --yes' to prune"
+  return "$rc"
 }
 
 # dot_system_clean_caches [--caches] [--yes|-y]: report, ask, prune.

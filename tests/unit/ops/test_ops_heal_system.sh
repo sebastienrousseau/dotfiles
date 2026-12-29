@@ -15,6 +15,7 @@
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="${REPO_ROOT:-$(cd "$SCRIPT_DIR/../../.." && pwd)}"
 source "$SCRIPT_DIR/../../framework/assertions.sh"
+source "$SCRIPT_DIR/../../framework/terminal.sh"
 source "$SCRIPT_DIR/../../framework/coverage_helpers.sh"
 
 # Route child xtrace to the runner's trace stream even when a probe
@@ -110,10 +111,7 @@ _fresh_home prompt
 : >"$HEAL_LOG"
 ln -s /nonexistent/one "$HOME/dead-1"
 ln -s /nonexistent/two "$HOME/dead-2"
-_out="$(printf 'n\ny\n' | _run heal_broken_symlinks)"
-# No prompt text is asserted here: bash prints a `read -p` prompt only
-# when stdin is a terminal, and this probe pipes the answers in. The
-# answers themselves are the observable behaviour — one link stays.
+_out="$(at_terminal 'n y' "$BASH_BIN" "$_driver" heal_broken_symlinks)"
 assert_contains "ISSUES=2 FIXES=1" "$_out" "one of two removed"
 assert_contains "removed broken symlink" "$(cat "$HEAL_LOG")" "removal persisted to heal log"
 _left="$(find "$HOME" -maxdepth 1 -type l -name 'dead-*' | wc -l | tr -d ' ')"
@@ -122,7 +120,7 @@ assert_equals 1 "$_left" "exactly one broken link remains"
 test_start "symlinks_prompt_takes_y_alone_for_a_yes"
 _fresh_home prompt_other
 ln -s /nonexistent/one "$HOME/dead-1"
-_out="$(printf 'only\n' | _run heal_broken_symlinks)"
+_out="$(at_terminal only "$BASH_BIN" "$_driver" heal_broken_symlinks)"
 assert_contains "ISSUES=1 FIXES=0" "$_out" "an answer that ends in y is not one"
 
 test_start "symlinks_lock_pattern_removed_without_prompt"
@@ -143,11 +141,14 @@ chmod 755 "$HOME/ro"
 assert_contains "could not remove $HOME/ro/dead" "$_out" "unremovable link reported"
 assert_contains "ISSUES=1 FIXES=0" "$_out" "no fix counted"
 
-test_start "symlinks_noninteractive_env_skips_prompt"
+test_start "symlinks_stay_when_nobody_can_be_asked"
 _fresh_home nonint
 ln -s /nonexistent/z "$HOME/dead-z"
 _out="$(_run heal_broken_symlinks DOTFILES_NONINTERACTIVE=1 </dev/null)"
-assert_contains "removed $HOME/dead-z" "$_out" "link removed without prompt"
+assert_contains "ISSUES=1 FIXES=0" "$_out" "no answer is not a yes"
+assert_true "[[ -L '$HOME/dead-z' ]]" "the link is left"
+_out="$(_run heal_broken_symlinks FORCE=1 </dev/null)"
+assert_contains "removed $HOME/dead-z" "$_out" "with --force it goes, unasked"
 
 # ── heal_missing_critical_files ───────────────────────────────────────
 

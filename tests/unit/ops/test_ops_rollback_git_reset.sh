@@ -12,6 +12,7 @@
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="${REPO_ROOT:-$(cd "$SCRIPT_DIR/../../.." && pwd)}"
 source "$SCRIPT_DIR/../../framework/assertions.sh"
+source "$SCRIPT_DIR/../../framework/terminal.sh"
 
 REAL_GIT="$(command -v git)"
 
@@ -59,10 +60,11 @@ _source_is() {
   chmod +x "${_tmp:?}/bin/chezmoi"
 }
 
-_run() { # stdin answers, then args
-  local answers="$1"
+_run() { # answers typed at a terminal ('' for no terminal), then args
+  local -a ask=(at_terminal "$1")
+  [[ -n "$1" ]] || ask=()
   shift
-  printf '%b' "$answers" | bash "$ROLLBACK_FILE" git-reset "$@" >"$_tmp/out" 2>&1
+  ${ask[@]+"${ask[@]}"} bash "$ROLLBACK_FILE" git-reset "$@" >"$_tmp/out" 2>&1 </dev/null
 }
 
 # ── Declining the stash must abort, not reset ───────────────────────
@@ -70,7 +72,7 @@ test_start "git_reset_decline_stash_keeps_dirty_tree"
 _setup
 echo "uncommitted" >"$HOME/.dotfiles/dirty.txt"
 echo "edited" >>"$HOME/.dotfiles/tracked.txt"
-_run 'y\nn\n'
+_run 'y n'
 rc=$?
 assert_not_equals "0" "$rc" "declining the stash exits non-zero"
 test_start "git_reset_decline_stash_head_unchanged"
@@ -84,7 +86,7 @@ assert_file_exists "$HOME/.dotfiles/dirty.txt" "untracked file preserved"
 test_start "git_reset_no_answer_keeps_dirty_tree"
 _setup
 echo "edited" >>"$HOME/.dotfiles/tracked.txt"
-_run 'y\n'
+_run 'y end'
 rc=$?
 assert_not_equals "0" "$rc" "no answer to the stash prompt exits non-zero"
 test_start "git_reset_no_answer_edits_kept"
@@ -95,7 +97,7 @@ test_start "git_reset_accept_stash_records_edits"
 _setup
 echo "edited" >>"$HOME/.dotfiles/tracked.txt"
 echo "uncommitted" >"$HOME/.dotfiles/dirty.txt"
-_run 'y\ny\n'
+_run 'y y'
 rc=$?
 assert_equals "0" "$rc" "reset succeeds after stashing"
 test_start "git_reset_accept_stash_single_stash"
@@ -108,7 +110,7 @@ assert_equals "dirty.txt" "$untracked" "untracked file captured in the stash"
 # ── Local commits since the tag stay reachable on a named ref ───────
 test_start "git_reset_preserves_local_commits"
 _setup
-_run 'y\n'
+_run y
 rc=$?
 assert_equals "0" "$rc" "reset on a clean tree succeeds"
 test_start "git_reset_moves_to_tag"
@@ -132,13 +134,13 @@ assert_equals "dirty.txt" "$untracked" "forced reset stashes untracked files"
 # ── Answers other than y/Y are a decline, including "nay" ──────────
 test_start "git_reset_nay_is_not_yes"
 _setup
-_run 'nay\n'
+_run nay
 assert_equals "0" "$?" "declining the reset is a clean exit"
 assert_equals "$local_head" "$(git -C "$HOME/.dotfiles" rev-parse HEAD)" "HEAD not moved"
 test_start "git_reset_stash_prompt_nay_is_not_yes"
 _setup
 echo "edited" >>"$HOME/.dotfiles/tracked.txt"
-_run 'y\nnay\n'
+_run 'y nay'
 assert_equals "1" "$?" "declining the stash aborts with 1"
 assert_file_contains "$HOME/.dotfiles/tracked.txt" "edited" "edit preserved"
 

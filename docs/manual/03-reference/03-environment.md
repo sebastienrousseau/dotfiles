@@ -26,7 +26,7 @@ A default of `0` means off, and `1` means on.
 | Variable | Default | What it does | Read by |
 |:---|:---|:---|:---|
 | `DOTFILES_YES` | `0` | `1` answers yes to the questions of `dot system update` and `dot ai install`, as `--yes` does. Without it and without a terminal, they install nothing extra. | `dot`, `dot system` |
-| `DOTFILES_NONINTERACTIVE` | `0` | `1` never asks a question. The installer and `dot` take the safe answer instead. | `dot` and others |
+| `DOTFILES_NONINTERACTIVE` | `0` | `1` never asks a question. The installer takes the safe answer. A `dot` command that has to ask before it changes something changes nothing, unless `--yes` or `--force` is given; `dot doctor fix` goes ahead. | `dot` and others |
 | `DOTFILES_SILENT` | `0` | `1` makes `install.sh` print errors only, as `install.sh --silent` does. | installer |
 | `DOT_QUIET` | `0` | `1` leaves out the banner, spinners and progress notes, as `--quiet` does. | `dot` |
 | `DOTFILES_NO_TUI` | `0` | `1` prints plain tables instead of boxes and opens no screen or list, as `--plain` does. | `dot` and others |

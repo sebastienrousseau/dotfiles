@@ -364,7 +364,7 @@ ln -sf "$BASE_BIN/bash" "$FULL_BIN/bash"
 NOHEAL_TREE="$WORK/noheal"
 mkdir -p "$NOHEAL_TREE/scripts/diagnostics" "$NOHEAL_TREE/scripts/ops" "$NOHEAL_TREE/lib/dot"
 ln -sf "$SCRIPT_FILE" "$NOHEAL_TREE/scripts/diagnostics/health.sh"
-for lib in ui.sh ui-steps.sh ui-table.sh ui-progress.sh; do
+for lib in ui.sh ui-ask.sh ui-steps.sh ui-table.sh ui-progress.sh; do
   ln -sf "$REPO_ROOT/lib/dot/$lib" "$NOHEAL_TREE/lib/dot/$lib"
 done
 ln -sf "$REPO_ROOT/lib/dot/log.sh" "$NOHEAL_TREE/lib/dot/log.sh"

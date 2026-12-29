@@ -15,6 +15,7 @@ set -u
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="${REPO_ROOT:-$(cd "$SCRIPT_DIR/../.." && pwd)}"
 source "$SCRIPT_DIR/../framework/feature_matrix_lib.sh"
+source "$SCRIPT_DIR/../framework/terminal.sh"
 
 trap fm_sandbox_teardown EXIT
 
@@ -60,10 +61,11 @@ test_fm_uninstall_declined() {
   fresh_isolated_sandbox
   plant "${UNINSTALL_TARGETS[@]/#/$HOME/}"
   test_start "fm_uninstall_declined"
-  FM_STDIN="n" fm_run config uninstall
+  FM_RC=0
+  FM_OUT="$(at_terminal n "$FM_DOT" config uninstall)" || FM_RC=$?
   fm_expect_rc 0
   test_start "fm_uninstall_declined_says_aborted"
-  fm_expect_out "Aborted."
+  fm_expect_out "nothing was changed"
   test_start "fm_uninstall_declined_deletes_nothing"
   local f missing=""
   for f in "${UNINSTALL_TARGETS[@]}"; do [[ -e "$HOME/$f" ]] || missing="$missing $f"; done

@@ -270,7 +270,7 @@ option: agent mode set --sandbox	Dotfiles.Sandbox.never_silently_unconfined,Dotf
 option: agent mode set --no-sandbox	Dotfiles.Sandbox.never_silently_unconfined,Dotfiles.Sandbox.on_unless_turned_off	sandbox-start	tests/unit/proofs/test_sandbox_model.sh
 option: agent policy show --no-network	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
 option: ai update --check	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
-option: ai update --yes	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
+option: ai update --yes	Dotfiles.Consent.goes_on_only_with_a_yes,Dotfiles.Consent.nobody_there_changes_nothing,Dotfiles.Dispatch.declared_options_are_taken	consent	tests/unit/proofs/test_consent_model.sh
 option: ai start --bg	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
 option: ai start --name	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
 option: ai start --cwd	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
@@ -305,7 +305,7 @@ option: cli new --dir	Dotfiles.Dispatch.declared_options_are_taken	dispatch	test
 option: config check --check	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
 option: config check --fix	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
 option: config profile show --json	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
-option: config import --yes	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
+option: config import --yes	Dotfiles.Consent.goes_on_only_with_a_yes,Dotfiles.Consent.nobody_there_changes_nothing,Dotfiles.Dispatch.declared_options_are_taken	consent	tests/unit/proofs/test_consent_model.sh
 option: doctor status --json	Dotfiles.Checks.exit_says_a_check_failed,Dotfiles.Checks.score_is_a_percentage,Dotfiles.Checks.full_score_means_all_passed,Dotfiles.Checks.a_repair_never_lowers_the_score	checks	tests/unit/proofs/test_checks_model.sh
 option: doctor status --fix	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
 option: doctor status --force	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
@@ -318,7 +318,7 @@ option: doctor restore --latest	Dotfiles.Dispatch.declared_options_are_taken	dis
 option: doctor restore --git	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
 option: doctor restore --diff	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
 option: doctor restore --dry-run	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
-option: doctor rollback --force	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
+option: doctor rollback --force	Dotfiles.Consent.goes_on_only_with_a_yes,Dotfiles.Consent.nobody_there_changes_nothing,Dotfiles.Dispatch.declared_options_are_taken	consent	tests/unit/proofs/test_consent_model.sh
 option: doctor rollback --dry-run	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
 option: doctor rollback --verbose	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
 option: doctor snapshot new --baseline	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
@@ -342,11 +342,11 @@ option: security score show --quiet	Dotfiles.Dispatch.declared_options_are_taken
 option: security score show --json	Dotfiles.Checks.security_is_a_percentage,Dotfiles.Checks.more_points_never_lower_it,Dotfiles.Checks.grade_is_monotone	checks-points	tests/unit/proofs/test_checks_model.sh
 option: session new --cwd	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
 option: shell alias status --tiers	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
-option: system update --yes	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
+option: system update --yes	Dotfiles.Consent.goes_on_only_with_a_yes,Dotfiles.Consent.nobody_there_changes_nothing,Dotfiles.Dispatch.declared_options_are_taken	consent	tests/unit/proofs/test_consent_model.sh
 option: system update --globals	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
 option: system clean --caches	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
 option: system clean --logs	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
-option: system clean --yes	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
+option: system clean --yes	Dotfiles.Consent.goes_on_only_with_a_yes,Dotfiles.Consent.nobody_there_changes_nothing,Dotfiles.Dispatch.declared_options_are_taken	consent	tests/unit/proofs/test_consent_model.sh
 option: system icloud status --json	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
 option: tool list --json	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
 old name: mode	Dotfiles.Dispatch.removed_name_runs_nothing	dispatch	tests/unit/proofs/test_dispatch_model.sh
@@ -881,7 +881,7 @@ option: agent mode run --no-sandbox	Dotfiles.Dispatch.declared_options_are_taken
 option: agent mode run --no-network	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
 option: agent card check --json	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
 option: agent card check --strict	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
-option: ai install --yes	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
+option: ai install --yes	Dotfiles.Consent.goes_on_only_with_a_yes,Dotfiles.Consent.nobody_there_changes_nothing,Dotfiles.Dispatch.declared_options_are_taken	consent	tests/unit/proofs/test_consent_model.sh
 option: attest show --max-age	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
 option: attest show --verify	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
 option: attest show --fleet-store	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
@@ -905,10 +905,10 @@ option: config update --dry-run	Dotfiles.Dispatch.declared_options_are_taken	dis
 option: config save --provider	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
 option: config save --edit	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
 option: config init --dry-run	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
-option: config init --yes	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
+option: config init --yes	Dotfiles.Consent.goes_on_only_with_a_yes,Dotfiles.Consent.nobody_there_changes_nothing,Dotfiles.Dispatch.declared_options_are_taken	consent	tests/unit/proofs/test_consent_model.sh
 option: config init --no-apply	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
 option: config init --force	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
-option: config uninstall --force	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
+option: config uninstall --force	Dotfiles.Consent.goes_on_only_with_a_yes,Dotfiles.Consent.nobody_there_changes_nothing,Dotfiles.Dispatch.declared_options_are_taken	consent	tests/unit/proofs/test_consent_model.sh
 option: doctor check --audit	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
 option: doctor check --smoke	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
 option: doctor check --drift	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
@@ -916,7 +916,7 @@ option: doctor check --benchmark	Dotfiles.Dispatch.declared_options_are_taken	di
 option: doctor check --dry-run	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
 option: doctor check --force	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
 option: doctor fix --dry-run	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
-option: doctor fix --force	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
+option: doctor fix --force	Dotfiles.Consent.goes_on_only_with_a_yes,Dotfiles.Consent.nobody_there_changes_nothing,Dotfiles.Dispatch.declared_options_are_taken	consent	tests/unit/proofs/test_consent_model.sh
 option: doctor score show --json	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
 option: doctor perf show --shell	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
 option: doctor perf show --by-tool	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
@@ -990,8 +990,8 @@ option: security telemetry show --json	Dotfiles.Dispatch.command_runs_its_handle
 option: security dns show --json	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
 option: security lock show --json	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
 option: security usb show --json	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
-option: session restore --yes	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
-option: session restore --dry-run	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
+option: session restore --yes	Dotfiles.Consent.goes_on_only_with_a_yes,Dotfiles.Consent.nobody_there_changes_nothing,Dotfiles.Dispatch.command_runs_its_handler	consent	tests/unit/proofs/test_consent_model.sh
+option: session restore --dry-run	Dotfiles.Consent.a_preview_changes_nothing,Dotfiles.Dispatch.command_runs_its_handler	consent	tests/unit/proofs/test_consent_model.sh
 option: shell status --json	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
 option: system show --json	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
 option: system settings show --json	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh

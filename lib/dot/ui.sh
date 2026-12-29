@@ -13,7 +13,7 @@
 ##            ui_info, ui_meta
 ##  Layout:   ui_header, ui_section, ui_cmd, ui_kv, ui_bullet, ui_logo_dot
 ##  Animated: ui_spinner_start/stop, ui_progress, ui_run_cmd (ui-progress.sh)
-##  Interact: ui_confirm, ui_toast
+##  Interact: ui_confirm, ui_can_ask, ui_not_agreed (ui-ask.sh), ui_toast
 ##  Cursor:   ui_clear_line, ui_hide_cursor, ui_show_cursor
 ##  Steps:    ui_steps_begin, ui_step, ui_steps_end (ui-steps.sh)
 ##  Tables:   ui_table_header/row/sep, ui_table_begin/add/end (ui-table.sh)
@@ -415,42 +415,6 @@ _ui_pick_fzf() {
 }
 
 # ═══════════════════════════════════════════════════════════════════════
-# Interactive confirm prompt
-#
-#   if ui_confirm "Apply changes?"; then ... fi
-#   ui_confirm "Destroy?" "n"          # default No
-# ═══════════════════════════════════════════════════════════════════════
-
-## ui_confirm <question> [y|n] — ask yes or no; the default (y) answers where nobody can.
-ui_confirm() {
-  local prompt="${1:?}" default="${2:-y}"
-  ui_init
-
-  # Non-interactive: use default
-  if [[ ! -t 0 ]] || [[ "${DOTFILES_NONINTERACTIVE:-0}" = "1" ]]; then
-    [[ "$default" =~ ^[Yy] ]]
-    return $?
-  fi
-
-  # gum selects Yes unless told otherwise, and Enter takes what is selected.
-  if [[ "$UI_ENABLED" = "1" ]]; then
-    local selected=true
-    [[ "$default" =~ ^[Yy] ]] || selected=false
-    gum confirm --default="$selected" "$prompt"
-    return $?
-  fi
-
-  local hint="Y/n"
-  [[ "$default" =~ ^[Yy] ]] || hint="y/N"
-
-  local answer
-  printf "  %s [%s] " "$prompt" "$hint"
-  read -r answer </dev/tty
-  answer="${answer:-$default}"
-  [[ "$answer" =~ ^[Yy] ]]
-}
-
-# ═══════════════════════════════════════════════════════════════════════
 # Toast — ephemeral status message (error / success / info)
 #
 #   ui_toast "success" "Config applied"
@@ -519,10 +483,10 @@ ui_dot_banner() {
   ui_product_banner "Dot • $section"
 }
 
-# The step-runner and the tables, beside this file, loaded on first use: most
-# commands show neither, and reading them cost each start 4% of its work. Each
-# stand-in sources the file, which replaces it, then calls the real one. An
-# absolute path: the caller may have changed directory by then.
+# The question, the step-runner and the tables, beside this file, loaded on
+# first use: most commands show none, and reading the last two cost each start
+# 4% of its work. Each stand-in sources the file, which replaces it, then calls
+# the real one. An absolute path: the caller may have changed directory by then.
 _UI_LIB_DIR="${BASH_SOURCE[0]%/*}"
 [[ "$_UI_LIB_DIR" == /* ]] || _UI_LIB_DIR="$PWD/$_UI_LIB_DIR"
 _ui_load_later() {
@@ -536,6 +500,9 @@ _ui_load_later() {
   done
 }
 _ui_load_later ui-progress.sh ui_spinner_start ui_spinner_stop ui_progress ui_run_cmd
+# _ui_has_gum: ui-ask.sh asks here whether gum may draw its question.
+_ui_has_gum() { [[ "$UI_ENABLED" = "1" ]]; }
+_ui_load_later ui-ask.sh ui_can_ask ui_confirm ui_not_agreed
 _ui_load_later ui-steps.sh ui_steps_begin ui_step ui_step_progress ui_step_wait ui_steps_end
 _ui_load_later ui-table.sh ui_table_header ui_table_row ui_table_sep ui_table_begin ui_table_add ui_table_end
 unset -f _ui_load_later

@@ -29,18 +29,13 @@ _find_broken_links() {
   done < <(find "$HOME" -maxdepth 3 -type l -print0 2>/dev/null || true)
 }
 
-# _confirm_link_removal <link> <target>: ask, unless forced, non-interactive,
-# or the link is an application's stale lock.
+# _confirm_link_removal <link> <target>: ask, unless forced or the link is an
+# application's stale lock.
 _confirm_link_removal() {
-  local response
   case "$(basename "$1")" in
     *SingletonLock* | *SingletonCookie*) return 0 ;;
   esac
-  if [[ "$FORCE" == "1" || "${DOTFILES_NONINTERACTIVE:-0}" == "1" ]]; then
-    return 0
-  fi
-  read -rp "Remove broken symlink $1 -> $2? [y/N] " response
-  [[ "$response" =~ ^[Yy]$ ]]
+  ui_confirm "Remove broken symlink $1 -> $2?" n "$FORCE" "$DRY_RUN"
 }
 
 _remove_broken_link() {

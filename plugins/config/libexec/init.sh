@@ -68,17 +68,15 @@ _init_resolve_url() {
 
 # _init_confirm <yes>: consent to run a foreign repository. --yes is explicit
 # consent; otherwise the user is asked on a terminal. With no terminal (CI, a
-# pipe, an agent) nobody can be asked, so the run is refused, not assumed.
+# pipe, an agent) or no answer the run is refused, not assumed.
 _init_confirm() {
-  local resp
-  [[ "$1" -eq 1 ]] && return 0
-  if [[ -t 0 ]] && [[ "${DOTFILES_NONINTERACTIVE:-0}" != "1" ]]; then
-    read -r -p "  Continue? [y/N] " resp
-    case "$resp" in [yY] | [yY][eE][sS]) return 0 ;; esac
-    ui_info "Init" "aborted by user"
-    return 1
-  fi
-  ui_err "Refusing" "no terminal to confirm on; pass --yes to trust this repository"
+  local rc=0
+  ui_confirm "Continue?" n "$1" || rc=$?
+  case "$rc" in
+    0) return 0 ;;
+    1) ui_info "Init" "aborted by user" ;;
+    *) ui_err "Refusing" "nobody confirmed; pass --yes to trust this repository" ;;
+  esac
   return 1
 }
 

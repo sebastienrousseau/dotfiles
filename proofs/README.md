@@ -38,9 +38,9 @@ rests on.
 Every feature has a line, but the lines are not worth the same, and the
 report counts them apart:
 
-- **66 features have a theorem about a decision of their own**, such as which
+- **77 features have a theorem about a decision of their own**, such as which
   generation a rollback restores. All eighteen parts are among them.
-- **934 have one only about the way there**: the command is reached with its
+- **923 have one only about the way there**: the command is reached with its
   arguments, a wrong word is refused, an old name is explained, a flag has the
   value the host gave it. What such a command then does is tested, not proved.
   `dot mcp`, `dot session` and `dot config profile` are of this kind.
@@ -69,6 +69,7 @@ A theorem about a decision of a feature is not a proof of the whole feature.
 | `Merge` | Merging settings applies the whole patch and leaves every other key as it was |
 | `Aliases`, `Flags` | Each alias file is read at most once, and only when its tier, ecosystem and bucket are on; a host's setting decides each flag |
 | `Theme` | Text is made readable wherever white or black would be, and left alone if it is; a theme switch that is rolled back leaves every target as it was |
+| `Consent` | A command that asks goes on only when it was told not to ask, or a person at a terminal said yes; no answer is never a yes and has a status of its own; a preview changes nothing |
 | `Events`, `Prompt` | The last event decides an agent's state; a command always runs with the environment of its directory |
 | `Source` | An update takes nothing the maintainer or GitHub did not sign, unless `DOTFILES_INSECURE=1` says so or the remote is someone else's and its owner asked for no check; no answer is a refusal; an older or unrelated commit is never an update; a refusal leaves everything as it was |
 | `Profile` | The rules dot gives to macOS's `sandbox-exec`, the last that matches deciding: they grant what the Linux mounts grant; a hidden or protected path cannot be written or moved away; nothing can be started outside, and no other program's socket reached |
@@ -130,6 +131,9 @@ the background.
 - **Theme:** the walk through lighter and darker colours is a list from
   outside, and luminance is rounded to twelve places.
 - **Dispatch:** words holding `|` or a line break.
+- **Consent:** what a command does after a yes, and that `gum` answers 0 only
+  for a yes. `dot doctor fix` takes `DOTFILES_NONINTERACTIVE=1` as `--force`,
+  as its help says.
 - **Aliases, Flags:** what a flag turns on is up to the template that reads it.
 - **Prompt:** starship and mise are taken to answer for the directory they
   were asked about.
