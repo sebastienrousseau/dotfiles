@@ -19,7 +19,7 @@ for candidate in "$BASH" /bin/bash; do
 done
 test_start "an_old_bash_is_here"
 if [[ -z "$OLD" ]]; then
-  test_skip "this computer has no bash 3.2"
+  test_skip "no bash 3.2 available"
   print_summary
   exit 0
 fi
