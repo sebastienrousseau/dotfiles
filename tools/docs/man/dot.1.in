@@ -65,8 +65,8 @@ Skip heavy layers (zinit, completions) for fast startup.
 .B DOTFILES_ULTRA_FAST=1
 Bare minimum shell (aliases + prompt only).
 .TP
-.B DOTFILES_AI=1
-Enable AI helper scripts.
+.B DOTFILES_AI=0
+Leave out the AI shell helpers and do not build the cockpit (default: 1).
 .TP
 .B DOTFILES_NONINTERACTIVE=1
 Force non-interactive mode (for CI/scripts).

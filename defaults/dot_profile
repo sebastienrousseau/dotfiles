@@ -22,10 +22,10 @@ if [ -n "$PROFILE_SOURCED" ]; then
 fi
 export PROFILE_SOURCED=1
 
-# --- Dotfiles cockpit opt-in ---
-# Enables the run_onchange_25-build-dot-ai-tui hook so
-# ~/.local/bin/dot-ai-tui is (re)built by chezmoi apply.
-export DOTFILES_AI=1
+# --- AI shell helpers and cockpit ---
+# run_onchange_25-build-dot-ai-tui builds ~/.local/bin/dot-ai-tui on apply.
+# On, unless the user set another value.
+export DOTFILES_AI="${DOTFILES_AI:-1}"
 
 # --- XDG Base Directory Specification ---
 export XDG_CONFIG_HOME="${XDG_CONFIG_HOME:-$HOME/.config}"

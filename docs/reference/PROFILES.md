@@ -83,7 +83,7 @@ You can change zsh startup for a single session without editing any files:
 |----------|---------|--------|
 | `DOTFILES_FAST=1` | 0 | Skip heavy startup work (plugins, completions, prompt tooling, AI helpers) |
 | `DOTFILES_ULTRA_FAST=1` | 0 | Minimal init: no `rc.d`, plugins, completions or prompt tooling |
-| `DOTFILES_AI=1` | 0 | Source the opt-in AI shell helpers (context suggestions, error analysis) |
+| `DOTFILES_AI=0` | 1 | Leave out the AI shell helpers (context suggestions, error analysis) and do not build the cockpit |
 | `DOTFILES_STARTUP_MODE=fast` or `ultra` | full | Same as setting `DOTFILES_FAST=1` or `DOTFILES_ULTRA_FAST=1` |
 
 `DOTFILES_PROFILE` is exported by `~/.zshrc` from the chezmoi data, so setting it before starting a shell does not change the profile.

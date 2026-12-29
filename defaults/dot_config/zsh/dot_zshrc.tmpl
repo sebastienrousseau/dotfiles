@@ -44,7 +44,7 @@ export DOTFILES_THEME="{{ $theme }}"
 : ${DOTFILES_STARTUP_MODE:=full}
 : ${DOTFILES_FAST:=0}
 : ${DOTFILES_ULTRA_FAST:=0}
-: ${DOTFILES_AI:=0}
+: ${DOTFILES_AI:=1}
 : ${DOTFILES_ALIAS_STRICT_MODE:={{ if $strict_mode }}1{{ else }}0{{ end }}}
 : ${DOTFILES_ULTRA_FAST_PROMPT:=1}
 : ${DOTFILES_LAYERS_LOAD:=ondemand}
@@ -783,7 +783,7 @@ fi
 
 
 if [[ "${DOTFILES_FAST}" != "1" ]]; then
-  ## AI / Predictive Shell (opt-in)
+  ## AI / Predictive Shell (on; DOTFILES_AI=0 turns it off)
   if [[ "${DOTFILES_AI}" == "1" ]]; then
     [[ -f "$HOME/.config/shell/custom/context_suggest.zsh" ]] && source "$HOME/.config/shell/custom/context_suggest.zsh"
     [[ -f "$HOME/.config/shell/custom/error_analysis.zsh" ]] && source "$HOME/.config/shell/custom/error_analysis.zsh"

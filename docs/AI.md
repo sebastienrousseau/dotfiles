@@ -2,16 +2,16 @@
 render_with_liquid: false
 ---
 
-# AI Integrations (Opt-in)
+# AI Integrations
 
-The `dot ai` commands work without any setup. `DOTFILES_AI=1` turns on two extras:
+The `dot ai` commands work without any setup. Two extras are on by default: zsh loads the AI shell helpers (context suggestions and error analysis), and `dot apply` builds the cockpit (`dot-ai-tui`). Neither installs an AI tool or runs a background service. To turn both off, for one session or for good:
 
 ```bash
-export DOTFILES_AI=1
-exec zsh
+DOTFILES_AI=0 zsh                             # this session
+echo 'export DOTFILES_AI=0' >> ~/.zshrc.local  # every zsh from now on
 ```
 
-In zsh it sources the opt-in AI shell helpers (context suggestions and error analysis), and during `chezmoi apply` it lets the cockpit binary (`dot-ai-tui`) be built. zsh and bash leave it off by default; the Fish, Nushell and PowerShell configs export `DOTFILES_AI=1`. It does **not** install any AI tools or run any background service.
+A cockpit that is already installed stays, and is kept up to date.
 
 ## Why `dot ai`?
 
@@ -445,5 +445,5 @@ The [OWASP Top 10 for Agentic Applications 2026](https://genai.owasp.org/resourc
 
 - No AI tools are installed for you.
 - No background services run by default; the gateway runs only while you keep `dot ai gateway serve` up.
-- You control AI helpers with `DOTFILES_AI=1`.
+- `DOTFILES_AI=0` turns the AI shell helpers off.
 - The gateway runs on your Anthropic API key, read from the environment or `dot secret` and never written to disk by `dot ai`; your Claude subscription is used only on the explicit `DOT_AI_GATEWAY_SUBSCRIPTION=1` opt-in.

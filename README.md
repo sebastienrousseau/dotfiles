@@ -219,7 +219,7 @@ ai_theme_sync = true    # wallpaper-aware AI CLI appearance
 linux_desktop = false   # mako, environment.d, dms/matugen, systemd user units
 ```
 
-Key session variables: `DOTFILES_FAST=1` (skip heavy layers), `DOTFILES_ULTRA_FAST=1` (minimal shell), `DOTFILES_AI=0` (disable AI helpers/cockpit), `DOTFILES_NONINTERACTIVE=1` (CI), `DOTFILES_DEBUG=1` (init timings). Full reference: [`docs/reference/FEATURES.md`](docs/reference/FEATURES.md), [`docs/reference/PROFILES.md`](docs/reference/PROFILES.md), [`docs/manual/03-reference/03-environment.md`](docs/manual/03-reference/03-environment.md), and [`docs/CONFIG_STRATEGY.md`](docs/CONFIG_STRATEGY.md).
+Key session variables: `DOTFILES_FAST=1` (skip heavy layers), `DOTFILES_ULTRA_FAST=1` (minimal shell), `DOTFILES_AI=0` (no AI shell helpers, no cockpit build), `DOTFILES_NONINTERACTIVE=1` (CI), `DOTFILES_DEBUG=1` (init timings). Full reference: [`docs/reference/FEATURES.md`](docs/reference/FEATURES.md), [`docs/reference/PROFILES.md`](docs/reference/PROFILES.md), [`docs/manual/03-reference/03-environment.md`](docs/manual/03-reference/03-environment.md), and [`docs/CONFIG_STRATEGY.md`](docs/CONFIG_STRATEGY.md).
 
 ---
 
