@@ -22,6 +22,7 @@ on:
       - ".well-known/mcp/server-card.json"
       - ".well-known/agent-card.json"
       - ".github/workflows/go-tests.yml"
+      - "tools/ci/go-coverage.sh"
   push:
     branches: [main]
   schedule:
@@ -43,13 +44,10 @@ jobs:
         # "msrv" resolves to the `go` directive in go.mod; "stable" is the
         # newest release, so toolchain drift is caught early.
         go: [msrv, stable]
-        # floor: hard, and it only rises. The helpers are at 100.0% locally
-        # under -race; the margin absorbs what differs between systems.
-        # core is at 82.0%: the sandbox's lockdown runs in a child that then
-        # becomes the plugin, so it never ends as itself and cannot write what
-        # it covered. TestLinuxSandboxWritesOnlyToItsStage checks what it does instead.
+        # floor: hard, and it only rises. dot-mcp is at 100.0% and the others
+        # at 99.8% or more; the margin absorbs what differs between systems.
         include:
-          - {module: core, dir: core, floor: "81.0"}
+          - {module: core, dir: core, floor: "98.0"}
           - {module: dot-mcp, dir: defaults/dot_local/share/dot-mcp, floor: "98.0"}
           - {module: dot-policy, dir: defaults/dot_local/share/dot-policy, floor: "98.0"}
     defaults:
@@ -93,7 +91,7 @@ jobs:
           MIN_COVERAGE: ${{ matrix.floor }}
         run: |
           set -euo pipefail
-          go test -race -coverprofile=cov.out ./...
+          bash "$GITHUB_WORKSPACE/tools/ci/go-coverage.sh" . cov.out -race
           pct="$(go tool cover -func=cov.out | awk '/^total:/{gsub(/%/,"",$3); print $3}')"
           echo "::notice::${MODULE} coverage ${pct}% (floor ${MIN_COVERAGE}%)"
           awk -v p="$pct" -v m="$MIN_COVERAGE" 'BEGIN{exit !(p+0 >= m+0)}' || {

@@ -128,7 +128,7 @@ answers with those of the Lean models. They need no Lean; see
 | Category | Target |
 |----------|--------|
 | Module coverage | 98% (`ci.yml`, `nightly.yml`), 100% (`ci-enforced.yml`) |
-| Go coverage | 98% for each helper, 81% for `core/` (`go-tests.yml`) |
+| Go coverage | 98% for each helper and for `core/` (`go-tests.yml`) |
 | Python coverage | 80% of the lines outside `tests/` (`coverage.yml`) |
 | Unit test pass rate | 100% |
 

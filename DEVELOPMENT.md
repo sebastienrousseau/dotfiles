@@ -293,9 +293,9 @@ does not exist.
 | `fuzz.yml` | Fuzz / Replay corpus (${{ matrix.name }}) | `make fuzz` | unrestricted | — |
 | `fuzz.yml` | Fuzz / Harness self-containment | `make fuzz FUZZTIME=60s` | unrestricted | — |
 | `fuzz.yml` | Fuzz / ${{ matrix.harness }} | `make fuzz FUZZTIME=60s` | unrestricted | — |
-| `go-tests.yml` | Go / ${{ matrix.module }} (go ${{ matrix.go }}) | `cd defaults/dot_local/share/<module> && go test -race ./... && go vet ./... && govulncheck ./...` | unrestricted | — |
-| `go-tests.yml` | Go / ${{ matrix.dir }} / staticcheck + golangci-lint | `cd defaults/dot_local/share/<module> && go test -race ./... && go vet ./... && govulncheck ./...` | unrestricted | — |
-| `go-tests.yml` | govulncheck / ${{ matrix.dir }} | `cd defaults/dot_local/share/<module> && go test -race ./... && go vet ./... && govulncheck ./...` | unrestricted | — |
+| `go-tests.yml` | Go / ${{ matrix.module }} (go ${{ matrix.go }}) | `bash tools/ci/go-coverage.sh <module folder> cov.out -race, then in that folder go vet ./... && govulncheck ./...` | unrestricted | — |
+| `go-tests.yml` | Go / ${{ matrix.dir }} / staticcheck + golangci-lint | `bash tools/ci/go-coverage.sh <module folder> cov.out -race, then in that folder go vet ./... && govulncheck ./...` | unrestricted | — |
+| `go-tests.yml` | govulncheck / ${{ matrix.dir }} | `bash tools/ci/go-coverage.sh <module folder> cov.out -race, then in that folder go vet ./... && govulncheck ./...` | unrestricted | — |
 | `install-fuzz.yml` | Fuzz / install.sh | `bash fuzz/install/fuzz_install.sh` | unrestricted | — |
 | `install-fuzz.yml` | Open tracking issue on schedule failure | none: opens an issue when the scheduled run fails | unrestricted | — |
 | `install-routes.yml` | Install routes / build | `bash tools/release/build-release.sh --version <version>` | reusable | — |

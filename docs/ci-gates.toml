@@ -135,7 +135,7 @@ local = "make fuzz FUZZTIME=60s"
 jobs.replay = "make fuzz"
 
 [workflows."go-tests.yml"]
-local = "cd defaults/dot_local/share/<module> && go test -race ./... && go vet ./... && govulncheck ./..."
+local = "bash tools/ci/go-coverage.sh <module folder> cov.out -race, then in that folder go vet ./... && govulncheck ./..."
 
 [workflows."install-fuzz.yml"]
 local = "bash fuzz/install/fuzz_install.sh"
