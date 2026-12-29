@@ -841,14 +841,9 @@ flag: gui_apps	Dotfiles.Flags.host_decides	flags	tests/unit/proofs/test_settings
 flag: ai_theme_sync	Dotfiles.Flags.host_decides	flags	tests/unit/proofs/test_settings_model.sh
 flag: linux_desktop	Dotfiles.Flags.host_decides	flags	tests/unit/proofs/test_settings_model.sh
 flag: niri	Dotfiles.Flags.host_decides	flags	tests/unit/proofs/test_settings_model.sh
-flag: waybar	Dotfiles.Flags.host_decides	flags	tests/unit/proofs/test_settings_model.sh
 flag: fuzzel	Dotfiles.Flags.host_decides	flags	tests/unit/proofs/test_settings_model.sh
-flag: mako	Dotfiles.Flags.host_decides	flags	tests/unit/proofs/test_settings_model.sh
 flag: foot	Dotfiles.Flags.host_decides	flags	tests/unit/proofs/test_settings_model.sh
 flag: kanshi	Dotfiles.Flags.host_decides	flags	tests/unit/proofs/test_settings_model.sh
-flag: touch	Dotfiles.Flags.host_decides	flags	tests/unit/proofs/test_settings_model.sh
-flag: t2	Dotfiles.Flags.host_decides	flags	tests/unit/proofs/test_settings_model.sh
-flag: surface	Dotfiles.Flags.host_decides	flags	tests/unit/proofs/test_settings_model.sh
 flag: corral_gitea_mirror	Dotfiles.Flags.host_decides	flags	tests/unit/proofs/test_settings_model.sh
 flag: ai_theme_providers.codex	Dotfiles.Flags.host_decides	flags	tests/unit/proofs/test_settings_model.sh
 flag: ai_theme_providers.claude	Dotfiles.Flags.host_decides	flags	tests/unit/proofs/test_settings_model.sh
