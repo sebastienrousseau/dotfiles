@@ -12,7 +12,7 @@ if command -v chmod >/dev/null; then
   #-----------------------------------------------------------------------------
   validate_input() {
     local permission="$1"
-    local path="$2"
+    local target="$2"
 
     # Check permission format (supports both 3-digit and 4-digit octal)
     if ! [[ ${permission} =~ ^[0-7]{3,4}$ ]]; then
@@ -21,8 +21,8 @@ if command -v chmod >/dev/null; then
     fi
 
     # Check if the path exists
-    if ! [[ -e "${path}" ]]; then
-      echo "Error: Path does not exist: '${path}'."
+    if ! [[ -e "${target}" ]]; then
+      echo "Error: Path does not exist: '${target}'."
       return 1
     fi
 
@@ -34,15 +34,26 @@ if command -v chmod >/dev/null; then
   # Description: Creates a backup of the target file/directory before modification.
   #-----------------------------------------------------------------------------
   create_backup() {
-    local path="$1"
-    local backup_path
-    backup_path="${path}.bak.$(date +%Y%m%d%H%M%S)"
+    local target="$1"
+    local backup_file
+    backup_file="${target}.bak.$(date +%Y%m%d%H%M%S)"
 
     # Only backup files, not directories
-    if [[ -f "${path}" ]]; then
-      cp -p "${path}" "${backup_path}" 2>/dev/null &&
-        echo "Backup created at '${backup_path}'"
+    if [[ -f "${target}" ]]; then
+      cp -p "${target}" "${backup_file}" 2>/dev/null &&
+        echo "Backup created at '${backup_file}'"
     fi
+  }
+
+  # _chmod_confirm <question>: whether the answer is y. Not `read -p`: in zsh
+  # that reads from a coprocess. (And no `local path`: in zsh, that is PATH.)
+  _chmod_confirm() {
+    local confirm=""
+    printf 'Confirm %s? (y/N): ' "$1" >&2
+    read -r confirm
+    [[ "${confirm}" != [yY] ]] || return 0
+    echo "Operation cancelled."
+    return 1
   }
 
   #-----------------------------------------------------------------------------
@@ -51,34 +62,30 @@ if command -v chmod >/dev/null; then
   #-----------------------------------------------------------------------------
   change_permission() {
     local permission="$1"
-    local path="$2"
+    local target="$2"
     local recursive="${3:-}"
     local backup="${4:-false}"
 
     # Validate input
-    if ! validate_input "${permission}" "${path}"; then
+    if ! validate_input "${permission}" "${target}"; then
       return 1
     fi
 
     # Create backup if requested
     if [[ "${backup}" == "true" ]]; then
-      create_backup "${path}"
+      create_backup "${target}"
     fi
 
     # Handle recursive changes with confirmation
     if [[ "${recursive}" == "-R" ]]; then
       local count
-      count=$(find "${path}" 2>/dev/null | wc -l)
-      read -rp "Confirm recursive change to '${permission}' for '${path}' (${count} items)? (y/N): " confirm
-      if [[ ${confirm} != [yY] ]]; then
-        echo "Operation cancelled."
-        return 1
-      fi
+      count=$(find "${target}" 2>/dev/null | wc -l)
+      _chmod_confirm "recursive change to '${permission}' for '${target}' (${count} items)" || return 1
     fi
 
     # Apply permissions
-    chmod ${recursive:+"${recursive}"} "${permission}" "${path}" &&
-      echo "Permissions set to '${permission}' on '${path}'"
+    chmod ${recursive:+"${recursive}"} "${permission}" "${target}" &&
+      echo "Permissions set to '${permission}' on '${target}'"
   }
 
   #-----------------------------------------------------------------------------
@@ -87,35 +94,31 @@ if command -v chmod >/dev/null; then
   #-----------------------------------------------------------------------------
   symbolic_permission() {
     local permission="$1"
-    local path="$2"
+    local target="$2"
     local recursive="${3:-}"
     local backup="${4:-false}"
 
     # Check if the path exists
-    if ! [[ -e "${path}" ]]; then
-      echo "Error: Path does not exist: '${path}'."
+    if ! [[ -e "${target}" ]]; then
+      echo "Error: Path does not exist: '${target}'."
       return 1
     fi
 
     # Create backup if requested
     if [[ "${backup}" == "true" ]]; then
-      create_backup "${path}"
+      create_backup "${target}"
     fi
 
     # Handle recursive changes with confirmation
     if [[ "${recursive}" == "-R" ]]; then
       local count
-      count=$(find "${path}" 2>/dev/null | wc -l)
-      read -rp "Confirm recursive symbolic change '${permission}' for '${path}' (${count} items)? (y/N): " confirm
-      if [[ ${confirm} != [yY] ]]; then
-        echo "Operation cancelled."
-        return 1
-      fi
+      count=$(find "${target}" 2>/dev/null | wc -l)
+      _chmod_confirm "recursive symbolic change '${permission}' for '${target}' (${count} items)" || return 1
     fi
 
     # Apply permissions
-    chmod ${recursive:+"${recursive}"} "${permission}" "${path}" &&
-      echo "Applied '${permission}' on '${path}'"
+    chmod ${recursive:+"${recursive}"} "${permission}" "${target}" &&
+      echo "Applied '${permission}' on '${target}'"
   }
 
   #-----------------------------------------------------------------------------
@@ -227,12 +230,13 @@ if command -v chmod >/dev/null; then
   #-----------------------------------------------------------------------------
   _perm_file_type() {
     local p="$1"
-    if [[ -f "$p" ]]; then
+    # The link first: the other tests look at what it points to.
+    if [[ -L "$p" ]]; then
+      echo "Symbolic link"
+    elif [[ -f "$p" ]]; then
       echo "Regular file"
     elif [[ -d "$p" ]]; then
       echo "Directory"
-    elif [[ -L "$p" ]]; then
-      echo "Symbolic link"
     elif [[ -b "$p" ]]; then
       echo "Block device"
     elif [[ -c "$p" ]]; then
@@ -247,16 +251,16 @@ if command -v chmod >/dev/null; then
   # Show permissions in octal format for a file/directory
   # Minimalist version using built-in shell features only
   show_permissions() {
-    local path="$1"
-    if [[ ! -e "${path}" ]]; then
-      echo "Error: Path does not exist: '${path}'."
+    local target="$1"
+    if [[ ! -e "${target}" ]]; then
+      echo "Error: Path does not exist: '${target}'."
       return 1
     fi
-    echo "Permissions for: ${path}"
-    echo "Read:    $([[ -r "${path}" ]] && echo "Yes" || echo "No")"
-    echo "Write:   $([[ -w "${path}" ]] && echo "Yes" || echo "No")"
-    echo "Execute: $([[ -x "${path}" ]] && echo "Yes" || echo "No")"
-    echo "Type: $(_perm_file_type "${path}")"
+    echo "Permissions for: ${target}"
+    echo "Read:    $([[ -r "${target}" ]] && echo "Yes" || echo "No")"
+    echo "Write:   $([[ -w "${target}" ]] && echo "Yes" || echo "No")"
+    echo "Execute: $([[ -x "${target}" ]] && echo "Yes" || echo "No")"
+    echo "Type: $(_perm_file_type "${target}")"
   }
 
   alias permissions='show_permissions' # Show a path's permissions in octal

@@ -8,6 +8,7 @@ set -uo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="${REPO_ROOT:-$(cd "$SCRIPT_DIR/../../.." && pwd)}"
 source "$SCRIPT_DIR/../../framework/assertions.sh"
+source "$SCRIPT_DIR/../../framework/trace_env.sh"
 source "$SCRIPT_DIR/../../framework/host_path.sh"
 
 ARCHIVES="$REPO_ROOT/defaults/.chezmoitemplates/aliases/archives/archives.aliases.sh"
@@ -35,7 +36,7 @@ arc() {
   shift
   D="$WORK/c$((++N))"
   mkdir -p "$D/dir" && echo a >"$D/a.txt" && echo b >"$D/b.txt" && : >"$D/x.zip" && : >"$D/x.tar.gz"
-  OUT="$(cd "$D" && env -i HOME="$D" PATH="$path" CALLS="$D/calls" FAIL_TOOL="$fail" ARCHIVE_LOG_FILE="$D/log" \
+  OUT="$(cd "$D" && env -i "${TRACE_ENV[@]}" HOME="$D" PATH="$path" CALLS="$D/calls" FAIL_TOOL="$fail" ARCHIVE_LOG_FILE="$D/log" \
     bash -c 'source "$0"; eval "$1"; echo "rc=$?"; echo "pwd=$PWD"' "$ARCHIVES" "$*" 2>&1)"
 }
 pwd_ends() { if printf '%s\n' "$OUT" | grep -q "^pwd=.*/$1\$"; then echo yes; else echo no; fi; }
@@ -44,7 +45,7 @@ called() { if grep -qF -- "$1" "$D/calls" 2>/dev/null; then echo yes; else echo 
 
 test_start "extract_into_a_directory"
 arc -- extract x.zip -d out
-assert_equals "yes:yes:yes" "$(has 'rc=0'):$(pwd_ends out):$(called 'unzip x.zip')" "-d creates the directory, enters it, and extracts"
+assert_equals "yes:yes:yes" "$(has 'rc=0'):$(pwd_ends out):$(called "unzip $D/x.zip")" "-d creates the directory, enters it, and extracts"
 
 test_start "extract_dash_d_without_a_directory_stays_put"
 arc -- extract x.zip -d
@@ -101,7 +102,7 @@ assert_equals "yes:yes" "$(called 'pv a.txt'):$(called 'zstd -3')" "pv | zstd -3
 test_start "compress_level_and_formats"
 arc -- 'compress txz -l 2 a.txt; compress 7z -l 9 a.txt; compress rar a.txt; compress tbz2 dir'
 assert_equals "yes:yes:yes:yes" \
-  "$(called 'tar -cJf a.txt.tar.xz a.txt'):$(called '7z a -mx=9 a.txt.7z a.txt'):$(called 'rar a -m6 a.txt.rar a.txt'):$(called 'tar -cjf dir.tar.bz2 -C . dir')" \
+  "$(called 'tar -cJf a.txt.tar.xz a.txt'):$(called '7z a -mx=9 a.txt.7z a.txt'):$(called 'rar a -m6 a.txt.rar a.txt'):$(called 'tar -cjf dir.tar.bz2 dir')" \
   "levels and per-format commands"
 
 test_start "compress_large_unsupported_format_fails"

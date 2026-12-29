@@ -2,8 +2,6 @@
 # SPDX-License-Identifier: Apache-2.0 OR MIT
 # Copyright (c) 2015-2026 Sebastien Rousseau
 # GPG Fingerprints, Trust & Cleanup
-[[ -n "${_GPG_TRUST_LOADED:-}" ]] && return 0
-_GPG_TRUST_LOADED=1
 
 alias gpgfp='gpg --fingerprint'
 alias gpgcheck='gpg --check-signatures'
@@ -18,10 +16,12 @@ gpgtrust() {
 }
 
 gpgclean() {
-  # Deletes expired keys from keyring using machine-readable output
-  local expired_keys=()
-  while IFS=: read -r type _ _ _ keyid _ _ _ _ _ _ flags _; do
-    if [[ "$type" == "pub" && "$flags" == *e* ]]; then
+  # Deletes expired keys from keyring using machine-readable output: the
+  # second field is a key's validity, e for an expired one. (The twelfth, once
+  # read here, is what a key can do: there, e means that it can encrypt.)
+  local expired_keys=() type validity keyid
+  while IFS=: read -r type validity _ _ keyid _; do
+    if [[ "$type" == "pub" && "$validity" == e ]]; then
       expired_keys+=("$keyid")
     fi
   done < <(gpg --list-keys --with-colons 2>/dev/null)

@@ -118,9 +118,12 @@ if command -v git &>/dev/null; then
   alias gswb='git switch'
 
   gcode() {
-    local branch
+    local branch merged
     branch="$(git_primary_branch)"
-    git checkout "$branch" && git branch --merged | xargs git branch --delete
+    git checkout "$branch" || return 1
+    git branch --format='%(refname:short)' --merged | while IFS= read -r merged; do
+      [[ "$merged" == "$branch" ]] || git branch --delete "$merged"
+    done
   }
   if [[ "${DOTFILES_ENABLE_DANGEROUS_ALIASES:-0}" == "1" ]]; then
     gcom() {
