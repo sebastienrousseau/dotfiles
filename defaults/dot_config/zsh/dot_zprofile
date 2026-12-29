@@ -1,7 +1,4 @@
-# Homebrew (Apple Silicon) - static exports for faster startup
-# PATH is assembled centrally in dot_config/shell/00-core-paths.sh.tmpl
-export HOMEBREW_PREFIX="/opt/homebrew"
-export HOMEBREW_CELLAR="/opt/homebrew/Cellar"
-export HOMEBREW_REPOSITORY="/opt/homebrew"
-export MANPATH="/opt/homebrew/share/man${MANPATH+:$MANPATH}:"
-export INFOPATH="/opt/homebrew/share/info:${INFOPATH:-}"
+# ~/.zshenv sets ZDOTDIR, so a zsh login shell reads this file and never
+# ~/.zprofile, which has the settings: the system, Homebrew where it is, and
+# what brew may do by itself.
+[[ ! -r "${HOME}/.zprofile" ]] || source "${HOME}/.zprofile"
