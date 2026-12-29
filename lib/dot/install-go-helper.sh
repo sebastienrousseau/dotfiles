@@ -13,6 +13,16 @@
 # shellcheck source=verified-download.sh
 source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/verified-download.sh"
 
+# dot_go_path: where Go keeps its folder (GOPATH) while a helper is compiled.
+# The user's, when there is one; else the cache, so that a user who never uses
+# Go gets no ~/go, whose files are read-only besides. For a subshell.
+dot_go_path() {
+  local path
+  path="$(go env GOPATH 2>/dev/null)" || return 0
+  [[ "$path" == "$HOME/go" && ! -e "$path" ]] || return 0
+  export GOPATH="${XDG_CACHE_HOME:-$HOME/.cache}/dot/go" GOFLAGS="${GOFLAGS:+$GOFLAGS }-modcacherw"
+}
+
 _dot_helper_platform() {
   local os arch
   case "$(uname -s)" in

@@ -25,6 +25,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"slices"
 	"strings"
 	"time"
 
@@ -218,16 +219,25 @@ func (m stepModel) renderHeader() string {
 	return "\n  " + head + "\n\n"
 }
 
-// renderSummary is the closing line; the time is shown only with a summary.
+// failed reports whether a step ended in failure.
+func (m stepModel) failed() bool {
+	return slices.ContainsFunc(m.steps, func(s step) bool { return s.state == "fail" })
+}
+
+// renderSummary is the closing line, not a green one when a step failed; the
+// time is shown only with a summary.
 func (m stepModel) renderSummary() string {
+	label, style := "Done", m.st.Summary
+	if m.failed() {
+		label, style = "Finished with errors", m.st.Fail
+	}
 	if m.summary == "" {
-		return m.st.Summary.Render("Done")
+		return style.Render(label)
 	}
-	label := "Done"
 	if m.elapsedMs > 0 {
-		label = fmt.Sprintf("Done in %dms", m.elapsedMs)
+		label = fmt.Sprintf("%s in %dms", label, m.elapsedMs)
 	}
-	return m.st.Summary.Render(label) + " " + m.st.Detail.Render("· "+m.summary)
+	return style.Render(label) + " " + m.st.Detail.Render("· "+m.summary)
 }
 
 func (m stepModel) renderStep(s step) string {

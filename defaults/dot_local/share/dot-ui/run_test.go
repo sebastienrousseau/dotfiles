@@ -111,7 +111,7 @@ func TestViewRendersStates(t *testing.T) {
 	// Done view shows the summary + elapsed.
 	m.apply(Event{T: "done", ElapsedMs: 100, Summary: "all good"})
 	out = m.View()
-	if !strings.Contains(out, "Done in 100ms") || !strings.Contains(out, "all good") {
+	if !strings.Contains(out, "Finished with errors in 100ms") || !strings.Contains(out, "all good") {
 		t.Errorf("done view wrong:\n%s", out)
 	}
 }
@@ -286,6 +286,7 @@ func TestViewLayout(t *testing.T) {
 		{"done", []Event{{T: "progress", Cur: 1, Total: 2}, {T: "done"}}, "\n  Done\n"},
 		{"done without a summary hides the time", []Event{{T: "done", ElapsedMs: 5}}, "\n  Done\n"},
 		{"done with a summary", []Event{{T: "done", Summary: "s"}}, "\n  Done · s\n"},
+		{"done after a failure", []Event{{T: "step", ID: "a", Label: "A", State: "fail"}, {T: "done", Summary: "1 step(s) failed", ElapsedMs: 5}}, "  ✗  A\n\n  Finished with errors in 5ms · 1 step(s) failed\n"},
 		{"done with a summary and a time", []Event{{T: "done", Summary: "s", ElapsedMs: 5}}, "\n  Done in 5ms · s\n"},
 		{"all of it", []Event{
 			{T: "header", Title: "T"}, {T: "step", ID: "a", Label: "A", State: "ok", Detail: "d"},

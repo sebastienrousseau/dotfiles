@@ -239,6 +239,11 @@ out="$(in_ui 'ui_steps_begin "Sync" ""; ui_step one "First" run; ui_step one "" 
 assert_contains "First" "$out" "label stored on run and reused on ok"
 assert_contains "two" "$out" "unknown id falls back to the id itself"
 
+test_start "ui_steps_with_a_failure_do_not_end_with_a_green_done"
+out="$(in_ui 'ui_steps_begin "Sync"; ui_step one "First" ok; ui_step two "Second" fail; ui_steps_end "1 step(s) failed"; ui_steps_begin "Again"; ui_step one "First" ok; ui_steps_end "fine"')"
+assert_equals "$(in_ui 'ui_fail "Finished with errors" "1 step(s) failed"')" "$(grep "1 step(s) failed" <<<"$out")" "the last line is a failure"
+assert_equals "$(in_ui 'ui_ok "Done" "fine"')" "$(grep "fine" <<<"$out")" "and the next list starts afresh"
+
 test_start "ui_table_end_without_header_is_noop"
 out="$(in_ui 'ui_table_end; echo "rc=$?"')"
 assert_equals "rc=0" "$out" "ui_table_end before ui_table_begin returns 0 silently"

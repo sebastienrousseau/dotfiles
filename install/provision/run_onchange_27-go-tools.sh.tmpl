@@ -43,7 +43,8 @@ prepare_dot_helpers() {
       continue
     fi
     log_info "Compiling $name..."
-    (cd "$src" && GOROOT="" GOTOOLCHAIN=local go build -o /dev/null .) ||
+    # shellcheck disable=SC1090
+    (source "$DOT_HELPER_LIB" && dot_go_path && cd "$src" && GOROOT="" GOTOOLCHAIN=local go build -o /dev/null .) ||
       log_warn "Could not compile $name yet; the setup tries again at its end."
   done
 }
