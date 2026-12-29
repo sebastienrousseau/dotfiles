@@ -152,7 +152,7 @@ test_start "mode_rejects_an_unknown_value"
 set_theme_to bloom-dark
 reset_calls
 rc="$(sw mode sepia)"
-assert_equals "1" "$rc" "an unknown mode fails"
+assert_equals "64" "$rc" "an unknown mode is a usage error"
 assert_file_contains "$ERR" "dot theme mode <dark|light|auto>" "usage is printed"
 assert_empty "$(last_sync)" "nothing is applied"
 
@@ -238,20 +238,20 @@ assert_equals "maui-dark --auto" "$(last_sync)" "set of a family resolves to aut
 test_start "plan_requires_a_name"
 reset_calls
 rc="$(sw plan)"
-assert_equals "1" "$rc" "plan without a name fails"
+assert_equals "64" "$rc" "plan without a name is a usage error"
 assert_file_contains "$ERR" "dot theme plan <family|variant>" "usage is printed"
 
 test_start "plan_mode_flag_requires_a_value"
 rc="$(sw plan maui --mode)"
-assert_equals "1" "$rc" "--mode without a value fails"
+assert_equals "64" "$rc" "so is --mode without a value"
 assert_file_contains "$ERR" "--mode requires auto, dark, or light" "the error explains --mode"
 
 test_start "plan_rejects_unknown_options_and_modes"
 rc="$(sw plan maui --bogus)"
-assert_equals "1" "$rc" "an unknown option fails"
+assert_equals "64" "$rc" "so is an unknown option"
 assert_file_contains "$ERR" "Unknown option" "the option is named"
 rc="$(sw plan maui --mode=sepia)"
-assert_equals "1" "$rc" "an invalid mode fails"
+assert_equals "64" "$rc" "so is an invalid mode"
 assert_empty "$(last_sync)" "no plan is requested on a usage error"
 
 test_start "plan_explicit_variant_is_passed_through"

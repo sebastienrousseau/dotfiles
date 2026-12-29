@@ -17,7 +17,7 @@ _theme_plan_args() {
         plan_mode="${1:-}"
         [[ -n "$plan_mode" ]] || {
           ui_err "Usage" "--mode requires auto, dark, or light"
-          exit 1
+          exit 64
         }
         shift
         ;;
@@ -31,7 +31,7 @@ _theme_plan_args() {
         ;;
       *)
         ui_err "Unknown option" "$1"
-        exit 1
+        exit 64
         ;;
     esac
   done
@@ -39,7 +39,7 @@ _theme_plan_args() {
     "" | auto | dark | light) ;;
     *)
       ui_err "Usage" "--mode requires auto, dark, or light"
-      exit 1
+      exit 64
       ;;
   esac
 }
@@ -50,7 +50,7 @@ _theme_cmd_plan() {
   local -a plan_args=(--plan)
   if [[ -z "$plan_name" ]]; then
     ui_err "Usage" "dot theme plan <family|variant> [--mode auto|dark|light] [--json]"
-    exit 1
+    exit 64
   fi
   shift
   _theme_plan_args "$@"
