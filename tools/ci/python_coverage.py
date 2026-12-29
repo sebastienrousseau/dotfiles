@@ -38,13 +38,19 @@ def install(out: pathlib.Path, folder: pathlib.Path) -> None:
 
 
 def code_lines(path: pathlib.Path) -> set[int]:
-    """The lines of a file that Python can run."""
-    pending: list[types.CodeType] = [compile(path.read_bytes(), str(path), "exec")]
+    """The lines of a file that Python runs.
+
+    From 3.14 on, annotations are code of their own (PEP 649) that runs only
+    when a program asks for them, so their lines would stay open for good.
+    The file is compiled without the __future__ imports of this one.
+    """
+    pending: list[types.CodeType] = [compile(path.read_bytes(), str(path), "exec", dont_inherit=True)]
     lines: set[int] = set()
     while pending:
         code = pending.pop()
         lines |= {line for _, _, line in code.co_lines() if line}
-        pending += [part for part in code.co_consts if isinstance(part, types.CodeType)]
+        parts = [part for part in code.co_consts if isinstance(part, types.CodeType)]
+        pending += [part for part in parts if part.co_name != "__annotate__"]
     return lines
 
 

@@ -75,4 +75,22 @@ test_start "python_coverage_never_breaks_a_program"
 rm -rf "${WORK:?}/out"
 assert_equals "without" "$(python3 "$P/bin/tool" 2>&1)" "with no place to write"
 
+test_start "python_coverage_leaves_out_what_only_a_type_checker_reads"
+cat >"$P/bin/tool" <<'PY'
+#!/usr/bin/env python3
+class Point:
+    across: int
+    down: int = 0
+def move(
+    point: Point,
+    steps: int,
+) -> Point:
+    return point
+move(Point(), 1)
+PY
+mkdir -p "$WORK/out"
+python3 "$P/bin/tool"
+report --min 100
+assert_equals "0" "$RC" "no line is open that Python never runs: $OUT"
+
 print_summary
