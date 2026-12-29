@@ -401,7 +401,10 @@ in_ws env HOME="$WORK/new" XDG_CONFIG_HOME="$WORK/new/.config" \
 assert_equals "0" "$RC" "a trial works"
 assert_equals "" "$(ls -A "$WORK/new")" "nor does a trial, as in dot ai check"
 in_ws env HOME="$WORK/new" XDG_CONFIG_HOME="$WORK/new/.config" SBX_SHOWS=1 bash "$REPO_ROOT/lib/dot/agent-sandbox.sh" --agent claude --workspace "$WS" -- true
-assert_file_exists "$WORK/new/.claude/settings.local.json" "but a run does, whatever the environment says"
+assert_dir_exists "$WORK/new/.claude" "but a run does, whatever the environment says"
+# bubblewrap can only lock what is there; on a Mac a rule does (macos_profile).
+[[ "$BACKEND" != bwrap ]] ||
+  assert_file_exists "$WORK/new/.claude/settings.local.json" "with the settings an agent could make, for the lock on them"
 rm -rf "${WORK:?}/new" && mkdir "$WORK/new"
 in_ws env HOME="$WORK/new" XDG_CONFIG_HOME="$WORK/new/.config" bash -c '
   source "$1/lib/dot/agent-sandbox.sh"; source "$1/lib/dot/ai-roster.sh"
@@ -564,6 +567,11 @@ assert_contains '-c|sandbox_mode="danger-full-access"|the task|' "$OUT" "codex l
 rm "${H:?}/bin/codex"
 STUBS="$WORK/mac" dot ai start --sandbox claude --exit 7
 assert_equals "7" "$RC" "the agent's own exit status comes back"
+rm -rf "${WORK:?}/new" && mkdir "$WORK/new"
+STUBS="$WORK/mac" in_ws env HOME="$WORK/new" XDG_CONFIG_HOME="$WORK/new/.config" bash "$REPO_ROOT/lib/dot/agent-sandbox.sh" --agent claude --workspace "$WS" -- true
+assert_equals "settings no, state yes" "settings $(allows file-write-data "$WORK/new/.claude/settings.local.json"), state $(allows file-write-data "$WORK/new/.claude/a")" \
+  "settings that are not there yet cannot be made"
+assert_equals "" "$(ls -A "$WORK/new/.claude")" "and none are made for the lock on them"
 STUBS="$WORK/mac" dot agent run --no-network sh -c true
 assert_equals "no no" "$(allows network-outbound "ip:1.2.3.4") $(allows mach-lookup com.apple.SecurityServer)" \
   "--no-network cuts it, and another command has no keychain"
@@ -591,7 +599,7 @@ assert_equals "yes no" "$(allows file-write-data "$WORK/a \"b\" \\c/x") $(allows
 # With the folder above for a link's own, the search went round for ever.
 test_start "a_link_given_without_a_folder_is_followed"
 ln -s keys "$H/link"
-linked="$(cd "$H" && timeout 10 bash -c 'source "$1"; _sbx_real link/new' _ "$REPO_ROOT/lib/dot/agent-sandbox.sh")"
+linked="$(cd "$H" && run_with_timeout 10 bash -c 'source "$1"; _sbx_real link/new' _ "$REPO_ROOT/lib/dot/agent-sandbox.sh")"
 assert_equals "$(cd "$H" && pwd -P)/keys/new" "$linked" "a link in the folder dot runs in"
 rm -f "${H:?}/link"
 

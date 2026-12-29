@@ -80,7 +80,7 @@ else
   else
     rc=0
     out="$(HOME="$home" XDG_CONFIG_HOME="$home/.config" XDG_CACHE_HOME="$home/.cache" \
-      timeout 120 nu --login --commands 'exit' 2>&1)" || rc=$?
+      run_with_timeout 120 nu --login --commands 'exit' 2>&1)" || rc=$?
     assert_equals "0" "$rc" "nu starts with this repo's config: ${out:0:400}"
   fi
 fi
