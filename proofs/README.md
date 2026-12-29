@@ -38,9 +38,9 @@ rests on.
 Every feature has a line, but the lines are not worth the same, and the
 report counts them apart:
 
-- **120 features have a theorem about a decision of their own**, such as which
+- **131 features have a theorem about a decision of their own**, such as which
   generation a rollback restores. All eighteen parts are among them.
-- **885 have one only about the way there**: the command is reached with its
+- **874 have one only about the way there**: the command is reached with its
   arguments, a wrong word is refused, an old name is explained, a flag has the
   value the host gave it. What such a command then does is tested, not proved.
   `dot mcp` and `dot config profile` are of this kind.
@@ -89,6 +89,7 @@ A theorem about a decision of a feature is not a proof of the whole feature.
 | `Starts` | `dot ai start` and `dot ai run`: a sandbox that was asked for is never lost, wherever the word stands; the task does not decide how the agent starts; no word of a prompt is lost; a one-shot goes only to an agent dot knows |
 | `Fleet` | One bad or repeated entry in the hosts file stops the push before any machine is contacted; it is a success only when it was on every machine; no machine's name can be an option of `ssh`; a push to one machine with a word more sends nothing; a policy that could not be set is as it was |
 | `Quiet` | `dot ui run` ends with the command's own status, and shows all that it printed when it fails |
+| `Protect` | `dot security ... apply` changes nothing in a dry run or before you agreed; it says "set" only of what it read back, and it fails when the setting is off, or when it cannot be read and a command failed; the firewall is not switched on after a step that failed. `dot system settings apply` tries every setting, and says "complete" only when each was taken |
 
 ## How much work
 
@@ -186,6 +187,11 @@ the background.
 - **Fleet:** what `ssh` and the machine at the other end do, and how many are
   asked at once; ssh's own status is taken at its word. The rows ask one
   machine after the other.
+- **Protect:** what the setting reads as is the word of `ufw`, `gsettings`,
+  `resolvectl` or macOS, played by the test; no real Mac was asked. A setting
+  that only root can read is called "not confirmed", never "set". Without
+  `sudo`, `dot system settings apply` on Linux changes nothing, says so and
+  ends well.
 
 ## Running it
 

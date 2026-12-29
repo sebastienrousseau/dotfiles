@@ -179,15 +179,15 @@ command: security policy show	Dotfiles.Dispatch.command_runs_its_handler	dispatc
 command: security disk show	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
 command: security score show	Dotfiles.Checks.security_is_a_percentage,Dotfiles.Checks.more_points_never_lower_it,Dotfiles.Checks.grade_is_monotone	checks-points	tests/unit/proofs/test_checks_model.sh
 command: security firewall show	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
-command: security firewall apply	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
+command: security firewall apply	Dotfiles.Protect.set_was_read_back,Dotfiles.Protect.success_is_no_guess,Dotfiles.Protect.no_step_on_a_failure,Dotfiles.Protect.nothing_is_changed_unasked,Dotfiles.Dispatch.command_runs_its_handler	protect-apply	tests/unit/proofs/test_protect_model.sh
 command: security telemetry show	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
-command: security telemetry apply	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
+command: security telemetry apply	Dotfiles.Protect.set_was_read_back,Dotfiles.Protect.success_is_no_guess,Dotfiles.Protect.nothing_is_changed_unasked,Dotfiles.Dispatch.command_runs_its_handler	protect-apply	tests/unit/proofs/test_protect_model.sh
 command: security dns show	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
-command: security dns apply	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
+command: security dns apply	Dotfiles.Protect.set_was_read_back,Dotfiles.Protect.no_setting_that_does_not_start,Dotfiles.Protect.nothing_is_changed_unasked,Dotfiles.Dispatch.command_runs_its_handler	protect-apply,protect-resolver	tests/unit/proofs/test_protect_model.sh
 command: security lock show	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
-command: security lock apply	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
+command: security lock apply	Dotfiles.Protect.set_was_read_back,Dotfiles.Protect.success_is_no_guess,Dotfiles.Protect.nothing_is_changed_unasked,Dotfiles.Dispatch.command_runs_its_handler	protect-apply	tests/unit/proofs/test_protect_model.sh
 command: security usb show	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
-command: security usb apply	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
+command: security usb apply	Dotfiles.Protect.set_was_read_back,Dotfiles.Protect.success_is_no_guess,Dotfiles.Protect.nothing_is_changed_unasked,Dotfiles.Dispatch.command_runs_its_handler	protect-apply	tests/unit/proofs/test_protect_model.sh
 domain: session	Dotfiles.Dispatch.dispatch_domain	dispatch	tests/unit/proofs/test_dispatch_model.sh
 command: session select	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
 command: session list	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
@@ -219,7 +219,7 @@ command: system schedule list	Dotfiles.Dispatch.command_runs_its_handler	dispatc
 command: system schedule set	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
 command: system schedule run	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
 command: system settings show	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
-command: system settings apply	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
+command: system settings apply	Dotfiles.Protect.every_setting_is_tried,Dotfiles.Protect.complete_is_all,Dotfiles.Dispatch.command_runs_its_handler	protect-tuned	tests/unit/proofs/test_protect_model.sh
 command: system icloud status	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
 command: system icloud apply	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
 domain: theme	Dotfiles.Dispatch.dispatch_domain	dispatch	tests/unit/proofs/test_dispatch_model.sh
@@ -912,11 +912,11 @@ option: mcp list --json	Dotfiles.Dispatch.declared_options_are_taken	dispatch	te
 option: secret export --shell	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
 option: secret cert new --ttl	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
 option: secret cert new --principal	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
-option: security firewall apply --dry-run	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
-option: security telemetry apply --dry-run	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
-option: security dns apply --dry-run	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
-option: security lock apply --dry-run	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
-option: security usb apply --dry-run	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
+option: security firewall apply --dry-run	Dotfiles.Protect.nothing_is_changed_unasked,Dotfiles.Dispatch.declared_options_are_taken	protect-apply	tests/unit/proofs/test_protect_model.sh
+option: security telemetry apply --dry-run	Dotfiles.Protect.nothing_is_changed_unasked,Dotfiles.Dispatch.declared_options_are_taken	protect-apply	tests/unit/proofs/test_protect_model.sh
+option: security dns apply --dry-run	Dotfiles.Protect.nothing_is_changed_unasked,Dotfiles.Dispatch.declared_options_are_taken	protect-apply	tests/unit/proofs/test_protect_model.sh
+option: security lock apply --dry-run	Dotfiles.Protect.nothing_is_changed_unasked,Dotfiles.Dispatch.declared_options_are_taken	protect-apply	tests/unit/proofs/test_protect_model.sh
+option: security usb apply --dry-run	Dotfiles.Protect.nothing_is_changed_unasked,Dotfiles.Dispatch.declared_options_are_taken	protect-apply	tests/unit/proofs/test_protect_model.sh
 option: shell alias export --output	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
 option: theme wallpaper set --interval	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
 option: theme wallpaper set --once	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh

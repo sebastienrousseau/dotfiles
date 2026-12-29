@@ -10,25 +10,10 @@ source "$SCRIPT_DIR/../../lib/dot/ui.sh"
 # shellcheck source=../../lib/dot/platform.sh
 # shellcheck disable=SC1091
 source "$SCRIPT_DIR/../../lib/dot/platform.sh"
+# shellcheck source=confirm.sh
+source "$SCRIPT_DIR/confirm.sh"
 
-DRY_RUN=0
-for arg in "$@"; do
-  case "$arg" in --dry-run | -n) DRY_RUN=1 ;; esac
-done
-_run_cmd() {
-  if [[ "$DRY_RUN" -eq 1 ]]; then ui_info "[dry-run]" "$*"; else "$@"; fi
-}
-
-ui_init
-ui_header "USB Safety"
-
-if [[ "$DRY_RUN" -eq 1 ]]; then
-  ui_info "Mode" "dry-run (no changes will be made)"
-elif [ "${DOTFILES_USB_SAFETY:-}" != "1" ]; then
-  ui_warn "USB safety" "disabled by default"
-  ui_info "Re-run" "DOTFILES_USB_SAFETY=1"
-  exit 1
-fi
+security_begin "USB Safety" "USB safety" DOTFILES_USB_SAFETY "${DOTFILES_USB_SAFETY:-}" "$@"
 
 _apply_linux_usb_safety() {
   if ! command -v gsettings >/dev/null; then
@@ -36,13 +21,14 @@ _apply_linux_usb_safety() {
     exit 1
   fi
   ui_info "Disabling" "GNOME automount for removable media"
-  _run_cmd gsettings set org.gnome.desktop.media-handling automount false || true
-  _run_cmd gsettings set org.gnome.desktop.media-handling automount-open false || true
+  security_try gsettings set org.gnome.desktop.media-handling automount false
+  security_try gsettings set org.gnome.desktop.media-handling automount-open false
 }
 
 case "$(dot_platform_id)" in
   linux | wsl)
     _apply_linux_usb_safety
+    security_confirm usb
     ;;
   macos)
     ui_info "macOS" "no CLI toggle for USB automount"

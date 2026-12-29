@@ -33,13 +33,14 @@ fi
 
 ui_info "Applying tuning" "$PROFILE profile"
 
+# apply_sysctl KEY VALUE: set it; one that cannot be set goes in FAILED.
+FAILED=()
 apply_sysctl() {
-  local key="$1"
-  local value="$2"
-  if command -v sudo >/dev/null; then
-    ui_info "Setting" "$key = $value"
-    sudo sysctl -w "$key=$value" >/dev/null 2>&1 || ui_warn "Failed to set" "$key"
-  fi
+  ui_info "Setting" "$1 = $2"
+  sudo sysctl -w "$1=$2" >/dev/null 2>&1 || {
+    ui_warn "Failed to set" "$1"
+    FAILED+=("$1")
+  }
 }
 
 # apply_settings: every row of the table (settings.sh), under its group.
@@ -61,7 +62,10 @@ persist_settings() {
     last="$group"
     text+=$'\n'"$key = $value"
   done < <(tuning_linux "$PROFILE")
-  sudo tee /etc/sysctl.d/99-dotfiles.conf >/dev/null <<<"$text"
+  sudo tee /etc/sysctl.d/99-dotfiles.conf >/dev/null <<<"$text" || {
+    ui_err "Linux tuning" "not kept for the next start: /etc/sysctl.d/99-dotfiles.conf could not be written"
+    exit 1
+  }
 }
 
 if ! command -v sudo >/dev/null; then
@@ -75,5 +79,9 @@ ui_header "Persisting sysctl settings"
 
 persist_settings
 
+if ((${#FAILED[@]} > 0)); then
+  ui_err "Linux tuning" "${#FAILED[@]} not set: ${FAILED[*]}"
+  exit 1
+fi
 ui_ok "Linux tuning complete" "$PROFILE profile"
 ui_info "Note" "Some settings require a reboot"

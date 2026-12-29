@@ -24,17 +24,11 @@ command: secret edit
 command: secret init
 command: secret key new
 command: secret new
-command: security dns apply
-command: security firewall apply
-command: security lock apply
-command: security telemetry apply
-command: security usb apply
 command: shell clean
 command: shell update
 command: system clean
 command: system icloud apply
 command: system schedule run
 command: system schedule set
-command: system settings apply
 command: system update
 command: theme font install

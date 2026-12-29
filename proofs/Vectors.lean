@@ -43,6 +43,7 @@ import Vectors.Sessions
 import Vectors.Starts
 import Vectors.Fleet
 import Vectors.Quiet
+import Vectors.Protect
 
 def write (name : String) (rows : Vectors.Rows) : IO Unit := do
   IO.FS.writeFile s!"vectors/{name}.tsv" (String.join (rows.map fun r => "\t".intercalate r ++ "\n"))
@@ -133,3 +134,6 @@ def main : IO Unit := do
   write "fleet-push" FleetVectors.push
   write "fleet-policy" FleetVectors.policy
   write "quiet" QuietVectors.rows
+  write "protect-apply" ProtectVectors.confirmed
+  write "protect-tuned" ProtectVectors.tuned
+  write "protect-resolver" ProtectVectors.resolvers

@@ -46,3 +46,4 @@ import Dotfiles.Sessions
 import Dotfiles.Starts
 import Dotfiles.Fleet
 import Dotfiles.Quiet
+import Dotfiles.Protect

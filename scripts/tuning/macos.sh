@@ -32,11 +32,16 @@ restart() { [[ -z "$1" ]] || killall "$1" >/dev/null 2>&1 || true; }
 
 # The key repeat needs a new login to apply fully.
 last=""
+FAILED=()
 while IFS='|' read -r program domain key type value <&3; do
   [[ "$program" == "$last" ]] || restart "$last"
   last="$program"
-  defaults write "$domain" "$key" "-$type" "$value"
+  defaults write "$domain" "$key" "-$type" "$value" || FAILED+=("$domain $key")
 done 3< <(tuning_macos)
 restart "$last"
 
+if ((${#FAILED[@]} > 0)); then
+  ui_err "macOS tuning" "${#FAILED[@]} not set: ${FAILED[*]}"
+  exit 1
+fi
 ui_ok "macOS tuning" "complete"
