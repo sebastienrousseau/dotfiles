@@ -41,6 +41,16 @@ func TestOnlyTheChosenFileCallFails(t *testing.T) {
 	}
 }
 
+func TestTheFirstOfManyFailuresIsNamed(t *testing.T) {
+	dir := t.TempDir()
+	_, failed := Nth(dir, 1, true, func() error {
+		return errors.Join(os.Mkdir(filepath.Join(dir, "new"), 0700), os.Remove(filepath.Join(dir, "old")))
+	})
+	if failed != syscall.SYS_MKDIRAT {
+		t.Fatal("named another call than the first that failed:", failed)
+	}
+}
+
 func TestAWriteElsewhereGoesThrough(t *testing.T) {
 	elsewhere, err := os.Create(filepath.Join(t.TempDir(), "log"))
 	if err != nil {
@@ -54,6 +64,22 @@ func TestAWriteElsewhereGoesThrough(t *testing.T) {
 	})
 	if err != nil || failed != None {
 		t.Fatal("a write to another folder failed:", err, failed)
+	}
+}
+
+func TestAWriteElsewhereIsNotCounted(t *testing.T) {
+	dir := t.TempDir()
+	elsewhere, err := os.Create(filepath.Join(t.TempDir(), "log"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer elsewhere.Close()
+	err, failed := Nth(dir, 2, false, func() error {
+		_, err := elsewhere.WriteString("text")
+		return errors.Join(err, os.Mkdir(filepath.Join(dir, "first"), 0700))
+	})
+	if err != nil || failed != None {
+		t.Fatal("a write to another folder moved the count:", err, failed)
 	}
 }
 

@@ -60,7 +60,8 @@ const None = -1
 
 // Nth does the work, in which the nth file call in dir fails with EIO, and all
 // later ones too if forGood. It returns the work's error and the number of the
-// system call that failed first, or None. The work must not hand its files to another goroutine.
+// system call that failed first, or None. The work must not hand its files to
+// another goroutine.
 func Nth(dir string, n int, forGood bool, work func() error) (err error, failed int) {
 	listener, done, seen := make(chan int), make(chan struct{}), make(chan int)
 	go func() {
@@ -108,36 +109,55 @@ func must(err error) {
 	}
 }
 
-// supervise answers for the kernel until the work is done, and returns the
-// call it failed first.
+// supervisor answers for the kernel while the work runs.
+type supervisor struct {
+	listener int
+	dir      string
+	n        int
+	forGood  bool
+	count    int // of the calls that count, so far
+	failed   int // the call it failed first, or None
+}
+
+// supervise answers until the work is done, and returns the call it failed
+// first.
 func supervise(listener int, dir string, n int, forGood bool, done <-chan struct{}) int {
-	count, failed := 0, None
+	s := supervisor{listener: listener, dir: dir, n: n, forGood: forGood, failed: None}
 	for {
 		ready := []unix.PollFd{{Fd: int32(listener), Events: unix.POLLIN}}
 		_, _ = unix.Poll(ready, 5) // no answer in 5 ms: see if the work is done
-		var call notice
-		if ready[0].Revents&unix.POLLIN == 0 {
-			if ended(done) {
-				return failed
-			}
-			continue
-		}
-		// A signal may take the call back before either request; the answer then
-		// goes to nobody, and the kernel asks again.
-		ask(listener, receive, unsafe.Pointer(&call))
-		reply := answer{id: call.id, flags: letThrough}
-		counts := !slices.Contains(onDescriptor, uint32(call.number)) || within(dir, call.args[0])
-		fails := counts && (count+1 == n || forGood && count >= n)
-		if fails {
-			reply = answer{id: call.id, errno: -int32(unix.EIO)}
-		}
-		if ask(listener, send, unsafe.Pointer(&reply)) == 0 && counts {
-			count++
-			if fails && failed == None {
-				failed = int(call.number)
-			}
+		if ready[0].Revents&unix.POLLIN != 0 {
+			s.answerOne()
+		} else if ended(done) {
+			return s.failed
 		}
 	}
+}
+
+// answerOne lets the call that waits through, or fails it. A signal may take
+// the call back before either request; the answer then goes to nobody, and the
+// kernel asks again.
+func (s *supervisor) answerOne() {
+	var call notice
+	ask(s.listener, receive, unsafe.Pointer(&call))
+	counts := !slices.Contains(onDescriptor, uint32(call.number)) || within(s.dir, call.args[0])
+	fails := counts && s.mustFail(s.count+1)
+	reply := answer{id: call.id, flags: letThrough}
+	if fails {
+		reply = answer{id: call.id, errno: -int32(unix.EIO)}
+	}
+	if ask(s.listener, send, unsafe.Pointer(&reply)) != 0 || !counts {
+		return
+	}
+	s.count++
+	if fails && s.failed == None {
+		s.failed = int(call.number)
+	}
+}
+
+// mustFail reports whether the call with this number, from 1, is to fail.
+func (s *supervisor) mustFail(number int) bool {
+	return number == s.n || s.forGood && number > s.n
 }
 
 func ended(done <-chan struct{}) bool {
