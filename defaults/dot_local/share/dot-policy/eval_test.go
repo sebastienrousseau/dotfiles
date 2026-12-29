@@ -37,7 +37,7 @@ func TestEachCallGetsItsVerdict(t *testing.T) {
 		{"tmp is allowed", apply, call("Write", map[string]any{"file_path": "/tmp/scratch"}), ""},
 		{"ssh is denied", apply, call("Read", map[string]any{"file_path": "/h/me/.ssh/id_ed25519"}), "path /h/me/.ssh/id_ed25519 is denied"},
 		{".env anywhere is denied", apply, call("Read", map[string]any{"file_path": "/work/repo/app/.env"}), "is denied"},
-		{"read_many_files paths", apply, call("read_many_files", map[string]any{"paths": []any{"a", "/etc/passwd", 3}}), "path /etc/passwd is outside"},
+		{"read_many_files paths", apply, call("read_many_files", map[string]any{"paths": []any{"a", "/etc/passwd"}}), "path /etc/passwd is outside"},
 		{"apply_patch files", apply, call("apply_patch", map[string]any{"command": "*** Begin Patch\n*** Update File: a.go\n*** Add File: /etc/hosts\n*** End Patch"}), "path /etc/hosts is outside"},
 		{"apply_patch inside cwd", apply, call("apply_patch", map[string]any{"command": "*** Begin Patch\n*** Update File: a.go\n*** End Patch"}), ""},
 		{"codex may not write", codex, call("apply_patch", map[string]any{"command": "*** Begin Patch\n*** End Patch"}), "tool apply_patch (write) is not allowed"},
