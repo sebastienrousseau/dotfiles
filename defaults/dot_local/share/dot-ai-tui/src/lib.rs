@@ -5,8 +5,15 @@
 //! commands without a screen that share its data (`cost`, `watch`,
 //! `--log-event`).
 
+pub mod changes;
+pub mod conversation;
 pub mod json;
+pub mod process;
 pub mod provider;
+pub mod screen;
+#[cfg(test)]
+mod testing;
+pub mod threads;
 
 /// The version of the release this was built for.
 pub const VERSION: &str = match option_env!("DOT_VERSION") {
