@@ -81,6 +81,14 @@ finish() {
   die "$1 did not finish in $TIMEOUT s (run $2); the draft is not published"
 }
 
+# proved: every command that changes something has its proof. The list that
+# tools/ci/check-proof-coverage.py keeps of the others is empty, or not there.
+proved() {
+  local count
+  count="$(grep -c '^command: ' "$ROOT/proofs/OPEN.txt" 2>/dev/null)" || count=0
+  [[ "$count" == 0 ]] || die "$count commands have no proof of their own yet: proofs/OPEN.txt"
+}
+
 # uncovered <tag>: the release's files that its signed manifest does not list.
 uncovered() {
   local dir rc=0
@@ -132,6 +140,7 @@ publish() {
 main() {
   local tag_pattern='^v[0-9]+\.[0-9]+\.[0-9]+$'
   [[ $# -eq 2 ]] || usage
+  proved
   if [[ "$1" == --publish ]]; then
     [[ "$2" =~ $tag_pattern ]] || usage
     publish "$2"

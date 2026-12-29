@@ -65,9 +65,14 @@ printf '#!/bin/sh\necho "notes $2" >>"$STATE/calls"\n' >"${WORK:?}/bin/python3"
 chmod +x "${WORK:?}/bin/gh" "${WORK:?}/bin/python3"
 echo "notes" >"$WORK/notes.md"
 
-fresh() { rm -rf "${STATE:?}" && mkdir -p "$STATE"; }
+# The script in a tree of its own: whether this checkout can be released
+# today is not what is tested.
+mkdir -p "$WORK/tree/tools/release" "$WORK/tree/proofs"
+cp "$REPO_ROOT/tools/release/publish-release.sh" "$WORK/tree/tools/release/"
+
+fresh() { rm -rf "${STATE:?}" && mkdir -p "$STATE" && touch "$STATE/calls"; }
 run() {
-  PATH="$WORK/bin:$PATH" bash "$REPO_ROOT/tools/release/publish-release.sh" "$@" >"$WORK/out" 2>&1 </dev/null
+  PATH="$WORK/bin:$PATH" bash "$WORK/tree/tools/release/publish-release.sh" "$@" >"$WORK/out" 2>&1 </dev/null
 }
 called() { grep -c -- "$1" "$STATE/calls"; }
 line() { grep -n -- "$1" "$STATE/calls" | head -1 | cut -d: -f1; }
@@ -81,6 +86,21 @@ assert_equals 3 "$(called 'workflow run .*--ref v1.2.3 -f release_tag=v1.2.3 -f 
 assert_equals true "$(cat "$STATE/draft")" "it is still a draft"
 signed="$(line 'workflow run security-release.yml')"
 assert_true "[[ $(line 'run view 1') -lt $signed && $(line 'run view 2') -lt $signed ]]" "signing starts once the files are there"
+
+test_start "no_release_while_a_command_has_no_proof"
+fresh
+printf '# Commands without a proof.\ncommand: theme set\ncommand: tool set\n' >"$WORK/tree/proofs/OPEN.txt"
+run v1.2.3 "$WORK/notes.md"
+assert_equals 1 "$?" "refused"
+assert_file_contains "$WORK/out" "2 commands have no proof of their own yet: proofs/OPEN.txt" "and says why"
+assert_equals 0 "$(called 'release create')" "there is no draft"
+echo true >"$STATE/draft"
+run --publish v1.2.3
+assert_equals 1 "$?" "a draft from before is not published either"
+printf '# Commands without a proof.\n' >"$WORK/tree/proofs/OPEN.txt"
+fresh
+run v1.2.3 "$WORK/notes.md"
+assert_equals 0 "$?" "an empty list is no obstacle"
 
 test_start "fill_reuses_a_draft"
 run v1.2.3 "$WORK/notes.md"
