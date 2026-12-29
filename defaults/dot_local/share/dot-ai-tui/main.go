@@ -29,24 +29,25 @@ type tool struct {
 
 // ── theme (Charm-flavoured) ─────────────────────────────────────────────────
 var (
-	violet = lipgloss.Color("#7D56F4")
-	mauve  = lipgloss.Color("#B69CFF")
-	pink   = lipgloss.Color("#EE6FF8")
-	green  = lipgloss.Color("#56D364")
-	amber  = lipgloss.Color("#F2C14E")
-	red    = lipgloss.Color("#FF6E6E")
-	text   = lipgloss.AdaptiveColor{Light: "#1A1A2E", Dark: "#EDEDFB"}
-	muted  = lipgloss.Color("#8A8AA8")
-	faint  = lipgloss.Color("#56566E")
-	border = lipgloss.Color("#322A4A")
+	// A colour for light backgrounds and one for dark, each at 4.5:1 or better
+	// (contrast_test.go computes it). Text keeps the terminal's foreground.
+	violet = lipgloss.AdaptiveColor{Light: "#6A3FE8", Dark: "#A58BFA"}
+	mauve  = lipgloss.AdaptiveColor{Light: "#6B4BC4", Dark: "#B69CFF"}
+	pink   = lipgloss.AdaptiveColor{Light: "#A8279B", Dark: "#EE6FF8"}
+	green  = lipgloss.AdaptiveColor{Light: "#15702C", Dark: "#56D364"}
+	amber  = lipgloss.AdaptiveColor{Light: "#8A5A00", Dark: "#F2C14E"}
+	red    = lipgloss.AdaptiveColor{Light: "#B42318", Dark: "#FF7B7B"}
+	muted  = lipgloss.AdaptiveColor{Light: "#5A5A75", Dark: "#A0A0BC"}
+	faint  = lipgloss.AdaptiveColor{Light: "#64647C", Dark: "#9494AE"}
+	border = lipgloss.AdaptiveColor{Light: "#7D7D92", Dark: "#7D7D92"}
 
-	logoSt   = lipgloss.NewStyle().Bold(true).Foreground(lipgloss.Color("#FFFFFF")).Background(violet).Padding(0, 1)
+	logoSt   = lipgloss.NewStyle().Bold(true).Reverse(true).Foreground(violet).Padding(0, 1)
 	tagSt    = lipgloss.NewStyle().Foreground(mauve).Italic(true)
 	titleSt  = lipgloss.NewStyle().Bold(true).Foreground(violet)
-	chipOK   = lipgloss.NewStyle().Foreground(lipgloss.Color("#0B1F12")).Background(green).Padding(0, 1).Bold(true)
-	chipOff  = lipgloss.NewStyle().Foreground(text).Background(faint).Padding(0, 1)
-	chipHold = lipgloss.NewStyle().Foreground(lipgloss.Color("#2A0B0B")).Background(red).Padding(0, 1).Bold(true)
-	chipCost = lipgloss.NewStyle().Foreground(lipgloss.Color("#241A05")).Background(amber).Padding(0, 1).Bold(true)
+	chipOK   = lipgloss.NewStyle().Reverse(true).Foreground(green).Padding(0, 1).Bold(true)
+	chipOff  = lipgloss.NewStyle().Reverse(true).Foreground(faint).Padding(0, 1)
+	chipHold = lipgloss.NewStyle().Reverse(true).Foreground(red).Padding(0, 1).Bold(true)
+	chipCost = lipgloss.NewStyle().Reverse(true).Foreground(amber).Padding(0, 1).Bold(true)
 	groupSt  = lipgloss.NewStyle().Foreground(muted).Bold(true)
 	okSt     = lipgloss.NewStyle().Foreground(green)
 	offSt    = lipgloss.NewStyle().Foreground(faint)
@@ -55,7 +56,7 @@ var (
 	youSt    = lipgloss.NewStyle().Foreground(mauve).Bold(true)
 	botSt    = lipgloss.NewStyle().Foreground(green).Bold(true)
 	errSt    = lipgloss.NewStyle().Foreground(red).Bold(true)
-	bodySt   = lipgloss.NewStyle().Foreground(text)
+	bodySt   = lipgloss.NewStyle()
 	panel    = lipgloss.NewStyle().Border(lipgloss.RoundedBorder()).BorderForeground(border).Padding(0, 1)
 	panelHot = lipgloss.NewStyle().Border(lipgloss.RoundedBorder()).BorderForeground(violet).Padding(0, 1)
 	keySt    = lipgloss.NewStyle().Foreground(mauve).Bold(true)

@@ -14,6 +14,7 @@ Keep the last column a list of backticked function names.
 | process | Full-screen cockpit starts (alt-screen) and returns on a headless terminal | `dot-ai-tui` | `TestRunNoTTY` |
 | process | Prints its version and exits, without a terminal | `dot-ai-tui --version` | `TestRunVersion` |
 | process | Run errors print `dot-ai-tui: <err>` and exit 1 | `main()` via the `exit` seam | `TestMainErrorExit` `BenchmarkMainSnapshot` |
+| env | Colours read at 4.5:1 or better on light and dark backgrounds; text keeps the terminal's foreground | always | `TestThemeContrast` |
 | env | `DOT_AI_SNAPSHOT=1` prints one frame (`COLUMNS`×`LINES`, default 100×28) with a sample transcript and open palette | CI / previews | `TestRunSnapshot` `TestCoverageGaps3` `BenchmarkRunSnapshot` `BenchmarkRenderSnapshot` |
 | env | `DOT_AI_SPLASH=1` previews the empty-state splash instead | with `DOT_AI_SNAPSHOT` | `TestRenderSnapshotSplash` |
 | env | `DOT_AI_HOST` / `DOT_AI_PORT` locate the gateway (default `127.0.0.1:3456`) | health check | `TestGatewayBaseReadsTheEnvironment` `TestGatewayURL` `FuzzGatewayURL` `BenchmarkGatewayURL` `BenchmarkGatewayBase` `BenchmarkEnvOr` |

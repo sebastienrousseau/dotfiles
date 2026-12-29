@@ -30,9 +30,11 @@ list of backticked function names.
 | env | `DOT_UI_SNAPSHOT=1` renders one static frame | `run` / `pick` | `TestSnapshotMode` `TestDispatchRunSnapshot` `TestCmdPickSnapshotFallsBack` `BenchmarkSnapshotMode` `BenchmarkCmdRunSnapshot` `BenchmarkCmdPickSnapshot` |
 | env | `DOT_UI_ACCENT` colour override | valid `#rgb`/`#rrggbb` | `TestLoadPaletteFromEnv` `TestLoadPaletteAllFields` `BenchmarkLoadPalette` |
 | env | `DOT_UI_SUCCESS`, `DOT_UI_WARNING`, `DOT_UI_ERROR`, `DOT_UI_INFO` overrides | valid hex | `TestLoadPaletteAllFields` |
-| env | `DOT_UI_PANEL`, `DOT_UI_BORDER`, `DOT_UI_FG` overrides | valid hex | `TestLoadPaletteAllFields` |
+| env | `DOT_UI_PANEL`, `DOT_UI_BORDER` overrides | valid hex | `TestLoadPaletteAllFields` |
 | env | `DOT_UI_BG` override (empty = terminal default) | valid hex / invalid | `TestLoadPaletteAllFields` |
 | env | Invalid or unset colour falls back per field | `DOT_UI_*` malformed | `TestEnvColor` `TestLoadPaletteFallback` `TestParseColor` `FuzzParseColor` `BenchmarkParseColor` `BenchmarkEnvColor` |
+| env | A theme of the other kind (dark theme, light terminal) is not used | `DOT_UI_BG` | `TestPaletteOfTheOtherKind` |
+| env | Colours read at 4.5:1 or better on light and dark backgrounds | built-in pairs | `TestFallbackContrast` `TestContrastFormula` `TestTextKeepsTheTerminalForeground` |
 | env | Styles derive from the resolved palette | `NewStyles(LoadPalette())` | `TestNewStyles` `TestNewStylesUsesPalette` `BenchmarkNewStyles` |
 
 ## `run` — step view

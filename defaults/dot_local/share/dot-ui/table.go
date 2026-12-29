@@ -43,8 +43,8 @@ func runTable(p Palette, in io.Reader, out io.Writer) error {
 		return nil
 	}
 
-	headerStyle := lipgloss.NewStyle().Bold(true).Foreground(p.Accent).Padding(0, 1)
-	cellStyle := lipgloss.NewStyle().Foreground(p.Fg).Padding(0, 1)
+	headerStyle := lipgloss.NewStyle().Bold(true).Padding(0, 1)
+	cellStyle := lipgloss.NewStyle().Padding(0, 1)
 
 	t := table.New().
 		Border(lipgloss.RoundedBorder()).
