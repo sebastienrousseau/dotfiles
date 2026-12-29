@@ -147,6 +147,19 @@ assert_equals "1" "$RC" "exits 1"
 assert_contains "Cannot read every file, so the pattern scan is not complete" "$OUT" "says why"
 assert_contains "- ❌ Secrets scanning (gitleaks + high-signal patterns) (1 violation(s))" "$REPORT" "once"
 
+# A file that matched, and then did not give its lines, is reported.
+test_start "a_match_that_cannot_be_read_again_is_reported"
+printf 'xoxb-%s\n' 0123456789 >"$FIX/docs/notes.md"
+printf '#!/bin/sh\n[ "$1" != -E ] || exit 2\nexec %s "$@"\n' "$(type -P grep)" >"$WORK/grep"
+chmod +x "$WORK/grep"
+mv "$HOST/grep" "$WORK/grep-link"
+mv "$WORK/grep" "$HOST/grep"
+policies "$ALL"
+mv "$WORK/grep-link" "$HOST/grep"
+printf 'notes\n' >"$FIX/docs/notes.md"
+assert_equals "1" "$RC" "exits 1"
+assert_contains "     docs/notes.md" "$OUT" "and names it"
+
 # grep reads 500 files at a time: the first of a batch and the last of all.
 test_start "every_batch_of_files_is_scanned"
 mkdir -p "$FIX/lots"

@@ -192,12 +192,11 @@ SECRET_PATTERNS=(
   'AIza[0-9A-Za-z_-]{35}'              # Google API key
 )
 
-# _has_unmarked_match <pattern> <file>: a match on a line that does not carry
-# the gitleaks:allow marker.
+# _has_unmarked_match <pattern> <file>: whether a file with a match has one on
+# a line that does not carry the gitleaks:allow marker. A file that no longer
+# gives its lines has: it is reported, not passed.
 _has_unmarked_match() {
-  local lines
-  lines="$(LC_ALL=C grep -E -e "$1" -- "$2")" || return 1
-  LC_ALL=C grep -qvF 'gitleaks:allow' <<<"$lines"
+  LC_ALL=C grep -qvF 'gitleaks:allow' <<<"$(LC_ALL=C grep -E -e "$1" -- "$2")"
 }
 
 # _scan_files: the files to scan, NUL-separated: every tracked one but the
