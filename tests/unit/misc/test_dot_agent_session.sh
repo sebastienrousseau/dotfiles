@@ -48,6 +48,9 @@ case "${1:-}" in
     target="${target%:}"
     [[ $'\n'"${MOCK_SESSIONS:-}"$'\n' == *$'\n'"$target"$'\n'* ]]
     ;;
+  list-panes)
+    printf '%s\n' "${MOCK_PANES:-}"
+    ;;
   display-message)
     printf '%s\n' "${MOCK_CURRENT_SESSION:-}"
     ;;
@@ -64,6 +67,10 @@ case "${1:-}" in
 esac
 EOF
 chmod +x "$SANDBOX/bin/tmux"
+
+# Stub ps: MOCK_PS holds "pid ppid tpgid stat" lines.
+printf '#!/bin/sh\nprintf "%%s\\n" "$MOCK_PS"\n' >"$SANDBOX/bin/ps"
+chmod +x "${SANDBOX:?}/bin/ps"
 
 run_helper() {
   local cwd="$1"
@@ -110,6 +117,33 @@ assert_equals "0" "$RC" "exits 0"
 assert_false "grep -q 'new-session' '$TMUX_LOG'" "does not recreate existing session"
 assert_false "grep -q 'send-keys' '$TMUX_LOG'" "does not clobber existing pane with send-keys"
 assert_contains "tmux attach-session -t =staticdatagen:" "$(cat "$TMUX_LOG")" "attaches directly to existing session"
+
+test_start "a_session_left_with_only_an_idle_shell_gets_the_agent"
+left_over() { # PANES PS [helper args...]
+  local panes="$1" ps="$2"
+  shift 2
+  MOCK_SESSIONS="staticdatagen" MOCK_PANES="$panes" MOCK_PS="$ps" DOT_AGENT_FORCE_TTY=1 TMUX="" \
+    run_helper "$SANDBOX/code/staticdatagen" "$@"
+}
+left_over "10 zsh" "10 1 10 Ss+" claude --resume
+assert_contains " && $SANDBOX/bin/claude --name staticdatagen --remote-control staticdatagen --resume C-m" "$(cat "$TMUX_LOG")" "starts the agent with its arguments"
+assert_contains "send-keys -t =staticdatagen: C-u cd " "$(cat "$TMUX_LOG")" "on an empty line, from the repository"
+assert_contains "set-option -u -t =staticdatagen: @dot_sandbox" "$(cat "$TMUX_LOG")" "an agent outside the sandbox takes the mark off"
+assert_false "grep -q 'new-session' '$TMUX_LOG'" "keeps the session"
+assert_contains "tmux attach-session -t =staticdatagen:" "$(cat "$TMUX_LOG")" "and attaches"
+MOCK_SANDBOXED=on left_over "10 zsh" "10 1 10 Ss+" --via box "a b" -- codex
+assert_contains 'box a\ b -- '"$SANDBOX/bin/codex C-m" "$(cat "$TMUX_LOG")" "one for the sandbox goes in it"
+assert_false "grep -q 'set-option -u' '$TMUX_LOG'" "and the mark stays"
+
+test_start "a_session_that_is_in_use_is_only_joined"
+left_over $'10 zsh\n20 claude' $'10 1 10 Ss+\n20 1 20 Ss+' claude
+assert_false "grep -q 'send-keys' '$TMUX_LOG'" "an agent in another pane"
+left_over "10 bash" $'10 1 11 Ss\n11 10 11 S+' claude
+assert_false "grep -q 'send-keys' '$TMUX_LOG'" "a script in the foreground"
+left_over "10 zsh" $'10 1 10 Ss+\n11 10 10 T' claude
+assert_false "grep -q 'send-keys' '$TMUX_LOG'" "an agent stopped with Ctrl-Z"
+left_over "10 zsh" $'10 1 10 Ss+\n11 10 10 S' claude
+assert_true "grep -q 'send-keys' '$TMUX_LOG'" "a helper of the prompt is not use"
 
 test_start "inside_matching_tmux_session_execs_in_place_with_claude_flags"
 MOCK_SERVER_UP=1 MOCK_SESSIONS="staticdatagen" MOCK_CURRENT_SESSION="staticdatagen" \
