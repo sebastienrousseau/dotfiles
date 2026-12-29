@@ -158,26 +158,43 @@ _names_theorem() {
   ' "$1/Proof.lean" "$1/out"
 }
 
+# Judges one round of faults. The tool ends with 1 when a proof failed; with
+# any other status it says nothing about the proofs, so its words are shown.
+_judge_round() {
+  local unit="$1" number="$2" folder="$3" name status=0 missed=0
+  cargo-anneal anneal verify --request "$folder/request.json" \
+    --fast-check --verbose >"$folder/out" 2>&1 || status=$?
+  case "$status" in
+    0 | 3) _die "$unit: round $number has faults and passed" 1 ;;
+    1) ;;
+    *)
+      cat "$folder/out"
+      printf 'FAIL %s: round %s was not judged, the tool ended with %s\n' "$unit" "$number" "$status"
+      return 1
+      ;;
+  esac
+  while read -r name; do
+    if _names_theorem "$folder" "$name"; then
+      printf 'ok   %s: a fault in %s is noticed (round %s)\n' "$unit" "$name" "$number"
+    else
+      printf 'FAIL %s: a fault in %s is not noticed (round %s)\n' "$unit" "$name" "$number"
+      missed=1
+    fi
+  done <"$folder/names"
+  [[ "$missed" -eq 0 ]] || cat "$folder/out"
+  return "$missed"
+}
+
 # With a fault in a function, the proof of that function must fail. That says
 # something only while the proof holds without the fault, so this comes first.
 _prove_wrong() {
-  local unit="$1" table="$PROOFS/$1/wrong.tsv" number name out folder missed=0
+  local unit="$1" table="$PROOFS/$1/wrong.tsv" number folder missed=0
   _prove "$unit" || return 1
   while read -r number; do
     folder="$WORK/$unit-$number"
     _assemble "$unit" "$folder"
     _break "$table" "$number" "$folder/lib.rs" >"$folder/names" || return 1
-    out="$(cargo-anneal anneal verify --request "$folder/request.json" \
-      --fast-check --verbose 2>&1)" && _die "$unit: round $number has faults and passed" 1
-    printf '%s\n' "$out" >"$folder/out"
-    while read -r name; do
-      if _names_theorem "$folder" "$name"; then
-        printf 'ok   %s: a fault in %s is noticed (round %s)\n' "$unit" "$name" "$number"
-      else
-        printf 'FAIL %s: a fault in %s is not noticed (round %s)\n' "$unit" "$name" "$number"
-        missed=1
-      fi
-    done <"$folder/names"
+    _judge_round "$unit" "$number" "$folder" || missed=1
   done < <(awk -F'\t' '!/^#/ { print $1 }' "$table" | sort -un)
   return "$missed"
 }

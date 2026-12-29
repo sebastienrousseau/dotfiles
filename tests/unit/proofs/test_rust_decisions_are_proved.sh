@@ -50,6 +50,7 @@ if [[ ! "$folder" =~ -[0-9]+$ ]]; then
   [[ "$*" == *--fast-check* ]] && exit 3
   exit 0
 fi
+[[ -n "${STOPS:-}" ]] && echo "no memory left" && exit 2
 [[ -n "${BLIND:-}" ]] && echo "  Diagnostic : Proof.lean:1:1: error:" && exit 1
 grep -n '^theorem' "$folder/Proof.lean" | cut -d: -f1 |
   sed 's/.*/  Diagnostic : Proof.lean:&:3: error:/'
@@ -129,6 +130,13 @@ test_start "a_fault_that_is_not_noticed_fails"
 BLIND=1 run "$REPO_ROOT" --wrong ai-layout
 assert_equals "1" "$RC" "the script fails"
 assert_contains "a fault in rank is not noticed" "$OUT" "and names the function"
+
+test_start "a_tool_that_stops_is_not_a_fault_unnoticed"
+STOPS=1 run "$REPO_ROOT" --wrong ai-layout
+assert_equals "1" "$RC" "the script fails"
+assert_contains "no memory left" "$OUT" "it shows what the tool said"
+assert_contains "round 1 was not judged" "$OUT" "and says that this round tells nothing"
+assert_not_contains "is not noticed" "$OUT" "and blames no proof"
 
 test_start "a_fault_that_does_not_fit_is_reported"
 fresh
