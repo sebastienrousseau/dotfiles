@@ -66,10 +66,10 @@ cmd_update() {
 }
 
 cmd_add() {
-  _need_chezmoi
   if [ -z "${1:-}" ]; then
     dot_usage_error "missing file: add one to the chezmoi source directory" "dot config add <file>"
   fi
+  _need_chezmoi
   exec chezmoi add "$@"
 }
 
