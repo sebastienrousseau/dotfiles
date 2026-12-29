@@ -41,8 +41,8 @@ object: ai policy	Dotfiles.Dispatch.unknown_verb_runs_nothing	dispatch	tests/uni
 command: ai list	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
 command: ai install	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
 command: ai update	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
-command: ai start	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
-command: ai run	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
+command: ai start	Dotfiles.Starts.no_sandbox_is_lost,Dotfiles.Starts.the_task_is_only_text,Dotfiles.Dispatch.command_runs_its_handler	starts-bg	tests/unit/proofs/test_starts_model.sh
+command: ai run	Dotfiles.Starts.no_word_of_the_prompt_is_lost,Dotfiles.Starts.a_one_shot_keeps_the_sandbox,Dotfiles.Starts.only_a_known_agent,Dotfiles.Dispatch.command_runs_its_handler	starts-once	tests/unit/proofs/test_starts_model.sh
 command: ai gateway serve	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
 command: ai login	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
 command: ai check	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
@@ -57,7 +57,7 @@ command: ai pattern edit	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tes
 command: ai policy show	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
 command: ai policy check	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
 command: ai pattern export	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
-command: ai send	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
+command: ai send	Dotfiles.Sessions.one_name_is_one_session,Dotfiles.Sessions.an_empty_name_is_where_you_are,Dotfiles.Dispatch.command_runs_its_handler	session-names	tests/unit/proofs/test_sessions_model.sh
 command: ai wait	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
 domain: attest	Dotfiles.Dispatch.dispatch_domain	dispatch	tests/unit/proofs/test_dispatch_model.sh
 command: attest show	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
@@ -191,10 +191,10 @@ command: security usb apply	Dotfiles.Dispatch.command_runs_its_handler	dispatch	
 domain: session	Dotfiles.Dispatch.dispatch_domain	dispatch	tests/unit/proofs/test_dispatch_model.sh
 command: session select	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
 command: session list	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
-command: session new	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
+command: session new	Dotfiles.Sessions.a_command_is_kept,Dotfiles.Sessions.a_saved_command_comes_back,Dotfiles.Sessions.a_good_name_is_one,Dotfiles.Dispatch.command_runs_its_handler	session-args,session-files,session-names	tests/unit/proofs/test_sessions_model.sh
 command: session open	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
-command: session stop	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
-command: session restore	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
+command: session stop	Dotfiles.Sessions.forgotten_only_when_ended,Dotfiles.Sessions.no_false_end,Dotfiles.Sessions.one_name_is_one_session,Dotfiles.Dispatch.command_runs_its_handler	session-stop,session-names	tests/unit/proofs/test_sessions_model.sh
+command: session restore	Dotfiles.Sessions.only_lost_ones_start,Dotfiles.Sessions.nothing_starts_unasked,Dotfiles.Sessions.all_come_back_once,Dotfiles.Sessions.a_saved_command_comes_back,Dotfiles.Dispatch.command_runs_its_handler	session-restore,session-files	tests/unit/proofs/test_sessions_model.sh
 domain: shell	Dotfiles.Dispatch.dispatch_domain	dispatch	tests/unit/proofs/test_dispatch_model.sh
 object: shell history	Dotfiles.Dispatch.unknown_verb_runs_nothing	dispatch	tests/unit/proofs/test_dispatch_model.sh
 object: shell alias	Dotfiles.Dispatch.unknown_verb_runs_nothing	dispatch	tests/unit/proofs/test_dispatch_model.sh
@@ -271,13 +271,13 @@ option: agent mode set --no-sandbox	Dotfiles.Sandbox.never_silently_unconfined,D
 option: agent policy show --no-network	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
 option: ai update --check	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
 option: ai update --yes	Dotfiles.Consent.goes_on_only_with_a_yes,Dotfiles.Consent.nobody_there_changes_nothing,Dotfiles.Dispatch.declared_options_are_taken	consent	tests/unit/proofs/test_consent_model.sh
-option: ai start --bg	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
-option: ai start --name	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
-option: ai start --cwd	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
+option: ai start --bg	Dotfiles.Starts.the_task_is_only_text,Dotfiles.Dispatch.declared_options_are_taken	starts-bg	tests/unit/proofs/test_starts_model.sh
+option: ai start --name	Dotfiles.Starts.no_sandbox_is_lost,Dotfiles.Dispatch.declared_options_are_taken	starts-bg	tests/unit/proofs/test_starts_model.sh
+option: ai start --cwd	Dotfiles.Starts.no_sandbox_is_lost,Dotfiles.Dispatch.declared_options_are_taken	starts-bg	tests/unit/proofs/test_starts_model.sh
 option: ai start --sandbox	Dotfiles.Sandbox.never_silently_unconfined,Dotfiles.Sandbox.hidden_is_hidden,Dotfiles.Sandbox.protected_is_not_writable,Dotfiles.Sandbox.only_the_plan_is_writable	sandbox-start,sandbox-mounts	tests/unit/proofs/test_sandbox_model.sh
 option: ai start --no-sandbox	Dotfiles.Sandbox.never_silently_unconfined,Dotfiles.Sandbox.on_unless_turned_off	sandbox-start	tests/unit/proofs/test_sandbox_model.sh
 option: ai start --no-network	Dotfiles.Sandbox.no_network_means_none	sandbox-start	tests/unit/proofs/test_sandbox_model.sh
-option: ai run --style	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
+option: ai run --style	Dotfiles.Starts.a_one_shot_keeps_the_sandbox,Dotfiles.Dispatch.declared_options_are_taken	starts-once	tests/unit/proofs/test_starts_model.sh
 option: ai run --sandbox	Dotfiles.Sandbox.never_silently_unconfined,Dotfiles.Sandbox.hidden_is_hidden,Dotfiles.Sandbox.protected_is_not_writable,Dotfiles.Sandbox.only_the_plan_is_writable	sandbox-start,sandbox-mounts	tests/unit/proofs/test_sandbox_model.sh
 option: ai run --no-sandbox	Dotfiles.Sandbox.never_silently_unconfined,Dotfiles.Sandbox.on_unless_turned_off	sandbox-start	tests/unit/proofs/test_sandbox_model.sh
 option: ai run --no-network	Dotfiles.Sandbox.no_network_means_none	sandbox-start	tests/unit/proofs/test_sandbox_model.sh
@@ -340,7 +340,7 @@ option: mcp check --json	Dotfiles.Dispatch.declared_options_are_taken	dispatch	t
 option: security score show --verbose	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
 option: security score show --quiet	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
 option: security score show --json	Dotfiles.Checks.security_is_a_percentage,Dotfiles.Checks.more_points_never_lower_it,Dotfiles.Checks.grade_is_monotone	checks-points	tests/unit/proofs/test_checks_model.sh
-option: session new --cwd	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
+option: session new --cwd	Dotfiles.Sessions.a_command_is_kept,Dotfiles.Dispatch.declared_options_are_taken	session-args	tests/unit/proofs/test_sessions_model.sh
 option: shell alias status --tiers	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
 option: system update --yes	Dotfiles.Consent.goes_on_only_with_a_yes,Dotfiles.Consent.nobody_there_changes_nothing,Dotfiles.Dispatch.declared_options_are_taken	consent	tests/unit/proofs/test_consent_model.sh
 option: system update --globals	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
@@ -963,8 +963,8 @@ option: security telemetry show --json	Dotfiles.Dispatch.command_runs_its_handle
 option: security dns show --json	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
 option: security lock show --json	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
 option: security usb show --json	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
-option: session restore --yes	Dotfiles.Consent.goes_on_only_with_a_yes,Dotfiles.Consent.nobody_there_changes_nothing,Dotfiles.Dispatch.command_runs_its_handler	consent	tests/unit/proofs/test_consent_model.sh
-option: session restore --dry-run	Dotfiles.Consent.a_preview_changes_nothing,Dotfiles.Dispatch.command_runs_its_handler	consent	tests/unit/proofs/test_consent_model.sh
+option: session restore --yes	Dotfiles.Sessions.nothing_starts_unasked,Dotfiles.Dispatch.command_runs_its_handler	session-restore	tests/unit/proofs/test_sessions_model.sh
+option: session restore --dry-run	Dotfiles.Sessions.nothing_starts_unasked,Dotfiles.Dispatch.command_runs_its_handler	session-restore	tests/unit/proofs/test_sessions_model.sh
 option: shell status --json	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
 option: system show --json	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
 option: system settings show --json	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh

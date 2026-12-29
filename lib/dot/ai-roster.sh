@@ -15,9 +15,10 @@ _DOT_LIB_AI_ROSTER_LOADED=1
 source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/data/ai-roster.sh"
 
 # _ai_roster_get <table> <key>: the value after "<key>=" in a generated
-# table; 1 when the key is absent.
+# table; 1 when the key is absent, or empty.
 _ai_roster_get() {
   local line
+  [[ -n "$2" ]] || return 1
   while IFS= read -r line; do
     if [[ "${line%%=*}" == "$2" ]]; then
       printf '%s\n' "${line#*=}"

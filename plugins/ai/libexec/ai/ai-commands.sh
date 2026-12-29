@@ -184,11 +184,24 @@ _ai_serve() {
   esac
 }
 
+# _ai_wants_bg WORD...: whether --bg is among the options before the tool;
+# behind it, it is a word of the tool's, or of the task.
+_ai_wants_bg() {
+  while [[ "${1:-}" == -* ]]; do
+    case "$1" in
+      --bg) return 0 ;;
+      --name | --cwd) [[ $# -ge 2 ]] && shift 2 || return 1 ;;
+      *) shift ;;
+    esac
+  done
+  return 1
+}
+
 # cmd_ai_chat [tool] — open an interactive session with a tool. With no
 # tool, fall back to the roster launcher; with --bg, start it in a terminal
 # of its own (runtime.sh). The words after the tool are the tool's.
 cmd_ai_chat() {
-  if [[ " $* " == *" --bg "* ]]; then
+  if _ai_wants_bg "$@"; then
     cmd_ai_start_bg "$@"
     return
   fi

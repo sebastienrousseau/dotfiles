@@ -39,6 +39,8 @@ import Vectors.Restore
 import Vectors.Secret
 import Vectors.Cert
 import Vectors.Tools
+import Vectors.Sessions
+import Vectors.Starts
 
 def write (name : String) (rows : Vectors.Rows) : IO Unit := do
   IO.FS.writeFile s!"vectors/{name}.tsv" (String.join (rows.map fun r => "\t".intercalate r ++ "\n"))
@@ -115,3 +117,11 @@ def main : IO Unit := do
   write "tools-hand" ToolsVectors.handed
   write "tools-project" ToolsVectors.projects
   write "tools-plugin" ToolsVectors.plugins
+  write "session-names" SessionsVectors.names
+  write "session-free" SessionsVectors.freeNames
+  write "session-args" SessionsVectors.args
+  write "session-files" SessionsVectors.files
+  write "session-stop" SessionsVectors.stops
+  write "session-restore" SessionsVectors.restores
+  write "starts-bg" StartsVectors.starts
+  write "starts-once" StartsVectors.onces

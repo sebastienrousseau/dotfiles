@@ -1,0 +1,13 @@
+	none	
+--	none	
+--cwd	usage	-
+--cwd|D	D	
+--cwd|D|--	D	
+--cwd|D|ls|-l	D	ls|-l
+--cwd|D|--|--cwd|x	D	--cwd|x
+--|--cwd|x	none	--cwd|x
+ls|--cwd|x	none	ls|--cwd|x
+ls|--	none	ls|--
+--|--|x	none	--|x
+-x	none	-x
+sh||a  b	none	sh||a  b

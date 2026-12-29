@@ -17,8 +17,10 @@ Generated reference for the shell SDK (`lib/dot/`), CLI JSON schemas (`schemas/c
 | Function | Summary |
 | --- | --- |
 | `dot_rt_backend` | hc or tmux; status 1 with neither. |
-| `dot_rt_name_ok` | dot\_rt\_name\_ok NAME: hc's rule, 1-32 of a-z 0-9 - \_, which tmux takes too. |
-| `dot_rt_names` | dot\_rt\_names BACKEND: the live terminals' names, one per line. |
+| `dot_rt_name_rule` | what dot\_rt\_name\_ok asks, for whoever refuses a name. |
+| `dot_rt_name_ok` | dot\_rt\_name\_ok NAME: hc's rule, 1-32 of a-z 0-9 - \_, which tmux takes too; but one that starts with - is an option to whoever is given it. |
+| `dot_rt_live` | dot\_rt\_live BACKEND: the live terminals' names, one per line; status 1 when the runtime did not say. |
+| `dot_rt_names` | dot\_rt\_names BACKEND: the same, and none when the runtime did not say. |
 | `dot_rt_free_name` | dot\_rt\_free\_name BACKEND BASE: BASE-1, BASE-2, ... the first not in use. |
 | `dot_rt_start` | dot\_rt\_start BACKEND KIND NAME CWD [CMD...]: start CMD (the shell when none) in a new terminal NAME and return at once; CWD may be empty. |
 | `dot_rt_send` | dot\_rt\_send BACKEND NAME TEXT: paste TEXT and press Enter; the time is kept, so a tmux wait after it waits for the turn it started. |

@@ -129,7 +129,7 @@ FAIL_HC=1 ai hc start --bg --name busy claude
 assert_equals "1" "$RC" "a start hc refuses fails"
 assert_contains "could not start" "$OUT" "and says so"
 ai hc start --bg --name 'Bad Name' claude
-assert_contains "1-32 of a-z 0-9 - _" "$OUT" "a name hc would refuse"
+assert_contains "1 to 32 of a-z 0-9 - _" "$OUT" "a name hc would refuse"
 ai hc send rev
 assert_equals "64" "$RC" "send needs text"
 ai hc wait --timeout soon

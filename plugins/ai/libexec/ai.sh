@@ -190,7 +190,8 @@ _ai_log_run() {
   "$log_bin" "$provider" "$project" "$exit_code" "$duration_secs" "$prompt_words" "$ts" || true
 }
 
-# _ai_bridge_args <args...>: parse into the caller's pattern_name / prompt.
+# _ai_bridge_args <args...>: parse into the caller's pattern_name / prompt:
+# the words that are no option, with a blank between them.
 _ai_bridge_args() {
   while [[ $# -gt 0 ]]; do
     case "$1" in
@@ -199,6 +200,10 @@ _ai_bridge_args() {
         exit 0
         ;;
       --style | --pattern | -p)
+        [[ $# -ge 2 && "$2" != -* ]] || {
+          ui_err "Usage" "$1 needs the name of a pattern" >&2
+          exit 64
+        }
         pattern_name="$2"
         shift 2
         ;;
@@ -207,7 +212,7 @@ _ai_bridge_args() {
         shift
         ;;
       *)
-        prompt="$1"
+        [[ -z "$1" ]] || prompt="${prompt:+$prompt }$1"
         shift
         ;;
     esac

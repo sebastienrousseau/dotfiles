@@ -4,9 +4,6 @@
 command: ai install
 command: ai login
 command: ai pattern edit
-command: ai run
-command: ai send
-command: ai start
 command: ai update
 command: cli hook install
 command: cli hook remove
@@ -35,9 +32,6 @@ command: security firewall apply
 command: security lock apply
 command: security telemetry apply
 command: security usb apply
-command: session new
-command: session restore
-command: session stop
 command: shell clean
 command: shell update
 command: system clean

@@ -1,0 +1,24 @@
+web	yes	=web:
+a	yes	=a:
+	no	refused
+-	no	=-:
+-a	no	=-a:
+--all	no	=--all:
+a-	yes	=a-:
+_x	yes	=_x:
+0	yes	=0:
+a:b	no	refused
+:	no	refused
+a.b	no	=a.b:
+A	no	=A:
+a b	no	=a b:
+ a	no	= a:
+a/b	no	=a/b:
+..	no	=..:
+=a	no	==a:
+$1	no	=$1:
+%1	no	=%1:
+é	no	=é:
+a*	no	=a*:
+xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx	yes	=xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx:
+xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx	no	=xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx:

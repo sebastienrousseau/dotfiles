@@ -32,7 +32,7 @@ _session_usage() {
 # _session_name NAME USAGE: NAME, or the usage error when it is not one.
 _session_name() {
   [[ -n "$1" ]] || _session_usage "$2"
-  dot_rt_name_ok "$1" || _session_usage "$2" "a name is 1 to 32 of a-z 0-9 - _"
+  dot_rt_name_ok "$1" || _session_usage "$2" "$(dot_rt_name_rule)"
 }
 
 SESSION_NEW_USAGE="dot session new <name> [--cwd DIR] [command...]"
@@ -69,17 +69,20 @@ session_select() {
 }
 
 # session_stop NAME: end it and forget it; one that ended already is only
-# forgotten.
+# forgotten, when the runtime said so: one that may be live stays saved.
 session_stop() {
-  local rc=0
+  local rc=0 live
   dot_rt_stop "$BACKEND" "$1" || rc=$?
   if ((rc == 0)); then
     saved_forget "$1" || true
-  elif ! grep -qxF -e "$1" <<<"$(dot_rt_names "$BACKEND")" && saved_forget "$1"; then
-    echo "$1 had ended; it is forgotten."
-  else
-    return "$rc"
+    return 0
   fi
+  live="$(dot_rt_live "$BACKEND")" || {
+    ui_err "$1" "not stopped, and $BACKEND did not say whether it is live" >&2
+    return "$rc"
+  }
+  ! grep -qxF -e "$1" <<<"$live" && saved_forget "$1" || return "$rc"
+  echo "$1 had ended; it is forgotten."
 }
 
 # session_check [VERB [ARGS]]: refuse a wrong call, before the runtime is

@@ -1,0 +1,48 @@
+yes	?		stopped	
+yes	?	web	stopped	
+yes	?	api	stopped	api
+yes	?	api web	stopped	api
+yes			stopped	
+yes		web	stopped	
+yes		api	stopped	api
+yes		api web	stopped	api
+yes	web		stopped	
+yes	web	web	stopped	
+yes	web	api	stopped	api
+yes	web	api web	stopped	api
+yes	api		stopped	
+yes	api	web	stopped	
+yes	api	api	stopped	api
+yes	api	api web	stopped	api
+yes	web api		stopped	
+yes	web api	web	stopped	
+yes	web api	api	stopped	api
+yes	web api	api web	stopped	api
+yes	webs		stopped	
+yes	webs	web	stopped	
+yes	webs	api	stopped	api
+yes	webs	api web	stopped	api
+no	?		unknown	
+no	?	web	unknown	web
+no	?	api	unknown	api
+no	?	api web	unknown	api web
+no			failed	
+no		web	had ended	
+no		api	failed	api
+no		api web	had ended	api
+no	web		failed	
+no	web	web	failed	web
+no	web	api	failed	api
+no	web	api web	failed	api web
+no	api		failed	
+no	api	web	had ended	
+no	api	api	failed	api
+no	api	api web	had ended	api
+no	web api		failed	
+no	web api	web	failed	web
+no	web api	api	failed	api
+no	web api	api web	failed	api web
+no	webs		failed	
+no	webs	web	had ended	
+no	webs	api	failed	api
+no	webs	api web	had ended	api

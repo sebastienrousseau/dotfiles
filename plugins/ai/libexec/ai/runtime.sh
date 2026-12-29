@@ -48,7 +48,8 @@ _ai_rt_start_opts() {
         AI_RT_SHIFT=$((AI_RT_SHIFT + 1))
         ;;
       --name | --cwd)
-        [[ $# -ge 2 ]] || return 1
+        # --cwd --sandbox: the folder was left out, not the sandbox.
+        [[ $# -ge 2 && "$2" != -* ]] || return 1
         if [[ "$1" == --name ]]; then AI_RT_OPT_NAME="$2"; else AI_RT_OPT_CWD="$2"; fi
         set -- "${@:3}"
         AI_RT_SHIFT=$((AI_RT_SHIFT + 2))
@@ -97,7 +98,7 @@ cmd_ai_start_bg() {
   path="$(_ai_rt_agent_path "$agent")" || return 1
   backend="$(_ai_rt_backend)" || return 1
   name="${AI_RT_OPT_NAME:-$(dot_rt_free_name "$backend" "$agent")}"
-  dot_rt_name_ok "$name" || _ai_rt_usage "a name is 1-32 of a-z 0-9 - _" || return
+  dot_rt_name_ok "$name" || _ai_rt_usage "$(dot_rt_name_rule)" || return
   _ai_rt_launch "$backend" "$name" "$agent" "$path" "$@"
 }
 
@@ -125,7 +126,10 @@ cmd_ai_send() {
   local backend
   [[ $# -ge 2 ]] || _ai_rt_usage "dot ai send <name> <text...>" || return
   backend="$(_ai_rt_backend)" || return 1
-  dot_rt_send "$backend" "$1" "${*:2}"
+  dot_rt_send "$backend" "$1" "${*:2}" || {
+    ui_err "$1" "nothing was sent: no such session (dot session list)" >&2
+    return 1
+  }
 }
 
 # cmd_ai_wait [NAME] [--timeout S]: block until NAME (else every agent

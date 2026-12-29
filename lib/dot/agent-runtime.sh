@@ -36,13 +36,13 @@ _dot_rt_state() { printf '%s' "${XDG_STATE_HOME:-$HOME/.local/state}/dot"; }
 # _dot_rt_now: UTC to the second, as the hook writes times.
 _dot_rt_now() { date -u +%Y-%m-%dT%H:%M:%SZ; }
 
-# _dot_rt_mark NAME OP: record that reports about NAME count from now: ge
-# at its start (the agent may report in the same second), gt after a send
-# (the turn the send started).
+# _dot_rt_mark NAME OP [TIME]: record that reports about NAME count from TIME
+# (now): ge at its start (the agent may report in the same second), gt after a
+# send (the turn the send started).
 _dot_rt_mark() {
   local dir
   dir="$(_dot_rt_state)/ai/runtime"
-  mkdir -p "$dir" && printf '%s %s\n' "$2" "$(_dot_rt_now)" >"$dir/$1"
+  mkdir -p "$dir" && printf '%s %s\n' "$2" "${3:-$(_dot_rt_now)}" >"$dir/$1"
 }
 
 # dot_rt_backend: hc or tmux; status 1 with neither.
@@ -62,17 +62,38 @@ dot_rt_backend() {
   fi
 }
 
-# dot_rt_name_ok NAME: hc's rule, 1-32 of a-z 0-9 - _, which tmux takes too.
-dot_rt_name_ok() { [[ "$1" =~ ^[a-z0-9_-]{1,32}$ ]]; }
+# dot_rt_name_rule: what dot_rt_name_ok asks, for whoever refuses a name.
+dot_rt_name_rule() { printf 'a name is 1 to 32 of a-z 0-9 - _, and does not start with -'; }
 
-# dot_rt_names BACKEND: the live terminals' names, one per line.
-dot_rt_names() {
+# dot_rt_name_ok NAME: hc's rule, 1-32 of a-z 0-9 - _, which tmux takes too;
+# but one that starts with - is an option to whoever is given it.
+dot_rt_name_ok() {
+  local LC_ALL=C # elsewhere [a-z] has é in it
+  [[ "$1" =~ ^[a-z0-9_][a-z0-9_-]{0,31}$ ]]
+}
+
+# _dot_rt_one NAME: whether tmux can take "=NAME:" for one session: without a
+# name it is the session you are in, and at a colon a window begins.
+_dot_rt_one() { [[ -n "$1" && "$1" != *:* ]]; }
+
+# dot_rt_live BACKEND: the live terminals' names, one per line; status 1 when
+# the runtime did not say. That no tmux server runs is an answer: none is live.
+dot_rt_live() {
+  local out
   if [[ "$1" == hc ]]; then
-    { _dot_rt_hc ls --json 2>/dev/null || true; } | jq -r '.terminals[].name // empty' 2>/dev/null || true
+    out="$(_dot_rt_hc ls --json 2>/dev/null)" && [[ -n "$out" ]] &&
+      jq -r '.terminals[].name // empty' <<<"$out" 2>/dev/null
+    return
+  fi
+  if out="$(LC_ALL=C _dot_rt_tmux list-sessions -F '#{session_name}' 2>&1)"; then
+    printf '%s\n' "$out"
   else
-    _dot_rt_tmux list-sessions -F '#{session_name}' 2>/dev/null || true
+    [[ "$out" == "no server running"* || "$out" == *"(No such file or directory)"* ]]
   fi
 }
+
+# dot_rt_names BACKEND: the same, and none when the runtime did not say.
+dot_rt_names() { dot_rt_live "$1" || true; }
 
 # dot_rt_free_name BACKEND BASE: BASE-1, BASE-2, ... the first not in use.
 dot_rt_free_name() {
@@ -89,14 +110,16 @@ dot_rt_free_name() {
 # agent marks it for a wait with no name (hc label dot=agent, tmux option
 # @dot_agent); session does not.
 dot_rt_start() {
-  local backend="$1" kind="$2" name="$3" cwd="$4"
+  local backend="$1" kind="$2" name="$3" cwd="$4" since
   shift 4
   if [[ "$backend" == hc ]]; then
     _dot_rt_hc run --bg --name "$name" ${cwd:+--cwd "$cwd"} --label "dot=$kind" -- "$@" >/dev/null
   else
-    _dot_rt_mark "$name" ge
+    # Marked once it started: a taken name is another session's mark.
+    since="$(_dot_rt_now)"
     # tmux expands -c, so #(...) in a directory name would run: ## is a plain #.
     _dot_rt_tmux new-session -d -s "$name" ${cwd:+-c "${cwd//[#]/##}"} "$@" || return
+    _dot_rt_mark "$name" ge "$since"
     [[ "$kind" != agent ]] || _dot_rt_tmux set-option -q -t "=$name:" @dot_agent 1
   fi
 }
@@ -111,8 +134,11 @@ dot_rt_send() {
     # The active pane, by id, out of any mode first: tmux shows a config's
     # errors in view mode, where typed keys never reach the program.
     # Not one pipeline: the caller's pipefail must not decide a gone session.
+    # Without a pane's id tmux would type into the pane you are in.
+    _dot_rt_one "$2" || return 1
     pane="$(_dot_rt_tmux list-panes -t "=$2:" -F '#{pane_active} #{pane_id}' 2>/dev/null)" || return 1
     pane="$(awk '$1 == 1 { print $2; exit }' <<<"$pane")"
+    [[ "$pane" == %* ]] || return 1
     _dot_rt_tmux copy-mode -q -t "$pane" 2>/dev/null || true
     _dot_rt_mark "$2" gt
     _dot_rt_tmux send-keys -t "$pane" -l -- "$3" && _dot_rt_tmux send-keys -t "$pane" Enter
@@ -132,12 +158,12 @@ dot_rt_open() {
 
 # dot_rt_stop BACKEND NAME: end NAME's program.
 dot_rt_stop() {
-  rm -f "$(_dot_rt_state)/ai/runtime/$2"
   if [[ "$1" == hc ]]; then
-    _dot_rt_hc kill "$2" >/dev/null
+    _dot_rt_hc kill "$2" >/dev/null || return
   else
-    _dot_rt_tmux kill-session -t "=$2:"
+    _dot_rt_one "$2" && _dot_rt_tmux kill-session -t "=$2:" || return
   fi
+  rm -f "$(_dot_rt_state)/ai/runtime/${2:?}"
 }
 
 # dot_rt_list BACKEND: the live terminals, as the backend lists them.
