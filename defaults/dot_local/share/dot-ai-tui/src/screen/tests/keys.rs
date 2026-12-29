@@ -336,8 +336,8 @@ fn keys_with_a_use_in_an_empty_box_do_not_have_it_in_a_full_one() {
     press(&mut test, "tab");
     test.type_text("x");
     assert_eq!(test.model().focus, Focus::Composer);
-    let text = test.model().composer.value();
-    assert!(text.starts_with('w') && text.ends_with('x'), "{text:?}");
+    let draft = test.model().composer.value();
+    assert!(draft.starts_with('w') && draft.ends_with('x'), "{draft:?}");
 }
 
 #[test]
