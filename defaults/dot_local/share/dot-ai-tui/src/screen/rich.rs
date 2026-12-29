@@ -24,6 +24,15 @@ pub fn span(text: impl Into<String>, style: Style) -> Span {
     }
 }
 
+/// Whether `c` is a mark that reorders text, so that it reads as what it is not.
+#[must_use]
+pub const fn turns(c: char) -> bool {
+    matches!(
+        c,
+        '\u{200E}' | '\u{200F}' | '\u{202A}'..='\u{202E}' | '\u{2066}'..='\u{2069}'
+    )
+}
+
 /// `text` as it may be shown: what an agent, a file name or a tool's output
 /// says must not move the cursor, change the title or hide other text.
 #[must_use]
@@ -34,9 +43,7 @@ pub fn shown(text: &str) -> String {
         match c {
             '\n' => out.push(c),
             '\t' => out.push_str("    "),
-            // Marks that reorder text, so that it reads as what it is not.
-            '\u{200E}' | '\u{200F}' | '\u{202A}'..='\u{202E}' | '\u{2066}'..='\u{2069}' => {}
-            c if c.is_control() => {}
+            c if c.is_control() || turns(c) => {}
             c => out.push(c),
         }
     }

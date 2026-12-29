@@ -362,3 +362,18 @@ fn a_store_of_another_kind_is_asked_for_its_branch() {
     }
     assert_eq!(branch(&folder.path), "side");
 }
+
+#[test]
+fn objects_borrowed_from_another_repository_leave_it_as_it_was() {
+    let other = repository();
+    commit(&other.path);
+    let at = other.path.join(".git");
+    let was = listing(&at);
+    let folder = repository();
+    let borrowed = format!("{}\n", at.join("objects").display());
+    folder.write(".git/objects/info/alternates", borrowed);
+    folder.write("mine.txt", "x\n");
+    let tree = snapshot(&folder.path).unwrap();
+    let names = git(&folder.path, &["ls-tree", "--name-only", &tree]);
+    assert_eq!((names.as_str(), listing(&at)), ("a.txt\nmine.txt", was));
+}

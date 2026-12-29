@@ -159,6 +159,11 @@ fn say(out: &mut dyn Write, line: &str) -> Result<(), String> {
         .map_err(|e| reason(&e))
 }
 
+fn escaped(text: &str) -> String {
+    let text = text.replace('&', "&amp;");
+    text.replace('<', "&lt;").replace('>', "&gt;")
+}
+
 /// Posts a desktop notification and does not wait for it.
 fn post(environment: &Environment, title: String, body: String) {
     let is_mac = cfg!(target_os = "macos");
@@ -172,8 +177,10 @@ fn post(environment: &Environment, title: String, body: String) {
         let show = "display notification (item 2 of argv) with title (item 1 of argv)";
         notifier.args(["-e", "on run argv", "-e", show, "-e", "end run"]);
     }
+    // A desktop reads marks in the body; a name must not bring its own.
+    let body = if is_mac { body } else { escaped(&body) };
     notifier
-        .args([title, body])
+        .args(["--".to_owned(), title, body])
         .stdin(Stdio::null())
         .stdout(Stdio::null())
         .stderr(Stdio::null());

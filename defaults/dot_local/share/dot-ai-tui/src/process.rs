@@ -9,6 +9,7 @@
 
 use std::collections::VecDeque;
 use std::io::{BufRead, BufReader, Read, Write};
+use std::os::unix::process::CommandExt;
 use std::process::{Child, Command, ExitStatus, Stdio};
 use std::sync::mpsc::{Sender, channel};
 use std::sync::{Arc, Mutex, PoisonError};
@@ -26,6 +27,9 @@ pub enum Signal {
 
 /// How many of its last error lines are kept.
 const LAST_WORDS: usize = 5;
+
+/// The most bytes of a line that are kept.
+const LINE: u64 = 64 << 20;
 
 /// A running process. Dropped, it is told to end.
 pub struct Process {
@@ -54,6 +58,9 @@ impl Process {
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())
             .stderr(Stdio::piped())
+            // Not in the group that has the terminal: the keys are for the
+            // screen, and one that reads them there is stopped.
+            .process_group(0)
             .spawn()?;
         let (stdin, stdout, stderr) =
             (child.stdin.take(), child.stdout.take(), child.stderr.take());
@@ -75,7 +82,7 @@ impl Process {
         let ended = Arc::clone(&child);
         thread::spawn(move || {
             if let Some(stdout) = stdout {
-                each_line(stdout, |line| tell(Signal::Line(line)));
+                each_line(stdout, LINE, |line| tell(Signal::Line(line)));
             }
             let status = wait(&ended);
             let said = words.join().unwrap_or_default();
@@ -137,10 +144,15 @@ impl Drop for Process {
     }
 }
 
-fn each_line(from: impl Read, mut tell: impl FnMut(String)) {
+/// Tells each line of `from`, and of a longer one its first `most` bytes: one
+/// that never ends must not fill the memory.
+fn each_line(from: impl Read, most: u64, mut tell: impl FnMut(String)) {
     let mut from = BufReader::new(from);
     let mut bytes = Vec::new();
-    while matches!(from.read_until(b'\n', &mut bytes), Ok(n) if n > 0) {
+    while matches!(from.by_ref().take(most).read_until(b'\n', &mut bytes), Ok(n) if n > 0) {
+        if !bytes.ends_with(b"\n") {
+            let _ = from.skip_until(b'\n');
+        }
         let line = String::from_utf8_lossy(&bytes);
         tell(line.trim_end_matches(['\n', '\r']).to_owned());
         bytes.clear();
@@ -149,7 +161,7 @@ fn each_line(from: impl Read, mut tell: impl FnMut(String)) {
 
 fn last_words(from: impl Read) -> String {
     let mut last = VecDeque::new();
-    each_line(from, |line| {
+    each_line(from, LINE, |line| {
         if line.trim().is_empty() {
             return;
         }
@@ -224,5 +236,19 @@ mod tests {
         let (_p, from) = shell("printf 'a\\377\\r\\nlast'");
         assert_eq!(next(&from), Signal::Line("a\u{FFFD}".into()));
         assert_eq!(next(&from), Signal::Line("last".into()));
+    }
+
+    #[test]
+    fn a_line_without_an_end_does_not_fill_the_memory() {
+        let mut lines = Vec::new();
+        let text = "short\n0123456789abcdef\r\n\nlast";
+        each_line(text.as_bytes(), 10, |line| lines.push(line));
+        assert_eq!(lines, ["short", "0123456789", "", "last"]);
+    }
+
+    #[test]
+    fn an_agent_is_not_in_the_group_that_has_the_terminal() {
+        let (_p, from) = shell("ps -o pgid= -p $$ | tr -d ' '; echo $$");
+        assert_eq!(next(&from), next(&from));
     }
 }

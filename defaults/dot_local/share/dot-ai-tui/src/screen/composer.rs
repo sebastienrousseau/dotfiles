@@ -7,7 +7,7 @@
 use super::frame::{Click, Part};
 use super::layout::Layout;
 use super::menu::{Menu, SHOWN, Source};
-use super::rich::{ends, flow, shown, span};
+use super::rich::{ends, flow, shown, span, turns};
 use super::{Command, Focus, Screen};
 use crate::provider::{Answer, Kind, Question, accesses};
 use petitcarnets::style::{Style, width};
@@ -65,7 +65,9 @@ impl Screen {
             part.click(&format!("{side} {text} {side}"), click);
         };
         for text in self.composer.view().lines() {
-            row(text, Click::Composer);
+            // What was put in the box is sent as it is; it is shown without
+            // the marks that turn it. They take no column.
+            row(&text.replace(turns, ""), Click::Composer);
         }
         let (left, right) = self.settings();
         row(
@@ -93,7 +95,7 @@ impl Screen {
     fn setting_words(&self) -> Vec<(String, Command)> {
         let head = &self.talk().head;
         let title = self.world.agents.iter().find(|a| a.name == head.agent);
-        let agent = title.map_or(head.agent.as_str(), |a| &a.title).to_owned();
+        let agent = title.map_or(head.agent.as_str(), |a| &a.title);
         let model = self.talk().models.iter().find(|m| m.id == head.model);
         let model = model.map_or(head.model.as_str(), |m| &m.name);
         let model = if model.is_empty() {
@@ -101,7 +103,7 @@ impl Screen {
         } else {
             shown(model)
         };
-        let mut words = vec![(agent, Command::Agent), (model, Command::Model)];
+        let mut words = vec![(shown(agent), Command::Agent), (model, Command::Model)];
         if !accesses(&head.agent).is_empty() {
             words.push((head.access.label().to_owned(), Command::Access));
         }

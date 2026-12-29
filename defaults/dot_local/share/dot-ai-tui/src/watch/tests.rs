@@ -232,14 +232,18 @@ fn a_notification_is_given_to_the_desktops_program() {
     let path = format!("{}:/usr/bin:/bin", folder.path("bin"));
     post(
         &world(&folder, &path),
-        "a title".into(),
-        "a \"body\"".into(),
+        "--a title".into(),
+        "a \"<b>&\"".into(),
     );
     wait_for(|| Path::new(&told).exists());
     assert!(
         fs::read_to_string(&told)
             .unwrap()
-            .ends_with("a title|a \"body\"|")
+            .ends_with(if cfg!(target_os = "macos") {
+                "|--|--a title|a \"<b>&\"|"
+            } else {
+                "--|--a title|a \"&lt;b&gt;&amp;\"|"
+            })
     );
     // Without such a program there is none.
     post(&world(&folder, ""), "t".into(), "b".into());
@@ -257,14 +261,17 @@ fn wait_for(is_so: impl Fn() -> bool) {
 fn a_socket_is_for_its_owner_and_goes_with_its_listener() {
     let folder = Folder::new();
     let environment = world(&folder, "/usr/bin:/bin");
-    // One that a killed listener left behind.
+    // One that a killed listener left behind, where others may enter.
     fs::create_dir_all(folder.at("run/dot")).unwrap();
+    fs::set_permissions(folder.at("run/dot"), fs::Permissions::from_mode(0o755)).unwrap();
     let path = folder.at("run/dot/agent-events.sock");
     drop(UnixDatagram::bind(&path).unwrap());
     // A program that another test is starting may hold it a moment longer.
     wait_for(|| UnixDatagram::unbound().unwrap().connect(&path).is_err());
     let listener = Listener::open(&environment).unwrap();
     assert_eq!(listener.path(), path);
+    let about = fs::metadata(folder.at("run/dot")).unwrap();
+    assert_eq!(about.permissions().mode() & 0o777, 0o700);
     assert_eq!(
         fs::metadata(&path).unwrap().permissions().mode() & 0o777,
         0o600

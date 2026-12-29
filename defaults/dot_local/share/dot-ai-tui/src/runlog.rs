@@ -7,8 +7,8 @@
 use crate::environment::Environment;
 use crate::format::{fixed, whole_number};
 use crate::sanitise::{clean, text_of};
-use std::fs::DirBuilder;
-use std::os::unix::fs::DirBuilderExt;
+use std::fs::{self, DirBuilder, OpenOptions, Permissions};
+use std::os::unix::fs::{DirBuilderExt, OpenOptionsExt, PermissionsExt};
 use std::path::{Path, PathBuf};
 use std::process::{ExitStatus, Stdio};
 
@@ -93,6 +93,7 @@ pub fn log_event(arguments: &[String], environment: &Environment) -> Result<(), 
     // A new machine may not have the folder; sqlite3 says so if it cannot be.
     let folder = log.parent().unwrap_or(&log);
     let _ = DirBuilder::new().recursive(true).mode(0o700).create(folder);
+    make_private(&log);
     sqlite
         .args(["-batch", "-init", "/dev/null"])
         .arg(log)
@@ -107,6 +108,14 @@ pub fn log_event(arguments: &[String], environment: &Environment) -> Result<(), 
     } else {
         Err(failure(status))
     }
+}
+
+/// Keeps the log from others: it says what was worked on, and when. The files
+/// that `sqlite3` lays beside it take its rights.
+fn make_private(log: &Path) {
+    let mut options = OpenOptions::new();
+    let _ = options.write(true).create_new(true).mode(0o600).open(log);
+    let _ = fs::set_permissions(log, Permissions::from_mode(0o600));
 }
 
 fn failure(status: ExitStatus) -> String {
@@ -216,5 +225,21 @@ mod tests {
         ] {
             assert!(!is_agent_name(name), "{name}");
         }
+    }
+
+    #[test]
+    fn only_the_person_can_read_the_log() {
+        let folder = Folder::new();
+        let environment = in_folder(&folder);
+        let run = event(["a", "b", "0", "1", "2", "t"]);
+        let log = path(&environment);
+        let mode = || fs::metadata(&log).unwrap().permissions().mode() & 0o777;
+        log_event(&run, &environment).unwrap();
+        assert_eq!(mode(), 0o600, "a new one");
+        fs::set_permissions(&log, Permissions::from_mode(0o644)).unwrap();
+        log_event(&run, &environment).unwrap();
+        assert_eq!(mode(), 0o600, "one that others could read");
+        let count = "SELECT count(*) FROM runs;";
+        assert_eq!(answer(&environment, &log, count), "2");
     }
 }

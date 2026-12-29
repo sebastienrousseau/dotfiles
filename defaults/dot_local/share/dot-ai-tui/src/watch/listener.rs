@@ -101,8 +101,14 @@ impl Drop for Listener {
     }
 }
 
+/// Makes the folder for this user alone. One that was there may let others in;
+/// one that is another user's is refused by the system.
 fn make_private(folder: &Path) -> io::Result<()> {
-    DirBuilder::new().recursive(true).mode(0o700).create(folder)
+    DirBuilder::new()
+        .recursive(true)
+        .mode(0o700)
+        .create(folder)?;
+    fs::set_permissions(folder, Permissions::from_mode(0o700))
 }
 
 /// Whether something listens on the socket.
