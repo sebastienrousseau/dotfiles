@@ -239,7 +239,7 @@ git commit -sS -am "chore(fleet): decommission geekom-a9"
 git push
 ```
 
-Then, on the decommissioned host, run `dot config uninstall`. After a confirmation it deletes `~/.dotfiles`, `~/.config/chezmoi` (including the age key `key.txt`), chezmoi's state and dot's scripts in `~/.local/bin`. Back up anything you still need from those first.
+Then, on the decommissioned host, run `dot config uninstall`. After a confirmation it deletes `~/.dotfiles` (unless it holds work of your own), chezmoi's configuration and state, and dot's scripts in `~/.local/bin`. It keeps your age key and the files it applied: delete the key yourself once you no longer need the secrets it opens.
 
 ## Troubleshooting
 

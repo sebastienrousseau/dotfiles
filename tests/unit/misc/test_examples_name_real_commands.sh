@@ -17,7 +17,7 @@ trap 'rm -rf "${WORK:?}"' EXIT
 mkdir -p "$WORK/examples" "$WORK/bin"
 cat >"$WORK/bin/dot" <<'EOF'
 #!/usr/bin/env bash
-[[ "$1" == help ]] || exit 0
+[[ "$1" == help ]] || exit "$([[ "$*" == "fleet drift" ]] && echo "${DRIFT:-0}" || echo 0)"
 shift
 [[ "$*" == "${UNKNOWN:-}" ]] || printf 'dot %s · what it does\n' "$*"
 EOF
@@ -55,5 +55,11 @@ for example in \
   OUT="$(UNKNOWN="$last" bash "$WORK/$example" 2>&1)" || RC=$?
   assert_equals "1 dot help has no command \"$last\"" "$RC $(tail -n 1 <<<"$OUT")" "it stops at one that is gone"
 done
+
+test_start "a_fleet_that_drifted_is_shown_and_no_error"
+for status in 0 1; do
+  assert_true "DRIFT=$status bash '$WORK/examples/example-dot-fleet.sh' >/dev/null 2>&1" "status $status"
+done
+assert_false "DRIFT=2 bash '$WORK/examples/example-dot-fleet.sh' >/dev/null 2>&1" "a command that failed is one"
 
 print_summary

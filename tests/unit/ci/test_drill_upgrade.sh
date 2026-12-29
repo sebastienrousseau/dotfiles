@@ -169,6 +169,35 @@ RC=0
 OUT="$(DRILL_DISPOSABLE=1 bash "$DRILL" brew "$WORK/dot-2.0.0.tar.gz" 2>&1)" || RC=$?
 assert_equals "2 1" "$RC $(grep -c "usage:" <<<"$OUT")" "nor for a way it does not know"
 
+test_start "a_release_is_pinned_once_and_only_when_it_is_genuine"
+cat >"$STUBS/gh" <<'EOF'
+#!/usr/bin/env bash
+case "$1" in
+  release) [[ "$*" == "release download v1.0.0 "* ]] && cp "$DRILL_TEST/web/$7" "$9/" ;;
+  attestation) [[ ! -e "$DRILL_TEST/forged" ]] ;;
+esac
+EOF
+chmod 755 "${STUBS:?}/gh"
+pin() {
+  RC=0
+  OUT="$(PATH="$STUBS:$PATH" DRILL_TEST="$WORK" bash "$FAKE/tools/ci/drill-upgrade.sh" --pin "$@" 2>&1)" || RC=$?
+}
+: >"$FAKE/tools/ci/upgrade-from.sha256"
+: >"$WORK/forged"
+pin 1.0.0
+assert_not_equals "0" "$RC" "one that GitHub did not build is refused"
+assert_equals "" "$(cat "$FAKE/tools/ci/upgrade-from.sha256")" "and not written down"
+rm "$WORK/forged"
+pin 1.0.0
+pin 1.0.0
+assert_equals "0|$(cat "$WORK/pins")" "$RC|$(cat "$FAKE/tools/ci/upgrade-from.sha256")" "both files, each once"
+pin v1
+assert_equals "2" "$RC" "a word that is no version is a mistake"
+sed 's/^/x/' "$WORK/pins" >"$FAKE/tools/ci/upgrade-from.sha256"
+drill clone nothing
+assert_contains "has no digest for dot-1.0.0.tar.gz" "$OUT" "a line that only ends in a digest is none"
+cp "$WORK/pins" "$FAKE/tools/ci/upgrade-from.sha256"
+
 if ! env -i PATH=/usr/bin:/bin zsh -c : 2>/dev/null; then
   echo "SKIP: zsh is not installed in the system's folders"
   echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"

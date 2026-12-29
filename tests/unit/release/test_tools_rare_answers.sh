@@ -60,6 +60,9 @@ test_start "a_page_that_cannot_be_read_is_not_checked"
 with_functions tools/docs/check-manual.sh check_links 'log() { :; }; fail() { echo "$1"; }; MANUAL_DIR=m; mkdir m; echo "[a](b.md)" >m/a.md
   _check_one_link() { echo "$2"; }; grep() { return 2; }; check_links'
 assert_contains "cannot read m/a.md, so the link check is not complete" "$OUT" "and the check says so"
+with_functions tools/docs/check-manual.sh check_links 'log() { echo "$1"; }; fail() { :; }; MANUAL_DIR=m; mkdir m; echo "[a](b.md)" >m/a.md
+  grep() { return 2; }; check_links'
+assert_equals "0|checking internal links" "$RC|$OUT" "and not that all links resolve"
 
 # ── the archives ─────────────────────────────────────────────────────────────
 test_start "a_system_without_a_rust_target_is_refused"
