@@ -68,7 +68,7 @@ These flags are set by the starter files in `templates/chezmoi-data/` but no tem
 |---------|---------|-------------|
 | `aliases.buckets.system` | `true` | Enable system utility aliases |
 | `aliases.buckets.svn` | `true` | Enable SVN aliases |
-| `aliases.policy.strict_mode` | `false` | Intended to require confirmation for destructive aliases. zsh reads a top-level `strict_mode` key instead, so set `DOTFILES_ALIAS_STRICT_MODE=1` in your environment to turn the confirmation on. |
+| `aliases.policy.strict_mode` | `false` | Ask before a destructive alias runs. `DOTFILES_ALIAS_STRICT_MODE=1` or `0` in the environment wins over it. |
 
 ## How to Toggle Features
 

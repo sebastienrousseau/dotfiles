@@ -11,7 +11,7 @@ The Debian/aws-cli-style root layout shipped in **v0.2.503**: <!-- version-sync:
 `bin/` (dispatcher), `lib/` (shared bash libs), `defaults/`
 (all chezmoi-tracked source files, rebased via
 `.chezmoiroot`). Repo root now hosts only project/CI/docs paths.
-See `docs/operations/ROADMAP_V0_2_503.md` for the full history.
+`CHANGELOG.md` has the history.
 
 ---
 
@@ -30,7 +30,7 @@ See `docs/operations/ROADMAP_V0_2_503.md` for the full history.
 | `install/` | framework | Bootstrap logic, migrations and `install/provision/` (toolchain provisioning, run by `install.sh --provision`). See `install/README.md`. |
 | `install.sh` | framework | Top-level installer. SHA256-verified chezmoi fetch + initial apply. |
 | `pkg/` | release | Packaging inputs, one directory per format (`aur/`, `brew/`, `docker/`, `nix/`, `scoop/`). |
-| `share/` | framework | Generated completions (`completions/`), man pages (`man/`) and the PowerShell command module. |
+| `share/` | framework | The PowerShell command module (generated). Completions and man pages are made when a release is built or installed, and are not in the tree. |
 | `schemas/` | framework | JSON schemas (CLI manifests, theme plans and journals, palette audit). |
 | **User-facing defaults (chezmoi source, under `defaults/`)** | | |
 | `defaults/dot_bashrc`, `dot_zshrc`, `dot_zshenv`, `dot_zprofile`, `dot_profile`, `dot_vimrc`, etc. | defaults | Shell + editor rc files. Deploy to `~/.X`. |

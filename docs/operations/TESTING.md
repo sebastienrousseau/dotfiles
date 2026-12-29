@@ -54,7 +54,7 @@ benches/                # Benchmarks and performance budgets (repo root)
 ```bash
 #!/usr/bin/env bash
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-source "$SCRIPT_DIR/../framework/assertions.sh"
+source "$SCRIPT_DIR/../../framework/assertions.sh"
 
 # Source the function under test
 source "$HOME/.dotfiles/defaults/.chezmoitemplates/functions/myfunction.sh"
@@ -272,7 +272,7 @@ Tests run automatically on every push to main, every pull request, and weekly sc
 Make sure test files match the `test_*.sh` pattern and are executable:
 
 ```bash
-chmod +x tests/unit/test_*.sh
+chmod +x tests/unit/*/test_*.sh
 chmod +x tests/integration/test_*.sh
 ```
 

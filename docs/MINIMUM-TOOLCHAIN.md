@@ -24,7 +24,7 @@ as expectation.
 |---|---|---|---|
 | **bash** (running `dot`, `install.sh`, every script) | **3.2** | macOS still ships bash 3.2 as `/bin/bash` and always will (GPLv3). The CLI must work there or `dot` breaks on a stock Mac. No associative arrays, no `mapfile`/`readarray`, no `${var,,}`. | `cross-platform-test.yml` and `reliability-gate.yml` on `macos-latest` + `macos-15`, whose stock `/bin/bash` is 3.2.57 |
 | **bash** (as an *interactive* shell with the full config) | **5.0** | The shell configuration (completions, prompt hooks) uses bash 5 features. This is a different, higher floor than the CLI's. | `reusable-test-suite.yml` on ubuntu-latest |
-| **zsh** | **5.8** | A fully supported interactive shell (fish is the default login shell); `rc.d` ordering and the completion system assume 5.8. | `cross-platform-test.yml` (macOS stock zsh 5.9, Ubuntu 5.9) |
+| **zsh** | **5.8** | A fully supported interactive shell (fish is the one Ghostty and Zellij start unless you choose another); `rc.d` ordering and the completion system assume 5.8. | `cross-platform-test.yml` (macOS stock zsh 5.9, Ubuntu 5.9) |
 | **fish** | **4.0** | `dot`, the alias bridge, and the generated completions target the fish 4 syntax. | `ci.yml` job `Lint / Fish` |
 | **nushell** | **0.98** | Tier-3 reference shell; see [ADR-011](adr/ADR-011-nushell-tier3-keep.md). | `ci.yml` job `Lint / Nushell` |
 | **PowerShell** | **7.5** | The Windows parity surface. 7.4 LTS reaches end of support on 2026-11-10. | `cross-platform-test.yml` job `CLI Differential / powershell-7.5` runs every read command through `bin/dot.ps1` on 7.5.0 (on Linux); on Windows itself, `reliability-gate.yml` and `ci.yml` run on `windows-latest`, which ships 7.6 |

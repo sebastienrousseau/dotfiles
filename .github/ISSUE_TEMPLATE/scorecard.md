@@ -46,5 +46,4 @@ Live dashboard: <https://scorecard.dev/viewer/?uri=github.com/sebastienrousseau/
 ## References
 
 - `docs/security/SCORECARD.md` — current posture + closed-this-cycle log.
-- `docs/operations/ROADMAP_V0_2_503.md` workstream G — driving aggregate score targets.
 - [Scorecard check definition](https://github.com/ossf/scorecard/blob/main/docs/checks.md)

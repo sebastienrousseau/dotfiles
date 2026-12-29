@@ -177,5 +177,3 @@ verifier can check any of them independently:
   same-commit local reusable-workflow references.
 - `docs/security/AUTOMATION_SECRETS.md` — how each automation secret
   is generated, scoped, and rotated.
-- `docs/operations/ROADMAP_V0_2_503.md` — the 7-workstream plan this
-  pipeline executed.

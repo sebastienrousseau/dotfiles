@@ -15,7 +15,7 @@ shell, and gates on the fastest run: a slower dispatcher is slower on
 every run, while noise on a shared runner only adds time. The median
 is printed for reference. [`dot-cli-bench.yml`](https://github.com/sebastienrousseau/dotfiles/blob/main/.github/workflows/dot-cli-bench.yml)
 fails the build above the budget on every push and PR touching
-`bin/dot` or `scripts/dot/`.
+`bin/dot`, `lib/dot/` or `plugins/`.
 
 | Runner | Budget (fastest of 11) | Observed |
 |---|---:|---:|
