@@ -74,6 +74,15 @@ fn no_other_letter_is_an_answer() {
 }
 
 #[test]
+fn a_click_allows_only_what_was_there_to_read() {
+    for answer in [NO_ANSWER, ONCE, SESSION, DECLINE] {
+        let may = [0, 699, 700, u32::MAX].map(|shown| may_click(answer, shown));
+        let is_no = answer == DECLINE;
+        assert_eq!(may, [is_no, is_no, true, true]);
+    }
+}
+
+#[test]
 fn ticks_never_say_that_more_time_went_by_than_did() {
     assert_eq!([0, 1, 2, 8].map(milliseconds), [0, 0, 100, 700]);
     assert_eq!(milliseconds(u32::MAX), u32::MAX);

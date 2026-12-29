@@ -425,7 +425,7 @@ impl tea::Model for Screen {
         let frame = frame::draw(self);
         let title = match self.talk().head.title.as_str() {
             "" => "dot ai".to_owned(),
-            title => format!("{} · dot ai", rich::shown(title).replace('\n', " ")),
+            title => format!("{} · dot ai", rich::shown_in_line(title)),
         };
         let mut view = tea::View::new(frame.lines.join("\n"))
             .with_alt_screen(true)

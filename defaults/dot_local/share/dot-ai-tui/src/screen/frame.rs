@@ -5,7 +5,7 @@
 
 use super::commands::Command;
 use super::layout::Layout;
-use super::rich::{cut, ends, fill, flow, shown, span};
+use super::rich::{cut, ends, fill, flow, shown_in_line, span};
 use super::sidebar::age;
 use super::timeline::{Action, counts};
 use super::{Focus, Screen};
@@ -209,7 +209,7 @@ fn header(screen: &Screen, layout: Layout, part: &mut Part) {
     } else {
         &head.title
     };
-    let plain = |text: &str| shown(text).replace('\n', " ");
+    let plain = shown_in_line;
     let left = format!(
         " {} {}{}{}",
         theme.badge(head.project(), Style::new()),
@@ -257,7 +257,7 @@ fn others(screen: &Screen) -> Option<String> {
 
 fn greeting(screen: &Screen, layout: Layout, part: &mut Part) {
     let theme = &screen.theme;
-    let project = shown(screen.talk().head.project()).replace('\n', " ");
+    let project = shown_in_line(screen.talk().head.project());
     let mut say = vec![(format!("What should we build in {project}?"), theme.strong)];
     if screen.world.agents.is_empty() {
         let none = "No agent is installed. Install one with: dot ai install claude";
@@ -297,7 +297,7 @@ fn footer(screen: &Screen, margin: usize, part: &mut Part) {
     let theme = &screen.theme;
     let lead = " ".repeat(margin);
     if !screen.notice.is_empty() {
-        let notice = shown(&screen.notice).replace('\n', " ");
+        let notice = shown_in_line(&screen.notice);
         return part.line(&format!("{lead} {}", theme.warning.paint(&notice)));
     }
     let hints: &[&str] = match (screen.talk().is_busy(), screen.focus) {
@@ -322,7 +322,7 @@ fn panel_part(screen: &Screen, columns: usize) -> Part {
     let talk = screen.talk();
     let mut part = Part::new(columns);
     let label = |name: &str, value: &str| {
-        let value = shown(value).replace('\n', " ");
+        let value = shown_in_line(value);
         format!(" {} {value}", theme.muted.paint(&format!("{name:<8}")))
     };
     part.line("");

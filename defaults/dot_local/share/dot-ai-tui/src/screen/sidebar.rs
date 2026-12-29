@@ -4,7 +4,7 @@
 //! The list of threads: project and age, title, branch and agent.
 
 use super::frame::{Click, Part};
-use super::rich::{ends, fill, shown};
+use super::rich::{ends, fill, shown_in_line};
 use super::{Command, Focus, Screen, status};
 use crate::conversation::State;
 use crate::threads::Head;
@@ -38,7 +38,7 @@ impl Screen {
             Click::Command(Command::New),
         );
         let search = match (searching, self.search.as_str()) {
-            (true, text) => format!(" {} {}▏", theme.accent.paint("/"), shown(text)),
+            (true, text) => format!(" {} {}▏", theme.accent.paint("/"), shown_in_line(text)),
             (false, _) => theme.muted.paint(" / Search"),
         };
         part.click(&search, Click::Command(Command::Threads));
@@ -118,7 +118,7 @@ impl Screen {
         } else {
             &head.title
         };
-        let plain = |text: &str| shown(text).replace('\n', " ");
+        let plain = shown_in_line;
         let entry_row = |left: String, end: String| {
             let text = format!(
                 "{}{}",

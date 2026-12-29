@@ -363,7 +363,7 @@ impl Screen {
                     .paint("These changes are no longer in the repository."),
             );
         }
-        let title = super::rich::shown(title).replace('\n', " ");
+        let title = super::rich::shown_in_line(title);
         self.page = Some(Page {
             title,
             lines,
@@ -374,6 +374,11 @@ impl Screen {
     /// Gives the terminal to git, gh or the agent, which may ask for a
     /// message, a key or a password.
     fn hand_over(&self, command: Command) -> tea::Cmd<Message> {
+        tea::exec(self.program_of(command), |_| Message::Back)
+    }
+
+    /// The program of a command that needs the terminal.
+    pub(super) fn program_of(&self, command: Command) -> Program {
         let head = &self.talk().head;
         let own = [self.world.program.as_str(), "ai", "start", &head.agent];
         let words: &[&str] = match command {
@@ -387,7 +392,7 @@ impl Screen {
         let mut program = Program::new("sh");
         program.args(["-c", wait, "sh"]).args(words);
         program.current_dir(&head.folder);
-        tea::exec(program, |_| Message::Back)
+        program
     }
 
     fn make_worktree(&mut self) {

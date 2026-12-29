@@ -1,0 +1,204 @@
+// SPDX-License-Identifier: Apache-2.0 OR MIT
+// Copyright (c) 2015-2026 Sebastien Rousseau
+
+//! What the menus offer, and what their commands do.
+
+use super::super::*;
+use super::stage::{
+    AGENT, Stage, click, command, finish, hides, press, send, settle, shows, text, wait,
+};
+use crate::threads::Item;
+use petitcarnets::testing::TestProgram;
+use std::fs;
+
+#[test]
+fn a_menu_is_moved_through_narrowed_and_closed() {
+    let stage = Stage::new("");
+    let mut test = stage.open(120, 40);
+    press(&mut test, "ctrl+g");
+    shows(&test, "› Claude Code");
+    press(&mut test, "down");
+    shows(&test, "› Codex CLI");
+    press(&mut test, "ctrl+n");
+    shows(&test, "› Aider");
+    press(&mut test, "down");
+    shows(&test, "› Aider");
+    press(&mut test, "ctrl+p");
+    press(&mut test, "up");
+    press(&mut test, "up");
+    shows(&test, "› Claude Code");
+    test.type_text("aidx");
+    shows(&test, "Nothing found");
+    press(&mut test, "backspace");
+    shows(&test, "› Aider");
+    press(&mut test, "esc");
+    hides(&test, "› Aider");
+    press(&mut test, "ctrl+g");
+    test.type_text("zzz");
+    press(&mut test, "enter");
+    hides(&test, "Nothing found");
+    shows(&test, "Claude Code · Default model");
+    press(&mut test, "ctrl+g");
+    click(&mut test, "Codex CLI");
+    shows(&test, "Codex CLI · Default model");
+    press(&mut test, "ctrl+g");
+    click(&mut test, "What should we build");
+    hides(&test, "› Claude Code");
+    press(&mut test, "ctrl+g");
+    press(&mut test, "ctrl+c");
+    hides(&test, "› Claude Code");
+    assert!(!test.is_finished());
+}
+
+#[test]
+fn a_model_is_chosen_from_the_list_or_named() {
+    let stage = Stage::new(AGENT);
+    let mut test = stage.open(120, 40);
+    press(&mut test, "ctrl+p");
+    test.type_text("own-model");
+    shows(&test, "Enter uses this name");
+    press(&mut test, "enter");
+    shows(&test, "Claude Code · own-model");
+    send(&mut test, "go");
+    wait(&mut test, "Done now.");
+    finish(&mut test);
+    let words = fs::read_to_string(stage.folder.path.join("dot.log")).unwrap();
+    assert!(words.contains("--model own-model"), "{words}");
+    press(&mut test, "ctrl+p");
+    test.type_text("big");
+    press(&mut test, "enter");
+    shows(&test, "Claude Code · Big 9");
+    press(&mut test, "ctrl+p");
+    shows(&test, "in use");
+    test.type_text("own choice");
+    press(&mut test, "enter");
+    shows(&test, "Claude Code · Default model");
+}
+
+#[test]
+fn a_menu_changes_nothing_while_the_agent_works() {
+    let stage = Stage::new(AGENT);
+    let mut test = stage.open(120, 40);
+    send(&mut test, "wait");
+    wait(&mut test, "Working on it");
+    press(&mut test, "shift+tab");
+    shows(&test, "The agent works: stop it first, or wait.");
+    for (menu, choice) in [("ctrl+g", "codex"), ("ctrl+p", "other")] {
+        press(&mut test, menu);
+        test.type_text(choice);
+        press(&mut test, "enter");
+        shows(&test, "The agent works: stop it first, or wait.");
+    }
+    shows(&test, "Claude Code · ");
+    shows(&test, "Supervised");
+    command(&mut test, "delete");
+    shows(&test, "Working on it");
+    command(&mut test, "stop");
+    wait(&mut test, "Stopped");
+}
+
+#[test]
+fn a_command_that_cannot_be_done_now_is_not_done() {
+    let stage = Stage::new("");
+    let mut test = stage.open(120, 40);
+    press(&mut test, "ctrl+d");
+    let before = text(&test);
+    assert!(test.model().page.is_none());
+    press(&mut test, "esc");
+    press(&mut test, "enter");
+    assert_eq!(text(&test), before);
+    press(&mut test, "ctrl+k");
+    for absent in ["Stop", "Open diff", "Commit", "Pin", "Delete"] {
+        hides(&test, absent);
+    }
+}
+
+#[test]
+fn the_commands_menu_leaves() {
+    let mut test = Stage::new("").open(120, 40);
+    test.type_text("/quit");
+    press(&mut test, "enter");
+    assert!(test.is_finished());
+}
+
+#[test]
+fn a_screen_without_an_agent_says_how_to_get_one() {
+    let stage = Stage::new("");
+    let mut world = stage.world();
+    world.agents.clear();
+    let test = TestProgram::new(Screen::new(world, ""), 120, 30);
+    shows(&test, "No agent is installed");
+}
+
+#[test]
+fn what_needs_the_terminal_is_given_it() {
+    let stage = Stage::new("");
+    let screen = Screen::new(stage.world(), "");
+    let words = |command| {
+        let program = screen.program_of(command);
+        let words = program.get_args().map(|w| w.to_string_lossy().into_owned());
+        assert_eq!(program.get_current_dir(), Some(&*stage.world().folder));
+        words.skip(3).collect::<Vec<_>>().join(" ")
+    };
+    let commit = "sh -c git add --all && git commit";
+    assert_eq!(words(Command::Commit), commit);
+    let push = "git push --set-upstream origin HEAD";
+    assert_eq!(words(Command::Push), push);
+    assert_eq!(words(Command::PullRequest), "gh pr create");
+    let own = format!("{} ai start claude", stage.world().program);
+    assert_eq!(words(Command::Native), own);
+}
+
+#[test]
+fn a_thread_that_cannot_be_kept_or_deleted_says_so() {
+    let stage = Stage::new(AGENT);
+    let threads = stage.folder.path.join("threads");
+    fs::write(&threads, "this is no folder").unwrap();
+    let mut test = stage.open(120, 40);
+    send(&mut test, "wait");
+    shows(&test, "This thread cannot be saved: ");
+    press(&mut test, "esc");
+    wait(&mut test, "Stopped");
+    command(&mut test, "delete");
+    shows(&test, "The thread cannot be deleted: ");
+}
+
+#[test]
+fn two_questions_are_counted_and_two_agents_too() {
+    let two = AGENT.replace(
+        r#""permission_suggestions":[{"type":"x"}]}}'"#,
+        r#""permission_suggestions":[{"type":"x"}]}}' '{"type":"control_request","request_id":"r","request":{"subtype":"can_use_tool","tool_name":"Edit","input":{"file_path":"a.txt"}}}'"#,
+    );
+    let two = two.replace("*ask*) echo", "*ask*) printf '%s\\n'");
+    let stage = Stage::new(&two.replace(r#"say "I leave it."; end"#, r#"say "I leave it.""#));
+    let mut test = stage.open(120, 40);
+    send(&mut test, "ask me");
+    wait(&mut test, "1 of 2");
+    settle(&mut test);
+    test.type_text("n");
+    wait(&mut test, "Approval needed: change files");
+    press(&mut test, "ctrl+n");
+    send(&mut test, "wait");
+    wait(&mut test, "Working on it");
+    press(&mut test, "ctrl+c");
+    shows(&test, "2 agents work still.");
+}
+
+#[test]
+fn a_message_stopped_before_it_was_sent_is_not_sent() {
+    let stage = Stage::new(AGENT);
+    for agent in ["claude", "aider"] {
+        let mut screen = Screen::new(stage.world(), "");
+        screen.live[0].talk.head.agent = agent.into();
+        // Nobody hears yet that the project was looked at.
+        screen.send("go");
+        assert!(screen.live[0].held.is_some());
+        screen.stop();
+        let live = &screen.live[0];
+        assert!(!live.talk.is_busy() && live.held.is_none(), "{agent}");
+        let stopped = Item::Note("Stopped".into());
+        assert!(live.talk.items.contains(&stopped), "{agent}");
+        assert!(live.process.is_none(), "{agent}");
+    }
+    assert!(!stage.folder.path.join("dot.log").exists());
+}

@@ -160,3 +160,31 @@ pub(super) fn settle(test: &mut TestProgram<Screen>) {
         test.advance(Duration::from_millis(100));
     }
 }
+
+pub(super) fn shows(test: &TestProgram<Screen>, what: &str) {
+    let picture = text(test);
+    assert!(picture.contains(what), "no {what:?} in:\n{picture}");
+}
+
+pub(super) fn hides(test: &TestProgram<Screen>, what: &str) {
+    let picture = text(test);
+    assert!(!picture.contains(what), "{what:?} in:\n{picture}");
+}
+
+pub(super) fn command(test: &mut TestProgram<Screen>, name: &str) {
+    press(test, "ctrl+k");
+    test.type_text(name);
+    press(test, "enter");
+}
+
+/// Until no agent works.
+pub(super) fn finish(test: &mut TestProgram<Screen>) {
+    for _ in 0..4000 {
+        if !test.model().live.iter().any(|l| l.talk.is_busy()) {
+            return;
+        }
+        std::thread::sleep(Duration::from_millis(5));
+        test.advance(Duration::from_millis(5));
+    }
+    panic!("it still works:\n{}", text(test));
+}

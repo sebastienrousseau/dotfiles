@@ -50,6 +50,12 @@ pub fn shown(text: &str) -> String {
     out
 }
 
+/// `text` as it may be shown where one line is all it gets.
+#[must_use]
+pub fn shown_in_line(text: &str) -> String {
+    shown(text).replace('\n', " ")
+}
+
 /// `text` cut to `columns`, with a mark where it was cut.
 #[must_use]
 pub fn cut(text: &str, columns: usize) -> String {

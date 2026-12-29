@@ -15,7 +15,7 @@ use std::fs;
 /// A title, the clipboard, a clear, hidden text, marks that turn the text, and
 /// the same in one byte each.
 const EVIL: &str = "a\x1b]0;evil\x07\x1b]52;c;ZXZpbA==\x07\x1b[2J\x1b[8mb\u{202e}c\u{2066}d\
-\u{9b}2Je\u{9d}0;evil\u{9c}\r\x08\x7f\x00z";
+\u{9b}2Je\u{9d}0;evil\u{9c}\r\x08\x7f\x00\nz";
 
 /// `frame` without its colours, bold and the like.
 fn without_styles(frame: &str) -> String {
@@ -45,6 +45,12 @@ fn is_harmless(test: &TestProgram<Screen>, at: &str) {
         assert!(found.is_empty(), "{at}: {found:?} in\n{shown:?}");
     }
     assert!(!view.window_title.contains('\n'), "{at}");
+    let rows = usize::from(test.model().size.height);
+    assert_eq!(
+        frame.split('\n').count(),
+        rows,
+        "{at}: a name has two lines"
+    );
     assert_eq!(
         test.screen().osc_log().iter().find(|o| o.starts_with("52")),
         None

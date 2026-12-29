@@ -5,7 +5,9 @@
 
 mod approval;
 mod choices;
+mod commands;
 mod hostile;
+mod keys;
 mod reading;
 mod sizes;
 mod stage;
@@ -112,6 +114,7 @@ fn an_approval_can_be_clicked_and_read_in_full() {
     click(&mut test, "command: make install");
     assert!(text(&test).contains("Run: make install") && text(&test).contains("esc back"));
     press(&mut test, "esc");
+    settle(&mut test);
     click(&mut test, "[y Allow once]");
     wait(&mut test, "It ran.");
 }

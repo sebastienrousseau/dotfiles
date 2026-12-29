@@ -7,7 +7,7 @@
 use super::frame::{Click, Part};
 use super::layout::Layout;
 use super::menu::{Menu, SHOWN, Source};
-use super::rich::{ends, flow, shown, span, turns};
+use super::rich::{ends, flow, shown, shown_in_line, span, turns};
 use super::{Command, Focus, Screen};
 use crate::provider::{Answer, Kind, Question, accesses};
 use petitcarnets::style::{Style, width};
@@ -41,7 +41,7 @@ impl Screen {
             let text = if i + 1 == room && more > 0 {
                 format!(" next: {} and {more} more", queue.len() - more)
             } else {
-                format!(" next: {}", shown(text).replace('\n', " "))
+                format!(" next: {}", shown_in_line(text))
             };
             part.line(&self.theme.muted.paint(&text));
         }
@@ -101,9 +101,12 @@ impl Screen {
         let model = if model.is_empty() {
             "Default model".to_owned()
         } else {
-            shown(model)
+            shown_in_line(model)
         };
-        let mut words = vec![(shown(agent), Command::Agent), (model, Command::Model)];
+        let mut words = vec![
+            (shown_in_line(agent), Command::Agent),
+            (model, Command::Model),
+        ];
         if !accesses(&head.agent).is_empty() {
             words.push((head.access.label().to_owned(), Command::Access));
         }
@@ -193,7 +196,7 @@ impl Screen {
     fn menu_rows(&self, menu: &Menu, rows: usize, part: &mut Part) {
         let theme = &self.theme;
         let typed = if menu.source == Source::Own {
-            format!("{}▏", shown(&menu.typed))
+            format!("{}▏", shown_in_line(&menu.typed))
         } else {
             String::new()
         };
@@ -224,8 +227,11 @@ impl Screen {
             let chosen = i == menu.row;
             let ground = if chosen { theme.raised } else { Style::new() };
             let sign = if chosen { "› " } else { "  " };
-            let left = ground.paint(&format!("{sign}{}", shown(&entry.label)));
-            let right = theme.muted.inherit(ground).paint(&shown(&entry.detail));
+            let left = ground.paint(&format!("{sign}{}", shown_in_line(&entry.label)));
+            let right = theme
+                .muted
+                .inherit(ground)
+                .paint(&shown_in_line(&entry.detail));
             part.click(&ends(&left, &right, part.columns, ground), Click::Entry(i));
         }
         if blank > 0 {

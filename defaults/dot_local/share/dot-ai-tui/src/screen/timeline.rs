@@ -5,7 +5,7 @@
 //! at the left, and the work between them folded into one line once done.
 
 use super::markdown;
-use super::rich::{cut, ends, fill, flow, shown, span};
+use super::rich::{cut, ends, fill, flow, shown, shown_in_line, span};
 use super::theme::Theme;
 use crate::changes::File;
 use crate::provider::{Kind, Progress, Tool};
@@ -228,7 +228,7 @@ fn tool_rows(tool: &Tool, at: usize, look: Look<'_>, out: &mut Vec<Row>) {
     };
     let title = theme
         .muted
-        .paint(&format!("{verb}{}", shown(&tool.title).replace('\n', " ")));
+        .paint(&format!("{verb}{}", shown_in_line(&tool.title)));
     let action = (!tool.output.trim().is_empty()).then_some(Action::Fold(at));
     out.push(Row {
         text: cut(&format!("{sign} {title}"), look.columns),
@@ -282,7 +282,7 @@ fn card(files: &[File], at: usize, look: Look<'_>, out: &mut Vec<Row>) {
         action: Some(Action::Diff(at, 0)),
     });
     for (i, file) in files.iter().take(SHOWN).enumerate() {
-        let path = format!("  {}", shown(&file.path).replace('\n', " "));
+        let path = format!("  {}", shown_in_line(&file.path));
         let line = ends(
             &path,
             &counts(file.added, file.removed, theme),

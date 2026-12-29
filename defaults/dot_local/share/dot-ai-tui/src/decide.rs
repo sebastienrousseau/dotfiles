@@ -153,6 +153,14 @@ pub const fn answer(
     }
 }
 
+/// Whether a click on an answer is meant: an answer that came under the
+/// pointer only just now was not what the person clicked on. A no may come at
+/// once.
+#[must_use]
+pub const fn may_click(answer: u8, shown: u32) -> bool {
+    answer == DECLINE || shown >= SEEN
+}
+
 /// A thread's state: nothing happens.
 pub const IDLE: u8 = 0;
 /// A thread's state: the agent works.

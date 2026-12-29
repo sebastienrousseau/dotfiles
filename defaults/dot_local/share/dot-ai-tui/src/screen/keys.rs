@@ -326,7 +326,12 @@ impl Screen {
             }
             Click::Row(Action::Fold(at)) => self.fold(at),
             Click::Row(Action::Diff(at, file)) => self.open_diff(Some((at, file))),
-            Click::Answer(answer) => self.answer(answer),
+            Click::Answer(answer) => {
+                let shown = decide::milliseconds(self.asked.shown);
+                if decide::may_click(answer as u8, shown) {
+                    self.answer(answer);
+                }
+            }
             Click::Question => self.open_question(),
             Click::Command(command) => return self.run(command),
             Click::Entry(row) => {

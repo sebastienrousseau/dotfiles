@@ -210,7 +210,7 @@ impl Screen {
     fn file_entries(&self) -> Vec<Entry> {
         let insert = |f: &String| {
             entry(
-                super::rich::shown(f).replace('\n', " "),
+                super::rich::shown_in_line(f),
                 "",
                 Choice::Insert(format!("@{f}")),
             )

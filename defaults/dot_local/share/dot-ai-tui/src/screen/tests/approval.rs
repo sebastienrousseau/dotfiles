@@ -97,14 +97,11 @@ fn a_question_is_new_to_a_person_who_comes_back_to_its_thread() {
 }
 
 #[test]
-fn a_no_and_a_click_need_no_wait() {
+fn a_no_needs_no_wait() {
     let stage = Stage::new(AGENT);
     let mut test = asked(&stage);
     test.type_text("n");
     wait(&mut test, "I leave it.");
-    let mut test = asked(&stage);
-    click(&mut test, "[y Allow once]");
-    wait(&mut test, "It ran.");
 }
 
 #[test]
