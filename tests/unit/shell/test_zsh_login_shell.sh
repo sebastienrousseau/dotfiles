@@ -28,8 +28,8 @@ cp "$REPO_ROOT/defaults/dot_config/zsh/dot_zprofile" "$WORK/.config/zsh/.zprofil
 # login SYSTEM: what a login shell says on it, with two of the places where
 # Homebrew can be moved into this folder.
 login() {
-  sed "s/\$OSTYPE/$1/g" "$REPO_ROOT/defaults/dot_zprofile" |
-    sed "s#/opt/homebrew\|/home/linuxbrew#$WORK&#g" >"$WORK/.zprofile"
+  sed -e "s/\$OSTYPE/$1/g" -e "s#/opt/homebrew#$WORK&#g" -e "s#/home/linuxbrew#$WORK&#g" \
+    "$REPO_ROOT/defaults/dot_zprofile" >"$WORK/.zprofile"
   env -i HOME="$WORK" PATH=/usr/bin:/bin TERM=dumb "$ZSH_BIN" -lc \
     'print -r -- "$DOTFILES_OS|${HOMEBREW_PREFIX#$HOME}|${HOMEBREW_CELLAR#$HOME}|$HOMEBREW_NO_ANALYTICS"' 2>&1
 }

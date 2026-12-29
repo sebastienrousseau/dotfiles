@@ -26,8 +26,8 @@ SYS="$(host_path_without "$WORK/sys" fish zsh systemctl)"
 
 # hook NAME SYSTEM: render it into $WORK/run.sh, and begin with an empty home.
 hook() {
-  sed -e "s/\.chezmoi\.os/\"$2\"/g" -e 's/\.features\.corral_gitea_mirror/true/' "$REPO_ROOT/defaults/$1.sh.tmpl" |
-    HOME="$WORK/render" chezmoi --source "$REPO_ROOT/defaults" execute-template >"$WORK/run.sh"
+  sed -e "s/\.chezmoi\.os/\"$2\"/g" -e 's/\.features\.corral_gitea_mirror/true/' "$REPO_ROOT/defaults/$1.sh.tmpl" >"$WORK/hook.tmpl"
+  HOME="$WORK/render" chezmoi --source "$REPO_ROOT/defaults" execute-template <"$WORK/hook.tmpl" >"$WORK/run.sh"
   rm -rf "${WORK:?}/bin" "${WORK:?}/home"
   mkdir -p "$WORK/bin" "$WORK/home"
 }
