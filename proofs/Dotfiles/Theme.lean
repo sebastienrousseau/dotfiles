@@ -53,22 +53,26 @@ def passes (surfaces : List Nat) (text : Nat) : Bool := surfaces.all (reaches 7 
 
 /-- `legible`: the colour itself, else the first step of a walk that passes,
 else white or black. The walk goes to the side the text is on (`lighter`),
-or to the other when the end of that one does not pass. -/
-def legible {α : Type} (ok : α → Bool) (colour : α) (lighter : Bool) (up down : List α)
+or to the other when the end of that one does not pass and the other end
+reads better (`better`) on the surface that suits it least. -/
+def legible {α : Type} (ok : α → Bool) (colour : α) (lighter better : Bool) (up down : List α)
     (white black : α) : α :=
   if ok colour then colour else
-  if (if ok (if lighter then white else black) then lighter else !lighter)
+  if (if ok (if lighter then white else black) || !better then lighter else !lighter)
   then (up.find? ok).getD white else (down.find? ok).getD black
 
 /-- **A colour that can be read is not changed.** -/
-theorem readable_is_unchanged {α : Type} (ok : α → Bool) (c : α) (l : Bool) (up down : List α)
-    (white black : α) (h : ok c = true) : legible ok c l up down white black = c := by
+theorem readable_is_unchanged {α : Type} (ok : α → Bool) (c : α) (l b : Bool) (up down : List α)
+    (white black : α) (h : ok c = true) : legible ok c l b up down white black = c := by
   simp [legible, h]
 
-/-- **What `legible` gives can be read**, whenever white or black can. -/
-theorem result_can_be_read {α : Type} (ok : α → Bool) (c : α) (l : Bool) (up down : List α)
-    (white black : α) (h : ok white = true ∨ ok black = true) :
-    ok (legible ok c l up down white black) = true := by
+/-- **What `legible` gives can be read**, whenever white or black can: an end
+that passes reads better than one that does not (`the_end_that_passes_reads_better`). -/
+theorem result_can_be_read {α : Type} (ok : α → Bool) (c : α) (l better : Bool)
+    (up down : List α) (white black : α) (h : ok white = true ∨ ok black = true)
+    (reads : ok (if l then white else black) = false →
+      ok (if l then black else white) = true → better = true) :
+    ok (legible ok c l better up down white black) = true := by
   have walk : ∀ (steps : List α) (last : α), ok last = true →
       ok ((steps.find? ok).getD last) = true := by
     intro steps last hl
@@ -78,7 +82,43 @@ theorem result_can_be_read {α : Type} (ok : α → Bool) (c : α) (l : Bool) (u
   unfold legible
   split
   · assumption
-  · cases l <;> cases w : ok white <;> cases b : ok black <;> simp_all
+  · cases l <;> cases better <;> cases w : ok white <;> cases b : ok black <;> simp_all
+
+/-- `_worst`, black against white: white is worst on the lightest surface
+(`light`) and black on the darkest (`dark`), so black reads better where
+`(dark + flare) / flare > (white + flare) / (light + flare)`. -/
+def blackReadsBetter (dark light : Nat) : Bool :=
+  (luminance (255, 255, 255) + flare) * flare < (dark + flare) * (light + flare)
+
+/-- The same for white against black. -/
+def whiteReadsBetter (dark light : Nat) : Bool :=
+  (dark + flare) * (light + flare) < (luminance (255, 255, 255) + flare) * flare
+
+/-- **An end that passes reads better than the other**, so `legible` does not
+have to try it: on one surface the contrasts of white and black multiply to
+21, and 7 times 7 is more. -/
+theorem the_end_that_passes_reads_better (dark light : Nat)
+    (h : dark ≤ 10000000000000000 ∧ light ≤ 10000000000000000) :
+    (passes [dark, light] (luminance (0, 0, 0)) = true → blackReadsBetter dark light = true) ∧
+    (passes [dark, light] (luminance (255, 255, 255)) = true →
+      whiteReadsBetter dark light = true) := by
+  have w : luminance (255, 255, 255) = 10000000000000000 := by decide +kernel
+  have k : luminance (0, 0, 0) = 0 := by decide +kernel
+  simp only [passes, List.all_cons, List.all_nil, Bool.and_true, Bool.and_eq_true, reaches,
+    blackReadsBetter, whiteReadsBetter, w, k, flare, decide_eq_true_eq]
+  refine ⟨fun ⟨a, b⟩ => ?_, fun ⟨a, b⟩ => ?_⟩ <;>
+    replace a := of_decide_eq_true a <;> replace b := of_decide_eq_true b
+  · rw [Nat.min_eq_left (Nat.zero_le _), Nat.max_eq_right (Nat.zero_le _)] at a b
+    have a' : 3500000000000000 ≤ dark + 500000000000000 := by omega
+    have b' : 3500000000000000 ≤ light + 500000000000000 := by omega
+    exact Nat.lt_of_lt_of_le (by decide) (Nat.mul_le_mul a' b')
+  · rw [Nat.min_eq_right h.1, Nat.max_eq_left h.1] at a
+    rw [Nat.min_eq_right h.2, Nat.max_eq_left h.2] at b
+    have a' : dark + 500000000000000 ≤ 1500000000000000 :=
+      Nat.le_of_mul_le_mul_left (Nat.le_trans a (by decide)) (by decide : 0 < 7)
+    have b' : light + 500000000000000 ≤ 1500000000000000 :=
+      Nat.le_of_mul_le_mul_left (Nat.le_trans b (by decide)) (by decide : 0 < 7)
+    exact Nat.lt_of_le_of_lt (Nat.mul_le_mul a' b') (by decide)
 
 /-- **White can be read on every surface up to a luminance of 0.1, and
 black on every one from 0.3.** Between the two no text reaches 7:1 for

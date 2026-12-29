@@ -194,9 +194,9 @@ def legible(value: str, surfaces: list[str], xterm_bg: str | None = None) -> str
         return value
     lighter = luminance(rgb) >= max(luminance(s) for s in backs)
     end, other = (WHITE, BLACK) if lighter else (BLACK, WHITE)
-    if not _passes(end, backs, xbg) and (
-        _passes(other, backs, xbg) or _worst(other, backs) > _worst(end, backs)
-    ):
+    # One that passes always reads better than one that does not: on a surface
+    # the contrasts of white and of black multiply to 21, and 7 x 7 is more.
+    if not _passes(end, backs, xbg) and _worst(other, backs) > _worst(end, backs):
         lighter = not lighter
     return _walk(value, lighter, lambda c: _passes(c, backs, xbg))
 
