@@ -245,15 +245,6 @@ impl<'a> Reader<'a> {
         Some(true)
     }
 
-    /// `true` or `false`, if it is not `null`.
-    pub fn bool_into(&mut self, to: &mut bool) -> Option<()> {
-        match self.peek()? {
-            b't' => self.word("true").map(|()| *to = true),
-            b'f' => self.word("false").map(|()| *to = false),
-            _ => self.word("null"),
-        }
-    }
-
     /// A string; "" for `null`.
     pub fn string(&mut self) -> Option<Cow<'a, str>> {
         if self.null() {

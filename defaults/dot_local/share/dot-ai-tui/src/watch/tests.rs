@@ -135,19 +135,6 @@ fn the_state_files_give_the_live_sessions() {
         .collect();
     keys.sort();
     assert_eq!(keys, ["claude/b", "codex/a", "codex/c"]);
-    let count = AgentCount::of(&world(&folder, ""));
-    assert_eq!(
-        (count, count.label().as_str()),
-        (
-            AgentCount {
-                live: 3,
-                blocked: 1
-            },
-            "3 agents · 1 blocked"
-        )
-    );
-    let label = |live| AgentCount { live, blocked: 0 }.label();
-    assert_eq!([label(0), label(1), label(3)], ["", "1 agent", "3 agents"]);
 }
 
 #[test]

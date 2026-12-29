@@ -19,13 +19,8 @@ pub(crate) struct Lines {
 
 impl Lines {
     pub(crate) fn new() -> Self {
-        Self::of(BLOCK)
-    }
-
-    /// Room for `bytes` at first; a longer line makes it grow.
-    pub(crate) fn of(bytes: usize) -> Self {
         Self {
-            room: vec![0; bytes],
+            room: vec![0; BLOCK],
         }
     }
 

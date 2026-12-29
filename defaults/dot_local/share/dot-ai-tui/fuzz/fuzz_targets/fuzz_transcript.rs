@@ -6,7 +6,7 @@
 
 #![no_main]
 
-use dot_ai::fuzzing::{count_transcript, read_transcript_line};
+use dot_ai::fuzzing::count_transcript;
 use libfuzzer_sys::fuzz_target;
 
 fuzz_target!(|data: &[u8]| {
@@ -18,7 +18,4 @@ fuzz_target!(|data: &[u8]| {
         count_transcript(kind, text, &[text.len()]),
         count_transcript(kind, text, &[at, text.len()])
     );
-    for line in text.split(|byte| *byte == b'\n') {
-        read_transcript_line(line);
-    }
 });

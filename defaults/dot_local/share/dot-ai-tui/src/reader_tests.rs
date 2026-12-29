@@ -129,22 +129,6 @@ fn a_number_of_another_type_is_refused() {
 }
 
 #[test]
-fn a_bool_is_true_false_or_left_as_it_was() {
-    for (s, want) in [
-        ("true", Some(true)),
-        ("null", Some(true)),
-        ("false", Some(false)),
-        ("1", None),
-    ] {
-        let mut b = true;
-        assert_eq!(
-            Reader::new(s.as_bytes()).bool_into(&mut b).map(|()| b),
-            want
-        );
-    }
-}
-
-#[test]
 fn items_are_read_one_by_one() {
     let sum = |s: &str| {
         let mut sum = 0;

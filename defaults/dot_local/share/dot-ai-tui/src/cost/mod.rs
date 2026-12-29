@@ -22,10 +22,8 @@ mod usage;
 pub use index::Places;
 #[cfg(any(test, fuzzing))]
 pub(crate) use index::count_lines;
-pub(crate) use index::{each_transcript, folders_by_day};
 #[cfg(any(test, fuzzing))]
 pub use store::rewrite_index;
-pub(crate) use usage::{known, pass};
 
 use crate::environment::Environment;
 use crate::format::fixed;

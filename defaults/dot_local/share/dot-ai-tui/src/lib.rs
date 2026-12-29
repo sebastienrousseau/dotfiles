@@ -31,7 +31,6 @@ mod search;
 #[cfg(test)]
 mod test_folder;
 pub mod threads;
-pub mod transcripts;
 pub mod watch;
 pub mod world;
 pub mod zone;

@@ -71,6 +71,11 @@ Only agents that are installed are offered, each with the kinds of access it has
 
 It sets `DOT_AI_RAW` and `DOT_AGENT_NO_TMUX` for the agents it starts.
 
+Each agent runs in a process group of its own, which ends with its thread or
+the screen, however that ends. An agent that starts a session of its own
+(`setsid`) leaves the group: on Linux the sandbox still ends it, on macOS
+nothing does, so look for it with `ps`.
+
 [FEATURES.md](FEATURES.md) has every feature and the tests that hold it.
 
 ## Development
@@ -91,7 +96,7 @@ cargo +nightly fuzz run fuzz_transcript   # also fuzz_cost_index, fuzz_event
 | `src/screen/` | the screen: each part draws itself, `keys.rs` has the keys |
 | `src/provider/` | one file for each protocol: lines in, events out |
 | `src/conversation.rs`, `src/threads.rs` | a thread while it runs, and on disk |
-| `src/transcripts/`, `src/cost/`, `src/watch/` | the agents' own files, what they cost, their states |
+| `src/cost/`, `src/watch/` | the agents' own files, what they cost, their states |
 
 | Tests | What they do |
 | :--- | :--- |

@@ -6,18 +6,12 @@
 
 use crate::cost::count_lines;
 pub use crate::cost::rewrite_index;
-use crate::transcripts::read_line;
 
 /// Counts a transcript of an agent (0 is Claude, 1 Codex, 2 the gateway) that
 /// is found again at each of `lengths`, and gives its ledger as text.
 #[must_use]
 pub fn count_transcript(kind: u8, text: &[u8], lengths: &[usize]) -> String {
     count_lines(kind, text, lengths)
-}
-
-/// Reads one line as each agent's, as the list of sessions does.
-pub fn read_transcript_line(line: &[u8]) {
-    read_line(line);
 }
 
 #[cfg(test)]
@@ -56,7 +50,6 @@ mod tests {
             {
                 let mut text = text.as_bytes().to_vec();
                 text[at] = *byte;
-                text.split(|b| *b == b'\n').for_each(read_transcript_line);
                 for kind in 0..3 {
                     let _ = count_transcript(kind, &text, &[text.len()]);
                 }

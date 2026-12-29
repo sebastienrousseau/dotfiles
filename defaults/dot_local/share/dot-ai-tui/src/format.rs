@@ -53,17 +53,6 @@ pub fn short_count(n: i64) -> String {
     }
 }
 
-/// How long ago something was, short: `5s`, `3m`, `2h`, `4d`.
-#[must_use]
-pub fn short_age(seconds: i64) -> String {
-    match seconds {
-        ..60 => format!("{seconds}s"),
-        60..3600 => format!("{}m", seconds / 60),
-        3600..86_400 => format!("{}h", seconds / 3600),
-        _ => format!("{}d", seconds / 86_400),
-    }
-}
-
 /// The days a report covers, in words.
 #[must_use]
 pub fn span_text(days: i64) -> String {
@@ -141,12 +130,6 @@ mod tests {
         ] {
             assert_eq!(short_count(n), want);
         }
-    }
-
-    #[test]
-    fn an_age_is_given_in_its_largest_unit() {
-        let ages = [-3, 59, 60, 3599, 3600, 86_399, 86_400, 900_000].map(short_age);
-        assert_eq!(ages, ["-3s", "59s", "1m", "59m", "1h", "23h", "1d", "10d"]);
     }
 
     #[test]

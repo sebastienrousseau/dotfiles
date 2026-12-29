@@ -16,7 +16,7 @@
 mod event;
 mod listener;
 
-pub use event::{AgentCount, Event, live_events};
+pub use event::{Event, live_events};
 pub use listener::{Listener, Refusal};
 
 use crate::calendar::clock_text;
