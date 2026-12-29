@@ -11,15 +11,16 @@ set -uo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd "$SCRIPT_DIR/../../.." && pwd)"
 source "$SCRIPT_DIR/../../framework/assertions.sh"
-source "$SCRIPT_DIR/../../framework/fake_root.sh"
+source "$SCRIPT_DIR/../../framework/trace_env.sh"
 
-MANAGE="$REPO_ROOT/scripts/security/manage-secrets.sh"
 WORK="$(mktemp -d -t dot-manage-secrets.XXXXXX)"
 trap 'rm -rf "$WORK"' EXIT
 FIX="$WORK/repo"
 TEMPLATE="$FIX/.github/security-policies/environment-template.env"
-fake_root_init "$REPO_ROOT" "$FIX" "$WORK/bin"
-mkdir -p "$FIX/scripts/security" "${TEMPLATE%/*}" "$FIX/.git"
+MANAGE="$FIX/scripts/security/manage-secrets.sh"
+mkdir -p "$WORK/bin" "$FIX/scripts/security" "${TEMPLATE%/*}" "$FIX/.git"
+ln -s "$REPO_ROOT/lib" "$FIX/lib"
+trace_copy "$REPO_ROOT/scripts/security/manage-secrets.sh" "$MANAGE"
 printf 'GITHUB_TOKEN="fixture-value"\n' >"$TEMPLATE"
 
 # manage ARGS...: run the script on the fixture; sets OUT and RC.

@@ -11,6 +11,7 @@ set -uo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="${REPO_ROOT:-$(cd "$SCRIPT_DIR/../../.." && pwd)}"
 source "$SCRIPT_DIR/../../framework/assertions.sh"
+source "$SCRIPT_DIR/../../framework/trace_env.sh"
 
 STEP="$REPO_ROOT/install/migrate/remove-history-copy.sh"
 HOOK="$REPO_ROOT/defaults/run_after_34-remove-history-copy.sh.tmpl"
@@ -46,7 +47,7 @@ ours() { database "$COPY" "$OURS" "INSERT INTO history VALUES (1, '$TYPED')"; }
 # step [NAME=VALUE...]: run it; sets OUT and RC.
 step() {
   RC=0
-  OUT="$(cd "$H" && env -i HOME="$H" PATH="${STEP_PATH:-$PATH}" "$@" "${BASH:-bash}" "$STEP" 2>&1)" || RC=$?
+  OUT="$(cd "$H" && env -i "${TRACE_ENV[@]}" HOME="$H" PATH="${STEP_PATH:-$PATH}" "$@" "${BASH:-bash}" "$STEP" 2>&1)" || RC=$?
 }
 
 # stays WHAT [NAME=VALUE...]: the step says nothing and the file is untouched.
