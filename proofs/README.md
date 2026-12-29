@@ -38,9 +38,9 @@ rests on.
 Every feature has a line, but the lines are not worth the same, and the
 report counts them apart:
 
-- **131 features have a theorem about a decision of their own**, such as which
+- **137 features have a theorem about a decision of their own**, such as which
   generation a rollback restores. All eighteen parts are among them.
-- **879 have one only about the way there**: the command is reached with its
+- **873 have one only about the way there**: the command is reached with its
   arguments, a wrong word is refused, an old name is explained, a flag has the
   value the host gave it. What such a command then does is tested, not proved.
   `dot mcp` and `dot config profile` are of this kind.
@@ -90,6 +90,7 @@ A theorem about a decision of a feature is not a proof of the whole feature.
 | `Fleet` | One bad or repeated entry in the hosts file stops the push before any machine is contacted; it is a success only when it was on every machine; no machine's name can be an option of `ssh`; a push to one machine with a word more sends nothing; a policy that could not be set is as it was |
 | `Quiet` | `dot ui run` ends with the command's own status, and shows all that it printed when it fails |
 | `Protect` | `dot security ... apply` changes nothing in a dry run or before you agreed; it says "set" only of what it read back, and it fails when the setting is off, or when it cannot be read and a command failed; the firewall is not switched on after a step that failed. `dot system settings apply` tries every setting, and says "complete" only when each was taken |
+| `Machine` | `dot system update` tries every step and fails if one failed; it does not pull over work of yours, and no old tool version goes that may be the only one, nor when mise gives no answer. `clean` prunes only the caches of dot, and only when you agreed. What `schedule` says is planned is the job that is there. `icloud apply` replaces no folder that holds something |
 
 ## How much work
 
@@ -192,6 +193,10 @@ the background.
   that only root can read is called "not confirmed", never "set". Without
   `sudo`, `dot system settings apply` on Linux changes nothing, says so and
   ends well.
+- **Machine:** what `git`, `mise`, `systemctl` and `launchctl` answer is taken
+  at their word, and the test plays them; no real Mac was asked. A branch with
+  no upstream counts as one with nothing to push. What a step of the update
+  does once it runs is tested, not proved.
 
 ## Running it
 

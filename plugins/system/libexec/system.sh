@@ -94,8 +94,12 @@ _upgrade_dotfiles() {
 # the step line. Commits not yet on the upstream are work too, and the rebase
 # would rewrite them (a merge commit comes back flattened).
 _upgrade_checkout_is_clean() {
-  local ahead
-  if [[ -n "$(git -C "$1" status --porcelain)" ]]; then
+  local ahead changed
+  changed="$(git -C "$1" status --porcelain)" || {
+    printf 'git cannot say whether %s has changes, so it is left as it is\n' "$1" >&2
+    return 1
+  }
+  if [[ -n "$changed" ]]; then
     printf 'uncommitted changes; commit or stash them, then rerun\n' >&2
     return "${EX_TEMPFAIL:-75}"
   fi

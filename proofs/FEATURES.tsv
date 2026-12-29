@@ -212,16 +212,16 @@ object: system schedule	Dotfiles.Dispatch.unknown_verb_runs_nothing	dispatch	tes
 object: system settings	Dotfiles.Dispatch.unknown_verb_runs_nothing	dispatch	tests/unit/proofs/test_dispatch_model.sh
 object: system icloud	Dotfiles.Dispatch.unknown_verb_runs_nothing	dispatch	tests/unit/proofs/test_dispatch_model.sh
 command: system status	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
-command: system update	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
-command: system clean	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
+command: system update	Dotfiles.Machine.every_step_is_tried,Dotfiles.Machine.own_work_is_left,Dotfiles.Machine.the_last_version_stays,Dotfiles.Dispatch.command_runs_its_handler	machine-update,machine-pull,machine-prune	tests/unit/proofs/test_machine_model.sh
+command: system clean	Dotfiles.Machine.nothing_is_pruned_unasked,Dotfiles.Machine.only_the_caches_below_the_root,Dotfiles.Dispatch.command_runs_its_handler	machine-clean	tests/unit/proofs/test_machine_model.sh
 command: system show	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
 command: system schedule list	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
-command: system schedule set	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
-command: system schedule run	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
+command: system schedule set	Dotfiles.Machine.the_record_is_the_job,Dotfiles.Machine.the_last_schedule_wins,Dotfiles.Dispatch.command_runs_its_handler	machine-schedule	tests/unit/proofs/test_machine_model.sh
+command: system schedule run	Dotfiles.Machine.every_step_is_tried,Dotfiles.Dispatch.command_runs_its_handler	machine-job	tests/unit/proofs/test_machine_model.sh
 command: system settings show	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
 command: system settings apply	Dotfiles.Protect.every_setting_is_tried,Dotfiles.Protect.complete_is_all,Dotfiles.Dispatch.command_runs_its_handler	protect-tuned	tests/unit/proofs/test_protect_model.sh
 command: system icloud status	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
-command: system icloud apply	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
+command: system icloud apply	Dotfiles.Machine.nothing_of_yours_goes,Dotfiles.Machine.linked_is_linked,Dotfiles.Machine.linking_twice_is_once,Dotfiles.Dispatch.command_runs_its_handler	machine-link	tests/unit/proofs/test_machine_model.sh
 domain: theme	Dotfiles.Dispatch.dispatch_domain	dispatch	tests/unit/proofs/test_dispatch_model.sh
 object: theme wallpaper	Dotfiles.Dispatch.unknown_verb_runs_nothing	dispatch	tests/unit/proofs/test_dispatch_model.sh
 object: theme font	Dotfiles.Dispatch.unknown_verb_runs_nothing	dispatch	tests/unit/proofs/test_dispatch_model.sh
@@ -344,7 +344,7 @@ option: session new --cwd	Dotfiles.Sessions.a_command_is_kept,Dotfiles.Dispatch.
 option: shell alias status --tiers	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
 option: system update --yes	Dotfiles.Consent.goes_on_only_with_a_yes,Dotfiles.Consent.nobody_there_changes_nothing,Dotfiles.Dispatch.declared_options_are_taken	consent	tests/unit/proofs/test_consent_model.sh
 option: system update --globals	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
-option: system clean --caches	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
+option: system clean --caches	Dotfiles.Machine.only_the_caches_below_the_root,Dotfiles.Dispatch.declared_options_are_taken	machine-clean	tests/unit/proofs/test_machine_model.sh
 option: system clean --logs	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh
 option: system clean --yes	Dotfiles.Consent.goes_on_only_with_a_yes,Dotfiles.Consent.nobody_there_changes_nothing,Dotfiles.Dispatch.declared_options_are_taken	consent	tests/unit/proofs/test_consent_model.sh
 option: system icloud status --json	Dotfiles.Dispatch.declared_options_are_taken	dispatch	tests/unit/proofs/test_dispatch_model.sh

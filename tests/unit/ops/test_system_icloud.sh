@@ -103,6 +103,17 @@ assert_contains "SUMMARY: 1 linked, 1 already linked" "$OUT" "the hook's summary
 dot_system icloud status
 assert_contains "2 linked, 0 unlinked" "$OUT" "status agrees afterwards"
 
+test_start "a_link_that_cannot_be_made_costs_no_folder"
+sandbox
+mkdir "$HOME/Pictures"
+printf '#!/bin/sh\nexit 1\n' >"$WORK/bin/ln"
+chmod +x "${WORK:?}/bin/ln"
+dot_system icloud apply
+rm -f "${WORK:?}/bin/ln"
+assert_equals "1" "$RC" "apply fails"
+assert_equals "yes" "$([[ -d "$HOME/Pictures" && ! -L "$HOME/Pictures" ]] && echo yes || echo no)" "the empty folder is there again"
+assert_contains "ERR  'Pictures'" "$OUT" "and the folder is named"
+
 test_start "opted_out"
 sandbox
 touch "$HOME/.dotfiles.icloud-skip"

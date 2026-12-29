@@ -165,16 +165,19 @@ icloud_status() {
   fi
 }
 
-# icloud_apply: run the hook now, as chezmoi apply would.
+# icloud_apply: run the hook now, as chezmoi apply would. The hook goes on
+# after an error, so that an apply does; here it is a failure.
 icloud_apply() {
-  local hook rc=0
+  local hook out rc=0
   [[ $# -eq 0 ]] || _icloud_usage
   hook="$(mktemp "${TMPDIR:-/tmp}/dot-icloud-hook.XXXXXX")"
   _icloud_render "$hook" || rc=$?
   if [[ "$rc" == 0 && ! -s "$hook" ]]; then
     echo "iCloud links: macOS only"
   elif [[ "$rc" == 0 ]]; then
-    bash "$hook" || rc=$?
+    out="$(bash "$hook")" || rc=$?
+    printf '%s\n' "$out"
+    [[ "$out" != *"[icloud-symlinks] ERR "* ]] || rc=1
   fi
   rm -f "$hook"
   return "$rc"

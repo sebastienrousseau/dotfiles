@@ -1,0 +1,81 @@
+done	done	done	done	dotfiles mise pins prune		0
+done	done	done	later	dotfiles mise pins prune		0
+done	done	done	failed	dotfiles mise pins prune	prune	1
+done	done	later	done	dotfiles mise pins prune		0
+done	done	later	later	dotfiles mise pins prune		0
+done	done	later	failed	dotfiles mise pins prune	prune	1
+done	done	failed	done	dotfiles mise pins prune	pins	1
+done	done	failed	later	dotfiles mise pins prune	pins	1
+done	done	failed	failed	dotfiles mise pins prune	pins prune	1
+done	later	done	done	dotfiles mise pins prune		0
+done	later	done	later	dotfiles mise pins prune		0
+done	later	done	failed	dotfiles mise pins prune	prune	1
+done	later	later	done	dotfiles mise pins prune		0
+done	later	later	later	dotfiles mise pins prune		0
+done	later	later	failed	dotfiles mise pins prune	prune	1
+done	later	failed	done	dotfiles mise pins prune	pins	1
+done	later	failed	later	dotfiles mise pins prune	pins	1
+done	later	failed	failed	dotfiles mise pins prune	pins prune	1
+done	failed	done	done	dotfiles mise pins prune	mise	1
+done	failed	done	later	dotfiles mise pins prune	mise	1
+done	failed	done	failed	dotfiles mise pins prune	mise prune	1
+done	failed	later	done	dotfiles mise pins prune	mise	1
+done	failed	later	later	dotfiles mise pins prune	mise	1
+done	failed	later	failed	dotfiles mise pins prune	mise prune	1
+done	failed	failed	done	dotfiles mise pins prune	mise pins	1
+done	failed	failed	later	dotfiles mise pins prune	mise pins	1
+done	failed	failed	failed	dotfiles mise pins prune	mise pins prune	1
+later	done	done	done	dotfiles mise pins prune		0
+later	done	done	later	dotfiles mise pins prune		0
+later	done	done	failed	dotfiles mise pins prune	prune	1
+later	done	later	done	dotfiles mise pins prune		0
+later	done	later	later	dotfiles mise pins prune		0
+later	done	later	failed	dotfiles mise pins prune	prune	1
+later	done	failed	done	dotfiles mise pins prune	pins	1
+later	done	failed	later	dotfiles mise pins prune	pins	1
+later	done	failed	failed	dotfiles mise pins prune	pins prune	1
+later	later	done	done	dotfiles mise pins prune		0
+later	later	done	later	dotfiles mise pins prune		0
+later	later	done	failed	dotfiles mise pins prune	prune	1
+later	later	later	done	dotfiles mise pins prune		0
+later	later	later	later	dotfiles mise pins prune		0
+later	later	later	failed	dotfiles mise pins prune	prune	1
+later	later	failed	done	dotfiles mise pins prune	pins	1
+later	later	failed	later	dotfiles mise pins prune	pins	1
+later	later	failed	failed	dotfiles mise pins prune	pins prune	1
+later	failed	done	done	dotfiles mise pins prune	mise	1
+later	failed	done	later	dotfiles mise pins prune	mise	1
+later	failed	done	failed	dotfiles mise pins prune	mise prune	1
+later	failed	later	done	dotfiles mise pins prune	mise	1
+later	failed	later	later	dotfiles mise pins prune	mise	1
+later	failed	later	failed	dotfiles mise pins prune	mise prune	1
+later	failed	failed	done	dotfiles mise pins prune	mise pins	1
+later	failed	failed	later	dotfiles mise pins prune	mise pins	1
+later	failed	failed	failed	dotfiles mise pins prune	mise pins prune	1
+failed	done	done	done	dotfiles mise pins prune	dotfiles	1
+failed	done	done	later	dotfiles mise pins prune	dotfiles	1
+failed	done	done	failed	dotfiles mise pins prune	dotfiles prune	1
+failed	done	later	done	dotfiles mise pins prune	dotfiles	1
+failed	done	later	later	dotfiles mise pins prune	dotfiles	1
+failed	done	later	failed	dotfiles mise pins prune	dotfiles prune	1
+failed	done	failed	done	dotfiles mise pins prune	dotfiles pins	1
+failed	done	failed	later	dotfiles mise pins prune	dotfiles pins	1
+failed	done	failed	failed	dotfiles mise pins prune	dotfiles pins prune	1
+failed	later	done	done	dotfiles mise pins prune	dotfiles	1
+failed	later	done	later	dotfiles mise pins prune	dotfiles	1
+failed	later	done	failed	dotfiles mise pins prune	dotfiles prune	1
+failed	later	later	done	dotfiles mise pins prune	dotfiles	1
+failed	later	later	later	dotfiles mise pins prune	dotfiles	1
+failed	later	later	failed	dotfiles mise pins prune	dotfiles prune	1
+failed	later	failed	done	dotfiles mise pins prune	dotfiles pins	1
+failed	later	failed	later	dotfiles mise pins prune	dotfiles pins	1
+failed	later	failed	failed	dotfiles mise pins prune	dotfiles pins prune	1
+failed	failed	done	done	dotfiles mise pins prune	dotfiles mise	1
+failed	failed	done	later	dotfiles mise pins prune	dotfiles mise	1
+failed	failed	done	failed	dotfiles mise pins prune	dotfiles mise prune	1
+failed	failed	later	done	dotfiles mise pins prune	dotfiles mise	1
+failed	failed	later	later	dotfiles mise pins prune	dotfiles mise	1
+failed	failed	later	failed	dotfiles mise pins prune	dotfiles mise prune	1
+failed	failed	failed	done	dotfiles mise pins prune	dotfiles mise pins	1
+failed	failed	failed	later	dotfiles mise pins prune	dotfiles mise pins	1
+failed	failed	failed	failed	dotfiles mise pins prune	dotfiles mise pins prune	1
