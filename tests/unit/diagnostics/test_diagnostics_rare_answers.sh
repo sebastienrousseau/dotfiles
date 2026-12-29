@@ -1,0 +1,93 @@
+#!/usr/bin/env bash
+# SPDX-License-Identifier: Apache-2.0 OR MIT
+# Copyright (c) 2015-2026 Sebastien Rousseau
+# shellcheck disable=SC1091,SC2016
+# The checks of a machine that lacks what they ask, or that is in an unusual
+# state: a report still says what is so, and never calls the unknown healthy.
+set -uo pipefail
+
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+REPO_ROOT="${REPO_ROOT:-$(cd "$SCRIPT_DIR/../../.." && pwd)}"
+source "$SCRIPT_DIR/../../framework/assertions.sh"
+source "$SCRIPT_DIR/../../framework/in_new_home.sh"
+
+# How a report prints one line, in short; the marks are doctor's three.
+say='_ok() { echo "ok|$1|$2"; }; _warn() { echo "warn|$1|$2"; }; _fail() { echo "fail|$1|$2"; }'
+
+test_start "a_check_that_this_installation_lacks_is_named"
+mkdir -p "$WORK/part/scripts/diagnostics" "$WORK/part/lib"
+ln -s "$REPO_ROOT/lib/dot" "$WORK/part/lib/dot"
+trace_copy "$REPO_ROOT/scripts/diagnostics/doctor-unified.sh" "$WORK/part/scripts/diagnostics/doctor-unified.sh"
+RC=0
+OUT="$(NO_COLOR=1 "$BASH" "$WORK/part/scripts/diagnostics/doctor-unified.sh" --benchmark 2>&1)" || RC=$?
+assert_equals "1" "$RC" "it fails"
+assert_contains "Script not found" "$OUT" "and says why"
+assert_contains "tests/benchmark.sh" "$OUT" "with the file"
+
+test_start "json_has_no_headings"
+with_functions scripts/diagnostics/health.sh _health_title 'JSON_OUTPUT=true UI_ENABLED=0; _health_title ui_header bold plain; JSON_OUTPUT=false; _health_title ui_header bold plain'
+assert_equals "0|bold" "$RC|$OUT" "and words have them"
+
+test_start "hooks_that_cannot_be_wired_are_a_warning"
+with_functions scripts/diagnostics/doctor.sh _doctor_agent_hooks "$say"'; mkdir .claude; SCRIPT_DIR=here; bash() { [[ "$2" != unwired ]] || return 1; }; _doctor_agent_hooks'
+assert_equals "0|warn|agent hooks|not all wired; dot cli hook install says why" "$RC|$OUT" "not a pass"
+
+test_start "a_busy_machine_is_not_timed"
+with_functions scripts/diagnostics/doctor/performance.sh _doctor_perf_startup_latency "$say"'; _toolchain_installing() { :; }; hyperfine() { echo timed; }; bash() { echo timed; }; _doctor_perf_startup_latency'
+assert_equals "0|ok|startup latency|not measured while the setup is still installing" "$RC|$OUT" "and the report says so"
+
+test_start "an_unknown_package_count_is_not_nought"
+with_functions scripts/diagnostics/doctor/platform.sh _doctor_detect_macos '_arch=arm64; command() { return 1; }
+  sw_vers() { echo 15.0; }; sysctl() { echo 0; }; system_profiler() { :; }; vm_stat() { :; }; _doctor_detect_macos 2>/dev/null; echo "$_os, packages: $_packages"'
+assert_equals "0|macOS 15.0, packages: n/a" "$RC|$OUT" "on a Mac without Homebrew"
+
+test_start "a_windows_folder_is_called_slow"
+with_functions scripts/diagnostics/doctor/platform.sh _doctor_check_wsl "$say"'; PWD=/mnt/c/work; _doctor_check_wsl; PWD=/home/a/mnt/c; _doctor_check_wsl'
+assert_contains "warn|WSL filesystem|/mnt causes IO latency" "$OUT" "under /mnt"
+assert_contains "ok|WSL filesystem|native" "$OUT" "and one with mnt further down is not"
+
+test_start "the_repair_of_the_agent_watch_is_named"
+with_lib lib/dot/doctor-jobs.sh '_job_repair dot-ai-watch x; echo; _job_repair other "dot config apply"'
+assert_equals "0|dot ai status --watch service on
+dot config apply" "$RC|$OUT" "not the general one"
+
+test_start "a_missing_server_list_is_left_to_the_report"
+with_functions scripts/diagnostics/mcp-doctor.sh _mcp_find_config 'MCP_CONFIG="$HOME/none" SCRIPT_DIR="$HOME"; dot_source_tree() { echo "$HOME/tree"; }
+  _mcp_find_config; echo "${MCP_CONFIG#"$HOME/"}"; mkdir -p tree/dot_config/claude; : >tree/dot_config/claude/mcp_servers.json; _mcp_find_config; echo "${MCP_CONFIG#"$HOME/"}"'
+assert_equals "0|none
+tree/dot_config/claude/mcp_servers.json" "$RC|$OUT" "and one in the source is found"
+
+test_start "tools_that_were_not_compared_are_no_pass"
+tools='_mcp_section() { :; }; log_success() { echo "ok|$1|$2"; }; log_warn() { echo "warn|$1|$2"; }; log_fail() { echo "fail|$1|$2"; }
+  MCP_TOOLS_RECORD=r JSON_VALID=1 MCP_CONFIG=c SCRIPT_DIR=s REPO_ROOT=t'
+with_lib scripts/diagnostics/mcp-doctor/tools.sh "$tools"'; command() { return 1; }; _mcp_check_tools'
+assert_equals "0|warn|Tools|not compared: this needs python3" "$RC|$OUT" "without Python"
+with_lib scripts/diagnostics/mcp-doctor/tools.sh "$tools"'; python3() { return 3; }; _mcp_check_tools'
+assert_equals "0|fail|Tools|could not be compared" "$RC|$OUT" "with a comparison that breaks"
+with_lib scripts/diagnostics/mcp-doctor/tools.sh "$tools"'; python3() { printf "ok\ta\tsame\nwarn\tb\tnew tool\nchanged\tc\tother text\n"; }; _mcp_check_tools'
+assert_equals "0|ok|a|same
+warn|b|new tool
+fail|c|other text" "$RC|$OUT" "and each server gets its own level"
+
+test_start "strict_makes_a_warning_a_failure"
+with_functions scripts/diagnostics/mcp-doctor.sh "log_warn _mcp_summary_status" 'JSON_MODE=1; for STRICT_MODE in 0 1; do Errors=0 Warnings=0; _mcp_summary_status; echo "$SUMMARY_STATUS"; log_warn a b; _mcp_summary_status; echo "$SUMMARY_STATUS"; done'
+assert_equals "0|healthy
+warning
+healthy
+failed" "$RC|$OUT" "and nothing else"
+
+test_start "a_shell_without_a_target_has_the_general_one"
+with_functions scripts/diagnostics/perf.sh "shell_target_for invoke_shell" 'TARGET_MS=77; shell_target_for elvish; shell_target_for bash; rc=0; invoke_shell elvish || rc=$?; echo "$rc"'
+assert_equals "0|77
+60
+1" "$RC|$OUT" "and is not started"
+with_functions scripts/diagnostics/perf.sh _perf_component 'now=(5 47); i=0; _perf_now_ms() { REPLY="${now[i++]}"; }; ui_kv() { echo "$1=$2"; }; UI_ENABLED=1; _perf_component git true'
+assert_equals "0|git=42ms" "$RC|$OUT" "a part is shown as the rest is"
+
+test_start "a_system_without_a_release_file_says_its_kernel"
+trace_moved "$REPO_ROOT/defaults/.chezmoitemplates/functions/system/sysinfo.sh" "$WORK/sysinfo.sh" /etc/os-release "$WORK/none"
+with_sysinfo='uptime() { echo up 1 day; }; _sysinfo_collect_linux_hardware() { :; }; SHELL=/bin/bash; _sysinfo_collect_linux; [[ "$os" == "$(uname -s)" ]] && echo "$uptime"'
+OUT="$("$BASH" -c '. "$1"; eval "$2"' _ "$WORK/sysinfo.sh" "$with_sysinfo" 2>&1)"
+assert_equals "1 day" "$OUT" "on Linux"
+
+print_summary

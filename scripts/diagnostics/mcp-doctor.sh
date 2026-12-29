@@ -328,19 +328,14 @@ _mcp_check_config() {
   fi
 }
 
+# With --strict, log_warn has counted each warning as an error too.
 _mcp_summary_status() {
-  if [[ "$Errors" -eq 0 ]]; then
-    if [[ "$Warnings" -eq 0 ]]; then
-      SUMMARY_STATUS="healthy"
-    else
-      if [[ "$STRICT_MODE" -eq 1 ]]; then
-        SUMMARY_STATUS="failed"
-      else
-        SUMMARY_STATUS="warning"
-      fi
-    fi
-  else
+  if [[ "$Errors" -ne 0 ]]; then
     SUMMARY_STATUS="failed"
+  elif [[ "$Warnings" -ne 0 ]]; then
+    SUMMARY_STATUS="warning"
+  else
+    SUMMARY_STATUS="healthy"
   fi
 }
 

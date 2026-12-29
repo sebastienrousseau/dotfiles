@@ -187,6 +187,26 @@ assert_equals "mine" "$(cat "$WORK"/data/dotfiles/backups/backup_*_pre_restore/.
 assert_contains "Backup created: " "$OUT" "the way back is named"
 assert_contains "chezmoi:apply" "$(cat "$WORK/chezmoi.log" 2>/dev/null)" "and chezmoi is re-applied"
 
+test_start "restore_lists_the_commits_without_a_pager"
+source "$SCRIPT_DIR/../../framework/terminal.sh"
+# at_a_terminal ARGS...: restore there, with a pager that shows it ran.
+at_a_terminal() {
+  OUT="$(at_terminal "" env HOME="$WORK/home" XDG_DATA_HOME="$WORK/data" SOURCE="$REPO" PATH="$WORK/bin:$PATH" \
+    GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1 TERM=xterm GIT_PAGER="sh -c 'echo PAGED; cat'" bash "$RESTORE_FILE" "$@")"
+}
+reset_state
+mkdir -p "$WORK/data/dotfiles/backups"
+at_a_terminal --list
+assert_contains " two" "$OUT" "--list shows the history"
+assert_not_contains "PAGED" "$OUT" "without a pager"
+at_a_terminal --git HEAD~1 --dry-run
+assert_contains "1 file changed" "$OUT" "a dry run shows what would change"
+assert_not_contains "PAGED" "$OUT" "without a pager"
+mkdir -p "$WORK/empty" && git init -q "$WORK/empty"
+RUN_SOURCE="$WORK/empty" restore --list
+assert_equals "0" "$RC" "a repository without a commit is no error"
+assert_contains "(no commits yet)" "$OUT" "and is said to have none"
+
 echo ""
 test_start "restore_left_its_own_checkout_alone"
 assert_true throwaway_untouched "the copy it ran from is as it was"
