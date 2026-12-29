@@ -8,7 +8,7 @@
 //! (`schemas/cli/ai-cost-report.v1.schema.json`); `--tsv` prints a key, a tab
 //! and the cost for each row, for `dot ai status`; `--spend AGENT/SESSION`
 //! prints today's cost and that session's, for the budget check
-//! (`dot-policy`); `--runs` says how the runs in the run log went.
+//! (`dot-policy`), and how many tokens in them have no price; `--runs` says how the runs in the run log went.
 
 mod index;
 mod ledger;
@@ -109,21 +109,33 @@ fn read_sessions(
     sessions
 }
 
-/// Today's cost of all sessions, and the cost of the one that is named.
+/// Today's cost of all sessions, and the cost of the one that is named. The
+/// tokens in either that have no price are said, when there are any: they
+/// cost nothing here, so no budget would notice them.
 fn spend_text(sessions: &[Session], name: &str, today: &str, from: &str) -> String {
-    let (mut day, mut own) = (0.0, 0.0);
+    let (mut day, mut own, mut unpriced) = (0.0, 0.0, 0_i64);
     for session in sessions {
         let is_named = session.key() == name;
         for row in session.rows.values() {
-            if row.day == today {
+            let (is_today, is_own) = (row.day == today, is_named && *row.day >= *from);
+            if is_today {
                 day += row.usd;
             }
-            if is_named && *row.day >= *from {
+            if is_own {
                 own += row.usd;
+            }
+            if is_today || is_own {
+                unpriced = unpriced.wrapping_add(row.unpriced);
             }
         }
     }
-    format!("today\t{}\nsession\t{}\n", fixed(day, 6), fixed(own, 6))
+    let without_price = if unpriced > 0 {
+        format!("unpriced\t{unpriced}\n")
+    } else {
+        String::new()
+    };
+    let (day, own) = (fixed(day, 6), fixed(own, 6));
+    format!("today\t{day}\nsession\t{own}\n{without_price}")
 }
 
 /// The one session whose id is `id`, or begins with it.

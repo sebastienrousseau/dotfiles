@@ -85,7 +85,7 @@ or when a row names none.
 | the reports are those the Go program printed | `every_report_is_the_one_go_printed` |
 | by agent, host, day, model or session, or one session | `a_report_has_a_row_for_each_thing_it_is_by` `a_session_is_found_by_the_beginning_of_its_id` `each_option_sets_its_own_value` `a_wrong_option_is_refused` |
 | `--json` is `ai/cost-report.v1` | `a_report_as_json_is_the_one_the_schema_is_checked_with` |
-| `--spend`, for the policy's budget | `what_was_spent_is_todays_and_the_sessions` |
+| `--spend`, for the policy's budget | `what_was_spent_is_todays_and_the_sessions` `tokens_without_a_price_are_told_where_they_would_count` |
 | `--runs`: runs, failures and the latest of them | `a_report_of_runs_says_how_they_went` `only_the_ten_latest_failures_are_shown` |
 | list prices; a model without one is counted apart | `a_turn_costs_what_claude_code_says_it_cost` `each_codex_model_has_a_price` `a_model_nobody_listed_has_no_price` `a_model_without_a_price_is_never_shown_as_free` |
 | the gateway's log and other agents' runs count | `the_gateways_logs_count_with_the_cost_they_give` `each_run_of_another_agent_is_a_session` |

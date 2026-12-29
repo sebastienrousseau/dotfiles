@@ -53,6 +53,20 @@ func TestABudgetWarnsThenBlocks(t *testing.T) {
 			t.Errorf("%s: got %q / %q", tc.name, block, warn)
 		}
 	}
+	// Tokens without a price are said, and stop nothing.
+	const told = "tokens with no known price, which are not counted: 1200"
+	for _, tc := range []struct {
+		s           Spend
+		block, warn string
+	}{
+		{Spend{Today: 1, Unpriced: 1200}, "", told},
+		{Spend{Today: 4, Unpriced: 1200}, "", "$4.00 of the daily budget of $5.00 is spent today (80%); " + told},
+		{Spend{Today: 5, Unpriced: 1200}, "the daily budget of $5.00 is spent ($5.00 today)", ""},
+	} {
+		if block, warn := DecideBudget(b, tc.s); block != tc.block || warn != tc.warn {
+			t.Errorf("%+v: got %q / %q", tc.s, block, warn)
+		}
+	}
 	// A cap of 0 is no cap.
 	if block, warn := DecideBudget(BudgetRules{SessionUSD: 2}, Spend{Today: 999}); block != "" || warn != "" {
 		t.Errorf("no daily cap: %q / %q", block, warn)
@@ -111,6 +125,27 @@ func TestCheckWarnsAPromptNearTheBudget(t *testing.T) {
 	v := decoded(t, out)
 	if v["systemMessage"] != "dot ai policy: $4.10 of the daily budget of $5.00 is spent today (82%)" || v["decision"] != "" {
 		t.Fatalf("claude: %v", v)
+	}
+}
+
+func TestTheSpendMaySayWhatHasNoPrice(t *testing.T) {
+	for text, want := range map[string]Spend{
+		"today\t1.5\nsession\t0.5\n":                           {Today: 1.5, Session: 0.5},
+		"today\t1.5\nsession\t0.5\nunpriced\t1200\n":           {Today: 1.5, Session: 0.5, Unpriced: 1200},
+		"today\t1.5\nsession\t0.5\nunpriced\tmany\nother\t2\n": {Today: 1.5, Session: 0.5},
+	} {
+		if got, err := parseSpend(text); err != nil || got != want {
+			t.Errorf("%q: %+v, %v", text, got, err)
+		}
+	}
+	if _, err := parseSpend("today\t1\nunpriced\t2\n"); err == nil {
+		t.Error("a spend without the session's was taken")
+	}
+	f := newFixture(t, budgetPolicy)
+	withSpend(t, Spend{Unpriced: 1200}, nil)
+	if _, out, _ := f.run(promptCall, "check", "--agent", "claude"); decoded(t, out)["decision"] != "" ||
+		!strings.Contains(decoded(t, out)["systemMessage"], "no known price") {
+		t.Errorf("a model without a price: %q", out)
 	}
 }
 
@@ -194,7 +229,7 @@ func TestSpendOfRunsTheCostReport(t *testing.T) {
 }
 
 func TestParseSpendNeedsBothLines(t *testing.T) {
-	if s, err := parseSpend("today\t1\nsession\t2\n"); err != nil || s != (Spend{1, 2}) {
+	if s, err := parseSpend("today\t1\nsession\t2\n"); err != nil || s != (Spend{Today: 1, Session: 2}) {
 		t.Fatalf("%+v %v", s, err)
 	}
 	for _, bad := range []string{"", "today\t1\n", "session\t2\n", "today\tx\nsession\t2\n"} {

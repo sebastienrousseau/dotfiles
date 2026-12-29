@@ -219,11 +219,12 @@ def requests : Rows :=
       [" ".intercalate models, toString limit, model, toString tokens,
         if request models limit model tokens then "0" else "1"]
 
-/-- In cents: the two budgets, the two spends (`-` when unknown). -/
+/-- In cents: the two budgets, the two spends (`-` when unknown); and the
+tokens without a price. -/
 def budgets : Rows :=
   let spends := ([0, 79, 80, 99, 100, 101, 400, 500].flatMap fun t => [0, 79, 80, 100].map fun n => some (t, n)) ++ [none]
-  [0, 100, 500].flatMap fun d => [0, 100].flatMap fun s => spends.map fun spent =>
+  [0, 100, 500].flatMap fun d => [0, 100].flatMap fun s => spends.flatMap fun spent => [0, 1200].map fun unpriced =>
     let (a, b) := match spent with | some (a, b) => (toString a, toString b) | none => ("-", "-")
-    [toString d, toString s, a, b, match budget d s spent with | .pass => "pass" | .warn => "warn" | .block => "block"]
+    [toString d, toString s, a, b, toString unpriced, match budget d s spent unpriced with | .pass => "pass" | .warn => "warn" | .block => "block"]
 
 end PolicyVectors

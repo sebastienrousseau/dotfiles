@@ -395,14 +395,15 @@ theorem request_is_within_limits (models : List String) (limit tokens : Nat) (mo
 inductive Prompt | pass | warn | block
   deriving DecidableEq, Repr
 
-/-- `DecideBudget`, in cents; `spent` is `none` when it cannot be read. -/
-def budget (daily session : Nat) (spent : Option (Nat × Nat)) : Prompt :=
+/-- `DecideBudget`, in cents; `spent` is `none` when it cannot be read, and
+`unpriced` how many tokens in it have no known price, so are not in it. -/
+def budget (daily session : Nat) (spent : Option (Nat × Nat)) (unpriced : Nat := 0) : Prompt :=
   if daily = 0 ∧ session = 0 then .pass else
   match spent with
   | none => .block
   | some (today, now) =>
     if (0 < daily ∧ daily ≤ today) ∨ (0 < session ∧ session ≤ now) then .block
-    else if (0 < daily ∧ 4 * daily ≤ 5 * today) ∨ (0 < session ∧ 4 * session ≤ 5 * now) then .warn
+    else if (0 < daily ∧ 4 * daily ≤ 5 * today) ∨ (0 < session ∧ 4 * session ≤ 5 * now) ∨ 0 < unpriced then .warn
     else .pass
 
 /-- **A spent budget blocks**, and so does one whose spend is not known. -/
@@ -414,6 +415,21 @@ theorem spent_budget_blocks (daily session : Nat) :
   · rw [ite_eq_right (by omega)]; simp [h1, h2]
   · rw [ite_eq_right (by omega)]; simp [h1, h2]
   · rw [ite_eq_right (by omega)]
+
+/-- **What has no price is said, and blocks nothing by itself.** -/
+theorem unpriced_tokens_are_said_and_block_nothing (daily session today now unpriced : Nat)
+    (hb : 0 < daily + session) (hu : 0 < unpriced) :
+    budget daily session (some (today, now)) unpriced ≠ .pass ∧
+      (budget daily session (some (today, now)) unpriced = .block ↔ budget daily session (some (today, now)) = .block) := by
+  have h0 : ¬(daily = 0 ∧ session = 0) := by omega
+  unfold budget
+  rw [ite_eq_right h0, ite_eq_right h0]
+  simp only
+  split
+  · simp
+  · rw [ite_eq_left (.inr (.inr hu))]
+    refine ⟨by simp, ?_⟩
+    split <;> simp
 
 /-- Spending more never turns a block into anything else. -/
 theorem budget_is_monotone (daily session t n t' n' : Nat) (ht : t ≤ t') (hn : n ≤ n')

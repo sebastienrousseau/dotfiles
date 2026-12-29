@@ -125,6 +125,7 @@ cat >"$WORK/spend" <<'EOF'
 #!/usr/bin/env bash
 [[ -n "$TODAY" ]] || exit 1
 printf 'today\t%s\nsession\t%s\n' "$TODAY" "$SESSION"
+[[ "$UNPRICED" == 0 ]] || printf 'unpriced\t%s\n' "$UNPRICED"
 EOF
 chmod +x "$WORK/spend"
 budget_row() {
@@ -132,10 +133,10 @@ budget_row() {
   printf 'schema = "ai-policy.v1"\ndefault_mode = "m"\n[mode.m]\ntools = ["*"]\n[budget]\ndaily_usd = %s\nsession_usd = %s\n' \
     "$(dollars "$1")" "$(dollars "$2")" >"$POLICY"
   [[ "$3" == - ]] || today="$(dollars "$3")" session="$(dollars "$4")"
-  out="$(printf '{"hook_event_name":"UserPromptSubmit","session_id":"s"}' | TODAY="$today" SESSION="$session" \
+  out="$(printf '{"hook_event_name":"UserPromptSubmit","session_id":"s"}' | TODAY="$today" SESSION="$session" UNPRICED="$5" \
     DOT_AI_TUI_BIN="$WORK/spend" "$BIN" check --policy "$POLICY")"
   case "$out" in *'"block"'*) answer=block ;; *systemMessage*) answer=warn ;; ?*) answer="$out" ;; esac
-  printf '%s\t%s\t%s\t%s\t%s\n' "$1" "$2" "$3" "$4" "$answer"
+  printf '%s\t%s\t%s\t%s\t%s\t%s\n' "$1" "$2" "$3" "$4" "$5" "$answer"
 }
 test_start "a_budget_warns_and_blocks_where_the_model_does"
 proof_replay policy-budget budget_row

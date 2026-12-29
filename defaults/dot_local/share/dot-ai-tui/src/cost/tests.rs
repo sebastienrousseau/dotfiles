@@ -194,9 +194,38 @@ fn a_report_without_usage_says_so() {
 fn what_was_spent_is_todays_and_the_sessions() {
     let home = home_of_three();
     let spent = home.report("--spend claude/aaaa1111-0000").unwrap();
-    assert_eq!(spent, "today\t12.500000\nsession\t14.000000\n");
+    assert_eq!(
+        spent,
+        "today\t12.500000\nsession\t14.000000\nunpriced\t1000\n"
+    );
     let spent = home.report("--spend codex/nobody").unwrap();
-    assert_eq!(spent, "today\t12.500000\nsession\t0.000000\n");
+    assert_eq!(
+        spent,
+        "today\t12.500000\nsession\t0.000000\nunpriced\t1000\n"
+    );
+}
+
+#[test]
+fn tokens_without_a_price_are_told_where_they_would_count() {
+    let used = |session: &str, day: &str, model: &str| {
+        answer(
+            session,
+            "m1",
+            model,
+            &format!("{day}T10:00:00Z"),
+            [300, 0, 0, 0, 4],
+        )
+    };
+    let home = Home::new();
+    home.claude("p/old", &[used("old", "2026-11-08", "claude-opus-9")]);
+    home.claude("p/new", &[used("new", "2026-11-09", "claude-opus-5-5")]);
+    let told = |name: &str| {
+        let text = home.report(&format!("--spend {name}")).unwrap();
+        text.split_once("unpriced")
+            .map(|(_, tokens)| tokens.to_owned())
+    };
+    assert_eq!(told("claude/new"), None, "yesterday, in another session");
+    assert_eq!(told("claude/old").as_deref(), Some("\t304\n"));
 }
 
 #[test]

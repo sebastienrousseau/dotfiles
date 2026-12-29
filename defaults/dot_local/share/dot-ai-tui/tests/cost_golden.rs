@@ -7,7 +7,8 @@
 //!
 //! `tests/data/cost/golden.txt` holds, after each `$ cost WORDS`, what the Go
 //! code answered about the files in `tests/data/cost/home` on 2026-11-09 at
-//! noon in London: the report, or after `! ` the error.
+//! noon in London: the report, or after `! ` the error. One line is newer than
+//! Go: `unpriced` after `--spend`, the number its `--days 1 --json` gave.
 
 use dot_ai::cost;
 use dot_ai::environment::Environment;

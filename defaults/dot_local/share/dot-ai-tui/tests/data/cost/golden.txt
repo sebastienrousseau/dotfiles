@@ -421,9 +421,11 @@ From the run log, over the last 30 days. LOGGED is the cost the agent's launcher
 $ cost --spend claude/1f0c9a52-shop
 today	2.125000
 session	3.218113
+unpriced	9000000000551
 $ cost --spend codex/none
 today	2.125000
 session	0.000000
+unpriced	9000000000551
 $ cost --spend
 ! usage: dot ai cost show [--by agent|host|day|model|session] [--session ID] [--runs] [--days N] [--json]
 $ cost --days 0
