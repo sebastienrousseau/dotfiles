@@ -106,7 +106,8 @@ structural_re = re.compile(
     r"done\s+[0-9]*<\s*<\(.*\)|"  # see 5 above
     r"done\s+<<<.*|"
     r"\}\s*;\s*done|\)\s*&|"  # see 6 above
-    r"\}|\{|\(|"
+    r"\}|\{|((if|elif|while|until)\s+)?(!\s+)?\(|"
+    r"\)([^;|&]|>&)*;\s*(then|do)|"
     r"\)\s*;?;?\s*$|"  # bare `)` (subshell / case-pattern close)
     r";;&?\s*$|"       # `;;` / `;;&` case-clause terminators
     r";&\s*$"          # `;&` fallthrough terminator
@@ -131,7 +132,7 @@ cont_op_head_re = re.compile(r"^\s*(\|\||&&|\||;;?|&)")
 # and to its own line on 5.3. See _is_reported_elsewhere().
 cont_andor_re = re.compile(r"^\s*(&&|\|\|)")
 cont_op_tail_re = re.compile(
-    r"(\|\||&&|\||;|&|\(|\{|!|\bthen\b|\bdo\b|\belse\b)\s*$"
+    r"(\|\||&&|\||(?<!\\);|&|\(|\{|!|\bthen\b|\bdo\b|\belse\b)\s*$"
 )
 def strip_comment(line):
     """Drop a trailing unquoted `#` comment."""

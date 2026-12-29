@@ -1,19 +1,19 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: Apache-2.0 OR MIT
 # Copyright (c) 2015-2026 Sebastien Rousseau
-# Usage: coverage_aggregate.py <lcov.info> <trace-dir> <repo-root> <include-dirs>
+# Usage: coverage_aggregate.py <lcov.info> <trace-dir> <repo-root> <include-dirs> [<lcov.info of another system>]
 # Called by tools/ci/run-coverage.sh; the exit status reports truncated
-# trace records for measured files (4) and a wrong list of exemptions (6).
+# trace records for measured files (4) and a second lcov.info of other code (6).
 """Aggregate bash xtrace output into lcov.info."""
 import re
 import sys
 from collections import Counter, defaultdict
 from pathlib import Path
 
-from coverage_exempt import LIST, read_exemptions
 from shell_trace_lines import analyze
 
 out_path, trace_dir, repo_root, include_dirs_spec = sys.argv[1:5]
+other_lcov = sys.argv[5] if len(sys.argv) > 5 else ""
 include_dirs = [Path(p).resolve() for p in include_dirs_spec.split(":") if p]
 trace_dir = Path(trace_dir)
 repo_root = Path(repo_root).resolve()
@@ -127,8 +127,6 @@ for inc in include_dirs:
 
 # files[abs_path][line] = hits, restricted to the measurable denominator.
 files = {}
-exempt, wrong_exemptions = read_exemptions(repo_root)
-n_exempt, needless = 0, []
 for ap in sorted(candidates):
     exec_lines, alias = analyze(ap)
     counts = dict.fromkeys(exec_lines, 0)
@@ -136,10 +134,32 @@ for ap in sorted(candidates):
         target = alias.get(lineno, lineno)
         if target in counts:
             counts[target] += n_hits
-    listed = exempt.get(ap, set()) & counts.keys()
-    n_exempt += len(listed)
-    needless += [f"{ap}:{n}" for n in sorted(listed) if counts[n]]
-    files[ap] = {n: hits for n, hits in counts.items() if n not in listed or hits}
+    files[ap] = counts
+
+
+def add_other_system(lcov):
+    """Add the hits of an lcov.info made of this same code on another system,
+    with its paths relative to the repository. Return (the lines only it ran,
+    the lines it has and this count does not)."""
+    gained, unknown, name, counts = 0, [], "", {}
+    for row in Path(lcov).read_text().splitlines():
+        kind, _, value = row.partition(":")
+        if kind == "SF":
+            name, counts = value, files.get(str((repo_root / value).resolve()), {})
+        elif kind == "DA":
+            number, n_hits = (int(field) for field in value.split(","))
+            if number not in counts:
+                unknown.append(f"{name}:{number}")
+                continue
+            gained += n_hits > 0 and counts[number] == 0
+            counts[number] += n_hits
+    return gained, unknown
+
+
+other_code = []
+if other_lcov:
+    only_there, other_code = add_other_system(other_lcov)
+    print(f"Merged {other_lcov}: {only_there} lines ran only there", file=sys.stderr)
 
 # Emit lcov.info
 with open(out_path, "w") as out:
@@ -157,11 +177,9 @@ pct = (covered * 100.0 / total_lines) if total_lines else 0.0
 print(f"Aggregated: {total_files} files, {covered}/{total_lines} lines = {pct:.2f}%",
       file=sys.stderr)
 
-print(f"Exempt: {n_exempt} lines, each with its reason in {LIST}", file=sys.stderr)
-for place in needless:
-    print(f"::warning::{place} runs now; take it off {LIST}", file=sys.stderr)
-for problem in wrong_exemptions:
-    print(f"::error::{problem}", file=sys.stderr)
+if other_code:
+    print(f"::error::{other_lcov} is of other code: {len(other_code)} of its lines "
+          f"are not measured here, the first {other_code[0]}", file=sys.stderr)
 
 # Truncation audit. A mangled record is a lost record, so say so. It is a
 # hard error only when the lost record could have been for a measured
@@ -187,5 +205,5 @@ if truncated_records:
         sys.exit(4)
 else:
     print("truncated-trace-records: 0", file=sys.stderr)
-if wrong_exemptions:
+if other_code:
     sys.exit(6)

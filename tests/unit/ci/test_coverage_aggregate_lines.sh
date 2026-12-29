@@ -252,8 +252,13 @@ for l in a b; do {
   false
 ) || echo failed
 wait
+if (
+  false
+) >/dev/null 2>&1; then
+  echo no
+fi
 EOF
-assert_equals "2:0 3:0 5:0 6:0 9:0 12:0 13:0 14:0 " "$MEASURED" "an end that runs a command of its own keeps its line"
+assert_equals "2:0 3:0 5:0 6:0 9:0 12:0 13:0 14:0 16:0 18:0 " "$MEASURED" "an end that runs a command of its own keeps its line"
 
 test_start "bash_reports_every_other_line_of_such_a_script"
 cat >"$SANDBOX/src/probe.sh" <<'EOF'
@@ -270,49 +275,61 @@ ends() {
     echo "later"
   ) &
   wait
+  echo one \; \
+    two
+  echo "${1:-"it's"} ${1:-'}'}"
+  echo ${1:-'}'} "${word%)}" ${#word}
+  if ! (
+    false
+  ) >/dev/null; then
+    echo last
+  fi
 }
 ends
 EOF
 COV_ROOT="$SANDBOX" PS4="$(bash "$REPO_ROOT/tools/ci/run-coverage.sh" --print-ps4)" bash -x "$SANDBOX/src/probe.sh" >/dev/null 2>"$SANDBOX/traces/probe.trace"
 python3 "$AGGREGATE" "$SANDBOX/lcov.info" "$SANDBOX/traces" "$SANDBOX" "$SANDBOX/src" 2>/dev/null
-assert_equals "8|" "$(grep -c '^DA:' "$SANDBOX/lcov.info")|$(grep ',0$' "$SANDBOX/lcov.info")" "eight lines are measured, and a run covers them all"
+assert_equals "13|" "$(grep -c '^DA:' "$SANDBOX/lcov.info")|$(grep ',0$' "$SANDBOX/lcov.info")" "thirteen lines are measured, and a run covers them all"
 
-# exempted ROW...: the outcome for one script with the list ROW....
-exempted() {
-  mkdir -p "$SANDBOX/tools/ci"
-  printf '%b\n' "$@" >"$SANDBOX/tools/ci/coverage-exempt.tsv"
-  printf 'echo a\nif mac; then\n  echo b\n  echo c\n  echo b2\nfi\necho a2\necho a2\n' >"$SANDBOX/src/probe.sh"
+# merged LCOV_LINE...: the outcome with the lcov.info of another system.
+merged() {
+  printf '%s\n' "$@" >"$SANDBOX/other.info"
+  printf 'echo a\nif mac; then\n  echo b\nfi\n' >"$SANDBOX/src/probe.sh"
   printf '+@COV@:1:src/probe.sh:@ x\n' >"$SANDBOX/traces/probe.trace"
   RC=0
-  ERR="$(python3 "$AGGREGATE" "$SANDBOX/lcov.info" "$SANDBOX/traces" "$SANDBOX" "$SANDBOX/src" 2>&1)" || RC=$?
+  ERR="$(python3 "$AGGREGATE" "$SANDBOX/lcov.info" "$SANDBOX/traces" "$SANDBOX" "$SANDBOX/src" "$SANDBOX/other.info" 2>&1)" || RC=$?
   MEASURED="$(sed -n 's/^DA:\([0-9]*\),\([0-9]*\)$/\1:\2/p' "$SANDBOX/lcov.info" | tr '\n' ' ')"
 }
 
-test_start "a_listed_line_is_not_measured"
-exempted '# comment' '' 'src/probe.sh\techo c\tonly on a Mac'
-assert_equals "0|1:1 2:0 3:0 5:0 7:0 8:0 " "$RC|$MEASURED" "it leaves the count, by its text"
-assert_contains "Exempt: 1 lines" "$ERR" "and the number is shown"
-exempted 'src/probe.sh\tif mac; then ... echo b2\tonly on a Mac'
-assert_equals "0|1:1 7:0 8:0 " "$RC|$MEASURED" "a block, by its first and last line"
-exempted 'src/probe.sh\techo a\tonly on a Mac'
-assert_equals "0|1:1 2:0 3:0 4:0 5:0 7:0 8:0 " "$RC|$MEASURED" "a listed line that runs is counted"
-assert_contains "src/probe.sh:1 runs now; take it off" "$ERR" "and named"
+test_start "another_system_adds_the_lines_it_ran"
+merged SF:src/probe.sh DA:1,2 DA:2,1 DA:3,1 end_of_record
+assert_equals "0|1:3 2:1 3:1 " "$RC|$MEASURED" "to the same count"
+assert_contains "2 lines ran only there" "$ERR" "and it says how many"
+merged SF:src/probe.sh DA:1,0 DA:2,0 DA:3,0 end_of_record
+assert_equals "0|1:1 2:0 3:0 " "$RC|$MEASURED" "one that ran nothing takes nothing away"
 
-test_start "a_wrong_list_is_an_error"
-exempted 'src/probe.sh\techo gone\twhy'
-assert_equals 6 "$RC" "a line that is not there"
-assert_contains "coverage-exempt.tsv:1: 0 lines read 'echo gone'" "$ERR" "is named"
-exempted 'src/probe.sh\techo a2\twhy'
-assert_equals 6 "$RC" "a text that stands there twice"
-assert_contains "2 lines read 'echo a2'" "$ERR" "is named"
-exempted 'src/probe.sh\techo b2 ... echo b\twhy'
-assert_equals 6 "$RC" "a block that ends before it starts"
-exempted 'src/gone.sh\techo a\twhy'
-assert_equals 6 "$RC" "a file that is not there"
-for row in 'src/probe.sh\techo c' 'src/probe.sh\techo c\t ' 'src/probe.sh echo c why'; do
-  exempted "$row"
-  assert_equals 6 "$RC" "no reason: '$row'"
+test_start "the_count_of_other_code_is_an_error"
+merged SF:src/probe.sh DA:1,1 DA:4,1 end_of_record
+assert_equals 6 "$RC" "a line that is not measured here"
+assert_contains "other.info is of other code: 1 of its lines are not measured here, the first src/probe.sh:4" "$ERR" "is named"
+merged SF:src/gone.sh DA:1,1 end_of_record
+assert_equals 6 "$RC" "a file that is not here"
+
+test_start "run_coverage_takes_the_count_of_another_system"
+mkdir -p "$SANDBOX/tests/unit" "$SANDBOX/tests/regression"
+echo 'bash "$REPO_ROOT/src/probe.sh"' >"$SANDBOX/tests/unit/test_probe.sh"
+for other in "DA:3,1" "DA:4,1"; do
+  printf 'SF:src/probe.sh\n%s\nend_of_record\n' "$other" >"$SANDBOX/other.info"
+  RC=0
+  OUT="$(env REPO_ROOT="$SANDBOX" TESTS_DIR="$SANDBOX/tests" COVERAGE_DIR="$SANDBOX/coverage" COVERAGE_OUT="$SANDBOX/coverage/lcov.info" \
+    COV_INCLUDE_DIRS="$SANDBOX/src" COV_MERGE_LCOV="$SANDBOX/other.info" JOBS=1 bash "$REPO_ROOT/tools/ci/run-coverage.sh" 2>&1)" || RC=$?
+  if [[ "$other" == "DA:3,1" ]]; then
+    assert_equals 0 "$RC" "of the same code"
+    assert_contains "Coverage: 3/3 lines" "$OUT" "what ran here and there"
+  else
+    assert_equals 6 "$RC" "but not of other code"
+    assert_contains "other.info was not made from this commit" "$OUT" "and says so"
+  fi
 done
-rm "$SANDBOX/tools/ci/coverage-exempt.tsv"
 
 print_summary

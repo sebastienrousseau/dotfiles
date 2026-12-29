@@ -9,12 +9,16 @@
 #   trace_copy SRC DEST               cp, and the lines DEST runs count for SRC
 #   trace_as DEST SRC                 the same for a DEST made in another way, whose
 #                                     lines stand where they do in SRC
+#   trace_moved SRC DEST FROM TO      the same for a copy in which the path FROM is
+#                                     TO: a system folder a test cannot write to
 #   trace_rc FILE RC                  a --rcfile that reads RC, for `bash -i`,
 #                                     which ignores BASH_ENV
+#   trace_zsh                         code for `zsh -c`: what follows it is traced,
+#                                     and its messages go where the trace does
 #   trace_code FILE CODE              CODE for `bash -i -c '. FILE'`
 #
 # An interactive bash numbers a function's lines from the function's own start,
-# unless a file is being read. So only what RC and FILE run is traced, and not
+# unless a file is being read (bash 3.2 even then). So only what RC and FILE run is traced, and not
 # what a shell with a prompt does later.
 
 # Never empty: bash 3.2 calls an empty array unbound under `set -u`.
@@ -35,9 +39,24 @@ trace_as() {
   [[ -z "${COV_TRACE_FILE:-}" ]] || printf '%s\t%s\n' "$1" "$2" >>"${COV_TRACE_FILE%.trace}.copies"
 }
 
+trace_moved() {
+  awk -v from="$3" -v to="$4" '{
+    out = ""
+    while ((at = index($0, from)) > 0) { out = out substr($0, 1, at - 1) to; $0 = substr($0, at + length(from)) }
+    print out $0
+  }' "$1" >"$2"
+  trace_as "$2" "$1"
+}
+
 # shellcheck disable=SC2016 # expanded by the shell that reads the file
 trace_rc() {
   printf '[ -z "${BASH_ENV:-}" ] || . "$BASH_ENV"\n. "%s"\n{ set +x; } 2>/dev/null\n' "$2" >"$1"
+}
+
+# shellcheck disable=SC2016
+trace_zsh() {
+  [[ -z "${COV_TRACE_FILE:-}" ]] ||
+    printf 'exec 2>>"$COV_TRACE_FILE"; PS4="+@COV@:%%I:%%x:@ "; setopt prompt_percent xtrace; '
 }
 
 # shellcheck disable=SC2016

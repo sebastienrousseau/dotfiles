@@ -153,6 +153,16 @@ rec="$(record_of claude s7)"
 assert_true "[[ '$rec' == *'\"time\":\"$before'* || '$rec' == *'\"time\":\"$after'* ]]" \
   "bash $BASH_VERSION writes UTC with TZ set elsewhere"
 
+# The hook hides all that it writes, and on bash 3.2 the trace of a coverage
+# run with it. So the function runs once more, by itself.
+awk '/^_hook_now\(\) \{/ { on = 1 } { print on ? $0 : "" } /^}/ { on = 0 }' "$REPO_ROOT/plugins/cli/libexec/hook.sh" >"$WORK/now.sh"
+source "$REPO_ROOT/tests/framework/trace_env.sh"
+trace_as "$WORK/now.sh" "$REPO_ROOT/plugins/cli/libexec/hook.sh"
+before="$(date -u +%Y-%m-%dT%H:%M)"
+now="$(source "$WORK/now.sh" && TZ=Asia/Tokyo _hook_now && echo "$H_NOW")"
+after="$(date -u +%Y-%m-%dT%H:%M)"
+assert_true "[[ '$now' == '$before':[0-9][0-9]Z || '$now' == '$after':[0-9][0-9]Z ]]" "to the second: $now"
+
 test_start "without_jq_the_fields_are_still_read"
 NOJQ="$WORK/nojq"
 mkdir -p "$NOJQ"

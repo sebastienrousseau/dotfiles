@@ -17,7 +17,7 @@ heredoc_re = re.compile(
 cond_head_re = re.compile(
     r"(^|[;&|({!)]|\b(if|elif|while|until|then|do|else|time))\s*$"
 )
-WORDISH = ("word", "arith", "btick", "cond")
+WORDISH = ("word", "arith", "btick", "cond", "param")
 
 
 @dataclass
@@ -76,6 +76,8 @@ class ShellLexer:
             return i + 2
         if self.quote == '"':
             return self._in_double_quotes(line, i)
+        if self.stack and self.stack[-1][0] == "param":
+            return self._in_parameter(line, i)
         if c == "#" and starts_comment(line, i):
             return len(line)
         consume = self._UNQUOTED.get(c)
@@ -87,6 +89,19 @@ class ShellLexer:
         c = line[i]
         if c == '"':
             self.quote = None
+        elif c == "$":
+            return self._dollar(line, i)
+        elif c == "`":
+            self._open("btick", has_subst=True)
+        return i + 1
+
+    def _in_parameter(self, line, i):
+        """`${name:-word}`: a `"` in it is not the end of the quotes around it."""
+        c = line[i]
+        if c == "}":
+            self.quote = self.stack.pop()[1]
+        elif c in "\"'":
+            self.quote = c
         elif c == "$":
             return self._dollar(line, i)
         elif c == "`":
@@ -116,6 +131,9 @@ class ShellLexer:
             return i + 3
         if line.startswith("$(", i):
             self._open("word", has_subst=True)
+            return i + 2
+        if line.startswith("${", i):
+            self._open("param")
             return i + 2
         return i + 1
 

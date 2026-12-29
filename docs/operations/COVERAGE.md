@@ -44,6 +44,7 @@ matches and emits standard `lcov.info` that Codecov ingests natively.
 | Surface | What runs |
 |---|---|
 | **PR + push to main** | `.github/workflows/coverage.yml` → `Coverage / kcov` job → uploads lcov.info to Codecov and fails the build below `MIN_COVERAGE_PCT` (currently `98`, ratcheted up after measured integer-floor gains). |
+| **PR + push to main, on a Mac** | The job `Coverage / bash 3.2` of the same workflow runs the tests of the few lines that only the bash of macOS runs. Its `lcov.info` is added to the count above (`COV_MERGE_LCOV`), so no line is left out of the number because of the system it is for. |
 | **Local dev** | `bash tools/ci/run-coverage.sh` — works on Linux + macOS (xtrace is a bash primitive, no platform tools needed). |
 | **macOS dev** | Supported. xtrace-based instrumentation runs on macOS bash 3.2+ and Homebrew bash 5.x, with a Perl alarm fallback when GNU `timeout`/`gtimeout` is unavailable. |
 

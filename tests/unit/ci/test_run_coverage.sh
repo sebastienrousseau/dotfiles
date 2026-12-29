@@ -241,6 +241,11 @@ env -i "\${TRACE_ENV[@]}" PATH="\$PATH" bash --noprofile --rcfile "\$work/rc" -i
 printf 'greet typed\nexit\n' | env -i "\${TRACE_ENV[@]}" PATH="\$PATH" bash --noprofile --rcfile "\$work/rc" -i
 EOF
 test_start "a_copy_run_by_an_interactive_bash_counts_for_its_file"
+if bash -c '((BASH_VERSINFO[0] < 4))'; then
+  test_skip "bash 3.2 numbers the lines of a function from its start here"
+  print_summary
+  exit 0
+fi
 env REPO_ROOT="$FX/deploy" TESTS_DIR="$FX/deploy/tests" COVERAGE_DIR="$FX/deploy-cov" COV_INCLUDE_DIRS="$FX/deploy/src" \
   JOBS=1 MIN_COVERAGE_PCT=100 bash "$RUNNER" "$FX/deploy/tests/test_rc.sh" >"$FX/deploy.log" 2>&1
 assert_equals "0" "$?" "every line of the original is counted as run"
