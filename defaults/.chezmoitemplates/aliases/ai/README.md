@@ -44,8 +44,8 @@ The `d*` aliases call `dot ai <agent>`, an older spelling that `dot ai` still pa
 | `kmc` | `kimi` | Only when `kimi` is on PATH. |
 | `kmp` | `kimi -p` | Only when `kimi` is on PATH. |
 | `ghcp` | `gh copilot` | Only when `gh` is on PATH. |
-| `ghe` | Ask Copilot to explain a command | Only when `gh` is on PATH. |
-| `ghs` | Ask Copilot for a command | Only when `gh` is on PATH. |
+| `ghe` | `_ai_ask_copilot "Explain this shell command"` | Only when `gh` is on PATH. |
+| `ghs` | `_ai_ask_copilot "Suggest a shell command for this"` | Only when `gh` is on PATH. |
 | `gaic` | `git-ai-commit` | Only when `git-ai-commit` is on PATH. |
 | `gaice` | `git-ai-commit --edit` | Only when `git-ai-commit` is on PATH. |
 | `gaid` | `git-ai-diff` | Only when `git-ai-diff` is on PATH. |
