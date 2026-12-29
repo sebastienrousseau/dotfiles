@@ -97,6 +97,7 @@ A theorem about a decision of a feature is not a proof of the whole feature.
 | `Modules` | `dot cli install` costs you no file: what it replaces is put aside; `update` changes nothing of yours, all or nothing, and one that stops half way is undone; `remove` takes only what the module put there and no other module has or may have; `registry set` changes one line, which reads back as given |
 | `AiTools` | `dot ai install` installs only what is missing, by name or after a yes; `update` moves a pin in both files or in neither, never back, and one that was killed is finished by the next; a failed installer is no success; `login` fails unless each tool you named is ready; a pattern is a file in the folder of patterns, whatever its name |
 | `Whole` | A backup, a snapshot and an encrypted file are under their own name only when finished, and never over one that is there; a run that was cut short is no dead end; no backup holds the backups before it, and all else but caches and the bin is in it; a home in use can be saved |
+| `Seal` | `dot secret new` and `key new` succeed only with an encrypted file there, never write over one, and leave nothing in the way when age fails; two SSH keys of different names go to two files |
 
 ## How much work
 
@@ -219,6 +220,9 @@ the background.
 - **Whole:** what tar and age write. A disk that loses what it was given is
   not modelled, nor a file somebody else gives the same name in the instant
   between the check and the move on a disk without hard links.
+- **Seal:** that age encrypts well, and whether the encrypted file that is
+  there already holds the key you name: only its name is compared, and the
+  command says so.
 
 ## Running it
 

@@ -54,7 +54,7 @@ while [[ \$# -gt 0 ]]; do
     *) shift ;;
   esac
 done
-[[ -n "\$out" ]] && printf 'AGE-ENCRYPTED-MARKER\n' >"\$out"
+printf 'AGE-ENCRYPTED-MARKER\n' >"\${out:-/dev/stdout}"
 exit 0
 EOF
 cat >"$BIN/age-keygen" <<EOF

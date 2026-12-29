@@ -1,0 +1,48 @@
+new	yes	yes	none	killed	none	yes
+new	yes	yes	none	fails	none	yes
+new	yes	yes	none	empty	none	yes
+new	yes	yes	none	writes	new	no
+new	yes	yes	old	killed	old	no
+new	yes	yes	old	fails	old	no
+new	yes	yes	old	empty	old	no
+new	yes	yes	old	writes	old	no
+new	yes	no	none	killed	none	yes
+new	yes	no	none	fails	none	yes
+new	yes	no	none	empty	none	yes
+new	yes	no	none	writes	none	yes
+new	yes	no	old	killed	old	no
+new	yes	no	old	fails	old	no
+new	yes	no	old	empty	old	no
+new	yes	no	old	writes	old	no
+new	no	yes	none	killed	none	yes
+new	no	yes	none	fails	none	yes
+new	no	yes	none	empty	none	yes
+new	no	yes	none	writes	none	yes
+new	no	yes	old	killed	old	yes
+new	no	yes	old	fails	old	yes
+new	no	yes	old	empty	old	yes
+new	no	yes	old	writes	old	yes
+key new	yes	yes	none	killed	none	yes
+key new	yes	yes	none	fails	none	yes
+key new	yes	yes	none	empty	none	yes
+key new	yes	yes	none	writes	new	no
+key new	yes	yes	old	killed	old	no
+key new	yes	yes	old	fails	old	no
+key new	yes	yes	old	empty	old	no
+key new	yes	yes	old	writes	old	no
+key new	yes	no	none	killed	none	yes
+key new	yes	no	none	fails	none	yes
+key new	yes	no	none	empty	none	yes
+key new	yes	no	none	writes	none	yes
+key new	yes	no	old	killed	old	no
+key new	yes	no	old	fails	old	no
+key new	yes	no	old	empty	old	no
+key new	yes	no	old	writes	old	no
+key new	no	yes	none	killed	none	yes
+key new	no	yes	none	fails	none	yes
+key new	no	yes	none	empty	none	yes
+key new	no	yes	none	writes	none	yes
+key new	no	yes	old	killed	old	yes
+key new	no	yes	old	fails	old	yes
+key new	no	yes	old	empty	old	yes
+key new	no	yes	old	writes	old	yes

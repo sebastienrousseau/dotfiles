@@ -3,7 +3,8 @@
 # Copyright (c) 2015-2026 Sebastien Rousseau
 # shellcheck shell=bash
 # Write a file whole or not at all, and never over one that is there
-# (proofs/Dotfiles/Whole.lean). Sourced; inherits set -euo pipefail.
+# (proofs/Dotfiles/Whole.lean).
+# Sourced by backup.sh, snapshot.sh and seal.sh; inherits set -euo pipefail
 #
 #   dot_write_whole [--replace] FILE COMMAND...
 #
@@ -28,6 +29,25 @@ _dot_place_new() {
   mv "$1" "$2"
 }
 
+# _dot_make_whole REPLACE FILE COMMAND...: run COMMAND and place what it made.
+# It ends the shell it runs in, dot_write_whole's own.
+_dot_make_whole() {
+  local replace="$1" file="$2" part
+  shift 2
+  mkdir -p "$(dirname "$file")" || exit 1
+  # mktemp gives the part to its owner alone, and FILE is the part.
+  part="$(mktemp "$(dirname "$file")/.$(basename "$file").part.XXXXXX")" || exit 1
+  # shellcheck disable=SC2064 # the part's name as it is now
+  trap "$(printf 'rm -f %q' "$part")" EXIT
+  trap 'exit 1' HUP INT TERM
+  "$@" >"$part" && [[ -s "$part" ]] || exit 1
+  if [[ "$replace" == 1 ]]; then
+    mv "$part" "$file" || exit 1
+  else
+    _dot_place_new "$part" "$file"
+  fi
+}
+
 dot_write_whole() (
   replace=0
   if [[ "$1" == --replace ]]; then
@@ -38,15 +58,5 @@ dot_write_whole() (
   shift
   [[ ! -d "$file" ]] || exit $((2 - replace))
   [[ "$replace" == 1 ]] || ! _dot_is_there "$file" || exit 2
-  # mktemp gives the part to its owner alone, and FILE is the part.
-  mkdir -p "$(dirname "$file")" || exit 1
-  part="$(mktemp "$(dirname "$file")/.$(basename "$file").part.XXXXXX")" || exit 1
-  trap 'rm -f "$part"' EXIT
-  trap 'exit 1' HUP INT TERM
-  "$@" >"$part" && [[ -s "$part" ]] || exit 1
-  if [[ "$replace" == 1 ]]; then
-    mv "$part" "$file" || exit 1
-  else
-    _dot_place_new "$part" "$file"
-  fi
+  _dot_make_whole "$replace" "$file" "$@"
 )

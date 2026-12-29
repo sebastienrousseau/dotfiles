@@ -152,14 +152,14 @@ object: secret provider	Dotfiles.Dispatch.unknown_verb_runs_nothing	dispatch	tes
 command: secret status	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
 command: secret init	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
 command: secret edit	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
-command: secret new	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
+command: secret new	Dotfiles.Seal.success_is_encrypted,Dotfiles.Seal.your_secrets_stay,Dotfiles.Seal.a_failure_is_no_dead_end,Dotfiles.Dispatch.command_runs_its_handler	seal-make	tests/unit/proofs/test_seal_model.sh
 command: secret list	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
 command: secret show	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
 command: secret set	Dotfiles.Secret.stored_means_it_is_there,Dotfiles.Secret.a_value_is_never_lost,Dotfiles.Secret.a_name_stays_in_its_folder,Dotfiles.Secret.other_secrets_stay,Dotfiles.Secret.the_verdict_is_right,Dotfiles.Secret.an_unchanged_keychain_is_a_failure,Dotfiles.Dispatch.command_runs_its_handler	secret-set,secret-verdict	tests/unit/proofs/test_secret_model.sh
 command: secret export	Dotfiles.Quote.posix_round_trip,Dotfiles.Quote.fish_round_trip,Dotfiles.Quote.nu_round_trip	quote	tests/unit/proofs/test_quote_model.sh
 command: secret check	Dotfiles.Parts.success_means_each_part_is_good,Dotfiles.Parts.a_failed_part_is_no_success,Dotfiles.Parts.an_unanswered_part_is_no_success,Dotfiles.Dispatch.command_runs_its_handler	parts-commands	tests/unit/proofs/test_parts_model.sh
 command: secret key list	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
-command: secret key new	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
+command: secret key new	Dotfiles.Seal.two_keys_are_two_files,Dotfiles.Seal.each_key_has_its_file,Dotfiles.Seal.success_is_encrypted,Dotfiles.Seal.your_secrets_stay,Dotfiles.Seal.a_failure_is_no_dead_end,Dotfiles.Dispatch.command_runs_its_handler	seal-name,seal-make	tests/unit/proofs/test_seal_model.sh
 command: secret cert list	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
 command: secret cert new	Dotfiles.Cert.a_named_ca_is_not_replaced,Dotfiles.Cert.issued_means_signed,Dotfiles.Dispatch.command_runs_its_handler	cert	tests/unit/proofs/test_cert_model.sh
 command: secret provider show	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh

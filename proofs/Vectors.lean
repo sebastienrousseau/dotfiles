@@ -51,6 +51,7 @@ import Vectors.Hooks
 import Vectors.Modules
 import Vectors.AiTools
 import Vectors.Whole
+import Vectors.Seal
 
 def write (name : String) (rows : Vectors.Rows) : IO Unit := do
   IO.FS.writeFile s!"vectors/{name}.tsv" (String.join (rows.map fun r => "\t".intercalate r ++ "\n"))
@@ -176,3 +177,5 @@ def main : IO Unit := do
   write "whole-command" WholeVectors.commands
   write "whole-backup" WholeVectors.backups
   write "whole-tar" WholeVectors.tars
+  write "seal-make" SealVectors.makes
+  write "seal-name" SealVectors.names
