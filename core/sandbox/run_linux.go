@@ -1,4 +1,4 @@
-//go:build linux
+//go:build linux && (amd64 || arm64)
 
 // SPDX-License-Identifier: Apache-2.0 OR MIT
 // Copyright (c) 2015-2026 Sebastien Rousseau
@@ -9,6 +9,7 @@ package sandbox
 
 import (
 	"debug/elf"
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -26,42 +27,60 @@ const (
 	minimumABI      = 3       // includes REFER and TRUNCATE mediation
 )
 
+// Run takes every right but the plugin's own away from this process, then
+// becomes the plugin. It returns only when a step fails.
 func Run(plugin, stage string) error {
 	runtime.LockOSThread()
 	defer runtime.UnlockOSThread()
 	if err := validate(plugin, stage); err != nil {
 		return err
 	}
-	parent := os.Getppid()
-	if parent == 1 {
-		return fmt.Errorf("DOT_E_SANDBOX_UNAVAILABLE: parent already exited")
+	return inOrder([]step{
+		{"parent-death signal", dieWithParent(os.Getppid)},
+		{"resource limits", limits},
+		{"no-new-privileges", func() error {
+			unix.Umask(0077)
+			return unix.Prctl(unix.PR_SET_NO_NEW_PRIVS, 1, 0, 0, 0)
+		}},
+		{"Landlock", func() error { return restrictPaths(plugin, stage) }},
+		{"seccomp filter", restrictSyscalls},
+		// Descriptors core passed down (the runner and plugin images) must not
+		// reach the plugin. Exec of /proc/self/fd/4 still works: the kernel
+		// resolves the path before close-on-exec takes effect.
+		{"close inherited descriptors", func() error { return unix.CloseRange(3, ^uint(0), unix.CLOSE_RANGE_CLOEXEC) }},
+		{"start the plugin", func() error {
+			return unix.Exec(plugin, []string{plugin}, []string{"LANG=C", "DOT_STAGE_ROOT=" + stage})
+		}},
+	})
+}
+
+type step struct {
+	name string
+	do   func() error
+}
+
+// inOrder does the steps and stops at the first that fails.
+func inOrder(steps []step) (err error) {
+	for _, s := range steps {
+		if err = s.do(); err != nil {
+			err = fmt.Errorf("DOT_E_SANDBOX_UNAVAILABLE: %s: %w", s.name, err)
+			break
+		}
 	}
-	if err := unix.Prctl(unix.PR_SET_PDEATHSIG, uintptr(syscall.SIGKILL), 0, 0, 0); err != nil {
-		return fmt.Errorf("DOT_E_SANDBOX_UNAVAILABLE: parent-death signal: %w", err)
-	}
-	if os.Getppid() != parent {
-		return fmt.Errorf("DOT_E_SANDBOX_UNAVAILABLE: parent exited during setup")
-	}
-	if err := limits(); err != nil {
+	return err
+}
+
+// dieWithParent has the kernel end this process with its parent, which must
+// still be the one that started it: init (1) means that one is gone.
+func dieWithParent(parentNow func() int) func() error {
+	parent := parentNow()
+	return func() error {
+		err := unix.Prctl(unix.PR_SET_PDEATHSIG, uintptr(syscall.SIGKILL), 0, 0, 0)
+		if parent == 1 || parentNow() != parent {
+			return errors.New("parent already exited")
+		}
 		return err
 	}
-	unix.Umask(0077)
-	if err := unix.Prctl(unix.PR_SET_NO_NEW_PRIVS, 1, 0, 0, 0); err != nil {
-		return fmt.Errorf("DOT_E_SANDBOX_UNAVAILABLE: no-new-privileges: %w", err)
-	}
-	if err := restrictPaths(plugin, stage); err != nil {
-		return err
-	}
-	if err := restrictSyscalls(); err != nil {
-		return err
-	}
-	// Descriptors core passed down (the runner and plugin images) must not
-	// reach the plugin. Exec of /proc/self/fd/4 still works: the kernel
-	// resolves the path before close-on-exec takes effect.
-	if err := unix.CloseRange(3, ^uint(0), unix.CLOSE_RANGE_CLOEXEC); err != nil {
-		return fmt.Errorf("DOT_E_SANDBOX_UNAVAILABLE: close inherited descriptors: %w", err)
-	}
-	return unix.Exec(plugin, []string{plugin}, []string{"LANG=C", "DOT_STAGE_ROOT=" + stage})
 }
 
 func validate(plugin, stage string) error {
@@ -130,7 +149,7 @@ func limits() error {
 		unix.RLIMIT_NOFILE: 32,
 	} {
 		if err := unix.Setrlimit(resource, &unix.Rlimit{Cur: limit, Max: limit}); err != nil {
-			return fmt.Errorf("DOT_E_SANDBOX_UNAVAILABLE: resource limit %d: %w", resource, err)
+			return fmt.Errorf("limit %d: %w", resource, err)
 		}
 	}
 	return nil
@@ -147,7 +166,7 @@ func landlock(number uintptr, a1, a2, a3 uintptr) (uintptr, error) {
 func restrictPaths(plugin, stage string) error {
 	version, err := landlock(unix.SYS_LANDLOCK_CREATE_RULESET, 0, 0, unix.LANDLOCK_CREATE_RULESET_VERSION)
 	if err != nil || version < minimumABI {
-		return fmt.Errorf("DOT_E_SANDBOX_UNAVAILABLE: Landlock ABI %d (need %d): %w", version, minimumABI, err)
+		return errors.Join(fmt.Errorf("ABI %d (need %d)", version, minimumABI), err)
 	}
 	handled := uint64(unix.LANDLOCK_ACCESS_FS_EXECUTE | unix.LANDLOCK_ACCESS_FS_WRITE_FILE |
 		unix.LANDLOCK_ACCESS_FS_READ_FILE | unix.LANDLOCK_ACCESS_FS_READ_DIR |
@@ -160,32 +179,28 @@ func restrictPaths(plugin, stage string) error {
 	attr := unix.LandlockRulesetAttr{Handled_access_fs: handled}
 	fd, err := landlock(unix.SYS_LANDLOCK_CREATE_RULESET, uintptr(unsafe.Pointer(&attr)), unsafe.Sizeof(attr.Handled_access_fs), 0)
 	if err != nil {
-		return fmt.Errorf("DOT_E_SANDBOX_UNAVAILABLE: Landlock ruleset: %w", err)
+		return fmt.Errorf("ruleset: %w", err)
 	}
 	ruleset := int(fd)
 	defer unix.Close(ruleset)
-	if err = addPath(ruleset, plugin, uint64(unix.LANDLOCK_ACCESS_FS_EXECUTE|unix.LANDLOCK_ACCESS_FS_READ_FILE)); err != nil {
-		return err
-	}
+	pluginAccess := uint64(unix.LANDLOCK_ACCESS_FS_EXECUTE | unix.LANDLOCK_ACCESS_FS_READ_FILE)
 	stageAccess := handled &^ uint64(unix.LANDLOCK_ACCESS_FS_EXECUTE|unix.LANDLOCK_ACCESS_FS_MAKE_BLOCK|unix.LANDLOCK_ACCESS_FS_MAKE_CHAR)
-	if err = addPath(ruleset, stage, stageAccess); err != nil {
+	if err = errors.Join(addPath(ruleset, plugin, pluginAccess), addPath(ruleset, stage, stageAccess)); err != nil {
 		return err
 	}
-	if _, err = landlock(unix.SYS_LANDLOCK_RESTRICT_SELF, uintptr(ruleset), 0, 0); err != nil {
-		return fmt.Errorf("DOT_E_SANDBOX_UNAVAILABLE: Landlock enforcement: %w", err)
-	}
-	return nil
+	_, err = landlock(unix.SYS_LANDLOCK_RESTRICT_SELF, uintptr(ruleset), 0, 0)
+	return err
 }
 
 func addPath(ruleset int, path string, access uint64) error {
 	parent, err := unix.Open(path, unix.O_PATH|unix.O_CLOEXEC, 0)
 	if err != nil {
-		return fmt.Errorf("DOT_E_SANDBOX_UNAVAILABLE: Landlock path: %w", err)
+		return fmt.Errorf("path: %w", err)
 	}
 	defer unix.Close(parent)
 	attr := unix.LandlockPathBeneathAttr{Allowed_access: access, Parent_fd: int32(parent)}
 	if _, err = landlock(unix.SYS_LANDLOCK_ADD_RULE, uintptr(ruleset), unix.LANDLOCK_RULE_PATH_BENEATH, uintptr(unsafe.Pointer(&attr))); err != nil {
-		return fmt.Errorf("DOT_E_SANDBOX_UNAVAILABLE: Landlock rule: %w", err)
+		return fmt.Errorf("rule: %w", err)
 	}
 	return nil
 }
@@ -221,24 +236,17 @@ var deniedSyscalls = []uint32{
 }
 
 func restrictSyscalls() error {
-	arch, err := nativeAuditArch()
-	if err != nil {
-		return err
-	}
-	filter := syscallFilter(arch)
+	filter := syscallFilter()
 	program := unix.SockFprog{Len: uint16(len(filter)), Filter: &filter[0]}
-	if err = unix.Prctl(unix.PR_SET_SECCOMP, unix.SECCOMP_MODE_FILTER, uintptr(unsafe.Pointer(&program)), 0, 0); err != nil {
-		return fmt.Errorf("DOT_E_SANDBOX_UNAVAILABLE: seccomp filter: %w", err)
-	}
-	return nil
+	return unix.Prctl(unix.PR_SET_SECCOMP, unix.SECCOMP_MODE_FILTER, uintptr(unsafe.Pointer(&program)), 0, 0)
 }
 
 // syscallFilter builds the seccomp program for the native architecture.
-func syscallFilter(arch uint32) []unix.SockFilter {
+func syscallFilter() []unix.SockFilter {
 	errno := uint32(unix.SECCOMP_RET_ERRNO) | uint32(syscall.EPERM)
 	filter := []unix.SockFilter{
 		{Code: uint16(unix.BPF_LD | unix.BPF_W | unix.BPF_ABS), K: 4},
-		{Code: uint16(unix.BPF_JMP | unix.BPF_JEQ | unix.BPF_K), Jt: 1, K: arch},
+		{Code: uint16(unix.BPF_JMP | unix.BPF_JEQ | unix.BPF_K), Jt: 1, K: nativeAuditArch},
 		{Code: uint16(unix.BPF_RET | unix.BPF_K), K: uint32(unix.SECCOMP_RET_KILL_PROCESS)},
 	}
 	filter = append(filter, architectureSyscallGuard()...)
