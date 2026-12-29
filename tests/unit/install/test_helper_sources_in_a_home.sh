@@ -46,6 +46,18 @@ done
 TUI="$WORK/copy/.local/share/dot-ai-tui"
 assert_file_exists "$TUI/src/main.rs" "the source is there"
 
+test_start "the_digest_is_the_same_in_every_language"
+# A language that sorts a_b before a/b, as most do and C does not.
+locale="$(locale -a 2>/dev/null | grep -m 1 -iE '^(en_US|en_GB|de_DE|fr_FR)\.utf-?8$')"
+if [[ -n "$locale" ]]; then
+  for name in dot-ui dot-ai-tui dot-mcp dot-policy; do
+    assert_equals "$(LC_ALL=C dot_helper_source_digest "$SHARE/$name")" \
+      "$(unset LC_ALL && export LANG="$locale" LC_COLLATE="$locale" && dot_helper_source_digest "$SHARE/$name")" "$name, in $locale"
+  done
+else
+  test_skip "no such language is installed"
+fi
+
 test_start "a_home_gets_no_tests_of_a_program"
 assert_equals "" "$(cd "$WORK/copy" && grep -rl '^#\[test\]$' . || true)" "no file of tests alone"
 assert_equals "" "$(cd "$TUI" && find . -name tests -o -name fuzz -o -name data)" "and no folder of them"

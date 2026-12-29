@@ -79,6 +79,9 @@ install
 assert_equals "0||no signature
 dot-x: NOT installed, and there is no Go to compile it. dot x is plain. It is tried again once Go or mise is installed, and at the next version." \
   "$RC|$BINARY|$OUT" "no Go: said, and no failure"
+OLD=yes install
+assert_equals "0|old" "$RC|$BINARY" "an older one stays"
+assert_contains "no Go to compile it. The one you have is kept." "$OUT" "and is not said to be missing"
 install "$with_go"
 assert_equals "0|" "$RC|$BINARY" "a compile error is no failure either"
 assert_contains "for the reason above. dot x is plain. It is tried again at the next version." "$OUT" "it says what it is like without"

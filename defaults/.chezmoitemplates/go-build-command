@@ -75,6 +75,7 @@ dot_install_go_helper() {
     echo "$name $VERSION: installed the signed release binary, $OUT"
     return 0
   fi
+  if [[ -x "$OUT" ]]; then WITHOUT="The one you have is kept."; fi
   if ! compiler="$(_dot_compiler)"; then
     [[ "$compiler" != cargo ]] || language="Rust (cargo)"
     echo "$name: NOT installed, and there is no $language to compile it. $WITHOUT It is tried again once ${language%% *} or mise is installed, and at the next version." >&2
@@ -83,7 +84,6 @@ dot_install_go_helper() {
   [[ "$compiler" != cargo ]] || build=dot_build_rust_binary
   echo "$name: compiling it instead…"
   if ! "$build"; then
-    if [[ -x "$OUT" ]]; then WITHOUT="The one you have is kept."; fi
     echo "$name: NOT installed: it could not be compiled, for the reason above. $WITHOUT It is tried again at the next version." >&2
     return 0
   fi

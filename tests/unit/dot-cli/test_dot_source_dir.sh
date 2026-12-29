@@ -45,6 +45,12 @@ ln -s ../abs "$WORK/links/deep/rel"
 assert_equals "$WORK/repo" "$(found "$WORK/links/abs")" "an absolute link"
 assert_equals "$WORK/repo" "$(found "$WORK/links/deep/rel")" "a relative link to a link"
 
+ln -s "$WORK/repo/bin" "$WORK/links/bin"
+assert_equals "$WORK/repo" "$(found "$WORK/links/bin/dot")" "a link to the folder it is in"
+
+test_start "a_search_path_of_cd_changes_nothing"
+assert_equals "$WORK/repo" "$(cd "$WORK/repo" && env -i PATH="$PATH" HOME="$WORK/none" CDPATH="$WORK/repo" "${BASH:-bash}" bin/dot version 2>/dev/null)" "with CDPATH set"
+
 test_start "falls_back_in_order"
 assert_equals "$WORK/repo-env" \
   "$(found "$WORK/alone/dot" CHEZMOI_SOURCE_DIR="$WORK/repo-env" HOME="$WORK/home")" "CHEZMOI_SOURCE_DIR first"

@@ -73,7 +73,7 @@ dot_compile_rust_helper() (
 dot_helper_source_digest() (
   set -o pipefail
   cd "$1" || return 1
-  LC_ALL=C
+  export LC_ALL=C # for sort too: the order is part of the digest
   if dot_helper_is_rust .; then
     files="$(find src -type f | sort)"
     files="$files"$'\n'"Cargo.toml"$'\n'"Cargo.lock"

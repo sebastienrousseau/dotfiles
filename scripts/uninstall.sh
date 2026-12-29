@@ -344,6 +344,7 @@ uninstall_everything() {
 }
 
 uninstall_main() {
+  local name
   printf '\nDotfiles Uninstall\n==================\n\n'
   log_warn "This removes the dotfiles checkout, chezmoi's configuration, and dot's commands, caches and logs."
   log_warn "The files applied to your home folder stay, and so do your age key and a checkout with work of your own."
@@ -353,6 +354,9 @@ uninstall_main() {
   echo ""
   log_info "Uninstall complete."
   log_info "You may need to manually:"
+  for name in dot-ui dot-ai-tui dot-mcp dot-policy; do
+    [[ ! -e "$HOME/.local/bin/$name" ]] || log_info "  - Remove a helper program that dot installed: rm ~/.local/bin/$name"
+  done
   log_info "  - Remove mise tools: mise implode"
   log_info "  - Reset your shell: chsh -s /bin/zsh"
   log_info "  - Restart your terminal"

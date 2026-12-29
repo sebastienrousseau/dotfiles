@@ -3,6 +3,7 @@
 # SPDX-License-Identifier: Apache-2.0 OR MIT
 # Copyright (c) 2015-2026 Sebastien Rousseau
 set -euo pipefail
+unset CDPATH # with it, cd may go elsewhere, and prints where
 
 # Dotfiles CLI Entry Point - v0.2.581
 
@@ -123,6 +124,8 @@ _resolve_source_dir() {
   _dot_follow_links
   if script_path="$(cd "$(dirname "$script_path")" && pwd 2>/dev/null)"; then
     _dot_checkout_above "$script_path"
+    # Its folder may itself be a link.
+    [ -n "$dir" ] || _dot_checkout_above "$(cd "$script_path" && pwd -P)"
   fi
   [ -n "$dir" ] || _dot_installed_source
   echo "$dir"
