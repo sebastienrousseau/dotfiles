@@ -39,6 +39,12 @@ regexes = [
     # GPG public key fingerprints used for signature verification (not secrets)
     '''CHEZMOI_GPG_KEY=''',
 
+    # The PUBLIC fingerprint of Charm's package signing key, which CHANGELOG.md
+    # quotes. The sourcegraph-access-token rule takes any 40 hex digits. The
+    # exact value and not a line of .gitleaksignore: the changelog grows, and a
+    # copy without the whole history has other commits.
+    '''C026D31B92F9BBE91D5DB75AB07AE17C9E0A6585''',
+
     # The SSH signing key's PUBLIC fingerprint, quoted in KEYS.asc and
     # pkg/VERIFY.md where the docs show the expected `git tag -v` output
     # so a reader can compare what they get against what they should get.
