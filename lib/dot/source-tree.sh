@@ -81,3 +81,19 @@ dot_source_without_git() {
     printf 'Not a git repository: %s\n' "$1"
   fi
 }
+
+## dot_launcher_keep_running — After files were put back: when ~/.local/bin/dot
+## starts a release that is not there any more, which an update of a mise
+## install removes, have it start the tree that chezmoi names, and print the
+## folder that is gone. Without this there is no dot to undo the rollback with.
+## Exit: 1 when the launcher works, or nothing can be done about it.
+dot_launcher_keep_running() {
+  local launcher="$HOME/.local/bin/dot" gone tree text
+  gone="$(sed -n 's/^exec "\(.*\)\/defaults\/\.\.\/bin\/dot" .*/\1/p' "$launcher" 2>/dev/null)" || return 1
+  [[ -n "$gone" && ! -x "$gone/bin/dot" ]] || return 1
+  tree="$(dot_chezmoi_tree)" && [[ -x "$tree/bin/dot" ]] || return 1
+  text="$(GONE="$gone" TREE="$tree" awk '
+    (at = index($0, ENVIRON["GONE"])) { $0 = substr($0, 1, at - 1) ENVIRON["TREE"] substr($0, at + length(ENVIRON["GONE"])) }
+    { print }' "$launcher")" || return 1
+  printf '%s\n' "$text" >"$launcher" && printf '%s\n' "$gone"
+}

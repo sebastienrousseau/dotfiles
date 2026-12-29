@@ -245,6 +245,7 @@ Generated reference for the shell SDK (`lib/dot/`), CLI JSON schemas (`schemas/c
 | `dot_chezmoi_tree` | Print the dotfiles tree that chezmoi itself names as its source. |
 | `dot_applied_tree` | Print the dotfiles tree to read what is applied from. |
 | `dot_source_without_git` | dot\_source\_without\_git `<tree>` — Say in one line why `<tree>`, chezmoi's source or empty, has no commit to go back to, and what to use instead. |
+| `dot_launcher_keep_running` | After files were put back: when ~/.local/bin/dot starts a release that is not there any more, which an update of a mise install removes, have it start the tree that chezmoi names, and print the folder that is gone. |
 
 ### `lib/dot/source-verify.sh`
 

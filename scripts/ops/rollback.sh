@@ -193,11 +193,15 @@ Analyze why the environment may have reached a state requiring rollback and sugg
 
 # _rollback_report NAME CHANGED: what was done, how to undo it, what stays.
 _rollback_report() {
-  local dir
+  local dir gone
   log_success "Rollback complete: $2 file(s) restored or removed, all verified"
   for dir in ${DOT_GEN_KEPT[@]+"${DOT_GEN_KEPT[@]}"}; do
     log_warn "Kept $dir: it holds files the apply did not create"
   done
+  if gone="$(dot_launcher_keep_running)"; then
+    log_warn "The release these files are from, ${gone##*/}, is not installed any more. dot goes on with the one you have."
+    log_info "To go back to that release too: Roll back, in docs/operations/OPERATIONS.md"
+  fi
   log_info "To undo this: dot doctor rollback rollback-to $(dot_gen_list | grep -nFx -- "$DOT_GEN_SAFETY" | cut -d: -f1)"
   if [[ -z "$(dot_gen_meta "$1" manifest_sha256)" ]]; then
     log_warn "$1 has no manifest: files the apply created are not known, and stay"
