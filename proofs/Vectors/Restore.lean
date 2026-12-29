@@ -40,21 +40,36 @@ def showPath (p : Path) : String := "/".intercalate p
 as committed or never there. -/
 def fate (r : Repo) (stash : List Path) (f : File) : String :=
   if f.kind = .deleted then "gone"
-  else if !replaced r.theirs f.path then "there"
+  else if !replaced id r.theirs f.path then "there"
   else if f.path ∈ stash then "stash"
   else "gone"
 
 def row (trouble : String) (fs : List (String × File)) (r : Repo) : List String :=
   [trouble, ";".intercalate (fs.map fun f => f.1 ++ ":" ++ showPath f.2.path)] ++
-  match keep r with
+  match keep (if trouble = "any-case" then anyCase else exactly) r with
   | .noAnswer => ["no-answer", ""]
   | .inTheWay p => ["in-the-way:" ++ showPath p, ""]
   | .unsaved => ["unsaved", ""]
   | .go stash => ["go", " ".intercalate (r.files.map (fate r stash))]
 
+/-- Names for a disk where `A` and `a` are one. -/
+def cased : List Path :=
+  [["A"], ["a"], ["A", "x"], ["A.txt"], ["B"], ["B", "C"], ["b", "C", "z"], ["b", "D"], ["With Space"], ["z"], ["Z", "y"],
+   ["é"], ["É", "x"], ["b", "é"], ["b", "é", "x"], ["z", "é"], ["b", "ç"], ["with", "é"], ["K"], ["aé"]]
+
+/-- `first_clash` by itself: the files of REF, a file here, and how names are
+compared. -/
+def names : Rows :=
+  let theirss : List (List Path) := [[["a"], ["b", "c"]], [["é"]], [["b", "É", "c"]], [["Z", "Y", "é"], ["q"]], [["Straße"]], [["A", "B", "C"]], []]
+  theirss.flatMap fun ts => (cased ++ [["b", "x"], ["z", "y"], ["z", "x"], ["strasse"], ["a", "b", "c", "d"], ["a", "b"]]).flatMap fun p =>
+    [("", exactly), ("any-case", anyCase)].map fun (w, fold) =>
+      [w, ";".intercalate (ts.map showPath), showPath p, if clash fold ts p then "clash" else "free"]
+
 def rows : Rows :=
   let sets := [] :: (kinds.flatMap fun k => paths.map fun p => [(k.1, (⟨k.2, p⟩ : File))]) ++ two
   (sets.map fun fs => row "" fs ⟨fs.map (·.2), theirs, true, true⟩) ++
+  (cased.flatMap fun p => [("untracked", Kind.untracked), ("hidden", .hidden)].map fun (w, k) =>
+    row "any-case" [(w, ⟨k, p⟩)] ⟨[⟨k, p⟩], theirs, true, true⟩) ++
   [("broken-index", false, true), ("no-stash", true, false)].flatMap fun (w, answers, saves) =>
     [[("changed", (⟨.changed, ["a"]⟩ : File))], [("untracked", ⟨.untracked, ["b"]⟩)], [("changed", ⟨.changed, ["z"]⟩)]].map fun fs =>
       row w fs ⟨fs.map (·.2), theirs, answers, saves⟩

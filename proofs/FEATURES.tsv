@@ -113,7 +113,7 @@ command: doctor status	Dotfiles.Checks.exit_says_a_check_failed,Dotfiles.Checks.
 command: doctor check	Dotfiles.Checks.exit_says_a_check_failed,Dotfiles.Checks.all_are_counted	checks	tests/unit/proofs/test_checks_model.sh
 command: doctor fix	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
 command: doctor backup	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
-command: doctor restore	Dotfiles.Restore.nothing_of_yours_is_lost,Dotfiles.Restore.clash_is_replaced,Dotfiles.Restore.a_refusal_names_a_loss,Dotfiles.Restore.no_answer_restores_nothing,Dotfiles.Dispatch.command_runs_its_handler	restore	tests/unit/proofs/test_restore_model.sh
+command: doctor restore	Dotfiles.Restore.nothing_of_yours_is_lost,Dotfiles.Restore.no_loss_is_missed,Dotfiles.Restore.any_case_is_careful,Dotfiles.Restore.a_refusal_names_a_loss,Dotfiles.Restore.any_case_is_exact,Dotfiles.Restore.no_answer_restores_nothing,Dotfiles.Dispatch.command_runs_its_handler	restore,restore-names	tests/unit/proofs/test_restore_model.sh
 command: doctor rollback	Dotfiles.Rollback.rollback_restores,Dotfiles.Rollback.success_means_restored,Dotfiles.Rollback.interrupted_rollback_finishes,Dotfiles.Generations.next_is_one_further_back,Dotfiles.Generations.safety_copy_undoes_the_rollback	rollback,generations-settle	tests/unit/proofs/test_generations_model.sh
 command: doctor score show	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
 command: doctor snapshot list	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
@@ -528,7 +528,7 @@ matrix: dot history → dot shell history list: (no history file, exit 1)	Dotfil
 matrix: dot history → dot shell history list: HISTFILE selects the shell history analysed	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
 matrix: dot benchmark → dot doctor perf measure: (default, --detailed, --profile, --compare, --waterfall)	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
 matrix: dot restore → dot doctor restore: --list / -l	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
-matrix: dot restore → dot doctor restore: --git / -g <ref> with --dry-run / -n	Dotfiles.Restore.nothing_of_yours_is_lost,Dotfiles.Restore.clash_is_replaced,Dotfiles.Restore.a_refusal_names_a_loss,Dotfiles.Restore.no_answer_restores_nothing,Dotfiles.Dispatch.command_runs_its_handler	restore	tests/unit/proofs/test_restore_model.sh
+matrix: dot restore → dot doctor restore: --git / -g <ref> with --dry-run / -n	Dotfiles.Restore.nothing_of_yours_is_lost,Dotfiles.Restore.no_loss_is_missed,Dotfiles.Restore.any_case_is_careful,Dotfiles.Restore.a_refusal_names_a_loss,Dotfiles.Restore.any_case_is_exact,Dotfiles.Restore.no_answer_restores_nothing,Dotfiles.Dispatch.command_runs_its_handler	restore,restore-names	tests/unit/proofs/test_restore_model.sh
 matrix: dot restore → dot doctor restore: --diff / -d <ref>	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
 matrix: dot restore → dot doctor restore: --latest / -L	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
 matrix: dot restore → dot doctor restore: (no option prints usage), --help / -h, unknown option (exit 1)	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh

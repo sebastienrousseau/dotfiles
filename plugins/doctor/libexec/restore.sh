@@ -112,30 +112,47 @@ hidden_edits() {
   return "$rc"
 }
 
-# first_clash: of lines "t<path>", files of a commit, and "m<path>", files that
-# are only here, the first of the second that the first take the place of: one
-# at the same path, above it or below it.
+# first_clash [any-case]: of lines "t<path>", files of a commit, and "m<path>",
+# files that are only here, the first of the second that the first may take the
+# place of: one at the same path, above it or below it. With any-case, on a
+# disk where A and a are one name, names are compared in small letters, and one
+# with more than plain ASCII in it could be any name.
 first_clash() {
-  LC_ALL=C awk '
+  LC_ALL=C awk -v any="${1:-}" '
     function up(p) { return match(p, /\/[^\/]*$/) ? substr(p, 1, RSTART - 1) : "" }
-    { kind = substr($0, 1, 1); path = substr($0, 2); sub(/\/$/, "", path) }
-    kind == "t" { file[path]; for (p = up(path); p != "" && !(p in folder); p = up(p)) folder[p] }
+    function key(p) {
+      if (any == "") return p
+      if (match(p, /[^ -~]/)) p = up(substr(p, 1, RSTART))
+      return tolower(p)
+    }
+    { kind = substr($0, 1, 1); path = substr($0, 2); sub(/\/$/, "", path); k = key(path) }
+    kind == "t" && path != "" { file[k]; for (p = k; p != "" && !(up(p) in folder); p = up(p)) folder[up(p)] }
     kind == "m" && path != "" && lost == "" {
-      if (path in folder) lost = path
-      for (p = path; p != "" && lost == ""; p = up(p)) if (p in file) lost = path
+      if (k in folder || "" in file) lost = path
+      for (p = k; p != "" && lost == ""; p = up(p)) if (p in file) lost = path
     }
     END { if (lost != "") print lost }'
 }
 
+# any_case: "any-case" on a disk where A and a are one name, as git found it.
+# Fails when git does not answer.
+any_case() {
+  local answer rc=0
+  answer="$(git -C "$SOURCE" config --bool core.ignorecase)" || rc=$?
+  ((rc < 2)) || return 1
+  [[ "$answer" != true ]] || echo any-case
+}
+
 # in_the_way: the first file here that no stash keeps and that the files of
-# GIT_COMMIT would replace or delete. Fails when git does not answer. A name
+# GIT_COMMIT could replace or delete. Fails when git does not answer. A name
 # with a line break counts as two, which can only find more.
 in_the_way() {
-  local theirs others hidden
+  local theirs others hidden any
   theirs="$(git -C "$SOURCE" ls-tree -r --name-only -z "$GIT_COMMIT" | tr '\0' '\n')" || return 1
   others="$(git -C "$SOURCE" ls-files --others -z | tr '\0' '\n')" || return 1
   hidden="$(hidden_edits)" || return 1
-  { sed 's/^/t/' <<<"$theirs" && sed 's/^/m/' <<<"$others"$'\n'"$hidden"; } | first_clash
+  any="$(any_case)" || return 1
+  { sed 's/^/t/' <<<"$theirs" && sed 's/^/m/' <<<"$others"$'\n'"$hidden"; } | first_clash "$any"
 }
 
 # keep_local_changes REF: what is not committed goes into a stash of its own
@@ -150,7 +167,7 @@ keep_local_changes() {
     return 1
   fi
   if [[ -n "$lost" ]]; then
-    log_error "Nothing was restored: $lost is not in git here, and the files of $1 would replace it. Move it away first."
+    log_error "Nothing was restored: $lost is not in git here, and the files of $1 could replace it. Move it away first."
     return 1
   fi
   if ! saved="$(git -C "$SOURCE" stash create "dot doctor restore --git $1")" ||

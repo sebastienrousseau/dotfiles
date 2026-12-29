@@ -111,6 +111,7 @@ def main : IO Unit := do
   write "context-body" ContextVectors.bodies
   write "skill-copies" ContextVectors.copies
   write "restore" RestoreVectors.rows
+  write "restore-names" RestoreVectors.names
   write "secret-set" SecretVectors.rows
   write "secret-verdict" SecretVectors.verdicts
   write "cert" CertVectors.rows

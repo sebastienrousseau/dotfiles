@@ -80,6 +80,7 @@ A theorem about a decision of a feature is not a proof of the whole feature.
 | `Context` | Every line of `CLAUDE.md` that says something reaches the other agents, and after `apply`, `check` is content; another skill is replaced only with `--force`, and an install reaches every place or none |
 | `Restore` | A `dot doctor restore --git` never costs a file that is only here: one git does not know, ignored ones and other checkouts too, that lies where a restored file goes, below it or above it stops the restore, and so does an edit hidden from git; changes git knows are in a stash first; no answer from git restores nothing |
 | `Secret` | "Stored" is said only when the very value is there and its name listed; when a step fails the old value stays, whole; other secrets are not touched; a name never leaves the store's folder; a value of several lines is refused where the store gives back one, and one that the keychain's program cannot read whole; a keychain that keeps the old value is a failure, with or without a message |
+| `Restore` | A `dot doctor restore --git` never costs a file that is only here: one git does not know, ignored ones and other checkouts too, that lies where a restored file goes, below it or above it stops the restore, on a disk that ignores case too, and so does an edit hidden from git; changes git knows are in a stash first; no answer from git restores nothing |
 | `Cert` | A CA that is named is never replaced by the key in `~/.ssh`; a certificate is reported as removed only when the named CA revoked it |
 | `Tools` | Old tool versions go only with `--yes`, in words that are all understood, and never the release `dot` runs from; mise gets the words as typed or nothing, each tool one plain word; a new project or plugin takes the place of nothing |
 | `Sessions` | `dot session` and `dot ai send`: a name selects one session and never the one you are in; a command is saved word for word; a session is forgotten only when it ended; only lost ones start again, each once, and none unasked |
@@ -164,6 +165,11 @@ the background.
   when, its value changes; `test_secrets_keychain_real.sh` tries it with a real
   keychain on GitHub's Macs, and the rows here use a stand-in. That `pass`
   keeps the old value when it fails is `pass`'s own doing.
+- **Restore:** whether the disk takes `A` and `a` for one name is what git found
+  when it made the checkout (`core.ignorecase`). There, a name with more than
+  plain ASCII in it could be any name, so it can stop a restore that would have
+  cost nothing. The time it takes is not bounded here. What git puts in the
+  stash is git's word.
 - **Cert:** what `step` and `ssh-keygen` do; they are taken at their word.
 - **Tools:** which versions nobody uses, and what is done with a tool, is up to
   mise. What `dot cli new` writes in the command tables is tested, not

@@ -80,6 +80,7 @@ restore_row() {
   for file in ${files[@]+"${files[@]}"}; do add "${file%%:*}" "${file#*:}"; done
   case "$1" in
     broken-index) echo broken >"$SOURCE/.git/index" ;;
+    any-case) g config core.ignorecase true ;;
     no-stash) mkdir -p "$SOURCE/.git/refs/stash/taken" && echo x >"$SOURCE/.git/refs/stash/taken/x" ;;
   esac
   if out="$(go_back)"; then
@@ -93,5 +94,16 @@ restore_row() {
 }
 test_start "a_restore_keeps_what_the_model_says"
 proof_replay restore restore_row
+
+# As a Mac's disk compares them, on any disk.
+clash_row() {
+  local found
+  found="$({ tr ';' '\n' <<<"$2" | sed 's/^/t/' && printf 'm%s\n' "$3"; } |
+    "${BASH:-bash}" -c 'source "$1"; first_clash "$2"' _ "$REPO_ROOT/plugins/doctor/libexec/restore.sh" "$1")"
+  [[ "$found" != "$3" ]] || found=clash
+  printf '%s\t%s\t%s\t%s\n' "$1" "$2" "$3" "${found:-free}"
+}
+test_start "names_clash_as_the_model_says"
+proof_replay restore-names clash_row
 
 print_summary

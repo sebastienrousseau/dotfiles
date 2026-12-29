@@ -1,0 +1,364 @@
+	a;b/c	A	free
+any-case	a;b/c	A	clash
+	a;b/c	a	clash
+any-case	a;b/c	a	clash
+	a;b/c	A/x	free
+any-case	a;b/c	A/x	clash
+	a;b/c	A.txt	free
+any-case	a;b/c	A.txt	free
+	a;b/c	B	free
+any-case	a;b/c	B	clash
+	a;b/c	B/C	free
+any-case	a;b/c	B/C	clash
+	a;b/c	b/C/z	free
+any-case	a;b/c	b/C/z	clash
+	a;b/c	b/D	free
+any-case	a;b/c	b/D	free
+	a;b/c	With Space	free
+any-case	a;b/c	With Space	free
+	a;b/c	z	free
+any-case	a;b/c	z	free
+	a;b/c	Z/y	free
+any-case	a;b/c	Z/y	free
+	a;b/c	é	free
+any-case	a;b/c	é	clash
+	a;b/c	É/x	free
+any-case	a;b/c	É/x	clash
+	a;b/c	b/é	free
+any-case	a;b/c	b/é	clash
+	a;b/c	b/é/x	free
+any-case	a;b/c	b/é/x	clash
+	a;b/c	z/é	free
+any-case	a;b/c	z/é	free
+	a;b/c	b/ç	free
+any-case	a;b/c	b/ç	clash
+	a;b/c	with/é	free
+any-case	a;b/c	with/é	free
+	a;b/c	K	free
+any-case	a;b/c	K	free
+	a;b/c	aé	free
+any-case	a;b/c	aé	clash
+	a;b/c	b/x	free
+any-case	a;b/c	b/x	free
+	a;b/c	z/y	free
+any-case	a;b/c	z/y	free
+	a;b/c	z/x	free
+any-case	a;b/c	z/x	free
+	a;b/c	strasse	free
+any-case	a;b/c	strasse	free
+	a;b/c	a/b/c/d	clash
+any-case	a;b/c	a/b/c/d	clash
+	a;b/c	a/b	clash
+any-case	a;b/c	a/b	clash
+	é	A	free
+any-case	é	A	clash
+	é	a	free
+any-case	é	a	clash
+	é	A/x	free
+any-case	é	A/x	clash
+	é	A.txt	free
+any-case	é	A.txt	clash
+	é	B	free
+any-case	é	B	clash
+	é	B/C	free
+any-case	é	B/C	clash
+	é	b/C/z	free
+any-case	é	b/C/z	clash
+	é	b/D	free
+any-case	é	b/D	clash
+	é	With Space	free
+any-case	é	With Space	clash
+	é	z	free
+any-case	é	z	clash
+	é	Z/y	free
+any-case	é	Z/y	clash
+	é	é	clash
+any-case	é	é	clash
+	é	É/x	free
+any-case	é	É/x	clash
+	é	b/é	free
+any-case	é	b/é	clash
+	é	b/é/x	free
+any-case	é	b/é/x	clash
+	é	z/é	free
+any-case	é	z/é	clash
+	é	b/ç	free
+any-case	é	b/ç	clash
+	é	with/é	free
+any-case	é	with/é	clash
+	é	K	free
+any-case	é	K	clash
+	é	aé	free
+any-case	é	aé	clash
+	é	b/x	free
+any-case	é	b/x	clash
+	é	z/y	free
+any-case	é	z/y	clash
+	é	z/x	free
+any-case	é	z/x	clash
+	é	strasse	free
+any-case	é	strasse	clash
+	é	a/b/c/d	free
+any-case	é	a/b/c/d	clash
+	é	a/b	free
+any-case	é	a/b	clash
+	b/É/c	A	free
+any-case	b/É/c	A	free
+	b/É/c	a	free
+any-case	b/É/c	a	free
+	b/É/c	A/x	free
+any-case	b/É/c	A/x	free
+	b/É/c	A.txt	free
+any-case	b/É/c	A.txt	free
+	b/É/c	B	free
+any-case	b/É/c	B	clash
+	b/É/c	B/C	free
+any-case	b/É/c	B/C	clash
+	b/É/c	b/C/z	free
+any-case	b/É/c	b/C/z	clash
+	b/É/c	b/D	free
+any-case	b/É/c	b/D	clash
+	b/É/c	With Space	free
+any-case	b/É/c	With Space	free
+	b/É/c	z	free
+any-case	b/É/c	z	free
+	b/É/c	Z/y	free
+any-case	b/É/c	Z/y	free
+	b/É/c	é	free
+any-case	b/É/c	é	clash
+	b/É/c	É/x	free
+any-case	b/É/c	É/x	clash
+	b/É/c	b/é	free
+any-case	b/É/c	b/é	clash
+	b/É/c	b/é/x	free
+any-case	b/É/c	b/é/x	clash
+	b/É/c	z/é	free
+any-case	b/É/c	z/é	free
+	b/É/c	b/ç	free
+any-case	b/É/c	b/ç	clash
+	b/É/c	with/é	free
+any-case	b/É/c	with/é	free
+	b/É/c	K	free
+any-case	b/É/c	K	free
+	b/É/c	aé	free
+any-case	b/É/c	aé	clash
+	b/É/c	b/x	free
+any-case	b/É/c	b/x	clash
+	b/É/c	z/y	free
+any-case	b/É/c	z/y	free
+	b/É/c	z/x	free
+any-case	b/É/c	z/x	free
+	b/É/c	strasse	free
+any-case	b/É/c	strasse	free
+	b/É/c	a/b/c/d	free
+any-case	b/É/c	a/b/c/d	free
+	b/É/c	a/b	free
+any-case	b/É/c	a/b	free
+	Z/Y/é;q	A	free
+any-case	Z/Y/é;q	A	free
+	Z/Y/é;q	a	free
+any-case	Z/Y/é;q	a	free
+	Z/Y/é;q	A/x	free
+any-case	Z/Y/é;q	A/x	free
+	Z/Y/é;q	A.txt	free
+any-case	Z/Y/é;q	A.txt	free
+	Z/Y/é;q	B	free
+any-case	Z/Y/é;q	B	free
+	Z/Y/é;q	B/C	free
+any-case	Z/Y/é;q	B/C	free
+	Z/Y/é;q	b/C/z	free
+any-case	Z/Y/é;q	b/C/z	free
+	Z/Y/é;q	b/D	free
+any-case	Z/Y/é;q	b/D	free
+	Z/Y/é;q	With Space	free
+any-case	Z/Y/é;q	With Space	free
+	Z/Y/é;q	z	free
+any-case	Z/Y/é;q	z	clash
+	Z/Y/é;q	Z/y	free
+any-case	Z/Y/é;q	Z/y	clash
+	Z/Y/é;q	é	free
+any-case	Z/Y/é;q	é	clash
+	Z/Y/é;q	É/x	free
+any-case	Z/Y/é;q	É/x	clash
+	Z/Y/é;q	b/é	free
+any-case	Z/Y/é;q	b/é	free
+	Z/Y/é;q	b/é/x	free
+any-case	Z/Y/é;q	b/é/x	free
+	Z/Y/é;q	z/é	free
+any-case	Z/Y/é;q	z/é	clash
+	Z/Y/é;q	b/ç	free
+any-case	Z/Y/é;q	b/ç	free
+	Z/Y/é;q	with/é	free
+any-case	Z/Y/é;q	with/é	free
+	Z/Y/é;q	K	free
+any-case	Z/Y/é;q	K	free
+	Z/Y/é;q	aé	free
+any-case	Z/Y/é;q	aé	clash
+	Z/Y/é;q	b/x	free
+any-case	Z/Y/é;q	b/x	free
+	Z/Y/é;q	z/y	free
+any-case	Z/Y/é;q	z/y	clash
+	Z/Y/é;q	z/x	free
+any-case	Z/Y/é;q	z/x	free
+	Z/Y/é;q	strasse	free
+any-case	Z/Y/é;q	strasse	free
+	Z/Y/é;q	a/b/c/d	free
+any-case	Z/Y/é;q	a/b/c/d	free
+	Z/Y/é;q	a/b	free
+any-case	Z/Y/é;q	a/b	free
+	Straße	A	free
+any-case	Straße	A	clash
+	Straße	a	free
+any-case	Straße	a	clash
+	Straße	A/x	free
+any-case	Straße	A/x	clash
+	Straße	A.txt	free
+any-case	Straße	A.txt	clash
+	Straße	B	free
+any-case	Straße	B	clash
+	Straße	B/C	free
+any-case	Straße	B/C	clash
+	Straße	b/C/z	free
+any-case	Straße	b/C/z	clash
+	Straße	b/D	free
+any-case	Straße	b/D	clash
+	Straße	With Space	free
+any-case	Straße	With Space	clash
+	Straße	z	free
+any-case	Straße	z	clash
+	Straße	Z/y	free
+any-case	Straße	Z/y	clash
+	Straße	é	free
+any-case	Straße	é	clash
+	Straße	É/x	free
+any-case	Straße	É/x	clash
+	Straße	b/é	free
+any-case	Straße	b/é	clash
+	Straße	b/é/x	free
+any-case	Straße	b/é/x	clash
+	Straße	z/é	free
+any-case	Straße	z/é	clash
+	Straße	b/ç	free
+any-case	Straße	b/ç	clash
+	Straße	with/é	free
+any-case	Straße	with/é	clash
+	Straße	K	free
+any-case	Straße	K	clash
+	Straße	aé	free
+any-case	Straße	aé	clash
+	Straße	b/x	free
+any-case	Straße	b/x	clash
+	Straße	z/y	free
+any-case	Straße	z/y	clash
+	Straße	z/x	free
+any-case	Straße	z/x	clash
+	Straße	strasse	free
+any-case	Straße	strasse	clash
+	Straße	a/b/c/d	free
+any-case	Straße	a/b/c/d	clash
+	Straße	a/b	free
+any-case	Straße	a/b	clash
+	A/B/C	A	clash
+any-case	A/B/C	A	clash
+	A/B/C	a	free
+any-case	A/B/C	a	clash
+	A/B/C	A/x	free
+any-case	A/B/C	A/x	free
+	A/B/C	A.txt	free
+any-case	A/B/C	A.txt	free
+	A/B/C	B	free
+any-case	A/B/C	B	free
+	A/B/C	B/C	free
+any-case	A/B/C	B/C	free
+	A/B/C	b/C/z	free
+any-case	A/B/C	b/C/z	free
+	A/B/C	b/D	free
+any-case	A/B/C	b/D	free
+	A/B/C	With Space	free
+any-case	A/B/C	With Space	free
+	A/B/C	z	free
+any-case	A/B/C	z	free
+	A/B/C	Z/y	free
+any-case	A/B/C	Z/y	free
+	A/B/C	é	free
+any-case	A/B/C	é	clash
+	A/B/C	É/x	free
+any-case	A/B/C	É/x	clash
+	A/B/C	b/é	free
+any-case	A/B/C	b/é	free
+	A/B/C	b/é/x	free
+any-case	A/B/C	b/é/x	free
+	A/B/C	z/é	free
+any-case	A/B/C	z/é	free
+	A/B/C	b/ç	free
+any-case	A/B/C	b/ç	free
+	A/B/C	with/é	free
+any-case	A/B/C	with/é	free
+	A/B/C	K	free
+any-case	A/B/C	K	free
+	A/B/C	aé	free
+any-case	A/B/C	aé	clash
+	A/B/C	b/x	free
+any-case	A/B/C	b/x	free
+	A/B/C	z/y	free
+any-case	A/B/C	z/y	free
+	A/B/C	z/x	free
+any-case	A/B/C	z/x	free
+	A/B/C	strasse	free
+any-case	A/B/C	strasse	free
+	A/B/C	a/b/c/d	free
+any-case	A/B/C	a/b/c/d	clash
+	A/B/C	a/b	free
+any-case	A/B/C	a/b	clash
+		A	free
+any-case		A	free
+		a	free
+any-case		a	free
+		A/x	free
+any-case		A/x	free
+		A.txt	free
+any-case		A.txt	free
+		B	free
+any-case		B	free
+		B/C	free
+any-case		B/C	free
+		b/C/z	free
+any-case		b/C/z	free
+		b/D	free
+any-case		b/D	free
+		With Space	free
+any-case		With Space	free
+		z	free
+any-case		z	free
+		Z/y	free
+any-case		Z/y	free
+		é	free
+any-case		é	free
+		É/x	free
+any-case		É/x	free
+		b/é	free
+any-case		b/é	free
+		b/é/x	free
+any-case		b/é/x	free
+		z/é	free
+any-case		z/é	free
+		b/ç	free
+any-case		b/ç	free
+		with/é	free
+any-case		with/é	free
+		K	free
+any-case		K	free
+		aé	free
+any-case		aé	free
+		b/x	free
+any-case		b/x	free
+		z/y	free
+any-case		z/y	free
+		z/x	free
+any-case		z/x	free
+		strasse	free
+any-case		strasse	free
+		a/b/c/d	free
+any-case		a/b/c/d	free
+		a/b	free
+any-case		a/b	free

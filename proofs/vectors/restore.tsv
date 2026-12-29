@@ -134,6 +134,46 @@
 	marked:b/c;ignored:with	go	gone there
 	untracked:a;untracked:b	in-the-way:a	
 	untracked:b;hidden:a	in-the-way:b	
+any-case	untracked:A	in-the-way:A	
+any-case	hidden:A	in-the-way:A	
+any-case	untracked:a	in-the-way:a	
+any-case	hidden:a	in-the-way:a	
+any-case	untracked:A/x	in-the-way:A/x	
+any-case	hidden:A/x	in-the-way:A/x	
+any-case	untracked:A.txt	go	there
+any-case	hidden:A.txt	go	there
+any-case	untracked:B	in-the-way:B	
+any-case	hidden:B	in-the-way:B	
+any-case	untracked:B/C	in-the-way:B/C	
+any-case	hidden:B/C	in-the-way:B/C	
+any-case	untracked:b/C/z	in-the-way:b/C/z	
+any-case	hidden:b/C/z	in-the-way:b/C/z	
+any-case	untracked:b/D	go	there
+any-case	hidden:b/D	go	there
+any-case	untracked:With Space	in-the-way:With Space	
+any-case	hidden:With Space	in-the-way:With Space	
+any-case	untracked:z	go	there
+any-case	hidden:z	go	there
+any-case	untracked:Z/y	go	there
+any-case	hidden:Z/y	go	there
+any-case	untracked:é	in-the-way:é	
+any-case	hidden:é	in-the-way:é	
+any-case	untracked:É/x	in-the-way:É/x	
+any-case	hidden:É/x	in-the-way:É/x	
+any-case	untracked:b/é	in-the-way:b/é	
+any-case	hidden:b/é	in-the-way:b/é	
+any-case	untracked:b/é/x	in-the-way:b/é/x	
+any-case	hidden:b/é/x	in-the-way:b/é/x	
+any-case	untracked:z/é	go	there
+any-case	hidden:z/é	go	there
+any-case	untracked:b/ç	in-the-way:b/ç	
+any-case	hidden:b/ç	in-the-way:b/ç	
+any-case	untracked:with/é	go	there
+any-case	hidden:with/é	go	there
+any-case	untracked:K	go	there
+any-case	hidden:K	go	there
+any-case	untracked:aé	in-the-way:aé	
+any-case	hidden:aé	in-the-way:aé	
 broken-index	changed:a	no-answer	
 broken-index	untracked:b	no-answer	
 broken-index	changed:z	no-answer	
