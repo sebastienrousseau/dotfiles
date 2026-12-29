@@ -29,6 +29,10 @@ GREEN='\033[0;32m'
 YELLOW='\033[1;33m'
 BLUE='\033[0;34m'
 NC='\033[0m'
+# A file or a dumb terminal gets plain text.
+if [[ ! -t 1 || -n "${NO_COLOR:-}" || "${TERM:-}" == dumb ]]; then
+  RED='' GREEN='' YELLOW='' BLUE='' NC=''
+fi
 
 EDIT_MODE=false
 PROVIDER=""
@@ -57,7 +61,7 @@ parse_args() {
         exit 0
         ;;
       *)
-        printf '%b\n' "${RED}Unknown option: $1${NC}"
+        printf '%b\n' "${RED}Unknown option: $1${NC}" >&2
         exit 1
         ;;
     esac
@@ -83,7 +87,7 @@ detect_provider() {
 choose_provider() {
   PROVIDER="${PROVIDER:-$(detect_provider)}"
   if [[ -z "$PROVIDER" ]]; then
-    printf '%b\n' "${RED}Error: No AI provider found. Install claude, agy, sgpt, aider, or ollama.${NC}"
+    printf '%b\n' "${RED}Error: No AI provider found. Install claude, agy, sgpt, aider, or ollama.${NC}" >&2
     exit 1
   fi
 }
@@ -132,7 +136,7 @@ generate_message() {
   case "$PROVIDER" in
     claude | aider | agy | sgpt | ollama) ;;
     *)
-      printf '%b\n' "${RED}Unknown provider: $PROVIDER${NC}"
+      printf '%b\n' "${RED}Unknown provider: $PROVIDER${NC}" >&2
       exit 1
       ;;
   esac
@@ -159,7 +163,7 @@ printf '%b\n' "${BLUE}Generating commit message using ${PROVIDER}...${NC}"
 generate_message
 
 if [[ -z "$MESSAGE" ]]; then
-  printf '%b\n' "${RED}Failed to generate commit message.${NC}"
+  printf '%b\n' "${RED}Failed to generate commit message.${NC}" >&2
   exit 1
 fi
 

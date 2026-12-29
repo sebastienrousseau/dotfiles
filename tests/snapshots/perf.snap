@@ -8,4 +8,4 @@ Dot • Diagnostics
 == Component breakdown (estimated) ==
   bare zsh: <dur>
   paths+env: <dur>
-  *    Performance                         <dynamic>
+  * Performance                         <dynamic>

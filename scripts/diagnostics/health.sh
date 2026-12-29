@@ -23,11 +23,11 @@ source "$SCRIPT_DIR/../../lib/dot/log.sh"
 has_command() { command -v "$1" >/dev/null 2>&1; }
 
 # Colors (fallback when gum is unavailable; respect NO_COLOR)
-if [[ -z "${NO_COLOR:-}" ]] && [[ -t 1 ]]; then
+if [[ -z "${NO_COLOR:-}" && "${TERM:-}" != dumb && -t 1 ]]; then
   RED='\033[0;31m' GREEN='\033[0;32m' YELLOW='\033[1;33m'
-  BLUE='\033[0;34m' CYAN='\033[0;36m' GRAY='\033[0;90m' NC='\033[0m'
+  GRAY='\033[0;90m' NC='\033[0m'
 else
-  RED='' GREEN='' YELLOW='' BLUE='' CYAN='' GRAY='' NC=''
+  RED='' GREEN='' YELLOW='' GRAY='' NC=''
 fi
 
 # Parse arguments (VERBOSE exported for potential use by sourced scripts)
@@ -72,8 +72,8 @@ _health_title() {
     printf '%b\n' "$2"
   fi
 }
-header() { _health_title ui_header "${CYAN}$1${NC}" "$1"; }
-section() { _health_title ui_section "\n${BLUE}▸ $1${NC}" "$1"; }
+header() { _health_title ui_header "${BOLD}$1${NC}" "$1"; }
+section() { _health_title ui_section "\n${BOLD}$1${NC}" "$1"; }
 
 # _health_plain <color> <glyph> <label> <name> <message>: one plain-text
 # warning/failure row.
@@ -95,9 +95,9 @@ _health_render() {
     return 0
   fi
   case "$status" in
-    pass) printf "${GREEN}✓${NC} %-35s ${GREEN}OK${NC}\n" "$name" ;;
-    warn) _health_plain "$YELLOW" "⚠" "WARNING" "$name" "$message" ;;
-    fail) _health_plain "$RED" "✗" "FAILED" "$name" "$message" ;;
+    pass) printf "${GREEN}${_GL_OK}${NC} %-35s ${GREEN}OK${NC}\n" "$name" ;;
+    warn) _health_plain "$YELLOW" "$_GL_WARN" "WARNING" "$name" "$message" ;;
+    fail) _health_plain "$RED" "$_GL_FAIL" "FAILED" "$name" "$message" ;;
   esac
 }
 
@@ -150,7 +150,7 @@ check_section() {
   if ! $JSON_OUTPUT; then
     echo ""
     section "$1"
-    [[ "$use_ui" = "1" ]] || echo "───────────────────────────────────────────────"
+    [[ "$use_ui" = "1" ]] || ui_rule
   fi
 }
 
@@ -569,17 +569,17 @@ _health_score_bar() {
 _health_verdict() {
   local score="$1"
   if [[ $score -ge 90 ]]; then
-    printf '%b\n' "  ${GREEN}⚡ Excellent! Your dotfiles are in great shape.${NC}"
+    ui_ok "Excellent! Your dotfiles are in great shape."
   elif [[ $score -ge 70 ]]; then
-    printf '%b\n' "  ${GREEN}✓ Good! Minor improvements possible.${NC}"
+    ui_ok "Good! Minor improvements possible."
   elif [[ $score -ge 50 ]]; then
-    printf '%b\n' "  ${YELLOW}⚠ Fair. Consider addressing warnings.${NC}"
+    ui_warn "Fair. Consider addressing warnings."
   else
-    printf '%b\n' "  ${RED}✗ Needs attention. Multiple issues found.${NC}"
+    ui_fail "Needs attention. Multiple issues found."
   fi
   echo ""
   if [[ $WARNINGS -gt 0 || $FAILURES -gt 0 ]]; then
-    printf '%b\n' "  ${CYAN}Tip:${NC} Run 'dot doctor status --fix' to auto-repair common issues."
+    printf '%b\n' "  Tip: Run 'dot doctor status --fix' to auto-repair common issues."
     echo ""
   fi
 }
@@ -614,7 +614,7 @@ _health_fix() {
       bash "$heal_script" || true
     fi
   elif ! $JSON_OUTPUT; then
-    printf '%b\n' "${YELLOW}⚠${NC} heal.sh not found, skipping auto-fix."
+    ui_warn "heal.sh not found, so nothing was repaired"
   fi
   reset_stats
   run_checks

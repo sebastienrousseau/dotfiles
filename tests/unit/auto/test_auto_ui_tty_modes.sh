@@ -252,12 +252,13 @@ else
   _fail "pty run failed"
 fi
 
-test_start "tty_gum_enabled_uses_gum_style"
+test_start "tty_headings_are_bold_in_the_terminal_colour"
 rm -f "$WORK/gum.calls"
 if tty_run 'ui_header "Head"; ui_section "Sect"; echo "enabled=$UI_ENABLED"'; then
   assert_file_contains "$TTY_OUT" "enabled=1" "gum on PATH + TTY → UI_ENABLED=1"
-  assert_file_contains "$WORK/gum.calls" "style --foreground 212 --bold Head" "header delegated to gum style"
-  assert_file_contains "$WORK/gum.calls" "style --foreground 212 --bold Sect" "section delegated to gum style"
+  assert_file_contains "$TTY_OUT" $'\033[1mHead' "a bold header, with no colour of ours"
+  assert_file_contains "$TTY_OUT" $'\033[1mSect' "a bold section, with no colour of ours"
+  assert_file_not_exists "$WORK/gum.calls" "and gum is not asked"
 else
   _fail "pty run failed"
 fi

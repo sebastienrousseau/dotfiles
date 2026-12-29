@@ -331,19 +331,20 @@ _perf_json() {
 
 # Aligned table: name (6) | median (8) | min/max (16) | target (12) | status
 _perf_table() {
-  local i m t status_marker detail
+  local i m t row detail
   for i in "${!shell_names[@]}"; do
     m="${shell_medians[$i]}"
     t="${shell_targets[$i]}"
     if [[ "${shell_passes[$i]}" == "1" ]]; then
-      status_marker="✓"
+      row=ui_ok
       detail=""
     else
-      status_marker="✗"
-      detail=" — over by $((m - t))ms"
+      row=ui_fail
+      detail=", over by $((m - t))ms"
     fi
-    printf '  %s %-6s median %4dms  (min %3dms, max %3dms)  target %4dms%s\n' \
-      "$status_marker" "${shell_names[$i]}" "$m" "${shell_mins[$i]}" "${shell_maxs[$i]}" "$t" "$detail"
+    printf -v detail '%-6s median %4dms  (min %3dms, max %3dms)  target %4dms%s' \
+      "${shell_names[$i]}" "$m" "${shell_mins[$i]}" "${shell_maxs[$i]}" "$t" "$detail"
+    "$row" "$detail"
   done
 }
 
@@ -353,17 +354,16 @@ _perf_baseline_summary() {
   if [[ "${#baseline_warnings[@]}" -gt 0 ]]; then
     ui_section "Baseline regressions"
     for w in "${baseline_warnings[@]}"; do
-      printf '  ✗ %s\n' "$w"
+      ui_fail "$w"
     done
     printf '  (threshold: >%s%% over the recorded baseline at %s)\n' \
       "$BASELINE_REGRESSION_PCT" "$BASELINE_FILE"
   elif [[ -s "$BASELINE_FILE" ]] && ! $NO_BASELINE_CHECK; then
     ui_section "Baseline"
-    printf '  ✓ all measured shells within %s%% of baseline (%s)\n' \
-      "$BASELINE_REGRESSION_PCT" "$BASELINE_FILE"
+    ui_ok "all measured shells within $BASELINE_REGRESSION_PCT% of baseline ($BASELINE_FILE)"
   elif $WRITE_BASELINE; then
     ui_section "Baseline"
-    printf '  ✓ wrote baseline to %s\n' "$BASELINE_FILE"
+    ui_ok "wrote baseline to $BASELINE_FILE"
   fi
 }
 

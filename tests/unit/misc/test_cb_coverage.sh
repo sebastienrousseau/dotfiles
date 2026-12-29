@@ -134,7 +134,7 @@ _stub "$d" gum 'echo "gum:$*"'
 # stdin is a pipe (copy mode) while stdout stays on the pty.
 out="$(_tty "$d:$BASE" -c 'echo payload | bash "$0"' "$CB")"
 assert_equals "0" "$?" "exits 0"
-assert_contains "gum:style --foreground 212" "$out" "gum styles the confirmation"
+assert_contains "gum:style --bold" "$out" "gum styles the confirmation"
 assert_contains "Copied to macOS clipboard" "$out" "confirmation text"
 
 echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"

@@ -153,7 +153,6 @@ else
   GREEN=""
   YELLOW=""
   BLUE=""
-  CYAN=""
   GRAY=""
   MAGENTA=""
   ui_init() {
@@ -161,22 +160,21 @@ else
       UI_COLOR=1
       BOLD=$'\033[1m'
       NORMAL=$'\033[0m'
-      RED=$'\033[38;5;196m'
-      GREEN=$'\033[38;5;42m'
-      YELLOW=$'\033[38;5;214m'
-      BLUE=$'\033[38;5;63m'
-      CYAN=$'\033[38;5;81m'
-      GRAY=$'\033[38;5;244m'
-      MAGENTA=$'\033[38;5;211m'
+      RED=$'\033[31m'
+      GREEN=$'\033[32m'
+      YELLOW=$'\033[33m'
+      BLUE=$'\033[34m'
+      GRAY=$'\033[90m'
+      MAGENTA=$'\033[35m'
     fi
   }
   ui_header() {
     ui_init
-    printf "\n  %s%s%s\n\n" "${BOLD}${BLUE}" "$1" "$NORMAL"
+    printf "\n  %s%s%s\n\n" "$BOLD" "$1" "$NORMAL"
   }
   ui_section() {
     ui_init
-    printf "  %s%s%s\n" "${BOLD}${CYAN}" "$1" "$NORMAL"
+    printf "  %s%s%s\n" "$BOLD" "$1" "$NORMAL"
   }
   ui_cmd() {
     ui_init
@@ -383,6 +381,8 @@ _dispatch() {
 }
 
 _dot_names "$COMMAND" "$@"
+# A dumb terminal shows colours as noise, whichever tool sends them.
+[[ "${TERM:-}" != dumb ]] || export NO_COLOR=1
 # What the user asked for, by its full name, for the banner: a route may have
 # another name inside.
 export DOT_COMMAND="${_CMD_SPELLED:-$COMMAND}"

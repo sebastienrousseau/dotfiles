@@ -55,7 +55,7 @@ ui_table_row() {
 
 # ui_table_sep — print a line as wide as the columns.
 ui_table_sep() {
-  local total=2 w i
+  local total=2 w
   # Same bash 3.2 empty-array hazard as ui_table_end: _UI_TABLE_WIDTHS
   # is empty until ui_table_header populates it, so a separator drawn
   # before any header would abort under `set -u`.
@@ -63,8 +63,7 @@ ui_table_sep() {
     ((total += w)) || true
   done
   printf '  '
-  for ((i = 0; i < total - 2; i++)); do printf '─'; done
-  printf '\n'
+  ui_rule $((total - 2))
 }
 
 # ═══════════════════════════════════════════════════════════════════════

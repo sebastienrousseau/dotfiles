@@ -102,23 +102,22 @@ add_points() {
   _cat_add "$category" "$points"
 
   if ! $JSON_OUTPUT && $VERBOSE; then
-    local icon
-    local color=""
+    local icon word color=""
     if [[ $points -eq $max ]]; then
-      icon="✓"
+      icon="$_GL_OK" word="[OK]"
       color="$GREEN"
     elif [[ $points -gt 0 ]]; then
-      icon="◐"
+      icon="◐" word="[PART]"
       color="$YELLOW"
     else
-      icon="✗"
+      icon="$_GL_FAIL" word="[FAIL]"
       color="$RED"
     fi
 
     if [[ "$UI_ENABLED" = "1" ]]; then
-      ui_status "$icon" "[OK]" "$description" "$points/$max pts" "$color"
+      ui_status "$icon" "$word" "$description" "$points/$max pts" "$color"
     else
-      ui_bullet "$description ($points/$max pts)"
+      ui_status "$icon" "$word" "$description ($points/$max pts)" "" "$color"
     fi
   fi
 }
@@ -147,7 +146,7 @@ section() {
     echo ""
     ui_section "$1"
     if [[ "$UI_ENABLED" != "1" ]]; then
-      echo "───────────────────────────────────────────────"
+      ui_rule
     fi
   fi
 }

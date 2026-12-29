@@ -63,7 +63,7 @@ function script:Write-DotBanner {
         return
     }
     $esc = [char]27
-    Write-Host "$esc[1;38;5;212mDot · $Section$esc[0m"
+    Write-Host "$esc[1mDot · $Section$esc[0m"
 }
 
 function script:Assert-DotCommand {

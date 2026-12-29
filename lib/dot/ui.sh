@@ -49,7 +49,7 @@ UI_COLOR=0   # tput colors available
 UI_UTF8=0    # terminal supports UTF-8
 
 BOLD="" NORMAL="" GRAY=""
-RED="" GREEN="" YELLOW="" BLUE="" MAGENTA="" CYAN=""
+RED="" GREEN="" YELLOW="" BLUE="" MAGENTA=""
 
 # Glyph set — overridden to ASCII by DOTFILES_ACCESSIBILITY
 _GL_OK="✓"
@@ -61,12 +61,13 @@ _GL_LOGO="◈"
 _GL_SPINNER=('⠋' '⠙' '⠹' '⠸' '⠼' '⠴' '⠦' '⠧' '⠇' '⠏')
 _GL_BAR_FILL="￭"
 _GL_BAR_EMPTY="･"
+_GL_RULE="─"
 
 # ═══════════════════════════════════════════════════════════════════════
 # Initialisation (called once, guard-protected)
 # ═══════════════════════════════════════════════════════════════════════
 ui_init() {
-  [[ "$UI_INITED" = "1" ]] && return
+  [[ "$UI_INITED" = "1" ]] && return 0
 
   # --- Accessibility: disable gum + UTF-8 glyphs ---
   if [[ "${DOTFILES_ACCESSIBILITY:-0}" == "1" ]]; then
@@ -81,9 +82,10 @@ ui_init() {
     _GL_SPINNER=('-' '\\' '|' '/')
     _GL_BAR_FILL="#"
     _GL_BAR_EMPTY="-"
+    _GL_RULE="-"
   else
-    # gum detection (interactive TTY only)
-    if command -v gum >/dev/null 2>&1 && [[ -t 1 ]]; then
+    # gum detection (interactive TTY only; it draws, so not on a dumb one)
+    if [[ -t 1 && "${TERM:-}" != "dumb" ]] && command -v gum >/dev/null 2>&1; then
       UI_ENABLED=1
     fi
     # UTF-8 detection from the locale variables: no `locale` fork (P13)
@@ -107,7 +109,6 @@ ui_init() {
     YELLOW=$'\033[33m'
     BLUE=$'\033[34m'
     MAGENTA=$'\033[35m'
-    CYAN=$'\033[36m'
     GRAY=$'\033[90m'
   fi
 
@@ -118,14 +119,36 @@ ui_init() {
 # Layout primitives
 # ═══════════════════════════════════════════════════════════════════════
 
-## ui_header <text> — print a main heading.
-ui_header() {
-  local text="$1"
+# _ui_words TEXT: TEXT in REPLY, in the accessible mode without the characters
+# a screen reader spells out.
+_ui_words() {
+  REPLY="$1"
+  [[ "${DOTFILES_ACCESSIBILITY:-0}" == "1" ]] || return 0
+  REPLY="${REPLY//•/-}"
+  REPLY="${REPLY//—/-}"
+  REPLY="${REPLY//–/-}"
+  REPLY="${REPLY//…/...}"
+  REPLY="${REPLY//→/->}"
+  REPLY="${REPLY//·/-}"
+}
+
+## ui_rule [width] — print a line as wide as width (47) columns.
+ui_rule() {
+  local i line=""
   ui_init
-  if [[ "$UI_ENABLED" = "1" ]]; then
-    gum style --foreground 212 --bold "$text"
-  elif [[ "$UI_COLOR" = "1" ]]; then
-    printf "%s%s%s\n" "${BOLD}${BLUE}" "$text" "$NORMAL"
+  for ((i = 0; i < ${1:-47}; i++)); do line+="$_GL_RULE"; done
+  printf '%s\n' "$line"
+}
+
+## ui_header <text> — print a main heading.
+# Bold in the terminal's own colour: a colour that reads well on a dark
+# background is too pale on a light one.
+ui_header() {
+  local text REPLY
+  ui_init
+  _ui_words "$1" && text="$REPLY"
+  if [[ "$UI_COLOR" = "1" ]]; then
+    printf '%s%s%s\n' "$BOLD" "$text" "$NORMAL"
   else
     echo "--- $text ---"
   fi
@@ -133,12 +156,11 @@ ui_header() {
 
 ## ui_section <text> — print a heading one level below ui_header.
 ui_section() {
-  local text="$1"
+  local text REPLY
   ui_init
-  if [[ "$UI_ENABLED" = "1" ]]; then
-    gum style --foreground 212 --bold "$text"
-  elif [[ "$UI_COLOR" = "1" ]]; then
-    printf "%s%s%s\n" "${BOLD}${CYAN}" "$text" "$NORMAL"
+  _ui_words "$1" && text="$REPLY"
+  if [[ "$UI_COLOR" = "1" ]]; then
+    printf '%s%s%s\n' "$BOLD" "$text" "$NORMAL"
   else
     echo "== $text =="
   fi
@@ -156,7 +178,10 @@ ui_status() {
   local detail="${4:-}"
   local color="${5:-}"
   local width="${6:-35}"
+  local REPLY
   ui_init
+  _ui_words "$label" && label="$REPLY"
+  _ui_words "$detail" && detail="$REPLY"
 
   local disp_symbol="$symbol"
   if [[ "${DOTFILES_ACCESSIBILITY:-0}" == "1" ]]; then
@@ -165,28 +190,32 @@ ui_status() {
     disp_symbol="${color}${symbol}${NORMAL}"
   fi
 
+  # One space after a symbol, whatever its colour or its bytes; the words of
+  # the accessible mode differ in length, so those are padded.
+  [[ "${DOTFILES_ACCESSIBILITY:-0}" != "1" ]] || printf -v disp_symbol '%-6s' "$disp_symbol"
   if [[ -n "$detail" ]]; then
-    printf "  %-6b %-*s %s\n" "$disp_symbol" "$width" "$label" "$detail"
+    printf "  %s %-*s %s\n" "$disp_symbol" "$width" "$label" "$detail"
   else
-    printf "  %-6b %s\n" "$disp_symbol" "$label"
+    printf "  %s %s\n" "$disp_symbol" "$label"
   fi
 }
 
+# ui_init first: the colours and symbols given to ui_status are its.
 ## ui_ok <label> [detail] — print a line that says it went well.
-ui_ok() { ui_status "$_GL_OK" "[OK]" "$1" "${2:-}" "$GREEN"; }
+ui_ok() { ui_init && ui_status "$_GL_OK" "[OK]" "$1" "${2:-}" "$GREEN"; }
 ## ui_warn <label> [detail] — print a warning line.
-ui_warn() { ui_status "$_GL_WARN" "[WARN]" "$1" "${2:-}" "$YELLOW"; }
+ui_warn() { ui_init && ui_status "$_GL_WARN" "[WARN]" "$1" "${2:-}" "$YELLOW"; }
 # Errors are diagnostics, so they go to stderr (ADR-020 N14: results on
 # stdout, logs on stderr), coloured only when stderr is a terminal.
-ui_err() { ui_status "$_GL_FAIL" "[FAIL]" "$1" "${2:-}" "$([[ ! -t 2 ]] || printf %s "$RED")" >&2; }
+ui_err() { ui_init && ui_status "$_GL_FAIL" "[FAIL]" "$1" "${2:-}" "$([[ ! -t 2 ]] || printf %s "$RED")" >&2; }
 # A failed row of a report or step list is a result, not a diagnostic: it
 # stays on stdout with the rows around it, so `dot doctor >file` or
 # `| grep ✗` still sees every failure and its summary line.
-ui_fail() { ui_status "$_GL_FAIL" "[FAIL]" "$1" "${2:-}" "$RED"; }
+ui_fail() { ui_init && ui_status "$_GL_FAIL" "[FAIL]" "$1" "${2:-}" "$RED"; }
 ## ui_info <label> [detail] — print a line of plain information.
-ui_info() { ui_status "$_GL_INFO" "[INFO]" "$1" "${2:-}" "$GRAY"; }
+ui_info() { ui_init && ui_status "$_GL_INFO" "[INFO]" "$1" "${2:-}" "$GRAY"; }
 ## ui_meta <label> [detail] — ui_info with a narrow label column.
-ui_meta() { ui_status "$_GL_INFO" "[INFO]" "$1" "${2:-}" "$GRAY" 14; }
+ui_meta() { ui_init && ui_status "$_GL_INFO" "[INFO]" "$1" "${2:-}" "$GRAY" 14; }
 
 # ═══════════════════════════════════════════════════════════════════════
 # Help / key-value primitives
@@ -195,9 +224,10 @@ ui_meta() { ui_status "$_GL_INFO" "[INFO]" "$1" "${2:-}" "$GRAY" 14; }
 ## ui_cmd <command> <description> [width] — print one line of a command list.
 ui_cmd() {
   local cmd="$1"
-  local desc="$2"
+  local desc REPLY
   local width="${3:-16}"
   ui_init
+  _ui_words "$2" && desc="$REPLY"
 
   local glyph="$_GL_INFO"
   if [[ "${DOTFILES_ACCESSIBILITY:-0}" == "1" ]]; then
@@ -207,16 +237,17 @@ ui_cmd() {
   fi
 
   if [[ "$UI_COLOR" = "1" ]]; then
-    printf "  %-4b %s%-*s%s %s\n" "$glyph" "$GREEN" "$width" "$cmd" "$NORMAL" "$desc"
+    printf "  %s %s%-*s%s %s\n" "$glyph" "$GREEN" "$width" "$cmd" "$NORMAL" "$desc"
   else
-    printf "  %-4b %-*s %s\n" "$glyph" "$width" "$cmd" "$desc"
+    printf "  %s %-*s %s\n" "$glyph" "$width" "$cmd" "$desc"
   fi
 }
 
 ## ui_bullet <text> — print one bullet point.
 ui_bullet() {
-  local text="$1"
+  local text REPLY
   ui_init
+  _ui_words "$1" && text="$REPLY"
   if [[ "$UI_COLOR" = "1" ]]; then
     printf "  %s%s%s %s\n" "$GRAY" "$_GL_BULLET" "$NORMAL" "$text"
   else
@@ -228,8 +259,9 @@ ui_bullet() {
 ui_kv() {
   local key="$1"
   local val="$2"
-  local width="${3:-14}"
+  local width="${3:-14}" REPLY
   ui_init
+  _ui_words "$val" && val="$REPLY"
   if [[ "$UI_COLOR" = "1" ]]; then
     printf "  %s%-*s%s %s\n" "$BOLD" "$width" "$key" "$NORMAL" "$val"
   else
@@ -597,8 +629,9 @@ ui_toast() {
 
 ## ui_logo_dot [title] — print the logo, with the title below it.
 ui_logo_dot() {
-  local title="${1:-}"
+  local title REPLY
   ui_init
+  _ui_words "${1:-}" && title="$REPLY"
   printf "\n"
   if [[ "${DOTFILES_ACCESSIBILITY:-0}" == "1" ]]; then
     printf "DOTFILES\n"
