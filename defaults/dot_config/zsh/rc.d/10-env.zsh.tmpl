@@ -13,10 +13,23 @@ export OS_VERSION='{{ if $uname }}{{ output $uname "-r" | trim }}{{ end }}'
 export USER_LANGUAGE="en_GB.UTF-8"
 export ARCHFLAGS="-arch ${OS_ARCH}"
 export DOTFILES_VERSION='{{ .dotfiles_version }}'
-export LANG="${USER_LANGUAGE}"
+
+# _dot_env_locale LOCALE...: export the first of these that this machine has.
+# With one that it lacks, bash and perl warn at every start. zsh stays in the
+# locale before when it cannot go to one, so from C, é is one character only
+# in a UTF-8 locale that is there.
+_dot_env_locale() {
+  local locale e=$'\xc3\xa9'
+  for locale in "$@"; do
+    LC_ALL=C
+    LC_ALL="$locale"
+    [[ -z "$locale" || ${#e} -ne 1 ]] || break
+  done
+  export LC_ALL LANG="$LC_ALL" LC_CTYPE="$LC_ALL"
+}
+_dot_env_locale "$USER_LANGUAGE" "${LC_ALL:-}" "${LANG:-}" C.UTF-8 C
+unfunction _dot_env_locale
 export LANGUAGE="${USER_LANGUAGE}"
-export LC_ALL="${USER_LANGUAGE}"
-export LC_CTYPE="${USER_LANGUAGE}"
 export TERM="xterm-256color"
 export COLORTERM="truecolor"
 export COLORFGBG="{{ if eq $t.mode "light" }}0;15{{ else }}15;0{{ end }}"

@@ -56,7 +56,18 @@ fi
 
 # --- Locale Configuration ---
 export LANG="${LANG:-en_US.UTF-8}"
-export LC_ALL="${LC_ALL:-en_US.UTF-8}"
+# LC_ALL only in a locale that this machine has: with another one, bash and
+# perl warn at every start. A system that cannot say (musl) takes any.
+if ! command -v locale >/dev/null 2>&1; then
+  export LC_ALL="${LC_ALL:-en_US.UTF-8}"
+elif [ -z "${LC_ALL:-}" ]; then
+  for _dot_locale in en_US.UTF-8 "$LANG" C.UTF-8; do
+    [ "$(LC_ALL="$_dot_locale" locale charmap 2>/dev/null)" = UTF-8 ] || continue
+    export LC_ALL="$_dot_locale"
+    break
+  done
+  unset _dot_locale
+fi
 
 # --- PATH Configuration ---
 # Ensure ~/bin is in PATH (dotfiles tools)
