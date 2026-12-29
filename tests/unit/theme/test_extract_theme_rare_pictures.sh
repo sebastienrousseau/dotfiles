@@ -116,7 +116,8 @@ done
 
 test_start "a_background_of_your_own_keeps_its_text_readable"
 pixels 32,96,192:50
-for row in "BG_DARK #ffffff dark" "BG_DARK #808080 dark" "BG_LIGHT #000000 light" "BG_LIGHT #777777 light"; do
+for row in "BG_DARK #ffffff dark" "BG_DARK #808080 dark" "BG_LIGHT #000000 light" "BG_LIGHT #777777 light" \
+  "BG_DARK #942355 dark" "BG_LIGHT #fb6415 light"; do
   read -r name colour mode <<<"$row"
   extract "DOTFILES_TERM_$name=$colour" DOTFILES_TERM_TINT=0 -- "$PICTURE" --name "x-$mode" --format json
   quiet="$(value ui.text_muted)"
