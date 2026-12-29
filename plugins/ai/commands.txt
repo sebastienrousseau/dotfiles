@@ -34,8 +34,10 @@ cmd|ai wait|@ai wait|read|Wait until a background agent stops working
 run|ai install --interactive|@ai install --interactive||
 run|ai status --watch|@ai status --watch||
 flag|ai install|yes|y||Install what is missing without asking
+usage|ai install|[all | <agent>...] [--yes]
 flag|ai update|check|||List the pins with a newer release; change nothing
 flag|ai update|yes|y||Update every installed AI tool without asking
+usage|ai update|[<agent>...]
 flag|ai start|bg|||In its own terminal (herdr-core or tmux)
 flag|ai start|name||name|With --bg: its name (default <agent>-<n>)
 flag|ai start|cwd||dir|With --bg: the directory it starts in
@@ -43,15 +45,20 @@ flag|ai start|sandbox|||In the OS sandbox, writing only here (the default)
 flag|ai start|no-sandbox|||Without the sandbox: it can reach what you can
 flag|ai start|no-network|||In the sandbox, with the network cut
 arg|ai start|claude codex copilot goose crush amp continue kimi perplexity agy ollama opencode aider autohand qwen||
+usage|ai start|[<agent>] [args...]
 pass|ai start|words||
 flag|ai run|style|p|pattern|Steering pattern (--pattern is the old name)
 flag|ai run|sandbox|||In the OS sandbox, writing only here (the default)
 flag|ai run|no-sandbox|||Without the sandbox: it can reach what you can
 flag|ai run|no-network|||In the sandbox, with the network cut
 arg|ai run|claude codex copilot goose crush amp continue kimi perplexity agy ollama opencode aider autohand qwen||
+usage|ai run|[<agent>] [--style <name>] "<task>"
 pass|ai run|words||
+usage|ai gateway serve|[stop | status]
 pass|ai gateway serve|options||
+usage|ai login|[<agent>]
 flag|ai check|on||host|Run the check on a host in fleet.toml
+usage|ai ask|<question...>
 pass|ai ask|words||
 flag|ai cost show|by||group|Group by agent, host, day, model or session (default agent)
 flag|ai cost show|session||id|One session (an id or a unique prefix), by model
@@ -64,17 +71,22 @@ flag|ai gateway export|output|o|file|Write here (default standard output)
 flag|ai gateway export|since||date|Only requests from this day on (UTC)
 flag|ai gateway export|json|||Describe the file written, as JSON
 flag|ai inventory show|json|||Print the inventory as JSON
+usage|ai pattern show|<name>
+usage|ai pattern edit|<name>
 flag|ai policy show|agent||name|Agent whose rules to show (default claude)
 flag|ai policy show|mode||name|Mode to show (default the active one)
 flag|ai policy show|policy||file|Policy file (default ~/.config/dotfiles/ai-policy.toml)
 flag|ai policy check|policy||file|Policy file (default ~/.config/dotfiles/ai-policy.toml)
 flag|ai pattern export|hc|||To ~/.config/herdr-core/templates (required)
 flag|ai pattern export|agent||name|Agent the template runs (default claude)
+usage|ai pattern export|--hc [--agent <agent>] [<name>...]
 flag|ai status|fleet|||On every host of fleet.toml too
 flag|ai status|watch|||Follow the states; notify when an agent is blocked
 flag|ai status|json|||Print cli/agent-event.v1 (ai/fleet-status.v1 with --fleet)
+usage|ai send|<name> <text...>
 pass|ai send|words||
 flag|ai wait|timeout||seconds|Stop waiting after this long (default 180)
+usage|ai wait|[<name>] [--timeout <seconds>]
 alias|ai-setup|removed|ai install --interactive|0.2.538
 alias|ai-query|removed|ai ask|0.2.538
 alias|patterns|removed|ai pattern|0.2.538

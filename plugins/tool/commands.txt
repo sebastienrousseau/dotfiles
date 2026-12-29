@@ -15,16 +15,20 @@ run|tool list --nix|@tool list --nix||
 run|tool list --packages|@tool list --packages||
 run|tool list --locked|@tool list --locked||
 flag|tool list|json|j||Print the toolchains as JSON
+usage|tool install|[<tool@version>...]
 pass|tool install|options||
+usage|tool update|[<tool>...]
 pass|tool update|options||
 flag|tool remove|yes|y||Remove without asking
 flag|tool remove|dry-run|n||Say what would be removed and remove nothing
+usage|tool set|<tool@version>
 pass|tool set|options||
 flag|tool export|format||name|json, ndjson or another listed format
 flag|tool export|output|o|file|Write it to this file
 flag|tool export|pretty|||Print it over several lines
 flag|tool export|compact|||Print it on one line
 arg|tool new|python go node packer molecule||
+usage|tool new|<language> <name>
 alias|env|removed|tool|0.2.538
 alias|tools|removed|tool list --nix|0.2.538
 alias|packages|removed|tool list --packages|0.2.538

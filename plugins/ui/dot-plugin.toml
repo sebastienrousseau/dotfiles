@@ -43,6 +43,7 @@ verb = "run"
 effect = "write"
 lock = false
 summary = "Run a command behind one line; show its output if it fails"
+usage = "[--label <text>] <command> [args...]"
 passes = "words"
 
 [[commands.flags]]

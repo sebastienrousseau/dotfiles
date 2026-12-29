@@ -23,7 +23,9 @@ cmd|config profile show|@config profile show|read|Show the active profile
 cmd|config profile set|@config profile set|write|Switch profile
 cmd|config import|@config import|write|Restore from an exported bundle
 run|config apply --sandbox|@config apply --sandbox||
+usage|config status|[<file>...]
 pass|config status|options||
+usage|config diff|[<file>...]
 pass|config diff|options||
 pass|config apply|options||
 flag|config sync|check|c||Say what would change and change nothing
@@ -32,7 +34,9 @@ pass|config sync|options||
 flag|config update|async|||Update in the background
 flag|config update|dry-run|n||Say what would change and change nothing
 arg|config edit||files|
+usage|config edit|[<file>...]
 arg|config add||files|
+usage|config add|<file>...
 pass|config add|options||
 flag|config save|provider|p|name|The agent that writes the message
 flag|config save|edit|e||Open the message in the editor first
@@ -40,11 +44,15 @@ flag|config init|dry-run|n||Say what would be done and do nothing
 flag|config init|yes|y||Ask no question
 flag|config init|no-apply|||Fetch the source and apply nothing
 flag|config init|force|f||Replace a source that is already there
+usage|config init|<user>[/<repository>] | <clone URL>
 flag|config check|check|c||Check only
 flag|config check|fix|f||Apply safe fixes
+usage|config export|[<folder>]
 flag|config uninstall|force|f||Ask no question
 flag|config profile show|json|j||Print the profile and feature flags as JSON
+usage|config profile set|<name>
 flag|config import|yes|y||Restore without asking
+usage|config import|<bundle.tar.zst> [--yes]
 alias|apply|shortcut|config apply|
 alias|sync|shortcut|config sync|
 alias|diff|shortcut|config diff|

@@ -40,6 +40,7 @@ summary = "Available themes"
 verb = "set"
 effect = "write"
 summary = "Switch theme everywhere"
+usage = "<name>"
 passes = "options"
 
 [[commands]]
@@ -81,6 +82,7 @@ object = "font"
 verb = "install"
 effect = "write"
 summary = "Install the configured fonts"
+usage = "[<name>...]"
 
 [[aliases]]
 name = "wallpaper"

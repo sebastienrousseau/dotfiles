@@ -281,33 +281,47 @@ leg|learn|help tour||
 flag|agent run|sandbox|||In the OS sandbox, writing only here (the default)
 flag|agent run|no-sandbox|||Without the sandbox: it can reach what you can
 flag|agent run|no-network|||In the sandbox, with the network cut
+usage|agent run|[<profile>] <command> [args...]
 pass|agent run|words||
 flag|agent suspend|all|||Every agent of yours, not only those named by PID or name
 flag|agent suspend|dry-run|n||List the agents and pause none
+usage|agent suspend|--all | <pid|agent>... [--dry-run]
 flag|agent resume|dry-run|n||List the agents and resume none
+usage|agent resume|[<pid|agent>...] [--dry-run]
+usage|agent mode show|<profile>
 flag|agent mode set|sandbox|||Run agents in the OS sandbox again
 flag|agent mode set|no-sandbox|||Run agents without the sandbox from now on
+usage|agent mode set|<profile> [--sandbox | --no-sandbox]
 flag|agent card show|json|j||Print the card as JSON
 flag|agent card show|a2a|||The published A2A card (.well-known/agent-card.json) instead
+usage|agent log show|[<count>]
+usage|agent checkpoint list|[<count>]
+usage|agent checkpoint save|[<profile>] <command> [args...]
 pass|agent checkpoint save|words||
 flag|agent policy show|no-network|||With the network cut
 arg|agent policy show|claude codex copilot goose crush amp continue kimi perplexity agy ollama opencode aider autohand qwen||
+usage|agent policy show|[<agent>] [--no-network]
 flag|agent budget show|json|||Print them as JSON (agent/budget.v1)
 flag|agent skill list|json|||Print them as JSON (agent/skills.v1)
 flag|agent skill check|json|||Print them as JSON (agent/skills.v1)
 flag|agent skill install|force|||Replace a different skill of that name
 flag|agent skill install|dry-run|n||Say what would be copied and copy nothing
 arg|agent skill install||files|
+usage|agent skill install|<folder> [--force] [--dry-run]
+usage|agent delegate run|<name> <command> [args...]
 pass|agent delegate run|words||
 flag|agent mode run|sandbox|||Run it inside the sandbox
 flag|agent mode run|no-sandbox|||Run it without the sandbox
 flag|agent mode run|no-network|||Give it no network (in the sandbox)
+usage|agent mode run|[<profile>] <command> [args...]
 pass|agent mode run|words||
 flag|agent card check|json|j||Print the result as JSON
 flag|agent card check|strict|s||Fail on a warning too
 flag|ai install|yes|y||Install what is missing without asking
+usage|ai install|[all | <agent>...] [--yes]
 flag|ai update|check|||List the pins with a newer release; change nothing
 flag|ai update|yes|y||Update every installed AI tool without asking
+usage|ai update|[<agent>...]
 flag|ai start|bg|||In its own terminal (herdr-core or tmux)
 flag|ai start|name||name|With --bg: its name (default <agent>-<n>)
 flag|ai start|cwd||dir|With --bg: the directory it starts in
@@ -315,15 +329,20 @@ flag|ai start|sandbox|||In the OS sandbox, writing only here (the default)
 flag|ai start|no-sandbox|||Without the sandbox: it can reach what you can
 flag|ai start|no-network|||In the sandbox, with the network cut
 arg|ai start|claude codex copilot goose crush amp continue kimi perplexity agy ollama opencode aider autohand qwen||
+usage|ai start|[<agent>] [args...]
 pass|ai start|words||
 flag|ai run|style|p|pattern|Steering pattern (--pattern is the old name)
 flag|ai run|sandbox|||In the OS sandbox, writing only here (the default)
 flag|ai run|no-sandbox|||Without the sandbox: it can reach what you can
 flag|ai run|no-network|||In the sandbox, with the network cut
 arg|ai run|claude codex copilot goose crush amp continue kimi perplexity agy ollama opencode aider autohand qwen||
+usage|ai run|[<agent>] [--style <name>] "<task>"
 pass|ai run|words||
+usage|ai gateway serve|[stop | status]
 pass|ai gateway serve|options||
+usage|ai login|[<agent>]
 flag|ai check|on||host|Run the check on a host in fleet.toml
+usage|ai ask|<question...>
 pass|ai ask|words||
 flag|ai cost show|by||group|Group by agent, host, day, model or session (default agent)
 flag|ai cost show|session||id|One session (an id or a unique prefix), by model
@@ -336,17 +355,22 @@ flag|ai gateway export|output|o|file|Write here (default standard output)
 flag|ai gateway export|since||date|Only requests from this day on (UTC)
 flag|ai gateway export|json|||Describe the file written, as JSON
 flag|ai inventory show|json|||Print the inventory as JSON
+usage|ai pattern show|<name>
+usage|ai pattern edit|<name>
 flag|ai policy show|agent||name|Agent whose rules to show (default claude)
 flag|ai policy show|mode||name|Mode to show (default the active one)
 flag|ai policy show|policy||file|Policy file (default ~/.config/dotfiles/ai-policy.toml)
 flag|ai policy check|policy||file|Policy file (default ~/.config/dotfiles/ai-policy.toml)
 flag|ai pattern export|hc|||To ~/.config/herdr-core/templates (required)
 flag|ai pattern export|agent||name|Agent the template runs (default claude)
+usage|ai pattern export|--hc [--agent <agent>] [<name>...]
 flag|ai status|fleet|||On every host of fleet.toml too
 flag|ai status|watch|||Follow the states; notify when an agent is blocked
 flag|ai status|json|||Print cli/agent-event.v1 (ai/fleet-status.v1 with --fleet)
+usage|ai send|<name> <text...>
 pass|ai send|words||
 flag|ai wait|timeout||seconds|Stop waiting after this long (default 180)
+usage|ai wait|[<name>] [--timeout <seconds>]
 flag|attest show|json|j||Print JSON
 flag|attest show|write|w|file|Write the attestation to a file
 flag|attest show|max-age|a|seconds|Refuse a stored attestation older than this
@@ -356,24 +380,37 @@ flag|attest show|fleet-id|I|name|Name of this host in the fleet store
 flag|attest export|json|j||Print it as JSON too
 flag|attest export|fleet-store|F|directory|Write it to the fleet store
 flag|attest export|fleet-id|I|name|Name of this host in the fleet store
+usage|attest export|[<file>] [options]
 flag|attest verify|json|j||Print the result as JSON
 flag|attest verify|max-age|a|seconds|Refuse an attestation older than this
+usage|attest verify|[<file>] [options]
+usage|cli show|<name>
 flag|cli install|yes|y||Install it (without it, only preview)
 flag|cli install|dry-run|n||Only preview (the default)
+usage|cli install|<name> [--yes | --dry-run]
 flag|cli update|yes|y||Update (without it, only preview)
 flag|cli update|dry-run|n||Only preview (the default)
+usage|cli update|[<name>] [--yes | --dry-run]
 flag|cli remove|yes|y||Remove it (without it, only preview)
 flag|cli remove|dry-run|n||Only preview (the default)
+usage|cli remove|<name> [--yes | --dry-run]
+usage|cli verify|[<name>]
 flag|cli new|lang||language|bash (the default), go or rust
 flag|cli new|dir||checkout|The dotfiles checkout it joins
+usage|cli new|<name> [--lang bash|go|rust] [--dir <checkout>]
+usage|cli completion show|<bash|zsh|fish|nu|pwsh>
+usage|cli registry set|<url>
 flag|cli hook status|json|||Print the sessions as cli/agent-event.v1
+usage|cli hook run|[--agent <id>] [<payload>]
 pass|cli hook run|options||
 pass|cli hook check|options||
 flag|cli hook install|agent||name|Only for this agent
 flag|cli hook install|dry-run|n||Print the change and make none
 flag|cli hook remove|agent||name|Only for this agent
 flag|cli hook remove|dry-run|n||Print the change and make none
+usage|config status|[<file>...]
 pass|config status|options||
+usage|config diff|[<file>...]
 pass|config diff|options||
 pass|config apply|options||
 flag|config sync|check|c||Say what would change and change nothing
@@ -382,7 +419,9 @@ pass|config sync|options||
 flag|config update|async|||Update in the background
 flag|config update|dry-run|n||Say what would change and change nothing
 arg|config edit||files|
+usage|config edit|[<file>...]
 arg|config add||files|
+usage|config add|<file>...
 pass|config add|options||
 flag|config save|provider|p|name|The agent that writes the message
 flag|config save|edit|e||Open the message in the editor first
@@ -390,11 +429,15 @@ flag|config init|dry-run|n||Say what would be done and do nothing
 flag|config init|yes|y||Ask no question
 flag|config init|no-apply|||Fetch the source and apply nothing
 flag|config init|force|f||Replace a source that is already there
+usage|config init|<user>[/<repository>] | <clone URL>
 flag|config check|check|c||Check only
 flag|config check|fix|f||Apply safe fixes
+usage|config export|[<folder>]
 flag|config uninstall|force|f||Ask no question
 flag|config profile show|json|j||Print the profile and feature flags as JSON
+usage|config profile set|<name>
 flag|config import|yes|y||Restore without asking
+usage|config import|<bundle.tar.zst> [--yes]
 flag|doctor status|json|j||Print a JSON summary
 flag|doctor status|fix|f||Apply common fixes
 flag|doctor status|force|F||Apply fixes without prompts
@@ -415,10 +458,12 @@ flag|doctor restore|latest|L||Restore the latest backup
 flag|doctor restore|git|g|ref|Restore from a git ref
 flag|doctor restore|diff|d|ref|Show a diff for a git ref
 flag|doctor restore|dry-run|n||Preview the restore
+usage|doctor restore|[<backup>] [options]
 flag|doctor rollback|force|f||Do not ask first
 flag|doctor rollback|dry-run|n||Show what would change, and change nothing
 flag|doctor rollback|verbose|v||Show each path
 arg|doctor rollback|status backup restore rollback-to git-reset state-layout clean||
+usage|doctor rollback|[<command>] [options]
 flag|doctor score show|json|j||Print the score as JSON
 flag|doctor snapshot list|json|||Print the result as JSON with a versioned schema
 flag|doctor snapshot new|baseline|b||Capture the baseline snapshot
@@ -438,6 +483,7 @@ flag|doctor perf measure|compare|c||Compare the shells
 flag|doctor perf measure|waterfall|w||Show the steps over time
 flag|doctor drift show|json|j||Print the drift as JSON
 flag|doctor drift show|diff|d||Show the changed lines too
+usage|doctor metric list|[<count>]
 flag|doctor report show|json|||Print the result as JSON with a versioned schema
 opt|doctor|check||
 flag|fleet status|json|j||Print the status as JSON
@@ -453,13 +499,17 @@ flag|fleet push|cmd||command|Run this command instead of an update
 flag|fleet push|jobs|j|n|How many hosts at once
 flag|fleet push|dry-run|n||Print the plan and connect to no host
 flag|fleet push|verify-hosts|||Refuse a host whose key is not known
+usage|fleet push|<user@host>
 flag|fleet drift show|agents|||Each host's agent versions, hooks and AI policy
+usage|fleet log show|[<count>]
+usage|fleet policy set|<advisory|strict>
 flag|fleet posture show|json|j||Print the report as JSON
 flag|fleet posture export|output|o|file|Write it to a file (default stdout)
 flag|fleet posture export|json|j||Accepted; the export is always JSON
 flag|fleet posture verify|signers||file|Allowed signers file (default git's own)
 flag|fleet posture verify|max-age||seconds|Reject an older report (default 604800, 7 days)
 flag|fleet posture verify|json|j||Print the verdict as JSON
+usage|fleet posture verify|<file> [options]
 flag|mcp list|json|j||Print the servers as JSON
 flag|mcp check|strict|s||Treat policy warnings as errors
 flag|mcp check|json|j||Print a JSON summary
@@ -467,10 +517,15 @@ flag|mcp check|tools|t||Compare each server's tools with the approved ones
 pass|mcp serve|options||
 opt|mcp|check||
 flag|secret status|json|||Print the result as JSON with a versioned schema
+usage|secret new|[<file>]
 flag|secret show|raw|||Only the value, with nothing around it
+usage|secret show|<KEY> [--raw]
+usage|secret set|<KEY> [<value>]
 pass|secret set|words||
 flag|secret export|shell||name|Print it in this shell's syntax
+usage|secret export|[<bucket>] [--shell posix|fish|nu]
 flag|secret key list|json|||Print the result as JSON with a versioned schema
+usage|secret key new|[<key> [<file>]]
 flag|secret cert new|ttl||time|How long the certificate is valid
 flag|secret cert new|principal||name|The user name it is valid for
 flag|security status|json|||Print the result as JSON with a versioned schema
@@ -488,10 +543,16 @@ flag|security lock apply|dry-run|n||Print the commands and run none
 flag|security usb show|json|||Print the result as JSON with a versioned schema
 flag|security usb apply|dry-run|n||Print the commands and run none
 flag|session new|cwd||dir|The directory it starts in
+usage|session new|<name> [--cwd <folder>] [command...]
 pass|session new|words||
+usage|session open|<name>
+usage|session stop|<name>
 flag|session restore|yes|y||Start them without asking
 flag|session restore|dry-run|n||Only list them
+usage|session restore|[<name>]
 flag|shell status|json|||Print the result as JSON with a versioned schema
+usage|shell alias list|[<text>]
+usage|shell alias show|<alias>
 flag|shell alias status|tiers|||Show which ecosystem tiers are enabled
 flag|shell alias export|output|o|file|Write it to this file
 flag|system update|yes|y||Answer yes to every question
@@ -501,28 +562,36 @@ flag|system clean|logs|||Rotate the logs instead
 flag|system clean|yes|y||Prune without asking
 flag|system show|json|||Print the result as JSON with a versioned schema
 arg|system schedule set|weekly daily off||
+usage|system schedule set|<daily|weekly|off>
 flag|system settings show|json|||Print the result as JSON with a versioned schema
 flag|system icloud status|json|||Print the result as JSON with a versioned schema
+usage|theme set|<name>
 pass|theme set|options||
 flag|theme wallpaper set|interval||seconds|With rotate: how long each one stays
 flag|theme wallpaper set|once|||With rotate: change it one time
 flag|theme wallpaper set|light|||With rotate: light ones only
 flag|theme wallpaper set|dark|||With rotate: dark ones only
 flag|theme font list|json|||Print the result as JSON with a versioned schema
+usage|theme font install|[<name>...]
 flag|tool list|json|j||Print the toolchains as JSON
+usage|tool install|[<tool@version>...]
 pass|tool install|options||
+usage|tool update|[<tool>...]
 pass|tool update|options||
 flag|tool remove|yes|y||Remove without asking
 flag|tool remove|dry-run|n||Say what would be removed and remove nothing
+usage|tool set|<tool@version>
 pass|tool set|options||
 flag|tool export|format||name|json, ndjson or another listed format
 flag|tool export|output|o|file|Write it to this file
 flag|tool export|pretty|||Print it over several lines
 flag|tool export|compact|||Print it on one line
 arg|tool new|python go node packer molecule||
+usage|tool new|<language> <name>
 flag|ui select|header||text|The line above the list
 flag|ui select|prompt||text|What stands before the search
 flag|ui run|label||text|What the line says
+usage|ui run|[--label <text>] <command> [args...]
 pass|ui run|words||
 alias|agent a2a-card|deprecated|agent card show --a2a|0.2.582
 alias|mode|removed|agent mode|0.2.538

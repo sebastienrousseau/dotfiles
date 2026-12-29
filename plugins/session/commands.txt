@@ -11,6 +11,10 @@ cmd|session open|@session open|read|Attach to a session
 cmd|session stop|@session stop|write|End a session
 cmd|session restore|@session restore|write|Start again the sessions that ended by themselves
 flag|session new|cwd||dir|The directory it starts in
+usage|session new|<name> [--cwd <folder>] [command...]
 pass|session new|words||
+usage|session open|<name>
+usage|session stop|<name>
 flag|session restore|yes|y||Start them without asking
 flag|session restore|dry-run|n||Only list them
+usage|session restore|[<name>]

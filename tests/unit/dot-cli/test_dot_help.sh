@@ -52,6 +52,39 @@ done < <(awk -F'|' '$1 == "alias" && $3 == "shortcut" { print $2 }' "$TABLE")
 assert_equals "" "$missing" "every shortcut is listed with its target"
 assert_output_not_contains "upgrade" "cat '$WORK/out'" "no deprecated name"
 
+# A command that needs a name or a file says so before you leave it out.
+test_start "help_shows_the_words_a_command_needs"
+silent=""
+while read -r spelling; do
+  rc=0
+  # shellcheck disable=SC2086 # the words of a spelling
+  dot $spelling || rc=$?
+  [[ "$rc" == 64 ]] || silent+=" $spelling:$rc"
+  # shellcheck disable=SC2086
+  dot $spelling --help
+  grep -qE "^Usage: dot $spelling (<|\[<profile>\] <)" "$WORK/out" || silent+=" $spelling"
+done <<'SPELLINGS'
+agent skill install
+ai pattern show
+ai send
+cli registry set
+cli show
+config add
+fleet policy set
+secret set
+secret show
+session new
+session open
+session stop
+tool new
+SPELLINGS
+assert_equals "" "$silent" "it ends with 64 without them, and its help names them"
+
+test_start "a_command_that_takes_your_words_has_a_usage_line"
+missing="$(awk -F'|' '$1 == "usage" { has[$2] = 1 } $1 == "pass" && $3 == "words" { takes[$2] = 1 }
+  END { for (c in takes) if (!has[c]) print c }' "$TABLE")"
+assert_equals "" "$missing" "each says what its words are"
+
 test_start "help_all_lists_every_built_spelling_once"
 dot help all
 want="$(field cmd 3 | grep -c .)"

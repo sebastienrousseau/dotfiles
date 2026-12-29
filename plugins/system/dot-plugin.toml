@@ -90,6 +90,7 @@ object = "schedule"
 verb = "set"
 effect = "write"
 summary = "Set the maintenance schedule"
+usage = "<daily|weekly|off>"
 
 [commands.args]
 values = ["weekly", "daily", "off"]

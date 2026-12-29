@@ -101,6 +101,7 @@
      "effect": "write",
      "summary": "Run an agent task",
      "built": true,
+     "usage": "[<profile>] <command> [args...]",
      "flags": [
       {
        "long": "sandbox",
@@ -123,6 +124,7 @@
      "effect": "write",
      "summary": "Pause running agents and what they started",
      "built": true,
+     "usage": "--all | <pid|agent>... [--dry-run]",
      "flags": [
       {
        "long": "all",
@@ -140,6 +142,7 @@
      "effect": "write",
      "summary": "Resume the agents that suspend paused",
      "built": true,
+     "usage": "[<pid|agent>...] [--dry-run]",
      "flags": [
       {
        "long": "dry-run",
@@ -164,13 +167,15 @@
      "spelling": "agent mode show",
      "effect": "read",
      "summary": "One mode in detail",
-     "built": true
+     "built": true,
+     "usage": "<profile>"
     },
     {
      "spelling": "agent mode set",
      "effect": "write",
      "summary": "Switch mode",
      "built": true,
+     "usage": "<profile> [--sandbox | --no-sandbox]",
      "flags": [
       {
        "long": "sandbox",
@@ -209,19 +214,22 @@
      "spelling": "agent log show",
      "effect": "read",
      "summary": "The agent log",
-     "built": true
+     "built": true,
+     "usage": "[<count>]"
     },
     {
      "spelling": "agent checkpoint list",
      "effect": "read",
      "summary": "Saved checkpoints",
-     "built": true
+     "built": true,
+     "usage": "[<count>]"
     },
     {
      "spelling": "agent checkpoint save",
      "effect": "write",
      "summary": "Save a checkpoint",
      "built": true,
+     "usage": "[<profile>] <command> [args...]",
      "passes": "words"
     },
     {
@@ -229,6 +237,7 @@
      "effect": "read",
      "summary": "What the sandbox lets an agent do here",
      "built": true,
+     "usage": "[<agent>] [--no-network]",
      "flags": [
       {
        "long": "no-network",
@@ -299,6 +308,7 @@
      "effect": "write",
      "summary": "Install one skill folder for every agent",
      "built": true,
+     "usage": "<folder> [--force] [--dry-run]",
      "flags": [
       {
        "long": "force",
@@ -325,6 +335,7 @@
      "effect": "write",
      "summary": "Run a command as a delegate",
      "built": true,
+     "usage": "<name> <command> [args...]",
      "passes": "words",
      "lock": false
     },
@@ -345,6 +356,7 @@
      "effect": "write",
      "summary": "Run a command under a mode",
      "built": true,
+     "usage": "[<profile>] <command> [args...]",
      "flags": [
       {
        "long": "sandbox",
@@ -446,6 +458,7 @@
      "effect": "write",
      "summary": "Install agents",
      "built": true,
+     "usage": "[all | <agent>...] [--yes]",
      "flags": [
       {
        "long": "yes",
@@ -459,6 +472,7 @@
      "effect": "write",
      "summary": "Move AI tool pins to their newest releases and install them",
      "built": true,
+     "usage": "[<agent>...]",
      "flags": [
       {
        "long": "check",
@@ -476,6 +490,7 @@
      "effect": "write",
      "summary": "Start an agent",
      "built": true,
+     "usage": "[<agent>] [args...]",
      "flags": [
       {
        "long": "bg",
@@ -531,6 +546,7 @@
      "effect": "write",
      "summary": "Run an agent once",
      "built": true,
+     "usage": "[<agent>] [--style <name>] \"<task>\"",
      "flags": [
       {
        "long": "style",
@@ -578,6 +594,7 @@
      "effect": "read",
      "summary": "Run the gateway in the foreground",
      "built": true,
+     "usage": "[stop | status]",
      "passes": "options"
     },
     {
@@ -585,6 +602,7 @@
      "effect": "write",
      "summary": "Authenticate an agent",
      "built": true,
+     "usage": "[<agent>]",
      "lock": false
     },
     {
@@ -605,6 +623,7 @@
      "effect": "read",
      "summary": "Ask about the local context",
      "built": true,
+     "usage": "<question...>",
      "passes": "words"
     },
     {
@@ -704,13 +723,15 @@
      "spelling": "ai pattern show",
      "effect": "read",
      "summary": "One prompt pattern",
-     "built": true
+     "built": true,
+     "usage": "<name>"
     },
     {
      "spelling": "ai pattern edit",
      "effect": "write",
      "summary": "Edit a prompt pattern",
      "built": true,
+     "usage": "<name>",
      "lock": false
     },
     {
@@ -754,6 +775,7 @@
      "effect": "read",
      "summary": "Write patterns as herdr-core templates",
      "built": true,
+     "usage": "--hc [--agent <agent>] [<name>...]",
      "flags": [
       {
        "long": "hc",
@@ -792,6 +814,7 @@
      "effect": "write",
      "summary": "Give a background agent text and submit it",
      "built": true,
+     "usage": "<name> <text...>",
      "passes": "words",
      "lock": false
     },
@@ -800,6 +823,7 @@
      "effect": "read",
      "summary": "Wait until a background agent stops working",
      "built": true,
+     "usage": "[<name>] [--timeout <seconds>]",
      "flags": [
       {
        "long": "timeout",
@@ -997,6 +1021,7 @@
      "effect": "read",
      "summary": "Write attestation evidence",
      "built": true,
+     "usage": "[<file>] [options]",
      "flags": [
       {
        "long": "json",
@@ -1022,6 +1047,7 @@
      "effect": "read",
      "summary": "Verify evidence",
      "built": true,
+     "usage": "[<file>] [options]",
      "flags": [
       {
        "long": "json",
@@ -1079,13 +1105,15 @@
      "spelling": "cli show",
      "effect": "read",
      "summary": "One plugin in detail",
-     "built": true
+     "built": true,
+     "usage": "<name>"
     },
     {
      "spelling": "cli install",
      "effect": "write",
      "summary": "Install a plugin",
      "built": true,
+     "usage": "<name> [--yes | --dry-run]",
      "flags": [
       {
        "long": "yes",
@@ -1104,6 +1132,7 @@
      "effect": "write",
      "summary": "Update one installed plugin, or all of them",
      "built": true,
+     "usage": "[<name>] [--yes | --dry-run]",
      "flags": [
       {
        "long": "yes",
@@ -1122,6 +1151,7 @@
      "effect": "write",
      "summary": "Remove a plugin dot installed",
      "built": true,
+     "usage": "<name> [--yes | --dry-run]",
      "flags": [
       {
        "long": "yes",
@@ -1139,13 +1169,15 @@
      "spelling": "cli verify",
      "effect": "read",
      "summary": "Check installed plugins against what was published",
-     "built": true
+     "built": true,
+     "usage": "[<name>]"
     },
     {
      "spelling": "cli new",
      "effect": "write",
      "summary": "Create a plugin that runs, in a checkout",
      "built": true,
+     "usage": "<name> [--lang bash|go|rust] [--dir <checkout>]",
      "flags": [
       {
        "long": "lang",
@@ -1163,7 +1195,8 @@
      "spelling": "cli completion show",
      "effect": "read",
      "summary": "Print a completion script",
-     "built": true
+     "built": true,
+     "usage": "<bash|zsh|fish|nu|pwsh>"
     },
     {
      "spelling": "cli registry show",
@@ -1175,7 +1208,8 @@
      "spelling": "cli registry set",
      "effect": "write",
      "summary": "Point at another plugin registry",
-     "built": true
+     "built": true,
+     "usage": "<url>"
     },
     {
      "spelling": "cli hook status",
@@ -1195,6 +1229,7 @@
      "effect": "write",
      "summary": "Record an agent hook event read on stdin",
      "built": true,
+     "usage": "[--agent <id>] [<payload>]",
      "passes": "options",
      "lock": false
     },
@@ -1305,6 +1340,7 @@
      "effect": "read",
      "summary": "Pending changes and last apply",
      "built": true,
+     "usage": "[<file>...]",
      "passes": "options"
     },
     {
@@ -1312,6 +1348,7 @@
      "effect": "read",
      "summary": "What apply would change",
      "built": true,
+     "usage": "[<file>...]",
      "passes": "options"
     },
     {
@@ -1361,6 +1398,7 @@
      "effect": "write",
      "summary": "Open the source, or a managed file, in $EDITOR",
      "built": true,
+     "usage": "[<file>...]",
      "args": {
       "complete": "files"
      },
@@ -1371,6 +1409,7 @@
      "effect": "write",
      "summary": "Start managing an existing file",
      "built": true,
+     "usage": "<file>...",
      "args": {
       "complete": "files"
      },
@@ -1400,6 +1439,7 @@
      "effect": "write",
      "summary": "First-time setup of the dotfiles",
      "built": true,
+     "usage": "<user>[/<repository>] | <clone URL>",
      "flags": [
       {
        "long": "dry-run",
@@ -1444,7 +1484,8 @@
      "spelling": "config export",
      "effect": "read",
      "summary": "Write a portable bundle",
-     "built": true
+     "built": true,
+     "usage": "[<folder>]"
     },
     {
      "spelling": "config uninstall",
@@ -1483,13 +1524,15 @@
      "spelling": "config profile set",
      "effect": "write",
      "summary": "Switch profile",
-     "built": true
+     "built": true,
+     "usage": "<name>"
     },
     {
      "spelling": "config import",
      "effect": "write",
      "summary": "Restore from an exported bundle",
      "built": true,
+     "usage": "<bundle.tar.zst> [--yes]",
      "flags": [
       {
        "long": "yes",
@@ -1734,6 +1777,7 @@
      "effect": "write",
      "summary": "Restore from a backup",
      "built": true,
+     "usage": "[<backup>] [options]",
      "flags": [
       {
        "long": "list",
@@ -1769,6 +1813,7 @@
      "effect": "write",
      "summary": "Put back the files the last apply changed",
      "built": true,
+     "usage": "[<command>] [options]",
      "flags": [
       {
        "long": "force",
@@ -1950,7 +1995,8 @@
      "spelling": "doctor metric list",
      "effect": "read",
      "summary": "Recorded metrics",
-     "built": true
+     "built": true,
+     "usage": "[<count>]"
     },
     {
      "spelling": "doctor report show",
@@ -2171,6 +2217,7 @@
      "effect": "write",
      "summary": "Send configuration to a host",
      "built": true,
+     "usage": "<user@host>",
      "flags": [
       {
        "long": "agents",
@@ -2225,7 +2272,8 @@
      "spelling": "fleet log show",
      "effect": "read",
      "summary": "Fleet events",
-     "built": true
+     "built": true,
+     "usage": "[<count>]"
     },
     {
      "spelling": "fleet policy show",
@@ -2237,7 +2285,8 @@
      "spelling": "fleet policy set",
      "effect": "write",
      "summary": "Enforce a fleet policy",
-     "built": true
+     "built": true,
+     "usage": "<advisory|strict>"
     },
     {
      "spelling": "fleet posture show",
@@ -2278,6 +2327,7 @@
      "effect": "read",
      "summary": "Check another machine's signed report",
      "built": true,
+     "usage": "<file> [options]",
      "flags": [
       {
        "long": "signers",
@@ -2412,7 +2462,8 @@
      "spelling": "secret new",
      "effect": "write",
      "summary": "Create the secrets file",
-     "built": true
+     "built": true,
+     "usage": "[<file>]"
     },
     {
      "spelling": "secret list",
@@ -2425,6 +2476,7 @@
      "effect": "read",
      "summary": "One secret",
      "built": true,
+     "usage": "<KEY> [--raw]",
      "flags": [
       {
        "long": "raw",
@@ -2437,6 +2489,7 @@
      "effect": "write",
      "summary": "Store one secret",
      "built": true,
+     "usage": "<KEY> [<value>]",
      "passes": "words"
     },
     {
@@ -2444,6 +2497,7 @@
      "effect": "read",
      "summary": "Print secrets as environment",
      "built": true,
+     "usage": "[<bucket>] [--shell posix|fish|nu]",
      "flags": [
       {
        "long": "shell",
@@ -2475,7 +2529,8 @@
      "spelling": "secret key new",
      "effect": "write",
      "summary": "Encrypt an SSH key with age",
-     "built": true
+     "built": true,
+     "usage": "[<key> [<file>]]"
     },
     {
      "spelling": "secret cert list",
@@ -2861,6 +2916,7 @@
      "effect": "write",
      "summary": "Start a named session",
      "built": true,
+     "usage": "<name> [--cwd <folder>] [command...]",
      "flags": [
       {
        "long": "cwd",
@@ -2874,19 +2930,22 @@
      "spelling": "session open",
      "effect": "read",
      "summary": "Attach to a session",
-     "built": true
+     "built": true,
+     "usage": "<name>"
     },
     {
      "spelling": "session stop",
      "effect": "write",
      "summary": "End a session",
-     "built": true
+     "built": true,
+     "usage": "<name>"
     },
     {
      "spelling": "session restore",
      "effect": "write",
      "summary": "Start again the sessions that ended by themselves",
      "built": true,
+     "usage": "[<name>]",
      "flags": [
       {
        "long": "yes",
@@ -2956,7 +3015,8 @@
      "spelling": "shell alias list",
      "effect": "read",
      "summary": "Aliases and where each is defined; a term searches them",
-     "built": true
+     "built": true,
+     "usage": "[<text>]"
     },
     {
      "spelling": "shell alias check",
@@ -2968,7 +3028,8 @@
      "spelling": "shell alias show",
      "effect": "read",
      "summary": "Where one alias comes from",
-     "built": true
+     "built": true,
+     "usage": "<alias>"
     },
     {
      "spelling": "shell alias status",
@@ -3132,6 +3193,7 @@
      "effect": "write",
      "summary": "Set the maintenance schedule",
      "built": true,
+     "usage": "<daily|weekly|off>",
      "args": {
       "values": [
        "weekly",
@@ -3246,6 +3308,7 @@
      "effect": "write",
      "summary": "Switch theme everywhere",
      "built": true,
+     "usage": "<name>",
      "passes": "options"
     },
     {
@@ -3290,7 +3353,8 @@
      "spelling": "theme font install",
      "effect": "write",
      "summary": "Install the configured fonts",
-     "built": true
+     "built": true,
+     "usage": "[<name>...]"
     }
    ],
    "aliases": [
@@ -3334,6 +3398,7 @@
      "effect": "write",
      "summary": "Install the configured toolchains",
      "built": true,
+     "usage": "[<tool@version>...]",
      "passes": "options"
     },
     {
@@ -3341,6 +3406,7 @@
      "effect": "write",
      "summary": "Upgrade toolchains",
      "built": true,
+     "usage": "[<tool>...]",
      "passes": "options"
     },
     {
@@ -3366,6 +3432,7 @@
      "effect": "write",
      "summary": "Pin a toolchain version",
      "built": true,
+     "usage": "<tool@version>",
      "passes": "options"
     },
     {
@@ -3400,6 +3467,7 @@
      "effect": "write",
      "summary": "Create a project from a template",
      "built": true,
+     "usage": "<language> <name>",
      "args": {
       "values": [
        "python",
@@ -3502,6 +3570,7 @@
      "effect": "write",
      "summary": "Run a command behind one line; show its output if it fails",
      "built": true,
+     "usage": "[--label <text>] <command> [args...]",
      "flags": [
       {
        "long": "label",

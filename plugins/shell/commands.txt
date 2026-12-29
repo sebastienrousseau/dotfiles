@@ -17,6 +17,8 @@ cmd|shell alias status|@shell alias status|read|Alias counts; --tiers for the ec
 cmd|shell alias export|@shell alias export|read|Print the alias cheatsheet
 run|shell update --prewarm|@shell update --prewarm||
 flag|shell status|json|||Print the result as JSON with a versioned schema
+usage|shell alias list|[<text>]
+usage|shell alias show|<alias>
 flag|shell alias status|tiers|||Show which ecosystem tiers are enabled
 flag|shell alias export|output|o|file|Write it to this file
 alias|cd|shortcut|config path|

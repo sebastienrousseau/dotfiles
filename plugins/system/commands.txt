@@ -26,6 +26,7 @@ flag|system clean|logs|||Rotate the logs instead
 flag|system clean|yes|y||Prune without asking
 flag|system show|json|||Print the result as JSON with a versioned schema
 arg|system schedule set|weekly daily off||
+usage|system schedule set|<daily|weekly|off>
 flag|system settings show|json|||Print the result as JSON with a versioned schema
 flag|system icloud status|json|||Print the result as JSON with a versioned schema
 alias|update|shortcut|system update|

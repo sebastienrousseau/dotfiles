@@ -42,27 +42,39 @@ run|agent card show --a2a|@agent card show --a2a||
 flag|agent run|sandbox|||In the OS sandbox, writing only here (the default)
 flag|agent run|no-sandbox|||Without the sandbox: it can reach what you can
 flag|agent run|no-network|||In the sandbox, with the network cut
+usage|agent run|[<profile>] <command> [args...]
 pass|agent run|words||
 flag|agent suspend|all|||Every agent of yours, not only those named by PID or name
 flag|agent suspend|dry-run|n||List the agents and pause none
+usage|agent suspend|--all | <pid|agent>... [--dry-run]
 flag|agent resume|dry-run|n||List the agents and resume none
+usage|agent resume|[<pid|agent>...] [--dry-run]
+usage|agent mode show|<profile>
 flag|agent mode set|sandbox|||Run agents in the OS sandbox again
 flag|agent mode set|no-sandbox|||Run agents without the sandbox from now on
+usage|agent mode set|<profile> [--sandbox | --no-sandbox]
 flag|agent card show|json|j||Print the card as JSON
 flag|agent card show|a2a|||The published A2A card (.well-known/agent-card.json) instead
+usage|agent log show|[<count>]
+usage|agent checkpoint list|[<count>]
+usage|agent checkpoint save|[<profile>] <command> [args...]
 pass|agent checkpoint save|words||
 flag|agent policy show|no-network|||With the network cut
 arg|agent policy show|claude codex copilot goose crush amp continue kimi perplexity agy ollama opencode aider autohand qwen||
+usage|agent policy show|[<agent>] [--no-network]
 flag|agent budget show|json|||Print them as JSON (agent/budget.v1)
 flag|agent skill list|json|||Print them as JSON (agent/skills.v1)
 flag|agent skill check|json|||Print them as JSON (agent/skills.v1)
 flag|agent skill install|force|||Replace a different skill of that name
 flag|agent skill install|dry-run|n||Say what would be copied and copy nothing
 arg|agent skill install||files|
+usage|agent skill install|<folder> [--force] [--dry-run]
+usage|agent delegate run|<name> <command> [args...]
 pass|agent delegate run|words||
 flag|agent mode run|sandbox|||Run it inside the sandbox
 flag|agent mode run|no-sandbox|||Run it without the sandbox
 flag|agent mode run|no-network|||Give it no network (in the sandbox)
+usage|agent mode run|[<profile>] <command> [args...]
 pass|agent mode run|words||
 flag|agent card check|json|j||Print the result as JSON
 flag|agent card check|strict|s||Fail on a warning too

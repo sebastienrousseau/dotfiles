@@ -33,12 +33,16 @@ flag|fleet push|cmd||command|Run this command instead of an update
 flag|fleet push|jobs|j|n|How many hosts at once
 flag|fleet push|dry-run|n||Print the plan and connect to no host
 flag|fleet push|verify-hosts|||Refuse a host whose key is not known
+usage|fleet push|<user@host>
 flag|fleet drift show|agents|||Each host's agent versions, hooks and AI policy
+usage|fleet log show|[<count>]
+usage|fleet policy set|<advisory|strict>
 flag|fleet posture show|json|j||Print the report as JSON
 flag|fleet posture export|output|o|file|Write it to a file (default stdout)
 flag|fleet posture export|json|j||Accepted; the export is always JSON
 flag|fleet posture verify|signers||file|Allowed signers file (default git's own)
 flag|fleet posture verify|max-age||seconds|Reject an older report (default 604800, 7 days)
 flag|fleet posture verify|json|j||Print the verdict as JSON
+usage|fleet posture verify|<file> [options]
 alias|teleport|removed|fleet push|0.2.538
 ent|fleet|events ns enforce help||

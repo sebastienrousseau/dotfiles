@@ -91,6 +91,7 @@ summary = "Refuse a host whose key is not known"
 verb = "push"
 effect = "write"
 summary = "Send configuration to a host"
+usage = "<user@host>"
 
 [[commands.flags]]
 long = "agents"
@@ -142,6 +143,7 @@ object = "log"
 verb = "show"
 effect = "read"
 summary = "Fleet events"
+usage = "[<count>]"
 
 [[commands]]
 object = "policy"
@@ -154,6 +156,7 @@ object = "policy"
 verb = "set"
 effect = "write"
 summary = "Enforce a fleet policy"
+usage = "<advisory|strict>"
 
 [[commands]]
 object = "posture"
@@ -191,6 +194,7 @@ verb = "verify"
 effect = "read"
 output = "fleet/posture-check.v1"
 summary = "Check another machine's signed report"
+usage = "<file> [options]"
 
 [[commands.flags]]
 long = "signers"

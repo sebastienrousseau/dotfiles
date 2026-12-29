@@ -27,12 +27,14 @@ default = "show"
 verb = "status"
 effect = "read"
 summary = "Pending changes and last apply"
+usage = "[<file>...]"
 passes = "options"
 
 [[commands]]
 verb = "diff"
 effect = "read"
 summary = "What apply would change"
+usage = "[<file>...]"
 passes = "options"
 
 [[commands]]
@@ -75,6 +77,7 @@ verb = "edit"
 effect = "write"
 lock = false
 summary = "Open the source, or a managed file, in $EDITOR"
+usage = "[<file>...]"
 
 [commands.args]
 complete = "files"
@@ -83,6 +86,7 @@ complete = "files"
 verb = "add"
 effect = "write"
 summary = "Start managing an existing file"
+usage = "<file>..."
 passes = "options"
 
 [commands.args]
@@ -108,6 +112,7 @@ summary = "Open the message in the editor first"
 verb = "init"
 effect = "write"
 summary = "First-time setup of the dotfiles"
+usage = "<user>[/<repository>] | <clone URL>"
 
 [[commands.flags]]
 long = "dry-run"
@@ -147,6 +152,7 @@ summary = "Apply safe fixes"
 verb = "export"
 effect = "read"
 summary = "Write a portable bundle"
+usage = "[<folder>]"
 
 [[commands]]
 verb = "uninstall"
@@ -181,11 +187,13 @@ object = "profile"
 verb = "set"
 effect = "write"
 summary = "Switch profile"
+usage = "<name>"
 
 [[commands]]
 verb = "import"
 effect = "write"
 summary = "Restore from an exported bundle"
+usage = "<bundle.tar.zst> [--yes]"
 
 [[commands.flags]]
 long = "yes"
