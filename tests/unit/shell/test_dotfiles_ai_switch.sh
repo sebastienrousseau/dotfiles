@@ -50,5 +50,10 @@ both() {
       "$(switch_line dot_config/powershell/Microsoft.PowerShell_profile.ps1.tmpl)"$'\n''$env:DOTFILES_AI'
 }
 
+# install.sh's own apply, that one function, with a chezmoi that says what it got.
+# shellcheck disable=SC2016
+both installer bash -c 'chezmoi() { echo "$DOTFILES_AI"; }; DOTFILES_APPLY_UMASK=022; eval "$1"; chezmoi_apply' _ \
+  "$(awk '/^chezmoi_apply\(\) \{/, /^\}/' "$REPO_ROOT/install.sh")"
+
 echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"
 [[ "$TESTS_FAILED" -eq 0 ]]

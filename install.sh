@@ -148,7 +148,7 @@ chezmoi_apply() {
   [[ "${DOTFILES_NONINTERACTIVE:-0}" != "1" ]] || flags+=(--force --no-tty)
   (
     umask "$DOTFILES_APPLY_UMASK"
-    DOTFILES_AI=1 chezmoi apply ${flags[@]+"${flags[@]}"}
+    DOTFILES_AI="${DOTFILES_AI:-1}" chezmoi apply ${flags[@]+"${flags[@]}"}
   )
 }
 
