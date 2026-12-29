@@ -295,3 +295,9 @@ fn a_codex_item_that_is_no_call_is_not_shown() {
     let names = c.changes.iter().map(|(id, _)| id.as_str());
     assert_eq!(names.collect::<Vec<_>>(), ["a", "c", "b"], "each once");
 }
+
+#[test]
+fn a_count_of_tokens_without_a_limit_is_not_shown() {
+    let usage = r#"{"method":"thread/tokenUsage/updated","params":{"tokenUsage":{"last":{"totalTokens":5}}}}"#;
+    assert_eq!(open(Access::Supervised).read(usage), Reply::default());
+}

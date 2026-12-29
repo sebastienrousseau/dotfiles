@@ -143,16 +143,26 @@ pub fn stated_background(environment: &Environment) -> Background {
 /// Whether this process may use the terminal. One in the background would be
 /// stopped by the system for trying.
 fn is_in_foreground() -> bool {
-    let groups = std::fs::read_to_string("/proc/self/stat").map_or_else(
+    let groups = groups(ABOUT_US);
+    let mut groups = groups.split_whitespace();
+    let own = groups.next();
+    own.is_some() && own == groups.next()
+}
+
+/// Where Linux tells a process about itself.
+const ABOUT_US: &str = "/proc/self/stat";
+
+/// The group of this process and the one that has the terminal, as `file`
+/// says; where there is no such file, `ps` does.
+fn groups(file: &str) -> String {
+    std::fs::read_to_string(file).map_or_else(
         |_| {
             let id = std::process::id().to_string();
             let ps = Command::new("ps")
                 .args(["-o", "pgid=,tpgid=", "-p", &id])
                 .output();
-            ps.map_or_else(
-                |_| String::new(),
-                |out| String::from_utf8_lossy(&out.stdout).into_owned(),
-            )
+            let said = ps.map(|out| out.stdout).unwrap_or_default();
+            String::from_utf8_lossy(&said).into_owned()
         },
         // "pid (name) state ppid pgrp session tty tpgid ...", and the name
         // may hold spaces and brackets.
@@ -161,21 +171,17 @@ fn is_in_foreground() -> bool {
             let fields: Vec<&str> = after.split_whitespace().collect();
             [2, 5].map(|i| *fields.get(i).unwrap_or(&"")).join(" ")
         },
-    );
-    let mut groups = groups.split_whitespace();
-    let own = groups.next();
-    own.is_some() && own == groups.next()
+    )
 }
 
 /// Asks `terminal` for its background; `None` when it does not say.
 fn ask(terminal: &mut impl Backend, patience: Duration) -> Result<Option<Rgb>, Interrupted> {
-    if terminal.enter().is_err() {
-        return Ok(None);
-    }
     let (sender, answers) = mpsc::channel();
-    terminal.start_input(Box::new(move |input| sender.send(input).is_ok()));
-    let output = terminal.output();
-    let asked = output.write_all(QUESTION).and_then(|()| output.flush());
+    let asked = terminal.enter().and_then(|()| {
+        terminal.start_input(Box::new(move |input| sender.send(input).is_ok()));
+        let output = terminal.output();
+        output.write_all(QUESTION).and_then(|()| output.flush())
+    });
     let answer = asked.map_or(Ok(None), |()| wait_for_answer(&answers, patience));
     // What cannot be put back cannot be told either: the terminal is gone.
     let _ = terminal.leave();
@@ -277,6 +283,17 @@ mod tests {
             detect(&[("CLICOLOR_FORCE", "1"), ("NO_COLOR", "1")]),
             Profile::Plain
         );
+    }
+
+    #[test]
+    fn ps_and_the_system_name_the_same_groups() {
+        let words = |file| {
+            let groups = groups(file);
+            groups.split_whitespace().map(str::to_owned).collect()
+        };
+        let (by_ps, by_file): (Vec<_>, Vec<_>) = (words("/no/such/file"), words(ABOUT_US));
+        assert_eq!(by_ps.len(), 2, "{by_ps:?}");
+        assert_eq!(by_ps[0], by_file[0]);
     }
 
     #[test]

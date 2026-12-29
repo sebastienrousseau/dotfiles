@@ -297,3 +297,31 @@ fn a_line_is_joined_with_what_another_screen_wrote() {
     );
     assert_eq!(joined.access, Access::Supervised);
 }
+
+#[test]
+fn a_write_is_taken_back_unless_somebody_wrote_after_it() {
+    let folder = Folder::new();
+    let path = folder.write("a.jsonl", "first\n");
+    let open = || private().append(true).open(&path).unwrap();
+    let mut counted = Counted {
+        file: open(),
+        written: 0,
+    };
+    counted.write_all(b"half").unwrap();
+    counted.take_back().unwrap();
+    assert_eq!(fs::read_to_string(&path).unwrap(), "first\n");
+    counted.written = 0;
+    counted.write_all(b"half").unwrap();
+    open().write_all(b"theirs").unwrap();
+    counted.take_back().unwrap();
+    assert_eq!(fs::read_to_string(&path).unwrap(), "first\nhalftheirs");
+}
+
+#[test]
+fn a_thread_on_a_full_disk_is_an_error() {
+    // Linux has a file that is always full; elsewhere it cannot be made.
+    let folder = Folder::new();
+    std::os::unix::fs::symlink("/dev/full", folder.path.join("a.jsonl")).unwrap();
+    let store = Store::new(folder.path.clone());
+    assert!(store.append("a", &[Item::Worked(1)]).is_err());
+}

@@ -99,7 +99,7 @@ fn query(names: &str, since: &str) -> String {
 
 impl Runs {
     /// Counts one row; `None` when it is no run of the window.
-    fn count(&mut self, row: &str, from: &str, zone: &Zone) -> Option<()> {
+    pub(super) fn count(&mut self, row: &str, from: &str, zone: &Zone) -> Option<()> {
         let fields: Vec<&str> = row.splitn(COLUMNS.len(), '|').collect();
         let [
             time,

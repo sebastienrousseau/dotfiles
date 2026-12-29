@@ -174,7 +174,7 @@ fn a_screen_that_is_told_to_end_keeps_the_turn_as_stopped() {
 
 #[test]
 fn no_agent_runs_on_after_a_signal() {
-    for name in ["-HUP", "-TERM", "-KILL"] {
+    for name in ["-HUP", "-INT", "-TERM", "-KILL"] {
         nothing_is_left_after(name, |window| signal(window, name));
     }
 }

@@ -174,19 +174,12 @@ impl Screen {
             self.menu = None;
             return;
         };
-        if self
-            .menu
-            .as_ref()
-            .is_none_or(|m| m.source != Source::Word(sign))
-        {
-            self.menu = Some(self.word_menu(sign));
-        }
-        if let Some(menu) = &mut self.menu {
-            menu.narrow(&word[1..]);
-            if menu.found().is_empty() && sign != '@' {
-                self.menu = None;
-            }
-        }
+        let open = self.menu.take();
+        let same = open.filter(|menu| menu.source == Source::Word(sign));
+        let mut menu = same.unwrap_or_else(|| self.word_menu(sign));
+        menu.narrow(&word[1..]);
+        let is_kept = !menu.found().is_empty() || sign == '@';
+        self.menu = is_kept.then_some(menu);
     }
 
     fn word_menu(&mut self, sign: char) -> Menu {

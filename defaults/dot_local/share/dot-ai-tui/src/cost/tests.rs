@@ -384,3 +384,22 @@ fn a_model_without_a_price_is_never_shown_as_free() {
     let json = home.report("--json").unwrap();
     assert!(json.contains(r#""unpriced_tokens":1000}"#), "{json}");
 }
+
+#[test]
+fn a_row_that_is_no_run_is_not_counted() {
+    let zone = crate::zone::Zone::default();
+    let mut runs = super::runs::Runs::default();
+    let time = "2026-11-09T10:00:00Z";
+    for row in [
+        String::new(),
+        "a|b".to_owned(),
+        "late|vibe|0|0|0|1|2|3|shop".to_owned(),
+        format!("{time}|--x|0|0|0|1|2|3|shop"),
+        "2026-11-07T10:00:00Z|vibe|0|0|0|1|2|3|shop".to_owned(),
+    ] {
+        assert_eq!(runs.count(&row, "2026-11-08", &zone), None, "{row}");
+    }
+    let row = format!("{time}|vibe|0|0|0|1|2|3|a|b");
+    assert_eq!(runs.count(&row, "2026-11-08", &zone), Some(()));
+    assert_eq!(runs.agents.len(), 1);
+}

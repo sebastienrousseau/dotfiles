@@ -151,21 +151,23 @@ pub fn draw(
     let program = Program::new(Live::new(styles));
     let sender = program.sender();
     thread::spawn(move || {
-        for event in text::lines(input).filter_map(|line| Event::parse(&line)) {
-            if !sender.send(News::Event(event)) {
-                return;
-            }
-        }
-        sender.send(News::EndOfInput);
+        let mut events = text::lines(input).filter_map(|line| Event::parse(&line));
+        // Nobody listens any more once the drawing has ended.
+        let _ =
+            events.all(|event| sender.send(News::Event(event))) && sender.send(News::EndOfInput);
     });
     let screen = WriteOnly {
         output,
         size: window,
     };
-    match program.run_with(screen) {
-        Ok(_) => Ok(()),
-        Err(Error::Io(e)) => Err(e),
-        Err(e) => Err(io::Error::other(e)),
+    program.run_with(screen).map(drop).map_err(why)
+}
+
+/// What the terminal said, or what else ended it.
+fn why(error: Error) -> io::Error {
+    match error {
+        Error::Io(error) => error,
+        other => io::Error::other(other),
     }
 }
 
@@ -180,6 +182,13 @@ mod tests {
 
     fn event(line: &str) -> News {
         News::Event(Event::parse(line).expect("an event"))
+    }
+
+    #[test]
+    fn an_error_of_the_terminal_keeps_its_kind() {
+        let closed = why(Error::Io(io::ErrorKind::BrokenPipe.into()));
+        assert_eq!(closed.kind(), io::ErrorKind::BrokenPipe);
+        assert_eq!(why(Error::Killed).to_string(), "program was killed");
     }
 
     #[test]

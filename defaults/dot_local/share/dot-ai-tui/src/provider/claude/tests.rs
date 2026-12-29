@@ -291,3 +291,9 @@ fn each_request_to_claude_has_a_name_of_its_own() {
     assert!(first.contains("dot-1") && first.contains("initialize"));
     assert!(c.stop().lines[0].contains("dot-2"));
 }
+
+#[test]
+fn an_empty_list_of_models_is_no_news() {
+    let list = r#"{"type":"control_response","response":{"response":{"models":[]}}}"#;
+    assert_eq!(events(&mut session(), list), []);
+}

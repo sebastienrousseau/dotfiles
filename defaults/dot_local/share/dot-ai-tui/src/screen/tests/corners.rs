@@ -216,6 +216,7 @@ fn what_is_not_offered_does_nothing() {
     assert_eq!((screen.at, screen.live.len()), (0, 1));
     screen.open_question();
     assert!(screen.page.is_none(), "nothing is asked");
+    assert_eq!(screen.question_lines(80, 20), (Vec::new(), 0));
     screen.live[0].talk.head.agent = "aider".into();
     screen.next_access();
     assert_eq!(
@@ -236,4 +237,51 @@ fn what_is_not_offered_does_nothing() {
         1,
         "it is offered for once only"
     );
+}
+
+#[test]
+fn a_turn_that_changed_no_file_says_nothing_of_changes() {
+    let mut screen = Screen::new(Stage::new("").world(), "");
+    let live = &mut screen.live[0];
+    live.talk.head = Stage::head("a", "Kept", 60);
+    live.counting = true;
+    let tree = String::new;
+    let _ = screen.hear(vec![News::Changed("a".into(), tree(), tree(), Vec::new())]);
+    assert!(!screen.live[0].counting && screen.talk().items.is_empty());
+}
+
+#[test]
+fn full_access_is_not_given_to_the_next_thread() {
+    let mut screen = Screen::new(Stage::new("").world(), "");
+    let mut head = Stage::head("a", "Kept", 60);
+    for (access, next) in [
+        (Access::Edits, Access::Edits),
+        (Access::Full, Access::Supervised),
+    ] {
+        head.access = access;
+        screen.heads = vec![head.clone()];
+        assert_eq!(screen.new_head().access, next);
+    }
+}
+
+#[test]
+fn files_that_come_when_no_menu_waits_are_kept_for_the_next() {
+    let stage = Stage::new("");
+    let mut screen = Screen::new(stage.world(), "");
+    let _ = screen.hear(vec![News::Files(vec!["a.txt".into()])]);
+    assert!(screen.menu.is_none());
+    screen.composer.set_value("@a");
+    screen.follow_word();
+    assert_eq!(screen.menu.as_ref().unwrap().found().len(), 1);
+}
+
+#[test]
+fn a_thread_whose_line_is_gone_is_opened_from_the_list() {
+    let stage = Stage::new("");
+    let store = stage.world().store;
+    store.save(&Stage::head("a", "Kept", 60)).unwrap();
+    let mut screen = Screen::new(stage.world(), "");
+    std::fs::remove_file(stage.folder.path.join("threads/a.json")).unwrap();
+    screen.open_thread("a");
+    assert_eq!(screen.talk().head.title, "Kept");
 }

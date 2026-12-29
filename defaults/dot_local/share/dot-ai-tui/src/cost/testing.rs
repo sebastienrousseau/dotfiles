@@ -85,10 +85,7 @@ impl Home {
 
     pub(super) fn session(&self, key: &str) -> Session {
         let sessions = sessions_of(&self.index());
-        sessions
-            .into_iter()
-            .find(|s| s.key() == key)
-            .unwrap_or_else(|| panic!("no session {key}"))
+        sessions.into_iter().find(|s| s.key() == key).unwrap()
     }
 
     /// What `cost` prints.
@@ -116,11 +113,7 @@ pub(super) fn append(path: &PathBuf, text: &str) {
 /// One row of a session, by its day and model.
 pub(super) fn row(session: &Session, day: &str, model: &str) -> Row {
     let key = (day.to_owned(), model.to_owned());
-    session
-        .rows
-        .get(&key)
-        .cloned()
-        .unwrap_or_else(|| panic!("no row {key:?} in {session:?}"))
+    session.rows.get(&key).cloned().unwrap()
 }
 
 /// The cost and the requests of a session.

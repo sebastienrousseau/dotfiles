@@ -110,6 +110,14 @@ fn ctrl_c_stops_the_question_for_the_background() {
 }
 
 #[test]
+fn ctrl_c_is_an_interrupt_also_where_the_signal_is_ignored() {
+    let script = format!("trap '' INT; echo A | dot-ui run; {SAY_STATUS}");
+    let mut terminal = OnTerminal::start(&script, &[("TERM", "xterm-kitty")]);
+    terminal.answer(QUESTION, "\x03");
+    terminal.wait_for("status=130");
+}
+
+#[test]
 fn a_table_asks_the_terminal_nothing() {
     let script = format!("echo A | dot-ui table; {SAY_STATUS}");
     for (border, drawn) in [("", "125;125;146"), ("#010203", "1;2;3")] {
@@ -130,4 +138,17 @@ fn a_table_asks_the_terminal_nothing() {
             "{screen:?}"
         );
     }
+}
+
+#[test]
+fn a_list_without_a_terminal_of_its_own_cannot_be_shown() {
+    // Standard error is a terminal, but not the one this session has. macOS
+    // has no `setsid`: there the shell says so, with a status of its own.
+    let script = format!("printf 'a\\nb\\n' | setsid -w dot-ui pick; {SAY_STATUS}");
+    let mut terminal = OnTerminal::start(&script, &[]);
+    terminal.wait_for(if cfg!(target_os = "linux") {
+        "status=2"
+    } else {
+        "status="
+    });
 }

@@ -295,6 +295,10 @@ fn a_socket_is_for_its_owner_and_goes_with_its_listener() {
     );
     drop(listener);
     assert!(!path.exists());
+    // Without a shell nobody cleans up after a kill; an end still does.
+    let listener = Listener::open(&world(&folder, "/nonexistent")).unwrap();
+    drop(listener);
+    assert!(!path.exists());
 }
 
 #[test]

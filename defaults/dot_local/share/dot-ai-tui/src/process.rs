@@ -288,10 +288,10 @@ mod tests {
     }
 
     fn line(from: &Receiver<Signal>) -> String {
-        let Signal::Line(line) = next(from) else {
-            panic!("it ended")
-        };
-        line
+        let signal = next(from);
+        assert!(matches!(signal, Signal::Line(_)), "{signal:?}");
+        let words = format!("{signal:?}");
+        words[6..words.len() - 2].to_owned()
     }
 
     #[test]

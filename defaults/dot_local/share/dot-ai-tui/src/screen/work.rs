@@ -197,7 +197,7 @@ impl Screen {
             PathBuf::from(&live.talk.head.folder),
         );
         self.apart(move || {
-            let after = changes::snapshot(&folder).unwrap_or_else(|| before.clone());
+            let after = changes::snapshot(&folder).unwrap_or_default();
             let files = changes::between(&folder, &before, &after);
             News::Changed(id, before, after, files)
         });

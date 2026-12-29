@@ -172,6 +172,8 @@ fn pick(arguments: &[String], session: Session<'_>) -> u8 {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::fs::File;
+    use std::os::unix::net::UnixStream;
 
     /// Runs a command with this input and environment, on no terminal, and
     /// returns its status, output and errors.
@@ -236,30 +238,22 @@ mod tests {
         );
     }
 
-    /// An output that refuses everything with this error.
-    struct Refusing(ErrorKind);
-
-    impl Write for Refusing {
-        fn write(&mut self, _: &[u8]) -> io::Result<usize> {
-            Err(self.0.into())
-        }
-
-        fn flush(&mut self) -> io::Result<()> {
-            Ok(())
-        }
-    }
-
     #[test]
     fn output_that_cannot_be_written_is_an_error() {
         for command in ["run", "table", "version"] {
-            for (kind, want) in [(ErrorKind::StorageFull, 1), (ErrorKind::BrokenPipe, 141)] {
+            // A file that is only open for reading, and a reader that left.
+            let refusing: [(Box<dyn Write>, u8); 2] = [
+                (Box::new(File::open("/dev/null").unwrap()), 1),
+                (Box::new(UnixStream::pair().unwrap().0), 141),
+            ];
+            for (mut output, want) in refusing {
                 let mut errors = Vec::new();
                 let status = dispatch(
                     &[command.to_owned()],
                     Session {
                         environment: Environment::default(),
                         input: Box::new(&b"A"[..]),
-                        output: &mut Refusing(kind),
+                        output: &mut output,
                         output_is_terminal: false,
                         errors: &mut errors,
                         errors_are_terminal: false,
