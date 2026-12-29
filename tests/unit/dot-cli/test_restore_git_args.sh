@@ -140,6 +140,43 @@ assert_equals "only copy" "$(cat "$REPO/file.txt")" "which is as it was"
 g reset -q HEAD~1
 g checkout -q -f HEAD -- .
 
+# git replaces what is in the way of a file, a whole folder too, and says
+# nothing. Each file here is only on this disk. The ref has file.txt and sub/x.
+mkdir -p "$REPO/sub" && echo x >"$REPO/sub/x" && g add sub && g commit -q -m sub
+g rm -q -r sub file.txt && g commit -q -m "without them"
+only_here() { # only_here WHAT PATH
+  restore --git HEAD~1
+  assert_equals "1 mine" "$RC $(cat "$REPO/$2" 2>&1)" "$1 stays"
+  assert_contains "Nothing was restored: " "$OUT" "and it says so"
+}
+test_start "restore_git_replaces_nothing_that_is_only_here"
+mkdir "$REPO/file.txt" && echo mine >"$REPO/file.txt/note"
+only_here "a file in a folder where the ref has a file" file.txt/note
+rm -rf "${REPO:?}/file.txt"
+echo mine >"$REPO/sub"
+only_here "a file where the ref has a folder" sub
+rm -f "${REPO:?}/sub"
+git init -q "$REPO/sub" && echo mine >"$REPO/sub/x"
+only_here "a repository of its own in there" sub/x
+rm -rf "${REPO:?}/sub"
+echo now >"$REPO/file.txt" && g add file.txt && g commit -q -m again
+for mark in assume-unchanged skip-worktree; do
+  g update-index "--$mark" file.txt
+  echo mine >"$REPO/file.txt"
+  g branch -f three HEAD~2
+  restore --git three
+  assert_equals "1 mine" "$RC $(cat "$REPO/file.txt")" "an edit git was told not to look at stays: $mark"
+  echo now >"$REPO/file.txt"
+  restore --git three --dry-run
+  g update-index "--no-$mark" file.txt
+done
+cp "$REPO/.git/index" "$WORK/index" && echo broken >"$REPO/.git/index"
+restore --git three
+assert_equals "1 now" "$RC $(cat "$REPO/file.txt")" "a git that cannot answer restores nothing"
+assert_contains "git could not say" "$OUT" "and it says so"
+cp "$WORK/index" "$REPO/.git/index"
+g reset -q --hard HEAD~3
+
 test_start "restore_git_restores_the_ref"
 reset_state
 restore --git HEAD~1

@@ -23,7 +23,6 @@ command: config profile set
 command: config save
 command: doctor backup
 command: doctor fix
-command: doctor restore
 command: doctor snapshot new
 command: fleet apply
 command: fleet policy set

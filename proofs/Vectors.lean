@@ -35,6 +35,7 @@ import Vectors.Consent
 import Vectors.Capture
 import Vectors.Modes
 import Vectors.Context
+import Vectors.Restore
 
 def write (name : String) (rows : Vectors.Rows) : IO Unit := do
   IO.FS.writeFile s!"vectors/{name}.tsv" (String.join (rows.map fun r => "\t".intercalate r ++ "\n"))
@@ -104,3 +105,4 @@ def main : IO Unit := do
   write "modes-keep" ModesVectors.kept
   write "context-body" ContextVectors.bodies
   write "skill-copies" ContextVectors.copies
+  write "restore" RestoreVectors.rows

@@ -38,9 +38,9 @@ rests on.
 Every feature has a line, but the lines are not worth the same, and the
 report counts them apart:
 
-- **89 features have a theorem about a decision of their own**, such as which
+- **91 features have a theorem about a decision of their own**, such as which
   generation a rollback restores. All eighteen parts are among them.
-- **911 have one only about the way there**: the command is reached with its
+- **909 have one only about the way there**: the command is reached with its
   arguments, a wrong word is refused, an old name is explained, a flag has the
   value the host gave it. What such a command then does is tested, not proved.
   `dot mcp`, `dot session` and `dot config profile` are of this kind.
@@ -78,6 +78,7 @@ A theorem about a decision of a feature is not a proof of the whole feature.
 | `Capture` | What an apply changes is saved before it runs: every path that `chezmoi status` names is in the generation as it was, or lies below a link or file that is, so a rollback that reports success undoes the whole apply; a line of the status that is not understood stops the apply |
 | `Modes` | Where roles are enforced, no command starts under a profile the role may not use, whichever way it is asked for, and none under a profile that is not there; a checkpoint is the run it was made from; a new mode keeps the role and the sandbox |
 | `Context` | Every line of `CLAUDE.md` that says something reaches the other agents, and after `apply`, `check` is content; another skill is replaced only with `--force`, and an install reaches every place or none |
+| `Restore` | A `dot doctor restore --git` never costs a file that is only here: one git does not know, ignored ones and other checkouts too, that lies where a restored file goes, below it or above it stops the restore, and so does an edit hidden from git; changes git knows are in a stash first; no answer from git restores nothing |
 
 ## How much work
 
@@ -151,6 +152,9 @@ the background.
   limits is told to the agent; the sandbox holds it, not the profile.
 - **Context:** what counts as a comment, title or `---` is decided by the
   test's lines, and a skill copy that fails half way is tested, not proved.
+- **Restore:** on a disk that takes `A` and `a` for one name, two names that
+  differ only so are not seen as a clash. The time it takes is not bounded
+  here. What git puts in the stash is git's word.
 
 ## Running it
 

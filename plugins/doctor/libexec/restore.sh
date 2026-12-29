@@ -95,16 +95,62 @@ resolve_git_target() {
   }
 }
 
+# hidden_edits: the changed files that git was told not to look at
+# (assume-unchanged, skip-worktree), one a line. It asks an index without
+# those marks, a copy.
+hidden_edits() {
+  local marked index rc=0
+  marked="$(git -C "$SOURCE" ls-files -v | grep -c '^[a-zS] ' || true)"
+  [[ "$marked" != 0 ]] || return 0
+  index="$(mktemp "${TMPDIR:-/tmp}/dot-restore.XXXXXX")" || return 1
+  cp "$(git -C "$SOURCE" rev-parse --absolute-git-dir)/index" "$index" &&
+    git -C "$SOURCE" ls-files -z | GIT_INDEX_FILE="$index" git -C "$SOURCE" update-index -z --no-skip-worktree --stdin &&
+    git -C "$SOURCE" ls-files -z | GIT_INDEX_FILE="$index" git -C "$SOURCE" update-index -z --no-assume-unchanged --stdin &&
+    { git -C "$SOURCE" diff --name-only -z --diff-filter=d && GIT_INDEX_FILE="$index" git -C "$SOURCE" diff --name-only -z --diff-filter=d; } |
+    tr '\0' '\n' | LC_ALL=C sort | uniq -u || rc=1
+  rm -f "${index:?}"
+  return "$rc"
+}
+
+# first_clash: of lines "t<path>", files of a commit, and "m<path>", files that
+# are only here, the first of the second that the first take the place of: one
+# at the same path, above it or below it.
+first_clash() {
+  LC_ALL=C awk '
+    function up(p) { return match(p, /\/[^\/]*$/) ? substr(p, 1, RSTART - 1) : "" }
+    { kind = substr($0, 1, 1); path = substr($0, 2); sub(/\/$/, "", path) }
+    kind == "t" { file[path]; for (p = up(path); p != "" && !(p in folder); p = up(p)) folder[p] }
+    kind == "m" && path != "" && lost == "" {
+      if (path in folder) lost = path
+      for (p = path; p != "" && lost == ""; p = up(p)) if (p in file) lost = path
+    }
+    END { if (lost != "") print lost }'
+}
+
+# in_the_way: the first file here that no stash keeps and that the files of
+# GIT_COMMIT would replace or delete. Fails when git does not answer. A name
+# with a line break counts as two, which can only find more.
+in_the_way() {
+  local theirs others hidden
+  theirs="$(git -C "$SOURCE" ls-tree -r --name-only -z "$GIT_COMMIT" | tr '\0' '\n')" || return 1
+  others="$(git -C "$SOURCE" ls-files --others -z | tr '\0' '\n')" || return 1
+  hidden="$(hidden_edits)" || return 1
+  { sed 's/^/t/' <<<"$theirs" && sed 's/^/m/' <<<"$others"$'\n'"$hidden"; } | first_clash
+}
+
 # keep_local_changes REF: what is not committed goes into a stash of its own
-# before the files of GIT_COMMIT replace it, and stays in place until then. An
-# untracked file that they would replace is in no stash, so it stops the
-# restore. Returns 1 when the changes cannot be kept.
+# before the files of GIT_COMMIT replace it, and stays in place until then.
+# What git does not look at is in no stash, so it stops the restore when it is
+# in the way. Returns 1 when the changes cannot be kept
+# (proofs/Dotfiles/Restore.lean).
 keep_local_changes() {
   local saved lost
-  lost="$(comm -12 <(git -C "$SOURCE" ls-files --others | LC_ALL=C sort) \
-    <(git -C "$SOURCE" ls-tree -r --name-only "$GIT_COMMIT" | LC_ALL=C sort) | head -n 1)"
+  if ! lost="$(in_the_way)"; then
+    log_error "Nothing was restored: git could not say which of your files are only here. See: git -C $SOURCE status"
+    return 1
+  fi
   if [[ -n "$lost" ]]; then
-    log_error "Nothing was restored: $lost is not in git here, and $1 has a file of that name. Move it away first."
+    log_error "Nothing was restored: $lost is not in git here, and the files of $1 would replace it. Move it away first."
     return 1
   fi
   if ! saved="$(git -C "$SOURCE" stash create "dot doctor restore --git $1")" ||
@@ -221,5 +267,8 @@ run_action() {
   esac
 }
 
-parse_args "$@"
-run_action
+# The proofs' tests call the functions above by themselves.
+if [[ "${BASH_SOURCE[0]}" == "$0" ]]; then
+  parse_args "$@"
+  run_action
+fi
