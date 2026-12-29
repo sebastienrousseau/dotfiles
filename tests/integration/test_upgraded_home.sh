@@ -102,6 +102,16 @@ fi
 mv "$H/.dotfiles" "$H/elsewhere"
 reports "without one"
 
+test_start "a_secret_in_the_release_that_is_applied_is_found"
+run dot security score show
+before="$OUT"
+printf 'api_%s="%s"\n' key not-a-real-one >"$TREES/9.9.1/defaults/leak.sh"
+run dot security score show
+assert_not_equals "$(grep "hardcoded" <<<"$before")" "$(grep "hardcoded" <<<"$OUT")" "it costs points"
+rm -f "$TREES/9.9.1/defaults/leak.sh"
+run dot mcp doctor
+lacks "command not found" "$OUT" "and dot mcp doctor runs to its end"
+
 test_start "the_tools_beside_dot_find_the_release_too"
 run bash "$TREES/9.9.1/defaults/dot_local/bin/executable_dot-ai"
 assert_contains "Usage: dot ai ask" "$OUT" "dot-ai starts"

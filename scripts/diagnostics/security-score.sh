@@ -34,6 +34,8 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck source=../../lib/dot/ui.sh
 # shellcheck disable=SC1091
 source "$SCRIPT_DIR/../../lib/dot/ui.sh"
+# shellcheck source=../../lib/dot/source-tree.sh
+source "$SCRIPT_DIR/../../lib/dot/source-tree.sh"
 # shellcheck source=../security/settings.sh
 source "$SCRIPT_DIR/../security/settings.sh"
 

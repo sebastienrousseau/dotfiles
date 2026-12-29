@@ -38,6 +38,8 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck source=../../lib/dot/ui.sh
 # shellcheck disable=SC1091
 source "$SCRIPT_DIR/../../lib/dot/ui.sh"
+# shellcheck source=../../lib/dot/source-tree.sh
+source "$SCRIPT_DIR/../../lib/dot/source-tree.sh"
 # shellcheck source-path=SCRIPTDIR source=mcp-doctor/checks.sh
 source "$SCRIPT_DIR/mcp-doctor/checks.sh"
 # shellcheck source-path=SCRIPTDIR source=mcp-doctor/sources.sh

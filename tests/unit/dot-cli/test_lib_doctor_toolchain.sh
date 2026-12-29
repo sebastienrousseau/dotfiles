@@ -85,8 +85,11 @@ assert_contains "FAIL:starship:missing" "$out" "a missing tool is missing again"
 test_start "doctor_setup_names_what_failed"
 printf 'run_onchange_50-install-fonts.sh 4\nrun_once_install_zsh.sh.tmpl skipped\n' >>"$STATE/status"
 echo 1 >"$STATE/result"
-assert_contains "FAIL:setup:not installed: install-fonts (exit 4) (log: $STATE/log); retry with: bash ~/.dotfiles/install.sh --provision" \
-  "$(setup_says)" "with how to retry"
+mkdir -p "$WORK/tree/defaults" && echo defaults >"$WORK/tree/.chezmoiroot"
+chezmoi() { printf '%s\n' "$WORK/tree/defaults"; }
+assert_contains "FAIL:setup:not installed: install-fonts (exit 4) (log: $STATE/log); retry with: bash $(cd "$WORK/tree" && pwd -P)/install.sh --provision" \
+  "$(setup_says)" "with how to retry, in the dotfiles that are applied"
+unset -f chezmoi
 
 test_start "doctor_setup_is_well_when_all_is_installed"
 printf 'run_onchange_10-linux-packages.sh.tmpl 0\n' >"$STATE/status"
