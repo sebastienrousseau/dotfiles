@@ -485,6 +485,7 @@ Generated reference for the shell SDK (`lib/dot/`), CLI JSON schemas (`schemas/c
 | --- | --- |
 | `core/host/host.go` | `Apply`, `ApplyContained`, `Manifest`, `Register`, `RegisterWithAssurance` |
 | `core/host/session.go` | `Write` |
+| `core/internal/failing/failing.go` | `MemoryDisk`, `Nth` |
 | `core/protocol/protocol.go` | `Artifact`, `Effect`, `Identity`, `Initialize`, `Materialize`, `Materialized`, `Message`, `Proposal`, `Read`, `Strict`, `Validated`, `Value`, `Write` |
 | `core/sandbox/run_linux.go` | `Run` |
 | `core/sandbox/run_other.go` | `Run` |
