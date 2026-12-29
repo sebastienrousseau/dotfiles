@@ -40,7 +40,7 @@ test_start "agent_context_compares_all_of_the_text"
 printf '# CLAUDE.md\n\none\n---\n\ntwo\n---\n\n**Need richer context?** See AGENTS.md\n' >"$WORK/plain.md"
 assert_equals $'\none\ntwo' "$(agents _agents_body "$WORK/plain.md")" "what follows a rule counts, the footer does not"
 printf '<!-- made\n     by hand -->\nnot yet\n\none\n' >"$WORK/header.md"
-assert_equals "one" "$(agents _agents_body "$WORK/header.md")" "the header ends at the first empty line"
+assert_equals $'not yet\n\none' "$(agents _agents_body "$WORK/header.md")" "the header ends with its comment: a rule right below it counts"
 
 # ── dot agent delegate: the time limit ──────────────────────────────────────
 # bounded PATH SECONDS COMMAND...
