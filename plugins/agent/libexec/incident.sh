@@ -73,11 +73,11 @@ _inc_list() {
     NF == 5 { name = ($1 in script) ? script[$1] : $5; print $0 "\t" ((name in agent) ? name : "-") }'
 }
 
-# _inc_roots LIST: "pid<TAB>agent<TAB>started" of each agent that may be
-# paused. One that runs this very command cannot be, and one started by
-# another agent is paused with it.
+# _inc_roots LIST [SELF]: "pid<TAB>agent<TAB>started" of each agent that may
+# be paused. One that runs this very command (SELF) cannot be, and one
+# started by another agent is paused with it.
 _inc_roots() {
-  awk -F'\t' -v self="$$" '
+  awk -F'\t' -v self="${2:-$$}" '
     { parent[$1] = $2; agent[$1] = $6; line[$1] = $1 "\t" $6 "\t" $4; order[NR] = $1 }
     END {
       for (p = self; (p in parent) && !(p in above); p = parent[p]) above[p] = 1
@@ -96,13 +96,16 @@ _inc_roots() {
 }
 
 # _inc_tree LIST PID: "pid<TAB>name<TAB>state" of PID and all below it,
-# parents first, without the ones that have ended.
+# parents first, without the ones that have ended. Each is looked at once:
+# numbers used again while ps ran can make a parent look like its own child.
 _inc_tree() {
   awk -F'\t' -v root="$2" '
     { line[$1] = $1 "\t" $5 "\t" $3; state[$1] = $3; if ($1 != $2) kids[$2] = kids[$2] " " $1 }
     END {
       queue[1] = root; n = 1
       for (i = 1; i <= n; i++) {
+        if (queue[i] in seen) continue
+        seen[queue[i]] = 1
         if ((queue[i] in line) && state[queue[i]] !~ /^Z/) print line[queue[i]]
         k = split(kids[queue[i]], next_, " ")
         for (j = 1; j <= k; j++) queue[++n] = next_[j]

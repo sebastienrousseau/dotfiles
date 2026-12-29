@@ -33,3 +33,4 @@ import Dotfiles.Version
 import Dotfiles.Source
 import Dotfiles.Profile
 import Dotfiles.Uninstall
+import Dotfiles.Incident

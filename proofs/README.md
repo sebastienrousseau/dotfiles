@@ -73,6 +73,7 @@ A theorem about a decision of a feature is not a proof of the whole feature.
 | `Source` | An update takes nothing the maintainer or GitHub did not sign, unless `DOTFILES_INSECURE=1` says so or the remote is someone else's and its owner asked for no check; no answer is a refusal; an older or unrelated commit is never an update; a refusal leaves everything as it was |
 | `Profile` | The rules dot gives to macOS's `sandbox-exec`, the last that matches deciding: they grant what the Linux mounts grant; a hidden or protected path cannot be written or moved away; nothing can be started outside, and no other program's socket reached |
 | `Uninstall` | A checkout is deleted exactly when all it holds is at the remote: no changed, new, ignored or hidden file, no stash, no commit that only a branch, a tag of yours, a detached HEAD or the reflog holds; no answer from git keeps it; a command goes only when it is as dot wrote it |
+| `Incident` | A suspend pauses every agent, each once, with all it started and parents first, and never the command itself; a resume wakes what dot had stopped and nothing else, never a process that got a used number |
 
 ## How much work
 
@@ -132,6 +133,9 @@ the background.
 - **Aliases, Flags:** what a flag turns on is up to the template that reads it.
 - **Prompt:** starship and mise are taken to answer for the directory they
   were asked about.
+- **Incident:** `ps` is taken to tell the truth, and a process number to be
+  one process at a time. On a Mac a birth is known to the second. A process
+  can still end between the look at its birth and the signal.
 
 ## Running it
 

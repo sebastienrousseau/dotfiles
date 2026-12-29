@@ -30,6 +30,7 @@ import Vectors.Version
 import Vectors.Source
 import Vectors.Profile
 import Vectors.Uninstall
+import Vectors.Incident
 
 def write (name : String) (rows : Vectors.Rows) : IO Unit := do
   IO.FS.writeFile s!"vectors/{name}.tsv" (String.join (rows.map fun r => "\t".intercalate r ++ "\n"))
@@ -87,3 +88,7 @@ def main : IO Unit := do
   write "profile-answers" ProfileVectors.answers
   write "uninstall" UninstallVectors.rows
   write "uninstall-commands" UninstallVectors.commands
+  write "incident-roots" IncidentVectors.roots_
+  write "incident-tree" IncidentVectors.trees
+  write "incident-sent" IncidentVectors.sent
+  write "incident-signals" IncidentVectors.signals
