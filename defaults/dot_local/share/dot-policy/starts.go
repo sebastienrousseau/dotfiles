@@ -18,7 +18,7 @@ import (
 var wrappers = map[string]bool{
 	"sudo": true, "doas": true, "env": true, "command": true, "exec": true, "builtin": true,
 	"nice": true, "ionice": true, "nohup": true, "time": true, "timeout": true, "watch": true,
-	"pkexec": true, "busybox": true,
+	"pkexec": true, "busybox": true, "coproc": true,
 }
 
 // runners do so too: xargs, and the shells with their -c.

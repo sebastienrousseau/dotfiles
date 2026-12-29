@@ -33,6 +33,8 @@ said() {
   text="$(cat)"
   case "$text" in
     "") echo allow ;;
+    *"cannot be checked"*) echo "cannot be checked" ;;
+    *"a search of "*" would reach "*) echo "search is denied" ;;
     *"outside the allowed paths"*) echo "path is outside" ;;
     *"): "*" is denied"*) text="${text#*): }" && echo "${text%% *} is denied" ;;
     *"): "*" is not allowed"*) text="${text#*): }" && echo "${text%% *} is not allowed" ;;

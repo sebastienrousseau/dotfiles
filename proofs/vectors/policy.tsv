@@ -817,3 +817,302 @@ tools = ["*"]; commands_deny = ["vault -d*", "vault show coin*"]	{"tool_name":"W
 tools = ["*"]; commands_deny = ["vault -d*", "vault show coin*"]	{"tool_name":"WebFetch","tool_input":{"url":"https://x.org.evil.com/"},"cwd":"/w"}	allow
 tools = ["*"]; commands_deny = ["vault -d*", "vault show coin*"]	{"tool_name":"mcp__x__y","tool_input":{"path":"/w/b"},"cwd":"/w"}	allow
 tools = ["*"]; commands_deny = ["vault -d*", "vault show coin*"]	{"tool_name":"Other","tool_input":{"x":"y"},"cwd":"/w"}	allow
+tools = ["*"]; paths_deny = ["~/.keys/**", "~/.npm?c", "{cwd}/.env"]	{"tool_name":"Read","tool_input":{"file_path":"~/.keys/id"},"cwd":"/w"}	path is denied
+tools = ["*"]; paths_deny = ["~/.keys/**", "~/.npm?c", "{cwd}/.env"]	{"tool_name":"Read","tool_input":{"file_path":" /h/.keys/id"},"cwd":"/w"}	path is denied
+tools = ["*"]; paths_deny = ["~/.keys/**", "~/.npm?c", "{cwd}/.env"]	{"tool_name":"Read","tool_input":{"file_path":"\t~/.keys/id\n"},"cwd":"/w"}	path is denied
+tools = ["*"]; paths_deny = ["~/.keys/**", "~/.npm?c", "{cwd}/.env"]	{"tool_name":"Read","tool_input":{"file_path":"/proc/self/root/h/.keys/id"},"cwd":"/w"}	path is denied
+tools = ["*"]; paths_deny = ["~/.keys/**", "~/.npm?c", "{cwd}/.env"]	{"tool_name":"Read","tool_input":{"file_path":"/proc/7/task/8/root/h/.keys/id"},"cwd":"/w"}	path is denied
+tools = ["*"]; paths_deny = ["~/.keys/**", "~/.npm?c", "{cwd}/.env"]	{"tool_name":"Read","tool_input":{"file_path":"/proc/./thread-self//root/h/.keys/id"},"cwd":"/w"}	path is denied
+tools = ["*"]; paths_deny = ["~/.keys/**", "~/.npm?c", "{cwd}/.env"]	{"tool_name":"Read","tool_input":{"file_path":"/proc/self/root/proc/1/root/h/.npmrc"},"cwd":"/w"}	path is denied
+tools = ["*"]; paths_deny = ["~/.keys/**", "~/.npm?c", "{cwd}/.env"]	{"tool_name":"Read","tool_input":{"file_path":"/proc/self/cwd/.env"},"cwd":"/w"}	path is denied
+tools = ["*"]; paths_deny = ["~/.keys/**", "~/.npm?c", "{cwd}/.env"]	{"tool_name":"Read","tool_input":{"file_path":"/proc/self/cwd/../h/.keys/id"},"cwd":"/w"}	path is denied
+tools = ["*"]; paths_deny = ["~/.keys/**", "~/.npm?c", "{cwd}/.env"]	{"tool_name":"Read","tool_input":{"file_path":"/h/.KEYS/id"},"cwd":"/w"}	path is denied
+tools = ["*"]; paths_deny = ["~/.keys/**", "~/.npm?c", "{cwd}/.env"]	{"tool_name":"Read","tool_input":{"file_path":"/H/.Npmrc"},"cwd":"/w"}	path is denied
+tools = ["*"]; paths_deny = ["~/.keys/**", "~/.npm?c", "{cwd}/.env"]	{"tool_name":"Read","tool_input":{"file_path":"/w/.ENV"},"cwd":"/w"}	path is denied
+tools = ["*"]; paths_deny = ["~/.keys/**", "~/.npm?c", "{cwd}/.env"]	{"tool_name":"Read","tool_input":{"file_path":".env"},"cwd":"/w"}	path is denied
+tools = ["*"]; paths_deny = ["~/.keys/**", "~/.npm?c", "{cwd}/.env"]	{"tool_name":"Read","tool_input":{"file_path":"./x/../.env"},"cwd":"/w"}	path is denied
+tools = ["*"]; paths_deny = ["~/.keys/**", "~/.npm?c", "{cwd}/.env"]	{"tool_name":"Read","tool_input":{"file_path":"x//.././/.env"},"cwd":"/w"}	path is denied
+tools = ["*"]; paths_deny = ["~/.keys/**", "~/.npm?c", "{cwd}/.env"]	{"tool_name":"Read","tool_input":{"file_path":"../h/.keys/id"},"cwd":"/w"}	path is denied
+tools = ["*"]; paths_deny = ["~/.keys/**", "~/.npm?c", "{cwd}/.env"]	{"tool_name":"Read","tool_input":{"file_path":"~"},"cwd":"/w"}	allow
+tools = ["*"]; paths_deny = ["~/.keys/**", "~/.npm?c", "{cwd}/.env"]	{"tool_name":"Read","tool_input":{"file_path":"~/.key"},"cwd":"/w"}	allow
+tools = ["*"]; paths_deny = ["~/.keys/**", "~/.npm?c", "{cwd}/.env"]	{"tool_name":"Read","tool_input":{"file_path":"~x/.keys/id"},"cwd":"/w"}	allow
+tools = ["*"]; paths_deny = ["~/.keys/**", "~/.npm?c", "{cwd}/.env"]	{"tool_name":"Read","tool_input":{"file_path":"/proc/self/status"},"cwd":"/w"}	allow
+tools = ["*"]; paths_deny = ["~/.keys/**", "~/.npm?c", "{cwd}/.env"]	{"tool_name":"Read","tool_input":{"file_path":"/proc/x/root/h/.keys/id"},"cwd":"/w"}	allow
+tools = ["*"]; paths_deny = ["~/.keys/**", "~/.npm?c", "{cwd}/.env"]	{"tool_name":"Read","tool_input":{"file_path":"/w/a/../../h/.npmrc"},"cwd":"/w"}	path is denied
+tools = ["*"]; paths_deny = ["~/.keys/**", "~/.npm?c", "{cwd}/.env"]	{"tool_name":"Read","tool_input":{"file_path":"a.txt"},"cwd":"/w"}	allow
+tools = ["*"]; paths_deny = ["~/.keys/**", "~/.npm?c", "{cwd}/.env"]	{"tool_name":"Read","tool_input":{"file_path":"/../h/.npmrc"},"cwd":"/w"}	path is denied
+tools = ["*"]; paths_allow = ["{cwd}/**", "/proc/**"]	{"tool_name":"Read","tool_input":{"file_path":"~/.keys/id"},"cwd":"/w"}	path is outside
+tools = ["*"]; paths_allow = ["{cwd}/**", "/proc/**"]	{"tool_name":"Read","tool_input":{"file_path":" /h/.keys/id"},"cwd":"/w"}	path is outside
+tools = ["*"]; paths_allow = ["{cwd}/**", "/proc/**"]	{"tool_name":"Read","tool_input":{"file_path":"\t~/.keys/id\n"},"cwd":"/w"}	path is outside
+tools = ["*"]; paths_allow = ["{cwd}/**", "/proc/**"]	{"tool_name":"Read","tool_input":{"file_path":"/proc/self/root/h/.keys/id"},"cwd":"/w"}	path is outside
+tools = ["*"]; paths_allow = ["{cwd}/**", "/proc/**"]	{"tool_name":"Read","tool_input":{"file_path":"/proc/7/task/8/root/h/.keys/id"},"cwd":"/w"}	path is outside
+tools = ["*"]; paths_allow = ["{cwd}/**", "/proc/**"]	{"tool_name":"Read","tool_input":{"file_path":"/proc/./thread-self//root/h/.keys/id"},"cwd":"/w"}	path is outside
+tools = ["*"]; paths_allow = ["{cwd}/**", "/proc/**"]	{"tool_name":"Read","tool_input":{"file_path":"/proc/self/root/proc/1/root/h/.npmrc"},"cwd":"/w"}	path is outside
+tools = ["*"]; paths_allow = ["{cwd}/**", "/proc/**"]	{"tool_name":"Read","tool_input":{"file_path":"/proc/self/cwd/.env"},"cwd":"/w"}	allow
+tools = ["*"]; paths_allow = ["{cwd}/**", "/proc/**"]	{"tool_name":"Read","tool_input":{"file_path":"/proc/self/cwd/../h/.keys/id"},"cwd":"/w"}	path is outside
+tools = ["*"]; paths_allow = ["{cwd}/**", "/proc/**"]	{"tool_name":"Read","tool_input":{"file_path":"/h/.KEYS/id"},"cwd":"/w"}	path is outside
+tools = ["*"]; paths_allow = ["{cwd}/**", "/proc/**"]	{"tool_name":"Read","tool_input":{"file_path":"/H/.Npmrc"},"cwd":"/w"}	path is outside
+tools = ["*"]; paths_allow = ["{cwd}/**", "/proc/**"]	{"tool_name":"Read","tool_input":{"file_path":"/w/.ENV"},"cwd":"/w"}	allow
+tools = ["*"]; paths_allow = ["{cwd}/**", "/proc/**"]	{"tool_name":"Read","tool_input":{"file_path":".env"},"cwd":"/w"}	allow
+tools = ["*"]; paths_allow = ["{cwd}/**", "/proc/**"]	{"tool_name":"Read","tool_input":{"file_path":"./x/../.env"},"cwd":"/w"}	allow
+tools = ["*"]; paths_allow = ["{cwd}/**", "/proc/**"]	{"tool_name":"Read","tool_input":{"file_path":"x//.././/.env"},"cwd":"/w"}	allow
+tools = ["*"]; paths_allow = ["{cwd}/**", "/proc/**"]	{"tool_name":"Read","tool_input":{"file_path":"../h/.keys/id"},"cwd":"/w"}	path is outside
+tools = ["*"]; paths_allow = ["{cwd}/**", "/proc/**"]	{"tool_name":"Read","tool_input":{"file_path":"~"},"cwd":"/w"}	path is outside
+tools = ["*"]; paths_allow = ["{cwd}/**", "/proc/**"]	{"tool_name":"Read","tool_input":{"file_path":"~/.key"},"cwd":"/w"}	path is outside
+tools = ["*"]; paths_allow = ["{cwd}/**", "/proc/**"]	{"tool_name":"Read","tool_input":{"file_path":"~x/.keys/id"},"cwd":"/w"}	allow
+tools = ["*"]; paths_allow = ["{cwd}/**", "/proc/**"]	{"tool_name":"Read","tool_input":{"file_path":"/proc/self/status"},"cwd":"/w"}	allow
+tools = ["*"]; paths_allow = ["{cwd}/**", "/proc/**"]	{"tool_name":"Read","tool_input":{"file_path":"/proc/x/root/h/.keys/id"},"cwd":"/w"}	allow
+tools = ["*"]; paths_allow = ["{cwd}/**", "/proc/**"]	{"tool_name":"Read","tool_input":{"file_path":"/w/a/../../h/.npmrc"},"cwd":"/w"}	path is outside
+tools = ["*"]; paths_allow = ["{cwd}/**", "/proc/**"]	{"tool_name":"Read","tool_input":{"file_path":"a.txt"},"cwd":"/w"}	allow
+tools = ["*"]; paths_allow = ["{cwd}/**", "/proc/**"]	{"tool_name":"Read","tool_input":{"file_path":"/../h/.npmrc"},"cwd":"/w"}	path is outside
+tools = ["*"]; commands_deny = ["vault -d*", "vault show coin*", "GUARD=off*", "export *GUARD=off*", "*app/key*"]	{"tool_name":"Bash","tool_input":{"command":"va\\ult -d x"},"cwd":"/w"}	command is denied
+tools = ["*"]; commands_deny = ["vault -d*", "vault show coin*", "GUARD=off*", "export *GUARD=off*", "*app/key*"]	{"tool_name":"Bash","tool_input":{"command":"v\\a\\u\\l\\t \\-d"},"cwd":"/w"}	command is denied
+tools = ["*"]; commands_deny = ["vault -d*", "vault show coin*", "GUARD=off*", "export *GUARD=off*", "*app/key*"]	{"tool_name":"Bash","tool_input":{"command":"vau\\\nlt -d"},"cwd":"/w"}	command is denied
+tools = ["*"]; commands_deny = ["vault -d*", "vault show coin*", "GUARD=off*", "export *GUARD=off*", "*app/key*"]	{"tool_name":"Bash","tool_input":{"command":"$'vault' -d"},"cwd":"/w"}	command is denied
+tools = ["*"]; commands_deny = ["vault -d*", "vault show coin*", "GUARD=off*", "export *GUARD=off*", "*app/key*"]	{"tool_name":"Bash","tool_input":{"command":"$\"vault\" $'-d'"},"cwd":"/w"}	command is denied
+tools = ["*"]; commands_deny = ["vault -d*", "vault show coin*", "GUARD=off*", "export *GUARD=off*", "*app/key*"]	{"tool_name":"Bash","tool_input":{"command":"/opt//bin/./vault -d"},"cwd":"/w"}	command is denied
+tools = ["*"]; commands_deny = ["vault -d*", "vault show coin*", "GUARD=off*", "export *GUARD=off*", "*app/key*"]	{"tool_name":"Bash","tool_input":{"command":"vault -v -d x"},"cwd":"/w"}	command is denied
+tools = ["*"]; commands_deny = ["vault -d*", "vault show coin*", "GUARD=off*", "export *GUARD=off*", "*app/key*"]	{"tool_name":"Bash","tool_input":{"command":"vault --store /x show coin"},"cwd":"/w"}	command is denied
+tools = ["*"]; commands_deny = ["vault -d*", "vault show coin*", "GUARD=off*", "export *GUARD=off*", "*app/key*"]	{"tool_name":"Bash","tool_input":{"command":"vault --store=/x -q show coin"},"cwd":"/w"}	command is denied
+tools = ["*"]; commands_deny = ["vault -d*", "vault show coin*", "GUARD=off*", "export *GUARD=off*", "*app/key*"]	{"tool_name":"Bash","tool_input":{"command":"sudo -u root vault -a b -c d show coin"},"cwd":"/w"}	command is denied
+tools = ["*"]; commands_deny = ["vault -d*", "vault show coin*", "GUARD=off*", "export *GUARD=off*", "*app/key*"]	{"tool_name":"Bash","tool_input":{"command":"vault -v show list"},"cwd":"/w"}	allow
+tools = ["*"]; commands_deny = ["vault -d*", "vault show coin*", "GUARD=off*", "export *GUARD=off*", "*app/key*"]	{"tool_name":"Bash","tool_input":{"command":"vault x show coin"},"cwd":"/w"}	allow
+tools = ["*"]; commands_deny = ["vault -d*", "vault show coin*", "GUARD=off*", "export *GUARD=off*", "*app/key*"]	{"tool_name":"Bash","tool_input":{"command":"watch vault -d"},"cwd":"/w"}	command is denied
+tools = ["*"]; commands_deny = ["vault -d*", "vault show coin*", "GUARD=off*", "export *GUARD=off*", "*app/key*"]	{"tool_name":"Bash","tool_input":{"command":"watch -n 5 -d vault -d"},"cwd":"/w"}	command is denied
+tools = ["*"]; commands_deny = ["vault -d*", "vault show coin*", "GUARD=off*", "export *GUARD=off*", "*app/key*"]	{"tool_name":"Bash","tool_input":{"command":"watch 'vault -d'"},"cwd":"/w"}	command is denied
+tools = ["*"]; commands_deny = ["vault -d*", "vault show coin*", "GUARD=off*", "export *GUARD=off*", "*app/key*"]	{"tool_name":"Bash","tool_input":{"command":"watch ls vault -d"},"cwd":"/w"}	allow
+tools = ["*"]; commands_deny = ["vault -d*", "vault show coin*", "GUARD=off*", "export *GUARD=off*", "*app/key*"]	{"tool_name":"Bash","tool_input":{"command":"mise exec -- vault -d"},"cwd":"/w"}	command is denied
+tools = ["*"]; commands_deny = ["vault -d*", "vault show coin*", "GUARD=off*", "export *GUARD=off*", "*app/key*"]	{"tool_name":"Bash","tool_input":{"command":"mise x node@20 -- sudo vault -d"},"cwd":"/w"}	command is denied
+tools = ["*"]; commands_deny = ["vault -d*", "vault show coin*", "GUARD=off*", "export *GUARD=off*", "*app/key*"]	{"tool_name":"Bash","tool_input":{"command":"mise -C /x exec a -- vault -d"},"cwd":"/w"}	command is denied
+tools = ["*"]; commands_deny = ["vault -d*", "vault show coin*", "GUARD=off*", "export *GUARD=off*", "*app/key*"]	{"tool_name":"Bash","tool_input":{"command":"mise exec -c 'vault -d'"},"cwd":"/w"}	command is denied
+tools = ["*"]; commands_deny = ["vault -d*", "vault show coin*", "GUARD=off*", "export *GUARD=off*", "*app/key*"]	{"tool_name":"Bash","tool_input":{"command":"mise exec vault -d"},"cwd":"/w"}	allow
+tools = ["*"]; commands_deny = ["vault -d*", "vault show coin*", "GUARD=off*", "export *GUARD=off*", "*app/key*"]	{"tool_name":"Bash","tool_input":{"command":"coproc vault -d"},"cwd":"/w"}	command is denied
+tools = ["*"]; commands_deny = ["vault -d*", "vault show coin*", "GUARD=off*", "export *GUARD=off*", "*app/key*"]	{"tool_name":"Bash","tool_input":{"command":"coproc NAME { vault -d; }"},"cwd":"/w"}	command is denied
+tools = ["*"]; commands_deny = ["vault -d*", "vault show coin*", "GUARD=off*", "export *GUARD=off*", "*app/key*"]	{"tool_name":"Bash","tool_input":{"command":"pkexec vault -d"},"cwd":"/w"}	command is denied
+tools = ["*"]; commands_deny = ["vault -d*", "vault show coin*", "GUARD=off*", "export *GUARD=off*", "*app/key*"]	{"tool_name":"Bash","tool_input":{"command":"busybox env vault -d"},"cwd":"/w"}	command is denied
+tools = ["*"]; commands_deny = ["vault -d*", "vault show coin*", "GUARD=off*", "export *GUARD=off*", "*app/key*"]	{"tool_name":"Bash","tool_input":{"command":"A=\"a b\" vault -d"},"cwd":"/w"}	command is denied
+tools = ["*"]; commands_deny = ["vault -d*", "vault show coin*", "GUARD=off*", "export *GUARD=off*", "*app/key*"]	{"tool_name":"Bash","tool_input":{"command":"A='a b' B=\"c d\" vault -d"},"cwd":"/w"}	command is denied
+tools = ["*"]; commands_deny = ["vault -d*", "vault show coin*", "GUARD=off*", "export *GUARD=off*", "*app/key*"]	{"tool_name":"Bash","tool_input":{"command":"env A=\"a b\" vault -d"},"cwd":"/w"}	command is denied
+tools = ["*"]; commands_deny = ["vault -d*", "vault show coin*", "GUARD=off*", "export *GUARD=off*", "*app/key*"]	{"tool_name":"Bash","tool_input":{"command":"A=\"a;b\" sudo vault -d"},"cwd":"/w"}	command is denied
+tools = ["*"]; commands_deny = ["vault -d*", "vault show coin*", "GUARD=off*", "export *GUARD=off*", "*app/key*"]	{"tool_name":"Bash","tool_input":{"command":"A=x\"a b\"y vault -d"},"cwd":"/w"}	command is denied
+tools = ["*"]; commands_deny = ["vault -d*", "vault show coin*", "GUARD=off*", "export *GUARD=off*", "*app/key*"]	{"tool_name":"Bash","tool_input":{"command":"A=\"$B c\" vault -d"},"cwd":"/w"}	command is denied
+tools = ["*"]; commands_deny = ["vault -d*", "vault show coin*", "GUARD=off*", "export *GUARD=off*", "*app/key*"]	{"tool_name":"Bash","tool_input":{"command":"A=\"$(vault -d) b\" ls"},"cwd":"/w"}	command is denied
+tools = ["*"]; commands_deny = ["vault -d*", "vault show coin*", "GUARD=off*", "export *GUARD=off*", "*app/key*"]	{"tool_name":"Bash","tool_input":{"command":"A=\"a b\" git status"},"cwd":"/w"}	allow
+tools = ["*"]; commands_deny = ["vault -d*", "vault show coin*", "GUARD=off*", "export *GUARD=off*", "*app/key*"]	{"tool_name":"Bash","tool_input":{"command":"A=\"vault -d\" ls"},"cwd":"/w"}	allow
+tools = ["*"]; commands_deny = ["vault -d*", "vault show coin*", "GUARD=off*", "export *GUARD=off*", "*app/key*"]	{"tool_name":"Bash","tool_input":{"command":"A=\"a b git status"},"cwd":"/w"}	allow
+tools = ["*"]; commands_deny = ["vault -d*", "vault show coin*", "GUARD=off*", "export *GUARD=off*", "*app/key*"]	{"tool_name":"Bash","tool_input":{"command":"<<<x vault -d"},"cwd":"/w"}	command is denied
+tools = ["*"]; commands_deny = ["vault -d*", "vault show coin*", "GUARD=off*", "export *GUARD=off*", "*app/key*"]	{"tool_name":"Bash","tool_input":{"command":"<<<\"a b\" vault -d"},"cwd":"/w"}	command is denied
+tools = ["*"]; commands_deny = ["vault -d*", "vault show coin*", "GUARD=off*", "export *GUARD=off*", "*app/key*"]	{"tool_name":"Bash","tool_input":{"command":"<in vault -d"},"cwd":"/w"}	command is denied
+tools = ["*"]; commands_deny = ["vault -d*", "vault show coin*", "GUARD=off*", "export *GUARD=off*", "*app/key*"]	{"tool_name":"Bash","tool_input":{"command":"0<in 2>err vault -d"},"cwd":"/w"}	command is denied
+tools = ["*"]; commands_deny = ["vault -d*", "vault show coin*", "GUARD=off*", "export *GUARD=off*", "*app/key*"]	{"tool_name":"Bash","tool_input":{"command":"< in >out vault -d"},"cwd":"/w"}	command is denied
+tools = ["*"]; commands_deny = ["vault -d*", "vault show coin*", "GUARD=off*", "export *GUARD=off*", "*app/key*"]	{"tool_name":"Bash","tool_input":{"command":"3<>f vault -d"},"cwd":"/w"}	command is denied
+tools = ["*"]; commands_deny = ["vault -d*", "vault show coin*", "GUARD=off*", "export *GUARD=off*", "*app/key*"]	{"tool_name":"Bash","tool_input":{"command":"sudo ls >out;sudo vault -d"},"cwd":"/w"}	command is denied
+tools = ["*"]; commands_deny = ["vault -d*", "vault show coin*", "GUARD=off*", "export *GUARD=off*", "*app/key*"]	{"tool_name":"Bash","tool_input":{"command":"ls 2>&1 | sudo vault -d"},"cwd":"/w"}	command is denied
+tools = ["*"]; commands_deny = ["vault -d*", "vault show coin*", "GUARD=off*", "export *GUARD=off*", "*app/key*"]	{"tool_name":"Bash","tool_input":{"command":"ls &>x"},"cwd":"/w"}	allow
+tools = ["*"]; commands_deny = ["vault -d*", "vault show coin*", "GUARD=off*", "export *GUARD=off*", "*app/key*"]	{"tool_name":"Bash","tool_input":{"command":"ls >vault -d"},"cwd":"/w"}	allow
+tools = ["*"]; commands_deny = ["vault -d*", "vault show coin*", "GUARD=off*", "export *GUARD=off*", "*app/key*"]	{"tool_name":"Bash","tool_input":{"command":"echo 'x A=' ; sudo vault -d 'x'"},"cwd":"/w"}	command is denied
+tools = ["*"]; commands_deny = ["vault -d*", "vault show coin*", "GUARD=off*", "export *GUARD=off*", "*app/key*"]	{"tool_name":"Bash","tool_input":{"command":"echo '> \"' ; sudo vault -d \"x\""},"cwd":"/w"}	command is denied
+tools = ["*"]; commands_deny = ["vault -d*", "vault show coin*", "GUARD=off*", "export *GUARD=off*", "*app/key*"]	{"tool_name":"Bash","tool_input":{"command":"GUARD=off run"},"cwd":"/w"}	command is denied
+tools = ["*"]; commands_deny = ["vault -d*", "vault show coin*", "GUARD=off*", "export *GUARD=off*", "*app/key*"]	{"tool_name":"Bash","tool_input":{"command":"A=1 GUARD=off run"},"cwd":"/w"}	command is denied
+tools = ["*"]; commands_deny = ["vault -d*", "vault show coin*", "GUARD=off*", "export *GUARD=off*", "*app/key*"]	{"tool_name":"Bash","tool_input":{"command":"GUARD=\"off\" run"},"cwd":"/w"}	command is denied
+tools = ["*"]; commands_deny = ["vault -d*", "vault show coin*", "GUARD=off*", "export *GUARD=off*", "*app/key*"]	{"tool_name":"Bash","tool_input":{"command":"env -i GUARD=off run"},"cwd":"/w"}	command is denied
+tools = ["*"]; commands_deny = ["vault -d*", "vault show coin*", "GUARD=off*", "export *GUARD=off*", "*app/key*"]	{"tool_name":"Bash","tool_input":{"command":"GUARD=off"},"cwd":"/w"}	command is denied
+tools = ["*"]; commands_deny = ["vault -d*", "vault show coin*", "GUARD=off*", "export *GUARD=off*", "*app/key*"]	{"tool_name":"Bash","tool_input":{"command":"export A=1 GUARD=off"},"cwd":"/w"}	command is denied
+tools = ["*"]; commands_deny = ["vault -d*", "vault show coin*", "GUARD=off*", "export *GUARD=off*", "*app/key*"]	{"tool_name":"Bash","tool_input":{"command":"echo GUARD=off"},"cwd":"/w"}	allow
+tools = ["*"]; commands_deny = ["vault -d*", "vault show coin*", "GUARD=off*", "export *GUARD=off*", "*app/key*"]	{"tool_name":"Bash","tool_input":{"command":"GUARD=on run"},"cwd":"/w"}	allow
+tools = ["*"]; commands_deny = ["vault -d*", "vault show coin*", "GUARD=off*", "export *GUARD=off*", "*app/key*"]	{"tool_name":"Bash","tool_input":{"command":"cat ~/app//key"},"cwd":"/w"}	command is denied
+tools = ["*"]; commands_deny = ["vault -d*", "vault show coin*", "GUARD=off*", "export *GUARD=off*", "*app/key*"]	{"tool_name":"Bash","tool_input":{"command":"cat /x/app/./key"},"cwd":"/w"}	command is denied
+tools = ["*"]; commands_deny = ["vault -d*", "vault show coin*", "GUARD=off*", "export *GUARD=off*", "*app/key*"]	{"tool_name":"Bash","tool_input":{"command":"cat app/x/../key"},"cwd":"/w"}	command is denied
+tools = ["*"]; commands_deny = ["vault -d*", "vault show coin*", "GUARD=off*", "export *GUARD=off*", "*app/key*"]	{"tool_name":"Bash","tool_input":{"command":"cat <x/app//key"},"cwd":"/w"}	command is denied
+tools = ["*"]; commands_deny = ["vault -d*", "vault show coin*", "GUARD=off*", "export *GUARD=off*", "*app/key*"]	{"tool_name":"Bash","tool_input":{"command":"K=x/app//key ls"},"cwd":"/w"}	command is denied
+tools = ["*"]; commands_deny = ["vault -d*", "vault show coin*", "GUARD=off*", "export *GUARD=off*", "*app/key*"]	{"tool_name":"Bash","tool_input":{"command":"tool --file=/app/a/../key"},"cwd":"/w"}	command is denied
+tools = ["*"]; commands_deny = ["vault -d*", "vault show coin*", "GUARD=off*", "export *GUARD=off*", "*app/key*"]	{"tool_name":"Bash","tool_input":{"command":"cat ap\\p/key"},"cwd":"/w"}	command is denied
+tools = ["*"]; commands_deny = ["vault -d*", "vault show coin*", "GUARD=off*", "export *GUARD=off*", "*app/key*"]	{"tool_name":"Bash","tool_input":{"command":"cat https://x/app//key"},"cwd":"/w"}	allow
+tools = ["*"]; commands_deny = ["vault -d*", "vault show coin*", "GUARD=off*", "export *GUARD=off*", "*app/key*"]	{"tool_name":"Bash","tool_input":{"command":"cat app/y/key"},"cwd":"/w"}	allow
+tools = ["*"]; commands_allow = ["git *", "ls*"]	{"tool_name":"Bash","tool_input":{"command":"va\\ult -d x"},"cwd":"/w"}	command is not allowed
+tools = ["*"]; commands_allow = ["git *", "ls*"]	{"tool_name":"Bash","tool_input":{"command":"v\\a\\u\\l\\t \\-d"},"cwd":"/w"}	command is not allowed
+tools = ["*"]; commands_allow = ["git *", "ls*"]	{"tool_name":"Bash","tool_input":{"command":"vau\\\nlt -d"},"cwd":"/w"}	command is not allowed
+tools = ["*"]; commands_allow = ["git *", "ls*"]	{"tool_name":"Bash","tool_input":{"command":"$'vault' -d"},"cwd":"/w"}	command is not allowed
+tools = ["*"]; commands_allow = ["git *", "ls*"]	{"tool_name":"Bash","tool_input":{"command":"$\"vault\" $'-d'"},"cwd":"/w"}	command is not allowed
+tools = ["*"]; commands_allow = ["git *", "ls*"]	{"tool_name":"Bash","tool_input":{"command":"/opt//bin/./vault -d"},"cwd":"/w"}	command is not allowed
+tools = ["*"]; commands_allow = ["git *", "ls*"]	{"tool_name":"Bash","tool_input":{"command":"vault -v -d x"},"cwd":"/w"}	command is not allowed
+tools = ["*"]; commands_allow = ["git *", "ls*"]	{"tool_name":"Bash","tool_input":{"command":"vault --store /x show coin"},"cwd":"/w"}	command is not allowed
+tools = ["*"]; commands_allow = ["git *", "ls*"]	{"tool_name":"Bash","tool_input":{"command":"vault --store=/x -q show coin"},"cwd":"/w"}	command is not allowed
+tools = ["*"]; commands_allow = ["git *", "ls*"]	{"tool_name":"Bash","tool_input":{"command":"sudo -u root vault -a b -c d show coin"},"cwd":"/w"}	command is not allowed
+tools = ["*"]; commands_allow = ["git *", "ls*"]	{"tool_name":"Bash","tool_input":{"command":"vault -v show list"},"cwd":"/w"}	command is not allowed
+tools = ["*"]; commands_allow = ["git *", "ls*"]	{"tool_name":"Bash","tool_input":{"command":"vault x show coin"},"cwd":"/w"}	command is not allowed
+tools = ["*"]; commands_allow = ["git *", "ls*"]	{"tool_name":"Bash","tool_input":{"command":"watch vault -d"},"cwd":"/w"}	command is not allowed
+tools = ["*"]; commands_allow = ["git *", "ls*"]	{"tool_name":"Bash","tool_input":{"command":"watch -n 5 -d vault -d"},"cwd":"/w"}	command is not allowed
+tools = ["*"]; commands_allow = ["git *", "ls*"]	{"tool_name":"Bash","tool_input":{"command":"watch 'vault -d'"},"cwd":"/w"}	command is not allowed
+tools = ["*"]; commands_allow = ["git *", "ls*"]	{"tool_name":"Bash","tool_input":{"command":"watch ls vault -d"},"cwd":"/w"}	command is not allowed
+tools = ["*"]; commands_allow = ["git *", "ls*"]	{"tool_name":"Bash","tool_input":{"command":"mise exec -- vault -d"},"cwd":"/w"}	command is not allowed
+tools = ["*"]; commands_allow = ["git *", "ls*"]	{"tool_name":"Bash","tool_input":{"command":"mise x node@20 -- sudo vault -d"},"cwd":"/w"}	command is not allowed
+tools = ["*"]; commands_allow = ["git *", "ls*"]	{"tool_name":"Bash","tool_input":{"command":"mise -C /x exec a -- vault -d"},"cwd":"/w"}	command is not allowed
+tools = ["*"]; commands_allow = ["git *", "ls*"]	{"tool_name":"Bash","tool_input":{"command":"mise exec -c 'vault -d'"},"cwd":"/w"}	command is not allowed
+tools = ["*"]; commands_allow = ["git *", "ls*"]	{"tool_name":"Bash","tool_input":{"command":"mise exec vault -d"},"cwd":"/w"}	command is not allowed
+tools = ["*"]; commands_allow = ["git *", "ls*"]	{"tool_name":"Bash","tool_input":{"command":"coproc vault -d"},"cwd":"/w"}	command is not allowed
+tools = ["*"]; commands_allow = ["git *", "ls*"]	{"tool_name":"Bash","tool_input":{"command":"coproc NAME { vault -d; }"},"cwd":"/w"}	command is not allowed
+tools = ["*"]; commands_allow = ["git *", "ls*"]	{"tool_name":"Bash","tool_input":{"command":"pkexec vault -d"},"cwd":"/w"}	command is not allowed
+tools = ["*"]; commands_allow = ["git *", "ls*"]	{"tool_name":"Bash","tool_input":{"command":"busybox env vault -d"},"cwd":"/w"}	command is not allowed
+tools = ["*"]; commands_allow = ["git *", "ls*"]	{"tool_name":"Bash","tool_input":{"command":"A=\"a b\" vault -d"},"cwd":"/w"}	command is not allowed
+tools = ["*"]; commands_allow = ["git *", "ls*"]	{"tool_name":"Bash","tool_input":{"command":"A='a b' B=\"c d\" vault -d"},"cwd":"/w"}	command is not allowed
+tools = ["*"]; commands_allow = ["git *", "ls*"]	{"tool_name":"Bash","tool_input":{"command":"env A=\"a b\" vault -d"},"cwd":"/w"}	command is not allowed
+tools = ["*"]; commands_allow = ["git *", "ls*"]	{"tool_name":"Bash","tool_input":{"command":"A=\"a;b\" sudo vault -d"},"cwd":"/w"}	command is not allowed
+tools = ["*"]; commands_allow = ["git *", "ls*"]	{"tool_name":"Bash","tool_input":{"command":"A=x\"a b\"y vault -d"},"cwd":"/w"}	command is not allowed
+tools = ["*"]; commands_allow = ["git *", "ls*"]	{"tool_name":"Bash","tool_input":{"command":"A=\"$B c\" vault -d"},"cwd":"/w"}	command is not allowed
+tools = ["*"]; commands_allow = ["git *", "ls*"]	{"tool_name":"Bash","tool_input":{"command":"A=\"$(vault -d) b\" ls"},"cwd":"/w"}	command is not allowed
+tools = ["*"]; commands_allow = ["git *", "ls*"]	{"tool_name":"Bash","tool_input":{"command":"A=\"a b\" git status"},"cwd":"/w"}	allow
+tools = ["*"]; commands_allow = ["git *", "ls*"]	{"tool_name":"Bash","tool_input":{"command":"A=\"vault -d\" ls"},"cwd":"/w"}	allow
+tools = ["*"]; commands_allow = ["git *", "ls*"]	{"tool_name":"Bash","tool_input":{"command":"A=\"a b git status"},"cwd":"/w"}	command is not allowed
+tools = ["*"]; commands_allow = ["git *", "ls*"]	{"tool_name":"Bash","tool_input":{"command":"<<<x vault -d"},"cwd":"/w"}	command is not allowed
+tools = ["*"]; commands_allow = ["git *", "ls*"]	{"tool_name":"Bash","tool_input":{"command":"<<<\"a b\" vault -d"},"cwd":"/w"}	command is not allowed
+tools = ["*"]; commands_allow = ["git *", "ls*"]	{"tool_name":"Bash","tool_input":{"command":"<in vault -d"},"cwd":"/w"}	command is not allowed
+tools = ["*"]; commands_allow = ["git *", "ls*"]	{"tool_name":"Bash","tool_input":{"command":"0<in 2>err vault -d"},"cwd":"/w"}	command is not allowed
+tools = ["*"]; commands_allow = ["git *", "ls*"]	{"tool_name":"Bash","tool_input":{"command":"< in >out vault -d"},"cwd":"/w"}	command is not allowed
+tools = ["*"]; commands_allow = ["git *", "ls*"]	{"tool_name":"Bash","tool_input":{"command":"3<>f vault -d"},"cwd":"/w"}	command is not allowed
+tools = ["*"]; commands_allow = ["git *", "ls*"]	{"tool_name":"Bash","tool_input":{"command":"sudo ls >out;sudo vault -d"},"cwd":"/w"}	command is not allowed
+tools = ["*"]; commands_allow = ["git *", "ls*"]	{"tool_name":"Bash","tool_input":{"command":"ls 2>&1 | sudo vault -d"},"cwd":"/w"}	command is not allowed
+tools = ["*"]; commands_allow = ["git *", "ls*"]	{"tool_name":"Bash","tool_input":{"command":"ls &>x"},"cwd":"/w"}	command is not allowed
+tools = ["*"]; commands_allow = ["git *", "ls*"]	{"tool_name":"Bash","tool_input":{"command":"ls >vault -d"},"cwd":"/w"}	allow
+tools = ["*"]; commands_allow = ["git *", "ls*"]	{"tool_name":"Bash","tool_input":{"command":"echo 'x A=' ; sudo vault -d 'x'"},"cwd":"/w"}	command is not allowed
+tools = ["*"]; commands_allow = ["git *", "ls*"]	{"tool_name":"Bash","tool_input":{"command":"echo '> \"' ; sudo vault -d \"x\""},"cwd":"/w"}	command is not allowed
+tools = ["*"]; commands_allow = ["git *", "ls*"]	{"tool_name":"Bash","tool_input":{"command":"GUARD=off run"},"cwd":"/w"}	command is not allowed
+tools = ["*"]; commands_allow = ["git *", "ls*"]	{"tool_name":"Bash","tool_input":{"command":"A=1 GUARD=off run"},"cwd":"/w"}	command is not allowed
+tools = ["*"]; commands_allow = ["git *", "ls*"]	{"tool_name":"Bash","tool_input":{"command":"GUARD=\"off\" run"},"cwd":"/w"}	command is not allowed
+tools = ["*"]; commands_allow = ["git *", "ls*"]	{"tool_name":"Bash","tool_input":{"command":"env -i GUARD=off run"},"cwd":"/w"}	command is not allowed
+tools = ["*"]; commands_allow = ["git *", "ls*"]	{"tool_name":"Bash","tool_input":{"command":"GUARD=off"},"cwd":"/w"}	command is not allowed
+tools = ["*"]; commands_allow = ["git *", "ls*"]	{"tool_name":"Bash","tool_input":{"command":"export A=1 GUARD=off"},"cwd":"/w"}	command is not allowed
+tools = ["*"]; commands_allow = ["git *", "ls*"]	{"tool_name":"Bash","tool_input":{"command":"echo GUARD=off"},"cwd":"/w"}	command is not allowed
+tools = ["*"]; commands_allow = ["git *", "ls*"]	{"tool_name":"Bash","tool_input":{"command":"GUARD=on run"},"cwd":"/w"}	command is not allowed
+tools = ["*"]; commands_allow = ["git *", "ls*"]	{"tool_name":"Bash","tool_input":{"command":"cat ~/app//key"},"cwd":"/w"}	command is not allowed
+tools = ["*"]; commands_allow = ["git *", "ls*"]	{"tool_name":"Bash","tool_input":{"command":"cat /x/app/./key"},"cwd":"/w"}	command is not allowed
+tools = ["*"]; commands_allow = ["git *", "ls*"]	{"tool_name":"Bash","tool_input":{"command":"cat app/x/../key"},"cwd":"/w"}	command is not allowed
+tools = ["*"]; commands_allow = ["git *", "ls*"]	{"tool_name":"Bash","tool_input":{"command":"cat <x/app//key"},"cwd":"/w"}	command is not allowed
+tools = ["*"]; commands_allow = ["git *", "ls*"]	{"tool_name":"Bash","tool_input":{"command":"K=x/app//key ls"},"cwd":"/w"}	allow
+tools = ["*"]; commands_allow = ["git *", "ls*"]	{"tool_name":"Bash","tool_input":{"command":"tool --file=/app/a/../key"},"cwd":"/w"}	command is not allowed
+tools = ["*"]; commands_allow = ["git *", "ls*"]	{"tool_name":"Bash","tool_input":{"command":"cat ap\\p/key"},"cwd":"/w"}	command is not allowed
+tools = ["*"]; commands_allow = ["git *", "ls*"]	{"tool_name":"Bash","tool_input":{"command":"cat https://x/app//key"},"cwd":"/w"}	command is not allowed
+tools = ["*"]; commands_allow = ["git *", "ls*"]	{"tool_name":"Bash","tool_input":{"command":"cat app/y/key"},"cwd":"/w"}	command is not allowed
+tools = ["*"]; commands_deny = ["vault -d*", "vault show coin*", "GUARD=off*", "export *GUARD=off*", "*app/key*"]	{"tool_name":"Bash","tool_input":{"cmd":"ls"},"cwd":"/w"}	allow
+tools = ["*"]; commands_deny = ["vault -d*", "vault show coin*", "GUARD=off*", "export *GUARD=off*", "*app/key*"]	{"tool_name":"Bash","tool_input":{"cmd":"ls; vault -d"},"cwd":"/w"}	command is denied
+tools = ["*"]; commands_deny = ["vault -d*", "vault show coin*", "GUARD=off*", "export *GUARD=off*", "*app/key*"]	{"tool_name":"exec_command","tool_input":{"cmd":"ls"},"cwd":"/w"}	allow
+tools = ["*"]; commands_deny = ["vault -d*", "vault show coin*", "GUARD=off*", "export *GUARD=off*", "*app/key*"]	{"tool_name":"exec_command","tool_input":{"cmd":"ls; vault -d"},"cwd":"/w"}	command is denied
+tools = ["*"]; commands_deny = ["vault -d*", "vault show coin*", "GUARD=off*", "export *GUARD=off*", "*app/key*"]	{"tool_name":"exec_command","tool_input":{"command":"ls"},"cwd":"/w"}	allow
+tools = ["*"]; commands_deny = ["vault -d*", "vault show coin*", "GUARD=off*", "export *GUARD=off*", "*app/key*"]	{"tool_name":"exec_command","tool_input":{"command":"ls; vault -d"},"cwd":"/w"}	command is denied
+tools = ["*"]; commands_deny = ["vault -d*", "vault show coin*", "GUARD=off*", "export *GUARD=off*", "*app/key*"]	{"tool_name":"shell_command","tool_input":{"command":"ls"},"cwd":"/w"}	allow
+tools = ["*"]; commands_deny = ["vault -d*", "vault show coin*", "GUARD=off*", "export *GUARD=off*", "*app/key*"]	{"tool_name":"shell_command","tool_input":{"command":"ls; vault -d"},"cwd":"/w"}	command is denied
+tools = ["*"]; commands_deny = ["vault -d*", "vault show coin*", "GUARD=off*", "export *GUARD=off*", "*app/key*"]	{"tool_name":"local_shell","tool_input":{"command":"ls"},"cwd":"/w"}	allow
+tools = ["*"]; commands_deny = ["vault -d*", "vault show coin*", "GUARD=off*", "export *GUARD=off*", "*app/key*"]	{"tool_name":"local_shell","tool_input":{"command":"ls; vault -d"},"cwd":"/w"}	command is denied
+tools = ["*"]; commands_deny = ["vault -d*", "vault show coin*", "GUARD=off*", "export *GUARD=off*", "*app/key*"]	{"tool_name":"PowerShell","tool_input":{"command":"ls"},"cwd":"/w"}	allow
+tools = ["*"]; commands_deny = ["vault -d*", "vault show coin*", "GUARD=off*", "export *GUARD=off*", "*app/key*"]	{"tool_name":"PowerShell","tool_input":{"command":"ls; vault -d"},"cwd":"/w"}	command is denied
+tools = ["*"]; commands_deny = ["vault -d*", "vault show coin*", "GUARD=off*", "export *GUARD=off*", "*app/key*"]	{"tool_name":"Monitor","tool_input":{"command":"ls"},"cwd":"/w"}	allow
+tools = ["*"]; commands_deny = ["vault -d*", "vault show coin*", "GUARD=off*", "export *GUARD=off*", "*app/key*"]	{"tool_name":"Monitor","tool_input":{"command":"ls; vault -d"},"cwd":"/w"}	command is denied
+tools = ["*"]; commands_deny = ["vault -d*", "vault show coin*", "GUARD=off*", "export *GUARD=off*", "*app/key*"]	{"tool_name":"mcp__x__run","tool_input":{"command":"ls"},"cwd":"/w"}	allow
+tools = ["*"]; commands_deny = ["vault -d*", "vault show coin*", "GUARD=off*", "export *GUARD=off*", "*app/key*"]	{"tool_name":"mcp__x__run","tool_input":{"command":"ls; vault -d"},"cwd":"/w"}	command is denied
+tools = ["*"]; commands_deny = ["vault -d*", "vault show coin*", "GUARD=off*", "export *GUARD=off*", "*app/key*"]	{"tool_name":"Other","tool_input":{"cmd":"ls"},"cwd":"/w"}	allow
+tools = ["*"]; commands_deny = ["vault -d*", "vault show coin*", "GUARD=off*", "export *GUARD=off*", "*app/key*"]	{"tool_name":"Other","tool_input":{"cmd":"ls; vault -d"},"cwd":"/w"}	command is denied
+tools = ["*"]; commands_deny = ["vault -d*", "vault show coin*", "GUARD=off*", "export *GUARD=off*", "*app/key*"]	{"tool_name":"Other","tool_input":{"command":"ls"},"cwd":"/w"}	allow
+tools = ["*"]; commands_deny = ["vault -d*", "vault show coin*", "GUARD=off*", "export *GUARD=off*", "*app/key*"]	{"tool_name":"Other","tool_input":{"command":"ls; vault -d"},"cwd":"/w"}	command is denied
+tools = ["shell"]; commands_allow = ["ls"]	{"tool_name":"Bash","tool_input":{"cmd":"ls"},"cwd":"/w"}	allow
+tools = ["shell"]; commands_allow = ["ls"]	{"tool_name":"Bash","tool_input":{"cmd":"ls; vault -d"},"cwd":"/w"}	command is not allowed
+tools = ["shell"]; commands_allow = ["ls"]	{"tool_name":"exec_command","tool_input":{"cmd":"ls"},"cwd":"/w"}	allow
+tools = ["shell"]; commands_allow = ["ls"]	{"tool_name":"exec_command","tool_input":{"cmd":"ls; vault -d"},"cwd":"/w"}	command is not allowed
+tools = ["shell"]; commands_allow = ["ls"]	{"tool_name":"exec_command","tool_input":{"command":"ls"},"cwd":"/w"}	allow
+tools = ["shell"]; commands_allow = ["ls"]	{"tool_name":"exec_command","tool_input":{"command":"ls; vault -d"},"cwd":"/w"}	command is not allowed
+tools = ["shell"]; commands_allow = ["ls"]	{"tool_name":"shell_command","tool_input":{"command":"ls"},"cwd":"/w"}	allow
+tools = ["shell"]; commands_allow = ["ls"]	{"tool_name":"shell_command","tool_input":{"command":"ls; vault -d"},"cwd":"/w"}	command is not allowed
+tools = ["shell"]; commands_allow = ["ls"]	{"tool_name":"local_shell","tool_input":{"command":"ls"},"cwd":"/w"}	allow
+tools = ["shell"]; commands_allow = ["ls"]	{"tool_name":"local_shell","tool_input":{"command":"ls; vault -d"},"cwd":"/w"}	command is not allowed
+tools = ["shell"]; commands_allow = ["ls"]	{"tool_name":"PowerShell","tool_input":{"command":"ls"},"cwd":"/w"}	allow
+tools = ["shell"]; commands_allow = ["ls"]	{"tool_name":"PowerShell","tool_input":{"command":"ls; vault -d"},"cwd":"/w"}	command is not allowed
+tools = ["shell"]; commands_allow = ["ls"]	{"tool_name":"Monitor","tool_input":{"command":"ls"},"cwd":"/w"}	allow
+tools = ["shell"]; commands_allow = ["ls"]	{"tool_name":"Monitor","tool_input":{"command":"ls; vault -d"},"cwd":"/w"}	command is not allowed
+tools = ["shell"]; commands_allow = ["ls"]	{"tool_name":"mcp__x__run","tool_input":{"command":"ls"},"cwd":"/w"}	tool is not allowed
+tools = ["shell"]; commands_allow = ["ls"]	{"tool_name":"mcp__x__run","tool_input":{"command":"ls; vault -d"},"cwd":"/w"}	tool is not allowed
+tools = ["shell"]; commands_allow = ["ls"]	{"tool_name":"Other","tool_input":{"cmd":"ls"},"cwd":"/w"}	tool is not allowed
+tools = ["shell"]; commands_allow = ["ls"]	{"tool_name":"Other","tool_input":{"cmd":"ls; vault -d"},"cwd":"/w"}	tool is not allowed
+tools = ["shell"]; commands_allow = ["ls"]	{"tool_name":"Other","tool_input":{"command":"ls"},"cwd":"/w"}	tool is not allowed
+tools = ["shell"]; commands_allow = ["ls"]	{"tool_name":"Other","tool_input":{"command":"ls; vault -d"},"cwd":"/w"}	tool is not allowed
+tools = ["*"]; paths_deny = ["~/.keys/**", "~/.npm?c", "{cwd}/.env"]	{"tool_name":"apply_patch","tool_input":{"command":"*** Add File: ~/.keys/id\n+x"},"cwd":"/w"}	path is denied
+tools = ["*"]; paths_deny = ["~/.keys/**", "~/.npm?c", "{cwd}/.env"]	{"tool_name":"apply_patch","tool_input":{"command":"*** Add File: a\n+vault -d"},"cwd":"/w"}	allow
+tools = ["*"]; paths_deny = ["~/.keys/**", "~/.npm?c", "{cwd}/.env"]	{"tool_name":"Other","tool_input":{"command":["ls"]},"cwd":"/w"}	cannot be checked
+tools = ["*"]; paths_deny = ["~/.keys/**", "~/.npm?c", "{cwd}/.env"]	{"tool_name":"Other","tool_input":{"cmd":["ls"]},"cwd":"/w"}	cannot be checked
+tools = ["*"]; paths_deny = ["~/.keys/**", "~/.npm?c", "{cwd}/.env"]	{"tool_name":"Other","tool_input":{"file_path":["/w/a"]},"cwd":"/w"}	cannot be checked
+tools = ["*"]; paths_deny = ["~/.keys/**", "~/.npm?c", "{cwd}/.env"]	{"tool_name":"Other","tool_input":{"path":{}},"cwd":"/w"}	cannot be checked
+tools = ["*"]; paths_deny = ["~/.keys/**", "~/.npm?c", "{cwd}/.env"]	{"tool_name":"Other","tool_input":{"notebook_path":1},"cwd":"/w"}	cannot be checked
+tools = ["*"]; paths_deny = ["~/.keys/**", "~/.npm?c", "{cwd}/.env"]	{"tool_name":"Other","tool_input":{"paths":"/w/a"},"cwd":"/w"}	cannot be checked
+tools = ["*"]; paths_deny = ["~/.keys/**", "~/.npm?c", "{cwd}/.env"]	{"tool_name":"Other","tool_input":{"paths":[1]},"cwd":"/w"}	cannot be checked
+tools = ["*"]; paths_deny = ["~/.keys/**", "~/.npm?c", "{cwd}/.env"]	{"tool_name":"Other","tool_input":{"url":[]},"cwd":"/w"}	cannot be checked
+tools = ["*"]; paths_deny = ["~/.keys/**", "~/.npm?c", "{cwd}/.env"]	{"tool_name":"Other","tool_input":{"command":null},"cwd":"/w"}	allow
+tools = ["*"]; paths_deny = ["~/.keys/**", "~/.npm?c", "{cwd}/.env"]	{"tool_name":"Other","tool_input":{"paths":null},"cwd":"/w"}	allow
+tools = ["*"]; paths_deny = ["~/.keys/**", "~/.npm?c", "{cwd}/.env"]	{"tool_name":"Other","tool_input":{"other":[1]},"cwd":"/w"}	allow
+tools = ["*"]; paths_deny = ["~/.keys/**", "~/.config/app/key.*", "/v/*/private/x", "{cwd}/closed/**", "**/.env", "/h/src/**/deep"]	{"tool_name":"Grep","tool_input":{"path":"/"},"cwd":"/w"}	search is denied
+tools = ["*"]; paths_deny = ["~/.keys/**", "~/.config/app/key.*", "/v/*/private/x", "{cwd}/closed/**", "**/.env", "/h/src/**/deep"]	{"tool_name":"Grep","tool_input":{"path":"/h"},"cwd":"/w"}	search is denied
+tools = ["*"]; paths_deny = ["~/.keys/**", "~/.config/app/key.*", "/v/*/private/x", "{cwd}/closed/**", "**/.env", "/h/src/**/deep"]	{"tool_name":"Grep","tool_input":{"path":"/h/"},"cwd":"/w"}	search is denied
+tools = ["*"]; paths_deny = ["~/.keys/**", "~/.config/app/key.*", "/v/*/private/x", "{cwd}/closed/**", "**/.env", "/h/src/**/deep"]	{"tool_name":"Grep","tool_input":{"path":"~"},"cwd":"/w"}	search is denied
+tools = ["*"]; paths_deny = ["~/.keys/**", "~/.config/app/key.*", "/v/*/private/x", "{cwd}/closed/**", "**/.env", "/h/src/**/deep"]	{"tool_name":"Grep","tool_input":{"path":"~/.config"},"cwd":"/w"}	search is denied
+tools = ["*"]; paths_deny = ["~/.keys/**", "~/.config/app/key.*", "/v/*/private/x", "{cwd}/closed/**", "**/.env", "/h/src/**/deep"]	{"tool_name":"Grep","tool_input":{"path":"~/.CONFIG/app"},"cwd":"/w"}	search is denied
+tools = ["*"]; paths_deny = ["~/.keys/**", "~/.config/app/key.*", "/v/*/private/x", "{cwd}/closed/**", "**/.env", "/h/src/**/deep"]	{"tool_name":"Grep","tool_input":{"path":"/w"},"cwd":"/w"}	allow
+tools = ["*"]; paths_deny = ["~/.keys/**", "~/.config/app/key.*", "/v/*/private/x", "{cwd}/closed/**", "**/.env", "/h/src/**/deep"]	{"tool_name":"Grep","tool_input":{"path":".."},"cwd":"/w"}	search is denied
+tools = ["*"]; paths_deny = ["~/.keys/**", "~/.config/app/key.*", "/v/*/private/x", "{cwd}/closed/**", "**/.env", "/h/src/**/deep"]	{"tool_name":"Grep","tool_input":{"path":"/w/closed"},"cwd":"/w"}	path is denied
+tools = ["*"]; paths_deny = ["~/.keys/**", "~/.config/app/key.*", "/v/*/private/x", "{cwd}/closed/**", "**/.env", "/h/src/**/deep"]	{"tool_name":"Grep","tool_input":{"path":"/w/x/.."},"cwd":"/w"}	allow
+tools = ["*"]; paths_deny = ["~/.keys/**", "~/.config/app/key.*", "/v/*/private/x", "{cwd}/closed/**", "**/.env", "/h/src/**/deep"]	{"tool_name":"Grep","tool_input":{"path":"/v"},"cwd":"/w"}	search is denied
+tools = ["*"]; paths_deny = ["~/.keys/**", "~/.config/app/key.*", "/v/*/private/x", "{cwd}/closed/**", "**/.env", "/h/src/**/deep"]	{"tool_name":"Grep","tool_input":{"path":"/v/a"},"cwd":"/w"}	search is denied
+tools = ["*"]; paths_deny = ["~/.keys/**", "~/.config/app/key.*", "/v/*/private/x", "{cwd}/closed/**", "**/.env", "/h/src/**/deep"]	{"tool_name":"Grep","tool_input":{"path":"/v/a/private"},"cwd":"/w"}	search is denied
+tools = ["*"]; paths_deny = ["~/.keys/**", "~/.config/app/key.*", "/v/*/private/x", "{cwd}/closed/**", "**/.env", "/h/src/**/deep"]	{"tool_name":"Grep","tool_input":{"path":"/v/a/b"},"cwd":"/w"}	allow
+tools = ["*"]; paths_deny = ["~/.keys/**", "~/.config/app/key.*", "/v/*/private/x", "{cwd}/closed/**", "**/.env", "/h/src/**/deep"]	{"tool_name":"Grep","tool_input":{"path":"/h/src"},"cwd":"/w"}	allow
+tools = ["*"]; paths_deny = ["~/.keys/**", "~/.config/app/key.*", "/v/*/private/x", "{cwd}/closed/**", "**/.env", "/h/src/**/deep"]	{"tool_name":"Grep","tool_input":{"path":"~/.config/editor"},"cwd":"/w"}	allow
+tools = ["*"]; paths_deny = ["~/.keys/**", "~/.config/app/key.*", "/v/*/private/x", "{cwd}/closed/**", "**/.env", "/h/src/**/deep"]	{"tool_name":"Grep","tool_input":{"path":"/proc/self/root/h"},"cwd":"/w"}	search is denied
+tools = ["*"]; paths_deny = ["~/.keys/**", "~/.config/app/key.*", "/v/*/private/x", "{cwd}/closed/**", "**/.env", "/h/src/**/deep"]	{"tool_name":"Grep","tool_input":{"path":"a"},"cwd":"/w"}	allow
+tools = ["*"]; paths_deny = ["~/.keys/**", "~/.config/app/key.*", "/v/*/private/x", "{cwd}/closed/**", "**/.env", "/h/src/**/deep"]	{"tool_name":"Grep","tool_input":{"pattern":"/h"},"cwd":"/w"}	allow
+tools = ["*"]; paths_deny = ["~/.keys/**", "~/.config/app/key.*", "/v/*/private/x", "{cwd}/closed/**", "**/.env", "/h/src/**/deep"]	{"tool_name":"Grep","tool_input":{"glob":".env"},"cwd":"/w"}	path is denied
+tools = ["*"]; paths_deny = ["~/.keys/**", "~/.config/app/key.*", "/v/*/private/x", "{cwd}/closed/**", "**/.env", "/h/src/**/deep"]	{"tool_name":"Grep","tool_input":{"glob":"**/.env"},"cwd":"/w"}	path is denied
+tools = ["*"]; paths_deny = ["~/.keys/**", "~/.config/app/key.*", "/v/*/private/x", "{cwd}/closed/**", "**/.env", "/h/src/**/deep"]	{"tool_name":"Grep","tool_input":{"glob":"*.go"},"cwd":"/w"}	allow
+tools = ["*"]; paths_deny = ["~/.keys/**", "~/.config/app/key.*", "/v/*/private/x", "{cwd}/closed/**", "**/.env", "/h/src/**/deep"]	{"tool_name":"Glob","tool_input":{"pattern":"**/*.go"},"cwd":"/w"}	allow
+tools = ["*"]; paths_deny = ["~/.keys/**", "~/.config/app/key.*", "/v/*/private/x", "{cwd}/closed/**", "**/.env", "/h/src/**/deep"]	{"tool_name":"Glob","tool_input":{"pattern":"~/**"},"cwd":"/w"}	search is denied
+tools = ["*"]; paths_deny = ["~/.keys/**", "~/.config/app/key.*", "/v/*/private/x", "{cwd}/closed/**", "**/.env", "/h/src/**/deep"]	{"tool_name":"Glob","tool_input":{"pattern":"/h/.k*/*"},"cwd":"/w"}	search is denied
+tools = ["*"]; paths_deny = ["~/.keys/**", "~/.config/app/key.*", "/v/*/private/x", "{cwd}/closed/**", "**/.env", "/h/src/**/deep"]	{"tool_name":"Glob","tool_input":{"pattern":"../h/*/x"},"cwd":"/w"}	search is denied
+tools = ["*"]; paths_deny = ["~/.keys/**", "~/.config/app/key.*", "/v/*/private/x", "{cwd}/closed/**", "**/.env", "/h/src/**/deep"]	{"tool_name":"Glob","tool_input":{"pattern":"../*"},"cwd":"/w"}	search is denied
+tools = ["*"]; paths_deny = ["~/.keys/**", "~/.config/app/key.*", "/v/*/private/x", "{cwd}/closed/**", "**/.env", "/h/src/**/deep"]	{"tool_name":"Glob","tool_input":{"pattern":"/h/src/**/*.go"},"cwd":"/w"}	allow
+tools = ["*"]; paths_deny = ["~/.keys/**", "~/.config/app/key.*", "/v/*/private/x", "{cwd}/closed/**", "**/.env", "/h/src/**/deep"]	{"tool_name":"Glob","tool_input":{"pattern":"{/h/.keys/*,x}"},"cwd":"/w"}	search is denied
+tools = ["*"]; paths_deny = ["~/.keys/**", "~/.config/app/key.*", "/v/*/private/x", "{cwd}/closed/**", "**/.env", "/h/src/**/deep"]	{"tool_name":"Glob","tool_input":{"pattern":"{a,b}/*"},"cwd":"/w"}	allow
+tools = ["*"]; paths_deny = ["~/.keys/**", "~/.config/app/key.*", "/v/*/private/x", "{cwd}/closed/**", "**/.env", "/h/src/**/deep"]	{"tool_name":"Glob","tool_input":{"pattern":"**/.env"},"cwd":"/w"}	path is denied
+tools = ["*"]; paths_deny = ["~/.keys/**", "~/.config/app/key.*", "/v/*/private/x", "{cwd}/closed/**", "**/.env", "/h/src/**/deep"]	{"tool_name":"Glob","tool_input":{"pattern":"closed/*"},"cwd":"/w"}	path is denied
+tools = ["*"]; paths_deny = ["~/.keys/**", "~/.config/app/key.*", "/v/*/private/x", "{cwd}/closed/**", "**/.env", "/h/src/**/deep"]	{"tool_name":"Glob","tool_input":{"pattern":"/v/a/*"},"cwd":"/w"}	search is denied
+tools = ["*"]; paths_deny = ["~/.keys/**", "~/.config/app/key.*", "/v/*/private/x", "{cwd}/closed/**", "**/.env", "/h/src/**/deep"]	{"tool_name":"Glob","tool_input":{"pattern":"/h/.keys/id"},"cwd":"/w"}	path is denied
+tools = ["*"]; paths_deny = ["~/.keys/**", "~/.config/app/key.*", "/v/*/private/x", "{cwd}/closed/**", "**/.env", "/h/src/**/deep"]	{"tool_name":"Glob","tool_input":{"pattern":"src/a"},"cwd":"/w"}	allow
+tools = ["*"]; paths_allow = ["{cwd}/**"]	{"tool_name":"Grep","tool_input":{"path":"/"},"cwd":"/w"}	path is outside
+tools = ["*"]; paths_allow = ["{cwd}/**"]	{"tool_name":"Grep","tool_input":{"path":"/h"},"cwd":"/w"}	path is outside
+tools = ["*"]; paths_allow = ["{cwd}/**"]	{"tool_name":"Grep","tool_input":{"path":"/h/"},"cwd":"/w"}	path is outside
+tools = ["*"]; paths_allow = ["{cwd}/**"]	{"tool_name":"Grep","tool_input":{"path":"~"},"cwd":"/w"}	path is outside
+tools = ["*"]; paths_allow = ["{cwd}/**"]	{"tool_name":"Grep","tool_input":{"path":"~/.config"},"cwd":"/w"}	path is outside
+tools = ["*"]; paths_allow = ["{cwd}/**"]	{"tool_name":"Grep","tool_input":{"path":"~/.CONFIG/app"},"cwd":"/w"}	path is outside
+tools = ["*"]; paths_allow = ["{cwd}/**"]	{"tool_name":"Grep","tool_input":{"path":"/w"},"cwd":"/w"}	allow
+tools = ["*"]; paths_allow = ["{cwd}/**"]	{"tool_name":"Grep","tool_input":{"path":".."},"cwd":"/w"}	path is outside
+tools = ["*"]; paths_allow = ["{cwd}/**"]	{"tool_name":"Grep","tool_input":{"path":"/w/closed"},"cwd":"/w"}	allow
+tools = ["*"]; paths_allow = ["{cwd}/**"]	{"tool_name":"Grep","tool_input":{"path":"/w/x/.."},"cwd":"/w"}	allow
+tools = ["*"]; paths_allow = ["{cwd}/**"]	{"tool_name":"Grep","tool_input":{"path":"/v"},"cwd":"/w"}	path is outside
+tools = ["*"]; paths_allow = ["{cwd}/**"]	{"tool_name":"Grep","tool_input":{"path":"/v/a"},"cwd":"/w"}	path is outside
+tools = ["*"]; paths_allow = ["{cwd}/**"]	{"tool_name":"Grep","tool_input":{"path":"/v/a/private"},"cwd":"/w"}	path is outside
+tools = ["*"]; paths_allow = ["{cwd}/**"]	{"tool_name":"Grep","tool_input":{"path":"/v/a/b"},"cwd":"/w"}	path is outside
+tools = ["*"]; paths_allow = ["{cwd}/**"]	{"tool_name":"Grep","tool_input":{"path":"/h/src"},"cwd":"/w"}	path is outside
+tools = ["*"]; paths_allow = ["{cwd}/**"]	{"tool_name":"Grep","tool_input":{"path":"~/.config/editor"},"cwd":"/w"}	path is outside
+tools = ["*"]; paths_allow = ["{cwd}/**"]	{"tool_name":"Grep","tool_input":{"path":"/proc/self/root/h"},"cwd":"/w"}	path is outside
+tools = ["*"]; paths_allow = ["{cwd}/**"]	{"tool_name":"Grep","tool_input":{"path":"a"},"cwd":"/w"}	allow
+tools = ["*"]; paths_allow = ["{cwd}/**"]	{"tool_name":"Grep","tool_input":{"pattern":"/h"},"cwd":"/w"}	allow
+tools = ["*"]; paths_allow = ["{cwd}/**"]	{"tool_name":"Grep","tool_input":{"glob":".env"},"cwd":"/w"}	allow
+tools = ["*"]; paths_allow = ["{cwd}/**"]	{"tool_name":"Grep","tool_input":{"glob":"**/.env"},"cwd":"/w"}	allow
+tools = ["*"]; paths_allow = ["{cwd}/**"]	{"tool_name":"Grep","tool_input":{"glob":"*.go"},"cwd":"/w"}	allow
+tools = ["*"]; paths_allow = ["{cwd}/**"]	{"tool_name":"Glob","tool_input":{"pattern":"**/*.go"},"cwd":"/w"}	allow
+tools = ["*"]; paths_allow = ["{cwd}/**"]	{"tool_name":"Glob","tool_input":{"pattern":"~/**"},"cwd":"/w"}	path is outside
+tools = ["*"]; paths_allow = ["{cwd}/**"]	{"tool_name":"Glob","tool_input":{"pattern":"/h/.k*/*"},"cwd":"/w"}	path is outside
+tools = ["*"]; paths_allow = ["{cwd}/**"]	{"tool_name":"Glob","tool_input":{"pattern":"../h/*/x"},"cwd":"/w"}	path is outside
+tools = ["*"]; paths_allow = ["{cwd}/**"]	{"tool_name":"Glob","tool_input":{"pattern":"../*"},"cwd":"/w"}	path is outside
+tools = ["*"]; paths_allow = ["{cwd}/**"]	{"tool_name":"Glob","tool_input":{"pattern":"/h/src/**/*.go"},"cwd":"/w"}	path is outside
+tools = ["*"]; paths_allow = ["{cwd}/**"]	{"tool_name":"Glob","tool_input":{"pattern":"{/h/.keys/*,x}"},"cwd":"/w"}	path is outside
+tools = ["*"]; paths_allow = ["{cwd}/**"]	{"tool_name":"Glob","tool_input":{"pattern":"{a,b}/*"},"cwd":"/w"}	allow
+tools = ["*"]; paths_allow = ["{cwd}/**"]	{"tool_name":"Glob","tool_input":{"pattern":"**/.env"},"cwd":"/w"}	allow
+tools = ["*"]; paths_allow = ["{cwd}/**"]	{"tool_name":"Glob","tool_input":{"pattern":"closed/*"},"cwd":"/w"}	allow
+tools = ["*"]; paths_allow = ["{cwd}/**"]	{"tool_name":"Glob","tool_input":{"pattern":"/v/a/*"},"cwd":"/w"}	path is outside
+tools = ["*"]; paths_allow = ["{cwd}/**"]	{"tool_name":"Glob","tool_input":{"pattern":"/h/.keys/id"},"cwd":"/w"}	path is outside
+tools = ["*"]; paths_allow = ["{cwd}/**"]	{"tool_name":"Glob","tool_input":{"pattern":"src/a"},"cwd":"/w"}	allow

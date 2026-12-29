@@ -182,12 +182,15 @@ func globSearch(folder, glob string) search {
 func decideSearch(r Rules, s search, env Env) string {
 	folders := env.names(s.folder)
 	if s.wanted != "" {
-		asked := filepath.Join(folders[0], s.wanted)
-		if _, ok := anyMatch(foldGlobs(env.patterns(r.PathsDeny)), asked); ok {
-			return fmt.Sprintf("path %s is denied", asked)
+		asked := make([]string, 0, len(folders))
+		for _, folder := range folders {
+			asked = append(asked, filepath.Join(folder, s.wanted))
+		}
+		if p, ok := anyMatch(foldGlobs(env.patterns(r.PathsDeny)), asked...); ok {
+			return fmt.Sprintf("path %s is denied", p)
 		}
 	}
-	if treeOf(folders[0], []string{env.Cwd}) == "" {
+	if slices.ContainsFunc(folders, func(p string) bool { return treeOf(p, []string{env.Cwd}) == "" }) {
 		if why := decidePath(r, folders, env); why != "" {
 			return why
 		}

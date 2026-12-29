@@ -149,7 +149,7 @@ func TestASearchThatReachesADeniedPathIsDenied(t *testing.T) {
 
 func TestASearchOutsideTheAllowedPathsIsDenied(t *testing.T) {
 	r := Rules{Tools: []string{"*"}, PathsAllow: []string{"{cwd}/**"}}
-	for pattern, want := range map[string]string{"/w/other/*": "outside", "../*": "outside", "**/*.go": "", "src/*": "", "/work/repo/a*": ""} {
+	for pattern, want := range map[string]string{"/w/other/*": "outside", "~/**": "outside", "../*": "outside", "**/*.go": "", "src/*": "", "/work/repo/a*": ""} {
 		why := Decide(r, call("Glob", map[string]any{"pattern": pattern}), "/h/me")
 		if (want == "") != (why == "") || !strings.Contains(why, want) {
 			t.Errorf("Glob %s: got %q, want %q", pattern, why, want)

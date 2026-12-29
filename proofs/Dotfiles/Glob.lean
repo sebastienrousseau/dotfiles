@@ -23,6 +23,8 @@ inductive Token
   | any
   /-- `/**` at the end -/
   | below
+  /-- A blank in a pattern for denied commands: options may stand there. -/
+  | gap
   deriving DecidableEq, Repr
 
 /-- `globToken`, over the whole pattern. -/
@@ -42,6 +44,22 @@ def skip (ok : Char → Bool) (rest : List Char → Bool) : List Char → Bool
   | [] => rest []
   | c :: cs => rest (c :: cs) || (ok c && skip ok rest cs)
 
+def space (c : Char) : Bool := c = ' ' || c = '\t' || c = '\r' || c = '\n' || c = '\x0b' || c = '\x0c'
+
+/-- `rest` after any number of options, each with or without a value of its
+own; the number bounds how many. -/
+def options (rest : List Char → Bool) : Nat → List Char → Bool
+  | 0, s => rest s
+  | n + 1, s => rest s || match s with
+    | '-' :: s => match s.dropWhile (!space ·) with
+      | _ :: s => options rest n s || match s with
+        | c :: s => c ≠ '-' && !space c && match s.dropWhile (!space ·) with
+          | _ :: s => options rest n s
+          | [] => false
+        | [] => false
+      | [] => false
+    | _ => false
+
 /-- The regular expression a pattern becomes, matched against all of `s`. -/
 def matches_ (slash : Bool) : List Token → List Char → Bool
   | [], s => s.isEmpty
@@ -55,8 +73,18 @@ def matches_ (slash : Bool) : List Token → List Char → Bool
   | .any :: ts, s => skip (fun _ => true) (matches_ slash ts) s
   | .below :: ts, s => (s.isEmpty && matches_ slash ts s) ||
       (s.head? = some '/' && skip (fun _ => true) (matches_ slash ts) (s.drop 1))
+  | .gap :: ts, s => match s with
+    | ' ' :: s => options (matches_ slash ts) s.length s
+    | _ => false
 
 def glob (slash : Bool) (pattern s : String) : Bool := matches_ slash (tokens pattern.toList) s.toList
+
+/-- `foldGlobs`: a denied path is one in any letter case. -/
+def globFold (pattern s : String) : Bool := glob true (pattern.map Char.toLower) (s.map Char.toLower)
+
+/-- `denyGlobs`, for a denied command. -/
+def globDeny (pattern s : String) : Bool :=
+  matches_ false ((tokens pattern.toList).map fun t => if t = .char ' ' then .gap else t) s.toList
 
 def plain (l : List Char) : Bool := l.all fun c => c ≠ '*' && c ≠ '?'
 
