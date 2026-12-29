@@ -324,7 +324,8 @@ function Get-DotFleetStatus {
     [CmdletBinding()]
     param([switch]$AsJson)
     $drift = 'unknown'
-    if (Get-Command chezmoi -ErrorAction SilentlyContinue) { $drift = (Get-DotStatus -AsObject).State }
+    # No chezmoi, or one that fails, gives no answer: the rest is still told.
+    try { $drift = (Get-DotStatus -AsObject).State } catch { Write-Verbose $_.Exception.Message }
     $runtime = [System.Runtime.InteropServices.RuntimeInformation]
     if ($AsJson) {
         # The names `dot fleet status --json` has on other systems, so one

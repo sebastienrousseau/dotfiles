@@ -87,6 +87,15 @@ function Invoke-ContextCheck {
     exit 1
 }
 
+# As bin/dot does: chezmoi gave no answer, so neither does the exit status.
+function Invoke-FleetStatus {
+    param([switch]$AsJson)
+    $status = Get-DotFleetStatus -AsJson:$AsJson
+    if ($AsJson) { $status; $drift = ($status | ConvertFrom-Json).drift }
+    else { $status | Format-List | Out-Host; $drift = $status.Drift }
+    exit [int]($drift -eq 'unknown')
+}
+
 # Dispatch -------------------------------------------------------------------
 
 # Force-wrap with @() so they stay arrays under Set-StrictMode -Latest:
@@ -108,8 +117,8 @@ try {
         'doctor' { if (Invoke-DotDoctor) { exit 0 } else { exit 1 } }
         { $_ -in 'tool', 'tool list' } { Get-DotEnvironment; exit 0 }
         { $_ -in 'tool list --json', 'tool list -j' } { Get-DotEnvironment -AsJson; exit 0 }
-        { $_ -in 'fleet', 'fleet status' } { Get-DotFleetStatus | Format-List; exit 0 }
-        { $_ -in 'fleet status --json', 'fleet status -j' } { Get-DotFleetStatus -AsJson; exit 0 }
+        { $_ -in 'fleet', 'fleet status' } { Invoke-FleetStatus }
+        { $_ -in 'fleet status --json', 'fleet status -j' } { Invoke-FleetStatus -AsJson }
     }
     if ($words[0] -in 'diff', 'apply', 'sync' -and -not $asksHelp) {
         $operation = if ($words[0] -eq 'diff') { 'diff' } else { 'apply' }
