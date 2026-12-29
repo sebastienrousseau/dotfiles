@@ -47,6 +47,7 @@ pub fn world(environment: &Environment, folder: PathBuf, roster: &[Tool]) -> Wor
         skills: skills(&home),
         palette: std::fs::read_to_string(config.join("dotfiles/palette.env")).unwrap_or_default(),
         plain: environment.variable("NO_COLOR").is_some(),
+        still: environment.variable("DOTFILES_NO_MOTION") == Some("1"),
         folder,
         now,
     }
@@ -97,6 +98,7 @@ mod tests {
                 ("PATH", home.join("bin").to_str().unwrap()),
                 ("XDG_STATE_HOME", "not/absolute"),
                 ("NO_COLOR", "1"),
+                ("DOTFILES_NO_MOTION", "1"),
             ],
             "box",
             std::time::UNIX_EPOCH,
@@ -111,7 +113,7 @@ mod tests {
             }]
         );
         assert_eq!(world.skills, ["a", "b"]);
-        assert!(world.plain && world.palette.is_empty());
+        assert!(world.plain && world.still && world.palette.is_empty());
         let head = crate::threads::Head {
             id: "t".into(),
             agent: "x".into(),

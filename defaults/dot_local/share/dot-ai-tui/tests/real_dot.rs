@@ -137,6 +137,7 @@ fn turn(agent: &str, script: &str) -> Option<(String, Home)> {
         skills: Vec::new(),
         palette: String::new(),
         plain: true,
+        still: false,
         now: || 1,
     };
     let screen = Screen::new(world, "");

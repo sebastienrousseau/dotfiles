@@ -69,6 +69,8 @@ pub struct World {
     pub palette: String,
     /// Whether to do without colours.
     pub plain: bool,
+    /// Nothing moves by itself: no sign, no count of seconds, no blinking.
+    pub still: bool,
     /// The time, in seconds since 1970.
     pub now: fn() -> u64,
 }
@@ -217,6 +219,9 @@ pub struct Screen {
     heard: Receiver<News>,
 }
 
+/// The sign of a turn that runs, where nothing may move.
+const STILL: &str = "•";
+
 const MOVING: [&str; 10] = ["⠋", "⠙", "⠹", "⠸", "⠼", "⠴", "⠦", "⠧", "⠇", "⠏"];
 
 impl Screen {
@@ -317,8 +322,11 @@ impl Screen {
         let before = self.timeline.rows().len();
         let live = &self.live[self.at];
         let running = live.talk.is_busy().then(|| {
+            if self.world.still {
+                return (STILL, None);
+            }
             let seconds = (self.world.now)().saturating_sub(live.began);
-            (MOVING[self.ticks % MOVING.len()], seconds)
+            (MOVING[self.ticks % MOVING.len()], Some(seconds))
         });
         let look = timeline::Look {
             columns: layout::Layout::columns(self).text,
@@ -433,7 +441,7 @@ impl tea::Model for Screen {
             .with_mouse_mode(tea::MouseMode::CellMotion)
             .with_window_title(title);
         if let Some((x, y)) = frame.cursor {
-            view = view.with_cursor(tea::Cursor::new(x, y));
+            view = view.with_cursor(tea::Cursor::new(x, y).with_blink(!self.world.still));
         }
         view
     }

@@ -1,0 +1,164 @@
+// SPDX-License-Identifier: Apache-2.0 OR MIT
+// Copyright (c) 2015-2026 Sebastien Rousseau
+
+//! The program on a terminal of its own, made by `script`, which Linux and
+//! macOS both have: no agent runs on once the screen is gone, however it went.
+
+#![cfg(unix)]
+
+use std::fs;
+use std::io::{Read, Write};
+use std::os::unix::fs::PermissionsExt;
+use std::path::PathBuf;
+use std::process::{Child, ChildStdin, Command, Stdio};
+use std::sync::mpsc::channel;
+use std::thread;
+use std::time::{Duration, Instant};
+
+/// An agent that ignores each signal it can, and the end of its input.
+const STUBBORN: &str = r#"#!/bin/sh
+trap '' HUP INT TERM
+sleep 90 &
+echo "$!" > "$HOME/helper"
+echo "$$" > "$HOME/agent.new"
+mv "$HOME/agent.new" "$HOME/agent"
+while :; do sleep 90; done
+"#;
+
+struct Window {
+    home: PathBuf,
+    script: Child,
+    keys: ChildStdin,
+}
+
+impl Window {
+    /// The screen in a new window, with a message sent to the agent.
+    fn open(name: &str) -> Self {
+        let home = std::env::temp_dir().join(format!("dot-ai-{name}-{}", std::process::id()));
+        fs::create_dir_all(home.join("bin")).unwrap();
+        for program in ["dot", "claude"] {
+            let path = home.join("bin").join(program);
+            fs::write(&path, STUBBORN).unwrap();
+            fs::set_permissions(&path, fs::Permissions::from_mode(0o700)).unwrap();
+        }
+        let start = r#"echo "$$" > "$HOME/screen"; exec "$PROGRAM""#;
+        let mut command = Command::new("script");
+        if cfg!(target_os = "macos") {
+            command.args(["-q", "/dev/null", "sh", "-c", start]);
+        } else {
+            command.args(["-qec", start, "/dev/null"]);
+        }
+        command
+            .env_clear()
+            .env("HOME", &home)
+            .env(
+                "PATH",
+                format!("{}:/usr/bin:/bin", home.join("bin").display()),
+            )
+            .env("PROGRAM", env!("CARGO_BIN_EXE_dot-ai-tui"))
+            .env("SHELL", "/bin/sh")
+            .env("TERM", "xterm-256color");
+        // cargo llvm-cov says there where the counts go.
+        if let Ok(counts) = std::env::var("LLVM_PROFILE_FILE") {
+            command.env("LLVM_PROFILE_FILE", counts);
+        }
+        let mut script = command
+            .current_dir(&home)
+            .stdin(Stdio::piped())
+            .stdout(Stdio::piped())
+            .spawn()
+            .expect("`script` starts");
+        let mut shown = script.stdout.take().unwrap();
+        let (tell, is_open) = channel();
+        thread::spawn(move || {
+            let (mut buffer, mut picture) = ([0; 4096], Vec::new());
+            while let Ok(n @ 1..) = shown.read(&mut buffer) {
+                picture.extend_from_slice(&buffer[..n]);
+                if String::from_utf8_lossy(&picture).contains("What should we build") {
+                    let _ = tell.send(());
+                }
+            }
+        });
+        let mut window = Self {
+            keys: script.stdin.take().unwrap(),
+            home,
+            script,
+        };
+        // Before it is drawn, the terminal would change the keys.
+        let patience = Duration::from_secs(20);
+        is_open.recv_timeout(patience).expect("it is drawn");
+        window.press(b"go\r");
+        window
+    }
+
+    fn press(&mut self, keys: &[u8]) {
+        self.keys.write_all(keys).unwrap();
+        self.keys.flush().unwrap();
+    }
+
+    /// The process that wrote its number into the file `name`.
+    fn id(&self, name: &str) -> String {
+        let file = self.home.join(name);
+        wait_for(name, || {
+            fs::read_to_string(&file).is_ok_and(|t| t.ends_with('\n'))
+        });
+        fs::read_to_string(&file).unwrap().trim().to_owned()
+    }
+}
+
+impl Drop for Window {
+    fn drop(&mut self) {
+        let _ = self.script.kill();
+        let _ = self.script.wait();
+        let _ = fs::remove_dir_all(&self.home);
+    }
+}
+
+fn wait_for(what: &str, is_so: impl Fn() -> bool) {
+    let start = Instant::now();
+    while !is_so() {
+        assert!(start.elapsed() < Duration::from_secs(20), "{what}");
+        thread::sleep(Duration::from_millis(20));
+    }
+}
+
+fn is_alive(id: &str) -> bool {
+    let words = ["-o", "stat=", "-p", id];
+    let state = Command::new("ps").args(words).output().unwrap().stdout;
+    let state = String::from_utf8(state).unwrap();
+    !state.trim().is_empty() && !state.starts_with('Z')
+}
+
+/// Ends the screen in a way of its own, and waits until nothing is left.
+fn nothing_is_left_after(name: &str, end: impl Fn(&mut Window)) {
+    let mut window = Window::open(name);
+    let ids = ["agent", "helper", "screen"].map(|part| window.id(part));
+    assert!(ids.iter().all(|id| is_alive(id)), "{name}");
+    end(&mut window);
+    for (id, part) in ids.iter().zip(["the agent", "its helper", "the screen"]) {
+        wait_for(&format!("{name}: {part} runs on"), || !is_alive(id));
+    }
+}
+
+fn signal(window: &Window, name: &str) {
+    let id = window.id("screen");
+    let sent = Command::new("kill").args([name, &id]).status();
+    assert!(sent.unwrap().success());
+}
+
+#[test]
+fn no_agent_runs_on_after_the_person_left() {
+    nothing_is_left_after("left", |window| window.press(b"\x03\x03"));
+}
+
+#[test]
+fn no_agent_runs_on_after_a_signal() {
+    for name in ["-HUP", "-TERM", "-KILL"] {
+        nothing_is_left_after(name, |window| signal(window, name));
+    }
+}
+
+#[test]
+fn no_agent_runs_on_after_the_terminal_went_away() {
+    nothing_is_left_after("closed", |window| window.script.kill().unwrap());
+}

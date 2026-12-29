@@ -8,6 +8,7 @@ use super::stage::{
     AGENT, Stage, click, command, finish, hides, press, send, settle, shows, text, wait,
 };
 use crate::threads::Item;
+use petitcarnets::Model as _;
 use petitcarnets::testing::TestProgram;
 use std::fs;
 
@@ -201,4 +202,31 @@ fn a_message_stopped_before_it_was_sent_is_not_sent() {
         assert!(live.process.is_none(), "{agent}");
     }
     assert!(!stage.folder.path.join("dot.log").exists());
+}
+
+#[test]
+fn nothing_moves_where_the_person_wants_no_motion() {
+    let stage = Stage::new(AGENT);
+    let mut pictures = Vec::new();
+    for still in [true, false] {
+        let mut world = stage.world();
+        world.still = still;
+        let screen = Screen::new(world, "");
+        let link = screen.link();
+        let mut test = TestProgram::new(screen, 120, 40);
+        Screen::wake_with(&link, test.sender());
+        send(&mut test, "wait");
+        wait(&mut test, "Working on it");
+        let is_blinking = test.model().view().cursor.is_some_and(|c| c.blink);
+        assert_eq!(is_blinking, !still);
+        let written = test.output().len();
+        let before = text(&test);
+        for _ in 0..5 {
+            test.advance(Duration::from_millis(100));
+        }
+        assert_eq!(text(&test) == before, still);
+        assert_eq!(test.output().len() == written, still, "nothing is drawn");
+        pictures.push(before);
+    }
+    assert!(pictures[0].contains("• Working\n") && pictures[1].contains(" Working for 0s"));
 }

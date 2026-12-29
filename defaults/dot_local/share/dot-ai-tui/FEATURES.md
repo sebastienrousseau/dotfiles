@@ -47,6 +47,9 @@ or when a row names none.
 | the diff of the turn, of the project only | `the_diff_of_a_turn_is_shown` `a_turn_s_changes_are_counted_by_file` `a_snapshot_leaves_the_person_s_index_as_it_was` |
 | a bell for a person who looks elsewhere | `a_person_who_looks_elsewhere_hears_a_bell` |
 | leaving while an agent works is asked twice | `leaving_while_an_agent_works_is_asked_twice` `a_closed_thread_ends_its_process` |
+| no agent runs on unseen: its group ends with the thread, the screen, the terminal or the program | `a_stubborn_agent_and_its_helpers_end_with_the_thread` `what_an_agent_leaves_behind_ends_with_it` `no_agent_runs_on_after_the_person_left` `no_agent_runs_on_after_a_signal` `no_agent_runs_on_after_the_terminal_went_away` |
+| a yes is the person's own, and to what they have read | `a_message_begun_as_the_question_comes_is_no_yes` `a_letter_among_others_is_no_yes` `a_click_on_a_question_that_only_just_came_is_no_yes` `an_agent_is_not_in_the_group_that_has_the_terminal` |
+| git runs no program of the project, and stays in it | `a_project_cannot_make_a_snapshot_run_its_programs` `a_project_cannot_name_another_folder_as_its_own` `a_project_cannot_have_its_changes_written_into_another_repository` |
 
 ## Writing and reading
 
@@ -68,6 +71,7 @@ or when a row names none.
 | the threads and the panel can be hidden | `the_panes_are_hidden_and_shown_again` |
 | the active theme, on a terminal of its kind; light and dark | `a_palette_is_used_only_on_a_terminal_of_its_kind` `a_terminal_that_is_light_gets_the_light_colours` `text_on_the_raised_ground_can_be_read` |
 | `NO_COLOR` | `without_colour_nothing_is_coloured` |
+| `DOTFILES_NO_MOTION=1`: no moving sign, no count of seconds, no blinking | `nothing_moves_where_the_person_wants_no_motion` |
 
 ## `cost`
 

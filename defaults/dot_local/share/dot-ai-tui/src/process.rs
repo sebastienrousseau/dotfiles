@@ -8,13 +8,12 @@
 //! so that an agent that does not read cannot stop the screen.
 
 use std::collections::VecDeque;
-use std::io::{BufRead, BufReader, Read, Write};
+use std::io::{BufRead, BufReader, ErrorKind, Read, Write};
 use std::os::unix::process::CommandExt;
-use std::process::{Child, Command, ExitStatus, Stdio};
+use std::process::{Child, ChildStdin, Command, ExitStatus, Stdio};
 use std::sync::mpsc::{Sender, channel};
 use std::sync::{Arc, Mutex, PoisonError};
 use std::thread;
-use std::time::Duration;
 
 /// What comes from a process.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -31,10 +30,36 @@ const LAST_WORDS: usize = 5;
 /// The most bytes of a line that are kept.
 const LINE: u64 = 64 << 20;
 
+/// Ends all of the group it leads, the agent and whatever the agent started,
+/// once its input closes: when this program lets go of it, and when this
+/// program is gone, however that came. An agent that ignores the polite signal
+/// has a second. `0` is the guard's own group, never that of another program.
+const GUARD: &str = r#"trap "" HUP INT TERM; read -r _; kill -TERM 0; sleep 1; kill -KILL 0"#;
+
+/// The end of the guard's input that is held here. Empty, the group ends.
+type Hold = Arc<Mutex<Option<ChildStdin>>>;
+
 /// A running process. Dropped, it is told to end.
 pub struct Process {
-    child: Arc<Mutex<Child>>,
+    hold: Hold,
     lines: Option<Sender<String>>,
+}
+
+/// The guard, at the head of a group of its own. That group is not the one
+/// that has the terminal: the keys are for the screen, and an agent that reads
+/// them there is stopped.
+fn start_guard() -> std::io::Result<Child> {
+    let mut shell = Command::new("/bin/sh");
+    shell.args(["-c", GUARD, "dot-ai-guard"]).process_group(0);
+    shell
+        .stdin(Stdio::piped())
+        .stdout(Stdio::null())
+        .stderr(Stdio::null())
+        .spawn()
+}
+
+fn let_go(hold: &Mutex<Option<ChildStdin>>) {
+    drop(hold.lock().unwrap_or_else(PoisonError::into_inner).take());
 }
 
 impl Process {
@@ -50,7 +75,11 @@ impl Process {
         folder: &str,
         tell: impl Fn(Signal) + Send + 'static,
     ) -> std::io::Result<Self> {
-        let mut child = Command::new(program)
+        // The guard is there first: at no moment does an agent run without it.
+        let mut guard = start_guard()?;
+        let hold: Hold = Arc::new(Mutex::new(guard.stdin.take()));
+        let group = i32::try_from(guard.id()).map_err(std::io::Error::other)?;
+        let child = Command::new(program)
             .args(words)
             .current_dir(folder)
             .env("DOT_AI_RAW", "1")
@@ -58,45 +87,40 @@ impl Process {
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())
             .stderr(Stdio::piped())
-            // Not in the group that has the terminal: the keys are for the
-            // screen, and one that reads them there is stopped.
-            .process_group(0)
-            .spawn()?;
+            .process_group(group)
+            .spawn();
+        let mut child = match child {
+            Ok(child) => child,
+            Err(error) => {
+                let_go(&hold);
+                thread::spawn(move || guard.wait());
+                return Err(error);
+            }
+        };
         let (stdin, stdout, stderr) =
             (child.stdin.take(), child.stdout.take(), child.stderr.take());
-        let (lines, to_write) = channel::<String>();
-        thread::spawn(move || {
-            let Some(mut stdin) = stdin else { return };
-            for line in to_write {
-                if stdin
-                    .write_all(line.as_bytes())
-                    .and_then(|()| stdin.flush())
-                    .is_err()
-                {
-                    return;
-                }
-            }
-        });
+        let lines = stdin.map(writer);
         let words = thread::spawn(move || stderr.map(last_words).unwrap_or_default());
-        let child = Arc::new(Mutex::new(child));
-        let ended = Arc::clone(&child);
+        let of_the_waiter = Arc::clone(&hold);
+        let status = thread::spawn(move || {
+            let status = child.wait();
+            // What the agent left behind ends with it, and with that its
+            // output does.
+            let_go(&of_the_waiter);
+            let _ = guard.wait();
+            status
+        });
         thread::spawn(move || {
             if let Some(stdout) = stdout {
                 each_line(stdout, LINE, |line| tell(Signal::Line(line)));
             }
-            let status = wait(&ended);
             let said = words.join().unwrap_or_default();
-            tell(Signal::Ended(match status {
-                Ok(status) if status.success() => None,
-                Ok(status) if said.is_empty() => Some(format!("It ended with {status}.")),
-                Ok(_) => Some(said),
-                Err(error) => Some(error.to_string()),
-            }));
+            let status = status
+                .join()
+                .unwrap_or_else(|_| Err(ErrorKind::Other.into()));
+            tell(Signal::Ended(how_it_ended(status, said)));
         });
-        Ok(Self {
-            child,
-            lines: Some(lines),
-        })
+        Ok(Self { hold, lines })
     }
 
     /// Writes `line` to it. To one that is gone, this does nothing: its end
@@ -112,28 +136,33 @@ impl Process {
         self.lines = None;
     }
 
-    /// Ends it now.
+    /// Ends it now, and all that it started.
     pub fn end(&self) {
-        let _ = self
-            .child
-            .lock()
-            .unwrap_or_else(PoisonError::into_inner)
-            .kill();
+        let_go(&self.hold);
     }
 }
 
-/// Waits for its end without keeping hold of it: one that closed its output
-/// and lives on can still be ended.
-fn wait(child: &Mutex<Child>) -> std::io::Result<ExitStatus> {
-    loop {
-        let status = child
-            .lock()
-            .unwrap_or_else(PoisonError::into_inner)
-            .try_wait()?;
-        if let Some(status) = status {
-            return Ok(status);
+/// Writes each line that is sent to it, from a thread of its own.
+fn writer(mut stdin: ChildStdin) -> Sender<String> {
+    let (lines, to_write) = channel::<String>();
+    thread::spawn(move || {
+        for line in to_write {
+            let written = stdin.write_all(line.as_bytes());
+            if written.and_then(|()| stdin.flush()).is_err() {
+                return;
+            }
         }
-        thread::sleep(Duration::from_millis(20));
+    });
+    lines
+}
+
+/// Why it ended, or `None` when all went well; `said` is its last words.
+fn how_it_ended(status: std::io::Result<ExitStatus>, said: String) -> Option<String> {
+    match status {
+        Ok(status) if status.success() => None,
+        Ok(status) if said.is_empty() => Some(format!("It ended with {status}.")),
+        Ok(_) => Some(said),
+        Err(error) => Some(error.to_string()),
     }
 }
 
@@ -177,6 +206,7 @@ fn last_words(from: impl Read) -> String {
 mod tests {
     use super::*;
     use std::sync::mpsc::Receiver;
+    use std::time::Duration;
 
     fn shell(script: &str) -> (Process, Receiver<Signal>) {
         let (to, from) = channel();
@@ -248,7 +278,44 @@ mod tests {
 
     #[test]
     fn an_agent_is_not_in_the_group_that_has_the_terminal() {
-        let (_p, from) = shell("ps -o pgid= -p $$ | tr -d ' '; echo $$");
-        assert_eq!(next(&from), next(&from));
+        let (_p, from) = shell("ps -o pgid= -p $$; ps -o pgid= -p $PPID");
+        assert_ne!(next(&from), next(&from));
+    }
+
+    /// Whether the process is there, and is no mere entry of one that was.
+    fn is_alive(id: &str) -> bool {
+        let words = ["-o", "stat=", "-p", id];
+        let state = Command::new("ps").args(words).output().unwrap().stdout;
+        let state = String::from_utf8(state).unwrap();
+        !state.trim().is_empty() && !state.starts_with('Z')
+    }
+
+    fn line(from: &Receiver<Signal>) -> String {
+        match next(from) {
+            Signal::Line(line) => line,
+            ended @ Signal::Ended(_) => panic!("{ended:?}"),
+        }
+    }
+
+    #[test]
+    fn a_stubborn_agent_and_its_helpers_end_with_the_thread() {
+        let script = "trap '' HUP INT TERM; sleep 60 & echo $!; echo $$; \
+                      while :; do sleep 60; done";
+        let (p, from) = shell(script);
+        let ids = [line(&from), line(&from)];
+        assert!(ids.iter().all(|id| is_alive(id)));
+        drop(p);
+        assert!(matches!(next(&from), Signal::Ended(Some(_))));
+        for id in ids {
+            assert!(!is_alive(&id));
+        }
+    }
+
+    #[test]
+    fn what_an_agent_leaves_behind_ends_with_it() {
+        let (_p, from) = shell("trap '' TERM; sleep 60 & echo $!");
+        let id = line(&from);
+        assert_eq!(next(&from), Signal::Ended(None));
+        assert!(!is_alive(&id));
     }
 }

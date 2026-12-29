@@ -51,8 +51,8 @@ pub struct Look<'a> {
     pub theme: &'a Theme,
     /// The items whose fold is open.
     pub open: &'a HashSet<usize>,
-    /// For the turn that runs: the sign that moves, and its seconds.
-    pub running: Option<(&'a str, u64)>,
+    /// For the turn that runs: its sign, and its seconds if they are counted.
+    pub running: Option<(&'a str, Option<u64>)>,
 }
 
 /// The rows of a conversation. Those of turns that are over are kept, so that
@@ -123,13 +123,11 @@ fn turn(items: &[Item], at: usize, look: Look<'_>, out: &mut Vec<Row>) {
     let theme = look.theme;
     if let Some((sign, seconds)) = look.running {
         each(&items[begin..], at + begin, look, out);
-        let line = format!(
-            "{} {}",
-            theme.accent.paint(sign),
-            theme
-                .muted
-                .paint(&format!("Working for {}", duration(seconds)))
+        let label = seconds.map_or_else(
+            || "Working".to_owned(),
+            |s| format!("Working for {}", duration(s)),
         );
+        let line = format!("{} {}", theme.accent.paint(sign), theme.muted.paint(&label));
         out.extend([row(line), row("")]);
         return;
     }
@@ -340,7 +338,7 @@ mod tests {
         ]
     }
 
-    fn drawn(items: &[Item], open: &[usize], running: Option<(&str, u64)>) -> Vec<String> {
+    fn drawn(items: &[Item], open: &[usize], running: Option<(&str, Option<u64>)>) -> Vec<String> {
         let (theme, open) = (Theme::plain(), open.iter().copied().collect());
         let mut t = Timeline::default();
         t.draw(
@@ -387,7 +385,7 @@ mod tests {
     #[test]
     fn a_turn_that_runs_shows_each_step_as_it_comes() {
         let items = [Item::User("x".into()), tool("ls", Progress::Running, "")];
-        let rows = drawn(&items, &[], Some(("*", 61)));
+        let rows = drawn(&items, &[], Some(("*", Some(61))));
         assert_eq!(rows[2..], ["* Run ls", "", "* Working for 1m 1s", ""]);
     }
 

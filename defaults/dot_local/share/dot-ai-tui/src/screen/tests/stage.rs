@@ -43,6 +43,7 @@ impl Stage {
             skills: vec!["review".into()],
             palette: String::new(),
             plain: true,
+            still: false,
             now: || 1_000_000,
         }
     }
