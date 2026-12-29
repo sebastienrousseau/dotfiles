@@ -74,7 +74,8 @@ SHIM
 chmod +x "$MISE/mise"
 
 # gum: answers by --header so each prompt can be steered from the test.
-#   GUM_MISSING   → answer to "Missing AI providers — install via mise?"
+#   GUM_MISSING   → answer to "Missing AI providers — install via mise?";
+#                   Enter takes the first choice, as gum does
 #   GUM_PICK      → newline-separated answer to "Select providers to install"
 #   GUM_LAUNCH    → answer to "Select an AI CLI"
 #   GUM_CONFIRM   → exit code for `gum confirm`
@@ -92,7 +93,9 @@ while [[ $# -gt 0 ]]; do
 done
 case "$cmd" in
   choose)
+    IFS= read -r first
     cat >/dev/null
+    [[ "${GUM_MISSING:-}" != Enter ]] || GUM_MISSING="$first" # the cursor is on it
     case "$header" in
       *"Missing AI providers"*) [[ -n "${GUM_MISSING:-}" ]] && printf '%s\n' "$GUM_MISSING" ;;
       *"Select providers"*) [[ -n "${GUM_PICK:-}" ]] && printf '%b\n' "$GUM_PICK" || exit 1 ;;
@@ -213,6 +216,12 @@ else
   ((TESTS_PASSED++)) || true
   printf '%b\n' "  ${GREEN}✓${NC} $CURRENT_TEST: nothing installed"
 fi
+
+test_start "ai_tools_enter_installs_nothing"
+GUM_MISSING=Enter run_ai "$GUM:$MISE:$BASE_PATH" ai tools
+assert_equals 0 "$RC" "Enter exits 0"
+assert_contains "Codex CLI" "$OUT" "the roster is listed"
+assert_false "grep -q 'mise use' '$CALLS'" "and nothing is installed"
 
 # ── `dot ai tools`: mise present, no gum → a plain yes/no ──────────
 test_start "ai_tools_missing_without_gum_asks_and_respects_no"
