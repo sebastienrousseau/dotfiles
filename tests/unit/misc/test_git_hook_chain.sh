@@ -11,6 +11,7 @@ set -uo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="${REPO_ROOT:-$(cd "$SCRIPT_DIR/../../.." && pwd)}"
 source "$SCRIPT_DIR/../../framework/assertions.sh"
+source "$SCRIPT_DIR/../../framework/trace_env.sh"
 
 SRC_HOOKS="$REPO_ROOT/defaults/dot_config/git/hooks"
 WORK="$(mktemp -d "${TMPDIR:-/tmp}/git-hook-chain.XXXXXX")"
@@ -22,7 +23,7 @@ mkdir -p "$HOOKS"
 for src in "$SRC_HOOKS"/*; do
   dest="$HOOKS/$(basename "$src")"
   dest="${dest/\/executable_//}"
-  cp "$src" "$dest"
+  trace_copy "$src" "$dest"
   chmod +x "$dest"
 done
 
@@ -39,7 +40,7 @@ run_in() {
   shift
   local -a limit=()
   [[ -n "${RUN_IN_LIMIT:-}" ]] && limit=(run_with_timeout "$RUN_IN_LIMIT")
-  (cd "$dir" && ${limit[@]+"${limit[@]}"} env -i HOME="$WORK/home" PATH="$PATH" XDG_CONFIG_HOME="$WORK/xdg" \
+  (cd "$dir" && ${limit[@]+"${limit[@]}"} env -i "${TRACE_ENV[@]}" HOME="$WORK/home" PATH="$PATH" XDG_CONFIG_HOME="$WORK/xdg" \
     GIT_CONFIG_NOSYSTEM=1 GIT_CEILING_DIRECTORIES="$WORK" \
     GIT_AUTHOR_NAME=T GIT_AUTHOR_EMAIL=t@example.com \
     GIT_COMMITTER_NAME=T GIT_COMMITTER_EMAIL=t@example.com "$@")

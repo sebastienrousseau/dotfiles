@@ -10,12 +10,14 @@ set -uo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="${REPO_ROOT:-$(cd "$SCRIPT_DIR/../../.." && pwd)}"
 source "$SCRIPT_DIR/../../framework/assertions.sh"
+source "$SCRIPT_DIR/../../framework/trace_env.sh"
 
 WORK="$(cd "$(mktemp -d)" && pwd -P)"
 trap 'rm -rf "${WORK:?}"' EXIT
 H="$WORK/home"
 mkdir -p "$H" "$WORK/bin"
-cp "$REPO_ROOT/defaults/dot_bashrc" "$H/.bashrc"
+trace_copy "$REPO_ROOT/defaults/dot_bashrc" "$H/.bashrc"
+trace_rc "$WORK/rc" "$H/.bashrc"
 # Like the real one: a function that sets PS1 before each prompt, and keeps
 # what PROMPT_COMMAND held.
 cat >"$WORK/bin/starship" <<'EOF'
@@ -36,8 +38,8 @@ chmod +x "${WORK:?}/bin/starship"
 # it reads two commands, `:` and `exit`.
 prompts() (
   cd "$H" || exit
-  printf ':\nexit\n' | env -i HOME="$H" PATH="$WORK/bin:/usr/bin:/bin" TERM=dumb "$@" \
-    "$BASH" --noprofile --rcfile "$H/.bashrc" -i 2>&1 >/dev/null | tr '\n' ' '
+  printf ':\nexit\n' | env -i "${TRACE_ENV[@]}" HOME="$H" PATH="$WORK/bin:/usr/bin:/bin" TERM=dumb "$@" \
+    "$BASH" --noprofile --rcfile "$WORK/rc" -i 2>&1 >/dev/null | tr '\n' ' '
 )
 
 test_start "the_first_prompt_is_starship_s"

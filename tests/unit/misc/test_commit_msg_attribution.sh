@@ -8,6 +8,7 @@ set -uo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="${REPO_ROOT:-$(cd "$SCRIPT_DIR/../../.." && pwd)}"
 source "$SCRIPT_DIR/../../framework/assertions.sh"
+source "$SCRIPT_DIR/../../framework/trace_env.sh"
 
 HOOK="${COMMIT_MSG_HOOK:-$REPO_ROOT/defaults/dot_config/git/hooks/executable_commit-msg}"
 # Resolved (pwd -P): the hook compares `git rev-parse --show-toplevel`,
@@ -41,7 +42,7 @@ hook() {
   local message="$1"
   shift
   printf '%b' "$message" >"$WORK/msg"
-  (cd "$REPO" && env -i HOME="$WORK/home" PATH="$PATH" GIT_CONFIG_NOSYSTEM=1 "$@" \
+  (cd "$REPO" && env -i "${TRACE_ENV[@]}" HOME="$WORK/home" PATH="$PATH" GIT_CONFIG_NOSYSTEM=1 "$@" \
     bash "$HOOK" "$WORK/msg") >/dev/null 2>&1 || return $?
   cat "$WORK/msg"
 }
@@ -61,6 +62,14 @@ got="$(hook 'feat: thing\n\nWhy.\n\nSigned-off-by: Dev <dev@example.com>\n' "${A
 parsed="$(printf '%s\n' "$got" | git interpret-trailers --parse)"
 assert_contains 'Assisted-by: Claude:claude-test-1' "$parsed" "git parses Assisted-by as a trailer"
 assert_contains 'Signed-off-by: Dev <dev@example.com>' "$parsed" "and still parses the sign-off"
+
+test_start "assisted_by_is_added_without_interpret_trailers"
+# git before 2.13 has no --in-place, and says so with a failure.
+mkdir -p "$WORK/oldgit"
+printf '#!/bin/sh\n[ "$1" != interpret-trailers ] || exit 129\nexec "%s" "$@"\n' "$(type -P git)" >"$WORK/oldgit/git"
+chmod +x "${WORK:?}/oldgit/git"
+got="$(hook 'feat: thing\n\nWhy.\n' "${AGENT[@]}" PATH="$WORK/oldgit:$PATH")"
+assert_equals $'feat: thing\n\nWhy.\n\nAssisted-by: Claude:claude-test-1' "$got" "it goes at the end, once"
 
 test_start "assisted_by_is_added_once"
 got="$(hook 'fix: thing\n\nAssisted-by: Claude:claude-test-1\n' "${AGENT[@]}")"
