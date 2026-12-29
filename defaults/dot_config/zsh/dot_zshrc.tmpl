@@ -210,7 +210,9 @@ typeset -g _CACHED_EVAL_PATH_SENTINEL=/__dotfiles_cached_path__
 # active (a tmux pane, an IDE terminal, an agent's shell), it first undoes
 # that session, unsetting the variables it manages, and builds PATH from
 # __MISE_ORIG_PATH rather than PATH, so no copy of PATH would be found to
-# unpin. It runs here without mise's session and against a sentinel PATH.
+# unpin. It runs here without mise's session and against a sentinel PATH,
+# with mise's own folder behind it: where mise does not see that one on PATH,
+# its activation puts it in front, before ~/.local/bin and all others.
 #
 # starship writes the first copy of itself on PATH into the prompt, which an
 # open shell then runs for as long as it lives. It runs here with a directory
@@ -220,7 +222,7 @@ _cached_eval_generate() {
   if [[ ${1:t} == mise ]]; then
     unset -m '__MISE_*'
     unset MISE_SHELL
-    PATH=$_CACHED_EVAL_PATH_SENTINEL
+    PATH=$_CACHED_EVAL_PATH_SENTINEL:${cmd:h}
   elif [[ ${1:t} == starship ]]; then
     out=$(_cached_eval_resolve "$1")
     dir=$(_cached_eval_stable_dir "$out")

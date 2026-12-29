@@ -49,7 +49,8 @@ env -i HOME="$SANDBOX/render-home" PATH="$PATH" \
 # A stub mise that activates the way mise does: it snapshots its own PATH,
 # quoting a value only when it has to. In a shell where mise is already
 # active (its __MISE_SESSION is set), it first undoes that session, unsetting
-# the variables it manages, and builds PATH from __MISE_ORIG_PATH.
+# the variables it manages, and builds PATH from __MISE_ORIG_PATH. Where its
+# own folder is not on PATH it puts it first.
 cat >"$H/stubs/mise" <<EOF
 #!/bin/sh
 echo "mise \$*" >>"$LOG"
@@ -64,6 +65,10 @@ if [ "\$1" = activate ]; then
     *) printf "export __MISE_ORIG_PATH=%s\n" "\$base" ;;
   esac
   printf "export PATH='%s:%s'\n" "$SANDBOX/shims" "\$base"
+  case ":\$PATH:" in
+    *":$H/stubs:"*) ;;
+    *) echo 'export PATH="$H/stubs:\$PATH"' ;;
+  esac
   echo "export MISE_SHELL=zsh"
 fi
 EOF
