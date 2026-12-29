@@ -5,7 +5,7 @@
 
     tools/ci/check-unrun-lines.py --shell coverage/lcov.info
     tools/ci/check-unrun-lines.py --python OUT              # as python_coverage.py wrote it
-    tools/ci/check-unrun-lines.py --go core core/cov.out    # as go-coverage.sh wrote it
+    tools/ci/check-unrun-lines.py --go core cov.out         # as go-coverage.sh wrote it
 
 The list is tools/ci/unrun-lines.toml. It names a line by its text, so moving it
 changes nothing, and "*" is a whole Go file that is not built on this system. The

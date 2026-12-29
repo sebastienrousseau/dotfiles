@@ -85,7 +85,7 @@ run after all or is gone. `coverage.yml` asks it about shell and Python,
 ```bash
 python3 tools/ci/check-unrun-lines.py --shell coverage/lcov.info
 bash tools/ci/go-coverage.sh core cov.out
-python3 tools/ci/check-unrun-lines.py --go core core/cov.out
+python3 tools/ci/check-unrun-lines.py --go core cov.out
 ```
 
 A branch for another system is not listed when a test can answer for that
