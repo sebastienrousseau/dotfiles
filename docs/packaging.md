@@ -308,6 +308,7 @@ configuration needs it from <https://www.chezmoi.io/install/>.
 files that name the release. These two commands write them from a release
 archive, and `install-routes.yml` builds and lints the result:
 
+<!-- drill: skip, install-routes.yml runs both and lints what they write -->
 ```sh
 bash pkg/deb/build-deb.sh --debian-dir --source "dot-$version" --version "$version" --output "dot-$version"
 bash tools/ci/render-route.sh rpm pkg/rpm/dot.spec "dot-$version.tar.gz" >dotfiles-cli.spec
