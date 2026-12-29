@@ -68,6 +68,16 @@ installer is gone too, `mise install` fails on it.
 again. Retiring a tool that
 `mise use -g` may have written means adding it to the list.
 
+## The copy of the shell history
+
+Until 0.2.581 `dot shell history list` kept a copy of the shell history in
+`~/.local/share/dotfiles/history.sqlite`. `remove-history-copy.sh` deletes
+it: only at that path, only a plain file with our one table and nothing
+else in it, and not when `DOTFILES_HISTORY_DB` names it.
+`defaults/run_after_34-remove-history-copy.sh.tmpl` runs it after every
+`chezmoi apply`. It is not in `.chezmoiremove`, because an apply saves what
+that deletes, which would make one more copy.
+
 ## ~/Code standards are plain copies
 
 This is for `features.maintainer` only; nobody else gets them.

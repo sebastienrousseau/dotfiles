@@ -56,7 +56,7 @@ A default of `0` means off, and `1` means on.
 | `DOT_AUDIT_RETENTION_DAYS` | `90` | Days the AI gateway's usage log, the security logs, the drift history and agent checkpoints are kept ([PRIVACY.md](../../../PRIVACY.md)). | `dot` |
 | `DOT_LOCK_WAIT` | `0` | Seconds a command that changes something waits for another `dot` command of the same domain, before it stops with exit code 75. | `dot` |
 | `DOTFILES_JSON_LOG` | `0` | `1` writes the messages of the provisioning scripts as JSON, one object per line. | `dot`, installer |
-| `DOTFILES_HISTORY_DB` | `:memory:` | Where `dot shell history list` puts its database. By default it is kept in memory and gone when the command ends; a path keeps a copy of your shell history there. | `dot doctor` |
+| `DOTFILES_HISTORY_DB` | `:memory:` | Where `dot shell history list` puts its database. By default it is kept in memory and gone when the command ends; a path keeps a copy of your shell history there. | `dot doctor`, installer |
 
 ### Install and apply
 

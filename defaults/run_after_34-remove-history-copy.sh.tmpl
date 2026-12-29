@@ -1,0 +1,17 @@
+#!/usr/bin/env bash
+# SPDX-License-Identifier: Apache-2.0 OR MIT
+# Copyright (c) 2015-2026 Sebastien Rousseau
+#
+# Deletes the copy of the shell history that older versions kept
+# (install/migrate/remove-history-copy.sh). Runs after every apply: when the
+# file cannot be looked at or deleted, the next apply tries again. It looks
+# for one file when there is nothing to do.
+{{- if ne .chezmoi.os "windows" }}
+
+set -euo pipefail
+
+script={{ joinPath .chezmoi.sourceDir ".." "install" "migrate" "remove-history-copy.sh" | quote }}
+[[ -f "$script" ]] || exit 0
+bash "$script" || true
+exit 0
+{{- end }}
