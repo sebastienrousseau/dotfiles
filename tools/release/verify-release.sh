@@ -94,6 +94,8 @@ every_file_listed() {
   local file unlisted=0
   for file in *; do
     [[ "$file" != ALL_SHA256SUMS* ]] || continue
+    # From 0.2.580 SHA256SUMS is that same list, which cannot name itself.
+    [[ "$file" != SHA256SUMS ]] || ! cmp -s SHA256SUMS ALL_SHA256SUMS || continue
     awk -v name="$file" '$2 == name { found = 1 } END { exit !found }' ALL_SHA256SUMS || {
       echo "not in the manifest: $file"
       unlisted=1

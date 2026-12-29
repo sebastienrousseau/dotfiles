@@ -94,7 +94,6 @@ unmatchable.
 
 ### CI
 
-`.github/workflows/dot-ui-test.yml` runs on every change to this
-directory: gofmt, `go vet`, staticcheck, golangci-lint, the test suite with
+`.github/workflows/go-tests.yml` runs on every change to a Go module: gofmt, `go vet`, staticcheck, golangci-lint, the test suite with
 a 98% coverage gate (MSRV and stable Go), a one-iteration benchmark smoke
 and a fuzz-corpus replay.

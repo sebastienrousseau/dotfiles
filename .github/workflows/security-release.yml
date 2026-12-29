@@ -178,7 +178,7 @@ jobs:
             "dotfiles-install-${version}.sh"
             "dotfiles-install-${version}.sh.sha256"
             "dotfiles-install-${version}.sh.sigstore.json"
-            "SHA256SUMS"
+            "dotfiles-manual.SHA256SUMS"
             "dotfiles-md.tar.gz"
             "dotfiles.html.gz"
             "dotfiles.epub"
@@ -225,11 +225,13 @@ jobs:
           cd assets
           # Exclude prior manifest signatures so re-runs are idempotent.
           # Sort by filename for byte-stable output across runners.
-          rm -f ALL_SHA256SUMS ALL_SHA256SUMS.sig ALL_SHA256SUMS.pem
+          rm -f SHA256SUMS ALL_SHA256SUMS ALL_SHA256SUMS.sig ALL_SHA256SUMS.pem
           find . -maxdepth 1 -type f ! -name 'ALL_SHA256SUMS*' -printf '%f\n' \
             | sort \
             | xargs -d '\n' -I {} sha256sum {} \
             > ALL_SHA256SUMS
+          # The name people look for first, with the same content.
+          cp ALL_SHA256SUMS SHA256SUMS
           echo "=== ALL_SHA256SUMS ==="
           cat ALL_SHA256SUMS
 
@@ -278,6 +280,7 @@ jobs:
             ALL_SHA256SUMS \
             ALL_SHA256SUMS.sig \
             ALL_SHA256SUMS.pem \
+            SHA256SUMS \
             --clobber
 
   provenance:
@@ -416,4 +419,5 @@ jobs:
             --certificate-oidc-issuer https://token.actions.githubusercontent.com \
             ALL_SHA256SUMS
           sha256sum -c ALL_SHA256SUMS
+          cmp SHA256SUMS ALL_SHA256SUMS
           echo "Signed release manifest and all covered asset digests verified"

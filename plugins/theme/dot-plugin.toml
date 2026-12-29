@@ -6,7 +6,7 @@
 schema = "cli/manifest.v1"
 name = "theme"
 domain = "theme"
-version = "0.2.579"
+version = "0.2.580"
 summary = "one palette for every app"
 default = "select"
 

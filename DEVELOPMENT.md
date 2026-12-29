@@ -217,6 +217,9 @@ does not exist.
 | `ci-enforced.yml` | Contracts | `make lint` | reusable | — |
 | `ci-enforced.yml` | Performance | `make lint` | reusable | — |
 | `ci-enforced.yml` | CLI speed | `make lint` | reusable | — |
+| `ci-enforced.yml` | Agent sandbox / ${{ matrix.os }} | `bash lib/dot/agent-sandbox.sh --workspace "$PWD" -- true` (on Ubuntu, after its step in docs/AI.md) | unrestricted | — |
+| `ci-enforced.yml` | Newcomer / paths | none: path filter for the job below | unrestricted | — |
+| `ci-enforced.yml` | Newcomer | `make lint` | reusable | — |
 | `ci-enforced.yml` | Release rehearsal | `make lint` | reusable | — |
 | `ci-enforced.yml` | Test / macOS, whole suite | `./tests/framework/test_runner.sh --jobs auto` (on macOS) | reusable | — |
 | `ci-enforced.yml` | Merge Gate | none: aggregates the jobs above | unrestricted | — |
@@ -242,8 +245,6 @@ does not exist.
 | `ci.yml` | Quality / Nix | `nix flake check` | reusable | — |
 | `ci.yml` | Benchmark / Linux | `make bench` | unrestricted | — |
 | `ci.yml` | Quality Gate | none: aggregates the jobs above | unrestricted | — |
-| `cockpit-test.yml` | Cockpit / Test + Coverage (go ${{ matrix.go }}) | `cd defaults/dot_local/share/dot-ai-tui && go test ./... && go vet ./...` | unrestricted | — |
-| `cockpit-test.yml` | Cockpit / staticcheck + golangci-lint | `cd defaults/dot_local/share/dot-ai-tui && go test ./... && go vet ./...` | unrestricted | — |
 | `codeql.yml` | Security / CodeQL | none: needs the CodeQL CLI (codeql database create) | unrestricted | — |
 | `compliance-guard.yml` | Verify Commit Signatures | `git log --format='%G?' origin/main..HEAD` (G on every line) | unrestricted | — |
 | `compliance-guard.yml` | Scan for Insecure Patterns | `bash tools/ci/check-insecure-tls.sh && bash tools/ci/check-dangerous-chmod.sh` | unrestricted | — |
@@ -282,8 +283,6 @@ does not exist.
 | `dot-cli-bench.yml` | dot CLI / ${{ matrix.os }} | `DOT_BENCH_BUDGET_MS=150 DOT_BENCH_RUNS=11 bash tools/ci/dot-cli-startup-bench.sh` | unrestricted | — |
 | `dot-cli-bench.yml` | agent hook / ${{ matrix.os }} | `DOT_BENCH_BUDGET_MS=150 DOT_BENCH_RUNS=11 bash tools/ci/dot-cli-startup-bench.sh` | unrestricted | — |
 | `dot-cli-bench.yml` | dot CLI sweep / ${{ matrix.os }} | `DOT_BENCH_BUDGET_MS=150 DOT_BENCH_RUNS=11 bash tools/ci/dot-cli-startup-bench.sh` | unrestricted | — |
-| `dot-ui-test.yml` | dot-ui / Test + Coverage (go ${{ matrix.go }}) | `cd defaults/dot_local/share/dot-ui && go test ./... && go vet ./...` | unrestricted | — |
-| `dot-ui-test.yml` | dot-ui / staticcheck + golangci-lint | `cd defaults/dot_local/share/dot-ui && go test ./... && go vet ./...` | unrestricted | — |
 | `drift-detection.yml` | Drift / Master | none: scheduled housekeeping | unrestricted | — |
 | `drift-detection.yml` | Scripted day / ${{ matrix.os }} | `bash tools/ci/drill-day.sh --list` (the drill itself installs into $HOME: run it only on a disposable machine) | unrestricted | — |
 | `drill-newcomer.yml` | Drill A1 / ${{ matrix.os }} | `bash tools/ci/drill-newcomer.sh --print` (the drill itself installs into $HOME: run it only on a disposable machine) | unrestricted | — |
@@ -292,7 +291,9 @@ does not exist.
 | `fuzz.yml` | Fuzz / Replay corpus (${{ matrix.name }}) | `make fuzz` | unrestricted | — |
 | `fuzz.yml` | Fuzz / Harness self-containment | `make fuzz FUZZTIME=60s` | unrestricted | — |
 | `fuzz.yml` | Fuzz / ${{ matrix.harness }} | `make fuzz FUZZTIME=60s` | unrestricted | — |
-| `govulncheck.yml` | govulncheck / ${{ matrix.dir }} | `govulncheck ./... in each Go module` | unrestricted | — |
+| `go-tests.yml` | Go / ${{ matrix.module }} (go ${{ matrix.go }}) | `cd defaults/dot_local/share/<module> && go test -race ./... && go vet ./... && govulncheck ./...` | unrestricted | — |
+| `go-tests.yml` | Go / ${{ matrix.module }} / staticcheck + golangci-lint | `cd defaults/dot_local/share/<module> && go test -race ./... && go vet ./... && govulncheck ./...` | unrestricted | — |
+| `go-tests.yml` | govulncheck / ${{ matrix.dir }} | `cd defaults/dot_local/share/<module> && go test -race ./... && go vet ./... && govulncheck ./...` | unrestricted | — |
 | `install-fuzz.yml` | Fuzz / install.sh | `bash fuzz/install/fuzz_install.sh` | unrestricted | — |
 | `install-fuzz.yml` | Open tracking issue on schedule failure | none: opens an issue when the scheduled run fails | unrestricted | — |
 | `install-routes.yml` | Install routes / build | `bash tools/release/build-release.sh --version <version>` | reusable | — |
@@ -308,8 +309,6 @@ does not exist.
 | `manual-publish.yml` | Validate Manual (fast — pandoc only) | `bash tools/docs/check-manual.sh && bash tools/docs/build-manual.sh` | unrestricted | — |
 | `manual-publish.yml` | Build Manual (9 formats) | `bash tools/docs/check-manual.sh && bash tools/docs/build-manual.sh` | unrestricted | — |
 | `manual-publish.yml` | Attach to Release | none: attaches the manual to a release | unrestricted | — |
-| `mcp-server-test.yml` | MCP / Test + Coverage (go ${{ matrix.go }}) | `cd defaults/dot_local/share/dot-mcp && go test ./... && go vet ./...` | unrestricted | — |
-| `mcp-server-test.yml` | MCP / staticcheck + golangci-lint | `cd defaults/dot_local/share/dot-mcp && go test ./... && go vet ./...` | unrestricted | — |
 | `mise-toolchain.yml` | Mise install / ${{ matrix.os }} | `mise install` | unrestricted | — |
 | `mutation-nightly.yml` | Mutation / core scripts | `python3 tools/ci/mutation-test.py --full --min-score 90 $(grep -vE '^\s*(#\|$)' tools/ci/mutation-core.txt)` | unrestricted | — |
 | `mutation-nightly.yml` | List the plugins with code of their own | none: lists the plugins for the job below | unrestricted | — |
@@ -330,8 +329,6 @@ does not exist.
 | `policy-bundle-release.yml` | Package Policy Bundle | none: attests policy bundles, unless dry_run (bash tools/release/package-policy-bundles.sh builds them) | unrestricted | — |
 | `policy-bundle-release.yml` | Attest Policy Bundle | none: attests policy bundles, unless dry_run (bash tools/release/package-policy-bundles.sh builds them) | unrestricted | — |
 | `policy-bundle-release.yml` | Policy Bundle Release Summary | none: attests policy bundles, unless dry_run (bash tools/release/package-policy-bundles.sh builds them) | unrestricted | — |
-| `policy-test.yml` | Policy / Test + Coverage (go ${{ matrix.go }}) | `cd defaults/dot_local/share/dot-policy && go test ./... && go vet ./...` | unrestricted | — |
-| `policy-test.yml` | Policy / staticcheck + golangci-lint | `cd defaults/dot_local/share/dot-policy && go test ./... && go vet ./...` | unrestricted | — |
 | `pre-commit.yml` | Pre-Commit | `pre-commit run --all-files --config config/pre-commit-config.yaml` | unrestricted | — |
 | `regression-trace-audit.yml` | audit | `bash tools/ci/check-regression-traceability.sh` | unrestricted | — |
 | `release-attestation-check.yml` | Verify the latest release | `bash tools/release/verify-release.sh v<version>` | unrestricted | — |

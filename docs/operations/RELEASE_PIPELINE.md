@@ -54,7 +54,7 @@ list. Do not create a release any other way: nothing would fill it.
                   │
                   ├── release-package-dot.yml → archives, installer,
                   │                             helpers, SBOM, bundles
-                  ├── manual-publish.yml      → manual bundle + SHA256SUMS
+                  ├── manual-publish.yml      → manual bundle + its checksums
                   ▼   both finished
                   ├── security-release.yml    → SPDX SBOM + SLSA provenance
                   │                           → ALL_SHA256SUMS over every
@@ -81,11 +81,11 @@ list. Do not create a release any other way: nothing would fill it.
 | `verify-tag-signature.yml` | push of a `v*` tag | Fail unless the tag is annotated and carries a PGP or SSH signature. | Pass or fail on the tag push. |
 | `release-build.yml` | called by `release-package-dot.yml` and, on release pull requests, `install-routes.yml` | `tools/release/build-release.sh`: deterministic `dot-VERSION.{tar.gz,zip}` (the CLI tree, man pages, completions, licences), the `.deb`, the `.rpm`, and `install.sh` as the standalone installer. `tools/release/build-go-helpers.sh`: the four Go helpers for Linux, macOS and Windows on amd64 and arm64. Both again on another runner in another folder, compared byte for byte. Each helper started on its own system. | Workflow artifacts, unsigned. |
 | `release-package-dot.yml` | dispatch (`dry_run` defaults to true) | Sign and publish what `release-build.yml` builds. Sign the archives, the packages and the installer with Cosign keyless bundles; attest build provenance with `actions/attest-build-provenance`. The Go helpers are signed and attested the same way. | Thirteen release assets: `dot-VERSION.tar.gz`, `.zip`, `.tar.gz.sigstore.json`, `.zip.sigstore.json`, `.cyclonedx.json`, `.SHA256SUMS`, `dotfiles-install-VERSION.sh`, `.sh.sha256`, `.sh.sigstore.json`, `dotfiles-cli_VERSION_all.deb`, `dotfiles-cli-VERSION-1.noarch.rpm` and a `.sigstore.json` for each. Thirteen more for the helpers: `dot-helpers-VERSION-{linux,darwin,windows}-{amd64,arm64}.tar.gz`, a `.sigstore.json` for each, and `dot-helpers-VERSION.SHA256SUMS`. Plus a GitHub build-provenance attestation over the archives, packages, installer and helpers. |
-| `manual-publish.yml` (attach-release job) | dispatch with `release_tag` (the build also runs on manual changes pushed to `main` and on PRs) | Build the manual in every format and attach it. | `dotfiles.{pdf,epub,html,html.gz,txt,txt.gz}`, `html.tar.gz`, `dotfiles-md.tar.gz`, `search-index.json`, `SHA256SUMS`. |
+| `manual-publish.yml` (attach-release job) | dispatch with `release_tag` (the build also runs on manual changes pushed to `main` and on PRs) | Build the manual in every format and attach it. | `dotfiles.{pdf,epub,html,html.gz,txt,txt.gz}`, `html.tar.gz`, `dotfiles-md.tar.gz`, `search-index.json`, `dotfiles-manual.SHA256SUMS`. |
 | `npm-publish.yml` | `release.published`, dispatch | Publish `@sebastienrousseau/dotfiles` to npmjs.com through OIDC Trusted Publishing with `--provenance`, and to GitHub Packages if that version is not there yet. | npm and GitHub Packages versions. |
 | `security-release.yml` (sbom job) | dispatch (`dry_run` defaults to true) | Generate SPDX SBOM via anchore/sbom-action. Cosign keyless sign the SBOM. | `dotfiles-sbom.spdx.json` + `.sig` + `.pem`. |
 | `security-release.yml` (provenance job) | needs sbom | SLSA L3 provenance via slsa-framework/slsa-github-generator. | `dotfiles-sbom.spdx.json.intoto.jsonl`. |
-| `security-release.yml` (manifest job) | needs sbom + provenance, then waits for the complete asset set | Attach the provenance. Build `ALL_SHA256SUMS` over every release asset and Cosign-sign it. | `ALL_SHA256SUMS` + `.sig` + `.pem`. |
+| `security-release.yml` (manifest job) | needs sbom + provenance, then waits for the complete asset set | Attach the provenance. Build `ALL_SHA256SUMS` over every release asset and Cosign-sign it. | `ALL_SHA256SUMS` + `.sig` + `.pem`, and `SHA256SUMS`, the same list. |
 | `security-release.yml` (verify-release-integrity job) | needs sbom + provenance + manifest | Check the SBOM hash, the provenance asset, the SBOM signature, the manifest signature and every digest the manifest records. | Pass or fail. |
 | `release-distribute-homebrew.yml` | `release.published`, dispatch | Hash `dot-VERSION.tar.gz`, regenerate `pkg/brew/dot.rb`, push branch + PR to `sebastienrousseau/homebrew-tap`. | One PR on the tap repo. |
 | `release-distribute-scoop.yml` | `release.published`, dispatch | Hash `dot-VERSION.zip`, rewrite `pkg/scoop/dot.json` via jq (both 64bit + arm64 point at same zip), PR to `sebastienrousseau/scoop-bucket`. | One PR on the bucket repo. |
@@ -100,7 +100,7 @@ the manual are on the draft, so `ALL_SHA256SUMS` covers every file. The
 manifest job still checks that all 16 required assets are present before it
 signs: five package and installer assets (`dot-VERSION.tar.gz`,
 `dot-VERSION.zip`, `dotfiles-install-VERSION.sh` and its `.sha256` and
-`.sigstore.json`), six manual formats plus their `SHA256SUMS`, and the four
+`.sigstore.json`), six manual formats plus their `dotfiles-manual.SHA256SUMS`, and the four
 SBOM, signature and provenance assets. A failed manual build therefore blocks
 the signed manifest. The integrity job then verifies the manifest's Cosign
 identity and every recorded digest, on the draft.

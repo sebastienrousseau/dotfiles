@@ -17,16 +17,9 @@ name: Drill A1 / Newcomer
 # The job summary shows how long each provisioning script took.
 
 on:
-  pull_request:
-    paths:
-      - 'README.md'
-      - 'install.sh'
-      - 'install/lib/provision.sh'
-      - 'install/provision/**'
-      - 'defaults/dot_config/mise/conf.d/**'
-      - 'defaults/dot_config/shell/Brewfile.cli'
-      - 'tools/ci/drill-newcomer.sh'
-      - '.github/workflows/drill-newcomer.yml'
+  # On a pull request ci-enforced.yml calls it, when the change can reach a
+  # new machine, so Merge Gate waits for it.
+  workflow_call:
   push:
     branches: [main]
     paths:
@@ -50,7 +43,8 @@ permissions:
   contents: read
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
+  # A called workflow has its caller's name: named here, it cannot cancel it.
+  group: drill-newcomer-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:

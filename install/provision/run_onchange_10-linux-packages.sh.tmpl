@@ -52,7 +52,7 @@ if command -v apt-get >/dev/null; then
   # Debian 12): one missing name makes apt-get install none of them.
   packages=(
     curl git zsh unzip bzip2 libatomic1 fontconfig build-essential
-    ripgrep fd-find jq hyperfine lua5.1 luarocks tmux gnupg
+    ripgrep fd-find jq hyperfine lua5.1 luarocks tmux gnupg bubblewrap
   )
   # Not what each one recommends: ansible alone brought documentation tools
   # and numpy.
@@ -116,7 +116,7 @@ elif command -v dnf >/dev/null; then
   packages=(
     curl git zsh unzip bzip2 libatomic fontconfig gcc make
     ripgrep fd-find jq yq hyperfine fastfetch
-    lua luarocks tmux gh gnupg2
+    lua luarocks tmux gh gnupg2 bubblewrap
   )
   $sudo_cmd dnf install -y "${packages[@]}"
 
@@ -139,7 +139,7 @@ elif command -v pacman >/dev/null; then
   packages=(
     curl git zsh unzip bzip2 fontconfig base-devel
     ripgrep fd jq yq hyperfine fastfetch
-    lua luarocks tmux github-cli gnupg
+    lua luarocks tmux github-cli gnupg bubblewrap
   )
   $sudo_cmd pacman -S --needed --noconfirm "${packages[@]}"
 

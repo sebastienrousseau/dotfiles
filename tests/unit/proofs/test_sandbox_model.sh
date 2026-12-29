@@ -56,10 +56,12 @@ proof_replay sandbox-variables variable_row
 workspace_row() {
   local taken=no root="$WORK/root"
   mkdir -p "$root/$1" "$root/h/u"
-  ! (HOME="$root/h/u" SBX_WS="$root/$1" && _sbx_workspace) 2>/dev/null || taken=yes
+  # The agent may write there: the plan has it. That it starts there at all
+  # is another matter.
+  ! (HOME="$root/h/u" SBX_WS="$root/$1" && _sbx_workspace && [[ ${#SBX_WRITE[@]} -eq 1 ]]) || taken=yes
   printf '%s\t%s\n' "$1" "$taken"
 }
-test_start "a_workspace_never_holds_the_home_directory"
+test_start "a_workspace_that_holds_the_home_directory_is_not_writable"
 proof_replay sandbox-workspace workspace_row
 
 test_start "the_sandbox_leaves_what_the_model_leaves"

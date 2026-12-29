@@ -1,5 +1,5 @@
--	yes		yes	plain
--	yes		no	plain
+-	yes		yes	boxed
+-	yes		no	refused
 -	yes	on	yes	boxed
 -	yes	on	no	refused
 -	yes	off	yes	plain

@@ -302,10 +302,8 @@ _health_check_age() {
   local age_identity="${HOME}/.config/chezmoi/key.txt" configured_identity=""
   check_that "Age encryption" "warn" "Not installed" has_command age
   has_command age || return 0
-  if has_command chezmoi && has_command jq; then
-    configured_identity=$(chezmoi dump-config --format=json 2>/dev/null | jq -r '.age.identity // empty' 2>/dev/null || true)
-    [[ -z "$configured_identity" ]] || age_identity="${configured_identity/#\~/$HOME}"
-  fi
+  configured_identity=$(chezmoi dump-config --format=json 2>/dev/null | jq -r '.age.identity // empty' 2>/dev/null || true)
+  [[ -z "$configured_identity" ]] || age_identity="${configured_identity/#\~/$HOME}"
   check_that "Age key configured" "warn" "Key not found" test -f "$age_identity"
 }
 
@@ -442,7 +440,10 @@ _health_chezmoi_sync() {
     return 0
   fi
   # --exclude=always: always-run scripts are pending by design, not drift.
-  status_output=$(chezmoi status --exclude=always 2>/dev/null || echo "")
+  if ! status_output=$(chezmoi status --exclude=always 2>/dev/null); then
+    check "Chezmoi sync" "warn" "chezmoi status failed; run it to see why"
+    return 0
+  fi
   if [[ -z "$status_output" ]]; then
     check "Chezmoi sync" "pass"
     return 0

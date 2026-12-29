@@ -1,0 +1,188 @@
+name: Go
+
+# Quality gates for every Go module, in one workflow: a pull request that
+# touches them all starts one check suite, not five (docs/operations/CI_CADENCE.md).
+#   test: gofmt, go vet, unit, e2e and example tests under -race with a 98%
+#     statement-coverage floor (from `go tool cover -func`, no third-party
+#     action), every benchmark once, and the fuzz corpus (no fuzzing)
+#   lint: staticcheck and golangci-lint
+#   govulncheck: a reachability-aware vulnerability scan, stdlib included.
+#     setup-go reads each go.mod's toolchain directive, so a stale toolchain
+#     pin fails here once the vulnerability database names a fix.
+# The test matrix has the MSRV from go.mod and the current stable toolchain.
+
+on:
+  pull_request:
+    paths:
+      - "**/*.go"
+      - "**/go.mod"
+      - "**/go.sum"
+      - "defaults/dot_local/share/dot-ai-tui/**"
+      - "defaults/dot_local/share/dot-mcp/**"
+      - "defaults/dot_local/share/dot-policy/**"
+      - "defaults/dot_local/share/dot-ui/**"
+      - ".well-known/mcp/server-card.json"
+      - ".well-known/agent-card.json"
+      - ".github/workflows/go-tests.yml"
+  push:
+    branches: [main]
+  schedule:
+    - cron: "17 6 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  # Hard floor per the coverage policy. Local is 100.0% of statements under
+  # -race; the margin absorbs platform variance (sqlite3's presence, the
+  # notification backend, terminal detection, /dev/tty).
+  MIN_COVERAGE: "98.0"
+
+jobs:
+  test:
+    name: Go / ${{ matrix.module }} (go ${{ matrix.go }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        module: [dot-ai-tui, dot-mcp, dot-policy, dot-ui]
+        # "msrv" resolves to the `go` directive in go.mod; "stable" is the
+        # newest release, so toolchain drift is caught early.
+        go: [msrv, stable]
+    defaults:
+      run:
+        working-directory: defaults/dot_local/share/${{ matrix.module }}
+    steps:
+      - name: Harden runner (audit mode)
+        uses: step-security/harden-runner@2729a7c62761011636927c1fdd6ae297c79cf96c # v2.24.1
+        with:
+          egress-policy: audit
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup Go (MSRV from go.mod)
+        if: matrix.go == 'msrv'
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: defaults/dot_local/share/${{ matrix.module }}/go.mod
+          cache: false
+
+      - name: Setup Go (stable)
+        if: matrix.go == 'stable'
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: stable
+          cache: false
+
+      - name: Ensure sqlite3 (deterministic coverage of the cockpit's DB paths)
+        if: matrix.module == 'dot-ai-tui'
+        run: command -v sqlite3 >/dev/null || sudo apt-get install -y -q sqlite3 || true
+
+      - name: Format + vet
+        run: |
+          set -euo pipefail
+          gofmt -l . | (! grep .) || { echo "::error::gofmt: files need formatting"; exit 1; }
+          go vet ./...
+
+      # dot-mcp: this has the protocol exchange with the compiled binary, and
+      # the tests that the published cards and the server name the same tools.
+      - name: Test + coverage gate
+        env:
+          MODULE: ${{ matrix.module }}
+        run: |
+          set -euo pipefail
+          go test -race -coverprofile=cov.out ./...
+          pct="$(go tool cover -func=cov.out | awk '/^total:/{gsub(/%/,"",$3); print $3}')"
+          echo "::notice::${MODULE} coverage ${pct}% (floor ${MIN_COVERAGE}%)"
+          awk -v p="$pct" -v m="$MIN_COVERAGE" 'BEGIN{exit !(p+0 >= m+0)}' || {
+            echo "::error::${MODULE} coverage ${pct}% is below the ${MIN_COVERAGE}% floor"
+            go tool cover -func=cov.out | awk '$3 != "100.0%"'
+            exit 1
+          }
+
+      - name: Fuzz corpus replay (seed + testdata, no fuzzing)
+        run: go test -run '^Fuzz' -v ./...
+
+      - name: Benchmark smoke (every benchmark once)
+        run: go test -bench . -benchtime=1x -run '^$' ./...
+
+  lint:
+    name: Go / ${{ matrix.module }} / staticcheck + golangci-lint
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        module: [dot-ai-tui, dot-mcp, dot-policy, dot-ui]
+    defaults:
+      run:
+        working-directory: defaults/dot_local/share/${{ matrix.module }}
+    steps:
+      - name: Harden runner (audit mode)
+        uses: step-security/harden-runner@2729a7c62761011636927c1fdd6ae297c79cf96c # v2.24.1
+        with:
+          egress-policy: audit
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup Go (MSRV from go.mod)
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: defaults/dot_local/share/${{ matrix.module }}/go.mod
+          cache: false
+
+      - name: staticcheck
+        run: |
+          set -euo pipefail
+          go install honnef.co/go/tools/cmd/staticcheck@v0.8.1
+          "$(go env GOPATH)/bin/staticcheck" ./...
+
+      - name: golangci-lint
+        run: |
+          set -euo pipefail
+          go install github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.16.0
+          "$(go env GOPATH)/bin/golangci-lint" run ./...
+
+  govulncheck:
+    name: govulncheck / ${{ matrix.dir }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        dir:
+          - core
+          - fuzz
+          - defaults/dot_local/share/dot-ai-tui
+          - defaults/dot_local/share/dot-mcp
+          - defaults/dot_local/share/dot-policy
+          - defaults/dot_local/share/dot-ui
+    defaults:
+      run:
+        working-directory: ${{ matrix.dir }}
+    steps:
+      - name: Harden runner (audit mode)
+        uses: step-security/harden-runner@2729a7c62761011636927c1fdd6ae297c79cf96c # v2.24.1
+        with:
+          egress-policy: audit
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: ${{ matrix.dir }}/go.mod
+          cache: false
+
+      - name: Verify Go module checksums
+        run: go mod verify
+
+      - name: govulncheck
+        run: go run golang.org/x/vuln/cmd/govulncheck@v1.8.0 ./...

@@ -482,4 +482,25 @@ called "dot-ai-tui cost --by session --tsv"
 out_has '$1.50' "the session's cost"
 rm -f "$BIN/dot-ai-tui"
 
+# ── dot ai check: whether an agent could start ─────────────────────────────
+# sandbox_row WORKS [KNOB]: the row, where the sandbox's own program works or
+# not, and with Ubuntu's AppArmor knob at KNOB.
+sandbox_row() {
+  printf '#!/bin/sh\n%s\n' "$1" | tee "$BIN/bwrap" >"$BIN/sandbox-exec"
+  chmod +x "${BIN:?}/bwrap" "${BIN:?}/sandbox-exec"
+  printf '%s\n' "${2:-0}" >"$DOTFILES_COV_TMPDIR/knob"
+  _SBX_USERNS="$DOTFILES_COV_TMPDIR/knob"
+  _ai_doctor_sandbox
+}
+test_start "ai_check_says_whether_the_sandbox_works"
+DOT_AGENT_SANDBOX=on ai sandbox_row 'exit 0'
+out_has "works here"
+DOT_AGENT_SANDBOX=on ai sandbox_row 'echo "no user namespaces" >&2; exit 1'
+assert_true "grep -q 'agents do not start: .*no user namespaces' '$OUTF' '$ERRF'" "it gives the reason"
+DOT_AGENT_SANDBOX=on ai sandbox_row 'echo "no user namespaces" >&2; exit 1' 1
+assert_true "grep -q 'agents do not start: Ubuntu keeps bwrap .*docs/AI.md#ubuntu' '$OUTF' '$ERRF'" "or on Ubuntu what to do"
+DOT_AGENT_SANDBOX=off ai sandbox_row 'exit 1'
+out_has "turned off"
+rm -f "${BIN:?}/bwrap" "${BIN:?}/sandbox-exec"
+
 echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"

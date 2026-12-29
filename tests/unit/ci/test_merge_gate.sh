@@ -18,7 +18,7 @@ unseen="$(config_query "$WORKFLOWS/ci-enforced.yml" '" ".join(sorted(set(d["jobs
 assert_equals "merge-gate nightly" "$unseen" "all but itself and the nightly jobs"
 
 test_start "coverage_contracts_and_speed_are_among_them"
-for name in coverage core-contracts perf-baseline dot-cli-bench; do
+for name in coverage core-contracts perf-baseline dot-cli-bench drill-newcomer; do
   assert_equals "1" "$(config_query "$WORKFLOWS/ci-enforced.yml" '[j.get("uses") for j in d["jobs"].values()].count(args[0])' "./.github/workflows/$name.yml")" "$name.yml is called"
   assert_equals "false" "$(config_query "$WORKFLOWS/$name.yml" '"pull_request" in d["on"]')" "and does not run a second time by itself"
   # In a called workflow github.workflow is the caller, whose run a shared

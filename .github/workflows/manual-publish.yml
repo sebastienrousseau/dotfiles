@@ -193,6 +193,8 @@ jobs:
           RELEASE_TAG: ${{ inputs.release_tag }}
         run: |
           set -euo pipefail
+          # SHA256SUMS on a release lists every file (security-release.yml).
+          cp _build/manual/SHA256SUMS _build/manual/dotfiles-manual.SHA256SUMS
           gh release upload "$RELEASE_TAG" \
             _build/manual/dotfiles.pdf \
             _build/manual/dotfiles.epub \
@@ -203,5 +205,5 @@ jobs:
             _build/manual/dotfiles.txt \
             _build/manual/dotfiles-md.tar.gz \
             _build/manual/search-index.json \
-            _build/manual/SHA256SUMS \
+            _build/manual/dotfiles-manual.SHA256SUMS \
             --clobber

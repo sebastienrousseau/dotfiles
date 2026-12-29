@@ -33,7 +33,7 @@ Generated reference for the shell SDK (`lib/dot/`), CLI JSON schemas (`schemas/c
 | Function | Summary |
 | --- | --- |
 | `dot_sandbox_flag` | dot\_sandbox\_flag WORD: take WORD when it is a sandbox option, else 1. |
-| `dot_sandbox_setting` | on or off: $DOT\_AGENT\_SANDBOX, else what dot agent mode set kept. |
+| `dot_sandbox_setting` | on or off: $DOT\_AGENT\_SANDBOX, else what dot agent mode set kept, else on. |
 | `dot_sandbox_prepare` | dot\_sandbox\_prepare BIN [DIR]: set DOT\_SANDBOX for running BIN with DIR as its workspace (default: here), by the options taken and the setting. |
 
 ### `lib/dot/ai-roster.sh`

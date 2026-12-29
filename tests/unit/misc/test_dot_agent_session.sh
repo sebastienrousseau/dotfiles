@@ -52,7 +52,11 @@ case "${1:-}" in
     printf '%s\n' "${MOCK_CURRENT_SESSION:-}"
     ;;
   show-option)
-    printf '%s\n' "${MOCK_CONTINUUM:-off}"
+    if [[ "$*" == *@dot_sandbox* ]]; then
+      printf '%s\n' "${MOCK_SANDBOXED:-}"
+    else
+      printf '%s\n' "${MOCK_CONTINUUM:-off}"
+    fi
     ;;
   *)
     exit 0
@@ -114,6 +118,29 @@ MOCK_SERVER_UP=1 MOCK_SESSIONS="staticdatagen" MOCK_CURRENT_SESSION="staticdatag
 assert_equals "0" "$RC" "exits 0"
 assert_equals "claude:--name staticdatagen --remote-control staticdatagen" "$(cat "$AGENT_LOG")" "runs claude in place with --name and --remote-control"
 assert_false "grep -q 'attach-session\|switch-client' '$TMUX_LOG'" "does not re-attach or switch client"
+
+test_start "words_before_the_command_go_into_the_session_and_mark_it"
+# A stand-in for the sandbox: it says it ran, then becomes the agent.
+printf '#!/bin/sh\necho "box $1" >>"$AGENT_LOG"\nshift 2\nexec "$@"\n' >"$SANDBOX/bin/box"
+chmod +x "${SANDBOX:?}/bin/box"
+via() { DOT_AGENT_FORCE_TTY=1 TMUX="" run_helper "$SANDBOX/code/staticdatagen" --via box "a b" -- "$@"; }
+MOCK_SESSIONS="" via codex "a task"
+assert_equals "0" "$RC" "exits 0"
+assert_contains "tmux set-option -t =staticdatagen: @dot_sandbox on" "$(cat "$TMUX_LOG")" "a new session is marked"
+assert_contains 'send-keys -t =staticdatagen: box a\ b -- '"$SANDBOX/bin/codex"' a\ task C-m' "$(cat "$TMUX_LOG")" "and given all the words, quoted"
+MOCK_SESSIONS="staticdatagen" MOCK_SANDBOXED=on via codex
+assert_contains "tmux attach-session -t =staticdatagen:" "$(cat "$TMUX_LOG")" "a marked session is joined"
+assert_equals "" "$(cat "$AGENT_LOG")" "and no second agent started"
+MOCK_SESSIONS="staticdatagen" via codex
+assert_equals $'box a b\ncodex:' "$(cat "$AGENT_LOG")" "one without the mark may hold an agent outside the sandbox: this one runs here, in it"
+assert_false "grep -q 'attach-session' '$TMUX_LOG'" "and does not join"
+assert_contains "was not started in the sandbox" "$OUT" "which it says"
+TMUX="" run_helper "$SANDBOX/code/staticdatagen" --via box "a b" -- codex exec
+assert_equals $'box a b\ncodex:exec' "$(cat "$AGENT_LOG")" "nor are they lost without a session"
+TMUX="" run_helper "$SANDBOX/code/staticdatagen" --via box codex
+assert_equals "2 " "$RC $(cat "$AGENT_LOG")" "words that never end start nothing"
+TMUX="" run_helper "$SANDBOX/code/staticdatagen" --via -- codex
+assert_equals "2 " "$RC $(cat "$AGENT_LOG")" "nor does --via without any"
 
 test_start "inside_different_tmux_session_switches_client_to_repo_session"
 MOCK_SERVER_UP=1 MOCK_SESSIONS="xml" MOCK_CURRENT_SESSION="xml" \

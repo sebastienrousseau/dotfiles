@@ -79,8 +79,10 @@ Meter({}, 0, sys.argv[2]).record("haiku", 1, 1, False, None)
 ' "$REPO_ROOT/defaults/dot_local/share/dot-ai-serve" "$WORK/usage.jsonl"
 
 # contacted PATH-DIRS ROOT WORD...: the hosts dot WORD... tries, sorted; the
-# port only when it is not HTTPS's. FIRST is a dot command to run before, in
-# the same network; LIMIT its seconds; USAGE the gateway's log to find. Its status goes to $WORK/status.
+# port only when it is not HTTPS's. The agents run without the sandbox: it has
+# an empty /tmp, where the stand-ins are, and tests of its own. FIRST is
+# a dot command to run before, in the same network; LIMIT its seconds; USAGE
+# the gateway's log to find. Its status goes to $WORK/status.
 contacted() {
   local path="$1" dot="bash '$2/bin/dot'"
   shift 2
@@ -91,7 +93,7 @@ contacted() {
   env -i HOME="$H" PATH="$path:$BIN:$H/.local/bin:$SYS" TERM=screen NO_COLOR=1 LANG=C.UTF-8 EDITOR=true \
     XDG_CONFIG_HOME="$H/.config" XDG_STATE_HOME="$H/.local/state" XDG_RUNTIME_DIR="$H/run" TMPDIR="$WORK" TMUX_TMPDIR="$WORK/tmux" \
     DOTFILES_INSTALLER_MANIFEST="$WORK/installers" DOTFILES_NONINTERACTIVE=1 ANTHROPIC_API_KEY=made-up \
-    BASH_ENV="${BASH_ENV:-}" \
+    BASH_ENV="${BASH_ENV:-}" DOT_AGENT_SANDBOX=off \
     bash "$CHECK" --netns --allow none \
     --cmd "${FIRST:+$dot $FIRST;} timeout ${LIMIT:-20} ${TTY:+script -qec \"}$dot $*${TTY:+\" /dev/null}; echo \$? >'$WORK/status'" 2>&1 |
     tee "$WORK/last" | sed -n 's/^.*egress: \(not allowed.*\)\{0,1\}//p' | head -n 1 | tr ' ' '\n' |

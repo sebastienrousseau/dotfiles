@@ -38,6 +38,8 @@ jobs.test-mutation = "python3 tools/ci/mutation-test.py --base origin/main --min
 jobs.security-policy-script = "bash scripts/security/enforce-policies.sh"
 jobs.toolchain-mise = "mise install"
 jobs.proofs = "make proofs"
+jobs.sandbox-ubuntu = "bash lib/dot/agent-sandbox.sh --workspace \"$PWD\" -- true (on Ubuntu, after its step in docs/AI.md)"
+jobs.newcomer-paths = "none: path filter for the job below"
 jobs.merge-gate = "none: aggregates the jobs above"
 jobs.nightly = "make test"
 
@@ -65,9 +67,6 @@ jobs.quality-idempotency = "chezmoi apply twice; the second apply changes nothin
 jobs.quality-nix = "nix flake check"
 jobs.benchmark = "make bench"
 jobs.quality-gate = "none: aggregates the jobs above"
-
-[workflows."cockpit-test.yml"]
-local = "cd defaults/dot_local/share/dot-ai-tui && go test ./... && go vet ./..."
 
 [workflows."codeql.yml"]
 local = "none: needs the CodeQL CLI (codeql database create)"
@@ -119,9 +118,6 @@ jobs.reuse = "make lint-reuse"
 [workflows."dot-cli-bench.yml"]
 local = "DOT_BENCH_BUDGET_MS=150 DOT_BENCH_RUNS=11 bash tools/ci/dot-cli-startup-bench.sh"
 
-[workflows."dot-ui-test.yml"]
-local = "cd defaults/dot_local/share/dot-ui && go test ./... && go vet ./..."
-
 [workflows."drill-newcomer.yml"]
 local = "bash tools/ci/drill-newcomer.sh --print (the drill itself installs into $HOME: run it only on a disposable machine)"
 
@@ -136,8 +132,8 @@ local = "./tests/framework/test_runner.sh --jobs auto, several times, then pytho
 local = "make fuzz FUZZTIME=60s"
 jobs.replay = "make fuzz"
 
-[workflows."govulncheck.yml"]
-local = "govulncheck ./... in each Go module"
+[workflows."go-tests.yml"]
+local = "cd defaults/dot_local/share/<module> && go test -race ./... && go vet ./... && govulncheck ./..."
 
 [workflows."install-fuzz.yml"]
 local = "bash fuzz/install/fuzz_install.sh"
@@ -155,9 +151,6 @@ jobs.npm = "npm pack, then npm install -g --prefix <scratch> on the tarball"
 [workflows."manual-publish.yml"]
 local = "bash tools/docs/check-manual.sh && bash tools/docs/build-manual.sh"
 jobs.attach-release = "none: attaches the manual to a release"
-
-[workflows."mcp-server-test.yml"]
-local = "cd defaults/dot_local/share/dot-mcp && go test ./... && go vet ./..."
 
 [workflows."mise-toolchain.yml"]
 local = "mise install"
@@ -183,9 +176,6 @@ local = "bash scripts/diagnostics/perf.sh --json"
 
 [workflows."policy-bundle-release.yml"]
 local = "none: attests policy bundles, unless dry_run (bash tools/release/package-policy-bundles.sh builds them)"
-
-[workflows."policy-test.yml"]
-local = "cd defaults/dot_local/share/dot-policy && go test ./... && go vet ./..."
 
 [workflows."pre-commit.yml"]
 local = "pre-commit run --all-files --config config/pre-commit-config.yaml"

@@ -40,17 +40,19 @@ Expected: `✓ Verification succeeded!` naming
 
 ## 2. Checksums
 
-Four checksum files exist and they cover different things:
+Five checksum files exist and they cover different things:
 
 - `dot-<version>.SHA256SUMS` — the two release archives, the `.deb` and
   the `.rpm`, written by the packaging workflow alongside them.
 - `dotfiles-install-<version>.sh.sha256`: the standalone installer
   only, from the same workflow.
-- `SHA256SUMS` — the **documentation** bundle, written by
-  `manual-publish.yml`. Different assets; do not confuse the two.
-- `ALL_SHA256SUMS` — **every** asset on the release, including both of
+- `dotfiles-manual.SHA256SUMS`: the documentation bundle only, written by
+  `manual-publish.yml`. Before 0.2.580 this file was called `SHA256SUMS`.
+- `ALL_SHA256SUMS` — **every** asset on the release, including all of
   the above, written and signed afterwards by `security-release.yml`.
   This is the one to prefer, because it is the only signed one.
+- `SHA256SUMS`: from 0.2.580, the same list under the name people look for
+  first. It is not signed by itself: `ALL_SHA256SUMS` is.
 
 ```sh
 gh release download "$TAG" --repo "$REPO" \

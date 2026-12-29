@@ -124,7 +124,7 @@ assert_file_contains "$WORK/out" "release-package-dot.yml did not start" "and na
 test_start "publish_needs_every_file_in_the_manifest"
 fresh
 echo true >"$STATE/draft"
-printf '%s\n' a.tar.gz late.zip ALL_SHA256SUMS ALL_SHA256SUMS.sig >"$STATE/assets"
+printf '%s\n' a.tar.gz late.zip ALL_SHA256SUMS ALL_SHA256SUMS.sig SHA256SUMS >"$STATE/assets"
 run --publish v1.2.3
 assert_equals 1 "$?" "no manifest, no release"
 echo "00  a.tar.gz" >"$STATE/manifest"

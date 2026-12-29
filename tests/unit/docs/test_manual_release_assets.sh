@@ -17,12 +17,15 @@ mkdir "$fixture/build" "$fixture/download"
 
 # Materialize exactly the release upload allowlist. Any checksum entry omitted
 # by the workflow then fails at generation or at consumer verification.
-mkdir "$fixture/step" "$fixture/stubs"
+mkdir -p "$fixture/step/_build/manual" "$fixture/stubs"
+echo sums >"$fixture/step/_build/manual/SHA256SUMS"
 STEP_DIR="$fixture/step"
 printf '#!/bin/sh\nprintf "%%s\\n" "$@" >>"%s/calls"\n' "$fixture" >"$fixture/stubs/gh"
 chmod +x "${fixture:?}/stubs/gh"
+cd "$STEP_DIR"
 workflow_step "$WORKFLOW" attach-release "Upload to release" \
   PATH="$fixture/stubs:$PATH" RELEASE_TAG=v1.2.3 GH_TOKEN=none GH_REPO=octo/dotfiles
+cd "$REPO_ROOT"
 upload_list="$(sed -n 's|^_build/manual/||p' "$fixture/calls")"
 
 test_start "upload_is_one_call_for_the_tag"
@@ -30,13 +33,16 @@ test_start "upload_is_one_call_for_the_tag"
 assert_equals "0|release upload v1.2.3" "$RC|$(sed '/^_build/d; /^--clobber$/d' "$fixture/calls" | xargs)" "so a missing format stops publication"
 
 while IFS= read -r asset; do
-  [[ $asset == SHA256SUMS ]] && continue
+  [[ $asset == dotfiles-manual.SHA256SUMS ]] && continue
   printf 'fixture for %s\n' "$asset" >"$fixture/build/$asset"
 done <<<"$upload_list"
 
+test_start "the_manual_s_checksums_have_a_name_of_their_own"
+assert_equals "sums" "$(cat "$fixture/step/_build/manual/dotfiles-manual.SHA256SUMS")" "SHA256SUMS on a release lists every file"
+
 test_start "full_manifest_matches_release_uploads"
 bash "$CHECKSUM" "$fixture/build" >"$fixture/build/SHA256SUMS"
-expected="$(printf '%s\n' "$upload_list" | sed '/^SHA256SUMS$/d' | LC_ALL=C sort)"
+expected="$(printf '%s\n' "$upload_list" | sed '/^dotfiles-manual.SHA256SUMS$/d' | LC_ALL=C sort)"
 actual="$(awk '{print $2}' "$fixture/build/SHA256SUMS" | LC_ALL=C sort)"
 assert_equals "$expected" "$actual" "every upload must be hashed and every hash uploaded"
 
@@ -54,16 +60,17 @@ unset -f sha256sum
 
 test_start "consumer_verifies_only_downloaded_assets"
 while IFS= read -r asset; do
+  [[ "$asset" != dotfiles-manual.SHA256SUMS ]] || cp "$fixture/build/SHA256SUMS" "$fixture/build/$asset"
   cp "$fixture/build/$asset" "$fixture/download/$asset"
 done <<<"$upload_list"
-assert_exit_code 0 "(cd '$fixture/download' && shasum -a 256 -c SHA256SUMS)"
+assert_exit_code 0 "(cd '$fixture/download' && shasum -a 256 -c dotfiles-manual.SHA256SUMS)"
 
 test_start "markdown_source_is_hashed"
 assert_file_contains "$fixture/build/SHA256SUMS" 'dotfiles-md.tar.gz' "source archive has integrity coverage"
 
 test_start "tampering_fails_consumer_verification"
 printf 'tampered\n' >>"$fixture/download/dotfiles.html"
-assert_exit_code 1 "(cd '$fixture/download' && shasum -a 256 -c SHA256SUMS)"
+assert_exit_code 1 "(cd '$fixture/download' && shasum -a 256 -c dotfiles-manual.SHA256SUMS)"
 
 test_start "unpublished_intermediates_are_not_hashed"
 printf 'private build intermediate\n' >"$fixture/build/dotfiles.private"
@@ -103,9 +110,11 @@ assert_equals "true" "$(config_query "$WORKFLOW" '(lambda n: n.index("Verify dow
 if command -v sha256sum >/dev/null 2>&1; then
   mkdir -p "$fixture/transfer/_build"
   cp -R "$fixture/download" "$fixture/transfer/_build/manual"
+  cp "$fixture/build/SHA256SUMS" "$fixture/transfer/_build/manual/" # its name before the upload
   cd "$fixture/transfer"
   workflow_step "$WORKFLOW" attach-release "Verify downloaded manual assets"
   assert_equals "1" "$RC" "a file changed on the way stops the job"
+  assert_contains "dotfiles.html: FAILED" "$OUT" "and is named"
   cp "$fixture/build/dotfiles.html" _build/manual/
   workflow_step "$WORKFLOW" attach-release "Verify downloaded manual assets"
   assert_equals "0" "$RC" "and the files as built pass: $OUT"

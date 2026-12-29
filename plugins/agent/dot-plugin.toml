@@ -6,7 +6,7 @@
 schema = "cli/manifest.v1"
 name = "agent"
 domain = "agent"
-version = "0.2.579"
+version = "0.2.580"
 summary = "modes, policy, sandbox, budgets"
 default = "status"
 
@@ -82,11 +82,11 @@ passes = "words"
 
 [[commands.flags]]
 long = "sandbox"
-summary = "In the OS sandbox: writes only here, credentials hidden"
+summary = "In the OS sandbox, writing only here (the default)"
 
 [[commands.flags]]
 long = "no-sandbox"
-summary = "Without the sandbox, when it is your default"
+summary = "Without the sandbox: it can reach what you can"
 
 [[commands.flags]]
 long = "no-network"
@@ -141,11 +141,11 @@ summary = "Switch mode"
 
 [[commands.flags]]
 long = "sandbox"
-summary = "Run agents in the OS sandbox by default"
+summary = "Run agents in the OS sandbox again"
 
 [[commands.flags]]
 long = "no-sandbox"
-summary = "Run agents without the sandbox by default"
+summary = "Run agents without the sandbox from now on"
 
 [[commands]]
 object = "context"
@@ -288,7 +288,7 @@ summary = "Run it inside the sandbox"
 
 [[commands.flags]]
 long = "no-sandbox"
-summary = "Run it without the sandbox the mode asks for"
+summary = "Run it without the sandbox"
 
 [[commands.flags]]
 long = "no-network"

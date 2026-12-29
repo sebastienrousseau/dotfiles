@@ -110,18 +110,19 @@ _doctor_linux_resolution() {
   fi
 }
 
-# Installed package count (dpkg, rpm or pacman)
+# Installed package count (dpkg, rpm or pacman). One that cannot read its
+# database, as in a container, counts nothing and must not end the report.
 _doctor_linux_packages() {
   _pkg_count=0
   _pkg_mgr="pkg"
   if command -v dpkg >/dev/null 2>&1; then
-    _pkg_count="$(dpkg --get-selections 2>/dev/null | wc -l | tr -d ' ')"
+    _pkg_count="$({ dpkg --get-selections 2>/dev/null || true; } | wc -l | tr -d ' ')"
     _pkg_mgr="dpkg"
   elif command -v rpm >/dev/null 2>&1; then
-    _pkg_count="$(rpm -qa 2>/dev/null | wc -l | tr -d ' ')"
+    _pkg_count="$({ rpm -qa 2>/dev/null || true; } | wc -l | tr -d ' ')"
     _pkg_mgr="rpm"
   elif command -v pacman >/dev/null 2>&1; then
-    _pkg_count="$(pacman -Q 2>/dev/null | wc -l | tr -d ' ')"
+    _pkg_count="$({ pacman -Q 2>/dev/null || true; } | wc -l | tr -d ' ')"
     _pkg_mgr="pacman"
   fi
   _packages="${_pkg_count} (${_pkg_mgr})"

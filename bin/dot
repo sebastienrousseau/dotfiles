@@ -4,7 +4,7 @@
 # Copyright (c) 2015-2026 Sebastien Rousseau
 set -euo pipefail
 
-# Dotfiles CLI Entry Point - v0.2.579
+# Dotfiles CLI Entry Point - v0.2.580
 
 # _dot_hook_fast ARGS...: `dot cli hook run` runs on every prompt, tool call
 # and stop of every agent, and `dot cli hook check` (the policy) on every
@@ -32,7 +32,7 @@ _dot_hook_fast() {
 }
 _dot_hook_fast "$@"
 
-VERSION="0.2.579"
+VERSION="0.2.580"
 
 # Fast path for `dot --version` / `dot -V`: zero forks, <= 10 ms p50 (P1.46).
 if [[ $# -eq 1 && ("$1" == "--version" || "$1" == "-V") ]]; then
@@ -79,8 +79,8 @@ _dot_follow_links() {
 }
 
 # _dot_checkout_above <dir>: dir becomes the checkout that holds <dir>, when
-# there is one. Post-v0.2.579: the canonical dispatcher lives at
-# <repo>/bin/dot, so <dir>/.. is the repo root. Pre-v0.2.579 (and
+# there is one. Post-v0.2.580: the canonical dispatcher lives at
+# <repo>/bin/dot, so <dir>/.. is the repo root. Pre-v0.2.580 (and
 # chezmoi-deployed wrapper invocations that still exec the canonical) the
 # dispatcher was at <repo>/dot_local/bin/executable_dot, so <dir>/../.. was
 # the repo. Probe both to cover the transition.
@@ -90,7 +90,7 @@ _dot_checkout_above() {
     repo_candidate="$(cd "$candidate" && pwd 2>/dev/null)" || continue
     if [ -n "$repo_candidate" ] && [ -f "$repo_candidate/lib/dot/ui.sh" ]; then
       dir="$repo_candidate"
-      return 0
+      break
     fi
   done
 }
@@ -233,7 +233,7 @@ _dot_data() {
   local line
   if [[ ! -f "${_DOT_SRC:-.}/lib/dot/data/$1" ]]; then
     [[ "$1" != routes.txt ]] || printf '%s\n' 'help|help' '--help|help' '-h|help' 'version|version' 2>/dev/null || true
-    return 0
+    return 0 # mutation: ignore every caller reads the output through a process substitution
   fi
   while IFS= read -r line || [[ -n "$line" ]]; do
     printf '%s\n' "$line" 2>/dev/null || return 0

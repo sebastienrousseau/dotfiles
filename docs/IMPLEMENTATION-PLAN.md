@@ -51,7 +51,7 @@ Solid: score on `main`. Scored by Claude on 2026-12-29 at the owner's request to
 
 ### Status on 2026-12-29
 
-v0.2.577 and v0.2.578 shipped on 2026-12-29. The second brings the night sync over HTTPS, a first bash prompt without a false error, and the whole test suite on macOS before a release. v0.2.579 (#1577) follows it: atuin saves each bash command once.
+v0.2.577 and v0.2.578 shipped on 2026-12-29. The second brings the night sync over HTTPS, a first bash prompt without a false error, and the whole test suite on macOS before a release. v0.2.579 (#1577) follows it: atuin saves each bash command once, tested with atuin 18.29.0 on a Mac in bash 5 and bash 3.2.
 
 
 | Measure | Value | How It Was Measured |
@@ -78,16 +78,18 @@ v0.2.577 and v0.2.578 shipped on 2026-12-29. The second brings the night sync ov
 | Open Item | State | Who Can Move It |
 | --- | --- | --- |
 | P1.24, P1.25 Distribution submissions and the Repology badge | Blocked | The owner: on hold by their choice of 2026-12-28 |
-| P2.1 Shared `.github` repository | Next | Approved by the owner on 2026-12-29; its content is written |
-| P1.32 No fault unnoticed in core | Partial | Tests for the open faults (v0.2.580), then seven nights of `mutation-nightly.yml` |
+| P2.1 Shared `.github` repository | Partial | Public since 2026-12-29, with the community files, the issue forms and the pull request template. Shared workflows and the Renovate preset are open |
+| P1.32 No fault unnoticed in core | Partial | v0.2.580 has a test for each open fault in core, and for those found so far in the plugins. Then seven nights of `mutation-nightly.yml` |
 | P2.7 Docs site per domain | Partial | The owner: it needs the organisation's repository (P2.1). |
-| P2.17 Sandbox for agents | Next | On by default from v0.2.580, decided by the owner on 2026-12-29 |
+| P2.17 Sandbox for agents | Next | On by default from v0.2.580, decided by the owner on 2026-12-29. Open: how Claude Code and Codex work in it on a real Mac |
 | `dot secret provider set` | Open | The owner: the AI policy on this machine refused to let an agent write it |
 | P1.42 Scorecard above 8.6 | Partial | A second maintainer, for Code-Review, Contributors and Branch-Protection |
 | P2.8, P2.9, P2.10, P2.22 `dot top` | Partial, Open | Work in the `dot-top` repository, 36 to 50 days by this plan's own estimate; nothing in dotfiles waits for it |
 | P2.11, P2.12, P2.13 Extraction into repositories | Blocked | Decision D4 |
 
-**Next:** release v0.2.579. Then `dot-top` and `dotfiles.github.io` at the same version, which turns the weekly family check green, and the shared `.github` repository. v0.2.580 brings the tests for unnoticed faults and the sandbox by default.
+v0.2.579 is out for the whole family: `dotfiles`, `dot-top`, `dotfiles.github.io` and dotfiles.io are at one version (`check-family.py`), the shared `.github` repository is public, and the five Doc Drift jobs are required on `main`.
+
+**Next:** release v0.2.580, with the sandbox by default, the tests for unnoticed faults, the first setup in Merge Gate and `SHA256SUMS` over every file. Then the cockpit moves into `dot-top` (P2.9).
 
 ### Status on 2026-12-18
 
@@ -318,12 +320,12 @@ The owner wants every line at 9 or above, by fixing what is missing. A score mov
 | Security and Supply Chain | 7 | Sandbox on by default (P2.17, the probes in CI); signing in the reusable build workflow for SLSA Build Level 3 (`verify-release.sh`) | v0.2.580; Level 3 in v0.2.581, because installed copies must accept the new signer first | Yes |
 | Verification and Reliability | 7 | A test per open fault, then seven nights without one (`mutation-nightly.yml`); 50 runs per system without a flake (`flake-detector.yml`) | v0.2.580, then ten nights | Yes, about two weeks after v0.2.580 |
 | Product, DX and Observability | 7 | Doc Drift and the newcomer drill required; two releases in a row without a fault in the prompt or the history; two distributions carry the package (P1.24) | v0.2.579 to v0.2.581 for the first two | Only once two distributions accept the package; it is being prepared and the owner submits it |
-| C1 Identity and README, C2 Documentation | 8 | The five Doc Drift jobs run on every pull request and are required (branch protection) | With this plan | Yes |
+| C1 Identity and README, C2 Documentation | 8 | The five Doc Drift jobs run on every pull request and are required (branch protection) | Met on 2026-12-29 | Yes |
 | C4 Releases and Pre-built Binaries | 8 | `SHA256SUMS` lists every file of the release, and the manual's own list gets a name that says so (`verify-release.sh`) | v0.2.580 | Yes |
 | C5 Packaging and Distribution | 8 | The package in a distribution's own archive (P1.24, Repology) | Prepared after v0.2.580; the owner submits it | Only once a distribution accepts it |
 | C6 Quality Gates in CI | 8 | As Verification: no open fault at night | v0.2.580 | Yes |
-| C7 Supply Chain and Security | 7 | SLSA Level 3 by signing in our own reusable workflow, which also replaces the generator that can only be pinned by tag (Pinned-Dependencies 10); at most 30 check suites on a pull request, because Scorecard reads no more and CodeQL's comes last (SAST 10) | v0.2.581 | Yes; the total stays near 8.6 with one maintainer |
-| C8 Community and Governance | 7 | The shared `.github` repository; `dot-top` and `dotfiles.github.io` at the same version (`check-family.py`, `check-family-files.py`) | After v0.2.579 | Yes |
+| C7 Supply Chain and Security | 7 | SLSA Level 3 by signing in our own reusable workflow, which also replaces the generator that can only be pinned by tag (Pinned-Dependencies 10); at most 30 check suites on a pull request, because Scorecard reads no more and CodeQL's comes last (SAST 10) | The check suites in v0.2.580, the rest in v0.2.581 | Yes; the total stays near 8.6 with one maintainer |
+| C8 Community and Governance | 7 | The shared `.github` repository; `dot-top` and `dotfiles.github.io` at the same version (`check-family.py`, `check-family-files.py`) | Met on 2026-12-29 | Yes |
 
 ### Engineering Scorecard
 
@@ -416,7 +418,7 @@ Scored by Claude on 2026-12-29 against each category's REPO-STANDARD checklist, 
 | C5 | Packaging and Distribution | 8 | deb and rpm installed, used and removed on four distributions, linted, and attached to the release; AUR, Homebrew and Scoop published per release; Nix flake built; two builds on two machines are identical; the packager's guide is run as written. Cost: not in a distribution's own archive (F38), to be prepared for two of them | Install routes in the rehearsal, through Merge Gate (required) |
 | C6 | Quality Gates in CI | 8 | 42 required checks; four systems, WSL 2 and the lowest toolchain; 98% coverage, 90% mutation on changes, every feature flag alone and in pairs, fuzzing on each pull request, breakage checks, README and guide commands run. Cost: 31 faults that no test notices, found in one night | Merge Gate, Reliability, Test / Mutation, Lint / Complexity ratchet (required) |
 | C7 | Supply Chain and Security | 7 | Disclosure policy with response times; govulncheck, osv.dev on every lockfile it knows, dependency allow-list by name and source; actions by SHA, images by digest; `KEYS.asc`; REUSE; Best Practices passing. Cost: Scorecard 8.3, of which SAST (22 of 30 changes seen, though CodeQL ran on all) and Pinned-Dependencies can still rise; SLSA Level 2 | Security / *, SBOM / CVE Scan, Docs / REUSE lint (required) |
-| C8 | Community and Governance | 7 | Every community file; DCO and signatures required; the development container is ready within 5 min unless Ubuntu's servers are slow; `docs/ECOSYSTEM.md` shows which repository has which file, compared with the repositories every week. Cost: `dotfiles.github.io` has no community files until the shared `.github` repository exists (P2.1), and two members are at v0.2.567 | Pre-Commit, Check sign-off, Verify Commit Signatures, Lint / Tests run the code (required) |
+| C8 | Community and Governance | 7 | Every community file; DCO and signatures required; the development container is ready within 5 min unless Ubuntu's servers are slow; `docs/ECOSYSTEM.md` shows which repository has which file, compared with the repositories every week. Met since the scoring: the shared `.github` repository is public (P2.1), and every member is at v0.2.579 | Pre-Commit, Check sign-off, Verify Commit Signatures, Lint / Tests run the code (required) |
 |  | **Average** | **7.9** |  |  |
 
 ### Score History
@@ -498,7 +500,7 @@ Line numbers are at `d4a77537` unless marked. F1 to F81 come from plan 4.5 (2026
 | F42 | High | Security and Supply Chain | Installer, `dot system update` and plugin install do not verify Sigstore and SLSA identity fail-closed | No `dot cli install` | Read | P1.17 (Done, v0.2.577) |
 | F43 | Low | Supply Chain and Security | `KEYS.asc` expiry and WKD drift are not gated | Plan 3 S7.7 | Claimed | P1.43 (Done, v0.2.570) |
 | F44 | Low | Supply Chain and Security | `SECURITY.md` has no triage budget for AI-found reports and no CRA line | Plan 3 S7.8 | Claimed | P1.44 (Done, v0.2.570) |
-| F45 | Medium | Community and Governance | No `sebastienrousseau/.github` repository, so no shared workflows or nightly family check | `gh repo list`, 2026-11-29 | Verified | P2.1 (Blocked) |
+| F45 | Medium | Community and Governance | No `sebastienrousseau/.github` repository, so no shared workflows or nightly family check | `gh repo list`, 2026-11-29 | Fixed 2026-12-29: the repository is public | P2.1 (Partial) |
 | F46 | Low | Community and Governance | Devcontainer boot time is not measured | Plan 3 G8.4 | Claimed | P1.45 (Done, v0.2.577) |
 | F47 | Medium | Community and Governance | Topic PRs merge straight into `main` instead of through the release branch | #1505 and #1508 merged to `main` 2026-12-09 while #1502 was open; #1509 targets `main` on 2026-12-10; earlier #1490, #1492, #1467 to #1474 | Verified | P0.6 (Done, v0.2.570) |
 | F48 | Medium | Documentation | The plan's source of truth was not in the repository | `docs/IMPLEMENTATION-PLAN.md` since v0.2.562 | Verified | P0.7 (WP-D1 Done) |
@@ -1643,16 +1645,16 @@ The plan is complete when:
 | `gh run view 52376238345 --log` (the same, release branch) | 95.0%: killed 113, timeout 1, survived 6 | 2026-12-28 |
 | `gh run view 52387531312 --log` (the next sample) | 95.8%: killed 115, survived 5 | 2026-12-28 |
 | `gh run view 52405242964 --log` (the third sample, and each plugin) | 94.2%: killed 113, survived 7 | 2026-12-28 |
-| `python3 tools/release/check-family.py`; `check-family-files.py` | dot-top, dotfiles.github.io and dotfiles.io at 0.2.567; files as the table says | 2026-12-28 |
+| `python3 tools/release/check-family.py`; `check-family-files.py` | dot-top, dotfiles.github.io and dotfiles.io at 0.2.579; files as the table says | 2026-12-29 |
 | `bash tests/framework/test_runner.sh` | 22,541 checks, all passed | 2026-12-28 |
 
 ## 12. Family Members
 
 | Repository | Role | Latest Release | Plan Coverage |
 | --- | --- | --- | --- |
-| `sebastienrousseau/dot-top` | `dot top`, the system and coding-agent monitor (Go) | v0.2.567 (2026-12-09), nine releases behind; 1 open PR (18, Dependabot) | This plan, through P2.8 to P2.10 and P2.22; its README does not link the plan |
-| `sebastienrousseau/dotfiles` | Lead: the distro and the `dot` CLI | v0.2.576 (2026-12-28) | This plan |
-| `sebastienrousseau/dotfiles.github.io` | The dotfiles.io site (ssg, Cloudflare Workers) | v0.2.567 (2026-12-09), nine releases behind; the site still installs it | This plan, through P2.1 and P2.3 |
+| `sebastienrousseau/dot-top` | `dot top`, the system and coding-agent monitor (Go) | v0.2.579 (2026-12-29) | This plan, through P2.8 to P2.10 and P2.22; its README does not link the plan |
+| `sebastienrousseau/dotfiles` | Lead: the distro and the `dot` CLI | v0.2.579 (2026-12-29) | This plan |
+| `sebastienrousseau/dotfiles.github.io` | The dotfiles.io site (ssg, Cloudflare Workers) | v0.2.579 (2026-12-29); the site installs it | This plan, through P2.1 and P2.3 |
 
 ## 13. Sources
 

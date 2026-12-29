@@ -25,6 +25,12 @@ Two meet that bar today: `drift-detection.yml` and
 `mutation-nightly.yml`. See "Why no daily jobs" below for the original
 review.
 
+**Suite rule:** a pull request that touches every path starts fewer than 30
+check suites, one per workflow and one per app. OpenSSF Scorecard reads the
+first 30, and a release once hid CodeQL's behind them. A new check joins a
+workflow that is there; `tests/unit/ci/test_check_suites_per_pull_request.sh`
+counts.
+
 ## Workflow cadence table
 
 "dispatch" means `workflow_dispatch`; "paths" means the push or PR
@@ -36,7 +42,6 @@ trigger is path-filtered.
 | `cflite_pr.yml` | PR (paths) | — | Builds the ClusterFuzzLite fuzzers on PRs that touch them; fuzzing itself runs in `fuzz.yml`. |
 | `ci.yml` | push `main` + `v*.*.*` tags (paths), PR (paths), merge queue, schedule, dispatch | Mon 06:00 (weekly) | Lint / test on every PR; weekly schedule catches drift from external dependencies (apt mirrors, Homebrew bottles) even when no code lands. |
 | `ci-enforced.yml` | push `main` + `v*.*.*` tags, PR, dispatch | — | Strict gates fire on every PR; no scheduled run (covered by ci.yml weekly). |
-| `cockpit-test.yml` | push `main` (paths), PR (paths) | — | Go gates for the `dot ai` cockpit (`dot-ai-tui`), only when its source changes. |
 | `codeql.yml` | push `main`, PR (paths), merge queue, schedule | Mon 06:00 (weekly) | Source-code SAST. Weekly schedule catches new CodeQL rule packs. |
 | `compliance-guard.yml` | PR, merge queue, push `main` (paths) | — | Policy enforcement on every PR; no need to schedule. |
 | `core-contracts.yml` | PR (called by `ci-enforced.yml`), push `main`, dispatch | — | Core and delivery contracts on change. |
@@ -49,15 +54,14 @@ trigger is path-filtered.
 | `doc-drift.yml` | push `main`, PR, dispatch | — | Generated docs (command index, man page, completions, version stamps) on change. |
 | `docs-link-check.yml` | push `main`, PR, schedule, dispatch | Mon 06:00 (weekly) | External links rot without a code change. |
 | `dot-cli-bench.yml` | PR (called by `ci-enforced.yml`), push `main` (paths) | — | CLI cold-start bench when the CLI changes. |
-| `dot-ui-test.yml` | push `main` (paths), PR (paths) | — | Go tests for `dot-ui`, only when its code changes. |
+| `drill-newcomer.yml` | PR (called by `ci-enforced.yml`, when the change can reach a new machine), push `main` (paths), release, schedule, dispatch | Mon 05:17 (weekly) | The README's install on a new Ubuntu and macOS, within 300 s. |
 | `drift-detection.yml` | schedule + dispatch | **Daily 04:00** | Source-vs-deployed drift on `main`; opens or updates a tracking issue. Then the scripted day (`tools/ci/drill-day.sh`) on Ubuntu and macOS, which fails on the first unexpected result. Daily because both are cheap. |
 | `flake-detector.yml` | schedule + dispatch, PR of a `feat/v*` branch (called by `ci-enforced.yml`) | **Daily 02:41** | The unit suite five times on Ubuntu and on macOS, each run a job of its own, to find tests that fail now and then. A release pull request gets one macOS run. |
 | `fuzz.yml` | push `main`, PR (paths), dispatch | — | Native Go fuzz harnesses. |
-| `govulncheck.yml` | PR (paths), push `main`, schedule, dispatch | Mon 06:17 (weekly) | Go vulnerability database changes without a code change. |
+| `go-tests.yml` | PR (paths), push `main`, schedule, dispatch | Mon 06:17 (weekly) | Every Go module: tests, coverage, linters and govulncheck, whose database changes without a code change. |
 | `install-fuzz.yml` | schedule, dispatch, PR (paths) | Mon 03:00 (weekly) | `install.sh` argument fuzzing; weekly plus PRs that touch the installer. |
 | `install-routes.yml` | PR of a `feat/v*` branch (called by `ci-enforced.yml`), dispatch | — | Builds the release and installs it by every route before the release can merge. |
 | `manual-publish.yml` | push `main` (paths), PR (paths), release published, dispatch | — | Builds the manual on change; attaches it to each published Release. |
-| `mcp-server-test.yml` | push `main` (paths), PR (paths) | — | Go tests for the MCP server, only when its code changes. |
 | `mutation-nightly.yml` | schedule + dispatch | **Daily 03:17** | Scores the core scripts' mutation coverage every night (the PR gate scores only changed lines), against a 90% floor. |
 | `nightly.yml` | schedule + dispatch | **Sun 02:00 (weekly)** | Was daily; flipped to weekly under [#861](https://github.com/sebastienrousseau/dotfiles/issues/861). Jobs (dependency updates, test suite, extended OS matrix on macOS 13/14/15-intel/latest, beta tools, extended security, performance tracking) don't need daily cadence. |
 | `npm-publish.yml` | release published, dispatch | — | Publishes the npm package for each Release. |

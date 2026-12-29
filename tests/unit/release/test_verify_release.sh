@@ -82,8 +82,10 @@ sign_manifest() {
   (
     cd "$1" || exit 1
     rm -f ALL_SHA256SUMS*
+    [[ -n "${OLD_SUMS:-}" ]] || rm -f SHA256SUMS
     sha256sum -- * >"$STATE/sums"
     mv "$STATE/sums" ALL_SHA256SUMS
+    [[ -n "${OLD_SUMS:-}" ]] || cp ALL_SHA256SUMS SHA256SUMS
     echo "$WHO/security-release.yml@refs/tags/v9.9.9 $(sum ALL_SHA256SUMS)" >ALL_SHA256SUMS.sig
     echo certificate >ALL_SHA256SUMS.pem
   )
@@ -100,7 +102,7 @@ release() {
     echo "$WHO/release-package-dot.yml@refs/tags/v9.9.9 $(sum "$1/$file")" |
       tee "$1/$file.sigstore.json" >"$STATE/provenance/$file"
   done
-  for file in SHA256SUMS dotfiles-sbom.spdx.json dotfiles-sbom.spdx.json.pem dotfiles-sbom.spdx.json.intoto.jsonl \
+  for file in SHA256SUMS dotfiles-manual.SHA256SUMS dotfiles-sbom.spdx.json dotfiles-sbom.spdx.json.pem dotfiles-sbom.spdx.json.intoto.jsonl \
     dot-9.9.9.cyclonedx.json dot-9.9.9.SHA256SUMS dot-helpers-9.9.9.SHA256SUMS; do
     echo "$file" >"$1/$file"
   done
@@ -121,6 +123,16 @@ verify v9.9.9 --dir "$WORK/good"
 assert_equals "0|" "$RC|$FAILS" "nothing fails"
 assert_equals "11" "$(grep -c '^ok .*Sigstore bundle' <<<"$OUT")" "with a bundle for each of the eleven installable files"
 assert_equals "11" "$(grep -c '^ok .*SLSA provenance' <<<"$OUT")" "and provenance"
+
+test_start "sha256sums_is_the_manifest_or_is_listed_in_it"
+OLD_SUMS=1 release "$WORK/bad"
+verify v9.9.9 --dir "$WORK/bad"
+assert_equals "0|" "$RC|$FAILS" "until 0.2.579 it was the manual's, and the manifest lists it"
+release "$WORK/bad"
+echo "$(printf '%064d' 0)  dot-9.9.9.zip" >"$WORK/bad/SHA256SUMS"
+verify v9.9.9 --dir "$WORK/bad"
+assert_equals "1|the signed manifest lists every file" "$RC|$FAILS" "one that says something else fails"
+assert_contains "not in the manifest: SHA256SUMS" "$OUT" "and is named"
 
 test_start "without_a_folder_it_downloads_the_release"
 release "$STATE/published"
@@ -152,7 +164,7 @@ test_start "a_changed_manifest_fails"
 release "$WORK/bad"
 echo >>"$WORK/bad/dot-9.9.9.cyclonedx.json"
 (cd "$WORK/bad" && sed "s/^[0-9a-f]*  dot-9.9.9.cyclonedx.json/$(sum dot-9.9.9.cyclonedx.json)  dot-9.9.9.cyclonedx.json/" \
-  ALL_SHA256SUMS >"$WORK/sums" && mv "$WORK/sums" ALL_SHA256SUMS)
+  ALL_SHA256SUMS >"$WORK/sums" && mv "$WORK/sums" ALL_SHA256SUMS && cp ALL_SHA256SUMS SHA256SUMS)
 verify v9.9.9 --dir "$WORK/bad"
 assert_equals "1|ALL_SHA256SUMS: signed by security-release.yml on v9.9.9" "$RC|$FAILS" "though every digest agrees with it"
 

@@ -275,15 +275,15 @@ run|tool list --locked|@tool list --locked||
 leg|manual|help --manual||
 leg|docs|help --readme||
 leg|learn|help tour||
-flag|agent run|sandbox|||In the OS sandbox: writes only here, credentials hidden
-flag|agent run|no-sandbox|||Without the sandbox, when it is your default
+flag|agent run|sandbox|||In the OS sandbox, writing only here (the default)
+flag|agent run|no-sandbox|||Without the sandbox: it can reach what you can
 flag|agent run|no-network|||In the sandbox, with the network cut
 pass|agent run|words||
 flag|agent suspend|all|||Every agent of yours, not only those named by PID or name
 flag|agent suspend|dry-run|n||List the agents and pause none
 flag|agent resume|dry-run|n||List the agents and resume none
-flag|agent mode set|sandbox|||Run agents in the OS sandbox by default
-flag|agent mode set|no-sandbox|||Run agents without the sandbox by default
+flag|agent mode set|sandbox|||Run agents in the OS sandbox again
+flag|agent mode set|no-sandbox|||Run agents without the sandbox from now on
 flag|agent card show|json|j||Print the card as JSON
 pass|agent checkpoint save|words||
 flag|agent policy show|no-network|||With the network cut
@@ -296,7 +296,7 @@ flag|agent skill install|dry-run|n||Say what would be copied and copy nothing
 arg|agent skill install||files|
 pass|agent delegate run|words||
 flag|agent mode run|sandbox|||Run it inside the sandbox
-flag|agent mode run|no-sandbox|||Run it without the sandbox the mode asks for
+flag|agent mode run|no-sandbox|||Run it without the sandbox
 flag|agent mode run|no-network|||Give it no network (in the sandbox)
 pass|agent mode run|words||
 flag|agent card check|json|j||Print the result as JSON
@@ -307,14 +307,14 @@ flag|ai update|yes|y||Update every installed AI tool without asking
 flag|ai start|bg|||In its own terminal (herdr-core or tmux)
 flag|ai start|name||name|With --bg: its name (default <agent>-<n>)
 flag|ai start|cwd||dir|With --bg: the directory it starts in
-flag|ai start|sandbox|||In the OS sandbox: writes only here, credentials hidden
-flag|ai start|no-sandbox|||Without the sandbox, when it is your default
+flag|ai start|sandbox|||In the OS sandbox, writing only here (the default)
+flag|ai start|no-sandbox|||Without the sandbox: it can reach what you can
 flag|ai start|no-network|||In the sandbox, with the network cut
 arg|ai start|claude codex copilot goose crush amp continue kimi perplexity agy ollama opencode aider autohand qwen||
 pass|ai start|words||
 flag|ai run|style|p|pattern|Steering pattern (--pattern is the old name)
-flag|ai run|sandbox|||In the OS sandbox: writes only here, credentials hidden
-flag|ai run|no-sandbox|||Without the sandbox, when it is your default
+flag|ai run|sandbox|||In the OS sandbox, writing only here (the default)
+flag|ai run|no-sandbox|||Without the sandbox: it can reach what you can
 flag|ai run|no-network|||In the sandbox, with the network cut
 arg|ai run|claude codex copilot goose crush amp continue kimi perplexity agy ollama opencode aider autohand qwen||
 pass|ai run|words||

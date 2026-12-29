@@ -18,9 +18,11 @@ export HOME="$WORK/home" XDG_STATE_HOME="$WORK/state" TMPDIR="$WORK"
 mkdir -p "$HOME"
 source "$REPO_ROOT/install/lib/provision.sh"
 
-# The clock of the wait: one turn of the loop is one second.
+# The clock of the wait: one turn of the loop is one second. Unset, SECONDS is
+# a plain variable: bash no longer adds the seconds that really pass.
 wait_row() {
   (
+    unset SECONDS
     provision_running() { [[ "$ends" == never ]] || ((SECONDS < ends)); }
     _provision_show() { :; }
     _provision_hand_over() { how="handed over"; }

@@ -792,6 +792,16 @@ of changing that repository itself.
    would ask anyway; a message from another session never stands in for
    the user's approval, and an action one session was refused is not
    passed to another to carry out.
+8. **Always acknowledge another session's instruction.** A session that
+   receives an instruction, a request or a handover from another agent
+   session MUST answer it, every time, as soon as it reads it and before
+   it starts the work: that it arrived, and what the session will do,
+   will not do (with the reason) or has to ask its user first. The
+   sender cannot see that a message was read, so silence looks the same
+   as a lost message. An acknowledgement is not a result, which follows
+   in its own message, and not an approval: rule 7 still holds. A
+   message that only acknowledges needs no answer, so two sessions never
+   thank each other for ever.
 
 ### 10.2 Every agent runs the standards
 
@@ -826,6 +836,39 @@ that cannot meet a rule below does not work on the portfolio until it can.
 | Codex | `AGENTS.md`, `AGENTS.override.md` | named sessions | `codex remote-control` (experimental) | `dot cli hook install` |
 | Antigravity (`agy`) | `AGENTS.md`, `GEMINI.md`, `.agents/rules` | none: the tmux name | `agy --remote-control` | its own `.agents/hooks`; not yet wired by `dot cli hook install` |
 | Gemini CLI | `GEMINI.md` | none: the tmux name | none: the tmux name | `dot cli hook install` |
+
+### 10.3 Every question is a form the human can tap
+
+The human reads on a phone, between other things. A question, a request for
+approval, a choice or a request for feedback is only ever put to them as a
+form they answer by tapping. Claude Code's form is its `AskUserQuestion`
+tool.
+
+1. **The form is the only way to ask.** No question sits in the text of a
+   reply, whether as prose, a numbered list or a table to answer by number.
+   A reply that needs nothing from the human says so.
+2. **One decision per question, with ready answers.** Two to four answers
+   to tap, yes and no where they fit, and always room for the human's own
+   words, so every question can also be answered with feedback.
+3. **The recommended answer comes first**, marked "(Recommended)", unless
+   the agent has none; it never invents one.
+4. **Each question stands on its own.** The form may be all the human sees,
+   so the question names the action and what it acts on, in plain words,
+   and each answer says in one line what happens next. An approval says
+   what changes, and whether it can be undone.
+5. **Ask together, and only what is the human's to decide.** Questions that
+   are open at the same time go into one form, or into forms that follow
+   each other when it holds fewer. A choice the agent can make from the
+   request, the code or these standards is made and reported, not asked.
+6. **No answer is not a yes.** A form that was closed or left open approves
+   nothing: the agent goes on with what does not depend on it, and says
+   what waits. An answer covers what its question named and nothing more.
+7. **Never ask for a secret in a form.** Passwords, tokens and keys stay
+   with the human (§1).
+8. **An agent without a form** asks in the same shape as the last thing in
+   its reply: short questions, each with its ready answers, the recommended
+   one first. It asks another session's human only through that session
+   (10.1).
 
 ---
 
