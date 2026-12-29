@@ -2,8 +2,8 @@
 # SPDX-License-Identifier: Apache-2.0 OR MIT
 # Copyright (c) 2015-2026 Sebastien Rousseau
 #
-# changing-cases.sh: what the `do-` cases of run-cases.txt run in. Sourced by
-# dot_command_bench.sh.
+# changing-cases.sh: what the `do-` cases of run-cases.txt run in.
+# Sourced by dot_command_bench.sh; inherits set -euo pipefail.
 #
 # A `do-` case changes something, so every run of it gets:
 #   * a new home, copied from a small one (put_things_back);

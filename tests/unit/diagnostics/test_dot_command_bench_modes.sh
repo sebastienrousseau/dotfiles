@@ -169,6 +169,8 @@ test_start "runner_factor_is_never_under_one"
 source "$REAL_ROOT/benches/timing.sh"
 assert_equals "200" "$(_runner_pct 108 1800)" "30 starts in 108 ms, where 54 is usual"
 assert_equals "100" "$(_runner_pct 20 1800)" "a faster machine gets no smaller budget"
+assert_false "_too_slow_to_judge 400" "four times slower can still be judged"
+assert_true "_too_slow_to_judge 401" "and more cannot"
 
 test_start "bench_a_second_look_that_breaks_fails"
 printf '#!/bin/sh\n[ -e "%s" ] && exit 9\n: >"%s"\nsleep 0.3\n' "$WORK/again" "$WORK/again" >"$FAKE/bin/dot"

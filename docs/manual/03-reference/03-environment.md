@@ -298,7 +298,7 @@ A default of `0` means off, and `1` means on.
 | `DOTFILES_STARTUP_THRESHOLD` | `500` | Milliseconds a shell may take in `benches/benchmark_runner.sh`. | development |
 | `DOT_BENCH_RUNS` | `3` | How often `benches/dot_command_bench.sh` runs a command. `tools/ci/dot-cli-startup-bench.sh` uses 11. | development |
 | `DOT_BENCH_WARMUP` | `2` | Runs before the measured ones. | development |
-| `DOT_BENCH_BUDGET_MS` | `0` | Milliseconds a command may take. `0` sets no limit; `tools/ci/dot-cli-startup-bench.sh` uses 250. | development |
+| `DOT_BENCH_BUDGET_MS` | `250` | Milliseconds a command may take. `0` sets no limit; `tools/ci/dot-cli-startup-bench.sh` uses 250. | development |
 | `DOT_BENCH_CMD` | `version` | The `dot` command that is measured. | development |
 | `DOT_BENCH_BASELINE` | in `~/.cache/dotfiles` | File with the times to compare with. | development |
 | `DOT_HOOK_BENCH_RUNS` | `100` | How often `tools/ci/hook-bench.sh` runs the hook. | development |
