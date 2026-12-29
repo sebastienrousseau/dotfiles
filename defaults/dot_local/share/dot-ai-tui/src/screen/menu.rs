@@ -8,7 +8,7 @@ use super::Screen;
 use super::commands::Command;
 use crate::provider::{Access, accesses};
 
-/// How many entries are shown at once.
+/// The most entries shown at once.
 pub(super) const SHOWN: usize = 10;
 
 /// What an entry does.
@@ -83,8 +83,8 @@ impl Menu {
     }
 
     /// The first entry shown, so that the chosen one is.
-    pub fn first(&self) -> usize {
-        self.row.saturating_sub(SHOWN - 1)
+    pub fn first(&self, rows: usize) -> usize {
+        self.row.saturating_sub(rows.saturating_sub(1))
     }
 
     pub fn move_by(&mut self, by: isize) {

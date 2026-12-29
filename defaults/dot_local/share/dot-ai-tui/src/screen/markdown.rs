@@ -63,7 +63,7 @@ fn block(line: &str, columns: usize, theme: &Theme, out: &mut Vec<String>) {
             .iter()
             .any(|m| text.replace(m, "").trim().is_empty())
     {
-        return out.push(theme.muted.paint(&"─".repeat(columns)));
+        return out.push(theme.rule.paint(&"─".repeat(columns)));
     }
     let (mark, rest, style) = marker(text, theme);
     let lead = indent + width(&mark);
@@ -221,7 +221,7 @@ fn table(rows: &[Vec<String>], columns: usize, theme: &Theme, out: &mut Vec<Stri
         out.push(cut(line.join("   ").trim_end(), columns));
         if i == 0 {
             let rule = (widths.iter().sum::<usize>() + 3 * (count - 1)).min(columns);
-            out.push(theme.muted.paint(&"─".repeat(rule)));
+            out.push(theme.rule.paint(&"─".repeat(rule)));
         }
     }
 }

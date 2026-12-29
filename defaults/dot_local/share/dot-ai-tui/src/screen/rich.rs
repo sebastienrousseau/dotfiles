@@ -60,8 +60,12 @@ pub fn fill(line: &str, columns: usize, style: Style) -> String {
 /// way.
 #[must_use]
 pub fn ends(left: &str, right: &str, columns: usize, ground: Style) -> String {
-    let room = columns.saturating_sub(width(right) + 1);
-    let left = cut(left, room);
+    let taken = if right.is_empty() {
+        0
+    } else {
+        width(right) + 1
+    };
+    let left = truncate_with(left, columns.saturating_sub(taken), &ground.paint("…"));
     let gap = columns.saturating_sub(width(&left) + width(right));
     cut(
         &format!("{left}{}{right}", ground.paint(&" ".repeat(gap))),

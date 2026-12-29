@@ -3,6 +3,7 @@
 
 //! The screen as the person has it: keys in, and what the terminal shows.
 
+mod sizes;
 mod stage;
 
 use super::*;
@@ -343,7 +344,7 @@ fn every_size_is_drawn_without_a_line_too_wide() {
     let mut test = stage.open(200, 50);
     click(&mut test, "日本語");
     for columns in (1..200).step_by(7) {
-        for rows in [1, 9, 10, 24, 50] {
+        for rows in [1, 9, 10, 15, 16, 24, 50] {
             test.resize(columns, rows);
             let frame = frame::draw(test.model());
             assert!(frame.lines.len() <= usize::from(rows), "{columns}x{rows}");
@@ -354,6 +355,38 @@ fn every_size_is_drawn_without_a_line_too_wide() {
                 );
             }
         }
+    }
+}
+
+#[test]
+fn a_title_cut_short_keeps_its_ground_to_the_mark() {
+    let stage = Stage::new("");
+    let mut world = stage.world();
+    world.plain = false;
+    world
+        .store
+        .save(&Stage::head("a", &"long title ".repeat(9), 60))
+        .unwrap();
+    let mut test = TestProgram::new(Screen::new(world, ""), 120, 30);
+    click(&mut test, "long title");
+    let screen = test.screen();
+    let mark = (0..32)
+        .filter_map(|x| screen.cell(x, 4))
+        .find(|c| c.text() == "…");
+    let first = screen.cell(1, 4).unwrap();
+    assert!(first.style().contains("48"));
+    assert_eq!(
+        mark.unwrap().style().contains("48"),
+        first.style().contains("48")
+    );
+}
+
+#[test]
+fn the_keys_below_the_box_are_named_whole_or_not_at_all() {
+    let stage = Stage::new("");
+    for columns in 24..100 {
+        let picture = text(&stage.open(columns, 24));
+        assert!(!picture.lines().last().unwrap().contains('…'), "{columns}");
     }
 }
 

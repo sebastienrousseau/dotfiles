@@ -4,7 +4,7 @@
 //! The list of threads: project and age, title, branch and agent.
 
 use super::frame::{Click, Part};
-use super::rich::{cut, ends, fill, shown};
+use super::rich::{ends, fill, shown};
 use super::{Command, Focus, Screen, status};
 use crate::conversation::State;
 use crate::threads::Head;
@@ -52,35 +52,44 @@ impl Screen {
             };
             part.line(&theme.muted.paint(none));
         }
-        // Three rows and a blank one for each.
-        let fit = (rows.saturating_sub(3) / 4).max(1);
-        let from = if searching {
-            self.row.saturating_sub(fit - 1)
-        } else {
-            0
-        };
-        let mut section = "";
-        for (i, head) in found.iter().enumerate().skip(from) {
-            if part.lines.len() + 3 > rows {
-                break;
-            }
-            let name = if head.pinned {
-                "Pinned"
-            } else if head.settled {
-                "Settled"
-            } else {
-                ""
-            };
-            if name != section && !name.is_empty() {
-                part.line(&theme.muted.paint(&format!(" {name}")));
-            }
-            section = name;
-            self.entry(head, searching && i == self.row, &mut part);
-        }
+        let list = self.list(columns, rows < 24);
+        // The chosen thread is always in sight.
+        let room = rows.saturating_sub(part.lines.len());
+        let chosen = if searching { self.row } else { 0 };
+        let end = list.ends.get(chosen).copied().unwrap_or(0);
+        part.add_from(list.part, end.saturating_sub(room));
         part
     }
 
-    fn entry(&self, head: &Head, chosen: bool, part: &mut Part) {
+    /// Every thread that was found: a line for each in a low window.
+    fn list(&self, columns: usize, low: bool) -> List {
+        let mut list = List {
+            part: Part::new(columns),
+            ends: Vec::new(),
+        };
+        let mut section = "";
+        for (i, head) in self.found().iter().enumerate() {
+            let name = match (head.pinned, head.settled) {
+                (true, _) => "Pinned",
+                (_, true) => "Settled",
+                _ => "",
+            };
+            if name != section && !name.is_empty() {
+                let name = self.theme.muted.paint(&format!(" {name}"));
+                list.part.line(&name);
+            }
+            section = name;
+            let chosen = self.focus == Focus::Threads && i == self.row;
+            self.entry(head, chosen, low, &mut list.part);
+            list.ends.push(list.part.lines.len());
+            if !low {
+                list.part.line("");
+            }
+        }
+        list
+    }
+
+    fn entry(&self, head: &Head, chosen: bool, low: bool, part: &mut Part) {
         let theme = &self.theme;
         let shown_now = head.id == self.talk().head.id;
         let ground = if chosen || (shown_now && self.focus != Focus::Threads) {
@@ -104,12 +113,6 @@ impl Screen {
             }
             None => ink(theme.muted).paint(&age((self.world.now)().saturating_sub(head.updated))),
         };
-        let project = head.folder.rsplit('/').next().unwrap_or_default();
-        let branch = if head.branch.is_empty() {
-            ""
-        } else {
-            head.branch.as_str()
-        };
         let title = if head.title.is_empty() {
             "New thread"
         } else {
@@ -125,22 +128,30 @@ impl Screen {
             fill(&text, part.columns.saturating_sub(1), ground)
         };
         let title_style = if shown_now { theme.strong } else { theme.text };
-        let rows = [
-            entry_row(ink(theme.muted).paint(&plain(project)), right),
-            entry_row(
-                ink(title_style).paint(&cut(&plain(title), columns)),
-                String::new(),
-            ),
-            entry_row(
-                ink(theme.muted).paint(&plain(branch)),
-                ink(theme.muted).paint(&head.agent),
-            ),
-        ];
+        let badge = theme.badge(head.project(), ground);
+        let space = ground.paint(" ");
+        let title = ink(title_style).paint(&plain(title));
+        let rows = if low {
+            vec![entry_row(format!("{badge}{space}{title}"), right)]
+        } else {
+            let project = ink(theme.muted).paint(&plain(head.project()));
+            let branch = ink(theme.muted).paint(&plain(&head.branch));
+            vec![
+                entry_row(format!("{badge}{space}{project}"), right),
+                entry_row(title, String::new()),
+                entry_row(branch, ink(theme.muted).paint(&head.agent)),
+            ]
+        };
         for row in rows {
             part.click(&row, Click::Thread(head.id.clone()));
         }
-        part.line("");
     }
+}
+
+/// The lines of the threads, and the row after each.
+struct List {
+    part: Part,
+    ends: Vec<usize>,
 }
 
 /// How long ago, in one short word.

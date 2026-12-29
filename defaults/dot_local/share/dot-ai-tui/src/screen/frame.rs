@@ -4,7 +4,8 @@
 //! The whole picture: where each part goes, and what a click on it means.
 
 use super::commands::Command;
-use super::rich::{cut, ends, fill, shown};
+use super::layout::{LEAST, Layout};
+use super::rich::{cut, ends, fill, flow, shown, span};
 use super::sidebar::age;
 use super::timeline::{Action, counts};
 use super::{Focus, Screen};
@@ -66,74 +67,22 @@ impl Part {
         }
     }
 
+    /// Adds the lines of `other` from the row `from` on.
+    pub fn add_from(&mut self, mut other: Self, from: usize) {
+        other.lines.drain(..from.min(other.lines.len()));
+        other.clicks.retain(|c| c.0 >= from);
+        for click in &mut other.clicks {
+            click.0 -= from;
+        }
+        self.add(other, 0);
+    }
+
     /// Exactly `rows` lines.
     fn fit(&mut self, rows: usize) {
         self.lines.truncate(rows);
         while self.lines.len() < rows {
             self.line("");
         }
-    }
-}
-
-/// How the columns are shared.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(super) struct Layout {
-    /// The list of threads, or 0.
-    pub sidebar: usize,
-    /// The conversation, or 0 when the list takes all.
-    pub main: usize,
-    /// The panel, or 0.
-    pub panel: usize,
-    /// The text in the conversation, in the middle of `main`.
-    pub text: usize,
-    /// The rows of the conversation.
-    pub rows: usize,
-}
-
-/// A line longer than this is hard to follow.
-const TEXT: usize = 100;
-const SIDEBAR: usize = 32;
-const PANEL: usize = 34;
-
-impl Layout {
-    pub fn of(screen: &Screen) -> Self {
-        let mut layout = Self::columns(screen);
-        if layout.main > 0 {
-            let below = screen.lower_part(layout.text).0.lines.len();
-            layout.rows = usize::from(screen.size.height).saturating_sub(below + 3);
-        }
-        layout
-    }
-
-    fn columns(screen: &Screen) -> Self {
-        let all = usize::from(screen.size.width);
-        let mut layout = Self {
-            sidebar: 0,
-            main: all,
-            panel: 0,
-            text: 0,
-            rows: 0,
-        };
-        if screen.panes.sidebar && all >= 90 {
-            layout.sidebar = SIDEBAR;
-            layout.main = all - SIDEBAR - 1;
-        } else if screen.focus == Focus::Threads {
-            return Self {
-                sidebar: all,
-                main: 0,
-                ..layout
-            };
-        }
-        if screen.panes.panel && layout.main >= 90 + PANEL {
-            layout.panel = PANEL;
-            layout.main -= PANEL + 1;
-        }
-        layout.text = layout.main.saturating_sub(4).clamp(1, TEXT);
-        layout
-    }
-
-    fn margin(self) -> usize {
-        self.main.saturating_sub(self.text) / 2
     }
 }
 
@@ -159,7 +108,7 @@ pub(super) fn draw(screen: &Screen) -> Frame {
         usize::from(screen.size.width),
         usize::from(screen.size.height),
     );
-    if all < 24 || rows < 10 {
+    if all < LEAST.0 || rows < LEAST.1 {
         let line = cut("Make the window larger", all);
         return Frame {
             lines: vec![line],
@@ -183,7 +132,7 @@ pub(super) fn draw(screen: &Screen) -> Frame {
     if layout.panel > 0 {
         parts.push(panel_part(screen, layout.panel));
     }
-    let rule = screen.theme.muted.paint("│");
+    let rule = screen.theme.rule.paint("│");
     let mut lines = vec![String::new(); rows];
     let (mut clicks, mut at) = (Vec::new(), 0);
     for (i, mut part) in parts.into_iter().enumerate() {
@@ -213,13 +162,9 @@ pub(super) fn draw(screen: &Screen) -> Frame {
 fn main_part(screen: &Screen, layout: Layout) -> (Part, Option<(usize, usize)>) {
     let mut part = Part::new(layout.main);
     let margin = layout.margin();
-    header(screen, &mut part);
+    header(screen, layout, &mut part);
     if screen.page.is_some() {
-        page(
-            screen,
-            usize::from(screen.size.height).saturating_sub(2),
-            &mut part,
-        );
+        page(screen, layout, &mut part);
         return (part, None);
     }
     let rows = screen.timeline.rows();
@@ -240,18 +185,19 @@ fn main_part(screen: &Screen, layout: Layout) -> (Part, Option<(usize, usize)>) 
             part.line(&format!("{}{}", " ".repeat(margin), row.text));
         }
     }
-    part.fit(2 + layout.rows);
-    let (lower, cursor) = screen.lower_part(layout.text);
+    part.fit(layout.head + layout.rows);
+    let (lower, cursor) = screen.lower_part(layout);
     let cursor = cursor.map(|(x, y)| (margin + x, part.lines.len() + y));
     part.add(lower, margin);
-    footer(screen, margin, &mut part);
+    if layout.foot > 0 {
+        footer(screen, margin, &mut part);
+    }
     (part, cursor)
 }
 
-fn header(screen: &Screen, part: &mut Part) {
+fn header(screen: &Screen, layout: Layout, part: &mut Part) {
     let theme = &screen.theme;
     let head = &screen.talk().head;
-    let project = head.folder.rsplit('/').next().unwrap_or_default();
     let title = if head.title.is_empty() {
         "New thread"
     } else {
@@ -259,49 +205,77 @@ fn header(screen: &Screen, part: &mut Part) {
     };
     let plain = |text: &str| shown(text).replace('\n', " ");
     let left = format!(
-        " {}{}{}",
-        theme.muted.paint(&plain(project)),
+        " {} {}{}{}",
+        theme.badge(head.project(), Style::new()),
+        theme.muted.paint(&plain(head.project())),
         theme.muted.paint(" / "),
         theme.strong.paint(&plain(title))
     );
-    let right = if screen.up > 0 {
-        theme.accent.paint(&format!("↓ {} below ", screen.up))
+    if screen.up > 0 {
+        let below = theme.accent.paint(&format!("↓ {} below ", screen.up));
+        part.line(&ends(&left, &below, part.columns, Style::new()));
+    } else if layout.sidebar == 0
+        && let Some(others) = others(screen)
+    {
+        let line = ends(&left, &others, part.columns, Style::new());
+        let from = part.columns.saturating_sub(width(&others));
+        part.clicks
+            .push((0, from, part.columns, Click::Command(Command::Threads)));
+        part.line(&line);
     } else {
-        String::new()
-    };
-    part.line(&ends(&left, &right, part.columns, Style::new()));
-    part.line(&theme.muted.paint(&"─".repeat(part.columns)));
+        part.line(&ends(&left, "", part.columns, Style::new()));
+    }
+    if !layout.is_low() {
+        part.line(&theme.rule.paint(&"─".repeat(part.columns)));
+        part.line("");
+    }
+}
+
+/// What the other threads want, where their list is not shown.
+fn others(screen: &Screen) -> Option<String> {
+    let here = &screen.talk().head.id;
+    let others = screen.live.iter().filter(|l| l.talk.head.id != *here);
+    let says: Vec<_> = others
+        .filter_map(|l| super::status(l.talk.state, l.unseen))
+        .collect();
+    let theme = &screen.theme;
+    let words = [
+        ("Approval", theme.warning, "waiting"),
+        ("Failed", theme.bad, "failed"),
+        ("Done", theme.good, "done"),
+        ("Working", theme.accent, "working"),
+    ];
+    words.iter().find_map(|(status, style, word)| {
+        let count = says.iter().filter(|s| *s == status).count();
+        (count > 0).then(|| style.paint(&format!("{count} {word} ")))
+    })
 }
 
 fn greeting(screen: &Screen, layout: Layout, part: &mut Part) {
     let theme = &screen.theme;
-    let folder = &screen.talk().head.folder;
-    let project = shown(folder.rsplit('/').next().unwrap_or_default()).replace('\n', " ");
-    let mut say = vec![
-        theme
-            .strong
-            .paint(&format!("What should we build in {project}?")),
-    ];
+    let project = shown(screen.talk().head.project()).replace('\n', " ");
+    let mut say = vec![(format!("What should we build in {project}?"), theme.strong)];
     if screen.world.agents.is_empty() {
-        say.push(
-            theme
-                .warning
-                .paint("No agent is installed. Install one with: dot ai install claude"),
-        );
+        let none = "No agent is installed. Install one with: dot ai install claude";
+        say.push((none.to_owned(), theme.warning));
     }
     for _ in 0..(layout.rows / 2).saturating_sub(1) {
         part.line("");
     }
+    let say = say
+        .iter()
+        .flat_map(|(text, style)| flow(&[span(text.clone(), *style)], layout.text));
     for line in say {
         let left = part.columns.saturating_sub(width(&line)) / 2;
         part.line(&format!("{}{line}", " ".repeat(left)));
     }
 }
 
-fn page(screen: &Screen, rows: usize, part: &mut Part) {
+fn page(screen: &Screen, layout: Layout, part: &mut Part) {
     let theme = &screen.theme;
     let Some(page) = &screen.page else { return };
-    let fit = rows.saturating_sub(2);
+    let rows = usize::from(screen.size.height);
+    let fit = rows.saturating_sub(layout.head + 2);
     let end = (page.from + fit).min(page.lines.len());
     let place = theme
         .muted
@@ -311,7 +285,7 @@ fn page(screen: &Screen, rows: usize, part: &mut Part) {
     for line in &page.lines[page.from.min(end)..end] {
         part.line(&format!(" {line}"));
     }
-    part.fit(2 + rows - 1);
+    part.fit(rows - 1);
     part.line(&theme.muted.paint(" ↑↓ scroll   esc back"));
 }
 
@@ -322,15 +296,20 @@ fn footer(screen: &Screen, margin: usize, part: &mut Part) {
         let notice = shown(&screen.notice).replace('\n', " ");
         return part.line(&format!("{lead} {}", theme.warning.paint(&notice)));
     }
-    let hint = match (screen.talk().is_busy(), screen.focus) {
-        (_, Focus::Threads) => " ↑↓ choose   enter open   esc back",
-        (true, _) => " esc stop   ctrl+k commands   tab threads",
-        (false, _) => " enter send   ctrl+k commands   tab threads   ctrl+n new",
+    let hints: &[&str] = match (screen.talk().is_busy(), screen.focus) {
+        (_, Focus::Threads) => &["↑↓ choose", "enter open", "esc back"],
+        (true, _) => &["esc stop", "ctrl+k commands", "tab threads"],
+        (false, _) => &["enter send", "ctrl+k commands", "tab threads", "ctrl+n new"],
     };
-    part.click(
-        &format!("{lead}{}", theme.muted.paint(hint)),
-        Click::Command(Command::Threads),
-    );
+    // Whole hints only: half a hint helps nobody.
+    let mut line = lead;
+    for hint in hints {
+        if width(&line) + width(hint) + 3 > part.columns {
+            break;
+        }
+        line = format!("{line} {}  ", theme.muted.paint(hint));
+    }
+    part.click(&line, Click::Command(Command::Threads));
 }
 
 /// The project of the thread, and what can be done with it.
@@ -343,10 +322,7 @@ fn panel_part(screen: &Screen, columns: usize) -> Part {
         format!(" {} {value}", theme.muted.paint(&format!("{name:<8}")))
     };
     part.line("");
-    part.line(&label(
-        "Folder",
-        talk.head.folder.rsplit('/').next().unwrap_or_default(),
-    ));
+    part.line(&label("Folder", talk.head.project()));
     if !talk.head.branch.is_empty() {
         part.line(&label("Branch", &talk.head.branch));
     }

@@ -26,8 +26,12 @@ pub struct Theme {
     pub bad: Style,
     /// Code.
     pub code: Style,
+    /// Lines between the parts. They carry no meaning, so they may be faint.
+    pub rule: Style,
     /// The ground of what stands out: a message, a card, the composer.
     pub raised: Style,
+    /// The colours of projects.
+    projects: [Style; 6],
 }
 
 /// Each colour: its name in `palette.env`, and the fixed pair for light and
@@ -37,7 +41,18 @@ const GOOD: Named = Named("SUCCESS", (0x15, 0x70, 0x2C), (0x56, 0xD3, 0x64));
 const WARNING: Named = Named("WARNING", (0x8A, 0x5A, 0x00), (0xF2, 0xC1, 0x4E));
 const BAD: Named = Named("ERROR", (0xB4, 0x23, 0x18), (0xFF, 0x7B, 0x7B));
 const MUTED: Named = Named("", (0x5A, 0x5A, 0x75), (0xA0, 0xA0, 0xBC));
+const RULE: Named = Named("", (0xCF, 0xCD, 0xDC), (0x3C, 0x3C, 0x4C));
 const RAISED: Named = Named("", (0xEC, 0xEA, 0xF4), (0x2A, 0x2A, 0x36));
+
+/// The colours of projects, far enough apart to tell them at a glance.
+const PROJECTS: [Named; 6] = [
+    Named("", (0x0F, 0x69, 0x6B), (0x5E, 0xD5, 0xD0)),
+    Named("", (0x9A, 0x3B, 0x0C), (0xFF, 0xA0, 0x6B)),
+    Named("", (0x1D, 0x4F, 0xC4), (0x8A, 0xB4, 0xFF)),
+    Named("", (0x9D, 0x17, 0x4D), (0xFF, 0x8F, 0xC2)),
+    Named("", (0x3F, 0x62, 0x12), (0xB5, 0xDB, 0x62)),
+    Named("", (0x6B, 0x21, 0xA8), (0xD3, 0xA6, 0xFF)),
+];
 
 type Rgb = (u8, u8, u8);
 
@@ -68,6 +83,7 @@ impl Theme {
         Self {
             text: Style::new(),
             muted: ink(MUTED),
+            rule: ink(RULE),
             strong: Style::new().bold(true),
             accent: ink(ACCENT),
             good: ink(GOOD),
@@ -75,6 +91,7 @@ impl Theme {
             bad: ink(BAD),
             code: ink(ACCENT),
             raised: Style::new().background(color(RAISED)),
+            projects: PROJECTS.map(|named| ink(named).bold(true)),
         }
     }
 
@@ -85,6 +102,7 @@ impl Theme {
         Self {
             text: none,
             muted: none,
+            rule: none,
             strong: bold,
             accent: bold,
             good: none,
@@ -92,7 +110,31 @@ impl Theme {
             bad: bold,
             code: none,
             raised: none,
+            projects: [none; 6],
         }
+    }
+
+    /// Two letters for the project, in a colour that is always the same.
+    #[must_use]
+    pub fn badge(&self, project: &str, ground: Style) -> String {
+        let words: Vec<&str> = project
+            .split(|c: char| !c.is_alphanumeric())
+            .filter(|w| !w.is_empty())
+            .collect();
+        let letters: String = match words[..] {
+            [] => "··".to_owned(),
+            [one] => one.chars().take(2).collect(),
+            [first, second, ..] => first
+                .chars()
+                .take(1)
+                .chain(second.chars().take(1))
+                .collect(),
+        };
+        let sum = project
+            .bytes()
+            .fold(7_usize, |sum, b| sum * 31 % 9973 + usize::from(b));
+        let style = self.projects[sum % self.projects.len()].inherit(ground);
+        style.paint(&letters.to_uppercase())
     }
 }
 
@@ -139,7 +181,10 @@ mod tests {
             let (a, b) = (light(a), light(b));
             (a.max(b) + 0.05) / (a.min(b) + 0.05)
         };
-        for Named(name, on_light, on_dark) in [ACCENT, GOOD, WARNING, BAD, MUTED] {
+        for Named(name, on_light, on_dark) in [ACCENT, GOOD, WARNING, BAD, MUTED]
+            .into_iter()
+            .chain(PROJECTS)
+        {
             assert!(ratio(on_light, RAISED.1) >= 4.5, "{name} on light");
             assert!(ratio(on_dark, RAISED.2) >= 4.5, "{name} on dark");
         }

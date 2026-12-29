@@ -4,6 +4,7 @@
 //! The person: keys, the mouse, and what is pasted.
 
 use super::frame::{self, Click};
+use super::layout::Layout;
 use super::menu::Source;
 use super::timeline::Action;
 use super::{Command, Focus, Message, Screen};
@@ -32,8 +33,6 @@ impl Screen {
             }
             tea::Msg::WindowSize(size) => {
                 self.size = size;
-                let columns = frame::Layout::of(self).text;
-                self.composer.set_width(columns.saturating_sub(4));
                 self.redraw();
             }
             tea::Msg::BackgroundColor(ground) if !self.world.plain => {
@@ -137,7 +136,10 @@ impl Screen {
     }
 
     fn page_key(&mut self, name: &str) {
-        let rows = usize::from(self.size.height).saturating_sub(4).max(1);
+        let head = Layout::columns(self).head;
+        let rows = usize::from(self.size.height)
+            .saturating_sub(head + 2)
+            .max(1);
         let Some(page) = &mut self.page else { return };
         let last = page.lines.len().saturating_sub(rows);
         page.from = match name {
@@ -262,7 +264,7 @@ impl Screen {
             }
             return;
         }
-        let rows = frame::Layout::of(self).rows;
+        let rows = Layout::of(self).rows;
         let most = self.timeline.rows().len().saturating_sub(rows);
         self.up = self.up.saturating_add_signed(by).min(most);
     }

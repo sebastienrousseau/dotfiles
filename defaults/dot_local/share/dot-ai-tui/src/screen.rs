@@ -12,6 +12,7 @@ mod commands;
 mod composer;
 mod frame;
 mod keys;
+mod layout;
 pub mod markdown;
 mod menu;
 pub mod rich;
@@ -229,7 +230,7 @@ impl Screen {
         composer.prompt = String::new();
         composer.show_line_numbers = false;
         composer.dynamic_height = true;
-        composer.min_height = 2;
+        composer.min_height = 1;
         composer.max_height = 10;
         composer.set_virtual_cursor(false);
         composer.set_value(text);
@@ -306,6 +307,7 @@ impl Screen {
     /// Draws the conversation anew, and keeps the place of a person who has
     /// scrolled up.
     fn refresh(&mut self) {
+        self.fit_composer();
         let before = self.timeline.rows().len();
         let live = &self.live[self.at];
         let running = live.talk.is_busy().then(|| {
@@ -313,7 +315,7 @@ impl Screen {
             (MOVING[self.ticks % MOVING.len()], seconds)
         });
         let look = timeline::Look {
-            columns: frame::Layout::of(self).text,
+            columns: layout::Layout::columns(self).text,
             theme: &self.theme,
             open: &self.open,
             running,
@@ -321,6 +323,19 @@ impl Screen {
         self.timeline.draw(&live.talk.items, look);
         if self.up > 0 && before > 0 {
             self.up = (self.up + self.timeline.rows().len()).saturating_sub(before);
+        }
+        let rows = layout::Layout::of(self).rows;
+        self.up = self.up.min(self.timeline.rows().len().saturating_sub(rows));
+    }
+
+    /// Gives the box its size, when the window has another one.
+    fn fit_composer(&mut self) {
+        let rows = layout::box_rows(self.size.height);
+        let columns = layout::Layout::columns(self).text;
+        let columns = columns.saturating_sub(4).max(1);
+        if self.composer.max_height != rows || self.composer.width() != columns {
+            self.composer.max_height = rows;
+            self.composer.set_width(columns);
         }
     }
 

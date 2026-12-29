@@ -5,6 +5,7 @@
 //! waits, and the box to write in.
 
 use super::frame::{Click, Part};
+use super::layout::Layout;
 use super::menu::{Menu, SHOWN, Source};
 use super::rich::{ends, flow, shown, span};
 use super::{Command, Focus, Screen};
@@ -12,21 +13,38 @@ use crate::provider::{Answer, Kind, Question, accesses};
 use petitcarnets::style::{Style, width};
 
 impl Screen {
-    /// The part, `columns` wide, and the cursor's place in it.
-    pub(super) fn lower_part(&self, columns: usize) -> (Part, Option<(usize, usize)>) {
-        let mut part = Part::new(columns);
+    /// The part, and the cursor's place in it. The box always fits; what is
+    /// above it gets the rows that are left.
+    pub(super) fn lower_part(&self, layout: Layout) -> (Part, Option<(usize, usize)>) {
+        let mut part = Part::new(layout.text);
+        let taken = layout.head + layout.foot + self.composer.height() + 3;
+        let rows = usize::from(self.size.height).saturating_sub(taken);
+        // One thing at a time: a menu that is open has the keys.
         if let Some(menu) = &self.menu {
-            self.menu_rows(menu, &mut part);
-        }
-        if let Some(question) = self.talk().questions.front() {
-            self.question_rows(question, &mut part);
-        }
-        for text in &self.talk().queue {
-            let text = shown(text).replace('\n', " ");
-            part.line(&self.theme.muted.paint(&format!(" next: {text}")));
+            self.menu_rows(menu, rows, &mut part);
+        } else {
+            if let Some(question) = self.talk().questions.front() {
+                self.question_rows(question, rows, &mut part);
+            }
+            self.queue_rows(rows, &mut part);
         }
         let cursor = self.box_rows(&mut part);
         (part, cursor)
+    }
+
+    /// What waits for its turn, as far as there is room.
+    fn queue_rows(&self, rows: usize, part: &mut Part) {
+        let queue = &self.talk().queue;
+        let room = rows.saturating_sub(part.lines.len() + 1).min(3);
+        for (i, text) in queue.iter().take(room).enumerate() {
+            let more = queue.len() - i - 1;
+            let text = if i + 1 == room && more > 0 {
+                format!(" next: {} and {more} more", queue.len() - more)
+            } else {
+                format!(" next: {}", shown(text).replace('\n', " "))
+            };
+            part.line(&self.theme.muted.paint(&text));
+        }
     }
 
     fn box_rows(&self, part: &mut Part) -> Option<(usize, usize)> {
@@ -35,7 +53,7 @@ impl Screen {
         let edge = if active {
             self.theme.accent
         } else {
-            self.theme.muted
+            self.theme.rule
         };
         let inner = columns.saturating_sub(4);
         let line = "─".repeat(columns.saturating_sub(2));
@@ -106,7 +124,7 @@ impl Screen {
     }
 
     /// The question, with all of it to read, or how to.
-    fn question_rows(&self, question: &Question, part: &mut Part) {
+    fn question_rows(&self, question: &Question, rows: usize, part: &mut Part) {
         let theme = &self.theme;
         let what = match question.kind {
             Kind::Run => "run a command",
@@ -140,47 +158,57 @@ impl Screen {
             &[span(shown(text), theme.text)],
             part.columns.saturating_sub(2),
         );
-        let most = (usize::from(self.size.height) / 4).max(2);
-        for line in lines.iter().take(most) {
+        let answers = answers(question.lasting, part.columns);
+        let blank = usize::from(rows > 12);
+        let room = rows.saturating_sub(1 + answers.len() + blank);
+        // In a high window the conversation it is about stays in sight.
+        let room = room.min((rows / 2).max(6)).max(1);
+        let room = if lines.len() > room { room - 1 } else { room };
+        for line in lines.iter().take(room) {
             part.click(&format!("  {line}"), Click::Question);
         }
-        if lines.len() > most {
-            let more = format!("  … {} more lines: v shows all", lines.len() - most);
+        if lines.len() > room {
+            let more = format!("  … v shows {} more", lines.len() - room);
             part.click(&theme.warning.paint(&more), Click::Question);
         }
-        let mut answers = vec![("y Allow once", Answer::Once, theme.good)];
-        if question.lasting {
-            answers.push(("a Allow for this session", Answer::Session, theme.good));
+        for row in answers {
+            let (mut line, mut at) = (String::new(), 0);
+            for (label, answer) in row {
+                let end = at + label.len();
+                part.clicks
+                    .push((part.lines.len(), at, end, Click::Answer(answer)));
+                at = end + 2;
+                let style = if answer == Answer::Decline {
+                    theme.bad
+                } else {
+                    theme.good
+                };
+                line.push_str(&style.paint(&label));
+                line.push_str("  ");
+            }
+            part.line(&line);
         }
-        answers.push(("n Decline", Answer::Decline, theme.bad));
-        let (mut line, mut at) = (String::new(), 0);
-        for (label, answer, style) in answers {
-            let label = format!("[{label}]");
-            part.clicks.push((
-                part.lines.len(),
-                at,
-                at + label.len(),
-                Click::Answer(answer),
-            ));
-            at += label.len() + 2;
-            line.push_str(&style.paint(&label));
-            line.push_str("  ");
+        if blank > 0 {
+            part.line("");
         }
-        part.line(&line);
-        part.line("");
     }
 
-    fn menu_rows(&self, menu: &Menu, part: &mut Part) {
+    fn menu_rows(&self, menu: &Menu, rows: usize, part: &mut Part) {
         let theme = &self.theme;
         let typed = if menu.source == Source::Own {
             format!("{}▏", shown(&menu.typed))
         } else {
             String::new()
         };
+        let keys = if part.columns < 50 {
+            "esc"
+        } else {
+            "enter choose   esc close"
+        };
         let head = format!("{} {typed}", theme.strong.paint(menu.title));
         part.line(&ends(
             &head,
-            &theme.muted.paint("enter choose   esc close"),
+            &theme.muted.paint(keys),
             part.columns,
             Style::new(),
         ));
@@ -193,7 +221,9 @@ impl Screen {
             };
             part.line(&theme.muted.paint(none));
         }
-        for (i, entry) in found.iter().enumerate().skip(menu.first()).take(SHOWN) {
+        let blank = usize::from(rows > 12);
+        let room = rows.saturating_sub(1 + blank).clamp(1, SHOWN);
+        for (i, entry) in found.iter().enumerate().skip(menu.first(room)).take(room) {
             let chosen = i == menu.row;
             let ground = if chosen { theme.raised } else { Style::new() };
             let sign = if chosen { "› " } else { "  " };
@@ -201,6 +231,30 @@ impl Screen {
             let right = theme.muted.inherit(ground).paint(&shown(&entry.detail));
             part.click(&ends(&left, &right, part.columns, ground), Click::Entry(i));
         }
-        part.line("");
+        if blank > 0 {
+            part.line("");
+        }
+    }
+}
+
+/// The answers with their keys, in as few rows as `columns` allow: none is
+/// ever cut short.
+fn answers(lasting: bool, columns: usize) -> Vec<Vec<(String, Answer)>> {
+    let all = [
+        ("[y Allow once]", "[y Once]", Answer::Once),
+        ("[a Allow for this session]", "[a Session]", Answer::Session),
+        ("[n Decline]", "[n Decline]", Answer::Decline),
+    ];
+    let offered = all.iter().filter(|a| lasting || a.2 != Answer::Session);
+    let long: Vec<_> = offered.clone().map(|a| (a.0.to_owned(), a.2)).collect();
+    let short: Vec<_> = offered.map(|a| (a.1.to_owned(), a.2)).collect();
+    let fits =
+        |row: &[(String, Answer)]| row.iter().map(|a| a.0.len() + 2).sum::<usize>() <= columns + 2;
+    if fits(&long) {
+        vec![long]
+    } else if fits(&short) {
+        vec![short]
+    } else {
+        short.into_iter().map(|a| vec![a]).collect()
     }
 }

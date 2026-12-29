@@ -63,6 +63,12 @@ pub struct Head {
 }
 
 impl Head {
+    /// The name of its project: the last part of its folder.
+    #[must_use]
+    pub fn project(&self) -> &str {
+        self.folder.rsplit('/').next().unwrap_or_default()
+    }
+
     fn value(&self) -> Value {
         Value::object([
             ("title", self.title.as_str().into()),

@@ -153,7 +153,7 @@ fn turn(items: &[Item], at: usize, look: Look<'_>, out: &mut Vec<Row>) {
             text: line,
             action: Some(Action::Fold(at)),
         });
-        out.push(row(theme.muted.paint(&"─".repeat(look.columns))));
+        out.push(row(theme.rule.paint(&"─".repeat(look.columns))));
         if open {
             each(&items[begin..end], at + begin, look, out);
         }
