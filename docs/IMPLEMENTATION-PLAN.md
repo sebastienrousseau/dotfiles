@@ -1807,7 +1807,7 @@ Repository facts read on 2026-12-09 at `d4a77537` with git and gh. Outside sourc
 | Architecture and Features | 6 | N1 to N5, N7 | The drill on an upgraded machine; no Go terminal program left | 9 | Nothing |
 | Performance and Resources | 6 | N4, N8 | `dot_command_bench.sh`: each reading command inside its limit | 8 | `dot top` checks its own budget in its CI (P2.8), in the `dot-top` repository |
 | Security and Supply Chain | 6 | N3, N6, N9 | Sandbox tests; uninstall tests; review N6 without an open high finding | 8 | SLSA Level 3: v0.2.581 learns to accept the new signer, the release after it can use it |
-| Verification and Reliability | 7 | N3, N7, N8 | `proofs/OPEN.txt` empty; coverage and mutation limits hold | 8 | Seven nights and 50 runs per system without a fault |
+| Verification and Reliability | 7 | N3, N7, N8, N12 to N14 | `proofs/OPEN.txt` empty; coverage and mutation limits hold | 8 | Seven nights and 50 runs per system without a fault |
 | Product, DX and Observability | 6 | N1, N2, N7 | The 46 findings of audit B, each tried again | 7 | Two distributions accept the package, and two releases without a fault |
 | C1 Identity and README | 7 | N7, N10 | `check-readme-template.py --enforce`, `check-doc-facts.py` | 9 | Nothing |
 | C2 Documentation | 6 | N1, N7, N10 | The 40 findings of audit C, each tried again | 9 | Nothing |
@@ -1859,6 +1859,9 @@ At most four helpers run at once. The machine has 24 threads but 15 GB of memory
 | N6 | Two independent reviews of the whole change: correctness, and security | Reviewers | 03:00 | Every finding is fixed with a test that failed first, or stands in the report with its severity |
 | N7 | The 137 findings, each tried again as it was found; every screen looked at in all sizes, dark, light and without colour | `audit`, `ui` | 04:00 | A table with 137 rows: fixed and seen, or open and why |
 | N8 | Faults planted in what changed; lines without a test; tests that skip | `core`, `proofs` | 04:30 | At least 90% noticed on the change; coverage at 98% of all shell lines, or the list of what is not covered with reasons |
+| N12 | 100% of the lines tested, as the owner asked during the evening: every line that ships, in shell, Go, Python and Rust | `rustq`, `proofs` | 04:30 | The Rust programs' limit in CI goes from 98% to 100%. In every language each line is run by a test, or is in one list with the reason why none can |
+| N13 | Every feature has its proof: Lean for the decision of every command, with the real code replayed; Anneal for the decisions in the Rust programs | `proofs`, Lead | 04:30 | `check-proof-coverage.py` counts no feature without a theorem or a contract. `cargo anneal verify` passes for the chosen functions; as Anneal is alpha software and models functions on numbers and flags, the report lists what it cannot reach |
+| N14 | Every feature has its benchmark: each command, and in the Rust programs the first frame, a key, a streamed line, a table, the cost report | `audit`, `rustq` | 04:30 | A check fails for a command or a program's feature without a timed case and a limit |
 | N9 | The verifier accepts the coming Level 3 signer; the package files for two distributions, ready to submit | `proofs` | 04:30 | Tests with a right, an old and a wrong signer; `lintian` and `rpmlint` clean where installed |
 | N10 | Version 0.2.581, changelog, every generated file | Lead | 05:30 | `version-sync.sh --verify`; a second generation changes nothing |
 | N11 | The whole proof on the last commit: full suite, 43 gates, Lean, benchmarks, signatures. Then the report and this plan | Lead | 07:30 | The numbers in the report come from that commit |
@@ -1881,7 +1884,7 @@ Times are targets. If time runs out, work is left out in this order: the low-sev
 - Nothing is merged, tagged, released or sent to anyone. The branch is pushed once the local checks pass, as a draft pull request, which the owner allowed.
 - No history is rewritten, no branch deleted, no force push.
 - No `chezmoi apply`, no `install.sh`, nothing against your real home, `~/.dotfiles` or `~/.ssh`. Tests use a home that is thrown away.
-- No prompt goes to a real AI agent from a test, and no tool is installed on this machine. Something that needs a download waits for you. (This evening a helper's command made `rustup` fetch Rust 1.89 against this rule; it reported that and removed it.)
+- No prompt goes to a real AI agent from a test, and no tool is installed on this machine, except Anneal in a folder of its own, which the owner allowed. Something else that needs a download waits for you. (This evening a helper's command made `rustup` fetch Rust 1.89 against this rule; it reported that and removed it.)
 - A failing check is never silenced: no new exception, no lower limit, no skipped test. If it cannot be fixed, it stands in the report.
 - A fault is reproduced first; its test fails before the fix and passes after it.
 - When a hook or the permission check refuses a step, the step is left out and reported, not tried another way.
