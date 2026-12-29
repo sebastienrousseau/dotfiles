@@ -50,6 +50,7 @@ if [[ ! "$folder" =~ -[0-9]+$ ]]; then
   [[ "$*" == *--fast-check* ]] && exit 3
   exit 0
 fi
+[[ -n "${ACCEPTS:-}" ]] && exit "$ACCEPTS"
 [[ -n "${STOPS:-}" ]] && echo "no memory left" && exit 2
 [[ -n "${BLIND:-}" ]] && echo "  Diagnostic : Proof.lean:1:1: error:" && exit 1
 grep -n '^theorem' "$folder/Proof.lean" | cut -d: -f1 |
@@ -138,12 +139,29 @@ assert_contains "no memory left" "$OUT" "it shows what the tool said"
 assert_contains "round 1 was not judged" "$OUT" "and says that this round tells nothing"
 assert_not_contains "is not noticed" "$OUT" "and blames no proof"
 
+test_start "a_program_with_faults_must_not_pass"
+for status in 0 3; do
+  ACCEPTS=$status run "$REPO_ROOT" --wrong ai-layout
+  assert_equals "1" "$RC" "the script fails when the tool ends with $status"
+  assert_contains "ai-layout: round 1 has faults and passed" "$OUT" "and names the round"
+done
+
 test_start "a_fault_that_does_not_fit_is_reported"
 fresh
 sed 's/ours > theirs/theirs < ours/' "$REPO_ROOT/$AI" >"$WORK/repo/$AI"
 run "$WORK/repo" --wrong ai-layout
 assert_not_equals "0" "$RC" "the script fails"
 assert_contains "later does not hold this once" "$OUT" "and says where"
+
+test_start "the_prover_explains_its_words"
+run "$REPO_ROOT" --help
+assert_equals "0" "$RC" "asking is no fault"
+assert_equals "Prove the decisions of the Rust programs with Google's Anneal, from the MIR" \
+  "$(head -n 1 <<<"$OUT")" "it begins with what it is for"
+assert_contains "without the tool" "$(tail -n 1 <<<"$OUT" | sed 's/^ */ /')" "and ends with its last word"
+long="$OUT"
+run "$REPO_ROOT" -h
+assert_equals "0|$long" "$RC|$OUT" "the short form says the same"
 
 test_start "an_unknown_word_is_refused"
 run "$REPO_ROOT" --all
