@@ -1,9 +1,10 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: Apache-2.0 OR MIT
 # Copyright (c) 2015-2026 Sebastien Rousseau
-# The Go helpers (dot-ui, dot-ai-tui, dot-mcp, dot-policy) from the release's
-# signed archive, so an apply compiles nothing (P1.16). Sourced by the
-# go-build-command template, install/provision/run_onchange_27-go-tools.sh and
+# The compiled helpers (dot-ui and dot-ai-tui, which are Rust; dot-mcp and
+# dot-policy, which are Go) from the release's signed archive, so an apply
+# compiles nothing (P1.16). Sourced by the go-build-command template,
+# install/provision/run_onchange_27-go-tools.sh and
 # tools/release/build-go-helpers.sh. Whenever the archive is not used, one
 # line on stderr says why.
 #
@@ -38,17 +39,52 @@ _dot_helper_platform() {
   printf '%s-%s\n' "$os" "$arch"
 }
 
-# dot_go_source_digest <dir>: one SHA-256 for all a helper is built from. The
+# dot_helper_is_rust <dir>: whether the helper in <dir> is a Rust program. A
+# crate whose main does nothing yet is not: the Go program beside it still is
+# the helper.
+dot_helper_is_rust() {
+  [[ -f "$1/Cargo.toml" ]] && ! grep -qxF 'fn main() {}' "$1/src/main.rs" 2>/dev/null
+}
+
+# dot_helper_compiler <dir>: cargo or go, whichever compiles the helper there.
+dot_helper_compiler() {
+  if dot_helper_is_rust "$1"; then echo cargo; else echo go; fi
+}
+
+# dot_cargo_path: find the cargo that a first setup has just installed, which
+# no shell has on PATH yet. Last, so it overrides nothing. For a subshell.
+dot_cargo_path() {
+  export PATH="$PATH:${CARGO_HOME:-$HOME/.cargo}/bin"
+}
+
+# dot_compile_rust_helper <dir> <version>: compile it, and print the path of
+# the binary. All of it goes into the cache, none beside the source.
+dot_compile_rust_helper() (
+  name="$(basename "$1")"
+  target="${XDG_CACHE_HOME:-$HOME/.cache}/dot/rust/$name"
+  dot_cargo_path
+  cd "$1" || return 1
+  DOT_VERSION="$2" CARGO_TARGET_DIR="$target" cargo build --quiet --release --locked >&2 || return 1
+  printf '%s\n' "$target/release/$name"
+)
+
+# dot_helper_source_digest <dir>: one SHA-256 for all a helper is built from. The
 # archive records it, so a checkout that moved on since the release, or was
 # edited, gets a build of its own source and not the release's binary.
-dot_go_source_digest() (
+dot_helper_source_digest() (
   set -o pipefail
   cd "$1" || return 1
   LC_ALL=C
-  for f in *.go go.mod go.sum; do
+  if dot_helper_is_rust .; then
+    files="$(find src -type f | sort)"
+    files="$files"$'\n'"Cargo.toml"$'\n'"Cargo.lock"
+  else
+    files="$(printf '%s\n' *.go go.mod go.sum)"
+  fi
+  while IFS= read -r f; do
     [[ -f "$f" && "$f" != *_test.go ]] || continue
     printf '%s %s\n' "$f" "$(_dot_sha256_file "$f")"
-  done | _dot_sha256_file -
+  done <<<"$files" | _dot_sha256_file -
 )
 
 # _dot_no_release_binary <reason>: say it; always fails.
@@ -126,7 +162,7 @@ dot_prebuilt_go_helper() (
   DOT_HELPER_REPO="${DOTFILES_RELEASE_REPO:-sebastienrousseau/dotfiles}"
   umask 077
   dir="$(_dot_helpers_dir "$2")" || return 1
-  grep -qxF "$(dot_go_source_digest "$3")  $1" "$dir/SOURCES" 2>/dev/null ||
+  grep -qxF "$(dot_helper_source_digest "$3")  $1" "$dir/SOURCES" 2>/dev/null ||
     _dot_no_release_binary "v$2 was built from other source than $3" || return 1
   [[ -f "$dir/$1" ]] || _dot_no_release_binary "v$2 has no $1" || return 1
   printf '%s\n' "$dir/$1"

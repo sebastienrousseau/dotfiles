@@ -30,7 +30,6 @@ DOT_UI_BG = ["(the terminal's)", "Background colour of the `dot-ui` screens, as 
 DOT_UI_BORDER = ["(built in)", "Border colour of the `dot-ui` screens, as `#rrggbb`."]
 DOT_UI_ERROR = ["(built in)", "Error colour of the `dot-ui` screens, as `#rrggbb`."]
 DOT_UI_INFO = ["(built in)", "Information colour of the `dot-ui` screens, as `#rrggbb`."]
-DOT_UI_PANEL = ["(built in)", "Panel colour of the `dot-ui` screens, as `#rrggbb`."]
 DOT_UI_SUCCESS = ["(built in)", "Success colour of the `dot-ui` screens, as `#rrggbb`."]
 DOT_UI_WARNING = ["(built in)", "Warning colour of the `dot-ui` screens, as `#rrggbb`."]
 DOT_OPENER = ["(the system's)", "Command that opens a file or a web page, for example `open -a Firefox`."]

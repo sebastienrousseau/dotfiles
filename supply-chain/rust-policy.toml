@@ -13,12 +13,14 @@
 registry = "registry+https://github.com/rust-lang/crates.io-index"
 
 # Crates of this repository, which have no source in Cargo.lock.
-own = ["dot-sys", "dot-sys-fuzz"]
+own = ["dot-ai-tui", "dot-sys", "dot-sys-fuzz", "dot-ui"]
 
 # Never these, by name or name@version.
 denied = ["serde@1.0.229"]
 
-# All are used by benchmarks and fuzzing only: dot-sys has no dependencies.
+# dot-ui and dot-ai-tui draw with petitcarnets, our own crate, which needs no
+# other. All the rest are used by benchmarks and fuzzing only: dot-sys has no
+# dependencies.
 crates = [
   "aho-corasick",
   "alloca",
@@ -52,6 +54,7 @@ crates = [
   "num-traits",
   "oorandom",
   "page_size",
+  "petitcarnets",
   "proc-macro2",
   "quote",
   "r-efi",

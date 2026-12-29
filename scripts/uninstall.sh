@@ -111,6 +111,7 @@ local_commits() {
 # What dot, its tools and the system leave in a checkout by themselves.
 IGNORED_LEFTOVERS=('**/.DS_Store' '**/._*' '**/__pycache__/**' '**/*.pyc' 'share/man/man1/*.1' 'share/completions/**'
   'defaults/dot_local/share/dot-ai-tui/dot-ai-tui' 'defaults/dot_local/share/dot-ui/dot-ui'
+  'defaults/dot_local/share/dot-ai-tui/target/**' 'defaults/dot_local/share/dot-ui/target/**'
   'defaults/dot_local/share/dot-mcp/dot-mcp')
 
 # hidden_files <dir>: changed or new files that git status leaves out.

@@ -41,7 +41,6 @@ A default of `0` means off, and `1` means on.
 | `DOT_UI_BORDER` | built in | Border colour of the `dot-ui` screens, as `#rrggbb`. | `dot-ui` |
 | `DOT_UI_ERROR` | built in | Error colour of the `dot-ui` screens, as `#rrggbb`. | `dot-ui` |
 | `DOT_UI_INFO` | built in | Information colour of the `dot-ui` screens, as `#rrggbb`. | `dot-ui` |
-| `DOT_UI_PANEL` | built in | Panel colour of the `dot-ui` screens, as `#rrggbb`. | `dot-ui` |
 | `DOT_UI_SUCCESS` | built in | Success colour of the `dot-ui` screens, as `#rrggbb`. | `dot-ui` |
 | `DOT_UI_WARNING` | built in | Warning colour of the `dot-ui` screens, as `#rrggbb`. | `dot-ui` |
 | `DOT_OPENER` | the system's | Command that opens a file or a web page, for example `open -a Firefox`. | `dot`, `open` |

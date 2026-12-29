@@ -81,7 +81,7 @@ you need to re-run a single channel out-of-band.
    `git tag -s vX.Y.Z -m "Release vX.Y.Z" && git push origin vX.Y.Z`,
    then `gh release create vX.Y.Z --verify-tag`. A tag push alone
    creates no Release and starts none of the steps below.
-2. **`release-package-dot.yml`** produces `dot-VERSION.tar.gz` + `.zip`, the `.deb`, the `.rpm` and the Go helpers.
+2. **`release-package-dot.yml`** produces `dot-VERSION.tar.gz` + `.zip`, the `.deb`, the `.rpm` and the compiled helpers.
 3. **`security-release.yml`** generates SBOM + Cosign sig + SLSA provenance + unified `ALL_SHA256SUMS` manifest.
 4. **`release-distribute-*.yml`** fan out:
    - Homebrew: PR to `sebastienrousseau/homebrew-tap` with the regenerated `dot.rb`.

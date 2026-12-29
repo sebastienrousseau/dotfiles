@@ -2,9 +2,9 @@
 # SPDX-License-Identifier: Apache-2.0 OR MIT
 # Copyright (c) 2015-2026 Sebastien Rousseau
 # shellcheck disable=SC1090,SC1091
-# defaults/run_onchange_2[4-7]-build-*.sh.tmpl skip with exit 0 when no Go
-# toolchain is on PATH, and chezmoi then records the rendered script as run.
-# The rendered script must change once Go is installed, or chezmoi never
+# defaults/run_onchange_2[4-7]-build-*.sh.tmpl skip with exit 0 when no
+# compiler is on PATH, and chezmoi then records the rendered script as run.
+# The rendered script must change once one is installed, or chezmoi never
 # runs it again and the binary is never built. Likewise the cockpit's
 # DOTFILES_AI opt-in, which the script reads from the environment.
 set -uo pipefail
@@ -21,8 +21,8 @@ fi
 WORK="$(mktemp -d)"
 trap 'rm -rf "$WORK"' EXIT
 SRC="$WORK/src"
-mkdir -p "$SRC/.chezmoitemplates" "$SRC/dot_local/share" "$WORK/cz" "$WORK/nogo" "$WORK/withgo"
-cp "$REPO_ROOT/defaults/.chezmoitemplates/go-build-command" "$SRC/.chezmoitemplates/"
+mkdir -p "$SRC/.chezmoitemplates" "$SRC/dot_local/share" "$WORK/cz" "$WORK/nogo" "$WORK/withgo" "$WORK/withcargo"
+cp "$REPO_ROOT"/defaults/.chezmoitemplates/{go-build-command,helper-source-hashes} "$SRC/.chezmoitemplates/"
 cp "$REPO_ROOT"/defaults/run_onchange_2[4-7]-build-*.sh.tmpl "$SRC/"
 for app in dot-ui dot-ai-tui dot-mcp dot-policy; do
   cp -R "$REPO_ROOT/defaults/dot_local/share/$app" "$SRC/dot_local/share/"
@@ -34,7 +34,8 @@ for tool in chezmoi bash; do
   ln -s "$(command -v "$tool")" "$WORK/nogo/$tool"
 done
 printf '#!/bin/sh\nexit 0\n' >"$WORK/withgo/go"
-chmod +x "$WORK/withgo/go"
+cp "$WORK/withgo/go" "$WORK/withcargo/cargo"
+chmod +x "$WORK/withgo/go" "$WORK/withcargo/cargo"
 
 # render <template> <PATH> [VAR=value...]: the template rendered by chezmoi.
 render() {
@@ -44,7 +45,18 @@ render() {
     --source "$SRC" --persistent-state "$WORK/cz/state" execute-template <"$SRC/$tmpl"
 }
 
-for tmpl in run_onchange_24-build-dot-ui.sh.tmpl run_onchange_25-build-dot-ai-tui.sh.tmpl \
+test_start "the_dot_ui_script_changes_once_cargo_is_installed"
+UI=run_onchange_24-build-dot-ui.sh.tmpl
+without="$(render "$UI" "$WORK/nogo")"
+assert_not_empty "$without" "renders without cargo"
+assert_not_equals "$without" "$(render "$UI" "$WORK/withcargo:$WORK/nogo")" "cargo on PATH changes it"
+assert_equals "$without" "$(render "$UI" "$WORK/withgo:$WORK/nogo")" "Go does not: it is no use here"
+mkdir -p "$WORK/cz/.cargo/bin"
+: >"$WORK/cz/.cargo/bin/cargo"
+assert_not_equals "$without" "$(render "$UI" "$WORK/nogo")" "nor does it have to be on PATH: rustup's folder will do"
+rm -r "${WORK:?}/cz/.cargo"
+
+for tmpl in run_onchange_25-build-dot-ai-tui.sh.tmpl \
   run_onchange_26-build-dot-mcp.sh.tmpl run_onchange_27-build-dot-policy.sh.tmpl; do
   test_start "${tmpl%%.sh.tmpl}_reruns_once_go_is_installed"
   without="$(render "$tmpl" "$WORK/nogo")"

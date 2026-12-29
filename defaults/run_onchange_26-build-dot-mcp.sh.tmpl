@@ -10,27 +10,12 @@
 
 set -euo pipefail
 
-# Source hashes baked in at render time so this script's content changes when
-# the server source changes, retriggering chezmoi onchange.
-# main.go:      {{ include "dot_local/share/dot-mcp/main.go" | sha256sum }}
-# server.go:    {{ include "dot_local/share/dot-mcp/server.go" | sha256sum }}
-# jsonrpc.go:   {{ include "dot_local/share/dot-mcp/jsonrpc.go" | sha256sum }}
-# tools.go:     {{ include "dot_local/share/dot-mcp/tools.go" | sha256sum }}
-# resources.go: {{ include "dot_local/share/dot-mcp/resources.go" | sha256sum }}
-# paths.go:     {{ include "dot_local/share/dot-mcp/paths.go" | sha256sum }}
-# go.mod:       {{ include "dot_local/share/dot-mcp/go.mod" | sha256sum }}
+{{ template "helper-source-hashes" (dict "chezmoi" .chezmoi "name" "dot-mcp") }}
 # Third-party MCP servers run by mcp_servers.json, installed from these
 # committed, hash-pinned manifests (see install-servers.sh):
 # installer:    {{ include "dot_local/share/dot-mcp/executable_install-servers.sh" | sha256sum }}
 # npm lock:     {{ include "dot_local/share/dot-mcp/node/package-lock.json" | sha256sum }}
 # git reqs:     {{ include "dot_local/share/dot-mcp/python/git/requirements.txt" | sha256sum }}
-
-# What chezmoi saw when it rendered this script. Without mise or cosign to check
-# the release binary, and without Go to compile, the helper is left out (exit 0)
-# and chezmoi records the script as run; these lines change once one of them is
-# installed, so the next apply tries again.
-# release check: {{ if lookPath "mise" }}mise{{ else if lookPath "cosign" }}cosign{{ else }}absent{{ end }}
-# go: {{ if lookPath "go" }}present{{ else }}absent{{ end }}
 
 SRC="$HOME/.local/share/dot-mcp"
 OUT="$HOME/.local/bin/dot-mcp"

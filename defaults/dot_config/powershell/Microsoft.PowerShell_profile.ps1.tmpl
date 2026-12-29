@@ -5,8 +5,7 @@
 # program that is not there, so the code below calls .NET instead.
 
 $env:DOTFILES_VERSION = "{{ .dotfiles_version }}"
-# AI shell helpers and the cockpit (run_onchange_25-build-dot-ai-tui builds
-# dot-ai-tui on apply): on, unless the user set another value.
+# AI shell helpers: on, unless the user set another value.
 if (-not $env:DOTFILES_AI) { $env:DOTFILES_AI = "1" }
 $env:XDG_CONFIG_HOME = if ($env:XDG_CONFIG_HOME) { $env:XDG_CONFIG_HOME } else { "$HOME/.config" }
 $env:XDG_CACHE_HOME = if ($env:XDG_CACHE_HOME) { $env:XDG_CACHE_HOME } else { "$HOME/.cache" }

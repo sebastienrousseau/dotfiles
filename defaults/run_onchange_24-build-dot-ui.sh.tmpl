@@ -1,38 +1,21 @@
 {{ "#!/usr/bin/env bash" }}{{/* a script only once rendered: bash cannot parse this file */}}
 # run_onchange_24-build-dot-ui.sh.tmpl
-# Installs the shared `dot` UI renderer (Bubble Tea) as ~/.local/bin/dot-ui
-# when its Go source or the version changes: the release's signed binary, or a
-# build of the source when there is none (go-build-command). Unlike the AI
-# cockpit this is NOT opt-in, since it powers the animated output of every `dot`
-# command, but without it lib/dot/ui.sh falls back to plain output. Set
-# DOTFILES_NO_DOT_UI=1 to leave it out.
+# Installs dot-ui, which draws the steps, tables and lists of every `dot`
+# command, as ~/.local/bin/dot-ui when its Rust source or the version changes:
+# the release's signed binary, or a build of the source when there is none
+# (go-build-command). Unlike the AI cockpit this is NOT opt-in, but without it
+# lib/dot/ui.sh prints plain output. Set DOTFILES_NO_DOT_UI=1 to leave it out.
 {{- if ne .chezmoi.os "windows" }}
 
 set -euo pipefail
 
-# Source hashes baked in at render time so this script's content changes when
-# the renderer source changes, retriggering chezmoi onchange.
-# Every non-test .go file is hashed, so a new source file cannot be missed.
-{{- range glob (joinPath .chezmoi.sourceDir "dot_local/share/dot-ui/*.go") }}
-{{-   if not (hasSuffix "_test.go" .) }}
-# {{ base . }}: {{ include . | sha256sum }}
-{{-   end }}
-{{- end }}
-# go.mod:   {{ include "dot_local/share/dot-ui/go.mod" | sha256sum }}
-# go.sum:   {{ include "dot_local/share/dot-ui/go.sum" | sha256sum }}
-
-# What chezmoi saw when it rendered this script. Without mise or cosign to check
-# the release binary, and without Go to compile, the helper is left out (exit 0)
-# and chezmoi records the script as run; these lines change once one of them is
-# installed, so the next apply tries again.
-# release check: {{ if lookPath "mise" }}mise{{ else if lookPath "cosign" }}cosign{{ else }}absent{{ end }}
-# go: {{ if lookPath "go" }}present{{ else }}absent{{ end }}
+{{ template "helper-source-hashes" (dict "chezmoi" .chezmoi "name" "dot-ui") }}
 
 SRC="$HOME/.local/share/dot-ui"
 OUT="$HOME/.local/bin/dot-ui"
 WITHOUT="Without it every dot command prints plain output."
 DOT_HELPER_LIB={{ joinPath .chezmoi.sourceDir "../lib/dot/install-go-helper.sh" | quote }}
-# The framework version, injected as main.version (`--version`).
+# The framework version, which `--version` prints.
 VERSION={{ .dotfiles_version | quote }}
 
 # Explicit opt-out.
@@ -41,7 +24,7 @@ if [[ "${DOTFILES_NO_DOT_UI:-0}" == "1" ]]; then
   exit 0
 fi
 
-[[ -f "$SRC/main.go" ]] || {
+[[ -f "$SRC/Cargo.toml" ]] || {
   echo "dot-ui: source not deployed yet — skipping."
   exit 0
 }

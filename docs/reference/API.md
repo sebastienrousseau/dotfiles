@@ -100,7 +100,11 @@ Generated reference for the shell SDK (`lib/dot/`), CLI JSON schemas (`schemas/c
 | Function | Summary |
 | --- | --- |
 | `dot_go_path` | where Go keeps its folder (GOPATH) while a helper is compiled. |
-| `dot_go_source_digest` | dot\_go\_source\_digest `<dir>`: one SHA-256 for all a helper is built from. |
+| `dot_helper_is_rust` | dot\_helper\_is\_rust `<dir>`: whether the helper in `<dir>` is a Rust program. |
+| `dot_helper_compiler` | dot\_helper\_compiler `<dir>`: cargo or go, whichever compiles the helper there. |
+| `dot_cargo_path` | find the cargo that a first setup has just installed, which no shell has on PATH yet. |
+| `dot_compile_rust_helper` | dot\_compile\_rust\_helper `<dir>` `<version>`: compile it, and print the path of the binary. |
+| `dot_helper_source_digest` | dot\_helper\_source\_digest `<dir>`: one SHA-256 for all a helper is built from. |
 | `dot_prebuilt_go_helper` | dot\_prebuilt\_go\_helper `<name>` `<version>` `<source_dir>`: print the path of a verified release binary built from exactly the source in `<source_dir>`, or fail having said why there is none. |
 | `dot_install_prebuilt_go_helper` | dot\_install\_prebuilt\_go\_helper `<name>` `<version>` `<dest>` `<source_dir>`: put that binary at `<dest>`, in one step. |
 

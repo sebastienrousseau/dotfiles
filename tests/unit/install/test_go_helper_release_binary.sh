@@ -2,8 +2,8 @@
 # SPDX-License-Identifier: Apache-2.0 OR MIT
 # Copyright (c) 2015-2026 Sebastien Rousseau
 # shellcheck disable=SC1090,SC1091
-# An apply takes dot's Go helpers from the release's signed archive, with or
-# without Go, and otherwise says why it compiles one or leaves it out. It used
+# An apply takes dot's compiled helpers from the release's signed archive, with or
+# without a compiler, and otherwise says why it compiles one or leaves it out. It used
 # to skip them all on a machine without Go, though a binary was published, and
 # to compile without a word where the archive could not be checked.
 #
@@ -24,7 +24,7 @@ fi
 
 WORK="$(mktemp -d "${TMPDIR:-/tmp}/go-release-binary.XXXXXX")"
 trap 'rm -rf "${WORK:?}"' EXIT
-mkdir -p "$WORK/cz" "$WORK/archive" "$WORK/curl" "$WORK/mise" "$WORK/cosign" "$WORK/go"
+mkdir -p "$WORK/cz" "$WORK/archive" "$WORK/curl" "$WORK/mise" "$WORK/cosign" "$WORK/go" "$WORK/cargo"
 dot_fixture_basebin "$WORK/base"
 for tool in tar gzip find sha256sum shasum; do
   ! command -v "$tool" >/dev/null || ln -sf "$(command -v "$tool")" "$WORK/base/$tool"
@@ -44,12 +44,19 @@ HELPERS="dot-ui dot-ai-tui dot-mcp dot-policy"
 SOURCE_HOME="$WORK/deployed"
 for name in $HELPERS; do
   mkdir -p "$SOURCE_HOME/.local/share/$name"
-  printf 'package main // %s\n' "$name" >"$SOURCE_HOME/.local/share/$name/main.go"
+  case "$name" in
+    dot-ui)
+      mkdir "$SOURCE_HOME/.local/share/$name/src"
+      : >"$SOURCE_HOME/.local/share/$name/Cargo.toml"
+      printf 'fn main() { draw() }\n' >"$SOURCE_HOME/.local/share/$name/src/main.rs"
+      ;;
+    *) printf 'package main // %s\n' "$name" >"$SOURCE_HOME/.local/share/$name/main.go" ;;
+  esac
   printf 'signed %s\n' "$name" >"$WORK/archive/$name"
 done
 source "$REPO_ROOT/lib/dot/install-go-helper.sh"
 for name in $HELPERS; do
-  printf '%s  %s\n' "$(dot_go_source_digest "$SOURCE_HOME/.local/share/$name")" "$name"
+  printf '%s  %s\n' "$(dot_helper_source_digest "$SOURCE_HOME/.local/share/$name")" "$name"
 done >"$WORK/archive/SOURCES"
 tar -czf "$WORK/release.tar.gz" -C "$WORK/archive" .
 ASSET="dot-helpers-9.9.9-$(_dot_helper_platform).tar.gz"
@@ -82,7 +89,13 @@ while [[ $# -gt 0 ]]; do
   shift
 done
 STUB
-chmod +x "${WORK:?}"/{curl/curl,mise/mise,cosign/cosign,go/go}
+cat >"$WORK/cargo/cargo" <<'STUB'
+#!/usr/bin/env bash
+echo cargo >>"$CALLS"
+mkdir -p "$CARGO_TARGET_DIR/release"
+echo compiled >"$CARGO_TARGET_DIR/release/${PWD##*/}"
+STUB
+chmod +x "${WORK:?}"/{curl/curl,mise/mise,cosign/cosign,go/go,cargo/cargo}
 
 # apply SCRIPT TOOLS [VAR=value...]: run a rendered script in $H with the named
 # stand-ins on PATH. Sets RC and OUT; calls land in $WORK/calls.
@@ -100,7 +113,7 @@ fresh() { H="$(mktemp -d "$WORK/home.XXXXXX")" && cp -R "$SOURCE_HOME/.local" "$
 installed() { cat "$H/.local/bin/$1" 2>/dev/null || echo none; }
 called() { grep -c "^$1" "$WORK/calls"; }
 
-test_start "the_signed_binary_needs_no_go"
+test_start "the_signed_binary_needs_no_compiler"
 fresh
 apply ui.sh mise
 assert_equals "0|signed dot-ui" "$RC|$(installed dot-ui)" "installed: $OUT"
@@ -113,20 +126,22 @@ done
 
 test_start "the_signed_binary_comes_before_a_compile"
 fresh
-apply ui.sh "mise go"
-assert_equals "signed dot-ui|0" "$(installed dot-ui)|$(called go)" "with Go there too"
-apply ui.sh "mise go" DOT_BUILD_FROM_SOURCE=1
+apply ui.sh "mise cargo"
+assert_equals "signed dot-ui|0" "$(installed dot-ui)|$(called cargo)" "with cargo there too"
+apply policy.sh "mise go"
+assert_equals "signed dot-policy|0" "$(installed dot-policy)|$(called go)" "or Go, for one that needs that"
+apply ui.sh "mise cargo" DOT_BUILD_FROM_SOURCE=1
 assert_equals "compiled" "$(installed dot-ui)" "unless a compile is asked for"
 assert_contains "DOT_BUILD_FROM_SOURCE=1 is set" "$OUT" "which it says"
 
 test_start "an_unreleased_version_is_compiled_and_says_so"
 fresh
-apply ui.sh "mise go" CURL_RC=22
+apply ui.sh "mise cargo" CURL_RC=22
 assert_equals "0|compiled" "$RC|$(installed dot-ui)" "from source"
 assert_contains "v9.9.9 has no $ASSET (is that version released yet?)" "$OUT" "with the reason"
 assert_contains "dot-ui: compiling it instead" "$OUT" "and what it does about it"
 
-test_start "without_go_it_is_left_out_and_says_so"
+test_start "without_a_compiler_it_is_left_out_and_says_so"
 fresh
 apply ui.sh mise CURL_RC=6
 assert_equals "0|none" "$RC|$(installed dot-ui)" "the apply goes on"
@@ -159,8 +174,8 @@ assert_contains "wrong signer or tampered asset" "$OUT" "and it says so"
 
 test_start "a_source_that_moved_on_is_compiled"
 fresh
-echo "// edited" >>"$H/.local/share/dot-ui/main.go"
-apply ui.sh "mise go"
+echo "// edited" >>"$H/.local/share/dot-ui/src/main.rs"
+apply ui.sh "mise cargo"
 assert_equals "compiled" "$(installed dot-ui)" "not the release's older binary"
 assert_contains "was built from other source" "$OUT" "and it says so"
 

@@ -21,6 +21,7 @@ from __future__ import annotations
 import argparse
 import re
 import sys
+from fnmatch import fnmatchcase
 from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
@@ -82,11 +83,15 @@ def removal_lines(source: Path) -> tuple[set[str], list[str]]:
 
 
 def is_removed(target: str, removed: set[str]) -> bool:
-    """Whether REMOVED has TARGET, or a folder that it is in."""
+    """Whether REMOVED has TARGET, a pattern for it, or a folder that it is in."""
     folders = [target]
     while "/" in folders[-1]:
         folders.append(folders[-1].rsplit("/", 1)[0])
-    return any(f in removed or f + "/" in removed for f in folders)
+    return any(f in removed or f + "/" in removed for f in folders) or any(
+        # As for chezmoi, `*` stops at a folder.
+        fnmatchcase(target, pattern) and target.count("/") == pattern.count("/")
+        for pattern in removed
+    )
 
 
 def check(source: Path, listed: dict[str, str]) -> list[str]:

@@ -283,14 +283,13 @@ Dockerfile*
 coverage
 nightly-reports
 node_modules
-# dot-ui Go tests never belong in $HOME (`go build .` ignores them). The
-# `_test.go` glob covers main/pick/table/theme; `run_test.go` additionally
-# collides with chezmoi's `run_` prefix — chezmoi strips it to target
-# `test.go` and tries to EXECUTE it (exec format error) — so ignore that too.
-.local/share/dot-ui/*_test.go
-.local/share/dot-ui/test.go
-.local/share/dot-ui/testdata
-# The AI screen's tests, for the same reason.
+# A program is compiled in $HOME from its sources; its tests and their data
+# stay in the repository. In src/, chezmoi must see no file whose name starts
+# with one of its own words (`run_`, `create_`): it would run or change it.
+.local/share/dot-ui/tests
+.local/share/dot-ui/rustfmt.toml
+.local/share/dot-ai-tui/tests
+.local/share/dot-ai-tui/rustfmt.toml
 .local/share/dot-ai-tui/*_test.go
 .local/share/dot-ai-tui/testdata
 # Those of its Rust crate, and what cargo leaves.

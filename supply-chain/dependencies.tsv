@@ -8,8 +8,8 @@ arbitrary	Fuzzing only: turns the bytes of the fuzzer into typed input. The deri
 criterion	Benchmarks only: measures with confidence intervals, which the stable toolchain cannot. Default features are off. Not in the binary.
 github.com/BurntSushi/toml	Reads the AI policy in dot-policy. A mistake in a parser of our own could allow what the policy forbids.
 github.com/alecthomas/chroma/v2	Colours code in the cockpit. The alternative is a lexer for every language an agent answers in.
-github.com/charmbracelet/bubbles	The text field and spinner of the cockpit and dot-ui, made for bubbletea.
-github.com/charmbracelet/bubbletea	The event loop of both terminal programs: raw mode, resizing, key and mouse decoding on every terminal.
+github.com/charmbracelet/bubbles	The text field and spinner of the cockpit, made for bubbletea.
+github.com/charmbracelet/bubbletea	The event loop of the cockpit: raw mode, resizing, key and mouse decoding on every terminal.
 github.com/charmbracelet/lipgloss	Colours and layout that fall back to what the terminal can show.
 github.com/charmbracelet/x/ansi	Width and truncation of styled text; bubbletea brings it in anyway, so it adds no package.
 gitpython	Not used by us: mcp-server-git needs it, and this holds it above the versions of GHSA-83vg-56qc-22m7.
@@ -17,3 +17,4 @@ golang.org/x/sys	The Go team's own system calls: Landlock, seccomp and namespace
 jsonschema	Tests only: checks the published JSON schemas against the 2020-12 draft. A validator of our own would agree with our own mistakes.
 libfuzzer-sys	Fuzzing only: the binding to libFuzzer, which cargo-fuzz needs.
 mcp-server-git	The reference git server for coding agents; started only by an agent that is configured with it.
+petitcarnets	Our own crate, which needs no other: the event loop, keys, colours and text width of the terminal programs in Rust.

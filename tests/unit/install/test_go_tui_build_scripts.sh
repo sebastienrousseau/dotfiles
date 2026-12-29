@@ -4,7 +4,7 @@
 # shellcheck disable=SC1090,SC1091
 # defaults/run_onchange_24-build-dot-ui.sh.tmpl and
 # run_onchange_25-build-dot-ai-tui.sh.tmpl, rendered with chezmoi against a
-# copy of their sources: a change to any Go source file (or go.mod/go.sum)
+# copy of their sources: a change to any source file (or what locks them)
 # must change the rendered script, which is what makes chezmoi rerun it; the
 # dot-ui build injects the framework version; and the cockpit build honours
 # DOTFILES_AI=0 as off.
@@ -23,12 +23,10 @@ WORK="$(mktemp -d)"
 trap 'rm -rf "$WORK"' EXIT
 SRC="$WORK/src"
 mkdir -p "$SRC/.chezmoitemplates" "$SRC/dot_local/share" "$WORK/cz"
-cp "$REPO_ROOT/defaults/.chezmoitemplates/go-build-command" "$SRC/.chezmoitemplates/"
+cp "$REPO_ROOT"/defaults/.chezmoitemplates/{go-build-command,helper-source-hashes} "$SRC/.chezmoitemplates/"
 cp "$REPO_ROOT"/defaults/run_onchange_2[45]-build-*.sh.tmpl "$SRC/"
 for app in dot-ui dot-ai-tui; do
-  mkdir -p "$SRC/dot_local/share/$app"
-  cp "$REPO_ROOT/defaults/dot_local/share/$app"/*.go "$REPO_ROOT/defaults/dot_local/share/$app"/go.* \
-    "$SRC/dot_local/share/$app/"
+  cp -R "$REPO_ROOT/defaults/dot_local/share/$app" "$SRC/dot_local/share/"
 done
 # The build scripts read dotfiles_version, which .chezmoidata.toml supplies.
 printf '[data]\ndotfiles_version = "7.7.7"\n' >"$WORK/cz/chezmoi.toml"
@@ -51,8 +49,10 @@ changes_on_edit() {
 }
 
 UI=run_onchange_24-build-dot-ui.sh.tmpl
-test_start "dot_ui_rebuilds_on_any_go_source_change"
-for f in pick.go table.go sanitise.go main.go go.mod go.sum; do
+test_start "dot_ui_rebuilds_on_any_source_change"
+mkdir -p "$SRC/dot_local/share/dot-ui/src/deeper"
+: >"$SRC/dot_local/share/dot-ui/src/deeper/more.rs"
+for f in src/main.rs src/pick.rs src/deeper/more.rs Cargo.toml Cargo.lock; do
   assert_equals "yes" "$(changes_on_edit "$UI" "dot_local/share/dot-ui/$f")" "$f retriggers the build"
 done
 
@@ -71,7 +71,14 @@ STUB
 # No release has version 7.7.7: say so without the network, so it is compiled.
 printf '#!/bin/sh\nexit 22\n' >"$WORK/stubs/curl"
 printf '#!/bin/sh\nexit 1\n' >"$WORK/stubs/mise"
-chmod +x "${WORK:?}/stubs/go" "${WORK:?}/stubs/curl" "${WORK:?}/stubs/mise"
+# cargo stub: the same, where cargo puts it.
+cat >"$WORK/stubs/cargo" <<'STUB'
+#!/usr/bin/env bash
+echo "$DOT_VERSION $CARGO_TARGET_DIR" >>"$HOME/cargo.calls"
+mkdir -p "$CARGO_TARGET_DIR/release"
+: >"$CARGO_TARGET_DIR/release/${PWD##*/}"
+STUB
+chmod +x "${WORK:?}/stubs/cargo" "${WORK:?}/stubs/go" "${WORK:?}/stubs/curl" "${WORK:?}/stubs/mise"
 
 # tui <name> [VAR=value...]: run the rendered cockpit script in a fresh
 # HOME with the source deployed; sets OUT and H.
@@ -84,20 +91,24 @@ tui() {
     HOME="$H" PATH="$WORK/stubs:/usr/bin:/bin" "$@" bash "$WORK/tui.sh" 2>&1)"
 }
 
-# The dot-ui build sets main.version to dotfiles_version, so `dot-ui
+# The dot-ui build sets DOT_VERSION to dotfiles_version, so `dot-ui
 # --version` reports the framework version (it reported 0.2.512 from a
 # string in the source); a version bump changes the script, so it reruns.
 test_start "dot_ui_build_injects_the_framework_version"
-render "$UI" >"$WORK/ui.sh"
+# The copy of the sources has no lib/ beside it.
+real_library() { sed "s#^DOT_HELPER_LIB=.*#DOT_HELPER_LIB='$REPO_ROOT/lib/dot/install-go-helper.sh'#"; }
+render "$UI" >"$WORK/ui.raw"
 printf '[data]\ndotfiles_version = "7.7.8"\n' >"$WORK/cz/chezmoi.toml"
-assert_equals "yes" "$([[ "$(render "$UI")" == "$(cat "$WORK/ui.sh")" ]] && echo no || echo yes)" "a version bump changes the rendered script"
+assert_equals "yes" "$([[ "$(render "$UI")" == "$(cat "$WORK/ui.raw")" ]] && echo no || echo yes)" "a version bump changes the rendered script"
 printf '[data]\ndotfiles_version = "7.7.7"\n' >"$WORK/cz/chezmoi.toml"
 H="$WORK/ui-home"
 mkdir -p "$H/.local/share/dot-ui"
-: >"$H/.local/share/dot-ui/main.go"
+: >"$H/.local/share/dot-ui/Cargo.toml"
+real_library <"$WORK/ui.raw" >"$WORK/ui.sh"
 env -i ${BASH_ENV:+BASH_ENV="$BASH_ENV"} ${PS4:+PS4="$PS4"} ${COV_TRACE_FILE:+COV_TRACE_FILE="$COV_TRACE_FILE"} ${COV_ROOT:+COV_ROOT="$COV_ROOT"} \
   HOME="$H" PATH="$WORK/stubs:/usr/bin:/bin" bash "$WORK/ui.sh" >/dev/null 2>&1
-assert_contains "-ldflags -X main.version=7.7.7" "$(cat "$H/go.calls" 2>/dev/null)" "go build sets main.version"
+assert_equals "7.7.7 $H/.cache/dot/rust/dot-ui" "$(cat "$H/cargo.calls" 2>/dev/null)" "cargo gets the version, and a folder in the cache"
+assert_true "[[ -x '$H/.local/bin/dot-ui' ]]" "the binary is installed"
 
 test_start "dot_ai_tui_build_is_off_with_DOTFILES_AI_0"
 tui off0 DOTFILES_AI=0
@@ -129,11 +140,13 @@ assert_contains "The one you have is kept." "$OUT" "an older one stays"
 assert_equals "old" "$(cat "$H/.local/bin/dot-ai-tui")" "as it was"
 
 test_start "compiling_a_helper_makes_no_go_folder_in_the_home"
-render "$UI" | sed "s#^DOT_HELPER_LIB=.*#DOT_HELPER_LIB='$REPO_ROOT/lib/dot/install-go-helper.sh'#" >"$WORK/ui.sh"
+cp "$REPO_ROOT/defaults/run_onchange_27-build-dot-policy.sh.tmpl" "$SRC/"
+cp -R "$REPO_ROOT/defaults/dot_local/share/dot-policy" "$SRC/dot_local/share/"
+render run_onchange_27-build-dot-policy.sh.tmpl | real_library >"$WORK/policy.sh"
 go_home() {
-  mkdir -p "$1/.local/share/dot-ui"
-  : >"$1/.local/share/dot-ui/main.go"
-  env -i HOME="$1" PATH="$WORK/stubs:/usr/bin:/bin" bash "$WORK/ui.sh" >/dev/null 2>&1
+  mkdir -p "$1/.local/share/dot-policy"
+  : >"$1/.local/share/dot-policy/main.go"
+  env -i HOME="$1" PATH="$WORK/stubs:/usr/bin:/bin" bash "$WORK/policy.sh" >/dev/null 2>&1
   grep GOPATH "$1/go.calls"
 }
 assert_equals "GOPATH=$WORK/nogo/.cache/dot/go" "$(go_home "$WORK/nogo")" "its modules go into the cache"

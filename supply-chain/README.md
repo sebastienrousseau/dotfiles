@@ -48,7 +48,7 @@ and the verification step before any tag bump:
 | `package.json` | The npm package; it has no dependencies | Nothing to lock |
 | `flake.lock`, `nix/flake.lock` | Nix dev shell and package outputs | Yes |
 | `go.sum` files (`fuzz/`, `core/`, the Go modules under `defaults/dot_local/share/`) | Go dependencies | Yes: `go test` / `go build` verify checksums |
-| `lib/wasm-tools/Cargo.lock`, `lib/wasm-tools/fuzz/Cargo.lock` | Rust components and their fuzz targets | Yes: `rust.yml` runs `cargo --locked` |
+| `lib/wasm-tools/Cargo.lock`, `lib/wasm-tools/fuzz/Cargo.lock`, `Cargo.lock` of `dot-ui` and `dot-ai-tui` | Rust components and their fuzz targets | Yes: `rust.yml`, `rust-helpers.yml` and the release run `cargo --locked` |
 
 When osv.dev cannot be reached the check fails with its own exit status (2)
 and says that nothing was checked: run the job again.
@@ -117,7 +117,7 @@ Stated plainly, because the gaps matter more than the coverage:
 - **Reproducible by us, not yet by anyone else.** CI builds every release
   twice with the release's own scripts, on two machines and in two folders,
   and fails unless the archives, the installer, the `.deb`, the `.rpm` and the
-  Go helpers are byte for byte the same (`release-build.yml`,
+  compiled helpers are byte for byte the same (`release-build.yml`,
   `tools/ci/compare-release-builds.sh`). Both builds use GitHub's runners and
   the same day's distribution packages; no independent party rebuilds a
   release. The SBOMs record when they were made and are not reproducible.

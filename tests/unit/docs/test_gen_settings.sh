@@ -100,6 +100,12 @@ gen "$T"
 assert_equals "0:" "$RC:$OUT" "a flag nothing reads may say so"
 echo '{{ if .features.zsh }}x{{ end }}' >"$T/defaults/dot_config/private_a.conf.tmpl"
 refused "a flag that is read after all" "features.zsh is read by defaults/dot_config/private_a.conf.tmpl, but docs/settings.toml says it is not"
+tree rust
+mkdir -p "$T/defaults/dot_local/share/dot-x/src" "$T/defaults/dot_local/share/dot-x/tests"
+echo 'let shade = env.var("DOT_SHADE");' >"$T/defaults/dot_local/share/dot-x/src/main.rs"
+echo 'env.set("DOT_ONLY_TESTED")' >"$T/defaults/dot_local/share/dot-x/tests/screen.rs"
+refused "a variable only Rust reads" "DOT_SHADE is read by defaults/dot_local/share/dot-x/src/main.rs but is not in docs/settings.toml"
+assert_false "[[ '$OUT' == *DOT_ONLY_TESTED* ]]" "but not one only its tests set"
 tree new-file
 : >"$T/defaults/dot_newrc"
 # shellcheck disable=SC2088 # the message shows the tilde

@@ -4,7 +4,7 @@
 # An old shell or `go env -w` can retain a GOTMPDIR or GOROOT that no longer
 # matches the active `go` binary on PATH. Override them for this build only;
 # never rewrite the user's Go environment. VERSION, when set, becomes the
-# binary's main.version (dot-ui and dot-mcp print it); unset, it stays "dev".
+# binary's main.version (dot-mcp prints it); unset, it stays "dev".
 dot_build_go_binary() (
   set -euo pipefail
   umask 077
@@ -22,6 +22,34 @@ dot_build_go_binary() (
   mv -f "$dot_build_dir/binary" "$OUT" || exit 1
 )
 
+# The same for a helper in Rust. $VERSION is what `--version` prints.
+dot_build_rust_binary() (
+  set -euo pipefail
+  umask 077
+  # shellcheck disable=SC1090
+  source "$DOT_HELPER_LIB"
+  dot_binary="$(dot_compile_rust_helper "$SRC" "${VERSION:-dev}")" || exit 1
+  dot_build_file="$(mktemp "${OUT}.build.XXXXXX")" || exit 1
+  trap 'rm -f -- "$dot_build_file"' EXIT
+  cp "$dot_binary" "$dot_build_file" || exit 1
+  chmod 755 "$dot_build_file" || exit 1
+  mv -f "$dot_build_file" "$OUT" || exit 1
+)
+
+# _dot_compiler: cargo or go, whichever $SRC needs; fails when it is not here.
+_dot_compiler() (
+  if [[ -f "${DOT_HELPER_LIB:-}" ]]; then
+    # shellcheck disable=SC1090
+    source "$DOT_HELPER_LIB"
+    dot_cargo_path
+    compiler="$(dot_helper_compiler "$SRC")"
+  else
+    compiler=go
+  fi
+  printf '%s\n' "$compiler"
+  command -v "$compiler" >/dev/null 2>&1
+)
+
 # _dot_use_release_binary: install the release's signed binary as $OUT, or
 # fail having said why not.
 _dot_use_release_binary() (
@@ -35,24 +63,29 @@ _dot_use_release_binary() (
 )
 
 # dot_install_go_helper: install $OUT, at $VERSION, from the release's signed
-# binary, whether or not Go is here; else compile $SRC; else leave it out and
-# say what $WITHOUT it is like. It never fails: chezmoi would stop there, and
-# leave out every script after this one for a helper that dot works without.
+# binary, whether or not a compiler is here; else compile $SRC; else leave it
+# out and say what $WITHOUT it is like. It never fails: chezmoi would stop
+# there, and leave out every script after this one for a helper that dot works
+# without.
 dot_install_go_helper() {
-  local name
+  local name compiler build=dot_build_go_binary language=Go
   name="$(basename "$OUT")"
   mkdir -p "$(dirname "$OUT")"
   if _dot_use_release_binary; then
     echo "$name $VERSION: installed the signed release binary, $OUT"
-  elif ! command -v go >/dev/null 2>&1; then
-    echo "$name: NOT installed, and there is no Go to compile it. $WITHOUT It is tried again once Go or mise is installed, and at the next version." >&2
-  else
-    echo "$name: compiling it instead…"
-    if ! dot_build_go_binary; then
-      if [[ -x "$OUT" ]]; then WITHOUT="The one you have is kept."; fi
-      echo "$name: NOT installed: it could not be compiled, for the reason above. $WITHOUT It is tried again at the next version." >&2
-      return 0
-    fi
-    echo "$name $VERSION: compiled $OUT"
+    return 0
   fi
+  if ! compiler="$(_dot_compiler)"; then
+    [[ "$compiler" != cargo ]] || language="Rust (cargo)"
+    echo "$name: NOT installed, and there is no $language to compile it. $WITHOUT It is tried again once ${language%% *} or mise is installed, and at the next version." >&2
+    return 0
+  fi
+  [[ "$compiler" != cargo ]] || build=dot_build_rust_binary
+  echo "$name: compiling it instead…"
+  if ! "$build"; then
+    if [[ -x "$OUT" ]]; then WITHOUT="The one you have is kept."; fi
+    echo "$name: NOT installed: it could not be compiled, for the reason above. $WITHOUT It is tried again at the next version." >&2
+    return 0
+  fi
+  echo "$name $VERSION: compiled $OUT"
 }

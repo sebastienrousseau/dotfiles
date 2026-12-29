@@ -1,37 +1,21 @@
 {{ "#!/usr/bin/env bash" }}{{/* a script only once rendered: bash cannot parse this file */}}
 # run_onchange_25-build-dot-ai-tui.sh.tmpl
-# Installs the `dot ai` cockpit (Bubble Tea) as ~/.local/bin/dot-ai-tui when
-# its Go source or the version changes: the release's signed binary, or a build
-# of the source when there is none (go-build-command). Opt-in: only when
+# Installs the `dot ai` cockpit as ~/.local/bin/dot-ai-tui when its source or
+# the version changes: the release's signed binary, or a build of the source
+# when there is none (go-build-command). Opt-in: only when
 # DOTFILES_AI=1, or when the cockpit is already installed, to keep it fresh.
 {{- if ne .chezmoi.os "windows" }}
 
 set -euo pipefail
 
-# Source hashes baked in at render time so this script's content changes
-# when the cockpit source changes, retriggering chezmoi onchange.
-# Every non-test .go file is hashed, so a new source file cannot be missed.
-{{- range glob (joinPath .chezmoi.sourceDir "dot_local/share/dot-ai-tui/*.go") }}
-{{-   if not (hasSuffix "_test.go" .) }}
-# {{ base . }}: {{ include . | sha256sum }}
-{{-   end }}
-{{- end }}
-# go.mod:       {{ include "dot_local/share/dot-ai-tui/go.mod" | sha256sum }}
-# go.sum:       {{ include "dot_local/share/dot-ai-tui/go.sum" | sha256sum }}
-
-# What chezmoi saw when it rendered this script. Without mise or cosign to check
-# the release binary, and without Go to compile, the helper is left out (exit 0)
-# and chezmoi records the script as run; these lines change once one of them is
-# installed, so the next apply tries again.
-# release check: {{ if lookPath "mise" }}mise{{ else if lookPath "cosign" }}cosign{{ else }}absent{{ end }}
-# go: {{ if lookPath "go" }}present{{ else }}absent{{ end }}
+{{ template "helper-source-hashes" (dict "chezmoi" .chezmoi "name" "dot-ai-tui") }}
 # The opt-in below is read from the environment, so it is rendered here too:
 # setting DOTFILES_AI=1 later changes this line and the next apply builds.
 # opt-in: DOTFILES_AI={{ env "DOTFILES_AI" | default "0" }}
 
 SRC="$HOME/.local/share/dot-ai-tui"
 OUT="$HOME/.local/bin/dot-ai-tui"
-# The framework version, injected as main.version.
+# The framework version, which `--version` prints.
 VERSION={{ .dotfiles_version | quote }}
 WITHOUT="Without it there is no dot ai cockpit."
 DOT_HELPER_LIB={{ joinPath .chezmoi.sourceDir "../lib/dot/install-go-helper.sh" | quote }}
@@ -44,7 +28,7 @@ if [[ "${DOTFILES_AI:-0}" != "1" && ! -x "$OUT" ]]; then
   exit 0
 fi
 
-[[ -f "$SRC/main.go" ]] || {
+[[ -f "$SRC/main.go" || -f "$SRC/Cargo.toml" ]] || {
   echo "dot-ai cockpit: source not deployed yet — skipping."
   exit 0
 }
