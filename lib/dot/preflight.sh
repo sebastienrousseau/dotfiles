@@ -120,6 +120,15 @@ dot_install_mise() {
   command -v mise >/dev/null 2>&1
 }
 
+# dot_mise_missing: the tools mise's configuration pins that are not installed,
+# as one phrase ("a, b, c and 4 more"); nothing when none is missing. Read from
+# $HOME, so a project's own pins do not count.
+dot_mise_missing() {
+  (cd "$HOME" && mise ls --missing 2>/dev/null) | awk '
+    !seen[$1]++ { n++; if (n <= 5) out = out (n > 1 ? ", " : "") $1 }
+    END { if (n > 5) out = out " and " (n - 5) " more"; if (n) print out }'
+}
+
 # dot_ensure_mise <why>: mise present, or offered and installed with consent.
 # Returns 1 (having said why) when it is missing and was not installed.
 dot_ensure_mise() {

@@ -10,6 +10,8 @@ set -euo pipefail
 _TOOLS_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck source=../../../lib/dot/sdk.sh
 source "${DOT_SDK:-$_TOOLS_DIR/../../../lib/dot}/sdk.sh"
+# shellcheck source=../../../lib/dot/mise-source.sh
+source "${DOT_SDK:-$_TOOLS_DIR/../../../lib/dot}/mise-source.sh"
 
 dot_ui_command_banner "Tools" "${1:-}"
 
@@ -327,10 +329,15 @@ _tool_list() {
 # _tool_prune [--yes] [--dry-run]: uninstall what no config asks for; a dry
 # run without --yes, or with --dry-run.
 _tool_prune() {
+  local version
   dot_check_options "dot tool remove" "--yes -y --dry-run -n" "$@"
   case " $* " in
     *" --dry-run "* | *" -n "*) ;;
     *" --yes "* | *" -y "*)
+      if version="$(dot_mise_launcher_unpinned)"; then
+        ui_err "Kept" "dot still runs from release $version, which this would remove; run 'dot system update' first"
+        return 1
+      fi
       mise prune
       return
       ;;

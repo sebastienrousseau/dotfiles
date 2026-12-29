@@ -123,8 +123,7 @@ Every question is asked before anything runs:
    cask may need it (a cask installed from a `.pkg`); with no terminal to
    ask, it names those casks and upgrades everything else.
 
-Then it runs, as tracked steps: the Nix flake update and garbage collection
-(when a flake is present), the dotfiles (pull, [check who signed
+Then it runs, as tracked steps: the dotfiles (pull, [check who signed
 them](../../security/UPDATE_VERIFICATION.md), apply),
 `mise install` and `mise upgrade` (plus `mise self-update` for a mise that
 `dot` installed), the Neovim plugin sync, and the system-package upgrade you

@@ -190,17 +190,6 @@ assert_false "[[ \"\$(calls)\" == *'mise prune'* ]]" "and nothing is removed"
 test_start "a_prune_that_fails_is_a_failure"
 assert_contains "rc=1" "$(FAIL_mise=1 PRUNABLE=node@1 run '_dot_upgrade_prune; echo "rc=$?"')" "the step fails"
 
-# ── nix ─────────────────────────────────────────────────────────────────
-test_start "nix_steps_run_with_a_flake_and_nix"
-mkdir -p "$WORK/src/nix" && : >"$WORK/src/nix/flake.nix"
-out="$(run 'has_command() { true; }; _upgrade_step() { echo "step $1"; }; dot_upgrade_nix_steps "'"$WORK/src"'"')"
-assert_equals "step nix-flake|step nix-gc" "$(printf '%s\n' "$out" | paste -sd'|' -)" "flake update, then garbage collection"
-
-test_start "nix_steps_skip_without_nix"
-out="$(run 'has_command() { false; }; _upgrade_step() { echo "step $1"; }; dot_upgrade_nix_steps "'"$WORK/src"'"')"
-assert_equals "" "$out" "no nix, no nix steps"
-
-# ── mise ────────────────────────────────────────────────────────────────
 test_start "mise_installed_by_dot_self_updates"
 PATH_FIRST="$WORK/home/.local/bin"
 HOME="$WORK/home" PATH="$PATH_FIRST:$WORK/bin:/usr/bin:/bin" "$BASH_BIN" -c '

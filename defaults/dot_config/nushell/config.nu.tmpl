@@ -87,7 +87,6 @@ def notify-run [cmd: string] {
 def bg-upgrade [] {
     echo "🚀 Starting background upgrades..."
     if (which brew | length) > 0 { silent-run "brew upgrade" }
-    if (which nix | length) > 0 { silent-run "nix flake update" }
     silent-run "dot config update"
     echo "Check status with 'pueue status'"
 }

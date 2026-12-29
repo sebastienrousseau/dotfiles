@@ -77,7 +77,7 @@ Finish by reloading your session (`exec zsh`) or restarting the terminal.
 
 ### Async updates
 
-Run updates in the background; you'll get a status banner on the next shell launch:
+Run updates in the background. The command names the log, and `dot doctor` says so when the last update failed:
 
 ```bash
 dot config update --async

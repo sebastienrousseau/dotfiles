@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: Apache-2.0 OR MIT
 # Copyright (c) 2015-2026 Sebastien Rousseau
 # The toolchain side of `dot system update`: prerequisites and consent up front,
-# then mise, system-package and Nix phases, used by cmd_upgrade in
+# then mise and system-package phases, used by cmd_upgrade in
 # plugins/system/libexec/system.sh.
 # Sourced by plugins/system/libexec/system.sh after utils.sh; inherits
 # set -euo pipefail
@@ -126,15 +126,23 @@ _dot_upgrade_consent_hooks() {
 # _dot_upgrade_mise: missing tools installed, then everything upgraded, from
 # $HOME so the global config applies rather than a project's pins. mise
 # itself self-updates only when dot installed it from the release (brew and
-# distro packages update mise with the system).
+# distro packages update mise with the system). A failure in one step fails the
+# phase, but the others still run, and the last line names what is missing.
 _dot_upgrade_mise() (
   cd "$HOME" || exit 1
   export MISE_YES=1
+  rc=0
   if [[ "$(command -v mise)" == "$HOME/.local/bin/mise" ]]; then
-    mise self-update --yes
+    mise self-update --yes || rc=1
   fi
-  mise install
-  mise upgrade
+  mise install || rc=1
+  mise upgrade || rc=1
+  missing="$(dot_mise_missing)"
+  [[ -z "$missing" ]] || {
+    printf 'Not installed: %s. Try again with: cd ~ && mise install\n' "$missing" >&2
+    rc=1
+  }
+  exit "$rc"
 )
 
 # _dot_upgrade_system <pm>: the consented system-package upgrade.
@@ -183,12 +191,17 @@ dot_upgrade_aur_step() {
 # asks for. The last phase, because a mise-installed dotfiles that has just
 # been upgraded runs from one of them. When a tool is missing, its new version
 # did not install, and the old one may be all there is: keep them all (75 is
-# cmd_upgrade's EX_TEMPFAIL, a skip).
+# cmd_upgrade's EX_TEMPFAIL, a skip). The same when the dotfiles phase failed
+# and `dot` itself still runs from the old one.
 _dot_upgrade_prune() (
   cd "$HOME" || exit 1
   export MISE_YES=1
   if [[ -n "$(mise ls --missing 2>/dev/null)" ]]; then
     echo "kept: a tool did not install (mise ls --missing)"
+    exit 75
+  fi
+  if version="$(dot_mise_launcher_unpinned)"; then
+    echo "kept: dot still runs from release $version"
     exit 75
   fi
   n="$(mise ls --prunable 2>/dev/null | grep -c . || true)"
@@ -249,14 +262,6 @@ _dot_upgrade_pipx() {
   pipx reinstall-all && pipx upgrade-all
 }
 
-# dot_upgrade_nix_steps <src_dir>: the Nix phases, when a flake is present.
-dot_upgrade_nix_steps() {
-  [[ -f "$1/nix/flake.nix" ]] && has_command nix || return 0
-  # shellcheck disable=SC2016 # $1 is the sh -c positional, passed after _
-  _upgrade_step nix-flake "Nix flake" "updating…" -- sh -c 'cd "$1" && nix flake update' _ "$1"
-  _upgrade_step nix-gc "Nix GC" "collecting…" -- nix-collect-garbage -d
-}
-
 # dot_upgrade_hook_steps <src_dir>: dot cli hook install, when consented.
 # It runs after the dotfiles phase, so the installer is the one just pulled.
 dot_upgrade_hook_steps() {
@@ -301,7 +306,11 @@ dot_upgrade_pin_report() {
   while IFS= read -r line; do
     ui_info "Pin bump" "$line"
   done <"$1"
-  ui_info "Pins" "dot ai update moves them and installs the new releases"
+  if dot_source_is_mise "$(chezmoi source-path 2>/dev/null)"; then
+    ui_info "Pins" "the next release of the dotfiles can bring them; dot ai update installs what is pinned now"
+  else
+    ui_info "Pins" "dot ai update moves them and installs the new releases"
+  fi
 }
 
 # dot_upgrade_toolchain_steps [pin-list]: mise and system-package phases,

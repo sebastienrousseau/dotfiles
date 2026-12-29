@@ -107,7 +107,7 @@ update() {
   : >"$WORK/calls"
   RC=0
   if [[ "$how" == system ]]; then
-    set -- "$@" bash -c 'set -euo pipefail; source "$1/lib/dot/source-verify.sh"; source "$1/plugins/system/libexec/system/mise-source.sh"; source "$2"; _upgrade_dotfiles' _ "$WORK/tree" "$WORK/phase.sh"
+    set -- "$@" bash -c 'set -euo pipefail; source "$1/lib/dot/source-verify.sh"; source "$1/lib/dot/mise-source.sh"; source "$2"; _upgrade_dotfiles' _ "$WORK/tree" "$WORK/phase.sh"
   else
     set -- "$@" bash "$WORK/tree/scripts/ops/chezmoi-update.sh"
   fi
