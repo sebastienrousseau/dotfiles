@@ -7,6 +7,8 @@
 #
 #   env -i "${TRACE_ENV[@]}" bash …   env -i drops the tracer's variables
 #   trace_copy SRC DEST               cp, and the lines DEST runs count for SRC
+#   trace_as DEST SRC                 the same for a DEST made in another way, whose
+#                                     lines stand where they do in SRC
 #   trace_rc FILE RC                  a --rcfile that reads RC, for `bash -i`,
 #                                     which ignores BASH_ENV
 #   trace_code FILE CODE              CODE for `bash -i -c '. FILE'`
@@ -26,7 +28,11 @@ trace_copy() {
   local dest="$2"
   [[ ! -d "$dest" ]] || dest="${dest%/}/${1##*/}"
   cp "$1" "$dest" || return 1
-  [[ -z "${COV_TRACE_FILE:-}" ]] || printf '%s\t%s\n' "$dest" "$1" >>"${COV_TRACE_FILE%.trace}.copies"
+  trace_as "$dest" "$1"
+}
+
+trace_as() {
+  [[ -z "${COV_TRACE_FILE:-}" ]] || printf '%s\t%s\n' "$1" "$2" >>"${COV_TRACE_FILE%.trace}.copies"
 }
 
 # shellcheck disable=SC2016 # expanded by the shell that reads the file

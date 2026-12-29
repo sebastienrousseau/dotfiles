@@ -22,6 +22,8 @@ GATE="$REPO_ROOT/benches/test_perf_budgets.sh"
 DEFS="$(mktemp)"
 trap 'rm -f "$DEFS"' EXIT
 sed '/^# --- end of definitions: /,$d' "$GATE" >"$DEFS"
+source "$SCRIPT_DIR/../../framework/trace_env.sh"
+trace_as "$DEFS" "$GATE"
 if ! grep -q '^_budget_verdict() {' "$DEFS" || ! source "$DEFS"; then
   printf 'could not source the definitions of %s\n' "$GATE"
   exit 1

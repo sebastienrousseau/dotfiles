@@ -20,7 +20,7 @@ check_regression() {
   local baseline
   baseline=$(jq -r "select(.metric == \"$metric\") | .value" "$BASELINE_FILE" | tail -1)
 
-  if [[ -n "$baseline" && "$baseline" != "null" ]]; then
+  if [[ "$baseline" =~ ^[1-9][0-9]*$ ]]; then
     local pct_change=$(((current - baseline) * 100 / baseline))
     if [[ $pct_change -gt $REGRESSION_THRESHOLD ]]; then
       echo "REGRESSION: $metric increased by ${pct_change}% (baseline: ${baseline}ms, current: ${current}ms)"
@@ -58,7 +58,7 @@ main() {
     value=$(echo "$line" | jq -r '.value')
 
     if ! check_regression "$metric" "$value"; then
-      ((regressions++))
+      regressions=$((regressions + 1))
     fi
   done <"$latest"
 

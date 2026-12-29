@@ -10,6 +10,7 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REAL_ROOT="$(cd "$SCRIPT_DIR/../../.." && pwd)"
 source "$SCRIPT_DIR/../../framework/assertions.sh"
 source "$SCRIPT_DIR/../../framework/host_path.sh"
+source "$SCRIPT_DIR/../../framework/trace_env.sh"
 
 BENCH="$REAL_ROOT/benches/dot_command_bench.sh"
 WORK="$(mktemp -d "${TMPDIR:-/tmp}/bench-modes.XXXXXX")"
@@ -126,5 +127,18 @@ bench --budget-ms 1
 assert_equals 1 "$RC" "over the budget"
 assert_contains "::error::3 case(s) exceeded the 1ms budget" "$ERR" "the count is reported"
 assert_contains "(> 1ms)" "$ERR" "each slow case is reported"
+
+test_start "bench_help_only_is_the_last_word"
+bench --full --help-only
+assert_contains "mode       : help" "$OUT" "it takes --full back"
+assert_not_contains "invocations" "$OUT" "and runs no case"
+
+# A clock that gives no time: a copy of the bench beside such a timing.sh.
+test_start "bench_fails_without_a_clock"
+trace_copy "$BENCH" "$FAKE/benches"
+printf '_time_once() { printf "CLOCK_UNUSABLE x"; return 1; }\n_median() { echo 1; }\n' >"$FAKE/benches/timing.sh"
+BENCH="$FAKE/benches/dot_command_bench.sh" bench
+assert_equals 1 "$RC" "no time is not a pass"
+assert_contains "::error::help:ai: dot ai --help: CLOCK_UNUSABLE x" "$ERR" "each case says why"
 
 print_summary

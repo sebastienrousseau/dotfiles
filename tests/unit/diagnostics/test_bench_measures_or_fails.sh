@@ -11,6 +11,7 @@ set -uo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="${REPO_ROOT:-$(cd "$SCRIPT_DIR/../../.." && pwd)}"
 source "$SCRIPT_DIR/../../framework/assertions.sh"
+source "$SCRIPT_DIR/../../framework/trace_env.sh"
 
 BENCH="$REPO_ROOT/benches/bench.sh"
 BASH_BIN="$(command -v bash)"
@@ -61,7 +62,7 @@ make_path() {
 run_bench() {
   local path="$1" out rc
   shift
-  out="$(env -i HOME="$WORK" PATH="$path" "$@" "$BASH_BIN" "$BENCH" --quick 2>&1 </dev/null)"
+  out="$(env -i "${TRACE_ENV[@]}" HOME="$WORK" PATH="$path" "$@" "$BASH_BIN" "$BENCH" --quick 2>&1 </dev/null)"
   rc=$?
   printf '%s|%s' "$rc" "$out"
 }

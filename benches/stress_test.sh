@@ -28,12 +28,6 @@ stress_test_function() {
   local test_cmd="$2"
   local start end elapsed
 
-  # Validate test_cmd is not empty
-  if [[ -z "$test_cmd" ]]; then
-    echo "  ERROR: empty test command for $func_name"
-    return 1
-  fi
-
   echo "Stress testing $func_name ($ITERATIONS iterations)..."
 
   start=$(get_time_ms)

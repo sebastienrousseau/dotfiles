@@ -121,7 +121,7 @@ benchmark_function_sourcing() {
   local failures=0
   local count=0
 
-  for func_file in "$REPO_ROOT"/defaults/.chezmoitemplates/functions/*.sh; do
+  for func_file in "$REPO_ROOT"/defaults/.chezmoitemplates/functions/*/*.sh; do
     [[ -f "$func_file" ]] || continue
     count=$((count + 1))
     local name
@@ -131,7 +131,7 @@ benchmark_function_sourcing() {
 
     if [[ $time_ms -gt $FUNCTION_LOAD_THRESHOLD_MS ]]; then
       printf '%b\n' "  ${YELLOW}⚠ WARN${NC}: $name took ${time_ms}ms to source"
-      ((failures++))
+      failures=$((failures + 1))
     fi
   done
 
@@ -154,7 +154,7 @@ benchmark_memory_usage() {
 
   # Source all functions
   local count=0
-  for func_file in "$REPO_ROOT"/defaults/.chezmoitemplates/functions/*.sh; do
+  for func_file in "$REPO_ROOT"/defaults/.chezmoitemplates/functions/*/*.sh; do
     [[ -f "$func_file" ]] || continue
     count=$((count + 1))
     source "$func_file" 2>/dev/null || true
