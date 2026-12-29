@@ -203,7 +203,7 @@ else
   printf 'copilot\t1\t1.0.11\naider\t1\t0.86.1\nollama\t1\t0.12.0\n' >>"$CACHE"
   : >"$CALLS"
   # PATH without mise: the install offer needs mise, so it is skipped.
-  rc="$(DOTFILES_ACCESSIBILITY=1 GUM_LAUNCH="Copilot CLI      — agent" tty_ai)"
+  rc="$(GUM_LAUNCH="Copilot CLI      — agent" tty_ai)"
   assert_equals "0" "$rc" "launcher flow exits 0"
   assert_file_contains "$CALLS" "ARGS: choose --header Select an AI CLI" "picker uses Select wording"
   picker="$(sed -n '/ARGS: choose --header Select an AI CLI/,$p' "$CALLS" | sed -n '2,4p')"
