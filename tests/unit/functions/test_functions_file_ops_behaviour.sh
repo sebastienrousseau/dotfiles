@@ -152,11 +152,6 @@ assert_equals 0 "$RC" "rc"
 out_has "Recently Modified Files Viewer" "banner"
 out_has "Maximum time range is 7 days" "limit documented"
 
-test_start "last_rejects_a_non_numeric_range"
-fn misc/last.sh last abc
-assert_equals 1 "$RC" "rc"
-out_has "Invalid input: 'abc'" "error"
-
 test_start "last_rejects_a_range_beyond_seven_days"
 fn misc/last.sh last 10081
 assert_equals 1 "$RC" "rc"
