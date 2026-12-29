@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: Apache-2.0 OR MIT
 # Copyright (c) 2015-2026 Sebastien Rousseau
-FROM node@sha256:0e0ff40c39bc087845bfb27465a0df4ea419520094bc35842ff83dd8cbe6f9b6
+FROM node@sha256:92161bd46fb90ae229ff170d73c37f231bb152f52d2264b72b8ac5d00c760f21
 RUN apt-get update && apt-get install -y --no-install-recommends \
     ca-certificates python3 python3-pil kitty tmux xvfb xauth xdotool \
     imagemagick fonts-dejavu-core fontconfig x11-utils xterm \
