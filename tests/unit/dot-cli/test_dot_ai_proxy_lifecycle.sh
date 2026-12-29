@@ -148,6 +148,14 @@ DOT_AI_API_KEY=explicit-key px_run local on
 assert_file_contains "$CONFIG/ai-local.env" 'ANTHROPIC_AUTH_TOKEN="explicit-key"' \
   "DOT_AI_API_KEY overrides the token file"
 
+test_start "ai_proxy_routing_files_are_private_again"
+chmod 644 "${CONFIG:?}/ai-local.env" "${CONFIG:?}/ai-local.fish"
+px_run local on
+for f in env fish; do
+  perms="$(stat -c '%a' "$CONFIG/ai-local.$f" 2>/dev/null || stat -f '%Lp' "$CONFIG/ai-local.$f" 2>/dev/null)"
+  assert_equals "600" "$perms" "ai-local.$f holds the key: only you can read it"
+done
+
 test_start "ai_proxy_status_reports_routing_on"
 assert_file_exists "$CONFIG/ai-local.env" "the posix routing file should be written"
 px_run status

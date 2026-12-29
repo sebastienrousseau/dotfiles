@@ -11,9 +11,12 @@ into a temporary directory per test.
 
 from __future__ import annotations
 
+import contextlib
 import http.client
 import importlib.util
+import io
 import os
+import socket
 import sys
 import tempfile
 import threading
@@ -246,6 +249,31 @@ class Http(unittest.TestCase):
         self.assertEqual(400, self.req("POST", "/v1/messages", body="{bad")[0])
         self.assertEqual(404, self.req("POST", "/v1/other", body="{}")[0])
         self.assertEqual(400, self.req("POST", "/v1/messages", body='{"messages":[]}')[0])
+
+    def test_a_body_of_the_wrong_shape_is_answered(self):
+        said = '"messages":[{"role":"user","content":"hi"}]'
+        bodies = ["[]", "5", '"x"', "null", '{"messages":5}', '{"messages":["x"]}', '{"messages":[{"content":5}]}',
+                  "{%s,\"tools\":5}" % said,
+                  '{%s,"tools":[{"type":"function","function":"x"}]}' % said, '{%s,"tool_choice":[1]}' % said,
+                  "[" * 100000]
+        for body in bodies:
+            with self.subTest(body=body[:60]):
+                self.assertEqual(400, self.req("POST", "/v1/messages", body=body)[0])
+
+    def test_a_log_line_holds_no_escape_and_no_query(self):
+        said = io.StringIO()
+        with contextlib.redirect_stderr(said):
+            with socket.create_connection(("127.0.0.1", self.srv.PORT), timeout=10) as sock:
+                sock.sendall(b"GET /nope?key=made-up\x1b[2J HTTP/1.1\r\nHost: 127.0.0.1:%d\r\n\r\n" % self.srv.PORT)
+                sock.recv(4096)
+        self.assertIn("GET /nope", said.getvalue())
+        self.assertNotIn("made-up", said.getvalue())
+        self.assertNotIn("\x1b", said.getvalue())
+
+    def test_two_host_headers_are_refused(self):
+        with socket.create_connection(("127.0.0.1", self.srv.PORT), timeout=10) as sock:
+            sock.sendall(b"GET / HTTP/1.1\r\nHost: 127.0.0.1:%d\r\nHost: evil.example\r\n\r\n" % self.srv.PORT)
+            self.assertIn(b" 403 ", sock.recv(4096).split(b"\r\n")[0])
 
     def test_no_key_configured_fails_closed(self):
         self.srv.API_KEY = ""

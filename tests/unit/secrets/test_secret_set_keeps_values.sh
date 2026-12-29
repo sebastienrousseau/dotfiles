@@ -58,6 +58,20 @@ assert_not_contains "Stored" "$OUT" "and no word of success"
 assert_equals "old-value" "$(cat "$STORED")" "the old value is still there"
 assert_equals "DEMO.age" "$(ls -A "$BOX/store")" "and no half file beside it"
 
+test_start "a_stopped_write_leaves_nothing_behind"
+sandbox_stub age <<'EOF'
+while [ $# -gt 0 ]; do [ "$1" != -o ] || out="$2"; shift; done
+cat >/dev/null
+printf half >"$out"
+kill -TERM "$PPID"
+EOF
+before="$(find "$WORK" -maxdepth 1 -name 'tmp.*' | sort)"
+store_with plain-enc $'made-up\n'
+assert_false "[[ $RC -eq 0 ]]" "it does not count as stored"
+assert_equals "old-value" "$(cat "$STORED")" "the old value is still there"
+assert_equals "DEMO.age" "$(ls -A "$BOX/store")" "and no half file beside it"
+assert_equals "$before" "$(find "$WORK" -maxdepth 1 -name 'tmp.*' | sort)" "nor in the temporary folder"
+
 # Keeps what it is given, in the open: this one is a stand-in.
 sandbox_stub age <<'EOF'
 while [ $# -gt 0 ]; do [ "$1" != -o ] || out="$2"; shift; done

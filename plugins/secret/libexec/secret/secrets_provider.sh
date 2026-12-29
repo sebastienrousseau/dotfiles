@@ -171,8 +171,7 @@ dot_secrets_get_pass() {
 }
 
 dot_secrets_store_plain_enc() {
-  local key="$1" value="$2"
-  local tmp_rec file new
+  local key="$1" value="$2" recipient
   [[ -f "$DOT_SECRETS_AGE_KEY" ]] || {
     echo "age key not found: $DOT_SECRETS_AGE_KEY" >&2
     return 1
@@ -186,31 +185,28 @@ dot_secrets_store_plain_enc() {
     return 1
   }
   dot_secrets_ensure_layout
-  tmp_rec="$(umask 077 && mktemp)"
-  file="$DOT_SECRETS_STORE_DIR/${key}.age"
-
-  # No RETURN trap here. A RETURN trap set inside a function also fires when
-  # its CALLER returns, and by then `tmp_rec` — local to this function — is
-  # out of scope: under `set -u` the trap aborted dot_secrets_set with
-  # "tmp_rec: unbound variable" AFTER the encrypted file had been written, so
-  # `dot secret set` reported failure on a write that had succeeded. Clean up
-  # explicitly on both paths instead.
-  if ! age-keygen -y "$DOT_SECRETS_AGE_KEY" >"$tmp_rec"; then
-    rm -f "$tmp_rec"
+  if ! recipient="$(age-keygen -y "$DOT_SECRETS_AGE_KEY")"; then
     echo "failed to derive the age recipient from $DOT_SECRETS_AGE_KEY" >&2
     return 1
   fi
-  # Written beside the old value and moved over it when whole, so a write that
-  # stops half way loses nothing.
-  if ! new="$(mktemp "$DOT_SECRETS_STORE_DIR/.new.XXXXXX")" ||
-    ! printf "%s" "$value" | age -R "$tmp_rec" -o "$new" ||
-    ! chmod 600 "$new" || ! mv -f "$new" "$file"; then
-    rm -f "$tmp_rec" ${new:+"$new"}
+  if ! _dot_secrets_replace "$DOT_SECRETS_STORE_DIR/${key}.age" "$recipient" "$value"; then
     echo "could not encrypt the value of $key" >&2
     return 1
   fi
-  rm -f "$tmp_rec"
 }
+
+# _dot_secrets_replace FILE RECIPIENT VALUE: VALUE encrypted, beside the old
+# FILE and moved over it when whole: a write that stops half way loses
+# nothing. In a subshell, whose trap clears up however it ends.
+_dot_secrets_replace() (
+  new=""
+  trap '[[ -z "$new" ]] || rm -f "$new"' EXIT
+  trap 'exit 130' INT
+  trap 'exit 143' TERM HUP
+  new="$(mktemp "${1%/*}/.new.XXXXXX")" &&
+    printf "%s" "$3" | age -r "$2" -o "$new" &&
+    chmod 600 "$new" && mv -f "$new" "$1"
+)
 
 dot_secrets_get_plain_enc() {
   local key="$1"

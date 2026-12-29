@@ -34,6 +34,7 @@ Stdlib only — runs on any python3.
 import hmac
 import json
 import os
+import re
 import secrets
 import shutil
 import subprocess
@@ -474,7 +475,10 @@ class Handler(BaseHTTPRequestHandler):
     timeout = REQUEST_TIMEOUT
 
     def log_message(self, fmt, *args):  # quieter default logging
-        log(fmt % args)
+        """One line a request: no query, which can hold a key, and nothing
+        that acts on the terminal the log is read in."""
+        line = re.sub(r"\?[^\s\"']*", "", fmt % args)
+        log("".join(c if c.isprintable() else f"\\x{ord(c):02x}" for c in line))
 
     def _authed(self):
         if not API_KEY:  # main() always sets one; fail closed regardless
@@ -492,8 +496,8 @@ class Handler(BaseHTTPRequestHandler):
     def _host_allowed(self):
         """Refuse requests whose Host header names anything but this server.
         A DNS-rebinding page reaches 127.0.0.1 under its own hostname."""
-        host = (self.headers.get("host") or "").strip().lower()
-        return host in allowed_hosts()
+        hosts = self.headers.get_all("host") or []
+        return len(hosts) == 1 and hosts[0].strip().lower() in allowed_hosts()
 
     def parse_request(self):
         if not super().parse_request():
@@ -617,7 +621,7 @@ class Handler(BaseHTTPRequestHandler):
             raise Refused(413, "request too large")
         try:
             return json.loads(self.rfile.read(length) or b"{}")
-        except json.JSONDecodeError:
+        except (ValueError, RecursionError):
             raise Refused(400, "invalid JSON body") from None
 
     def _protocol(self):
@@ -663,8 +667,12 @@ class Refused(Exception):
 def _shape(body):
     try:
         shaped = shape_request(body, DEFAULT_MODEL)
+        resolve_model(shaped.model)
     except ValueError as exc:
         raise Refused(400, str(exc)) from None
+    except (AttributeError, KeyError, TypeError, RecursionError):
+        # A list where an object belongs, a number for a text, and the like.
+        raise Refused(400, "the body does not have the shape of a request") from None
     if not shaped.prompt and not shaped.system:
         raise Refused(400, "no message content")
     return shaped

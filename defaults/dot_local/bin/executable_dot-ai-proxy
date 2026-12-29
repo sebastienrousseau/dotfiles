@@ -316,6 +316,9 @@ local_on() {
   mkdir -p "$CONFIG_DIR"
   (
     umask 077
+    # They hold the key: private before it is in them, also when they were not.
+    touch "$ENV_SH" "$ENV_FISH"
+    chmod 600 "$ENV_SH" "$ENV_FISH"
     cat >"$ENV_SH" <<EOF
 # Managed by 'dot ai' — routing for NON-Claude AI tools only.
 # Consumed per-invocation by 'dot ai <tool>'; NOT sourced into your shell.
