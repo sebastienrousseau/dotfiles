@@ -210,14 +210,14 @@ _fleet_apply_validate() {
   if [[ -n "$twice" ]]; then
     ui_err "$twice" "named twice in $hosts_file"
     _fleet_stop=1
-    return 0
+    return
   fi
   while IFS=$'\t' read -r name ssh profile; do
     [[ -n "$name" ]] || continue
     if ! why="$(fleet_host_check "$name" "$ssh")"; then
       ui_err "$name" "$why"
       _fleet_stop=1
-      return 0
+      return
     fi
   done <<<"$entries"
 }
