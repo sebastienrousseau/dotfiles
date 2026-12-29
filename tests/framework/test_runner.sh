@@ -28,6 +28,10 @@ source "$SCRIPT_DIR/git_env.sh"
 # Once for the whole run: workers inherit a PATH of real mise installs.
 # shellcheck source=mise_env.sh disable=SC1091
 source "$SCRIPT_DIR/mise_env.sh"
+# shellcheck source=home_env.sh disable=SC1091
+source "$SCRIPT_DIR/home_env.sh"
+dot_test_home_keep_caches
+dot_test_home_leave_session
 
 if [[ ! -d "$REPO_ROOT" ]]; then
   echo "Error: REPO_ROOT is not a valid directory: $REPO_ROOT" >&2
@@ -81,7 +85,11 @@ unset _shim
 # directory are cleared.
 rm -f "$_runner_hermetic_bin"/{curl,wget,cargo,rustup,go}
 _runner_guard_bin="$(cd "$(mktemp -d "${TMPDIR:-/tmp}/dotfiles-guards.XXXXXX")" && pwd)"
-trap 'rm -rf "$_runner_guard_bin"' EXIT
+# Each test file's own home folder, below one folder of this run.
+_runner_homes="$(cd "$(mktemp -d "${TMPDIR:-/tmp}/dotfiles-homes.XXXXXX")" && pwd)"
+export _runner_homes
+# Go makes its module folders read-only, which would keep rm from them.
+trap 'chmod -R u+w "${_runner_homes:?}" 2>/dev/null; rm -rf "${_runner_guard_bin:?}" "${_runner_homes:?}"' EXIT
 cat >"$_runner_guard_bin/guard" <<'GUARD'
 #!/usr/bin/env bash
 # Hermetic guard written by tests/framework/test_runner.sh.
@@ -215,6 +223,12 @@ describe_exit() {
   fi
 }
 
+# run_test_file_at_home <file>: run it, bounded, in a home folder of its own.
+run_test_file_at_home() (
+  dot_test_home_use "$(mktemp -d "$_runner_homes/XXXXXX")"
+  DOT_TEST_NEEDS="$(test_needs "$1")" run_bounded "$TEST_FILE_TIMEOUT" bash "$1" </dev/null
+)
+
 # Run a single test file in serial mode (live output).
 run_test_file_serial() {
   local test_file="$1"
@@ -231,7 +245,7 @@ run_test_file_serial() {
   echo "─────────────────────────────────────"
 
   local exit_status=0
-  DOT_TEST_NEEDS="$(test_needs "$test_file")" run_bounded "$TEST_FILE_TIMEOUT" bash "$test_file" </dev/null 2>&1 | tee "$temp_results" || exit_status=$?
+  run_test_file_at_home "$test_file" 2>&1 | tee "$temp_results" || exit_status=$?
 
   local results_line
   results_line=$(grep "^RESULTS:" "$temp_results" | tail -1) || true
@@ -286,7 +300,7 @@ run_test_file_worker() {
     echo "Running: $(basename "$test_file")"
     echo "─────────────────────────────────────"
     local exit_status=0
-    DOT_TEST_NEEDS="$(test_needs "$test_file")" run_bounded "$TEST_FILE_TIMEOUT" bash "$test_file" </dev/null 2>&1 || exit_status=$?
+    run_test_file_at_home "$test_file" 2>&1 || exit_status=$?
     # Append exit status sentinel for the aggregator
     printf 'EXIT_STATUS:%d\n' "$exit_status"
   } >"$out_file" 2>&1
@@ -344,7 +358,7 @@ run_test_list_parallel() {
   # shellcheck disable=SC2064  # capture $out_dir at trap-registration time
   trap "rm -rf '$out_dir'" RETURN
 
-  export -f run_test_file_worker run_bounded describe_exit test_needs
+  export -f run_test_file_worker run_test_file_at_home run_bounded describe_exit test_needs dot_test_home_use
   export TEST_FILE_TIMEOUT
   local -a primary_files=() quiet_files=() deferred_inv=()
   local f

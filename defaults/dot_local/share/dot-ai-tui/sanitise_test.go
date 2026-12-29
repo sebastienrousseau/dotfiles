@@ -100,6 +100,7 @@ func TestPumpChunksFlushesTruncatedRune(t *testing.T) {
 }
 
 func TestStartStreamStripsTerminalEscapes(t *testing.T) {
+	t.Setenv("XDG_STATE_HOME", t.TempDir()) // a finished turn is saved
 	orig := execCommand
 	defer func() { execCommand = orig }()
 	execCommand = func(string, ...string) *exec.Cmd {

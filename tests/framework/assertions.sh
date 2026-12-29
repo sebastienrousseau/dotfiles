@@ -65,6 +65,10 @@ export MISE_YES=1
 # Real binaries, not mise shims, and no auto-install; see mise_env.sh.
 # shellcheck source=mise_env.sh disable=SC1091
 source "$(dirname "${BASH_SOURCE[0]}")/mise_env.sh"
+# A home folder that is thrown away, for a test file run by hand as well.
+# shellcheck source=home_env.sh disable=SC1091
+source "$(dirname "${BASH_SOURCE[0]}")/home_env.sh"
+dot_test_home_rerun "$@"
 # Headless test execution: no test may open browser windows, GUI editors,
 # terminal sessions, Finder windows, or desktop notifications.
 export DOT_OPENER=true

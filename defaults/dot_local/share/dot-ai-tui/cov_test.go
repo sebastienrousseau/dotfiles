@@ -224,6 +224,7 @@ func TestStartStreamAndExec(t *testing.T) {
 
 // ── Update / key routing ────────────────────────────────────────────────────
 func TestUpdateMsgs(t *testing.T) {
+	t.Setenv("XDG_STATE_HOME", t.TempDir()) // a finished turn is saved
 	m := sized()
 	// spinner tick while running (and not running)
 	m.running = true

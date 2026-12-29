@@ -315,6 +315,7 @@ def run_test(repo: Path, test: str, timeout: int) -> tuple[str, float]:
     env = {
         "PATH": os.environ.get("PATH", "/usr/bin:/bin"),
         "HOME": str(home),
+        "DOT_TEST_HOME": str(home),
         "TMPDIR": str(home),
         "REPO_ROOT": str(repo),
         "TESTS_DIR": str(repo / "tests"),
