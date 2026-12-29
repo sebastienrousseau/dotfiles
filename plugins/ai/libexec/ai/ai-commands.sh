@@ -281,7 +281,8 @@ _ai_doctor_sandbox() {
   if why="$(dot_sandbox_prepare true "$dir" 2>&1)"; then
     ui_ok "Sandbox" "works here"
   else
-    ui_err "Sandbox" "agents do not start: $(sed 's/^dot sandbox: //' <<<"$why" | head -n 1)"
+    # The last line before the refusal: what to do, or else what went wrong.
+    ui_err "Sandbox" "agents do not start: $(sed 's/^dot sandbox: //; /^not started: /d' <<<"$why" | tail -n 1)"
   fi
   rmdir "$dir"
 }
