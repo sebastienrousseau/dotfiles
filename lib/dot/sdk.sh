@@ -332,10 +332,10 @@ dot_command_summary() {
   printf '%s\n' "${summary:-Run a dotfiles command.}"
 }
 
-## dot_ui_command_banner <section> [command] [args...] — print the logo and what the command does; nothing with --json.
+## dot_ui_command_banner <section> [command] [args...] — print the logo and what the command does; nothing with --json. bin/dot says which command it is (DOT_COMMAND); [command] is for a script run without it.
 dot_ui_command_banner() {
   local section="${1:-Dot}"
-  local cmd="${2:-}"
+  local cmd="${DOT_COMMAND:-${2:-}}"
   shift 2 || true
   local version summary
 

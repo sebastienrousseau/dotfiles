@@ -383,6 +383,9 @@ _dispatch() {
 }
 
 _dot_names "$COMMAND" "$@"
+# What the user asked for, by its full name, for the banner: a route may have
+# another name inside.
+export DOT_COMMAND="${_CMD_SPELLED:-$COMMAND}"
 set -- "${_ARGV[@]}"
 COMMAND="$1"
 shift
