@@ -75,18 +75,25 @@ jobs:
       # The agent sandbox (bubblewrap) and the egress test (unshare) need user
       # namespaces, which Ubuntu 24.04's AppArmor knob takes from programs
       # without a profile. DOT_REQUIRE_SANDBOX fails their tests, not skips.
-      # The zsh tests skip without zsh, and two others without ripgrep.
-      - name: Install zsh, ripgrep and bubblewrap, and allow user namespaces
+      # The zsh tests skip without zsh, and one of the archives without bsdtar.
+      - name: Install zsh, bsdtar and bubblewrap, and allow user namespaces
         run: |
           set -euo pipefail
           sudo apt-get update -q
-          sudo apt-get install -y --no-install-recommends bubblewrap ripgrep zsh
+          sudo apt-get install -y --no-install-recommends bubblewrap libarchive-tools zsh
           knob=/proc/sys/kernel/apparmor_restrict_unprivileged_userns
           if [[ -e "$knob" ]]; then
             sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
           fi
           bwrap --unshare-user --ro-bind / / --proc /proc true
           echo "DOT_REQUIRE_SANDBOX=1" >>"$GITHUB_ENV"
+
+      # Neovim, Nushell, bat, delta and the others that dot configures: the
+      # same list as on macOS (flake-detector.yml).
+      - name: Install the programs dot configures
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash tools/ci/install-test-tools.sh
 
       # tests/integration/test_migration_guides.sh runs the commands of the
       # migration guides; without these tools it would skip them.

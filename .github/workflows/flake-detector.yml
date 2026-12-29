@@ -55,7 +55,7 @@ jobs:
   rerun:
     name: Flakes / ${{ matrix.os }} / run ${{ matrix.pass }}
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 60
+    timeout-minutes: 75
     strategy:
       fail-fast: false
       matrix:
@@ -89,6 +89,13 @@ jobs:
         run: |
           brew install bash shellcheck
           echo "$(brew --prefix)/bin" >>"$GITHUB_PATH"
+
+      # Neovim, Nushell, bat, delta and the others that dot configures, and
+      # fish, for which Linux has its own step in reusable-test-suite.yml.
+      - name: Install the programs dot configures
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash tools/ci/install-test-tools.sh fish gnupg:gpg
 
       - name: Run the unit suite
         env:

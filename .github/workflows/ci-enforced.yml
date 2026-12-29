@@ -217,8 +217,9 @@ jobs:
       run_integration: true
       run_strict_checks: true
       # Mirrors ci.yml: the 10,526-test full suite exceeded the former 15m
-      # budget while integration was still making progress.
-      timeout_minutes: 25
+      # budget while integration was still making progress, and 24,000 tests
+      # took 21 of 25 minutes on 2026-12-29.
+      timeout_minutes: 45
 
   # ----------------------------------------------------------------------------
   # Ratchets and the mutation gate live here so Merge Gate (a required check)
