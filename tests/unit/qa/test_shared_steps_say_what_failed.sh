@@ -28,6 +28,33 @@ with_functions lib/dot/agent-sandbox.sh _sbx_workspace 'SBX_WS="$HOME"; SBX_WRIT
 assert_equals "0|cannot enter $H
 1 0" "$RC|$OUT" "and may write nowhere"
 
+test_start "a_session_is_not_kept_where_no_file_can_be_made"
+with_functions plugins/session/libexec/saved.sh saved_keep '_saved_dir() { echo saved; }; mktemp() { return 1; }; rc=0; saved_keep work . top || rc=$?; echo "$rc"; ls saved'
+assert_equals "0|1" "$RC|$OUT" "it fails, and leaves nothing"
+with_functions plugins/session/libexec/saved.sh saved_keep '_saved_dir() { echo saved; }; mv() { return 1; }; rc=0; saved_keep work . top || rc=$?; echo "$rc"; ls -A saved'
+assert_equals "0|1" "$RC|$OUT" "nor half of one"
+
+test_start "a_copy_that_cannot_be_read_is_not_in_a_list"
+with_functions lib/dot/generations.sh _dot_gen_old_manifest '_dot_gen_mode() { echo 644; }; _dot_gen_type() { echo file; }; _dot_gen_sum() { return 1; }; _DOT_GEN_META=m
+  mkdir old; echo x >old/a; rc=0; _dot_gen_old_manifest "$HOME/old" >list || rc=$?; echo "$rc"; cat list'
+assert_equals "0|1" "$RC|$OUT" "so the list is not taken for a whole one"
+with_functions lib/dot/generations.sh _dot_gen_old_manifest '_dot_gen_mode() { return 1; }; _dot_gen_type() { echo file; }; _dot_gen_sum() { echo 0; }; _DOT_GEN_META=m
+  mkdir old; echo x >old/a; rc=0; _dot_gen_old_manifest "$HOME/old" >list || rc=$?; echo "$rc"; cat list'
+assert_equals "0|1" "$RC|$OUT" "nor one without the permissions of a file"
+
+test_start "init_applies_only_when_it_was_asked_and_cloned"
+init='_init_aside() { :; }; _init_other_source() { :; }; ui_info() { :; }; ui_ok() { echo done; }; ui_err() { echo "$2"; }; chezmoi() { return "$CLONE"; }; _init_apply() { echo applied; }; '
+with_functions plugins/config/libexec/init.sh _init_run "$init"'CLONE=0; _init_run url src 0; _init_run url src 1; CLONE=3; _init_run url src 1 || echo "$?"'
+assert_equals "0|done
+applied
+done
+chezmoi exited 3
+3" "$RC|$OUT" "a failed clone is applied by nobody"
+with_functions plugins/config/libexec/init.sh _init_run "$init"'ui_info() { [[ "$1" != Kept ]] || echo "$2"; }; CLONE=0; _init_run url src 0; _init_aside() { echo old; }; _init_run url src 0'
+assert_equals "0|done
+what was in src is now in old
+done" "$RC|$OUT" "what was moved aside is named, when there was something"
+
 # ── checks ───────────────────────────────────────────────────────────────────
 test_start "a_list_that_find_could_not_finish_is_none"
 with_functions scripts/security/policy-files.sh _found_files 'REPO_ROOT=. LIST=list; find() { return 1; }; rc=0; _found_files x || rc=$?; echo "$rc"'
@@ -47,6 +74,11 @@ chmod +x "${WORK:?}/tools/shellcheck" "${WORK:?}/tools/opa"
 OUT="$(HOME="$WORK" NO_COLOR=1 PATH="$WORK/tools:$PATH" "$BASH" "$REPO_ROOT/scripts/security/policy-show.sh" 2>&1)"
 assert_contains "Secrets scanning" "$OUT" "the checks are shown"
 assert_not_contains "is not installed" "$OUT" "and with every tool there is nothing to say"
+
+test_start "the_other_checks_of_the_manual_run_after_one_that_could_not"
+with_functions tools/docs/check-manual.sh check_links 'log() { :; }; fail() { echo "$1"; }; MANUAL_DIR=m; find() { return 1; }; check_links; echo next'
+assert_equals "0|the pages could not all be listed, so the link check is not complete
+next" "$RC|$OUT" "the failure is counted, not the end"
 
 test_start "a_script_that_cannot_be_read_has_no_preamble"
 with_functions tools/ci/check-shell-preamble.sh check_one 'echo x >s.sh; head() { return 1; }; rc=0; check_one s.sh || rc=$?; echo "$rc"'
