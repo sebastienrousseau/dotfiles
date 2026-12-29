@@ -2,6 +2,12 @@
 
 This file documents all notable changes to this project. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.2.579] - 2026-12-29
+
+### Fixed
+
+- atuin in bash saves each command once, from the first of a session on. After `ls`, `cd`, `pwd` or `exit`, which `HISTIGNORE` leaves out of bash's history, it saved the command before a second time, and it missed the first command. `HISTIGNORE` is no longer set where atuin runs, so those commands are in both histories.
+
 ## [0.2.578] - 2026-12-29
 
 ### Added
@@ -2700,6 +2706,7 @@ verified by `dot lint` + the existing test matrix.
 
 - See the release notes and commit history for detailed changes.
 
+[0.2.579]: https://github.com/sebastienrousseau/dotfiles/compare/v0.2.578...v0.2.579
 [0.2.578]: https://github.com/sebastienrousseau/dotfiles/compare/v0.2.577...v0.2.578
 [0.2.577]: https://github.com/sebastienrousseau/dotfiles/compare/v0.2.576...v0.2.577
 [0.2.576]: https://github.com/sebastienrousseau/dotfiles/compare/v0.2.575...v0.2.576
