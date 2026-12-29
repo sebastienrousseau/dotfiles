@@ -3,7 +3,7 @@
 # Copyright (c) 2015-2026 Sebastien Rousseau
 # The macOS desktop target of dot-theme-sync, which sources this file: the
 # dark or light appearance and the accent and highlight colours. Uses
-# CHEZMOI_SRC, RELOADED, SKIPPED and the output helpers from dot-theme-sync.
+# THEMES_FILE, RELOADED, SKIPPED and the output helpers from dot-theme-sync.
 # Sourced by dot-theme-sync; inherits set -euo pipefail
 #
 # Bash 3.2 compatible (macOS /bin/bash).
@@ -11,13 +11,13 @@
 # _macos_theme_accent <theme>: macos_accent from themes.toml (set by
 # extract-theme.py from the wallpaper's hue), else -1, Graphite.
 _macos_theme_accent() {
-  local themes_file="$CHEZMOI_SRC/.theme-manifest/themes.toml" accent=""
-  if [[ -f "$themes_file" ]]; then
+  local accent=""
+  if [[ -f "$THEMES_FILE" ]]; then
     accent="$(awk -v n="$1" '
         $0 == "[themes." n "]" { found=1; next }
         /^\[/ { found=0 }
         found && /^macos_accent/ { sub(/.*= */, ""); print; exit }
-      ' "$themes_file")"
+      ' "$THEMES_FILE")"
   fi
   printf '%s\n' "${accent:--1}"
 }

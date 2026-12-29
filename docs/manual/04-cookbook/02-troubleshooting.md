@@ -98,23 +98,25 @@ exec $SHELL -l
 
 ### Symptom: `dot theme` shows no themes
 
-**Cause**: No wallpapers discovered, themes.toml not generated.
+**Cause**: Up to 0.2.580, `dot theme rebuild` on a machine without wallpapers replaced the shipped themes with an empty set.
 
-**Fix**:
+**Fix**: In a git checkout, put the shipped file back:
 
 ```sh
-dot theme rebuild --force
+git -C ~/.dotfiles restore defaults/.theme-manifest/themes.toml
 ```
+
+With mise, the next `dot update` brings a release with its own files.
 
 ### Symptom: `dot theme <name>` errors "Unknown command or theme"
 
-**Cause**: Theme name doesn't exist in `themes.toml`.
+**Cause**: There is no theme of that name.
 
 **Fix**:
 
 ```sh
 dot theme list            # see valid names
-dot theme rebuild --force # regenerate if expected but missing
+dot theme rebuild         # make it, when it should come from a wallpaper of yours
 ```
 
 ### Symptom: macOS accent color doesn't update

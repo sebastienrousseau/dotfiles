@@ -221,6 +221,13 @@ Generated reference for the shell SDK (`lib/dot/`), CLI JSON schemas (`schemas/c
 | `firefox_profile_roots` | the folder that holds this user's Firefox profiles. |
 | `reload_browsers` | report the browsers that follow the theme. |
 
+### `lib/dot/theme-catalog.sh`
+
+| Function | Summary |
+| --- | --- |
+| `dot_theme_own_file` | Print the path of the user's own themes. |
+| `dot_theme_catalog` | Print the path of the file that holds every theme. |
+
 ### `lib/dot/theme-desktop.sh`
 
 | Function | Summary |

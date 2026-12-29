@@ -118,8 +118,22 @@ _dot_domain_help() {
     esac
   done <<<"$_SECTION"
   [[ "$_SECTION" == *$'\n'"cmd|$1 "* ]] || printf "  'dot %s' alone runs it; it has no other command.\n" "$1"
+  _dot_help_entry_words "$1"
   _dot_help_hidden_note
   return 0
+}
+
+# _dot_help_entry_words DOMAIN: the words that the domain's entry runs besides
+# its commands, such as `dot theme toggle`; nothing for most domains.
+_dot_help_entry_words() {
+  local words
+  _dot_record ent "$1" || return 0
+  words="${_REC%%|*}"
+  [[ -n "$words" ]] || return 0
+  echo
+  printf 'Also: dot %s %s\n' "$1" "$(printf '%s' "${words% help}" | sed 's/ /, /g')" |
+    fold -s -w 74 | sed 's/^/  /; s/ *$//'
+  [[ " $words " != *" help "* ]] || printf "  'dot %s help' says what each does.\n" "$1"
 }
 
 # _dot_command_help SPELLING: one command, its effect, route and flags.

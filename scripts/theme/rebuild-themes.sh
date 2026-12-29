@@ -1,16 +1,12 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: Apache-2.0 OR MIT
 # Copyright (c) 2015-2026 Sebastien Rousseau
-# rebuild-themes.sh — Discover wallpapers and generate themes.toml dynamically.
+# rebuild-themes.sh: make a light and a dark theme from each of the user's
+# wallpapers (extract-theme.py takes the colours). They go to a file of the
+# user's own, which the shipped themes stay beside: lib/dot/theme-catalog.sh.
 #
-# Scans system wallpaper directories and ~/Pictures/Wallpapers/ for images,
-# extracts dominant colors via extract-theme.py, and assembles themes.toml.
-# Custom wallpapers override system wallpapers with the same name.
-#
-# Usage:
-#   bash rebuild-themes.sh              # Rebuild themes.toml
-#   bash rebuild-themes.sh --force      # Force regeneration (ignore cache)
-#   bash rebuild-themes.sh --list       # List discovered wallpapers without rebuilding
+# With --shipped it makes the catalogue that a release ships instead
+# (defaults/.theme-manifest/themes.toml), for the maintainer.
 set -euo pipefail
 
 # This script relies on associative arrays (`declare -A`) and `wait -n`,
@@ -44,220 +40,61 @@ if [[ -f "$DOTFILES_DIR/.chezmoiroot" ]]; then
   _sub="$(head -1 "$DOTFILES_DIR/.chezmoiroot" | tr -d '[:space:]')"
   [[ -n "$_sub" && -d "$DOTFILES_DIR/$_sub" ]] && CHEZMOI_SRC="$DOTFILES_DIR/$_sub"
 fi
-THEMES_FILE="$CHEZMOI_SRC/.theme-manifest/themes.toml"
+# shellcheck source=../../lib/dot/theme-catalog.sh disable=SC1091
+source "$SCRIPT_DIR/../../lib/dot/theme-catalog.sh"
+THEMES_FILE="$(dot_theme_own_file)"
 CACHE_DIR="${XDG_CACHE_HOME:-$HOME/.cache}/dotfiles/themes"
 CUSTOM_DIR="${DOTFILES_WALLPAPER_DIR:-$HOME/Pictures/Wallpapers}"
 
 FORCE=false
 LIST_ONLY=false
+DRY_RUN=false
+SHIPPED=false
 
-for arg in "$@"; do
-  case "$arg" in
-    --force) FORCE=true ;;
-    --list) LIST_ONLY=true ;;
-  esac
-done
+_rt_usage() {
+  cat <<'USAGE'
+Usage: dot theme rebuild [--force] [--list] [--dry-run]
 
-# ---------------------------------------------------------------------------
-# Discover wallpapers from all sources
-# ---------------------------------------------------------------------------
+Makes a light and a dark theme from each image in ~/Pictures/Wallpapers.
+The themes that come with dot stay as they are.
 
-# Explicit empty init: with no wallpapers at all, ${#WALLPAPERS[@]} on a
-# never-assigned `declare -A` trips `set -u` and the rebuild died before
-# writing the fallback themes.
-declare -A WALLPAPERS=() # name -> path (custom overrides system)
-declare -A WP_SOURCE=()  # name -> "system" | "custom"
+  --force     Make every theme again, not only those of new images
+  --list      List the images found, and change nothing
+  --dry-run   Say what would be made, and change nothing
 
-# _rt_register <name> <path> <source>: add or replace a wallpaper.
-_rt_register() {
-  WALLPAPERS["$1"]="$2"
-  WP_SOURCE["$1"]="$3"
+DOTFILES_WALLPAPER_DIR names another folder. DOTFILES_THEME_SYSTEM=1 adds the
+images of the operating system.
+USAGE
 }
 
-# _rt_register_new <name> <path> <source>: add it unless already known.
-_rt_register_new() {
-  if [[ -z "${WALLPAPERS[$1]+x}" ]]; then
-    _rt_register "$@"
-  fi
-}
-
-# _rt_unsafe <file>: true, with a note naming the file, when its path holds
-# a control character, ", $ or a backtick. Such a name would end a TOML
-# string or reach a shell or AppleScript as code further down the line.
-_rt_unsafe() {
-  [[ "$1" == *[[:cntrl:]\"\$\`]* ]] || return 1
-  printf 'Warning: skipping %s: unsafe character in the file name\n' "${1##*/}" >&2
-}
-
-_rt_forget() {
-  unset "WALLPAPERS[$1]"
-  unset "WP_SOURCE[$1]"
-}
-
-# macOS system names: lowercase, spaces to dashes, [a-z0-9-] only.
-_rt_mac_name() {
-  local name
-  name="$(echo "$1" | tr '[:upper:]' '[:lower:]' | tr ' ' '-')"
-  printf '%s' "${name//[^a-z0-9-]/}"
-}
-
-# Normalize to the [a-z0-9-] namespace that themes.toml and the
-# `dot theme list` picker regex both require — a raw name with
-# spaces/uppercase would generate a section the picker can't match.
-_rt_normalize_name() {
-  local name
-  name="$(echo "$1" | tr '[:upper:]' '[:lower:]' | tr ' _' '--')"
-  name="${name//[^a-z0-9-]/}"
-  while [[ "$name" == *--* ]]; do name="${name//--/-}"; done
-  name="${name#-}"
-  printf '%s' "${name%-}"
-}
-
-# Remove base wallpapers that have explicit dark/light variants
-# e.g. if "big-sur-graphic-dark" exists, remove "big-sur-graphic"
-_rt_mac_drop_bases() {
-  local name dark light
-  for name in "${!WALLPAPERS[@]}"; do
-    [[ "${name}" != *-dark && "${name}" != *-light ]] || continue
-    dark="${name}-dark" light="${name}-light"
-    if [[ -n "${WALLPAPERS[$dark]+x}" || -n "${WALLPAPERS[$light]+x}" ]]; then
-      _rt_forget "$name"
-    fi
-  done
-}
-
-discover_macos_system() {
-  local sys_dir="${DOTFILES_THEME_SYSTEM_ROOT:-}/System/Library/Desktop Pictures"
-  [[ -d "$sys_dir" ]] || return 0
-
-  # Register top-level system wallpapers (will be deduped later if thumbnails have dark/light)
-  local file
-  for file in "$sys_dir"/*.heic; do
-    [[ -f "$file" ]] || continue
-    _rt_register "$(_rt_mac_name "$(basename "$file" .heic)")" "$file" system
-  done
-
-  # Also check .thumbnails for wallpapers with Dark/Light variants
-  local thumb_dir="$sys_dir/.thumbnails"
-  [[ -d "$thumb_dir" ]] || return 0
-  for file in "$thumb_dir"/*.heic; do
-    [[ -f "$file" ]] || continue
-    _rt_register_new "$(_rt_mac_name "$(basename "$file" .heic)")" "$file" system
-  done
-  _rt_mac_drop_bases
-}
-
-# One Linux system image. Static system images carry no mode; theme them
-# in both modes so they show as a pair (unless the file is already a
-# -dark/-light).
-_rt_linux_file() {
-  local file="$1" name base variant
-  ! _rt_unsafe "$file" || return 0
-  base="$(basename "$file")"
-  name="$(_rt_normalize_name "${base%.*}")"
-  [[ -n "$name" ]] || return 0
-  if [[ "$name" == *-dark || "$name" == *-light ]]; then
-    _rt_register_new "$name" "$file" system
-    return 0
-  fi
-  for variant in dark light; do
-    _rt_register_new "${name}-${variant}" "$file" system
-  done
-}
-
-discover_linux_system() {
-  local dir file
-  for dir in "${DOTFILES_THEME_SYSTEM_ROOT:-}"/usr/share/{backgrounds,wallpapers}; do
-    [[ -d "$dir" ]] || continue
-    while IFS= read -r file; do
-      _rt_linux_file "$file"
-    done < <(find "$dir" -maxdepth 3 -type f \
-      \( -iname '*.jpg' -o -iname '*.jpeg' -o -iname '*.png' \
-      -o -iname '*.heic' -o -iname '*.webp' -o -iname '*.tiff' \) 2>/dev/null | sort)
-  done
-}
-
-# Dynamic HEIC (multi-frame = light+dark packed in one file): register both
-# frames plus the original file (for wallpaper-sync). Sets _rt_dynamic=1
-# when <file> is one (not via the status, so errexit still applies here).
-_rt_custom_dynamic() {
-  local file="$1" name="$2" frame_count
-  _rt_dynamic=0
-  [[ "$(echo "${file##*.}" | tr '[:upper:]' '[:lower:]')" == "heic" ]] || return 0
-  # No magick: treat it as one frame. _rt_check_deps reports the missing
-  # tool before any rebuild (under pipefail + errexit the identify pipeline
-  # used to end the run with a bare 127), and --list needs no magick.
-  command -v magick >/dev/null 2>&1 || return 0
-  frame_count="$(magick identify "$file" 2>/dev/null | wc -l | tr -d ' ')"
-  [[ "$frame_count" -ge 2 && "$name" != *-dark && "$name" != *-light ]] || return 0
-  _rt_register "${name}-light" "${file}[0]" custom
-  _rt_register "${name}-dark" "${file}[1]" custom
-  _rt_register "$name" "$file" custom-dynamic
-  _rt_dynamic=1
-}
-
-_rt_custom_file() {
-  local file="$1" base name
-  [[ -f "$file" ]] || return 0
-  ! _rt_unsafe "$file" || return 0
-  base="$(basename "$file")"
-  name="$(_rt_normalize_name "${base%.*}")"
-  [[ -n "$name" ]] || return 0
-  _rt_custom_dynamic "$file" "$name"
-  [[ "$_rt_dynamic" == 0 ]] || return 0
-
-  # Explicitly-named single-mode variant (foo-dark.jpg / foo-light.jpg):
-  # honour the author's mode, register the one variant as-is.
-  if [[ "$name" == *-dark || "$name" == *-light ]]; then
-    _rt_register "$name" "$file" custom
-    return 0
-  fi
-
-  # Static single image: theme it in BOTH modes (extract-theme forces
-  # the mode from the -dark/-light suffix) so it appears as a light/dark
-  # pair in `dot theme list`. Previously a static produced only one
-  # variant and paired_families() hid it entirely.
-  _rt_register "${name}-dark" "$file" custom
-  _rt_register "${name}-light" "$file" custom
-}
-
-discover_custom() {
-  [[ -d "$CUSTOM_DIR" ]] || return 0
-  local file
-  # Case-insensitive, wide extension match. The old fixed-glob loop
-  # (`*.heic *.jpg *.png`) silently dropped `.jpeg`, `.webp`, `.tiff`
-  # and every uppercase variant (`.JPG`, `.HEIC`, …), so those
-  # wallpapers never made it into the theme table.
-  while IFS= read -r file; do
-    _rt_custom_file "$file"
-  done < <(find "$CUSTOM_DIR" -maxdepth 1 -type f \
-    \( -iname '*.heic' -o -iname '*.jpg' -o -iname '*.jpeg' \
-    -o -iname '*.png' -o -iname '*.webp' -o -iname '*.tiff' \) 2>/dev/null | sort)
-}
-
-# Remove dynamic base entries (keep only the -dark/-light variants for theme gen)
-cleanup_dynamic_entries() {
-  for name in "${!WP_SOURCE[@]}"; do
-    if [[ "${WP_SOURCE[$name]}" == "custom-dynamic" ]]; then
-      _rt_forget "$name"
-    fi
-  done
-}
-
-# Discover in order: system first, custom overrides. DOTFILES_THEME_SYSTEM_ROOT
-# prefixes the system wallpaper paths (a chroot or a test tree). System (OS-shipped)
-# wallpapers are opt-in — most users only want themes from their own
-# wallpapers. Enable the ~100 built-in ones with DOTFILES_THEME_SYSTEM=1.
-_rt_discover() {
-  if [[ "${DOTFILES_THEME_SYSTEM:-0}" == "1" ]]; then
-    case "$(uname -s)" in
-      Darwin) discover_macos_system ;;
-      Linux) discover_linux_system ;;
+# _rt_args <args...>: read the options.
+_rt_args() {
+  local arg
+  for arg in "$@"; do
+    case "$arg" in
+      --force) FORCE=true ;;
+      --list) LIST_ONLY=true ;;
+      --dry-run | -n) DRY_RUN=true ;;
+      --shipped)
+        SHIPPED=true
+        THEMES_FILE="$CHEZMOI_SRC/.theme-manifest/themes.toml"
+        ;;
+      --help | -h)
+        _rt_usage
+        exit 0
+        ;;
+      *)
+        printf 'dot theme rebuild: unknown option: %s\n' "$arg" >&2
+        _rt_usage >&2
+        exit 64
+        ;;
     esac
-  fi
-  discover_custom
-  cleanup_dynamic_entries
+  done
 }
+_rt_args "$@"
+
+# shellcheck source=rebuild/discover.sh disable=SC1091
+source "$SCRIPT_DIR/rebuild/discover.sh"
 
 _rt_sorted_names() { printf '%s\n' "${!WALLPAPERS[@]}" | sort; }
 
@@ -432,20 +269,22 @@ _rt_run_work() {
   wait
 }
 
-# Count results — how many of THIS run's work items produced a cache file.
+# Count results — how many of THIS run's work items produced a cache file;
+# sets FAILED.
 # (The old `find -newer "$0"` counted every cache file newer than the script,
 # so when everything was cached FAILED went negative.)
 _rt_count_results() {
-  local name generated=0 failed=0
+  local name generated=0
+  FAILED=0
   for name in "${WORK[@]}"; do
     if [[ -f "$CACHE_DIR/${name}.toml" ]]; then
       generated=$((generated + 1))
     else
-      failed=$((failed + 1))
+      FAILED=$((FAILED + 1))
     fi
   done
   echo ""
-  echo "Results: $generated generated, $CACHED cached, $failed failed"
+  echo "Results: $generated generated, $CACHED cached, $FAILED failed"
 }
 
 # ---------------------------------------------------------------------------
@@ -463,36 +302,50 @@ _rt_fallback_themes() {
   cat "$SCRIPT_DIR/fallback-themes.toml"
 }
 
-_rt_assemble() {
-  local name cache_file
-  {
+# _rt_header: the comment at the top of the file.
+_rt_header() {
+  if [[ "$SHIPPED" == true ]]; then
     cat <<'HEADER'
 # ============================================================================
 # Theme Manifest — Auto-generated from wallpaper dominant colors
 # ============================================================================
-# Generated by: scripts/theme/rebuild-themes.sh
+# Generated by: scripts/theme/rebuild-themes.sh --shipped
 # Algorithm: K-Means clustering in CIELAB color space
-# Do not edit manually — run `dot theme rebuild` to regenerate.
-#
-# Sources:
-#   System: /System/Library/Desktop Pictures/ (macOS)
-#           /usr/share/backgrounds/ (Linux)
-#   Custom: ~/Pictures/Wallpapers/
+# Do not edit manually.
 
 HEADER
+  else
+    cat <<'HEADER'
+# Your own themes, made from your wallpapers by `dot theme rebuild`, which
+# writes this file again each time. To go back to the themes that come with
+# dot, delete it.
+HEADER
+  fi
+}
 
-    # Assemble ONLY the wallpapers discovered this run, not every file left in
-    # the cache. This drops themes for wallpapers no longer present (e.g. system
-    # wallpapers once DOTFILES_THEME_SYSTEM is turned off) instead of letting
-    # stale cache entries pile up in themes.toml.
+# _rt_assemble: write the themes of the wallpapers found by this run, not of
+# every file left in the cache, so that a theme goes when its image does. In
+# one move, or a run that is stopped would leave half a catalogue.
+_rt_assemble() {
+  local name cache_file
+  mkdir -p "${THEMES_FILE%/*}"
+  {
+    _rt_header
     for name in $(_rt_sorted_names); do
       cache_file="$CACHE_DIR/${name}.toml"
       [[ -f "$cache_file" ]] || continue
       echo ""
       cat "$cache_file"
     done
-    _rt_fallback_themes
-  } >"$THEMES_FILE"
+    [[ "$SHIPPED" != true ]] || _rt_fallback_themes
+  } >"$THEMES_FILE.$$"
+  mv -f "$THEMES_FILE.$$" "$THEMES_FILE"
+}
+
+# _rt_nothing <what happened>: end without touching any theme.
+_rt_nothing() {
+  printf '%s\nNothing was changed: your themes are as they were (dot theme list).\n' "$1" >&2
+  exit 1
 }
 
 _rt_main() {
@@ -501,18 +354,23 @@ _rt_main() {
     _rt_list
     exit 0
   fi
+  [[ ${#WALLPAPERS[@]} -gt 0 ]] ||
+    _rt_nothing "No images in $CUSTOM_DIR. Add some (jpg, png, heic, webp or tiff) and run this again."
   _rt_check_deps
   mkdir -p "$CACHE_DIR"
   _rt_generator_state
-  _rt_clean_orphans
   _rt_report_discovery
-  echo "Generating themes..."
   _rt_build_work
+  if [[ "$DRY_RUN" == true ]]; then
+    echo "Would make ${#WORK[@]} themes, take $CACHED from the cache, and write $THEMES_FILE"
+    exit 0
+  fi
+  _rt_clean_orphans
+  echo "Generating themes..."
   _rt_run_work
   _rt_count_results
+  [[ "$FAILED" -lt "${#WALLPAPERS[@]}" ]] || _rt_nothing "No theme could be made from these images."
 
-  echo ""
-  echo "Assembling themes.toml..."
   _rt_assemble
   # Count top-level [themes.NAME] blocks only — not the .term/.ui/.app
   # subsections (which inflated the tally ~4x).

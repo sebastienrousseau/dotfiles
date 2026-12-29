@@ -412,7 +412,7 @@ printf '[themes.solo-dark]\nmode = "dark"\n' >"$NONE_SRC/.theme-manifest/themes.
 reset_calls
 rc="$(SRC_OVERRIDE="$NONE_SRC" sw random)"
 assert_equals "1" "$rc" "random fails with nothing to pick"
-assert_file_contains "$ERR" "run 'dot theme rebuild' first" "the remedy is suggested"
+assert_file_contains "$ERR" "holds no family with a dark and a light theme" "the reason is given"
 
 # ===========================================================================
 # picker guard

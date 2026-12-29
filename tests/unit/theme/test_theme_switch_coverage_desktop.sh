@@ -376,7 +376,7 @@ assert_file_contains "$ERR" "no theme field" "the missing field is reported"
 printf '{ "theme": "ghost-dark" }\n' >"$WORK/ghost.json"
 rc="$(sw import "$WORK/ghost.json")"
 assert_equals "1" "$rc" "an unknown theme fails"
-assert_file_contains "$ERR" "not in themes.toml" "the unknown theme is reported"
+assert_file_contains "$ERR" "'dot theme list' shows what there is" "the unknown theme is reported, with where to look"
 
 test_start "import_applies_theme_and_fit"
 printf '{\n  "theme": "maui-light",\n  "fit": "zoom"\n}\n' >"$WORK/good.json"

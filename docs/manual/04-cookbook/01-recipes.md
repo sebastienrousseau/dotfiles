@@ -73,7 +73,9 @@ dot theme rebuild
 dot theme set myname-dark
 ```
 
-### 10. Regenerate all themes from scratch
+### 10. Make all your own themes again
+
+The shipped themes stay as they are.
 
 ```sh
 dot theme rebuild --force

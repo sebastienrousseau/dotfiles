@@ -373,11 +373,11 @@ dot theme              # interactive picker
 dot theme show         # current theme and palette
 dot theme set <name>   # switch directly (e.g. dot theme set tahoe-dark)
 dot theme toggle       # swap dark and light within the family
-dot theme list         # show themes with their System/Custom source
-dot theme rebuild [--force|--list]  # regenerate from wallpapers
+dot theme list         # show themes, and where each comes from
+dot theme rebuild      # make themes from your own wallpapers
 ```
 
-`toggle` and `rebuild` are older verbs of the theme script that `dot theme` still passes through; they are not in `dot help theme`.
+`dot theme help` explains these and the other words of the theme switcher. `rebuild` takes `--force` (make every theme again), `--list` (list the images found) and `--dry-run` (say what would be made). It never changes the shipped themes.
 
 ### `dot tool`
 

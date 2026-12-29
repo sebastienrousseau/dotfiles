@@ -55,11 +55,10 @@ test_fm_theme_list() {
   fm_expect_nonempty
   test_start "fm_theme_list_has_a_source_column"
   fm_expect_out_matches '^  WALLPAPER +SOURCE$'
-  # WALLPAPER_DIR resolves under the sandbox HOME, which has no Pictures/
-  # Wallpapers, so every family is "System" here and the active one carries
-  # the ◀ marker.
+  # The sandbox home has no themes of its own, so every family is "Shipped"
+  # here and the active one carries the ◀ marker.
   test_start "fm_theme_list_marks_the_current_family"
-  fm_expect_out_matches '^  [^ ]+ +[a-z0-9]+ +System ◀'
+  fm_expect_out_matches '^  [^ ]+ +[a-z0-9]+ +Shipped ◀'
   test_start "fm_theme_list_counts_the_families"
   fm_expect_out_matches 'Current +[a-z0-9]+-(dark|light) \([1-9][0-9]* wallpaper themes available\)'
 }

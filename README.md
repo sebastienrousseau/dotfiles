@@ -92,7 +92,7 @@ It needs `git` and `curl`, clones the release to `~/.dotfiles`, applies it and p
 ```bash
 export PATH="$HOME/.local/bin:$PATH"  # or open a new terminal
 dot doctor            # audit tools, paths, portability, security
-dot theme list        # the themes generated from this machine's wallpapers
+dot theme list        # the shipped themes, and those from your wallpapers
 dot theme set maui    # switch every app to one palette, following the OS appearance
 dot sync              # apply the source tree; the next shell hydrates its caches
 ```
@@ -137,7 +137,7 @@ command that produced it, is in [`docs/ASSURANCE.md`](docs/ASSURANCE.md).
 
 | Area | Capability | Status |
 | :--- | :--- | :--- |
-| Wallpaper-driven themes | K-Means clustering in CIELAB extracts terminal palettes from any wallpaper; [WCAG AAA](docs/security/COMPLIANCE.md) contrast enforced; Apple-compatible dynamic HEIC dark/light; 296 generated themes; `dot theme rebuild` | Stable |
+| Wallpaper-driven themes | K-Means clustering in CIELAB extracts terminal palettes from any wallpaper; [WCAG AAA](docs/security/COMPLIANCE.md) contrast enforced; Apple-compatible dynamic HEIC dark/light; 296 shipped themes; `dot theme rebuild` adds your own | Stable |
 | AI and MCP native | Agent profiles (`dot agent mode`), MCP policy and registry audit (`dot mcp`), agent card, checkpoints and conformance (`dot agent`), AI commit messages (`dot config save`), the `dot ai` cockpit and local gateway | Stable |
 | Cryptographic attestation | Signed commits and tags, machine-readable workstation evidence (`dot attest`), policy-bundle releases, the signing check in `dot doctor`, `dot secret check` | Stable |
 | Fleet management | Multi-node status, drift, events, namespaces and RBAC enforcement mode (`dot fleet`); `dot fleet apply` over SSH; `dot fleet push` to bring up a remote host | Stable |
