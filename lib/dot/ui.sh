@@ -293,6 +293,7 @@ _UI_SPINNER_PID=""
 
 ## ui_motion_ok — true on a terminal, unless --no-motion or --quiet was given.
 ui_motion_ok() { [[ -t 1 && "${DOTFILES_NO_MOTION:-0}" != "1" && "${DOT_QUIET:-0}" != "1" ]]; }
+[[ "${DOTFILES_NO_MOTION:-0}" != "1" ]] || export CLX_NO_PROGRESS=1 # what mise reads
 
 ## ui_progress_note <text> — "text...", what is being done now; not with --quiet.
 ui_progress_note() { [[ "${DOT_QUIET:-0}" = "1" ]] || printf '%s...\n' "$1"; }
@@ -528,10 +529,13 @@ ui_pick() {
 }
 
 # _ui_pick_plain <input> <header> <prompt> <preview command>: fzf, else gum;
-# prints nothing when no interactive selector is available.
+# prints nothing when no interactive selector is available. With --plain no
+# list opens: the choices are shown, and none is picked.
 _ui_pick_plain() {
   [[ -t 2 ]] || return 0
-  if command -v fzf >/dev/null 2>&1; then
+  if [[ "${DOTFILES_NO_TUI:-0}" == "1" ]]; then
+    printf '%s\n' ${2:+"$2"} "$1" >&2
+  elif command -v fzf >/dev/null 2>&1; then
     _ui_pick_fzf "$@"
   elif command -v gum >/dev/null 2>&1; then
     printf '%s\n' "$1" | gum choose || true

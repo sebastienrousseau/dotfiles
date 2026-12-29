@@ -40,9 +40,13 @@ collect_json() {
   env -u SHELLOPTS bash "$SCRIPT_DIR/$1" --json 2>/dev/null | extract_json || true
 }
 
-# field <json> <key>: KEY's value in the JSON document, 0 when absent.
-field() {
-  python3 -c 'import json,sys; j=json.loads(sys.stdin.read()); print(j.get(sys.argv[1],0))' "$2" <<<"$1"
+# fields <health> <security> <perf>: the seven values the card shows, on one
+# line; 0 for one that is absent. One python3 for all of them.
+fields() {
+  python3 -c 'import json, sys
+health, security, perf = map(json.loads, sys.argv[1:])
+print(*(d.get(k, 0) for d, k in ((health, "score"), (health, "warnings"), (health, "failures"),
+    (security, "score"), (perf, "score"), (perf, "mean_ms"), (perf, "target_ms"))))' "$@"
 }
 
 # verdict <label> <bad> <message>: an ok row, or the warning when BAD is 1.
@@ -126,8 +130,14 @@ record_scores() {
   dot_metric "scorecard_perf" "$perf_score" "percent"
 }
 
-health_json=$(collect_json health.sh)
-security_json=$(collect_json security-score.sh)
+work="$(mktemp -d "${TMPDIR:-/tmp}/dot-scorecard.XXXXXX")"
+trap 'rm -rf "${work:?}"' EXIT
+collect_json health.sh >"$work/health" &
+collect_json security-score.sh >"$work/security" &
+wait
+health_json=$(cat "$work/health")
+security_json=$(cat "$work/security")
+# Alone: it times the shells, and company would slow them.
 perf_json=$(collect_json perf.sh)
 
 if [[ -z "$health_json" || -z "$security_json" || -z "$perf_json" ]]; then
@@ -135,13 +145,8 @@ if [[ -z "$health_json" || -z "$security_json" || -z "$perf_json" ]]; then
   exit 1
 fi
 
-health_score=$(field "$health_json" score)
-health_warnings=$(field "$health_json" warnings)
-health_failures=$(field "$health_json" failures)
-security_score=$(field "$security_json" score)
-perf_score=$(field "$perf_json" score)
-perf_mean=$(field "$perf_json" mean_ms)
-perf_target=$(field "$perf_json" target_ms)
+values="$(fields "$health_json" "$security_json" "$perf_json")"
+read -r health_score health_warnings health_failures security_score perf_score perf_mean perf_target <<<"$values"
 security_low=$((security_score < 100 ? 1 : 0))
 perf_low=$((perf_score < 100 ? 1 : 0))
 

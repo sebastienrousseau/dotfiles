@@ -350,9 +350,11 @@ _tool_prune() {
 }
 
 # _tool_with_specs install|use <args>: mise, after every tool spec in the
-# arguments is checked.
+# arguments is checked. With no tool, mise opens a list: not with --plain.
 _tool_with_specs() {
   local arg
+  [[ "$*" != use || "${DOTFILES_NO_TUI:-0}" != "1" ]] ||
+    dot_usage_error "name the tool to set" "dot tool set TOOL@VERSION"
   for arg in "${@:2}"; do
     [[ "$arg" == -* ]] || _validate_tool_spec "$arg"
   done

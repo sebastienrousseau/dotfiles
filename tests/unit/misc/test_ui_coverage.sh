@@ -122,9 +122,9 @@ if command -v script >/dev/null 2>&1; then
   rcfile="$WORK/pick.rc"
   cat >"$inner" <<EOF
 PATH="$WORK/bin:$BASE_PATH"
-DOTFILES_NO_TUI=1
 source '$UI'
 source '${UI%.sh}-steps.sh'
+_ui_dot_ui_ok() { return 1; }
 printf 'alpha\nbeta\n' | ui_pick --header "Head" --prompt "P>" --preview "cat {}" --bogus
 # Colour spinner and run-command animation (need a TTY on stdout).
 UI_INITED=1 UI_COLOR=1 UI_ENABLED=0

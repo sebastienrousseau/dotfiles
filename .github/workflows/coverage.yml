@@ -52,6 +52,15 @@ jobs:
           set -euo pipefail
           bash tools/ci/install-tools.sh shellcheck ripgrep:rg shfmt zsh
 
+      # The tests below also run our Python. The tracer goes into the
+      # interpreter's own folder, since many tests start python3 with an empty
+      # environment. It is ours, with no package: tools/ci/python_coverage.py.
+      - name: Record the Python lines that run
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/python-lines"
+          sudo python3 tools/ci/python_coverage.py install "$RUNNER_TEMP/python-lines"
+
       - name: Run coverage
         env:
           # Floor ratcheted after each slice of #883.
@@ -175,6 +184,13 @@ jobs:
           flags: bash-xtrace
           fail_ci_if_error: false
           verbose: false
+
+      # The floor only rises. 84.0% (9443 of 11248 lines) was measured on
+      # 2026-12-29 on a developer machine without jsonschema and ruff; raise it
+      # to just under the figure of the first runs here.
+      - name: Python coverage gate
+        if: success() || failure()
+        run: python3 tools/ci/python_coverage.py report "$RUNNER_TEMP/python-lines" --min 80
 
       - name: Print the coverage figure
         # Prints only. The gate is run-coverage.sh, above, which fails below

@@ -16,11 +16,13 @@
 #   - POSIX Shell: https://pubs.opengroup.org/onlinepubs/9699919799/utilities/sh.html
 #   - XDG Base Directory: https://specifications.freedesktop.org/basedir-spec/latest/
 
-# Prevent double-sourcing
-if [ -n "$PROFILE_SOURCED" ]; then
+# Prevent double-sourcing in one shell. The mark is this shell's own: exported,
+# it kept a login shell in another one (tmux starts them) from ~/.bashrc.
+if [ "${PROFILE_SOURCED:-}" = "$$" ]; then
   return 0 2>/dev/null || exit 0
 fi
-export PROFILE_SOURCED=1
+unset PROFILE_SOURCED
+PROFILE_SOURCED=$$
 
 # --- AI shell helpers and cockpit ---
 # run_onchange_25-build-dot-ai-tui builds ~/.local/bin/dot-ai-tui on apply.

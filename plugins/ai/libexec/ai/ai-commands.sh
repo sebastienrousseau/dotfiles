@@ -77,9 +77,9 @@ _ai_invoke_provider() {
 
 # _ai_cockpit <fallback-cmd…> — launch the Bubble Tea cockpit (dot-ai-tui)
 # when it is built and we're on a TTY; otherwise run the fallback (the plain
-# roster launcher for CI, pipes, or before the binary is built).
+# roster launcher for CI, pipes, --plain, or before the binary is built).
 _ai_cockpit() {
-  if has_command dot-ai-tui && [[ -t 1 ]]; then
+  if has_command dot-ai-tui && [[ -t 1 && "${DOTFILES_NO_TUI:-0}" != "1" ]]; then
     exec dot-ai-tui
   fi
   "$@"

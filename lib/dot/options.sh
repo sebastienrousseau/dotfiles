@@ -11,7 +11,7 @@
 # Four options are every command's: --quiet, --plain, --no-color and
 # --no-motion. They become variables that lib/dot/ui.sh and the programs dot
 # starts read, and are taken out of the words, so no handler has to know them.
-# A command that declares one of them itself gets it as before.
+# A command that declares one of them itself gets the word as well.
 
 # _dot_common_option WORD: set what a common option means; false for another
 # word.
@@ -25,9 +25,18 @@ _dot_common_option() {
   esac
 }
 
+# _dot_only_common COMMAND WORD: set what a common option means; true when
+# COMMAND does not declare it as well.
+_dot_only_common() {
+  local rc=1
+  ! _dot_common_option "$2" || rc=0
+  [[ "$2" != -?* ]] || ! _dot_flag_known "$1" "$2" || rc=1
+  return "$rc"
+}
+
 # _dot_take_common COMMAND ARG...: set _KEPT to the ARGs without the common
-# options. What follows `--`, the value of an option, and the words COMMAND
-# hands to another program stay as they are.
+# options. What follows `--`, the value of an option, the words COMMAND hands
+# to another program and an option it declares itself stay as they are.
 _dot_take_common() {
   local key="$1" passes=""
   shift
@@ -39,7 +48,7 @@ _dot_take_common() {
     elif [[ "$1" == -- || ("$passes" == words && "$1" != -?*) ]]; then
       _KEPT+=("$@")
       return 0
-    elif [[ "$1" != -?* ]] || _dot_flag_known "$key" "$1" || ! _dot_common_option "$1"; then
+    elif ! _dot_only_common "$key" "$1"; then
       _KEPT+=("$1")
     fi
     shift

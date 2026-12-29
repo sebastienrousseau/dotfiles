@@ -171,6 +171,8 @@ assert_equals "1||||" "$(means --no-color)" "--no-color"
 assert_equals "1|1|||" "$(means --plain)" "--plain"
 assert_equals "||1||" "$(means --no-motion)" "--no-motion"
 assert_equals "|||1|0" "$(means --quiet)" "--quiet"
+_dot_names security score show --quiet
+assert_equals "1|@security score show --quiet" "${DOT_QUIET:-}|${_ARGV[*]}" "a command with its own --quiet gets both"
 
 echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"
 [[ "$TESTS_FAILED" -eq 0 ]]

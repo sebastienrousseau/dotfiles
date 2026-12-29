@@ -210,8 +210,10 @@ cd ~/.dotfiles
 and the dotfiles caches and logs, but keeps your age key in
 `~/.config/chezmoi` and names it. The files it applied stay.
 A checkout (`~/.dotfiles` or `~/.local/share/chezmoi`) also stays when it
-holds work that may be nowhere else: changed files, commits on no remote,
-stashes, or anything git cannot check. The command names what it found and
+holds work that may be nowhere else: changed, new or ignored files, commits
+on no remote (also those only a tag or git's reflog still holds), stashes, or
+anything git cannot check. So does a command in `~/.local/bin` that is no
+longer as dot wrote it. The command names what it found and
 says how to delete the folder by hand. To remove things by hand instead, note
 that `chezmoi purge` deletes `~/.config/chezmoi`, the age key with it: copy
 the key somewhere safe first if you still need to decrypt secrets

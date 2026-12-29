@@ -12,6 +12,7 @@ set -uo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="${REPO_ROOT:-$(cd "$SCRIPT_DIR/../../.." && pwd)}"
 source "$SCRIPT_DIR/../../framework/assertions.sh"
+source "$SCRIPT_DIR/../../framework/signed_tree.sh"
 
 UNINSTALL_SCRIPT="$REPO_ROOT/scripts/uninstall.sh"
 REAL_HOME="$HOME"
@@ -91,15 +92,20 @@ save_work() {
     -c core.hooksPath=/dev/null commit -q --allow-empty -m "$2"
 }
 
-# The chezmoi stub records its calls; `source-path` prints STUB_SOURCE.
+# The chezmoi stub records its calls; `source-path` prints STUB_SOURCE, and
+# `state get` says of every command that it wrote "planted" there.
 mkdir -p "$WORK/bin"
 {
   printf '#!/usr/bin/env bash\nprintf "%%s\\n" "$*" >>"%s/chezmoi.calls"\n' "$WORK"
   cat <<'STUB'
 [[ "$1" != source-path ]] || cat "${0%/*}/source" 2>/dev/null
+[[ "$1 $2" != "state get" ]] || cat "${0%/*}/state" 2>/dev/null
+exit 0
 STUB
 } >"$WORK/bin/chezmoi"
 chmod +x "$WORK/bin/chezmoi"
+planted="$(printf 'planted\n' | { sha256sum 2>/dev/null || shasum -a 256; } | cut -d' ' -f1)"
+printf '{"type":"file","mode":493,"contentsSHA256":"%s"}' "$planted" >"$WORK/bin/state"
 
 test_start "declining_the_prompt_removes_nothing"
 H="$(fresh_home declined)"
@@ -124,7 +130,8 @@ rm -f "$WORK/chezmoi.calls"
 uninstall "$H" "" --force
 assert_equals "0" "$RC" "--force exits 0 without asking"
 assert_equals "0" "$(grep -c 'Continue?' <<<"$OUT")" "no prompt with --force"
-assert_equals "source-path" "$(cat "$WORK/chezmoi.calls" 2>/dev/null)" "chezmoi is asked only for its source (no purge)"
+assert_equals "source-path state get" "$(cut -d' ' -f1,2 "$WORK/chezmoi.calls" 2>/dev/null | uniq | paste -sd' ' -)" \
+  "chezmoi is only asked for its source and what it wrote (no purge)"
 left=""
 for f in "${MANAGED[@]}"; do [[ -e "$H/$f" ]] && left="$left $f"; done
 assert_equals "" "$left" "every managed path is removed"
@@ -224,19 +231,93 @@ H="$(fresh_home worktree)"
 git -C "$H/.dotfiles" worktree add -q --detach "$WORK/linked"
 keeps "a_worktree_that_uses_it_counts" .dotfiles "$WORK/linked"
 
+H="$(fresh_home relative)"
+git -C "$H/.dotfiles" worktree add -q --detach "$WORK/relative-tree"
+echo "../../../../../relative-tree/.git" >"$H/.dotfiles/.git/worktrees/relative-tree/gitdir"
+keeps "a_worktree_named_by_a_relative_path_counts" .dotfiles "relative-tree"
+
+# only_a_tag <name>: an unpushed commit that nothing but the tag <name> holds.
+only_a_tag() {
+  git -C "$H/.dotfiles" checkout -q --detach
+  save_work "$H/.dotfiles" "tagged and never pushed"
+  git -C "$H/.dotfiles" tag "$1"
+  git -C "$H/.dotfiles" checkout -q -
+}
+for tag in v9.9 v9.9.9 wip; do
+  H="$(fresh_home "tag-$tag")"
+  only_a_tag "$tag"
+  rm -rf "${H:?}/.dotfiles/.git/logs"
+  keeps "a_commit_that_only_the_tag_${tag}_holds_counts" .dotfiles "tagged and never pushed"
+done
+H="$(fresh_home tag-and-branch)"
+save_work "$H/.dotfiles" "tagged and never pushed"
+git -C "$H/.dotfiles" tag v9.9
+keeps "a_tag_of_your_own_does_not_hide_a_commit" .dotfiles "tagged and never pushed"
+
+H="$(fresh_home reflog)"
+git -C "$H/.dotfiles" checkout -q --detach
+save_work "$H/.dotfiles" "left behind"
+git -C "$H/.dotfiles" checkout -q -
+keeps "a_commit_that_only_the_reflog_holds_counts" .dotfiles "left behind"
+
+H="$(fresh_home ignored)"
+printf 'private/\n' >"$H/.dotfiles/.git/info/exclude"
+mkdir "$H/.dotfiles/private" && echo mine >"$H/.dotfiles/private/note"
+keeps "an_ignored_file_counts" .dotfiles "private/note"
+
+for how in assume-unchanged skip-worktree; do
+  H="$(fresh_home "$how")"
+  git -C "$H/.dotfiles" update-index "--$how" README.md
+  echo mine >>"$H/.dotfiles/README.md"
+  keeps "an_edit_hidden_with_${how}_counts" .dotfiles "README.md"
+done
+
+test_start "what_the_system_leaves_does_not_count"
+H="$(fresh_home leftovers)"
+printf '.DS_Store\n__pycache__/\n' >"$H/.dotfiles/.git/info/exclude"
+mkdir -p "$H/.dotfiles/tools/__pycache__" && : >"$H/.dotfiles/tools/__pycache__/x.pyc" && : >"$H/.dotfiles/.DS_Store"
+uninstall "$H" "" --force
+assert_dir_not_exists "$H/.dotfiles" "ignored files that nobody made by hand"
+
+test_start "a_command_that_is_not_as_dot_wrote_it_stays"
+H="$(fresh_home commands)"
+echo "my own lines" >>"$H/.local/bin/tour"
+rm "${H:?}/.local/bin/ai-update"
+ln -s "$H/.config/keep/me.conf" "$H/.local/bin/ai-update"
+uninstall "$H" "" --force
+assert_file_contains "$H/.local/bin/tour" "my own lines" "an edited command is kept"
+assert_equals "$H/.config/keep/me.conf" "$(readlink "$H/.local/bin/ai-update")" "and so is a link in the place of one"
+assert_contains "Kept $H/.local/bin/tour" "$OUT" "and it says so"
+assert_file_not_exists "$H/.local/bin/dot" "the unchanged ones go"
+
 H="$(fresh_home broken)"
 mv "${H:?}/.dotfiles/.git/HEAD" "${WORK:?}/HEAD"
 keeps "a_checkout_git_cannot_read_counts" .dotfiles "git could not"
 
 test_start "a_release_checkout_is_removed"
+test_key "$WORK/maintainer"
+signed_tree "$WORK/tree" "$WORK/maintainer"
+sign_with "$WORK/maintainer"
 H="$(fresh_home release)"
-git -C "$H/.dotfiles" tag v1.2.3
+git -C "$H/.dotfiles" -c user.name=t -c user.email=t@example.invalid "${SIGN_WITH[@]}" tag -s -m v1.2.3 v1.2.3
 git -C "$H/.dotfiles" checkout -q --detach v1.2.3
 git -C "$H/.dotfiles" update-ref -d refs/remotes/origin/main
 git -C "$H/.dotfiles" for-each-ref --format='%(refname:short)' refs/heads |
   while IFS= read -r b; do git -C "$H/.dotfiles" update-ref -d "refs/heads/$b"; done
+cp -R "$H" "$WORK/release-too"
+UNINSTALL_SCRIPT="$WORK/tree/scripts/uninstall.sh"
 uninstall "$H" "" --force
 assert_dir_not_exists "$H/.dotfiles" "a clone of a release, as install.sh makes it, holds nothing of the user's"
+H="$WORK/release-too"
+rm -rf "${H:?}/.local/share/chezmoi"
+mv "${H:?}/.dotfiles" "${H:?}/.local/share/chezmoi"
+signed_tree "$H/.dotfiles" "$WORK/maintainer"
+checkout "$H/.dotfiles"
+UNINSTALL_SCRIPT="$H/.dotfiles/scripts/uninstall.sh"
+uninstall "$H" "" --force
+assert_equals "0|no|no" "$RC|$([[ -e "$H/.dotfiles" ]] && echo yes || echo no)|$([[ -e "$H/.local/share/chezmoi" ]] && echo yes || echo no)" \
+  "also when the checkout that knows the signers goes first"
+UNINSTALL_SCRIPT="$REPO_ROOT/scripts/uninstall.sh"
 
 test_start "an_empty_folder_is_removed"
 H="$(fresh_home empty)"

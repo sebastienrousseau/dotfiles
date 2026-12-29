@@ -291,7 +291,7 @@ does not exist.
 | `fuzz.yml` | Fuzz / Harness self-containment | `make fuzz FUZZTIME=60s` | unrestricted | — |
 | `fuzz.yml` | Fuzz / ${{ matrix.harness }} | `make fuzz FUZZTIME=60s` | unrestricted | — |
 | `go-tests.yml` | Go / ${{ matrix.module }} (go ${{ matrix.go }}) | `cd defaults/dot_local/share/<module> && go test -race ./... && go vet ./... && govulncheck ./...` | unrestricted | — |
-| `go-tests.yml` | Go / ${{ matrix.module }} / staticcheck + golangci-lint | `cd defaults/dot_local/share/<module> && go test -race ./... && go vet ./... && govulncheck ./...` | unrestricted | — |
+| `go-tests.yml` | Go / ${{ matrix.dir }} / staticcheck + golangci-lint | `cd defaults/dot_local/share/<module> && go test -race ./... && go vet ./... && govulncheck ./...` | unrestricted | — |
 | `go-tests.yml` | govulncheck / ${{ matrix.dir }} | `cd defaults/dot_local/share/<module> && go test -race ./... && go vet ./... && govulncheck ./...` | unrestricted | — |
 | `install-fuzz.yml` | Fuzz / install.sh | `bash fuzz/install/fuzz_install.sh` | unrestricted | — |
 | `install-fuzz.yml` | Open tracking issue on schedule failure | none: opens an issue when the scheduled run fails | unrestricted | — |

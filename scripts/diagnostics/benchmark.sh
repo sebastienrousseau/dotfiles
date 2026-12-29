@@ -329,7 +329,9 @@ run_hyperfine() {
   echo ""
   ui_header "Running hyperfine benchmark"
   echo ""
-  hyperfine --warmup 3 --runs 10 --shell=none \
+  local -a style=()
+  ui_motion_ok || style=(--style basic)
+  hyperfine --warmup 3 --runs 10 --shell=none ${style[@]+"${style[@]}"} \
     --export-json "$latest" \
     "zsh -i -c 'exit 0'"
 

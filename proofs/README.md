@@ -72,6 +72,7 @@ A theorem about a decision of a feature is not a proof of the whole feature.
 | `Events`, `Prompt` | The last event decides an agent's state; a command always runs with the environment of its directory |
 | `Source` | An update takes nothing the maintainer or GitHub did not sign, unless `DOTFILES_INSECURE=1` says so or the remote is someone else's and its owner asked for no check; no answer is a refusal; an older or unrelated commit is never an update; a refusal leaves everything as it was |
 | `Profile` | The rules dot gives to macOS's `sandbox-exec`, the last that matches deciding: they grant what the Linux mounts grant; a hidden or protected path cannot be written or moved away; nothing can be started outside, and no other program's socket reached |
+| `Uninstall` | A checkout is deleted exactly when all it holds is at the remote: no changed, new, ignored or hidden file, no stash, no commit that only a branch, a tag of yours, a detached HEAD or the reflog holds; no answer from git keeps it; a command goes only when it is as dot wrote it |
 
 ## How much work
 
@@ -119,6 +120,11 @@ the background.
 - **Source:** which commit follows which is `git`'s answer. The user's own
   commits are put on top by `git rebase`, which is tested, not modelled. That a
   remote is someone else's is read from its address.
+- **Uninstall:** a remote-tracking branch, and a release tag the maintainer
+  signed, are taken to be at the remote. Commits that nothing in git names any
+  more, and local settings of the checkout, are not looked for. chezmoi's
+  configuration, dot's caches, state and logs go by design; that the age key
+  stays is tested, not proved.
 - **Log:** an event written between the last read and the rename of a prune.
 - **Theme:** the walk through lighter and darker colours is a list from
   outside, and luminance is rounded to twelve places.

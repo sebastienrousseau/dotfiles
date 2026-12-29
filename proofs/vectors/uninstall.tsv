@@ -1,0 +1,102 @@
+absent			yes
+link			yes
+empty			yes
+no-git		no-git	no
+branch			yes
+branch	tag-on-remote		yes
+branch	next-release		yes
+branch	leftover		yes
+branch	worktree-gone		yes
+branch	commit-on-a-branch	commits	no
+branch	commit-on-head	commits	no
+branch	own-release-tag	commits	no
+branch	strangers-release-tag	commits	no
+branch	release-by-another-name	commits	no
+branch	own-tag	commits	no
+branch	in-the-reflog	reflog	no
+branch	stash	stashes	no
+branch	changed	files	no
+branch	staged	files	no
+branch	deleted	files	no
+branch	new	files	no
+branch	ignored	ignored	no
+branch	env	ignored	no
+branch	assume-unchanged	unwatched	no
+branch	skip-worktree	unwatched	no
+branch	worktree	worktree	no
+branch	worktree-by-relative-path	worktree	no
+branch	unreadable	no-answer	no
+branch	tag-on-remote next-release		yes
+branch	tag-on-remote leftover		yes
+branch	tag-on-remote worktree-gone		yes
+branch	next-release leftover		yes
+branch	next-release worktree-gone		yes
+branch	leftover worktree-gone		yes
+branch	next-release commit-on-a-branch		yes
+branch	next-release commit-on-head		yes
+branch	next-release own-release-tag		yes
+branch	next-release strangers-release-tag		yes
+branch	next-release release-by-another-name		yes
+branch	next-release own-tag		yes
+branch	next-release in-the-reflog		yes
+branch	next-release stash	stashes	no
+branch	next-release changed	files	no
+branch	next-release staged	files	no
+branch	next-release deleted	files	no
+branch	next-release new	files	no
+branch	next-release ignored	ignored	no
+branch	next-release env	ignored	no
+branch	next-release assume-unchanged	unwatched	no
+branch	next-release skip-worktree	unwatched	no
+branch	next-release worktree	worktree	no
+branch	next-release worktree-by-relative-path	worktree	no
+branch	next-release unreadable	no-answer	no
+release			yes
+release	tag-on-remote		yes
+release	next-release		yes
+release	leftover		yes
+release	worktree-gone		yes
+release	commit-on-a-branch	commits	no
+release	commit-on-head	commits	no
+release	own-release-tag	commits	no
+release	strangers-release-tag	commits	no
+release	release-by-another-name	commits	no
+release	own-tag	commits	no
+release	in-the-reflog	reflog	no
+release	stash	stashes	no
+release	changed	files	no
+release	staged	files	no
+release	deleted	files	no
+release	new	files	no
+release	ignored	ignored	no
+release	env	ignored	no
+release	assume-unchanged	unwatched	no
+release	skip-worktree	unwatched	no
+release	worktree	worktree	no
+release	worktree-by-relative-path	worktree	no
+release	unreadable	no-answer	no
+release	tag-on-remote next-release		yes
+release	tag-on-remote leftover		yes
+release	tag-on-remote worktree-gone		yes
+release	next-release leftover		yes
+release	next-release worktree-gone		yes
+release	leftover worktree-gone		yes
+release	next-release commit-on-a-branch		yes
+release	next-release commit-on-head		yes
+release	next-release own-release-tag		yes
+release	next-release strangers-release-tag		yes
+release	next-release release-by-another-name		yes
+release	next-release own-tag		yes
+release	next-release in-the-reflog		yes
+release	next-release stash	stashes	no
+release	next-release changed	files	no
+release	next-release staged	files	no
+release	next-release deleted	files	no
+release	next-release new	files	no
+release	next-release ignored	ignored	no
+release	next-release env	ignored	no
+release	next-release assume-unchanged	unwatched	no
+release	next-release skip-worktree	unwatched	no
+release	next-release worktree	worktree	no
+release	next-release worktree-by-relative-path	worktree	no
+release	next-release unreadable	no-answer	no
