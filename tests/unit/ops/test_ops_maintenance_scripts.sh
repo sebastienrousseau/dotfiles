@@ -73,6 +73,9 @@ assert_file_not_exists "$LOG.2" "plain generation consumed"
 cat >"$BIN/chezmoi" <<'STUB'
 #!/usr/bin/env bash
 printf '%s\n' "$*" >>"$CHEZMOI_CALLS"
+# It wrote every file as it is.
+[[ "$1 $2" != "state get" ]] || printf '{"type":"file","contentsSHA256":"%s"}' \
+  "$({ sha256sum "${4#--key=}" 2>/dev/null || shasum -a 256 "${4#--key=}"; } | cut -d' ' -f1)"
 exit 0
 STUB
 chmod +x "$BIN/chezmoi"

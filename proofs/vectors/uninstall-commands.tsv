@@ -1,0 +1,12 @@
+-	absent	no
+-	link	no
+-	file:1	no
+-	file:2	no
+1	absent	no
+1	link	no
+1	file:1	yes
+1	file:2	no
+2	absent	no
+2	link	no
+2	file:1	no
+2	file:2	yes

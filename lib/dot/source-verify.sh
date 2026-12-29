@@ -11,7 +11,7 @@
 # Sourced by plugins/system/libexec/system.sh and scripts/ops/chezmoi-update.sh;
 # inherits set -euo pipefail. Bash 3.2 compatible; defines functions only.
 
-_DOT_SOURCE_VERIFY_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+_DOT_SOURCE_VERIFY_DIR="$(cd "${BASH_SOURCE[0]%/*}" && pwd)"
 
 # dot_source_is_checkout <path>: succeed when <path> lies in a git checkout, one
 # that git cannot read (or no git) included: chezmoi would pull it unchecked

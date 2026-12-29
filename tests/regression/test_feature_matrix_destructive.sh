@@ -77,7 +77,10 @@ test_fm_uninstall_force() {
   plant "${UNINSTALL_TARGETS[@]/#/$HOME/}" "$HOME/.config/keep/me.conf" "$HOME/.local/bin/not-ours"
   mkdir -p "$HOME/.config/chezmoi"
   printf 'AGE-SECRET-KEY-1PLANTED\n' >"$HOME/.config/chezmoi/key.txt"
-  fm_stub chezmoi 'printf "%s\n" "$*" >>"$FM_SANDBOX/chezmoi.calls"'
+  # It wrote every command as it is now: an edited one would be kept.
+  fm_stub chezmoi 'printf "%s\n" "$*" >>"$FM_SANDBOX/chezmoi.calls"
+[[ "$1 $2" != "state get" ]] || printf "{\"contentsSHA256\":\"%s\"}" \
+  "$({ sha256sum "${4#--key=}" 2>/dev/null || shasum -a 256 "${4#--key=}"; } | cut -d" " -f1)"'
   test_start "fm_uninstall_force"
   fm_run config uninstall --force
   fm_expect_rc 0

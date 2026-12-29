@@ -3,7 +3,18 @@
 # Copyright (c) 2015-2026 Sebastien Rousseau
 # Uninstall dotfiles and clean up all artifacts.
 
+# The functions can be sourced: uninstall_main runs only when this file does.
+
 set -euo pipefail
+
+case "${BASH_SOURCE[0]:-$0}" in
+  */*) _UNINSTALL_ROOT="${BASH_SOURCE[0]%/*}/.." ;;
+  *) _UNINSTALL_ROOT=.. ;;
+esac
+if [[ -r "$_UNINSTALL_ROOT/lib/dot/source-verify.sh" ]]; then
+  # shellcheck source=../lib/dot/source-verify.sh
+  source "$_UNINSTALL_ROOT/lib/dot/source-verify.sh"
+fi
 
 RED='\033[0;31m'
 GREEN='\033[0;32m'
@@ -43,13 +54,20 @@ remove_tree() {
   }
 }
 
+# plain_git <dir> <git arguments...>: git there, whatever the caller's
+# environment names, writing nothing.
+plain_git() {
+  local dir="$1"
+  shift
+  env -u GIT_DIR -u GIT_WORK_TREE -u GIT_INDEX_FILE git --no-optional-locks --no-pager -C "$dir" "$@" 2>/dev/null
+}
+
 # found <dir> <what> <git arguments...>: name what git prints, at most five
 # lines of it. A git that fails cannot say that nothing is there.
 found() {
   local dir="$1" what="$2" out
   shift 2
-  if ! out="$(env -u GIT_DIR -u GIT_WORK_TREE -u GIT_INDEX_FILE \
-    git --no-optional-locks --no-pager -C "$dir" "$@" 2>/dev/null)"; then
+  if ! out="$(plain_git "$dir" "$@")"; then
     printf '  git could not check for %s\n' "$what"
   elif [[ -n "$out" ]]; then
     printf '  %s: %s\n' "$what" "$(wc -l <<<"$out" | tr -d ' ')"
@@ -57,12 +75,70 @@ found() {
   fi
 }
 
+# release_tags <dir>: the tags that stand for the remote, as in a clone of one
+# release that install.sh makes: those the maintainer signed. Any other tag may
+# be the user's own, on commits that were never pushed. Only tags that no
+# remote branch reaches are asked about, since each costs a signature check.
+release_tags() {
+  local ref tag
+  local -a beyond=()
+  declare -F _dot_maintainer_signed >/dev/null || return 0
+  while IFS= read -r ref; do
+    beyond+=("--no-merged=$ref")
+  done < <(plain_git "$1" for-each-ref --format='%(refname)' refs/remotes)
+  while IFS= read -r tag; do
+    ! _dot_maintainer_signed "$1" tag "$tag" || printf 'refs/tags/%s\n' "$tag"
+  done < <(plain_git "$1" for-each-ref ${beyond[@]+"${beyond[@]}"} --format='%(refname:lstrip=2)' 'refs/tags/v[0-9]*')
+}
+
+# local_commits <dir>: commits that no remote branch and no release has,
+# whatever still holds them: a branch, a tag, a detached HEAD, or only the
+# reflog, as after a commit --amend.
+local_commits() {
+  local tag
+  local -a remote=(--remotes) line=(log --oneline --no-decorate --no-show-signature)
+  while IFS= read -r tag; do remote+=("$tag"); done < <(release_tags "$1")
+  found "$1" "commits that are on no remote" "${line[@]}" --exclude=refs/stash --all --not "${remote[@]}"
+  found "$1" "older commits that only git's reflog holds" "${line[@]}" --reflog --not --all "${remote[@]}"
+}
+
+# What dot, its tools and the system leave in a checkout by themselves.
+IGNORED_LEFTOVERS=('**/.DS_Store' '**/._*' '**/__pycache__/**' '**/*.pyc' 'share/man/man1/*.1' 'share/completions/**'
+  'defaults/dot_local/share/dot-ai-tui/dot-ai-tui' 'defaults/dot_local/share/dot-ui/dot-ui'
+  'defaults/dot_local/share/dot-mcp/dot-mcp')
+
+# hidden_files <dir>: changed or new files that git status leaves out.
+hidden_files() {
+  local pattern out
+  local -a but=()
+  for pattern in "${IGNORED_LEFTOVERS[@]}"; do but+=(":(top,exclude,glob)$pattern"); done
+  found "$1" "ignored files" ls-files --others --ignored --exclude-standard -- ':/' "${but[@]}"
+  if ! out="$(plain_git "$1" ls-files -v)"; then
+    printf '  git could not check for files it was told not to compare\n'
+  elif out="$(grep '^[a-zS] ' <<<"$out")"; then
+    printf '  files git was told not to compare: %s\n' "$(wc -l <<<"$out" | tr -d ' ')"
+    head -n 5 <<<"$out" | sed 's/^. /    /'
+  fi
+}
+
+# linked_worktrees <dir>: worktrees elsewhere that work only while <dir> is
+# there. Their path may be relative to the folder it is written in.
+linked_worktrees() {
+  local link path
+  for link in "$1"/.git/worktrees/*/gitdir; do
+    [[ -f "$link" ]] || continue
+    path="$(cat "$link")"
+    [[ "$path" == /* ]] || path="${link%/*}/$path"
+    [[ ! -e "$path" ]] || printf '  a worktree that needs it: %s\n' "$(sed 's|/\.git$||' <<<"$path")"
+  done
+}
+
 # local_work <dir>: what in <dir> may exist nowhere else; nothing when all of
-# it is at the remote. A link holds nothing: only the link is deleted. The
-# release tags stand for the remote in a clone of one tag, as install.sh makes.
+# it is at the remote (proofs/Dotfiles/Uninstall.lean). A link holds nothing:
+# only the link is deleted.
 local_work() {
-  local dir="$1" listing link
-  [[ ! -L "$dir" ]] || return 0
+  local dir="$1" listing
+  [[ -e "$dir" && ! -L "$dir" ]] || return 0
   if listing="$(ls -A "$dir" 2>/dev/null)" && [[ -z "$listing" ]]; then
     return 0
   fi
@@ -71,31 +147,24 @@ local_work() {
     return 0
   fi
   found "$dir" "changed or new files" status --porcelain --untracked-files=normal --ignore-submodules=none
-  found "$dir" "commits that are on no remote" log --oneline --no-decorate --no-show-signature \
-    --branches HEAD --not --remotes '--tags=v[0-9]*'
+  hidden_files "$dir"
+  local_commits "$dir"
   found "$dir" "stashes" stash list
-  found "$dir" "ignored .env files" ls-files --others --ignored --exclude-standard -- ':(glob)**/.env' ':(glob)**/.env.*'
-  for link in "$dir"/.git/worktrees/*/gitdir; do
-    if [[ -f "$link" && -e "$(cat "$link")" ]]; then
-      printf '  a worktree that needs it: %s\n' "$(sed 's|/\.git$||' "$link")"
-    fi
-  done
+  linked_worktrees "$dir"
 }
 
-# remove_source <dir>: delete a checkout, unless it holds local work.
+# remove_source <dir> <local work>: delete a checkout, unless it holds some.
 KEPT_SOURCES=""
 remove_source() {
-  local work
   [[ -e "$1" || -L "$1" ]] || return 0
-  work="$(local_work "$1")"
-  if [[ -z "$work" ]]; then
+  if [[ -z "$2" ]]; then
     log_info "Removing $1..."
     remove_tree "$1"
     return
   fi
   KEPT_SOURCES="$KEPT_SOURCES$1"$'\n'
   log_warn "Kept $1: it may hold work that is nowhere else."
-  printf '%s\n' "$work"
+  printf '%s\n' "$2"
   log_warn "Push or copy what you need, then delete it: rm -rf -- $(printf '%q' "$1")"
 }
 
@@ -127,74 +196,104 @@ remove_chezmoi_config() {
   find "$1" -depth -type d -empty -delete 2>/dev/null || true
 }
 
-echo ""
-echo "Dotfiles Uninstall"
-echo "=================="
-echo ""
-log_warn "This removes the dotfiles checkout, chezmoi's configuration, and dot's commands, caches and logs."
-log_warn "The files applied to your home folder stay, and so do your age key and a checkout with work of your own."
-echo ""
+# sha256_of <file>: its SHA-256.
+sha256_of() {
+  { sha256sum "$1" 2>/dev/null || shasum -a 256 "$1" 2>/dev/null; } | cut -d' ' -f1
+}
 
-if [[ "${1:-}" != "--force" ]]; then
+# is_as_applied <file>: chezmoi wrote it, and it has not changed since.
+is_as_applied() {
+  local written
+  [[ -f "$1" && ! -L "$1" ]] || return 1
+  written="$(chezmoi state get --bucket=entryState --key="$1" 2>/dev/null)" || return 1
+  written="$(grep -oE '"contentsSHA256": *"[0-9a-f]{64}"' <<<"$written" | grep -oE '[0-9a-f]{64}')" || return 1
+  [[ "$(sha256_of "$1")" == "$written" ]]
+}
+
+# decide_commands: put dot's commands that are as they were applied in
+# OLD_COMMANDS, and name the others: an edited one, or one of the same name
+# that is not ours, stays.
+OLD_COMMANDS=()
+decide_commands() {
+  local name file
+  for name in dot dot-ai dot-theme-sync tour ai_core ai-update antigravity git-ai-commit git-ai-diff; do
+    file="$HOME/.local/bin/$name"
+    [[ -e "$file" || -L "$file" ]] || continue
+    if is_as_applied "$file"; then
+      OLD_COMMANDS+=("$file")
+    else
+      log_warn "Kept $file: it is not as dot wrote it (delete it yourself if you no longer need it)"
+    fi
+  done
+}
+
+# confirm: ask, and succeed on a yes.
+confirm() {
+  local answer=""
   printf "Continue? [y/N] "
-  read -r confirm
-  case "$confirm" in
-    y | Y | yes) ;;
-    *)
-      echo "Aborted."
-      exit 0
-      ;;
-  esac
+  read -r answer || true
+  case "$answer" in y | Y | yes) return 0 ;; esac
+  return 1
+}
+
+# remove_caches_and_state: dot's own caches, state and logs. Its backups, in
+# the data folder, stay.
+remove_caches_and_state() {
+  local cache="${XDG_CACHE_HOME:-$HOME/.cache}" config="${XDG_CONFIG_HOME:-$HOME/.config}"
+  log_info "Removing shell caches..."
+  rm -rf "${cache:?}/dotfiles" "${cache:?}/zsh" "${cache:?}/bash"
+  # zsh runs a compiled copy instead of the file beside it unless the file is
+  # newer, so a ~/.zshrc restored with its old date would be ignored.
+  rm -f "$HOME/.zshrc.zwc" "$config/zsh/.zshrc.zwc" "$config"/zsh/rc.d/*.zwc "$config"/shell/*.zwc
+  log_info "Removing state and logs..."
+  rm -rf "${XDG_STATE_HOME:-$HOME/.local/state}/dot" "${XDG_STATE_HOME:-$HOME/.local/state}/dotfiles"
+  rm -f "${XDG_DATA_HOME:-$HOME/.local/share}/dotfiles.log"
+}
+
+# uninstall_everything: decide first, delete after. What the commands were is
+# in chezmoi's state, and what signed a release in the first checkout, so both
+# are read before anything goes.
+# chezmoi purge is not used: it deletes chezmoi's whole config directory, the
+# age key with it. Deployed files stay where they are, as they would after
+# purge. A source directory configured elsewhere may be the user's own
+# repository: it is named at the end, not deleted.
+uninstall_everything() {
+  local main="$HOME/.dotfiles" other="${XDG_DATA_HOME:-$HOME/.local/share}/chezmoi" src_dir main_work other_work
+  src_dir="$(chezmoi source-path 2>/dev/null)" || src_dir=""
+  main_work="$(local_work "$main")"
+  other_work="$(local_work "$other")"
+  decide_commands
+
+  remove_source "$main" "$main_work"
+  remove_source "$other" "$other_work"
+  log_info "Removing chezmoi configuration..."
+  remove_chezmoi_config "${XDG_CONFIG_HOME:-$HOME/.config}/chezmoi"
+  rm -rf "${XDG_CACHE_HOME:-$HOME/.cache}/chezmoi"
+  log_info "Removing dotfiles artifacts..."
+  [[ ${#OLD_COMMANDS[@]} -eq 0 ]] || rm -f "${OLD_COMMANDS[@]}"
+  remove_caches_and_state
+  remove_generated
+  name_left_source "$src_dir"
+}
+
+uninstall_main() {
+  printf '\nDotfiles Uninstall\n==================\n\n'
+  log_warn "This removes the dotfiles checkout, chezmoi's configuration, and dot's commands, caches and logs."
+  log_warn "The files applied to your home folder stay, and so do your age key and a checkout with work of your own."
+  echo ""
+  if [[ "${1:-}" != "--force" ]] && ! confirm; then
+    echo "Aborted."
+    return 0
+  fi
+  uninstall_everything
+  echo ""
+  log_info "Uninstall complete."
+  log_info "You may need to manually:"
+  log_info "  - Remove mise tools: mise implode"
+  log_info "  - Reset your shell: chsh -s /bin/zsh"
+  log_info "  - Restart your terminal"
+}
+
+if [[ "${BASH_SOURCE[0]:-$0}" == "$0" ]]; then
+  uninstall_main "$@"
 fi
-
-# chezmoi purge is not used: it deletes chezmoi's whole config directory,
-# the age key with it. Its other removals are steps 2 and 3. Deployed
-# files stay where they are, as they would after purge. A source directory
-# configured elsewhere may be the user's own repository: it is named at the
-# end, not deleted.
-src_dir=""
-if command -v chezmoi >/dev/null 2>&1; then
-  src_dir="$(chezmoi source-path 2>/dev/null || true)"
-fi
-
-# 2. Remove the checkouts
-remove_source "$HOME/.dotfiles"
-remove_source "${XDG_DATA_HOME:-$HOME/.local/share}/chezmoi"
-
-# 3. Remove chezmoi config, state and cache (the age key stays)
-log_info "Removing chezmoi configuration..."
-remove_chezmoi_config "${XDG_CONFIG_HOME:-$HOME/.config}/chezmoi"
-rm -rf "${XDG_CACHE_HOME:-$HOME/.cache}/chezmoi"
-
-# 4. Remove dotfiles artifacts
-log_info "Removing dotfiles artifacts..."
-for bin in dot dot-ai dot-theme-sync tour ai_core ai-update antigravity git-ai-commit git-ai-diff; do
-  rm -f "$HOME/.local/bin/$bin"
-done
-
-# 5. Remove shell caches
-log_info "Removing shell caches..."
-rm -rf "${XDG_CACHE_HOME:-$HOME/.cache}/dotfiles"
-rm -rf "${XDG_CACHE_HOME:-$HOME/.cache}/zsh"
-rm -rf "${XDG_CACHE_HOME:-$HOME/.cache}/bash"
-# zsh runs a compiled copy instead of the file beside it unless the file is
-# newer, so a ~/.zshrc restored with its old date would be ignored.
-config_home="${XDG_CONFIG_HOME:-$HOME/.config}"
-rm -f "$HOME/.zshrc.zwc" "$config_home/zsh/.zshrc.zwc" "$config_home"/zsh/rc.d/*.zwc "$config_home"/shell/*.zwc
-
-# 6. Remove state and logs
-log_info "Removing state and logs..."
-rm -rf "${XDG_STATE_HOME:-$HOME/.local/state}/dot" "${XDG_STATE_HOME:-$HOME/.local/state}/dotfiles"
-rm -f "${XDG_DATA_HOME:-$HOME/.local/share}/dotfiles.log"
-
-# 7. Remove completions and man pages
-remove_generated
-
-name_left_source "$src_dir"
-
-echo ""
-log_info "Uninstall complete."
-log_info "You may need to manually:"
-log_info "  - Remove mise tools: mise implode"
-log_info "  - Reset your shell: chsh -s /bin/zsh"
-log_info "  - Restart your terminal"
