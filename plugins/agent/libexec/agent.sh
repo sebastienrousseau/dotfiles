@@ -392,10 +392,9 @@ _agent_checkpoint_replay() {
     die "Checkpoint cannot be read: $checkpoint_id"
   while IFS= read -r item; do
     [[ -n "$item" ]] || continue
-    item="${item#=}"
-    # bash 3.2: an empty %b gives printf -v what the last one printed.
-    [[ -z "$item" ]] || printf -v item '%b' "$item"
-    replay_argv+=("$item")
+    # The dot: in bash 3.2 an empty %b alone gives printf -v older text.
+    printf -v item '%b.' "${item#=}"
+    replay_argv+=("${item%.}")
   done <<<"$words"
   [[ "${#replay_argv[@]}" -gt 0 ]] || die "Checkpoint has no replayable command: $checkpoint_id"
   _agent_sandbox_replay "$checkpoint_file"
