@@ -235,7 +235,7 @@ cmd_new() {
   fi
 
   local dest="$PWD/$project_name"
-  if [ -e "$dest" ]; then
+  if [ -e "$dest" ] || [ -L "$dest" ]; then
     die "Destination exists: $dest"
   fi
 
@@ -326,22 +326,38 @@ _tool_list() {
   fi
 }
 
-# _tool_prune [--yes] [--dry-run]: uninstall what no config asks for; a dry
-# run without --yes, or with --dry-run.
-_tool_prune() {
-  local version
-  dot_check_options "dot tool remove" "--yes -y --dry-run -n" "$@"
-  case " $* " in
-    *" --dry-run "* | *" -n "*) ;;
-    *" --yes "* | *" -y "*)
-      if version="$(dot_mise_launcher_unpinned)"; then
-        ui_err "Kept" "dot still runs from release $version, which this would remove; run 'dot system update' first"
-        return 1
-      fi
+# _tool_prune_yes: uninstall, unless `dot` itself would go, or mise does not
+# say whether it would.
+_tool_prune_yes() {
+  local version rc=0
+  version="$(dot_mise_launcher_unpinned)" || rc=$?
+  case "$rc" in
+    0) ui_err "Kept" "dot still runs from release $version, which this would remove; run 'dot system update' first" ;;
+    1)
       mise prune
       return
       ;;
+    *) ui_err "Kept" "mise could not say which versions are no longer used; update it with 'mise self-update', then try again" ;;
   esac
+  return 1
+}
+
+# _tool_prune [--yes] [--dry-run]: uninstall what no config asks for; a dry
+# run without --yes, or with --dry-run (proofs/Dotfiles/Tools.lean).
+_tool_prune() {
+  local arg yes=0 dry=0
+  dot_check_options "dot tool remove" "--yes -y --dry-run -n" "$@"
+  for arg in "$@"; do
+    case "$arg" in
+      --yes | -y) yes=1 ;;
+      --dry-run | -n) dry=1 ;;
+      *) dot_usage_error "it removes every version that no configuration asks for, and takes no tool: '$arg'" "dot tool remove [--yes|--dry-run]" ;;
+    esac
+  done
+  if ((yes == 1 && dry == 0)); then
+    _tool_prune_yes
+    return
+  fi
   ui_info "dry-run" "showing what 'mise prune' would remove (pass --yes to commit)"
   echo ""
   mise prune --dry-run
@@ -349,8 +365,8 @@ _tool_prune() {
   ui_info "next" "re-run with 'dot tool remove --yes' to actually uninstall"
 }
 
-# _tool_with_specs install|use <args>: mise, after every tool spec in the
-# arguments is checked. With no tool, mise opens a list: not with --plain.
+# _tool_with_specs install|upgrade|use <args>: mise, after every tool spec in
+# the arguments is checked. With no tool, mise opens a list: not with --plain.
 _tool_with_specs() {
   local arg
   [[ "$*" != use || "${DOTFILES_NO_TUI:-0}" != "1" ]] ||
@@ -376,7 +392,7 @@ cmd_env_mise() {
   case "${1:-list}" in
     list | ls) _tool_list ;;
     prune) _tool_prune "${@:2}" ;;
-    install | use) _tool_with_specs "$@" ;;
+    install | upgrade | use) _tool_with_specs "$@" ;;
     *) mise "$@" ;;
   esac
 }

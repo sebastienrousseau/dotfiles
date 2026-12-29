@@ -41,3 +41,4 @@ import Dotfiles.Context
 import Dotfiles.Restore
 import Dotfiles.Secret
 import Dotfiles.Cert
+import Dotfiles.Tools

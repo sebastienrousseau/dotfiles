@@ -99,6 +99,9 @@ fresh
 dot tool remove --yes
 assert_equals "0|mise prune" "$RC|$(cat "$CALLS")" "orphans are pruned"
 fresh
+dot tool remove node --yes
+assert_equals "64|" "$RC|$(cat "$CALLS")" "a tool named is a mistake: every orphan would go, not that one"
+fresh
 dot session stop work
 assert_contains "kill-session -t =work:" "$(cat "$CALLS")" "the session is stopped"
 fresh

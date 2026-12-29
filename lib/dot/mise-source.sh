@@ -107,14 +107,15 @@ dot_mise_source_install() {
 ## dot_mise_launcher_unpinned — print the release that ~/.local/bin/dot starts,
 ## when mise would remove it as an old version. The launcher moves on with the
 ## apply: when that failed, the release it names is no longer pinned, and
-## without it there is no `dot`. Fails when there is nothing to keep.
+## without it there is no `dot`. Exit: 1 when there is nothing to keep, 2 when
+## mise could not say (an older one does not know --prunable).
 dot_mise_launcher_unpinned() {
-  local version
+  local version old
   version="$(sed -n 's#.*/installs/github-sebastienrousseau-dotfiles/\([^/"]*\)/.*#\1#p' "$HOME/.local/bin/dot" 2>/dev/null | head -n 1)"
   [[ -n "$version" ]] || return 1
-  (cd "$HOME" && mise ls --prunable 2>/dev/null) |
-    awk -v tool="$DOT_MISE_SOURCE_TOOL" -v version="$version" '$1 == tool && $2 == version { found = 1 } END { exit !found }' ||
-    return 1
+  old="$(cd "$HOME" && mise ls --prunable 2>/dev/null)" || return 2
+  awk -v tool="$DOT_MISE_SOURCE_TOOL" -v version="$version" \
+    '$1 == tool && $2 == version { found = 1 } END { exit !found }' <<<"$old" || return 1
   printf '%s\n' "$version"
 }
 

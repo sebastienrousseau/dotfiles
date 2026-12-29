@@ -38,6 +38,7 @@ import Vectors.Context
 import Vectors.Restore
 import Vectors.Secret
 import Vectors.Cert
+import Vectors.Tools
 
 def write (name : String) (rows : Vectors.Rows) : IO Unit := do
   IO.FS.writeFile s!"vectors/{name}.tsv" (String.join (rows.map fun r => "\t".intercalate r ++ "\n"))
@@ -110,3 +111,7 @@ def main : IO Unit := do
   write "restore" RestoreVectors.rows
   write "secret-set" SecretVectors.rows
   write "cert" CertVectors.rows
+  write "tools-remove" ToolsVectors.removals
+  write "tools-hand" ToolsVectors.handed
+  write "tools-project" ToolsVectors.projects
+  write "tools-plugin" ToolsVectors.plugins

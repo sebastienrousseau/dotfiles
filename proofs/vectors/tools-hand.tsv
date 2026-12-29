@@ -1,0 +1,192 @@
+install	-none-	yes	mise|install
+install	-none-	no	mise|install
+install	node	yes	mise|install|node
+install	node	no	mise|install|node
+install	node@22	yes	mise|install|node@22
+install	node@22	no	mise|install|node@22
+install	aqua:nushell/nushell@0.114.1	yes	mise|install|aqua:nushell/nushell@0.114.1
+install	aqua:nushell/nushell@0.114.1	no	mise|install|aqua:nushell/nushell@0.114.1
+install	npm:@openai/codex@latest	yes	mise|install|npm:@openai/codex@latest
+install	npm:@openai/codex@latest	no	mise|install|npm:@openai/codex@latest
+install	--global	yes	mise|install|--global
+install	--global	no	mise|install|--global
+install	-g	yes	mise|install|-g
+install	-g	no	mise|install|-g
+install	-	yes	mise|install|-
+install	-	no	mise|install|-
+install		yes	refused
+install		no	refused
+install	 	yes	refused
+install	 	no	refused
+install	a b	yes	refused
+install	a b	no	refused
+install	a;b	yes	refused
+install	a;b	no	refused
+install	$(a)	yes	refused
+install	$(a)	no	refused
+install	a$b	yes	refused
+install	a$b	no	refused
+install	`a`	yes	refused
+install	`a`	no	refused
+install	a*	yes	refused
+install	a*	no	refused
+install	@a	yes	refused
+install	@a	no	refused
+install	/a	yes	refused
+install	/a	no	refused
+install	.a	yes	refused
+install	.a	no	refused
+install	../a	yes	refused
+install	../a	no	refused
+install	a..b	yes	mise|install|a..b
+install	a..b	no	mise|install|a..b
+install	a'b	yes	refused
+install	a'b	no	refused
+install	a"b	yes	refused
+install	a"b	no	refused
+install	a\b	yes	refused
+install	a\b	no	refused
+install	a=b	yes	refused
+install	a=b	no	refused
+install	a,b	yes	refused
+install	a,b	no	refused
+install	~a	yes	refused
+install	~a	no	refused
+install	é	yes	refused
+install	é	no	refused
+install	node|go	yes	mise|install|node|go
+install	node|go	no	mise|install|node|go
+install	node|a b	yes	refused
+install	node|a b	no	refused
+install	a b|node	yes	refused
+install	a b|node	no	refused
+install	-g|node@22|--pin	yes	mise|install|-g|node@22|--pin
+install	-g|node@22|--pin	no	mise|install|-g|node@22|--pin
+upgrade	-none-	yes	mise|upgrade
+upgrade	-none-	no	mise|upgrade
+upgrade	node	yes	mise|upgrade|node
+upgrade	node	no	mise|upgrade|node
+upgrade	node@22	yes	mise|upgrade|node@22
+upgrade	node@22	no	mise|upgrade|node@22
+upgrade	aqua:nushell/nushell@0.114.1	yes	mise|upgrade|aqua:nushell/nushell@0.114.1
+upgrade	aqua:nushell/nushell@0.114.1	no	mise|upgrade|aqua:nushell/nushell@0.114.1
+upgrade	npm:@openai/codex@latest	yes	mise|upgrade|npm:@openai/codex@latest
+upgrade	npm:@openai/codex@latest	no	mise|upgrade|npm:@openai/codex@latest
+upgrade	--global	yes	mise|upgrade|--global
+upgrade	--global	no	mise|upgrade|--global
+upgrade	-g	yes	mise|upgrade|-g
+upgrade	-g	no	mise|upgrade|-g
+upgrade	-	yes	mise|upgrade|-
+upgrade	-	no	mise|upgrade|-
+upgrade		yes	refused
+upgrade		no	refused
+upgrade	 	yes	refused
+upgrade	 	no	refused
+upgrade	a b	yes	refused
+upgrade	a b	no	refused
+upgrade	a;b	yes	refused
+upgrade	a;b	no	refused
+upgrade	$(a)	yes	refused
+upgrade	$(a)	no	refused
+upgrade	a$b	yes	refused
+upgrade	a$b	no	refused
+upgrade	`a`	yes	refused
+upgrade	`a`	no	refused
+upgrade	a*	yes	refused
+upgrade	a*	no	refused
+upgrade	@a	yes	refused
+upgrade	@a	no	refused
+upgrade	/a	yes	refused
+upgrade	/a	no	refused
+upgrade	.a	yes	refused
+upgrade	.a	no	refused
+upgrade	../a	yes	refused
+upgrade	../a	no	refused
+upgrade	a..b	yes	mise|upgrade|a..b
+upgrade	a..b	no	mise|upgrade|a..b
+upgrade	a'b	yes	refused
+upgrade	a'b	no	refused
+upgrade	a"b	yes	refused
+upgrade	a"b	no	refused
+upgrade	a\b	yes	refused
+upgrade	a\b	no	refused
+upgrade	a=b	yes	refused
+upgrade	a=b	no	refused
+upgrade	a,b	yes	refused
+upgrade	a,b	no	refused
+upgrade	~a	yes	refused
+upgrade	~a	no	refused
+upgrade	é	yes	refused
+upgrade	é	no	refused
+upgrade	node|go	yes	mise|upgrade|node|go
+upgrade	node|go	no	mise|upgrade|node|go
+upgrade	node|a b	yes	refused
+upgrade	node|a b	no	refused
+upgrade	a b|node	yes	refused
+upgrade	a b|node	no	refused
+upgrade	-g|node@22|--pin	yes	mise|upgrade|-g|node@22|--pin
+upgrade	-g|node@22|--pin	no	mise|upgrade|-g|node@22|--pin
+use	-none-	yes	usage
+use	-none-	no	mise|use
+use	node	yes	mise|use|node
+use	node	no	mise|use|node
+use	node@22	yes	mise|use|node@22
+use	node@22	no	mise|use|node@22
+use	aqua:nushell/nushell@0.114.1	yes	mise|use|aqua:nushell/nushell@0.114.1
+use	aqua:nushell/nushell@0.114.1	no	mise|use|aqua:nushell/nushell@0.114.1
+use	npm:@openai/codex@latest	yes	mise|use|npm:@openai/codex@latest
+use	npm:@openai/codex@latest	no	mise|use|npm:@openai/codex@latest
+use	--global	yes	mise|use|--global
+use	--global	no	mise|use|--global
+use	-g	yes	mise|use|-g
+use	-g	no	mise|use|-g
+use	-	yes	mise|use|-
+use	-	no	mise|use|-
+use		yes	refused
+use		no	refused
+use	 	yes	refused
+use	 	no	refused
+use	a b	yes	refused
+use	a b	no	refused
+use	a;b	yes	refused
+use	a;b	no	refused
+use	$(a)	yes	refused
+use	$(a)	no	refused
+use	a$b	yes	refused
+use	a$b	no	refused
+use	`a`	yes	refused
+use	`a`	no	refused
+use	a*	yes	refused
+use	a*	no	refused
+use	@a	yes	refused
+use	@a	no	refused
+use	/a	yes	refused
+use	/a	no	refused
+use	.a	yes	refused
+use	.a	no	refused
+use	../a	yes	refused
+use	../a	no	refused
+use	a..b	yes	mise|use|a..b
+use	a..b	no	mise|use|a..b
+use	a'b	yes	refused
+use	a'b	no	refused
+use	a"b	yes	refused
+use	a"b	no	refused
+use	a\b	yes	refused
+use	a\b	no	refused
+use	a=b	yes	refused
+use	a=b	no	refused
+use	a,b	yes	refused
+use	a,b	no	refused
+use	~a	yes	refused
+use	~a	no	refused
+use	é	yes	refused
+use	é	no	refused
+use	node|go	yes	mise|use|node|go
+use	node|go	no	mise|use|node|go
+use	node|a b	yes	refused
+use	node|a b	no	refused
+use	a b|node	yes	refused
+use	a b|node	no	refused
+use	-g|node@22|--pin	yes	mise|use|-g|node@22|--pin
+use	-g|node@22|--pin	no	mise|use|-g|node@22|--pin

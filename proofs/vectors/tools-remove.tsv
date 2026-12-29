@@ -1,0 +1,126 @@
+-none-	0.2.1	no-answer	preview
+-none-	0.2.1		preview
+-none-	0.2.1	node 22.1.0	preview
+-none-	0.2.1	github:sebastienrousseau/dotfiles 0.2.1	preview
+-none-	0.2.1	github:sebastienrousseau/dotfiles 0.2.10	preview
+-none-	0.2.1	node 0.2.1;github:sebastienrousseau/dotfiles 0.2.1	preview
+--yes	0.2.1	no-answer	unknown
+--yes	0.2.1		removed
+--yes	0.2.1	node 22.1.0	removed
+--yes	0.2.1	github:sebastienrousseau/dotfiles 0.2.1	kept
+--yes	0.2.1	github:sebastienrousseau/dotfiles 0.2.10	removed
+--yes	0.2.1	node 0.2.1;github:sebastienrousseau/dotfiles 0.2.1	kept
+-y	0.2.1	no-answer	unknown
+-y	0.2.1		removed
+-y	0.2.1	node 22.1.0	removed
+-y	0.2.1	github:sebastienrousseau/dotfiles 0.2.1	kept
+-y	0.2.1	github:sebastienrousseau/dotfiles 0.2.10	removed
+-y	0.2.1	node 0.2.1;github:sebastienrousseau/dotfiles 0.2.1	kept
+--dry-run	0.2.1	no-answer	preview
+--dry-run	0.2.1		preview
+--dry-run	0.2.1	node 22.1.0	preview
+--dry-run	0.2.1	github:sebastienrousseau/dotfiles 0.2.1	preview
+--dry-run	0.2.1	github:sebastienrousseau/dotfiles 0.2.10	preview
+--dry-run	0.2.1	node 0.2.1;github:sebastienrousseau/dotfiles 0.2.1	preview
+-n	0.2.1	no-answer	preview
+-n	0.2.1		preview
+-n	0.2.1	node 22.1.0	preview
+-n	0.2.1	github:sebastienrousseau/dotfiles 0.2.1	preview
+-n	0.2.1	github:sebastienrousseau/dotfiles 0.2.10	preview
+-n	0.2.1	node 0.2.1;github:sebastienrousseau/dotfiles 0.2.1	preview
+--yes|--dry-run	0.2.1	no-answer	preview
+--yes|--dry-run	0.2.1		preview
+--yes|--dry-run	0.2.1	node 22.1.0	preview
+--yes|--dry-run	0.2.1	github:sebastienrousseau/dotfiles 0.2.1	preview
+--yes|--dry-run	0.2.1	github:sebastienrousseau/dotfiles 0.2.10	preview
+--yes|--dry-run	0.2.1	node 0.2.1;github:sebastienrousseau/dotfiles 0.2.1	preview
+-n|-y	0.2.1	no-answer	preview
+-n|-y	0.2.1		preview
+-n|-y	0.2.1	node 22.1.0	preview
+-n|-y	0.2.1	github:sebastienrousseau/dotfiles 0.2.1	preview
+-n|-y	0.2.1	github:sebastienrousseau/dotfiles 0.2.10	preview
+-n|-y	0.2.1	node 0.2.1;github:sebastienrousseau/dotfiles 0.2.1	preview
+--yes|--yes	0.2.1	no-answer	unknown
+--yes|--yes	0.2.1		removed
+--yes|--yes	0.2.1	node 22.1.0	removed
+--yes|--yes	0.2.1	github:sebastienrousseau/dotfiles 0.2.1	kept
+--yes|--yes	0.2.1	github:sebastienrousseau/dotfiles 0.2.10	removed
+--yes|--yes	0.2.1	node 0.2.1;github:sebastienrousseau/dotfiles 0.2.1	kept
+node	0.2.1	no-answer	usage
+node	0.2.1		usage
+node	0.2.1	node 22.1.0	usage
+node	0.2.1	github:sebastienrousseau/dotfiles 0.2.1	usage
+node	0.2.1	github:sebastienrousseau/dotfiles 0.2.10	usage
+node	0.2.1	node 0.2.1;github:sebastienrousseau/dotfiles 0.2.1	usage
+node|--yes	0.2.1	no-answer	usage
+node|--yes	0.2.1		usage
+node|--yes	0.2.1	node 22.1.0	usage
+node|--yes	0.2.1	github:sebastienrousseau/dotfiles 0.2.1	usage
+node|--yes	0.2.1	github:sebastienrousseau/dotfiles 0.2.10	usage
+node|--yes	0.2.1	node 0.2.1;github:sebastienrousseau/dotfiles 0.2.1	usage
+--yes|node@22	0.2.1	no-answer	usage
+--yes|node@22	0.2.1		usage
+--yes|node@22	0.2.1	node 22.1.0	usage
+--yes|node@22	0.2.1	github:sebastienrousseau/dotfiles 0.2.1	usage
+--yes|node@22	0.2.1	github:sebastienrousseau/dotfiles 0.2.10	usage
+--yes|node@22	0.2.1	node 0.2.1;github:sebastienrousseau/dotfiles 0.2.1	usage
+--yes|--	0.2.1	no-answer	usage
+--yes|--	0.2.1		usage
+--yes|--	0.2.1	node 22.1.0	usage
+--yes|--	0.2.1	github:sebastienrousseau/dotfiles 0.2.1	usage
+--yes|--	0.2.1	github:sebastienrousseau/dotfiles 0.2.10	usage
+--yes|--	0.2.1	node 0.2.1;github:sebastienrousseau/dotfiles 0.2.1	usage
+--|--yes	0.2.1	no-answer	usage
+--|--yes	0.2.1		usage
+--|--yes	0.2.1	node 22.1.0	usage
+--|--yes	0.2.1	github:sebastienrousseau/dotfiles 0.2.1	usage
+--|--yes	0.2.1	github:sebastienrousseau/dotfiles 0.2.10	usage
+--|--yes	0.2.1	node 0.2.1;github:sebastienrousseau/dotfiles 0.2.1	usage
+--force	0.2.1	no-answer	usage
+--force	0.2.1		usage
+--force	0.2.1	node 22.1.0	usage
+--force	0.2.1	github:sebastienrousseau/dotfiles 0.2.1	usage
+--force	0.2.1	github:sebastienrousseau/dotfiles 0.2.10	usage
+--force	0.2.1	node 0.2.1;github:sebastienrousseau/dotfiles 0.2.1	usage
+--Yes	0.2.1	no-answer	usage
+--Yes	0.2.1		usage
+--Yes	0.2.1	node 22.1.0	usage
+--Yes	0.2.1	github:sebastienrousseau/dotfiles 0.2.1	usage
+--Yes	0.2.1	github:sebastienrousseau/dotfiles 0.2.10	usage
+--Yes	0.2.1	node 0.2.1;github:sebastienrousseau/dotfiles 0.2.1	usage
+--yes x	0.2.1	no-answer	usage
+--yes x	0.2.1		usage
+--yes x	0.2.1	node 22.1.0	usage
+--yes x	0.2.1	github:sebastienrousseau/dotfiles 0.2.1	usage
+--yes x	0.2.1	github:sebastienrousseau/dotfiles 0.2.10	usage
+--yes x	0.2.1	node 0.2.1;github:sebastienrousseau/dotfiles 0.2.1	usage
+x --yes y	0.2.1	no-answer	usage
+x --yes y	0.2.1		usage
+x --yes y	0.2.1	node 22.1.0	usage
+x --yes y	0.2.1	github:sebastienrousseau/dotfiles 0.2.1	usage
+x --yes y	0.2.1	github:sebastienrousseau/dotfiles 0.2.10	usage
+x --yes y	0.2.1	node 0.2.1;github:sebastienrousseau/dotfiles 0.2.1	usage
+	0.2.1	no-answer	usage
+	0.2.1		usage
+	0.2.1	node 22.1.0	usage
+	0.2.1	github:sebastienrousseau/dotfiles 0.2.1	usage
+	0.2.1	github:sebastienrousseau/dotfiles 0.2.10	usage
+	0.2.1	node 0.2.1;github:sebastienrousseau/dotfiles 0.2.1	usage
+-none-	-	no-answer	preview
+--yes	-	no-answer	removed
+-y	-	no-answer	removed
+--dry-run	-	no-answer	preview
+-n	-	no-answer	preview
+--yes|--dry-run	-	no-answer	preview
+-n|-y	-	no-answer	preview
+--yes|--yes	-	no-answer	removed
+node	-	no-answer	usage
+node|--yes	-	no-answer	usage
+--yes|node@22	-	no-answer	usage
+--yes|--	-	no-answer	usage
+--|--yes	-	no-answer	usage
+--force	-	no-answer	usage
+--Yes	-	no-answer	usage
+--yes x	-	no-answer	usage
+x --yes y	-	no-answer	usage
+	-	no-answer	usage
