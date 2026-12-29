@@ -31,3 +31,5 @@ assert_exit_code 0 "bash '$DOCS_SCRIPT'"
 
 test_start "docs_repo_coverage_contract_can_enforce_threshold"
 assert_output_contains "Threshold:" "bash '$DOCS_SCRIPT'"
+
+print_summary

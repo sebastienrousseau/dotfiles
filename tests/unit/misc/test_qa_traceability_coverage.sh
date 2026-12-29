@@ -65,3 +65,5 @@ pipe_out="$(bash "$PIPE_WORK/scripts/qa/traceability-coverage.sh" 2>&1)"
 pipe_miss="found"
 [[ "$pipe_out" == *"Missing traceability row for implementation: scripts/qa/traceability-coverage.sh"* ]] && pipe_miss="reported missing"
 assert_equals "found" "$pipe_miss" "a row the matcher found early is counted as present"
+
+print_summary

@@ -21,7 +21,7 @@ lint() {
   out="$(cd "$WORK" && python3 "$REPO_ROOT/tools/ci/check-hollow-tests.py" "$@" 2>&1)" || rc=$?
   GOT="$rc $out"
 }
-RUN='bash "$SCRIPT" --help >/dev/null || true'
+RUN='bash "$SCRIPT" --help >/dev/null || true; print_summary'
 
 test_start "hollow_tests_fail"
 while IFS= read -r assertion; do
@@ -66,13 +66,29 @@ lint
 assert_equals "0 hollow tests: 0 of 1 checked" "$GOT" "a wrapper of a Python test has no assertion"
 
 test_start "an_assertion_nobody_defines_is_named"
-printf 'assert_equals "0" "$rc"\n  assert_nothing_at_all "$out" "a b"\n' >"$CASE"
+printf 'assert_equals "0" "$rc"\n  assert_nothing_at_all "$out" "a b"\nprint_summary\n' >"$CASE"
 lint
 assert_equals "1" "${GOT%% *}" "it fails: bash only prints that it cannot find it"
 assert_contains "calls assert_nothing_at_all, which nothing defines" "$GOT" "by name"
-printf 'assert_mine() { assert_equals "$1" "$2"; }\nassert_mine 0 "$rc"\nassert_count=0\n' >"$CASE"
+printf 'assert_mine() { assert_equals "$1" "$2"; }\nassert_mine 0 "$rc"\nassert_count=0\nprint_summary\n' >"$CASE"
 lint
 assert_equals "0 hollow tests: 0 of 1 checked" "$GOT" "one of the test's own, or a variable, is fine"
+
+test_start "a_test_has_to_report_its_result"
+printf 'assert_equals "0" "$rc"\n# RESULTS: are not printed\n' >"$CASE"
+lint
+assert_equals "1 tests/unit/test_case.sh: never prints its result; end it with print_summary" \
+  "$(head -n 1 <<<"$GOT")" "the runner would not see a failure"
+while IFS= read -r report; do
+  printf 'assert_equals "0" "$rc"\n%s\n' "$report" >"$CASE"
+  lint
+  assert_equals "0 hollow tests: 0 of 1 checked" "$GOT" "$report"
+done <<'REPORTS'
+echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"
+test_summary
+fm_finish
+[[ $TESTS_FAILED -eq 0 ]] || exit 1
+REPORTS
 
 test_start "only_tests_are_checked"
 rm -f "${WORK:?}/tests/unit/test_case.sh"
