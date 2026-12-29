@@ -58,6 +58,12 @@ assert_equals "0|262128
 dotfiles.log
 dotfiles.log.1.gz" "$RC|$(tr -d ' ' <<<"$OUT")" "its last quarter stays; one a byte smaller is left"
 
+test_start "a_log_without_room_for_its_rest_is_left"
+with_functions scripts/tools/log-rotate.sh trim_job_logs 'MAX_SIZE_BYTES=4; mkdir -p Library/Logs; echo "many words" >Library/Logs/ollama.launchd.log
+  mktemp() { return 1; }; rc=0; trim_job_logs || rc=$?; echo "$rc"; cat Library/Logs/ollama.launchd.log'
+assert_equals "0|1
+many words" "$RC|$OUT" "and that is said"
+
 # ── a theme that is taken back ───────────────────────────────────────────────
 records='THEME_TXN_OPERATION_DIR=.; : >chezmoi-records.tsv
   _theme_txn_chezmoi_record_changes() { printf "\t\t\nset\t/h/a\t{\"mode\":1}\ndelete\t/h/b\t\n"; }'

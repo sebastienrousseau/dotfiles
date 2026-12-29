@@ -425,6 +425,12 @@ printf -- '- cmd: fish-secret\n' >"$FISH_HIST"
 
 test_start "rec_start_backs_up_histfile"
 RUN_ENV=(HISTFILE="$HIST")
+run "$NOREPO" rec-start --help
+assert_equals "0" "$RC" "--help succeeds"
+assert_file_exists "$HIST" "and hides nothing"
+run "$NOREPO" rec-start now
+assert_equals "1" "$RC" "an unknown word is refused"
+assert_file_exists "$HIST" "and hides nothing either"
 run "$NOREPO" rec-start
 assert_equals "0" "$RC" "rec-start exits 0"
 assert_file_not_exists "$HIST" "the HISTFILE is moved out of the way"

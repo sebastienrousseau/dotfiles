@@ -331,4 +331,9 @@ assert_equals 1 "$RC" "rc"
 out_has "mcpServers key" "row"
 out_has "missing" "failure"
 
+test_start "without_a_config_of_its_own_it_checks_the_one_that_ships"
+mkdir -p "$FIX/new-home"
+doctor HOME="$FIX/new-home" CHEZMOI_SOURCE_DIR="$REPO_ROOT" MCP_CONFIG=
+out_has "defaults/dot_config/claude/mcp_servers.json" "it names that file"
+
 echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"

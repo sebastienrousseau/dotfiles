@@ -11,6 +11,23 @@
 
 set -euo pipefail
 
+# It acts at once, so a word that it does not know must not start it.
+only_without_words() {
+  case "${1:-}" in
+    "") ;;
+    -h | --help)
+      echo "Usage: rec-start"
+      echo "Sets the shell history aside for a recording; rec-stop puts it back. It takes no options."
+      exit 0
+      ;;
+    *)
+      echo "Unknown option: $1 (usage: rec-start)" >&2
+      exit 1
+      ;;
+  esac
+}
+only_without_words "$@"
+
 # Detect history files across shells (bounded: max 3 candidates)
 histfiles=()
 [[ -n "${HISTFILE:-}" && -f "${HISTFILE}" ]] && histfiles+=("${HISTFILE}")

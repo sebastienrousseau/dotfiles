@@ -83,6 +83,7 @@ This file documents all notable changes to this project. The format follows [Kee
 
 ### Fixed
 
+- `ai-update --help` and `rec-start --help` say what they do; before, any word started a full update or set your shell history aside.
 - `dot tool new python` works when Python left compiled files in the template, and `dot doctor` no longer creates `~/.gnupg`.
 - The way back in the guide for a bare git repository works when you had imported files.
 - `dot secret set` leaves nothing behind when it is stopped.
