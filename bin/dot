@@ -131,9 +131,25 @@ _resolve_source_dir() {
   echo "$dir"
 }
 
+# _dot_set_source: set _DOT_SRC. Started by its full path with no link, as dot
+# nearly always is, that is the folder above bin/: nothing has to be asked, so
+# no process.
+_dot_set_source() {
+  local start="${BASH_SOURCE[0]}" plain=""
+  case "/$start" in
+    //*//* | */./* | */../*) ;;
+    //*/bin/dot) plain="${start%/bin/dot}" ;;
+  esac
+  if [[ -n "$plain" && ! -L "$start" && -f "$plain/lib/dot/ui.sh" ]]; then
+    _DOT_SRC="$plain"
+  else
+    _DOT_SRC="$(_resolve_source_dir)"
+  fi
+}
+
 # Source shared UI library for consistent colors, checkmarks, and formatting.
 # Falls back to minimal inline definitions if the source directory is unavailable.
-_DOT_SRC="$(_resolve_source_dir)"
+_dot_set_source
 if [ -n "$_DOT_SRC" ] && [ -f "$_DOT_SRC/lib/dot/ui.sh" ]; then
   # shellcheck source=../../lib/dot/ui.sh
   # shellcheck disable=SC1091
@@ -155,7 +171,7 @@ else
     exit 127
   }
   _dot_user_command() { :; }
-  _dot_help_search() { return 1; }
+  _dot_help_word() { _dot_usage "no help topic or command matches '$1'" "dot help [<domain>|all|<term>]"; }
   # Minimal fallback when source dir is not available (e.g. first install)
   # shellcheck disable=SC2034
   UI_COLOR=0
@@ -248,25 +264,6 @@ _dot_data() {
   done <"${_DOT_SRC:-.}/lib/dot/data/$1"
 }
 
-_dot_help_specs() { _dot_data help-specs.txt; }
-
-_dot_help_details() { _dot_data help-details.txt; }
-
-_dot_help_summary() {
-  local command_name="${1:-}"
-  local summary
-  summary="$(awk -F'|' -v command_name="$command_name" '$1 == command_name { print $2; exit }' < <(_dot_help_details))"
-  if [[ -z "$summary" ]]; then
-    summary="$(awk -F'|' -v command_name="$command_name" '$2 == command_name { print $3; exit }' < <(_dot_help_specs))"
-  fi
-  printf '%s\n' "$summary"
-}
-
-_dot_help_examples() {
-  local command_name="${1:-}"
-  awk -F'|' -v command_name="$command_name" '$1 == command_name { print $3; exit }' < <(_dot_help_details)
-}
-
 _dot_command_routes() { _dot_data routes.txt; }
 
 _dot_command_route() {
@@ -313,40 +310,6 @@ show_help_all() {
   fi
 }
 
-show_help_command() {
-  local command_name="${1:-}"
-  local normalized summary examples
-
-  normalized="$command_name"
-  if [[ "$command_name" == "version" || "$command_name" == "-V" ]]; then
-    normalized="--version"
-  fi
-
-  summary="$(_dot_help_summary "$normalized")"
-  examples="$(_dot_help_examples "$normalized")"
-
-  if [[ -z "$summary" ]]; then
-    # Not a command name: search for it (N8, `dot help <term>`).
-    if _dot_help_search "$command_name"; then
-      exit 0
-    fi
-    _dot_usage "no help topic or command matches '$command_name'" "dot help [<domain>|all|<term>]"
-  fi
-
-  ui_dot_banner "Reference"
-  ui_header "dot $command_name"
-  echo ""
-  ui_info "Summary" "$summary"
-  if [[ -n "$examples" ]]; then
-    echo ""
-    ui_section "Examples"
-    while IFS= read -r example; do
-      [[ -n "$example" ]] || continue
-      ui_cmd "$example" ""
-    done < <(printf '%b\n' "$examples")
-  fi
-}
-
 show_help() {
   local topic="${1:-}"
   case "$topic" in
@@ -363,7 +326,7 @@ show_help() {
       cat "$_DOT_SRC/lib/dot/data/commands.json"
       ;;
     *)
-      show_help_command "$topic"
+      _dot_help_word "$topic"
       ;;
   esac
 }

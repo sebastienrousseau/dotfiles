@@ -26,7 +26,14 @@
 [[ "${_DOT_SDK_LOADED:-0}" == "1" ]] && return 0
 _DOT_SDK_LOADED=1
 
-_DOT_SDK_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+# _dot_is_plain_path PATH: whether PATH is absolute and has no `.`, `..` or
+# empty part, so that cd and pwd would only say it again, in a process.
+_dot_is_plain_path() {
+  [[ "$1" == /* && "$1/" != *//* && "$1/" != */./* && "$1/" != */../* ]]
+}
+
+_DOT_SDK_DIR="${BASH_SOURCE[0]%/*}"
+_dot_is_plain_path "$_DOT_SDK_DIR" || _DOT_SDK_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # The SDK that loaded is the one a plugin started from here gets.
 export DOT_SDK="$_DOT_SDK_DIR"
 # shellcheck source=ui.sh
@@ -47,6 +54,10 @@ _DOT_SOURCE_DIR_CACHE=""
 # deployments may still have the legacy layout.
 _dot_sdk_checkout() {
   local candidate repo_candidate
+  if [[ "$_DOT_SDK_DIR" == /*/lib/dot && -f "$_DOT_SDK_DIR/ui.sh" ]]; then
+    dir="${_DOT_SDK_DIR%/lib/dot}"
+    return 0
+  fi
   for candidate in "$_DOT_SDK_DIR/../.." "$_DOT_SDK_DIR/../../.."; do
     repo_candidate="$(cd "$candidate" && pwd 2>/dev/null)" || continue
     if [[ -n "$repo_candidate" && -f "$repo_candidate/lib/dot/ui.sh" ]]; then
@@ -67,8 +78,19 @@ _dot_sdk_installed() {
   fi
 }
 
+# _dot_has_link PATH: whether PATH, or a folder above it, is a symlink.
+_dot_has_link() {
+  local path="$1"
+  while [[ -n "$path" ]]; do
+    [[ ! -L "$path" ]] || return 0
+    path="${path%/*}"
+  done
+  return 1
+}
+
 # _dot_sdk_real_path: resolve dir's symlinks for consistent path handling.
 _dot_sdk_real_path() {
+  ! _dot_is_plain_path "$dir" || _dot_has_link "$dir" || return 0
   if command -v realpath >/dev/null 2>&1; then
     dir="$(realpath "$dir")"
   elif command -v readlink >/dev/null 2>&1; then
@@ -148,7 +170,8 @@ resolve_chezmoi_source_dir() {
   [[ -z "$dir" ]] && return 0
   if [[ -f "$dir/.chezmoiroot" ]]; then
     local sub
-    sub="$(head -1 "$dir/.chezmoiroot" | tr -d '[:space:]')"
+    IFS= read -r sub <"$dir/.chezmoiroot" || true
+    sub="${sub//[[:space:]]/}"
     [[ -n "$sub" && -d "$dir/$sub" ]] && dir="$dir/$sub"
   fi
   printf "%s\n" "$dir"

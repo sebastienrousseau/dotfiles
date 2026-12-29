@@ -205,3 +205,44 @@ _dot_help_search() {
   eval "$restore"
   return "$found"
 }
+
+# _dot_help_about WORD: what the tables of the built-ins say about WORD, in
+# _ABOUT and _EXAMPLES; both empty when they do not know it.
+_dot_help_about() {
+  local name summary rest data="$_DOT_SRC/lib/dot/data"
+  _ABOUT="" _EXAMPLES=""
+  while IFS='|' read -r name summary rest; do
+    [[ "$name" == "$1" ]] || continue
+    _ABOUT="$summary" _EXAMPLES="${rest%%|*}"
+    break
+  done <"$data/help-details.txt"
+  [[ -z "$_ABOUT" ]] || return 0
+  while IFS='|' read -r _ name rest; do
+    [[ "$name" == "$1" ]] || continue
+    _ABOUT="${rest%%|*}"
+    return 0
+  done <"$data/help-specs.txt"
+}
+
+# _dot_help_word WORD: `dot help WORD` for a word that is no spelling in the
+# command table: a built-in's summary, or a search for WORD.
+_dot_help_word() {
+  local word="$1" example
+  [[ "$word" != version && "$word" != -V ]] || word="--version"
+  _dot_help_about "$word"
+  if [[ -z "$_ABOUT" ]]; then
+    # Not a command name: search for it (N8, `dot help <term>`).
+    ! _dot_help_search "$1" || exit 0
+    _dot_usage "no help topic or command matches '$1'" "dot help [<domain>|all|<term>]"
+  fi
+  ui_dot_banner "Reference"
+  ui_header "dot $1"
+  echo ""
+  ui_info "Summary" "$_ABOUT"
+  [[ -n "$_EXAMPLES" ]] || return 0
+  echo ""
+  ui_section "Examples"
+  while IFS= read -r example; do
+    [[ -z "$example" ]] || ui_cmd "$example" ""
+  done < <(printf '%b\n' "$_EXAMPLES")
+}

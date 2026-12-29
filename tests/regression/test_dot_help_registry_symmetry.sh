@@ -6,17 +6,17 @@
 # Regression for: d0052cd6
 # Symmetry ratchet between bin/dot's three static registries:
 #   * _dot_command_routes()  — every command the dispatcher can route
-#   * _dot_help_specs()      — every command shown in the compact overview
-#   * _dot_help_details()    — every command with a detailed body
+#   * help-specs.txt         — every command shown in the compact overview
+#   * help-details.txt       — every command with a detailed body
 #
-# `_dot_help_summary()` reads details first, then falls back to specs.
+# `_dot_help_about` reads details first, then falls back to specs.
 # So a command with only a specs entry still works — this test does
 # NOT require details entries for every spec.
 #
 # What this test catches (that test_dot_subcommand_smoke.sh doesn't):
 #
-#   1. Phantom help topics: entries in _dot_help_specs or
-#      _dot_help_details that don't map to any real route (leftover
+#   1. Phantom help topics: entries in help-specs.txt or
+#      help-details.txt that don't map to any real route (leftover
 #      after a route was renamed/removed).
 #   2. Functional drift: `dot help <cmd>` actually invoked for every
 #      routed command; must not return "Unknown help topic" (soft —

@@ -15,7 +15,8 @@ _DOT_LIB_UTILS_LOADED=1
 # Lib-private: do NOT clobber the caller's SCRIPT_DIR. Callers in
 # scripts/dot/commands/*.sh set SCRIPT_DIR to their own directory
 # before sourcing us; reassigning it here breaks relative paths.
-_DOT_LIB_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+_DOT_LIB_DIR="${BASH_SOURCE[0]%/*}"
+[[ "$_DOT_LIB_DIR" == /* ]] || _DOT_LIB_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # The plugin SDK (ui, platform, preflight and the helpers plugins use);
 # what follows is for the host and its own scripts.
 # shellcheck source=sdk.sh

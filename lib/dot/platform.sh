@@ -16,11 +16,12 @@ if ! declare -F dot_is_wsl >/dev/null; then
     if [[ -n "${_DOT_IS_WSL:-}" ]]; then
       return "$_DOT_IS_WSL"
     fi
-    if [[ -f /proc/sys/kernel/osrelease ]] && grep -qiE '(microsoft|wsl)' /proc/sys/kernel/osrelease; then
-      _DOT_IS_WSL=0
-    else
-      _DOT_IS_WSL=1
-    fi
+    local release=""
+    [[ ! -r /proc/sys/kernel/osrelease ]] || read -r release </proc/sys/kernel/osrelease || true
+    case "$release" in
+      *[Mm][Ii][Cc][Rr][Oo][Ss][Oo][Ff][Tt]* | *[Ww][Ss][Ll]*) _DOT_IS_WSL=0 ;;
+      *) _DOT_IS_WSL=1 ;;
+    esac
     return "$_DOT_IS_WSL"
   }
 fi

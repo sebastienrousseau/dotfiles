@@ -467,7 +467,7 @@ _dot_not_a_verb() {
 # replaces it, then calls the real one.
 _DOT_HELP_SH="${BASH_SOURCE[0]%/*}/help.sh"
 for _dot_fn in _dot_help_overview _dot_help_all _dot_domain_help _dot_command_help _dot_help_spelling \
-  _dot_help_search; do
+  _dot_help_search _dot_help_word; do
   eval "$_dot_fn() {
     # shellcheck source=help.sh
     source \"\$_DOT_HELP_SH\"
