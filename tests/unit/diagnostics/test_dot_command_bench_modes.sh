@@ -19,7 +19,12 @@ FAKE="$WORK/repo"
 mkdir -p "$FAKE/bin" "$FAKE/lib/dot/data" "$FAKE/benches" "$WORK/home"
 printf 'apply|core\nstatus|core\n--help|meta\n' >"$FAKE/lib/dot/data/routes.txt"
 printf 'dom|ai|x\ndom|old|x\n' >"$FAKE/lib/dot/data/commands.txt"
-printf '# a comment\n\nstatus-json|status --json|0\nbroken|broken now|0/3\n-|serve|runs on\nhelp:old||127\n' >"$FAKE/benches/run-cases.txt"
+# table BUDGET: the cases, each with BUDGET ms on every system.
+table() {
+  printf '# a comment\n\nhelp:*||0|%s|%s\nstatus-json|status --json|0|%s|%s\nbroken|broken now|0/3|%s|%s\n-|serve|runs on\nhelp:old||127\n' \
+    "$1" "$1" "$1" "$1" "$1" "$1" >"$FAKE/benches/run-cases.txt"
+}
+table 600000
 cat >"$FAKE/bin/dot" <<STUB
 #!/usr/bin/env bash
 printf '%s\n' "\$*" >>"$WORK/calls"
@@ -47,7 +52,7 @@ bench() {
   : >"$WORK/calls"
   RC=0
   env PATH="$NO_SHASUM" HOME="$WORK/home" REPO_ROOT="$FAKE" DOT_BENCH_RUNS=1 \
-    DOTFILES_DIR="$WORK/home/real" ZDOTDIR="$WORK/home/zsh" \
+    DOTFILES_DIR="$WORK/home/real" ZDOTDIR="$WORK/home/zsh" PERF_CALIBRATION_REF_US="${REF:-999999}" \
     bash "$BENCH" "$@" >"$WORK/out" 2>"$WORK/err" </dev/null || RC=$?
   OUT="$(cat "$WORK/out")"
   ERR="$(cat "$WORK/err")"
@@ -98,9 +103,10 @@ assert_equals 0 "$RC" "the full sweep succeeds"
 assert_contains "Wrote $WORK/report.json (6 cases)" "$OUT" "the report is announced"
 if command -v jq >/dev/null 2>&1; then
   assert_equals "2|full|6|broken now|true" \
-    "$(jq -r '[.runs, .mode, (.cases | length), .cases[5].argv, (.cases[5].median_ms >= 0)]
+    "$(jq -r '[.runs, .mode, (.cases | length), .cases[5].argv,
+      (.cases[5] | .median_ms >= .fastest_ms and .budget_ms == 600000)]
       | map(tostring) | join("|")' "$WORK/report.json" 2>/dev/null)" \
-    "runs, mode and cases, one that ends as expected with 3"
+    "runs, mode and cases, one that ends as expected with 3, with its times and budget"
 fi
 
 test_start "bench_relative_output_is_kept"
@@ -119,14 +125,56 @@ assert_not_contains '"id":"run:broken"' "$(cat "$WORK/red.json")" "no time is re
 assert_contains '"id":"run:status-json"' "$(cat "$WORK/red.json")" "the others are"
 printf 'dom|ai|x\n' >"$FAKE/lib/dot/data/commands.txt"
 
-test_start "bench_budget"
-bench --budget-ms 600000
-assert_equals 0 "$RC" "under the budget"
-printf '#!/bin/sh\nsleep 0.05\n' >"$FAKE/bin/dot"
-bench --budget-ms 1
-assert_equals 1 "$RC" "over the budget"
-assert_contains "::error::3 case(s) exceeded the 1ms budget" "$ERR" "the count is reported"
-assert_contains "(> 1ms)" "$ERR" "each slow case is reported"
+# dot_takes SECONDS [CALLS]: a dot that sleeps, on its first CALLS calls only.
+dot_takes() {
+  : >"$WORK/slow-calls"
+  printf '#!/bin/sh\necho x >>"%s"\n[ "$(wc -l <"%s")" -gt %s ] || sleep %s\n' \
+    "$WORK/slow-calls" "$WORK/slow-calls" "${2:-999}" "$1" >"$FAKE/bin/dot"
+}
+
+printf 'apply|core\n' >"$FAKE/lib/dot/data/routes.txt"
+: >"$FAKE/lib/dot/data/commands.txt"
+table 250
+dot_takes 0.3
+bench
+assert_equals 1 "$RC" "a case over its budget fails the run"
+assert_true "grep -qE '^::error::help:apply: dot apply --help: [0-9]+ms, over its budget of 250ms; then [0-9]+ms, with 250ms allowed at 1.00x$' '$WORK/err'" \
+  "named with its time, its budget, and the second look"
+assert_contains "::error::1 case(s) are over their budget in benches/run-cases.txt" "$ERR" "and counted"
+
+test_start "bench_a_slow_spell_is_not_a_slow_command"
+dot_takes 0.3 1
+bench
+assert_equals 0 "$RC" "over the budget once only: $ERR"
+assert_contains "over once, then" "$OUT" "it is said"
+
+# A bash that needs 135 ms for the reference workload: 4.5 ms a start.
+mkdir -p "${WORK:?}/slow"
+printf '#!/bin/sh\ncase "$1" in */calibration.sh) exec sleep 0.135 ;; esac\nexec "%s" "$@"\n' \
+  "$(type -P bash)" >"${WORK:?}/slow/bash"
+chmod +x "${WORK:?}/slow/bash"
+FAST_PATH="$NO_SHASUM"
+
+test_start "bench_budget_follows_the_machine"
+NO_SHASUM="$WORK/slow:$FAST_PATH"
+dot_takes 0.3
+REF=1800 bench
+assert_equals 0 "$RC" "2.5 times slower than usual, so 2.5 times the budget: $ERR"
+REF=1000 bench
+assert_equals 1 "$RC" "but not at more than 4 times"
+assert_contains "this machine is too slow to judge it" "$ERR" "and says so"
+NO_SHASUM="$FAST_PATH"
+
+test_start "runner_factor_is_never_under_one"
+source "$REAL_ROOT/benches/timing.sh"
+assert_equals "200" "$(_runner_pct 108 1800)" "30 starts in 108 ms, where 54 is usual"
+assert_equals "100" "$(_runner_pct 20 1800)" "a faster machine gets no smaller budget"
+
+test_start "bench_a_second_look_that_breaks_fails"
+printf '#!/bin/sh\n[ -e "%s" ] && exit 9\n: >"%s"\nsleep 0.3\n' "$WORK/again" "$WORK/again" >"$FAKE/bin/dot"
+bench
+assert_equals 1 "$RC" "a case that fails the second time is no pass"
+assert_contains "exit 9, expected 0" "$ERR" "with its status"
 
 test_start "bench_help_only_is_the_last_word"
 bench --full --help-only
@@ -136,9 +184,9 @@ assert_not_contains "invocations" "$OUT" "and runs no case"
 # A clock that gives no time: a copy of the bench beside such a timing.sh.
 test_start "bench_fails_without_a_clock"
 trace_copy "$BENCH" "$FAKE/benches"
-printf '_time_once() { printf "CLOCK_UNUSABLE x"; return 1; }\n_median() { echo 1; }\n' >"$FAKE/benches/timing.sh"
+printf '_time_once() { printf "CLOCK_UNUSABLE x"; return 1; }\n_median() { echo 1; }\n_write_calibration_workload() { :; }\n' >"$FAKE/benches/timing.sh"
 BENCH="$FAKE/benches/dot_command_bench.sh" bench
 assert_equals 1 "$RC" "no time is not a pass"
-assert_contains "::error::help:ai: dot ai --help: CLOCK_UNUSABLE x" "$ERR" "each case says why"
+assert_contains "::error::help:apply: dot apply --help: CLOCK_UNUSABLE x" "$ERR" "each case says why"
 
 print_summary

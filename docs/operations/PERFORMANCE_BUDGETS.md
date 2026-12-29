@@ -42,6 +42,33 @@ in the same way. The run's summary lists the median of each shell, in time or
 not, and next to it the start of PowerShell without our profile
 (`pwsh -NoProfile`): the difference is what the profile costs.
 
+## Every read command
+
+`benches/run-cases.txt` lists every `dot` command that only reads, with the
+exit status it must end with and its budget in milliseconds on Linux and on
+macOS. One row, `help:*`, is the budget of `--help`, which is timed for every
+command. `benches/dot_command_bench.sh --full` runs the list, and the `sweep`
+job of `dot-cli-bench.yml` does so on both systems for each pull request.
+
+- A budget is 2.5 times the median, and never under 50 ms: below that, noise
+  alone would break it.
+- The fastest run of a case counts. A case over its budget is measured again,
+  with the budget multiplied by the [runner factor](#runner-calibration), and
+  fails only when it is over that too.
+- The first budgets are estimates. They start from the medians of a sweep on
+  GitHub's runners on 29 December 2026, made before the commands became faster,
+  and are lowered by what the change saved on a workstation. Commands that
+  sweep had no time for use the workstation's, times 2.3 on Linux and 2.9 on
+  macOS, the median ratio of the others. The first run of the job after a
+  release gives measured ones.
+- The runner factor here is measured against GitHub's own runners: 1.8 ms to
+  start a bash on Linux and 4.4 ms on macOS, the medians of nine runs in
+  December 2026.
+
+The job keeps its figures as the artifacts `dot-command-bench-ubuntu-latest`
+and `dot-command-bench-macos-latest`. Take a new budget from `median_ms` there,
+in the pull request that needs it.
+
 ## Reference baselines (2026-08-30, `rousseau-my-workstation`, Ryzen AI 9 HX 370)
 
 All medians in milliseconds. Budget = 2× median (or the tier ceiling, whichever is larger).
@@ -174,6 +201,8 @@ When you add a new script that runs at a shell prompt:
 ## Where the enforcement lives
 
 - **Per-op budget test**: `benches/test_perf_budgets.sh`
+- **Every read command**: `benches/run-cases.txt`, run by
+  `benches/dot_command_bench.sh` in the `sweep` job of `dot-cli-bench.yml`
 - **Suite-level wall-clock ratchet**: `benches/test_help_gates_wall_clock.sh`
 - **CI wiring**: `.github/workflows/ci.yml`, job `quality-performance` — runs on
   ubuntu-latest and macos-latest for every PR, with no `|| true` and no

@@ -107,30 +107,11 @@ ICLOUD_TMPL="$REPO_ROOT/defaults/run_before_macos-icloud-symlinks.sh.tmpl"
 #     bash benches/test_perf_budgets.sh | grep -o 'per_spawn=[0-9]*'; done
 # PERF_CALIBRATION_REF_US overrides it for one run.
 # ---------------------------------------------------------------------------
-CALIBRATION_SPAWNS=30
 CALIBRATION_REF_US="${PERF_CALIBRATION_REF_US:-5800}"
-CALIBRATION_CAP_PCT=400
 if [[ ! "$CALIBRATION_REF_US" =~ ^[1-9][0-9]*$ ]]; then
   printf 'PERF_CALIBRATION_REF_US must be a positive integer (got %s)\n' "$CALIBRATION_REF_US" >&2
   exit 2
 fi
-
-# The workload is a file rather than a function so that it runs in a `bash`
-# resolved from PATH, exactly like the gated commands; it is written after
-# _sandbox, into the sandbox HOME.
-_write_calibration_workload() {
-  CALIBRATION_WORKLOAD="$HOME/perf-calibration-workload.sh"
-  cat >"$CALIBRATION_WORKLOAD" <<'WORKLOAD'
-i=0
-while [ "$i" -lt "$1" ]; do
-  bash --noprofile --norc -c 'x=$(printf ok)' || exit 1
-  i=$((i + 1))
-done
-WORKLOAD
-}
-
-# _pct_text 250 -> "2.50x"
-_pct_text() { printf '%d.%02dx' "$(($1 / 100))" "$(($1 % 100))"; }
 
 # ---------------------------------------------------------------------------
 # _measure <runs> <command...> — print
@@ -225,8 +206,7 @@ _gate_fail() {
 _budget_verdict() {
   local label="$1" base_ms="$2" median="$3" per_spawn_us pct budget_ms runner
   per_spawn_us=$(($4 * 1000 / CALIBRATION_SPAWNS))
-  pct=$((per_spawn_us * 100 / CALIBRATION_REF_US))
-  [[ "$pct" -lt 100 ]] && pct=100 # mutation: ignore equivalent: -le only adds pct=100, which it sets to 100
+  pct="$(_runner_pct "$4" "$CALIBRATION_REF_US")"
   runner="runner=$(_pct_text "$pct") per_spawn=${per_spawn_us}us reference=${CALIBRATION_REF_US}us"
   if [[ "$pct" -gt "$CALIBRATION_CAP_PCT" ]]; then
     _gate_fail "$label" "median=${median}ms; $runner exceeds the $(_pct_text "$CALIBRATION_CAP_PCT") cap — this runner is too slow to gate on"
@@ -331,7 +311,7 @@ _gate_bench_quick() {
 # TIER 1: INSTANT (≤500ms)
 # =============================================================================
 _sandbox >/dev/null
-_write_calibration_workload
+_write_calibration_workload "$HOME/perf-calibration-workload.sh"
 
 _selftest_rejects_broken
 

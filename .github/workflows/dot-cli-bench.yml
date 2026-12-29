@@ -117,17 +117,12 @@ jobs:
           DOT_HOOK_BENCH_BUDGET_MS: ${{ matrix.budget_ms }}
         run: bash tools/ci/hook-bench.sh
 
-  # Breadth sweep: every routed command, not just `dot version`. The gate
-  # above is the asserted one; this job RECORDS timings so a regression in a
-  # single command's cold start cannot hide behind one representative
-  # command, and uploads the JSON as an artifact for trend comparison. It
-  # fails when a case does not end with the exit status its table expects.
-  #
-  # The times are deliberately not asserted. Per fix(bench) 73b788f0, a single command's
-  # wall clock on these runners is not measurable to better than roughly
-  # ±25% between sessions, and a threshold that fails on when it happens to
-  # run teaches people to ignore the check. The calibrated thresholds stay
-  # in the scripts that own them.
+  # Every routed command and every read command, each against its own budget
+  # and exit status in benches/run-cases.txt. A command's time on these
+  # runners varies by a quarter between sessions, so a budget is two to three
+  # times the median, and a case fails only when it is over twice, with the
+  # budget scaled to the speed of this runner. The JSON is kept as an artifact:
+  # new budgets come from it.
   sweep:
     name: dot CLI sweep / ${{ matrix.os }}
     runs-on: ${{ matrix.os }}
@@ -159,6 +154,7 @@ jobs:
         run: bash ./scripts/qa/check-feature-matrix.sh --quiet
 
       - name: Upload benchmark JSON
+        if: ${{ !cancelled() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: dot-command-bench-${{ matrix.os }}

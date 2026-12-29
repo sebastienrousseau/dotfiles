@@ -4,29 +4,25 @@
 #
 # dot_command_bench.sh — per-command benchmark sweep for the `dot` CLI.
 #
-# Complements the two performance gates that already exist:
-#
-#   tools/ci/dot-cli-startup-bench.sh   one command (`dot version`), asserted
-#                                       against a per-OS budget.
-#   benches/bench.sh          interactive shell startup, asserted
-#                                       against calibrated thresholds.
-#
-# This script is the breadth half: it times EVERY routed subcommand rather
-# than one representative, so a regression in a single command's cold start
-# cannot hide behind an aggregate.
+# Times every routed command and every read command, each against its own
+# budget in benches/run-cases.txt, so a slow one cannot hide behind the rest.
 #
 # What fails it
 # -------------
-# A case that does not end with the exit status benches/run-cases.txt expects
-# fails the run: a command that stops at once is fast, and its time says
-# nothing. Times are recorded, not asserted, unless --budget-ms sets a ceiling.
+#   * A case that does not end with the exit status its row expects: a command
+#     that stops at once is fast, and its time says nothing.
+#   * A case whose fastest run is over the budget of this system, twice, with
+#     the budget multiplied by how much slower than usual this machine starts
+#     a process (timing.sh, "The runner factor"). A slow command is slow every
+#     time; a machine's slow spell is not.
+#   * A machine more than four times slower than usual: nothing can be judged.
 #
 # Usage:
 #   benches/dot_command_bench.sh                 # help sweep
 #   benches/dot_command_bench.sh --full          # + the invocations
 #   benches/dot_command_bench.sh --list-ids      # ids, one per line
 #   benches/dot_command_bench.sh --output b.json
-#   benches/dot_command_bench.sh --runs 5 --budget-ms 2000
+#   benches/dot_command_bench.sh --runs 5
 #
 # Every id printed by --list-ids is referenceable from the Benchmark column of
 # docs/reference/FEATURE-MATRIX.md, and scripts/qa/check-feature-matrix.sh
@@ -43,7 +39,6 @@ DOT_BIN="$REPO_ROOT/bin/dot"
 MODE="help"
 OUTPUT=""
 RUNS="${DOT_BENCH_RUNS:-3}"
-BUDGET_MS="${DOT_BENCH_BUDGET_MS:-0}"
 LIST_ONLY=0
 
 usage() {
@@ -74,10 +69,6 @@ parse_args() {
         RUNS="${2:-3}"
         shift 2
         ;;
-      --budget-ms)
-        BUDGET_MS="${2:-0}"
-        shift 2
-        ;;
       -h | --help)
         usage
         exit 0
@@ -92,6 +83,14 @@ parse_args() {
 }
 
 parse_args "$@"
+
+# The budget column of this system, and what starting a bash costs on GitHub's
+# runner of it: the median of 171 samples in nine CI runs of December 2026.
+case "$(uname -s)" in
+  Darwin) BUDGET_COLUMN=5 REFERENCE_US=4400 ;;
+  *) BUDGET_COLUMN=4 REFERENCE_US=1800 ;;
+esac
+REFERENCE_US="${PERF_CALIBRATION_REF_US:-$REFERENCE_US}"
 # A relative --output is the caller's: the sweep itself runs from inside its
 # sandbox, which is deleted at the end.
 CALLER_DIR="$PWD"
@@ -110,11 +109,17 @@ bench_help_ids() {
     "$REPO_ROOT/lib/dot/data/routes.txt" "$REPO_ROOT/lib/dot/data/commands.txt" | sort -u
 }
 
-# The invocations: the command doing its work, not just rendering help. The
-# table says what each column means. `help:` rows there only state an exit
-# status, and `-` rows a reason for having no case.
+# The invocations: the command doing its work, not just rendering help, as
+# id|arguments|exit status|budget here. `help:` rows of the table are for the
+# sweep above, and `-` rows a reason for having no case.
 bench_run_cases() {
-  grep -vE '^(#|-\||help:|$)' "$REPO_ROOT/benches/run-cases.txt"
+  awk -F'|' -v OFS='|' -v budget="$BUDGET_COLUMN" \
+    '!/^(#|-\||help:|$)/ { print $1, $2, $3, $budget }' "$REPO_ROOT/benches/run-cases.txt"
+}
+
+# help_budget: the budget of every `--help` case here, from the help:* row.
+help_budget() {
+  awk -F'|' -v budget="$BUDGET_COLUMN" '$1 == "help:*" { print $budget }' "$REPO_ROOT/benches/run-cases.txt"
 }
 
 # expected_help_status <command>: the exit status of `dot <command> --help`,
@@ -237,6 +242,7 @@ enter_sandbox() {
 }
 
 make_sandbox_dirs
+_write_calibration_workload "$BENCH_SANDBOX/calibration.sh"
 stub_host_commands
 write_home_fixtures
 write_registry_fixture
@@ -255,8 +261,9 @@ status_expected() {
   esac
 }
 
-# measure_ms <argv> <expected status>: print the median of RUNS runs in ms.
-# Returns 1, with what was seen on stdout, when a run ends with another status.
+# measure_ms <argv> <expected status>: print "<fastest> <median>" of RUNS runs
+# in ms. Returns 1, with what was seen on stdout, when a run ends with another
+# status.
 measure_ms() {
   local samples=() i out
   for ((i = 0; i < RUNS; i++)); do
@@ -271,7 +278,35 @@ measure_ms() {
     fi
     samples+=("${out##* }")
   done
+  printf '%s ' "$(printf '%s\n' "${samples[@]}" | sort -n | head -n 1)"
   _median "${samples[@]}"
+}
+
+# runner_pct: the runner factor now. 0 when it cannot be measured, or is past
+# the cap: no budget is met on such a machine.
+runner_pct() {
+  local out pct=0
+  if out="$(_time_once bash "$CALIBRATION_WORKLOAD" "$CALIBRATION_SPAWNS")" && [[ "${out%% *}" == 0 ]]; then
+    pct="$(_runner_pct "${out##* }" "$REFERENCE_US")"
+  fi
+  printf '%s' "$((pct > CALIBRATION_CAP_PCT ? 0 : pct))"
+}
+
+# still_over <argv> <expected status> <budget>: measure once more, beside the
+# runner factor. Prints what was seen; 0 when the case is over budget again.
+still_over() {
+  local pct ms
+  pct="$(runner_pct)"
+  if [[ "$pct" == 0 ]]; then
+    printf 'this machine is too slow to judge it, or cannot be measured'
+    return 0
+  fi
+  ms="$(measure_ms "$1" "$2")" || {
+    printf '%s' "$ms"
+    return 0
+  }
+  printf 'then %sms, with %sms allowed at %s' "${ms%% *}" "$(($3 * pct / 100))" "$(_pct_text "$pct")"
+  [[ "${ms%% *}" -gt "$(($3 * pct / 100))" ]]
 }
 
 # ---------------------------------------------------------------------------
@@ -283,9 +318,9 @@ over_budget=0
 failed_cases=0
 case_count=0
 
-# bench_case <id> <argv> <expected status>
+# bench_case <id> <argv> <expected status> <budget in ms>
 bench_case() {
-  local id="$1" argv="$2" ms
+  local id="$1" argv="$2" budget="$4" ms note
   case_count=$((case_count + 1))
   if ! ms="$(measure_ms "$argv" "$3")"; then
     failed_cases=$((failed_cases + 1))
@@ -293,13 +328,16 @@ bench_case() {
     tail -n 5 "$BENCH_SANDBOX/last.log" | sed 's/^/    | /' >&2
     return 0
   fi
-  printf '{"id":"%s","argv":"%s","median_ms":%s}\n' "$id" "$argv" "$ms" \
-    >>"$results_file"
-  if [[ "$BUDGET_MS" -gt 0 && "$ms" -gt "$BUDGET_MS" ]]; then
-    printf '  %-46s %6sms  (> %sms)\n' "$id" "$ms" "$BUDGET_MS" >&2
+  printf '{"id":"%s","argv":"%s","fastest_ms":%s,"median_ms":%s,"budget_ms":%s}\n' \
+    "$id" "$argv" "${ms%% *}" "${ms##* }" "$budget" >>"$results_file"
+  printf '  %-46s %6sms  of %sms\n' "$id" "${ms%% *}" "$budget"
+  [[ "${ms%% *}" -gt "$budget" ]] || return 0
+  if note="$(still_over "$argv" "$3" "$budget")"; then
+    printf '::error::%s: dot %s: %sms, over its budget of %sms; %s\n' \
+      "$id" "$argv" "${ms%% *}" "$budget" "$note" >&2
     over_budget=$((over_budget + 1))
   else
-    printf '  %-46s %6sms\n' "$id" "$ms"
+    printf '    over once, %s\n' "$note"
   fi
 }
 
@@ -311,19 +349,20 @@ print_run_header() {
 }
 
 sweep_help() {
-  local cmd
+  local cmd budget
+  budget="$(help_budget)"
   printf 'help cold-start (every routed command)\n'
   while IFS= read -r cmd; do
     [[ -n "$cmd" ]] || continue
-    bench_case "help:$cmd" "$cmd --help" "$(expected_help_status "$cmd")"
+    bench_case "help:$cmd" "$cmd --help" "$(expected_help_status "$cmd")" "$budget"
   done < <(bench_help_ids)
 }
 
 sweep_read_only() {
-  local id argv expected
+  local id argv expected budget
   printf '\ninvocations\n'
-  while IFS='|' read -r id argv expected; do
-    bench_case "run:$id" "$argv" "$expected"
+  while IFS='|' read -r id argv expected budget; do
+    bench_case "run:$id" "$argv" "$expected" "$budget"
   done < <(bench_run_cases)
 }
 
@@ -365,8 +404,8 @@ if [[ "$failed_cases" -gt 0 ]]; then
   printf '::error::%s case(s) did not end as benches/run-cases.txt expects\n' "$failed_cases" >&2
   exit 1
 fi
-if [[ "$BUDGET_MS" -gt 0 && "$over_budget" -gt 0 ]]; then
-  printf '::error::%s case(s) exceeded the %sms budget\n' "$over_budget" "$BUDGET_MS" >&2
+if [[ "$over_budget" -gt 0 ]]; then
+  printf '::error::%s case(s) are over their budget in benches/run-cases.txt\n' "$over_budget" >&2
   exit 1
 fi
 exit 0

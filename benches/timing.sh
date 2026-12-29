@@ -60,6 +60,38 @@ _time_once() {
   printf '%s %s' "$rc" "$((10#$secs * 1000 + 10#$ms))"
 }
 
+# ---------------------------------------------------------------------------
+# The runner factor: how many times slower than the reference a process starts
+# on this machine, in percent and never below 100. A shared CI runner can be
+# three times slower than the one before it, with the same code. Past
+# CALIBRATION_CAP_PCT a machine is too slow to judge anything on.
+# ---------------------------------------------------------------------------
+CALIBRATION_SPAWNS=30
+CALIBRATION_CAP_PCT=400
+
+# _write_calibration_workload <file>: starts as many bash as its argument
+# says, each running one command substitution. A file, so that it runs in a
+# `bash` from PATH as the timed commands do.
+_write_calibration_workload() {
+  CALIBRATION_WORKLOAD="$1"
+  cat >"$CALIBRATION_WORKLOAD" <<'WORKLOAD'
+i=0
+while [ "$i" -lt "$1" ]; do
+  bash --noprofile --norc -c 'x=$(printf ok)' || exit 1
+  i=$((i + 1))
+done
+WORKLOAD
+}
+
+# _runner_pct <calibration ms> <reference us per start>
+_runner_pct() {
+  local pct=$(($1 * 1000 / CALIBRATION_SPAWNS * 100 / $2))
+  printf '%s' "$((pct < 100 ? 100 : pct))"
+}
+
+# _pct_text 250 -> "2.50x"
+_pct_text() { printf '%d.%02dx' "$(($1 / 100))" "$(($1 % 100))"; }
+
 # _median <n...> — read the sorted list line by line rather than
 # word-splitting a command substitution: mapfile is bash 4, and macOS ships
 # bash 3.2.

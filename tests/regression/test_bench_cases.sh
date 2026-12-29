@@ -24,14 +24,18 @@ COMMANDS="$REPO_ROOT/lib/dot/data/commands.txt"
 # rows <table>: its lines without comments.
 rows() { grep -vE '^(#|$)' "$1"; }
 
-# malformed <table>: rows of none of the three shapes its header describes.
+# malformed <table>: rows of none of the shapes its header describes.
 malformed() {
-  rows "$1" | grep -vE '^[a-z0-9-]+\|[^|]*\|[0-9]+(/[0-9]+)*$' |
+  rows "$1" | grep -vE '^[a-z0-9-]+\|[^|]*\|[0-9]+(/[0-9]+)*\|[0-9]+\|[0-9]+$' |
+    grep -vE '^help:\*\|\|0\|[0-9]+\|[0-9]+$' |
     grep -vE '^help:[a-z-]+\|\|[0-9]+$' | grep -vE '^-\|[a-z ]+\|[^|]+$'
 }
 
 # repeated_ids <table>
 repeated_ids() { rows "$1" | cut -d'|' -f1 | grep -vx -- - | sort | uniq -d; }
+
+# low_budgets <table>: budgets under 50 ms, which noise alone would break.
+low_budgets() { rows "$1" | awk -F'|' 'NF == 5 && ($4 < 50 || $5 < 50) { print $1 }'; }
 
 # removed_names <table>: cases that run a removed name without expecting 127.
 removed_names() {
@@ -61,8 +65,10 @@ uncovered() {
 CASES="$REPO_ROOT/benches/run-cases.txt"
 
 test_start "bench_cases_are_well_formed"
-assert_empty "$(malformed "$CASES")" "every row has one of the three shapes"
+assert_empty "$(malformed "$CASES")" "every row has one of the shapes, and a case both its budgets"
 assert_empty "$(repeated_ids "$CASES")" "every id is there once"
+assert_empty "$(low_budgets "$CASES")" "no budget is under 50 ms"
+assert_equals "1" "$(grep -c '^help:\*|' "$CASES")" "the --help cases have theirs"
 
 test_start "bench_cases_run_no_removed_name"
 assert_empty "$(removed_names "$CASES")" "no case runs a name that was removed"
@@ -72,11 +78,15 @@ assert_empty "$(uncovered "$CASES")" "every read command has a case, or a reason
 
 # Each check, against a table with one fault.
 test_start "bench_cases_checks_find_the_fault"
-printf 'a|config status|\n' >"$WORK/shape"
-printf 'a|config status|0\na|config diff|0\n' >"$WORK/twice"
-printf 'old|heal --dry-run|0\ntold|heal|127\n' >"$WORK/removed"
+printf 'a|config status||60|60\nb|config status|0\n' >"$WORK/shape"
+printf 'a|config status|0|60|60\na|config diff|0|60|60\n' >"$WORK/twice"
+printf 'old|heal --dry-run|0|60|60\ntold|heal|127|60|60\n' >"$WORK/removed"
+printf 'a|config status|0|50|49\nb|config diff|0|49|50\nc|help|0|50|50\n' >"$WORK/low"
 grep -v '^status|' "$CASES" >"$WORK/missing"
-assert_equals "a|config status|" "$(malformed "$WORK/shape")" "a row without a status"
+assert_equals "a|config status||60|60
+b|config status|0" "$(malformed "$WORK/shape")" "a row without a status, and one without budgets"
+assert_equals "a
+b" "$(low_budgets "$WORK/low")" "a budget under the floor, of either system"
 assert_equals "a" "$(repeated_ids "$WORK/twice")" "an id used twice"
 assert_equals "old: dot heal" "$(removed_names "$WORK/removed")" "a removed name, unless its 127 is expected"
 assert_equals "config status" "$(uncovered "$WORK/missing")" "a read command without a case"
