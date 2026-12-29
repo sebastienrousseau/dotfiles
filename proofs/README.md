@@ -99,6 +99,7 @@ A theorem about a decision of a feature is not a proof of the whole feature.
 | `Whole` | A backup, a snapshot and an encrypted file are under their own name only when finished, and never over one that is there; a run that was cut short is no dead end; no backup holds the backups before it, and all else but caches and the bin is in it; a home in use can be saved |
 | `Seal` | `dot secret new` and `key new` succeed only with an encrypted file there, never write over one, and leave nothing in the way when age fails; two SSH keys of different names go to two files |
 | `Caches` | `dot shell clean` removes the start-up code that shells keep from their tools and no other file, and says "cleared" only when none is left; after `dot shell update` each such file is of that run |
+| `Fonts` | `dot theme font install` succeeds when every font you named is installed; one that fails stops no other and leaves the font you had; nothing is unpacked before its checksum is right; a word that is no font name stops all before anything is done |
 
 ## How much work
 
@@ -227,6 +228,8 @@ the background.
 - **Caches:** whether a tool gives start-up code: one that fails is named, its
   shell asks it again at the next start, and the command still succeeds. A
   cache folder you cannot list looks empty, and so "cleared".
+- **Fonts:** what Homebrew does, and a power cut while the files of one font
+  are moved: each file is whole, but some may be the older ones.
 
 ## Running it
 

@@ -56,3 +56,4 @@ import Dotfiles.AiTools
 import Dotfiles.Whole
 import Dotfiles.Seal
 import Dotfiles.Caches
+import Dotfiles.Fonts

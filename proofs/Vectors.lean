@@ -53,6 +53,7 @@ import Vectors.AiTools
 import Vectors.Whole
 import Vectors.Seal
 import Vectors.Caches
+import Vectors.Fonts
 
 def write (name : String) (rows : Vectors.Rows) : IO Unit := do
   IO.FS.writeFile s!"vectors/{name}.tsv" (String.join (rows.map fun r => "\t".intercalate r ++ "\n"))
@@ -181,3 +182,4 @@ def main : IO Unit := do
   write "seal-make" SealVectors.makes
   write "seal-name" SealVectors.names
   write "caches-clear" CachesVectors.rows
+  write "fonts-install" FontsVectors.rows

@@ -189,7 +189,7 @@ cmd_upgrade() {
   if [ "${DOTFILES_FONTS:-}" = "1" ] &&
     [ -f "$src_dir/scripts/fonts/install-nerd-fonts.sh" ]; then
     _upgrade_step fonts "Nerd Fonts" "installing…" -- \
-      sh "$src_dir/scripts/fonts/install-nerd-fonts.sh"
+      bash "$src_dir/scripts/fonts/install-nerd-fonts.sh"
   fi
   dot_upgrade_prune_step
 

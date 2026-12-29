@@ -230,7 +230,7 @@ command: theme list	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/un
 command: theme set	Dotfiles.Theme.rollback_undoes_the_switch	theme-rollback	tests/unit/proofs/test_theme_model.sh
 command: theme wallpaper set	Dotfiles.Theme.result_can_be_read,Dotfiles.Theme.readable_is_unchanged,Dotfiles.Theme.further_is_never_worse,Dotfiles.Theme.last_resort_can_be_read,Dotfiles.Theme.legible_is_bounded	theme-contrast	tests/unit/proofs/test_theme_model.sh
 command: theme font list	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
-command: theme font install	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
+command: theme font install	Dotfiles.Fonts.success_is_every_one,Dotfiles.Fonts.one_failure_stops_no_other,Dotfiles.Fonts.a_failure_leaves_the_old_font,Dotfiles.Fonts.a_bad_name_installs_nothing,Dotfiles.Fonts.nothing_unchecked_is_unpacked,Dotfiles.Fonts.a_name_is_a_name,Dotfiles.Dispatch.command_runs_its_handler	fonts-install	tests/unit/proofs/test_fonts_model.sh
 domain: tool	Dotfiles.Dispatch.dispatch_domain	dispatch	tests/unit/proofs/test_dispatch_model.sh
 command: tool list	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
 command: tool install	Dotfiles.Tools.mise_gets_what_was_typed,Dotfiles.Tools.a_tool_is_one_plain_word,Dotfiles.Dispatch.command_runs_its_handler	tools-hand	tests/unit/proofs/test_tools_model.sh

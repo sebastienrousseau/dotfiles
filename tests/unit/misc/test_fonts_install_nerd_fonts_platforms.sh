@@ -50,7 +50,7 @@ _f_scenario() {
   mkdir -p "$F_BIN"
   local tool p
   for tool in cat env printf sed grep tr awk wc dirname basename mktemp rm cp \
-    uname locale tput sha256sum shasum mkdir head tail sort cut ls stty "$@"; do
+    uname locale tput sha256sum shasum mkdir mv head tail sort cut ls stty "$@"; do
     p="$(command -v "$tool" 2>/dev/null || true)"
     [[ -n "$p" ]] && ln -sf "$p" "$F_BIN/$tool"
   done
@@ -137,6 +137,15 @@ _f_expect() {
   fi
 }
 
+# unzip: a record, and one font in the folder after -d.
+_f_unzip() {
+  _f_shim unzip <<EOF
+#!/usr/bin/env bash
+printf 'unzip %s\\n' "\$*" >>"$CALLS"
+: >"\$4/Fixture.ttf"
+EOF
+}
+
 _f_uname() {
   _f_shim uname <<EOF
 #!/usr/bin/env bash
@@ -150,7 +159,7 @@ EOF
 _f_scenario linux
 _f_uname Linux
 _f_curl
-_f_record unzip
+_f_unzip
 _f_record fc-cache
 _run_fonts Fixture
 _f_expect "linux_installs_a_named_font" 0 \
@@ -171,7 +180,7 @@ _f_expect "linux_installs_the_default_font_list" 0 \
 _f_scenario linux_nofccache
 _f_uname Linux
 _f_curl
-_f_record unzip
+_f_unzip
 _run_fonts Fixture
 _f_expect "linux_without_fc_cache_still_installs" 0 "Installed"
 
