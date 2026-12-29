@@ -110,9 +110,11 @@ assert_equals "true" "$(config_query "$WORKFLOW" '(lambda n: n.index("Verify dow
 if command -v sha256sum >/dev/null 2>&1; then
   mkdir -p "$fixture/transfer/_build"
   cp -R "$fixture/download" "$fixture/transfer/_build/manual"
+  cp "$fixture/build/SHA256SUMS" "$fixture/transfer/_build/manual/" # its name before the upload
   cd "$fixture/transfer"
   workflow_step "$WORKFLOW" attach-release "Verify downloaded manual assets"
   assert_equals "1" "$RC" "a file changed on the way stops the job"
+  assert_contains "dotfiles.html: FAILED" "$OUT" "and is named"
   cp "$fixture/build/dotfiles.html" _build/manual/
   workflow_step "$WORKFLOW" attach-release "Verify downloaded manual assets"
   assert_equals "0" "$RC" "and the files as built pass: $OUT"
