@@ -136,16 +136,20 @@ assert_equals "0" "$?" "install"
 assert_contains "nothing installed" "$out" "which says so"
 
 test_start "a_tool_that_is_there_is_not_installed_again"
-# again: install claude, with every tool installed.
+# again WHAT: dot ai install WHAT, with every tool installed.
 again() {
   has_command() { :; }
+  _ai_tool_present() { :; }
   _ai_install_batch() { echo "installs $*"; }
-  cmd_ai_install claude
+  cmd_ai_install "$@"
 }
-out="$(ai_fn again 2>&1)"
-assert_equals "0" "$?" "it is no failure"
-assert_contains "already installed" "$out" "it says so"
-assert_not_contains "installs" "$out" "and does nothing"
+for tool in claude all; do
+  out="$(ai_fn again "$tool" 2>&1)"
+  assert_equals "0" "$?" "$tool: it is no failure"
+  assert_contains "already installed" "$out" "$tool: it says so"
+  assert_not_contains "nothing installed" "$out" "$tool: and asks for no consent"
+  assert_not_contains "installs" "$out" "$tool: and does nothing"
+done
 
 test_start "the_cockpit_stays_out_of_a_pipe"
 standin "$WORK/tui/dot-ai-tui" 'echo cockpit'
