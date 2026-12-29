@@ -67,7 +67,7 @@ add-usage|config add|64
 edit|config edit|0
 commit|config save|1
 init-dry-run|config init alice --dry-run|0
-init-usage|config init|1
+init-usage|config init|64
 update|config update --dry-run|0
 system-status|system status|0
 system-show|system show|0
@@ -141,17 +141,18 @@ intelligence|top|0
 ai-tools|ai list|0
 ai-doctor|ai check|0/1
 ai-cost|ai cost show|0
-ai-run-usage|ai run|1
-ai-ask-usage|ai ask|1
+ai-run-usage|ai run|64
+ai-ask-usage|ai ask|64
 ai-query-usage|ai ask --help|0
 ai-delegate-usage|agent delegate run|64
 ai-inventory-show|ai inventory show|0
+ai-status|ai status|0
 ai-gateway-show|ai gateway show|1
 ai-gateway-export|ai gateway export|1
 ai-policy-show|ai policy show|0/1
 ai-policy-check|ai policy check|0/1
 ai-pattern-export|ai pattern export --hc|0
-cl-usage|ai run claude|1
+cl-usage|ai run claude|64
 patterns-list|ai pattern list|0
 patterns-view|ai pattern show fm-bench-pattern|0
 agent|agent|0
@@ -171,8 +172,8 @@ agent-policy-show|agent policy show|0/1
 agent-budget-show|agent budget show|0/1
 agent-skill-list|agent skill list|0
 agent-skill-check|agent skill check|0
-agents-list|agent context show|0
-agents-check|agent context check|1
+agents-list|agent context show|2
+agents-check|agent context check|2
 mode|agent mode|0
 mode-list|agent mode list|0
 mode-current|agent status|0
