@@ -7,6 +7,18 @@ unset CDPATH # with it, cd may go elsewhere, and prints where
 
 # Dotfiles CLI Entry Point - v0.2.581
 
+# _dot_plain_jq: on Windows jq ends each line in CR LF, and a value read from it
+# keeps the CR ("1" is no number then). With --binary it does not. Exported, so
+# that it holds in every script dot runs; a jq that another program starts, as
+# in find -exec, is not this one.
+_dot_plain_jq() {
+  case "${OSTYPE:-}" in msys* | cygwin*) ;; *) return 0 ;; esac
+  command -v jq >/dev/null 2>&1 || return 0
+  jq() { command jq --binary "$@"; }
+  export -f jq
+}
+_dot_plain_jq
+
 # _dot_hook_fast ARGS...: `dot cli hook run` runs on every prompt, tool call
 # and stop of every agent, and `dot cli hook check` (the policy) on every
 # tool call, so they skip the dispatcher (UI, names, routes, locks; the
@@ -55,6 +67,7 @@ _dot_mise_path() {
   [[ ":$PATH:" == *":$shims:"* || ! -d "$shims" ]] || export PATH="$PATH:$shims"
 }
 _dot_mise_path
+_dot_plain_jq # one of mise's, which the first look did not see
 
 # LC_ALL can name a locale that this machine does not have, as after ssh from
 # another one. bash falls back to C, and warns again each time a function puts
