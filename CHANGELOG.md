@@ -2,6 +2,25 @@
 
 This file documents all notable changes to this project. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.2.580] - 2026-12-29
+
+### Added
+
+- A pull request that breaks the first setup of a new machine, or makes it slower than 300 s, cannot merge.
+- One workflow tests every Go module, where there were five, so that OpenSSF Scorecard sees all the checks of a pull request.
+- New tests for faults that no test noticed, found by changing the code on purpose: among them, a module cannot name a folder outside its own, and does not run without its signature.
+
+### Changed
+
+- AI agents that `dot` starts (`dot ai run`, `dot ai start`, `dot agent run`) run in a sandbox by default. They can change only the folder you start them in, and cannot read your SSH keys, tokens or browser data. `git push` over SSH and signed commits fail inside: do those yourself, or add `--no-sandbox` for one run. `dot agent mode set MODE --no-sandbox` turns it off. Without a sandbox that works, an agent does not start and `dot ai check` says what to do. An agent you start by its own name, such as `claude`, is not affected.
+- `SHA256SUMS` in a release lists every file of the release, not only the manual's. The manual's own list is now `dotfiles-manual.SHA256SUMS`.
+- The standards that `dot` installs in `~/Code` are at 0.0.28.
+
+### Fixed
+
+- `dot doctor` goes on when a package manager fails. An error of `dpkg`, `rpm` or `pacman` ended it before it had checked the rest.
+- `dot doctor status` warns when chezmoi itself fails. It said that everything was in sync.
+
 ## [0.2.579] - 2026-12-29
 
 ### Fixed
@@ -2706,6 +2725,7 @@ verified by `dot lint` + the existing test matrix.
 
 - See the release notes and commit history for detailed changes.
 
+[0.2.580]: https://github.com/sebastienrousseau/dotfiles/compare/v0.2.579...v0.2.580
 [0.2.579]: https://github.com/sebastienrousseau/dotfiles/compare/v0.2.578...v0.2.579
 [0.2.578]: https://github.com/sebastienrousseau/dotfiles/compare/v0.2.577...v0.2.578
 [0.2.577]: https://github.com/sebastienrousseau/dotfiles/compare/v0.2.576...v0.2.577
