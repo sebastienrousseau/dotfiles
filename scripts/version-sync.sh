@@ -124,7 +124,7 @@ find_version_files() {
         if grep -Eq "v?$VERSION_PATTERN" "$file" 2>/dev/null; then
           printf '%s\n' "${file#./}"
         fi
-      done < <(find . -path './.*' -prune -o -type f -name '*.md' -print) # LCOV_EXCL_LINE — procsub traced at enclosing header
+      done < <(find . -path './.*' -prune -o -type f -name '*.md' -print)
     } >"$temp_file"
   fi
 
@@ -163,16 +163,8 @@ sed_in_place() {
   fi
 }
 
-# LCOV_EXCL_START — rm -rf BACKUP_DIR + cp of real release files;
-# only run during a real release flow, not safe under coverage.
+# create_backup <file...>: keep a copy of each file, in place of the last ones.
 create_backup() {
-  local files=("$@")
-
-  if [[ ${#files[@]} -eq 0 ]]; then
-    log_warning "No files to backup"
-    return
-  fi
-
   log_info "Creating backup in $BACKUP_DIR"
   rm -rf "$BACKUP_DIR"
   mkdir -p "$BACKUP_DIR"
@@ -182,17 +174,14 @@ create_backup() {
   # earlier ones.
   local backup_count=0 stamp
   stamp="$(date +%Y%m%d_%H%M%S)"
-  for file in "${files[@]}"; do
-    if [[ -f "$file" ]]; then
-      mkdir -p "$BACKUP_DIR/$(dirname "$file")"
-      cp "$file" "$BACKUP_DIR/$file.$stamp.backup"
-      backup_count=$((backup_count + 1))
-    fi
+  for file in "$@"; do
+    mkdir -p "$BACKUP_DIR/$(dirname "$file")"
+    cp "$file" "$BACKUP_DIR/$file.$stamp.backup"
+    backup_count=$((backup_count + 1))
   done
 
   log_success "Backed up $backup_count files"
 }
-# LCOV_EXCL_STOP
 
 # _vs_rewrite <file> <copy> <version>: apply <file>'s version rules to <copy>.
 _vs_rewrite() {
@@ -223,12 +212,7 @@ _vs_rewrite() {
       sed_in_place "$temp_file" \
         -e "s|\.dotfiles\` v$SED_VERSION_PATTERN|.dotfiles\` v$target_version|g"
       ;;
-    # LCOV_EXCL_START — a case pattern emits no xtrace record; the
-    # continuation lines are only counted because they end in `| \`.
-    "docs/manual/03-reference/02-config-files.md" | \
-      "docs/manual/03-reference/04-templates.md" | \
-      "docs/manual/01-concepts/02-trust-model.md")
-      # LCOV_EXCL_STOP
+    "docs/manual/03-reference/02-config-files.md" | "docs/manual/03-reference/04-templates.md" | "docs/manual/01-concepts/02-trust-model.md")
       # Sample config, attestation and template-variable values that show
       # the current dotfiles_version without a leading "v".
       sed_in_place "$temp_file" \
@@ -312,13 +296,6 @@ update_version_references() {
   local files_processed=0
 
   for file in "${files[@]}"; do
-    # LCOV_EXCL_START — defensive: find_version_files only emits paths that
-    # passed `-f`, and nothing in between removes one.
-    if [[ ! -f "$file" ]]; then
-      log_warning "File not found: $file"
-      continue
-    fi
-    # LCOV_EXCL_STOP
     files_processed=$((files_processed + 1))
 
     # Skip milestone and other historical files
@@ -400,12 +377,6 @@ verify_version_consistency() {
   local total_checked=0
 
   for file in "$@"; do
-    # LCOV_EXCL_START — defensive: the caller passes only existing files.
-    if [[ ! -f "$file" ]]; then
-      continue
-    fi
-    # LCOV_EXCL_STOP
-
     if _is_historical_record "$file"; then
       log_info "Skipping historical file: $file"
       continue
@@ -418,7 +389,7 @@ verify_version_consistency() {
         log_error "Inconsistent version in $file: $version (expected: v$expected_version)"
         inconsistencies=$((inconsistencies + 1))
       fi
-    done < <(_vs_versions_in "$file") # LCOV_EXCL_LINE — procsub traced at enclosing header
+    done < <(_vs_versions_in "$file")
   done
 
   if [[ $inconsistencies -eq 0 ]]; then
@@ -608,13 +579,6 @@ _vs_resolve_target() {
 _vs_finish() {
   local changes_made
   changes_made="$(update_version_references "$target_version" "$dry_run" "${version_files[@]}")"
-  # LCOV_EXCL_START — defensive: update_version_references prints only its
-  # numeric count on stdout, and any failure inside it aborts under set -e.
-  if [[ ! "$changes_made" =~ ^[0-9]+$ ]]; then # mutation: ignore unreachable: update_version_references prints only its numeric count
-    log_error "Version synchronization failed"
-    exit 1 # mutation: ignore unreachable: update_version_references prints only its count, and set -e aborts on any failure inside it
-  fi
-  # LCOV_EXCL_STOP
   if [[ $changes_made -eq 0 && "$force_sync" != "true" ]]; then
     log_info "No changes needed - all versions are already synchronized"
   elif [[ "$dry_run" == "false" ]]; then
@@ -652,7 +616,7 @@ main() {
   local version_files=() version_file
   while IFS= read -r version_file; do
     version_files+=("$version_file")
-  done < <(find_version_files) # LCOV_EXCL_LINE — procsub traced at enclosing header
+  done < <(find_version_files)
   if [[ ${#version_files[@]} -eq 0 ]]; then
     log_warning "No files with version references found"
     return 0

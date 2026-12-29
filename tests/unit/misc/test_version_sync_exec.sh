@@ -318,6 +318,13 @@ test_start "version_sync_exec_backup_reports_the_count_it_wrote"
 backups_written="$(find "$SANDBOX/.version-sync-backup" -name '*.backup' -type f | wc -l | tr -d ' ')"
 assert_contains "Backed up $backups_written files" "$VS_OUT" "the summary counts every backup"
 assert_not_equals "0" "$backups_written" "and there is something to count"
+test_start "version_sync_exec_backup_replaces_the_last_one"
+: >"$SANDBOX/.version-sync-backup/of-the-last-release.backup"
+ALLOW_W=1 run_vs 6.6.7
+assert_equals "0" "$VS_RC" "the next release syncs too"
+assert_file_not_exists "$SANDBOX/.version-sync-backup/of-the-last-release.backup" "no copy of an earlier release stays"
+assert_file_contains "$(find "$SANDBOX/.version-sync-backup/docs" -name 'README.md.*.backup')" "v0.0.1" \
+  "and the copy is the file as it was"
 
 # 11. Write path with neither rg nor jq on PATH: package.json is rewritten by
 # sed instead of jq, and the markdown scan uses find+grep.
