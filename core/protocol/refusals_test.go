@@ -5,6 +5,7 @@ package protocol
 
 import (
 	"bufio"
+	"encoding/json"
 	"fmt"
 	"strings"
 	"testing"
@@ -56,6 +57,27 @@ func TestStrictRefusalReasons(t *testing.T) {
 			t.Errorf("rejected depth 16: %v", err)
 		}
 	}
+}
+
+func TestWriteSendsNoFrameThatReadRefuses(t *testing.T) {
+	var sent strings.Builder
+	long := json.RawMessage(`"` + strings.Repeat("a", MaxFrame) + `"`)
+	wantError(t, Write(&sent, Message{JSONRPC: "2.0", ID: 1, Params: long}), "DOT_E_PROTOCOL: length")
+	if err := Write(&sent, Message{JSONRPC: "2.0", ID: 1, Params: json.RawMessage("{")}); err == nil {
+		t.Fatal("parameters that are no JSON were accepted")
+	}
+	if sent.Len() != 0 {
+		t.Fatal("a refused message was sent:", sent.String())
+	}
+}
+
+func TestAValueWithoutJSONIsAMistakeOfOurOwn(t *testing.T) {
+	defer func() {
+		if recover() == nil {
+			t.Fatal("a function was written as JSON")
+		}
+	}()
+	Value(func() {})
 }
 
 func TestReadRefusalReasons(t *testing.T) {

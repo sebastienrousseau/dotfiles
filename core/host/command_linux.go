@@ -22,14 +22,14 @@ func pluginCommand(ctx context.Context, plugin *os.File, stage, assurance string
 	if assurance != protocol.AssuranceProcess {
 		return nil, nil, fmt.Errorf("DOT_E_POLICY: unsupported assurance")
 	}
-	core, err := os.Executable()
-	if err != nil {
-		return nil, nil, err
-	}
+	core, _ := os.Executable() // when it is unknown, the path is relative and refused
 	return containedCommand(ctx, filepath.Join(filepath.Dir(core), "dot-sandbox"), plugin, stage)
 }
 
 func containedCommand(ctx context.Context, runnerPath string, plugin *os.File, stage string) (*exec.Cmd, func(), error) {
+	if !filepath.IsAbs(runnerPath) {
+		return nil, nil, fmt.Errorf("DOT_E_SANDBOX_UNAVAILABLE: the folder of dot-core is unknown")
+	}
 	runner, _, err := openBinary(runnerPath)
 	if err != nil {
 		return nil, nil, fmt.Errorf("DOT_E_SANDBOX_UNAVAILABLE: trusted runner: %w", err)
