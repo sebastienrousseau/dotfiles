@@ -196,7 +196,7 @@ impl Acp {
         self.open.retain(|(open, ..)| *open != id);
         self.open
             .push((id.clone(), v.get("id").clone(), options.clone()));
-        let leaves = paths(call).any(|path| is_outside(&self.setup.folder, path));
+        let leaves = leaves(&self.setup.folder, call);
         if passes_unasked(self.setup.access, asked.kind, leaves) {
             out.lines.extend(self.answer(&id, Answer::Once).lines);
             return;
@@ -347,20 +347,52 @@ fn chosen(options: &Value, answer: Answer) -> Option<&str> {
     }
 }
 
-/// The files a call names, wherever the protocol has a place for one.
-fn paths(call: &Value) -> impl Iterator<Item = &str> {
+/// The files a call names, wherever the protocol has a place for one, and
+/// whatever the agent calls it in its own input.
+fn paths(call: &Value) -> Vec<&str> {
     let lists = [call.get("locations"), call.get("content")];
     let listed = lists.into_iter().flat_map(Value::items);
-    let input = call.get("rawInput");
-    listed
-        .map(|place| place.get("path").as_str())
-        .chain(["path", "file_path"].map(|key| input.get(key).as_str()))
-        .filter(|path| !path.is_empty())
+    let mut paths: Vec<&str> = listed.map(|place| place.get("path").as_str()).collect();
+    add_paths(call.get("rawInput"), false, &mut paths);
+    paths.retain(|path| !path.is_empty());
+    paths
+}
+
+/// Adds the texts in `value` that stand under a name for a file; `is_named`,
+/// when the value itself does.
+fn add_paths<'a>(value: &'a Value, is_named: bool, paths: &mut Vec<&'a str>) {
+    if is_named {
+        paths.push(value.as_str());
+    }
+    for item in value.items() {
+        add_paths(item, is_named, paths);
+    }
+    for (key, value) in value.members() {
+        add_paths(value, names_a_file(key), paths);
+    }
+}
+
+/// Whether a member called `key` says which file, and not what is in it.
+fn names_a_file(key: &str) -> bool {
+    let key = key.to_lowercase();
+    let is_content = key.contains("text") || key.contains("content");
+    key.contains("path") || (key.contains("file") && !is_content)
+}
+
+/// Whether a call may touch more than the project's own files. One that names
+/// no file may.
+fn leaves(folder: &str, call: &Value) -> bool {
+    let paths = paths(call);
+    paths.is_empty() || paths.iter().any(|path| is_outside(folder, path))
 }
 
 /// Whether `path` is not one of the project's own files: outside `folder`, or
 /// in git's, where a change can make git run a program.
 fn is_outside(folder: &str, path: &str) -> bool {
+    let path = path.strip_prefix("file://").unwrap_or(path);
+    if path.starts_with('~') {
+        return true;
+    }
     let mut whole = PathBuf::new();
     for part in Path::new(folder).join(path).components() {
         if part == Component::ParentDir {

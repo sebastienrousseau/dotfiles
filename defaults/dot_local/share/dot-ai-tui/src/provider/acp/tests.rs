@@ -155,6 +155,16 @@ fn an_edit_outside_the_project_is_asked_even_when_edits_pass() {
         let place = format!(r#""locations":[{{"path":"{inside}"}}]"#);
         assert!(!asked(&place), "{inside}");
     }
+    for nothing in [
+        r#""rawInput":{}"#,
+        r#""rawInput":{"content":"a.txt","path":""}"#,
+        r#""rawInput":{"path":7}"#,
+        r#""locations":[]"#,
+    ] {
+        assert!(asked(nothing), "it names no file: {nothing}");
+    }
+    let content = r#""rawInput":{"path":"a","file_text":"/* c */","content":"/x"}"#;
+    assert!(!asked(content), "what is written is no path");
     for outside in [
         "/w/apple",
         "/w/app/../x",
@@ -162,12 +172,16 @@ fn an_edit_outside_the_project_is_asked_even_when_edits_pass() {
         "/",
         ".git/config",
         "/w/app/x/.git/hooks/a",
+        "~/x",
+        "file:///etc/x",
     ] {
         for place in [
             format!(r#""locations":[{{"path":"a"}},{{"path":"{outside}"}}]"#),
             format!(r#""content":[{{"type":"diff","path":"{outside}"}}]"#),
             format!(r#""rawInput":{{"path":"{outside}"}}"#),
-            format!(r#""rawInput":{{"file_path":"{outside}"}}"#),
+            format!(r#""rawInput":{{"filePath":"{outside}","content":"a"}}"#),
+            format!(r#""rawInput":{{"path":"a","target_file":"{outside}"}}"#),
+            format!(r#""rawInput":{{"edits":[{{"abs_path":["{outside}"]}}]}}"#),
         ] {
             assert!(asked(&place), "{place}");
         }

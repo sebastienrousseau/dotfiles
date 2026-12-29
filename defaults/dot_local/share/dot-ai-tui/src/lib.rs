@@ -20,6 +20,7 @@ pub mod json_text;
 mod lines;
 pub mod prices;
 pub mod process;
+pub mod project;
 pub mod provider;
 pub mod reader;
 pub mod roster;
