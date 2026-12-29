@@ -168,9 +168,10 @@ ensure_repo_session() {
   "$tmux_bin" list-sessions >/dev/null 2>&1 || server_up=0
   if ! "$tmux_bin" has-session -t "=$SESSION_NAME:" 2>/dev/null; then
     # tmux expands -c, so #(...) in a directory name would run: ## is a plain #.
+    # A tmux server whose own cwd was deleted ignores -c, so cd explicitly too.
     "$tmux_bin" new-session -d -s "$SESSION_NAME" -c "${SESSION_DIR//[#]/##}"
     [[ ${#VIA[@]} -eq 0 ]] || "$tmux_bin" set-option -t "=$SESSION_NAME:" @dot_sandbox on
-    "$tmux_bin" send-keys -t "=$SESSION_NAME:" "$(quote_cmd ${VIA[@]+"${VIA[@]}"} "$bin" ${EXTRA_FLAGS[@]+"${EXTRA_FLAGS[@]}"} "$@")" C-m
+    "$tmux_bin" send-keys -t "=$SESSION_NAME:" "$(quote_cmd cd "$SESSION_DIR") && $(quote_cmd ${VIA[@]+"${VIA[@]}"} "$bin" ${EXTRA_FLAGS[@]+"${EXTRA_FLAGS[@]}"} "$@")" C-m
   elif session_is_idle "$tmux_bin"; then
     start_in_idle_session "$tmux_bin" ${VIA[@]+"${VIA[@]}"} "$bin" ${EXTRA_FLAGS[@]+"${EXTRA_FLAGS[@]}"} "$@"
   fi

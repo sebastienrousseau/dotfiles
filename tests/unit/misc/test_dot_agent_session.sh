@@ -105,6 +105,7 @@ MOCK_SERVER_UP=0 MOCK_SESSIONS="" MOCK_CONTINUUM="on" \
   run_helper "$SANDBOX/code/staticdatagen/src" agy
 assert_equals "0" "$RC" "agy launch exits 0"
 assert_contains "tmux new-session -d -s staticdatagen -c" "$(cat "$TMUX_LOG")" "creates detached session named after git root"
+assert_contains "tmux send-keys -t =staticdatagen: cd $SANDBOX/code/staticdatagen && $SANDBOX/bin/agy --remote-control C-m" "$(cat "$TMUX_LOG")" "cds into the repository before starting the agent"
 assert_contains "--remote-control" "$(cat "$TMUX_LOG")" "injects --remote-control for agy"
 assert_contains "tmux show-option -gqv @continuum-restore" "$(cat "$TMUX_LOG")" "checks continuum restore on cold start"
 assert_contains "tmux attach-session -t =staticdatagen:" "$(cat "$TMUX_LOG")" "attaches with exact session target"
@@ -161,7 +162,7 @@ via() { DOT_AGENT_FORCE_TTY=1 TMUX="" run_helper "$SANDBOX/code/staticdatagen" -
 MOCK_SESSIONS="" via codex "a task"
 assert_equals "0" "$RC" "exits 0"
 assert_contains "tmux set-option -t =staticdatagen: @dot_sandbox on" "$(cat "$TMUX_LOG")" "a new session is marked"
-assert_contains 'send-keys -t =staticdatagen: box a\ b -- '"$SANDBOX/bin/codex"' a\ task C-m' "$(cat "$TMUX_LOG")" "and given all the words, quoted"
+assert_contains "send-keys -t =staticdatagen: cd $SANDBOX/code/staticdatagen && "'box a\ b -- '"$SANDBOX/bin/codex"' a\ task C-m' "$(cat "$TMUX_LOG")" "and given all the words, quoted"
 MOCK_SESSIONS="staticdatagen" MOCK_SANDBOXED=on via codex
 assert_contains "tmux attach-session -t =staticdatagen:" "$(cat "$TMUX_LOG")" "a marked session is joined"
 assert_equals "" "$(cat "$AGENT_LOG")" "and no second agent started"
@@ -281,6 +282,34 @@ if FISH_BIN="$(command -v fish)"; then
     PATH="$SANDBOX/bin:/usr/bin:/bin" \
     "$FISH_BIN" --no-config -i -c "cd '$SANDBOX/code/staticdatagen'; and source '$FISH_FRAGMENT'; and agy" >/dev/null 2>&1
   assert_contains "tmux new-session -d -s staticdatagen" "$(cat "$SANDBOX/tmux.log")" "interactive fish wrapper routes agy through dot-agent-session"
+fi
+
+test_start "new_session_cds_when_tmux_server_cwd_was_deleted"
+if command -v tmux >/dev/null 2>&1; then
+  gone="$SANDBOX/gone"
+  repo="$SANDBOX/code/my repo"
+  real_bin="$SANDBOX/real-bin"
+  tmux_tmp="$SANDBOX/tmux-deleted-cwd"
+  mkdir -p "$gone" "$repo" "$real_bin" "$tmux_tmp"
+  git -C "$repo" init -q
+  printf '#!/bin/sh\npwd >"%s/agent.pwd"\n' "$SANDBOX" >"$real_bin/codex"
+  chmod +x "$real_bin/codex"
+  printf 'set -g default-shell /bin/sh\nset -g default-command "exec sh"\n' >"$SANDBOX/deleted-cwd.tmux.conf"
+  (
+    unset TMUX TMUX_PANE
+    export TMUX_TMPDIR="$tmux_tmp"
+    cd "$gone" && tmux -f "$SANDBOX/deleted-cwd.tmux.conf" new-session -d -s anchor "sleep 30"
+    cd "$SANDBOX" && rmdir "$gone"
+    cd "$repo" && PATH="$real_bin:$PATH" DOT_AGENT_FORCE_TTY=1 DOT_AGENT_CONTINUUM_WAIT=0 \
+      bash "$SESSION_BIN" codex </dev/null >/dev/null 2>&1 || true
+    for _ in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20; do
+      [[ -s "$SANDBOX/agent.pwd" ]] && break
+      sleep 0.1
+    done
+    tmux kill-server 2>/dev/null || true
+  )
+  assert_equals "$(cd "$repo" && pwd -P)" "$(cat "$SANDBOX/agent.pwd" 2>/dev/null || true)" \
+    "starts the agent in the repository even when the tmux server cwd is gone"
 fi
 
 echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"
