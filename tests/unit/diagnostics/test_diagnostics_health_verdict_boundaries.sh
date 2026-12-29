@@ -87,7 +87,7 @@ _home() {
   local name="$1" keys="$2" home="$TMP/home-$1" i
   mkdir -p "$home/.local/share/chezmoi" "$home/.local/share/zinit" \
     "$home/.local/share/nvim/lazy" "$home/.config/shell" "$home/.config/nvim" \
-    "$home/.config/git" "$home/.config/chezmoi" "$home/.dotfiles/.git" "$home/.ssh"
+    "$home/.config/git" "$home/.config/chezmoi" "$home/.dotfiles/.git" "$home/.ssh" "$home/.gnupg"
   touch "$home/.config/chezmoi/key.txt"
   local -a names=(id_ed25519 id_rsa id_ed25519_sk)
   for ((i = 0; i < keys; i++)); do
