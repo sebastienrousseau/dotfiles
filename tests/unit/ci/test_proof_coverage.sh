@@ -30,8 +30,11 @@ product() {
   LINES="$WORK/p/proofs/FEATURES.tsv"
   {
     echo '# A comment.'
-    printf '%s\n' 'domain: theme' 'command: theme list' 'matrix: dot theme list: (default)' 'flag: dms' |
-      while IFS= read -r name; do printf '%s\tDotfiles.Dispatch.t\tx\t%s\n' "$name" "$TEST"; done
+    printf '%s\n' 'domain: theme|dispatch_domain' 'command: theme list|command_runs_its_handler' \
+      'matrix: dot theme list: (default)|t' 'flag: dms|t' |
+      while IFS='|' read -r name theorem; do
+        printf '%s\tDotfiles.Dispatch.%s\tx\t%s\n' "$name" "$theorem" "$TEST"
+      done
     PYTHONPATH="$REPO_ROOT/tools/ci" python3 -c 'import importlib, sys
 for area in importlib.import_module("check-proof-coverage").AREAS:
     print(f"area: {area}", "Dotfiles.Lock.t", "x", sys.argv[1], sep="\t")' "$TEST"
@@ -77,6 +80,28 @@ check --no-lean --add
 assert_equals "0" "$RC" "with --add: $OUT"
 assert_file_contains "$LINES" "command: theme set	Dotfiles.Dispatch.command_runs_its_handler" "the command's"
 
+# A command that got its handler after its line was written kept the theorem
+# that it runs nothing: eight did, and the check passed.
+test_start "proof_coverage_fails_for_a_theorem_about_something_else"
+product
+sed '/^command: /s/command_runs_its_handler/planned_command_runs_nothing/' "$LINES" >"$LINES.new" && mv "$LINES.new" "$LINES"
+refuses "a command with a handler" "command: theme list: the table says Dotfiles.Dispatch.command_runs_its_handler, the line Dotfiles.Dispatch.planned_command_runs_nothing"
+product
+echo 'flag|theme list|json||' >>"$WORK/p/lib/dot/data/commands.txt"
+printf 'option: theme list --json\tDotfiles.Dispatch.declared_options_are_taken\tx\t%s\n' "$TEST" >>"$LINES"
+check --no-lean
+assert_equals "0" "$RC" "an option may name the stronger theorem: $OUT"
+
+test_start "proof_coverage_fails_for_a_stale_figure"
+product
+printf '%s\n' '- **18 features have a theorem about a decision of their own**' '- **4 have one only about the way there**' \
+  >"$WORK/p/proofs/README.md"
+check --no-lean
+assert_equals "0" "$RC" "the counted figures: $OUT"
+printf '%s\n' '- **18 features have a theorem about a decision of their own**' '- **3 have one only about the way there**' \
+  >"$WORK/p/proofs/README.md"
+refuses "an old figure" "proofs/README.md: want **4 have one only about the way there"
+
 test_start "proof_coverage_fails_for_a_line_about_nothing"
 product
 printf 'command: theme gone\tDotfiles.Dispatch.t\tx\t%s\n' "$TEST" >>"$LINES"
@@ -109,7 +134,9 @@ mkdir -p "$WORK/bin"
 cat >"$WORK/bin/lake" <<'EOF'
 #!/bin/sh
 cat >/dev/null
-echo "'Dotfiles.Dispatch.t' does not depend on any axioms"
+for t in t dispatch_domain command_runs_its_handler; do
+  echo "'Dotfiles.Dispatch.$t' does not depend on any axioms"
+done
 printf '%s\n' "$SAYS"
 exit "${LAKE_RC:-0}"
 EOF

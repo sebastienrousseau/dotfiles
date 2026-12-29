@@ -13,9 +13,9 @@ object: agent delegate	Dotfiles.Dispatch.unknown_verb_runs_nothing	dispatch	test
 command: agent status	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
 command: agent check	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
 command: agent run	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
-command: agent suspend	Dotfiles.Dispatch.planned_command_runs_nothing	dispatch	tests/unit/proofs/test_dispatch_model.sh
-command: agent resume	Dotfiles.Dispatch.planned_command_runs_nothing	dispatch	tests/unit/proofs/test_dispatch_model.sh
-command: agent export	Dotfiles.Dispatch.planned_command_runs_nothing	dispatch	tests/unit/proofs/test_dispatch_model.sh
+command: agent suspend	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
+command: agent resume	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
+command: agent export	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
 command: agent mode list	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
 command: agent mode show	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
 command: agent mode set	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
@@ -25,7 +25,7 @@ command: agent log show	Dotfiles.Dispatch.command_runs_its_handler	dispatch	test
 command: agent checkpoint list	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
 command: agent checkpoint save	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
 command: agent policy show	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
-command: agent budget show	Dotfiles.Dispatch.planned_command_runs_nothing	dispatch	tests/unit/proofs/test_dispatch_model.sh
+command: agent budget show	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
 command: agent delegate list	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
 command: agent delegate run	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
 command: agent context check	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
@@ -242,10 +242,10 @@ command: tool new	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit
 domain: top	Dotfiles.Dispatch.dispatch_domain	dispatch	tests/unit/proofs/test_dispatch_model.sh
 domain: ui	Dotfiles.Dispatch.dispatch_domain	dispatch	tests/unit/proofs/test_dispatch_model.sh
 object: ui table	Dotfiles.Dispatch.unknown_verb_runs_nothing	dispatch	tests/unit/proofs/test_dispatch_model.sh
-command: ui show	Dotfiles.Dispatch.planned_command_runs_nothing	dispatch	tests/unit/proofs/test_dispatch_model.sh
-command: ui select	Dotfiles.Dispatch.planned_command_runs_nothing	dispatch	tests/unit/proofs/test_dispatch_model.sh
-command: ui run	Dotfiles.Dispatch.planned_command_runs_nothing	dispatch	tests/unit/proofs/test_dispatch_model.sh
-command: ui table show	Dotfiles.Dispatch.planned_command_runs_nothing	dispatch	tests/unit/proofs/test_dispatch_model.sh
+command: ui show	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
+command: ui select	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
+command: ui run	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
+command: ui table show	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
 spelling: ai install --interactive	Dotfiles.Dispatch.commands_are_sound	dispatch	tests/unit/proofs/test_dispatch_model.sh
 spelling: cli list --available	Dotfiles.Dispatch.commands_are_sound	dispatch	tests/unit/proofs/test_dispatch_model.sh
 spelling: help --manual	Dotfiles.Dispatch.commands_are_sound	dispatch	tests/unit/proofs/test_dispatch_model.sh

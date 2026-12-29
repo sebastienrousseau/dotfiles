@@ -129,6 +129,21 @@ def evidence(root: pathlib.Path, vectors: str, test: str) -> str | None:
     return None
 
 
+def wrong_routing(root: pathlib.Path, lines: list[Line]) -> list[str]:
+    """Lines whose routing theorem is about something else than the feature: a
+    command that got its handler after its line was written, for example. An
+    option may name the stronger theorem that every declared option is taken."""
+    commands, problems = command_features(root), []
+    for line in lines:
+        want = {f"Dotfiles.Dispatch.{commands.get(line.feature)}"}
+        if line.feature.startswith("option: "):
+            want.add("Dotfiles.Dispatch.declared_options_are_taken")
+        got = {t for t in line.theorems if t.startswith("Dotfiles.Dispatch.")}
+        if line.feature in commands and got and not got & want:
+            problems.append(f"{line.feature}: the table says {' or '.join(sorted(want))}, the line {', '.join(sorted(got))}")
+    return problems
+
+
 def check_lines(root: pathlib.Path, features: list[str], lines: list[Line]) -> list[str]:
     known, named = set(features), {line.feature for line in lines}
     problems = repeated(features, "the product names a feature") + repeated([x.feature for x in lines], "a line is there")
@@ -136,6 +151,7 @@ def check_lines(root: pathlib.Path, features: list[str], lines: list[Line]) -> l
     problems += [f"no such feature: {x.feature}" for x in lines if x.feature not in known]
     problems += [f"only routing is proved for {x.feature}" for x in lines
                  if x.feature.startswith("area: ") and not decides(x)]
+    problems += wrong_routing(root, lines)
     pairs = {(v, x.test): x.feature for x in lines for v in x.vectors}
     return problems + [f"{f}: {bad}" for (v, t), f in pairs.items() if (bad := evidence(root, v, t))]
 
@@ -196,7 +212,20 @@ def add(root: pathlib.Path, path: pathlib.Path) -> None:
                 out.write("\t".join([feature, ",".join(line.theorems), ",".join(line.vectors), line.test]) + "\n")
 
 
-def report(features: list[str], lines: list[Line], theorems: list[str]) -> None:
+def stale_figures(root: pathlib.Path, own: int, routed: int) -> list[str]:
+    """The two figures proofs/README.md gives, when they are not the counted ones."""
+    path = root / "proofs/README.md"
+    if not path.is_file():
+        return []
+    text, problems = path.read_text(), []
+    for count, words in ((own, "features have a theorem about a decision"), (routed, "have one only about the way there")):
+        if not re.search(rf"\*\*{count} {words}", text):
+            problems.append(f"proofs/README.md: want **{count} {words}")
+    return problems
+
+
+def report(features: list[str], lines: list[Line], theorems: list[str]) -> tuple[int, int]:
+    """Print the figures; how many features have a theorem of their own, and how many only a routing one."""
     covered = [x for x in lines if x.feature in set(features)]
     own = sum(decides(x) for x in covered)
     print(f"proof coverage: {len(covered)} of {len(features)} features ({100 * len(covered) / len(features):.1f}%), "
@@ -206,6 +235,7 @@ def report(features: list[str], lines: list[Line], theorems: list[str]) -> None:
     by_kind = collections.Counter((x.feature.split(":")[0], decides(x)) for x in covered)
     for kind in dict.fromkeys(f.split(":")[0] for f in features):
         print(f"  {kind:<13} {by_kind[kind, True]:>4} own {by_kind[kind, False]:>4} routing")
+    return own, len(covered) - own
 
 
 def main() -> int:
@@ -223,9 +253,9 @@ def main() -> int:
     problems += check_lines(args.root, features, lines)
     if not args.no_lean:
         problems += ask_lean(args.root, theorems)
+    problems += stale_figures(args.root, *report(features, lines, theorems))
     for problem in problems:
         print(f"proof coverage: {problem}", file=sys.stderr)
-    report(features, lines, theorems)
     return 1 if problems else 0
 
 

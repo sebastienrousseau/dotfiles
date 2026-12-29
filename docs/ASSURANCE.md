@@ -46,12 +46,12 @@ What the repository can show today:
 - **Lean 4 proofs of the decisions that matter most**, with no `sorry`:
   routing, locks, rollbacks, downloads, the AI policy and sandbox, secret
   quoting and more. Each is about a model, tied to the real code by
-  vectors a test replays. All 877 features have a theorem, but only 58
-  have one about a decision of their own; for the others it is about
-  being reached, refused or set correctly. `make proofs` prints the
-  figures, and
-  [`proofs/README.md`](https://github.com/sebastienrousseau/dotfiles/blob/main/proofs/README.md)
-  says what is left out.
+  vectors a test replays. Every feature has a theorem, but few have one
+  about a decision of their own; for the others it is about being
+  reached, refused or set correctly. The figures, which
+  `make proof-check` keeps right, are in
+  [`proofs/README.md`](https://github.com/sebastienrousseau/dotfiles/blob/main/proofs/README.md),
+  which also says what is left out.
 - **Every third-party action SHA-pinned**, and Harden Runner in
   every workflow except `branch-drift-guard.yml`.
 
