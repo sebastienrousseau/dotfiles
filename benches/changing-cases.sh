@@ -49,8 +49,13 @@ case "${0##*/} ${1:-}" in
   "claude --print") echo "test: a probe" ;;
   "age-keygen -y") echo "age1probe" ;;
   "ssh-keygen -s") for key; do :; done; echo "a certificate" >"${key%.pub}-cert.pub" ;;
+  "unzip "*)
+    while [ "$1" != -d ]; do shift; done
+    echo "a font" >"$2/Probe.ttf"
+    ;;
   "age "* | "age-keygen "* | "curl "*)
     from=/dev/null to=/dev/stdout
+    [ "${0##*/}" != age ] || from=sealed
     while [ $# -gt 0 ]; do
       case "$1" in
         -o | --output) to="$2" && shift ;;
@@ -62,6 +67,7 @@ case "${0##*/} ${1:-}" in
     done
     case "$from" in
       -) echo "a font" >"$to" ;;
+      sealed) echo "age-encryption.org/v1" >"$to" ;;
       sums)
         sum="$(echo "a font" | { sha256sum 2>/dev/null || shasum -a 256; })"
         for font in JetBrainsMono FiraCode Iosevka; do echo "${sum%% *}  $font.zip"; done >"$to"

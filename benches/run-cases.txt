@@ -243,7 +243,8 @@ ssh-cert-usage|secret cert new|1|200|260
 ssh-cert-status|secret cert list|0|120|160
 
 # Commands that change something. What would harden or start something in the
-# system is a dry run; `config save` ends at its question, with nobody there.
+# system is a dry run; `config save` ends at its question, with nobody there,
+# and `ai update` without --yes only says what it would do.
 do-agent-checkpoint-save|agent checkpoint save probe|0|200|260
 do-agent-context-apply|agent context apply|0|300|390
 do-agent-delegate-run|agent delegate run security-reviewer true|0|250|310
@@ -259,7 +260,7 @@ do-ai-pattern-edit|ai pattern edit fm-bench-pattern|0|130|160
 do-ai-run|ai run --no-sandbox claude probe|0|180|230
 do-ai-send|ai send claude-1 probe|0|130|170
 do-ai-start|ai start --bg --no-sandbox claude|0|180|230
-do-ai-update|ai update claude|0|280|360
+do-ai-update|ai update|0|280|360
 do-cli-hook-install|cli hook install|0|120|150
 do-cli-hook-remove|cli hook remove|0|180|230
 do-cli-install|cli install fm-bench-mod --yes|0|640|820
