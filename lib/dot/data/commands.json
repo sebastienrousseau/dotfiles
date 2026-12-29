@@ -1285,8 +1285,11 @@
     {
      "spelling": "config edit",
      "effect": "write",
-     "summary": "Open a managed file in $EDITOR",
+     "summary": "Open the source, or a managed file, in $EDITOR",
      "built": true,
+     "args": {
+      "complete": "files"
+     },
      "lock": false
     },
     {

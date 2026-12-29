@@ -124,9 +124,9 @@ function Edit-DotAiPattern {
 function Edit-DotConfig {
     <#
     .SYNOPSIS
-    Open a managed file in $EDITOR
+    Open the source, or a managed file, in $EDITOR
     .DESCRIPTION
-    Runs `dot config edit`: Open a managed file in $EDITOR. Effect: write; arguments pass through.
+    Runs `dot config edit`: Open the source, or a managed file, in $EDITOR. Effect: write; arguments pass through.
     #>
     [CmdletBinding()]
     param([Parameter(ValueFromRemainingArguments = $true)] [string[]] $Arguments = @())

@@ -90,6 +90,8 @@ dot diff [<path>]     # show unified diff (all or one path)
 
 Open the source directory in `$EDITOR` (falling back to `nvim`, then `vim`). Short for `dot config edit`.
 
+`dot edit ~/.zshenv` opens the source of that one file; an encrypted file is decrypted for the editor and encrypted again when you close it. Run `dot apply` afterwards. A file that is not managed yet is refused: start with `dot config add <file>`.
+
 ### `dot system update`
 
 Update the dotfiles, your mise tools and, if you agree, your system packages.

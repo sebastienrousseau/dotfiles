@@ -113,19 +113,24 @@ cmd_cd() {
   fi
 }
 
+# cmd_edit [file...]: the source folder in the editor, or the source of the
+# named files. chezmoi opens those: it finds them and decrypts a secret one.
 cmd_edit() {
-  local src_dir
+  local src_dir file editor="${EDITOR:-}"
   src_dir="$(require_source_dir)"
-  if [ -n "${EDITOR:-}" ]; then
-    exec "$EDITOR" "$src_dir"
-  elif has_command nvim; then
-    exec nvim "$src_dir"
-  elif has_command vim; then
-    exec vim "$src_dir"
-  else
-    echo "No editor found. Set \$EDITOR to open $src_dir."
+  [ -n "$editor" ] || editor="$(command -v nvim || command -v vim)" || {
+    echo "No editor found. Set \$EDITOR to open ${1:-$src_dir}."
     exit 1
-  fi
+  }
+  [ $# -gt 0 ] || exec "$editor" "$src_dir"
+  _need_chezmoi
+  for file in "$@"; do
+    chezmoi source-path "$file" >/dev/null 2>&1 || {
+      ui_err "$file" "is not managed yet; to start, run: dot config add $file" >&2
+      exit 1
+    }
+  done
+  EDITOR="$editor" exec chezmoi edit "$@"
 }
 
 cmd_commit() {

@@ -81,7 +81,7 @@ file is stale. `dot help <command>` shows one command and its flags.
 | `dot config apply` | Write the dotfiles to this machine |
 | `dot config sync` | Apply the dotfiles; --pull pulls first |
 | `dot config update` | Pull and apply the dotfiles only |
-| `dot config edit` | Open a managed file in $EDITOR |
+| `dot config edit` | Open the source, or a managed file, in $EDITOR |
 | `dot config add` | Start managing an existing file |
 | `dot config save` | Commit source changes |
 | `dot config init` | First-time setup of the dotfiles |

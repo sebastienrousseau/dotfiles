@@ -160,7 +160,7 @@ def commands : List Row :=
    ⟨"config apply", "@config apply", "write", "Write the dotfiles to this machine"⟩,
    ⟨"config sync", "@config sync", "write", "Apply the dotfiles; --pull pulls first"⟩,
    ⟨"config update", "@config update", "write", "Pull and apply the dotfiles only"⟩,
-   ⟨"config edit", "@config edit", "write", "Open a managed file in $EDITOR"⟩,
+   ⟨"config edit", "@config edit", "write", "Open the source, or a managed file, in $EDITOR"⟩,
    ⟨"config add", "@config add", "write", "Start managing an existing file"⟩,
    ⟨"config save", "@config save", "write", "Commit source changes"⟩,
    ⟨"config init", "@config init", "write", "First-time setup of the dotfiles"⟩,
