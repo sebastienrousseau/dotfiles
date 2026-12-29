@@ -102,7 +102,7 @@ if command -v tmux >/dev/null 2>&1; then
   session tmux stop api
   assert_equals "web" "$("$WORK/tmux" list-sessions -F '#{session_name}')" "stop ends it"
 else
-  echo "  - tmux not installed: the tmux cases are skipped"
+  test_skip "tmux is not installed"
 fi
 
-echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"
+print_summary

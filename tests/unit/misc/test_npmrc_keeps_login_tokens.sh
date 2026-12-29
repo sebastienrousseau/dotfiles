@@ -15,8 +15,8 @@ source "$SCRIPT_DIR/../../framework/assertions.sh"
 CHEZMOI_BIN="$(command -v chezmoi || true)"
 if [[ -z "$CHEZMOI_BIN" ]]; then
   test_start "npmrc_requires_chezmoi"
-  assert_true "true" "skipped: chezmoi not installed"
-  echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"
+  test_skip "chezmoi is not installed"
+  print_summary
   exit 0
 fi
 
@@ -108,4 +108,4 @@ test_start "npmrc_keeps_other_registry_tokens"
 assert_equals "1" "$(grep -c '^//npm.example.com/:_authToken=npm_FAKE_OTHER$' "$H2/.npmrc")" \
   "a token for another registry is kept"
 
-echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"
+print_summary

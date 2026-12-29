@@ -36,7 +36,7 @@ run_compress() {
 
 for sh in bash zsh; do
   if ! command -v "$sh" >/dev/null 2>&1; then
-    echo "  ($sh not installed — skipped)"
+    test_skip "$sh is not installed"
     continue
   fi
   test_start "compress_${sh}_default_output_is_named_after_the_first_input"
@@ -50,4 +50,4 @@ for sh in bash zsh; do
   assert_equals "gzip -c -9 a.txt" "$(run_compress "$sh" gz -l 9 a.txt)" "$sh: gzip reads a.txt"
 done
 
-echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"
+print_summary

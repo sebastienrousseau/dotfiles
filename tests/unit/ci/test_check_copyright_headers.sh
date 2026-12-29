@@ -98,7 +98,7 @@ if command -v rg >/dev/null 2>&1; then
     printf '%b\n' "  ${RED}✗${NC} $CURRENT_TEST: expected exit 0 on clean tree"
   fi
 else
-  printf '%b\n' "  ${YELLOW}∼${NC} $CURRENT_TEST: skipped (ripgrep unavailable)"
+  test_skip "ripgrep is not installed"
 fi
 popd >/dev/null
 
@@ -122,7 +122,7 @@ EOF
     printf '%b\n' "  ${RED}✗${NC} $CURRENT_TEST: expected exit 1, got $ec"
   fi
 else
-  printf '%b\n' "  ${YELLOW}∼${NC} $CURRENT_TEST: skipped (ripgrep unavailable)"
+  test_skip "ripgrep is not installed"
 fi
 popd >/dev/null
 
@@ -154,7 +154,7 @@ EOF
   assert_contains ".templates/reserved.sh.tmpl" "$out" "the file is named, despite a global ignore"
   rm -rf "$TMP/.templates" "$TMP/.git" "$TMP/xdg"
 else
-  printf '%b\n' "  ${YELLOW}∼${NC} $CURRENT_TEST: skipped (ripgrep unavailable)"
+  test_skip "ripgrep is not installed"
 fi
 popd >/dev/null
 
@@ -179,7 +179,7 @@ if command -v rg >/dev/null 2>&1; then
   assert_equals "1" "$ec" "a file declaring MIT alone fails under an Apache-2.0 OR MIT grant"
   assert_contains "x.sh: declares 'MIT'" "$out" "the narrower grant is named"
 else
-  printf '%b\n' "  ${YELLOW}∼${NC} $CURRENT_TEST: skipped (ripgrep unavailable)"
+  test_skip "ripgrep is not installed"
 fi
 
 test_start "no_spdx_value_skips_the_grant"
@@ -187,7 +187,7 @@ if command -v rg >/dev/null 2>&1; then
   run_in_fixture '#!/bin/sh\n# SPDX-License-Identifier: MIT\necho hi\n' --no-spdx-value
   assert_equals "0" "$ec" "--no-spdx-value checks only that a header exists"
 else
-  printf '%b\n' "  ${YELLOW}∼${NC} $CURRENT_TEST: skipped (ripgrep unavailable)"
+  test_skip "ripgrep is not installed"
 fi
 # REUSE-IgnoreEnd
 
@@ -196,7 +196,7 @@ if command -v rg >/dev/null 2>&1; then
   run_in_fixture '#!/bin/sh\n# Copyright (c) 2026 A\n\n\n\n\n\n\n\n# Copyright (c) 2026 B. All rights reserved.\n'
   assert_equals "1" "$ec" "a reserved-rights line on line 10 is inside the header"
 else
-  printf '%b\n' "  ${YELLOW}∼${NC} $CURRENT_TEST: skipped (ripgrep unavailable)"
+  test_skip "ripgrep is not installed"
 fi
 
 test_start "usage"
@@ -212,4 +212,4 @@ out="$(bash "$SCRIPT_FILE" --bogus 2>&1)" || rc=$?
 assert_equals "2" "$rc" "an unknown argument exits 2"
 assert_contains "Unknown argument: --bogus" "$out" "and is named"
 
-echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"
+print_summary

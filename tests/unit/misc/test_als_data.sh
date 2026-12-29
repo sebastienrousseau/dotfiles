@@ -12,7 +12,7 @@ source "$SCRIPT_DIR/../../framework/assertions.sh"
 TMPL="$REPO_ROOT/defaults/dot_config/shell/als_data.txt.tmpl"
 
 if ! command -v chezmoi >/dev/null 2>&1; then
-  echo "SKIP: chezmoi is needed to render the template"
+  echo "SKIP: chezmoi is not installed"
   echo "RESULTS:0:0:0"
   exit 0
 fi

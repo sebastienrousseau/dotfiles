@@ -16,8 +16,8 @@ trap 'rm -rf "$CX_TMP"' EXIT
 
 if ! command -v shfmt >/dev/null 2>&1; then
   test_start "complexity_needs_shfmt"
-  assert_true "true" "shfmt not installed; skipped"
-  echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"
+  test_skip "shfmt is not installed"
+  print_summary
   exit 0
 fi
 
@@ -136,4 +136,4 @@ PY
 ratchet
 assert_contains "1 baselined unit(s) improved" "$out" "a refactor below the ceiling is reported"
 
-echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"
+print_summary

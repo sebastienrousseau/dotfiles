@@ -98,7 +98,7 @@ if [[ $EUID -ne 0 ]]; then
     assert_equals "0" "$?" "every root-only case passes: $(printf '%s\n' "$out" | grep -F '✗')"
     assert_contains "apply_with" "$out" "and they did run"
   else
-    printf '  · skipped: no unprivileged user namespaces here\n'
+    test_skip "no user namespaces here"
   fi
 else
   test_start "apply_without_plymouth"
@@ -115,7 +115,7 @@ else
     echo x >"$probe"
   ) 2>/dev/null
   if [[ -e "$probe" || -e "$THEME_DIR" ]]; then
-    assert_true "true" "skipped: cannot guarantee the theme writes are blocked here"
+    test_skip "the write cannot be blocked here"
   else
     : >"$LOG"
     out="$(_boot Linux 1 --apply)"
@@ -143,9 +143,9 @@ if [[ $EUID -eq 0 && -z "${IN_USER_NS:-}" ]]; then
     assert_equals "1" "$?" "exits 1 when not root"
     assert_contains "Please run with sudo for boot logo install." "$out" "asks for sudo"
   else
-    assert_true "true" "skipped: setpriv unavailable"
+    test_skip "setpriv is not installed"
   fi
 fi
 
-echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"
+print_summary
 [[ "$TESTS_FAILED" -eq 0 ]]

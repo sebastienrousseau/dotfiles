@@ -14,7 +14,7 @@ REPO_ROOT="${REPO_ROOT:-$(cd "$SCRIPT_DIR/../../.." && pwd)}"
 source "$SCRIPT_DIR/../../framework/assertions.sh"
 
 if ! command -v pwsh >/dev/null 2>&1 || ! command -v python3 >/dev/null 2>&1; then
-  echo "SKIP: pwsh or python3 not installed"
+  echo "SKIP: pwsh or python3 is not installed"
   echo "RESULTS:0:0:0"
   exit 0
 fi
@@ -83,7 +83,7 @@ if command -v chezmoi >/dev/null 2>&1; then
   assert_contains "system" "$out" "the profile, rendered and loaded, completes dot sys<Tab>"
   assert_not_empty "$(find "$H" -name dot.ps1)" "from a copy in the user's own folder"
 else
-  assert_true "true" "chezmoi not installed; skipped"
+  test_skip "chezmoi is not installed"
 fi
 
-echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"
+print_summary

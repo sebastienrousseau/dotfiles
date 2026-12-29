@@ -15,7 +15,7 @@ for pair in "dm:agent mode list" "da:agent list" "dmc:mcp registry" "datt:attest
   fn="${pair%%:*}" want="${pair#*:}"
   test_start "fish_${fn}_runs_dot_${want// /_}"
   if ! command -v fish >/dev/null 2>&1; then
-    assert_true "true" "fish not installed; skipped"
+    test_skip "fish is not installed"
     continue
   fi
   # `dot` is redefined after sourcing so the helper calls the stub.
@@ -24,4 +24,4 @@ for pair in "dm:agent mode list" "da:agent list" "dmc:mcp registry" "datt:attest
   assert_equals "dot $want" "$got" "$fn calls dot $want"
 done
 
-echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"
+print_summary

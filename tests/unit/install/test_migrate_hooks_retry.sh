@@ -11,7 +11,7 @@ REPO_ROOT="${REPO_ROOT:-$(cd "$SCRIPT_DIR/../../.." && pwd)}"
 source "$SCRIPT_DIR/../../framework/assertions.sh"
 
 if ! chezmoi --version >/dev/null 2>&1; then
-  echo "  (skip) chezmoi not available: the hooks cannot be run"
+  test_skip "chezmoi is not installed"
   echo "RESULTS:0:0:0"
   exit 0
 fi
@@ -64,5 +64,5 @@ echo own >"$H/.gemini/GEMINI.md"
 apply
 assert_equals "own|" "$(cat "$H/.gemini/GEMINI.md")|$OUT" "a file of your own stays, without a word at every apply"
 
-echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"
+print_summary
 [[ "$TESTS_FAILED" -eq 0 ]]

@@ -53,8 +53,7 @@ if command -v chezmoi >/dev/null 2>&1; then
     "$(wc -l <"$tmp/managed-bundle.txt" | tr -d ' ')|$(diff "$tmp/managed-repo.txt" "$tmp/managed-bundle.txt" | head -3)" \
     "chezmoi manages the same files from the bundle as from the checkout"
 else
-  ((TESTS_PASSED++)) || true
-  echo "  SKIP: chezmoi not installed"
+  test_skip "chezmoi is not installed"
 fi
 # An apply renders every template, run scripts included, and some of those
 # hash or run files outside defaults/ (36-dot-manpages, 37-dot-completions).
@@ -70,8 +69,7 @@ if command -v chezmoi >/dev/null 2>&1; then
     "a dry-run apply from the bundle renders every template" || true
   [[ "$rendered" == 0 ]] || sed -n 1,3p "$tmp/render.log"
 else
-  ((TESTS_PASSED++)) || true
-  echo "  SKIP: chezmoi not installed"
+  test_skip "chezmoi is not installed"
 fi
 # stage_source from a git checkout takes its tracked files only; any other
 # tree is copied whole. Run against fixtures, so it holds wherever this test
@@ -184,4 +182,4 @@ rc=0
 out="$(bash "$stage" 2>&1)" || rc=$?
 assert_equals "2|Usage: stage-dot.sh DESTINATION" "$rc|$out" "no destination exits 2 with the usage"
 
-echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"
+print_summary

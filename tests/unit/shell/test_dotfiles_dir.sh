@@ -83,7 +83,7 @@ if command -v chezmoi >/dev/null 2>&1; then
     assert_file_exists "$script" "$tmpl runs the checkout's bento.sh"
   done
 else
-  echo "  (skip) chezmoi not available: env renders"
+  test_skip "chezmoi is not installed"
 fi
 
 # A checkout off ~/.dotfiles (with a space in its path), holding stand-ins
@@ -144,4 +144,4 @@ assert_contains "dotdoc" "$OUT" "and lists the checkout's aliases"
 fresh scripts/diagnostics/version-locks.sh
 assert_equals "0" "$RC" "and so does version-locks.sh"
 
-echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"
+print_summary

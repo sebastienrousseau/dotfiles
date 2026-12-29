@@ -32,7 +32,7 @@ mock_command "cb" ""
 
 # Skip all tests if openssl is unavailable.
 if ! command -v openssl >/dev/null 2>&1; then
-  echo "SKIP: openssl not available"
+  echo "SKIP: openssl is not installed"
   echo "RESULTS:0:0:0"
   exit 0
 fi

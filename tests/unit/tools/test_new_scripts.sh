@@ -40,7 +40,7 @@ printf '[user]\n\tname = Test\n\temail = test@example.invalid\n[init]\n\tdefault
   >"$GIT_CONFIG_GLOBAL"
 
 skip_case() { # <name> <reason>
-  printf '  - SKIP %s: %s\n' "$1" "$2"
+  test_skip "$2"
 }
 
 # All new scripts created in this session
@@ -198,7 +198,7 @@ if command -v rg >/dev/null 2>&1; then
   assert_equals "0" "$rc" "the copyright validator accepts every script ($(tail -1 "$OUT"))"
   assert_contains "All ${#SCRIPTS[@]} file(s)" "$(cat "$OUT")" "the validator checked all ${#SCRIPTS[@]} scripts"
 else
-  skip_case "scripts_copyright_headers" "rg not installed (the validator needs it)"
+  skip_case "scripts_copyright_headers" "ripgrep is not installed"
 fi
 
 # ===========================================================================
@@ -326,7 +326,7 @@ if [[ -x "$TOOLS/jq" ]]; then
   assert_contains "niri msg action spawn -- editor --new-window" "$(calls)" \
     "an app that is not running is spawned through niri by its short name"
 else
-  skip_case "dot_launch_or_focus_uses_niri" "jq not installed"
+  skip_case "dot_launch_or_focus_uses_niri" "jq is not installed"
 fi
 
 test_start "dot_launch_or_focus_falls_back_without_niri"
@@ -379,7 +379,7 @@ if [[ -x "$TOOLS/openssl" ]]; then
   assert_equals "no" "$([[ -n "$pw_value" && "$(out)" == *"$pw_value"* ]] && echo yes || echo no)" \
     "the password itself is not printed"
 else
-  skip_case "pw_uses_cb" "openssl not installed"
+  skip_case "pw_uses_cb" "openssl is not installed"
 fi
 rm -f "$CALLS.cb"
 run "$NOREPO" pw 0
@@ -399,7 +399,7 @@ if [[ -x "$TOOLS/jq" ]]; then
     "$(calls)" "the Docker Hub tags endpoint for the image is queried"
   assert_equals $'3.9\n3.10\n3.11' "$(cat "$OUT")" "the tags are printed in version order"
 else
-  skip_case "dtags_queries_docker_hub" "jq not installed"
+  skip_case "dtags_queries_docker_hub" "jq is not installed"
 fi
 
 # ===========================================================================
@@ -443,4 +443,4 @@ assert_file_not_exists "$HIST.bak" "the backup is consumed"
 assert_equals "- cmd: fish-secret" "$(cat "$FISH_HIST" 2>/dev/null)" "the fish history is restored"
 assert_contains "Recording mode OFF (2 files restored)" "$(out)" "the switch is reported"
 
-echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"
+print_summary

@@ -101,7 +101,7 @@ assert_equals "$_want" "$_have" "templates match patterns one to one"
 
 test_start "deployed_templates_render_as_the_export_writes_them"
 if [[ -z "$CHEZMOI" ]]; then
-  echo "  chezmoi unavailable: render parity skipped"
+  test_skip "chezmoi is not installed"
 else
   rm -rf "$PATTERN_DIR" "$OUT"
   cp -R "$SHIPPED" "$PATTERN_DIR"
@@ -115,4 +115,4 @@ else
   done
 fi
 
-echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"
+print_summary

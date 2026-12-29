@@ -206,8 +206,7 @@ if command -v shellcheck >/dev/null 2>&1; then
     "and must be reported by the shell-script check"
 else
   test_start "shellcheck_check_skipped_without_shellcheck"
-  ((TESTS_PASSED++)) || true
-  printf '  \033[0;32m✓\033[0m %s (skipped: shellcheck not installed)\n' "$CURRENT_TEST"
+  test_skip "shellcheck is not installed"
 fi
 
 # -----------------------------------------------------------------------------

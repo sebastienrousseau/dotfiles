@@ -29,10 +29,9 @@ SITE="$WORK/site"
 
 if ! command -v "${SSG:-ssg}" >/dev/null 2>&1; then
   test_start "site_build_needs_ssg"
-  ((TESTS_PASSED++)) || true
-  printf '%b\n' "  ${GREEN}✓${NC} $CURRENT_TEST (skipped: ssg not installed)"
+  test_skip "ssg is not installed"
   echo ""
-  echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"
+  print_summary
   exit 0
 fi
 
@@ -159,4 +158,4 @@ stray="$(find "$SITE" \( -name sitemap.xml -o -name robots.txt -o -name news-sit
 assert_equals "0" "$stray" "no nested sitemap.xml, news-sitemap.xml or robots.txt"
 
 echo ""
-echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"
+print_summary

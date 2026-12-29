@@ -319,7 +319,7 @@ if unshare --user --map-current-user --pid --fork --mount-proc true 2>/dev/null;
   assert_false "grep -qxF '$(readlink /proc/self/ns/pid)' '$WORK/ns.log'" \
     "no test ran in the caller's PID namespace"
 else
-  echo "  (skip mutation_tests_run_in_their_own_pid_namespace: no user namespaces here)"
+  test_skip "no user namespaces here"
 fi
 
 test_start "mutation_refuses_to_run_without_a_sandbox"
@@ -361,4 +361,4 @@ assert_equals "3 3 5" "$(workers 3 "") $(workers 3 true) $(workers 3 true --jobs
 assert_contains "needs at least 1 worker, not '0'" "$(workers 0 "")" "none is refused"
 assert_contains "needs at least 1 worker, not 'many'" "$(workers many "")" "and so is a word"
 
-echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"
+print_summary

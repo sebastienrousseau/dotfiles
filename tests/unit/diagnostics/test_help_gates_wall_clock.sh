@@ -14,7 +14,7 @@ BENCH="$REAL_ROOT/benches/test_help_gates_wall_clock.sh"
 
 # macOS date has no %N; the ratchet itself needs it.
 if [[ ! "$(date +%s%N 2>/dev/null)" =~ ^[0-9]+$ ]]; then
-  echo "SKIP: date +%N is needed by the ratchet"
+  echo "SKIP: date +%N does not work here"
   echo "RESULTS:0:0:0"
   exit 0
 fi

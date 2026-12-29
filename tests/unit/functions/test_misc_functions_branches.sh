@@ -99,7 +99,7 @@ if [[ -n "$PY3" ]]; then
   assert_contains "${esc}[0;33m[WARN]" "$out" "yellow WARN escape"
   assert_contains "${esc}[0;31m[ERROR]" "$out" "red ERROR escape"
 else
-  echo "  SKIP: python3 not available for pty probe"
+  test_skip "python3 is not installed"
 fi
 
 test_start "logging_plain_when_not_a_tty"
@@ -118,7 +118,7 @@ if [[ -n "$PY3" ]]; then
     printf '%b\n' "  ${GREEN}✓${NC} $CURRENT_TEST: NO_COLOR suppresses escapes"
   fi
 else
-  echo "  SKIP: python3 not available for pty probe"
+  test_skip "python3 is not installed"
 fi
 
-echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"
+print_summary

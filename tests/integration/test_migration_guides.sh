@@ -356,7 +356,7 @@ main() {
       test_start "$guide: its tools are installed"
       assert_equals "" "$missing" "CI must install these"
     else
-      echo "  skipped: $guide needs $missing"
+      test_skip "$guide needs $missing"
     fi
   done
 }

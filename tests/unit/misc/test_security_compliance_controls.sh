@@ -77,7 +77,7 @@ render() {
 # Git signing policy (rendered gitconfig + allowed_signers)
 # ===========================================================================
 if [[ -z "$CHEZMOI_BIN" ]]; then
-  echo "  - chezmoi not installed: skipping the rendered git signing checks"
+  test_skip "chezmoi is not installed"
 else
   ssh-keygen -q -t ed25519 -N '' -C signer -f "$SANDBOX_HOME/.ssh/signing" >/dev/null
   git_data="$(printf '{"git_name":"Fixture","git_email":"fixture@example.com","git_signingkey":"%s"}' \

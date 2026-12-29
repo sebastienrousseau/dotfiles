@@ -225,6 +225,14 @@ describe_exit() {
   fi
 }
 
+# count_skips <output of a test file>: add its SKIP: lines, one for each test,
+# or whole file, that did not run (test_skip in assertions.sh).
+count_skips() {
+  local skips
+  skips="$(grep -ac '^SKIP: ' "$1")" || true
+  TOTAL_TESTS_SKIPPED=$((TOTAL_TESTS_SKIPPED + skips))
+}
+
 # run_test_file_at_home <file>: run it, bounded, in a home folder of its own.
 run_test_file_at_home() (
   dot_test_home_use "$(mktemp -d "$_runner_homes/XXXXXX")"
@@ -249,6 +257,7 @@ run_test_file_serial() {
   local exit_status=0
   run_test_file_at_home "$test_file" 2>&1 | tee "$temp_results" || exit_status=$?
 
+  count_skips "$temp_results"
   local results_line
   results_line=$(grep "^RESULTS:" "$temp_results" | tail -1) || true
   if [[ -n "$results_line" ]]; then
@@ -317,6 +326,7 @@ aggregate_parallel_results() {
   for f in "$out_dir"/*.out; do
     [[ -f "$f" ]] || continue
     cat "$f"
+    count_skips "$f"
 
     local results_line exit_status_line exit_status=0
     results_line=$(grep "^RESULTS:" "$f" | tail -1) || true
@@ -469,6 +479,7 @@ main() {
   TOTAL_TESTS_RUN=0
   TOTAL_TESTS_PASSED=0
   TOTAL_TESTS_FAILED=0
+  TOTAL_TESTS_SKIPPED=0
   TOTAL_FAILED_FILES=()
   QUARANTINED_FILES=()
 
@@ -600,6 +611,7 @@ main() {
   printf '%b\n' "Total tests run: $TOTAL_TESTS_RUN"
   printf '%b\n' "\033[0;32mTotal passed: $TOTAL_TESTS_PASSED\033[0m"
   printf '%b\n' "\033[0;31mTotal failed: $TOTAL_TESTS_FAILED\033[0m"
+  echo "Total skipped: $TOTAL_TESTS_SKIPPED"
   if [[ "${#TOTAL_FAILED_FILES[@]}" -gt 0 ]]; then
     printf '%b\n' "\033[0;31mFailed test files (${#TOTAL_FAILED_FILES[@]}):\033[0m"
     printf '  - %s\n' "${TOTAL_FAILED_FILES[@]}"

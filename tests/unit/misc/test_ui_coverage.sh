@@ -113,8 +113,7 @@ if _rich_capable; then
   assert_equals "0" "$(find "$XDG_RUNTIME_DIR" -name 'dot-ui.*' | wc -l | tr -d ' ')" "fifo dir removed"
 else
   test_start "steps_rich_mode_cases_need_bash_4_1"
-  ((TESTS_PASSED++)) || true
-  printf '%b\n' "  ${GREEN}✓${NC} $CURRENT_TEST (skipped: $("$REAL_BASH" -c 'echo "bash $BASH_VERSION"') has no {fd}> redirection)"
+  test_skip "this bash is older than 4.1"
 fi
 
 test_start "pty_pick_fzf_preview_and_colour_spinners"
@@ -156,7 +155,7 @@ EOF
   assert_file_contains "$WORK/pick.out" "Installing" "run-command spinner animated"
   assert_file_contains "$WORK/pick.out" "slow step" "run-command result line"
 else
-  echo "  script(1) missing — pty case skipped"
+  test_skip "script(1) is not installed"
 fi
 
-echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"
+print_summary

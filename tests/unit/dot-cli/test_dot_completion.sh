@@ -143,7 +143,7 @@ assert_equals "somedir" "$(cd "$WORK/cwd" && bash_q config add so)" "config add 
 for shell in zsh fish nu pwsh; do
   test_start "${shell}_matches_bash"
   if ! command -v "$shell" >/dev/null 2>&1; then
-    assert_true "true" "$shell not installed; skipped"
+    test_skip "$shell is not installed"
     continue
   fi
   case "$shell" in
@@ -175,5 +175,5 @@ for shell in zsh fish nu pwsh; do
 done
 
 echo ""
-echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"
+print_summary
 [[ "$TESTS_FAILED" -eq 0 ]]

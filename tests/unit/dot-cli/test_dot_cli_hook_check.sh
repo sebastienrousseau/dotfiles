@@ -127,7 +127,7 @@ assert_equals "$WRITE" "$(cat "$H/stdin")" "the call reaches its stdin"
 
 test_start "end_to_end_with_dot_policy"
 if ! command -v go >/dev/null 2>&1; then
-  echo "  go unavailable: end-to-end skipped"
+  test_skip "go is not installed"
 else
   (cd "$REPO_ROOT/defaults/dot_local/share/dot-policy" && GOFLAGS=-mod=mod go build -o "$H/bin/dot-policy" .) 2>/dev/null
   cat >"$POLICY" <<'EOF'
@@ -227,7 +227,7 @@ assert_contains "usage: dot ai policy show|check [--policy FILE]" "$OUT" "usage"
 # reach; everything else is allowed, whatever agent mode is active.
 test_start "no_policy_still_applies_the_credential_floor"
 if ! command -v go >/dev/null 2>&1; then
-  echo "  go unavailable: floor end-to-end skipped"
+  test_skip "go is not installed"
 else
   [[ -x "$H/bin/dot-policy" ]] ||
     (cd "$REPO_ROOT/defaults/dot_local/share/dot-policy" && GOFLAGS=-mod=mod go build -o "$H/bin/dot-policy" .) 2>/dev/null
@@ -260,4 +260,4 @@ E=(DOT_POLICY_BIN="$H/bin/none" DOT_AI_POLICY_FLOOR="$REPO_ROOT/defaults/dot_loc
 check "$WRITE" --agent gemini
 assert_equals "0|{}" "$RC|$OUT" "gemini: {}"
 
-echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"
+print_summary

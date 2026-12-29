@@ -108,7 +108,7 @@ if command -v tmux >/dev/null 2>&1; then
   sleep 0.5
   assert_contains "ai-codex $dir" "$(tmux list-windows -a -F '#{window_name} #{pane_start_path}')" "it opens there, not in a pane's"
 else
-  printf 'skip: tmux is not installed\n'
+  test_skip "tmux is not installed"
 fi
 
 if command -v wget >/dev/null 2>&1; then
@@ -148,7 +148,7 @@ PY
   assert_equals "mine" "$(cat "$SB/dl/.zshenv")" "a redirect does not replace an existing file"
   assert_equals "echo server" "$(cat "$SB/dl/tool" 2>/dev/null)" "the download keeps the name that was asked for"
 else
-  printf 'skip: wget is not installed\n'
+  test_skip "wget is not installed"
 fi
 
 print_summary

@@ -104,7 +104,7 @@ Draft202012Validator(json.load(open(sys.argv[1]))).validate(json.loads(sys.argv[
     "$REPO_ROOT/schemas/cli/agent-skills.v1.schema.json" "$OUT" || RC=$?
   assert_equals "0" "$RC" "it validates"
 else
-  echo "  jsonschema not installed: schema check skipped"
+  test_skip "jsonschema is not installed"
 fi
 skill list --json
 assert_equals "0|solo tidy" "$RC|$(jq -r '[.skills[].name] | join(" ")' <<<"$OUT")" "list --json has every skill"
@@ -169,5 +169,5 @@ for dir in "$REPO_ROOT"/defaults/dot_claude/skills/*/; do
   assert_equals "" "$(skill_problems "$dir")" "${dir##*/}"
 done
 
-echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"
+print_summary
 [[ "$TESTS_FAILED" -eq 0 ]]

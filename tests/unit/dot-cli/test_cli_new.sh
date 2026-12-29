@@ -85,7 +85,7 @@ if command -v go >/dev/null && go version >/dev/null 2>&1; then
   printf '\nfunc init() { println("rebuilt") }\n' >>"$TREE/plugins/gopher/main.go"
   assert_contains "rebuilt" "$(bash "$TREE/bin/dot" gopher status 2>&1)" "a change to its source is built"
 else
-  echo "  go not installed: skipped"
+  test_skip "go is not installed"
 fi
 
 test_start "new_makes_a_rust_plugin"
@@ -93,7 +93,7 @@ if command -v cargo >/dev/null && cargo --version >/dev/null 2>&1; then
   BUILDER=cargo made crab rust
   assert_equals "" "$(cd "$TREE/plugins/crab" && find . -name target)" "and builds outside the checkout"
 else
-  echo "  cargo not installed: skipped"
+  test_skip "cargo is not installed"
 fi
 
 test_start "new_without_the_compiler"
@@ -109,10 +109,10 @@ if python3 -c 'import jsonschema' 2>/dev/null; then
   assert_equals "CLI contract: pass" "$(python3 "$TREE/tools/ci/check-cli-contract.py" --root "$TREE" 2>&1)" \
     "every plugin made here passes"
 else
-  echo "  jsonschema not installed: skipped (Core Contracts has it)"
+  test_skip "jsonschema is not installed"
 fi
 assert_equals "" "$(cd "$TREE" && python3 tools/ci/cli_command_table.py --check 2>&1)" "the command table is up to date"
 assert_equals "" "$(cd "$TREE" && python3 tools/ci/check-plugin-imports.py 2>&1 | grep -i fail)" "and it loads only the SDK"
 
-echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"
+print_summary
 [[ "$TESTS_FAILED" -eq 0 ]]

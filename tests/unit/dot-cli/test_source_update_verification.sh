@@ -16,7 +16,7 @@ source "$SCRIPT_DIR/../../framework/assertions.sh"
 
 for tool in git ssh-keygen gpg; do
   command -v "$tool" >/dev/null 2>&1 && continue
-  echo "SKIP: $tool is needed for real signatures"
+  echo "SKIP: $tool is not installed"
   echo "RESULTS:0:0:0"
   exit 0
 done

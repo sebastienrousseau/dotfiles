@@ -54,7 +54,7 @@ if [[ -x /usr/bin/find ]]; then
   assert_contains "using find" "$out" "uses find"
   assert_contains "./sub/fresh.txt" "$out" "lists the fresh file"
 else
-  assert_true "true" "skipped: no /usr/bin/find on this host"
+  test_skip "no /usr/bin/find on this host"
 fi
 
 test_start "fd_fallback"
@@ -82,4 +82,4 @@ assert_equals "1" "$?" "no tool returns 1"
 assert_contains "No compatible tools found" "$out" "detect_tool error"
 assert_contains "Unknown tool detected" "$out" "last falls to unknown-tool arm"
 
-echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"
+print_summary

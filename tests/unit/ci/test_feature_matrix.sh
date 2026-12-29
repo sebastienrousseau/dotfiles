@@ -27,7 +27,7 @@ assert_equals "$((flags * (flags - 1) / 2 + flags + 2))" "$(wc -l <<<"$pairs" | 
   "every pair, each flag alone, none and all"
 
 command -v chezmoi >/dev/null 2>&1 || {
-  echo "  skipped: chezmoi is not installed, so nothing was rendered"
+  test_skip "chezmoi is not installed"
   test_summary
   exit
 }

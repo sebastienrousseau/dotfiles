@@ -41,8 +41,7 @@ _fail() {
 }
 
 _skip() {
-  ((TESTS_PASSED++)) || true
-  printf '  \033[0;33m~\033[0m %s (%s)\n' "${1:-$CURRENT_TEST}" "${2:-skipped}"
+  test_skip "${2:?say what is missing}"
 }
 
 # ---------------------------------------------------------------------------

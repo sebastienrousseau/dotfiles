@@ -17,7 +17,7 @@ REPO_ROOT="${REPO_ROOT:-$(cd "$SCRIPT_DIR/../../.." && pwd)}"
 source "$SCRIPT_DIR/../../framework/assertions.sh"
 
 if ! command -v python3 >/dev/null 2>&1; then
-  echo "  (no python3 for a pseudo-terminal: OSC 7501 cases skipped)"
+  test_skip "no python3 for a pseudo-terminal"
   print_summary
   exit 0
 fi

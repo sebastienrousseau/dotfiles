@@ -36,7 +36,7 @@ for rule in $rules; do
 done
 
 if ! command -v gitleaks >/dev/null 2>&1; then
-  echo "SKIP: gitleaks not installed"
+  echo "SKIP: gitleaks is not installed"
   print_summary
   exit 0
 fi

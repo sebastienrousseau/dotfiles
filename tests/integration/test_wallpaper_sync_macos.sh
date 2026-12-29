@@ -18,12 +18,12 @@ REPO_ROOT="${REPO_ROOT:-$(cd "$SCRIPT_DIR/../.." && pwd)}"
 source "$SCRIPT_DIR/../framework/assertions.sh"
 
 if [[ "$(uname -s)" != "Darwin" ]]; then
-  printf '%b\n' "  ${YELLOW}~${NC} not macOS — skipping wallpaper-sync end-to-end test"
+  test_skip "not macOS"
   echo "RESULTS:0:0:0"
   exit 0
 fi
 if ! command -v python3 >/dev/null 2>&1; then
-  printf '%b\n' "  ${YELLOW}~${NC} python3 not available — skipping"
+  test_skip "python3 is not installed"
   echo "RESULTS:0:0:0"
   exit 0
 fi
@@ -232,4 +232,4 @@ else
   cat "$log" 2>/dev/null || true
 fi
 
-echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"
+print_summary

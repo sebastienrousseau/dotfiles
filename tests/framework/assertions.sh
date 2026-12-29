@@ -17,6 +17,7 @@ _DOT_LIB_ASSERTIONS_LOADED=1
 TESTS_RUN=0
 TESTS_PASSED=0
 TESTS_FAILED=0
+TESTS_SKIPPED=0
 CURRENT_TEST=""
 
 # Hermetic defaults: the developer's own shell toggles must not change what
@@ -498,6 +499,16 @@ assert_not_contains() {
 }
 
 # Print test summary
+# test_skip <what is missing>: the current test, or a part of it, does not run
+# here. A skip is not a pass, so it has a counter of its own and touches
+# neither of the others. Say only what is missing, in words that do not change
+# from run to run: tools/ci/check-test-skips.sh fails CI on a reason that
+# tests/allowed-skips.tsv does not have for that system.
+test_skip() {
+  TESTS_SKIPPED=$((TESTS_SKIPPED + 1))
+  printf 'SKIP: %s%s\n' "$1" "${CURRENT_TEST:+ [$CURRENT_TEST]}"
+}
+
 print_summary() {
   local total_assertions=$((TESTS_PASSED + TESTS_FAILED))
   echo ""
@@ -505,6 +516,7 @@ print_summary() {
   printf '%b\n' "Test cases: $TESTS_RUN | Assertions: $total_assertions"
   printf '%b\n' "${GREEN}Passed: $TESTS_PASSED${NC}"
   printf '%b\n' "${RED}Failed: $TESTS_FAILED${NC}"
+  echo "Skipped: $TESTS_SKIPPED"
   echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
   # Output machine-readable results for test_runner.sh (assertions are the unit of pass/fail)
   echo "RESULTS:$total_assertions:$TESTS_PASSED:$TESTS_FAILED"

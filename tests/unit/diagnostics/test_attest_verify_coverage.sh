@@ -165,8 +165,7 @@ sys.exit(proc.returncode)' \
     "$REAL_BASH" "$TEST_SCRIPT" --json)"
   assert_contains '"dotfiles_version"' "$out" "fresh attestation evidence is fed to the module"
 else
-  ((TESTS_PASSED++)) || true
-  printf '  %s: skipped (python3/jq unavailable)\n' "$CURRENT_TEST"
+  test_skip "python3/jq is not installed"
 fi
 
-echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"
+print_summary

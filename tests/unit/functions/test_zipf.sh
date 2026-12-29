@@ -55,8 +55,7 @@ if type zipf &>/dev/null; then
 
   # Run zipf and check if zip was created (skip if zip is not installed)
   if ! command -v zip >/dev/null 2>&1; then
-    ((TESTS_PASSED++)) || true
-    printf '%b\n' "  ${GREEN}✓${NC} $CURRENT_TEST: skipped (zip not installed)"
+    test_skip "zip is not installed"
     rm -rf "$test_dir" 2>/dev/null
   elif zipf "$test_dir" 2>/dev/null && [[ -f "${test_dir}.zip" ]]; then
     ((TESTS_PASSED++)) || true

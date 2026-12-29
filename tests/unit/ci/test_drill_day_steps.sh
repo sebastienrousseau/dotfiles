@@ -79,7 +79,7 @@ day() {
 }
 
 if ! env -i PATH=/usr/bin:/bin:/usr/sbin:/sbin sh -c 'command -v zsh' >/dev/null; then
-  echo "SKIP: zsh not installed in the system's folders, where the drill looks for it"
+  echo "SKIP: zsh is not in the folders of the system"
   echo "RESULTS:0:0:0"
   exit 0
 fi

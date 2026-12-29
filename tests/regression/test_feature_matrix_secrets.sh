@@ -69,7 +69,7 @@ fm_secrets_enable_age() {
 test_fm_secrets_init() {
   if ! fm_have_age; then
     test_start "fm_secrets_init"
-    fm_pass "skipped — age/age-keygen not installed"
+    test_skip "age/age-keygen is not installed"
     return 0
   fi
   test_start "fm_secrets_init"
@@ -129,7 +129,7 @@ test_fm_config_secrets_policy() {
   configured="$(awk '/^\[secrets\.policy\]/{f=1;next} /^\[/{f=0} f && /provider/{gsub(/["[:space:]]/,"");sub(/.*=/,"");print;exit}' \
     "$REPO_ROOT/defaults/.chezmoidata.toml")"
   if [[ -z "$configured" ]]; then
-    fm_pass "skipped — no [secrets.policy] provider in .chezmoidata.toml"
+    test_skip "no [secrets.policy] provider in .chezmoidata.toml"
     return 0
   fi
   DOTFILES_SECRETS_PROVIDER="" fm_run secret provider show
@@ -174,7 +174,7 @@ test_fm_secrets_set_invalid_key() {
 test_fm_secrets_set() {
   if ! fm_secrets_enable_age; then
     test_start "fm_secrets_set"
-    fm_pass "skipped — no age identity available for the plain-enc provider"
+    test_skip "no age identity available for the plain-enc provider"
     return 0
   fi
   test_start "fm_secrets_set"
@@ -206,7 +206,7 @@ test_fm_smoke_secrets_set_prompt() {
 test_fm_secrets_get() {
   if ! fm_secrets_enable_age; then
     test_start "fm_secrets_get"
-    fm_pass "skipped — no age identity available"
+    test_skip "no age identity available"
     return 0
   fi
   fm_run secret set FM_DEMO_KEY fm-demo-value
@@ -224,7 +224,7 @@ test_fm_secrets_get() {
 test_fm_secrets_get_raw() {
   if ! fm_secrets_enable_age; then
     test_start "fm_secrets_get_raw"
-    fm_pass "skipped — no age identity available"
+    test_skip "no age identity available"
     return 0
   fi
   fm_run secret set FM_DEMO_KEY fm-demo-value
@@ -272,7 +272,7 @@ test_fm_secrets_load() {
 
   if ! fm_secrets_enable_age; then
     test_start "fm_secrets_load_posix"
-    fm_pass "skipped — no age identity available for the plain-enc provider"
+    test_skip "no age identity available for the plain-enc provider"
     return 0
   fi
   local repo
@@ -296,7 +296,7 @@ test_fm_secrets_load_fish() {
 
   if ! fm_secrets_enable_age; then
     test_start "fm_secrets_load_fish_dialect"
-    fm_pass "skipped — no age identity available for the plain-enc provider"
+    test_skip "no age identity available for the plain-enc provider"
     return 0
   fi
   local repo
@@ -325,7 +325,7 @@ test_fm_secrets_load_nu() {
 
   if ! fm_secrets_enable_age; then
     test_start "fm_secrets_load_nu_dialect"
-    fm_pass "skipped — no age identity available for the plain-enc provider"
+    test_skip "no age identity available for the plain-enc provider"
     return 0
   fi
   local repo
@@ -390,7 +390,7 @@ test_fm_secrets_edit_no_key() {
 test_fm_secrets_edit() {
   if ! fm_secrets_enable_age; then
     test_start "fm_secrets_edit"
-    fm_pass "skipped — no age identity available"
+    test_skip "no age identity available"
     return 0
   fi
   # chezmoi is stubbed, so this exercises the guard + delegation path only:
@@ -424,7 +424,7 @@ test_fm_secrets_create_no_key() {
 test_fm_secrets_create() {
   if ! fm_secrets_enable_age; then
     test_start "fm_secrets_create"
-    fm_pass "skipped — no age identity available"
+    test_skip "no age identity available"
     return 0
   fi
   test_start "fm_secrets_create"
@@ -492,7 +492,7 @@ test_fm_secrets_unknown() {
 test_fm_secrets_never_leak_by_default() {
   if ! fm_secrets_enable_age; then
     test_start "fm_secrets_never_leak_by_default"
-    fm_pass "skipped — no age identity available"
+    test_skip "no age identity available"
     return 0
   fi
   fm_run secret set FM_LEAK_CHECK fm-secret-canary

@@ -323,7 +323,7 @@ elif [[ "${DOT_REQUIRE_SANDBOX:-}" == 1 ]]; then
   test_start "a_sandbox_works_here"
   assert_equals "works" "$(bwrap --unshare-user --ro-bind / / --proc /proc echo works 2>&1)" "DOT_REQUIRE_SANDBOX=1"
 else
-  echo "  - no working sandbox: the cases that run in one are skipped"
+  test_skip "no working bubblewrap here"
 fi
 
 test_start "what_variables_say_is_hidden_too"
@@ -545,4 +545,4 @@ DIR="$WORK/a \"b\" \\c" STUBS="$WORK/mac" dot agent run --sandbox sh -c true
 assert_equals "yes no" "$(allows file-write-data "$WORK/a \"b\" \\c/x") $(allows file-write-data "$WORK/a/x")" \
   "a path with quotes stays one path"
 
-echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"
+print_summary

@@ -714,7 +714,7 @@ if [[ "$host_linux" == 1 ]]; then
   assert_file_contains "$XDG_STATE_HOME/DankMaterialShell/session.json" '"themeModeAutoEnabled": true' \
     "DMS session keeps automatic light/dark mode"
 else
-  printf '  · DMS in-place rewrite assertions need a Linux host (sed -i form); skipped\n'
+  test_skip "not Linux"
 fi
 
 test_start "linux_browsers_follow_desktop_scheme_and_firefox_profiles_sync"
@@ -993,7 +993,7 @@ PY
   render_template "$INSTALLER_TEMPLATE" linux fixture-dark "$RENDER/install-agent-linux.sh"
   assert_equals no "$(has launchctl "$(cat "$RENDER/install-agent-linux.sh")")" "installer is inert outside macOS"
 else
-  printf '  · chezmoi not installed: rendered-template cases skipped\n'
+  test_skip "chezmoi is not installed"
 fi
 
 # ===========================================================================
@@ -1009,4 +1009,4 @@ assert_equals "AI:CODEX" "$(bash "$TMUX_AI" status codex 0)" \
 assert_equals "AI:CLAUDE" "$(bash "$TMUX_AI" status claude 0)" \
   "Claude sessions receive an explicit provider badge"
 
-echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"
+print_summary

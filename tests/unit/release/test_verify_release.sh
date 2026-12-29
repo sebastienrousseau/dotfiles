@@ -15,7 +15,7 @@ source "$SCRIPT_DIR/../../framework/assertions.sh"
 
 # macOS has shasum; the script runs where releases are checked, on Linux.
 command -v sha256sum >/dev/null 2>&1 || {
-  echo "SKIP: sha256sum not installed"
+  echo "SKIP: sha256sum is not installed"
   echo "RESULTS:0:0:0"
   exit 0
 }

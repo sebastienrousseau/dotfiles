@@ -70,8 +70,7 @@ if [[ -n "$CZ_SB" ]]; then
     printf '%b\n' "  ${RED}✗${NC} $CURRENT_TEST: dry-run failed (exit=$exit_code): ${dry_run_err:0:300}"
   fi
 else
-  ((TESTS_PASSED++))
-  printf '%b\n' "  ${GREEN}✓${NC} $CURRENT_TEST: skipped (chezmoi not available)"
+  test_skip "chezmoi is not installed"
 fi
 
 test_start "chezmoi_apply_idempotent"
@@ -87,8 +86,7 @@ if [[ -n "$CZ_SB" ]]; then
     printf '%b\n' "  ${RED}✗${NC} $CURRENT_TEST: apply rc=$apply_rc; pending after apply: ${diff_out:0:300}"
   fi
 else
-  ((TESTS_PASSED++))
-  printf '%b\n' "  ${GREEN}✓${NC} $CURRENT_TEST: skipped (chezmoi not available)"
+  test_skip "chezmoi is not installed"
 fi
 
 # ── Environment variable support ──────────────────────────────

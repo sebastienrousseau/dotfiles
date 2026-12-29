@@ -139,7 +139,7 @@ if [[ -f "$MODULE" ]] && command -v "$WASMTIME_BIN" >/dev/null 2>&1; then
     evidence=$(REPO_ROOT="$REPO_ROOT" bash "$ATTEST_SCRIPT" --json 2>/dev/null || true)
   fi
   if [[ "$evidence" != \{* ]]; then
-    printf '%b\n' "  ${YELLOW}!${NC} $CURRENT_TEST: dot attest produced no evidence here; skipped"
+    test_skip "dot attest produced no evidence here"
   else
     status=0
     output=$(REPO_ROOT="$REPO_ROOT" bash "$DOT_CLI" attest --verify --json 2>/dev/null) || status=$?
@@ -151,7 +151,7 @@ if [[ -f "$MODULE" ]] && command -v "$WASMTIME_BIN" >/dev/null 2>&1; then
   fi
 else
   test_start "attest_verify_execution_skipped"
-  printf '%b\n' "  ${YELLOW}!${NC} $CURRENT_TEST: no module at $MODULE or no $WASMTIME_BIN; execution checks skipped"
+  test_skip "no built verifier or no wasmtime here"
 fi
 
-echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"
+print_summary

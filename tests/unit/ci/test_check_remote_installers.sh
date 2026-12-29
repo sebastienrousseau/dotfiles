@@ -16,8 +16,8 @@ source "$SCRIPT_DIR/../../framework/assertions.sh"
 # (the CI lint job that runs the scanner has it).
 if ! command -v rg >/dev/null 2>&1; then
   test_start "remote_installer_scan_needs_rg"
-  printf '  %s (skipped: ripgrep not installed)\n' "$CURRENT_TEST"
-  printf 'RESULTS:%s:%s:%s\n' "$TESTS_RUN" "$TESTS_PASSED" "$TESTS_FAILED"
+  test_skip "ripgrep is not installed"
+  print_summary
   exit 0
 fi
 
@@ -121,4 +121,4 @@ PATH="$(path_without "$WORK/norg" rg)" bash "$checker" >"$WORK/norg.out" 2>&1 ||
 assert_equals "2" "$rc" "without it the check fails instead of passing"
 assert_contains "ripgrep (rg) is required" "$(cat "$WORK/norg.out")" "and says why"
 
-echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"
+print_summary

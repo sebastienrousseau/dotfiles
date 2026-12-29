@@ -218,8 +218,7 @@ JSON
     printf '%b\n' "    Output: $output"
   fi
 else
-  ((TESTS_PASSED++)) || true
-  printf '%b\n' "  ${GREEN}✓${NC} $CURRENT_TEST: jq unavailable, skipped"
+  test_skip "jq is not installed"
 fi
 
 test_start "mcp_doctor_strict_warning_branch_fails"
@@ -237,8 +236,7 @@ if command -v jq >/dev/null 2>&1; then
     printf '%b\n' "  ${GREEN}✓${NC} $CURRENT_TEST: strict warnings fail the check"
   fi
 else
-  ((TESTS_PASSED++)) || true
-  printf '%b\n' "  ${GREEN}✓${NC} $CURRENT_TEST: jq unavailable, skipped"
+  test_skip "jq is not installed"
 fi
 
-echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"
+print_summary

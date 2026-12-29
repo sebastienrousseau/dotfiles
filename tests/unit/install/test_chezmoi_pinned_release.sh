@@ -171,7 +171,7 @@ with zipfile.ZipFile(sys.argv[1], "w") as z: z.write(sys.argv[2], "chezmoi.exe")
   assert_equals "1|absent" "$rc|$([[ -e "$WORK/bin7/chezmoi.exe" ]] && echo present || echo absent)" \
     "a zip that does not match the pin is not installed"
 else
-  echo "SKIP: zip/unzip unavailable; Windows cases not run"
+  echo "SKIP: zip or unzip is not installed"
 fi
 
 print_summary

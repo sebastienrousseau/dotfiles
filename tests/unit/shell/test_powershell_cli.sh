@@ -116,7 +116,7 @@ SH
   assert_equals 2 "$rc" "it exits 2"
   assert_contains "'dot doctor score show' needs bash" "$out" "and names the command and what it needs"
 else
-  echo "  skipped: PowerShell is not installed, so its routing was not run"
+  test_skip "PowerShell is not installed"
 fi
 
-echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"
+print_summary

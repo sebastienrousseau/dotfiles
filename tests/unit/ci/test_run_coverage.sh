@@ -25,8 +25,8 @@ unset COV_TRACE_DIR COV_STATUS_DIR COV_PS4 COV_BASH_ENV COV_TESTS_DIR COV_TEST_T
 
 if ! command -v git >/dev/null 2>&1; then
   test_start "run_coverage_fixture_skipped"
-  assert_true "true" "skipped: no git"
-  echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"
+  test_skip "git is not installed"
+  print_summary
   exit 0
 fi
 
@@ -228,4 +228,4 @@ assert_equals "2:yes" "$COV_RC:$(grep -q 'truncates the PS4 expansion' "$FX/bad.
 assert_true 'grep -q "Use a shorter checkout path" "$FX/bad.log"' "and what to do about it"
 assert_true '[[ ! -e "$FX/bad-cov/lcov.info" ]]' "no report is written"
 
-echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"
+print_summary

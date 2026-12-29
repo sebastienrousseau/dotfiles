@@ -71,7 +71,7 @@ if command -v jq >/dev/null 2>&1; then
   check
   assert_equals "1" "$RC" "a report that is not JSON"
 else
-  echo "SKIP: jq not installed"
+  echo "SKIP: jq is not installed"
 fi
 
 # archive PLATFORM SUFFIX VERSION [FILE...]: helpers of VERSION, less FILEs.

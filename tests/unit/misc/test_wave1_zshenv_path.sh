@@ -17,7 +17,7 @@ ZSHENV="$REPO_ROOT/defaults/dot_zshenv"
 echo "Testing Wave 1: dot_zshenv PATH entries..."
 
 if ! command -v zsh >/dev/null 2>&1; then
-  echo "SKIP: zsh not installed"
+  echo "SKIP: zsh is not installed"
   echo "RESULTS:0:0:0"
   exit 0
 fi

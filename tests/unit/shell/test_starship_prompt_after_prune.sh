@@ -42,7 +42,7 @@ if command -v chezmoi >/dev/null 2>&1; then
   render "$D/dot_config/zsh/dot_zshrc.tmpl" >"$H/.zshrc"
   render "$D/dot_config/fish/conf.d/init.fish.tmpl" >"$FISH/conf.d/init.fish"
 else
-  echo "SKIP: zsh and fish need chezmoi"
+  echo "SKIP: chezmoi is not installed"
 fi
 cp "$D/dot_bashrc" "$H/.bashrc"
 cp "$D"/dot_config/fish/functions/_cached_eval*.fish "$FISH/functions/"

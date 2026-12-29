@@ -490,7 +490,7 @@ fm_expect_nonempty() {
 # rather than a regression in the CLI.
 fm_expect_json() {
   if ! command -v jq >/dev/null 2>&1; then
-    fm_pass "skipped — jq not installed"
+    test_skip "jq is not installed"
     return 0
   fi
   if printf '%s' "$FM_OUT" | jq -e . >/dev/null 2>&1; then

@@ -89,8 +89,8 @@ fi
 # "Drift detected" line under --quiet when not. Runs only where installed: a
 # mise shim is on PATH too when this home has no version of the tool.
 if ! standards-sync --help >/dev/null 2>&1; then
-  printf '%b\n' "  ${YELLOW}∼${NC} standards_sync_check_contract: skipped (standards-sync not installed)"
-  echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"
+  test_skip "standards-sync is not installed"
+  print_summary
   exit 0
 fi
 
@@ -116,4 +116,4 @@ sync --check --quiet
 assert_equals "1" "$rc" "check exits 1 when a target drifted"
 assert_contains "Drift detected" "$out" "quiet mode prints the warning the sentinel shows"
 
-echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"
+print_summary

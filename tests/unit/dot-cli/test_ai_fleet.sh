@@ -14,7 +14,7 @@ REPO_ROOT="${REPO_ROOT:-$(cd "$SCRIPT_DIR/../../.." && pwd)}"
 source "$SCRIPT_DIR/../../framework/assertions.sh"
 
 if ! command -v jq >/dev/null 2>&1; then
-  echo "SKIP: jq is needed"
+  echo "SKIP: jq is not installed"
   echo "RESULTS:0:0:0"
   exit 0
 fi
@@ -123,7 +123,7 @@ for line in open(sys.argv[2]):
     v.validate(json.loads(line))' "$REPO_ROOT/schemas/cli/ai-fleet-status.v1.schema.json" "$WORK/fleet.jsonl" || RC=$?
   assert_equals "0" "$RC" "every line validates"
 else
-  echo "  jsonschema not installed: schema check skipped"
+  test_skip "jsonschema is not installed"
 fi
 
 test_start "status_fleet_needs_jq"
@@ -176,5 +176,5 @@ ai check --on bad
 assert_equals "1" "$RC" "a target ssh would read as an option: exit 1"
 assert_contains "invalid ssh target" "$OUT" "refused before connecting"
 
-echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"
+print_summary
 [[ "$TESTS_FAILED" -eq 0 ]]

@@ -18,7 +18,7 @@ trap 'rm -rf "${WORK:?}"' EXIT
 BIN="$WORK/dot-policy" POLICY="$WORK/policy.toml"
 test_start "dot_policy_builds"
 if ! command -v go >/dev/null 2>&1; then
-  echo "  go unavailable: skipped"
+  test_skip "go is not installed"
   print_summary
   exit 0
 fi

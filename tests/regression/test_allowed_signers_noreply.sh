@@ -17,7 +17,7 @@ source "$SCRIPT_DIR/../framework/assertions.sh"
 
 _as_chezmoi="$(command -v chezmoi 2>/dev/null || true)"
 if [[ -z "$_as_chezmoi" ]]; then
-  echo "  (skip) chezmoi not available"
+  test_skip "chezmoi is not installed"
   echo "RESULTS:0:0:0"
   exit 0
 fi
@@ -54,5 +54,5 @@ test_start "signers_render_has_no_personal_address"
 assert_output_not_contains "gmail" _as_render sebastienrousseau@users.noreply.github.com
 
 echo ""
-echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"
+print_summary
 [[ $TESTS_FAILED -eq 0 ]]

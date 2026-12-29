@@ -160,8 +160,7 @@ if [[ -x /bin/bash ]] && /bin/bash --version 2>/dev/null | head -1 | grep -q 've
     printf '%b\n' "  ${RED}✗${NC} $CURRENT_TEST: $parse_failures"
   fi
 else
-  ((TESTS_PASSED++)) || true
-  printf '%b\n' "  ${GREEN}✓${NC} $CURRENT_TEST: skipped (no bash 3.2 available)"
+  test_skip "no bash 3.2 available"
 fi
 
 # ── runtime check: empty table renders rather than aborting ──────────
@@ -229,4 +228,4 @@ else
   printf '%b\n' "  ${RED}✗${NC} $CURRENT_TEST: got ${out:-<nothing>}"
 fi
 
-echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"
+print_summary

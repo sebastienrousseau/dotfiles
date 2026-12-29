@@ -18,7 +18,7 @@ REPO_ROOT="${REPO_ROOT:-$(cd "$SCRIPT_DIR/../../.." && pwd)}"
 source "$SCRIPT_DIR/../../framework/assertions.sh"
 
 if ! command -v zsh >/dev/null 2>&1 || ! command -v python3 >/dev/null 2>&1; then
-  echo "SKIP: zsh and python3 are required"
+  echo "SKIP: zsh or python3 is not installed"
   echo "RESULTS:0:0:0"
   exit 0
 fi

@@ -21,8 +21,8 @@ REAL_BASH="${BASH:-$(command -v bash)}"
 
 if ! command -v jq >/dev/null 2>&1; then
   test_start "jq_available"
-  echo "  jq not installed — skipping registry coverage"
-  echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"
+  test_skip "jq is not installed"
+  print_summary
   exit 0
 fi
 
@@ -350,4 +350,4 @@ out="$(
 )"
 assert_contains "rc=127" "$out" "install propagates missing jq"
 
-echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"
+print_summary

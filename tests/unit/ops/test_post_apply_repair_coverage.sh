@@ -33,7 +33,7 @@ DOT_BIN="$WORK/home/.local/bin/dot"
 UNPRIV=()
 if [[ "$(id -u)" == "0" ]]; then
   if ! command -v setpriv >/dev/null 2>&1; then
-    echo "SKIP: running as root without setpriv; read-only branches unreachable"
+    echo "SKIP: running as root without setpriv"
     echo "RESULTS:0:0:0"
     exit 0
   fi

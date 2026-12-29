@@ -18,7 +18,7 @@ WORK="$(mktemp -d -t dot-verify-release-tag.XXXXXX)"
 trap 'rm -rf "$WORK"' EXIT
 
 if ! command -v ssh-keygen >/dev/null 2>&1; then
-  echo "SKIP: ssh-keygen not available"
+  echo "SKIP: ssh-keygen is not installed"
   echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"
   exit 0
 fi

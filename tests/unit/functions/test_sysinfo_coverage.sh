@@ -142,7 +142,7 @@ sys.stdout.write(out.decode("utf-8", "replace").replace("\r", ""))
   assert_contains $'\033[0;32mOS:\033[0m' "$out" "real ESC colour codes on a tty"
   assert_false "[[ \"\$out\" == *'\\033'* ]]" "no literal backslash escapes"
 else
-  assert_true "true" "skipped: python3 needed for a pseudo-terminal"
+  test_skip "no python3 for a pseudo-terminal"
 fi
 
-echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"
+print_summary

@@ -31,8 +31,7 @@ if [[ -f "$local_file" ]]; then
     printf '%b\n' "  ${RED}✗${NC} $CURRENT_TEST: bento.sh version mismatch"
   fi
 else
-  ((TESTS_PASSED++))
-  printf '%b\n' "  ${GREEN}✓${NC} $CURRENT_TEST: bento.sh not present (skipped)"
+  test_skip "bento.sh not present"
 fi
 
 test_start "pre_commit_audit_version_matches"
@@ -46,8 +45,7 @@ if [[ -f "$local_file" ]]; then
     printf '%b\n' "  ${RED}✗${NC} $CURRENT_TEST: pre-commit-audit.sh version mismatch"
   fi
 else
-  ((TESTS_PASSED++))
-  printf '%b\n' "  ${GREEN}✓${NC} $CURRENT_TEST: pre-commit-audit.sh not present (skipped)"
+  test_skip "pre-commit-audit.sh not present"
 fi
 
 test_start "no_stale_versions_in_scripts"
@@ -65,13 +63,13 @@ if [[ "$patch" -gt 5 ]]; then
   done
   stale_pattern+=")"
   stale_count="$(grep -rEn "$stale_pattern" "$REPO_ROOT/scripts/" "$REPO_ROOT/defaults/.chezmoitemplates/" \
-    --include='*.sh' --include='*.md' 2>/dev/null \
-    | grep -v CHANGELOG \
-    | grep -v 'archive/' \
-    | grep -v 'example' \
-    | grep -v 'Usage:' \
-    | grep -v 'dot doctor restore' \
-    | wc -l)"
+    --include='*.sh' --include='*.md' 2>/dev/null |
+    grep -v CHANGELOG |
+    grep -v 'archive/' |
+    grep -v 'example' |
+    grep -v 'Usage:' |
+    grep -v 'dot doctor restore' |
+    wc -l)"
   if [[ "$stale_count" -eq 0 ]]; then
     ((TESTS_PASSED++))
     printf '%b\n' "  ${GREEN}✓${NC} $CURRENT_TEST: no stale version strings found"
@@ -84,4 +82,4 @@ else
   printf '%b\n' "  ${GREEN}✓${NC} $CURRENT_TEST: patch too low for meaningful stale check"
 fi
 
-echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"
+print_summary

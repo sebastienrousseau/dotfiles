@@ -146,7 +146,7 @@ if command -v lsof >/dev/null; then
   judge lsof
   rm -f "$WORK/stubs/lsof"
 else
-  echo "  lsof not installed: skipped"
+  test_skip "lsof is not installed"
 fi
 
 test_start "kill_port_stops_only_the_listener_with_ss"

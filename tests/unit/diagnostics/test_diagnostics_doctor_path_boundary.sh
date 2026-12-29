@@ -168,7 +168,7 @@ ZRC
   rm -f "$S_BIN/zsh" "$S_HOME/.zshrc"
   assert_contains "zsh hooks precmd=1 preexec=1" "$DOC_OUT" "self-removing precmd and preexec hooks are not counted; persistent ones are"
 else
-  assert_true "true" "skipped: zsh not installed"
+  test_skip "zsh is not installed"
 fi
 
 # ── zsh hooks: the limit is 5 of each, inclusive ──────────────────────
@@ -189,9 +189,9 @@ for n_verdict in "5:[OK]" "6:[WARN]"; do
     rm -f "$S_BIN/zsh" "$S_HOME/.zshrc"
     assert_contains "$verdict zsh hooks precmd=$n preexec=$n" "$DOC_OUT" "$n hooks of each kind is $verdict"
   else
-    assert_true "true" "skipped: zsh not installed"
+    test_skip "zsh is not installed"
   fi
 done
 
 echo ""
-echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"
+print_summary

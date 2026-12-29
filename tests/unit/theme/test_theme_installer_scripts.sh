@@ -109,8 +109,7 @@ assert_file_contains "$ERR" "Dry run. Use --apply" "the dry run says how to proc
 
 test_start "grub_theme_apply_requires_root"
 if [[ "$IS_ROOT" == "1" ]]; then
-  ((TESTS_PASSED++)) || true
-  printf '%b\n' "  ${GREEN}✓${NC} $CURRENT_TEST: skipped as root — --apply would install into /boot"
+  test_skip "running as root, or no PID 1 to see"
 else
   rc="$(FAKE_UNAME=Linux DOTFILES_GRUB_THEME_DIR="$GRUB_SRC" run "$GRUB" --apply)"
   assert_equals "1" "$rc" "--apply without root fails"
@@ -140,8 +139,7 @@ assert_file_contains "$ERR" "Dry run. Use --apply" "the dry run says how to proc
 
 test_start "boot_logo_apply_requires_root"
 if [[ "$IS_ROOT" == "1" ]]; then
-  ((TESTS_PASSED++)) || true
-  printf '%b\n' "  ${GREEN}✓${NC} $CURRENT_TEST: skipped as root — --apply would install a Plymouth theme"
+  test_skip "running as root, or no PID 1 to see"
 else
   rc="$(FAKE_UNAME=Linux DOTFILES_BOOT_LOGO="$LOGO" run "$BOOT_LOGO" --apply)"
   assert_equals "1" "$rc" "--apply without root fails"
@@ -222,4 +220,4 @@ rc="$(FAKE_UNAME=SunOS run "$CURSORS")"
 assert_equals "0" "$rc" "an unknown platform exits 0"
 assert_file_contains "$ERR" "Unsupported OS for cursor theming" "the platform is named as unsupported"
 
-echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"
+print_summary

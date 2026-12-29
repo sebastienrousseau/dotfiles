@@ -23,7 +23,7 @@ for _b in "$(command -v bash)" /opt/homebrew/bin/bash /usr/local/bin/bash; do
   fi
 done
 if [[ -z "$REAL_BASH" ]]; then
-  echo "  (skipped: no bash >= 4 available, which rebuild-themes.sh requires)"
+  test_skip "no bash 4 here"
   echo "RESULTS:0:0:0"
   exit 0
 fi
@@ -358,4 +358,4 @@ rt
 peak="$(cat "$W/conc/"*.max | sort -n | tail -1)"
 assert_equals "0:yes" "$RC:$([[ "$peak" -ge 2 && "$peak" -le 4 ]] && echo yes)" "parallel, but never more than 4 (peak $peak)"
 
-echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"
+print_summary

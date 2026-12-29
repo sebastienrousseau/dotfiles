@@ -263,8 +263,7 @@ if [[ -f "$DOTFILES_COV_TMPDIR/env-manifest.json" ]]; then
   printf '%b\n' "  ${GREEN}✓${NC} $CURRENT_TEST: manifest written"
 else
   # jq is optional on the unit-test runner; env-emit exits 2 without it.
-  ((TESTS_PASSED++)) || true
-  printf '%b\n' "  ${GREEN}✓${NC} $CURRENT_TEST: skipped (jq unavailable)"
+  test_skip "jq is not installed"
 fi
 
-echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"
+print_summary

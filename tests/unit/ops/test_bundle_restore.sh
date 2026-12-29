@@ -22,7 +22,7 @@ WORK="$(cd "$(mktemp -d "${TMPDIR:-/tmp}/dot-bundle-restore.XXXXXX")" && pwd -P)
 trap 'rm -rf "$WORK"' EXIT
 
 if ! command -v zstd >/dev/null 2>&1 || ! tar --zstd --version >/dev/null 2>&1; then
-  echo "  tar --zstd unavailable: skipped"
+  test_skip "tar --zstd is not installed"
   echo "RESULTS:0:0:0"
   exit 0
 fi
@@ -128,4 +128,4 @@ in_sandbox bash "$ENTRY" import "$BUNDLE" --yes
 assert_equals "1" "$RC" "a bundle of another home is refused"
 assert_equals "0" "$(find "$H" -mindepth 1 | wc -l | tr -d ' ')" "nothing is extracted"
 
-echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"
+print_summary

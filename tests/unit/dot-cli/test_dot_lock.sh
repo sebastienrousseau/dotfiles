@@ -85,7 +85,7 @@ if [[ "$(id -u)" != 0 ]] && ps -p 1 >/dev/null 2>&1; then
   lock theme
   assert_equals "75|1" "$RC|$(link theme)" "PID 1 (root's) holds the lock"
 else
-  echo "  - SKIP another_users_holder_is_alive: running as root or no PID 1 visible"
+  test_skip "running as root, or no PID 1 to see"
 fi
 
 test_start "reclaim_puts_back_a_link_it_did_not_expect"

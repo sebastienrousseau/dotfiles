@@ -190,14 +190,12 @@ run_dot_and_assert_clean() {
   missing_cmd="$(sed -nE 's/.*: ([A-Za-z0-9_.+-]+): command not found.*/\1/p' \
     "$stderr_file" | head -1)"
   if [[ -n "$missing_cmd" && "$missing_cmd" != dot* ]] && ! command -v "$missing_cmd" >/dev/null 2>&1; then
-    ((TESTS_PASSED++)) || true
-    printf '%b\n' "  ${YELLOW}⊘${NC} $CURRENT_TEST: skipped — '$missing_cmd' not installed"
+    test_skip "$missing_cmd is not installed"
     return 0
   fi
   if grep -qE 'curl: \([0-9]+\)|Could not resolve host|returned error: [45][0-9][0-9]' \
     "$stderr_file"; then
-    ((TESTS_PASSED++)) || true
-    printf '%b\n' "  ${YELLOW}⊘${NC} $CURRENT_TEST: skipped — network unavailable"
+    test_skip "no network here"
     return 0
   fi
   local failure_reasons=()
@@ -264,6 +262,6 @@ echo "  FAILED: $TESTS_FAILED"
 
 # Match the RESULTS: line format the parallel test runner expects.
 TESTS_RUN=$((TESTS_PASSED + TESTS_FAILED))
-echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"
+print_summary
 
 [[ $TESTS_FAILED -eq 0 ]]

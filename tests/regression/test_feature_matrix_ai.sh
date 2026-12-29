@@ -223,7 +223,7 @@ test_fm_ai_serve_gateway() {
   # group when it returns. `dot ai serve stop` removes the routing.
   if ! command -v python3 >/dev/null 2>&1 || ! command -v curl >/dev/null 2>&1; then
     test_start "fm_ai_serve_gateway"
-    fm_pass "python3/curl unavailable; skipped"
+    test_skip "python3/curl is not installed"
     return 0
   fi
   local port base token_file tok gw_pid

@@ -197,7 +197,7 @@ EXTRA=()
 
 test_start "a_path_that_cannot_be_put_back_is_named_and_tried_again"
 if [[ "$(id -u)" == 0 ]]; then
-  echo "  (skip) root writes to a read-only directory"
+  test_skip "running as root, or no PID 1 to see"
 else
   new_home
   run "$APPLY"
@@ -257,4 +257,4 @@ assert_equals "0" "$RC" "it can be put back: $OUT"
 lib '_dot_gen_swap() { return 1; }' dot_gen_restore_file "$name" .bashrc
 assert_equals "1" "$RC" "a failed swap counts, though the file there looks right"
 
-echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"
+print_summary

@@ -1,0 +1,76 @@
+# tests/allowed-skips.tsv: what the tests may do without in CI.
+#
+#   system<TAB>what is missing
+#
+# A test that lacks something calls test_skip (tests/framework/assertions.sh)
+# with one of these. tools/ci/check-test-skips.sh fails the job on any other,
+# so a tool that disappears from a runner, or a test that can never run, is
+# seen. The better answer to a new line is nearly always to install the tool.
+#
+# linux: the "Test Suite" job of reusable-test-suite.yml.
+# macos: the whole suite in flake-detector.yml.
+linux	bat is not installed
+linux	bsdtar or python3 is not installed
+linux	delta is not installed
+linux	fd is not installed
+linux	gitleaks is not installed
+linux	install is not GNU install
+linux	luacheck is not installed
+linux	mandoc is not installed
+linux	minisign is not installed
+linux	mise is not installed
+linux	no [secrets.policy] provider in .chezmoidata.toml
+linux	no bash 3.2 available
+linux	no bash 3.x at /bin/bash
+linux	not macOS
+linux	nu is not installed
+linux	nu or chezmoi is not installed
+linux	nushell is not installed
+linux	nvim 0.11.2 or later is not installed
+linux	nvim is not installed
+linux	nvim or chezmoi is not installed
+linux	ruff is not installed
+linux	shfmt is not installed
+linux	ssg is not installed
+linux	standards-sync is not installed
+macos	GNU tar or zip is not installed
+macos	PyYAML is not installed
+macos	age/age-keygen is not installed
+macos	bat is not installed
+macos	delta is not installed
+macos	fd is not installed
+macos	fish is not installed
+macos	fish or chezmoi is not installed
+macos	gitleaks is not installed
+macos	gpg is not installed
+macos	install is not GNU install
+macos	jsonschema is not installed
+macos	luacheck is not installed
+macos	mandoc is not installed
+macos	minisign is not installed
+macos	mise is not installed
+macos	no /proc/sys/kernel/random/uuid here
+macos	no [secrets.policy] provider in .chezmoidata.toml
+macos	no age identity available
+macos	no age identity available for the plain-enc provider
+macos	no bash 4 with GNU tools here
+macos	no built verifier or no wasmtime here
+macos	no user and network namespaces here
+macos	no user namespaces here
+macos	no working bubblewrap here
+macos	not Linux
+macos	nu is not installed
+macos	nu or chezmoi is not installed
+macos	nushell is not installed
+macos	nvim 0.11.2 or later is not installed
+macos	nvim is not installed
+macos	nvim or chezmoi is not installed
+macos	python3 or timeout is not installed
+macos	python3 with jsonschema is not installed
+macos	ripgrep is not installed
+macos	ruff is not installed
+macos	shfmt is not installed
+macos	ssg is not installed
+macos	standards-sync is not installed
+macos	tmux is not installed
+macos	tmux or chezmoi is not installed

@@ -11,7 +11,7 @@ REPO_ROOT="${REPO_ROOT:-$(cd "$SCRIPT_DIR/../../.." && pwd)}"
 source "$SCRIPT_DIR/../../framework/assertions.sh"
 
 if ! python3 -c 'import jsonschema, tomllib' >/dev/null 2>&1; then
-  echo "SKIP: python3 with jsonschema and tomllib (3.11+) not available"
+  echo "SKIP: python3 with jsonschema is not installed"
   echo "RESULTS:0:0:0"
   exit 0
 fi

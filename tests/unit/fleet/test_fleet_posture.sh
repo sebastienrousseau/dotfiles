@@ -15,7 +15,7 @@ source "$SCRIPT_DIR/../../framework/assertions.sh"
 
 for t in jq git ssh-keygen; do
   command -v "$t" >/dev/null 2>&1 && continue
-  echo "SKIP: $t is needed"
+  echo "SKIP: $t is not installed"
   echo "RESULTS:0:0:0"
   exit 0
 done

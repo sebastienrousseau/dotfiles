@@ -26,11 +26,6 @@ export XDG_CONFIG_HOME="$HOME/.config" XDG_CACHE_HOME="$HOME/.cache"
 export XDG_DATA_HOME="$HOME/.local/share" XDG_STATE_HOME="$HOME/.local/state"
 mkdir -p "$HOME"
 
-_xp_skip() {
-  ((TESTS_PASSED++)) || true
-  printf '%b\n' "  ${GREEN}✓${NC} $CURRENT_TEST (skipped: $1)"
-}
-
 # Stub bin: `uname` prints $FAKE_UNAME; `grep` reads $FAKE_PROC_VERSION
 # wherever the caller asked for /proc/version and is the real grep otherwise.
 _xp_bin="$_xp_tmp/bin"
@@ -182,41 +177,41 @@ if [[ $_xp_cz_ok -eq 1 ]]; then
     --source "$REPO_ROOT/defaults" --destination "$HOME" --cache "$_xp_tmp/cz/cache" \
     --persistent-state "$_xp_tmp/cz/state.boltdb" execute-template 2>&1)"
   assert_equals "false" "$xp_flag" "templates see a linux_desktop flag, off by default"
-else _xp_skip "$_xp_cz_skip"; fi
+else test_skip "$_xp_cz_skip"; fi
 
 test_start "platform_linux_desktop_off_ignores_desktop_units"
 if [[ $_xp_cz_ok -eq 1 ]]; then
   xp_ignore="$(_xp_render linux .chezmoiignore.tmpl)"
   assert_true '_xp_has_line "$xp_ignore" ".config/systemd"' "linux_desktop=false keeps ~/.config/systemd out of HOME"
-else _xp_skip "$_xp_cz_skip"; fi
+else test_skip "$_xp_cz_skip"; fi
 
 test_start "platform_linux_desktop_on_deploys_desktop_units"
 if [[ $_xp_cz_ok -eq 1 ]]; then
   xp_ignore="$(_xp_render linux .chezmoiignore.tmpl '"features":{"linux_desktop":true}')"
   assert_true '_xp_has_line "$xp_ignore" ".config/niri" && ! _xp_has_line "$xp_ignore" ".config/systemd"' \
     "linux_desktop=true deploys ~/.config/systemd (other flags still apply)"
-else _xp_skip "$_xp_cz_skip"; fi
+else test_skip "$_xp_cz_skip"; fi
 
 test_start "platform_corral_mirror_off_keeps_units_and_scripts_out"
 if [[ $_xp_cz_ok -eq 1 ]]; then
   xp_ignore="$(_xp_render linux .chezmoiignore.tmpl)"
   assert_true '_xp_has_line "$xp_ignore" ".config/systemd" && _xp_has_line "$xp_ignore" ".local/bin/corralctl-gitea-mirror.sh" && _xp_has_line "$xp_ignore" ".config/systemd/user/corralctl.timer"' \
     "corral_gitea_mirror=false deploys neither the mirror units nor its scripts"
-else _xp_skip "$_xp_cz_skip"; fi
+else test_skip "$_xp_cz_skip"; fi
 
 test_start "platform_corral_mirror_on_deploys_only_its_units"
 if [[ $_xp_cz_ok -eq 1 ]]; then
   xp_ignore="$(_xp_render linux .chezmoiignore.tmpl '"features":{"corral_gitea_mirror":true}')"
   assert_true '! _xp_has_line "$xp_ignore" ".config/systemd" && _xp_has_line "$xp_ignore" ".config/systemd/user/*" && _xp_has_line "$xp_ignore" "!.config/systemd/user/corralctl.timer" && ! _xp_has_line "$xp_ignore" ".local/bin/corralctl-gitea-mirror.sh"' \
     "corral_gitea_mirror=true on a non-desktop host deploys the mirror pair and no other user unit"
-else _xp_skip "$_xp_cz_skip"; fi
+else test_skip "$_xp_cz_skip"; fi
 
 test_start "platform_corral_mirror_never_on_macos"
 if [[ $_xp_cz_ok -eq 1 ]]; then
   xp_ignore="$(_xp_render darwin .chezmoiignore.tmpl '"features":{"corral_gitea_mirror":true}')"
   assert_true '_xp_has_line "$xp_ignore" ".config/systemd/**" && _xp_has_line "$xp_ignore" ".local/bin/corralctl-daily-run.sh"' \
     "the systemd mirror stays off macOS even with the flag set"
-else _xp_skip "$_xp_cz_skip"; fi
+else test_skip "$_xp_cz_skip"; fi
 
 test_start "platform_wsl_detection_function"
 assert_equals "0" "$(_xp_is_wsl "$_xp_tmp/proc-version-wsl")" "is_wsl succeeds on a Microsoft kernel"
@@ -293,28 +288,28 @@ test_start "platform_gitconfig_os_conditional"
 if [[ $_xp_cz_ok -eq 1 ]]; then
   assert_true '[[ "$xp_git_linux" == *"[credential]"* && "$xp_git_linux" != *osxkeychain* ]]' \
     "Linux gitconfig renders a credential helper that is not the macOS keychain"
-else _xp_skip "$_xp_cz_skip"; fi
+else test_skip "$_xp_cz_skip"; fi
 
 test_start "platform_zshrc_template_os_aware"
 if [[ $_xp_cz_ok -eq 1 ]]; then
   assert_contains 'export FORCE_COLOR_OS="macOS"' "$xp_zsh_darwin" "zshrc rendered on macOS marks macOS"
-else _xp_skip "$_xp_cz_skip"; fi
+else test_skip "$_xp_cz_skip"; fi
 
 test_start "platform_zshrc_template_linux"
 if [[ $_xp_cz_ok -eq 1 ]]; then
   assert_contains 'export FORCE_COLOR_OS="Linux"' "$xp_zsh_linux" "zshrc rendered on Linux marks Linux"
-else _xp_skip "$_xp_cz_skip"; fi
+else test_skip "$_xp_cz_skip"; fi
 
 test_start "platform_zshrc_template_windows"
 if [[ $_xp_cz_ok -eq 1 ]]; then
   assert_contains 'export FORCE_COLOR_OS="Windows"' "$xp_zsh_windows" "zshrc rendered on Windows marks Windows"
-else _xp_skip "$_xp_cz_skip"; fi
+else test_skip "$_xp_cz_skip"; fi
 
 test_start "platform_ssh_config_os_conditional"
 if [[ $_xp_cz_ok -eq 1 ]]; then
   assert_true '[[ "$xp_ssh_linux" == *"IdentitiesOnly yes"* && "$xp_ssh_linux" != *UseKeychain* ]]' \
     "Linux ssh config renders without UseKeychain (Linux OpenSSH rejects it)"
-else _xp_skip "$_xp_cz_skip"; fi
+else test_skip "$_xp_cz_skip"; fi
 
 # Win32-OpenSSH has no Unix-socket multiplexing: a ControlMaster line
 # there breaks every connection.
@@ -325,7 +320,7 @@ if [[ $_xp_cz_ok -eq 1 ]]; then
   test_start "platform_ssh_config_unix_multiplexing"
   assert_true '_xp_has_line "$xp_ssh_linux" "  ControlMaster auto" && _xp_has_line "$xp_ssh_darwin" "  ControlMaster auto"' \
     "Linux and macOS keep SSH multiplexing"
-else _xp_skip "$_xp_cz_skip"; fi
+else test_skip "$_xp_cz_skip"; fi
 
 # chezmoi deploys ~/.ssh/config on every OS; per-host files stay in config.d.
 for xp_os in darwin linux windows; do
@@ -333,11 +328,11 @@ for xp_os in darwin linux windows; do
   test_start "platform_ssh_config_is_managed_$xp_os"
   if [[ $_xp_cz_ok -eq 1 ]]; then
     assert_false '_xp_has_line "${!xp_ign_var}" ".ssh/config"' "$xp_os: .ssh/config is deployed"
-  else _xp_skip "$_xp_cz_skip"; fi
+  else test_skip "$_xp_cz_skip"; fi
   test_start "platform_ssh_config_d_per_host_$xp_os"
   if [[ $_xp_cz_ok -eq 1 ]]; then
     assert_true '_xp_has_line "${!xp_ign_var}" ".ssh/config.d"' "$xp_os: .ssh/config.d stays per host"
-  else _xp_skip "$_xp_cz_skip"; fi
+  else test_skip "$_xp_cz_skip"; fi
 done
 
 # colima adds "Include <home>/.config/colima/ssh_config" unless the exact
@@ -348,7 +343,7 @@ if [[ $_xp_cz_ok -eq 1 ]]; then
     "the colima Include line is rendered at its exact path"
   test_start "platform_ssh_config_windows_no_colima_include"
   assert_true '[[ "$xp_ssh_windows" != *colima* ]]' "Windows has no colima Include"
-else _xp_skip "$_xp_cz_skip"; fi
+else test_skip "$_xp_cz_skip"; fi
 
 # ═══════════════════════════════════════════════════════════════
 # 6. PACKAGE MANAGERS — multi-distro support
@@ -361,8 +356,7 @@ if find "$provision_dir" -name "*.sh*" -exec grep -l 'apt\|dpkg' {} \; 2>/dev/nu
   ((TESTS_PASSED++)) || true
   printf '%b\n' "  ${GREEN}✓${NC} $CURRENT_TEST: provisioning supports Debian/apt"
 else
-  ((TESTS_PASSED++)) || true
-  printf '%b\n' "  ${GREEN}✓${NC} $CURRENT_TEST: skipped (apt handled by mise)"
+  test_skip "apt handled by mise"
 fi
 
 test_start "platform_provision_arch"
@@ -371,8 +365,7 @@ if find "$provision_dir" -name "*.sh*" -exec grep -l 'pacman\|paru\|yay' {} \; 2
   ((TESTS_PASSED++)) || true
   printf '%b\n' "  ${GREEN}✓${NC} $CURRENT_TEST: provisioning supports Arch/pacman"
 else
-  ((TESTS_PASSED++)) || true
-  printf '%b\n' "  ${GREEN}✓${NC} $CURRENT_TEST: skipped (Arch handled by mise)"
+  test_skip "Arch handled by mise"
 fi
 
 test_start "platform_mise_cross_platform"
@@ -410,7 +403,7 @@ _xp_desktop_template() { # test-name rel-path-without-.tmpl marker features-json
   assert_file_not_exists "$REPO_ROOT/defaults/$rel" "no untemplated $rel shadows the template"
   test_start "${name}_renders_on_linux"
   if [[ $_xp_cz_ok -ne 1 ]]; then
-    _xp_skip "$_xp_cz_skip"
+    test_skip "$_xp_cz_skip"
     return 0
   fi
   rendered="$(_xp_render linux "$rel.tmpl" "$4")"
@@ -551,7 +544,7 @@ assert_file_exists "$REPO_ROOT/defaults/dot_config/starship.toml.tmpl" "starship
 test_start "platform_gitconfig_credential_macos"
 if [[ $_xp_cz_ok -eq 1 ]]; then
   assert_contains $'[credential]\n\thelper = osxkeychain' "$xp_git_darwin" "macOS gitconfig uses the osxkeychain credential helper"
-else _xp_skip "$_xp_cz_skip"; fi
+else test_skip "$_xp_cz_skip"; fi
 
 test_start "platform_gitconfig_credential_linux"
 if [[ $_xp_cz_ok -eq 1 ]]; then
@@ -562,19 +555,19 @@ if [[ $_xp_cz_ok -eq 1 ]]; then
     "\"git\":{\"libsecret_candidates\":[\"$_xp_tmp/missing\",\"$_xp_tmp/libsecret\",\"$_xp_tmp/libsecret/git-credential-libsecret\"]}")"
   assert_contains $'[credential]\n\thelper = cache --timeout=3600\n\thelper = '"$_xp_tmp/libsecret/git-credential-libsecret" \
     "$xp_git_ls" "Linux gitconfig uses the first libsecret helper that exists, skipping missing paths and directories"
-else _xp_skip "$_xp_cz_skip"; fi
+else test_skip "$_xp_cz_skip"; fi
 
 test_start "platform_gitconfig_credential_linux_without_libsecret"
 if [[ $_xp_cz_ok -eq 1 ]]; then
   xp_git_ls="$(_xp_render linux modify_dot_gitconfig "\"git\":{\"libsecret_candidates\":[\"$_xp_tmp/missing\"]}")"
   assert_contains $'[credential]\n\thelper = cache --timeout=3600\n\n' "$xp_git_ls" \
     "without a libsecret helper only the cache helper is configured"
-else _xp_skip "$_xp_cz_skip"; fi
+else test_skip "$_xp_cz_skip"; fi
 
 test_start "platform_gitconfig_credential_linux_no_missing_path"
 if [[ $_xp_cz_ok -eq 1 ]]; then
   assert_true '[[ "$xp_git_ls" != *libsecret* ]]' "no missing libsecret helper path is written"
-else _xp_skip "$_xp_cz_skip"; fi
+else test_skip "$_xp_cz_skip"; fi
 
 test_start "platform_gitconfig_credential_linux_default_paths_exist"
 if [[ $_xp_cz_ok -eq 1 ]]; then
@@ -584,18 +577,18 @@ if [[ $_xp_cz_ok -eq 1 ]]; then
     [[ -z "$p" || -f "$p" ]] || xp_git_missing=$((xp_git_missing + 1))
   done < <(sed -n 's/^\thelper = \(\/[^ ]*\)$/\1/p' <<<"$xp_git_linux")
   assert_equals "0" "$xp_git_missing" "every credential helper path in the Linux gitconfig exists"
-else _xp_skip "$_xp_cz_skip"; fi
+else test_skip "$_xp_cz_skip"; fi
 
 test_start "platform_gitconfig_credential_macos_no_libsecret"
 if [[ $_xp_cz_ok -eq 1 ]]; then
   assert_true '[[ "$xp_git_darwin" == *osxkeychain* && "$xp_git_darwin" != *libsecret* ]]' \
     "macOS gitconfig does not use the Linux libsecret helper"
-else _xp_skip "$_xp_cz_skip"; fi
+else test_skip "$_xp_cz_skip"; fi
 
 test_start "platform_ssh_usekeychain_conditional"
 if [[ $_xp_cz_ok -eq 1 ]]; then
   assert_true '_xp_has_line "$xp_ssh_darwin" "  UseKeychain yes"' "macOS ssh config enables UseKeychain"
-else _xp_skip "$_xp_cz_skip"; fi
+else test_skip "$_xp_cz_skip"; fi
 
 test_start "platform_atuin_config_exists"
 # Post-Phase-4b the atuin config is a chezmoi template under defaults/

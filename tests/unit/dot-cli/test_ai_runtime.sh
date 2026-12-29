@@ -235,7 +235,7 @@ if command -v tmux >/dev/null 2>&1; then
   assert_equals "not ready" "$(ready mute 1)" "an agent that never reports is not ready after the timeout"
   "$WORK/tmux" kill-session -t =mute:
 else
-  echo "  - tmux not installed: the tmux runtime cases are skipped"
+  test_skip "tmux is not installed"
 fi
 
-echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"
+print_summary

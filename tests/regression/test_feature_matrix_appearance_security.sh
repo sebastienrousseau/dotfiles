@@ -75,7 +75,7 @@ test_fm_theme_current() {
   configured="$(sed -n 's/^theme = "\(.*\)"/\1/p' \
     "$REPO_ROOT/defaults/.chezmoidata.toml" | head -1)"
   if [[ -z "$configured" ]]; then
-    fm_pass "skipped — no theme key in .chezmoidata.toml"
+    test_skip "no theme key in .chezmoidata.toml"
   elif [[ "$FM_OUT" == *"$configured"* ]]; then
     fm_pass "reported '$configured'"
   else

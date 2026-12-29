@@ -18,7 +18,7 @@ source "$SCRIPT_DIR/../../framework/assertions.sh"
 echo "Testing zsh Ctrl+R binding..."
 
 if ! command -v zsh >/dev/null 2>&1 || ! command -v chezmoi >/dev/null 2>&1; then
-  echo "SKIP: zsh and chezmoi are both required"
+  echo "SKIP: zsh or chezmoi is not installed"
   echo "RESULTS:0:0:0"
   exit 0
 fi

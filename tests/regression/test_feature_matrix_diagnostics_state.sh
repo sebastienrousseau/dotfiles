@@ -398,7 +398,7 @@ test_fm_benchmark() {
   # otherwise with its own loop). Without zsh there is nothing to time, so
   # the row skips — zsh is absent from the Linux CI runner.
   if ! command -v zsh >/dev/null 2>&1; then
-    fm_pass "skipped — zsh not installed (benchmark times an interactive zsh)"
+    test_skip "zsh is not installed"
   else
     fm_expect_rc 0
   fi
@@ -406,7 +406,7 @@ test_fm_benchmark() {
   fm_expect_out "--- Shell Performance Benchmark ---"
   test_start "fm_benchmark_reports_timings"
   if ! command -v zsh >/dev/null 2>&1; then
-    fm_pass "skipped — zsh not installed"
+    test_skip "zsh is not installed"
   else
     # hyperfine present: "Mean: Nms". Absent (the macOS runners): the basic
     # loop prints "Average startup time: Nms" in plain mode and

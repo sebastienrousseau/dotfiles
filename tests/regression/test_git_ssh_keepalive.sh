@@ -25,7 +25,7 @@ mkdir -p "$HOME" "$_ka_tmp/bin"
 
 _ka_chezmoi="$(command -v chezmoi 2>/dev/null || true)"
 if [[ -z "$_ka_chezmoi" ]]; then
-  echo "  (skip) chezmoi not available"
+  test_skip "chezmoi is not installed"
   echo "RESULTS:0:0:0"
   exit 0
 fi

@@ -22,7 +22,7 @@ trap 'rm -rf "$WORK"; cov_teardown_sandbox' EXIT
 source "$FUNC_FILE"
 
 if ! command -v xxd >/dev/null 2>&1; then
-  echo "SKIP: xxd is not available"
+  echo "SKIP: xxd is not installed"
   echo "RESULTS:0:0:0"
   exit 0
 fi

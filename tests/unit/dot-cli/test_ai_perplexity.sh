@@ -115,7 +115,7 @@ if command -v chezmoi >/dev/null 2>&1; then
   assert_equals "drwx------" "$(ls -ld "$WORK/home/.perplexity" | cut -c1-10)" \
     "the .perplexity folder, which can hold a sign-in, is private"
 else
-  printf '%b\n' "  ${YELLOW}∼${NC} skipped: chezmoi is not installed"
+  test_skip "chezmoi is not installed"
 fi
 
 test_summary

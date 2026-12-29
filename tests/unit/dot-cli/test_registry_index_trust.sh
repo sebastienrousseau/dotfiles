@@ -53,7 +53,7 @@ if ! command -v jq >/dev/null 2>&1; then
   test_start "jq_available"
   ((TESTS_FAILED++)) || true
   printf '%b\n' "  ${RED}✗${NC} $CURRENT_TEST: jq is required by dot cli list --available"
-  echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"
+  print_summary
   exit 1
 fi
 
@@ -459,9 +459,9 @@ if [[ -n "$REAL_MINISIGN" && -x "$REAL_MINISIGN" ]]; then
   rc="$(run list)"
   assert_not_equals "0" "$rc" "a signature from an untrusted key is refused"
 else
-  printf '  - skipped real-minisign round-trip: minisign not installed\n'
+  test_skip "minisign is not installed"
 fi
 
 echo ""
-echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"
+print_summary
 [[ "$TESTS_FAILED" -eq 0 ]]

@@ -15,8 +15,8 @@ source "$SCRIPT_DIR/../../framework/assertions.sh"
 CHEZMOI_BIN="$(command -v chezmoi || true)"
 if [[ -z "$CHEZMOI_BIN" ]] || ! command -v git >/dev/null 2>&1; then
   test_start "gitconfig_requires_chezmoi_and_git"
-  assert_true "true" "skipped: chezmoi or git not installed"
-  echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"
+  test_skip "chezmoi or git is not installed"
+  print_summary
   exit 0
 fi
 
@@ -91,5 +91,5 @@ test_start "gitconfig_second_apply_is_stable"
 corp_count="$(grep -c '^\[credential "https://git\.corp\.example"\]$' "$H1/.gitconfig" || true)"
 assert_equals "0|1" "$rc2|$corp_count" "second apply exits 0 without duplicating kept blocks"
 
-echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"
+print_summary
 [[ "$TESTS_FAILED" -eq 0 ]]

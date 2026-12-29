@@ -125,7 +125,7 @@ jobs:
             exit 1
           fi
 
-          bash tools/ci/check-test-skips.sh test_output.log
+          bash tools/ci/check-test-skips.sh test_output.log linux
           echo "✅ All tests passed"
 
       - name: Enforce module coverage

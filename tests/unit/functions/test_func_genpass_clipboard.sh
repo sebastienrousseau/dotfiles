@@ -37,7 +37,7 @@ for tool in openssl tr head cat; do
 done
 
 if [[ ! -x "$GP_BASE/openssl" ]]; then
-  echo "SKIP: openssl not available"
+  echo "SKIP: openssl is not installed"
   echo "RESULTS:0:0:0"
   exit 0
 fi

@@ -28,7 +28,7 @@ CORE_CATEGORIES=(archives cd clear configuration default diagnostics disk-usage
 echo "Testing Wave 1: Eager/Lazy alias split..."
 
 if ! command -v chezmoi >/dev/null 2>&1; then
-  echo "SKIP: chezmoi not installed; cannot render the alias templates"
+  echo "SKIP: chezmoi is not installed"
   echo "RESULTS:0:0:0"
   exit 0
 fi

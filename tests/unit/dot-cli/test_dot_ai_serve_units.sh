@@ -11,7 +11,7 @@ REPO_ROOT="${REPO_ROOT:-$(cd "$SCRIPT_DIR/../../.." && pwd)}"
 source "$SCRIPT_DIR/../../framework/assertions.sh"
 
 if ! command -v python3 >/dev/null 2>&1; then
-  echo "SKIP: python3 not installed"
+  echo "SKIP: python3 is not installed"
   echo "RESULTS:0:0:0"
   exit 0
 fi

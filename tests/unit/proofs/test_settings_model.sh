@@ -57,7 +57,7 @@ merge_rows "$PROOF_VECTORS/merge.tsv" >"$WORK/merge"
 proof_differences merge "$WORK/merge"
 
 if ! command -v chezmoi >/dev/null 2>&1; then
-  echo "  - SKIP chezmoi is not installed"
+  test_skip "chezmoi is not installed"
   print_summary
   exit 0
 fi

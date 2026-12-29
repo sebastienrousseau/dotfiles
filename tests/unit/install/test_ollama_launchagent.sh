@@ -33,8 +33,8 @@ mkdir -p "$HOME_DIR" "$CALLS" "$WORK/dest"
 printf '{}\n' >"$WORK/chezmoi.json"
 
 if [[ -z "$CHEZMOI_BIN" || -z "$PY3" ]]; then
-  echo "  - skipped: chezmoi or python3 not installed"
-  echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"
+  test_skip "chezmoi or python3 is not installed"
+  print_summary
   exit 0
 fi
 
@@ -191,4 +191,4 @@ test_start "ollama_agent_loader_is_inert_off_macos"
 render "$LOADER_TEMPLATE" linux "$WORK/loader-linux.sh"
 assert_equals 0 "$(grep -c launchctl "$WORK/loader-linux.sh")" "no launchctl outside macOS"
 
-echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"
+print_summary

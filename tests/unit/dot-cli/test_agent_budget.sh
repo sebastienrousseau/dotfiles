@@ -63,11 +63,11 @@ Draft202012Validator(json.load(open(sys.argv[1]))).validate(json.load(open(sys.a
       "$REPO_ROOT/schemas/cli/agent-budget.v1.schema.json" "$WORK/out" || RC=$?
     assert_equals "0" "$RC" "its JSON validates"
   else
-    echo "  jsonschema not installed: schema check skipped"
+    test_skip "jsonschema is not installed"
   fi
 else
   echo "  go not installed: the real dot-policy is not tried"
 fi
 
-echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"
+print_summary
 [[ "$TESTS_FAILED" -eq 0 ]]

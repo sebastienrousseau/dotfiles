@@ -281,7 +281,7 @@ test_fm_fleet_enforce() {
 test_fm_fleet_enforce_set() {
   if ! fm_have_jq; then
     test_start "fm_fleet_enforce_set"
-    fm_pass "skipped — jq not installed"
+    test_skip "jq is not installed"
     return 0
   fi
   local repo
@@ -659,7 +659,7 @@ test_fm_registry_list() {
   fm_registry_clear_cache
   if ! fm_have_jq; then
     test_start "fm_registry_list"
-    fm_pass "skipped — jq not installed (registry requires it)"
+    test_skip "jq is not installed"
     return 0
   fi
   local url
@@ -675,7 +675,7 @@ test_fm_registry_list_empty() {
   fm_registry_clear_cache
   if ! fm_have_jq; then
     test_start "fm_registry_list_empty"
-    fm_pass "skipped — jq not installed"
+    test_skip "jq is not installed"
     return 0
   fi
   local empty="$FM_SANDBOX/work/registry-empty.json"
@@ -691,7 +691,7 @@ test_fm_registry_search() {
   fm_registry_clear_cache
   if ! fm_have_jq; then
     test_start "fm_registry_search"
-    fm_pass "skipped — jq not installed"
+    test_skip "jq is not installed"
     return 0
   fi
   local url
@@ -725,7 +725,7 @@ test_fm_registry_info() {
   fm_registry_clear_cache
   if ! fm_have_jq; then
     test_start "fm_registry_info"
-    fm_pass "skipped — jq not installed"
+    test_skip "jq is not installed"
     return 0
   fi
   local url
@@ -745,7 +745,7 @@ test_fm_registry_info_unknown() {
   fm_registry_clear_cache
   if ! fm_have_jq; then
     test_start "fm_registry_info_unknown"
-    fm_pass "skipped — jq not installed"
+    test_skip "jq is not installed"
     return 0
   fi
   local url
@@ -764,7 +764,7 @@ test_fm_registry_install_dry_run() {
   fm_registry_clear_cache
   if ! fm_have_jq; then
     test_start "fm_registry_install_dry_run"
-    fm_pass "skipped — jq not installed"
+    test_skip "jq is not installed"
     return 0
   fi
   local url
@@ -788,7 +788,7 @@ test_fm_registry_install_yes() {
   fm_registry_clear_cache
   if ! fm_have_jq; then
     test_start "fm_registry_install_yes"
-    fm_pass "skipped — jq not installed"
+    test_skip "jq is not installed"
     return 0
   fi
   local url
@@ -810,7 +810,7 @@ test_fm_registry_install_sha_mismatch() {
   fm_registry_clear_cache
   if ! fm_have_jq; then
     test_start "fm_registry_install_sha_mismatch"
-    fm_pass "skipped — jq not installed"
+    test_skip "jq is not installed"
     return 0
   fi
   # Supply-chain gate: an archive whose digest does not match the index must
@@ -849,7 +849,7 @@ test_fm_registry_install_errors() {
 test_fm_registry_installed() {
   if ! fm_have_jq; then
     test_start "fm_registry_installed"
-    fm_pass "skipped — jq not installed"
+    test_skip "jq is not installed"
     return 0
   fi
   # Plant an installed.json of our own so the listing has a module it must

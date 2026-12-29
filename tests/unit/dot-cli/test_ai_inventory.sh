@@ -12,7 +12,7 @@ REPO_ROOT="${REPO_ROOT:-$(cd "$SCRIPT_DIR/../../.." && pwd)}"
 source "$SCRIPT_DIR/../../framework/assertions.sh"
 
 if ! command -v jq >/dev/null 2>&1; then
-  echo "SKIP: jq is needed"
+  echo "SKIP: jq is not installed"
   echo "RESULTS:0:0:0"
   exit 0
 fi
@@ -88,7 +88,7 @@ Draft202012Validator(json.load(open(sys.argv[1]))).validate(json.loads(sys.argv[
     "$REPO_ROOT/schemas/cli/ai-inventory.v1.schema.json" "$OUT" || RC=$?
   assert_equals "0" "$RC" "it validates"
 else
-  echo "  jsonschema not installed: schema check skipped"
+  test_skip "jsonschema is not installed"
 fi
 
 test_start "sign_in_is_where_each_agent_keeps_it"
@@ -183,5 +183,5 @@ OUT="$(bash "$REPO_ROOT/plugins/ai/libexec/inventory.sh" frob 2>&1)" || RC=$?
 assert_equals "64" "$RC" "a usage error: exit 64"
 assert_contains "usage: dot ai inventory show [--json]" "$OUT" "usage"
 
-echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"
+print_summary
 [[ "$TESTS_FAILED" -eq 0 ]]

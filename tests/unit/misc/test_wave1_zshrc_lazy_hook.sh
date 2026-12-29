@@ -20,7 +20,7 @@ OPTIONS_TMPL="$REPO_ROOT/defaults/dot_config/zsh/rc.d/30-options.zsh.tmpl"
 echo "Testing Wave 1: zshrc lazy hook and FNM fix..."
 
 if ! command -v zsh >/dev/null 2>&1 || ! command -v chezmoi >/dev/null 2>&1; then
-  echo "SKIP: zsh and chezmoi are both required"
+  echo "SKIP: zsh or chezmoi is not installed"
   echo "RESULTS:0:0:0"
   exit 0
 fi

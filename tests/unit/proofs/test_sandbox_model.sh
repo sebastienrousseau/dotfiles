@@ -66,7 +66,7 @@ proof_replay sandbox-workspace workspace_row
 
 test_start "the_sandbox_leaves_what_the_model_leaves"
 if ! bwrap --unshare-user --ro-bind / / true 2>/dev/null; then
-  echo "  - SKIP bubblewrap does not work here"
+  test_skip "no working bubblewrap here"
   print_summary
   exit 0
 fi

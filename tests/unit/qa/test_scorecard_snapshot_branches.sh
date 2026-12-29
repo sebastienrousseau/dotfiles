@@ -28,7 +28,7 @@ trap cov_teardown_sandbox EXIT
 cov_setup_sandbox
 
 if ! command -v jq >/dev/null 2>&1; then
-  echo "jq not available — skipping scorecard branch tests"
+  test_skip "jq is not installed"
   echo "RESULTS:0:0:0"
   exit 0
 fi
@@ -114,4 +114,4 @@ assert_equals 1 "$_rc" "stale check exits 1"
 assert_contains "snapshot is stale (live score: 7.5)" "$_out" "stale message printed"
 assert_contains "-Aggregate score **1.0" "$_out" "unified diff shows the stale line"
 
-echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"
+print_summary

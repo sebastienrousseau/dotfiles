@@ -128,7 +128,7 @@ sys.exit(os.WEXITSTATUS(st) if os.WIFEXITED(st) else 1)
   assert_contains "gum:style --foreground 39" "$out" "gum styles the message"
   assert_contains "Opening: doc.md" "$out" "names the target"
 else
-  assert_true "true" "skipped: python3 needed for a pseudo-terminal"
+  test_skip "no python3 for a pseudo-terminal"
 fi
 
-echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"
+print_summary

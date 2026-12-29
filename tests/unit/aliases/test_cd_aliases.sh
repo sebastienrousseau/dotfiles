@@ -46,8 +46,7 @@ if declare -f safe_write_file >/dev/null 2>&1; then
   fi
   rm -rf "$test_dir"
 else
-  ((TESTS_PASSED++)) || true
-  printf '%b\n' "  ${YELLOW}~${NC} $CURRENT_TEST: skipped (function not available)"
+  test_skip "function is not installed"
 fi
 
 # Test: safe_write_file writes content
@@ -67,8 +66,7 @@ if declare -f safe_write_file >/dev/null 2>&1; then
   fi
   rm -rf "$test_dir"
 else
-  ((TESTS_PASSED++)) || true
-  printf '%b\n' "  ${YELLOW}~${NC} $CURRENT_TEST: skipped (function not available)"
+  test_skip "function is not installed"
 fi
 
 # Test: safe_write_file append mode
@@ -89,8 +87,7 @@ if declare -f safe_write_file >/dev/null 2>&1; then
   fi
   rm -rf "$test_dir"
 else
-  ((TESTS_PASSED++)) || true
-  printf '%b\n' "  ${YELLOW}~${NC} $CURRENT_TEST: skipped (function not available)"
+  test_skip "function is not installed"
 fi
 
 # Test: count_dir_items function exists
@@ -121,8 +118,7 @@ if declare -f count_dir_items >/dev/null 2>&1; then
   fi
   rm -rf "$test_dir"
 else
-  ((TESTS_PASSED++)) || true
-  printf '%b\n' "  ${YELLOW}~${NC} $CURRENT_TEST: skipped (function not available)"
+  test_skip "function is not installed"
 fi
 
 # Test: mkcd function exists
@@ -148,8 +144,7 @@ if declare -f mkcd >/dev/null 2>&1; then
     printf '%b\n' "  ${RED}✗${NC} $CURRENT_TEST: should show usage"
   fi
 else
-  ((TESTS_PASSED++)) || true
-  printf '%b\n' "  ${YELLOW}~${NC} $CURRENT_TEST: skipped (function not available)"
+  test_skip "function is not installed"
 fi
 
 # Test: mkcd creates directory
@@ -169,8 +164,7 @@ if declare -f mkcd >/dev/null 2>&1; then
   fi
   rm -rf "$test_dir"
 else
-  ((TESTS_PASSED++)) || true
-  printf '%b\n' "  ${YELLOW}~${NC} $CURRENT_TEST: skipped (function not available)"
+  test_skip "function is not installed"
 fi
 
 # Test: bookmark function exists
@@ -199,8 +193,7 @@ if declare -f bookmark >/dev/null 2>&1; then
     printf '%b\n' "    Output: $output"
   fi
 else
-  ((TESTS_PASSED++)) || true
-  printf '%b\n' "  ${YELLOW}~${NC} $CURRENT_TEST: skipped (function not available)"
+  test_skip "function is not installed"
 fi
 
 # Test: bookmark rejects invalid names
@@ -216,8 +209,7 @@ if declare -f bookmark >/dev/null 2>&1; then
     printf '%b\n' "  ${RED}✗${NC} $CURRENT_TEST: should reject invalid names"
   fi
 else
-  ((TESTS_PASSED++)) || true
-  printf '%b\n' "  ${YELLOW}~${NC} $CURRENT_TEST: skipped (function not available)"
+  test_skip "function is not installed"
 fi
 
 # Test: goto function exists
@@ -243,8 +235,7 @@ if declare -f goto >/dev/null 2>&1; then
     printf '%b\n' "  ${RED}✗${NC} $CURRENT_TEST: should show usage"
   fi
 else
-  ((TESTS_PASSED++)) || true
-  printf '%b\n' "  ${YELLOW}~${NC} $CURRENT_TEST: skipped (function not available)"
+  test_skip "function is not installed"
 fi
 
 # Test: goto with nonexistent bookmark shows error
@@ -260,8 +251,7 @@ if declare -f goto >/dev/null 2>&1; then
     printf '%b\n' "  ${RED}✗${NC} $CURRENT_TEST: should handle nonexistent bookmark"
   fi
 else
-  ((TESTS_PASSED++)) || true
-  printf '%b\n' "  ${YELLOW}~${NC} $CURRENT_TEST: skipped (function not available)"
+  test_skip "function is not installed"
 fi
 
 # Test: proj function exists
@@ -287,8 +277,7 @@ if declare -f cd_with_history >/dev/null 2>&1; then
     printf '%b\n' "  ${RED}✗${NC} $CURRENT_TEST: should validate directory"
   fi
 else
-  ((TESTS_PASSED++)) || true
-  printf '%b\n' "  ${YELLOW}~${NC} $CURRENT_TEST: skipped (function not available)"
+  test_skip "function is not installed"
 fi
 
 # Test: cd_aliases_help function exists
@@ -313,8 +302,7 @@ if declare -f cd_aliases_help >/dev/null 2>&1; then
     printf '%b\n' "  ${RED}✗${NC} $CURRENT_TEST: should show documentation"
   fi
 else
-  ((TESTS_PASSED++)) || true
-  printf '%b\n' "  ${YELLOW}~${NC} $CURRENT_TEST: skipped (function not available)"
+  test_skip "function is not installed"
 fi
 
 # Test: cd_aliases_version function exists
@@ -339,8 +327,7 @@ if declare -f cd_aliases_version >/dev/null 2>&1; then
     printf '%b\n' "  ${RED}✗${NC} $CURRENT_TEST: should show version"
   fi
 else
-  ((TESTS_PASSED++)) || true
-  printf '%b\n' "  ${YELLOW}~${NC} $CURRENT_TEST: skipped (function not available)"
+  test_skip "function is not installed"
 fi
 
 # Test: DOTFILES_VERSION is left to the shell rc
@@ -376,4 +363,4 @@ fi
 
 echo ""
 echo "CD aliases tests completed."
-echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"
+print_summary

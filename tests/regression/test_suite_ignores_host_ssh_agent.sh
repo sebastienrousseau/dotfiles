@@ -45,7 +45,7 @@ source "$SCRIPT_DIR/../framework/assertions.sh"
 
 test_start "framework_drops_inherited_ssh_agent"
 if [[ -z "$agent_pid" ]]; then
-  assert_true "true" "skipped: no ssh-agent on this host"
+  test_skip "no ssh-agent on this host"
 else
   assert_equals "2" "$(SSH_AUTH_SOCK="$AGENT_DIR/s" reach)" \
     "a test cannot reach the agent of the shell that started it"

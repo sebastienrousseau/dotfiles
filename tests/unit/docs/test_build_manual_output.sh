@@ -120,8 +120,7 @@ JS
 html/concept-index.html true" "$(node "$WORK/search.mjs" "$B" "$page" 2>&1)" "$page"
   done
 else
-  ((TESTS_PASSED++)) || true
-  echo "  SKIP: node not installed"
+  test_skip "node is not installed"
 fi
 
 test_start "manual_landing_page_shows_the_formats_that_exist"

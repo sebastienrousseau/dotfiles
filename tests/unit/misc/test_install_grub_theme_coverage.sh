@@ -103,7 +103,7 @@ if [[ $EUID -ne 0 ]]; then
     assert_equals "0" "$?" "every root-only case passes: $(printf '%s\n' "$out" | grep -F '✗')"
     assert_contains "apply_replaces_theme_line" "$out" "and they did run"
   else
-    printf '  · skipped: no unprivileged user namespaces here\n'
+    test_skip "no user namespaces here"
   fi
 else
   test_start "apply_replaces_theme_line_gnu_sed_update_grub"
@@ -132,7 +132,7 @@ else
     echo x >>"$probe"
   ) 2>/dev/null
   if [[ -e "$probe" || -e /etc/default/grub ]]; then
-    assert_true "true" "skipped: cannot guarantee the append is blocked here"
+    test_skip "the write cannot be blocked here"
   else
     : >"$LOG"
     out="$(_grub Linux 1 1 none --apply)"
@@ -157,9 +157,9 @@ if [[ $EUID -eq 0 && -z "${IN_USER_NS:-}" ]]; then
     assert_equals "1" "$?" "exits 1 when not root"
     assert_contains "Please run with sudo for GRUB theme install." "$out" "asks for sudo"
   else
-    assert_true "true" "skipped: setpriv unavailable"
+    test_skip "setpriv is not installed"
   fi
 fi
 
-echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"
+print_summary
 [[ "$TESTS_FAILED" -eq 0 ]]
