@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: Apache-2.0 OR MIT
 # Copyright (c) 2015-2026 Sebastien Rousseau
 # shellcheck disable=SC2016 # the code in quotes is for the shells under test
-# The bookmark functions of the cd aliases, in bash and in zsh: a bookmark is
+# cd-bookmarks.aliases.sh, in bash and in zsh. A bookmark of the cd aliases is
 # found from anywhere and by its whole name only, and Tab offers the names that
 # the command knows. The bm script has its own test: test_bm_actions.sh.
 set -uo pipefail
@@ -94,6 +94,10 @@ EOF
   assert_contains "Usage: goto <bookmark_name>" "$(in_cd goto)" "goto alone"
   assert_contains "no longer exists" "$(in_cd 'goto gone')" "goto a folder that went away"
   assert_equals $'No bookmarks found.\nBookmark \'here\' does not exist.' "$(in_cd 'BOOKMARK_FILE=/none; bookmark_remove here')" "no file"
+  for code in '_bookmark_path() { return 1; }; bookmark new' '_bookmark_path() { return 1; }; bookmark_update here' \
+    '_bookmark_drop() { return 1; }; bookmark_update here' '_bookmark_drop() { return 1; }; bookmark_remove here'; do
+    assert_equals 1 "$(in_cd "$code"'; echo $?')" "$code"
+  done
   # Root may enter any folder.
   [[ "$(id -u)" != 0 ]] || return 0
   chmod 000 "$WORK/locked"
