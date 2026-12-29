@@ -9,7 +9,8 @@
 
 set -euo pipefail
 
-_AGENT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+_AGENT_DIR="${BASH_SOURCE[0]%/*}"
+[[ "$_AGENT_DIR" == /* ]] || _AGENT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
 case "${1:-} ${2:-}" in
   "context show") exec bash "$_AGENT_DIR/libexec/agents.sh" list "${@:3}" ;;

@@ -15,7 +15,8 @@
 
 [[ -n "${_DOT_MISE_SOURCE_LOADED:-}" ]] && return 0
 _DOT_MISE_SOURCE_LOADED=1
-_DOT_MISE_SOURCE_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+_DOT_MISE_SOURCE_DIR="${BASH_SOURCE[0]%/*}"
+[[ "$_DOT_MISE_SOURCE_DIR" == /* ]] || _DOT_MISE_SOURCE_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck source=verified-download.sh disable=SC1091
 source "$_DOT_MISE_SOURCE_DIR/verified-download.sh"
 # shellcheck source=source-tree.sh

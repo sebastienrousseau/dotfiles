@@ -10,7 +10,8 @@
 
 set -euo pipefail
 
-_TOOL_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+_TOOL_DIR="${BASH_SOURCE[0]%/*}"
+[[ "$_TOOL_DIR" == /* ]] || _TOOL_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
 # tool_module SUBCOMMAND... — run the toolchain module.
 tool_module() {

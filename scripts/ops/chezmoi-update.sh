@@ -4,9 +4,9 @@
 set -euo pipefail
 
 # shellcheck source=../../lib/dot/source-verify.sh
-source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/../../lib/dot/source-verify.sh"
+source "${BASH_SOURCE[0]%/*}/../../lib/dot/source-verify.sh"
 # shellcheck source=../../lib/dot/mise-source.sh
-source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/../../lib/dot/mise-source.sh"
+source "${BASH_SOURCE[0]%/*}/../../lib/dot/mise-source.sh"
 
 _build_update_args() {
   local _a _has_force=0

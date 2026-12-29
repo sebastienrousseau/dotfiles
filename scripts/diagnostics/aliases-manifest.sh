@@ -15,7 +15,8 @@ Emit alias definitions as tab-separated rows:
 EOF
 }
 
-SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+SCRIPT_DIR="${BASH_SOURCE[0]%/*}"
+[[ "$SCRIPT_DIR" == /* ]] || SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck source=../../lib/dot/source-tree.sh
 source "$SCRIPT_DIR/../../lib/dot/source-tree.sh"
 

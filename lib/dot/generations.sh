@@ -29,13 +29,13 @@
 _DOT_GENERATIONS_LOADED=1
 
 # shellcheck source=lock.sh
-source "$(dirname "${BASH_SOURCE[0]}")/lock.sh"
+source "${BASH_SOURCE[0]%/*}/lock.sh"
 # shellcheck source=source-tree.sh
-source "$(dirname "${BASH_SOURCE[0]}")/source-tree.sh"
+source "${BASH_SOURCE[0]%/*}/source-tree.sh"
 # shellcheck source=externals.sh
-source "$(dirname "${BASH_SOURCE[0]}")/externals.sh"
+source "${BASH_SOURCE[0]%/*}/externals.sh"
 # shellcheck source=generations-status.sh
-source "$(dirname "${BASH_SOURCE[0]}")/generations-status.sh"
+source "${BASH_SOURCE[0]%/*}/generations-status.sh"
 
 _DOT_GEN_MANIFEST=.backup_manifest
 _DOT_GEN_META=.backup_meta

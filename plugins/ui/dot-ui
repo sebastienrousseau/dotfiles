@@ -14,7 +14,8 @@
 
 set -euo pipefail
 
-_UI_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+_UI_DIR="${BASH_SOURCE[0]%/*}"
+[[ "$_UI_DIR" == /* ]] || _UI_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck source-path=SCRIPTDIR source=../../lib/dot/sdk.sh
 source "${DOT_SDK:-$_UI_DIR/../../lib/dot}/sdk.sh"
 

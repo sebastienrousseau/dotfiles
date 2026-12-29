@@ -12,7 +12,7 @@
 # defines functions only.
 
 # shellcheck source=verified-download.sh
-source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/verified-download.sh"
+source "${BASH_SOURCE[0]%/*}/verified-download.sh"
 
 # dot_go_path: where Go keeps its folder (GOPATH) while a helper is compiled.
 # The user's, when there is one; else the cache, so that a user who never uses

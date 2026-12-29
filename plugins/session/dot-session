@@ -16,7 +16,8 @@
 
 set -euo pipefail
 
-_SESSION_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+_SESSION_DIR="${BASH_SOURCE[0]%/*}"
+[[ "$_SESSION_DIR" == /* ]] || _SESSION_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck source-path=SCRIPTDIR source=../../lib/dot/sdk.sh
 source "${DOT_SDK:-$_SESSION_DIR/../../lib/dot}/sdk.sh"
 # shellcheck source-path=SCRIPTDIR source=../../lib/dot/agent-runtime.sh

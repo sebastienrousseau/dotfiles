@@ -8,7 +8,7 @@
 set -euo pipefail
 
 # shellcheck source-path=SCRIPTDIR source=ui.sh
-source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/ui.sh"
+source "${BASH_SOURCE[0]%/*}/ui.sh"
 
 # _bento_os: the system's name.
 _bento_os() {

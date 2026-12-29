@@ -9,7 +9,8 @@
 
 set -euo pipefail
 
-_FLEET_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+_FLEET_DIR="${BASH_SOURCE[0]%/*}"
+[[ "$_FLEET_DIR" == /* ]] || _FLEET_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
 # fleet_module SUBCOMMAND... — run the module.
 fleet_module() {

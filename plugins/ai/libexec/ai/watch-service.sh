@@ -20,7 +20,8 @@
 # real agents.
 # Bash 3.2 compatible (macOS /bin/bash).
 
-_AI_WATCH_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+_AI_WATCH_DIR="${BASH_SOURCE[0]%/*}"
+[[ "$_AI_WATCH_DIR" == /* ]] || _AI_WATCH_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck source=../../../../lib/dot/launchd.sh
 source "${DOT_SDK:-$_AI_WATCH_DIR/../../../../lib/dot}/launchd.sh"
 

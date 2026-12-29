@@ -28,7 +28,8 @@ _rt_require_bash4() {
 }
 _rt_require_bash4 "$@"
 
-SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+SCRIPT_DIR="${BASH_SOURCE[0]%/*}"
+[[ "$SCRIPT_DIR" == /* ]] || SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 EXTRACT_SCRIPT="$SCRIPT_DIR/extract-theme.py"
 # shellcheck source=../../lib/dot/source-tree.sh disable=SC1091
 source "$SCRIPT_DIR/../../lib/dot/source-tree.sh"

@@ -16,7 +16,8 @@
 
 [[ -n "${_DOT_SYSTEM_LOADED:-}" ]] && return 0
 _DOT_SYSTEM_LOADED=1
-_DOT_SCHEDULE_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+_DOT_SCHEDULE_DIR="${BASH_SOURCE[0]%/*}"
+[[ "$_DOT_SCHEDULE_DIR" == /* ]] || _DOT_SCHEDULE_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck source=../../../../lib/dot/launchd.sh
 source "${DOT_SDK:-$_DOT_SCHEDULE_DIR/../../../../lib/dot}/launchd.sh"
 

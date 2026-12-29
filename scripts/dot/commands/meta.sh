@@ -7,7 +7,8 @@
 
 set -euo pipefail
 
-_META_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+_META_DIR="${BASH_SOURCE[0]%/*}"
+[[ "$_META_DIR" == /* ]] || _META_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck source=../../../lib/dot/utils.sh
 source "$_META_DIR/../../../lib/dot/utils.sh"
 # shellcheck source=../../../lib/dot/log.sh

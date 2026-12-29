@@ -10,7 +10,7 @@
 _DOT_SECURITY_CONFIRM_LOADED=1
 
 # shellcheck source=settings.sh
-source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/settings.sh"
+source "${BASH_SOURCE[0]%/*}/settings.sh"
 
 SECURITY_DRY_RUN=0
 SECURITY_FAILED=0

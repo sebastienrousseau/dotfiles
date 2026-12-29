@@ -8,7 +8,8 @@
 
 set -euo pipefail
 
-_TOP_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+_TOP_DIR="${BASH_SOURCE[0]%/*}"
+[[ "$_TOP_DIR" == /* ]] || _TOP_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck source-path=SCRIPTDIR source=../../lib/dot/sdk.sh
 source "${DOT_SDK:-$_TOP_DIR/../../lib/dot}/sdk.sh"
 

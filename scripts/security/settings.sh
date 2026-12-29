@@ -25,7 +25,8 @@
 [[ "${_DOT_SECURITY_SETTINGS_LOADED:-0}" == "1" ]] && return 0
 _DOT_SECURITY_SETTINGS_LOADED=1
 
-_SEC_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+_SEC_DIR="${BASH_SOURCE[0]%/*}"
+[[ "$_SEC_DIR" == /* ]] || _SEC_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck source=../../lib/dot/platform.sh
 source "$_SEC_DIR/../../lib/dot/platform.sh"
 # shellcheck source=../../lib/dot/probe.sh

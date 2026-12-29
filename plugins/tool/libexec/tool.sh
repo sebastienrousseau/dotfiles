@@ -7,7 +7,8 @@
 
 set -euo pipefail
 
-_TOOLS_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+_TOOLS_DIR="${BASH_SOURCE[0]%/*}"
+[[ "$_TOOLS_DIR" == /* ]] || _TOOLS_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck source=../../../lib/dot/sdk.sh
 source "${DOT_SDK:-$_TOOLS_DIR/../../../lib/dot}/sdk.sh"
 # shellcheck source=../../../lib/dot/mise-source.sh

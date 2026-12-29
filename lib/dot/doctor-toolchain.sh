@@ -16,9 +16,9 @@
 _DOT_LIB_DOCTOR_TOOLCHAIN_LOADED=1
 
 # shellcheck source=provision-state.sh disable=SC1091
-source "$(dirname "${BASH_SOURCE[0]}")/provision-state.sh"
+source "${BASH_SOURCE[0]%/*}/provision-state.sh"
 # shellcheck source=source-tree.sh
-source "$(dirname "${BASH_SOURCE[0]}")/source-tree.sh"
+source "${BASH_SOURCE[0]%/*}/source-tree.sh"
 
 # _toolchain_installing: whether install.sh --provision is still at work in
 # the background: what is missing then is on its way. Asked once per doctor.
