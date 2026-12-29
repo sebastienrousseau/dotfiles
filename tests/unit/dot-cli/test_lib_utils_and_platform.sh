@@ -102,20 +102,20 @@ in_lib() {
   cat "$ERR" >&2
   printf '%s' "$rc"
 }
-# in_utils / in_detached — the two locations.
-in_utils() { in_lib "$REPO_ROOT/lib/dot" "$1"; }
+# in_library / in_detached — the two locations.
+in_library() { in_lib "$REPO_ROOT/lib/dot" "$1"; }
 in_detached() { in_lib "$FIXTURE_ROOT/detached" "$1"; }
 
 # ===========================================================================
 # resolve_source_dir
 # ===========================================================================
 test_start "resolve_source_dir_finds_the_checkout_it_lives_in"
-rc="$(in_utils 'resolve_source_dir')"
+rc="$(in_library 'resolve_source_dir')"
 assert_equals "0" "$rc" "resolution exits 0"
 assert_file_contains "$OUT" "$REPO_ROOT" "the repository root is resolved from the library's own location"
 
 test_start "resolve_source_dir_caches_its_answer"
-rc="$(in_utils 'a="$(resolve_source_dir)"; b="$(resolve_source_dir)"; [[ "$a" == "$b" ]] && echo cached')"
+rc="$(in_library 'a="$(resolve_source_dir)"; b="$(resolve_source_dir)"; [[ "$a" == "$b" ]] && echo cached')"
 assert_equals "0" "$rc" "a second call exits 0"
 assert_file_contains "$OUT" "cached" "the cached value matches the first answer"
 
@@ -202,37 +202,37 @@ assert_file_contains "$ERR" "Dotfiles source not found" "the error explains the 
 # Validation helpers and messages
 # ===========================================================================
 test_start "has_command_detects_presence_and_absence"
-rc="$(in_utils 'has_command bash && echo yes; has_command __definitely_not_a_command__ || echo no')"
+rc="$(in_library 'has_command bash && echo yes; has_command __definitely_not_a_command__ || echo no')"
 assert_equals "0" "$rc" "both probes exit 0"
 assert_file_contains "$OUT" "yes" "an installed command is found"
 assert_file_contains "$OUT" "no" "a missing command is reported absent"
 
 test_start "validate_name_accepts_safe_names_and_dies_on_unsafe_ones"
-rc="$(in_utils 'validate_name "safe-name_1.txt" fixture && echo ok')"
+rc="$(in_library 'validate_name "safe-name_1.txt" fixture && echo ok')"
 assert_equals "0" "$rc" "a safe name passes"
 assert_file_contains "$OUT" "ok" "validation returns to the caller"
-rc="$(in_utils 'validate_name "rm -rf /" fixture')"
+rc="$(in_library 'validate_name "rm -rf /" fixture')"
 assert_equals "1" "$rc" "an unsafe name is fatal"
 assert_file_contains "$ERR" "Invalid fixture" "the error uses the caller's label"
 
 test_start "validate_xdg_path_rejects_relative_paths"
-rc="$(in_utils 'validate_xdg_path XDG_CACHE_HOME "/abs/path" && echo absolute-ok')"
+rc="$(in_library 'validate_xdg_path XDG_CACHE_HOME "/abs/path" && echo absolute-ok')"
 assert_equals "0" "$rc" "an absolute path passes"
 assert_file_contains "$OUT" "absolute-ok" "validation returns 0"
-rc="$(in_utils 'validate_xdg_path XDG_CACHE_HOME "relative/path"')"
+rc="$(in_library 'validate_xdg_path XDG_CACHE_HOME "relative/path"')"
 assert_equals "1" "$rc" "a relative path is rejected"
 assert_file_contains "$OUT" "Not an absolute path" "the warning explains the rejection"
 
 test_start "die_warn_and_info_route_to_the_right_streams"
-rc="$(in_utils 'die "fatal thing" 3')"
+rc="$(in_library 'die "fatal thing" 3')"
 assert_equals "3" "$rc" "die honours the requested exit code"
 assert_file_contains "$ERR" "fatal thing" "die writes to stderr"
-in_utils 'warn "careful"; info "detail"' >/dev/null
+in_library 'warn "careful"; info "detail"' >/dev/null
 assert_file_contains "$ERR" "careful" "warn writes to stderr"
 assert_file_contains "$OUT" "detail" "info writes to stdout"
 
 test_start "dotfiles_version_reads_package_json"
-rc="$(in_utils 'dotfiles_version')"
+rc="$(in_library 'dotfiles_version')"
 assert_equals "0" "$rc" "version resolution exits 0"
 assert_output_matches "^[0-9]+\.[0-9]+" "cat '$OUT'"
 
@@ -247,7 +247,7 @@ assert_file_contains "$OUT" "unknown" "an unresolvable version reads as unknown"
 
 # Summaries come from the generated command table, not a list in the host.
 test_start "dot_command_summary_reads_the_command_table"
-rc="$(in_utils 'dot_command_summary theme; dot_command_summary "doctor fix"; dot_command_summary not-a-command')"
+rc="$(in_library 'dot_command_summary theme; dot_command_summary "doctor fix"; dot_command_summary not-a-command')"
 assert_equals "0" "$rc" "summaries exit 0"
 assert_file_contains "$OUT" "one palette for every app" "a domain has its manifest summary"
 assert_file_contains "$OUT" "Repair what check found" "a command spelling has its own"
@@ -257,22 +257,22 @@ assert_file_contains "$OUT" "Run a dotfiles command" "an unknown command gets th
 # Help-flag short-circuit
 # ===========================================================================
 test_start "is_help_flag_recognises_help_and_stops_at_the_double_dash"
-rc="$(in_utils 'is_help_flag --help && echo long')"
+rc="$(in_library 'is_help_flag --help && echo long')"
 assert_equals "0" "$rc" "--help is recognised"
 assert_file_contains "$OUT" "long" "the long flag returns true"
-in_utils 'is_help_flag -h && echo short' >/dev/null
+in_library 'is_help_flag -h && echo short' >/dev/null
 assert_file_contains "$OUT" "short" "the short flag returns true"
-rc="$(in_utils 'is_help_flag -- --help || echo stopped')"
+rc="$(in_library 'is_help_flag -- --help || echo stopped')"
 assert_equals "0" "$rc" "the scan stops at --"
 assert_file_contains "$OUT" "stopped" "a --help after -- is data, not a flag"
-rc="$(in_utils 'is_help_flag status || echo none')"
+rc="$(in_library 'is_help_flag status || echo none')"
 assert_file_contains "$OUT" "none" "an ordinary argument is not a help flag"
 
 test_start "handle_help_flag_prints_help_and_reports_whether_it_fired"
-rc="$(in_utils 'handle_help_flag status --help && echo handled')"
+rc="$(in_library 'handle_help_flag status --help && echo handled')"
 assert_equals "0" "$rc" "the help path exits 0"
 assert_file_contains "$OUT" "handled" "the caller is told help was handled"
-rc="$(in_utils 'handle_help_flag status --json || echo not-handled')"
+rc="$(in_library 'handle_help_flag status --json || echo not-handled')"
 assert_file_contains "$OUT" "not-handled" "a non-help invocation returns 1"
 
 test_start "dot_show_help_falls_back_when_the_dispatcher_is_missing"

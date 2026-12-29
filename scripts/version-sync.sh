@@ -75,7 +75,7 @@ is_excluded_file() {
   return 1
 }
 
-get_canonical_version() {
+canonical_version() {
   local data_file="$PROJECT_ROOT/defaults/.chezmoidata.toml"
   [[ -f "$data_file" ]] || data_file="$PROJECT_ROOT/.chezmoidata.toml"
   if [[ ! -f "$data_file" ]]; then
@@ -595,7 +595,7 @@ EOF
 # Sets main's target_version: the argument, else the canonical version.
 _vs_resolve_target() {
   if [[ -z "$target_version" ]]; then
-    target_version=$(get_canonical_version)
+    target_version=$(canonical_version)
     validate_version "$target_version"
     log_info "Using canonical dotfiles_version: $target_version"
   else

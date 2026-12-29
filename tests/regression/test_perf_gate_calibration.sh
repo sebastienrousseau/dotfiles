@@ -88,9 +88,9 @@ _probe_median() {
   sed -n "s/.*$PROBE: median=\([0-9][0-9]*\)ms.*/\1/p" "$work/$1.out" | head -1
 }
 
-# _min_num <a> <b> — the smaller of two numbers; an empty or non-numeric
+# _smaller_number <a> <b> — the smaller of two numbers; an empty or non-numeric
 # side never wins.
-_min_num() {
+_smaller_number() {
   if [[ ! "$2" =~ ^[0-9]+$ ]]; then
     printf '%s' "$1"
   elif [[ ! "$1" =~ ^[0-9]+$ ]] || [[ "$2" -lt "$1" ]]; then
@@ -113,8 +113,8 @@ _check_baseline() {
   local i
   for i in 1 2 3; do
     _bench "base$i"
-    base_ms="$(_min_num "$base_ms" "$(_probe_median "base$i")")"
-    base_us="$(_min_num "$base_us" \
+    base_ms="$(_smaller_number "$base_ms" "$(_probe_median "base$i")")"
+    base_us="$(_smaller_number "$base_us" \
       "$(sed -n 's/.*per_spawn=\([0-9][0-9]*\)us.*/\1/p' "$work/base$i.out" | head -1)")"
   done
 

@@ -27,7 +27,7 @@ func wantContent(t *testing.T, path, want string) {
 	}
 }
 
-func TestLinuxContainment(t *testing.T) {
+func TestLinuxSandboxWritesOnlyToItsStage(t *testing.T) {
 	parent := t.TempDir()
 	stage := filepath.Join(parent, "stage")
 	outside := filepath.Join(parent, "outside")

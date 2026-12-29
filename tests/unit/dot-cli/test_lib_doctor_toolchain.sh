@@ -30,7 +30,7 @@ check_cmd() {
     *) return 1 ;;
   esac
 }
-get_cmd_path() { printf '%s/bin/%s' "$WORK" "$1"; }
+command_path() { printf '%s/bin/%s' "$WORK" "$1"; }
 
 source "$REPO_ROOT/lib/dot/doctor-toolchain.sh"
 

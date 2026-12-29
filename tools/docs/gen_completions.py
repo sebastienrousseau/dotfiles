@@ -127,7 +127,7 @@ def spelled(flags: list[tuple[str, str, str, str]]) -> list[tuple[str, str]]:
     return [pair for lng, s, _, d in flags for pair in [(f"--{lng}", d)] + ([(f"-{s}", d)] if s else [])]
 
 
-def q(text: str) -> str:
+def single_quoted(text: str) -> str:
     """Single-quote for bash, zsh and fish."""
     return "'" + text.replace("'", "'\\''") + "'"
 
@@ -136,15 +136,15 @@ def q(text: str) -> str:
 
 
 def bash_command_arm(path: str, cmd: Command) -> list[str]:
-    lines = [f"    {q(path)} | {q(path)}\\ *)", f"      flags={q(' '.join(flag_words(cmd)))}"]
+    lines = [f"    {single_quoted(path)} | {single_quoted(path)}\\ *)", f"      flags={single_quoted(' '.join(flag_words(cmd)))}"]
     if valued(cmd, True):
-        lines.append(f"      patflags={q(' '.join(valued(cmd, True)))}")
+        lines.append(f"      patflags={single_quoted(' '.join(valued(cmd, True)))}")
     if valued(cmd, False):
-        lines.append(f"      valflags={q(' '.join(valued(cmd, False)))}")
+        lines.append(f"      valflags={single_quoted(' '.join(valued(cmd, False)))}")
     if cmd.complete == "files":
         lines.append("      files=1")
     if cmd.values:
-        lines.append(f"      [[ \"$path\" != {q(path)} ]] || values={q(' '.join(cmd.values))}")
+        lines.append(f"      [[ \"$path\" != {single_quoted(path)} ]] || values={single_quoted(' '.join(cmd.values))}")
     return lines + ["      ;;"]
 
 
@@ -169,10 +169,10 @@ def gen_bash(model: Model) -> str:
     out += [f'    {name}) path="{target}${{path#{name}}}" ;;' for name, target in sorted(model.shortcuts.items())]
     out += ["  esac", '  case "$path" in']
     for path, kids in sorted(model.children.items()):
-        out.append(f"    {q(path)}) words={q(' '.join(w for w, _ in kids))} ;;")
+        out.append(f"    {single_quoted(path)}) words={single_quoted(' '.join(w for w, _ in kids))} ;;")
     top = " ".join(f"--{lng} -{s}" for lng, s, _, _ in TOP_FLAGS)
-    everywhere = q(" ".join(w for w, _ in spelled(COMMON)))
-    out += ["  esac", f'  [[ -n "$path" ]] || flags={q(top)}', f"  local common={everywhere}", '  case "$path" in']
+    everywhere = single_quoted(" ".join(w for w, _ in spelled(COMMON)))
+    out += ["  esac", f'  [[ -n "$path" ]] || flags={single_quoted(top)}', f"  local common={everywhere}", '  case "$path" in']
     for path, cmd in sorted(model.commands.items()):
         out += bash_command_arm(path, cmd)
     out += ["  esac",
@@ -195,7 +195,7 @@ def gen_bash(model: Model) -> str:
 
 
 def zsh_items(pairs: list[tuple[str, str]]) -> str:
-    return " ".join(q(f"{word}:{summary}") for word, summary in pairs)
+    return " ".join(single_quoted(f"{word}:{summary}") for word, summary in pairs)
 
 
 def zsh_flags(cmd: Command) -> list[tuple[str, str]]:
@@ -206,7 +206,7 @@ def zsh_flags(cmd: Command) -> list[tuple[str, str]]:
 
 
 def zsh_command_arm(path: str, cmd: Command) -> list[str]:
-    lines = [f"    {q(path)} | {q(path)}\\ *)", f"      flags_=({zsh_items(zsh_flags(cmd))})"]
+    lines = [f"    {single_quoted(path)} | {single_quoted(path)}\\ *)", f"      flags_=({zsh_items(zsh_flags(cmd))})"]
     if valued(cmd, True):
         lines.append(f"      patflags_=({' '.join(valued(cmd, True))})")
     if valued(cmd, False):
@@ -214,7 +214,7 @@ def zsh_command_arm(path: str, cmd: Command) -> list[str]:
     if cmd.complete == "files":
         lines.append("      files_=1")
     if cmd.values:
-        lines.append(f"      [[ \"$path_\" != {q(path)} ]] || values_=({' '.join(cmd.values)})")
+        lines.append(f"      [[ \"$path_\" != {single_quoted(path)} ]] || values_=({' '.join(cmd.values)})")
     return lines + ["      ;;"]
 
 
@@ -232,7 +232,7 @@ def gen_zsh(model: Model) -> str:
     out += [f'    {name}) path_="{target}${{path_#{name}}}" ;;' for name, target in sorted(model.shortcuts.items())]
     out += ["  esac", '  case "$path_" in']
     for path, kids in sorted(model.children.items()):
-        out.append(f"    {q(path)}) kids_=({zsh_items(kids)}) ;;")
+        out.append(f"    {single_quoted(path)}) kids_=({zsh_items(kids)}) ;;")
     top = [(f"--{lng}", s) for lng, _, _, s in TOP_FLAGS] + [(f"-{sh}", s) for _, sh, _, s in TOP_FLAGS]
     out += ["  esac", f'  [[ -n "$path_" ]] || flags_=({zsh_items(top)})', '  case "$path_" in']
     for path, cmd in sorted(model.commands.items()):
@@ -265,21 +265,21 @@ def gen_zsh(model: Model) -> str:
 
 def fish_flag(path: str, flag: tuple[str, str, str, str]) -> str:
     long, short, value, summary = flag
-    line = f"complete -c dot -n {q('__dot_in ' + q(path))} -l {long}"
+    line = f"complete -c dot -n {single_quoted('__dot_in ' + single_quoted(path))} -l {long}"
     line += f" -s {short}" if short else ""
     if value == "pattern":
         line += " -x -a '(__dot_patterns)'"
     elif value:
         line += " -x"
-    return line + f" -d {q(summary)}"
+    return line + f" -d {single_quoted(summary)}"
 
 
 def fish_command(path: str, cmd: Command) -> list[str]:
     lines = [fish_flag(path, flag) for flag in cmd.flags]
     if cmd.values:
-        lines.append(f"complete -c dot -n {q('__dot_at ' + q(path))} -a {q(' '.join(cmd.values))}")
+        lines.append(f"complete -c dot -n {single_quoted('__dot_at ' + single_quoted(path))} -a {single_quoted(' '.join(cmd.values))}")
     if cmd.complete == "files":
-        lines.append(f"complete -c dot -n {q('__dot_in ' + q(path))} -F")
+        lines.append(f"complete -c dot -n {single_quoted('__dot_in ' + single_quoted(path))} -F")
     return lines
 
 
@@ -307,12 +307,12 @@ def gen_fish(model: Model) -> str:
             "        string replace -r '.*/(.*)\\.md$' '$1' -- $f",
             "    end", "end", "",
             "complete -c dot -f"]
-    out += [f"complete -c dot -n {q('__dot_at ' + q(''))} -l {lng} -s {s} -d {q(d)}" for lng, s, _, d in TOP_FLAGS]
-    out.append(f"complete -c dot -n {q('not __dot_at ' + q(''))} -l help -d {q('Show help')}")
-    out += [f"complete -c dot -n {q('not __dot_at ' + q(''))} -l {lng}{f' -s {s}' if s else ''} -d {q(d)}"
+    out += [f"complete -c dot -n {single_quoted('__dot_at ' + single_quoted(''))} -l {lng} -s {s} -d {single_quoted(d)}" for lng, s, _, d in TOP_FLAGS]
+    out.append(f"complete -c dot -n {single_quoted('not __dot_at ' + single_quoted(''))} -l help -d {single_quoted('Show help')}")
+    out += [f"complete -c dot -n {single_quoted('not __dot_at ' + single_quoted(''))} -l {lng}{f' -s {s}' if s else ''} -d {single_quoted(d)}"
             for lng, s, _, d in COMMON]
     for path, kids in sorted(model.children.items()):
-        out += [f"complete -c dot -n {q('__dot_at ' + q(path))} -a {word} -d {q(summary)}" for word, summary in kids]
+        out += [f"complete -c dot -n {single_quoted('__dot_at ' + single_quoted(path))} -a {word} -d {single_quoted(summary)}" for word, summary in kids]
     for path, cmd in sorted(model.commands.items()):
         out += fish_command(path, cmd)
     return "\n".join(out) + "\n"

@@ -69,7 +69,7 @@ assert_exit_code 1 "cd '$scratch' && REPO_ROOT='$scratch' bash '$scratch/scripts
 
 # 2. A row naming a test function that does not exist.
 test_start "check_feature_matrix_detects_a_missing_test_function"
-sed 's/`test_fm_cd`/`test_fm_no_such_function`/' "$MATRIX" \
+sed 's/`test_fm_cd_prints_a_folder`/`test_fm_no_such_function`/' "$MATRIX" \
   >"$scratch/docs/reference/FEATURE-MATRIX.md"
 assert_exit_code 1 "cd '$scratch' && REPO_ROOT='$scratch' bash '$scratch/scripts/qa/check-feature-matrix.sh' --quiet"
 

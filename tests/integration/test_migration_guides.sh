@@ -131,27 +131,27 @@ new_home() {
   write_own "$HOME_DIR" .gitconfig
 }
 
-setup_from-bare-git-repo() {
+setup_from_bare_git_repo() {
   write_own "$HOME_DIR" "${OWN[@]}"
   in_home bash -ec '
     git init -q --bare -b main .dotfiles
     git init -q --bare -b main "$MIG_WORK/remote"
-    c() { git --git-dir="$HOME/.dotfiles" --work-tree="$HOME" "$@"; }
-    c config status.showUntrackedFiles no
-    c add "$@"
-    c commit -qm "my files"
-    c remote add origin "$MIG_WORK/remote"
-    c push -q -u origin main
-    c branch work-laptop' setup "${OWN[@]}" >/dev/null
+    bare_git() { git --git-dir="$HOME/.dotfiles" --work-tree="$HOME" "$@"; }
+    bare_git config status.showUntrackedFiles no
+    bare_git add "$@"
+    bare_git commit -qm "my files"
+    bare_git remote add origin "$MIG_WORK/remote"
+    bare_git push -q -u origin main
+    bare_git branch work-laptop' setup "${OWN[@]}" >/dev/null
 }
 
-setup_from-gnu-stow() {
+setup_from_gnu_stow() {
   write_own "$HOME_DIR" .zshrc
   write_own "$HOME_DIR/dotfiles" bash/.bashrc git/.gitconfig nvim/.config/nvim/init.lua
   in_home bash -ec 'rm .gitconfig; cd ~/dotfiles; stow */'
 }
 
-setup_from-yadm() {
+setup_from_yadm() {
   write_own "$HOME_DIR" .bashrc .zshrc .config/nvim/init.lua
   in_home bash -ec '
     mkdir -m 700 ~/.gnupg
@@ -167,7 +167,7 @@ setup_from-yadm() {
     rm .my-token' >/dev/null 2>&1
 }
 
-setup_from-plain-chezmoi() {
+setup_from_plain_chezmoi() {
   write_own "$HOME_DIR" "${OWN[@]}"
   in_home bash -ec '
     chezmoi init
@@ -179,20 +179,20 @@ setup_from-plain-chezmoi() {
     git commit -qm "my files"' setup "${OWN[@]}" >/dev/null
 }
 
-setup_from-home-manager() {
+setup_from_home_manager() {
   local f
   write_own "$WORK/store" "${OWN[@]}"
   for f in "${OWN[@]}"; do ln -sf "$WORK/store/$f" "$HOME_DIR/$f"; done
 }
 
-setup_from-mackup() {
+setup_from_mackup() {
   local f box="$HOME_DIR/Dropbox/Mackup"
   write_own "$box" "${OWN[@]}"
   for f in "${OWN[@]}"; do ln -sf "$box/$f" "$HOME_DIR/$f"; done
   printf '[storage]\nengine = dropbox\n' >"$HOME_DIR/.mackup.cfg"
 }
 
-setup_from-oh-my-zsh-and-prezto() {
+setup_from_oh_my_zsh_and_prezto() {
   local omz="$HOME_DIR/.oh-my-zsh"
   mkdir -p "$omz/custom"
   # shellcheck disable=SC2016 # expanded by the fixture's own zsh
@@ -202,11 +202,11 @@ setup_from-oh-my-zsh-and-prezto() {
   echo 'source ~/.oh-my-zsh/oh-my-zsh.sh' >"$HOME_DIR/.zshrc"
 }
 
-setup_from-omarchy() {
+setup_from_omarchy() {
   write_own "$HOME_DIR" "${OWN[@]}" .config/hypr/hyprland.conf .local/share/omarchy/version
 }
 
-setup_README() {
+setup_readme() {
   write_own "$HOME_DIR" "${OWN[@]}"
 }
 
@@ -299,14 +299,15 @@ check_rolled_back() {
 has_part() { grep -q '^[^#]' "$WORK/parts/$1.sh"; }
 
 check_guide() {
-  local guide="$1" extracted rc=0
+  local guide="$1" extracted rc=0 setup
+  setup="setup_$(printf %s "$guide" | tr A-Z- a-z_)"
   mkdir -p "$WORK/parts"
   test_start "$guide: no placeholder is left in a command"
   extracted="$(python3 "$SCRIPT_DIR/../framework/guide_blocks.py" "$GUIDES/$guide.md" "$WORK/parts" 2>&1)" || rc=$?
   assert_equals "0" "$rc" "the commands must run as written"
   [[ -z "$extracted" ]] || printf '%s\n' "$extracted"
   new_home
-  "setup_$guide"
+  "$setup"
   run_part "$guide" migrate
   check_migrated "$guide"
   if has_part cleanup; then

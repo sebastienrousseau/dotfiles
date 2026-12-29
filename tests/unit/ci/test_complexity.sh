@@ -54,7 +54,7 @@ same_ops() {
 mixed_ops() {
   a && b || c && d
 }
-test_chain() {
+chain_of_conditions() {
   [[ -n $a && -n $b && -n $c ]]
 }
 flat() {
@@ -77,7 +77,7 @@ test_start "complexity_each_operator_change_costs_one"
 assert_equals "4 3" "$(measure "$CX_TMP/sample.sh" mixed_ops | cut -d' ' -f1-2)" "a && b || c && d"
 
 test_start "complexity_counts_test_clause_operators"
-assert_equals "3 1" "$(measure "$CX_TMP/sample.sh" test_chain | cut -d' ' -f1-2)" "[[ a && b && c ]]"
+assert_equals "3 1" "$(measure "$CX_TMP/sample.sh" chain_of_conditions | cut -d' ' -f1-2)" "[[ a && b && c ]]"
 
 test_start "complexity_nloc_skips_blank_and_comment_lines"
 assert_equals "1 0 3" "$(measure "$CX_TMP/sample.sh" flat)" "flat(): header, echo, closing brace"

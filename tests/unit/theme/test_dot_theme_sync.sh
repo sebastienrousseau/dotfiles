@@ -724,8 +724,8 @@ mkdir -p "$XDG_CONFIG_HOME/firefox" "$HOME/.mozilla/firefox/abc.default" "$HOME/
 printf 'user_pref("layout.css.prefers-color-scheme.content-override", 0);\n' >"$XDG_CONFIG_HOME/firefox/user.js"
 cp "$XDG_CONFIG_HOME/firefox/user.js" "$HOME/.mozilla/firefox/abc.default/user.js"
 run_fn Linux <<'EOF'
-google-chrome() { :; }
-microsoft-edge() { :; }
+google-chrome() { :; } # Name asked for by Chrome
+microsoft-edge() { :; } # Name asked for by Edge
 reload_browsers fixture-dark
 printf 'RELOADED=%s\n' "${RELOADED[*]:-}"
 EOF

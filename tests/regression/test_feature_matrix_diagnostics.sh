@@ -49,7 +49,7 @@ fm_expect_config_unchanged() {
 
 # ── doctor ─────────────────────────────────────────────────────────────────
 
-test_fm_doctor() {
+test_fm_doctor_status_matches_its_errors() {
   test_start "fm_doctor"
   fm_run doctor
   # doctor.sh exits 1 when any probe errors, and its probes read the host:
@@ -242,7 +242,7 @@ fm_run_offline() {
   PATH="$saved_path"
 }
 
-test_fm_heal() {
+test_fm_heal_status_matches_its_repairs() {
   test_start "fm_heal"
   fm_run_offline doctor fix
   # heal exits 1 exactly when a repair failed, and says how many; offline,
@@ -294,7 +294,7 @@ fm_expect_health_rc() {
   fi
 }
 
-test_fm_health() {
+test_fm_health_renders_the_dashboard() {
   test_start "fm_health"
   fm_run doctor status
   fm_expect_health_rc
@@ -355,7 +355,7 @@ echo ""
 echo "── FEATURE-MATRIX: diagnostics (doctor, health, scoring) ──"
 echo ""
 
-test_fm_doctor
+test_fm_doctor_status_matches_its_errors
 test_fm_doctor_score
 test_fm_doctor_smoke
 test_fm_doctor_drift
@@ -363,9 +363,9 @@ test_fm_doctor_heal
 test_fm_doctor_audit
 test_fm_doctor_json
 test_fm_smoke_doctor_benchmark
-test_fm_heal
+test_fm_heal_status_matches_its_repairs
 test_fm_heal_dry_run
-test_fm_health
+test_fm_health_renders_the_dashboard
 test_fm_health_json
 test_fm_health_verbose
 test_fm_health_check_alias

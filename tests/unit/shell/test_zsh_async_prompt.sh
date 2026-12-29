@@ -45,6 +45,7 @@ case "\$1 \$*" in
   init*) cat <<'INIT'
 prompt_starship_precmd() { STARSHIP_CMD_STATUS=\$?; STARSHIP_JOBS_COUNT=0; }
 precmd_functions+=(prompt_starship_precmd)
+# Name asked for by Starship.
 starship_zle-keymap-select() { zle reset-prompt; }
 zle -N zle-keymap-select starship_zle-keymap-select
 setopt promptsubst

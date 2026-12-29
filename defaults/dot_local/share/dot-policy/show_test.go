@@ -8,7 +8,7 @@ import (
 	"testing"
 )
 
-func TestShow(t *testing.T) {
+func TestShowPrintsTheRulesInForce(t *testing.T) {
 	f := newFixture(t, samplePolicy)
 	f.env["DOT_AGENT_PROFILE"] = "apply"
 	code, out, _ := f.run("", "show", "--agent", "codex")
@@ -36,7 +36,7 @@ func TestShowWithoutAPolicy(t *testing.T) {
 	}
 }
 
-func TestShowErrors(t *testing.T) {
+func TestShowSaysWhyItCannot(t *testing.T) {
 	for _, tc := range []struct {
 		name, policy string
 		args         []string

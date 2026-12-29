@@ -21,7 +21,7 @@ class Archives(unittest.TestCase):
             "fixture", str(ROOT / "install/lib/installers.sh"), kind, str(path),
         ], capture_output=True, text=True, timeout=10)
 
-    def test_tar_matrix(self):
+    def test_only_a_valid_tar_is_unpacked(self):
         cases = ["valid", "absolute", "traversal", "symlink", "hardlink",
                  "fifo", "device", "duplicate", "backslash", "drive", "corrupt",
                  "parent", "alias", "double-slash"]
@@ -49,7 +49,7 @@ class Archives(unittest.TestCase):
                     result = self.guard("tar", path)
                     self.assertEqual(result.returncode == 0, case == "valid", result.stderr)
 
-    def test_zip_matrix(self):
+    def test_only_a_valid_zip_is_unpacked(self):
         with tempfile.TemporaryDirectory() as directory:
             for case in ("valid", "traversal", "absolute", "symlink", "backslash", "drive", "corrupt",
                          "parent", "alias", "double-slash"):

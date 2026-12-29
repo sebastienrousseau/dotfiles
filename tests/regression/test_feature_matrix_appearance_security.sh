@@ -31,7 +31,7 @@ fm_sandbox_setup
 
 # ── theme (read-only rows) ─────────────────────────────────────────────────
 
-test_fm_theme() {
+test_fm_theme_changes_nothing_without_a_choice() {
   # With no subcommand `dot theme` opens the picker. The harness captures
   # stderr, so ui_pick sees no tty, runs no selector (fzf/gum are gated on
   # `-t 2`, dot-ui on DOTFILES_NO_TUI) and reports that nothing changed —
@@ -146,7 +146,7 @@ test_fm_fonts_patch_usage() {
 
 # ── security ───────────────────────────────────────────────────────────────
 
-test_fm_backup() {
+test_fm_backup_archives_the_source() {
   # DOTFILES_BACKUP_SRC/DIR keep the archive inside the sandbox instead of
   # tarring the developer's real home.
   local src="$FM_SANDBOX/work/backup-src"
@@ -224,7 +224,7 @@ test_fm_encrypt_check_undetermined() {
   rm -f "$FM_SANDBOX/bin/uname"
 }
 
-test_fm_telemetry() {
+test_fm_telemetry_refuses_without_consent() {
   # Opt-in by design: without DOTFILES_TELEMETRY=1 the command must refuse
   # with rc=1 and say how to enable it, rather than disabling OS services
   # silently. The variable is cleared explicitly so a developer shell that
@@ -248,7 +248,7 @@ test_fm_telemetry() {
   fm_stub sudo 'exit 0'
 }
 
-test_fm_policy() {
+test_fm_policy_shows_every_check() {
   # Shows the policy and checks nothing: test_enforce_policies_fires.sh and
   # test_enforce_policies_outcomes.sh cover the scan.
   test_start "fm_policy"
@@ -321,7 +321,7 @@ echo ""
 echo "── FEATURE-MATRIX: appearance + security ──"
 echo ""
 
-test_fm_theme
+test_fm_theme_changes_nothing_without_a_choice
 test_fm_theme_list
 test_fm_theme_current
 test_fm_theme_set_missing
@@ -337,11 +337,11 @@ test_fm_smoke_fonts
 test_fm_smoke_fonts_install
 test_fm_fonts_patch_usage
 test_fm_smoke_tune
-test_fm_backup
+test_fm_backup_archives_the_source
 test_fm_encrypt_check
 test_fm_encrypt_check_undetermined
-test_fm_telemetry
-test_fm_policy
+test_fm_telemetry_refuses_without_consent
+test_fm_policy_shows_every_check
 test_fm_policy_audit_log_location
 test_fm_smoke_firewall
 test_fm_smoke_telemetry_apply

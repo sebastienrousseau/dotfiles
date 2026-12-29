@@ -102,7 +102,7 @@ for sh in "${shells[@]}"; do
 done
 
 # The security loader sources a tool's modules when the tool is there.
-test_security_loader() {
+test_security_loader_sources_the_modules_it_can() {
   local module
   mkdir -p "$SANDBOX/security"
   cp "$ALIASES/security/security.aliases.sh" "$SANDBOX/security/"
@@ -120,7 +120,7 @@ test_security_loader() {
       "$SANDBOX/security/security.aliases.sh" | xargs)" \
     "the firewall only in strict mode"
 }
-test_security_loader
+test_security_loader_sources_the_modules_it_can
 
 echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"
 [[ "$TESTS_FAILED" -eq 0 ]]

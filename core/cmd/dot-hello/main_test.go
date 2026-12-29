@@ -10,7 +10,7 @@ import (
 	"github.com/sebastienrousseau/dot-core/protocol"
 )
 
-func TestNegotiation(t *testing.T) {
+func TestHelloAgreesToEachAssurance(t *testing.T) {
 	request := protocol.Initialize{
 		Protocol: 1, Profile: protocol.HelloProfile, RequiredAssurance: protocol.AssuranceAudit,
 		Capabilities: append([]string(nil), protocol.HelloCapabilities...), Nonce: strings.Repeat("a", 64),

@@ -189,35 +189,35 @@ if command -v chmod >/dev/null; then
   #-----------------------------------------------------------------------------
   # User permissions
   chmod_u+x() { symbolic_permission u+x "$1"; } # Add execute for owner
-  chmod_u-x() { symbolic_permission u-x "$1"; } # Remove execute for owner
+  chmod_u-x() { symbolic_permission u-x "$1"; } # Name asked for by its users: remove execute for owner
   chmod_u+w() { symbolic_permission u+w "$1"; } # Add write for owner
-  chmod_u-w() { symbolic_permission u-w "$1"; } # Remove write for owner
+  chmod_u-w() { symbolic_permission u-w "$1"; } # Name asked for by its users: remove write for owner
   chmod_u+r() { symbolic_permission u+r "$1"; } # Add read for owner
-  chmod_u-r() { symbolic_permission u-r "$1"; } # Remove read for owner
+  chmod_u-r() { symbolic_permission u-r "$1"; } # Name asked for by its users: remove read for owner
 
   # Group permissions
   chmod_g+x() { symbolic_permission g+x "$1"; } # Add execute for group
-  chmod_g-x() { symbolic_permission g-x "$1"; } # Remove execute for group
+  chmod_g-x() { symbolic_permission g-x "$1"; } # Name asked for by its users: remove execute for group
   chmod_g+w() { symbolic_permission g+w "$1"; } # Add write for group
-  chmod_g-w() { symbolic_permission g-w "$1"; } # Remove write for group
+  chmod_g-w() { symbolic_permission g-w "$1"; } # Name asked for by its users: remove write for group
   chmod_g+r() { symbolic_permission g+r "$1"; } # Add read for group
-  chmod_g-r() { symbolic_permission g-r "$1"; } # Remove read for group
+  chmod_g-r() { symbolic_permission g-r "$1"; } # Name asked for by its users: remove read for group
 
   # Others permissions
   chmod_o+x() { symbolic_permission o+x "$1"; } # Add execute for others
-  chmod_o-x() { symbolic_permission o-x "$1"; } # Remove execute for others
+  chmod_o-x() { symbolic_permission o-x "$1"; } # Name asked for by its users: remove execute for others
   chmod_o+w() { symbolic_permission o+w "$1"; } # Add write for others
-  chmod_o-w() { symbolic_permission o-w "$1"; } # Remove write for others
+  chmod_o-w() { symbolic_permission o-w "$1"; } # Name asked for by its users: remove write for others
   chmod_o+r() { symbolic_permission o+r "$1"; } # Add read for others
-  chmod_o-r() { symbolic_permission o-r "$1"; } # Remove read for others
+  chmod_o-r() { symbolic_permission o-r "$1"; } # Name asked for by its users: remove read for others
 
   # Combined permissions
   chmod_a+x() { symbolic_permission a+x "$1"; } # Add execute for all
-  chmod_a-x() { symbolic_permission a-x "$1"; } # Remove execute for all
+  chmod_a-x() { symbolic_permission a-x "$1"; } # Name asked for by its users: remove execute for all
   chmod_a+w() { symbolic_permission a+w "$1"; } # Add write for all
-  chmod_a-w() { symbolic_permission a-w "$1"; } # Remove write for all
+  chmod_a-w() { symbolic_permission a-w "$1"; } # Name asked for by its users: remove write for all
   chmod_a+r() { symbolic_permission a+r "$1"; } # Add read for all
-  chmod_a-r() { symbolic_permission a-r "$1"; } # Remove read for all
+  chmod_a-r() { symbolic_permission a-r "$1"; } # Name asked for by its users: remove read for all
 
   # Recursive symbolic permissions
   chmod_ru+x() { symbolic_permission u+x "$1" -R; } # Recursive add execute for owner

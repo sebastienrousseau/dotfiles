@@ -20,8 +20,8 @@ export HOME="$WORK/home" GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1 \
   GIT_AUTHOR_DATE='1700000000 +0000' GIT_COMMITTER_DATE='1700000000 +0000' # the same commit has the same id
 unset GIT_DIR GIT_WORK_TREE XDG_CONFIG_HOME XDG_DATA_HOME XDG_STATE_HOME XDG_CACHE_HOME
 mkdir -p "$HOME/.local/bin" "$WORK/bin"
-test_key "$WORK/maintainer"
-test_key "$WORK/stranger"
+make_ssh_key "$WORK/maintainer"
+make_ssh_key "$WORK/stranger"
 signed_tree "$WORK/tree" "$WORK/maintainer"
 PATH="$WORK/bin:$PATH"
 
@@ -39,84 +39,84 @@ in_uninstall() {
 
 # ── the two clones ────────────────────────────────────────────────────────
 DIR="$WORK/checkout"
-c() { git -C "$DIR" "$@"; }
+checkout_git() { git -C "$DIR" "$@"; }
 sign_with "$WORK/maintainer"
 git init -q -b main "$DIR"
 printf 'secret/\n.env\n.DS_Store\n' >"$DIR/.gitignore"
 echo one >"$DIR/file"
 echo two >"$DIR/other"
-c add -A
-c commit -q -m one
-c remote add origin "$WORK/nowhere"
+checkout_git add -A
+checkout_git commit -q -m one
+checkout_git remote add origin "$WORK/nowhere"
 cp -R "$DIR" "$WORK/release"
-c update-ref refs/remotes/origin/main HEAD
+checkout_git update-ref refs/remotes/origin/main HEAD
 mv "$DIR" "$WORK/branch"
 DIR="$WORK/release"
-c "${SIGN_WITH[@]}" tag -s -m v0.1.0 v0.1.0
-c checkout -q --detach v0.1.0
-c update-ref -d refs/heads/main
+checkout_git "${SIGN_WITH[@]}" tag -s -m v0.1.0 v0.1.0
+checkout_git checkout -q --detach v0.1.0
+checkout_git update-ref -d refs/heads/main
 
 # ── and a clone with a submodule that has one itself ──────────────────────
-g() { git -c protocol.file.allow=always "$@"; }
+file_git() { git -c protocol.file.allow=always "$@"; }
 for r in deep sub top; do
   cp -R "$WORK/branch" "$WORK/make-$r"
   DIR="$WORK/make-$r"
-  [[ "$r" != sub ]] || g -C "$DIR" submodule --quiet add "$WORK/deep.git" libs/deep
-  [[ "$r" != top ]] || g -C "$DIR" submodule --quiet add "$WORK/sub.git" sub
-  c commit -q --allow-empty -m "$r"
+  [[ "$r" != sub ]] || file_git -C "$DIR" submodule --quiet add "$WORK/deep.git" libs/deep
+  [[ "$r" != top ]] || file_git -C "$DIR" submodule --quiet add "$WORK/sub.git" sub
+  checkout_git commit -q --allow-empty -m "$r"
   git clone -q --bare "$DIR" "$WORK/$r.git"
 done
-g clone -q --recursive "$WORK/top.git" "$WORK/submodule" 2>/dev/null
-g clone -q "$WORK/top.git" "$WORK/not-cloned"
+file_git clone -q --recursive "$WORK/top.git" "$WORK/submodule" 2>/dev/null
+file_git clone -q "$WORK/top.git" "$WORK/not-cloned"
 
 # new_commit: a commit on top of HEAD that nothing holds yet, in $NEW.
-new_commit() { NEW="$(c commit-tree -p HEAD -m mine 'HEAD^{tree}')"; }
+new_commit() { NEW="$(checkout_git commit-tree -p HEAD -m mine 'HEAD^{tree}')"; }
 own_tag() { # own_tag KEY|- NAME NAME-IN-TAG
   new_commit
-  if [[ "$1" == - ]]; then c tag -a -m "$3" "$3" "$NEW"; else
+  if [[ "$1" == - ]]; then checkout_git tag -a -m "$3" "$3" "$NEW"; else
     sign_with "$WORK/$1"
-    c "${SIGN_WITH[@]}" tag -s -m "$3" "$3" "$NEW"
+    checkout_git "${SIGN_WITH[@]}" tag -s -m "$3" "$3" "$NEW"
   fi
-  [[ "$2" == "$3" ]] || { c update-ref "refs/tags/$2" "refs/tags/$3" && c update-ref -d "refs/tags/$3"; }
+  [[ "$2" == "$3" ]] || { checkout_git update-ref "refs/tags/$2" "refs/tags/$3" && checkout_git update-ref -d "refs/tags/$3"; }
 }
 add_commits() {
   case "$1" in
-    commit-on-a-branch) new_commit && c update-ref refs/heads/side "$NEW" ;;
-    commit-on-head) c commit -q --allow-empty -m mine ;;
+    commit-on-a-branch) new_commit && checkout_git update-ref refs/heads/side "$NEW" ;;
+    commit-on-head) checkout_git commit -q --allow-empty -m mine ;;
     own-release-tag) own_tag - v9.9.0 v9.9.0 ;;
     strangers-release-tag) own_tag stranger v9.9.0 v9.9.0 ;;
     release-by-another-name) own_tag maintainer v9.9.0 v0.0.1 ;;
     own-tag) own_tag - mine mine ;;
     next-release) own_tag maintainer v0.2.0 v0.2.0 ;;
-    tag-on-remote) c tag v9.8.0 ;;
-    in-the-reflog) c commit -q --allow-empty -m mine && c reset -q --soft HEAD~1 && c update-ref -d ORIG_HEAD ;;
-    stash) echo later >"$DIR/file" && c stash push -q -m later ;;
+    tag-on-remote) checkout_git tag v9.8.0 ;;
+    in-the-reflog) checkout_git commit -q --allow-empty -m mine && checkout_git reset -q --soft HEAD~1 && checkout_git update-ref -d ORIG_HEAD ;;
+    stash) echo later >"$DIR/file" && checkout_git stash push -q -m later ;;
   esac
 }
 add_files() {
   case "$1" in
     changed) echo mine >"$DIR/file" ;;
-    staged) echo mine >"$DIR/file" && c add file ;;
+    staged) echo mine >"$DIR/file" && checkout_git add file ;;
     deleted) rm "${DIR:?}/file" ;;
     new) echo mine >"$DIR/with space" ;;
     ignored) mkdir "$DIR/secret" && echo mine >"$DIR/secret/note" ;;
     env) echo mine >"$DIR/.env" ;;
     leftover) echo x >"$DIR/.DS_Store" ;;
-    assume-unchanged) c update-index --assume-unchanged file && echo mine >"$DIR/file" ;;
-    skip-worktree) c update-index --skip-worktree file && echo mine >"$DIR/file" ;;
+    assume-unchanged) checkout_git update-index --assume-unchanged file && echo mine >"$DIR/file" ;;
+    skip-worktree) checkout_git update-index --skip-worktree file && echo mine >"$DIR/file" ;;
   esac
 }
 add_other() {
   local linked="$WORK/linked" own
   case "$1" in
-    worktree) c worktree add -q --detach "$linked" ;;
+    worktree) checkout_git worktree add -q --detach "$linked" ;;
     worktree-by-relative-path)
-      c worktree add -q --detach "$linked"
-      own="$(c rev-parse --absolute-git-dir)/worktrees/linked"
+      checkout_git worktree add -q --detach "$linked"
+      own="$(checkout_git rev-parse --absolute-git-dir)/worktrees/linked"
       printf '%s\n' "$(sed 's|/[^/]*|/..|g' <<<"$own")$linked/.git" | cut -c2- >"$own/gitdir"
       ;;
-    worktree-gone) c worktree add -q --detach "$linked" && rm -rf "${linked:?}" ;;
-    unreadable) own="$(c rev-parse --absolute-git-dir)" && rm "${own:?}/HEAD" ;;
+    worktree-gone) checkout_git worktree add -q --detach "$linked" && rm -rf "${linked:?}" ;;
+    unreadable) own="$(checkout_git rev-parse --absolute-git-dir)" && rm "${own:?}/HEAD" ;;
   esac
 }
 
@@ -151,7 +151,7 @@ folder_row() {
     add_other "$thing"
   done >/dev/null 2>&1
   DIR="$WORK/checkout"
-  [[ "$1" != switched-off ]] || c submodule --quiet deinit -f sub 2>/dev/null || rm -rf "${DIR:?}/sub/"*
+  [[ "$1" != switched-off ]] || checkout_git submodule --quiet deinit -f sub 2>/dev/null || rm -rf "${DIR:?}/sub/"*
   found="$(in_uninstall local_work "$DIR")"
   in_uninstall remove_source "$DIR" "$found" >/dev/null
   [[ ! -e "$DIR" && ! -L "$DIR" ]] || gone=no

@@ -11,8 +11,8 @@ import (
 	"testing"
 )
 
-// TestDispatch covers every subcommand branch and the exit code each returns.
-func TestDispatch(t *testing.T) {
+// TestEachSubcommandHasItsExitCode covers every subcommand branch and the exit code each returns.
+func TestEachSubcommandHasItsExitCode(t *testing.T) {
 	tests := []struct {
 		name     string
 		args     []string

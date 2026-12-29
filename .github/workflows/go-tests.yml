@@ -49,7 +49,7 @@ jobs:
         # presence, the notification backend, terminal detection, /dev/tty).
         # core is at 82.0%: the sandbox's lockdown runs in a child that then
         # becomes the plugin, so it never ends as itself and cannot write what
-        # it covered. TestLinuxContainment checks what it does instead.
+        # it covered. TestLinuxSandboxWritesOnlyToItsStage checks what it does instead.
         include:
           - {module: core, dir: core, floor: "81.0"}
           - {module: dot-ai-tui, dir: defaults/dot_local/share/dot-ai-tui, floor: "98.0"}

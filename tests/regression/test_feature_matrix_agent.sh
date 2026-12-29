@@ -76,7 +76,7 @@ test_fm_clean_cache() {
   fm_expect_out "Cleared"
 }
 
-test_fm_prewarm() {
+test_fm_prewarm_completes_the_caches() {
   test_start "fm_prewarm"
   fm_run shell update --prewarm
   fm_expect_rc 0
@@ -109,7 +109,7 @@ test_fm_env_xdg_cache_home() {
   fi
 }
 
-test_fm_docs() {
+test_fm_docs_renders_the_readme() {
   # Rendered through glow when it is installed, plain cat otherwise; the
   # README's tagline survives both.
   test_start "fm_docs"
@@ -119,7 +119,7 @@ test_fm_docs() {
   fm_expect_out "Declarative dotfiles"
 }
 
-test_fm_learn() {
+test_fm_learn_refuses_without_a_tty() {
   # The tour is gum-driven and must refuse without a TTY rather than hanging.
   # The sandbox stubs gum, so the TTY gate is the one that fires (stdout is a
   # file under fm_run) and the refusal is rc 1 on every host.
@@ -134,7 +134,7 @@ test_fm_smoke_sandbox() { fm_smoke sandbox; }
 
 # ── meta: keys ─────────────────────────────────────────────────────────────
 
-test_fm_keys() {
+test_fm_keys_lists_the_keybindings() {
   # cmd_keys used to probe only docs/KEYS.md and then fall back to
   # scripts/diagnostics/keys.sh; neither is in the tree, so a bare `dot keys`
   # could only report "Keys script not found". It reads docs/security/KEYS.md.
@@ -173,7 +173,7 @@ test_fm_keys_sign_check_ssh() {
 
 # ── mcp ────────────────────────────────────────────────────────────────────
 
-test_fm_mcp() {
+test_fm_mcp_checks_the_shipped_servers() {
   # The doctor audits the shipped mcp_servers.json against the shipped
   # policy, lock, registry and server card: all checkout files, so the
   # verdict is "healthy" (rc 0) everywhere. Only a real policy regression
@@ -314,7 +314,7 @@ test_fm_mcp_unknown() {
 # before dispatching without it, and the rows' output assertions already
 # fail in that case. Their rc is therefore pinned to the with-jq contract.
 
-test_fm_mode() {
+test_fm_mode_shows_the_current_profile() {
   test_start "fm_mode"
   fm_run agent mode
   fm_expect_rc 0
@@ -554,7 +554,7 @@ test_fm_config_agent_mode_env() {
 
 # ── agent ──────────────────────────────────────────────────────────────────
 
-test_fm_agent() {
+test_fm_agent_shows_the_current_profile() {
   test_start "fm_agent"
   fm_run agent
   fm_expect_rc 0
@@ -1035,15 +1035,15 @@ test_fm_smoke_env_dotfiles_fonts
 test_fm_smoke_upgrade_yes
 test_fm_cache_refresh
 test_fm_clean_cache
-test_fm_prewarm
+test_fm_prewarm_completes_the_caches
 test_fm_env_xdg_cache_home
-test_fm_docs
-test_fm_learn
+test_fm_docs_renders_the_readme
+test_fm_learn_refuses_without_a_tty
 test_fm_smoke_sandbox
-test_fm_keys
+test_fm_keys_lists_the_keybindings
 test_fm_keys_sign_check
 test_fm_keys_sign_check_ssh
-test_fm_mcp
+test_fm_mcp_checks_the_shipped_servers
 test_fm_mcp_doctor
 test_fm_mcp_doctor_json
 test_fm_mcp_registry
@@ -1052,7 +1052,7 @@ test_fm_env_mcp_registry_config
 test_fm_config_mcp_registry_json
 test_fm_mcp_serve
 test_fm_mcp_unknown
-test_fm_mode
+test_fm_mode_shows_the_current_profile
 test_fm_mode_list
 test_fm_mode_current
 test_fm_mode_show
@@ -1068,7 +1068,7 @@ test_fm_mode_unknown
 test_fm_env_agent_profile_config
 test_fm_config_agent_profiles_json
 test_fm_config_agent_mode_env
-test_fm_agent
+test_fm_agent_shows_the_current_profile
 test_fm_agent_card
 test_fm_agent_card_json
 test_fm_env_agent_card_config

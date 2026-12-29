@@ -127,12 +127,12 @@ ssh-keygen -q -t ed25519 -N '' -C trusted -f "$R/trusted" >/dev/null
 ssh-keygen -q -t ed25519 -N '' -C other -f "$R/other" >/dev/null
 TRUSTED_SIGNERS="tester@example.invalid namespaces=\"git\" $(cut -d' ' -f1,2 "$R/trusted.pub")"
 
-g() { git -C "$R/repo" -c commit.gpgsign=false -c tag.gpgSign=false -c user.name=t -c user.email=tester@example.invalid -c gpg.format=ssh "$@"; }
+fixture_git() { git -C "$R/repo" -c commit.gpgsign=false -c tag.gpgSign=false -c user.name=t -c user.email=tester@example.invalid -c gpg.format=ssh "$@"; }
 git init -q "$R/repo"
-g commit -q --allow-empty -m one
-g -c user.signingkey="$R/trusted" tag -s -m signed v1.0.0
-g -c user.signingkey="$R/other" tag -s -m other v1.0.1
-g tag -a -m unsigned v1.0.2
+fixture_git commit -q --allow-empty -m one
+fixture_git -c user.signingkey="$R/trusted" tag -s -m signed v1.0.0
+fixture_git -c user.signingkey="$R/other" tag -s -m other v1.0.1
+fixture_git tag -a -m unsigned v1.0.2
 
 verify() { (source "$REPO_ROOT/install.sh" >/dev/null 2>&1 && verify_release_tag "$R/repo" "$1" "$TRUSTED_SIGNERS"); }
 
@@ -149,24 +149,24 @@ verify v1.0.2
 assert_not_equals "0" "$?" "annotated but unsigned"
 
 test_start "real_git_rejects_head_off_the_tag"
-g commit -q --allow-empty -m two
+fixture_git commit -q --allow-empty -m two
 verify v1.0.0
 assert_not_equals "0" "$?" "good tag, but HEAD is another commit"
 
 test_start "real_git_rejects_an_old_tag_under_a_new_name"
-g update-ref refs/tags/v2.0.0 "$(g rev-parse v1.0.0)"
-g checkout -q v1.0.0
+fixture_git update-ref refs/tags/v2.0.0 "$(fixture_git rev-parse v1.0.0)"
+fixture_git checkout -q v1.0.0
 verify v2.0.0
 assert_not_equals "0" "$?" "a good signature, on v1.0.0"
 
 test_start "real_git_rejects_a_checkout_without_a_head"
-g symbolic-ref HEAD refs/heads/not-there
+fixture_git symbolic-ref HEAD refs/heads/not-there
 verify v1.0.0
 assert_not_equals "0" "$?" "a good tag, but nothing says what is checked out"
-g checkout -q v1.0.0
+fixture_git checkout -q v1.0.0
 
 test_start "real_git_default_signers_reject_a_foreign_key"
-(source "$REPO_ROOT/install.sh" >/dev/null 2>&1 && g checkout -q v1.0.0 && verify_release_tag "$R/repo" v1.0.0)
+(source "$REPO_ROOT/install.sh" >/dev/null 2>&1 && fixture_git checkout -q v1.0.0 && verify_release_tag "$R/repo" v1.0.0)
 assert_not_equals "0" "$?" "the embedded signers do not trust the throwaway key"
 
 echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"

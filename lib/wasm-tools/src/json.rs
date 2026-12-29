@@ -1114,7 +1114,7 @@ mod tests {
     }
 
     #[test]
-    fn derived_traits_behave() {
+    fn a_json_value_copies_and_compares() {
         let a = get(DOC, "dotfiles_version").unwrap();
         let b = a;
         assert_eq!(a, b);

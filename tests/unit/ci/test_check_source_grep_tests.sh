@@ -112,7 +112,7 @@ assert_file_contains "$WORK/err" "1 line(s) below the ceiling" "ratchet suggeste
 test_start "srcgrep_flags_permissive_feature_matrix_rows"
 cat >"$WORK/repo/tests/unit/test_fm_rows.sh" <<'EOF'
 #!/usr/bin/env bash
-test_fm_bare() {
+test_fm_run_without_outcome() {
   fm_run thing
   fm_expect_rc_in 0 1
 }
@@ -121,7 +121,7 @@ test_fm_with_outcome() {
   fm_expect_rc_in 0 1 # host-dependent: explained here
   fm_expect_out "ok"
 }
-test_fm_exact() {
+test_fm_run_with_exact_status() {
   fm_run thing
   fm_expect_rc 0
 }

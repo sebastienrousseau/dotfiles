@@ -55,7 +55,7 @@ func restored(t *testing.T, e *Engine) {
 	}
 }
 
-func TestCommitRollback(t *testing.T) {
+func TestRollbackRestoresACommittedPlan(t *testing.T) {
 	e, p, b := setup(t)
 	if _, err := e.Prepare(p, b); err != nil {
 		t.Fatal(err)
@@ -89,7 +89,7 @@ func TestCrossRootPlanRejected(t *testing.T) {
 	restored(t, e)
 }
 
-func TestModePolicy(t *testing.T) {
+func TestAnUnsafeFileModeIsRefused(t *testing.T) {
 	for _, mode := range []os.FileMode{os.ModeSetuid | 0600, os.ModeSetgid | 0600, os.ModeSticky | 0600, 0300} {
 		t.Run(mode.String(), func(t *testing.T) {
 			e, _, _ := setup(t)
@@ -114,7 +114,7 @@ func TestModePolicy(t *testing.T) {
 	})
 }
 
-func TestCrashBoundaries(t *testing.T) {
+func TestRecoveryRestoresEveryCrashPoint(t *testing.T) {
 	for _, point := range []string{"prepared", "committing", "flushed-0", "renamed-0", "flushed-1", "renamed-1"} {
 		t.Run(point, func(t *testing.T) {
 			restored(t, crashAndRecover(t, point))
@@ -233,7 +233,7 @@ func TestRollbackCrashAndTruncatedWAL(t *testing.T) {
 	}
 }
 
-func TestPolicy(t *testing.T) {
+func TestTheEngineRefusesUnsafeInput(t *testing.T) {
 	e, p, b := setup(t)
 	if other, err := Open(e.Root.Name()); err == nil {
 		other.Close()
@@ -250,7 +250,7 @@ func TestPolicy(t *testing.T) {
 	}
 }
 
-func TestCanonicalProfile(t *testing.T) {
+func TestCanonicalRefusesUnportableValues(t *testing.T) {
 	b, err := Canonical(map[string]any{"z": "<>&", "a": uint64(42)})
 	if err != nil || string(b) != `{"a":42,"z":"<>&"}` {
 		t.Fatal(string(b), err)
@@ -263,7 +263,7 @@ func TestCanonicalProfile(t *testing.T) {
 }
 
 // A real process exit, not just a returned error, proves no deferred cleanup is required.
-func TestProcessCrash(t *testing.T) {
+func TestRecoveryNeedsNoCleanupAfterExit(t *testing.T) {
 	if root := os.Getenv("DOT_TEST_CRASH_ROOT"); root != "" {
 		e, err := Open(root)
 		if err != nil {
@@ -284,7 +284,7 @@ func TestProcessCrash(t *testing.T) {
 	}
 	root := e.Root.Name()
 	e.Close()
-	cmd := exec.Command(os.Args[0], "-test.run=^TestProcessCrash$")
+	cmd := exec.Command(os.Args[0], "-test.run=^TestRecoveryNeedsNoCleanupAfterExit$")
 	cmd.Env = append(os.Environ(), "DOT_TEST_CRASH_ROOT="+root)
 	err := cmd.Run()
 	var exit *exec.ExitError

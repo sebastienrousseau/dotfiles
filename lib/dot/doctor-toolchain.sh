@@ -80,7 +80,7 @@ _doctor_core_shells() {
   _doctor_setup
   for cmd in zsh fish starship; do
     if check_cmd "$cmd"; then
-      cmd_path="$(get_cmd_path "$cmd")"
+      cmd_path="$(command_path "$cmd")"
       _ok "$cmd" "$(pretty_path "$cmd_path") ($(tool_source "$cmd_path"))"
     elif [[ "$cmd" == "fish" ]]; then
       _warn "$cmd" "optional"
@@ -90,10 +90,10 @@ _doctor_core_shells() {
   done
 
   if check_cmd "nu"; then
-    cmd_path="$(get_cmd_path "nu")"
+    cmd_path="$(command_path "nu")"
     _ok "nu" "$(pretty_path "$cmd_path") ($(tool_source "$cmd_path"))"
   elif check_cmd "nushell"; then
-    cmd_path="$(get_cmd_path "nushell")"
+    cmd_path="$(command_path "nushell")"
     _ok "nu" "$(pretty_path "$cmd_path") ($(tool_source "$cmd_path"))"
   else
     _warn "nu" "optional"
@@ -121,9 +121,9 @@ _doctor_modern_cli_tools() {
   _section "Modern CLI Tools"
   for cmd in rg bat chezmoi fzf zoxide atuin yazi zellij; do
     if check_cmd "$cmd"; then
-      _ok "$cmd" "$(pretty_path "$(get_cmd_path "$cmd")")"
+      _ok "$cmd" "$(pretty_path "$(command_path "$cmd")")"
     elif [[ "$cmd" == "bat" ]] && check_cmd "batcat"; then
-      _ok "$cmd" "$(pretty_path "$(get_cmd_path "batcat")") (batcat)"
+      _ok "$cmd" "$(pretty_path "$(command_path "batcat")") (batcat)"
     elif [[ "$cmd" == "chezmoi" ]]; then
       _fail "$cmd" "missing"
     else
@@ -138,7 +138,7 @@ _doctor_infrastructure() {
   _section "Infrastructure"
   for cmd in pueue wasmtime nix sops age hyperfine; do
     if check_cmd "$cmd"; then
-      _ok "$cmd" "$(pretty_path "$(get_cmd_path "$cmd")")"
+      _ok "$cmd" "$(pretty_path "$(command_path "$cmd")")"
     elif [[ "$cmd" == "nix" ]]; then
       _ok "$cmd" "optional (not installed)"
     else
@@ -147,7 +147,7 @@ _doctor_infrastructure() {
   done
 
   if check_cmd pueue; then
-    if "$(get_cmd_path pueue)" status >/dev/null 2>&1; then
+    if "$(command_path pueue)" status >/dev/null 2>&1; then
       _ok "pueue daemon" "running"
     else
       _ok "pueue daemon" "not running; silent-run starts it"

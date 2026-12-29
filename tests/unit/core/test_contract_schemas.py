@@ -19,7 +19,7 @@ def validator(name):
 
 
 class Contracts(unittest.TestCase):
-    def test_schema_valid(self):
+    def test_the_contract_schema_is_a_schema(self):
         Draft202012Validator.check_schema(SCHEMA)
 
     def test_manifest_and_downgrade(self):
@@ -33,7 +33,7 @@ class Contracts(unittest.TestCase):
                            ("assurance", "os-enforced"), ("executable", "from-PATH")]:
             self.assertFalse(v.is_valid(dict(good, **{key: value})))
 
-    def test_plan(self):
+    def test_a_plan_follows_its_schema(self):
         absent = {"exists": False, "sha256": "", "mode": 0, "uid": 0, "gid": 0}
         after = dict(absent, exists=True, sha256="b" * 64, mode=384)
         plan = {"version": 1, "root_id": "d" * 64, "nonce": "a" * 64, "plugin_digest": "b" * 64,

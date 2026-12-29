@@ -42,18 +42,18 @@ class LogV1(unittest.TestCase):
     def tearDown(self):
         self.tmp.cleanup()
 
-    def assertValid(self, rec):
+    def assert_valid(self, rec):
         errors = [e.message for e in VALIDATOR.iter_errors(rec)]
         self.assertEqual(errors, [], rec)
 
-    def test_schema_is_valid(self):
+    def test_the_log_schema_is_a_schema(self):
         Draft202012Validator.check_schema(SCHEMA)
 
     def test_hostile_values_stay_one_valid_line(self):
         run("dot_log warn odd 'quote=a \"b\" c' 'slash=x\\y' $'nl=one\\ntwo' $'ctl=a\\x01b\\x7f' 'eq=k=v' bare",
             self.state)
         (rec,) = records(self.state, "cli")
-        self.assertValid(rec)
+        self.assert_valid(rec)
         self.assertEqual(rec["data"], {"quote": 'a "b" c', "slash": "x\\y", "nl": "one\ntwo",
                                        "ctl": "ab", "eq": "k=v", "bare": ""})
         self.assertEqual((rec["level"], rec["event"], rec["trace_id"]), ("warn", "odd", "trace-1"))
@@ -63,7 +63,7 @@ class LogV1(unittest.TestCase):
             DOT_LOG_DOMAIN="doctor")
         doctor, agent = records(self.state, "doctor"), records(self.state, "agent")
         for rec in doctor + agent:
-            self.assertValid(rec)
+            self.assert_valid(rec)
         self.assertEqual(doctor[0]["data"], {"name": "startup", "value": "142", "unit": "ms"})
         self.assertEqual((agent[0]["domain"], agent[0]["event"]), ("agent", "session_start"))
 

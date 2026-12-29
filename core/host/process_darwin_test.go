@@ -11,7 +11,7 @@ import (
 	"golang.org/x/sys/unix"
 )
 
-func TestOnlyZombies(t *testing.T) {
+func TestAGroupOfZombiesIsHarmless(t *testing.T) {
 	if !onlyZombies(nil) {
 		t.Fatal("absent group should be harmless")
 	}

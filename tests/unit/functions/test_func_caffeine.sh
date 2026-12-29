@@ -61,8 +61,8 @@ reset() {
   [[ -z "${1:-}" ]] || echo "$1" >"$LOCK"
   [[ -z "${2:-}" ]] || echo "$2" >"$STATE"
 }
-# process: start something to be stopped; sets PID.
-process() {
+# start_process: start something to be stopped; sets PID.
+start_process() {
   "$REAL_SLEEP" 60 >/dev/null 2>&1 &
   PID=$!
   STARTED+=("$PID")
@@ -168,7 +168,7 @@ assert_contains "Could not stop daemon process, removing lockfile" "$OUT" "says 
 assert_equals "" "$(ls "$CONFIG")" "and leaves no file"
 
 test_start "macos_runs_caffeinate"
-process
+start_process
 old="$PID"
 reset "$$" "$old"
 run_caffeine Darwin start

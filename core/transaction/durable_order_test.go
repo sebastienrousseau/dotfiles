@@ -102,10 +102,10 @@ func wantOrder(t *testing.T, seen *[]string, want ...string) {
 	*seen = nil
 }
 
-// TestDurableOrder pins the order of the journal records and the renames.
+// TestTheJournalIsWrittenBeforeTheRename pins the order of the journal records and the renames.
 // A target may change only after COMMITTING, and COMMITTED may be recorded
 // only after every target changed.
-func TestDurableOrder(t *testing.T) {
+func TestTheJournalIsWrittenBeforeTheRename(t *testing.T) {
 	e, plan, artifacts := setup(t)
 	plan.Effects = []Effect{{Kind: "sync", Target: "managed-root", FailurePolicy: "required"}}
 	seen := observe(t, e)

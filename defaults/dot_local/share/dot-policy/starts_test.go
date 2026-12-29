@@ -62,7 +62,7 @@ func TestDecideSystemFindsACommandWhereverItStarts(t *testing.T) {
 	}
 }
 
-func TestCommandStarts(t *testing.T) {
+func TestEveryCommandInALineIsFound(t *testing.T) {
 	for in, want := range map[string][]int{
 		"": nil, "ls": {0}, "then ls x": {1}, "sudo -u root rm x": {0, 2, 3}, "sudo git add rm": {0, 1},
 		"find . -exec rm x ;": {0, 3}, "case x in a) ls": {0, 4}, "timeout $T rm": {0, 1, 2}, "xargs -r": {0},

@@ -59,8 +59,8 @@ PATH="$WORK/bin:$PATH"
 REMOTE="$WORK/sebastienrousseau/dotfiles.git" CHECKOUT="$WORK/checkout"
 git init -q --bare -b main "$REMOTE"
 ln -s "$REMOTE" "$WORK/someone/dotfiles.git"
-r() { git -C "$REMOTE" "$@"; }
-TREE="$(r mktree </dev/null)"
+remote_git() { git -C "$REMOTE" "$@"; }
+TREE="$(remote_git mktree </dev/null)"
 ssh_sign=(-c gpg.format=ssh -c commit.gpgsign=true)
 # commit NAME SIGNER PARENT...: make refs/keep/NAME.
 commit() {
@@ -70,17 +70,17 @@ commit() {
   for p in "$@"; do parents+=(-p "refs/keep/$p"); done
   case "$who" in
     maintainer | stranger)
-      new="$(r "${ssh_sign[@]}" -c user.signingkey="$WORK/$who" commit-tree -S ${parents[@]+"${parents[@]}"} -m "$name" "$TREE")"
+      new="$(remote_git "${ssh_sign[@]}" -c user.signingkey="$WORK/$who" commit-tree -S ${parents[@]+"${parents[@]}"} -m "$name" "$TREE")"
       ;;
-    *) new="$(r commit-tree ${parents[@]+"${parents[@]}"} -m "$name" "$TREE")" ;;
+    *) new="$(remote_git commit-tree ${parents[@]+"${parents[@]}"} -m "$name" "$TREE")" ;;
   esac
   case "$who" in github | newkey | forged)
-    new="$(r cat-file commit "$new" | awk -v who="$who" '
+    new="$(remote_git cat-file commit "$new" | awk -v who="$who" '
       /^$/ && !done { print "gpgsig -----BEGIN PGP SIGNATURE-----\n \n " who "\n -----END PGP SIGNATURE-----"; done = 1 }
-      { print }' | r hash-object -t commit -w --stdin)"
+      { print }' | remote_git hash-object -t commit -w --stdin)"
     ;;
   esac
-  r update-ref "refs/keep/$name" "$new"
+  remote_git update-ref "refs/keep/$name" "$new"
   NAMES+="$new=${name%%-*} "
 }
 NAMES=" "
@@ -94,14 +94,14 @@ commit 6 maintainer 1
 commit 3 maintainer 2 6
 commit 7 maintainer
 for who in maintainer github newkey unsigned stranger forged; do commit "4-$who" "$who" 3; done
-r update-ref refs/keep/4 refs/keep/4-newkey # what a release at 4 is of
+remote_git update-ref refs/keep/4 refs/keep/4-newkey # what a release at 4 is of
 # tag NAME COMMIT: refs/keep/NAME-COMMIT-signed and -unsigned.
 tag() {
-  r tag -a -m "$1" "$1" "refs/keep/$2"
-  r update-ref "refs/keep/$1-$2-unsigned" "refs/tags/$1"
-  r "${ssh_sign[@]}" -c user.signingkey="$WORK/maintainer" tag -f -s -m "$1" "$1" "refs/keep/$2" >/dev/null
-  r update-ref "refs/keep/$1-$2-signed" "refs/tags/$1"
-  r update-ref -d "refs/tags/$1"
+  remote_git tag -a -m "$1" "$1" "refs/keep/$2"
+  remote_git update-ref "refs/keep/$1-$2-unsigned" "refs/tags/$1"
+  remote_git "${ssh_sign[@]}" -c user.signingkey="$WORK/maintainer" tag -f -s -m "$1" "$1" "refs/keep/$2" >/dev/null
+  remote_git update-ref "refs/keep/$1-$2-signed" "refs/tags/$1"
+  remote_git update-ref -d "refs/tags/$1"
 }
 for n in 2 3 4 6 7; do tag v0.1.0 "$n"; done
 tag v0.8.0 1
@@ -109,26 +109,26 @@ tag v0.9.0 2
 tag v0.10.0 3
 
 git init -q -b main "$CHECKOUT"
-c() { git -C "$CHECKOUT" "$@"; }
-c remote add origin "$REMOTE"
-c config branch.main.remote origin
-c config branch.main.merge refs/heads/main
-c fetch -q origin '+refs/keep/*:refs/keep/*'
+checkout_git() { git -C "$CHECKOUT" "$@"; }
+checkout_git remote add origin "$REMOTE"
+checkout_git config branch.main.remote origin
+checkout_git config branch.main.merge refs/heads/main
+checkout_git fetch -q origin '+refs/keep/*:refs/keep/*'
 
 # facts INSECURE ORIGIN ASKED INSTALLER: make them so.
 facts() {
   local url="$REMOTE"
   [[ "$2" != other ]] || url="$WORK/someone/dotfiles.git"
-  c config remote.origin.url "$url"
-  c config --unset dotfiles.allowedSigners
+  checkout_git config remote.origin.url "$url"
+  checkout_git config --unset dotfiles.allowedSigners
   case "$3" in
-    unreadable) c config dotfiles.allowedSigners '~no-such-user-here/signers' ;;
-    stranger) c config dotfiles.allowedSigners "$WORK/signers" ;;
+    unreadable) checkout_git config dotfiles.allowedSigners '~no-such-user-here/signers' ;;
+    stranger) checkout_git config dotfiles.allowedSigners "$WORK/signers" ;;
   esac
   rm -f "${WORK:?}/tree/install.sh"
   [[ "$4" != yes ]] || cp "$WORK/install.sh" "$WORK/tree/install.sh"
-  c tag --list | while IFS= read -r t; do c update-ref -d "refs/tags/$t"; done
-  r tag --list | while IFS= read -r t; do r update-ref -d "refs/tags/$t"; done
+  checkout_git tag --list | while IFS= read -r t; do checkout_git update-ref -d "refs/tags/$t"; done
+  remote_git tag --list | while IFS= read -r t; do remote_git update-ref -d "refs/tags/$t"; done
 }
 # run INSECURE ORIGIN FUNCTION ARGUMENTS...: it, in a shell of its own, as the
 # commands run it.
@@ -146,19 +146,19 @@ branch_row() {
   facts "$1" "$2" "$3" "$4"
   [[ "$tip" != 4 ]] || tip="4-$5"
   [[ "$old" != 4 ]] || old="4-$5"
-  r update-ref refs/heads/main "refs/keep/$tip"
-  [[ "$6" == - ]] || r update-ref refs/tags/v0.1.0 "refs/keep/v0.1.0-${6%:*}-${6#*:}"
-  c update-ref -d refs/remotes/origin/main
-  c update-ref refs/remotes/origin/main "refs/keep/$old"
-  c checkout -q -B main "refs/keep/$8"
-  c config branch.main.remote origin
-  c config branch.main.merge refs/heads/main
+  remote_git update-ref refs/heads/main "refs/keep/$tip"
+  [[ "$6" == - ]] || remote_git update-ref refs/tags/v0.1.0 "refs/keep/v0.1.0-${6%:*}-${6#*:}"
+  checkout_git update-ref -d refs/remotes/origin/main
+  checkout_git update-ref refs/remotes/origin/main "refs/keep/$old"
+  checkout_git checkout -q -B main "refs/keep/$8"
+  checkout_git config branch.main.remote origin
+  checkout_git config branch.main.merge refs/heads/main
   if run "$1" "$2" _dot_update_branch "$CHECKOUT" main; then
-    to="$(name_of "$(c rev-parse refs/remotes/origin/main)") $(name_of "$(c rev-parse HEAD)")"
+    to="$(name_of "$(checkout_git rev-parse refs/remotes/origin/main)") $(name_of "$(checkout_git rev-parse HEAD)")"
   else
     to=refused
     # What is refused leaves everything where it was.
-    [[ "$(name_of "$(c rev-parse refs/remotes/origin/main)") $(name_of "$(c rev-parse HEAD)")" == "$7 $8" && -z "$(c tag --list)" ]] ||
+    [[ "$(name_of "$(checkout_git rev-parse refs/remotes/origin/main)") $(name_of "$(checkout_git rev-parse HEAD)")" == "$7 $8" && -z "$(checkout_git tag --list)" ]] ||
       to="refused, but moved"
   fi
   printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n' "$1" "$2" "$3" "$4" "$5" "$6" "$7" "$8" "$9" "$to"
@@ -172,17 +172,17 @@ release_row() {
   [[ "$5" == yes ]] || signed=unsigned
   for n in 8-1 9-2 10-3; do
     [[ "${n%-*}" == "$7" ]] || continue
-    r update-ref "refs/tags/v0.$7.0" "refs/keep/v0.$7.0-${n#*-}-$signed"
+    remote_git update-ref "refs/tags/v0.$7.0" "refs/keep/v0.$7.0-${n#*-}-$signed"
   done
   [[ "$7" == 9 ]] || signed=signed
-  c update-ref refs/tags/v0.9.0 "refs/keep/v0.9.0-2-$signed"
-  c checkout -q --detach v0.9.0
+  checkout_git update-ref refs/tags/v0.9.0 "refs/keep/v0.9.0-2-$signed"
+  checkout_git checkout -q --detach v0.9.0
   if run "$1" "$2" _dot_update_release "$CHECKOUT"; then
-    to="$(c describe --tags --exact-match HEAD)"
+    to="$(checkout_git describe --tags --exact-match HEAD)"
     to="${to#v0.}" to="${to%.0}"
   else
     to=refused
-    [[ "$(c describe --tags --exact-match HEAD) $(c tag --list)" == "v0.9.0 v0.9.0" ]] || to="refused, but moved"
+    [[ "$(checkout_git describe --tags --exact-match HEAD) $(checkout_git tag --list)" == "v0.9.0 v0.9.0" ]] || to="refused, but moved"
   fi
   printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n' "$1" "$2" "$3" "$4" "$5" "$6" "$7" "$to"
 }

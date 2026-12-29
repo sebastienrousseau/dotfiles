@@ -4,7 +4,7 @@
 # shellcheck disable=SC1090,SC1091,SC2034
 # Mode and backend tests for the `hash` CLI.
 #
-# get_hash_cmd() picks a backend per algorithm with a three-way
+# hash_command() picks a backend per algorithm with a three-way
 # preference (GNU *sum, then the BSD/macOS tool, then openssl). Which
 # arm runs depends entirely on what is installed, so each case below
 # runs the script with a PATH holding only the backends that arm needs.
@@ -60,7 +60,7 @@ _mkdigest() {
   cat >"$dir/$name" <<EOF
 #!/usr/bin/env bash
 # style=$style
-_data() {
+_file_or_stdin() {
   if [[ "\$#" -gt 0 ]]; then
     for a in "\$@"; do
       case "\$a" in -*) continue ;; esac
@@ -70,7 +70,7 @@ _data() {
   fi
   cat
 }
-_data "\$@" | python3 -c '
+_file_or_stdin "\$@" | python3 -c '
 import hashlib, sys
 print(hashlib.new("$algo", sys.stdin.buffer.read()).hexdigest())
 ' | {

@@ -205,6 +205,7 @@ path_without() {
 }
 
 # Start a new test case
+# Name asked for by every test file.
 test_start() {
   CURRENT_TEST="$1"
   ((TESTS_RUN++)) || true
@@ -504,6 +505,7 @@ assert_not_contains() {
 # neither of the others. Say only what is missing, in words that do not change
 # from run to run: tools/ci/check-test-skips.sh fails CI on a reason that
 # tests/allowed-skips.tsv does not have for that system.
+# Name asked for by every test file.
 test_skip() {
   TESTS_SKIPPED=$((TESTS_SKIPPED + 1))
   printf 'SKIP: %s%s\n' "$1" "${CURRENT_TEST:+ [$CURRENT_TEST]}"
@@ -528,6 +530,7 @@ print_summary() {
 }
 
 # Alias for print_summary
+# Name asked for by every test file.
 test_summary() {
   print_summary
 }

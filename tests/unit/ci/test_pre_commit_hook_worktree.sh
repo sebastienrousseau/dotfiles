@@ -28,13 +28,13 @@ stub_checks() {
   chmod +x "$1/scripts/diagnostics/secret-governance.sh" "$1/scripts/git-hooks/pre-commit-audit.sh"
 }
 
-g() { git -c user.name=t -c user.email=t@example.invalid -c commit.gpgsign=false "$@"; }
+fixture_git() { git -c user.name=t -c user.email=t@example.invalid -c commit.gpgsign=false "$@"; }
 
 git init -q "$MAIN"
 stub_checks "$MAIN" main
-g -C "$MAIN" add -A
-g -C "$MAIN" -c core.hooksPath=/dev/null commit -q -m init
-g -C "$MAIN" worktree add -q -b side "$LINKED"
+fixture_git -C "$MAIN" add -A
+fixture_git -C "$MAIN" -c core.hooksPath=/dev/null commit -q -m init
+fixture_git -C "$MAIN" worktree add -q -b side "$LINKED"
 stub_checks "$LINKED" linked
 install -m 0755 "$REPO_ROOT/scripts/git-hooks/pre-commit" "$MAIN/.git/hooks/pre-commit"
 
@@ -42,8 +42,8 @@ install -m 0755 "$REPO_ROOT/scripts/git-hooks/pre-commit" "$MAIN/.git/hooks/pre-
 commit_in() {
   : >"$LOG"
   echo x >"$(mktemp "$1/f-XXXXXX")"
-  g -C "$1" add -A
-  g -C "$1" -c core.hooksPath="$MAIN/.git/hooks" commit -q -m change >/dev/null 2>&1
+  fixture_git -C "$1" add -A
+  fixture_git -C "$1" -c core.hooksPath="$MAIN/.git/hooks" commit -q -m change >/dev/null 2>&1
 }
 
 test_start "a_commit_in_the_main_checkout_runs_its_checks"

@@ -58,11 +58,11 @@ func TestEnvironmentGetAndExists(t *testing.T) {
 	}
 }
 
-// TestRepoRoot covers the only resolution strategy: DOT_MCP_REPO_ROOT, and
+// TestTheRootMustHoldItsMarker covers the only resolution strategy: DOT_MCP_REPO_ROOT, and
 // only when it holds rootMarker. The working directory is never searched (a
 // cloned repo carrying the marker would otherwise choose the tree served),
 // and neither is the chezmoi source directory.
-func TestRepoRoot(t *testing.T) {
+func TestTheRootMustHoldItsMarker(t *testing.T) {
 	marker := func(root string) string { return filepath.Join(root, rootMarker) }
 	tests := []struct {
 		name  string
@@ -122,9 +122,9 @@ func TestRepoRootSurvivesBrokenSeams(t *testing.T) {
 	}
 }
 
-// TestConfigPath covers the override, both repository layouts, the deployed
+// TestAConfigIsFoundInEachLayout covers the override, both repository layouts, the deployed
 // copy, and the fallback that names a canonical path for the error message.
-func TestConfigPath(t *testing.T) {
+func TestAConfigIsFoundInEachLayout(t *testing.T) {
 	marker := filepath.Join("/repo", rootMarker)
 	tests := []struct {
 		name  string
@@ -184,9 +184,9 @@ func TestWellKnownPath(t *testing.T) {
 	}
 }
 
-// TestDotBinary covers the exported override, a script dot on PATH, and the
+// TestDotIsNeverGraphviz covers the exported override, a script dot on PATH, and the
 // fallbacks used when PATH holds another program's dot (Graphviz's binary).
-func TestDotBinary(t *testing.T) {
+func TestDotIsNeverGraphviz(t *testing.T) {
 	root := "/r"
 	marker := filepath.Join(root, rootMarker)
 	cases := []struct {
@@ -209,9 +209,9 @@ func TestDotBinary(t *testing.T) {
 	}
 }
 
-// TestIsScript covers the production check that tells the dotfiles CLI (a
+// TestAScriptIsToldFromABinary covers the production check that tells the dotfiles CLI (a
 // script) from Graphviz's dot (a binary).
-func TestIsScript(t *testing.T) {
+func TestAScriptIsToldFromABinary(t *testing.T) {
 	dir := t.TempDir()
 	write := func(name, body string) string {
 		p := filepath.Join(dir, name)

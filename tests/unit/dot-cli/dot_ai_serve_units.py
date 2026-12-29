@@ -109,7 +109,7 @@ class Config(unittest.TestCase):
         srv.METER.roll_day()
         self.assertEqual(0.0, srv.METER.budget["spent"])
 
-    def test_allowed_hosts(self):
+    def test_allowed_hosts_include_the_named_ones(self):
         srv = load({"DOT_AI_PORT": "4000", "DOT_AI_ALLOWED_HOSTS": "Proxy.Local:443, "})
         self.assertEqual(
             {"127.0.0.1:4000", "localhost:4000", "[::1]:4000", "proxy.local:443"},
@@ -176,7 +176,7 @@ class Engine(unittest.TestCase):
         with mock.patch.dict(os.environ, env):  # DOT_AI_TIMEOUT is read per call
             return srv, list(srv.stream_claude("sonnet", "sys", "hi"))
 
-    def test_missing_engine(self):
+    def test_a_missing_engine_is_named(self):
         srv = load({"DOT_AI_CLAUDE_BIN": str(self.tmp / "absent")})
         self.assertEqual([("done", {}, f"claude CLI not found ({self.tmp / 'absent'})")],
                          list(srv.stream_claude("sonnet", "", "hi")))
@@ -185,11 +185,11 @@ class Engine(unittest.TestCase):
         _, events = self.run_engine("cat >/dev/null; echo; echo 'not json'; echo 'boom detail' >&2")
         self.assertEqual(("done", {}, "boom detail"), events[-1])
 
-    def test_silent_engine(self):
+    def test_a_silent_engine_is_an_error(self):
         _, events = self.run_engine("cat >/dev/null")
         self.assertEqual(("done", {}, "no output from claude"), events[-1])
 
-    def test_timeout(self):
+    def test_a_slow_engine_times_out(self):
         _, events = self.run_engine("cat >/dev/null; exec sleep 5", {"DOT_AI_TIMEOUT": "1"})
         self.assertEqual("claude CLI timed out", events[-1][2])
 
@@ -235,14 +235,14 @@ class Http(unittest.TestCase):
         resp = conn.getresponse()
         return resp.status, resp.read()
 
-    def test_get_routes(self):
+    def test_each_get_route_has_its_status(self):
         self.assertEqual(200, self.req("GET", "/")[0])
         self.assertEqual(404, self.req("GET", "/nope")[0])
         self.assertEqual(401, self.req("GET", "/v1/usage", key=None)[0])
         self.assertEqual(200, self.req("GET", "/v1/usage")[0])
         self.assertEqual(200, self.req("GET", "/metrics")[0])
 
-    def test_post_errors(self):
+    def test_a_bad_post_is_refused(self):
         self.assertEqual(400, self.req("POST", "/v1/messages", body="{bad")[0])
         self.assertEqual(404, self.req("POST", "/v1/other", body="{}")[0])
         self.assertEqual(400, self.req("POST", "/v1/messages", body='{"messages":[]}')[0])
@@ -440,7 +440,7 @@ class Main(unittest.TestCase):
         printed.assert_called_once_with(srv.TOKEN_FILE)
         self.assertFalse(Path(srv.TOKEN_FILE).exists(), "no token is created when a key is given")
 
-    def test_unknown_arguments(self):
+    def test_an_unknown_argument_is_refused(self):
         srv = load()
         with mock.patch.object(sys, "argv", ["dot-ai-serve", "--bogus"]):
             with self.assertRaises(SystemExit) as exit_:

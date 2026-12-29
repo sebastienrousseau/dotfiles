@@ -13,7 +13,7 @@ func call(tool string, input map[string]any) Call {
 	return Call{Tool: tool, Input: input, Cwd: "/work/repo"}
 }
 
-func TestDecide(t *testing.T) {
+func TestEachCallGetsItsVerdict(t *testing.T) {
 	p := mustParse(t, samplePolicy)
 	apply, _ := p.RulesFor("claude", "apply")
 	ask, _ := p.RulesFor("claude", "ask")
@@ -96,7 +96,7 @@ func TestDecideCleansHome(t *testing.T) {
 	}
 }
 
-func TestToolClass(t *testing.T) {
+func TestEachToolHasItsClass(t *testing.T) {
 	for tool, want := range map[string]string{
 		"Bash": "shell", "exec_command": "shell", "read_file": "read", "MultiEdit": "write",
 		"apply_patch": "write", "glob": "search", "google_web_search": "fetch",
@@ -108,7 +108,7 @@ func TestToolClass(t *testing.T) {
 	}
 }
 
-func TestEnvExpand(t *testing.T) {
+func TestHomeAndFolderAreFilledIn(t *testing.T) {
 	e := Env{Home: "/h", Cwd: "/c"}
 	for in, want := range map[string]string{"~": "/h", "~/x": "/h/x", "~x": "~x", "{cwd}/**": "/c/**", "/a": "/a"} {
 		if got := e.expand(in); got != want {
@@ -117,7 +117,7 @@ func TestEnvExpand(t *testing.T) {
 	}
 }
 
-func TestCommandSegments(t *testing.T) {
+func TestALineIsSplitIntoItsCommands(t *testing.T) {
 	got := commandSegments("A=1 make && echo `id` | tee x; (cd y || true) & wait\nls")
 	want := []string{"make", "echo", "id", "tee x", "(cd y", "true", "wait", "ls"}
 	if !reflect.DeepEqual(got, want) {

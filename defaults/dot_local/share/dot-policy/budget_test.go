@@ -33,7 +33,7 @@ func TestBudgetParsesAndValidates(t *testing.T) {
 	}
 }
 
-func TestDecideBudget(t *testing.T) {
+func TestABudgetWarnsThenBlocks(t *testing.T) {
 	b := BudgetRules{DailyUSD: 5, SessionUSD: 2}
 	cases := []struct {
 		name        string

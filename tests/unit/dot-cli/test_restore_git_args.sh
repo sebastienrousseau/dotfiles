@@ -24,14 +24,14 @@ REPO="$WORK/home/.dotfiles"
 printf '#!/bin/sh\necho "chezmoi:$*" >>"%s/chezmoi.log"\n[ "$1" != status ] || echo " M .zshrc"\n[ "$1" != source-path ] || echo "$SOURCE"\n' "$WORK" >"$WORK/bin/chezmoi"
 chmod +x "$WORK/bin/chezmoi"
 
-g() { git -C "$REPO" -c user.name=t -c user.email=t@example.invalid -c commit.gpgsign=false "$@"; }
+fixture_git() { git -C "$REPO" -c user.name=t -c user.email=t@example.invalid -c commit.gpgsign=false "$@"; }
 mkdir -p "$REPO"
 git init -q "$REPO"
 printf 'one\n' >"$REPO/file.txt"
-g add file.txt
-g commit -q -m one
+fixture_git add file.txt
+fixture_git commit -q -m one
 printf 'two\n' >"$REPO/file.txt"
-g commit -q -am two
+fixture_git commit -q -am two
 
 reset_state() { # a local edit on top of HEAD, no backups, no side effects
   rm -rf "$WORK/data/dotfiles" "$WORK/chezmoi.log" "$WORK/pwned"
@@ -125,25 +125,25 @@ restore --git HEAD~1
 assert_equals "one" "$(cat "$REPO/file.txt")" "the file is restored"
 command="$(sed -n 's/.*get them back: git -C [^ ]* //p' <<<"$OUT")"
 assert_contains "stash apply" "$command" "it names the command that brings the edit back"
-g checkout -q -f HEAD -- .
-g ${command:-status} >/dev/null 2>&1
+fixture_git checkout -q -f HEAD -- .
+fixture_git ${command:-status} >/dev/null 2>&1
 assert_equals "local edit" "$(cat "$REPO/file.txt")" "and that command does"
 
 test_start "restore_git_replaces_no_untracked_file"
-g rm -q --cached file.txt
-g commit -q -m "stop tracking"
+fixture_git rm -q --cached file.txt
+fixture_git commit -q -m "stop tracking"
 printf 'only copy\n' >"$REPO/file.txt"
 restore --git HEAD~1
 assert_equals "1" "$RC" "it is refused"
 assert_contains "file.txt is not in git here" "$OUT" "with the name of the file"
 assert_equals "only copy" "$(cat "$REPO/file.txt")" "which is as it was"
-g reset -q HEAD~1
-g checkout -q -f HEAD -- .
+fixture_git reset -q HEAD~1
+fixture_git checkout -q -f HEAD -- .
 
 # git replaces what is in the way of a file, a whole folder too, and says
 # nothing. Each file here is only on this disk. The ref has file.txt and sub/x.
-mkdir -p "$REPO/sub" && echo x >"$REPO/sub/x" && g add sub && g commit -q -m sub
-g rm -q -r sub file.txt && g commit -q -m "without them"
+mkdir -p "$REPO/sub" && echo x >"$REPO/sub/x" && fixture_git add sub && fixture_git commit -q -m sub
+fixture_git rm -q -r sub file.txt && fixture_git commit -q -m "without them"
 only_here() { # only_here WHAT PATH
   restore --git HEAD~1
   assert_equals "1 mine" "$RC $(cat "$REPO/$2" 2>&1)" "$1 stays"
@@ -159,23 +159,23 @@ rm -f "${REPO:?}/sub"
 git init -q "$REPO/sub" && echo mine >"$REPO/sub/x"
 only_here "a repository of its own in there" sub/x
 rm -rf "${REPO:?}/sub"
-echo now >"$REPO/file.txt" && g add file.txt && g commit -q -m again
+echo now >"$REPO/file.txt" && fixture_git add file.txt && fixture_git commit -q -m again
 for mark in assume-unchanged skip-worktree; do
-  g update-index "--$mark" file.txt
+  fixture_git update-index "--$mark" file.txt
   echo mine >"$REPO/file.txt"
-  g branch -f three HEAD~2
+  fixture_git branch -f three HEAD~2
   restore --git three
   assert_equals "1 mine" "$RC $(cat "$REPO/file.txt")" "an edit git was told not to look at stays: $mark"
   echo now >"$REPO/file.txt"
   restore --git three --dry-run
-  g update-index "--no-$mark" file.txt
+  fixture_git update-index "--no-$mark" file.txt
 done
 cp "$REPO/.git/index" "$WORK/index" && echo broken >"$REPO/.git/index"
 restore --git three
 assert_equals "1 now" "$RC $(cat "$REPO/file.txt")" "a git that cannot answer restores nothing"
 assert_contains "git could not say" "$OUT" "and it says so"
 cp "$WORK/index" "$REPO/.git/index"
-g reset -q --hard HEAD~3
+fixture_git reset -q --hard HEAD~3
 
 test_start "restore_git_restores_the_ref"
 reset_state

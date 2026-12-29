@@ -14,6 +14,8 @@ import (
 // when a test leaves a file in it. The shells export XDG_STATE_HOME and its
 // siblings, so a test that forgot to set them wrote to the real ones: the
 // saved chat of whoever ran the tests was replaced by a test's text.
+//
+// Name asked for by Go's testing package.
 func TestMain(m *testing.M) { os.Exit(atHome(m.Run)) }
 
 func atHome(run func() int) int {

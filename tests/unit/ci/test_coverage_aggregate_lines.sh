@@ -120,7 +120,7 @@ case $x in
   f)
     ;&
 esac
-g() { # header
+nested() { # header
   echo "$(echo a)" )
   echo b; }
 [[ $x == y ]]
@@ -185,13 +185,13 @@ assert_equals "2:1 4:1 5:0 7:2 9:0 10:0 13:0 14:1 " "$MEASURED" "bash reports it
 test_start "headers_of_subshell_functions_are_not_measured"
 measured <<'EOF'
 #!/usr/bin/env bash
-f() ( # header
+first() ( # header
   echo f
 )
 function g (
   echo g
 )
-h() (echo h)
+third() (echo h)
 EOF
 assert_equals "3:0 6:0 8:0 " "$MEASURED" "the header goes, a body on its line keeps it"
 

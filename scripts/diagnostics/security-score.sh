@@ -376,7 +376,7 @@ _print_summary_json() {
   echo "  \"score\": $score,"
   echo "  \"points\": $TOTAL_POINTS,"
   echo "  \"max_points\": $MAX_POINTS,"
-  echo "  \"grade\": \"$(get_grade "$score")\","
+  echo "  \"grade\": \"$(grade_of "$score")\","
   echo "  \"categories\": {"
   for ((_ci = 0; _ci < ${#CAT_NAMES[@]}; _ci++)); do
     $first || echo ","
@@ -413,7 +413,7 @@ print_summary() {
   local filled=$((score * bar_width / 100))
   local empty=$((bar_width - filled))
   local grade
-  grade=$(get_grade "$score")
+  grade=$(grade_of "$score")
 
   printf "  Score: "
   if [[ $score -ge 80 ]]; then
@@ -436,7 +436,7 @@ print_summary() {
   fi
 }
 
-get_grade() {
+grade_of() {
   local score=$1 entry cutoff grade
   for entry in 95:A+ 90:A 85:A- 80:B+ 75:B 70:B- 65:C+ 60:C 55:C- 50:D; do
     cutoff="${entry%%:*}"

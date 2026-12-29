@@ -68,7 +68,7 @@ for _, f in ipairs(files) do
 end
 local fh = assert(io.open(vim.env.NVIM_TEST_OUT, "w"))
 fh:write(table.concat(lines, "\n") .. "\n")
-fh:close()
+fh:close() -- Name asked for by Lua
 vim.cmd("qa!")
 LUA
 

@@ -42,7 +42,7 @@ sed_in_place() {
 
 usage() {
   local current
-  current=$(get_version)
+  current=$(current_version)
   local next_patch
   next_patch=$(bump_version "$current" "patch")
   local next_minor
@@ -77,7 +77,7 @@ EOF
 }
 
 # Get the current version from the canonical chezmoi data manifest.
-get_version() {
+current_version() {
   sed -nE 's/^[[:space:]]*dotfiles_version[[:space:]]*=[[:space:]]*"([^"]+)".*/\1/p' \
     "$PROJECT_ROOT/defaults/.chezmoidata.toml" | head -n 1
 }
@@ -202,7 +202,7 @@ parse_release_args() {
 
 # resolve_versions: set main's current_version and new_version.
 resolve_versions() {
-  current_version=$(get_version)
+  current_version=$(current_version)
   if [[ ! "$current_version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
     log_error "Invalid or missing canonical dotfiles_version: ${current_version:-<empty>}"
     exit 1

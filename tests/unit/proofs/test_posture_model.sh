@@ -64,7 +64,7 @@ proof_replay posture-read read_row
 
 judged_row() {
   local date=null schema=fleet/signed-posture.v1 believed=no
-  # ssh-keygen, as far as this asks it.
+  # ssh-keygen, as far as this asks it. Name asked for by OpenSSH.
   ssh-keygen() {
     case "$2" in
       check-novalidate) echo "Good signature with ED25519 key SHA256:abc" && [[ "$matches" == yes ]] ;;

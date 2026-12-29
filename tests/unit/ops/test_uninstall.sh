@@ -353,7 +353,7 @@ mv "${H:?}/.dotfiles/.git/HEAD" "${WORK:?}/HEAD"
 keeps "a_checkout_git_cannot_read_counts" .dotfiles "git could not"
 
 test_start "a_release_checkout_is_removed"
-test_key "$WORK/maintainer"
+make_ssh_key "$WORK/maintainer"
 signed_tree "$WORK/tree" "$WORK/maintainer"
 sign_with "$WORK/maintainer"
 H="$(fresh_home release)"

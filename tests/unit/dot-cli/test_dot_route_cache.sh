@@ -41,7 +41,7 @@ probe() {
   ' _ "$src" "$version" "$REPO_ROOT" "$key"
 }
 
-CACHE_FILE() { printf '%s/dot/cli/commands.txt' "$1"; }
+cache_file() { printf '%s/dot/cli/commands.txt' "$1"; }
 
 SRC="$WORK/src"
 tree "$SRC"
@@ -49,17 +49,17 @@ C="$WORK/cache"
 
 test_start "a_cold_load_builds_the_cache"
 assert_equals "yes" "$(probe "$SRC" "$C" 1.0.0 theme)" "the table has the theme domain"
-assert_file_exists "$(CACHE_FILE "$C")" "the cache is written"
+assert_file_exists "$(cache_file "$C")" "the cache is written"
 assert_equals "dot-cli-table/4|1.0.0|$SRC|lib/dot/data/groups.txt plugins/agent/commands.txt" \
-  "$(head -1 "$(CACHE_FILE "$C")" | cut -d' ' -f1-2)" "its first line is the key: format, version, tree, fragments"
+  "$(head -1 "$(cache_file "$C")" | cut -d' ' -f1-2)" "its first line is the key: format, version, tree, fragments"
 grep -v '^#' "$SRC/lib/dot/data/commands.txt" >"$WORK/table"
-assert_equals "" "$(tail -n +2 "$(CACHE_FILE "$C")" | diff "$WORK/table" -)" "its body is the merged table"
+assert_equals "" "$(tail -n +2 "$(cache_file "$C")" | diff "$WORK/table" -)" "its body is the merged table"
 
 # A record only the cache holds: seen while the cache is fresh, gone after
 # a rebuild. The cache is dated after every fragment.
 plant() {
-  printf 'dom|planted|show||only in the cache\n' >>"$(CACHE_FILE "$C")"
-  touch -d '+1 minute' "$(CACHE_FILE "$C")" 2>/dev/null || touch -A 0100 "$(CACHE_FILE "$C")"
+  printf 'dom|planted|show||only in the cache\n' >>"$(cache_file "$C")"
+  touch -d '+1 minute' "$(cache_file "$C")" 2>/dev/null || touch -A 0100 "$(cache_file "$C")"
 }
 
 test_start "a_fresh_cache_is_read_not_rebuilt"
@@ -70,7 +70,7 @@ test_start "a_newer_fragment_rebuilds_it"
 plant
 touch -d '+2 minutes' "$SRC/plugins/theme/commands.txt" 2>/dev/null || touch -A 0200 "$SRC/plugins/theme/commands.txt"
 assert_equals "no" "$(probe "$SRC" "$C" 1.0.0 planted)" "an edited fragment is merged again"
-assert_equals "0" "$(grep -c '^dom|planted|' "$(CACHE_FILE "$C")")" "and the cache is rewritten without the planted record"
+assert_equals "0" "$(grep -c '^dom|planted|' "$(cache_file "$C")")" "and the cache is rewritten without the planted record"
 assert_equals "yes" "$(probe "$SRC" "$C" 1.0.0 theme)" "with the real table"
 
 # Release archives date every file 1970; an upgrade must still rebuild.
@@ -80,11 +80,11 @@ plant
 find "$SRC" -type f -exec touch -d '@0' {} + 2>/dev/null || find "$SRC" -type f -exec touch -t 197001010000 {} +
 assert_equals "yes" "$(probe "$SRC" "$C" 1.0.0 planted)" "same version, older files: the cache stands"
 assert_equals "no" "$(probe "$SRC" "$C" 1.0.1 planted)" "a new version: rebuilt"
-assert_equals "dot-cli-table/4|1.0.1" "$(head -1 "$(CACHE_FILE "$C")" | cut -d'|' -f1-2)" "and the cache is rewritten for it"
+assert_equals "dot-cli-table/4|1.0.1" "$(head -1 "$(cache_file "$C")" | cut -d'|' -f1-2)" "and the cache is rewritten for it"
 
 test_start "an_empty_cache_is_rebuilt"
-: >"$(CACHE_FILE "$C")"
-touch -d '+3 minutes' "$(CACHE_FILE "$C")" 2>/dev/null || touch -A 0300 "$(CACHE_FILE "$C")"
+: >"$(cache_file "$C")"
+touch -d '+3 minutes' "$(cache_file "$C")" 2>/dev/null || touch -A 0300 "$(cache_file "$C")"
 assert_equals "yes" "$(probe "$SRC" "$C" 1.0.1 theme)" "a cache with no key is not read as an empty table"
 
 test_start "another_tree_rebuilds_it"
@@ -93,19 +93,19 @@ tree "$OTHER"
 probe "$SRC" "$C" 1.0.0 theme >/dev/null
 plant
 assert_equals "no" "$(probe "$OTHER" "$C" 1.0.0 planted)" "a cache built for one tree is not read for another"
-assert_equals "dot-cli-table/4|1.0.0|$OTHER" "$(head -1 "$(CACHE_FILE "$C")" | cut -d'|' -f1-3)" "and is replaced with its own"
+assert_equals "dot-cli-table/4|1.0.0|$OTHER" "$(head -1 "$(cache_file "$C")" | cut -d'|' -f1-3)" "and is replaced with its own"
 
 test_start "help_reads_but_never_writes_the_cache"
 H="$WORK/help-cache"
 assert_equals "yes" "$(probe "$SRC" "$H" 1.0.0 theme _DOT_TABLE_READONLY=1)" "the table loads"
-assert_file_not_exists "$(CACHE_FILE "$H")" "no cache is written under --help"
+assert_file_not_exists "$(cache_file "$H")" "no cache is written under --help"
 
 test_start "an_unwritable_cache_dir_still_loads_the_table"
 RO="$WORK/ro-cache"
 mkdir -p "$RO"
 chmod a-w "$RO"
 assert_equals "yes" "$(probe "$SRC" "$RO" 1.0.0 theme)" "the table loads from the merge alone"
-assert_file_not_exists "$(CACHE_FILE "$RO")" "and nothing is written"
+assert_file_not_exists "$(cache_file "$RO")" "and nothing is written"
 chmod u+w "$RO"
 
 # A cache file that cannot be replaced (here a directory in its place): the
@@ -125,7 +125,7 @@ tree "$BARE"
 rm -f "$BARE"/plugins/*/commands.txt
 printf 'dom|generated|show||only in commands.txt\n' >>"$BARE/lib/dot/data/commands.txt"
 assert_equals "yes" "$(probe "$BARE" "$WORK/bare-cache" 1.0.0 generated)" "commands.txt is read"
-assert_file_not_exists "$(CACHE_FILE "$WORK/bare-cache")" "and nothing is cached"
+assert_file_not_exists "$(cache_file "$WORK/bare-cache")" "and nothing is cached"
 
 test_start "a_failed_merge_falls_back_to_the_generated_table"
 BROKEN="$WORK/broken"
@@ -133,6 +133,6 @@ tree "$BROKEN"
 printf 'this is not awk {\n' >"$BROKEN/lib/dot/table-merge.awk"
 printf 'dom|generated|show||only in commands.txt\n' >>"$BROKEN/lib/dot/data/commands.txt"
 assert_equals "yes" "$(probe "$BROKEN" "$WORK/broken-cache" 1.0.0 generated)" "commands.txt stands in"
-assert_file_not_exists "$(CACHE_FILE "$WORK/broken-cache")" "and a failed merge is not cached"
+assert_file_not_exists "$(cache_file "$WORK/broken-cache")" "and a failed merge is not cached"
 
 echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"

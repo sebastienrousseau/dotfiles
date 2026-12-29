@@ -50,7 +50,7 @@ class Schemas(unittest.TestCase):
         Draft202012Validator.check_schema(REGISTRY)
         Draft202012Validator.check_schema(MANIFEST)
 
-    def test_registries_validate(self):
+    def test_each_registry_follows_its_schema(self):
         v = Draft202012Validator(REGISTRY)
         for doc in (DOMAINS, VERBS, FLAGS):
             self.assertEqual(list(v.iter_errors(doc)), [], doc["schema"])
@@ -112,7 +112,7 @@ class Verbs(unittest.TestCase):
         for v in VERBS["verbs"]:
             self.assertIn(v["powershell"], PS_APPROVED, v["name"])
 
-    def test_one_spelling(self):
+    def test_a_replaced_word_has_one_verb(self):
         # N6: a replaced word maps to exactly one verb and is never a verb itself.
         replaced = [w for v in VERBS["verbs"] for w in v["replaces"]]
         self.assertEqual(len(replaced), len(set(replaced)))
@@ -146,7 +146,7 @@ class Flags(unittest.TestCase):
         longs = names(FLAGS["flags"], "long")
         self.assertEqual(len(longs), len(set(longs)))
 
-    def test_exit_codes(self):
+    def test_the_exit_codes_are_fixed(self):
         self.assertEqual(names(FLAGS["exit_codes"], "code"), [0, 1, 2, 64, 75, 127, 130])
 
 

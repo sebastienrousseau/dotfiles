@@ -2,9 +2,9 @@
 # SPDX-License-Identifier: Apache-2.0 OR MIT
 # Copyright (c) 2015-2026 Sebastien Rousseau
 
-# _get_bookmarks <command>: the names it knows. The bm script and the bookmark
+# _bookmark_names <command>: the names it knows. The bm script and the bookmark
 # functions each have a file of their own.
-_get_bookmarks() {
+_bookmark_names() {
   case "$1" in
     bm*) cut -d' ' -f1 "${HOME}/.config/shell/bookmarks" 2>/dev/null ;;
     *) cut -d':' -f1 "${BOOKMARK_FILE}" 2>/dev/null ;;
@@ -22,11 +22,11 @@ if [[ -n "${BASH_VERSION:-}" && -z "${_CD_COMPLETION_LOADED:-}" ]]; then
 
     if [[ $COMP_CWORD -eq 1 ]]; then
       if type mapfile &>/dev/null; then
-        mapfile -t COMPREPLY < <(compgen -W "$(_get_bookmarks "$1")" -- "$curr_arg")
+        mapfile -t COMPREPLY < <(compgen -W "$(_bookmark_names "$1")" -- "$curr_arg")
       else
         # Fallback for older bash versions
         # shellcheck disable=SC2207
-        COMPREPLY=($(compgen -W "$(_get_bookmarks "$1")" -- "$curr_arg"))
+        COMPREPLY=($(compgen -W "$(_bookmark_names "$1")" -- "$curr_arg"))
       fi
     fi
   }
@@ -65,7 +65,7 @@ if [[ -n "${ZSH_VERSION:-}" && -z "${_CD_COMPLETION_LOADED_ZSH:-}" ]]; then
       local line
       while IFS= read -r line; do
         bookmarks+=("$line")
-      done < <(_get_bookmarks "${words[1]}")
+      done < <(_bookmark_names "${words[1]}")
       compadd -Q -- "${bookmarks[@]}"
     }
 

@@ -171,7 +171,7 @@ measure_shell() {
   echo "$((sum / RUNS)) $min $max $(_perf_median "${times[@]}")"
 }
 
-calc_score() {
+startup_score() {
   local mean_ms="$1"
   if [[ "$mean_ms" -le "$TARGET_MS" ]]; then
     echo 100
@@ -447,7 +447,7 @@ _perf_main() {
   _perf_discover
   _perf_measure
   _perf_primary_mean
-  score=$(calc_score "$median")
+  score=$(startup_score "$median")
   if $WRITE_BASELINE; then
     _perf_write_baseline
   fi

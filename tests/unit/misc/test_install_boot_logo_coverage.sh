@@ -47,6 +47,7 @@ _boot() {
       ulimit -Sn 3
     }
     if [[ "$plymouth" == 1 ]]; then
+      # Name asked for by Plymouth.
       plymouth-set-default-theme() {
         ulimit -Sn "$ORIG_NOFILE"
         echo "plymouth-set-default-theme $*" >>"$LOG"

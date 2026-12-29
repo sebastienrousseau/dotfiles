@@ -12,7 +12,7 @@ REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 ITERATIONS="${1:-100}"
 
 # Portable millisecond timing function
-get_time_ms() {
+now_ms() {
   if command -v perl >/dev/null 2>&1; then
     perl -MTime::HiRes=time -e 'printf "%.0f\n", time * 1000'
   else
@@ -30,12 +30,12 @@ stress_test_function() {
 
   echo "Stress testing $func_name ($ITERATIONS iterations)..."
 
-  start=$(get_time_ms)
+  start=$(now_ms)
   for ((i = 1; i <= ITERATIONS; i++)); do
     # shellcheck disable=SC2086
     eval "$test_cmd" >/dev/null 2>&1 || true
   done
-  end=$(get_time_ms)
+  end=$(now_ms)
 
   elapsed=$((end - start))
   local per_call=$((elapsed / ITERATIONS))

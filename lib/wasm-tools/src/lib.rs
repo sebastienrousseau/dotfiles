@@ -564,7 +564,7 @@ mod tests {
     }
 
     #[test]
-    fn parse_canonical() {
+    fn parse_accepts_the_canonical_record() {
         assert_eq!(
             Status::parse(&record("1700000000")),
             Ok(Status::at(1_700_000_000))
@@ -907,7 +907,7 @@ mod tests {
     }
 
     #[test]
-    fn derived_traits_behave() {
+    fn a_status_clones_and_compares() {
         let a = Status::at(1);
         let b = a.clone();
         assert_eq!(a, b);

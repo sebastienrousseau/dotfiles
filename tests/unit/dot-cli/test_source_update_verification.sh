@@ -64,7 +64,7 @@ awk '$1 ~ /^_upgrade_(dotfiles|checkout_is_clean)[a-z_]*\(\)$/ { on = 1 } on { p
 # ── repositories ──────────────────────────────────────────────────────────
 # publish SIGNER SUBJECT [TAG]: commit (and tag, always by the maintainer
 # unless TAGGER says who) to $REMOTE's main.
-g() { git -C "$WORK/dev" -c user.name=t -c user.email=t@example.invalid "$@"; }
+fixture_git() { git -C "$WORK/dev" -c user.name=t -c user.email=t@example.invalid "$@"; }
 sign_as() {
   case "$1" in
     none) SIGN=(-c commit.gpgsign=false -c tag.gpgsign=false) ;;
@@ -75,12 +75,12 @@ sign_as() {
 publish() {
   sign_as "$1"
   echo "$2" >"$WORK/dev/defaults/file"
-  g add -A && g "${SIGN[@]}" commit -q -m "$2"
+  fixture_git add -A && fixture_git "${SIGN[@]}" commit -q -m "$2"
   if [[ -n "${3:-}" ]]; then
     sign_as "${TAGGER:-maintainer}"
-    g "${SIGN[@]}" tag -a -m "$3" "$3"
+    fixture_git "${SIGN[@]}" tag -a -m "$3" "$3"
   fi
-  g push -q "$REMOTE" main --tags
+  fixture_git push -q "$REMOTE" main --tags
 }
 # setup REMOTE [TAG]: a remote with one release, and a checkout of it: on main,
 # or, given a tag, the shallow one at that tag that install.sh makes.
@@ -153,8 +153,8 @@ for how in system config; do
   refused "a stranger's SSH key" "signed neither by"
   setup "$OURS"
   publish github two
-  forged="$(g cat-file commit HEAD | sed 's/^two$/forged/' | g hash-object -t commit -w --stdin)"
-  g push -q --force "$REMOTE" "$forged:refs/heads/main"
+  forged="$(fixture_git cat-file commit HEAD | sed 's/^two$/forged/' | fixture_git hash-object -t commit -w --stdin)"
+  fixture_git push -q --force "$REMOTE" "$forged:refs/heads/main"
   update "$how"
   refused "a commit changed after GitHub signed it" "signed neither by"
 
@@ -202,7 +202,7 @@ setup "$OURS"
 publish github two
 publish github three
 update system
-g push -q --force "$REMOTE" HEAD~1:main
+fixture_git push -q --force "$REMOTE" HEAD~1:main
 update system
 assert_equals "1|three|" "$RC|$(at)|$CALLED" "our branch going back is refused"
 assert_contains "history of the remote branch was rewritten" "$OUT" "and it says why"
@@ -222,8 +222,8 @@ assert_contains "dotfiles.allowedSigners" "$OUT" "which says what refused it"
 publish stranger four
 update system
 assert_equals "0|four" "$RC|$(at)" "and then what they signed is taken"
-g -c commit.gpgsign=false commit -q --amend --allow-empty -m rewritten
-g push -q --force "$REMOTE" main
+fixture_git -c commit.gpgsign=false commit -q --amend --allow-empty -m rewritten
+fixture_git push -q --force "$REMOTE" main
 git -C "$CHECKOUT" config --unset dotfiles.allowedSigners
 update config
 assert_equals "0|rewritten" "$RC|$(at)" "a fork's own history may be rewritten, as git pull --rebase allows"
@@ -302,20 +302,20 @@ refused "a stranger's tag" "release v0.2.0 is not signed by a key of KEYS.asc"
 update system DOTFILES_INSECURE=1
 assert_equals "0|two" "$RC|$(at)" "DOTFILES_INSECURE=1 takes it"
 setup "$OURS" v0.1.0
-g push -q "$REMOTE" "$(g rev-parse v0.1.0):refs/tags/v0.2.0"
+fixture_git push -q "$REMOTE" "$(fixture_git rev-parse v0.1.0):refs/tags/v0.2.0"
 update system
 refused "an old release under a new name" "release v0.2.0 is not signed"
 assert_equals "v0.1.0" "$(git -C "$CHECKOUT" tag)" "what was refused leaves no tag"
-g push -q "$REMOTE" --delete v0.2.0
+fixture_git push -q "$REMOTE" --delete v0.2.0
 publish maintainer two v0.2.0
 update system
 assert_equals "0|two" "$RC|$(at)" "so the right release of that name is taken: $OUT"
 setup "$OURS" v0.1.0
 sign_as stranger
-g "${SIGN[@]}" tag -a -m v9.0.0 v9.0.0 'v0.1.0^{}' && g push -q "$REMOTE" v9.0.0
+fixture_git "${SIGN[@]}" tag -a -m v9.0.0 v9.0.0 'v0.1.0^{}' && fixture_git push -q "$REMOTE" v9.0.0
 update system
 refused "a stranger's name for the release that is here" "release v9.0.0 is not signed"
-g push -q "$REMOTE" --delete v9.0.0 && g tag -d v9.0.0 >/dev/null
+fixture_git push -q "$REMOTE" --delete v9.0.0 && fixture_git tag -d v9.0.0 >/dev/null
 publish maintainer two v0.2.0
 update system
 assert_equals "0|two" "$RC|$(at)" "and does not stop the next one: $OUT"

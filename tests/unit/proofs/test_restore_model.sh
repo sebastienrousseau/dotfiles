@@ -24,26 +24,26 @@ chmod +x "${WORK:?}/bin/chezmoi"
 PATH="$WORK/bin:$PATH"
 
 SOURCE="$WORK/tree"
-g() { git -C "$SOURCE" "$@"; }
+fixture_git() { git -C "$SOURCE" "$@"; }
 put() { # put PATH TEXT
   mkdir -p "$(dirname "$SOURCE/$1")" && printf '%s\n' "$2" >"$SOURCE/$1"
 }
 git init -q -b main "$SOURCE"
 for file in a b/c "with space/d"; do put "$file" theirs; done
-g add -A && g commit -q -m theirs
-THEIRS="$(g rev-parse HEAD)"
-g rm -q -r . && g commit -q --allow-empty -m nothing
+fixture_git add -A && fixture_git commit -q -m theirs
+THEIRS="$(fixture_git rev-parse HEAD)"
+fixture_git rm -q -r . && fixture_git commit -q --allow-empty -m nothing
 mkdir -p "$SOURCE" # git takes an empty folder away
 mv "$SOURCE" "$WORK/start"
 
 add() { # add WORD PATH: a file of that kind
   case "$1" in
     changed) put "$2" mine ;;
-    staged) put "$2" mine && g add -- "./$2" ;;
+    staged) put "$2" mine && fixture_git add -- "./$2" ;;
     deleted) rm -f "${SOURCE:?}/$2" ;;
-    marked) g update-index --assume-unchanged -- "./$2" ;;
-    hidden) g update-index --assume-unchanged -- "./$2" && put "$2" mine ;;
-    skipped) g update-index --skip-worktree -- "./$2" && put "$2" mine ;;
+    marked) fixture_git update-index --assume-unchanged -- "./$2" ;;
+    hidden) fixture_git update-index --assume-unchanged -- "./$2" && put "$2" mine ;;
+    skipped) fixture_git update-index --skip-worktree -- "./$2" && put "$2" mine ;;
     untracked) put "$2" mine ;;
     ignored) put "$2" mine && printf '%s\n' "/$2" >>"$SOURCE/.git/info/exclude" ;;
   esac
@@ -53,7 +53,7 @@ fate() { # fate WORD PATH: where what was in it is now
   case "$1" in committed | marked | deleted) want=old ;; esac
   if [[ -f "$SOURCE/$2" && "$(cat "$SOURCE/$2")" == "$want" ]]; then
     echo there
-  elif [[ "$(g show "refs/stash:$2" 2>/dev/null)" == mine ]]; then
+  elif [[ "$(fixture_git show "refs/stash:$2" 2>/dev/null)" == mine ]]; then
     echo stash
   else
     echo gone
@@ -76,11 +76,11 @@ restore_row() {
   for file in ${files[@]+"${files[@]}"}; do
     case "$file" in untracked:* | ignored:*) ;; *) put "${file#*:}" old ;; esac
   done
-  g add -A && g commit -q --allow-empty -m old
+  fixture_git add -A && fixture_git commit -q --allow-empty -m old
   for file in ${files[@]+"${files[@]}"}; do add "${file%%:*}" "${file#*:}"; done
   case "$1" in
     broken-index) echo broken >"$SOURCE/.git/index" ;;
-    any-case) g config core.ignorecase true ;;
+    any-case) fixture_git config core.ignorecase true ;;
     no-stash) mkdir -p "$SOURCE/.git/refs/stash/taken" && echo x >"$SOURCE/.git/refs/stash/taken/x" ;;
   esac
   if out="$(go_back)"; then

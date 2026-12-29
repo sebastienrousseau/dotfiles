@@ -78,7 +78,7 @@ _pick_hash_cmd() {
 }
 
 # Get hash command based on algorithm
-get_hash_cmd() {
+hash_command() {
   case "$1" in
     md5) _pick_hash_cmd md5sum md5 "md5 -q" md5 ;;
     sha1) _pick_hash_cmd sha1sum shasum "shasum -a 1" sha1 ;;
@@ -91,7 +91,7 @@ compute_hash() {
   local algo="$1"
   local input="$2"
   local cmd
-  cmd=$(get_hash_cmd "$algo")
+  cmd=$(hash_command "$algo")
 
   if $FILE_MODE; then
     $cmd "$input" | awk '{print $1}'

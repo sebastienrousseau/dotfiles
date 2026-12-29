@@ -55,10 +55,10 @@ def xyz_to_lab(x: float, y: float, z: float) -> Tuple[float, float, float]:
     """Convert CIE XYZ to CIELAB (D65 reference white)."""
     xn, yn, zn = 0.95047, 1.00000, 1.08883
 
-    def f(t):
+    def lab_curve(t):
         return t ** (1.0 / 3.0) if t > 0.008856 else 7.787 * t + 16.0 / 116.0
 
-    fx, fy, fz = f(x / xn), f(y / yn), f(z / zn)
+    fx, fy, fz = lab_curve(x / xn), lab_curve(y / yn), lab_curve(z / zn)
     L = 116.0 * fy - 16.0
     a = 500.0 * (fx - fy)
     b = 200.0 * (fy - fz)

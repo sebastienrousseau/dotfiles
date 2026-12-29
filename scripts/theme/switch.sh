@@ -169,7 +169,7 @@ wallpaper_source() {
   esac
 }
 
-get_theme_family() {
+theme_family() {
   local theme="${1:-}"
   # Read family from themes.toml if available
   if [[ -f "$THEMES_FILE" ]]; then

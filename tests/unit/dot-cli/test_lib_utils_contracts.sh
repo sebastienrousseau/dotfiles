@@ -31,45 +31,45 @@ printf '%s\n' 'golangci-lint  1.64.8' 'aqua:cli/cli   2.60.0' 'npm:prettier   3.
 EOF
 chmod +x "$WORK/mise/mise"
 
-in_utils() { # in_utils <path-dir> <snippet>
+in_library() { # in_library <path-dir> <snippet>
   HOME="$WORK" PATH="$WORK/$1" NO_COLOR=1 "$BASH_BIN" -c "source '$UTILS'; $2" >"$WORK/out" 2>&1
 }
 
 test_start "validate_name_accepts_safe_names"
-in_utils bare 'validate_name good-name_1.2 && echo ok'
+in_library bare 'validate_name good-name_1.2 && echo ok'
 assert_equals "0" "$?" "exit 0"
 assert_equals "ok" "$(tail -n1 "$WORK/out")" "no die"
 
 test_start "validate_name_rejects_any_unsafe_character"
 for bad in 'a;b' 'x y' '$(id)' 'a/b' ''; do
-  in_utils bare "validate_name '$bad' profile; echo reached"
+  in_library bare "validate_name '$bad' profile; echo reached"
   assert_equals "1" "$?" "'$bad' dies with exit 1"
   assert_file_contains "$WORK/out" "Invalid profile" "'$bad' refusal names the label"
   assert_output_not_contains "reached" "cat '$WORK/out'"
 done
 
 test_start "check_cmd_missing_tool_is_false"
-in_utils bare 'check_cmd definitely-not-installed-xyz'
+in_library bare 'check_cmd definitely-not-installed-xyz'
 assert_equals "1" "$?" "absent from PATH and no mise"
 
 test_start "check_cmd_tool_on_path_is_true"
-in_utils bare 'check_cmd awk'
+in_library bare 'check_cmd awk'
 assert_equals "0" "$?" "found on PATH"
 
 test_start "check_cmd_mise_fallback_matches_exact_names"
-in_utils mise 'check_cmd golangci-lint'
+in_library mise 'check_cmd golangci-lint'
 assert_equals "0" "$?" "plain mise tool"
-in_utils mise 'check_cmd cli'
+in_library mise 'check_cmd cli'
 assert_equals "0" "$?" "aqua:owner/name tool"
-in_utils mise 'check_cmd prettier'
+in_library mise 'check_cmd prettier'
 assert_equals "0" "$?" "npm:name tool"
 
 test_start "check_cmd_mise_fallback_rejects_substrings"
-in_utils mise 'check_cmd go'
+in_library mise 'check_cmd go'
 assert_equals "1" "$?" "'go' is not golangci-lint"
-in_utils mise 'check_cmd lint'
+in_library mise 'check_cmd lint'
 assert_equals "1" "$?" "'lint' is not golangci-lint"
-in_utils mise 'check_cmd "sh.*"'
+in_library mise 'check_cmd "sh.*"'
 assert_equals "1" "$?" "a name is not a regex"
 
 echo ""

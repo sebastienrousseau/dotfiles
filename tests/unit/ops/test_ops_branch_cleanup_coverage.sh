@@ -69,19 +69,19 @@ chmod +x "$_tmp/bin/git" "$_tmp/bin/gh"
 export PATH="$_tmp/bin:$PATH"
 mkdir -p "$_tmp/pr"
 
-g() { "$REAL_GIT" "$@"; }
+fixture_git() { "$REAL_GIT" "$@"; }
 
 # commit <dir> <file> <msg>
 commit() {
   echo "$3" >>"$1/$2"
-  g -C "$1" add "$2"
-  g -C "$1" commit -qm "$3"
+  fixture_git -C "$1" add "$2"
+  fixture_git -C "$1" commit -qm "$3"
 }
 
 # new_origin <name> -> bare repo at $_tmp/origins/<name>.git
 new_origin() {
   mkdir -p "$_tmp/origins"
-  g init -q --bare -b main "$_tmp/origins/$1.git"
+  fixture_git init -q --bare -b main "$_tmp/origins/$1.git"
 }
 
 # Build a fresh root with one repo per scenario. Sets ROOT.
@@ -103,78 +103,78 @@ done
 exit 0
 EOF
   chmod +x "$_tmp/origins/main.git/hooks/pre-receive"
-  g clone -q "$_tmp/origins/main.git" "$ROOT/main" 2>/dev/null
+  fixture_git clone -q "$_tmp/origins/main.git" "$ROOT/main" 2>/dev/null
   local r="$ROOT/main"
   commit "$r" a base
-  g -C "$r" push -q origin main
+  fixture_git -C "$r" push -q origin main
   # ancestor-merged branches (local + remote)
-  g -C "$r" branch done
-  g -C "$r" branch develop
-  g -C "$r" branch locked
-  g -C "$r" branch wtbranch
+  fixture_git -C "$r" branch done
+  fixture_git -C "$r" branch develop
+  fixture_git -C "$r" branch locked
+  fixture_git -C "$r" branch wtbranch
   # squash-merged branch whose tip still equals the PR head
-  g -C "$r" checkout -q -b squashed
+  fixture_git -C "$r" checkout -q -b squashed
   commit "$r" s squash-work
-  squash_sha="$(g -C "$r" rev-parse HEAD)"
+  squash_sha="$(fixture_git -C "$r" rev-parse HEAD)"
   # branch that moved after its PR merged
-  g -C "$r" checkout -q -b moved main
+  fixture_git -C "$r" checkout -q -b moved main
   commit "$r" m moved-1
-  moved_pr_sha="$(g -C "$r" rev-parse HEAD)"
+  moved_pr_sha="$(fixture_git -C "$r" rev-parse HEAD)"
   commit "$r" m moved-2
   # plain unmerged branch
-  g -C "$r" checkout -q -b wip main
+  fixture_git -C "$r" checkout -q -b wip main
   commit "$r" w wip
-  g -C "$r" checkout -q main
-  g -C "$r" merge -q --squash squashed >/dev/null
-  g -C "$r" commit -qm "squash merge"
-  g -C "$r" push -q origin main done develop locked squashed moved wip 2>/dev/null
-  g -C "$r" branch -D locked -q
+  fixture_git -C "$r" checkout -q main
+  fixture_git -C "$r" merge -q --squash squashed >/dev/null
+  fixture_git -C "$r" commit -qm "squash merge"
+  fixture_git -C "$r" push -q origin main done develop locked squashed moved wip 2>/dev/null
+  fixture_git -C "$r" branch -D locked -q
   # wtbranch is checked out elsewhere, so `git branch -D` refuses it.
-  g -C "$r" worktree add -q "$_tmp/wt" wtbranch 2>/dev/null
-  g -C "$r" fetch -q origin
+  fixture_git -C "$r" worktree add -q "$_tmp/wt" wtbranch 2>/dev/null
+  fixture_git -C "$r" fetch -q origin
   printf 'squashed\t%s\t12\nmoved\t%s\t13\nmoved\tdeadbeef\t9\n' \
     "$squash_sha" "$moved_pr_sha" >"$_tmp/pr/main.tsv"
 
   [[ "${1:-}" == main-only ]] && return 0
 
   # --- dirty worktree -------------------------------------------------
-  g init -q "$ROOT/dirty"
+  fixture_git init -q "$ROOT/dirty"
   commit "$ROOT/dirty" a base
   echo edit >>"$ROOT/dirty/a"
 
   # --- detached HEAD --------------------------------------------------
-  g init -q "$ROOT/detached"
+  fixture_git init -q "$ROOT/detached"
   commit "$ROOT/detached" a base
-  g -C "$ROOT/detached" checkout -q --detach HEAD
+  fixture_git -C "$ROOT/detached" checkout -q --detach HEAD
 
   # --- fetch fails (origin path missing) --------------------------------
-  g init -q "$ROOT/nofetch"
+  fixture_git init -q "$ROOT/nofetch"
   commit "$ROOT/nofetch" a base
-  g -C "$ROOT/nofetch" remote add origin "$_tmp/origins/missing.git"
+  fixture_git -C "$ROOT/nofetch" remote add origin "$_tmp/origins/missing.git"
 
   # --- no origin/HEAD, and `remote show` fails --------------------------
   new_origin nodefault
-  g init -q "$ROOT/nodefault"
+  fixture_git init -q "$ROOT/nodefault"
   commit "$ROOT/nodefault" a base
-  g -C "$ROOT/nodefault" remote add origin "$_tmp/origins/nodefault.git"
-  g -C "$ROOT/nodefault" config remote.origin.followRemoteHEAD never
-  g -C "$ROOT/nodefault" push -q origin main
+  fixture_git -C "$ROOT/nodefault" remote add origin "$_tmp/origins/nodefault.git"
+  fixture_git -C "$ROOT/nodefault" config remote.origin.followRemoteHEAD never
+  fixture_git -C "$ROOT/nodefault" push -q origin main
 
   # --- no origin/HEAD, default recovered via `remote show` -------------
   new_origin fallback
-  g init -q "$ROOT/fallback"
+  fixture_git init -q "$ROOT/fallback"
   commit "$ROOT/fallback" a base
-  g -C "$ROOT/fallback" remote add origin "$_tmp/origins/fallback.git"
-  g -C "$ROOT/fallback" config remote.origin.followRemoteHEAD never
-  g -C "$ROOT/fallback" push -q origin main
+  fixture_git -C "$ROOT/fallback" remote add origin "$_tmp/origins/fallback.git"
+  fixture_git -C "$ROOT/fallback" config remote.origin.followRemoteHEAD never
+  fixture_git -C "$ROOT/fallback" push -q origin main
 
   # --- checked out on a non-default branch -----------------------------
   new_origin offdefault
-  g clone -q "$_tmp/origins/offdefault.git" "$ROOT/offdefault" 2>/dev/null
+  fixture_git clone -q "$_tmp/origins/offdefault.git" "$ROOT/offdefault" 2>/dev/null
   commit "$ROOT/offdefault" a base
-  g -C "$ROOT/offdefault" push -q origin main
-  g -C "$ROOT/offdefault" remote set-head origin main
-  g -C "$ROOT/offdefault" checkout -q -b topic
+  fixture_git -C "$ROOT/offdefault" push -q origin main
+  fixture_git -C "$ROOT/offdefault" remote set-head origin main
+  fixture_git -C "$ROOT/offdefault" checkout -q -b topic
 
   # --- a .git directory that is not a repository -----------------------
   mkdir -p "$ROOT/broken/.git"
@@ -234,9 +234,9 @@ assert_equals "DRY pr#12-merged" "$(manifest_row dry main origin squashed)" \
   "remote squash-merged branch is a candidate"
 assert_equals "LEFT not-merged" "$(manifest_row dry main origin wip)" \
   "remote unmerged branch is left"
-assert_true "g -C '$ROOT/main' show-ref --verify --quiet refs/heads/done" \
+assert_true "fixture_git -C '$ROOT/main' show-ref --verify --quiet refs/heads/done" \
   "dry run deletes nothing locally"
-assert_true "g --git-dir='$_tmp/origins/main.git' show-ref --verify --quiet refs/heads/done" \
+assert_true "fixture_git --git-dir='$_tmp/origins/main.git' show-ref --verify --quiet refs/heads/done" \
   "dry run deletes nothing on origin"
 assert_false "grep -q broken '$_tmp/out'" "non-repository .git dir is ignored"
 assert_false "[[ -e '$ROOT/.branch-cleanup/'*-restore.sh ]]" \

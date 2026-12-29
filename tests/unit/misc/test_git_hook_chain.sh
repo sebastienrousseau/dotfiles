@@ -78,7 +78,7 @@ HOOK
 # commit-msg's Assisted-by trailer shows that it ran.
 commit() { RUN_IN_LIMIT=30 run_in "$1" env CLAUDECODE=1 CLAUDE_MODEL=chain-test git commit -q -m 'feat: thing' >/dev/null 2>&1; }
 ATTRIBUTION='Assisted-by: Claude:chain-test'
-last_msg() { run_in "$1" git log -1 --format=%B; }
+last_message() { run_in "$1" git log -1 --format=%B; }
 
 test_start "rejecting_repo_pre_commit_blocks_the_commit"
 repo="$(new_repo reject)"
@@ -93,8 +93,8 @@ local_hook "$repo" pre-commit 0
 commit "$repo"
 assert_equals 0 "$?" "git commit succeeds when the repository's pre-commit exits 0"
 assert_contains 'pre-commit' "$(cat "$repo/hook.log" 2>/dev/null)" "the repository's pre-commit ran"
-assert_contains "$ATTRIBUTION" "$(last_msg "$repo")" "the global commit-msg still adds Assisted-by"
-assert_false "last_msg '$repo' | grep -q 'SIG LINE'" "and no branding signature"
+assert_contains "$ATTRIBUTION" "$(last_message "$repo")" "the global commit-msg still adds Assisted-by"
+assert_false "last_message '$repo' | grep -q 'SIG LINE'" "and no branding signature"
 
 test_start "rejecting_repo_commit_msg_blocks_before_attribution"
 repo="$(new_repo msgreject)"
@@ -110,7 +110,7 @@ local_hook "$repo" commit-msg 0
 commit "$repo"
 assert_equals 0 "$?" "git commit succeeds when the repository's commit-msg exits 0"
 assert_contains 'commit-msg' "$(cat "$repo/hook.log" 2>/dev/null)" "the repository's commit-msg ran"
-assert_contains "$ATTRIBUTION" "$(last_msg "$repo")" "Assisted-by added after the repository hook passed"
+assert_contains "$ATTRIBUTION" "$(last_message "$repo")" "Assisted-by added after the repository hook passed"
 
 test_start "non_executable_repo_hook_is_ignored"
 repo="$(new_repo noexec)"
@@ -124,7 +124,7 @@ repo="$(new_repo nohooks)"
 rm -rf "$repo/.git/hooks"
 commit "$repo"
 assert_equals 0 "$?" "git commit succeeds with no .git/hooks at all"
-assert_contains "$ATTRIBUTION" "$(last_msg "$repo")" "Assisted-by added"
+assert_contains "$ATTRIBUTION" "$(last_message "$repo")" "Assisted-by added"
 
 test_start "hooks_dir_that_is_the_global_dir_does_not_loop"
 repo="$(new_repo loop)"
@@ -132,7 +132,7 @@ rm -rf "$repo/.git/hooks"
 ln -s "$HOOKS" "$repo/.git/hooks"
 commit "$repo"
 assert_equals 0 "$?" "git commit finishes (no recursion, no timeout)"
-assert_equals 1 "$(last_msg "$repo" | grep -c '^Assisted-by:')" "Assisted-by added exactly once"
+assert_equals 1 "$(last_message "$repo" | grep -c '^Assisted-by:')" "Assisted-by added exactly once"
 
 test_start "wrappers_chain_their_own_name_args_and_stdin"
 repo="$(new_repo wrappers)"

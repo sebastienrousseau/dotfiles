@@ -50,7 +50,7 @@ done
 # --- Helper functions ---
 
 # Get project directories from configured paths
-get_project_dirs() {
+project_dirs() {
   local paths
   IFS=':' read -ra paths <<<"$SESSIONIZER_DIRS"
   for path in "${paths[@]}"; do
@@ -60,14 +60,14 @@ get_project_dirs() {
 }
 
 # Get zoxide frecency results (most visited directories)
-get_zoxide_dirs() {
+zoxide_dirs() {
   if command -v zoxide &>/dev/null; then
     zoxide query --list 2>/dev/null | head -20
   fi
 }
 
 # Get active tmux sessions with metadata
-get_sessions() {
+active_sessions() {
   tmux list-sessions -F "#{session_name}|#{session_windows}w|#{?session_attached,attached,}" 2>/dev/null || true
 }
 
@@ -85,7 +85,7 @@ list_line() {
 # Active sessions (green icon)
 list_sessions() {
   local sessions name windows attached suffix
-  sessions=$(get_sessions)
+  sessions=$(active_sessions)
   [[ -n "$sessions" ]] || return 0
   while IFS='|' read -r name windows attached; do
     suffix="${DIM}${windows}${NC}"
@@ -110,7 +110,7 @@ build_list() {
   local zoxide_dirs dir
   list_sessions
 
-  zoxide_dirs=$(get_zoxide_dirs)
+  zoxide_dirs=$(zoxide_dirs)
   while IFS= read -r dir; do
     [[ ! -d "$dir" ]] || list_dir "${BLUE}◆" "$dir"
   done <<<"$zoxide_dirs"
@@ -119,7 +119,7 @@ build_list() {
     if [[ -n "$dir" ]] && ! grep -qxF -e "$dir" <<<"$zoxide_dirs"; then
       list_dir "${DIM}○" "$dir"
     fi
-  done <<<"$(get_project_dirs)"
+  done <<<"$(project_dirs)"
 }
 
 # Format session name from path

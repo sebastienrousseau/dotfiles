@@ -5,7 +5,7 @@ package main
 
 import "testing"
 
-func TestGlob(t *testing.T) {
+func TestAGlobMatchesOnlyItsPattern(t *testing.T) {
 	cases := []struct {
 		pat, s string
 		slash  bool

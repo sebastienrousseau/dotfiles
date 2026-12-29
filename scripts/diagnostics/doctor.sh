@@ -185,7 +185,7 @@ tool_source() {
 
 # check_cmd() is provided by lib/dot/utils.sh — sourced above.
 
-get_cmd_path() {
+command_path() {
   local cmd="$1"
   if command -v "$cmd" &>/dev/null; then
     command -v "$cmd"
@@ -204,7 +204,7 @@ _doctor_ai_clis() {
   _section "AI CLIs"
   for cmd in "${AI_ROSTER_BINS[@]}"; do
     if check_cmd "$cmd"; then
-      _ok "$cmd" "$(pretty_path "$(get_cmd_path "$cmd")")"
+      _ok "$cmd" "$(pretty_path "$(command_path "$cmd")")"
     else
       ui_info "$cmd" "optional (not installed)"
     fi

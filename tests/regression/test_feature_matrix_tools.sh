@@ -270,7 +270,7 @@ test_fm_config_chezmoidata_profile() {
 
 # ── tools ──────────────────────────────────────────────────────────────────
 
-test_fm_tools() {
+test_fm_tools_shows_the_overview() {
   test_start "fm_tools"
   fm_run tool list --nix
   fm_expect_rc 0
@@ -297,7 +297,7 @@ test_fm_smoke_tools_install() { fm_smoke tools; }
 
 # ── new ────────────────────────────────────────────────────────────────────
 
-test_fm_new() {
+test_fm_new_makes_a_project() {
   if ! command -v python3 >/dev/null 2>&1; then
     test_start "fm_new"
     test_skip "python3 is not installed"
@@ -338,7 +338,7 @@ test_fm_new_usage() {
 
 # ── packages ───────────────────────────────────────────────────────────────
 
-test_fm_packages() {
+test_fm_packages_reports_the_managers() {
   # The inventory is whatever the host has installed, so a stubbed manager
   # is what proves the report is built by querying what is on PATH.
   fm_stub gem 'printf "9.9.9-fixture\n"'
@@ -405,7 +405,7 @@ test_fm_log_rotate() {
 # Driven against the sandbox repo copy: linting the real tree takes minutes,
 # and --fix must never rewrite the checkout.
 
-test_fm_lint() {
+test_fm_lint_checks_the_shell_files() {
   if ! command -v shellcheck >/dev/null 2>&1 && ! command -v shfmt >/dev/null 2>&1; then
     test_start "fm_lint"
     test_skip "shellcheck or shfmt is not installed"
@@ -498,15 +498,15 @@ test_fm_profile_set
 test_fm_profile_set_usage
 test_fm_profile_unknown
 test_fm_config_chezmoidata_profile
-test_fm_tools
+test_fm_tools_shows_the_overview
 test_fm_tools_docs
 test_fm_smoke_tools_install
-test_fm_new
+test_fm_new_makes_a_project
 test_fm_new_usage
-test_fm_packages
+test_fm_packages_reports_the_managers
 test_fm_smoke_setup
 test_fm_log_rotate
-test_fm_lint
+test_fm_lint_checks_the_shell_files
 test_fm_lint_check
 test_fm_lint_fix
 

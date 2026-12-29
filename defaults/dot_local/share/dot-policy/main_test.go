@@ -172,7 +172,7 @@ func TestPolicyPathSources(t *testing.T) {
 	}
 }
 
-func TestValidate(t *testing.T) {
+func TestValidateReportsAnInvalidPolicy(t *testing.T) {
 	f := newFixture(t, "")
 	if code, out, _ := f.run("", "validate"); code != 0 || !strings.Contains(out, "none, so nothing is enforced") {
 		t.Fatalf("no policy: %d %q", code, out)
@@ -190,7 +190,7 @@ func TestValidate(t *testing.T) {
 	}
 }
 
-func TestRunDispatch(t *testing.T) {
+func TestAnUnknownPolicyCommandIsAUsageError(t *testing.T) {
 	f := newFixture(t, "")
 	if code, _, errw := f.run(""); code != 2 || !strings.Contains(errw, "usage") {
 		t.Fatalf("no command: %d %q", code, errw)
@@ -203,7 +203,7 @@ func TestRunDispatch(t *testing.T) {
 	}
 }
 
-func TestMain_UsesTheExitSeam(t *testing.T) {
+func TestThePolicyProgramExitsWithItsCode(t *testing.T) {
 	got := -1
 	exit = func(c int) { got = c }
 	defer func() { exit = os.Exit }()

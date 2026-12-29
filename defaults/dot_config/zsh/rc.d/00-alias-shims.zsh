@@ -58,18 +58,23 @@ fi
 
 # Avoid redefining if already present.
 if ! typeset -f c >/dev/null 2>&1; then
+  # Name asked for by the alias it stands in for.
   c() { clear; }
 fi
 if ! typeset -f q >/dev/null 2>&1; then
+  # Name asked for by the alias it stands in for.
   q() { exit; }
 fi
 if ! typeset -f e >/dev/null 2>&1; then
+  # Name asked for by the alias it stands in for.
   e() { "${EDITOR:-nano}" "$@"; }
 fi
 if ! typeset -f h >/dev/null 2>&1; then
+  # Name asked for by the alias it stands in for.
   h() { history; }
 fi
 if ! typeset -f l >/dev/null 2>&1; then
+  # Name asked for by the alias it stands in for.
   l() { command -v eza >/dev/null 2>&1 && eza --sort Name --icons --group-directories-first "$@" || command ls "$@"; }
 fi
 if ! typeset -f ll >/dev/null 2>&1; then
@@ -91,14 +96,18 @@ if ! typeset -f lta >/dev/null 2>&1; then
   lta() { command -v eza >/dev/null 2>&1 && eza -aT --all --sort Name --icons --group-directories-first "$@" || command ls -aR "$@"; }
 fi
 if ! typeset -f d >/dev/null 2>&1; then
+  # Name asked for by the alias it stands in for.
   d() { command -v dot >/dev/null 2>&1 && dot "$@" || command -v docker >/dev/null 2>&1 && docker "$@"; }
 fi
 if ! typeset -f i >/dev/null 2>&1; then
+  # Name asked for by the alias it stands in for.
   i() { command -v epoch >/dev/null 2>&1 && epoch "$@"; }
 fi
 if ! typeset -f a >/dev/null 2>&1; then
+  # Name asked for by the alias it stands in for.
   a() { command -v ai_core >/dev/null 2>&1 && ai_core query "$@"; }
 fi
 if ! typeset -f _ >/dev/null 2>&1; then
+  # Name asked for by the alias it stands in for.
   _() { sudo "$@"; }
 fi

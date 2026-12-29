@@ -48,7 +48,7 @@ jobs:
       - name: Repeat crash boundaries (140 trials per Unix host)
         if: runner.os != 'Windows'
         working-directory: core
-        run: go test ./transaction -run TestCrashBoundaries -count=20
+        run: go test ./transaction -run TestRecoveryRestoresEveryCrashPoint -count=20
       - name: Bounded protocol fuzzing
         if: runner.os == 'Linux'
         working-directory: core
@@ -68,7 +68,7 @@ jobs:
       - name: Repeat Linux process-containment boundary (10 trials)
         if: runner.os == 'Linux'
         working-directory: core
-        run: go test ./sandbox ./cmd/dot-core -run '^(TestLinuxContainment|TestContainedCommandLifecycle)$' -count=5
+        run: go test ./sandbox ./cmd/dot-core -run '^(TestLinuxSandboxWritesOnlyToItsStage|TestContainedCommandLifecycle)$' -count=5
       - name: Repeat Linux executable replacement boundary
         if: runner.os == 'Linux'
         working-directory: core

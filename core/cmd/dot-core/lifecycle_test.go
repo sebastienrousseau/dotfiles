@@ -14,7 +14,7 @@ import (
 	"github.com/sebastienrousseau/dot-core/transaction"
 )
 
-func TestCommandLifecycle(t *testing.T) {
+func TestCommandsApplyAndRollBackAPlugin(t *testing.T) {
 	parent := t.TempDir()
 	root, plugin := filepath.Join(parent, "demo"), filepath.Join(parent, "hello")
 	if b, err := exec.Command("go", "build", "-o", plugin, "../dot-hello").CombinedOutput(); err != nil {

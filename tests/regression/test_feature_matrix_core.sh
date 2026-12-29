@@ -24,7 +24,7 @@ fm_sandbox_setup
 
 # ── dispatcher: version ────────────────────────────────────────────────────
 
-test_fm_version() {
+test_fm_version_reports_the_release() {
   test_start "fm_version"
   fm_run version
   fm_expect_rc 0
@@ -176,7 +176,7 @@ test_fm_help_universal_intercept() {
 
 # ── dispatcher: search ─────────────────────────────────────────────────────
 
-test_fm_search() {
+test_fm_search_finds_the_command() {
   test_start "fm_search"
   fm_run help theme
   fm_expect_rc 0
@@ -261,7 +261,7 @@ test_fm_env_no_color() {
 
 # `dot sync --check` previews (chezmoi diff) and never applies; it used to
 # forward --check to chezmoi apply. A logging chezmoi stub records what ran.
-test_fm_sync() {
+test_fm_sync_check_previews_only() {
   local log="$FM_SANDBOX/sync-chezmoi.log"
   : >"$log"
   fm_stub chezmoi "printf '%s\\n' \"\$*\" >>'$log'; exit 0"
@@ -275,7 +275,7 @@ test_fm_sync() {
   fm_stub chezmoi 'exit 0' # the harness default
 }
 
-test_fm_apply() {
+test_fm_apply_is_an_alias_of_sync() {
   test_start "fm_apply"
   fm_run apply --dry-run
   fm_expect_rc 0
@@ -284,7 +284,7 @@ test_fm_apply() {
 }
 
 # The dotfiles-only update; `dot update` is now `dot system update` (ADR-020).
-test_fm_update() {
+test_fm_update_announces_itself() {
   test_start "fm_update"
   fm_run config update
   fm_expect_rc 0
@@ -292,7 +292,7 @@ test_fm_update() {
   fm_expect_any "Updating" "update"
 }
 
-test_fm_add() {
+test_fm_add_takes_a_file() {
   printf 'demo\n' >"$FM_SANDBOX/work/added.txt"
   test_start "fm_add"
   fm_run config add "$FM_SANDBOX/work/added.txt"
@@ -309,7 +309,7 @@ test_fm_add_usage() {
   assert_contains "usage: dot config add <file>" "$FM_ERR" "the usage line, on stderr"
 }
 
-test_fm_diff() {
+test_fm_diff_runs_clean() {
   test_start "fm_diff"
   fm_run diff
   fm_expect_rc 0
@@ -317,7 +317,7 @@ test_fm_diff() {
   fm_expect_no_forbidden
 }
 
-test_fm_status() {
+test_fm_status_reports_a_clean_tree() {
   test_start "fm_status"
   fm_run status
   fm_expect_rc 0
@@ -342,7 +342,7 @@ test_fm_status_drift() {
   fm_stub chezmoi 'exit 0'
 }
 
-test_fm_cd() {
+test_fm_cd_prints_a_folder() {
   test_start "fm_cd"
   fm_run cd
   fm_expect_rc 0
@@ -354,7 +354,7 @@ test_fm_cd() {
   fi
 }
 
-test_fm_edit() {
+test_fm_edit_opens_the_editor() {
   test_start "fm_edit"
   EDITOR=true fm_run edit
   fm_expect_rc 0
@@ -375,7 +375,7 @@ test_fm_env_editor() {
   rm -f "$FM_SANDBOX/edited-path"
 }
 
-test_fm_commit() {
+test_fm_commit_refuses_without_staged_changes() {
   local repo="$FM_SANDBOX/work/commitrepo"
   mkdir -p "$repo"
   git -C "$repo" init -q 2>/dev/null || true
@@ -412,7 +412,7 @@ echo ""
 echo "── FEATURE-MATRIX: dispatcher + core ──"
 echo ""
 
-test_fm_version
+test_fm_version_reports_the_release
 test_fm_version_long_flag
 test_fm_version_short_flag
 test_fm_help_overview
@@ -423,24 +423,24 @@ test_fm_help_all
 test_fm_help_topic
 test_fm_help_unknown_topic
 test_fm_help_universal_intercept
-test_fm_search
+test_fm_search_finds_the_command
 test_fm_search_missing_keyword
 test_fm_search_no_match
 test_fm_unknown_command
 test_fm_user_custom_command
 test_fm_env_dotfiles_show_logo
 test_fm_env_no_color
-test_fm_sync
-test_fm_apply
-test_fm_update
-test_fm_add
+test_fm_sync_check_previews_only
+test_fm_apply_is_an_alias_of_sync
+test_fm_update_announces_itself
+test_fm_add_takes_a_file
 test_fm_add_usage
-test_fm_diff
-test_fm_status
+test_fm_diff_runs_clean
+test_fm_status_reports_a_clean_tree
 test_fm_status_drift
-test_fm_cd
-test_fm_edit
+test_fm_cd_prints_a_folder
+test_fm_edit_opens_the_editor
 test_fm_env_editor
-test_fm_commit
+test_fm_commit_refuses_without_staged_changes
 
 fm_finish

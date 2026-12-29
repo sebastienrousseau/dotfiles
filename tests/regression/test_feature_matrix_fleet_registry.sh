@@ -35,7 +35,7 @@ fm_have_jq() { command -v jq >/dev/null 2>&1; }
 # stub for drift, so the report is always rc 0 with drift "clean"; a real
 # chezmoi leaking through would show up as "drifted".
 
-test_fm_fleet() {
+test_fm_fleet_defaults_to_status() {
   test_start "fm_fleet"
   fm_run fleet
   fm_expect_rc 0
@@ -559,7 +559,7 @@ test_fm_fleet_apply_rejects_option_target() {
 
 test_fm_fleet_help() {
   # `dot fleet help` is the command list; the bare form is `status`
-  # (test_fm_fleet) and `--help` is intercepted by bin/dot.
+  # (test_fm_fleet_defaults_to_status) and `--help` is intercepted by bin/dot.
   test_start "fm_fleet_help"
   fm_run fleet help
   fm_expect_rc 0
@@ -1274,7 +1274,7 @@ echo ""
 echo "── FEATURE-MATRIX: fleet, registry, patterns, completion, init, manual ──"
 echo ""
 
-test_fm_fleet
+test_fm_fleet_defaults_to_status
 test_fm_fleet_status
 test_fm_fleet_json
 test_fm_fleet_status_json

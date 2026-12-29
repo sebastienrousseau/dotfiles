@@ -6,7 +6,7 @@
 #
 # Unlike test_version_sync.sh (which only greps the source), this file
 # actually RUNS version-sync.sh against a throwaway sandbox project tree,
-# exercising arg parsing, get_canonical_version, validate_version,
+# exercising arg parsing, canonical_version, validate_version,
 # find_version_files, verify_version_consistency (both branches), and the
 # chezmoidata sync write path — the paths issue #954 flags as the biggest
 # measurable coverage gap.

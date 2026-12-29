@@ -135,7 +135,7 @@ toggle_theme() {
 switch_family() {
   local current family
   current="$(current_theme)"
-  family="$(get_theme_family "$current")"
+  family="$(theme_family "$current")"
   local mode="dark"
   local families=()
   local idx=0
@@ -177,7 +177,7 @@ switch_family() {
 show_current() {
   local current family
   current="$(current_theme)"
-  family="$(get_theme_family "$current")"
+  family="$(theme_family "$current")"
   local mode="dark"
   if ! is_dark_theme "$current" 2>/dev/null; then
     mode="light"

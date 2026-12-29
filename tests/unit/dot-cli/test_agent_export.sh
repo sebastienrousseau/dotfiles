@@ -61,7 +61,7 @@ run() {
     XDG_CACHE_HOME="$WORK/cache" XDG_DATA_HOME="$H/.local/share" XDG_RUNTIME_DIR="$WORK" ZDOTDIR="$H" NO_COLOR=1 \
     BOM_DOT="$WORK/stubs/dot" bash "$REPO_ROOT/bin/dot" agent "$@" >"$WORK/out" 2>"$WORK/err" </dev/null || RC=$?
 }
-q() { jq -r "$1" "$WORK/out"; }
+from_bill() { jq -r "$1" "$WORK/out"; }
 # part REF: name|version|purl|hash of one component.
 part() { jq -r --arg ref "$1" '.components[] | select(.["bom-ref"] == $ref) | [.name, .version, .purl, .hashes[0].content] | map(. // "-") | join("|")' "$WORK/out"; }
 
@@ -71,7 +71,7 @@ assert_equals "0|" "$RC|$(cat "$WORK/err")" "exit 0, nothing on standard error"
 RC=0
 python3 "$REPO_ROOT/tools/release/check-sbom.py" --name workstation "$WORK/out" >/dev/null 2>"$WORK/err" || RC=$?
 assert_equals "0|" "$RC|$(cat "$WORK/err")" "the release's own check takes it"
-assert_equals "CycloneDX|1.6|3|6|4|1" "$(q '[.bomFormat, .specVersion, ([.components[] | .properties[] | select(.name == "dot:kind").value] | (map(select(. == "agent")) | length), (map(select(. == "mcp-server")) | length), (map(select(. == "model")) | length), (map(select(. == "skill")) | length))] | join("|")')" "agents, servers, models and skills"
+assert_equals "CycloneDX|1.6|3|6|4|1" "$(from_bill '[.bomFormat, .specVersion, ([.components[] | .properties[] | select(.name == "dot:kind").value] | (map(select(. == "agent")) | length), (map(select(. == "mcp-server")) | length), (map(select(. == "model")) | length), (map(select(. == "skill")) | length))] | join("|")')" "agents, servers, models and skills"
 
 test_start "each_kind_has_its_version_and_digest"
 assert_equals "copilot|1.0.1|pkg:npm/%40github/copilot@1.0.1|-" "$(part agent:copilot)" "an agent, from its package"
@@ -80,10 +80,10 @@ assert_equals "pg|0.4.0|pkg:pypi/pg-mcp@0.4.0|-" "$(part 'mcp:pg:pg-mcp@0.4.0')"
 assert_equals "loose|-|-|-" "$(part 'mcp:loose:npx@unpinned')" "one with no version is unpinned"
 LOCK="$REPO_ROOT/defaults/dot_config/dotfiles/mcp-lock.json"
 want="$(jq -r '.packages.memory.integrity | ltrimstr("sha512-")' "$LOCK" | python3 -c 'import base64, sys; print(base64.b64decode(sys.stdin.read()).hex())')"
-assert_equals "$want" "$(q '.components[] | select(.name == "memory").hashes[0].content')" "npm's digest from the lock, in hexadecimal"
-assert_equals "$(jq -r '.packages.git.integrity | ltrimstr("sha256:")' "$LOCK")" "$(q '.components[] | select(.name == "git").hashes[0].content')" "and PyPI's"
+assert_equals "$want" "$(from_bill '.components[] | select(.name == "memory").hashes[0].content')" "npm's digest from the lock, in hexadecimal"
+assert_equals "$(jq -r '.packages.git.integrity | ltrimstr("sha256:")' "$LOCK")" "$(from_bill '.components[] | select(.name == "git").hashes[0].content')" "and PyPI's"
 assert_equals "qwen3|8b|-|$SHA" "$(part model:qwen3:8b)" "a local model with its digest"
-assert_equals "tidy|1.4.0" "$(q '.components[] | select(.type == "data") | "\(.name)|\(.version)"')" "the skill in two places is one"
+assert_equals "tidy|1.4.0" "$(from_bill '.components[] | select(.type == "data") | "\(.name)|\(.version)"')" "the skill in two places is one"
 
 test_start "it_says_which_agent_uses_what"
 uses() { jq -r --arg ref "$1" '[.dependencies[] | select(.ref == $ref).dependsOn[] | split(":")[:2] | join(":")] | join(" ")' "$WORK/out"; }
@@ -93,7 +93,7 @@ assert_contains "model:qwen3" "$(uses workstation)" "what no installed agent use
 
 test_start "nothing_private_is_in_it"
 assert_equals "" "$(grep -oE 'planted|adas-laptop|/ada|"login"|"key"' "$WORK/out" | sort -u)" "no secret, path, user or host"
-assert_equals "mcp.example.com" "$(q '.components[] | select(.name == "remote").properties[] | select(.name == "dot:host").value')" "of an address, only the host"
+assert_equals "mcp.example.com" "$(from_bill '.components[] | select(.name == "remote").properties[] | select(.name == "dot:host").value')" "of an address, only the host"
 
 test_start "settings_it_cannot_read_are_named"
 echo '{broken' >"$H/.claude.json"

@@ -59,8 +59,8 @@ func checkListedTool(t *testing.T, name string, entry any) {
 	}
 }
 
-// logParams returns the params of the log notifications among msgs.
-func logParams(msgs []map[string]any) []any {
+// logParameters returns the params of the log notifications among msgs.
+func logParameters(msgs []map[string]any) []any {
 	var out []any
 	for _, m := range msgs {
 		if m["method"] == "notifications/message" {
@@ -95,7 +95,7 @@ func TestToolsCallRunsTheTool(t *testing.T) {
 	checkJSON(t, "result", result(t, msgs, 1),
 		`{"content":[{"text":"{\"status\":\"warning\"}","type":"text"}],"isError":false,`+
 			`"structuredContent":{"exitCode":1,"status":"warning"}}`)
-	checkJSON(t, "log notifications", logParams(msgs),
+	checkJSON(t, "log notifications", logParameters(msgs),
 		`[{"data":{"argv":["mcp","check","--json","--strict"],"event":"tool.call","tool":"mcp-doctor"},`+
 			`"level":"info","logger":"dotfiles-mcp"}]`)
 }
@@ -192,9 +192,9 @@ func TestChildEnvIsPlainAndRooted(t *testing.T) {
 	}
 }
 
-// TestResourcesList: every resource is described, and none leaks how it is
+// TestEveryResourceIsListedWithoutItsPath: every resource is described, and none leaks how it is
 // found.
-func TestResourcesList(t *testing.T) {
+func TestEveryResourceIsListedWithoutItsPath(t *testing.T) {
 	msgs := runSession(t, []string{initFrame, `{"jsonrpc":"2.0","id":2,"method":"resources/list"}`}, nil)
 	list, ok := result(t, msgs, 1)["resources"].([]any)
 	if !ok || len(list) != len(defaultResources()) {
@@ -213,9 +213,9 @@ func TestResourcesList(t *testing.T) {
 	}
 }
 
-// TestResourcesRead reads one document from a fake file system. The empty
+// TestAResourceIsReadOverTheWire reads one document from a fake file system. The empty
 // list of templates is pinned by TestMethodAnswersOnTheWire.
-func TestResourcesRead(t *testing.T) {
+func TestAResourceIsReadOverTheWire(t *testing.T) {
 	msgs := runSession(t, []string{
 		initFrame,
 		`{"jsonrpc":"2.0","id":3,"method":"resources/read","params":{"uri":"dotfiles://mcp/policy"}}`,

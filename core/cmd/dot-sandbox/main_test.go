@@ -5,7 +5,7 @@ package main
 
 import "testing"
 
-func TestExactArguments(t *testing.T) {
+func TestSandboxRefusesAWrongArgumentCount(t *testing.T) {
 	for _, args := range [][]string{nil, {"one"}, {"one", "two", "three"}} {
 		if err := run(args); err == nil {
 			t.Fatal("invalid internal invocation accepted")

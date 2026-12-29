@@ -112,7 +112,7 @@ func (h *host) materialize(stage string) {
 		`{"artifacts":[{"name":"hello.txt","sha256":"`+digest+`","size":47},{"name":"welcome.txt","sha256":"`+digest+`","size":47}]}`)
 }
 
-func TestConversation(t *testing.T) {
+func TestHelloMaterializesItsArtifacts(t *testing.T) {
 	stage := t.TempDir()
 	h := converse(t, stage)
 	h.initialize()
@@ -132,7 +132,7 @@ func TestConversation(t *testing.T) {
 	must(t, <-h.finished)
 }
 
-func TestConversationRefusals(t *testing.T) {
+func TestHelloRefusesABrokenConversation(t *testing.T) {
 	const lifecycle = "DOT_E_PROTOCOL: lifecycle"
 	missing := filepath.Join(t.TempDir(), "missing")
 	for _, c := range []struct {

@@ -60,7 +60,7 @@ fm_expect_file_under() {
 
 # ── snapshot ───────────────────────────────────────────────────────────────
 
-test_fm_snapshot() {
+test_fm_snapshot_writes_a_snapshot() {
   test_start "fm_snapshot"
   fm_run doctor snapshot new
   fm_expect_rc 0
@@ -97,7 +97,7 @@ test_fm_env_xdg_state_home() {
 
 # ── attest ─────────────────────────────────────────────────────────────────
 
-test_fm_attest() {
+test_fm_attest_reports_the_workstation() {
   test_start "fm_attest"
   fm_run attest
   fm_expect_attest_rc
@@ -170,7 +170,7 @@ test_fm_attest_fleet_store() {
   fm_expect_file_under "$store/fmnode" "workstation-attestation.json"
 }
 
-test_fm_attestation() {
+test_fm_attestation_is_an_alias_of_attest() {
   test_start "fm_attestation"
   fm_run attest
   fm_expect_attest_rc
@@ -316,7 +316,7 @@ test_fm_rollback_git_reset_keeps_work() {
 
 # ── drift ──────────────────────────────────────────────────────────────────
 
-test_fm_drift() {
+test_fm_drift_renders_the_dashboard() {
   test_start "fm_drift"
   fm_run doctor drift show
   # The chezmoi shim reports no status and no source path, and the orphan
@@ -343,7 +343,7 @@ test_fm_drift_json() {
 
 # ── history ────────────────────────────────────────────────────────────────
 
-test_fm_history() {
+test_fm_history_counts_the_commands() {
   printf ': 1700000000:0;ls\n: 1700000001:0;git status\n: 1700000002:0;ls\n' \
     >"$FM_SANDBOX/.zsh_history"
   test_start "fm_history"
@@ -372,7 +372,7 @@ test_fm_history_missing() {
 
 test_fm_env_histfile() {
   # HISTFILE, not a hardcoded ~/.zsh_history, selects what gets analysed.
-  # ~/.zsh_history still holds the `ls` rows from test_fm_history, so the
+  # ~/.zsh_history still holds the `ls` rows from test_fm_history_counts_the_commands, so the
   # named file is only honoured if `ls` is absent from the analysis.
   local alt="$FM_SANDBOX/work/alt_history"
   printf ': 1700000000:0;kubectl\n: 1700000001:0;kubectl\n' >"$alt"
@@ -391,7 +391,7 @@ test_fm_env_histfile() {
 
 # ── benchmark / load-bench ─────────────────────────────────────────────────
 
-test_fm_benchmark() {
+test_fm_benchmark_times_a_shell() {
   test_start "fm_benchmark"
   fm_run doctor perf measure
   # benchmark.sh times `zsh -i -c exit` (through hyperfine when installed,
@@ -449,7 +449,7 @@ test_fm_smoke_load_bench_pty() {
 
 # ── chaos / teleport / bundle ──────────────────────────────────────────────
 
-test_fm_chaos() {
+test_fm_chaos_refuses_without_force() {
   # Without --force chaos must refuse: it deletes real config files.
   test_start "fm_chaos"
   fm_run_route diagnostics chaos --dry-run
@@ -503,7 +503,7 @@ test_fm_secret_audit() {
   fm_expect_out "Secret governance"
 }
 
-test_fm_metrics() {
+test_fm_metrics_shows_recorded_events() {
   # Seed a domain log with a log.v1 metric event, which the reader tails.
   mkdir -p "$XDG_STATE_HOME/dot/doctor"
   printf '%s\n' '{"schema":"cli/log.v1","time":"2026-01-01T00:00:00Z","level":"info","domain":"doctor","event":"metric","data":{"name":"fm_demo","value":"1","unit":"count"}}' \
@@ -543,7 +543,7 @@ test_fm_smoke_test() {
   fm_expect_out_matches '[0-9]+ failed +[0-9]+ passed'
 }
 
-test_fm_intelligence() {
+test_fm_intelligence_renders_the_card() {
   test_start "fm_intelligence"
   fm_run top
   fm_expect_rc 0
@@ -709,38 +709,38 @@ echo ""
 echo "── FEATURE-MATRIX: diagnostics (state, backup, history) ──"
 echo ""
 
-test_fm_snapshot
+test_fm_snapshot_writes_a_snapshot
 test_fm_snapshot_baseline
 test_fm_env_xdg_state_home
-test_fm_attest
+test_fm_attest_reports_the_workstation
 test_fm_attest_json
 test_fm_attest_missing_value
 test_fm_attest_write
 test_fm_attest_fleet_store
-test_fm_attestation
+test_fm_attestation_is_an_alias_of_attest
 test_fm_rollback_status
 test_fm_rollback_backup
 test_fm_rollback_clean
 test_fm_rollback_unknown
 test_fm_rollback_restore_paths
 test_fm_rollback_git_reset_keeps_work
-test_fm_drift
+test_fm_drift_renders_the_dashboard
 test_fm_drift_json
-test_fm_history
+test_fm_history_counts_the_commands
 test_fm_history_missing
 test_fm_env_histfile
-test_fm_benchmark
+test_fm_benchmark_times_a_shell
 test_fm_load_bench
 test_fm_smoke_load_bench_pty
-test_fm_chaos
+test_fm_chaos_refuses_without_force
 test_fm_teleport_usage
 test_fm_smoke_teleport
 test_fm_smoke_bundle
 test_fm_secret_audit
-test_fm_metrics
+test_fm_metrics_shows_recorded_events
 test_fm_metrics_empty
 test_fm_smoke_test
-test_fm_intelligence
+test_fm_intelligence_renders_the_card
 test_fm_restore_list
 test_fm_restore_list_no_commits
 test_fm_restore_git_dry_run

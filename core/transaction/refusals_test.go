@@ -20,7 +20,7 @@ func overwrite(t *testing.T, e *Engine, name, content string) {
 	must(t, os.WriteFile(filepath.Join(e.Root.Name(), name), []byte(content), 0600))
 }
 
-func TestPlanRefusals(t *testing.T) {
+func TestAnInvalidPlanSaysWhy(t *testing.T) {
 	const bounds = "DOT_E_VALIDATION: plan bounds"
 	const policy = "DOT_E_VALIDATION: artifact policy"
 	const precondition = "DOT_E_VALIDATION: precondition"
@@ -56,7 +56,7 @@ func TestPlanRefusals(t *testing.T) {
 	}
 }
 
-func TestPrepareRefusals(t *testing.T) {
+func TestPrepareRefusesAPlanThatDoesNotFit(t *testing.T) {
 	for _, c := range []struct {
 		name, want string
 		change     func(*testing.T, *Engine, *Plan, *[][]byte)
@@ -95,9 +95,9 @@ func TestPrepareRefusals(t *testing.T) {
 	}
 }
 
-// TestTamperedTransaction: every reader of the sealed plan and the journal
+// TestATamperedTransactionTouchesNoTarget: every reader of the sealed plan and the journal
 // must report the same refusal and must not touch a target.
-func TestTamperedTransaction(t *testing.T) {
+func TestATamperedTransactionTouchesNoTarget(t *testing.T) {
 	const wal = ".dot-txn/wal"
 	const illegal = "DOT_E_RECOVERY_REQUIRED: illegal transition"
 	for _, c := range []struct{ name, file, content, want string }{
@@ -157,7 +157,7 @@ func TestSealAndRootIdentity(t *testing.T) {
 	restored(t, e)
 }
 
-func TestCommitRefusals(t *testing.T) {
+func TestCommitRefusesAWrongState(t *testing.T) {
 	e, plan, data := setup(t)
 	if err := e.Commit(); !os.IsNotExist(err) {
 		t.Fatal("commit without a transaction", err)
@@ -252,7 +252,7 @@ func TestEffectRetryLimit(t *testing.T) {
 	wantError(t, e.ApplyEffects(), "DOT_E_RECOVERY_REQUIRED: effect retry limit")
 }
 
-func TestReadPolicy(t *testing.T) {
+func TestOnlyPrivateRegularFilesAreRead(t *testing.T) {
 	const refused = "DOT_E_POLICY: not a private owned regular file"
 	e, _, _ := setup(t)
 	path := func(name string) string { return filepath.Join(e.Root.Name(), name) }
@@ -277,7 +277,7 @@ func TestReadPolicy(t *testing.T) {
 	wantError(t, err, "DOT_E_PATH_ESCAPE")
 }
 
-func TestOpenRefusals(t *testing.T) {
+func TestOpenRefusesAnUnsafeRoot(t *testing.T) {
 	const uninitialized = "DOT_E_POLICY: not an initialized demo root"
 	for _, c := range []struct {
 		name, want string
@@ -317,7 +317,7 @@ func writeMarker(root, content string) error {
 	return os.WriteFile(filepath.Join(root, ".dot-root"), []byte(content), 0600)
 }
 
-func TestCanonicalForms(t *testing.T) {
+func TestCanonicalSortsKeysAndKeepsEmptyValues(t *testing.T) {
 	type nested struct {
 		List  []any          `json:"list"`
 		Empty map[string]any `json:"empty"`

@@ -11,10 +11,10 @@ import (
 	"testing"
 )
 
-// TestResourceResolvers pins where each published URI is looked up. The table
+// TestEachResourceResolvesToItsFile pins where each published URI is looked up. The table
 // is the contract: a resource that silently resolved somewhere else would
 // serve another tree's policy without any visible symptom.
-func TestResourceResolvers(t *testing.T) {
+func TestEachResourceResolvesToItsFile(t *testing.T) {
 	root := "/repo"
 	e := fakeEnv(map[string]string{"DOT_MCP_REPO_ROOT": root, "__wd": "/", "__home": "/home/u"},
 		filepath.Join(root, rootMarker),
@@ -71,8 +71,8 @@ func TestResourceEnvOverridesAreHonoured(t *testing.T) {
 	}
 }
 
-// TestReadResource covers the four outcomes of a read against a fake reader.
-func TestReadResource(t *testing.T) {
+// TestAResourceReadHasFourOutcomes covers the four outcomes of a read against a fake reader.
+func TestAResourceReadHasFourOutcomes(t *testing.T) {
 	e := fakeEnv(map[string]string{"MCP_POLICY_CONFIG": "/policy.json", "__wd": "/", "__home": "/h"})
 	policy := resource{
 		URI: "dotfiles://mcp/policy", Name: "mcp-policy", MIMEType: "application/json",

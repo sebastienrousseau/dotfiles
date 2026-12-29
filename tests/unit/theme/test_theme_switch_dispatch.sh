@@ -443,7 +443,7 @@ assert_file_contains "$OUT" "aurora-dusk (maui, light" "the mode is read from it
 cp "$WORK/themes.toml.orig" "$THEMES_FILE"
 
 test_start "a_theme_absent_from_themes_toml_falls_back_to_suffix_stripping"
-# get_theme_family cannot read a family for an unlisted theme, so it strips
+# theme_family cannot read a family for an unlisted theme, so it strips
 # the -dark/-light suffix instead.
 set_theme_to ghost-light
 rc="$(switch current)"

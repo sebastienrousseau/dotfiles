@@ -159,8 +159,8 @@ _runner_path="${_runner_path#:}"
 export PATH="$_runner_guard_bin:$_runner_hermetic_bin:${_runner_path%:}"
 unset _runner_path
 
-# test_needs <test-file>: the tools its `# test-needs:` header line declares.
-test_needs() {
+# declared_needs <test-file>: the tools its `# test-needs:` header line declares.
+declared_needs() {
   head -n 30 "$1" 2>/dev/null | sed -n 's/^# test-needs: //p' | head -n 1
 }
 
@@ -240,7 +240,7 @@ count_skips() {
 # run_test_file_at_home <file>: run it, bounded, in a home folder of its own.
 run_test_file_at_home() (
   dot_test_home_use "$(mktemp -d "$_runner_homes/XXXXXX")"
-  DOT_TEST_NEEDS="$(test_needs "$1")" run_bounded "$TEST_FILE_TIMEOUT" bash "$1" </dev/null
+  DOT_TEST_NEEDS="$(declared_needs "$1")" run_bounded "$TEST_FILE_TIMEOUT" bash "$1" </dev/null
 )
 
 # Run a single test file in serial mode (live output).
@@ -374,7 +374,7 @@ run_test_list_parallel() {
   # shellcheck disable=SC2064  # capture $out_dir at trap-registration time
   trap "rm -rf '$out_dir'" RETURN
 
-  export -f run_test_file_worker run_test_file_at_home run_bounded describe_exit test_needs dot_test_home_use
+  export -f run_test_file_worker run_test_file_at_home run_bounded describe_exit declared_needs dot_test_home_use
   export TEST_FILE_TIMEOUT
   local -a primary_files=() quiet_files=() deferred_inv=()
   local f

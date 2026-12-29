@@ -178,7 +178,7 @@ class MeterUnits(unittest.TestCase):
         self.m.record("haiku", 1, 1, False, None)
         self.assertEqual(2, len(list(self.log.parent.glob("usage*.jsonl"))))
 
-    def test_prometheus_text(self):
+    def test_metrics_escape_the_model_name(self):
         self.m.record('a"b\\c', 1, 1, False, None)
         text = self.m.prometheus()
         self.assertRegex(text, r"^dot_ai_uptime_seconds \d+\n")

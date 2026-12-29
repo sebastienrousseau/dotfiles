@@ -54,7 +54,7 @@ _pick_cmd() {
   fi
 }
 
-get_cmd() {
+hash_command() {
   case "$1" in
     md5) _pick_cmd md5sum "md5 -q" ;;
     sha1) _pick_cmd sha1sum "shasum -a 1" ;;
@@ -105,7 +105,7 @@ done
 
 compute() {
   local cmd
-  cmd=$(get_cmd "$1")
+  cmd=$(hash_command "$1")
   if $FILE_MODE; then
     $cmd "$2" | awk '{print $1}'
   else

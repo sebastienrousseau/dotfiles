@@ -53,7 +53,7 @@ Examples:
 EOF
 }
 
-_httpdebug_metric_desc() {
+_httpdebug_metric_description() {
   case "$1" in
     "IP Address") echo "IP address of the server" ;;
     "DNS Lookup") echo "Time to resolve the domain name to an IP address" ;;
@@ -101,7 +101,7 @@ Total Time: %{time_total}\n")
   echo "$curl_output" | while IFS= read -r line; do
     metric=$(echo "$line" | awk -F: '{print $1}')
     value=$(echo "$line" | awk -F: '{print $2}' | xargs)
-    description="$(_httpdebug_metric_desc "$metric")"
+    description="$(_httpdebug_metric_description "$metric")"
 
     if [[ "$metric" == "IP Address" ]]; then
       printf "%-25s %-25s %-45s\n" "$metric" "$value" "$description"

@@ -162,7 +162,7 @@ fn verify_fails_loudly_on_a_non_compliant_record() {
 }
 
 #[test]
-fn verify_rejects_input_that_is_not_json() {
+fn the_program_rejects_input_that_is_not_json() {
     let run = dot_sys(&["verify"], "definitely not json");
     assert_eq!(run.code, USAGE);
     assert_eq!(run.stdout, "");

@@ -39,7 +39,7 @@ STUB
   chmod +x "$BIN/$1"
 }
 
-util() {
+run_program() {
   local name="$1"
   shift
   : >"$CALLS"
@@ -98,23 +98,23 @@ export LSOF_PIDS="$DOTFILES_COV_TMPDIR/pids.txt"
 : >"$LSOF_PIDS"
 
 test_start "kill_port_requires_a_port"
-util kill-port
+run_program kill-port
 assert_equals 1 "$RC" "rc"
 out_has "Usage: kill-port <port>" "usage"
 
 test_start "kill_port_validates_the_port_number"
-util kill-port not-a-port
+run_program kill-port not-a-port
 assert_equals 1 "$RC" "rc"
 out_has "Invalid port number: not-a-port" "error"
-util kill-port 0
+run_program kill-port 0
 assert_equals 1 "$RC" "rc"
-util kill-port 65536
+run_program kill-port 65536
 assert_equals 1 "$RC" "rc"
 out_has "Invalid port number: 65536" "upper bound"
 
 test_start "kill_port_reports_an_idle_port"
 : >"$LSOF_PIDS"
-util kill-port 3000
+run_program kill-port 3000
 assert_equals 0 "$RC" "rc"
 out_has "No process found on port 3000" "message"
 
@@ -138,7 +138,7 @@ spawn_victim() {
 test_start "kill_port_sends_sigterm_by_default"
 spawn_victim
 printf '%s\n' "$VICTIM" >"$LSOF_PIDS"
-util kill-port 3000
+run_program kill-port 3000
 assert_equals 0 "$RC" "rc"
 out_has "Sending SIGTERM" "signal announced"
 out_has "Killed PID $VICTIM" "result"
@@ -148,14 +148,14 @@ assert_false "kill -0 $VICTIM 2>/dev/null" "the process is gone"
 test_start "kill_port_force_sends_sigkill"
 spawn_victim
 printf '%s\n' "$VICTIM" >"$LSOF_PIDS"
-util kill-port 8080 --force
+run_program kill-port 8080 --force
 assert_equals 0 "$RC" "rc"
 out_has "Force killing" "announced"
 out_has "Killed PID $VICTIM" "result"
 wait "$VICTIM" 2>/dev/null
 spawn_victim
 printf '%s\n' "$VICTIM" >"$LSOF_PIDS"
-util kill-port 8080 -f
+run_program kill-port 8080 -f
 out_has "Killed PID $VICTIM" "short flag behaves the same"
 wait "$VICTIM" 2>/dev/null
 
@@ -165,7 +165,7 @@ FIRST="$VICTIM"
 spawn_victim
 SECOND="$VICTIM"
 printf '%s\n%s\n' "$FIRST" "$SECOND" >"$LSOF_PIDS"
-util kill-port 3000
+run_program kill-port 3000
 assert_equals 0 "$RC" "rc"
 out_has "Killed PID $FIRST" "first process"
 out_has "Killed PID $SECOND" "second process"
@@ -177,7 +177,7 @@ test_start "kill_port_reports_a_process_it_cannot_signal"
 # anything — including without racing a background job's fork/exec window.
 IMPOSSIBLE_PID=2147483646
 printf '%s\n' "$IMPOSSIBLE_PID" >"$LSOF_PIDS"
-util kill-port 3000
+run_program kill-port 3000
 assert_equals 0 "$RC" "rc"
 out_has "Failed to kill PID $IMPOSSIBLE_PID" "failure reported"
 
@@ -193,7 +193,7 @@ test_start "kill_port_without_a_lookup_tool_finds_nothing_to_kill"
 # message is captured as the PID list rather than printed; the observable
 # behaviour is that no signal is sent.
 : >"$LSOF_PIDS"
-PATH="$NOTOOL" util kill-port 3000
+PATH="$NOTOOL" run_program kill-port 3000
 assert_true "! grep -q 'Killed PID' '$OUTF'" "nothing is signalled"
 
 # ── notify ──────────────────────────────────────────────────────────────
@@ -201,7 +201,7 @@ record_stub osascript
 record_stub notify-send
 
 test_start "notify_uses_the_notifier_for_this_platform"
-util notify "Build" "finished"
+run_program notify "Build" "finished"
 assert_equals 0 "$RC" "rc"
 if [[ "$(uname -s)" == "Darwin" ]]; then
   called "display notification"
@@ -211,7 +211,7 @@ else
 fi
 
 test_start "notify_defaults_the_title"
-util notify
+run_program notify
 assert_equals 0 "$RC" "rc"
 assert_file_contains "$CALLS" "Notification" "default title"
 
@@ -226,25 +226,25 @@ else
   for c in sh bash printf echo grep uname; do
     p="$(command -v "$c" 2>/dev/null)" && ln -sf "$p" "$BARE/$c"
   done
-  PATH="$BARE" util notify "Build" "finished"
+  PATH="$BARE" run_program notify "Build" "finished"
   assert_equals 0 "$RC" "rc"
   out_has "Build: finished" "message printed to stdout"
 fi
 
 # ── antigravity ─────────────────────────────────────────────────────────
 test_start "antigravity_reports_a_missing_upstream_binary"
-util antigravity
+run_program antigravity
 assert_equals 0 "$RC" "rc"
 out_has "not installed; skipping" "no-op message"
 
 test_start "antigravity_answers_version_even_without_the_binary"
-util antigravity --version
+run_program antigravity --version
 assert_equals 0 "$RC" "rc"
 out_has "antigravity wrapper (upstream not installed)" "version string"
 
 # ── gd ──────────────────────────────────────────────────────────────────
 test_start "gd_requires_its_dependencies"
-PATH="$NOTOOL" util gd
+PATH="$NOTOOL" run_program gd
 assert_equals 1 "$RC" "rc"
 out_has "gd requires" "error names the missing tool"
 
@@ -262,34 +262,34 @@ STUB
 chmod +x "$BIN/git"
 
 test_start "gd_requires_a_git_repository"
-GIT_IN_REPO_RC=1 util gd
+GIT_IN_REPO_RC=1 run_program gd
 assert_equals 1 "$RC" "rc"
 out_has "not a git repository" "error"
 
 test_start "gd_pipes_the_diff_into_fzf"
-util gd
+run_program gd
 assert_equals 0 "$RC" "rc"
 called "git diff --color=always --name-only"
 called "fzf --preview"
 
 test_start "gd_forwards_git_diff_flags"
-util gd --staged
+run_program gd --staged
 assert_equals 0 "$RC" "rc"
 called "git diff --staged --color=always --name-only"
 
 test_start "gd_side_mode_sets_the_delta_feature"
-util gd --side
+run_program gd --side
 assert_equals 0 "$RC" "rc"
 assert_true "! grep -q -- '--side' '$CALLS'" "--side is consumed, not forwarded to git"
 
 # ── dot-launch-or-focus ─────────────────────────────────────────────────
 test_start "launch_or_focus_help_and_usage_errors"
-util dot-launch-or-focus --help
+run_program dot-launch-or-focus --help
 assert_equals 0 "$RC" "rc"
 out_has "Usage: dot-launch-or-focus <app>" "usage"
-util dot-launch-or-focus
+run_program dot-launch-or-focus
 assert_equals 1 "$RC" "rc"
-util dot-launch-or-focus --unknown-flag
+run_program dot-launch-or-focus --unknown-flag
 assert_equals 2 "$RC" "rc"
 out_has "Unknown option: --unknown-flag" "error"
 
@@ -299,7 +299,7 @@ record_stub ghostty
 # be reachable here.
 rm -f "$BIN/niri"
 PATH="$BIN:$(host_path_without "$DOTFILES_COV_TMPDIR/noniri" niri)" \
-  util dot-launch-or-focus com.mitchellh.ghostty --extra
+  run_program dot-launch-or-focus com.mitchellh.ghostty --extra
 assert_equals 0 "$RC" "rc"
 out_has "requires niri" "explanation"
 called "ghostty --extra"
@@ -315,13 +315,13 @@ export NIRI_WINDOWS="$DOTFILES_COV_TMPDIR/windows.json"
 
 test_start "launch_or_focus_focuses_a_running_window"
 printf '[{"id":7,"app_id":"com.mitchellh.ghostty"}]\n' >"$NIRI_WINDOWS"
-util dot-launch-or-focus ghostty
+run_program dot-launch-or-focus ghostty
 assert_equals 0 "$RC" "rc"
 called "niri msg action focus-window --id 7"
 
 test_start "launch_or_focus_spawns_when_nothing_matches"
 printf '[{"id":7,"app_id":"org.other.app"}]\n' >"$NIRI_WINDOWS"
-util dot-launch-or-focus com.mitchellh.ghostty --new-window
+run_program dot-launch-or-focus com.mitchellh.ghostty --new-window
 assert_equals 0 "$RC" "rc"
 called "niri msg action spawn -- ghostty --new-window"
 
