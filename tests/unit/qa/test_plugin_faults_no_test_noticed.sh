@@ -299,10 +299,21 @@ test_start "init_takes_one_repository"
 out="$(source "$REPO_ROOT/plugins/config/libexec/init.sh" && set +e && user_arg="" && _init_parse one two 2>&1)"
 assert_equals "1" "$?" "a second one is an error"
 
+# age_key FILE: what dot secret status calls that age key.
+age_key() {
+  (SCRIPT_DIR="$REPO_ROOT/plugins/secret/libexec" && source "$SCRIPT_DIR/secret/inventory.sh" &&
+    DOT_SECRETS_AGE_KEY="$1" && _inv_age_key)
+}
 test_start "no_age_key_is_an_answer"
-out="$(SCRIPT_DIR="$REPO_ROOT/plugins/secret/libexec" && source "$SCRIPT_DIR/secret/inventory.sh" &&
-  DOT_SECRETS_AGE_KEY="$WORK/no-such-key" && _inv_age_key)"
+out="$(age_key "$WORK/no-such-key")"
 assert_equals "0:absent" "$?:$out" "and not a failure"
+
+test_start "an_age_key_that_others_can_read_is_exposed"
+: >"$WORK/age-key"
+chmod 600 "$WORK/age-key"
+assert_equals "private" "$(age_key "$WORK/age-key")" "one only you can read is not"
+chmod 640 "$WORK/age-key"
+assert_equals "exposed" "$(age_key "$WORK/age-key")" "one your group can read is"
 
 HOOK="run_before_macos-icloud-symlinks.sh.tmpl"
 mkdir -p "$WORK/mac/empty" "$WORK/mac/src"
