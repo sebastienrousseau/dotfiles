@@ -254,3 +254,17 @@ fn a_session_the_agent_forgot_does_not_block_the_thread() {
         "it is told instead"
     );
 }
+
+#[test]
+fn a_question_taken_back_lets_the_turn_go_on() {
+    let mut c = with("claude");
+    let _ = c.send("hi");
+    let thinks = |t: &str| text(t).replace("text", "thinking");
+    for line in [&thinks("first the"), &thinks(" tests"), ASK] {
+        let _ = c.read(line);
+    }
+    assert_eq!(c.items[1..], [Item::Thought("first the tests".into())]);
+    assert_eq!((c.state, c.questions.len()), (State::Asking, 1));
+    let _ = c.read(r#"{"type":"control_cancel_request","request_id":"q"}"#);
+    assert_eq!((c.state, c.questions.len()), (State::Working, 0));
+}

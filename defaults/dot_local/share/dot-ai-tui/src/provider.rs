@@ -343,6 +343,26 @@ mod tests {
     }
 
     #[test]
+    fn an_agent_without_a_protocol_only_prints_its_answer() {
+        let mut aider = wire("aider", Setup::default());
+        let said = |text: &str| Reply {
+            events: vec![Event::Text(text.to_owned())],
+            lines: Vec::new(),
+        };
+        assert_eq!(aider.read("{}"), said("{}\n"));
+        // Nothing is written to it: it reads its message from its words.
+        for reply in [
+            aider.greet(),
+            aider.prompt("hi"),
+            aider.answer("q", Answer::Once),
+            aider.stop(),
+        ] {
+            assert_eq!(reply, Reply::default());
+        }
+        assert!(!aider.steers());
+    }
+
+    #[test]
     fn a_long_title_is_cut_to_one_line() {
         assert_eq!(first_line("\n  ls -la  \n", 20), "ls -la");
         assert_eq!(first_line("a\nb", 20), "a…");

@@ -3,6 +3,8 @@
 
 //! The screen as the person has it: keys in, and what the terminal shows.
 
+mod choices;
+mod reading;
 mod sizes;
 mod stage;
 

@@ -218,3 +218,25 @@ fn a_message_to_claude_is_one_line_whatever_is_in_it() {
     );
     assert!(session().steers());
 }
+
+#[test]
+fn a_claude_call_is_named_by_the_input_that_says_most() {
+    for (name, input, kind, title) in [
+        (
+            "WebFetch",
+            r#"{"url":"https://a.example"}"#,
+            Kind::Fetch,
+            "WebFetch: https://a.example",
+        ),
+        ("Edit", r#"{"file_path":"/a"}"#, Kind::Edit, "/a"),
+        ("Task", r#"{"other":1}"#, Kind::Other, "Task"),
+    ] {
+        let call = format!(
+            r#"{{"type":"assistant","message":{{"content":[{{"type":"tool_use","id":"t","name":"{name}","input":{input}}}]}}}}"#
+        );
+        let [Event::Tool(t)] = &events(&mut session(), &call)[..] else {
+            panic!()
+        };
+        assert_eq!((t.kind, t.title.as_str()), (kind, title));
+    }
+}
