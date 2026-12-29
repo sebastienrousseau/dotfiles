@@ -6,11 +6,11 @@
 
 use crate::search::{find, is, last_newline, position};
 use std::fs::File;
-use std::io::ErrorKind;
 use std::ops::Range;
 use std::os::unix::fs::FileExt;
 
-const BLOCK: usize = 512 * 1024;
+/// 512 KiB.
+const BLOCK: usize = 524_288;
 
 /// Room for the lines being read, used again for each file.
 #[derive(Debug)]
@@ -67,12 +67,9 @@ impl Lines {
         let room = &mut self.room[held..];
         let len =
             usize::try_from(to.saturating_sub(at)).map_or(room.len(), |left| left.min(room.len()));
-        loop {
-            match file.read_at(&mut room[..len], at) {
-                Err(e) if e.kind() == ErrorKind::Interrupted => {}
-                read => return read.unwrap_or(0),
-            }
-        }
+        // Nothing here catches a signal, so none can interrupt this. What an
+        // error leaves unread is read the next time.
+        file.read_at(&mut room[..len], at).unwrap_or(0)
     }
 }
 
@@ -93,7 +90,7 @@ pub(crate) fn each_line(text: &[u8], marks: &[&[u8]], mut visit: impl FnMut(&[u8
     let mut from = 0;
     while let Some(hit) = first_of(&marks).filter(|hit| *hit < text.len()) {
         let line = line_around(hit, from, text);
-        from = (line.end + 1).min(text.len());
+        from = line.end;
         visit(&text[line]);
         for mark in &mut marks {
             mark.move_past(from, text);
@@ -168,6 +165,17 @@ mod tests {
         assert_eq!(read(&path, 39, 46, 8), (vec![], 39));
         // A folder opens as a file does, and cannot be read.
         assert_eq!(read(&folder.at(""), 0, 9, 8), (vec![], 0));
+    }
+
+    #[test]
+    fn a_long_line_doubles_the_room_and_no_more() {
+        let folder = Folder::new();
+        let path = folder.write("f", "0123456789\n");
+        let mut lines = Lines { room: vec![0; 5] };
+        let file = File::open(path).unwrap();
+        assert_eq!(lines.read(&file, 0, 11, |_| ()), 11);
+        assert_eq!(lines.room.len(), 20);
+        assert_eq!(Lines::new().room.len(), 512 * 1024);
     }
 
     #[test]

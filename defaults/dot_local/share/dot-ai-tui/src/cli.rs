@@ -103,10 +103,11 @@ mod tests {
 
     #[test]
     fn the_first_word_names_the_command() {
+        let release = named(option_env!("DOT_VERSION"));
         let (next, text) = answer(&["--version"]);
         assert_eq!(
             (next, text),
-            (Ok(Next::Done), format!("dot-ai-tui {}\n", version()))
+            (Ok(Next::Done), format!("dot-ai-tui {release}\n"))
         );
         let (next, text) = answer(&["cost"]);
         assert_eq!(

@@ -424,6 +424,12 @@ mod tests {
 
     #[test]
     fn deep_nesting_is_refused_and_not_followed() {
+        let nested = |depth: usize| "[".repeat(depth) + "1" + &"]".repeat(depth);
+        assert!(Value::parse(&nested(MAX_DEPTH)).is_some());
+        assert!(Value::parse(&nested(MAX_DEPTH + 1)).is_none());
+        let objects = |depth: usize| r#"{"a":"#.repeat(depth) + "1" + &"}".repeat(depth);
+        assert!(Value::parse(&objects(MAX_DEPTH)).is_some());
+        assert!(Value::parse(&objects(MAX_DEPTH + 1)).is_none());
         assert!(Value::parse(&("[".repeat(100) + &"]".repeat(100))).is_some());
         assert!(Value::parse(&"[".repeat(1_000_000)).is_none());
     }

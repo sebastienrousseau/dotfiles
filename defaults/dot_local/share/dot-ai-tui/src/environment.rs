@@ -182,7 +182,8 @@ mod tests {
             (e.host().as_str(), e.now_seconds(), e.zone().offset(0)),
             ("box", 5, 0)
         );
-        assert!(!format!("{e:?}").contains('1'));
+        let shown = r#"Environment { host: Some("box.example.org"), .. }"#;
+        assert_eq!(format!("{e:?}"), shown, "no variable is shown");
     }
 
     #[test]
@@ -190,6 +191,9 @@ mod tests {
         let name = host_name("/no/such/file");
         assert_ne!(name.trim(), "");
         assert_eq!(name.trim(), host_name(HOST_NAME).trim());
+        let folder = crate::test_folder::Folder::new();
+        let file = folder.write("name", "box\n");
+        assert_eq!(host_name(file.to_str().unwrap()), "box\n");
     }
 
     #[test]
