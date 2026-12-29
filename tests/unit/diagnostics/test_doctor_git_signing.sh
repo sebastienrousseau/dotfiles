@@ -16,8 +16,9 @@ DOCTOR="$REPO_ROOT/scripts/diagnostics/doctor.sh"
 WORK="$(mktemp -d "${TMPDIR:-/tmp}/doctor-signing.XXXXXX")"
 trap 'rm -rf "$WORK"' EXIT
 mkdir -p "$WORK/home/.ssh" "$WORK/bin"
-# A gpg that knows one key, so the result does not depend on the host.
-printf '#!/bin/sh\n[ "$2" = KNOWN ]\n' >"$WORK/bin/gpg"
+# A gpg that knows one key, so the result does not depend on the host. Like
+# the real one it makes the folder of its keys.
+printf '#!/bin/sh\nmkdir -p "$HOME/.gnupg"\n[ "$2" = KNOWN ]\n' >"$WORK/bin/gpg"
 chmod +x "$WORK/bin/gpg"
 
 # The section's two functions alone: doctor.sh runs every section.
@@ -53,6 +54,9 @@ assert_equals "fail signing key: ssh key file not found: ~/.ssh/gone.pub|warn co
 assert_contains "ok signing key" "$(signing gpg.format=ssh user.signingkey="ssh-ed25519 AAAAC3Nza")" "an inline public key"
 
 test_start "gpg_key"
+assert_contains "warn signing key: gpg key not in the keyring: KNOWN" "$(signing user.signingkey=KNOWN)" "gpg was never used here"
+assert_false "[[ -e '$WORK/home/.gnupg' ]]" "and looking does not make its folder"
+mkdir "$WORK/home/.gnupg"
 assert_contains "ok signing key: gpg KNOWN" "$(signing user.signingkey=KNOWN)" "a key in the keyring"
 assert_contains "warn signing key: gpg key not in the keyring: OTHER" "$(signing user.signingkey=OTHER)" "one that is not"
 

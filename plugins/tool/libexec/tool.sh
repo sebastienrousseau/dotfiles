@@ -242,6 +242,8 @@ cmd_new() {
 
   mkdir -p "$dest"
   cp -R "$template_dir/." "$dest"
+  # Not a part of it: what Python left where the template was tried.
+  find "$dest" -name __pycache__ -type d -prune -exec rm -rf {} +
 
   # Rename directories
   find "$dest" -depth -name "__PROJECT_NAME__" -print0 | while IFS= read -r -d '' path; do

@@ -404,7 +404,7 @@ _doctor_signing_key() {
     else
       _fail "signing key" "ssh key file not found: $(pretty_path "$file")"
     fi
-  elif command -v gpg >/dev/null 2>&1 && gpg --list-keys "$1" >/dev/null 2>&1; then
+  elif [[ -d "${GNUPGHOME:-$HOME/.gnupg}" ]] && command -v gpg >/dev/null 2>&1 && gpg --list-keys "$1" >/dev/null 2>&1; then
     _ok "signing key" "gpg $1"
   else
     _warn "signing key" "gpg key not in the keyring: $1"

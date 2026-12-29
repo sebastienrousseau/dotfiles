@@ -176,7 +176,8 @@ _check_signing_key() {
   signing_format="$(git config --global gpg.format 2>/dev/null || true)"
   signing_key="$(git config --global user.signingkey 2>/dev/null || true)"
   signing_key="${signing_key/#\~/$HOME}"
-  if command -v gpg >/dev/null 2>&1 && _out_has sec gpg --list-secret-keys; then
+  # gpg makes the folder of its keys when there is none.
+  if command -v gpg >/dev/null 2>&1 && [[ -d "${GNUPGHOME:-$HOME/.gnupg}" ]] && _out_has sec gpg --list-secret-keys; then
     add_points "encryption" 10 10 "Signing key configured (GPG)"
   elif [[ "$signing_format" == "ssh" && -n "$signing_key" && -f "$signing_key" ]]; then
     add_points "encryption" 10 10 "Signing key configured (SSH)"

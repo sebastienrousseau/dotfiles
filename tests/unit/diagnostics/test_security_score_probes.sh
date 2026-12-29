@@ -47,6 +47,7 @@ fresh() {
 score() {
   local home
   home="$(mktemp -d "$WORK/home.XXXXXX")"
+  mkdir "$home/.gnupg" # without it nobody asks gpg, which would make it
   OUT="$(env -i HOME="$home" PATH="$STUBS:$WORK/base" GIT_CONFIG_GLOBAL="$GITCONFIG" DOT_SYSFS="$SYSFS" DOT_ETC="$ETC" \
     bash "$SCORE" 2>&1)" || true
 }

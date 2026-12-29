@@ -106,9 +106,7 @@ _health_render() {
 }
 
 check() {
-  local name="$1"
-  local status="$2"
-  local message="${3:-}"
+  local name="$1" status="$2" message="${3:-}"
 
   TOTAL_CHECKS=$((TOTAL_CHECKS + 1))
 
@@ -354,6 +352,9 @@ _health_check_ssh() {
   done
 }
 
+# gpg makes the folder of its keys when there is none: then there is no key.
+_health_has_gpg_key() { [[ -d "${GNUPGHOME:-$HOME/.gnupg}" ]] && grep -q sec < <(gpg --list-secret-keys 2>/dev/null); }
+
 # SSH commit signing when fully configured, else GPG secret keys.
 _health_check_signing() {
   local signing_format signing_key allowed_signers
@@ -367,7 +368,7 @@ _health_check_signing() {
 
   if [[ "$signing_format" == "ssh" ]] && [[ -n "$signing_key" ]] && [[ -f "${signing_key/#\~/$HOME}" ]] && [[ -f "${allowed_signers/#\~/$HOME}" ]]; then
     check "Git signing" "pass" "ssh"
-  elif grep -q sec < <(gpg --list-secret-keys 2>/dev/null); then
+  elif _health_has_gpg_key; then
     check "GPG keys" "pass"
   else
     check "GPG keys" "warn" "No secret keys"
