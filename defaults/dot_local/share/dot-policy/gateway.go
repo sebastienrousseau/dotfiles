@@ -36,7 +36,7 @@ func (g GatewayRules) validate() error {
 // DecideRequest is why the gateway must refuse a request for model with
 // about tokens of input, or "" to let it through.
 func DecideRequest(g GatewayRules, model string, tokens int) string {
-	if len(g.Models) > 0 && !matchAny(g.Models, model, false, nil) {
+	if len(g.Models) > 0 && !matchAny(g.Models, model, false) {
 		return fmt.Sprintf("model %q is not in gateway.models", model)
 	}
 	if g.MaxInputTokens > 0 && tokens > g.MaxInputTokens {

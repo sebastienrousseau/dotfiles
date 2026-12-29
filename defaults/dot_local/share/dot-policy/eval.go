@@ -40,10 +40,15 @@ func ToolClass(tool string) string {
 type Env struct{ Home, Cwd string }
 
 func (e Env) expand(p string) string {
+	return strings.ReplaceAll(e.tilde(p), "{cwd}", e.Cwd)
+}
+
+// tilde is p with a leading ~ filled in.
+func (e Env) tilde(p string) string {
 	if p == "~" || strings.HasPrefix(p, "~/") {
-		p = e.Home + p[1:]
+		return e.Home + p[1:]
 	}
-	return strings.ReplaceAll(p, "{cwd}", e.Cwd)
+	return p
 }
 
 // Decide returns why the call is denied, or "" when the rules allow it.
@@ -59,10 +64,8 @@ func Decide(r Rules, c Call, home string) string {
 	if key := misfit(c.Input); key != "" {
 		return fmt.Sprintf("%s is not text, so the call cannot be checked", key)
 	}
-	for _, p := range callPaths(c, env.Cwd) {
-		if why := decidePath(r, p, env); why != "" {
-			return why
-		}
+	if why := decidePaths(r, c, env); why != "" {
+		return why
 	}
 	for _, cmd := range callCommands(c) {
 		if why := decideShell(r, cmd, env); why != "" {
@@ -77,29 +80,33 @@ func Decide(r Rules, c Call, home string) string {
 	return ""
 }
 
+func decidePaths(r Rules, c Call, env Env) string {
+	for _, p := range callPaths(c) {
+		if why := decidePath(r, env.names(p), env); why != "" {
+			return why
+		}
+	}
+	for _, s := range callSearches(c) {
+		if why := decideSearch(r, s, env); why != "" {
+			return why
+		}
+	}
+	return ""
+}
+
 func decideTool(r Rules, tool, class string) string {
 	names := []string{class, tool}
 	for _, n := range names {
-		if matchAny(r.ToolsDeny, n, true, nil) {
+		if matchAny(r.ToolsDeny, n, true) {
 			return fmt.Sprintf("tool %s is denied", tool)
 		}
 	}
 	for _, n := range names {
-		if matchAny(r.Tools, n, true, nil) {
+		if matchAny(r.Tools, n, true) {
 			return ""
 		}
 	}
 	return fmt.Sprintf("tool %s (%s) is not allowed", tool, class)
-}
-
-func decidePath(r Rules, p string, env Env) string {
-	if matchAny(r.PathsDeny, p, true, env.expand) {
-		return fmt.Sprintf("path %s is denied", p)
-	}
-	if len(r.PathsAllow) > 0 && !matchAny(r.PathsAllow, p, true, env.expand) {
-		return fmt.Sprintf("path %s is outside the allowed paths", p)
-	}
-	return ""
 }
 
 // decideShell applies the policy's lists, then the system guard (system.go).
@@ -117,7 +124,7 @@ func decideCommand(r Rules, cmd string) string {
 		denied = append(denied, commandForms(s)...)
 	}
 	for _, s := range denied {
-		if matchAny(r.CommandsDeny, s, false, nil) {
+		if matchAny(r.CommandsDeny, s, false) {
 			return fmt.Sprintf("command %q is denied", s)
 		}
 	}
@@ -125,7 +132,7 @@ func decideCommand(r Rules, cmd string) string {
 		return ""
 	}
 	for _, s := range segs {
-		if !matchAny(r.CommandsAllow, s, false, nil) {
+		if !matchAny(r.CommandsAllow, s, false) {
 			return fmt.Sprintf("command %q is not allowed", s)
 		}
 	}
@@ -133,10 +140,10 @@ func decideCommand(r Rules, cmd string) string {
 }
 
 func decideHost(r Rules, h string) string {
-	if matchAny(r.HostsDeny, h, true, nil) {
+	if matchAny(r.HostsDeny, h, true) {
 		return fmt.Sprintf("host %s is denied", h)
 	}
-	if len(r.HostsAllow) > 0 && !matchAny(r.HostsAllow, h, true, nil) {
+	if len(r.HostsAllow) > 0 && !matchAny(r.HostsAllow, h, true) {
 		return fmt.Sprintf("host %s is not allowed", h)
 	}
 	return ""

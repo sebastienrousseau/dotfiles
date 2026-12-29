@@ -5,7 +5,6 @@ package main
 
 import (
 	"net/url"
-	"path/filepath"
 	"regexp"
 	"slices"
 	"strings"
@@ -74,8 +73,8 @@ var pathKeys = []string{"file_path", "path", "notebook_path", "absolute_path", "
 
 var patchFileRe = regexp.MustCompile(`(?m)^\*\*\* (?:Add File|Update File|Delete File|Move to): (.+)$`)
 
-// callPaths is every path the call touches, absolute and cleaned.
-func callPaths(c Call, cwd string) []string {
+// callPaths is every path the call names, as written.
+func callPaths(c Call) []string {
 	var raw []string
 	for _, k := range pathKeys {
 		if v := str(c.Input, k); v != "" {
@@ -90,14 +89,7 @@ func callPaths(c Call, cwd string) []string {
 			raw = append(raw, strings.TrimSpace(m[1]))
 		}
 	}
-	out := make([]string, 0, len(raw))
-	for _, p := range raw {
-		if !filepath.IsAbs(p) {
-			p = filepath.Join(cwd, p)
-		}
-		out = append(out, filepath.Clean(p))
-	}
-	return out
+	return raw
 }
 
 var urlRe = regexp.MustCompile(`https?://[^\s'"<>)]+`)
