@@ -27,6 +27,7 @@ import Vectors.Sandbox
 import Vectors.Setup
 import Vectors.Theme
 import Vectors.Version
+import Vectors.Source
 
 def write (name : String) (rows : Vectors.Rows) : IO Unit := do
   IO.FS.writeFile s!"vectors/{name}.tsv" (String.join (rows.map fun r => "\t".intercalate r ++ "\n"))
@@ -78,3 +79,5 @@ def main : IO Unit := do
   write "setup-prepare" SetupVectors.prepared
   write "listing" ListingVectors.rows
   write "dispatch" DispatchVectors.rows
+  write "source" SourceVectors.rows
+  write "source-release" SourceVectors.release

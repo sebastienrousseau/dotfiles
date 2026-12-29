@@ -70,6 +70,7 @@ A theorem about a decision of a feature is not a proof of the whole feature.
 | `Aliases`, `Flags` | Each alias file is read at most once, and only when its tier, ecosystem and bucket are on; a host's setting decides each flag |
 | `Theme` | Text is made readable wherever white or black would be, and left alone if it is; a theme switch that is rolled back leaves every target as it was |
 | `Events`, `Prompt` | The last event decides an agent's state; a command always runs with the environment of its directory |
+| `Source` | An update takes nothing the maintainer or GitHub did not sign, unless `DOTFILES_INSECURE=1` says so or the remote is someone else's and its owner asked for no check; no answer is a refusal; an older or unrelated commit is never an update; a refusal leaves everything as it was |
 
 ## How much work
 
@@ -111,6 +112,9 @@ the background.
 - **Sandbox:** what is asked of bubblewrap is proved; that it and the kernel
   do it is not. The macOS profile is not modelled.
 - **Downloads:** SHA-256, `cosign` and `git` signatures are taken to be sound.
+- **Source:** which commit follows which is `git`'s answer. The user's own
+  commits are put on top by `git rebase`, which is tested, not modelled. That a
+  remote is someone else's is read from its address.
 - **Log:** an event written between the last read and the rename of a prune.
 - **Theme:** the walk through lighter and darker colours is a list from
   outside, and luminance is rounded to twelve places.

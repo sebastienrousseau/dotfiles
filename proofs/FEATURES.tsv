@@ -89,7 +89,7 @@ command: config status	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests
 command: config diff	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
 command: config apply	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
 command: config sync	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
-command: config update	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
+command: config update	Dotfiles.Source.nothing_unsigned_is_taken,Dotfiles.Source.an_older_commit_is_never_an_update,Dotfiles.Source.no_answer_is_a_refusal,Dotfiles.Source.asked_signers_are_required,Dotfiles.Source.a_release_is_signed,Dotfiles.Source.a_release_never_goes_back,Dotfiles.Source.an_update_goes_forward,Dotfiles.Source.updating_twice_is_once,Dotfiles.Dispatch.command_runs_its_handler	source,source-release	tests/unit/proofs/test_source_model.sh
 command: config edit	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
 command: config add	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
 command: config save	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
@@ -460,7 +460,7 @@ matrix: dot help: DOTFILES_SHOW_LOGO=0 suppresses the product banner	Dotfiles.Di
 matrix: dot help: NO_COLOR=1 strips ANSI from non-TTY output	Dotfiles.Dispatch.help_and_version_only_show	dispatch	tests/unit/proofs/test_dispatch_model.sh
 matrix: dot sync: (default, --check/--pull passthrough)	Dotfiles.Dispatch.shortcut_is_its_target	dispatch	tests/unit/proofs/test_dispatch_model.sh
 matrix: dot apply: alias of sync	Dotfiles.Dispatch.shortcut_is_its_target	dispatch	tests/unit/proofs/test_dispatch_model.sh
-matrix: dot update: alias (chezmoi update)	Dotfiles.Dispatch.shortcut_is_its_target	dispatch	tests/unit/proofs/test_dispatch_model.sh
+matrix: dot update: alias (chezmoi update)	Dotfiles.Source.nothing_unsigned_is_taken,Dotfiles.Source.an_older_commit_is_never_an_update,Dotfiles.Source.no_answer_is_a_refusal,Dotfiles.Source.asked_signers_are_required,Dotfiles.Source.a_release_is_signed,Dotfiles.Source.a_release_never_goes_back,Dotfiles.Source.an_update_goes_forward,Dotfiles.Source.updating_twice_is_once,Dotfiles.Dispatch.shortcut_is_its_target	source,source-release	tests/unit/proofs/test_source_model.sh
 matrix: dot add → dot config add: <file>	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
 matrix: dot add → dot config add: (no file, exit 1)	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
 matrix: dot diff: (default)	Dotfiles.Dispatch.shortcut_is_its_target	dispatch	tests/unit/proofs/test_dispatch_model.sh
