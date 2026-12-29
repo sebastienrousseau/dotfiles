@@ -16,8 +16,10 @@ ARG DEBIAN_FRONTEND=noninteractive
 RUN printf 'Acquire::%s;\n' 'Retries "3"' 'http::Timeout "10"' 'https::Timeout "10"' \
     >/etc/apt/apt.conf.d/80-dot-timeouts
 
-# Install system dependencies for dotfiles
-RUN apt-get update -qq && apt-get install -y --no-install-recommends \
+# The upgrades that came out after the base image was built, and the system
+# dependencies for dotfiles, from one download of the package lists.
+RUN apt-get update -qq && apt-get upgrade -y --no-install-recommends \
+    && apt-get install -y --no-install-recommends \
     age \
     bat \
     bubblewrap \
@@ -57,7 +59,8 @@ RUN set -eu \
     && test "$(printf '%s\n' "$keys" | awk -F: '/^pub:/ { p = 1; next } p && /^fpr:/ { print $10; exit }')" = "$EZA_GPG_FPR" \
     && echo "deb [signed-by=/etc/apt/keyrings/gierens.gpg] https://deb.gierens.de stable main" \
         | tee /etc/apt/sources.list.d/gierens.list >/dev/null \
-    && apt-get update -qq && apt-get install -y --no-install-recommends eza \
+    && apt-get update -qq -o Dir::Etc::sourcelist=sources.list.d/gierens.list -o Dir::Etc::sourceparts=- \
+    && apt-get install -y --no-install-recommends eza \
     && rm -rf /var/lib/apt/lists/* /tmp/eza.asc
 
 # starship, zoxide and mise: the releases and SHA-256 that the installer uses,
@@ -84,3 +87,6 @@ WORKDIR /
 # fd-find and bat are named differently on Debian/Ubuntu
 RUN ln -sf /usr/bin/fdfind /usr/local/bin/fd 2>/dev/null || true
 RUN ln -sf /usr/bin/batcat /usr/local/bin/bat 2>/dev/null || true
+
+# The base image has Oh My Zsh and the user; zsh only has to be its shell.
+RUN chsh -s /usr/bin/zsh vscode
