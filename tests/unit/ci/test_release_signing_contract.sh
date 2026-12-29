@@ -188,9 +188,9 @@ echo provenance >provenance/dotfiles-sbom.spdx.json.intoto.jsonl
 passes "$SEC" manifest "Attach the SLSA provenance to the release" "${GIVEN[@]}"
 workflow_step "$SEC" manifest "Wait for complete release asset set and download" "${GIVEN[@]}"
 assert_equals "1" "$RC" "the manual is not there yet"
-assert_contains "Timed out waiting for prerequisite release assets: SHA256SUMS dotfiles-md.tar.gz dotfiles.html.gz dotfiles.epub dotfiles.pdf dotfiles.txt.gz html.tar.gz" "$OUT" \
+assert_contains "Timed out waiting for prerequisite release assets: dotfiles-manual.SHA256SUMS dotfiles-md.tar.gz dotfiles.html.gz dotfiles.epub dotfiles.pdf dotfiles.txt.gz html.tar.gz" "$OUT" \
   "and it names those files alone"
-for file in SHA256SUMS dotfiles-md.tar.gz dotfiles.html.gz dotfiles.epub dotfiles.pdf dotfiles.txt.gz html.tar.gz; do
+for file in dotfiles-manual.SHA256SUMS dotfiles-md.tar.gz dotfiles.html.gz dotfiles.epub dotfiles.pdf dotfiles.txt.gz html.tar.gz; do
   echo "$file" >"$RELEASE/$file"
 done
 passes "$SEC" manifest "Wait for complete release asset set and download" "${GIVEN[@]}"
@@ -198,6 +198,9 @@ passes "$SEC" manifest "Wait for complete release asset set and download" "${GIV
 test_start "release_manifest_covers_every_file"
 passes "$SEC" manifest "Build ALL_SHA256SUMS (excludes manifest's own .sig/.pem/itself)"
 assert_equals "$(printf '%s\n' "$RELEASE"/* | sed 's|.*/||' | sort)" "$(sed 's/^[0-9a-f]*  //' assets/ALL_SHA256SUMS)" "of the release"
+assert_equals "$(cat assets/ALL_SHA256SUMS)" "$(cat assets/SHA256SUMS)" "and so does SHA256SUMS"
+passes "$SEC" manifest "Build ALL_SHA256SUMS (excludes manifest's own .sig/.pem/itself)"
+assert_not_contains "  SHA256SUMS" "$(cat assets/ALL_SHA256SUMS)" "a second run does not list the first one's"
 passes "$SEC" manifest "Sign ALL_SHA256SUMS with Cosign (keyless)"
 passes "$SEC" manifest "Upload signed manifest to release" "${GIVEN[@]}"
 

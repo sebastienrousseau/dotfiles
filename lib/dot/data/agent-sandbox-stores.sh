@@ -2,6 +2,8 @@
 # SPDX-License-Identifier: Apache-2.0 OR MIT
 # Copyright (c) 2015-2026 Sebastien Rousseau
 # shellcheck disable=SC2034 # read by agent-sandbox.sh, which sources this
+# Sourced by lib/dot/agent-sandbox.sh.
+
 # Credential stores, from the home directory. A deny list: a secret kept
 # anywhere else stays readable, and docs/AI.md says so.
 _SBX_STORES=(

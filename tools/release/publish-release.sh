@@ -88,7 +88,7 @@ uncovered() {
   gh release download "$1" --repo "$REPO" --pattern ALL_SHA256SUMS --dir "$dir" >/dev/null || rc=1
   if [[ $rc -eq 0 ]]; then
     gh release view "$1" --repo "$REPO" --json assets --jq '.assets[].name' |
-      awk 'NR == FNR { listed[$2] = 1; next } !/^ALL_SHA256SUMS/ && !($0 in listed)' \
+      awk 'NR == FNR { listed[$2] = 1; next } !/^(ALL_)?SHA256SUMS/ && !($0 in listed)' \
         "$dir/ALL_SHA256SUMS" - || rc=1
   fi
   rm -rf "${dir:?}"
