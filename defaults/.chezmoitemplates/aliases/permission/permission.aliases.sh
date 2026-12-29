@@ -37,18 +37,12 @@ if command -v chmod &>/dev/null; then
   # Disabled by default due to security risk - uncomment if explicitly needed
   # alias 777='echo "WARNING: 777 makes files world-writable and executable" && chmod -R 777'
 
-  # Change group ownership of files or directories.
-  alias chgrp='chgrp -v'
-
   # Change group ownership of files or directories recursively.
   alias chgrpr='chgrp -Rv'
 
   # Change group ownership of files or directories recursively to the
   #  current user.
   alias chgrpu='chgrp -Rv ${USER}'
-
-  # Change file mode bits.
-  alias chmod='chmod -v'
 
   # Change file mode bits recursively.
   alias chmodr='chmod -Rv'
@@ -58,9 +52,6 @@ if command -v chmod &>/dev/null; then
 
   # Make a file executable.
   alias chmox='chmod +x'
-
-  # Change file owner and group.
-  alias chown='chown -v'
 
   # Change file owner and group recursively.
   alias chownr='chown -Rv'

@@ -19,7 +19,6 @@ These aliases are defined in `subversion.aliases.sh`. Loaded by the lazy alias l
 | `sci` | `svn commit` | Send changes from your working copy to the repository. |
 | `scl` | `svn cleanup` | Either recover from an interrupted operation that left the working copy locked, or remove unwanted files. |
 | `sco` | `svn checkout` | Check out a working copy from a repository. |
-| `scp` | `svn copy` | Copy files and directories in a working copy or repository. |
 | `sct` | `svn cat` | Output the content of specified files or URLs. |
 | `sdi` | `svn diff` | Display local changes or differences between two revisions or paths. |
 | `sdl` | `svn delete` | Remove files and directories from version control. |

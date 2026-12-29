@@ -47,6 +47,12 @@ detect_tool() {
 }
 
 last() {
+  # `last -n 5`, `last reboot`, `last alice`: the login history of last(1).
+  if [[ "${1:-}" != "--help" && ! "${1:-0}" =~ ^[0-9]+$ ]]; then
+    command last "$@"
+    return
+  fi
+
   # Display help menu
   if [[ "${1:-}" == "--help" ]]; then
     cat <<'EOH'
@@ -82,12 +88,6 @@ EOH
 
   # Default time range (60 minutes)
   local minutes=${1:-60}
-
-  # Validate that the input is a positive integer
-  if ! [[ "$minutes" =~ ^[0-9]+$ ]]; then
-    log_error "Invalid input: '$minutes'. Please provide a positive integer for minutes."
-    return 1
-  fi
 
   # Check maximum time range (7 days = 10080 minutes)
   if ((minutes > 10080)); then

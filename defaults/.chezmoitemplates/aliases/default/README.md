@@ -19,12 +19,8 @@ These aliases are defined in `default.aliases.sh`. Loaded by the eager alias lay
 | `:q` | `quit` | Runs `quit`, which is `exit`. |
 | `q` | `quit` | Runs `quit`, which is `exit`. |
 | `quit` | `exit` | Shortcut for the `exit` command. |
-| `halt` | `sudo shutdown -h now` | Shutdown the system (portable form). |
-| `history` | `fc -il 1` | Show history with timestamps. Only in zsh. |
-| `poweroff` | `sudo shutdown -h now` | Poweroff the system (portable syntax). |
-| `reboot` | `sudo shutdown -r now` | Reboot the system (portable syntax). |
+| `history` | `dot_history` | All of the history, with timestamps; with arguments, zsh's own `history` with timestamps. Only in zsh. |
 | `ipinfo` | `ip -br addr` | Only when `ip` is on PATH; on macOS without `ip`, it is `ipconfig getpacket en0`. |
-| `ping` | `ping -c 5` | Limit Ping to 5 ECHO_REQUEST packets. |
 | `clearasl` | `clear_asl_logs` | Clear ASL logs (macOS) - requires confirmation. |
 | `ctf` | `echo $(ls -1 \| wc -l)` | Count the number of files in the current directory. |
 | `qfind` | `find . -name <pattern>` | Quickly search for file. |

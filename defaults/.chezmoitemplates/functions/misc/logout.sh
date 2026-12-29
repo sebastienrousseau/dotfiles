@@ -97,7 +97,18 @@ _logout_os() {
   esac
 }
 
+# _logout_shell: 0 in a login shell (a console, ssh), where a plain logout
+# leaves that shell and not the desktop.
+_logout_shell() {
+  if [[ -n "${ZSH_VERSION:-}" ]]; then [[ -o login ]]; else shopt -q login_shell; fi
+}
+
 logout() {
+  if (($# == 0)) && _logout_shell; then
+    builtin logout
+    return
+  fi
+
   if [[ "${1:-}" == "--help" ]]; then
     _logout_help
     return 0

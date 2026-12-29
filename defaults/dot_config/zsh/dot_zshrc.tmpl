@@ -781,11 +781,6 @@ if [[ "${DOTFILES_FAST}" != "1" ]]; then
   '
 fi
 
-# Essential Aliases (fallback if 90-ux-aliases.sh is unavailable)
-if command -v bat >/dev/null; then
-  alias cat="bat"
-fi
-
 
 if [[ "${DOTFILES_FAST}" != "1" ]]; then
   ## AI / Predictive Shell (opt-in)

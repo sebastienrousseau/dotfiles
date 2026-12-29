@@ -84,11 +84,11 @@ Each wrapper uses the modern tool when it is installed and falls back to the cla
 
 | Alias | Command | Description |
 |-------|---------|-------------|
-| `ls`, `l` | `dot_ls` | `eza --sort Name --icons --group-directories-first` |
+| `ls`, `l` | `dot_ls` | `eza --sort Name --icons --group-directories-first` on a terminal; `ls` in a pipe or with sorting options |
 | `ll` | `dot_ll` | `eza -alF` (long list) |
 | `la` | `dot_la` | `eza -a` (list all) |
 | `lt` | `dot_lt` | `eza -aT` (tree view) |
-| `cat` | `dot_cat` | `bat` (or `batcat`), else `cat` |
+| `cat` | `dot_cat` | `bat` (or `batcat`) on a terminal; `cat` in a pipe or with options |
 
 ### File operations
 
