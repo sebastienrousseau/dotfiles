@@ -1798,7 +1798,7 @@ Repository facts read on 2026-12-09 at `d4a77537` with git and gh. Outside sourc
 
 **Status:** Proposed on 2026-12-29 at 19:30 and waiting for the owner's approval. **Window:** from approval to 08:00 on 2026-12-30. **Branch:** `feat/v0.2.581`. Every commit is signed and signed off. Nothing is merged or released.
 
-**What you find at 08:00:** all the work of v0.2.581 in this branch, each part with the command that proves it, and a report that names whatever is not finished. **What you will not find:** a 9 in every line. A score here moves only when its check has passed on a public release, and five lines need something no night can give. The next table says which.
+**What you find at 08:00:** all the work of v0.2.581 in this branch, each part with the command that proves it, and a report that names whatever is not finished. **What you will not find:** a 9 in every line. A score here moves only when its check has passed on a public release, and seven lines need something this branch cannot give in one night. The next table says which.
 
 ### What Each Line Can Reach
 
