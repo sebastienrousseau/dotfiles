@@ -7,7 +7,8 @@
 # job runs nothing once mise prunes that version, and no one is told. It
 # schedules nothing by itself. Runs again with each release, before the prune.
 {{- if ne .chezmoi.os "windows" }}
-{{- $script := joinPath (dir .chezmoi.sourceDir) "plugins" "system" "libexec" "system" "schedule.sh" }}
+{{- $checkout := dir .chezmoi.sourceDir }}
+{{- $script := joinPath $checkout "plugins" "system" "libexec" "system" "schedule.sh" }}
 # schedule.sh: {{ include $script | sha256sum }}
 # version: {{ .dotfiles_version }}
 

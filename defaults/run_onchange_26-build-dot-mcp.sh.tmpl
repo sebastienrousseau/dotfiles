@@ -10,7 +10,8 @@
 
 set -euo pipefail
 
-{{ template "helper-source-hashes" (dict "chezmoi" .chezmoi "name" "dot-mcp") }}
+{{- $helper := dict "chezmoi" .chezmoi "name" "dot-mcp" }}
+{{ template "helper-source-hashes" $helper }}
 # Third-party MCP servers run by mcp_servers.json, installed from these
 # committed, hash-pinned manifests (see install-servers.sh):
 # installer:    {{ include "dot_local/share/dot-mcp/executable_install-servers.sh" | sha256sum }}

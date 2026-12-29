@@ -22,7 +22,8 @@ if [[ -z "$account_home" || ! "$HOME" -ef "$account_home" ]]; then
 fi
 
 # shellcheck source=/dev/null
-source {{ joinPath (dir .chezmoi.sourceDir) "lib" "dot" "launchd.sh" | quote }}
+{{- $checkout := dir .chezmoi.sourceDir }}
+source {{ joinPath $checkout "lib" "dot" "launchd.sh" | quote }}
 dot_launchd_unload "$label" || true
 {{- if not .ollama.server }}
 exit 0

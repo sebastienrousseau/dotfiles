@@ -23,7 +23,8 @@ fi
 mkdir -p "$HOME/Library/Logs"
 # Its message says what to run when launchd refuses, and dot doctor repeats it.
 # shellcheck source=/dev/null
-source {{ joinPath (dir .chezmoi.sourceDir) "lib" "dot" "launchd.sh" | quote }}
+{{- $checkout := dir .chezmoi.sourceDir }}
+source {{ joinPath $checkout "lib" "dot" "launchd.sh" | quote }}
 if dot_launchd_load "$label" "$plist"; then
   launchctl enable "$domain/$label" || true
 fi

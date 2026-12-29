@@ -16,7 +16,8 @@ label="com.sebastienrousseau.corralctl"
 account_home="$(dscl . -read "/Users/$(id -un)" NFSHomeDirectory 2>/dev/null | sed -n 's/^NFSHomeDirectory: //p')"
 if [[ -n "$account_home" && "$HOME" -ef "$account_home" ]]; then
   # shellcheck source=/dev/null
-  source {{ joinPath (dir .chezmoi.sourceDir) "lib" "dot" "launchd.sh" | quote }}
+{{- $checkout := dir .chezmoi.sourceDir }}
+  source {{ joinPath $checkout "lib" "dot" "launchd.sh" | quote }}
 {{-   if .features.maintainer }}
   # Its message says what to run when launchd refuses, and dot doctor repeats it.
   dot_launchd_load "$label" "$HOME/Library/LaunchAgents/${label}.plist" || true
