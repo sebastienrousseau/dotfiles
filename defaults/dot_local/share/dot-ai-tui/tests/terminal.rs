@@ -60,7 +60,7 @@ impl Window {
     fn open(name: &str) -> Self {
         let home = std::env::temp_dir().join(format!("dot-ai-{name}-{}", std::process::id()));
         fs::create_dir_all(home.join("bin")).unwrap();
-        for program in ["dot", "claude"] {
+        for program in ["claude", "dot"] {
             let path = home.join("bin").join(program);
             fs::write(&path, STUBBORN).unwrap();
             fs::set_permissions(&path, fs::Permissions::from_mode(0o700)).unwrap();
