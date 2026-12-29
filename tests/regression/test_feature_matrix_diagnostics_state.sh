@@ -402,32 +402,22 @@ test_fm_benchmark() {
 }
 
 test_fm_load_bench() {
-  # `dot doctor perf --ready` execs the deployed dot-load-benchmark helper. In the
-  # sandbox it is not on PATH, so shim it to the in-repo source rather than
-  # skipping the row.
-  fm_stub dot-load-benchmark \
-    "exec bash '$REPO_ROOT/defaults/dot_local/bin/executable_dot-load-benchmark' \"\$@\""
+  # Runs from the source tree: nothing is deployed in the sandbox.
   test_start "fm_load_bench"
   fm_run doctor perf --ready
-  # The helper times zsh's heavy-layer readiness with `zsh -i -c`, so without
-  # zsh on the host it prints its header and then exits 127. That is the
-  # runner's toolbox, not a regression — the same environment-gap skip
-  # test_dot_commands_execution.sh applies to a bare 127. zsh is the login
-  # shell on the developer machines this was written on and is absent from
-  # the Linux CI runner, which is exactly how this row first went red.
-  if [[ "$FM_RC" -eq 127 ]] && ! command -v zsh >/dev/null 2>&1; then
-    fm_pass "skipped — zsh not installed (load-bench times an interactive zsh)"
-  else
-    fm_expect_rc 0
+  # It times an interactive zsh, which the Linux CI runner does not have.
+  # Without one it says so and exits 1.
+  if ! command -v zsh >/dev/null 2>&1; then
+    fm_expect_rc 1
+    test_start "fm_load_bench_names_the_missing_zsh"
+    fm_expect_err "zsh is not installed"
+    return 0
   fi
+  fm_expect_rc 0
   test_start "fm_load_bench_reports_header"
   fm_expect_out "dot load benchmark (runs=5)"
   test_start "fm_load_bench_reports_timings"
-  if [[ "$FM_RC" -eq 127 ]] && ! command -v zsh >/dev/null 2>&1; then
-    fm_pass "skipped — zsh not installed"
-  else
-    fm_expect_out_matches '^avg: [0-9]+(\.[0-9]+)? ms$'
-  fi
+  fm_expect_out_matches '^avg: [0-9]+(\.[0-9]+)? ms$'
 }
 
 test_fm_smoke_load_bench_pty() {

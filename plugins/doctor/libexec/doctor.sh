@@ -69,12 +69,20 @@ cmd_restore() {
   run_script "plugins/doctor/libexec/restore.sh" "Restore script" "$@"
 }
 
+# Both run from the source tree: before the first apply the helpers are not in
+# ~/.local/bin yet.
 cmd_load_bench() {
-  command dot-load-benchmark "$@"
+  run_script "dot_local/bin/executable_dot-load-benchmark" "Load benchmark" "$@"
 }
 
 cmd_load_bench_pty() {
-  command dot-load-benchmark-pty "$@"
+  local src_dir
+  src_dir="$(require_source_dir)"
+  if ! command -v python3 >/dev/null 2>&1; then
+    ui_err "doctor perf" "--pty needs python3: install it, or use dot doctor perf --ready" >&2
+    exit 1
+  fi
+  exec python3 "$src_dir/bin/dot-load-benchmark-pty" "$@"
 }
 
 cmd_metrics() {
