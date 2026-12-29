@@ -4,7 +4,7 @@
 # Copyright (c) 2015-2026 Sebastien Rousseau
 set -euo pipefail
 
-# Dotfiles CLI Entry Point - v0.2.578
+# Dotfiles CLI Entry Point - v0.2.579
 
 # _dot_hook_fast ARGS...: `dot cli hook run` runs on every prompt, tool call
 # and stop of every agent, and `dot cli hook check` (the policy) on every
@@ -32,7 +32,7 @@ _dot_hook_fast() {
 }
 _dot_hook_fast "$@"
 
-VERSION="0.2.578"
+VERSION="0.2.579"
 
 # Fast path for `dot --version` / `dot -V`: zero forks, <= 10 ms p50 (P1.46).
 if [[ $# -eq 1 && ("$1" == "--version" || "$1" == "-V") ]]; then
@@ -79,8 +79,8 @@ _dot_follow_links() {
 }
 
 # _dot_checkout_above <dir>: dir becomes the checkout that holds <dir>, when
-# there is one. Post-v0.2.578: the canonical dispatcher lives at
-# <repo>/bin/dot, so <dir>/.. is the repo root. Pre-v0.2.578 (and
+# there is one. Post-v0.2.579: the canonical dispatcher lives at
+# <repo>/bin/dot, so <dir>/.. is the repo root. Pre-v0.2.579 (and
 # chezmoi-deployed wrapper invocations that still exec the canonical) the
 # dispatcher was at <repo>/dot_local/bin/executable_dot, so <dir>/../.. was
 # the repo. Probe both to cover the transition.
