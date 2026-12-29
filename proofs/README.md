@@ -38,14 +38,21 @@ rests on.
 Every feature has a line, but the lines are not worth the same, and the
 report counts them apart:
 
-- **170 features have a theorem about a decision of their own**, such as which
+- **176 features have a theorem about a decision of their own**, such as which
   generation a rollback restores. All eighteen parts are among them.
-- **840 have one only about the way there**: the command is reached with its
+- **87 commands have a contract** and no theorem of their own: they only
+  read. `Reads` gives for each what it needs, and a test runs the real
+  command where all is there, where only that is there, where each part of it
+  is missing, and with an option that does not exist. It leaves every file as
+  it was, and its exit status says whether it worked. That is seen in those
+  runs, not proved for all; what the command prints is tested elsewhere. What
+  is proved is that no reading command is without a contract.
+- **747 have one only about the way there**: the command is reached with its
   arguments, a wrong word is refused, an old name is explained, a flag has the
-  value the host gave it. What such a command then does is tested, not proved.
-  `dot mcp` and `dot config profile` are of this kind.
-  That a command which only reads changes no file is tested by running each of
-  them, from the command table, so a new one is in at once.
+  value the host gave it.
+
+Each command that runs must be of one of the first two kinds: a new one fails
+the check until it is.
 
 A theorem about a decision of a feature is not a proof of the whole feature.
 
@@ -101,6 +108,7 @@ A theorem about a decision of a feature is not a proof of the whole feature.
 | `Caches` | `dot shell clean` removes the start-up code that shells keep from their tools and no other file, and says "cleared" only when none is left; after `dot shell update` each such file is of that run |
 | `Fonts` | `dot theme font install` succeeds when every font you named is installed; one that fails stops no other and leaves the font you had; nothing is unpacked before its checksum is right; a word that is no font name stops all before anything is done |
 | `Heal` | `dot doctor fix` succeeds only when each thing it found wrong is mended, declined by you or told to be yours; a fix is counted when the thing is right again; "healthy" is said when all is; a preview names what a run would try; the run after a full repair finds nothing |
+| `Reads` | Every command that only reads has a contract, and no command that changes something has one; it succeeds only when nothing that it needs is missing, and what it does not need cannot make it fail; an option that does not exist is refused by all but a question and an agent's hook |
 
 ## How much work
 
@@ -235,6 +243,15 @@ the background.
   broken links you still want (each is asked about, and the log keeps where it
   led), and files that chezmoi still lists as different after an apply that
   succeeded: those are named and do not fail the command.
+- **Reads:** whether what a command prints is right. The home of the test has
+  stand-ins for `tmux`, `curl`, `systemctl` and the like. A machine without one
+  fault and a signed posture report are not among them, so `dot doctor check`,
+  `dot fleet posture show` and `dot fleet posture verify` are seen only to
+  fail there. The gateway's key comes from the environment, not from its
+  file, `dot secret export` is left to `Quote`, and the lock file that
+  `dot config export` keeps in the runtime folder where `flock` is
+  installed is not in the runs. `dot cli show` keeps the module list that it
+  fetched, in the cache.
 
 ## Running it
 

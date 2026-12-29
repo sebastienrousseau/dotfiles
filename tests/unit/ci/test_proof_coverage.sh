@@ -26,11 +26,12 @@ product() {
   echo '| `dot theme list` | (default) | c | d | e | f | g |' >"$WORK/p/docs/reference/FEATURE-MATRIX.md"
   printf '[features]\ndms = true\n' >"$WORK/p/defaults/.chezmoidata.toml"
   printf 'a\tb\n' >"$WORK/p/proofs/vectors/x.tsv"
+  printf 'theme list\t\t%s\tyes\t%s\n' all yes 'no palette' no >"$WORK/p/proofs/vectors/reads.tsv"
   echo 'proof_replay x row' >"$WORK/p/$TEST"
   LINES="$WORK/p/proofs/FEATURES.tsv"
   {
     echo '# A comment.'
-    printf '%s\n' 'domain: theme|dispatch_domain' 'command: theme list|command_runs_its_handler' \
+    printf '%s\n' 'domain: theme|dispatch_domain' 'command: theme list|command_runs_its_handler,Dotfiles.Reads.t' \
       'matrix: dot theme list: (default)|t' 'flag: dms|t' |
       while IFS='|' read -r name theorem; do
         printf '%s\tDotfiles.Dispatch.%s\tx\t%s\n' "$name" "$theorem" "$TEST"
@@ -60,7 +61,10 @@ check --no-lean
 assert_equals "0" "$RC" "$OUT"
 assert_contains "22 of 22 features (100.0%)" "$OUT" "all of them are counted"
 assert_contains "18 have a theorem about a decision of their own" "$OUT" "and those with a theorem of their own"
-assert_contains "4 only about being routed" "$OUT" "apart from the others"
+assert_contains "1 have a contract that is replayed" "$OUT" "a command that reads has a contract"
+assert_contains "3 only about being routed" "$OUT" "apart from the others"
+assert_contains "of the commands, 0 have a theorem about what they decide, 1 a contract, 0 no code yet and 0 nothing" "$OUT" \
+  "and how the commands are proved"
 
 test_start "proof_coverage_fails_for_a_feature_without_a_line"
 echo 'cmd|theme set|@theme set|write|Set' >>"$WORK/p/lib/dot/data/commands.txt"
@@ -77,7 +81,8 @@ echo 'cmd|theme set|@theme set|read|Set' >>"$WORK/p/lib/dot/data/commands.txt"
 printf 'a\tb\n' >"$WORK/p/proofs/vectors/dispatch.tsv"
 echo 'proof_replay dispatch row' >"$WORK/p/tests/unit/proofs/test_dispatch_model.sh"
 check --no-lean --add
-assert_equals "0" "$RC" "with --add: $OUT"
+assert_equals "proof coverage: command: theme set only reads, and has neither a theorem about what it decides nor a contract" \
+  "$(grep '^proof coverage: command' <<<"$OUT")" "with --add only its proof is still to be written"
 assert_file_contains "$LINES" "command: theme set	Dotfiles.Dispatch.command_runs_its_handler" "the command's"
 
 # with_set EFFECT THEOREM: the product has `theme set` too, with that line.
@@ -93,9 +98,8 @@ for effect in write destructive; do
   with_set "$effect" Dotfiles.Dispatch.command_runs_its_handler
   refuses "a command with effect $effect" "command: theme set changes something, and no theorem says what it decides"
 done
-with_set read Dotfiles.Dispatch.command_runs_its_handler
-check --no-lean
-assert_equals "0" "$RC" "one that reads passes: $OUT"
+with_set write Dotfiles.Dispatch.command_runs_its_handler,Dotfiles.Reads.t
+refuses "a contract of the commands that only read" "command: theme set changes something, and no theorem says what it decides"
 with_set write Dotfiles.Dispatch.command_runs_its_handler,Dotfiles.Theme.t
 check --no-lean
 assert_equals "0" "$RC" "a theorem of its own is enough: $OUT"
@@ -105,7 +109,28 @@ with_set write Dotfiles.Dispatch.command_runs_its_handler
 printf '# Comment.\ncommand: theme set\n' >"$WORK/p/proofs/OPEN.txt"
 check --no-lean
 assert_equals "0" "$RC" "the open list lets it pass for now: $OUT"
-assert_contains "1 command that changes something still needs one" "$OUT" "and it is counted"
+assert_contains "1 nothing: proofs/OPEN.txt" "$OUT" "and it is counted"
+
+# That a command is reached does not say that its status can be believed.
+test_start "proof_coverage_fails_for_a_reading_command_without_a_contract"
+with_set read Dotfiles.Dispatch.command_runs_its_handler
+refuses "a command that only reads" "command: theme set only reads, and has neither a theorem about what it decides nor a contract"
+with_set read Dotfiles.Theme.t
+check --no-lean
+assert_equals "0" "$RC" "a theorem of its own is enough: $OUT"
+with_set read Dotfiles.Reads.t
+refuses "a contract that is never run" "command: theme set: no row of reads.tsv in which it succeeds"
+printf 'theme set\t\tall\tyes\tyes\n' >>"$WORK/p/proofs/vectors/reads.tsv"
+refuses "one that is only seen to work" "command: theme set: no row of reads.tsv in which it fails"
+printf 'theme set\t--no-such-option\tall\tyes\tno\n' >>"$WORK/p/proofs/vectors/reads.tsv"
+check --no-lean
+assert_equals "0" "$RC" "one seen to do both: $OUT"
+product
+echo 'cmd|theme mix||write|Not made yet' >>"$WORK/p/lib/dot/data/commands.txt"
+printf 'command: theme mix\tDotfiles.Dispatch.planned_command_runs_nothing\tx\t%s\n' "$TEST" >>"$LINES"
+check --no-lean
+assert_contains "1 no code yet" "$OUT" "a planned command is proved to run nothing"
+assert_equals "0" "$RC" "and needs no more: $OUT"
 
 # A command that got its handler after its line was written kept the theorem
 # that it runs nothing: eight did, and the check passed.
@@ -121,16 +146,18 @@ assert_equals "0" "$RC" "an option may name the stronger theorem: $OUT"
 
 test_start "proof_coverage_fails_for_a_stale_figure"
 product
-printf '%s\n' '- **18 features have a theorem about a decision of their own**' '- **4 have one only about the way there**' \
+printf '%s\n' '- **18 features have a theorem about a decision of their own**' \
+  '- **1 commands have a contract**' '- **3 have one only about the way there**' \
   >"$WORK/p/proofs/README.md"
 check --no-lean
 assert_equals "0" "$RC" "the counted figures: $OUT"
-printf '%s\n' '- **18 features have a theorem about a decision of their own**' '- **3 have one only about the way there**' \
+printf '%s\n' '- **18 features have a theorem about a decision of their own**' \
+  '- **1 commands have a contract**' '- **2 have one only about the way there**' \
   >"$WORK/p/proofs/README.md"
-refuses "an old figure" 'proofs/README.md: says "**3 have one only", want "**4 have one only"'
+refuses "an old figure" 'proofs/README.md: says "**2 have one only", want "**3 have one only"'
 check --no-lean --add
 assert_equals "0" "$RC" "--add corrects it: $OUT"
-assert_file_contains "$WORK/p/proofs/README.md" '**4 have one only about the way there**' "with the counts of the report"
+assert_file_contains "$WORK/p/proofs/README.md" '**3 have one only about the way there**' "with the counts of the report"
 
 test_start "proof_coverage_fails_for_a_line_about_nothing"
 product
@@ -164,6 +191,7 @@ mkdir -p "$WORK/bin"
 cat >"$WORK/bin/lake" <<'EOF'
 #!/bin/sh
 cat >/dev/null
+echo "'Dotfiles.Reads.t' does not depend on any axioms"
 for t in t dispatch_domain command_runs_its_handler; do
   echo "'Dotfiles.Dispatch.$t' does not depend on any axioms"
 done

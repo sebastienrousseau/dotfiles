@@ -1,0 +1,372 @@
+agent status		all	yes	yes
+agent status		only	yes	yes
+agent status	--no-such-option	all	yes	no
+agent check		all	yes	yes
+agent check		only	yes	yes
+agent check	--no-such-option	all	yes	no
+agent export		all	yes	yes
+agent export		only	yes	yes
+agent export	--no-such-option	all	yes	no
+agent mode list		all	yes	yes
+agent mode list		only	yes	yes
+agent mode list	--no-such-option	all	yes	no
+agent mode show	ask	all	yes	yes
+agent mode show	ask	only	yes	yes
+agent mode show	ask --no-such-option	all	yes	no
+agent context show		all	yes	yes
+agent context show		only	yes	yes
+agent context show	--no-such-option	all	yes	no
+agent card show		all	yes	yes
+agent card show		only	yes	yes
+agent card show	--no-such-option	all	yes	no
+agent log show		all	yes	yes
+agent log show		only	yes	yes
+agent log show	--no-such-option	all	yes	no
+agent checkpoint list		all	yes	yes
+agent checkpoint list		only	yes	yes
+agent checkpoint list	--no-such-option	all	yes	no
+agent policy show		all	yes	yes
+agent policy show		only sandbox	yes	yes
+agent policy show		no sandbox	yes	no
+agent policy show	--no-such-option	all	yes	no
+agent budget show		all	yes	yes
+agent budget show		only dot-policy	yes	yes
+agent budget show		no dot-policy	yes	no
+agent budget show	--no-such-option	all	yes	no
+agent skill list		all	yes	yes
+agent skill list		only	yes	yes
+agent skill list	--no-such-option	all	yes	no
+agent skill check		all	yes	yes
+agent skill check		only	yes	yes
+agent skill check	--no-such-option	all	yes	no
+agent delegate list		all	yes	yes
+agent delegate list		only	yes	yes
+agent delegate list	--no-such-option	all	yes	no
+agent context check		all	yes	yes
+agent context check		only	yes	yes
+agent context check	--no-such-option	all	yes	no
+agent card check		all	yes	yes
+agent card check		only	yes	yes
+agent card check	--no-such-option	all	yes	no
+ai list		all	yes	yes
+ai list		only	yes	yes
+ai list	--no-such-option	all	yes	no
+ai gateway serve		all	yes	yes
+ai gateway serve		only dot-ai-proxy	yes	yes
+ai gateway serve		no dot-ai-proxy	yes	no
+ai gateway serve	--no-such-option	all	yes	no
+ai check		all	yes	yes
+ai check		only sandbox	yes	yes
+ai check		no sandbox	yes	no
+ai check	--no-such-option	all	yes	no
+ai ask	hello	all	yes	yes
+ai ask	hello	only architect, claude, sandbox	yes	yes
+ai ask	hello	no architect	yes	no
+ai ask	hello	no claude	yes	no
+ai ask	hello	no sandbox	yes	no
+ai ask	hello --no-such-option	all	yes	yes
+ai pattern list		all	yes	yes
+ai pattern list		only	yes	yes
+ai pattern list	--no-such-option	all	yes	no
+ai cost show		all	yes	yes
+ai cost show		only dot-ai-tui	yes	yes
+ai cost show		no dot-ai-tui	yes	no
+ai cost show	--no-such-option	all	yes	no
+ai gateway show		all	yes	yes
+ai gateway show		only key, curl	yes	yes
+ai gateway show		no key	yes	no
+ai gateway show		no curl	yes	no
+ai gateway show	--no-such-option	all	yes	no
+ai gateway export		all	yes	yes
+ai gateway export		only gateway log	yes	yes
+ai gateway export		no gateway log	yes	no
+ai gateway export	--no-such-option	all	yes	no
+ai inventory show		all	yes	yes
+ai inventory show		only	yes	yes
+ai inventory show	--no-such-option	all	yes	no
+ai pattern show	review	all	yes	yes
+ai pattern show	review	only pattern	yes	yes
+ai pattern show	review	no pattern	yes	no
+ai pattern show	review --no-such-option	all	yes	no
+ai policy show		all	yes	yes
+ai policy show		only dot-policy	yes	yes
+ai policy show		no dot-policy	yes	no
+ai policy show	--no-such-option	all	yes	no
+ai policy check		all	yes	yes
+ai policy check		only dot-policy	yes	yes
+ai policy check		no dot-policy	yes	no
+ai policy check	--no-such-option	all	yes	no
+ai pattern export	--hc review	all	yes	yes
+ai pattern export	--hc review	only pattern	yes	yes
+ai pattern export	--hc review	no pattern	yes	no
+ai pattern export	--hc review --no-such-option	all	yes	no
+ai status		all	yes	yes
+ai status		only	yes	yes
+ai status	--no-such-option	all	yes	no
+ai wait	work --timeout 1	all	yes	yes
+ai wait	work --timeout 1	only tmux, agent state	yes	yes
+ai wait	work --timeout 1	no tmux	yes	no
+ai wait	work --timeout 1	no agent state	yes	no
+ai wait	work --timeout 1 --no-such-option	all	yes	no
+attest show		all	yes	yes
+attest show		only	yes	yes
+attest show	--no-such-option	all	yes	no
+attest export		all	yes	yes
+attest export		only	yes	yes
+attest export	--no-such-option	all	yes	no
+attest verify		all	yes	yes
+attest verify		only wasmtime, verifier	yes	yes
+attest verify		no wasmtime	yes	no
+attest verify		no verifier	yes	no
+attest verify	--no-such-option	all	yes	no
+cli list		all	yes	yes
+cli list		only	yes	yes
+cli list	--no-such-option	all	yes	no
+cli show	config	all	no	yes
+cli show	config	only minisign, registry, curl, signature	no	yes
+cli show	config	no minisign	yes	no
+cli show	config	no registry	yes	no
+cli show	config	no curl	yes	no
+cli show	config	no signature	yes	no
+cli show	config --no-such-option	all	yes	no
+cli verify		all	yes	yes
+cli verify		only	yes	yes
+cli verify	--no-such-option	all	yes	no
+cli completion show	zsh	all	yes	yes
+cli completion show	zsh	only	yes	yes
+cli completion show	zsh --no-such-option	all	yes	no
+cli registry show		all	yes	yes
+cli registry show		only	yes	yes
+cli registry show	--no-such-option	all	yes	no
+cli hook status		all	yes	yes
+cli hook status		only	yes	yes
+cli hook status	--no-such-option	all	yes	no
+cli hook check		all	yes	yes
+cli hook check		only	yes	yes
+cli hook check	--no-such-option	all	yes	yes
+config status		all	yes	yes
+config status		only	yes	yes
+config status	--no-such-option	all	yes	no
+config diff		all	yes	yes
+config diff		only	yes	yes
+config diff	--no-such-option	all	yes	no
+config check		all	yes	yes
+config check		only	yes	yes
+config check	--no-such-option	all	yes	no
+config export		all	yes	yes
+config export		only	yes	yes
+config export	--no-such-option	all	yes	no
+config path show		all	yes	yes
+config path show		only	yes	yes
+config path show	--no-such-option	all	yes	no
+config profile show		all	yes	yes
+config profile show		only	yes	yes
+config profile show	--no-such-option	all	yes	no
+doctor status		all	yes	yes
+doctor status		only	yes	yes
+doctor status	--no-such-option	all	yes	no
+doctor check		all	yes	no
+doctor check		only	yes	no
+doctor check	--no-such-option	all	yes	no
+doctor score show	--json	all	yes	yes
+doctor score show	--json	only	yes	yes
+doctor score show	--json --no-such-option	all	yes	no
+doctor snapshot list		all	yes	yes
+doctor snapshot list		only	yes	yes
+doctor snapshot list	--no-such-option	all	yes	no
+doctor perf show		all	yes	yes
+doctor perf show		only	yes	yes
+doctor perf show	--no-such-option	all	yes	no
+doctor perf measure		all	yes	yes
+doctor perf measure		only	yes	yes
+doctor perf measure	--no-such-option	all	yes	no
+doctor drift show		all	yes	yes
+doctor drift show		only files in step	yes	yes
+doctor drift show		no files in step	yes	no
+doctor drift show	--no-such-option	all	yes	no
+doctor conflict list		all	yes	yes
+doctor conflict list		only	yes	yes
+doctor conflict list	--no-such-option	all	yes	no
+doctor metric list		all	yes	yes
+doctor metric list		only	yes	yes
+doctor metric list	--no-such-option	all	yes	no
+doctor report show		all	yes	yes
+doctor report show		only	yes	yes
+doctor report show	--no-such-option	all	yes	no
+fleet status		all	yes	yes
+fleet status		only	yes	yes
+fleet status	--no-such-option	all	yes	no
+fleet drift show		all	yes	yes
+fleet drift show		only	yes	yes
+fleet drift show	--no-such-option	all	yes	no
+fleet namespace list		all	yes	yes
+fleet namespace list		only	yes	yes
+fleet namespace list	--no-such-option	all	yes	no
+fleet log show		all	yes	yes
+fleet log show		only	yes	yes
+fleet log show	--no-such-option	all	yes	no
+fleet policy show		all	yes	yes
+fleet policy show		only	yes	yes
+fleet policy show	--no-such-option	all	yes	no
+fleet posture show		all	yes	no
+fleet posture show		only	yes	no
+fleet posture show	--no-such-option	all	yes	no
+fleet posture export		all	yes	yes
+fleet posture export		only signing key, ssh-keygen	yes	yes
+fleet posture export		no signing key	yes	no
+fleet posture export		no ssh-keygen	yes	no
+fleet posture export	--no-such-option	all	yes	no
+fleet posture verify	missing.json	all	yes	no
+fleet posture verify	missing.json	only	yes	no
+fleet posture verify	missing.json --no-such-option	all	yes	no
+mcp list		all	yes	yes
+mcp list		only	yes	yes
+mcp list	--no-such-option	all	yes	no
+mcp check		all	yes	yes
+mcp check		only	yes	yes
+mcp check	--no-such-option	all	yes	no
+mcp serve		all	yes	yes
+mcp serve		only dot-mcp	yes	yes
+mcp serve		no dot-mcp	yes	no
+mcp serve	--no-such-option	all	yes	no
+secret status		all	yes	yes
+secret status		only pass, store	yes	yes
+secret status		no pass	yes	no
+secret status		no store	yes	no
+secret status	--no-such-option	all	yes	no
+secret list		all	yes	yes
+secret list		only	yes	yes
+secret list	--no-such-option	all	yes	no
+secret show	A_NAME	all	yes	yes
+secret show	A_NAME	only pass	yes	yes
+secret show	A_NAME	no pass	yes	no
+secret show	A_NAME --no-such-option	all	yes	no
+secret check		all	yes	yes
+secret check		only	yes	yes
+secret check	--no-such-option	all	yes	no
+secret key list		all	yes	yes
+secret key list		only	yes	yes
+secret key list	--no-such-option	all	yes	no
+secret cert list		all	yes	yes
+secret cert list		only	yes	yes
+secret cert list	--no-such-option	all	yes	no
+secret provider show		all	yes	yes
+secret provider show		only	yes	yes
+secret provider show	--no-such-option	all	yes	no
+security status		all	yes	yes
+security status		only systemctl, gsettings, resolvectl, findmnt, lsblk	yes	yes
+security status		no systemctl	yes	no
+security status		no gsettings	yes	no
+security status		no resolvectl	yes	no
+security status		no findmnt	yes	no
+security status		no lsblk	yes	no
+security status	--no-such-option	all	yes	no
+security policy show		all	yes	yes
+security policy show		only	yes	yes
+security policy show	--no-such-option	all	yes	no
+security disk show		all	yes	yes
+security disk show		only findmnt, lsblk	yes	yes
+security disk show		no findmnt	yes	no
+security disk show		no lsblk	yes	no
+security disk show	--no-such-option	all	yes	no
+security score show		all	yes	yes
+security score show		only	yes	yes
+security score show	--no-such-option	all	yes	no
+security firewall show		all	yes	yes
+security firewall show		only systemctl	yes	yes
+security firewall show		no systemctl	yes	no
+security firewall show	--no-such-option	all	yes	no
+security telemetry show		all	yes	yes
+security telemetry show		only systemctl	yes	yes
+security telemetry show		no systemctl	yes	no
+security telemetry show	--no-such-option	all	yes	no
+security dns show		all	yes	yes
+security dns show		only resolvectl	yes	yes
+security dns show		no resolvectl	yes	no
+security dns show	--no-such-option	all	yes	no
+security lock show		all	yes	yes
+security lock show		only gsettings	yes	yes
+security lock show		no gsettings	yes	no
+security lock show	--no-such-option	all	yes	no
+security usb show		all	yes	yes
+security usb show		only gsettings	yes	yes
+security usb show		no gsettings	yes	no
+security usb show	--no-such-option	all	yes	no
+session select	work	all	yes	yes
+session select	work	only tmux	yes	yes
+session select	work	no tmux	yes	no
+session select	work --no-such-option	all	yes	no
+session list		all	yes	yes
+session list		only tmux	yes	yes
+session list		no tmux	yes	no
+session list	--no-such-option	all	yes	no
+session open	work	all	yes	yes
+session open	work	only tmux	yes	yes
+session open	work	no tmux	yes	no
+session open	work --no-such-option	all	yes	no
+shell status		all	yes	yes
+shell status		only	yes	yes
+shell status	--no-such-option	all	yes	no
+shell history list		all	yes	yes
+shell history list		only history	yes	yes
+shell history list		no history	yes	no
+shell history list	--no-such-option	all	yes	no
+shell alias list		all	yes	yes
+shell alias list		only	yes	yes
+shell alias list	--no-such-option	all	yes	no
+shell alias check		all	yes	yes
+shell alias check		only aliases	yes	yes
+shell alias check		no aliases	yes	no
+shell alias check	--no-such-option	all	yes	no
+shell alias show	ll	all	yes	yes
+shell alias show	ll	only	yes	yes
+shell alias show	ll --no-such-option	all	yes	no
+shell alias status		all	yes	yes
+shell alias status		only history	yes	yes
+shell alias status		no history	yes	no
+shell alias status	--no-such-option	all	yes	no
+shell alias export	--output -	all	yes	yes
+shell alias export	--output -	only	yes	yes
+shell alias export	--output - --no-such-option	all	yes	no
+system status		all	yes	yes
+system status		only	yes	yes
+system status	--no-such-option	all	yes	no
+system show		all	yes	yes
+system show		only	yes	yes
+system show	--no-such-option	all	yes	no
+system schedule list		all	yes	yes
+system schedule list		only	yes	yes
+system schedule list	--no-such-option	all	yes	no
+system settings show		all	yes	yes
+system settings show		only	yes	yes
+system settings show	--no-such-option	all	yes	no
+system icloud status		all	yes	yes
+system icloud status		only	yes	yes
+system icloud status	--no-such-option	all	yes	no
+theme show		all	yes	yes
+theme show		only	yes	yes
+theme show	--no-such-option	all	yes	no
+theme list		all	yes	yes
+theme list		only	yes	yes
+theme list	--no-such-option	all	yes	no
+theme font list		all	yes	yes
+theme font list		only fc-list	yes	yes
+theme font list		no fc-list	yes	no
+theme font list	--no-such-option	all	yes	no
+tool list		all	yes	yes
+tool list		only	yes	yes
+tool list	--no-such-option	all	yes	no
+tool export		all	yes	yes
+tool export		only	yes	yes
+tool export	--no-such-option	all	yes	no
+ui show		all	yes	yes
+ui show		only	yes	yes
+ui show	--no-such-option	all	yes	no
+ui select		all	yes	yes
+ui select		only terminal, fzf	yes	yes
+ui select		no terminal	yes	no
+ui select		no fzf	yes	no
+ui select	--no-such-option	all	yes	no
+ui table show		all	yes	yes
+ui table show		only	yes	yes
+ui table show	--no-such-option	all	yes	no

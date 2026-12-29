@@ -15,18 +15,18 @@ command: agent check	Dotfiles.Parts.success_means_each_part_is_good,Dotfiles.Par
 command: agent run	Dotfiles.Modes.no_way_around_the_role,Dotfiles.Modes.no_unknown_profile,Dotfiles.Sandbox.never_silently_unconfined,Dotfiles.Dispatch.command_runs_its_handler	modes-start	tests/unit/proofs/test_modes_model.sh
 command: agent suspend	Dotfiles.Incident.this_command_goes_on,Dotfiles.Incident.only_agents_are_chosen,Dotfiles.Incident.no_agent_is_chosen_twice,Dotfiles.Incident.only_its_own_are_paused,Dotfiles.Incident.everything_below_is_paused,Dotfiles.Incident.parents_come_first,Dotfiles.Incident.paused_means_all_of_them,Dotfiles.Dispatch.command_runs_its_handler	incident-roots,incident-tree,incident-signals,incident-sent	tests/unit/proofs/test_incident_model.sh
 command: agent resume	Dotfiles.Incident.only_what_was_paused_goes_on,Dotfiles.Dispatch.command_runs_its_handler	incident-signals,incident-sent	tests/unit/proofs/test_incident_model.sh
-command: agent export	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
-command: agent mode list	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
-command: agent mode show	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
+command: agent export	Dotfiles.Reads.every_reading_command_has_its_contract,Dotfiles.Reads.success_means_nothing_was_missing,Dotfiles.Reads.only_its_needs_decide,Dotfiles.Reads.an_unknown_option_is_refused,Dotfiles.Dispatch.command_runs_its_handler	reads	tests/unit/proofs/test_reads_model.sh
+command: agent mode list	Dotfiles.Reads.every_reading_command_has_its_contract,Dotfiles.Reads.success_means_nothing_was_missing,Dotfiles.Reads.only_its_needs_decide,Dotfiles.Reads.an_unknown_option_is_refused,Dotfiles.Dispatch.command_runs_its_handler	reads	tests/unit/proofs/test_reads_model.sh
+command: agent mode show	Dotfiles.Reads.every_reading_command_has_its_contract,Dotfiles.Reads.success_means_nothing_was_missing,Dotfiles.Reads.only_its_needs_decide,Dotfiles.Reads.an_unknown_option_is_refused,Dotfiles.Dispatch.command_runs_its_handler	reads	tests/unit/proofs/test_reads_model.sh
 command: agent mode set	Dotfiles.Modes.no_way_around_the_role,Dotfiles.Modes.the_role_stays,Dotfiles.Modes.the_sandbox_stays,Dotfiles.Modes.the_profile_is_the_one_asked_for,Dotfiles.Dispatch.command_runs_its_handler	modes-start,modes-keep	tests/unit/proofs/test_modes_model.sh
-command: agent context show	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
-command: agent card show	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
-command: agent log show	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
-command: agent checkpoint list	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
+command: agent context show	Dotfiles.Reads.every_reading_command_has_its_contract,Dotfiles.Reads.success_means_nothing_was_missing,Dotfiles.Reads.only_its_needs_decide,Dotfiles.Reads.an_unknown_option_is_refused,Dotfiles.Dispatch.command_runs_its_handler	reads	tests/unit/proofs/test_reads_model.sh
+command: agent card show	Dotfiles.Reads.every_reading_command_has_its_contract,Dotfiles.Reads.success_means_nothing_was_missing,Dotfiles.Reads.only_its_needs_decide,Dotfiles.Reads.an_unknown_option_is_refused,Dotfiles.Dispatch.command_runs_its_handler	reads	tests/unit/proofs/test_reads_model.sh
+command: agent log show	Dotfiles.Reads.every_reading_command_has_its_contract,Dotfiles.Reads.success_means_nothing_was_missing,Dotfiles.Reads.only_its_needs_decide,Dotfiles.Reads.an_unknown_option_is_refused,Dotfiles.Dispatch.command_runs_its_handler	reads	tests/unit/proofs/test_reads_model.sh
+command: agent checkpoint list	Dotfiles.Reads.every_reading_command_has_its_contract,Dotfiles.Reads.success_means_nothing_was_missing,Dotfiles.Reads.only_its_needs_decide,Dotfiles.Reads.an_unknown_option_is_refused,Dotfiles.Dispatch.command_runs_its_handler	reads	tests/unit/proofs/test_reads_model.sh
 command: agent checkpoint save	Dotfiles.Modes.a_checkpoint_is_the_same_run,Dotfiles.Modes.no_way_around_the_role,Dotfiles.Dispatch.command_runs_its_handler	modes-save,modes-start	tests/unit/proofs/test_modes_model.sh
 command: agent policy show	Dotfiles.Profile.both_systems_agree,Dotfiles.Profile.hidden_is_hidden,Dotfiles.Profile.protected_is_not_writable,Dotfiles.Profile.only_the_plan_is_writable,Dotfiles.Profile.cannot_be_moved_away,Dotfiles.Profile.nothing_starts_outside,Dotfiles.Profile.no_network_means_none,Dotfiles.Profile.sockets_are_out_of_reach,Dotfiles.Dispatch.command_runs_its_handler	profile-rules,profile-answers	tests/unit/proofs/test_profile_model.sh
-command: agent budget show	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
-command: agent delegate list	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
+command: agent budget show	Dotfiles.Reads.every_reading_command_has_its_contract,Dotfiles.Reads.success_means_nothing_was_missing,Dotfiles.Reads.only_its_needs_decide,Dotfiles.Reads.an_unknown_option_is_refused,Dotfiles.Dispatch.command_runs_its_handler	reads	tests/unit/proofs/test_reads_model.sh
+command: agent delegate list	Dotfiles.Reads.every_reading_command_has_its_contract,Dotfiles.Reads.success_means_nothing_was_missing,Dotfiles.Reads.only_its_needs_decide,Dotfiles.Reads.an_unknown_option_is_refused,Dotfiles.Dispatch.command_runs_its_handler	reads	tests/unit/proofs/test_reads_model.sh
 command: agent delegate run	Dotfiles.Modes.delegates_are_known,Dotfiles.Modes.no_way_around_the_role,Dotfiles.Modes.no_unknown_profile,Dotfiles.Dispatch.command_runs_its_handler	modes-start	tests/unit/proofs/test_modes_model.sh
 command: agent context check	Dotfiles.Context.apply_then_check,Dotfiles.Dispatch.command_runs_its_handler	context-body	tests/unit/proofs/test_modes_model.sh
 command: agent context apply	Dotfiles.Context.no_rule_is_lost,Dotfiles.Context.no_rule_is_lost_below_a_comment,Dotfiles.Context.apply_then_check,Dotfiles.Dispatch.command_runs_its_handler	context-body	tests/unit/proofs/test_modes_model.sh
@@ -38,44 +38,44 @@ object: ai cost	Dotfiles.Dispatch.unknown_verb_runs_nothing	dispatch	tests/unit/
 object: ai gateway	Dotfiles.Dispatch.unknown_verb_runs_nothing	dispatch	tests/unit/proofs/test_dispatch_model.sh
 object: ai inventory	Dotfiles.Dispatch.unknown_verb_runs_nothing	dispatch	tests/unit/proofs/test_dispatch_model.sh
 object: ai policy	Dotfiles.Dispatch.unknown_verb_runs_nothing	dispatch	tests/unit/proofs/test_dispatch_model.sh
-command: ai list	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
+command: ai list	Dotfiles.Reads.every_reading_command_has_its_contract,Dotfiles.Reads.success_means_nothing_was_missing,Dotfiles.Reads.only_its_needs_decide,Dotfiles.Reads.an_unknown_option_is_refused,Dotfiles.Dispatch.command_runs_its_handler	reads	tests/unit/proofs/test_reads_model.sh
 command: ai install	Dotfiles.AiTools.only_what_is_missing,Dotfiles.AiTools.success_is_every_one,Dotfiles.Dispatch.command_runs_its_handler	aitools-install	tests/unit/proofs/test_aitools_model.sh
 command: ai update	Dotfiles.AiTools.the_pins_move_together,Dotfiles.AiTools.no_step_back,Dotfiles.AiTools.up_to_date_is_installed,Dotfiles.AiTools.a_killed_move_is_finished,Dotfiles.AiTools.an_update_is_one,Dotfiles.Dispatch.command_runs_its_handler	aitools-update,aitools-kill,aitools-single	tests/unit/proofs/test_aitools_model.sh
 command: ai start	Dotfiles.Starts.no_sandbox_is_lost,Dotfiles.Starts.the_task_is_only_text,Dotfiles.Dispatch.command_runs_its_handler	starts-bg	tests/unit/proofs/test_starts_model.sh
 command: ai run	Dotfiles.Starts.no_word_of_the_prompt_is_lost,Dotfiles.Starts.a_one_shot_keeps_the_sandbox,Dotfiles.Starts.only_a_known_agent,Dotfiles.Dispatch.command_runs_its_handler	starts-once	tests/unit/proofs/test_starts_model.sh
-command: ai gateway serve	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
+command: ai gateway serve	Dotfiles.Reads.every_reading_command_has_its_contract,Dotfiles.Reads.success_means_nothing_was_missing,Dotfiles.Reads.only_its_needs_decide,Dotfiles.Reads.an_unknown_option_is_refused,Dotfiles.Dispatch.command_runs_its_handler	reads	tests/unit/proofs/test_reads_model.sh
 command: ai login	Dotfiles.AiTools.named_is_ready,Dotfiles.AiTools.the_count_is_right,Dotfiles.Dispatch.command_runs_its_handler	aitools-login	tests/unit/proofs/test_aitools_model.sh
 command: ai check	Dotfiles.Parts.success_means_each_part_is_good,Dotfiles.Parts.a_failed_part_is_no_success,Dotfiles.Parts.an_unanswered_part_is_no_success,Dotfiles.Dispatch.command_runs_its_handler	parts-commands	tests/unit/proofs/test_parts_model.sh
-command: ai ask	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
-command: ai pattern list	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
-command: ai cost show	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
-command: ai gateway show	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
-command: ai gateway export	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
-command: ai inventory show	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
-command: ai pattern show	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
+command: ai ask	Dotfiles.Reads.every_reading_command_has_its_contract,Dotfiles.Reads.success_means_nothing_was_missing,Dotfiles.Reads.only_its_needs_decide,Dotfiles.Dispatch.command_runs_its_handler	reads	tests/unit/proofs/test_reads_model.sh
+command: ai pattern list	Dotfiles.Reads.every_reading_command_has_its_contract,Dotfiles.Reads.success_means_nothing_was_missing,Dotfiles.Reads.only_its_needs_decide,Dotfiles.Reads.an_unknown_option_is_refused,Dotfiles.Dispatch.command_runs_its_handler	reads	tests/unit/proofs/test_reads_model.sh
+command: ai cost show	Dotfiles.Reads.every_reading_command_has_its_contract,Dotfiles.Reads.success_means_nothing_was_missing,Dotfiles.Reads.only_its_needs_decide,Dotfiles.Reads.an_unknown_option_is_refused,Dotfiles.Dispatch.command_runs_its_handler	reads	tests/unit/proofs/test_reads_model.sh
+command: ai gateway show	Dotfiles.Reads.every_reading_command_has_its_contract,Dotfiles.Reads.success_means_nothing_was_missing,Dotfiles.Reads.only_its_needs_decide,Dotfiles.Reads.an_unknown_option_is_refused,Dotfiles.Dispatch.command_runs_its_handler	reads	tests/unit/proofs/test_reads_model.sh
+command: ai gateway export	Dotfiles.Reads.every_reading_command_has_its_contract,Dotfiles.Reads.success_means_nothing_was_missing,Dotfiles.Reads.only_its_needs_decide,Dotfiles.Reads.an_unknown_option_is_refused,Dotfiles.Dispatch.command_runs_its_handler	reads	tests/unit/proofs/test_reads_model.sh
+command: ai inventory show	Dotfiles.Reads.every_reading_command_has_its_contract,Dotfiles.Reads.success_means_nothing_was_missing,Dotfiles.Reads.only_its_needs_decide,Dotfiles.Reads.an_unknown_option_is_refused,Dotfiles.Dispatch.command_runs_its_handler	reads	tests/unit/proofs/test_reads_model.sh
+command: ai pattern show	Dotfiles.Reads.every_reading_command_has_its_contract,Dotfiles.Reads.success_means_nothing_was_missing,Dotfiles.Reads.only_its_needs_decide,Dotfiles.Reads.an_unknown_option_is_refused,Dotfiles.Dispatch.command_runs_its_handler	reads	tests/unit/proofs/test_reads_model.sh
 command: ai pattern edit	Dotfiles.AiTools.a_pattern_stays_in_its_folder,Dotfiles.Dispatch.command_runs_its_handler	aitools-pattern	tests/unit/proofs/test_aitools_model.sh
-command: ai policy show	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
-command: ai policy check	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
-command: ai pattern export	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
+command: ai policy show	Dotfiles.Reads.every_reading_command_has_its_contract,Dotfiles.Reads.success_means_nothing_was_missing,Dotfiles.Reads.only_its_needs_decide,Dotfiles.Reads.an_unknown_option_is_refused,Dotfiles.Dispatch.command_runs_its_handler	reads	tests/unit/proofs/test_reads_model.sh
+command: ai policy check	Dotfiles.Reads.every_reading_command_has_its_contract,Dotfiles.Reads.success_means_nothing_was_missing,Dotfiles.Reads.only_its_needs_decide,Dotfiles.Reads.an_unknown_option_is_refused,Dotfiles.Dispatch.command_runs_its_handler	reads	tests/unit/proofs/test_reads_model.sh
+command: ai pattern export	Dotfiles.Reads.every_reading_command_has_its_contract,Dotfiles.Reads.success_means_nothing_was_missing,Dotfiles.Reads.only_its_needs_decide,Dotfiles.Reads.an_unknown_option_is_refused,Dotfiles.Dispatch.command_runs_its_handler	reads	tests/unit/proofs/test_reads_model.sh
 command: ai send	Dotfiles.Sessions.one_name_is_one_session,Dotfiles.Sessions.an_empty_name_is_where_you_are,Dotfiles.Dispatch.command_runs_its_handler	session-names	tests/unit/proofs/test_sessions_model.sh
-command: ai wait	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
+command: ai wait	Dotfiles.Reads.every_reading_command_has_its_contract,Dotfiles.Reads.success_means_nothing_was_missing,Dotfiles.Reads.only_its_needs_decide,Dotfiles.Reads.an_unknown_option_is_refused,Dotfiles.Dispatch.command_runs_its_handler	reads	tests/unit/proofs/test_reads_model.sh
 domain: attest	Dotfiles.Dispatch.dispatch_domain	dispatch	tests/unit/proofs/test_dispatch_model.sh
-command: attest show	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
-command: attest export	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
-command: attest verify	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
+command: attest show	Dotfiles.Reads.every_reading_command_has_its_contract,Dotfiles.Reads.success_means_nothing_was_missing,Dotfiles.Reads.only_its_needs_decide,Dotfiles.Reads.an_unknown_option_is_refused,Dotfiles.Dispatch.command_runs_its_handler	reads	tests/unit/proofs/test_reads_model.sh
+command: attest export	Dotfiles.Reads.every_reading_command_has_its_contract,Dotfiles.Reads.success_means_nothing_was_missing,Dotfiles.Reads.only_its_needs_decide,Dotfiles.Reads.an_unknown_option_is_refused,Dotfiles.Dispatch.command_runs_its_handler	reads	tests/unit/proofs/test_reads_model.sh
+command: attest verify	Dotfiles.Reads.every_reading_command_has_its_contract,Dotfiles.Reads.success_means_nothing_was_missing,Dotfiles.Reads.only_its_needs_decide,Dotfiles.Reads.an_unknown_option_is_refused,Dotfiles.Dispatch.command_runs_its_handler	reads	tests/unit/proofs/test_reads_model.sh
 domain: cli	Dotfiles.Dispatch.dispatch_domain	dispatch	tests/unit/proofs/test_dispatch_model.sh
 object: cli completion	Dotfiles.Dispatch.unknown_verb_runs_nothing	dispatch	tests/unit/proofs/test_dispatch_model.sh
 object: cli registry	Dotfiles.Dispatch.unknown_verb_runs_nothing	dispatch	tests/unit/proofs/test_dispatch_model.sh
 object: cli hook	Dotfiles.Dispatch.unknown_verb_runs_nothing	dispatch	tests/unit/proofs/test_dispatch_model.sh
-command: cli list	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
-command: cli show	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
+command: cli list	Dotfiles.Reads.every_reading_command_has_its_contract,Dotfiles.Reads.success_means_nothing_was_missing,Dotfiles.Reads.only_its_needs_decide,Dotfiles.Reads.an_unknown_option_is_refused,Dotfiles.Dispatch.command_runs_its_handler	reads	tests/unit/proofs/test_reads_model.sh
+command: cli show	Dotfiles.Reads.every_reading_command_has_its_contract,Dotfiles.Reads.success_means_nothing_was_missing,Dotfiles.Reads.only_its_needs_decide,Dotfiles.Reads.an_unknown_option_is_refused,Dotfiles.Dispatch.command_runs_its_handler	reads	tests/unit/proofs/test_reads_model.sh
 command: cli install	Dotfiles.Modules.install_costs_no_file,Dotfiles.Dispatch.command_runs_its_handler	modules-install	tests/unit/proofs/test_modules_model.sh
 command: cli update	Dotfiles.Modules.update_changes_nothing_of_yours,Dotfiles.Modules.update_deletes_no_shared_file,Dotfiles.Modules.one_refusal_stops_all,Dotfiles.Modules.undo_restores,Dotfiles.Dispatch.command_runs_its_handler	modules-update,modules-undo	tests/unit/proofs/test_modules_model.sh
 command: cli remove	Dotfiles.Modules.remove_takes_only_its_own,Dotfiles.Dispatch.command_runs_its_handler	modules-remove	tests/unit/proofs/test_modules_model.sh
-command: cli verify	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
+command: cli verify	Dotfiles.Reads.every_reading_command_has_its_contract,Dotfiles.Reads.success_means_nothing_was_missing,Dotfiles.Reads.only_its_needs_decide,Dotfiles.Reads.an_unknown_option_is_refused,Dotfiles.Dispatch.command_runs_its_handler	reads	tests/unit/proofs/test_reads_model.sh
 command: cli new	Dotfiles.Tools.a_new_plugin_replaces_nothing,Dotfiles.Dispatch.command_runs_its_handler	tools-plugin	tests/unit/proofs/test_tools_model.sh
-command: cli completion show	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
-command: cli registry show	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
+command: cli completion show	Dotfiles.Reads.every_reading_command_has_its_contract,Dotfiles.Reads.success_means_nothing_was_missing,Dotfiles.Reads.only_its_needs_decide,Dotfiles.Reads.an_unknown_option_is_refused,Dotfiles.Dispatch.command_runs_its_handler	reads	tests/unit/proofs/test_reads_model.sh
+command: cli registry show	Dotfiles.Reads.every_reading_command_has_its_contract,Dotfiles.Reads.success_means_nothing_was_missing,Dotfiles.Reads.only_its_needs_decide,Dotfiles.Reads.an_unknown_option_is_refused,Dotfiles.Dispatch.command_runs_its_handler	reads	tests/unit/proofs/test_reads_model.sh
 command: cli registry set	Dotfiles.Modules.set_is_read_back,Dotfiles.Modules.other_lines_stay,Dotfiles.Dispatch.command_runs_its_handler	modules-url	tests/unit/proofs/test_modules_model.sh
 command: cli hook status	Dotfiles.Parts.success_means_each_part_is_good,Dotfiles.Parts.a_failed_part_is_no_success,Dotfiles.Parts.an_unanswered_part_is_no_success,Dotfiles.Dispatch.command_runs_its_handler	parts-commands	tests/unit/proofs/test_parts_model.sh
 command: cli hook run	Dotfiles.Events.last_event_decides,Dotfiles.Events.a_question_is_blocked	agent-events	tests/unit/proofs/test_agent_events_model.sh
@@ -86,7 +86,7 @@ domain: config	Dotfiles.Dispatch.dispatch_domain	dispatch	tests/unit/proofs/test
 object: config path	Dotfiles.Dispatch.unknown_verb_runs_nothing	dispatch	tests/unit/proofs/test_dispatch_model.sh
 object: config profile	Dotfiles.Dispatch.unknown_verb_runs_nothing	dispatch	tests/unit/proofs/test_dispatch_model.sh
 command: config status	Dotfiles.Parts.success_means_each_part_is_good,Dotfiles.Parts.a_failed_part_is_no_success,Dotfiles.Parts.an_unanswered_part_is_no_success,Dotfiles.Dispatch.command_runs_its_handler	parts-commands	tests/unit/proofs/test_parts_model.sh
-command: config diff	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
+command: config diff	Dotfiles.Reads.every_reading_command_has_its_contract,Dotfiles.Reads.success_means_nothing_was_missing,Dotfiles.Reads.only_its_needs_decide,Dotfiles.Reads.an_unknown_option_is_refused,Dotfiles.Dispatch.command_runs_its_handler	reads	tests/unit/proofs/test_reads_model.sh
 command: config apply	Dotfiles.Capture.every_change_is_saved,Dotfiles.Capture.a_rollback_undoes_the_apply,Dotfiles.Capture.an_odd_line_is_a_refusal,Dotfiles.Capture.record_steps,Dotfiles.Dispatch.command_runs_its_handler	capture,capture-lines	tests/unit/proofs/test_generations_model.sh
 command: config sync	Dotfiles.Capture.every_change_is_saved,Dotfiles.Capture.a_rollback_undoes_the_apply,Dotfiles.Capture.an_odd_line_is_a_refusal,Dotfiles.Capture.record_steps,Dotfiles.Config.check_only_looks,Dotfiles.Config.sync_hands_on_every_word,Dotfiles.Dispatch.command_runs_its_handler	capture,capture-lines	tests/unit/proofs/test_generations_model.sh
 command: config update	Dotfiles.Source.nothing_unsigned_is_taken,Dotfiles.Source.an_older_commit_is_never_an_update,Dotfiles.Source.no_answer_is_a_refusal,Dotfiles.Source.asked_signers_are_required,Dotfiles.Source.a_release_is_signed,Dotfiles.Source.a_release_never_goes_back,Dotfiles.Source.an_update_goes_forward,Dotfiles.Source.updating_twice_is_once,Dotfiles.Dispatch.command_runs_its_handler	source,source-release	tests/unit/proofs/test_source_model.sh
@@ -95,10 +95,10 @@ command: config add	Dotfiles.Config.add_hands_on_what_was_named,Dotfiles.Dispatc
 command: config save	Dotfiles.Config.a_commit_is_agreed_to,Dotfiles.Config.a_message_adds_nothing,Dotfiles.Dispatch.command_runs_its_handler	config-save	tests/unit/proofs/test_config_model.sh
 command: config init	Dotfiles.Config.init_runs_with_consent,Dotfiles.Config.address_is_safe,Dotfiles.Dispatch.command_runs_its_handler	config-init	tests/unit/proofs/test_config_model.sh
 command: config check	Dotfiles.Parts.success_means_each_part_is_good,Dotfiles.Parts.a_failed_part_is_no_success,Dotfiles.Parts.an_unanswered_part_is_no_success,Dotfiles.Dispatch.command_runs_its_handler	parts-commands	tests/unit/proofs/test_parts_model.sh
-command: config export	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
+command: config export	Dotfiles.Reads.every_reading_command_has_its_contract,Dotfiles.Reads.success_means_nothing_was_missing,Dotfiles.Reads.only_its_needs_decide,Dotfiles.Reads.an_unknown_option_is_refused,Dotfiles.Dispatch.command_runs_its_handler	reads	tests/unit/proofs/test_reads_model.sh
 command: config uninstall	Dotfiles.Uninstall.only_what_is_at_the_remote_is_deleted,Dotfiles.Uninstall.your_own_refs_never_hide_work,Dotfiles.Uninstall.work_inside_keeps_the_folder,Dotfiles.Uninstall.no_answer_deletes_nothing,Dotfiles.Uninstall.only_what_dot_wrote_is_deleted,Dotfiles.Dispatch.command_runs_its_handler	uninstall,uninstall-commands	tests/unit/proofs/test_uninstall_model.sh
-command: config path show	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
-command: config profile show	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
+command: config path show	Dotfiles.Reads.every_reading_command_has_its_contract,Dotfiles.Reads.success_means_nothing_was_missing,Dotfiles.Reads.only_its_needs_decide,Dotfiles.Reads.an_unknown_option_is_refused,Dotfiles.Dispatch.command_runs_its_handler	reads	tests/unit/proofs/test_reads_model.sh
+command: config profile show	Dotfiles.Reads.every_reading_command_has_its_contract,Dotfiles.Reads.success_means_nothing_was_missing,Dotfiles.Reads.only_its_needs_decide,Dotfiles.Reads.an_unknown_option_is_refused,Dotfiles.Dispatch.command_runs_its_handler	reads	tests/unit/proofs/test_reads_model.sh
 command: config profile set	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
 command: config import	Dotfiles.Config.import_writes_where_it_said,Dotfiles.Dispatch.command_runs_its_handler	config-import	tests/unit/proofs/test_config_model.sh
 domain: doctor	Dotfiles.Dispatch.dispatch_domain	dispatch	tests/unit/proofs/test_dispatch_model.sh
@@ -115,15 +115,15 @@ command: doctor fix	Dotfiles.Heal.success_hides_nothing,Dotfiles.Heal.healthy_is
 command: doctor backup	Dotfiles.Whole.no_backup_in_a_backup,Dotfiles.Whole.the_rest_is_saved,Dotfiles.Whole.a_folder_above_hides_nothing,Dotfiles.Whole.in_use_is_no_fault,Dotfiles.Whole.never_half_a_file,Dotfiles.Whole.success_has_a_file,Dotfiles.Dispatch.command_runs_its_handler	whole-backup,whole-tar,whole-write,whole-command	tests/unit/proofs/test_whole_model.sh
 command: doctor restore	Dotfiles.Restore.nothing_of_yours_is_lost,Dotfiles.Restore.no_loss_is_missed,Dotfiles.Restore.any_case_is_careful,Dotfiles.Restore.a_refusal_names_a_loss,Dotfiles.Restore.any_case_is_exact,Dotfiles.Restore.no_answer_restores_nothing,Dotfiles.Dispatch.command_runs_its_handler	restore,restore-names	tests/unit/proofs/test_restore_model.sh
 command: doctor rollback	Dotfiles.Rollback.rollback_restores,Dotfiles.Rollback.success_means_restored,Dotfiles.Rollback.interrupted_rollback_finishes,Dotfiles.Generations.next_is_one_further_back,Dotfiles.Generations.safety_copy_undoes_the_rollback	rollback,generations-settle	tests/unit/proofs/test_generations_model.sh
-command: doctor score show	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
-command: doctor snapshot list	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
+command: doctor score show	Dotfiles.Reads.every_reading_command_has_its_contract,Dotfiles.Reads.success_means_nothing_was_missing,Dotfiles.Reads.only_its_needs_decide,Dotfiles.Reads.an_unknown_option_is_refused,Dotfiles.Dispatch.command_runs_its_handler	reads	tests/unit/proofs/test_reads_model.sh
+command: doctor snapshot list	Dotfiles.Reads.every_reading_command_has_its_contract,Dotfiles.Reads.success_means_nothing_was_missing,Dotfiles.Reads.only_its_needs_decide,Dotfiles.Reads.an_unknown_option_is_refused,Dotfiles.Dispatch.command_runs_its_handler	reads	tests/unit/proofs/test_reads_model.sh
 command: doctor snapshot new	Dotfiles.Whole.never_half_a_file,Dotfiles.Whole.yours_is_not_written_over,Dotfiles.Whole.the_old_one_waits_for_the_new,Dotfiles.Whole.a_killed_run_is_run_again,Dotfiles.Whole.again_does_nothing,Dotfiles.Whole.success_has_a_file,Dotfiles.Dispatch.command_runs_its_handler	whole-write,whole-command	tests/unit/proofs/test_whole_model.sh
-command: doctor perf show	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
-command: doctor perf measure	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
-command: doctor drift show	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
-command: doctor conflict list	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
-command: doctor metric list	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
-command: doctor report show	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
+command: doctor perf show	Dotfiles.Reads.every_reading_command_has_its_contract,Dotfiles.Reads.success_means_nothing_was_missing,Dotfiles.Reads.only_its_needs_decide,Dotfiles.Reads.an_unknown_option_is_refused,Dotfiles.Dispatch.command_runs_its_handler	reads	tests/unit/proofs/test_reads_model.sh
+command: doctor perf measure	Dotfiles.Reads.every_reading_command_has_its_contract,Dotfiles.Reads.success_means_nothing_was_missing,Dotfiles.Reads.only_its_needs_decide,Dotfiles.Reads.an_unknown_option_is_refused,Dotfiles.Dispatch.command_runs_its_handler	reads	tests/unit/proofs/test_reads_model.sh
+command: doctor drift show	Dotfiles.Reads.every_reading_command_has_its_contract,Dotfiles.Reads.success_means_nothing_was_missing,Dotfiles.Reads.only_its_needs_decide,Dotfiles.Reads.an_unknown_option_is_refused,Dotfiles.Dispatch.command_runs_its_handler	reads	tests/unit/proofs/test_reads_model.sh
+command: doctor conflict list	Dotfiles.Reads.every_reading_command_has_its_contract,Dotfiles.Reads.success_means_nothing_was_missing,Dotfiles.Reads.only_its_needs_decide,Dotfiles.Reads.an_unknown_option_is_refused,Dotfiles.Dispatch.command_runs_its_handler	reads	tests/unit/proofs/test_reads_model.sh
+command: doctor metric list	Dotfiles.Reads.every_reading_command_has_its_contract,Dotfiles.Reads.success_means_nothing_was_missing,Dotfiles.Reads.only_its_needs_decide,Dotfiles.Reads.an_unknown_option_is_refused,Dotfiles.Dispatch.command_runs_its_handler	reads	tests/unit/proofs/test_reads_model.sh
+command: doctor report show	Dotfiles.Reads.every_reading_command_has_its_contract,Dotfiles.Reads.success_means_nothing_was_missing,Dotfiles.Reads.only_its_needs_decide,Dotfiles.Reads.an_unknown_option_is_refused,Dotfiles.Dispatch.command_runs_its_handler	reads	tests/unit/proofs/test_reads_model.sh
 domain: fleet	Dotfiles.Dispatch.dispatch_domain	dispatch	tests/unit/proofs/test_dispatch_model.sh
 object: fleet drift	Dotfiles.Dispatch.unknown_verb_runs_nothing	dispatch	tests/unit/proofs/test_dispatch_model.sh
 object: fleet namespace	Dotfiles.Dispatch.unknown_verb_runs_nothing	dispatch	tests/unit/proofs/test_dispatch_model.sh
@@ -133,36 +133,36 @@ object: fleet posture	Dotfiles.Dispatch.unknown_verb_runs_nothing	dispatch	tests
 command: fleet status	Dotfiles.Parts.success_means_each_part_is_good,Dotfiles.Parts.a_failed_part_is_no_success,Dotfiles.Parts.an_unanswered_part_is_no_success,Dotfiles.Dispatch.command_runs_its_handler	parts-commands	tests/unit/proofs/test_parts_model.sh
 command: fleet apply	Dotfiles.Fleet.one_bad_entry_stops_all,Dotfiles.Fleet.success_means_every_machine,Dotfiles.Fleet.results_are_kept_apart,Dotfiles.Fleet.a_machine_is_never_an_option,Dotfiles.Dispatch.command_runs_its_handler	fleet-apply	tests/unit/proofs/test_fleet_model.sh
 command: fleet push	Dotfiles.Fleet.a_word_more_sends_nothing,Dotfiles.Fleet.a_push_is_never_an_option,Dotfiles.Dispatch.command_runs_its_handler	fleet-push	tests/unit/proofs/test_fleet_model.sh
-command: fleet drift show	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
-command: fleet namespace list	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
-command: fleet log show	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
-command: fleet policy show	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
+command: fleet drift show	Dotfiles.Reads.every_reading_command_has_its_contract,Dotfiles.Reads.success_means_nothing_was_missing,Dotfiles.Reads.only_its_needs_decide,Dotfiles.Reads.an_unknown_option_is_refused,Dotfiles.Dispatch.command_runs_its_handler	reads	tests/unit/proofs/test_reads_model.sh
+command: fleet namespace list	Dotfiles.Reads.every_reading_command_has_its_contract,Dotfiles.Reads.success_means_nothing_was_missing,Dotfiles.Reads.only_its_needs_decide,Dotfiles.Reads.an_unknown_option_is_refused,Dotfiles.Dispatch.command_runs_its_handler	reads	tests/unit/proofs/test_reads_model.sh
+command: fleet log show	Dotfiles.Reads.every_reading_command_has_its_contract,Dotfiles.Reads.success_means_nothing_was_missing,Dotfiles.Reads.only_its_needs_decide,Dotfiles.Reads.an_unknown_option_is_refused,Dotfiles.Dispatch.command_runs_its_handler	reads	tests/unit/proofs/test_reads_model.sh
+command: fleet policy show	Dotfiles.Reads.every_reading_command_has_its_contract,Dotfiles.Reads.success_means_nothing_was_missing,Dotfiles.Reads.only_its_needs_decide,Dotfiles.Reads.an_unknown_option_is_refused,Dotfiles.Dispatch.command_runs_its_handler	reads	tests/unit/proofs/test_reads_model.sh
 command: fleet policy set	Dotfiles.Fleet.set_means_it_says_so,Dotfiles.Fleet.a_failed_set_changes_nothing,Dotfiles.Dispatch.command_runs_its_handler	fleet-policy	tests/unit/proofs/test_fleet_model.sh
 command: fleet posture show	Dotfiles.Posture.silence_is_no_pass	posture-controls	tests/unit/proofs/test_posture_model.sh
-command: fleet posture export	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
+command: fleet posture export	Dotfiles.Reads.every_reading_command_has_its_contract,Dotfiles.Reads.success_means_nothing_was_missing,Dotfiles.Reads.only_its_needs_decide,Dotfiles.Reads.an_unknown_option_is_refused,Dotfiles.Dispatch.command_runs_its_handler	reads	tests/unit/proofs/test_reads_model.sh
 command: fleet posture verify	Dotfiles.Posture.believed_means_signed_and_fresh,Dotfiles.Posture.a_control_left_out_is_no_pass	posture-judged,posture-read	tests/unit/proofs/test_posture_model.sh
 domain: mcp	Dotfiles.Dispatch.dispatch_domain	dispatch	tests/unit/proofs/test_dispatch_model.sh
-command: mcp list	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
+command: mcp list	Dotfiles.Reads.every_reading_command_has_its_contract,Dotfiles.Reads.success_means_nothing_was_missing,Dotfiles.Reads.only_its_needs_decide,Dotfiles.Reads.an_unknown_option_is_refused,Dotfiles.Dispatch.command_runs_its_handler	reads	tests/unit/proofs/test_reads_model.sh
 command: mcp check	Dotfiles.Parts.success_means_each_part_is_good,Dotfiles.Parts.a_failed_part_is_no_success,Dotfiles.Parts.an_unanswered_part_is_no_success,Dotfiles.Dispatch.command_runs_its_handler	parts-commands	tests/unit/proofs/test_parts_model.sh
-command: mcp serve	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
+command: mcp serve	Dotfiles.Reads.every_reading_command_has_its_contract,Dotfiles.Reads.success_means_nothing_was_missing,Dotfiles.Reads.only_its_needs_decide,Dotfiles.Reads.an_unknown_option_is_refused,Dotfiles.Dispatch.command_runs_its_handler	reads	tests/unit/proofs/test_reads_model.sh
 domain: secret	Dotfiles.Dispatch.dispatch_domain	dispatch	tests/unit/proofs/test_dispatch_model.sh
 object: secret key	Dotfiles.Dispatch.unknown_verb_runs_nothing	dispatch	tests/unit/proofs/test_dispatch_model.sh
 object: secret cert	Dotfiles.Dispatch.unknown_verb_runs_nothing	dispatch	tests/unit/proofs/test_dispatch_model.sh
 object: secret provider	Dotfiles.Dispatch.unknown_verb_runs_nothing	dispatch	tests/unit/proofs/test_dispatch_model.sh
-command: secret status	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
+command: secret status	Dotfiles.Reads.every_reading_command_has_its_contract,Dotfiles.Reads.success_means_nothing_was_missing,Dotfiles.Reads.only_its_needs_decide,Dotfiles.Reads.an_unknown_option_is_refused,Dotfiles.Dispatch.command_runs_its_handler	reads	tests/unit/proofs/test_reads_model.sh
 command: secret init	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
 command: secret edit	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
 command: secret new	Dotfiles.Seal.success_is_encrypted,Dotfiles.Seal.your_secrets_stay,Dotfiles.Seal.a_failure_is_no_dead_end,Dotfiles.Dispatch.command_runs_its_handler	seal-make	tests/unit/proofs/test_seal_model.sh
-command: secret list	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
-command: secret show	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
+command: secret list	Dotfiles.Reads.every_reading_command_has_its_contract,Dotfiles.Reads.success_means_nothing_was_missing,Dotfiles.Reads.only_its_needs_decide,Dotfiles.Reads.an_unknown_option_is_refused,Dotfiles.Dispatch.command_runs_its_handler	reads	tests/unit/proofs/test_reads_model.sh
+command: secret show	Dotfiles.Reads.every_reading_command_has_its_contract,Dotfiles.Reads.success_means_nothing_was_missing,Dotfiles.Reads.only_its_needs_decide,Dotfiles.Reads.an_unknown_option_is_refused,Dotfiles.Dispatch.command_runs_its_handler	reads	tests/unit/proofs/test_reads_model.sh
 command: secret set	Dotfiles.Secret.stored_means_it_is_there,Dotfiles.Secret.a_value_is_never_lost,Dotfiles.Secret.a_name_stays_in_its_folder,Dotfiles.Secret.other_secrets_stay,Dotfiles.Secret.the_verdict_is_right,Dotfiles.Secret.an_unchanged_keychain_is_a_failure,Dotfiles.Dispatch.command_runs_its_handler	secret-set,secret-verdict	tests/unit/proofs/test_secret_model.sh
 command: secret export	Dotfiles.Quote.posix_round_trip,Dotfiles.Quote.fish_round_trip,Dotfiles.Quote.nu_round_trip	quote	tests/unit/proofs/test_quote_model.sh
 command: secret check	Dotfiles.Parts.success_means_each_part_is_good,Dotfiles.Parts.a_failed_part_is_no_success,Dotfiles.Parts.an_unanswered_part_is_no_success,Dotfiles.Dispatch.command_runs_its_handler	parts-commands	tests/unit/proofs/test_parts_model.sh
-command: secret key list	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
+command: secret key list	Dotfiles.Reads.every_reading_command_has_its_contract,Dotfiles.Reads.success_means_nothing_was_missing,Dotfiles.Reads.only_its_needs_decide,Dotfiles.Reads.an_unknown_option_is_refused,Dotfiles.Dispatch.command_runs_its_handler	reads	tests/unit/proofs/test_reads_model.sh
 command: secret key new	Dotfiles.Seal.two_keys_are_two_files,Dotfiles.Seal.each_key_has_its_file,Dotfiles.Seal.success_is_encrypted,Dotfiles.Seal.your_secrets_stay,Dotfiles.Seal.a_failure_is_no_dead_end,Dotfiles.Dispatch.command_runs_its_handler	seal-name,seal-make	tests/unit/proofs/test_seal_model.sh
-command: secret cert list	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
+command: secret cert list	Dotfiles.Reads.every_reading_command_has_its_contract,Dotfiles.Reads.success_means_nothing_was_missing,Dotfiles.Reads.only_its_needs_decide,Dotfiles.Reads.an_unknown_option_is_refused,Dotfiles.Dispatch.command_runs_its_handler	reads	tests/unit/proofs/test_reads_model.sh
 command: secret cert new	Dotfiles.Cert.a_named_ca_is_not_replaced,Dotfiles.Cert.issued_means_signed,Dotfiles.Dispatch.command_runs_its_handler	cert	tests/unit/proofs/test_cert_model.sh
-command: secret provider show	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
+command: secret provider show	Dotfiles.Reads.every_reading_command_has_its_contract,Dotfiles.Reads.success_means_nothing_was_missing,Dotfiles.Reads.only_its_needs_decide,Dotfiles.Reads.an_unknown_option_is_refused,Dotfiles.Dispatch.command_runs_its_handler	reads	tests/unit/proofs/test_reads_model.sh
 command: secret provider set	Dotfiles.Dispatch.planned_command_runs_nothing	dispatch	tests/unit/proofs/test_dispatch_model.sh
 command: secret cert remove	Dotfiles.Cert.removed_means_revoked,Dotfiles.Cert.nothing_to_remove,Dotfiles.Dispatch.command_runs_its_handler	cert	tests/unit/proofs/test_cert_model.sh
 domain: security	Dotfiles.Dispatch.dispatch_domain	dispatch	tests/unit/proofs/test_dispatch_model.sh
@@ -174,65 +174,65 @@ object: security dns	Dotfiles.Dispatch.unknown_verb_runs_nothing	dispatch	tests/
 object: security lock	Dotfiles.Dispatch.unknown_verb_runs_nothing	dispatch	tests/unit/proofs/test_dispatch_model.sh
 object: security usb	Dotfiles.Dispatch.unknown_verb_runs_nothing	dispatch	tests/unit/proofs/test_dispatch_model.sh
 object: security score	Dotfiles.Dispatch.unknown_verb_runs_nothing	dispatch	tests/unit/proofs/test_dispatch_model.sh
-command: security status	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
-command: security policy show	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
-command: security disk show	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
+command: security status	Dotfiles.Reads.every_reading_command_has_its_contract,Dotfiles.Reads.success_means_nothing_was_missing,Dotfiles.Reads.only_its_needs_decide,Dotfiles.Reads.an_unknown_option_is_refused,Dotfiles.Dispatch.command_runs_its_handler	reads	tests/unit/proofs/test_reads_model.sh
+command: security policy show	Dotfiles.Reads.every_reading_command_has_its_contract,Dotfiles.Reads.success_means_nothing_was_missing,Dotfiles.Reads.only_its_needs_decide,Dotfiles.Reads.an_unknown_option_is_refused,Dotfiles.Dispatch.command_runs_its_handler	reads	tests/unit/proofs/test_reads_model.sh
+command: security disk show	Dotfiles.Reads.every_reading_command_has_its_contract,Dotfiles.Reads.success_means_nothing_was_missing,Dotfiles.Reads.only_its_needs_decide,Dotfiles.Reads.an_unknown_option_is_refused,Dotfiles.Dispatch.command_runs_its_handler	reads	tests/unit/proofs/test_reads_model.sh
 command: security score show	Dotfiles.Checks.security_is_a_percentage,Dotfiles.Checks.more_points_never_lower_it,Dotfiles.Checks.grade_is_monotone	checks-points	tests/unit/proofs/test_checks_model.sh
-command: security firewall show	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
+command: security firewall show	Dotfiles.Reads.every_reading_command_has_its_contract,Dotfiles.Reads.success_means_nothing_was_missing,Dotfiles.Reads.only_its_needs_decide,Dotfiles.Reads.an_unknown_option_is_refused,Dotfiles.Dispatch.command_runs_its_handler	reads	tests/unit/proofs/test_reads_model.sh
 command: security firewall apply	Dotfiles.Protect.dot_does_what_it_can,Dotfiles.Protect.set_was_read_back,Dotfiles.Protect.success_is_no_guess,Dotfiles.Protect.no_step_on_a_failure,Dotfiles.Protect.nothing_is_changed_unasked,Dotfiles.Dispatch.command_runs_its_handler	protect-apply,protect-parts	tests/unit/proofs/test_protect_model.sh
-command: security telemetry show	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
+command: security telemetry show	Dotfiles.Reads.every_reading_command_has_its_contract,Dotfiles.Reads.success_means_nothing_was_missing,Dotfiles.Reads.only_its_needs_decide,Dotfiles.Reads.an_unknown_option_is_refused,Dotfiles.Dispatch.command_runs_its_handler	reads	tests/unit/proofs/test_reads_model.sh
 command: security telemetry apply	Dotfiles.Protect.dot_does_what_it_can,Dotfiles.Protect.the_absent_is_left_out,Dotfiles.Protect.set_was_read_back,Dotfiles.Protect.success_is_no_guess,Dotfiles.Protect.nothing_is_changed_unasked,Dotfiles.Dispatch.command_runs_its_handler	protect-apply,protect-parts	tests/unit/proofs/test_protect_model.sh
-command: security dns show	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
+command: security dns show	Dotfiles.Reads.every_reading_command_has_its_contract,Dotfiles.Reads.success_means_nothing_was_missing,Dotfiles.Reads.only_its_needs_decide,Dotfiles.Reads.an_unknown_option_is_refused,Dotfiles.Dispatch.command_runs_its_handler	reads	tests/unit/proofs/test_reads_model.sh
 command: security dns apply	Dotfiles.Protect.no_dead_end,Dotfiles.Protect.by_hand_is_needed,Dotfiles.Protect.set_was_read_back,Dotfiles.Protect.no_setting_that_does_not_start,Dotfiles.Protect.nothing_is_changed_unasked,Dotfiles.Dispatch.command_runs_its_handler	protect-apply,protect-resolver,protect-parts	tests/unit/proofs/test_protect_model.sh
-command: security lock show	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
+command: security lock show	Dotfiles.Reads.every_reading_command_has_its_contract,Dotfiles.Reads.success_means_nothing_was_missing,Dotfiles.Reads.only_its_needs_decide,Dotfiles.Reads.an_unknown_option_is_refused,Dotfiles.Dispatch.command_runs_its_handler	reads	tests/unit/proofs/test_reads_model.sh
 command: security lock apply	Dotfiles.Protect.set_was_read_back,Dotfiles.Protect.success_is_no_guess,Dotfiles.Protect.nothing_is_changed_unasked,Dotfiles.Dispatch.command_runs_its_handler	protect-apply	tests/unit/proofs/test_protect_model.sh
-command: security usb show	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
+command: security usb show	Dotfiles.Reads.every_reading_command_has_its_contract,Dotfiles.Reads.success_means_nothing_was_missing,Dotfiles.Reads.only_its_needs_decide,Dotfiles.Reads.an_unknown_option_is_refused,Dotfiles.Dispatch.command_runs_its_handler	reads	tests/unit/proofs/test_reads_model.sh
 command: security usb apply	Dotfiles.Protect.set_was_read_back,Dotfiles.Protect.success_is_no_guess,Dotfiles.Protect.nothing_is_changed_unasked,Dotfiles.Dispatch.command_runs_its_handler	protect-apply	tests/unit/proofs/test_protect_model.sh
 domain: session	Dotfiles.Dispatch.dispatch_domain	dispatch	tests/unit/proofs/test_dispatch_model.sh
-command: session select	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
-command: session list	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
+command: session select	Dotfiles.Reads.every_reading_command_has_its_contract,Dotfiles.Reads.success_means_nothing_was_missing,Dotfiles.Reads.only_its_needs_decide,Dotfiles.Reads.an_unknown_option_is_refused,Dotfiles.Dispatch.command_runs_its_handler	reads	tests/unit/proofs/test_reads_model.sh
+command: session list	Dotfiles.Reads.every_reading_command_has_its_contract,Dotfiles.Reads.success_means_nothing_was_missing,Dotfiles.Reads.only_its_needs_decide,Dotfiles.Reads.an_unknown_option_is_refused,Dotfiles.Dispatch.command_runs_its_handler	reads	tests/unit/proofs/test_reads_model.sh
 command: session new	Dotfiles.Sessions.a_command_is_kept,Dotfiles.Sessions.a_saved_command_comes_back,Dotfiles.Sessions.a_good_name_is_one,Dotfiles.Dispatch.command_runs_its_handler	session-args,session-files,session-names	tests/unit/proofs/test_sessions_model.sh
-command: session open	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
+command: session open	Dotfiles.Reads.every_reading_command_has_its_contract,Dotfiles.Reads.success_means_nothing_was_missing,Dotfiles.Reads.only_its_needs_decide,Dotfiles.Reads.an_unknown_option_is_refused,Dotfiles.Dispatch.command_runs_its_handler	reads	tests/unit/proofs/test_reads_model.sh
 command: session stop	Dotfiles.Sessions.forgotten_only_when_ended,Dotfiles.Sessions.no_false_end,Dotfiles.Sessions.one_name_is_one_session,Dotfiles.Dispatch.command_runs_its_handler	session-stop,session-names	tests/unit/proofs/test_sessions_model.sh
 command: session restore	Dotfiles.Sessions.only_lost_ones_start,Dotfiles.Sessions.nothing_starts_unasked,Dotfiles.Sessions.all_come_back_once,Dotfiles.Sessions.a_saved_command_comes_back,Dotfiles.Dispatch.command_runs_its_handler	session-restore,session-files	tests/unit/proofs/test_sessions_model.sh
 domain: shell	Dotfiles.Dispatch.dispatch_domain	dispatch	tests/unit/proofs/test_dispatch_model.sh
 object: shell history	Dotfiles.Dispatch.unknown_verb_runs_nothing	dispatch	tests/unit/proofs/test_dispatch_model.sh
 object: shell alias	Dotfiles.Dispatch.unknown_verb_runs_nothing	dispatch	tests/unit/proofs/test_dispatch_model.sh
-command: shell status	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
+command: shell status	Dotfiles.Reads.every_reading_command_has_its_contract,Dotfiles.Reads.success_means_nothing_was_missing,Dotfiles.Reads.only_its_needs_decide,Dotfiles.Reads.an_unknown_option_is_refused,Dotfiles.Dispatch.command_runs_its_handler	reads	tests/unit/proofs/test_reads_model.sh
 command: shell update	Dotfiles.Caches.no_old_cache_is_left,Dotfiles.Caches.others_stay,Dotfiles.Caches.cleared_is_true,Dotfiles.Dispatch.command_runs_its_handler	caches-clear	tests/unit/proofs/test_caches_model.sh
 command: shell clean	Dotfiles.Caches.others_stay,Dotfiles.Caches.cleared_is_true,Dotfiles.Caches.nothing_refused_is_cleared,Dotfiles.Caches.again_is_once,Dotfiles.Dispatch.command_runs_its_handler	caches-clear	tests/unit/proofs/test_caches_model.sh
-command: shell history list	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
-command: shell alias list	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
-command: shell alias check	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
-command: shell alias show	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
-command: shell alias status	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
-command: shell alias export	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
+command: shell history list	Dotfiles.Reads.every_reading_command_has_its_contract,Dotfiles.Reads.success_means_nothing_was_missing,Dotfiles.Reads.only_its_needs_decide,Dotfiles.Reads.an_unknown_option_is_refused,Dotfiles.Dispatch.command_runs_its_handler	reads	tests/unit/proofs/test_reads_model.sh
+command: shell alias list	Dotfiles.Reads.every_reading_command_has_its_contract,Dotfiles.Reads.success_means_nothing_was_missing,Dotfiles.Reads.only_its_needs_decide,Dotfiles.Reads.an_unknown_option_is_refused,Dotfiles.Dispatch.command_runs_its_handler	reads	tests/unit/proofs/test_reads_model.sh
+command: shell alias check	Dotfiles.Reads.every_reading_command_has_its_contract,Dotfiles.Reads.success_means_nothing_was_missing,Dotfiles.Reads.only_its_needs_decide,Dotfiles.Reads.an_unknown_option_is_refused,Dotfiles.Dispatch.command_runs_its_handler	reads	tests/unit/proofs/test_reads_model.sh
+command: shell alias show	Dotfiles.Reads.every_reading_command_has_its_contract,Dotfiles.Reads.success_means_nothing_was_missing,Dotfiles.Reads.only_its_needs_decide,Dotfiles.Reads.an_unknown_option_is_refused,Dotfiles.Dispatch.command_runs_its_handler	reads	tests/unit/proofs/test_reads_model.sh
+command: shell alias status	Dotfiles.Reads.every_reading_command_has_its_contract,Dotfiles.Reads.success_means_nothing_was_missing,Dotfiles.Reads.only_its_needs_decide,Dotfiles.Reads.an_unknown_option_is_refused,Dotfiles.Dispatch.command_runs_its_handler	reads	tests/unit/proofs/test_reads_model.sh
+command: shell alias export	Dotfiles.Reads.every_reading_command_has_its_contract,Dotfiles.Reads.success_means_nothing_was_missing,Dotfiles.Reads.only_its_needs_decide,Dotfiles.Reads.an_unknown_option_is_refused,Dotfiles.Dispatch.command_runs_its_handler	reads	tests/unit/proofs/test_reads_model.sh
 domain: system	Dotfiles.Dispatch.dispatch_domain	dispatch	tests/unit/proofs/test_dispatch_model.sh
 object: system schedule	Dotfiles.Dispatch.unknown_verb_runs_nothing	dispatch	tests/unit/proofs/test_dispatch_model.sh
 object: system settings	Dotfiles.Dispatch.unknown_verb_runs_nothing	dispatch	tests/unit/proofs/test_dispatch_model.sh
 object: system icloud	Dotfiles.Dispatch.unknown_verb_runs_nothing	dispatch	tests/unit/proofs/test_dispatch_model.sh
-command: system status	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
+command: system status	Dotfiles.Reads.every_reading_command_has_its_contract,Dotfiles.Reads.success_means_nothing_was_missing,Dotfiles.Reads.only_its_needs_decide,Dotfiles.Reads.an_unknown_option_is_refused,Dotfiles.Dispatch.command_runs_its_handler	reads	tests/unit/proofs/test_reads_model.sh
 command: system update	Dotfiles.Machine.every_step_is_tried,Dotfiles.Machine.own_work_is_left,Dotfiles.Machine.the_last_version_stays,Dotfiles.Dispatch.command_runs_its_handler	machine-update,machine-pull,machine-prune	tests/unit/proofs/test_machine_model.sh
 command: system clean	Dotfiles.Machine.nothing_is_pruned_unasked,Dotfiles.Machine.only_the_caches_below_the_root,Dotfiles.Dispatch.command_runs_its_handler	machine-clean	tests/unit/proofs/test_machine_model.sh
-command: system show	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
-command: system schedule list	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
+command: system show	Dotfiles.Reads.every_reading_command_has_its_contract,Dotfiles.Reads.success_means_nothing_was_missing,Dotfiles.Reads.only_its_needs_decide,Dotfiles.Reads.an_unknown_option_is_refused,Dotfiles.Dispatch.command_runs_its_handler	reads	tests/unit/proofs/test_reads_model.sh
+command: system schedule list	Dotfiles.Reads.every_reading_command_has_its_contract,Dotfiles.Reads.success_means_nothing_was_missing,Dotfiles.Reads.only_its_needs_decide,Dotfiles.Reads.an_unknown_option_is_refused,Dotfiles.Dispatch.command_runs_its_handler	reads	tests/unit/proofs/test_reads_model.sh
 command: system schedule set	Dotfiles.Machine.the_record_is_the_job,Dotfiles.Machine.the_last_schedule_wins,Dotfiles.Dispatch.command_runs_its_handler	machine-schedule	tests/unit/proofs/test_machine_model.sh
 command: system schedule run	Dotfiles.Machine.every_step_is_tried,Dotfiles.Dispatch.command_runs_its_handler	machine-job	tests/unit/proofs/test_machine_model.sh
-command: system settings show	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
+command: system settings show	Dotfiles.Reads.every_reading_command_has_its_contract,Dotfiles.Reads.success_means_nothing_was_missing,Dotfiles.Reads.only_its_needs_decide,Dotfiles.Reads.an_unknown_option_is_refused,Dotfiles.Dispatch.command_runs_its_handler	reads	tests/unit/proofs/test_reads_model.sh
 command: system settings apply	Dotfiles.Protect.every_setting_is_tried,Dotfiles.Protect.complete_is_all,Dotfiles.Dispatch.command_runs_its_handler	protect-tuned	tests/unit/proofs/test_protect_model.sh
 command: system icloud status	Dotfiles.Parts.success_means_each_part_is_good,Dotfiles.Parts.a_failed_part_is_no_success,Dotfiles.Parts.an_unanswered_part_is_no_success,Dotfiles.Dispatch.command_runs_its_handler	parts-commands	tests/unit/proofs/test_parts_model.sh
 command: system icloud apply	Dotfiles.Machine.nothing_of_yours_goes,Dotfiles.Machine.linked_is_linked,Dotfiles.Machine.linking_twice_is_once,Dotfiles.Dispatch.command_runs_its_handler	machine-link	tests/unit/proofs/test_machine_model.sh
 domain: theme	Dotfiles.Dispatch.dispatch_domain	dispatch	tests/unit/proofs/test_dispatch_model.sh
 object: theme wallpaper	Dotfiles.Dispatch.unknown_verb_runs_nothing	dispatch	tests/unit/proofs/test_dispatch_model.sh
 object: theme font	Dotfiles.Dispatch.unknown_verb_runs_nothing	dispatch	tests/unit/proofs/test_dispatch_model.sh
-command: theme show	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
-command: theme list	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
+command: theme show	Dotfiles.Reads.every_reading_command_has_its_contract,Dotfiles.Reads.success_means_nothing_was_missing,Dotfiles.Reads.only_its_needs_decide,Dotfiles.Reads.an_unknown_option_is_refused,Dotfiles.Dispatch.command_runs_its_handler	reads	tests/unit/proofs/test_reads_model.sh
+command: theme list	Dotfiles.Reads.every_reading_command_has_its_contract,Dotfiles.Reads.success_means_nothing_was_missing,Dotfiles.Reads.only_its_needs_decide,Dotfiles.Reads.an_unknown_option_is_refused,Dotfiles.Dispatch.command_runs_its_handler	reads	tests/unit/proofs/test_reads_model.sh
 command: theme set	Dotfiles.Theme.rollback_undoes_the_switch	theme-rollback	tests/unit/proofs/test_theme_model.sh
 command: theme wallpaper set	Dotfiles.Theme.result_can_be_read,Dotfiles.Theme.readable_is_unchanged,Dotfiles.Theme.further_is_never_worse,Dotfiles.Theme.last_resort_can_be_read,Dotfiles.Theme.legible_is_bounded	theme-contrast	tests/unit/proofs/test_theme_model.sh
-command: theme font list	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
+command: theme font list	Dotfiles.Reads.every_reading_command_has_its_contract,Dotfiles.Reads.success_means_nothing_was_missing,Dotfiles.Reads.only_its_needs_decide,Dotfiles.Reads.an_unknown_option_is_refused,Dotfiles.Dispatch.command_runs_its_handler	reads	tests/unit/proofs/test_reads_model.sh
 command: theme font install	Dotfiles.Fonts.success_is_every_one,Dotfiles.Fonts.one_failure_stops_no_other,Dotfiles.Fonts.a_failure_leaves_the_old_font,Dotfiles.Fonts.a_bad_name_installs_nothing,Dotfiles.Fonts.nothing_unchecked_is_unpacked,Dotfiles.Fonts.a_name_is_a_name,Dotfiles.Dispatch.command_runs_its_handler	fonts-install	tests/unit/proofs/test_fonts_model.sh
 domain: tool	Dotfiles.Dispatch.dispatch_domain	dispatch	tests/unit/proofs/test_dispatch_model.sh
-command: tool list	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
+command: tool list	Dotfiles.Reads.every_reading_command_has_its_contract,Dotfiles.Reads.success_means_nothing_was_missing,Dotfiles.Reads.only_its_needs_decide,Dotfiles.Reads.an_unknown_option_is_refused,Dotfiles.Dispatch.command_runs_its_handler	reads	tests/unit/proofs/test_reads_model.sh
 command: tool install	Dotfiles.Tools.mise_gets_what_was_typed,Dotfiles.Tools.a_tool_is_one_plain_word,Dotfiles.Dispatch.command_runs_its_handler	tools-hand	tests/unit/proofs/test_tools_model.sh
 command: tool update	Dotfiles.Tools.mise_gets_what_was_typed,Dotfiles.Tools.a_tool_is_one_plain_word,Dotfiles.Dispatch.command_runs_its_handler	tools-hand	tests/unit/proofs/test_tools_model.sh
 command: tool remove	Dotfiles.Tools.removed_only_when_asked,Dotfiles.Tools.dot_keeps_its_release,Dotfiles.Dispatch.command_runs_its_handler	tools-remove	tests/unit/proofs/test_tools_model.sh
@@ -242,10 +242,10 @@ command: tool new	Dotfiles.Tools.a_new_project_replaces_nothing,Dotfiles.Dispatc
 domain: top	Dotfiles.Dispatch.dispatch_domain	dispatch	tests/unit/proofs/test_dispatch_model.sh
 domain: ui	Dotfiles.Dispatch.dispatch_domain	dispatch	tests/unit/proofs/test_dispatch_model.sh
 object: ui table	Dotfiles.Dispatch.unknown_verb_runs_nothing	dispatch	tests/unit/proofs/test_dispatch_model.sh
-command: ui show	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
-command: ui select	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
+command: ui show	Dotfiles.Reads.every_reading_command_has_its_contract,Dotfiles.Reads.success_means_nothing_was_missing,Dotfiles.Reads.only_its_needs_decide,Dotfiles.Reads.an_unknown_option_is_refused,Dotfiles.Dispatch.command_runs_its_handler	reads	tests/unit/proofs/test_reads_model.sh
+command: ui select	Dotfiles.Reads.every_reading_command_has_its_contract,Dotfiles.Reads.success_means_nothing_was_missing,Dotfiles.Reads.only_its_needs_decide,Dotfiles.Reads.an_unknown_option_is_refused,Dotfiles.Dispatch.command_runs_its_handler	reads	tests/unit/proofs/test_reads_model.sh
 command: ui run	Dotfiles.Quiet.the_status_is_the_commands,Dotfiles.Quiet.a_failure_is_shown_whole,Dotfiles.Quiet.kept_back_means_success,Dotfiles.Dispatch.command_runs_its_handler	quiet	tests/unit/proofs/test_quiet_model.sh
-command: ui table show	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
+command: ui table show	Dotfiles.Reads.every_reading_command_has_its_contract,Dotfiles.Reads.success_means_nothing_was_missing,Dotfiles.Reads.only_its_needs_decide,Dotfiles.Reads.an_unknown_option_is_refused,Dotfiles.Dispatch.command_runs_its_handler	reads	tests/unit/proofs/test_reads_model.sh
 spelling: ai install --interactive	Dotfiles.Dispatch.commands_are_sound	dispatch	tests/unit/proofs/test_dispatch_model.sh
 spelling: cli list --available	Dotfiles.Dispatch.commands_are_sound	dispatch	tests/unit/proofs/test_dispatch_model.sh
 spelling: help --manual	Dotfiles.Dispatch.commands_are_sound	dispatch	tests/unit/proofs/test_dispatch_model.sh
@@ -935,11 +935,11 @@ option: agent suspend --all	Dotfiles.Incident.all_misses_no_agent,Dotfiles.Incid
 option: agent suspend --dry-run	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
 option: agent resume --dry-run	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
 object: agent skill	Dotfiles.Dispatch.unknown_verb_runs_nothing	dispatch	tests/unit/proofs/test_dispatch_model.sh
-command: agent skill check	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
+command: agent skill check	Dotfiles.Reads.every_reading_command_has_its_contract,Dotfiles.Reads.success_means_nothing_was_missing,Dotfiles.Reads.only_its_needs_decide,Dotfiles.Reads.an_unknown_option_is_refused,Dotfiles.Dispatch.command_runs_its_handler	reads	tests/unit/proofs/test_reads_model.sh
 command: agent skill install	Dotfiles.Context.another_skill_is_not_replaced,Dotfiles.Context.twice_is_once,Dotfiles.Dispatch.command_runs_its_handler	skill-copies	tests/unit/proofs/test_modes_model.sh
 option: agent skill install --force	Dotfiles.Context.another_skill_is_not_replaced,Dotfiles.Context.twice_is_once,Dotfiles.Dispatch.command_runs_its_handler	skill-copies	tests/unit/proofs/test_modes_model.sh
 option: agent skill install --dry-run	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
-command: agent skill list	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
+command: agent skill list	Dotfiles.Reads.every_reading_command_has_its_contract,Dotfiles.Reads.success_means_nothing_was_missing,Dotfiles.Reads.only_its_needs_decide,Dotfiles.Reads.an_unknown_option_is_refused,Dotfiles.Dispatch.command_runs_its_handler	reads	tests/unit/proofs/test_reads_model.sh
 option: agent skill list --json	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
 option: agent skill check --json	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
 option: cli update --yes	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
@@ -967,7 +967,7 @@ option: ui select --prompt	Dotfiles.Dispatch.command_runs_its_handler	dispatch	t
 option: ui run --label	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
 flag: maintainer	Dotfiles.Flags.host_decides	flags	tests/unit/proofs/test_settings_model.sh
 matrix: dot restore → dot doctor restore: restore reads the checkout chezmoi names as its source, whatever DOTFILES_DIR says	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
-command: ai status	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
+command: ai status	Dotfiles.Reads.every_reading_command_has_its_contract,Dotfiles.Reads.success_means_nothing_was_missing,Dotfiles.Reads.only_its_needs_decide,Dotfiles.Reads.an_unknown_option_is_refused,Dotfiles.Dispatch.command_runs_its_handler	reads	tests/unit/proofs/test_reads_model.sh
 spelling: ai status --watch	Dotfiles.Dispatch.commands_are_sound	dispatch	tests/unit/proofs/test_dispatch_model.sh
 option: ai status --fleet	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
 option: ai status --watch	Dotfiles.Dispatch.command_runs_its_handler	dispatch	tests/unit/proofs/test_dispatch_model.sh
