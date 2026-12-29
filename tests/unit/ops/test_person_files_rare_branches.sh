@@ -159,6 +159,10 @@ assert_equals "0|1
 1
 0" "$RC|$OUT" "so it stays; one whose content chezmoi knows is"
 
+test_start "an_uninstall_names_the_helpers_that_are_still_there"
+with_lib scripts/uninstall.sh 'agreed() { :; }; uninstall_everything() { :; }; mkdir -p .local/bin; : >.local/bin/dot-ui; uninstall_main | grep -o "rm ~.*"'
+assert_equals "0|rm ~/.local/bin/dot-ui" "$RC|$OUT" "and no others"
+
 test_start "a_checkout_is_found_from_its_git_folder"
 with_lib scripts/uninstall.sh 'mkdir -p tree/.git; files_of "$HOME/tree/.git"'
 assert_equals "0|$(cd "$H/tree" && pwd -P)" "$RC|$OUT" "the folder it is in"

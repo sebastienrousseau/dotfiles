@@ -23,6 +23,7 @@ lib/dot/agent-sandbox.sh
 lib/dot/mise-source.sh
 lib/dot/utils.sh
 plugins/agent/dot-agent
+plugins/agent/libexec/agent.sh
 plugins/agent/libexec/agents.sh
 plugins/agent/libexec/aibom.sh
 plugins/agent/libexec/budget.sh
