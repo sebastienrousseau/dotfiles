@@ -48,7 +48,15 @@ for f in scripts/qa/docs-coverage.sh bin/dot lib/dot/data/commands.txt docs/refe
   cp "$REPO_ROOT/$f" "$DOCS_WORK/$f"
 done
 sed -i.bak 's/`dot fleet/`dot FLEET/g' "$DOCS_WORK/docs/reference/UTILS.md"
+# The settings have a test of their own (tests/unit/docs/test_gen_settings.sh).
+mkdir -p "$DOCS_WORK/tools/docs"
+printf 'print("options 2 5")\n' >"$DOCS_WORK/tools/docs/gen_settings.py"
 gap_rc=0
 gap_out="$(bash "$DOCS_WORK/scripts/qa/docs-coverage.sh" 2>&1)" || gap_rc=$?
 assert_not_equals "0" "$gap_rc" "a documentation gap fails the run"
 assert_contains "Missing documentation: dot fleet status in UTILS.md" "$gap_out" "and names it"
+assert_contains "options    2/5" "$gap_out" "each kind of setting has its own count"
+gap_all="$(sed -n 's/^  commands  *[0-9]*\/\([0-9]*\)$/\1/p' <<<"$gap_out")"
+assert_contains "/$((gap_all + 5)) (" "$gap_out" "and is part of the total"
+
+print_summary
