@@ -132,7 +132,7 @@ _ui_table_try_gum() {
 # one. It is kept whole for a file, a pipe and a screen reader.
 _ui_table_width() {
   [[ -t 1 && "${DOTFILES_ACCESSIBILITY:-0}" != 1 ]] || return 1
-  { REPLY="$(stty size 2>/dev/null <&3)"; } 3>&1 || return 1
+  { REPLY="$(stty size 2>/dev/null <&3)"; } 3>&1 || REPLY=""
   REPLY="${REPLY##* }"
   [[ "$REPLY" =~ ^[1-9][0-9]*$ ]]
 }

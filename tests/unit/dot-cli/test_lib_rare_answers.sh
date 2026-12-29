@@ -159,4 +159,28 @@ merge
 done
 done" "$RC|$OUT" "of either file"
 
+test_start "a_spinner_turns_until_the_work_ends"
+moving='source "$ROOT/lib/dot/ui-progress.sh"; ui_init; ui_motion_ok() { :; }; _ui_animation_begin() { :; }; _ui_animation_end() { :; }; UI_COLOR=0; _GL_SPINNER=(a b c); sleep() { ((++n < 5)) || exit 0; }; n=0; '
+with_lib lib/dot/ui.sh "$moving"'ui_spinner_start work; wait'
+assert_equals "0|a b c a b" "$RC|$(tr -d '\r' <<<"$OUT" | sed 's/ work//g; s/  */ /g; s/^ //; s/ $//')" "through every frame, and round again"
+with_lib lib/dot/ui.sh "$moving"'kill() { ((n < 4)); }; _ui_run_animate 1 work 0 1'
+assert_equals "0|a b c a" "$RC|$(tr -d '\r' <<<"$OUT" | sed 's/ work//g; s/  */ /g; s/^ //; s/ $//')" "with a command as with a wait"
+
+test_start "work_behind_a_spinner_is_judged_by_its_status"
+with_lib lib/dot/ui.sh "$moving"'_ui_run_animate() { :; }; ui_ok() { echo "ok $1"; }; ui_fail() { echo "fail $1"; }; ui_run_cmd a 0 1 true; rc=0; ui_run_cmd b 0 1 "$BASH" -c "exit 7" || rc=$?; echo "$rc"'
+assert_equals "0|ok a
+fail b
+7" "$RC|$OUT" "and keeps it"
+
+test_start "a_screen_reader_gets_words_for_the_marks"
+with_lib lib/dot/ui.sh 'show() { ui_header "a → b"; ui_section "c · d"; ui_info "e…" "f — g"; }; DOTFILES_ACCESSIBILITY=1 show; show | grep -c "[→·…—]"'
+assert_equals "0|--- a -> b ---
+== c - d ==
+  [INFO] e...                                f - g
+3" "$RC|$OUT" "in a heading, a label and its detail; others see the marks"
+
+test_start "a_file_has_no_width"
+with_lib lib/dot/ui.sh 'source "$ROOT/lib/dot/ui-table.sh"; stty() { echo "24 80"; }; rc=0; _ui_table_width || rc=$?; echo "$rc"'
+assert_equals "0|1" "$RC|$OUT" "a table in it is kept whole"
+
 print_summary
