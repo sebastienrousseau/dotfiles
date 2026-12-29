@@ -42,7 +42,6 @@ if [ -n "$from" ]; then cat "$from" >"$to"; else echo '{USAGE}' >"$to" && printf
 TMUX = """case "$1" in list-sessions) echo work ;; list-panes) echo %1 ;; has-session) case "$*" in *=work*) ;; *) exit 1 ;; esac ;; esac"""
 ALIASES = "c q e l ll la lr lra lt lta h a d _ i".split()
 # What an agent is started in, on Linux and on a Mac: here it only starts it.
-SANDBOX = {"bwrap": 'while [ "$1" != -- ]; do shift; done; shift; exec "$@"', "sandbox-exec": 'shift 2; exec "$@"'}
 # Each thing a command may need: programs on PATH, and files of the home.
 PROGRAMS = {
     "tmux": TMUX, "systemctl": UNIT, "gsettings": DESKTOP, "resolvectl": RESOLVER, "curl": CURL,
@@ -54,7 +53,6 @@ PROGRAMS = {
 }
 FILES = {
     "dot-policy": (".local/bin/dot-policy", "#!/bin/sh\n"),
-    "history": (".zsh_history", ": 1766000000:0;ll\n"),
     "architect": (".config/ai/patterns/architect.md", "# Identity: Architect\nExplain.\n"),
     "agent state": (".local/state/dot/cli/agents/claude/1.json",
                     '{"pane":"%1","time":"2026-12-01T10:00:00Z","state":"done"}\n'),
@@ -107,7 +105,7 @@ def take_away(home, folder, gone):
     """Remove what is gone; give what the environment then says."""
     for name in gone & FILES.keys():
         (home / FILES[name][0]).unlink()
-    for name in (gone & PROGRAMS.keys()) | (SANDBOX.keys() if "sandbox" in gone else set()):
+    for name in (gone & PROGRAMS.keys()) | (read_only.SANDBOX.keys() if "sandbox" in gone else set()):
         (folder / name).unlink()
     if "files in step" in gone:
         read_only.write_program(folder / "chezmoi", IN_STEP + "\n[ \"$1\" != status ] || echo ' M .zshrc'")
@@ -157,7 +155,7 @@ def main():
     args.entries = read_only.allowances(args.allow)
     work = pathlib.Path(tempfile.mkdtemp(prefix="base", dir=args.work))
     base = read_only.programs(work, args.bash, args.tree, 0)
-    for name, body in {**PROGRAMS, **SANDBOX, "chezmoi": IN_STEP}.items():
+    for name, body in {**PROGRAMS, "chezmoi": IN_STEP}.items():
         read_only.write_program(base / name, body)
     for name, body in {"zsh": "exit 0", "zstd": "cat"}.items():  # where the machine has none
         if not (base / name).exists():

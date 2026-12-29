@@ -308,8 +308,7 @@ shell status		all	yes	yes
 shell status		only	yes	yes
 shell status	--no-such-option	all	yes	no
 shell history list		all	yes	yes
-shell history list		only history	yes	yes
-shell history list		no history	yes	no
+shell history list		only	yes	yes
 shell history list	--no-such-option	all	yes	no
 shell alias list		all	yes	yes
 shell alias list		only	yes	yes
@@ -322,8 +321,7 @@ shell alias show	ll	all	yes	yes
 shell alias show	ll	only	yes	yes
 shell alias show	ll --no-such-option	all	yes	no
 shell alias status		all	yes	yes
-shell alias status		only history	yes	yes
-shell alias status		no history	yes	no
+shell alias status		only	yes	yes
 shell alias status	--no-such-option	all	yes	no
 shell alias export	--output -	all	yes	yes
 shell alias export	--output -	only	yes	yes

@@ -6,6 +6,12 @@ This file documents all notable changes to this project. The format follows [Kee
 
 ### Security
 
+- The gateway of `dot ai` answers a request of the wrong shape instead of dropping the connection, refuses two `Host` headers, and logs neither a query nor control characters. Its two routing files are private again, also when they were not.
+- On Linux, an agent in the sandbox can no longer make a settings file that was not there, such as `~/.claude/settings.local.json`, whose programs the next start outside would run.
+- An agent in the sandbox can no longer read the key of `dot`'s gateway, and spend with it, nor the log of what agents were started with.
+- `dot ai status` prints no control characters from the files that agents write.
+- `dot agent mode run` and `dot agent checkpoint` no longer keep a password or a key from the command line. A checkpoint that had one says so, and is not replayed.
+- `dot ai`: a letter or a click allows only a question that was wholly in sight, and hidden characters in it are shown by number. An edit through a link that leaves the project is asked about.
 - An agent in the sandbox can no longer say where a repository is. By writing `.git/commondir`, or the file `.git` of a linked worktree, it could choose a program that your next `git status` ran, outside the sandbox.
 - In `dot ai`, a letter allows a request only when the question has been on the screen for 0.7 s and the letter is no part of a word. An agent cannot take the keys meant for the screen, and a project cannot make the screen run a program or read files outside of it.
 - The deny list for AI agents finds a denied command behind `sudo`, `env`, `xargs`, `bash -c`, `then`, `do`, in a subshell and in `<( )`. It missed 42 of the 52 ways to write one that are now tested.
@@ -76,6 +82,11 @@ This file documents all notable changes to this project. The format follows [Kee
 
 ### Fixed
 
+- `dot secret set` leaves nothing behind when it is stopped.
+- The signed programs of a release are used whatever your language is. In most, `dot` compiled them itself or, without a compiler, left them out.
+- `dot` finds its files when `CDPATH` is set, and when its folder is reached through a link.
+- An apply on a computer that is not the maintainer's leaves the two files of an earlier release alone where you changed them.
+- `dot config uninstall` names the helper programs that stay.
 - `dot ai ask which key lists files` sends the whole question. It sent "which".
 - `dot theme font install` tries every font you name, says which failed, and then fails. On a Mac it hid every failure.
 - `dot doctor fix` counts a repair only when it holds, and fails when one does not. A folder it could not make had a green tick.

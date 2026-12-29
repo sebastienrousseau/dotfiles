@@ -89,16 +89,23 @@ _sbx_git_leads() {
   done
 }
 
-# _sbx_git_fill: make those that are not there, saying what git takes for
-# granted without them. bubblewrap can only lay a lock on a file that is
-# there, and the agent could make one that is not.
-_sbx_git_fill() {
-  local file
-  while IFS= read -r file; do
-    [[ ! -e "$file" && ! -L "$file" ]] || continue
-    case "$file" in
-      "$SBX_GIT/commondir") printf '.\n' >"$file" ;;
-      */config.worktree) : >"$file" ;;
-    esac 2>/dev/null || true
-  done < <(_sbx_git_leads "$SBX_GIT")
+# _sbx_fill: make the protected paths that are not there, saying what their
+# program takes for granted without them. bubblewrap can only lay a lock on
+# what is there, and the agent could make what is not.
+_sbx_fill() {
+  local path
+  [[ -z "$SBX_SHOWS" ]] || return 0
+  for path in ${SBX_PROTECT[@]+"${SBX_PROTECT[@]}"}; do
+    [[ -e "$path" || -L "$path" ]] || _sbx_fill_one "$path" 2>/dev/null || true
+  done
+}
+
+_sbx_fill_one() {
+  case "$1" in
+    */worktrees/*/commondir | */worktrees/*/gitdir) ;; # git wrote them, or it is no worktree
+    */commondir) printf '.\n' >"$1" ;;
+    *.json | *.jsonc) printf '{}\n' >"$1" ;;
+    *.toml | *.yaml | *.md | */config | */config.worktree) : >"$1" ;;
+    *) mkdir -p "$1" ;;
+  esac
 }

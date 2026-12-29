@@ -31,11 +31,11 @@ replay "$PROOF_VECTORS/reads.tsv" >"$WORK/actual"
 proof_differences reads "$WORK/actual"
 
 test_start "a_broken_contract_is_noticed"
-grep "^shell history list.*no history" "$PROOF_VECTORS/reads.tsv" >"$WORK/one"
-assert_equals "$(cat "$WORK/one")" "$(replay "$WORK/one")" "it fails without a history"
+grep "^shell alias check.*no aliases" "$PROOF_VECTORS/reads.tsv" >"$WORK/one"
+assert_equals "$(cat "$WORK/one")" "$(replay "$WORK/one")" "it fails without the aliases"
 # shellcheck disable=SC2016 # the command expands it
 printf '#!/usr/bin/env bash\necho x >"$HOME/made"\n' >"$WORK/tree/plugins/shell/dot-shell"
-assert_equals $'shell history list\t\tno history\tno\tyes' "$(replay "$WORK/one")" "one that writes and hides a failure"
+assert_equals $'shell alias check\t\tno aliases\tno\tyes' "$(replay "$WORK/one")" "one that writes and hides a failure"
 
 echo "RESULTS:$TESTS_RUN:$TESTS_PASSED:$TESTS_FAILED"
 [[ "$TESTS_FAILED" -eq 0 ]]

@@ -20,7 +20,7 @@ namespace Dotfiles.Reads
 /-- What a command may be unable to answer without. -/
 inductive Need where
   | agentState | aliases | architect | claude | curl | dotAiProxy | dotAiTui | dotMcp | dotPolicy
-  | fcList | filesInStep | findmnt | fzf | gatewayLog | gsettings | history | key | lsblk
+  | fcList | filesInStep | findmnt | fzf | gatewayLog | gsettings | key | lsblk
   | minisign | noFault | pass | pattern | registry | resolvectl | sandbox | signature
   | signedReport | signingKey | sshKeygen | store | systemctl | terminal | tmux | verifier
   | wasmtime
@@ -43,7 +43,6 @@ def Need.name : Need → String
   | .fzf => "fzf"
   | .gatewayLog => "gateway log"
   | .gsettings => "gsettings"
-  | .history => "history"
   | .key => "key"
   | .lsblk => "lsblk"
   | .minisign => "minisign"
@@ -168,11 +167,11 @@ def contracts : List Contract :=
    { command := "session list", needs := [.tmux] },
    { command := "session open", words := "work", needs := [.tmux] },
    { command := "shell status" },
-   { command := "shell history list", needs := [.history] },
+   { command := "shell history list" },
    { command := "shell alias list" },
    { command := "shell alias check", needs := [.aliases] },
    { command := "shell alias show", words := "ll" },
-   { command := "shell alias status", needs := [.history] },
+   { command := "shell alias status" },
    { command := "shell alias export", words := "--output -" },
    { command := "system status" },
    { command := "system show" },

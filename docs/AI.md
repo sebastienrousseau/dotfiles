@@ -356,8 +356,8 @@ The choice is kept with the mode, and `DOT_AGENT_SANDBOX=on` or `off` overrides 
 
 What it does:
 
-- **Writes** go only to the directory you start in, a temporary directory of the agent's own, and that agent's state (`~/.claude` and the like). Its settings, instructions, plugins and skills there stay read-only, as do the repository's git hooks, its configuration and the files that say where it is. For that, Linux needs `.git/commondir` and `.git/config.worktree` to exist: `dot` makes them, and git works as before. Started in your home directory or above it, an agent can change nothing there: that is for questions, and work belongs in a project's directory.
-- **Credential stores** are unreadable: SSH, GnuPG, cloud, registry and GitHub credentials, `dot secret`'s stores, browser profiles, shell histories and the other agents' sign-ins. So are the copies `dot` makes of your files: the installer's `~/.dotfiles.bak.*`, what an apply saves for a rollback, and `dot doctor backup`'s archives. Variables that look like secrets are dropped, except the agent's own keys.
+- **Writes** go only to the directory you start in, a temporary directory of the agent's own, and that agent's state (`~/.claude` and the like). Its settings, instructions, plugins and skills there stay read-only, as do the repository's git hooks, its configuration and the files that say where it is. On Linux only what exists can be locked, so `dot` makes what is missing: an empty settings file or folder in the agent's state, and `.git/commondir` and `.git/config.worktree`. Agents and git work with them as before. Started in your home directory or above it, an agent can change nothing there: that is for questions, and work belongs in a project's directory.
+- **Credential stores** are unreadable: SSH, GnuPG, cloud, registry and GitHub credentials, `dot secret`'s stores, browser profiles, shell histories and the other agents' sign-ins. So are the copies `dot` makes of your files: the installer's `~/.dotfiles.bak.*`, what an apply saves for a rollback, and `dot doctor backup`'s archives. So are the key of `dot`'s own gateway, and the log of what agents were started with. Variables that look like secrets are dropped, except the agent's own keys.
 - **Other programs** are out of reach: ssh-agent, D-Bus, Docker and the desktop, and other processes. So `git push` over SSH and signed commits fail inside; do those yourself, after reading the diff.
 - **`--no-network`** cuts the network. A hosted agent cannot work without it, so this is for local commands.
 
@@ -371,7 +371,7 @@ What it does not do:
 What stays yours to watch:
 
 - What it leaves behind, you run later, outside: read changes to scripts, `Makefile`s and `package.json` first. Look for a new repository inside the project too: git runs `git status` in one that is recorded as a submodule, with the settings that lie there. Its own state counts too: `~/.claude.json` can name MCP servers to start.
-- On Linux the list is taken at the start: a store created, or a socket opened, while the agent runs is not hidden, and a settings file that did not exist can be created.
+- On Linux the list is taken at the start: a store created, or a socket opened, while the agent runs is not hidden.
 - A tmux session of the repository that is open already may hold an agent outside the sandbox. `dot ai start` joins it only when `dot` started it in the sandbox, and otherwise runs in the terminal you are in.
 
 Before you start one:

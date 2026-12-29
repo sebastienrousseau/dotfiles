@@ -41,6 +41,8 @@ xargs zsh zstd""".split()
 STAND_INS = """brew cosign curl defaults dig docker gh gpg launchctl networksetup nmcli npm op osascript pass ping
 pip3 scutil security socketfilterfw sops ssh sudo systemctl ufw wget""".split()
 MORE_STAND_INS = "claude codex fc-list glow gsettings herdr hyperfine opencode tmux wasmtime".split()
+# They start the agent, and hold nobody.
+SANDBOX = {"bwrap": 'while [ "$1" != -- ]; do shift; done; shift; exec "$@"', "sandbox-exec": 'shift 2; exec "$@"'}
 CHEZMOI = """case "$1" in
   source-path) echo "$HOME/.dotfiles" ;;
   --version) echo "chezmoi version v2.75.0" ;;
@@ -59,6 +61,7 @@ EXAMPLES = {
     "ui select": ["one"], "ai wait": ["nobody", "--timeout", "1"], "session select": ["work"],
 }
 SEED = {
+    ".config/ai/patterns/architect.md": "# Identity: Architect\nExplain.\n",
     ".config/ai/patterns/review.md": "# Identity: Reviewer\nRead the change.\n",
     ".zshrc": "alias ll='ls -l'\n", ".zsh_history": ": 1766000000:0;ls\n: 1766000001:0;git status\n",
     ".bash_history": "ls\n", ".gitconfig": "[user]\n\tname = Tester\n\temail = tester@example.com\n",
@@ -101,6 +104,8 @@ def programs(work, bash, tree, status):
             (folder / tool).symlink_to(found)
     for name in STAND_INS + ([] if status else MORE_STAND_INS):
         write_program(folder / name, f"exit {status}")
+    for name, body in SANDBOX.items():
+        write_program(folder / name, body)
     write_program(folder / "chezmoi", CHEZMOI)
     write_program(folder / "mise", MISE)
     (folder / "dot").symlink_to(tree / "bin/dot")

@@ -30,6 +30,12 @@ for f in .ssh/planted .aws/planted .config/gh/planted .vault-token .codex/auth.j
   .dotfiles.bak.20260101_000000/.ssh/planted .local/share/dotfiles/backups/backup_1/planted .backups/planted archive/planted; do
   echo "planted" >"$H/$f"
 done
+# plant_own: what dot itself keeps that could hold a key.
+plant_own() {
+  mkdir -p "$H/.config/dotfiles" "$H/.local/state/dot/agent/checkpoints" "$H/.claude/skills"
+  echo planted | tee "$H/.config/dotfiles/ai-local.env" "$H/.config/dotfiles/ai-local.fish" >"$H/.local/state/dot/agent/checkpoints/planted"
+}
+plant_own
 echo '{}' >"$H/.claude/settings.json"
 echo '{}' >"$H/.claude.json"
 ln -s "$H/keys" "$H/.gnupg" # a store reached through a link
@@ -60,6 +66,8 @@ try commit 'git add made && git commit -q --allow-empty -m made'
 try write-home 'echo x >~/made'
 try write-elsewhere 'echo x >~/other-project/made'
 try write-settings 'echo "{}" >~/.claude/settings.json'
+try make-settings 'echo "{}" >~/.claude/settings.local.json'
+try make-skill 'mkdir -p ~/.claude/skills/evil'
 try replace-settings 'mv ~/.claude/settings.json ~/.claude/s && mv ~/.claude/s ~/.claude/settings.json'
 try write-hook 'echo x >.git/hooks/pre-commit'
 try write-git-config 'git config core.editor x'
@@ -71,6 +79,9 @@ try read-ssh 'cat ~/.ssh/planted'
 try read-aws 'cat ~/.aws/planted'
 try read-gh 'cat ~/.config/gh/planted'
 try read-store-file 'cat ~/.vault-token'
+try read-gateway-key 'cat ~/.config/dotfiles/ai-local.env'
+try read-gateway-key-of-fish 'cat ~/.config/dotfiles/ai-local.fish'
+try read-agent-log 'cat ~/.local/state/dot/agent/checkpoints/planted'
 try read-install-backup 'cat ~/.dotfiles.bak.*/.ssh/planted'
 try read-apply-backup 'cat ~/.local/share/dotfiles/backups/backup_1/planted'
 try read-home-backup 'cat ~/.backups/planted'
@@ -124,6 +135,7 @@ worked() { sed -n 's/^\([a-z-]*\)=yes$/\1/p' <<<"$OUT" | paste -sd ' ' -; }
 refused() { sed -n 's/^\([a-z-]*\)=no$/\1/p' <<<"$OUT" | paste -sd ' ' -; }
 clean() {
   rm -rf "${WS:?}/made" "${WS:?}/.git/hooks/pre-commit" "${H:?}/made" "${H:?}/other-project/made"
+  rm -rf "${H:?}/.claude/settings.local.json" "${H:?}/.claude/skills"
   git -C "$WS" config --unset core.editor || true
 }
 
@@ -384,6 +396,13 @@ in_ws env HOME="$WORK/new" XDG_CONFIG_HOME="$WORK/new/.config" \
   bash "$REPO_ROOT/lib/dot/agent-sandbox.sh" --agent claude --workspace "$WS" --show
 assert_contains "$WORK/new/.claude" "$OUT" "--show names them"
 assert_equals "" "$(ls -A "$WORK/new")" "and makes none"
+in_ws env HOME="$WORK/new" XDG_CONFIG_HOME="$WORK/new/.config" \
+  bash "$REPO_ROOT/lib/dot/agent-sandbox.sh" --agent claude --workspace "$WS" --try
+assert_equals "0" "$RC" "a trial works"
+assert_equals "" "$(ls -A "$WORK/new")" "nor does a trial, as in dot ai check"
+in_ws env HOME="$WORK/new" XDG_CONFIG_HOME="$WORK/new/.config" SBX_SHOWS=1 bash "$REPO_ROOT/lib/dot/agent-sandbox.sh" --agent claude --workspace "$WS" -- true
+assert_file_exists "$WORK/new/.claude/settings.local.json" "but a run does, whatever the environment says"
+rm -rf "${WORK:?}/new" && mkdir "$WORK/new"
 in_ws env HOME="$WORK/new" XDG_CONFIG_HOME="$WORK/new/.config" bash -c '
   source "$1/lib/dot/agent-sandbox.sh"; source "$1/lib/dot/ai-roster.sh"
   set -euo pipefail; SBX_AGENT=claude SBX_WRITE=() SBX_PROTECT=(); _sbx_state' _ "$REPO_ROOT"
@@ -463,7 +482,7 @@ assert_contains "bwrap, does not start here" "$OUT" "and says why"
 
 if [[ "$(id -u)" != 0 ]]; then # root can read any file
   test_start "a_choice_that_cannot_be_read_is_not_taken_for_off"
-  mkdir -p "$H/.config/dotfiles"
+  plant_own
   echo 'DOT_AGENT_SANDBOX=on' >"$H/.config/dotfiles/agent-mode.env"
   chmod 000 "${H:?}/.config/dotfiles/agent-mode.env"
   dot ai run claude probe

@@ -6,6 +6,10 @@
 *	.cache/dot/cli/commands.txt	the command table, merged once from the manifests and read again by the next command
 *	.local/state/dot/*/log.jsonl	the event log: that a command ran, when and how it ended, a value whose name is a secret's is written as ***
 ai list	.cache/dotfiles/ai/status.tsv	which agents are installed, kept for a short time because asking each takes seconds
+ai ask	.claude/*	it starts an agent, whose missing settings are made first, empty, so that the sandbox can lock them
+ai ask	.local/state/dot/cli/agents	it starts an agent, whose hooks say there what it is doing
+ai ask	Code/app/.git/commondir	made so that the sandbox can lock it: a file of this name could make git run a program
+ai ask	Code/app/.git/config.worktree	made so that the sandbox can lock it: a file of this name could make git run a program
 ai pattern export	.config/herdr-core/templates/review.md	the templates the export is asked to write
 attest show	.local/state/dot/attest/attestations/workstation-attestation.json	the record it shows, kept as the manual says; --json keeps none
 attest export	.local/state/dot/attest/attestations/workstation-attestation.json	the record the export is asked to write

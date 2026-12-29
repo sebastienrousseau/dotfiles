@@ -74,12 +74,12 @@ dot_sandbox_prepare() {
   fi
   DOT_SANDBOX=(bash "$_SBX_DIR/agent-sandbox.sh" --agent "${1##*/}" --workspace "${2:-$PWD}")
   [[ "$_SBX_NET_ASKED" == on ]] || DOT_SANDBOX+=(--no-network)
-  DOT_SANDBOX+=(--)
-  "${DOT_SANDBOX[@]}" true || {
+  "${DOT_SANDBOX[@]}" --try || {
     _sbx_hint
     _sbx_err "not started: agents run in a sandbox (--no-sandbox runs without one; dot agent mode set MODE --no-sandbox turns it off)"
     return 1
   }
+  DOT_SANDBOX+=(--)
   ! _sbx_holds_home "$(_sbx_real "${2:-$PWD}")" ||
     _sbx_err "${2:-$PWD} holds your home directory, so nothing in it can be changed: start in a project's directory for that"
 }
@@ -104,6 +104,7 @@ source "$_SBX_DIR/agent-sandbox-paths.sh"
 
 SBX_AGENT="" SBX_WS="$PWD" SBX_NET=on
 SBX_WRITE=() SBX_PROTECT=() SBX_HIDE=() SBX_DROPPED=()
+SBX_SHOWS="" # 1: nothing is made for an agent, as none will run
 
 # _sbx_list TABLE BIN: BIN's paths in that roster table, one per line.
 _sbx_list() {
@@ -161,7 +162,7 @@ _sbx_worktree_git() {
 
 # _sbx_make DIR: make a folder the agent is going to need. dot agent policy
 # show only tells what would be, so it makes none.
-_sbx_make() { [[ "${SBX_SHOWS:-}" == 1 ]] || mkdir -p "$1"; }
+_sbx_make() { [[ -n "$SBX_SHOWS" ]] || mkdir -p "$1"; }
 
 # _sbx_git: let the agent commit, but not change what git runs: hooks, the
 # configuration and the files that say where a repository is stay read-only.
@@ -315,7 +316,7 @@ _sbx_bwrap_paths() {
 _sbx_linux() {
   local tiocsti=1
   _sbx_bwrap_base
-  [[ -z "${SBX_GIT:-}" ]] || _sbx_git_fill
+  _sbx_fill
   _sbx_bwrap_paths
   [[ "$SBX_NET" == on ]] || SBX_ARGS+=(--unshare-net)
   # Where the kernel still lets a program type into its terminal (TIOCSTI),
@@ -445,7 +446,8 @@ _sbx_rows() {
 # _sbx_show: what the sandbox would allow, for dot agent policy show; 1 when
 # it does not work here. "works here" only once it has run something.
 _sbx_show() {
-  local state="does not start here" rc=1 net="cut" SBX_SHOWS=1
+  local state="does not start here" rc=1 net="cut"
+  SBX_SHOWS=1
   if (_sbx_run true); then state="works here" rc=0; fi
   _sbx_plan || return 1
   _sbx_env /tmp
@@ -462,7 +464,7 @@ _sbx_show() {
 }
 
 _sbx_usage() {
-  _sbx_err "usage: agent-sandbox.sh [--agent BIN] [--workspace DIR] [--no-network] --show | -- CMD..."
+  _sbx_err "usage: agent-sandbox.sh [--agent BIN] [--workspace DIR] [--no-network] --show | --try | -- CMD..."
   return 2
 }
 
@@ -479,6 +481,9 @@ _sbx_main() {
   done
   if [[ "${1:-}" == --show ]]; then
     _sbx_show
+  elif [[ "${1:-}" == --try ]]; then
+    SBX_SHOWS=1
+    _sbx_run true
   elif [[ "${1:-}" == -- && $# -gt 1 ]]; then
     _sbx_run "${@:2}"
   else
