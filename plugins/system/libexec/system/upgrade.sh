@@ -187,23 +187,34 @@ dot_upgrade_aur_step() {
   _upgrade_step aur "AUR packages" "$helper…" -- _dot_upgrade_aur "$helper"
 }
 
-# _dot_upgrade_prune: remove the tool versions that no mise configuration
-# asks for. The last phase, because a mise-installed dotfiles that has just
-# been upgraded runs from one of them. When a tool is missing, its new version
-# did not install, and the old one may be all there is: keep them all (75 is
-# cmd_upgrade's EX_TEMPFAIL, a skip). The same when the dotfiles phase failed
-# and `dot` itself still runs from the old one.
+# _dot_upgrade_keeps: say why no old version may go; false when they may. A
+# missing tool's new version did not install, so the old one may be all there
+# is. When the dotfiles phase failed, `dot` itself still runs from the old one.
+# No answer from mise is a reason too, and never a "none".
+_dot_upgrade_keeps() {
+  local missing version rc=0
+  if ! missing="$(mise ls --missing 2>/dev/null)"; then
+    rc=2
+  elif [[ -n "$missing" ]]; then
+    echo "kept: a tool did not install (mise ls --missing)"
+    return 0
+  else
+    version="$(dot_mise_launcher_unpinned)" || rc=$?
+  fi
+  case "$rc" in
+    0) echo "kept: dot still runs from release $version" ;;
+    2) echo "kept: mise could not say which versions are still needed" ;;
+    *) return 1 ;;
+  esac
+}
+
+# _dot_upgrade_prune: uninstall the tool versions that no configuration asks
+# for, last of all, when nothing that has just been upgraded runs from one of
+# them. 75 is cmd_upgrade's EX_TEMPFAIL, a skip.
 _dot_upgrade_prune() (
   cd "$HOME" || exit 1
   export MISE_YES=1
-  if [[ -n "$(mise ls --missing 2>/dev/null)" ]]; then
-    echo "kept: a tool did not install (mise ls --missing)"
-    exit 75
-  fi
-  if version="$(dot_mise_launcher_unpinned)"; then
-    echo "kept: dot still runs from release $version"
-    exit 75
-  fi
+  ! _dot_upgrade_keeps || exit 75
   n="$(mise ls --prunable 2>/dev/null | grep -c . || true)"
   if [[ "$n" -eq 0 ]]; then
     echo "no old versions"

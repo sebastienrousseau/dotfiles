@@ -40,6 +40,7 @@ case "\$*" in
   "ls --missing"*) [ -z "\${MISSING:-}" ] || printf '%s\n' \$MISSING ;;
   "ls --prunable"*) [ -z "\${PRUNABLE:-}" ] || printf '%s\n' \$PRUNABLE ;;
 esac
+[ -z "\${FAIL_mise_at:-}" ] || case "\$*" in "\$FAIL_mise_at"*) exit 1 ;; *) exit 0 ;; esac
 exit "\${FAIL_mise:-0}"
 EOF
 cat >"$WORK/bin/sudo" <<EOF
@@ -188,7 +189,17 @@ assert_contains "rc=75" "$out" "which is a skip"
 assert_false "[[ \"\$(calls)\" == *'mise prune'* ]]" "and nothing is removed"
 
 test_start "a_prune_that_fails_is_a_failure"
-assert_contains "rc=1" "$(FAIL_mise=1 PRUNABLE=node@1 run '_dot_upgrade_prune; echo "rc=$?"')" "the step fails"
+assert_contains "rc=1" "$(FAIL_mise_at=prune PRUNABLE=node@1 run '_dot_upgrade_prune; echo "rc=$?"')" "the step fails"
+
+# "Nothing is missing" and no answer looked the same, and the versions went.
+test_start "no_answer_from_mise_keeps_the_old_versions"
+launcher='dot_mise_launcher_unpinned() { return 2; };'
+for ask in "ls --missing|" "none|$launcher"; do
+  out="$(FAIL_mise_at="${ask%%|*}" PRUNABLE=node@1 run "${ask#*|} "'_dot_upgrade_prune; echo "rc=$?"')"
+  assert_contains "kept: mise could not say" "$out" "${ask%%|*}: it says so"
+  assert_contains "rc=75" "$out" "which is a skip"
+  assert_false "[[ \"\$(calls)\" == *'mise prune'* ]]" "and nothing is removed"
+done
 
 test_start "mise_installed_by_dot_self_updates"
 PATH_FIRST="$WORK/home/.local/bin"
