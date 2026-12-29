@@ -1796,7 +1796,7 @@ Repository facts read on 2026-12-09 at `d4a77537` with git and gh. Outside sourc
 
 ## 15. Night Plan, 2026-12-29 to 2026-12-30
 
-**Status:** Proposed on 2026-12-29 at 19:30 and waiting for the owner's approval. **Window:** from approval to 08:00 on 2026-12-30. **Branch:** `feat/v0.2.581`. Every commit is signed and signed off. Nothing is merged or released.
+**Status:** Approved by the owner on 2026-12-29, with a push of the branch as a draft pull request once the local checks pass, and without work in other repositories. **Window:** 19:30 to 08:00 on 2026-12-30. **Branch:** `feat/v0.2.581`. Every commit is signed and signed off. Nothing is merged or released.
 
 **What you find at 08:00:** all the work of v0.2.581 in this branch, each part with the command that proves it, and a report that names whatever is not finished. **What you will not find:** a 9 in every line. A score here moves only when its check has passed on a public release, and seven lines need something this branch cannot give in one night. The next table says which.
 
@@ -1878,7 +1878,7 @@ Times are targets. If time runs out, work is left out in this order: the low-sev
 
 ### Rules of the Night
 
-- Nothing is merged, tagged, released or sent to anyone. A push happens only if you allow it in the form.
+- Nothing is merged, tagged, released or sent to anyone. The branch is pushed once the local checks pass, as a draft pull request, which the owner allowed.
 - No history is rewritten, no branch deleted, no force push.
 - No `chezmoi apply`, no `install.sh`, nothing against your real home, `~/.dotfiles` or `~/.ssh`. Tests use a home that is thrown away.
 - No prompt goes to a real AI agent from a test, and no tool is installed on this machine. Something that needs a download waits for you. (This evening a helper's command made `rustup` fetch Rust 1.89 against this rule; it reported that and removed it.)
@@ -1893,7 +1893,7 @@ Times are targets. If time runs out, work is left out in this order: the low-sev
 | --- | --- |
 | The usage limit or the machine stops the night | Each task commits in small finished parts, so the branch is always whole; the next session goes on from this table |
 | Two streams changed the same lines | They come in one at a time, with tests after each; `proofs` and `core` are the likely pair |
-| Something passes on Linux and fails on macOS | It can be seen only in CI. Without a push, macOS stays unproved, and the report says so |
+| Something passes on Linux and fails on macOS | It can be seen only in CI. The draft pull request shows it, and the fix is a new commit |
 | The Rust programs lack something the Go ones had | The comparison of N1 and N2 shows it; the switch is one commit, so one revert takes it back |
 | The change is too large to review in one morning | The report has a reading order: ten places where a decision was made, then the rest by area |
 
