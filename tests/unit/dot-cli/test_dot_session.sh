@@ -73,9 +73,9 @@ assert_contains "No sessions" "$OUT" "none: says how to make one"
 
 test_start "refusals"
 session hc open
-assert_equals "1" "$RC" "open needs a name"
+assert_equals "64" "$RC" "open needs a name"
 session hc new 'Not Valid'
-assert_contains "1-32 of a-z 0-9 - _" "$OUT" "a name hc would refuse"
+assert_contains "1 to 32 of a-z 0-9 - _" "$OUT" "a name hc would refuse"
 session hc frob
 assert_equals "127" "$RC" "an unknown verb (N10)"
 OUT="$(env HOME="$WORK/home" PATH="$WORK/bin:$PATH" DOT_RUNTIME=hc bash "$REPO_ROOT/plugins/session/dot-session" frob 2>&1)" &&

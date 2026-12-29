@@ -426,10 +426,7 @@ EOF
 ## _registry_set_url <url> — persist the registry URL to the user config.
 _registry_set_url() {
   local new_url="${1:-}" cfg tmp
-  [[ -n "$new_url" ]] || {
-    ui_err "set-url" "missing URL"
-    return 1
-  }
+  [[ -n "$new_url" ]] || dot_usage_error "missing URL" "dot cli registry set <url>"
   # Refuse non-HTTPS schemes. The index is also minisign-verified on
   # every fetch; HTTPS keeps it confidential and fresh. The `file://`
   # exemption is for local testing only (the bench-script and unit
@@ -471,11 +468,8 @@ _registry_list() {
 
 _registry_search() {
   local q="${1:-}" index
+  [[ -n "$q" ]] || dot_usage_error "missing query" "dot cli list --available <words>"
   _registry_require_jq || return $?
-  [[ -n "$q" ]] || {
-    ui_err "search" "missing query"
-    return 1
-  }
   index="$(_registry_fetch)" || return $?
   ui_header "Registry search: $q"
   echo ""
@@ -484,11 +478,8 @@ _registry_search() {
 
 _registry_info() {
   local name="${1:-}" index found key value
+  [[ -n "$name" ]] || dot_usage_error "missing module name" "dot cli show <name>"
   _registry_require_jq || return $?
-  [[ -n "$name" ]] || {
-    ui_err "info" "missing module name"
-    return 1
-  }
   index="$(_registry_fetch)" || return $?
   found="$(jq -r --arg n "$name" '.modules[] | select(.name == $n) | "OK"' "$index" 2>/dev/null)"
   if [[ "$found" != "OK" ]]; then
@@ -505,10 +496,7 @@ _registry_info() {
 ## `install`, then install or preview.
 _registry_install_args() {
   local name="${1:-}" apply=0
-  [[ -n "$name" ]] || {
-    ui_err "install" "missing module name"
-    return 1
-  }
+  [[ -n "$name" ]] || dot_usage_error "missing module name" "dot cli install <name> [--yes|--dry-run]"
   case "${2:-}" in
     "" | --dry-run | -n) ;;
     --yes | -y) apply=1 ;;

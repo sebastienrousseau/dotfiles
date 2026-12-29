@@ -170,7 +170,7 @@ test_fm_ai_delegate_usage() {
 test_fm_ai_ask_usage() {
   test_start "fm_ai_ask_usage"
   fm_run ai ask
-  fm_expect_rc 1
+  fm_expect_rc 64
   test_start "fm_ai_ask_usage_prints_usage"
   fm_expect_any "Usage" "question"
 }
@@ -178,7 +178,7 @@ test_fm_ai_ask_usage() {
 test_fm_ai_query_usage() {
   test_start "fm_ai_query_usage"
   fm_run ai ask
-  fm_expect_rc 1
+  fm_expect_rc 64
   test_start "fm_ai_query_usage_prints_usage"
   fm_expect_any "Usage" "question"
 }

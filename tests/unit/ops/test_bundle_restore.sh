@@ -69,7 +69,7 @@ assert_equals "1" "$RC" "an unreadable archive is refused"
 in_sandbox bash "$ENTRY" import "$WORK/missing.tar.zst" --yes
 assert_equals "1" "$RC" "a missing file is refused"
 in_sandbox bash "$ENTRY" import
-assert_equals "2" "$RC" "no bundle is a usage error"
+assert_equals "64" "$RC" "no bundle is a usage error"
 
 test_start "import_help_exits_0"
 in_sandbox bash "$REPO_ROOT/scripts/ops/bundle-restore.sh" --help

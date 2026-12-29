@@ -304,7 +304,7 @@ test_start "fleet_enforce_unknown_subcommand"
 out="$(fleet enforce bogus 2>&1)"
 rc=$?
 assert_equals 64 "$rc" "unknown enforce subcommand is a usage error (64)"
-assert_contains "usage: dot fleet policy" "$out" "usage printed"
+assert_contains "usage: dot fleet policy show" "$out" "usage printed"
 
 # ── apply ───────────────────────────────────────────────────────────
 HOSTS="$TMP/fleet.toml"

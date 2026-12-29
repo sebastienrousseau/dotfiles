@@ -716,7 +716,7 @@ test_fm_registry_search_usage() {
   # usage is reached directly.
   test_start "fm_registry_search_usage"
   fm_run_route registry registry search
-  fm_expect_rc 1
+  fm_expect_rc 64
   test_start "fm_registry_search_usage_message"
   fm_expect_any "missing query" "search"
 }
@@ -757,7 +757,7 @@ test_fm_registry_info_unknown() {
   fm_expect_any "module not found" "zzz-no-such-module"
   test_start "fm_registry_info_missing_name"
   DOTFILES_REGISTRY_URL="$url" fm_run cli show
-  fm_expect_rc 1
+  fm_expect_rc 64
 }
 
 test_fm_registry_install_dry_run() {
@@ -831,7 +831,7 @@ test_fm_registry_install_errors() {
   fm_registry_clear_cache
   test_start "fm_registry_install_errors_missing_name"
   fm_run cli install
-  fm_expect_rc 1
+  fm_expect_rc 64
   test_start "fm_registry_install_errors_missing_name_message"
   fm_expect_any "missing module name" "install"
   if fm_have_jq; then
@@ -893,7 +893,7 @@ test_fm_registry_set_url_invalid() {
   fm_expect_any "must use https" "https://"
   test_start "fm_registry_set_url_missing_url"
   fm_run cli registry set
-  fm_expect_rc 1
+  fm_expect_rc 64
 }
 
 test_fm_config_registry_toml() {
@@ -1157,9 +1157,9 @@ test_fm_init_reject_http() {
 test_fm_init_usage() {
   test_start "fm_init_usage"
   fm_run config init
-  fm_expect_rc 1
+  fm_expect_rc 64
   test_start "fm_init_usage_message"
-  fm_expect_any "missing <user|repo|url>" "init"
+  fm_expect_any "missing <github-user|owner/repo|url>" "init"
   test_start "fm_init_usage_unknown_flag"
   fm_run config init --zzz-not-a-flag
   # A usage error exits 64 with the usage on stderr (dot_usage_error, v0.2.548).

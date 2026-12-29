@@ -24,25 +24,25 @@ source "${DOT_SDK:-$_SESSION_DIR/../../lib/dot}/agent-runtime.sh"
 # shellcheck source-path=SCRIPTDIR source=libexec/saved.sh
 source "$_SESSION_DIR/libexec/saved.sh"
 
-# _session_usage LINE: the usage error, status 1.
+# _session_usage LINE [PROBLEM]: the usage error, status 64.
 _session_usage() {
-  ui_err "Usage" "$1" >&2
-  exit 1
+  dot_usage_error "${2:-missing argument}" "$1"
 }
 
 # _session_name NAME USAGE: NAME, or the usage error when it is not one.
 _session_name() {
   [[ -n "$1" ]] || _session_usage "$2"
-  dot_rt_name_ok "$1" || _session_usage "a name is 1-32 of a-z 0-9 - _"
+  dot_rt_name_ok "$1" || _session_usage "$2" "a name is 1 to 32 of a-z 0-9 - _"
 }
+
+SESSION_NEW_USAGE="dot session new <name> [--cwd DIR] [command...]"
 
 # session_new NAME [--cwd DIR] [COMMAND...]: start it detached.
 session_new() {
-  local usage="dot session new <name> [--cwd DIR] [command...]" name="${1:-}" cwd=""
-  _session_name "$name" "$usage"
+  local name="$1" cwd=""
   shift
   if [[ "${1:-}" == --cwd ]]; then
-    [[ $# -ge 2 ]] || _session_usage "$usage"
+    [[ $# -ge 2 ]] || _session_usage "$SESSION_NEW_USAGE"
     cwd="$2"
     shift 2
   fi
@@ -82,9 +82,18 @@ session_stop() {
   fi
 }
 
-case "${1:-select}" in
-  select | list | open | stop) dot_check_options "dot session ${1:-select}" "" "${@:2}" ;;
-esac
+# session_check [VERB [ARGS]]: refuse a wrong call, before the runtime is
+# looked for: it is wrong on a machine without one, too.
+session_check() {
+  case "${1:-select}" in
+    select | list | open | stop) dot_check_options "dot session ${1:-select}" "" "${@:2}" ;;
+  esac
+  case "${1:-}" in
+    new) _session_name "${2:-}" "$SESSION_NEW_USAGE" ;;
+    open | stop) _session_name "${2:-}" "dot session $1 <name>" ;;
+  esac
+}
+session_check "$@"
 
 BACKEND="$(dot_rt_backend)" || {
   ui_err "dot session" "needs herdr-core (dot ai install hc) or tmux" >&2
@@ -95,10 +104,8 @@ case "${1:-select}" in
   list) dot_rt_list "$BACKEND" ;;
   new) session_new "${@:2}" ;;
   restore) saved_restore "$BACKEND" "${@:2}" ;;
-  open | stop)
-    _session_name "${2:-}" "dot session $1 <name>"
-    if [[ "$1" == open ]]; then dot_rt_open "$BACKEND" "$2"; else session_stop "$2"; fi
-    ;;
+  open) dot_rt_open "$BACKEND" "$2" ;;
+  stop) session_stop "$2" ;;
   *)
     printf "dot: unknown 'dot session' command; see 'dot help session'\n" >&2
     exit 1

@@ -23,6 +23,7 @@ source "$SCRIPT_DIR/../../lib/dot/names.sh"
 # shellcheck source=../../lib/dot/hooks.sh
 # shellcheck disable=SC1091
 source "$SCRIPT_DIR/../../lib/dot/hooks.sh"
+_APPLY_AS="dot ${DOT_COMMAND:-config apply}" # as the user called it
 export DOT_COMMAND="apply"
 
 # Temp file cleanup. `set +u` guards the array expansion: on bash 3.2
@@ -179,7 +180,7 @@ run_step() {
 # _run_step_failed TITLE OUT: what the step said, and the reason when it is a
 # download. Ends the apply.
 _run_step_failed() {
-  [[ "$UI_ENABLED" != "1" ]] || ui_err "$1"
+  ui_err "$1"
   cat "$2"
   dot_external_failed "$(cat "$2")" || true
   rm -f "$2"
@@ -209,7 +210,8 @@ _apply_check_flags() {
       grep -oE -- '(^|[ ,])--?[A-Za-z][A-Za-z-]*' | tr -d ' ,' | tr '\n' ' ' || true)"
     [[ "$known" != " " ]] || return 0
     [[ "$known" == *" ${a%%=*} "* ]] ||
-      dot_usage_error "unknown flag '$a' for 'dot config apply'" "dot config apply [chezmoi apply flags] [-- targets]"
+      dot_usage_error "unknown flag '$a' for '$_APPLY_AS'" \
+        "$_APPLY_AS [chezmoi apply flags] [-- targets]"
   done
 }
 

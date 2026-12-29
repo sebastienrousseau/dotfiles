@@ -134,9 +134,11 @@ _init_other_source() {
   ui_warn "Source" "chezmoi still applies from $now. To keep using the new one, run 'chezmoi edit-config' and set sourceDir = \"$1\""
 }
 
+INIT_USAGE="dot config init <github-user|owner/repo|url> [--dry-run] [--no-apply] [--force] [--yes]"
+
 _init_usage() {
   cat <<EOF
-Usage: dot config init <github-user|owner/repo|url> [--dry-run] [--no-apply] [--force] [--yes]
+Usage: $INIT_USAGE
 
 Bootstrap a foreign dotfiles repo through chezmoi + the dot harness.
 
@@ -176,7 +178,7 @@ _init_parse() {
         ;;
       --) return 0 ;;
       -*)
-        dot_usage_error "unknown flag '$1'" "dot config init <github-user|owner/repo|url> [--dry-run] [--no-apply] [--force] [--yes]"
+        dot_usage_error "unknown flag '$1'" "$INIT_USAGE"
         ;;
       *)
         if [[ -n "$user_arg" ]]; then
@@ -205,10 +207,7 @@ cmd_init() {
   _init_parse "$@" || return $?
   [[ "$help" -eq 0 ]] || return 0
 
-  [[ -n "$user_arg" ]] || {
-    ui_err "init" "missing <user|repo|url>"
-    return 1
-  }
+  [[ -n "$user_arg" ]] || dot_usage_error "missing <github-user|owner/repo|url>" "$INIT_USAGE"
   url="$(_init_resolve_url "$user_arg")" || return $?
 
   if ! command -v chezmoi >/dev/null 2>&1; then

@@ -32,7 +32,7 @@ BUNDLE=""
 _LIST=""
 trap 'rm -f "$_LIST"' EXIT
 
-# _parse_args ARGS...: BUNDLE and DOTFILES_YES, or usage and exit 2.
+# _parse_args ARGS...: BUNDLE and DOTFILES_YES, or usage and exit 64.
 _parse_args() {
   dot_apply_yes_flag "$@"
   while [[ $# -gt 0 ]]; do
@@ -53,7 +53,7 @@ _parse_args() {
 _usage_error() {
   printf 'dot config import: %s\n' "$1" >&2
   usage >&2
-  exit 2
+  exit 64
 }
 
 _refuse() {

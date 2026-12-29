@@ -62,9 +62,9 @@ _ai_resolve_pattern_dir() {
 _ai_resolve_pattern_dir
 
 _show_ai_bridge_usage() {
-  echo "Usage: dot ai \"<prompt>\"              # one-shot on Claude"
-  echo "       dot ai <tool> \"<prompt>\"       # one-shot on a tool"
-  echo "       dot ai <tool> --style <name> \"<prompt>\""
+  echo "Usage: dot ai run \"<prompt>\"          # one-shot on Claude"
+  echo "       dot ai run <tool> \"<prompt>\"   # one-shot on a tool"
+  echo "       dot ai run <tool> --style <name> \"<prompt>\""
   echo "       dot ai start [tool]            # interactive session"
   echo "       dot ai start --bg <tool> [task]  # in a terminal of its own (herdr-core, else tmux)"
   echo "       dot ai start|run --sandbox <tool> ...  # writes only here, credentials hidden (docs/AI.md)"

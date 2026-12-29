@@ -110,6 +110,12 @@ _agent_profile_exists() {
   jq -e --arg name "$name" '.profiles[$name]' "$(_agent_profiles_file)" >/dev/null 2>&1
 }
 
+# _agent_known NAME: NAME is a profile, or say which there are and stop.
+_agent_known() {
+  _agent_profile_exists "$1" ||
+    die "Unknown agent profile: $1 (there are: $(jq -r '.profiles | keys | join(", ")' "$(_agent_profiles_file)"))"
+}
+
 _agent_profile_field() {
   local name="$1" field="$2"
   jq -r --arg name "$name" --arg field "$field" '.profiles[$name][$field]' "$(_agent_profiles_file)"
@@ -234,7 +240,7 @@ _agent_mode_current() {
 _agent_mode_show() {
   local name="${1:-}"
   [[ -n "$name" ]] || dot_usage_error "missing argument" "dot agent mode show <profile>"
-  _agent_profile_exists "$name" || die "Unknown agent profile: $name"
+  _agent_known "$name"
   dot_agent_session_log "show" "$name" "ok"
   ui_header "Agent Mode"
   ui_ok "Profile" "$name"
@@ -250,7 +256,7 @@ _agent_mode_show() {
 _agent_mode_set() {
   local name="${1:-}" state_file role="" sandbox
   [[ -n "$name" ]] || dot_usage_error "missing argument" "dot agent mode set <profile> [--sandbox|--no-sandbox]"
-  _agent_profile_exists "$name" || die "Unknown agent profile: $name"
+  _agent_known "$name"
   _agent_enforce_rbac "$name"
   state_file="$(_agent_state_file)"
   sandbox="$(_agent_sandbox_choice "${@:2}")" || return
@@ -283,7 +289,7 @@ _agent_mode_run() {
   else
     name="$(_agent_current_profile)"
   fi
-  [[ $# -gt 0 ]] || dot_usage_error "missing argument" "dot agent mode run [profile] <command> [args...]"
+  [[ $# -gt 0 ]] || dot_usage_error "missing argument" "dot ${DOT_COMMAND:-agent mode run} [profile] <command> [args...]"
   _agent_ready "$name" "$1" || return
   local checkpoint_file checkpoint_id
   checkpoint_file="$(dot_agent_checkpoint_create "$name" "ready" "$@")"

@@ -85,13 +85,14 @@ _pattern_export() {
 }
 
 _view_pattern() {
-  local pat_name="$1" pattern_file
+  local pat_name="$1" pattern_file known
   if [[ -z "$pat_name" ]]; then
     dot_usage_error "missing pattern name" "dot ai pattern show <name>"
   fi
   pattern_file="$PATTERN_DIR/${pat_name}.md"
   if [[ ! -f "$pattern_file" ]]; then
-    ui_err "Pattern not found" "$pat_name"
+    known="$(_pattern_names)"
+    ui_err "Pattern not found" "$pat_name${known:+ (there are: ${known//$'\n'/, })}"
     exit 1
   fi
   ui_header "Pattern: $pat_name"

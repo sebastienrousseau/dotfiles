@@ -201,7 +201,7 @@ cmd_ai_chat() {
   shift
   bin="$(ai_roster_bin "$tool")" || bin="$tool"
   if ! has_command "$bin"; then
-    ui_err "$tool" "not installed: run 'dot ai install $tool'"
+    ui_err "$tool" "not installed: dot ai install $tool"
     return 1
   fi
   dot_sandbox_prepare "$bin" || return
@@ -294,6 +294,7 @@ cmd_ai_setup() {
 
 # cmd_ai_query <question…> — RAG query over the dotfiles repo (dot ai ask).
 cmd_ai_query() {
+  [[ -n "${1:-}" ]] || dot_usage_error "missing question" "dot ai ask \"<question>\""
   run_script "dot_local/bin/executable_dot-ai" "AI RAG script" "$@"
 }
 
@@ -314,7 +315,7 @@ _ai_install_batch() {
     ui_err "AI roster" "$failed tool(s) not installed"
     return 1
   fi
-  ui_ok "Done" "run 'dot ai list' to verify"
+  ui_ok "Done" "dot ai list shows them"
 }
 
 cmd_ai_install() {
