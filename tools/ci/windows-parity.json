@@ -9,7 +9,7 @@
     {"run": "sync", "exit": 0, "with": ["--dry-run", "--no-tty", "--keep-going"]},
     {"run": "cd", "exit": 0},
     {"run": "doctor", "exit": 0},
-    {"run": "tool list", "exit": 1, "because": "the runner has no mise"},
+    {"run": "tool list", "exit": 0},
     {"run": "fleet status", "exit": 0},
     {"run": "agent context check", "exit": 0},
     {"run": "agent context show", "exit": 0}

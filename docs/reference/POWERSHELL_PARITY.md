@@ -58,7 +58,7 @@ is listed as one, not as working.
 | `shell` | — | `status` | — | `history list`, `alias list`, `alias check`, `alias show`, `alias status`, `alias export` | `update`, `clean` |
 | `system` | — | `show` | `settings show` (macOS and Linux only), `icloud status` (no dotfiles source) | `status`, `schedule list` | `update`, `clean`, `schedule set`, `schedule run`, `settings apply`, `icloud apply` |
 | `theme` | — | `font list` | — | `show`, `list` | `set`, `wallpaper set`, `font install` |
-| `tool` | — | — | `list` (no mise) | `export` | `install`, `update`, `remove`, `set`, `new` |
+| `tool` | `dot tool list` | — | `list` (no mise) | `export` | `install`, `update`, `remove`, `set`, `new` |
 | `top` | — | — | — | — | — |
 | `ui` | — | — | — | `show`, `select`, `table show` | `run` |
 
