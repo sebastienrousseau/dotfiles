@@ -12,15 +12,14 @@ _dircolors_cache="${XDG_CACHE_HOME:-$HOME/.cache}/shell/dircolors.sh"
 _dircolors_cached_eval() {
   local cmd="$1"
   shift
-  if [ -f "$_dircolors_cache" ]; then
-    # shellcheck disable=SC1090
-    . "$_dircolors_cache"
-  else
+  # $2 is ~/.config/dircolors, if any: the colours of an older one are stale.
+  if [ ! -s "$_dircolors_cache" ] || [ "${2:-}" -nt "$_dircolors_cache" ]; then
     mkdir -p "$(dirname "$_dircolors_cache")"
-    "$cmd" "$@" >"$_dircolors_cache" 2>/dev/null
-    # shellcheck disable=SC1090
-    . "$_dircolors_cache"
+    # `>|`: the safety layer has set noclobber.
+    "$cmd" "$@" >|"$_dircolors_cache" 2>/dev/null
   fi
+  # shellcheck disable=SC1090
+  . "$_dircolors_cache"
 }
 
 if command -v dircolors >/dev/null 2>&1; then
