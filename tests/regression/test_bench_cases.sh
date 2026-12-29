@@ -10,7 +10,7 @@
 # answered "was removed" and exited 127, the benchmark recorded -1, and the
 # job stayed green. The benchmark now fails on an exit status the table does
 # not expect; this says it sooner, and says what the benchmark cannot: which
-# read commands have no case.
+# commands have no case.
 set -uo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -49,17 +49,24 @@ removed_names() {
       } }' "$COMMANDS" -
 }
 
-# uncovered <table>: read commands that no case runs and no `-` row explains.
+# uncovered <table>: commands that no case runs and no `-` row explains. One
+# that changes something counts only in a `do-` case, which gives it a home
+# and a repository of its own.
 uncovered() {
   rows "$1" | awk -F'|' '
-    FNR == NR { if ($1 == "cmd" && $4 == "read") want[$2] = 1; next }
+    FNR == NR { if ($1 == "cmd") effect[$2] = $4; next }
     $1 ~ /^help:/ { next }
     { n = split($2, w, " "); name = ""
       for (i = 1; i <= n; i++) {
         name = (i == 1 ? w[1] : name " " w[i])
-        delete want[name]
+        if (effect[name] == "read" || $1 == "-" || $1 ~ /^do-/) delete effect[name]
       } }
-    END { for (c in want) print c }' "$COMMANDS" - | sort
+    END { for (c in effect) if (effect[c] != "") print c }' "$COMMANDS" - | sort
+}
+
+# unknown_reasons <table>: `-` rows for what is no command.
+unknown_reasons() {
+  rows "$1" | awk -F'|' 'FNR == NR { if ($1 == "cmd") known[$2]; next } $1 == "-" && !($2 in known) { print $2 }' "$COMMANDS" -
 }
 
 CASES="$REPO_ROOT/benches/run-cases.txt"
@@ -73,8 +80,9 @@ assert_equals "1" "$(grep -c '^help:\*|' "$CASES")" "the --help cases have their
 test_start "bench_cases_run_no_removed_name"
 assert_empty "$(removed_names "$CASES")" "no case runs a name that was removed"
 
-test_start "bench_cases_cover_every_read_command"
-assert_empty "$(uncovered "$CASES")" "every read command has a case, or a reason for having none"
+test_start "bench_cases_cover_every_command"
+assert_empty "$(uncovered "$CASES")" "every command has a case, or a reason for having none"
+assert_empty "$(unknown_reasons "$CASES")" "and every reason is for a command"
 
 # Each check, against a table with one fault.
 test_start "bench_cases_checks_find_the_fault"
@@ -82,13 +90,17 @@ printf 'a|config status||60|60\nb|config status|0\n' >"$WORK/shape"
 printf 'a|config status|0|60|60\na|config diff|0|60|60\n' >"$WORK/twice"
 printf 'old|heal --dry-run|0|60|60\ntold|heal|127|60|60\n' >"$WORK/removed"
 printf 'a|config status|0|50|49\nb|config diff|0|49|50\nc|help|0|50|50\n' >"$WORK/low"
-grep -v '^status|' "$CASES" >"$WORK/missing"
+grep -vE '^(status|do-theme-set)\|' "$CASES" >"$WORK/missing"
+printf 'theme-set|theme set maui-dark|0|60|60\n' >>"$WORK/missing"
+printf -- '-|theme paint|a reason\n' >"$WORK/reason"
 assert_equals "a|config status||60|60
 b|config status|0" "$(malformed "$WORK/shape")" "a row without a status, and one without budgets"
 assert_equals "a
 b" "$(low_budgets "$WORK/low")" "a budget under the floor, of either system"
 assert_equals "a" "$(repeated_ids "$WORK/twice")" "an id used twice"
 assert_equals "old: dot heal" "$(removed_names "$WORK/removed")" "a removed name, unless its 127 is expected"
-assert_equals "config status" "$(uncovered "$WORK/missing")" "a read command without a case"
+assert_equals "config status
+theme set" "$(uncovered "$WORK/missing")" "a command without a case, and one that changes the machine it is timed on"
+assert_equals "theme paint" "$(unknown_reasons "$WORK/reason")" "a reason for what is no command"
 
 print_summary

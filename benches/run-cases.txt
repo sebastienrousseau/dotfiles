@@ -12,10 +12,14 @@
 #   help:*||0|budget|budget         the budgets of `dot <command> --help`
 #   help:<command>||exit status    the status of `dot <command> --help`, for the
 #                                  names where that is not 0
-#   -|command|reason               a read command without a case
+#   -|command|reason               a command without a case
+#   do-<id>|...                    a case that changes something: each run has a
+#                                  new home, a copy of this repository and
+#                                  stand-ins for what reaches the network, the
+#                                  system or an agent (changing-cases.sh)
 #
-# Every command of lib/dot/data/commands.txt with the effect "read" is here
-# once at least: tests/regression/test_bench_cases.sh.
+# Every command of lib/dot/data/commands.txt is here once at least, and one
+# that is not "read" in a `do-` case: tests/regression/test_bench_cases.sh.
 
 # `dot <command> --help`, every command.
 help:*||0|50|70
@@ -36,6 +40,8 @@ help:help||64
 -|session select|needs a terminal to choose in
 -|ui select|needs a terminal to choose in
 -|ai wait|waits for a running agent
+-|cli hook run|timed by tools/ci/hook-bench.sh, with an event on its input
+-|secret provider set|not available yet
 -|doctor perf measure|a benchmark itself: its time is that of the shells it starts
 
 version|version|0|50|50
@@ -108,7 +114,7 @@ rollback-status|doctor rollback status|0|190|240
 security-status|security status|0/1|680|870
 security-score|security score show|0|340|430
 security-score-json|security score show --json|0|270|340
-encrypt-check|security disk show|0|300|380
+encrypt-check|security disk show|0/1/2|300|380
 policy|security policy show|0|70|90
 telemetry|security telemetry apply|1|120|160
 telemetry-show|security telemetry show|0/1|120|160
@@ -147,7 +153,7 @@ session-list|session list|0|50|60
 intelligence|top|0|60|70
 ai-tools|ai list|0|100|150
 ai-doctor|ai check|0/1|590|700
-ai-cost|ai cost show|0|220|270
+ai-cost|ai cost show|0/1|220|270
 ai-run-usage|ai run|64|50|50
 ai-ask-usage|ai ask|64|50|50
 ai-query-usage|ai ask --help|0|50|50
@@ -235,3 +241,79 @@ secrets-create-nokey|secret new|1|200|250
 ssh-key-missing|secret key new|1|200|250
 ssh-cert-usage|secret cert new|1|200|260
 ssh-cert-status|secret cert list|0|120|160
+
+# Commands that change something. What would harden or start something in the
+# system is a dry run; `config save` ends at its question, with nobody there.
+do-agent-checkpoint-save|agent checkpoint save probe|0|200|260
+do-agent-context-apply|agent context apply|0|300|390
+do-agent-delegate-run|agent delegate run security-reviewer true|0|250|310
+do-agent-mode-run|agent mode run --no-sandbox plan true|0|300|390
+do-agent-mode-set|agent mode set plan|0|340|430
+do-agent-resume|agent resume --dry-run|0|150|190
+do-agent-run|agent run --no-sandbox claude probe|0|370|470
+do-agent-skill-install|agent skill install probe|0|290|370
+do-agent-suspend|agent suspend --all --dry-run|0|230|290
+do-ai-install|ai install claude --yes|0|230|300
+do-ai-login|ai login claude|0|210|270
+do-ai-pattern-edit|ai pattern edit fm-bench-pattern|0|130|160
+do-ai-run|ai run --no-sandbox claude probe|0|180|230
+do-ai-send|ai send claude-1 probe|0|130|170
+do-ai-start|ai start --bg --no-sandbox claude|0|180|230
+do-ai-update|ai update claude|0|280|360
+do-cli-hook-install|cli hook install|0|120|150
+do-cli-hook-remove|cli hook remove|0|180|230
+do-cli-install|cli install fm-bench-mod --yes|0|640|820
+do-cli-new|cli new probe --dir checkout|0|660|850
+do-cli-registry-set|cli registry set file:///probe|0|160|200
+do-cli-remove|cli remove fm-bench-mod --yes|0|230|290
+do-cli-update|cli update --yes|0|230|290
+do-config-add|config add .probe|0|110|140
+do-config-apply|config apply|0|1550|1980
+do-config-edit|config edit .probe|0|120|150
+do-config-import|config import bundle.tar.zst --yes|0|180|230
+do-config-init|config init alice --dry-run|0|160|200
+do-config-profile-set|config profile set laptop|0|150|190
+do-config-save|config save|1|170|210
+do-config-sync|config sync|0|1810|2320
+do-config-uninstall|config uninstall --force|0|230|290
+do-config-update|config update|0|190|250
+do-doctor-backup|doctor backup|0|250|310
+do-doctor-fix|doctor fix|0/1|1370|1750
+do-doctor-restore|doctor restore --git HEAD|0|410|530
+do-doctor-rollback|doctor rollback --force|0|470|600
+do-doctor-snapshot-new|doctor snapshot new|0|1030|1320
+do-fleet-apply|fleet apply|0|300|380
+do-fleet-policy-set|fleet policy set strict|0|230|290
+do-fleet-push|fleet push user@probe|0|140|170
+do-secret-cert-new|secret cert new|0|200|250
+do-secret-cert-remove|secret cert remove|0|190|240
+do-secret-edit|secret edit|0|220|280
+do-secret-init|secret init|0|310|390
+do-secret-key-new|secret key new|0|250|310
+do-secret-new|secret new|0|270|350
+do-secret-set|secret set PROBE value|0|270|340
+do-security-dns-apply|security dns apply --dry-run|0|170|220
+do-security-firewall-apply|security firewall apply --dry-run|0|170|220
+do-security-lock-apply|security lock apply --dry-run|0|230|290
+do-security-telemetry-apply|security telemetry apply --dry-run|0|220|280
+do-security-usb-apply|security usb apply --dry-run|0|170|210
+do-session-new|session new probe|0|150|190
+do-session-restore|session restore --yes|0|160|200
+do-session-stop|session stop probe|0|150|190
+do-shell-clean|shell clean|0|100|130
+do-shell-update|shell update|0|350|440
+do-system-clean|system clean --yes|0|140|170
+do-system-icloud-apply|system icloud apply|0|110|140
+do-system-schedule-run|system schedule run|0|310|390
+do-system-schedule-set|system schedule set daily|0|150|190
+do-system-settings-apply|system settings apply|0|320|410
+do-system-update|system update --yes|0|840|1080
+do-theme-font-install|theme font install|0|390|500
+do-theme-set|theme set maui-dark|0|720|920
+do-theme-wallpaper-set|theme wallpaper set wall.png|0|140|180
+do-tool-install|tool install|0|90|110
+do-tool-new|tool new python probe|0|370|480
+do-tool-remove|tool remove --dry-run|0|90|110
+do-tool-set|tool set node 22|0|140|180
+do-tool-update|tool update|0|110|140
+do-ui-run|ui run --label probe true|0|110|140

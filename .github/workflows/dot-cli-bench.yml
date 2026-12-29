@@ -22,6 +22,7 @@ on:
       - 'tools/ci/dot-cli-startup-bench.sh'
       - 'benches/dot_command_bench.sh'
       - 'benches/run-cases.txt'
+      - 'benches/changing-cases.sh'
       - 'benches/timing.sh'
       - 'docs/reference/FEATURE-MATRIX.md'
       - '.github/workflows/dot-cli-bench.yml'
@@ -117,7 +118,7 @@ jobs:
           DOT_HOOK_BENCH_BUDGET_MS: ${{ matrix.budget_ms }}
         run: bash tools/ci/hook-bench.sh
 
-  # Every routed command and every read command, each against its own budget
+  # Every command, reading or changing, each against its own budget
   # and exit status in benches/run-cases.txt. A command's time on these
   # runners varies by a quarter between sessions, so a budget is two to three
   # times the median, and a case fails only when it is over twice, with the
@@ -130,7 +131,7 @@ jobs:
       fail-fast: false
       matrix:
         os: [ubuntu-latest, macos-latest]
-    # About 220 cases, three runs each. One run of all of them takes a minute
+    # About 290 cases, three runs each. One run of all of them takes a minute
     # on a workstation; 20 leaves room on a cold runner.
     timeout-minutes: 20
     steps:

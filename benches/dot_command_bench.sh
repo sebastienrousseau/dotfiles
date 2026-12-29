@@ -4,8 +4,9 @@
 #
 # dot_command_bench.sh — per-command benchmark sweep for the `dot` CLI.
 #
-# Times every routed command and every read command, each against its own
-# budget in benches/run-cases.txt, so a slow one cannot hide behind the rest.
+# Times every command, each against its own budget in benches/run-cases.txt,
+# so a slow one cannot hide behind the rest. Those that change something run
+# in a home and a copy of the repository of their own (changing-cases.sh).
 #
 # What fails it
 # -------------
@@ -34,6 +35,8 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="${REPO_ROOT:-$(cd "$SCRIPT_DIR/.." && pwd)}"
 # shellcheck source=timing.sh
 source "$SCRIPT_DIR/timing.sh"
+# shellcheck source=changing-cases.sh
+source "$SCRIPT_DIR/changing-cases.sh"
 DOT_BIN="$REPO_ROOT/bin/dot"
 
 MODE="help"
@@ -246,6 +249,7 @@ _write_calibration_workload "$BENCH_SANDBOX/calibration.sh"
 stub_host_commands
 write_home_fixtures
 write_registry_fixture
+[[ "$MODE" != full ]] || make_workshop
 enter_sandbox
 
 # ---------------------------------------------------------------------------
@@ -261,19 +265,33 @@ status_expected() {
   esac
 }
 
-# measure_ms <argv> <expected status>: print "<fastest> <median>" of RUNS runs
-# in ms. Returns 1, with what was seen on stdout, when a run ends with another
-# status.
+# run_once <id> <argv>: one run; print "<exit status> <ms>".
+run_once() {
+  local dot="$DOT_BIN" run_in=()
+  if [[ "$1" == run:do-* ]]; then
+    put_things_back "${1#run:}" || {
+      printf 'what it needs could not be made'
+      return 1
+    }
+    cd "$WORKSHOP/home/work"
+    dot="$WORKSHOP/source/bin/dot" run_in=(in_workshop)
+  fi
+  # shellcheck disable=SC2086 # the argv column is split into words
+  TIME_ONCE_LOG="$BENCH_SANDBOX/last.log" ${run_in[@]+"${run_in[@]}"} _time_once bash "$dot" $2 </dev/null
+}
+
+# measure_ms <id> <argv> <expected status>: print "<fastest> <median>" of RUNS
+# runs in ms. Returns 1, with what was seen on stdout, when a run ends with
+# another status.
 measure_ms() {
   local samples=() i out
   for ((i = 0; i < RUNS; i++)); do
-    # shellcheck disable=SC2086 # the argv column is split into words
-    out="$(TIME_ONCE_LOG="$BENCH_SANDBOX/last.log" _time_once bash "$DOT_BIN" $1 </dev/null)" || {
+    out="$(run_once "$1" "$2")" || {
       printf '%s' "$out"
       return 1
     }
-    if ! status_expected "${out%% *}" "$2"; then
-      printf 'exit %s, expected %s' "${out%% *}" "$2"
+    if ! status_expected "${out%% *}" "$3"; then
+      printf 'exit %s, expected %s' "${out%% *}" "$3"
       return 1
     fi
     samples+=("${out##* }")
@@ -293,7 +311,7 @@ runner_pct() {
   printf '%s' "$pct"
 }
 
-# still_over <argv> <expected status> <budget>: measure once more, beside the
+# still_over <id> <argv> <expected status> <budget>: measure once more, beside the
 # runner factor. Prints what was seen; 0 when the case is over budget again.
 still_over() {
   local pct ms
@@ -302,12 +320,12 @@ still_over() {
     printf 'this machine is too slow to judge it, or cannot be measured'
     return 0
   fi
-  ms="$(measure_ms "$1" "$2")" || {
+  ms="$(measure_ms "$1" "$2" "$3")" || {
     printf '%s' "$ms"
     return 0
   }
-  printf 'then %sms, with %sms allowed at %s' "${ms%% *}" "$(($3 * pct / 100))" "$(_pct_text "$pct")"
-  [[ "${ms%% *}" -gt "$(($3 * pct / 100))" ]]
+  printf 'then %sms, with %sms allowed at %s' "${ms%% *}" "$(($4 * pct / 100))" "$(_pct_text "$pct")"
+  [[ "${ms%% *}" -gt "$(($4 * pct / 100))" ]]
 }
 
 # ---------------------------------------------------------------------------
@@ -323,7 +341,7 @@ case_count=0
 bench_case() {
   local id="$1" argv="$2" budget="$4" ms note
   case_count=$((case_count + 1))
-  if ! ms="$(measure_ms "$argv" "$3")"; then
+  if ! ms="$(measure_ms "$id" "$argv" "$3")"; then
     failed_cases=$((failed_cases + 1))
     printf '::error::%s: dot %s: %s\n' "$id" "$argv" "$ms" >&2
     tail -n 5 "$BENCH_SANDBOX/last.log" | sed 's/^/    | /' >&2
@@ -333,7 +351,7 @@ bench_case() {
     "$id" "$argv" "${ms%% *}" "${ms##* }" "$budget" >>"$results_file"
   printf '  %-46s %6sms  of %sms\n' "$id" "${ms%% *}" "$budget"
   [[ "${ms%% *}" -gt "$budget" ]] || return 0
-  if note="$(still_over "$argv" "$3" "$budget")"; then
+  if note="$(still_over "$id" "$argv" "$3" "$budget")"; then
     printf '::error::%s: dot %s: %sms, over its budget of %sms; %s\n' \
       "$id" "$argv" "${ms%% *}" "$budget" "$note" >&2
     over_budget=$((over_budget + 1))

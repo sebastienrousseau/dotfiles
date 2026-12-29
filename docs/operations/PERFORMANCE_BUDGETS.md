@@ -42,14 +42,20 @@ in the same way. The run's summary lists the median of each shell, in time or
 not, and next to it the start of PowerShell without our profile
 (`pwsh -NoProfile`): the difference is what the profile costs.
 
-## Every read command
+## Every command
 
-`benches/run-cases.txt` lists every `dot` command that only reads, with the
-exit status it must end with and its budget in milliseconds on Linux and on
-macOS. One row, `help:*`, is the budget of `--help`, which is timed for every
+`benches/run-cases.txt` lists every `dot` command, with the exit status it must
+end with and its budget in milliseconds on Linux and on macOS, or the reason
+why it is not timed. `tests/regression/test_bench_cases.sh` fails when a
+command has neither. One row, `help:*`, is the budget of `--help`, which is timed for every
 command. `benches/dot_command_bench.sh --full` runs the list, and the `sweep`
 job of `dot-cli-bench.yml` does so on both systems for each pull request.
 
+- A command that changes something has a `do-` case. Each run of it starts in
+  a new home, writes to a copy of this repository, and finds stand-ins that do
+  nothing in place of the programs that reach the network, the system or an
+  agent (`benches/changing-cases.sh`). So its time is that of `dot`, not of a
+  download or an upgrade.
 - A budget is 2.5 times the median, and never under 50 ms: below that, noise
   alone would break it.
 - The fastest run of a case counts. A case over its budget is measured again,
@@ -201,7 +207,7 @@ When you add a new script that runs at a shell prompt:
 ## Where the enforcement lives
 
 - **Per-op budget test**: `benches/test_perf_budgets.sh`
-- **Every read command**: `benches/run-cases.txt`, run by
+- **Every command**: `benches/run-cases.txt`, run by
   `benches/dot_command_bench.sh` in the `sweep` job of `dot-cli-bench.yml`
 - **Suite-level wall-clock ratchet**: `benches/test_help_gates_wall_clock.sh`
 - **CI wiring**: `.github/workflows/ci.yml`, job `quality-performance` — runs on

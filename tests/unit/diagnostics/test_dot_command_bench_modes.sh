@@ -181,9 +181,49 @@ bench --full --help-only
 assert_contains "mode       : help" "$OUT" "it takes --full back"
 assert_not_contains "invocations" "$OUT" "and runs no case"
 
+# What changes something: a dot that says where it ran, and leaves a trace in
+# its home and in its repository.
+printf 'do-tool-set|tool set|0|600000|600000\n' >"$FAKE/benches/run-cases.txt"
+printf 'help:*||0|600000|600000\n' >>"$FAKE/benches/run-cases.txt"
+cat >"$FAKE/bin/dot" <<STUB
+#!/usr/bin/env bash
+[[ "\$1" == tool ]] || exit 0
+{
+  [[ ! -e "\$HOME/trace" ]] && echo "a home as new" && : >"\$HOME/trace"
+  [[ "\$PWD" == "\$HOME/work" && "\$TMPDIR" == "\$HOME/"* ]] && echo "working in it"
+  [[ "\$CHEZMOI_SOURCE_DIR" != "$FAKE" ]] && : >"\$CHEZMOI_SOURCE_DIR/bin/trace" && echo "a copy of the repository"
+  mise install && [[ "\$(mise --version)" == 1.0.0 ]] && echo "a mise that does nothing"
+  command -v unknown-program || echo "no other program"
+} >>"$WORK/changing" 2>&1
+STUB
+mkdir -p "${WORK:?}/more"
+printf '#!/bin/sh\nexit 0\n' >"${WORK:?}/more/unknown-program"
+chmod +x "${WORK:?}/more/unknown-program"
+
+test_start "bench_each_run_of_a_change_starts_as_new"
+NO_SHASUM="$WORK/more:$FAST_PATH"
+bench --full --runs 2
+NO_SHASUM="$FAST_PATH"
+once="a home as new
+working in it
+a copy of the repository
+a mise that does nothing
+no other program"
+assert_equals "$once
+$once" "$(cat "$WORK/changing")" "both runs are in a home, a repository and with programs of their own"
+assert_equals 0 "$RC" "and the case is timed: $ERR"
+assert_false "[[ -e '$FAKE/bin/trace' ]]" "the repository itself is as it was"
+
+test_start "bench_a_change_without_what_it_needs_fails"
+printf 'help:*||0|600000|600000\ndo-agent-delegate-run|tool set|0|600000|600000\n' >"$FAKE/benches/run-cases.txt"
+bench --full
+assert_equals 1 "$RC" "it is no fast run"
+assert_contains "dot tool set: what it needs could not be made" "$ERR" "and says why"
+
 # A clock that gives no time: a copy of the bench beside such a timing.sh.
 test_start "bench_fails_without_a_clock"
 trace_copy "$BENCH" "$FAKE/benches"
+cp "$REAL_ROOT/benches/changing-cases.sh" "$FAKE/benches/"
 printf '_time_once() { printf "CLOCK_UNUSABLE x"; return 1; }\n_median() { echo 1; }\n_write_calibration_workload() { :; }\n' >"$FAKE/benches/timing.sh"
 BENCH="$FAKE/benches/dot_command_bench.sh" bench
 assert_equals 1 "$RC" "no time is not a pass"
