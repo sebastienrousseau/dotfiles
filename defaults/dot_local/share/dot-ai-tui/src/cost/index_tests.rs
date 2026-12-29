@@ -423,3 +423,62 @@ fn a_null_is_the_same_as_nothing() {
     ]);
     assert_eq!(total(&home.session("claude/n")), (4.0, 1));
 }
+
+#[test]
+fn much_to_read_is_shared_by_more_threads() {
+    let few = |new| readers(new, 64);
+    assert_eq!([few(0), few(SHARE - 1), few(SHARE)], [1, 1, 2]);
+    assert_eq!([few(6 * SHARE), few(7 * SHARE), few(u64::MAX)], [7, 8, 8]);
+    assert_eq!(readers(u64::MAX, 3), 3);
+    let found = Found {
+        source: Source::Codex,
+        path: "/f".into(),
+        size: 70,
+        written: 0,
+    };
+    let mut known = Ledger::new(Source::Codex);
+    known.offset = 40;
+    let mut old = Ledgers::from([("/f".to_owned(), known)]);
+    assert_eq!(Job::new(found, &mut old).len(), 30);
+}
+
+/// What the index on disk knows of a file.
+fn stored(home: &Home, path: &Path) -> Ledger {
+    let index = store::parse(&fs::read(home.places().index).unwrap()).unwrap();
+    index[path.to_str().unwrap()].clone()
+}
+
+#[test]
+fn what_was_read_is_kept_for_the_next_run() {
+    let home = Home::new();
+    let path = home.claude("p/s", &[opus("s", "m1", "10:00:00", M, 0)]);
+    home.index();
+    let before = stored(&home, &path).offset;
+    append(&path, &format!("{}\n", opus("s", "m2", "10:01:00", M, 0)));
+    home.index();
+    assert_eq!(stored(&home, &path).offset, 2 * before);
+    // A file that was emptied may grow beyond what was read of it before.
+    fs::write(&path, "").unwrap();
+    home.index();
+    assert_eq!(stored(&home, &path).offset, 0);
+}
+
+#[test]
+fn only_files_written_in_the_window_are_looked_at() {
+    let home = Home::new();
+    for (name, day) in [("a", 1), ("b", 3)] {
+        let path = home.claude(&format!("p/{name}"), &[opus(name, "m", "10:00:00", M, 0)]);
+        set_written(&path, NOW - day * 86_400);
+    }
+    assert_eq!([home.index_of(2).len(), home.index_of(3).len()], [1, 2]);
+}
+
+#[test]
+fn a_file_read_in_pieces_counts_as_it_does_whole() {
+    let line = opus("s", "m1", "10:00:00", M, 0);
+    let text = format!("{line}\n{}\n", opus("s", "m2", "10:01:00", M, 0));
+    let whole = count_lines(0, text.as_bytes(), &[text.len()]);
+    assert!(whole.contains("\"requests\":2"), "{whole}");
+    let pieces = [line.len(), line.len() + 9, text.len()];
+    assert_eq!(count_lines(0, text.as_bytes(), &pieces), whole);
+}

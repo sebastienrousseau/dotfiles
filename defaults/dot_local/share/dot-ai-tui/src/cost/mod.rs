@@ -69,10 +69,8 @@ fn text_of(
     if options.runs && !options.json {
         return Ok(read_runs().text(options.days));
     }
-    let window = Window {
-        now,
-        days: days + 1,
-    };
+    // As many whole days before now is before the first of them began.
+    let window = Window { now, days };
     let sessions = read_sessions(places, environment, window, &from, &zone);
     if !options.spend.is_empty() {
         let today = zone.date(now);

@@ -432,3 +432,29 @@ fn a_row_that_is_no_run_is_not_counted() {
     assert_eq!(runs.count(&row, "2026-11-08", &zone), Some(()));
     assert_eq!(runs.agents.len(), 1);
 }
+
+#[test]
+fn a_report_of_one_day_has_all_of_that_day() {
+    let home = Home::new();
+    let line = |id, time| answer("s", id, "claude-opus-5-5", time, [M, 0, 0, 0, 0]);
+    let path = home.claude(
+        "p/s",
+        &[
+            line("a", "2026-11-08T23:59:59Z"),
+            line("b", "2026-11-09T00:00:00Z"),
+        ],
+    );
+    crate::test_folder::set_written(&path, super::testing::NOW - 12 * 3600);
+    let text = home.report("--days 1").unwrap();
+    assert!(text.contains("$4.00"), "{text}");
+    assert!(!text.contains("no price"), "every model has one: {text}");
+}
+
+#[test]
+fn runs_of_the_first_day_of_the_window_count() {
+    let zone = crate::zone::Zone::default();
+    let mut runs = super::runs::Runs::default();
+    let row = "2026-11-08T00:00:00Z|vibe|0|0|0|1|2|3|shop";
+    assert_eq!(runs.count(row, "2026-11-08", &zone), Some(()));
+    assert_eq!(runs.count(row, "2026-11-09", &zone), None);
+}

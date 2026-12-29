@@ -154,7 +154,6 @@ impl Job {
 fn read_all(jobs: &mut [Job], zone: &Zone) {
     jobs.sort_by_key(|job| std::cmp::Reverse(job.len()));
     let new: u64 = jobs.iter().map(Job::len).sum();
-    let wanted = usize::try_from(new / SHARE).unwrap_or(MAX_THREADS) + 1;
     let processors = thread::available_parallelism().map_or(1, std::num::NonZero::get);
     let queue = Mutex::new(jobs.iter_mut());
     let read = || {
@@ -168,11 +167,17 @@ fn read_all(jobs: &mut [Job], zone: &Zone) {
         }
     };
     thread::scope(|scope| {
-        for _ in 1..wanted.min(processors).min(MAX_THREADS) {
+        for _ in 1..readers(new, processors) {
             scope.spawn(read);
         }
         read();
     });
+}
+
+/// How many threads read `new` bytes on so many processors.
+fn readers(new: u64, processors: usize) -> usize {
+    let wanted = usize::try_from(new / SHARE).map_or(MAX_THREADS, |n| n.saturating_add(1));
+    wanted.min(processors).min(MAX_THREADS)
 }
 
 fn read_new(found: &Found, ledger: &mut Ledger, lines: &mut Lines, zone: &Zone) {

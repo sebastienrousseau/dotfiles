@@ -34,7 +34,7 @@ fn zone_file(kinds: &[(i32, u8)], changes: &[(i64, u8)], rule: &str) -> Vec<u8> 
     file
 }
 
-fn zone_of(rule: &str) -> Zone {
+pub(crate) fn zone_of(rule: &str) -> Zone {
     Zone::from_file(&zone_file(&[(0, 0)], &[], rule)).unwrap()
 }
 

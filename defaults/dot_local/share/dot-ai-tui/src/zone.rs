@@ -441,4 +441,4 @@ impl RuleText<'_> {
 
 #[cfg(test)]
 #[path = "zone_tests.rs"]
-mod tests;
+pub(crate) mod tests;

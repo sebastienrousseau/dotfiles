@@ -204,3 +204,16 @@ fn stamps_end_at_the_first_that_is_damaged() {
 fn an_index_needs_a_place() {
     assert!(save(Path::new(""), &Ledgers::new()).is_err());
 }
+
+#[test]
+fn an_index_of_codex_is_read_back_as_it_was() {
+    let mut ledger = Ledger::new(Source::Codex);
+    ledger.model = "gpt-5.5".into();
+    ledger.totals.input = 7;
+    ledger.last.unpriced = 9;
+    let index = Ledgers::from([("/f".to_owned(), ledger)]);
+    let text = text_of(&index).unwrap();
+    assert_eq!(parse(text.as_bytes()), Some(index));
+    assert_eq!(rewrite_index(text.as_bytes()), Some(text));
+    assert_eq!(rewrite_index(b"{"), None);
+}

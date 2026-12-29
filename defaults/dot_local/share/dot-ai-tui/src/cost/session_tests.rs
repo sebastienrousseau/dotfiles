@@ -83,3 +83,24 @@ fn the_log_is_asked_from_the_day_before_in_every_zone() {
     assert_eq!(day_before("-0001-03-01", &zone), "0");
     assert_eq!(zone.date(i64::try_from(NOW).unwrap()), "2026-11-09");
 }
+
+#[test]
+fn a_logged_run_has_its_tokens() {
+    let row = "1|2026-11-09T09:00:00Z|vibe|m|10|2|0.5";
+    let session = logged_session(row, "2026-11-01", &Zone::default()).unwrap();
+    let tokens = session.rows.values().next().unwrap().tokens;
+    assert_eq!((tokens.input, tokens.output), (10, 2));
+}
+
+#[test]
+fn a_difference_too_small_to_tell_is_not_added() {
+    for (usd, rows) in [(1e-6, 0), (2e-6, 1)] {
+        let run = Run {
+            models: [("m".to_owned(), usd)].into(),
+            ..Run::default()
+        };
+        let mut session = Session::default();
+        session.add_unlogged(&run, &[]);
+        assert_eq!(session.rows.len(), rows, "{usd}");
+    }
+}
