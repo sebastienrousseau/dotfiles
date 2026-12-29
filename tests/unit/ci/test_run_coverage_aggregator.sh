@@ -234,8 +234,8 @@ FIXTURE
 EXPECT_captured="3 4 6 7"
 
 # Lines that run without a record: an arm with no command, a pattern over
-# two lines, the header of a subshell function, `done 3< <(…)`, and a `[[`
-# over two lines, whose record is on the last.
+# two lines, the header of a subshell function, `done 3< <(…)` and its like in a
+# function, and a `[[` over two lines, whose record is on the last.
 cat >"$SANDBOX/src/silent.sh" <<'FIXTURE'
 #!/usr/bin/env bash
 sub() (
@@ -260,8 +260,17 @@ fi
 while IFS= read -r word <&3; do
   echo "$word"
 done 3< <(echo one)
+read_both() {
+  {
+    read -r word
+  } < <(echo two)
+  while IFS= read -r word <&3; do
+    echo "$word"
+  done 3<<<"$(echo three)"
+}
+read_both
 FIXTURE
-EXPECT_silent="3 5 6 7 13 17 19 21 22"
+EXPECT_silent="3 5 6 7 13 17 19 21 22 26 28 29 32"
 
 FIXTURES="funcs cases subst contin terminators plain captured silent"
 
