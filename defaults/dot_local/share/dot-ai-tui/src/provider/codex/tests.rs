@@ -1,0 +1,214 @@
+// SPDX-License-Identifier: Apache-2.0 OR MIT
+// Copyright (c) 2015-2026 Sebastien Rousseau
+
+use super::*;
+
+const THREAD_OPEN: &str = r#"{"id":3,"result":{"model":"gpt","thread":{"id":"th"}}}"#;
+
+fn open(access: Access) -> Codex {
+    let mut c = Codex::new(Setup {
+        folder: "/w".into(),
+        access,
+        ..Setup::default()
+    });
+    let _ = c.greet();
+    let _ = c.read(r#"{"id":1,"result":{}}"#);
+    let _ = c.read(THREAD_OPEN);
+    c
+}
+
+fn thread_line(setup: Setup) -> Value {
+    let mut c = Codex::new(setup);
+    let _ = c.greet();
+    let lines = c.read(r#"{"id":1,"result":{}}"#).lines;
+    Value::parse(lines.last().unwrap()).unwrap()
+}
+
+#[test]
+fn codex_is_given_the_limits_of_each_access() {
+    let limits = |access| {
+        let v = thread_line(Setup {
+            access,
+            ..Setup::default()
+        });
+        let text = |k| v.get("params").get(k).as_str().to_owned();
+        (
+            text("approvalPolicy"),
+            text("sandbox"),
+            text("approvalsReviewer"),
+        )
+    };
+    let is = |a: &str, b: &str, c: &str| (a.to_owned(), b.to_owned(), c.to_owned());
+    assert_eq!(limits(Access::Supervised), is("untrusted", "read-only", ""));
+    assert_eq!(
+        limits(Access::Edits),
+        is("on-request", "workspace-write", "")
+    );
+    assert_eq!(
+        limits(Access::Auto),
+        is("on-request", "workspace-write", "auto_review")
+    );
+    assert_eq!(limits(Access::Full), is("never", "danger-full-access", ""));
+}
+
+#[test]
+fn a_codex_session_of_another_day_is_resumed() {
+    let v = thread_line(Setup {
+        session: "old".into(),
+        model: "m".into(),
+        ..Setup::default()
+    });
+    assert_eq!(v.get("method").as_str(), "thread/resume");
+    assert_eq!(v.at("params.threadId").as_str(), "old");
+    assert_eq!(v.at("params.model").as_str(), "m");
+    assert_eq!(
+        thread_line(Setup::default()).get("method").as_str(),
+        "thread/start"
+    );
+}
+
+#[test]
+fn a_message_sent_before_codex_is_ready_is_not_lost() {
+    let mut c = Codex::new(Setup::default());
+    let _ = c.greet();
+    assert_eq!(c.prompt("hello"), Reply::default());
+    let reply = c.read(THREAD_OPEN);
+    assert_eq!(
+        reply.events,
+        [Event::Session("th".into()), Event::Model("gpt".into())]
+    );
+    let v = Value::parse(&reply.lines[0]).unwrap();
+    assert_eq!(v.get("method").as_str(), "turn/start");
+    assert_eq!(v.at("params.input.0.text").as_str(), "hello");
+}
+
+#[test]
+fn a_message_during_a_codex_turn_steers_it() {
+    let mut c = open(Access::Supervised);
+    let _ = c.read(r#"{"method":"turn/started","params":{"turn":{"id":"t1"}}}"#);
+    let v = Value::parse(&c.prompt("more").lines[0]).unwrap();
+    assert_eq!(v.get("method").as_str(), "turn/steer");
+    assert_eq!(v.at("params.expectedTurnId").as_str(), "t1");
+    assert!(c.steers());
+}
+
+#[test]
+fn a_codex_stop_before_the_turn_has_a_name_still_stops_it() {
+    let mut c = open(Access::Supervised);
+    let _ = c.prompt("go");
+    assert_eq!(c.stop(), Reply::default());
+    let reply = c.read(r#"{"method":"turn/started","params":{"turn":{"id":"t1"}}}"#);
+    assert!(reply.lines[0].contains("turn/interrupt") && reply.lines[0].contains("t1"));
+    assert!(c.stop().lines[0].contains("turn/interrupt"));
+}
+
+#[test]
+fn codex_turns_end_as_their_status_says() {
+    let mut c = open(Access::Supervised);
+    let mut end = |s: &str| {
+        let line = format!(
+            r#"{{"method":"turn/completed","params":{{"turn":{{"status":"{s}","error":{{"message":"why"}}}}}}}}"#
+        );
+        c.read(&line).events
+    };
+    assert_eq!(end("completed"), [Event::Done(Outcome::Finished)]);
+    assert_eq!(end("interrupted"), [Event::Done(Outcome::Stopped)]);
+    assert_eq!(end("failed"), [Event::Done(Outcome::Failed("why".into()))]);
+    let refused = r#"{"id":9,"error":{"code":1,"message":"no account"}}"#;
+    assert_eq!(
+        c.read(refused).events,
+        [Event::Done(Outcome::Failed("no account".into()))]
+    );
+}
+
+#[test]
+fn codex_answers_carry_the_id_as_it_came() {
+    let ask = |id: &str| {
+        format!(
+            r#"{{"id":{id},"method":"item/commandExecution/requestApproval","params":{{"command":"ls","cwd":"/w","reason":"to look"}}}}"#
+        )
+    };
+    for (id, answer, word) in [
+        ("7", Answer::Once, "accept"),
+        ("\"a\"", Answer::Session, "acceptForSession"),
+        ("8", Answer::Decline, "decline"),
+    ] {
+        let mut c = open(Access::Supervised);
+        let events = c.read(&ask(id)).events;
+        let [Event::Ask(q)] = &events[..] else {
+            panic!()
+        };
+        assert_eq!((q.kind, q.detail.as_str()), (Kind::Run, "ls\n/w\nto look"));
+        let line = c.answer(&q.id, answer).lines.remove(0);
+        assert_eq!(
+            line,
+            format!(r#"{{"id":{id},"result":{{"decision":"{word}"}}}}"#)
+        );
+        assert_eq!(c.answer(&q.id, answer), Reply::default());
+    }
+}
+
+#[test]
+fn a_codex_request_dot_does_not_know_is_refused() {
+    let mut c = open(Access::Supervised);
+    let files = c.read(r#"{"id":5,"method":"item/fileChange/requestApproval","params":{}}"#);
+    assert!(matches!(&files.events[..], [Event::Ask(q)] if q.kind == Kind::Edit));
+    let other = c.read(r#"{"id":6,"method":"item/tool/call","params":{}}"#);
+    assert!(other.events.is_empty() && other.lines[0].contains("-32601"));
+}
+
+#[test]
+fn codex_items_become_tool_calls() {
+    let mut c = open(Access::Supervised);
+    let mut read = |method: &str, item: &str| {
+        let line = format!(r#"{{"method":"item/{method}","params":{{"item":{item}}}}}"#);
+        c.read(&line).events
+    };
+    let run = r#"{"type":"commandExecution","id":"i","command":"make","status":"inProgress"}"#;
+    assert!(
+        matches!(&read("started", run)[..], [Event::Tool(t)] if t.progress == Progress::Running && t.title == "make")
+    );
+    let bad = r#"{"type":"commandExecution","id":"i","command":"make","status":"failed","aggregatedOutput":"no"}"#;
+    assert!(
+        matches!(&read("completed", bad)[..], [Event::Tool(t)] if t.progress == Progress::Failed && t.output == "no")
+    );
+    let edit = r#"{"type":"fileChange","id":"f","status":"completed","changes":[{"path":"a"},{"path":"b"}]}"#;
+    assert!(
+        matches!(&read("completed", edit)[..], [Event::Tool(t)] if t.title == "a, b" && t.progress == Progress::Done)
+    );
+    let mcp = r#"{"type":"mcpToolCall","id":"m","server":"s","tool":"t"}"#;
+    assert!(matches!(&read("started", mcp)[..], [Event::Tool(t)] if t.title == "s: t"));
+    let web = r#"{"type":"webSearch","id":"w","query":"q"}"#;
+    assert!(matches!(&read("started", web)[..], [Event::Tool(t)] if t.kind == Kind::Fetch));
+    assert_eq!(read("started", r#"{"type":"userMessage","id":"u"}"#), []);
+}
+
+#[test]
+fn codex_text_thought_models_and_room_are_told() {
+    let mut c = open(Access::Supervised);
+    let mut events = |line: &str| c.read(line).events;
+    assert_eq!(
+        events(r#"{"method":"item/agentMessage/delta","params":{"delta":"a"}}"#),
+        [Event::Text("a".into())]
+    );
+    assert_eq!(
+        events(r#"{"method":"item/reasoning/summaryTextDelta","params":{"delta":"b"}}"#),
+        [Event::Thought("b".into())]
+    );
+    let usage = r#"{"method":"thread/tokenUsage/updated","params":{"tokenUsage":{"last":{"totalTokens":5},"modelContextWindow":10}}}"#;
+    assert_eq!(events(usage), [Event::Context(5, 10)]);
+    let models = r#"{"id":2,"result":{"data":[{"model":"x","displayName":"X"},{"model":"h","hidden":true}]}}"#;
+    let shown = Model {
+        id: "x".into(),
+        name: "X".into(),
+    };
+    assert_eq!(events(models), [Event::Models(vec![shown])]);
+    for nothing in [
+        "",
+        "warning",
+        "{}",
+        r#"{"method":"thread/started","params":{}}"#,
+    ] {
+        assert_eq!(events(nothing), []);
+    }
+}

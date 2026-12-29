@@ -6,3 +6,10 @@
 //! `--log-event`).
 
 pub mod json;
+pub mod provider;
+
+/// The version of the release this was built for.
+pub const VERSION: &str = match option_env!("DOT_VERSION") {
+    Some(version) => version,
+    None => "dev",
+};
