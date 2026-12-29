@@ -92,7 +92,10 @@ fi
 test_start "the_ci_shim_delegates_to_the_moved_validator"
 # An extension nothing matches keeps the delegated scan instant while still
 # proving the shim reached tools/ci/check-copyright-headers.sh.
-run bash "$COPYRIGHT_SHIM" --extensions=zzz --excludes=node_modules
+mkdir -p "$DOTFILES_COV_TMPDIR/no-match"
+printf '#!/bin/sh\nexit 1\n' >"$DOTFILES_COV_TMPDIR/no-match/rg" # as ripgrep, which not every machine has
+chmod +x "$DOTFILES_COV_TMPDIR/no-match/rg"
+run env PATH="$DOTFILES_COV_TMPDIR/no-match:$PATH" bash "$COPYRIGHT_SHIM" --extensions=zzz --excludes=node_modules
 assert_equals 0 "$RC" "rc"
 out_has "No files matched extensions: zzz" "the real validator ran"
 

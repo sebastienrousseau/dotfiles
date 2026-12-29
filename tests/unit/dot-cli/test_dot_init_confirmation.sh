@@ -153,7 +153,7 @@ set -uo pipefail
 export CHEZMOI_SOURCE_DIR="$WORK/src"
 export PATH="$WORK/stubs:$WORK/base"
 export NO_COLOR=1 DOTFILES_SHOW_LOGO=0
-unset DOTFILES_NONINTERACTIVE
+unset DOTFILES_NONINTERACTIVE CI
 # init.sh sets errexit when sourced, so the status has to be caught rather
 # than read from \$? after the fact.
 source "$INIT_MODULE"

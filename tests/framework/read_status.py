@@ -67,6 +67,8 @@ FILES = {
     "signature": ("registry.json.minisig", "a stand-in\n"),
     "aliases": (".config/shell/90-ux-aliases.sh", "".join(f"alias {a}='x'\n" for a in ALIASES)),
 }
+# Always there, in place of this machine's /etc: its firewall may be off.
+ETC = {"ufw/ufw.conf": "ENABLED=yes\n", "default/ufw": 'DEFAULT_INPUT_POLICY="DROP"\n', "resolv.conf": "nameserver 1.1.1.1\n"}
 # What the environment says; a made-up key, which only the stand-in curl gets.
 SETTINGS = {"_DOT_PLATFORM_ID": "linux", "XDG_CURRENT_DESKTOP": "GNOME", "SHELL": "/bin/zsh"}
 IN_STEP = """case "$*" in *no-such*) exit 1 ;; esac
@@ -80,7 +82,7 @@ TERMINAL = [sys.executable, str(pathlib.Path(__file__).with_name("pty_run.py")),
 
 def home_of(home, tree):
     read_only.new_home(home, tree)
-    for name, text in FILES.values():
+    for name, text in [*FILES.values(), *((f"etc/{name}", text) for name, text in ETC.items())]:
         path = home / name
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(text)
@@ -109,7 +111,7 @@ def take_away(home, folder, gone):
         (folder / name).unlink()
     if "files in step" in gone:
         read_only.write_program(folder / "chezmoi", IN_STEP + "\n[ \"$1\" != status ] || echo ' M .zshrc'")
-    paths = {"DOT_SYS_WASM": f"{home}/verifier.wasm", "DOTFILES_REGISTRY_URL": f"file://{home}/registry.json"}
+    paths = {"DOT_ETC": f"{home}/etc", "DOT_SYS_WASM": f"{home}/verifier.wasm", "DOTFILES_REGISTRY_URL": f"file://{home}/registry.json"}
     return SETTINGS | paths | ({} if "key" in gone else {"DOT_AI_API_KEY": "stand-in"})
 
 

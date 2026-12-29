@@ -22,7 +22,7 @@
 # Offline: curl resolves https://registry.test/<p> from a sandbox directory.
 # minisign is a stub that accepts exactly the signatures sign_stub writes,
 # so every path runs in CI without minisign; when a real minisign is
-# available (on PATH or MINISIGN_BIN), a throwaway key round-trip runs too.
+# available (on PATH or MINISIGN_BIN), it checks a signed index too.
 
 set -uo pipefail
 
@@ -427,35 +427,34 @@ assert_equals "0" "$rc" "installed lists it"
 assert_equals "0" "$(grep -c "$ESC" "$OUT")" "installed prints no ESC byte"
 
 # ===========================================================================
-# Real minisign round-trip with a throwaway key (when available).
+# The real minisign (when available) on a signed index of tests/fixtures. It is
+# signed once, with Ed25519 keys that are gone: minisign 2 makes keys of another
+# kind and writes its signatures elsewhere, and has to accept these still.
 # ===========================================================================
 if [[ -n "$REAL_MINISIGN" && -x "$REAL_MINISIGN" ]]; then
   ln -sf "$REAL_MINISIGN" "$BIN/minisign"
-  KEYDIR="$WORK/throwaway-key"
-  mkdir -p "$KEYDIR"
-  "$REAL_MINISIGN" -G -W -f -p "$KEYDIR/test.pub" -s "$KEYDIR/test.key" >/dev/null 2>&1
-  "$REAL_MINISIGN" -G -W -f -p "$KEYDIR/other.pub" -s "$KEYDIR/other.key" >/dev/null 2>&1
-  export DOTFILES_REGISTRY_PUBKEY="$KEYDIR/test.pub"
-
-  reset_state
-  write_index "$WWW/registry.json" "2026-07-01T00:00:00Z"
-  "$REAL_MINISIGN" -S -s "$KEYDIR/test.key" -m "$WWW/registry.json" >/dev/null 2>&1
+  SIGNED="$REPO_ROOT/tests/fixtures/registry-signed"
+  # serve KEY: the signed index, where KEY is the one trusted.
+  serve() {
+    reset_state
+    cp "$SIGNED/registry.json" "$SIGNED/registry.json.minisig" "$WWW/"
+    export DOTFILES_REGISTRY_PUBKEY="$SIGNED/$1.pub"
+  }
 
   test_start "real_minisign_accepts_a_valid_signature"
+  serve trusted
   rc="$(run list)"
   assert_equals "0" "$rc" "a real signature from the trusted key is accepted"
 
   test_start "real_minisign_refuses_a_tampered_index"
-  reset_state
+  serve trusted
   sed -i.bak 's/plain fixture/plain fixturE/' "$WWW/registry.json"
   rc="$(run list)"
   assert_not_equals "0" "$rc" "one changed byte breaks the signature"
   assert_file_contains "$ERR" "verification FAILED" "the failure is reported"
 
   test_start "real_minisign_refuses_another_key"
-  reset_state
-  write_index "$WWW/registry.json" "2026-07-01T00:00:00Z"
-  "$REAL_MINISIGN" -S -s "$KEYDIR/other.key" -m "$WWW/registry.json" >/dev/null 2>&1
+  serve other
   rc="$(run list)"
   assert_not_equals "0" "$rc" "a signature from an untrusted key is refused"
 else

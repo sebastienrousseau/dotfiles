@@ -41,11 +41,13 @@ both() {
 {
   both login_shell sh -c '. "$HOME/.profile"; echo "$DOTFILES_AI"'
   ! command -v zsh >/dev/null || both zsh zsh -c 'echo "$DOTFILES_AI"'
-  ! command -v fish >/dev/null ||
+  # The rest is in templates, which chezmoi renders.
+  has() { command -v chezmoi >/dev/null && "$@" >/dev/null 2>&1; }
+  ! has fish --version ||
     both fish fish --no-config -c "$(switch_line dot_config/fish/conf.d/env.fish.tmpl)"$'\n''echo $DOTFILES_AI'
-  ! nu --version >/dev/null 2>&1 ||
+  ! has nu --version ||
     both nu nu --no-config-file -c "$(switch_line dot_config/nushell/env.nu.tmpl)"$'\n''print $env.DOTFILES_AI'
-  ! pwsh --version >/dev/null 2>&1 ||
+  ! has pwsh --version ||
     both pwsh pwsh -NoProfile -Command \
       "$(switch_line dot_config/powershell/Microsoft.PowerShell_profile.ps1.tmpl)"$'\n''$env:DOTFILES_AI'
 }

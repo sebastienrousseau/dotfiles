@@ -348,7 +348,7 @@ _dot_gen_old_manifest() {
     [[ -L "$path" ]] || mode="$(_dot_gen_mode "$path")" || return 1
     sum="$(_dot_gen_sum "$path")" || return 1
     printf '%s\t%s\t%s\t%s\n' "$(_dot_gen_type "$path")" "$mode" "$sum" "$rel"
-  done < <(find "$1" \( -type f -o -type l \) -print0 && printf '\0')
+  done < <(find "$1" \( -type f -o -type l \) -print0 && printf '\0' 2>/dev/null)
   return 1
 }
 
